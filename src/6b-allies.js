@@ -253,6 +253,7 @@ function allyFight(e, dt) {
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t)); }
   if (e.clear) {
+    e.flankT = 0;
     if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
@@ -263,7 +264,14 @@ function allyFight(e, dt) {
       e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * rr(1, 1.35);
       if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     }
-  } else if (e.z <= 0) navigate(e, t.x, t.y, e.spd, dt);
+  } else if (e.z <= 0) {
+    if (d < 140) {
+      // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
+      e.flankT = (e.flankT || 0) + dt;
+      if (!e.flank || e.flankT > 1.5) { e.flank = e.flank ? -e.flank : (Math.random() < 0.5 ? 1 : -1); e.flankT = 0; }
+      navigate(e, t.x - Math.sin(ang) * 55 * e.flank, t.y + Math.cos(ang) * 55 * e.flank, e.spd, dt);
+    } else navigate(e, t.x, t.y, e.spd, dt);
+  }
 }
 function allyNextWeapon(e) {
   for (const k of ['rifle', 'smg', 'shotgun', 'pistol']) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }

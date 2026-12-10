@@ -397,7 +397,11 @@ function wrapAng(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - M
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
 function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const srand = mulberry32(1103);
+// the city's own random stream. Later districts swap in their own stream (withRng) so that
+// adding them never changes a single house of the old city.
+let SRNG = mulberry32(1103);
+const srand = () => SRNG();
+function withRng(seed, fn) { const keep = SRNG; SRNG = mulberry32(seed); try { fn(); } finally { SRNG = keep; } }
 const sr = (a, b) => a + srand() * (b - a);
 const sri = (a, b) => Math.floor(sr(a, b + 1));
 const spick = arr => arr[Math.floor(srand() * arr.length)];
@@ -420,8 +424,12 @@ const BRIDGES = [2, 5, 8, 11];
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
 const nearCause = (y, m) => CAUSE.some(c => Math.abs(y - c) < RW + m);
-// the whole playable world (city + mainland)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: SPAN + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE) };
+// the new east district (KHU ĐÔ THỊ MỚI, see 1c-east.js): its road grid spans x0..x1, y0..y1 and its
+// land reaches SHORE beyond; two bridges carry the CAUSE road rows across the eastern strait
+const EAST = { x0: SPAN + 2 * CELL, y0: 2 * CELL, cols: 4, rows: 10 };
+EAST.x1 = EAST.x0 + EAST.cols * CELL; EAST.y1 = EAST.y0 + EAST.rows * CELL;
+// the whole playable world (mainland + city + east district)
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -444,7 +452,8 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   nodes.push({ id, i, j, x: i * CELL, y: j * CELL, nb, off: sr(0, 11), lit: nb.length >= 3 });
 }
 const edges = [];
-let LAND_GRAPH = false;   // set once 1b-land.js has appended the mainland crossroads
+let LAND_GRAPH = false;   // set once 1b-land.js has appended the mainland crossroads (xg: off the city grid)
+let EAST_READY = false;   // set once 1c-east.js has built the east district
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) if (H[i + j * N]) edges.push({ a: i + j * N, b: i + 1 + j * N, h: true, x0: i * CELL, y0: j * CELL, x1: (i + 1) * CELL, y1: j * CELL, bridge: false });
 for (let j = 0; j < N - 1; j++) for (let i = 0; i < N; i++) if (V[i + j * N]) edges.push({ a: i + j * N, b: i + (j + 1) * N, h: false, x0: i * CELL, y0: j * CELL, x1: i * CELL, y1: (j + 1) * CELL, bridge: j === RIVER });
 
@@ -479,7 +488,7 @@ for (const r of regions) {
   r.type = r.j0 === RIVER ? 'water' : 'block';
 }
 const regAt = (i, j) => regions[lotReg[i + j * NL]];
-function regionAtPoint(x, y) { const i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i < 0 || j < 0 || i >= NL || j >= NL) return null; return regions[lotReg[i + j * NL]]; }
+function regionAtPoint(x, y) { if (x > SPAN + SHORE) return EAST_READY ? eastRegionAt(x, y) : null; const i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i < 0 || j < 0 || i >= NL || j >= NL) return null; return regions[lotReg[i + j * NL]]; }
 regAt(4, 2).type = 'park'; regAt(8, 3).type = 'downtown'; regAt(9, 9).type = 'stadium'; regAt(1, 10).type = 'park';
 for (const [i, j, t] of [[6, 8, 'parking'], [11, 6, 'parking'], [6, 5, 'police'], [5, 10, 'hospital'], [1, 3, 'paint'], [10, 12, 'paint'], [3, 8, 'market'], [12, 4, 'gas'], [12, 12, 'pagoda']]) regAt(i, j).type = t;
 for (const r of regions) if (r.type !== 'water') { r.loop = { x0: r.in.x0 - PW, y0: r.in.y0 - PW, x1: r.in.x1 + PW, y1: r.in.y1 + PW }; }
@@ -797,7 +806,13 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
   addSolid(LAND.x0 - B, LAND.y0, LAND.x0, LAND.y1, false);
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
-  addSolid(SPAN + SHORE, -SHORE - B, SPAN + SHORE + B, SPAN + SHORE + B, false);
+  // east: the strait to the new district (open at the bridges) and the sea around it
+  y = -SHORE - B;
+  for (const c of CAUSE) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
+  addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SPAN + SHORE + B, false);
+  addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
+  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SPAN + SHORE + B, false);
+  addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
   addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
   addSolid(-SHORE, SPAN + SHORE, SPAN + SHORE, SPAN + SHORE + B, false);
 }
@@ -927,7 +942,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
-  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -938,7 +953,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
-  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -961,7 +976,7 @@ function astar(s, g, ban) {
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
-      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.land || B.land ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
+      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
       if (t < gs[nb]) { came[nb] = cur; gs[nb] = t; fs[nb] = t + hh(nb); if (!inO[nb]) { open.push(nb); inO[nb] = 1; } }
     }
   }
@@ -1636,7 +1651,7 @@ const LAND_LABELS = [
    Grid helpers (nearestNode, A*) know the appended nodes do not sit on the CELL grid. */
 const LNODES = [], LEDGES = [];
 {
-  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true }; nodes.push(n); LNODES.push(n); return n.id; };
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true, xg: true }; nodes.push(n); LNODES.push(n); return n.id; };
   const link = (a, b, bridge) => {
     nodes[a].nb.push(b); nodes[b].nb.push(a);
     const A = nodes[a], B = nodes[b], h = A.y === B.y;
@@ -1654,7 +1669,7 @@ const LNODES = [], LEDGES = [];
 function nearestLandNode(x, y, clear) {
   let best = -1, bd = 1e18;
   for (const n of nodes) {
-    if (!n.land && n.nb.every(k => !nodes[k].land)) continue;   // land nodes and the two bridgeheads
+    if (!n.nb.length || (!n.xg && n.nb.every(k => !nodes[k].xg))) continue;   // off-grid nodes (mainland, east district) and the city's bridgeheads
     const d = dist2(x, y, n.x, n.y); if (d >= bd) continue;
     if (clear && !clearPath(x, y, n.x, n.y)) continue;
     bd = d; best = n.id;
@@ -1674,6 +1689,192 @@ for (const b of LHOUSES) {
     VILLAGE_REGIONS.push(r); landRegions.push(r); break;
   }
 }
+/* =========================================================
+   KHU ĐÔ THỊ MỚI: the new district across the eastern strait
+   Built after the old city and the mainland, with its own random stream (withRng), so the old
+   city keeps every house where it was. Its crossroads join the road graph (xg: off the city
+   grid, like the mainland's) and its lots are regions like the city's, so the renderer, people,
+   parked cars, traffic, police, the GPS and missions all use it without special cases.
+   Meshes for its land slab, bridges, containers and cranes: 3b-scene.js.
+   ========================================================= */
+const ENODES = [], EREGIONS = [], EBRIDGES = [];
+const ELOT = new Array(EAST.cols * EAST.rows).fill(null);
+// the land slab (roads + a promenade of SHORE all round) and the box used to clip its sidewalks
+const EBOUND = { x0: EAST.x0 - SHORE, y0: EAST.y0 - SHORE, x1: EAST.x1 + SHORE, y1: EAST.y1 + SHORE };
+function eastRegionAt(x, y) {
+  const k = Math.floor((x - EAST.x0) / CELL), l = Math.floor((y - EAST.y0) / CELL);
+  return k < 0 || l < 0 || k >= EAST.cols || l >= EAST.rows ? null : ELOT[k + l * EAST.cols];
+}
+const GLASS = ['#5f8fa8', '#6d9bb0', '#4f7f98', '#7aa3b8', '#8fb3c9', '#3f6f8a', '#9cc0d4', '#6a8fa0', '#7f9cb8', '#5d7f99'];
+const GLASS_ROOF = ['#3c4250', '#454b57', '#353a46', '#2f343e'];
+const BOX_COLORS = ['#c0392b', '#2e6fb5', '#e0a526', '#2e8b57', '#7b4ea8', '#d35400', '#1f8a9c', '#8a8d93', '#b03a5b'];
+
+function genTowers(r) {
+  const I = r.in, cx = (I.x0 + I.x1) / 2, cy = (I.y0 + I.y1) / 2, qw = (I.x1 - I.x0) / 2, qh = (I.y1 - I.y0) / 2;
+  const put = (x0, y0, tw, th, z) => {
+    const b = newB({ kind: 'tower', x0, y0, x1: x0 + tw, y1: y0 + th, z, roof: spick(GLASS_ROOF), wall: spick(GLASS) });
+    b.det.push({ t: 'box', x: tw * sr(0.12, 0.3), y: th * sr(0.12, 0.3), w: tw * 0.25, h: th * 0.2 });
+    if (srand() < 0.5) b.det.push({ t: 'box', x: tw * 0.6, y: th * 0.6, w: tw * 0.22, h: th * 0.2 });
+    addSolid(b.x0, b.y0, b.x1, b.y1);
+    return b;
+  };
+  const q = srand();
+  if (q < 0.3) {   // one slim landmark tower in a plaza
+    const tw = sr(120, 160), th = sr(120, 160);
+    put(cx - tw / 2 + sr(-30, 30), cy - th / 2 + sr(-30, 30), tw, th, sr(260, 380));
+  } else {         // two or three towers in the corners of the lot
+    const quads = [[I.x0, I.y0], [cx, I.y0], [I.x0, cy], [cx, cy]];
+    for (let k = quads.length - 1; k > 0; k--) { const j = Math.floor(srand() * (k + 1)); [quads[k], quads[j]] = [quads[j], quads[k]]; }
+    const n = q < 0.7 ? 2 : 3;
+    for (let k = 0; k < n; k++) {
+      const [qx, qy] = quads[k], tw = sr(qw * 0.55, qw - 26), th = sr(qh * 0.55, qh - 26);
+      put(qx + sr(13, qw - tw - 13), qy + sr(13, qh - th - 13), tw, th, sr(130, 290));
+    }
+  }
+  for (let k = 0; k < 10; k++) { const tx = sr(I.x0 + 16, I.x1 - 16), ty = sr(I.y0 + 16, I.y1 - 16); if (solidAt(tx, ty) || circAt(tx, ty, 26)) continue; addTree(tx, ty, sr(14, 19)); }
+  lamps.push({ x: cx + 22, y: cy + 22 });
+}
+function genMall(r, label) {
+  const I = r.in, h = I.y1 - I.y0;
+  makeCivic(I.x0 + 14, I.y0 + 14, I.x1 - 14, I.y0 + h * 0.6, 52, { roof: '#3d4450', wall: '#dfe3ea', label, labelColor: '#1aa3ff', deco: 'stripe', det: [{ t: 'box', x: 30, y: 24, w: 40, h: 26 }, { t: 'ac', x: 120, y: 40, w: 10, h: 8 }] });
+  r.yard = 'asphalt';
+  r.bays = [];
+  for (let x = I.x0 + 20; x + 30 <= I.x1 - 20; x += 32) {
+    r.bays.push({ x, y: I.y1 - 8 - 54, w: 30, h: 54, top: false });
+    if (srand() < 0.55) { const t = srand(); spots.push({ x: x + 15, y: I.y1 - 35, a: -Math.PI / 2, type: t < 0.12 ? 'sport' : t < 0.45 ? 'hatch' : t < 0.6 ? 'taxi' : 'sedan' }); }
+  }
+}
+function genPort(r) {
+  const I = r.in, cx = (I.x0 + I.x1) / 2;
+  r.yard = 'asphalt';
+  // a warehouse along the north side
+  makeCivic(I.x0 + 20, I.y0 + 16, I.x0 + 300, I.y0 + 120, 40, { roof: '#7d8691', wall: '#c9ccd1', label: 'KHO CẢNG', labelColor: '#ffd23f' });
+  // container stacks in blocks, with aisles wide enough to drive through
+  r.stacks = [];
+  for (let by = I.y0 + 170; by + 100 <= I.y1 - 30; by += 150) {
+    for (let bx = I.x0 + 30; bx + 64 <= I.x1 - 30; bx += 84) {
+      if (srand() < 0.12) continue;
+      for (let row = 0; row < 3; row++) {
+        const y0 = by + row * 30, lv = 1 + Math.floor(srand() * 3);
+        const b = newB({ kind: 'container', x0: bx, y0, x1: bx + 64, y1: y0 + 26, z: lv * 26, lv, wall: spick(BOX_COLORS), roof: '#8a8d93', cols: [] });
+        for (let k = 0; k < lv; k++) b.cols.push(spick(BOX_COLORS));
+      }
+      addSolid(bx, by, bx + 64, by + 86);   // one block for all three rows, so nobody slips into the gaps
+    }
+  }
+  // two gantry cranes over the stacks (only their legs block)
+  for (const u of [0.3, 0.72]) {
+    const x = lerp(I.x0, I.x1, u), b = newB({ kind: 'crane', x0: x - 26, y0: I.y0 + 150, x1: x + 26, y1: I.y1 - 20, z: 130, wall: '#e0a526', roof: '#e0a526' });
+    for (const lx of [b.x0, b.x1]) for (const ly of [b.y0, b.y1]) addCirc(lx, ly, 5, 'post');
+  }
+  for (const [x, y] of [[I.x0 + 10, I.y0 + 140], [I.x1 - 10, I.y0 + 140], [I.x0 + 10, I.y1 - 10], [I.x1 - 10, I.y1 - 10]]) lamps.push({ x, y, big: true });
+  for (let k = 0; k < 3; k++) spots.push({ x: cx + 60 + k * 40, y: I.y0 + 140, a: 0, type: 'van' });
+}
+
+withRng(6607, () => {
+  const C = EAST.cols, Rw = EAST.rows, NX = C + 1;
+  // plots bigger than one lot: [k0, l0, k1, l1, type, map label]
+  const PLOTS = [[1, 1, 2, 2, 'downtown', 'QUẢNG TRƯỜNG MỚI'], [1, 4, 2, 5, 'park', 'CÔNG VIÊN BỜ ĐÔNG'], [2, 8, 3, 9, 'port', 'CẢNG CONTAINER'], [0, 6, 0, 6, 'mall', 'SIÊU THỊ'], [3, 4, 3, 4, 'parking', 'BÃI XE ĐÔNG']];
+  const plotOf = new Array(C * Rw).fill(-1);
+  PLOTS.forEach((p, n) => { for (let l = p[1]; l <= p[3]; l++) for (let k = p[0]; k <= p[2]; k++) plotOf[k + l * C] = n; });
+  const same = (k0, l0, k1, l1) => k0 >= 0 && k1 >= 0 && l0 >= 0 && l1 >= 0 && k0 < C && k1 < C && l0 < Rw && l1 < Rw && plotOf[k0 + l0 * C] >= 0 && plotOf[k0 + l0 * C] === plotOf[k1 + l1 * C];
+
+  // crossroads and streets
+  const nid = [];
+  for (let b = 0; b <= Rw; b++) for (let a = 0; a <= C; a++) {
+    const x = EAST.x0 + a * CELL, y = EAST.y0 + b * CELL;
+    const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: sr(0, 11), lit: false, xg: true, east: true };
+    nodes.push(n); ENODES.push(n); nid.push(n.id);
+  }
+  const link = (A, B, o) => {
+    A.nb.push(B.id); B.nb.push(A.id);
+    edges.push(Object.assign({ a: A.id, b: B.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false }, o));
+  };
+  for (let b = 0; b <= Rw; b++) for (let a = 0; a < C; a++) if (!same(a, b - 1, a, b)) link(nodes[nid[a + b * NX]], nodes[nid[a + 1 + b * NX]]);
+  for (let b = 0; b < Rw; b++) for (let a = 0; a <= C; a++) if (!same(a - 1, b, a, b)) link(nodes[nid[a + b * NX]], nodes[nid[a + (b + 1) * NX]]);
+  // the two bridges from the city's east edge
+  for (const c of CAUSE) {
+    const city = nodes[nearestNode(SPAN, c)], e = nodes[nid[(c - EAST.y0) / CELL * NX]];
+    link(city, e, { bridge: true, deck: true });
+    EBRIDGES.push({ y: c, x0: SPAN + SHORE, x1: EAST.x0 - SHORE });
+  }
+  for (const n of ENODES) n.lit = n.nb.length >= 3;
+
+  // lots: one region per plot or single lot, shaped like the city's
+  const regionFor = (k0, l0, k1, l1, type, label) => {
+    const g = { x0: EAST.x0 + k0 * CELL, y0: EAST.y0 + l0 * CELL, x1: EAST.x0 + (k1 + 1) * CELL, y1: EAST.y0 + (l1 + 1) * CELL };
+    const r = { id: regions.length, i0: 100 + k0, j0: 100 + l0, i1: 100 + k1, j1: 100 + l1, g, type, label: label || null, bound: EBOUND, east: true };
+    r.in = { x0: g.x0 + MARG, y0: g.y0 + MARG, x1: g.x1 - MARG, y1: g.y1 - MARG };
+    r.cx = (g.x0 + g.x1) / 2; r.cy = (g.y0 + g.y1) / 2;
+    r.loop = { x0: r.in.x0 - PW, y0: r.in.y0 - PW, x1: r.in.x1 + PW, y1: r.in.y1 + PW };
+    regions.push(r); landRegions.push(r); EREGIONS.push(r);
+    for (let l = l0; l <= l1; l++) for (let k = k0; k <= k1; k++) ELOT[k + l * C] = r;
+    return r;
+  };
+  for (const p of PLOTS) regionFor(...p);
+  for (let l = 0; l < Rw; l++) for (let k = 0; k < C; k++) if (!ELOT[k + l * C]) regionFor(k, l, k, l, srand() < 0.55 ? 'tower' : 'block');
+  for (const r of EREGIONS) {
+    switch (r.type) {
+      case 'block': genBlock(r); break;
+      case 'tower': genTowers(r); break;
+      case 'park': genPark(r); break;
+      case 'downtown': genDowntown(r); break;
+      case 'parking': genParking(r, false); break;
+      case 'mall': genMall(r, r.label); break;
+      case 'port': genPort(r); break;
+    }
+  }
+
+  // street trees, lamps, night lights and traffic signals (same rules as the old city)
+  for (const r of EREGIONS) if (r.alley) { const a = r.alley; if (a.h) { const y = (a.y0 + a.y1) / 2; alleyMouths.push([a.x0 - 14, y], [a.x1 + 14, y]); } else { const x = (a.x0 + a.x1) / 2; alleyMouths.push([x, a.y0 - 14], [x, a.y1 + 14]); } }
+  const eEdges = edges.filter(e => nodes[e.a].east && nodes[e.b].east);
+  for (const e of eEdges) {
+    if (srand() > 0.5) continue;
+    for (const side of [-1, 1]) {
+      const rg = regionAtPoint((e.x0 + e.x1) / 2 + (e.h ? 0 : side * (MARG + 30)), (e.y0 + e.y1) / 2 + (e.h ? side * (MARG + 30) : 0));
+      if (rg && ['parking', 'mall', 'port'].includes(rg.type)) continue;
+      for (let s = MARG + 32; s <= CELL - MARG - 32; s += 76) {
+        const x = e.h ? e.x0 + s : e.x0 + side * (RW + 5), y = e.h ? e.y0 + side * (RW + 5) : e.y0 + s;
+        if (solidAt(x, y) || nearAlleyMouth(x, y)) continue;
+        addTree(x, y, sr(18, 24));
+      }
+    }
+  }
+  const lamp0 = lamps.length;
+  for (const n of ENODES) {
+    if (!n.nb.length) continue;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = n.x + sx * (RW + 7), y = n.y + sy * (RW + 7); if (!solidAt(x, y)) lamps.push({ x, y }); }
+    lights.push({ x: n.x, y: n.y, r: n.lit ? 190 : 160 });
+  }
+  for (const e of eEdges) {
+    const side = (e.a % 2) ? 1 : -1;
+    const x = e.h ? (e.x0 + e.x1) / 2 : e.x0 + side * (RW + 7), y = e.h ? e.y0 + side * (RW + 7) : (e.y0 + e.y1) / 2;
+    if (!solidAt(x, y)) lamps.push({ x, y });
+  }
+  for (const b of EBRIDGES) for (let x = b.x0 + 60, k = 0; x < b.x1 - 20; x += 150, k++) {
+    const side = k % 2 ? 1 : -1, y = b.y + side * (RW - 5);
+    lamps.push({ x, y, a: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); lights.push({ x, y: b.y, r: 140 });
+  }
+  for (let k = lamp0; k < lamps.length; k++) {
+    const L = lamps[k]; if (L.a !== undefined) continue;
+    if (L.big) { lights.push({ x: L.x, y: L.y, r: 260 }); continue; }
+    const nn = nodes[nearestNode(L.x, L.y)];
+    if (nn && dist(L.x, L.y, nn.x, nn.y) < RW * 2) continue;
+    lights.push({ x: L.x, y: L.y, r: 120 });
+  }
+  // signals: the new crossroads, plus the bridge approaches into the city's edge crossroads
+  const signal = (n, o) => { const tx = Math.sign(n.x - o.x), ty = Math.sign(n.y - o.y), rx = -ty, ry = tx; signals.push({ x: n.x - tx * (RW + 10) + rx * (RW + 8), y: n.y - ty * (RW + 10) + ry * (RW + 8), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) }); };
+  for (const n of ENODES) if (n.lit) for (const k of n.nb) signal(n, nodes[k]);
+  for (const n of nodes) if (!n.xg && n.lit) for (const k of n.nb) if (nodes[k].xg) signal(n, nodes[k]);
+  // promenade palms
+  for (let s = 60; s < 2 * (EBOUND.x1 - EBOUND.x0 + EBOUND.y1 - EBOUND.y0); s += 124) {
+    loopPos({ x0: EBOUND.x0 + 42, y0: EBOUND.y0 + 42, x1: EBOUND.x1 - 42, y1: EBOUND.y1 - 42 }, s, _lp);
+    const x = _lp.x, y = _lp.y;
+    if (solidAt(x, y) || (x < EAST.x0 && nearCause(y, 30))) continue;
+    palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm');
+  }
+});
+EAST_READY = true;
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -3298,8 +3499,8 @@ function buildCity() {
   for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
-    // the west railing opens where the sea bridges leave the city
-    if (x0 === L && x1 - x0 < 10) for (const c of CAUSE) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    // the west and east railings open where the sea bridges leave the city
+    if (x1 - x0 < 10) for (const c of CAUSE) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -3310,12 +3511,13 @@ function buildCity() {
     // pillars
     for (let z = ry0 + 70; z < ry1 - 40; z += 120) ch.g.solid.box(x - MARG + 12, -16, z - 6, x + MARG - 12, -3, z + 6, rgb01('#7d7a72'));
   }
+  buildEast(gl0);
   // regions: sidewalks and interiors
   for (const r of regions) buildRegion(r);
   // roads
   const asph = cc('asphalt'), line = cc('line');
   for (const e of edges) {
-    if (e.land) continue;   // mainland roads are built from LROADS in 3f-land.js
+    if (e.land || e.deck) continue;   // mainland roads: LROADS in 3f-land.js; east bridge decks: buildEast
     const mx = (e.x0 + e.x1) / 2, mz = (e.y0 + e.y1) / 2, g = chunkAt(mx, mz).g.ground;
     if (e.h) g.flat(e.x0, e.y0 - RW, e.x1, e.y0 + RW, 0.2, asph); else g.flat(e.x0 - RW, e.y0, e.x0 + RW, e.y1, 0.2, asph);
     const m = MARG + 4, len = CELL - 2 * m;
@@ -3352,10 +3554,32 @@ function buildCity() {
   R3.cityTris = tris;
 }
 
+// the east district's land slab, promenade railing and its two bridges over the strait
+function buildEast(gl0) {
+  const B = EBOUND, prom = cc('prom'), wall = rgb01('#d9d3c4'), rail = rgb01('#e6e0d2');
+  gl0.land.flat(B.x0, B.y0, B.x1, B.y1, 0, prom);
+  gl0.land.quad([B.x0, -16, B.y0], [B.x1, -16, B.y0], [B.x1, 0, B.y0], [B.x0, 0, B.y0], [0, 0, -1], wall);
+  gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
+  gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
+  gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
+  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
+  let z = B.y0; for (const c of CAUSE) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  for (const b of EBRIDGES) {
+    const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
+    g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
+    g.ground.flat(x0, c - RW + 6, x1, c + RW - 6, 0.16, cc('asphalt'));
+    for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
+    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
+    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+  }
+}
+
 function buildRegion(r) {
   const I = r.in, gg = r.g, cx = (I.x0 + I.x1) / 2, cz = (I.y0 + I.y1) / 2;
   const ch = chunkAt(r.cx, r.cy), g = ch.g.ground, S = ch.g.solid;
-  const clip = (x0, z0, x1, z1) => [Math.max(x0, -SHORE), Math.max(z0, -SHORE), Math.min(x1, SPAN + SHORE), Math.min(z1, SPAN + SHORE)];
+  const B = r.bound || { x0: -SHORE, y0: -SHORE, x1: SPAN + SHORE, y1: SPAN + SHORE };
+  const clip = (x0, z0, x1, z1) => [Math.max(x0, B.x0), Math.max(z0, B.y0), Math.min(x1, B.x1), Math.min(z1, B.y1)];
   if (r.type === 'water') {
     // only the riverside walkways belong to the land
     const [a0, , a1] = clip(gg.x0, 0, gg.x1, 0);
@@ -3402,6 +3626,19 @@ function buildRegion(r) {
       S.cyl(f.x, f.y, 14, 15.5, 11, 12, rgb01('#d6d0c2'), rgb01('#2a6a8c'));
       break;
     }
+    case 'tower':
+      g.flat(ix0, iz0, ix1, iz1, Y, cc('plaza'));
+      for (let x = ix0 + 40; x < ix1; x += 40) g.flat(x - 0.6, iz0, x + 0.6, iz1, Y + 0.02, shade(cc('plaza'), 0.9));
+      for (let z = iz0 + 40; z < iz1; z += 40) g.flat(ix0, z - 0.6, ix1, z + 0.6, Y + 0.02, shade(cc('plaza'), 0.9));
+      break;
+    case 'port':
+      g.flat(ix0, iz0, ix1, iz1, Y, cc('lot'));
+      for (let z = iz0 + 150; z < iz1 - 40; z += 150) g.flat(ix0 + 20, z - 1.2, ix1 - 20, z + 1.2, Y + 0.04, rgb01('#d8c24a'));
+      break;
+    case 'mall':
+      g.flat(ix0, iz0, ix1, iz1, Y, cc('lot'));
+      for (const b of r.bays) { g.flat(b.x - 0.8, b.y, b.x + 0.8, b.y + b.h, Y + 0.04, cc('bay')); g.flat(b.x + b.w - 0.8, b.y, b.x + b.w + 0.8, b.y + b.h, Y + 0.04, cc('bay')); }
+      break;
     case 'stadium': case 'police': case 'paint': case 'gas':
       g.flat(ix0, iz0, ix1, iz1, Y, cc('lot'));
       if (r.type === 'stadium') for (let x = ix0 + 20; x < ix1 - 20; x += 30) { g.flat(x - 0.8, iz0 + 10, x + 0.8, iz0 + 50, Y + 0.04, cc('bay')); g.flat(x - 0.8, iz1 - 50, x + 0.8, iz1 - 10, Y + 0.04, cc('bay')); }
@@ -3442,6 +3679,29 @@ function buildBuilding(b) {
     ch.g.glow.quad([x0 + 6, h - 0.1, z0 + 6], [x1 - 6, h - 0.1, z0 + 6], [x1 - 6, h - 0.1, z1 - 6], [x0 + 6, h - 0.1, z1 - 6], [0, -1, 0], rgb01('#f3f6ff'));
     signBoard(ch, b.label, '#ffffff', 'label', x0 + w * 0.2, x1 - w * 0.2, z1 + 0.6, h + 0.4, h + 5.6, 'S');
     hgMark(x0, z0, x1, z1, h + 6);
+    return;
+  }
+  if (b.kind === 'container') {
+    // stacked shipping containers: one box per level, ribbed sides, doors on the short end
+    for (let k = 0; k < b.lv; k++) {
+      const c = rgb01(b.cols[k] || b.wall), y0 = Y + k * 26, y1 = y0 + 25;
+      S.box(x0, y0, z0, x1, y1, z1, c, shade(c, 0.85));
+      for (let x = x0 + 4; x < x1 - 2; x += 6) { S.box(x, y0 + 1.5, z0 - 0.5, x + 1.6, y1 - 1.5, z0, shade(c, 0.78)); S.box(x, y0 + 1.5, z1, x + 1.6, y1 - 1.5, z1 + 0.5, shade(c, 0.78)); }
+    }
+    hgMark(x0, z0, x1, z1, b.lv * 26);
+    return;
+  }
+  if (b.kind === 'crane') {
+    // gantry crane: four legs, two top beams and a hoist trolley
+    const h = b.z, c = rgb01(b.wall), dark = rgb01('#3a3d42');
+    for (const lx of [x0, x1]) for (const lz of [z0, z1]) S.box(lx - 3.5, Y, lz - 3.5, lx + 3.5, h, lz + 3.5, c);
+    for (const lz of [z0, z1]) S.box(x0 - 4, h - 8, lz - 4, x1 + 4, h, lz + 4, c);
+    for (const lx of [x0, x1]) S.box(lx - 3, h - 10, z0, lx + 3, h - 2, z1, c);
+    const tz = lerp(z0, z1, (b.seed % 100) / 100 * 0.6 + 0.2);
+    S.box(x0 - 2, h - 14, tz - 9, x1 + 2, h - 6, tz + 9, dark);
+    S.box((x0 + x1) / 2 - 0.6, h * 0.45, tz - 0.6, (x0 + x1) / 2 + 0.6, h - 14, tz + 0.6, dark);
+    S.box((x0 + x1) / 2 - 10, h * 0.45 - 4, tz - 6, (x0 + x1) / 2 + 10, h * 0.45, tz + 6, rgb01('#f4c430'));
+    ch.g.glow.box((x0 + x1) / 2 - 1.5, h, tz - 1.5, (x0 + x1) / 2 + 1.5, h + 3, tz + 1.5, rgb01('#ff4040'));
     return;
   }
   if (b.kind === 'stall') {
@@ -4587,13 +4847,14 @@ function initRenderer() {
 // the map canvas is a square covering the whole world (city + mainland) plus some sea
 const MAPS = 0.12, MX0 = WORLD.x0 - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
 const mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = Math.ceil(MW * MAPS);
-const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434' };
+const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434', tower: '#4c5363', port: '#3a4048', mall: '#4a3f5e' };
 function buildMap() {
   const m = mapCv.getContext('2d');
   m.setTransform(MAPS, 0, 0, MAPS, -MX0 * MAPS, -MX0 * MAPS);
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
+  m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
   m.fillStyle = '#1a4f72'; for (const r of regions) if (r.pond) { m.beginPath(); m.arc(r.pond.x, r.pond.y, r.pond.r, 0, TAU); m.fill(); }
   m.strokeStyle = '#646a78'; m.lineWidth = 16; m.beginPath();
@@ -4687,9 +4948,10 @@ let BM = { s: 1, ox: 0, oy: 0, dpr: 1 };
 const MAP_LABELS = [];
 for (const r of regions) {
   const n = { park: 'CÔNG VIÊN', downtown: 'TRUNG TÂM', stadium: 'SÂN VẬN ĐỘNG', market: 'CHỢ ĐÊM', pagoda: 'CHÙA', parking: 'BÃI XE', gas: 'CÂY XĂNG' }[r.type];
-  if (n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: n });
+  if (r.label || n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: r.label || n });
 }
 MAP_LABELS.push(...LAND_LABELS);
+MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -6022,6 +6284,7 @@ function allyFight(e, dt) {
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t)); }
   if (e.clear) {
+    e.flankT = 0;
     if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
@@ -6032,7 +6295,14 @@ function allyFight(e, dt) {
       e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * rr(1, 1.35);
       if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     }
-  } else if (e.z <= 0) navigate(e, t.x, t.y, e.spd, dt);
+  } else if (e.z <= 0) {
+    if (d < 140) {
+      // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
+      e.flankT = (e.flankT || 0) + dt;
+      if (!e.flank || e.flankT > 1.5) { e.flank = e.flank ? -e.flank : (Math.random() < 0.5 ? 1 : -1); e.flankT = 0; }
+      navigate(e, t.x - Math.sin(ang) * 55 * e.flank, t.y + Math.cos(ang) * 55 * e.flank, e.spd, dt);
+    } else navigate(e, t.x, t.y, e.spd, dt);
+  }
 }
 function allyNextWeapon(e) {
   for (const k of ['rifle', 'smg', 'shotgun', 'pistol']) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }

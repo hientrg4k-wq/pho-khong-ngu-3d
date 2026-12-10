@@ -16,7 +16,7 @@ const DIST = path.join(ROOT, 'dist');
 
 // Order matters: the files share one global scope, and code that runs at load time
 // (constants, models, the city) needs what the earlier files define.
-const ORDER = ['1-core.js', '1b-land.js', '2-game.js', '3a-gl.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '4-ui.js'];
+const ORDER = ['1-core.js', '1b-land.js', '1c-east.js', '2-game.js', '3a-gl.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '4-ui.js'];
 
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const parts = ORDER.map(f => ({ f, text: read(f) }));

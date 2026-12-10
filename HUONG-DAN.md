@@ -156,6 +156,7 @@ Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. 
 ## Thế giới
 
 - **Thành phố** ở giữa bản đồ, bao quanh là biển.
+- **Khu đô thị mới** ở phía đông, qua 2 cây **CẦU ĐÔNG**: tòa tháp kính, quảng trường, công viên, siêu thị và **cảng container** có cần cẩu.
 - **Đất liền phía tây** có đồi núi, núi đá vôi, ruộng lúa và làng. Đi qua 2 cây cầu vượt biển để tới đó.
 - **Căn cứ quân đội** nằm ở rìa đất liền, có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
 - Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.

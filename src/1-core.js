@@ -10,7 +10,11 @@ function wrapAng(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - M
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 const dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
 function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const srand = mulberry32(1103);
+// the city's own random stream. Later districts swap in their own stream (withRng) so that
+// adding them never changes a single house of the old city.
+let SRNG = mulberry32(1103);
+const srand = () => SRNG();
+function withRng(seed, fn) { const keep = SRNG; SRNG = mulberry32(seed); try { fn(); } finally { SRNG = keep; } }
 const sr = (a, b) => a + srand() * (b - a);
 const sri = (a, b) => Math.floor(sr(a, b + 1));
 const spick = arr => arr[Math.floor(srand() * arr.length)];
@@ -33,8 +37,12 @@ const BRIDGES = [2, 5, 8, 11];
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
 const nearCause = (y, m) => CAUSE.some(c => Math.abs(y - c) < RW + m);
-// the whole playable world (city + mainland)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: SPAN + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE) };
+// the new east district (KHU ĐÔ THỊ MỚI, see 1c-east.js): its road grid spans x0..x1, y0..y1 and its
+// land reaches SHORE beyond; two bridges carry the CAUSE road rows across the eastern strait
+const EAST = { x0: SPAN + 2 * CELL, y0: 2 * CELL, cols: 4, rows: 10 };
+EAST.x1 = EAST.x0 + EAST.cols * CELL; EAST.y1 = EAST.y0 + EAST.rows * CELL;
+// the whole playable world (mainland + city + east district)
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -57,7 +65,8 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   nodes.push({ id, i, j, x: i * CELL, y: j * CELL, nb, off: sr(0, 11), lit: nb.length >= 3 });
 }
 const edges = [];
-let LAND_GRAPH = false;   // set once 1b-land.js has appended the mainland crossroads
+let LAND_GRAPH = false;   // set once 1b-land.js has appended the mainland crossroads (xg: off the city grid)
+let EAST_READY = false;   // set once 1c-east.js has built the east district
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) if (H[i + j * N]) edges.push({ a: i + j * N, b: i + 1 + j * N, h: true, x0: i * CELL, y0: j * CELL, x1: (i + 1) * CELL, y1: j * CELL, bridge: false });
 for (let j = 0; j < N - 1; j++) for (let i = 0; i < N; i++) if (V[i + j * N]) edges.push({ a: i + j * N, b: i + (j + 1) * N, h: false, x0: i * CELL, y0: j * CELL, x1: i * CELL, y1: (j + 1) * CELL, bridge: j === RIVER });
 
@@ -92,7 +101,7 @@ for (const r of regions) {
   r.type = r.j0 === RIVER ? 'water' : 'block';
 }
 const regAt = (i, j) => regions[lotReg[i + j * NL]];
-function regionAtPoint(x, y) { const i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i < 0 || j < 0 || i >= NL || j >= NL) return null; return regions[lotReg[i + j * NL]]; }
+function regionAtPoint(x, y) { if (x > SPAN + SHORE) return EAST_READY ? eastRegionAt(x, y) : null; const i = Math.floor(x / CELL), j = Math.floor(y / CELL); if (i < 0 || j < 0 || i >= NL || j >= NL) return null; return regions[lotReg[i + j * NL]]; }
 regAt(4, 2).type = 'park'; regAt(8, 3).type = 'downtown'; regAt(9, 9).type = 'stadium'; regAt(1, 10).type = 'park';
 for (const [i, j, t] of [[6, 8, 'parking'], [11, 6, 'parking'], [6, 5, 'police'], [5, 10, 'hospital'], [1, 3, 'paint'], [10, 12, 'paint'], [3, 8, 'market'], [12, 4, 'gas'], [12, 12, 'pagoda']]) regAt(i, j).type = t;
 for (const r of regions) if (r.type !== 'water') { r.loop = { x0: r.in.x0 - PW, y0: r.in.y0 - PW, x1: r.in.x1 + PW, y1: r.in.y1 + PW }; }
@@ -410,7 +419,13 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
   addSolid(LAND.x0 - B, LAND.y0, LAND.x0, LAND.y1, false);
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
-  addSolid(SPAN + SHORE, -SHORE - B, SPAN + SHORE + B, SPAN + SHORE + B, false);
+  // east: the strait to the new district (open at the bridges) and the sea around it
+  y = -SHORE - B;
+  for (const c of CAUSE) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
+  addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SPAN + SHORE + B, false);
+  addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
+  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SPAN + SHORE + B, false);
+  addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
   addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
   addSolid(-SHORE, SPAN + SHORE, SPAN + SHORE, SPAN + SHORE + B, false);
 }
@@ -540,7 +555,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
-  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -551,7 +566,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
-  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -574,7 +589,7 @@ function astar(s, g, ban) {
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
-      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.land || B.land ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
+      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
       if (t < gs[nb]) { came[nb] = cur; gs[nb] = t; fs[nb] = t + hh(nb); if (!inO[nb]) { open.push(nb); inO[nb] = 1; } }
     }
   }

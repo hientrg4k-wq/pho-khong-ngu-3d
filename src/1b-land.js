@@ -212,7 +212,7 @@ const LAND_LABELS = [
    Grid helpers (nearestNode, A*) know the appended nodes do not sit on the CELL grid. */
 const LNODES = [], LEDGES = [];
 {
-  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true }; nodes.push(n); LNODES.push(n); return n.id; };
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true, xg: true }; nodes.push(n); LNODES.push(n); return n.id; };
   const link = (a, b, bridge) => {
     nodes[a].nb.push(b); nodes[b].nb.push(a);
     const A = nodes[a], B = nodes[b], h = A.y === B.y;
@@ -230,7 +230,7 @@ const LNODES = [], LEDGES = [];
 function nearestLandNode(x, y, clear) {
   let best = -1, bd = 1e18;
   for (const n of nodes) {
-    if (!n.land && n.nb.every(k => !nodes[k].land)) continue;   // land nodes and the two bridgeheads
+    if (!n.nb.length || (!n.xg && n.nb.every(k => !nodes[k].xg))) continue;   // off-grid nodes (mainland, east district) and the city's bridgeheads
     const d = dist2(x, y, n.x, n.y); if (d >= bd) continue;
     if (clear && !clearPath(x, y, n.x, n.y)) continue;
     bd = d; best = n.id;

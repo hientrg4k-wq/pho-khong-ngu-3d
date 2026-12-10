@@ -1,4 +1,4 @@
-// Kiểm tra thế giới: xe AI và dân làng ở đất liền, GPS ra đất liền.
+// Kiểm tra thế giới: thành phố cũ không bị xáo trộn, khu đô thị mới, xe AI và dân làng ở đất liền.
 const { openGame, checker } = require('./lib.js');
 
 (async () => {
@@ -7,6 +7,26 @@ const { openGame, checker } = require('./lib.js');
   const r = await page.evaluate(() => {
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const out = {};
+    // dấu vân tay của thành phố cũ: thêm khu mới không được làm đổi một ngôi nhà nào
+    const hsh = s => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; };
+    const r2 = v => Math.round(v * 100), old = buildings.filter(o => o.x0 < SPAN + SHORE);
+    out.city = { n: old.length, h: hsh(JSON.stringify(old.map(o => [o.kind, r2(o.x0), r2(o.y0), r2(o.x1), r2(o.y1), r2(o.z), o.wall, o.roof, o.seed, o.sign && o.sign.text]))), start: [Math.round(START.x), Math.round(START.y)] };
+    // khu đô thị mới
+    const types = EREGIONS.map(r => r.type);
+    out.east = { towers: buildings.filter(b => b.x0 > SPAN + SHORE && b.kind === 'tower').length, port: types.includes('port'), mall: types.includes('mall'), boxes: buildings.filter(b => b.kind === 'container').length };
+    const pe = astar(nearestNodeClear(START.x, START.y), nearestNodeClear(7700, 4300));
+    out.east.gps = !!pe && nodes[pe[pe.length - 1]].east;
+    P.x = 7260; P.y = 3100; cam.x = P.x; cam.y = P.y;
+    for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
+    peds.length = 0;
+    { const seen = new Map(); let maxN = 0, maxP = 0;
+      for (let s = 0; s < 25; s++) {
+        step(60);
+        const ai = vehicles.filter(v => v.driver === 'ai' && v.x > SPAN + SHORE);
+        maxN = Math.max(maxN, ai.length); maxP = Math.max(maxP, peds.filter(q => q.x > SPAN + SHORE).length);
+        for (const v of ai) { const o = seen.get(v.id) || { x: v.x, y: v.y, still: 0, worst: 0 }; const d = Math.hypot(v.x - o.x, v.y - o.y); o.still = d < 5 ? o.still + 1 : 0; o.worst = Math.max(o.worst, o.still); o.x = v.x; o.y = v.y; seen.set(v.id, o); }
+      }
+      out.east.cars = maxN; out.east.peds = maxP; out.east.stuck = [...seen.values()].filter(o => o.worst >= 10).length; out.east.inWalls = peds.filter(q => solidAt(q.x, q.y)).length; }
     const p = astar(nearestNodeClear(START.x, START.y), nearestNodeClear(-2100, 2400));
     out.gps = !!p && nodes[p[p.length - 1]].land && p.some(k => !nodes[k].land);
     P.x = -2040; P.y = 2400; cam.x = P.x; cam.y = P.y;
@@ -27,6 +47,11 @@ const { openGame, checker } = require('./lib.js');
     out.peds = { maxP, inWalls: peds.filter(q => solidAt(q.x, q.y)).length };
     return out;
   });
+  t.check('thành phố cũ giữ nguyên từng ngôi nhà', r.city.n === 3298 && r.city.h === -821414481 && r.city.start.join() === '2831,3672', r.city);
+  t.check('khu đô thị mới có tòa tháp, cảng container, siêu thị', r.east.towers >= 20 && r.east.port && r.east.mall && r.east.boxes >= 30, r.east);
+  t.check('GPS dẫn được sang khu đô thị mới', r.east.gps);
+  t.check('khu mới có xe chạy, không kẹt', r.east.cars >= 6 && r.east.stuck === 0, r.east);
+  t.check('khu mới có người đi bộ, không ai lọt vào tường', r.east.peds >= 6 && r.east.inWalls === 0, r.east);
   t.check('GPS tìm được đường từ thành phố ra làng', r.gps);
   t.check('đất liền có xe AI chạy', r.cars.maxN >= 4, r.cars);
   t.check('xe AI ở đất liền không bị kẹt', r.cars.stuck === 0, r.cars);

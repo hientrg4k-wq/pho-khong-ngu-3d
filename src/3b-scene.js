@@ -191,8 +191,8 @@ function buildCity() {
   for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
-    // the west railing opens where the sea bridges leave the city
-    if (x0 === L && x1 - x0 < 10) for (const c of CAUSE) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    // the west and east railings open where the sea bridges leave the city
+    if (x1 - x0 < 10) for (const c of CAUSE) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -203,12 +203,13 @@ function buildCity() {
     // pillars
     for (let z = ry0 + 70; z < ry1 - 40; z += 120) ch.g.solid.box(x - MARG + 12, -16, z - 6, x + MARG - 12, -3, z + 6, rgb01('#7d7a72'));
   }
+  buildEast(gl0);
   // regions: sidewalks and interiors
   for (const r of regions) buildRegion(r);
   // roads
   const asph = cc('asphalt'), line = cc('line');
   for (const e of edges) {
-    if (e.land) continue;   // mainland roads are built from LROADS in 3f-land.js
+    if (e.land || e.deck) continue;   // mainland roads: LROADS in 3f-land.js; east bridge decks: buildEast
     const mx = (e.x0 + e.x1) / 2, mz = (e.y0 + e.y1) / 2, g = chunkAt(mx, mz).g.ground;
     if (e.h) g.flat(e.x0, e.y0 - RW, e.x1, e.y0 + RW, 0.2, asph); else g.flat(e.x0 - RW, e.y0, e.x0 + RW, e.y1, 0.2, asph);
     const m = MARG + 4, len = CELL - 2 * m;
@@ -245,10 +246,32 @@ function buildCity() {
   R3.cityTris = tris;
 }
 
+// the east district's land slab, promenade railing and its two bridges over the strait
+function buildEast(gl0) {
+  const B = EBOUND, prom = cc('prom'), wall = rgb01('#d9d3c4'), rail = rgb01('#e6e0d2');
+  gl0.land.flat(B.x0, B.y0, B.x1, B.y1, 0, prom);
+  gl0.land.quad([B.x0, -16, B.y0], [B.x1, -16, B.y0], [B.x1, 0, B.y0], [B.x0, 0, B.y0], [0, 0, -1], wall);
+  gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
+  gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
+  gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
+  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
+  let z = B.y0; for (const c of CAUSE) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  for (const b of EBRIDGES) {
+    const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
+    g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
+    g.ground.flat(x0, c - RW + 6, x1, c + RW - 6, 0.16, cc('asphalt'));
+    for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
+    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
+    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+  }
+}
+
 function buildRegion(r) {
   const I = r.in, gg = r.g, cx = (I.x0 + I.x1) / 2, cz = (I.y0 + I.y1) / 2;
   const ch = chunkAt(r.cx, r.cy), g = ch.g.ground, S = ch.g.solid;
-  const clip = (x0, z0, x1, z1) => [Math.max(x0, -SHORE), Math.max(z0, -SHORE), Math.min(x1, SPAN + SHORE), Math.min(z1, SPAN + SHORE)];
+  const B = r.bound || { x0: -SHORE, y0: -SHORE, x1: SPAN + SHORE, y1: SPAN + SHORE };
+  const clip = (x0, z0, x1, z1) => [Math.max(x0, B.x0), Math.max(z0, B.y0), Math.min(x1, B.x1), Math.min(z1, B.y1)];
   if (r.type === 'water') {
     // only the riverside walkways belong to the land
     const [a0, , a1] = clip(gg.x0, 0, gg.x1, 0);
@@ -295,6 +318,19 @@ function buildRegion(r) {
       S.cyl(f.x, f.y, 14, 15.5, 11, 12, rgb01('#d6d0c2'), rgb01('#2a6a8c'));
       break;
     }
+    case 'tower':
+      g.flat(ix0, iz0, ix1, iz1, Y, cc('plaza'));
+      for (let x = ix0 + 40; x < ix1; x += 40) g.flat(x - 0.6, iz0, x + 0.6, iz1, Y + 0.02, shade(cc('plaza'), 0.9));
+      for (let z = iz0 + 40; z < iz1; z += 40) g.flat(ix0, z - 0.6, ix1, z + 0.6, Y + 0.02, shade(cc('plaza'), 0.9));
+      break;
+    case 'port':
+      g.flat(ix0, iz0, ix1, iz1, Y, cc('lot'));
+      for (let z = iz0 + 150; z < iz1 - 40; z += 150) g.flat(ix0 + 20, z - 1.2, ix1 - 20, z + 1.2, Y + 0.04, rgb01('#d8c24a'));
+      break;
+    case 'mall':
+      g.flat(ix0, iz0, ix1, iz1, Y, cc('lot'));
+      for (const b of r.bays) { g.flat(b.x - 0.8, b.y, b.x + 0.8, b.y + b.h, Y + 0.04, cc('bay')); g.flat(b.x + b.w - 0.8, b.y, b.x + b.w + 0.8, b.y + b.h, Y + 0.04, cc('bay')); }
+      break;
     case 'stadium': case 'police': case 'paint': case 'gas':
       g.flat(ix0, iz0, ix1, iz1, Y, cc('lot'));
       if (r.type === 'stadium') for (let x = ix0 + 20; x < ix1 - 20; x += 30) { g.flat(x - 0.8, iz0 + 10, x + 0.8, iz0 + 50, Y + 0.04, cc('bay')); g.flat(x - 0.8, iz1 - 50, x + 0.8, iz1 - 10, Y + 0.04, cc('bay')); }
@@ -335,6 +371,29 @@ function buildBuilding(b) {
     ch.g.glow.quad([x0 + 6, h - 0.1, z0 + 6], [x1 - 6, h - 0.1, z0 + 6], [x1 - 6, h - 0.1, z1 - 6], [x0 + 6, h - 0.1, z1 - 6], [0, -1, 0], rgb01('#f3f6ff'));
     signBoard(ch, b.label, '#ffffff', 'label', x0 + w * 0.2, x1 - w * 0.2, z1 + 0.6, h + 0.4, h + 5.6, 'S');
     hgMark(x0, z0, x1, z1, h + 6);
+    return;
+  }
+  if (b.kind === 'container') {
+    // stacked shipping containers: one box per level, ribbed sides, doors on the short end
+    for (let k = 0; k < b.lv; k++) {
+      const c = rgb01(b.cols[k] || b.wall), y0 = Y + k * 26, y1 = y0 + 25;
+      S.box(x0, y0, z0, x1, y1, z1, c, shade(c, 0.85));
+      for (let x = x0 + 4; x < x1 - 2; x += 6) { S.box(x, y0 + 1.5, z0 - 0.5, x + 1.6, y1 - 1.5, z0, shade(c, 0.78)); S.box(x, y0 + 1.5, z1, x + 1.6, y1 - 1.5, z1 + 0.5, shade(c, 0.78)); }
+    }
+    hgMark(x0, z0, x1, z1, b.lv * 26);
+    return;
+  }
+  if (b.kind === 'crane') {
+    // gantry crane: four legs, two top beams and a hoist trolley
+    const h = b.z, c = rgb01(b.wall), dark = rgb01('#3a3d42');
+    for (const lx of [x0, x1]) for (const lz of [z0, z1]) S.box(lx - 3.5, Y, lz - 3.5, lx + 3.5, h, lz + 3.5, c);
+    for (const lz of [z0, z1]) S.box(x0 - 4, h - 8, lz - 4, x1 + 4, h, lz + 4, c);
+    for (const lx of [x0, x1]) S.box(lx - 3, h - 10, z0, lx + 3, h - 2, z1, c);
+    const tz = lerp(z0, z1, (b.seed % 100) / 100 * 0.6 + 0.2);
+    S.box(x0 - 2, h - 14, tz - 9, x1 + 2, h - 6, tz + 9, dark);
+    S.box((x0 + x1) / 2 - 0.6, h * 0.45, tz - 0.6, (x0 + x1) / 2 + 0.6, h - 14, tz + 0.6, dark);
+    S.box((x0 + x1) / 2 - 10, h * 0.45 - 4, tz - 6, (x0 + x1) / 2 + 10, h * 0.45, tz + 6, rgb01('#f4c430'));
+    ch.g.glow.box((x0 + x1) / 2 - 1.5, h, tz - 1.5, (x0 + x1) / 2 + 1.5, h + 3, tz + 1.5, rgb01('#ff4040'));
     return;
   }
   if (b.kind === 'stall') {
