@@ -92,6 +92,15 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 
 `5-net.js` gọi `window.claude.use('room')`. API này chỉ có khi game chạy dưới dạng Claude artifact có quyền `room`. Khi mở file ở máy, `NET.room` là `null`: game tự chơi một người và ẩn các nút online. Đừng thay bằng server riêng nếu người dùng không yêu cầu.
 
+## Lệnh "so sánh"
+
+Khi người dùng gõ **"so sánh"** (hoặc `/so-sanh`), làm theo skill `.claude/skills/so-sanh/SKILL.md`:
+1. Kiểm tra trong code xem game đã có gì.
+2. So với các tính năng phổ biến của game cùng thể loại.
+3. Báo cáo những gì còn thiếu cùng các việc nên làm tiếp, rồi hỏi anh chọn việc nào.
+
+Kết quả lưu ở `SO-SANH.md`. Chỉ báo cáo, không tự sửa code.
+
 ## Đăng bản mới lên link chơi
 
 Người dùng muốn Claude **tự cập nhật link chơi** sau mỗi thay đổi. Sau khi `npm test` qua và đã commit, đăng `dist/index.html` bằng công cụ `publish_files` của claude-artifacts:
