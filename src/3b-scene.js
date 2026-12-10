@@ -208,6 +208,7 @@ function buildCity() {
   // roads
   const asph = cc('asphalt'), line = cc('line');
   for (const e of edges) {
+    if (e.land) continue;   // mainland roads are built from LROADS in 3f-land.js
     const mx = (e.x0 + e.x1) / 2, mz = (e.y0 + e.y1) / 2, g = chunkAt(mx, mz).g.ground;
     if (e.h) g.flat(e.x0, e.y0 - RW, e.x1, e.y0 + RW, 0.2, asph); else g.flat(e.x0 - RW, e.y0, e.x0 + RW, e.y1, 0.2, asph);
     const m = MARG + 4, len = CELL - 2 * m;
@@ -217,7 +218,7 @@ function buildCity() {
     }
   }
   for (const n of nodes) {
-    if (!n.nb.length) continue;
+    if (!n.nb.length || n.land) continue;
     const g = chunkAt(n.x, n.y).g.ground;
     g.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.2, asph);
     if (!n.lit) continue;

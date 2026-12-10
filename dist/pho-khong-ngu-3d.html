@@ -436,6 +436,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   nodes.push({ id, i, j, x: i * CELL, y: j * CELL, nb, off: sr(0, 11), lit: nb.length >= 3 });
 }
 const edges = [];
+let LAND_GRAPH = false;   // set once 1b-land.js has appended the mainland crossroads
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) if (H[i + j * N]) edges.push({ a: i + j * N, b: i + 1 + j * N, h: true, x0: i * CELL, y0: j * CELL, x1: (i + 1) * CELL, y1: j * CELL, bridge: false });
 for (let j = 0; j < N - 1; j++) for (let i = 0; i < N; i++) if (V[i + j * N]) edges.push({ a: i + j * N, b: i + (j + 1) * N, h: false, x0: i * CELL, y0: j * CELL, x1: i * CELL, y1: (j + 1) * CELL, bridge: j === RIVER });
 
@@ -918,6 +919,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
+  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -928,6 +930,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
+  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -950,7 +953,7 @@ function astar(s, g, ban) {
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
-      const t = gs[cur] + CELL;
+      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.land || B.land ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
       if (t < gs[nb]) { came[nb] = cur; gs[nb] = t; fs[nb] = t + hh(nb); if (!inO[nb]) { open.push(nb); inO[nb] = 1; } }
     }
   }
@@ -1617,6 +1620,52 @@ const LAND_LABELS = [
   { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
   { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
 ];
+
+/* ---------- mainland traffic and villagers ----------
+   The mainland crossroads are appended to the city's road graph (nodes/edges) and marked
+   land: true, so AI drivers, police chases and the GPS go out over the sea bridges like any
+   other road. The renderer skips land nodes/edges (the mainland meshes come from LROADS).
+   Grid helpers (nearestNode, A*) know the appended nodes do not sit on the CELL grid. */
+const LNODES = [], LEDGES = [];
+{
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true }; nodes.push(n); LNODES.push(n); return n.id; };
+  const link = (a, b, bridge) => {
+    nodes[a].nb.push(b); nodes[b].nb.push(a);
+    const A = nodes[a], B = nodes[b], h = A.y === B.y;
+    const e = { a: A.x + A.y <= B.x + B.y ? a : b, b: A.x + A.y <= B.x + B.y ? b : a, h, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: !!bridge, land: true };
+    edges.push(e); LEDGES.push(e);
+  };
+  const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S), ES = add(LX_E, LY_S);
+  const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), V: add(LX_VIL, c), H: add(LX_NS, c) }));
+  const HP = add(LX_NS, LY_PASS);
+  for (const r of row) { link(r.city, r.E, true); link(r.E, r.V); link(r.V, r.H); }
+  link(HN, EN); link(EN, row[0].E); link(HN, row[0].H); link(row[0].H, HP); link(HP, row[1].H); link(row[1].H, HS);
+  link(HS, ES); link(ES, row[1].E); link(row[0].V, row[1].V);
+  LAND_GRAPH = true;
+}
+function nearestLandNode(x, y, clear) {
+  let best = -1, bd = 1e18;
+  for (const n of nodes) {
+    if (!n.land && n.nb.every(k => !nodes[k].land)) continue;   // land nodes and the two bridgeheads
+    const d = dist2(x, y, n.x, n.y); if (d >= bd) continue;
+    if (clear && !clearPath(x, y, n.x, n.y)) continue;
+    bd = d; best = n.id;
+  }
+  return best >= 0 || !clear ? best : nearestLandNode(x, y, false);
+}
+
+// villagers walk round their own houses (each house gets a footpath loop, kept clear of walls)
+const VILLAGE_REGIONS = [];
+for (const b of LHOUSES) {
+  for (const m of [12, 18]) {
+    const L = { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m }, per = 2 * (L.x1 - L.x0 + L.y1 - L.y0);
+    let ok = true;
+    for (let t = 0; t < per && ok; t += 7) { loopPos(L, t, _lp); if (solidAt(_lp.x, _lp.y) || circAt(_lp.x, _lp.y, 5) || landHeight(_lp.x, _lp.y) > 2) ok = false; }
+    if (!ok) continue;
+    const r = { type: 'village', loop: L, in: { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+    VILLAGE_REGIONS.push(r); landRegions.push(r); break;
+  }
+}
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -2089,16 +2138,21 @@ function respawn() {
 /* ---------------- spawning ---------------- */
 function anyVehicleNear(x, y, r) { for (const v of vehicles) if (dist2(x, y, v.x, v.y) < r * r) return true; return false; }
 function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.62 ? 'sedan' : t < 0.74 ? 'hatch' : t < 0.84 ? 'taxi' : t < 0.91 ? 'van' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
+const onMainland = (x) => x < LAND.x1 + 250;
+function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.66 ? 'hatch' : t < 0.8 ? 'sedan' : t < 0.93 ? 'van' : t < 0.97 ? 'sport' : 'police'; }
 function spawnTraffic(cx, cy, minD, maxD, allowView) {
+  const land = onMainland(cx);
   for (let tries = 0; tries < 16; tries++) {
-    const e = edges[Math.floor(Math.random() * edges.length)];
-    const d = dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
+    // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
+    const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
+    const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
     if (d < minD || d > maxD) continue;
     const fwd = Math.random() < 0.5, a = fwd ? e.a : e.b, b = fwd ? e.b : e.a, A = nodes[a], B = nodes[b];
     const dx = Math.sign(B.x - A.x), dy = Math.sign(B.y - A.y);
-    let type = randTrafficType(); if (type === 'bus' && e.bridge) type = 'sedan';
-    const off = type === 'moto' ? rr(27, 37) : LANE, u = rr(0.25, 0.7);
-    const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
+    let type = e.land ? landTrafficType() : randTrafficType(); if (type === 'bus' && e.bridge) type = 'sedan';
+    const off = type === 'moto' ? rr(27, 37) : LANE, ua = fwd ? u : 1 - u;
+    const x = lerp(A.x, B.x, ua) - dy * off, y = lerp(A.y, B.y, ua) + dx * off;
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
     const cop = type === 'police';
@@ -2128,13 +2182,16 @@ function spawnCop(px, py) {
 function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb }); }
 function spawnPedNear(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 12; tries++) {
-    const r = landRegions[Math.floor(Math.random() * landRegions.length)];
+    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : landRegions;
+    const r = pool[Math.floor(Math.random() * pool.length)];
     if (dist(r.cx, r.cy, cx, cy) > maxD + 450) continue;
     const L = r.loop, t = Math.random() * 2 * (L.x1 - L.x0 + L.y1 - L.y0);
     loopPos(L, t, _lp);
     const d = dist(_lp.x, _lp.y, cx, cy); if (d < minD || d > maxD) continue;
     if (!allowView && inView(_lp.x, _lp.y, 40)) continue;
-    return spawnPed(r, t);
+    const p = spawnPed(r, t);
+    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(20, 32); }   // villagers: conical hats, unhurried
+    return p;
   }
   return null;
 }
@@ -2163,7 +2220,8 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  if (nT < (G.mode === 'zombie' ? Math.ceil(TRAFFIC_N * 0.5) : TRAFFIC_N)) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (G.mode === 'zombie' ? 0.5 : 1) * (land ? 0.45 : 1));
+  if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
     if (s.v) continue;
@@ -2171,7 +2229,7 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < (G.mode === 'zombie' ? Math.ceil(PEDS_N * 0.55) : PEDS_N)) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length < Math.ceil(PEDS_N * (G.mode === 'zombie' ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -2324,7 +2382,7 @@ function raceRoute(n0, n1, rnd) {
   let cur = n1, prev = n0, last = nodes[n1];
   for (let k = 0; k < 4; k++) {
     let cand = null;
-    for (let tries = 0; tries < 60; tries++) { const n = nodes[Math.floor(rnd() * nodes.length)]; if (!n.nb.length) continue; const d = dist(n.x, n.y, last.x, last.y); if (d > 1300 && d < 2500) { cand = n; break; } }
+    for (let tries = 0; tries < 60; tries++) { const n = nodes[Math.floor(rnd() * N * N)]; if (!n.nb.length) continue; const d = dist(n.x, n.y, last.x, last.y); if (d > 1300 && d < 2500) { cand = n; break; } }
     if (!cand) continue;
     const path = astar(cur, cand.id, prev); if (!path || path.length < 2) continue;
     for (let q = 1; q < path.length; q++) list.push(path[q]);
@@ -3249,6 +3307,7 @@ function buildCity() {
   // roads
   const asph = cc('asphalt'), line = cc('line');
   for (const e of edges) {
+    if (e.land) continue;   // mainland roads are built from LROADS in 3f-land.js
     const mx = (e.x0 + e.x1) / 2, mz = (e.y0 + e.y1) / 2, g = chunkAt(mx, mz).g.ground;
     if (e.h) g.flat(e.x0, e.y0 - RW, e.x1, e.y0 + RW, 0.2, asph); else g.flat(e.x0 - RW, e.y0, e.x0 + RW, e.y1, 0.2, asph);
     const m = MARG + 4, len = CELL - 2 * m;
@@ -3258,7 +3317,7 @@ function buildCity() {
     }
   }
   for (const n of nodes) {
-    if (!n.nb.length) continue;
+    if (!n.nb.length || n.land) continue;
     const g = chunkAt(n.x, n.y).g.ground;
     g.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.2, asph);
     if (!n.lit) continue;
@@ -4533,9 +4592,9 @@ function buildMap() {
   for (const r of regions) if (r.alley) { const a = r.alley; if (a.h) { m.moveTo(a.x0, (a.y0 + a.y1) / 2); m.lineTo(a.x1, (a.y0 + a.y1) / 2); } else { m.moveTo((a.x0 + a.x1) / 2, a.y0); m.lineTo((a.x0 + a.x1) / 2, a.y1); } }
   m.stroke();
   m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineCap = 'square'; m.beginPath();
-  for (const e of edges) { if (e.bridge) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
+  for (const e of edges) { if (e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
   m.stroke();
-  m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
+  m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
 }
 // the mainland: plain, rice fields, hills and mountains shaded by height, peaks, villages, roads
 function drawLandMap(m) {

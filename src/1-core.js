@@ -57,6 +57,7 @@ for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
   nodes.push({ id, i, j, x: i * CELL, y: j * CELL, nb, off: sr(0, 11), lit: nb.length >= 3 });
 }
 const edges = [];
+let LAND_GRAPH = false;   // set once 1b-land.js has appended the mainland crossroads
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) if (H[i + j * N]) edges.push({ a: i + j * N, b: i + 1 + j * N, h: true, x0: i * CELL, y0: j * CELL, x1: (i + 1) * CELL, y1: j * CELL, bridge: false });
 for (let j = 0; j < N - 1; j++) for (let i = 0; i < N; i++) if (V[i + j * N]) edges.push({ a: i + j * N, b: i + (j + 1) * N, h: false, x0: i * CELL, y0: j * CELL, x1: i * CELL, y1: (j + 1) * CELL, bridge: j === RIVER });
 
@@ -539,6 +540,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
+  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -549,6 +551,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
+  if (LAND_GRAPH && x < -SHORE) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -571,7 +574,7 @@ function astar(s, g, ban) {
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
-      const t = gs[cur] + CELL;
+      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.land || B.land ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
       if (t < gs[nb]) { came[nb] = cur; gs[nb] = t; fs[nb] = t + hh(nb); if (!inO[nb]) { open.push(nb); inO[nb] = 1; } }
     }
   }

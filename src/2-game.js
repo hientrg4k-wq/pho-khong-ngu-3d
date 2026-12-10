@@ -470,16 +470,21 @@ function respawn() {
 /* ---------------- spawning ---------------- */
 function anyVehicleNear(x, y, r) { for (const v of vehicles) if (dist2(x, y, v.x, v.y) < r * r) return true; return false; }
 function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.62 ? 'sedan' : t < 0.74 ? 'hatch' : t < 0.84 ? 'taxi' : t < 0.91 ? 'van' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
+const onMainland = (x) => x < LAND.x1 + 250;
+function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.66 ? 'hatch' : t < 0.8 ? 'sedan' : t < 0.93 ? 'van' : t < 0.97 ? 'sport' : 'police'; }
 function spawnTraffic(cx, cy, minD, maxD, allowView) {
+  const land = onMainland(cx);
   for (let tries = 0; tries < 16; tries++) {
-    const e = edges[Math.floor(Math.random() * edges.length)];
-    const d = dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
+    // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
+    const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
+    const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
     if (d < minD || d > maxD) continue;
     const fwd = Math.random() < 0.5, a = fwd ? e.a : e.b, b = fwd ? e.b : e.a, A = nodes[a], B = nodes[b];
     const dx = Math.sign(B.x - A.x), dy = Math.sign(B.y - A.y);
-    let type = randTrafficType(); if (type === 'bus' && e.bridge) type = 'sedan';
-    const off = type === 'moto' ? rr(27, 37) : LANE, u = rr(0.25, 0.7);
-    const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
+    let type = e.land ? landTrafficType() : randTrafficType(); if (type === 'bus' && e.bridge) type = 'sedan';
+    const off = type === 'moto' ? rr(27, 37) : LANE, ua = fwd ? u : 1 - u;
+    const x = lerp(A.x, B.x, ua) - dy * off, y = lerp(A.y, B.y, ua) + dx * off;
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
     const cop = type === 'police';
@@ -509,13 +514,16 @@ function spawnCop(px, py) {
 function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb }); }
 function spawnPedNear(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 12; tries++) {
-    const r = landRegions[Math.floor(Math.random() * landRegions.length)];
+    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : landRegions;
+    const r = pool[Math.floor(Math.random() * pool.length)];
     if (dist(r.cx, r.cy, cx, cy) > maxD + 450) continue;
     const L = r.loop, t = Math.random() * 2 * (L.x1 - L.x0 + L.y1 - L.y0);
     loopPos(L, t, _lp);
     const d = dist(_lp.x, _lp.y, cx, cy); if (d < minD || d > maxD) continue;
     if (!allowView && inView(_lp.x, _lp.y, 40)) continue;
-    return spawnPed(r, t);
+    const p = spawnPed(r, t);
+    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(20, 32); }   // villagers: conical hats, unhurried
+    return p;
   }
   return null;
 }
@@ -544,7 +552,8 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  if (nT < (G.mode === 'zombie' ? Math.ceil(TRAFFIC_N * 0.5) : TRAFFIC_N)) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (G.mode === 'zombie' ? 0.5 : 1) * (land ? 0.45 : 1));
+  if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
     if (s.v) continue;
@@ -552,7 +561,7 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < (G.mode === 'zombie' ? Math.ceil(PEDS_N * 0.55) : PEDS_N)) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length < Math.ceil(PEDS_N * (G.mode === 'zombie' ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -705,7 +714,7 @@ function raceRoute(n0, n1, rnd) {
   let cur = n1, prev = n0, last = nodes[n1];
   for (let k = 0; k < 4; k++) {
     let cand = null;
-    for (let tries = 0; tries < 60; tries++) { const n = nodes[Math.floor(rnd() * nodes.length)]; if (!n.nb.length) continue; const d = dist(n.x, n.y, last.x, last.y); if (d > 1300 && d < 2500) { cand = n; break; } }
+    for (let tries = 0; tries < 60; tries++) { const n = nodes[Math.floor(rnd() * N * N)]; if (!n.nb.length) continue; const d = dist(n.x, n.y, last.x, last.y); if (d > 1300 && d < 2500) { cand = n; break; } }
     if (!cand) continue;
     const path = astar(cur, cand.id, prev); if (!path || path.length < 2) continue;
     for (let q = 1; q < path.length; q++) list.push(path[q]);

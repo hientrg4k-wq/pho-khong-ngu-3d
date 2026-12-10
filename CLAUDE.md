@@ -10,7 +10,7 @@ Người dùng là người mới học lập trình. Hãy trả lời bằng ti
 npm run build          # ghép src/ thành dist/index.html và dist/pho-khong-ngu-3d.html (cũng kiểm tra cú pháp)
 npm install            # lần đầu: cài Playwright để chạy test
 npx playwright install chromium   # lần đầu: tải trình duyệt cho test
-npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js
+npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js + physics.js + world.js
 ```
 
 - Chỉ sửa trong `src/`. Không sửa `dist/` bằng tay: `dist/` là kết quả build. Build lại sau mỗi lần sửa.
@@ -54,12 +54,14 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - **Thứ tự vẽ trong `render()` (để đỡ tốn GPU)**: nhà cửa trước, mặt đất sau, biển hiệu, xe/người, rồi **bầu trời sau cùng** trong các vật đặc (nó nằm ở độ sâu xa nhất nên chỉ tô chỗ trống). Chỉ chương trình `P_LITA` (biển hiệu) có `discard`; vật khác dùng `P_LIT`, vì shader có `discard` làm nhiều GPU điện thoại bỏ qua kiểm tra độ sâu sớm. Vũng đèn, quầng sáng và đèn giao thông chỉ gửi những cái nằm trong tầm nhìn (`cullStatic`, `updateSignalLamps`, `sphereVisible`).
 - **Mức đồ họa** (`GFX`, `GFX_LV` trong `2-game.js`): THẤP / VỪA / CAO, tự chọn theo card đồ họa (`3a-gl.js`) hoặc người chơi chọn trong menu tạm dừng (lưu `pkn-gfx`). Mức quyết định độ phân giải tối đa (`qualMax`), tầm nhìn (`view`) và mật độ xe/người (`traffic`, `peds`).
 - **Lái xe**: bàn phím bẻ lái dần (`playerUpdate`); nitro (`v.boost`, `P.nitro`; Shift hoặc nút NITRO), chỉ tác dụng với xe người chơi trong `vehStep`; tiếng động cơ có 5 số (`GEARS` trong `4-ui.js`); vệt tốc độ `speedLines` trong `3d-view.js`.
-- **Đất liền**: vật lý vẫn phẳng. Núi, đồi, núi đá vôi là tường (solid/circ), xe không leo được; đèo là thung lũng phẳng. Đất liền không có xe AI hay người đi đường (đồ thị `nodes` chỉ có trong thành phố).
+- **Đất liền**: vật lý vẫn phẳng. Núi, đồi, núi đá vôi là tường (solid/circ), xe không leo được; đèo là thung lũng phẳng.
+- **Xe AI và dân ở đất liền**: các ngã rẽ đất liền (`LNODES`, `LEDGES` trong `1b-land.js`) được nối vào **cuối** `nodes`/`edges`, có `land: true`, nối với 2 nút đầu cầu của thành phố. Nhờ vậy xe AI, cảnh sát đuổi và GPS chạy ra đất liền như đường thường. Nút đất liền không nằm trên lưới `CELL`: `nearestNode`/`nearestNodeClear` chuyển sang `nearestLandNode` khi `x < -SHORE`, A* tính chi phí theo khoảng cách thật. Phần vẽ đường thành phố (`3b-scene.js`) và bản đồ bỏ qua `land`. Dân làng đi vòng quanh nhà (`VILLAGE_REGIONS`, `type: 'village'`, nằm trong `landRegions`; nhiệm vụ không chọn chúng vì dùng `DEST_TYPES`). Khi camera ở đất liền, mật độ xe còn 45%, người còn 40%.
+- **Nhảy và lật xe**: `P.z`/`P.vz` (phím X, nút NHẢY); `flipCar`/`flipStep`/`flipLift` trong `1-core.js`. Xe bị tông ngang hông rất mạnh (>290) hoặc ở gần vụ nổ thì lật; nằm ngửa (`upside`) thì bốc khói và sau 6 giây cháy. Xe nằm ngửa không được "ngủ".
 - **Vũ khí**: `WORDER` gửi qua mạng theo chỉ số, nên vũ khí mới luôn thêm vào **cuối** danh sách. Súng (`GUNS`) tính đạn; kiếm/thương/đao (`BLADES`, `melee: true, blade: true`) nhặt một lần là có mãi (`P.ammo[k] = Infinity`). `heldWeapon()` trong `3c-dyn.js` chọn tư thế cầm: súng hai tay, kiếm/đao gắn vào cánh tay phải (`PM.blade`), thương cầm ngang.
 - **Đồng đội và lính** (`6b-allies.js`): mỗi 0,25–0,4 giây `allyThink` chấm điểm việc cần làm (hồi máu, lấy vũ khí, đánh, đi theo, gác) rồi nói ra bằng bong bóng (`say`). Đạn của đồng đội có `owner = 'mate'` (zombie bị hạ tính điểm cho người chơi, không phạm tội), của lính là `'ally'`. Đồng đội ngồi trong xe (`inCar`) thì bắn qua cửa sổ. Lính trên tháp canh (`z > 0`) bắn qua tường (`shoot(..., h)`). Lính gác chỉ tồn tại khi camera ở gần căn cứ.
 - **Đi bộ ngoài thành phố**: đồ thị đường `nodes` chỉ có trong thành phố. `landRoute` dẫn người/zombie/cảnh sát ra cầu vượt biển và qua cổng căn cứ; ngoài đất liền thì đi thẳng.
 - `HUONG-DAN.md` là hướng dẫn chơi cho người chơi (phím, nút điện thoại, việc kiếm tiền, vũ khí). Khi thêm hoặc đổi phím, nút, vũ khí thì sửa luôn file này và `fillKeys()` trong `4-ui.js`.
-- Lưu game bằng `localStorage` (`save()`/`loadSave()` trong `2-game.js`, cùng âm thanh, kênh radio, tên online).
+- Lưu game bằng `localStorage` (`save()`/`loadSave()` trong `2-game.js`, cùng âm thanh, kênh radio, tên online). Bản lưu có cả vũ khí (`weaponSaveData`) và đồng đội (`mateSaveData`).
 
 ## Online
 
@@ -71,8 +73,8 @@ Claude Code không tự đăng được lên claude.ai. Sau khi `npm run build`,
 
 ## Việc còn để ngỏ
 
-- Đất liền chưa có người, xe AI, nhiệm vụ; GPS chưa dẫn đường ra đất liền.
-- Đồng đội không được lưu khi tải lại trang. Đồng đội đi bộ có thể bị kẹt sau núi ở đất liền (khi xa quá sẽ tự đuổi kịp bằng cách xuất hiện gần người chơi).
+- Đất liền chưa có nhiệm vụ.
+- Đồng đội đi bộ có thể bị kẹt sau núi ở đất liền (khi xa quá sẽ tự đuổi kịp bằng cách xuất hiện gần người chơi).
 - Chưa thử trên điện thoại thật, và chưa thử online với hai tài khoản thật.
 - Cột đèn mảnh đôi khi che camera; sân vận động hơi tối vào ban đêm.
 - Hiệu năng trên máy yếu chưa đo. Độ phân giải tự giảm khi máy chậm (`QUAL`, chỉnh trong vòng lặp ở `4-ui.js`); `LOWEND` bật cho máy cảm ứng.

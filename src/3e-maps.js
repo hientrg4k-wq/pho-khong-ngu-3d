@@ -12,9 +12,9 @@ function buildMap() {
   for (const r of regions) if (r.alley) { const a = r.alley; if (a.h) { m.moveTo(a.x0, (a.y0 + a.y1) / 2); m.lineTo(a.x1, (a.y0 + a.y1) / 2); } else { m.moveTo((a.x0 + a.x1) / 2, a.y0); m.lineTo((a.x0 + a.x1) / 2, a.y1); } }
   m.stroke();
   m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineCap = 'square'; m.beginPath();
-  for (const e of edges) { if (e.bridge) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
+  for (const e of edges) { if (e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
   m.stroke();
-  m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
+  m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
 }
 // the mainland: plain, rice fields, hills and mountains shaded by height, peaks, villages, roads
 function drawLandMap(m) {

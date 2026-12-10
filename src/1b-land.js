@@ -204,3 +204,49 @@ const LAND_LABELS = [
   { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
   { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
 ];
+
+/* ---------- mainland traffic and villagers ----------
+   The mainland crossroads are appended to the city's road graph (nodes/edges) and marked
+   land: true, so AI drivers, police chases and the GPS go out over the sea bridges like any
+   other road. The renderer skips land nodes/edges (the mainland meshes come from LROADS).
+   Grid helpers (nearestNode, A*) know the appended nodes do not sit on the CELL grid. */
+const LNODES = [], LEDGES = [];
+{
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true }; nodes.push(n); LNODES.push(n); return n.id; };
+  const link = (a, b, bridge) => {
+    nodes[a].nb.push(b); nodes[b].nb.push(a);
+    const A = nodes[a], B = nodes[b], h = A.y === B.y;
+    const e = { a: A.x + A.y <= B.x + B.y ? a : b, b: A.x + A.y <= B.x + B.y ? b : a, h, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: !!bridge, land: true };
+    edges.push(e); LEDGES.push(e);
+  };
+  const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S), ES = add(LX_E, LY_S);
+  const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), V: add(LX_VIL, c), H: add(LX_NS, c) }));
+  const HP = add(LX_NS, LY_PASS);
+  for (const r of row) { link(r.city, r.E, true); link(r.E, r.V); link(r.V, r.H); }
+  link(HN, EN); link(EN, row[0].E); link(HN, row[0].H); link(row[0].H, HP); link(HP, row[1].H); link(row[1].H, HS);
+  link(HS, ES); link(ES, row[1].E); link(row[0].V, row[1].V);
+  LAND_GRAPH = true;
+}
+function nearestLandNode(x, y, clear) {
+  let best = -1, bd = 1e18;
+  for (const n of nodes) {
+    if (!n.land && n.nb.every(k => !nodes[k].land)) continue;   // land nodes and the two bridgeheads
+    const d = dist2(x, y, n.x, n.y); if (d >= bd) continue;
+    if (clear && !clearPath(x, y, n.x, n.y)) continue;
+    bd = d; best = n.id;
+  }
+  return best >= 0 || !clear ? best : nearestLandNode(x, y, false);
+}
+
+// villagers walk round their own houses (each house gets a footpath loop, kept clear of walls)
+const VILLAGE_REGIONS = [];
+for (const b of LHOUSES) {
+  for (const m of [12, 18]) {
+    const L = { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m }, per = 2 * (L.x1 - L.x0 + L.y1 - L.y0);
+    let ok = true;
+    for (let t = 0; t < per && ok; t += 7) { loopPos(L, t, _lp); if (solidAt(_lp.x, _lp.y) || circAt(_lp.x, _lp.y, 5) || landHeight(_lp.x, _lp.y) > 2) ok = false; }
+    if (!ok) continue;
+    const r = { type: 'village', loop: L, in: { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+    VILLAGE_REGIONS.push(r); landRegions.push(r); break;
+  }
+}
