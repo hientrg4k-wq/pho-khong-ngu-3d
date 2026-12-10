@@ -26,7 +26,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Giữ chuột trái và kéo** | Cũng là nhìn xung quanh (khi chuột chưa bị khóa) |
 | **SHIFT** | Chạy nhanh khi đi bộ |
 | **X** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
-| **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO |
+| **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **E** (hoặc F) | Lên xe, xuống xe, cướp xe |
 
 ### Lái xe
@@ -85,7 +85,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **NITRO** | Giữ để tăng tốc |
 | **CÒI**, **ĐÀI** | Bóp còi, đổi đài radio |
 | **Bản đồ nhỏ** (góc trên trái) | Chạm để mở bản đồ lớn |
-| **Nút máy ảnh** | Đổi góc nhìn |
+| **Nút máy ảnh** | Đổi góc nhìn (có cả góc nhìn thứ nhất) |
 | **Nút II** | Tạm dừng |
 
 ## Kiếm tiền
@@ -183,6 +183,14 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 
 - Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
+
+## Góc nhìn thứ nhất
+
+Bấm **V** (điện thoại: nút máy ảnh) đến khi hiện **"Góc nhìn: thứ nhất"**.
+
+- Đi bộ: nhìn bằng mắt nhân vật, thấy súng trên tay. Nhân vật luôn quay theo hướng bạn nhìn, nên súng bắn thẳng vào tâm ngắm. Đi ngang (A/D) không làm xoay góc nhìn.
+- Lái xe: nhìn từ ghế lái (xe máy thì thấy tay lái). Rê chuột để ngoái nhìn, thả ra một lúc thì tự nhìn thẳng lại.
+- Khi bị hạ gục hoặc xe bị lật thì camera tạm lùi ra ngoài.
 
 ## Thời tiết
 

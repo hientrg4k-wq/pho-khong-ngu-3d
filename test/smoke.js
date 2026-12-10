@@ -13,7 +13,7 @@ async function monkey(page, seconds, opts) {
     for (let i = 0; i < seconds * 60; i++) {
       const t = i / 60;
       if (i % 90 === 0) { IN.keys.clear(); for (const k of KEYS[Math.floor(rand() * KEYS.length)]) IN.keys.add(k); IN.fire = opts.gun && rand() < 0.5; }
-      if (opts.drive && i === 20 * 60 && !P.car && P.downT <= 0 && !G.over) {
+      if (opts.drive && i >= 20 * 60 && i < 40 * 60 && !drove && !P.car && P.downT <= 0 && !G.over) {   // retry if knocked down at 20 s
         const v = nearestEnterable() || makeVehicle('taxi', P.x + 22, P.y, P.a, { sleep: true, role: 'parked' });
         enterCar(v);
       }

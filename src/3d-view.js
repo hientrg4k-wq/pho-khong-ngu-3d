@@ -32,11 +32,29 @@ function inView(x, y, m) {
 const rectInView = (x0, y0, x1, y1, m) => inView((x0 + x1) / 2, (y0 + y1) / 2, m + Math.hypot(x1 - x0, y1 - y0) / 2);
 
 /* ---------- camera ---------- */
-const CAM_MODES = ['GẦN', 'XA', 'TRÊN CAO'];
-function cycleCamera() { CAM.mode = (CAM.mode + 1) % 3; toast('Góc nhìn: ' + CAM_MODES[CAM.mode].toLowerCase()); }
+const CAM_MODES = ['GẦN', 'XA', 'TRÊN CAO', 'THỨ NHẤT'];
+function cycleCamera() {
+  CAM.mode = (CAM.mode + 1) % CAM_MODES.length;
+  if (CAM.mode === 3) { CAM.pitch = 0.08; CAM.look = 0; if (P.active && !P.car) CAM.yaw = P.a; }
+  else if (CAM.mode === 0) CAM.pitch = 0.2;
+  toast('Góc nhìn: ' + CAM_MODES[CAM.mode].toLowerCase());
+}
+// first person: through the character's eyes on foot, from the driver's seat in a vehicle
+// (knocked down or in a car lying on its roof the camera steps back out for the moment)
+function fpView() { return CAM.mode === 3 && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
+// where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
+function fpSeat(v) {
+  const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
+  if (t === 'moto') return [-1, 19.5, 0];
+  if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
+  if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
+  const sport = t === 'sport';
+  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : 12.7, -hw * 0.35];
+}
 // looking around only moves the camera; while a gun is held up it turns the character with it
 function camLook(dx, dy) {
-  CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, -0.12, 1.25); CAM.userT = 0;
+  const fp = fpView();
+  CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
   else if (gunAiming()) P.aimYaw = wrapAng(P.aimYaw + dx);
@@ -49,6 +67,8 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
+  CAM.near = 2.5;
+  if (!title && fpView()) { fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
   if (want !== null) {
     // vehicles: the camera swings in behind; a manual look-around springs back after a moment
@@ -102,10 +122,36 @@ function updateCamera(dt) {
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
   CAM.fovY += (baseF + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
 }
+function fpCamera(dt) {
+  let eye, yaw;
+  if (P.car) {
+    const v = P.car, s = fpSeat(v), ca = Math.cos(v.a), sa = Math.sin(v.a);
+    // looking around springs back to straight ahead; the view turns with the car at once
+    if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += (0.03 - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
+    yaw = CAM.yaw = wrapAng(v.a + CAM.look);
+    eye = [v.x + ca * s[0] - sa * s[2], s[1], v.y + sa * s[0] + ca * s[2]];
+  } else {
+    CAM.look = 0;
+    // the character always faces where the view looks (so the gun fires straight ahead);
+    // while a gun is up, aiming (and touch auto-aim) turns the view instead
+    if (gunAiming()) CAM.yaw = P.aimYaw;
+    yaw = CAM.yaw = wrapAng(CAM.yaw);
+    const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
+    eye = [P.x - Math.cos(yaw) * 2.2, 19.6 + P.z + bob, P.y - Math.sin(yaw) * 2.2];
+  }
+  const pitch = CAM.pitch, cp = Math.cos(pitch);
+  const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];
+  if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.12; eye[1] += rr(-1, 1) * cam.shake * 0.1; eye[2] += rr(-1, 1) * cam.shake * 0.12; cam.shake = Math.max(0, cam.shake - dt * 30); }
+  CAM.eye = eye; CAM.tgt = [eye[0] + f[0] * 20, eye[1] + f[1] * 20, eye[2] + f[2] * 20];
+  CAM.dist = 0; CAM.coll = 1; CAM.side = 0; CAM.near = 0.6;
+  const portrait = VH > VW * 1.05, v = P.car;
+  const baseF = (portrait ? 74 : 64) * Math.PI / 180, boostF = v && v.boost ? 0.12 : 0;
+  CAM.fovY += (baseF + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
+}
 function setupMatrices() {
   const asp = CW / CH;
   R3.aspect = asp; R3.fovY = CAM.fovY; R3.tanY = Math.tan(CAM.fovY / 2); R3.tanX = R3.tanY * asp;
-  M4.persp(R3.proj, CAM.fovY, asp, 2.5, R3.fog[1] + 200);
+  M4.persp(R3.proj, CAM.fovY, asp, CAM.near || 2.5, R3.fog[1] + 200);
   M4.look(R3.view, CAM.eye, CAM.tgt, [0, 1, 0]);
   M4.mul(R3.vp, R3.proj, R3.view);
   const v = R3.view;

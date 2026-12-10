@@ -289,7 +289,8 @@ function playerFoot(dt, c) {
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);
-  if (sp > 6) P.a = Math.atan2(P.vy, P.vx);
+  // first person (CAM.mode 3): the character faces where the view looks, even walking sideways
+  if (CAM.mode === 3) P.a = CAM.yaw; else if (sp > 6) P.a = Math.atan2(P.vy, P.vx);
   P.phase += sp * dt * 0.17;
   footCollide();
 }

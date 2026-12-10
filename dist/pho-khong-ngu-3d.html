@@ -2159,7 +2159,8 @@ function playerFoot(dt, c) {
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);
-  if (sp > 6) P.a = Math.atan2(P.vy, P.vx);
+  // first person (CAM.mode 3): the character faces where the view looks, even walking sideways
+  if (CAM.mode === 3) P.a = CAM.yaw; else if (sp > 6) P.a = Math.atan2(P.vy, P.vx);
   P.phase += sp * dt * 0.17;
   footCollide();
 }
@@ -4454,11 +4455,14 @@ function person(look, x, z, a, pose, phase, moving, o) {
   partAt(PM.arm, 0, 15, -4.2, yawL, armL, 0, shirt); partAt(PM.arm, 0, 15, 4.2, -yawR, armR, 0, shirt);
   partAt(PM.hand, 0, 15, -4.2, yawL, armL, 0, skin); partAt(PM.hand, 0, 15, 4.2, -yawR, armR, 0, skin);
   const hy = 15.6, nod = pose === 'zombie' ? 0.25 : 0;
-  partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
-  if (o.helmet) partAt(PM.helm, 0, hy + 1.2, 0, 0, -nod, 0, rgb01(o.helmet));
-  else if (o.cap) partAt(PM.cap, 0, hy + 3.6, 0, 0, 0, 0, rgb01('#1b2742'));
-  else if (look.hat) partAt(PM.hat, 0, hy + 3.4, 0, 0, 0, 0, rgb01('#dcc68f'));
-  else partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+  // first person: the player's own head would fill the view, so it is left out
+  if (!o.fp) {
+    partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
+    if (o.helmet) partAt(PM.helm, 0, hy + 1.2, 0, 0, -nod, 0, rgb01(o.helmet));
+    else if (o.cap) partAt(PM.cap, 0, hy + 3.6, 0, 0, 0, 0, rgb01('#1b2742'));
+    else if (look.hat) partAt(PM.hat, 0, hy + 3.4, 0, 0, 0, 0, rgb01('#dcc68f'));
+    else partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+  }
   if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, 0, [1, 0.12, 0.1], 2.2);
   if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL);
   else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
@@ -4603,7 +4607,7 @@ function drawWorldDynamic() {
       const ca = Math.cos(v.a), sa = Math.sin(v.a);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
         const look = v.driver === 'player' ? P.look : { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: 1.9, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet });
+        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: 1.9, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
       }
       if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x - ca * 8.5, v.y - sa * 8.5, v.a, 'pass', 0, false, { y: 3.2, roll, helmet: v.passenger.helmet || '#e8e4da' });
     }
@@ -4622,7 +4626,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -4776,11 +4780,29 @@ function inView(x, y, m) {
 const rectInView = (x0, y0, x1, y1, m) => inView((x0 + x1) / 2, (y0 + y1) / 2, m + Math.hypot(x1 - x0, y1 - y0) / 2);
 
 /* ---------- camera ---------- */
-const CAM_MODES = ['GẦN', 'XA', 'TRÊN CAO'];
-function cycleCamera() { CAM.mode = (CAM.mode + 1) % 3; toast('Góc nhìn: ' + CAM_MODES[CAM.mode].toLowerCase()); }
+const CAM_MODES = ['GẦN', 'XA', 'TRÊN CAO', 'THỨ NHẤT'];
+function cycleCamera() {
+  CAM.mode = (CAM.mode + 1) % CAM_MODES.length;
+  if (CAM.mode === 3) { CAM.pitch = 0.08; CAM.look = 0; if (P.active && !P.car) CAM.yaw = P.a; }
+  else if (CAM.mode === 0) CAM.pitch = 0.2;
+  toast('Góc nhìn: ' + CAM_MODES[CAM.mode].toLowerCase());
+}
+// first person: through the character's eyes on foot, from the driver's seat in a vehicle
+// (knocked down or in a car lying on its roof the camera steps back out for the moment)
+function fpView() { return CAM.mode === 3 && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
+// where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
+function fpSeat(v) {
+  const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
+  if (t === 'moto') return [-1, 19.5, 0];
+  if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
+  if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
+  const sport = t === 'sport';
+  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : 12.7, -hw * 0.35];
+}
 // looking around only moves the camera; while a gun is held up it turns the character with it
 function camLook(dx, dy) {
-  CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, -0.12, 1.25); CAM.userT = 0;
+  const fp = fpView();
+  CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
   else if (gunAiming()) P.aimYaw = wrapAng(P.aimYaw + dx);
@@ -4793,6 +4815,8 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
+  CAM.near = 2.5;
+  if (!title && fpView()) { fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
   if (want !== null) {
     // vehicles: the camera swings in behind; a manual look-around springs back after a moment
@@ -4846,10 +4870,36 @@ function updateCamera(dt) {
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
   CAM.fovY += (baseF + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
 }
+function fpCamera(dt) {
+  let eye, yaw;
+  if (P.car) {
+    const v = P.car, s = fpSeat(v), ca = Math.cos(v.a), sa = Math.sin(v.a);
+    // looking around springs back to straight ahead; the view turns with the car at once
+    if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += (0.03 - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
+    yaw = CAM.yaw = wrapAng(v.a + CAM.look);
+    eye = [v.x + ca * s[0] - sa * s[2], s[1], v.y + sa * s[0] + ca * s[2]];
+  } else {
+    CAM.look = 0;
+    // the character always faces where the view looks (so the gun fires straight ahead);
+    // while a gun is up, aiming (and touch auto-aim) turns the view instead
+    if (gunAiming()) CAM.yaw = P.aimYaw;
+    yaw = CAM.yaw = wrapAng(CAM.yaw);
+    const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
+    eye = [P.x - Math.cos(yaw) * 2.2, 19.6 + P.z + bob, P.y - Math.sin(yaw) * 2.2];
+  }
+  const pitch = CAM.pitch, cp = Math.cos(pitch);
+  const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];
+  if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.12; eye[1] += rr(-1, 1) * cam.shake * 0.1; eye[2] += rr(-1, 1) * cam.shake * 0.12; cam.shake = Math.max(0, cam.shake - dt * 30); }
+  CAM.eye = eye; CAM.tgt = [eye[0] + f[0] * 20, eye[1] + f[1] * 20, eye[2] + f[2] * 20];
+  CAM.dist = 0; CAM.coll = 1; CAM.side = 0; CAM.near = 0.6;
+  const portrait = VH > VW * 1.05, v = P.car;
+  const baseF = (portrait ? 74 : 64) * Math.PI / 180, boostF = v && v.boost ? 0.12 : 0;
+  CAM.fovY += (baseF + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
+}
 function setupMatrices() {
   const asp = CW / CH;
   R3.aspect = asp; R3.fovY = CAM.fovY; R3.tanY = Math.tan(CAM.fovY / 2); R3.tanX = R3.tanY * asp;
-  M4.persp(R3.proj, CAM.fovY, asp, 2.5, R3.fog[1] + 200);
+  M4.persp(R3.proj, CAM.fovY, asp, CAM.near || 2.5, R3.fog[1] + 200);
   M4.look(R3.view, CAM.eye, CAM.tgt, [0, 1, 0]);
   M4.mul(R3.vp, R3.proj, R3.view);
   const v = R3.view;
@@ -7382,7 +7432,7 @@ function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
     ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Phanh tay để ôm cua'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn camera'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

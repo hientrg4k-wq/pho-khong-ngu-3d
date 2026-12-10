@@ -34,7 +34,7 @@ Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>
 | `src/3b-scene.js` | Texture, atlas, biển hiệu, lưới thành phố tĩnh theo chunk, lưới độ cao cho va chạm camera (`HG`, phủ cả `WORLD`) |
 | `src/3f-land.js` | Mesh đất liền: địa hình, núi đá vôi, ruộng, đường, cầu, nhà làng, căn cứ quân đội (`buildLand`, `buildBase`, gọi từ `buildCity`) |
 | `src/3c-dyn.js` | Model động: xe (`VM`), người (`PM`, `person()`), vật phẩm, hạt, đánh dấu, tia đạn, laser ngắm; `GUN_*`, `muzzleAt()` |
-| `src/3d-view.js` | Camera (`CAM`, 3 chế độ GẦN/XA/TRÊN CAO), ánh sáng, `render()`, lớp phủ (tâm ngắm, nhãn), `initRenderer()` |
+| `src/3d-view.js` | Camera (`CAM`, 4 chế độ GẦN/XA/TRÊN CAO/THỨ NHẤT), ánh sáng, `render()`, lớp phủ (tâm ngắm, nhãn), `initRenderer()` |
 | `src/3e-maps.js` | Bản đồ nhỏ (xoay theo hướng nhìn) và bản đồ lớn (canvas 2D) |
 | `src/5-net.js` | Online qua `window.claude.use('room')` (chỉ presence), vẽ người chơi khác, bắn nhau |
 | `src/6-combat.js` | Vũ khí (`WEAP`: súng và kiếm/thương/đao, `meleeHit`), đi bộ qua cầu và cổng căn cứ (`landRoute`, `navigate`, `steer`), ngắm (`computeAim`, `gunAiming`), bắn (`shoot`, `rayHit`, `wallDist`), cảnh sát đi bộ, vật phẩm, Đêm Zombie (`ZG`) |
@@ -50,6 +50,7 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - Không thêm thư viện hay CDN. Mọi thứ phải nằm gọn trong một file HTML để còn đăng làm artifact.
 - **Ngắm bắn (người dùng đã yêu cầu rõ)**: súng bắn theo hướng **nhân vật đang quay mặt**, không theo hướng camera. Nhìn xung quanh (rê chuột, kéo chuột, vuốt nửa phải màn hình) chỉ xoay camera. Khi đang giơ súng (`gunAiming()`: giữ chuột phải, đang bắn hoặc còn thời gian nạp đạn), camera khóa sau lưng theo `P.aimYaw`, và thao tác nhìn sẽ xoay nhân vật. Trên điện thoại có tự ngắm (`computeAim`).
 - **Chuột khi không khóa con trỏ**: kéo chuột chỉ để nhìn, không bao giờ bắn; bấm nhanh thì bắn 1 viên; giữ yên hơn 220 ms thì bắn liên tục. Cú bấm đầu tiên để khóa con trỏ không bắn.
+- **Góc nhìn thứ nhất** (`CAM.mode === 3`, `fpView()`, `fpCamera()`, `fpSeat()` trong `3d-view.js`): đi bộ thì mắt ở đầu nhân vật, đầu của người chơi không vẽ (`o.fp` trong `person()`), `playerFoot` cho `P.a = CAM.yaw` nên súng luôn bắn theo hướng nhìn (vẫn đúng luật ngắm). Trong xe thì mắt ở ghế lái theo `fpSeat`. Mặt phẳng gần của camera giảm còn 0,6 (`CAM.near`). Bị hạ gục hoặc xe lật thì tạm về góc thứ ba.
 - **Camera tự bám theo**: chỉ khi nhân vật đi ra xa camera (có trọng số cos), để đi lùi hay đi ngang không làm camera quay vòng.
 - Thuộc tính `hidden` phải thắng các luật `display` của game: trang artifact có sẵn `[hidden]{display:none!important}`, còn `build.js` tự thêm luật này cho `dist/index.html`.
 - **Thứ tự vẽ trong `render()` (để đỡ tốn GPU)**: nhà cửa trước, mặt đất sau, biển hiệu, xe/người, rồi **bầu trời sau cùng** trong các vật đặc (nó nằm ở độ sâu xa nhất nên chỉ tô chỗ trống). Chỉ chương trình `P_LITA` (biển hiệu) có `discard`; vật khác dùng `P_LIT`, vì shader có `discard` làm nhiều GPU điện thoại bỏ qua kiểm tra độ sâu sớm. Vũng đèn, quầng sáng và đèn giao thông chỉ gửi những cái nằm trong tầm nhìn (`cullStatic`, `updateSignalLamps`, `sphereVisible`).

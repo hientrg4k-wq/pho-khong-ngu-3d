@@ -132,11 +132,14 @@ function person(look, x, z, a, pose, phase, moving, o) {
   partAt(PM.arm, 0, 15, -4.2, yawL, armL, 0, shirt); partAt(PM.arm, 0, 15, 4.2, -yawR, armR, 0, shirt);
   partAt(PM.hand, 0, 15, -4.2, yawL, armL, 0, skin); partAt(PM.hand, 0, 15, 4.2, -yawR, armR, 0, skin);
   const hy = 15.6, nod = pose === 'zombie' ? 0.25 : 0;
-  partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
-  if (o.helmet) partAt(PM.helm, 0, hy + 1.2, 0, 0, -nod, 0, rgb01(o.helmet));
-  else if (o.cap) partAt(PM.cap, 0, hy + 3.6, 0, 0, 0, 0, rgb01('#1b2742'));
-  else if (look.hat) partAt(PM.hat, 0, hy + 3.4, 0, 0, 0, 0, rgb01('#dcc68f'));
-  else partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+  // first person: the player's own head would fill the view, so it is left out
+  if (!o.fp) {
+    partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
+    if (o.helmet) partAt(PM.helm, 0, hy + 1.2, 0, 0, -nod, 0, rgb01(o.helmet));
+    else if (o.cap) partAt(PM.cap, 0, hy + 3.6, 0, 0, 0, 0, rgb01('#1b2742'));
+    else if (look.hat) partAt(PM.hat, 0, hy + 3.4, 0, 0, 0, 0, rgb01('#dcc68f'));
+    else partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+  }
   if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, 0, [1, 0.12, 0.1], 2.2);
   if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL);
   else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
@@ -281,7 +284,7 @@ function drawWorldDynamic() {
       const ca = Math.cos(v.a), sa = Math.sin(v.a);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
         const look = v.driver === 'player' ? P.look : { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: 1.9, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet });
+        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: 1.9, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
       }
       if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x - ca * 8.5, v.y - sa * 8.5, v.a, 'pass', 0, false, { y: 3.2, roll, helmet: v.passenger.helmet || '#e8e4da' });
     }
@@ -300,7 +303,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
