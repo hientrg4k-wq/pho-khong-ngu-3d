@@ -584,7 +584,7 @@ function openMap() {
   showScreen('mapScreen', true);
   requestAnimationFrame(drawBigMap);
 }
-function closeMap() { if (G.state !== 'map') return; showScreen('mapScreen', false); G.state = 'play'; relock(); }
+function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
 function startGame(fresh, mode) {
   if (!R3.ready) return;
   audioInit();
@@ -707,7 +707,21 @@ $('dYes').addEventListener('click', acceptDialog);
 $('dNo').addEventListener('click', declineDialog);
 $('dOnline').addEventListener('click', acceptOnlineRace);
 $('mini').addEventListener('click', () => { openMap(); });
+// hovering an icon on the big map shows its name
+function mapHover(e) {
+  const tip = $('mapHover');
+  if (G.state !== 'map') { tip.hidden = true; return; }
+  const r = bigmap.getBoundingClientRect(), h = mapHitAt((e.clientX - r.left) * BM.dpr, (e.clientY - r.top) * BM.dpr);
+  bigmap.style.cursor = h ? 'pointer' : '';
+  if (!h) { tip.hidden = true; return; }
+  tip.textContent = h.name; tip.hidden = false;
+  tip.style.left = (r.left + h.px / BM.dpr) + 'px'; tip.style.top = (r.top + h.py / BM.dpr) + 'px';
+}
+$('bigmap').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mapHover(e); });
+$('bigmap').addEventListener('pointerleave', () => { $('mapHover').hidden = true; });
 $('bigmap').addEventListener('pointerdown', e => {
+  // a finger has no hover: touching an icon shows its name instead of setting a destination
+  if (e.pointerType !== 'mouse') { const r0 = bigmap.getBoundingClientRect(); if (mapHitAt((e.clientX - r0.left) * BM.dpr, (e.clientY - r0.top) * BM.dpr)) { mapHover(e); return; } }
   const r = bigmap.getBoundingClientRect(), px = (e.clientX - r.left) * BM.dpr, py = (e.clientY - r.top) * BM.dpr;
   const wx = (px - BM.ox) / BM.s, wy = (py - BM.oy) / BM.s;
   if (wx < WORLD.x0 || wy < WORLD.y0 || wx > WORLD.x1 || wy > WORLD.y1) return;

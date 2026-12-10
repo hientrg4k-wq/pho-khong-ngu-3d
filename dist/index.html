@@ -206,6 +206,7 @@ body:not(.zmode) #bBar{display:none}
 .map-tip{color:var(--muted);font-size:12.5px;min-width:0}
 .map-head .btn{padding:10px 16px}
 @media (max-width:600px){.map-head{grid-template-columns:minmax(0,1fr) auto}.map-tip{grid-column:1/-1;grid-row:2}}
+#mapHover{position:fixed;left:0;top:0;pointer-events:none;z-index:60;background:rgba(10,12,24,.94);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font:600 13px/1.25 var(--font-ui);color:#fff;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px));box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #bigmap{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:crosshair;border-radius:12px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
@@ -363,10 +364,11 @@ body:not(.zmode) #bBar{display:none}
 <section id="mapScreen" class="screen" hidden>
   <div class="map-head">
     <h2>BẢN ĐỒ</h2>
-    <span class="map-tip" id="mapTip">Chạm vào bản đồ để đặt điểm đến, chạm lại để xoá.</span>
+    <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá.</span>
     <button class="btn ghost" id="mapClose">ĐÓNG</button>
   </div>
   <canvas id="bigmap"></canvas>
+  <div id="mapHover" hidden></div>
   <div class="legend">
     <span class="nz"><i style="background:#ffb23e"></i>Người giao việc</span>
     <span class="nz"><i style="background:#ff4f8b"></i>Sơn Xe</span>
@@ -6777,7 +6779,15 @@ function drawMini() {
   if (G.stars > 0) { c.strokeStyle = ph ? 'rgba(255,59,82,0.9)' : 'rgba(63,140,255,0.9)'; c.lineWidth = 4 * u; c.strokeRect(0, 0, S, S); }
 }
 const bigmap = document.getElementById('bigmap'), bctx = bigmap.getContext('2d');
-let BM = { s: 1, ox: 0, oy: 0, dpr: 1 };
+let BM = { s: 1, ox: 0, oy: 0, dpr: 1, hits: [] };
+// hover names on the big map: every icon drawn records where it is and what it is called
+function mapHit(px, py, r, name) { BM.hits.push({ px, py, r, name }); }
+function mapHitAt(px, py) {
+  let best = null, bd = 1e9;
+  for (const h of BM.hits) { const d = Math.hypot(h.px - px, h.py - py); if (d < Math.max(h.r, 9 * BM.dpr) && d < bd) { bd = d; best = h; } }
+  return best;
+}
+function itemName(k) { return k === 'health' ? 'Hộp cứu thương (+máu)' : k === 'armor' ? 'Áo giáp' : k === 'ammo' ? 'Hộp đạn' : WEAP[k] ? WEAP[k].name : 'Vật phẩm'; }
 const MAP_LABELS = [];
 for (const r of regions) {
   const n = { park: 'CÔNG VIÊN', downtown: 'TRUNG TÂM', stadium: 'SÂN VẬN ĐỘNG', market: 'CHỢ ĐÊM', pagoda: 'CHÙA', parking: 'BÃI XE', gas: 'CÂY XĂNG' }[r.type];
@@ -6795,7 +6805,7 @@ function drawBigMap() {
   // the whole world: mainland on the left, the city on the right
   const wx0 = WORLD.x0 - 60, wy0 = WORLD.y0 - 60, wsx = WORLD.x1 - WORLD.x0 + 120, wsy = WORLD.y1 - WORLD.y0 + 120;
   const s = Math.min(W / wsx, Hh / wsy), ox = (W - wsx * s) / 2 - wx0 * s, oy = (Hh - wsy * s) / 2 - wy0 * s;
-  BM = { s, ox, oy, dpr };
+  BM = { s, ox, oy, dpr, hits: [] };
   c.imageSmoothingEnabled = true;
   c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
   const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
@@ -6803,27 +6813,29 @@ function drawBigMap() {
   c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
   for (const l of MAP_LABELS) { c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y)); }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
-  const dot = (x, y, col, rad) => { c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
-  if (RESPAWN.hospital) { dot(RESPAWN.hospital.x, RESPAWN.hospital.y - 60, '#e8eef5', 7); c.fillStyle = '#d62839'; c.fillRect(X(RESPAWN.hospital.x) - 1.5 * u, Y(RESPAWN.hospital.y - 60) - 4.5 * u, 3 * u, 9 * u); c.fillRect(X(RESPAWN.hospital.x) - 4.5 * u, Y(RESPAWN.hospital.y - 60) - 1.5 * u, 9 * u, 3 * u); }
-  if (RESPAWN.police) dot(RESPAWN.police.x, RESPAWN.police.y - 60, '#3f8cff', 7);
+  const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
+  if (RESPAWN.hospital) { dot(RESPAWN.hospital.x, RESPAWN.hospital.y - 60, '#e8eef5', 7, 'BỆNH VIỆN · nơi hồi sức khi bị hạ gục'); c.fillStyle = '#d62839'; c.fillRect(X(RESPAWN.hospital.x) - 1.5 * u, Y(RESPAWN.hospital.y - 60) - 4.5 * u, 3 * u, 9 * u); c.fillRect(X(RESPAWN.hospital.x) - 4.5 * u, Y(RESPAWN.hospital.y - 60) - 1.5 * u, 9 * u, 3 * u); }
+  if (RESPAWN.police) dot(RESPAWN.police.x, RESPAWN.police.y - 60, '#3f8cff', 7, 'ĐỒN CẢNH SÁT');
   const zmode = G.mode === 'zombie';
-  for (const it of ITEMS) if (it.t <= 0 && !it.drop) dot(it.x, it.y, it.kind === 'health' ? '#ff6b6b' : it.kind === 'armor' ? '#4dabf7' : '#ffd98a', 4);
-  if (zmode) for (const z of zombies) if (z.state !== 'dead') dot(z.x, z.y, '#7ddf5a', z.kind === 'tank' ? 4.5 : 3);
+  for (const it of ITEMS) if (it.t <= 0 && !it.drop) dot(it.x, it.y, it.kind === 'health' ? '#ff6b6b' : it.kind === 'armor' ? '#4dabf7' : '#ffd98a', 4, itemName(it.kind));
+  if (zmode) for (const z of zombies) if (z.state !== 'dead') dot(z.x, z.y, '#7ddf5a', z.kind === 'tank' ? 4.5 : 3, z.kind === 'tank' ? 'Zombie to' : z.kind === 'runner' ? 'Zombie chạy nhanh' : 'Zombie');
+  for (const d of DROPS) dot(d.x, d.y, '#ffd34d', 5, 'THÙNG TIẾP TẾ · đạn, súng, máu, áo giáp');
   // armories: a green box with a gun mark
-  for (const A of ARMORIES) { const ax = X(A.x), ay = Y(A.y), r = 6 * u; c.fillStyle = '#4b5a32'; c.strokeStyle = '#c9f08a'; c.lineWidth = 1.6 * u; c.fillRect(ax - r, ay - r, r * 2, r * 2); c.strokeRect(ax - r, ay - r, r * 2, r * 2); c.fillStyle = '#e8f7c8'; c.fillRect(ax - r * 0.6, ay - r * 0.25, r * 1.2, r * 0.4); c.fillRect(ax - r * 0.55, ay, r * 0.3, r * 0.5); }
-  for (const mt of mates) dot(mt.x, mt.y, '#5be38a', 4.5);
-  if (!zmode) for (const z of paintZones) glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u);
+  for (const A of ARMORIES) { const ax = X(A.x), ay = Y(A.y), r = 6 * u; mapHit(ax, ay, r * 1.4, 'KHO VŨ KHÍ · lấy súng và đạn miễn phí'); c.fillStyle = '#4b5a32'; c.strokeStyle = '#c9f08a'; c.lineWidth = 1.6 * u; c.fillRect(ax - r, ay - r, r * 2, r * 2); c.strokeRect(ax - r, ay - r, r * 2, r * 2); c.fillStyle = '#e8f7c8'; c.fillRect(ax - r * 0.6, ay - r * 0.25, r * 1.2, r * 0.4); c.fillRect(ax - r * 0.55, ay, r * 0.3, r * 0.5); }
+  for (const mt of mates) dot(mt.x, mt.y, '#5be38a', 4.5, 'Đồng đội');
+  if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
   c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
-  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.id, X(ct.x), Y(ct.y), 0.95 * u); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }
-  if (G.gpsTarget && G.mission) dot(G.gpsTarget.x, G.gpsTarget.y, '#ffb23e', 7);
+  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }
+  if (G.gpsTarget && G.mission) dot(G.gpsTarget.x, G.gpsTarget.y, '#ffb23e', 7, 'Điểm đến của nhiệm vụ');
   if (NET.room) for (const r of NET.remotes.values()) {
     if (r.mode !== 'c' && r.mode !== 'f') continue;
-    dot(r.x, r.y, r.col, 6.5);
+    dot(r.x, r.y, r.col, 6.5, 'Người chơi: ' + r.nick);
     c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.fillStyle = r.col; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u;
     c.strokeText(r.nick, X(r.x), Y(r.y) - 15 * u); c.fillText(r.nick, X(r.x), Y(r.y) - 15 * u);
   }
-  if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
+  if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); mapHit(wx, wy - 12 * u, 10 * u, 'Điểm đến anh đặt · chạm lại để xoá'); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
   const pa = P.car ? P.car.a : P.a;
+  mapHit(X(P.x), Y(P.y), 10 * u, 'Anh đang ở đây');
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;
   c.beginPath(); c.moveTo(10 * u, 0); c.lineTo(-7 * u, -7 * u); c.lineTo(-3 * u, 0); c.lineTo(-7 * u, 7 * u); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
@@ -9686,7 +9698,7 @@ function openMap() {
   showScreen('mapScreen', true);
   requestAnimationFrame(drawBigMap);
 }
-function closeMap() { if (G.state !== 'map') return; showScreen('mapScreen', false); G.state = 'play'; relock(); }
+function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
 function startGame(fresh, mode) {
   if (!R3.ready) return;
   audioInit();
@@ -9809,7 +9821,21 @@ $('dYes').addEventListener('click', acceptDialog);
 $('dNo').addEventListener('click', declineDialog);
 $('dOnline').addEventListener('click', acceptOnlineRace);
 $('mini').addEventListener('click', () => { openMap(); });
+// hovering an icon on the big map shows its name
+function mapHover(e) {
+  const tip = $('mapHover');
+  if (G.state !== 'map') { tip.hidden = true; return; }
+  const r = bigmap.getBoundingClientRect(), h = mapHitAt((e.clientX - r.left) * BM.dpr, (e.clientY - r.top) * BM.dpr);
+  bigmap.style.cursor = h ? 'pointer' : '';
+  if (!h) { tip.hidden = true; return; }
+  tip.textContent = h.name; tip.hidden = false;
+  tip.style.left = (r.left + h.px / BM.dpr) + 'px'; tip.style.top = (r.top + h.py / BM.dpr) + 'px';
+}
+$('bigmap').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mapHover(e); });
+$('bigmap').addEventListener('pointerleave', () => { $('mapHover').hidden = true; });
 $('bigmap').addEventListener('pointerdown', e => {
+  // a finger has no hover: touching an icon shows its name instead of setting a destination
+  if (e.pointerType !== 'mouse') { const r0 = bigmap.getBoundingClientRect(); if (mapHitAt((e.clientX - r0.left) * BM.dpr, (e.clientY - r0.top) * BM.dpr)) { mapHover(e); return; } }
   const r = bigmap.getBoundingClientRect(), px = (e.clientX - r.left) * BM.dpr, py = (e.clientY - r.top) * BM.dpr;
   const wx = (px - BM.ox) / BM.s, wy = (py - BM.oy) / BM.s;
   if (wx < WORLD.x0 || wy < WORLD.y0 || wx > WORLD.x1 || wy > WORLD.y1) return;

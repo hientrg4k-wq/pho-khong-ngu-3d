@@ -68,7 +68,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 | Phím | Tác dụng |
 | --- | --- |
-| **M** | Mở bản đồ lớn. Bấm lên bản đồ để đặt điểm đến, GPS sẽ dẫn đường |
+| **M** | Mở bản đồ lớn. Chuột được thả tự do: **rê chuột lên một biểu tượng để xem tên** (tiệm sơn, kho vũ khí, người giao việc, bệnh viện…). Bấm chỗ trống để đặt điểm đến, GPS sẽ dẫn đường |
 | **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, zombie ban đêm, đài radio, giải tán đồng đội |
 
 **Nhịp game** (P → NHỊP GAME): **CHẬM**, **VỪA** (mặc định) hoặc **NHANH**. Mức chậm làm cả thế giới (xe, người, đạn, zombie) chạy chậm hơn để dễ chơi; đồng hồ và âm thanh không đổi.
