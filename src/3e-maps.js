@@ -1,0 +1,146 @@
+const mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = Math.ceil(MW * MAPS);
+const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434' };
+function buildMap() {
+  const m = mapCv.getContext('2d');
+  m.setTransform(MAPS, 0, 0, MAPS, -MX0 * MAPS, -MX0 * MAPS);
+  m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
+  drawLandMap(m);
+  m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
+  for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
+  m.fillStyle = '#1a4f72'; for (const r of regions) if (r.pond) { m.beginPath(); m.arc(r.pond.x, r.pond.y, r.pond.r, 0, TAU); m.fill(); }
+  m.strokeStyle = '#646a78'; m.lineWidth = 16; m.beginPath();
+  for (const r of regions) if (r.alley) { const a = r.alley; if (a.h) { m.moveTo(a.x0, (a.y0 + a.y1) / 2); m.lineTo(a.x1, (a.y0 + a.y1) / 2); } else { m.moveTo((a.x0 + a.x1) / 2, a.y0); m.lineTo((a.x0 + a.x1) / 2, a.y1); } }
+  m.stroke();
+  m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineCap = 'square'; m.beginPath();
+  for (const e of edges) { if (e.bridge) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
+  m.stroke();
+  m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
+}
+// the mainland: plain, rice fields, hills and mountains shaded by height, peaks, villages, roads
+function drawLandMap(m) {
+  m.fillStyle = '#4d6238'; m.fillRect(LAND.x0, LAND.y0, LAND.x1 - LAND.x0, LAND.y1 - LAND.y0);
+  for (const f of PADDIES) { m.fillStyle = { green: '#4f7a34', young: '#66893d', ripe: '#8a7d3a', flood: '#4f716c' }[f.k]; m.fillRect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0); }
+  for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
+    const h = lgAt(i, j); if (h < 4) continue;
+    const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k));
+    m.fillRect(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s, LG.s + 1, LG.s + 1);
+  }
+  m.fillStyle = '#8f8a7a'; for (const p of PEAKS) { m.beginPath(); m.arc(p.x, p.y, p.r, 0, TAU); m.fill(); }
+  m.fillStyle = '#b98a6a'; for (const b of LHOUSES) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  m.lineCap = 'square';
+  for (const r of LROADS) { m.strokeStyle = r.kind === 'hw' ? '#8d93a3' : '#7d7f86'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
+  m.fillStyle = '#9a9483'; m.fillRect(LOOKOUT.x0, LOOKOUT.y0, LOOKOUT.x1 - LOOKOUT.x0, LOOKOUT.y1 - LOOKOUT.y0);
+  // the army base: yard, walls, buildings, helipad
+  const B = BASE;
+  m.fillStyle = '#7d7c73'; m.fillRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
+  m.fillStyle = '#7d7f86'; m.fillRect(B.gx - B.gw, B.y1, B.gw * 2, CAUSE[1] - RW - B.y1 + 2);
+  m.strokeStyle = '#4d5a33'; m.lineWidth = 14; m.strokeRect(B.x0 + 7, B.y0 + 7, B.x1 - B.x0 - 14, B.y1 - B.y0 - 14);
+  m.fillStyle = '#7d7c73'; m.fillRect(B.gx - B.gw, B.y1 - 16, B.gw * 2, 18);
+  m.fillStyle = '#56653a'; for (const b of [...B.barracks, B.hq]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  for (const e of B.tents) m.fillRect(e.x - 26, e.y - 20, 52, 40);
+  m.fillStyle = '#5d5f62'; m.beginPath(); m.arc(B.pad.x, B.pad.y, B.pad.r, 0, TAU); m.fill();
+  m.fillStyle = '#e8e8e2'; m.fillRect(B.pad.x - 20, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x + 12, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x - 12, B.pad.y - 4, 24, 8);
+}
+const mini = document.getElementById('mini'), mctx = mini.getContext('2d');
+let MINI_SPAN = 1400;
+function sizeMini() {
+  const r = mini.getBoundingClientRect(), s = Math.max(60, Math.round((r.width || 120) * Math.min(2, window.devicePixelRatio || 1)));
+  if (mini.width !== s) { mini.width = s; mini.height = s; }
+}
+function drawMini() {
+  const S = mini.width, c = mctx, u = S / 120;
+  const want = 1400 + (P.car ? P.car.speed * 1.4 : 0); MINI_SPAN += (want - MINI_SPAN) * 0.05;
+  const span = MINI_SPAN, cx = P.x, cy = P.y, sc = S / span;
+  // radar turns with the camera: the camera's forward direction is always up
+  const th = -(CAM.yaw + Math.PI / 2), ct = Math.cos(th), st = Math.sin(th);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#10324a'; c.fillRect(0, 0, S, S);
+  c.imageSmoothingEnabled = true;
+  const big = span * 1.45;
+  c.setTransform(ct, st, -st, ct, S / 2, S / 2);
+  c.drawImage(mapCv, (cx - big / 2 - MX0) * MAPS, (cy - big / 2 - MX0) * MAPS, big * MAPS, big * MAPS, -big * sc / 2, -big * sc / 2, big * sc, big * sc);
+  if (G.gps) {
+    c.setTransform(ct * sc, st * sc, -st * sc, ct * sc, S / 2 - (ct * cx - st * cy) * sc, S / 2 - (st * cx + ct * cy) * sc);
+    c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3.4 * u / sc; c.lineJoin = 'round'; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(G.gps[0], G.gps[1]); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(G.gps[k], G.gps[k + 1]); c.stroke();
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const pos = (x, y) => { const dx = (x - cx) * sc, dy = (y - cy) * sc; return [S / 2 + dx * ct - dy * st, S / 2 + dx * st + dy * ct]; };
+  const blip = (x, y, col, r, edge) => {
+    let [bx, by] = pos(x, y); const m = 7 * u, out = bx < m || bx > S - m || by < m || by > S - m;
+    if (out && !edge) return; bx = clamp(bx, m, S - m); by = clamp(by, m, S - m);
+    c.fillStyle = col; c.beginPath(); c.arc(bx, by, r * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 1.2 * u; c.stroke();
+  };
+  const zm = G.mode === 'zombie';
+  if (!zm) for (const z of paintZones) { const [bx, by] = pos(z.x, z.y); if (bx > 0 && bx < S && by > 0 && by < S) glyph(c, 'paint', bx, by, 0.55 * u); }
+  if (!G.mission && !zm) for (const ct2 of CONTACTS) { let [bx, by] = pos(ct2.x, ct2.y); bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); glyph(c, ct2.id, bx, by, 0.62 * u); }
+  const ph = Math.floor(G.t * 5) % 2;
+  for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
+  if (zm) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
+  if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
+  for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
+  for (const s of soldiers) if (s.state !== 'down') blip(s.x, s.y, '#b9c46b', 1.9, false);
+  for (const mt of mates) if (!mt.inCar) blip(mt.x, mt.y, mt.state === 'down' ? '#ff4b5c' : '#5be38a', 2.7, true);
+  const m = G.mission;
+  if (m && m.id === 'dua' && m.racers) for (const r of m.racers) blip(r.x, r.y, r.color, 2.6, false);
+  if (G.heli) blip(G.heli.x, G.heli.y, '#e8eef5', 3.2, false);
+  if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'c' || r.mode === 'f') blip(r.x, r.y, r.col, 3.8, true);
+  if (G.waypoint) blip(G.waypoint.x, G.waypoint.y, '#ff6ad5', 4, true);
+  if (G.gpsTarget) blip(G.gpsTarget.x, G.gpsTarget.y, m && m.id === 'truy' && m.stage === 'chase' ? '#ff3b52' : '#ffb23e', 4.2, true);
+  // north marker on the rim
+  { const r = S / 2 - 8 * u, nx = S / 2 + st * r * 1, ny = S / 2 - ct * r; c.font = '700 ' + (9 * u).toFixed(1) + 'px ' + SIGNFONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3 * u; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.strokeText('B', nx, ny); c.fillStyle = '#fff'; c.fillText('B', nx, ny); }
+  c.save(); c.translate(S / 2, S / 2); c.rotate((P.car ? P.car.a : P.a) + th);
+  c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 1.6 * u;
+  c.beginPath(); c.moveTo(7 * u, 0); c.lineTo(-5 * u, -5 * u); c.lineTo(-2.5 * u, 0); c.lineTo(-5 * u, 5 * u); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+  if (G.stars > 0) { c.strokeStyle = ph ? 'rgba(255,59,82,0.9)' : 'rgba(63,140,255,0.9)'; c.lineWidth = 4 * u; c.strokeRect(0, 0, S, S); }
+}
+const bigmap = document.getElementById('bigmap'), bctx = bigmap.getContext('2d');
+let BM = { s: 1, ox: 0, oy: 0, dpr: 1 };
+const MAP_LABELS = [];
+for (const r of regions) {
+  const n = { park: 'CÔNG VIÊN', downtown: 'TRUNG TÂM', stadium: 'SÂN VẬN ĐỘNG', market: 'CHỢ ĐÊM', pagoda: 'CHÙA', parking: 'BÃI XE', gas: 'CÂY XĂNG' }[r.type];
+  if (n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: n });
+}
+MAP_LABELS.push(...LAND_LABELS);
+MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
+function drawBigMap() {
+  const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.max(1, Math.round(r.width * dpr)), Hh = Math.max(1, Math.round(r.height * dpr));
+  if (bigmap.width !== W || bigmap.height !== Hh) { bigmap.width = W; bigmap.height = Hh; }
+  const c = bctx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b2638'; c.fillRect(0, 0, W, Hh);
+  // the whole world: mainland on the left, the city on the right
+  const wx0 = WORLD.x0 - 60, wy0 = WORLD.y0 - 60, wsx = WORLD.x1 - WORLD.x0 + 120, wsy = WORLD.y1 - WORLD.y0 + 120;
+  const s = Math.min(W / wsx, Hh / wsy), ox = (W - wsx * s) / 2 - wx0 * s, oy = (Hh - wsy * s) / 2 - wy0 * s;
+  BM = { s, ox, oy, dpr };
+  c.imageSmoothingEnabled = true;
+  c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
+  const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
+  for (const l of MAP_LABELS) { c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y)); }
+  if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
+  const dot = (x, y, col, rad) => { c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
+  if (RESPAWN.hospital) { dot(RESPAWN.hospital.x, RESPAWN.hospital.y - 60, '#e8eef5', 7); c.fillStyle = '#d62839'; c.fillRect(X(RESPAWN.hospital.x) - 1.5 * u, Y(RESPAWN.hospital.y - 60) - 4.5 * u, 3 * u, 9 * u); c.fillRect(X(RESPAWN.hospital.x) - 4.5 * u, Y(RESPAWN.hospital.y - 60) - 1.5 * u, 9 * u, 3 * u); }
+  if (RESPAWN.police) dot(RESPAWN.police.x, RESPAWN.police.y - 60, '#3f8cff', 7);
+  const zmode = G.mode === 'zombie';
+  for (const it of ITEMS) if (it.t <= 0 && !it.drop) dot(it.x, it.y, it.kind === 'health' ? '#ff6b6b' : it.kind === 'armor' ? '#4dabf7' : '#ffd98a', 4);
+  if (zmode) for (const z of zombies) if (z.state !== 'dead') dot(z.x, z.y, '#7ddf5a', z.kind === 'tank' ? 4.5 : 3);
+  // armories: a green box with a gun mark
+  for (const A of ARMORIES) { const ax = X(A.x), ay = Y(A.y), r = 6 * u; c.fillStyle = '#4b5a32'; c.strokeStyle = '#c9f08a'; c.lineWidth = 1.6 * u; c.fillRect(ax - r, ay - r, r * 2, r * 2); c.strokeRect(ax - r, ay - r, r * 2, r * 2); c.fillStyle = '#e8f7c8'; c.fillRect(ax - r * 0.6, ay - r * 0.25, r * 1.2, r * 0.4); c.fillRect(ax - r * 0.55, ay, r * 0.3, r * 0.5); }
+  for (const mt of mates) dot(mt.x, mt.y, '#5be38a', 4.5);
+  if (!zmode) for (const z of paintZones) glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u);
+  c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
+  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.id, X(ct.x), Y(ct.y), 0.95 * u); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }
+  if (G.gpsTarget && G.mission) dot(G.gpsTarget.x, G.gpsTarget.y, '#ffb23e', 7);
+  if (NET.room) for (const r of NET.remotes.values()) {
+    if (r.mode !== 'c' && r.mode !== 'f') continue;
+    dot(r.x, r.y, r.col, 6.5);
+    c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.fillStyle = r.col; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u;
+    c.strokeText(r.nick, X(r.x), Y(r.y) - 15 * u); c.fillText(r.nick, X(r.x), Y(r.y) - 15 * u);
+  }
+  if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
+  const pa = P.car ? P.car.a : P.a;
+  c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;
+  c.beginPath(); c.moveTo(10 * u, 0); c.lineTo(-7 * u, -7 * u); c.lineTo(-3 * u, 0); c.lineTo(-7 * u, 7 * u); c.closePath(); c.fill(); c.stroke(); c.restore();
+}

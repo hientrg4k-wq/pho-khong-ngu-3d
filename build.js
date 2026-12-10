@@ -1,0 +1,58 @@
+// Build: joins src/ into one self-contained page (no libraries, nothing to download at runtime
+// except the Google font, which falls back to system fonts when offline).
+//
+//   dist/index.html             open this in a browser to play locally
+//   dist/pho-khong-ngu-3d.html  the same game as a fragment, for publishing as a Claude artifact
+//                               (claude.ai wraps it in <html>/<head>/<body> itself)
+//
+// Usage: node build.js
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = __dirname;
+const SRC = path.join(ROOT, 'src');
+const DIST = path.join(ROOT, 'dist');
+
+// Order matters: the files share one global scope, and code that runs at load time
+// (constants, models, the city) needs what the earlier files define.
+const ORDER = ['1-core.js', '1b-land.js', '2-game.js', '3a-gl.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '4-ui.js'];
+
+const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+const parts = ORDER.map(f => ({ f, text: read(f) }));
+const js = parts.map(p => p.text).join('');
+
+// Syntax check, reporting the error in terms of the source file it came from.
+try {
+  new vm.Script(js, { filename: 'game.js' });
+} catch (e) {
+  const m = /game\.js:(\d+)/.exec(e.stack || '');
+  let where = '';
+  if (m) {
+    let line = +m[1];
+    for (const p of parts) {
+      const n = p.text.split('\n').length - 1;
+      if (line <= n) { where = `src/${p.f}:${line}`; break; }
+      line -= n;
+    }
+  }
+  console.error(`Lỗi cú pháp${where ? ' ở ' + where : ''}: ${e.message}`);
+  process.exit(1);
+}
+
+const head = read('head.html');
+const body = read('body.html');
+fs.mkdirSync(DIST, { recursive: true });
+
+const fragment = head + body + '<script>\n' + js + '</script>\n';
+fs.writeFileSync(path.join(DIST, 'pho-khong-ngu-3d.html'), fragment);
+
+const page = '<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n'
+  + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
+  // the artifact host adds these base rules; the game relies on [hidden] beating its own display rules
+  + '<style>:root{color-scheme:light}html,body{margin:0;padding:0}[hidden]{display:none!important}</style>\n'
+  + head + '</head>\n<body>\n' + body + '<script>\n' + js + '</script>\n</body>\n</html>\n';
+fs.writeFileSync(path.join(DIST, 'index.html'), page);
+
+const kb = n => (n / 1024).toFixed(0) + ' KB';
+console.log(`OK  dist/index.html ${kb(Buffer.byteLength(page))} · dist/pho-khong-ngu-3d.html ${kb(Buffer.byteLength(fragment))}`);

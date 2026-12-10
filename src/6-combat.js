@@ -1,0 +1,668 @@
+/* =========================================================
+   Combat on foot, police officers, pickups, zombie night
+   Cartoon violence: people get knocked down, zombies fade away.
+   ========================================================= */
+const WEAP = {
+  fist: { name: 'Tay không', short: 'ĐẤM', rate: 0.36, dmg: 34, range: 60, melee: true },
+  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 13 },
+  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 13.3 },
+  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 18.5 },
+  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 21 },
+  // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+};
+// new kinds go at the end: online play sends a weapon as its index here
+const WORDER = ['fist', 'pistol', 'smg', 'shotgun', 'rifle', 'sword', 'spear', 'machete'];
+const GUNS = ['pistol', 'smg', 'shotgun', 'rifle'], BLADES = ['sword', 'spear', 'machete'];
+const isGun = k => GUNS.includes(k);
+function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; }
+function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
+function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
+const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 13 };
+Object.assign(P, { ammo: noWeapons(), swingT: 0, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0 });
+const tracers = [], flashes = [], cops = [], zombies = [];
+const ZK = {
+  walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
+  runner: { hp: 70, spd: [92, 112], dmg: 7, r: 8, score: 15 },
+  tank: { hp: 420, spd: [30, 36], dmg: 22, r: 12, score: 60 },
+};
+const ZG = { on: false, wave: 0, kills: 0, score: 0, turned: 0, breakT: 0, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, groanT: 0, panicT: 0, best: { score: 0, wave: 0, kills: 0 } };
+try { const b = JSON.parse(localStorage.getItem('pkn-zbest') || 'null'); if (b && typeof b.score === 'number') ZG.best = b; } catch (e) { /* storage unavailable */ }
+
+/* ---------- pickups: guns, health, armor ---------- */
+const ITEMS = [];
+(function () {
+  const rnd = mulberry32(4242), cands = [];
+  for (const r of regions) if (r.alley) { const a = r.alley; cands.push({ x: a.h ? lerp(a.x0 + 60, a.x1 - 60, rnd()) : (a.x0 + a.x1) / 2, y: a.h ? (a.y0 + a.y1) / 2 : lerp(a.y0 + 60, a.y1 - 60, rnd()) }); }
+  for (const r of regions) if (['park', 'downtown', 'parking', 'stadium', 'pagoda', 'gas'].includes(r.type)) for (let k = 0; k < 3; k++) { const x = lerp(r.in.x0 + 30, r.in.x1 - 30, rnd()), y = lerp(r.in.y0 + 30, r.in.y1 - 30, rnd()); if (!solidAt(x, y) && !circAt(x, y, 16)) cands.push({ x, y }); }
+  const kinds = ['pistol', 'smg', 'shotgun', 'health', 'armor', 'pistol', 'smg', 'health', 'shotgun', 'armor', 'pistol', 'health', 'smg', 'pistol', 'rifle', 'sword', 'spear', 'machete', 'rifle', 'machete', 'sword'];
+  const chosen = [];
+  for (let tries = 0; tries < 600 && chosen.length < kinds.length; tries++) { const c = cands[Math.floor(rnd() * cands.length)]; if (chosen.every(o => dist(o.x, o.y, c.x, c.y) > 650) && !pickups.some(p => dist(p.x, p.y, c.x, c.y) < 40)) chosen.push(c); }
+  chosen.forEach((c, i) => ITEMS.push({ kind: kinds[i], x: c.x, y: c.y, t: 0, drop: false }));
+  // a starter pistol a few steps from where every game begins
+  let sx = START.x + 70, sy = START.y;
+  for (let k = 0; k < 48; k++) {
+    const a = k * 0.9, d = 60 + (k % 4) * 18, x = START.x + Math.cos(a) * d, y = START.y + Math.sin(a) * d;
+    if (!solidAt(x, y) && !circAt(x, y, 14) && spots.every(s => dist(s.x, s.y, x, y) > 42)) { sx = x; sy = y; break; }
+  }
+  ITEMS.push({ kind: 'pistol', x: sx, y: sy, t: 0, drop: false, starter: true });
+})();
+function fmtInt(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function takeItem(kind) {
+  if (kind === 'health') { if (P.hp >= 100) return false; P.hp = Math.min(100, P.hp + 50); toast('Hộp cứu thương · +50 máu'); sfxPickup(); return true; }
+  if (kind === 'armor') { if (P.armor >= 100) return false; P.armor = 100; toast('Áo giáp · đỡ bớt sát thương'); sfxPickup(); return true; }
+  if (kind === 'ammo') {
+    let any = false;
+    for (const k of GUNS) if (P.ammo[k] > 0) { P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.7), WEAP[k].pick * 4); any = true; }
+    if (!any) P.ammo.pistol = 16;
+    if (!isGun(P.weapon)) equipBest();
+    toast('Hộp đạn'); sfxCock(); return true;
+  }
+  const w = WEAP[kind]; if (!w) return false;
+  if (w.melee) {
+    if (P.ammo[kind] > 0) return false;
+    P.ammo[kind] = Infinity;
+    if (P.weapon === 'fist') P.weapon = kind;
+    toast('Nhặt được ' + w.name.toLowerCase() + (IN.touch ? ' · chạm ĐỔI để đổi vũ khí' : ' · Q để đổi vũ khí'));
+    sfxSwing(); return true;
+  }
+  if (P.ammo[kind] >= w.pick * 4) return false;
+  const had = P.ammo[kind] > 0;
+  P.ammo[kind] = Math.min(P.ammo[kind] + w.pick, w.pick * 4);
+  if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && G.mode === 'zombie'))) P.weapon = kind;
+  toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Q để đổi súng'));
+  if (!had && !G.gunTip && G.mode !== 'zombie') { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Space để bắn', 4.5); }
+  sfxCock();
+  return true;
+}
+function itemsUpdate(dt) {
+  for (let k = ITEMS.length - 1; k >= 0; k--) {
+    const it = ITEMS[k];
+    if (it.t > 0) { it.t -= dt; continue; }
+    if (it.drop) { it.life -= dt; if (it.life <= 0) { ITEMS.splice(k, 1); continue; } }
+    if (!P.active || G.over || G.state !== 'play') continue;
+    const r = P.car ? 30 : 22;
+    if (dist2(P.x, P.y, it.x, it.y) < r * r && takeItem(it.kind)) { if (it.drop) ITEMS.splice(k, 1); else it.t = G.mode === 'zombie' ? 30 : 70; }
+  }
+}
+function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; }
+function cycleWeapon(dir) {
+  if (!P.active || P.car || G.state !== 'play') return;
+  let i = WORDER.indexOf(P.weapon);
+  for (let n = 0; n < WORDER.length; n++) { i = (i + (dir || 1) + WORDER.length) % WORDER.length; if (P.ammo[WORDER[i]] > 0) break; }
+  if (WORDER[i] !== P.weapon) { P.weapon = WORDER[i]; sfxCock(); }
+}
+function equipBest() { for (const k of ['rifle', 'smg', 'shotgun', 'pistol', 'machete', 'sword', 'spear']) if (P.ammo[k] > 0) { P.weapon = k; return; } P.weapon = 'fist'; }
+function autoSwitch() { if (P.weapon === 'fist' || P.ammo[P.weapon] <= 0) equipBest(); }
+
+/* ---------- aiming and shooting ---------- */
+function hostiles() {
+  const out = [];
+  for (const z of zombies) if (z.state !== 'dead') out.push(z);
+  if (G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
+  return out;
+}
+function clearShot(x, y, t) {
+  const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
+  const maxT = wallDist(mx, my, ux, uy, d + 4);
+  if (maxT < d - 20) return false;
+  const h = rayHit(mx, my, ux, uy, maxT, 'player');
+  return !!h && h.ent === t;
+}
+function findTarget(x, y, ang, cone, range) {
+  const c = [];
+  for (const t of hostiles()) {
+    const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
+    if (d > range || d < 1) continue;
+    const da = Math.abs(wrapAng(Math.atan2(dy, dx) - ang)); if (da > cone) continue;
+    c.push({ t, s: d * (1 + da * 2) });
+  }
+  if (!c.length) return null;
+  c.sort((a, b) => a.s - b.s);
+  // prefer a target nothing stands in front of (parked cars soak up bullets)
+  for (let k = 0; k < Math.min(4, c.length); k++) if (clearShot(x, y, c[k].t)) return c[k].t;
+  return null;
+}
+// holding a gun up: the camera sits behind it and turning the view turns the gun
+function gunAiming() { return !P.car && P.aiming && !WEAP[P.weapon].melee && P.downT <= 0; }
+function computeAim(c) {
+  // the gun points the way the character faces (while aiming: P.aimYaw, which the mouse or a
+  // swipe turns), never simply where the camera happens to look; auto-aim helps on top
+  const touch = IN.touch, precise = !touch && P.aiming && (IN.mouse.aim || CAM.locked);
+  const base = P.aiming ? P.aimYaw : P.a;
+  const range = Math.min(WEAP[P.weapon].range, 400);
+  let t = null;
+  const L = P.lock;
+  if (L && L.state !== 'dead' && L.state !== 'down' && dist(L.x, L.y, P.x, P.y) < range + 20 && (zombies.includes(L) || (G.stars > 0 && cops.includes(L)))) {
+    const da = Math.abs(wrapAng(Math.atan2(L.y - P.y, L.x - P.x) - base));
+    if (da < (precise ? 0.12 : touch ? 1.2 : 0.4) && clearShot(P.x, P.y, L)) t = L;
+  }
+  if (!t) t = findTarget(P.x, P.y, base, precise ? 0.08 : touch ? 0.55 : 0.3, range);
+  if (!t && touch) t = findTarget(P.x, P.y, base, Math.PI, Math.min(range, 230));
+  P.lock = t;
+  const ang = t ? Math.atan2(t.y - P.y, t.x - P.x) : base;
+  // where a shot would land now: the crosshair and the laser sight point there
+  if (t) { P.aimX = t.x; P.aimY = t.y; P.aimH = 11; }
+  else {
+    const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
+    const maxT = wallDist(mx, my, ca, sa, range), h = rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
+    P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
+  }
+  return ang;
+}
+function rayCircle(ox, oy, dx, dy, cx, cy, r, maxT) {
+  const fx = cx - ox, fy = cy - oy, t = fx * dx + fy * dy;
+  if (t < -r || t > maxT + r) return -1;
+  const p2 = fx * fx + fy * fy - t * t; if (p2 > r * r) return -1;
+  const th = t - Math.sqrt(r * r - p2);
+  return th <= maxT ? Math.max(0, th) : -1;
+}
+function rayHit(ox, oy, dx, dy, maxT, owner) {
+  let best = null, bt = maxT;
+  const R2 = (maxT + 60) * (maxT + 60);
+  const test = (kind, ent, cx, cy, r) => { if (dist2(ox, oy, cx, cy) > R2) return; const t = rayCircle(ox, oy, dx, dy, cx, cy, r, bt); if (t >= 0 && t < bt) { bt = t; best = { kind, ent, t, x: ox + dx * t, y: oy + dy * t }; } };
+  for (const p of peds) if (p.state !== 'down') test('ped', p, p.x, p.y, 7);
+  for (const z of zombies) if (z.state !== 'dead') test('zombie', z, z.x, z.y, ZK[z.kind].r);
+  if (owner !== 'cop') for (const o of cops) if (o.state !== 'down') test('cop', o, o.x, o.y, 7);
+  for (const v of vehicles) {
+    if ((owner === 'player' || owner === 'mate') && v === P.car) continue;
+    if (dist2(ox, oy, v.x, v.y) > R2) continue;
+    const ca = Math.cos(v.a), sa = Math.sin(v.a);
+    for (const o of v.circles.offs) test('veh', v, v.x + ca * o, v.y + sa * o, v.circles.r);
+  }
+  if (owner === 'cop' && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
+  if (owner === 'player' && NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down) test('remote', r, r.x, r.y, 7);
+  return best;
+}
+function wallDist(x, y, dx, dy, range) {
+  for (let t = 10; t < range; t += 10) if (solidAt(x + dx * t, y + dy * t, true)) return t;
+  return range;
+}
+// h: how high the shooter stands (a soldier on a watchtower fires over the walls)
+function shoot(x, y, ang, w, owner, h) {
+  const ca = Math.cos(ang), sa = Math.sin(ang), mx = x + ca * 11, my = y + sa * 11, mz = muzzleAt(x, y, ang, w.tip);
+  h = h || 0;
+  flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
+  for (let p = 0; p < (w.pellets || 1); p++) {
+    const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
+    const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
+    tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
+    if (hit) applyHit(hit, w.dmg, dx, dy, owner);
+    else if (end < w.range - 1) sparks(mx + dx * end, my + dy * end, 3);
+  }
+  sfxGun(w === WEAP.shotgun ? 'shotgun' : w === WEAP.smg ? 'smg' : w === WEAP.rifle ? 'rifle' : 'pistol', x, y);
+  panicAround(x, y, 420);
+}
+function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
+function applyHit(h, dmg, dx, dy, owner) {
+  const me = owner === 'player', team = me || owner === 'mate';
+  switch (h.kind) {
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); puff(h.x, h.y, '#d8d2c4'); if (me) crime('shootped'); break; }
+    case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
+    case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
+    case 'veh': {
+      const v = h.ent; sparks(h.x, h.y, 4);
+      if (v.ghost) { if (me && v.remote) netHit(v.remote.peer, dmg * 0.35); break; }
+      v.sleep = false;
+      if (me) { v.hitByPlayer = G.t; if (v.role === 'police' && v.driver === 'ai') crime('shootpolice'); if (v.driver === 'ai' && v.ai && v.ai.kind === 'route') v.ai.cruise = Math.min(v.d.max, v.ai.cruise * 1.2); }
+      damageVehicle(v, dmg * 0.3, me ? { driver: 'player', d: VDEF.sedan } : null);
+      if (v === P.car) flashRed();
+      break;
+    }
+    case 'player': hurtPlayer(dmg); P.vx += dx * 30; P.vy += dy * 30; puff(h.x, h.y, '#d8d2c4'); break;
+    case 'remote': netHit(h.ent.peer, dmg * 0.6); puff(h.x, h.y, '#d8d2c4'); break;
+  }
+}
+function panicAround(x, y, r) {
+  for (const p of peds) if ((p.state === 'walk' || p.state === 'cross') && dist2(p.x, p.y, x, y) < r * r) { p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; }
+}
+function punch() {
+  P.punchT = 0.18; sfxPunch();
+  const ca = Math.cos(P.aim), sa = Math.sin(P.aim), hx = P.x + ca * 15, hy = P.y + sa * 15;
+  let hit = false;
+  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg, ca, sa, true); hit = true; }
+  for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, hx, hy) < 15 * 15) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = true; }
+  for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22, ca, sa, true); hit = true; }
+  if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && dist2(r.x, r.y, hx, hy) < 15 * 15) { netHit(r.peer, 12); hit = true; }
+  if (hit) sfxThud(hx, hy);
+}
+// a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
+// owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
+function meleeHit(x, y, ang, w, owner) {
+  const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
+  const inArc = (tx, ty, r) => {
+    const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
+    if (d > reach + r) return false;
+    if (d < r + 5) return true;
+    return Math.abs(wrapAng(Math.atan2(dy, dx) - ang)) < w.arc + Math.asin(Math.min(1, r / d));
+  };
+  let hit = false;
+  for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
+  if (me) {
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { knockPed(p, null, ca, sa, 140); p.downT = rr(4, 6); crime('punch'); hit = true; }
+    for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
+    if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
+  } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
+  if (hit) sfxSlash(x, y); else sfxSwing(x, y);
+  return hit;
+}
+function combatUpdate(dt, c) {
+  if (P.swingT > 0) P.swingT -= dt;
+  if (P.fireCD > 0) P.fireCD -= dt;
+  if (P.punchT > 0) P.punchT -= dt;
+  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; return; }
+  const w = WEAP[P.weapon];
+  const aimNow = c.fire || (IN.mouse.aim && !w.melee) || P.fireCD > 0;
+  // aiming starts from the way the character faces, and ends with it facing where it shot
+  if (aimNow && !P.aiming) P.aimYaw = P.a;
+  else if (!aimNow && P.aiming) P.a = P.aim;
+  P.aiming = aimNow;
+  P.aim = computeAim(c);
+  // touch auto-aim also turns the character (and the camera behind it) toward the target
+  if (P.aiming && P.lock && IN.touch) P.aimYaw = wrapAng(P.aimYaw + wrapAng(P.aim - P.aimYaw) * (1 - Math.exp(-dt * 6)));
+  if (c.fire && P.fireCD <= 0) {
+    if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
+    else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
+    else if (P.ammo[P.weapon] > 0) {
+      P.ammo[P.weapon]--; shoot(P.x, P.y, P.aim, w, 'player'); P.fireCD = w.rate;
+      netShot(P.aim, WORDER.indexOf(P.weapon));
+      crime('gunfire');
+      if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
+    } else { sfxEmpty(); P.fireCD = 0.3; autoSwitch(); }
+  }
+  for (const z of zombies) if (z.state !== 'dead') separate(P, z, 7 + ZK[z.kind].r);
+  for (const o of cops) if (o.state !== 'down') separate(P, o, 13);
+}
+function separate(a, b, r) {
+  const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+  if (d2 >= r * r || d2 < 1e-6) return;
+  const d = Math.sqrt(d2), p = (r - d) / 2, nx = dx / d, ny = dy / d;
+  a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p;
+}
+
+/* ---------- walking AI shared by officers, zombies and allies ---------- */
+// the road graph only covers the city: off it, walkers head for the sea bridges and the base gate
+// zones: 0 the city and its promenade, 1 on a sea bridge, 2 the mainland
+function zoneOf(x) { return x > -SHORE - 2 ? 0 : x > LAND.x1 - 6 ? 1 : 2; }
+function landRoute(e, tx, ty) {
+  const ze = zoneOf(e.x), zt = zoneOf(tx), eB = inBase(e.x, e.y), tB = inBase(tx, ty);
+  if ((eB && !tB) || (!eB && tB && ze === 2)) {
+    const A = eB ? BASE.gateIn : BASE.gateOut, B2 = eB ? BASE.gateOut : BASE.gateIn;
+    const atGate = Math.abs(e.x - BASE.gx) < BASE.gw - 10 && Math.abs(e.y - BASE.y1) < 46;
+    return atGate ? { x: B2.x, y: B2.y } : { x: A.x, y: A.y };
+  }
+  if (ze === 0 && zt === 0) return null;
+  if (ze === 2 && zt === 2) return { x: tx, y: ty };
+  const c = ze === 1 ? (Math.abs(e.y - CAUSE[0]) < Math.abs(e.y - CAUSE[1]) ? CAUSE[0] : CAUSE[1])
+    : Math.abs(e.y - CAUSE[0]) + Math.abs(ty - CAUSE[0]) <= Math.abs(e.y - CAUSE[1]) + Math.abs(ty - CAUSE[1]) ? CAUSE[0] : CAUSE[1];
+  if (ze === 1) {
+    if (zt === 1 && Math.abs(ty - c) < RW) return { x: tx, y: ty };
+    return zt === 2 ? { x: LAND.x1 - 70, y: c } : { x: 40, y: c };
+  }
+  if (ze === 2) {
+    const ex = LAND.x1 - 70;
+    return dist(e.x, e.y, ex, c) < 45 || (Math.abs(e.y - c) < RW - 10 && e.x > ex) ? { x: LAND.x1 + 40, y: c } : { x: ex, y: c };
+  }
+  // in the city, bound for a bridge or the mainland: first to the bridge's city end
+  if (e.x < 60 && Math.abs(e.y - c) < RW - 10) return { x: -SHORE - 30, y: c };
+  return { x: 20, y: c, city: true };
+}
+function navigate(e, tx, ty, spd, dt) {
+  const rt = landRoute(e, tx, ty);
+  if (rt) { if (!rt.city) { steer(e, rt.x, rt.y, spd, dt); return; } tx = rt.x; ty = rt.y; }
+  const d = dist(e.x, e.y, tx, ty);
+  let gx = tx, gy = ty;
+  e.pathT -= dt;
+  if (d > 110) {
+    if (e.pathT <= 0) {
+      e.pathT = 1.2 + Math.random() * 0.6;
+      e.direct = clearPath(e.x, e.y, tx, ty);
+      if (!e.direct) {
+        const g = nearestNodeClear(tx, ty);
+        if (g !== e.goal || !e.path || e.pi >= e.path.length) {
+          const path = astar(nearestNodeClear(e.x, e.y), g);
+          // already past the first corner? head straight for the second one
+          if (path && path.length >= 2) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - e.x) * (B.x - A.x) + (A.y - e.y) * (B.y - A.y) < 0 && clearPath(e.x, e.y, B.x, B.y)) path.shift(); }
+          e.path = path; e.pi = 0; e.goal = g;
+        }
+      }
+    }
+    if (!e.direct && e.path && e.path.length) {
+      while (e.pi < e.path.length && dist(e.x, e.y, nodes[e.path[e.pi]].x, nodes[e.path[e.pi]].y) < 34) e.pi++;
+      if (e.pi < e.path.length) { const n = nodes[e.path[e.pi]]; gx = n.x; gy = n.y; }
+    }
+  }
+  steer(e, gx, gy, spd, dt);
+}
+function steer(e, gx, gy, spd, dt) {
+  // no progress for a while: sidestep and plan again
+  e.chkT = (e.chkT || 0) - dt;
+  if (e.chkT <= 0) {
+    e.chkT = 1.5;
+    if (e.lx !== undefined && dist(e.x, e.y, e.lx, e.ly) < spd * 0.25) { e.goal = -1; e.pathT = 0; e.wigT = 0.7; e.wigA = (Math.random() < 0.5 ? -1 : 1) * rr(0.8, 1.5); }
+    e.lx = e.x; e.ly = e.y;
+  }
+  let ang = Math.atan2(gy - e.y, gx - e.x);
+  if (e.wigT > 0) { e.wigT -= dt; ang += e.wigA; }
+  const k = Math.min(1, dt * 8);
+  e.vx += (Math.cos(ang) * spd - e.vx) * k; e.vy += (Math.sin(ang) * spd - e.vy) * k;
+  e.x += e.vx * dt; e.y += e.vy * dt;
+  if (Math.hypot(e.vx, e.vy) > 4) e.a = Math.atan2(e.vy, e.vx);
+  e.phase += Math.hypot(e.vx, e.vy) * dt * 0.17;
+  pedCollideStatic(e, 6);
+}
+function bodyHitByCars(e, r, onHit) {
+  for (const v of vehicles) {
+    const R = v.d.L / 2 + r + 2, dx = e.x - v.x, dy = e.y - v.y;
+    if (dx * dx + dy * dy > R * R) continue;
+    const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + r;
+    for (const o of v.circles.offs) {
+      const cx = v.x + ca * o, cy = v.y + sa * o, ddx = e.x - cx, ddy = e.y - cy, d2 = ddx * ddx + ddy * ddy;
+      if (d2 >= rs * rs) continue;
+      const d = Math.sqrt(d2) || 0.01, nx = ddx / d, ny = ddy / d, vn = v.vx * nx + v.vy * ny;
+      if (vn > 75) onHit(v, vn, nx, ny);
+      e.x += nx * (rs - d); e.y += ny * (rs - d);
+      break;
+    }
+  }
+}
+
+/* ---------- police officers on foot ---------- */
+function releaseCopCar(o) {
+  const c = o.car; if (!c) return;
+  c.dropped = false; c.dropT = G.t;
+  if (c.ai) { c.ai.parked = false; if (G.stars === 0) c.ai.chase = false; }
+}
+function clearCops() { for (const o of cops) releaseCopCar(o); cops.length = 0; }
+function spawnOfficer(v) {
+  v.dropped = true; v.ai.parked = true;
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 10;
+  let x = v.x + sa * side, y = v.y - ca * side;
+  if (solidAt(x, y)) { x = v.x - sa * side; y = v.y + ca * side; }
+  cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
+}
+function hurtCop(o, dmg, dx, dy, byPlayer) {
+  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; puff(o.x, o.y, '#c9d2e8');
+  if (o.hp <= 0 && o.state !== 'down') { o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
+  else if (byPlayer) crime('shootpolice');
+}
+function officersUpdate(dt) {
+  if (G.mode === 'zombie') { if (cops.length) clearCops(); return; }
+  if (G.stars > 0 && P.active && !P.car && !G.over) {
+    const maxO = 2 + Math.ceil(G.stars * 1.5);
+    for (const v of vehicles) {
+      if (cops.length >= maxO) break;
+      if (v.role !== 'police' || v.driver !== 'ai' || !v.ai || !v.ai.chase || v.dropped || v.dead || G.t - (v.dropT || -99) < 6) continue;
+      if (v.speed < 110 && dist(v.x, v.y, P.x, P.y) < 240) spawnOfficer(v);
+    }
+  }
+  for (let k = cops.length - 1; k >= 0; k--) {
+    const o = cops[k];
+    officerUpdate(o, dt);
+    if (o.remove || dist2(o.x, o.y, cam.x, cam.y) > 1600 * 1600) { releaseCopCar(o); cops.splice(k, 1); }
+  }
+}
+function officerUpdate(o, dt) {
+  if (o.state === 'down') {
+    const f = Math.exp(-3 * dt); o.vx *= f; o.vy *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.spin = (o.spin || 0) * f; o.a += o.spin * dt;
+    pedCollideStatic(o, 6); o.downT -= dt;
+    if (o.downT <= 0 && !inView(o.x, o.y, 60)) o.remove = true;
+    return;
+  }
+  bodyHitByCars(o, 6, (v, vn, nx, ny) => { hurtCop(o, vn * 0.4, nx, ny, v.driver === 'player'); if (o.state === 'down') { o.vx = v.vx * 0.8; o.vy = v.vy * 0.8; } sfxThud(o.x, o.y); });
+  if (o.state === 'down') return;
+  o.fireCD -= dt; o.losT -= dt;
+  const car = o.car && vehicles.indexOf(o.car) >= 0 && !o.car.dead && o.car.driver === 'ai' && o.car.ai ? o.car : null;
+  const tx = P.car ? P.car.x : P.x, ty = P.car ? P.car.y : P.y, d = dist(o.x, o.y, tx, ty);
+  if (G.stars === 0 || G.over || !P.active || (P.car && d > 260)) {
+    // the chase is off (or the suspect drove away): walk back to the patrol car
+    o.state = 'run';
+    if (!car) { if (!inView(o.x, o.y, 60)) o.remove = true; else navigate(o, o.x + Math.cos(o.a) * 80, o.y + Math.sin(o.a) * 80, 60, dt); return; }
+    if (dist(o.x, o.y, car.x, car.y) < car.d.L / 2 + 16) { o.remove = true; return; }
+    navigate(o, car.x, car.y, 100, dt); return;
+  }
+  if (o.losT <= 0) { o.losT = 0.3; o.los = d < 420 && hasLOS(o.x, o.y, tx, ty); }
+  if (G.stars >= 2 && o.los && d < 300 && d > 24) {
+    o.state = 'shoot'; o.a = Math.atan2(ty - o.y, tx - o.x); o.vx *= 0.8; o.vy *= 0.8;
+    if (o.fireCD <= 0) { o.fireCD = rr(0.65, 1.05); shoot(o.x, o.y, o.a + rr(-0.05, 0.05), WEAP_COP, 'cop'); }
+  } else { o.state = 'run'; navigate(o, tx, ty, d < 40 ? 70 : 108, dt); }
+}
+
+/* ---------- zombies ---------- */
+function zombieLook() { return { shirt: pick(['#5b6b4e', '#6b5b4e', '#4e5b6b', '#7a6a55', '#55606a', '#6a4e4e']), pants: pick(['#2f3a2a', '#3a2f2a', '#2a2f3a']), skin: pick(['#8fbf7a', '#9cc48a', '#7fae6a']), hair: '#2a2a1e' }; }
+function spawnZombie(x, y, kind) {
+  const d = ZK[kind];
+  const z = { x, y, a: rr(0, TAU), vx: 0, vy: 0, kind, hp: d.hp, max: d.hp, spd: rr(d.spd[0], d.spd[1]), state: 'walk', tgt: null, tgtT: 0, atkCD: rr(0, 0.5), phase: Math.random() * 6, deadT: 0, stunT: 0, path: null, pathT: 0, pi: 0, direct: true, look: zombieLook(), wave: ZG.on };
+  zombies.push(z); return z;
+}
+function hurtZombie(z, dmg, dx, dy, byPlayer) {
+  if (z.state === 'dead') return;
+  z.hp -= dmg; z.vx += dx * (z.kind === 'tank' ? 25 : 70); z.vy += dy * (z.kind === 'tank' ? 25 : 70);
+  puff(z.x, z.y, '#7d9a6a');
+  if (z.kind !== 'tank') { z.state = 'stun'; z.stunT = 0.12; }
+  if (z.hp <= 0) {
+    z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60;
+    sfxZDie(z.x, z.y);
+    if (ZG.on && byPlayer) {
+      ZG.kills++; const pts = ZK[z.kind].score; ZG.score += pts;
+      floatText(z.x, z.y - 14, '+' + pts, '#9be36b');
+    }
+    if (ZG.on) { const r = Math.random(); if (r < 0.2) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
+  }
+}
+function zombieValidTarget(t) {
+  if (!t) return false;
+  if (t === P) return P.active && !G.over;
+  if (t.ally) return t.state !== 'down' && !t.inCar && !t.gone && (mates.includes(t) || soldiers.includes(t));
+  return t.state !== 'down' && !t.infected && peds.indexOf(t) >= 0;
+}
+function pickZombieTarget(z) {
+  // the horde always knows where the player is; people close by are a tempting detour
+  let best = null, bd = 450;
+  if (P.active && !G.over) { bd = Math.min(450, dist(z.x, z.y, P.x, P.y) * 0.55); best = P; }
+  for (const p of peds) { if (p.state === 'down' || p.infected || p.role === 'customer') continue; const d = dist(z.x, z.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+  const a = zombieAllyTarget(z, bd); if (a) best = a.t;
+  return best;
+}
+function zombieAttack(z, t) {
+  const d = ZK[z.kind];
+  if (t === P) {
+    if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
+    else { hurtPlayer(d.dmg); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; }
+  } else if (t.ally) {
+    sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
+  } else {
+    sfxBite(t.x, t.y);
+    knockPed(t, null, Math.cos(z.a), Math.sin(z.a), 40);
+    if (zombies.length < 60) { t.downT = 99; t.infected = 2.4; } else t.downT = rr(4, 6);
+    t.cross = null;
+    panicAround(t.x, t.y, 260);
+  }
+}
+function zombieUpdate(z, dt) {
+  if (z.state === 'dead') { z.deadT += dt; const f = Math.exp(-4 * dt); z.vx *= f; z.vy *= f; z.x += z.vx * dt; z.y += z.vy * dt; if (z.deadT > 3.5) z.remove = true; return; }
+  bodyHitByCars(z, ZK[z.kind].r - 2, (v, vn, nx, ny) => {
+    hurtZombie(z, z.kind === 'tank' ? vn * 0.25 : vn * 0.6, nx, ny, v.driver === 'player');
+    if (z.state !== 'dead') { z.state = 'stun'; z.stunT = 0.6; z.vx = v.vx * 0.7; z.vy = v.vy * 0.7; } else { z.vx = v.vx * 0.8; z.vy = v.vy * 0.8; }
+    if (z.kind === 'tank') { v.vx *= 0.7; v.vy *= 0.7; damageVehicle(v, 8, null); } else { v.vx *= 0.95; v.vy *= 0.95; }
+    sfxThud(z.x, z.y);
+  });
+  if (z.state === 'dead') return;
+  if (z.state === 'stun') { z.stunT -= dt; const f = Math.exp(-5 * dt); z.vx *= f; z.vy *= f; z.x += z.vx * dt; z.y += z.vy * dt; pedCollideStatic(z, 6); if (z.stunT <= 0) z.state = 'walk'; return; }
+  z.atkCD -= dt; z.tgtT -= dt;
+  if (z.tgtT <= 0 || !zombieValidTarget(z.tgt)) { z.tgtT = 0.5; z.tgt = pickZombieTarget(z); }
+  const t = z.tgt;
+  if (!t) { navigate(z, z.x + Math.cos(z.a) * 60, z.y + Math.sin(z.a) * 60, z.spd * 0.4, dt); if (Math.random() < dt * 0.5) z.a += rr(-1.2, 1.2); return; }
+  const tx = t === P && P.car ? P.car.x : t.x, ty = t === P && P.car ? P.car.y : t.y, d = dist(z.x, z.y, tx, ty);
+  const reach = (t === P && P.car ? P.car.d.L / 2 + 4 : 10) + ZK[z.kind].r;
+  if (d < reach) {
+    z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
+    if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : z.kind === 'tank' ? 1.3 : 1.0; zombieAttack(z, t); }
+  } else navigate(z, tx, ty, z.spd, dt);
+}
+function zombiesUpdate(dt) {
+  if (!zombies.length && !ZG.on) return;
+  for (let k = zombies.length - 1; k >= 0; k--) {
+    const z = zombies[k];
+    zombieUpdate(z, dt);
+    if (z.remove || (z.state !== 'dead' && !ZG.on)) zombies.splice(k, 1);
+  }
+  const n = zombies.length;
+  for (let a = 0; a < n; a++) { const A = zombies[a]; if (A.state === 'dead') continue; for (let b = a + 1; b < n; b++) { const B = zombies[b]; if (B.state !== 'dead') separate(A, B, ZK[A.kind].r + ZK[B.kind].r - 2); } }
+  ZG.groanT -= dt;
+  if (ZG.groanT <= 0) {
+    ZG.groanT = rr(1.2, 3);
+    let near = null, nd = 700;
+    for (const z of zombies) { if (z.state === 'dead') continue; const d = dist(z.x, z.y, cam.x, cam.y); if (d < nd && Math.random() < 0.5) { nd = d; near = z; } }
+    if (near) sfxGroan(near.x, near.y, near.kind === 'tank');
+  }
+}
+
+/* ---------- zombie night mode ---------- */
+function startZombieNight() {
+  Object.assign(ZG, { on: true, wave: 0, kills: 0, score: 0, turned: 0, breakT: 5, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, panicT: 0 });
+  G.clockLock = 23.5 * 60;
+  P.ammo.pistol = 48; P.weapon = 'pistol';
+  setStars(0);
+  bigMsg('ĐÊM ZOMBIE', 'Trụ càng lâu càng tốt. Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
+  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Súng bắn theo hướng nhân vật · chuột phải ngắm, chuột trái hoặc Space bắn, Q đổi súng', 4.5);
+}
+function stopZombieNight() {
+  ZG.on = false; G.clockLock = null; zombies.length = 0;
+  for (let k = ITEMS.length - 1; k >= 0; k--) if (ITEMS[k].drop) ITEMS.splice(k, 1);
+  for (let k = peds.length - 1; k >= 0; k--) if (peds[k].infected) peds.splice(k, 1);
+}
+function startWave() {
+  ZG.wave++;
+  const n = 6 + ZG.wave * 4;
+  ZG.toSpawn = n; ZG.spawnT = 0; ZG.runnerP = Math.min(0.45, (ZG.wave - 1) * 0.1); ZG.tanks = ZG.wave >= 3 ? Math.floor(ZG.wave / 3) : 0;
+  bigMsg('ĐỢT ' + ZG.wave, n + ' zombie đang kéo tới', 'zom', 2.4);
+  sfxWave();
+  sendReinforcements();
+}
+function spawnWaveZombie() {
+  for (let tries = 0; tries < 20; tries++) {
+    const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(480, 900, P.x, P.y, null) : freeSpotNear(P.x, P.y, 480, 900, false);
+    if (!p || inBase(p.x, p.y, 40)) continue;
+    if (inView(p.x, p.y, 40) || solidAt(p.x, p.y)) continue;
+    const kind = ZG.tanks > 0 && Math.random() < 0.25 ? 'tank' : Math.random() < ZG.runnerP ? 'runner' : 'walker';
+    if (kind === 'tank') ZG.tanks--;
+    const z = spawnZombie(p.x, p.y, kind);
+    z.tgt = P; z.tgtT = rr(3, 6);
+    return true;
+  }
+  return false;
+}
+function zombieModeUpdate(dt) {
+  if (!ZG.on) return;
+  for (let k = peds.length - 1; k >= 0; k--) {
+    const p = peds[k];
+    if (!(p.infected > 0)) continue;
+    p.infected -= dt;
+    if (p.infected <= 0) { const z = spawnZombie(p.x, p.y, 'walker'); z.look = { shirt: p.look.shirt, pants: p.look.pants, skin: '#8fbf7a', hair: p.look.hair }; z.state = 'stun'; z.stunT = 0.8; peds.splice(k, 1); ZG.turned++; }
+  }
+  ZG.panicT -= dt;
+  if (ZG.panicT <= 0) {
+    ZG.panicT = 0.3;
+    for (const p of peds) { if (p.state !== 'walk' && p.state !== 'cross') continue; for (const z of zombies) if (z.state !== 'dead' && dist2(p.x, p.y, z.x, z.y) < 140 * 140) { p.state = 'run'; p.runT = rr(2.5, 4); p.fx = z.x; p.fy = z.y; p.panicT = 4; p.cross = null; break; } }
+  }
+  if (G.over) return;
+  let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
+  if (ZG.breakT > 0) { ZG.breakT -= dt; if (ZG.breakT <= 0) startWave(); }
+  else if (ZG.toSpawn > 0) { ZG.spawnT -= dt; if (ZG.spawnT <= 0) { ZG.spawnT = 0.35; if (spawnWaveZombie()) ZG.toSpawn--; } }
+  else if (alive === 0) {
+    const bonus = 100 * ZG.wave; ZG.score += bonus;
+    bigMsg('QUA ĐỢT ' + ZG.wave, 'Thưởng ' + bonus + ' điểm · đợt sau đông hơn', 'zom', 2.6);
+    sfxSuccess();
+    for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
+    if (P.ammo.pistol === 0) P.ammo.pistol = 24;
+    if (!isGun(P.weapon)) equipBest();
+    P.hp = Math.min(100, P.hp + 25);
+    ZG.breakT = 7;
+  }
+  ZG.alive = alive;
+}
+function zombieHelpTarget() {
+  if (!ZG.on || P.car || gunAmmo() > 0) return null;
+  let best = null, bd = 1e9;
+  for (const it of ITEMS) { if (it.t > 0 || it.kind === 'health' || it.kind === 'armor') continue; const d = dist2(P.x, P.y, it.x, it.y); if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+function saveZBest() {
+  ZG.newBest = ZG.score > 0 && ZG.score > ZG.best.score;
+  if (ZG.newBest) ZG.best = { score: ZG.score, wave: ZG.wave, kills: ZG.kills };
+  try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
+}
+function zombieOver() {
+  G.over = 'zdead'; G.overT = 2.8;
+  saveZBest();
+  bigMsg('BỊ CẮN RỒI!', 'Gục ở đợt ' + Math.max(1, ZG.wave) + ' với ' + fmtInt(ZG.score) + ' điểm', 'bad', 2.6);
+  sfxFail(); document.getElementById('game').classList.add('gray');
+}
+function blastCombat(x, y, v) {
+  for (const z of zombies) {
+    if (z.state === 'dead') continue;
+    const d = dist(x, y, z.x, z.y);
+    if (d < 150) hurtZombie(z, 170 * (1 - d / 150) + 30, (z.x - x) / (d || 1), (z.y - y) / (d || 1), ZG.on);
+  }
+  for (const o of cops) {
+    if (o.state === 'down') continue;
+    const d = dist(x, y, o.x, o.y);
+    if (d < 130) hurtCop(o, 120 * (1 - d / 130) + 20, (o.x - x) / (d || 1), (o.y - y) / (d || 1), false);
+  }
+}
+function combatWorldUpdate(dt) {
+  officersUpdate(dt);
+  zombiesUpdate(dt);
+  zombieModeUpdate(dt);
+  itemsUpdate(dt);
+  alliesUpdate(dt);
+  for (let k = tracers.length - 1; k >= 0; k--) { tracers[k].life -= dt; if (tracers[k].life <= 0) tracers.splice(k, 1); }
+  for (let k = flashes.length - 1; k >= 0; k--) { flashes[k].life -= dt; if (flashes[k].life <= 0) flashes.splice(k, 1); }
+}
+
+/* ---------- drawing (3D) ---------- */
+function drawCombatBodies3() {
+  for (const z of zombies) {
+    if (!inView(z.x, z.y, 30)) continue;
+    const s = z.kind === 'tank' ? 1.55 : 1;
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9 }); continue; }
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * 0.12 });
+    qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
+  }
+  for (const o of cops) {
+    if (!inView(o.x, o.y, 30)) continue;
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    qPush(QB.decN, o.x, 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
+    if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
+  }
+}
+/* ---------- sound ---------- */
+function sfxGun(kind, x, y) {
+  const v = vol(x, y);
+  if (kind === 'shotgun') { nz(0.32, 1100, 0.55 * v); tone(70, 0.25, 0.4 * v, 'sine', 0, 35); }
+  else if (kind === 'smg') { nz(0.07, 2600, 0.28 * v); tone(140, 0.05, 0.16 * v, 'square', 0, 80); }
+  else if (kind === 'rifle') { nz(0.18, 1500, 0.5 * v); tone(90, 0.16, 0.32 * v, 'sine', 0, 40); nz(0.05, 4200, 0.18 * v, 'highpass'); }
+  else { nz(0.13, 2000, 0.4 * v); tone(110, 0.1, 0.26 * v, 'sine', 0, 50); }
+}
+function sfxSwing(x, y) { nz(0.13, 1700, 0.16 * vol(x, y), 'bandpass', 1.2); }
+function sfxSlash(x, y) { const v = vol(x, y); nz(0.09, 2400, 0.26 * v, 'bandpass', 2); tone(260, 0.08, 0.12 * v, 'triangle', 0, 120); }
+function sfxPunch() { nz(0.06, 700, 0.22); tone(150, 0.06, 0.14, 'sine', 0, 70); }
+function sfxEmpty() { tone(1800, 0.02, 0.07, 'square'); }
+function sfxCock() { const t = now0(); nz(0.04, 3000, 0.14, 'highpass', 0, null, t); nz(0.05, 2400, 0.14, 'highpass', 0, null, t + 0.09); }
+function sfxBite(x, y) { nz(0.1, 900, 0.28 * vol(x, y)); }
+function sfxZDie(x, y) { tone(160, 0.5, 0.16 * vol(x, y), 'sawtooth', 0, 50); }
+function sfxWave() { const t = now0(); tone(220, 0.6, 0.11, 'sawtooth', t, 330); tone(110, 0.8, 0.11, 'sawtooth', t + 0.1, 165); }
+function sfxGroan(x, y, deep) {
+  const c = AU.ctx; if (!c) return;
+  const v = vol(x, y) * 0.5; if (v < 0.02) return;
+  const t = c.currentTime, o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
+  const base = deep ? rr(55, 70) : rr(85, 125);
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * 0.78, t + 0.9);
+  l.frequency.value = rr(5, 8); lg.gain.value = base * 0.08; l.connect(lg); lg.connect(o.frequency);
+  f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 6;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 * v, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+  o.connect(f); f.connect(g); g.connect(AU.sfx); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
+}

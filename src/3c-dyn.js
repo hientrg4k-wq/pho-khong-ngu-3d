@@ -1,0 +1,417 @@
+/* =========================================================
+   3D renderer, part 3: vehicles, people, effects, markers
+   ========================================================= */
+const VM = {};
+function buildVehicleModels() {
+  const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30'), W1 = [1, 1, 1];
+  for (const type in VDEF) {
+    const d = VDEF[type], L = d.L, Wd = d.W, hl = L / 2, hw = Wd / 2;
+    const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+    const head = [1, 0.96, 0.84], tail = [0.92, 0.12, 0.14];
+    if (type === 'moto') {
+      P.box(-9, 5, -2.6, 8, 9.6, 2.6, W1); P.box(7, 7, -2.4, 11, 12.6, 2.4, W1);
+      wheel(T, 10.5, 4, 0, 4, 2.2, 10, tire, hub); wheel(T, -10.5, 4, 0, 4, 2.2, 10, tire, hub);
+      T.box(-9.5, 9.6, -2.8, 1.5, 11.2, 2.8, rgb01('#1b1b1d')); T.box(7.4, 12.6, -6, 8.6, 13.6, 6, trim); T.box(-11, 4, 2.6, -2, 5.4, 3.6, hub);
+      LF.box(11, 9.6, -1.3, 11.7, 11.8, 1.3, head); LR.box(-10.1, 9.2, -1, -9.4, 10.6, 1, tail);
+    } else if (type === 'bus') {
+      P.box(-hl, 3, -hw, hl, 31, hw, W1);
+      for (const s of [-1, 1]) T.quad([-hl + 4, 15, s * (hw + 0.06)], [hl - 7, 15, s * (hw + 0.06)], [hl - 7, 26.5, s * (hw + 0.06)], [-hl + 4, 26.5, s * (hw + 0.06)], [0, 0, s], glass);
+      T.quad([hl + 0.06, 11, -hw + 1.5], [hl + 0.06, 11, hw - 1.5], [hl + 0.06, 28, hw - 1.5], [hl + 0.06, 28, -hw + 1.5], [1, 0, 0], glass);
+      T.quad([-hl - 0.06, 18, -hw + 3], [-hl - 0.06, 18, hw - 3], [-hl - 0.06, 27, hw - 3], [-hl - 0.06, 27, -hw + 3], [-1, 0, 0], glass);
+      T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 6, hw + 0.2, trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 6, hw + 0.2, trim);
+      for (const x of [hl - 15, -hl + 16]) for (const s of [-1, 1]) wheel(T, x, 4.8, s * (hw - 2), 4.8, 3.4, 10, tire, hub);
+      LF.box(hl + 0.1, 6, -hw + 2, hl + 0.7, 9, -hw + 6, head); LF.box(hl + 0.1, 6, hw - 6, hl + 0.7, 9, hw - 2, head);
+      LR.box(-hl - 0.7, 7, -hw + 2, -hl - 0.1, 11, -hw + 5, tail); LR.box(-hl - 0.7, 7, hw - 5, -hl - 0.1, 11, hw - 2, tail);
+    } else if (type === 'van') {
+      P.box(-hl, 2.8, -hw, hl, 22, hw, W1);
+      T.quad([hl + 0.06, 12.5, -hw + 2], [hl + 0.06, 12.5, hw - 2], [hl + 0.06, 20, hw - 2], [hl + 0.06, 20, -hw + 2], [1, 0, 0], glass);
+      for (const s of [-1, 1]) T.quad([hl - 13, 12.5, s * (hw + 0.06)], [hl - 2, 12.5, s * (hw + 0.06)], [hl - 2, 20, s * (hw + 0.06)], [hl - 13, 20, s * (hw + 0.06)], [0, 0, s], glass);
+      T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 5.5, hw + 0.2, trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 5.5, hw + 0.2, trim);
+      for (const x of [hl - 11, -hl + 11]) for (const s of [-1, 1]) wheel(T, x, 3.8, s * (hw - 1.6), 3.8, 3, 10, tire, hub);
+      LF.box(hl + 0.1, 6, -hw + 2, hl + 0.6, 9, -hw + 6, head); LF.box(hl + 0.1, 6, hw - 6, hl + 0.6, 9, hw - 2, head);
+      LR.box(-hl - 0.6, 7, -hw + 1.5, -hl - 0.1, 12, -hw + 4, tail); LR.box(-hl - 0.6, 7, hw - 4, -hl - 0.1, 12, hw - 1.5, tail);
+    } else {
+      const sport = type === 'sport', hatch = type === 'hatch';
+      const yb = sport ? 2.2 : 2.6, yt = sport ? 7.4 : 8.6, yr = sport ? 11.8 : 13.8;
+      const f0 = sport ? L * 0.04 : L * 0.12, f1 = f0 + L * (sport ? 0.2 : 0.15), r0 = hatch ? -hl + 4 : sport ? -L * 0.16 : -L * 0.22, rb = hatch ? -hl + 1 : r0 - L * (sport ? 0.14 : 0.08);
+      P.box(-hl, yb, -hw, hl, yt, hw, W1);
+      // cabin: slanted glass with a painted roof
+      const zb = hw - 1.4, zt = hw - 2.6;
+      T.quad([f1, yt, -zb], [f1, yt, zb], [f0, yr, zt], [f0, yr, -zt], [yr - yt, f1 - f0, 0], glass);
+      T.quad([rb, yt, -zb], [rb, yt, zb], [r0, yr, zt], [r0, yr, -zt], [-(yr - yt), r0 - rb, 0], glass);
+      for (const s of [-1, 1]) T.quad([rb, yt, s * zb], [f1, yt, s * zb], [f0, yr, s * zt], [r0, yr, s * zt], [0, 0.15, s], glass);
+      P.quad([r0, yr + 0.05, -zt], [f0, yr + 0.05, -zt], [f0, yr + 0.05, zt], [r0, yr + 0.05, zt], [0, 1, 0], [0.95, 0.95, 0.95]);
+      T.box(hl - 1.2, yb - 0.6, -hw - 0.3, hl + 0.8, yb + 2.4, hw + 0.3, trim); T.box(-hl - 0.8, yb - 0.6, -hw - 0.3, -hl + 1.2, yb + 2.4, hw + 0.3, trim);
+      const wx = hl - L * 0.19, wr = sport ? 3 : 3.3;
+      for (const x of [wx, -wx]) for (const s of [-1, 1]) wheel(T, x, wr, s * (hw - 1.5), wr, 3, 10, tire, hub);
+      LF.box(hl + 0.1, yt - 2.8, -hw + 1.8, hl + 0.6, yt - 1, -hw + 6, head); LF.box(hl + 0.1, yt - 2.8, hw - 6, hl + 0.6, yt - 1, hw - 1.8, head);
+      LR.box(-hl - 0.6, yt - 2.6, -hw + 1.8, -hl - 0.1, yt - 0.8, -hw + 5.5, tail); LR.box(-hl - 0.6, yt - 2.6, hw - 5.5, -hl - 0.1, yt - 0.8, hw - 1.8, tail);
+      if (sport) { T.box(-hl + 0.5, 9.4, -hw + 2, -hl + 4.5, 10.2, hw - 2, trim); T.box(-hl + 2, yt, -hw + 3, -hl + 3, 9.4, -hw + 4, trim); T.box(-hl + 2, yt, hw - 4, -hl + 3, 9.4, hw - 3, trim); }
+      if (type === 'taxi') { T.box(-2.5, yr, -3.2, 3.5, yr + 3, 3.2, rgb01('#ffe14d')); }
+      if (type === 'police') { for (const s of [-1, 1]) T.box(-hl + 4, yb + 2.6, s * hw - 0.2, hl - 4, yb + 4.4, s * hw + 0.2, rgb01('#1f3c88')); T.box(-3, yr, -7, 3, yr + 1, 7, trim); }
+    }
+    VM[type] = { paint: glInst(P, 90), trim: glInst(T, 90), lf: glInst(LF, 90), lr: glInst(LR, 90) };
+  }
+  const SL = new Geo(), SR = new Geo(), AX = new Geo();
+  SL.box(-2.8, 13.8, -6.6, 2.8, 15.8, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, 13.8, 0.4, 2.8, 15.8, 6.6, [0.25, 0.45, 1]);
+  const hlv = VDEF.van.L / 2, hwv = VDEF.van.W / 2, red = rgb01('#d62839');
+  for (const s of [-1, 1]) { AX.box(-hlv * 0.25 - 2, 9, s * hwv - 0.25, -hlv * 0.25 + 2, 19, s * hwv + 0.25, red); AX.box(-hlv * 0.25 - 6, 12, s * hwv - 0.25, -hlv * 0.25 + 6, 16, s * hwv + 0.25, red); }
+  AX.box(-4, 22, -1.6, 4, 22.4, 1.6, red); AX.box(-1.6, 22, -4, 1.6, 22.4, 4, red);
+  VM.sirL = glInst(SL, 40); VM.sirR = glInst(SR, 40); VM.ambX = glInst(AX, 10);
+}
+
+/* ---------- articulated people ---------- */
+const PM = {};
+function buildPeopleModels() {
+  const W = [1, 1, 1], g = () => new Geo();
+  const leg = g(); leg.box(-1.3, -8.6, -1.25, 1.3, 0, 1.25, W); leg.box(-1.4, -8.6, -1.35, 2.2, -7.4, 1.35, [0.25, 0.22, 0.2]);
+  const torso = g(); torso.box(-1.9, 0, -3.3, 1.9, 7, 3.3, W);
+  const arm = g(); arm.box(-1, -6.8, -0.95, 1, 0, 0.95, W);
+  const hand = g(); hand.box(-1.05, -7.9, -1, 1.05, -6.6, 1, W);
+  const head = g(); head.box(-2.1, 0, -2.1, 2.1, 4.4, 2.1, W);
+  const hair = g(); hair.box(-2.4, 2.7, -2.35, 1.2, 4.8, 2.35, W); hair.box(-2.4, 0.6, -2.35, -1.2, 2.7, 2.35, W);
+  const hat = g(); hat.cone(0, 0, 0, 3.6, 6.8, 12, W);
+  const cap = g(); cap.box(-2.4, 0, -2.4, 2.4, 1.7, 2.4, W); cap.box(2.4, 0, -2.1, 4.6, 0.5, 2.1, W); cap.box(1.6, 0.6, -0.7, 2.45, 1.4, 0.7, [0.95, 0.78, 0.3]);
+  const helm = g(); helm.box(-2.75, -0.6, -2.75, 2.75, 3.6, 2.75, W); helm.box(2.7, 0.4, -2.2, 2.95, 2.2, 2.2, [0.12, 0.16, 0.2]);
+  const eyes = g(); eyes.box(2.1, 2.3, 0.45, 2.4, 3.0, 1.45, W); eyes.box(2.1, 2.3, -1.45, 2.4, 3.0, -0.45, W);
+  const gp = g(); gp.box(0, -0.8, -0.55, 7, 0.8, 0.55, W); gp.box(0.2, -3, -0.5, 1.8, -0.8, 0.5, W);
+  const gs = g(); gs.box(-2, -0.9, -0.6, 9, 0.9, 0.6, W); gs.box(2, -4.2, -0.5, 3.6, -0.9, 0.5, W); gs.box(-4, -1.6, -0.5, -2, 0.6, 0.5, W);
+  const gg = g(); gg.box(0, -0.7, -0.55, 12, 0.7, 0.55, W); gg.box(-5, -1.8, -0.7, 0, 0.9, 0.7, [0.55, 0.36, 0.2]);
+  const gr = g(); gr.box(-6, -1, -0.65, 12, 1, 0.65, W); gr.box(12, -0.45, -0.4, 16.2, 0.45, 0.4, W); gr.box(-10.5, -2.4, -0.75, -6, 0.8, 0.75, [0.5, 0.33, 0.18]);
+  gr.box(2, -4.6, -0.55, 3.8, -1, 0.55, W); gr.box(-1, 1, -0.5, 5, 2.3, 0.5, W);
+  // blades live in the right arm's frame: the arm hangs along -Y and the hand grips at y -7.3,
+  // so the blade points along +X (forward while the arm hangs, up while the arm is raised)
+  const steel = [0.8, 0.82, 0.86], wood = [0.42, 0.26, 0.14], gold = [0.86, 0.68, 0.26], darkH = [0.16, 0.15, 0.17];
+  const bs = g(); bs.box(-1.6, -7.9, -0.55, 1, -6.7, 0.55, wood); bs.box(1, -9, -1.4, 1.7, -5.6, 1.4, gold); bs.box(1.7, -7.75, -0.22, 15.5, -6.85, 0.22, steel); bs.box(15.5, -7.55, -0.18, 16.9, -7.05, 0.18, steel);
+  const bm = g(); bm.box(-1.9, -7.9, -0.6, 0.8, -6.7, 0.6, darkH); bm.box(0.8, -8.2, -0.8, 1.4, -6.4, 0.8, darkH); bm.box(1.4, -8.4, -0.3, 9.5, -6.7, 0.3, steel); bm.box(7.5, -9.9, -0.3, 13.4, -6.7, 0.3, steel);
+  // the spear is held in both hands like a long gun (body frame)
+  const sp = g(); sp.box(-14, -0.5, -0.5, 20, 0.5, 0.5, wood); sp.box(18.4, -1.9, -0.8, 20, 0.3, 0.8, [0.85, 0.15, 0.15]); sp.box(20, -1.1, -0.28, 25, 1.1, 0.28, steel); sp.box(25, -0.55, -0.2, 27.6, 0.55, 0.2, steel);
+  const N = 260;
+  PM.leg = glInst(leg, N * 2); PM.torso = glInst(torso, N); PM.arm = glInst(arm, N * 2); PM.hand = glInst(hand, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N);
+  PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120);
+  PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
+  PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
+}
+// person() options for whatever is in the hands: a gun, or a blade with swing 1 (just started) .. 0
+function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee ? { blade: k, swing } : { gun: k }; }
+const WHITE3 = [1, 1, 1], GUNCOL = [0.16, 0.17, 0.2];
+// guns sit in the right hand at chest height, a little to the right of the body
+const GUN_Y = 15, GUN_SIDE = 2.6, GUN_X = { pistol: 6, smg: 4.3, shotgun: 6.5, rifle: 4.5 };
+// visual muzzle position (the simulation still traces from the body's centre line)
+function muzzleAt(x, y, ang, tip) { const ca = Math.cos(ang), sa = Math.sin(ang), t = tip || 13; return { x: x + ca * t - sa * GUN_SIDE, y: y + sa * t + ca * GUN_SIDE }; }
+const _B = new Float32Array(12), _Lc = new Float32Array(12), _O = new Float32Array(12);
+function partAt(mesh, ox, oy, oz, yaw, swing, roll, col, e) { m34(_Lc, ox, oy, oz, yaw, swing, roll, 1); m34mul(_O, _B, _Lc); instPushM(mesh, _O, col[0], col[1], col[2], e || 0); }
+const STARS = [];
+// pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
+function person(look, x, z, a, pose, phase, moving, o) {
+  o = o || {};
+  const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
+  let y = o.y || 0, pitch = 0, roll = o.roll || 0;
+  if (pose === 'down' || pose === 'zdead') { y = 2.2 * s + (o.sink || 0); pitch = -Math.PI / 2; }
+  else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
+  else if (pose === 'zombie') pitch = -0.2;
+  m34(_B, x, y, z, a, pitch, roll, s);
+  const lie = pose === 'down' || pose === 'zdead';
+  let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR;
+  if (lie) { legA = 0.15; armL = armR = 2.6; }
+  else if (pose === 'ride' || pose === 'pass') { legA = 1.35; armL = armR = pose === 'ride' ? 1.15 : 0.35; armYaw = pose === 'ride' ? 0.18 : 0; }
+  else if (pose === 'zombie') { legA = moving ? Math.sin(phase) * 0.35 : 0; armL = 1.45 + Math.sin(phase * 0.7) * 0.08; armR = 1.4 + Math.cos(phase * 0.7) * 0.08; }
+  else { legA = moving ? Math.sin(phase) * 0.6 : 0; armL = moving ? -Math.sin(phase) * 0.5 : 0; armR = -armL; }
+  yawL = yawR = armYaw;
+  // gun in the right hand, left hand steadying it from below
+  let spearX = 0;
+  if (o.gun) { armL = 1.42; armR = 1.48; yawL = 0.75; yawR = 0.2; }
+  else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.55; yawR = 0.12; spearX = th * 10; }
+  else if (o.blade) armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1);
+  else if (o.punch) armR = 1.55;
+  else if (o.wave) armR = 2.7 + Math.sin(phase * 2) * 0.25;
+  const legs = (pose === 'ride' || pose === 'pass');
+  partAt(PM.leg, 0, 8.6, -1.6, legs ? -0.12 : 0, legA, 0, pants); partAt(PM.leg, 0, 8.6, 1.6, legs ? 0.12 : 0, legs ? legA : -legA, 0, pants);
+  partAt(PM.torso, 0, 8.6, 0, 0, 0, 0, shirt);
+  partAt(PM.arm, 0, 15, -4.2, yawL, armL, 0, shirt); partAt(PM.arm, 0, 15, 4.2, -yawR, armR, 0, shirt);
+  partAt(PM.hand, 0, 15, -4.2, yawL, armL, 0, skin); partAt(PM.hand, 0, 15, 4.2, -yawR, armR, 0, skin);
+  const hy = 15.6, nod = pose === 'zombie' ? 0.25 : 0;
+  partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
+  if (o.helmet) partAt(PM.helm, 0, hy + 1.2, 0, 0, -nod, 0, rgb01(o.helmet));
+  else if (o.cap) partAt(PM.cap, 0, hy + 3.6, 0, 0, 0, 0, rgb01('#1b2742'));
+  else if (look.hat) partAt(PM.hat, 0, hy + 3.4, 0, 0, 0, 0, rgb01('#dcc68f'));
+  else partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+  if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, 0, [1, 0.12, 0.1], 2.2);
+  if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL);
+  else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
+  else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 4.2, -yawR, armR, 0, WHITE3);
+  if (pose === 'down') STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
+}
+
+/* ---------- small pickups ---------- */
+const IM = {};
+function buildItemModels() {
+  const g = () => new Geo(), dark = rgb01('#2b2d33');
+  const p = g(); p.box(-3, 0, -0.9, 4.5, 2.2, 0.9, dark); p.box(-3, -3.4, -0.8, -1, 0, 0.8, dark);
+  const s = g(); s.box(-5, 0, -0.9, 6.5, 2.4, 0.9, dark); s.box(0, -4.5, -0.7, 1.7, 0, 0.7, dark); s.box(-7.5, -0.6, -0.7, -5, 1.8, 0.7, dark);
+  const sg = g(); sg.box(-2, 0.4, -0.7, 10, 1.8, 0.7, dark); sg.box(-9, -1.2, -0.9, -2, 2, 0.9, rgb01('#6b4426'));
+  const h = g(); h.box(-4, -3, -4, 4, 3, 4, rgb01('#f4f4f0')); h.box(-1.2, -3.2, -4.2, 1.2, 3.2, 4.2, rgb01('#d62839')); h.box(-4.2, -1.2, -4.2, 4.2, 1.2, 4.2, rgb01('#d62839'));
+  const ar = g(); ar.box(-1.6, -4.5, -4, 1.6, 4.5, 4, rgb01('#2f6fbf')); ar.box(-1.8, 2, -2.6, 1.8, 4.6, -1.4, rgb01('#1f4f8f')); ar.box(-1.8, 2, 1.4, 1.8, 4.6, 2.6, rgb01('#1f4f8f'));
+  const am = g(); am.box(-3.5, -2.5, -2.5, 3.5, 2.5, 2.5, rgb01('#6b5a2a')); for (let k = -1; k <= 1; k++) am.box(k * 2 - 0.5, 2.5, -0.5, k * 2 + 0.5, 4, 0.5, rgb01('#e8c34a'));
+  const lx = g(); lx.box(-0.5, -4.5, -3.2, 0.5, 4.5, 3.2, rgb01('#d61f2c')); lx.box(-0.6, -0.8, -3.3, 0.6, 0.8, 3.3, rgb01('#ffd34d'));
+  const bx = g(); bx.box(-6, 0, -4, 6, 7, 4, rgb01('#3a3f4a')); bx.box(-1.5, 3, 4, 1.5, 5, 4.4, rgb01('#ffb23e'));
+  const rf = g(); rf.box(-6, 0, -0.8, 12, 2.2, 0.8, dark); rf.box(12, 0.6, -0.5, 16, 1.6, 0.5, dark); rf.box(-11, -1.4, -0.9, -6, 2, 0.9, rgb01('#6b4426')); rf.box(2, -4.2, -0.6, 3.8, 0, 0.6, dark);
+  const st = [0.82, 0.84, 0.88], wd = rgb01('#6b4426');
+  const sw = g(); sw.box(-9, -0.6, -0.7, -5, 0.6, 0.7, wd); sw.box(-5, -2.2, -0.9, -4.2, 2.2, 0.9, rgb01('#d9a640')); sw.box(-4.2, -0.9, -0.25, 9, 0.9, 0.25, st); sw.box(9, -0.6, -0.2, 10.5, 0.6, 0.2, st);
+  const mc = g(); mc.box(-9, -0.7, -0.7, -5.5, 0.7, 0.7, rgb01('#2b2d33')); mc.box(-5.5, -1, -0.3, 4, 1, 0.3, st); mc.box(2, -1, -0.3, 8, 3, 0.3, st);
+  const spr = g(); spr.box(-15, -0.5, -0.5, 9, 0.5, 0.5, wd); spr.box(8, -1.5, -0.8, 9.5, 0.5, 0.8, rgb01('#d62839')); spr.box(9.5, -1.1, -0.3, 14, 1.1, 0.3, st);
+  // weapon rack of an armory: a green crate with guns standing in a frame
+  const rk = g(), olive = rgb01('#4b5a32'), oliveD = rgb01('#38432a');
+  rk.box(-14, 0, -9, 14, 9, 9, olive); rk.box(-14.4, 8.6, -9.4, 14.4, 10, 9.4, oliveD); rk.box(-4, 3, 9, 4, 6, 9.4, rgb01('#e8c34a'));
+  for (const x of [-12, 12]) rk.box(x - 1, 10, -1, x + 1, 30, 1, oliveD);
+  rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
+  for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
+  IM.pistol = glInst(p, 20); IM.smg = glInst(s, 20); IM.shotgun = glInst(sg, 20); IM.rifle = glInst(rf, 20); IM.sword = glInst(sw, 20); IM.machete = glInst(mc, 20); IM.spear = glInst(spr, 20); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 30); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  // marker cylinder (additive, bright at the bottom)
+  const cy = new Geo();
+  for (let k = 0; k < 28; k++) {
+    const a0 = k / 28 * TAU, a1 = (k + 1) / 28 * TAU, c0 = [Math.cos(a0), Math.sin(a0)], c1 = [Math.cos(a1), Math.sin(a1)];
+    cy.grow(4, 6); const i0 = cy.v(c0[0], 0, c0[1], [c0[0], 0, c0[1]], [1, 1, 1]); cy.v(c1[0], 0, c1[1], [c1[0], 0, c1[1]], [1, 1, 1]); cy.v(c1[0], 1, c1[1], [c1[0], 0, c1[1]], [0, 0, 0]); cy.v(c0[0], 1, c0[1], [c0[0], 0, c0[1]], [0, 0, 0]);
+    cy.I.set([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3], cy.ic); cy.ic += 6;
+  }
+  IM.cyl = glInst(cy, 12);
+  // police helicopter
+  const hb = new Geo(), navy = rgb01('#1f2b46');
+  hb.box(-14, -6, -7, 14, 7, 7, navy, navy, true); hb.box(4, -4, -6, 15, 5, 6, rgb01('#9fc3e0'));
+  hb.box(-46, -1.5, -1.5, -14, 2.5, 1.5, navy); hb.box(-48, -1, -0.6, -42, 10, 0.6, navy);
+  for (const s2 of [-1, 1]) { hb.box(-12, -10, s2 * 7 - 0.6, 10, -9, s2 * 7 + 0.6, rgb01('#c9ced6')); hb.box(-6, -9, s2 * 6.4 - 0.4, -4, -6, s2 * 6.4 + 0.4, rgb01('#c9ced6')); hb.box(4, -9, s2 * 6.4 - 0.4, 6, -6, s2 * 6.4 + 0.4, rgb01('#c9ced6')); }
+  hb.box(-2, 7, -1, 2, 10, 1, rgb01('#30343c'));
+  const rot = new Geo(); rot.box(-40, 0, -1.2, 40, 0.6, 1.2, rgb01('#2a2c30')); rot.box(-1.2, 0, -40, 1.2, 0.6, 40, rgb01('#2a2c30'));
+  IM.heli = glMesh(hb); IM.rotor = glMesh(rot);
+}
+
+/* ---------- quad batches ---------- */
+const QB = {};
+function buildBatches() {
+  QB.decN = glQuads(1600); QB.decA = glQuads(700); QB.billN = glQuads(900); QB.billA = glQuads(1200); QB.beam = glQuads(160);
+  // static: light pools, lamp halos, sign glows
+  QB.pools = glQuads(lights.length + 40);
+  const warm = rgb01('#e9a65e');
+  for (const Lt of lights) { const c = Lt.warm ? rgb01('#ffbf6e') : warm; qPush(QB.pools, Lt.x, 0.6, Lt.y, 0, Lt.r * 2.2, Lt.r * 2.2, ...atCell(AT.pool), c[0] * 0.55, c[1] * 0.55, c[2] * 0.55, 1); }
+  for (const z of paintZones) qPush(QB.pools, z.x, 0.6, z.y, 0, 160, 160, ...atCell(AT.pool), 0.6, 0.2, 0.4, 1);
+  for (const r of regions) if (r.pumps) { const x = (r.in.x0 + r.in.x1) / 2, y = r.in.y0 + 115; qPush(QB.pools, x, 0.6, y, 0, 300, 220, ...atCell(AT.pool), 0.55, 0.58, 0.62, 1); }
+  QB.halo = glQuads(LAMPHALO.length + SIGNGLOW.length + 10);
+  for (const h of LAMPHALO) qPush(QB.halo, h.x, h.y, h.z, h.s, ...atCell(AT.soft), 0, 1, 1, 0.78, 0.5, 0.5);
+  for (const s of SIGNGLOW) qPush(QB.halo, s.x, s.y, s.z, s.s, ...atCell(AT.soft), 0, 1, s.c[0], s.c[1], s.c[2], 0.35);
+  // traffic light lamps: static transforms, colours updated per frame
+  const lamp = new Geo(); lamp.box(-0.5, -1.7, -1.7, 0.5, 1.7, 1.7, [1, 1, 1]);
+  QB.sig = glInst(lamp, SIGLAMPS.length * 3 + 3);
+  for (const s of SIGLAMPS) for (let k = 0; k < 3; k++) instPush(QB.sig, s.x, 43 - k * 4.6, s.z, s.a, 0, 0, 1, 0.2, 0.2, 0.2, 0);
+  QB.sigCount = QB.sig.count;
+  // keep full copies: each frame only the ones in view are sent to the GPU (cullStatic)
+  for (const q of [QB.pools, QB.halo]) { q.all = q.data.slice(0, q.count * 12); q.allN = q.count; q.count = 0; }
+  QB.sig.all = QB.sig.data.slice(0, QB.sigCount * 16); QB.sig.count = 0;
+}
+// static quads (light pools on the ground, lamp halos): copy only those inside the view
+function cullStatic(q, cell) {
+  if (!q.all) return;
+  const A = q.all, d = q.data; let n = 0;
+  for (let i = 0; i < q.allN; i++) {
+    const k = i * 12, r = cell ? Math.max(A[k + 4], A[k + 5]) * 0.75 : A[k + 3] * 1.5;
+    if (!sphereVisible(A[k], A[k + 1], A[k + 2], r)) continue;
+    d.set(A.subarray(k, k + 12), n * 12); n++;
+  }
+  q.count = n; q.dirty = true;
+}
+const SIG_COL = [[1, 0.18, 0.22], [1, 0.82, 0.2], [0.2, 1, 0.5]], SIG_ON = ['r', 'y', 'g'];
+// traffic lights: only those in view are drawn
+function updateSignalLamps() {
+  const d = QB.sig.data, A = QB.sig.all, night = R3.night;
+  let k = 0, j = 0;
+  for (const s of SIGLAMPS) {
+    if (!sphereVisible(s.x, 38, s.z, 9)) { j += 3; continue; }
+    const st = signalState(s.s.node, s.s.axis);
+    for (let i = 0; i < 3; i++, k++, j++) {
+      d.set(A.subarray(j * 16, j * 16 + 12), k * 16);
+      const c = SIG_COL[i], o = k * 16 + 12;
+      if (st === SIG_ON[i]) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 1.4 + night * 1.2; } else { d[o] = c[0] * 0.18; d[o + 1] = c[1] * 0.18; d[o + 2] = c[2] * 0.18; d[o + 3] = 0; }
+    }
+  }
+  QB.sig.count = k;
+}
+
+/* ---------- per-frame gathering ---------- */
+function drawWorldDynamic() {
+  const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
+  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; } else if (m.count !== undefined) m.count = 0; }
+  for (const k in PM) { if (PM[k].count !== undefined) PM[k].count = 0; }
+  for (const k in PM.gun) PM.gun[k].count = 0;
+  for (const k in PM.blade) PM.blade[k].count = 0;
+  for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
+  STARS.length = 0;
+  const shadowA = 0.5 - night * 0.18;
+  // vehicles
+  for (const v of vehicles) {
+    const L = v.d.L;
+    if (!inView(v.x, v.y, L + 20)) continue;
+    const M = VM[v.type]; if (!M) continue;
+    const vf = v.vf || 0, acc = v._pvf === undefined ? 0 : (vf - v._pvf) * 60; v._pvf = vf;
+    v._pitch = (v._pitch || 0) * 0.85 + clamp(acc * 0.00009, -0.045, 0.045) * 0.15;
+    const moto = v.type === 'moto';
+    let roll = clamp((v.w || 0) * vf * (moto ? 0.0011 : -0.00022), moto ? -0.45 : -0.07, moto ? 0.45 : 0.07);
+    if (v.wreck) roll = moto ? 1.3 : 0.05;
+    const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
+    const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
+    instPush(M.paint, v.x, 0, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
+    instPush(M.trim, v.x, 0, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
+    const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1;
+    instPush(M.lf, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : fb); instPush(M.lr, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb);
+    if (v.type === 'police' && !v.wreck) {
+      const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
+      instPush(VM.sirL, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
+      if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
+    }
+    if (v.amb && !v.wreck) instPush(VM.ambX, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
+    qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    if (on && night > 0.05) {
+      const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
+      qPush(aq, cx, 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, 0.55 * night);
+    }
+    if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
+    // riders
+    if (moto && !v.wreck) {
+      const ca = Math.cos(v.a), sa = Math.sin(v.a);
+      if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
+        const look = v.driver === 'player' ? P.look : { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
+        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: 1.9, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet });
+      }
+      if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x - ca * 8.5, v.y - sa * 8.5, v.a, 'pass', 0, false, { y: 3.2, roll, helmet: v.passenger.helmet || '#e8e4da' });
+    }
+  }
+  // people
+  for (const p of peds) {
+    if (!inView(p.x, p.y, 30)) continue;
+    const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving, { wave: p.role === 'customer' && p.state === 'wait' });
+    qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
+  }
+  if (G.mode !== 'zombie') for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
+  drawCombatBodies3();
+  drawAllies3();
+  drawRemotePeds3();
+  if (P.active && !P.car) {
+    const down = P.downT > 0;
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0 }));
+    qPush(dq, P.x, 0.5, P.y, 0, 16, 16, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+  }
+  for (const s of STARS) for (let k = 0; k < 3; k++) { const an = G.t * 5 + k * 2.1; qPush(bn, s[0] + Math.cos(an) * 5, 7 + Math.sin(an * 1.3), s[1] + Math.sin(an) * 5, 2.6, ...atCell(AT.star), 0, 1, 1, 0.88, 0.3, 1); }
+  // skid marks
+  const alphas = [0.42, 0.28, 0.16, 0.07];
+  for (const s of skids) {
+    const age = G.t - s.t; if (age > 34) continue;
+    const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2; if (!inView(mx, my, 20)) continue;
+    const a = alphas[age < 8 ? 0 : age < 16 ? 1 : age < 24 ? 2 : 3];
+    qPush(dq, mx, 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
+  }
+  while (skids.length && G.t - skids[0].t > 34) skids.shift();
+  drawParticles3();
+  drawMarkers3();
+  drawItems3();
+  drawShots3();
+  drawHeli3();
+}
+function drawParticles3() {
+  const bn = QB.billN, ba = QB.billA, aq = QB.decA, dt = Math.min(0.05, R3.dt || 0.016);
+  for (const p of parts) {
+    if (!inView(p.x, p.y, 60)) continue;
+    const a = p.life / p.max;
+    if (p.h === undefined) { p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
+    p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
+    switch (p.k) {
+      case 'smoke': { const g = p.g / 255 * (1 - R3.night * 0.55); qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, g, g, g * 1.02, a * 0.5); break; }
+      case 'fire': { const c = a > 0.6 ? [1, 0.88, 0.55] : a > 0.3 ? [1, 0.6, 0.24] : [0.8, 0.25, 0.12]; qPush(ba, p.x, p.h + 2, p.y, p.r * 2.2 * (0.6 + a * 0.6), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a); break; }
+      case 'flame': { const c = a > 0.55 ? [0.75, 0.88, 1] : [0.3, 0.45, 1]; qPush(ba, p.x, p.h, p.y, p.r * 2 * (0.45 + a * 0.75), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
+      case 'spark': qPush(ba, p.x, p.h, p.y, 2.4, ...atCell(AT.spark), 0, 1, 1, 0.85, 0.45, a); break;
+      case 'ring': qPush(aq, p.x, 1, p.y, 0, (12 + (1 - a) * 140) * 2, (12 + (1 - a) * 140) * 2, ...atCell(AT.thin), 1, 0.85, 0.62, a); break;
+      case 'debris': qPush(bn, p.x, p.h, p.y, 4, ...atCell(AT.debris), p.rot || 0, 1, 0.16, 0.15, 0.14, Math.min(1, a * 2)); break;
+      case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
+    }
+  }
+}
+function drawMarkers3() {
+  const aq = QB.decA, bn = QB.billN, t = G.t;
+  if (G.state === 'title') return;
+  const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1; qPush(aq, x, 0.8, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
+  const amber = rgb01('#ffb23e'), pink = rgb01('#ff4f8b'), wp = rgb01('#ff6ad5');
+  if (G.mode !== 'zombie') {
+    if (!G.mission) for (const c of CONTACTS) if (inView(c.x, c.y, 80)) { ringAt(c.x, c.y, 24, amber, 1); qPush(bn, c.x, 38 + Math.sin(t * 3) * 1.5, c.y, 9, ...atCell(AT['g_' + c.id]), 0, 1, 1, 1, 1, 1); qPush(QB.decA, c.x, 0.7, c.y, 0, 130, 130, ...atCell(AT.pool), 1, 0.65, 0.3, 0.35 + R3.night * 0.25); }
+    for (const z of paintZones) if (inView(z.x, z.y, 80)) { ringAt(z.x, z.y, z.r, pink, 0.85); qPush(bn, z.x, 34, z.y, 9, ...atCell(AT.g_paint), 0, 1, 1, 1, 1, 1); }
+    for (const p of pickups) if (!p.taken && inView(p.x, p.y, 30)) { instPush(IM.lixi, p.x, 8 + Math.sin(t * 3 + p.x) * 1.5, p.y, t * 1.6 + p.y, 0, 0, 1.3, 1, 1, 1, 0.35); qPush(QB.decA, p.x, 0.7, p.y, 0, 40, 40, ...atCell(AT.pool), 1, 0.2, 0.25, 0.6); }
+  }
+  const m = G.mission;
+  if (m && m.cps) {
+    for (let k = m.pcp; k < Math.min(m.cps.length, m.pcp + 2); k++) {
+      const cp = m.cps[k]; if (!inView(cp.x, cp.y, 120)) continue;
+      const last = k === m.cps.length - 1, c = last ? [1, 1, 1] : amber, a = k === m.pcp ? 1 : 0.35;
+      ringAt(cp.x, cp.y, 70, c, a);
+      instPush(IM.cyl, cp.x, 0, cp.y, 0, 0, 0, 70, c[0] * 0.5 * a, c[1] * 0.5 * a, c[2] * 0.5 * a, 0, 120 / 70);
+    }
+  } else {
+    const tg = G.gpsTarget;
+    if (tg && !tg.d && inView(tg.x, tg.y, 80)) { const c = m ? amber : wp; ringAt(tg.x, tg.y, m ? 34 : 30, c, 1); instPush(IM.cyl, tg.x, 0, tg.y, 0, 0, 0, m ? 34 : 30, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, 0, 90 / (m ? 34 : 30)); }
+    if (m && m.id === 'truy' && m.stage === 'box' && inView(m.box.x, m.box.y, 30)) instPush(IM.box, m.box.x, 0.3, m.box.y, t, 0, 0, 1, 1, 1, 1, 0.2);
+  }
+  const tg = G.gpsTarget;
+  if (tg && inView(tg.x, tg.y, 80)) { const c = m ? (m.id === 'truy' && m.stage === 'chase' ? rgb01('#ff3b52') : amber) : wp; qPush(bn, tg.x, (tg.d ? 44 : 52) + Math.sin(t * 4) * 3, tg.y, 9, ...atCell(AT.chevron), 0, 1, c[0], c[1], c[2], 1); }
+  if (m && m.id === 'dua' && m.racers) for (const r of m.racers) if (inView(r.x, r.y, 40)) { const c = rgb01(r.color); qPush(bn, r.x, 30, r.y, 4, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], 1); }
+  // GPS route painted on the road
+  const gp = G.gps;
+  if (gp && G.state === 'play' && P.active) {
+    const c = G.mission ? amber : wp; let budget = 1100, carry = 20;
+    for (let k = 2; k < gp.length && budget > 0; k += 2) {
+      const x0 = gp[k - 2], y0 = gp[k - 1], x1 = gp[k], y1 = gp[k + 1], len = Math.hypot(x1 - x0, y1 - y0); if (len < 1) continue;
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      for (let s = carry; s < len && budget > 0; s += 34) { budget -= 34; const x = x0 + (x1 - x0) * s / len, y = y0 + (y1 - y0) * s / len; if (dist2(x, y, P.x, P.y) < 30 * 30) continue; qPush(QB.decA, x, 0.9, y, a, 16, 16, ...atCell(AT.arrow), c[0], c[1], c[2], 0.55); }
+      if (len <= carry) carry -= len; else carry = carry + 34 * (Math.floor((len - carry) / 34) + 1) - len;
+    }
+  }
+}
+function drawItems3() {
+  if (G.state === 'title') return;
+  const t = G.t, aq = QB.decA;
+  for (const it of ITEMS) {
+    if (it.t > 0 || !inView(it.x, it.y, 30)) continue;
+    if (it.drop && it.life < 5 && Math.floor(t * 6) % 2) continue;
+    const mesh = IM[it.kind]; if (!mesh) continue;
+    instPush(mesh, it.x, 9 + Math.sin(t * 3 + it.x) * 1.5, it.y, t * 1.8 + it.y, 0, 0, 1.25, 1, 1, 1, 0.3);
+    const c = it.kind === 'health' ? [1, 0.42, 0.42] : it.kind === 'armor' ? [0.3, 0.67, 0.97] : [1, 0.85, 0.54];
+    qPush(aq, it.x, 0.8, it.y, 0, 34, 34, ...atCell(AT.ring), c[0], c[1], c[2], 0.65 + 0.35 * Math.sin(t * 4));
+    qPush(aq, it.x, 0.7, it.y, 0, 60, 60, ...atCell(AT.pool), c[0], c[1], c[2], 0.35);
+  }
+}
+function drawShots3() {
+  const beam = QB.beam, ba = QB.billA;
+  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
+  // laser sight: the line of fire leaves the gun the way the character points; faint while
+  // walking, bright with the gun up (an auto-aim lock without the gun up shows only the red crosshair)
+  if (G.state === 'play' && P.active && !P.car && !WEAP[P.weapon].melee && P.downT <= 0 && !G.over && (P.aiming || !P.lock)) {
+    const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip), lk = P.aiming ? (P.lock ? 0.75 : 0.5) : 0.3;
+    qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
+  }
+  for (const f of flashes) qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+  // zombie eyes glow so they read in the dark
+  if (R3.night > 0.2) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = z.kind === 'tank' ? 1.55 : 1; qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
+}
+function drawHeli3() {
+  const h = G.heli; if (!h) return;
+  const hy = 230, a = Math.atan2(h.vy, h.vx) || 0;
+  R3.heliM = R3.heliM || new Float32Array(16); R3.rotM = R3.rotM || new Float32Array(16);
+  const M = R3.heliM, c = Math.cos(a), s = Math.sin(a), tilt = clamp(Math.hypot(h.vx, h.vy) / 300, 0, 1) * 0.18;
+  // model matrix: yaw a, slight nose-down tilt
+  const ct = Math.cos(-tilt), st = Math.sin(-tilt);
+  M.set([c * ct, st, s * ct, 0, -c * st, ct, -s * st, 0, -s, 0, c, 0, h.x, hy, h.y, 1]);
+  const R = R3.rotM, rc = Math.cos(h.rot * 0.6), rs = Math.sin(h.rot * 0.6);
+  R.set([rc, 0, rs, 0, 0, 1, 0, 0, -rs, 0, rc, 0, h.x, hy + 10, h.y, 1]);
+  R3.heliDraw = true;
+  if (!h.leave) {
+    qPush(QB.beam, h.x, hy - 8, h.y, 26, h.sx, 1, h.sy, AT.pillar, 1, 1, 0.92, 0.18 + R3.night * 0.25);
+    qPush(QB.decA, h.sx, 1, h.sy, 0, 280, 280, ...atCell(AT.pool), 1, 1, 0.92, 0.35 + R3.night * 0.45);
+  }
+  const ph = Math.floor(G.t * 6) % 2;
+  qPush(QB.billA, h.x - c * 6, hy - 6, h.y - s * 6, 6, ...atCell(AT.spark), 0, 1, ph ? 1 : 0.3, ph ? 0.2 : 0.5, ph ? 0.25 : 1, 1);
+}

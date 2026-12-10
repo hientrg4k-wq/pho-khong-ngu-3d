@@ -1,0 +1,488 @@
+/* =========================================================
+   3D renderer, part 1: a tiny WebGL2 engine (no libraries)
+   World (x, y) maps to 3D (x, z); height is +Y.
+   ========================================================= */
+const cv = document.getElementById('game');
+const ovl = document.getElementById('ovl'), octx = ovl.getContext('2d');
+// no MSAA on touch devices or on sharp (high-DPI) screens: there the pixels are already small,
+// and 4x multisampling at 2x resolution costs a lot of GPU time for little visible gain
+const gl = cv.getContext('webgl2', { antialias: !LOWEND && (window.devicePixelRatio || 1) < 1.5, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' });
+const GL_OK = !!gl;
+// which GPU the browser really uses (on laptops with two GPUs it may be the weaker built-in one)
+if (gl) {
+  try { const e = gl.getExtension('WEBGL_debug_renderer_info'); GFX.gpu = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (e) { /* hidden by the browser */ }
+  if (!LOWEND) {
+    if (/swiftshader|llvmpipe|software|basic render/i.test(GFX.gpu)) GFX.auto = 'low';
+    else if (/nvidia|geforce|rtx|gtx|quadro|radeon.{0,8}(rx|pro)|apple m\d|arc\(tm\) a|intel.{0,12}arc/i.test(GFX.gpu)) GFX.auto = 'high';
+  }
+  gfxApply();
+}
+// short GPU name for the pause menu, e.g. "NVIDIA GeForce RTX 3050 Laptop GPU"
+function gpuName() { const m = /ANGLE \([^,]*,\s*([^,(]+)/.exec(GFX.gpu); return (m ? m[1] : GFX.gpu).trim(); }
+// highest render scale for this level: supersampling only on screens that are not already sharp
+function qualMax() { return (window.devicePixelRatio || 1) < 1.5 ? gfx().qmax : Math.min(1, gfx().qmax); }
+let CW = 1, CH = 1, DPR = 1, QUAL = gfx().q0, VW = 1, VH = 1;
+const SIGNFONT = "Bungee, 'Arial Black', Impact, sans-serif";
+const REDUCED_MOTION = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const COL = {
+  sea: '#123a52', prom: '#a7a295', seawall: '#d9d3c4', walk: '#9b978d', curb: '#cdc8bb', asphalt: '#34373f', line: '#e6e0cf', zebra: '#e6e0cf',
+  court: '#5e5a52', alley: '#8a8478', grass: '#3d7a3a', path: '#c4b593', water: '#1c4b66', bank: '#26292e', plaza: '#a9a499', lot: '#3b3e46', bay: '#d9d4c2', brick: '#9a5c4a', glass: '#22303c',
+};
+
+/* ---------- small math ---------- */
+const M4 = {
+  persp(o, fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2), nf = 1 / (n - f); o.fill(0); o[0] = t / asp; o[5] = t; o[10] = (f + n) * nf; o[11] = -1; o[14] = 2 * f * n * nf; return o; },
+  look(o, e, c, up) {
+    let zx = e[0] - c[0], zy = e[1] - c[1], zz = e[2] - c[2]; let l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx; l = Math.hypot(xx, xy, xz) || 1; xx /= l; xy /= l; xz /= l;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0; o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0; o[8] = xz; o[9] = yz; o[10] = zz; o[11] = 0;
+    o[12] = -(xx * e[0] + xy * e[1] + xz * e[2]); o[13] = -(yx * e[0] + yy * e[1] + yz * e[2]); o[14] = -(zx * e[0] + zy * e[1] + zz * e[2]); o[15] = 1; return o;
+  },
+  mul(o, a, b) {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; }
+    return o;
+  },
+};
+const _hc = {};
+function rgb01(h) { let c = _hc[h]; if (!c) { const n = parseInt(h.slice(1), 16); c = _hc[h] = [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; } return c; }
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+
+/* ---------- geometry builder (typed arrays that grow) ---------- */
+class Geo {
+  constructor(uv) { this.cap = 1024; this.vc = 0; this.ic = 0; this.uv = !!uv; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.U = uv ? new Float32Array(this.cap * 2) : null; this.I = new Uint32Array(this.cap * 2); this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9]; }
+  grow(nv, ni) {
+    if (this.vc + nv > this.cap) {
+      let c = this.cap; while (this.vc + nv > c) c *= 2;
+      const P = new Float32Array(c * 3); P.set(this.P); this.P = P; const N = new Int8Array(c * 4); N.set(this.N); this.N = N; const C = new Uint8Array(c * 4); C.set(this.C); this.C = C;
+      if (this.uv) { const U = new Float32Array(c * 2); U.set(this.U); this.U = U; }
+      this.cap = c;
+    }
+    if (this.ic + ni > this.I.length) { let c = this.I.length; while (this.ic + ni > c) c *= 2; const I = new Uint32Array(c); I.set(this.I); this.I = I; }
+  }
+  v(x, y, z, n, c, u, w) {
+    const k = this.vc++;
+    this.P[k * 3] = x; this.P[k * 3 + 1] = y; this.P[k * 3 + 2] = z;
+    this.N[k * 4] = Math.max(-127, Math.min(127, Math.round(n[0] * 127))); this.N[k * 4 + 1] = Math.max(-127, Math.min(127, Math.round(n[1] * 127))); this.N[k * 4 + 2] = Math.max(-127, Math.min(127, Math.round(n[2] * 127)));
+    this.C[k * 4] = c[0] * 255; this.C[k * 4 + 1] = c[1] * 255; this.C[k * 4 + 2] = c[2] * 255; this.C[k * 4 + 3] = 255;
+    if (this.uv) { this.U[k * 2] = u || 0; this.U[k * 2 + 1] = w || 0; }
+    if (x < this.min[0]) this.min[0] = x; if (y < this.min[1]) this.min[1] = y; if (z < this.min[2]) this.min[2] = z;
+    if (x > this.max[0]) this.max[0] = x; if (y > this.max[1]) this.max[1] = y; if (z > this.max[2]) this.max[2] = z;
+    return k;
+  }
+  // a quad a-b-c-d around its perimeter; winding fixed from the intended normal n
+  quad(a, b, c, d, n, col, uv) {
+    this.grow(4, 6);
+    const nl = Math.hypot(n[0], n[1], n[2]) || 1; if (Math.abs(nl - 1) > 1e-3) n = [n[0] / nl, n[1] / nl, n[2] / nl];
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const flip = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0;
+    const i0 = this.v(a[0], a[1], a[2], n, col, uv && uv[0], uv && uv[1]);
+    this.v(b[0], b[1], b[2], n, col, uv && uv[2], uv && uv[3]);
+    this.v(c[0], c[1], c[2], n, col, uv && uv[4], uv && uv[5]);
+    this.v(d[0], d[1], d[2], n, col, uv && uv[6], uv && uv[7]);
+    const I = this.I; let k = this.ic;
+    if (flip) { I[k++] = i0; I[k++] = i0 + 2; I[k++] = i0 + 1; I[k++] = i0; I[k++] = i0 + 3; I[k++] = i0 + 2; }
+    else { I[k++] = i0; I[k++] = i0 + 1; I[k++] = i0 + 2; I[k++] = i0; I[k++] = i0 + 2; I[k++] = i0 + 3; }
+    this.ic = k;
+  }
+  tri(a, b, c, col, nIn) {
+    this.grow(3, 3);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let flip = false;
+    if (nIn && nx * nIn[0] + ny * nIn[1] + nz * nIn[2] < 0) { flip = true; nx = -nx; ny = -ny; nz = -nz; }
+    const n = [nx, ny, nz], i0 = this.v(a[0], a[1], a[2], n, col); this.v(b[0], b[1], b[2], n, col); this.v(c[0], c[1], c[2], n, col);
+    const I = this.I; let k = this.ic;
+    if (flip) { I[k++] = i0; I[k++] = i0 + 2; I[k++] = i0 + 1; } else { I[k++] = i0; I[k++] = i0 + 1; I[k++] = i0 + 2; }
+    this.ic = k;
+  }
+  // horizontal rectangle (world x0..x1, z0..z1) at height y, facing up
+  flat(x0, z0, x1, z1, y, col) { this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, 1, 0], col); }
+  // axis-aligned box; top color optional; bottom skipped unless asked
+  box(x0, y0, z0, x1, y1, z1, col, top, bottom) {
+    this.quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], top || col);
+    this.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], col);
+    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], col);
+    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], col);
+    this.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [1, 0, 0], col);
+    if (bottom) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], col);
+  }
+  // box centred on (cx, cz) and rotated by yaw a (world angle) — for props
+  rbox(cx, cz, a, l, w, y0, y1, col, top) {
+    const c = Math.cos(a), s = Math.sin(a), hl = l / 2, hw = w / 2;
+    const P = (u, v, y) => [cx + u * c - v * s, y, cz + u * s + v * c];
+    const fx = [c, 0, s], rt = [-s, 0, c];
+    this.quad(P(-hl, -hw, y1), P(hl, -hw, y1), P(hl, hw, y1), P(-hl, hw, y1), [0, 1, 0], top || col);
+    this.quad(P(hl, -hw, y0), P(hl, hw, y0), P(hl, hw, y1), P(hl, -hw, y1), fx, col);
+    this.quad(P(-hl, -hw, y0), P(-hl, hw, y0), P(-hl, hw, y1), P(-hl, -hw, y1), [-c, 0, -s], col);
+    this.quad(P(-hl, hw, y0), P(hl, hw, y0), P(hl, hw, y1), P(-hl, hw, y1), rt, col);
+    this.quad(P(-hl, -hw, y0), P(hl, -hw, y0), P(hl, -hw, y1), P(-hl, -hw, y1), [s, 0, -c], col);
+  }
+  cyl(cx, cz, y0, y1, r, seg, col, top, rz) {
+    const rzz = rz || r;
+    for (let k = 0; k < seg; k++) {
+      const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU, am = (a0 + a1) / 2;
+      const p0 = [cx + Math.cos(a0) * r, cz + Math.sin(a0) * rzz], p1 = [cx + Math.cos(a1) * r, cz + Math.sin(a1) * rzz];
+      this.quad([p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], [Math.cos(am), 0, Math.sin(am)], col);
+      if (top) this.tri([cx, y1, cz], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], top, [0, 1, 0]);
+    }
+  }
+  cone(cx, cz, y0, y1, r, seg, col) {
+    for (let k = 0; k < seg; k++) {
+      const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU;
+      this.tri([cx + Math.cos(a0) * r, y0, cz + Math.sin(a0) * r], [cx + Math.cos(a1) * r, y0, cz + Math.sin(a1) * r], [cx, y1, cz], col, [Math.cos((a0 + a1) / 2), 0.6, Math.sin((a0 + a1) / 2)]);
+    }
+  }
+  // flat-shaded icosahedron (low-poly blob)
+  ico(cx, cy, cz, r, col, sy) {
+    const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+    const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    const k = r / Math.hypot(1, t), s = sy || 1, P = i => [cx + V[i][0] * k, cy + V[i][1] * k * s, cz + V[i][2] * k];
+    for (const f of F) { const a = P(f[0]), b = P(f[1]), c = P(f[2]); this.tri(a, b, c, col, [(a[0] + b[0] + c[0]) / 3 - cx, (a[1] + b[1] + c[1]) / 3 - cy, (a[2] + b[2] + c[2]) / 3 - cz]); }
+  }
+  // gable roof over x0..x1, z0..z1 with ridge along the longer side
+  gable(x0, z0, x1, z1, y, h, col, end) {
+    const along = (x1 - x0) >= (z1 - z0);
+    if (along) {
+      const zm = (z0 + z1) / 2, nz = (z1 - z0) / 2, l = Math.hypot(nz, h);
+      this.quad([x0, y, z0], [x1, y, z0], [x1, y + h, zm], [x0, y + h, zm], [0, nz / l, -h / l], col);
+      this.quad([x0, y, z1], [x1, y, z1], [x1, y + h, zm], [x0, y + h, zm], [0, nz / l, h / l], col);
+      this.tri([x0, y, z0], [x0, y, z1], [x0, y + h, zm], end, [-1, 0, 0]); this.tri([x1, y, z0], [x1, y, z1], [x1, y + h, zm], end, [1, 0, 0]);
+    } else {
+      const xm = (x0 + x1) / 2, nx = (x1 - x0) / 2, l = Math.hypot(nx, h);
+      this.quad([x0, y, z0], [x0, y, z1], [xm, y + h, z1], [xm, y + h, z0], [-h / l, nx / l, 0], col);
+      this.quad([x1, y, z0], [x1, y, z1], [xm, y + h, z1], [xm, y + h, z0], [h / l, nx / l, 0], col);
+      this.tri([x0, y, z0], [x1, y, z0], [xm, y + h, z0], end, [0, 0, -1]); this.tri([x0, y, z1], [x1, y, z1], [xm, y + h, z1], end, [0, 0, 1]);
+    }
+  }
+  // hip roof (truncated pyramid) with overhang
+  hip(x0, z0, x1, z1, y, h, inset, col) {
+    const a = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], b = [[x0 + inset, y + h, z0 + inset], [x1 - inset, y + h, z0 + inset], [x1 - inset, y + h, z1 - inset], [x0 + inset, y + h, z1 - inset]];
+    const N = [[0, inset, -h], [h, inset, 0], [0, inset, h], [-h, inset, 0]];
+    for (let k = 0; k < 4; k++) { const j = (k + 1) % 4, n = N[k], l = Math.hypot(n[0], n[1], n[2]); this.quad(a[k], a[j], b[j], b[k], [n[0] / l, n[1] / l, n[2] / l], col); }
+    this.quad(b[0], b[1], b[2], b[3], [0, 1, 0], col);
+  }
+}
+
+/* ---------- GL plumbing ---------- */
+function glShader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); console.error(log); throw new Error('shader: ' + log); }
+  return s;
+}
+function glProgram(vs, fs) {
+  const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
+  return { p, u, frame: -1 };
+}
+const FOG_GLSL = `uniform vec3 uFogCol; uniform vec2 uFog; uniform vec3 uCam;`;
+const VS_LIT = `#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aCol; layout(location=3) in vec2 aUV;
+layout(location=4) in vec4 iR0; layout(location=5) in vec4 iR1; layout(location=6) in vec4 iR2; layout(location=7) in vec4 iCol;
+uniform mat4 uVP; uniform mat4 uModel; uniform int uInst;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm;
+void main() {
+  vec4 p = vec4(aPos, 1.0); vec3 n = aNor; vec3 c = aCol.rgb; float em = 0.0;
+  if (uInst == 1) { p = vec4(dot(iR0, p), dot(iR1, p), dot(iR2, p), 1.0); n = vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n)); c *= iCol.rgb; em = iCol.a; }
+  else { p = uModel * p; n = mat3(uModel) * n; }
+  vPos = p.xyz; vNor = n; vCol = c; vUV = aUV; vEm = em;
+  gl_Position = uVP * p;
+}`;
+// alphaTest: only the sign program has `discard`. A shader that can discard stops many GPUs
+// (most phones) from skipping hidden pixels early, so everything else uses the plain one.
+const FS_LIT = alphaTest => `#version 300 es
+precision highp float;
+in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm;
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
+uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
+uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpotP; uniform vec4 uSpotD; uniform vec3 uSpotC;
+out vec4 oCol;
+void main() {
+  vec3 base = vCol; vec3 emi = vec3(0.0);
+  if (uTex == 1) { base *= texture(uMap, vUV).rgb; emi = texture(uEmi, vUV).rgb * uEmiK; }
+  else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? 'if (t.a < 0.45) discard;' : ''} base *= t.rgb; }
+  vec3 col;
+  if (uUnlit > 0.0) col = base * uUnlit;
+  else {
+    vec3 n = normalize(vNor);
+    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
+    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) + uSunCol * max(dot(n, uSunDir), 0.0);
+    for (int i = 0; i < 4; i++) {
+      if (i >= uNL) break;
+      vec3 d = uLP[i].xyz - vPos; float dl = length(d) + 0.001; float att = clamp(1.0 - dl / uLP[i].w, 0.0, 1.0);
+      L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
+    }
+    if (uSpotP.w > 0.0) {
+      vec3 d = vPos - uSpotP.xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
+      float cone = smoothstep(uSpotD.w, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)); float att = clamp(1.0 - dl / uSpotP.w, 0.0, 1.0);
+      L += uSpotC * cone * att * (0.25 + 0.75 * max(dot(n, -dn), 0.0));
+    }
+    col = base * L + base * vEm + emi;
+    if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
+  }
+  float f = smoothstep(uFog.x, uFog.y, distance(vPos, uCam));
+  oCol = vec4(mix(col, uFogCol, f), 1.0);
+}`;
+// ground decals: instanced quads lying flat
+const VS_DECAL = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC;
+uniform mat4 uVP; uniform float uCell; out vec2 vUV; out vec4 vC; out vec3 vP;
+void main() {
+  float c = cos(iA.w), s = sin(iA.w); vec2 q = aQ * iB.xy;
+  vec3 p = vec3(iA.x + q.x * c - q.y * s, iA.y, iA.z + q.x * s + q.y * c);
+  vUV = (iB.zw + 0.5 + aQ * 0.96) * uCell; vC = iC; vP = p;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+// camera-facing billboards
+const VS_BILL = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC;
+uniform mat4 uVP; uniform float uCell; uniform vec3 uRight; uniform vec3 uUp; out vec2 vUV; out vec4 vC; out vec3 vP;
+void main() {
+  float c = cos(iB.z), s = sin(iB.z); vec2 q = vec2(aQ.x * c - aQ.y * s, aQ.x * s + aQ.y * c) * iA.w;
+  q.x *= iB.w;
+  vec3 p = iA.xyz + uRight * q.x + uUp * q.y;
+  vUV = (iB.xy + 0.5 + vec2(aQ.x, -aQ.y) * 0.96) * uCell; vC = iC; vP = p;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+// beams between two points, widened toward the camera
+const VS_BEAM = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC;
+uniform mat4 uVP; uniform vec3 uCam; uniform float uCell; out vec2 vUV; out vec4 vC; out vec3 vP;
+void main() {
+  vec3 a = iA.xyz, b = iB.xyz; vec3 d = b - a; vec3 m = mix(a, b, aQ.x + 0.5);
+  vec3 side = normalize(cross(d, uCam - m) + vec3(0.0001, 0.0, 0.0));
+  vec3 p = m + side * aQ.y * iA.w;
+  vec2 cell = vec2(mod(iB.w, 8.0), floor(iB.w / 8.0));
+  vUV = (cell + 0.5 + vec2(aQ.y, -aQ.x) * 0.96) * uCell; vC = iC; vP = p;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+const FS_FX = `#version 300 es
+precision highp float;
+in vec2 vUV; in vec4 vC; in vec3 vP; uniform sampler2D uAtlas; uniform vec4 uMul; ${FOG_GLSL} out vec4 oCol;
+void main() {
+  vec4 t = texture(uAtlas, vUV) * vC * uMul; float f = 1.0 - smoothstep(uFog.x, uFog.y, distance(vP, uCam));
+  float a = t.a * f; oCol = vec4(t.rgb * a, a);
+}`;
+const VS_SKY = `#version 300 es
+layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position = vec4(aQ, 0.99999, 1.0); }`;
+const FS_SKY = `#version 300 es
+precision highp float;
+in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars; out vec4 oCol;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  vec3 d = normalize(uFwd + uRight * vQ.x * uTan.x + uUpV * vQ.y * uTan.y);
+  float y = d.y;
+  vec3 c = mix(uHor, uZen, smoothstep(-0.02, 0.55, y));
+  c += uGlow * pow(1.0 - clamp(abs(y), 0.0, 1.0), 6.0) * 0.6;
+  if (uStars > 0.0 && y > 0.05) { vec2 g = vec2(atan(d.z, d.x) * 140.0, y * 220.0); vec2 cell = floor(g); float r = h(cell); if (r > 0.985) { float tw = 0.6 + 0.4 * sin(r * 900.0); c += vec3(0.9, 0.92, 1.0) * uStars * tw * smoothstep(0.5, 0.0, length(fract(g) - 0.5)); } }
+  oCol = vec4(c, 1.0);
+}`;
+
+const R3 = {
+  frame: 0, vp: new Float32Array(16), view: new Float32Array(16), proj: new Float32Array(16), ident: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]),
+  eye: [0, 0, 0], fwd: [1, 0, 0], right: [0, 0, 1], up: [0, 1, 0], tanX: 1, tanY: 1, planes: [],
+  fog: [400, 1500], fogCol: [0, 0, 0], sky: [0, 0, 0], gnd: [0, 0, 0], sunDir: [0.4, 0.8, 0.3], sunCol: [1, 1, 1], zen: [0, 0, 0], hor: [0, 0, 0], glow: [0, 0, 0], stars: 0,
+  lights: [], spot: null, dark: 0, night: 0, emiK: 0, time: 0, calls: 0, tris: 0, fovY: 1, aspect: 1,
+};
+for (let i = 0; i < 6; i++) R3.planes.push(new Float32Array(4));
+let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, QUADVAO, SKYVAO;
+function glInit() {
+  P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  SKYVAO = gl.createVertexArray(); gl.bindVertexArray(SKYVAO);
+  const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  // keep valid textures on units 0 and 1 so unused samplers never warn
+  const w = document.createElement('canvas'); w.width = w.height = 2; const g2 = w.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, 2, 2);
+  R3.white = glTex(w, false, false);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R3.white); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white);
+}
+// static mesh from a Geo
+function glMesh(g) {
+  if (!g || !g.ic) return null;
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const buf = (data, loc, size, type, norm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
+  buf(g.P.subarray(0, g.vc * 3), 0, 3, gl.FLOAT, false);
+  buf(g.N.subarray(0, g.vc * 4), 1, 4, gl.BYTE, true);
+  buf(g.C.subarray(0, g.vc * 4), 2, 4, gl.UNSIGNED_BYTE, true);
+  if (g.uv) buf(g.U.subarray(0, g.vc * 2), 3, 2, gl.FLOAT, false); else gl.vertexAttrib2f(3, 0, 0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I.subarray(0, g.ic), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
+}
+// instanced mesh: a Geo plus up to `max` transforms (3x4 rows + rgba)
+function glInst(g, max) {
+  const m = glMesh(g); if (!m) return null;
+  gl.bindVertexArray(m.vao);
+  m.max = max; m.data = new Float32Array(max * 16); m.count = 0; m.buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, m.data.byteLength, gl.DYNAMIC_DRAW);
+  for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(4 + k); gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, 64, k * 16); gl.vertexAttribDivisor(4 + k, 1); }
+  gl.bindVertexArray(null);
+  return m;
+}
+// quad batches for decals / billboards / beams: 12 floats per instance
+function glQuads(max) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const data = new Float32Array(max * 12), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+  for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(1 + k); gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(1 + k, 1); }
+  gl.bindVertexArray(null);
+  return { vao, buf, data, max, count: 0, dirty: true };
+}
+function qPush(q, a0, a1, a2, a3, b0, b1, b2, b3, r, g, b, a) {
+  if (q.count >= q.max) return;
+  const d = q.data, k = q.count++ * 12;
+  d[k] = a0; d[k + 1] = a1; d[k + 2] = a2; d[k + 3] = a3; d[k + 4] = b0; d[k + 5] = b1; d[k + 6] = b2; d[k + 7] = b3; d[k + 8] = r; d[k + 9] = g; d[k + 10] = b; d[k + 11] = a;
+}
+// instance transform: position, yaw (world angle a), pitch (nose up), roll (right side down), scale
+const _m = new Float32Array(12);
+function instPush(m, x, y, z, a, pitch, roll, s, r, g, b, e, sy) {
+  if (m.count >= m.max) return;
+  const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr2 = Math.sin(roll), ys = (sy || 1) * s;
+  // R = Yaw * Pitch(about local z) * Roll(about local x); local +x forward, +z right
+  const fx = ca * cp, fy = sp, fz = sa * cp;                       // forward
+  const ux = -ca * sp * cr + (-sa) * sr2, uy = cp * cr, uz = -sa * sp * cr + ca * sr2; // up
+  const rx = ca * sp * sr2 + (-sa) * cr, ry = -cp * sr2, rz = sa * sp * sr2 + ca * cr; // right
+  const d = m.data, k = m.count++ * 16;
+  d[k] = fx * s; d[k + 1] = ux * ys; d[k + 2] = rx * s; d[k + 3] = x;
+  d[k + 4] = fy * s; d[k + 5] = uy * ys; d[k + 6] = ry * s; d[k + 7] = y;
+  d[k + 8] = fz * s; d[k + 9] = uz * ys; d[k + 10] = rz * s; d[k + 11] = z;
+  d[k + 12] = r; d[k + 13] = g; d[k + 14] = b; d[k + 15] = e;
+}
+// push a raw 3x4 matrix (rows) + colour
+function instPushM(m, M, r, g, b, e) {
+  if (m.count >= m.max) return;
+  const d = m.data, k = m.count++ * 16;
+  for (let i = 0; i < 12; i++) d[k + i] = M[i];
+  d[k + 12] = r; d[k + 13] = g; d[k + 14] = b; d[k + 15] = e;
+}
+// 3x4 helpers for articulated characters
+function m34(o, x, y, z, a, pitch, roll, s) {
+  const ca = Math.cos(a), sa = Math.sin(a), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr2 = Math.sin(roll);
+  o[0] = ca * cp * s; o[1] = (-ca * sp * cr - sa * sr2) * s; o[2] = (ca * sp * sr2 - sa * cr) * s; o[3] = x;
+  o[4] = sp * s; o[5] = cp * cr * s; o[6] = -cp * sr2 * s; o[7] = y;
+  o[8] = sa * cp * s; o[9] = (-sa * sp * cr + ca * sr2) * s; o[10] = (sa * sp * sr2 + ca * cr) * s; o[11] = z;
+  return o;
+}
+function m34mul(o, A, B) { // o = A * B (both affine 3x4)
+  for (let r = 0; r < 3; r++) {
+    const a0 = A[r * 4], a1 = A[r * 4 + 1], a2 = A[r * 4 + 2], a3 = A[r * 4 + 3];
+    o[r * 4] = a0 * B[0] + a1 * B[4] + a2 * B[8]; o[r * 4 + 1] = a0 * B[1] + a1 * B[5] + a2 * B[9]; o[r * 4 + 2] = a0 * B[2] + a1 * B[6] + a2 * B[10]; o[r * 4 + 3] = a0 * B[3] + a1 * B[7] + a2 * B[11] + a3;
+  }
+  return o;
+}
+function glTex(canvas, repeat, mip, flip) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!flip);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  const w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+  if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (an && mip) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  return t;
+}
+function glUpdateTex(t, canvas, mip) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); if (mip) gl.generateMipmap(gl.TEXTURE_2D); }
+
+/* ---------- per-frame state ---------- */
+const _LP = new Float32Array(16), _LC = new Float32Array(12);
+function useProg(P) {
+  gl.useProgram(P.p); R3.prog = P;
+  if (P.frame === R3.frame) return P;
+  P.frame = R3.frame;
+  const u = P.u;
+  if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, R3.vp);
+  if (u.uFogCol) gl.uniform3fv(u.uFogCol, R3.fogCol);
+  if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
+  if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
+  if (P.lit) {
+    gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
+    gl.uniform1f(u.uTime, R3.time);
+    const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
+    if (n) { const lp = _LP, lc = _LC; for (let i = 0; i < n; i++) { const L = R3.lights[i]; lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([L.c[0], L.c[1], L.c[2]], i * 3); } gl.uniform4fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc); }
+    const s = R3.spot;
+    if (s) { gl.uniform4f(u.uSpotP, s.x, s.y, s.z, s.r); gl.uniform4f(u.uSpotD, s.dx, s.dy, s.dz, s.cos); gl.uniform3fv(u.uSpotC, s.c); } else gl.uniform4f(u.uSpotP, 0, 0, 0, 0);
+    gl.uniformMatrix4fv(u.uModel, false, R3.ident);
+    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1);
+  } else {
+    if (u.uAtlas) gl.uniform1i(u.uAtlas, 0);
+    if (u.uCell) gl.uniform1f(u.uCell, 1 / 8);
+    if (u.uRight) gl.uniform3fv(u.uRight, R3.right);
+    if (u.uUp) gl.uniform3fv(u.uUp, R3.up);
+  }
+  return P;
+}
+// draw a static mesh with the lit program
+function drawLit(m, opt) {
+  if (!m) return;
+  const P = opt && opt.tex === 2 ? P_LITA : P_LIT;
+  if (R3.prog !== P) useProg(P);
+  const u = P.u;
+  gl.uniform1i(u.uInst, 0);
+  gl.uniform1i(u.uTex, opt && opt.tex ? opt.tex : 0);
+  gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0);
+  gl.uniform1f(u.uWater, opt && opt.water ? 1 : 0);
+  if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, opt.model);
+  if (opt && opt.tex === 1) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, opt.emi); gl.uniform1f(u.uEmiK, opt.emiK || 0); }
+  else if (opt && opt.tex === 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); }
+  gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+  if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, R3.ident);
+  R3.calls++; R3.tris += m.tris;
+}
+function drawInst(m, opt) {
+  if (!m || !m.count) return;
+  if (R3.prog !== P_LIT) useProg(P_LIT);
+  const u = P_LIT.u;
+  gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16);
+  gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count);
+  R3.calls++; R3.tris += m.tris * m.count;
+}
+function drawQuads(P, q, tex, additive, mul) {
+  if (!q.count) return;
+  useProg(P);
+  gl.uniform4fv(P.u.uMul, mul || [1, 1, 1, 1]);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); if (q.dirty) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, q.data, 0, q.count * 12); if (q.static) q.dirty = false; }
+  gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, q.count);
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  R3.calls++;
+}
+// view frustum planes from VP (for chunk culling)
+function frustumFromVP() {
+  const m = R3.vp, P = R3.planes;
+  const set = (p, a, b, c, d) => { const l = Math.hypot(a, b, c) || 1; p[0] = a / l; p[1] = b / l; p[2] = c / l; p[3] = d / l; };
+  set(P[0], m[3] + m[0], m[7] + m[4], m[11] + m[8], m[15] + m[12]);
+  set(P[1], m[3] - m[0], m[7] - m[4], m[11] - m[8], m[15] - m[12]);
+  set(P[2], m[3] + m[1], m[7] + m[5], m[11] + m[9], m[15] + m[13]);
+  set(P[3], m[3] - m[1], m[7] - m[5], m[11] - m[9], m[15] - m[13]);
+  set(P[4], m[3] + m[2], m[7] + m[6], m[11] + m[10], m[15] + m[14]);
+  set(P[5], m[3] - m[2], m[7] - m[6], m[11] - m[10], m[15] - m[14]);
+}
+function boxVisible(min, max) {
+  for (const p of R3.planes) {
+    const x = p[0] > 0 ? max[0] : min[0], y = p[1] > 0 ? max[1] : min[1], z = p[2] > 0 ? max[2] : min[2];
+    if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false;
+  }
+  return true;
+}
+// is a sphere at least partly inside the view (frustum planes, far plane included)?
+function sphereVisible(x, y, z, r) {
+  for (const p of R3.planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r) return false;
+  return true;
+}
+// world -> screen (CSS px); returns null when behind the camera
+function project(x, y, z, out) {
+  const m = R3.vp, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+  if (cw < 0.5) return null;
+  out = out || {}; out.x = (cx / cw * 0.5 + 0.5) * VW; out.y = (0.5 - cy / cw * 0.5) * VH; out.w = cw; return out;
+}

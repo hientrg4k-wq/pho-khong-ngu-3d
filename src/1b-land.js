@@ -1,0 +1,206 @@
+/* =========================================================
+   The mainland west of the city: rice plains, villages, karst peaks
+   (núi đá vôi), a mountain range with a pass, and hills to the north
+   and south. Reached over two sea bridges (CAUSE rows, see 1-core.js).
+   Physics stays flat: mountains and peaks are walls you drive around,
+   and the pass road runs along a valley between them.
+   Only data and collision live here; the 3D meshes are in 3f-land.js.
+   ========================================================= */
+// own random stream, so adding land never shifts anything the city generator makes
+const lrand = mulberry32(9071);
+const lr = (a, b) => a + lrand() * (b - a);
+const lpick = arr => arr[Math.floor(lrand() * arr.length)];
+
+/* ---------- roads (axis-aligned; drivable everywhere, no AI traffic) ---------- */
+// w = half width. 'hw' roads are wide with lines, 'road' are narrower country roads.
+const LROADS = [];
+function lroad(x0, y0, x1, y1, w, kind) { LROADS.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), w, kind, h: y0 === y1 }); }
+const LX_NS = -3600, LX_VIL = -2100, LX_E = -1300, LY_N = -500, LY_S = 6200, LY_PASS = 3300;
+for (const c of CAUSE) lroad(-RW, c, LX_NS, c, RW, 'hw');           // sea bridges, straight on across the plain
+lroad(LX_NS, LY_N, LX_NS, LY_S, RW, 'hw');                          // north-south highway at the foot of the range
+lroad(LX_NS, LY_N, LX_E, LY_N, 32, 'road'); lroad(LX_NS, LY_S, LX_E, LY_S, 32, 'road');
+lroad(LX_E, LY_N, LX_E, CAUSE[0], 32, 'road'); lroad(LX_E, CAUSE[1], LX_E, LY_S, 32, 'road');
+lroad(LX_VIL, CAUSE[0], LX_VIL, CAUSE[1], 32, 'road');              // village road through the middle
+lroad(LX_NS, LY_PASS, -5880, LY_PASS, 36, 'pass');                  // the mountain pass
+const LOOKOUT = { x0: -6080, y0: LY_PASS - 110, x1: -5860, y1: LY_PASS + 110 };
+// distance from a point to the nearest road edge (negative inside a road)
+function roadDist(x, y) {
+  let d = 1e9;
+  for (const r of LROADS) {
+    const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
+    const inner = Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y);
+    d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -inner);
+  }
+  { const L = LOOKOUT, dx = Math.max(L.x0 - x, 0, x - L.x1), dy = Math.max(L.y0 - y, 0, y - L.y1); d = Math.min(d, Math.hypot(dx, dy)); }
+  return d;
+}
+
+/* ---------- military base (CĂN CỨ QUÂN ĐỘI) ----------
+   On the mainland's east shore, its gate opening onto the southern sea bridge, so soldiers
+   reach the city quickly. Soldiers and their AI live in 6b-allies.js; meshes in 3f-land.js. */
+const BASE = { x0: -1300, y0: 4110, x1: -760, y1: 4760, gx: -1030, gw: 44, wall: 22, t: 6 };
+BASE.cx = (BASE.x0 + BASE.x1) / 2; BASE.cy = (BASE.y0 + BASE.y1) / 2;
+// gate: a point just inside and just outside
+BASE.gateIn = { x: BASE.gx, y: BASE.y1 - 34 }; BASE.gateOut = { x: BASE.gx, y: BASE.y1 + 40 };
+BASE.towers = [[BASE.x0 + 28, BASE.y0 + 28], [BASE.x1 - 28, BASE.y0 + 28], [BASE.x0 + 28, BASE.y1 - 28], [BASE.x1 - 28, BASE.y1 - 28]].map(([x, y]) => ({ x, y }));
+BASE.towerH = 36;
+BASE.barracks = [{ x0: -1250, y0: 4170, x1: -1110, y1: 4245 }, { x0: -1250, y0: 4290, x1: -1110, y1: 4365 }];
+BASE.hq = { x0: -960, y0: 4160, x1: -820, y1: 4250 };
+BASE.flag = { x: -890, y: 4300 };
+BASE.pad = { x: -880, y: 4450, r: 62 };
+BASE.trucks = [{ x: -1200, y: 4470 }, { x: -1200, y: 4545 }, { x: -1200, y: 4620 }];
+BASE.tents = [{ x: -1040, y: 4330 }, { x: -1040, y: 4420 }];
+BASE.armory = { x: -985, y: 4560 };
+BASE.sandbags = [[BASE.gx - BASE.gw - 40, BASE.y1 - 60, 34, 8], [BASE.gx + BASE.gw + 6, BASE.y1 - 60, 34, 8]];
+function inBase(x, y, m) { m = m || 0; return x > BASE.x0 - m && x < BASE.x1 + m && y > BASE.y0 - m && y < BASE.y1 + m; }
+{
+  const B = BASE, t = B.t;
+  addSolid(B.x0, B.y0, B.x1, B.y0 + t); addSolid(B.x0, B.y0, B.x0 + t, B.y1); addSolid(B.x1 - t, B.y0, B.x1, B.y1);
+  addSolid(B.x0, B.y1 - t, B.gx - B.gw, B.y1); addSolid(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
+  for (const T of B.towers) addSolid(T.x - 11, T.y - 11, T.x + 11, T.y + 11);
+  for (const b of [...B.barracks, B.hq]) addSolid(b.x0, b.y0, b.x1, b.y1);
+  for (const k of B.trucks) addSolid(k.x - 30, k.y - 11, k.x + 30, k.y + 11);
+  for (const s of B.sandbags) addSolid(s[0], s[1], s[0] + s[2], s[1] + s[3]);
+  for (const e of B.tents) addSolid(e.x - 26, e.y - 20, e.x + 26, e.y + 20);
+  addCirc(B.flag.x, B.flag.y, 3, 'post');
+  // guard booth beside the gate
+  B.booth = { x0: B.gx - B.gw - 30, y0: B.y1 - 34, x1: B.gx - B.gw - 10, y1: B.y1 - t };
+  addSolid(B.booth.x0, B.booth.y0, B.booth.x1, B.booth.y1);
+}
+
+/* ---------- terrain height ---------- */
+function vnoise(x, y, s) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const h = (a, b) => hash3(a, b, s) / 4294967296;
+  return lerp(lerp(h(ix, iy), h(ix + 1, iy), u), lerp(h(ix, iy + 1), h(ix + 1, iy + 1), u), v);
+}
+function ridged(x, y) {
+  let s = 0, a = 0.55, f = 1 / 700;
+  for (let o = 0; o < 4; o++) { s += a * (1 - Math.abs(2 * vnoise(x * f, y * f, 31 + o) - 1)); a *= 0.5; f *= 2.1; }
+  return s / 1.03;
+}
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// hills and mountains (0 on the plains); karst peaks are separate (PEAKS)
+function terrainH(x, y) {
+  if (x > LAND.x1 + 1) return 0;
+  let west = sstep(-3760, -4350, x);
+  // the pass: a valley through the range, closed again behind the lookout
+  if (west > 0) west *= Math.max(sstep(130, 380, Math.abs(y - LY_PASS)), sstep(-6090, -6200, x));
+  const m = Math.max(west, sstep(-780, -1260, y), sstep(6480, 6960, y));
+  if (m <= 0) return 0;
+  let h = m * (160 + 620 * ridged(x, y)) * (0.75 + 0.25 * m);
+  h *= sstep(10, 170, roadDist(x, y));
+  return h;
+}
+// karst peaks standing in the rice fields
+const PEAKS = [];
+for (let tries = 0; PEAKS.length < 17 && tries < 600; tries++) {
+  const r = lr(85, 170), x = lr(-3450, -950), y = lr(-350, 6050);
+  if (roadDist(x, y) < r + 110) continue;
+  if (PEAKS.some(p => dist(x, y, p.x, p.y) < r + p.r + 240)) continue;
+  if (Math.abs(x - LX_VIL) < 520 && y > 1800 && y < 3100) continue;     // keep the village open
+  if (inBase(x, y, r + 160)) continue;                                   // and the army base
+  PEAKS.push({ x, y, r, h: lr(230, 430), seed: Math.floor(lr(0, 1e6)) });
+}
+function peakH(x, y) {
+  let h = 0;
+  for (const p of PEAKS) { const d = dist(x, y, p.x, p.y); if (d < p.r) h = Math.max(h, p.h * Math.min(1, (p.r - d) / (p.r * 0.25))); }
+  return h;
+}
+// terrain sampled once on a 40-unit grid: meshes, collision and the camera all read this
+const LG = { s: 40, nx: Math.round((LAND.x1 - LAND.x0) / 40) + 1, ny: Math.round((LAND.y1 - LAND.y0) / 40) + 1, h: null };
+LG.h = new Float32Array(LG.nx * LG.ny);
+for (let j = 0; j < LG.ny; j++) for (let i = 0; i < LG.nx; i++) LG.h[i + j * LG.nx] = terrainH(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s);
+const lgAt = (i, j) => LG.h[clamp(i, 0, LG.nx - 1) + clamp(j, 0, LG.ny - 1) * LG.nx];
+function terrainAt(x, y) {
+  if (x > LAND.x1 || x < LAND.x0 || y < LAND.y0 || y > LAND.y1) return 0;
+  const fx = (x - LAND.x0) / LG.s, fy = (y - LAND.y0) / LG.s, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+  return lerp(lerp(lgAt(i, j), lgAt(i + 1, j), u), lerp(lgAt(i, j + 1), lgAt(i + 1, j + 1), u), v);
+}
+function landHeight(x, z) { return x > LAND.x1 ? 0 : Math.max(terrainAt(x, z), peakH(x, z)); }
+
+/* ---------- villages ---------- */
+const LHOUSES = [];
+function village(x0, y0, x1, y1, n) {
+  for (let tries = 0, made = 0; made < n && tries < n * 30; tries++) {
+    const w = lr(46, 72), d = lr(38, 54), x = lr(x0, x1), y = lr(y0, y1);
+    const b = { x0: x - w / 2, y0: y - d / 2, x1: x + w / 2, y1: y + d / 2 };
+    if (roadDist(x, y) < Math.max(w, d) / 2 + 26 || terrainH(x, y) > 0 || peakH(x, y) > 0) continue;
+    if (LHOUSES.some(o => b.x0 < o.x1 + 30 && b.x1 > o.x0 - 30 && b.y0 < o.y1 + 30 && b.y1 > o.y0 - 30)) continue;
+    b.h = lr(24, 32); b.wall = lpick(['#efe6d2', '#e7cf8c', '#dfe2d6', '#e9d7b8', '#d7c5a3']); b.roof = lpick(['#a9472f', '#b5533c', '#8c3b2c', '#6b5443']);
+    LHOUSES.push(b); addSolid(b.x0, b.y0, b.x1, b.y1); made++;
+  }
+}
+village(LX_VIL - 330, 1950, LX_VIL + 330, 2950, 16);
+village(LX_E - 300, LY_S - 420, LX_E + 260, LY_S + 180, 9);
+village(-2900, CAUSE[0] - 380, -2300, CAUSE[0] + 380, 8);
+// lookout pavilion at the end of the pass
+const PAVILION = { x: -5990, y: LY_PASS, s: 34 };
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) addCirc(PAVILION.x + sx * PAVILION.s, PAVILION.y + sy * PAVILION.s, 3, 'post');
+
+/* ---------- rice fields ---------- */
+// kinds: green rice, young rice, ripe (golden), flooded (just planted)
+const PADDY_COL = { green: '#5f9a3c', young: '#86b54e', ripe: '#c9ad4a', flood: '#6f9790' };
+const PADDIES = [];
+for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
+  for (let x = -3520; x < LAND.x1 - 40; x += 176) {
+    const cx = x + 88, cy = y + 64;
+    if (roadDist(cx, cy) < 104 || terrainH(cx, cy) > 0.5 || terrainH(x, y) > 0.5 || terrainH(x + 176, y + 128) > 0.5) continue;
+    if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
+    if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
+    if (inBase(cx, cy, 110)) continue;
+    const n = vnoise(cx / 900, cy / 900, 77), k = n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
+    PADDIES.push({ x0: x + 4, y0: y + 4, x1: x + 172, y1: y + 124, k });
+  }
+}
+
+/* ---------- trees, bamboo, lamps ---------- */
+function landTree(x, y, r) {
+  const blobs = [], n = 3 + Math.floor(lrand() * 3);
+  for (let k = 0; k < n; k++) { const a = lrand() * TAU, d = lrand() * r * 0.45; blobs.push({ dx: Math.cos(a) * d, dy: Math.sin(a) * d, r: r * lr(0.55, 0.8), c: lpick(GREENS) }); }
+  const t = { x, y, r, z: lr(46, 70), blobs };
+  t.s = CAMH / (CAMH - t.z);
+  trees.push(t); addCirc(x, y, 5, 'tree');
+}
+for (const b of LHOUSES) for (let k = 0; k < 2; k++) {
+  const a = lr(0, TAU), x = (b.x0 + b.x1) / 2 + Math.cos(a) * lr(60, 90), y = (b.y0 + b.y1) / 2 + Math.sin(a) * lr(55, 80);
+  if (roadDist(x, y) > 14 && !solidAt(x, y) && !circAt(x, y, 12)) landTree(x, y, lr(18, 26));
+}
+for (const r of LROADS) {
+  if (r.kind === 'pass') continue;
+  const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0;
+  for (let s = 60; s < len - 60; s += lr(120, 260)) for (const side of [-1, 1]) {
+    if (lrand() < 0.45) continue;
+    const x = r.h ? r.x0 + s : r.x0 + side * (r.w + 26), y = r.h ? r.y0 + side * (r.w + 26) : r.y0 + s;
+    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40)) continue;
+    landTree(x, y, lr(17, 25));
+  }
+}
+// lamps over the sea bridges and through the villages; the pass is dark
+for (const c of CAUSE) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 150, k++) {
+  const side = k % 2 ? 1 : -1, y = c + side * (RW - 5);
+  lamps.push({ x, y, a: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); lights.push({ x, y: c, r: 140 });
+}
+for (let y = 2000; y < 2950; y += 170) { const x = LX_VIL - 38; lamps.push({ x, y, a: 0 }); lights.push({ x: LX_VIL, y, r: 130, warm: true }); }
+// floodlights in the army base
+for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
+for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
+
+/* ---------- collision: hills, mountains and peaks are walls ---------- */
+{
+  const S = 40;
+  for (let y = LAND.y0; y < LAND.y1; y += S) {
+    let run = null;
+    for (let x = LAND.x0; x <= LAND.x1; x += S) {
+      const solid = x < LAND.x1 && terrainAt(x + S / 2, y + S / 2) > 4;
+      if (solid && run === null) run = x;
+      else if (!solid && run !== null) { addSolid(run, y, x, y + S); run = null; }
+    }
+  }
+  for (const p of PEAKS) { addCirc(p.x, p.y, p.r * 0.92, 'rock'); }
+}
+// labels for the big map
+const LAND_LABELS = [
+  { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+];

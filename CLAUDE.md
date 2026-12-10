@@ -1,0 +1,77 @@
+# Phố Không Ngủ 3D
+
+Game thế giới mở 3D góc nhìn thứ ba chạy trong trình duyệt: đi bộ, lái xe, chạy xe ôm, đua đêm, đấu súng với cảnh sát, chế độ Đêm Zombie và chơi online. Toàn bộ game là **một file HTML tự chứa**: engine WebGL2 tự viết, không dùng thư viện, không CDN (chỉ có stylesheet Google Fonts là tải ngoài). Bản đang chạy được đăng dưới dạng Claude artifact: https://claude.ai/artifact/73g9HHBV8Bf5DPRyJpaH3J
+
+Người dùng là người mới học lập trình. Hãy trả lời bằng tiếng Việt, giải thích ngắn gọn và dễ hiểu. Mọi chữ hiện trong game cũng viết bằng tiếng Việt.
+
+## Lệnh
+
+```bash
+npm run build          # ghép src/ thành dist/index.html và dist/pho-khong-ngu-3d.html (cũng kiểm tra cú pháp)
+npm install            # lần đầu: cài Playwright để chạy test
+npx playwright install chromium   # lần đầu: tải trình duyệt cho test
+npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js
+```
+
+- Chỉ sửa trong `src/`. Không sửa `dist/` bằng tay: `dist/` là kết quả build. Build lại sau mỗi lần sửa.
+- `dist/index.html`: mở trực tiếp trong trình duyệt để chơi thử (cần WebGL2).
+- `dist/pho-khong-ngu-3d.html`: dạng "mảnh" để đăng lên Claude artifact (claude.ai tự bọc `<html>/<head>/<body>`).
+- Test chạy Chromium headless với WebGL giả lập bằng phần mềm nên vẽ chỉ được vài khung hình/giây. Vì vậy `test/lib.js` **dừng vòng lặp thật** (`requestAnimationFrame = () => 0`) rồi tự bước game bằng `update(dt, rdt)` và `updateCamera(dt)`, để kết quả chính xác và lặp lại được. Test mới nên làm theo cách đó, đừng chờ theo thời gian thực.
+
+## Cấu trúc
+
+Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>` thường, `'use strict'`). `build.js` ghép theo đúng thứ tự dưới đây, và thứ tự này quan trọng vì code chạy lúc tải trang (hằng số, model, thành phố) cần những gì file trước đã định nghĩa.
+
+| File | Nội dung |
+| --- | --- |
+| `src/head.html` | `<title>`, meta, font, toàn bộ CSS (HUD, menu, nút cảm ứng) |
+| `src/body.html` | DOM: canvas `#game` (WebGL) và `#ovl` (lớp vẽ 2D phía trên), HUD, các màn hình, nút cảm ứng |
+| `src/1-core.js` | Tiện ích, sinh thế giới (đồ thị đường `nodes`, khu vực, nhà), vật lý, người đi đường (`peds`). `LAND`, `CAUSE`, `WORLD`: ranh giới đất liền, 2 cầu vượt biển, cả thế giới |
+| `src/1b-land.js` | Đất liền phía tây (cả căn cứ quân đội `BASE`): đường (`LROADS`), độ cao đồi núi (`terrainH`, lưới `LG`, `landHeight`), núi đá vôi (`PEAKS`), làng (`LHOUSES`), ruộng (`PADDIES`), cây, đèn, va chạm núi. Dùng PRNG riêng `lrand` để không làm lệch thành phố |
+| `src/2-game.js` | Đồng hồ ngày/đêm, AI lái xe, người chơi (đi bộ/lái xe), cảnh sát, nhiệm vụ, sinh xe/người, `update(dt, rdt)` |
+| `src/3a-gl.js` | Engine WebGL2: dựng hình (`Geo`), shader, mesh, instancing, batch quad, ma trận `m34` |
+| `src/3b-scene.js` | Texture, atlas, biển hiệu, lưới thành phố tĩnh theo chunk, lưới độ cao cho va chạm camera (`HG`, phủ cả `WORLD`) |
+| `src/3f-land.js` | Mesh đất liền: địa hình, núi đá vôi, ruộng, đường, cầu, nhà làng, căn cứ quân đội (`buildLand`, `buildBase`, gọi từ `buildCity`) |
+| `src/3c-dyn.js` | Model động: xe (`VM`), người (`PM`, `person()`), vật phẩm, hạt, đánh dấu, tia đạn, laser ngắm; `GUN_*`, `muzzleAt()` |
+| `src/3d-view.js` | Camera (`CAM`, 3 chế độ GẦN/XA/TRÊN CAO), ánh sáng, `render()`, lớp phủ (tâm ngắm, nhãn), `initRenderer()` |
+| `src/3e-maps.js` | Bản đồ nhỏ (xoay theo hướng nhìn) và bản đồ lớn (canvas 2D) |
+| `src/5-net.js` | Online qua `window.claude.use('room')` (chỉ presence), vẽ người chơi khác, bắn nhau |
+| `src/6-combat.js` | Vũ khí (`WEAP`: súng và kiếm/thương/đao, `meleeHit`), đi bộ qua cầu và cổng căn cứ (`landRoute`, `navigate`, `steer`), ngắm (`computeAim`, `gunAiming`), bắn (`shoot`, `rayHit`, `wallDist`), cảnh sát đi bộ, vật phẩm, Đêm Zombie (`ZG`) |
+| `src/6b-allies.js` | Đồng đội (`mates`, rủ bằng G), lính căn cứ và lính tiếp viện Đêm Zombie (`soldiers`, `POSTS`), kho vũ khí (`ARMORIES`), "bộ não" chung `allyThink` |
+| `src/4-ui.js` | Âm thanh (`AU`), điều khiển (`IN`: bàn phím, chuột, cảm ứng), HUD, màn hình, vòng lặp chính, `boot()` |
+
+Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `vehicles`, `peds`, `cops`, `zombies`, `mates`, `soldiers`, `CAM`, `IN`, `R3` (trạng thái renderer), `NET`.
+
+## Quy ước
+
+- **Tọa độ**: bản đồ dùng `(x, y)`; trong 3D là `(x, z)`, trục `+Y` hướng lên. Hướng `a` nghĩa là `(cos a, sin a)`. Trong model, trục `+X` là phía trước, `+Z` là bên phải.
+- Phần mô phỏng (`1-core`, `2-game`, `6-combat`, `5-net`) không phụ thuộc renderer; renderer chỉ đọc trạng thái để vẽ.
+- Không thêm thư viện hay CDN. Mọi thứ phải nằm gọn trong một file HTML để còn đăng làm artifact.
+- **Ngắm bắn (người dùng đã yêu cầu rõ)**: súng bắn theo hướng **nhân vật đang quay mặt**, không theo hướng camera. Nhìn xung quanh (rê chuột, kéo chuột, vuốt nửa phải màn hình) chỉ xoay camera. Khi đang giơ súng (`gunAiming()`: giữ chuột phải, đang bắn hoặc còn thời gian nạp đạn), camera khóa sau lưng theo `P.aimYaw`, và thao tác nhìn sẽ xoay nhân vật. Trên điện thoại có tự ngắm (`computeAim`).
+- **Chuột khi không khóa con trỏ**: kéo chuột chỉ để nhìn, không bao giờ bắn; bấm nhanh thì bắn 1 viên; giữ yên hơn 220 ms thì bắn liên tục. Cú bấm đầu tiên để khóa con trỏ không bắn.
+- **Camera tự bám theo**: chỉ khi nhân vật đi ra xa camera (có trọng số cos), để đi lùi hay đi ngang không làm camera quay vòng.
+- Thuộc tính `hidden` phải thắng các luật `display` của game: trang artifact có sẵn `[hidden]{display:none!important}`, còn `build.js` tự thêm luật này cho `dist/index.html`.
+- **Thứ tự vẽ trong `render()` (để đỡ tốn GPU)**: nhà cửa trước, mặt đất sau, biển hiệu, xe/người, rồi **bầu trời sau cùng** trong các vật đặc (nó nằm ở độ sâu xa nhất nên chỉ tô chỗ trống). Chỉ chương trình `P_LITA` (biển hiệu) có `discard`; vật khác dùng `P_LIT`, vì shader có `discard` làm nhiều GPU điện thoại bỏ qua kiểm tra độ sâu sớm. Vũng đèn, quầng sáng và đèn giao thông chỉ gửi những cái nằm trong tầm nhìn (`cullStatic`, `updateSignalLamps`, `sphereVisible`).
+- **Mức đồ họa** (`GFX`, `GFX_LV` trong `2-game.js`): THẤP / VỪA / CAO, tự chọn theo card đồ họa (`3a-gl.js`) hoặc người chơi chọn trong menu tạm dừng (lưu `pkn-gfx`). Mức quyết định độ phân giải tối đa (`qualMax`), tầm nhìn (`view`) và mật độ xe/người (`traffic`, `peds`).
+- **Lái xe**: bàn phím bẻ lái dần (`playerUpdate`); nitro (`v.boost`, `P.nitro`; Shift hoặc nút NITRO), chỉ tác dụng với xe người chơi trong `vehStep`; tiếng động cơ có 5 số (`GEARS` trong `4-ui.js`); vệt tốc độ `speedLines` trong `3d-view.js`.
+- **Đất liền**: vật lý vẫn phẳng. Núi, đồi, núi đá vôi là tường (solid/circ), xe không leo được; đèo là thung lũng phẳng. Đất liền không có xe AI hay người đi đường (đồ thị `nodes` chỉ có trong thành phố).
+- **Vũ khí**: `WORDER` gửi qua mạng theo chỉ số, nên vũ khí mới luôn thêm vào **cuối** danh sách. Súng (`GUNS`) tính đạn; kiếm/thương/đao (`BLADES`, `melee: true, blade: true`) nhặt một lần là có mãi (`P.ammo[k] = Infinity`). `heldWeapon()` trong `3c-dyn.js` chọn tư thế cầm: súng hai tay, kiếm/đao gắn vào cánh tay phải (`PM.blade`), thương cầm ngang.
+- **Đồng đội và lính** (`6b-allies.js`): mỗi 0,25–0,4 giây `allyThink` chấm điểm việc cần làm (hồi máu, lấy vũ khí, đánh, đi theo, gác) rồi nói ra bằng bong bóng (`say`). Đạn của đồng đội có `owner = 'mate'` (zombie bị hạ tính điểm cho người chơi, không phạm tội), của lính là `'ally'`. Đồng đội ngồi trong xe (`inCar`) thì bắn qua cửa sổ. Lính trên tháp canh (`z > 0`) bắn qua tường (`shoot(..., h)`). Lính gác chỉ tồn tại khi camera ở gần căn cứ.
+- **Đi bộ ngoài thành phố**: đồ thị đường `nodes` chỉ có trong thành phố. `landRoute` dẫn người/zombie/cảnh sát ra cầu vượt biển và qua cổng căn cứ; ngoài đất liền thì đi thẳng.
+- Lưu game bằng `localStorage` (`save()`/`loadSave()` trong `2-game.js`, cùng âm thanh, kênh radio, tên online).
+
+## Online
+
+`5-net.js` gọi `window.claude.use('room')`. API này chỉ có khi game chạy dưới dạng Claude artifact có quyền `room`. Khi mở file ở máy, `NET.room` là `null`: game tự chơi một người và ẩn các nút online. Đừng thay bằng server riêng nếu người dùng không yêu cầu.
+
+## Đăng bản mới lên link chơi
+
+Claude Code không tự đăng được lên claude.ai. Sau khi `npm run build`, gửi file `dist/pho-khong-ngu-3d.html` cho Claude trên claude.ai (trong cuộc trò chuyện đã làm game này) và nhờ cập nhật vào link artifact ở trên, giữ quyền `room` để còn chơi online.
+
+## Việc còn để ngỏ
+
+- Đất liền chưa có người, xe AI, nhiệm vụ; GPS chưa dẫn đường ra đất liền.
+- Đồng đội không được lưu khi tải lại trang. Đồng đội đi bộ có thể bị kẹt sau núi ở đất liền (khi xa quá sẽ tự đuổi kịp bằng cách xuất hiện gần người chơi).
+- Chưa thử trên điện thoại thật, và chưa thử online với hai tài khoản thật.
+- Cột đèn mảnh đôi khi che camera; sân vận động hơi tối vào ban đêm.
+- Hiệu năng trên máy yếu chưa đo. Độ phân giải tự giảm khi máy chậm (`QUAL`, chỉnh trong vòng lặp ở `4-ui.js`); `LOWEND` bật cho máy cảm ứng.

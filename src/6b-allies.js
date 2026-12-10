@@ -1,0 +1,530 @@
+/* =========================================================
+   Allies: teammates the player recruits (đồng đội) and the soldiers of the army
+   base (lính, see BASE in 1b-land.js). Both run the same small brain:
+   every few tenths of a second each ally looks around and decides for itself what
+   matters most right now (patch up, fetch a weapon, fight, keep up with the player,
+   guard its post) and says so in a speech bubble.
+   Weapons come from the armories (KHO VŨ KHÍ) and from pickups lying around.
+   ========================================================= */
+const mates = [], soldiers = [];
+const MATE_MAX = 4;
+const MATE_NAMES = ['Tuấn', 'Hùng', 'Lan', 'Minh', 'Hoa', 'Dũng', 'Mai', 'Nam', 'Thảo', 'Khoa', 'Linh', 'Phong', 'Trang', 'Bảo', 'Vy', 'Sơn'];
+// personalities: which weapon they take at an armory, how far they like to stay from a target,
+// and how brave they are (cautious ones go and patch up sooner)
+const TRAITS = {
+  xathu: { name: 'Xạ thủ', likes: ['rifle', 'pistol'], keep: 230, brave: 0.5 },
+  canchien: { name: 'Cận chiến', likes: ['machete', 'sword', 'spear'], keep: 0, brave: 0.9 },
+  lieu: { name: 'Liều lĩnh', likes: ['shotgun', 'smg'], keep: 70, brave: 1 },
+  thantrong: { name: 'Thận trọng', likes: ['smg', 'rifle'], keep: 190, brave: 0.25 },
+};
+const TRAIT_KEYS = Object.keys(TRAITS);
+const ALLY_FIST = { name: 'Tay không', dmg: 30, rate: 0.55, reach: 15, arc: 0.9, melee: true };
+const SOLDIER_LOOK = () => ({ shirt: pick(['#4b5a32', '#56653a', '#4f5d35']), pants: '#3a4428', skin: pick(SKINS), hair: '#111', hat: false });
+const SAY = {
+  recruit: ['Được, tôi theo anh!', 'Đi thôi!', 'Có tôi đây!', 'Anh dẫn đường đi!'],
+  soldier: ['Rõ! Tôi đi cùng anh.', 'Tuân lệnh!', 'Quân đội hỗ trợ!'],
+  fightZ: ['Zombie kìa!', 'Để tôi xử nó!', 'Yểm trợ anh!', 'Bắn!', 'Đừng để nó lại gần!'],
+  fightCop: ['Cảnh sát tới!', 'Cầm chân họ lại!'],
+  melee: ['Lại đây!', 'Xem đường chém này!', 'Áp sát!'],
+  arm: ['Tôi đi lấy vũ khí!', 'Hết đạn rồi, ra kho vũ khí!', 'Tay không thì khó lắm, đi lấy súng đã!'],
+  pickGun: ['Có súng rồi!', 'Lấy được vũ khí!'],
+  heal: ['Tôi bị thương, đi băng bó!', 'Cần hồi máu!'],
+  healed: ['Khỏe lại rồi!', 'Ổn rồi, chiến tiếp!'],
+  retreat: ['Lùi lại!', 'Nhiều quá, rút về!'],
+  clear: ['Khu này sạch rồi.', 'Hết bọn chúng rồi.', 'An toàn.'],
+  down: ['Tôi trúng rồi…', 'Cứu với!'],
+  up: ['Cảm ơn anh!', 'Tôi dậy được rồi!'],
+  car: ['Lên xe!', 'Chờ tôi với!'],
+  hold: ['Tôi giữ chỗ này.', 'Đứng đây chờ lệnh.'],
+  follow: ['Theo anh!', 'Đi thôi!'],
+  guard: ['Khu quân sự, đi đứng cẩn thận!', 'Căn cứ an toàn.'],
+};
+
+/* ---------- armories: where allies (and the player) pick up weapons ---------- */
+const ARMORIES = [];
+(function () {
+  ARMORIES.push({ x: BASE.armory.x, y: BASE.armory.y, name: 'KHO VŨ KHÍ QUÂN ĐỘI', base: true, cd: 0 });
+  const rnd = mulberry32(777);
+  const place = (r, name) => {
+    if (!r) return;
+    const I = r.in, cx = (I.x0 + I.x1) / 2, cy = (I.y0 + I.y1) / 2;
+    for (let k = 0; k < 120; k++) {
+      const s = k < 1 ? 0 : 0.15 + 0.35 * rnd(), a = rnd() * TAU;
+      const x = clamp(cx + Math.cos(a) * s * (I.x1 - I.x0), I.x0 + 40, I.x1 - 40), y = clamp(cy + Math.sin(a) * s * (I.y1 - I.y0), I.y0 + 40, I.y1 - 40);
+      if (solidAt(x, y) || circAt(x, y, 26) || spots.some(o => dist(o.x, o.y, x, y) < 60) || ITEMS.some(o => dist(o.x, o.y, x, y) < 50) || pickups.some(o => dist(o.x, o.y, x, y) < 50)) continue;
+      ARMORIES.push({ x, y, name, base: false, cd: 0 });
+      return;
+    }
+  };
+  place(regions.find(r => r.type === 'police'), 'KHO VŨ KHÍ');
+  const parks = regions.filter(r => r.type === 'park');
+  place(parks[parks.length - 1], 'KHO VŨ KHÍ');
+  place(regions.find(r => r.type === 'downtown'), 'KHO VŨ KHÍ');
+})();
+function nearestArmory(x, y, maxD) {
+  let best = null, bd = maxD || 1e9;
+  for (const A of ARMORIES) { const d = dist(x, y, A.x, A.y); if (d < bd) { bd = d; best = A; } }
+  return best;
+}
+// the player at an armory: guns they own are filled up, and an unarmed player gets a rifle
+function armoryPlayer(dt) {
+  for (const A of ARMORIES) if (A.cd > 0) A.cd -= dt;
+  if (!P.active || P.car || G.over || G.state !== 'play') return;
+  const A = nearestArmory(P.x, P.y, 26); if (!A || A.cd > 0) return;
+  A.cd = G.mode === 'zombie' ? 40 : 60;
+  let got = false;
+  for (const k of GUNS) if (P.ammo[k] > 0 && P.ammo[k] < WEAP[k].pick * 3) { P.ammo[k] = WEAP[k].pick * 3; got = true; }
+  if (gunAmmo() === 0) { P.ammo.rifle = WEAP.rifle.pick * 2; got = true; }
+  if (P.ammo.sword <= 0) { P.ammo.sword = Infinity; got = true; }
+  if (!got) { A.cd = 3; return; }
+  if (!isGun(P.weapon)) equipBest();
+  toast(A.name + ' · nạp đầy đạn' + (IN.touch ? '' : ' · Q để đổi vũ khí')); sfxCock();
+}
+
+/* ---------- making allies ---------- */
+function makeAlly(kind, x, y, look, o) {
+  return Object.assign({
+    ally: true, kind, x, y, a: rr(0, TAU), vx: 0, vy: 0, phase: Math.random() * 6, hp: 100, max: 100, look, weapon: 'fist', ammo: {}, inf: false,
+    fireCD: 0, swingT: 0, state: 'idle', tgt: null, thinkT: Math.random() * 0.3, goal: null, losT: 0, clear: false, calmT: 0,
+    say: '', sayT: 0, sayCD: 0, downT: 0, inCar: null, path: null, pathT: 0, pi: 0, direct: true, name: '', trait: 'xathu', slot: 0,
+    home: null, z: 0, spd: 128, gone: false, removeT: 0,
+  }, o);
+}
+function allyGive(e, k, n) {
+  e.weapon = k;
+  if (WEAP[k].melee) return;
+  e.ammo[k] = (e.ammo[k] || 0) + (n || WEAP[k].pick * 3);
+}
+function allyHasAmmo(e) { const w = WEAP[e.weapon]; return w.melee || e.inf || (e.ammo[e.weapon] || 0) > 0; }
+function allyArmed(e) { return e.weapon !== 'fist' && allyHasAmmo(e); }
+function say(e, key, force) {
+  if (!force && e.sayCD > 0) return;
+  const lines = SAY[key] || [key];
+  e.say = lines[Math.floor(Math.random() * lines.length)]; e.sayT = 2.4; e.sayCD = force ? 2.5 : rr(4, 7);
+}
+function freeSpotNear(cx, cy, r0, r1, notInView) {
+  for (let k = 0; k < 24; k++) {
+    const a = rr(0, TAU), r = rr(r0, r1), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    if (solidAt(x, y) || circAt(x, y, 8) || !clearPath(cx, cy, x, y)) continue;
+    if (notInView && inView(x, y, 30)) continue;
+    return { x, y };
+  }
+  return null;
+}
+
+/* ---------- recruiting: G (touch: the ĐỘI button) ---------- */
+function recruitCandidate() {
+  if (!P.active || P.car || P.downT > 0) return null;
+  let best = null, bd = 36;
+  for (const p of peds) {
+    if (p.state === 'down' || p.infected || p.role !== 'ped' || p.state === 'cross') continue;
+    const d = dist(P.x, P.y, p.x, p.y); if (d < bd) { bd = d; best = p; }
+  }
+  for (const s of soldiers) {
+    if (s.state === 'down' || s.z > 0 || s.kind === 'leaver') continue;
+    const d = dist(P.x, P.y, s.x, s.y); if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+function teamAction() {
+  if (!P.active || G.over || G.state !== 'play') return;
+  const c = recruitCandidate();
+  if (c && mates.length >= MATE_MAX) { toast('Đội đã đủ ' + MATE_MAX + ' người'); return; }
+  if (c) { recruit(c); return; }
+  if (!mates.length) { toast(IN.touch ? 'Đứng sát một người rồi chạm ĐỘI để rủ làm đồng đội' : 'Đứng sát một người rồi nhấn G để rủ làm đồng đội'); return; }
+  // no one to recruit nearby: the button orders the team to hold here or follow again
+  const hold = !mates.some(m => m.hold);
+  for (const m of mates) { m.hold = hold ? { x: m.x, y: m.y } : null; m.thinkT = 0; if (m.state !== 'down') say(m, hold ? 'hold' : 'follow', true); }
+  toast(hold ? 'Đồng đội đứng giữ vị trí · nhấn lại để gọi theo' : 'Đồng đội đi theo anh');
+}
+function recruit(c) {
+  const usedNames = mates.map(m => m.name), names = MATE_NAMES.filter(n => !usedNames.includes(n));
+  let m;
+  if (c.ally) {
+    // a soldier from the base: keeps the uniform, the rifle and the endless ammo
+    soldiers.splice(soldiers.indexOf(c), 1);
+    if (c.post) c.post.refillT = 30;
+    m = Object.assign(c, { kind: 'mate', mil: true, state: 'idle', home: null, post: null, escort: false, name: pick(names), trait: 'xathu', hold: null, max: 140, hp: Math.max(c.hp, 100) });
+    say(m, 'soldier', true);
+  } else {
+    peds.splice(peds.indexOf(c), 1);
+    const trait = TRAIT_KEYS[Math.floor(Math.random() * TRAIT_KEYS.length)];
+    m = makeAlly('mate', c.x, c.y, c.look, { a: c.a, name: pick(names), trait, spd: 132 });
+    say(m, 'recruit', true);
+  }
+  m.slot = mates.length;
+  mates.push(m);
+  sfxPickup();
+  const T = TRAITS[m.trait];
+  toast(m.name + ' (' + (m.mil ? 'Lính' : T.name) + ') vào đội · ' + mates.length + '/' + MATE_MAX + (allyArmed(m) ? '' : ' · sẽ tự đi lấy vũ khí'));
+  if (!G.teamTip) { G.teamTip = true; toast((IN.touch ? 'Chạm ĐỘI' : 'Nhấn G') + ' khi không đứng cạnh ai: đồng đội đứng giữ chỗ hoặc đi theo', 4.5); }
+}
+function dismissMates() {
+  for (const m of mates) if (m.state !== 'down' && !m.inCar) { m.state = 'leave'; m.kind = 'leaver'; }
+  for (let k = mates.length - 1; k >= 0; k--) { const m = mates[k]; if (m.kind === 'leaver') soldiers.push(Object.assign(m, { kind: 'leaver', removeT: 0 })); }
+  mates.length = 0;
+}
+
+/* ---------- the brain ---------- */
+function allyFoes(e) {
+  // what this ally may attack: zombies, and for civilian teammates the police chasing the player
+  const out = [];
+  for (const z of zombies) if (z.state !== 'dead') out.push(z);
+  if (e.kind === 'mate' && !e.mil && G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
+  return out;
+}
+function allyThink(e) {
+  const mate = e.kind === 'mate', T = TRAITS[e.trait] || TRAITS.xathu;
+  const sense = e.z > 0 ? 560 : mate ? 380 : 480;
+  // 1. the most pressing threat: close ones first, and ones going for the player or this ally
+  let best = null, bs = 1e9;
+  for (const t of allyFoes(e)) {
+    const d = dist(e.x, e.y, t.x, t.y); if (d > sense) continue;
+    let s = d;
+    if (t.tgt === e) s *= 0.6; else if (t.tgt === P) s *= 0.75;
+    if (mate && dist(t.x, t.y, P.x, P.y) > 520) s *= 1.6;          // teammates stay near the player
+    if (s < bs) { bs = s; best = t; }
+  }
+  if (best && e.z <= 0 && bs > 140 && !hasLOS(e.x, e.y, best.x, best.y)) best = bs < 260 ? best : null;
+  const prev = e.state;
+  e.tgt = best;
+  // 2. needs
+  const hurt = !e.inf && e.hp < e.max * (0.25 + 0.3 * (1 - T.brave));
+  const armed = allyArmed(e);
+  let next;
+  if (e.z > 0) next = best ? 'fight' : 'guard';                     // up on a watchtower
+  else if (hurt && (e.goal = allyFindHeal(e))) next = 'heal';
+  else if (!armed && (!best || dist(e.x, e.y, best.x, best.y) > 110) && (e.goal = allyFindWeapon(e))) next = 'arm';
+  else if (best) next = 'fight';
+  else if (mate) next = e.hold ? 'hold' : 'follow';
+  else if (e.kind === 'leaver') next = 'leave';
+  else next = e.escort ? 'escort' : 'guard';
+  // a soldier on guard duty does not chase far from its post
+  if (next === 'fight' && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 650 && !e.escort) { next = 'guard'; e.tgt = null; }
+  e.state = next;
+  if (next !== prev) {
+    if (next === 'fight') say(e, best && cops.includes(best) ? 'fightCop' : WEAP[e.weapon].melee && e.weapon !== 'fist' ? 'melee' : 'fightZ');
+    else if (next === 'arm') say(e, 'arm', true);
+    else if (next === 'heal') say(e, 'heal', true);
+    else if ((next === 'follow' || next === 'escort' || next === 'guard') && prev === 'fight') { e.calmT = 0; if (Math.random() < 0.5) say(e, 'clear'); }
+  }
+}
+function allyFindHeal(e) {
+  let best = null, bd = 480;
+  for (const it of ITEMS) { if (it.t > 0 || it.kind !== 'health') continue; const d = dist(e.x, e.y, it.x, it.y); if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+function allyFindWeapon(e) {
+  // whichever is closer: a weapon lying around (not too far) or an armory
+  let best = nearestArmory(e.x, e.y, e.kind === 'mate' ? 1700 : 3000), bd = best ? dist(e.x, e.y, best.x, best.y) : 1e9;
+  for (const it of ITEMS) { if (it.t > 0 || !WEAP[it.kind] || it.kind === 'fist') continue; const d = dist(e.x, e.y, it.x, it.y); if (d < Math.min(bd, 420)) { bd = d; best = it; } }
+  return best;
+}
+function allyTake(e, g) {
+  if (ARMORIES.includes(g)) {
+    const T = TRAITS[e.trait] || TRAITS.xathu, k = e.mil ? 'rifle' : T.likes[Math.floor(Math.random() * T.likes.length)];
+    allyGive(e, k); say(e, 'Lấy ' + WEAP[k].name.toLowerCase() + ' rồi!', true);
+    if (e.kind === 'mate' && !WEAP[k].melee && !e.ammo.pistol) e.ammo.pistol = WEAP.pistol.pick * 2;   // a sidearm for later
+    return;
+  }
+  if (g.kind === 'health') { e.hp = Math.min(e.max, e.hp + 60); g.t = G.mode === 'zombie' ? 30 : 70; if (g.drop) g.life = 0; say(e, 'healed', true); return; }
+  allyGive(e, g.kind, WEAP[g.kind].melee ? 0 : WEAP[g.kind].pick * 2);
+  if (g.drop) g.life = 0; else g.t = G.mode === 'zombie' ? 30 : 70;
+  say(e, 'Có ' + WEAP[g.kind].name.toLowerCase() + ' rồi!', true);
+}
+
+/* ---------- acting on the decision ---------- */
+function allyFight(e, dt) {
+  const t = e.tgt;
+  if (!t || t.state === 'dead' || t.state === 'down') { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
+  const w = e.weapon === 'fist' ? ALLY_FIST : WEAP[e.weapon], d = dist(e.x, e.y, t.x, t.y), ang = Math.atan2(t.y - e.y, t.x - e.x);
+  const owner = e.kind === 'mate' ? 'mate' : 'ally';
+  if (w.melee) {
+    const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
+    if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
+    else {
+      e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
+      if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; meleeHit(e.x, e.y, ang, w, owner); }
+    }
+    return;
+  }
+  // guns: find a clear line, keep a comfortable distance, then fire with a little spread
+  const T = TRAITS[e.trait] || TRAITS.xathu, keep = e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = Math.min(w.range * 0.8, 440);
+  e.losT -= dt;
+  if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t)); }
+  if (e.clear) {
+    if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
+    else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
+    e.a = ang;
+    if (e.fireCD <= 0) {
+      if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
+      const spread = e.kind === 'mate' ? 0.05 : 0.035;
+      shoot(e.x, e.y, ang + rr(-spread, spread), w, owner, e.z);
+      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * rr(1, 1.35);
+      if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
+    }
+  } else if (e.z <= 0) navigate(e, t.x, t.y, e.spd, dt);
+}
+function allyNextWeapon(e) {
+  for (const k of ['rifle', 'smg', 'shotgun', 'pistol']) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }
+  e.weapon = 'fist';
+  say(e, 'Hết đạn!', true);
+}
+function allyGoTo(e, x, y, dt, near) {
+  const d = dist(e.x, e.y, x, y);
+  if (d < (near || 16)) { e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; return true; }
+  navigate(e, x, y, d > 160 ? e.spd : d > 60 ? e.spd * 0.75 : 70, dt);
+  return false;
+}
+function allyFollow(e, dt) {
+  // a loose formation behind the player
+  const n = Math.max(1, mates.length), k = mates.indexOf(e), side = (k - (n - 1) / 2) * 0.7;
+  const back = P.a + Math.PI + side, r = 34 + (k % 2) * 12;
+  const fx = P.x + Math.cos(back) * r, fy = P.y + Math.sin(back) * r, dp = dist(e.x, e.y, P.x, P.y);
+  if (dp > 900 && !inView(e.x, e.y, 30)) { const s = freeSpotNear(P.x, P.y, 160, 260, true); if (s) { e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.path = null; return; } }
+  if (allyGoTo(e, fx, fy, dt, 14)) e.a += wrapAng(P.a - e.a) * Math.min(1, dt * 3);
+}
+
+/* ---------- riding in the player's car ---------- */
+function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : 3; }
+function matesCar(dt) {
+  const v = P.car;
+  for (const m of mates) {
+    if (m.inCar && m.inCar !== v) {
+      // the player got out (or the car is gone): everyone climbs out around it
+      const c = m.inCar, s = freeSpotNear(c.x, c.y, c.d.L / 2 + 10, c.d.L / 2 + 40, false) || { x: P.x, y: P.y };
+      m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.inCar = null; m.path = null; m.state = 'idle'; m.thinkT = 0;
+    }
+  }
+  if (!v || v.dead) return;
+  let used = mates.filter(m => m.inCar === v).length;
+  for (const m of mates) {
+    if (m.inCar || m.state === 'down') continue;
+    const d = dist(m.x, m.y, v.x, v.y);
+    // close enough and the car is not racing away: climb in; left far behind out of sight: catch up
+    if (used < carSeats(v) && ((d < v.d.L / 2 + 22 && v.speed < 60) || (d > 700 && !inView(m.x, m.y, 30)))) {
+      m.inCar = v; used++; m.hold = null; say(m, 'car', true); continue;
+    }
+  }
+}
+// shooting out of the window at zombies near the car
+function mateDriveBy(m, dt) {
+  const v = m.inCar; m.x = v.x; m.y = v.y; m.fireCD -= dt; m.thinkT -= dt;
+  const w = WEAP[m.weapon];
+  if (w.melee || !allyHasAmmo(m)) { if (m.thinkT <= 0) { m.thinkT = 0.5; allyNextWeapon(m); } return; }
+  if (m.thinkT <= 0) {
+    m.thinkT = rr(0.3, 0.5); m.tgt = null;
+    let bd = 320;
+    for (const t of allyFoes(m)) { const d = dist(v.x, v.y, t.x, t.y); if (d < bd && clearShot(v.x, v.y, t)) { bd = d; m.tgt = t; } }
+  }
+  const t = m.tgt;
+  if (t && t.state !== 'dead' && t.state !== 'down' && m.fireCD <= 0) {
+    const ang = Math.atan2(t.y - v.y, t.x - v.x);
+    shoot(v.x, v.y, ang + rr(-0.07, 0.07), w, 'mate', 0);
+    m.fireCD = w.rate * 2.2 * rr(1, 1.4);
+    if (!m.inf) { m.ammo[m.weapon]--; if (m.ammo[m.weapon] <= 0) allyNextWeapon(m); }
+  }
+}
+
+/* ---------- getting hurt ---------- */
+function hurtAlly(e, dmg, dx, dy) {
+  if (e.state === 'down' || e.inCar) return;
+  e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
+  puff(e.x, e.y, '#d8d2c4');
+  if (e.hp <= 0) {
+    e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
+    say(e, 'down', true);
+    if (e.kind === 'mate') toast(e.name + ' bị hạ gục · đứng cạnh để đỡ dậy');
+  }
+}
+
+/* ---------- per-frame update ---------- */
+function allyStep(e, dt) {
+  e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt;
+  if (e.state === 'down') {
+    const f = Math.exp(-4 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; pedCollideStatic(e, 6);
+    // the player standing by helps a teammate up much faster
+    const help = e.kind === 'mate' && P.active && !P.car && P.downT <= 0 && dist(P.x, P.y, e.x, e.y) < 40;
+    e.downT -= dt * (help ? 5 : 1);
+    if (e.downT <= 0) {
+      if (e.kind !== 'mate') { e.gone = true; return; }
+      e.hp = e.max * 0.6; e.state = 'idle'; e.thinkT = 0; say(e, 'up', true);
+    }
+    return;
+  }
+  if (e.z <= 0) bodyHitByCars(e, 6, (v, vn, nx, ny) => { hurtAlly(e, Math.min(22, vn * (v.driver === 'player' ? 0.03 : 0.06)), nx, ny); if (e.state !== 'down') { e.vx = v.vx * 0.6 + nx * 60; e.vy = v.vy * 0.6 + ny * 60; } sfxThud(e.x, e.y); });
+  if (e.state === 'down') return;
+  // patching up slowly while nothing is going on
+  e.calmT += dt;
+  if (e.calmT > 4 && e.hp < e.max) e.hp = Math.min(e.max, e.hp + 5 * dt);
+  e.thinkT -= dt;
+  if (e.thinkT <= 0) { e.thinkT = rr(0.25, 0.4); allyThink(e); }
+  if (e.state === 'fight') e.calmT = 0;
+  switch (e.state) {
+    case 'fight': allyFight(e, dt); break;
+    case 'arm': case 'heal': {
+      const g = e.goal;
+      if (!g || (g.t > 0 && !ARMORIES.includes(g)) || (g.drop && g.life <= 0) || (!ARMORIES.includes(g) && ITEMS.indexOf(g) < 0)) { e.thinkT = 0; e.goal = null; break; }
+      if (allyGoTo(e, g.x, g.y, dt, 18)) { allyTake(e, g); e.goal = null; e.thinkT = 0; }
+      break;
+    }
+    case 'follow': allyFollow(e, dt); break;
+    case 'hold': if (!e.hold) { e.thinkT = 0; break; } if (allyGoTo(e, e.hold.x, e.hold.y, dt, 12)) e.a += wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - e.a) * Math.min(1, dt * 2); break;
+    case 'escort': {
+      const dp = dist(e.x, e.y, P.x, P.y);
+      if (dp > 1300 && !inView(e.x, e.y, 30)) { const s = freeSpotNear(P.x, P.y, 300, 420, true); if (s) { e.x = s.x; e.y = s.y; e.path = null; } }
+      if (dp > 150) navigate(e, P.car ? P.car.x : P.x, P.car ? P.car.y : P.y, e.spd, dt); else { e.vx *= 0.8; e.vy *= 0.8; e.x += e.vx * dt; e.y += e.vy * dt; }
+      break;
+    }
+    case 'guard': {
+      const p = e.post;
+      if (!p) break;
+      if (p.route) {
+        // patrol: walk the loop of points around the yard
+        const q = p.route[e.ri || 0];
+        if (allyGoTo(e, q.x, q.y, dt, 14)) e.ri = ((e.ri || 0) + 1) % p.route.length;
+      } else if (e.z > 0 || allyGoTo(e, p.x, p.y, dt, 10)) { e.a += wrapAng(p.a - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
+      break;
+    }
+    case 'leave': navigate(e, e.x + Math.cos(e.a) * 80, e.y + Math.sin(e.a) * 80, 60, dt); if (!inView(e.x, e.y, 40)) e.removeT += dt; if (e.removeT > 1) e.gone = true; break;
+  }
+  if (Math.hypot(e.vx, e.vy) > 6 && e.state !== 'fight') e.a = Math.atan2(e.vy, e.vx);
+  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, e.x, e.y) < 400) separate(e, z, 7 + ZK[z.kind].r);
+}
+
+/* ---------- the base garrison and the zombie-night reinforcements ---------- */
+const POSTS = [];
+{
+  const B = BASE;
+  for (const T of B.towers) POSTS.push({ x: T.x, y: T.y, z: B.towerH, a: Math.atan2(T.y - B.cy, T.x - B.cx), weapon: 'rifle' });
+  POSTS.push({ x: B.gx - B.gw - 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'rifle' }, { x: B.gx + B.gw + 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'smg' });
+  POSTS.push({ x: -1150, y: 4420, a: 0, weapon: 'rifle', route: [{ x: -1150, y: 4420 }, { x: -940, y: 4420 }, { x: -940, y: 4680 }, { x: -1100, y: 4680 }] });
+  POSTS.push({ x: -820, y: 4600, a: 0, weapon: 'shotgun', route: [{ x: -820, y: 4600 }, { x: -820, y: 4300 }, { x: -1000, y: 4280 }, { x: -1000, y: 4560 }] });
+  for (const p of POSTS) { p.refillT = 0; p.who = null; }
+}
+const ARMY = { near: false, reinfT: 0 };
+function spawnSoldier(x, y, o) {
+  const s = makeAlly('soldier', x, y, SOLDIER_LOOK(), Object.assign({ hp: 160, max: 160, inf: true, spd: 118, mil: true }, o));
+  allyGive(s, o && o.weapon || 'rifle');
+  soldiers.push(s); return s;
+}
+function garrisonUpdate(dt) {
+  const d = dist(cam.x, cam.y, BASE.cx, BASE.cy);
+  if (d > 3400 && ARMY.near) {
+    // far away: the base goes quiet (the garrison is rebuilt when the player comes back)
+    ARMY.near = false;
+    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post) soldiers.splice(k, 1);
+    for (const p of POSTS) { p.who = null; p.refillT = 0; }
+  }
+  if (d < 2800) ARMY.near = true;
+  if (!ARMY.near) return;
+  for (const p of POSTS) {
+    if (p.who && !p.who.gone && soldiers.includes(p.who)) continue;
+    p.who = null;
+    if (p.refillT > 0) { p.refillT -= dt; continue; }
+    // a fresh soldier walks out of the barracks (or simply is at the post if nobody is watching)
+    const door = BASE.barracks[0], sx = (door.x0 + door.x1) / 2, sy = door.y1 + 12;
+    const at = inView(p.x, p.y, 40) && !p.z ? { x: sx, y: sy } : { x: p.x, y: p.y };
+    p.who = spawnSoldier(at.x, at.y, { post: p, z: p.z || 0, a: p.a, weapon: p.weapon, state: 'guard' });
+    p.refillT = 25;
+  }
+}
+// zombie night: each wave the army sends a squad from the base to fight beside the player
+function sendReinforcements() {
+  if (!ZG.on) return;
+  const have = soldiers.filter(s => s.escort && s.state !== 'down').length, want = Math.min(6, 2 + Math.floor(ZG.wave / 2));
+  let n = Math.max(0, want - have), made = 0;
+  for (let tries = 0; tries < 40 && made < n; tries++) {
+    const s = freeSpotNear(P.x, P.y, 380, 600, true); if (!s) continue;
+    const e = spawnSoldier(s.x, s.y, { escort: true, state: 'escort', weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']) });
+    e.a = Math.atan2(P.y - s.y, P.x - s.x); made++;
+    if (made === 1) say(e, 'Quân đội tới rồi!', true);
+  }
+  if (made) toast('Quân đội tiếp viện · ' + made + ' lính đang tới yểm trợ');
+}
+function alliesUpdate(dt) {
+  if (G.state === 'title' || !P.active) return;
+  armoryPlayer(dt);
+  garrisonUpdate(dt);
+  matesCar(dt);
+  for (let k = mates.length - 1; k >= 0; k--) {
+    const m = mates[k];
+    if (m.inCar) { if (m.inCar === P.car) mateDriveBy(m, dt); continue; }
+    allyStep(m, dt);
+  }
+  for (let k = soldiers.length - 1; k >= 0; k--) {
+    const s = soldiers[k];
+    allyStep(s, dt);
+    if (s.gone || (s.escort && !ZG.on)) soldiers.splice(k, 1);
+  }
+  // keep allies from standing inside each other or the player
+  const all = mates.concat(soldiers);
+  for (let a = 0; a < all.length; a++) {
+    const A = all[a]; if (A.inCar || A.z > 0 || A.state === 'down') continue;
+    if (!P.car) separate(A, P, 13);
+    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (!B.inCar && B.z <= 0 && B.state !== 'down') separate(A, B, 13); }
+  }
+}
+function clearAllies() {
+  mates.length = 0; soldiers.length = 0; ARMY.near = false;
+  for (const p of POSTS) { p.who = null; p.refillT = 0; }
+  for (const A of ARMORIES) A.cd = 0;
+}
+// after being knocked out or arrested: the team finds the player again
+function alliesRegroup() {
+  for (const m of mates) {
+    m.inCar = null; m.tgt = null; m.hold = null; m.state = 'idle'; m.hp = Math.max(m.hp, m.max * 0.6); m.path = null;
+    const s = freeSpotNear(P.x, P.y, 30, 70, false) || { x: P.x, y: P.y }; m.x = s.x; m.y = s.y; m.vx = m.vy = 0;
+  }
+}
+function zombieAllyTarget(z, bd) {
+  // the closest ally the zombie would rather bite than its current pick
+  let best = null;
+  for (const list of [mates, soldiers]) for (const e of list) {
+    if (e.state === 'down' || e.inCar || e.z > 0) continue;
+    const d = dist(z.x, z.y, e.x, e.y); if (d < bd) { bd = d; best = e; }
+  }
+  return best ? { t: best, d: bd } : null;
+}
+
+/* ---------- drawing ---------- */
+function drawAllies3() {
+  const dq = QB.decN, aq = QB.decA, shadowA = 0.5 - R3.night * 0.18;
+  const one = (e, mate) => {
+    if (e.inCar || !inView(e.x, e.y, 30)) return;
+    const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
+    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
+    if (e.mil) o.helmet = '#4f5d35';
+    person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
+    if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    if (mate) qPush(aq, e.x, 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);
+  };
+  for (const m of mates) one(m, true);
+  for (const s of soldiers) one(s, false);
+  // armories: a weapon rack in a soft green ring
+  const t = G.t;
+  for (const A of ARMORIES) {
+    if (!inView(A.x, A.y, 40)) continue;
+    instPush(IM.rack, A.x, 0, A.y, A.base ? Math.PI / 2 : 0, 0, 0, 1, 1, 1, 1, 0.1);
+    qPush(aq, A.x, 0.8, A.y, 0, 52, 52, ...atCell(AT.ring), 0.55, 0.85, 0.35, 0.55 + 0.3 * Math.sin(t * 3));
+  }
+}
+// name tags with health for teammates, speech bubbles for everyone
+function drawAllyTags(c) {
+  const tag = (e, mate) => {
+    if (e.inCar || !inView(e.x, e.y, 20)) return;
+    const p = project(e.x, 27 + (e.z || 0), e.y, _pp); if (!p || p.w > 1300) return;
+    if (mate) {
+      tagPill(e.name, p.x, p.y - 12, e.state === 'down' ? '#ff4b5c' : '#5be38a', false);
+      const w = 30; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(p.x - w / 2, p.y - 1, w, 4); c.fillStyle = e.hp < e.max * 0.3 ? '#ff4b5c' : '#5be38a'; c.fillRect(p.x - w / 2, p.y - 1, w * clamp(e.hp / e.max, 0, 1), 4);
+    } else if (e.hp < e.max && e.state !== 'down') { const w = 26; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(p.x - w / 2, p.y, w, 4); c.fillStyle = '#b9d36b'; c.fillRect(p.x - w / 2, p.y, w * clamp(e.hp / e.max, 0, 1), 4); }
+    if (e.sayT > 0 && e.say && p.w < 900) { c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, p.x, p.y - (mate ? 40 : 22), mate ? '#5be38a' : '#b9d36b', true); c.globalAlpha = 1; }
+  };
+  for (const m of mates) tag(m, true);
+  for (const s of soldiers) tag(s, false);
+  // a label over armories close by
+  for (const A of ARMORIES) {
+    if (dist(A.x, A.y, P.x, P.y) > 260 || !inView(A.x, A.y, 20)) continue;
+    const p = project(A.x, 40, A.y, _pp); if (p) tagPill(A.name, p.x, p.y, '#9fd35a', false);
+  }
+}
