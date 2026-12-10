@@ -162,10 +162,12 @@ function aiRoute(v, dt) {
   else if (vf > want + 12) v.throttle = -clamp((vf - want) / 90, 0.2, 1);
   else v.throttle = want < 5 ? 0 : 0.05;
 }
-function aiChase(v, dt) {
+// T: drive to a point instead ({ x, y, near }: the gang-war convoys and getaway cars)
+function aiChase(v, dt, T) {
   const ai = v.ai, vf = v.vf;
-  const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y, pvx = P.car ? P.car.vx : P.vx, pvy = P.car ? P.car.vy : P.vy;
+  const px = T ? T.x : P.car ? P.car.x : P.x, py = T ? T.y : P.car ? P.car.y : P.y, pvx = T ? 0 : P.car ? P.car.vx : P.vx, pvy = T ? 0 : P.car ? P.car.vy : P.vy;
   const d = dist(v.x, v.y, px, py);
+  if (T && d < T.near) { v.throttle = vf > 5 ? -0.8 : vf < -5 ? 0.5 : 0; v.hb = true; v.steer = 0; ai.arrived = true; return; }
   ai.losT -= dt;
   if (ai.losT <= 0) { ai.losT = 0.25 + Math.random() * 0.1; ai.los = d < 560 && hasLOS(v.x, v.y, px, py); }
   let tx, ty, direct = false;
@@ -189,7 +191,8 @@ function aiChase(v, dt) {
   v.steer = clamp(diff * 2.8, -1, 1);
   let want = v.d.max * ai.aggr;
   if (!direct && ad > 0.5) want = Math.max(120, want * (1 - (ad - 0.5) / 1.6));
-  if (direct && d < 110) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
+  if (direct && d < 110 && !T) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
+  if (T) want = Math.min(want, 70 + d * 0.8);
   v.hb = ad > 1.15 && vf > 220;
   v.throttle = vf < want ? 1 : -0.6;
 }
@@ -226,6 +229,7 @@ function aiUpdate(v, dt) {
     if (chasing) { if (!ai.wasChasing) { ai.cpts = null; ai.k = 0; ai.wasChasing = true; } v.siren = true; aiChase(v, dt); }
     else { if (ai.wasChasing) { ai.wasChasing = false; ai.chase = false; routeFromHere(v); } v.siren = false; aiRoute(v, dt); }
   } else if (ai.kind === 'racer') aiRacer(v, dt);
+  else if (ai.kind === 'goto') aiChase(v, dt, ai.T);
   else aiRoute(v, dt);
 }
 
@@ -635,7 +639,7 @@ function spawnerTick(boot) {
   const cx = cam.x, cy = cam.y;
   for (let k = vehicles.length - 1; k >= 0; k--) {
     const v = vehicles[k];
-    if (v === P.car || v.mission || v.ghost) continue;
+    if (v === P.car || v.mission || v.ghost || v.keep) continue;
     const d = dist(v.x, v.y, cx, cy);
     let lim = 1500;
     if (v === P.lastCar) lim = 2600; else if (v.role === 'police' && v.ai && v.ai.chase && G.stars > 0) lim = 2200;

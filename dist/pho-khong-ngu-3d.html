@@ -365,6 +365,8 @@ body:not(.zmode) #bBar{display:none}
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
     <button class="btn zom" id="pZomEv">BẮT ĐẦU ĐÊM ZOMBIE</button>
+    <button class="btn ghost" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
+    <button class="btn" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
@@ -2533,10 +2535,12 @@ function aiRoute(v, dt) {
   else if (vf > want + 12) v.throttle = -clamp((vf - want) / 90, 0.2, 1);
   else v.throttle = want < 5 ? 0 : 0.05;
 }
-function aiChase(v, dt) {
+// T: drive to a point instead ({ x, y, near }: the gang-war convoys and getaway cars)
+function aiChase(v, dt, T) {
   const ai = v.ai, vf = v.vf;
-  const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y, pvx = P.car ? P.car.vx : P.vx, pvy = P.car ? P.car.vy : P.vy;
+  const px = T ? T.x : P.car ? P.car.x : P.x, py = T ? T.y : P.car ? P.car.y : P.y, pvx = T ? 0 : P.car ? P.car.vx : P.vx, pvy = T ? 0 : P.car ? P.car.vy : P.vy;
   const d = dist(v.x, v.y, px, py);
+  if (T && d < T.near) { v.throttle = vf > 5 ? -0.8 : vf < -5 ? 0.5 : 0; v.hb = true; v.steer = 0; ai.arrived = true; return; }
   ai.losT -= dt;
   if (ai.losT <= 0) { ai.losT = 0.25 + Math.random() * 0.1; ai.los = d < 560 && hasLOS(v.x, v.y, px, py); }
   let tx, ty, direct = false;
@@ -2560,7 +2564,8 @@ function aiChase(v, dt) {
   v.steer = clamp(diff * 2.8, -1, 1);
   let want = v.d.max * ai.aggr;
   if (!direct && ad > 0.5) want = Math.max(120, want * (1 - (ad - 0.5) / 1.6));
-  if (direct && d < 110) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
+  if (direct && d < 110 && !T) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
+  if (T) want = Math.min(want, 70 + d * 0.8);
   v.hb = ad > 1.15 && vf > 220;
   v.throttle = vf < want ? 1 : -0.6;
 }
@@ -2597,6 +2602,7 @@ function aiUpdate(v, dt) {
     if (chasing) { if (!ai.wasChasing) { ai.cpts = null; ai.k = 0; ai.wasChasing = true; } v.siren = true; aiChase(v, dt); }
     else { if (ai.wasChasing) { ai.wasChasing = false; ai.chase = false; routeFromHere(v); } v.siren = false; aiRoute(v, dt); }
   } else if (ai.kind === 'racer') aiRacer(v, dt);
+  else if (ai.kind === 'goto') aiChase(v, dt, ai.T);
   else aiRoute(v, dt);
 }
 
@@ -3006,7 +3012,7 @@ function spawnerTick(boot) {
   const cx = cam.x, cy = cam.y;
   for (let k = vehicles.length - 1; k >= 0; k--) {
     const v = vehicles[k];
-    if (v === P.car || v.mission || v.ghost) continue;
+    if (v === P.car || v.mission || v.ghost || v.keep) continue;
     const d = dist(v.x, v.y, cx, cy);
     let lim = 1500;
     if (v === P.lastCar) lim = 2600; else if (v.role === 'police' && v.ai && v.ai.chase && G.stars > 0) lim = 2200;
@@ -6943,6 +6949,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
+  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : '#4dabf7', 2.6, false); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
@@ -7014,6 +7021,15 @@ function drawBigMap() {
     for (const H of GANG_HQ) { const r = Math.abs(X(H.x + TURF_R) - X(H.x)); c.fillStyle = H.def.tag + '1f'; c.strokeStyle = H.def.tag + '80'; c.lineWidth = 1.5 * u; c.beginPath(); c.arc(X(H.x), Y(H.y), r, 0, TAU); c.fill(); c.stroke(); }
     for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
   }
+  // the big gang war, the gangs' getaway rides and the convoy on its way
+  if (BRAWL.on) {
+    const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
+    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'ĐẠI CHIẾN BĂNG ĐẢNG · 3 băng đang đánh nhau' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
+    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, 3, (v.type === 'moto' ? 'Xe máy' : 'Ô tô') + ' của băng ' + v.gangCar.def.name);
+    for (const v of BRAWL.convoy) if (v.troop > 0) dot(v.x, v.y, v.army ? '#9bbf5a' : '#4dabf7', 4, v.army ? 'Xe chở lính quân đội' : 'Xe công an');
+  }
+  // the army base: closed by day, a shelter at night
+  mapHit(X(BASE.cx), Y(BASE.cy), Math.abs(X(BASE.x1) - X(BASE.x0)) / 2, baseSafe() ? 'CĂN CỨ QUÂN ĐỘI · ban đêm: vào trú ẩn, zombie không vào được' : 'CĂN CỨ QUÂN ĐỘI · ban ngày cấm vào, lính sẽ nổ súng');
   if (!zmode) for (const H of GANG_HQ) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (G.gang === H.idx ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
   c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
@@ -7572,7 +7588,7 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
     const ca = Math.cos(v.a), sa = Math.sin(v.a);
     for (const o of v.circles.offs) test('veh', v, v.x + ca * o, v.y + sa * o, v.circles.r);
   }
-  if ((owner === 'cop' || owner === 'gang') && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
+  if ((owner === 'cop' || owner === 'gang' || owner === 'army') && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
   if (owner === 'player' && NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down) test('remote', r, r.x, r.y, 7);
   return best;
 }
@@ -7879,7 +7895,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
 }
 function zombieValidTarget(t) {
   if (!t) return false;
-  if (t === P) return P.active && !G.over;
+  if (t === P) return P.active && !G.over && !sheltered(P.x, P.y);
   if (t.ally) return t.state !== 'down' && !t.inCar && !t.gone && (mates.includes(t) || soldiers.includes(t) || gangers.includes(t) || raiders.includes(t));
   return t.state !== 'down' && !t.infected && peds.indexOf(t) >= 0;
 }
@@ -7889,7 +7905,7 @@ function pickZombieTarget(z) {
   // are a tempting detour.
   let best = null, bd = 450;
   const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
-  if (P.active && !G.over && knows) { bd = Math.min(450, dp * 0.55); best = P; }
+  if (P.active && !G.over && knows && !sheltered(P.x, P.y)) { bd = Math.min(450, dp * 0.55); best = P; }
   for (const p of peds) { if (p.state === 'down' || p.infected || p.role === 'customer') continue; const d = dist(z.x, z.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
   const a = zombieAllyTarget(z, bd); if (a) best = a.t;
   return best;
@@ -8295,6 +8311,12 @@ function allyFoes(e) {
   const out = [];
   for (const z of zombies) if (z.state !== 'dead') out.push(z);
   if (e.kind === 'mate' && !e.mil && G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
+  // the base by day: guards go for the intruder (in a car: the car), the team fires back
+  if (ARMY.hostile) {
+    if (e.post && !e.riot && P.active && !G.over && P.downT <= 0) out.push(P.car || P);
+    if (e.kind === 'mate') for (const s of soldiers) if (s.post && !s.riot && s.state !== 'down' && !(s.z > 0)) out.push(s);
+  }
+  brawlFoesForAlly(e, out);
   // a gang that has turned on the player
   for (const g of gangers) if (g.state !== 'down' && gangHostile(g)) out.push(g);
   return out;
@@ -8364,9 +8386,10 @@ function allyTake(e, g) {
 function allyFight(e, dt) {
   const t = e.tgt;
   GANG.shooter = e.kind === 'gang' ? e.crew : null;   // whose crew is firing (for gang wars)
-  if (!t || t.state === 'dead' || t.state === 'down' || t.gone || (t === P && !playerTargetable())) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
+  if (!t || t.state === 'dead' || t.state === 'down' || t.gone || t.dead || (t === P && !playerTargetable()) || (t.circles && t !== P.car)) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
   const w = e.weapon === 'fist' ? ALLY_FIST : WEAP[e.weapon], d = dist(e.x, e.y, t.x, t.y), ang = Math.atan2(t.y - e.y, t.x - e.x);
-  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : 'ally';
+  const atPlayer = t === P || t === P.car || mates.includes(t);
+  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : atPlayer ? 'army' : 'ally';
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
@@ -8392,9 +8415,11 @@ function allyFight(e, dt) {
       // (like the police on foot), so a gunfight can be fought back
       // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
       // the police on foot, so a gunfight lasts a while and the player can fight back
-      const street = (e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind]);
-      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (t === P ? 0.2 : 0.3) }) : w, owner, e.z);
-      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? 2.5 : 1) * rr(1, 1.35);
+      const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
+      // the big gang war: heavier, quicker fire between gangs, troops and police
+      const brawl = street && (e.crew && e.crew.brawl || e.riot);
+      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : e.riot ? 0.8 : brawl ? (t.riot ? 0.25 : 0.45) : 0.3) }) : w, owner, e.z);
+      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
       if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     }
   } else if (e.z <= 0) {
@@ -8503,7 +8528,7 @@ function allyStep(e, dt) {
   if (e.state === 'fight') e.calmT = 0;
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
-    case 'hang': case 'hunt': case 'raid': gangMove(e, dt); break;
+    case 'hang': case 'hunt': case 'raid': case 'flee': gangMove(e, dt); break;
     case 'arm': case 'heal': {
       const g = e.goal;
       if (!g || (g.t > 0 && !ARMORIES.includes(g)) || (g.drop && g.life <= 0) || (!ARMORIES.includes(g) && ITEMS.indexOf(g) < 0)) { e.thinkT = 0; e.goal = null; break; }
@@ -8542,9 +8567,62 @@ const POSTS = [];
   POSTS.push({ x: B.gx - B.gw - 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'rifle' }, { x: B.gx + B.gw + 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'smg' });
   POSTS.push({ x: -1150, y: 4420, a: 0, weapon: 'rifle', route: [{ x: -1150, y: 4420 }, { x: -940, y: 4420 }, { x: -940, y: 4680 }, { x: -1100, y: 4680 }] });
   POSTS.push({ x: -820, y: 4600, a: 0, weapon: 'shotgun', route: [{ x: -820, y: 4600 }, { x: -820, y: 4300 }, { x: -1000, y: 4280 }, { x: -1000, y: 4560 }] });
+  POSTS.push({ x: -1100, y: 4160, a: 0, weapon: 'smg', route: [{ x: -1100, y: 4160 }, { x: -1100, y: 4385 }, { x: -1272, y: 4390 }, { x: -1272, y: 4270 }] });
+  POSTS.push({ x: -790, y: 4180, a: 0, weapon: 'rifle', route: [{ x: -790, y: 4180 }, { x: -790, y: 4640 }, { x: -900, y: 4640 }, { x: -900, y: 4540 }] });
+  // sentries: barracks doors, the command post, the helipad, the armory, the trucks, the gate
+  const S = (x, y, a, w) => POSTS.push({ x, y, a, weapon: w || 'rifle' });
+  S(-1180, 4258, Math.PI / 2); S(-1180, 4378, Math.PI / 2, 'smg'); S(-860, 4268, Math.PI / 2); S(-925, 4268, Math.PI / 2, 'shotgun');
+  S(-800, 4450, 0); S(-960, 4450, Math.PI); S(-950, 4560, 0, 'smg'); S(-1150, 4505, 0); S(-1150, 4590, 0, 'shotgun');
+  S(-1000, 4375, Math.PI); S(-1270, 4480, Math.PI); S(-800, 4330, 0, 'smg');
+  S(B.gx - 22, B.y1 - 84, Math.PI / 2); S(B.gx + 22, B.y1 - 84, Math.PI / 2, 'smg');
+  for (let k = POSTS.length - 1; k >= 0; k--) if (!POSTS[k].z && (solidAt(POSTS[k].x, POSTS[k].y) || circAt(POSTS[k].x, POSTS[k].y, 6))) POSTS.splice(k, 1);
   for (const p of POSTS) { p.refillT = 0; p.who = null; }
 }
-const ARMY = { near: false, reinfT: 0 };
+const ARMY = { near: false, reinfT: 0, hostile: false, inT: 0, grace: 3, warned: false, leftT: 0, wasSafe: false, safeSaid: false };
+/* The base is its own world. By day it is off limits: walk or drive in and the soldiers warn you,
+   then open fire until you are well outside. At night (and on Zombie Night) it is a shelter:
+   zombies do not go after anyone inside and the soldiers leave you alone until morning. */
+const baseSafe = () => ZG.on || isNightClock();
+const sheltered = (x, y) => baseSafe() && inBase(x, y, 30);
+function armyUpdate(dt) {
+  const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y;
+  const inside = P.active && !G.over && P.downT <= 0 && inBase(px, py, 4);
+  if (G.over || !P.active) { ARMY.hostile = false; ARMY.inT = 0; }
+  if (baseSafe()) {
+    if (ARMY.hostile) { ARMY.hostile = false; toast('Trời tối: lính thôi truy đuổi, căn cứ mở cửa che chở', 3); }
+    ARMY.inT = 0; ARMY.wasSafe = inside;
+    if (inside && !ARMY.safeSaid) { ARMY.safeSaid = true; toast('Căn cứ quân đội: anh được che chở khỏi zombie tới sáng', 3.5); }
+    if (!inside) ARMY.safeSaid = false;
+    return;
+  }
+  ARMY.safeSaid = false;
+  if (inside) {
+    // morning came while sheltering: time to leave; walking in by day: one warning
+    if (ARMY.inT === 0) {
+      ARMY.grace = ARMY.wasSafe ? 30 : 3; ARMY.warned = false;
+      if (ARMY.wasSafe) bigMsg('TRỜI SÁNG RỒI', 'Rời căn cứ quân đội trong 30 giây', 'bad', 3);
+    }
+    ARMY.wasSafe = false;
+    ARMY.inT += dt; ARMY.leftT = 0;
+    if (!ARMY.hostile && !ARMY.warned) {
+      ARMY.warned = true;
+      const s = soldiers.find(e => e.post && e.state !== 'down');
+      if (s) say(s, 'Khu quân sự! Ra ngoài ngay!', true);
+      if (ARMY.grace < 10) toast('Khu quân sự cấm vào ban ngày · ra ngay kẻo bị bắn!', 3);
+    }
+    if (!ARMY.hostile && ARMY.inT > ARMY.grace) {
+      ARMY.hostile = true;
+      for (const e of soldiers) if (e.post) { e.thinkT = 0; }
+      const s = soldiers.find(e => e.post && e.state !== 'down'); if (s) say(s, 'Kẻ xâm nhập! Bắn!', true);
+    }
+  } else {
+    ARMY.inT = 0; ARMY.wasSafe = false;
+    if (ARMY.hostile) {
+      ARMY.leftT += dt * (inBase(px, py, 220) ? 0.3 : 1);
+      if (ARMY.leftT > 6) { ARMY.hostile = false; toast('Lính quân đội đã thôi truy đuổi', 2.5); for (const e of soldiers) if (e.post) e.thinkT = 0; }
+    }
+  }
+}
 function spawnSoldier(x, y, o) {
   const s = makeAlly('soldier', x, y, SOLDIER_LOOK(), Object.assign({ hp: 160, max: 160, inf: true, spd: 118, mil: true }, o));
   allyGive(s, o && o.weapon || 'rifle');
@@ -8555,7 +8633,7 @@ function garrisonUpdate(dt) {
   if (d > 3400 && ARMY.near) {
     // far away: the base goes quiet (the garrison is rebuilt when the player comes back)
     ARMY.near = false;
-    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post) soldiers.splice(k, 1);
+    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post && !soldiers[k].riot) soldiers.splice(k, 1);
     for (const p of POSTS) { p.who = null; p.refillT = 0; }
   }
   if (d < 2800) ARMY.near = true;
@@ -8587,6 +8665,7 @@ function sendReinforcements() {
 function alliesUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
   armoryPlayer(dt);
+  armyUpdate(dt);
   garrisonUpdate(dt);
   matesCar(dt);
   for (let k = mates.length - 1; k >= 0; k--) {
@@ -8643,7 +8722,7 @@ function zombieAllyTarget(z, bd) {
   // the closest ally the zombie would rather bite than its current pick
   let best = null;
   for (const list of [mates, soldiers, gangers, raiders]) for (const e of list) {
-    if (e.state === 'down' || e.inCar || e.z > 0 || e.gone) continue;
+    if (e.state === 'down' || e.inCar || e.z > 0 || e.gone || sheltered(e.x, e.y)) continue;
     const d = dist(z.x, z.y, e.x, e.y); if (d < bd) { bd = d; best = e; }
   }
   return best ? { t: best, d: bd } : null;
@@ -8760,7 +8839,7 @@ function spawnCrew(x, y, def, n) {
   return crew;
 }
 function clearGangs() {
-  gangers.length = 0; raiders.length = 0; GANG.crews.length = 0;
+  gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
   for (const w of GANG_WARS) { w.a = w.b = null; w.t = 0; }
 }
@@ -8820,6 +8899,7 @@ function gangFoes(e) {
     // officers on foot chasing the player come close: the gang opens fire on them too
     for (const o of cops) if (o.state !== 'down' && (c.clash || dist(o.x, o.y, e.x, e.y) < 260)) out.push(o);
     hqFoesFor(e, out);
+    brawlFoesForGang(e, out);
     if (c.hate > 0) {
       if (playerTargetable()) out.push(P);
       for (const m of mates) if (m.state !== 'down' && !m.inCar) out.push(m);
@@ -8827,12 +8907,15 @@ function gangFoes(e) {
   } else {
     // a raiding officer: the gang being raided, and the player if wanted
     if (e.clash) for (const g of e.clash.members) if (g.state !== 'down' && !g.gone) out.push(g);
+    brawlFoesForAlly(e, out);
     if (G.stars > 0 && playerTargetable()) out.push(P);
   }
   return out;
 }
 function gangThink(e) {
   const prev = e.state;
+  // the big gang war: a beaten gang runs for its cars
+  if (e.crew && e.crew.flee) { if (prev !== 'flee') { e.tgt = null; e.state = 'flee'; } return; }
   let best = null, bs = 1e9;
   for (const t of gangFoes(e)) {
     const d = dist(e.x, e.y, t.x, t.y); if (d > 460) continue;
@@ -8843,7 +8926,7 @@ function gangThink(e) {
   e.tgt = best;
   if (best) e.state = 'fight';
   else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 ? 'hunt' : 'hang';
-  else e.state = e.clash && gangAlive(e.clash.members).length ? 'raid' : 'leave';
+  else e.state = (e.clash && gangAlive(e.clash.members).length) || (e.riot && BRAWL.on) ? 'raid' : 'leave';
   if (e.state === 'leave') e.kind = 'leaver';
   if (e.state === 'fight' && prev !== 'fight') {
     if (e.kind === 'gang') say(e, best === P || mates.includes(best) ? 'gangYou' : best.kind && ZK[best.kind] ? 'gangZ' : best.crew ? 'gangWar' : 'gangCop');
@@ -8858,6 +8941,8 @@ function gangMove(e, dt) {
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
+  else if (e.state === 'raid' && e.riot) allyGoTo(e, BRAWL.x + Math.cos(e.phase) * 50, BRAWL.y + Math.sin(e.phase) * 50, dt, 20);
+  else if (e.state === 'flee') brawlFleeMove(e, dt);
 }
 
 /* ---------- getting hit (bullets and blades from 6-combat) ---------- */
@@ -8865,28 +8950,36 @@ function gangMove(e, dt) {
 // teammates and soldiers by the gang
 function gangRayTargets(owner, test) {
   // a friendly crew's shots (owner 'mate') pass its own members; a rival's shots can hit them
-  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !(owner === 'mate' && friendlyCrew(e.crew))) test('ally', e, e.x, e.y, 7);
+  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && !(owner === 'mate' && friendlyCrew(e.crew))) test('ally', e, e.x, e.y, 7);
   // a gang's shots hit the player's gang, and the crew the shooter is at war with (GANG.shooter: set by allyFight)
   const war = GANG.shooter && GANG.shooter.war;
-  if (owner === 'gang') for (const e of gangers) if (e.state !== 'down' && (friendlyCrew(e.crew) || (war && e.crew === war))) test('ally', e, e.x, e.y, 7);
+  if (owner === 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && (friendlyCrew(e.crew) || (war && e.crew === war) || brawlHits(GANG.shooter, e.crew))) test('ally', e, e.x, e.y, 7);
+  // the player's own gang in the big war fights the troops sent in too
+  if (owner === 'mate' && GANG.shooter && GANG.shooter.brawl) for (const list of [soldiers, raiders]) for (const e of list) if (e.riot && e.state !== 'down') test('ally', e, e.x, e.y, 7);
   if (owner === 'gang' || owner === 'player') for (const e of raiders) if (e.state !== 'down') test('ally', e, e.x, e.y, 7);
   if (owner === 'gang') for (const list of [mates, soldiers]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0)) test('ally', e, e.x, e.y, 7);
+  // the base by day: the guards shoot the intruder's team, and can be shot back
+  if (owner === 'army') for (const e of mates) if (e.state !== 'down' && !e.inCar) test('ally', e, e.x, e.y, 7);
+  if (ARMY.hostile && (owner === 'player' || owner === 'mate')) for (const e of soldiers) if (e.post && !e.riot && e.state !== 'down') test('ally', e, e.x, e.y, 7);
 }
 function gangHurt(e, dmg, dx, dy, owner) {
+  const was = e.state;
   hurtAlly(e, dmg, dx, dy);
   if (owner === 'player' || owner === 'mate') {
-    if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); }
+    if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
+    else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); }
     if (e.kind === 'police' && owner === 'player') crime('shootpolice');
   }
 }
 function gangMelee(owner, inArc, ca, sa, w) {
   let hit = false;
   const me = owner === 'player' || owner === 'mate';
-  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !(owner === 'mate' && friendlyCrew(e.crew)) && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.7, ca, sa, owner); hit = true; }
+  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && !(owner === 'mate' && friendlyCrew(e.crew)) && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.7, ca, sa, owner); hit = true; }
   if (me) for (const e of raiders) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.6, ca, sa, owner); hit = true; }
   if (owner === 'gang') {
     const war = GANG.shooter && GANG.shooter.war;
     if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
+    if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3); hit = true; }
     for (const list of [mates, soldiers, raiders]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
@@ -8930,13 +9023,14 @@ function gangsUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
   hqUpdate(dt);
   warUpdate(dt);
+  brawlUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(8, 16);
     const want = ZG.on ? 1 : 4;
-    if (GANG.crews.filter(c => !c.hq && !c.war).length < want) {
+    if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl).length < want) {
       const s = freeSpotNear(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
       // only on the streets of the city or the new east side (never on a bridge or out in the country)
       const town = s && (H || (s.x > 0 && regionAtPoint(s.x, s.y)));
@@ -8948,7 +9042,7 @@ function gangsUpdate(dt) {
   if (GANG.clashT <= 0) {
     GANG.clashT = rr(70, 140);
     if (!ZG.on && G.stars === 0) {
-      const c = GANG.crews.find(c => !c.clash && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
+      const c = GANG.crews.find(c => !c.clash && !c.brawl && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
       if (c) startRaid(c);
     }
   }
@@ -8978,7 +9072,7 @@ function gangsUpdate(dt) {
       if (aimed) { if (c.warn <= 0) say(near, 'gangWarn', true); c.warn += dt; if (c.warn > 1.3) gangProvoke(c); } else c.warn = Math.max(0, c.warn - dt);
     }
     // gone: everyone down, or the whole crew far away and out of sight
-    const far = c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
+    const far = !c.brawl && c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
     if ((!live.length && !c.members.some(e => e.state === 'down')) || far) {
       for (const e of c.members) e.gone = true;
       if (c.clash) { for (const u of c.clash.units) u.clash = null; c.clash = null; }
@@ -8988,7 +9082,7 @@ function gangsUpdate(dt) {
   }
   for (const list of [gangers, raiders]) for (let k = list.length - 1; k >= 0; k--) {
     const e = list[k];
-    if (!e.gone) {
+    if (!e.gone && !e.inCar) {
       const was = e.state;
       allyStep(e, dt);
       // a fallen gang member drops something worth picking up
@@ -9001,11 +9095,11 @@ function gangsUpdate(dt) {
     if (e.gone || (e.kind === 'leaver' && dist(e.x, e.y, cam.x, cam.y) > 2000)) list.splice(k, 1);
   }
   // nobody stands inside anybody else
-  const all = gangers.concat(raiders);
+  const all = gangers.concat(raiders).filter(e => e.state !== 'down' && !e.inCar);
   for (let a = 0; a < all.length; a++) {
-    const A = all[a]; if (A.state === 'down') continue;
+    const A = all[a];
     if (!P.car) separate(A, P, 13);
-    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (B.state !== 'down') separate(A, B, 13); }
+    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (Math.abs(A.x - B.x) < 13 && Math.abs(A.y - B.y) < 13) separate(A, B, 13); }
   }
 }
 
@@ -9013,7 +9107,7 @@ function gangsUpdate(dt) {
 function drawGangs3() {
   const dq = QB.decN, shadowA = 0.5 - R3.night * 0.18;
   for (const list of [gangers, raiders]) for (const e of list) {
-    if (!inView(e.x, e.y, 30)) continue;
+    if (e.inCar || !inView(e.x, e.y, 30)) continue;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down || (e.state === 'hang' && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: true, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     o.fall = fallOf(e, down);
@@ -9037,7 +9131,7 @@ function drawGangTags(c) {
     }
   }
   for (const list of [gangers, raiders]) for (const e of list) {
-    if (!(e.sayT > 0) || !e.say || !inView(e.x, e.y, 20)) continue;
+    if (!(e.sayT > 0) || !e.say || e.inCar || !inView(e.x, e.y, 20)) continue;
     const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 900) continue;
     c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, p.x, p.y - 24, e.crew ? e.crew.def.tag : '#4dabf7', true); c.globalAlpha = 1;
   }
@@ -9246,6 +9340,7 @@ const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
 function zevStart() {
   if (ZG.on || !P.active) return;
   if (G.mission) endMission(false, '', 0, true);
+  if (BRAWL.on) endBrawl(false);
   if (P.jack) P.jack = null;
   startZombieNight();
   document.body.classList.add('zmode');
@@ -9276,6 +9371,7 @@ function setNightZombies(on) {
 function updateNZLabel() { const b = document.getElementById('pZombie'); if (b) { b.textContent = 'ZOMBIE BAN ĐÊM: ' + (NZ.enabled ? 'BẬT' : 'TẮT'); b.setAttribute('aria-pressed', NZ.enabled ? 'true' : 'false'); } }
 // a gunshot: every zombie within earshot that has nothing better to do heads for it
 function zombieHear(x, y, r) {
+  if (sheltered(x, y)) return;
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, x, y) < r * r) { z.heardT = 9; z.hx = x + rr(-30, 30); z.hy = y + rr(-30, 30); z.tgtT = Math.min(z.tgtT, 0.2); }
 }
 function nightZombiesUpdate(dt) {
@@ -9772,6 +9868,264 @@ document.getElementById('cheatForm').addEventListener('submit', e => {
   const inp = document.getElementById('cheatIn'), msg = enterCheat(inp.value);
   inp.value = ''; document.getElementById('cheatMsg').textContent = msg; cheatRender();
 });
+/* =====================================================================
+   ĐẠI CHIẾN BĂNG ĐẢNG: a big event started from the pause menu.
+   The three gangs (BRAWL_N members each, BRAWL_HP health, every kind of weapon)
+   meet at one crossroads between their turfs and fight each other.
+   The player can call in the army and the police (K, or the pause menu): army
+   trucks and police cars drive in, unload and put the riot down; the gangs
+   fight back. A gang down to fewer than BRAWL_FLEE runs for its own cars and
+   motorbikes (in the gang's colours) and drives off home.
+   ===================================================================== */
+const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0 };
+const BRAWL_HP = 500, BRAWL_FLEE = 10;
+const brawlN = () => (LOWEND ? 16 : 30);
+const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle', 'machete', 'sword', 'spear'];
+const BRAWL_SAY = {
+  brawlGo: ['Hôm nay phân thắng bại!', 'Anh em, xông lên!', 'Không chừa đứa nào!', 'Khu này là của bọn tao!'],
+  brawlFlee: ['Rút! Rút mau!', 'Lên xe! Chạy thôi!', 'Không trụ nổi nữa, rút!'],
+  riotGo: ['Quân đội đây! Hạ vũ khí!', 'Dẹp loạn! Tiến lên!', 'Vây chặt chúng lại!'],
+  riotWin: ['Đã dẹp yên!', 'Khu vực đã an toàn!'],
+};
+Object.assign(SAY, BRAWL_SAY);
+function brawlArena() {
+  let cx = 0, cy = 0; for (const H of GANG_HQ) { cx += H.x / GANG_HQ.length; cy += H.y / GANG_HQ.length; }
+  const n = nodes[nearestNodeClear(cx, cy)];
+  return { x: n.x, y: n.y };
+}
+const brawlLive = c => c.members.filter(e => e.state !== 'down' && !e.gone && !e.inCar);
+// spots in a lane along the roads out of a crossroads (n): for parked getaway rides and the convoy
+function laneSpots(n, from, to, step) {
+  const out = [];
+  for (const nb of n.nb) {
+    const B = nodes[nb], len = dist(n.x, n.y, B.x, B.y), dx = (B.x - n.x) / len, dy = (B.y - n.y) / len;
+    for (let d = from; d <= Math.min(to, len - 40); d += step) out.push({ x: n.x + dx * d - dy * LANE, y: n.y + dy * d + dx * LANE, a: Math.atan2(dy, dx), n, nb });
+  }
+  return out;
+}
+const cityNodes = () => nodes.filter(n => !n.xg && !n.land && n.nb && n.nb.length);
+const brawlCrewOf = e => e && e.crew && e.crew.brawl ? e.crew : null;
+function brawlCanStart() { return !BRAWL.on && !ZG.on && !G.mission && P.active && !G.over; }
+
+function startBrawl() {
+  if (!brawlCanStart()) return false;
+  const A = brawlArena();
+  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 } });
+  const N = brawlN();
+  GANG_DEFS.forEach((def, k) => {
+    const H = GANG_HQ[k], a = H ? Math.atan2(H.y - A.y, H.x - A.x) : k / 3 * TAU, ca = Math.cos(a), sa = Math.sin(a);
+    const sx = A.x + ca * 230, sy = A.y + sa * 230;
+    const crew = spawnCrew(sx, sy, def, N);
+    Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, side: { x: sx, y: sy } });
+    for (const e of crew.members) {
+      const s = freeSpotNear(sx, sy, 0, 110, false) || { x: sx, y: sy };
+      e.x = s.x; e.y = s.y; e.hp = e.max = BRAWL_HP; e.state = 'hang'; e.a = a + Math.PI;
+      e.weapon = 'fist'; e.ammo = {}; allyGive(e, pick(BRAWL_WEAP));
+      if (Math.random() < 0.5) e.ammo.pistol = WEAP.pistol.pick * 4;          // a sidearm for later
+    }
+    say(crew.members[0], 'brawlGo', true);
+    BRAWL.crews.push(crew);
+    // the gang's own getaway rides, parked behind its line: 2 cars, 3 motorbikes in its colours
+    const bx = A.x + ca * 380, by = A.y + sa * 380;
+    let bn = null, bd = 1e9;
+    for (const n of cityNodes()) { const da = dist(n.x, n.y, A.x, A.y); if (da < 280) continue; const d = dist(n.x, n.y, bx, by); if (d < bd) { bd = d; bn = n; } }
+    const spots = bn ? laneSpots(bn, 60, 220, 48).filter(p => !anyVehicleNear(p.x, p.y, 26) && !solidAt(p.x, p.y)) : [];
+    for (let j = 0; j < 5 && spots.length; j++) {
+      const moto = j >= 2, s = spots.splice(0, 1)[0];
+      const v = makeVehicle(moto ? 'moto' : 'sedan', s.x, s.y, s.a, { role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: moto ? undefined : j === 0 ? 'suv' : undefined });
+      v.sleep = true; v.keep = true; v.gangCar = crew; v.riders = []; v.seats = moto ? 2 : 4;
+      if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
+      BRAWL.cars.push(v);
+    }
+  });
+  G.waypoint = { x: A.x, y: A.y }; G.gps = null;
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng đang kéo quân tới ngã tư giữa các địa bàn · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  sfxWave();
+  updateBrawlLabel();
+  return true;
+}
+// the army and the police roll in: trucks full of soldiers, patrol cars with officers
+function callTroops() {
+  if (!BRAWL.on || BRAWL.called) return false;
+  BRAWL.called = true;
+  const plan = LOWEND ? ['army', 'army', 'police', 'police'] : ['army', 'army', 'army', 'police', 'police', 'police'];
+  // crossroads 650-1200 away, out of sight; each truck or car starts in a lane heading in
+  const cand = cityNodes().filter(n => { const d = dist(n.x, n.y, BRAWL.x, BRAWL.y); return d > 650 && d < 1200; });
+  for (let k = cand.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
+  const spots = [];
+  for (const n of cand) for (const p of laneSpots(n, 60, 140, 80)) if (dist2(nodes[p.nb].x, nodes[p.nb].y, BRAWL.x, BRAWL.y) < dist2(n.x, n.y, BRAWL.x, BRAWL.y)) spots.push(p);
+  for (const kind of plan) {
+    for (let q = 0; q < spots.length; q++) {
+      const p = spots[q], x = p.x, y = p.y;
+      if (inView(x, y, 60) || anyVehicleNear(x, y, 60) || solidAt(x, y)) continue;
+      spots.splice(q, 1);
+      const army = kind === 'army';
+      const v = makeVehicle(army ? 'van' : 'police', x, y, p.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+      v.ai = { kind: 'goto', T: { x: BRAWL.x + rr(-60, 60), y: BRAWL.y + rr(-60, 60), near: 150 }, aggr: 0.75, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+      v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 6 : 8) : 3; v.army = army; v.callT = 0;
+      BRAWL.convoy.push(v);
+      break;
+    }
+  }
+  bigMsg('HUY ĐỘNG LỰC LƯỢNG', 'Xe quân đội và công an đang tới dẹp loạn', 'good', 3.4);
+  sfxWanted();
+  updateBrawlLabel();
+  return true;
+}
+function unloadTroops(v) {
+  const army = v.army;
+  for (let k = 0; k < v.troop; k++) {
+    const s = freeSpotNear(v.x, v.y, 14, 50, false) || { x: v.x, y: v.y };
+    const post = { x: BRAWL.x + rr(-70, 70), y: BRAWL.y + rr(-70, 70), a: 0 };
+    let e;
+    if (army) e = spawnSoldier(s.x, s.y, { riot: true, post, state: 'guard', weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']), hp: 400, max: 400 });
+    else { e = makeAlly('police', s.x, s.y, copLook(), { hp: 300, max: 300, inf: true, spd: 124, state: 'raid', riot: true }); allyGive(e, pick(['pistol', 'smg', 'shotgun', 'rifle'])); raiders.push(e); }
+    e.a = Math.atan2(BRAWL.y - s.y, BRAWL.x - s.x);
+    if (k === 0) say(e, army ? 'riotGo' : 'copGo', true);
+    BRAWL.sent[army ? 'army' : 'police']++;
+  }
+  v.troop = 0; v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'parked'; v.sleep = false;
+}
+/* ---------- who fights whom in the gang war ---------- */
+// a gang member: the other gangs, and the troops and officers sent in
+function brawlFoesForGang(e, out) {
+  const c = brawlCrewOf(e); if (!c || c.flee) return;
+  for (const o of BRAWL.crews) if (o !== c) for (const g of o.members) if (g.state !== 'down' && !g.gone && !g.inCar) out.push(g);
+  for (const s of soldiers) if (s.riot && s.state !== 'down') out.push(s);
+  for (const r of raiders) if (r.riot && r.state !== 'down') out.push(r);
+}
+// a soldier or an officer sent in: every gang member still on foot (running ones too)
+function brawlFoesForAlly(e, out) {
+  if (!e.riot || !BRAWL.on) return;
+  for (const c of BRAWL.crews) for (const g of c.members) if (g.state !== 'down' && !g.gone && !g.inCar) out.push(g);
+}
+// bullets and blades: a gang's shots hit the other gangs (GANG.shooter: set by allyFight)
+const brawlHits = (shooter, crew) => !!(shooter && shooter.brawl && crew && crew.brawl && crew !== shooter);
+
+/* ---------- running for the cars ---------- */
+function brawlFleeMove(e, dt) {
+  let v = e.ride;
+  if (!v || v.dead || v.gone || v.left || v.riders.length >= v.seats || vehicles.indexOf(v) < 0) {
+    // the nearest of the gang's rides with a free seat
+    v = null; let bd = 1e9;
+    for (const c of BRAWL.cars) { if (c.gangCar !== e.crew || c.dead || c.left || c.riders.length + (c.coming || 0) >= c.seats || vehicles.indexOf(c) < 0) continue; const d = dist(e.x, e.y, c.x, c.y); if (d < bd) { bd = d; v = c; } }
+    if (e.ride) e.ride.coming = Math.max(0, (e.ride.coming || 0) - 1);
+    e.ride = v; if (v) v.coming = (v.coming || 0) + 1;
+    if (!v) { e.kind = 'leaver'; e.state = 'leave'; e.a = Math.atan2(e.y - BRAWL.y, e.x - BRAWL.x); return; }
+  }
+  if (dist(e.x, e.y, v.x, v.y) < 20) {
+    v.coming = Math.max(0, (v.coming || 0) - 1);
+    e.inCar = v; e.ride = null; v.riders.push(e); e.vx = e.vy = 0;
+    if (v.type === 'moto' && v.riders.length === 2) v.passenger = { shirt: e.look.shirt, helmet: e.crew.def.cap };
+    v.waitT = v.waitT || 0;
+    return;
+  }
+  navigate(e, v.x, v.y, e.spd * 1.15, dt);
+}
+function brawlCarsUpdate(dt) {
+  for (const v of BRAWL.cars) {
+    if (v.left || vehicles.indexOf(v) < 0) { v.left = true; continue; }
+    if (v.dead && v.riders.length) {
+      // shot to pieces with the gang inside: they tumble out
+      for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-12, 12); e.y = v.y + rr(-12, 12); hurtAlly(e, 9999, rr(-1, 1), rr(-1, 1)); }
+      v.riders.length = 0; continue;
+    }
+    if (!v.riders.length || v.driver === 'ai') continue;
+    v.waitT += dt;
+    // off they go: full, nobody else on the way, or waited long enough
+    if (v.riders.length >= v.seats || !(v.coming > 0) || v.waitT > 9) {
+      const H = GANG_HQ[GANG_DEFS.indexOf(v.gangCar.def)] || { x: v.x + 900, y: v.y };
+      v.driver = 'ai'; v.sleep = false; v.role = 'gangcar';
+      v.ai = { kind: 'goto', T: { x: H.x, y: H.y, near: 90 }, aggr: 0.85, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+      if (v.type === 'moto') v.rider = { shirt: v.riders[0].look.shirt, helmet: v.gangCar.def.cap };
+      v.honk = 0.4;
+    }
+  }
+  // a getaway ride that made it home (or far out of sight) is gone with its gang
+  for (const v of BRAWL.cars) {
+    if (v.left || v.driver !== 'ai' || !v.ai) continue;
+    if (v.ai.arrived || (dist(v.x, v.y, cam.x, cam.y) > 1400 && !inView(v.x, v.y, 60))) {
+      for (const e of v.riders) e.gone = true;
+      v.riders.length = 0; v.left = true;
+      const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
+    }
+  }
+}
+
+/* ---------- per-frame update ---------- */
+function brawlUpdate(dt) {
+  if (!BRAWL.on || G.state === 'title' || !P.active) return;
+  BRAWL.t += dt;
+  for (const c of BRAWL.crews) {
+    // down to a handful: run for the cars
+    if (!c.flee && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
+      c.flee = true;
+      const e = brawlLive(c)[0]; if (e) say(e, 'brawlFlee', true);
+      if (brawlLive(c).length) toast('Băng ' + c.def.name + ' đang tháo chạy lên xe!', 3);
+      for (const m of c.members) m.thinkT = 0;
+    }
+  }
+  brawlCarsUpdate(dt);
+  for (const v of BRAWL.convoy) {
+    if (v.troop > 0) {
+      if (vehicles.indexOf(v) < 0) { v.troop = 0; continue; }
+      v.callT += dt;
+      if (v.dead || v.ai.arrived || v.callT > 45 || dist(v.x, v.y, BRAWL.x, BRAWL.y) < 160) unloadTroops(v);
+    }
+  }
+  // over: every gang member down, gone or driven off
+  const left = BRAWL.crews.some(c => GANG.crews.includes(c) && c.members.some(e => !e.gone && e.state !== 'down'));
+  if (!left && BRAWL.t > 2) endBrawl(true);
+}
+function endBrawl(natural) {
+  if (!BRAWL.on) return;
+  BRAWL.on = false;
+  if (natural) {
+    if (BRAWL.called) { const pay = 300000; G.money += pay; bigMsg('ĐÃ DẸP LOẠN', 'Đại chiến băng đảng đã bị dập tắt · thưởng ' + fmtMoney(pay), 'good', 3.6); sfxSuccess(); }
+    else bigMsg('ĐẠI CHIẾN KẾT THÚC', 'Các băng đã tan tác hoặc bỏ chạy', 'good', 3);
+    const s = soldiers.find(e => e.riot && e.state !== 'down') || raiders.find(e => e.riot && e.state !== 'down'); if (s) say(s, 'riotWin', true);
+  } else {
+    // stopped from the menu: everyone simply goes home
+    for (const c of BRAWL.crews) for (const e of c.members) e.gone = true;
+    for (const v of BRAWL.cars.concat(BRAWL.convoy)) { const k = vehicles.indexOf(v); if (k >= 0 && v !== P.car) removeVehicle(k); }
+    toast('Đã dừng đại chiến băng đảng', 2.5);
+  }
+  // the troops head off; the cars left behind become ordinary cars
+  for (const e of soldiers) if (e.riot) { e.riot = false; e.kind = 'leaver'; e.post = null; e.state = 'leave'; e.thinkT = 0; }
+  for (const e of raiders) if (e.riot) { e.riot = false; e.kind = 'leaver'; e.state = 'leave'; }
+  for (const v of BRAWL.cars.concat(BRAWL.convoy)) { v.keep = false; if (v.driver !== 'player') { v.siren = false; if (v.role !== 'player') v.role = 'loose'; } }
+  BRAWL.crews.length = 0; BRAWL.cars.length = 0; BRAWL.convoy.length = 0;
+  if (G.waypoint && G.waypoint.x === BRAWL.x && G.waypoint.y === BRAWL.y) G.waypoint = null;
+  updateBrawlLabel();
+}
+function clearBrawl() {
+  BRAWL.on = false; BRAWL.crews.length = 0; BRAWL.cars.length = 0; BRAWL.convoy.length = 0; BRAWL.called = false;
+  updateBrawlLabel();
+}
+function brawlPlayerKill(e) {
+  BRAWL.kills++;
+  G.money += 10000; floatText(e.x, e.y - 14, '+' + fmtMoney(10000), '#ffd34d');
+}
+function updateBrawlLabel() {
+  const b = document.getElementById('pBrawl'), c = document.getElementById('pTroops');
+  if (b) b.textContent = BRAWL.on ? 'DỪNG ĐẠI CHIẾN BĂNG ĐẢNG' : 'ĐẠI CHIẾN BĂNG ĐẢNG';
+  if (c) { c.hidden = !BRAWL.on || BRAWL.called; }
+}
+// the objective panel while the war is on
+function brawlObjective() {
+  const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + brawlLive(c).length + '</b>');
+  const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
+  const sub = !BRAWL.called ? (IN.touch ? 'P → GỌI QUÂN ĐỘI DẸP LOẠN' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
+    : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
+  return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
+}
+document.getElementById('pBrawl').addEventListener('click', () => {
+  sfxClick();
+  if (BRAWL.on) endBrawl(false);
+  else if (!startBrawl()) { toast(ZG.on ? 'Đang có Đêm Zombie, chưa đánh được' : G.mission ? 'Làm xong việc đang nhận đã' : 'Chưa bắt đầu được', 2.5); return; }
+  closePause();
+});
+document.getElementById('pTroops').addEventListener('click', () => { sfxClick(); callTroops(); closePause(); });
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -10179,6 +10533,7 @@ function hudUpdate(dt) {
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
     else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + zevGoal() + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
   } else if (m) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', m.obj); setText(EL.objSub, 'objS', m.sub || ''); }
+  else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
   const [h, warn] = computeHint();
@@ -10200,7 +10555,9 @@ function hudUpdate(dt) {
 // mouse: down = shooting, aim = right button held, drag = button held without a locked pointer
 // (moving turns the camera), pend = left button just pressed, not yet known to be a click or a drag
 const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
-let LOCK_OK = true, LOCK_INTENT = false;
+// LOCK_OK turns off only when locking fails again and again on a direct click (a page that
+// cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
+let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
 function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
@@ -10243,9 +10600,11 @@ window.addEventListener('keydown', e => {
       else if (k === 'j') joinOnlineRace();
       else if (k === 'g') teamAction();
       else if (k === 'b') placeBarricade();
+      else if (k === 'k') { if (BRAWL.on && !BRAWL.called) callTroops(); else if (BRAWL.on) toast('Quân đội và công an đã được gọi', 2); }
       else if (k === 'v' || k === 'c') cycleCamera();
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
-    else if (G.state === 'pause' && (k === 'p' || k === 'escape')) closePause();
+    // the Esc that freed the mouse also opened the menu: that same key press must not close it again
+    else if (G.state === 'pause' && (k === 'p' || k === 'escape') && performance.now() - PAUSE_AT > 500) closePause();
     else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
@@ -10257,14 +10616,19 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { IN.keys.delete(e.key.toLowerCase()); IN.codes.delete(e.code || ''); });
 window.addEventListener('blur', () => releaseInputs());
 // mouse: click the street to steer the camera with the mouse (pointer lock); without a lock, drag to look
-function lockMouse() { if (!LOCK_OK || IN.touch || CAM.locked || !cv.requestPointerLock) return; LOCK_INTENT = true; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { LOCK_OK = false; LOCK_INTENT = false; }); } catch (err) { LOCK_OK = false; LOCK_INTENT = false; } }
+function lockFailed(byClick) { LOCK_INTENT = false; if (byClick && ++LOCK_FAILS >= 3) LOCK_OK = false; }
+function lockMouse(byClick) {
+  if (!LOCK_OK || IN.touch || CAM.locked || !cv.requestPointerLock) return;
+  LOCK_INTENT = true;
+  try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => lockFailed(byClick)); } catch (err) { lockFailed(byClick); }
+}
 cv.addEventListener('mousedown', e => {
   if (IN.touch || G.state !== 'play') return;
   e.preventDefault();
   const M = IN.mouse;
   M.lx = M.sx = e.clientX; M.ly = M.sy = e.clientY; M.t = performance.now();
   // the click that takes the mouse for looking around does not shoot
-  if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(); if (e.button === 2) M.aim = true; return; }
+  if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(true); if (e.button === 2) M.aim = true; return; }
   if (e.button === 2) { M.aim = true; M.drag = !CAM.locked; }
   else if (e.button === 0) {
     if (CAM.locked || M.aim) M.down = true;
@@ -10288,10 +10652,10 @@ window.addEventListener('mousemove', e => {
   }
 });
 document.addEventListener('pointerlockchange', () => {
-  const was = CAM.locked; CAM.locked = document.pointerLockElement === cv; if (CAM.locked) CAM.wantLock = true;
-  if (!CAM.locked) { IN.mouse.down = IN.mouse.aim = IN.mouse.pend = false; if (was && LOCK_INTENT && G.state === 'play') openPause(); }
+  const was = CAM.locked; CAM.locked = document.pointerLockElement === cv; if (CAM.locked) { CAM.wantLock = true; LOCK_FAILS = 0; }
+  if (!CAM.locked) { IN.mouse.down = IN.mouse.aim = IN.mouse.pend = false; if (was && LOCK_INTENT && G.state === 'play') { openPause(); PAUSE_AT = performance.now(); } }
 });
-document.addEventListener('pointerlockerror', () => { LOCK_OK = false; LOCK_INTENT = false; });
+document.addEventListener('pointerlockerror', () => { LOCK_INTENT = false; });
 let wheelT = 0;
 cv.addEventListener('wheel', e => { if (G.state !== 'play') return; e.preventDefault(); const t = performance.now(); if (t - wheelT < 160 || Math.abs(e.deltaY) < 4) return; wheelT = t; cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -10349,7 +10713,8 @@ if (LOWEND) document.body.classList.add('touch');
 window.addEventListener('touchstart', () => { if (!document.body.classList.contains('touch') || !IN.touch) { setTouchMode(); if (G.state !== 'title') EL.touch.hidden = false; fillKeys(); } }, { passive: true });
 
 /* ---------------- screens ---------------- */
-function showScreen(id, on) { $(id).hidden = !on; }
+// a closed menu must not keep the keyboard focus (Space or Enter would press its hidden buttons)
+function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.activeElement)) document.activeElement.blur(); el.hidden = !on; }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
@@ -10376,13 +10741,20 @@ function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
-  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0);
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on);
+  updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
-function relock() { if (CAM.wantLock && !IN.touch) lockMouse(); }
+// back to the game from a menu: take the mouse again; if the browser says no (right after Esc it
+// often does), the next click on the street takes it, and the hint says so
+function relock() {
+  if (!CAM.wantLock || IN.touch || CAM.locked) return;
+  lockMouse(false);
+  setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
+}
 function closePause() { if (G.state !== 'pause') return; showScreen('pause', false); G.state = 'play'; relock(); }
 function openMap() {
   if (G.state !== 'play') return;

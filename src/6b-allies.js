@@ -173,6 +173,12 @@ function allyFoes(e) {
   const out = [];
   for (const z of zombies) if (z.state !== 'dead') out.push(z);
   if (e.kind === 'mate' && !e.mil && G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
+  // the base by day: guards go for the intruder (in a car: the car), the team fires back
+  if (ARMY.hostile) {
+    if (e.post && !e.riot && P.active && !G.over && P.downT <= 0) out.push(P.car || P);
+    if (e.kind === 'mate') for (const s of soldiers) if (s.post && !s.riot && s.state !== 'down' && !(s.z > 0)) out.push(s);
+  }
+  brawlFoesForAlly(e, out);
   // a gang that has turned on the player
   for (const g of gangers) if (g.state !== 'down' && gangHostile(g)) out.push(g);
   return out;
@@ -242,9 +248,10 @@ function allyTake(e, g) {
 function allyFight(e, dt) {
   const t = e.tgt;
   GANG.shooter = e.kind === 'gang' ? e.crew : null;   // whose crew is firing (for gang wars)
-  if (!t || t.state === 'dead' || t.state === 'down' || t.gone || (t === P && !playerTargetable())) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
+  if (!t || t.state === 'dead' || t.state === 'down' || t.gone || t.dead || (t === P && !playerTargetable()) || (t.circles && t !== P.car)) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
   const w = e.weapon === 'fist' ? ALLY_FIST : WEAP[e.weapon], d = dist(e.x, e.y, t.x, t.y), ang = Math.atan2(t.y - e.y, t.x - e.x);
-  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : 'ally';
+  const atPlayer = t === P || t === P.car || mates.includes(t);
+  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : atPlayer ? 'army' : 'ally';
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
@@ -270,9 +277,11 @@ function allyFight(e, dt) {
       // (like the police on foot), so a gunfight can be fought back
       // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
       // the police on foot, so a gunfight lasts a while and the player can fight back
-      const street = (e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind]);
-      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (t === P ? 0.2 : 0.3) }) : w, owner, e.z);
-      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? 2.5 : 1) * rr(1, 1.35);
+      const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
+      // the big gang war: heavier, quicker fire between gangs, troops and police
+      const brawl = street && (e.crew && e.crew.brawl || e.riot);
+      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : e.riot ? 0.8 : brawl ? (t.riot ? 0.25 : 0.45) : 0.3) }) : w, owner, e.z);
+      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
       if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     }
   } else if (e.z <= 0) {
@@ -381,7 +390,7 @@ function allyStep(e, dt) {
   if (e.state === 'fight') e.calmT = 0;
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
-    case 'hang': case 'hunt': case 'raid': gangMove(e, dt); break;
+    case 'hang': case 'hunt': case 'raid': case 'flee': gangMove(e, dt); break;
     case 'arm': case 'heal': {
       const g = e.goal;
       if (!g || (g.t > 0 && !ARMORIES.includes(g)) || (g.drop && g.life <= 0) || (!ARMORIES.includes(g) && ITEMS.indexOf(g) < 0)) { e.thinkT = 0; e.goal = null; break; }
@@ -420,9 +429,62 @@ const POSTS = [];
   POSTS.push({ x: B.gx - B.gw - 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'rifle' }, { x: B.gx + B.gw + 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'smg' });
   POSTS.push({ x: -1150, y: 4420, a: 0, weapon: 'rifle', route: [{ x: -1150, y: 4420 }, { x: -940, y: 4420 }, { x: -940, y: 4680 }, { x: -1100, y: 4680 }] });
   POSTS.push({ x: -820, y: 4600, a: 0, weapon: 'shotgun', route: [{ x: -820, y: 4600 }, { x: -820, y: 4300 }, { x: -1000, y: 4280 }, { x: -1000, y: 4560 }] });
+  POSTS.push({ x: -1100, y: 4160, a: 0, weapon: 'smg', route: [{ x: -1100, y: 4160 }, { x: -1100, y: 4385 }, { x: -1272, y: 4390 }, { x: -1272, y: 4270 }] });
+  POSTS.push({ x: -790, y: 4180, a: 0, weapon: 'rifle', route: [{ x: -790, y: 4180 }, { x: -790, y: 4640 }, { x: -900, y: 4640 }, { x: -900, y: 4540 }] });
+  // sentries: barracks doors, the command post, the helipad, the armory, the trucks, the gate
+  const S = (x, y, a, w) => POSTS.push({ x, y, a, weapon: w || 'rifle' });
+  S(-1180, 4258, Math.PI / 2); S(-1180, 4378, Math.PI / 2, 'smg'); S(-860, 4268, Math.PI / 2); S(-925, 4268, Math.PI / 2, 'shotgun');
+  S(-800, 4450, 0); S(-960, 4450, Math.PI); S(-950, 4560, 0, 'smg'); S(-1150, 4505, 0); S(-1150, 4590, 0, 'shotgun');
+  S(-1000, 4375, Math.PI); S(-1270, 4480, Math.PI); S(-800, 4330, 0, 'smg');
+  S(B.gx - 22, B.y1 - 84, Math.PI / 2); S(B.gx + 22, B.y1 - 84, Math.PI / 2, 'smg');
+  for (let k = POSTS.length - 1; k >= 0; k--) if (!POSTS[k].z && (solidAt(POSTS[k].x, POSTS[k].y) || circAt(POSTS[k].x, POSTS[k].y, 6))) POSTS.splice(k, 1);
   for (const p of POSTS) { p.refillT = 0; p.who = null; }
 }
-const ARMY = { near: false, reinfT: 0 };
+const ARMY = { near: false, reinfT: 0, hostile: false, inT: 0, grace: 3, warned: false, leftT: 0, wasSafe: false, safeSaid: false };
+/* The base is its own world. By day it is off limits: walk or drive in and the soldiers warn you,
+   then open fire until you are well outside. At night (and on Zombie Night) it is a shelter:
+   zombies do not go after anyone inside and the soldiers leave you alone until morning. */
+const baseSafe = () => ZG.on || isNightClock();
+const sheltered = (x, y) => baseSafe() && inBase(x, y, 30);
+function armyUpdate(dt) {
+  const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y;
+  const inside = P.active && !G.over && P.downT <= 0 && inBase(px, py, 4);
+  if (G.over || !P.active) { ARMY.hostile = false; ARMY.inT = 0; }
+  if (baseSafe()) {
+    if (ARMY.hostile) { ARMY.hostile = false; toast('Trời tối: lính thôi truy đuổi, căn cứ mở cửa che chở', 3); }
+    ARMY.inT = 0; ARMY.wasSafe = inside;
+    if (inside && !ARMY.safeSaid) { ARMY.safeSaid = true; toast('Căn cứ quân đội: anh được che chở khỏi zombie tới sáng', 3.5); }
+    if (!inside) ARMY.safeSaid = false;
+    return;
+  }
+  ARMY.safeSaid = false;
+  if (inside) {
+    // morning came while sheltering: time to leave; walking in by day: one warning
+    if (ARMY.inT === 0) {
+      ARMY.grace = ARMY.wasSafe ? 30 : 3; ARMY.warned = false;
+      if (ARMY.wasSafe) bigMsg('TRỜI SÁNG RỒI', 'Rời căn cứ quân đội trong 30 giây', 'bad', 3);
+    }
+    ARMY.wasSafe = false;
+    ARMY.inT += dt; ARMY.leftT = 0;
+    if (!ARMY.hostile && !ARMY.warned) {
+      ARMY.warned = true;
+      const s = soldiers.find(e => e.post && e.state !== 'down');
+      if (s) say(s, 'Khu quân sự! Ra ngoài ngay!', true);
+      if (ARMY.grace < 10) toast('Khu quân sự cấm vào ban ngày · ra ngay kẻo bị bắn!', 3);
+    }
+    if (!ARMY.hostile && ARMY.inT > ARMY.grace) {
+      ARMY.hostile = true;
+      for (const e of soldiers) if (e.post) { e.thinkT = 0; }
+      const s = soldiers.find(e => e.post && e.state !== 'down'); if (s) say(s, 'Kẻ xâm nhập! Bắn!', true);
+    }
+  } else {
+    ARMY.inT = 0; ARMY.wasSafe = false;
+    if (ARMY.hostile) {
+      ARMY.leftT += dt * (inBase(px, py, 220) ? 0.3 : 1);
+      if (ARMY.leftT > 6) { ARMY.hostile = false; toast('Lính quân đội đã thôi truy đuổi', 2.5); for (const e of soldiers) if (e.post) e.thinkT = 0; }
+    }
+  }
+}
 function spawnSoldier(x, y, o) {
   const s = makeAlly('soldier', x, y, SOLDIER_LOOK(), Object.assign({ hp: 160, max: 160, inf: true, spd: 118, mil: true }, o));
   allyGive(s, o && o.weapon || 'rifle');
@@ -433,7 +495,7 @@ function garrisonUpdate(dt) {
   if (d > 3400 && ARMY.near) {
     // far away: the base goes quiet (the garrison is rebuilt when the player comes back)
     ARMY.near = false;
-    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post) soldiers.splice(k, 1);
+    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post && !soldiers[k].riot) soldiers.splice(k, 1);
     for (const p of POSTS) { p.who = null; p.refillT = 0; }
   }
   if (d < 2800) ARMY.near = true;
@@ -465,6 +527,7 @@ function sendReinforcements() {
 function alliesUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
   armoryPlayer(dt);
+  armyUpdate(dt);
   garrisonUpdate(dt);
   matesCar(dt);
   for (let k = mates.length - 1; k >= 0; k--) {
@@ -521,7 +584,7 @@ function zombieAllyTarget(z, bd) {
   // the closest ally the zombie would rather bite than its current pick
   let best = null;
   for (const list of [mates, soldiers, gangers, raiders]) for (const e of list) {
-    if (e.state === 'down' || e.inCar || e.z > 0 || e.gone) continue;
+    if (e.state === 'down' || e.inCar || e.z > 0 || e.gone || sheltered(e.x, e.y)) continue;
     const d = dist(z.x, z.y, e.x, e.y); if (d < bd) { bd = d; best = e; }
   }
   return best ? { t: best, d: bd } : null;

@@ -135,7 +135,7 @@ const { openGame, checker } = require('./lib');
   c.check('đồng đội gục, đứng cạnh thì đỡ dậy được', r.down && r.revived);
   c.check('thương đâm tới tầm xa hơn nắm đấm', r.spear);
   c.check('súng trường bắn trúng ở xa 500', r.rifle);
-  c.check('căn cứ quân đội có lính gác, có lính trên tháp canh', r.garrison === 8 && r.towers === 4, { garrison: r.garrison, towers: r.towers });
+  c.check('căn cứ quân đội có lính gác, có lính trên tháp canh', r.garrison === 24 && r.towers === 4, { garrison: r.garrison, towers: r.towers });
   c.check('lính trên tháp canh bắn zombie bên ngoài tường', r.towerKill);
   c.check('Đêm Zombie: quân đội gửi lính tới yểm trợ mỗi đợt', r.escort >= 2, { escort: r.escort });
   c.check('đi bộ từ căn cứ qua cầu vào thành phố', r.baseToCity.d < 60, r.baseToCity);

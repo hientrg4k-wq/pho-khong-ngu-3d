@@ -181,7 +181,7 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
     const ca = Math.cos(v.a), sa = Math.sin(v.a);
     for (const o of v.circles.offs) test('veh', v, v.x + ca * o, v.y + sa * o, v.circles.r);
   }
-  if ((owner === 'cop' || owner === 'gang') && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
+  if ((owner === 'cop' || owner === 'gang' || owner === 'army') && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
   if (owner === 'player' && NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down) test('remote', r, r.x, r.y, 7);
   return best;
 }
@@ -488,7 +488,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
 }
 function zombieValidTarget(t) {
   if (!t) return false;
-  if (t === P) return P.active && !G.over;
+  if (t === P) return P.active && !G.over && !sheltered(P.x, P.y);
   if (t.ally) return t.state !== 'down' && !t.inCar && !t.gone && (mates.includes(t) || soldiers.includes(t) || gangers.includes(t) || raiders.includes(t));
   return t.state !== 'down' && !t.infected && peds.indexOf(t) >= 0;
 }
@@ -498,7 +498,7 @@ function pickZombieTarget(z) {
   // are a tempting detour.
   let best = null, bd = 450;
   const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
-  if (P.active && !G.over && knows) { bd = Math.min(450, dp * 0.55); best = P; }
+  if (P.active && !G.over && knows && !sheltered(P.x, P.y)) { bd = Math.min(450, dp * 0.55); best = P; }
   for (const p of peds) { if (p.state === 'down' || p.infected || p.role === 'customer') continue; const d = dist(z.x, z.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
   const a = zombieAllyTarget(z, bd); if (a) best = a.t;
   return best;

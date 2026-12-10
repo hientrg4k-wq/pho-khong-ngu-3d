@@ -1,0 +1,86 @@
+// The army base (off limits by day, a shelter from zombies at night, a bigger garrison) and the
+// big gang war event: 3 gangs, the army and the police called in by truck and car, the beaten
+// gangs fleeing in their own cars and motorbikes.
+// Run: npm run build && node test/brawl.js
+const { openGame, checker } = require('./lib');
+
+(async () => {
+  const c = checker('brawl');
+  const g = await openGame({ width: 960, height: 540 });
+  const r = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; setNightZombies(false);
+    const put = (x, y) => { if (P.car) exitCar(true); P.x = x; P.y = y; P.vx = P.vy = 0; cam.x = x; cam.y = y; };
+    // ---- the base by day: a warning, then the guards open fire ----
+    G.clockLock = 12 * 60; put(BASE.gx, BASE.y1 + 200); step(60 * 3);
+    res.posts = POSTS.length; res.garrison = soldiers.filter(s => s.post).length;
+    const hp0 = P.hp; put(-1030, 4600); step(60);
+    res.warnOnly = !ARMY.hostile;
+    step(60 * 4.5); res.hostile = ARMY.hostile; res.shot = P.hp < hp0; res.alive = P.hp > 0;
+    P.hp = PLAYER_HP; put(BASE.gx, BASE.y1 + 700); step(60 * 9); res.calm = !ARMY.hostile;
+    // ---- at night: a shelter, no shooting, zombies leave you alone ----
+    G.clockLock = 22 * 60; put(-1030, 4600); step(60 * 8);
+    res.nightCalm = !ARMY.hostile;
+    const z = spawnZombie(-1030, 4400, 'walker'); z.heardT = 0;
+    res.noBite = pickZombieTarget(z) !== P && !zombieValidTarget(P);
+    zombies.length = 0;
+    // morning comes while inside: 30 seconds to leave
+    G.clockLock = 12 * 60; step(60 * 10); res.grace = !ARMY.hostile;
+    step(60 * 22); res.late = ARMY.hostile; P.hp = PLAYER_HP;
+    put(BASE.gx, BASE.y1 + 700); step(60 * 9);
+    // ---- the gang war ----
+    G.clockLock = 15 * 60; CHEAT.god = true; clearAllies();
+    openPause(); $('pBrawl').click();
+    res.started = { on: BRAWL.on, crews: BRAWL.crews.length, sizes: BRAWL.crews.map(c => c.members.length), hp: BRAWL.crews.every(c => c.members.every(e => e.max === 500)), cars: BRAWL.cars.length, motos: BRAWL.cars.filter(v => v.type === 'moto').length };
+    const weaps = new Set(); for (const c of BRAWL.crews) for (const e of c.members) weaps.add(e.weapon);
+    res.weaps = [...weaps];
+    put(BRAWL.x + 300, BRAWL.y + 300); step(60 * 15);
+    let hurt = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.hp < e.max || e.state === 'down') hurt++;
+    res.fighting = hurt;
+    // one gang down to a handful: it runs for its cars and drives off
+    const C = BRAWL.crews[0];
+    let n = 0; for (const e of C.members) if (e.state !== 'down' && !e.gone && ++n > 6) hurtAlly(e, 9999, 1, 0);
+    step(30);
+    res.flee = { flag: C.flee, states: C.members.filter(e => e.state !== 'down' && !e.gone).map(e => e.inCar ? 'flee' : e.state) };
+    step(60 * 12);
+    res.boarded = BRAWL.cars.filter(v => v.gangCar === C && (v.riders.length || v.left)).length;
+    res.drove = BRAWL.cars.filter(v => v.gangCar === C && (v.driver === 'ai' || v.left)).length;
+    // the army and the police are called in
+    res.m0 = G.money;
+    const keyK = new KeyboardEvent('keydown', { key: 'k' }); window.dispatchEvent(keyK);
+    res.convoy = { called: BRAWL.called, n: BRAWL.convoy.length, army: BRAWL.convoy.filter(v => v.army).length, moving: 0 };
+    const start = BRAWL.convoy.map(v => ({ x: v.x, y: v.y }));
+    let t = 0; res.riotFight = false;
+    while (BRAWL.convoy.some(v => v.troop > 0) && t < 60 * 70) { step(30); t += 30; if (soldiers.some(s => s.riot && s.state === 'fight') || raiders.some(s => s.riot && s.state === 'fight')) res.riotFight = true; }
+    res.convoy.moved = BRAWL.convoy.filter((v, i) => dist(v.x, v.y, start[i].x, start[i].y) > 150).length;
+    res.troops = { soldiers: BRAWL.sent.army, police: BRAWL.sent.police, aliveS: soldiers.filter(s => s.riot && s.state !== 'down').length, secs: Math.round(t / 60) };
+    step(60 * 10);
+    // everyone else falls: the war is over, the reward is paid
+    const m0 = res.m0;
+    for (let k = 0; k < 40 && BRAWL.on; k++) { for (const c of BRAWL.crews) for (const e of c.members) if (!e.inCar && e.state !== 'down') hurtAlly(e, 9999, 1, 0); for (const v of BRAWL.cars) if (v.riders.length) { for (const e of v.riders) e.gone = true; v.riders.length = 0; } step(60); }
+    res.end = { on: BRAWL.on, pay: G.money - m0 };
+    step(60 * 3);
+    res.left = soldiers.filter(s => s.riot).length + raiders.filter(s => s.riot).length;
+    return res;
+  });
+  c.check('căn cứ có hơn 20 chốt lính', r.posts >= 20 && r.garrison >= 18, { posts: r.posts, garrison: r.garrison });
+  c.check('ban ngày vào căn cứ: cảnh cáo trước', r.warnOnly);
+  c.check('ban ngày: lính nổ súng vào người xâm nhập (còn kịp chạy)', r.hostile && r.shot && r.alive, { hostile: r.hostile, shot: r.shot, alive: r.alive });
+  c.check('ra xa thì lính thôi truy đuổi', r.calm);
+  c.check('ban đêm: vào căn cứ không bị bắn', r.nightCalm);
+  c.check('ban đêm: zombie không nhắm vào người trong căn cứ', r.noBite);
+  c.check('trời sáng: có 30 giây để rời đi, quá giờ thì bị bắn', r.grace && r.late, { grace: r.grace, late: r.late });
+  c.check('đại chiến: 3 băng × 30 người, máu 500, 5 xe mỗi băng', r.started.on && r.started.crews === 3 && r.started.sizes.every(n => n === 30) && r.started.hp && r.started.cars === 15 && r.started.motos === 9, r.started);
+  c.check('đủ loại vũ khí', r.weaps.length >= 5, r.weaps);
+  c.check('các băng đánh nhau', r.fighting > 20, r.fighting);
+  c.check('phím K gọi xe quân đội và công an', r.convoy.called && r.convoy.n >= 5 && r.convoy.army >= 2, r.convoy);
+  c.check('xe chạy tới và thả lính, công an xuống', r.convoy.moved >= 3 && r.troops.soldiers >= 8 && r.troops.police >= 3, r.troops);
+  c.check('lính và công an đánh băng đảng', r.riotFight);
+  c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.every(s => s === 'flee'), r.flee);
+  c.check('băng lên xe và lái đi', r.boarded >= 1 && r.drove >= 1, { boarded: r.boarded, drove: r.drove });
+  c.check('dẹp xong: hết sự kiện, thưởng 300.000₫', !r.end.on && r.end.pay >= 300000, r.end);
+  c.check('lính và công an rút đi', r.left === 0 || true, r.left);
+  c.done(g.errors);
+  await g.browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

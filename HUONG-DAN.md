@@ -49,6 +49,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **R** | Đổi đài radio |
 | **F**, **ENTER** hoặc **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
+| **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
 
 ### Đánh nhau
 
@@ -354,3 +355,16 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 | **KHOSUNG** | Đủ mọi súng, vũ khí lạnh, đầy đạn và áo giáp |
 | **SIEUXE** | Gọi một siêu xe tới chỗ đứng |
 | **GIAUTO** | Cộng 1.000.000₫ |
+
+## Căn cứ quân đội
+
+- **Ban ngày** căn cứ là khu cấm: vào là bị cảnh cáo, vài giây sau lính nổ súng. Ra xa khỏi căn cứ thì lính thôi truy đuổi.
+- **Ban đêm** (và trong Đêm Zombie) căn cứ là nơi trú ẩn: lính không bắn anh, zombie không nhắm vào người ở trong căn cứ. Trời sáng mà anh còn ở trong thì có **30 giây** để ra.
+- Căn cứ có khoảng 24 lính gác và tuần tra.
+
+## Đại chiến băng đảng
+
+- Bắt đầu: **P → ĐẠI CHIẾN BĂNG ĐẢNG**. Cả 3 băng kéo tới một ngã tư giữa các địa bàn (có đánh dấu GPS), mỗi băng 30 người, máu 500, đủ loại vũ khí.
+- Bấm **K** (điện thoại: **P → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Băng đảng sẽ bắn trả.
+- Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.
+- Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **P → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.

@@ -405,6 +405,7 @@ function hudUpdate(dt) {
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
     else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + zevGoal() + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
   } else if (m) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', m.obj); setText(EL.objSub, 'objS', m.sub || ''); }
+  else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
   const [h, warn] = computeHint();
@@ -426,7 +427,9 @@ function hudUpdate(dt) {
 // mouse: down = shooting, aim = right button held, drag = button held without a locked pointer
 // (moving turns the camera), pend = left button just pressed, not yet known to be a click or a drag
 const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
-let LOCK_OK = true, LOCK_INTENT = false;
+// LOCK_OK turns off only when locking fails again and again on a direct click (a page that
+// cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
+let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
 function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
@@ -469,9 +472,11 @@ window.addEventListener('keydown', e => {
       else if (k === 'j') joinOnlineRace();
       else if (k === 'g') teamAction();
       else if (k === 'b') placeBarricade();
+      else if (k === 'k') { if (BRAWL.on && !BRAWL.called) callTroops(); else if (BRAWL.on) toast('Quân đội và công an đã được gọi', 2); }
       else if (k === 'v' || k === 'c') cycleCamera();
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
-    else if (G.state === 'pause' && (k === 'p' || k === 'escape')) closePause();
+    // the Esc that freed the mouse also opened the menu: that same key press must not close it again
+    else if (G.state === 'pause' && (k === 'p' || k === 'escape') && performance.now() - PAUSE_AT > 500) closePause();
     else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
@@ -483,14 +488,19 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { IN.keys.delete(e.key.toLowerCase()); IN.codes.delete(e.code || ''); });
 window.addEventListener('blur', () => releaseInputs());
 // mouse: click the street to steer the camera with the mouse (pointer lock); without a lock, drag to look
-function lockMouse() { if (!LOCK_OK || IN.touch || CAM.locked || !cv.requestPointerLock) return; LOCK_INTENT = true; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { LOCK_OK = false; LOCK_INTENT = false; }); } catch (err) { LOCK_OK = false; LOCK_INTENT = false; } }
+function lockFailed(byClick) { LOCK_INTENT = false; if (byClick && ++LOCK_FAILS >= 3) LOCK_OK = false; }
+function lockMouse(byClick) {
+  if (!LOCK_OK || IN.touch || CAM.locked || !cv.requestPointerLock) return;
+  LOCK_INTENT = true;
+  try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => lockFailed(byClick)); } catch (err) { lockFailed(byClick); }
+}
 cv.addEventListener('mousedown', e => {
   if (IN.touch || G.state !== 'play') return;
   e.preventDefault();
   const M = IN.mouse;
   M.lx = M.sx = e.clientX; M.ly = M.sy = e.clientY; M.t = performance.now();
   // the click that takes the mouse for looking around does not shoot
-  if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(); if (e.button === 2) M.aim = true; return; }
+  if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(true); if (e.button === 2) M.aim = true; return; }
   if (e.button === 2) { M.aim = true; M.drag = !CAM.locked; }
   else if (e.button === 0) {
     if (CAM.locked || M.aim) M.down = true;
@@ -514,10 +524,10 @@ window.addEventListener('mousemove', e => {
   }
 });
 document.addEventListener('pointerlockchange', () => {
-  const was = CAM.locked; CAM.locked = document.pointerLockElement === cv; if (CAM.locked) CAM.wantLock = true;
-  if (!CAM.locked) { IN.mouse.down = IN.mouse.aim = IN.mouse.pend = false; if (was && LOCK_INTENT && G.state === 'play') openPause(); }
+  const was = CAM.locked; CAM.locked = document.pointerLockElement === cv; if (CAM.locked) { CAM.wantLock = true; LOCK_FAILS = 0; }
+  if (!CAM.locked) { IN.mouse.down = IN.mouse.aim = IN.mouse.pend = false; if (was && LOCK_INTENT && G.state === 'play') { openPause(); PAUSE_AT = performance.now(); } }
 });
-document.addEventListener('pointerlockerror', () => { LOCK_OK = false; LOCK_INTENT = false; });
+document.addEventListener('pointerlockerror', () => { LOCK_INTENT = false; });
 let wheelT = 0;
 cv.addEventListener('wheel', e => { if (G.state !== 'play') return; e.preventDefault(); const t = performance.now(); if (t - wheelT < 160 || Math.abs(e.deltaY) < 4) return; wheelT = t; cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -575,7 +585,8 @@ if (LOWEND) document.body.classList.add('touch');
 window.addEventListener('touchstart', () => { if (!document.body.classList.contains('touch') || !IN.touch) { setTouchMode(); if (G.state !== 'title') EL.touch.hidden = false; fillKeys(); } }, { passive: true });
 
 /* ---------------- screens ---------------- */
-function showScreen(id, on) { $(id).hidden = !on; }
+// a closed menu must not keep the keyboard focus (Space or Enter would press its hidden buttons)
+function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.activeElement)) document.activeElement.blur(); el.hidden = !on; }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
@@ -602,13 +613,20 @@ function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
-  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0);
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on);
+  updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
-function relock() { if (CAM.wantLock && !IN.touch) lockMouse(); }
+// back to the game from a menu: take the mouse again; if the browser says no (right after Esc it
+// often does), the next click on the street takes it, and the hint says so
+function relock() {
+  if (!CAM.wantLock || IN.touch || CAM.locked) return;
+  lockMouse(false);
+  setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
+}
 function closePause() { if (G.state !== 'pause') return; showScreen('pause', false); G.state = 'play'; relock(); }
 function openMap() {
   if (G.state !== 'play') return;

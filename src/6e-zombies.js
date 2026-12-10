@@ -16,6 +16,7 @@ const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
 function zevStart() {
   if (ZG.on || !P.active) return;
   if (G.mission) endMission(false, '', 0, true);
+  if (BRAWL.on) endBrawl(false);
   if (P.jack) P.jack = null;
   startZombieNight();
   document.body.classList.add('zmode');
@@ -46,6 +47,7 @@ function setNightZombies(on) {
 function updateNZLabel() { const b = document.getElementById('pZombie'); if (b) { b.textContent = 'ZOMBIE BAN ĐÊM: ' + (NZ.enabled ? 'BẬT' : 'TẮT'); b.setAttribute('aria-pressed', NZ.enabled ? 'true' : 'false'); } }
 // a gunshot: every zombie within earshot that has nothing better to do heads for it
 function zombieHear(x, y, r) {
+  if (sheltered(x, y)) return;
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, x, y) < r * r) { z.heardT = 9; z.hx = x + rr(-30, 30); z.hy = y + rr(-30, 30); z.tgtT = Math.min(z.tgtT, 0.2); }
 }
 function nightZombiesUpdate(dt) {
