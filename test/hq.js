@@ -17,7 +17,7 @@ const { openGame, checker } = require('./lib.js');
     document.getElementById('hqJoin').click();
     res.joined = G.gang === H.idx && P.look.shirt === H.def.shirt && G.money === 1000000 - HQ_JOIN;
     res.dans = mates.filter(m => m.gang === H.idx && m.capCol === H.def.cap).length;
-    P.hp = 40; P.armor = 0; document.getElementById('hqHeal').click(); res.heal = P.hp === 100 && P.armor >= 60;
+    P.hp = 40; P.armor = 0; document.getElementById('hqHeal').click(); res.heal = P.hp === PLAYER_HP && P.armor >= 60;
     P.ammo.pistol = 5; document.getElementById('hqAmmo').click(); res.ammo = P.ammo.pistol > 5;
     document.getElementById('hqHire').click(); res.hire = mates.length === 3;
     setStars(2); hqRender(); document.getElementById('hqHide').click(); res.hide = G.stars === 0;

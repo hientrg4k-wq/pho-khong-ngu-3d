@@ -10,7 +10,7 @@ const { openGame, checker, near } = require('./lib');
   // 1. looking around (not aiming) leaves the aim and the facing alone
   let r = await page.evaluate((N) => {
     for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
-    peds.length = 0; LOCK_OK = false;
+    peds.length = 0; LOCK_OK = false; HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
     P.x = START.x; P.y = START.y; P.vx = P.vy = 0; P.a = N; CAM.yaw = N; P.weapon = 'pistol'; P.ammo.pistol = 30; P.fireCD = 0;
     for (let i = 0; i < 5; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); }
     camLook(1.2, 0);
@@ -26,7 +26,7 @@ const { openGame, checker, near } = require('./lib');
     tracers.length = 0; IN.fire = true; update(1 / 60, 1 / 60); IN.fire = false;
     const first = tracers.length;
     let n = 1; while (!tracers.length && n < 30) { update(1 / 60, 1 / 60); n++; }
-    const t = tracers[0], dir = t ? Math.atan2(t.y1 - t.y0, t.x1 - t.x0) : null;
+    const t = tracers.find(q => dist(q.x0, q.y0, P.x, P.y) < 30), dir = t ? Math.atan2(t.y1 - t.y0, t.x1 - t.x0) : null;
     for (let i = 0; i < 20; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); }
     return { shotDir: dir, ammo: P.ammo.pistol, camYaw: CAM.yaw, low, first, frames: n, up: P.gunUp };
   });

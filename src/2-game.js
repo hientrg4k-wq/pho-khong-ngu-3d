@@ -341,6 +341,8 @@ function exhaustFx(v, dt) {
     sfxBackfire(bx, by);
   }
 }
+// the player's full health (the user asked for more: twice the old 100)
+const PLAYER_HP = 200;
 function hurtPlayer(d) {
   if (G.over || !P.active) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
@@ -488,6 +490,9 @@ function setStars(s) {
   if (s === 0) { for (const v of vehicles) if (v.role === 'police' && v.ai) v.ai.chase = false; G.bustT = 0; }
   G.stars = s;
 }
+// the police would rather take a criminal down than cuff them: only a 1-star suspect with no
+// weapon in hand is arrested; anyone else gets shot at (see copUpdate)
+function canBust() { return G.stars <= 1 && (!!P.car || P.weapon === 'fist'); }
 function updateWanted(dt) {
   if (G.crimeCD > 0) G.crimeCD -= dt;
   if (G.stars === 0 || G.over) { G.bustT = 0; return; }
@@ -510,7 +515,7 @@ function updateWanted(dt) {
   if (seen) G.seenT = 0; else G.seenT += dt;
   if (G.seenT > 6 + G.stars * 2.4) { setStars(0); toast('Đã cắt đuôi cảnh sát'); sfxCash(); return; }
   const psp = P.car ? P.car.speed : Math.hypot(P.vx, P.vy);
-  if (near && psp < (P.car ? 38 : 70)) G.bustT += dt; else G.bustT = Math.max(0, G.bustT - dt * 1.5);
+  if (canBust() && near && psp < (P.car ? 38 : 70)) G.bustT += dt; else G.bustT = Math.max(0, G.bustT - dt * 1.5);
   if (G.bustT > (P.car ? 2.2 : 1.1)) busted();
 }
 function heliUpdate(dt) {
@@ -548,7 +553,7 @@ function respawn() {
   const fee = Math.min(G.money, w ? 100000 : 150000); G.money -= fee;
   if (P.car) exitCar(true);
   const r = w ? RESPAWN.hospital : RESPAWN.police;
-  P.x = r.x; P.y = r.y; P.a = r.a; P.aimYaw = r.a; P.vx = P.vy = 0; P.hp = 100; P.downT = 0; CAM.yaw = r.a; CAM.userT = 0;
+  P.x = r.x; P.y = r.y; P.a = r.a; P.aimYaw = r.a; P.vx = P.vy = 0; P.hp = PLAYER_HP; P.downT = 0; CAM.yaw = r.a; CAM.userT = 0;
   const hadGuns = hasWeapons(); resetWeapons();
   setStars(0); G.bustT = 0; G.seenT = 0;
   if (G.heli) G.heli.leave = true;

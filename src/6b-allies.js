@@ -241,6 +241,7 @@ function allyTake(e, g) {
 /* ---------- acting on the decision ---------- */
 function allyFight(e, dt) {
   const t = e.tgt;
+  GANG.shooter = e.kind === 'gang' ? e.crew : null;   // whose crew is firing (for gang wars)
   if (!t || t.state === 'dead' || t.state === 'down' || t.gone || (t === P && !playerTargetable())) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
   const w = e.weapon === 'fist' ? ALLY_FIST : WEAP[e.weapon], d = dist(e.x, e.y, t.x, t.y), ang = Math.atan2(t.y - e.y, t.x - e.x);
   const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : 'ally';

@@ -144,6 +144,11 @@ function drawBigMap() {
   // armories: a green box with a gun mark
   for (const A of ARMORIES) { const ax = X(A.x), ay = Y(A.y), r = 6 * u; mapHit(ax, ay, r * 1.4, 'KHO VŨ KHÍ · lấy súng và đạn miễn phí'); c.fillStyle = '#4b5a32'; c.strokeStyle = '#c9f08a'; c.lineWidth = 1.6 * u; c.fillRect(ax - r, ay - r, r * 2, r * 2); c.strokeRect(ax - r, ay - r, r * 2, r * 2); c.fillStyle = '#e8f7c8'; c.fillRect(ax - r * 0.6, ay - r * 0.25, r * 1.2, r * 0.4); c.fillRect(ax - r * 0.55, ay, r * 0.3, r * 0.5); }
   for (const mt of mates) dot(mt.x, mt.y, '#5be38a', 4.5, mt.gang >= 0 ? 'Đàn em: ' + mt.name : 'Đồng đội: ' + mt.name);
+  // gang turfs (a tinted circle round each HQ) and the spots where two gangs fight
+  if (!zmode) {
+    for (const H of GANG_HQ) { const r = Math.abs(X(H.x + TURF_R) - X(H.x)); c.fillStyle = H.def.tag + '1f'; c.strokeStyle = H.def.tag + '80'; c.lineWidth = 1.5 * u; c.beginPath(); c.arc(X(H.x), Y(H.y), r, 0, TAU); c.fill(); c.stroke(); }
+    for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
+  }
   if (!zmode) for (const H of GANG_HQ) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (G.gang === H.idx ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
   c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';

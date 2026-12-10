@@ -51,7 +51,7 @@ const ITEMS = [];
 })();
 function fmtInt(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function takeItem(kind) {
-  if (kind === 'health') { if (P.hp >= 100) return false; P.hp = Math.min(100, P.hp + 50); toast('Hộp cứu thương · +50 máu'); sfxPickup(); return true; }
+  if (kind === 'health') { if (P.hp >= PLAYER_HP) return false; P.hp = Math.min(PLAYER_HP, P.hp + 80); toast('Hộp cứu thương · +80 máu'); sfxPickup(); return true; }
   if (kind === 'armor') { if (P.armor >= 100) return false; P.armor = 100; toast('Áo giáp · đỡ bớt sát thương'); sfxPickup(); return true; }
   if (kind === 'ammo') {
     let any = false;
@@ -208,7 +208,7 @@ function shoot(x, y, ang, w, owner, h) {
   }
   sfxGun(w === WEAP.shotgun ? 'shotgun' : w === WEAP.smg ? 'smg' : w === WEAP.rifle ? 'rifle' : 'pistol', x, y);
   panicAround(x, y, 420);
-  if (dist2(x, y, P.x, P.y) < 500 * 500) G.fightT = G.t + 8;   // keeps the action music going
+  if (owner === 'player' || owner === 'mate' || dist2(x, y, P.x, P.y) < 260 * 260) G.fightT = G.t + 6;   // keeps the action music going (fights the player is in)
   zombieHear(x, y, w === WEAP.shotgun || w === WEAP.rifle ? 1100 : 850);
 }
 // a hit on a body: a spray of drops thrown away from the shooter and a splash on the ground
@@ -458,7 +458,7 @@ function officerUpdate(o, dt) {
     navigate(o, car.x, car.y, 100, dt); return;
   }
   if (o.losT <= 0) { o.losT = 0.3; o.los = d < 420 && hasLOS(o.x, o.y, tx, ty); }
-  if (G.stars >= 2 && o.los && d < 300 && d > 24) {
+  if (!canBust() && o.los && d < 300 && d > 24) {
     o.state = 'shoot'; o.a = Math.atan2(ty - o.y, tx - o.x); o.vx *= 0.8; o.vy *= 0.8;
     if (o.fireCD <= 0) { o.fireCD = rr(0.65, 1.05); shoot(o.x, o.y, o.a + rr(-0.05, 0.05), WEAP_COP, 'cop'); }
   } else { o.state = 'run'; navigate(o, tx, ty, d < 40 ? 70 : 108, dt); }
@@ -628,7 +628,7 @@ function zombieModeUpdate(dt) {
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
     if (!isGun(P.weapon)) equipBest();
-    P.hp = Math.min(100, P.hp + 25);
+    P.hp = Math.min(PLAYER_HP, P.hp + 50);
     ZG.breakT = 7;
   }
   ZG.alive = alive;

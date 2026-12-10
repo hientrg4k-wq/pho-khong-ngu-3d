@@ -11,6 +11,7 @@ const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B']].map(([i, j, side], k) =
   const L = regAt(i, j).loop, mx = (L.x0 + L.x1) / 2;
   return { def: GANG_DEFS[k], idx: k, x: mx, y: side === 'T' ? L.y0 : L.y1, r: 40 };
 });
+gangWarsInit();
 const HQ_SAY = {
   hqHi: ['Chào đại ca!', 'Anh em mình đây!', 'Có việc gì cứ gọi!'],
   hqFoe: ['Người của băng khác kìa!', 'Dám vào khu bọn tao à?', 'Xử nó!'],
@@ -88,9 +89,9 @@ function joinGang(H) {
 }
 document.getElementById('hqJoin').addEventListener('click', () => { if (HQ.open) joinGang(HQ.open); });
 document.getElementById('hqHeal').addEventListener('click', () => {
-  if (P.hp >= 100 && P.armor >= 60) { toast('Anh đang khỏe, không cần hồi'); return; }
+  if (P.hp >= PLAYER_HP && P.armor >= 60) { toast('Anh đang khỏe, không cần hồi'); return; }
   if (!pay(HQ_HEAL)) return;
-  P.hp = 100; P.armor = Math.max(P.armor || 0, 60);
+  P.hp = PLAYER_HP; P.armor = Math.max(P.armor || 0, 60);
   for (const m of mates) if (m.state !== 'down') m.hp = m.max;
   sfxPickup(); toast('Đã hồi máu, mặc áo giáp · đàn em cũng được băng bó'); hqRender();
 });
@@ -125,9 +126,11 @@ function hqUpdate(dt) {
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
-    if (GANG.crews.some(c => c.hq === H)) continue;
-    const s = freeSpotNear(H.x, H.y, 20, 50, false) || { x: H.x, y: H.y - 30 };
-    const c = spawnCrew(s.x, s.y, H.def); c.hq = H; c.moveT = 1e9;
+    // a busy HQ: two crews of five stand guard on either side
+    for (let k = GANG.crews.filter(c => c.hq === H).length; k < 2; k++) {
+      const s = freeSpotNear(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };
+      const c = spawnCrew(s.x, s.y, H.def, 5); c.hq = H; c.moveT = 1e9;
+    }
   }
   if (HQ.foeSaid > 0) HQ.foeSaid -= dt;
   if (!myGang() || !playerTargetable()) return;

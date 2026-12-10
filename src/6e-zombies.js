@@ -91,7 +91,7 @@ function openDrop() {
   for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + WEAP[k].pick * 2, WEAP[k].pick * 5);
   const extra = pick(['rifle', 'shotgun', 'smg']);
   P.ammo[extra] = Math.max(P.ammo[extra] || 0, WEAP[extra].pick * 2);
-  P.hp = Math.min(100, P.hp + 40); P.armor = Math.max(P.armor || 0, 60);
+  P.hp = Math.min(PLAYER_HP, P.hp + 80); P.armor = Math.max(P.armor || 0, 60);
   ZG.bars = (ZG.bars || 0) + 1;
   if (!isGun(P.weapon)) equipBest();
   toast('Thùng tiếp tế: đạn, ' + WEAP[extra].name + ', máu, áo giáp, thêm 1 rào chắn', 3.2); sfxPickup();
@@ -120,9 +120,14 @@ function barsUpdate(dt) {
     const b = BARS[k]; b.hitT -= dt;
     for (const z of zombies) {
       if (z.state === 'dead' || dist2(z.x, z.y, b.x, b.y) > 40 * 40) continue;
-      if (pushOutOfBar(z, ZK[z.kind].r, b)) {
-        // in the way: claw at the planks
-        z.vx *= 0.3; z.vy *= 0.3; z.atkCD -= 0;
+      // once it has touched the planks, a zombie whose prey is on the other side stays put and claws
+      // (it does not slide round the end of the barricade)
+      const t = z.tgt, nx = -Math.sin(b.a), ny = Math.cos(b.a), across = t && Math.sign((z.x - b.x) * nx + (z.y - b.y) * ny) !== Math.sign((t.x - b.x) * nx + (t.y - b.y) * ny);
+      const held = z.barB === b && across;
+      if (held) { z.x = z.bx; z.y = z.by; }
+      if (pushOutOfBar(z, ZK[z.kind].r, b) || held) {
+        if (z.barB !== b) { z.barB = b; z.bx = z.x; z.by = z.y; }
+        z.vx *= 0.3; z.vy *= 0.3;
         if (z.atkCD <= 0) { z.atkCD = z.kind === 'tank' ? 1.1 : 1.0; b.hp -= ZK[z.kind].dmg * (z.kind === 'tank' ? 2.5 : 1.2); z.a = Math.atan2(b.y - z.y, b.x - z.x); if (b.hitT <= 0) { b.hitT = 0.4; sfxThud(b.x, b.y); } }
       }
     }

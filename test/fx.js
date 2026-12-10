@@ -10,6 +10,7 @@ const { openGame, checker } = require('./lib');
   const g = await openGame({ width: 960, height: 540 });
   const r = await g.page.evaluate(() => {
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;   // no gang fights making stains of their own
     const res = {};
     // a shot passer-by: blood drops and a splash on the ground
     peds.length = 0; parts.length = 0; stains.length = 0;
@@ -40,11 +41,12 @@ const { openGame, checker } = require('./lib');
     if (AU.ctx) {
       updateCamera(1 / 60); render();
       const r3 = R3.right;
-      // read the pan back from the panner the lowpass feeds
-      const panOf = dx => { const c0 = AU.ctx; const keep = c0.createStereoPanner.bind(c0); let made = null; c0.createStereoPanner = () => (made = keep()); spat(cam.x + r3[0] * dx, cam.y + r3[2] * dx); c0.createStereoPanner = keep; return made ? made.pan.value : 0; };
+      // read the pan back from the pooled panner spat() just used
+      const panOf = dx => { spat(cam.x + r3[0] * dx, cam.y + r3[2] * dx); const ch = SPAT.pool[SPAT.i]; return ch && ch.sp ? ch.sp.pan.value : 0; };
       res.panR = +panOf(400).toFixed(2); res.panL = +panOf(-400).toFixed(2);
       // the action score: quiet in peace, on when wanted
       G.stars = 0; G.fightT = 0; ZG.on = false; for (const cr of GANG.crews) cr.hate = 0;
+      clearGangs(); HQ.guard = false; GANG.wars = false; GANG.spawnT = 9999; G.fightT = 0;
       res.calm = actionLevel();
       G.stars = 3; res.wanted = actionLevel();
       audioUpdate(); res.scoreLevel = SCORE.level;

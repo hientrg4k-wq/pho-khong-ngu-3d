@@ -10,7 +10,11 @@ function audioInit() {
   let c; try { c = new AC(); } catch (e) { return; }
   AU.ctx = c;
   const gain = (v, dest) => { const n = c.createGain(); n.gain.value = v; n.connect(dest); return n; };
-  AU.master = gain(AU.on ? 0.75 : 0, c.destination); AU.sfx = gain(0.9, AU.master); AU.mus = gain(0, AU.master);
+  // a limiter at the end so many bangs at once squash instead of crackling
+  let out = c.destination;
+  if (c.createDynamicsCompressor) { const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.knee.value = 8; k.ratio.value = 12; k.attack.value = 0.003; k.release.value = 0.2; k.connect(c.destination); out = k; }
+  AU.master = gain(AU.on ? 0.75 : 0, out); AU.sfx = gain(0.9, AU.master); AU.mus = gain(0, AU.master);
+  AU.voices = 0;
   const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   AU.noise = buf;
@@ -56,23 +60,32 @@ function audioInit() {
   const loop = (type, f, q, off) => { const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(AU.sfx); src.start(0, off); return { g, f: fl }; };
   AU.hum = loop('lowpass', 170, 0.7, 0.3);
   AU.crowd = loop('bandpass', 650, 1.4, 1.1);
-  const cl = c.createOscillator(), cg = c.createGain(); cl.frequency.value = 0.7; cg.gain.value = 0.5; cl.connect(cg); cg.connect(AU.crowd.g.gain); cl.start();
+  // the murmur swells and fades a little: a slow wobble on a gain after the level (so it is silent
+  // when nobody is around; it used to be added to the level itself and pulsed even in empty streets)
+  const wob = c.createGain(), cl = c.createOscillator(), cg = c.createGain(); wob.gain.value = 1;
+  AU.crowd.g.disconnect(); AU.crowd.g.connect(wob); wob.connect(AU.sfx);
+  cl.frequency.value = 0.7; cg.gain.value = 0.35; cl.connect(cg); cg.connect(wob.gain); cl.start();
 }
 // a sound placed in the world: panned left/right from the camera, duller with distance,
 // and (for loud bangs) sent into the street echo. Returns the node to play into.
+// The chains (filter, panner, echo send) come from a small pool that is reused in turn, so a
+// long gunfight does not pile up thousands of audio nodes (that made the sound crackle).
+const SPAT = { pool: [], i: 0, N: 16 };
 function spat(x, y, echo) {
   const c = AU.ctx; if (!c || x === undefined) return AU.sfx;
   const dx = x - cam.x, dy = y - cam.y, d = Math.hypot(dx, dy), r = R3.right;
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / 900, 0, 1));
-  let out = lp;
-  if (c.createStereoPanner) {
-    const sp = c.createStereoPanner(), pan = d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0;
-    sp.pan.value = pan; lp.connect(sp); out = sp;
+  if (!SPAT.pool.length) for (let k = 0; k < SPAT.N; k++) {
+    const lp = c.createBiquadFilter(), sp = c.createStereoPanner ? c.createStereoPanner() : null, eg = c.createGain();
+    lp.type = 'lowpass'; eg.gain.value = 0;
+    if (sp) { lp.connect(sp); sp.connect(AU.sfx); } else lp.connect(AU.sfx);
+    if (AU.echo) { lp.connect(eg); eg.connect(AU.echo); }
+    SPAT.pool.push({ lp, sp, eg });
   }
-  out.connect(AU.sfx);
-  if (echo && AU.echo) { const eg = c.createGain(); eg.gain.value = 0.35 + clamp(d / 900, 0, 1) * 0.5; lp.connect(eg); eg.connect(AU.echo); }
-  setTimeout(() => { try { lp.disconnect(); out.disconnect(); } catch (e) { /* already gone */ } }, 4000);
-  return lp;
+  const ch = SPAT.pool[SPAT.i = (SPAT.i + 1) % SPAT.N];
+  ch.lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / 900, 0, 1));
+  if (ch.sp) ch.sp.pan.value = (d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0);
+  ch.eg.gain.value = echo ? 0.35 + clamp(d / 900, 0, 1) * 0.5 : 0;
+  return ch.lp;
 }
 function sfxThunder() { const t = now0(), k = 0.6 + Math.random() * 0.4; nz(2.6, 160, 0.55 * k, 'lowpass', 0, null, t); nz(0.5, 900, 0.25 * k, 'lowpass', 0, null, t); tone(48, 2.2, 0.35 * k, 'sine', t, 32); }
 function setSound(on) {
@@ -84,15 +97,21 @@ function setSound(on) {
 }
 const now0 = () => (AU.ctx ? AU.ctx.currentTime : 0);
 function vol(x, y) { return x === undefined ? 1 : clamp(1 - dist(x, y, cam.x, cam.y) / 900, 0, 1); }
+// at most this many short sounds play at once; quiet ones are dropped first when it is busy
+const VOICE_MAX = 40;
+function voiceOk(gain, dur) {
+  if (AU.voices >= VOICE_MAX || (AU.voices > VOICE_MAX * 0.6 && gain < 0.05)) return false;
+  AU.voices++; setTimeout(() => { AU.voices--; }, (dur + 0.1) * 1000); return true;
+}
 function nz(dur, freq, gain, type, q, dest, when) {
-  const c = AU.ctx; if (!c || gain <= 0.001) return;
+  const c = AU.ctx; if (!c || gain <= 0.001 || !voiceOk(gain, dur + ((when || c.currentTime) - c.currentTime))) return;
   const t = when || c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   s.buffer = AU.noise; f.type = type || 'lowpass'; f.frequency.value = freq; if (q) f.Q.value = q;
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   s.connect(f); f.connect(g); g.connect(dest || AU.sfx); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
 }
 function tone(freq, dur, gain, type, when, slide, dest) {
-  const c = AU.ctx; if (!c || gain <= 0.001) return;
+  const c = AU.ctx; if (!c || gain <= 0.001 || !voiceOk(gain, dur + ((when || c.currentTime) - c.currentTime))) return;
   const t = when || c.currentTime, o = c.createOscillator(), g = c.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
@@ -177,7 +196,8 @@ function actionLevel() {
   let L = 0;
   if (G.stars > 0) L = G.stars >= 4 ? 3 : G.stars >= 2 ? 2 : 1;
   if (G.fightT > G.t) L = Math.max(L, 1);
-  for (const c of GANG.crews) if (c.hate > 0 || c.clash) for (const m of c.members) if (m.state !== 'down' && dist2(m.x, m.y, P.x, P.y) < 700 * 700) { L = Math.max(L, c.hate > 0 ? 2 : 1); break; }
+  // only fights the player is part of: a crew after the player, or a brawl right next to them
+  for (const c of GANG.crews) if (c.hate > 0 || c.clash || c.war) for (const m of c.members) if (m.state !== 'down' && dist2(m.x, m.y, P.x, P.y) < (c.hate > 0 ? 600 : 300) ** 2) { L = Math.max(L, c.hate > 0 ? 2 : 1); break; }
   if (ZG.on) { let n = 0; for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, P.x, P.y) < 350 * 350) n++; L = Math.max(L, n > 7 ? 3 : 2); }
   return L;
 }
@@ -226,8 +246,8 @@ function ambienceUpdate(play, inCar, dt) {
   const a = Math.random() * TAU, d = rr(120, 380), x = cam.x + Math.cos(a) * d, y = cam.y + Math.sin(a) * d, D = spat(x, y), k = land ? 1.6 : 1;
   if (night) {
     // a cricket: three quick chirps
-    AMB.natT = rr(0.25, 0.9) / k;
-    const f = rr(4200, 4800); for (let i = 0; i < 3; i++) tone(f, 0.025, 0.012 * k, 'sine', t + i * 0.045, 0, D);
+    AMB.natT = rr(0.9, 2.6) / k;
+    const f = rr(4200, 4800); for (let i = 0; i < 3; i++) tone(f, 0.025, 0.009 * k, 'sine', t + i * 0.045, 0, D);
   } else {
     // a bird: a few falling or rising whistles
     AMB.natT = rr(1.2, 4.5) / k;
@@ -356,7 +376,7 @@ function hudUpdate(dt) {
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) EL.big.hidden = true; }
   if (hintFlashT > 0) hintFlashT -= dt;
   if (flashT > 0) { flashT -= dt; EL.flash.style.opacity = flashT > 0 ? '1' : '0'; }
-  else if (P.active && P.hp < 30 && !G.over) EL.flash.style.opacity = String(0.35 + Math.sin(G.t * 5) * 0.15);
+  else if (P.active && P.hp < PLAYER_HP * 0.3 && !G.over) EL.flash.style.opacity = String(0.35 + Math.sin(G.t * 5) * 0.15);
   else if (EL.flash.style.opacity !== '0') EL.flash.style.opacity = '0';
   if (G.state === 'title') return;
   if (G.dispMoney !== G.money) { G.dispMoney += (G.money - G.dispMoney) * Math.min(1, dt * 7); if (Math.abs(G.money - G.dispMoney) < 600) G.dispMoney = G.money; }
@@ -366,7 +386,7 @@ function hudUpdate(dt) {
   if (HUDC.stars !== G.stars) { HUDC.stars = G.stars; starEls.forEach((s, i) => s.classList.toggle('on', i < G.stars)); EL.stars.setAttribute('aria-label', 'Mức truy nã ' + G.stars + ' trên 5'); }
   const search = G.stars > 0 && G.seenT > 1.2; if (HUDC.search !== search) { HUDC.search = search; EL.stars.classList.toggle('search', search); }
   const alt = G.stars > 0 && Math.floor(G.t * 4) % 2 === 0; if (HUDC.alt !== alt) { HUDC.alt = alt; EL.stars.classList.toggle('alt', alt); }
-  const hp = (clamp(P.hp, 0, 100) / 100).toFixed(2); if (HUDC.hp !== hp) { HUDC.hp = hp; EL.hp.style.transform = 'scaleX(' + hp + ')'; EL.hp.style.background = P.hp < 30 ? '#ff3b52' : ''; }
+  const hp = (clamp(P.hp, 0, PLAYER_HP) / PLAYER_HP).toFixed(2); if (HUDC.hp !== hp) { HUDC.hp = hp; EL.hp.style.transform = 'scaleX(' + hp + ')'; EL.hp.style.background = P.hp < PLAYER_HP * 0.3 ? '#ff3b52' : ''; }
   setHidden(EL.vehBar, 'vb', !P.car);
   setHidden(EL.armBar, 'ab', !(P.armor > 0));
   if (P.armor > 0) { const av = (P.armor / 100).toFixed(2); if (HUDC.av !== av) { HUDC.av = av; EL.arm.style.transform = 'scaleX(' + av + ')'; } }
@@ -610,7 +630,7 @@ function startGame(fresh, mode) {
   G.tut = zm ? 3 : s && s.tut >= 3 ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
-  P.active = true; P.hp = 100; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a;
+  P.active = true; P.hp = PLAYER_HP; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a;
   // a game loaded from a save slot starts where it was saved
   if (s && !zm && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;

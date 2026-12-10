@@ -12,7 +12,7 @@ const { openGame, checker } = require('./lib');
     const res = {};
     const alive = () => zombies.filter(z => z.state !== 'dead').length;
     const keep = Math.random;
-    clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
+    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
     setNightZombies(true);
     // by day: nothing, even when the timer runs out; a zombie left over burns
     G.clockLock = 12 * 60; NZ.nextT = 0; step(5);
@@ -29,14 +29,14 @@ const { openGame, checker } = require('./lib');
     res.off = { n: alive(), label: $('pZombie').textContent };
     $('pZombie').click(); res.on = $('pZombie').textContent;
     // a gunshot: a zombie that did not know about the player comes toward the sound
-    zombies.length = 0; NZ.nextT = 999; peds.length = 0; HQ.guard = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; mates.length = 0;
+    zombies.length = 0; NZ.nextT = 999; peds.length = 0; HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; mates.length = 0;
     let s = null; for (let k = 0; k < 20 && !s; k++) s = freeSpotNear(P.x, P.y, 600, 700, false);
     if (!s) s = { x: P.x + 650, y: P.y };
     const z = spawnZombie(s.x, s.y, 'walker'); z.roam = true;
     step(30); const d0 = dist(z.x, z.y, P.x, P.y), noTarget = z.tgt !== P;
     P.car = null; shoot(P.x, P.y, 0, WEAP.pistol, 'player');
     res.heard = z.heardT > 0;
-    step(480); res.closer = { d0: Math.round(d0), d1: Math.round(dist(z.x, z.y, P.x, P.y)), noTarget, hunts: z.tgt === P };
+    for (let i = 0; i < 480; i++) { peds.length = 0; step(1); } res.closer = { d0: Math.round(d0), d1: Math.round(dist(z.x, z.y, P.x, P.y)), noTarget, hunts: z.tgt === P, st: z.state, hp: Math.round(z.hp), heard: Math.round(z.heardT * 10) / 10, tgt: z.tgt ? (z.tgt.kind || z.tgt.role || 'x') : null, gone: zombies.indexOf(z) < 0 };
     // killing one pays a little
     const zk = z.state === 'dead' ? spawnZombie(P.x + 200, P.y, 'walker') : z; const m0 = G.money; hurtZombie(zk, 999, 1, 0, true); res.pay = G.money - m0;
     render(); res.gl1 = gl.getError();
@@ -53,8 +53,11 @@ const { openGame, checker } = require('./lib');
     P.a = 0; placeBarricade(); res.bars1 = ZG.bars; res.placed = BARS.length;
     const b = BARS[0];
     const zz = spawnZombie(b.x + 60, b.y, 'walker'); zz.tgt = P; zz.tgtT = 99;
-    let minD = 1e9; for (let i = 0; i < 60 * 4; i++) { step(1); P.x = b.x - 30; P.y = b.y; P.hp = 100; minD = Math.min(minD, Math.abs(zz.x - b.x)); }
-    res.held = minD > 4; res.hurt = b.hp < b.max;
+    // held: it never gets round to the player standing just behind the planks
+    // (no traffic: a car driving through smashes a barricade)
+    const noCars = () => { for (let k = vehicles.length - 1; k >= 0; k--) if (dist(vehicles[k].x, vehicles[k].y, b.x, b.y) < 300) removeVehicle(k); };
+    let minD = 1e9; for (let i = 0; i < 60 * 4; i++) { noCars(); step(1); P.x = b.x - 30; P.y = b.y; P.hp = 100; minD = Math.min(minD, dist(zz.x, zz.y, P.x, P.y)); }
+    res.held = minD > 30; res.minD = Math.round(minD); res.hurt = b.hp < b.max;
     render(); res.gl2 = gl.getError();
     stopZombieNight();
     return res;
@@ -68,7 +71,7 @@ const { openGame, checker } = require('./lib');
   c.check('Đêm Zombie: thùng tiếp tế thả dù rơi xuống', r.drop && r.landed);
   c.check('nhặt thùng: đạn, máu, áo giáp', r.opened);
   c.check('dựng rào chắn (mỗi đợt 3 cái, thùng tiếp tế cho thêm 1)', r.bars0 === 4 && r.bars1 === 3 && r.placed === 1, { b0: r.bars0, b1: r.bars1 });
-  c.check('zombie bị rào chặn lại và đập phá rào', r.held && r.hurt, { held: r.held, hurt: r.hurt });
+  c.check('zombie bị rào chặn lại và đập phá rào', r.held && r.hurt, { held: r.held, hurt: r.hurt, minD: r.minD });
   c.check('WebGL không lỗi', r.gl1 === 0 && r.gl2 === 0);
   c.done(g.errors);
   await g.browser.close();

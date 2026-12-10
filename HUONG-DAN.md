@@ -131,7 +131,7 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 | Đao | Cận chiến | Chém mạnh nhất, vòng rộng, nhưng tầm ngắn |
 
 - Súng tính đạn. Kiếm, thương, đao nhặt một lần là dùng mãi.
-- **Hộp cứu thương** cho thêm 50 máu.
+- Anh có **200 máu** (thanh máu đỏ góc trái). **Hộp cứu thương** cho thêm 80 máu.
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
 
@@ -159,7 +159,7 @@ Cách thoát:
 - **Trốn khỏi tầm nhìn** của cảnh sát một lúc. Càng nhiều sao thì phải trốn càng lâu.
 - **Lái xe vào tiệm SƠN XE** (mất 40.000₫). Xe đổi màu, cảnh sát mất dấu, xe được sửa như mới.
 
-Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. Hết máu thì **TOANG** và mất viện phí.
+Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và **tay không** (hoặc đang trong xe) họ mới áp sát để còng tay (**BỊ TÓM**, nộp phạt). Cầm súng, cầm đao hoặc từ 2 sao trở lên thì họ nổ súng ngay. Hết máu thì **TOANG** và mất viện phí.
 
 ## Lái xe
 
@@ -222,10 +222,12 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 | **Rắn Lục** | Áo xanh lá, mũ đen |
 | **Hổ Vàng** | Áo vàng, mũ xám |
 
-- Mỗi nhóm 3–5 người, có súng hoặc đao. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
+- Mỗi băng có **địa bàn** quanh trụ sở (vòng tròn màu của băng trên bản đồ lớn). Các nhóm **3 hoặc 5 người** đi tuần rải rác trong địa bàn, có súng hoặc đao. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
+- **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa.
+- Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
-- Đứng sát họ thì bị hỏi "Nhìn gì?". **Chĩa súng** vào họ thì bị cảnh cáo, chĩa lâu quá hoặc **bắn, đánh, tông xe** vào một người thì cả băng quay sang đánh anh (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
+- Đứng sát họ thì bị hỏi "Nhìn gì?". **Va vào** một người (chạy đâm vào), **bắn, đánh, tông xe** thì cả băng đánh lại ngay. **Chĩa súng** vào họ thì bị cảnh cáo trước, chĩa lâu quá cũng bị đánh. Khi đánh nhau với băng, máu của anh giảm dần theo thanh máu (không gục ngay), nên vẫn chống trả hoặc bỏ chạy được (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
 
 ## Gia nhập băng đảng
 
@@ -302,7 +304,7 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 - Người bị hạ gục ngã xuống từ từ chứ không nằm ngay ra.
 - Đạp ga mạnh khi xe đang chậm thì ống xả phun khói. Xe thể thao và xe máy nổ pô ra lửa khi nhả ga lúc đang chạy nhanh.
 - **Âm thanh 3D**: nên đeo tai nghe. Tiếng bên trái phát ở tai trái, bên phải ở tai phải. Tiếng ở xa thì nhỏ và đục hơn. Tiếng súng, tiếng nổ có vọng giữa các tòa nhà.
-- **Nhạc hành động** tự bật khi bị truy nã, có tiếng súng gần, băng đảng đánh nhau, hoặc vào Đêm Zombie. Càng nguy hiểm nhạc càng dồn dập. Đang nghe đài trong xe thì đài nhỏ lại.
+- **Nhạc hành động** tự bật khi bị truy nã, khi anh đang đấu súng, có băng đảng đánh nhau ngay cạnh, hoặc vào Đêm Zombie (tiếng súng ở xa không làm nhạc bật). Càng nguy hiểm nhạc càng dồn dập. Đang nghe đài trong xe thì đài nhỏ lại.
 - **Tiếng phố**: xe cộ ồn ào, người nói chuyện ở chỗ đông người, chim hót ban ngày, dế kêu ban đêm (ở đất liền nghe rõ hơn).
 - Tiếng bước chân đổi theo mặt đất: đường cứng thì giòn, đất thì êm, đường ướt thì lép nhép. Đạn bay sát tai nghe "vút", đạn trúng tường nghe "keng".
 
