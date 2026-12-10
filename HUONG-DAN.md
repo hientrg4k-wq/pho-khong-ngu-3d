@@ -191,6 +191,21 @@ Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui v
 
 Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặp người quen thì dừng lại nói chuyện, người vui vẻ vẫy tay chào anh. Trời mưa thì họ đi nhanh hơn và lấy tay che đầu.
 
+## Băng đảng
+
+Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để dễ nhận ra:
+
+| Băng | Bộ đồ |
+| --- | --- |
+| **Hắc Long** | Áo và quần đen, mũ đỏ |
+| **Rắn Lục** | Áo xanh lá, mũ đen |
+| **Hổ Vàng** | Áo vàng, mũ xám |
+
+- Mỗi nhóm 3–5 người, có súng hoặc đao. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
+- Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
+- Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
+- Đứng sát họ thì bị hỏi "Nhìn gì?". **Chĩa súng** vào họ thì bị cảnh cáo, chĩa lâu quá hoặc **bắn, đánh, tông xe** vào một người thì cả băng quay sang đánh anh (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
+
 ## Đêm Zombie
 
 - Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước.

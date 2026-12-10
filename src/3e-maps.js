@@ -80,6 +80,8 @@ function drawMini() {
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
   for (const s of soldiers) if (s.state !== 'down') blip(s.x, s.y, '#b9c46b', 1.9, false);
+  for (const e of gangers) if (e.state !== 'down') blip(e.x, e.y, e.crew.def.tag, e.crew.hate > 0 ? 2.6 : 1.9, false);
+  for (const e of raiders) if (e.state !== 'down') blip(e.x, e.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const mt of mates) if (!mt.inCar) blip(mt.x, mt.y, mt.state === 'down' ? '#ff4b5c' : '#5be38a', 2.7, true);
   const m = G.mission;
   if (m && m.id === 'dua' && m.racers) for (const r of m.racers) blip(r.x, r.y, r.color, 2.6, false);

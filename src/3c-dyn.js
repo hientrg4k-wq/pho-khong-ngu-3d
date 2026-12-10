@@ -613,7 +613,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
     if (zom) partAt(PM.zmouth, 0, hy, 0, 0, -nod, tilt, WHITE3);
     if (PM.face) partAt(PM.face[zom ? 'angry' : PM.face[emo] ? emo : 'calm'], 0, hy, 0, 0, -nod, tilt, WHITE3);
     if (o.helmet) partAt(PM.helm, 0, hy, 0, 0, -nod, 0, rgb01(o.helmet));
-    else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01('#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
+    else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01(o.capCol || '#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
     else if (look.hat) partAt(PM.hat, 0, hy, 0, 0, 0, 0, rgb01('#dcc68f'));
     else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, tilt, rgb01(look.hair));
   }

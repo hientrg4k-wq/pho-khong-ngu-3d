@@ -112,11 +112,11 @@ function hostiles() {
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
   return out;
 }
-function clearShot(x, y, t) {
+function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
   const maxT = wallDist(mx, my, ux, uy, d + 4);
   if (maxT < d - 20) return false;
-  const h = rayHit(mx, my, ux, uy, maxT, 'player');
+  const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
   return !!h && h.ent === t;
 }
 function findTarget(x, y, ang, cone, range) {
@@ -174,13 +174,14 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   for (const p of peds) if (p.state !== 'down') test('ped', p, p.x, p.y, 7);
   for (const z of zombies) if (z.state !== 'dead') test('zombie', z, z.x, z.y, ZK[z.kind].r);
   if (owner !== 'cop') for (const o of cops) if (o.state !== 'down') test('cop', o, o.x, o.y, 7);
+  gangRayTargets(owner, test);
   for (const v of vehicles) {
     if ((owner === 'player' || owner === 'mate') && v === P.car) continue;
     if (dist2(ox, oy, v.x, v.y) > R2) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a);
     for (const o of v.circles.offs) test('veh', v, v.x + ca * o, v.y + sa * o, v.circles.r);
   }
-  if (owner === 'cop' && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
+  if ((owner === 'cop' || owner === 'gang') && P.active && !P.car && P.downT <= 0) test('player', P, P.x, P.y, 7);
   if (owner === 'player' && NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down) test('remote', r, r.x, r.y, 7);
   return best;
 }
@@ -210,6 +211,7 @@ function applyHit(h, dmg, dx, dy, owner) {
     case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); puff(h.x, h.y, '#d8d2c4'); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
+    case 'ally': gangHurt(h.ent, dmg, dx, dy, owner); break;
     case 'veh': {
       const v = h.ent; sparks(h.x, h.y, 4);
       if (v.ghost) { if (me && v.remote) netHit(v.remote.peer, dmg * 0.35); break; }
@@ -233,6 +235,7 @@ function punch() {
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg, ca, sa, true); hit = true; }
   for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, hx, hy) < 15 * 15) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = true; }
   for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22, ca, sa, true); hit = true; }
+  for (const e of gangers.concat(raiders)) if (e.state !== 'down' && dist2(e.x, e.y, hx, hy) < 15 * 15) { gangHurt(e, 22, ca, sa, 'player'); hit = true; }
   if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && dist2(r.x, r.y, hx, hy) < 15 * 15) { netHit(r.peer, 12); hit = true; }
   if (hit) sfxThud(hx, hy);
 }
@@ -253,6 +256,7 @@ function meleeHit(x, y, ang, w, owner) {
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
+  if (gangMelee(owner, inArc, ca, sa, w)) hit = true;
   if (hit) sfxSlash(x, y); else sfxSwing(x, y);
   return hit;
 }
@@ -463,7 +467,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
 function zombieValidTarget(t) {
   if (!t) return false;
   if (t === P) return P.active && !G.over;
-  if (t.ally) return t.state !== 'down' && !t.inCar && !t.gone && (mates.includes(t) || soldiers.includes(t));
+  if (t.ally) return t.state !== 'down' && !t.inCar && !t.gone && (mates.includes(t) || soldiers.includes(t) || gangers.includes(t) || raiders.includes(t));
   return t.state !== 'down' && !t.infected && peds.indexOf(t) >= 0;
 }
 function pickZombieTarget(z) {
@@ -621,6 +625,7 @@ function blastCombat(x, y, v) {
     const d = dist(x, y, o.x, o.y);
     if (d < 130) hurtCop(o, 120 * (1 - d / 130) + 20, (o.x - x) / (d || 1), (o.y - y) / (d || 1), false);
   }
+  for (const e of gangers.concat(raiders)) { if (e.state === 'down') continue; const d = dist(x, y, e.x, e.y); if (d < 130) hurtAlly(e, 120 * (1 - d / 130) + 20, (e.x - x) / (d || 1), (e.y - y) / (d || 1)); }
 }
 function combatWorldUpdate(dt) {
   officersUpdate(dt);

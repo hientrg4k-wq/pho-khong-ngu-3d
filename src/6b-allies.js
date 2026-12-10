@@ -25,6 +25,7 @@ const SAY = {
   soldier: ['Rõ! Tôi đi cùng anh.', 'Tuân lệnh!', 'Quân đội hỗ trợ!'],
   fightZ: ['Zombie kìa!', 'Để tôi xử nó!', 'Yểm trợ anh!', 'Bắn!', 'Đừng để nó lại gần!'],
   fightCop: ['Cảnh sát tới!', 'Cầm chân họ lại!'],
+  fightGang: ['Bọn côn đồ tới!', 'Coi chừng băng đảng!', 'Bắn trả đi!'],
   melee: ['Lại đây!', 'Xem đường chém này!', 'Áp sát!'],
   arm: ['Tôi đi lấy vũ khí!', 'Hết đạn rồi, ra kho vũ khí!', 'Tay không thì khó lắm, đi lấy súng đã!'],
   pickGun: ['Có súng rồi!', 'Lấy được vũ khí!'],
@@ -171,9 +172,12 @@ function allyFoes(e) {
   const out = [];
   for (const z of zombies) if (z.state !== 'dead') out.push(z);
   if (e.kind === 'mate' && !e.mil && G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
+  // a gang that has turned on the player
+  for (const g of gangers) if (g.state !== 'down' && gangHostile(g)) out.push(g);
   return out;
 }
 function allyThink(e) {
+  if (e.kind === 'gang' || e.kind === 'police') { gangThink(e); return; }
   const mate = e.kind === 'mate', T = TRAITS[e.trait] || TRAITS.xathu;
   const sense = e.z > 0 ? 560 : mate ? 380 : 480;
   // 1. the most pressing threat: close ones first, and ones going for the player or this ally
@@ -203,7 +207,7 @@ function allyThink(e) {
   if (next === 'fight' && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 650 && !e.escort) { next = 'guard'; e.tgt = null; }
   e.state = next;
   if (next !== prev) {
-    if (next === 'fight') say(e, best && cops.includes(best) ? 'fightCop' : WEAP[e.weapon].melee && e.weapon !== 'fist' ? 'melee' : 'fightZ');
+    if (next === 'fight') say(e, best && best.crew ? 'fightGang' : best && cops.includes(best) ? 'fightCop' : WEAP[e.weapon].melee && e.weapon !== 'fist' ? 'melee' : 'fightZ');
     else if (next === 'arm') say(e, 'arm', true);
     else if (next === 'heal') say(e, 'heal', true);
     else if ((next === 'follow' || next === 'escort' || next === 'guard') && prev === 'fight') { e.calmT = 0; if (Math.random() < 0.5) say(e, 'clear'); }
@@ -236,9 +240,9 @@ function allyTake(e, g) {
 /* ---------- acting on the decision ---------- */
 function allyFight(e, dt) {
   const t = e.tgt;
-  if (!t || t.state === 'dead' || t.state === 'down') { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
+  if (!t || t.state === 'dead' || t.state === 'down' || t.gone || (t === P && !playerTargetable())) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
   const w = e.weapon === 'fist' ? ALLY_FIST : WEAP[e.weapon], d = dist(e.x, e.y, t.x, t.y), ang = Math.atan2(t.y - e.y, t.x - e.x);
-  const owner = e.kind === 'mate' ? 'mate' : 'ally';
+  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? 'gang' : e.kind === 'police' ? 'cop' : 'ally';
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
@@ -251,7 +255,7 @@ function allyFight(e, dt) {
   // guns: find a clear line, keep a comfortable distance, then fire with a little spread
   const T = TRAITS[e.trait] || TRAITS.xathu, keep = e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = Math.min(w.range * 0.8, 440);
   e.losT -= dt;
-  if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t)); }
+  if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
   if (e.clear) {
     e.flankT = 0;
     if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
@@ -259,9 +263,14 @@ function allyFight(e, dt) {
     e.a = ang;
     if (e.fireCD <= 0) {
       if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
-      const spread = e.kind === 'mate' ? 0.05 : 0.035;
-      shoot(e.x, e.y, ang + rr(-spread, spread), w, owner, e.z);
-      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * rr(1, 1.35);
+      const spread = e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? 0.07 : 0.035;
+      // gangsters and raiding officers firing at the player or the team: weaker, slower shots
+      // (like the police on foot), so a gunfight can be fought back
+      // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
+      // the police on foot, so a gunfight lasts a while and the player can fight back
+      const street = (e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind]);
+      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (t === P ? 0.2 : 0.3) }) : w, owner, e.z);
+      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? 2.5 : 1) * rr(1, 1.35);
       if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     }
   } else if (e.z <= 0) {
@@ -360,7 +369,7 @@ function allyStep(e, dt) {
     }
     return;
   }
-  if (e.z <= 0) bodyHitByCars(e, 6, (v, vn, nx, ny) => { hurtAlly(e, Math.min(22, vn * (v.driver === 'player' ? 0.03 : 0.06)), nx, ny); if (e.state !== 'down') { e.vx = v.vx * 0.6 + nx * 60; e.vy = v.vy * 0.6 + ny * 60; } sfxThud(e.x, e.y); });
+  if (e.z <= 0) bodyHitByCars(e, 6, (v, vn, nx, ny) => { if (e.crew && v.driver === 'player') gangProvoke(e.crew); hurtAlly(e, Math.min(22, vn * (v.driver === 'player' ? 0.03 : 0.06)), nx, ny); if (e.state !== 'down') { e.vx = v.vx * 0.6 + nx * 60; e.vy = v.vy * 0.6 + ny * 60; } sfxThud(e.x, e.y); });
   if (e.state === 'down') return;
   // patching up slowly while nothing is going on
   e.calmT += dt;
@@ -370,6 +379,7 @@ function allyStep(e, dt) {
   if (e.state === 'fight') e.calmT = 0;
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
+    case 'hang': case 'hunt': case 'raid': gangMove(e, dt); break;
     case 'arm': case 'heal': {
       const g = e.goal;
       if (!g || (g.t > 0 && !ARMORIES.includes(g)) || (g.drop && g.life <= 0) || (!ARMORIES.includes(g) && ITEMS.indexOf(g) < 0)) { e.thinkT = 0; e.goal = null; break; }
@@ -467,6 +477,7 @@ function alliesUpdate(dt) {
   }
   // keep allies from standing inside each other or the player
   const all = mates.concat(soldiers);
+  gangsUpdate(dt);
   for (let a = 0; a < all.length; a++) {
     const A = all[a]; if (A.inCar || A.z > 0 || A.state === 'down') continue;
     if (!P.car) separate(A, P, 13);
@@ -491,7 +502,7 @@ function matesRestore(list) {
   }
 }
 function clearAllies() {
-  mates.length = 0; soldiers.length = 0; ARMY.near = false;
+  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs();
   for (const p of POSTS) { p.who = null; p.refillT = 0; }
   for (const A of ARMORIES) A.cd = 0;
 }
@@ -505,8 +516,8 @@ function alliesRegroup() {
 function zombieAllyTarget(z, bd) {
   // the closest ally the zombie would rather bite than its current pick
   let best = null;
-  for (const list of [mates, soldiers]) for (const e of list) {
-    if (e.state === 'down' || e.inCar || e.z > 0) continue;
+  for (const list of [mates, soldiers, gangers, raiders]) for (const e of list) {
+    if (e.state === 'down' || e.inCar || e.z > 0 || e.gone) continue;
     const d = dist(z.x, z.y, e.x, e.y); if (d < bd) { bd = d; best = e; }
   }
   return best ? { t: best, d: bd } : null;
@@ -526,6 +537,7 @@ function drawAllies3() {
   };
   for (const m of mates) one(m, true);
   for (const s of soldiers) one(s, false);
+  drawGangs3();
   // armories: a weapon rack in a soft green ring
   const t = G.t;
   for (const A of ARMORIES) {
@@ -548,6 +560,7 @@ function drawAllyTags(c) {
   };
   for (const m of mates) tag(m, true);
   for (const s of soldiers) tag(s, false);
+  drawGangTags(c);
   // what passers-by say, coloured by how they feel
   for (const e of peds) {
     if (!(e.sayT > 0) || !e.say || !inView(e.x, e.y, 20)) continue;

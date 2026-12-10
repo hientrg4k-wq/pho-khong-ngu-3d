@@ -10,7 +10,7 @@ Người dùng là người mới học lập trình. Hãy trả lời bằng ti
 npm run build          # ghép src/ thành dist/index.html và dist/pho-khong-ngu-3d.html (cũng kiểm tra cú pháp)
 npm install            # lần đầu: cài Playwright để chạy test
 npx playwright install chromium   # lần đầu: tải trình duyệt cho test
-npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js + mood.js + physics.js + world.js
+npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js + mood.js + gangs.js + physics.js + world.js
 ```
 
 - Chỉ sửa trong `src/`. Không sửa `dist/` bằng tay: `dist/` là kết quả build. Build lại sau mỗi lần sửa.
@@ -39,9 +39,10 @@ Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>
 | `src/5-net.js` | Online qua `window.claude.use('room')` (chỉ presence), vẽ người chơi khác, bắn nhau |
 | `src/6-combat.js` | Vũ khí (`WEAP`: súng và kiếm/thương/đao, `meleeHit`), đi bộ qua cầu và cổng căn cứ (`landRoute`, `navigate`, `steer`), ngắm (`computeAim`, `gunAiming`), bắn (`shoot`, `rayHit`, `wallDist`), cảnh sát đi bộ, vật phẩm, Đêm Zombie (`ZG`) |
 | `src/6b-allies.js` | Đồng đội (`mates`, rủ bằng G), lính căn cứ và lính tiếp viện Đêm Zombie (`soldiers`, `POSTS`), kho vũ khí (`ARMORIES`), "bộ não" chung `allyThink` |
+| `src/6c-gangs.js` | Băng đảng (`gangers`, `GANG`, `GANG_DEFS`) và cảnh sát đột kích (`raiders`): sinh nhóm, ai đánh ai (`gangFoes`, `gangThink`), bị bắn/chém trúng (`gangRayTargets`, `gangHurt`, `gangMelee`), vẽ (`drawGangs3`, `drawGangTags`) |
 | `src/4-ui.js` | Âm thanh (`AU`), điều khiển (`IN`: bàn phím, chuột, cảm ứng), HUD, màn hình, vòng lặp chính, `boot()` |
 
-Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `vehicles`, `peds`, `cops`, `zombies`, `mates`, `soldiers`, `CAM`, `IN`, `R3` (trạng thái renderer), `NET`.
+Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `vehicles`, `peds`, `cops`, `zombies`, `mates`, `soldiers`, `gangers`, `raiders`, `CAM`, `IN`, `R3` (trạng thái renderer), `NET`.
 
 ## Quy ước
 
@@ -86,6 +87,7 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - **Nhảy và lật xe**: `P.z`/`P.vz` (phím X, nút NHẢY); `flipCar`/`flipStep`/`flipLift` trong `1-core.js`. Xe bị tông ngang hông rất mạnh (>290) hoặc ở gần vụ nổ thì lật; nằm ngửa (`upside`) thì bốc khói và sau 6 giây cháy. Xe nằm ngửa không được "ngủ".
 - **Vũ khí**: `WORDER` gửi qua mạng theo chỉ số, nên vũ khí mới luôn thêm vào **cuối** danh sách. Súng (`GUNS`) tính đạn; kiếm/thương/đao (`BLADES`, `melee: true, blade: true`) nhặt một lần là có mãi (`P.ammo[k] = Infinity`). `heldWeapon()` trong `3c-dyn.js` chọn tư thế cầm: súng hai tay, kiếm/đao gắn vào cánh tay phải (`PM.blade`), thương cầm ngang.
 - **Đồng đội và lính** (`6b-allies.js`): mỗi 0,25–0,4 giây `allyThink` chấm điểm việc cần làm (hồi máu, lấy vũ khí, đánh, đi theo, gác) rồi nói ra bằng bong bóng (`say`). Đạn của đồng đội có `owner = 'mate'` (zombie bị hạ tính điểm cho người chơi, không phạm tội), của lính là `'ally'`. Đồng đội ngồi trong xe (`inCar`) thì bắn qua cửa sổ. Lính trên tháp canh (`z > 0`) bắn qua tường (`shoot(..., h)`). Lính gác chỉ tồn tại khi camera ở gần căn cứ. Ở gần mà bị vật cản che thì đồng đội đi vòng sang một bên (`flank`).
+- **Băng đảng** (`6c-gangs.js`): 3 băng (`GANG_DEFS`: Hắc Long, Rắn Lục, Hổ Vàng), mỗi băng một bộ đồ (áo, quần, mũ lưỡi trai cùng màu: `o.capCol` của `person()`), nhóm 3–5 người có súng hoặc đao. `gangsUpdate` (gọi từ `alliesUpdate`) giữ 2 nhóm quanh camera (1 nhóm vào Đêm Zombie), nhóm đi chỗ khác sau 25–45 giây, xa quá thì biến mất. Thành viên và cảnh sát đột kích là thực thể kiểu đồng đội (`makeAlly` với `kind: 'gang'` / `'police'`), dùng chung `allyStep`/`allyFight`; `allyThink` chuyển sang `gangThink`, các trạng thái `hang`/`hunt`/`raid` do `gangMove` lo. Ai đánh ai (`gangFoes`): băng bắn zombie, cảnh sát đột kích nhóm mình (`crew.clash`), cảnh sát đi bộ ở gần; khi `crew.hate > 0` thì bắn người chơi và đồng đội. Người chơi làm băng nổi giận (`gangProvoke`) khi bắn/chém/đấm/tông một thành viên hoặc chĩa súng vào họ hơn 1,3 giây (có câu cảnh cáo trước). Đột kích (`startRaid`, mỗi 70–140 giây, không khi đang bị truy nã hay Đêm Zombie): 3 cảnh sát (đạn `owner = 'cop'`) và một xe cảnh sát nháy đèn. Đạn: chủ `'gang'` trúng người chơi, đồng đội, lính, cảnh sát; thành viên băng trúng đạn của mọi người trừ băng (`rayHit` gọi `gangRayTargets`, `applyHit` loại `'ally'`). Khi băng/cảnh sát bắn người (không phải zombie) thì sát thương giảm (0,2 với người chơi, 0,3 với người khác) và bắn chậm hơn, để trận đấu kéo dài và người chơi chống trả được. Thành viên gục có thể rơi đạn hoặc vũ khí. Không đồng bộ online. Test: `test/gangs.js`.
 - **Đi bộ ngoài thành phố**: đồ thị đường `nodes` chỉ có trong thành phố. `landRoute` dẫn người/zombie/cảnh sát ra cầu vượt biển và qua cổng căn cứ; ngoài đất liền thì đi thẳng.
 - `HUONG-DAN.md` là hướng dẫn chơi cho người chơi (phím, nút điện thoại, việc kiếm tiền, vũ khí). Khi thêm hoặc đổi phím, nút, vũ khí, cách lái thì sửa luôn file này và `fillKeys()` trong `4-ui.js`.
 - Lưu game bằng `localStorage` (`save()`/`loadSave()` trong `2-game.js`, cùng âm thanh, kênh radio, tên online). Bản lưu có cả vũ khí (`weaponSaveData`) và đồng đội (`mateSaveData`).
