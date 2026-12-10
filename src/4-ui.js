@@ -335,6 +335,7 @@ function computeHint() {
   if (P.car && P.car.upside) return [(IN.touch ? 'CHẠM XE' : 'NHẤN E') + ' ĐỂ CHUI RA · XE LẬT NGỬA SẮP CHÁY!', true];
   if (G.stars >= 2 && !P.car && cops.some(o => o.state === 'shoot')) return ['CẢNH SÁT NỔ SÚNG · NẤP HOẶC BẮN TRẢ!', true];
   if (G.mode === 'zombie' && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
+  if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {
     const v = nearestEnterable();
     if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN E ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : 'LÊN XE'), false];
@@ -596,7 +597,7 @@ function startGame(fresh, mode) {
   G.tut = zm ? 3 : s && s.tut >= 3 ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
-  P.active = true; P.hp = 100; P.car = null; P.x = START.x; P.y = START.y; P.a = START.a; P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
+  P.active = true; P.hp = 100; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a; P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
   if (s && !zm) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
@@ -682,6 +683,17 @@ $('pFps').addEventListener('click', () => {
   try { localStorage.setItem('pkn-fps', FPSM.pick); } catch (e) { /* ignore */ }
   QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateFpsLabel(); sfxClick();
 });
+// game pace: the whole world runs a little slower than real time (the clock and the sound do not)
+const PACE = { pick: 'mid', k: { slow: 0.72, mid: 0.85, fast: 1 }, name: { slow: 'CHẬM', mid: 'VỪA', fast: 'NHANH' }, order: ['slow', 'mid', 'fast'] };
+try { const v = localStorage.getItem('pkn-pace'); if (PACE.k[v]) PACE.pick = v; } catch (e) { /* storage unavailable */ }
+function paceK() { return PACE.k[PACE.pick]; }
+function updatePaceLabel() { $('pPace').textContent = 'NHỊP GAME: ' + PACE.name[PACE.pick]; }
+$('pPace').addEventListener('click', () => {
+  PACE.pick = PACE.order[(PACE.order.indexOf(PACE.pick) + 1) % 3];
+  try { localStorage.setItem('pkn-pace', PACE.pick); } catch (e) { /* ignore */ }
+  updatePaceLabel(); sfxClick();
+});
+updatePaceLabel();
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pZombie').addEventListener('click', () => { setNightZombies(!NZ.enabled); sfxClick(); });
 updateNZLabel();
@@ -723,7 +735,7 @@ function loop(now) {
   const running = G.state === 'play' || G.state === 'title';
   if (running) {
     frozenFrames = 0;
-    update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1), rdt);
+    update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() : 1), rdt);
     updateCamera(rdt);
   } else frozenFrames++;
   if (frozenFrames < 3) { render(); if (G.state !== 'title' && P.active) drawMini(); }

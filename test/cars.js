@@ -81,6 +81,24 @@ const { openGame, checker } = require('./lib');
   c.check('ghi lại đường chạy trong lúc đua', r.recording);
   c.check('về đích lần đầu: lưu kỷ lục', r.best === 95.3, { finish: r.finish });
   c.check('đua lại đường đó: có bóng ma chạy theo kỷ lục', r.ghost && r.ghostAt);
+  // carjacking: a short scene (walk to the door, drag the driver out, throw them down, get in)
+  const j = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    if (P.car) exitCar(true);
+    for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
+    peds.length = 0; setStars(0); P.downT = 0;
+    const n = nodes[Math.floor(14 * 14 / 2) - 30];
+    const v = makeVehicle('sedan', n.x + 60, n.y + LANE, 0, { driver: 'ai', role: 'traffic' }); aiInitRoute(v, null, null, 'traffic');
+    v.vx = v.vy = 0; P.x = v.x - 10; P.y = v.y - 34; P.vx = P.vy = 0;
+    tryAction();
+    const started = !!P.jack && !P.car;
+    step(42);
+    const jp = P.jack && P.jack.ped, mid = { car: P.car, ped: jp ? jp.state : null, punch: P.jack && P.jack.opened };
+    step(80);
+    const p = jp;
+    return { pst: p && p.state, started, midCar: !!mid.car, midPed: mid.ped, inCar: P.car === v, pedDown: !!p && p.state === 'down', pedOut: !!p && dist(p.x, p.y, v.x, v.y) > v.d.W / 2 + 4, stars: G.stars >= 0, jack: P.jack };
+  });
+  c.check('cướp xe: có cảnh lôi tài xế ra, quăng xuống đường rồi mới lên xe', j.started && !j.midCar && j.midPed === 'jacked' && j.inCar && j.pedDown && j.pedOut && !j.jack, j);
   c.check('WebGL không lỗi', r.gl1 === 0 && r.gl2 === 0 && r.gl3 === 0, [r.gl1, r.gl2, r.gl3]);
   c.done(g.errors);
   await g.browser.close();

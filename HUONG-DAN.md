@@ -27,7 +27,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **SHIFT** | Chạy nhanh khi đi bộ |
 | **X** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
 | **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
-| **E** (hoặc F) | Lên xe, xuống xe, cướp xe |
+| **E** (hoặc F) | Lên xe, xuống xe, cướp xe. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
 
 ### Lái xe
 
@@ -52,6 +52,8 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Giữ chuột phải** | Ngắm sát vai. Lúc này rê chuột sẽ xoay nhân vật |
 | **Q** hoặc **cuộn chuột** | Đổi vũ khí |
 
+Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ hiện khi súng đã giơ lên.
+
 Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải hướng camera. Muốn bắn về đâu thì quay người về đó, hoặc giữ chuột phải rồi rê chuột.
 
 ### Đồng đội
@@ -67,7 +69,9 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | Phím | Tác dụng |
 | --- | --- |
 | **M** | Mở bản đồ lớn. Bấm lên bản đồ để đặt điểm đến, GPS sẽ dẫn đường |
-| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, đài radio, giải tán đồng đội |
+| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, zombie ban đêm, đài radio, giải tán đồng đội |
+
+**Nhịp game** (P → NHỊP GAME): **CHẬM**, **VỪA** (mặc định) hoặc **NHANH**. Mức chậm làm cả thế giới (xe, người, đạn, zombie) chạy chậm hơn để dễ chơi; đồng hồ và âm thanh không đổi.
 | **1 – 5** | Nói nhanh với người chơi khác (khi chơi online) |
 | **J** | Vào cuộc đua bạn bè vừa mở (khi chơi online) |
 

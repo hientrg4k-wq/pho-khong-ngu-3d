@@ -242,6 +242,7 @@ function drawGangs3() {
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down || (e.state === 'hang' && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: true, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     o.fall = fallOf(e, down);
+    if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }

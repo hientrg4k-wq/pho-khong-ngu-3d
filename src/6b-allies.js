@@ -530,6 +530,7 @@ function drawAllies3() {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
+    if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     if (e.mil) o.helmet = '#4f5d35';
     o.fall = fallOf(e, down);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);

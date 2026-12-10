@@ -547,6 +547,13 @@ function buildPeopleModels() {
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
 }
 // person() options for whatever is in the hands: a gun, or a blade with swing 1 (just started) .. 0
+// eases a body's gun between lowered (0) and raised (1) over about a fifth of a second
+function raiseGun(e, want) {
+  const t = G.t, d = clamp(t - (e._guT === undefined ? t : e._guT), 0, 0.1); e._guT = t;
+  if (e._gu === undefined) e._gu = want ? 1 : 0;
+  e._gu = clamp(e._gu + (want ? d : -d) / (want ? 0.18 : 0.35), 0, 1);
+  return e._gu;
+}
 function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee ? { blade: k, swing } : { gun: k }; }
 const WHITE3 = [1, 1, 1], GUNCOL = [0.16, 0.17, 0.2];
 // guns sit in the right hand at chest height, a little to the right of the body
@@ -620,7 +627,9 @@ function person(look, x, z, a, pose, phase, moving, o) {
   yawL = yawR = armYaw;
   // gun in the right hand, left hand steadying it from below
   let spearX = 0;
-  if (o.gun) { armL = 1.42; armR = 1.48; yawL = 0.62; yawR = 0; elbL = elbR = 0; }
+  // o.up 0..1: 0 = gun held low in front ("low ready", muzzle toward the ground), 1 = raised to aim
+  const gup = o.gun ? (o.up === undefined ? 1 : o.up) : 1, gdn = 1 - gup;
+  if (o.gun) { armL = 1.42 - gdn * 0.75; armR = 1.48 - gdn * 0.8; yawL = 0.62 - gdn * 0.12; yawR = 0; elbL = elbR = gdn * 0.6; }
   else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.5; yawR = 0; spearX = th * 10; elbL = elbR = 0; }
   else if (o.blade) { armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1); elbR = 0; }
   else if (o.punch) { armR = 1.55; elbR = 0; }
@@ -674,7 +683,11 @@ function person(look, x, z, a, pose, phase, moving, o) {
     else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, tilt, rgb01(look.hair));
   }
   if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, tilt, [1, 0.12, 0.1], 2.2);
-  if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL, 0, GUN_S);
+  if (o.gun && PM.gun[o.gun]) {
+    // lowered: the gun sits in the hands at the belly, muzzle tipped toward the ground ahead
+    const gx = GUN_X[o.gun] || 6;
+    partAt(PM.gun[o.gun], gx - gdn * (gx - 4.6), GUN_Y - gdn * 4.1, GUN_SIDE - gdn * 0.9, 0, -gdn * 0.62, 0, GUNCOL, 0, GUN_S);
+  }
   else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
   else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
   if (pose === 'down') STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
@@ -881,7 +894,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -993,10 +1006,10 @@ function drawItems3() {
 function drawShots3() {
   const beam = QB.beam, ba = QB.billA;
   for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
-  // laser sight: the line of fire leaves the gun the way the character points; faint while
-  // walking, bright with the gun up (an auto-aim lock without the gun up shows only the red crosshair)
-  if (G.state === 'play' && P.active && !P.car && !WEAP[P.weapon].melee && P.downT <= 0 && !G.over && (P.aiming || !P.lock)) {
-    const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip), lk = P.aiming ? (P.lock ? 0.75 : 0.5) : 0.3;
+  // laser sight: the line of fire leaves the gun the way the character points; only once the gun
+  // is raised (carried low, it points at the ground), brighter on an auto-aim lock
+  if (G.state === 'play' && P.active && !P.car && !WEAP[P.weapon].melee && P.downT <= 0 && !G.over && P.gunUp > 0.6) {
+    const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip), lk = (P.lock ? 0.75 : 0.5) * (P.gunUp - 0.6) / 0.4;
     qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
   }
   for (const f of flashes) {

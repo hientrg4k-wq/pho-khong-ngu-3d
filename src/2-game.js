@@ -257,7 +257,8 @@ function playerUpdate(dt) {
     P.boostOn = v.boost;
     exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
-  } else playerFoot(dt, c);
+  } else if (P.jack) { jackUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
+  else playerFoot(dt, c);
   combatUpdate(dt, c);
 }
 // 3D: the stick steers left/right and pushes forward for gas, back for brake/reverse
@@ -353,15 +354,73 @@ function tryAction() {
   if (!P.active || G.over || G.state !== 'play') return;
   if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; exitCar(false); return; }
   if (P.downT > 0) return;
-  const v = nearestEnterable(); if (v) enterCar(v);
+  if (P.jack) return;
+  const v = nearestEnterable(); if (v) { if (v.driver === 'ai') startJack(v); else enterCar(v); }
 }
-function enterCar(v) {
+// carjacking as a short scene: walk to the driver's door, open it, drag the driver out and throw
+// them to the road, then get in (a scooter rider is simply shoved off). P.jack holds the scene.
+function startJack(v) {
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + 12;
+  // the driver's door is on the left (the same side ejectDriver uses), unless a wall is there
+  const side = solidAt(v.x + sa * W, v.y - ca * W) ? -1 : 1;
+  P.jack = { v, t: 0, side, ped: null, moto: v.type === 'moto', cop: v.role === 'police', x0: P.x, y0: P.y, thrown: false };
+  v.jacked = true; P.vx = P.vy = 0; P.aiming = false;
+}
+function jackDoor(J, out) {
+  const v = J.v, ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + out, fx = J.moto ? 0 : v.d.L * 0.06;
+  return { x: v.x + ca * fx + sa * W * J.side, y: v.y + sa * fx - ca * W * J.side };
+}
+function jackEnd(J, ok) {
+  P.jack = null; J.v.jacked = false;
+  if (J.ped && J.ped.state === 'jacked') { J.ped.state = 'run'; J.ped.runT = 3; }
+  if (ok) enterCar(J.v, true);
+}
+function jackUpdate(dt) {
+  const J = P.jack, v = J.v;
+  if (vehicles.indexOf(v) < 0 || v.dead || v.upside || v.flip || P.downT > 0 || G.over || (!J.ped && v.driver !== 'ai')) { jackEnd(J, false); return; }
+  J.t += dt;
+  const t = J.t, T = J.moto ? [0.3, 0.3, 0.55, 0.8] : [0.42, 0.55, 1.0, 1.45];
+  const door = jackDoor(J, J.moto ? 7 : 6);
+  if (t < T[0]) {
+    // step up to the door
+    const k = t / T[0];
+    P.x = lerp(J.x0, door.x, k); P.y = lerp(J.y0, door.y, k); P.phase += dt * 12;
+    P.vx = (door.x - J.x0) / T[0]; P.vy = (door.y - J.y0) / T[0];
+  } else { P.x = door.x; P.y = door.y; P.vx = P.vy = 0; }
+  P.a = Math.atan2(v.y - P.y, v.x - P.x); P.aim = P.a;
+  if (!J.opened && t >= T[0]) { J.opened = true; if (!J.moto) sfxDoor(); }
+  if (!J.ped && t >= T[1]) {
+    const p = ejectDriver(v, true);
+    if (!p) { jackEnd(J, false); return; }
+    J.ped = p; p.state = 'jacked'; p.vx = p.vy = 0; p.act = 'hands'; p.actT = 2; p.emo = 'scared'; p.emoT = 6;
+    p.say = J.cop ? 'Này! Dừng lại!' : pick(['Ối! Xe của tôi!', 'Đừng mà!', 'Cướp! Cướp!']); p.sayT = 2.2;
+    crime(J.cop ? 'stealpolice' : 'carjack');
+  }
+  if (J.ped && !J.thrown) {
+    const p = J.ped, k = clamp((t - T[1]) / (T[2] - T[1]), 0, 1), seat = jackDoor(J, J.moto ? 0 : -v.d.W * 0.3), out = jackDoor(J, J.moto ? 16 : 20);
+    // dragged out backwards past the player, still facing the car
+    p.x = lerp(seat.x, out.x, k * k); p.y = lerp(seat.y, out.y, k * k); p.a = Math.atan2(v.y - p.y, v.x - p.x);
+    if (t >= T[2]) {
+      J.thrown = true; p.act = null;
+      const ca = Math.cos(v.a), sa = Math.sin(v.a);
+      knockPed(p, null, sa * J.side, -ca * J.side, J.moto ? 120 : 90);
+      sfxThud(p.x, p.y); p.next = J.cop ? 'angry' : pick(['angry', 'scared']);
+    }
+  }
+  if (t >= T[2]) {
+    // climb in: slide toward the seat
+    const k = clamp((t - T[2]) / (T[3] - T[2]), 0, 1), seat = jackDoor(J, -v.d.W * 0.3);
+    P.x = lerp(door.x, seat.x, k); P.y = lerp(door.y, seat.y, k);
+  }
+  if (t >= T[3]) { jackEnd(J, true); toast(J.cop ? 'Cướp xe cảnh sát! Liều thật đấy.' : 'Cướp xe thành công'); }
+}
+function enterCar(v, jacked) {
   if (v.driver === 'ai') {
     const cop = v.role === 'police';
     ejectDriver(v, true);
     crime(cop ? 'stealpolice' : 'carjack');
     toast(cop ? 'Cướp xe cảnh sát! Liều thật đấy.' : 'Cướp xe thành công');
-  } else if (v.type === 'police') crime('stealpolice');
+  } else if (v.type === 'police' && !jacked) crime('stealpolice');
   if (v.spot) { v.spot.v = null; v.spot.cool = 90; v.spot = null; }
   v.driver = 'player'; v.ai = null; v.role = 'player'; v.sleep = false; v.siren = false; v.restT = 0;
   P.car = v; P.lastCar = v; P.vx = P.vy = 0; P.downT = 0;
@@ -1036,7 +1095,7 @@ function update(dt, rdt) {
   weatherUpdate(dt);
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
-  for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') aiUpdate(v, dt); }
+  for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') { if (v.jacked) { v.throttle = 0; v.hb = true; v.steer = 0; } else aiUpdate(v, dt); } }
   // physics in equal small steps (at most 1/120 s), so the car handles the same at 60, 144 or 240 fps
   const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n;
   for (let s = 0; s < n; s++) {

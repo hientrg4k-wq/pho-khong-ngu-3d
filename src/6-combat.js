@@ -21,7 +21,7 @@ function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; 
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
 const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
-Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0 });
+Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
 const ZK = {
   walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
@@ -95,7 +95,7 @@ function weaponRestore(d) {
   P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
   if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
-function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; }
+function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; }
 function cycleWeapon(dir) {
   if (!P.active || P.car || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
@@ -277,9 +277,15 @@ function combatUpdate(dt, c) {
   if (P.swingT > 0) P.swingT -= dt;
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
-  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; return; }
+  if (P.fireQ > 0) P.fireQ -= dt;
+  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; return; }
   const w = WEAP[P.weapon];
-  const aimNow = c.fire || (IN.mouse.aim && !w.melee) || P.fireCD > 0;
+  // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
+  // it is still low waits (P.fireQ) until it is up
+  if (c.fire && !w.melee) P.fireQ = 0.35;
+  const aimNow = c.fire || (IN.mouse.aim && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
+  P.gunUp = clamp((P.gunUp || 0) + (aimNow && !w.melee ? dt / 0.18 : -dt / 0.35), 0, 1);
+  const fireNow = w.melee ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
   // aiming starts from the way the character faces, and ends with it facing where it shot
   if (aimNow && !P.aiming) P.aimYaw = P.a;
   else if (!aimNow && P.aiming) P.a = P.aim;
@@ -287,7 +293,8 @@ function combatUpdate(dt, c) {
   P.aim = computeAim(c);
   // touch auto-aim also turns the character (and the camera behind it) toward the target
   if (P.aiming && P.lock && IN.touch) P.aimYaw = wrapAng(P.aimYaw + wrapAng(P.aim - P.aimYaw) * (1 - Math.exp(-dt * 6)));
-  if (c.fire && P.fireCD <= 0) {
+  if (fireNow && P.fireCD <= 0) {
+    P.fireQ = 0;
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
     else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
     else if (P.ammo[P.weapon] > 0) {

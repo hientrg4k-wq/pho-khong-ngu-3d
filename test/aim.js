@@ -22,11 +22,15 @@ const { openGame, checker, near } = require('./lib');
 
   // 2. a shot goes where the character faces, then the camera swings in behind it
   r = await page.evaluate(() => {
+    const low = P.gunUp;
     tracers.length = 0; IN.fire = true; update(1 / 60, 1 / 60); IN.fire = false;
+    const first = tracers.length;
+    let n = 1; while (!tracers.length && n < 30) { update(1 / 60, 1 / 60); n++; }
     const t = tracers[0], dir = t ? Math.atan2(t.y1 - t.y0, t.x1 - t.x0) : null;
     for (let i = 0; i < 20; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); }
-    return { shotDir: dir, ammo: P.ammo.pistol, camYaw: CAM.yaw };
+    return { shotDir: dir, ammo: P.ammo.pistol, camYaw: CAM.yaw, low, first, frames: n, up: P.gunUp };
   });
+  c.check('cầm súng: lúc đi thường súng hạ xuống, bấm bắn thì giơ lên rồi mới nổ', r.low === 0 && r.first === 0 && r.frames >= 5 && r.frames <= 14, r);
   c.check('bắn: đạn bay theo hướng nhân vật', r.shotDir !== null && near(r.shotDir, N, 0.06), r);
   c.check('bắn: camera vòng ra sau lưng', near(r.camYaw, N, 0.12) && r.ammo === 29);
 
@@ -77,7 +81,7 @@ const { openGame, checker, near } = require('./lib');
   c.check('cảnh sát trước mặt nhân vật bị bắn trúng dù camera nhìn hướng khác', r.hp1 < r.hp0, r);
 
   // 6. mouse without pointer lock: dragging looks around without shooting; a click shoots once; holding keeps shooting
-  await page.evaluate((N) => { P.x = START.x; P.y = START.y; P.a = N; CAM.yaw = N; P.ammo.pistol = 30; P.fireCD = 0; P.aiming = false; P.downT = 0; IN.mouse.aim = false; LOCK_OK = false; }, N);
+  await page.evaluate((N) => { P.x = START.x; P.y = START.y; P.a = N; CAM.yaw = N; P.ammo.pistol = 30; P.fireCD = 0; P.fireQ = 0; P.aiming = false; P.downT = 0; IN.mouse.aim = false; LOCK_OK = false; }, N);
   await page.mouse.move(320, 200); await page.mouse.down(); await page.mouse.move(360, 200, { steps: 2 }); await page.mouse.move(420, 200, { steps: 3 }); await page.mouse.up();
   await page.evaluate(() => { for (let i = 0; i < 3; i++) update(1 / 60, 1 / 60); });
   r = await page.evaluate((N) => ({ turned: wrapAng(CAM.yaw - N), ammo: P.ammo.pistol, facing: P.a }), N);
@@ -87,7 +91,7 @@ const { openGame, checker, near } = require('./lib');
     const o = { clientX: 320, clientY: 200, bubbles: true };
     cv.dispatchEvent(new MouseEvent('mousedown', Object.assign({ button: 0 }, o)));
     window.dispatchEvent(new MouseEvent('mouseup', Object.assign({ button: 0 }, o)));
-    update(1 / 60, 1 / 60);
+    for (let i = 0; i < 20; i++) update(1 / 60, 1 / 60);
     return { ammo: P.ammo.pistol };
   });
   c.check('bấm chuột một lần: bắn một viên', r.ammo === 29, r);
