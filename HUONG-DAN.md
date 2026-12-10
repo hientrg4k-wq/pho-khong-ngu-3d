@@ -238,6 +238,17 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
   - Kiểm tra trong menu **P**: dòng "Card đồ họa đang dùng" phải ghi **NVIDIA**.
   - Đặt màn hình ở tần số quét cao nhất trong **Settings → Display → Advanced display**.
 
+## Hiệu ứng và âm thanh
+
+- Bắn trúng người thì có giọt máu và vệt máu trên đất (mờ dần sau khoảng 40 giây). Vụ nổ để lại vết cháy xém.
+- Súng văng vỏ đạn. Ban đêm, ánh lửa đầu nòng chiếu sáng mặt đất.
+- Người bị hạ gục ngã xuống từ từ chứ không nằm ngay ra.
+- Đạp ga mạnh khi xe đang chậm thì ống xả phun khói. Xe thể thao và xe máy nổ pô ra lửa khi nhả ga lúc đang chạy nhanh.
+- **Âm thanh 3D**: nên đeo tai nghe. Tiếng bên trái phát ở tai trái, bên phải ở tai phải. Tiếng ở xa thì nhỏ và đục hơn. Tiếng súng, tiếng nổ có vọng giữa các tòa nhà.
+- **Nhạc hành động** tự bật khi bị truy nã, có tiếng súng gần, băng đảng đánh nhau, hoặc vào Đêm Zombie. Càng nguy hiểm nhạc càng dồn dập. Đang nghe đài trong xe thì đài nhỏ lại.
+- **Tiếng phố**: xe cộ ồn ào, người nói chuyện ở chỗ đông người, chim hót ban ngày, dế kêu ban đêm (ở đất liền nghe rõ hơn).
+- Tiếng bước chân đổi theo mặt đất: đường cứng thì giòn, đất thì êm, đường ướt thì lép nhép. Đạn bay sát tai nghe "vút", đạn trúng tường nghe "keng".
+
 ## Góc nhìn thứ nhất
 
 Bấm **V** (điện thoại: nút máy ảnh) đến khi hiện **"Góc nhìn: thứ nhất"**.

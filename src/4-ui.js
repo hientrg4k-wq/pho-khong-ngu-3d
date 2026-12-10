@@ -45,6 +45,34 @@ function audioInit() {
   ws.buffer = buf; ws.loop = true; wbp.type = 'bandpass'; wbp.frequency.value = 380; wbp.Q.value = 0.8; wg.gain.value = 0;
   ws.connect(wbp); wbp.connect(wg); wg.connect(AU.sfx); ws.start(0, 1.9);
   AU.wind = { g: wg, bp: wbp };
+  // echo off the buildings: gunshots and blasts send a little into a dark, short delay
+  const ein = c.createGain(), dl = c.createDelay(1), fb = c.createGain(), elp = c.createBiquadFilter(), eout = gain(0.55, AU.sfx);
+  ein.gain.value = 1; dl.delayTime.value = 0.14; fb.gain.value = 0.32; elp.type = 'lowpass'; elp.frequency.value = 1800;
+  ein.connect(dl); dl.connect(elp); elp.connect(fb); fb.connect(dl); elp.connect(eout);
+  AU.echo = ein;
+  // action score (its own bus so the radio can duck under it)
+  AU.score = gain(0, AU.master);
+  // city ambience: a low traffic rumble and a murmur of voices that swells with the crowd
+  const loop = (type, f, q, off) => { const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(AU.sfx); src.start(0, off); return { g, f: fl }; };
+  AU.hum = loop('lowpass', 170, 0.7, 0.3);
+  AU.crowd = loop('bandpass', 650, 1.4, 1.1);
+  const cl = c.createOscillator(), cg = c.createGain(); cl.frequency.value = 0.7; cg.gain.value = 0.5; cl.connect(cg); cg.connect(AU.crowd.g.gain); cl.start();
+}
+// a sound placed in the world: panned left/right from the camera, duller with distance,
+// and (for loud bangs) sent into the street echo. Returns the node to play into.
+function spat(x, y, echo) {
+  const c = AU.ctx; if (!c || x === undefined) return AU.sfx;
+  const dx = x - cam.x, dy = y - cam.y, d = Math.hypot(dx, dy), r = R3.right;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / 900, 0, 1));
+  let out = lp;
+  if (c.createStereoPanner) {
+    const sp = c.createStereoPanner(), pan = d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0;
+    sp.pan.value = pan; lp.connect(sp); out = sp;
+  }
+  out.connect(AU.sfx);
+  if (echo && AU.echo) { const eg = c.createGain(); eg.gain.value = 0.35 + clamp(d / 900, 0, 1) * 0.5; lp.connect(eg); eg.connect(AU.echo); }
+  setTimeout(() => { try { lp.disconnect(); out.disconnect(); } catch (e) { /* already gone */ } }, 4000);
+  return lp;
 }
 function sfxThunder() { const t = now0(), k = 0.6 + Math.random() * 0.4; nz(2.6, 160, 0.55 * k, 'lowpass', 0, null, t); nz(0.5, 900, 0.25 * k, 'lowpass', 0, null, t); tone(48, 2.2, 0.35 * k, 'sine', t, 32); }
 function setSound(on) {
@@ -70,12 +98,12 @@ function tone(freq, dur, gain, type, when, slide, dest) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   o.connect(g); g.connect(dest || AU.sfx); o.start(t); o.stop(t + dur + 0.05);
 }
-function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400); nz(0.28, 900, 0.5 * v); tone(80, 0.18, 0.4 * v, 'sine', 0, 40); }
+function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400); if (v < 0.01) return; const d = spat(x, y); nz(0.28, 900, 0.5 * v, 0, 0, d); tone(80, 0.18, 0.4 * v, 'sine', 0, 40, d); if (impact > 250) { const t = now0(); for (let k = 0; k < 3; k++) tone(rr(1800, 3200), 0.25, 0.05 * v, 'triangle', t + 0.04 + k * 0.05, 0, d); } }
 function sfxJump() { tone(220, 0.12, 0.08, 'sine', 0, 330); nz(0.08, 900, 0.06); }
-function sfxThud(x, y) { const v = vol(x, y); nz(0.12, 500, 0.35 * v); tone(120, 0.1, 0.25 * v, 'sine', 0, 60); }
-function sfxExplosion(x, y) { const v = vol(x, y); nz(1.3, 600, 0.8 * v); tone(60, 0.8, 0.6 * v, 'sine', 0, 30); }
+function sfxThud(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y); nz(0.12, 500, 0.35 * v, 0, 0, d); tone(120, 0.1, 0.25 * v, 'sine', 0, 60, d); }
+function sfxExplosion(x, y) { const v = Math.max(0.15, vol(x, y)), d = spat(x, y, true), t = now0(); nz(1.3, 600, 0.8 * v, 0, 0, d); tone(60, 0.8, 0.6 * v, 'sine', 0, 30, d); nz(2.4, 220, 0.35 * v, 'lowpass', 0, d, t + 0.1); for (let k = 0; k < 5; k++) nz(0.08, rr(2000, 4500), 0.08 * v, 'bandpass', 2, d, t + 0.3 + Math.random() * 1.2); }
 function sfxDoor() { nz(0.08, 1400, 0.2); tone(170, 0.08, 0.15, 'square'); }
-function sfxHonk(v) { const vv = vol(v.x, v.y) * 0.5, f = v.type === 'moto' ? [700, 880] : [370, 466]; tone(f[0], 0.22, 0.05 * vv, 'square'); tone(f[1], 0.22, 0.05 * vv, 'square'); }
+function sfxHonk(v) { const vv = vol(v.x, v.y) * 0.5; if (vv < 0.01) return; const f = v.type === 'moto' ? [700, 880] : [370, 466], d = spat(v.x, v.y); tone(f[0], 0.22, 0.05 * vv, 'square', 0, 0, d); tone(f[1], 0.22, 0.05 * vv, 'square', 0, 0, d); }
 function sfxWanted() { const t = now0(); tone(880, 0.12, 0.12, 'square', t); tone(660, 0.16, 0.1, 'square', t + 0.12); }
 function sfxCash() { const t = now0(); tone(1046, 0.1, 0.12, 'triangle', t); tone(1568, 0.18, 0.12, 'triangle', t + 0.08); }
 function sfxPickup() { const t = now0(); [880, 1175, 1568].forEach((f, i) => tone(f, 0.14, 0.12, 'triangle', t + i * 0.07)); }
@@ -85,16 +113,23 @@ function sfxStart() { const t = now0(); tone(660, 0.12, 0.1, 'square', t); tone(
 function sfxBeep(hi) { tone(hi ? 1320 : 660, hi ? 0.35 : 0.18, 0.14, 'square'); }
 function sfxSpray() { nz(0.9, 4000, 0.18, 'highpass'); }
 function sfxClick() { tone(900, 0.04, 0.05, 'square'); }
+function sfxBackfire(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true); nz(0.07, 900, 0.4 * v, 'lowpass', 0, d); tone(70, 0.08, 0.3 * v, 'sine', 0, 40, d); }
+// a footstep: crisp on hard ground, soft and dull on grass and dirt, a splash when wet
+function sfxStep(x, y, soft, wet, run) {
+  const v = vol(x, y) * (run ? 1 : 0.7), d = spat(x, y);
+  if (soft) nz(0.07, 420, 0.09 * v, 'lowpass', 0, d); else { nz(0.035, rr(1700, 2300), 0.07 * v, 'bandpass', 1.6, d); tone(rr(90, 120), 0.05, 0.05 * v, 'sine', 0, 60, d); }
+  if (wet) nz(0.09, 3200, 0.05 * v, 'highpass', 0, d);
+}
 
 /* radio: three synthesized stations */
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-function nKick(t, g) { const c = AU.ctx, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(a); a.connect(AU.mus); o.start(t); o.stop(t + 0.3); }
-function nNoise(t, g, dur, f, type) { nz(dur, f, g, type || 'highpass', 0.8, AU.mus, t); }
-function nTone(t, freq, dur, g, type, cutoff) {
+function nKick(t, g, dest, f0) { const c = AU.ctx, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(f0 || 150, t); o.frequency.exponentialRampToValueAtTime((f0 || 150) * 0.28, t + 0.14); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(a); a.connect(dest || AU.mus); o.start(t); o.stop(t + 0.3); }
+function nNoise(t, g, dur, f, type, dest) { nz(dur, f, g, type || 'highpass', 0.8, dest || AU.mus, t); }
+function nTone(t, freq, dur, g, type, cutoff, dest) {
   const c = AU.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), a = c.createGain();
   o.type = type || 'triangle'; o.frequency.value = freq; fl.type = 'lowpass'; fl.frequency.value = cutoff || 2200;
   a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.012); a.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(fl); fl.connect(a); a.connect(AU.mus); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(fl); fl.connect(a); a.connect(dest || AU.mus); o.start(t); o.stop(t + dur + 0.05);
 }
 const STATIONS = [
   null,
@@ -134,10 +169,85 @@ const STATIONS = [
     },
   },
 ];
+/* action score: plays by itself when things get dangerous, louder and busier with the level
+   (1: wanted or shots nearby, 2: a gang fight or Zombie Night, 3: many stars or a horde) */
+const SCORE = { level: 0, hold: 0, seq: { next: 0, step: 0, bar: 0 }, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]], bass: [38, 38, 41, 38, 36, 38, 43, 41] };
+function actionLevel() {
+  if (G.state !== 'play' || !P.active || G.over) return 0;
+  let L = 0;
+  if (G.stars > 0) L = G.stars >= 4 ? 3 : G.stars >= 2 ? 2 : 1;
+  if (G.fightT > G.t) L = Math.max(L, 1);
+  for (const c of GANG.crews) if (c.hate > 0 || c.clash) for (const m of c.members) if (m.state !== 'down' && dist2(m.x, m.y, P.x, P.y) < 700 * 700) { L = Math.max(L, c.hate > 0 ? 2 : 1); break; }
+  if (ZG.on) { let n = 0; for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, P.x, P.y) < 350 * 350) n++; L = Math.max(L, n > 7 ? 3 : 2); }
+  return L;
+}
+function scoreUpdate() {
+  const c = AU.ctx, L = actionLevel(), now = c.currentTime;
+  if (L >= SCORE.level) { SCORE.level = L; SCORE.hold = now + 7; } else if (now > SCORE.hold) { SCORE.level = L; SCORE.hold = now + 4; }
+  const lv = SCORE.level, want = lv ? 0.16 + lv * 0.05 : 0;
+  AU.score.gain.setTargetAtTime(want, now, want ? 0.6 : 1.6);
+  if (!lv && AU.score.gain.value < 0.005) { SCORE.seq.next = 0; return; }
+  const q = SCORE.seq, sd = 60 / (100 + lv * 12) / 4, D = AU.score;
+  if (q.next < now) q.next = now + 0.06;
+  while (q.next < now + 0.15) {
+    const st = q.step % 16, t = q.next, ch = SCORE.chords[q.bar % 4], root = ch[0] - 12;
+    // pulse: a driving bass ostinato in eighths and a ticking hat
+    if (st % 2 === 0) nTone(t, mtof(SCORE.bass[(st >> 1)] + (q.bar % 4 === 3 ? -2 : 0)), sd * 1.7, 0.16, 'sawtooth', 380 + lv * 120, D);
+    nNoise(t, st % 4 === 2 ? 0.05 : 0.022 * lv, 0.04, 8000, 'highpass', D);
+    if (st === 0 || st === 8 || (lv >= 2 && st === 10) || (lv >= 3 && st % 4 === 0)) nKick(t, 0.55, D);
+    if (lv >= 2) {
+      if (st === 4 || st === 12) nNoise(t, 0.2, 0.15, 1400, 'bandpass', D);
+      if (st === 6 || st === 14 || st === 15) nKick(t, 0.32, D, 230);            // low toms
+      if (st === 0) for (const m of ch) nTone(t, mtof(m), sd * 15, 0.035, 'sawtooth', 900, D); // dark string pad
+    }
+    if (lv >= 3 && (st === 0 || st === 3 || st === 6)) for (const m of ch) nTone(t, mtof(m + 12), sd * 1.3, 0.035, 'sawtooth', 2200, D); // stabs
+    if (lv === 1 && st === 0 && q.bar % 2 === 0) nTone(t, mtof(root + 24), sd * 14, 0.03, 'triangle', 1400, D);
+    q.step++; if (q.step % 16 === 0) q.bar++;
+    q.next += sd;
+  }
+}
+/* sounds of the place: traffic rumble, voices of the crowd, birds by day, crickets at night */
+const AMB = { natT: 0, stepD: 0, lastT: 0 };
+function ambienceUpdate(play, inCar, dt) {
+  const c = AU.ctx, t = c.currentTime;
+  let nv = 0, np = 0;
+  if (play) {
+    for (const v of vehicles) if (!v.ghost && v.speed > 20 && dist2(v.x, v.y, cam.x, cam.y) < 600 * 600) nv++;
+    for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, cam.x, cam.y) < 260 * 260) np++;
+  }
+  const damp = inCar ? 0.35 : 1;
+  AU.hum.g.gain.setTargetAtTime(clamp(nv / 14, 0, 1) * 0.06 * damp, t, 0.8);
+  AU.crowd.g.gain.setTargetAtTime(clamp((np - 2) / 10, 0, 1) * 0.035 * damp, t, 0.8);
+  AU.crowd.f.frequency.setTargetAtTime(560 + Math.min(np, 20) * 8, t, 1);
+  if (!play || inCar || (G.rain || 0) > 0.4) return;
+  AMB.natT -= dt;
+  if (AMB.natT > 0) return;
+  const night = R3.night > 0.45, land = cam.x < 0;
+  const a = Math.random() * TAU, d = rr(120, 380), x = cam.x + Math.cos(a) * d, y = cam.y + Math.sin(a) * d, D = spat(x, y), k = land ? 1.6 : 1;
+  if (night) {
+    // a cricket: three quick chirps
+    AMB.natT = rr(0.25, 0.9) / k;
+    const f = rr(4200, 4800); for (let i = 0; i < 3; i++) tone(f, 0.025, 0.012 * k, 'sine', t + i * 0.045, 0, D);
+  } else {
+    // a bird: a few falling or rising whistles
+    AMB.natT = rr(1.2, 4.5) / k;
+    const n = 2 + Math.floor(Math.random() * 3), f = rr(2600, 3800), up = Math.random() < 0.5;
+    for (let i = 0; i < n; i++) tone(f * (1 + i * 0.04), 0.08, 0.02 * k, 'sine', t + i * 0.11, f * (up ? 1.25 : 0.75), D);
+  }
+}
+// the player's own footsteps, one per stride
+function stepsUpdate(play, dt) {
+  if (!play || P.car || P.downT > 0 || P.z > 0.5) { AMB.stepD = 0; return; }
+  const sp = Math.hypot(P.vx, P.vy); if (sp < 20) { AMB.stepD = 0; return; }
+  const run = sp > 110;
+  AMB.stepD += sp * dt;
+  if (AMB.stepD > (run ? 30 : 22)) { AMB.stepD = 0; sfxStep(P.x, P.y, surfaceAt(P.x, P.y) === SURF.dirt, (G.wet || 0) > 0.3, run); }
+}
 function musicUpdate() {
   const c = AU.ctx; if (!c) return;
   const st = STATIONS[AU.station];
-  const want = (st && G.state === 'play' && P.active && P.car && !G.over) ? 0.34 : 0;
+  // the radio dips under the action score
+  const want = (st && G.state === 'play' && P.active && P.car && !G.over) ? (SCORE.level ? 0.12 : 0.34) : 0;
   if (want !== AU.musLevel) { AU.musLevel = want; AU.mus.gain.setTargetAtTime(want, c.currentTime, 0.35); }
   if (!st || want === 0) { AU.seq.next = 0; return; }
   const sd = 60 / st.bpm / 4;
@@ -191,6 +301,10 @@ function audioUpdate() {
   AU.wind.g.gain.setTargetAtTime(Math.max(0, gust - 0.12) * (inCar ? 0.05 : 0.11), t, 0.5);
   AU.wind.bp.frequency.setTargetAtTime(260 + gust * 420, t, 0.6);
   if (G.thunderT === -1) { G.thunderT = 0; if (G.state === 'play') sfxThunder(); }
+  const fdt = clamp(t - (AMB.lastT || t), 0, 0.1); AMB.lastT = t;
+  ambienceUpdate(play, inCar, fdt);
+  stepsUpdate(play, fdt);
+  scoreUpdate();
   musicUpdate();
 }
 

@@ -1009,6 +1009,8 @@ function blastAt(x, y, v) {
   if (near < 900) camShake(16 * (1 - near / 900) + 2);
   sfxExplosion(x, y);
   addPart('ring', x, y, 0, 0, 0.5, 10);
+  addPart('glow', x, y, 0, 0, 0.7, 260);
+  stain(x, y, rr(70, 90), 'scorch');
   for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, s = rr(40, 220); addPart('fire', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.4, 0.9), rr(8, 16)); }
   for (let k = 0; k < 12; k++) smoke(x, y, true, true);
   for (let k = 0; k < 10; k++) { const a = Math.random() * TAU, s = rr(120, 320); addPart('debris', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.6, 1.2), 3, { rot: Math.random() * TAU, vr: rr(-12, 12), c: '#2b2724' }); }
@@ -1337,7 +1339,12 @@ function pedMind(p, dt) {
 }
 
 /* ---------------- particles, skids, floaters ---------------- */
-const parts = [], skids = [], floaters = [];
+const parts = [], skids = [], floaters = [], stains = [];
+// marks left on the ground: blood ('blood', fades after 40 s) and soot from explosions ('scorch', 90 s)
+function stain(x, y, r, kind, a) {
+  if (stains.length > 140) stains.shift();
+  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t });
+}
 function addPart(k, x, y, vx, vy, life, r, extra) {
   if (parts.length > 520) parts.splice(0, 60);
   const p = { k, x, y, vx, vy, life, max: life, r };
@@ -1358,6 +1365,7 @@ function updateParts(dt) {
   }
   for (let k = floaters.length - 1; k >= 0; k--) { const f = floaters[k]; f.life -= dt; f.y -= 30 * dt; if (f.life <= 0) floaters.splice(k, 1); }
   if (skids.length > 900) skids.splice(0, skids.length - 900);
+  while (stains.length && G.t - stains[0].t > (stains[0].kind === 'scorch' ? 90 : 40)) stains.shift();
 }
 function floatText(x, y, text, color) { floaters.push({ x, y, text, color: color || '#ffb23e', life: 1.8 }); }
 function skidUpdate(v) {

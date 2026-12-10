@@ -347,7 +347,7 @@ function mateDriveBy(m, dt) {
 function hurtAlly(e, dmg, dx, dy) {
   if (e.state === 'down' || e.inCar) return;
   e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
-  puff(e.x, e.y, '#d8d2c4');
+  if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
@@ -531,6 +531,7 @@ function drawAllies3() {
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
     if (e.mil) o.helmet = '#4f5d35';
+    o.fall = fallOf(e, down);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (mate) qPush(aq, e.x, 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);

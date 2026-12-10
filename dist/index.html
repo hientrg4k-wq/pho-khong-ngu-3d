@@ -1402,6 +1402,8 @@ function blastAt(x, y, v) {
   if (near < 900) camShake(16 * (1 - near / 900) + 2);
   sfxExplosion(x, y);
   addPart('ring', x, y, 0, 0, 0.5, 10);
+  addPart('glow', x, y, 0, 0, 0.7, 260);
+  stain(x, y, rr(70, 90), 'scorch');
   for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, s = rr(40, 220); addPart('fire', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.4, 0.9), rr(8, 16)); }
   for (let k = 0; k < 12; k++) smoke(x, y, true, true);
   for (let k = 0; k < 10; k++) { const a = Math.random() * TAU, s = rr(120, 320); addPart('debris', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.6, 1.2), 3, { rot: Math.random() * TAU, vr: rr(-12, 12), c: '#2b2724' }); }
@@ -1730,7 +1732,12 @@ function pedMind(p, dt) {
 }
 
 /* ---------------- particles, skids, floaters ---------------- */
-const parts = [], skids = [], floaters = [];
+const parts = [], skids = [], floaters = [], stains = [];
+// marks left on the ground: blood ('blood', fades after 40 s) and soot from explosions ('scorch', 90 s)
+function stain(x, y, r, kind, a) {
+  if (stains.length > 140) stains.shift();
+  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t });
+}
 function addPart(k, x, y, vx, vy, life, r, extra) {
   if (parts.length > 520) parts.splice(0, 60);
   const p = { k, x, y, vx, vy, life, max: life, r };
@@ -1751,6 +1758,7 @@ function updateParts(dt) {
   }
   for (let k = floaters.length - 1; k >= 0; k--) { const f = floaters[k]; f.life -= dt; f.y -= 30 * dt; if (f.life <= 0) floaters.splice(k, 1); }
   if (skids.length > 900) skids.splice(0, skids.length - 900);
+  while (stains.length && G.t - stains[0].t > (stains[0].kind === 'scorch' ? 90 : 40)) stains.shift();
 }
 function floatText(x, y, text, color) { floaters.push({ x, y, text, color: color || '#ffb23e', life: 1.8 }); }
 function skidUpdate(v) {
@@ -2461,6 +2469,7 @@ function playerUpdate(dt) {
       if (!P.boostOn) camShake(3);
     } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06));
     P.boostOn = v.boost;
+    exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
   } else playerFoot(dt, c);
   combatUpdate(dt, c);
@@ -2523,6 +2532,20 @@ function knockPlayer(nx, ny, force, v) {
   missionImpact(95);
 }
 function puffLand(x, y) { for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-30, 30), rr(-30, 30), rr(0.2, 0.35), rr(2, 3), { c: '#cfc8b8' }); }
+// exhaust of the player's car: a puff of smoke when flooring it from slow, and a pop of flame
+// (with a bang) from sporty cars when the throttle is dropped at high revs
+function exhaustFx(v, dt) {
+  if (v.dead || v.type === 'bus') return;
+  const thr = Math.max(0, v.throttle), prev = v.thrPrev || 0, ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const bx = v.x - ca * (v.d.L * 0.5 + 1), by = v.y - sa * (v.d.L * 0.5 + 1);
+  v.thrPrev = thr;
+  if (thr > 0.6 && Math.abs(v.vf) < 120 && Math.random() < dt * 9) addPart('smoke', bx, by, v.vx * 0.3 - ca * 25 + rr(-6, 6), v.vy * 0.3 - sa * 25 + rr(-6, 6), rr(0.6, 1.1), rr(2.5, 4), { g: rr(150, 185), grow: 9, h: rr(2.5, 3.5), vh: rr(5, 9) });
+  const sporty = v.type === 'sport' || v.type === 'moto';
+  if (sporty && prev > 0.8 && thr < 0.15 && Math.abs(v.vf) > v.d.max * 0.45 && Math.random() < 0.7) {
+    for (let k = 0; k < 3; k++) addPart('fire', bx, by, v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.08, 0.14), rr(2, 3.2), { h: 1.5, vh: 3 });
+    sfxBackfire(bx, by);
+  }
+}
 function hurtPlayer(d) {
   if (G.over || !P.active) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
@@ -4096,7 +4119,7 @@ function makeWindowTex(tower) {
 }
 
 /* ---------- sprite atlas for decals / billboards / beams (8x8 cells of 128px) ---------- */
-const AT = { soft: 0, pool: 1, cone: 2, ring: 3, shadow: 4, arrow: 5, spark: 6, smoke: 7, fire: 8, beam: 9, pillar: 10, star: 11, g_giao: 12, g_xeom: 13, g_dua: 14, g_truy: 15, g_paint: 16, chevron: 17, flash: 18, thin: 19, skid: 20, box: 21, debris: 24, disc: 25 };
+const AT = { soft: 0, pool: 1, cone: 2, ring: 3, shadow: 4, arrow: 5, spark: 6, smoke: 7, fire: 8, beam: 9, pillar: 10, star: 11, g_giao: 12, g_xeom: 13, g_dua: 14, g_truy: 15, g_paint: 16, chevron: 17, flash: 18, thin: 19, skid: 20, box: 21, splat: 22, scorch: 23, debris: 24, disc: 25 };
 const atCell = i => [i % 8, Math.floor(i / 8)];
 function makeAtlas() {
   const S = 1024, cs = 128, c = cnv(S, S), g = c.getContext('2d');
@@ -4121,6 +4144,18 @@ function makeAtlas() {
   cell(AT.skid, g2 => { const gr = g2.createLinearGradient(0, 0, 0, cs); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.3, 'rgba(255,255,255,1)'); gr.addColorStop(0.7, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); });
   cell(AT.box, g2 => { g2.fillStyle = '#fff'; g2.fillRect(8, 8, cs - 16, cs - 16); });
   cell(AT.debris, g2 => { g2.fillStyle = '#fff'; g2.beginPath(); g2.moveTo(30, 40); g2.lineTo(96, 26); g2.lineTo(102, 90); g2.lineTo(40, 100); g2.closePath(); g2.fill(); });
+  // a splash of liquid on the ground: a blob with drops thrown out to one side (+x)
+  cell(AT.splat, g2 => {
+    const r = mulberry32(11); g2.fillStyle = '#fff';
+    for (let k = 0; k < 9; k++) { g2.beginPath(); g2.arc(56 + (r() - 0.5) * 26, 64 + (r() - 0.5) * 26, 10 + r() * 14, 0, TAU); g2.fill(); }
+    for (let k = 0; k < 16; k++) { const a = (r() - 0.5) * 1.6, d = 34 + r() * 26; g2.beginPath(); g2.arc(56 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1.5 + r() * 4, 0, TAU); g2.fill(); }
+  });
+  // a scorch mark: ragged soot, darkest in the middle
+  cell(AT.scorch, g2 => {
+    const r = mulberry32(23);
+    for (let k = 0; k < 22; k++) { const a = r() * TAU, d = r() * 30, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, rr2 = 14 + r() * 22, gr = g2.createRadialGradient(x, y, 0, x, y, rr2); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); }
+    for (let k = 0; k < 12; k++) { const a = r() * TAU; g2.strokeStyle = 'rgba(255,255,255,0.35)'; g2.lineWidth = 2 + r() * 3; g2.beginPath(); g2.moveTo(64, 64); g2.lineTo(64 + Math.cos(a) * (40 + r() * 22), 64 + Math.sin(a) * (40 + r() * 22)); g2.stroke(); }
+  });
   cell(AT.disc, g2 => { g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(64, 64, 58, 0, TAU); g2.fill(); });
   return c;
 }
@@ -5458,13 +5493,21 @@ function lookExtra(look) {
   return e;
 }
 function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// how far a body is into its fall (0 just hit .. 1 lying): remembers when it went down
+function fallOf(e, down) {
+  if (!down) { e._dn = -1; return 1; }
+  if (!(e._dn >= 0)) e._dn = G.t;
+  return clamp((G.t - e._dn) / 0.45, 0, 1);
+}
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
   const lie = pose === 'down' || pose === 'zdead';
   const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
   let y = o.y || 0, pitch = 0, roll = o.roll || 0;
-  if (pose === 'down' || pose === 'zdead') { y = 2.2 * s + (o.sink || 0); pitch = -Math.PI / 2; }
+  // o.fall 0..1: the body topples over its feet (accelerating like a real fall) before it lies flat
+  const fall = lie && o.fall !== undefined ? o.fall * o.fall : 1;
+  if (lie) { y = (o.y || 0) * (1 - fall) + (2.2 * s + (o.sink || 0)) * fall; pitch = -Math.PI / 2 * fall; }
   else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
   else if (pose === 'zombie') pitch = o.zk === 'runner' ? -0.4 : o.zk === 'tank' ? -0.14 : -0.24;
   const act = lie ? null : o.act, emo = o.emo || 'calm';
@@ -5475,7 +5518,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   m34(_B, x, y, z, a, pitch, roll, s);
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
   const cph = Math.cos(phase);
-  if (lie) { legA = 0.15; armL = armR = 2.6; elbL = elbR = 0.2; }
+  if (lie) { legA = 0.15 + (1 - fall) * 0.35; kneeL = kneeR = 0.05 + (1 - fall) * 0.5; armL = armR = 2.6 * fall + (1 - fall) * 1.3; elbL = elbR = 0.2 + (1 - fall) * 0.4; }
   else if (pose === 'ride' || pose === 'pass') { legA = 1.35; kneeL = kneeR = 1.45; armL = armR = pose === 'ride' ? 1.0 : 0.25; elbL = elbR = pose === 'ride' ? 0.35 : 1.0; armYaw = pose === 'ride' ? -0.1 : 0; }
   else if (pose === 'zombie') {
     // walker: shambles on a limp, one arm reaching, the other hanging; runner: lunges with
@@ -5717,7 +5760,7 @@ function drawWorldDynamic() {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && G.mode !== 'zombie';
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
   if (G.mode !== 'zombie') for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
@@ -5727,7 +5770,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -5741,6 +5784,13 @@ function drawWorldDynamic() {
     qPush(dq, mx, 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
   }
   while (skids.length && G.t - skids[0].t > 34) skids.shift();
+  // blood and soot on the ground (grow in quickly, fade at the end)
+  for (const st of stains) {
+    if (!inView(st.x, st.y, st.r)) continue;
+    const age = G.t - st.t, sc = st.kind === 'scorch', life = sc ? 90 : 40, a = Math.min(1, age * 6) * clamp((life - age) / 8, 0, 1), r = st.r * (sc ? 1 : Math.min(1, 0.35 + age * 2.5));
+    if (sc) qPush(dq, st.x, 0.35, st.y, st.a, r * 2, r * 2, ...atCell(AT.scorch), 0.04, 0.035, 0.03, a * 0.85);
+    else { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
+  }
   drawParticles3();
   drawMarkers3();
   drawItems3();
@@ -5752,8 +5802,10 @@ function drawParticles3() {
   for (const p of parts) {
     if (!inView(p.x, p.y, 60)) continue;
     const a = p.life / p.max;
-    if (p.h === undefined) { p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
+    if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
     p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
+    else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
+    else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
     switch (p.k) {
       case 'smoke': { const g = p.g / 255 * (1 - R3.night * 0.55); qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, g, g, g * 1.02, a * 0.5); break; }
       case 'fire': { const c = a > 0.6 ? [1, 0.88, 0.55] : a > 0.3 ? [1, 0.6, 0.24] : [0.8, 0.25, 0.12]; qPush(ba, p.x, p.h + 2, p.y, p.r * 2.2 * (0.6 + a * 0.6), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a); break; }
@@ -5761,6 +5813,9 @@ function drawParticles3() {
       case 'spark': qPush(ba, p.x, p.h, p.y, 2.4, ...atCell(AT.spark), 0, 1, 1, 0.85, 0.45, a); break;
       case 'ring': qPush(aq, p.x, 1, p.y, 0, (12 + (1 - a) * 140) * 2, (12 + (1 - a) * 140) * 2, ...atCell(AT.thin), 1, 0.85, 0.62, a); break;
       case 'debris': qPush(bn, p.x, p.h, p.y, 4, ...atCell(AT.debris), p.rot || 0, 1, 0.16, 0.15, 0.14, Math.min(1, a * 2)); break;
+      case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
+      case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
+      case 'glow': qPush(aq, p.x, 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
       case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
     }
   }
@@ -5826,7 +5881,11 @@ function drawShots3() {
     const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip), lk = P.aiming ? (P.lock ? 0.75 : 0.5) : 0.3;
     qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
   }
-  for (const f of flashes) qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+  for (const f of flashes) {
+    qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+    // the flash lights up the ground around the shooter, most visible at night
+    if (!f.h) qPush(QB.decA, f.x, 0.8, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
+  }
   // zombie eyes glow so they read in the dark
   if (R3.night > 0.2) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = z.kind === 'tank' ? 1.55 : 1; qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
 }
@@ -7091,21 +7150,33 @@ function shoot(x, y, ang, w, owner, h) {
   const ca = Math.cos(ang), sa = Math.sin(ang), mx = x + ca * 11, my = y + sa * 11, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
   flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
+  // the spent case flies out to the right of the gun and bounces on the ground
+  if (inView(x, y, 40)) { const s = rr(50, 80), sh = w === WEAP.shotgun; addPart('shell', mz.x - ca * 4, mz.y - sa * 4, -sa * s + ca * rr(-15, 10), ca * s + sa * rr(-15, 10), rr(0.9, 1.3), 1, { c: sh ? '#b3262a' : '#d9a441', h: GUN_Y + h - 1, vh: rr(40, 70), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
+  let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
     const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
-    else if (end < w.range - 1) sparks(mx + dx * end, my + dy * end, 3);
+    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); }
+    // a bullet passing close to the player cracks past the ear
+    if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }
   sfxGun(w === WEAP.shotgun ? 'shotgun' : w === WEAP.smg ? 'smg' : w === WEAP.rifle ? 'rifle' : 'pistol', x, y);
   panicAround(x, y, 420);
+  if (dist2(x, y, P.x, P.y) < 500 * 500) G.fightT = G.t + 8;   // keeps the action music going
+}
+// a hit on a body: a spray of drops thrown away from the shooter and a splash on the ground
+function bleed(x, y, dx, dy, n, zomb) {
+  const c = zomb ? '#3e1a10' : '#7a0a0c';
+  for (let k = 0; k < (n || 5); k++) { const s = rr(40, 120); addPart('blood', x, y, dx * s + rr(-30, 30), dy * s + rr(-30, 30), rr(0.35, 0.6), rr(0.9, 1.6), { c }); }
+  stain(x + dx * rr(4, 9), y + dy * rr(4, 9), rr(5, 9), zomb ? 'zblood' : 'blood', Math.atan2(dy, dx));
 }
 function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
   switch (h.kind) {
-    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); puff(h.x, h.y, '#d8d2c4'); if (me) crime('shootped'); break; }
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); bleed(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
     case 'ally': gangHurt(h.ent, dmg, dx, dy, owner); break;
@@ -7118,8 +7189,8 @@ function applyHit(h, dmg, dx, dy, owner) {
       if (v === P.car) flashRed();
       break;
     }
-    case 'player': hurtPlayer(dmg); P.vx += dx * 30; P.vy += dy * 30; puff(h.x, h.y, '#d8d2c4'); break;
-    case 'remote': netHit(h.ent.peer, dmg * 0.6); puff(h.x, h.y, '#d8d2c4'); break;
+    case 'player': hurtPlayer(dmg); P.vx += dx * 30; P.vy += dy * 30; bleed(h.x, h.y, dx, dy, 3); break;
+    case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
 }
 function panicAround(x, y, r) {
@@ -7293,7 +7364,7 @@ function spawnOfficer(v) {
   cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
-  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; puff(o.x, o.y, '#c9d2e8');
+  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
   if (o.hp <= 0 && o.state !== 'down') { o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
@@ -7349,7 +7420,7 @@ function spawnZombie(x, y, kind) {
 function hurtZombie(z, dmg, dx, dy, byPlayer) {
   if (z.state === 'dead') return;
   z.hp -= dmg; z.vx += dx * (z.kind === 'tank' ? 25 : 70); z.vy += dy * (z.kind === 'tank' ? 25 : 70);
-  puff(z.x, z.y, '#7d9a6a');
+  bleed(z.x, z.y, dx, dy, 4, true);
   if (z.kind !== 'tank') { z.state = 'stun'; z.stunT = 0.12; }
   if (z.hp <= 0) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60;
@@ -7540,32 +7611,44 @@ function drawCombatBodies3() {
     if (!inView(z.x, z.y, 30)) continue;
     const s = z.kind === 'tank' ? 1.55 : 1;
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
-    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind, zv: z.zv }); continue; }
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind, zv: z.zv }); continue; }
     person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (z.kind === 'tank' ? 0.06 : 0.12), zk: z.kind, zv: z.zv });
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
-    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
     qPush(QB.decN, o.x, 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
     if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
   }
 }
 /* ---------- sound ---------- */
 function sfxGun(kind, x, y) {
-  const v = vol(x, y);
-  if (kind === 'shotgun') { nz(0.32, 1100, 0.55 * v); tone(70, 0.25, 0.4 * v, 'sine', 0, 35); }
-  else if (kind === 'smg') { nz(0.07, 2600, 0.28 * v); tone(140, 0.05, 0.16 * v, 'square', 0, 80); }
-  else if (kind === 'rifle') { nz(0.18, 1500, 0.5 * v); tone(90, 0.16, 0.32 * v, 'sine', 0, 40); nz(0.05, 4200, 0.18 * v, 'highpass'); }
-  else { nz(0.13, 2000, 0.4 * v); tone(110, 0.1, 0.26 * v, 'sine', 0, 50); }
+  const v = Math.max(vol(x, y), 0.06), d = spat(x, y, true), t = now0();
+  if (kind === 'shotgun') { nz(0.32, 1100, 0.55 * v, 0, 0, d); tone(70, 0.25, 0.4 * v, 'sine', 0, 35, d); }
+  else if (kind === 'smg') { nz(0.07, 2600, 0.28 * v, 0, 0, d); tone(140, 0.05, 0.16 * v, 'square', 0, 80, d); }
+  else if (kind === 'rifle') { nz(0.18, 1500, 0.5 * v, 0, 0, d); tone(90, 0.16, 0.32 * v, 'sine', 0, 40, d); nz(0.05, 4200, 0.18 * v, 'highpass', 0, d); }
+  else { nz(0.13, 2000, 0.4 * v, 0, 0, d); tone(110, 0.1, 0.26 * v, 'sine', 0, 50, d); }
+  // far away a shot is mostly a dull thump rolling between the buildings
+  if (v < 0.5) nz(0.6, 300, 0.12 * (1 - v), 'lowpass', 0, d, t + 0.03);
+  // the brass case tinkles on the ground a moment later (only close by)
+  if (v > 0.75 && kind !== 'shotgun' && Math.random() < 0.6) tone(rr(3800, 5200), 0.06, 0.025 * v, 'triangle', t + rr(0.35, 0.55), 0, d);
 }
-function sfxSwing(x, y) { nz(0.13, 1700, 0.16 * vol(x, y), 'bandpass', 1.2); }
-function sfxSlash(x, y) { const v = vol(x, y); nz(0.09, 2400, 0.26 * v, 'bandpass', 2); tone(260, 0.08, 0.12 * v, 'triangle', 0, 120); }
+function sfxSwing(x, y) { nz(0.13, 1700, 0.16 * vol(x, y), 'bandpass', 1.2, spat(x, y)); }
+function sfxSlash(x, y) { const v = vol(x, y), d = spat(x, y); nz(0.09, 2400, 0.26 * v, 'bandpass', 2, d); tone(260, 0.08, 0.12 * v, 'triangle', 0, 120, d); }
 function sfxPunch() { nz(0.06, 700, 0.22); tone(150, 0.06, 0.14, 'sine', 0, 70); }
+// a bullet hitting a wall: a short crack and sometimes a whining ricochet
+function sfxRicochet(x, y) {
+  const v = vol(x, y); if (v < 0.05) return;
+  const d = spat(x, y); nz(0.04, 2800, 0.12 * v, 'bandpass', 1.5, d);
+  if (Math.random() < 0.35) { const f = rr(1800, 2600); tone(f, 0.22, 0.04 * v, 'sine', 0, f * 0.55, d); }
+}
+// a bullet passing near the ear: a sharp crack that sweeps across
+function sfxWhiz(x, y) { const d = spat(x, y), f = rr(2600, 3400); nz(0.09, 5000, 0.16, 'highpass', 0, d); tone(f, 0.12, 0.05, 'sawtooth', 0, f * 0.5, d); }
 function sfxEmpty() { tone(1800, 0.02, 0.07, 'square'); }
 function sfxCock() { const t = now0(); nz(0.04, 3000, 0.14, 'highpass', 0, null, t); nz(0.05, 2400, 0.14, 'highpass', 0, null, t + 0.09); }
-function sfxBite(x, y) { nz(0.1, 900, 0.28 * vol(x, y)); }
-function sfxZDie(x, y) { tone(160, 0.5, 0.16 * vol(x, y), 'sawtooth', 0, 50); }
+function sfxBite(x, y) { nz(0.1, 900, 0.28 * vol(x, y), 0, 0, spat(x, y)); }
+function sfxZDie(x, y) { tone(160, 0.5, 0.16 * vol(x, y), 'sawtooth', 0, 50, spat(x, y)); }
 function sfxWave() { const t = now0(); tone(220, 0.6, 0.11, 'sawtooth', t, 330); tone(110, 0.8, 0.11, 'sawtooth', t + 0.1, 165); }
 function sfxGroan(x, y, deep) {
   const c = AU.ctx; if (!c) return;
@@ -7576,7 +7659,7 @@ function sfxGroan(x, y, deep) {
   l.frequency.value = rr(5, 8); lg.gain.value = base * 0.08; l.connect(lg); lg.connect(o.frequency);
   f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 6;
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 * v, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
-  o.connect(f); f.connect(g); g.connect(AU.sfx); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
+  o.connect(f); f.connect(g); g.connect(spat(x, y)); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
 }
 /* =========================================================
    Allies: teammates the player recruits (đồng đội) and the soldiers of the army
@@ -7927,7 +8010,7 @@ function mateDriveBy(m, dt) {
 function hurtAlly(e, dmg, dx, dy) {
   if (e.state === 'down' || e.inCar) return;
   e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
-  puff(e.x, e.y, '#d8d2c4');
+  if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
@@ -8111,6 +8194,7 @@ function drawAllies3() {
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
     if (e.mil) o.helmet = '#4f5d35';
+    o.fall = fallOf(e, down);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (mate) qPush(aq, e.x, 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);
@@ -8396,6 +8480,7 @@ function drawGangs3() {
     if (!inView(e.x, e.y, 30)) continue;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down || (e.state === 'hang' && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: true, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    o.fall = fallOf(e, down);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -8466,6 +8551,34 @@ function audioInit() {
   ws.buffer = buf; ws.loop = true; wbp.type = 'bandpass'; wbp.frequency.value = 380; wbp.Q.value = 0.8; wg.gain.value = 0;
   ws.connect(wbp); wbp.connect(wg); wg.connect(AU.sfx); ws.start(0, 1.9);
   AU.wind = { g: wg, bp: wbp };
+  // echo off the buildings: gunshots and blasts send a little into a dark, short delay
+  const ein = c.createGain(), dl = c.createDelay(1), fb = c.createGain(), elp = c.createBiquadFilter(), eout = gain(0.55, AU.sfx);
+  ein.gain.value = 1; dl.delayTime.value = 0.14; fb.gain.value = 0.32; elp.type = 'lowpass'; elp.frequency.value = 1800;
+  ein.connect(dl); dl.connect(elp); elp.connect(fb); fb.connect(dl); elp.connect(eout);
+  AU.echo = ein;
+  // action score (its own bus so the radio can duck under it)
+  AU.score = gain(0, AU.master);
+  // city ambience: a low traffic rumble and a murmur of voices that swells with the crowd
+  const loop = (type, f, q, off) => { const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(AU.sfx); src.start(0, off); return { g, f: fl }; };
+  AU.hum = loop('lowpass', 170, 0.7, 0.3);
+  AU.crowd = loop('bandpass', 650, 1.4, 1.1);
+  const cl = c.createOscillator(), cg = c.createGain(); cl.frequency.value = 0.7; cg.gain.value = 0.5; cl.connect(cg); cg.connect(AU.crowd.g.gain); cl.start();
+}
+// a sound placed in the world: panned left/right from the camera, duller with distance,
+// and (for loud bangs) sent into the street echo. Returns the node to play into.
+function spat(x, y, echo) {
+  const c = AU.ctx; if (!c || x === undefined) return AU.sfx;
+  const dx = x - cam.x, dy = y - cam.y, d = Math.hypot(dx, dy), r = R3.right;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / 900, 0, 1));
+  let out = lp;
+  if (c.createStereoPanner) {
+    const sp = c.createStereoPanner(), pan = d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0;
+    sp.pan.value = pan; lp.connect(sp); out = sp;
+  }
+  out.connect(AU.sfx);
+  if (echo && AU.echo) { const eg = c.createGain(); eg.gain.value = 0.35 + clamp(d / 900, 0, 1) * 0.5; lp.connect(eg); eg.connect(AU.echo); }
+  setTimeout(() => { try { lp.disconnect(); out.disconnect(); } catch (e) { /* already gone */ } }, 4000);
+  return lp;
 }
 function sfxThunder() { const t = now0(), k = 0.6 + Math.random() * 0.4; nz(2.6, 160, 0.55 * k, 'lowpass', 0, null, t); nz(0.5, 900, 0.25 * k, 'lowpass', 0, null, t); tone(48, 2.2, 0.35 * k, 'sine', t, 32); }
 function setSound(on) {
@@ -8491,12 +8604,12 @@ function tone(freq, dur, gain, type, when, slide, dest) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   o.connect(g); g.connect(dest || AU.sfx); o.start(t); o.stop(t + dur + 0.05);
 }
-function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400); nz(0.28, 900, 0.5 * v); tone(80, 0.18, 0.4 * v, 'sine', 0, 40); }
+function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400); if (v < 0.01) return; const d = spat(x, y); nz(0.28, 900, 0.5 * v, 0, 0, d); tone(80, 0.18, 0.4 * v, 'sine', 0, 40, d); if (impact > 250) { const t = now0(); for (let k = 0; k < 3; k++) tone(rr(1800, 3200), 0.25, 0.05 * v, 'triangle', t + 0.04 + k * 0.05, 0, d); } }
 function sfxJump() { tone(220, 0.12, 0.08, 'sine', 0, 330); nz(0.08, 900, 0.06); }
-function sfxThud(x, y) { const v = vol(x, y); nz(0.12, 500, 0.35 * v); tone(120, 0.1, 0.25 * v, 'sine', 0, 60); }
-function sfxExplosion(x, y) { const v = vol(x, y); nz(1.3, 600, 0.8 * v); tone(60, 0.8, 0.6 * v, 'sine', 0, 30); }
+function sfxThud(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y); nz(0.12, 500, 0.35 * v, 0, 0, d); tone(120, 0.1, 0.25 * v, 'sine', 0, 60, d); }
+function sfxExplosion(x, y) { const v = Math.max(0.15, vol(x, y)), d = spat(x, y, true), t = now0(); nz(1.3, 600, 0.8 * v, 0, 0, d); tone(60, 0.8, 0.6 * v, 'sine', 0, 30, d); nz(2.4, 220, 0.35 * v, 'lowpass', 0, d, t + 0.1); for (let k = 0; k < 5; k++) nz(0.08, rr(2000, 4500), 0.08 * v, 'bandpass', 2, d, t + 0.3 + Math.random() * 1.2); }
 function sfxDoor() { nz(0.08, 1400, 0.2); tone(170, 0.08, 0.15, 'square'); }
-function sfxHonk(v) { const vv = vol(v.x, v.y) * 0.5, f = v.type === 'moto' ? [700, 880] : [370, 466]; tone(f[0], 0.22, 0.05 * vv, 'square'); tone(f[1], 0.22, 0.05 * vv, 'square'); }
+function sfxHonk(v) { const vv = vol(v.x, v.y) * 0.5; if (vv < 0.01) return; const f = v.type === 'moto' ? [700, 880] : [370, 466], d = spat(v.x, v.y); tone(f[0], 0.22, 0.05 * vv, 'square', 0, 0, d); tone(f[1], 0.22, 0.05 * vv, 'square', 0, 0, d); }
 function sfxWanted() { const t = now0(); tone(880, 0.12, 0.12, 'square', t); tone(660, 0.16, 0.1, 'square', t + 0.12); }
 function sfxCash() { const t = now0(); tone(1046, 0.1, 0.12, 'triangle', t); tone(1568, 0.18, 0.12, 'triangle', t + 0.08); }
 function sfxPickup() { const t = now0(); [880, 1175, 1568].forEach((f, i) => tone(f, 0.14, 0.12, 'triangle', t + i * 0.07)); }
@@ -8506,16 +8619,23 @@ function sfxStart() { const t = now0(); tone(660, 0.12, 0.1, 'square', t); tone(
 function sfxBeep(hi) { tone(hi ? 1320 : 660, hi ? 0.35 : 0.18, 0.14, 'square'); }
 function sfxSpray() { nz(0.9, 4000, 0.18, 'highpass'); }
 function sfxClick() { tone(900, 0.04, 0.05, 'square'); }
+function sfxBackfire(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true); nz(0.07, 900, 0.4 * v, 'lowpass', 0, d); tone(70, 0.08, 0.3 * v, 'sine', 0, 40, d); }
+// a footstep: crisp on hard ground, soft and dull on grass and dirt, a splash when wet
+function sfxStep(x, y, soft, wet, run) {
+  const v = vol(x, y) * (run ? 1 : 0.7), d = spat(x, y);
+  if (soft) nz(0.07, 420, 0.09 * v, 'lowpass', 0, d); else { nz(0.035, rr(1700, 2300), 0.07 * v, 'bandpass', 1.6, d); tone(rr(90, 120), 0.05, 0.05 * v, 'sine', 0, 60, d); }
+  if (wet) nz(0.09, 3200, 0.05 * v, 'highpass', 0, d);
+}
 
 /* radio: three synthesized stations */
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-function nKick(t, g) { const c = AU.ctx, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(a); a.connect(AU.mus); o.start(t); o.stop(t + 0.3); }
-function nNoise(t, g, dur, f, type) { nz(dur, f, g, type || 'highpass', 0.8, AU.mus, t); }
-function nTone(t, freq, dur, g, type, cutoff) {
+function nKick(t, g, dest, f0) { const c = AU.ctx, o = c.createOscillator(), a = c.createGain(); o.frequency.setValueAtTime(f0 || 150, t); o.frequency.exponentialRampToValueAtTime((f0 || 150) * 0.28, t + 0.14); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.001, t + 0.28); o.connect(a); a.connect(dest || AU.mus); o.start(t); o.stop(t + 0.3); }
+function nNoise(t, g, dur, f, type, dest) { nz(dur, f, g, type || 'highpass', 0.8, dest || AU.mus, t); }
+function nTone(t, freq, dur, g, type, cutoff, dest) {
   const c = AU.ctx, o = c.createOscillator(), fl = c.createBiquadFilter(), a = c.createGain();
   o.type = type || 'triangle'; o.frequency.value = freq; fl.type = 'lowpass'; fl.frequency.value = cutoff || 2200;
   a.gain.setValueAtTime(0.0001, t); a.gain.linearRampToValueAtTime(g, t + 0.012); a.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(fl); fl.connect(a); a.connect(AU.mus); o.start(t); o.stop(t + dur + 0.05);
+  o.connect(fl); fl.connect(a); a.connect(dest || AU.mus); o.start(t); o.stop(t + dur + 0.05);
 }
 const STATIONS = [
   null,
@@ -8555,10 +8675,85 @@ const STATIONS = [
     },
   },
 ];
+/* action score: plays by itself when things get dangerous, louder and busier with the level
+   (1: wanted or shots nearby, 2: a gang fight or Zombie Night, 3: many stars or a horde) */
+const SCORE = { level: 0, hold: 0, seq: { next: 0, step: 0, bar: 0 }, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]], bass: [38, 38, 41, 38, 36, 38, 43, 41] };
+function actionLevel() {
+  if (G.state !== 'play' || !P.active || G.over) return 0;
+  let L = 0;
+  if (G.stars > 0) L = G.stars >= 4 ? 3 : G.stars >= 2 ? 2 : 1;
+  if (G.fightT > G.t) L = Math.max(L, 1);
+  for (const c of GANG.crews) if (c.hate > 0 || c.clash) for (const m of c.members) if (m.state !== 'down' && dist2(m.x, m.y, P.x, P.y) < 700 * 700) { L = Math.max(L, c.hate > 0 ? 2 : 1); break; }
+  if (ZG.on) { let n = 0; for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, P.x, P.y) < 350 * 350) n++; L = Math.max(L, n > 7 ? 3 : 2); }
+  return L;
+}
+function scoreUpdate() {
+  const c = AU.ctx, L = actionLevel(), now = c.currentTime;
+  if (L >= SCORE.level) { SCORE.level = L; SCORE.hold = now + 7; } else if (now > SCORE.hold) { SCORE.level = L; SCORE.hold = now + 4; }
+  const lv = SCORE.level, want = lv ? 0.16 + lv * 0.05 : 0;
+  AU.score.gain.setTargetAtTime(want, now, want ? 0.6 : 1.6);
+  if (!lv && AU.score.gain.value < 0.005) { SCORE.seq.next = 0; return; }
+  const q = SCORE.seq, sd = 60 / (100 + lv * 12) / 4, D = AU.score;
+  if (q.next < now) q.next = now + 0.06;
+  while (q.next < now + 0.15) {
+    const st = q.step % 16, t = q.next, ch = SCORE.chords[q.bar % 4], root = ch[0] - 12;
+    // pulse: a driving bass ostinato in eighths and a ticking hat
+    if (st % 2 === 0) nTone(t, mtof(SCORE.bass[(st >> 1)] + (q.bar % 4 === 3 ? -2 : 0)), sd * 1.7, 0.16, 'sawtooth', 380 + lv * 120, D);
+    nNoise(t, st % 4 === 2 ? 0.05 : 0.022 * lv, 0.04, 8000, 'highpass', D);
+    if (st === 0 || st === 8 || (lv >= 2 && st === 10) || (lv >= 3 && st % 4 === 0)) nKick(t, 0.55, D);
+    if (lv >= 2) {
+      if (st === 4 || st === 12) nNoise(t, 0.2, 0.15, 1400, 'bandpass', D);
+      if (st === 6 || st === 14 || st === 15) nKick(t, 0.32, D, 230);            // low toms
+      if (st === 0) for (const m of ch) nTone(t, mtof(m), sd * 15, 0.035, 'sawtooth', 900, D); // dark string pad
+    }
+    if (lv >= 3 && (st === 0 || st === 3 || st === 6)) for (const m of ch) nTone(t, mtof(m + 12), sd * 1.3, 0.035, 'sawtooth', 2200, D); // stabs
+    if (lv === 1 && st === 0 && q.bar % 2 === 0) nTone(t, mtof(root + 24), sd * 14, 0.03, 'triangle', 1400, D);
+    q.step++; if (q.step % 16 === 0) q.bar++;
+    q.next += sd;
+  }
+}
+/* sounds of the place: traffic rumble, voices of the crowd, birds by day, crickets at night */
+const AMB = { natT: 0, stepD: 0, lastT: 0 };
+function ambienceUpdate(play, inCar, dt) {
+  const c = AU.ctx, t = c.currentTime;
+  let nv = 0, np = 0;
+  if (play) {
+    for (const v of vehicles) if (!v.ghost && v.speed > 20 && dist2(v.x, v.y, cam.x, cam.y) < 600 * 600) nv++;
+    for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, cam.x, cam.y) < 260 * 260) np++;
+  }
+  const damp = inCar ? 0.35 : 1;
+  AU.hum.g.gain.setTargetAtTime(clamp(nv / 14, 0, 1) * 0.06 * damp, t, 0.8);
+  AU.crowd.g.gain.setTargetAtTime(clamp((np - 2) / 10, 0, 1) * 0.035 * damp, t, 0.8);
+  AU.crowd.f.frequency.setTargetAtTime(560 + Math.min(np, 20) * 8, t, 1);
+  if (!play || inCar || (G.rain || 0) > 0.4) return;
+  AMB.natT -= dt;
+  if (AMB.natT > 0) return;
+  const night = R3.night > 0.45, land = cam.x < 0;
+  const a = Math.random() * TAU, d = rr(120, 380), x = cam.x + Math.cos(a) * d, y = cam.y + Math.sin(a) * d, D = spat(x, y), k = land ? 1.6 : 1;
+  if (night) {
+    // a cricket: three quick chirps
+    AMB.natT = rr(0.25, 0.9) / k;
+    const f = rr(4200, 4800); for (let i = 0; i < 3; i++) tone(f, 0.025, 0.012 * k, 'sine', t + i * 0.045, 0, D);
+  } else {
+    // a bird: a few falling or rising whistles
+    AMB.natT = rr(1.2, 4.5) / k;
+    const n = 2 + Math.floor(Math.random() * 3), f = rr(2600, 3800), up = Math.random() < 0.5;
+    for (let i = 0; i < n; i++) tone(f * (1 + i * 0.04), 0.08, 0.02 * k, 'sine', t + i * 0.11, f * (up ? 1.25 : 0.75), D);
+  }
+}
+// the player's own footsteps, one per stride
+function stepsUpdate(play, dt) {
+  if (!play || P.car || P.downT > 0 || P.z > 0.5) { AMB.stepD = 0; return; }
+  const sp = Math.hypot(P.vx, P.vy); if (sp < 20) { AMB.stepD = 0; return; }
+  const run = sp > 110;
+  AMB.stepD += sp * dt;
+  if (AMB.stepD > (run ? 30 : 22)) { AMB.stepD = 0; sfxStep(P.x, P.y, surfaceAt(P.x, P.y) === SURF.dirt, (G.wet || 0) > 0.3, run); }
+}
 function musicUpdate() {
   const c = AU.ctx; if (!c) return;
   const st = STATIONS[AU.station];
-  const want = (st && G.state === 'play' && P.active && P.car && !G.over) ? 0.34 : 0;
+  // the radio dips under the action score
+  const want = (st && G.state === 'play' && P.active && P.car && !G.over) ? (SCORE.level ? 0.12 : 0.34) : 0;
   if (want !== AU.musLevel) { AU.musLevel = want; AU.mus.gain.setTargetAtTime(want, c.currentTime, 0.35); }
   if (!st || want === 0) { AU.seq.next = 0; return; }
   const sd = 60 / st.bpm / 4;
@@ -8612,6 +8807,10 @@ function audioUpdate() {
   AU.wind.g.gain.setTargetAtTime(Math.max(0, gust - 0.12) * (inCar ? 0.05 : 0.11), t, 0.5);
   AU.wind.bp.frequency.setTargetAtTime(260 + gust * 420, t, 0.6);
   if (G.thunderT === -1) { G.thunderT = 0; if (G.state === 'play') sfxThunder(); }
+  const fdt = clamp(t - (AMB.lastT || t), 0, 0.1); AMB.lastT = t;
+  ambienceUpdate(play, inCar, fdt);
+  stepsUpdate(play, fdt);
+  scoreUpdate();
   musicUpdate();
 }
 

@@ -40,7 +40,7 @@ function makeWindowTex(tower) {
 }
 
 /* ---------- sprite atlas for decals / billboards / beams (8x8 cells of 128px) ---------- */
-const AT = { soft: 0, pool: 1, cone: 2, ring: 3, shadow: 4, arrow: 5, spark: 6, smoke: 7, fire: 8, beam: 9, pillar: 10, star: 11, g_giao: 12, g_xeom: 13, g_dua: 14, g_truy: 15, g_paint: 16, chevron: 17, flash: 18, thin: 19, skid: 20, box: 21, debris: 24, disc: 25 };
+const AT = { soft: 0, pool: 1, cone: 2, ring: 3, shadow: 4, arrow: 5, spark: 6, smoke: 7, fire: 8, beam: 9, pillar: 10, star: 11, g_giao: 12, g_xeom: 13, g_dua: 14, g_truy: 15, g_paint: 16, chevron: 17, flash: 18, thin: 19, skid: 20, box: 21, splat: 22, scorch: 23, debris: 24, disc: 25 };
 const atCell = i => [i % 8, Math.floor(i / 8)];
 function makeAtlas() {
   const S = 1024, cs = 128, c = cnv(S, S), g = c.getContext('2d');
@@ -65,6 +65,18 @@ function makeAtlas() {
   cell(AT.skid, g2 => { const gr = g2.createLinearGradient(0, 0, 0, cs); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.3, 'rgba(255,255,255,1)'); gr.addColorStop(0.7, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); });
   cell(AT.box, g2 => { g2.fillStyle = '#fff'; g2.fillRect(8, 8, cs - 16, cs - 16); });
   cell(AT.debris, g2 => { g2.fillStyle = '#fff'; g2.beginPath(); g2.moveTo(30, 40); g2.lineTo(96, 26); g2.lineTo(102, 90); g2.lineTo(40, 100); g2.closePath(); g2.fill(); });
+  // a splash of liquid on the ground: a blob with drops thrown out to one side (+x)
+  cell(AT.splat, g2 => {
+    const r = mulberry32(11); g2.fillStyle = '#fff';
+    for (let k = 0; k < 9; k++) { g2.beginPath(); g2.arc(56 + (r() - 0.5) * 26, 64 + (r() - 0.5) * 26, 10 + r() * 14, 0, TAU); g2.fill(); }
+    for (let k = 0; k < 16; k++) { const a = (r() - 0.5) * 1.6, d = 34 + r() * 26; g2.beginPath(); g2.arc(56 + Math.cos(a) * d, 64 + Math.sin(a) * d, 1.5 + r() * 4, 0, TAU); g2.fill(); }
+  });
+  // a scorch mark: ragged soot, darkest in the middle
+  cell(AT.scorch, g2 => {
+    const r = mulberry32(23);
+    for (let k = 0; k < 22; k++) { const a = r() * TAU, d = r() * 30, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, rr2 = 14 + r() * 22, gr = g2.createRadialGradient(x, y, 0, x, y, rr2); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); }
+    for (let k = 0; k < 12; k++) { const a = r() * TAU; g2.strokeStyle = 'rgba(255,255,255,0.35)'; g2.lineWidth = 2 + r() * 3; g2.beginPath(); g2.moveTo(64, 64); g2.lineTo(64 + Math.cos(a) * (40 + r() * 22), 64 + Math.sin(a) * (40 + r() * 22)); g2.stroke(); }
+  });
   cell(AT.disc, g2 => { g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(64, 64, 58, 0, TAU); g2.fill(); });
   return c;
 }

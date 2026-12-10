@@ -194,21 +194,33 @@ function shoot(x, y, ang, w, owner, h) {
   const ca = Math.cos(ang), sa = Math.sin(ang), mx = x + ca * 11, my = y + sa * 11, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
   flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
+  // the spent case flies out to the right of the gun and bounces on the ground
+  if (inView(x, y, 40)) { const s = rr(50, 80), sh = w === WEAP.shotgun; addPart('shell', mz.x - ca * 4, mz.y - sa * 4, -sa * s + ca * rr(-15, 10), ca * s + sa * rr(-15, 10), rr(0.9, 1.3), 1, { c: sh ? '#b3262a' : '#d9a441', h: GUN_Y + h - 1, vh: rr(40, 70), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
+  let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
     const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
-    else if (end < w.range - 1) sparks(mx + dx * end, my + dy * end, 3);
+    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); }
+    // a bullet passing close to the player cracks past the ear
+    if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }
   sfxGun(w === WEAP.shotgun ? 'shotgun' : w === WEAP.smg ? 'smg' : w === WEAP.rifle ? 'rifle' : 'pistol', x, y);
   panicAround(x, y, 420);
+  if (dist2(x, y, P.x, P.y) < 500 * 500) G.fightT = G.t + 8;   // keeps the action music going
+}
+// a hit on a body: a spray of drops thrown away from the shooter and a splash on the ground
+function bleed(x, y, dx, dy, n, zomb) {
+  const c = zomb ? '#3e1a10' : '#7a0a0c';
+  for (let k = 0; k < (n || 5); k++) { const s = rr(40, 120); addPart('blood', x, y, dx * s + rr(-30, 30), dy * s + rr(-30, 30), rr(0.35, 0.6), rr(0.9, 1.6), { c }); }
+  stain(x + dx * rr(4, 9), y + dy * rr(4, 9), rr(5, 9), zomb ? 'zblood' : 'blood', Math.atan2(dy, dx));
 }
 function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
   switch (h.kind) {
-    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); puff(h.x, h.y, '#d8d2c4'); if (me) crime('shootped'); break; }
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); bleed(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
     case 'ally': gangHurt(h.ent, dmg, dx, dy, owner); break;
@@ -221,8 +233,8 @@ function applyHit(h, dmg, dx, dy, owner) {
       if (v === P.car) flashRed();
       break;
     }
-    case 'player': hurtPlayer(dmg); P.vx += dx * 30; P.vy += dy * 30; puff(h.x, h.y, '#d8d2c4'); break;
-    case 'remote': netHit(h.ent.peer, dmg * 0.6); puff(h.x, h.y, '#d8d2c4'); break;
+    case 'player': hurtPlayer(dmg); P.vx += dx * 30; P.vy += dy * 30; bleed(h.x, h.y, dx, dy, 3); break;
+    case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
 }
 function panicAround(x, y, r) {
@@ -396,7 +408,7 @@ function spawnOfficer(v) {
   cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
-  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; puff(o.x, o.y, '#c9d2e8');
+  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
   if (o.hp <= 0 && o.state !== 'down') { o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
@@ -452,7 +464,7 @@ function spawnZombie(x, y, kind) {
 function hurtZombie(z, dmg, dx, dy, byPlayer) {
   if (z.state === 'dead') return;
   z.hp -= dmg; z.vx += dx * (z.kind === 'tank' ? 25 : 70); z.vy += dy * (z.kind === 'tank' ? 25 : 70);
-  puff(z.x, z.y, '#7d9a6a');
+  bleed(z.x, z.y, dx, dy, 4, true);
   if (z.kind !== 'tank') { z.state = 'stun'; z.stunT = 0.12; }
   if (z.hp <= 0) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60;
@@ -643,32 +655,44 @@ function drawCombatBodies3() {
     if (!inView(z.x, z.y, 30)) continue;
     const s = z.kind === 'tank' ? 1.55 : 1;
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
-    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind, zv: z.zv }); continue; }
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind, zv: z.zv }); continue; }
     person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (z.kind === 'tank' ? 0.06 : 0.12), zk: z.kind, zv: z.zv });
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
-    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
     qPush(QB.decN, o.x, 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
     if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
   }
 }
 /* ---------- sound ---------- */
 function sfxGun(kind, x, y) {
-  const v = vol(x, y);
-  if (kind === 'shotgun') { nz(0.32, 1100, 0.55 * v); tone(70, 0.25, 0.4 * v, 'sine', 0, 35); }
-  else if (kind === 'smg') { nz(0.07, 2600, 0.28 * v); tone(140, 0.05, 0.16 * v, 'square', 0, 80); }
-  else if (kind === 'rifle') { nz(0.18, 1500, 0.5 * v); tone(90, 0.16, 0.32 * v, 'sine', 0, 40); nz(0.05, 4200, 0.18 * v, 'highpass'); }
-  else { nz(0.13, 2000, 0.4 * v); tone(110, 0.1, 0.26 * v, 'sine', 0, 50); }
+  const v = Math.max(vol(x, y), 0.06), d = spat(x, y, true), t = now0();
+  if (kind === 'shotgun') { nz(0.32, 1100, 0.55 * v, 0, 0, d); tone(70, 0.25, 0.4 * v, 'sine', 0, 35, d); }
+  else if (kind === 'smg') { nz(0.07, 2600, 0.28 * v, 0, 0, d); tone(140, 0.05, 0.16 * v, 'square', 0, 80, d); }
+  else if (kind === 'rifle') { nz(0.18, 1500, 0.5 * v, 0, 0, d); tone(90, 0.16, 0.32 * v, 'sine', 0, 40, d); nz(0.05, 4200, 0.18 * v, 'highpass', 0, d); }
+  else { nz(0.13, 2000, 0.4 * v, 0, 0, d); tone(110, 0.1, 0.26 * v, 'sine', 0, 50, d); }
+  // far away a shot is mostly a dull thump rolling between the buildings
+  if (v < 0.5) nz(0.6, 300, 0.12 * (1 - v), 'lowpass', 0, d, t + 0.03);
+  // the brass case tinkles on the ground a moment later (only close by)
+  if (v > 0.75 && kind !== 'shotgun' && Math.random() < 0.6) tone(rr(3800, 5200), 0.06, 0.025 * v, 'triangle', t + rr(0.35, 0.55), 0, d);
 }
-function sfxSwing(x, y) { nz(0.13, 1700, 0.16 * vol(x, y), 'bandpass', 1.2); }
-function sfxSlash(x, y) { const v = vol(x, y); nz(0.09, 2400, 0.26 * v, 'bandpass', 2); tone(260, 0.08, 0.12 * v, 'triangle', 0, 120); }
+function sfxSwing(x, y) { nz(0.13, 1700, 0.16 * vol(x, y), 'bandpass', 1.2, spat(x, y)); }
+function sfxSlash(x, y) { const v = vol(x, y), d = spat(x, y); nz(0.09, 2400, 0.26 * v, 'bandpass', 2, d); tone(260, 0.08, 0.12 * v, 'triangle', 0, 120, d); }
 function sfxPunch() { nz(0.06, 700, 0.22); tone(150, 0.06, 0.14, 'sine', 0, 70); }
+// a bullet hitting a wall: a short crack and sometimes a whining ricochet
+function sfxRicochet(x, y) {
+  const v = vol(x, y); if (v < 0.05) return;
+  const d = spat(x, y); nz(0.04, 2800, 0.12 * v, 'bandpass', 1.5, d);
+  if (Math.random() < 0.35) { const f = rr(1800, 2600); tone(f, 0.22, 0.04 * v, 'sine', 0, f * 0.55, d); }
+}
+// a bullet passing near the ear: a sharp crack that sweeps across
+function sfxWhiz(x, y) { const d = spat(x, y), f = rr(2600, 3400); nz(0.09, 5000, 0.16, 'highpass', 0, d); tone(f, 0.12, 0.05, 'sawtooth', 0, f * 0.5, d); }
 function sfxEmpty() { tone(1800, 0.02, 0.07, 'square'); }
 function sfxCock() { const t = now0(); nz(0.04, 3000, 0.14, 'highpass', 0, null, t); nz(0.05, 2400, 0.14, 'highpass', 0, null, t + 0.09); }
-function sfxBite(x, y) { nz(0.1, 900, 0.28 * vol(x, y)); }
-function sfxZDie(x, y) { tone(160, 0.5, 0.16 * vol(x, y), 'sawtooth', 0, 50); }
+function sfxBite(x, y) { nz(0.1, 900, 0.28 * vol(x, y), 0, 0, spat(x, y)); }
+function sfxZDie(x, y) { tone(160, 0.5, 0.16 * vol(x, y), 'sawtooth', 0, 50, spat(x, y)); }
 function sfxWave() { const t = now0(); tone(220, 0.6, 0.11, 'sawtooth', t, 330); tone(110, 0.8, 0.11, 'sawtooth', t + 0.1, 165); }
 function sfxGroan(x, y, deep) {
   const c = AU.ctx; if (!c) return;
@@ -679,5 +703,5 @@ function sfxGroan(x, y, deep) {
   l.frequency.value = rr(5, 8); lg.gain.value = base * 0.08; l.connect(lg); lg.connect(o.frequency);
   f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 6;
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.12 * v, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
-  o.connect(f); f.connect(g); g.connect(AU.sfx); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
+  o.connect(f); f.connect(g); g.connect(spat(x, y)); o.start(t); l.start(t); o.stop(t + 1.05); l.stop(t + 1.05);
 }

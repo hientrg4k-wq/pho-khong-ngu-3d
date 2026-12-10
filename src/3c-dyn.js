@@ -525,13 +525,21 @@ function lookExtra(look) {
   return e;
 }
 function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+// how far a body is into its fall (0 just hit .. 1 lying): remembers when it went down
+function fallOf(e, down) {
+  if (!down) { e._dn = -1; return 1; }
+  if (!(e._dn >= 0)) e._dn = G.t;
+  return clamp((G.t - e._dn) / 0.45, 0, 1);
+}
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
   const lie = pose === 'down' || pose === 'zdead';
   const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
   let y = o.y || 0, pitch = 0, roll = o.roll || 0;
-  if (pose === 'down' || pose === 'zdead') { y = 2.2 * s + (o.sink || 0); pitch = -Math.PI / 2; }
+  // o.fall 0..1: the body topples over its feet (accelerating like a real fall) before it lies flat
+  const fall = lie && o.fall !== undefined ? o.fall * o.fall : 1;
+  if (lie) { y = (o.y || 0) * (1 - fall) + (2.2 * s + (o.sink || 0)) * fall; pitch = -Math.PI / 2 * fall; }
   else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
   else if (pose === 'zombie') pitch = o.zk === 'runner' ? -0.4 : o.zk === 'tank' ? -0.14 : -0.24;
   const act = lie ? null : o.act, emo = o.emo || 'calm';
@@ -542,7 +550,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   m34(_B, x, y, z, a, pitch, roll, s);
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
   const cph = Math.cos(phase);
-  if (lie) { legA = 0.15; armL = armR = 2.6; elbL = elbR = 0.2; }
+  if (lie) { legA = 0.15 + (1 - fall) * 0.35; kneeL = kneeR = 0.05 + (1 - fall) * 0.5; armL = armR = 2.6 * fall + (1 - fall) * 1.3; elbL = elbR = 0.2 + (1 - fall) * 0.4; }
   else if (pose === 'ride' || pose === 'pass') { legA = 1.35; kneeL = kneeR = 1.45; armL = armR = pose === 'ride' ? 1.0 : 0.25; elbL = elbR = pose === 'ride' ? 0.35 : 1.0; armYaw = pose === 'ride' ? -0.1 : 0; }
   else if (pose === 'zombie') {
     // walker: shambles on a limp, one arm reaching, the other hanging; runner: lunges with
@@ -784,7 +792,7 @@ function drawWorldDynamic() {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && G.mode !== 'zombie';
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
   if (G.mode !== 'zombie') for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
@@ -794,7 +802,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0, y: P.z, air: air && !down, fp: fpView() }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -808,6 +816,13 @@ function drawWorldDynamic() {
     qPush(dq, mx, 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
   }
   while (skids.length && G.t - skids[0].t > 34) skids.shift();
+  // blood and soot on the ground (grow in quickly, fade at the end)
+  for (const st of stains) {
+    if (!inView(st.x, st.y, st.r)) continue;
+    const age = G.t - st.t, sc = st.kind === 'scorch', life = sc ? 90 : 40, a = Math.min(1, age * 6) * clamp((life - age) / 8, 0, 1), r = st.r * (sc ? 1 : Math.min(1, 0.35 + age * 2.5));
+    if (sc) qPush(dq, st.x, 0.35, st.y, st.a, r * 2, r * 2, ...atCell(AT.scorch), 0.04, 0.035, 0.03, a * 0.85);
+    else { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
+  }
   drawParticles3();
   drawMarkers3();
   drawItems3();
@@ -819,8 +834,10 @@ function drawParticles3() {
   for (const p of parts) {
     if (!inView(p.x, p.y, 60)) continue;
     const a = p.life / p.max;
-    if (p.h === undefined) { p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
+    if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
     p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
+    else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
+    else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
     switch (p.k) {
       case 'smoke': { const g = p.g / 255 * (1 - R3.night * 0.55); qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, g, g, g * 1.02, a * 0.5); break; }
       case 'fire': { const c = a > 0.6 ? [1, 0.88, 0.55] : a > 0.3 ? [1, 0.6, 0.24] : [0.8, 0.25, 0.12]; qPush(ba, p.x, p.h + 2, p.y, p.r * 2.2 * (0.6 + a * 0.6), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a); break; }
@@ -828,6 +845,9 @@ function drawParticles3() {
       case 'spark': qPush(ba, p.x, p.h, p.y, 2.4, ...atCell(AT.spark), 0, 1, 1, 0.85, 0.45, a); break;
       case 'ring': qPush(aq, p.x, 1, p.y, 0, (12 + (1 - a) * 140) * 2, (12 + (1 - a) * 140) * 2, ...atCell(AT.thin), 1, 0.85, 0.62, a); break;
       case 'debris': qPush(bn, p.x, p.h, p.y, 4, ...atCell(AT.debris), p.rot || 0, 1, 0.16, 0.15, 0.14, Math.min(1, a * 2)); break;
+      case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
+      case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
+      case 'glow': qPush(aq, p.x, 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
       case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
     }
   }
@@ -893,7 +913,11 @@ function drawShots3() {
     const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip), lk = P.aiming ? (P.lock ? 0.75 : 0.5) : 0.3;
     qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
   }
-  for (const f of flashes) qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+  for (const f of flashes) {
+    qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+    // the flash lights up the ground around the shooter, most visible at night
+    if (!f.h) qPush(QB.decA, f.x, 0.8, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
+  }
   // zombie eyes glow so they read in the dark
   if (R3.night > 0.2) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = z.kind === 'tank' ? 1.55 : 1; qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
 }

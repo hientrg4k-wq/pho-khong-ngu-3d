@@ -255,6 +255,7 @@ function playerUpdate(dt) {
       if (!P.boostOn) camShake(3);
     } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06));
     P.boostOn = v.boost;
+    exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
   } else playerFoot(dt, c);
   combatUpdate(dt, c);
@@ -317,6 +318,20 @@ function knockPlayer(nx, ny, force, v) {
   missionImpact(95);
 }
 function puffLand(x, y) { for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-30, 30), rr(-30, 30), rr(0.2, 0.35), rr(2, 3), { c: '#cfc8b8' }); }
+// exhaust of the player's car: a puff of smoke when flooring it from slow, and a pop of flame
+// (with a bang) from sporty cars when the throttle is dropped at high revs
+function exhaustFx(v, dt) {
+  if (v.dead || v.type === 'bus') return;
+  const thr = Math.max(0, v.throttle), prev = v.thrPrev || 0, ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const bx = v.x - ca * (v.d.L * 0.5 + 1), by = v.y - sa * (v.d.L * 0.5 + 1);
+  v.thrPrev = thr;
+  if (thr > 0.6 && Math.abs(v.vf) < 120 && Math.random() < dt * 9) addPart('smoke', bx, by, v.vx * 0.3 - ca * 25 + rr(-6, 6), v.vy * 0.3 - sa * 25 + rr(-6, 6), rr(0.6, 1.1), rr(2.5, 4), { g: rr(150, 185), grow: 9, h: rr(2.5, 3.5), vh: rr(5, 9) });
+  const sporty = v.type === 'sport' || v.type === 'moto';
+  if (sporty && prev > 0.8 && thr < 0.15 && Math.abs(v.vf) > v.d.max * 0.45 && Math.random() < 0.7) {
+    for (let k = 0; k < 3; k++) addPart('fire', bx, by, v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.08, 0.14), rr(2, 3.2), { h: 1.5, vh: 3 });
+    sfxBackfire(bx, by);
+  }
+}
 function hurtPlayer(d) {
   if (G.over || !P.active) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
