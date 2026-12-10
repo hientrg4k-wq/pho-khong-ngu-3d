@@ -535,6 +535,7 @@ function drawAllies3() {
   }
 }
 // name tags with health for teammates, speech bubbles for everyone
+const PED_SAYCOL = { scared: '#ffd34d', angry: '#ff6b5c', happy: '#8fe08a', sad: '#8fb6ff', surprised: '#ffffff', calm: '#e8e4da' };
 function drawAllyTags(c) {
   const tag = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 20)) return;
@@ -547,6 +548,12 @@ function drawAllyTags(c) {
   };
   for (const m of mates) tag(m, true);
   for (const s of soldiers) tag(s, false);
+  // what passers-by say, coloured by how they feel
+  for (const e of peds) {
+    if (!(e.sayT > 0) || !e.say || !inView(e.x, e.y, 20)) continue;
+    const p = project(e.x, e.state === 'down' ? 10 : 22, e.y, _pp); if (!p || p.w > 700) continue;
+    c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, p.x, p.y, PED_SAYCOL[e.emo] || '#e8e4da', true); c.globalAlpha = 1;
+  }
   // a label over armories close by
   for (const A of ARMORIES) {
     if (dist(A.x, A.y, P.x, P.y) > 260 || !inView(A.x, A.y, 20)) continue;

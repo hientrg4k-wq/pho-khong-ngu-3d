@@ -1074,12 +1074,12 @@ function makeLook() { return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pi
 function spawnPed(reg, t) {
   const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(26, 40), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);
-  peds.push(p); return p;
+  moodInit(p); peds.push(p); return p;
 }
 function spawnPedFree(x, y) {
   const reg = regionAtPoint(x, y);
   const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(28, 40), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
-  peds.push(p); return p;
+  moodInit(p); peds.push(p); return p;
 }
 function crossedCorner(t0, t1, ct, Pm) {
   if (t1 > t0) return (ct > t0 && ct <= t1) || (ct + Pm > t0 && ct + Pm <= t1);
@@ -1113,8 +1113,9 @@ function pedUpdate(p, dt) {
   switch (p.state) {
     case 'walk': {
       const L = p.reg.loop, w = L.x1 - L.x0, h = L.y1 - L.y0, Pm = 2 * (w + h);
-      if (p.panicT > 0) p.panicT -= dt;
-      const sp = p.panicT > 0 ? 92 : p.spd;
+      if (p.panicT > 0) { p.panicT -= dt; p.holdT = 0; }
+      if (pedHold(p, dt)) break;
+      const sp = p.panicT > 0 ? 92 : p.spd * pedPace(p);
       const t0 = p.t; p.t += p.dir * sp * dt;
       if (p.panicT <= 0 && p.role === 'ped') {
         const cs = [0, w, w + h, 2 * w + h];
@@ -1126,8 +1127,9 @@ function pedUpdate(p, dt) {
       break;
     }
     case 'cross': {
-      const c = p.cross, sp = (p.panicT > 0 ? 95 : p.spd * 1.15);
+      const c = p.cross, sp = (p.panicT > 0 ? 95 : p.spd * 1.15 * pedPace(p));
       if (p.panicT > 0) p.panicT -= dt;
+      if (pedHold(p, dt)) break;
       c.u += dt * sp / CROSS;
       if (c.u >= 1) { p.reg = c.reg; p.t = loopParam(c.reg.loop, c.x1, c.y1); p.dir = Math.random() < 0.5 ? 1 : -1; p.state = 'walk'; p.cross = null; break; }
       p.x = lerp(c.x0, c.x1, c.u); p.y = lerp(c.y0, c.y1, c.u); p.phase += sp * dt * 0.17;
@@ -1139,10 +1141,11 @@ function pedUpdate(p, dt) {
       p.vx *= f; p.vy *= f; p.spin *= f;
       p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.spin * dt;
       pedCollideStatic(p, 6);
-      if (p.downT <= 0) { p.state = p.role === 'customer' ? 'wait' : 'return'; p.panicT = 4; }
+      if (p.downT <= 0) { p.state = p.role === 'customer' ? 'wait' : 'return'; p.panicT = 4; pedGetUp(p); }
       break;
     }
     case 'run': case 'return': {
+      if (pedHold(p, dt)) break;
       let tx, ty, sp;
       if (p.state === 'run') {
         p.runT -= dt; if (p.runT <= 0) { p.state = 'return'; break; }
@@ -1175,7 +1178,7 @@ function knockPed(p, v, nx, ny, force) {
   if (v) { p.vx = v.vx * 0.85 + nx * 70; p.vy = v.vy * 0.85 + ny * 70; }
   else { p.vx = nx * force; p.vy = ny * force; }
   p.spin = rr(-9, 9);
-  for (const o of peds) if (o !== p && o.state === 'walk' && dist2(o.x, o.y, p.x, p.y) < 160 * 160) o.panicT = rr(3, 5);
+  for (const o of peds) if (o !== p && (o.state === 'walk' || o.state === 'cross') && dist2(o.x, o.y, p.x, p.y) < 160 * 160) pedWitness(o, p.x, p.y);
 }
 function pedVehicleCollisions() {
   for (let i = 0; i < peds.length; i++) {
@@ -1198,10 +1201,138 @@ function pedVehicleCollisions() {
         } else {
           p.x += nx * (rs - d); p.y += ny * (rs - d);
           if (p.state === 'walk' || p.state === 'cross') { p.state = 'return'; p.cross = null; p.panicT = 2; }
+          if (v.speed > 8 && p.emo !== 'angry') pedAngryAt(p, v.x, v.y);
         }
         break;
       }
     }
+  }
+}
+
+/* ---------------- moods: personality, emotions and reactions of passers-by ----------------
+   Each ped has a personality (p.pers) and a current emotion (p.emo, fading after p.emoT
+   seconds back to its everyday mood). Reactions set an emotion, an action shown by the body
+   (p.act: cower, hands up, shaking a fist, phoning, texting, chatting, waving), sometimes a
+   pause where the ped stands still facing something (p.holdT, p.lx/p.ly) and a line of speech
+   (p.say). The renderer reads emo for the face, act for the pose. */
+const EMO_RANK = { calm: 0, happy: 1, sad: 2, surprised: 3, angry: 4, scared: 5 };
+const PSAY = {
+  scared: ['Cứu với!', 'Chạy mau!', 'Trời ơi!', 'Ối giời ơi!', 'Mẹ ơi!'],
+  angry: ['Ơ hay!', 'Đi đứng kiểu gì thế!', 'Mắt để đâu vậy?', 'Coi chừng chứ!', 'Bực cả mình!', 'Lái cẩn thận vào!'],
+  surprised: ['Ơ!', 'Hả?', 'Úi!', 'Gì vậy trời?'],
+  sad: ['Ui da...', 'Đau quá...', 'Xui thật...'],
+  hands: ['Đừng bắn!', 'Tôi không có gì!', 'Bình tĩnh đã!', 'Xin tha cho tôi!'],
+  phone: ['Alô, công an hả?', 'Có tai nạn ở đây!', 'Alô, cấp cứu ơi!'],
+  hello: ['Chào anh!', 'Hôm nay đẹp trời ghê!', 'Ăn cơm chưa?', 'Đi đâu đấy?'],
+  chatA: ['Lâu quá không gặp!', 'Dạo này sao rồi?', 'Đi đâu đấy?', 'Giá xăng lại lên rồi!'],
+  chatB: ['Vẫn khỏe, còn anh?', 'Đi chợ thôi!', 'Ừ, bận quá!', 'Thật à? Khổ ghê!'],
+  rain: ['Mưa to quá!', 'Ướt hết rồi!', 'Quên mang áo mưa!'],
+  horn: ['Bấm còi gì mà ghê!', 'Từ từ thôi!', 'Ồn quá!'],
+};
+// brave: few frights, phones for help; timid: frightened easily, cowers; grumpy: quick to anger; cheerful: smiles, greets
+function moodInit(p) {
+  if (p.pers) return;
+  const r = Math.random();
+  p.pers = r < 0.2 ? 'brave' : r < 0.45 ? 'timid' : r < 0.6 ? 'grumpy' : r < 0.8 ? 'cheerful' : 'calm';
+  p.emo = 'calm'; p.emoT = 0; p.act = null; p.actT = 0; p.holdT = 0; p.lx = null; p.ly = 0;
+  p.say = ''; p.sayT = 0; p.sayCD = rr(0, 3); p.next = null; p.later = null; p.idleT = rr(2, 10);
+}
+function pedSay(p, key, force) {
+  if (!force && p.sayCD > 0) return;
+  const l = PSAY[key] || [key];
+  p.say = l[Math.floor(Math.random() * l.length)]; p.sayT = 2.3; p.sayCD = rr(3, 6);
+}
+// set an emotion for t seconds unless a stronger one is still going; act/actT for the body
+function pedFeel(p, emo, t, key, act, actT) {
+  moodInit(p);
+  if (p.emoT > 0 && EMO_RANK[emo] < EMO_RANK[p.emo]) return false;
+  p.emo = emo; p.emoT = t;
+  if (act !== undefined) { p.act = act; p.actT = actT || t; }
+  if (key) pedSay(p, key, EMO_RANK[emo] >= 4);
+  return true;
+}
+function pedLookAt(p, x, y, t) { p.lx = x; p.ly = y; p.holdT = Math.max(p.holdT || 0, t); }
+// standing still (hands up, a chat, shaking a fist): turn toward what it looks at
+function pedHold(p, dt) {
+  if (!(p.holdT > 0)) return false;
+  // nobody stops in the traffic lane to chat or shake a fist (hands up and cowering still do)
+  if (p.act !== 'hands' && p.act !== 'cower' && (p.state === 'cross' || surfaceAt(p.x, p.y) === SURF.road)) { p.holdT = 0; return false; }
+  p.holdT -= dt;
+  if (p.lx !== null && p.lx !== undefined) p.a = Math.atan2(p.ly - p.y, p.lx - p.x);
+  return true;
+}
+// walking speed: hurried by the rain or a fright, slower when sad
+function pedPace(p) {
+  let k = 1;
+  if (p.emo === 'sad' && p.emoT > 0) k = 0.75;
+  if (G.rain > 0.3 && G.mode !== 'zombie') k *= 1.35;
+  return k;
+}
+function pedAngryAt(p, x, y) {
+  moodInit(p);
+  if (p.pers === 'timid') { pedFeel(p, 'scared', 2.5, 'scared'); return; }
+  if (pedFeel(p, 'angry', 3.5, 'angry', 'fist', 2.2)) { p.lx = x; p.ly = y; if (p.state === 'walk' || p.state === 'return') p.holdT = Math.max(p.holdT, 1.6); }
+}
+// someone nearby was knocked down: a start, then fear, anger, or a call for help
+function pedWitness(p, x, y) {
+  moodInit(p);
+  p.panicT = rr(3, 5);
+  if (pedFeel(p, 'surprised', 0.8, 'surprised')) { p.lx = x; p.ly = y; p.next = p.pers === 'brave' ? 'phone' : p.pers === 'grumpy' ? 'angry' : 'scared'; p.nx = x; p.ny = y; }
+}
+// a gunshot or explosion: run; the timid cower first
+function pedFright(p, x, y) {
+  moodInit(p);
+  pedFeel(p, 'scared', rr(4, 7), 'scared', p.pers === 'timid' && Math.random() < 0.7 ? 'cower' : 'run', rr(0.9, 1.6));
+  if (p.act === 'cower') { p.holdT = p.actT; p.lx = null; }
+}
+// getting up after being knocked down
+function pedGetUp(p) {
+  moodInit(p);
+  p.emoT = 0;
+  if (p.pers === 'brave' || p.pers === 'grumpy') pedFeel(p, 'angry', 4, 'angry', 'fist', 2.5);
+  else pedFeel(p, 'sad', 6, 'sad');
+}
+function pedApplyNext(p) {
+  const n = p.next; p.next = null;
+  if (n === 'phone') { pedFeel(p, 'scared', 5, 'phone', 'phone', 4.5); p.panicT = 0; p.holdT = 4.5; p.lx = p.nx; p.ly = p.ny; }
+  else if (n === 'angry') { pedFeel(p, 'angry', 3, 'angry', 'fist', 2); p.panicT = 0; p.holdT = 1.6; p.lx = p.nx; p.ly = p.ny; }
+  else if (n === 'scared') pedFeel(p, 'scared', 4, 'scared');
+}
+function pedMind(p, dt) {
+  moodInit(p);
+  if (p.sayT > 0) p.sayT -= dt;
+  p.sayCD -= dt;
+  if (p.later && (p.later.t -= dt) <= 0) { pedSay(p, p.later.key, true); p.later = null; }
+  if (p.actT > 0) {
+    p.actT -= dt;
+    if (p.actT <= 0) {
+      // hands up until the gun turns away, then run from it
+      if (p.act === 'hands' && p.state !== 'down') { p.state = 'run'; p.runT = rr(2.5, 4); p.fx = P.x; p.fy = P.y; p.cross = null; p.holdT = 0; }
+      p.act = null;
+    }
+  }
+  if (p.emoT > 0) { p.emoT -= dt; if (p.emoT <= 0 && p.next) pedApplyNext(p); }
+  if (p.emoT <= 0) p.emo = p.pers === 'cheerful' && G.rain < 0.3 && G.mode !== 'zombie' ? 'happy' : G.rain > 0.5 && p.pers !== 'cheerful' ? 'sad' : 'calm';
+  if (p.state === 'down') { p.act = null; p.holdT = 0; return; }
+  // everyday life: texting while walking, stopping for a chat, greeting the player
+  if (p.state !== 'walk' || p.role !== 'ped' || G.mode === 'zombie') return;
+  if ((p.idleT -= dt) > 0 || p.act || p.emoT > 0 || p.panicT > 0) return;
+  p.idleT = rr(6, 16);
+  if (G.rain > 0.4) { if (Math.random() < 0.3) pedSay(p, 'rain'); return; }
+  const r = Math.random();
+  if (r < 0.3) { p.act = 'text'; p.actT = rr(4, 9); return; }
+  if (r < 0.6) {
+    for (const o of peds) {
+      if (o === p || o.state !== 'walk' || o.act || o.panicT > 0 || o.holdT > 0 || dist2(o.x, o.y, p.x, p.y) > 45 * 45) continue;
+      moodInit(o);
+      const t = rr(3.5, 6);
+      for (const [a, b] of [[p, o], [o, p]]) { a.act = 'talk'; a.actT = t; a.holdT = t; a.lx = b.x; a.ly = b.y; a.idleT = rr(10, 20); if (a.pers !== 'grumpy') { a.emo = 'happy'; a.emoT = t; } }
+      pedSay(p, 'chatA', true); o.later = { key: 'chatB', t: 1.6 }; o.sayCD = 0;
+      return;
+    }
+  }
+  if (r > 0.75 && !P.car && P.hp > 0 && (p.pers === 'cheerful' || p.pers === 'calm') && dist2(p.x, p.y, P.x, P.y) < 110 * 110) {
+    pedFeel(p, 'happy', 2.5, 'hello', 'wave', 2); pedLookAt(p, P.x, P.y, 1.6);
   }
 }
 

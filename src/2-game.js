@@ -597,11 +597,36 @@ function vehiclesAfter(dt) {
 function pedPanicCheck(dt) {
   for (const p of peds) {
     p.chk -= dt; if (p.chk > 0) continue; p.chk = 0.18;
-    if (p.state !== 'walk' && p.state !== 'cross') continue;
+    if (p.state !== 'walk' && p.state !== 'cross' && !(p.state === 'return' && p.act === 'hands')) continue;
     for (const v of vehicles) {
       if (v.sleep || v.speed < 150) continue;
       const dx = p.x - v.x, dy = p.y - v.y, d2 = dx * dx + dy * dy; if (d2 > 110 * 110) continue;
-      const d = Math.sqrt(d2) || 1; if ((v.vx * dx + v.vy * dy) / (v.speed * d) > 0.75) { p.panicT = rr(2.5, 4); break; }
+      const d = Math.sqrt(d2) || 1;
+      if ((v.vx * dx + v.vy * dy) / (v.speed * d) > 0.75) {
+        p.panicT = rr(2.5, 4);
+        // a start, then (once it has passed) anger at the driver or fright
+        if (pedFeel(p, 'surprised', 0.7, 'surprised')) { p.next = p.pers === 'timid' ? 'scared' : p.pers === 'grumpy' || p.pers === 'brave' || Math.random() < 0.4 ? 'angry' : 'scared'; p.nx = v.x; p.ny = v.y; }
+        break;
+      }
+    }
+    // the player's horn close by
+    const pc = P.car;
+    if (pc && pc.hornOn && dist2(p.x, p.y, pc.x, pc.y) < 100 * 100 && p.emoT <= 0) {
+      if (p.pers === 'grumpy' || p.pers === 'brave') { pedFeel(p, 'angry', 2.5, 'horn', 'fist', 1.8); p.lx = pc.x; p.ly = pc.y; }
+      else pedFeel(p, 'surprised', 1.2, 'surprised');
+    }
+    // a gun pointed at them: hands up
+    if (typeof gunAiming === 'function' && gunAiming() && P.hp > 0) {
+      const dx = p.x - P.x, dy = p.y - P.y, d2 = dx * dx + dy * dy;
+      if (d2 < 260 * 260 && d2 > 1) {
+        let da = Math.atan2(dy, dx) - P.aim; da = Math.atan2(Math.sin(da), Math.cos(da));
+        if (Math.abs(da) < 0.16 + 12 / Math.sqrt(d2)) {
+          if (p.act !== 'hands') pedFeel(p, 'scared', 3, 'hands');
+          p.act = 'hands'; p.actT = 1.6; p.emo = 'scared'; p.emoT = Math.max(p.emoT, 2); p.next = null; p.panicT = 0; p.cross = null;
+          if (p.state === 'cross' || p.state === 'run') p.state = 'return';
+          pedLookAt(p, P.x, P.y, 1.6);
+        }
+      }
     }
   }
 }
@@ -1000,7 +1025,7 @@ function update(dt, rdt) {
     for (let k = 0; k < vehicles.length; k++) if (!vehicles[k].sleep && !vehicles[k].ghost) collideStatic(vehicles[k]);
   }
   if (playing && P.car) { P.x = P.car.x; P.y = P.car.y; P.vx = P.car.vx; P.vy = P.car.vy; P.a = P.car.a; }
-  for (let k = 0; k < peds.length; k++) pedUpdate(peds[k], dt);
+  for (let k = 0; k < peds.length; k++) { pedUpdate(peds[k], dt); pedMind(peds[k], dt); }
   pedPanicCheck(dt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);

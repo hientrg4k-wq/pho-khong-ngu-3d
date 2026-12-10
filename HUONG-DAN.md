@@ -177,6 +177,20 @@ Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. 
 - **Căn cứ quân đội** nằm ở rìa đất liền, có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
 - Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.
 
+## Người đi đường
+
+Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui vẻ, điềm tĩnh) và có cảm xúc. Cảm xúc hiện trên nét mặt, dáng người và bong bóng lời nói.
+
+| Anh làm gì | Họ phản ứng thế nào |
+| --- | --- |
+| Bắn súng, gây nổ gần đó | Sợ hãi bỏ chạy. Người nhát thì ngồi thụp ôm đầu trước rồi mới chạy |
+| Chĩa súng vào một người (giữ chuột phải) | Họ giơ hai tay lên: "Đừng bắn!". Hạ súng xuống thì họ bỏ chạy |
+| Phóng xe lao về phía họ | Giật mình, rồi giơ nắm đấm mắng: "Đi đứng kiểu gì thế!" |
+| Bấm còi sát bên | Người nóng tính quát lại, người khác giật mình |
+| Tông ngã một người | Người xung quanh hoảng hốt; người gan dạ gọi điện: "Alô, công an hả?" Người bị tông đứng dậy thì tức giận hoặc buồn rầu |
+
+Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặp người quen thì dừng lại nói chuyện, người vui vẻ vẫy tay chào anh. Trời mưa thì họ đi nhanh hơn và lấy tay che đầu.
+
 ## Đêm Zombie
 
 - Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước.

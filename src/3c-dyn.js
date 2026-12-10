@@ -17,15 +17,60 @@ function extT(g, pts, hw, col) {
     g.tri([pts[0][0], pts[0][1], -H(0)], [pts[i][0], pts[i][1], -H(i)], [pts[i + 1][0], pts[i + 1][1], -H(i + 1)], col, [0, 0, -1]);
   }
 }
+// smooth body: cross-sections along X (the car's length), each a closed rounded shape: tucked
+// under at the sill, fullest low on the side, leaning in (tumblehome) to a rounded shoulder and a
+// slightly crowned top. st = [x, y0, y1, hw, r, tuck at the top, tuck at the bottom]; the ends are
+// capped. Normals are smoothed across neighbouring sections, faces wound outward.
+function bodyLoft(g, st, col, K) {
+  K = K || 5;
+  const ring = s => {
+    const [x, y0, y1, hw, r0, tt = 0.06, tb = 0.1] = s, h = Math.max(0.02, y1 - y0), r = Math.max(0.05, Math.min(r0, h * 0.48, hw * 0.8));
+    const zt = hw * (1 - tt), L = [[-hw * (1 - tb), y0], [-hw, y0 + 0.3 * h], [-zt, y1 - r]];
+    for (let j = 1; j <= K; j++) { const t = Math.PI - j / K * Math.PI / 2; L.push([-zt + r + r * Math.cos(t), y1 - r + r * Math.sin(t)]); }
+    const crown = Math.min(0.25, h * 0.05), pts = L.map(q => [x, q[1], q[0]]);
+    pts.push([x, y1 + crown, 0]);
+    for (let j = L.length - 1; j >= 0; j--) pts.push([x, L[j][1], -L[j][0]]);
+    return { pts, c: [x, (y0 + y1) / 2, 0] };
+  };
+  const R = st.map(ring), n = R[0].pts.length, m = R.length, base = g.vc;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const N = [];
+  g.grow(m * n + 2 * (n + 1), (m - 1) * n * 6 + 2 * n * 3);
+  for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) {
+    const p = R[i].pts[k], ta = sub(R[Math.min(m - 1, i + 1)].pts[k], R[Math.max(0, i - 1)].pts[k]), tr = sub(R[i].pts[(k + 1) % n], R[i].pts[(k + n - 1) % n]);
+    let nn = cr(tr, ta); if (dot(nn, sub(p, R[i].c)) < 0) nn = nn.map(v => -v);
+    const l = Math.hypot(nn[0], nn[1], nn[2]) || 1; nn = nn.map(v => v / l); N.push(nn);
+    g.v(p[0], p[1], p[2], nn, col);
+  }
+  const I = g.I, P3 = (i, k) => R[i].pts[k];
+  for (let i = 0; i < m - 1; i++) for (let k = 0; k < n; k++) {
+    const k2 = (k + 1) % n, a = base + i * n + k, b = base + i * n + k2, c = a + n, d = b + n;
+    const fn = cr(sub(P3(i, k2), P3(i, k)), sub(P3(i + 1, k), P3(i, k))), out = dot(fn, N[i * n + k]) > 0;
+    if (out) { I[g.ic++] = a; I[g.ic++] = b; I[g.ic++] = c; I[g.ic++] = b; I[g.ic++] = d; I[g.ic++] = c; }
+    else { I[g.ic++] = a; I[g.ic++] = c; I[g.ic++] = b; I[g.ic++] = b; I[g.ic++] = c; I[g.ic++] = d; }
+  }
+  for (const [i, sx] of [[0, -1], [m - 1, 1]]) {
+    const c0 = g.vc, rc = R[i];
+    g.v(rc.c[0], rc.c[1], 0, [sx, 0, 0], col);
+    for (let k = 0; k < n; k++) g.v(rc.pts[k][0], rc.pts[k][1], rc.pts[k][2], [sx, 0, 0], col);
+    for (let k = 0; k < n; k++) {
+      const a = c0 + 1 + k, b = c0 + 1 + (k + 1) % n, fn = cr(sub(rc.pts[k], rc.c), sub(rc.pts[(k + 1) % n], rc.c));
+      if (fn[0] * sx > 0) { I[g.ic++] = c0; I[g.ic++] = a; I[g.ic++] = b; } else { I[g.ic++] = c0; I[g.ic++] = b; I[g.ic++] = a; }
+    }
+  }
+}
 // a wheel seen from the side: dark tyre ring, a lighter rim set in a little, a dark hub cap and spokes
 function wheel2(g, cx, cy, cz, r, w, seg, tire, rim) {
   const ri = r * 0.64, rc = r * 0.2, cap = [0.12, 0.12, 0.13];
   for (let k = 0; k < seg; k++) {
     const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU, am = (a0 + a1) / 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-    g.quad([cx + c0 * r, cy + s0 * r, cz - w / 2], [cx + c1 * r, cy + s1 * r, cz - w / 2], [cx + c1 * r, cy + s1 * r, cz + w / 2], [cx + c0 * r, cy + s0 * r, cz + w / 2], [Math.cos(am), Math.sin(am), 0], tire);
+    // tread, then a rounded shoulder down to the sidewall on each side
+    const e = w * 0.2, rs = r * 0.92, ca = Math.cos(am), sa = Math.sin(am);
+    g.quad([cx + c0 * r, cy + s0 * r, cz - w / 2 + e], [cx + c1 * r, cy + s1 * r, cz - w / 2 + e], [cx + c1 * r, cy + s1 * r, cz + w / 2 - e], [cx + c0 * r, cy + s0 * r, cz + w / 2 - e], [ca, sa, 0], tire);
     for (const sd of [-1, 1]) {
-      const z = cz + sd * w / 2, zi = cz + sd * (w / 2 - 0.25), n = [0, 0, sd];
-      g.quad([cx + c0 * r, cy + s0 * r, z], [cx + c1 * r, cy + s1 * r, z], [cx + c1 * ri, cy + s1 * ri, z], [cx + c0 * ri, cy + s0 * ri, z], n, tire);
+      const z = cz + sd * w / 2, zi = cz + sd * (w / 2 - 0.25), n = [0, 0, sd], zt = cz + sd * (w / 2 - e);
+      g.quad([cx + c0 * r, cy + s0 * r, zt], [cx + c1 * r, cy + s1 * r, zt], [cx + c1 * rs, cy + s1 * rs, z], [cx + c0 * rs, cy + s0 * rs, z], [ca * 0.7, sa * 0.7, sd * 0.7], tire);
+      g.quad([cx + c0 * rs, cy + s0 * rs, z], [cx + c1 * rs, cy + s1 * rs, z], [cx + c1 * ri, cy + s1 * ri, z], [cx + c0 * ri, cy + s0 * ri, z], n, tire);
       g.quad([cx + c0 * ri, cy + s0 * ri, zi], [cx + c1 * ri, cy + s1 * ri, zi], [cx + c1 * rc, cy + s1 * rc, zi], [cx + c0 * rc, cy + s0 * rc, zi], n, k % 2 ? rim : [rim[0] * 0.55, rim[1] * 0.55, rim[2] * 0.57]);
       g.tri([cx, cy, zi], [cx + c0 * rc, cy + s0 * rc, zi], [cx + c1 * rc, cy + s1 * rc, zi], cap, n);
     }
@@ -161,25 +206,25 @@ function buildCar(C, d, kind) {
   const L = d.L, hl = L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
   const suv = kind === 'suv', hatch = kind === 'hatch', yb = suv ? 3.6 : 2.8, wr = suv ? 4.0 : 3.4, wx = hl - L * 0.2;
   const head = [1, 0.97, 0.88], tail = [0.92, 0.12, 0.14], plate = [0.95, 0.95, 0.9], chrome = [0.75, 0.77, 0.8];
-  // body: bumpers, bonnet, boot (or the hatch) as one side profile
-  const body = suv ? [[-hl, yb], [hl, yb], [hl + 0.3, yb + 3.2], [hl - 1.0, yb + 5.6], [hl * 0.4, yb + 6.6], [-hl + 0.6, yb + 6.8], [-hl - 0.3, yb + 3.4]]
-    : hatch ? [[-hl, yb], [hl, yb], [hl + 0.3, yb + 2.5], [hl - 1.2, yb + 4.6], [hl * 0.32, yb + 5.8], [-hl + 0.4, yb + 6.2], [-hl - 0.3, yb + 3.0]]
-    : [[-hl, yb], [hl, yb], [hl + 0.3, yb + 2.6], [hl - 1.2, yb + 4.8], [hl * 0.38, yb + 6.0], [-hl * 0.58, yb + 6.2], [-hl + 1.2, yb + 5.9], [-hl - 0.3, yb + 3.0]];
-  extT(P, body, body.map((_, i) => (i < 2 ? hw : hw - 0.35)), W1);
-  // glasshouse: rear foot, front foot, front top, rear top
+  // body: smooth sections from the rear bumper to the nose (bodyLoft): [x, sill, top, half width, corner radius]
+  const body = suv ? [[-hl - 0.35, yb + 0.4, yb + 5.6, hw - 1.0, 1.3], [-hl + 0.5, yb, yb + 6.75, hw - 0.3, 1.3], [-hl + 2, yb, yb + 6.85, hw, 1.2], [0, yb, yb + 6.7, hw, 1.2], [hl * 0.4, yb, yb + 6.5, hw, 1.3], [hl - 3, yb, yb + 6.0, hw - 0.1, 1.5], [hl - 1.0, yb, yb + 5.5, hw - 0.4, 1.6], [hl + 0.3, yb + 0.3, yb + 3.8, hw - 0.9, 1.4], [hl + 0.65, yb + 0.9, yb + 3.1, hw - 1.7, 0.9]]
+    : hatch ? [[-hl - 0.35, yb + 0.5, yb + 4.3, hw - 1.0, 1.4], [-hl + 0.4, yb, yb + 6.0, hw - 0.4, 1.5], [-hl + 1.6, yb, yb + 6.2, hw - 0.1, 1.4], [0, yb, yb + 6.0, hw, 1.4], [hl * 0.32, yb, yb + 5.75, hw, 1.5], [hl - 4, yb, yb + 5.0, hw - 0.15, 1.7], [hl - 1.4, yb, yb + 4.3, hw - 0.5, 1.9], [hl + 0.1, yb + 0.3, yb + 3.3, hw - 1.1, 1.6], [hl + 0.55, yb + 0.8, yb + 2.5, hw - 1.8, 1.0]]
+    : [[-hl - 0.4, yb + 0.6, yb + 3.4, hw - 1.2, 1.4], [-hl + 0.3, yb, yb + 5.3, hw - 0.45, 1.6], [-hl + 1.6, yb, yb + 5.9, hw - 0.2, 1.5], [-hl * 0.58, yb, yb + 6.15, hw, 1.4], [0, yb, yb + 6.05, hw, 1.4], [hl * 0.38, yb, yb + 5.9, hw, 1.5], [hl - 4.5, yb, yb + 5.2, hw - 0.15, 1.7], [hl - 1.4, yb, yb + 4.5, hw - 0.5, 1.9], [hl + 0.1, yb + 0.3, yb + 3.4, hw - 1.1, 1.6], [hl + 0.55, yb + 0.8, yb + 2.6, hw - 1.8, 1.0]];
+  bodyLoft(P, body, W1);
+  // glasshouse: rear foot, front foot, front top, rear top; the glass leans inward toward the roof
   const g = suv ? [[-hl + 0.8, yb + 6.7], [hl * 0.4, yb + 6.5], [hl * 0.06, yb + 12.4], [-hl + 1.6, yb + 12.5]]
     : hatch ? [[-hl + 0.6, yb + 6.1], [hl * 0.32, yb + 5.7], [-hl * 0.02, yb + 10.6], [-hl + 2.0, yb + 10.7]]
     : [[-hl * 0.58, yb + 6.1], [hl * 0.38, yb + 5.9], [hl * 0.02, yb + 10.8], [-hl * 0.34, yb + 10.9]];
-  const gw = [hw - 0.75, hw - 0.75, hw - 2.4, hw - 2.4];
-  extT(T, g, gw, C.glass);
-  const gy = Math.max(g[2][1], g[3][1]);
-  extT(P, [[g[3][0] + 0.3, gy - 0.1], [g[2][0] - 0.2, gy - 0.15], [g[2][0] - 0.4, gy + 0.5], [g[3][0] + 0.4, gy + 0.55]], hw - 2.25, W1);   // roof
+  const gw = [hw - 0.75, hw - 0.75, hw - 2.4, hw - 2.4], gy = Math.max(g[2][1], g[3][1]), lean = 1 - gw[2] / gw[0];
+  bodyLoft(T, [[g[0][0], g[0][1] - 0.3, g[0][1] + 0.05, gw[0], 0.2, 0.1, 0], [g[3][0], g[0][1] - 0.3, gy, gw[0], 1.0, lean, 0], [g[2][0], g[1][1] - 0.3, gy, gw[0], 1.0, lean, 0], [g[1][0], g[1][1] - 0.3, g[1][1] + 0.05, gw[0], 0.2, 0.1, 0]], C.glass);
+  // roof panel in body colour over the top of the glass
+  bodyLoft(P, [[g[3][0] - 0.1, gy - 0.35, gy + 0.1, gw[2] - 0.5, 0.3, 0.04, 0], [g[3][0] + 0.7, gy - 0.4, gy + 0.4, gw[2] - 0.3, 0.4, 0.06, 0], [g[2][0] - 0.7, gy - 0.4, gy + 0.4, gw[2] - 0.3, 0.4, 0.06, 0], [g[2][0] + 0.1, gy - 0.35, gy + 0.1, gw[2] - 0.5, 0.3, 0.04, 0]], W1);
   // pillars in body colour, the belt line and window frames in black
   for (const s of [-1, 1]) {
     const zf = s * (gw[0] + 0.02), zt = s * (gw[2] + 0.02), mx = (g[1][0] + g[0][0]) / 2 - (suv || hatch ? 1 : 2);
-    tube(P, [g[1][0], g[1][1], zf], [g[2][0], g[2][1], zt], 0.5, 0.45, 5, W1);                          // A
-    tube(P, [mx, g[0][1] + 0.1, zf], [mx - 0.8, gy, zt], 0.55, 0.5, 5, W1);                              // B
-    tube(P, [g[0][0], g[0][1], zf], [g[3][0], g[3][1], zt], 0.9, 0.7, 5, W1);                          // C
+    tube(P, [g[1][0], g[1][1], zf], [g[2][0], g[2][1], zt], 0.4, 0.35, 5, W1);                          // A
+    tube(P, [mx, g[0][1] + 0.1, zf], [mx - 0.8, gy, zt], 0.4, 0.35, 5, W1);                              // B
+    tube(P, [g[0][0], g[0][1], zf], [g[3][0], g[3][1], zt], 0.75, 0.55, 5, W1);                          // C
     sideBox(T, s, g[0][0], g[0][1] - 0.25, g[1][0], g[0][1] + 0.15, hw - 0.6, hw - 0.3, [0.08, 0.08, 0.09]);
     // doors: seams, handles; mirrors; side skirt
     for (const x of [g[1][0] - 0.6, mx, suv || hatch ? -hl + 6 : -hl * 0.5]) sideBox(T, s, x - 0.12, yb + 0.8, x + 0.12, g[0][1] - 0.4, hw - 0.36, hw - 0.18, [0.1, 0.1, 0.11]);
@@ -188,19 +233,20 @@ function buildCar(C, d, kind) {
     sideBox(T, s, g[1][0] - 1.9, g[1][1] + 0.35, g[1][0] - 0.35, g[1][1] + 1.65, hw + 1.3, hw + 1.36, [0.55, 0.6, 0.66]);
     sideBox(T, s, -hl + 5, yb - 0.1, hl - 5, yb + 0.9, hw - 0.2, hw + 0.08, suv ? [0.12, 0.12, 0.13] : C.trim);
     // lights: headlight with a running-light strip, tail light wrapping round the corner
-    sideBox(LF, s, hl - 1.6, yb + 3.0, hl + 0.36, yb + 4.2, hw - 5.2, hw - 1.1, head);
-    sideBox(LF, s, hl - 0.4, yb + 4.2, hl + 0.3, yb + 4.55, hw - 5.4, hw - 1.3, [0.9, 0.95, 1]);
+    sideBox(LF, s, hl - 1.9, yb + 2.7, hl + 0.2, yb + 3.55, hw - 5.0, hw - 1.4, head);
+    sideBox(LF, s, hl - 0.9, yb + 2.45, hl + 0.25, yb + 2.7, hw - 5.2, hw - 1.6, [0.9, 0.95, 1]);
     sideBox(LR, s, -hl - 0.36, yb + 3.8, -hl + 0.5, yb + 5.2, hw - 4.8, hw - 0.7, tail);
     sideBox(LR, s, -hl + 0.3, yb + 3.8, -hl + 2.4, yb + 5.2, hw - 0.42, hw + 0.05, tail);
     sideBox(T, s, -hl - 0.4, yb + 2.4, -hl + 0.3, yb + 3.2, hw - 3.6, hw - 1.4, [0.95, 0.95, 0.95]);   // reversing light
   }
   for (const x of [wx, -wx]) { wheelArch(P, T, x, wr, hw, suv ? [0.12, 0.12, 0.13] : C.trim); for (const s of [-1, 1]) carWheel(T, x, wr, s * (hw - 1.2), wr, 3, 12, C.tire, C.hub); }
   // grille, bumpers, number plates
-  T.box(hl - 0.1, yb + 1.6, -hw + 5.4, hl + 0.45, yb + 3.4, hw - 5.4, [0.08, 0.08, 0.09]);
-  for (let k = 0; k < 3; k++) T.box(hl + 0.42, yb + 1.9 + k * 0.55, -hw + 5.6, hl + 0.5, yb + 2.1 + k * 0.55, hw - 5.6, chrome);
-  T.box(hl - 0.6, yb - 0.5, -hw + 0.2, hl + 0.65, yb + 1.1, hw - 0.2, C.trim); T.box(-hl - 0.65, yb - 0.5, -hw + 0.2, -hl + 0.6, yb + 1.1, hw - 0.2, C.trim);
+  T.box(hl - 0.1, yb + 1.5, -hw + 5.4, hl + 0.62, yb + 2.6, hw - 5.4, [0.08, 0.08, 0.09]);
+  for (let k = 0; k < 2; k++) T.box(hl + 0.6, yb + 1.75 + k * 0.5, -hw + 5.6, hl + 0.68, yb + 1.95 + k * 0.5, hw - 5.6, chrome);
+  bodyLoft(T, [[hl - 1.4, yb - 0.5, yb + 1.1, hw - 0.3, 0.5, 0.05, 0.1], [hl + 0.2, yb - 0.5, yb + 1.15, hw - 0.7, 0.55, 0.05, 0.1], [hl + 0.75, yb - 0.3, yb + 1.0, hw - 1.6, 0.4, 0.05, 0.1]], C.trim, 3);   // bumpers
+  bodyLoft(T, [[-hl - 0.75, yb - 0.3, yb + 1.0, hw - 1.6, 0.4, 0.05, 0.1], [-hl - 0.2, yb - 0.5, yb + 1.15, hw - 0.7, 0.55, 0.05, 0.1], [-hl + 1.4, yb - 0.5, yb + 1.1, hw - 0.3, 0.5, 0.05, 0.1]], C.trim, 3);
   T.box(hl + 0.65, yb + 0.1, -2.6, hl + 0.8, yb + 1.0, 2.6, plate); T.box(-hl - 0.8, yb + 1.2, -2.6, -hl - 0.6, yb + 2.6, 2.6, plate);
-  if (hatch) P.box(g[3][0] - 1.2, gy + 0.2, -hw + 3, g[3][0] + 1.4, gy + 0.8, hw - 3, W1);         // roof spoiler
+  if (hatch) bodyLoft(P, [[g[3][0] - 1.3, gy - 0.1, gy + 0.55, hw - 3.2, 0.3, 0.05, 0.05], [g[3][0] + 0.2, gy, gy + 0.75, hw - 3.0, 0.35, 0.05, 0.05], [g[3][0] + 1.6, gy, gy + 0.45, hw - 3.2, 0.2, 0.05, 0.05]], W1, 3);   // roof spoiler
   if (suv) for (const s of [-1, 1]) sideBox(T, s, g[3][0] + 1, gy + 0.55, g[2][0] - 1.5, gy + 1.2, hw - 3.4, hw - 2.8, chrome);   // roof rails
   if (kind === 'taxi') { T.box(-1.5, gy + 0.5, -3.2, 3.5, gy + 3, 3.2, rgb01('#ffe14d')); T.box(-1.2, gy + 0.9, -3.25, 3.2, gy + 2.2, 3.25, [0.1, 0.1, 0.1]); }
   if (kind === 'police') {
@@ -378,9 +424,25 @@ function buildPeopleModels() {
   for (const sd of [-1, 1]) {
     const zr2 = v => sd < 0 ? [-v[1], -v[0]] : v, ez = zr2([0.2, 0.46]), pz = zr2([0.28, 0.4]), bz = zr2([0.16, 0.52]);
     head.box(0.84, 1.95, ez[0], 0.92, 2.07, ez[1], white); head.box(0.9, 1.95, pz[0], 0.94, 2.08, pz[1], dark);
-    head.box(0.86, 2.2, bz[0], 0.96, 2.27, bz[1], brow);
   }
-  head.box(0.98, 1.28, -0.26, 1.06, 1.36, 0.26, lip);
+  // faces (brows and mouth) for each emotion, drawn over the head: [inner brow y, outer brow y, mouth]
+  const mouthIn = [0.3, 0.08, 0.1], teeth = [1.1, 1.08, 1.02];
+  const FACE = { calm: [2.2, 2.2, 'line'], happy: [2.24, 2.22, 'smile'], sad: [2.32, 2.14, 'frown'], angry: [2.07, 2.28, 'tight'], scared: [2.33, 2.27, 'open'], surprised: [2.36, 2.33, 'o'] };
+  const faces = {};
+  for (const k in FACE) {
+    const f = g(), [bi, bo, mo] = FACE[k];
+    for (const sd of [-1, 1]) {
+      const zz = (a, b) => sd < 0 ? [-b, -a] : [a, b], zi = zz(0.15, 0.34), zo = zz(0.32, 0.53);
+      f.box(0.86, bi, zi[0], 0.97, bi + 0.08, zi[1], brow); f.box(0.85, (bi + bo) / 2 + (bo - bi) * 0.25, zo[0], 0.96, (bi + bo) / 2 + (bo - bi) * 0.25 + 0.08, zo[1], brow);
+    }
+    if (mo === 'line') f.box(0.98, 1.28, -0.26, 1.06, 1.36, 0.26, lip);
+    else if (mo === 'tight') f.box(0.99, 1.3, -0.22, 1.06, 1.35, 0.22, [0.6, 0.32, 0.3]);
+    else if (mo === 'smile') { f.box(0.98, 1.25, -0.17, 1.06, 1.33, 0.17, lip); f.box(0.99, 1.29, -0.17, 1.065, 1.32, 0.17, teeth); for (const sd of [-1, 1]) f.box(0.96, 1.3, sd < 0 ? -0.33 : 0.15, 1.04, 1.39, sd < 0 ? -0.15 : 0.33, lip); }
+    else if (mo === 'frown') { f.box(0.98, 1.31, -0.17, 1.06, 1.38, 0.17, lip); for (const sd of [-1, 1]) f.box(0.96, 1.23, sd < 0 ? -0.3 : 0.15, 1.04, 1.31, sd < 0 ? -0.15 : 0.3, lip); }
+    else if (mo === 'open') { f.box(0.97, 1.16, -0.22, 1.06, 1.38, 0.22, lip); f.box(1.0, 1.2, -0.17, 1.075, 1.34, 0.17, mouthIn); f.box(1.01, 1.31, -0.15, 1.08, 1.34, 0.15, teeth); }
+    else { f.box(0.97, 1.13, -0.15, 1.06, 1.41, 0.15, lip); f.box(1.0, 1.17, -0.1, 1.075, 1.37, 0.1, mouthIn); }
+    faces[k] = f;
+  }
   // hair: short (cap of hair + back) and long (falls to the shoulders)
   const hair = g(); blob(hair, -0.1, 2.02, 0, 1.06, 1.18, 0.88, 14, 6, W, 0.3, Math.PI / 2);
   blob(hair, -0.1, 2.02, 0, 1.06, 1.18, 0.88, 14, 4, W, -0.5, 0.35, Math.PI * 0.42, Math.PI * 1.58);
@@ -431,6 +493,7 @@ function buildPeopleModels() {
   PM.thigh = glInst(thigh, N * 2); PM.shin = glInst(shin, N * 2); PM.shoe = glInst(shoe, N * 2); PM.hips = glInst(hips, N); PM.torso = glInst(torso, N);
   PM.uarm = glInst(uarm, N * 2); PM.farm = glInst(farm, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N); PM.hairL = glInst(hairL, N);
   PM.zgA = glInst(zgA, 160); PM.zgB = glInst(zgB, 160); PM.zrag = glInst(zrag, 300); PM.zbulk = glInst(zbulk, 40); PM.zmouth = glInst(zmouth, 300);
+  PM.face = {}; for (const k in faces) PM.face[k] = glInst(faces[k], k === 'calm' ? N + 60 : N);
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
@@ -465,13 +528,18 @@ function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
+  const lie = pose === 'down' || pose === 'zdead';
   const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
   let y = o.y || 0, pitch = 0, roll = o.roll || 0;
   if (pose === 'down' || pose === 'zdead') { y = 2.2 * s + (o.sink || 0); pitch = -Math.PI / 2; }
   else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
   else if (pose === 'zombie') pitch = o.zk === 'runner' ? -0.4 : o.zk === 'tank' ? -0.14 : -0.24;
+  const act = lie ? null : o.act, emo = o.emo || 'calm';
+  // crouching with hands over the head: hips drop and move back over the feet
+  if (act === 'cower') { pitch = -0.35; y -= 2.4 * s; x -= Math.cos(a) * 5.4 * s; z -= Math.sin(a) * 5.4 * s; }
+  else if (act === 'fist') pitch = -0.08;
+  else if (emo === 'sad' && pose === 'walk') pitch = -0.06;
   m34(_B, x, y, z, a, pitch, roll, s);
-  const lie = pose === 'down' || pose === 'zdead';
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
   const cph = Math.cos(phase);
   if (lie) { legA = 0.15; armL = armR = 2.6; elbL = elbR = 0.2; }
@@ -500,9 +568,24 @@ function person(look, x, z, a, pose, phase, moving, o) {
   else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.5; yawR = 0; spearX = th * 10; elbL = elbR = 0; }
   else if (o.blade) { armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1); elbR = 0; }
   else if (o.punch) { armR = 1.55; elbR = 0; }
-  else if (o.wave) { armR = 2.7 + Math.sin(phase * 2) * 0.25; elbR = 0.5; }
+  else if (o.wave || act === 'wave') { armR = 2.7 + Math.sin((o.tm || phase) * 6) * 0.25; elbR = 0.5; }
+  // body language of passers-by (o.act from pedMind; o.tm is a clock for gestures while standing)
+  let nod = 0;
+  const tm = o.tm || 0;
+  if (act === 'cower') { legA = 1.65; kneeL = kneeR = 1.7; armL = armR = 2.45; elbL = elbR = 2.1; yawL = yawR = 0.35; nod = 0.45; }
+  else if (act === 'hands') { armL = armR = 2.85 + Math.sin(tm * 3) * 0.05; elbL = elbR = 0.35; yawL = yawR = -0.3; nod = -0.05; }
+  else if (act === 'fist') { armR = 2.15 + Math.sin(tm * 10) * 0.3; elbR = 1.5; yawR = -0.15; nod = -0.12; }
+  else if (act === 'phone') { armR = 0.4; elbR = 2.55; yawR = 0.4; nod = 0.05; }
+  else if (act === 'text') { armL = 0.45; armR = 0.5; elbL = elbR = 1.25; yawL = yawR = 0.35; nod = 0.4; }
+  else if (act === 'talk') { armR = 0.45 + Math.max(0, Math.sin(tm * 2.3)) * 0.45; elbR = 1.1 + Math.sin(tm * 3.1) * 0.25; armL = 0.15; nod = Math.sin(tm * 1.7) * 0.08; }
+  else if (act === 'cover') { armL = armR = 2.35; elbL = elbR = 2.3; yawL = yawR = 0.45; nod = 0.15; }
+  else if (!lie && pose === 'walk') {
+    if (emo === 'sad') { nod = 0.3; armL *= 0.5; armR *= 0.5; }
+    else if (emo === 'happy') nod = -0.08;
+    else if (emo === 'scared' && moving) { armL = armL * 1.5 + 0.3; armR = armR * 1.5 + 0.3; elbL = elbR = 1.1; nod = 0.1; }
+  }
   if (o.air) { legA = 0.75; kneeL = kneeR = 1.0; armL = armR = 0.5; yawL = yawR = 0.3; }
-  const legs = (pose === 'ride' || pose === 'pass' || o.air);
+  const legs = (pose === 'ride' || pose === 'pass' || o.air || act === 'cower');
   legL = legA; legR = legs ? legA : -legA;
   // a zombie walker drags one leg: short stiff steps on that side
   if (pose === 'zombie' && (o.zk || 'walker') === 'walker') { if ((o.zv || 0) & 2) { legL *= 0.45; kneeL = 0.08; } else { legR *= 0.45; kneeR = 0.08; } }
@@ -520,13 +603,15 @@ function person(look, x, z, a, pose, phase, moving, o) {
   // arms: upper arm 3.45 long, the elbow bends the forearm forward
   limb(PM.uarm, PM.farm, null, 0, 15, -2.45, yawL, armL, elbL, 3.45, shirt, skin);
   limb(PM.uarm, PM.farm, null, 0, 15, 2.45, -yawR, armR, elbR, 3.45, zom && ((o.zv || 0) & 1) ? skin : shirt, skin);
-  const hy = 15.6, nod = pose === 'zombie' ? (o.zk === 'runner' ? 0.05 : 0.35) : 0;
+  const hy = 15.6;
+  if (pose === 'zombie') nod = o.zk === 'runner' ? 0.05 : 0.35;
   // a zombie's head lolls to one side
   const tilt = pose === 'zombie' ? (((o.zv || 0) & 1) ? 0.3 : -0.3) + Math.sin(phase * 0.5) * 0.08 : 0;
   // first person: the player's own head would fill the view, so it is left out
   if (!o.fp) {
     partAt(PM.head, 0, hy, 0, 0, -nod, tilt, skin, o.headE || 0);
     if (zom) partAt(PM.zmouth, 0, hy, 0, 0, -nod, tilt, WHITE3);
+    if (PM.face) partAt(PM.face[zom ? 'angry' : PM.face[emo] ? emo : 'calm'], 0, hy, 0, 0, -nod, tilt, WHITE3);
     if (o.helmet) partAt(PM.helm, 0, hy, 0, 0, -nod, 0, rgb01(o.helmet));
     else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01('#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
     else if (look.hat) partAt(PM.hat, 0, hy, 0, 0, 0, 0, rgb01('#dcc68f'));
@@ -650,6 +735,7 @@ function drawWorldDynamic() {
   for (const k in PM) { if (PM[k].count !== undefined) PM[k].count = 0; }
   for (const k in PM.gun) PM.gun[k].count = 0;
   for (const k in PM.blade) PM.blade[k].count = 0;
+  for (const k in PM.face) PM.face[k].count = 0;
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
   STARS.length = 0;
   const shadowA = 0.5 - night * 0.18;
@@ -697,7 +783,8 @@ function drawWorldDynamic() {
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving, { wave: p.role === 'customer' && p.state === 'wait' });
+    const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && G.mode !== 'zombie';
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
   if (G.mode !== 'zombie') for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }

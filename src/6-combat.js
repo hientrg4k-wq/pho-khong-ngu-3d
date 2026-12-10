@@ -224,7 +224,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   }
 }
 function panicAround(x, y, r) {
-  for (const p of peds) if ((p.state === 'walk' || p.state === 'cross') && dist2(p.x, p.y, x, y) < r * r) { p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; }
+  for (const p of peds) if ((p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run') && dist2(p.x, p.y, x, y) < r * r) { p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 function punch() {
   P.punchT = 0.18; sfxPunch();
@@ -575,7 +575,7 @@ function zombieModeUpdate(dt) {
   ZG.panicT -= dt;
   if (ZG.panicT <= 0) {
     ZG.panicT = 0.3;
-    for (const p of peds) { if (p.state !== 'walk' && p.state !== 'cross') continue; for (const z of zombies) if (z.state !== 'dead' && dist2(p.x, p.y, z.x, z.y) < 140 * 140) { p.state = 'run'; p.runT = rr(2.5, 4); p.fx = z.x; p.fy = z.y; p.panicT = 4; p.cross = null; break; } }
+    for (const p of peds) { if (p.state !== 'walk' && p.state !== 'cross') continue; for (const z of zombies) if (z.state !== 'dead' && dist2(p.x, p.y, z.x, z.y) < 140 * 140) { p.state = 'run'; p.runT = rr(2.5, 4); p.fx = z.x; p.fy = z.y; p.panicT = 4; p.cross = null; pedFright(p, z.x, z.y); break; } }
   }
   if (G.over) return;
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
