@@ -270,6 +270,10 @@ function joyDrive(v, jx, jy, mag, dt) {
   if (v.joyStuck > 0.35) { v.joyRev = 0.75; v.joyStuck = 0; }
 }
 function playerFoot(dt, c) {
+  // jumping: a short hop (X / NHẢY); up in the air cars pass under and bites miss
+  if (P.z > 0 || P.vz > 0) { P.vz -= 600 * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
+  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = 145; P.z = 0.01; sfxJump(); }
+  P.jumpHeld = c.jump;
   if (P.downT > 0) { P.downT -= dt; const f = Math.exp(-4 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; footCollide(); return; }
   let mx = 0, my = 0, run = false;
   if (c.joy) { if (c.mag > 0.12) { const l = Math.hypot(c.jx, c.jy) || 1; mx = c.jx / l * c.mag; my = c.jy / l * c.mag; run = c.mag > 0.9; } }
@@ -292,6 +296,7 @@ function footCollide() {
       const cx = v.x + ca * o, cy = v.y + sa * o, ddx = P.x - cx, ddy = P.y - cy, d2 = ddx * ddx + ddy * ddy;
       if (d2 >= rs * rs) continue;
       const d = Math.sqrt(d2) || 0.01, nx = ddx / d, ny = ddy / d, vn = v.vx * nx + v.vy * ny;
+      if (P.z > 9) break;
       if (vn > 110 && P.downT <= 0) { hurtPlayer((vn - 90) * 0.2); knockPlayer(nx, ny, 0, v); sfxThud(P.x, P.y); }
       P.x += nx * (rs - d); P.y += ny * (rs - d);
       break;
@@ -303,6 +308,7 @@ function knockPlayer(nx, ny, force, v) {
   if (v) { P.vx = v.vx * 0.8 + nx * 60; P.vy = v.vy * 0.8 + ny * 60; } else { P.vx = nx * force; P.vy = ny * force; }
   missionImpact(95);
 }
+function puffLand(x, y) { for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-30, 30), rr(-30, 30), rr(0.2, 0.35), rr(2, 3), { c: '#cfc8b8' }); }
 function hurtPlayer(d) {
   if (G.over || !P.active) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
@@ -310,7 +316,7 @@ function hurtPlayer(d) {
   if (P.hp <= 0) { P.hp = 0; wasted(); }
 }
 function canEnter(v) {
-  if (v.ghost) return false;
+  if (v.ghost || v.upside || v.flip) return false;
   if (v.wreck || (v.dead && v.type !== 'moto') || v.role === 'racer' || v.role === 'target') return false;
   if (v.type === 'moto' && v.dead) return false;
   return v.speed < 130;
@@ -343,7 +349,7 @@ function exitCar(forced) {
   const v = P.car; if (!v) return;
   const sp = v.speed;
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;
-  P.car = null;
+  P.car = null; P.z = 0; P.vz = 0;
   if (v.passenger) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 10;
   let x = v.x + sa * side, y = v.y - ca * side;
@@ -559,12 +565,16 @@ function vehiclesAfter(dt) {
       if (Math.random() < 0.6) addPart('fire', v.x + rr(-8, 8), v.y + rr(-6, 6), rr(-12, 12), rr(-12, 12), rr(0.25, 0.5), rr(5, 9));
       if (Math.random() < 0.3) smoke(v.x, v.y, true, true);
       if (v.fireT <= 0) explode(v);
+    } else if (v.upside && !v.wreck) {
+      // on its roof: smokes for a while, then catches fire
+      v.upT += dt; if (Math.random() < 0.25) smoke(v.x, v.y, true, false);
+      if (v.upT > 6) damageVehicle(v, v.hp + 1, null);
     } else if (!v.wreck && v.hp < v.maxHp * 0.35) {
       v.smokeT -= dt;
       if (v.smokeT <= 0) { v.smokeT = 0.12; smoke(v.x + Math.cos(v.a) * v.d.L * 0.35, v.y + Math.sin(v.a) * v.d.L * 0.35, v.hp < v.maxHp * 0.2, false); }
     } else if (v.wreck && v.type !== 'moto' && Math.random() < 0.04) smoke(v.x, v.y, true, false);
     if (v.spot && dist2(v.x, v.y, v.spot.x, v.spot.y) > 900) { v.spot.v = null; v.spot.cool = 60; v.spot = null; v.role = 'loose'; }
-    if (!v.driver && !v.dead && !v.mission && v.speed < 2 && v !== P.lastCar) { v.restT = (v.restT || 0) + dt; if (v.restT > 1.5) { v.sleep = true; v.vx = v.vy = v.w = 0; v.restT = 0; } } else v.restT = 0;
+    if (!v.driver && !v.dead && !v.mission && !(v.upside && !v.wreck) && v.speed < 2 && v !== P.lastCar) { v.restT = (v.restT || 0) + dt; if (v.restT > 1.5) { v.sleep = true; v.vx = v.vy = v.w = 0; v.restT = 0; } } else v.restT = 0;
   }
 }
 function pedPanicCheck(dt) {
@@ -848,7 +858,7 @@ function paintUpdate() {
 function doPaint(v) {
   if (G.stars === 0 && v.hp >= v.maxHp - 1 && !v.dead) { toast('Xe còn ngon, chưa cần sơn'); return; }
   if (G.money < 40000) { toast('Cần 40.000₫ để sơn xe'); return; }
-  G.money -= 40000; v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0;
+  G.money -= 40000; v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.flip = null; v.upside = false;
   repaint(v, pick(v.type === 'moto' ? MOTO_COLORS : CAR_COLORS.concat(['#f4a300', '#0e9f6e', '#7c3aed'])));
   const had = G.stars > 0; setStars(0);
   fadeFlash(); sfxSpray();
@@ -887,7 +897,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0 })); } catch (e) { /* storage unavailable */ } }
+function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData() })); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */

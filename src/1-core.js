@@ -631,7 +631,8 @@ function vehStep(v, dt) {
   const d = v.d;
   let ca = Math.cos(v.a), sa = Math.sin(v.a);
   let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
-  const thr = (v.dead || !v.driver) ? 0 : v.throttle;
+  if (v.flip) flipStep(v, dt);
+  const thr = (v.dead || !v.driver || v.upside) ? 0 : v.throttle;
   // nitro (player only): much stronger pull and a higher top speed while it lasts
   const boost = v.boost && v.driver === 'player' && !v.dead, acc = boost ? d.acc * 1.9 : d.acc, vmax = boost ? d.max * 1.3 : d.max;
   if (thr > 0) {
@@ -648,11 +649,11 @@ function vehStep(v, dt) {
   const sp = Math.abs(vf);
   let grip = v.hb ? 1.7 : d.grip * (1 - 0.22 * Math.min(1, sp / d.max));
   if (v.spinT > 0) { grip *= 0.35; v.spinT -= dt; }
-  if (v.dead || !v.driver) grip = Math.max(grip, 5);
+  if (v.dead || !v.driver || v.upside) grip = Math.max(grip, v.upside ? 7 : 5);
   const vl2 = vl * Math.exp(-grip * dt);
   v.slip = Math.abs(vl);
   const tf = Math.min(1, sp / 120) * (1 - 0.42 * Math.min(1, sp / d.max));
-  let tw = (v.dead || !v.driver) ? 0 : v.steer * d.turn * tf * (vf < 0 ? -1 : 1);
+  let tw = (v.dead || !v.driver || v.upside || (v.flip && !v.flip.done)) ? 0 : v.steer * d.turn * tf * (vf < 0 ? -1 : 1);
   if (v.hb) tw *= 1.5;
   const yg = v.spinT > 0 ? 1.8 : (v.hb ? 4.5 : 11);
   v.w += (tw - v.w) * Math.min(1, yg * dt);
@@ -747,6 +748,11 @@ function collideVehicles() {
       if (!A.ghost) { A.vx -= j * nx / mA; A.vy -= j * ny / mA; A.w -= ran * j / IA * 0.45; }
       if (!B.ghost) { B.vx += j * nx / mB; B.vy += j * ny / mB; B.w += rbn * j / IB * 0.45; }
       const impact = -vn;
+      // a hard hit into the side rolls the lighter car over
+      if (impact > 290) for (const [X, Y, s] of [[A, B, -1], [B, A, 1]]) {
+        const lat = (-Math.sin(X.a) * nx + Math.cos(X.a) * ny) * s;
+        if (Math.abs(lat) > 0.72 && Y.d.mass >= X.d.mass * 0.8) flipCar(X, lat > 0 ? 1 : -1, impact / 300);
+      }
       if (impact > 60) {
         const sp = Math.min(0.55, impact / 600);
         if (!A.ghost) A.spinT = Math.max(A.spinT, sp); if (!B.ghost) B.spinT = Math.max(B.spinT, sp);
@@ -802,6 +808,7 @@ function blastAt(x, y, v) {
     if (d < 150 && d > 0.1) {
       const f = 1 - d / 150, nx = (o.x - x) / d, ny = (o.y - y) / d;
       o.sleep = false; o.vx += nx * 300 * f / o.d.mass; o.vy += ny * 300 * f / o.d.mass; o.w += rr(-4, 4) * f; o.spinT = 0.5;
+      if (d < 115) flipCar(o, Math.random() < 0.5 ? 1 : -1, 1 + f);
       damageVehicle(o, 50 * f, v);
     }
   }
@@ -811,6 +818,31 @@ function blastAt(x, y, v) {
     else if (!P.car) { const d = dist(x, y, P.x, P.y); if (d < 120) { hurtPlayer(80 * (1 - d / 120) + 10); knockPlayer((P.x - x) / (d || 1), (P.y - y) / (d || 1), 220); } }
   }
   blastCombat(x, y, v);
+}
+/* ---------- rolling over ----------
+   flip.r goes 0 → to (π: ends on the roof and is done for; 2π: a full roll back onto the wheels) */
+const FLIP_H = { sport: 12, van: 21 };
+function flipCar(v, side, power) {
+  if (v.flip || v.upside || v.ghost || v.type === 'moto' || v.type === 'bus' || v.wreck) return;
+  v.flip = { r: 0, side, t: 0, dur: power > 1.6 ? 1.15 : 0.8, to: power > 1.6 ? TAU : Math.PI, done: false };
+  v.sleep = false;
+  if (v.driver === 'player') { camShake(10); toast(v.flip.to > 4 ? 'Xe lộn một vòng!' : 'Xe bị lật!'); }
+}
+function flipStep(v, dt) {
+  const f = v.flip; if (f.done) return;
+  f.t += dt; const u = Math.min(1, f.t / f.dur);
+  f.r = f.to * (1 - (1 - u) * (1 - u));
+  if (u >= 1) {
+    f.done = true;
+    if (f.to < 4) { v.upside = true; v.upT = 0; damageVehicle(v, v.hp * 0.4, null); if (v.driver === 'ai') ejectDriver(v, true); if (v.driver === 'player') toast('Xe nằm ngửa! Chui ra ngay (E) trước khi cháy'); }
+    else { v.flip = null; damageVehicle(v, 15, null); }
+  }
+}
+function flipLift(v) {
+  // how high the body sits while it rolls: on its side it stands on half its width, on its roof on its full height
+  const f = v.flip; if (!f) return 0;
+  const H = FLIP_H[v.type] || 14;
+  return Math.abs(Math.sin(f.r)) * v.d.W * 0.5 + (1 - Math.cos(f.r)) * 0.5 * H;
 }
 function ejectDriver(v, panic) {
   if (v.driver !== 'ai') return;

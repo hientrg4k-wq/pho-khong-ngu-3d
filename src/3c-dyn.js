@@ -125,7 +125,8 @@ function person(look, x, z, a, pose, phase, moving, o) {
   else if (o.blade) armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1);
   else if (o.punch) armR = 1.55;
   else if (o.wave) armR = 2.7 + Math.sin(phase * 2) * 0.25;
-  const legs = (pose === 'ride' || pose === 'pass');
+  if (o.air) { legA = 0.75; armL = armR = 0.5; yawL = yawR = 0.3; }
+  const legs = (pose === 'ride' || pose === 'pass' || o.air);
   partAt(PM.leg, 0, 8.6, -1.6, legs ? -0.12 : 0, legA, 0, pants); partAt(PM.leg, 0, 8.6, 1.6, legs ? 0.12 : 0, legs ? legA : -legA, 0, pants);
   partAt(PM.torso, 0, 8.6, 0, 0, 0, 0, shirt);
   partAt(PM.arm, 0, 15, -4.2, yawL, armL, 0, shirt); partAt(PM.arm, 0, 15, 4.2, -yawR, armR, 0, shirt);
@@ -255,20 +256,22 @@ function drawWorldDynamic() {
     const moto = v.type === 'moto';
     let roll = clamp((v.w || 0) * vf * (moto ? 0.0011 : -0.00022), moto ? -0.45 : -0.07, moto ? 0.45 : 0.07);
     if (v.wreck) roll = moto ? 1.3 : 0.05;
+    let lift = 0;
+    if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
-    instPush(M.paint, v.x, 0, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
-    instPush(M.trim, v.x, 0, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
+    instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
+    instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
     const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1;
-    instPush(M.lf, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : fb); instPush(M.lr, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb);
+    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : fb); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb);
     if (v.type === 'police' && !v.wreck) {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
-      instPush(VM.sirL, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
+      instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
-    if (v.amb && !v.wreck) instPush(VM.ambX, v.x, 0, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
+    if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
-    if (on && night > 0.05) {
+    if (on && night > 0.05 && !v.flip) {
       const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
       qPush(aq, cx, 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, 0.55 * night);
     }
@@ -296,8 +299,10 @@ function drawWorldDynamic() {
   drawRemotePeds3();
   if (P.active && !P.car) {
     const down = P.downT > 0;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0 }));
-    qPush(dq, P.x, 0.5, P.y, 0, 16, 16, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    const air = P.z > 0.5;
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { punch: P.punchT > 0, y: P.z, air: air && !down }));
+    const ss = 16 * (1 - Math.min(0.5, P.z / 40));
+    qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
   for (const s of STARS) for (let k = 0; k < 3; k++) { const an = G.t * 5 + k * 2.1; qPush(bn, s[0] + Math.cos(an) * 5, 7 + Math.sin(an * 1.3), s[1] + Math.sin(an) * 5, 2.6, ...atCell(AT.star), 0, 1, 1, 0.88, 0.3, 1); }
   // skid marks

@@ -60,6 +60,7 @@ function tone(freq, dur, gain, type, when, slide, dest) {
   o.connect(g); g.connect(dest || AU.sfx); o.start(t); o.stop(t + dur + 0.05);
 }
 function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400); nz(0.28, 900, 0.5 * v); tone(80, 0.18, 0.4 * v, 'sine', 0, 40); }
+function sfxJump() { tone(220, 0.12, 0.08, 'sine', 0, 330); nz(0.08, 900, 0.06); }
 function sfxThud(x, y) { const v = vol(x, y); nz(0.12, 500, 0.35 * v); tone(120, 0.1, 0.25 * v, 'sine', 0, 60); }
 function sfxExplosion(x, y) { const v = vol(x, y); nz(1.3, 600, 0.8 * v); tone(60, 0.8, 0.6 * v, 'sine', 0, 30); }
 function sfxDoor() { nz(0.08, 1400, 0.2); tone(170, 0.08, 0.15, 'square'); }
@@ -199,6 +200,7 @@ function computeHint() {
   if (hintFlashT > 0) return [hintFlashMsg, false];
   if (G.bustT > 0.4) return ['CẢNH SÁT ÁP SÁT · CHẠY NGAY!', true];
   if (P.car && P.car.dead && !P.car.wreck && P.car.type !== 'moto') return ['XE SẮP NỔ · XUỐNG XE NGAY!', true];
+  if (P.car && P.car.upside) return [(IN.touch ? 'CHẠM XE' : 'NHẤN E') + ' ĐỂ CHUI RA · XE LẬT NGỬA SẮP CHÁY!', true];
   if (G.stars >= 2 && !P.car && cops.some(o => o.state === 'shoot')) return ['CẢNH SÁT NỔ SÚNG · NẤP HOẶC BẮN TRẢ!', true];
   if (G.mode === 'zombie' && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
   if (!P.car && P.downT <= 0) {
@@ -268,14 +270,14 @@ function hudUpdate(dt) {
 const IN = { keys: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
 let LOCK_OK = true, LOCK_INTENT = false;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+function releaseInputs() { IN.keys.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
   if (M.pend && now - M.t > 220) { M.pend = false; M.down = true; }
   const tap = M.tap && now - M.tapT < 600; M.tap = false;
   const up = k.has('w') || k.has('arrowup'), dn = k.has('s') || k.has('arrowdown'), lf = k.has('a') || k.has('arrowleft'), rt = k.has('d') || k.has('arrowright');
-  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift'), boost: k.has('shift') || IN.nitro, fire: (k.has(' ') && !P.car) || M.down || IN.fire || tap, joy: false, jx: 0, jy: 0, mag: 0 };
+  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift'), boost: k.has('shift') || IN.nitro, fire: (k.has(' ') && !P.car) || M.down || IN.fire || tap, jump: k.has('x') || IN.jump, joy: false, jx: 0, jy: 0, mag: 0 };
   if (IN.joy.on) { const dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; c.joy = true; c.jx = c.sjx = dx; c.jy = c.sjy = dy; c.mag = Math.min(1, Math.hypot(dx, dy) / 56); }
   // on foot, movement follows the camera: forward is where the camera looks
   if (!P.car) {
@@ -387,6 +389,7 @@ const endLook = e => { if (e.pointerId === IN.look.id) IN.look.id = null; };
 lookzone.addEventListener('pointerup', endLook); lookzone.addEventListener('pointercancel', endLook);
 holdBtn($('bWeap'), () => { cycleWeapon(1); });
 holdBtn($('bTeam'), () => { teamAction(); });
+holdBtn($('bJump'), () => { IN.jump = true; }, () => { IN.jump = false; });
 $('pTeam').addEventListener('click', () => { const n = mates.length; dismissMates(); $('pTeam').hidden = true; sfxClick(); if (n) toast('Đã giải tán ' + n + ' đồng đội'); });
 $('weap').addEventListener('click', () => cycleWeapon(1));
 EMOTES.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.addEventListener('pointerdown', e => { e.preventDefault(); netEmote(i); }); $('emoteMenu').append(b); });
@@ -405,8 +408,8 @@ function showScreen(id, on) { $(id).hidden = !on; }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Phanh tay để ôm cua'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn camera'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Phanh tay để ôm cua'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn camera'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -458,6 +461,7 @@ function startGame(fresh, mode) {
   document.getElementById('game').classList.remove('gray');
   P.active = true; P.hp = 100; P.car = null; P.x = START.x; P.y = START.y; P.a = START.a; P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; tracers.length = 0; flashes.length = 0;
+  if (s && !zm) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
   for (const c of CONTACTS) c.inside = false;

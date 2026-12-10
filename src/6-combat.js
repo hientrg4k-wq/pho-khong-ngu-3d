@@ -21,7 +21,7 @@ function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; 
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
 const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 13 };
-Object.assign(P, { ammo: noWeapons(), swingT: 0, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0 });
+Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
 const ZK = {
   walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
@@ -86,6 +86,14 @@ function itemsUpdate(dt) {
     const r = P.car ? 30 : 22;
     if (dist2(P.x, P.y, it.x, it.y) < r * r && takeItem(it.kind)) { if (it.drop) ITEMS.splice(k, 1); else it.t = G.mode === 'zombie' ? 30 : 70; }
   }
+}
+// saved with the game: owned blades are stored as -1 (JSON has no Infinity)
+function weaponSaveData() { const a = {}; for (const k of WORDER) if (k !== 'fist' && P.ammo[k] > 0) a[k] = P.ammo[k] === Infinity ? -1 : P.ammo[k]; return { w: P.weapon, a, armor: Math.round(P.armor) }; }
+function weaponRestore(d) {
+  if (!d || typeof d !== 'object' || !d.a) return;
+  for (const k of WORDER) { const v = d.a[k]; if (k === 'fist' || typeof v !== 'number') continue; P.ammo[k] = WEAP[k].melee ? (v ? Infinity : 0) : clamp(Math.round(v), 0, WEAP[k].pick * 4); }
+  P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
+  if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
 function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; }
 function cycleWeapon(dir) {
@@ -470,6 +478,7 @@ function zombieAttack(z, t) {
   const d = ZK[z.kind];
   if (t === P) {
     if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
+    else if (P.z > 8) { /* jumped over the bite */ }
     else { hurtPlayer(d.dmg); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; }
   } else if (t.ally) {
     sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));

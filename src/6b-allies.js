@@ -465,6 +465,23 @@ function alliesUpdate(dt) {
     for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (!B.inCar && B.z <= 0 && B.state !== 'down') separate(A, B, 13); }
   }
 }
+// the team is saved with the game and walks in again on the next visit
+function mateSaveData() {
+  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max }));
+}
+function matesRestore(list) {
+  if (!Array.isArray(list)) return;
+  for (const d of list.slice(0, MATE_MAX)) {
+    if (!d || typeof d.name !== 'string' || !d.look) continue;
+    const s = freeSpotNear(P.x, P.y, 30, 80, false) || { x: P.x + 20, y: P.y };
+    const m = makeAlly('mate', s.x, s.y, d.look, { name: d.name.slice(0, 20), trait: TRAITS[d.trait] ? d.trait : 'xathu', mil: !!d.mil, spd: d.mil ? 118 : 132, max: d.max > 0 && d.max <= 200 ? d.max : 100 });
+    if (m.mil) { m.inf = true; }
+    m.hp = clamp(+d.hp || m.max, 1, m.max);
+    for (const k in d.ammo || {}) if (isGun(k) && d.ammo[k] > 0) m.ammo[k] = Math.min(d.ammo[k] | 0, WEAP[k].pick * 6);
+    m.weapon = WEAP[d.weapon] && (WEAP[d.weapon].melee || m.inf || m.ammo[d.weapon] > 0) ? d.weapon : 'fist';
+    m.slot = mates.length; mates.push(m);
+  }
+}
 function clearAllies() {
   mates.length = 0; soldiers.length = 0; ARMY.near = false;
   for (const p of POSTS) { p.who = null; p.refillT = 0; }
