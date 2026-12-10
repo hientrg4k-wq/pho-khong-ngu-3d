@@ -70,7 +70,7 @@ const { openGame, checker } = require('./lib');
   r = await g.page.evaluate(() => {
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {};
-    ZG.breakT = 9999; ZG.toSpawn = 0; zombies.length = 0; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
+    ZG.breakT = 9999; ZG.toSpawn = 0; zombies.length = 0; HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
     const clear = R => { for (let k = peds.length - 1; k >= 0; k--) if (dist(peds[k].x, peds[k].y, P.x, P.y) < R) peds.splice(k, 1); for (let k = vehicles.length - 1; k >= 0; k--) if (dist(vehicles[k].x, vehicles[k].y, P.x, P.y) < R) removeVehicle(k); };
     clear(400);
     // a teammate with a rifle shoots a zombie walking up; the kill counts for the team
@@ -87,7 +87,7 @@ const { openGame, checker } = require('./lib');
     // zombies go for teammates too, and bite
     m.weapon = 'fist'; m.hold = { x: m.x, y: m.y };
     P.x += 600; const z3 = spawnZombie(m.x + 30, m.y, 'walker');
-    res.zTarget = pickZombieTarget(z3) === m;
+    const zt = pickZombieTarget(z3); res.zTarget = zt === m; res.ztInfo = zt === P ? 'P' : zt ? (zt.kind || zt.role || 'other') + ' ' + Math.round(dist(zt.x, zt.y, z3.x, z3.y)) : null;
     const hp0 = m.hp; m.inf = false; step(60 * 2); res.bitten = m.hp < hp0 || m.state === 'down';
     zombies.length = 0;
     // knocked down: standing next to them helps them up fast
@@ -131,7 +131,7 @@ const { openGame, checker } = require('./lib');
   });
   c.check('đồng đội cầm súng trường bắn hạ zombie, tính điểm cho đội', r.mateKill && r.kills >= 1, r.killInfo);
   c.check('đồng đội cầm đao chém zombie', r.melee);
-  c.check('zombie nhắm vào cả đồng đội và cắn được', r.zTarget && r.bitten);
+  c.check('zombie nhắm vào cả đồng đội và cắn được', r.zTarget && r.bitten, { t: r.zTarget, b: r.bitten, who: r.ztInfo });
   c.check('đồng đội gục, đứng cạnh thì đỡ dậy được', r.down && r.revived);
   c.check('thương đâm tới tầm xa hơn nắm đấm', r.spear);
   c.check('súng trường bắn trúng ở xa 500', r.rifle);

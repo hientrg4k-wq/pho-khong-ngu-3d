@@ -10,10 +10,11 @@ Thành phố ven biển về đêm: đi bộ, lái xe, nhận việc kiếm ti�
 | --- | --- |
 | **CHƠI NGAY** | Chơi tiếp từ lần lưu trước (tiền, vũ khí, đồng đội được giữ lại) |
 | **CHƠI LẠI TỪ ĐẦU** | Xóa lần lưu cũ, bắt đầu lại với 200.000₫ |
-| **ĐÊM ZOMBIE** | Chế độ sống sót: zombie kéo đến từng đợt |
+| **ĐÊM ZOMBIE** | Vào game rồi bắt đầu ngay một Đêm Zombie (tiền, xe, băng vẫn giữ) |
+| **THÔNG TIN GAME** | Bối cảnh, nhân vật chính, cách chơi và chế độ ẩn |
 | **ÂM THANH** | Bật hoặc tắt tiếng |
 
-Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và mỗi lần nhặt lì xì. Chế độ Đêm Zombie thì không lưu.
+Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và mỗi lần nhặt lì xì. Đang có Đêm Zombie thì không lưu (tiền kiếm được sẽ lưu sau khi đêm kết thúc).
 
 ## Phím trên máy tính
 
@@ -265,8 +266,13 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 ## Đêm Zombie
 
-- Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước.
-- Hạ zombie để được điểm. Zombie chết có thể rơi đạn hoặc hộp cứu thương.
+Đêm Zombie là một **sự kiện ngay trong chế độ thường**: tiền, xe, vũ khí, đồng đội và băng của anh vẫn giữ nguyên.
+
+- Bắt đầu: **P → BẮT ĐẦU ĐÊM ZOMBIE** (hoặc nút ĐÊM ZOMBIE ở màn hình chính). Không bắt đầu được khi đang làm việc hoặc đang bị truy nã. Muốn dừng giữa chừng thì **P → KẾT THÚC ĐÊM ZOMBIE**.
+- Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước. Có **5 đợt**.
+- Hạ zombie được **5.000₫** (zombie to **20.000₫**). Qua mỗi đợt thưởng thêm 20.000₫ × số đợt, hồi 50 máu và thêm đạn. Trụ đủ 5 đợt thưởng **200.000₫**.
+- Bị cắn gục thì về bệnh viện như thường và Đêm Zombie kết thúc.
+- Zombie chết có thể rơi đạn hoặc hộp cứu thương.
 - Hết đạn thì theo mũi tên đi nhặt súng, hoặc ghé kho vũ khí.
 - Mỗi đợt có **lính tiếp viện** từ căn cứ quân đội tới giúp.
 - Nhảy (X) để né zombie cắn.
@@ -331,3 +337,20 @@ Thời tiết tự thay đổi khoảng mỗi 3 giờ trong game, và có thông
 
 - Đường ướt bóng loáng, phản chiếu đèn đường và đèn xe. **Đường ướt thì xe trơn hơn**, phanh và vào cua cẩn thận. Tạnh mưa rồi đường còn ướt thêm một lúc.
 - Vào **P** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (tự thay đổi) hoặc giữ cố định một kiểu.
+
+## Thông tin game và chế độ ẩn
+
+Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **BỐI CẢNH**, **NHÂN VẬT**, **CÁCH CHƠI**, **CHẾ ĐỘ ẨN**.
+
+Ở mục **CHẾ ĐỘ ẨN**, gõ mã bí mật rồi bấm **NHẬP** (gõ có dấu hay không dấu đều được). Mã bật/tắt thì nhập lại để tắt. Chế độ ẩn chỉ giữ tới khi tải lại trang.
+
+| Mã | Chế độ |
+| --- | --- |
+| **BATTU** | Bất tử: không mất máu |
+| **NHAYCAO** | Trọng lực mặt trăng: nhảy cao, rơi chậm |
+| **VOHINH** | Vô hình với cảnh sát: không bị truy nã |
+| **DEMDAI** | Đêm dài: đồng hồ dừng ở 23:30 |
+| **TANTHE** | Tận thế: Đêm Zombie không có đợt cuối |
+| **KHOSUNG** | Đủ mọi súng, vũ khí lạnh, đầy đạn và áo giáp |
+| **SIEUXE** | Gọi một siêu xe tới chỗ đứng |
+| **GIAUTO** | Cộng 1.000.000₫ |

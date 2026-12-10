@@ -280,8 +280,8 @@ function joyDrive(v, jx, jy, mag, dt) {
 }
 function playerFoot(dt, c) {
   // jumping: a short hop (X / NHẢY); up in the air cars pass under and bites miss
-  if (P.z > 0 || P.vz > 0) { P.vz -= 600 * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
-  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = 145; P.z = 0.01; P.crouch = false; sfxJump(); }
+  if (P.z > 0 || P.vz > 0) { P.vz -= (CHEAT.moon ? 230 : 600) * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
+  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = CHEAT.moon ? 215 : 145; P.z = 0.01; P.crouch = false; sfxJump(); }
   // leaning (Num8/5 forward/back, Num4/6 sideways) and glancing aside (Q/E): eased so they look smooth
   const kl = 1 - Math.exp(-dt * 10);
   P.leanP += ((c.leanF ? 0.32 : c.leanB ? -0.22 : 0) - P.leanP) * kl;
@@ -344,7 +344,7 @@ function exhaustFx(v, dt) {
 // the player's full health (the user asked for more: twice the old 100)
 const PLAYER_HP = 200;
 function hurtPlayer(d) {
-  if (G.over || !P.active) return;
+  if (G.over || !P.active || CHEAT.god) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
   if (P.hp <= 0) { P.hp = 0; wasted(); }
@@ -469,7 +469,7 @@ function policeWitness(x, y, range) {
   return false;
 }
 function crime(kind) {
-  if (!P.active || G.over || G.mode === 'zombie') return;
+  if (!P.active || G.over || ZG.on) return;
   const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y;
   switch (kind) {
     case 'carjack': if (policeWitness(px, py, 480)) setStars(Math.max(G.stars, 1)); break;
@@ -485,7 +485,7 @@ function crime(kind) {
   }
 }
 function setStars(s) {
-  s = clamp(s, 0, 5);
+  s = clamp(CHEAT.ghost ? 0 : s, 0, 5);
   if (s > G.stars) { G.seenT = 0; sfxWanted(); for (const v of vehicles) if (v.role === 'police' && v.driver === 'ai' && v.ai && dist(v.x, v.y, P.x, P.y) < 1400) v.ai.chase = true; }
   if (s === 0) { for (const v of vehicles) if (v.role === 'police' && v.ai) v.ai.chase = false; G.bustT = 0; }
   G.stars = s;
@@ -532,11 +532,11 @@ function heliUpdate(dt) {
 }
 function wasted() {
   if (G.over) return;
-  if (G.mode === 'zombie') { zombieOver(); return; }
   G.over = 'wasted'; G.overT = 3.6;
   if (G.mission) endMission(false, '', 0, true);
   const by = NET.lastHitT && G.t - NET.lastHitT < 3 ? NET.lastHitBy : '';
-  bigMsg('TOANG!', (by ? by + ' đã hạ gục bạn. ' : 'Xe cấp cứu đang tới. ') + 'Viện phí trừ thẳng vào ví.', 'bad', 3.4);
+  if (ZG.on) bigMsg('BỊ CẮN RỒI!', 'Gục ở đợt ' + Math.max(1, ZG.wave) + zevGoal() + '. Xe cấp cứu đang tới.', 'bad', 3.4);
+  else bigMsg('TOANG!', (by ? by + ' đã hạ gục bạn. ' : 'Xe cấp cứu đang tới. ') + 'Viện phí trừ thẳng vào ví.', 'bad', 3.4);
   sfxFail(); document.getElementById('game').classList.add('gray');
 }
 function busted() {
@@ -547,7 +547,7 @@ function busted() {
   sfxFail(); document.getElementById('game').classList.add('gray');
 }
 function respawn() {
-  if (G.over === 'zdead') { openZOver(); return; }
+  if (ZG.on) zevEnd('dead');
   const w = G.over === 'wasted';
   G.over = null; document.getElementById('game').classList.remove('gray');
   const fee = Math.min(G.money, w ? 100000 : 150000); G.money -= fee;
@@ -649,7 +649,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (G.mode === 'zombie' ? 0.5 : 1) * (land ? 0.45 : 1));
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.45 : 1));
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -658,7 +658,7 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < Math.ceil(PEDS_N * (G.mode === 'zombie' ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -1034,7 +1034,7 @@ function attractUpdate(dt) {
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
 function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData() }; }
-function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
+function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
@@ -1127,7 +1127,7 @@ function update(dt, rdt) {
   vehiclesAfter(dt);
   if (playing) {
     updateWanted(dt); heliUpdate(dt); missionUpdate(dt);
-    if (!G.over && G.mode !== 'zombie') { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
+    if (!G.over && !ZG.on) { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
     gpsUpdate(dt);
     if (G.tut === 2) { G.tutT -= dt; if (G.tutT <= 0) { G.tut = 3; save(); } }
     G.saveT += dt; if (G.saveT > 20) { G.saveT = 0; save(); }

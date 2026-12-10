@@ -72,7 +72,7 @@ function armoryPlayer(dt) {
   for (const A of ARMORIES) if (A.cd > 0) A.cd -= dt;
   if (!P.active || P.car || G.over || G.state !== 'play') return;
   const A = nearestArmory(P.x, P.y, 26); if (!A || A.cd > 0) return;
-  A.cd = G.mode === 'zombie' ? 40 : 60;
+  A.cd = ZG.on ? 40 : 60;
   let got = false;
   for (const k of GUNS) if (P.ammo[k] > 0 && P.ammo[k] < WEAP[k].pick * 3) { P.ammo[k] = WEAP[k].pick * 3; got = true; }
   if (gunAmmo() === 0) { P.ammo.rifle = WEAP.rifle.pick * 2; got = true; }
@@ -232,9 +232,9 @@ function allyTake(e, g) {
     if (e.kind === 'mate' && !WEAP[k].melee && !e.ammo.pistol) e.ammo.pistol = WEAP.pistol.pick * 2;   // a sidearm for later
     return;
   }
-  if (g.kind === 'health') { e.hp = Math.min(e.max, e.hp + 60); g.t = G.mode === 'zombie' ? 30 : 70; if (g.drop) g.life = 0; say(e, 'healed', true); return; }
+  if (g.kind === 'health') { e.hp = Math.min(e.max, e.hp + 60); g.t = ZG.on ? 30 : 70; if (g.drop) g.life = 0; say(e, 'healed', true); return; }
   allyGive(e, g.kind, WEAP[g.kind].melee ? 0 : WEAP[g.kind].pick * 2);
-  if (g.drop) g.life = 0; else g.t = G.mode === 'zombie' ? 30 : 70;
+  if (g.drop) g.life = 0; else g.t = ZG.on ? 30 : 70;
   say(e, 'Có ' + WEAP[g.kind].name.toLowerCase() + ' rồi!', true);
 }
 

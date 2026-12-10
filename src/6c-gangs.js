@@ -243,7 +243,7 @@ function gangsUpdate(dt) {
   GANG.clashT -= dt;
   if (GANG.clashT <= 0) {
     GANG.clashT = rr(70, 140);
-    if (!ZG.on && G.stars === 0 && G.mode !== 'zombie') {
+    if (!ZG.on && G.stars === 0) {
       const c = GANG.crews.find(c => !c.clash && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
       if (c) startRaid(c);
     }

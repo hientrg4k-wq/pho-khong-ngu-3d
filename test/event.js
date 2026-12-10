@@ -1,0 +1,64 @@
+// Zombie Night as an event inside the normal game, the THÔNG TIN GAME screen and the hidden modes.
+// Run: npm run build && node test/event.js
+const { openGame, checker } = require('./lib');
+
+(async () => {
+  const c = checker('event');
+  const g = await openGame({ width: 960, height: 540 });
+  const r = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
+    const killAll = () => { for (const z of zombies) if (z.state !== 'dead') hurtZombie(z, 9999, 1, 0, true); };
+    // start from the pause menu: money and weapons are kept
+    G.money = 500000; P.ammo.smg = 90; P.weapon = 'smg';
+    openPause(); res.label0 = $('pZomEv').textContent; $('pZomEv').click();
+    res.started = { on: ZG.on, mode: G.mode, state: G.state, money: G.money, smg: P.ammo.smg, zmode: document.body.classList.contains('zmode') };
+    // a kill pays money
+    step(60 * 6);
+    let m0 = G.money; const z1 = spawnZombie(P.x + 200, P.y, 'walker'); hurtZombie(z1, 9999, 1, 0, true); res.killPay = G.money - m0; m0 = G.money;
+    // clear 5 waves -> prize, event over
+    let guard = 0;
+    while (ZG.on && guard++ < 60) { ZG.breakT = 0.01; step(2); ZG.toSpawn = 0; killAll(); step(2); }
+    res.win = { on: ZG.on, wave: ZG.wave, money: G.money - m0, zmode: document.body.classList.contains('zmode'), clock: G.clockLock };
+    // dying ends the event at the hospital, the game goes on
+    zevStart(); step(10); P.hp = 1; hurtPlayer(50); res.down = G.over;
+    G.overT = 0; step(400); res.dead = { on: ZG.on, over: G.over, hp: P.hp, state: G.state };
+    // the info screen from the title menu-less pause
+    openPause(); $('pInfo').click();
+    res.info = { state: G.state, shown: !$('info').hidden, story: !document.querySelector('[data-panel="story"]').hidden };
+    document.querySelector('.itab[data-tab="secret"]').click();
+    res.secretList = $('cheatList').children.length;
+    const enter = code => { $('cheatIn').value = code; $('cheatForm').requestSubmit(); return $('cheatMsg').textContent; };
+    res.bad = enter('abc');
+    res.god = enter('battu'); res.godOn = CHEAT.god;
+    $('infoBack').click(); res.back = { state: G.state, pause: !$('pause').hidden };
+    closePause();
+    const hp = P.hp; hurtPlayer(80); res.godHp = P.hp === hp;
+    res.ghost = enter('VÔ HÌNH'); setStars(3); res.stars = G.stars;
+    res.guns = enter('KHOSUNG'); res.rifle = P.ammo.rifle > 0 && P.armor === 100;
+    res.car = enter('SIEUXE'); res.inCar = !!P.car && P.car.type === 'sport';
+    // endless: no last wave
+    enter('TANTHE'); exitCar(true); zevStart(); ZG.wave = 5; ZG.breakT = 0; ZG.toSpawn = 0; zombies.length = 0; step(2);
+    res.endless = { on: ZG.on, wave: ZG.wave };
+    zevEnd('quit'); res.quit = ZG.on;
+    return res;
+  });
+  c.check('nút pause ghi BẮT ĐẦU', r.label0 === 'BẮT ĐẦU ĐÊM ZOMBIE', r.label0);
+  c.check('Đêm Zombie bắt đầu trong chế độ thường, giữ tiền và súng', r.started.on && r.started.mode == null && r.started.state === 'play' && r.started.money === 500000 && r.started.smg === 90 && r.started.zmode, r.started);
+  c.check('hạ zombie được 5.000₫', r.killPay === 5000, r.killPay);
+  c.check('qua 5 đợt: hết sự kiện, nhận thưởng lớn', !r.win.on && r.win.wave === 5 && r.win.money >= 200000 + 20000 * 15 && !r.win.zmode && r.win.clock == null, r.win);
+  c.check('bị cắn gục: về bệnh viện, hết sự kiện', r.down === 'wasted' && !r.dead.on && !r.dead.over && r.dead.hp === 200, r.dead);
+  c.check('màn hình thông tin mở từ menu tạm dừng', r.info.state === 'info' && r.info.shown && r.info.story, r.info);
+  c.check('có 8 chế độ ẩn', r.secretList === 8, r.secretList);
+  c.check('mã sai báo lỗi', r.bad === 'Mã không đúng', r.bad);
+  c.check('BATTU bật bất tử', r.godOn && /BẬT/.test(r.god) && r.godHp, r.god);
+  c.check('quay lại về menu tạm dừng', r.back.state === 'pause' && r.back.pause, r.back);
+  c.check('VÔ HÌNH (có dấu) chặn truy nã', r.stars === 0, r.ghost);
+  c.check('KHOSUNG cho súng và áo giáp', r.rifle, r.guns);
+  c.check('SIEUXE gọi siêu xe', r.inCar, r.car);
+  c.check('TANTHE: không có đợt cuối', r.endless.on && r.endless.wave === 5, r.endless);
+  c.check('dừng sự kiện', r.quit === false);
+  c.done(g.errors);
+  await g.browser.close();
+})().catch(e => { console.error(e); process.exitCode = 1; });

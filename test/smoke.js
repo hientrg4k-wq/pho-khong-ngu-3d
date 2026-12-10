@@ -50,7 +50,7 @@ async function monkey(page, seconds, opts) {
     const g = await openGame({ mode: 'zombie' });
     const r = await monkey(g.page, 120, { gun: true });
     c.check('Đêm Zombie: không có vị trí NaN', r.bad === 0, r);
-    c.check('Đêm Zombie: đang ở chế độ zombie', r.mode === 'zombie');
+    c.check('Đêm Zombie: sự kiện chạy trong chế độ thường', r.mode == null && r.maxWave >= 1, r);
     c.check('Đêm Zombie: WebGL không lỗi', r.glErr === 0);
     errors = errors.concat(g.errors);
     await g.browser.close();

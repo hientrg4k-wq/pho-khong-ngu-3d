@@ -167,7 +167,7 @@ function setupMatrices() {
 /* ---------- time of day ---------- */
 function dayInfo() {
   const h = (G.clock / 60) % 24, NIGHT = [6, 10, 30], DUSK = [56, 26, 64], DAWN = [64, 46, 84];
-  if (G.mode === 'zombie' && G.state !== 'title') return { dark: 0.74, amb: [12, 30, 16], h, zm: true };
+  if (ZG.on && G.state !== 'title') return { dark: 0.74, amb: [12, 30, 16], h, zm: true };
   if (h >= 7 && h < 17) return { dark: 0, amb: NIGHT, h };
   if (h >= 17 && h < 19) return { dark: (h - 17) / 2 * 0.45, amb: DUSK, h, dusk: (h - 17) / 2 };
   if (h >= 19 && h < 20) return { dark: 0.45 + (h - 19) * 0.25, amb: mixRgb(DUSK, NIGHT, h - 19), h, dusk: 1 - (h - 19) };
@@ -308,7 +308,7 @@ function gatherLights() {
   R3.spot = null;
   if (G.state !== 'title' && P.active && night > 0.3) {
     if (P.car && !P.car.dead && P.car.type !== 'moto') { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); R3.spot = { x: v.x + c * (v.d.L / 2), y: 8, z: v.y + s * (v.d.L / 2), dx: c * 0.985, dy: -0.17, dz: s * 0.985, cos: 0.8, r: 520, c: mul3([1, 0.94, 0.8], 1.6 * night) }; }
-    else if (!P.car && G.mode === 'zombie' && P.downT <= 0) { const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a); R3.spot = { x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] }; }
+    else if (!P.car && ZG.on && P.downT <= 0) { const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a); R3.spot = { x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] }; }
   }
 }
 

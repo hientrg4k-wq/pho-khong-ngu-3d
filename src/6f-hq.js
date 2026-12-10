@@ -25,7 +25,7 @@ const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 
 /* ---------- at the HQ ---------- */
 function hqNear() {
-  if (G.mode === 'zombie' || !P.active || P.car || P.downT > 0) return null;
+  if (ZG.on || !P.active || P.car || P.downT > 0) return null;
   for (const H of GANG_HQ) if (dist(P.x, P.y, H.x, H.y) < H.r) return H;
   return null;
 }
@@ -122,7 +122,7 @@ document.getElementById('hqLeave').addEventListener('click', closeHQ);
 
 /* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
 function hqUpdate(dt) {
-  if (G.mode === 'zombie' || G.state === 'title' || !P.active) return;
+  if (ZG.on || G.state === 'title' || !P.active) return;
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
@@ -157,7 +157,7 @@ function hqFoesFor(e, out) {
 
 /* ---------- drawing: a ring and a star in the gang's colour, the name above ---------- */
 function drawHQ3() {
-  if (G.mode === 'zombie') return;
+  if (ZG.on) return;
   const t = G.t;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 80)) continue;
@@ -168,7 +168,7 @@ function drawHQ3() {
   }
 }
 function drawHQTags(c) {
-  if (G.mode === 'zombie') return;
+  if (ZG.on) return;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 40)) continue;
     const p = project(H.x, 48, H.y, _pp); if (!p || p.w > 1400) continue;

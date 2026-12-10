@@ -960,11 +960,11 @@ function drawWorldDynamic() {
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
-    const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && G.mode !== 'zombie';
+    const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
-  if (G.mode !== 'zombie') for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
+  if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
   drawCombatBodies3();
   drawAllies3();
   drawRemotePeds3();
@@ -1033,7 +1033,7 @@ function drawMarkers3() {
   if (G.state === 'title') return;
   const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1; qPush(aq, x, 0.8, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
   const amber = rgb01('#ffb23e'), pink = rgb01('#ff4f8b'), wp = rgb01('#ff6ad5');
-  if (G.mode !== 'zombie') {
+  if (!ZG.on) {
     if (!G.mission) for (const c of CONTACTS) if (inView(c.x, c.y, 80)) { ringAt(c.x, c.y, 24, amber, 1); qPush(bn, c.x, 38 + Math.sin(t * 3) * 1.5, c.y, 9, ...atCell(AT['g_' + c.id]), 0, 1, 1, 1, 1, 1); qPush(QB.decA, c.x, 0.7, c.y, 0, 130, 130, ...atCell(AT.pool), 1, 0.65, 0.3, 0.35 + R3.night * 0.25); }
     for (const z of paintZones) if (inView(z.x, z.y, 80)) { ringAt(z.x, z.y, z.r, pink, 0.85); qPush(bn, z.x, 34, z.y, 9, ...atCell(AT.g_paint), 0, 1, 1, 1, 1, 1); }
     for (const p of pickups) if (!p.taken && inView(p.x, p.y, 30)) { instPush(IM.lixi, p.x, 8 + Math.sin(t * 3 + p.x) * 1.5, p.y, t * 1.6 + p.y, 0, 0, 1.3, 1, 1, 1, 0.35); qPush(QB.decA, p.x, 0.7, p.y, 0, 40, 40, ...atCell(AT.pool), 1, 0.2, 0.25, 0.6); }

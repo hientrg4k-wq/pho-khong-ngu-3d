@@ -354,7 +354,7 @@ function computeHint() {
   if (P.car && P.car.dead && !P.car.wreck && P.car.type !== 'moto') return ['XE SẮP NỔ · XUỐNG XE NGAY!', true];
   if (P.car && P.car.upside) return [(IN.touch ? 'CHẠM XE' : 'NHẤN F') + ' ĐỂ CHUI RA · XE LẬT NGỬA SẮP CHÁY!', true];
   if (G.stars >= 2 && !P.car && cops.some(o => o.state === 'shoot')) return ['CẢNH SÁT NỔ SÚNG · NẤP HOẶC BẮN TRẢ!', true];
-  if (G.mode === 'zombie' && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
+  if (ZG.on && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
   const hqH = hqNear();
   if (hqH) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (G.gang === hqH.idx ? 'VÀO TRỤ SỞ BĂNG ' : 'GIA NHẬP BĂNG ') + hqH.def.name.toUpperCase(), false];
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
@@ -380,9 +380,9 @@ function hudUpdate(dt) {
   else if (EL.flash.style.opacity !== '0') EL.flash.style.opacity = '0';
   if (G.state === 'title') return;
   if (G.dispMoney !== G.money) { G.dispMoney += (G.money - G.dispMoney) * Math.min(1, dt * 7); if (Math.abs(G.money - G.dispMoney) < 600) G.dispMoney = G.money; }
-  const zm = G.mode === 'zombie';
+  const zm = ZG.on;
   if (HUDC.zm !== zm) { HUDC.zm = zm; EL.hud.classList.toggle('zm', zm); }
-  setText(EL.money, 'money', zm ? fmtInt(ZG.score) + ' ĐIỂM' : fmtMoney(Math.round(G.dispMoney / 1000) * 1000));
+  setText(EL.money, 'money', fmtMoney(Math.round(G.dispMoney / 1000) * 1000));
   if (HUDC.stars !== G.stars) { HUDC.stars = G.stars; starEls.forEach((s, i) => s.classList.toggle('on', i < G.stars)); EL.stars.setAttribute('aria-label', 'Mức truy nã ' + G.stars + ' trên 5'); }
   const search = G.stars > 0 && G.seenT > 1.2; if (HUDC.search !== search) { HUDC.search = search; EL.stars.classList.toggle('search', search); }
   const alt = G.stars > 0 && Math.floor(G.t * 4) % 2 === 0; if (HUDC.alt !== alt) { HUDC.alt = alt; EL.stars.classList.toggle('alt', alt); }
@@ -402,8 +402,8 @@ function hudUpdate(dt) {
   const m = G.mission;
   if (zm) {
     setHidden(EL.obj, 'obj', false);
-    if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đợt <b>' + (ZG.wave + 1) + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
-    else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
+    if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
+    else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + zevGoal() + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
   } else if (m) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', m.obj); setText(EL.objSub, 'objS', m.sub || ''); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
@@ -476,7 +476,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
     else if (k === 'escape' && !$('saveScreen').hidden) closeSaves();
-    else if (G.state === 'zover' && k === 'escape') quitToTitle();
+    else if (k === 'escape' && !$('info').hidden) closeInfo();
   }
   IN.keys.add(k);
 });
@@ -601,9 +601,8 @@ function declineDialog() { if (G.state !== 'dialog') return; showScreen('dialog'
 function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
-  const zm = G.mode === 'zombie';
-  $('stMoney').textContent = zm ? fmtInt(ZG.score) : fmtMoney(G.money); $('stJobs').textContent = String(zm ? ZG.kills : G.done); $('stLixi').textContent = zm ? String(Math.max(1, ZG.wave)) : G.lixi.size + '/' + pickups.length;
-  $('stMoneyL').textContent = zm ? 'Điểm' : 'Tiền'; $('stJobsL').textContent = zm ? 'Zombie đã hạ' : 'Việc đã xong'; $('stLixiL').textContent = zm ? 'Đợt' : 'Lì xì';
+  $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0);
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
@@ -623,32 +622,32 @@ function startGame(fresh, mode) {
   audioInit();
   const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
-  G.mode = zm ? 'zombie' : null; document.body.classList.toggle('zmode', zm);
+  G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
   G.money = s ? s.money : 200000; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
   for (const p of pickups) p.taken = G.lixi.has(p.id);
-  G.tut = zm ? 3 : s && s.tut >= 3 ? 3 : 1;
+  G.tut = s && s.tut >= 3 ? 3 : zm ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
   P.active = true; P.hp = PLAYER_HP; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a;
   // a game loaded from a save slot starts where it was saved
-  if (s && !zm && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
+  if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
-  hqRestore(!zm && s ? s.gang : null);
-  if (s && !zm) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
+  hqRestore(s ? s.gang : null);
+  if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
   for (const c of CONTACTS) c.inside = false;
   cam.x = P.x; cam.y = P.y;
   G.state = 'play';
-  showScreen('title', false); showScreen('zover', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
+  showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) toast(LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4.5);
-  if (zm) { startZombieNight(); return; }
   if (fresh || !s) save();
+  if (zm) { zevStart(); return; }
   if (G.tut === 1) toast('Phố đêm đang chờ. Kiếm một chiếc xe trước đã!', 3);
 }
 function quitToTitle() {
@@ -657,22 +656,13 @@ function quitToTitle() {
   P.active = false; setStars(0); G.heli = null; G.over = null;
   save();
   if (ZG.on) { saveZBest(); stopZombieNight(); }
+  updateZevLabel();
   G.mode = null; document.body.classList.remove('zmode'); clearCops(); clearAllies(); resetWeapons(); releaseInputs();
   $('game').classList.remove('gray', 'aim');
-  showScreen('pause', false); showScreen('mapScreen', false); showScreen('zover', false); EL.hud.hidden = true; EL.touch.hidden = true;
+  showScreen('pause', false); showScreen('mapScreen', false); EL.hud.hidden = true; EL.touch.hidden = true;
   G.state = 'title'; G.attract = null; showScreen('title', true);
   const s = loadSave(); $('playBtn').textContent = s ? 'CHƠI TIẾP' : 'CHƠI NGAY'; $('newBtn').hidden = !s; $('loadBtn').hidden = !hasSlots();
   showZBest();
-}
-function openZOver() {
-  G.state = 'zover'; releaseInputs(); showEmoteMenu(false);
-  $('zoTitle').textContent = 'Gục ở đợt ' + Math.max(1, ZG.wave);
-  $('zoScore').textContent = fmtInt(ZG.score); $('zoKills').textContent = String(ZG.kills); $('zoTurned').textContent = String(ZG.turned);
-  const b = ZG.best, el = $('zoBest');
-  el.textContent = ZG.newBest ? 'Kỷ lục mới của bạn!' : 'Kỷ lục của bạn: ' + fmtInt(b.score) + ' điểm, tới đợt ' + b.wave;
-  el.classList.toggle('new', !!ZG.newBest);
-  showScreen('zover', true);
-  if (!IN.touch) $('zoAgain').focus();
 }
 function showZBest() {
   const b = ZG.best, el = $('zBest');
@@ -682,8 +672,7 @@ function showZBest() {
 $('playBtn').addEventListener('click', () => startGame(false));
 $('newBtn').addEventListener('click', () => startGame(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
-$('zoAgain').addEventListener('click', () => startGame(false, 'zombie'));
-$('zoQuit').addEventListener('click', quitToTitle);
+$('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
 $('sndBtn').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 // graphics: TỰ ĐỘNG -> CAO -> VỪA -> THẤP
@@ -734,6 +723,8 @@ $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pZombie').addEventListener('click', () => { setNightZombies(!NZ.enabled); sfxClick(); });
 updateNZLabel();
 holdBtn($('bBar'), () => { if (G.state === 'play') placeBarricade(); });
+$('pInfo').addEventListener('click', () => { sfxClick(); openInfo('pause'); });
+$('infoBtn').addEventListener('click', () => { audioInit(); sfxClick(); openInfo('title'); });
 $('pHelp').addEventListener('click', () => { const b = $('pHelpBox'); b.hidden = !b.hidden; });
 $('pQuit').addEventListener('click', quitToTitle);
 $('resumeBtn').addEventListener('click', closePause);
@@ -828,7 +819,7 @@ function boot(data) {
 }
 try {
   const hot = window.claude && window.claude.hot;
-  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ inGame: G.state !== 'title' && P.active && G.mode !== 'zombie', px: P.x, py: P.y }));
+  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ inGame: G.state !== 'title' && P.active && !ZG.on, px: P.x, py: P.y }));
   // let the page paint the loading line before the city is built
   const later = d => requestAnimationFrame(() => setTimeout(() => { boot(d); document.body.classList.remove('booting'); }, 20));
   if (hot && typeof hot.ready === 'function') hot.ready(later); else later((hot && hot.data) || {});

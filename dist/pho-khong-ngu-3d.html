@@ -165,11 +165,26 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#zover,#nogl,#garage,#hqScreen,#saveScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
-#zover{background:rgba(4,12,6,.6)}
-#zover .who,#zover .stats b{color:var(--zom)}
-#zoBest{font-weight:600}
-#zoBest.new{color:var(--zom)}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#info{z-index:40}
+.card.info{width:min(560px,100%)}
+.itabs{display:flex;flex-wrap:wrap;gap:6px}
+.itab{flex:1 1 auto;border:0;border-radius:8px;padding:9px 10px;font:400 11.5px/1 var(--font-sign);letter-spacing:.06em;cursor:pointer;background:rgba(255,255,255,.06);color:var(--muted);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.itab[aria-selected="true"]{background:var(--amber);color:var(--amber-ink)}
+.itab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ipanel{max-height:min(56vh,460px);overflow-y:auto;padding-right:4px}
+.ipanel p{font-size:13.5px;line-height:1.5}
+.npcs,.secrets{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.npcs li,.secrets li{padding:9px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass);font-size:13px;line-height:1.45;color:#ddd8cb}
+.npcs b,.secrets b{display:block;font:400 12.5px/1.4 var(--font-sign);letter-spacing:.04em;color:var(--amber)}
+.npcs b.g0{color:#ff4b5c}.npcs b.g1{color:#5be38a}.npcs b.g2{color:#ffd34d}.npcs b.zz{color:var(--zom)}
+.secrets li.on{border-color:var(--zom);box-shadow:inset 0 0 0 1px var(--zom)}
+.secrets li.on b::after{content:' · ĐANG BẬT';color:var(--zom)}
+.secrets .code{margin-top:4px;border:0;border-radius:6px;padding:4px 8px;font:400 11px/1.3 var(--font-sign);letter-spacing:.08em;cursor:pointer;background:rgba(255,255,255,.08);color:var(--muted)}
+.secrets .code.shown{color:var(--text);background:rgba(255,255,255,.16);cursor:text;user-select:all}
+.cmsg{margin:-4px 0 10px!important;font:400 12px/1.3 var(--font-sign)!important;letter-spacing:.05em;color:var(--zom)!important}.cmsg:empty{display:none}
+.ccode{display:flex;gap:8px;margin:0 0 12px}
+.ccode input{flex:1;min-width:0;border-radius:10px;border:1px solid var(--edge);background:rgba(0,0,0,.35);color:var(--text);padding:10px 12px;font:400 14px/1 var(--font-sign);letter-spacing:.1em;text-transform:uppercase}
 .card{width:min(440px,100%);background:var(--glass-2);border:1px solid var(--edge);border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .who{font:400 11.5px/1 var(--font-sign);color:var(--amber);letter-spacing:.1em}
 .card h2{font:400 clamp(22px,4vmin,30px)/1.05 var(--font-sign);margin:8px 0 10px;text-wrap:balance}
@@ -306,7 +321,7 @@ body:not(.zmode) #bBar{display:none}
     <div>
       <p class="kicker">THẾ GIỚI MỞ 3D · GÓC NHÌN THỨ BA</p>
       <h1 class="logo"><span>PHỐ</span><span class="n2">KHÔNG <span class="flick">NGỦ</span></span></h1>
-      <p class="tag">Một thành phố bên sông chạy suốt đêm. Cướp xe, chạy xe ôm, đua qua cầu, đấu súng với cảnh sát, hoặc cầm súng trụ qua Đêm Zombie.</p>
+      <p class="tag">Một thành phố bên sông chạy suốt đêm. Cướp xe, chạy xe ôm, đua qua cầu, đấu súng với cảnh sát, hoặc cầm súng trụ qua Đêm Zombie ngay giữa phố.</p>
       <div class="online" id="onlineBox" hidden>
         <label for="nickIn">TÊN TRONG PHỐ</label>
         <input id="nickIn" maxlength="16" autocomplete="off" spellcheck="false">
@@ -318,6 +333,7 @@ body:not(.zmode) #bBar{display:none}
         <button class="btn zom" id="zomBtn">ĐÊM ZOMBIE</button>
         <button class="btn ghost" id="loadBtn" hidden>TẢI GAME ĐÃ LƯU</button>
     <button class="btn ghost" id="newBtn" hidden>CHƠI LẠI TỪ ĐẦU</button>
+        <button class="btn ghost" id="infoBtn">THÔNG TIN GAME</button>
         <button class="btn ghost" id="sndBtn" aria-pressed="true">ÂM THANH: BẬT</button>
       </div>
       <p class="zbest" id="zBest" hidden></p>
@@ -328,7 +344,7 @@ body:not(.zmode) #bBar{display:none}
       <ul class="tips">
         <li>Bốn người có biểu tượng trên bản đồ sẽ giao việc kiếm tiền.</li>
         <li>Súng, đạn, áo giáp nằm trong hẻm và công viên. Nổ súng trước mặt cảnh sát là bị truy nã.</li>
-        <li>Đêm Zombie: người bị cắn sẽ hoá zombie. Lái xe húc cũng hạ được chúng.</li>
+        <li>Đêm Zombie: bật trong menu tạm dừng, giữ nguyên tiền, xe và băng. Hạ zombie được tiền, trụ đủ 5 đợt thưởng lớn.</li>
         <li>Tiệm Sơn Xe xoá truy nã và sửa xe với giá 40.000₫.</li>
         <li>Có 24 bao lì xì đỏ giấu khắp thành phố.</li>
       </ul>
@@ -348,6 +364,8 @@ body:not(.zmode) #bBar{display:none}
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
+    <button class="btn zom" id="pZomEv">BẮT ĐẦU ĐÊM ZOMBIE</button>
+    <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
     <button class="btn ghost" id="pGfx">ĐỒ HỌA: TỰ ĐỘNG</button>
@@ -386,17 +404,58 @@ body:not(.zmode) #bBar{display:none}
   </div>
 </section>
 
-<section id="zover" class="screen" hidden>
-  <div class="card">
-    <div class="who">ĐÊM ZOMBIE · HẾT LƯỢT</div>
-    <h2 id="zoTitle">Gục ở đợt 1</h2>
-    <div class="stats">
-      <div><b id="zoScore">0</b><span>Điểm</span></div>
-      <div><b id="zoKills">0</b><span>Zombie đã hạ</span></div>
-      <div><b id="zoTurned">0</b><span>Người bị biến</span></div>
+<section id="info" class="screen" hidden>
+  <div class="card menu info">
+    <div class="who">THÔNG TIN GAME</div>
+    <div class="itabs" role="tablist">
+      <button class="itab" role="tab" data-tab="story" aria-selected="true">BỐI CẢNH</button>
+      <button class="itab" role="tab" data-tab="npc" aria-selected="false">NHÂN VẬT</button>
+      <button class="itab" role="tab" data-tab="howto" aria-selected="false">CÁCH CHƠI</button>
+      <button class="itab" role="tab" data-tab="secret" aria-selected="false">CHẾ ĐỘ ẨN</button>
     </div>
-    <p id="zoBest"></p>
-    <div class="cta"><button class="btn zom" id="zoAgain">CHƠI LẠI</button><button class="btn ghost" id="zoQuit">VỀ MÀN HÌNH CHÍNH</button></div>
+    <div class="ipanel" data-panel="story">
+      <h2>Phố Không Ngủ</h2>
+      <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu vượt biển, là đất liền: đồi núi đá vôi, làng quê, ruộng lúa và một căn cứ quân đội.</p>
+      <p>Anh là người mới tới phố, trong túi chỉ có 200.000₫. Ba băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
+      <p>Kiếm tiền, sắm xe, độ xe, vào băng, gây dựng thế lực, hay chỉ chạy xe dạo phố ngắm đèn. Mọi lựa chọn là của anh.</p>
+    </div>
+    <div class="ipanel" data-panel="npc" hidden>
+      <ul class="npcs">
+        <li><b>Cô Ba · Chợ Đêm</b>Bán gốm ở chợ đêm. Giao việc chở bình gốm gấp qua thành phố, chạy êm thì được trọn tiền.</li>
+        <li><b>Anh Tư · Xe Ôm</b>Tay xe ôm lâu năm nhưng mê nhậu, nhờ anh chạy giùm ba cuốc. Chở khách êm thì có tiền boa.</li>
+        <li><b>Bé Na · Bờ Sông</b>Tay đua đêm có tiếng. Rủ anh đua qua cầu với ba tay đua khác, về nhất ăn trọn tiền cược.</li>
+        <li><b>Chú Sáu · Khu Trung Tâm</b>Chủ tiệm vừa bị trộm cuỗm két tiền. Nhờ anh đuổi theo, đâm hỏng xe tên trộm và lấy lại két.</li>
+        <li><b class="g0">Băng Hắc Long</b>Áo đen, mũ đỏ. Mạnh nhất phố cũ, trụ sở canh gác dày.</li>
+        <li><b class="g1">Băng Rắn Lục</b>Áo xanh lá, mũ đen. Hay giao tranh với Hắc Long ở vùng giáp ranh.</li>
+        <li><b class="g2">Băng Hổ Vàng</b>Áo vàng, mũ xám. Đi tuần thành nhóm 3–5 người quanh địa bàn.</li>
+        <li><b>Cảnh sát</b>Tuần tra và đột kích băng đảng. Truy nã càng nhiều sao càng dữ; có vũ khí trong tay là họ bắn chứ không còng.</li>
+        <li><b>Lính căn cứ</b>Canh căn cứ quân đội ở đất liền, kéo tới tiếp viện mỗi đợt Đêm Zombie.</li>
+        <li><b>Đồng đội</b>Người đi đường anh rủ theo bằng phím G (tối đa 4). Tự lấy vũ khí, đánh cùng anh, hồi máu cho nhau.</li>
+        <li><b class="zz">Zombie</b>Ba loại: thường, chạy nhanh và zombie to. Người bị cắn sẽ hóa zombie. Nghe tiếng súng là kéo tới.</li>
+      </ul>
+    </div>
+    <div class="ipanel" data-panel="howto" hidden>
+      <dl class="keys" data-keys></dl>
+      <ul class="tips">
+        <li>Bốn người có biểu tượng trên bản đồ (phím M) sẽ giao việc kiếm tiền.</li>
+        <li>Kiếm tiền: làm việc, nhặt 24 bao lì xì đỏ, hạ zombie (5.000₫, zombie to 20.000₫).</li>
+        <li>Tiệm Sơn Xe: xóa truy nã, sửa xe, sơn, độ máy, cất xe vào gara.</li>
+        <li>Trụ sở băng: gia nhập, thuê đàn em, hồi máu. Va hay bắn người của băng là họ đánh lại.</li>
+        <li>Đêm Zombie: bấm BẮT ĐẦU ĐÊM ZOMBIE trong menu tạm dừng. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
+        <li>Lưu game: menu tạm dừng → LƯU GAME, có 5 ô lưu riêng.</li>
+        <li>Bị hạ gục thì tỉnh lại ở bệnh viện, mất viện phí và vũ khí.</li>
+      </ul>
+    </div>
+    <div class="ipanel" data-panel="secret" hidden>
+      <p>Nhập mã bí mật để bật chế độ ẩn. Nhập lại mã lần nữa để tắt. Chế độ ẩn chỉ giữ tới khi tải lại trang.</p>
+      <form class="ccode" id="cheatForm" autocomplete="off">
+        <input id="cheatIn" maxlength="16" spellcheck="false" placeholder="NHẬP MÃ…" aria-label="Mã bí mật">
+        <button class="btn" type="submit">NHẬP</button>
+      </form>
+      <p class="cmsg" id="cheatMsg" aria-live="polite"></p>
+      <ul class="secrets" id="cheatList"></ul>
+    </div>
+    <button class="btn ghost" id="infoBack">QUAY LẠI</button>
   </div>
 </section>
 
@@ -1758,7 +1817,7 @@ function pedHold(p, dt) {
 function pedPace(p) {
   let k = 1;
   if (p.emo === 'sad' && p.emoT > 0) k = 0.75;
-  if (G.rain > 0.3 && G.mode !== 'zombie') k *= 1.35;
+  if (G.rain > 0.3 && !ZG.on) k *= 1.35;
   return k;
 }
 function pedAngryAt(p, x, y) {
@@ -1805,10 +1864,10 @@ function pedMind(p, dt) {
     }
   }
   if (p.emoT > 0) { p.emoT -= dt; if (p.emoT <= 0 && p.next) pedApplyNext(p); }
-  if (p.emoT <= 0) p.emo = p.pers === 'cheerful' && G.rain < 0.3 && G.mode !== 'zombie' ? 'happy' : G.rain > 0.5 && p.pers !== 'cheerful' ? 'sad' : 'calm';
+  if (p.emoT <= 0) p.emo = p.pers === 'cheerful' && G.rain < 0.3 && !ZG.on ? 'happy' : G.rain > 0.5 && p.pers !== 'cheerful' ? 'sad' : 'calm';
   if (p.state === 'down') { p.act = null; p.holdT = 0; return; }
   // everyday life: texting while walking, stopping for a chat, greeting the player
-  if (p.state !== 'walk' || p.role !== 'ped' || G.mode === 'zombie') return;
+  if (p.state !== 'walk' || p.role !== 'ped' || ZG.on) return;
   if ((p.idleT -= dt) > 0 || p.act || p.emoT > 0 || p.panicT > 0) return;
   p.idleT = rr(6, 16);
   if (G.rain > 0.4) { if (Math.random() < 0.3) pedSay(p, 'rain'); return; }
@@ -2592,8 +2651,8 @@ function joyDrive(v, jx, jy, mag, dt) {
 }
 function playerFoot(dt, c) {
   // jumping: a short hop (X / NHẢY); up in the air cars pass under and bites miss
-  if (P.z > 0 || P.vz > 0) { P.vz -= 600 * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
-  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = 145; P.z = 0.01; P.crouch = false; sfxJump(); }
+  if (P.z > 0 || P.vz > 0) { P.vz -= (CHEAT.moon ? 230 : 600) * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
+  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = CHEAT.moon ? 215 : 145; P.z = 0.01; P.crouch = false; sfxJump(); }
   // leaning (Num8/5 forward/back, Num4/6 sideways) and glancing aside (Q/E): eased so they look smooth
   const kl = 1 - Math.exp(-dt * 10);
   P.leanP += ((c.leanF ? 0.32 : c.leanB ? -0.22 : 0) - P.leanP) * kl;
@@ -2656,7 +2715,7 @@ function exhaustFx(v, dt) {
 // the player's full health (the user asked for more: twice the old 100)
 const PLAYER_HP = 200;
 function hurtPlayer(d) {
-  if (G.over || !P.active) return;
+  if (G.over || !P.active || CHEAT.god) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
   if (P.hp <= 0) { P.hp = 0; wasted(); }
@@ -2781,7 +2840,7 @@ function policeWitness(x, y, range) {
   return false;
 }
 function crime(kind) {
-  if (!P.active || G.over || G.mode === 'zombie') return;
+  if (!P.active || G.over || ZG.on) return;
   const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y;
   switch (kind) {
     case 'carjack': if (policeWitness(px, py, 480)) setStars(Math.max(G.stars, 1)); break;
@@ -2797,7 +2856,7 @@ function crime(kind) {
   }
 }
 function setStars(s) {
-  s = clamp(s, 0, 5);
+  s = clamp(CHEAT.ghost ? 0 : s, 0, 5);
   if (s > G.stars) { G.seenT = 0; sfxWanted(); for (const v of vehicles) if (v.role === 'police' && v.driver === 'ai' && v.ai && dist(v.x, v.y, P.x, P.y) < 1400) v.ai.chase = true; }
   if (s === 0) { for (const v of vehicles) if (v.role === 'police' && v.ai) v.ai.chase = false; G.bustT = 0; }
   G.stars = s;
@@ -2844,11 +2903,11 @@ function heliUpdate(dt) {
 }
 function wasted() {
   if (G.over) return;
-  if (G.mode === 'zombie') { zombieOver(); return; }
   G.over = 'wasted'; G.overT = 3.6;
   if (G.mission) endMission(false, '', 0, true);
   const by = NET.lastHitT && G.t - NET.lastHitT < 3 ? NET.lastHitBy : '';
-  bigMsg('TOANG!', (by ? by + ' đã hạ gục bạn. ' : 'Xe cấp cứu đang tới. ') + 'Viện phí trừ thẳng vào ví.', 'bad', 3.4);
+  if (ZG.on) bigMsg('BỊ CẮN RỒI!', 'Gục ở đợt ' + Math.max(1, ZG.wave) + zevGoal() + '. Xe cấp cứu đang tới.', 'bad', 3.4);
+  else bigMsg('TOANG!', (by ? by + ' đã hạ gục bạn. ' : 'Xe cấp cứu đang tới. ') + 'Viện phí trừ thẳng vào ví.', 'bad', 3.4);
   sfxFail(); document.getElementById('game').classList.add('gray');
 }
 function busted() {
@@ -2859,7 +2918,7 @@ function busted() {
   sfxFail(); document.getElementById('game').classList.add('gray');
 }
 function respawn() {
-  if (G.over === 'zdead') { openZOver(); return; }
+  if (ZG.on) zevEnd('dead');
   const w = G.over === 'wasted';
   G.over = null; document.getElementById('game').classList.remove('gray');
   const fee = Math.min(G.money, w ? 100000 : 150000); G.money -= fee;
@@ -2961,7 +3020,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (G.mode === 'zombie' ? 0.5 : 1) * (land ? 0.45 : 1));
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.45 : 1));
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -2970,7 +3029,7 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < Math.ceil(PEDS_N * (G.mode === 'zombie' ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -3346,7 +3405,7 @@ function attractUpdate(dt) {
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
 function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData() }; }
-function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
+function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
@@ -3439,7 +3498,7 @@ function update(dt, rdt) {
   vehiclesAfter(dt);
   if (playing) {
     updateWanted(dt); heliUpdate(dt); missionUpdate(dt);
-    if (!G.over && G.mode !== 'zombie') { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
+    if (!G.over && !ZG.on) { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
     gpsUpdate(dt);
     if (G.tut === 2) { G.tutT -= dt; if (G.tutT <= 0) { G.tut = 3; save(); } }
     G.saveT += dt; if (G.saveT > 20) { G.saveT = 0; save(); }
@@ -6106,11 +6165,11 @@ function drawWorldDynamic() {
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
-    const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && G.mode !== 'zombie';
+    const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
-  if (G.mode !== 'zombie') for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
+  if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
   drawCombatBodies3();
   drawAllies3();
   drawRemotePeds3();
@@ -6179,7 +6238,7 @@ function drawMarkers3() {
   if (G.state === 'title') return;
   const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1; qPush(aq, x, 0.8, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
   const amber = rgb01('#ffb23e'), pink = rgb01('#ff4f8b'), wp = rgb01('#ff6ad5');
-  if (G.mode !== 'zombie') {
+  if (!ZG.on) {
     if (!G.mission) for (const c of CONTACTS) if (inView(c.x, c.y, 80)) { ringAt(c.x, c.y, 24, amber, 1); qPush(bn, c.x, 38 + Math.sin(t * 3) * 1.5, c.y, 9, ...atCell(AT['g_' + c.id]), 0, 1, 1, 1, 1, 1); qPush(QB.decA, c.x, 0.7, c.y, 0, 130, 130, ...atCell(AT.pool), 1, 0.65, 0.3, 0.35 + R3.night * 0.25); }
     for (const z of paintZones) if (inView(z.x, z.y, 80)) { ringAt(z.x, z.y, z.r, pink, 0.85); qPush(bn, z.x, 34, z.y, 9, ...atCell(AT.g_paint), 0, 1, 1, 1, 1, 1); }
     for (const p of pickups) if (!p.taken && inView(p.x, p.y, 30)) { instPush(IM.lixi, p.x, 8 + Math.sin(t * 3 + p.x) * 1.5, p.y, t * 1.6 + p.y, 0, 0, 1.3, 1, 1, 1, 0.35); qPush(QB.decA, p.x, 0.7, p.y, 0, 40, 40, ...atCell(AT.pool), 1, 0.2, 0.25, 0.6); }
@@ -6430,7 +6489,7 @@ function setupMatrices() {
 /* ---------- time of day ---------- */
 function dayInfo() {
   const h = (G.clock / 60) % 24, NIGHT = [6, 10, 30], DUSK = [56, 26, 64], DAWN = [64, 46, 84];
-  if (G.mode === 'zombie' && G.state !== 'title') return { dark: 0.74, amb: [12, 30, 16], h, zm: true };
+  if (ZG.on && G.state !== 'title') return { dark: 0.74, amb: [12, 30, 16], h, zm: true };
   if (h >= 7 && h < 17) return { dark: 0, amb: NIGHT, h };
   if (h >= 17 && h < 19) return { dark: (h - 17) / 2 * 0.45, amb: DUSK, h, dusk: (h - 17) / 2 };
   if (h >= 19 && h < 20) return { dark: 0.45 + (h - 19) * 0.25, amb: mixRgb(DUSK, NIGHT, h - 19), h, dusk: 1 - (h - 19) };
@@ -6571,7 +6630,7 @@ function gatherLights() {
   R3.spot = null;
   if (G.state !== 'title' && P.active && night > 0.3) {
     if (P.car && !P.car.dead && P.car.type !== 'moto') { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); R3.spot = { x: v.x + c * (v.d.L / 2), y: 8, z: v.y + s * (v.d.L / 2), dx: c * 0.985, dy: -0.17, dz: s * 0.985, cos: 0.8, r: 520, c: mul3([1, 0.94, 0.8], 1.6 * night) }; }
-    else if (!P.car && G.mode === 'zombie' && P.downT <= 0) { const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a); R3.spot = { x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] }; }
+    else if (!P.car && ZG.on && P.downT <= 0) { const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a); R3.spot = { x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] }; }
   }
 }
 
@@ -6877,7 +6936,7 @@ function drawMini() {
     if (out && !edge) return; bx = clamp(bx, m, S - m); by = clamp(by, m, S - m);
     c.fillStyle = col; c.beginPath(); c.arc(bx, by, r * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 1.2 * u; c.stroke();
   };
-  const zm = G.mode === 'zombie';
+  const zm = ZG.on;
   if (!zm) for (const z of paintZones) { const [bx, by] = pos(z.x, z.y); if (bx > 0 && bx < S && by > 0 && by < S) glyph(c, 'paint', bx, by, 0.55 * u); }
   if (!zm) for (const H of GANG_HQ) { let [bx, by] = pos(H.x, H.y); const mine = G.gang === H.idx; if (!mine && (bx < 0 || bx > S || by < 0 || by > S)) continue; bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); hqIcon(c, bx, by, 0.62 * u, H); }
   if (!G.mission && !zm) for (const ct2 of CONTACTS) { let [bx, by] = pos(ct2.x, ct2.y); bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); glyph(c, ct2.id, bx, by, 0.62 * u); }
@@ -6943,7 +7002,7 @@ function drawBigMap() {
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
   if (RESPAWN.hospital) { dot(RESPAWN.hospital.x, RESPAWN.hospital.y - 60, '#e8eef5', 7, 'BỆNH VIỆN · nơi hồi sức khi bị hạ gục'); c.fillStyle = '#d62839'; c.fillRect(X(RESPAWN.hospital.x) - 1.5 * u, Y(RESPAWN.hospital.y - 60) - 4.5 * u, 3 * u, 9 * u); c.fillRect(X(RESPAWN.hospital.x) - 4.5 * u, Y(RESPAWN.hospital.y - 60) - 1.5 * u, 9 * u, 3 * u); }
   if (RESPAWN.police) dot(RESPAWN.police.x, RESPAWN.police.y - 60, '#3f8cff', 7, 'ĐỒN CẢNH SÁT');
-  const zmode = G.mode === 'zombie';
+  const zmode = ZG.on;
   for (const it of ITEMS) if (it.t <= 0 && !it.drop) dot(it.x, it.y, it.kind === 'health' ? '#ff6b6b' : it.kind === 'armor' ? '#4dabf7' : '#ffd98a', 4, itemName(it.kind));
   if (zmode) for (const z of zombies) if (z.state !== 'dead') dot(z.x, z.y, '#7ddf5a', z.kind === 'tank' ? 4.5 : 3, z.kind === 'tank' ? 'Zombie to' : z.kind === 'runner' ? 'Zombie chạy nhanh' : 'Zombie');
   for (const d of DROPS) dot(d.x, d.y, '#ffd34d', 5, 'THÙNG TIẾP TẾ · đạn, súng, máu, áo giáp');
@@ -7148,7 +7207,7 @@ function netEmote(k) {
 }
 function netShot(ang, wi) { NET.shN++; NET.shA = Math.round(ang * 100) / 100; NET.shW = wi; }
 function netHit(peer, dmg) {
-  if (!NET.room || !peer || G.mode === 'zombie' || !(dmg > 0)) return;
+  if (!NET.room || !peer || ZG.on || !(dmg > 0)) return;
   const last = NET.hits[NET.hits.length - 1];
   if (last && !last.sent && last.peer === peer) { last.dmg = Math.min(40, last.dmg + dmg); return; }
   NET.hits.push({ seq: ++NET.hitN, peer, dmg: Math.min(40, dmg), t: performance.now(), sent: false });
@@ -7403,9 +7462,9 @@ function takeItem(kind) {
   if (P.ammo[kind] >= w.pick * 4) return false;
   const had = P.ammo[kind] > 0;
   P.ammo[kind] = Math.min(P.ammo[kind] + w.pick, w.pick * 4);
-  if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && G.mode === 'zombie'))) P.weapon = kind;
+  if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && ZG.on))) P.weapon = kind;
   toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Tab để đổi súng'));
-  if (!had && !G.gunTip && G.mode !== 'zombie') { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
+  if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
   sfxCock();
   return true;
 }
@@ -7416,7 +7475,7 @@ function itemsUpdate(dt) {
     if (it.drop) { it.life -= dt; if (it.life <= 0) { ITEMS.splice(k, 1); continue; } }
     if (!P.active || G.over || G.state !== 'play') continue;
     const r = P.car ? 30 : 22;
-    if (dist2(P.x, P.y, it.x, it.y) < r * r && takeItem(it.kind)) { if (it.drop) ITEMS.splice(k, 1); else it.t = G.mode === 'zombie' ? 30 : 70; }
+    if (dist2(P.x, P.y, it.x, it.y) < r * r && takeItem(it.kind)) { if (it.drop) ITEMS.splice(k, 1); else it.t = ZG.on ? 30 : 70; }
   }
 }
 // saved with the game: owned blades are stored as -1 (JSON has no Infinity)
@@ -7755,7 +7814,7 @@ function hurtCop(o, dmg, dx, dy, byPlayer) {
   else if (byPlayer) crime('shootpolice');
 }
 function officersUpdate(dt) {
-  if (G.mode === 'zombie') { if (cops.length) clearCops(); return; }
+  if (ZG.on) { if (cops.length) clearCops(); return; }
   if (G.stars > 0 && P.active && !P.car && !G.over) {
     const maxO = 2 + Math.ceil(G.stars * 1.5);
     for (const v of vehicles) {
@@ -7811,10 +7870,10 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
   if (z.hp <= 0) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60;
     sfxZDie(z.x, z.y);
-    if (ZG.on && byPlayer) {
-      ZG.kills++; const pts = ZK[z.kind].score; ZG.score += pts;
-      floatText(z.x, z.y - 14, '+' + pts, '#9be36b');
-    } else if (!ZG.on && byPlayer) { const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
+    if (byPlayer) {
+      const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b');
+      if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
+    }
     if (ZG.on) { const r = Math.random(); if (r < 0.2) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
   }
 }
@@ -7900,13 +7959,13 @@ function zombiesUpdate(dt) {
 function startZombieNight() {
   Object.assign(ZG, { on: true, wave: 0, kills: 0, score: 0, turned: 0, breakT: 5, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, panicT: 0 });
   G.clockLock = 23.5 * 60;
-  P.ammo.pistol = 48; P.weapon = 'pistol';
+  P.ammo.pistol = Math.max(P.ammo.pistol || 0, 48); if (!isGun(P.weapon)) P.weapon = 'pistol';
   setStars(0);
-  bigMsg('ĐÊM ZOMBIE', 'Trụ càng lâu càng tốt. Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
-  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Súng bắn theo hướng nhân vật · chuột phải ngắm, chuột trái hoặc Space bắn, Q đổi súng', 4.5);
+  bigMsg('ĐÊM ZOMBIE', (CHEAT.endless ? 'Tận thế: không có đợt cuối.' : 'Trụ qua ' + ZEV_WAVES + ' đợt để nhận thưởng lớn.') + ' Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
+  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Chuột phải ngắm · chuột trái hoặc Num0 bắn · Tab đổi súng · B đặt rào · hạ zombie được tiền', 4.5);
 }
 function stopZombieNight() {
-  ZG.on = false; G.clockLock = null; zombies.length = 0; zombieExtrasClear();
+  ZG.on = false; G.clockLock = CHEAT.night ? 23.5 * 60 : null; zombies.length = 0; zombieExtrasClear();
   for (let k = ITEMS.length - 1; k >= 0; k--) if (ITEMS[k].drop) ITEMS.splice(k, 1);
   for (let k = peds.length - 1; k >= 0; k--) if (peds[k].infected) peds.splice(k, 1);
 }
@@ -7954,8 +8013,9 @@ function zombieModeUpdate(dt) {
   if (ZG.breakT > 0) { ZG.breakT -= dt; if (ZG.breakT <= 0) startWave(); }
   else if (ZG.toSpawn > 0) { ZG.spawnT -= dt; if (ZG.spawnT <= 0) { ZG.spawnT = 0.35; if (spawnWaveZombie()) ZG.toSpawn--; } }
   else if (alive === 0) {
-    const bonus = 100 * ZG.wave; ZG.score += bonus;
-    bigMsg('QUA ĐỢT ' + ZG.wave, 'Thưởng ' + bonus + ' điểm · đợt sau đông hơn', 'zom', 2.6);
+    const bonus = 100 * ZG.wave, cash = 20000 * ZG.wave; ZG.score += bonus; G.money += cash;
+    if (ZG.wave >= ZEV_WAVES && !CHEAT.endless) { zevEnd('win'); return; }
+    bigMsg('QUA ĐỢT ' + ZG.wave + zevGoal(), 'Thưởng ' + fmtMoney(cash) + ' · đợt sau đông hơn', 'zom', 2.6);
     sfxSuccess();
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
@@ -7975,12 +8035,6 @@ function saveZBest() {
   ZG.newBest = ZG.score > 0 && ZG.score > ZG.best.score;
   if (ZG.newBest) ZG.best = { score: ZG.score, wave: ZG.wave, kills: ZG.kills };
   try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
-}
-function zombieOver() {
-  G.over = 'zdead'; G.overT = 2.8;
-  saveZBest();
-  bigMsg('BỊ CẮN RỒI!', 'Gục ở đợt ' + Math.max(1, ZG.wave) + ' với ' + fmtInt(ZG.score) + ' điểm', 'bad', 2.6);
-  sfxFail(); document.getElementById('game').classList.add('gray');
 }
 function blastCombat(x, y, v) {
   for (const z of zombies) {
@@ -8140,7 +8194,7 @@ function armoryPlayer(dt) {
   for (const A of ARMORIES) if (A.cd > 0) A.cd -= dt;
   if (!P.active || P.car || G.over || G.state !== 'play') return;
   const A = nearestArmory(P.x, P.y, 26); if (!A || A.cd > 0) return;
-  A.cd = G.mode === 'zombie' ? 40 : 60;
+  A.cd = ZG.on ? 40 : 60;
   let got = false;
   for (const k of GUNS) if (P.ammo[k] > 0 && P.ammo[k] < WEAP[k].pick * 3) { P.ammo[k] = WEAP[k].pick * 3; got = true; }
   if (gunAmmo() === 0) { P.ammo.rifle = WEAP.rifle.pick * 2; got = true; }
@@ -8300,9 +8354,9 @@ function allyTake(e, g) {
     if (e.kind === 'mate' && !WEAP[k].melee && !e.ammo.pistol) e.ammo.pistol = WEAP.pistol.pick * 2;   // a sidearm for later
     return;
   }
-  if (g.kind === 'health') { e.hp = Math.min(e.max, e.hp + 60); g.t = G.mode === 'zombie' ? 30 : 70; if (g.drop) g.life = 0; say(e, 'healed', true); return; }
+  if (g.kind === 'health') { e.hp = Math.min(e.max, e.hp + 60); g.t = ZG.on ? 30 : 70; if (g.drop) g.life = 0; say(e, 'healed', true); return; }
   allyGive(e, g.kind, WEAP[g.kind].melee ? 0 : WEAP[g.kind].pick * 2);
-  if (g.drop) g.life = 0; else g.t = G.mode === 'zombie' ? 30 : 70;
+  if (g.drop) g.life = 0; else g.t = ZG.on ? 30 : 70;
   say(e, 'Có ' + WEAP[g.kind].name.toLowerCase() + ' rồi!', true);
 }
 
@@ -8893,7 +8947,7 @@ function gangsUpdate(dt) {
   GANG.clashT -= dt;
   if (GANG.clashT <= 0) {
     GANG.clashT = rr(70, 140);
-    if (!ZG.on && G.stars === 0 && G.mode !== 'zombie') {
+    if (!ZG.on && G.stars === 0) {
       const c = GANG.crews.find(c => !c.clash && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
       if (c) startRaid(c);
     }
@@ -9185,7 +9239,34 @@ const NZ = { enabled: true, nextT: 30, dawnSaid: false, nightSaid: false };
 try { if (localStorage.getItem('pkn-nz') === '0') NZ.enabled = false; } catch (e) { /* storage unavailable */ }
 // night: 19:00 to 5:00 on the game clock (minutes)
 const isNightClock = () => G.clock >= 19 * 60 || G.clock < 5 * 60;
-function zombiesAllowed() { return ZG.on || (G.mode !== 'zombie' && NZ.enabled && isNightClock()); }
+function zombiesAllowed() { return ZG.on || (NZ.enabled && isNightClock()); }
+/* Zombie Night is an event inside the normal game: money, gang, garage and weapons are kept.
+   Survive ZEV_WAVES waves for a big reward; dying or stopping just ends the event. */
+const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
+function zevStart() {
+  if (ZG.on || !P.active) return;
+  if (G.mission) endMission(false, '', 0, true);
+  if (P.jack) P.jack = null;
+  startZombieNight();
+  document.body.classList.add('zmode');
+  updateZevLabel();
+}
+function zevEnd(kind) {
+  if (!ZG.on) return;
+  const waves = kind === 'win' ? ZG.wave : Math.max(0, ZG.wave - 1);
+  saveZBest();
+  stopZombieNight();
+  document.body.classList.remove('zmode');
+  if (kind === 'win') {
+    G.money += ZEV_PRIZE;
+    bigMsg('SỐNG SÓT ĐÊM ZOMBIE', 'Qua ' + waves + ' đợt · thưởng ' + fmtMoney(ZEV_PRIZE), 'good', 3.6);
+    sfxSuccess();
+  } else if (kind === 'dead') toast('Đêm Zombie kết thúc · anh trụ được ' + waves + ' đợt', 4);
+  else toast('Đã dừng Đêm Zombie · trụ được ' + waves + ' đợt', 3);
+  updateZevLabel();
+}
+function zevGoal() { return CHEAT.endless ? '' : '/' + ZEV_WAVES; }
+function updateZevLabel() { const b = document.getElementById('pZomEv'); if (b) b.textContent = ZG.on ? 'KẾT THÚC ĐÊM ZOMBIE' : 'BẮT ĐẦU ĐÊM ZOMBIE'; }
 function setNightZombies(on) {
   NZ.enabled = on;
   try { localStorage.setItem('pkn-nz', on ? '1' : '0'); } catch (e) { /* ignore */ }
@@ -9198,7 +9279,7 @@ function zombieHear(x, y, r) {
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, x, y) < r * r) { z.heardT = 9; z.hx = x + rr(-30, 30); z.hy = y + rr(-30, 30); z.tgtT = Math.min(z.tgtT, 0.2); }
 }
 function nightZombiesUpdate(dt) {
-  if (G.mode === 'zombie' || ZG.on || G.state !== 'play' || !P.active) return;
+  if (ZG.on || G.state !== 'play' || !P.active) return;
   const night = isNightClock();
   if (!night || !NZ.enabled) {
     // daylight: the ones still out burn up
@@ -9357,7 +9438,7 @@ const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 
 /* ---------- at the HQ ---------- */
 function hqNear() {
-  if (G.mode === 'zombie' || !P.active || P.car || P.downT > 0) return null;
+  if (ZG.on || !P.active || P.car || P.downT > 0) return null;
   for (const H of GANG_HQ) if (dist(P.x, P.y, H.x, H.y) < H.r) return H;
   return null;
 }
@@ -9454,7 +9535,7 @@ document.getElementById('hqLeave').addEventListener('click', closeHQ);
 
 /* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
 function hqUpdate(dt) {
-  if (G.mode === 'zombie' || G.state === 'title' || !P.active) return;
+  if (ZG.on || G.state === 'title' || !P.active) return;
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
@@ -9489,7 +9570,7 @@ function hqFoesFor(e, out) {
 
 /* ---------- drawing: a ring and a star in the gang's colour, the name above ---------- */
 function drawHQ3() {
-  if (G.mode === 'zombie') return;
+  if (ZG.on) return;
   const t = G.t;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 80)) continue;
@@ -9500,7 +9581,7 @@ function drawHQ3() {
   }
 }
 function drawHQTags(c) {
-  if (G.mode === 'zombie') return;
+  if (ZG.on) return;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 40)) continue;
     const p = project(H.x, 48, H.y, _pp); if (!p || p.w > 1400) continue;
@@ -9580,13 +9661,13 @@ function slotsRender() {
     const s = slotRead(i), row = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
     row.className = 'slotrow'; p.textContent = slotText(i, s);
     b.className = 'btn' + (save ? ' ghost' : ''); b.textContent = save ? (s ? 'LƯU ĐÈ' : 'LƯU') : 'TẢI';
-    b.disabled = save ? !!G.mission || G.mode === 'zombie' : !s;
+    b.disabled = save ? !!G.mission || ZG.on : !s;
     b.addEventListener('click', () => (save ? slotSave(i) : slotLoad(i)));
     row.append(p, b); box.append(row);
   }
 }
 function slotSave(i) {
-  if (G.mission || G.mode === 'zombie') return;
+  if (G.mission || ZG.on) return;
   if (slotWrite(i)) { save(); toast('Đã lưu vào ô ' + (i + 1)); sfxPickup(); } else { toast('Không lưu được (trình duyệt chặn bộ nhớ)'); sfxFail(); }
   slotsRender();
 }
@@ -9604,6 +9685,93 @@ document.getElementById('pSave').addEventListener('click', () => { sfxClick(); o
 document.getElementById('pLoad').addEventListener('click', () => { sfxClick(); openSaves('load', 'pause'); });
 document.getElementById('loadBtn').addEventListener('click', () => { sfxClick(); openSaves('load', 'title'); });
 function hasSlots() { for (let i = 0; i < SLOT_N; i++) if (slotRead(i)) return true; return false; }
+/* =====================================================================
+   THÔNG TIN GAME screen (setting, main characters, how to play, hidden modes)
+   and the hidden modes themselves: secret codes typed into that screen.
+   Hidden modes last until the page is reloaded; typing a toggle code again turns it off.
+   ===================================================================== */
+const CHEAT = { god: false, moon: false, night: false, ghost: false, endless: false };
+const CHEATS = [
+  { code: 'BATTU', name: 'Bất tử', text: 'Không mất máu, đạn hay zombie cũng không hạ được anh.', flag: 'god' },
+  { code: 'NHAYCAO', name: 'Trọng lực mặt trăng', text: 'Nhảy cao như bay, rơi xuống chậm rãi.', flag: 'moon' },
+  { code: 'VOHINH', name: 'Vô hình với cảnh sát', text: 'Gây chuyện gì cũng không bị truy nã.', flag: 'ghost' },
+  { code: 'DEMDAI', name: 'Đêm dài', text: 'Đồng hồ dừng ở 23:30, phố luôn là ban đêm.', flag: 'night' },
+  { code: 'TANTHE', name: 'Tận thế', text: 'Đêm Zombie không có đợt cuối: trụ được bao nhiêu đợt thì trụ.', flag: 'endless' },
+  { code: 'KHOSUNG', name: 'Kho súng', text: 'Nhận đủ mọi súng và vũ khí lạnh, đầy đạn, kèm áo giáp.', run: cheatGuns },
+  { code: 'SIEUXE', name: 'Siêu xe', text: 'Gọi một siêu xe tới ngay chỗ anh đứng.', run: cheatCar },
+  { code: 'GIAUTO', name: 'Giàu to', text: 'Cộng ngay 1.000.000₫ vào ví.', run: () => { G.money += 1000000; return 'Ví vừa có thêm ' + fmtMoney(1000000); } },
+];
+const INFO = { from: null, tab: 'story' };
+// codes that need the player in the street
+function cheatGuns() {
+  for (const k of GUNS) P.ammo[k] = Math.max(P.ammo[k] || 0, WEAP[k].pick * 4);
+  for (const k of BLADES) P.ammo[k] = Infinity;
+  P.armor = 100; P.weapon = 'rifle';
+  return 'Đã nhận đủ súng, đạn và áo giáp';
+}
+function cheatCar() {
+  if (P.car) return 'Xuống xe rồi hãy gọi siêu xe';
+  for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (!o.mission && dist(o.x, o.y, P.x, P.y) < 50) removeVehicle(k); }
+  const v = makeVehicle('sport', P.x, P.y, P.a, { role: 'player', color: pick(['#f4a300', '#d62839', '#1d3f73', '#e9e6de', '#202124']) });
+  enterCar(v);
+  return 'Siêu xe đã tới';
+}
+function cheatClock() { if (!ZG.on) G.clockLock = CHEAT.night ? 23.5 * 60 : null; }
+function enterCheat(raw) {
+  const code = String(raw || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]/gi, '').toUpperCase();
+  const c = CHEATS.find(x => x.code === code);
+  if (!c) { sfxFail(); return 'Mã không đúng'; }
+  let msg;
+  if (c.flag) {
+    CHEAT[c.flag] = !CHEAT[c.flag];
+    if (c.flag === 'night') cheatClock();
+    if (c.flag === 'ghost' && CHEAT.ghost && P.active) setStars(0);
+    msg = 'Chế độ ẩn: ' + c.name + (CHEAT[c.flag] ? ' · BẬT' : ' · TẮT');
+  } else {
+    if (!P.active || G.state === 'title') { sfxFail(); return 'Vào game rồi hãy nhập mã này'; }
+    msg = c.run();
+  }
+  sfxSuccess();
+  return msg;
+}
+function cheatRender() {
+  const box = document.getElementById('cheatList');
+  box.textContent = '';
+  for (const c of CHEATS) {
+    const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span'), code = document.createElement('button');
+    li.classList.toggle('on', !!(c.flag && CHEAT[c.flag]));
+    b.textContent = c.name; t.textContent = c.text;
+    code.type = 'button'; code.className = 'code'; code.textContent = 'BẤM ĐỂ XEM MÃ';
+    code.addEventListener('click', () => { code.textContent = 'MÃ: ' + c.code; code.classList.add('shown'); });
+    li.append(b, t, document.createElement('br'), code);
+    box.append(li);
+  }
+}
+function infoTab(tab) {
+  INFO.tab = tab;
+  for (const b of document.querySelectorAll('#info .itab')) b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+  for (const p of document.querySelectorAll('#info .ipanel')) p.hidden = p.dataset.panel !== tab;
+  if (tab === 'secret') cheatRender();
+}
+function openInfo(from) {
+  INFO.from = from;
+  if (from === 'pause') { showScreen('pause', false); G.state = 'info'; }
+  fillKeys(); infoTab(INFO.tab);
+  showScreen('info', true);
+}
+function closeInfo() {
+  const el = document.getElementById('info');
+  if (el.hidden) return;
+  showScreen('info', false);
+  if (INFO.from === 'pause' && G.state === 'info') { G.state = 'play'; openPause(); }
+}
+for (const b of document.querySelectorAll('#info .itab')) b.addEventListener('click', () => { sfxClick(); infoTab(b.dataset.tab); });
+document.getElementById('infoBack').addEventListener('click', () => { sfxClick(); closeInfo(); });
+document.getElementById('cheatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const inp = document.getElementById('cheatIn'), msg = enterCheat(inp.value);
+  inp.value = ''; document.getElementById('cheatMsg').textContent = msg; cheatRender();
+});
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -9960,7 +10128,7 @@ function computeHint() {
   if (P.car && P.car.dead && !P.car.wreck && P.car.type !== 'moto') return ['XE SẮP NỔ · XUỐNG XE NGAY!', true];
   if (P.car && P.car.upside) return [(IN.touch ? 'CHẠM XE' : 'NHẤN F') + ' ĐỂ CHUI RA · XE LẬT NGỬA SẮP CHÁY!', true];
   if (G.stars >= 2 && !P.car && cops.some(o => o.state === 'shoot')) return ['CẢNH SÁT NỔ SÚNG · NẤP HOẶC BẮN TRẢ!', true];
-  if (G.mode === 'zombie' && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
+  if (ZG.on && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
   const hqH = hqNear();
   if (hqH) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (G.gang === hqH.idx ? 'VÀO TRỤ SỞ BĂNG ' : 'GIA NHẬP BĂNG ') + hqH.def.name.toUpperCase(), false];
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
@@ -9986,9 +10154,9 @@ function hudUpdate(dt) {
   else if (EL.flash.style.opacity !== '0') EL.flash.style.opacity = '0';
   if (G.state === 'title') return;
   if (G.dispMoney !== G.money) { G.dispMoney += (G.money - G.dispMoney) * Math.min(1, dt * 7); if (Math.abs(G.money - G.dispMoney) < 600) G.dispMoney = G.money; }
-  const zm = G.mode === 'zombie';
+  const zm = ZG.on;
   if (HUDC.zm !== zm) { HUDC.zm = zm; EL.hud.classList.toggle('zm', zm); }
-  setText(EL.money, 'money', zm ? fmtInt(ZG.score) + ' ĐIỂM' : fmtMoney(Math.round(G.dispMoney / 1000) * 1000));
+  setText(EL.money, 'money', fmtMoney(Math.round(G.dispMoney / 1000) * 1000));
   if (HUDC.stars !== G.stars) { HUDC.stars = G.stars; starEls.forEach((s, i) => s.classList.toggle('on', i < G.stars)); EL.stars.setAttribute('aria-label', 'Mức truy nã ' + G.stars + ' trên 5'); }
   const search = G.stars > 0 && G.seenT > 1.2; if (HUDC.search !== search) { HUDC.search = search; EL.stars.classList.toggle('search', search); }
   const alt = G.stars > 0 && Math.floor(G.t * 4) % 2 === 0; if (HUDC.alt !== alt) { HUDC.alt = alt; EL.stars.classList.toggle('alt', alt); }
@@ -10008,8 +10176,8 @@ function hudUpdate(dt) {
   const m = G.mission;
   if (zm) {
     setHidden(EL.obj, 'obj', false);
-    if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đợt <b>' + (ZG.wave + 1) + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
-    else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
+    if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
+    else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + zevGoal() + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
   } else if (m) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', m.obj); setText(EL.objSub, 'objS', m.sub || ''); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
@@ -10082,7 +10250,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
     else if (k === 'escape' && !$('saveScreen').hidden) closeSaves();
-    else if (G.state === 'zover' && k === 'escape') quitToTitle();
+    else if (k === 'escape' && !$('info').hidden) closeInfo();
   }
   IN.keys.add(k);
 });
@@ -10207,9 +10375,8 @@ function declineDialog() { if (G.state !== 'dialog') return; showScreen('dialog'
 function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
-  const zm = G.mode === 'zombie';
-  $('stMoney').textContent = zm ? fmtInt(ZG.score) : fmtMoney(G.money); $('stJobs').textContent = String(zm ? ZG.kills : G.done); $('stLixi').textContent = zm ? String(Math.max(1, ZG.wave)) : G.lixi.size + '/' + pickups.length;
-  $('stMoneyL').textContent = zm ? 'Điểm' : 'Tiền'; $('stJobsL').textContent = zm ? 'Zombie đã hạ' : 'Việc đã xong'; $('stLixiL').textContent = zm ? 'Đợt' : 'Lì xì';
+  $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0);
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
@@ -10229,32 +10396,32 @@ function startGame(fresh, mode) {
   audioInit();
   const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
-  G.mode = zm ? 'zombie' : null; document.body.classList.toggle('zmode', zm);
+  G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
   G.money = s ? s.money : 200000; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
   for (const p of pickups) p.taken = G.lixi.has(p.id);
-  G.tut = zm ? 3 : s && s.tut >= 3 ? 3 : 1;
+  G.tut = s && s.tut >= 3 ? 3 : zm ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
   P.active = true; P.hp = PLAYER_HP; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a;
   // a game loaded from a save slot starts where it was saved
-  if (s && !zm && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
+  if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
-  hqRestore(!zm && s ? s.gang : null);
-  if (s && !zm) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
+  hqRestore(s ? s.gang : null);
+  if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
   for (const c of CONTACTS) c.inside = false;
   cam.x = P.x; cam.y = P.y;
   G.state = 'play';
-  showScreen('title', false); showScreen('zover', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
+  showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) toast(LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4.5);
-  if (zm) { startZombieNight(); return; }
   if (fresh || !s) save();
+  if (zm) { zevStart(); return; }
   if (G.tut === 1) toast('Phố đêm đang chờ. Kiếm một chiếc xe trước đã!', 3);
 }
 function quitToTitle() {
@@ -10263,22 +10430,13 @@ function quitToTitle() {
   P.active = false; setStars(0); G.heli = null; G.over = null;
   save();
   if (ZG.on) { saveZBest(); stopZombieNight(); }
+  updateZevLabel();
   G.mode = null; document.body.classList.remove('zmode'); clearCops(); clearAllies(); resetWeapons(); releaseInputs();
   $('game').classList.remove('gray', 'aim');
-  showScreen('pause', false); showScreen('mapScreen', false); showScreen('zover', false); EL.hud.hidden = true; EL.touch.hidden = true;
+  showScreen('pause', false); showScreen('mapScreen', false); EL.hud.hidden = true; EL.touch.hidden = true;
   G.state = 'title'; G.attract = null; showScreen('title', true);
   const s = loadSave(); $('playBtn').textContent = s ? 'CHƠI TIẾP' : 'CHƠI NGAY'; $('newBtn').hidden = !s; $('loadBtn').hidden = !hasSlots();
   showZBest();
-}
-function openZOver() {
-  G.state = 'zover'; releaseInputs(); showEmoteMenu(false);
-  $('zoTitle').textContent = 'Gục ở đợt ' + Math.max(1, ZG.wave);
-  $('zoScore').textContent = fmtInt(ZG.score); $('zoKills').textContent = String(ZG.kills); $('zoTurned').textContent = String(ZG.turned);
-  const b = ZG.best, el = $('zoBest');
-  el.textContent = ZG.newBest ? 'Kỷ lục mới của bạn!' : 'Kỷ lục của bạn: ' + fmtInt(b.score) + ' điểm, tới đợt ' + b.wave;
-  el.classList.toggle('new', !!ZG.newBest);
-  showScreen('zover', true);
-  if (!IN.touch) $('zoAgain').focus();
 }
 function showZBest() {
   const b = ZG.best, el = $('zBest');
@@ -10288,8 +10446,7 @@ function showZBest() {
 $('playBtn').addEventListener('click', () => startGame(false));
 $('newBtn').addEventListener('click', () => startGame(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
-$('zoAgain').addEventListener('click', () => startGame(false, 'zombie'));
-$('zoQuit').addEventListener('click', quitToTitle);
+$('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
 $('sndBtn').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 // graphics: TỰ ĐỘNG -> CAO -> VỪA -> THẤP
@@ -10340,6 +10497,8 @@ $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pZombie').addEventListener('click', () => { setNightZombies(!NZ.enabled); sfxClick(); });
 updateNZLabel();
 holdBtn($('bBar'), () => { if (G.state === 'play') placeBarricade(); });
+$('pInfo').addEventListener('click', () => { sfxClick(); openInfo('pause'); });
+$('infoBtn').addEventListener('click', () => { audioInit(); sfxClick(); openInfo('title'); });
 $('pHelp').addEventListener('click', () => { const b = $('pHelpBox'); b.hidden = !b.hidden; });
 $('pQuit').addEventListener('click', quitToTitle);
 $('resumeBtn').addEventListener('click', closePause);
@@ -10434,7 +10593,7 @@ function boot(data) {
 }
 try {
   const hot = window.claude && window.claude.hot;
-  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ inGame: G.state !== 'title' && P.active && G.mode !== 'zombie', px: P.x, py: P.y }));
+  if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ inGame: G.state !== 'title' && P.active && !ZG.on, px: P.x, py: P.y }));
   // let the page paint the loading line before the city is built
   const later = d => requestAnimationFrame(() => setTimeout(() => { boot(d); document.body.classList.remove('booting'); }, 20));
   if (hot && typeof hot.ready === 'function') hot.ready(later); else later((hot && hot.data) || {});

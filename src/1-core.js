@@ -1300,7 +1300,7 @@ function pedHold(p, dt) {
 function pedPace(p) {
   let k = 1;
   if (p.emo === 'sad' && p.emoT > 0) k = 0.75;
-  if (G.rain > 0.3 && G.mode !== 'zombie') k *= 1.35;
+  if (G.rain > 0.3 && !ZG.on) k *= 1.35;
   return k;
 }
 function pedAngryAt(p, x, y) {
@@ -1347,10 +1347,10 @@ function pedMind(p, dt) {
     }
   }
   if (p.emoT > 0) { p.emoT -= dt; if (p.emoT <= 0 && p.next) pedApplyNext(p); }
-  if (p.emoT <= 0) p.emo = p.pers === 'cheerful' && G.rain < 0.3 && G.mode !== 'zombie' ? 'happy' : G.rain > 0.5 && p.pers !== 'cheerful' ? 'sad' : 'calm';
+  if (p.emoT <= 0) p.emo = p.pers === 'cheerful' && G.rain < 0.3 && !ZG.on ? 'happy' : G.rain > 0.5 && p.pers !== 'cheerful' ? 'sad' : 'calm';
   if (p.state === 'down') { p.act = null; p.holdT = 0; return; }
   // everyday life: texting while walking, stopping for a chat, greeting the player
-  if (p.state !== 'walk' || p.role !== 'ped' || G.mode === 'zombie') return;
+  if (p.state !== 'walk' || p.role !== 'ped' || ZG.on) return;
   if ((p.idleT -= dt) > 0 || p.act || p.emoT > 0 || p.panicT > 0) return;
   p.idleT = rr(6, 16);
   if (G.rain > 0.4) { if (Math.random() < 0.3) pedSay(p, 'rain'); return; }

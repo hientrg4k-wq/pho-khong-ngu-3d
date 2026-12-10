@@ -50,13 +50,13 @@ function slotsRender() {
     const s = slotRead(i), row = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
     row.className = 'slotrow'; p.textContent = slotText(i, s);
     b.className = 'btn' + (save ? ' ghost' : ''); b.textContent = save ? (s ? 'LƯU ĐÈ' : 'LƯU') : 'TẢI';
-    b.disabled = save ? !!G.mission || G.mode === 'zombie' : !s;
+    b.disabled = save ? !!G.mission || ZG.on : !s;
     b.addEventListener('click', () => (save ? slotSave(i) : slotLoad(i)));
     row.append(p, b); box.append(row);
   }
 }
 function slotSave(i) {
-  if (G.mission || G.mode === 'zombie') return;
+  if (G.mission || ZG.on) return;
   if (slotWrite(i)) { save(); toast('Đã lưu vào ô ' + (i + 1)); sfxPickup(); } else { toast('Không lưu được (trình duyệt chặn bộ nhớ)'); sfxFail(); }
   slotsRender();
 }

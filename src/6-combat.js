@@ -71,9 +71,9 @@ function takeItem(kind) {
   if (P.ammo[kind] >= w.pick * 4) return false;
   const had = P.ammo[kind] > 0;
   P.ammo[kind] = Math.min(P.ammo[kind] + w.pick, w.pick * 4);
-  if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && G.mode === 'zombie'))) P.weapon = kind;
+  if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && ZG.on))) P.weapon = kind;
   toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Tab để đổi súng'));
-  if (!had && !G.gunTip && G.mode !== 'zombie') { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
+  if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
   sfxCock();
   return true;
 }
@@ -84,7 +84,7 @@ function itemsUpdate(dt) {
     if (it.drop) { it.life -= dt; if (it.life <= 0) { ITEMS.splice(k, 1); continue; } }
     if (!P.active || G.over || G.state !== 'play') continue;
     const r = P.car ? 30 : 22;
-    if (dist2(P.x, P.y, it.x, it.y) < r * r && takeItem(it.kind)) { if (it.drop) ITEMS.splice(k, 1); else it.t = G.mode === 'zombie' ? 30 : 70; }
+    if (dist2(P.x, P.y, it.x, it.y) < r * r && takeItem(it.kind)) { if (it.drop) ITEMS.splice(k, 1); else it.t = ZG.on ? 30 : 70; }
   }
 }
 // saved with the game: owned blades are stored as -1 (JSON has no Infinity)
@@ -423,7 +423,7 @@ function hurtCop(o, dmg, dx, dy, byPlayer) {
   else if (byPlayer) crime('shootpolice');
 }
 function officersUpdate(dt) {
-  if (G.mode === 'zombie') { if (cops.length) clearCops(); return; }
+  if (ZG.on) { if (cops.length) clearCops(); return; }
   if (G.stars > 0 && P.active && !P.car && !G.over) {
     const maxO = 2 + Math.ceil(G.stars * 1.5);
     for (const v of vehicles) {
@@ -479,10 +479,10 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
   if (z.hp <= 0) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60;
     sfxZDie(z.x, z.y);
-    if (ZG.on && byPlayer) {
-      ZG.kills++; const pts = ZK[z.kind].score; ZG.score += pts;
-      floatText(z.x, z.y - 14, '+' + pts, '#9be36b');
-    } else if (!ZG.on && byPlayer) { const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
+    if (byPlayer) {
+      const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b');
+      if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
+    }
     if (ZG.on) { const r = Math.random(); if (r < 0.2) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
   }
 }
@@ -568,13 +568,13 @@ function zombiesUpdate(dt) {
 function startZombieNight() {
   Object.assign(ZG, { on: true, wave: 0, kills: 0, score: 0, turned: 0, breakT: 5, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, panicT: 0 });
   G.clockLock = 23.5 * 60;
-  P.ammo.pistol = 48; P.weapon = 'pistol';
+  P.ammo.pistol = Math.max(P.ammo.pistol || 0, 48); if (!isGun(P.weapon)) P.weapon = 'pistol';
   setStars(0);
-  bigMsg('ĐÊM ZOMBIE', 'Trụ càng lâu càng tốt. Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
-  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Súng bắn theo hướng nhân vật · chuột phải ngắm, chuột trái hoặc Space bắn, Q đổi súng', 4.5);
+  bigMsg('ĐÊM ZOMBIE', (CHEAT.endless ? 'Tận thế: không có đợt cuối.' : 'Trụ qua ' + ZEV_WAVES + ' đợt để nhận thưởng lớn.') + ' Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
+  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Chuột phải ngắm · chuột trái hoặc Num0 bắn · Tab đổi súng · B đặt rào · hạ zombie được tiền', 4.5);
 }
 function stopZombieNight() {
-  ZG.on = false; G.clockLock = null; zombies.length = 0; zombieExtrasClear();
+  ZG.on = false; G.clockLock = CHEAT.night ? 23.5 * 60 : null; zombies.length = 0; zombieExtrasClear();
   for (let k = ITEMS.length - 1; k >= 0; k--) if (ITEMS[k].drop) ITEMS.splice(k, 1);
   for (let k = peds.length - 1; k >= 0; k--) if (peds[k].infected) peds.splice(k, 1);
 }
@@ -622,8 +622,9 @@ function zombieModeUpdate(dt) {
   if (ZG.breakT > 0) { ZG.breakT -= dt; if (ZG.breakT <= 0) startWave(); }
   else if (ZG.toSpawn > 0) { ZG.spawnT -= dt; if (ZG.spawnT <= 0) { ZG.spawnT = 0.35; if (spawnWaveZombie()) ZG.toSpawn--; } }
   else if (alive === 0) {
-    const bonus = 100 * ZG.wave; ZG.score += bonus;
-    bigMsg('QUA ĐỢT ' + ZG.wave, 'Thưởng ' + bonus + ' điểm · đợt sau đông hơn', 'zom', 2.6);
+    const bonus = 100 * ZG.wave, cash = 20000 * ZG.wave; ZG.score += bonus; G.money += cash;
+    if (ZG.wave >= ZEV_WAVES && !CHEAT.endless) { zevEnd('win'); return; }
+    bigMsg('QUA ĐỢT ' + ZG.wave + zevGoal(), 'Thưởng ' + fmtMoney(cash) + ' · đợt sau đông hơn', 'zom', 2.6);
     sfxSuccess();
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
@@ -643,12 +644,6 @@ function saveZBest() {
   ZG.newBest = ZG.score > 0 && ZG.score > ZG.best.score;
   if (ZG.newBest) ZG.best = { score: ZG.score, wave: ZG.wave, kills: ZG.kills };
   try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
-}
-function zombieOver() {
-  G.over = 'zdead'; G.overT = 2.8;
-  saveZBest();
-  bigMsg('BỊ CẮN RỒI!', 'Gục ở đợt ' + Math.max(1, ZG.wave) + ' với ' + fmtInt(ZG.score) + ' điểm', 'bad', 2.6);
-  sfxFail(); document.getElementById('game').classList.add('gray');
 }
 function blastCombat(x, y, v) {
   for (const z of zombies) {

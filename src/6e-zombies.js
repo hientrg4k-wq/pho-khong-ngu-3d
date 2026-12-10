@@ -9,7 +9,34 @@ const NZ = { enabled: true, nextT: 30, dawnSaid: false, nightSaid: false };
 try { if (localStorage.getItem('pkn-nz') === '0') NZ.enabled = false; } catch (e) { /* storage unavailable */ }
 // night: 19:00 to 5:00 on the game clock (minutes)
 const isNightClock = () => G.clock >= 19 * 60 || G.clock < 5 * 60;
-function zombiesAllowed() { return ZG.on || (G.mode !== 'zombie' && NZ.enabled && isNightClock()); }
+function zombiesAllowed() { return ZG.on || (NZ.enabled && isNightClock()); }
+/* Zombie Night is an event inside the normal game: money, gang, garage and weapons are kept.
+   Survive ZEV_WAVES waves for a big reward; dying or stopping just ends the event. */
+const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
+function zevStart() {
+  if (ZG.on || !P.active) return;
+  if (G.mission) endMission(false, '', 0, true);
+  if (P.jack) P.jack = null;
+  startZombieNight();
+  document.body.classList.add('zmode');
+  updateZevLabel();
+}
+function zevEnd(kind) {
+  if (!ZG.on) return;
+  const waves = kind === 'win' ? ZG.wave : Math.max(0, ZG.wave - 1);
+  saveZBest();
+  stopZombieNight();
+  document.body.classList.remove('zmode');
+  if (kind === 'win') {
+    G.money += ZEV_PRIZE;
+    bigMsg('SỐNG SÓT ĐÊM ZOMBIE', 'Qua ' + waves + ' đợt · thưởng ' + fmtMoney(ZEV_PRIZE), 'good', 3.6);
+    sfxSuccess();
+  } else if (kind === 'dead') toast('Đêm Zombie kết thúc · anh trụ được ' + waves + ' đợt', 4);
+  else toast('Đã dừng Đêm Zombie · trụ được ' + waves + ' đợt', 3);
+  updateZevLabel();
+}
+function zevGoal() { return CHEAT.endless ? '' : '/' + ZEV_WAVES; }
+function updateZevLabel() { const b = document.getElementById('pZomEv'); if (b) b.textContent = ZG.on ? 'KẾT THÚC ĐÊM ZOMBIE' : 'BẮT ĐẦU ĐÊM ZOMBIE'; }
 function setNightZombies(on) {
   NZ.enabled = on;
   try { localStorage.setItem('pkn-nz', on ? '1' : '0'); } catch (e) { /* ignore */ }
@@ -22,7 +49,7 @@ function zombieHear(x, y, r) {
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, x, y) < r * r) { z.heardT = 9; z.hx = x + rr(-30, 30); z.hy = y + rr(-30, 30); z.tgtT = Math.min(z.tgtT, 0.2); }
 }
 function nightZombiesUpdate(dt) {
-  if (G.mode === 'zombie' || ZG.on || G.state !== 'play' || !P.active) return;
+  if (ZG.on || G.state !== 'play' || !P.active) return;
   const night = isNightClock();
   if (!night || !NZ.enabled) {
     // daylight: the ones still out burn up

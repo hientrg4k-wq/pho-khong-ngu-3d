@@ -174,7 +174,7 @@ function netEmote(k) {
 }
 function netShot(ang, wi) { NET.shN++; NET.shA = Math.round(ang * 100) / 100; NET.shW = wi; }
 function netHit(peer, dmg) {
-  if (!NET.room || !peer || G.mode === 'zombie' || !(dmg > 0)) return;
+  if (!NET.room || !peer || ZG.on || !(dmg > 0)) return;
   const last = NET.hits[NET.hits.length - 1];
   if (last && !last.sent && last.peer === peer) { last.dmg = Math.min(40, last.dmg + dmg); return; }
   NET.hits.push({ seq: ++NET.hitN, peer, dmg: Math.min(40, dmg), t: performance.now(), sent: false });
