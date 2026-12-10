@@ -194,6 +194,16 @@ Bấm **V** (điện thoại: nút máy ảnh) đến khi hiện **"Góc nhìn: 
 
 ## Thời tiết
 
-- Khoảng một nửa số đêm trời sẽ mưa. Mưa to thì có sấm chớp.
+Thời tiết tự thay đổi khoảng mỗi 3 giờ trong game, và có thông báo khi trời đổi:
+
+| Kiểu | Như thế nào |
+| --- | --- |
+| **Quang đãng** | Nắng, bóng đổ rõ |
+| **Âm u** | Trời xám, nắng yếu, bóng mờ |
+| **Mưa phùn** | Mưa nhỏ, hạt ngắn, hơi mù |
+| **Mưa rào** | Mưa to, đường ướt, thỉnh thoảng có sấm |
+| **Giông bão** | Mưa xiên theo gió giật, sấm chớp liên tục, tiếng gió rít |
+| **Sương mù** | Chỉ có vào sáng sớm, nhìn được rất gần |
+
 - Đường ướt bóng loáng, phản chiếu đèn đường và đèn xe. **Đường ướt thì xe trơn hơn**, phanh và vào cua cẩn thận. Tạnh mưa rồi đường còn ướt thêm một lúc.
-- Vào **P** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (mưa theo đêm), **LUÔN MƯA** hoặc **KHÔ RÁO**.
+- Vào **P** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (tự thay đổi) hoặc giữ cố định một kiểu.
