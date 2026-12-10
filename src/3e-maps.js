@@ -76,7 +76,8 @@ function drawMini() {
   if (!G.mission && !zm) for (const ct2 of CONTACTS) { let [bx, by] = pos(ct2.x, ct2.y); bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); glyph(c, ct2.id, bx, by, 0.62 * u); }
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
-  if (zm) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
+  for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
+  if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
   for (const s of soldiers) if (s.state !== 'down') blip(s.x, s.y, '#b9c46b', 1.9, false);

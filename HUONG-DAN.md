@@ -40,6 +40,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **H** | Bóp còi |
 | **R** | Đổi đài radio |
 | **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
+| **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 
 ### Đánh nhau
 
@@ -80,6 +81,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Game tự ngắm vào mục tiêu gần nhất. Vừa giữ vừa vuốt để xoay hướng bắn |
 | **ĐỔI** | Đổi vũ khí |
 | **NHẢY** | Nhảy lên |
+| **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie) |
 | **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo |
 | **DRIFT** | Phanh tay khi lái xe |
 | **NITRO** | Giữ để tăng tốc |
@@ -168,6 +170,13 @@ Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. 
 - Các dáng xe trên phố:
   - **Xe thể thao**: có hai dáng, **siêu xe** thấp dáng nêm có cánh gió và **xe GT** mui dài. Cả hai chạy nhanh như nhau.
   - **Xe máy**: có **xe số**, **xe tay ga thể thao** và **xe tay ga cao cấp** bánh lớn, yên cao.
+- **Hỏng từng phần**: đâm đầu xe thì nắp ca-pô móp, bốc hơi, đèn pha chập chờn rồi tắt, xe chạy chậm đi. Đâm đuôi thì vỡ đèn hậu. Đâm mạnh quá thì **rơi cản** xuống đường. Kính trước bị nứt.
+- **Gara** (ở các tiệm sơn, biểu tượng bình xịt trên bản đồ): lái xe chậm vào vòng hồng, hoặc đi bộ vào, để mở gara.
+  - **Sơn lại** (15.000₫, đổi màu thì cảnh sát mất dấu) và **đổi mâm** bánh xe.
+  - **Sửa xe** như mới (20.000₫).
+  - **Nâng cấp**: động cơ (3 cấp, nhanh hơn), lốp (3 cấp, bám đường hơn), nitro (2 cấp, đầy và nạp nhanh hơn).
+  - **Cất xe**: giữ tối đa 3 xe, lần sau ghé gara nào cũng lấy ra được. Xe cất được lưu cùng game.
+- **Đua xe đêm**: có 3 đường đua (Vòng Bờ Sông, Vòng Phố Đêm, Vòng Xuyên Thành), mỗi lần nhận việc là một đường khác. Game nhớ **kỷ lục** của từng đường. Lần sau đua lại sẽ có **xe bóng mờ** chạy theo đúng đường kỷ lục của anh, và mỗi điểm kiểm tra hiện anh nhanh (−) hay chậm (+) hơn kỷ lục bao nhiêu giây.
 
 ## Thế giới
 
@@ -206,6 +215,13 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
 - Đứng sát họ thì bị hỏi "Nhìn gì?". **Chĩa súng** vào họ thì bị cảnh cáo, chĩa lâu quá hoặc **bắn, đánh, tông xe** vào một người thì cả băng quay sang đánh anh (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
 
+## Zombie ban đêm
+
+- Ban ngày (5 giờ sáng đến 7 giờ tối) **không có zombie**. Trời sáng thì zombie còn sót lại cháy rụi.
+- Ban đêm thỉnh thoảng có một nhóm 4–8 zombie xuất hiện ở xa. Hạ một con được 5.000₫ (con to được 20.000₫).
+- **Tiếng súng** làm zombie ở xa kéo tới, nên bắn ít thì đỡ bị bao vây.
+- Không muốn gặp zombie thì vào **P → ZOMBIE BAN ĐÊM** để tắt (bấm lại để bật).
+
 ## Đêm Zombie
 
 - Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước.
@@ -213,6 +229,8 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Hết đạn thì theo mũi tên đi nhặt súng, hoặc ghé kho vũ khí.
 - Mỗi đợt có **lính tiếp viện** từ căn cứ quân đội tới giúp.
 - Nhảy (X) để né zombie cắn.
+- Thỉnh thoảng có **thùng tiếp tế** thả dù xuống (xem bản đồ): trong có đạn, một khẩu súng, máu, áo giáp và thêm 1 rào chắn.
+- Bấm **B** (nút **RÀO** trên điện thoại) để dựng **rào chắn** trước mặt. Mỗi đợt được 3 cái. Zombie phải đập rào mới qua được; xe chạy nhanh thì húc đổ rào.
 
 ## Chơi online
 

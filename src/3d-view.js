@@ -399,7 +399,7 @@ function render() {
   drawLit(CH3.glob.land, DETO);
   drawLit(CH3.glob.water, { water: true });
   // moving things
-  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
   for (const k in PM) { if (k === 'gun' || k === 'blade' || k === 'face') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);

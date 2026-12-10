@@ -44,6 +44,7 @@
     <button class="tb" id="bAct" aria-label="Lên hoặc xuống xe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.2M9.9 11.4 3.8 9.9M14.1 11.4l6.1-1.5"/></svg>XE</button>
     <button class="tb" id="bWeap" aria-label="Đổi vũ khí" hidden><svg viewBox="0 0 24 24"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></svg>ĐỔI</button>
     <button class="tb" id="bJump" aria-label="Nhảy"><svg viewBox="0 0 24 24"><path d="M12 20V6M6.5 11.5 12 6l5.5 5.5"/></svg>NHẢY</button>
+    <button class="tb" id="bBar" aria-label="Dựng rào chắn"><svg viewBox="0 0 24 24"><path d="M4 6v13M12 6v13M20 6v13M3 9h18M3 15h18"/></svg>RÀO</button>
     <button class="tb" id="bTeam" aria-label="Rủ làm đồng đội hoặc ra lệnh cho đội"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19c.6-3.4 2.7-5 5.5-5s4.9 1.6 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.6 1.3 4 4"/></svg>ĐỘI</button>
     <button class="tb" id="bFire" aria-label="Tấn công"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg><span id="fireL">ĐẤM</span></button>
     <button class="tb" id="bNitro" aria-label="Nitro"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>NITRO</button>
@@ -109,6 +110,7 @@
     <button class="btn ghost" id="pWeather">THỜI TIẾT: TỰ ĐỘNG</button>
     <button class="btn ghost" id="pAssist">HỖ TRỢ LÁI: CÂN BẰNG</button>
     <button class="btn ghost" id="pFps">KHUNG HÌNH: CÂN BẰNG</button>
+    <button class="btn ghost" id="pZombie" aria-pressed="true">ZOMBIE BAN ĐÊM: BẬT</button>
     <p class="gpu" id="pGpu"></p>
     <button class="btn ghost" id="pTeam" hidden>GIẢI TÁN ĐỒNG ĐỘI</button>
     <button class="btn ghost" id="pHelp">CÁCH CHƠI</button>
@@ -148,6 +150,27 @@
     </div>
     <p id="zoBest"></p>
     <div class="cta"><button class="btn zom" id="zoAgain">CHƠI LẠI</button><button class="btn ghost" id="zoQuit">VỀ MÀN HÌNH CHÍNH</button></div>
+  </div>
+</section>
+
+<section id="garage" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">GARA ĐỘ XE</div>
+    <h2 id="gName"></h2>
+    <p id="gInfo"></p>
+    <div class="gsec" id="gCarBox">
+      <h3>MÀU SƠN · 15.000₫ <small>(đổi màu cũng làm cảnh sát mất dấu)</small></h3>
+      <div class="swatches" id="gColors"></div>
+      <h3 id="gRimH">MÂM XE · 10.000₫</h3>
+      <div class="swatches" id="gRims"></div>
+      <button class="btn ghost" id="gFix"></button>
+      <button class="btn ghost" id="gEng"></button>
+      <button class="btn ghost" id="gGrip"></button>
+      <button class="btn ghost" id="gNitro"></button>
+      <button class="btn ghost" id="gStore"></button>
+    </div>
+    <div class="gsec" id="gStoredBox"><h3>XE CẤT TRONG GARA</h3><div id="gStored" class="menu"></div></div>
+    <button class="btn" id="gLeave">RỜI GARA</button>
   </div>
 </section>
 

@@ -165,7 +165,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#zover,#nogl{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#zover,#nogl,#garage{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #zover{background:rgba(4,12,6,.6)}
 #zover .who,#zover .stats b{color:var(--zom)}
 #zoBest{font-weight:600}
@@ -177,6 +177,16 @@ button{font:inherit;color:inherit}
 .pay{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px dashed rgba(255,255,255,.16);padding-top:10px;margin-bottom:16px;font-size:13px;color:var(--muted)}
 .pay b{font:400 14px/1.2 var(--font-sign);color:var(--amber);text-align:right}
 .menu{display:grid;gap:10px}
+body:not(.zmode) #bBar{display:none}
+#garage{background:rgba(6,8,16,.55)}
+#garage p{margin:0}
+.gsec{display:grid;gap:8px}
+.gsec h3{font:400 12px/1.2 var(--font-sign);color:var(--amber);letter-spacing:.06em;margin:6px 0 0}
+.gsec h3 small{font:400 11px/1.2 var(--font-ui);color:var(--muted);letter-spacing:0}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--amber)}
+.sw:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .menu .gpu{margin:-4px 0 0;font-size:11px;line-height:1.4;color:#a9a497;text-align:center;overflow-wrap:anywhere}
 .menu .gpu:empty{display:none}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 6px}

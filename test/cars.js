@@ -1,0 +1,87 @@
+// Cars: damage by part (front, rear, sides: dents, cracked glass, lights out, a bumper that
+// falls off, less power), the tuning garage (paint, wheels, engine, tyres, nitro, repairs,
+// keeping cars), and the night race's records with a ghost of the best run.
+// Run: npm run build && node test/cars.js
+const { openGame, checker } = require('./lib');
+
+(async () => {
+  const c = checker('cars');
+  const g = await openGame({ width: 960, height: 540 });
+  const r = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    const clear = R => { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car && dist(vehicles[k].x, vehicles[k].y, P.x, P.y) < R) removeVehicle(k); };
+    // damage by part: hits on the nose dent the front, then the bumper falls and the engine weakens
+    clear(400);
+    const v = makeVehicle('sedan', P.x + 80, P.y, 0, {});
+    const max0 = v.d.max;
+    onVehicleImpact(v, 220, v.x + v.d.L / 2, v.y, null);
+    res.front1 = v.dmgZ ? +v.dmgZ[0].toFixed(2) : 0;
+    res.otherZones = v.dmgZ ? v.dmgZ.slice(1).every(x => x === 0) : false;
+    for (let i = 0; i < 4; i++) onVehicleImpact(v, 240, v.x + v.d.L / 2, v.y + 2, null);
+    res.bumper = droppedParts.length;
+    res.weaker = v.d.max < max0 && VDEF.sedan.max === max0;
+    onVehicleImpact(v, 200, v.x, v.y + v.d.W / 2, null);
+    res.side = v.dmgZ[3] > 0;
+    render(); res.gl1 = gl.getError();
+    // the garage: drive into a paint shop
+    const z = paintZones[0];
+    P.car = null; P.x = z.x + 200; P.y = z.y; step(1);
+    v.x = z.x; v.y = z.y; v.sleep = false; P.x = v.x; P.y = v.y; enterCar(v); z.inside = false;
+    G.money = 1000000; G.garage = [];
+    paintUpdate();
+    res.opened = G.state === 'garage' && !$('garage').hidden;
+    $('gFix').click(); res.fixed = !v.dmgZ && v.hp === v.maxHp && v.d.max === max0;
+    $('gEng').click(); $('gEng').click(); $('gGrip').click(); $('gNitro').click();
+    res.tune = Object.assign({}, v.tune); res.faster = v.d.max > max0 && v.gripK > 1;
+    const swatch = $('gColors').children[5]; swatch.click(); res.color = v.color;
+    $('gRims').children[2].click(); res.rim = v.rim;
+    res.money = G.money;
+    // keep the car in the garage, then take it out again with its upgrades
+    $('gStore').click();
+    res.stored = G.garage.length === 1 && !P.car && !vehicles.includes(v);
+    save(); const sv = loadSave(); garageRestore(sv.gar); res.saved = G.garage.length === 1 && G.garage[0].tune.eng === 2;
+    garageRender(); $('gStored').children[0].click();
+    res.out = !!P.car && P.car.tune && P.car.tune.eng === 2 && P.car.color === res.color && P.car.d.max > max0;
+    $('gLeave').click(); res.closed = G.state === 'play';
+    render(); res.gl2 = gl.getError();
+    // race: each track is the same route every time; a finish sets a record kept as a ghost
+    exitCar(true); clear(2000);
+    localStorage.removeItem('pkn-race'); RACE.next = 0; RACE.best = [];
+    const contact = CONTACTS.find(x => x.id === 'dua');
+    const routeOf = () => { startMission(contact); const m = G.mission; const pts = m.cps.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(';'); const tr = m.track; endMission(false, '', 0, true); if (P.car) exitCar(true); return [tr, pts]; };
+    const a = routeOf(); RACE.next = 0; const b = routeOf(); RACE.next = 1; const d = routeOf();
+    res.sameRoute = a[0] === 0 && b[0] === 0 && a[1] === b[1];
+    res.otherRoute = d[0] === 1 && d[1] !== a[1];
+    RACE.next = 0; startMission(contact);
+    let m = G.mission; m.stage = 'race'; m.cd = 0; for (const rc of m.racers) rc.ai.hold = false;
+    for (let i = 0; i < 120; i++) step(1);
+    res.recording = m.rec.length >= 30;
+    m.raceT = 95.3; res.finish = raceFinish(m); res.best = RACE.best[0] && RACE.best[0].t;
+    endMission(false, '', 0, true); if (P.car) exitCar(true);
+    RACE.next = 0; startMission(contact); m = G.mission; m.stage = 'race';
+    res.ghost = !!m.ghost; m.raceT = 0.55; const gp = ghostPose(m);
+    res.ghostAt = !!gp && Number.isFinite(gp.x) && dist(gp.x, gp.y, m.ghost.g[15], m.ghost.g[16]) < 80;
+    render(); res.gl3 = gl.getError();
+    endMission(false, '', 0, true);
+    return res;
+  });
+  c.check('đâm đầu xe: chỉ phần trước bị hỏng', r.front1 > 0 && r.otherZones, { front: r.front1 });
+  c.check('đâm mạnh nhiều lần: rơi cản xuống đường, máy yếu đi', r.bumper >= 1 && r.weaker, { bumper: r.bumper, weaker: r.weaker });
+  c.check('đâm hông: hỏng bên hông', r.side);
+  c.check('lái vào tiệm sơn: mở GARA ĐỘ XE', r.opened);
+  c.check('sửa xe: hết hỏng, máy về như cũ', r.fixed);
+  c.check('nâng máy 2 cấp, lốp, nitro: xe nhanh và bám hơn', r.tune.eng === 2 && r.tune.grip === 1 && r.tune.nitro === 1 && r.faster, r.tune);
+  c.check('chọn màu sơn và màu mâm', r.color === '#f4a300' && r.rim === '#e0b13a', { color: r.color, rim: r.rim });
+  c.check('độ xe tốn tiền', r.money === 1000000 - 200000, { money: r.money });
+  c.check('cất xe vào gara và lưu lại', r.stored && r.saved);
+  c.check('lấy xe ra: còn nguyên màu và đồ độ', r.out);
+  c.check('rời gara thì chơi tiếp', r.closed);
+  c.check('mỗi đường đua luôn cùng một lộ trình, các đường khác nhau', r.sameRoute && r.otherRoute);
+  c.check('ghi lại đường chạy trong lúc đua', r.recording);
+  c.check('về đích lần đầu: lưu kỷ lục', r.best === 95.3, { finish: r.finish });
+  c.check('đua lại đường đó: có bóng ma chạy theo kỷ lục', r.ghost && r.ghostAt);
+  c.check('WebGL không lỗi', r.gl1 === 0 && r.gl2 === 0 && r.gl3 === 0, [r.gl1, r.gl2, r.gl3]);
+  c.done(g.errors);
+  await g.browser.close();
+})();

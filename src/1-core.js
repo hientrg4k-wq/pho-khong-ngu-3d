@@ -746,7 +746,7 @@ function playerVehStep(v, dt) {
   const surf = surfaceAt(v.x, v.y);
   if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
   v.surf = surf;
-  const tyre = surf.g * (1 - 0.2 * G.wet), aMax = h.g * A.grip * G0 * tyre;
+  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1), aMax = h.g * A.grip * G0 * tyre;
   // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
   const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
   const tipA = moto ? 1e9 : d.W * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
@@ -971,11 +971,44 @@ function collideVehicles() {
     }
   }
 }
+/* ---------------- damage by part ----------------
+   v.dmgZ = [front, rear, left, right], 0 (new) .. 1 (wrecked), from where the hits land.
+   Front: dents, cracked windscreen, headlights out, the bumper falls off, steam from the
+   bonnet and less power; rear: dents, tail lights out; sides: dents. The garage repairs it. */
+const droppedParts = [];
+function partDamage(v, px, py, dmg) {
+  if (v.type === 'moto' || v.dead && v.wreck) return;
+  const dx = px - v.x, dy = py - v.y, ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const lx = (dx * ca + dy * sa) / (v.d.L / 2), lz = (-dx * sa + dy * ca) / (v.d.W / 2);
+  const z = Math.abs(lx) * 0.85 > Math.abs(lz) ? (lx > 0 ? 0 : 1) : (lz < 0 ? 2 : 3);
+  const D = v.dmgZ || (v.dmgZ = [0, 0, 0, 0]);
+  const was = D[z]; D[z] = Math.min(1, D[z] + dmg / (v.maxHp * 0.32));
+  // the front bumper comes off once the nose is badly smashed
+  if (z <= 1 && was < 0.6 && D[z] >= 0.6) {
+    const back = z === 1 ? -1 : 1, bx = v.x + ca * v.d.L * 0.55 * back, by = v.y + sa * v.d.L * 0.55 * back;
+    if (droppedParts.length > 24) droppedParts.shift();
+    droppedParts.push({ x: bx, y: by, a: v.a + rr(-0.5, 0.5), w: v.d.W, col: v.color, t: G.t });
+    sparks(bx, by, 6);
+    if (v.driver === 'player') toast('Rơi cản ' + (z ? 'sau' : 'trước') + '! Ghé GARA để sửa');
+  }
+  if (z === 0 && was < 0.45 && D[0] >= 0.45 && v.driver === 'player') toast('Đầu xe hỏng: máy yếu đi, đèn pha chập chờn');
+  applyTune(v);
+}
+// tuning (garage) and damage decide the car's engine and grip: v.d becomes the car's own copy
+function applyTune(v) {
+  const base = VDEF[v.type], t = v.tune || {}, f = v.dmgZ ? v.dmgZ[0] : 0;
+  const eng = 1 + 0.08 * (t.eng || 0), acc = 1 + 0.12 * (t.eng || 0), loss = 1 - 0.22 * Math.max(0, f - 0.3);
+  if (!v.tune && !f) { v.d = base; v.gripK = 1; return; }
+  if (v.d === base) v.d = Object.assign({}, base);
+  v.d.max = base.max * eng * loss; v.d.acc = base.acc * acc * loss; v.d.grip = base.grip * (1 + 0.06 * (t.grip || 0));
+  v.gripK = 1 + 0.07 * (t.grip || 0);
+}
+function repairParts(v) { v.dmgZ = null; applyTune(v); }
 function onVehicleImpact(v, impact, px, py, other) {
   if (v.ghost) return;
   const ratio = other ? clamp(other.d.mass / v.d.mass, 0.5, 1.8) : 1;
   const dmg = (impact - 90) * 0.065 * ratio;
-  if (dmg > 0) damageVehicle(v, dmg, other);
+  if (dmg > 0) { damageVehicle(v, dmg, other); partDamage(v, px, py, dmg); }
   if (impact > 130) sparks(px, py, Math.min(12, impact / 45));
   if (!other && v.driver === 'player') sfxCrash(impact, px, py);
   if (v.sus) { const k = Math.min(1, impact / 400); v.sus.yv += 9 * k; v.sus.rv += (Math.random() - 0.5) * 2.4 * k; v.sus.pv += (Math.random() - 0.5) * 1.6 * k; }

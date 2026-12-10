@@ -209,6 +209,7 @@ function shoot(x, y, ang, w, owner, h) {
   sfxGun(w === WEAP.shotgun ? 'shotgun' : w === WEAP.smg ? 'smg' : w === WEAP.rifle ? 'rifle' : 'pistol', x, y);
   panicAround(x, y, 420);
   if (dist2(x, y, P.x, P.y) < 500 * 500) G.fightT = G.t + 8;   // keeps the action music going
+  zombieHear(x, y, w === WEAP.shotgun || w === WEAP.rifle ? 1100 : 850);
 }
 // a hit on a body: a spray of drops thrown away from the shooter and a splash on the ground
 function bleed(x, y, dx, dy, n, zomb) {
@@ -458,7 +459,7 @@ function officerUpdate(o, dt) {
 function zombieLook() { return { shirt: pick(['#5b6b4e', '#6b5b4e', '#4e5b6b', '#7a6a55', '#55606a', '#6a4e4e']), pants: pick(['#2f3a2a', '#3a2f2a', '#2a2f3a']), skin: pick(['#8fbf7a', '#9cc48a', '#7fae6a']), hair: '#2a2a1e' }; }
 function spawnZombie(x, y, kind) {
   const d = ZK[kind];
-  const z = { x, y, a: rr(0, TAU), vx: 0, vy: 0, kind, hp: d.hp, max: d.hp, spd: rr(d.spd[0], d.spd[1]), state: 'walk', tgt: null, tgtT: 0, atkCD: rr(0, 0.5), phase: Math.random() * 6, deadT: 0, stunT: 0, path: null, pathT: 0, pi: 0, direct: true, look: zombieLook(), wave: ZG.on };
+  const z = { x, y, a: rr(0, TAU), vx: 0, vy: 0, kind, hp: d.hp, max: d.hp, spd: rr(d.spd[0], d.spd[1]), state: 'walk', tgt: null, tgtT: 0, atkCD: rr(0, 0.5), phase: Math.random() * 6, deadT: 0, stunT: 0, path: null, pathT: 0, pi: 0, direct: true, look: zombieLook(), born: G.t, heardT: 0, hx: 0, hy: 0, roam: !ZG.on, wave: ZG.on };
   zombies.push(z); return z;
 }
 function hurtZombie(z, dmg, dx, dy, byPlayer) {
@@ -472,7 +473,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     if (ZG.on && byPlayer) {
       ZG.kills++; const pts = ZK[z.kind].score; ZG.score += pts;
       floatText(z.x, z.y - 14, '+' + pts, '#9be36b');
-    }
+    } else if (!ZG.on && byPlayer) { const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
     if (ZG.on) { const r = Math.random(); if (r < 0.2) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
   }
 }
@@ -483,9 +484,12 @@ function zombieValidTarget(t) {
   return t.state !== 'down' && !t.infected && peds.indexOf(t) >= 0;
 }
 function pickZombieTarget(z) {
-  // the horde always knows where the player is; people close by are a tempting detour
+  // the horde knows where the player is when close, after hearing a shot, or once it has been
+  // hunting a while; a roamer of the night only goes for what it sees nearby. People close by
+  // are a tempting detour.
   let best = null, bd = 450;
-  if (P.active && !G.over) { bd = Math.min(450, dist(z.x, z.y, P.x, P.y) * 0.55); best = P; }
+  const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
+  if (P.active && !G.over && knows) { bd = Math.min(450, dp * 0.55); best = P; }
   for (const p of peds) { if (p.state === 'down' || p.infected || p.role === 'customer') continue; const d = dist(z.x, z.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
   const a = zombieAllyTarget(z, bd); if (a) best = a.t;
   return best;
@@ -501,7 +505,7 @@ function zombieAttack(z, t) {
   } else {
     sfxBite(t.x, t.y);
     knockPed(t, null, Math.cos(z.a), Math.sin(z.a), 40);
-    if (zombies.length < 60) { t.downT = 99; t.infected = 2.4; } else t.downT = rr(4, 6);
+    if (zombies.length < (ZG.on ? 60 : 22)) { t.downT = 99; t.infected = 2.4; } else t.downT = rr(4, 6);
     t.cross = null;
     panicAround(t.x, t.y, 260);
   }
@@ -519,7 +523,13 @@ function zombieUpdate(z, dt) {
   z.atkCD -= dt; z.tgtT -= dt;
   if (z.tgtT <= 0 || !zombieValidTarget(z.tgt)) { z.tgtT = 0.5; z.tgt = pickZombieTarget(z); }
   const t = z.tgt;
-  if (!t) { navigate(z, z.x + Math.cos(z.a) * 60, z.y + Math.sin(z.a) * 60, z.spd * 0.4, dt); if (Math.random() < dt * 0.5) z.a += rr(-1.2, 1.2); return; }
+  if (z.heardT > 0) z.heardT -= dt;
+  if (!t) {
+    // nothing in sight: shuffle toward the last gunshot heard, or wander
+    if (z.heardT > 0 && dist2(z.x, z.y, z.hx, z.hy) > 40 * 40) navigate(z, z.hx, z.hy, z.spd * 0.8, dt);
+    else { navigate(z, z.x + Math.cos(z.a) * 60, z.y + Math.sin(z.a) * 60, z.spd * 0.4, dt); if (Math.random() < dt * 0.5) z.a += rr(-1.2, 1.2); }
+    return;
+  }
   const tx = t === P && P.car ? P.car.x : t.x, ty = t === P && P.car ? P.car.y : t.y, d = dist(z.x, z.y, tx, ty);
   const reach = (t === P && P.car ? P.car.d.L / 2 + 4 : 10) + ZK[z.kind].r;
   if (d < reach) {
@@ -532,7 +542,7 @@ function zombiesUpdate(dt) {
   for (let k = zombies.length - 1; k >= 0; k--) {
     const z = zombies[k];
     zombieUpdate(z, dt);
-    if (z.remove || (z.state !== 'dead' && !ZG.on)) zombies.splice(k, 1);
+    if (z.remove || (z.state !== 'dead' && !zombiesAllowed())) zombies.splice(k, 1);
   }
   const n = zombies.length;
   for (let a = 0; a < n; a++) { const A = zombies[a]; if (A.state === 'dead') continue; for (let b = a + 1; b < n; b++) { const B = zombies[b]; if (B.state !== 'dead') separate(A, B, ZK[A.kind].r + ZK[B.kind].r - 2); } }
@@ -555,7 +565,7 @@ function startZombieNight() {
   toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Súng bắn theo hướng nhân vật · chuột phải ngắm, chuột trái hoặc Space bắn, Q đổi súng', 4.5);
 }
 function stopZombieNight() {
-  ZG.on = false; G.clockLock = null; zombies.length = 0;
+  ZG.on = false; G.clockLock = null; zombies.length = 0; zombieExtrasClear();
   for (let k = ITEMS.length - 1; k >= 0; k--) if (ITEMS[k].drop) ITEMS.splice(k, 1);
   for (let k = peds.length - 1; k >= 0; k--) if (peds[k].infected) peds.splice(k, 1);
 }
@@ -580,19 +590,24 @@ function spawnWaveZombie() {
   }
   return false;
 }
-function zombieModeUpdate(dt) {
-  if (!ZG.on) return;
+// people bitten turn into zombies; people near zombies run (Zombie Night and the night outbreaks)
+function zombieCrowdUpdate(dt) {
   for (let k = peds.length - 1; k >= 0; k--) {
     const p = peds[k];
     if (!(p.infected > 0)) continue;
     p.infected -= dt;
-    if (p.infected <= 0) { const z = spawnZombie(p.x, p.y, 'walker'); z.look = { shirt: p.look.shirt, pants: p.look.pants, skin: '#8fbf7a', hair: p.look.hair }; z.state = 'stun'; z.stunT = 0.8; peds.splice(k, 1); ZG.turned++; }
+    if (p.infected <= 0) { const z = spawnZombie(p.x, p.y, 'walker'); z.look = { shirt: p.look.shirt, pants: p.look.pants, skin: '#8fbf7a', hair: p.look.hair }; z.state = 'stun'; z.stunT = 0.8; z.roam = !ZG.on; peds.splice(k, 1); if (ZG.on) ZG.turned++; }
   }
   ZG.panicT -= dt;
   if (ZG.panicT <= 0) {
     ZG.panicT = 0.3;
     for (const p of peds) { if (p.state !== 'walk' && p.state !== 'cross') continue; for (const z of zombies) if (z.state !== 'dead' && dist2(p.x, p.y, z.x, z.y) < 140 * 140) { p.state = 'run'; p.runT = rr(2.5, 4); p.fx = z.x; p.fy = z.y; p.panicT = 4; p.cross = null; pedFright(p, z.x, z.y); break; } }
   }
+}
+function zombieModeUpdate(dt) {
+  if (!ZG.on) return;
+  zombieCrowdUpdate(dt);
+  zombieWaveExtras(dt);
   if (G.over) return;
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
   if (ZG.breakT > 0) { ZG.breakT -= dt; if (ZG.breakT <= 0) startWave(); }
@@ -643,6 +658,9 @@ function combatWorldUpdate(dt) {
   officersUpdate(dt);
   zombiesUpdate(dt);
   zombieModeUpdate(dt);
+  nightZombiesUpdate(dt);
+  if (ZG.on) dropsUpdate(dt);
+  barsUpdate(dt);
   itemsUpdate(dt);
   alliesUpdate(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { tracers[k].life -= dt; if (tracers[k].life <= 0) tracers.splice(k, 1); }
@@ -659,6 +677,7 @@ function drawCombatBodies3() {
     person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (z.kind === 'tank' ? 0.06 : 0.12), zk: z.kind, zv: z.zv });
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
+  drawZombieExtras3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
     person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });

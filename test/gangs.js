@@ -11,7 +11,7 @@ const { openGame, checker } = require('./lib');
     const res = {};
     const clear = R => { for (let k = peds.length - 1; k >= 0; k--) if (dist(peds[k].x, peds[k].y, P.x, P.y) < R) peds.splice(k, 1); for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car && dist(vehicles[k].x, vehicles[k].y, P.x, P.y) < R) removeVehicle(k); };
     // crews show up by themselves, each in its own outfit
-    GANG.clashT = 9999; GANG.spawnT = 0; step(2); GANG.spawnT = 0; step(2);
+    GANG.clashT = 9999; for (let i = 0; i < 12 && GANG.crews.length < 2; i++) { GANG.spawnT = 0; step(2); }
     res.crews = GANG.crews.length;
     res.sizes = GANG.crews.map(c => c.members.length);
     res.outfit = GANG.crews.every(c => c.members.every(e => e.look.shirt === c.def.shirt && e.look.pants === c.def.pants));

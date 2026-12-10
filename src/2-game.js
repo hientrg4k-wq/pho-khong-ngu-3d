@@ -15,7 +15,7 @@ function clockFromWall(ms) {
   for (const [start, len, sp] of segs) { const d = len / sp; if (t < d) return (start + t * sp) % 1440; t -= d; }
   return 20 * 60;
 }
-const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, cloud: 0, fog: 0, wind: 0, gust: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
+const G = { state: 'title', mode: null, garage: [], t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, cloud: 0, fog: 0, wind: 0, gust: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
 const P = { x: 0, y: 0, a: 0, vx: 0, vy: 0, hp: 100, nitro: 1, boostOn: false, car: null, downT: 0, phase: 0, active: false, lastCar: null, hurtT: 0, look: { shirt: '#d7263d', pants: '#1d2533', skin: '#e2b48c', hair: '#141110', hat: false } };
 const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 // graphics level: picked automatically from the GPU (3a-gl.js), or by the player in the pause menu.
@@ -249,11 +249,11 @@ function playerUpdate(dt) {
     // nitro: hold Shift (or NITRO) with the gas on; it refills slowly, faster while drifting
     v.boost = !!c.boost && v.throttle > 0.2 && P.nitro > 0.02 && !v.dead;
     if (v.boost) {
-      P.nitro = Math.max(0, P.nitro - dt / 3.2);
+      P.nitro = Math.max(0, P.nitro - dt / (3.2 * (1 + 0.4 * ((v.tune && v.tune.nitro) || 0))));
       const ca = Math.cos(v.a), sa = Math.sin(v.a), bx = v.x - ca * v.d.L * 0.5, by = v.y - sa * v.d.L * 0.5;
       for (let i = 0; i < 2; i++) addPart('flame', bx + rr(-1.5, 1.5), by + rr(-1.5, 1.5), v.vx - ca * rr(60, 110), v.vy - sa * rr(60, 110), rr(0.1, 0.18), rr(1.8, 2.8));
       if (!P.boostOn) camShake(3);
-    } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06));
+    } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06) * (1 + 0.35 * ((v.tune && v.tune.nitro) || 0)));
     P.boostOn = v.boost;
     exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
@@ -605,6 +605,8 @@ function vehiclesAfter(dt) {
       v.smokeT -= dt;
       if (v.smokeT <= 0) { v.smokeT = 0.12; smoke(v.x + Math.cos(v.a) * v.d.L * 0.35, v.y + Math.sin(v.a) * v.d.L * 0.35, v.hp < v.maxHp * 0.2, false); }
     } else if (v.wreck && v.type !== 'moto' && Math.random() < 0.04) smoke(v.x, v.y, true, false);
+    // a smashed nose steams from under the bonnet
+    if (v.dmgZ && v.dmgZ[0] > 0.55 && !v.dead && Math.random() < dt * 6 && inView(v.x, v.y, 60)) { const ca = Math.cos(v.a), sa = Math.sin(v.a); addPart('smoke', v.x + ca * v.d.L * 0.38 + rr(-3, 3), v.y + sa * v.d.L * 0.38 + rr(-3, 3), v.vx * 0.5 + rr(-8, 8), v.vy * 0.5 + rr(-8, 8), rr(0.7, 1.2), rr(3, 5), { g: 215, grow: 10, h: 8, vh: 14 }); }
     if (v.spot && dist2(v.x, v.y, v.spot.x, v.spot.y) > 900) { v.spot.v = null; v.spot.cool = 60; v.spot = null; v.role = 'loose'; }
     if (!v.driver && !v.dead && !v.mission && !(v.upside && !v.wreck) && v.speed < 2 && v !== P.lastCar) { v.restT = (v.restT || 0) + dt; if (v.restT > 1.5) { v.sleep = true; v.vx = v.vy = v.w = 0; v.restT = 0; } } else v.restT = 0;
   }
@@ -791,7 +793,8 @@ function mDuaStart(m) {
   pc.hp = pc.maxHp = 150;
   P.x = pc.x; P.y = pc.y; enterCar(pc); pc.mission = true;
   cam.x = pc.x; cam.y = pc.y;
-  const route = raceRoute(n0, nb);
+  const route = raceRoute(n0, nb, raceRand());
+  raceBegin(m);
   m.cps = [];
   for (let k = 4; k < route.length - 1; k += 4) m.cps.push({ x: nodes[route[k]].x, y: nodes[route[k]].y });
   const fin = nodes[route[route.length - 1]]; m.cps.push({ x: fin.x, y: fin.y });
@@ -812,7 +815,7 @@ function mDuaUpdate(m, dt) {
     m.cd -= dt; const n = Math.ceil(m.cd - 0.6);
     if (n !== m.lastN) { m.lastN = n; if (n > 0) { bigMsg(String(n), '', 'good', 0.8); sfxBeep(false); } else { bigMsg('ĐUA!', '', 'good', 0.9); sfxBeep(true); } }
     if (m.cd <= 0.6) { m.stage = 'race'; for (const r of m.racers) r.ai.hold = false; }
-    m.sub = 'MỐC 0/' + m.cps.length + ' · HẠNG 1/4';
+    m.sub = RACE_TRACKS[m.track].name.toUpperCase() + ' · MỐC 0/' + m.cps.length + raceSub(m);
     return;
   }
   for (const r of m.racers) {
@@ -821,19 +824,20 @@ function mDuaUpdate(m, dt) {
     if (cp && dist(r.x, r.y, cp.x, cp.y) < 100) { r.ai.cp++; if (r.ai.cp >= m.cps.length) { r.ai.done = true; r.ai.finished = true; m.finishers++; if (m.finishT < 0) m.finishT = G.t; } }
   }
   const cp = m.cps[m.pcp], v = P.car;
+  raceTick(m, dt);
   if (cp && v && v.mission && dist(P.x, P.y, cp.x, cp.y) < 85) {
-    m.pcp++; sfxBeep(true);
+    m.pcp++; sfxBeep(true); raceSplit(m);
     if (m.pcp >= m.cps.length) {
-      const rank = 1 + m.finishers;
-      if (rank === 1) return endMission(true, 'Về nhất! Bé Na phục sát đất', 450000);
-      if (rank === 2) return endMission(true, 'Về nhì, vẫn có tiền cược', 150000);
-      return endMission(false, 'Về hạng ' + rank + ', thua cược rồi');
+      const rank = 1 + m.finishers, rec = raceFinish(m);
+      if (rank === 1) return endMission(true, 'Về nhất! ' + rec, 450000);
+      if (rank === 2) return endMission(true, 'Về nhì · ' + rec, 150000);
+      return endMission(false, 'Về hạng ' + rank + ' · ' + rec);
     }
   }
   const prog = (i, x, y) => i * 1e5 - (m.cps[i] ? dist(x, y, m.cps[i].x, m.cps[i].y) : 0);
   const me = prog(m.pcp, P.x, P.y);
   let rank = 1; for (const r of m.racers) { if (!r.ai) continue; if (r.ai.done || prog(r.ai.cp, r.x, r.y) > me) rank++; }
-  m.sub = 'MỐC ' + m.pcp + '/' + m.cps.length + ' · HẠNG ' + rank + '/4';
+  m.sub = 'MỐC ' + m.pcp + '/' + m.cps.length + ' · HẠNG ' + rank + '/4' + raceSub(m);
   if (!v || !v.mission) { m.offT = (m.offT || 0) + dt; m.obj = 'Quay lại <b>xe đua</b>!'; if (m.offT > 12) return endMission(false, 'Bỏ cuộc giữa đường đua'); }
   else { m.offT = 0; m.obj = 'Về nhất qua <b>' + m.cps.length + ' cột mốc</b>'; if (v.dead) return endMission(false, 'Xe đua hỏng nặng'); }
   if (m.finishT > 0 && G.t - m.finishT > 45) endMission(false, 'Đối thủ về đích từ lâu rồi');
@@ -905,10 +909,11 @@ function contactsUpdate() {
     } else if (d > 80) c.inside = false;
   }
 }
+// the paint shops are tuning garages: driving (or walking) in opens the garage screen (6d-cars.js)
 function paintUpdate() {
   for (const z of paintZones) {
     const d = dist(P.x, P.y, z.x, z.y);
-    if (P.car && d < z.r) { if (!z.inside) { z.inside = true; doPaint(P.car); } }
+    if (d < z.r && (!P.car || P.car.speed < 160) && P.downT <= 0) { if (!z.inside) { z.inside = true; if (!P.car || !P.car.mission) openGarage(z); } }
     else if (d > z.r + 30) z.inside = false;
   }
 }
@@ -954,7 +959,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData() })); } catch (e) { /* storage unavailable */ } }
+function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData() })); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */

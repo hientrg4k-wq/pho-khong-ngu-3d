@@ -308,6 +308,53 @@ function buildBus(C, d) {
   for (const x of [hl - 15, -hl + 16]) { wheelArch(P, T, x, 4.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 4.8, s * (hw - 1.3), 4.8, 3.4, 12, C.tire, C.hub); }
   return { P, T, LF, LR };
 }
+/* ---------- damage meshes (see partDamage in 1-core.js) ----------
+   crumpleGeo: the body panels of one zone (0 front, 1 rear, 2 left, 3 right) copied and
+   pushed in and out by a bumpy noise with flat, creased faces; drawn over the body they
+   read as dents. crackGeo: a star of cracks over the windscreen. */
+function dentNoise(x, y, z) { return hash3(Math.round(x * 1.4) + 500, Math.round(y * 1.4) + 500, Math.round(z * 1.4) + 500) / 4294967296; }
+function crumpleGeo(src, zone, seed) {
+  const g = new Geo(), Pp = src.P, N = src.N, I = src.I;
+  const hl = Math.max(-src.min[0], src.max[0]), hw = Math.max(-src.min[2], src.max[2]);
+  const inZone = (x, z) => zone === 0 ? x > hl * 0.6 : zone === 1 ? x < -hl * 0.6 : zone === 2 ? z < -hw * 0.5 && Math.abs(x) < hl * 0.72 : z > hw * 0.5 && Math.abs(x) < hl * 0.72;
+  const pos = k => { const n = [N[k * 4] / 127, N[k * 4 + 1] / 127, N[k * 4 + 2] / 127], x = Pp[k * 3], y = Pp[k * 3 + 1], z = Pp[k * 3 + 2], d = (dentNoise(x + seed, y, z) - 0.3) * 1.1; return [x + n[0] * d, y + n[1] * d * 0.5, z + n[2] * d]; };
+  for (let t = 0; t < src.ic; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2];
+    const cx = (Pp[a * 3] + Pp[b * 3] + Pp[c * 3]) / 3, cz = (Pp[a * 3 + 2] + Pp[b * 3 + 2] + Pp[c * 3 + 2]) / 3, cy = (Pp[a * 3 + 1] + Pp[b * 3 + 1] + Pp[c * 3 + 1]) / 3;
+    if (!inZone(cx, cz) || cy < 1) continue;
+    const A = pos(a), B = pos(b), C = pos(c);
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const k = 0.72 + dentNoise(cx * 3, cy * 3, cz * 3) * 0.28, col = [k, k, k];
+    g.grow(3, 3); const i0 = g.v(A[0], A[1], A[2], [nx, ny, nz], col); g.v(B[0], B[1], B[2], [nx, ny, nz], col); g.v(C[0], C[1], C[2], [nx, ny, nz], col);
+    g.I[g.ic++] = i0; g.I[g.ic++] = i0 + 1; g.I[g.ic++] = i0 + 2;
+  }
+  return g;
+}
+function crackGeo(src, glass) {
+  const g = new Geo(), Pp = src.P, N = src.N, I = src.I, Cc = src.C, gc = [Math.floor(glass[0] * 255), Math.floor(glass[1] * 255), Math.floor(glass[2] * 255)];
+  // the windscreen: glass triangles at the front that face forward
+  let sx = 0, sy = 0, sz = 0, nx = 0, ny = 0, nz = 0, n = 0; const pts = [];
+  for (let t = 0; t < src.ic; t += 3) {
+    const a = I[t];
+    if (Math.abs(Cc[a * 4] - gc[0]) > 1 || Math.abs(Cc[a * 4 + 1] - gc[1]) > 1 || Math.abs(Cc[a * 4 + 2] - gc[2]) > 1 || N[a * 4] / 127 < 0.3 || Pp[a * 3] < -2) continue;
+    for (const k of [a, I[t + 1], I[t + 2]]) { sx += Pp[k * 3]; sy += Pp[k * 3 + 1]; sz += Pp[k * 3 + 2]; nx += N[k * 4]; ny += N[k * 4 + 1]; nz += N[k * 4 + 2]; n++; pts.push(Pp[k * 3], Pp[k * 3 + 1], Pp[k * 3 + 2]); }
+  }
+  if (!n) { g.box(0, 0, 0, 0.01, 0.01, 0.01, [0, 0, 0]); return g; }
+  const c = [sx / n, sy / n, sz / n], nl = Math.hypot(nx, ny, nz), nn = [nx / nl, ny / nl, nz / nl];
+  let ext = 0; for (let k = 0; k < pts.length; k += 3) ext = Math.max(ext, Math.hypot(pts[k] - c[0], pts[k + 1] - c[1], pts[k + 2] - c[2]));
+  // two directions in the glass plane: across the car (z) and up the screen
+  const u = [0, 0, 1], w = [nn[1] * u[2] - nn[2] * u[1], nn[2] * u[0] - nn[0] * u[2], nn[0] * u[1] - nn[1] * u[0]];
+  const rnd = mulberry32(91), col = [0.86, 0.9, 0.93], o = 0.08, hit = [c[0] + w[0] * ext * 0.15, c[1] + w[1] * ext * 0.15, c[2] - ext * 0.25];
+  const at = (r, an) => [hit[0] + (u[0] * Math.cos(an) + w[0] * Math.sin(an) * 0.55) * r + nn[0] * o, hit[1] + (u[1] * Math.cos(an) + w[1] * Math.sin(an) * 0.55) * r + nn[1] * o, hit[2] + (u[2] * Math.cos(an) + w[2] * Math.sin(an) * 0.55) * r + nn[2] * o];
+  const seg = (A, B, wd) => { const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], l = Math.hypot(dx, dy, dz) || 1, sxv = [(dy * nn[2] - dz * nn[1]) / l * wd, (dz * nn[0] - dx * nn[2]) / l * wd, (dx * nn[1] - dy * nn[0]) / l * wd]; g.quad([A[0] - sxv[0], A[1] - sxv[1], A[2] - sxv[2]], [A[0] + sxv[0], A[1] + sxv[1], A[2] + sxv[2]], [B[0] + sxv[0], B[1] + sxv[1], B[2] + sxv[2]], [B[0] - sxv[0], B[1] - sxv[1], B[2] - sxv[2]], nn, col); };
+  for (let k = 0; k < 9; k++) {
+    let an = k / 9 * TAU + rnd() * 0.4, r = 0, prev = at(0, an);
+    while (r < ext * (0.38 + rnd() * 0.3)) { r += 0.9 + rnd() * 1.2; an += (rnd() - 0.5) * 0.35; const p = at(r, an); seg(prev, p, 0.07); prev = p; }
+  }
+  for (const rr2 of [ext * 0.12, ext * 0.28]) { let prev = at(rr2, 0); for (let k = 1; k <= 14; k++) { const p = at(rr2 * (0.9 + rnd() * 0.2), k / 14 * TAU); if (rnd() < 0.75) seg(prev, p, 0.05); prev = p; } }
+  return g;
+}
 function buildVehicleModels() {
   const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
   const C = { glass, tire, hub, trim };
@@ -315,6 +362,7 @@ function buildVehicleModels() {
     WHL = []; const g = build(), wl = WHL; WHL = null;
     const m = VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) };
     if (wl.length) { const W = new Geo(); wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
+    if (!key.startsWith('moto')) { m.dz = [0, 1, 2, 3].map(z => glInst(crumpleGeo(g.P, z, 31 + z), 40)); m.crack = glInst(crackGeo(g.T, glass), 40); }
   };
   for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, () => buildCar(C, VDEF[k], k));
   add('suv', () => buildCar(C, VDEF.sedan, 'suv'));
@@ -656,6 +704,29 @@ function buildItemModels() {
   rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
   for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
   IM.pistol = glInst(p, 20); IM.smg = glInst(s, 20); IM.shotgun = glInst(sg, 20); IM.rifle = glInst(rf, 20); IM.sword = glInst(sw, 20); IM.machete = glInst(mc, 20); IM.spear = glInst(spr, 20); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 30); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  // a fallen bumper: a curved bar with the number plate
+  const bmp = new Geo(); bodyLoft(bmp, [[-1.6, 0.2, 2.0, 9.6, 0.6, 0.05, 0.1], [0, 0.2, 2.1, 10, 0.7, 0.05, 0.1], [0.8, 0.4, 1.8, 8.4, 0.5, 0.05, 0.1]], W1, 3); bmp.box(0.7, 0.6, -2.6, 0.9, 1.6, 2.6, [0.95, 0.95, 0.9]);
+  IM.bumper = glInst(bmp, 26);
+  // supply crate (wood with metal straps), its parachute, and a plank barricade
+  const wood = rgb01('#8a6236'), strap = [0.25, 0.27, 0.3];
+  const cr = new Geo(); cr.box(-6, 0, -6, 6, 10, 6, wood); for (const z of [-4, 4]) cr.box(-6.15, -0.01, z - 0.6, 6.15, 10.15, z + 0.6, strap); cr.box(-6.15, 4.4, -6.15, 6.15, 5.6, 6.15, strap);
+  IM.crate = glInst(cr, 6);
+  const ch = new Geo(), seg = 12, R = 26, top = 46;
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg * TAU, a1 = (i + 1) / seg * TAU, c = i % 2 ? [0.95, 0.95, 0.92] : rgb01('#e8562a');
+    for (let r = 0; r < 3; r++) {
+      const e0 = r / 3 * Math.PI / 2.3, e1 = (r + 1) / 3 * Math.PI / 2.3, p = (a, e) => [Math.cos(a) * Math.sin(e) * R, top + Math.cos(e) * 10 - 10 + (1 - Math.cos(e)) * -6, Math.sin(a) * Math.sin(e) * R];
+      const A = p(a0, e0), B = p(a1, e0), C = p(a1, e1), D = p(a0, e1), m = [(A[0] + C[0]) / 2, 1, (A[2] + C[2]) / 2];
+      ch.quad(A, B, C, D, m, c); ch.quad(A, D, C, B, [-m[0], -1, -m[2]], c);
+    }
+    if (i % 3 === 0) tube(ch, [0, 10, 0], [Math.cos(a0) * R * 0.75, top - 16, Math.sin(a0) * R * 0.75], 0.15, 0.15, 3, [0.85, 0.85, 0.85]);
+  }
+  IM.chute = glInst(ch, 6);
+  const bar = new Geo();
+  for (const z of [-14, 0, 14]) bar.box(-1.2, 0, z - 1.2, 1.2, 15, z + 1.2, rgb01('#5a3d22'));
+  for (const y of [3.5, 8, 12.5]) bar.box(-0.6, y, -18, 0.6, y + 2.6, 18, wood);
+  tube(bar, [0.8, 1.5, -16], [0.8, 14, 16], 0.9, 0.9, 4, rgb01('#7a5530'));
+  IM.barricade = glInst(bar, 14);
   // marker cylinder (additive, bright at the bottom)
   const cy = new Geo();
   for (let k = 0; k < 28; k++) {
@@ -731,15 +802,17 @@ function carWheels(v, M, lift, roll) {
   const free = v.flip || v.upside || v.wreck;
   m34(_Wb, v.x, free ? lift : 0, v.y, v.a, free ? v._pitch : 0, free ? roll : 0, 1);
   const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
+  // painted wheels (garage): the hub's grey (0.55) is tinted toward the chosen colour
+  const rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
   for (const w of M.wl) {
     m34(_Wl, w.x, w.y, w.z, w.x > 0 ? st : 0, -odo / w.r, 0, 1);
-    m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm, tm, tm, 0);
+    m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm * rim[0], tm * rim[1], tm * rim[2], 0);
   }
 }
 /* ---------- per-frame gathering ---------- */
 function drawWorldDynamic() {
   const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
-  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; } else if (m.count !== undefined) m.count = 0; }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; if (m.dz) { for (const q of m.dz) q.count = 0; m.crack.count = 0; } } else if (m.count !== undefined) m.count = 0; }
   for (const k in PM) { if (PM[k].count !== undefined) PM[k].count = 0; }
   for (const k in PM.gun) PM.gun[k].count = 0;
   for (const k in PM.blade) PM.blade[k].count = 0;
@@ -763,7 +836,13 @@ function drawWorldDynamic() {
     instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
     instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
     const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1;
-    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : fb); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb);
+    // broken lights: flickering when the end is hurt, dark when it is smashed
+    const Dz = v.dmgZ, lfk = Dz ? (Dz[0] > 0.7 ? 0 : Dz[0] > 0.45 ? (Math.sin(G.t * 37 + v.id) > 0.2 ? 1 : 0.1) : 1) : 1, lrk = Dz && Dz[1] > 0.7 ? 0 : 1;
+    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, lfk ? 1 : 0.35, lfk ? 1 : 0.35, lfk ? 1 : 0.35, v.wreck ? 0 : fb * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk);
+    if (Dz && M.dz) {
+      for (let z = 0; z < 4; z++) if (Dz[z] > 0.22) { const k = 1 - 0.3 * Dz[z]; instPush(M.dz[z], v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0] * k, col[1] * k, col[2] * k, 0); }
+      if (Dz[0] > 0.3) instPush(M.crack, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
+    }
     if (v.type === 'police' && !v.wreck) {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
@@ -772,7 +851,7 @@ function drawWorldDynamic() {
     if (M.wheel) carWheels(v, M, lift, roll);
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
-    if (on && night > 0.05 && !v.flip) {
+    if (on && night > 0.05 && !v.flip && lfk > 0.5) {
       const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
       qPush(aq, cx, 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, 0.55 * night);
     }
@@ -816,6 +895,12 @@ function drawWorldDynamic() {
     qPush(dq, mx, 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
   }
   while (skids.length && G.t - skids[0].t > 34) skids.shift();
+  // bumpers that fell off lie in the road for a minute
+  for (let k = droppedParts.length - 1; k >= 0; k--) {
+    const b = droppedParts[k]; if (G.t - b.t > 60) { droppedParts.splice(k, 1); continue; }
+    if (!inView(b.x, b.y, 20)) continue;
+    const c = rgb01(b.col); instPush(IM.bumper, b.x, 0, b.y, b.a, 0, 0.12, b.w / 20, c[0] * 0.8, c[1] * 0.8, c[2] * 0.8, 0);
+  }
   // blood and soot on the ground (grow in quickly, fade at the end)
   for (const st of stains) {
     if (!inView(st.x, st.y, st.r)) continue;
@@ -823,6 +908,7 @@ function drawWorldDynamic() {
     if (sc) qPush(dq, st.x, 0.35, st.y, st.a, r * 2, r * 2, ...atCell(AT.scorch), 0.04, 0.035, 0.03, a * 0.85);
     else { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
   }
+  drawGhost3();
   drawParticles3();
   drawMarkers3();
   drawItems3();
