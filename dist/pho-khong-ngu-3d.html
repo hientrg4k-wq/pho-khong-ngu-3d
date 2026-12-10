@@ -1024,7 +1024,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'] };
+const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'], sedan: ['sedan', 'sedan', 'suv'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
@@ -4714,77 +4714,140 @@ function buildScooterSH(C) {
   bikeBits(T, LF, C, { hx: 8.4, hy: 14.4, fx: 10.2, rx: 10.2, r: 4.6, tw: 2.2 });
   return { P, T, LF, LR };
 }
-function buildVehicleModels() {
-  const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30'), W1 = [1, 1, 1];
-  for (const type in VDEF) {
-    if (type === 'sport' || type === 'moto') continue;   // detailed styles below
-    const d = VDEF[type], L = d.L, Wd = d.W, hl = L / 2, hw = Wd / 2;
-    const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
-    const head = [1, 0.96, 0.84], tail = [0.92, 0.12, 0.14];
-    if (type === 'moto') {
-      P.box(-9, 5, -2.6, 8, 9.6, 2.6, W1); P.box(7, 7, -2.4, 11, 12.6, 2.4, W1);
-      wheel2(T, 10.5, 4, 0, 4, 2.2, 10, tire, hub); wheel2(T, -10.5, 4, 0, 4, 2.2, 10, tire, hub);
-      T.box(-9.5, 9.6, -2.8, 1.5, 11.2, 2.8, rgb01('#1b1b1d')); T.box(7.4, 12.6, -6, 8.6, 13.6, 6, trim); T.box(-11, 4, 2.6, -2, 5.4, 3.6, hub);
-      LF.box(11, 9.6, -1.3, 11.7, 11.8, 1.3, head); LR.box(-10.1, 9.2, -1, -9.4, 10.6, 1, tail);
-    } else if (type === 'bus') {
-      P.box(-hl, 3, -hw, hl, 31, hw, W1);
-      for (const s of [-1, 1]) T.quad([-hl + 4, 15, s * (hw + 0.06)], [hl - 7, 15, s * (hw + 0.06)], [hl - 7, 26.5, s * (hw + 0.06)], [-hl + 4, 26.5, s * (hw + 0.06)], [0, 0, s], glass);
-      T.quad([hl + 0.06, 11, -hw + 1.5], [hl + 0.06, 11, hw - 1.5], [hl + 0.06, 28, hw - 1.5], [hl + 0.06, 28, -hw + 1.5], [1, 0, 0], glass);
-      T.quad([-hl - 0.06, 18, -hw + 3], [-hl - 0.06, 18, hw - 3], [-hl - 0.06, 27, hw - 3], [-hl - 0.06, 27, -hw + 3], [-1, 0, 0], glass);
-      T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 6, hw + 0.2, trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 6, hw + 0.2, trim);
-      for (const x of [hl - 15, -hl + 16]) for (const s of [-1, 1]) wheel2(T, x, 4.8, s * (hw - 2), 4.8, 3.4, 10, tire, hub);
-      LF.box(hl + 0.1, 6, -hw + 2, hl + 0.7, 9, -hw + 6, head); LF.box(hl + 0.1, 6, hw - 6, hl + 0.7, 9, hw - 2, head);
-      LR.box(-hl - 0.7, 7, -hw + 2, -hl - 0.1, 11, -hw + 5, tail); LR.box(-hl - 0.7, 7, hw - 5, -hl - 0.1, 11, hw - 2, tail);
-    } else if (type === 'van') {
-      P.box(-hl, 2.8, -hw, hl, 22, hw, W1);
-      T.quad([hl + 0.06, 12.5, -hw + 2], [hl + 0.06, 12.5, hw - 2], [hl + 0.06, 20, hw - 2], [hl + 0.06, 20, -hw + 2], [1, 0, 0], glass);
-      for (const s of [-1, 1]) T.quad([hl - 13, 12.5, s * (hw + 0.06)], [hl - 2, 12.5, s * (hw + 0.06)], [hl - 2, 20, s * (hw + 0.06)], [hl - 13, 20, s * (hw + 0.06)], [0, 0, s], glass);
-      T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 5.5, hw + 0.2, trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 5.5, hw + 0.2, trim);
-      for (const x of [hl - 11, -hl + 11]) for (const s of [-1, 1]) wheel2(T, x, 3.8, s * (hw - 1.6), 3.8, 3, 10, tire, hub);
-      LF.box(hl + 0.1, 6, -hw + 2, hl + 0.6, 9, -hw + 6, head); LF.box(hl + 0.1, 6, hw - 6, hl + 0.6, 9, hw - 2, head);
-      LR.box(-hl - 0.6, 7, -hw + 1.5, -hl - 0.1, 12, -hw + 4, tail); LR.box(-hl - 0.6, 7, hw - 4, -hl - 0.1, 12, hw - 1.5, tail);
-    } else {
-      const sport = type === 'sport', hatch = type === 'hatch';
-      const yb = sport ? 2.2 : 2.6, yt = sport ? 7.4 : 8.6, yr = sport ? 11.8 : 13.8;
-      const f0 = sport ? L * 0.04 : L * 0.12, f1 = f0 + L * (sport ? 0.2 : 0.15), r0 = hatch ? -hl + 4 : sport ? -L * 0.16 : -L * 0.22, rb = hatch ? -hl + 1 : r0 - L * (sport ? 0.14 : 0.08);
-      P.box(-hl, yb, -hw, hl, yt, hw, W1);
-      // cabin: slanted glass with a painted roof
-      const zb = hw - 1.4, zt = hw - 2.6;
-      T.quad([f1, yt, -zb], [f1, yt, zb], [f0, yr, zt], [f0, yr, -zt], [yr - yt, f1 - f0, 0], glass);
-      T.quad([rb, yt, -zb], [rb, yt, zb], [r0, yr, zt], [r0, yr, -zt], [-(yr - yt), r0 - rb, 0], glass);
-      for (const s of [-1, 1]) T.quad([rb, yt, s * zb], [f1, yt, s * zb], [f0, yr, s * zt], [r0, yr, s * zt], [0, 0.15, s], glass);
-      P.quad([r0, yr + 0.05, -zt], [f0, yr + 0.05, -zt], [f0, yr + 0.05, zt], [r0, yr + 0.05, zt], [0, 1, 0], [0.95, 0.95, 0.95]);
-      T.box(hl - 1.2, yb - 0.6, -hw - 0.3, hl + 0.8, yb + 2.4, hw + 0.3, trim); T.box(-hl - 0.8, yb - 0.6, -hw - 0.3, -hl + 1.2, yb + 2.4, hw + 0.3, trim);
-      const wx = hl - L * 0.19, wr = sport ? 3 : 3.3;
-      for (const x of [wx, -wx]) for (const s of [-1, 1]) wheel2(T, x, wr, s * (hw - 1.5), wr, 3, 10, tire, hub);
-      LF.box(hl + 0.1, yt - 2.8, -hw + 1.8, hl + 0.6, yt - 1, -hw + 6, head); LF.box(hl + 0.1, yt - 2.8, hw - 6, hl + 0.6, yt - 1, hw - 1.8, head);
-      LR.box(-hl - 0.6, yt - 2.6, -hw + 1.8, -hl - 0.1, yt - 0.8, -hw + 5.5, tail); LR.box(-hl - 0.6, yt - 2.6, hw - 5.5, -hl - 0.1, yt - 0.8, hw - 1.8, tail);
-      if (sport) { T.box(-hl + 0.5, 9.4, -hw + 2, -hl + 4.5, 10.2, hw - 2, trim); T.box(-hl + 2, yt, -hw + 3, -hl + 3, 9.4, -hw + 4, trim); T.box(-hl + 2, yt, hw - 4, -hl + 3, 9.4, hw - 3, trim); }
-      // details: mirrors, grille, number plates, door seams, side skirts
-      const plate = [0.93, 0.93, 0.88];
-      for (const s of [-1, 1]) {
-        sideBox(P, s, f1 - 2.6, yt + 0.3, f1 - 0.8, yt + 1.9, hw - 0.2, hw + 1.6, W1);
-        for (const x of [f1 - 1, (f0 + r0) / 2, r0 + 1]) sideBox(T, s, x - 0.15, yb + 0.9, x + 0.15, yt - 0.3, hw - 0.05, hw + 0.08, trim);
-        sideBox(T, s, (f0 + r0) / 2 - 3, yt - 1.6, (f0 + r0) / 2 - 1.4, yt - 1.1, hw - 0.05, hw + 0.15, hub);
-        sideBox(T, s, f1 - 1.6, yt - 1.6, f1 - 0.1 - 1.2, yt - 1.1, hw - 0.05, hw + 0.15, hub);
-      }
-      T.box(-hl + 5, yb - 0.3, -hw - 0.15, hl - 5, yb + 0.7, hw + 0.15, trim);
-      T.box(hl - 0.2, yb + 2.6, -hw + 6.4, hl + 0.55, yt - 1.3, hw - 6.4, trim);
-      T.box(hl + 0.8, yb + 0.2, -3.2, hl + 1.0, yb + 2.0, 3.2, plate); T.box(-hl - 1.0, yb + 0.2, -3.2, -hl - 0.8, yb + 2.0, 3.2, plate);
-      if (type === 'taxi') { T.box(-2.5, yr, -3.2, 3.5, yr + 3, 3.2, rgb01('#ffe14d')); }
-      if (type === 'police') { for (const s of [-1, 1]) T.box(-hl + 4, yb + 2.6, s * hw - 0.2, hl - 4, yb + 4.4, s * hw + 0.2, rgb01('#1f3c88')); T.box(-3, yr, -7, 3, yr + 1, 7, trim); }
+/* ---------- everyday cars, minibus and bus ---------- */
+// dark wheel well and a plastic arch around it, on both sides (the wheel sits just outside it)
+function wheelArch(P, T, x, r, hw, col) {
+  const seg = 9, dark = [0.05, 0.05, 0.06];
+  for (const s of [-1, 1]) {
+    const z = s * (hw + 0.04), zo = s * (hw + 0.14), n = [0, 0, s];
+    for (let k = 0; k < seg; k++) {
+      const a0 = k / seg * Math.PI, a1 = (k + 1) / seg * Math.PI, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), R0 = r + 0.35, R1 = r + 1.15;
+      P.tri([x, r, z], [x + c0 * R0, r + s0 * R0, z], [x + c1 * R0, r + s1 * R0, z], dark, n);
+      T.quad([x + c0 * R0, r + s0 * R0, zo], [x + c1 * R0, r + s1 * R0, zo], [x + c1 * R1, r + s1 * R1, zo], [x + c0 * R1, r + s0 * R1, zo], n, col);
     }
-    VM[type] = { paint: glInst(P, 90), trim: glInst(T, 90), lf: glInst(LF, 90), lr: glInst(LR, 90) };
   }
+}
+// sedan, taxi, police car, hatchback and SUV share one recipe with different profiles
+function buildCar(C, d, kind) {
+  const L = d.L, hl = L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+  const suv = kind === 'suv', hatch = kind === 'hatch', yb = suv ? 3.6 : 2.8, wr = suv ? 4.0 : 3.4, wx = hl - L * 0.2;
+  const head = [1, 0.97, 0.88], tail = [0.92, 0.12, 0.14], plate = [0.95, 0.95, 0.9], chrome = [0.75, 0.77, 0.8];
+  // body: bumpers, bonnet, boot (or the hatch) as one side profile
+  const body = suv ? [[-hl, yb], [hl, yb], [hl + 0.3, yb + 3.2], [hl - 1.0, yb + 5.6], [hl * 0.4, yb + 6.6], [-hl + 0.6, yb + 6.8], [-hl - 0.3, yb + 3.4]]
+    : hatch ? [[-hl, yb], [hl, yb], [hl + 0.3, yb + 2.5], [hl - 1.2, yb + 4.6], [hl * 0.32, yb + 5.8], [-hl + 0.4, yb + 6.2], [-hl - 0.3, yb + 3.0]]
+    : [[-hl, yb], [hl, yb], [hl + 0.3, yb + 2.6], [hl - 1.2, yb + 4.8], [hl * 0.38, yb + 6.0], [-hl * 0.58, yb + 6.2], [-hl + 1.2, yb + 5.9], [-hl - 0.3, yb + 3.0]];
+  extT(P, body, body.map((_, i) => (i < 2 ? hw : hw - 0.35)), W1);
+  // glasshouse: rear foot, front foot, front top, rear top
+  const g = suv ? [[-hl + 0.8, yb + 6.7], [hl * 0.4, yb + 6.5], [hl * 0.06, yb + 12.4], [-hl + 1.6, yb + 12.5]]
+    : hatch ? [[-hl + 0.6, yb + 6.1], [hl * 0.32, yb + 5.7], [-hl * 0.02, yb + 10.6], [-hl + 2.0, yb + 10.7]]
+    : [[-hl * 0.58, yb + 6.1], [hl * 0.38, yb + 5.9], [hl * 0.02, yb + 10.8], [-hl * 0.34, yb + 10.9]];
+  const gw = [hw - 0.75, hw - 0.75, hw - 2.4, hw - 2.4];
+  extT(T, g, gw, C.glass);
+  const gy = Math.max(g[2][1], g[3][1]);
+  extT(P, [[g[3][0] + 0.3, gy - 0.1], [g[2][0] - 0.2, gy - 0.15], [g[2][0] - 0.4, gy + 0.5], [g[3][0] + 0.4, gy + 0.55]], hw - 2.25, W1);   // roof
+  // pillars in body colour, the belt line and window frames in black
+  for (const s of [-1, 1]) {
+    const zf = s * (gw[0] + 0.02), zt = s * (gw[2] + 0.02), mx = (g[1][0] + g[0][0]) / 2 - (suv || hatch ? 1 : 2);
+    tube(P, [g[1][0], g[1][1], zf], [g[2][0], g[2][1], zt], 0.5, 0.45, 5, W1);                          // A
+    tube(P, [mx, g[0][1] + 0.1, zf], [mx - 0.8, gy, zt], 0.55, 0.5, 5, W1);                              // B
+    tube(P, [g[0][0], g[0][1], zf], [g[3][0], g[3][1], zt], 0.9, 0.7, 5, W1);                          // C
+    sideBox(T, s, g[0][0], g[0][1] - 0.25, g[1][0], g[0][1] + 0.15, hw - 0.6, hw - 0.3, [0.08, 0.08, 0.09]);
+    // doors: seams, handles; mirrors; side skirt
+    for (const x of [g[1][0] - 0.6, mx, suv || hatch ? -hl + 6 : -hl * 0.5]) sideBox(T, s, x - 0.12, yb + 0.8, x + 0.12, g[0][1] - 0.4, hw - 0.36, hw - 0.18, [0.1, 0.1, 0.11]);
+    for (const x of [mx + 4.5, mx - 3.5]) sideBox(T, s, x - 1.6, g[0][1] - 1.6, x, g[0][1] - 1.1, hw - 0.4, hw - 0.12, chrome);
+    sideBox(P, s, g[1][0] - 2.2, g[1][1] + 0.2, g[1][0] - 0.3, g[1][1] + 1.8, hw - 0.5, hw + 1.3, W1);
+    sideBox(T, s, g[1][0] - 1.9, g[1][1] + 0.35, g[1][0] - 0.35, g[1][1] + 1.65, hw + 1.3, hw + 1.36, [0.55, 0.6, 0.66]);
+    sideBox(T, s, -hl + 5, yb - 0.1, hl - 5, yb + 0.9, hw - 0.2, hw + 0.08, suv ? [0.12, 0.12, 0.13] : C.trim);
+    // lights: headlight with a running-light strip, tail light wrapping round the corner
+    sideBox(LF, s, hl - 1.6, yb + 3.0, hl + 0.36, yb + 4.2, hw - 5.2, hw - 1.1, head);
+    sideBox(LF, s, hl - 0.4, yb + 4.2, hl + 0.3, yb + 4.55, hw - 5.4, hw - 1.3, [0.9, 0.95, 1]);
+    sideBox(LR, s, -hl - 0.36, yb + 3.8, -hl + 0.5, yb + 5.2, hw - 4.8, hw - 0.7, tail);
+    sideBox(LR, s, -hl + 0.3, yb + 3.8, -hl + 2.4, yb + 5.2, hw - 0.42, hw + 0.05, tail);
+    sideBox(T, s, -hl - 0.4, yb + 2.4, -hl + 0.3, yb + 3.2, hw - 3.6, hw - 1.4, [0.95, 0.95, 0.95]);   // reversing light
+  }
+  for (const x of [wx, -wx]) { wheelArch(P, T, x, wr, hw, suv ? [0.12, 0.12, 0.13] : C.trim); for (const s of [-1, 1]) wheel2(T, x, wr, s * (hw - 1.2), wr, 3, 12, C.tire, C.hub); }
+  // grille, bumpers, number plates
+  T.box(hl - 0.1, yb + 1.6, -hw + 5.4, hl + 0.45, yb + 3.4, hw - 5.4, [0.08, 0.08, 0.09]);
+  for (let k = 0; k < 3; k++) T.box(hl + 0.42, yb + 1.9 + k * 0.55, -hw + 5.6, hl + 0.5, yb + 2.1 + k * 0.55, hw - 5.6, chrome);
+  T.box(hl - 0.6, yb - 0.5, -hw + 0.2, hl + 0.65, yb + 1.1, hw - 0.2, C.trim); T.box(-hl - 0.65, yb - 0.5, -hw + 0.2, -hl + 0.6, yb + 1.1, hw - 0.2, C.trim);
+  T.box(hl + 0.65, yb + 0.1, -2.6, hl + 0.8, yb + 1.0, 2.6, plate); T.box(-hl - 0.8, yb + 1.2, -2.6, -hl - 0.6, yb + 2.6, 2.6, plate);
+  if (hatch) P.box(g[3][0] - 1.2, gy + 0.2, -hw + 3, g[3][0] + 1.4, gy + 0.8, hw - 3, W1);         // roof spoiler
+  if (suv) for (const s of [-1, 1]) sideBox(T, s, g[3][0] + 1, gy + 0.55, g[2][0] - 1.5, gy + 1.2, hw - 3.4, hw - 2.8, chrome);   // roof rails
+  if (kind === 'taxi') { T.box(-1.5, gy + 0.5, -3.2, 3.5, gy + 3, 3.2, rgb01('#ffe14d')); T.box(-1.2, gy + 0.9, -3.25, 3.2, gy + 2.2, 3.25, [0.1, 0.1, 0.1]); }
+  if (kind === 'police') {
+    for (const s of [-1, 1]) sideBox(T, s, -hl + 4, yb + 2.6, hl - 4, yb + 4.0, hw - 0.3, hw + 0.06, rgb01('#1f3c88'));
+    T.box(-3.2, gy + 0.5, -7.2, 3.2, gy + 1.1, 7.2, C.trim);
+  }
+  return { P, T, LF, LR, roof: gy + 0.55 };
+}
+// 16-seat minibus: short bonnet, raked windscreen, a row of side windows, sliding door on the right
+function buildMinibus(C, d) {
+  const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dark = [0.08, 0.08, 0.09];
+  extT(P, [[-hl, 3], [hl, 3], [hl + 0.3, 6.5], [hl - 1.5, 10.5], [hl - 6, 12.6], [hl - 12, 22.8], [-hl + 1, 23.2], [-hl - 0.3, 21.5]], hw, W1);
+  // windscreen on the raked face
+  const nx = 10.2 / Math.hypot(10.2, 6), ny = 6 / Math.hypot(10.2, 6), o = 0.07;
+  T.quad([hl - 6.3 + nx * o, 13.0 + ny * o, -hw + 1.4], [hl - 6.3 + nx * o, 13.0 + ny * o, hw - 1.4], [hl - 11.5 + nx * o, 21.9 + ny * o, hw - 1.6], [hl - 11.5 + nx * o, 21.9 + ny * o, -hw + 1.6], [nx, ny, 0], C.glass);
+  for (const s of [-1, 1]) {
+    const z = s * (hw + 0.06), n = [0, 0, s];
+    T.quad([hl - 12.5, 13.4, z], [hl - 7.2, 13.4, z], [hl - 11.6, 21, z], [hl - 12.5, 21, z], n, C.glass);   // driver / passenger door window
+    for (let x = -hl + 3; x + 6 < hl - 14; x += 8.2) T.quad([x, 14.2, z], [x + 7, 14.2, z], [x + 7, 20.8, z], [x, 20.8, z], n, C.glass);
+    sideBox(T, s, -hl + 2, 3.4, hl - 2, 4.6, hw - 0.1, hw + 0.12, dark);
+    sideBox(T, s, hl - 13.4, 8, hl - 13.1, 21, hw - 0.1, hw + 0.1, dark);
+    sideBox(P, s, hl - 9, 13.5, hl - 8, 18, hw - 0.3, hw + 2.2, W1); sideBox(T, s, hl - 9.6, 13.2, hl - 8.4, 17.4, hw + 2.2, hw + 2.6, dark);
+    sideBox(LF, s, hl - 1.2, 7.2, hl + 0.36, 9.2, hw - 5, hw - 1.2, [1, 0.97, 0.88]);
+    sideBox(LR, s, -hl - 0.36, 7, -hl + 0.2, 14, hw - 2.2, hw - 0.6, [0.92, 0.12, 0.14]);
+  }
+  // sliding door seams on the right side
+  for (const x of [hl - 22, hl - 13.6]) sideBox(T, 1, x - 0.12, 4.8, x + 0.12, 21.5, hw - 0.1, hw + 0.1, dark);
+  sideBox(T, 1, hl - 21, 11, hl - 19, 11.6, hw, hw + 0.2, [0.7, 0.72, 0.75]);
+  T.quad([-hl - 0.06, 13.6, hw - 2], [-hl - 0.06, 13.6, -hw + 2], [-hl - 0.06, 20.6, -hw + 2], [-hl - 0.06, 20.6, hw - 2], [-1, 0, 0], C.glass);
+  T.box(hl - 0.4, 2.4, -hw + 0.2, hl + 0.7, 5.6, hw - 0.2, C.trim); T.box(-hl - 0.7, 2.4, -hw + 0.2, -hl + 0.4, 5.6, hw - 0.2, C.trim);
+  T.box(hl + 0.2, 6.4, -hw + 5.4, hl + 0.5, 9.4, hw - 5.4, dark); T.box(hl + 0.7, 3.4, -2.6, hl + 0.85, 4.8, 2.6, [0.95, 0.95, 0.9]); T.box(-hl - 0.85, 6, -2.6, -hl - 0.7, 7.4, 2.6, [0.95, 0.95, 0.9]);
+  for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) wheel2(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
+  return { P, T, LF, LR };
+}
+// city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
+function buildBus(C, d) {
+  const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dark = [0.07, 0.07, 0.08], white = [0.96, 0.96, 0.93];
+  extT(P, [[-hl, 3.4], [hl, 3.4], [hl + 0.3, 11], [hl - 0.2, 29.5], [hl - 1.6, 31.2], [-hl + 1, 31.2], [-hl, 29.8]], hw, W1);
+  T.quad([hl + 0.4, 12.5, -hw + 1.2], [hl + 0.4, 12.5, hw - 1.2], [hl + 0.05, 27.4, hw - 1.2], [hl + 0.05, 27.4, -hw + 1.2], [1, 0.02, 0], C.glass);
+  T.box(hl - 0.3, 19.6, -0.15, hl + 0.45, 27.4, 0.15, dark);
+  LF.box(hl - 0.1, 27.9, -hw + 3, hl + 0.2, 29.6, hw - 3, [1, 0.62, 0.15]);        // destination sign
+  for (const s of [-1, 1]) {
+    const z = s * (hw + 0.06), n = [0, 0, s];
+    for (let x = -hl + 3; x + 8 < hl - 4; x += 9.6) {
+      const door = s > 0 && ((x > hl - 14) || (x > -6 && x < 4));
+      if (door) T.quad([x, 4.2, z], [x + 8.2, 4.2, z], [x + 8.2, 27, z], [x, 27, z], n, dark);
+      else T.quad([x, 15, z], [x + 8.2, 15, z], [x + 8.2, 27, z], [x, 27, z], n, C.glass);
+    }
+    sideBox(T, s, -hl + 1, 12, hl - 1, 13.4, hw - 0.1, hw + 0.12, white);
+    sideBox(T, s, -hl + 1, 3.6, hl - 1, 5, hw - 0.1, hw + 0.12, C.trim);
+    sideBox(T, s, hl - 1.5, 24, hl + 3.5, 24.8, hw - 1, hw - 0.4, dark); sideBox(T, s, hl + 2.8, 19, hl + 3.6, 24.8, hw - 1.2, hw - 0.2, dark);   // mirror arm
+    sideBox(LF, s, hl - 0.2, 6, hl + 0.4, 8.6, hw - 5.5, hw - 1.2, [1, 0.97, 0.88]);
+    sideBox(LR, s, -hl - 0.4, 6, -hl + 0.1, 16, hw - 2.6, hw - 0.8, [0.92, 0.12, 0.14]);
+  }
+  T.quad([-hl - 0.06, 18, hw - 3], [-hl - 0.06, 18, -hw + 3], [-hl - 0.06, 27, -hw + 3], [-hl - 0.06, 27, hw - 3], [-1, 0, 0], C.glass);
+  T.box(-hl - 0.3, 7, -hw + 4, -hl + 0.1, 14, hw - 4, dark);
+  T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 6, hw + 0.2, C.trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 6, hw + 0.2, C.trim);
+  P.box(-12, 31.2, -hw + 4, 10, 33.4, hw - 4, W1); T.box(-11, 33.4, -hw + 5, 9, 33.6, hw - 5, [0.6, 0.62, 0.65]);
+  for (const x of [hl - 15, -hl + 16]) { wheelArch(P, T, x, 4.8, hw, C.trim); for (const s of [-1, 1]) wheel2(T, x, 4.8, s * (hw - 1.3), 4.8, 3.4, 12, C.tire, C.hub); }
+  return { P, T, LF, LR };
+}
+function buildVehicleModels() {
+  const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
   const C = { glass, tire, hub, trim };
   const add = (key, g) => { VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) }; };
+  for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, buildCar(C, VDEF[k], k));
+  add('suv', buildCar(C, VDEF.sedan, 'suv'));
+  add('van', buildMinibus(C, VDEF.van)); add('bus', buildBus(C, VDEF.bus));
   add('sport', buildSuperCar(C)); add('sport_gt', buildGTCar(C));
   add('moto', buildUnderbone(C)); add('moto_ab', buildScooterAB(C)); add('moto_sh', buildScooterSH(C));
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
-  SL.box(-2.8, 13.8, -6.6, 2.8, 15.8, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, 13.8, 0.4, 2.8, 15.8, 6.6, [0.25, 0.45, 1]);
+  const sy = buildCar(C, VDEF.police, 'police').roof + 0.6;   // the light bar sits on the police car's roof
+  SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
   const hlv = VDEF.van.L / 2, hwv = VDEF.van.W / 2, red = rgb01('#d62839');
   for (const s of [-1, 1]) { AX.box(-hlv * 0.25 - 2, 9, s * hwv - 0.25, -hlv * 0.25 + 2, 19, s * hwv + 0.25, red); AX.box(-hlv * 0.25 - 6, 12, s * hwv - 0.25, -hlv * 0.25 + 6, 16, s * hwv + 0.25, red); }
-  AX.box(-4, 22, -1.6, 4, 22.4, 1.6, red); AX.box(-1.6, 22, -4, 1.6, 22.4, 4, red);
+  AX.box(-4, 23.2, -1.6, 4, 23.6, 1.6, red); AX.box(-1.6, 23.2, -4, 1.6, 23.6, 4, red);
   VM.sirL = glInst(SL, 40); VM.sirR = glInst(SR, 40); VM.ambX = glInst(AX, 10);
 }
 
@@ -5309,7 +5372,7 @@ function fpSeat(v) {
   if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
-  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : 12.7, -hw * 0.35];
+  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
 }
 // looking around only moves the camera; while a gun is held up it turns the character with it
 function camLook(dx, dy) {

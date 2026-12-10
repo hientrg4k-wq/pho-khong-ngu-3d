@@ -59,7 +59,7 @@ const { openGame, checker } = require('./lib.js');
     out.fpCar = { inCar: P.car === car, eyeD: Math.hypot(CAM.eye[0] - car.x, CAM.eye[2] - car.y), eyeH: CAM.eye[1], err: gl.getError() };
     cycleCamera(); out.back = CAM.mode;
     // ---- mẫu xe ----
-    const seen = new Set(); for (let i = 0; i < 40; i++) { const v = makeVehicle(i % 2 ? 'moto' : 'sport', P.x + 300, P.y + i * 40, 0, { role: 'parked' }); seen.add(v.model); }
+    const seen = new Set(); for (let i = 0; i < 60; i++) { const v = makeVehicle(['moto', 'sport', 'sedan'][i % 3], P.x + 300, P.y + i * 40, 0, { role: 'parked' }); seen.add(v.model); }
     render();
     out.models = { all: Object.keys(VMODELS).every(t => VMODELS[t].every(m => VM[m] && VM[m].paint)), seen: [...seen].sort(), err: gl.getError() };
     return out;
@@ -87,7 +87,7 @@ const { openGame, checker } = require('./lib.js');
   t.check('góc nhìn thứ nhất trong xe: mắt ở ghế lái', r.fpCar.inCar && r.fpCar.eyeD < 12 && r.fpCar.eyeH > 8 && r.fpCar.eyeH < 16, r.fpCar);
   t.check('vẽ góc nhìn thứ nhất không lỗi WebGL', r.fp.err === 0 && r.fpCar.err === 0, [r.fp.err, r.fpCar.err]);
   t.check('bấm V tiếp thì quay về góc GẦN', r.back === 0, r.back);
-  t.check('có đủ mẫu xe: siêu xe, GT, xe số, tay ga thể thao, tay ga cao cấp', r.models.all && ['moto', 'moto_ab', 'moto_sh', 'sport', 'sport_gt'].every(m => r.models.seen.includes(m)) && r.models.err === 0, r.models);
+  t.check('có đủ mẫu xe: siêu xe, GT, SUV, xe số, tay ga thể thao, tay ga cao cấp', r.models.all && ['moto', 'moto_ab', 'moto_sh', 'sport', 'sport_gt', 'suv'].every(m => r.models.seen.includes(m)) && r.models.err === 0, r.models);
   // ---- ảnh bề mặt thật (texture) và bầu trời có mây ----
   await page.waitForFunction(() => DET.ready, null, { timeout: 20000 }).catch(() => {});
   const det = await page.evaluate(() => {

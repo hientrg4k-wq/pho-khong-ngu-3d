@@ -644,7 +644,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'] };
+const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'], sedan: ['sedan', 'sedan', 'suv'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 

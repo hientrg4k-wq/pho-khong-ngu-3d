@@ -49,7 +49,7 @@ function fpSeat(v) {
   if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
-  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : 12.7, -hw * 0.35];
+  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
 }
 // looking around only moves the camera; while a gun is held up it turns the character with it
 function camLook(dx, dy) {
