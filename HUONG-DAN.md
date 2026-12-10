@@ -66,7 +66,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | Phím | Tác dụng |
 | --- | --- |
 | **M** | Mở bản đồ lớn. Bấm lên bản đồ để đặt điểm đến, GPS sẽ dẫn đường |
-| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, đài radio, giải tán đồng đội |
+| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, đài radio, giải tán đồng đội |
 | **1 – 5** | Nói nhanh với người chơi khác (khi chơi online) |
 | **J** | Vào cuộc đua bạn bè vừa mở (khi chơi online) |
 
@@ -180,3 +180,12 @@ Chỉ có khi mở game qua link Claude artifact.
 ## Đồ họa
 
 Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **TỰ ĐỘNG**. Máy yếu hoặc thấy giật thì chọn THẤP: hình kém đẹp hơn nhưng chạy mượt hơn.
+
+- Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng). Mức THẤP tắt bóng đổ.
+- Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
+
+## Thời tiết
+
+- Khoảng một nửa số đêm trời sẽ mưa. Mưa to thì có sấm chớp.
+- Đường ướt bóng loáng, phản chiếu đèn đường và đèn xe. **Đường ướt thì xe trơn hơn**, phanh và vào cua cẩn thận. Tạnh mưa rồi đường còn ướt thêm một lúc.
+- Vào **P** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (mưa theo đêm), **LUÔN MƯA** hoặc **KHÔ RÁO**.

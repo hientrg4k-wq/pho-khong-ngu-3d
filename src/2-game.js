@@ -1,6 +1,12 @@
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
+// which in-game day the wall clock is in (all online players share it, so they share the weather too)
+function dayFromWall(ms) {
+  const segs = [[540, 2.4], [120, 2.4], [600, 7], [180, 2.4]];
+  let T = 0; for (const s of segs) T += s[0] / s[1];
+  return Math.floor(ms / 1000 / T);
+}
 function clockFromWall(ms) {
   // one in-game day = ~7 real minutes; nights run slower than days
   const segs = [[20 * 60, 540, 2.4], [5 * 60, 120, 2.4], [7 * 60, 600, 7], [17 * 60, 180, 2.4]];
@@ -9,16 +15,17 @@ function clockFromWall(ms) {
   for (const [start, len, sp] of segs) { const d = len / sp; if (t < d) return (start + t * sp) % 1440; t -= d; }
   return 20 * 60;
 }
-const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
+const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
 const P = { x: 0, y: 0, a: 0, vx: 0, vy: 0, hp: 100, nitro: 1, boostOn: false, car: null, downT: 0, phase: 0, active: false, lastCar: null, hurtT: 0, look: { shirt: '#d7263d', pants: '#1d2533', skin: '#e2b48c', hair: '#141110', hat: false } };
 const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 // graphics level: picked automatically from the GPU (3a-gl.js), or by the player in the pause menu.
 // It also sets how busy the streets are: a strong machine gets denser traffic and more people.
 const GFX = { pick: 'auto', auto: LOWEND ? 'low' : 'mid', level: 'mid', gpu: '' };
 const GFX_LV = {
-  low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1 },
-  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1 },
-  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25 },
+  // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
+  low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0 },
+  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1 },
+  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1 },
 };
 try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || GFX_LV[g]) GFX.pick = g; } catch (e) { /* storage unavailable */ }
 function gfx() { return GFX_LV[GFX.level]; }
@@ -910,9 +917,38 @@ function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SA
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
+/* ---------------- weather: rain at night ----------------
+   About half the nights it rains (decided from the night's number, the same for everyone online).
+   G.rain: how hard it rains now (0..1); G.wet: how wet the roads are (dries slowly after the rain);
+   G.flash: a lightning flash; G.thunderT: seconds until its thunder. The player can force it in
+   the pause menu (WEATHER.pick: auto / rain / dry, saved as pkn-weather). */
+const WEATHER = { pick: 'auto' };
+try { const w = localStorage.getItem('pkn-weather'); if (w === 'rain' || w === 'dry') WEATHER.pick = w; } catch (e) { /* storage unavailable */ }
+function rainTarget() {
+  if (G.rainLock != null) return G.rainLock;
+  if (WEATHER.pick === 'rain') return 1;
+  if (WEATHER.pick === 'dry') return 0;
+  const h = (G.clock / 60) % 24;
+  if (h < 19.6 && h >= 5) return 0;
+  const night = dayFromWall(Date.now()) - (h < 5 ? 1 : 0), r = hash3(night, 71, 5) % 1000 / 1000;
+  return r < 0.5 ? 0.55 + r * 0.9 : 0;   // rains about half the nights, some harder than others
+}
+function weatherUpdate(dt) {
+  const to = rainTarget();
+  G.rain += clamp(to - G.rain, -dt / 25, dt / 25);
+  G.wet = G.rain > G.wet ? Math.min(G.rain * 1.1, G.wet + dt / 12) : Math.max(0, G.wet - dt / 120);
+  G.wet = Math.min(1, G.wet);
+  G.flash = Math.max(0, G.flash - dt * 5);
+  if (G.thunderT > 0) { G.thunderT -= dt; if (G.thunderT <= 0) G.thunderT = -1; }
+  if (G.rain > 0.6) {
+    G.boltT -= dt;
+    if (G.boltT <= 0) { G.boltT = rr(16, 45); G.flash = 1; G.thunderT = rr(0.6, 2.6); }
+  } else G.boltT = rr(5, 20);
+}
 function update(dt, rdt) {
   G.t += dt;
   G.clock = G.clockLock != null ? G.clockLock : clockFromWall(Date.now());
+  weatherUpdate(dt);
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
   for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') aiUpdate(v, dt); }

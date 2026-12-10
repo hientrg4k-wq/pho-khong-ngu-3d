@@ -35,7 +35,13 @@ function audioInit() {
   h1.type = 'square'; h2.type = 'square'; h1.frequency.value = 392; h2.frequency.value = 494; hf.type = 'lowpass'; hf.frequency.value = 1500; hg.gain.value = 0;
   h1.connect(hf); h2.connect(hf); hf.connect(hg); hg.connect(AU.sfx); h1.start(); h2.start();
   AU.horn = { g: hg, h1, h2 };
+  // rain: a soft hiss of drops plus a low patter; inside a car it is muffled (drumming on the roof)
+  const rs = c.createBufferSource(), rh = c.createBiquadFilter(), rlp = c.createBiquadFilter(), rg = c.createGain();
+  rs.buffer = buf; rs.loop = true; rh.type = 'highpass'; rh.frequency.value = 700; rlp.type = 'lowpass'; rlp.frequency.value = 7000; rg.gain.value = 0;
+  rs.connect(rh); rh.connect(rlp); rlp.connect(rg); rg.connect(AU.sfx); rs.start(0, 0.7);
+  AU.rain = { g: rg, lp: rlp };
 }
+function sfxThunder() { const t = now0(), k = 0.6 + Math.random() * 0.4; nz(2.6, 160, 0.55 * k, 'lowpass', 0, null, t); nz(0.5, 900, 0.25 * k, 'lowpass', 0, null, t); tone(48, 2.2, 0.35 * k, 'sine', t, 32); }
 function setSound(on) {
   AU.on = on;
   try { localStorage.setItem('pkn-sound', on ? '1' : '0'); } catch (e) { /* ignore */ }
@@ -173,6 +179,10 @@ function audioUpdate() {
   let sd = 1e9;
   if (play && G.stars > 0) for (const p of vehicles) if (p.siren) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
   AU.siren.gain.setTargetAtTime(play ? clamp(1 - sd / 1000, 0, 1) * 0.055 : 0, t, 0.2);
+  const inCar = play && P.car && P.car.type !== 'moto';
+  AU.rain.g.gain.setTargetAtTime((G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);
+  AU.rain.lp.frequency.setTargetAtTime(inCar ? 1300 : 7000, t, 0.2);
+  if (G.thunderT === -1) { G.thunderT = 0; if (G.state === 'play') sfxThunder(); }
   musicUpdate();
 }
 
@@ -434,7 +444,7 @@ function openPause() {
   $('stMoney').textContent = zm ? fmtInt(ZG.score) : fmtMoney(G.money); $('stJobs').textContent = String(zm ? ZG.kills : G.done); $('stLixi').textContent = zm ? String(Math.max(1, ZG.wave)) : G.lixi.size + '/' + pickups.length;
   $('stMoneyL').textContent = zm ? 'Điểm' : 'Tiền'; $('stJobsL').textContent = zm ? 'Zombie đã hạ' : 'Việc đã xong'; $('stLixiL').textContent = zm ? 'Đợt' : 'Lì xì';
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -521,6 +531,15 @@ $('pGfx').addEventListener('click', () => {
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
   QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
+});
+// weather: TỰ ĐỘNG (rains some nights) -> MƯA -> TẠNH
+const WEATHER_NAMES = { auto: 'TỰ ĐỘNG', rain: 'MƯA', dry: 'TẠNH' };
+function updateWeatherLabel() { $('pWeather').textContent = 'THỜI TIẾT: ' + WEATHER_NAMES[WEATHER.pick]; }
+$('pWeather').addEventListener('click', () => {
+  const order = ['auto', 'rain', 'dry'];
+  WEATHER.pick = order[(order.indexOf(WEATHER.pick) + 1) % order.length];
+  try { localStorage.setItem('pkn-weather', WEATHER.pick); } catch (e) { /* ignore */ }
+  updateWeatherLabel(); sfxClick();
 });
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pHelp').addEventListener('click', () => { const b = $('pHelpBox'); b.hidden = !b.hidden; });

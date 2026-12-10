@@ -333,6 +333,7 @@ button{font:inherit;color:inherit}
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
     <button class="btn ghost" id="pGfx">ĐỒ HỌA: TỰ ĐỘNG</button>
+    <button class="btn ghost" id="pWeather">THỜI TIẾT: TỰ ĐỘNG</button>
     <p class="gpu" id="pGpu"></p>
     <button class="btn ghost" id="pTeam" hidden>GIẢI TÁN ĐỒNG ĐỘI</button>
     <button class="btn ghost" id="pHelp">CÁCH CHƠI</button>
@@ -1052,7 +1053,7 @@ function vehStep(v, dt) {
   if (v.hb) { const c = 230 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
   if (vf > vmax) vf -= (vf - vmax) * Math.min(1, 2 * dt);
   const sp = Math.abs(vf);
-  let grip = v.hb ? 1.7 : d.grip * (1 - 0.22 * Math.min(1, sp / d.max));
+  let grip = (v.hb ? 1.7 : d.grip * (1 - 0.22 * Math.min(1, sp / d.max))) * (1 - 0.2 * G.wet);   // wet roads are slippery
   if (v.spinT > 0) { grip *= 0.35; v.spinT -= dt; }
   if (v.dead || !v.driver || v.upside) grip = Math.max(grip, v.upside ? 7 : 5);
   const vl2 = vl * Math.exp(-grip * dt);
@@ -1878,6 +1879,12 @@ EAST_READY = true;
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
+// which in-game day the wall clock is in (all online players share it, so they share the weather too)
+function dayFromWall(ms) {
+  const segs = [[540, 2.4], [120, 2.4], [600, 7], [180, 2.4]];
+  let T = 0; for (const s of segs) T += s[0] / s[1];
+  return Math.floor(ms / 1000 / T);
+}
 function clockFromWall(ms) {
   // one in-game day = ~7 real minutes; nights run slower than days
   const segs = [[20 * 60, 540, 2.4], [5 * 60, 120, 2.4], [7 * 60, 600, 7], [17 * 60, 180, 2.4]];
@@ -1886,16 +1893,17 @@ function clockFromWall(ms) {
   for (const [start, len, sp] of segs) { const d = len / sp; if (t < d) return (start + t * sp) % 1440; t -= d; }
   return 20 * 60;
 }
-const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
+const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
 const P = { x: 0, y: 0, a: 0, vx: 0, vy: 0, hp: 100, nitro: 1, boostOn: false, car: null, downT: 0, phase: 0, active: false, lastCar: null, hurtT: 0, look: { shirt: '#d7263d', pants: '#1d2533', skin: '#e2b48c', hair: '#141110', hat: false } };
 const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 // graphics level: picked automatically from the GPU (3a-gl.js), or by the player in the pause menu.
 // It also sets how busy the streets are: a strong machine gets denser traffic and more people.
 const GFX = { pick: 'auto', auto: LOWEND ? 'low' : 'mid', level: 'mid', gpu: '' };
 const GFX_LV = {
-  low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1 },
-  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1 },
-  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25 },
+  // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
+  low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0 },
+  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1 },
+  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1 },
 };
 try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || GFX_LV[g]) GFX.pick = g; } catch (e) { /* storage unavailable */ }
 function gfx() { return GFX_LV[GFX.level]; }
@@ -2787,9 +2795,38 @@ function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SA
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
+/* ---------------- weather: rain at night ----------------
+   About half the nights it rains (decided from the night's number, the same for everyone online).
+   G.rain: how hard it rains now (0..1); G.wet: how wet the roads are (dries slowly after the rain);
+   G.flash: a lightning flash; G.thunderT: seconds until its thunder. The player can force it in
+   the pause menu (WEATHER.pick: auto / rain / dry, saved as pkn-weather). */
+const WEATHER = { pick: 'auto' };
+try { const w = localStorage.getItem('pkn-weather'); if (w === 'rain' || w === 'dry') WEATHER.pick = w; } catch (e) { /* storage unavailable */ }
+function rainTarget() {
+  if (G.rainLock != null) return G.rainLock;
+  if (WEATHER.pick === 'rain') return 1;
+  if (WEATHER.pick === 'dry') return 0;
+  const h = (G.clock / 60) % 24;
+  if (h < 19.6 && h >= 5) return 0;
+  const night = dayFromWall(Date.now()) - (h < 5 ? 1 : 0), r = hash3(night, 71, 5) % 1000 / 1000;
+  return r < 0.5 ? 0.55 + r * 0.9 : 0;   // rains about half the nights, some harder than others
+}
+function weatherUpdate(dt) {
+  const to = rainTarget();
+  G.rain += clamp(to - G.rain, -dt / 25, dt / 25);
+  G.wet = G.rain > G.wet ? Math.min(G.rain * 1.1, G.wet + dt / 12) : Math.max(0, G.wet - dt / 120);
+  G.wet = Math.min(1, G.wet);
+  G.flash = Math.max(0, G.flash - dt * 5);
+  if (G.thunderT > 0) { G.thunderT -= dt; if (G.thunderT <= 0) G.thunderT = -1; }
+  if (G.rain > 0.6) {
+    G.boltT -= dt;
+    if (G.boltT <= 0) { G.boltT = rr(16, 45); G.flash = 1; G.thunderT = rr(0.6, 2.6); }
+  } else G.boltT = rr(5, 20);
+}
 function update(dt, rdt) {
   G.t += dt;
   G.clock = G.clockLock != null ? G.clockLock : clockFromWall(Date.now());
+  weatherUpdate(dt);
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
   for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') aiUpdate(v, dt); }
@@ -2859,6 +2896,7 @@ const M4 = {
     o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0; o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0; o[8] = xz; o[9] = yz; o[10] = zz; o[11] = 0;
     o[12] = -(xx * e[0] + xy * e[1] + xz * e[2]); o[13] = -(yx * e[0] + yy * e[1] + yz * e[2]); o[14] = -(zx * e[0] + zy * e[1] + zz * e[2]); o[15] = 1; return o;
   },
+  ortho(o, l, r, b, t, n, f) { o.fill(0); o[0] = 2 / (r - l); o[5] = 2 / (t - b); o[10] = -2 / (f - n); o[12] = -(r + l) / (r - l); o[13] = -(t + b) / (t - b); o[14] = -(f + n) / (f - n); o[15] = 1; return o; },
   mul(o, a, b) {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; }
     return o;
@@ -3019,7 +3057,24 @@ in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpotP; uniform vec4 uSpotD; uniform vec3 uSpotC;
+uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet;
 out vec4 oCol;
+// how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
+float sunShadow(vec3 p, vec3 n) {
+  if (uShadowK <= 0.0) return 1.0;
+  vec4 sc = uShadowVP * vec4(p + n * 1.4, 1.0);
+  vec3 s = sc.xyz * 0.5 + 0.5;
+  float edge = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y));
+  if (edge <= 0.0 || s.z >= 1.0) return 1.0;
+  float z = s.z - 0.00035, t = 0.0;
+  t += texture(uShadow, vec3(s.xy + vec2(-0.6, -0.6) * uShadowTx, z));
+  t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
+  t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
+  t += texture(uShadow, vec3(s.xy + vec2(0.6, 0.6) * uShadowTx, z));
+  return mix(1.0, t * 0.25, uShadowK * smoothstep(0.0, 0.06, edge));
+}
+// wet ground: puddles come and go with a cheap pattern
+float puddle(vec2 p) { return smoothstep(0.15, 0.75, 0.5 + 0.3 * sin(p.x * 0.031 + sin(p.y * 0.023) * 2.0) * sin(p.y * 0.027 + sin(p.x * 0.019) * 2.3) + 0.2 * sin(p.x * 0.11 + p.y * 0.07)); }
 void main() {
   vec3 base = vCol; vec3 emi = vec3(0.0);
   if (uTex == 1) { base *= texture(uMap, vUV).rgb; emi = texture(uEmi, vUV).rgb * uEmiK; }
@@ -3029,18 +3084,27 @@ void main() {
   else {
     vec3 n = normalize(vNor);
     if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
-    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) + uSunCol * max(dot(n, uSunDir), 0.0);
+    float sh = sunShadow(vPos, n);
+    // wet: flat ground near street level gets darker and glossy (stronger in puddles)
+    float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
+    base *= 1.0 - wet * 0.38;
+    vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
+    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
+    if (wet > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), 50.0) * sh * 1.2;
     for (int i = 0; i < 4; i++) {
       if (i >= uNL) break;
       vec3 d = uLP[i].xyz - vPos; float dl = length(d) + 0.001; float att = clamp(1.0 - dl / uLP[i].w, 0.0, 1.0);
       L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
+      if (wet > 0.0) spec += uLC[i] * att * pow(max(dot(R, d / dl), 0.0), 24.0) * 1.6;
     }
     if (uSpotP.w > 0.0) {
       vec3 d = vPos - uSpotP.xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
       float cone = smoothstep(uSpotD.w, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)); float att = clamp(1.0 - dl / uSpotP.w, 0.0, 1.0);
       L += uSpotC * cone * att * (0.25 + 0.75 * max(dot(n, -dn), 0.0));
+      if (wet > 0.0) spec += uSpotC * att * smoothstep(uSpotD.w - 0.25, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
     col = base * L + base * vEm + emi;
+    if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
   }
   float f = smoothstep(uFog.x, uFog.y, distance(vPos, uCam));
@@ -3086,6 +3150,48 @@ void main() {
   vec4 t = texture(uAtlas, vUV) * vC * uMul; float f = 1.0 - smoothstep(uFog.x, uFog.y, distance(vP, uCam));
   float a = t.a * f; oCol = vec4(t.rgb * a, a);
 }`;
+// rain: every drop is placed by the GPU from its instance number and the time, in a box that
+// follows the camera (uMode 0: falling streaks; 1: little rings where drops hit the ground)
+const VS_RAIN = `#version 300 es
+uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uBox; uniform vec2 uWind; uniform highp int uMode;
+out vec2 vQ; out float vA;
+float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void main() {
+  float f = float(gl_InstanceID); int v = gl_VertexID;
+  vec2 q = vec2(v == 1 || v == 4 || v == 5 ? 1.0 : -1.0, v == 2 || v == 3 || v == 5 ? 1.0 : -1.0);
+  vec3 r = vec3(h1(f), h1(f + 17.31), h1(f + 41.77));
+  float half_ = uBox * 0.5;
+  vec2 lo = uCam.xz - half_;
+  vec3 p; p.xz = lo + mod(r.xz * uBox - lo, uBox);
+  float fade = 1.0 - smoothstep(half_ * 0.55, half_, length(p.xz - uCam.xz));
+  if (uMode == 0) {
+    float H = 150.0, sp = 300.0 + r.y * 90.0;
+    p.y = max(uCam.y - 75.0, -10.0) + mod(r.y * H - uTime * sp, H);
+    vec3 dir = normalize(vec3(uWind.x, -sp, uWind.y));
+    vec3 side = normalize(cross(dir, uCam - p) + vec3(0.0001, 0.0, 0.0));
+    vec3 w = p + dir * q.y * 7.0 + side * q.x * max(0.3, length(uCam - p) * 0.0025);
+    vA = fade * (0.35 + 0.35 * r.x); vQ = q;
+    gl_Position = uVP * vec4(w, 1.0);
+  } else {
+    float ph = fract(uTime * 1.6 + r.y), rad = 0.4 + ph * 2.4;
+    p.y = 0.45;
+    vA = fade * (1.0 - ph) * 0.7; vQ = q;
+    gl_Position = uVP * vec4(p.x + q.x * rad, p.y, p.z + q.y * rad, 1.0);
+  }
+}`;
+const FS_RAIN = `#version 300 es
+precision mediump float;
+in vec2 vQ; in float vA; uniform vec3 uCol; uniform highp int uMode; out vec4 oCol;
+void main() {
+  float a;
+  if (uMode == 0) a = vA * (1.0 - abs(vQ.x)) * smoothstep(-1.0, 0.2, vQ.y);
+  else { float d = length(vQ); a = vA * smoothstep(0.7, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d)); }
+  oCol = vec4(uCol * a, a);
+}`;
+// depth only, for the shadow map
+const FS_DEPTH = `#version 300 es
+precision mediump float;
+void main() {}`;
 const VS_SKY = `#version 300 es
 layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position = vec4(aQ, 0.99999, 1.0); }`;
 const FS_SKY = `#version 300 es
@@ -3108,9 +3214,28 @@ const R3 = {
   lights: [], spot: null, dark: 0, night: 0, emiK: 0, time: 0, calls: 0, tris: 0, fovY: 1, aspect: 1,
 };
 for (let i = 0; i < 6; i++) R3.planes.push(new Float32Array(4));
-let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, QUADVAO, SKYVAO;
+let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, P_RAIN, P_DEPTH, QUADVAO, SKYVAO;
+// the sun's shadow map: a depth texture on texture unit 2, always valid (1x1 when shadows are off)
+const SHADOW = { size: 0, tex: null, fbo: null, vp: new Float32Array(16), view: new Float32Array(16), proj: new Float32Array(16), k: 0, R: 500 };
+function shadowSize(n) {
+  n = Math.max(1, n | 0); if (SHADOW.size === n && SHADOW.tex) return;
+  if (!SHADOW.tex) { SHADOW.tex = gl.createTexture(); SHADOW.fbo = gl.createFramebuffer(); }
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, SHADOW.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, n, n, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SHADOW.tex, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  if (n > 1) { gl.viewport(0, 0, n, n); gl.clear(gl.DEPTH_BUFFER_BIT); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.activeTexture(gl.TEXTURE0);
+  SHADOW.size = n;
+}
 function glInit() {
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
+  P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH);
+  shadowSize(1);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   SKYVAO = gl.createVertexArray(); gl.bindVertexArray(SKYVAO);
   const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -3231,7 +3356,8 @@ function useProg(P) {
     const s = R3.spot;
     if (s) { gl.uniform4f(u.uSpotP, s.x, s.y, s.z, s.r); gl.uniform4f(u.uSpotD, s.dx, s.dy, s.dz, s.cos); gl.uniform3fv(u.uSpotC, s.c); } else gl.uniform4f(u.uSpotP, 0, 0, 0, 0);
     gl.uniformMatrix4fv(u.uModel, false, R3.ident);
-    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1);
+    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2);
+    gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0);
   } else {
     if (u.uAtlas) gl.uniform1i(u.uAtlas, 0);
     if (u.uCell) gl.uniform1f(u.uCell, 1 / 8);
@@ -3262,10 +3388,15 @@ function drawInst(m, opt) {
   if (R3.prog !== P_LIT) useProg(P_LIT);
   const u = P_LIT.u;
   gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16);
+  instUpload(m);
   gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count);
   R3.calls++; R3.tris += m.tris * m.count;
 }
+// instance data goes to the GPU once a frame (the shadow pass and the main pass share it)
+function instUpload(m) { if (m.upF === R3.frame && m.upN === m.count) return; m.upF = R3.frame; m.upN = m.count; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16); }
+// depth-only draws for the shadow map (P_DEPTH must be in use)
+function depthMesh(m) { if (!m) return; gl.uniform1i(P_DEPTH.u.uInst, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); R3.calls++; }
+function depthInst(m) { if (!m || !m.count) return; instUpload(m); gl.uniform1i(P_DEPTH.u.uInst, 1); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); R3.calls++; }
 function drawQuads(P, q, tex, additive, mul) {
   if (!q.count) return;
   useProg(P);
@@ -4281,7 +4412,7 @@ function buildItemModels() {
 /* ---------- quad batches ---------- */
 const QB = {};
 function buildBatches() {
-  QB.decN = glQuads(1600); QB.decA = glQuads(700); QB.billN = glQuads(900); QB.billA = glQuads(1200); QB.beam = glQuads(160);
+  QB.decN = glQuads(1600); QB.decA = glQuads(700); QB.billN = glQuads(900); QB.billA = glQuads(1200); QB.beam = glQuads(160); QB.wet = glQuads(900);
   // static: light pools, lamp halos, sign glows
   QB.pools = glQuads(lights.length + 40);
   const warm = rgb01('#e9a65e');
@@ -4660,6 +4791,93 @@ function updateLighting() {
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
+  weatherLighting();
+}
+// rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
+function weatherLighting() {
+  const r = G.rain || 0, fl = G.flash || 0;
+  R3.wet = G.wet || 0; R3.rain = r;
+  if (r > 0.001) {
+    const grey = [0.3, 0.32, 0.36].map(c => c * (1 - R3.night * 0.8));
+    R3.zen = mix3(R3.zen, grey, r * 0.6); R3.hor = mix3(R3.hor, grey, r * 0.5); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), r * 0.6);
+    R3.sunCol = mul3(R3.sunCol, 1 - r * 0.55); R3.sky = mul3(R3.sky, 1 - r * 0.15);
+    R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+    R3.stars *= 1 - r;
+  }
+  if (fl > 0) {
+    const f = fl * fl, add = [0.55 * f, 0.6 * f, 0.75 * f];
+    R3.sky = [R3.sky[0] + add[0], R3.sky[1] + add[1], R3.sky[2] + add[2]]; R3.zen = mix3(R3.zen, [0.55, 0.6, 0.8], f * 0.7); R3.hor = mix3(R3.hor, [0.7, 0.74, 0.9], f * 0.7);
+    R3.fogCol = mix3(R3.fogCol, [0.5, 0.54, 0.66], f * 0.6); R3.gnd = [R3.gnd[0] + add[0] * 0.5, R3.gnd[1] + add[1] * 0.5, R3.gnd[2] + add[2] * 0.5];
+  }
+}
+/* ---------- the sun's shadow map ----------
+   An orthographic view from the sun over a square around the camera's view point; buildings,
+   trees, lamps, cars and people near it are drawn into a depth texture that the lit shader reads.
+   Off on THẤP and at night (the moon is too weak to cast shadows). */
+function shadowPass() {
+  const S = gfx().shadow;
+  SHADOW.k = 0;
+  if (!S) { if (SHADOW.size !== 1) shadowSize(1); return; }
+  const k = (1 - smoothstep(0.35, 0.7, R3.night)) * (1 - (R3.rain || 0) * 0.75);
+  if (k <= 0.02) return;
+  shadowSize(S);
+  const E = gfx().shadowR, f = R3.fwd, fl = Math.hypot(f[0], f[2]) || 1;
+  const cx = R3.eye[0] + f[0] / fl * E * 0.55, cz = R3.eye[2] + f[2] / fl * E * 0.55, s = R3.sunDir;
+  M4.look(SHADOW.view, [cx + s[0] * 1600, s[1] * 1600, cz + s[2] * 1600], [cx, 0, cz], [0, 1, 0]);
+  M4.ortho(SHADOW.proj, -E, E, -E, E, 50, 3400);
+  M4.mul(SHADOW.vp, SHADOW.proj, SHADOW.view);
+  // snap to whole shadow-map texels so the shadows do not shimmer as the camera moves
+  const vp = SHADOW.vp, half = S / 2, ox = vp[12] * half, oy = vp[13] * half;
+  vp[12] += (Math.round(ox) - ox) / half; vp[13] += (Math.round(oy) - oy) / half;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.fbo); gl.viewport(0, 0, S, S); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
+  gl.useProgram(P_DEPTH.p); R3.prog = P_DEPTH; P_DEPTH.frame = -1;
+  gl.uniformMatrix4fv(P_DEPTH.u.uVP, false, vp); gl.uniformMatrix4fv(P_DEPTH.u.uModel, false, R3.ident);
+  const reach = E * 1.45 + 400;
+  for (const c of CH3.list) {
+    const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
+    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
+    depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower);
+  }
+  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); } else depthInst(m); }
+  for (const key in PM) { if (key === 'gun' || key === 'blade') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
+  for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  SHADOW.k = k;
+}
+/* ---------- rain and wet-road reflections ---------- */
+function drawRain() {
+  const r = R3.rain || 0, lv = gfx();
+  if (r < 0.02 || !P_RAIN) return;
+  const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); gl.uniform2f(u.uWind, 40, 22);
+  gl.uniform3f(u.uCol, lit * 0.8 + R3.fogCol[0] * 0.3, lit * 0.86 + R3.fogCol[1] * 0.3, lit + R3.fogCol[2] * 0.3);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(SKYVAO);
+  gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uBox, 240); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.rain * r));
+  if (lv.ripples && R3.eye[1] < 260) { gl.uniform1i(u.uMode, 1); gl.uniform1f(u.uBox, 300); gl.uniform3f(u.uCol, lit * 0.7, lit * 0.75, lit * 0.85); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.ripples * r)); }
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  R3.calls += 2;
+}
+// lamps and car lights mirrored on the wet road: long soft streaks running toward the camera
+function wetReflections() {
+  const q = QB.wet; q.count = 0;
+  const w = R3.wet || 0; if (w < 0.05 || !gfx().wetRefl || R3.night < 0.25) return;
+  const ex = R3.eye[0], ez = R3.eye[2], k = w * R3.night, soft = atCell(AT.soft);
+  const streak = (x, z, len, wd, c, a) => {
+    const dx = ex - x, dz = ez - z, d = Math.hypot(dx, dz) || 1;
+    if (d > 900 || !sphereVisible(x, 1, z, len)) return;
+    qPush(q, x + dx / d * len * 0.45, 0.5, z + dz / d * len * 0.45, Math.atan2(dz, dx), len, wd, soft[0], soft[1], c[0] * a, c[1] * a, c[2] * a, a);
+  };
+  for (const h of LAMPHALO) if (dist2(h.x, h.z, ex, ez) < 800 * 800) streak(h.x, h.z, 70 + h.y * 1.2, 9, [1, 0.78, 0.48], 0.55 * k);
+  for (const v of vehicles) {
+    if (v.dead || dist2(v.x, v.y, ex, ez) > 600 * 600) continue;
+    const c = Math.cos(v.a), s = Math.sin(v.a), hl = v.d.L / 2;
+    if (v.driver) streak(v.x + c * hl, v.y + s * hl, 55, 7, [1, 0.95, 0.8], 0.5 * k);
+    streak(v.x - c * hl, v.y - s * hl, 38, 6, [1, 0.12, 0.1], 0.45 * k);
+  }
+  q.dirty = true;
 }
 function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 function gatherLights() {
@@ -4690,6 +4908,7 @@ function render() {
   updateLighting(); setupMatrices(); gatherLights();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   drawWorldDynamic(); updateSignalLamps();
+  shadowPass();
   gl.viewport(0, 0, CW, CH);
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
@@ -4730,11 +4949,13 @@ function render() {
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
+  wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
   drawQuads(P_BILL, QB.billN, TEX.atlas, false);
   if (night > 0.05) { cullStatic(QB.halo, false); drawQuads(P_BILL, QB.halo, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_BILL, QB.billA, TEX.atlas, true);
   drawQuads(P_BEAM, QB.beam, TEX.atlas, true);
+  drawRain();
   gl.bindVertexArray(null);
   drawOverlay();
 }
@@ -6621,7 +6842,13 @@ function audioInit() {
   h1.type = 'square'; h2.type = 'square'; h1.frequency.value = 392; h2.frequency.value = 494; hf.type = 'lowpass'; hf.frequency.value = 1500; hg.gain.value = 0;
   h1.connect(hf); h2.connect(hf); hf.connect(hg); hg.connect(AU.sfx); h1.start(); h2.start();
   AU.horn = { g: hg, h1, h2 };
+  // rain: a soft hiss of drops plus a low patter; inside a car it is muffled (drumming on the roof)
+  const rs = c.createBufferSource(), rh = c.createBiquadFilter(), rlp = c.createBiquadFilter(), rg = c.createGain();
+  rs.buffer = buf; rs.loop = true; rh.type = 'highpass'; rh.frequency.value = 700; rlp.type = 'lowpass'; rlp.frequency.value = 7000; rg.gain.value = 0;
+  rs.connect(rh); rh.connect(rlp); rlp.connect(rg); rg.connect(AU.sfx); rs.start(0, 0.7);
+  AU.rain = { g: rg, lp: rlp };
 }
+function sfxThunder() { const t = now0(), k = 0.6 + Math.random() * 0.4; nz(2.6, 160, 0.55 * k, 'lowpass', 0, null, t); nz(0.5, 900, 0.25 * k, 'lowpass', 0, null, t); tone(48, 2.2, 0.35 * k, 'sine', t, 32); }
 function setSound(on) {
   AU.on = on;
   try { localStorage.setItem('pkn-sound', on ? '1' : '0'); } catch (e) { /* ignore */ }
@@ -6759,6 +6986,10 @@ function audioUpdate() {
   let sd = 1e9;
   if (play && G.stars > 0) for (const p of vehicles) if (p.siren) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
   AU.siren.gain.setTargetAtTime(play ? clamp(1 - sd / 1000, 0, 1) * 0.055 : 0, t, 0.2);
+  const inCar = play && P.car && P.car.type !== 'moto';
+  AU.rain.g.gain.setTargetAtTime((G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);
+  AU.rain.lp.frequency.setTargetAtTime(inCar ? 1300 : 7000, t, 0.2);
+  if (G.thunderT === -1) { G.thunderT = 0; if (G.state === 'play') sfxThunder(); }
   musicUpdate();
 }
 
@@ -7020,7 +7251,7 @@ function openPause() {
   $('stMoney').textContent = zm ? fmtInt(ZG.score) : fmtMoney(G.money); $('stJobs').textContent = String(zm ? ZG.kills : G.done); $('stLixi').textContent = zm ? String(Math.max(1, ZG.wave)) : G.lixi.size + '/' + pickups.length;
   $('stMoneyL').textContent = zm ? 'Điểm' : 'Tiền'; $('stJobsL').textContent = zm ? 'Zombie đã hạ' : 'Việc đã xong'; $('stLixiL').textContent = zm ? 'Đợt' : 'Lì xì';
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -7107,6 +7338,15 @@ $('pGfx').addEventListener('click', () => {
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
   QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
+});
+// weather: TỰ ĐỘNG (rains some nights) -> MƯA -> TẠNH
+const WEATHER_NAMES = { auto: 'TỰ ĐỘNG', rain: 'MƯA', dry: 'TẠNH' };
+function updateWeatherLabel() { $('pWeather').textContent = 'THỜI TIẾT: ' + WEATHER_NAMES[WEATHER.pick]; }
+$('pWeather').addEventListener('click', () => {
+  const order = ['auto', 'rain', 'dry'];
+  WEATHER.pick = order[(order.indexOf(WEATHER.pick) + 1) % order.length];
+  try { localStorage.setItem('pkn-weather', WEATHER.pick); } catch (e) { /* ignore */ }
+  updateWeatherLabel(); sfxClick();
 });
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pHelp').addEventListener('click', () => { const b = $('pHelpBox'); b.hidden = !b.hidden; });

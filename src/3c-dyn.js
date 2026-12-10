@@ -189,7 +189,7 @@ function buildItemModels() {
 /* ---------- quad batches ---------- */
 const QB = {};
 function buildBatches() {
-  QB.decN = glQuads(1600); QB.decA = glQuads(700); QB.billN = glQuads(900); QB.billA = glQuads(1200); QB.beam = glQuads(160);
+  QB.decN = glQuads(1600); QB.decA = glQuads(700); QB.billN = glQuads(900); QB.billA = glQuads(1200); QB.beam = glQuads(160); QB.wet = glQuads(900);
   // static: light pools, lamp halos, sign glows
   QB.pools = glQuads(lights.length + 40);
   const warm = rgb01('#e9a65e');

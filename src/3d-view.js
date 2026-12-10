@@ -146,6 +146,93 @@ function updateLighting() {
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
+  weatherLighting();
+}
+// rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
+function weatherLighting() {
+  const r = G.rain || 0, fl = G.flash || 0;
+  R3.wet = G.wet || 0; R3.rain = r;
+  if (r > 0.001) {
+    const grey = [0.3, 0.32, 0.36].map(c => c * (1 - R3.night * 0.8));
+    R3.zen = mix3(R3.zen, grey, r * 0.6); R3.hor = mix3(R3.hor, grey, r * 0.5); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), r * 0.6);
+    R3.sunCol = mul3(R3.sunCol, 1 - r * 0.55); R3.sky = mul3(R3.sky, 1 - r * 0.15);
+    R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+    R3.stars *= 1 - r;
+  }
+  if (fl > 0) {
+    const f = fl * fl, add = [0.55 * f, 0.6 * f, 0.75 * f];
+    R3.sky = [R3.sky[0] + add[0], R3.sky[1] + add[1], R3.sky[2] + add[2]]; R3.zen = mix3(R3.zen, [0.55, 0.6, 0.8], f * 0.7); R3.hor = mix3(R3.hor, [0.7, 0.74, 0.9], f * 0.7);
+    R3.fogCol = mix3(R3.fogCol, [0.5, 0.54, 0.66], f * 0.6); R3.gnd = [R3.gnd[0] + add[0] * 0.5, R3.gnd[1] + add[1] * 0.5, R3.gnd[2] + add[2] * 0.5];
+  }
+}
+/* ---------- the sun's shadow map ----------
+   An orthographic view from the sun over a square around the camera's view point; buildings,
+   trees, lamps, cars and people near it are drawn into a depth texture that the lit shader reads.
+   Off on THẤP and at night (the moon is too weak to cast shadows). */
+function shadowPass() {
+  const S = gfx().shadow;
+  SHADOW.k = 0;
+  if (!S) { if (SHADOW.size !== 1) shadowSize(1); return; }
+  const k = (1 - smoothstep(0.35, 0.7, R3.night)) * (1 - (R3.rain || 0) * 0.75);
+  if (k <= 0.02) return;
+  shadowSize(S);
+  const E = gfx().shadowR, f = R3.fwd, fl = Math.hypot(f[0], f[2]) || 1;
+  const cx = R3.eye[0] + f[0] / fl * E * 0.55, cz = R3.eye[2] + f[2] / fl * E * 0.55, s = R3.sunDir;
+  M4.look(SHADOW.view, [cx + s[0] * 1600, s[1] * 1600, cz + s[2] * 1600], [cx, 0, cz], [0, 1, 0]);
+  M4.ortho(SHADOW.proj, -E, E, -E, E, 50, 3400);
+  M4.mul(SHADOW.vp, SHADOW.proj, SHADOW.view);
+  // snap to whole shadow-map texels so the shadows do not shimmer as the camera moves
+  const vp = SHADOW.vp, half = S / 2, ox = vp[12] * half, oy = vp[13] * half;
+  vp[12] += (Math.round(ox) - ox) / half; vp[13] += (Math.round(oy) - oy) / half;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.fbo); gl.viewport(0, 0, S, S); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
+  gl.useProgram(P_DEPTH.p); R3.prog = P_DEPTH; P_DEPTH.frame = -1;
+  gl.uniformMatrix4fv(P_DEPTH.u.uVP, false, vp); gl.uniformMatrix4fv(P_DEPTH.u.uModel, false, R3.ident);
+  const reach = E * 1.45 + 400;
+  for (const c of CH3.list) {
+    const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
+    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
+    depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower);
+  }
+  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); } else depthInst(m); }
+  for (const key in PM) { if (key === 'gun' || key === 'blade') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
+  for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  SHADOW.k = k;
+}
+/* ---------- rain and wet-road reflections ---------- */
+function drawRain() {
+  const r = R3.rain || 0, lv = gfx();
+  if (r < 0.02 || !P_RAIN) return;
+  const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); gl.uniform2f(u.uWind, 40, 22);
+  gl.uniform3f(u.uCol, lit * 0.8 + R3.fogCol[0] * 0.3, lit * 0.86 + R3.fogCol[1] * 0.3, lit + R3.fogCol[2] * 0.3);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(SKYVAO);
+  gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uBox, 240); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.rain * r));
+  if (lv.ripples && R3.eye[1] < 260) { gl.uniform1i(u.uMode, 1); gl.uniform1f(u.uBox, 300); gl.uniform3f(u.uCol, lit * 0.7, lit * 0.75, lit * 0.85); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.ripples * r)); }
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  R3.calls += 2;
+}
+// lamps and car lights mirrored on the wet road: long soft streaks running toward the camera
+function wetReflections() {
+  const q = QB.wet; q.count = 0;
+  const w = R3.wet || 0; if (w < 0.05 || !gfx().wetRefl || R3.night < 0.25) return;
+  const ex = R3.eye[0], ez = R3.eye[2], k = w * R3.night, soft = atCell(AT.soft);
+  const streak = (x, z, len, wd, c, a) => {
+    const dx = ex - x, dz = ez - z, d = Math.hypot(dx, dz) || 1;
+    if (d > 900 || !sphereVisible(x, 1, z, len)) return;
+    qPush(q, x + dx / d * len * 0.45, 0.5, z + dz / d * len * 0.45, Math.atan2(dz, dx), len, wd, soft[0], soft[1], c[0] * a, c[1] * a, c[2] * a, a);
+  };
+  for (const h of LAMPHALO) if (dist2(h.x, h.z, ex, ez) < 800 * 800) streak(h.x, h.z, 70 + h.y * 1.2, 9, [1, 0.78, 0.48], 0.55 * k);
+  for (const v of vehicles) {
+    if (v.dead || dist2(v.x, v.y, ex, ez) > 600 * 600) continue;
+    const c = Math.cos(v.a), s = Math.sin(v.a), hl = v.d.L / 2;
+    if (v.driver) streak(v.x + c * hl, v.y + s * hl, 55, 7, [1, 0.95, 0.8], 0.5 * k);
+    streak(v.x - c * hl, v.y - s * hl, 38, 6, [1, 0.12, 0.1], 0.45 * k);
+  }
+  q.dirty = true;
 }
 function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 function gatherLights() {
@@ -176,6 +263,7 @@ function render() {
   updateLighting(); setupMatrices(); gatherLights();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   drawWorldDynamic(); updateSignalLamps();
+  shadowPass();
   gl.viewport(0, 0, CW, CH);
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
@@ -216,11 +304,13 @@ function render() {
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
+  wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
   drawQuads(P_BILL, QB.billN, TEX.atlas, false);
   if (night > 0.05) { cullStatic(QB.halo, false); drawQuads(P_BILL, QB.halo, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_BILL, QB.billA, TEX.atlas, true);
   drawQuads(P_BEAM, QB.beam, TEX.atlas, true);
+  drawRain();
   gl.bindVertexArray(null);
   drawOverlay();
 }

@@ -665,7 +665,7 @@ function vehStep(v, dt) {
   if (v.hb) { const c = 230 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
   if (vf > vmax) vf -= (vf - vmax) * Math.min(1, 2 * dt);
   const sp = Math.abs(vf);
-  let grip = v.hb ? 1.7 : d.grip * (1 - 0.22 * Math.min(1, sp / d.max));
+  let grip = (v.hb ? 1.7 : d.grip * (1 - 0.22 * Math.min(1, sp / d.max))) * (1 - 0.2 * G.wet);   // wet roads are slippery
   if (v.spinT > 0) { grip *= 0.35; v.spinT -= dt; }
   if (v.dead || !v.driver || v.upside) grip = Math.max(grip, v.upside ? 7 : 5);
   const vl2 = vl * Math.exp(-grip * dt);

@@ -39,6 +39,7 @@ const M4 = {
     o[0] = xx; o[1] = yx; o[2] = zx; o[3] = 0; o[4] = xy; o[5] = yy; o[6] = zy; o[7] = 0; o[8] = xz; o[9] = yz; o[10] = zz; o[11] = 0;
     o[12] = -(xx * e[0] + xy * e[1] + xz * e[2]); o[13] = -(yx * e[0] + yy * e[1] + yz * e[2]); o[14] = -(zx * e[0] + zy * e[1] + zz * e[2]); o[15] = 1; return o;
   },
+  ortho(o, l, r, b, t, n, f) { o.fill(0); o[0] = 2 / (r - l); o[5] = 2 / (t - b); o[10] = -2 / (f - n); o[12] = -(r + l) / (r - l); o[13] = -(t + b) / (t - b); o[14] = -(f + n) / (f - n); o[15] = 1; return o; },
   mul(o, a, b) {
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; }
     return o;
@@ -199,7 +200,24 @@ in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpotP; uniform vec4 uSpotD; uniform vec3 uSpotC;
+uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet;
 out vec4 oCol;
+// how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
+float sunShadow(vec3 p, vec3 n) {
+  if (uShadowK <= 0.0) return 1.0;
+  vec4 sc = uShadowVP * vec4(p + n * 1.4, 1.0);
+  vec3 s = sc.xyz * 0.5 + 0.5;
+  float edge = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y));
+  if (edge <= 0.0 || s.z >= 1.0) return 1.0;
+  float z = s.z - 0.00035, t = 0.0;
+  t += texture(uShadow, vec3(s.xy + vec2(-0.6, -0.6) * uShadowTx, z));
+  t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
+  t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
+  t += texture(uShadow, vec3(s.xy + vec2(0.6, 0.6) * uShadowTx, z));
+  return mix(1.0, t * 0.25, uShadowK * smoothstep(0.0, 0.06, edge));
+}
+// wet ground: puddles come and go with a cheap pattern
+float puddle(vec2 p) { return smoothstep(0.15, 0.75, 0.5 + 0.3 * sin(p.x * 0.031 + sin(p.y * 0.023) * 2.0) * sin(p.y * 0.027 + sin(p.x * 0.019) * 2.3) + 0.2 * sin(p.x * 0.11 + p.y * 0.07)); }
 void main() {
   vec3 base = vCol; vec3 emi = vec3(0.0);
   if (uTex == 1) { base *= texture(uMap, vUV).rgb; emi = texture(uEmi, vUV).rgb * uEmiK; }
@@ -209,18 +227,27 @@ void main() {
   else {
     vec3 n = normalize(vNor);
     if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
-    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) + uSunCol * max(dot(n, uSunDir), 0.0);
+    float sh = sunShadow(vPos, n);
+    // wet: flat ground near street level gets darker and glossy (stronger in puddles)
+    float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
+    base *= 1.0 - wet * 0.38;
+    vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
+    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
+    if (wet > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), 50.0) * sh * 1.2;
     for (int i = 0; i < 4; i++) {
       if (i >= uNL) break;
       vec3 d = uLP[i].xyz - vPos; float dl = length(d) + 0.001; float att = clamp(1.0 - dl / uLP[i].w, 0.0, 1.0);
       L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
+      if (wet > 0.0) spec += uLC[i] * att * pow(max(dot(R, d / dl), 0.0), 24.0) * 1.6;
     }
     if (uSpotP.w > 0.0) {
       vec3 d = vPos - uSpotP.xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
       float cone = smoothstep(uSpotD.w, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)); float att = clamp(1.0 - dl / uSpotP.w, 0.0, 1.0);
       L += uSpotC * cone * att * (0.25 + 0.75 * max(dot(n, -dn), 0.0));
+      if (wet > 0.0) spec += uSpotC * att * smoothstep(uSpotD.w - 0.25, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
     col = base * L + base * vEm + emi;
+    if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
   }
   float f = smoothstep(uFog.x, uFog.y, distance(vPos, uCam));
@@ -266,6 +293,48 @@ void main() {
   vec4 t = texture(uAtlas, vUV) * vC * uMul; float f = 1.0 - smoothstep(uFog.x, uFog.y, distance(vP, uCam));
   float a = t.a * f; oCol = vec4(t.rgb * a, a);
 }`;
+// rain: every drop is placed by the GPU from its instance number and the time, in a box that
+// follows the camera (uMode 0: falling streaks; 1: little rings where drops hit the ground)
+const VS_RAIN = `#version 300 es
+uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uBox; uniform vec2 uWind; uniform highp int uMode;
+out vec2 vQ; out float vA;
+float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void main() {
+  float f = float(gl_InstanceID); int v = gl_VertexID;
+  vec2 q = vec2(v == 1 || v == 4 || v == 5 ? 1.0 : -1.0, v == 2 || v == 3 || v == 5 ? 1.0 : -1.0);
+  vec3 r = vec3(h1(f), h1(f + 17.31), h1(f + 41.77));
+  float half_ = uBox * 0.5;
+  vec2 lo = uCam.xz - half_;
+  vec3 p; p.xz = lo + mod(r.xz * uBox - lo, uBox);
+  float fade = 1.0 - smoothstep(half_ * 0.55, half_, length(p.xz - uCam.xz));
+  if (uMode == 0) {
+    float H = 150.0, sp = 300.0 + r.y * 90.0;
+    p.y = max(uCam.y - 75.0, -10.0) + mod(r.y * H - uTime * sp, H);
+    vec3 dir = normalize(vec3(uWind.x, -sp, uWind.y));
+    vec3 side = normalize(cross(dir, uCam - p) + vec3(0.0001, 0.0, 0.0));
+    vec3 w = p + dir * q.y * 7.0 + side * q.x * max(0.3, length(uCam - p) * 0.0025);
+    vA = fade * (0.35 + 0.35 * r.x); vQ = q;
+    gl_Position = uVP * vec4(w, 1.0);
+  } else {
+    float ph = fract(uTime * 1.6 + r.y), rad = 0.4 + ph * 2.4;
+    p.y = 0.45;
+    vA = fade * (1.0 - ph) * 0.7; vQ = q;
+    gl_Position = uVP * vec4(p.x + q.x * rad, p.y, p.z + q.y * rad, 1.0);
+  }
+}`;
+const FS_RAIN = `#version 300 es
+precision mediump float;
+in vec2 vQ; in float vA; uniform vec3 uCol; uniform highp int uMode; out vec4 oCol;
+void main() {
+  float a;
+  if (uMode == 0) a = vA * (1.0 - abs(vQ.x)) * smoothstep(-1.0, 0.2, vQ.y);
+  else { float d = length(vQ); a = vA * smoothstep(0.7, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d)); }
+  oCol = vec4(uCol * a, a);
+}`;
+// depth only, for the shadow map
+const FS_DEPTH = `#version 300 es
+precision mediump float;
+void main() {}`;
 const VS_SKY = `#version 300 es
 layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position = vec4(aQ, 0.99999, 1.0); }`;
 const FS_SKY = `#version 300 es
@@ -288,9 +357,28 @@ const R3 = {
   lights: [], spot: null, dark: 0, night: 0, emiK: 0, time: 0, calls: 0, tris: 0, fovY: 1, aspect: 1,
 };
 for (let i = 0; i < 6; i++) R3.planes.push(new Float32Array(4));
-let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, QUADVAO, SKYVAO;
+let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, P_RAIN, P_DEPTH, QUADVAO, SKYVAO;
+// the sun's shadow map: a depth texture on texture unit 2, always valid (1x1 when shadows are off)
+const SHADOW = { size: 0, tex: null, fbo: null, vp: new Float32Array(16), view: new Float32Array(16), proj: new Float32Array(16), k: 0, R: 500 };
+function shadowSize(n) {
+  n = Math.max(1, n | 0); if (SHADOW.size === n && SHADOW.tex) return;
+  if (!SHADOW.tex) { SHADOW.tex = gl.createTexture(); SHADOW.fbo = gl.createFramebuffer(); }
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, SHADOW.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, n, n, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, SHADOW.tex, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  if (n > 1) { gl.viewport(0, 0, n, n); gl.clear(gl.DEPTH_BUFFER_BIT); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.activeTexture(gl.TEXTURE0);
+  SHADOW.size = n;
+}
 function glInit() {
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
+  P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH);
+  shadowSize(1);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   SKYVAO = gl.createVertexArray(); gl.bindVertexArray(SKYVAO);
   const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -411,7 +499,8 @@ function useProg(P) {
     const s = R3.spot;
     if (s) { gl.uniform4f(u.uSpotP, s.x, s.y, s.z, s.r); gl.uniform4f(u.uSpotD, s.dx, s.dy, s.dz, s.cos); gl.uniform3fv(u.uSpotC, s.c); } else gl.uniform4f(u.uSpotP, 0, 0, 0, 0);
     gl.uniformMatrix4fv(u.uModel, false, R3.ident);
-    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1);
+    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2);
+    gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0);
   } else {
     if (u.uAtlas) gl.uniform1i(u.uAtlas, 0);
     if (u.uCell) gl.uniform1f(u.uCell, 1 / 8);
@@ -442,10 +531,15 @@ function drawInst(m, opt) {
   if (R3.prog !== P_LIT) useProg(P_LIT);
   const u = P_LIT.u;
   gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16);
+  instUpload(m);
   gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count);
   R3.calls++; R3.tris += m.tris * m.count;
 }
+// instance data goes to the GPU once a frame (the shadow pass and the main pass share it)
+function instUpload(m) { if (m.upF === R3.frame && m.upN === m.count) return; m.upF = R3.frame; m.upN = m.count; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16); }
+// depth-only draws for the shadow map (P_DEPTH must be in use)
+function depthMesh(m) { if (!m) return; gl.uniform1i(P_DEPTH.u.uInst, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); R3.calls++; }
+function depthInst(m) { if (!m || !m.count) return; instUpload(m); gl.uniform1i(P_DEPTH.u.uInst, 1); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); R3.calls++; }
 function drawQuads(P, q, tex, additive, mul) {
   if (!q.count) return;
   useProg(P);
