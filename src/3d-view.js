@@ -254,8 +254,62 @@ function gatherLights() {
   }
 }
 
+
+/* ---------- post-processing (see POST in 3a-gl.js) ---------- */
+function postBegin() {
+  const lv = gfx();
+  POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND ? 0 : lv.msaa || 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, POST.active ? (POST.ms ? POST.fboMS : POST.tex.f) : null);
+}
+function postPass(P, dst, src, tx, ty) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, src.t);
+  gl.uniform2f(P.u.uTx, tx, ty); gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++;
+}
+function postEnd() {
+  if (!POST.active) return;
+  const w = POST.w, h = POST.h, night = R3.night, rain = R3.rain || 0;
+  if (POST.ms) {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, POST.fboMS); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, POST.tex.f);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  }
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false);
+  gl.bindVertexArray(SKYVAO);
+  // bloom: bright part down the chain, then back up, each level adding onto the bigger one
+  const L = POST.lv;
+  gl.useProgram(P_DOWN.p); R3.prog = P_DOWN; gl.uniform1i(P_DOWN.u.uSrc, 3);
+  gl.uniform1f(P_DOWN.u.uThr, POST.hdr ? 0.95 - night * 0.3 : 0.9 - night * 0.28);
+  postPass(P_DOWN, L[0], POST.tex, 1 / w, 1 / h);
+  gl.uniform1f(P_DOWN.u.uThr, 0);
+  for (let i = 1; i < L.length; i++) postPass(P_DOWN, L[i], L[i - 1], 1 / L[i - 1].w, 1 / L[i - 1].h);
+  gl.useProgram(P_UP.p); R3.prog = P_UP; gl.uniform1i(P_UP.u.uSrc, 3);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  for (let i = L.length - 1; i > 0; i--) postPass(P_UP, L[i - 1], L[i], 1 / L[i].w, 1 / L[i].h);
+  gl.disable(gl.BLEND);
+  // to the screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, CW, CH);
+  const F = P_FINAL; gl.useProgram(F.p); R3.prog = F;
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, POST.tex.t);
+  gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, L[0].t);
+  gl.uniform1i(F.u.uScene, 3); gl.uniform1i(F.u.uBloom, 4);
+  gl.uniform1f(F.u.uBloomK, (0.08 + night * 0.24) * (1 + rain * 0.4));
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.06);
+  gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
+  const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
+  gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
+  gl.uniform1f(F.u.uVig, 0.32 + night * 0.12);
+  gl.uniform1f(F.u.uSeed, R3.frame % 64);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true);
+  gl.bindVertexArray(null);
+}
+
 /* ---------- the frame ---------- */
 const VIS = [];
+// glossy materials (only with post-processing on: VỪA / CAO)
+const GLOSS = { k: 0, paint: { gloss: 0 }, trim: { gloss: 0 } };
 function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
@@ -264,6 +318,8 @@ function render() {
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   drawWorldDynamic(); updateSignalLamps();
   shadowPass();
+  postBegin();
+  GLOSS.k = R3.ao = POST.active ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
   gl.viewport(0, 0, CW, CH);
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
@@ -278,7 +334,7 @@ function render() {
     const m = c.m;
     drawLit(m.solid);
     if (m.house) drawLit(m.house, { tex: 1, map: TEX.house, emi: TEX.houseE, emiK: R3.emiK });
-    if (m.tower) drawLit(m.tower, { tex: 1, map: TEX.tower, emi: TEX.towerE, emiK: R3.emiK * 1.1 });
+    if (m.tower) drawLit(m.tower, { tex: 1, map: TEX.tower, emi: TEX.towerE, emiK: R3.emiK * 1.1, gloss: GLOSS.k * 0.45 });
     if (m.glow) drawLit(m.glow, { unlit: glowK });
   }
   for (const c of VIS) drawLit(c.m.ground);
@@ -286,7 +342,7 @@ function render() {
   drawLit(CH3.glob.land);
   drawLit(CH3.glob.water, { water: true });
   // moving things
-  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint); drawInst(m.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
   for (const k in PM) { if (k === 'gun' || k === 'blade') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
@@ -312,6 +368,7 @@ function render() {
   drawQuads(P_BEAM, QB.beam, TEX.atlas, true);
   drawRain();
   gl.bindVertexArray(null);
+  postEnd();
   drawOverlay();
 }
 

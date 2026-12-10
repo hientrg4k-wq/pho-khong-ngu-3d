@@ -23,9 +23,9 @@ const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
 const GFX = { pick: 'auto', auto: LOWEND ? 'low' : 'mid', level: 'mid', gpu: '' };
 const GFX_LV = {
   // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
-  low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0 },
-  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1 },
-  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1 },
+  low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0, post: 0, msaa: 0 },
+  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1, post: 1, msaa: 4 },
+  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1, post: 1, msaa: 4 },
 };
 try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || GFX_LV[g]) GFX.pick = g; } catch (e) { /* storage unavailable */ }
 function gfx() { return GFX_LV[GFX.level]; }
