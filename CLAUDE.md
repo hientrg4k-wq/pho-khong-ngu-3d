@@ -58,6 +58,7 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - **Vũ khí**: `WORDER` gửi qua mạng theo chỉ số, nên vũ khí mới luôn thêm vào **cuối** danh sách. Súng (`GUNS`) tính đạn; kiếm/thương/đao (`BLADES`, `melee: true, blade: true`) nhặt một lần là có mãi (`P.ammo[k] = Infinity`). `heldWeapon()` trong `3c-dyn.js` chọn tư thế cầm: súng hai tay, kiếm/đao gắn vào cánh tay phải (`PM.blade`), thương cầm ngang.
 - **Đồng đội và lính** (`6b-allies.js`): mỗi 0,25–0,4 giây `allyThink` chấm điểm việc cần làm (hồi máu, lấy vũ khí, đánh, đi theo, gác) rồi nói ra bằng bong bóng (`say`). Đạn của đồng đội có `owner = 'mate'` (zombie bị hạ tính điểm cho người chơi, không phạm tội), của lính là `'ally'`. Đồng đội ngồi trong xe (`inCar`) thì bắn qua cửa sổ. Lính trên tháp canh (`z > 0`) bắn qua tường (`shoot(..., h)`). Lính gác chỉ tồn tại khi camera ở gần căn cứ.
 - **Đi bộ ngoài thành phố**: đồ thị đường `nodes` chỉ có trong thành phố. `landRoute` dẫn người/zombie/cảnh sát ra cầu vượt biển và qua cổng căn cứ; ngoài đất liền thì đi thẳng.
+- `HUONG-DAN.md` là hướng dẫn chơi cho người chơi (phím, nút điện thoại, việc kiếm tiền, vũ khí). Khi thêm hoặc đổi phím, nút, vũ khí thì sửa luôn file này và `fillKeys()` trong `4-ui.js`.
 - Lưu game bằng `localStorage` (`save()`/`loadSave()` trong `2-game.js`, cùng âm thanh, kênh radio, tên online).
 
 ## Online

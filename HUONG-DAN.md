@@ -1,0 +1,181 @@
+# Hướng dẫn chơi Phố Không Ngủ 3D
+
+Thành phố ven biển về đêm: đi bộ, lái xe, nhận việc kiếm tiền, đua xe, đánh nhau với cảnh sát, rủ người đi đường làm đồng đội và sống sót qua Đêm Zombie.
+
+## Bắt đầu
+
+Ở màn hình chính có các nút sau.
+
+| Nút | Ý nghĩa |
+| --- | --- |
+| **CHƠI NGAY** | Chơi tiếp từ lần lưu trước (tiền, vũ khí, đồng đội được giữ lại) |
+| **CHƠI LẠI TỪ ĐẦU** | Xóa lần lưu cũ, bắt đầu lại với 200.000₫ |
+| **ĐÊM ZOMBIE** | Chế độ sống sót: zombie kéo đến từng đợt |
+| **ÂM THANH** | Bật hoặc tắt tiếng |
+
+Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và mỗi lần nhặt lì xì. Chế độ Đêm Zombie thì không lưu.
+
+## Phím trên máy tính
+
+### Đi lại và camera
+
+| Phím | Tác dụng |
+| --- | --- |
+| **W A S D** hoặc **phím mũi tên** | Đi bộ hoặc lái xe |
+| **Rê chuột** | Nhìn xung quanh. Bấm vào màn hình một lần để khóa chuột trước |
+| **Giữ chuột trái và kéo** | Cũng là nhìn xung quanh (khi chuột chưa bị khóa) |
+| **SHIFT** | Chạy nhanh khi đi bộ |
+| **X** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
+| **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO |
+| **E** (hoặc F) | Lên xe, xuống xe, cướp xe |
+
+### Lái xe
+
+| Phím | Tác dụng |
+| --- | --- |
+| **W / S** | Ga / phanh và lùi |
+| **A / D** | Rẽ trái / phải |
+| **SPACE** | Phanh tay để drift ôm cua |
+| **SHIFT** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
+| **H** | Bóp còi |
+| **R** | Đổi đài radio |
+| **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
+
+### Đánh nhau
+
+| Phím | Tác dụng |
+| --- | --- |
+| **Chuột trái** hoặc **SPACE** (khi đi bộ) | Bắn, chém, đâm hoặc đấm |
+| **Bấm nhanh chuột trái** | Bắn 1 viên |
+| **Giữ yên chuột trái** | Bắn liên tục |
+| **Giữ chuột phải** | Ngắm sát vai. Lúc này rê chuột sẽ xoay nhân vật |
+| **Q** hoặc **cuộn chuột** | Đổi vũ khí |
+
+Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải hướng camera. Muốn bắn về đâu thì quay người về đó, hoặc giữ chuột phải rồi rê chuột.
+
+### Đồng đội
+
+| Phím | Tác dụng |
+| --- | --- |
+| **G** khi đứng cạnh người đi đường | Rủ người đó làm đồng đội (tối đa 4 người) |
+| **G** khi đứng cạnh lính ở căn cứ | Gọi lính đi cùng |
+| **G** khi không đứng cạnh ai | Ra lệnh cả đội **đứng giữ chỗ** hoặc **đi theo** |
+
+### Menu
+
+| Phím | Tác dụng |
+| --- | --- |
+| **M** | Mở bản đồ lớn. Bấm lên bản đồ để đặt điểm đến, GPS sẽ dẫn đường |
+| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, đài radio, giải tán đồng đội |
+| **1 – 5** | Nói nhanh với người chơi khác (khi chơi online) |
+| **J** | Vào cuộc đua bạn bè vừa mở (khi chơi online) |
+
+## Nút trên điện thoại
+
+| Nút | Tác dụng |
+| --- | --- |
+| **Cần lái** (kéo nửa trái màn hình) | Đẩy lên để chạy, nghiêng để rẽ |
+| **Vuốt nửa phải màn hình** | Nhìn xung quanh |
+| **XE** | Lên xe, xuống xe, cướp xe |
+| **BẮN / ĐẤM / CHÉM** | Tấn công. Game tự ngắm vào mục tiêu gần nhất. Vừa giữ vừa vuốt để xoay hướng bắn |
+| **ĐỔI** | Đổi vũ khí |
+| **NHẢY** | Nhảy lên |
+| **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo |
+| **DRIFT** | Phanh tay khi lái xe |
+| **NITRO** | Giữ để tăng tốc |
+| **CÒI**, **ĐÀI** | Bóp còi, đổi đài radio |
+| **Bản đồ nhỏ** (góc trên trái) | Chạm để mở bản đồ lớn |
+| **Nút máy ảnh** | Đổi góc nhìn |
+| **Nút II** | Tạm dừng |
+
+## Kiếm tiền
+
+Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **E**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
+
+| Việc | Ai giao | Cách làm | Tiền công |
+| --- | --- | --- | --- |
+| **Giao Gốm Gấp** | Cô Ba, chợ đêm | Chở bình gốm kịp giờ. Đâm đụng làm bình mẻ thì bị trừ tiền | 150.000 – 450.000₫ |
+| **Chạy Xe Ôm** | Anh Tư | Chở 3 khách bằng xe máy. Chạy êm được thêm tiền boa | 3 cuốc + thưởng 80.000₫ |
+| **Đua Đêm Qua Cầu** | Bé Na, bờ sông | Đua với 3 tay đua, đi qua đủ các cột mốc | Nhất 450.000₫ · Nhì 150.000₫ |
+| **Truy Đuổi Tên Trộm** | Chú Sáu, trung tâm | Đâm hỏng xe tên trộm rồi nhặt lại két tiền | 380.000₫ |
+
+Ngoài ra trong thành phố có các **bao lì xì** rơi rải rác. Tìm và nhặt hết chúng.
+
+## Vũ khí
+
+Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
+
+| Vũ khí | Loại | Đặc điểm |
+| --- | --- | --- |
+| Tay không | Đấm | Luôn có sẵn |
+| Súng ngắn | Súng | Nhẹ, bắn khá chính xác |
+| Tiểu liên | Súng | Bắn rất nhanh |
+| Súng hoa cải | Súng | Bắn chùm, mạnh ở gần |
+| Súng trường | Súng | Bắn xa và mạnh nhất |
+| Kiếm | Cận chiến | Chém vòng rộng vừa phải |
+| Thương | Cận chiến | Đâm xa nhất, nhưng chỉ trúng phía trước |
+| Đao | Cận chiến | Chém mạnh nhất, vòng rộng, nhưng tầm ngắn |
+
+- Súng tính đạn. Kiếm, thương, đao nhặt một lần là dùng mãi.
+- **Hộp cứu thương** cho thêm 50 máu.
+- **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
+- **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
+
+## Đồng đội
+
+- Đứng cạnh một người đi đường rồi bấm **G** để rủ họ vào đội. Đội có tối đa 4 người.
+- Mỗi người một tính cách: **xạ thủ** thích súng, **cận chiến** thích dao kiếm, **liều** xông lên trước, **thận trọng** đánh từ xa.
+- Đồng đội tự suy nghĩ: tự đi lấy vũ khí, tự tìm hộp cứu thương, tự chọn kẻ địch để đánh. Họ nói ra việc mình đang làm bằng bong bóng chữ trên đầu.
+- Khi anh lên xe, đồng đội lên ngồi cùng và bắn qua cửa sổ.
+- Đồng đội bị hạ gục thì nằm xuống rồi tự dậy sau một lúc. Đứng sát bên cạnh thì họ dậy nhanh hơn nhiều.
+- Muốn cho cả đội nghỉ: **P** → **GIẢI TÁN ĐỒNG ĐỘI**.
+- Đồng đội và vũ khí được lưu lại khi tải lại trang.
+
+## Cảnh sát
+
+Khi phạm tội trước mặt cảnh sát thì bị truy nã. Số sao ở góc phải trên càng nhiều thì cảnh sát càng hăng.
+
+| Hành động | Hậu quả |
+| --- | --- |
+| Cướp xe, bắn súng, đánh người trước mặt cảnh sát | Bị 1 sao trở lên |
+| Lấy trộm xe cảnh sát | Ít nhất 2 sao |
+| Đâm hoặc bắn cảnh sát | Tăng thêm sao |
+
+Cách thoát:
+- **Trốn khỏi tầm nhìn** của cảnh sát một lúc. Càng nhiều sao thì phải trốn càng lâu.
+- **Lái xe vào tiệm SƠN XE** (mất 40.000₫). Xe đổi màu, cảnh sát mất dấu, xe được sửa như mới.
+
+Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. Hết máu thì **TOANG** và mất viện phí.
+
+## Lái xe
+
+- Xe máu yếu sẽ bốc khói, rồi cháy và nổ. Thấy chữ **XE SẮP NỔ** thì xuống xe ngay.
+- Bị một xe nặng hơn tông mạnh vào hông, hoặc ở gần vụ nổ, xe có thể **lật**. Xe nằm ngửa sẽ bốc khói rồi cháy sau vài giây, nên phải chui ra ngay.
+- Drift (SPACE) khi ôm cua để nạp lại nitro nhanh hơn.
+
+## Thế giới
+
+- **Thành phố** ở giữa bản đồ, bao quanh là biển.
+- **Đất liền phía tây** có đồi núi, núi đá vôi, ruộng lúa và làng. Đi qua 2 cây cầu vượt biển để tới đó.
+- **Căn cứ quân đội** nằm ở rìa đất liền, có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
+- Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.
+
+## Đêm Zombie
+
+- Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước.
+- Hạ zombie để được điểm. Zombie chết có thể rơi đạn hoặc hộp cứu thương.
+- Hết đạn thì theo mũi tên đi nhặt súng, hoặc ghé kho vũ khí.
+- Mỗi đợt có **lính tiếp viện** từ căn cứ quân đội tới giúp.
+- Nhảy (X) để né zombie cắn.
+
+## Chơi online
+
+Chỉ có khi mở game qua link Claude artifact.
+
+- Thấy người chơi khác trong cùng thành phố, có thể bắn nhau.
+- Bấm **1 – 5** để nói nhanh.
+- Khi bạn bè mở cuộc đua, bấm **J** để tham gia.
+
+## Đồ họa
+
+Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **TỰ ĐỘNG**. Máy yếu hoặc thấy giật thì chọn THẤP: hình kém đẹp hơn nhưng chạy mượt hơn.
