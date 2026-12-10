@@ -362,9 +362,14 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 - **Ban đêm** (và trong Đêm Zombie) căn cứ là nơi trú ẩn: lính không bắn anh, zombie không nhắm vào người ở trong căn cứ. Trời sáng mà anh còn ở trong thì có **30 giây** để ra.
 - Căn cứ có khoảng 24 lính gác và tuần tra.
 
+## Trụ sở Công an
+
+- Khu tường vàng lớn trên đất liền, ngay đầu **cầu vượt biển phía bắc**: tòa nhà chính 5 tầng có quốc huy, cột cờ, gara xe tuần tra, nhà làm việc.
+- Khi gọi dẹp loạn (phím **K**), xe công an xuất phát từ đây, xe chở lính xuất phát từ Căn cứ Quân đội.
+
 ## Đại chiến băng đảng
 
 - Bắt đầu: **P → ĐẠI CHIẾN BĂNG ĐẢNG**. Cả 3 băng kéo tới một ngã tư giữa các địa bàn (có đánh dấu GPS), mỗi băng 30 người, máu 500, đủ loại vũ khí.
-- Bấm **K** (điện thoại: **P → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Băng đảng sẽ bắn trả.
+- Bấm **K** (điện thoại: **P → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới chỗ đánh nhau; dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
 - Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.
 - Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **P → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.

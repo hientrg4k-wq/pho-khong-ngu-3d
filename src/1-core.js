@@ -1007,7 +1007,7 @@ function repairParts(v) { v.dmgZ = null; applyTune(v); }
 function onVehicleImpact(v, impact, px, py, other) {
   if (v.ghost) return;
   const ratio = other ? clamp(other.d.mass / v.d.mass, 0.5, 1.8) : 1;
-  const dmg = (impact - 90) * 0.065 * ratio;
+  const dmg = (impact - 90) * 0.065 * ratio * (v.role === 'convoy' ? 0.2 : 1);   // the convoy trucks are armoured against knocks
   if (dmg > 0) { damageVehicle(v, dmg, other); partDamage(v, px, py, dmg); }
   if (impact > 130) sparks(px, py, Math.min(12, impact / 45));
   if (!other && v.driver === 'player') sfxCrash(impact, px, py);

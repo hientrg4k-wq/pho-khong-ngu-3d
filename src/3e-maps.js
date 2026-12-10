@@ -40,6 +40,14 @@ function drawLandMap(m) {
   m.fillStyle = '#56653a'; for (const b of [...B.barracks, B.hq]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   for (const e of B.tents) m.fillRect(e.x - 26, e.y - 20, 52, 40);
   m.fillStyle = '#5d5f62'; m.beginPath(); m.arc(B.pad.x, B.pad.y, B.pad.r, 0, TAU); m.fill();
+  // the police headquarters: yellow walls, the main building, garage, office wing
+  const Q = PHQ;
+  m.fillStyle = '#8f8c82'; m.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0);
+  m.fillStyle = '#7d7f86'; m.fillRect(Q.gx - Q.gw, Q.y1, Q.gw * 2, CAUSE[0] - RW - Q.y1 + 2);
+  m.strokeStyle = '#d2a843'; m.lineWidth = 12; m.strokeRect(Q.x0 + 6, Q.y0 + 6, Q.x1 - Q.x0 - 12, Q.y1 - Q.y0 - 12);
+  m.fillStyle = '#8f8c82'; m.fillRect(Q.gx - Q.gw, Q.y1 - 14, Q.gw * 2, 16);
+  m.fillStyle = '#a8432f'; for (const b of [Q.main, Q.wing]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  m.fillStyle = '#1d4fa3'; m.fillRect(Q.garage.x0, Q.garage.y0, Q.garage.x1 - Q.garage.x0, Q.garage.y1 - Q.garage.y0);
   m.fillStyle = '#e8e8e2'; m.fillRect(B.pad.x - 20, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x + 12, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x - 12, B.pad.y - 4, 24, 8);
 }
 const mini = document.getElementById('mini'), mctx = mini.getContext('2d');
@@ -78,7 +86,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : '#4dabf7', 2.6, false); }
+  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
@@ -155,8 +163,26 @@ function drawBigMap() {
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
     dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'ĐẠI CHIẾN BĂNG ĐẢNG · 3 băng đang đánh nhau' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
     for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, 3, (v.type === 'moto' ? 'Xe máy' : 'Ô tô') + ' của băng ' + v.gangCar.def.name);
-    for (const v of BRAWL.convoy) if (v.troop > 0) dot(v.x, v.y, v.army ? '#9bbf5a' : '#4dabf7', 4, v.army ? 'Xe chở lính quân đội' : 'Xe công an');
+    // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
+    const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
+    c.setLineDash([5 * u, 4 * u]); c.lineWidth = 2 * u;
+    for (const v of going) {
+      const col = v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
+      for (const p of ai.via || []) c.lineTo(X(p.x), Y(p.y));
+      if (ai.cpts && !(ai.via && ai.via.length)) for (let k = Math.max(1, ai.k + 1); k < ai.cpts.length >> 1; k++) c.lineTo(X(ai.cpts[k * 2]), Y(ai.cpts[k * 2 + 1]));
+      c.lineTo(X(ai.T.x), Y(ai.T.y)); c.stroke();
+    }
+    c.setLineDash([]);
+    if (BRAWL.depart && going.length) for (const [H, col, name] of [[PHQ, '#4dabf7', 'TRỤ SỞ CÔNG AN'], [BASE, '#9bbf5a', 'CĂN CỨ QUÂN ĐỘI']]) {
+      if (!going.some(v => v.army === (H === BASE))) continue;
+      const k = ((G.t - BRAWL.depart.t) * 0.8) % 1, x = X(H.gx), y = Y(H.y1);
+      c.strokeStyle = col; c.globalAlpha = 1 - k; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(x, y, (6 + k * 22) * u, 0, TAU); c.stroke(); c.globalAlpha = 1;
+      if (G.t - BRAWL.depart.t < 25) { c.font = '700 ' + (10 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3 * u; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.fillStyle = col; c.strokeText('XUẤT PHÁT', x, y + 22 * u); c.fillText('XUẤT PHÁT', x, y + 22 * u); }
+    }
+    const ph2 = Math.floor(G.t * 5) % 2;
+    for (const v of going) { const d = Math.round(dist(v.x, v.y, BRAWL.x, BRAWL.y) * 0.1); dot(v.x, v.y, v.army ? '#9bbf5a' : (ph2 ? '#4dabf7' : '#ff3b52'), 4.5, (v.army ? 'Xe chở lính quân đội' : 'Xe công an') + ' · từ ' + v.from + ' · còn ' + d + ' m'); }
   }
+  mapHit(X(PHQ.cx), Y(PHQ.cy), Math.abs(X(PHQ.x1) - X(PHQ.x0)) / 2, 'TRỤ SỞ CÔNG AN · nơi xe công an xuất phát khi gọi dẹp loạn (K)');
   // the army base: closed by day, a shelter at night
   mapHit(X(BASE.cx), Y(BASE.cy), Math.abs(X(BASE.x1) - X(BASE.x0)) / 2, baseSafe() ? 'CĂN CỨ QUÂN ĐỘI · ban đêm: vào trú ẩn, zombie không vào được' : 'CĂN CỨ QUÂN ĐỘI · ban ngày cấm vào, lính sẽ nổ súng');
   if (!zmode) for (const H of GANG_HQ) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (G.gang === H.idx ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }

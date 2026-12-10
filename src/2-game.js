@@ -178,7 +178,7 @@ function aiChase(v, dt, T) {
       ai.pathT = 0.7 + Math.random() * 0.3;
       const s = nearestNodeClear(v.x, v.y), g = nearestNodeClear(px, py);
       const path = astar(s, g) || [s];
-      if (path.length >= 2) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - v.x) * (B.x - A.x) + (A.y - v.y) * (B.y - A.y) < 0) path.shift(); }
+      if (path.length >= 2) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - v.x) * (B.x - A.x) + (A.y - v.y) * (B.y - A.y) < 0 && hasLOS(v.x, v.y, B.x, B.y)) path.shift(); }
       const c = [v.x, v.y]; for (const id of path) c.push(nodes[id].x, nodes[id].y); c.push(px, py);
       ai.cpts = c; ai.k = 0;
     }
@@ -229,7 +229,13 @@ function aiUpdate(v, dt) {
     if (chasing) { if (!ai.wasChasing) { ai.cpts = null; ai.k = 0; ai.wasChasing = true; } v.siren = true; aiChase(v, dt); }
     else { if (ai.wasChasing) { ai.wasChasing = false; ai.chase = false; routeFromHere(v); } v.siren = false; aiRoute(v, dt); }
   } else if (ai.kind === 'racer') aiRacer(v, dt);
-  else if (ai.kind === 'goto') aiChase(v, dt, ai.T);
+  else if (ai.kind === 'goto') {
+    // a short wait (so a column leaves one by one), then the via points (out through a gate), then the target
+    if (ai.waitT > 0) { ai.waitT -= dt; v.throttle = v.vf > 5 ? -0.7 : 0; v.hb = true; v.steer = 0; return; }
+    const T = ai.via && ai.via.length ? ai.via[0] : ai.T;
+    aiChase(v, dt, T);
+    if (T !== ai.T && ai.arrived) { ai.arrived = false; ai.via.shift(); ai.cpts = null; ai.pathT = 0; }
+  }
   else aiRoute(v, dt);
 }
 

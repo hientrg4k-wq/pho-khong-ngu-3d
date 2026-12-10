@@ -51,8 +51,9 @@ const { openGame, checker } = require('./lib');
     const keyK = new KeyboardEvent('keydown', { key: 'k' }); window.dispatchEvent(keyK);
     res.convoy = { called: BRAWL.called, n: BRAWL.convoy.length, army: BRAWL.convoy.filter(v => v.army).length, moving: 0 };
     const start = BRAWL.convoy.map(v => ({ x: v.x, y: v.y }));
+    res.depots = { police: BRAWL.convoy.filter(v => !v.army).every(v => inPHQ(v.x, v.y)), army: BRAWL.convoy.filter(v => v.army).every(v => inBase(v.x, v.y)), mapMark: !!BRAWL.depart };
     let t = 0; res.riotFight = false;
-    while (BRAWL.convoy.some(v => v.troop > 0) && t < 60 * 70) { step(30); t += 30; if (soldiers.some(s => s.riot && s.state === 'fight') || raiders.some(s => s.riot && s.state === 'fight')) res.riotFight = true; }
+    while (BRAWL.convoy.some(v => v.troop > 0) && t < 60 * 120) { step(30); t += 30; if (soldiers.some(s => s.riot && s.state === 'fight') || raiders.some(s => s.riot && s.state === 'fight')) res.riotFight = true; }
     res.convoy.moved = BRAWL.convoy.filter((v, i) => dist(v.x, v.y, start[i].x, start[i].y) > 150).length;
     res.troops = { soldiers: BRAWL.sent.army, police: BRAWL.sent.police, aliveS: soldiers.filter(s => s.riot && s.state !== 'down').length, secs: Math.round(t / 60) };
     step(60 * 10);
@@ -75,6 +76,7 @@ const { openGame, checker } = require('./lib');
   c.check('đủ loại vũ khí', r.weaps.length >= 5, r.weaps);
   c.check('các băng đánh nhau', r.fighting > 20, r.fighting);
   c.check('phím K gọi xe quân đội và công an', r.convoy.called && r.convoy.n >= 5 && r.convoy.army >= 2, r.convoy);
+  c.check('xe công an ra từ Trụ sở Công an, xe quân đội từ căn cứ', r.depots.police && r.depots.army && r.depots.mapMark, r.depots);
   c.check('xe chạy tới và thả lính, công an xuống', r.convoy.moved >= 3 && r.troops.soldiers >= 8 && r.troops.police >= 3, r.troops);
   c.check('lính và công an đánh băng đảng', r.riotFight);
   c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.every(s => s === 'flee'), r.flee);

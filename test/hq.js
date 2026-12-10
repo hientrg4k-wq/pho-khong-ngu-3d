@@ -42,7 +42,7 @@ const { openGame, checker } = require('./lib.js');
     P.x = H.x; P.y = H.y; openHQ(H); document.getElementById('hqQuit').click(); closeHQ();
     res.left = G.gang === -1 && P.look.shirt === shirt0 && mates.filter(m => m.gang >= 0).length === 0;
     // drawn on the maps
-    G.state = 'play'; openMap(); drawBigMap(); res.mapHits = BM.hits.filter(h => /TRỤ SỞ/.test(h.name)).length; closeMap();
+    G.state = 'play'; openMap(); drawBigMap(); res.mapHits = BM.hits.filter(h => /TRỤ SỞ BĂNG/.test(h.name)).length; closeMap();
     render(); drawMini(); res.gl = gl.getError();
     return res;
   });

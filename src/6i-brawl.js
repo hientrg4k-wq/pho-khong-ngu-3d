@@ -75,32 +75,49 @@ function startBrawl() {
   return true;
 }
 // the army and the police roll in: trucks full of soldiers, patrol cars with officers
+// the convoy sets out from home: army trucks from the army base, patrol cars from the police
+// headquarters, lined up in the yard nose to the gate, leaving one after another
+const DEPOTS = {
+  army: { name: 'Căn cứ Quân đội', H: BASE, a: Math.PI / 2, gap: 75 },
+  police: { name: 'Trụ sở Công an', H: PHQ, a: Math.PI / 2, gap: 60 }
+};
+function depotSpots(kind, n) {
+  const D = DEPOTS[kind], H = D.H, out = [];
+  const lane = kind === 'police' ? PHQ.lineup : [0, 1, 2, 3].map(k => ({ x: H.gx, y: H.y1 - 70 - k * D.gap }));
+  for (const p of lane) { if (out.length >= n) break; if (!solidAt(p.x, p.y) && !circAt(p.x, p.y, 14) && !anyVehicleNear(p.x, p.y, 30)) out.push(p); }
+  return out;
+}
 function callTroops() {
   if (!BRAWL.on || BRAWL.called) return false;
   BRAWL.called = true;
-  const plan = LOWEND ? ['army', 'army', 'police', 'police'] : ['army', 'army', 'army', 'police', 'police', 'police'];
-  // crossroads 650-1200 away, out of sight; each truck or car starts in a lane heading in
-  const cand = cityNodes().filter(n => { const d = dist(n.x, n.y, BRAWL.x, BRAWL.y); return d > 650 && d < 1200; });
-  for (let k = cand.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
-  const spots = [];
-  for (const n of cand) for (const p of laneSpots(n, 60, 140, 80)) if (dist2(nodes[p.nb].x, nodes[p.nb].y, BRAWL.x, BRAWL.y) < dist2(n.x, n.y, BRAWL.x, BRAWL.y)) spots.push(p);
-  for (const kind of plan) {
-    for (let q = 0; q < spots.length; q++) {
-      const p = spots[q], x = p.x, y = p.y;
-      if (inView(x, y, 60) || anyVehicleNear(x, y, 60) || solidAt(x, y)) continue;
-      spots.splice(q, 1);
-      const army = kind === 'army';
-      const v = makeVehicle(army ? 'van' : 'police', x, y, p.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
-      v.ai = { kind: 'goto', T: { x: BRAWL.x + rr(-60, 60), y: BRAWL.y + rr(-60, 60), near: 150 }, aggr: 0.75, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
-      v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 6 : 8) : 3; v.army = army; v.callT = 0;
+  const n = LOWEND ? 2 : 3;
+  BRAWL.depart = { t: G.t };
+  for (const kind of ['army', 'police']) {
+    const D = DEPOTS[kind], H = D.H, army = kind === 'army';
+    depotSpots(kind, n).forEach((p, k) => {
+      const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+      v.ai = { kind: 'goto', T: { x: BRAWL.x + rr(-60, 60), y: BRAWL.y + rr(-60, 60), near: 150 }, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }],
+        waitT: k * 1.4 + (army ? 0.6 : 0), aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+      v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 6 : 8) : 3; v.army = army; v.callT = 0; v.from = D.name;
       BRAWL.convoy.push(v);
-      break;
-    }
+    });
   }
-  bigMsg('HUY ĐỘNG LỰC LƯỢNG', 'Xe quân đội và công an đang tới dẹp loạn', 'good', 3.4);
+  bigMsg('HUY ĐỘNG LỰC LƯỢNG', 'Xe xuất phát từ Trụ sở Công an và Căn cứ Quân đội · xem bản đồ (M)', 'good', 3.6);
+  toast('Đoàn xe đã rời trụ sở, theo dõi trên bản đồ', 3.5);
   sfxWanted();
   updateBrawlLabel();
   return true;
+}
+// a truck held up far from everyone (jammed, lost) is moved to a road near the fight, out of sight
+function convoyHop(v) {
+  const cand = cityNodes().filter(n => { const d = dist(n.x, n.y, BRAWL.x, BRAWL.y); return d > 300 && d < 700 && !inView(n.x, n.y, 80); });
+  for (const n of cand.sort((a, b) => dist2(a.x, a.y, v.x, v.y) - dist2(b.x, b.y, v.x, v.y))) for (const p of laneSpots(n, 40, 120, 60)) {
+    if (inView(p.x, p.y, 60) || anyVehicleNear(p.x, p.y, 60) || solidAt(p.x, p.y)) continue;
+    v.x = p.x; v.y = p.y; v.a = Math.atan2(BRAWL.y - p.y, BRAWL.x - p.x); v.vx = v.vy = v.w = 0;
+    v.ai.via = null; v.ai.cpts = null; v.ai.pathT = 0; v.ai.revT = 0; v.ai.stuckT = 0;
+    return true;
+  }
+  return false;
 }
 function unloadTroops(v) {
   const army = v.army;
@@ -200,7 +217,12 @@ function brawlUpdate(dt) {
     if (v.troop > 0) {
       if (vehicles.indexOf(v) < 0) { v.troop = 0; continue; }
       v.callT += dt;
-      if (v.dead || v.ai.arrived || v.callT > 45 || dist(v.x, v.y, BRAWL.x, BRAWL.y) < 160) unloadTroops(v);
+      // no headway for 10 seconds (jammed, lost) and nobody watching: jump ahead
+      const dA = dist(v.x, v.y, BRAWL.x, BRAWL.y);
+      if (!(v.bestD < dA + 60)) { v.bestD = dA; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
+      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 500) { v.hopped = convoyHop(v); v.slowT = 0; v.bestD = Infinity; }
+      // jammed close to the fight, or jammed for long in plain view: everyone out and on foot
+      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 160 || (v.slowT > 7 && dA < 600) || v.slowT > 20) unloadTroops(v);
     }
   }
   // over: every gang member down, gone or driven off
@@ -229,7 +251,7 @@ function endBrawl(natural) {
   updateBrawlLabel();
 }
 function clearBrawl() {
-  BRAWL.on = false; BRAWL.crews.length = 0; BRAWL.cars.length = 0; BRAWL.convoy.length = 0; BRAWL.called = false;
+  BRAWL.on = false; BRAWL.crews.length = 0; BRAWL.cars.length = 0; BRAWL.convoy.length = 0; BRAWL.called = false; BRAWL.depart = null;
   updateBrawlLabel();
 }
 function brawlPlayerKill(e) {
@@ -242,11 +264,16 @@ function updateBrawlLabel() {
   if (c) { c.hidden = !BRAWL.on || BRAWL.called; }
 }
 // the objective panel while the war is on
+// distance of the nearest convoy vehicle still on its way, for the objective line
+function convoyEta() {
+  let d = Infinity; for (const v of BRAWL.convoy) if (v.troop > 0) d = Math.min(d, dist(v.x, v.y, BRAWL.x, BRAWL.y));
+  return d < Infinity && d > 200 ? ' · CÒN ' + Math.round(d * 0.1) + ' M' : '';
+}
 function brawlObjective() {
   const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + brawlLive(c).length + '</b>');
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
   const sub = !BRAWL.called ? (IN.touch ? 'P → GỌI QUÂN ĐỘI DẸP LOẠN' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
-    : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
+    : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
   return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
 }
 document.getElementById('pBrawl').addEventListener('click', () => {

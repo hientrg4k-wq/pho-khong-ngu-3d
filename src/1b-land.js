@@ -68,6 +68,32 @@ function inBase(x, y, m) { m = m || 0; return x > BASE.x0 - m && x < BASE.x1 + m
   addSolid(B.booth.x0, B.booth.y0, B.booth.x1, B.booth.y1);
 }
 
+/* ---------- police headquarters (TRỤ SỞ CÔNG AN) ----------
+   A walled compound on the mainland shore beside the northern sea bridge: its gate opens onto
+   the bridge road, so the riot police reach the city fast (callTroops in 6i-brawl.js).
+   Meshes in 3f-land.js (buildPHQ). */
+const PHQ = { x0: -1230, y0: 640, x1: -780, y1: 1230, gx: -1005, gw: 42, wall: 14, t: 5 };
+PHQ.cx = (PHQ.x0 + PHQ.x1) / 2; PHQ.cy = (PHQ.y0 + PHQ.y1) / 2;
+PHQ.gateIn = { x: PHQ.gx, y: PHQ.y1 - 34 }; PHQ.gateOut = { x: PHQ.gx, y: PHQ.y1 + 46 };
+PHQ.main = { x0: -1160, y0: 690, x1: -850, y1: 800 };         // the main building, five storeys
+PHQ.wing = { x0: -880, y0: 880, x1: -820, y1: 1080 };         // a lower office wing on the east side
+PHQ.garage = { x0: -1205, y0: 890, x1: -1095, y1: 1150 };     // open shed with parked patrol cars
+PHQ.cars = [{ x: -1150, y: 925 }, { x: -1150, y: 985 }, { x: -1150, y: 1045 }, { x: -1150, y: 1105 }];
+PHQ.flag = { x: -1005, y: 850 };
+PHQ.booth = { x0: PHQ.gx + PHQ.gw + 10, y0: PHQ.y1 - 32, x1: PHQ.gx + PHQ.gw + 32, y1: PHQ.y1 - PHQ.t };
+// lanes inside the yard where the dispatched patrol cars line up, nose toward the gate
+PHQ.lineup = [[PHQ.gx, PHQ.y1 - 70], [PHQ.gx, PHQ.y1 - 130], [PHQ.gx, PHQ.y1 - 190], [PHQ.gx + 60, PHQ.y1 - 100]].map(([x, y]) => ({ x, y }));
+function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m && y > PHQ.y0 - m && y < PHQ.y1 + m; }
+{
+  const B = PHQ, t = B.t;
+  addSolid(B.x0, B.y0, B.x1, B.y0 + t); addSolid(B.x0, B.y0, B.x0 + t, B.y1); addSolid(B.x1 - t, B.y0, B.x1, B.y1);
+  addSolid(B.x0, B.y1 - t, B.gx - B.gw, B.y1); addSolid(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
+  for (const b of [B.main, B.wing, B.booth]) addSolid(b.x0, b.y0, b.x1, b.y1);
+  for (const k of B.cars) addSolid(k.x - 23, k.y - 11, k.x + 23, k.y + 11);
+  addSolid(B.garage.x0, B.garage.y0, B.garage.x0 + 4, B.garage.y1);   // back wall of the shed
+  addCirc(B.flag.x, B.flag.y, 3, 'post');
+}
+
 /* ---------- terrain height ---------- */
 function vnoise(x, y, s) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -148,7 +174,7 @@ for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
     if (roadDist(cx, cy) < 104 || terrainH(cx, cy) > 0.5 || terrainH(x, y) > 0.5 || terrainH(x + 176, y + 128) > 0.5) continue;
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
-    if (inBase(cx, cy, 110)) continue;
+    if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110)) continue;
     const n = vnoise(cx / 900, cy / 900, 77), k = n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
     PADDIES.push({ x0: x + 4, y0: y + 4, x1: x + 172, y1: y + 124, k });
   }
@@ -172,7 +198,7 @@ for (const r of LROADS) {
   for (let s = 60; s < len - 60; s += lr(120, 260)) for (const side of [-1, 1]) {
     if (lrand() < 0.45) continue;
     const x = r.h ? r.x0 + s : r.x0 + side * (r.w + 26), y = r.h ? r.y0 + side * (r.w + 26) : r.y0 + s;
-    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40)) continue;
+    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40)) continue;
     landTree(x, y, lr(17, 25));
   }
 }
@@ -184,6 +210,7 @@ for (const c of CAUSE) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 1
 for (let y = 2000; y < 2950; y += 170) { const x = LX_VIL - 38; lamps.push({ x, y, a: 0 }); lights.push({ x: LX_VIL, y, r: 130, warm: true }); }
 // floodlights in the army base
 for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
+for (const [x, y, a] of [[PHQ.x0 + 40, PHQ.y1 - 120, 0], [PHQ.x1 - 40, PHQ.y1 - 200, Math.PI], [PHQ.x0 + 40, PHQ.y0 + 200, 0]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 
 /* ---------- collision: hills, mountains and peaks are walls ---------- */
@@ -202,7 +229,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
 // labels for the big map
 const LAND_LABELS = [
   { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
 ];
 
 /* ---------- mainland traffic and villagers ----------

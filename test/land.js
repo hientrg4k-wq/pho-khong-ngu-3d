@@ -12,7 +12,8 @@ const { openGame, checker } = require('./lib');
     // drive west over the northern sea bridge
     for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
     const v = makeVehicle('sport', 120, CAUSE[0], Math.PI, { sleep: true, role: 'parked' }); enterCar(v);
-    IN.keys.clear(); IN.keys.add('w'); step(60 * 9); IN.keys.clear();
+    // other traffic is cleared every frame so a random head-on crash cannot fail the test
+    IN.keys.clear(); IN.keys.add('w'); for (let i = 0; i < 60 * 9; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v) removeVehicle(k); step(1); } IN.keys.clear();
     res.bridgeX = v.x; res.bridgeHp = v.hp / v.maxHp;
     // walls: the strait beside the bridges, the mountain range, a karst peak, the edge of the world
     res.strait = !!solidAt(-400, CAUSE[0] + 300) && !!solidAt(-400, 2600) && !solidAt(-400, CAUSE[0]) && !solidAt(-400, CAUSE[1]);
