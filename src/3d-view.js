@@ -137,7 +137,7 @@ function fpCamera(dt) {
     if (gunAiming()) CAM.yaw = P.aimYaw;
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 2.2, 19.6 + P.z + bob, P.y - Math.sin(yaw) * 2.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, 17.7 + P.z + bob, P.y - Math.sin(yaw) * 1.2];
   }
   const pitch = CAM.pitch, cp = Math.cos(pitch);
   const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];

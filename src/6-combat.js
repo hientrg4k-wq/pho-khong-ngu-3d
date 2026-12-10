@@ -4,10 +4,10 @@
    ========================================================= */
 const WEAP = {
   fist: { name: 'Tay không', short: 'ĐẤM', rate: 0.36, dmg: 34, range: 60, melee: true },
-  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 13 },
-  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 13.3 },
-  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 18.5 },
-  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 21 },
+  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 10.6 },
+  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 10.7 },
+  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
+  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
   // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
   sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
   spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
@@ -20,7 +20,7 @@ const isGun = k => GUNS.includes(k);
 function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; }
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
-const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 13 };
+const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
 Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
 const ZK = {

@@ -285,8 +285,8 @@ function buildVehicleModels() {
 }
 
 /* ---------- articulated people ----------
-   Smooth low-poly bodies. Joints (body frame, +X forward, +Z right): hips at y 8.6, z ±1.55;
-   shoulders at y 15, z ±4.2; neck at y 15.6. Legs and arms have two segments each (knee,
+   Smooth low-poly bodies. Joints (body frame, +X forward, +Z right): hips at y 8.6, z ±1.0;
+   shoulders at y 15, z ±2.45; neck at y 15.6 (realistic proportions, see buildPeopleModels). Legs and arms have two segments each (knee,
    elbow): limb() places the lower part at the end of the upper one. Every part is a white
    mesh tinted per instance (shirt, pants, skin, hair, shoes); small fixed colours (eyes,
    mouth, soles) are vertex colours, so they keep their tone under any tint. */
@@ -339,48 +339,64 @@ const SHOES = ['#1d1d1f', '#3b2a20', '#e8e6e0', '#5a4636', '#2b3440'];
 function buildPeopleModels() {
   const W = [1, 1, 1], g = () => new Geo();
   const sole = [0.35, 0.33, 0.32], dark = [0.06, 0.05, 0.05], brow = [0.2, 0.15, 0.12], lip = [0.72, 0.42, 0.4], white = [1.18, 1.18, 1.16];
-  // legs: thigh (hip joint) and shin (knee) in pants, shoe in the shin's frame
-  const thigh = g(); loft(thigh, [[0.6, 1.3, 1.35], [-0.6, 1.32, 1.3], [-2.4, 1.15, 1.08], [-4.4, 0.92, 0.9]], 10, W, false, true);
-  const shin = g(); loft(shin, [[0.35, 0.92, 0.9], [-1.0, 0.95, 0.86], [-2.6, 0.78, 0.72], [-3.75, 0.66, 0.62]], 10, W, true, false);
-  const shoe = g(); loft(shoe, [[-4.3, 1.4, 0.82, 0.45], [-3.85, 1.45, 0.84, 0.5], [-3.35, 1.05, 0.7, 0.1]], 10, W, false, true);
-  shoe.box(-1.0, -4.35, -0.84, 1.95, -4.1, 0.84, sole);
-  // hips in pants colour, torso in shirt colour (waist, chest, shoulders, collar)
-  const hips = g(); loft(hips, [[-1.4, 1.55, 2.8], [-0.4, 1.6, 2.86], [0.6, 1.5, 2.72]], 12, W, true, true);
-  const torso = g(); loft(torso, [[0, 1.45, 2.66], [1.6, 1.4, 2.56, 0.05], [3.6, 1.62, 2.95, 0.12], [5.4, 1.62, 3.25, 0.1], [6.4, 1.3, 3.3], [7.0, 0.95, 2.1]], 12, W, true, true);
-  // arms: sleeve with a rounded shoulder (shirt), bare forearm and hand (skin)
-  const uarm = g(); blob(uarm, 0, -0.2, 0, 1.0, 1.1, 0.98, 10, 6, W); loft(uarm, [[-0.4, 1.02, 0.98], [-2.0, 0.92, 0.88], [-3.3, 0.86, 0.82]], 10, W, false, true);
-  const farm = g(); loft(farm, [[0.35, 0.68, 0.64], [-1.4, 0.66, 0.6], [-2.9, 0.48, 0.44]], 8, W, false, false);
-  blob(farm, 0.05, -3.55, 0, 0.62, 0.78, 0.34, 8, 5, W); blob(farm, 0.5, -3.25, 0, 0.26, 0.5, 0.24, 6, 4, W);
-  // head: skull, jaw, neck, ears, nose, eyes, brows, mouth
+  // Realistic proportions (about 7.5 heads tall, 1 unit = 10 cm): hips 8.6, shoulders 15 at
+  // z ±2.45, neck 15.6, crown about 18.7. Shapes follow the muscles under the clothes.
+  // legs: thigh (hip joint, quads in front) and shin (knee cap, calf behind) in pants;
+  // shoe = a real foot shape (heel, arch, toe box, sole) in the shin's frame
+  const thigh = g(); loft(thigh, [[0.7, 1.12, 1.08, -0.05], [-0.4, 1.14, 1.06, 0.08], [-1.6, 1.04, 0.95, 0.14], [-2.9, 0.86, 0.8, 0.1], [-3.9, 0.66, 0.64, 0.04], [-4.3, 0.6, 0.6]], 12, W, false, true);
+  const shin = g(); loft(shin, [[0.25, 0.6, 0.6], [-0.5, 0.64, 0.58, -0.08], [-1.3, 0.68, 0.58, -0.16], [-2.3, 0.56, 0.5, -0.08], [-3.3, 0.42, 0.4, -0.02], [-3.8, 0.4, 0.38]], 12, W, true, false);
+  blob(shin, 0.42, -0.05, 0, 0.3, 0.42, 0.42, 8, 5, W);                                      // knee cap
+  const shoe = g();
+  loft(shoe, [[-3.55, 0.44, 0.4, 0.02], [-3.9, 0.56, 0.5, 0.1]], 10, W, false, false);          // ankle collar
+  blob(shoe, 0.62, -4.02, 0, 1.4, 0.38, 0.52, 12, 6, W);                                        // foot
+  blob(shoe, -0.25, -3.98, 0, 0.55, 0.42, 0.47, 10, 5, W);                                      // heel
+  blob(shoe, 1.55, -4.08, 0, 0.55, 0.3, 0.5, 10, 4, W);                                         // toe box
+  shoe.box(-0.8, -4.35, -0.5, 2.1, -4.16, 0.5, sole);
+  // pelvis and seat (pants), torso (shirt): waist, ribs, chest with pecs, shoulder girdle, trapezius
+  const hips = g(); loft(hips, [[-1.3, 1.12, 1.78, -0.05], [-0.5, 1.22, 1.8, -0.08], [0.4, 1.08, 1.66, -0.02], [1.1, 1.0, 1.5]], 14, W, true, true);
+  blob(hips, -0.75, -0.55, -0.62, 0.62, 0.8, 0.78, 8, 5, W); blob(hips, -0.75, -0.55, 0.62, 0.62, 0.8, 0.78, 8, 5, W);   // seat
+  const torso = g(); loft(torso, [[0.5, 1.0, 1.52], [1.6, 0.98, 1.42, 0.04], [2.9, 1.1, 1.56, 0.1], [4.1, 1.2, 1.7, 0.16], [5.1, 1.18, 1.88, 0.1], [5.85, 1.0, 2.05, 0], [6.4, 0.78, 1.62, -0.06], [6.9, 0.5, 0.62]], 14, W, true, true);
+  blob(torso, 0.62, 4.6, 0, 0.66, 0.72, 1.5, 12, 6, W);                                       // chest (one broad, flat shape)
+  for (const z of [-0.9, 0.9]) blob(torso, -0.75, 5.0, z, 0.42, 0.9, 0.8, 8, 5, W);           // shoulder blades
+  // arms: deltoid and sleeve (shirt, biceps in front); bare forearm, wrist and hand (skin)
+  const uarm = g(); blob(uarm, 0.02, -0.5, 0, 0.66, 0.72, 0.62, 10, 6, W);
+  loft(uarm, [[-0.35, 0.66, 0.62], [-1.3, 0.66, 0.58, 0.08], [-2.4, 0.56, 0.5, 0.04], [-3.45, 0.47, 0.45]], 10, W, false, true);
+  const farm = g(); loft(farm, [[0.3, 0.46, 0.44], [-0.6, 0.52, 0.5, 0.02], [-1.6, 0.42, 0.4], [-2.65, 0.3, 0.27]], 10, W, true, false);
+  blob(farm, 0.02, -3.25, 0, 0.36, 0.58, 0.17, 8, 5, W);                                       // palm
+  blob(farm, 0.04, -3.95, 0, 0.33, 0.42, 0.15, 8, 4, W);                                       // fingers
+  blob(farm, 0.36, -3.05, 0, 0.13, 0.38, 0.13, 6, 4, W);                                       // thumb
+  // head (head frame, at the base of the neck): neck, skull, cheeks and jaw, chin, ears, nose, eyes
   const head = g();
-  loft(head, [[-0.9, 0.82, 0.78], [0.9, 0.76, 0.72]], 8, W, false, false);
-  blob(head, 0.05, 2.3, 0, 1.72, 1.9, 1.5, 12, 9, W); blob(head, 0.45, 1.35, 0, 1.32, 1.08, 1.24, 12, 7, W);
-  for (const z of [-1.47, 1.47]) blob(head, -0.05, 2.1, z, 0.34, 0.55, 0.22, 6, 4, W);
-  head.tri([1.66, 2.45, -0.22], [1.66, 2.45, 0.22], [2.12, 1.7, 0], W, [0.7, 0.7, 0]);
-  head.tri([1.66, 2.45, 0.22], [1.72, 1.62, 0.34], [2.12, 1.7, 0], W, [0.5, 0, 1]); head.tri([1.66, 2.45, -0.22], [2.12, 1.7, 0], [1.72, 1.62, -0.34], W, [0.5, 0, -1]);
-  head.tri([1.72, 1.62, 0.34], [1.72, 1.62, -0.34], [2.12, 1.7, 0], W, [0.2, -1, 0]);
+  loft(head, [[-0.6, 0.6, 0.62], [0.4, 0.52, 0.5, 0.02], [1.05, 0.5, 0.48, 0.12]], 10, W, false, false);
+  blob(head, -0.08, 1.98, 0, 1.0, 1.14, 0.82, 14, 10, W);                                       // skull
+  blob(head, 0.3, 1.42, 0, 0.74, 0.72, 0.68, 12, 7, W);                                         // cheeks, jaw
+  blob(head, 0.72, 0.98, 0, 0.3, 0.27, 0.34, 8, 4, W);                                          // chin
+  for (const z of [-0.8, 0.8]) blob(head, -0.12, 1.82, z, 0.2, 0.32, 0.12, 6, 4, W);           // ears
+  head.tri([0.93, 2.02, -0.12], [0.93, 2.02, 0.12], [1.2, 1.6, 0], W, [0.85, 0.5, 0]);
+  head.tri([0.93, 2.02, 0.12], [0.96, 1.56, 0.2], [1.2, 1.6, 0], W, [0.5, 0, 1]); head.tri([0.93, 2.02, -0.12], [1.2, 1.6, 0], [0.96, 1.56, -0.2], W, [0.5, 0, -1]);
+  head.tri([0.96, 1.56, 0.2], [0.96, 1.56, -0.2], [1.2, 1.6, 0], W, [0.2, -1, 0]);
   for (const sd of [-1, 1]) {
-    const zr2 = v => sd < 0 ? [-v[1], -v[0]] : v, ez = zr2([0.4, 0.86]), pz = zr2([0.52, 0.74]), bz = zr2([0.34, 0.96]);
-    head.box(1.5, 2.36, ez[0], 1.62, 2.56, ez[1], white); head.box(1.6, 2.35, pz[0], 1.65, 2.58, pz[1], dark);
-    head.box(1.5, 2.78, bz[0], 1.66, 2.88, bz[1], brow);
+    const zr2 = v => sd < 0 ? [-v[1], -v[0]] : v, ez = zr2([0.2, 0.46]), pz = zr2([0.28, 0.4]), bz = zr2([0.16, 0.52]);
+    head.box(0.84, 1.95, ez[0], 0.92, 2.07, ez[1], white); head.box(0.9, 1.95, pz[0], 0.94, 2.08, pz[1], dark);
+    head.box(0.86, 2.2, bz[0], 0.96, 2.27, bz[1], brow);
   }
-  head.box(1.68, 1.08, -0.45, 1.8, 1.22, 0.45, lip);
-  // hair: short (cap + back) and long (falls to the shoulders)
-  const hair = g(); blob(hair, -0.05, 2.35, 0, 1.84, 2.02, 1.62, 12, 5, W, 0.38, Math.PI / 2);
-  blob(hair, -0.05, 2.35, 0, 1.84, 2.02, 1.62, 12, 4, W, -0.45, 0.4, Math.PI * 0.42, Math.PI * 1.58);
-  const hairL = g(); blob(hairL, -0.05, 2.35, 0, 1.86, 2.04, 1.64, 12, 5, W, 0.38, Math.PI / 2);
-  blob(hairL, -0.05, 2.35, 0, 1.86, 2.04, 1.64, 12, 4, W, -0.6, 0.4, Math.PI * 0.4, Math.PI * 1.6);
-  loft(hairL, [[-1.6, 0.55, 1.55, -1.15], [0.4, 0.75, 1.68, -1.05], [2.2, 0.9, 1.62, -0.75]], 10, W, true, false);
+  head.box(0.98, 1.28, -0.26, 1.06, 1.36, 0.26, lip);
+  // hair: short (cap of hair + back) and long (falls to the shoulders)
+  const hair = g(); blob(hair, -0.1, 2.02, 0, 1.06, 1.18, 0.88, 14, 6, W, 0.3, Math.PI / 2);
+  blob(hair, -0.1, 2.02, 0, 1.06, 1.18, 0.88, 14, 4, W, -0.5, 0.35, Math.PI * 0.42, Math.PI * 1.58);
+  const hairL = g(); blob(hairL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 6, W, 0.3, Math.PI / 2);
+  blob(hairL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 4, W, -0.6, 0.35, Math.PI * 0.4, Math.PI * 1.6);
+  loft(hairL, [[-0.4, 0.4, 0.92, -0.72], [0.8, 0.5, 0.98, -0.66], [1.9, 0.55, 0.94, -0.45]], 10, W, true, false);
   // headwear (head frame): conical hat, cap, helmet
-  const hat = g(); loft(hat, [[3.2, 4.6, 4.6], [3.55, 3.3, 3.3], [4.5, 1.6, 1.6], [5.6, 0.12, 0.12]], 18, W, true, true);
-  hat.box(-0.08, 1.6, -1.66, 0.08, 3.3, -1.6, [0.6, 0.45, 0.3]); hat.box(-0.08, 1.6, 1.6, 0.08, 3.3, 1.66, [0.6, 0.45, 0.3]);
-  const cap = g(); blob(cap, -0.05, 2.55, 0, 1.9, 2.0, 1.68, 12, 5, W, 0.25, Math.PI / 2);
-  loft(cap, [[2.95, 1.05, 1.5, 2.25], [3.15, 0.95, 1.4, 2.2]], 10, W, true, true); blob(cap, -0.05, 4.5, 0, 0.25, 0.14, 0.25, 6, 3, [0.95, 0.78, 0.3]);
-  const helm = g(); blob(helm, 0, 2.45, 0, 2.15, 2.1, 1.92, 14, 6, W, 0.05, Math.PI / 2);
-  loft(helm, [[2.45, 2.2, 1.97], [2.6, 2.18, 1.95]], 14, W, true, false);
-  helm.box(1.95, 2.55, -1.0, 2.3, 3.05, 1.0, [0.12, 0.16, 0.2]);
-  for (const z of [-1.3, 1.3]) helm.box(-0.15, 0.9, z - 0.08, 0.15, 2.5, z + 0.08, [0.15, 0.15, 0.16]);
-  const eyes = g(); eyes.box(1.62, 2.3, 0.45, 1.78, 2.65, 0.85, W); eyes.box(1.62, 2.3, -0.85, 1.78, 2.65, -0.45, W);
+  const hat = g(); loft(hat, [[2.5, 2.6, 2.6], [2.7, 1.9, 1.9], [3.25, 0.95, 0.95], [3.9, 0.08, 0.08]], 18, W, true, true);
+  hat.box(-0.05, 1.0, -0.95, 0.05, 2.6, -0.9, [0.6, 0.45, 0.3]); hat.box(-0.05, 1.0, 0.9, 0.05, 2.6, 0.95, [0.6, 0.45, 0.3]);
+  const cap = g(); blob(cap, -0.08, 2.12, 0, 1.1, 1.16, 0.94, 14, 5, W, 0.2, Math.PI / 2);
+  loft(cap, [[2.3, 0.62, 0.82, 1.32], [2.42, 0.56, 0.78, 1.28]], 10, W, true, true); blob(cap, -0.08, 3.28, 0, 0.15, 0.08, 0.15, 6, 3, [0.95, 0.78, 0.3]);
+  const helm = g(); blob(helm, -0.05, 2.05, 0, 1.24, 1.28, 1.06, 14, 6, W, 0.0, Math.PI / 2);
+  loft(helm, [[2.05, 1.27, 1.09], [2.18, 1.26, 1.08]], 14, W, true, false);
+  helm.box(1.12, 2.12, -0.55, 1.32, 2.42, 0.55, [0.12, 0.16, 0.2]);
+  for (const z of [-0.8, 0.8]) helm.box(-0.1, 0.9, z - 0.05, 0.1, 2.05, z + 0.05, [0.15, 0.15, 0.16]);
+  const eyes = g(); eyes.box(0.88, 1.92, 0.2, 0.98, 2.1, 0.46, W); eyes.box(0.88, 1.92, -0.46, 0.98, 2.1, -0.2, W);
   // weapons
   const gp = g(); gp.box(0, -0.8, -0.55, 7, 0.8, 0.55, W); gp.box(0.2, -3, -0.5, 1.8, -0.8, 0.5, W);
   const gs = g(); gs.box(-2, -0.9, -0.6, 9, 0.9, 0.6, W); gs.box(2, -4.2, -0.5, 3.6, -0.9, 0.5, W); gs.box(-4, -1.6, -0.5, -2, 0.6, 0.5, W);
@@ -405,11 +421,12 @@ function buildPeopleModels() {
 function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee ? { blade: k, swing } : { gun: k }; }
 const WHITE3 = [1, 1, 1], GUNCOL = [0.16, 0.17, 0.2];
 // guns sit in the right hand at chest height, a little to the right of the body
-const GUN_Y = 15, GUN_SIDE = 2.6, GUN_X = { pistol: 6, smg: 4.3, shotgun: 6.5, rifle: 4.5 };
+// the gun meshes are drawn at GUN_S of their size, so they are real size next to the body
+const GUN_Y = 15.5, GUN_SIDE = 2.5, GUN_S = 0.6, GUN_X = { pistol: 6.4, smg: 5.3, shotgun: 6.4, rifle: 5.3 };
 // visual muzzle position (the simulation still traces from the body's centre line)
 function muzzleAt(x, y, ang, tip) { const ca = Math.cos(ang), sa = Math.sin(ang), t = tip || 13; return { x: x + ca * t - sa * GUN_SIDE, y: y + sa * t + ca * GUN_SIDE }; }
 const _B = new Float32Array(12), _Lc = new Float32Array(12), _O = new Float32Array(12);
-function partAt(mesh, ox, oy, oz, yaw, swing, roll, col, e) { m34(_Lc, ox, oy, oz, yaw, swing, roll, 1); m34mul(_O, _B, _Lc); instPushM(mesh, _O, col[0], col[1], col[2], e || 0); }
+function partAt(mesh, ox, oy, oz, yaw, swing, roll, col, e, sc) { m34(_Lc, ox, oy, oz, yaw, swing, roll, sc || 1); m34mul(_O, _B, _Lc); instPushM(mesh, _O, col[0], col[1], col[2], e || 0); }
 // two-segment limb: upper part from the joint (yaw, swing), lower part from the end of the upper
 // one, bent further by `bend` (knees bend backward: pass a negative bend)
 function limb(up, low, extra, x, y, z, yaw, swing, bend, len, cUp, cLow, cExtra) {
@@ -440,14 +457,14 @@ function person(look, x, z, a, pose, phase, moving, o) {
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
   const cph = Math.cos(phase);
   if (lie) { legA = 0.15; armL = armR = 2.6; elbL = elbR = 0.2; }
-  else if (pose === 'ride' || pose === 'pass') { legA = 1.35; kneeL = kneeR = 1.45; armL = armR = pose === 'ride' ? 1.0 : 0.25; elbL = elbR = pose === 'ride' ? 0.35 : 1.0; armYaw = pose === 'ride' ? 0.18 : 0; }
+  else if (pose === 'ride' || pose === 'pass') { legA = 1.35; kneeL = kneeR = 1.45; armL = armR = pose === 'ride' ? 1.0 : 0.25; elbL = elbR = pose === 'ride' ? 0.35 : 1.0; armYaw = pose === 'ride' ? -0.1 : 0; }
   else if (pose === 'zombie') { legA = moving ? Math.sin(phase) * 0.35 : 0; kneeL = 0.25 + (moving ? 0.4 * Math.max(0, cph) : 0); kneeR = 0.25 + (moving ? 0.4 * Math.max(0, -cph) : 0); armL = 1.45 + Math.sin(phase * 0.7) * 0.08; armR = 1.4 + Math.cos(phase * 0.7) * 0.08; elbL = elbR = 0.08; }
   else if (moving) { legA = Math.sin(phase) * 0.6; kneeL = 0.12 + 0.8 * Math.max(0, cph); kneeR = 0.12 + 0.8 * Math.max(0, -cph); armL = -Math.sin(phase) * 0.5; armR = -armL; elbL = 0.3 + 0.25 * Math.max(0, -armL); elbR = 0.3 + 0.25 * Math.max(0, -armR); }
   yawL = yawR = armYaw;
   // gun in the right hand, left hand steadying it from below
   let spearX = 0;
-  if (o.gun) { armL = 1.42; armR = 1.48; yawL = 0.75; yawR = 0.2; elbL = elbR = 0; }
-  else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.55; yawR = 0.12; spearX = th * 10; elbL = elbR = 0; }
+  if (o.gun) { armL = 1.42; armR = 1.48; yawL = 0.62; yawR = 0; elbL = elbR = 0; }
+  else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.5; yawR = 0; spearX = th * 10; elbL = elbR = 0; }
   else if (o.blade) { armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1); elbR = 0; }
   else if (o.punch) { armR = 1.55; elbR = 0; }
   else if (o.wave) { armR = 2.7 + Math.sin(phase * 2) * 0.25; elbR = 0.5; }
@@ -455,13 +472,13 @@ function person(look, x, z, a, pose, phase, moving, o) {
   const legs = (pose === 'ride' || pose === 'pass' || o.air);
   legL = legA; legR = legs ? legA : -legA;
   // legs: thigh 4.3 long, the knee bends the shin backward
-  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, -1.55, legs ? -0.12 : 0, legL, -kneeL, 4.3, pants, pants, ex.shoe);
-  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, 1.55, legs ? 0.12 : 0, legR, -kneeR, 4.3, pants, pants, ex.shoe);
+  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, -1.0, legs ? -0.12 : 0, legL, -kneeL, 4.3, pants, pants, ex.shoe);
+  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, 1.0, legs ? 0.12 : 0, legR, -kneeR, 4.3, pants, pants, ex.shoe);
   partAt(PM.hips, 0, 8.6, 0, 0, 0, 0, pants);
   partAt(PM.torso, 0, 8.6, 0, 0, 0, 0, shirt);
-  // arms: upper arm 3.6 long, the elbow bends the forearm forward
-  limb(PM.uarm, PM.farm, null, 0, 15, -4.2, yawL, armL, elbL, 3.6, shirt, skin);
-  limb(PM.uarm, PM.farm, null, 0, 15, 4.2, -yawR, armR, elbR, 3.6, shirt, skin);
+  // arms: upper arm 3.45 long, the elbow bends the forearm forward
+  limb(PM.uarm, PM.farm, null, 0, 15, -2.45, yawL, armL, elbL, 3.45, shirt, skin);
+  limb(PM.uarm, PM.farm, null, 0, 15, 2.45, -yawR, armR, elbR, 3.45, shirt, skin);
   const hy = 15.6, nod = pose === 'zombie' ? 0.25 : 0;
   // first person: the player's own head would fill the view, so it is left out
   if (!o.fp) {
@@ -472,9 +489,9 @@ function person(look, x, z, a, pose, phase, moving, o) {
     else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
   }
   if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, 0, [1, 0.12, 0.1], 2.2);
-  if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL);
+  if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL, 0, GUN_S);
   else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
-  else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 4.2, -yawR, armR, 0, WHITE3);
+  else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
   if (pose === 'down') STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
 }
 
