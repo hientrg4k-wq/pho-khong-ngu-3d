@@ -31,18 +31,24 @@ const { openGame, checker } = require('./lib.js');
     for (let i = 0; i < 60 * 8; i++) step(1);
     out.burn = { dead: a.dead, hp: Math.round(a.hp) };
     // ---- bóng đổ + mưa ----
-    G.clockLock = 15 * 60; G.rainLock = 0; G.rain = G.wet = 0;
+    G.clockLock = 15 * 60; G.rainLock = 0; G.rain = G.wet = G.cloud = G.fog = 0; WEATHER.lock = 'clear';
     GFX.pick = 'mid'; gfxApply(); step(2); render(); out.shadowMid = { k: SHADOW.k, size: SHADOW.size, post: POST.active, err: gl.getError() };
     GFX.pick = 'low'; gfxApply(); step(2); render(); out.shadowLow = SHADOW.k; out.postLow = POST.active;
     GFX.pick = 'high'; gfxApply();
     G.clockLock = 22 * 60; G.rainLock = null; G.wet = 0;
-    WEATHER.pick = 'rain'; let flash = 0; G.rain = 0.7; G.boltT = 2;
+    WEATHER.lock = 'storm'; let flash = 0; G.rain = 0.7; G.boltT = 2;
     for (let i = 0; i < 60 * 28; i++) { step(1); flash = Math.max(flash, G.flash); }
     render(); out.rain = { rain: G.rain, wet: G.wet, flash, err: gl.getError() };
-    WEATHER.pick = 'dry'; step(60 * 10); out.dry = { rain: G.rain, wet: G.wet };
-    WEATHER.pick = 'auto'; G.clockLock = 12 * 60; step(1); out.noonTarget = rainTarget();
+    out.storm = { wind: G.wind, gust: G.gust };
+    WEATHER.lock = 'clear'; step(60 * 10); out.dry = { rain: G.rain, wet: G.wet };
+    WEATHER.lock = 'fog'; G.clockLock = 7 * 60; step(60 * 40); render();
+    out.fog = { fog: G.fog, view: R3.fog[1], err: gl.getError() };
+    WEATHER.lock = null;
+    const kinds = new Set(); let badFog = 0, bad = 0;
+    for (let m = 0; m < 1440; m += 30) { const k = naturalWeather(m); if (!WX[k]) bad++; kinds.add(k); const h = m / 60; if (k === 'fog' && !(h >= 4 && h < 9)) badFog++; }
+    out.natural = { bad, badFog, kinds: [...kinds], names: WX_ORDER.slice(1).every(k => WX[k] && WX[k].name) };
     // ---- góc nhìn thứ nhất ----
-    G.rainLock = 0; P.downT = 0; P.hp = 100;
+    G.rainLock = 0; WEATHER.lock = 'clear'; P.downT = 0; P.hp = 100;
     if (P.car) exitCar && exitCar();
     const nn = nodes[Math.floor(N * N / 2) + 3]; P.x = nn.x + 26; P.y = nn.y + 120; P.vx = P.vy = 0;
     CAM.mode = 2; cycleCamera(); step(10);
@@ -65,10 +71,12 @@ const { openGame, checker } = require('./lib.js');
   t.check('ban ngày mức VỪA có bóng đổ', r.shadowMid.k > 0.9 && r.shadowMid.size === 1024, r.shadowMid);
   t.check('mức VỪA bật hậu kỳ (bloom, chỉnh màu) không lỗi WebGL', r.shadowMid.post === true && r.shadowMid.err === 0, r.shadowMid);
   t.check('mức THẤP tắt bóng đổ và hậu kỳ', r.shadowLow === 0 && r.postLow === false, { k: r.shadowLow, post: r.postLow });
-  t.check('bật mưa thì trời mưa, đường ướt, có sấm chớp', r.rain.rain > 0.99 && r.rain.wet > 0.9 && r.rain.flash > 0.3, r.rain);
+  t.check('giông bão: trời mưa, đường ướt, có sấm chớp', r.rain.rain > 0.99 && r.rain.wet > 0.9 && r.rain.flash > 0.3, r.rain);
   t.check('vẽ mưa không lỗi WebGL', r.rain.err === 0, r.rain.err);
   t.check('tắt mưa thì tạnh dần, đường khô chậm', r.dry.rain < 0.7 && r.dry.wet > r.dry.rain, r.dry);
-  t.check('ban ngày không mưa (tự động)', r.noonTarget === 0, r.noonTarget);
+  t.check('giông bão có gió mạnh', r.storm.wind > 0.9 && r.storm.gust > 0.3, r.storm);
+  t.check('sương mù dày làm tầm nhìn ngắn lại, vẽ không lỗi', r.fog.fog > 0.95 && r.fog.view < 700 && r.fog.err === 0, r.fog);
+  t.check('thời tiết tự nhiên hợp lệ, sương mù chỉ vào sáng sớm', r.natural.bad === 0 && r.natural.badFog === 0 && r.natural.names, r.natural);
   t.check('V chuyển sang góc nhìn thứ nhất', r.fp.mode === 3 && r.fp.on, r.fp);
   t.check('góc nhìn thứ nhất: mắt ở đầu nhân vật', r.fp.eyeH > 16 && r.fp.eyeH < 23 && r.fp.eyeD < 4, r.fp);
   t.check('đi ngang không xoay camera, nhân vật luôn nhìn theo camera (súng bắn thẳng)', r.fp.yawKept && r.fp.faces && r.fp.moved, r.fp);

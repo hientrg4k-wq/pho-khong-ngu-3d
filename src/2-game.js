@@ -15,7 +15,7 @@ function clockFromWall(ms) {
   for (const [start, len, sp] of segs) { const d = len / sp; if (t < d) return (start + t * sp) % 1440; t -= d; }
   return 20 * 60;
 }
-const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
+const G = { state: 'title', mode: null, t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, cloud: 0, fog: 0, wind: 0, gust: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
 const P = { x: 0, y: 0, a: 0, vx: 0, vy: 0, hp: 100, nitro: 1, boostOn: false, car: null, downT: 0, phase: 0, active: false, lastCar: null, hurtT: 0, look: { shirt: '#d7263d', pants: '#1d2533', skin: '#e2b48c', hair: '#141110', hat: false } };
 const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 // graphics level: picked automatically from the GPU (3a-gl.js), or by the player in the pause menu.
@@ -923,27 +923,66 @@ function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) 
    G.rain: how hard it rains now (0..1); G.wet: how wet the roads are (dries slowly after the rain);
    G.flash: a lightning flash; G.thunderT: seconds until its thunder. The player can force it in
    the pause menu (WEATHER.pick: auto / rain / dry, saved as pkn-weather). */
-const WEATHER = { pick: 'auto' };
-try { const w = localStorage.getItem('pkn-weather'); if (w === 'rain' || w === 'dry') WEATHER.pick = w; } catch (e) { /* storage unavailable */ }
-function rainTarget() {
-  if (G.rainLock != null) return G.rainLock;
-  if (WEATHER.pick === 'rain') return 1;
-  if (WEATHER.pick === 'dry') return 0;
-  const h = (G.clock / 60) % 24;
-  if (h < 19.6 && h >= 5) return 0;
-  const night = dayFromWall(Date.now()) - (h < 5 ? 1 : 0), r = hash3(night, 71, 5) % 1000 / 1000;
-  return r < 0.5 ? 0.55 + r * 0.9 : 0;   // rains about half the nights, some harder than others
+// ---- weather ----
+// Each kind sets targets that the live values ease toward: rain (0-1), cloud (grey sky, weak sun),
+// fog (short view) and wind (slanted rain, gusts, storm lightning).
+const WX = {
+  clear:   { name: 'QUANG ĐÃNG', say: 'Trời quang đãng',      rain: 0,    cloud: 0,    fog: 0,    wind: 0.1 },
+  cloudy:  { name: 'ÂM U',       say: 'Trời chuyển âm u',     rain: 0,    cloud: 0.75, fog: 0.08, wind: 0.3 },
+  drizzle: { name: 'MƯA PHÙN',   say: 'Bắt đầu mưa phùn',     rain: 0.32, cloud: 0.8,  fog: 0.35, wind: 0.15 },
+  rain:    { name: 'MƯA RÀO',    say: 'Trời đổ mưa rào',      rain: 0.8,  cloud: 0.85, fog: 0.15, wind: 0.35 },
+  storm:   { name: 'GIÔNG BÃO',  say: 'Giông bão kéo đến!',   rain: 1,    cloud: 1,    fog: 0.2,  wind: 1 },
+  fog:     { name: 'SƯƠNG MÙ',   say: 'Sương mù dày đặc',     rain: 0,    cloud: 0.45, fog: 1,    wind: 0 },
+};
+const WX_ORDER = ['auto', 'clear', 'cloudy', 'drizzle', 'rain', 'storm', 'fog'];
+const WEATHER = { pick: 'auto', kind: 'clear', lock: null };
+try {
+  let w = localStorage.getItem('pkn-weather');
+  if (w === 'dry') w = 'clear';                  // older saves
+  if (WX_ORDER.includes(w)) WEATHER.pick = w;
+} catch (e) { /* storage unavailable */ }
+// the natural weather: a new roll every 3 in-game hours (the same for everyone on the same real day);
+// fog only in the early morning, storms and showers more often in the evening
+function naturalWeather(clock) {
+  const h = ((clock / 60) % 24 + 24) % 24, slot = Math.floor(h / 3), day = dayFromWall(Date.now());
+  const r = hash3(day, slot, 71) % 1000 / 1000;
+  if (h >= 4 && h < 9 && r < 0.3) return 'fog';
+  const eve = h >= 15 && h < 23;
+  const table = [['clear', 0.42], ['cloudy', 0.2], ['drizzle', 0.1], ['rain', eve ? 0.17 : 0.11], ['storm', eve ? 0.08 : 0.04]];
+  let tot = 0; for (const t of table) tot += t[1];
+  let x = (hash3(day, slot, 113) % 1000 / 1000) * tot;
+  for (const t of table) { x -= t[1]; if (x < 0) return t[0]; }
+  return 'clear';
 }
+function weatherKind() {
+  if (WEATHER.lock && WX[WEATHER.lock]) return WEATHER.lock;      // tests
+  if (WEATHER.pick !== 'auto' && WX[WEATHER.pick]) return WEATHER.pick;
+  return naturalWeather(G.clock);
+}
+function rainTarget() { return G.rainLock != null ? G.rainLock : WX[weatherKind()].rain; }
 function weatherUpdate(dt) {
-  const to = rainTarget();
-  G.rain += clamp(to - G.rain, -dt / 25, dt / 25);
+  const kind = weatherKind(), W = WX[kind];
+  if (kind !== WEATHER.kind) {
+    // tell the player when the sky changes by itself (not when they pick it in the menu)
+    if (G.state === 'play' && WEATHER.pick === 'auto' && !WEATHER.lock && typeof toast === 'function') toast(W.say, 3);
+    WEATHER.kind = kind;
+  }
+  const ease = (v, to, r) => v + clamp(to - v, -dt * r, dt * r);
+  G.rain = ease(G.rain, rainTarget(), 1 / 25);
+  G.cloud = ease(G.cloud, Math.max(W.cloud, G.rainLock ? G.rainLock * 0.85 : 0), 1 / 30);
+  G.fog = ease(G.fog, W.fog, 1 / 30);
+  G.wind = ease(G.wind, W.wind, 1 / 20);
+  // gusts: the wind comes and goes
+  G.gust = G.wind * (0.65 + 0.35 * Math.sin(G.t * 0.7) * Math.sin(G.t * 0.23 + 1.3));
   G.wet = G.rain > G.wet ? Math.min(G.rain * 1.1, G.wet + dt / 12) : Math.max(0, G.wet - dt / 120);
   G.wet = Math.min(1, G.wet);
   G.flash = Math.max(0, G.flash - dt * 5);
   if (G.thunderT > 0) { G.thunderT -= dt; if (G.thunderT <= 0) G.thunderT = -1; }
-  if (G.rain > 0.6) {
+  // lightning: often in a storm, now and then in a hard shower
+  const storm = G.rain > 0.6 && G.wind > 0.6, shower = G.rain > 0.75;
+  if (storm || shower) {
     G.boltT -= dt;
-    if (G.boltT <= 0) { G.boltT = rr(16, 45); G.flash = 1; G.thunderT = rr(0.6, 2.6); }
+    if (G.boltT <= 0) { G.boltT = storm ? rr(5, 16) : rr(20, 50); G.flash = 1; G.thunderT = rr(0.6, 2.6); }
   } else G.boltT = rr(5, 20);
 }
 function update(dt, rdt) {

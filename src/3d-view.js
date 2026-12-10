@@ -196,14 +196,22 @@ function updateLighting() {
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
-  const r = G.rain || 0, fl = G.flash || 0;
-  R3.wet = G.wet || 0; R3.rain = r;
-  if (r > 0.001) {
-    const grey = [0.3, 0.32, 0.36].map(c => c * (1 - R3.night * 0.8));
-    R3.zen = mix3(R3.zen, grey, r * 0.6); R3.hor = mix3(R3.hor, grey, r * 0.5); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), r * 0.6);
-    R3.sunCol = mul3(R3.sunCol, 1 - r * 0.55); R3.sky = mul3(R3.sky, 1 - r * 0.15);
-    R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
-    R3.stars *= 1 - r;
+  const r = G.rain || 0, cl = Math.max(G.cloud || 0, r * 0.85), fg = G.fog || 0, fl = G.flash || 0, n = R3.night;
+  R3.wet = G.wet || 0; R3.rain = r; R3.cloud = cl;
+  if (cl > 0.001) {
+    // clouds: a grey sky, a weak sun, softer light
+    const grey = [0.3, 0.32, 0.36].map(c => c * (1 - n * 0.8));
+    R3.zen = mix3(R3.zen, grey, cl * 0.7); R3.hor = mix3(R3.hor, grey, cl * 0.55); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), cl * 0.6);
+    R3.sunCol = mul3(R3.sunCol, 1 - cl * 0.62); R3.sky = mul3(R3.sky, 1 - cl * 0.12);
+    R3.stars *= 1 - cl;
+  }
+  if (r > 0.001) R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+  if (fg > 0.001) {
+    // fog: the view closes in and everything far fades into a pale (or, at night, dark blue) haze
+    const mist = mix3([0.74, 0.76, 0.78], [0.1, 0.11, 0.15], n);
+    R3.fogCol = mix3(R3.fogCol, mist, fg * 0.85); R3.hor = mix3(R3.hor, mist, fg * 0.9); R3.zen = mix3(R3.zen, mist, fg * 0.6);
+    R3.fog = [R3.fog[0] * (1 - fg * 0.95), R3.fog[1] * (1 - fg * 0.84)];
+    R3.sunCol = mul3(R3.sunCol, 1 - fg * 0.35); R3.stars *= 1 - fg;
   }
   if (fl > 0) {
     const f = fl * fl, add = [0.55 * f, 0.6 * f, 0.75 * f];
@@ -219,7 +227,7 @@ function shadowPass() {
   const S = gfx().shadow;
   SHADOW.k = 0;
   if (!S) { if (SHADOW.size !== 1) shadowSize(1); return; }
-  const k = (1 - smoothstep(0.35, 0.7, R3.night)) * (1 - (R3.rain || 0) * 0.75);
+  const k = (1 - smoothstep(0.35, 0.7, R3.night)) * (1 - Math.max((R3.rain || 0) * 0.75, (R3.cloud || 0) * 0.8, (G.fog || 0) * 0.6));
   if (k <= 0.02) return;
   shadowSize(S);
   const E = gfx().shadowR, f = R3.fwd, fl = Math.hypot(f[0], f[2]) || 1;
@@ -252,7 +260,7 @@ function drawRain() {
   const r = R3.rain || 0, lv = gfx();
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
-  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); gl.uniform2f(u.uWind, 40, 22);
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
   gl.uniform3f(u.uCol, lit * 0.8 + R3.fogCol[0] * 0.3, lit * 0.86 + R3.fogCol[1] * 0.3, lit + R3.fogCol[2] * 0.3);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(SKYVAO);

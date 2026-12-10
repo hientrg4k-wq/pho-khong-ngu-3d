@@ -305,7 +305,7 @@ void main() {
 // rain: every drop is placed by the GPU from its instance number and the time, in a box that
 // follows the camera (uMode 0: falling streaks; 1: little rings where drops hit the ground)
 const VS_RAIN = `#version 300 es
-uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uBox; uniform vec2 uWind; uniform highp int uMode;
+uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform float uBox; uniform vec2 uWind; uniform float uLen; uniform highp int uMode;
 out vec2 vQ; out float vA;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 void main() {
@@ -321,7 +321,7 @@ void main() {
     p.y = max(uCam.y - 75.0, -10.0) + mod(r.y * H - uTime * sp, H);
     vec3 dir = normalize(vec3(uWind.x, -sp, uWind.y));
     vec3 side = normalize(cross(dir, uCam - p) + vec3(0.0001, 0.0, 0.0));
-    vec3 w = p + dir * q.y * 7.0 + side * q.x * max(0.3, length(uCam - p) * 0.0025);
+    vec3 w = p + dir * q.y * uLen + side * q.x * max(0.3, length(uCam - p) * 0.0025);
     vA = fade * (0.35 + 0.35 * r.x); vQ = q;
     gl_Position = uVP * vec4(w, 1.0);
   } else {
