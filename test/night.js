@@ -29,11 +29,11 @@ const { openGame, checker } = require('./lib');
     res.off = { n: alive(), label: $('pZombie').textContent };
     $('pZombie').click(); res.on = $('pZombie').textContent;
     // a gunshot: a zombie that did not know about the player comes toward the sound
-    zombies.length = 0; NZ.nextT = 999; peds.length = 0;
+    zombies.length = 0; NZ.nextT = 999; peds.length = 0; HQ.guard = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; mates.length = 0;
     let s = null; for (let k = 0; k < 20 && !s; k++) s = freeSpotNear(P.x, P.y, 600, 700, false);
     if (!s) s = { x: P.x + 650, y: P.y };
     const z = spawnZombie(s.x, s.y, 'walker'); z.roam = true;
-    step(30); const d0 = dist(z.x, z.y, P.x, P.y), noTarget = z.tgt === null;
+    step(30); const d0 = dist(z.x, z.y, P.x, P.y), noTarget = z.tgt !== P;
     P.car = null; shoot(P.x, P.y, 0, WEAP.pistol, 'player');
     res.heard = z.heardT > 0;
     step(480); res.closer = { d0: Math.round(d0), d1: Math.round(dist(z.x, z.y, P.x, P.y)), noTarget, hunts: z.tgt === P };

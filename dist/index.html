@@ -1074,7 +1074,7 @@ const VDEF = {
   police: { L: 46, W: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
 };
 const CAR_COLORS = ['#d8d4cc', '#2c2f38', '#b3262e', '#2457a6', '#e3e0d6', '#7b8794', '#1f6b5c', '#c98a2b', '#5a3d7a', '#9c9a95', '#f2f0ea', '#3b4a5e', '#8c2f39', '#41689c'];
-const MOTO_COLORS = ['#c0392b', '#1e5aa8', '#e6e1d3', '#222428', '#d4a017', '#2e8b57', '#8e44ad', '#e67e22', '#d6336c', '#16a085'];
+const MOTO_COLORS = ['#202124', '#7d8a8f', '#2a2338', '#e9e6de', '#a3161c', '#1d3f73', '#b9bcc0', '#3a3d42', '#5b4a3a', '#c8b27a'];
 const SKINS = ['#e8c4a0', '#d9a77f', '#c68c5f', '#f0d0b0', '#b9875f'];
 const SHIRTS = ['#e74c3c', '#3498db', '#f1c40f', '#ecf0f1', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c', '#34495e', '#f5b7b1', '#a3e4d7', '#d35400', '#fdfefe', '#5d6d7e', '#f8c471'];
 const PANTS = ['#2c3e50', '#1b2631', '#5d4037', '#283747', '#424949', '#6e2c00', '#17202a', '#7d6608'];
@@ -1110,7 +1110,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'], sedan: ['sedan', 'sedan', 'suv'] };
+const VMODELS = { sport: ['sport', 'sport_gt'], sedan: ['sedan', 'sedan', 'suv'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
@@ -5275,66 +5275,139 @@ function buildGTCar(C) {
   T.box(-hl - 0.4, 1.8, -hw + 2, -hl + 1.5, 3.0, hw - 2, C.trim);
   return { P, T, LF, LR };
 }
-// two-wheelers (the rider sits at x = -1.5; RIDE_Y lifts them onto taller seats)
-const RIDE_Y = { moto: 1.9, moto_ab: 1.9, moto_sh: 2.5 };
-function bikeBits(T, LF, C, o) {
-  // handlebar, mirrors, forks, wheels shared by every bike
-  T.box(o.hx - 0.6, o.hy, -6, o.hx + 0.6, o.hy + 0.9, 6, C.trim);
-  for (const s of [-1, 1]) {
-    sideBox(T, s, o.hx - 0.15, o.hy + 0.9, o.hx + 0.15, o.hy + 2.3, 4.4, 4.7, C.trim);      // mirror stalk
-    sideBox(T, s, o.hx - 0.3, o.hy + 2.3, o.hx + 0.3, o.hy + 3.0, 3.9, 5.5, C.trim);        // mirror
-    sideBox(T, s, o.fx - 0.4, o.r - 0.4, o.fx + 0.5, o.r + 3.2, 1.0, 1.5, C.hub);            // fork legs, under the apron
+// the scooter (rider sits at x = -1.5, lifted RIDE_Y onto the seat). One model for every bike:
+// a premium big-wheel scooter, tall curved front apron with a centre spine and LED headlight,
+// flat floor, a sweeping tail with a two-level seat, black wheels with a red pin stripe,
+// red rear shocks, long rear hugger. Generic shapes only: no maker names or badges.
+const RIDE_Y = 1.6;
+// a profile (counter-clockwise in x/y) pushed out between z0 and z1
+function extZ(g, pts, z0, z1, col) {
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = pts[i], b = pts[j], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1;
+    g.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], [ey / l, -ex / l, 0], col);
   }
-  wheel2(T, o.fx, o.r, 0, o.r, o.tw, 12, C.tire, C.hub); wheel2(T, -o.rx, o.r, 0, o.r, o.tw, 12, C.tire, C.hub);
+  for (let i = 1; i < n - 1; i++) { g.tri([...pts[0], z1], [...pts[i], z1], [...pts[i + 1], z1], col, [0, 0, 1]); g.tri([...pts[0], z0], [...pts[i], z0], [...pts[i + 1], z0], col, [0, 0, -1]); }
 }
-// the classic step-through underbone ("xe số")
-function buildUnderbone(C) {
-  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), seat = [0.1, 0.1, 0.11];
-  extT(P, [[4.6, 4.5], [8.5, 6], [8.6, 11.6], [6.6, 12], [4.2, 8.5]], 2.6, W1);              // leg shield
-  extT(P, [[-3, 6], [1.6, 6.6], [1.6, 9.6], [-10.6, 10.2], [-11.5, 8.6]], 2.8, W1);         // side covers
-  T.box(-3, 3.2, -2.2, 3.6, 6.6, 2.2, [0.42, 0.43, 0.46]);                                   // engine
-  T.box(-11, 3.6, 2.3, -1, 4.8, 3.4, C.hub);                                                 // exhaust
-  T.box(-10, 9.6, -2.4, 1.2, 11.2, 2.4, seat);
-  T.box(-12, 10.4, -2, -8.5, 10.9, 2, C.hub);                                                // rear rack
-  P.box(7.8, 7.6, -1.4, 12, 8.4, 1.4, W1);                                                   // front mudguard
-  P.box(8.2, 11.2, -2, 10.2, 13.6, 2, W1);                                                   // headlight cowl
-  LF.box(10.2, 11.8, -1.3, 10.7, 13.2, 1.3, [1, 0.97, 0.86]);
-  LR.box(-12.2, 9.2, -1.2, -11.6, 10.2, 1.2, [0.92, 0.12, 0.14]);
-  bikeBits(T, LF, C, { hx: 7.8, hy: 12.6, fx: 10.5, rx: 10.5, r: 4, tw: 2.2 });
-  return { P, T, LF, LR };
+// a flat strip in the x/y plane at side z, from a list of points, w wide (for pin stripes, trims)
+function stripeZ(g, pts, z, w, col) {
+  const s = Math.sign(z) || 1;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
+    g.quad([a[0] - nx, a[1] - ny, z], [b[0] - nx, b[1] - ny, z], [b[0] + nx, b[1] + ny, z], [a[0] + nx, a[1] + ny, z], [0, 0, s], col);
+  }
 }
-// sporty scooter: sharp front apron with a V headlight, angular tail, low floor
-function buildScooterAB(C) {
-  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), seat = [0.08, 0.08, 0.09], grey = [0.22, 0.23, 0.25];
-  extT(P, [[5.4, 4.2], [9.2, 6.4], [10, 12.6], [7, 13.4], [5.2, 8.2]], [3.2, 3.2, 2.6, 2.4, 3.2], W1);   // front apron
-  extT(P, [[-3, 4.8], [1.6, 5.2], [1.6, 9.6], [-11, 10.3], [-12.8, 8.6]], [3.4, 3.4, 3.2, 2.8, 2.2], W1); // tail body
-  T.box(-3.2, 4.4, -3.1, 5.6, 5.3, 3.1, grey);                                                // floorboard
-  T.box(-9, 2.6, 2.0, -1, 5.0, 3.6, grey); T.box(-12, 3.6, 2.4, -7, 4.8, 3.8, C.hub);          // drive unit, muffler
-  T.box(-9.8, 9.6, -2.6, 1.2, 11.0, 2.6, seat); T.box(-9.8, 11.0, -2.2, -5.5, 11.6, 2.2, seat); // stepped seat
-  T.box(-12.6, 10.2, -2.6, -10.8, 10.9, 2.6, grey);                                           // grab rail
-  P.box(7.4, 7.4, -1.6, 11.4, 8.2, 1.6, W1);                                                 // front mudguard
-  P.box(6.6, 12.4, -2.4, 9, 14.2, 2.4, W1);                                                  // handlebar cover
-  for (const s of [-1, 1]) sideBox(LF, s, 9.9, 10.2, 10.5, 11.4, 0.2, 2.2, [1, 0.97, 0.88]);  // V headlight
-  LF.box(8.9, 13.2, -1, 9.2, 13.8, 1, [1, 0.97, 0.88]);
-  LR.box(-13.1, 8.9, -1.8, -12.6, 9.7, 1.8, [0.92, 0.12, 0.14]);
-  bikeBits(T, LF, C, { hx: 7.8, hy: 13.4, fx: 9.6, rx: 9.6, r: 3.8, tw: 2.4 });
-  return { P, T, LF, LR };
+// scooter wheel: round-shouldered tyre, black rim with a red pin stripe, five split spokes, disc
+function wheelSH(g, cx, cy, r, w, disc) {
+  const tire = [0.07, 0.07, 0.075], rimC = [0.09, 0.09, 0.1], red = [0.75, 0.08, 0.1], hubC = [0.55, 0.56, 0.58], seg = 18;
+  const ri = r * 0.7, rr = r * 0.63;
+  for (let k = 0; k < seg; k++) {
+    const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU, am = (a0 + a1) / 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), ca = Math.cos(am), sa = Math.sin(am);
+    const e = w * 0.28, rs = r * 0.9;
+    g.quad([cx + c0 * r, cy + s0 * r, -w / 2 + e], [cx + c1 * r, cy + s1 * r, -w / 2 + e], [cx + c1 * r, cy + s1 * r, w / 2 - e], [cx + c0 * r, cy + s0 * r, w / 2 - e], [ca, sa, 0], tire);
+    for (const sd of [-1, 1]) {
+      const z = sd * w / 2, zt = sd * (w / 2 - e), zr2 = sd * (w / 2 - 0.3), n = [0, 0, sd];
+      g.quad([cx + c0 * r, cy + s0 * r, zt], [cx + c1 * r, cy + s1 * r, zt], [cx + c1 * rs, cy + s1 * rs, z], [cx + c0 * rs, cy + s0 * rs, z], [ca * 0.7, sa * 0.7, sd * 0.7], tire);
+      g.quad([cx + c0 * rs, cy + s0 * rs, z], [cx + c1 * rs, cy + s1 * rs, z], [cx + c1 * ri, cy + s1 * ri, z], [cx + c0 * ri, cy + s0 * ri, z], n, tire);
+      // rim lip with the red stripe, then the inside of the rim
+      const rl = ri - 0.09;
+      g.quad([cx + c0 * ri, cy + s0 * ri, z * 0.98], [cx + c1 * ri, cy + s1 * ri, z * 0.98], [cx + c1 * rl, cy + s1 * rl, z * 0.98], [cx + c0 * rl, cy + s0 * rl, z * 0.98], n, red);
+      g.quad([cx + c0 * rl, cy + s0 * rl, zr2], [cx + c1 * rl, cy + s1 * rl, zr2], [cx + c1 * rr, cy + s1 * rr, zr2], [cx + c0 * rr, cy + s0 * rr, zr2], n, rimC);
+    }
+    g.quad([cx + c0 * rr, cy + s0 * rr, -w / 2 + 0.3], [cx + c1 * rr, cy + s1 * rr, -w / 2 + 0.3], [cx + c1 * rr, cy + s1 * rr, w / 2 - 0.3], [cx + c0 * rr, cy + s0 * rr, w / 2 - 0.3], [-ca, -sa, 0], rimC);
+  }
+  // five split spokes from the hub to the rim
+  const hz = w / 2 - 0.5, sp = (a, off) => {
+    const c = Math.cos(a), s = Math.sin(a), pc = -s, ps = c, h0 = r * 0.16, wd = 0.17;
+    const A = [cx + c * h0 + pc * off * 0.4, cy + s * h0 + ps * off * 0.4], B = [cx + c * rr + pc * off, cy + s * rr + ps * off];
+    for (const sd of [-1, 1]) g.quad([A[0] - pc * wd, A[1] - ps * wd, sd * hz], [B[0] - pc * wd, B[1] - ps * wd, sd * hz], [B[0] + pc * wd, B[1] + ps * wd, sd * hz], [A[0] + pc * wd, A[1] + ps * wd, sd * hz], [0, 0, sd], rimC);
+    g.quad([A[0] - pc * wd, A[1] - ps * wd, -hz], [B[0] - pc * wd, B[1] - ps * wd, -hz], [B[0] - pc * wd, B[1] - ps * wd, hz], [A[0] - pc * wd, A[1] - ps * wd, hz], [-pc, -ps, 0], rimC);
+    g.quad([A[0] + pc * wd, A[1] + ps * wd, -hz], [B[0] + pc * wd, B[1] + ps * wd, -hz], [B[0] + pc * wd, B[1] + ps * wd, hz], [A[0] + pc * wd, A[1] + ps * wd, hz], [pc, ps, 0], rimC);
+  };
+  for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 0.3; sp(a, -0.32); sp(a, 0.32); }
+  tube(g, [cx, cy, -hz - 0.25], [cx, cy, hz + 0.25], r * 0.17, r * 0.17, 10, hubC);
+  if (disc) {   // brake disc and caliper on the left side
+    const dz = -hz - 0.35, dr = r * 0.58;
+    for (let k = 0; k < seg; k++) {
+      const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU;
+      g.quad([cx + Math.cos(a0) * dr, cy + Math.sin(a0) * dr, dz], [cx + Math.cos(a1) * dr, cy + Math.sin(a1) * dr, dz], [cx + Math.cos(a1) * r * 0.3, cy + Math.sin(a1) * r * 0.3, dz], [cx + Math.cos(a0) * r * 0.3, cy + Math.sin(a0) * r * 0.3, dz], [0, 0, -1], k % 3 ? [0.7, 0.71, 0.73] : [0.45, 0.46, 0.48]);
+    }
+    const ca = disc > 0 ? 2.2 : 0.5;    // caliper angle: behind the fork at the front, low at the back
+    const px = cx + Math.cos(ca) * dr * 0.86, py = cy + Math.sin(ca) * dr * 0.86;
+    g.box(px - 0.65, py - 0.75, dz - 0.75, px + 0.65, py + 0.75, dz - 0.05, [0.78, 0.1, 0.12]);
+  }
 }
-// premium big-wheel scooter: tall flat floor, rounded apron, chrome strips and rack
 function buildScooterSH(C) {
-  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), seat = [0.24, 0.16, 0.12], grey = [0.2, 0.2, 0.22];
-  extT(P, [[6, 5.6], [9.8, 7.6], [10.4, 13.6], [7.6, 14.4], [6, 10]], [3.4, 3.4, 2.8, 2.6, 3.4], W1);
-  extT(P, [[-11, 7], [-2.5, 6], [1.8, 6.8], [1.8, 10.4], [-11.8, 10.9], [-12.8, 9.5]], [2.8, 3.4, 3.4, 3.2, 2.6, 2.4], W1);
-  T.box(-2.8, 6.0, -3.2, 6.2, 6.9, 3.2, grey);                                               // flat floor
-  for (const s of [-1, 1]) sideBox(T, s, -10.5, 8.0, 1.2, 8.5, 3.3, 3.55, C.hub);             // chrome strip
-  T.box(-8.5, 3.2, 2.0, -1, 6.0, 3.6, grey); T.box(-12.6, 3.8, 2.4, -7, 5.0, 3.9, C.hub);
-  T.box(-10, 10.4, -2.8, 1.4, 11.8, 2.8, seat);
-  T.box(-12.8, 11.2, -2.2, -9.2, 11.6, 2.2, C.hub);                                          // rack
-  P.box(8, 9.4, -1.7, 12.4, 10.1, 1.7, W1);
-  P.box(7.2, 13.4, -2.6, 9.6, 15.2, 2.6, W1);
-  LF.box(9.6, 13.9, -1.5, 10.0, 14.8, 1.5, [1, 0.97, 0.88]); LF.box(10.3, 11.4, -1.4, 10.6, 12.4, 1.4, [1, 0.97, 0.88]);
-  LR.box(-13.1, 9.6, -1.6, -12.7, 10.5, 1.6, [0.92, 0.12, 0.14]);
-  bikeBits(T, LF, C, { hx: 8.4, hy: 14.4, fx: 10.2, rx: 10.2, r: 4.6, tw: 2.2 });
+  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+  const black = [0.06, 0.06, 0.065], dark = [0.12, 0.12, 0.13], seat = [0.07, 0.07, 0.075], silver = [0.68, 0.7, 0.72], chrome = [0.85, 0.87, 0.9], red = [0.78, 0.1, 0.12];
+  const FX = 8.8, RX = -7.8, R = 3.3, head = [1, 0.97, 0.9], led = [0.9, 0.95, 1];
+  // front apron: smooth sections from the leg shield (rear) to the nose; tall, slim and curved
+  bodyLoft(P, [[3.3, 4.6, 11.0, 2.4, 0.9, 0.12, 0.3], [4.3, 4.4, 12.0, 3.0, 1.2, 0.16, 0.2], [5.6, 5.0, 12.5, 3.2, 1.4, 0.2, 0.15], [6.8, 6.3, 12.2, 3.05, 1.4, 0.22, 0.12], [7.9, 7.1, 11.3, 2.7, 1.3, 0.24, 0.15], [8.9, 7.6, 10.0, 2.1, 1.0, 0.2, 0.2], [9.7, 7.9, 8.8, 1.2, 0.4, 0.1, 0.1]], W1, 5);
+  // black centre spine down the front with two red pin stripes, LED headlight, side position lights
+  bodyLoft(T, [[7.0, 7.6, 12.05, 0.75, 0.3, 0.05, 0.1], [8.0, 7.6, 11.1, 0.62, 0.25, 0.05, 0.1], [9.05, 7.9, 9.85, 0.45, 0.2, 0.05, 0.1], [9.8, 8.0, 8.75, 0.3, 0.12, 0.05, 0.1]], black, 3);
+  for (const s of [-1, 1]) stripeZ(T, [[6.8, 12.15], [7.9, 11.2], [8.9, 9.95], [9.6, 8.85]], s * 0.82, 0.12, red);
+  for (const s of [-1, 1]) {
+    const z0 = s * 0.95, z1 = s * 2.55;
+    LF.quad([7.15, 11.8, z0], [6.95, 12.0, z1], [7.6, 11.25, z1 * 0.97], [7.8, 11.0, z0], [0.75, 0.66, s * 0.1], head);           // twin headlight
+    stripeZ(LF, [[8.0, 10.85], [8.7, 9.95], [9.15, 9.1]], s * 1.9, 0.22, led);                                                       // DRL
+    sideBox(T, s, 7.2, 9.0, 8.0, 9.5, 2.72, 2.82, [1, 0.6, 0.1]);                                                                         // amber reflector
+  }
+  // handlebar cover with the instrument panel, handlebar, grips, mirrors on tall stalks
+  bodyLoft(P, [[2.9, 12.0, 12.9, 1.7, 0.4, 0.1, 0.1], [3.7, 11.7, 13.7, 2.6, 0.7, 0.15, 0.1], [5.0, 11.6, 13.6, 2.7, 0.7, 0.15, 0.1], [6.1, 11.7, 12.9, 2.2, 0.5, 0.1, 0.1], [6.7, 11.9, 12.4, 1.3, 0.2, 0.1, 0.1]], W1, 3);
+  T.quad([3.1, 13.55, -1.6], [3.1, 13.55, 1.6], [4.2, 13.85, 1.6], [4.2, 13.85, -1.6], [-0.3, 1, 0], dark);                       // dash
+  LF.quad([5.2, 13.62, -0.6], [5.2, 13.62, 0.6], [6.0, 13.1, 0.6], [6.0, 13.1, -0.6], [0.5, 1, 0], head);                           // top light strip
+  tube(T, [4.3, 13.3, -5.3], [4.3, 13.3, 5.3], 0.28, 0.28, 6, dark);
+  for (const s of [-1, 1]) {
+    tube(T, [4.3, 13.3, s * 4.0], [4.3, 13.3, s * 5.6], 0.42, 0.42, 7, black);                                                         // grip
+    tube(T, [4.6, 13.6, s * 2.9], [4.0, 13.4, s * 4.0], 0.2, 0.2, 5, chrome);                                                          // lever
+    tube(T, [4.3, 13.5, s * 3.4], [4.0, 15.9, s * 4.3], 0.15, 0.13, 5, black);                                                         // mirror stalk
+    blob(T, 3.95, 16.35, s * 4.65, 0.26, 0.62, 0.95, 8, 4, black);                                                                       // mirror
+    T.quad([3.67, 15.9, s * 3.95], [3.67, 15.9, s * 5.35], [3.67, 16.8, s * 5.35], [3.67, 16.8, s * 3.95], [-1, 0, 0], [0.55, 0.6, 0.66]);  // glass
+  }
+  // front fender hugging the wheel, forks, wheels
+  for (let k = 0; k < 8; k++) {
+    const a0 = 0.35 + k / 8 * 1.75, a1 = 0.35 + (k + 1) / 8 * 1.75, ro = R + 0.6, hw = 1.2;
+    const p = a => [FX + Math.cos(a) * ro, R + Math.sin(a) * ro];
+    const A = p(a0), B = p(a1), am = (a0 + a1) / 2;
+    P.quad([A[0], A[1], -hw], [B[0], B[1], -hw], [B[0], B[1], hw], [A[0], A[1], hw], [Math.cos(am), Math.sin(am), 0], W1);
+    for (const s of [-1, 1]) P.quad([A[0], A[1], s * hw], [B[0], B[1], s * hw], [FX + Math.cos(a1) * (ro - 0.5), R + Math.sin(a1) * (ro - 0.5), s * hw], [FX + Math.cos(a0) * (ro - 0.5), R + Math.sin(a0) * (ro - 0.5), s * hw], [0, 0, s], W1);
+  }
+  for (const s of [-1, 1]) { tube(T, [FX, R, s * 1.35], [FX - 1.45, R + 3.4, s * 1.35], 0.5, 0.55, 7, black); tube(T, [FX, R, s * 1.35], [FX - 0.3, R + 0.7, s * 1.35], 0.62, 0.62, 7, dark); }
+  wheelSH(T, FX, R, R, 2.0, 1); 
+  // floorboard: flat black mat, the body-colour sill under it, black underside
+  T.box(-1.6, 4.45, -2.9, 3.6, 4.65, 2.9, dark);
+  for (const s of [-1, 1]) { sideBox(T, s, -2.2, 3.1, 3.8, 4.55, 2.6, 3.0, black); stripeZ(T, [[-2.0, 3.05], [3.7, 3.05]], s * 3.08, 0.25, silver); }
+  T.box(-2.4, 2.2, -2.4, 3.4, 3.1, 2.4, black);
+  // tail: a sweeping body that lifts away from the engine toward the back, black lower skirt
+  bodyLoft(P, [[-1.9, 4.6, 8.3, 2.7, 1.0, 0.1, 0.25], [-3.2, 5.0, 8.8, 3.25, 1.2, 0.12, 0.2], [-5.4, 6.1, 9.1, 3.45, 1.3, 0.14, 0.15], [-7.8, 7.15, 9.35, 3.25, 1.2, 0.15, 0.15], [-10.2, 7.8, 9.6, 2.7, 0.9, 0.15, 0.15], [-11.9, 8.25, 9.75, 1.9, 0.6, 0.15, 0.15], [-12.9, 8.6, 9.6, 1.0, 0.3, 0.1, 0.1]], W1, 4);
+  bodyLoft(T, [[-1.4, 3.0, 5.0, 2.5, 0.6, 0.05, 0.2], [-3.0, 3.4, 5.6, 2.9, 0.7, 0.05, 0.2], [-5.0, 4.6, 6.4, 2.9, 0.7, 0.05, 0.2], [-6.2, 5.6, 6.8, 2.6, 0.5, 0.05, 0.2]], black, 3);
+  for (const s of [-1, 1]) {
+    stripeZ(T, [[-3.4, 7.3], [-6.4, 8.15], [-9.4, 8.75], [-11.6, 9.15]], s * 3.3, 0.16, chrome);                                         // chrome side line
+    LR.quad([-12.95, 8.75, s * 0.3], [-12.6, 8.65, s * 1.6], [-12.4, 9.45, s * 1.6], [-12.85, 9.5, s * 0.3], [-0.9, 0, s * 0.3], [0.92, 0.12, 0.14]);
+    sideBox(LR, s, -12.2, 8.5, -11.2, 8.8, 1.55, 2.25, [1, 0.55, 0.08]);                                                                 // rear indicator
+  }
+  // two-level seat with a red stitch line, passenger grab rack behind it
+  bodyLoft(T, [[0.6, 8.25, 8.9, 1.3, 0.35, 0.2, 0.05], [-0.4, 8.3, 9.55, 2.5, 0.7, 0.25, 0.05], [-2.6, 8.55, 9.45, 2.95, 0.8, 0.25, 0.05], [-5.0, 8.85, 9.75, 2.9, 0.8, 0.25, 0.05], [-6.4, 9.0, 10.35, 2.7, 0.8, 0.25, 0.05], [-9.2, 9.2, 10.5, 2.4, 0.8, 0.25, 0.05], [-10.9, 9.35, 10.3, 1.7, 0.5, 0.2, 0.05]], seat, 4);
+  for (const s of [-1, 1]) stripeZ(T, [[-0.3, 9.1], [-2.6, 9.05], [-5.0, 9.35], [-6.4, 9.85], [-9.4, 10.0]], s * 2.62, 0.08, [0.55, 0.08, 0.1]);
+  for (const s of [-1, 1]) tube(T, [-8.6, 10.0, s * 2.3], [-12.7, 10.25, s * 1.5], 0.3, 0.28, 6, black);
+  tube(T, [-12.9, 10.25, -1.7], [-12.9, 10.25, 1.7], 0.32, 0.32, 6, black);
+  // long rear hugger with the number plate
+  extZ(T, [[-11.3, 8.3], [-12.9, 5.0], [-13.4, 5.15], [-12.3, 8.6]], -1.3, 1.3, black);
+  T.quad([-13.05, 5.6, -1.35], [-13.05, 5.6, 1.35], [-12.45, 7.0, 1.35], [-12.45, 7.0, -1.35], [-0.92, 0.4, 0], [0.92, 0.92, 0.88]);
+  // engine, belt case on the left, muffler on the right, red twin shocks, rear wheel
+  T.box(-4.6, 2.0, -2.2, -0.6, 5.6, 2.2, dark);
+  extZ(T, [[-0.8, 2.4], [-1.0, 5.4], [-3.4, 6.0], [-8.2, 4.9], [-9.0, 3.9], [-8.4, 2.6]], -3.3, -1.6, black);
+  extZ(T, [[-4.0, 3.6], [-4.2, 4.9], [-6.4, 4.7], [-6.3, 3.6]], -3.4, -3.32, silver);
+  tube(T, [-1.0, 2.6, 1.8], [-4.4, 3.4, 2.8], 0.5, 0.5, 7, dark);
+  tube(T, [-4.2, 3.6, 2.9], [-10.6, 4.6, 2.9], 1.0, 0.85, 10, black);
+  extZ(T, [[-5.2, 4.0], [-9.2, 4.4], [-9.2, 5.25], [-5.4, 4.95]], 3.83, 3.92, silver);                                                   // heat shield
+  tube(T, [-10.6, 4.6, 2.9], [-11.0, 4.7, 2.9], 0.85, 0.55, 10, dark);
+  for (const s of [-1, 1]) {
+    const a = [RX + 0.3, R + 0.9, s * 2.3], b = [RX - 1.8, 8.2, s * 2.3];
+    tube(T, a, b, 0.3, 0.3, 6, chrome);
+    for (let k = 0; k < 7; k++) { const t0 = 0.22 + k * 0.1, t1 = t0 + 0.05, L = (t, i) => a[i] + (b[i] - a[i]) * t; tube(T, [L(t0, 0), L(t0, 1), a[2]], [L(t1, 0), L(t1, 1), a[2]], 0.62, 0.62, 8, red); }
+  }
+  wheelSH(T, RX, R, R, 2.5, -1);
   return { P, T, LF, LR };
 }
 /* ---------- everyday cars, minibus and bus ---------- */
@@ -5517,7 +5590,7 @@ function buildVehicleModels() {
   add('suv', () => buildCar(C, VDEF.sedan, 'suv'));
   add('van', () => buildMinibus(C, VDEF.van)); add('bus', () => buildBus(C, VDEF.bus));
   add('sport', () => buildSuperCar(C)); add('sport_gt', () => buildGTCar(C));
-  add('moto', () => buildUnderbone(C)); add('moto_ab', () => buildScooterAB(C)); add('moto_sh', () => buildScooterSH(C));
+  add('moto', () => buildScooterSH(C));
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
   const sy = buildCar(C, VDEF.police, 'police').roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
@@ -6027,9 +6100,9 @@ function drawWorldDynamic() {
       const ca = Math.cos(v.a), sa = Math.sin(v.a);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
         const look = v.driver === 'player' ? P.look : { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: RIDE_Y[v.model] || 1.9, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
+        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: RIDE_Y, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
       }
-      if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x - ca * 8.5, v.y - sa * 8.5, v.a, 'pass', 0, false, { y: 3.2 + (RIDE_Y[v.model] || 1.9) - 1.9, roll, helmet: v.passenger.helmet || '#e8e4da' });
+      if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x - ca * 8.5, v.y - sa * 8.5, v.a, 'pass', 0, false, { y: RIDE_Y + 1.1, roll, helmet: v.passenger.helmet || '#e8e4da' });
     }
   }
   // people
@@ -6238,7 +6311,7 @@ function fpView() { return CAM.mode === 3 && G.state !== 'title' && P.active && 
 // where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
 function fpSeat(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
-  if (t === 'moto') return [-1, 19.5 + (RIDE_Y[v.model] || 1.9) - 1.9, 0];
+  if (t === 'moto') return [-1, 17.6 + RIDE_Y, 0];
   if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
@@ -9202,7 +9275,7 @@ const HQ_SAY = {
   hqJoin: ['Có em đây đại ca!', 'Đi đâu em theo đó!'],
 };
 Object.assign(SAY, HQ_SAY);
-const HQ = { open: null, foeSaid: 0 };
+const HQ = { guard: true, open: null, foeSaid: 0 };
 function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : null; }
 const friendlyCrew = c => !!c && !!myGang() && c.def === myGang();
 const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
@@ -9309,7 +9382,7 @@ function hqUpdate(dt) {
   if (G.mode === 'zombie' || G.state === 'title' || !P.active) return;
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
-    if (dist(cam.x, cam.y, H.x, H.y) > 750) continue;
+    if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
     if (GANG.crews.some(c => c.hq === H)) continue;
     const s = freeSpotNear(H.x, H.y, 20, 50, false) || { x: H.x, y: H.y - 30 };
     const c = spawnCrew(s.x, s.y, H.def); c.hq = H; c.moveT = 1e9;

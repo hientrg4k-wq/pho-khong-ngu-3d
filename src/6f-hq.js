@@ -17,7 +17,7 @@ const HQ_SAY = {
   hqJoin: ['Có em đây đại ca!', 'Đi đâu em theo đó!'],
 };
 Object.assign(SAY, HQ_SAY);
-const HQ = { open: null, foeSaid: 0 };
+const HQ = { guard: true, open: null, foeSaid: 0 };
 function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : null; }
 const friendlyCrew = c => !!c && !!myGang() && c.def === myGang();
 const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
@@ -124,7 +124,7 @@ function hqUpdate(dt) {
   if (G.mode === 'zombie' || G.state === 'title' || !P.active) return;
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
-    if (dist(cam.x, cam.y, H.x, H.y) > 750) continue;
+    if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
     if (GANG.crews.some(c => c.hq === H)) continue;
     const s = freeSpotNear(H.x, H.y, 20, 50, false) || { x: H.x, y: H.y - 30 };
     const c = spawnCrew(s.x, s.y, H.def); c.hq = H; c.moveT = 1e9;

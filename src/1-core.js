@@ -608,7 +608,7 @@ const VDEF = {
   police: { L: 46, W: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
 };
 const CAR_COLORS = ['#d8d4cc', '#2c2f38', '#b3262e', '#2457a6', '#e3e0d6', '#7b8794', '#1f6b5c', '#c98a2b', '#5a3d7a', '#9c9a95', '#f2f0ea', '#3b4a5e', '#8c2f39', '#41689c'];
-const MOTO_COLORS = ['#c0392b', '#1e5aa8', '#e6e1d3', '#222428', '#d4a017', '#2e8b57', '#8e44ad', '#e67e22', '#d6336c', '#16a085'];
+const MOTO_COLORS = ['#202124', '#7d8a8f', '#2a2338', '#e9e6de', '#a3161c', '#1d3f73', '#b9bcc0', '#3a3d42', '#5b4a3a', '#c8b27a'];
 const SKINS = ['#e8c4a0', '#d9a77f', '#c68c5f', '#f0d0b0', '#b9875f'];
 const SHIRTS = ['#e74c3c', '#3498db', '#f1c40f', '#ecf0f1', '#2ecc71', '#9b59b6', '#e67e22', '#1abc9c', '#34495e', '#f5b7b1', '#a3e4d7', '#d35400', '#fdfefe', '#5d6d7e', '#f8c471'];
 const PANTS = ['#2c3e50', '#1b2631', '#5d4037', '#283747', '#424949', '#6e2c00', '#17202a', '#7d6608'];
@@ -644,7 +644,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'], sedan: ['sedan', 'sedan', 'suv'] };
+const VMODELS = { sport: ['sport', 'sport_gt'], sedan: ['sedan', 'sedan', 'suv'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 

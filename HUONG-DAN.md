@@ -181,7 +181,7 @@ Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. 
     - Xe cao (SUV, xe 16 chỗ, xe buýt) ôm cua quá gắt thì bị nhấc hai bánh rồi **lật**.
 - Các dáng xe trên phố:
   - **Xe thể thao**: có hai dáng, **siêu xe** thấp dáng nêm có cánh gió và **xe GT** mui dài. Cả hai chạy nhanh như nhau.
-  - **Xe máy**: có **xe số**, **xe tay ga thể thao** và **xe tay ga cao cấp** bánh lớn, yên cao.
+  - **Xe máy**: xe tay ga cao cấp bánh lớn (yếm cao, mâm đen viền đỏ, phuộc sau đỏ), nhiều màu: đen nhám, xám, đen ánh tím, trắng, đỏ, xanh, bạc...
 - **Hỏng từng phần**: đâm đầu xe thì nắp ca-pô móp, bốc hơi, đèn pha chập chờn rồi tắt, xe chạy chậm đi. Đâm đuôi thì vỡ đèn hậu. Đâm mạnh quá thì **rơi cản** xuống đường. Kính trước bị nứt.
 - **Gara** (ở các tiệm sơn, biểu tượng bình xịt trên bản đồ): lái xe chậm vào vòng hồng, hoặc đi bộ vào, để mở gara.
   - **Sơn lại** (15.000₫, đổi màu thì cảnh sát mất dấu) và **đổi mâm** bánh xe.
