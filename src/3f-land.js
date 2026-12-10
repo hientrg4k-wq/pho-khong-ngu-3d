@@ -6,18 +6,18 @@ function buildLand(gl0) {
   const base = rgb01('#6f8048');
   // the plain itself (dykes show between the rice fields) and its coast
   gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, LAND.y1, 0, base);
-  const cliff = rgb01('#6b6458');
+  const cliff = mat(rgb01('#6b6458'), 8);
   gl0.land.quad([LAND.x1, -16, LAND.y0], [LAND.x1, -16, LAND.y1], [LAND.x1, 0, LAND.y1], [LAND.x1, 0, LAND.y0], [1, 0, 0], cliff);
   buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
 function buildTerrain() {
-  const S = LG.s, grass = rgb01('#5e8a3e'), forest = rgb01('#3b6a33'), forest2 = rgb01('#45743a'), rock = rgb01('#857f70'), rock2 = rgb01('#9a9383'), cliff = rgb01('#6b6458');
+  const S = LG.s, grass = rgb01('#5e8a3e'), forest = rgb01('#3b6a33'), forest2 = rgb01('#45743a'), rock = rgb01('#857f70'), rock2 = rgb01('#9a9383'), cliff = mat(rgb01('#6b6458'), 8);
   const colFor = (n, y, k) => {
     const v = 0.93 + (k % 7) * 0.02;
     const c = n[1] < 0.5 ? (y > 380 ? rock2 : rock) : y < 40 ? grass : y < 330 ? (k % 3 ? forest : forest2) : n[1] < 0.75 ? rock : forest2;
-    return [c[0] * v, c[1] * v, c[2] * v];
+    return [c[0] * v, c[1] * v, c[2] * v, c === rock || c === rock2 ? 8 : 4];
   };
   const tri = (g, a, b, c, k) => {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
@@ -40,7 +40,7 @@ function buildTerrain() {
 
 // karst peaks: bulging limestone towers with green ledges
 function buildPeaks() {
-  const rock = rgb01('#9b9686'), rock2 = rgb01('#8a8576'), moss = rgb01('#4f7f3d'), K = 11;
+  const rock = mat(rgb01('#9b9686'), 8), rock2 = mat(rgb01('#8a8576'), 8), moss = mat(rgb01('#4f7f3d'), 4), K = 11;
   for (const p of PEAKS) {
     const g = chunkAt(p.x, p.y).g.solid;
     const lv = [[0, 1], [0.22, 1.02], [0.45, 0.9], [0.64, 0.82], [0.8, 0.62], [0.93, 0.38]];

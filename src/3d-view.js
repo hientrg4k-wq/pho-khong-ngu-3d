@@ -354,6 +354,7 @@ function postEnd() {
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
   gl.uniform1f(F.u.uVig, 0.32 + night * 0.12);
   gl.uniform1f(F.u.uSeed, R3.frame % 64);
+  gl.uniform2f(F.u.uPx, 1 / w, 1 / h); gl.uniform1f(F.u.uSharp, gfx().sharp || 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++;
   gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthMask(true);
@@ -364,6 +365,8 @@ function postEnd() {
 const VIS = [];
 // glossy materials (only with post-processing on: VỪA / CAO)
 const GLOSS = { k: 0, paint: { gloss: 0 }, trim: { gloss: 0 } };
+// static city meshes that get the photo materials (DET in 3a-gl.js)
+const DETO = { det: true }, HOUSEO = { tex: 1, map: null, emi: null, emiK: 0, det: true };
 function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
@@ -373,7 +376,7 @@ function render() {
   drawWorldDynamic(); updateSignalLamps();
   shadowPass();
   postBegin();
-  GLOSS.k = R3.ao = POST.active ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
+  GLOSS.k = R3.ao = POST.active ? 1 : 0; DET.k = DET.ready && gfx().detail ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
   gl.viewport(0, 0, CW, CH);
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
@@ -386,14 +389,14 @@ function render() {
   // rejected by the depth test before it is shaded, instead of being painted and then covered
   for (const c of VIS) {
     const m = c.m;
-    drawLit(m.solid);
-    if (m.house) drawLit(m.house, { tex: 1, map: TEX.house, emi: TEX.houseE, emiK: R3.emiK });
+    drawLit(m.solid, DETO);
+    if (m.house) { HOUSEO.emiK = R3.emiK; drawLit(m.house, HOUSEO); }
     if (m.tower) drawLit(m.tower, { tex: 1, map: TEX.tower, emi: TEX.towerE, emiK: R3.emiK * 1.1, gloss: GLOSS.k * 0.45 });
     if (m.glow) drawLit(m.glow, { unlit: glowK });
   }
-  for (const c of VIS) drawLit(c.m.ground);
+  for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
-  drawLit(CH3.glob.land);
+  drawLit(CH3.glob.land, DETO);
   drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
@@ -407,6 +410,7 @@ function render() {
   const ps = useProg(P_SKY);
   gl.uniform3fv(ps.u.uFwd, R3.fwd); gl.uniform3fv(ps.u.uRight, R3.right); gl.uniform3fv(ps.u.uUpV, R3.up); gl.uniform2f(ps.u.uTan, R3.tanX, R3.tanY);
   gl.uniform3fv(ps.u.uZen, R3.zen); gl.uniform3fv(ps.u.uHor, R3.hor); gl.uniform3fv(ps.u.uGlow, R3.glow); gl.uniform1f(ps.u.uStars, R3.stars);
+  gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night);
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.depthMask(true); gl.enable(gl.CULL_FACE);
   useProg(P_LIT);
@@ -519,7 +523,7 @@ function initRenderer() {
   try {
     glInit();
     const hw = makeWindowTex(false), tw = makeWindowTex(true);
-    TEX.house = glTex(hw.base, true, true, true); TEX.houseE = glTex(hw.emi, true, true, true);
+    TEX.house = glTex(hw.base, true, true, true); TEX.houseE = glTex(hw.emi, true, true, true); HOUSEO.map = TEX.house; HOUSEO.emi = TEX.houseE;
     TEX.tower = glTex(tw.base, true, true, true); TEX.towerE = glTex(tw.emi, true, true, true);
     TEX.atlas = glTex(makeAtlas(), false, true);
     const t0 = performance.now();

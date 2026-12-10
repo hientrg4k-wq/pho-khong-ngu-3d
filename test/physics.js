@@ -88,6 +88,18 @@ const { openGame, checker } = require('./lib.js');
   t.check('vẽ góc nhìn thứ nhất không lỗi WebGL', r.fp.err === 0 && r.fpCar.err === 0, [r.fp.err, r.fpCar.err]);
   t.check('bấm V tiếp thì quay về góc GẦN', r.back === 0, r.back);
   t.check('có đủ mẫu xe: siêu xe, GT, xe số, tay ga thể thao, tay ga cao cấp', r.models.all && ['moto', 'moto_ab', 'moto_sh', 'sport', 'sport_gt'].every(m => r.models.seen.includes(m)) && r.models.err === 0, r.models);
+  // ---- ảnh bề mặt thật (texture) và bầu trời có mây ----
+  await page.waitForFunction(() => DET.ready, null, { timeout: 20000 }).catch(() => {});
+  const det = await page.evaluate(() => {
+    const out = {};
+    GFX.pick = 'high'; gfxApply(); render(); out.ready = DET.ready; out.k = DET.k; out.err = gl.getError();
+    GFX.pick = 'low'; gfxApply(); render(); out.low = DET.k; out.err2 = gl.getError();
+    out.layers = DET_DATA.length === DET_MATS.length; out.tagged = cc('asphalt')[3] === 1 && cc('walk')[3] === 2;
+    GFX.pick = 'auto'; gfxApply();
+    return out;
+  });
+  t.check('ảnh bề mặt thật nạp xong và được vẽ ở mức CAO', det.ready && det.k === 1 && det.layers && det.tagged && det.err === 0, det);
+  t.check('mức THẤP tắt ảnh bề mặt cho máy yếu', det.low === 0 && det.err2 === 0, det);
   t.done(errors);
   await browser.close();
 })();

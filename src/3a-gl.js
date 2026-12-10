@@ -66,7 +66,7 @@ class Geo {
     const k = this.vc++;
     this.P[k * 3] = x; this.P[k * 3 + 1] = y; this.P[k * 3 + 2] = z;
     this.N[k * 4] = Math.max(-127, Math.min(127, Math.round(n[0] * 127))); this.N[k * 4 + 1] = Math.max(-127, Math.min(127, Math.round(n[1] * 127))); this.N[k * 4 + 2] = Math.max(-127, Math.min(127, Math.round(n[2] * 127)));
-    this.C[k * 4] = c[0] * 255; this.C[k * 4 + 1] = c[1] * 255; this.C[k * 4 + 2] = c[2] * 255; this.C[k * 4 + 3] = 255;
+    this.C[k * 4] = c[0] * 255; this.C[k * 4 + 1] = c[1] * 255; this.C[k * 4 + 2] = c[2] * 255; this.C[k * 4 + 3] = c.length > 3 ? c[3] : 255;   // alpha = photo material (DET_MATS), 255 = guess
     if (this.uv) { this.U[k * 2] = u || 0; this.U[k * 2 + 1] = w || 0; }
     if (x < this.min[0]) this.min[0] = x; if (y < this.min[1]) this.min[1] = y; if (z < this.min[2]) this.min[2] = z;
     if (x > this.max[0]) this.max[0] = x; if (y > this.max[1]) this.max[1] = y; if (z > this.max[2]) this.max[2] = z;
@@ -184,23 +184,24 @@ const VS_LIT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aCol; layout(location=3) in vec2 aUV;
 layout(location=4) in vec4 iR0; layout(location=5) in vec4 iR1; layout(location=6) in vec4 iR2; layout(location=7) in vec4 iCol;
 uniform mat4 uVP; uniform mat4 uModel; uniform int uInst;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat;
 void main() {
   vec4 p = vec4(aPos, 1.0); vec3 n = aNor; vec3 c = aCol.rgb; float em = 0.0;
   if (uInst == 1) { p = vec4(dot(iR0, p), dot(iR1, p), dot(iR2, p), 1.0); n = vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n)); c *= iCol.rgb; em = iCol.a; }
   else { p = uModel * p; n = mat3(uModel) * n; }
-  vPos = p.xyz; vNor = n; vCol = c; vUV = aUV; vEm = em;
+  vPos = p.xyz; vNor = n; vCol = c; vUV = aUV; vEm = em; vMat = uInst == 1 ? 0.0 : aCol.a * 255.0;
   gl_Position = uVP * p;
 }`;
 // alphaTest: only the sign program has `discard`. A shader that can discard stops many GPUs
 // (most phones) from skipping hidden pixels early, so everything else uses the plain one.
 const FS_LIT = alphaTest => `#version 300 es
 precision highp float;
-in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm;
+in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpotP; uniform vec4 uSpotD; uniform vec3 uSpotC;
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
+uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[9];
 out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
@@ -218,15 +219,44 @@ float sunShadow(vec3 p, vec3 n) {
 }
 // wet ground: puddles come and go with a cheap pattern
 float puddle(vec2 p) { return smoothstep(0.15, 0.75, 0.5 + 0.3 * sin(p.x * 0.031 + sin(p.y * 0.023) * 2.0) * sin(p.y * 0.027 + sin(p.x * 0.019) * 2.3) + 0.2 * sin(p.x * 0.11 + p.y * 0.07)); }
+// photo material: from the vertex alpha, or guessed from the colour and which way the face points
+float detMat(vec3 n) {
+  float m = floor(vMat + 0.5);
+  if (m < 254.5) return m;
+  if (vCol.g > vCol.r * 1.12 && vCol.g > vCol.b * 1.12) return 4.0;   // greenery
+  if (abs(n.y) < 0.35) return 6.0;                                     // walls: plaster
+  if (n.y < 0.0) return 0.0;
+  return vCol.r > vCol.g * 1.25 && vCol.r > vCol.b * 1.4 ? 9.0 : 7.0;  // red roofs: tiles, else concrete
+}
 void main() {
-  vec3 base = vCol; vec3 emi = vec3(0.0);
-  if (uTex == 1) { base *= texture(uMap, vUV).rgb; emi = texture(uEmi, vUV).rgb * uEmiK; }
+  vec3 base = vCol; vec3 emi = vec3(0.0); float wm = 1.0;
+  // world-space screen derivatives, taken here where every pixel runs them (the detail branch is not uniform)
+  vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
+  if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
   else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? 'if (t.a < 0.45) discard;' : ''} base *= t.rgb; }
   vec3 col;
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
     vec3 n = normalize(vNor);
     if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
+    if (uDetK > 0.0) {
+      float m = detMat(n);
+      if (m > 0.5) {
+        int L = int(m) - 1; vec3 dp = uDetP[L]; float lf = float(L);
+        // planar mapping in world units: floors use x/z, walls run along the wall and up
+        vec3 T, B;
+        if (abs(n.y) > 0.7) { T = vec3(1.0, 0.0, 0.0); B = vec3(0.0, 0.0, -1.0); }
+        else { vec3 h = normalize(vec3(n.x, 0.0, n.z)); T = vec3(h.z, 0.0, -h.x); B = vec3(0.0, 1.0, 0.0); }
+        vec2 uv = vec2(dot(vPos, T), dot(vPos, B)) * dp.x, gx = vec2(dot(dpx, T), dot(dpx, B)) * dp.x, gy = vec2(dot(dpy, T), dot(dpy, B)) * dp.x;
+        vec3 a = textureGrad(uDetA, vec3(uv, lf), gx, gy).rgb * 2.0;
+        // a big blurry copy breaks up the repeating tiles
+        float mac = textureGrad(uDetA, vec3(uv * 0.137 + 0.29, lf), gx * 1.1, gy * 1.1).g * 2.0;
+        float k = uDetK * wm;
+        base *= mix(vec3(1.0), a * mix(1.0, mac, 0.45), k * dp.z);
+        vec2 tn = textureGrad(uDetN, vec3(uv, lf), gx, gy).xy * 2.0 - 1.0;
+        n = normalize(n + (T * tn.x + B * tn.y) * dp.y * k);
+      }
+    }
     float sh = sunShadow(vPos, n);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
     float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
@@ -348,14 +378,30 @@ const VS_SKY = `#version 300 es
 layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position = vec4(aQ, 0.99999, 1.0); }`;
 const FS_SKY = `#version 300 es
 precision highp float;
-in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars; out vec4 oCol;
+in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars;
+uniform float uTime; uniform float uCloud; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; out vec4 oCol;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
 void main() {
   vec3 d = normalize(uFwd + uRight * vQ.x * uTan.x + uUpV * vQ.y * uTan.y);
   float y = d.y;
   vec3 c = mix(uHor, uZen, smoothstep(-0.02, 0.55, y));
   c += uGlow * pow(1.0 - clamp(abs(y), 0.0, 1.0), 6.0) * 0.6;
   if (uStars > 0.0 && y > 0.05) { vec2 g = vec2(atan(d.z, d.x) * 140.0, y * 220.0); vec2 cell = floor(g); float r = h(cell); if (r > 0.985) { float tw = 0.6 + 0.4 * sin(r * 900.0); c += vec3(0.9, 0.92, 1.0) * uStars * tw * smoothstep(0.5, 0.0, length(fract(g) - 0.5)); } }
+  // the sun: a bright disc with a soft halo (hidden at night and behind clouds)
+  float sd = dot(d, uSunD), day = (1.0 - uNight) * smoothstep(-0.05, 0.05, uSunD.y);
+  c += uSunC * (smoothstep(0.9994, 0.9997, sd) * 3.0 + pow(max(sd, 0.0), 220.0) * 0.5) * day * (1.0 - uCloud * 0.85);
+  // clouds: noise on a layer high above, drifting with the wind; more of them in cloudy weather
+  if (y > 0.0) {
+    vec2 p = d.xz / (y + 0.1) * 1.4 + vec2(uTime * 0.01, uTime * 0.004);
+    float n = fbm(p), cov = mix(0.63, 0.3, uCloud);
+    float a = smoothstep(cov, cov + 0.2, n) * smoothstep(0.0, 0.14, y);
+    float lt = clamp((n - fbm(p + uSunD.xz * 0.08)) * 4.0 + 0.55, 0.0, 1.0);     // lit side toward the sun
+    vec3 cc = mix(uHor * 0.72 + uZen * 0.08, uHor * 1.08 + uSunC * 0.18 * day, lt);
+    cc = mix(cc, vec3(dot(cc, vec3(0.33))) * 0.85, uCloud * 0.6);                 // overcast: flatter and greyer
+    c = mix(c, cc, a * mix(0.85, 0.97, uCloud));
+  }
   oCol = vec4(c, 1.0);
 }`;
 
@@ -414,11 +460,16 @@ void main() {
 }`;
 const FS_FINAL = `#version 300 es
 precision highp float;
-in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; out vec4 oCol;
+in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; out vec4 oCol;
 // highlights roll off smoothly instead of clipping (keeps the hue: works on the brightest channel)
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
+  if (uSharp > 0.0) {
+    // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
+    vec3 nb = texture(uScene, vUV + vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV - vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV + vec2(0.0, uPx.y)).rgb + texture(uScene, vUV - vec2(0.0, uPx.y)).rgb;
+    c = max(c + clamp(c - nb * 0.25, -0.08, 0.08) * uSharp, 0.0);
+  }
   c += texture(uBloom, vUV).rgb * uBloomK;
   c = roll(c * uExpo);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -495,6 +546,59 @@ function glInit() {
   const w = document.createElement('canvas'); w.width = w.height = 2; const g2 = w.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, 2, 2);
   R3.white = glTex(w, false, false);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R3.white); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white);
+  detInit();
+}
+
+/* ---------- photo materials ----------
+   CC0 photo textures from Poly Haven (src/3g-texdata.js, made by tools/make-textures.py), in two
+   texture arrays on units 5 (colour, average moved to mid grey) and 6 (normal map). FS_LIT maps them
+   in world space onto the static city, so the game's own colours still set the tint.
+   Material number = vertex alpha (see mat()); 255 means "guess from colour and facing" (detMat). */
+const DET_MATS = [
+  // name                  world units per tile, normal strength, colour strength
+  ['asphalt', 30, 0.9, 1.0],      // 1 roads, car parks
+  ['pavers', 15, 1.0, 0.9],       // 2 pavements (interlocking concrete pavers)
+  ['tiles', 22, 0.8, 0.75],       // 3 squares, promenade, alleys
+  ['grass', 26, 0.8, 0.9],        // 4 grass, fields, hills, leaves
+  ['dirt', 26, 0.8, 1.0],         // 5 dirt paths
+  ['plaster', 26, 0.55, 0.85],    // 6 walls
+  ['concrete', 22, 0.6, 0.8],     // 7 kerbs, roofs, concrete
+  ['rock', 64, 1.0, 1.0],         // 8 mountains, karst peaks, cliffs
+  ['rooftiles', 18, 1.0, 1.0],    // 9 clay roof tiles
+];
+const DET = { k: 0, ready: false, tA: null, tN: null, p: new Float32Array(DET_MATS.flatMap(m => [1 / m[1], m[2], m[3]])) };
+const mat = (c, m) => [c[0], c[1], c[2], m];
+function detInit() {
+  const n = DET_DATA.length, an = gl.getExtension('EXT_texture_filter_anisotropic');
+  const make = (unit, size) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(size) + 1, gl.RGBA8, size, size, n);
+    // until the pictures are decoded every layer is flat mid grey with a flat normal
+    const px = new Uint8Array(size * size * 4 * n); for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = 128; px[i + 2] = unit === 6 ? 255 : 128; px[i + 3] = 255; }
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, size, size, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    return t;
+  };
+  DET.tA = make(5, 512); DET.tN = make(6, 256); gl.activeTexture(gl.TEXTURE0);
+  let left = n * 2;
+  DET_DATA.forEach((d, i) => {
+    for (const [src, t, unit] of [[d.a, DET.tA, 5], [d.n, DET.tN, 6]]) {
+      const im = new Image();
+      im.onload = () => {
+        gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, im.width, im.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        if (--left === 0) { for (const [u2, t2] of [[5, DET.tA], [6, DET.tN]]) { gl.activeTexture(gl.TEXTURE0 + u2); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t2); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } DET.ready = true; }
+        gl.activeTexture(gl.TEXTURE0);
+      };
+      im.onerror = () => { left = -1; };
+      im.src = src;
+    }
+  });
 }
 // static mesh from a Geo
 function glMesh(g) {
@@ -582,7 +686,7 @@ function glTex(canvas, repeat, mip, flip) {
   else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   const an = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (an && mip) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  if (an && mip) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   return t;
 }
 function glUpdateTex(t, canvas, mip) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); if (mip) gl.generateMipmap(gl.TEXTURE_2D); }
@@ -606,7 +710,7 @@ function useProg(P) {
     const s = R3.spot;
     if (s) { gl.uniform4f(u.uSpotP, s.x, s.y, s.z, s.r); gl.uniform4f(u.uSpotD, s.dx, s.dy, s.dz, s.cos); gl.uniform3fv(u.uSpotC, s.c); } else gl.uniform4f(u.uSpotP, 0, 0, 0, 0);
     gl.uniformMatrix4fv(u.uModel, false, R3.ident);
-    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2);
+    gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2); gl.uniform1i(u.uDetA, 5); gl.uniform1i(u.uDetN, 6); gl.uniform3fv(u.uDetP, DET.p);
     gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0); gl.uniform1f(u.uAO, R3.ao || 0);
   } else {
     if (u.uAtlas) gl.uniform1i(u.uAtlas, 0);
@@ -625,7 +729,7 @@ function drawLit(m, opt) {
   gl.uniform1i(u.uInst, 0);
   gl.uniform1i(u.uTex, opt && opt.tex ? opt.tex : 0);
   gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0);
-  gl.uniform1f(u.uWater, opt && opt.water ? 1 : 0); gl.uniform1f(u.uGloss, opt && opt.gloss || 0);
+  gl.uniform1f(u.uWater, opt && opt.water ? 1 : 0); gl.uniform1f(u.uGloss, opt && opt.gloss || 0); gl.uniform1f(u.uDetK, opt && opt.det ? DET.k : 0);
   if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, opt.model);
   if (opt && opt.tex === 1) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, opt.emi); gl.uniform1f(u.uEmiK, opt.emiK || 0); }
   else if (opt && opt.tex === 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); }
@@ -637,7 +741,7 @@ function drawInst(m, opt) {
   if (!m || !m.count) return;
   if (R3.prog !== P_LIT) useProg(P_LIT);
   const u = P_LIT.u;
-  gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, opt && opt.gloss || 0);
+  gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, opt && opt.gloss || 0); gl.uniform1f(u.uDetK, 0);
   instUpload(m);
   gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count);
   R3.calls++; R3.tris += m.tris * m.count;

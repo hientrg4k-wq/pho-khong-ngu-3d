@@ -128,7 +128,9 @@ function chunkAt(x, z) {
   if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
   return c;
 }
-const cc = k => rgb01(COL[k]);
+// palette colour; ground colours carry their photo material (DET_MATS in 3a-gl.js)
+const CMAT = { asphalt: 1, lot: 1, walk: 2, plaza: 3, prom: 3, alley: 3, court: 7, curb: 7, grass: 4, path: 5 };
+const cc = k => CMAT[k] ? mat(rgb01(COL[k]), CMAT[k]) : rgb01(COL[k]);
 const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 // height grid for camera collision (max building height per 8x8 cell)
 const HG = { s: 8, ox: WORLD.x0 - 40, oz: WORLD.y0 - 40, nx: Math.ceil((WORLD.x1 - WORLD.x0 + 80) / 8), nz: Math.ceil((WORLD.y1 - WORLD.y0 + 80) / 8), h: null };
