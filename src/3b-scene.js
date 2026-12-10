@@ -529,21 +529,112 @@ function buildPagoda(b, ch) {
   for (const [px, pz] of [[x0 - 14, z0 - 14], [x1 + 14, z0 - 14], [x1 + 14, z1 + 14], [x0 - 14, z1 + 14]]) S.box(px - 2, 31, pz - 2, px + 2, 36, pz + 2, gold);
   hgMark(x0 - 14, z0 - 14, x1 + 14, z1 + 14, 84);
 }
+/* ---------- trees ----------
+   Three kinds, picked by position (no random numbers, so the city stays the same): tall street
+   trees with round crowns, flame trees with wide flat crowns and red flowers, and tiered trees.
+   Crowns are lumpy icospheres (TREE_SUB subdivisions); the green picks up the leaf photo
+   material, and vertex colours darken the undersides. */
+const TREE_SUB = LOWEND ? 0 : 1;
+const ICO = (() => {
+  const t = (1 + Math.sqrt(5)) / 2;
+  let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(c => c / l); });
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const levels = [{ V, F }];
+  for (let l = 0; l < 2; l++) {
+    const V2 = V.slice(), F2 = [], mid = new Map();
+    const m = (a, b) => { const k = a < b ? a * 1000 + b : b * 1000 + a; if (!mid.has(k)) { const v = [V[a][0] + V[b][0], V[a][1] + V[b][1], V[a][2] + V[b][2]], n = Math.hypot(...v); mid.set(k, V2.length); V2.push(v.map(c => c / n)); } return mid.get(k); };
+    for (const [a, b, c] of F) { const ab = m(a, b), bc = m(b, c), ca = m(c, a); F2.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); }
+    V = V2; F = F2; levels.push({ V, F });
+  }
+  return levels;
+})();
+// a lumpy crown: radius r, squashed vertically by sy, bumps from the seed
+function crown(g, cx, cy, cz, r, sy, col, seed, sub) {
+  const L = ICO[sub === undefined ? TREE_SUB : sub], base = g.vc;
+  g.grow(L.V.length, L.F.length * 3);
+  L.V.forEach((v, i) => {
+    const d = 1 + ((hash3(seed, i, 7) % 1000) / 1000 - 0.5) * 0.36, sh = 0.62 + 0.38 * (v[1] * 0.5 + 0.5), tint = 0.92 + (hash3(seed, i, 11) % 100) / 600;
+    g.v(cx + v[0] * r * d, cy + v[1] * r * sy * d, cz + v[2] * r * d, v, [col[0] * sh * tint, col[1] * sh * tint, col[2] * sh * tint]);
+  });
+  const I = g.I;
+  for (const [a, b, c] of L.F) {
+    const A = L.V[a], B = L.V[b], C = L.V[c];
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    const out = (uy * vz - uz * vy) * (A[0] + B[0] + C[0]) + (uz * vx - ux * vz) * (A[1] + B[1] + C[1]) + (ux * vy - uy * vx) * (A[2] + B[2] + C[2]) > 0;
+    I[g.ic++] = base + a; if (out) { I[g.ic++] = base + b; I[g.ic++] = base + c; } else { I[g.ic++] = base + c; I[g.ic++] = base + b; }
+  }
+}
+// a tapered round branch from p0 to p1
+function tube(g, p0, p1, r0, r1, seg, col) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], l = Math.hypot(dx, dy, dz) || 1, d = [dx / l, dy / l, dz / l];
+  const ref = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let u = [d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0]]; const ul = Math.hypot(...u); u = u.map(c => c / ul);
+  const w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+  for (let k = 0; k < seg; k++) {
+    const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU, am = (a0 + a1) / 2;
+    const P = (p, r, a) => [p[0] + (u[0] * Math.cos(a) + w[0] * Math.sin(a)) * r, p[1] + (u[1] * Math.cos(a) + w[1] * Math.sin(a)) * r, p[2] + (u[2] * Math.cos(a) + w[2] * Math.sin(a)) * r];
+    g.quad(P(p0, r0, a0), P(p0, r0, a1), P(p1, r1, a1), P(p1, r1, a0), [u[0] * Math.cos(am) + w[0] * Math.sin(am), u[1] * Math.cos(am) + w[1] * Math.sin(am), u[2] * Math.cos(am) + w[2] * Math.sin(am)], col);
+  }
+}
+const TREE_BARK = ['#5b4330', '#6a5240', '#4d3b2c'], FLOWER = ['#e0472a', '#f05a2a', '#d93a2b'];
 function buildTrees() {
-  const trunk = rgb01('#5b4330');
   for (const t of trees) {
-    const ch = chunkAt(t.x, t.y), S = ch.g.solid, h = t.z * 1.15;
-    S.rbox(t.x, t.y, 0.4, 4, 4, 0, h * 0.62, trunk);
-    for (const b of t.blobs) S.ico(t.x + b.dx, h * 0.82 + b.r * 0.15, t.y + b.dy, b.r * 1.15, rgb01(b.c), 0.82);
+    const ch = chunkAt(t.x, t.y), S = ch.g.solid, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
+    const bark = rgb01(TREE_BARK[hs % 3]), seed = hs >>> 4;
+    if (kind === 1) {
+      // flame tree: short trunk, branches spread wide, flat crown with red flowers
+      const top = h * 0.42;
+      loft(S, [[0, 2.9, 2.9, t.x, t.y], [2, 2.2, 2.2, t.x, t.y], [top, 1.7, 1.7, t.x, t.y]], 7, bark, false, false);
+      t.blobs.forEach((b, i) => {
+        const bx = t.x + b.dx * 1.6, bz = t.y + b.dy * 1.6, by = h * 0.66 + (i % 2) * 3;
+        tube(S, [t.x, top - 2, t.y], [bx, by - 2, bz], 1.5, 0.7, 5, bark);
+        crown(S, bx, by, bz, b.r * 1.15, 0.46, rgb01(b.c), seed + i);
+        for (let k = 0; k < 2; k++) { const a = (hash3(seed, i, k) % 628) / 100; crown(S, bx + Math.cos(a) * b.r * 0.6, by + b.r * 0.32, bz + Math.sin(a) * b.r * 0.6, b.r * 0.32, 0.6, rgb01(FLOWER[(i + k) % 3]), seed + 50 + i * 3 + k, 0); }
+      });
+    } else if (kind === 2) {
+      // tiered tree: straight trunk, three flat layers of leaves getting smaller toward the top
+      loft(S, [[0, 2.6, 2.6, t.x, t.y], [1.5, 1.9, 1.9, t.x, t.y], [h * 0.86, 1.1, 1.1, t.x, t.y]], 7, bark, false, true);
+      const c = rgb01(t.blobs[0].c);
+      [[0.46, 1.25], [0.64, 0.95], [0.8, 0.66], [0.92, 0.38]].forEach(([fy, fr], i) => {
+        const a = i * 1.3, off = t.r * 0.12;
+        crown(S, t.x + Math.cos(a) * off, h * fy, t.y + Math.sin(a) * off, t.r * fr, 0.24, c, seed + i);
+      });
+    } else {
+      // street tree: tall trunk forking into branches under a cluster of round crowns
+      const top = h * 0.58;
+      loft(S, [[0, 2.8, 2.8, t.x, t.y], [1.8, 2.0, 2.0, t.x, t.y], [top, 1.35, 1.35, t.x, t.y]], 7, bark, false, false);
+      t.blobs.forEach((b, i) => {
+        const bx = t.x + b.dx, bz = t.y + b.dy, by = h * 0.82 + b.r * 0.15;
+        tube(S, [t.x, top - 3, t.y], [bx, by - b.r * 0.4, bz], 1.3, 0.6, 5, bark);
+        crown(S, bx, by, bz, b.r * 1.05, 0.86, rgb01(b.c), seed + i);
+      });
+      crown(S, t.x, h * 0.95 + t.r * 0.2, t.y, t.r * 0.55, 0.8, rgb01(t.blobs[t.blobs.length - 1].c), seed + 9);
+    }
     hgMark(t.x - 3, t.y - 3, t.x + 3, t.y + 3, h * 0.5);
   }
-  const ptrunk = rgb01('#7a5a32'), frond = rgb01('#3f8a3a'), frond2 = rgb01('#2f6f2c');
+  // coconut palms: a curved ringed trunk, drooping fronds with leaflets, a bunch of coconuts
+  const ptrunk = rgb01('#8a6a42'), ring = rgb01('#6e5233'), frond = rgb01('#4a8f3c'), frond2 = rgb01('#3a7a30'), nut = rgb01('#5d7a2a');
   for (const p of palms) {
-    const ch = chunkAt(p.x, p.y), S = ch.g.solid, h = 70 + (p.r - 16) * 3, lean = 0.08;
-    const tx = p.x + Math.cos(p.rot) * h * lean, tz = p.y + Math.sin(p.rot) * h * lean;
-    plank(S, p.x, 0, p.y, p.rot, Math.PI / 2 - lean, h, 3.2, 3.2, ptrunk);
-    for (let k = 0; k < 7; k++) plank(S, tx, h, tz, p.rot + k * TAU / 7, -0.45, p.r * 1.25, 6, 0.8, k % 2 ? frond : frond2);
-    S.ico(tx, h, tz, 3.4, rgb01('#6b4a28'));
+    const ch = chunkAt(p.x, p.y), S = ch.g.solid, h = 70 + (p.r - 16) * 3, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hs = hash3(p.x | 0, p.y | 0, 17);
+    const pts = []; for (let k = 0; k <= 6; k++) { const f = k / 6, bend = f * f * h * 0.16; pts.push([p.x + ca * bend, f * h, p.y + sa * bend]); }
+    for (let k = 0; k < 6; k++) tube(S, pts[k], pts[k + 1], 2.3 - k * 0.12, 2.18 - k * 0.12, 7, k % 2 ? ptrunk : ring);
+    const top = pts[6];
+    for (let k = 0; k < 9; k++) {
+      const a = p.rot + k * TAU / 9 + (hs % 7) * 0.05, fa = Math.cos(a), fs = Math.sin(a), len = p.r * 1.45, col = k % 2 ? frond : frond2;
+      let prev = top;
+      for (let j = 1; j <= 4; j++) {
+        const f = j / 4, cur = [top[0] + fa * len * f, top[1] + 4 * f - 22 * f * f * (0.8 + (k % 3) * 0.15), top[2] + fs * len * f];
+        tube(S, prev, cur, 0.5, 0.4, 3, col);
+        // leaflets on both sides, seen from above and below
+        const wdt = 5.5 * (1 - f * 0.55), sx = -fs * wdt, sz = fa * wdt, drop = 2.2;
+        for (const sd of [-1, 1]) {
+          const a1 = prev, b1 = cur, c1 = [cur[0] + sx * sd, cur[1] - drop, cur[2] + sz * sd], d1 = [prev[0] + sx * sd, prev[1] - drop, prev[2] + sz * sd];
+          S.quad(a1, b1, c1, d1, [0, 1, 0], col); S.quad(a1, b1, c1, d1, [0, -1, 0], col);
+        }
+        prev = cur;
+      }
+    }
+    for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4; crown(S, top[0] + Math.cos(a) * 2.6, top[1] - 3, top[2] + Math.sin(a) * 2.6, 1.7, 1, nut, hs + k, 0); }
   }
 }
 const LAMPHALO = [];

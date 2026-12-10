@@ -213,34 +213,119 @@ function buildVehicleModels() {
   VM.sirL = glInst(SL, 40); VM.sirR = glInst(SR, 40); VM.ambX = glInst(AX, 10);
 }
 
-/* ---------- articulated people ---------- */
+/* ---------- articulated people ----------
+   Smooth low-poly bodies. Joints (body frame, +X forward, +Z right): hips at y 8.6, z ±1.55;
+   shoulders at y 15, z ±4.2; neck at y 15.6. Legs and arms have two segments each (knee,
+   elbow): limb() places the lower part at the end of the upper one. Every part is a white
+   mesh tinted per instance (shirt, pants, skin, hair, shoes); small fixed colours (eyes,
+   mouth, soles) are vertex colours, so they keep their tone under any tint. */
+// smooth ring-to-ring tube along Y. rings: [y, rx (front-back), rz (sideways), cx, cz]
+function loft(g, rings, seg, col, capBot, capTop) {
+  const n = rings.length, base = g.vc;
+  g.grow(n * seg + 2, (n - 1) * seg * 6 + seg * 6);
+  for (let i = 0; i < n; i++) {
+    const [y, rx, rz, cx = 0, cz = 0] = rings[i], a = rings[Math.max(0, i - 1)], b = rings[Math.min(n - 1, i + 1)];
+    const R = (rx + rz) / 2, dR = ((b[1] + b[2]) / 2 - (a[1] + a[2]) / 2) / ((b[0] - a[0]) || 1);
+    for (let k = 0; k < seg; k++) {
+      const t = k / seg * TAU, c = Math.cos(t), sn = Math.sin(t);
+      const nx = c / rx * R, nz = sn / rz * R, ny = -dR, l = Math.hypot(nx, ny, nz) || 1;
+      g.v(cx + c * rx, y, cz + sn * rz, [nx / l, ny / l, nz / l], col);
+    }
+  }
+  const I = g.I, asc = rings[n - 1][0] > rings[0][0];   // winding depends on which way the rings run
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) {
+    const a = base + i * seg + k, b = base + i * seg + (k + 1) % seg, c = a + seg, d = b + seg;
+    if (asc) { I[g.ic++] = a; I[g.ic++] = c; I[g.ic++] = b; I[g.ic++] = b; I[g.ic++] = c; I[g.ic++] = d; }
+    else { I[g.ic++] = a; I[g.ic++] = b; I[g.ic++] = c; I[g.ic++] = b; I[g.ic++] = d; I[g.ic++] = c; }
+  }
+  const cap = (ri, up) => {
+    const [y, , , cx = 0, cz = 0] = rings[ri], m = g.v(cx, y, cz, [0, up ? 1 : -1, 0], col), r0 = base + ri * seg;
+    for (let k = 0; k < seg; k++) { const a = r0 + k, b = r0 + (k + 1) % seg; if (up) { I[g.ic++] = m; I[g.ic++] = b; I[g.ic++] = a; } else { I[g.ic++] = m; I[g.ic++] = a; I[g.ic++] = b; } }
+  };
+  if (capBot) cap(0, !asc);       // first ring
+  if (capTop) cap(n - 1, asc);    // last ring
+}
+// smooth ellipsoid (or a band of one: latitudes la0..la1, longitudes lo0..lo1, in radians)
+function blob(g, cx, cy, cz, rx, ry, rz, seg, rings, col, la0 = -Math.PI / 2, la1 = Math.PI / 2, lo0 = 0, lo1 = TAU) {
+  const base = g.vc, full = lo1 - lo0 >= TAU - 1e-6, cols = full ? seg : seg + 1;
+  g.grow((rings + 1) * cols, rings * seg * 6);
+  for (let i = 0; i <= rings; i++) {
+    const la = la0 + (la1 - la0) * i / rings, cl = Math.cos(la), sl = Math.sin(la);
+    for (let k = 0; k < cols; k++) {
+      const lo = lo0 + (lo1 - lo0) * k / seg, x = Math.cos(lo) * cl, z = Math.sin(lo) * cl;
+      const nx = x / rx, ny = sl / ry, nz = z / rz, l = Math.hypot(nx, ny, nz) || 1;
+      g.v(cx + x * rx, cy + sl * ry, cz + z * rz, [nx / l, ny / l, nz / l], col);
+    }
+  }
+  const I = g.I;
+  for (let i = 0; i < rings; i++) for (let k = 0; k < seg; k++) {
+    const a = base + i * cols + k, b = base + i * cols + (full ? (k + 1) % seg : k + 1), c = a + cols, d = b + cols;
+    I[g.ic++] = a; I[g.ic++] = c; I[g.ic++] = b; I[g.ic++] = b; I[g.ic++] = c; I[g.ic++] = d;
+  }
+}
 const PM = {};
+const SHOES = ['#1d1d1f', '#3b2a20', '#e8e6e0', '#5a4636', '#2b3440'];
 function buildPeopleModels() {
   const W = [1, 1, 1], g = () => new Geo();
-  const leg = g(); leg.box(-1.3, -8.6, -1.25, 1.3, 0, 1.25, W); leg.box(-1.4, -8.6, -1.35, 2.2, -7.4, 1.35, [0.25, 0.22, 0.2]);
-  const torso = g(); torso.box(-1.9, 0, -3.3, 1.9, 7, 3.3, W);
-  const arm = g(); arm.box(-1, -6.8, -0.95, 1, 0, 0.95, W);
-  const hand = g(); hand.box(-1.05, -7.9, -1, 1.05, -6.6, 1, W);
-  const head = g(); head.box(-2.1, 0, -2.1, 2.1, 4.4, 2.1, W);
-  const hair = g(); hair.box(-2.4, 2.7, -2.35, 1.2, 4.8, 2.35, W); hair.box(-2.4, 0.6, -2.35, -1.2, 2.7, 2.35, W);
-  const hat = g(); hat.cone(0, 0, 0, 3.6, 6.8, 12, W);
-  const cap = g(); cap.box(-2.4, 0, -2.4, 2.4, 1.7, 2.4, W); cap.box(2.4, 0, -2.1, 4.6, 0.5, 2.1, W); cap.box(1.6, 0.6, -0.7, 2.45, 1.4, 0.7, [0.95, 0.78, 0.3]);
-  const helm = g(); helm.box(-2.75, -0.6, -2.75, 2.75, 3.6, 2.75, W); helm.box(2.7, 0.4, -2.2, 2.95, 2.2, 2.2, [0.12, 0.16, 0.2]);
-  const eyes = g(); eyes.box(2.1, 2.3, 0.45, 2.4, 3.0, 1.45, W); eyes.box(2.1, 2.3, -1.45, 2.4, 3.0, -0.45, W);
+  const sole = [0.35, 0.33, 0.32], dark = [0.06, 0.05, 0.05], brow = [0.2, 0.15, 0.12], lip = [0.72, 0.42, 0.4], white = [1.18, 1.18, 1.16];
+  // legs: thigh (hip joint) and shin (knee) in pants, shoe in the shin's frame
+  const thigh = g(); loft(thigh, [[0.6, 1.3, 1.35], [-0.6, 1.32, 1.3], [-2.4, 1.15, 1.08], [-4.4, 0.92, 0.9]], 10, W, false, true);
+  const shin = g(); loft(shin, [[0.35, 0.92, 0.9], [-1.0, 0.95, 0.86], [-2.6, 0.78, 0.72], [-3.75, 0.66, 0.62]], 10, W, true, false);
+  const shoe = g(); loft(shoe, [[-4.3, 1.4, 0.82, 0.45], [-3.85, 1.45, 0.84, 0.5], [-3.35, 1.05, 0.7, 0.1]], 10, W, false, true);
+  shoe.box(-1.0, -4.35, -0.84, 1.95, -4.1, 0.84, sole);
+  // hips in pants colour, torso in shirt colour (waist, chest, shoulders, collar)
+  const hips = g(); loft(hips, [[-1.4, 1.55, 2.8], [-0.4, 1.6, 2.86], [0.6, 1.5, 2.72]], 12, W, true, true);
+  const torso = g(); loft(torso, [[0, 1.45, 2.66], [1.6, 1.4, 2.56, 0.05], [3.6, 1.62, 2.95, 0.12], [5.4, 1.62, 3.25, 0.1], [6.4, 1.3, 3.3], [7.0, 0.95, 2.1]], 12, W, true, true);
+  // arms: sleeve with a rounded shoulder (shirt), bare forearm and hand (skin)
+  const uarm = g(); blob(uarm, 0, -0.2, 0, 1.0, 1.1, 0.98, 10, 6, W); loft(uarm, [[-0.4, 1.02, 0.98], [-2.0, 0.92, 0.88], [-3.3, 0.86, 0.82]], 10, W, false, true);
+  const farm = g(); loft(farm, [[0.35, 0.68, 0.64], [-1.4, 0.66, 0.6], [-2.9, 0.48, 0.44]], 8, W, false, false);
+  blob(farm, 0.05, -3.55, 0, 0.62, 0.78, 0.34, 8, 5, W); blob(farm, 0.5, -3.25, 0, 0.26, 0.5, 0.24, 6, 4, W);
+  // head: skull, jaw, neck, ears, nose, eyes, brows, mouth
+  const head = g();
+  loft(head, [[-0.9, 0.82, 0.78], [0.9, 0.76, 0.72]], 8, W, false, false);
+  blob(head, 0.05, 2.3, 0, 1.72, 1.9, 1.5, 12, 9, W); blob(head, 0.45, 1.35, 0, 1.32, 1.08, 1.24, 12, 7, W);
+  for (const z of [-1.47, 1.47]) blob(head, -0.05, 2.1, z, 0.34, 0.55, 0.22, 6, 4, W);
+  head.tri([1.66, 2.45, -0.22], [1.66, 2.45, 0.22], [2.12, 1.7, 0], W, [0.7, 0.7, 0]);
+  head.tri([1.66, 2.45, 0.22], [1.72, 1.62, 0.34], [2.12, 1.7, 0], W, [0.5, 0, 1]); head.tri([1.66, 2.45, -0.22], [2.12, 1.7, 0], [1.72, 1.62, -0.34], W, [0.5, 0, -1]);
+  head.tri([1.72, 1.62, 0.34], [1.72, 1.62, -0.34], [2.12, 1.7, 0], W, [0.2, -1, 0]);
+  for (const sd of [-1, 1]) {
+    const zr2 = v => sd < 0 ? [-v[1], -v[0]] : v, ez = zr2([0.4, 0.86]), pz = zr2([0.52, 0.74]), bz = zr2([0.34, 0.96]);
+    head.box(1.5, 2.36, ez[0], 1.62, 2.56, ez[1], white); head.box(1.6, 2.35, pz[0], 1.65, 2.58, pz[1], dark);
+    head.box(1.5, 2.78, bz[0], 1.66, 2.88, bz[1], brow);
+  }
+  head.box(1.68, 1.08, -0.45, 1.8, 1.22, 0.45, lip);
+  // hair: short (cap + back) and long (falls to the shoulders)
+  const hair = g(); blob(hair, -0.05, 2.35, 0, 1.84, 2.02, 1.62, 12, 5, W, 0.38, Math.PI / 2);
+  blob(hair, -0.05, 2.35, 0, 1.84, 2.02, 1.62, 12, 4, W, -0.45, 0.4, Math.PI * 0.42, Math.PI * 1.58);
+  const hairL = g(); blob(hairL, -0.05, 2.35, 0, 1.86, 2.04, 1.64, 12, 5, W, 0.38, Math.PI / 2);
+  blob(hairL, -0.05, 2.35, 0, 1.86, 2.04, 1.64, 12, 4, W, -0.6, 0.4, Math.PI * 0.4, Math.PI * 1.6);
+  loft(hairL, [[-1.6, 0.55, 1.55, -1.15], [0.4, 0.75, 1.68, -1.05], [2.2, 0.9, 1.62, -0.75]], 10, W, true, false);
+  // headwear (head frame): conical hat, cap, helmet
+  const hat = g(); loft(hat, [[3.2, 4.6, 4.6], [3.55, 3.3, 3.3], [4.5, 1.6, 1.6], [5.6, 0.12, 0.12]], 18, W, true, true);
+  hat.box(-0.08, 1.6, -1.66, 0.08, 3.3, -1.6, [0.6, 0.45, 0.3]); hat.box(-0.08, 1.6, 1.6, 0.08, 3.3, 1.66, [0.6, 0.45, 0.3]);
+  const cap = g(); blob(cap, -0.05, 2.55, 0, 1.9, 2.0, 1.68, 12, 5, W, 0.25, Math.PI / 2);
+  loft(cap, [[2.95, 1.05, 1.5, 2.25], [3.15, 0.95, 1.4, 2.2]], 10, W, true, true); blob(cap, -0.05, 4.5, 0, 0.25, 0.14, 0.25, 6, 3, [0.95, 0.78, 0.3]);
+  const helm = g(); blob(helm, 0, 2.45, 0, 2.15, 2.1, 1.92, 14, 6, W, 0.05, Math.PI / 2);
+  loft(helm, [[2.45, 2.2, 1.97], [2.6, 2.18, 1.95]], 14, W, true, false);
+  helm.box(1.95, 2.55, -1.0, 2.3, 3.05, 1.0, [0.12, 0.16, 0.2]);
+  for (const z of [-1.3, 1.3]) helm.box(-0.15, 0.9, z - 0.08, 0.15, 2.5, z + 0.08, [0.15, 0.15, 0.16]);
+  const eyes = g(); eyes.box(1.62, 2.3, 0.45, 1.78, 2.65, 0.85, W); eyes.box(1.62, 2.3, -0.85, 1.78, 2.65, -0.45, W);
+  // weapons
   const gp = g(); gp.box(0, -0.8, -0.55, 7, 0.8, 0.55, W); gp.box(0.2, -3, -0.5, 1.8, -0.8, 0.5, W);
   const gs = g(); gs.box(-2, -0.9, -0.6, 9, 0.9, 0.6, W); gs.box(2, -4.2, -0.5, 3.6, -0.9, 0.5, W); gs.box(-4, -1.6, -0.5, -2, 0.6, 0.5, W);
   const gg = g(); gg.box(0, -0.7, -0.55, 12, 0.7, 0.55, W); gg.box(-5, -1.8, -0.7, 0, 0.9, 0.7, [0.55, 0.36, 0.2]);
   const gr = g(); gr.box(-6, -1, -0.65, 12, 1, 0.65, W); gr.box(12, -0.45, -0.4, 16.2, 0.45, 0.4, W); gr.box(-10.5, -2.4, -0.75, -6, 0.8, 0.75, [0.5, 0.33, 0.18]);
   gr.box(2, -4.6, -0.55, 3.8, -1, 0.55, W); gr.box(-1, 1, -0.5, 5, 2.3, 0.5, W);
-  // blades live in the right arm's frame: the arm hangs along -Y and the hand grips at y -7.3,
-  // so the blade points along +X (forward while the arm hangs, up while the arm is raised)
+  // blades live in the right arm's frame (the arm is kept straight while holding one): the arm
+  // hangs along -Y and the hand grips at y -7.3, so the blade points along +X
   const steel = [0.8, 0.82, 0.86], wood = [0.42, 0.26, 0.14], gold = [0.86, 0.68, 0.26], darkH = [0.16, 0.15, 0.17];
   const bs = g(); bs.box(-1.6, -7.9, -0.55, 1, -6.7, 0.55, wood); bs.box(1, -9, -1.4, 1.7, -5.6, 1.4, gold); bs.box(1.7, -7.75, -0.22, 15.5, -6.85, 0.22, steel); bs.box(15.5, -7.55, -0.18, 16.9, -7.05, 0.18, steel);
   const bm = g(); bm.box(-1.9, -7.9, -0.6, 0.8, -6.7, 0.6, darkH); bm.box(0.8, -8.2, -0.8, 1.4, -6.4, 0.8, darkH); bm.box(1.4, -8.4, -0.3, 9.5, -6.7, 0.3, steel); bm.box(7.5, -9.9, -0.3, 13.4, -6.7, 0.3, steel);
   // the spear is held in both hands like a long gun (body frame)
   const sp = g(); sp.box(-14, -0.5, -0.5, 20, 0.5, 0.5, wood); sp.box(18.4, -1.9, -0.8, 20, 0.3, 0.8, [0.85, 0.15, 0.15]); sp.box(20, -1.1, -0.28, 25, 1.1, 0.28, steel); sp.box(25, -0.55, -0.2, 27.6, 0.55, 0.2, steel);
   const N = 260;
-  PM.leg = glInst(leg, N * 2); PM.torso = glInst(torso, N); PM.arm = glInst(arm, N * 2); PM.hand = glInst(hand, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N);
+  PM.thigh = glInst(thigh, N * 2); PM.shin = glInst(shin, N * 2); PM.shoe = glInst(shoe, N * 2); PM.hips = glInst(hips, N); PM.torso = glInst(torso, N);
+  PM.uarm = glInst(uarm, N * 2); PM.farm = glInst(farm, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N); PM.hairL = glInst(hairL, N);
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
@@ -254,44 +339,66 @@ const GUN_Y = 15, GUN_SIDE = 2.6, GUN_X = { pistol: 6, smg: 4.3, shotgun: 6.5, r
 function muzzleAt(x, y, ang, tip) { const ca = Math.cos(ang), sa = Math.sin(ang), t = tip || 13; return { x: x + ca * t - sa * GUN_SIDE, y: y + sa * t + ca * GUN_SIDE }; }
 const _B = new Float32Array(12), _Lc = new Float32Array(12), _O = new Float32Array(12);
 function partAt(mesh, ox, oy, oz, yaw, swing, roll, col, e) { m34(_Lc, ox, oy, oz, yaw, swing, roll, 1); m34mul(_O, _B, _Lc); instPushM(mesh, _O, col[0], col[1], col[2], e || 0); }
+// two-segment limb: upper part from the joint (yaw, swing), lower part from the end of the upper
+// one, bent further by `bend` (knees bend backward: pass a negative bend)
+function limb(up, low, extra, x, y, z, yaw, swing, bend, len, cUp, cLow, cExtra) {
+  partAt(up, x, y, z, yaw, swing, 0, cUp);
+  const s2 = Math.sin(swing) * len, kx = x + Math.cos(yaw) * s2, ky = y - Math.cos(swing) * len, kz = z + Math.sin(yaw) * s2;
+  partAt(low, kx, ky, kz, yaw, swing + bend, 0, cLow);
+  if (extra) partAt(extra, kx, ky, kz, yaw, swing + bend, 0, cExtra);
+}
 const STARS = [];
+const _lookCache = new WeakMap();
+// per-look extras that the look objects do not carry: long hair, shoe colour
+function lookExtra(look) {
+  let e = _lookCache.get(look);
+  if (!e) { const h = hashStr((look.shirt || '') + (look.skin || '') + (look.pants || '') + (look.hair || '')); e = { long: h % 3 === 0, shoe: rgb01(SHOES[(h >>> 3) % SHOES.length]) }; _lookCache.set(look, e); }
+  return e;
+}
+function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
-  const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
+  const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
   let y = o.y || 0, pitch = 0, roll = o.roll || 0;
   if (pose === 'down' || pose === 'zdead') { y = 2.2 * s + (o.sink || 0); pitch = -Math.PI / 2; }
   else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
   else if (pose === 'zombie') pitch = -0.2;
   m34(_B, x, y, z, a, pitch, roll, s);
   const lie = pose === 'down' || pose === 'zdead';
-  let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR;
-  if (lie) { legA = 0.15; armL = armR = 2.6; }
-  else if (pose === 'ride' || pose === 'pass') { legA = 1.35; armL = armR = pose === 'ride' ? 1.15 : 0.35; armYaw = pose === 'ride' ? 0.18 : 0; }
-  else if (pose === 'zombie') { legA = moving ? Math.sin(phase) * 0.35 : 0; armL = 1.45 + Math.sin(phase * 0.7) * 0.08; armR = 1.4 + Math.cos(phase * 0.7) * 0.08; }
-  else { legA = moving ? Math.sin(phase) * 0.6 : 0; armL = moving ? -Math.sin(phase) * 0.5 : 0; armR = -armL; }
+  let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
+  const cph = Math.cos(phase);
+  if (lie) { legA = 0.15; armL = armR = 2.6; elbL = elbR = 0.2; }
+  else if (pose === 'ride' || pose === 'pass') { legA = 1.35; kneeL = kneeR = 1.45; armL = armR = pose === 'ride' ? 1.0 : 0.25; elbL = elbR = pose === 'ride' ? 0.35 : 1.0; armYaw = pose === 'ride' ? 0.18 : 0; }
+  else if (pose === 'zombie') { legA = moving ? Math.sin(phase) * 0.35 : 0; kneeL = 0.25 + (moving ? 0.4 * Math.max(0, cph) : 0); kneeR = 0.25 + (moving ? 0.4 * Math.max(0, -cph) : 0); armL = 1.45 + Math.sin(phase * 0.7) * 0.08; armR = 1.4 + Math.cos(phase * 0.7) * 0.08; elbL = elbR = 0.08; }
+  else if (moving) { legA = Math.sin(phase) * 0.6; kneeL = 0.12 + 0.8 * Math.max(0, cph); kneeR = 0.12 + 0.8 * Math.max(0, -cph); armL = -Math.sin(phase) * 0.5; armR = -armL; elbL = 0.3 + 0.25 * Math.max(0, -armL); elbR = 0.3 + 0.25 * Math.max(0, -armR); }
   yawL = yawR = armYaw;
   // gun in the right hand, left hand steadying it from below
   let spearX = 0;
-  if (o.gun) { armL = 1.42; armR = 1.48; yawL = 0.75; yawR = 0.2; }
-  else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.55; yawR = 0.12; spearX = th * 10; }
-  else if (o.blade) armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1);
-  else if (o.punch) armR = 1.55;
-  else if (o.wave) armR = 2.7 + Math.sin(phase * 2) * 0.25;
-  if (o.air) { legA = 0.75; armL = armR = 0.5; yawL = yawR = 0.3; }
+  if (o.gun) { armL = 1.42; armR = 1.48; yawL = 0.75; yawR = 0.2; elbL = elbR = 0; }
+  else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.55; yawR = 0.12; spearX = th * 10; elbL = elbR = 0; }
+  else if (o.blade) { armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1); elbR = 0; }
+  else if (o.punch) { armR = 1.55; elbR = 0; }
+  else if (o.wave) { armR = 2.7 + Math.sin(phase * 2) * 0.25; elbR = 0.5; }
+  if (o.air) { legA = 0.75; kneeL = kneeR = 1.0; armL = armR = 0.5; yawL = yawR = 0.3; }
   const legs = (pose === 'ride' || pose === 'pass' || o.air);
-  partAt(PM.leg, 0, 8.6, -1.6, legs ? -0.12 : 0, legA, 0, pants); partAt(PM.leg, 0, 8.6, 1.6, legs ? 0.12 : 0, legs ? legA : -legA, 0, pants);
+  legL = legA; legR = legs ? legA : -legA;
+  // legs: thigh 4.3 long, the knee bends the shin backward
+  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, -1.55, legs ? -0.12 : 0, legL, -kneeL, 4.3, pants, pants, ex.shoe);
+  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, 1.55, legs ? 0.12 : 0, legR, -kneeR, 4.3, pants, pants, ex.shoe);
+  partAt(PM.hips, 0, 8.6, 0, 0, 0, 0, pants);
   partAt(PM.torso, 0, 8.6, 0, 0, 0, 0, shirt);
-  partAt(PM.arm, 0, 15, -4.2, yawL, armL, 0, shirt); partAt(PM.arm, 0, 15, 4.2, -yawR, armR, 0, shirt);
-  partAt(PM.hand, 0, 15, -4.2, yawL, armL, 0, skin); partAt(PM.hand, 0, 15, 4.2, -yawR, armR, 0, skin);
+  // arms: upper arm 3.6 long, the elbow bends the forearm forward
+  limb(PM.uarm, PM.farm, null, 0, 15, -4.2, yawL, armL, elbL, 3.6, shirt, skin);
+  limb(PM.uarm, PM.farm, null, 0, 15, 4.2, -yawR, armR, elbR, 3.6, shirt, skin);
   const hy = 15.6, nod = pose === 'zombie' ? 0.25 : 0;
   // first person: the player's own head would fill the view, so it is left out
   if (!o.fp) {
     partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
-    if (o.helmet) partAt(PM.helm, 0, hy + 1.2, 0, 0, -nod, 0, rgb01(o.helmet));
-    else if (o.cap) partAt(PM.cap, 0, hy + 3.6, 0, 0, 0, 0, rgb01('#1b2742'));
-    else if (look.hat) partAt(PM.hat, 0, hy + 3.4, 0, 0, 0, 0, rgb01('#dcc68f'));
-    else partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+    if (o.helmet) partAt(PM.helm, 0, hy, 0, 0, -nod, 0, rgb01(o.helmet));
+    else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01('#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
+    else if (look.hat) partAt(PM.hat, 0, hy, 0, 0, 0, 0, rgb01('#dcc68f'));
+    else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
   }
   if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, 0, [1, 0.12, 0.1], 2.2);
   if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL);
