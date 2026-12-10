@@ -397,6 +397,23 @@ function buildPeopleModels() {
   helm.box(1.12, 2.12, -0.55, 1.32, 2.42, 0.55, [0.12, 0.16, 0.2]);
   for (const z of [-0.8, 0.8]) helm.box(-0.1, 0.9, z - 0.05, 0.1, 2.05, z + 0.05, [0.15, 0.15, 0.16]);
   const eyes = g(); eyes.box(0.88, 1.92, 0.2, 0.98, 2.1, 0.46, W); eyes.box(0.88, 1.92, -0.46, 0.98, 2.1, -0.2, W);
+  // zombie extras (fixed colours, drawn untinted): blood and wounds on the torso (two patterns),
+  // ribs showing through a torn side, an open mouth with dark sunken eyes; ragged shirt hem and a
+  // tank's bulk take the shirt colour
+  const blood = [0.32, 0.03, 0.03], blood2 = [0.2, 0.02, 0.02], bone = [0.78, 0.72, 0.6];
+  const zgA = g(); blob(zgA, 1.02, 2.4, 0.55, 0.2, 0.75, 0.55, 8, 5, blood); blob(zgA, 1.2, 4.7, -0.7, 0.16, 0.5, 0.45, 8, 4, blood2); blob(zgA, -0.96, 3.2, 0.2, 0.2, 0.9, 0.7, 8, 5, blood);
+  blob(zgA, 0.75, 3.3, -1.25, 0.42, 0.75, 0.32, 8, 5, blood2); for (let k = 0; k < 3; k++) zgA.box(0.55, 2.95 + k * 0.32, -1.5, 1.0, 3.07 + k * 0.32, -1.36, bone);
+  const zgB = g(); blob(zgB, 1.1, 3.6, -0.3, 0.2, 1.1, 0.7, 8, 5, blood); blob(zgB, 1.08, 1.5, 0.6, 0.18, 0.5, 0.5, 8, 4, blood2); blob(zgB, 0.2, 5.6, 1.7, 0.6, 0.45, 0.35, 8, 4, blood);
+  blob(zgB, 0.75, 3.3, 1.25, 0.42, 0.75, 0.32, 8, 5, blood2); for (let k = 0; k < 3; k++) zgB.box(0.55, 2.95 + k * 0.32, 1.36, 1.0, 3.07 + k * 0.32, 1.5, bone);
+  const zrag = g();
+  for (let k = 0; k < 16; k++) {
+    const a0 = k / 16 * TAU, a1 = (k + 1) / 16 * TAU, am = (a0 + a1) / 2, L = 0.55 + (hash3(k, 3, 9) % 100) / 100 * 0.9;
+    const P0 = [Math.cos(a0) * 1.04, 0.75, Math.sin(a0) * 1.56], P1 = [Math.cos(a1) * 1.04, 0.75, Math.sin(a1) * 1.56], T = [Math.cos(am) * 1.12, 0.75 - L, Math.sin(am) * 1.66], n = [Math.cos(am), 0, Math.sin(am)];
+    zrag.tri(P0, T, P1, W, n); zrag.tri(P0, P1, T, W, [-n[0], 0, -n[2]]);
+  }
+  const zbulk = g(); blob(zbulk, -0.25, 5.5, 0, 1.45, 1.25, 2.45, 12, 7, W); blob(zbulk, 0.35, 2.2, 0, 1.45, 1.7, 1.85, 12, 7, W);
+  const zmouth = g(); zmouth.box(0.96, 1.08, -0.3, 1.07, 1.4, 0.3, [0.07, 0.01, 0.01]); zmouth.box(0.97, 1.36, -0.26, 1.08, 1.42, 0.26, [0.85, 0.8, 0.62]);
+  for (const z of [-0.33, 0.33]) zmouth.box(0.86, 1.86, z - 0.2, 0.9, 2.16, z + 0.2, [0.12, 0.06, 0.06]);
   // weapons
   const gp = g(); gp.box(0, -0.8, -0.55, 7, 0.8, 0.55, W); gp.box(0.2, -3, -0.5, 1.8, -0.8, 0.5, W);
   const gs = g(); gs.box(-2, -0.9, -0.6, 9, 0.9, 0.6, W); gs.box(2, -4.2, -0.5, 3.6, -0.9, 0.5, W); gs.box(-4, -1.6, -0.5, -2, 0.6, 0.5, W);
@@ -413,6 +430,7 @@ function buildPeopleModels() {
   const N = 260;
   PM.thigh = glInst(thigh, N * 2); PM.shin = glInst(shin, N * 2); PM.shoe = glInst(shoe, N * 2); PM.hips = glInst(hips, N); PM.torso = glInst(torso, N);
   PM.uarm = glInst(uarm, N * 2); PM.farm = glInst(farm, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N); PM.hairL = glInst(hairL, N);
+  PM.zgA = glInst(zgA, 160); PM.zgB = glInst(zgB, 160); PM.zrag = glInst(zrag, 300); PM.zbulk = glInst(zbulk, 40); PM.zmouth = glInst(zmouth, 300);
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
@@ -451,14 +469,29 @@ function person(look, x, z, a, pose, phase, moving, o) {
   let y = o.y || 0, pitch = 0, roll = o.roll || 0;
   if (pose === 'down' || pose === 'zdead') { y = 2.2 * s + (o.sink || 0); pitch = -Math.PI / 2; }
   else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
-  else if (pose === 'zombie') pitch = -0.2;
+  else if (pose === 'zombie') pitch = o.zk === 'runner' ? -0.4 : o.zk === 'tank' ? -0.14 : -0.24;
   m34(_B, x, y, z, a, pitch, roll, s);
   const lie = pose === 'down' || pose === 'zdead';
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
   const cph = Math.cos(phase);
   if (lie) { legA = 0.15; armL = armR = 2.6; elbL = elbR = 0.2; }
   else if (pose === 'ride' || pose === 'pass') { legA = 1.35; kneeL = kneeR = 1.45; armL = armR = pose === 'ride' ? 1.0 : 0.25; elbL = elbR = pose === 'ride' ? 0.35 : 1.0; armYaw = pose === 'ride' ? -0.1 : 0; }
-  else if (pose === 'zombie') { legA = moving ? Math.sin(phase) * 0.35 : 0; kneeL = 0.25 + (moving ? 0.4 * Math.max(0, cph) : 0); kneeR = 0.25 + (moving ? 0.4 * Math.max(0, -cph) : 0); armL = 1.45 + Math.sin(phase * 0.7) * 0.08; armR = 1.4 + Math.cos(phase * 0.7) * 0.08; elbL = elbR = 0.08; }
+  else if (pose === 'zombie') {
+    // walker: shambles on a limp, one arm reaching, the other hanging; runner: lunges with
+    // flailing arms; tank: heavy arms swinging low and wide
+    const zk = o.zk || 'walker', zv = o.zv || 0, sn = Math.sin(phase);
+    if (zk === 'runner') {
+      legA = moving ? sn * 0.75 : 0; kneeL = 0.3 + (moving ? 1.0 * Math.max(0, cph) : 0); kneeR = 0.3 + (moving ? 1.0 * Math.max(0, -cph) : 0);
+      armL = 1.1 + sn * 0.55; armR = 1.1 - sn * 0.55; elbL = elbR = 0.45; armYaw = -0.15;
+    } else if (zk === 'tank') {
+      legA = moving ? sn * 0.3 : 0; kneeL = 0.3 + (moving ? 0.35 * Math.max(0, cph) : 0); kneeR = 0.3 + (moving ? 0.35 * Math.max(0, -cph) : 0);
+      armL = 0.35 - sn * 0.3; armR = 0.35 + sn * 0.3; elbL = elbR = 0.5; armYaw = -0.3;
+    } else {
+      legA = moving ? sn * 0.38 : 0; kneeL = 0.2 + (moving ? 0.45 * Math.max(0, cph) : 0); kneeR = 0.2 + (moving ? 0.45 * Math.max(0, -cph) : 0);
+      const reach = 1.4 + Math.sin(phase * 0.7) * 0.1, hang = 0.2 + Math.sin(phase + 1) * 0.15;
+      if (zv & 1) { armL = reach; armR = hang; elbL = 0.1; elbR = 0.35; } else { armL = hang; armR = reach; elbL = 0.35; elbR = 0.1; }
+    }
+  }
   else if (moving) { legA = Math.sin(phase) * 0.6; kneeL = 0.12 + 0.8 * Math.max(0, cph); kneeR = 0.12 + 0.8 * Math.max(0, -cph); armL = -Math.sin(phase) * 0.5; armR = -armL; elbL = 0.3 + 0.25 * Math.max(0, -armL); elbR = 0.3 + 0.25 * Math.max(0, -armR); }
   yawL = yawR = armYaw;
   // gun in the right hand, left hand steadying it from below
@@ -471,24 +504,35 @@ function person(look, x, z, a, pose, phase, moving, o) {
   if (o.air) { legA = 0.75; kneeL = kneeR = 1.0; armL = armR = 0.5; yawL = yawR = 0.3; }
   const legs = (pose === 'ride' || pose === 'pass' || o.air);
   legL = legA; legR = legs ? legA : -legA;
+  // a zombie walker drags one leg: short stiff steps on that side
+  if (pose === 'zombie' && (o.zk || 'walker') === 'walker') { if ((o.zv || 0) & 2) { legL *= 0.45; kneeL = 0.08; } else { legR *= 0.45; kneeR = 0.08; } }
   // legs: thigh 4.3 long, the knee bends the shin backward
   limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, -1.0, legs ? -0.12 : 0, legL, -kneeL, 4.3, pants, pants, ex.shoe);
   limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, 1.0, legs ? 0.12 : 0, legR, -kneeR, 4.3, pants, pants, ex.shoe);
   partAt(PM.hips, 0, 8.6, 0, 0, 0, 0, pants);
   partAt(PM.torso, 0, 8.6, 0, 0, 0, 0, shirt);
+  const zom = pose === 'zombie' || pose === 'zdead';
+  if (zom) {
+    partAt((o.zv || 0) & 4 ? PM.zgB : PM.zgA, 0, 8.6, 0, 0, 0, 0, WHITE3);
+    partAt(PM.zrag, 0, 8.6, 0, 0, 0, 0, shirt);
+    if (o.zk === 'tank') partAt(PM.zbulk, 0, 8.6, 0, 0, 0, 0, shirt);
+  }
   // arms: upper arm 3.45 long, the elbow bends the forearm forward
   limb(PM.uarm, PM.farm, null, 0, 15, -2.45, yawL, armL, elbL, 3.45, shirt, skin);
-  limb(PM.uarm, PM.farm, null, 0, 15, 2.45, -yawR, armR, elbR, 3.45, shirt, skin);
-  const hy = 15.6, nod = pose === 'zombie' ? 0.25 : 0;
+  limb(PM.uarm, PM.farm, null, 0, 15, 2.45, -yawR, armR, elbR, 3.45, zom && ((o.zv || 0) & 1) ? skin : shirt, skin);
+  const hy = 15.6, nod = pose === 'zombie' ? (o.zk === 'runner' ? 0.05 : 0.35) : 0;
+  // a zombie's head lolls to one side
+  const tilt = pose === 'zombie' ? (((o.zv || 0) & 1) ? 0.3 : -0.3) + Math.sin(phase * 0.5) * 0.08 : 0;
   // first person: the player's own head would fill the view, so it is left out
   if (!o.fp) {
-    partAt(PM.head, 0, hy, 0, 0, -nod, 0, skin, o.headE || 0);
+    partAt(PM.head, 0, hy, 0, 0, -nod, tilt, skin, o.headE || 0);
+    if (zom) partAt(PM.zmouth, 0, hy, 0, 0, -nod, tilt, WHITE3);
     if (o.helmet) partAt(PM.helm, 0, hy, 0, 0, -nod, 0, rgb01(o.helmet));
     else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01('#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
     else if (look.hat) partAt(PM.hat, 0, hy, 0, 0, 0, 0, rgb01('#dcc68f'));
-    else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair));
+    else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, tilt, rgb01(look.hair));
   }
-  if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, 0, [1, 0.12, 0.1], 2.2);
+  if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, tilt, [1, 0.12, 0.1], 2.2);
   if (o.gun && PM.gun[o.gun]) partAt(PM.gun[o.gun], GUN_X[o.gun] || 6, GUN_Y, GUN_SIDE, 0, 0, 0, GUNCOL, 0, GUN_S);
   else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
   else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
@@ -746,7 +790,8 @@ function drawItems3() {
     if (it.t > 0 || !inView(it.x, it.y, 30)) continue;
     if (it.drop && it.life < 5 && Math.floor(t * 6) % 2) continue;
     const mesh = IM[it.kind]; if (!mesh) continue;
-    instPush(mesh, it.x, 9 + Math.sin(t * 3 + it.x) * 1.5, it.y, t * 1.8 + it.y, 0, 0, 1.25, 1, 1, 1, 0.3);
+    const gunLike = WEAP[it.kind] !== undefined;   // guns and blades float at a size closer to real
+    instPush(mesh, it.x, (gunLike ? 8 : 9) + Math.sin(t * 3 + it.x) * 1.5, it.y, t * 1.8 + it.y, 0, 0, gunLike ? 0.8 : 1.25, 1, 1, 1, 0.3);
     const c = it.kind === 'health' ? [1, 0.42, 0.42] : it.kind === 'armor' ? [0.3, 0.67, 0.97] : [1, 0.85, 0.54];
     qPush(aq, it.x, 0.8, it.y, 0, 34, 34, ...atCell(AT.ring), c[0], c[1], c[2], 0.65 + 0.35 * Math.sin(t * 4));
     qPush(aq, it.x, 0.7, it.y, 0, 60, 60, ...atCell(AT.pool), c[0], c[1], c[2], 0.35);

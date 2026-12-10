@@ -637,8 +637,9 @@ function drawCombatBodies3() {
   for (const z of zombies) {
     if (!inView(z.x, z.y, 30)) continue;
     const s = z.kind === 'tank' ? 1.55 : 1;
-    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9 }); continue; }
-    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * 0.12 });
+    if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind, zv: z.zv }); continue; }
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (z.kind === 'tank' ? 0.06 : 0.12), zk: z.kind, zv: z.zv });
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   for (const o of cops) {
