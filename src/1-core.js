@@ -638,10 +638,14 @@ function makeVehicle(type, x, y, a, o = {}) {
     rider: { shirt: pick(SHIRTS), helmet: pick(HELMETS) }, passenger: null, spot: o.spot || null, mission: !!o.mission,
     smokeT: 0, lastSkid: null, joyRev: 0, joyStuck: 0, amb: !!o.amb, flash: Math.random() * 10, honkT: 0, hitByPlayer: 0,
   };
+  v.model = o.model || vehModel(type, v.id);
   v.cols = vehColors(v);
   vehicles.push(v);
   return v;
 }
+// body styles that share one set of physics: chosen from the id, so no random number is drawn
+const VMODELS = { moto: ['moto', 'moto_ab', 'moto_ab', 'moto_sh', 'moto_sh'], sport: ['sport', 'sport_gt'] };
+function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
 function vehStep(v, dt) {

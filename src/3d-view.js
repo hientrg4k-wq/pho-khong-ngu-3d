@@ -45,7 +45,7 @@ function fpView() { return CAM.mode === 3 && G.state !== 'title' && P.active && 
 // where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
 function fpSeat(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
-  if (t === 'moto') return [-1, 19.5, 0];
+  if (t === 'moto') return [-1, 19.5 + (RIDE_Y[v.model] || 1.9) - 1.9, 0];
   if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';

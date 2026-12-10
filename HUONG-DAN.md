@@ -152,6 +152,9 @@ Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. 
 - Xe máu yếu sẽ bốc khói, rồi cháy và nổ. Thấy chữ **XE SẮP NỔ** thì xuống xe ngay.
 - Bị một xe nặng hơn tông mạnh vào hông, hoặc ở gần vụ nổ, xe có thể **lật**. Xe nằm ngửa sẽ bốc khói rồi cháy sau vài giây, nên phải chui ra ngay.
 - Drift (SPACE) khi ôm cua để nạp lại nitro nhanh hơn.
+- Các dáng xe trên phố:
+  - **Xe thể thao**: có hai dáng, **siêu xe** thấp dáng nêm có cánh gió và **xe GT** mui dài. Cả hai chạy nhanh như nhau.
+  - **Xe máy**: có **xe số**, **xe tay ga thể thao** và **xe tay ga cao cấp** bánh lớn, yên cao.
 
 ## Thế giới
 
