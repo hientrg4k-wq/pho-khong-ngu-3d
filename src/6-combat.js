@@ -21,7 +21,7 @@ function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; 
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
 const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
-Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0 });
+Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0, crouch: false, leanP: 0, leanR: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
 const ZK = {
   walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
@@ -65,15 +65,15 @@ function takeItem(kind) {
     if (P.ammo[kind] > 0) return false;
     P.ammo[kind] = Infinity;
     if (P.weapon === 'fist') P.weapon = kind;
-    toast('Nhặt được ' + w.name.toLowerCase() + (IN.touch ? ' · chạm ĐỔI để đổi vũ khí' : ' · Q để đổi vũ khí'));
+    toast('Nhặt được ' + w.name.toLowerCase() + (IN.touch ? ' · chạm ĐỔI để đổi vũ khí' : ' · Tab để đổi vũ khí'));
     sfxSwing(); return true;
   }
   if (P.ammo[kind] >= w.pick * 4) return false;
   const had = P.ammo[kind] > 0;
   P.ammo[kind] = Math.min(P.ammo[kind] + w.pick, w.pick * 4);
   if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && G.mode === 'zombie'))) P.weapon = kind;
-  toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Q để đổi súng'));
-  if (!had && !G.gunTip && G.mode !== 'zombie') { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Space để bắn', 4.5); }
+  toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Tab để đổi súng'));
+  if (!had && !G.gunTip && G.mode !== 'zombie') { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
   sfxCock();
   return true;
 }
@@ -278,12 +278,13 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; return; }
+  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
-  if (c.fire && !w.melee) P.fireQ = 0.35;
-  const aimNow = c.fire || (IN.mouse.aim && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
+  if (c.fire && !P.fireHeld && !w.melee) P.fireQ = 0.35;
+  P.fireHeld = !!c.fire;
+  const aimNow = c.fire || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
   P.gunUp = clamp((P.gunUp || 0) + (aimNow && !w.melee ? dt / 0.18 : -dt / 0.35), 0, 1);
   const fireNow = w.melee ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
   // aiming starts from the way the character faces, and ends with it facing where it shot
@@ -298,7 +299,8 @@ function combatUpdate(dt, c) {
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
     else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
     else if (P.ammo[P.weapon] > 0) {
-      P.ammo[P.weapon]--; shoot(P.x, P.y, P.aim, w, 'player'); P.fireCD = w.rate;
+      // sitting down steadies the aim: half the spread
+      P.ammo[P.weapon]--; shoot(P.x, P.y, P.aim, P.crouch && w.spread ? Object.assign({}, w, { spread: w.spread * 0.5 }) : w, 'player'); P.fireCD = w.rate;
       netShot(P.aim, WORDER.indexOf(P.weapon));
       crime('gunfire');
       if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
@@ -685,6 +687,7 @@ function drawCombatBodies3() {
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
+  drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
     person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });

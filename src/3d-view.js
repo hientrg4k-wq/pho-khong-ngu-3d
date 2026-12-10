@@ -68,6 +68,9 @@ function updateCamera(dt) {
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
   CAM.near = 2.5;
+  // looking aside (Q / E): the view turns about 80 degrees while the key is held; walking still
+  // follows CAM.yaw, so W keeps going the same way
+  CAM.gl = (CAM.gl || 0) + (((title || P.car || gunAiming()) ? 0 : (CAM.glance || 0) * 1.4) - (CAM.gl || 0)) * (1 - Math.exp(-dt * 8));
   if (!title && fpView()) { fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
   if (want !== null) {
@@ -95,7 +98,7 @@ function updateCamera(dt) {
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
   if (CAM.mode === 2) { dist = 290; pitch = Math.max(pitch, 1.0); }
   CAM.dist += (dist - CAM.dist) * (1 - Math.exp(-dt * 4));
-  const cp = Math.cos(pitch), spn = Math.sin(pitch), cy2 = Math.cos(CAM.yaw), sy2 = Math.sin(CAM.yaw);
+  const vyaw = CAM.yaw + (CAM.gl || 0), cp = Math.cos(pitch), spn = Math.sin(pitch), cy2 = Math.cos(vyaw), sy2 = Math.sin(vyaw);
   const f = [cy2 * cp, -spn, sy2 * cp];
   let gx = tx, gz = ty;
   if (want !== null && !title) { const la = Math.min(speed * 0.04, 22); gx += Math.cos(want) * la; gz += Math.sin(want) * la; }
@@ -137,7 +140,8 @@ function fpCamera(dt) {
     if (gunAiming()) CAM.yaw = P.aimYaw;
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, 17.7 + P.z + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (P.crouch ? 13.2 : 17.7) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
+    yaw += CAM.gl || 0;
   }
   const pitch = CAM.pitch, cp = Math.cos(pitch);
   const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];

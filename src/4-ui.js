@@ -332,13 +332,15 @@ function computeHint() {
   if (hintFlashT > 0) return [hintFlashMsg, false];
   if (G.bustT > 0.4) return ['CẢNH SÁT ÁP SÁT · CHẠY NGAY!', true];
   if (P.car && P.car.dead && !P.car.wreck && P.car.type !== 'moto') return ['XE SẮP NỔ · XUỐNG XE NGAY!', true];
-  if (P.car && P.car.upside) return [(IN.touch ? 'CHẠM XE' : 'NHẤN E') + ' ĐỂ CHUI RA · XE LẬT NGỬA SẮP CHÁY!', true];
+  if (P.car && P.car.upside) return [(IN.touch ? 'CHẠM XE' : 'NHẤN F') + ' ĐỂ CHUI RA · XE LẬT NGỬA SẮP CHÁY!', true];
   if (G.stars >= 2 && !P.car && cops.some(o => o.state === 'shoot')) return ['CẢNH SÁT NỔ SÚNG · NẤP HOẶC BẮN TRẢ!', true];
   if (G.mode === 'zombie' && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
+  const hqH = hqNear();
+  if (hqH) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (G.gang === hqH.idx ? 'VÀO TRỤ SỞ BĂNG ' : 'GIA NHẬP BĂNG ') + hqH.def.name.toUpperCase(), false];
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {
     const v = nearestEnterable();
-    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN E ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : 'LÊN XE'), false];
+    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : 'LÊN XE'), false];
     if (G.tut === 1) return ['LẠI GẦN MỘT CHIẾC XE ĐỂ LÊN XE', false];
     const down = mates.find(m => m.state === 'down' && dist(m.x, m.y, P.x, P.y) < 120);
     if (down) return [dist(down.x, down.y, P.x, P.y) < 40 ? 'ĐANG ĐỠ ' + down.name.toUpperCase() + ' DẬY…' : 'ĐỨNG SÁT ĐỂ ĐỠ ' + down.name.toUpperCase() + ' DẬY', true];
@@ -403,17 +405,22 @@ function hudUpdate(dt) {
 /* ---------------- input ---------------- */
 // mouse: down = shooting, aim = right button held, drag = button held without a locked pointer
 // (moving turns the camera), pend = left button just pressed, not yet known to be a click or a drag
-const IN = { keys: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
+const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
 let LOCK_OK = true, LOCK_INTENT = false;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
   if (M.pend && now - M.t > 220) { M.pend = false; M.down = true; }
   const tap = M.tap && now - M.tapT < 600; M.tap = false;
   const up = k.has('w') || k.has('arrowup'), dn = k.has('s') || k.has('arrowdown'), lf = k.has('a') || k.has('arrowleft'), rt = k.has('d') || k.has('arrowright');
-  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift'), boost: k.has('shift') || IN.nitro, fire: (k.has(' ') && !P.car) || M.down || IN.fire || tap, jump: k.has('x') || IN.jump, joy: false, jx: 0, jy: 0, mag: 0 };
+  // on-foot keys (the player's own layout): Space or X jump, Left Shift / Left Alt run, Ctrl crouch
+  // (a toggle, see keydown), mouse left or Num0 fire, right mouse or Num Del aim, Num + handbrake,
+  // Num8/5 lean forward/back, Num4/6 lean (turn the gun while aiming), Q/Num1 and E/Num3 look aside
+  const C = IN.codes;
+  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift') || C.has('AltLeft'), boost: k.has('shift') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: k.has('x') || (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
+    lookL: !P.car && (k.has('q') || C.has('Numpad1')), lookR: !P.car && (k.has('e') || C.has('Numpad3')), leanF: C.has('Numpad8'), leanB: C.has('Numpad5'), leanL: C.has('Numpad4'), leanR: C.has('Numpad6') };
   if (IN.joy.on) { const dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; c.joy = true; c.jx = c.sjx = dx; c.jy = c.sjy = dy; c.mag = Math.min(1, Math.hypot(dx, dy) / 56); }
   // on foot, movement follows the camera: forward is where the camera looks
   if (!P.car) {
@@ -425,29 +432,35 @@ function readControls() {
 }
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') return;
-  const k = e.key.toLowerCase();
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && G.state === 'play') e.preventDefault();
+  const k = e.key.toLowerCase(), code = e.code || '';
+  if ((['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab', 'alt'].includes(k) || code.startsWith('Numpad')) && G.state === 'play') e.preventDefault();
+  // numpad keys work by position (Num8 is not "8" nor the up arrow, whatever Num Lock says)
+  if (code.startsWith('Numpad') && code !== 'NumpadEnter') { IN.codes.add(code); return; }
+  IN.codes.add(code);
   if (!e.repeat) {
     if (G.state === 'play' && !G.over) {
-      if (k === 'e' || k === 'f') tryAction();
+      if (k === 'f' || k === 'enter' || (k === 'e' && P.car)) tryAction();
+      else if (k === 'control') toggleCrouch();
+      else if (k === 'tab') cycleWeapon(1);
       else if (k === 'm') openMap();
       else if (k === 'p' || k === 'escape') openPause();
       else if (k === 'r') cycleRadio();
       else if (k >= '1' && k <= '5') netEmote(+k - 1);
       else if (k === 'j') joinOnlineRace();
-      else if (k === 'q') cycleWeapon(1);
       else if (k === 'g') teamAction();
       else if (k === 'b') placeBarricade();
       else if (k === 'v' || k === 'c') cycleCamera();
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
     else if (G.state === 'pause' && (k === 'p' || k === 'escape')) closePause();
-    else if (G.state === 'dialog') { if (k === 'e') acceptDialog(); else if (k === 'escape') declineDialog(); }
+    else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
+    else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
+    else if (k === 'escape' && !$('saveScreen').hidden) closeSaves();
     else if (G.state === 'zover' && k === 'escape') quitToTitle();
   }
   IN.keys.add(k);
 });
-window.addEventListener('keyup', e => IN.keys.delete(e.key.toLowerCase()));
+window.addEventListener('keyup', e => { IN.keys.delete(e.key.toLowerCase()); IN.codes.delete(e.code || ''); });
 window.addEventListener('blur', () => releaseInputs());
 // mouse: click the street to steer the camera with the mouse (pointer lock); without a lock, drag to look
 function lockMouse() { if (!LOCK_OK || IN.touch || CAM.locked || !cv.requestPointerLock) return; LOCK_INTENT = true; try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { LOCK_OK = false; LOCK_INTENT = false; }); } catch (err) { LOCK_OK = false; LOCK_INTENT = false; } }
@@ -547,7 +560,7 @@ function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
     ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['SPACE + RẼ', 'Khi lái nhanh: drift (trượt ngang). Giữ ga để duy trì, bẻ vào trong để cua gắt, bẻ ngược hoặc nhả ga để thoát · chạm phanh S khi đang rẽ cũng vào drift'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -597,19 +610,22 @@ function startGame(fresh, mode) {
   G.tut = zm ? 3 : s && s.tut >= 3 ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
-  P.active = true; P.hp = 100; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a; P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
+  P.active = true; P.hp = 100; P.car = null; P.jack = null; P.x = START.x; P.y = START.y; P.a = START.a;
+  // a game loaded from a save slot starts where it was saved
+  if (s && !zm && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
+  hqRestore(!zm && s ? s.gang : null);
   if (s && !zm) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
   for (const c of CONTACTS) c.inside = false;
   cam.x = P.x; cam.y = P.y;
   G.state = 'play';
-  showScreen('title', false); showScreen('zover', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
+  showScreen('title', false); showScreen('zover', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
-  CAM.yaw = START.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
+  CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) toast(LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4.5);
   if (zm) { startZombieNight(); return; }
   if (fresh || !s) save();
@@ -625,7 +641,7 @@ function quitToTitle() {
   $('game').classList.remove('gray', 'aim');
   showScreen('pause', false); showScreen('mapScreen', false); showScreen('zover', false); EL.hud.hidden = true; EL.touch.hidden = true;
   G.state = 'title'; G.attract = null; showScreen('title', true);
-  const s = loadSave(); $('playBtn').textContent = s ? 'CHƠI TIẾP' : 'CHƠI NGAY'; $('newBtn').hidden = !s;
+  const s = loadSave(); $('playBtn').textContent = s ? 'CHƠI TIẾP' : 'CHƠI NGAY'; $('newBtn').hidden = !s; $('loadBtn').hidden = !hasSlots();
   showZBest();
 }
 function openZOver() {
@@ -776,6 +792,7 @@ function boot(data) {
   if (!initRenderer()) { $('nogl').hidden = false; $('title').hidden = true; return; }
   const s = loadSave();
   if (s) { $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; }
+  $('loadBtn').hidden = !hasSlots();
   showZBest();
   cam.x = START.x + 260; cam.y = START.y - 420;
   for (let k = 0; k < 70; k++) spawnerTick(true);

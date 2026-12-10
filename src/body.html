@@ -75,7 +75,8 @@
       <div class="cta">
         <button class="btn" id="playBtn">CHƠI NGAY</button>
         <button class="btn zom" id="zomBtn">ĐÊM ZOMBIE</button>
-        <button class="btn ghost" id="newBtn" hidden>CHƠI LẠI TỪ ĐẦU</button>
+        <button class="btn ghost" id="loadBtn" hidden>TẢI GAME ĐÃ LƯU</button>
+    <button class="btn ghost" id="newBtn" hidden>CHƠI LẠI TỪ ĐẦU</button>
         <button class="btn ghost" id="sndBtn" aria-pressed="true">ÂM THANH: BẬT</button>
       </div>
       <p class="zbest" id="zBest" hidden></p>
@@ -104,6 +105,8 @@
     </div>
     <div class="help" id="pOnline" hidden><h3>ĐANG ONLINE</h3><ul class="plist" id="pList"></ul></div>
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
+    <button class="btn ghost" id="pSave">LƯU GAME</button>
+    <button class="btn ghost" id="pLoad">TẢI GAME</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
     <button class="btn ghost" id="pGfx">ĐỒ HỌA: TỰ ĐỘNG</button>
@@ -131,6 +134,7 @@
   <div class="legend">
     <span class="nz"><i style="background:#ffb23e"></i>Người giao việc</span>
     <span class="nz"><i style="background:#ff4f8b"></i>Sơn Xe</span>
+    <span class="nz"><i style="background:#ffd34d;border-radius:3px"></i>Trụ sở băng đảng</span>
     <span class="oz"><i style="background:#7ddf5a"></i>Zombie</span>
     <span><i style="background:#ffd98a"></i>Súng, đạn</span>
     <span><i style="background:#ff6b6b"></i>Hộp cứu thương</span>
@@ -173,6 +177,31 @@
     </div>
     <div class="gsec" id="gStoredBox"><h3>XE CẤT TRONG GARA</h3><div id="gStored" class="menu"></div></div>
     <button class="btn" id="gLeave">RỜI GARA</button>
+  </div>
+</section>
+
+<section id="saveScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">LƯU / TẢI</div>
+    <h2 id="slotTitle">LƯU GAME</h2>
+    <p id="slotInfo"></p>
+    <div id="slotList"></div>
+    <button class="btn ghost" id="slotBack">QUAY LẠI</button>
+  </div>
+</section>
+
+<section id="hqScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">BĂNG ĐẢNG</div>
+    <h2 id="hqName"></h2>
+    <p id="hqInfo"></p>
+    <button class="btn" id="hqJoin"></button>
+    <button class="btn ghost" id="hqHeal"></button>
+    <button class="btn ghost" id="hqAmmo"></button>
+    <button class="btn ghost" id="hqHire"></button>
+    <button class="btn ghost" id="hqHide"></button>
+    <button class="btn ghost" id="hqQuit">RỜI BĂNG</button>
+    <button class="btn ghost" id="hqLeave">RA KHỎI TRỤ SỞ</button>
   </div>
 </section>
 

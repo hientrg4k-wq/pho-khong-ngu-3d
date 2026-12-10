@@ -10,7 +10,7 @@ Người dùng là người mới học lập trình. Hãy trả lời bằng ti
 npm run build          # ghép src/ thành dist/index.html và dist/pho-khong-ngu-3d.html (cũng kiểm tra cú pháp)
 npm install            # lần đầu: cài Playwright để chạy test
 npx playwright install chromium   # lần đầu: tải trình duyệt cho test
-npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js + mood.js + gangs.js + fx.js + cars.js + night.js + physics.js + world.js
+npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js + mood.js + gangs.js + fx.js + cars.js + night.js + hq.js + physics.js + world.js
 ```
 
 - Chỉ sửa trong `src/`. Không sửa `dist/` bằng tay: `dist/` là kết quả build. Build lại sau mỗi lần sửa.
@@ -42,6 +42,8 @@ Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>
 | `src/6c-gangs.js` | Băng đảng (`gangers`, `GANG`, `GANG_DEFS`) và cảnh sát đột kích (`raiders`): sinh nhóm, ai đánh ai (`gangFoes`, `gangThink`), bị bắn/chém trúng (`gangRayTargets`, `gangHurt`, `gangMelee`), vẽ (`drawGangs3`, `drawGangTags`) |
 | `src/6d-cars.js` | Gara ở tiệm sơn (`openGarage`, sơn, mâm `v.rim`, sửa, nâng cấp `v.tune` qua `applyTune`, cất xe `G.garage` tối đa `GARAGE_MAX`), đường đua (`RACE_TRACKS`, `raceRoute`), kỷ lục và xe bóng mờ (`RACE`, lưu `pkn-race`, `drawGhost3`) |
 | `src/6e-zombies.js` | Zombie ban đêm ở chế độ thường (`NZ`, `zombiesAllowed`, `nightZombiesUpdate`, nút bật tắt lưu `pkn-nz`), tiếng súng kéo zombie (`zombieHear`), thùng tiếp tế (`DROPS`) và rào chắn (`BARS`, phím B) của Đêm Zombie |
+| `src/6f-hq.js` | Trụ sở băng đảng (`GANG_HQ`, `hqNear`, `openHQ`, `joinGang`, `leaveGang`, `hireGangMate`), quan hệ bạn/thù (`G.gang`, `friendlyCrew`, `rivalCrew`, `hqFoesFor`), người canh trụ sở, vẽ (`drawHQ3`, `drawHQTags`, `hqIcon`), lưu (`hqSaveData`) |
+| `src/6g-saves.js` | Ô lưu game (`SLOT_N` = 5, khóa `pkn-slot-N`): `saveData()` + `pos` + `meta`, màn hình `#saveScreen` (`openSaves`, `slotSave`, `slotLoad`). Tải ô thì chép vào `SAVE_KEY` rồi `startGame(false)`, và `startGame` đặt người chơi ở `s.pos` |
 | `src/4-ui.js` | Âm thanh (`AU`), điều khiển (`IN`: bàn phím, chuột, cảm ứng), HUD, màn hình, vòng lặp chính, `boot()` |
 
 Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `vehicles`, `peds`, `cops`, `zombies`, `mates`, `soldiers`, `gangers`, `raiders`, `CAM`, `IN`, `R3` (trạng thái renderer), `NET`.
@@ -94,6 +96,8 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - **Âm thanh** (`4-ui.js`): tiếng trong thế giới đi qua `spat(x, y, echo)`: chia trái/phải theo camera (`R3.right`), xa thì đục hơn, tiếng súng/nổ gửi một phần vào vọng phố (`AU.echo`). Nhạc hành động tự bật (`AU.score`, `SCORE`, `actionLevel()` 0–3: bị truy nã, có súng nổ gần (`G.fightT`), băng đảng đánh nhau/truy đuổi, Đêm Zombie), đài trong xe nhỏ lại khi nhạc này chạy. Tiếng phố (`AU.hum` xe cộ, `AU.crowd` người nói chuyện theo số người gần), chim ban ngày, dế ban đêm (`ambienceUpdate`), bước chân người chơi theo mặt đất và đường ướt (`stepsUpdate`, `sfxStep`). Tiếng đạn bay sát tai (`sfxWhiz`), đạn trúng tường (`sfxRicochet`), nổ pô (`sfxBackfire`). Test: `test/fx.js`.
 - **Hỏng từng phần** (`partDamage` trong `1-core.js`): `v.dmgZ = [trước, sau, trái, phải]` 0–1. Móp thân xe là mesh riêng `VM[k].dz[vùng]` (`crumpleGeo`), kính nứt `VM[k].crack` (`crackGeo`), đèn hỏng, cản rơi (`droppedParts`, vẽ bằng `IM.bumper`). Đầu xe hỏng thì giảm tốc độ (`applyTune`). Test: `test/cars.js`.
 - **Zombie ban đêm**: chỉ 19:00–5:00 (`isNightClock`). Zombie nhớ tiếng động (`heardT`, `hx`, `hy`) và đi tới đó khi chưa thấy ai. Test: `test/night.js`.
+- **Gia nhập băng** (`6f-hq.js`): `G.gang` là chỉ số trong `GANG_DEFS` (-1 là chưa vào băng), `G.ownLook` giữ bộ đồ cũ. Đàn em là đồng đội có `m.gang` và `m.capCol`. Nhóm cùng băng bắn với chủ đạn `'mate'` (không trúng người cùng băng, xem `gangRayTargets`/`gangMelee`), nhóm khác băng thấy người chơi trong 330 thì `gangProvoke`. Trụ sở có nhóm canh (`crew.hq`, không tính vào 2 nhóm ngoài phố). Test: `test/hq.js`.
+- **Phím đi bộ (người dùng đã chọn)**: Space/X nhảy, Shift trái/Alt trái chạy, Ctrl ngồi (bật/tắt, `toggleCrouch`, `P.crouch`; không giữ Ctrl vì Ctrl+W đóng tab), F/Enter lên xuống xe (E chỉ xuống xe khi đang lái), chuột trái/Num0 bắn, **chuột phải**/Num Del ngắm, Q/Num1 và E/Num3 nhìn trái/phải (`CAM.glance`, `CAM.gl`: chỉ xoay góc nhìn, hướng đi vẫn theo `CAM.yaw`), Num8/5 chúi/ngả, Num4/6 nghiêng (đang ngắm thì xoay `P.aimYaw`), Tab/cuộn chuột đổi vũ khí, Num + phanh tay. Phím Numpad đọc theo `e.code` trong `IN.codes` (không lẫn với phím số 1–5 hay mũi tên).
 - **Cầm súng** (`P.gunUp` 0–1 trong `combatUpdate`, `o.up` của `person()`, `raiseGun()` cho đồng đội/băng): đi thường thì súng chúc xuống, ngắm hoặc bắn mới giơ lên; phát bắn khi súng còn thấp được giữ lại (`P.fireQ`) tới khi `gunUp >= 0.7`. Laser ngắm chỉ hiện khi súng đã giơ.
 - **Cướp xe** (`startJack`, `jackUpdate`, `P.jack` trong `2-game.js`): `tryAction` với xe có người lái mở một cảnh ngắn (đi tới cửa, lôi tài xế ra, quăng xuống, ngồi vào), xe bị giữ đứng yên bằng `v.jacked`. `enterCar(v)` vẫn lên xe ngay (test dùng hàm này).
 - **Nhịp game** (`PACE`, `paceK()` trong `4-ui.js`, nút NHỊP GAME, lưu `pkn-pace`): vòng lặp nhân `dt` của `update()` với 0,72 / 0,85 / 1. Test gọi `update()` trực tiếp nên không bị ảnh hưởng.

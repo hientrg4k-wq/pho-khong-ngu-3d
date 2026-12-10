@@ -165,7 +165,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#zover,#nogl,#garage{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#zover,#nogl,#garage,#hqScreen,#saveScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #zover{background:rgba(4,12,6,.6)}
 #zover .who,#zover .stats b{color:var(--zom)}
 #zoBest{font-weight:600}
@@ -179,6 +179,14 @@ button{font:inherit;color:inherit}
 .menu{display:grid;gap:10px}
 body:not(.zmode) #bBar{display:none}
 #garage{background:rgba(6,8,16,.55)}
+#hqScreen p{margin:0;line-height:1.45}
+#saveScreen{z-index:40}#saveScreen p{margin:0;line-height:1.4}
+#slotList{display:grid;gap:8px}
+.slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass)}
+.slotrow p{font-size:13px}
+.slotrow .btn{padding:10px 16px;font-size:12px}
+.slotrow .btn[disabled]{opacity:.4;cursor:default}
+#hqScreen button[disabled]{opacity:.45;cursor:default}
 #garage p{margin:0}
 .gsec{display:grid;gap:8px}
 .gsec h3{font:400 12px/1.2 var(--font-sign);color:var(--amber);letter-spacing:.06em;margin:6px 0 0}

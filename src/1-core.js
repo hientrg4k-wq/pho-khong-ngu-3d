@@ -1079,7 +1079,7 @@ function flipStep(v, dt) {
   f.r = f.to * (1 - (1 - u) * (1 - u));
   if (u >= 1) {
     f.done = true;
-    if (f.to < 4) { v.upside = true; v.upT = 0; damageVehicle(v, v.hp * 0.4, null); if (v.driver === 'ai') ejectDriver(v, true); if (v.driver === 'player') toast('Xe nằm ngửa! Chui ra ngay (E) trước khi cháy'); }
+    if (f.to < 4) { v.upside = true; v.upT = 0; damageVehicle(v, v.hp * 0.4, null); if (v.driver === 'ai') ejectDriver(v, true); if (v.driver === 'player') toast('Xe nằm ngửa! Chui ra ngay (F) trước khi cháy'); }
     else { v.flip = null; damageVehicle(v, 15, null); }
   }
 }

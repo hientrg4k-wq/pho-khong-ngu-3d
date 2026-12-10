@@ -79,7 +79,7 @@ function armoryPlayer(dt) {
   if (P.ammo.sword <= 0) { P.ammo.sword = Infinity; got = true; }
   if (!got) { A.cd = 3; return; }
   if (!isGun(P.weapon)) equipBest();
-  toast(A.name + ' · nạp đầy đạn' + (IN.touch ? '' : ' · Q để đổi vũ khí')); sfxCock();
+  toast(A.name + ' · nạp đầy đạn' + (IN.touch ? '' : ' · Tab để đổi vũ khí')); sfxCock();
 }
 
 /* ---------- making allies ---------- */
@@ -129,6 +129,7 @@ function recruitCandidate() {
 }
 function teamAction() {
   if (!P.active || G.over || G.state !== 'play') return;
+  const H = hqNear(); if (H) { openHQ(H); return; }
   const c = recruitCandidate();
   if (c && mates.length >= MATE_MAX) { toast('Đội đã đủ ' + MATE_MAX + ' người'); return; }
   if (c) { recruit(c); return; }
@@ -242,7 +243,7 @@ function allyFight(e, dt) {
   const t = e.tgt;
   if (!t || t.state === 'dead' || t.state === 'down' || t.gone || (t === P && !playerTargetable())) { e.tgt = null; e.thinkT = 0; e.vx *= 0.8; e.vy *= 0.8; return; }
   const w = e.weapon === 'fist' ? ALLY_FIST : WEAP[e.weapon], d = dist(e.x, e.y, t.x, t.y), ang = Math.atan2(t.y - e.y, t.x - e.x);
-  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? 'gang' : e.kind === 'police' ? 'cop' : 'ally';
+  const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : 'ally';
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
@@ -486,7 +487,7 @@ function alliesUpdate(dt) {
 }
 // the team is saved with the game and walks in again on the next visit
 function mateSaveData() {
-  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max }));
+  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 ? m.gang : -1 }));
 }
 function matesRestore(list) {
   if (!Array.isArray(list)) return;
@@ -495,6 +496,8 @@ function matesRestore(list) {
     const s = freeSpotNear(P.x, P.y, 30, 80, false) || { x: P.x + 20, y: P.y };
     const m = makeAlly('mate', s.x, s.y, d.look, { name: d.name.slice(0, 20), trait: TRAITS[d.trait] ? d.trait : 'xathu', mil: !!d.mil, spd: d.mil ? 118 : 132, max: d.max > 0 && d.max <= 200 ? d.max : 100 });
     if (m.mil) { m.inf = true; }
+    if (typeof d.cap === 'string') m.capCol = d.cap;
+    if (d.gang >= 0 && d.gang < GANG_DEFS.length) m.gang = d.gang;
     m.hp = clamp(+d.hp || m.max, 1, m.max);
     for (const k in d.ammo || {}) if (isGun(k) && d.ammo[k] > 0) m.ammo[k] = Math.min(d.ammo[k] | 0, WEAP[k].pick * 6);
     m.weapon = WEAP[d.weapon] && (WEAP[d.weapon].melee || m.inf || m.ammo[d.weapon] > 0) ? d.weapon : 'fist';
@@ -532,6 +535,7 @@ function drawAllies3() {
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     if (e.mil) o.helmet = '#4f5d35';
+    if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);

@@ -66,6 +66,7 @@ function gangFoes(e) {
     if (c.clash) for (const r of raiders) if (r.state !== 'down' && r.clash === c) out.push(r);
     // officers on foot chasing the player come close: the gang opens fire on them too
     for (const o of cops) if (o.state !== 'down' && (c.clash || dist(o.x, o.y, e.x, e.y) < 260)) out.push(o);
+    hqFoesFor(e, out);
     if (c.hate > 0) {
       if (playerTargetable()) out.push(P);
       for (const m of mates) if (m.state !== 'down' && !m.inCar) out.push(m);
@@ -110,7 +111,9 @@ function gangMove(e, dt) {
 // bullets: gang members are hit by everyone but their own; raiders by the gang and the player;
 // teammates and soldiers by the gang
 function gangRayTargets(owner, test) {
-  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down') test('ally', e, e.x, e.y, 7);
+  // a friendly crew's shots (owner 'mate') pass its own members; a rival's shots can hit them
+  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !(owner === 'mate' && friendlyCrew(e.crew))) test('ally', e, e.x, e.y, 7);
+  if (owner === 'gang') for (const e of gangers) if (e.state !== 'down' && friendlyCrew(e.crew)) test('ally', e, e.x, e.y, 7);
   if (owner === 'gang' || owner === 'player') for (const e of raiders) if (e.state !== 'down') test('ally', e, e.x, e.y, 7);
   if (owner === 'gang') for (const list of [mates, soldiers]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0)) test('ally', e, e.x, e.y, 7);
 }
@@ -124,7 +127,7 @@ function gangHurt(e, dmg, dx, dy, owner) {
 function gangMelee(owner, inArc, ca, sa, w) {
   let hit = false;
   const me = owner === 'player' || owner === 'mate';
-  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.7, ca, sa, owner); hit = true; }
+  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !(owner === 'mate' && friendlyCrew(e.crew)) && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.7, ca, sa, owner); hit = true; }
   if (me) for (const e of raiders) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.6, ca, sa, owner); hit = true; }
   if (owner === 'gang') {
     if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.5); hit = true; }
@@ -168,12 +171,13 @@ function raidUpdate(crew) {
 /* ---------- per-frame update ---------- */
 function gangsUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
+  hqUpdate(dt);
   // crews come and go around the camera: two in the city, one on zombie night
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(18, 35);
     const want = ZG.on ? 1 : 2;
-    if (GANG.crews.length < want) {
+    if (GANG.crews.filter(c => !c.hq).length < want) {
       const s = freeSpotNear(cam.x, cam.y, 450, 850, true);
       if (s && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000) spawnCrew(s.x, s.y, GANG_DEFS[GANG.n % GANG_DEFS.length]);
     }
@@ -198,7 +202,8 @@ function gangsUpdate(dt) {
     if (live.length && c.hate <= 0 && playerTargetable()) {
       let near = null, nd = 1e9;
       for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < nd) { nd = d; near = e; } }
-      if (nd < 45 && (c.look += dt) > 2.5) { c.look = -6; say(near, 'gangLook', true); }
+      if (nd < 45 && (c.look += dt) > 2.5) { c.look = -6; say(near, friendlyCrew(c) ? 'hqHi' : 'gangLook', true); }
+      if (friendlyCrew(c)) continue;
       let aimed = false;
       if (aimAt) for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < 220 && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < 0.12 + 10 / d) aimed = true; }
       if (aimed) { if (c.warn <= 0) say(near, 'gangWarn', true); c.warn += dt; if (c.warn > 1.3) gangProvoke(c); } else c.warn = Math.max(0, c.warn - dt);
@@ -248,6 +253,7 @@ function drawGangs3() {
   }
 }
 function drawGangTags(c) {
+  drawHQTags(c);
   for (const crew of GANG.crews) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);

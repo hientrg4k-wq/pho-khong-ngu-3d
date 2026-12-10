@@ -15,7 +15,7 @@ function clockFromWall(ms) {
   for (const [start, len, sp] of segs) { const d = len / sp; if (t < d) return (start + t * sp) % 1440; t -= d; }
   return 20 * 60;
 }
-const G = { state: 'title', mode: null, garage: [], t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, cloud: 0, fog: 0, wind: 0, gust: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
+const G = { state: 'title', mode: null, garage: [], gang: -1, ownLook: null, t: 0, clock: 21 * 60, clockLock: null, rain: 0, wet: 0, cloud: 0, fog: 0, wind: 0, gust: 0, rainLock: null, flash: 0, boltT: 10, thunderT: 0, money: 200000, dispMoney: 200000, stars: 0, seenT: 0, crimeCD: 0, bustT: 0, mission: null, lixi: new Set(), done: 0, waypoint: null, gps: null, gpsT: 0, gpsTarget: null, over: null, overT: 0, spawnT: 0, attract: null, attractT: 0, tut: 0, tutT: 0, heli: null, saveT: 0 };
 const P = { x: 0, y: 0, a: 0, vx: 0, vy: 0, hp: 100, nitro: 1, boostOn: false, car: null, downT: 0, phase: 0, active: false, lastCar: null, hurtT: 0, look: { shirt: '#d7263d', pants: '#1d2533', skin: '#e2b48c', hair: '#141110', hat: false } };
 const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 // graphics level: picked automatically from the GPU (3a-gl.js), or by the player in the pause menu.
@@ -281,13 +281,21 @@ function joyDrive(v, jx, jy, mag, dt) {
 function playerFoot(dt, c) {
   // jumping: a short hop (X / NHẢY); up in the air cars pass under and bites miss
   if (P.z > 0 || P.vz > 0) { P.vz -= 600 * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
-  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = 145; P.z = 0.01; sfxJump(); }
+  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = 145; P.z = 0.01; P.crouch = false; sfxJump(); }
+  // leaning (Num8/5 forward/back, Num4/6 sideways) and glancing aside (Q/E): eased so they look smooth
+  const kl = 1 - Math.exp(-dt * 10);
+  P.leanP += ((c.leanF ? 0.32 : c.leanB ? -0.22 : 0) - P.leanP) * kl;
+  P.leanR += ((c.leanR ? 0.26 : c.leanL ? -0.26 : 0) - P.leanR) * kl;
+  CAM.glance = c.lookL ? -1 : c.lookR ? 1 : 0;
+  // with the gun up, Num4/6 turn it (and the character) like a turret
+  if (P.aiming && (c.leanL || c.leanR)) P.aimYaw = wrapAng(P.aimYaw + (c.leanR ? 1 : -1) * 1.6 * dt);
   P.jumpHeld = c.jump;
   if (P.downT > 0) { P.downT -= dt; const f = Math.exp(-4 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; footCollide(); return; }
   let mx = 0, my = 0, run = false;
   if (c.joy) { if (c.mag > 0.12) { const l = Math.hypot(c.jx, c.jy) || 1; mx = c.jx / l * c.mag; my = c.jy / l * c.mag; run = c.mag > 0.9; } }
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
-  const spd = run ? 138 : 76, k = Math.min(1, 12 * dt);
+  if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
+  const spd = P.crouch ? 34 : run ? 138 : 76, k = Math.min(1, 12 * dt);
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);
@@ -359,6 +367,8 @@ function tryAction() {
 }
 // carjacking as a short scene: walk to the driver's door, open it, drag the driver out and throw
 // them to the road, then get in (a scooter rider is simply shoved off). P.jack holds the scene.
+// Ctrl: sit down / stand up (a toggle, so Ctrl is never held while W is pressed: Ctrl+W closes the tab)
+function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; P.crouch = !P.crouch; }
 function startJack(v) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + 12;
   // the driver's door is on the left (the same side ejectDriver uses), unless a wall is there
@@ -1018,7 +1028,8 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData() })); } catch (e) { /* storage unavailable */ } }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData() }; }
+function save() { if (G.mode === 'zombie') return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */

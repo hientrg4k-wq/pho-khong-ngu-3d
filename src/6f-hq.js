@@ -1,0 +1,195 @@
+/* =====================================================================
+   Gang headquarters: each gang has an HQ on the map. Walk into its ring
+   and press G (touch: ĐỘI) to join for 50.000₫: the player wears the
+   gang's outfit and two đàn em (gang mates) follow. Crews of your own
+   gang are friendly and help in a fight; rival gangs attack on sight.
+   A member's HQ has services: heal + armor, ammo, hire another đàn em,
+   lie low from the police (up to 3 stars), leave the gang.
+   ===================================================================== */
+const HQ_JOIN = 50000, HQ_HEAL = 10000, HQ_AMMO = 15000, HQ_HIRE = 20000, HQ_HIDE = 30000;
+const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B']].map(([i, j, side], k) => {
+  const L = regAt(i, j).loop, mx = (L.x0 + L.x1) / 2;
+  return { def: GANG_DEFS[k], idx: k, x: mx, y: side === 'T' ? L.y0 : L.y1, r: 40 };
+});
+const HQ_SAY = {
+  hqHi: ['Chào đại ca!', 'Anh em mình đây!', 'Có việc gì cứ gọi!'],
+  hqFoe: ['Người của băng khác kìa!', 'Dám vào khu bọn tao à?', 'Xử nó!'],
+  hqJoin: ['Có em đây đại ca!', 'Đi đâu em theo đó!'],
+};
+Object.assign(SAY, HQ_SAY);
+const HQ = { open: null, foeSaid: 0 };
+function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : null; }
+const friendlyCrew = c => !!c && !!myGang() && c.def === myGang();
+const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
+
+/* ---------- at the HQ ---------- */
+function hqNear() {
+  if (G.mode === 'zombie' || !P.active || P.car || P.downT > 0) return null;
+  for (const H of GANG_HQ) if (dist(P.x, P.y, H.x, H.y) < H.r) return H;
+  return null;
+}
+function openHQ(H) {
+  HQ.open = H; G.state = 'hq'; releaseInputs(); showScreen('hqScreen', true); hqRender();
+  if (!IN.touch) document.getElementById('hqLeave').focus();
+}
+function closeHQ() {
+  if (G.state !== 'hq') return;
+  HQ.open = null; showScreen('hqScreen', false); G.state = 'play'; sfxClick(); relock();
+}
+function hqRender() {
+  const H = HQ.open; if (!H) return;
+  const el = id => document.getElementById(id), member = G.gang === H.idx;
+  el('hqName').textContent = 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase();
+  el('hqName').style.color = H.def.tag;
+  el('hqInfo').textContent = member
+    ? 'Anh là người của băng ' + H.def.name + '. Đàn em: ' + mates.filter(m => m.gang === H.idx).length + ' · Tiền: ' + fmtMoney(G.money)
+    : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
+      + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.';
+  el('hqJoin').hidden = member;
+  el('hqJoin').textContent = (myGang() ? 'ĐỔI SANG BĂNG NÀY' : 'GIA NHẬP BĂNG') + ' · ' + fmtMoney(HQ_JOIN);
+  for (const id of ['hqHeal', 'hqAmmo', 'hqHire', 'hqHide', 'hqQuit']) el(id).hidden = !member;
+  el('hqHeal').textContent = 'HỒI MÁU + ÁO GIÁP · ' + fmtMoney(HQ_HEAL);
+  el('hqAmmo').textContent = 'LẤY ĐẠN CHO SÚNG ĐANG CÓ · ' + fmtMoney(HQ_AMMO);
+  el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+  el('hqHire').disabled = mates.length >= MATE_MAX;
+  el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(HQ_HIDE);
+  el('hqHide').disabled = G.stars === 0 || G.stars > 3;
+}
+function gangLookFor(idx) { const d = GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
+// a đàn em: a teammate in the gang's outfit and cap, armed
+function hireGangMate(idx) {
+  if (mates.length >= MATE_MAX) return null;
+  const used = mates.map(m => m.name), names = MATE_NAMES.filter(n => !used.includes(n));
+  const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
+  const m = makeAlly('mate', s.x, s.y, gangLook(GANG_DEFS[idx]), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: GANG_DEFS[idx].cap });
+  allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
+  m.slot = mates.length; mates.push(m); say(m, 'hqJoin', true);
+  return m;
+}
+function leaveGang() {
+  if (G.gang < 0) return;
+  const old = G.gang;
+  for (const m of mates) if (m.gang === old && m.state !== 'down') { m.state = 'leave'; m.kind = 'leaver'; soldiers.push(Object.assign(m, { removeT: 0 })); }
+  for (let k = mates.length - 1; k >= 0; k--) if (mates[k].gang === old) mates.splice(k, 1);
+  mates.forEach((m, i) => { m.slot = i; });
+  G.gang = -1; if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
+}
+function joinGang(H) {
+  if (G.money < HQ_JOIN) { toast('Không đủ tiền · cần ' + fmtMoney(HQ_JOIN)); sfxFail(); return; }
+  leaveGang();
+  G.money -= HQ_JOIN; G.gang = H.idx;
+  G.ownLook = P.look; P.look = gangLookFor(H.idx);
+  for (const c of GANG.crews) if (c.def === H.def) c.hate = 0;
+  let n = 0; for (let k = 0; k < 2; k++) if (hireGangMate(H.idx)) n++;
+  fadeFlash(); sfxPickup();
+  toast('Anh đã vào băng ' + H.def.name + (n ? ' · ' + n + ' đàn em đi theo' : ' · đội đã đủ người, chưa có đàn em'), 3.5);
+  toast('Băng khác gặp anh là đánh · anh em trong băng sẽ giúp', 3.5);
+  save(); hqRender();
+}
+document.getElementById('hqJoin').addEventListener('click', () => { if (HQ.open) joinGang(HQ.open); });
+document.getElementById('hqHeal').addEventListener('click', () => {
+  if (P.hp >= 100 && P.armor >= 60) { toast('Anh đang khỏe, không cần hồi'); return; }
+  if (!pay(HQ_HEAL)) return;
+  P.hp = 100; P.armor = Math.max(P.armor || 0, 60);
+  for (const m of mates) if (m.state !== 'down') m.hp = m.max;
+  sfxPickup(); toast('Đã hồi máu, mặc áo giáp · đàn em cũng được băng bó'); hqRender();
+});
+document.getElementById('hqAmmo').addEventListener('click', () => {
+  if (!pay(HQ_AMMO)) return;
+  let any = false;
+  for (const k of GUNS) if (P.ammo[k] > 0) { P.ammo[k] += WEAP[k].pick * 2; any = true; }
+  if (!any) { P.ammo.pistol = (P.ammo.pistol || 0) + WEAP.pistol.pick * 3; if (P.weapon === 'fist') P.weapon = 'pistol'; }
+  for (const m of mates) if (!m.inf && !WEAP[m.weapon].melee) m.ammo[m.weapon] = (m.ammo[m.weapon] || 0) + WEAP[m.weapon].pick * 2;
+  sfxCock(); toast(any ? 'Đã nạp thêm đạn cho mọi khẩu súng' : 'Được cấp một khẩu súng lục và đạn'); hqRender();
+});
+document.getElementById('hqHire').addEventListener('click', () => {
+  if (mates.length >= MATE_MAX || G.gang < 0) return;
+  if (!pay(HQ_HIRE)) return;
+  const m = hireGangMate(G.gang); if (m) toast(m.name + ' vào đội · ' + mates.length + '/' + MATE_MAX);
+  save(); hqRender();
+});
+document.getElementById('hqHide').addEventListener('click', () => {
+  if (G.stars === 0 || G.stars > 3) return;
+  if (!pay(HQ_HIDE)) return;
+  setStars(0); fadeFlash(); toast('Anh em giấu anh trong trụ sở · cảnh sát mất dấu'); hqRender();
+});
+document.getElementById('hqQuit').addEventListener('click', () => {
+  const name = myGang() ? myGang().name : '';
+  leaveGang(); save(); sfxClick(); toast('Anh đã rời băng ' + name); hqRender();
+});
+document.getElementById('hqLeave').addEventListener('click', closeHQ);
+
+/* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
+function hqUpdate(dt) {
+  if (G.mode === 'zombie' || G.state === 'title' || !P.active) return;
+  // a few members stand guard at an HQ the camera is near
+  for (const H of GANG_HQ) {
+    if (dist(cam.x, cam.y, H.x, H.y) > 750) continue;
+    if (GANG.crews.some(c => c.hq === H)) continue;
+    const s = freeSpotNear(H.x, H.y, 20, 50, false) || { x: H.x, y: H.y - 30 };
+    const c = spawnCrew(s.x, s.y, H.def); c.hq = H; c.moveT = 1e9;
+  }
+  if (HQ.foeSaid > 0) HQ.foeSaid -= dt;
+  if (!myGang() || !playerTargetable()) return;
+  // rival crews attack on sight
+  for (const c of GANG.crews) {
+    if (!rivalCrew(c) || c.hate > 0) continue;
+    for (const e of gangAlive(c.members)) {
+      if (dist(e.x, e.y, P.x, P.y) > 330 || !hasLOS(e.x, e.y, P.x, P.y)) continue;
+      say(e, 'hqFoe', true); gangProvoke(c);
+      if (HQ.foeSaid <= 0) { HQ.foeSaid = 20; toast('Băng ' + c.def.name + ' nhận ra anh là người của ' + myGang().name + '!', 3); }
+      break;
+    }
+  }
+}
+// rival gangers a friendly crew fights for the player
+function hqFoesFor(e, out) {
+  if (!friendlyCrew(e.crew)) {
+    // a rival crew that is after the player also goes for the player's gang
+    if (e.crew && e.crew.hate > 0 && myGang()) for (const g of gangers) if (g.state !== 'down' && friendlyCrew(g.crew)) out.push(g);
+    return;
+  }
+  for (const g of gangers) if (g.state !== 'down' && g.crew && g.crew.hate > 0 && rivalCrew(g.crew)) out.push(g);
+}
+
+/* ---------- drawing: a ring and a star in the gang's colour, the name above ---------- */
+function drawHQ3() {
+  if (G.mode === 'zombie') return;
+  const t = G.t;
+  for (const H of GANG_HQ) {
+    if (!inView(H.x, H.y, 80)) continue;
+    const c = rgb01(H.def.tag), k = (t * 0.8) % 1, mine = G.gang === H.idx;
+    qPush(QB.decA, H.x, 0.8, H.y, 0, H.r * 2.2, H.r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], mine ? 0.95 : 0.75);
+    qPush(QB.decA, H.x, 0.85, H.y, 0, H.r * 2.2 * (1 + k * 0.5), H.r * 2.2 * (1 + k * 0.5), ...atCell(AT.thin), c[0], c[1], c[2], 0.45 * (1 - k));
+    qPush(QB.billA, H.x, 36 + Math.sin(t * 2.5) * 1.5, H.y, 10, ...atCell(AT.star), t * 0.6, 1, c[0], c[1], c[2], 0.95);
+  }
+}
+function drawHQTags(c) {
+  if (G.mode === 'zombie') return;
+  for (const H of GANG_HQ) {
+    if (!inView(H.x, H.y, 40)) continue;
+    const p = project(H.x, 48, H.y, _pp); if (!p || p.w > 1400) continue;
+    tagPill((G.gang === H.idx ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), p.x, p.y, H.def.tag, false);
+  }
+}
+// map icon: a shield in the gang's colour (a star inside when it is the player's gang)
+function hqIcon(c, x, y, s, H) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = H.def.shirt === '#17171c' ? '#2a2a33' : H.def.shirt; c.strokeStyle = H.def.tag; c.lineWidth = 2.2;
+  c.beginPath(); c.moveTo(-8, -9); c.lineTo(8, -9); c.lineTo(8, 1); c.quadraticCurveTo(8, 7, 0, 10); c.quadraticCurveTo(-8, 7, -8, 1); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = H.def.tag;
+  if (G.gang === H.idx) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); }
+  else { c.font = '700 9px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('B', 0, 0); }
+  c.restore();
+}
+
+/* ---------- saving ---------- */
+function hqSaveData() { return { g: G.gang, look: G.ownLook || null }; }
+function hqRestore(d) {
+  if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
+  G.gang = -1;
+  if (!d || !(d.g >= 0 && d.g < GANG_DEFS.length)) return;
+  G.gang = d.g;
+  if (d.look && typeof d.look.shirt === 'string') P.look = d.look;
+  G.ownLook = P.look; P.look = gangLookFor(d.g);
+}

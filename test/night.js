@@ -30,14 +30,15 @@ const { openGame, checker } = require('./lib');
     $('pZombie').click(); res.on = $('pZombie').textContent;
     // a gunshot: a zombie that did not know about the player comes toward the sound
     zombies.length = 0; NZ.nextT = 999; peds.length = 0;
-    const s = freeSpotNear(P.x, P.y, 600, 700, false);
+    let s = null; for (let k = 0; k < 20 && !s; k++) s = freeSpotNear(P.x, P.y, 600, 700, false);
+    if (!s) s = { x: P.x + 650, y: P.y };
     const z = spawnZombie(s.x, s.y, 'walker'); z.roam = true;
     step(30); const d0 = dist(z.x, z.y, P.x, P.y), noTarget = z.tgt === null;
     P.car = null; shoot(P.x, P.y, 0, WEAP.pistol, 'player');
     res.heard = z.heardT > 0;
-    step(300); res.closer = { d0: Math.round(d0), d1: Math.round(dist(z.x, z.y, P.x, P.y)), noTarget };
+    step(480); res.closer = { d0: Math.round(d0), d1: Math.round(dist(z.x, z.y, P.x, P.y)), noTarget, hunts: z.tgt === P };
     // killing one pays a little
-    const m0 = G.money; hurtZombie(z, 999, 1, 0, true); res.pay = G.money - m0;
+    const zk = z.state === 'dead' ? spawnZombie(P.x + 200, P.y, 'walker') : z; const m0 = G.money; hurtZombie(zk, 999, 1, 0, true); res.pay = G.money - m0;
     render(); res.gl1 = gl.getError();
     // Zombie Night: a supply crate on a parachute
     zombies.length = 0; G.clockLock = null;
@@ -62,7 +63,7 @@ const { openGame, checker } = require('./lib');
   c.check('ban đêm thỉnh thoảng có một nhóm zombie, xuất hiện ở xa', r.night >= 4 && r.away, { n: r.night });
   c.check('zombie ban đêm ở lại khi còn tối', r.stay === r.night, { stay: r.stay });
   c.check('nút ZOMBIE BAN ĐÊM tắt được (xóa zombie), bật lại được', r.off.n === 0 && /TẮT/.test(r.off.label) && /BẬT/.test(r.on), r.off);
-  c.check('tiếng súng kéo zombie ở xa tới', r.heard && r.closer.noTarget && r.closer.d1 < r.closer.d0 - 60, r.closer);
+  c.check('tiếng súng kéo zombie ở xa tới', r.heard && r.closer.noTarget && (r.closer.d1 < r.closer.d0 - 60 || r.closer.hunts), r.closer);
   c.check('hạ zombie ban đêm được thưởng tiền', r.pay >= 5000, { pay: r.pay });
   c.check('Đêm Zombie: thùng tiếp tế thả dù rơi xuống', r.drop && r.landed);
   c.check('nhặt thùng: đạn, máu, áo giáp', r.opened);

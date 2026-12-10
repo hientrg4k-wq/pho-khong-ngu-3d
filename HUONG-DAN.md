@@ -24,10 +24,17 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **W A S D** hoặc **phím mũi tên** | Đi bộ hoặc lái xe |
 | **Rê chuột** | Nhìn xung quanh. Bấm vào màn hình một lần để khóa chuột trước |
 | **Giữ chuột trái và kéo** | Cũng là nhìn xung quanh (khi chuột chưa bị khóa) |
-| **SHIFT** | Chạy nhanh khi đi bộ |
-| **X** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
+| **SHIFT trái** hoặc **ALT trái** | Chạy nhanh khi đi bộ |
+| **CTRL** (trái hoặc phải) | Ngồi xuống, bấm lại để đứng dậy. Ngồi thì đi chậm và bắn chính xác hơn |
+| **SPACE** hoặc **X** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
+| **Q** hoặc **Num 1** | Giữ để nhìn sang trái |
+| **E** hoặc **Num 3** | Giữ để nhìn sang phải |
+| **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
+| **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay nòng súng sang trái / phải |
 | **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
-| **E** (hoặc F) | Lên xe, xuống xe, cướp xe. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
+| **F** hoặc **ENTER** | Lên xe, xuống xe, cướp xe. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
+
+Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ Ctrl mà bấm W thì trình duyệt sẽ đóng tab game.
 
 ### Lái xe
 
@@ -35,22 +42,22 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | --- | --- |
 | **W / S** | Ga / phanh và lùi |
 | **A / D** | Rẽ trái / phải |
-| **SPACE** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
+| **SPACE** hoặc **Num +** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
 | **SHIFT** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
 | **H** | Bóp còi |
 | **R** | Đổi đài radio |
-| **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
+| **F**, **ENTER** hoặc **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 
 ### Đánh nhau
 
 | Phím | Tác dụng |
 | --- | --- |
-| **Chuột trái** hoặc **SPACE** (khi đi bộ) | Bắn, chém, đâm hoặc đấm |
+| **Chuột trái** hoặc **Num 0** | Bắn, chém, đâm hoặc đấm |
 | **Bấm nhanh chuột trái** | Bắn 1 viên |
 | **Giữ yên chuột trái** | Bắn liên tục |
-| **Giữ chuột phải** | Ngắm sát vai. Lúc này rê chuột sẽ xoay nhân vật |
-| **Q** hoặc **cuộn chuột** | Đổi vũ khí |
+| **Giữ chuột phải** hoặc **Num Del** | Ngắm sát vai. Lúc này rê chuột sẽ xoay nhân vật |
+| **Tab** hoặc **cuộn chuột** | Đổi vũ khí |
 
 Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ hiện khi súng đã giơ lên.
 
@@ -62,6 +69,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | --- | --- |
 | **G** khi đứng cạnh người đi đường | Rủ người đó làm đồng đội (tối đa 4 người) |
 | **G** khi đứng cạnh lính ở căn cứ | Gọi lính đi cùng |
+| **G** ở trụ sở băng đảng | Gia nhập băng, hoặc vào trụ sở dùng tiện ích |
 | **G** khi không đứng cạnh ai | Ra lệnh cả đội **đứng giữ chỗ** hoặc **đi theo** |
 
 ### Menu
@@ -96,7 +104,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 ## Kiếm tiền
 
-Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **E**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
+Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **E** / **F**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
 
 | Việc | Ai giao | Cách làm | Tiền công |
 | --- | --- | --- | --- |
@@ -218,6 +226,33 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
 - Đứng sát họ thì bị hỏi "Nhìn gì?". **Chĩa súng** vào họ thì bị cảnh cáo, chĩa lâu quá hoặc **bắn, đánh, tông xe** vào một người thì cả băng quay sang đánh anh (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
+
+## Gia nhập băng đảng
+
+Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của băng trên bản đồ, có vòng tròn và ngôi sao trên phố, vài người canh cửa). Đứng vào vòng tròn rồi bấm **G** (điện thoại: nút **ĐỘI**).
+
+- **Gia nhập** tốn 50.000₫. Anh mặc đồng phục của băng (cả mũ), và có **2 đàn em** đi theo đánh cùng (tính vào đội, tối đa 4 người).
+- Anh em cùng băng ngoài phố chào anh ("Chào đại ca!"), không nổi giận khi bị chĩa súng, và **bắn giúp** khi băng khác đánh anh.
+- **Băng khác** nhìn thấy anh là đánh ngay. Đó là cái giá của việc vào băng.
+- Tiện ích ở trụ sở của băng mình:
+
+| Nút | Giá | Tác dụng |
+| --- | --- | --- |
+| HỒI MÁU + ÁO GIÁP | 10.000₫ | Đầy máu, áo giáp, đàn em cũng được băng bó |
+| LẤY ĐẠN | 15.000₫ | Thêm đạn cho mọi khẩu súng (chưa có súng thì được cấp súng lục) |
+| THUÊ THÊM ĐÀN EM | 20.000₫ | Thêm một đàn em (đội tối đa 4 người) |
+| LÁNH MẶT CẢNH SÁT | 30.000₫ | Hết bị truy nã, nếu đang từ 3 sao trở xuống |
+| RỜI BĂNG | miễn phí | Mặc lại đồ cũ, đàn em về băng |
+
+- Vào băng khác thì phải rời băng cũ, đàn em cũ đi theo băng cũ.
+- Băng và đàn em được lưu cùng game.
+
+## Lưu game
+
+- Trong menu tạm dừng (**P**) có **LƯU GAME**: chọn 1 trong **5 ô lưu**. Mỗi ô ghi ngày giờ lưu, chỗ đứng, tiền, số việc đã xong và băng đảng. Lưu vào ô đã có sẽ ghi đè.
+- **TẢI GAME** (trong menu tạm dừng, hoặc nút **TẢI GAME ĐÃ LƯU** ở màn hình chính) để chơi tiếp từ một ô, đúng chỗ đã đứng lúc lưu.
+- Đang làm nhiệm vụ thì không lưu được.
+- Ngoài ra game vẫn **tự lưu** như trước (nút CHƠI TIẾP).
 
 ## Zombie ban đêm
 

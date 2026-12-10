@@ -68,7 +68,7 @@ const { openGame, checker } = require('./lib');
   r = await g.page.evaluate(() => {
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {};
-    ZG.breakT = 9999; ZG.toSpawn = 0; zombies.length = 0;
+    ZG.breakT = 9999; ZG.toSpawn = 0; zombies.length = 0; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
     const clear = R => { for (let k = peds.length - 1; k >= 0; k--) if (dist(peds[k].x, peds[k].y, P.x, P.y) < R) peds.splice(k, 1); for (let k = vehicles.length - 1; k >= 0; k--) if (dist(vehicles[k].x, vehicles[k].y, P.x, P.y) < R) removeVehicle(k); };
     clear(400);
     // a teammate with a rifle shoots a zombie walking up; the kill counts for the team

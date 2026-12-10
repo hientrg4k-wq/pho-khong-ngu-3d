@@ -601,6 +601,9 @@ function person(look, x, z, a, pose, phase, moving, o) {
   // crouching with hands over the head: hips drop and move back over the feet
   if (act === 'cower') { pitch = -0.35; y -= 2.4 * s; x -= Math.cos(a) * 5.4 * s; z -= Math.sin(a) * 5.4 * s; }
   else if (act === 'fist') pitch = -0.08;
+  // o.crouch: hips drop over bent knees; o.lean: [forward, sideways] tilt of the whole body
+  if (o.crouch && !lie) y -= 2.6 * s;
+  if (o.lean && !lie) { pitch -= o.lean[0]; roll += o.lean[1]; }
   else if (emo === 'sad' && pose === 'walk') pitch = -0.06;
   m34(_B, x, y, z, a, pitch, roll, s);
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
@@ -650,7 +653,8 @@ function person(look, x, z, a, pose, phase, moving, o) {
     else if (emo === 'scared' && moving) { armL = armL * 1.5 + 0.3; armR = armR * 1.5 + 0.3; elbL = elbR = 1.1; nod = 0.1; }
   }
   if (o.air) { legA = 0.75; kneeL = kneeR = 1.0; armL = armR = 0.5; yawL = yawR = 0.3; }
-  const legs = (pose === 'ride' || pose === 'pass' || o.air || act === 'cower');
+  else if (o.crouch && !lie) { const sw = moving ? Math.sin(phase) * 0.22 : 0; legA = 0.85; kneeL = 1.6 + sw; kneeR = 1.6 - sw; }
+  const legs = (pose === 'ride' || pose === 'pass' || o.air || act === 'cower' || (o.crouch && !lie));
   legL = legA; legR = legs ? legA : -legA;
   // a zombie walker drags one leg: short stiff steps on that side
   if (pose === 'zombie' && (o.zk || 'walker') === 'walker') { if ((o.zv || 0) & 2) { legL *= 0.45; kneeL = 0.08; } else { legR *= 0.45; kneeR = 0.08; } }
@@ -894,7 +898,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
