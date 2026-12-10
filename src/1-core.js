@@ -650,6 +650,8 @@ function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
 function vehStep(v, dt) {
   if (v.sleep || v.ghost) return;
+  if (v.driver === 'player' && !v.dead && !v.upside && !v.flip) { playerVehStep(v, dt); suspStep(v, dt); return; }
+  if (v.dst) v.dst.s = 'grip';
   const d = v.d;
   let ca = Math.cos(v.a), sa = Math.sin(v.a);
   let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
@@ -683,7 +685,191 @@ function vehStep(v, dt) {
   ca = Math.cos(v.a); sa = Math.sin(v.a);
   v.vx = ca * vf - sa * vl2; v.vy = sa * vf + ca * vl2;
   v.x += v.vx * dt; v.y += v.vy * dt;
-  v.vf = vf; v.speed = Math.hypot(v.vx, v.vy);
+  v.vf = vf; v.speed = Math.hypot(v.vx, v.vy); v.ay = vf * v.w;
+  suspStep(v, dt);
+}
+
+/* ---------- handling of the player's car ----------
+   Arcade "fake physics" with a small state machine, so the driver always feels in control
+   (not a real tyre model):
+   grip  — the car goes where the front wheels point, up to what the tyres can hold: past that
+           it runs wide (understeer). Weight moves with the suspension: braking loads the front
+           (turns in better), throttle loads the rear.
+   drift — the car slides at an angle the driver sets: the path turns at a rate the driver
+           sets too (steer in = tighter, counter-steer = wider and straightens up), throttle
+           holds the slide, lifting off ends it. Start it with the handbrake, a quick tap of
+           the brake while steering, or full throttle in a rear-drive car.
+   After a hard hit (spinT) the tyres hold little until the car settles.
+   Units: 10 units = 1 m, so 1 g = 98 units/s². */
+const G0 = 98;
+// cg: centre of gravity height; wf: weight on the front; drv: driven wheels; g: tyre grip (in g);
+// hz, z: suspension stiffness (bounce frequency) and damping; drift: how far it likes to slide
+const HD = {
+  moto: { cg: 7, wf: 0.48, drv: 'R', g: 2.3, hz: 2.6, z: 0.7, drift: 0.45 },
+  hatch: { cg: 5.4, wf: 0.62, drv: 'F', g: 2.2, hz: 1.8, z: 0.45, drift: 0.85 },
+  sedan: { cg: 5.6, wf: 0.57, drv: 'F', g: 2.15, hz: 1.5, z: 0.4, drift: 0.9 },
+  suv: { cg: 8, wf: 0.55, drv: 'A', g: 1.95, hz: 1.3, z: 0.38, drift: 0.75 },
+  taxi: { cg: 5.6, wf: 0.57, drv: 'F', g: 2.15, hz: 1.5, z: 0.4, drift: 0.9 },
+  police: { cg: 5, wf: 0.52, drv: 'R', g: 2.45, hz: 2, z: 0.5, drift: 1.05 },
+  sport: { cg: 4, wf: 0.43, drv: 'R', g: 2.7, hz: 2.4, z: 0.6, drift: 1.15 },
+  van: { cg: 9, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
+  bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
+};
+function hd(v) { return v._hd || (v._hd = HD[v.model] || HD[v.type] || HD.sedan); }
+// driving aids, picked in the pause menu (HỖ TRỢ LÁI): grip scale, largest slide angle, ABS
+// (brakes never lock), roll stability control, and whether an over-rotated slide spins out
+const ASSIST = {
+  easy: { name: 'DỄ', grip: 1.45, bmax: 0.62, abs: true, rsc: true, spin: false },
+  mid: { name: 'CÂN BẰNG', grip: 1.15, bmax: 0.85, abs: true, rsc: true, spin: false },
+  real: { name: 'THỰC TẾ', grip: 0.95, bmax: 1.25, abs: false, rsc: false, spin: true },
+};
+const ASSIST_ORDER = ['mid', 'real', 'easy'];
+const DRIVE = { pick: 'mid' };
+try { const a = localStorage.getItem('pkn-assist'); if (ASSIST[a]) DRIVE.pick = a; } catch (e) { /* storage unavailable */ }
+function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
+// what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
+const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
+function surfaceAt(x, y) {
+  if (x < LAND.x1) return roadDist(x, y) < 0 ? SURF.road : SURF.dirt;
+  if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
+  const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
+  return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;
+}
+function playerVehStep(v, dt) {
+  const d = v.d, h = hd(v), A = assist(), moto = v.type === 'moto';
+  const st = v.dst || (v.dst = { s: 'grip', t: 0, dir: 1, lift: 0, brT: 0, pw: 0, pts: 0, hit: false, tip: 0 });
+  st.t += dt;
+  let ca = Math.cos(v.a), sa = Math.sin(v.a);
+  let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
+  const thr = v.throttle, steer = v.steer, hb = v.hb;
+  const boost = v.boost && !v.dead, acc = boost ? d.acc * 1.9 : d.acc, vmax = boost ? d.max * 1.3 : d.max;
+  const surf = surfaceAt(v.x, v.y);
+  if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
+  v.surf = surf;
+  const tyre = surf.g * (1 - 0.2 * G.wet), aMax = h.g * A.grip * G0 * tyre;
+  // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
+  const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
+  const tipA = moto ? 1e9 : d.W * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
+  const sp = Math.hypot(v.vx, v.vy);
+  // the slide starts: handbrake, a short brake tap while steering, or power in a rear-drive car
+  if (st.s === 'grip' && v.spinT <= 0) {
+    let go = hb && Math.abs(steer) > 0.3 && sp > 110;
+    if (thr < -0.3 && vf > 140 && Math.abs(steer) > 0.5) st.brT += dt;
+    else { if (st.brT > 0 && st.brT < 0.45 && Math.abs(steer) > 0.5 && sp > 130) go = true; st.brT = 0; }
+    // power oversteer (rear-drive sports and police cars): full throttle at the grip limit for a moment
+    if (h.drift >= 1 && thr > 0.9 && Math.abs(steer) > 0.8 && sp > 130 && sp < vmax * 0.85 && Math.abs(vf * v.w) > aMax * 0.8 * rLoad) st.pw += dt; else st.pw = 0;
+    if (st.pw > 0.25) go = true;
+    if (go) { st.s = 'drift'; st.t = 0; st.pw = 0; st.dir = Math.sign(steer) || Math.sign(v.w) || 1; st.lift = 0; st.pts = 0; st.hit = false; }
+  }
+  let ay;
+  if (st.s === 'drift') {
+    const th = Math.atan2(v.vy, v.vx), into = steer * st.dir;
+    let beta = wrapAng(v.a - th);
+    const bmax = A.bmax * (moto ? 0.4 : Math.min(1.15, h.drift + 0.15));
+    let bT = (0.38 + 0.3 * Math.max(0, into) + 0.12 * Math.max(0, thr) - 0.55 * Math.max(0, -into) + (hb ? 0.15 : 0)) * h.drift;
+    if (A.spin && h.drv === 'R' && thr > 0.9 && into > 0.5) bT += 0.5;     // too much power: it keeps rotating
+    bT = st.dir * clamp(bT, 0.1, A.spin ? 2 : bmax);
+    beta += (bT - beta) * Math.min(1, (into < -0.4 ? 6 : 3.5) * dt);   // counter-steer straightens it quicker
+    // the path turns at a rate the driver sets, up to a little more than the grip would allow
+    const turnK = Math.max(0.06, 0.45 + 0.7 * Math.max(0, into) + 0.2 * Math.max(0, thr) - 0.55 * Math.max(0, -into));
+    let wPath = st.dir * turnK * Math.min(2.4, aMax * 0.95 / Math.max(sp, 60));
+    if (A.rsc && Math.abs(sp * wPath) > tipA * 0.9) wPath = Math.sign(wPath) * tipA * 0.9 / Math.max(sp, 1);
+    // the slide scrubs speed (more at a bigger angle); throttle keeps it going
+    let s2 = sp - sp * Math.abs(Math.sin(beta)) * 0.5 * dt;
+    if (thr > 0) s2 += acc * 0.62 * thr * dt * Math.max(0, 1 - s2 / vmax);
+    else if (thr < 0) s2 -= d.brake * 0.7 * -thr * dt;
+    if (hb) s2 -= 110 * dt;
+    s2 = Math.max(0, s2 - s2 * surf.drag * dt);
+    const th2 = th + wPath * dt, a2 = th2 + beta;
+    v.vx = Math.cos(th2) * s2; v.vy = Math.sin(th2) * s2;
+    v.w = wrapAng(a2 - v.a) / dt; v.a = a2;
+    ay = s2 * wPath;
+    st.pts += s2 * Math.abs(Math.sin(beta)) * dt * 0.1;
+    // the slide ends: lifting off, counter-steering it straight, too slow, or (THỰC TẾ) spinning out
+    st.lift = thr > 0.05 || hb ? 0 : st.lift + dt;
+    const spun = A.spin && Math.abs(beta) > 1.35;
+    if (st.lift > 0.3 || (into < -0.4 && Math.abs(beta) < 0.14) || s2 < 75 || st.hit || spun) {
+      if (spun) { v.spinT = 0.9; toast('Xe xoay vòng!'); }
+      driftEnd(v, st, !st.hit && !spun);
+    }
+    vf = Math.cos(beta) * s2; vl = -Math.sin(beta) * s2;
+  } else {
+    // engine and brakes: the same numbers as before, so top speeds and times are unchanged
+    if (thr > 0) {
+      if (vf < -8) vf += d.brake * thr * dt;
+      else if (vf < vmax) vf = Math.min(vmax, vf + acc * thr * dt * (1 - 0.6 * Math.max(0, vf) / vmax));
+    } else if (thr < 0) {
+      if (vf > 8) vf -= d.brake * -thr * dt;
+      else if (vf > -d.max * 0.32) vf -= d.acc * 0.55 * -thr * dt;
+    } else { const c = 70 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
+    if (hb) { const c = 230 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
+    if (vf > vmax) vf -= (vf - vmax) * Math.min(1, 2 * dt);
+    vf -= vf * surf.drag * dt;
+    const spd = Math.abs(vf), wb = d.L * 0.6;
+    // steering: front wheel angle shrinks a little with speed; the yaw rate the wheels ask for,
+    // capped by what the front tyres hold (more with the nose loaded, less with locked brakes)
+    const lock = (moto ? 0.75 : 0.62) / (1 + spd / 420);
+    const wKin = vf * Math.tan(steer * lock) / wb;
+    let front = aMax * Math.sqrt(fLoad);
+    if (!A.abs && thr < -0.9 && vf > 100) front *= 0.45;     // no ABS: locked front wheels barely steer
+    let wLim = front / Math.max(spd, 40);
+    if (A.rsc && spd * wLim > tipA * 0.9) wLim = tipA * 0.9 / Math.max(spd, 1);   // stability control
+    let wT = clamp(wKin, -wLim, wLim);
+    if (!A.abs && Math.abs(wKin) > wLim * 1.6) wT *= 0.85;   // THỰC TẾ: too much lock scrubs the front
+    if (v.spinT > 0) { v.spinT -= dt; v.w += (wT * 0.3 - v.w) * Math.min(1, 1.6 * dt); }
+    else v.w += (wT - v.w) * Math.min(1, (moto ? 12 : 10) * dt);
+    v.a += v.w * dt;
+    // sideways sliding dies off as the rear tyres bite (softly just after a drift, so it does not snap)
+    let kLat = (moto ? 14 : 12) * rLoad * tyre;
+    if (hb) kLat = 1.7;
+    if (st.t < 0.4) kLat *= 0.4 + 1.5 * st.t;
+    if (v.spinT > 0) kLat *= 0.3;
+    vl *= Math.exp(-kLat * dt);
+    ca = Math.cos(v.a); sa = Math.sin(v.a);
+    v.vx = ca * vf - sa * vl; v.vy = sa * vf + ca * vl;
+    ay = vf * v.w;
+  }
+  // centre of gravity: a hard turn in a tall car lifts the inner wheels; without stability
+  // control (THỰC TẾ) it can roll over
+  const over = Math.abs(ay) / tipA;
+  v.tip = clamp((over - 0.85) / 0.25, 0, 1);
+  if (!A.rsc && over > 1) { st.tip += dt * (over - 0.95) * 5; if (st.tip > 1) { st.tip = 0; driftEnd(v, st, false); flipCar(v, ay > 0 ? -1 : 1, 1); } }
+  else st.tip = Math.max(0, st.tip - dt * 2);
+  v.x += v.vx * dt; v.y += v.vy * dt;
+  v.vf = vf; v.slip = Math.abs(vl); v.ay = ay; v.speed = Math.hypot(v.vx, v.vy);
+}
+function driftEnd(v, st, clean) {
+  if (st.s !== 'drift') return;
+  st.s = 'grip'; st.t = 0;
+  if (clean && st.pts > 30 && v.driver === 'player') {
+    const p = Math.round(st.pts);
+    P.nitro = Math.min(1, P.nitro + Math.min(0.4, p / 400));
+    P.driftBest = Math.max(P.driftBest || 0, p);
+    floatText(v.x, v.y, 'DRIFT +' + p, '#7fd6ff');
+  }
+  st.pts = 0;
+}
+// suspension: the body pitches, rolls and bounces on springs (visual, and the pitch moves the
+// player's grip between front and back). Moto: the lean into a turn.
+function suspStep(v, dt) {
+  const h = hd(v), s = v.sus || (v.sus = { p: 0, pv: 0, r: 0, rv: 0, y: 0, yv: 0, vf: v.vf || 0, odo: 0, nb: 0 });
+  const vf = v.vf || 0, ax = clamp((vf - s.vf) / Math.max(dt, 1e-4), -1500, 1500), ay = v.ay || 0; s.vf = vf;
+  v.odo = (v.odo || 0) + vf * dt;   // distance rolled: turns the wheels
+  const moto = v.type === 'moto', w = TAU * h.hz, z = h.z;
+  const pT = clamp(ax * h.cg * 1.5e-5, -0.09, 0.07);
+  const rT = moto ? clamp(Math.atan(ay / G0) * 0.55, -0.6, 0.6) : clamp(-ay * h.cg * 5e-5 - (v.tip || 0) * Math.sign(ay) * 0.1, -0.2, 0.2);
+  s.pv += (w * w * (pT - s.p) - 2 * z * w * s.pv) * dt; s.p += s.pv * dt;
+  s.rv += (w * w * (rT - s.r) - 2 * z * w * s.rv) * dt; s.r += s.rv * dt;
+  // bumps in the road: a small kick every few metres, bigger off the road and at speed
+  const sp = v.speed || 0;
+  s.odo += sp * dt;
+  if (s.odo > s.nb) {
+    const surf = v.surf || SURF.road, q = (hash3(s.nb | 0, v.id, 5) % 1000) / 1000 - 0.5;
+    s.nb = s.odo + 30 + (hash3(v.id, s.nb | 0, 9) % 60);
+    s.yv += q * surf.bump * Math.min(1, sp / 300) * 6; s.rv += q * surf.bump * Math.min(1, sp / 300) * 0.08;
+  }
+  s.yv += (w * w * (0 - s.y) - 2 * z * w * s.yv) * dt; s.y += s.yv * dt;
+  s.p = clamp(s.p, -0.15, 0.15); s.y = clamp(s.y, -1.5, 1.5);
 }
 function inertia(v) { return v.d.mass * (v.d.L * v.d.L + v.d.W * v.d.W) / 12; }
 function impulseStatic(v, px, py, nx, ny) {
@@ -792,6 +978,8 @@ function onVehicleImpact(v, impact, px, py, other) {
   if (dmg > 0) damageVehicle(v, dmg, other);
   if (impact > 130) sparks(px, py, Math.min(12, impact / 45));
   if (!other && v.driver === 'player') sfxCrash(impact, px, py);
+  if (v.sus) { const k = Math.min(1, impact / 400); v.sus.yv += 9 * k; v.sus.rv += (Math.random() - 0.5) * 2.4 * k; v.sus.pv += (Math.random() - 0.5) * 1.6 * k; }
+  if (v.dst && impact > 110) v.dst.hit = true;
   if (v.driver === 'player') {
     camShake(Math.min(14, impact / 30));
     missionImpact(impact);

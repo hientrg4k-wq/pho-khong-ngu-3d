@@ -992,7 +992,8 @@ function update(dt, rdt) {
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
   for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') aiUpdate(v, dt); }
-  const n = dt > 0.022 ? 2 : 1, h = dt / n;
+  // physics in equal small steps (at most 1/120 s), so the car handles the same at 60, 144 or 240 fps
+  const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n;
   for (let s = 0; s < n; s++) {
     for (let k = 0; k < vehicles.length; k++) vehStep(vehicles[k], h);
     collideVehicles();

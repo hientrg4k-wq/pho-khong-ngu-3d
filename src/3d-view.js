@@ -248,7 +248,7 @@ function shadowPass() {
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
     depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower);
   }
-  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); } else depthInst(m); }
+  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); }
   for (const key in PM) { if (key === 'gun' || key === 'blade') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
   for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
   gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -399,7 +399,7 @@ function render() {
   drawLit(CH3.glob.land, DETO);
   drawLit(CH3.glob.water, { water: true });
   // moving things
-  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
   for (const k in PM) { if (k === 'gun' || k === 'blade') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);

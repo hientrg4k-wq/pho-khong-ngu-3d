@@ -1,5 +1,6 @@
 // Driving test: nitro (faster, drains, refills), smooth keyboard steering, graphics levels and
-// denser traffic on the high level, and how long each game step takes while driving fast.
+// denser traffic on the high level, how long each game step takes while driving fast, and the
+// handling: drift state machine, driving aids, centre of gravity, suspension, wheels, fixed steps.
 // Run: npm run build && node test/drive.js
 const { openGame, checker } = require('./lib');
 
@@ -54,6 +55,66 @@ const { openGame, checker } = require('./lib');
   c.check('lái nhanh giữa đường đông: không có vị trí NaN', r.bad === 0);
   c.check('lái nhanh giữa đường đông: mỗi bước game nhanh', r.p99 < 8, { p50: +r.p50.toFixed(2), p99: +r.p99.toFixed(2), max: +r.max.toFixed(2) });
   c.check('WebGL không lỗi', r.glErr === 0);
+
+  // handling: drift state machine, driving aids, centre of gravity, suspension, wheels, fixed physics steps
+  const h = await g.page.evaluate(() => {
+    const out = {};
+    const step = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { update(dt, dt); updateCamera(dt); } };
+    const e = edges.filter(q => !q.land).sort((a, b) => dist(nodes[b.a].x, nodes[b.a].y, nodes[b.b].x, nodes[b.b].y) - dist(nodes[a.a].x, nodes[a.a].y, nodes[a.b].x, nodes[a.b].y))[0];
+    const A = nodes[e.a], B = nodes[e.b], ang = Math.atan2(B.y - A.y, B.x - A.x);
+    // walls off: these checks are about the tyres, not about hitting buildings
+    const qs = querySolids, qc = queryCircs; querySolids = () => []; queryCircs = () => [];
+    const fresh = (type, model) => {
+      for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k);
+      if (P.car) exitCar(true);
+      const v = makeVehicle(type, A.x + Math.cos(ang) * 60, A.y + Math.sin(ang) * 60, ang, { sleep: true, role: 'parked', model });
+      enterCar(v); IN.keys.clear(); return v;
+    };
+    const keys = (...k) => { IN.keys.clear(); for (const x of k) IN.keys.add(x); };
+    const beta = v => Math.abs(wrapAng(v.a - Math.atan2(v.vy, v.vx)));
+    // grip: at top speed the turn is limited by the tyres, more on DỄ than on THỰC TẾ
+    const turn = {};
+    for (const pick of ['easy', 'mid', 'real']) { DRIVE.pick = pick; const v = fresh('sport'); keys('w'); step(150); keys('w', 'd'); let w = 0; for (let i = 0; i < 60; i++) { step(1); w = Math.max(w, Math.abs(v.w)); } turn[pick] = +w.toFixed(2); }
+    out.turn = turn;
+    // handbrake drift: slides at an angle, counter-steering ends it, the points refill nitro
+    DRIVE.pick = 'mid';
+    let v = fresh('sport'); keys('w'); step(150); P.nitro = 0;
+    keys('w', 'd', ' '); step(10); keys('w', 'd'); step(50);
+    out.drift = { s: v.dst.s, beta: +beta(v).toFixed(2), pts: Math.round(v.dst.pts) };
+    keys('w', 'a'); let ended = -1; for (let i = 0; i < 120 && ended < 0; i++) { step(1); if (v.dst.s === 'grip') ended = i; }
+    step(30); out.drift.ended = ended; out.drift.after = +beta(v).toFixed(2); out.drift.nitro = +P.nitro.toFixed(2);
+    // brake tap while steering starts a drift in a front-drive sedan too
+    v = fresh('sedan', 'sedan'); keys('w'); step(150); keys('s', 'a'); step(12); keys('w', 'a'); step(20); out.tap = v.dst.s;
+    // THỰC TẾ: too much power in a rear-drive drift spins the car
+    DRIVE.pick = 'real'; v = fresh('sport'); keys('w'); step(150); keys('w', 'd', ' '); step(10); keys('w', 'd'); let spun = false; for (let i = 0; i < 150; i++) { step(1); if (v.spinT > 0) spun = true; } out.spin = spun;
+    // centre of gravity: a tall van thrown into a slide rolls over without stability control, not with it
+    const van = pick => { DRIVE.pick = pick; const v = fresh('van'); keys('w'); step(200); keys('w', 'd', ' '); step(8); keys('w', 'd'); let f = false, tip = 0; for (let i = 0; i < 150; i++) { step(1); tip = Math.max(tip, v.tip); if (v.flip || v.upside) f = true; } return { flip: f, tip: +tip.toFixed(2) }; };
+    out.vanReal = van('real'); out.vanMid = van('mid');
+    DRIVE.pick = 'mid';
+    // suspension: squats under power, dives under braking
+    v = fresh('sedan', 'sedan'); keys('w'); let sq = 0; for (let i = 0; i < 60; i++) { step(1); sq = Math.max(sq, v.sus.p); } keys('s'); let dv = 0; for (let i = 0; i < 40; i++) { step(1); dv = Math.min(dv, v.sus.p); }
+    out.sus = { squat: +sq.toFixed(3), dive: +dv.toFixed(3) };
+    // fixed physics steps: the same drive at 60 and at 144 frames a second ends in the same place
+    // (other traffic cleared every frame, so nothing gets in the way)
+    const solo = (n, dt) => { for (let i = 0; i < n; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); update(dt, dt); updateCamera(dt); } };
+    const run = fps => { const v = fresh('sedan', 'sedan'); keys('w'); solo(fps * 2, 1 / fps); keys('w', 'd'); solo(fps, 1 / fps); return [v.x, v.y, v.a]; };
+    const p60 = run(60), p144 = run(144);
+    out.fps = { gap: +Math.hypot(p60[0] - p144[0], p60[1] - p144[1]).toFixed(1), da: +Math.abs(wrapAng(p60[2] - p144[2])).toFixed(3) };
+    querySolids = qs; queryCircs = qc;
+    // wheels are drawn as their own meshes
+    IN.keys.clear(); render(); out.wheels = VM[P.car.model].wheel ? VM[P.car.model].wheel.count : -1;
+    return out;
+  });
+  c.check('bám đường: ở tốc độ cao cua bị giới hạn bởi lốp (DỄ > CÂN BẰNG > THỰC TẾ)', h.turn.easy > h.turn.mid && h.turn.mid > h.turn.real && h.turn.easy < 1.2, h.turn);
+  c.check('drift bằng phanh tay: xe trượt nghiêng, có điểm', h.drift.s === 'drift' && h.drift.beta > 0.35 && h.drift.pts > 10, h.drift);
+  c.check('drift: bẻ ngược lái thì thoát drift, xe thẳng lại, được nitro', h.drift.ended >= 0 && h.drift.after < 0.1 && h.drift.nitro > 0, h.drift);
+  c.check('drift: chạm phanh khi đang bẻ lái (xe dẫn động cầu trước)', h.tap === 'drift', { tap: h.tap });
+  c.check('THỰC TẾ: quá ga khi drift xe cầu sau thì xoay vòng', h.spin === true);
+  c.check('trọng tâm: xe 16 chỗ ôm cua gắt bị lật khi không có hỗ trợ', h.vanReal.flip && h.vanReal.tip > 0.5, h.vanReal);
+  c.check('trọng tâm: có hỗ trợ cân bằng thì không lật', !h.vanMid.flip, h.vanMid);
+  c.check('hệ thống treo: đạp ga xe ngóc lên, phanh xe chúi xuống', h.sus.squat > 0.01 && h.sus.dive < -0.02, h.sus);
+  c.check('bước vật lý cố định: 60 và 144 khung hình/giây chạy giống nhau', h.fps.gap < 6 && h.fps.da < 0.03, h.fps);
+  c.check('bánh xe vẽ riêng (quay, bẻ lái)', h.wheels >= 4, { wheels: h.wheels });
   await g.browser.close();
   c.done(g.errors);
 })().catch(e => { console.error(e); process.exitCode = 1; });

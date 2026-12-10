@@ -31,6 +31,10 @@ function wheel2(g, cx, cy, cz, r, w, seg, tire, rim) {
     }
   }
 }
+// car wheels are separate meshes (they spin, steer and stay on the road while the body moves
+// on its springs): while WHL is a list the builders record each wheel there instead
+let WHL = null;
+function carWheel(T, cx, cy, cz, r, w, seg, tire, rim) { if (WHL) WHL.push({ x: cx, y: cy, z: cz, r, w }); else wheel2(T, cx, cy, cz, r, w, seg, tire, rim); }
 // both sides of the car: f(s) with s = -1 (left) and +1 (right); box() wants z0 < z1
 const zr = (s, a, b) => (s < 0 ? [-b, -a] : [a, b]);
 function sideBox(g, s, x0, y0, x1, y1, za, zb, col) { const z = zr(s, za, zb); g.box(x0, y0, z[0], x1, y1, z[1], col); }
@@ -49,7 +53,7 @@ function buildSuperCar(C) {
     sideBox(LF, s, hl - 2.2, 4.4, hl + 0.35, 5.1, hw - 5.6, hw - 1.4, [1, 0.97, 0.88]);
     sideBox(T, s, -hl + 2, 8.0, -hl + 3, 10.4, 3.6, 4.6, C.trim);             // wing stand
     sideBox(T, s, -hl - 0.8, 2.5, -hl - 0.1, 3.6, 0.6, 2.2, C.hub);            // exhaust
-    for (const x of [hl - 8, -hl + 8.5]) wheel2(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
+    for (const x of [hl - 8, -hl + 8.5]) carWheel(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
   }
   T.box(hl - 3, 1.5, -hw + 0.6, hl + 0.9, 2.3, hw - 0.6, C.trim);            // splitter
   T.box(-hl - 0.5, 1.4, -hw + 3.2, -hl + 2, 3.2, hw - 3.2, C.trim);          // diffuser
@@ -71,7 +75,7 @@ function buildGTCar(C) {
     sideBox(LR, s, -hl - 0.45, 5.4, -hl - 0.05, 6.6, hw - 5, hw - 1.4, [0.92, 0.12, 0.14]);
     sideBox(T, s, 8, 5.2, 12, 6.0, hw - 0.1, hw + 0.15, C.hub);               // side vent strake
     sideBox(T, s, -hl - 0.8, 2.6, -hl - 0.1, 3.6, 1.2, 2.4, C.hub); sideBox(T, s, -hl - 0.8, 2.6, -hl - 0.1, 3.6, 3, 4.2, C.hub);
-    for (const x of [hl - 8.5, -hl + 8]) wheel2(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
+    for (const x of [hl - 8.5, -hl + 8]) carWheel(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
   }
   T.box(hl - 0.3, 3.2, -4.5, hl + 0.5, 5.0, 4.5, C.trim);                    // grille
   T.box(-hl - 0.4, 1.8, -hw + 2, -hl + 1.5, 3.0, hw - 2, C.trim);
@@ -190,7 +194,7 @@ function buildCar(C, d, kind) {
     sideBox(LR, s, -hl + 0.3, yb + 3.8, -hl + 2.4, yb + 5.2, hw - 0.42, hw + 0.05, tail);
     sideBox(T, s, -hl - 0.4, yb + 2.4, -hl + 0.3, yb + 3.2, hw - 3.6, hw - 1.4, [0.95, 0.95, 0.95]);   // reversing light
   }
-  for (const x of [wx, -wx]) { wheelArch(P, T, x, wr, hw, suv ? [0.12, 0.12, 0.13] : C.trim); for (const s of [-1, 1]) wheel2(T, x, wr, s * (hw - 1.2), wr, 3, 12, C.tire, C.hub); }
+  for (const x of [wx, -wx]) { wheelArch(P, T, x, wr, hw, suv ? [0.12, 0.12, 0.13] : C.trim); for (const s of [-1, 1]) carWheel(T, x, wr, s * (hw - 1.2), wr, 3, 12, C.tire, C.hub); }
   // grille, bumpers, number plates
   T.box(hl - 0.1, yb + 1.6, -hw + 5.4, hl + 0.45, yb + 3.4, hw - 5.4, [0.08, 0.08, 0.09]);
   for (let k = 0; k < 3; k++) T.box(hl + 0.42, yb + 1.9 + k * 0.55, -hw + 5.6, hl + 0.5, yb + 2.1 + k * 0.55, hw - 5.6, chrome);
@@ -228,7 +232,7 @@ function buildMinibus(C, d) {
   T.quad([-hl - 0.06, 13.6, hw - 2], [-hl - 0.06, 13.6, -hw + 2], [-hl - 0.06, 20.6, -hw + 2], [-hl - 0.06, 20.6, hw - 2], [-1, 0, 0], C.glass);
   T.box(hl - 0.4, 2.4, -hw + 0.2, hl + 0.7, 5.6, hw - 0.2, C.trim); T.box(-hl - 0.7, 2.4, -hw + 0.2, -hl + 0.4, 5.6, hw - 0.2, C.trim);
   T.box(hl + 0.2, 6.4, -hw + 5.4, hl + 0.5, 9.4, hw - 5.4, dark); T.box(hl + 0.7, 3.4, -2.6, hl + 0.85, 4.8, 2.6, [0.95, 0.95, 0.9]); T.box(-hl - 0.85, 6, -2.6, -hl - 0.7, 7.4, 2.6, [0.95, 0.95, 0.9]);
-  for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) wheel2(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
+  for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
   return { P, T, LF, LR };
 }
 // city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
@@ -255,18 +259,22 @@ function buildBus(C, d) {
   T.box(-hl - 0.3, 7, -hw + 4, -hl + 0.1, 14, hw - 4, dark);
   T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 6, hw + 0.2, C.trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 6, hw + 0.2, C.trim);
   P.box(-12, 31.2, -hw + 4, 10, 33.4, hw - 4, W1); T.box(-11, 33.4, -hw + 5, 9, 33.6, hw - 5, [0.6, 0.62, 0.65]);
-  for (const x of [hl - 15, -hl + 16]) { wheelArch(P, T, x, 4.8, hw, C.trim); for (const s of [-1, 1]) wheel2(T, x, 4.8, s * (hw - 1.3), 4.8, 3.4, 12, C.tire, C.hub); }
+  for (const x of [hl - 15, -hl + 16]) { wheelArch(P, T, x, 4.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 4.8, s * (hw - 1.3), 4.8, 3.4, 12, C.tire, C.hub); }
   return { P, T, LF, LR };
 }
 function buildVehicleModels() {
   const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
   const C = { glass, tire, hub, trim };
-  const add = (key, g) => { VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) }; };
-  for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, buildCar(C, VDEF[k], k));
-  add('suv', buildCar(C, VDEF.sedan, 'suv'));
-  add('van', buildMinibus(C, VDEF.van)); add('bus', buildBus(C, VDEF.bus));
-  add('sport', buildSuperCar(C)); add('sport_gt', buildGTCar(C));
-  add('moto', buildUnderbone(C)); add('moto_ab', buildScooterAB(C)); add('moto_sh', buildScooterSH(C));
+  const add = (key, build) => {
+    WHL = []; const g = build(), wl = WHL; WHL = null;
+    const m = VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) };
+    if (wl.length) { const W = new Geo(); wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
+  };
+  for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, () => buildCar(C, VDEF[k], k));
+  add('suv', () => buildCar(C, VDEF.sedan, 'suv'));
+  add('van', () => buildMinibus(C, VDEF.van)); add('bus', () => buildBus(C, VDEF.bus));
+  add('sport', () => buildSuperCar(C)); add('sport_gt', () => buildGTCar(C));
+  add('moto', () => buildUnderbone(C)); add('moto_ab', () => buildScooterAB(C)); add('moto_sh', () => buildScooterSH(C));
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
   const sy = buildCar(C, VDEF.police, 'police').roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
@@ -562,10 +570,22 @@ function updateSignalLamps() {
   QB.sig.count = k;
 }
 
+// four wheels: rolling with the distance driven (v.odo), front ones turned by the steering.
+// Upright they sit on the road; rolling over (or a wreck) they follow the body.
+const _Wb = new Float32Array(12), _Wl = new Float32Array(12), _Wo = new Float32Array(12);
+function carWheels(v, M, lift, roll) {
+  const free = v.flip || v.upside || v.wreck;
+  m34(_Wb, v.x, free ? lift : 0, v.y, v.a, free ? v._pitch : 0, free ? roll : 0, 1);
+  const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
+  for (const w of M.wl) {
+    m34(_Wl, w.x, w.y, w.z, w.x > 0 ? st : 0, -odo / w.r, 0, 1);
+    m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm, tm, tm, 0);
+  }
+}
 /* ---------- per-frame gathering ---------- */
 function drawWorldDynamic() {
   const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
-  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; } else if (m.count !== undefined) m.count = 0; }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; } else if (m.count !== undefined) m.count = 0; }
   for (const k in PM) { if (PM[k].count !== undefined) PM[k].count = 0; }
   for (const k in PM.gun) PM.gun[k].count = 0;
   for (const k in PM.blade) PM.blade[k].count = 0;
@@ -577,12 +597,11 @@ function drawWorldDynamic() {
     const L = v.d.L;
     if (!inView(v.x, v.y, L + 20)) continue;
     const M = VM[v.model] || VM[v.type]; if (!M) continue;
-    const vf = v.vf || 0, acc = v._pvf === undefined ? 0 : (vf - v._pvf) * 60; v._pvf = vf;
-    v._pitch = (v._pitch || 0) * 0.85 + clamp(acc * 0.00009, -0.045, 0.045) * 0.15;
-    const moto = v.type === 'moto';
-    let roll = clamp((v.w || 0) * vf * (moto ? 0.0011 : -0.00022), moto ? -0.45 : -0.07, moto ? 0.45 : 0.07);
+    const vf = v.vf || 0, moto = v.type === 'moto', s = v.sus;
+    // body on its springs (suspStep in 1-core.js); the wheels stay on the road
+    v._pitch = s ? (moto ? s.p * 0.4 : s.p) : 0;
+    let roll = s ? s.r : 0, lift = s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0;
     if (v.wreck) roll = moto ? 1.3 : 0.05;
-    let lift = 0;
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
@@ -595,6 +614,7 @@ function drawWorldDynamic() {
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
+    if (M.wheel) carWheels(v, M, lift, roll);
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip) {

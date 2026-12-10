@@ -51,6 +51,7 @@ button{font:inherit;color:inherit}
 .bar.veh i{background:#7fb4ff}
 .bar.arm i{background:#4dabf7}
 .bar.nitro i{background:linear-gradient(90deg,#3d7bff,#7fe3ff)}
+#fps{font:400 11px/1 var(--font-sign);color:#9fe6a0;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
 #speed{font:400 12px/1 var(--font-sign);color:var(--text);text-shadow:0 1px 2px #000;letter-spacing:.04em;min-height:12px;font-variant-numeric:tabular-nums}
 #tr{position:absolute;right:var(--gr);top:var(--gt);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #money{font:400 clamp(18px,3.4vmin,28px)/1 var(--font-sign);color:var(--amber);text-shadow:0 2px 0 #000,0 0 14px rgba(255,160,40,.35);font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -233,6 +234,7 @@ button{font:inherit;color:inherit}
       <div class="bar nitro" id="nitroBar" title="Nitro" hidden><i id="nitroFill"></i></div>
     </div>
     <div id="speed"></div>
+    <div id="fps" hidden></div>
   </div>
   <div id="tr">
     <div id="money">0₫</div>
@@ -326,6 +328,8 @@ button{font:inherit;color:inherit}
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
     <button class="btn ghost" id="pGfx">ĐỒ HỌA: TỰ ĐỘNG</button>
     <button class="btn ghost" id="pWeather">THỜI TIẾT: TỰ ĐỘNG</button>
+    <button class="btn ghost" id="pAssist">HỖ TRỢ LÁI: CÂN BẰNG</button>
+    <button class="btn ghost" id="pFps">KHUNG HÌNH: CÂN BẰNG</button>
     <p class="gpu" id="pGpu"></p>
     <button class="btn ghost" id="pTeam" hidden>GIẢI TÁN ĐỒNG ĐỘI</button>
     <button class="btn ghost" id="pHelp">CÁCH CHƠI</button>
@@ -1030,6 +1034,8 @@ function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
 function vehStep(v, dt) {
   if (v.sleep || v.ghost) return;
+  if (v.driver === 'player' && !v.dead && !v.upside && !v.flip) { playerVehStep(v, dt); suspStep(v, dt); return; }
+  if (v.dst) v.dst.s = 'grip';
   const d = v.d;
   let ca = Math.cos(v.a), sa = Math.sin(v.a);
   let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
@@ -1063,7 +1069,191 @@ function vehStep(v, dt) {
   ca = Math.cos(v.a); sa = Math.sin(v.a);
   v.vx = ca * vf - sa * vl2; v.vy = sa * vf + ca * vl2;
   v.x += v.vx * dt; v.y += v.vy * dt;
-  v.vf = vf; v.speed = Math.hypot(v.vx, v.vy);
+  v.vf = vf; v.speed = Math.hypot(v.vx, v.vy); v.ay = vf * v.w;
+  suspStep(v, dt);
+}
+
+/* ---------- handling of the player's car ----------
+   Arcade "fake physics" with a small state machine, so the driver always feels in control
+   (not a real tyre model):
+   grip  — the car goes where the front wheels point, up to what the tyres can hold: past that
+           it runs wide (understeer). Weight moves with the suspension: braking loads the front
+           (turns in better), throttle loads the rear.
+   drift — the car slides at an angle the driver sets: the path turns at a rate the driver
+           sets too (steer in = tighter, counter-steer = wider and straightens up), throttle
+           holds the slide, lifting off ends it. Start it with the handbrake, a quick tap of
+           the brake while steering, or full throttle in a rear-drive car.
+   After a hard hit (spinT) the tyres hold little until the car settles.
+   Units: 10 units = 1 m, so 1 g = 98 units/s². */
+const G0 = 98;
+// cg: centre of gravity height; wf: weight on the front; drv: driven wheels; g: tyre grip (in g);
+// hz, z: suspension stiffness (bounce frequency) and damping; drift: how far it likes to slide
+const HD = {
+  moto: { cg: 7, wf: 0.48, drv: 'R', g: 2.3, hz: 2.6, z: 0.7, drift: 0.45 },
+  hatch: { cg: 5.4, wf: 0.62, drv: 'F', g: 2.2, hz: 1.8, z: 0.45, drift: 0.85 },
+  sedan: { cg: 5.6, wf: 0.57, drv: 'F', g: 2.15, hz: 1.5, z: 0.4, drift: 0.9 },
+  suv: { cg: 8, wf: 0.55, drv: 'A', g: 1.95, hz: 1.3, z: 0.38, drift: 0.75 },
+  taxi: { cg: 5.6, wf: 0.57, drv: 'F', g: 2.15, hz: 1.5, z: 0.4, drift: 0.9 },
+  police: { cg: 5, wf: 0.52, drv: 'R', g: 2.45, hz: 2, z: 0.5, drift: 1.05 },
+  sport: { cg: 4, wf: 0.43, drv: 'R', g: 2.7, hz: 2.4, z: 0.6, drift: 1.15 },
+  van: { cg: 9, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
+  bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
+};
+function hd(v) { return v._hd || (v._hd = HD[v.model] || HD[v.type] || HD.sedan); }
+// driving aids, picked in the pause menu (HỖ TRỢ LÁI): grip scale, largest slide angle, ABS
+// (brakes never lock), roll stability control, and whether an over-rotated slide spins out
+const ASSIST = {
+  easy: { name: 'DỄ', grip: 1.45, bmax: 0.62, abs: true, rsc: true, spin: false },
+  mid: { name: 'CÂN BẰNG', grip: 1.15, bmax: 0.85, abs: true, rsc: true, spin: false },
+  real: { name: 'THỰC TẾ', grip: 0.95, bmax: 1.25, abs: false, rsc: false, spin: true },
+};
+const ASSIST_ORDER = ['mid', 'real', 'easy'];
+const DRIVE = { pick: 'mid' };
+try { const a = localStorage.getItem('pkn-assist'); if (ASSIST[a]) DRIVE.pick = a; } catch (e) { /* storage unavailable */ }
+function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
+// what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
+const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
+function surfaceAt(x, y) {
+  if (x < LAND.x1) return roadDist(x, y) < 0 ? SURF.road : SURF.dirt;
+  if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
+  const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
+  return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;
+}
+function playerVehStep(v, dt) {
+  const d = v.d, h = hd(v), A = assist(), moto = v.type === 'moto';
+  const st = v.dst || (v.dst = { s: 'grip', t: 0, dir: 1, lift: 0, brT: 0, pw: 0, pts: 0, hit: false, tip: 0 });
+  st.t += dt;
+  let ca = Math.cos(v.a), sa = Math.sin(v.a);
+  let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
+  const thr = v.throttle, steer = v.steer, hb = v.hb;
+  const boost = v.boost && !v.dead, acc = boost ? d.acc * 1.9 : d.acc, vmax = boost ? d.max * 1.3 : d.max;
+  const surf = surfaceAt(v.x, v.y);
+  if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
+  v.surf = surf;
+  const tyre = surf.g * (1 - 0.2 * G.wet), aMax = h.g * A.grip * G0 * tyre;
+  // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
+  const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
+  const tipA = moto ? 1e9 : d.W * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
+  const sp = Math.hypot(v.vx, v.vy);
+  // the slide starts: handbrake, a short brake tap while steering, or power in a rear-drive car
+  if (st.s === 'grip' && v.spinT <= 0) {
+    let go = hb && Math.abs(steer) > 0.3 && sp > 110;
+    if (thr < -0.3 && vf > 140 && Math.abs(steer) > 0.5) st.brT += dt;
+    else { if (st.brT > 0 && st.brT < 0.45 && Math.abs(steer) > 0.5 && sp > 130) go = true; st.brT = 0; }
+    // power oversteer (rear-drive sports and police cars): full throttle at the grip limit for a moment
+    if (h.drift >= 1 && thr > 0.9 && Math.abs(steer) > 0.8 && sp > 130 && sp < vmax * 0.85 && Math.abs(vf * v.w) > aMax * 0.8 * rLoad) st.pw += dt; else st.pw = 0;
+    if (st.pw > 0.25) go = true;
+    if (go) { st.s = 'drift'; st.t = 0; st.pw = 0; st.dir = Math.sign(steer) || Math.sign(v.w) || 1; st.lift = 0; st.pts = 0; st.hit = false; }
+  }
+  let ay;
+  if (st.s === 'drift') {
+    const th = Math.atan2(v.vy, v.vx), into = steer * st.dir;
+    let beta = wrapAng(v.a - th);
+    const bmax = A.bmax * (moto ? 0.4 : Math.min(1.15, h.drift + 0.15));
+    let bT = (0.38 + 0.3 * Math.max(0, into) + 0.12 * Math.max(0, thr) - 0.55 * Math.max(0, -into) + (hb ? 0.15 : 0)) * h.drift;
+    if (A.spin && h.drv === 'R' && thr > 0.9 && into > 0.5) bT += 0.5;     // too much power: it keeps rotating
+    bT = st.dir * clamp(bT, 0.1, A.spin ? 2 : bmax);
+    beta += (bT - beta) * Math.min(1, (into < -0.4 ? 6 : 3.5) * dt);   // counter-steer straightens it quicker
+    // the path turns at a rate the driver sets, up to a little more than the grip would allow
+    const turnK = Math.max(0.06, 0.45 + 0.7 * Math.max(0, into) + 0.2 * Math.max(0, thr) - 0.55 * Math.max(0, -into));
+    let wPath = st.dir * turnK * Math.min(2.4, aMax * 0.95 / Math.max(sp, 60));
+    if (A.rsc && Math.abs(sp * wPath) > tipA * 0.9) wPath = Math.sign(wPath) * tipA * 0.9 / Math.max(sp, 1);
+    // the slide scrubs speed (more at a bigger angle); throttle keeps it going
+    let s2 = sp - sp * Math.abs(Math.sin(beta)) * 0.5 * dt;
+    if (thr > 0) s2 += acc * 0.62 * thr * dt * Math.max(0, 1 - s2 / vmax);
+    else if (thr < 0) s2 -= d.brake * 0.7 * -thr * dt;
+    if (hb) s2 -= 110 * dt;
+    s2 = Math.max(0, s2 - s2 * surf.drag * dt);
+    const th2 = th + wPath * dt, a2 = th2 + beta;
+    v.vx = Math.cos(th2) * s2; v.vy = Math.sin(th2) * s2;
+    v.w = wrapAng(a2 - v.a) / dt; v.a = a2;
+    ay = s2 * wPath;
+    st.pts += s2 * Math.abs(Math.sin(beta)) * dt * 0.1;
+    // the slide ends: lifting off, counter-steering it straight, too slow, or (THỰC TẾ) spinning out
+    st.lift = thr > 0.05 || hb ? 0 : st.lift + dt;
+    const spun = A.spin && Math.abs(beta) > 1.35;
+    if (st.lift > 0.3 || (into < -0.4 && Math.abs(beta) < 0.14) || s2 < 75 || st.hit || spun) {
+      if (spun) { v.spinT = 0.9; toast('Xe xoay vòng!'); }
+      driftEnd(v, st, !st.hit && !spun);
+    }
+    vf = Math.cos(beta) * s2; vl = -Math.sin(beta) * s2;
+  } else {
+    // engine and brakes: the same numbers as before, so top speeds and times are unchanged
+    if (thr > 0) {
+      if (vf < -8) vf += d.brake * thr * dt;
+      else if (vf < vmax) vf = Math.min(vmax, vf + acc * thr * dt * (1 - 0.6 * Math.max(0, vf) / vmax));
+    } else if (thr < 0) {
+      if (vf > 8) vf -= d.brake * -thr * dt;
+      else if (vf > -d.max * 0.32) vf -= d.acc * 0.55 * -thr * dt;
+    } else { const c = 70 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
+    if (hb) { const c = 230 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
+    if (vf > vmax) vf -= (vf - vmax) * Math.min(1, 2 * dt);
+    vf -= vf * surf.drag * dt;
+    const spd = Math.abs(vf), wb = d.L * 0.6;
+    // steering: front wheel angle shrinks a little with speed; the yaw rate the wheels ask for,
+    // capped by what the front tyres hold (more with the nose loaded, less with locked brakes)
+    const lock = (moto ? 0.75 : 0.62) / (1 + spd / 420);
+    const wKin = vf * Math.tan(steer * lock) / wb;
+    let front = aMax * Math.sqrt(fLoad);
+    if (!A.abs && thr < -0.9 && vf > 100) front *= 0.45;     // no ABS: locked front wheels barely steer
+    let wLim = front / Math.max(spd, 40);
+    if (A.rsc && spd * wLim > tipA * 0.9) wLim = tipA * 0.9 / Math.max(spd, 1);   // stability control
+    let wT = clamp(wKin, -wLim, wLim);
+    if (!A.abs && Math.abs(wKin) > wLim * 1.6) wT *= 0.85;   // THỰC TẾ: too much lock scrubs the front
+    if (v.spinT > 0) { v.spinT -= dt; v.w += (wT * 0.3 - v.w) * Math.min(1, 1.6 * dt); }
+    else v.w += (wT - v.w) * Math.min(1, (moto ? 12 : 10) * dt);
+    v.a += v.w * dt;
+    // sideways sliding dies off as the rear tyres bite (softly just after a drift, so it does not snap)
+    let kLat = (moto ? 14 : 12) * rLoad * tyre;
+    if (hb) kLat = 1.7;
+    if (st.t < 0.4) kLat *= 0.4 + 1.5 * st.t;
+    if (v.spinT > 0) kLat *= 0.3;
+    vl *= Math.exp(-kLat * dt);
+    ca = Math.cos(v.a); sa = Math.sin(v.a);
+    v.vx = ca * vf - sa * vl; v.vy = sa * vf + ca * vl;
+    ay = vf * v.w;
+  }
+  // centre of gravity: a hard turn in a tall car lifts the inner wheels; without stability
+  // control (THỰC TẾ) it can roll over
+  const over = Math.abs(ay) / tipA;
+  v.tip = clamp((over - 0.85) / 0.25, 0, 1);
+  if (!A.rsc && over > 1) { st.tip += dt * (over - 0.95) * 5; if (st.tip > 1) { st.tip = 0; driftEnd(v, st, false); flipCar(v, ay > 0 ? -1 : 1, 1); } }
+  else st.tip = Math.max(0, st.tip - dt * 2);
+  v.x += v.vx * dt; v.y += v.vy * dt;
+  v.vf = vf; v.slip = Math.abs(vl); v.ay = ay; v.speed = Math.hypot(v.vx, v.vy);
+}
+function driftEnd(v, st, clean) {
+  if (st.s !== 'drift') return;
+  st.s = 'grip'; st.t = 0;
+  if (clean && st.pts > 30 && v.driver === 'player') {
+    const p = Math.round(st.pts);
+    P.nitro = Math.min(1, P.nitro + Math.min(0.4, p / 400));
+    P.driftBest = Math.max(P.driftBest || 0, p);
+    floatText(v.x, v.y, 'DRIFT +' + p, '#7fd6ff');
+  }
+  st.pts = 0;
+}
+// suspension: the body pitches, rolls and bounces on springs (visual, and the pitch moves the
+// player's grip between front and back). Moto: the lean into a turn.
+function suspStep(v, dt) {
+  const h = hd(v), s = v.sus || (v.sus = { p: 0, pv: 0, r: 0, rv: 0, y: 0, yv: 0, vf: v.vf || 0, odo: 0, nb: 0 });
+  const vf = v.vf || 0, ax = clamp((vf - s.vf) / Math.max(dt, 1e-4), -1500, 1500), ay = v.ay || 0; s.vf = vf;
+  v.odo = (v.odo || 0) + vf * dt;   // distance rolled: turns the wheels
+  const moto = v.type === 'moto', w = TAU * h.hz, z = h.z;
+  const pT = clamp(ax * h.cg * 1.5e-5, -0.09, 0.07);
+  const rT = moto ? clamp(Math.atan(ay / G0) * 0.55, -0.6, 0.6) : clamp(-ay * h.cg * 5e-5 - (v.tip || 0) * Math.sign(ay) * 0.1, -0.2, 0.2);
+  s.pv += (w * w * (pT - s.p) - 2 * z * w * s.pv) * dt; s.p += s.pv * dt;
+  s.rv += (w * w * (rT - s.r) - 2 * z * w * s.rv) * dt; s.r += s.rv * dt;
+  // bumps in the road: a small kick every few metres, bigger off the road and at speed
+  const sp = v.speed || 0;
+  s.odo += sp * dt;
+  if (s.odo > s.nb) {
+    const surf = v.surf || SURF.road, q = (hash3(s.nb | 0, v.id, 5) % 1000) / 1000 - 0.5;
+    s.nb = s.odo + 30 + (hash3(v.id, s.nb | 0, 9) % 60);
+    s.yv += q * surf.bump * Math.min(1, sp / 300) * 6; s.rv += q * surf.bump * Math.min(1, sp / 300) * 0.08;
+  }
+  s.yv += (w * w * (0 - s.y) - 2 * z * w * s.yv) * dt; s.y += s.yv * dt;
+  s.p = clamp(s.p, -0.15, 0.15); s.y = clamp(s.y, -1.5, 1.5);
 }
 function inertia(v) { return v.d.mass * (v.d.L * v.d.L + v.d.W * v.d.W) / 12; }
 function impulseStatic(v, px, py, nx, ny) {
@@ -1172,6 +1362,8 @@ function onVehicleImpact(v, impact, px, py, other) {
   if (dmg > 0) damageVehicle(v, dmg, other);
   if (impact > 130) sparks(px, py, Math.min(12, impact / 45));
   if (!other && v.driver === 'player') sfxCrash(impact, px, py);
+  if (v.sus) { const k = Math.min(1, impact / 400); v.sus.yv += 9 * k; v.sus.rv += (Math.random() - 0.5) * 2.4 * k; v.sus.pv += (Math.random() - 0.5) * 1.6 * k; }
+  if (v.dst && impact > 110) v.dst.hit = true;
   if (v.driver === 'player') {
     camShake(Math.min(14, impact / 30));
     missionImpact(impact);
@@ -2866,7 +3058,8 @@ function update(dt, rdt) {
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
   for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') aiUpdate(v, dt); }
-  const n = dt > 0.022 ? 2 : 1, h = dt / n;
+  // physics in equal small steps (at most 1/120 s), so the car handles the same at 60, 144 or 240 fps
+  const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n;
   for (let s = 0; s < n; s++) {
     for (let k = 0; k < vehicles.length; k++) vehStep(vehicles[k], h);
     collideVehicles();
@@ -4606,6 +4799,10 @@ function wheel2(g, cx, cy, cz, r, w, seg, tire, rim) {
     }
   }
 }
+// car wheels are separate meshes (they spin, steer and stay on the road while the body moves
+// on its springs): while WHL is a list the builders record each wheel there instead
+let WHL = null;
+function carWheel(T, cx, cy, cz, r, w, seg, tire, rim) { if (WHL) WHL.push({ x: cx, y: cy, z: cz, r, w }); else wheel2(T, cx, cy, cz, r, w, seg, tire, rim); }
 // both sides of the car: f(s) with s = -1 (left) and +1 (right); box() wants z0 < z1
 const zr = (s, a, b) => (s < 0 ? [-b, -a] : [a, b]);
 function sideBox(g, s, x0, y0, x1, y1, za, zb, col) { const z = zr(s, za, zb); g.box(x0, y0, z[0], x1, y1, z[1], col); }
@@ -4624,7 +4821,7 @@ function buildSuperCar(C) {
     sideBox(LF, s, hl - 2.2, 4.4, hl + 0.35, 5.1, hw - 5.6, hw - 1.4, [1, 0.97, 0.88]);
     sideBox(T, s, -hl + 2, 8.0, -hl + 3, 10.4, 3.6, 4.6, C.trim);             // wing stand
     sideBox(T, s, -hl - 0.8, 2.5, -hl - 0.1, 3.6, 0.6, 2.2, C.hub);            // exhaust
-    for (const x of [hl - 8, -hl + 8.5]) wheel2(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
+    for (const x of [hl - 8, -hl + 8.5]) carWheel(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
   }
   T.box(hl - 3, 1.5, -hw + 0.6, hl + 0.9, 2.3, hw - 0.6, C.trim);            // splitter
   T.box(-hl - 0.5, 1.4, -hw + 3.2, -hl + 2, 3.2, hw - 3.2, C.trim);          // diffuser
@@ -4646,7 +4843,7 @@ function buildGTCar(C) {
     sideBox(LR, s, -hl - 0.45, 5.4, -hl - 0.05, 6.6, hw - 5, hw - 1.4, [0.92, 0.12, 0.14]);
     sideBox(T, s, 8, 5.2, 12, 6.0, hw - 0.1, hw + 0.15, C.hub);               // side vent strake
     sideBox(T, s, -hl - 0.8, 2.6, -hl - 0.1, 3.6, 1.2, 2.4, C.hub); sideBox(T, s, -hl - 0.8, 2.6, -hl - 0.1, 3.6, 3, 4.2, C.hub);
-    for (const x of [hl - 8.5, -hl + 8]) wheel2(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
+    for (const x of [hl - 8.5, -hl + 8]) carWheel(T, x, 3.4, s * (hw - 1.6), 3.4, 3.2, 12, C.tire, C.hub);
   }
   T.box(hl - 0.3, 3.2, -4.5, hl + 0.5, 5.0, 4.5, C.trim);                    // grille
   T.box(-hl - 0.4, 1.8, -hw + 2, -hl + 1.5, 3.0, hw - 2, C.trim);
@@ -4765,7 +4962,7 @@ function buildCar(C, d, kind) {
     sideBox(LR, s, -hl + 0.3, yb + 3.8, -hl + 2.4, yb + 5.2, hw - 0.42, hw + 0.05, tail);
     sideBox(T, s, -hl - 0.4, yb + 2.4, -hl + 0.3, yb + 3.2, hw - 3.6, hw - 1.4, [0.95, 0.95, 0.95]);   // reversing light
   }
-  for (const x of [wx, -wx]) { wheelArch(P, T, x, wr, hw, suv ? [0.12, 0.12, 0.13] : C.trim); for (const s of [-1, 1]) wheel2(T, x, wr, s * (hw - 1.2), wr, 3, 12, C.tire, C.hub); }
+  for (const x of [wx, -wx]) { wheelArch(P, T, x, wr, hw, suv ? [0.12, 0.12, 0.13] : C.trim); for (const s of [-1, 1]) carWheel(T, x, wr, s * (hw - 1.2), wr, 3, 12, C.tire, C.hub); }
   // grille, bumpers, number plates
   T.box(hl - 0.1, yb + 1.6, -hw + 5.4, hl + 0.45, yb + 3.4, hw - 5.4, [0.08, 0.08, 0.09]);
   for (let k = 0; k < 3; k++) T.box(hl + 0.42, yb + 1.9 + k * 0.55, -hw + 5.6, hl + 0.5, yb + 2.1 + k * 0.55, hw - 5.6, chrome);
@@ -4803,7 +5000,7 @@ function buildMinibus(C, d) {
   T.quad([-hl - 0.06, 13.6, hw - 2], [-hl - 0.06, 13.6, -hw + 2], [-hl - 0.06, 20.6, -hw + 2], [-hl - 0.06, 20.6, hw - 2], [-1, 0, 0], C.glass);
   T.box(hl - 0.4, 2.4, -hw + 0.2, hl + 0.7, 5.6, hw - 0.2, C.trim); T.box(-hl - 0.7, 2.4, -hw + 0.2, -hl + 0.4, 5.6, hw - 0.2, C.trim);
   T.box(hl + 0.2, 6.4, -hw + 5.4, hl + 0.5, 9.4, hw - 5.4, dark); T.box(hl + 0.7, 3.4, -2.6, hl + 0.85, 4.8, 2.6, [0.95, 0.95, 0.9]); T.box(-hl - 0.85, 6, -2.6, -hl - 0.7, 7.4, 2.6, [0.95, 0.95, 0.9]);
-  for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) wheel2(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
+  for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
   return { P, T, LF, LR };
 }
 // city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
@@ -4830,18 +5027,22 @@ function buildBus(C, d) {
   T.box(-hl - 0.3, 7, -hw + 4, -hl + 0.1, 14, hw - 4, dark);
   T.box(hl - 1, 1.8, -hw - 0.2, hl + 1, 6, hw + 0.2, C.trim); T.box(-hl - 1, 1.8, -hw - 0.2, -hl + 1, 6, hw + 0.2, C.trim);
   P.box(-12, 31.2, -hw + 4, 10, 33.4, hw - 4, W1); T.box(-11, 33.4, -hw + 5, 9, 33.6, hw - 5, [0.6, 0.62, 0.65]);
-  for (const x of [hl - 15, -hl + 16]) { wheelArch(P, T, x, 4.8, hw, C.trim); for (const s of [-1, 1]) wheel2(T, x, 4.8, s * (hw - 1.3), 4.8, 3.4, 12, C.tire, C.hub); }
+  for (const x of [hl - 15, -hl + 16]) { wheelArch(P, T, x, 4.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 4.8, s * (hw - 1.3), 4.8, 3.4, 12, C.tire, C.hub); }
   return { P, T, LF, LR };
 }
 function buildVehicleModels() {
   const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
   const C = { glass, tire, hub, trim };
-  const add = (key, g) => { VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) }; };
-  for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, buildCar(C, VDEF[k], k));
-  add('suv', buildCar(C, VDEF.sedan, 'suv'));
-  add('van', buildMinibus(C, VDEF.van)); add('bus', buildBus(C, VDEF.bus));
-  add('sport', buildSuperCar(C)); add('sport_gt', buildGTCar(C));
-  add('moto', buildUnderbone(C)); add('moto_ab', buildScooterAB(C)); add('moto_sh', buildScooterSH(C));
+  const add = (key, build) => {
+    WHL = []; const g = build(), wl = WHL; WHL = null;
+    const m = VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) };
+    if (wl.length) { const W = new Geo(); wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
+  };
+  for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, () => buildCar(C, VDEF[k], k));
+  add('suv', () => buildCar(C, VDEF.sedan, 'suv'));
+  add('van', () => buildMinibus(C, VDEF.van)); add('bus', () => buildBus(C, VDEF.bus));
+  add('sport', () => buildSuperCar(C)); add('sport_gt', () => buildGTCar(C));
+  add('moto', () => buildUnderbone(C)); add('moto_ab', () => buildScooterAB(C)); add('moto_sh', () => buildScooterSH(C));
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
   const sy = buildCar(C, VDEF.police, 'police').roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
@@ -5137,10 +5338,22 @@ function updateSignalLamps() {
   QB.sig.count = k;
 }
 
+// four wheels: rolling with the distance driven (v.odo), front ones turned by the steering.
+// Upright they sit on the road; rolling over (or a wreck) they follow the body.
+const _Wb = new Float32Array(12), _Wl = new Float32Array(12), _Wo = new Float32Array(12);
+function carWheels(v, M, lift, roll) {
+  const free = v.flip || v.upside || v.wreck;
+  m34(_Wb, v.x, free ? lift : 0, v.y, v.a, free ? v._pitch : 0, free ? roll : 0, 1);
+  const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
+  for (const w of M.wl) {
+    m34(_Wl, w.x, w.y, w.z, w.x > 0 ? st : 0, -odo / w.r, 0, 1);
+    m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm, tm, tm, 0);
+  }
+}
 /* ---------- per-frame gathering ---------- */
 function drawWorldDynamic() {
   const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
-  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; } else if (m.count !== undefined) m.count = 0; }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; } else if (m.count !== undefined) m.count = 0; }
   for (const k in PM) { if (PM[k].count !== undefined) PM[k].count = 0; }
   for (const k in PM.gun) PM.gun[k].count = 0;
   for (const k in PM.blade) PM.blade[k].count = 0;
@@ -5152,12 +5365,11 @@ function drawWorldDynamic() {
     const L = v.d.L;
     if (!inView(v.x, v.y, L + 20)) continue;
     const M = VM[v.model] || VM[v.type]; if (!M) continue;
-    const vf = v.vf || 0, acc = v._pvf === undefined ? 0 : (vf - v._pvf) * 60; v._pvf = vf;
-    v._pitch = (v._pitch || 0) * 0.85 + clamp(acc * 0.00009, -0.045, 0.045) * 0.15;
-    const moto = v.type === 'moto';
-    let roll = clamp((v.w || 0) * vf * (moto ? 0.0011 : -0.00022), moto ? -0.45 : -0.07, moto ? 0.45 : 0.07);
+    const vf = v.vf || 0, moto = v.type === 'moto', s = v.sus;
+    // body on its springs (suspStep in 1-core.js); the wheels stay on the road
+    v._pitch = s ? (moto ? s.p * 0.4 : s.p) : 0;
+    let roll = s ? s.r : 0, lift = s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0;
     if (v.wreck) roll = moto ? 1.3 : 0.05;
-    let lift = 0;
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
@@ -5170,6 +5382,7 @@ function drawWorldDynamic() {
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
+    if (M.wheel) carWheels(v, M, lift, roll);
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip) {
@@ -5571,7 +5784,7 @@ function shadowPass() {
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
     depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower);
   }
-  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); } else depthInst(m); }
+  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); }
   for (const key in PM) { if (key === 'gun' || key === 'blade') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
   for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
   gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -5722,7 +5935,7 @@ function render() {
   drawLit(CH3.glob.land, DETO);
   drawLit(CH3.glob.water, { water: true });
   // moving things
-  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); } else drawInst(m); }
   for (const k in PM) { if (k === 'gun' || k === 'blade') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
@@ -7796,7 +8009,7 @@ function audioUpdate() {
 
 /* ---------------- DOM helpers ---------------- */
 const $ = id => document.getElementById(id);
-const EL = { hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap') };
+const EL = { hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), fps: $('fps'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap') };
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 EL.stars.innerHTML = STAR_SVG.repeat(5);
 const starEls = Array.from(EL.stars.querySelectorAll('svg'));
@@ -7854,7 +8067,10 @@ function hudUpdate(dt) {
   setHidden(EL.armBar, 'ab', !(P.armor > 0));
   if (P.armor > 0) { const av = (P.armor / 100).toFixed(2); if (HUDC.av !== av) { HUDC.av = av; EL.arm.style.transform = 'scaleX(' + av + ')'; } }
   if (P.car) { const vh = (P.car.hp / P.car.maxHp).toFixed(2); if (HUDC.vh !== vh) { HUDC.vh = vh; EL.veh.style.transform = 'scaleX(' + vh + ')'; EL.veh.style.background = P.car.hp < P.car.maxHp * 0.3 ? '#ff9f43' : ''; } }
-  setText(EL.speed, 'spd', P.car ? Math.round(P.car.speed * 0.36) + ' KM/H' + (P.car.boost ? '  NITRO' : '') : '');
+  const ds = P.car && P.car.dst && P.car.dst.s === 'drift' ? P.car.dst : null;
+  setText(EL.speed, 'spd', P.car ? Math.round(P.car.speed * 0.36) + ' KM/H' + (P.car.boost ? '  NITRO' : '') + (ds ? '  DRIFT ' + Math.round(ds.pts) : '') : '');
+  setHidden(EL.fps, 'fpsh', FPSM.pick !== 'max');
+  if (FPSM.pick === 'max') setText(EL.fps, 'fpsv', FPSM.fps + ' FPS · ' + Math.round(QUAL * 100) + '%');
   setHidden(EL.nitroBar, 'nb', !P.car);
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
@@ -8026,8 +8242,8 @@ function showScreen(id, on) { $(id).hidden = !on; }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Phanh tay để ôm cua'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['SPACE + RẼ', 'Khi lái nhanh: drift (trượt ngang). Giữ ga để duy trì, bẻ vào trong để cua gắt, bẻ ngược hoặc nhả ga để thoát · chạm phanh S khi đang rẽ cũng vào drift'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -8052,7 +8268,7 @@ function openPause() {
   $('stMoney').textContent = zm ? fmtInt(ZG.score) : fmtMoney(G.money); $('stJobs').textContent = String(zm ? ZG.kills : G.done); $('stLixi').textContent = zm ? String(Math.max(1, ZG.wave)) : G.lixi.size + '/' + pickups.length;
   $('stMoneyL').textContent = zm ? 'Điểm' : 'Tiền'; $('stJobsL').textContent = zm ? 'Zombie đã hạ' : 'Việc đã xong'; $('stLixiL').textContent = zm ? 'Đợt' : 'Lì xì';
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -8147,6 +8363,21 @@ $('pWeather').addEventListener('click', () => {
   try { localStorage.setItem('pkn-weather', WEATHER.pick); } catch (e) { /* ignore */ }
   updateWeatherLabel(); sfxClick();
 });
+// driving aids: CÂN BẰNG -> THỰC TẾ -> DỄ (ASSIST in 1-core.js)
+function updateAssistLabel() { $('pAssist').textContent = 'HỖ TRỢ LÁI: ' + assist().name; }
+$('pAssist').addEventListener('click', () => {
+  DRIVE.pick = ASSIST_ORDER[(ASSIST_ORDER.indexOf(DRIVE.pick) + 1) % ASSIST_ORDER.length];
+  try { localStorage.setItem('pkn-assist', DRIVE.pick); } catch (e) { /* ignore */ }
+  updateAssistLabel(); sfxClick();
+});
+// frame rate: CÂN BẰNG keeps about 60 fps at the sharpest picture; CAO NHẤT aims for the screen's
+// own refresh rate (120/144/165 Hz...) by lowering the resolution when it has to, and shows FPS
+function updateFpsLabel() { $('pFps').textContent = 'KHUNG HÌNH: ' + (FPSM.pick === 'max' ? 'CAO NHẤT' : 'CÂN BẰNG'); }
+$('pFps').addEventListener('click', () => {
+  FPSM.pick = FPSM.pick === 'max' ? 'bal' : 'max'; FPSM.cap = 9; FPSM.capT = 0;
+  try { localStorage.setItem('pkn-fps', FPSM.pick); } catch (e) { /* ignore */ }
+  QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateFpsLabel(); sfxClick();
+});
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pHelp').addEventListener('click', () => { const b = $('pHelpBox'); b.hidden = !b.hidden; });
 $('pQuit').addEventListener('click', quitToTitle);
@@ -8174,6 +8405,10 @@ setSound(AU.on);
 
 /* ---------------- loop ---------------- */
 let lastT = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
+// frame-rate mode; best = the shortest frame time seen (the screen's refresh), cap = a resolution
+// that was too slow, not tried again for a while (so it does not see-saw)
+const FPSM = { pick: 'bal', best: 1 / 60, fps: 0, cap: 9, capT: 0, n: 0, acc: 0 };
+try { if (localStorage.getItem('pkn-fps') === 'max') FPSM.pick = 'max'; } catch (e) { /* storage unavailable */ }
 function loop(now) {
   requestAnimationFrame(loop);
   let rdt = lastT ? (now - lastT) / 1000 : 0.016; lastT = now;
@@ -8189,11 +8424,16 @@ function loop(now) {
   audioUpdate();
   if (running) {
     perfAcc += rdt; perfN++;
+    FPSM.acc += rdt; FPSM.n++;
+    if (FPSM.acc >= 0.5) { FPSM.fps = Math.round(FPSM.n / FPSM.acc); FPSM.acc = 0; FPSM.n = 0; }
     if (perfN >= 90) {
       const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
+      FPSM.best = Math.max(1 / 360, Math.min(FPSM.best * 1.01, avg));
+      if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
+      const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (perfCD > 0) perfCD--;
-      else if (avg > 0.028 && QUAL > 0.55) { QUAL = Math.max(0.55, QUAL - 0.15); resize(); perfCD = 2; }
-      else if (avg < 0.0175 && QUAL < qualMax()) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
+      else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - 0.15); resize(); perfCD = 2; }
+      else if (avg < fast && QUAL < qualMax() && QUAL + 0.1 < FPSM.cap - 0.01) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
     }
   }
 }

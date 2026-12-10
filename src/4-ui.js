@@ -196,7 +196,7 @@ function audioUpdate() {
 
 /* ---------------- DOM helpers ---------------- */
 const $ = id => document.getElementById(id);
-const EL = { hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap') };
+const EL = { hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), fps: $('fps'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap') };
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 EL.stars.innerHTML = STAR_SVG.repeat(5);
 const starEls = Array.from(EL.stars.querySelectorAll('svg'));
@@ -254,7 +254,10 @@ function hudUpdate(dt) {
   setHidden(EL.armBar, 'ab', !(P.armor > 0));
   if (P.armor > 0) { const av = (P.armor / 100).toFixed(2); if (HUDC.av !== av) { HUDC.av = av; EL.arm.style.transform = 'scaleX(' + av + ')'; } }
   if (P.car) { const vh = (P.car.hp / P.car.maxHp).toFixed(2); if (HUDC.vh !== vh) { HUDC.vh = vh; EL.veh.style.transform = 'scaleX(' + vh + ')'; EL.veh.style.background = P.car.hp < P.car.maxHp * 0.3 ? '#ff9f43' : ''; } }
-  setText(EL.speed, 'spd', P.car ? Math.round(P.car.speed * 0.36) + ' KM/H' + (P.car.boost ? '  NITRO' : '') : '');
+  const ds = P.car && P.car.dst && P.car.dst.s === 'drift' ? P.car.dst : null;
+  setText(EL.speed, 'spd', P.car ? Math.round(P.car.speed * 0.36) + ' KM/H' + (P.car.boost ? '  NITRO' : '') + (ds ? '  DRIFT ' + Math.round(ds.pts) : '') : '');
+  setHidden(EL.fps, 'fpsh', FPSM.pick !== 'max');
+  if (FPSM.pick === 'max') setText(EL.fps, 'fpsv', FPSM.fps + ' FPS · ' + Math.round(QUAL * 100) + '%');
   setHidden(EL.nitroBar, 'nb', !P.car);
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
@@ -426,8 +429,8 @@ function showScreen(id, on) { $(id).hidden = !on; }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Phanh tay để ôm cua'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · SPACE', 'Bắn hoặc đấm theo hướng nhân vật (Space là phanh tay khi lái)'], ['SPACE + RẼ', 'Khi lái nhanh: drift (trượt ngang). Giữ ga để duy trì, bẻ vào trong để cua gắt, bẻ ngược hoặc nhả ga để thoát · chạm phanh S khi đang rẽ cũng vào drift'], ['CHUỘT PHẢI', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['Q · CUỘN CHUỘT', 'Đổi vũ khí'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['X', 'Nhảy (lúc ở trên cao né được xe tông và zombie cắn)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['E', 'Lên xe, xuống xe, cướp xe'], ['SHIFT', 'Chạy nhanh khi đi bộ · NITRO khi lái xe (drift để nạp lại nhanh)'], ['H · R', 'Bóp còi · đổi đài radio'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -452,7 +455,7 @@ function openPause() {
   $('stMoney').textContent = zm ? fmtInt(ZG.score) : fmtMoney(G.money); $('stJobs').textContent = String(zm ? ZG.kills : G.done); $('stLixi').textContent = zm ? String(Math.max(1, ZG.wave)) : G.lixi.size + '/' + pickups.length;
   $('stMoneyL').textContent = zm ? 'Điểm' : 'Tiền'; $('stJobsL').textContent = zm ? 'Zombie đã hạ' : 'Việc đã xong'; $('stLixiL').textContent = zm ? 'Đợt' : 'Lì xì';
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -547,6 +550,21 @@ $('pWeather').addEventListener('click', () => {
   try { localStorage.setItem('pkn-weather', WEATHER.pick); } catch (e) { /* ignore */ }
   updateWeatherLabel(); sfxClick();
 });
+// driving aids: CÂN BẰNG -> THỰC TẾ -> DỄ (ASSIST in 1-core.js)
+function updateAssistLabel() { $('pAssist').textContent = 'HỖ TRỢ LÁI: ' + assist().name; }
+$('pAssist').addEventListener('click', () => {
+  DRIVE.pick = ASSIST_ORDER[(ASSIST_ORDER.indexOf(DRIVE.pick) + 1) % ASSIST_ORDER.length];
+  try { localStorage.setItem('pkn-assist', DRIVE.pick); } catch (e) { /* ignore */ }
+  updateAssistLabel(); sfxClick();
+});
+// frame rate: CÂN BẰNG keeps about 60 fps at the sharpest picture; CAO NHẤT aims for the screen's
+// own refresh rate (120/144/165 Hz...) by lowering the resolution when it has to, and shows FPS
+function updateFpsLabel() { $('pFps').textContent = 'KHUNG HÌNH: ' + (FPSM.pick === 'max' ? 'CAO NHẤT' : 'CÂN BẰNG'); }
+$('pFps').addEventListener('click', () => {
+  FPSM.pick = FPSM.pick === 'max' ? 'bal' : 'max'; FPSM.cap = 9; FPSM.capT = 0;
+  try { localStorage.setItem('pkn-fps', FPSM.pick); } catch (e) { /* ignore */ }
+  QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateFpsLabel(); sfxClick();
+});
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pHelp').addEventListener('click', () => { const b = $('pHelpBox'); b.hidden = !b.hidden; });
 $('pQuit').addEventListener('click', quitToTitle);
@@ -574,6 +592,10 @@ setSound(AU.on);
 
 /* ---------------- loop ---------------- */
 let lastT = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
+// frame-rate mode; best = the shortest frame time seen (the screen's refresh), cap = a resolution
+// that was too slow, not tried again for a while (so it does not see-saw)
+const FPSM = { pick: 'bal', best: 1 / 60, fps: 0, cap: 9, capT: 0, n: 0, acc: 0 };
+try { if (localStorage.getItem('pkn-fps') === 'max') FPSM.pick = 'max'; } catch (e) { /* storage unavailable */ }
 function loop(now) {
   requestAnimationFrame(loop);
   let rdt = lastT ? (now - lastT) / 1000 : 0.016; lastT = now;
@@ -589,11 +611,16 @@ function loop(now) {
   audioUpdate();
   if (running) {
     perfAcc += rdt; perfN++;
+    FPSM.acc += rdt; FPSM.n++;
+    if (FPSM.acc >= 0.5) { FPSM.fps = Math.round(FPSM.n / FPSM.acc); FPSM.acc = 0; FPSM.n = 0; }
     if (perfN >= 90) {
       const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
+      FPSM.best = Math.max(1 / 360, Math.min(FPSM.best * 1.01, avg));
+      if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
+      const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (perfCD > 0) perfCD--;
-      else if (avg > 0.028 && QUAL > 0.55) { QUAL = Math.max(0.55, QUAL - 0.15); resize(); perfCD = 2; }
-      else if (avg < 0.0175 && QUAL < qualMax()) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
+      else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - 0.15); resize(); perfCD = 2; }
+      else if (avg < fast && QUAL < qualMax() && QUAL + 0.1 < FPSM.cap - 0.01) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
     }
   }
 }

@@ -35,7 +35,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | --- | --- |
 | **W / S** | Ga / phanh và lùi |
 | **A / D** | Rẽ trái / phải |
-| **SPACE** | Phanh tay để drift ôm cua |
+| **SPACE** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
 | **SHIFT** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
 | **H** | Bóp còi |
 | **R** | Đổi đài radio |
@@ -66,7 +66,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | Phím | Tác dụng |
 | --- | --- |
 | **M** | Mở bản đồ lớn. Bấm lên bản đồ để đặt điểm đến, GPS sẽ dẫn đường |
-| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, đài radio, giải tán đồng đội |
+| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, đài radio, giải tán đồng đội |
 | **1 – 5** | Nói nhanh với người chơi khác (khi chơi online) |
 | **J** | Vào cuộc đua bạn bè vừa mở (khi chơi online) |
 
@@ -151,7 +151,20 @@ Bị cảnh sát áp sát quá lâu thì **BỊ TÓM** và phải nộp phạt. 
 
 - Xe máu yếu sẽ bốc khói, rồi cháy và nổ. Thấy chữ **XE SẮP NỔ** thì xuống xe ngay.
 - Bị một xe nặng hơn tông mạnh vào hông, hoặc ở gần vụ nổ, xe có thể **lật**. Xe nằm ngửa sẽ bốc khói rồi cháy sau vài giây, nên phải chui ra ngay.
-- Drift (SPACE) khi ôm cua để nạp lại nitro nhanh hơn.
+- **Cua ở tốc độ cao**: lốp chỉ bám được đến một mức. Vào cua quá nhanh thì xe bị văng rộng ra ngoài, nên phải phanh trước khi cua (hoặc drift). Xe nhẹ, thấp như xe thể thao bám tốt nhất; xe buýt, xe 16 chỗ, SUV cao và nặng nên kém hơn. Đi trên đất, cỏ ở đất liền thì trơn và xóc hơn; đường ướt khi mưa cũng trơn hơn.
+- **Drift** (trượt ngang ôm cua):
+  - Cách vào drift: đang chạy nhanh thì bẻ lái và giữ **SPACE** một chút. Hoặc đạp phanh **S** thật nhanh rồi nhả ra trong lúc đang bẻ lái. Xe thể thao và xe cảnh sát (dẫn động cầu sau) còn tự vào drift khi giữ ga hết cỡ và bẻ lái gắt.
+  - Trong lúc drift: **giữ ga** để duy trì. Bẻ lái **vào trong** để cua gắt hơn, bẻ lái **ngược lại** để cua rộng ra.
+  - Cách thoát drift: bẻ lái ngược hẳn lại, hoặc nhả ga.
+  - Thanh tốc độ hiện **DRIFT** kèm số điểm. Drift xong mà không đâm vào đâu thì được cộng điểm và **nạp nitro**. Đâm vào thứ gì thì mất điểm.
+- **Hệ thống treo**: thân xe chúi xuống khi phanh, ngóc lên khi tăng tốc, nghiêng ra ngoài khi cua, nảy lên khi leo lề hay đâm. Bánh xe quay theo tốc độ và bánh trước bẻ theo tay lái.
+- **Hỗ trợ lái** (**P** → **HỖ TRỢ LÁI**):
+  - **DỄ**: lốp bám rất tốt, drift góc nhỏ, dễ giữ.
+  - **CÂN BẰNG** (mặc định): lốp bám vừa phải. Có chống bó cứng phanh (ABS) và hệ thống chống lật.
+  - **THỰC TẾ**: lốp bám kém hơn và không có hỗ trợ.
+    - Phanh gấp hết cỡ thì bánh bị bó cứng, xe khó rẽ.
+    - Đang drift xe cầu sau mà giữ ga quá lâu thì xe **xoay vòng**.
+    - Xe cao (SUV, xe 16 chỗ, xe buýt) ôm cua quá gắt thì bị nhấc hai bánh rồi **lật**.
 - Các dáng xe trên phố:
   - **Xe thể thao**: có hai dáng, **siêu xe** thấp dáng nêm có cánh gió và **xe GT** mui dài. Cả hai chạy nhanh như nhau.
   - **Xe máy**: có **xe số**, **xe tay ga thể thao** và **xe tay ga cao cấp** bánh lớn, yên cao.
@@ -186,6 +199,15 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 
 - Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
+- **KHUNG HÌNH** (trong menu **P**):
+  - **CÂN BẰNG**: giữ khoảng 60 khung hình/giây với hình nét nhất.
+  - **CAO NHẤT**: cố chạy bằng tần số quét của màn hình (120, 144, 165 Hz...). Khi cần, game tự giảm độ phân giải để đạt được. Góc màn hình hiện số khung hình/giây (FPS) và độ phân giải đang dùng (%).
+  - Dù màn hình nhanh hay chậm, xe vẫn chạy giống hệt nhau, vì vật lý luôn tính 120 lần mỗi giây.
+- **Để game chạy nhanh nhất trên laptop Windows có card rời** (ví dụ RTX 3050):
+  - Cắm sạc. Chọn chế độ nguồn **Best performance**.
+  - Vào **Settings → System → Display → Graphics**, chọn trình duyệt (Chrome hoặc Edge), chọn **High performance**, rồi tắt hẳn trình duyệt và mở lại.
+  - Kiểm tra trong menu **P**: dòng "Card đồ họa đang dùng" phải ghi **NVIDIA**.
+  - Đặt màn hình ở tần số quét cao nhất trong **Settings → Display → Advanced display**.
 
 ## Góc nhìn thứ nhất
 
