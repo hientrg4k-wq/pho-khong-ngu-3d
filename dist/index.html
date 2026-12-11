@@ -2590,6 +2590,15 @@ function pursue(v, pts, Ld) {
   return _tg;
 }
 const _ob = { gap: 1e9, who: null, v: null };
+let walkerList = null;
+// how fast someone on foot is going, from where they were a moment ago (works for every kind of walker)
+function walkerVel(o) {
+  if (o._wt === undefined || G.t - o._wt > 0.25 || G.t < o._wt) {
+    if (o._wt !== undefined && G.t > o._wt && G.t - o._wt < 1) { const k = 1 / (G.t - o._wt); o._wvx = clamp((o.x - o._wx) * k, -160, 160); o._wvy = clamp((o.y - o._wy) * k, -160, 160); }
+    else { o._wvx = 0; o._wvy = 0; }
+    o._wx = o.x; o._wy = o.y; o._wt = G.t;
+  }
+}
 function obstacleAhead(v, range) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
   let best = 1e9, who = null, ov = null;
@@ -2600,11 +2609,20 @@ function obstacleAhead(v, range) {
     const lat = -dx * sa + dy * ca; if (Math.abs(lat) > hw + o.d.W / 2 + 4) continue;
     const g = al - hl - o.d.L / 2; if (g < best) { best = g; who = o.driver === 'player' ? 'player' : 'car'; ov = o; }
   }
-  for (let k = 0; k < peds.length; k++) {
-    const o = peds[k], dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
-    if (al <= 0 || al > range + 20) continue;
-    const lat = -dx * sa + dy * ca; if (Math.abs(lat) > hw + 7) continue;
-    const g = al - hl - 5; if (g < best) { best = g; who = 'ped'; ov = null; }
+  // people on foot: where they are now and where they will be in about a second (someone stepping
+  // off the kerb to cross counts before reaching the lane); the corridor widens a little ahead
+  if (!walkerList) walkerList = [peds, gangers, raiders, mates, soldiers, cops];
+  for (const list of walkerList) for (let k = 0; k < list.length; k++) {
+    const o = list[k];
+    if (o.gone || o.inCar || o.dead || (list !== peds && (o.state === 'down' || o.state === 'dead')) || o.z > 2) continue;
+    const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
+    if (al < -hl || al > range + 140) continue;
+    walkerVel(o);
+    const lat = -dx * sa + dy * ca, wl = hw + 11 + Math.max(0, al) * 0.03;   // a good metre of room
+    const al2 = al + (o._wvx * ca + o._wvy * sa) * 1.1, lat2 = lat + (-o._wvx * sa + o._wvy * ca) * 1.1;
+    const inNow = al > 0 && al <= range + 20 && Math.abs(lat) <= wl, inSoon = al2 > 0 && al2 <= range + 20 && Math.abs(lat2) <= wl;
+    if (!inNow && !inSoon) continue;
+    const g = Math.max(0, Math.min(inNow ? al : 1e9, inSoon ? al2 : 1e9)) - hl - 5; if (g < best) { best = g; who = 'ped'; ov = null; }
   }
   if (P.active && !P.car) {
     const dx = P.x - v.x, dy = P.y - v.y, al = dx * ca + dy * sa, lat = -dx * sa + dy * ca;
@@ -2620,10 +2638,12 @@ function aiRoute(v, dt) {
   if (ai.k >= 2) { ai.route.shift(); extendRoute(v); rebuildPts(v); ai.k -= 2; }
   if (ai.annoyT > 0) ai.annoyT -= dt;
   if (ai.revT > 0) { ai.revT -= dt; v.throttle = -0.7; v.steer = -ai.revDir; v.hb = false; return; }
+  // going round someone who stays in the lane: over in the other lane for a few seconds, slowly
+  if (ai.passT > 0) { ai.passT -= dt; if (ai.passT <= 0) { ai.off = ai.offKeep; rebuildPts(v); } }
   const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a);
   if (v.throttle > 0.3 && Math.abs(vf) < 12) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
   if ((Math.abs(diff) > 1.75 && Math.abs(vf) < 45) || ai.stuckT > 1.3) { ai.revT = 0.9; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
-  let want = ai.cruise;
+  let want = ai.passT > 0 ? Math.min(ai.cruise, 80) : ai.cruise;
   const n0 = nodes[ai.route[0]], n1 = nodes[ai.route[1]], n2 = nodes[ai.route[2]];
   const ex = Math.sign(n1.x - n0.x), ey = Math.sign(n1.y - n0.y);
   const along = (n1.x - v.x) * ex + (n1.y - v.y) * ey;
@@ -2637,18 +2657,23 @@ function aiRoute(v, dt) {
   ai.queued = false;
   if (ai.ignoreT > 0) ai.ignoreT -= dt;
   else {
-    const ob = obstacleAhead(v, 150);
-    if (ob.gap < 150) {
-      if (ai.mode === 'flee') { if (ob.gap < 34) want = Math.min(want, 150); }
-      else want = Math.min(want, Math.max(0, (ob.gap - 8) * 2.1));
+    const ob = obstacleAhead(v, Math.max(150, Math.abs(vf) * 0.75 + 60));
+    if (ai.mode === 'flee') { if (ob.gap < 34) want = Math.min(want, 150); }
+    else if (ob.who === 'ped' || ob.who === 'player') {
+      // someone on foot in the road (or about to step into it): brake smoothly and stop short of them
+      want = Math.min(want, Math.sqrt(2 * 420 * Math.max(0, ob.gap - 14)));
+      if (ob.gap < 70 && Math.abs(vf) > 60 && v.honkT <= 0 && Math.random() < 0.02) honk(v);
     }
+    else if (ob.gap < 150) want = Math.min(want, Math.max(0, (ob.gap - 8) * 2.1));
     if (want < 8 && ob.gap < 40) {
       const ov = ob.v;
       if (ov && ov.ai && (ov.ai.redStop || ov.ai.queued)) ai.queued = true;
       else {
         ai.blockT += dt;
-        if (ob.who === 'player' && ai.blockT > 1.2) honk(v);
-        if (ai.blockT > 6 && ob.who !== 'player') { ai.ignoreT = 1.6; ai.blockT = 0; }
+        if ((ob.who === 'player' || ob.who === 'ped') && ai.blockT > 1.5) honk(v);
+        // a stuck car pushes on after a while, but never through someone on foot
+        if (ai.blockT > 6 && ob.who === 'car') { ai.ignoreT = 1.6; ai.blockT = 0; }
+        if (ai.blockT > 8 && ob.who === 'ped' && !(ai.passT > 0) && ai.mode !== 'flee') { ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 4.5; ai.blockT = 0; rebuildPts(v); }
       }
     } else ai.blockT = Math.max(0, ai.blockT - dt);
   }
@@ -2832,9 +2857,9 @@ function knockPlayer(nx, ny, force, v) {
   missionImpact(95);
 }
 function puffLand(x, y) { for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-30, 30), rr(-30, 30), rr(0.2, 0.35), rr(2, 3), { c: '#cfc8b8' }); }
-// exhaust ("pô độ"): a puff of smoke when flooring it from slow; pops and bangs with flame from the
-// pipe when the throttle is dropped at high revs (a bang, then a crackle of smaller pops), on a hard
-// upshift, and when the engine is blipped on getting in (startupRev in 4-ui.js). For the player's
+// exhaust ("pô độ"): a puff of smoke when flooring it from slow; pops and bangs only when the throttle
+// is let go: at high revs (a bang, then a crackle of smaller pops), and as the revs fall after each
+// blip of the engine on getting in (startupRev in 4-ui.js). Each pop throws flame and sparks. For the player's
 // car (every kind but the bus) and for tuned cars driven by the AI: gang cars (v.tuned) and sports
 // cars (vehiclesAfter calls this for those near the camera). The growl itself: audioUpdate.
 function isTuned(v) { return v.driver === 'player' || !!v.tuned || v.type === 'sport'; }
@@ -2853,10 +2878,6 @@ function exhaustFx(v, dt) {
     v.popCD = me ? 0.5 : loud ? rr(1.6, 4) : rr(4, 9);
     queuePops(v, sporty ? 3 + Math.floor(Math.random() * 5) : 1 + Math.floor(Math.random() * 2), true);
   }
-  // shifting up with the throttle pinned: one sharp crack
-  const g = gearOf(r);
-  if (ready && sporty && v.gearP !== undefined && g > v.gearP && thr > 0.8 && Math.random() < (loud ? 0.8 : 0.3)) { queuePops(v, 1, true); v.popCD = me ? 0.4 : rr(1.5, 3); }
-  v.gearP = g;
   if (v.pops && v.pops.length && G.t >= v.pops[0].t) { const p = v.pops.shift(); popFx(v, bx, by, ca, sa, p.big, see); }
 }
 function queuePops(v, n, bang, delay) {
@@ -2864,7 +2885,13 @@ function queuePops(v, n, bang, delay) {
   for (let k = 0; k < n; k++) { v.pops.push({ t, big: bang && k === 0 }); t += rr(0.05, 0.16); }
 }
 function popFx(v, bx, by, ca, sa, big, see) {
-  if (see) for (let k = 0; k < (big ? 3 : 1); k++) addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.05, big ? 0.14 : 0.08), big ? rr(2, 3.2) : rr(1.2, 2), { h: v.type === 'moto' ? 2.5 : 1.5, vh: 3 });
+  if (see) {
+    const h = v.type === 'moto' ? 3.2 : 2.6;   // the pipe's height
+    for (let k = 0; k < (big ? 3 : 1); k++) addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.05, big ? 0.14 : 0.08), big ? rr(2, 3.2) : rr(1.2, 2), { h, vh: 3 });
+    // a spray of sparks flicking out of the pipe, backwards, fanning out and dropping to the road
+    for (let k = 0; k < (big ? 12 : 5); k++) { const an = v.a + Math.PI + rr(-0.45, 0.45), sp = rr(110, big ? 340 : 230); addPart('spark', bx, by, v.vx + Math.cos(an) * sp, v.vy + Math.sin(an) * sp, rr(0.12, big ? 0.32 : 0.22), 1, { h: h + rr(-0.3, 0.4), vh: rr(4, 30) }); }
+    if (big) addPart('glow', bx - ca * 3, by - sa * 3, v.vx * 0.5, v.vy * 0.5, 0.12, 26);
+  }
   if (big) sfxBackfire(bx, by); else sfxPop(bx, by);
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
@@ -9798,7 +9825,7 @@ const GANG_DEFS = [
   { name: 'Hổ Vàng', shirt: '#e0ad17', pants: '#2b2b2e', cap: '#2b2b2e', tag: '#ffd34d' },
 ];
 const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true, carT: 4, cars: 3 };   // cars: patrol cars at most (tests may set 0)   // wars: tests switch the turf wars off
-const TURF_R = 650;
+const TURF_R = 1300;   // HQs are 3.1–4.1 km apart: turfs never overlap and the war zones stay between them
 const GANG_SAY = {
   gangLook: ['Nhìn gì?', 'Đi chỗ khác chơi!', 'Khu này của bọn tao', 'Lượn đi!'],
   gangWarn: ['Chĩa súng vào ai đấy?', 'Bỏ súng xuống!', 'Mày muốn gì?'],
@@ -9824,13 +9851,25 @@ function gangTurf(x, y) {
   for (const H of GANG_HQ) { const d = dist(x, y, H.x, H.y); if (d < bd) { bd = d; best = H; } }
   return best;
 }
+// is this point on a roadway (not the pavement)? gangs keep to the pavement so traffic can pass
+function onRoadway(x, y) {
+  if (x >= 0 && y >= 0 && x <= SPAN && y <= SPAN) { const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL); return Math.min(dx, dy) <= RW + 3; }
+  for (const e of edges) { if (e.land) continue; const A = nodes[e.a], B = nodes[e.b]; if (distToSeg(x, y, A.x, A.y, B.x, B.y) < RW + 3) return true; }
+  return false;
+}
+// a free spot for a crew to stand, off the road if there is one
+function gangSpot(cx, cy, r0, r1, notInView) {
+  let any = null;
+  for (let k = 0; k < 8; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!onRoadway(s.x, s.y)) return s; any = any || s; }
+  return any;
+}
 function spawnCrew(x, y, def, n) {
   const crew = { id: ++GANG.n, def, x, y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: rr(4, 10), home: null };
   // a crew inside its own gang's turf keeps to it on patrol; one passing through elsewhere just wanders
   const H = GANG_HQ.find(h => h.def === def); if (H && dist(x, y, H.x, H.y) < TURF_R) crew.home = H;
   n = n || (Math.random() < 0.5 ? 3 : 5);
   for (let k = 0; k < n; k++) {
-    const a = k / n * TAU, s = freeSpotNear(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
+    const a = k / n * TAU, s = gangSpot(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
     const e = makeAlly('gang', s.x, s.y, gangLook(def), { hp: 90, max: 90, inf: true, spd: 120, state: 'hang', crew, a: a + Math.PI, slot: k });
     allyGive(e, pick(['pistol', 'pistol', 'smg', 'shotgun', 'machete']));
     crew.members.push(e); gangers.push(e);
@@ -9937,7 +9976,13 @@ function gangThink(e) {
 function gangMove(e, dt) {
   if (e.state === 'hang') {
     const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
-    const hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
+    let hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
+    // a place in the ring that falls on the road: stand on the other side of the ring, or at its middle
+    if (!c.brawl) {
+      const key = c.x + ',' + c.y;
+      if (e._hk !== key) { e._hk = key; e._hs = !onRoadway(hx, hy) ? 1 : !onRoadway(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0; }
+      hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs;
+    }
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
@@ -10046,11 +10091,11 @@ function gangsUpdate(dt) {
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(8, 16);
-    const want = ZG.on ? 1 : 4;
+    const want = ZG.on ? 1 : gangTurf(cam.x, cam.y) ? 6 : 4;   // busier inside a turf
     if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl).length < want) {
-      const s = freeSpotNear(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
+      const s = gangSpot(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
       // only on the streets of the city or the new east side (never on a bridge or out in the country)
-      const town = s && (H || (s.x > 0 && regionAtPoint(s.x, s.y)));
+      const town = s && s.x > 0 && (regionAtPoint(s.x, s.y) || (H && s.x < SPAN));
       if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && (H || Math.random() < 0.3)) spawnCrew(s.x, s.y, H ? H.def : pick(GANG_DEFS));
     }
   }
@@ -10082,8 +10127,8 @@ function gangsUpdate(dt) {
     // patrol: walk together to another corner of the turf, stop a while, move on
     if (!c.clash && !c.war && c.hate <= 0 && (c.moveT -= dt) <= 0) {
       c.moveT = rr(12, 22);
-      let s = freeSpotNear(c.x, c.y, 140, 300, false);
-      if (c.home && s && dist(s.x, s.y, c.home.x, c.home.y) > TURF_R) s = freeSpotNear(c.home.x, c.home.y, 120, TURF_R * 0.7, false);
+      let s = gangSpot(c.x, c.y, 140, 300, false);
+      if (c.home && s && dist(s.x, s.y, c.home.x, c.home.y) > TURF_R) s = gangSpot(c.home.x, c.home.y, 120, TURF_R * 0.7, false);
       if (s) { c.x = s.x; c.y = s.y; }
     }
     // bumped into: the one walked into shoves back and the crew fights
@@ -10665,7 +10710,7 @@ function hqUpdate(dt) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
     // a busy HQ: two crews of five stand guard on either side
     for (let k = GANG.crews.filter(c => c.hq === H).length; k < 2; k++) {
-      const s = freeSpotNear(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };
+      const s = gangSpot(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };
       const c = spawnCrew(s.x, s.y, H.def, 5); c.hq = H; c.moveT = 1e9;
     }
   }
@@ -11400,10 +11445,11 @@ function pipeSet(p, f, gain, cut, t) {
 }
 // revs of a car from its speed, through the 5 gears (0.28 idle .. 1 at the top of a gear)
 function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gearOf(r); return 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1); }
-// getting into a car: the engine blipped twice, with pops off the throttle
+// getting into a car: the engine blipped twice, with pops as each blip dies away
 function startupRev(v) {
   if (AU.ctx) AU.blip = AU.ctx.currentTime;
-  if (v.type !== 'bus' && !v.dead) { v.pops = []; queuePops(v, 2, true, 0.5); queuePops(v, 3, true, 1.05); }
+  // the pops come as the revs fall after each blip (the throttle let go), never while revving up
+  if (v.type !== 'bus' && !v.dead) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
 }
 // at most this many short sounds play at once; quiet ones are dropped first when it is busy
 const VOICE_MAX = 40;

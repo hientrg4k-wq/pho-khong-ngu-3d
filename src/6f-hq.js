@@ -128,7 +128,7 @@ function hqUpdate(dt) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
     // a busy HQ: two crews of five stand guard on either side
     for (let k = GANG.crews.filter(c => c.hq === H).length; k < 2; k++) {
-      const s = freeSpotNear(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };
+      const s = gangSpot(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };
       const c = spawnCrew(s.x, s.y, H.def, 5); c.hq = H; c.moveT = 1e9;
     }
   }

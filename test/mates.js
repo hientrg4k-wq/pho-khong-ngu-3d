@@ -21,7 +21,7 @@ const { openGame, checker } = require('./lib');
     const s0 = freeSpotNear(A.x, A.y, 220, 320, false); P.x = s0.x; P.y = s0.y; P.vx = P.vy = 0;
     for (let k = vehicles.length - 1; k >= 0; k--) if (dist(vehicles[k].x, vehicles[k].y, P.x, P.y) < 120) removeVehicle(k);
     for (let k = peds.length - 1; k >= 0; k--) if (dist(peds[k].x, peds[k].y, P.x, P.y) < 60) peds.splice(k, 1);
-    clearGangs(); HQ.guard = false; GANG.spawnT = 9999;
+    clearGangs(); HQ.guard = false; GANG.spawnT = 9999; GANG.cars = 0;
     const ped = spawnPedFree(P.x + 14, P.y); ped.state = 'walk';
     const pedsBefore = peds.length;
     res.cand = recruitCandidate() === ped;

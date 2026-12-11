@@ -15,7 +15,7 @@ const GANG_DEFS = [
   { name: 'Hổ Vàng', shirt: '#e0ad17', pants: '#2b2b2e', cap: '#2b2b2e', tag: '#ffd34d' },
 ];
 const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true, carT: 4, cars: 3 };   // cars: patrol cars at most (tests may set 0)   // wars: tests switch the turf wars off
-const TURF_R = 650;
+const TURF_R = 1300;   // HQs are 3.1–4.1 km apart: turfs never overlap and the war zones stay between them
 const GANG_SAY = {
   gangLook: ['Nhìn gì?', 'Đi chỗ khác chơi!', 'Khu này của bọn tao', 'Lượn đi!'],
   gangWarn: ['Chĩa súng vào ai đấy?', 'Bỏ súng xuống!', 'Mày muốn gì?'],
@@ -41,13 +41,25 @@ function gangTurf(x, y) {
   for (const H of GANG_HQ) { const d = dist(x, y, H.x, H.y); if (d < bd) { bd = d; best = H; } }
   return best;
 }
+// is this point on a roadway (not the pavement)? gangs keep to the pavement so traffic can pass
+function onRoadway(x, y) {
+  if (x >= 0 && y >= 0 && x <= SPAN && y <= SPAN) { const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL); return Math.min(dx, dy) <= RW + 3; }
+  for (const e of edges) { if (e.land) continue; const A = nodes[e.a], B = nodes[e.b]; if (distToSeg(x, y, A.x, A.y, B.x, B.y) < RW + 3) return true; }
+  return false;
+}
+// a free spot for a crew to stand, off the road if there is one
+function gangSpot(cx, cy, r0, r1, notInView) {
+  let any = null;
+  for (let k = 0; k < 8; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!onRoadway(s.x, s.y)) return s; any = any || s; }
+  return any;
+}
 function spawnCrew(x, y, def, n) {
   const crew = { id: ++GANG.n, def, x, y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: rr(4, 10), home: null };
   // a crew inside its own gang's turf keeps to it on patrol; one passing through elsewhere just wanders
   const H = GANG_HQ.find(h => h.def === def); if (H && dist(x, y, H.x, H.y) < TURF_R) crew.home = H;
   n = n || (Math.random() < 0.5 ? 3 : 5);
   for (let k = 0; k < n; k++) {
-    const a = k / n * TAU, s = freeSpotNear(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
+    const a = k / n * TAU, s = gangSpot(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
     const e = makeAlly('gang', s.x, s.y, gangLook(def), { hp: 90, max: 90, inf: true, spd: 120, state: 'hang', crew, a: a + Math.PI, slot: k });
     allyGive(e, pick(['pistol', 'pistol', 'smg', 'shotgun', 'machete']));
     crew.members.push(e); gangers.push(e);
@@ -154,7 +166,13 @@ function gangThink(e) {
 function gangMove(e, dt) {
   if (e.state === 'hang') {
     const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
-    const hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
+    let hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
+    // a place in the ring that falls on the road: stand on the other side of the ring, or at its middle
+    if (!c.brawl) {
+      const key = c.x + ',' + c.y;
+      if (e._hk !== key) { e._hk = key; e._hs = !onRoadway(hx, hy) ? 1 : !onRoadway(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0; }
+      hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs;
+    }
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
@@ -263,11 +281,11 @@ function gangsUpdate(dt) {
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(8, 16);
-    const want = ZG.on ? 1 : 4;
+    const want = ZG.on ? 1 : gangTurf(cam.x, cam.y) ? 6 : 4;   // busier inside a turf
     if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl).length < want) {
-      const s = freeSpotNear(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
+      const s = gangSpot(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
       // only on the streets of the city or the new east side (never on a bridge or out in the country)
-      const town = s && (H || (s.x > 0 && regionAtPoint(s.x, s.y)));
+      const town = s && s.x > 0 && (regionAtPoint(s.x, s.y) || (H && s.x < SPAN));
       if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && (H || Math.random() < 0.3)) spawnCrew(s.x, s.y, H ? H.def : pick(GANG_DEFS));
     }
   }
@@ -299,8 +317,8 @@ function gangsUpdate(dt) {
     // patrol: walk together to another corner of the turf, stop a while, move on
     if (!c.clash && !c.war && c.hate <= 0 && (c.moveT -= dt) <= 0) {
       c.moveT = rr(12, 22);
-      let s = freeSpotNear(c.x, c.y, 140, 300, false);
-      if (c.home && s && dist(s.x, s.y, c.home.x, c.home.y) > TURF_R) s = freeSpotNear(c.home.x, c.home.y, 120, TURF_R * 0.7, false);
+      let s = gangSpot(c.x, c.y, 140, 300, false);
+      if (c.home && s && dist(s.x, s.y, c.home.x, c.home.y) > TURF_R) s = gangSpot(c.home.x, c.home.y, 120, TURF_R * 0.7, false);
       if (s) { c.x = s.x; c.y = s.y; }
     }
     // bumped into: the one walked into shoves back and the crew fights

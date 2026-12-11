@@ -95,6 +95,11 @@ const { openGame, checker } = require('./lib');
     const c1 = G.pops || 0; enterCar(me); step(100); res.startPops = (G.pops || 0) - c1;
     res.myPops = lift(me);
     res.flame = parts.filter(q => q.k === 'fire').length;
+    res.sparks = parts.filter(q => q.k === 'spark').length;
+    // flooring it and shifting up the gears: no pops at all (they only come when the throttle is let go)
+    { const c0 = G.pops || 0; me.pops = []; me.popCD = 0; me.thrPrev = 1; me.throttle = 1;
+      for (let i = 0; i < 120; i++) { G.t += 1 / 60; me.vf = me.d.max * (0.1 + i / 120 * 0.8); exhaustFx(me, 1 / 60); }
+      res.revPops = (G.pops || 0) - c0; }
     exitCar(true);
     // taking a gang's car makes that gang come after you
     if (gc.length) { const crew = spawnCrew(P.x + 120, P.y, H.def, 3); enterCar(gc[0]); res.hate = crew.hate > 0; exitCar(true); } else res.hate = false;
@@ -106,6 +111,8 @@ const { openGame, checker } = require('./lib');
   c.check('xe băng đảng đi tuần trong địa bàn (màu của băng, độ pô)', x.cars >= 1 && x.look && x.moved >= 1, x);
   c.check('nhả ga ở vòng tua cao: pô nổ lụp bụp có lửa (xe băng và xe anh lái)', x.aiPops >= 2 && x.myPops >= 2 && x.flame >= 3, x);
   c.check('lên xe: rồ ga hai lần, pô nổ', x.startPops >= 4, x.startPops);
+  c.check('nổ pô có tia lửa lóe ra từ ống xả', x.sparks >= 10, x.sparks);
+  c.check('đạp ga lên số: không nổ (chỉ nổ khi nhả ga)', x.revPops === 0, x.revPops);
   c.check('cướp xe của băng thì băng đó truy đuổi', x.hate, x);
   c.check('có tiếng gầm pô cho xe anh và 3 xe gần nhất', !x.audio || x.pipes, x);
   c.check('bắn trúng người: có giọt máu bắn ra và vệt máu dưới đất', r.blood >= 3 && r.splash >= 1, { blood: r.blood, splash: r.splash });

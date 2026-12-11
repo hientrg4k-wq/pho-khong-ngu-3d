@@ -192,6 +192,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
   - **Sedan trắng độ** (theo ảnh): mặt ca-lăng đen lớn, gương đen, cánh gió đuôi, mâm đen kẹp phanh đỏ.
   - **Xe máy**: 5 mẫu, kích thước bằng xe thật: 2 **xe tay ga trắng** (mẫu thứ hai có viền bạc), **xe côn tay** đen–xanh lá (mâm xanh lá), **mô tô thể thao** đỏ–đen và **mô tô thể thao** xanh dương (phuộc vàng; người lái chúi người về trước).
   - Các mẫu theo ảnh ra đường với đúng màu trong ảnh; vào gara vẫn sơn lại được. Không có tên hãng hay logo.
+- **Xe trên phố nhường người đi bộ**: xe AI nhìn thấy người đang sang đường (cả người sắp bước xuống lòng đường) từ xa, phanh êm và dừng cách người hơn 1 m, chờ người qua rồi mới chạy tiếp. Gặp người đứng yên giữa làn thì xe bấm còi chờ; chờ lâu (khoảng 8 giây) thì xe đi chậm lấn sang làn bên kia để vòng qua, không bao giờ húc vào người. Xe tải, xe buýt, xe băng đảng đều vậy (xe đang bỏ chạy thì không).
 - **Hỏng từng phần**: đâm đầu xe thì nắp ca-pô móp, bốc hơi, đèn pha chập chờn rồi tắt, xe chạy chậm đi. Đâm đuôi thì vỡ đèn hậu. Đâm mạnh quá thì **rơi cản** xuống đường. Kính trước bị nứt.
 - **Gara** (ở các tiệm sơn, biểu tượng bình xịt trên bản đồ): lái xe chậm vào vòng hồng, hoặc đi bộ vào, để mở gara.
   - **Sơn lại** (15.000₫, đổi màu thì cảnh sát mất dấu) và **đổi mâm** bánh xe.
@@ -232,7 +233,7 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 | **Rắn Lục** | Áo xanh lá, mũ đen |
 | **Hổ Vàng** | Áo vàng, mũ xám |
 
-- Mỗi băng có **địa bàn** quanh trụ sở (vòng tròn màu của băng trên bản đồ lớn). Các nhóm **3 hoặc 5 người** đi tuần rải rác trong địa bàn, có súng hoặc đao. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
+- Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m (vòng tròn màu của băng trên bản đồ lớn). Các nhóm **3 hoặc 5 người** đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
 - **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa.
 - **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy chậm đi tuần (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì các nhóm của băng đó ở gần sẽ truy đuổi anh (trừ khi đó là băng của anh). Xe của băng trong Đại chiến cũng độ pô.
 - Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
@@ -319,9 +320,9 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 - Súng văng vỏ đạn. Ban đêm, ánh lửa đầu nòng chiếu sáng mặt đất.
 - Người bị hạ gục ngã xuống từ từ chứ không nằm ngay ra.
 - **Pô độ**: mọi xe anh lái (trừ xe buýt) đều có tiếng pô độ gầm dưới tiếng máy, to nhất ở xe thể thao và xe máy.
-  - **Lên xe**: máy rồ ga hai lần và pô nổ.
-  - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ, ống xả phun lửa (xe thể thao, xe máy nổ nhiều nhất).
-  - **Đạp hết ga lúc lên số**: xe thể thao và xe máy nổ một tiếng đanh.
+  - Pô **chỉ nổ khi nhả ga**, không nổ lúc đang đạp ga hay lên số.
+  - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ. Mỗi tiếng nổ phun lửa và **tia lửa lóe ra** từ ống xả, bắn ra sau rồi rơi xuống đường; tiếng lớn còn làm mặt đường sau xe sáng lóe lên (rõ nhất ban đêm). Xe thể thao, xe máy nổ nhiều nhất.
+  - **Lên xe**: máy rồ ga hai lần, mỗi lần ga hạ xuống thì pô nổ.
   - Đạp ga mạnh khi xe đang chậm thì ống xả phun khói.
   - Xe thể thao chạy ngoài phố thỉnh thoảng cũng nổ pô; anh nghe được tiếng gầm của 3 xe độ gần nhất, bên trái hay bên phải theo vị trí xe.
 - **Âm thanh 3D**: nên đeo tai nghe. Tiếng bên trái phát ở tai trái, bên phải ở tai phải. Tiếng ở xa thì nhỏ và đục hơn. Tiếng súng, tiếng nổ có vọng giữa các tòa nhà.

@@ -120,10 +120,11 @@ function pipeSet(p, f, gain, cut, t) {
 }
 // revs of a car from its speed, through the 5 gears (0.28 idle .. 1 at the top of a gear)
 function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gearOf(r); return 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1); }
-// getting into a car: the engine blipped twice, with pops off the throttle
+// getting into a car: the engine blipped twice, with pops as each blip dies away
 function startupRev(v) {
   if (AU.ctx) AU.blip = AU.ctx.currentTime;
-  if (v.type !== 'bus' && !v.dead) { v.pops = []; queuePops(v, 2, true, 0.5); queuePops(v, 3, true, 1.05); }
+  // the pops come as the revs fall after each blip (the throttle let go), never while revving up
+  if (v.type !== 'bus' && !v.dead) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
 }
 // at most this many short sounds play at once; quiet ones are dropped first when it is busy
 const VOICE_MAX = 40;
