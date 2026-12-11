@@ -170,20 +170,23 @@ function sfxClick() { tone(900, 0.04, 0.05, 'square'); }
 // backfire: a deep bang with a sharp crack on top (echoes off the buildings); a pop: one crackle of the crackle
 // a racing-pipe crack: a noise burst through a band filter, driven hard into a clipper (that is
 // what makes it sharp and raspy instead of a soft "puff"), with an instant attack and a fast decay
-function crack(dur, freq, q, gain, drive, dest, when) {
+function crack(dur, freq, q, gain, drive, dest, when, type) {
   const c = AU.ctx; if (!c || gain <= 0.001 || !voiceOk(gain, dur + ((when || c.currentTime) - c.currentTime))) return;
   if (!AU.clip) { const cv = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = (i / 256 - 1) * 3; cv[i] = Math.max(-0.92, Math.min(0.92, x * 1.4 - 0.25 * x * x * x)); } AU.clip = cv; }
   const t = when || c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), pre = c.createGain(), ws = c.createWaveShaper(), g = c.createGain();
-  s.buffer = AU.noise; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; pre.gain.value = drive; ws.curve = AU.clip;
+  s.buffer = AU.noise; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q; pre.gain.value = drive; ws.curve = AU.clip;
   g.gain.setValueAtTime(gain, t); g.gain.setValueAtTime(gain, t + dur * 0.12); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   s.connect(f); f.connect(pre); pre.connect(ws); ws.connect(g); g.connect(dest || AU.sfx); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
 }
-// the big bang: a double crack (two cylinders firing into a hot pipe), a raspy hiss and a chest thump
+// the big bang ("bùm"): low noise slammed into the clipper for a deep blast, a short snap on top,
+// a sub drop you feel in the chest and a rumbling tail; it goes into the street echo too.
+// Lifting off fires two of these in a row (queuePops), so it goes "bùm bùm".
 function sfxBackfire(x, y) {
-  const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true), t = now0(), t2 = t + rr(0.025, 0.05);
-  crack(0.12, rr(900, 1300), 0.9, 0.9 * v, 10, d, t); crack(0.08, rr(1500, 2300), 1.1, 0.6 * v, 11, d, t2);
-  nz(0.05, rr(3800, 5200), 0.3 * v, 'highpass', 0, d, t);
-  tone(rr(70, 90), 0.15, 0.7 * v, 'sine', t, 34, d); tone(rr(110, 150), 0.06, 0.22 * v, 'square', t, 60, d);
+  const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true), t = now0();
+  crack(rr(0.3, 0.38), rr(150, 220), 0.7, 1.0 * v, 14, d, t, 'lowpass');
+  crack(0.05, rr(1000, 1500), 0.9, 0.42 * v, 9, d, t);
+  tone(rr(95, 115), 0.42, 0.95 * v, 'sine', t, 28, d); tone(rr(55, 65), 0.3, 0.5 * v, 'triangle', t, 30, d);
+  nz(0.55, 360, 0.28 * v, 'lowpass', 0, d, t + 0.03);
 }
 // the small crackle: a short, sharp snap with a bit of body
 function sfxPop(x, y) {

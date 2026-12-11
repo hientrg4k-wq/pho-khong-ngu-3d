@@ -392,13 +392,14 @@ function exhaustFx(v, dt) {
   // lift off at high revs: bang + crackle (gang cars and the player's car pop most)
   if (ready && prev > 0.7 && thr < 0.15 && r > (me ? (sporty ? 0.32 : 0.45) : 0.3) && Math.random() < (loud ? (sporty ? 0.9 : 0.6) : 0.3)) {
     v.popCD = me ? 0.5 : loud ? rr(1.6, 4) : rr(4, 9);
-    queuePops(v, sporty ? 3 + Math.floor(Math.random() * 5) : 1 + Math.floor(Math.random() * 2), true);
+    queuePops(v, sporty ? 3 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 2), true);
   }
   if (v.pops && v.pops.length && G.t >= v.pops[0].t) { const p = v.pops.shift(); popFx(v, bx, by, ca, sa, p.big, see); }
 }
 function queuePops(v, n, bang, delay) {
   v.pops = v.pops || []; let t = G.t + (delay || rr(0.02, 0.08));
-  for (let k = 0; k < n; k++) { v.pops.push({ t, big: bang && k === 0 }); t += rr(0.05, 0.16); }
+  // the first two are big booms a little apart ("bùm bùm"), then the crackle
+  for (let k = 0; k < n; k++) { const big = bang && k < 2; v.pops.push({ t, big }); t += big ? rr(0.15, 0.24) : rr(0.05, 0.16); }
 }
 function popFx(v, bx, by, ca, sa, big, see) {
   if (see) {
@@ -408,7 +409,7 @@ function popFx(v, bx, by, ca, sa, big, see) {
     for (let k = 0; k < (big ? 20 : 9); k++) { const an = v.a + Math.PI + rr(-0.5, 0.5), sp = rr(120, big ? 380 : 260); addPart('spark', bx, by, v.vx + Math.cos(an) * sp, v.vy + Math.sin(an) * sp, rr(0.2, big ? 0.5 : 0.36), 1, { h: h + rr(-0.3, 0.5), vh: rr(8, 42), sz: big ? rr(4.5, 7) : rr(3.5, 5.2) }); }
     addPart('glow', bx - ca * 3, by - sa * 3, v.vx * 0.5, v.vy * 0.5, big ? 0.14 : 0.08, big ? 30 : 16);
   }
-  if (big) sfxBackfire(bx, by); else sfxPop(bx, by);
+  if (big) { sfxBackfire(bx, by); if (v === P.car) camShake(2.2); } else sfxPop(bx, by);
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
 // the player's full health (the user asked for more: twice the old 100)
