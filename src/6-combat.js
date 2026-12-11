@@ -213,15 +213,33 @@ function shoot(x, y, ang, w, owner, h) {
 }
 // a hit on a body: a spray of drops thrown away from the shooter and a splash on the ground
 function bleed(x, y, dx, dy, n, zomb) {
-  const c = zomb ? '#3e1a10' : '#7a0a0c';
-  for (let k = 0; k < (n || 5); k++) { const s = rr(40, 120); addPart('blood', x, y, dx * s + rr(-30, 30), dy * s + rr(-30, 30), rr(0.35, 0.6), rr(0.9, 1.6), { c }); }
+  const c = zomb ? '#3e1a10' : '#7a0a0c', h = rr(9, 14);
+  for (let k = 0; k < (n || 5) + 2; k++) { const s = rr(40, 140); addPart('blood', x, y, dx * s + rr(-30, 30), dy * s + rr(-30, 30), rr(0.35, 0.65), rr(0.9, 1.8), { c }); }
+  // a fine mist blown out the far side, and a hot flare where the hit landed
+  for (let k = 0; k < 3; k++) { const s = rr(30, 90); addPart('mist', x + dx * 2, y + dy * 2, dx * s + rr(-15, 15), dy * s + rr(-15, 15), rr(0.28, 0.45), rr(1.6, 2.6), { c: zomb ? '#4a2614' : '#8a0e12', h: h + rr(-1, 1), vh: rr(-2, 6) }); }
+  addPart('hit', x - dx * 2, y - dy * 2, 0, 0, 0.06, rr(3.5, 5), { h, vh: 0 });
   stain(x + dx * rr(4, 9), y + dy * rr(4, 9), rr(5, 9), zomb ? 'zblood' : 'blood', Math.atan2(dy, dx));
+}
+// someone goes down for good: a bigger burst of blood and mist, and a pool that spreads out under the
+// body over a couple of seconds
+function deathFx(x, y, dx, dy, zomb) {
+  const c = zomb ? '#4a2614' : '#8a0e12';
+  bleed(x, y, dx, dy, 8, zomb);
+  for (let k = 0; k < 5; k++) { const s = rr(20, 70), an = Math.atan2(dy, dx) + rr(-0.9, 0.9); addPart('mist', x, y, Math.cos(an) * s, Math.sin(an) * s, rr(0.4, 0.7), rr(2.4, 3.6), { c, h: rr(6, 12), vh: rr(-4, 4) }); }
+  stain(x + dx * 6, y + dy * 6, rr(10, 14), zomb ? 'zblood' : 'blood', Math.random() * TAU, rr(2.2, 3.2));
+}
+// the player's shot or blow landed on someone: a hit marker at the crosshair (red and bigger on a
+// kill), checked a moment later so the kill is known
+function hitMark(h) {
+  if (!h || !(h.kind === 'ped' || h.kind === 'zombie' || h.kind === 'cop' || h.kind === 'ally' || h.kind === 'remote')) return;
+  const e = h.ent, kill = !!e && (e.state === 'down' || e.state === 'dead' || e.down);
+  G.hitMk = { t: G.t, kill }; sfxHitMark(kill);
 }
 function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
   switch (h.kind) {
-    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); bleed(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
     case 'ally': gangHurt(h.ent, dmg, dx, dy, owner); break;
@@ -234,9 +252,10 @@ function applyHit(h, dmg, dx, dy, owner) {
       if (v === P.car) flashRed();
       break;
     }
-    case 'player': hurtPlayer(dmg); P.vx += dx * 30; P.vy += dy * 30; bleed(h.x, h.y, dx, dy, 3); break;
+    case 'player': hurtPlayer(dmg, Math.atan2(-dy, -dx)); P.vx += dx * 30; P.vy += dy * 30; bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
+  if (me) hitMark(h);
 }
 function panicAround(x, y, r) {
   for (const p of peds) if ((p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run') && dist2(p.x, p.y, x, y) < r * r) { p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
@@ -250,7 +269,7 @@ function punch() {
   for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22, ca, sa, true); hit = true; }
   for (const e of gangers.concat(raiders)) if (e.state !== 'down' && dist2(e.x, e.y, hx, hy) < 15 * 15) { gangHurt(e, 22, ca, sa, 'player'); hit = true; }
   if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && dist2(r.x, r.y, hx, hy) < 15 * 15) { netHit(r.peer, 12); hit = true; }
-  if (hit) sfxThud(hx, hy);
+  if (hit) { sfxThud(hx, hy); G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
 }
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
@@ -274,6 +293,7 @@ function meleeHit0(x, y, ang, w, owner) {
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
   if (gangMelee(owner, inArc, ca, sa, w)) hit = true;
   if (hit) sfxSlash(x, y); else sfxSwing(x, y);
+  if (hit && me) { G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
   return hit;
 }
 function combatUpdate(dt, c) {
@@ -303,7 +323,7 @@ function combatUpdate(dt, c) {
     else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
     else if (P.ammo[P.weapon] > 0) {
       // sitting down steadies the aim: half the spread
-      P.ammo[P.weapon]--; shoot(P.x, P.y, P.aim, P.crouch && w.spread ? Object.assign({}, w, { spread: w.spread * 0.5 }) : w, 'player'); P.fireCD = w.rate;
+      P.ammo[P.weapon]--; P.shotT = G.t; shoot(P.x, P.y, P.aim, P.crouch && w.spread ? Object.assign({}, w, { spread: w.spread * 0.5 }) : w, 'player'); P.fireCD = w.rate;
       netShot(P.aim, WORDER.indexOf(P.weapon));
       crime('gunfire');
       if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
@@ -457,7 +477,7 @@ function spawnOfficer(v) {
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
   o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
-  if (o.hp <= 0 && o.state !== 'down') { o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
+  if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
 function officersUpdate(dt) {
@@ -515,7 +535,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
   bleed(z.x, z.y, dx, dy, 4, true);
   if (z.kind !== 'tank') { z.state = 'stun'; z.stunT = 0.12; }
   if (z.hp <= 0) {
-    z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60;
+    z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
       const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b');
@@ -546,7 +566,7 @@ function zombieAttack(z, t) {
   if (t === P) {
     if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
     else if (P.z > 8) { /* jumped over the bite */ }
-    else { hurtPlayer(d.dmg); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; }
+    else { hurtPlayer(d.dmg, Math.atan2(z.y - P.y, z.x - P.x)); bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; }
   } else if (t.ally) {
     sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
   } else {

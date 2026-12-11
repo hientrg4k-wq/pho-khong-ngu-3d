@@ -1381,9 +1381,10 @@ function pedMind(p, dt) {
 /* ---------------- particles, skids, floaters ---------------- */
 const parts = [], skids = [], floaters = [], stains = [];
 // marks left on the ground: blood ('blood', fades after 40 s) and soot from explosions ('scorch', 90 s)
-function stain(x, y, r, kind, a) {
+// grow: seconds a pool of blood takes to spread out under a body (0 = a splash that appears at once)
+function stain(x, y, r, kind, a, grow) {
   if (stains.length > 140) stains.shift();
-  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t });
+  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0 });
 }
 function addPart(k, x, y, vx, vy, life, r, extra) {
   if (parts.length > 520) parts.splice(0, 60);

@@ -215,7 +215,7 @@ function gangMelee(owner, inArc, ca, sa, w) {
     const war = GANG.shooter && GANG.shooter.war;
     if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
-    if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3); hit = true; }
+    if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3, Math.atan2(-sa, -ca)); bleed(P.x, P.y, ca, sa, 3); hit = true; }
     for (const list of [mates, soldiers, raiders]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
   }

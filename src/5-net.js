@@ -186,7 +186,7 @@ function netTakeHit(r, dmg) {
   dmg = Math.min(dmg, 90 - r.dmgW); if (dmg <= 0) return;
   r.dmgW += dmg; NET.lastHitBy = r.nick; NET.lastHitT = G.t;
   if (P.car) { damageVehicle(P.car, dmg, null); flashRed(); sparks(P.x, P.y, 3); }
-  else { hurtPlayer(dmg); puff(P.x, P.y, '#d8d2c4'); const a = Math.atan2(P.y - r.y, P.x - r.x); P.vx += Math.cos(a) * 40; P.vy += Math.sin(a) * 40; }
+  else { hurtPlayer(dmg, Math.atan2(r.y - P.y, r.x - P.x)); puff(P.x, P.y, '#d8d2c4'); const a = Math.atan2(P.y - r.y, P.x - r.x); P.vx += Math.cos(a) * 40; P.vy += Math.sin(a) * 40; }
 }
 function remoteShot(r, ang, wi, cnt) {
   const key = WORDER[wi], w = WEAP[key]; if (!w || w.melee || !isFinite(ang)) return;

@@ -68,6 +68,7 @@ function updateCamera(dt) {
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
   CAM.near = 2.5;
+  if (G.over === 'wasted' && !title) { CAM.yaw += dt * 0.55; CAM.userT = 0; }
   // looking aside (Q / E): the view turns about 80 degrees while the key is held; walking still
   // follows CAM.yaw, so W keeps going the same way
   CAM.gl = (CAM.gl || 0) + (((title || P.car || gunAiming()) ? 0 : (CAM.glance || 0) * 1.4) - (CAM.gl || 0)) * (1 - Math.exp(-dt * 8));
@@ -472,6 +473,7 @@ function drawOverlay() {
     if (NET.myEmT > 0 && NET.myEm && P.active) { const p = project(P.x, P.car ? 30 : 26, P.y, _pp); if (p) tagPill(NET.myEm, p.x, p.y - 34, PCOLS[NET.col], true); }
   }
   if (G.state !== 'play' || !P.active) return;
+  drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
   // crosshair: where the gun in the character's hands would hit (it turns with the character)
   if (!P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0) {
@@ -482,11 +484,68 @@ function drawOverlay() {
       c.globalAlpha = P.aiming || L ? 1 : 0.6;
       c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, p.x, p.y, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, p.x, p.y, r);
       c.globalAlpha = 1;
+      drawHitMark(c, p.x, p.y);
     }
-  }
+  } else if (!G.over) drawHitMark(c, VW / 2, VH * 0.5);
   if (G.gpsTarget) {
     const t = G.gpsTarget, m = G.mission;
     edgeArrow(t.x, t.y, m ? (m.id === 'truy' && m.stage === 'chase' ? '#ff3b52' : '#ffb23e') : '#ff6ad5', Math.round(dist(P.x, P.y, t.x, t.y) * 0.1) + ' m');
+  }
+}
+// the player's hit landed: four short slashes around the crosshair, red and bigger on a kill
+function drawHitMark(c, x, y) {
+  const m = G.hitMk; if (!m) return; const age = G.t - m.t, life = m.kill ? 0.42 : 0.22; if (age > life || age < 0) return;
+  const k = 1 - age / life, s = (m.kill ? 9 : 6) + age * 30, L = m.kill ? 9 : 6;
+  c.lineCap = 'round';
+  for (const pass of [0, 1]) {
+    c.strokeStyle = pass ? (m.kill ? 'rgba(255,60,70,' + k + ')' : 'rgba(255,255,255,' + k + ')') : 'rgba(0,0,0,' + 0.6 * k + ')';
+    c.lineWidth = pass ? (m.kill ? 2.6 : 2) : 4.5;
+    c.beginPath();
+    for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(x + sx * s, y + sy * s); c.lineTo(x + sx * (s + L), y + sy * (s + L)); }
+    c.stroke();
+  }
+}
+// being hurt and dying, drawn over the scene: a dark red edge that pulses with the heartbeat at low
+// health (and closes in while dying), red arcs on the screen edge toward whoever hit you, and drops of
+// blood on the "lens" that run down and fade
+function drawHurt(c) {
+  const t = G.t, W = VW, H = VH, cx = W / 2, cy = H / 2, dying = G.over === 'wasted';
+  const hp = P.hp / PLAYER_HP, beat = Math.max(0, Math.sin(t * (4 + (1 - hp) * 5)));
+  let vig = clamp((0.35 - hp) / 0.35, 0, 1) * (0.5 + 0.25 * beat) + (P.hurtT > 0 ? P.hurtT * 0.6 : 0);
+  if (dying) vig = Math.max(vig, Math.min(1, (t - (G.deathT || t)) * 1.5) * 0.95);
+  if (vig > 0.01) {
+    const g = c.createRadialGradient(cx, cy, Math.min(W, H) * (dying ? 0.18 : 0.32), cx, cy, Math.hypot(W, H) * 0.56);
+    g.addColorStop(0, 'rgba(80,0,6,0)'); g.addColorStop(0.6, 'rgba(90,0,8,' + (0.35 * vig).toFixed(3) + ')'); g.addColorStop(1, 'rgba(60,0,4,' + Math.min(0.92, 0.85 * vig).toFixed(3) + ')');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  // where the hits came from
+  const r = R3.right, cyw = Math.cos(CAM.yaw), syw = Math.sin(CAM.yaw), R = Math.min(W, H) * 0.34;
+  c.lineCap = 'round';
+  for (const d of HURT.dirs) {
+    const age = t - d.t; if (age > 1.4 || age < 0) continue;
+    const ca = Math.cos(d.a), sa = Math.sin(d.a), th = Math.atan2(ca * r[0] + sa * r[2], ca * cyw + sa * syw) - Math.PI / 2, al = (1 - age / 1.4) * d.k;
+    c.strokeStyle = 'rgba(120,0,0,' + (0.55 * al).toFixed(3) + ')'; c.lineWidth = 16; c.beginPath(); c.arc(cx, cy, R, th - 0.34, th + 0.34); c.stroke();
+    c.strokeStyle = 'rgba(255,50,45,' + (0.95 * al).toFixed(3) + ')'; c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, R + 1, th - 0.3, th + 0.3); c.stroke();
+    // a small arrowhead pointing out toward the attacker
+    const ax = cx + Math.cos(th) * (R + 14), ay = cy + Math.sin(th) * (R + 14), nx = Math.cos(th), ny = Math.sin(th);
+    c.fillStyle = 'rgba(255,60,50,' + (0.95 * al).toFixed(3) + ')'; c.beginPath();
+    c.moveTo(ax + nx * 10, ay + ny * 10); c.lineTo(ax - ny * 8, ay + nx * 8); c.lineTo(ax + ny * 8, ay - nx * 8); c.closePath(); c.fill();
+  }
+  // blood on the lens: a blob of overlapping drops, a darker rim, and a run that slides down
+  const S = Math.min(W, H);
+  for (const s of HURT.splats) {
+    const age = t - s.t; if (age > 2.4 || age < 0) continue;
+    const al = Math.min(1, age / 0.06) * clamp((2.4 - age) / 1.4, 0, 1), x = s.x * W, y = s.y * H, rad = s.r * S;
+    const h = i => { const v = Math.sin(s.seed + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < 7; i++) {
+      const a = h(i) * 6.283, d = i ? rad * (0.35 + h(i + 9) * 0.7) : 0, rr2 = rad * (i ? 0.22 + h(i + 3) * 0.3 : 0.55), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+      const g = c.createRadialGradient(px, py, 0, px, py, rr2);
+      g.addColorStop(0, 'rgba(110,0,6,' + (0.5 * al).toFixed(3) + ')'); g.addColorStop(0.75, 'rgba(140,4,10,' + (0.62 * al).toFixed(3) + ')'); g.addColorStop(1, 'rgba(60,0,2,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(px, py, rr2, 0, 6.283); c.fill();
+    }
+    // the run
+    const run = Math.min(1, age / 1.6) * rad * (0.8 + h(20) * 1.2), rw = rad * 0.12;
+    c.fillStyle = 'rgba(120,2,8,' + (0.5 * al).toFixed(3) + ')'; c.beginPath(); c.ellipse(x + rad * 0.15, y + rad * 0.3 + run / 2, rw, run / 2 + rw, 0, 0, 6.283); c.fill();
   }
 }
 // streaks rushing past the screen edges at high speed (stronger with nitro)

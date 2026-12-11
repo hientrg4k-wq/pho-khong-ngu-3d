@@ -438,10 +438,12 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
 }
 // the player's full health (the user asked for more: twice the old 100)
 const PLAYER_HP = 200;
-function hurtPlayer(d) {
+// from: the world angle the hit came from (for the red marker on the screen edge), if known
+function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god) return;
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
+  hurtFx(d, from);
   if (P.hp <= 0) { P.hp = 0; wasted(); }
 }
 function canEnter(v) {
@@ -629,7 +631,11 @@ function heliUpdate(dt) {
 }
 function wasted() {
   if (G.over) return;
-  G.over = 'wasted'; G.overT = 3.6;
+  G.over = 'wasted'; G.overT = 3.6; G.deathT = G.t;
+  // going down: blood pooling under the body, the world muffled and slowed (the loop runs at 0.35 while
+  // G.over), the camera circling slowly (updateCamera), a last heartbeat
+  if (!P.car) deathFx(P.x, P.y, Math.cos(P.a + Math.PI), Math.sin(P.a + Math.PI));
+  audioMuffle(true); sfxHeart(true);
   if (G.mission) endMission(false, '', 0, true);
   const by = NET.lastHitT && G.t - NET.lastHitT < 3 ? NET.lastHitBy : '';
   if (ZG.on) bigMsg('BỊ CẮN RỒI!', 'Gục ở đợt ' + Math.max(1, ZG.wave) + zevGoal() + '. Xe cấp cứu đang tới.', 'bad', 3.4);
@@ -646,7 +652,7 @@ function busted() {
 function respawn() {
   if (ZG.on) zevEnd('dead');
   const w = G.over === 'wasted';
-  G.over = null; document.getElementById('game').classList.remove('gray');
+  G.over = null; document.getElementById('game').classList.remove('gray'); audioMuffle(false); HURT.dirs.length = 0; HURT.splats.length = 0;
   const fee = Math.min(G.money, w ? 100000 : 150000); G.money -= fee;
   if (P.car) exitCar(true);
   const r = w ? RESPAWN.hospital : RESPAWN.police;

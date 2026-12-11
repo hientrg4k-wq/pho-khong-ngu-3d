@@ -1073,8 +1073,9 @@ function drawWorldDynamic() {
   // blood and soot on the ground (grow in quickly, fade at the end)
   for (const st of stains) {
     if (!inView(st.x, st.y, st.r)) continue;
-    const age = G.t - st.t, sc = st.kind === 'scorch', life = sc ? 90 : 40, a = Math.min(1, age * 6) * clamp((life - age) / 8, 0, 1), r = st.r * (sc ? 1 : Math.min(1, 0.35 + age * 2.5));
+    const age = G.t - st.t, sc = st.kind === 'scorch', life = sc ? 90 : 40, a = Math.min(1, age * 6) * clamp((life - age) / 8, 0, 1), r = st.r * (sc ? 1 : st.grow ? Math.min(1, 0.12 + 0.88 * Math.sqrt(age / st.grow)) : Math.min(1, 0.35 + age * 2.5));
     if (sc) qPush(dq, st.x, 0.35, st.y, st.a, r * 2, r * 2, ...atCell(AT.scorch), 0.04, 0.035, 0.03, a * 0.85);
+    else if (st.grow) { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.42, st.y, st.a, r * 2.1, r * 1.8, ...atCell(AT.splat), zb ? 0.08 : 0.13, zb ? 0.035 : 0.004, 0.008, a * 0.92); qPush(dq, st.x, 0.43, st.y, st.a + 1.3, r * 1.3, r * 1.1, ...atCell(AT.soft), zb ? 0.07 : 0.1, 0.004, 0.006, a * 0.6); }
     else { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
   }
   drawGhost3();
@@ -1090,6 +1091,7 @@ function drawParticles3() {
     if (!inView(p.x, p.y, 60)) continue;
     const a = p.life / p.max;
     if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
+    if (p.k === 'mist') { p.vx *= 1 - Math.min(1, dt * 5); p.vy *= 1 - Math.min(1, dt * 5); p.vh -= 12 * dt; }
     p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
     else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
     else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
@@ -1100,6 +1102,8 @@ function drawParticles3() {
       case 'spark': { const s = (p.sz || 2.4) * (p.sz ? 0.5 + a * 0.6 : 1), w = a > 0.55; qPush(ba, p.x, p.h, p.y, s, ...atCell(AT.spark), 0, 1, 1, w ? 0.95 : 0.7, w ? 0.7 : 0.3, Math.min(1, a * 1.4)); break; }
       case 'ring': qPush(aq, p.x, 1, p.y, 0, (12 + (1 - a) * 140) * 2, (12 + (1 - a) * 140) * 2, ...atCell(AT.thin), 1, 0.85, 0.62, a); break;
       case 'debris': qPush(bn, p.x, p.h, p.y, 4, ...atCell(AT.debris), p.rot || 0, 1, 0.16, 0.15, 0.14, Math.min(1, a * 2)); break;
+      case 'mist': { const c = rgb01(p.c), g = 1 - R3.night * 0.45; qPush(bn, p.x, p.h, p.y, p.r * (1 + (1 - a) * 2.4), ...atCell(AT.smoke), p.x * 0.03, 1, c[0] * g, c[1] * g, c[2] * g, a * 0.75); break; }
+      case 'hit': qPush(ba, p.x, p.h, p.y, p.r * (0.6 + a * 0.6), ...atCell(AT.flash), p.x, 1, 1, 0.55, 0.4, a); break;
       case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
       case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
       case 'glow': qPush(aq, p.x, 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
@@ -1159,13 +1163,20 @@ function drawItems3() {
     qPush(aq, it.x, 0.7, it.y, 0, 60, 60, ...atCell(AT.pool), c[0], c[1], c[2], 0.35);
   }
 }
+// how bright the laser sight is now: 0 unless a shot left the gun in the last 0.3 s
+function laserK() {
+  const age = G.t - (P.shotT === undefined ? -9 : P.shotT);
+  if (G.state !== 'play' || !P.active || P.car || WEAP[P.weapon].melee || P.downT > 0 || G.over || P.gunUp <= 0.6 || age >= 0.3 || age < 0) return 0;
+  return (P.lock ? 0.85 : 0.6) * (1 - age / 0.3);
+}
 function drawShots3() {
   const beam = QB.beam, ba = QB.billA;
   for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
-  // laser sight: the line of fire leaves the gun the way the character points; only once the gun
-  // is raised (carried low, it points at the ground), brighter on an auto-aim lock
-  if (G.state === 'play' && P.active && !P.car && !WEAP[P.weapon].melee && P.downT <= 0 && !G.over && P.gunUp > 0.6) {
-    const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip), lk = (P.lock ? 0.75 : 0.5) * (P.gunUp - 0.6) / 0.4;
+  // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades
+  // 0.3 s after the last one; brighter on an auto-aim lock
+  const lk = laserK();
+  if (lk > 0) {
+    const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip);
     qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
   }
   for (const f of flashes) {

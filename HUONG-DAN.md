@@ -61,7 +61,14 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **Giữ chuột phải** hoặc **Num Del** | Ngắm sát vai. Lúc này rê chuột sẽ xoay nhân vật |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí |
 
-Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ hiện khi súng đã giơ lên.
+Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ lóe lên **lúc bắn** rồi tắt sau khoảng 0,3 giây.
+
+**Trúng đòn và tử vong:**
+- Bắn/đánh trúng người: máu văng, bụi máu, chớp sáng chỗ trúng; tâm ngắm hiện dấu **X trắng** (hạ gục thì **X đỏ to** và có tiếng riêng).
+- Người gục để lại **vũng máu loang dần** trên đất.
+- Anh bị bắn/chém: **vạch đỏ** ở mép màn hình chỉ hướng kẻ đánh, **máu dính màn hình** rồi chảy xuống.
+- Máu dưới 30%: viền màn hình đỏ tối nhấp nháy và nghe **tiếng tim đập**.
+- Tử vong: mọi thứ chậm lại, màn hình mất màu, âm thanh nghe như bị bịt tai, camera xoay quanh nhân vật.
 
 Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải hướng camera. Muốn bắn về đâu thì quay người về đó, hoặc giữ chuột phải rồi rê chuột.
 

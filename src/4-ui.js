@@ -13,6 +13,8 @@ function audioInit() {
   // a limiter at the end so many bangs at once squash instead of crackling
   let out = c.destination;
   if (c.createDynamicsCompressor) { const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.knee.value = 8; k.ratio.value = 12; k.attack.value = 0.003; k.release.value = 0.2; k.connect(c.destination); out = k; }
+  // the muffle on dying: everything goes through a low-pass that closes down (audioMuffle)
+  AU.muffle = c.createBiquadFilter(); AU.muffle.type = 'lowpass'; AU.muffle.frequency.value = 20000; AU.muffle.connect(out); out = AU.muffle;
   AU.master = gain(AU.on ? 0.75 : 0, out); AU.sfx = gain(0.9, AU.master); AU.mus = gain(0, AU.master);
   AU.voices = 0;
   const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
@@ -162,6 +164,10 @@ function sfxWanted() { const t = now0(); tone(880, 0.12, 0.12, 'square', t); ton
 function sfxCash() { const t = now0(); tone(1046, 0.1, 0.12, 'triangle', t); tone(1568, 0.18, 0.12, 'triangle', t + 0.08); }
 function sfxPickup() { const t = now0(); [880, 1175, 1568].forEach((f, i) => tone(f, 0.14, 0.12, 'triangle', t + i * 0.07)); }
 function sfxSuccess() { const t = now0(); [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.3, 0.13, 'triangle', t + i * 0.09)); }
+// hit marker tick (a kill adds a low thunk)
+function sfxHitMark(kill) { const t = now0(); tone(kill ? 1500 : 2100, 0.035, 0.1, 'square', t, kill ? 900 : 1700); if (kill) tone(160, 0.12, 0.22, 'sine', t, 70); }
+// heartbeat: lub-dub (last: one long, slow one as the player goes down)
+function sfxHeart(last) { const t = now0(), k = last ? 1.3 : 1; tone(58, 0.13 * k, 0.4, 'sine', t, 40); tone(52, 0.16 * k, 0.32, 'sine', t + 0.17 * k, 36); }
 function sfxFail() { const t = now0(); [392, 330, 247].forEach((f, i) => tone(f, 0.32, 0.12, 'sawtooth', t + i * 0.16)); }
 function sfxStart() { const t = now0(); tone(660, 0.12, 0.1, 'square', t); tone(990, 0.2, 0.1, 'square', t + 0.1); }
 function sfxBeep(hi) { tone(hi ? 1320 : 660, hi ? 0.35 : 0.18, 0.14, 'square'); }
@@ -450,6 +456,26 @@ let hintFlashT = 0, hintFlashMsg = '';
 function hintFlash(msg) { hintFlashMsg = msg; hintFlashT = 0.6; }
 let flashT = 0;
 function flashRed() { flashT = 0.35; }
+// being hurt: where it came from (red arcs on the screen edge), blood drops on the "lens", a heartbeat
+// when health is low. Drawn on the 2D overlay by drawHurt (3d-view.js)
+const HURT = { dirs: [], splats: [], beatT: 0 };
+function hurtFx(d, from) {
+  if (from !== undefined) { HURT.dirs.push({ a: from, t: G.t, k: clamp(d / 14, 0.45, 1) }); if (HURT.dirs.length > 6) HURT.dirs.shift(); }
+  const n = d > 12 ? 2 : 1;
+  for (let k = 0; k < n; k++) {
+    const side = Math.random() < 0.5 ? 0 : 1, ex = Math.random();
+    HURT.splats.push({ x: side ? rr(0.02, 0.98) : (Math.random() < 0.5 ? rr(0, 0.18) : rr(0.82, 1)), y: side ? (Math.random() < 0.5 ? rr(0, 0.2) : rr(0.75, 1)) : rr(0.05, 0.95), r: rr(0.05, 0.11) * (0.7 + ex * 0.6), t: G.t, seed: Math.random() * 1000 });
+  }
+  if (HURT.splats.length > 10) HURT.splats.splice(0, HURT.splats.length - 10);
+  camShake(Math.min(4, 1 + d * 0.12));
+}
+function hurtUpdate(dt) {
+  // heartbeat under 30 % health (faster the lower it gets)
+  const low = P.active && !G.over && P.hp < PLAYER_HP * 0.3;
+  const t = G.t; HURT.dirs = HURT.dirs.filter(d => t - d.t < 1.5 && t >= d.t); HURT.splats = HURT.splats.filter(s => t - s.t < 2.5 && t >= s.t);
+  if (low) { HURT.beatT -= dt; if (HURT.beatT <= 0) { HURT.beatT = 0.55 + (P.hp / PLAYER_HP) * 1.6; sfxHeart(false); } } else HURT.beatT = 0;
+}
+function audioMuffle(on) { if (AU.ctx && AU.muffle) AU.muffle.frequency.setTargetAtTime(on ? 520 : 20000, AU.ctx.currentTime, on ? 0.25 : 0.4); }
 function fadeFlash() { EL.fade.classList.add('on'); setTimeout(() => EL.fade.classList.remove('on'), 260); }
 function computeHint() {
   if (!P.active || G.over) return ['', false];
@@ -475,6 +501,7 @@ function computeHint() {
   return ['', false];
 }
 function hudUpdate(dt) {
+  hurtUpdate(dt);
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) { EL.toast.hidden = true; toastCur = ''; } }
   else if (toastQ.length) { const t = toastQ.shift(); EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; }
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) EL.big.hidden = true; }
