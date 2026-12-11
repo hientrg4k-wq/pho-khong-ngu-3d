@@ -153,6 +153,8 @@ button{font:inherit;color:inherit}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
 #bFire,#bWeap,#bTeam,#bJump{display:none}
 #touch.foot #bFire,#touch.foot #bWeap,#touch.foot #bTeam,#touch.foot #bJump{display:grid}
+/* driving with a gun (or a blade on a bike): a fire button above the drift button */
+#touch.carfire:not(.foot) #bFire{display:grid;width:68px;height:68px;right:104px;bottom:188px}
 /* big phones held sideways (6.7–6.9 inch): bigger buttons */
 @media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.1);transform-origin:right bottom}#steer{transform:scale(1.1);transform-origin:left bottom}}
 #bFire.down{background:rgba(255,79,90,.9);border-color:#ff8a92;color:#fff}
@@ -8535,7 +8537,7 @@ function weaponRestore(d) {
 }
 function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; }
 function cycleWeapon(dir) {
-  if (!P.active || P.car || G.state !== 'play') return;
+  if (!P.active || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
   for (let n = 0; n < WORDER.length; n++) { i = (i + (dir || 1) + WORDER.length) % WORDER.length; if (P.ammo[WORDER[i]] > 0) break; }
   if (WORDER[i] !== P.weapon) { P.weapon = WORDER[i]; sfxCock(); }
@@ -8739,7 +8741,9 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
+  // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
+  if (P.car && P.active) { carCombat(dt, c); return; }
+  if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
@@ -9431,6 +9435,7 @@ function allyThink(e) {
   const armed = allyArmed(e);
   let next;
   if (e.z > 0) next = best ? 'fight' : 'guard';                     // up on a watchtower
+  else if (mate && e.boardV) next = 'board';                        // getting into the team's car (6k-ride.js)
   else if (hurt && (e.goal = allyFindHeal(e))) next = 'heal';
   else if (!armed && (!best || dist(e.x, e.y, best.x, best.y) > 110) && (e.goal = allyFindWeapon(e))) next = 'arm';
   else if (best) next = 'fight';
@@ -9659,10 +9664,11 @@ function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : 3; }
 function matesCar(dt) {
   const v = P.car;
   for (const m of mates) {
-    if (m.inCar && m.inCar !== v) {
+    if (m.inCar && m.inCar !== v && m.inCar !== RIDE.v) {
       // the player got out (or the car is gone): everyone climbs out around it
       const c = m.inCar, s = freeSpotNear(c.x, c.y, c.d.L / 2 + 10, c.d.L / 2 + 40, false) || { x: P.x, y: P.y };
       m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.inCar = null; m.path = null; m.state = 'idle'; m.thinkT = 0;
+      if (c.passenger && c.passenger.mate === m) c.passenger = null;
     }
   }
   if (!v || v.dead) return;
@@ -9672,27 +9678,43 @@ function matesCar(dt) {
     const d = dist(m.x, m.y, v.x, v.y);
     // close enough and the car is not racing away: climb in; left far behind out of sight: catch up
     if (used < carSeats(v) && ((d < v.d.L / 2 + 22 && v.speed < 60) || (d > 700 && !inView(m.x, m.y, 30)))) {
-      m.inCar = v; used++; m.hold = null; say(m, 'car', true); continue;
+      m.inCar = v; used++; m.hold = null; m.boardV = null; say(m, 'car', true);
+      // on the back of the player's bike: there for all to see
+      if (v.type === 'moto') v.passenger = { shirt: m.look.shirt, helmet: m.capCol || '#e8e4da', mate: m };
+      continue;
     }
   }
 }
 // shooting out of the window at zombies near the car
 function mateDriveBy(m, dt) {
-  const v = m.inCar; m.x = v.x; m.y = v.y; m.fireCD -= dt; m.thinkT -= dt;
-  const w = WEAP[m.weapon];
-  if (w.melee || !allyHasAmmo(m)) { if (m.thinkT <= 0) { m.thinkT = 0.5; allyNextWeapon(m); } return; }
+  const v = m.inCar; m.x = v.x; m.y = v.y; m.fireCD -= dt; m.thinkT -= dt; m.sayT -= dt; m.sayCD -= dt; m.swingT -= dt;
+  const w = WEAP[m.weapon], bike = v.type === 'moto';
+  if (w.melee && !(bike && w.blade)) {
+    // a blade is no use from inside a car: the gun, if there is one
+    if (m.thinkT <= 0) { m.thinkT = 0.6; if (['rifle', 'smg', 'shotgun', 'pistol'].some(k => (m.ammo[k] || 0) > 0)) allyNextWeapon(m); }
+    return;
+  }
+  if (!w.melee && !allyHasAmmo(m)) { if (m.thinkT <= 0) { m.thinkT = 0.5; allyNextWeapon(m); } return; }
+  const R = w.melee ? w.reach + 22 : 320;
   if (m.thinkT <= 0) {
     m.thinkT = rr(0.3, 0.5); m.tgt = null;
-    let bd = 320;
-    for (const t of allyFoes(m)) { const d = dist(v.x, v.y, t.x, t.y); if (d < bd && clearShot(v.x, v.y, t)) { bd = d; m.tgt = t; } }
+    let bd = R;
+    for (const t of allyFoes(m)) { const d = dist(v.x, v.y, t.x, t.y); if (d < bd && (w.melee || clearShot(v.x, v.y, t))) { bd = d; m.tgt = t; } }
   }
   const t = m.tgt;
-  if (t && t.state !== 'dead' && t.state !== 'down' && m.fireCD <= 0) {
-    const ang = Math.atan2(t.y - v.y, t.x - v.x);
-    shoot(v.x, v.y, ang + rr(-0.07, 0.07), w, 'mate', 0);
-    m.fireCD = w.rate * 2.2 * rr(1, 1.4);
-    if (!m.inf) { m.ammo[m.weapon]--; if (m.ammo[m.weapon] <= 0) allyNextWeapon(m); }
+  if (!t || t.state === 'dead' || t.state === 'down' || m.fireCD > 0) return;
+  const ang = Math.atan2(t.y - v.y, t.x - v.x);
+  if (w.melee) {
+    if (dist(v.x, v.y, t.x, t.y) > R) return;
+    m.swingT = 0.24; m.fireCD = w.rate * 1.3; meleeHit(v.x, v.y, ang, Object.assign({}, w, { reach: w.reach + 10 }), 'mate');
+    return;
   }
+  // from just outside the car, so the shot does not hit the car it comes from
+  const r = Math.max(v.d.L, v.d.W) / 2 + 4;
+  shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang + rr(-0.07, 0.07), w, 'mate', 0);
+  m.fireCD = w.rate * 2.2 * rr(1, 1.4); G.mateCarShots = (G.mateCarShots || 0) + 1;
+  if (Math.random() < 0.15) say(m, pick(['Ăn đạn này!', 'Bắn từ xe nè!', 'Chạy đi đâu!']));
+  if (!m.inf) { m.ammo[m.weapon]--; if (m.ammo[m.weapon] <= 0) allyNextWeapon(m); }
 }
 
 /* ---------- getting hurt ---------- */
@@ -9743,6 +9765,13 @@ function allyStep(e, dt) {
       break;
     }
     case 'follow': allyFollow(e, dt); break;
+    case 'board': {
+      // walk to the team's car and get in
+      const v = e.boardV;
+      if (!v || v.dead || vehicles.indexOf(v) < 0 || v.driver === 'player') { e.boardV = null; e.thinkT = 0; break; }
+      if (allyGoTo(e, v.x, v.y, dt, v.d.L / 2 + 12)) { e.inCar = v; e.boardV = null; e.x = v.x; e.y = v.y; e.vx = e.vy = 0; say(e, 'car', true); }
+      break;
+    }
     case 'hold': if (!e.hold) { e.thinkT = 0; break; } if (allyGoTo(e, e.hold.x, e.hold.y, dt, 12)) e.a += wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - e.a) * Math.min(1, dt * 2); break;
     case 'escort': {
       const dp = dist(e.x, e.y, P.x, P.y);
@@ -9875,9 +9904,10 @@ function alliesUpdate(dt) {
   armyUpdate(dt);
   garrisonUpdate(dt);
   matesCar(dt);
+  rideUpdate(dt);
   for (let k = mates.length - 1; k >= 0; k--) {
     const m = mates[k];
-    if (m.inCar) { if (m.inCar === P.car) mateDriveBy(m, dt); continue; }
+    if (m.inCar) { if (m.inCar === P.car || m.inCar === RIDE.v) mateDriveBy(m, dt); continue; }
     allyStep(m, dt);
   }
   for (let k = soldiers.length - 1; k >= 0; k--) {
@@ -9914,7 +9944,7 @@ function matesRestore(list) {
   }
 }
 function clearAllies() {
-  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs();
+  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs(); RIDE.v = null; RIDE.waitT = 0;
   for (const p of POSTS) { p.who = null; p.refillT = 0; }
   for (const A of ARMORIES) A.cd = 0;
 }
@@ -9965,7 +9995,14 @@ function drawAllies3() {
 const PED_SAYCOL = { scared: '#ffd34d', angry: '#ff6b5c', happy: '#8fe08a', sad: '#8fb6ff', surprised: '#ffffff', calm: '#e8e4da' };
 function drawAllyTags(c) {
   const tag = (e, mate) => {
-    if (e.inCar || !inView(e.x, e.y, 20)) return;
+    if (!inView(e.x, e.y, 20)) return;
+    if (e.inCar) {
+      // riding: only what they shout, over the car
+      if (!mate || !(e.sayT > 0) || !e.say) return;
+      const q = project(e.x, 22, e.y, _pp); if (!q || q.w > 900) return;
+      c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, q.x, q.y - 10 - (mates.indexOf(e) % 2) * 18, '#5be38a', true); c.globalAlpha = 1;
+      return;
+    }
     const p = project(e.x, 27 + (e.z || 0), e.y, _pp); if (!p || p.w > 1300) return;
     if (mate) {
       tagPill(e.name, p.x, p.y - 12, e.state === 'down' ? '#ff4b5c' : '#5be38a', false);
@@ -11703,21 +11740,8 @@ function callBackup(def, tx, ty, o) {
 }
 // a car on a street lane 380–720 from (tx, ty), out of sight if possible, facing along the road
 function backupSpawn(kind, col, tx, ty) {
-  const cand = [];
-  for (const e of edges) {
-    if (e.land || e.noTraffic || e.bridge) continue;
-    const mx = (e.x0 + e.x1) / 2, my = (e.y0 + e.y1) / 2, d = dist(mx, my, tx, ty);
-    if (d > 380 && d < 720) cand.push(e);
-  }
-  for (let pass = 0; pass < 2; pass++) for (let tries = 0; tries < 30 && cand.length; tries++) {
-    const e = cand[Math.floor(Math.random() * cand.length)], fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a];
-    const L = dist(A.x, A.y, B.x, B.y) || 1, dx = (B.x - A.x) / L, dy = (B.y - A.y) / L, u = rr(0.3, 0.7), off = kind === 'moto' ? 30 : LANE;
-    const x = A.x + (B.x - A.x) * u - dy * off, y = A.y + (B.y - A.y) * u + dx * off;
-    if ((pass === 0 && inView(x, y, 90)) || anyVehicleNear(x, y, 60) || solidAt(x, y)) continue;
-    const v = makeVehicle(kind, x, y, Math.atan2(dy, dx), { driver: 'ai', role: 'gangcar', color: col });
-    return v;
-  }
-  return null;
+  const s = roadSpot(tx, ty, 380, 720, kind, false);
+  return s ? makeVehicle(kind, s.x, s.y, s.a, { driver: 'ai', role: 'gangcar', color: col }) : null;
 }
 // everyone out round the car, into the fight; the car stays parked
 function backupUnload(v) {
@@ -11949,6 +11973,169 @@ function zonesRestore(list) {
   for (const B of BOSS) { B.e = null; B.backT = 0; }
   if (!Array.isArray(list)) return;
   ZONES.forEach((z, i) => { const o = list[i]; if (o === SIDE_ME || (o >= 0 && o < GANG_DEFS.length)) z.own = o; });
+}
+/* =====================================================================
+   Fighting from vehicles, and the team riding along.
+   - The player shoots out of the window while driving (any gun, aimed by
+     itself at the nearest foe in range, else where the camera looks), or
+     swings a blade at someone beside a motorbike (carCombat).
+   - Teammates (đàn em) ride in the player's car (matesCar in 6b-allies.js):
+     on a bike the one on the back shows (v.passenger.mate), and they fire
+     (or swing, on a bike) at foes on the way (mateDriveBy).
+   - Teammates left behind (the player's ride is full or drove off) take a
+     car of their own: an empty one parked close by, else one of the gang's
+     out of sight, and follow the player in it, firing from the windows,
+     getting out where the player gets out (RIDE).
+   ===================================================================== */
+const RIDE = { v: null, waitT: 0, startT: 0 };
+const RIDE_SEATS = v => v.type === 'moto' ? 2 : v.type === 'bus' ? 0 : 4;
+
+/* ---------- a spot on a street lane ---------- */
+// on a lane r0–r1 from (x, y), out of sight if possible (outOfSight: only out of sight), facing along the road
+function roadSpot(x, y, r0, r1, kind, outOfSight) {
+  const cand = [];
+  for (const e of edges) {
+    if (e.land || e.noTraffic || e.bridge) continue;
+    const d = dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, x, y);
+    if (d > r0 && d < r1) cand.push(e);
+  }
+  for (let pass = 0; pass < (outOfSight ? 1 : 2); pass++) for (let tries = 0; tries < 30 && cand.length; tries++) {
+    const e = cand[Math.floor(Math.random() * cand.length)], fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a];
+    const L = dist(A.x, A.y, B.x, B.y) || 1, dx = (B.x - A.x) / L, dy = (B.y - A.y) / L, u = rr(0.3, 0.7), off = kind === 'moto' ? 30 : LANE;
+    const sx = A.x + (B.x - A.x) * u - dy * off, sy = A.y + (B.y - A.y) * u + dx * off;
+    if ((pass === 0 && inView(sx, sy, 90)) || anyVehicleNear(sx, sy, 60) || solidAt(sx, sy)) continue;
+    return { x: sx, y: sy, a: Math.atan2(dy, dx) };
+  }
+  return null;
+}
+
+/* ---------- the player fighting from a vehicle ---------- */
+// what is worth shooting at from the car: zombies, a gang after the player (or a rival gang of the
+// player's), the police when wanted, and the cars bringing gang backup or hunting the player
+function carFoes() {
+  const out = [];
+  for (const z of zombies) if (z.state !== 'dead') out.push(z);
+  for (const g of gangers) if (!g.inCar && g.state !== 'down' && g.state !== 'surrender' && g.state !== 'run' && (gangHostile(g) || rivalCrew(g.crew))) out.push(g);
+  if (G.stars > 0) { for (const o of cops) if (o.state !== 'down') out.push(o); for (const r of raiders) if (r.state !== 'down') out.push(r); }
+  for (const v of TURF.cars) if (!v.dead && v.riders.length && v.backup.hate > 0) out.push(v);
+  for (const v of vehicles) if (v.hunting && !v.dead) out.push(v);
+  return out;
+}
+// the nearest foe in range with a clear line, ones ahead of the camera first
+function carTarget(v, R) {
+  let best = null, bs = Infinity;
+  for (const t of carFoes()) {
+    if (t === v) continue;
+    const d = dist(v.x, v.y, t.x, t.y); if (d > R) continue;
+    const off = Math.abs(wrapAng(Math.atan2(t.y - v.y, t.x - v.x) - CAM.yaw));
+    const s = d * (1 + off * 0.35);
+    if (s < bs && hasLOS(v.x, v.y, t.x, t.y)) { bs = s; best = t; }
+  }
+  return best;
+}
+const canCarAttack = () => { const v = P.car, w = WEAP[P.weapon]; return !!v && !v.dead && P.weapon !== 'fist' && (!w.melee || (w.blade && v.type === 'moto')); };
+function carCombat(dt, c) {
+  P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false;
+  const v = P.car, w = WEAP[P.weapon];
+  if (!c.fire || P.fireCD > 0 || !canCarAttack() || G.over || P.downT > 0) return;
+  if (w.melee) {
+    // a swing at whoever is beside the bike
+    const t = carTarget(v, w.reach + 22), ang = t ? Math.atan2(t.y - v.y, t.x - v.x) : v.a + Math.PI / 2;
+    P.swingT = 0.24; P.fireCD = w.rate * 1.15; P.carAng = ang;
+    meleeHit(v.x, v.y, ang, Object.assign({}, w, { reach: w.reach + 10 }), 'player');
+    G.carHits = (G.carHits || 0) + 1;
+    return;
+  }
+  if (!(P.ammo[P.weapon] > 0)) { autoSwitch(); return; }
+  const t = carTarget(v, Math.min(w.range * 0.85, 360));
+  const ang = t ? Math.atan2(t.y - v.y, t.x - v.x) : CAM.yaw, r = Math.max(v.d.L, v.d.W) / 2 + 4;
+  // a shaky hand from a moving car: more spread, more on a bike
+  const spread = (w.spread || 0.03) * 1.5 + (v.type === 'moto' ? 0.015 : 0) + Math.min(0.03, Math.abs(v.vf) / 20000);
+  P.ammo[P.weapon]--; P.shotT = G.t; P.carAng = ang; P.fireCD = w.rate * 1.2;
+  shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, Object.assign({}, w, { spread }), 'player');
+  netShot(ang, WORDER.indexOf(P.weapon)); crime('gunfire');
+  G.carShots = (G.carShots || 0) + 1;
+  if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
+}
+
+/* ---------- teammates in their own car, following the player ---------- */
+function rideRelease(v, out) {
+  // everyone out round the car; the car stays parked there
+  for (const m of mates) if (m.inCar === v) {
+    const s = freeSpotNear(v.x, v.y, v.d.L / 2 + 8, v.d.L / 2 + 36, false) || { x: v.x, y: v.y };
+    m.inCar = null; m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.path = null; m.state = 'idle'; m.thinkT = 0;
+    if (out) hurtAlly(m, m.max * 0.5, rr(-1, 1), rr(-1, 1));
+  }
+  for (const m of mates) if (m.boardV === v) m.boardV = null;
+  v.mateCar = false; v.keep = false; v.passenger = null;
+  if (v.driver === 'ai') { v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'parked'; }
+  if (RIDE.v === v) RIDE.v = null;
+}
+function rideGo(v) {
+  const riders = mates.filter(m => m.inCar === v);
+  v.driver = 'ai'; v.sleep = false; v.role = 'matecar'; v.keep = true;
+  v.ai = { kind: 'goto', T: { x: P.x, y: P.y, near: 60 }, via: [], aggr: 0.92, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+  if (v.type === 'moto' && riders[0]) { v.rider = { shirt: riders[0].look.shirt, helmet: riders[0].capCol || '#e8e4da' }; v.passenger = riders[1] ? { shirt: riders[1].look.shirt, helmet: riders[1].capCol || '#e8e4da', mate: riders[1] } : null; }
+  if (riders[0]) say(riders[0], 'Đi thôi, theo đại ca!', true);
+}
+function rideUpdate(dt) {
+  const pv = P.car && !P.car.dead ? P.car : null;
+  let R = RIDE.v;
+  // the player took the team's car: it is simply the player's car now
+  if (R && R === P.car) { R.mateCar = false; R.keep = false; RIDE.v = null; R = null; }
+  if (R && vehicles.indexOf(R) < 0) { for (const m of mates) if (m.inCar === R) { m.inCar = null; m.x = P.x + rr(-30, 30); m.y = P.y + rr(-30, 30); } RIDE.v = null; R = null; }
+  if (R) {
+    if (R.dead) { rideRelease(R, true); return; }
+    const riders = mates.filter(m => m.inCar === R), boarding = mates.filter(m => m.boardV === R);
+    if (!R.ai) {
+      // waiting for the others to get in (not for ever)
+      RIDE.startT += dt;
+      if (riders.length && (!boarding.length || RIDE.startT > 7)) { for (const m of boarding) m.boardV = null; rideGo(R); }
+      else if (!riders.length && !boarding.length) rideRelease(R);
+      return;
+    }
+    if (!riders.length) { rideRelease(R); return; }
+    // follow just behind the player's ride, or drive up to the player on foot and get out
+    const tg = pv || P, back = pv ? 55 + pv.d.L / 2 : 0;
+    R.ai.T.x = tg.x - Math.cos(tg.a || 0) * back; R.ai.T.y = tg.y - Math.sin(tg.a || 0) * back; R.ai.T.near = pv ? 45 : 70;
+    if (pv) R.ai.arrived = false;
+    const d = dist(R.x, R.y, tg.x, tg.y);
+    if (!pv && (R.ai.arrived || (d < 110 && Math.abs(R.vf) < 30))) { rideRelease(R); return; }
+    // fallen far behind out of sight: on to a road nearer the player, out of sight too
+    if (d > 900 && !inView(R.x, R.y, 60)) {
+      const s = roadSpot(tg.x, tg.y, 250, 520, R.type, true);
+      if (s) { R.x = s.x; R.y = s.y; R.a = s.a; R.vx = R.vy = R.w = 0; R.ai.cpts = null; R.ai.pathT = 0; for (const m of riders) { m.x = s.x; m.y = s.y; } }
+    }
+    return;
+  }
+  // the player drives and some of the team are left behind
+  const left = pv ? mates.filter(m => !m.inCar && m.state !== 'down' && !m.hold && !m.boardV) : [];
+  const away = left.filter(m => dist(m.x, m.y, pv.x, pv.y) > 90);
+  if (!away.length) { RIDE.waitT = 0; return; }
+  RIDE.waitT += dt;
+  if (RIDE.waitT < 0.8) return;
+  // 1. an empty car parked close by: they walk over and get in
+  let car = null, bd = 240;
+  for (const v of vehicles) {
+    if (v === pv || v.driver || v.dead || v.wreck || v.upside || v.type === 'bus' || v.mission || v.jacked || v.riders) continue;
+    const d = dist(v.x, v.y, away[0].x, away[0].y); if (d < bd) { bd = d; car = v; }
+  }
+  if (car) {
+    const n = Math.min(away.length, RIDE_SEATS(car));
+    for (let k = 0; k < n; k++) { away[k].boardV = car; away[k].thinkT = 0; away[k].hold = null; }
+    RIDE.v = car; RIDE.startT = 0; RIDE.waitT = 0; car.mateCar = true; car.keep = true; car.sleep = false;
+    say(away[0], 'Lấy xe kia, theo đại ca!', true);
+    return;
+  }
+  // 2. none: once they are out of sight (or after a while), a car of their own turns up for them out of sight
+  if (RIDE.waitT < 5 && away.some(m => inView(m.x, m.y, 20))) return;
+  const g = away[0].gang >= 0 ? GANG_DEFS[away[0].gang] : null, kind = away.length > 1 ? 'sedan' : pv.type === 'moto' ? 'moto' : 'sedan';
+  const s = roadSpot(pv.x, pv.y, 220, 520, kind, false); if (!s) return;
+  const v = makeVehicle(kind, s.x, s.y, s.a, { driver: null, role: 'matecar', color: g ? (kind === 'moto' ? g.cap : g.shirt) : undefined });
+  if (g) v.tuned = true;
+  const n = Math.min(away.length, RIDE_SEATS(v));
+  for (let k = 0; k < n; k++) { const m = away[k]; m.inCar = v; m.x = v.x; m.y = v.y; m.hold = null; m.tgt = null; }
+  v.mateCar = true; RIDE.v = v; RIDE.waitT = 0; rideGo(v);
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop
@@ -12504,6 +12691,7 @@ function hudUpdate(dt) {
   { const w = WEAP[P.weapon]; setText(EL.fireL, 'fl', w.melee ? w.verb || 'ĐẤM' : 'BẮN'); }
   setHidden(EL.bWeap, 'bw', !hasWeapons());
   const foot = !P.car; if (HUDC.foot !== foot) { HUDC.foot = foot; EL.touch.classList.toggle('foot', foot); }
+  const cf = !foot && canCarAttack(); if (HUDC.cf !== cf) { HUDC.cf = cf; EL.touch.classList.toggle('carfire', cf); }
   const pulse = !P.car && !!h && h.indexOf('XE') >= 0 && h.indexOf('CẢNH') < 0; if (HUDC.pulse !== pulse) { HUDC.pulse = pulse; EL.act.classList.toggle('pulse', pulse); }
 }
 
@@ -12726,8 +12914,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

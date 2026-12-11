@@ -99,21 +99,8 @@ function callBackup(def, tx, ty, o) {
 }
 // a car on a street lane 380–720 from (tx, ty), out of sight if possible, facing along the road
 function backupSpawn(kind, col, tx, ty) {
-  const cand = [];
-  for (const e of edges) {
-    if (e.land || e.noTraffic || e.bridge) continue;
-    const mx = (e.x0 + e.x1) / 2, my = (e.y0 + e.y1) / 2, d = dist(mx, my, tx, ty);
-    if (d > 380 && d < 720) cand.push(e);
-  }
-  for (let pass = 0; pass < 2; pass++) for (let tries = 0; tries < 30 && cand.length; tries++) {
-    const e = cand[Math.floor(Math.random() * cand.length)], fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a];
-    const L = dist(A.x, A.y, B.x, B.y) || 1, dx = (B.x - A.x) / L, dy = (B.y - A.y) / L, u = rr(0.3, 0.7), off = kind === 'moto' ? 30 : LANE;
-    const x = A.x + (B.x - A.x) * u - dy * off, y = A.y + (B.y - A.y) * u + dx * off;
-    if ((pass === 0 && inView(x, y, 90)) || anyVehicleNear(x, y, 60) || solidAt(x, y)) continue;
-    const v = makeVehicle(kind, x, y, Math.atan2(dy, dx), { driver: 'ai', role: 'gangcar', color: col });
-    return v;
-  }
-  return null;
+  const s = roadSpot(tx, ty, 380, 720, kind, false);
+  return s ? makeVehicle(kind, s.x, s.y, s.a, { driver: 'ai', role: 'gangcar', color: col }) : null;
 }
 // everyone out round the car, into the fight; the car stays parked
 function backupUnload(v) {

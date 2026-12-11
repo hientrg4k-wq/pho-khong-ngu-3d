@@ -97,7 +97,7 @@ function weaponRestore(d) {
 }
 function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; }
 function cycleWeapon(dir) {
-  if (!P.active || P.car || G.state !== 'play') return;
+  if (!P.active || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
   for (let n = 0; n < WORDER.length; n++) { i = (i + (dir || 1) + WORDER.length) % WORDER.length; if (P.ammo[WORDER[i]] > 0) break; }
   if (WORDER[i] !== P.weapon) { P.weapon = WORDER[i]; sfxCock(); }
@@ -301,7 +301,9 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  if (P.car || P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
+  // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
+  if (P.car && P.active) { carCombat(dt, c); return; }
+  if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up

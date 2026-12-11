@@ -204,6 +204,7 @@ function allyThink(e) {
   const armed = allyArmed(e);
   let next;
   if (e.z > 0) next = best ? 'fight' : 'guard';                     // up on a watchtower
+  else if (mate && e.boardV) next = 'board';                        // getting into the team's car (6k-ride.js)
   else if (hurt && (e.goal = allyFindHeal(e))) next = 'heal';
   else if (!armed && (!best || dist(e.x, e.y, best.x, best.y) > 110) && (e.goal = allyFindWeapon(e))) next = 'arm';
   else if (best) next = 'fight';
@@ -432,10 +433,11 @@ function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : 3; }
 function matesCar(dt) {
   const v = P.car;
   for (const m of mates) {
-    if (m.inCar && m.inCar !== v) {
+    if (m.inCar && m.inCar !== v && m.inCar !== RIDE.v) {
       // the player got out (or the car is gone): everyone climbs out around it
       const c = m.inCar, s = freeSpotNear(c.x, c.y, c.d.L / 2 + 10, c.d.L / 2 + 40, false) || { x: P.x, y: P.y };
       m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.inCar = null; m.path = null; m.state = 'idle'; m.thinkT = 0;
+      if (c.passenger && c.passenger.mate === m) c.passenger = null;
     }
   }
   if (!v || v.dead) return;
@@ -445,27 +447,43 @@ function matesCar(dt) {
     const d = dist(m.x, m.y, v.x, v.y);
     // close enough and the car is not racing away: climb in; left far behind out of sight: catch up
     if (used < carSeats(v) && ((d < v.d.L / 2 + 22 && v.speed < 60) || (d > 700 && !inView(m.x, m.y, 30)))) {
-      m.inCar = v; used++; m.hold = null; say(m, 'car', true); continue;
+      m.inCar = v; used++; m.hold = null; m.boardV = null; say(m, 'car', true);
+      // on the back of the player's bike: there for all to see
+      if (v.type === 'moto') v.passenger = { shirt: m.look.shirt, helmet: m.capCol || '#e8e4da', mate: m };
+      continue;
     }
   }
 }
 // shooting out of the window at zombies near the car
 function mateDriveBy(m, dt) {
-  const v = m.inCar; m.x = v.x; m.y = v.y; m.fireCD -= dt; m.thinkT -= dt;
-  const w = WEAP[m.weapon];
-  if (w.melee || !allyHasAmmo(m)) { if (m.thinkT <= 0) { m.thinkT = 0.5; allyNextWeapon(m); } return; }
+  const v = m.inCar; m.x = v.x; m.y = v.y; m.fireCD -= dt; m.thinkT -= dt; m.sayT -= dt; m.sayCD -= dt; m.swingT -= dt;
+  const w = WEAP[m.weapon], bike = v.type === 'moto';
+  if (w.melee && !(bike && w.blade)) {
+    // a blade is no use from inside a car: the gun, if there is one
+    if (m.thinkT <= 0) { m.thinkT = 0.6; if (['rifle', 'smg', 'shotgun', 'pistol'].some(k => (m.ammo[k] || 0) > 0)) allyNextWeapon(m); }
+    return;
+  }
+  if (!w.melee && !allyHasAmmo(m)) { if (m.thinkT <= 0) { m.thinkT = 0.5; allyNextWeapon(m); } return; }
+  const R = w.melee ? w.reach + 22 : 320;
   if (m.thinkT <= 0) {
     m.thinkT = rr(0.3, 0.5); m.tgt = null;
-    let bd = 320;
-    for (const t of allyFoes(m)) { const d = dist(v.x, v.y, t.x, t.y); if (d < bd && clearShot(v.x, v.y, t)) { bd = d; m.tgt = t; } }
+    let bd = R;
+    for (const t of allyFoes(m)) { const d = dist(v.x, v.y, t.x, t.y); if (d < bd && (w.melee || clearShot(v.x, v.y, t))) { bd = d; m.tgt = t; } }
   }
   const t = m.tgt;
-  if (t && t.state !== 'dead' && t.state !== 'down' && m.fireCD <= 0) {
-    const ang = Math.atan2(t.y - v.y, t.x - v.x);
-    shoot(v.x, v.y, ang + rr(-0.07, 0.07), w, 'mate', 0);
-    m.fireCD = w.rate * 2.2 * rr(1, 1.4);
-    if (!m.inf) { m.ammo[m.weapon]--; if (m.ammo[m.weapon] <= 0) allyNextWeapon(m); }
+  if (!t || t.state === 'dead' || t.state === 'down' || m.fireCD > 0) return;
+  const ang = Math.atan2(t.y - v.y, t.x - v.x);
+  if (w.melee) {
+    if (dist(v.x, v.y, t.x, t.y) > R) return;
+    m.swingT = 0.24; m.fireCD = w.rate * 1.3; meleeHit(v.x, v.y, ang, Object.assign({}, w, { reach: w.reach + 10 }), 'mate');
+    return;
   }
+  // from just outside the car, so the shot does not hit the car it comes from
+  const r = Math.max(v.d.L, v.d.W) / 2 + 4;
+  shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang + rr(-0.07, 0.07), w, 'mate', 0);
+  m.fireCD = w.rate * 2.2 * rr(1, 1.4); G.mateCarShots = (G.mateCarShots || 0) + 1;
+  if (Math.random() < 0.15) say(m, pick(['Ăn đạn này!', 'Bắn từ xe nè!', 'Chạy đi đâu!']));
+  if (!m.inf) { m.ammo[m.weapon]--; if (m.ammo[m.weapon] <= 0) allyNextWeapon(m); }
 }
 
 /* ---------- getting hurt ---------- */
@@ -516,6 +534,13 @@ function allyStep(e, dt) {
       break;
     }
     case 'follow': allyFollow(e, dt); break;
+    case 'board': {
+      // walk to the team's car and get in
+      const v = e.boardV;
+      if (!v || v.dead || vehicles.indexOf(v) < 0 || v.driver === 'player') { e.boardV = null; e.thinkT = 0; break; }
+      if (allyGoTo(e, v.x, v.y, dt, v.d.L / 2 + 12)) { e.inCar = v; e.boardV = null; e.x = v.x; e.y = v.y; e.vx = e.vy = 0; say(e, 'car', true); }
+      break;
+    }
     case 'hold': if (!e.hold) { e.thinkT = 0; break; } if (allyGoTo(e, e.hold.x, e.hold.y, dt, 12)) e.a += wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - e.a) * Math.min(1, dt * 2); break;
     case 'escort': {
       const dp = dist(e.x, e.y, P.x, P.y);
@@ -648,9 +673,10 @@ function alliesUpdate(dt) {
   armyUpdate(dt);
   garrisonUpdate(dt);
   matesCar(dt);
+  rideUpdate(dt);
   for (let k = mates.length - 1; k >= 0; k--) {
     const m = mates[k];
-    if (m.inCar) { if (m.inCar === P.car) mateDriveBy(m, dt); continue; }
+    if (m.inCar) { if (m.inCar === P.car || m.inCar === RIDE.v) mateDriveBy(m, dt); continue; }
     allyStep(m, dt);
   }
   for (let k = soldiers.length - 1; k >= 0; k--) {
@@ -687,7 +713,7 @@ function matesRestore(list) {
   }
 }
 function clearAllies() {
-  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs();
+  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs(); RIDE.v = null; RIDE.waitT = 0;
   for (const p of POSTS) { p.who = null; p.refillT = 0; }
   for (const A of ARMORIES) A.cd = 0;
 }
@@ -738,7 +764,14 @@ function drawAllies3() {
 const PED_SAYCOL = { scared: '#ffd34d', angry: '#ff6b5c', happy: '#8fe08a', sad: '#8fb6ff', surprised: '#ffffff', calm: '#e8e4da' };
 function drawAllyTags(c) {
   const tag = (e, mate) => {
-    if (e.inCar || !inView(e.x, e.y, 20)) return;
+    if (!inView(e.x, e.y, 20)) return;
+    if (e.inCar) {
+      // riding: only what they shout, over the car
+      if (!mate || !(e.sayT > 0) || !e.say) return;
+      const q = project(e.x, 22, e.y, _pp); if (!q || q.w > 900) return;
+      c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, q.x, q.y - 10 - (mates.indexOf(e) % 2) * 18, '#5be38a', true); c.globalAlpha = 1;
+      return;
+    }
     const p = project(e.x, 27 + (e.z || 0), e.y, _pp); if (!p || p.w > 1300) return;
     if (mate) {
       tagPill(e.name, p.x, p.y - 12, e.state === 'down' ? '#ff4b5c' : '#5be38a', false);

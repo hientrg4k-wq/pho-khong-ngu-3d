@@ -50,6 +50,8 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **F**, **ENTER** hoặc **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
+| **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
+| **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe |
 
 ### Đánh nhau
 
@@ -110,6 +112,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Game tự ngắm vào mục tiêu gần nhất. Vừa giữ vừa vuốt để xoay hướng bắn |
 | **ĐỔI** | Đổi vũ khí |
+| **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
 | **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie) |
 | **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo |
@@ -166,7 +169,8 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 - Đứng cạnh một người đi đường rồi bấm **G** để rủ họ vào đội. Đội có tối đa 4 người.
 - Mỗi người một tính cách: **xạ thủ** thích súng, **cận chiến** thích dao kiếm, **liều** xông lên trước, **thận trọng** đánh từ xa.
 - Đồng đội tự suy nghĩ: tự đi lấy vũ khí, tự tìm hộp cứu thương, tự chọn kẻ địch để đánh. Họ nói ra việc mình đang làm bằng bong bóng chữ trên đầu.
-- Khi anh lên xe, đồng đội lên ngồi cùng và bắn qua cửa sổ.
+- Khi anh lên xe, đồng đội lên ngồi cùng và bắn qua cửa sổ (đang cầm đao thì tự đổi sang súng). **Xe máy chở được 1 người ngồi sau**, nhìn thấy rõ; người ngồi sau xe máy cầm đao thì chém kẻ địch sát bên.
+- **Xe hết chỗ** (hoặc anh phóng đi trước): người còn lại **tự lấy một chiếc xe đỗ gần đó** rồi lái theo sau anh. Không có xe đỗ gần thì một chiếc xe (màu của băng, nếu anh trong băng) tới đón họ ở chỗ khuất. Bị bỏ xa quá thì xe đàn em tự đuổi kịp. Anh xuống xe thì xe đàn em đỗ lại cạnh anh và mọi người xuống đi theo.
 - Đồng đội bị hạ gục thì nằm xuống rồi tự dậy sau một lúc. Đứng sát bên cạnh thì họ dậy nhanh hơn nhiều.
 - Muốn cho cả đội nghỉ: **P** → **GIẢI TÁN ĐỒNG ĐỘI**.
 - Đồng đội và vũ khí được lưu lại khi tải lại trang.
