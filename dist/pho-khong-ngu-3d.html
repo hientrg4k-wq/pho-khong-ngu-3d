@@ -2824,19 +2824,41 @@ function knockPlayer(nx, ny, force, v) {
   missionImpact(95);
 }
 function puffLand(x, y) { for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-30, 30), rr(-30, 30), rr(0.2, 0.35), rr(2, 3), { c: '#cfc8b8' }); }
-// exhaust of the player's car: a puff of smoke when flooring it from slow, and a pop of flame
-// (with a bang) from sporty cars when the throttle is dropped at high revs
+// exhaust ("pô độ"): a puff of smoke when flooring it from slow; pops and bangs with flame from the
+// pipe when the throttle is dropped at high revs (a bang, then a crackle of smaller pops), on a hard
+// upshift, and when the engine is blipped on getting in (startupRev in 4-ui.js). For the player's
+// car (every kind but the bus) and for tuned cars driven by the AI: gang cars (v.tuned) and sports
+// cars (vehiclesAfter calls this for those near the camera). The growl itself: audioUpdate.
+function isTuned(v) { return v.driver === 'player' || !!v.tuned || v.type === 'sport'; }
+function gearOf(r) { let g = 0; while (g < 4 && r >= GEARS[g + 1]) g++; return g; }
 function exhaustFx(v, dt) {
   if (v.dead || v.type === 'bus') return;
-  const thr = Math.max(0, v.throttle), prev = v.thrPrev || 0, ca = Math.cos(v.a), sa = Math.sin(v.a);
-  const bx = v.x - ca * (v.d.L * 0.5 + 1), by = v.y - sa * (v.d.L * 0.5 + 1);
+  const thr = Math.max(0, v.throttle), prev = v.thrPrev || 0, ca = Math.cos(v.a), sa = Math.sin(v.a), me = v.driver === 'player';
+  const moto = v.type === 'moto', back = v.d.L * 0.5 + (moto ? -1 : 1), bx = v.x - ca * back, by = v.y - sa * back;
+  const see = me || inView(v.x, v.y, 40), sporty = moto || v.type === 'sport' || !!v.tuned, r = Math.abs(v.vf) / v.d.max;
   v.thrPrev = thr;
-  if (thr > 0.6 && Math.abs(v.vf) < 120 && Math.random() < dt * 9) addPart('smoke', bx, by, v.vx * 0.3 - ca * 25 + rr(-6, 6), v.vy * 0.3 - sa * 25 + rr(-6, 6), rr(0.6, 1.1), rr(2.5, 4), { g: rr(150, 185), grow: 9, h: rr(2.5, 3.5), vh: rr(5, 9) });
-  const sporty = v.type === 'sport' || v.type === 'moto';
-  if (sporty && prev > 0.8 && thr < 0.15 && Math.abs(v.vf) > v.d.max * 0.45 && Math.random() < 0.7) {
-    for (let k = 0; k < 3; k++) addPart('fire', bx, by, v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.08, 0.14), rr(2, 3.2), { h: 1.5, vh: 3 });
-    sfxBackfire(bx, by);
+  if (see && thr > 0.6 && Math.abs(v.vf) < 120 && Math.random() < dt * 9) addPart('smoke', bx, by, v.vx * 0.3 - ca * 25 + rr(-6, 6), v.vy * 0.3 - sa * 25 + rr(-6, 6), rr(0.6, 1.1), rr(2.5, 4), { g: rr(150, 185), grow: 9, h: rr(2.5, 3.5), vh: rr(5, 9) });
+  if (v.popCD > 0) v.popCD -= dt;
+  const ready = !(v.popCD > 0), loud = me || v.tuned;
+  // lift off at high revs: bang + crackle (gang cars and the player's car pop most)
+  if (ready && prev > 0.7 && thr < 0.15 && r > (me ? (sporty ? 0.32 : 0.45) : 0.3) && Math.random() < (loud ? (sporty ? 0.9 : 0.6) : 0.3)) {
+    v.popCD = me ? 0.5 : loud ? rr(1.6, 4) : rr(4, 9);
+    queuePops(v, sporty ? 3 + Math.floor(Math.random() * 5) : 1 + Math.floor(Math.random() * 2), true);
   }
+  // shifting up with the throttle pinned: one sharp crack
+  const g = gearOf(r);
+  if (ready && sporty && v.gearP !== undefined && g > v.gearP && thr > 0.8 && Math.random() < (loud ? 0.8 : 0.3)) { queuePops(v, 1, true); v.popCD = me ? 0.4 : rr(1.5, 3); }
+  v.gearP = g;
+  if (v.pops && v.pops.length && G.t >= v.pops[0].t) { const p = v.pops.shift(); popFx(v, bx, by, ca, sa, p.big, see); }
+}
+function queuePops(v, n, bang, delay) {
+  v.pops = v.pops || []; let t = G.t + (delay || rr(0.02, 0.08));
+  for (let k = 0; k < n; k++) { v.pops.push({ t, big: bang && k === 0 }); t += rr(0.05, 0.16); }
+}
+function popFx(v, bx, by, ca, sa, big, see) {
+  if (see) for (let k = 0; k < (big ? 3 : 1); k++) addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.05, big ? 0.14 : 0.08), big ? rr(2, 3.2) : rr(1.2, 2), { h: v.type === 'moto' ? 2.5 : 1.5, vh: 3 });
+  if (big) sfxBackfire(bx, by); else sfxPop(bx, by);
+  G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
 // the player's full health (the user asked for more: twice the old 100)
 const PLAYER_HP = 200;
@@ -2924,6 +2946,7 @@ function jackUpdate(dt) {
   if (t >= T[3]) { jackEnd(J, true); toast(J.cop ? 'Cướp xe cảnh sát! Liều thật đấy.' : 'Cướp xe thành công'); }
 }
 function enterCar(v, jacked) {
+  if (v.gangPatrol !== undefined) gangCarJacked(v);
   if (v.driver === 'ai') {
     const cop = v.role === 'police';
     ejectDriver(v, true);
@@ -2932,6 +2955,7 @@ function enterCar(v, jacked) {
   } else if (v.type === 'police' && !jacked) crime('stealpolice');
   if (v.spot) { v.spot.v = null; v.spot.cool = 90; v.spot = null; }
   v.driver = 'player'; v.ai = null; v.role = 'player'; v.sleep = false; v.siren = false; v.restT = 0;
+  startupRev(v);   // the engine blipped twice, with pops (4-ui.js)
   P.car = v; P.lastCar = v; P.vx = P.vy = 0; P.downT = 0;
   sfxDoor();
   if (G.tut === 1) { G.tut = 2; G.tutT = 10; toast(IN.touch ? 'Đẩy cần lái lên để chạy, nghiêng để rẽ, giữ DRIFT để ôm cua' : 'W A S D để lái, Space để drift ôm cua, chuột để nhìn quanh', 4); toast(IN.touch ? 'Chạm bản đồ nhỏ để tìm người giao việc' : 'Nhấn M mở bản đồ, tìm người giao việc', 4); }
@@ -3066,9 +3090,10 @@ function anyVehicleNear(x, y, r) { for (const v of vehicles) if (dist2(x, y, v.x
 function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.62 ? 'sedan' : t < 0.74 ? 'hatch' : t < 0.84 ? 'taxi' : t < 0.91 ? 'van' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
 const onMainland = (x) => x < LAND.x1 + 250;
 function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.66 ? 'hatch' : t < 0.8 ? 'sedan' : t < 0.93 ? 'van' : t < 0.97 ? 'sport' : 'police'; }
-function spawnTraffic(cx, cy, minD, maxD, allowView) {
+// o (optional): { type, role, color } for a particular car, e.g. a gang's patrol car (6c-gangs.js)
+function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
-  for (let tries = 0; tries < 16; tries++) {
+  for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
     const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
@@ -3077,13 +3102,13 @@ function spawnTraffic(cx, cy, minD, maxD, allowView) {
     if (d < minD || d > maxD) continue;
     const fwd = Math.random() < 0.5, a = fwd ? e.a : e.b, b = fwd ? e.b : e.a, A = nodes[a], B = nodes[b];
     const dx = Math.sign(B.x - A.x), dy = Math.sign(B.y - A.y);
-    let type = e.land ? landTrafficType() : randTrafficType(); if (type === 'bus' && e.bridge) type = 'sedan';
+    let type = o && o.type || (e.land ? landTrafficType() : randTrafficType()); if (type === 'bus' && e.bridge) type = 'sedan';
     const off = type === 'moto' ? rr(27, 37) : LANE, ua = fwd ? u : 1 - u;
     const x = lerp(A.x, B.x, ua) - dy * off, y = lerp(A.y, B.y, ua) + dx * off;
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
-    const cop = type === 'police';
-    const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: cop ? 'police' : 'traffic' });
+    const cop = !o && type === 'police';
+    const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : undefined });
     if (cop) makePoliceAI(v, a, b, false); else aiInitRoute(v, a, b, 'traffic');
     if (type === 'moto') { v.ai.off = off; rebuildPts(v); }
     const sp = v.ai.cruise * 0.85; v.vx = dx * sp; v.vy = dy * sp; v.vf = sp; v.speed = sp;
@@ -3179,6 +3204,8 @@ function vehiclesAfter(dt) {
     } else if (v.wreck && v.type !== 'moto' && Math.random() < 0.04) smoke(v.x, v.y, true, false);
     // a smashed nose steams from under the bonnet
     if (v.dmgZ && v.dmgZ[0] > 0.55 && !v.dead && Math.random() < dt * 6 && inView(v.x, v.y, 60)) { const ca = Math.cos(v.a), sa = Math.sin(v.a); addPart('smoke', v.x + ca * v.d.L * 0.38 + rr(-3, 3), v.y + sa * v.d.L * 0.38 + rr(-3, 3), v.vx * 0.5 + rr(-8, 8), v.vy * 0.5 + rr(-8, 8), rr(0.7, 1.2), rr(3, 5), { g: 215, grow: 10, h: 8, vh: 14 }); }
+    // tuned cars driven by the AI near the camera pop and bang too
+    if (v.driver === 'ai' && !v.dead && isTuned(v) && dist2(v.x, v.y, cam.x, cam.y) < 700 * 700) exhaustFx(v, dt);
     if (v.spot && dist2(v.x, v.y, v.spot.x, v.spot.y) > 900) { v.spot.v = null; v.spot.cool = 60; v.spot = null; v.role = 'loose'; }
     if (!v.driver && !v.dead && !v.mission && !(v.upside && !v.wreck) && v.speed < 2 && v !== P.lastCar) { v.restT = (v.restT || 0) + dt; if (v.restT > 1.5) { v.sleep = true; v.vx = v.vy = v.w = 0; v.restT = 0; } } else v.restT = 0;
   }
@@ -9762,7 +9789,7 @@ const GANG_DEFS = [
   { name: 'Rắn Lục', shirt: '#2f7d32', pants: '#1d2a1e', cap: '#0f0f12', tag: '#5be38a' },
   { name: 'Hổ Vàng', shirt: '#e0ad17', pants: '#2b2b2e', cap: '#2b2b2e', tag: '#ffd34d' },
 ];
-const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true };   // wars: tests switch the turf wars off
+const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true, carT: 4, cars: 3 };   // cars: patrol cars at most (tests may set 0)   // wars: tests switch the turf wars off
 const TURF_R = 650;
 const GANG_SAY = {
   gangLook: ['Nhìn gì?', 'Đi chỗ khác chơi!', 'Khu này của bọn tao', 'Lượn đi!'],
@@ -9984,6 +10011,23 @@ function raidUpdate(crew) {
 }
 
 /* ---------- per-frame update ---------- */
+// a patrol car of the gang whose headquarters is H, somewhere on its turf out of sight
+function spawnGangCar(H) {
+  const def = H.def, type = pick(['sport', 'sport', 'sedan', 'moto', 'moto']);
+  const col = type === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
+  const v = spawnTraffic(H.x, H.y, 0, TURF_R, false, { type, role: 'gangpatrol', color: col });
+  if (!v) return null;
+  v.gangPatrol = GANG_DEFS.indexOf(def); v.home = H; v.tuned = true; v.ai.cruise *= 0.85;   // cruising slowly, showing off
+  if (type === 'moto') v.rider = { shirt: def.shirt, helmet: def.cap };
+  return v;
+}
+// the player took a gang's car: that gang's crews nearby come after the player (not the player's own gang)
+function gangCarJacked(v) {
+  const def = GANG_DEFS[v.gangPatrol]; v.gangPatrol = undefined;
+  if (!def || GANG_DEFS[G.gang] === def) return;
+  toast('Anh vừa cướp xe của băng ' + def.name + '!', 2.5);
+  for (const c of GANG.crews) if (c.def === def && !c.brawl && dist(c.x, c.y, P.x, P.y) < 700) gangProvoke(c);
+}
 function gangsUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
   hqUpdate(dt);
@@ -10001,6 +10045,17 @@ function gangsUpdate(dt) {
       const town = s && (H || (s.x > 0 && regionAtPoint(s.x, s.y)));
       if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && (H || Math.random() < 0.3)) spawnCrew(s.x, s.y, H ? H.def : pick(GANG_DEFS));
     }
+  }
+  // gang cars cruise the turf the camera is in (or near): tuned sports cars, saloons and bikes in
+  // the gang's colours with loud pipes (growl: audioUpdate in 4-ui.js; pops and bangs: exhaustFx)
+  GANG.carT -= dt;
+  if (GANG.carT <= 0) {
+    GANG.carT = rr(3, 6);
+    // one that has driven off (far and out of sight) goes, so a new one can turn up on the turf
+    for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (v.gangPatrol !== undefined && v.driver === 'ai' && (dist(v.x, v.y, cam.x, cam.y) > 1000 || (v.home && dist(v.x, v.y, v.home.x, v.home.y) > TURF_R * 1.4)) && !inView(v.x, v.y, 80)) removeVehicle(k); }
+    const H = gangTurf(cam.x, cam.y) || GANG_HQ.find(h => dist(h.x, h.y, cam.x, cam.y) < TURF_R + 500);
+    const n = vehicles.filter(v => v.gangPatrol !== undefined && v.driver === 'ai' && !v.dead).length;
+    if (H && n < (ZG.on ? Math.min(1, GANG.cars) : GANG.cars) && !BRAWL.on) spawnGangCar(H);
   }
   // now and then the police raid a crew near the player (not while the player is wanted, not on zombie night)
   GANG.clashT -= dt;
@@ -10919,7 +10974,7 @@ function startBrawl() {
       const p = spots[j]; if (!p || !riders.length) return;
       const moto = kind === 'moto', type = kind === 'suv' ? 'sedan' : kind;
       const v = makeVehicle(type, p.x, p.y, p.a, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: kind === 'suv' ? 'suv' : undefined });
-      v.keep = true; v.gangCar = crew; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L;
+      v.keep = true; v.tuned = true; v.gangCar = crew; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L;
       for (let q = 0; q < v.seats && riders.length; q++) { const e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); }
       if (moto) { v.rider = { shirt: def.shirt, helmet: def.cap }; if (v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap }; }
       const r = lotRoute(L, j);
@@ -11239,6 +11294,8 @@ function audioInit() {
   o1.type = 'sawtooth'; o2.type = 'square'; ef.type = 'lowpass'; ef.frequency.value = 500; eg.gain.value = 0;
   o1.connect(ef); o2.connect(ef); ef.connect(eg); eg.connect(AU.sfx); o1.start(); o2.start();
   AU.eng = { o1, o2, f: ef, g: eg };
+  // tuned exhaust ("pô độ"): a growl under the player's engine, and 3 more for the nearest gang/sports cars
+  AU.pipeP = makePipe(c); AU.pipes = [makePipe(c), makePipe(c), makePipe(c)];
   const ns = c.createBufferSource(), bp = c.createBiquadFilter(), sg = c.createGain();
   ns.buffer = buf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5; sg.gain.value = 0;
   ns.connect(bp); bp.connect(sg); sg.connect(AU.sfx); ns.start();
@@ -11314,6 +11371,32 @@ function setSound(on) {
 }
 const now0 = () => (AU.ctx ? AU.ctx.currentTime : 0);
 function vol(x, y) { return x === undefined ? 1 : clamp(1 - dist(x, y, cam.x, cam.y) / 900, 0, 1); }
+// a straight-pipe growl: three oscillators an octave apart, clipped hard, chopped by a wobble at
+// the firing rate (the lumpy burble), through a resonant low-pass, then a panner
+function makePipe(c) {
+  const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), am = c.createGain();
+  const ws = c.createWaveShaper(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
+  o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sine'; lfo.type = 'square';
+  const cv = new Float32Array(256); for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 4); ws.curve = cv;
+  am.gain.value = 0.65; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(am.gain);
+  lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3; g.gain.value = 0;
+  for (const o of [o1, o2, o3]) { const og = c.createGain(); og.gain.value = o === o3 ? 0.5 : 0.25; o.connect(og); og.connect(ws); }
+  ws.connect(am); am.connect(lp); lp.connect(g);
+  if (pan) { g.connect(pan); pan.connect(AU.sfx); } else g.connect(AU.sfx);
+  for (const o of [o1, o2, o3, lfo]) o.start();
+  return { o1, o2, o3, lfo, lp, g, pan };
+}
+function pipeSet(p, f, gain, cut, t) {
+  p.o1.frequency.setTargetAtTime(f, t, 0.05); p.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); p.o3.frequency.setTargetAtTime(f * 0.25, t, 0.05);
+  p.lfo.frequency.setTargetAtTime(Math.max(6, f * 0.18), t, 0.05); p.lp.frequency.setTargetAtTime(cut, t, 0.06); p.g.gain.setTargetAtTime(gain, t, 0.07);
+}
+// revs of a car from its speed, through the 5 gears (0.28 idle .. 1 at the top of a gear)
+function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gearOf(r); return 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1); }
+// getting into a car: the engine blipped twice, with pops off the throttle
+function startupRev(v) {
+  if (AU.ctx) AU.blip = AU.ctx.currentTime;
+  if (v.type !== 'bus' && !v.dead) { v.pops = []; queuePops(v, 2, true, 0.5); queuePops(v, 3, true, 1.05); }
+}
 // at most this many short sounds play at once; quiet ones are dropped first when it is busy
 const VOICE_MAX = 40;
 function voiceOk(gain, dur) {
@@ -11349,7 +11432,9 @@ function sfxStart() { const t = now0(); tone(660, 0.12, 0.1, 'square', t); tone(
 function sfxBeep(hi) { tone(hi ? 1320 : 660, hi ? 0.35 : 0.18, 0.14, 'square'); }
 function sfxSpray() { nz(0.9, 4000, 0.18, 'highpass'); }
 function sfxClick() { tone(900, 0.04, 0.05, 'square'); }
-function sfxBackfire(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true); nz(0.07, 900, 0.4 * v, 'lowpass', 0, d); tone(70, 0.08, 0.3 * v, 'sine', 0, 40, d); }
+// backfire: a deep bang with a sharp crack on top (echoes off the buildings); a pop: one crackle of the crackle
+function sfxBackfire(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true); nz(0.08, 900, 0.45 * v, 'lowpass', 0, d); nz(0.025, rr(2600, 3600), 0.2 * v, 'highpass', 0, d); tone(rr(60, 80), 0.09, 0.32 * v, 'sine', 0, 38, d); }
+function sfxPop(x, y) { const v = vol(x, y); if (v < 0.02) return; const d = spat(x, y); nz(0.035, rr(900, 2200), 0.24 * v, 'bandpass', 1.2, d); tone(rr(85, 130), 0.045, 0.12 * v, 'square', 0, 45, d); }
 // a footstep: crisp on hard ground, soft and dull on grass and dirt, a splash when wet
 function sfxStep(x, y, soft, wet, run) {
   const v = vol(x, y) * (run ? 1 : 0.7), d = spat(x, y);
@@ -11507,7 +11592,7 @@ function cycleRadio() {
 function audioUpdate() {
   const c = AU.ctx; if (!c) return;
   const t = c.currentTime, play = G.state === 'play' && P.active && !G.over, v = play ? P.car : null;
-  let eg = 0, ef = 50, sk = 0, hornG = 0, boostG = 0;
+  let eg = 0, ef = 50, sk = 0, hornG = 0, boostG = 0, pipeG = 0, pipeF = 40, pipeC = 300;
   if (v && !v.dead) {
     // a 5-speed gearbox: the revs climb in each gear and drop when it shifts up
     const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), moto = v.type === 'moto', thr = Math.max(0, v.throttle);
@@ -11515,9 +11600,15 @@ function audioUpdate() {
     let rpm = 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1);
     if (thr > 0 && Math.abs(v.vf) < 40) rpm = Math.max(rpm, 0.3 + thr * 0.45);
     if (AU.gear !== g) { if (g > AU.gear && thr > 0) AU.shiftT = t + 0.11; AU.gear = g; }
+    // the double blip on getting in (startupRev)
+    let blip = 0;
+    if (AU.blip) { const e = t - AU.blip; if (e > 1.4 || e < 0) AU.blip = 0; else { blip = Math.max(Math.exp(-(((e - 0.3) / 0.13) ** 2)), 0.85 * Math.exp(-(((e - 0.85) / 0.13) ** 2))); rpm = Math.max(rpm, 0.28 + blip * 0.7); } }
     ef = (moto ? 78 : 46) * (1 + rpm * 1.9) + (v.boost ? 14 : 0);
     eg = (0.045 + thr * 0.04 + rpm * 0.025) * (t < AU.shiftT ? 0.45 : 1) + (v.boost ? 0.03 : 0);
     boostG = v.boost ? 0.09 : 0;
+    // the pipe: loudest on sports cars and bikes, a low rumble on vans
+    const pk = v.type === 'sport' || moto ? 1 : v.type === 'van' || v.type === 'bus' ? 0.35 : 0.75, gB = Math.max(thr, blip);
+    pipeG = pk * (0.022 + gB * 0.04 + rpm * 0.02) * (t < AU.shiftT ? 0.4 : 1); pipeF = ef * 0.5; pipeC = 240 + rpm * 900 + gB * 500;
     sk = clamp((v.slip - 70) / 320, 0, 0.15) + (v.hb && v.speed > 100 ? 0.05 : 0);
     if (v.hornOn) hornG = 0.08;
     const hf = moto ? [660, 880] : (v.type === 'bus' || v.type === 'van') ? [260, 330] : [392, 494];
@@ -11525,6 +11616,18 @@ function audioUpdate() {
   }
   AU.eng.o1.frequency.setTargetAtTime(ef, t, 0.05); AU.eng.o2.frequency.setTargetAtTime(ef * 0.5, t, 0.05);
   AU.eng.f.frequency.setTargetAtTime(260 + ef * 4, t, 0.06); AU.eng.g.gain.setTargetAtTime(eg, t, 0.08);
+  pipeSet(AU.pipeP, pipeF, pipeG, pipeC, t);
+  // the nearest tuned cars driven by the AI (gang cars, sports cars) growl where they are
+  const near = [];
+  if (play) for (const u of vehicles) { if (u.driver !== 'ai' || u.dead || u.wreck || u.sleep || !isTuned(u)) continue; const d = dist(u.x, u.y, cam.x, cam.y); if (d < 650) near.push([d, u]); }
+  near.sort((a, b) => a[0] - b[0]);
+  for (let k = 0; k < AU.pipes.length; k++) {
+    const p = AU.pipes[k], e = near[k];
+    if (!e) { p.g.gain.setTargetAtTime(0, t, 0.15); continue; }
+    const [d, u] = e, rpm = revsOf(u), thr = Math.max(0, u.throttle), far = d / 650, f = (u.type === 'moto' ? 78 : 46) * (1 + rpm * 1.9) * 0.5;
+    pipeSet(p, f, (0.012 + thr * 0.03 + rpm * 0.02) * Math.pow(1 - far, 1.6) * (u.tuned ? 1.3 : 0.8), (250 + rpm * 900 + thr * 500) * (1 - far * 0.6), t);
+    if (p.pan) { const dx = u.x - cam.x, dy = u.y - cam.y, r = R3.right; p.pan.pan.setTargetAtTime(d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0, t, 0.05); }
+  }
   AU.skid.gain.setTargetAtTime(sk, t, 0.05);
   AU.boost.gain.setTargetAtTime(boostG, t, boostG ? 0.04 : 0.15);
   AU.horn.g.gain.setTargetAtTime(hornG, t, 0.01);

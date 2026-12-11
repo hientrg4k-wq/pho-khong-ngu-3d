@@ -14,7 +14,7 @@ const GANG_DEFS = [
   { name: 'Rắn Lục', shirt: '#2f7d32', pants: '#1d2a1e', cap: '#0f0f12', tag: '#5be38a' },
   { name: 'Hổ Vàng', shirt: '#e0ad17', pants: '#2b2b2e', cap: '#2b2b2e', tag: '#ffd34d' },
 ];
-const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true };   // wars: tests switch the turf wars off
+const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true, carT: 4, cars: 3 };   // cars: patrol cars at most (tests may set 0)   // wars: tests switch the turf wars off
 const TURF_R = 650;
 const GANG_SAY = {
   gangLook: ['Nhìn gì?', 'Đi chỗ khác chơi!', 'Khu này của bọn tao', 'Lượn đi!'],
@@ -236,6 +236,23 @@ function raidUpdate(crew) {
 }
 
 /* ---------- per-frame update ---------- */
+// a patrol car of the gang whose headquarters is H, somewhere on its turf out of sight
+function spawnGangCar(H) {
+  const def = H.def, type = pick(['sport', 'sport', 'sedan', 'moto', 'moto']);
+  const col = type === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
+  const v = spawnTraffic(H.x, H.y, 0, TURF_R, false, { type, role: 'gangpatrol', color: col });
+  if (!v) return null;
+  v.gangPatrol = GANG_DEFS.indexOf(def); v.home = H; v.tuned = true; v.ai.cruise *= 0.85;   // cruising slowly, showing off
+  if (type === 'moto') v.rider = { shirt: def.shirt, helmet: def.cap };
+  return v;
+}
+// the player took a gang's car: that gang's crews nearby come after the player (not the player's own gang)
+function gangCarJacked(v) {
+  const def = GANG_DEFS[v.gangPatrol]; v.gangPatrol = undefined;
+  if (!def || GANG_DEFS[G.gang] === def) return;
+  toast('Anh vừa cướp xe của băng ' + def.name + '!', 2.5);
+  for (const c of GANG.crews) if (c.def === def && !c.brawl && dist(c.x, c.y, P.x, P.y) < 700) gangProvoke(c);
+}
 function gangsUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
   hqUpdate(dt);
@@ -253,6 +270,17 @@ function gangsUpdate(dt) {
       const town = s && (H || (s.x > 0 && regionAtPoint(s.x, s.y)));
       if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && (H || Math.random() < 0.3)) spawnCrew(s.x, s.y, H ? H.def : pick(GANG_DEFS));
     }
+  }
+  // gang cars cruise the turf the camera is in (or near): tuned sports cars, saloons and bikes in
+  // the gang's colours with loud pipes (growl: audioUpdate in 4-ui.js; pops and bangs: exhaustFx)
+  GANG.carT -= dt;
+  if (GANG.carT <= 0) {
+    GANG.carT = rr(3, 6);
+    // one that has driven off (far and out of sight) goes, so a new one can turn up on the turf
+    for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (v.gangPatrol !== undefined && v.driver === 'ai' && (dist(v.x, v.y, cam.x, cam.y) > 1000 || (v.home && dist(v.x, v.y, v.home.x, v.home.y) > TURF_R * 1.4)) && !inView(v.x, v.y, 80)) removeVehicle(k); }
+    const H = gangTurf(cam.x, cam.y) || GANG_HQ.find(h => dist(h.x, h.y, cam.x, cam.y) < TURF_R + 500);
+    const n = vehicles.filter(v => v.gangPatrol !== undefined && v.driver === 'ai' && !v.dead).length;
+    if (H && n < (ZG.on ? Math.min(1, GANG.cars) : GANG.cars) && !BRAWL.on) spawnGangCar(H);
   }
   // now and then the police raid a crew near the player (not while the player is wanted, not on zombie night)
   GANG.clashT -= dt;

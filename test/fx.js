@@ -65,6 +65,49 @@ const { openGame, checker } = require('./lib');
     res.bad = parts.filter(q => !Number.isFinite(q.x) || !Number.isFinite(q.y)).length;
     return res;
   });
+  // tuned exhaust ("pô độ"): gang patrol cars on their turf, a growl, pops and bangs with flame
+  const x = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {}, H = GANG_HQ[0];
+    if (P.car) exitCar(true);
+    P.x = H.x + 150; P.y = H.y + 150; cam.x = P.x; cam.y = P.y;
+    const gangCars = () => vehicles.filter(v => v.gangPatrol !== undefined && v.driver === 'ai');
+    GANG.carT = 0;
+    for (let i = 0; i < 60 * 40 && gangCars().length < 2; i++) step(1);
+    const gc = gangCars();
+    res.cars = gc.length;
+    res.look = gc.every(v => v.tuned && (v.color === H.def.shirt || v.color === H.def.cap) && (v.type !== 'moto' || v.rider.helmet === H.def.cap));
+    const p0 = gc.map(v => [v.x, v.y]); step(120);
+    res.moved = gc.filter((v, k) => dist(v.x, v.y, p0[k][0], p0[k][1]) > 40).length;
+    // lifting off at high revs: a bang and a crackle with flame (the gang car, then a sports car the player drives)
+    const lift = v => {
+      let n = 0;
+      for (let a = 0; a < 6 && !n; a++) {
+        const c0 = G.pops || 0; v.popCD = 0; v.pops = []; v.vf = v.d.max * 0.7; v.gearP = gearOf(0.7); v.throttle = 1; exhaustFx(v, 1 / 60); v.throttle = 0;
+        for (let i = 0; i < 60; i++) { G.t += 1 / 60; exhaustFx(v, 1 / 60); }
+        n = (G.pops || 0) - c0;
+      }
+      return n;
+    };
+    parts.length = 0;
+    res.aiPops = gc.length ? lift(gc[0]) : 0;
+    const me = makeVehicle('sport', P.x + 30, P.y, 0, { model: 'sport' });
+    const c1 = G.pops || 0; enterCar(me); step(100); res.startPops = (G.pops || 0) - c1;
+    res.myPops = lift(me);
+    res.flame = parts.filter(q => q.k === 'fire').length;
+    exitCar(true);
+    // taking a gang's car makes that gang come after you
+    if (gc.length) { const crew = spawnCrew(P.x + 120, P.y, H.def, 3); enterCar(gc[0]); res.hate = crew.hate > 0; exitCar(true); } else res.hate = false;
+    audioInit();
+    res.audio = !!AU.ctx; res.pipes = AU.ctx ? !!AU.pipeP && AU.pipes.length === 3 : true;
+    for (let i = 0; i < 20; i++) audioUpdate();
+    return res;
+  });
+  c.check('xe băng đảng đi tuần trong địa bàn (màu của băng, độ pô)', x.cars >= 1 && x.look && x.moved >= 1, x);
+  c.check('nhả ga ở vòng tua cao: pô nổ lụp bụp có lửa (xe băng và xe anh lái)', x.aiPops >= 2 && x.myPops >= 2 && x.flame >= 3, x);
+  c.check('lên xe: rồ ga hai lần, pô nổ', x.startPops >= 4, x.startPops);
+  c.check('cướp xe của băng thì băng đó truy đuổi', x.hate, x);
+  c.check('có tiếng gầm pô cho xe anh và 3 xe gần nhất', !x.audio || x.pipes, x);
   c.check('bắn trúng người: có giọt máu bắn ra và vệt máu dưới đất', r.blood >= 3 && r.splash >= 1, { blood: r.blood, splash: r.splash });
   c.check('người bị hạ ngã xuống từ từ (khoảng nửa giây)', r.fall[0] === 0 && r.fall[1] > 0.2 && r.fall[1] < 0.9 && r.fall[2] === 1, r.fall);
   c.check('bắn súng văng vỏ đạn', r.shell);

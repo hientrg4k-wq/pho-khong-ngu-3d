@@ -234,6 +234,7 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 
 - Mỗi băng có **địa bàn** quanh trụ sở (vòng tròn màu của băng trên bản đồ lớn). Các nhóm **3 hoặc 5 người** đi tuần rải rác trong địa bàn, có súng hoặc đao. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
 - **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa.
+- **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy chậm đi tuần (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì các nhóm của băng đó ở gần sẽ truy đuổi anh (trừ khi đó là băng của anh). Xe của băng trong Đại chiến cũng độ pô.
 - Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
@@ -317,7 +318,12 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 - Bắn trúng người thì có giọt máu và vệt máu trên đất (mờ dần sau khoảng 40 giây). Vụ nổ để lại vết cháy xém.
 - Súng văng vỏ đạn. Ban đêm, ánh lửa đầu nòng chiếu sáng mặt đất.
 - Người bị hạ gục ngã xuống từ từ chứ không nằm ngay ra.
-- Đạp ga mạnh khi xe đang chậm thì ống xả phun khói. Xe thể thao và xe máy nổ pô ra lửa khi nhả ga lúc đang chạy nhanh.
+- **Pô độ**: mọi xe anh lái (trừ xe buýt) đều có tiếng pô độ gầm dưới tiếng máy, to nhất ở xe thể thao và xe máy.
+  - **Lên xe**: máy rồ ga hai lần và pô nổ.
+  - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ, ống xả phun lửa (xe thể thao, xe máy nổ nhiều nhất).
+  - **Đạp hết ga lúc lên số**: xe thể thao và xe máy nổ một tiếng đanh.
+  - Đạp ga mạnh khi xe đang chậm thì ống xả phun khói.
+  - Xe thể thao chạy ngoài phố thỉnh thoảng cũng nổ pô; anh nghe được tiếng gầm của 3 xe độ gần nhất, bên trái hay bên phải theo vị trí xe.
 - **Âm thanh 3D**: nên đeo tai nghe. Tiếng bên trái phát ở tai trái, bên phải ở tai phải. Tiếng ở xa thì nhỏ và đục hơn. Tiếng súng, tiếng nổ có vọng giữa các tòa nhà.
 - **Nhạc hành động** tự bật khi bị truy nã, khi anh đang đấu súng, có băng đảng đánh nhau ngay cạnh, hoặc vào Đêm Zombie (tiếng súng ở xa không làm nhạc bật). Càng nguy hiểm nhạc càng dồn dập. Đang nghe đài trong xe thì đài nhỏ lại.
 - **Tiếng phố**: xe cộ ồn ào, người nói chuyện ở chỗ đông người, chim hót ban ngày, dế kêu ban đêm (ở đất liền nghe rõ hơn).
