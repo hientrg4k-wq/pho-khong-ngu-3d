@@ -517,6 +517,7 @@ body:not(.zmode) #bBar{display:none}
         <li>Chiếm địa bàn: mỗi băng có 4 khu. Hạ người canh giữa khu và xe chở người tới cứu là khu thành của anh, mỗi ngày thu tiền bảo kê. Băng khác sẽ kéo quân tới chiếm lại.</li>
         <li>Đêm Zombie: bấm BẮT ĐẦU ĐÊM ZOMBIE trong menu tạm dừng. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
         <li>Núi Xác Sống: thung lũng giữa dãy núi phía tây (rẽ xuống hẻm núi từ đường đèo). Zombie bò ra cả ngày, Zombie chúa canh cửa hang: hạ nó được 150.000₫.</li>
+        <li>Phá hang: lấy thùng thuốc nổ ở trạm gác cửa hẻm núi, đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫.</li>
         <li>Zombie tấn công thành phố: menu tạm dừng → ZOMBIE TẤN CÔNG THÀNH PHỐ. Bầy zombie siêu đông tràn vào, công an, quân đội và các băng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</li>
         <li>Lưu game: menu tạm dừng → LƯU GAME, có 5 ô lưu riêng.</li>
         <li>Bị hạ gục thì tỉnh lại ở bệnh viện, mất viện phí và vũ khí.</li>
@@ -6587,6 +6588,14 @@ function buildItemModels() {
   const wood = rgb01('#8a6236'), strap = [0.25, 0.27, 0.3];
   const cr = new Geo(); cr.box(-6, 0, -6, 6, 10, 6, wood); for (const z of [-4, 4]) cr.box(-6.15, -0.01, z - 0.6, 6.15, 10.15, z + 0.6, strap); cr.box(-6.15, 4.4, -6.15, 6.15, 5.6, 6.15, strap);
   IM.crate = glInst(cr, 6);
+  // a bundle of explosive sticks with a timer box (the nest cave job) and the rock pile that seals the cave
+  const chg = new Geo(), stick = rgb01('#b3261e'), tape = rgb01('#2a2622');
+  for (const [x, z] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3], [0, 0]]) chg.cyl(x, z, 0, 6, 1.25, 8, stick, stick);
+  chg.box(-2.8, 1.6, -2.8, 2.8, 2.6, 2.8, tape); chg.box(-1.6, 6, -1.2, 1.6, 7.6, 1.2, [0.12, 0.13, 0.14]); chg.box(-1, 7.6, -0.4, 1, 8.2, 0.4, [1, 0.2, 0.15]);
+  IM.charge = glInst(chg, 8);
+  const rub = new Geo(), rc = [rgb01('#4f4a44'), rgb01('#3d3934'), rgb01('#5c564e')];
+  for (let k = 0; k < 16; k++) { const a = k * 2.399, r = 4 + (k % 5) * 5, x = Math.cos(a) * r * 1.4, z = Math.sin(a) * r * 0.5, h = 20 - r * 0.55 + (k % 3) * 3, w = 7 + (k % 4) * 2; rub.rbox(x, z, a, w * 1.3, w, 0, Math.max(5, h), rc[k % 3]); }
+  IM.rubble = glInst(rub, 2);
   const ch = new Geo(), seg = 12, R = 26, top = 46;
   for (let i = 0; i < seg; i++) {
     const a0 = i / seg * TAU, a1 = (i + 1) / seg * TAU, c = i % 2 ? [0.95, 0.95, 0.92] : rgb01('#e8562a');
@@ -9248,6 +9257,7 @@ function combatWorldUpdate(dt) {
   nightZombiesUpdate(dt);
   nestUpdate(dt);
   hordeUpdate(dt);
+  blastUpdate(dt);
   if (ZG.on) dropsUpdate(dt);
   barsUpdate(dt);
   itemsUpdate(dt);
@@ -9267,6 +9277,7 @@ function drawCombatBodies3() {
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
+  drawBlast3();
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
@@ -12402,14 +12413,14 @@ function nestUpdate(dt) {
   // far from the nest (or the city under attack): its zombies wander back in, out of sight
   for (const z of zombies) if (z.nest && !z.horde && z.state !== 'dead' && (!active || dist(z.x, z.y, NEST.x, NEST.y) > 1300) && !inView(z.x, z.y, 40)) z.remove = true;
   if (KING.e && KING.e.remove) KING.e = null;
-  if (!active) return;
+  if (!active || NEST.sealT > 0) return;
   NEST.spawnT = (NEST.spawnT || 0) - dt;
   if (NEST.spawnT > 0) return;
-  NEST.spawnT = 1.6;
+  NEST.spawnT = BLAST.on ? 0.9 : 1.6;
   const C = NEST.cave;
   if (!KING.e && KING.backT <= 0) { const z = spawnKing(C.x, C.y - 34); z.nest = true; z.roam = true; z.a = -Math.PI / 2; return; }
   let n = 0; for (const z of zombies) if (z.nest && z.state !== 'dead') n++;
-  if (n >= NEST_N()) return;
+  if (n >= NEST_N() + (BLAST.on ? 8 : 0)) return;
   // crawling out of the cave
   const kind = Math.random() < 0.25 ? 'runner' : Math.random() < 0.08 ? 'tank' : 'walker';
   const z = spawnZombie(C.x + rr(-14, 14), C.y - rr(8, 20), kind);
@@ -12607,6 +12618,7 @@ function updateHordeLabel() { const b = document.getElementById('pHorde'); if (b
 
 /* ---------- drawing: the King's name and health, the big bar on top, the map ---------- */
 function drawHordeTags(c) {
+  drawBlastTags(c);
   const K = KING.e;
   if (!K || K.state === 'dead') return;
   const near = dist(K.x, K.y, P.x, P.y) < 700;
@@ -12626,10 +12638,147 @@ function drawHordeTags(c) {
   }
 }
 function drawHordeMap(c, X, Y, u) {
+  drawBlastMap(c, X, Y, u);
   // the nest: a red ring; the King: a big red dot
   c.strokeStyle = 'rgba(255,75,92,0.8)'; c.lineWidth = 2; c.beginPath(); c.arc(X(NEST.x), Y(NEST.y), Math.max(5, NEST.r * u), 0, TAU); c.stroke();
   const K = KING.e;
   if (K && K.state !== 'dead') { c.fillStyle = '#ff4b5c'; c.beginPath(); c.arc(X(K.x), Y(K.y), 7, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+}
+
+/* ---------- PHÁ HANG XÁC SỐNG: blowing the nest's cave shut ----------
+   A crate of explosives waits at the army checkpoint where the gorge leaves the pass road. Walking up to
+   it starts the job: plant 3 charges at the cave mouth (stand by each red mark for BLAST_PLANT seconds
+   while the nest throws more zombies at you), then get clear before the fuse runs out. The blast kills
+   the zombies near the cave, badly hurts the King and seals the cave (NEST.sealT): nothing crawls out,
+   the King included, for NEST_SEAL seconds. Pays BLAST_PRIZE. */
+const BLAST_PRIZE = 100000, NEST_SEAL = 900, BLAST_FUSE = 15, BLAST_PLANT = 2.2;
+const BLAST = { on: false, stage: '', fuseT: 0, pts: [], tickT: 0, hintT: 0, smokeT: 0, runs: 0 };
+const BLAST_CRATE = { x: NEST.x + 52, y: LY_PASS + 40 };
+function blastPoints() { const C = NEST.cave; return [[-38, -16], [0, -22], [38, -16]].map(([dx, dy]) => ({ x: C.x + dx, y: C.y + dy, prog: 0, done: false })); }
+function blastCanStart() { return !BLAST.on && !(NEST.sealT > 0) && !HORDE.on && !ZG.on && !BRAWL.on && !G.mission && P.active && !G.over && G.state === 'play'; }
+function blastStart() {
+  if (!blastCanStart()) return false;
+  Object.assign(BLAST, { on: true, stage: 'plant', fuseT: 0, pts: blastPoints(), tickT: 0 });
+  BLAST.runs++;
+  bigMsg('PHÁ HANG XÁC SỐNG', 'Đặt 3 khối thuốc nổ ở cửa hang Núi Xác Sống, xong thì chạy thật xa!', 'zom', 4.5);
+  sfxPickup();
+  return true;
+}
+function blastEnd(kind) {
+  if (!BLAST.on) return;
+  BLAST.on = false; BLAST.stage = '';
+  if (kind === 'fail') toast('Nhiệm vụ phá hang thất bại · thùng thuốc nổ vẫn ở trạm gác', 3.5);
+  else if (kind === 'quit') toast('Đã bỏ dở nhiệm vụ phá hang', 3);
+}
+function blastBoom() {
+  const C = NEST.cave;
+  BLAST.on = false; BLAST.stage = '';
+  for (const p of BLAST.pts) blastAt(p.x, p.y, null);
+  blastAt(C.x, C.y + 8, null);
+  camShake(22);
+  for (let k = 0; k < 30; k++) { const a = -Math.PI / 2 + rr(-1.3, 1.3), s = rr(80, 300); addPart('debris', C.x + rr(-20, 20), C.y, Math.cos(a) * s, Math.sin(a) * s, rr(0.8, 1.6), 4, { rot: Math.random() * TAU, vr: rr(-10, 10), c: '#4f4a44' }); }
+  for (let k = 0; k < 20; k++) addPart('puff', C.x + rr(-40, 40), C.y + rr(-20, 10), rr(-60, 60), rr(-80, 10), rr(1.2, 2.4), rr(10, 18), { c: '#7a7266' });
+  // everything at the cave mouth is crushed; the King (if home) is badly hurt
+  for (const z of zombies) {
+    if (z.state === 'dead') continue;
+    const d = dist(z.x, z.y, C.x, C.y); if (d > 260) continue;
+    hurtZombie(z, z.king ? 2500 : 1e5, (z.x - C.x) / (d || 1), (z.y - C.y) / (d || 1), false);
+  }
+  NEST.sealT = NEST_SEAL; NEST.spawnT = 0; BLAST.smokeT = 60;
+  G.money += BLAST_PRIZE;
+  bigMsg('HANG XÁC SỐNG ĐÃ SẬP!', 'Thưởng ' + fmtMoney(BLAST_PRIZE) + ' · zombie không ra được trong 15 phút', 'good', 5);
+  sfxSuccess();
+}
+function blastUpdate(dt) {
+  const C = NEST.cave;
+  if (NEST.sealT > 0) {
+    NEST.sealT -= dt;
+    if (NEST.sealT <= 0) { NEST.sealT = 0; if (dist(P.x, P.y, NEST.x, NEST.y) < 2500) toast('Zombie đã đào thông hang Núi Xác Sống!', 3); }
+  }
+  if (BLAST.smokeT > 0) { BLAST.smokeT -= dt; if (dist(cam.x, cam.y, C.x, C.y) < 1300 && Math.random() < dt * 5) smoke(C.x + rr(-24, 24), C.y + rr(-8, 4), true, true); }
+  BLAST.hintT -= dt;
+  if (!BLAST.on) {
+    if (P.car || !P.active || G.over || G.state !== 'play') return;
+    const d = dist(P.x, P.y, BLAST_CRATE.x, BLAST_CRATE.y);
+    if (d < 22 && blastCanStart()) { blastStart(); return; }
+    if (d < 320 && BLAST.hintT <= 0 && !(NEST.sealT > 0) && !HORDE.on && !ZG.on) {
+      BLAST.hintT = 90;
+      toast(blastCanStart() ? 'Trạm gác có thùng thuốc nổ · tới gần để nhận nhiệm vụ PHÁ HANG' : 'Làm xong việc đang làm rồi quay lại lấy thuốc nổ phá hang', 3.5);
+    }
+    return;
+  }
+  if (HORDE.on || ZG.on || BRAWL.on || G.mission) { blastEnd('quit'); return; }
+  if (BLAST.stage === 'plant') {
+    if (G.over) { blastEnd('fail'); return; }
+    if (dist(P.x, P.y, NEST.x, NEST.y) > 2600) { blastEnd('fail'); return; }
+    // the nearest mark not yet done fills while the player stands by it on foot
+    let best = null, bd = 16;
+    if (!P.car && !(P.downT > 0)) for (const p of BLAST.pts) if (!p.done) { const d = dist(P.x, P.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
+    for (const p of BLAST.pts) if (!p.done && p !== best) p.prog = Math.max(0, p.prog - dt * 0.5);
+    if (best) {
+      best.prog += dt; BLAST.tickT -= dt;
+      if (BLAST.tickT <= 0) { BLAST.tickT = 0.4; sfxClick(); }
+      if (best.prog >= BLAST_PLANT) {
+        best.done = true; sfxBeep(true);
+        const n = BLAST.pts.filter(p => p.done).length;
+        if (n < BLAST.pts.length) toast('Đã đặt khối thuốc nổ ' + n + '/' + BLAST.pts.length, 2);
+        else { BLAST.stage = 'fuse'; BLAST.fuseT = BLAST_FUSE; BLAST.tickT = 0; bigMsg('ĐẶT XONG! CHẠY ĐI!', 'Thuốc nổ sẽ nổ sau ' + BLAST_FUSE + ' giây', 'zom', 2.5); }
+      }
+    }
+  } else if (BLAST.stage === 'fuse') {
+    BLAST.fuseT -= dt; BLAST.tickT -= dt;
+    if (BLAST.tickT <= 0) { BLAST.tickT = BLAST.fuseT < 5 ? 0.25 : 1; sfxBeep(BLAST.fuseT < 5); }
+    if (BLAST.fuseT <= 0) blastBoom();
+  }
+}
+function blastObjective() {
+  if (!BLAST.on) return null;
+  const n = BLAST.pts.filter(p => p.done).length;
+  if (BLAST.stage === 'fuse') return ['<b>CHẠY XA!</b> Nổ sau <b>' + Math.ceil(BLAST.fuseT) + '</b> giây', 'CÁCH HANG ' + Math.round(dist(P.x, P.y, NEST.cave.x, NEST.cave.y) * 0.1) + ' M · AN TOÀN KHI CÁCH HƠN 20 M'];
+  let near = null, nd = 1e9, prog = 0;
+  for (const p of BLAST.pts) if (!p.done) { const d = dist(P.x, P.y, p.x, p.y); if (d < nd) { nd = d; near = p; } prog = Math.max(prog, p.prog); }
+  return ['Đặt thuốc nổ ở <b>cửa hang</b> · <b>' + n + '/' + BLAST.pts.length + '</b>', prog > 0 ? 'ĐANG ĐẶT ' + Math.min(99, Math.round(prog / BLAST_PLANT * 100)) + '%' : (near ? Math.round(nd * 0.1) + ' M · ĐỨNG CẠNH DẤU ĐỎ ĐỂ ĐẶT' : '')];
+}
+// 3D: the crate at the checkpoint, the red marks and the charges at the cave mouth, the rocks that seal it
+function drawBlast3() {
+  const t = G.t, aq = QB.decA, bn = QB.billN, C = NEST.cave, red = rgb01('#ff4b3c'), amber = rgb01('#ffb23e');
+  const K = BLAST_CRATE;
+  if (!BLAST.on && !(NEST.sealT > 0) && inView(K.x, K.y, 40)) {
+    instPush(IM.crate, K.x, 0, K.y, 0.4, 0, 0, 1.1, 1, 0.8, 0.7, 0.1 + 0.1 * Math.sin(t * 4));
+    for (const [dx, dz] of [[-3, -2], [2, 3]]) instPush(IM.charge, K.x + dx, 11, K.y + dz, t * 0.3 + dx, 0, 0, 1, 1, 1, 1, 0);
+    qPush(aq, K.x, 0.8, K.y, 0, 50, 50, ...atCell(AT.ring), amber[0], amber[1], amber[2], 0.65 + 0.35 * Math.sin(t * 4));
+    qPush(bn, K.x, 34 + Math.sin(t * 4) * 2, K.y, 9, ...atCell(AT.chevron), 0, 1, amber[0], amber[1], amber[2], 1);
+  }
+  if (BLAST.on) for (const p of BLAST.pts) {
+    if (!inView(p.x, p.y, 40)) continue;
+    if (p.done) { const blink = BLAST.stage === 'fuse' ? (Math.floor(t * (BLAST.fuseT < 5 ? 8 : 3)) % 2 ? 0.9 : 0) : 0.25; instPush(IM.charge, p.x, 0, p.y, 0.5, 0, 0, 1, 1, 1, 1, blink); continue; }
+    const k = (t * 0.8) % 1;
+    qPush(aq, p.x, 0.8, p.y, 0, 34, 34, ...atCell(AT.ring), red[0], red[1], red[2], 0.9);
+    qPush(aq, p.x, 0.85, p.y, 0, 34 * (1 + k * 0.6), 34 * (1 + k * 0.6), ...atCell(AT.thin), red[0], red[1], red[2], 0.5 * (1 - k));
+    instPush(IM.cyl, p.x, 0, p.y, 0, 0, 0, 16, red[0] * 0.5, red[1] * 0.5, red[2] * 0.5, 0, 70 / 16);
+    qPush(bn, p.x, 40 + Math.sin(t * 4) * 2, p.y, 8, ...atCell(AT.chevron), 0, 1, red[0], red[1], red[2], 1);
+  }
+  if (NEST.sealT > 0 && inView(C.x, C.y, 60)) instPush(IM.rubble, C.x, 0, C.y - 4, 0, 0, 0, 1.2, 1, 1, 1, 0);
+}
+// 2D: the crate's name, the countdown over the cave
+function drawBlastTags(c) {
+  const K = BLAST_CRATE;
+  if (!BLAST.on && !(NEST.sealT > 0) && inView(K.x, K.y, 30)) { const p = project(K.x, 26, K.y, _pp); if (p && p.w < 1300) tagPill('THUỐC NỔ · PHÁ HANG', p.x, p.y - 30, '#ffb23e', false); }
+  if (BLAST.stage === 'fuse') {
+    const C = NEST.cave;
+    if (inView(C.x, C.y, 40)) { const p = project(C.x, 50, C.y, _pp); if (p && p.w < 2500) tagPill('NỔ SAU ' + Math.ceil(BLAST.fuseT), p.x, p.y, '#ff4b3c', false); }
+  }
+}
+function drawBlastMap(c, X, Y, u) {
+  const K = BLAST_CRATE;
+  if (!BLAST.on && !(NEST.sealT > 0)) {
+    const x = X(K.x), y = Y(K.y), r = 5 * u;
+    mapHit(x, y, r * 1.6, 'THÙNG THUỐC NỔ · nhiệm vụ phá hang Núi Xác Sống');
+    c.fillStyle = '#ffb23e'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2);
+    c.fillStyle = '#b3261e'; c.fillRect(x - r * 0.25, y - r * 0.7, r * 0.5, r * 1.4);
+  }
+  if (BLAST.on) for (const p of BLAST.pts) { c.fillStyle = p.done ? '#ffb23e' : '#ff4b3c'; c.beginPath(); c.arc(X(p.x), Y(p.y), 4 * u, 0, TAU); c.fill(); }
+  if (NEST.sealT > 0) { c.fillStyle = '#ccc'; c.font = '700 ' + Math.round(10 * u) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('HANG SẬP · ' + Math.ceil(NEST.sealT / 60) + ' PHÚT', X(NEST.x), Y(NEST.y) + 4 * u); c.textAlign = 'left'; }
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop
@@ -13171,6 +13320,7 @@ function hudUpdate(dt) {
     else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + zevGoal() + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
   } else if (m) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', m.obj); setText(EL.objSub, 'objS', m.sub || ''); }
   else if (hordeObjective()) { const [o, s2] = hordeObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
+  else if (blastObjective()) { const [o, s2] = blastObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (turfObjective()) { const [o, s2] = turfObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
@@ -13467,7 +13617,7 @@ function startGame(fresh, mode) {
   if ((IN.touch || LOWEND) && !fsEl()) fsEnter(true);
   const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
-  if (HORDE.on) hordeEnd(); KING.e = null;
+  if (HORDE.on) hordeEnd(); KING.e = null; blastEnd(); NEST.sealT = 0; BLAST.smokeT = 0;
   G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
   G.money = s ? s.money : 200000; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;

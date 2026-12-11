@@ -734,6 +734,7 @@ function combatWorldUpdate(dt) {
   nightZombiesUpdate(dt);
   nestUpdate(dt);
   hordeUpdate(dt);
+  blastUpdate(dt);
   if (ZG.on) dropsUpdate(dt);
   barsUpdate(dt);
   itemsUpdate(dt);
@@ -753,6 +754,7 @@ function drawCombatBodies3() {
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
+  drawBlast3();
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;

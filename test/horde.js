@@ -78,6 +78,37 @@ const { openGame, checker } = require('./lib');
     // stopping from the menu
     hordeStart(); step(60 * 9); hordeEnd('quit'); step(2);
     res.quit = !HORDE.on && zombies.filter(z => z.horde && z.state !== 'dead').length === 0;
+    // ---- PHÁ HANG: the explosives crate at the checkpoint, 3 charges at the cave, the blast seals it ----
+    zombies.length = 0; KING.e = null; KING.backT = 0;
+    const B = BLAST_CRATE; res.crateFree = !solidAt(B.x, B.y) && !circAt(B.x, B.y, 8);
+    goTo(B.x, B.y + 60); step(3); res.notYet = !BLAST.on;
+    goTo(B.x, B.y); step(3); res.bStart = BLAST.on && BLAST.stage === 'plant' && BLAST.pts.length === 3;
+    res.marksFree = BLAST.pts.every(p => !solidAt(p.x, p.y) && !circAt(p.x, p.y, 6));
+    const hold = (x, y, n) => { for (let i = 0; i < n; i++) { if (P.car) exitCar(true); P.x = x; P.y = y; P.vx = P.vy = 0; step(1); } };
+    const p0 = BLAST.pts[0]; hold(p0.x, p0.y, 60);
+    res.partial = !p0.done && p0.prog > 0.5 && /ĐANG ĐẶT/.test(blastObjective()[1]);
+    hold(p0.x, p0.y, 60 * 1.5); res.one = p0.done;
+    for (const p of BLAST.pts.slice(1)) hold(p.x, p.y, 60 * 2.6);
+    res.fuse = BLAST.stage === 'fuse' && BLAST.fuseT > 10;
+    res.nestBusy = zombies.some(z => z.nest && z.state !== 'dead');
+    goTo(NEST.x, NEST.y - 200); cam.x = NEST.cave.x; cam.y = NEST.cave.y - 400;
+    render(); drawOverlay();
+    const m2 = G.money; step(60 * 14);
+    const kb = KING.e; if (kb) { kb.x = NEST.cave.x; kb.y = NEST.cave.y - 60; kb.hp = kb.max; }
+    step(60 * 2);
+    res.boom = !BLAST.on && NEST.sealT > 0 && G.money >= m2 + BLAST_PRIZE;
+    res.crushed = !zombies.some(z => z.nest && !z.king && z.state !== 'dead' && dist(z.x, z.y, NEST.cave.x, NEST.cave.y) < 200);
+    res.kingHurt = !kb || kb.state === 'dead' || kb.hp <= kb.max - 2000;
+    const before = new Set(zombies); step(60 * 12);
+    res.sealed = !zombies.some(z => z.nest && !before.has(z));
+    render(); drawOverlay();
+    // a sealed cave: no new crate job until it opens again; then zombies dig out
+    goTo(B.x, B.y); step(3); res.noAgain = !BLAST.on;
+    goTo(NEST.x, NEST.y - 160); zombies.length = 0; KING.e = null; KING.backT = 999; NEST.sealT = 0.01; const b2 = new Set(zombies); step(60 * 5);
+    res.reopen = zombies.some(z => z.nest && !b2.has(z));
+    // leaving the job far behind fails it
+    goTo(B.x, B.y); step(3); const st = BLAST.on; goTo(home.x, home.y); step(3);
+    res.bFail = st && !BLAST.on;
     res.gl2 = R3.gl ? R3.gl.getError() : 0;
     return res;
   });
@@ -96,6 +127,11 @@ const { openGame, checker } = require('./lib');
   c.check('zombie chúa gầm gọi thêm zombie, dậm chân hất văng người', r.roar && r.stomp, { roar: r.roar, stomp: r.stomp });
   c.check('hạ zombie chúa: thành phố được giải cứu, thưởng lớn, bầy zombie gục', r.win && r.ended, { win: r.win, ended: r.ended });
   c.check('dừng sự kiện từ menu', r.quit);
+  c.check('thùng thuốc nổ ở trạm gác: tới gần mới nhận nhiệm vụ phá hang', r.crateFree && r.notYet && r.bStart && r.marksFree, { free: r.crateFree, notYet: r.notYet, start: r.bStart, marks: r.marksFree });
+  c.check('đứng cạnh dấu đỏ để đặt thuốc nổ (có tiến độ), đủ 3 khối thì hẹn giờ', r.partial && r.one && r.fuse && r.nestBusy, { partial: r.partial, one: r.one, fuse: r.fuse, busy: r.nestBusy });
+  c.check('nổ: hang sập, thưởng, zombie ở cửa hang chết, zombie chúa trọng thương', r.boom && r.crushed && r.kingHurt, { boom: r.boom, crushed: r.crushed, king: r.kingHurt });
+  c.check('hang sập: không zombie nào ra, hết hạn thì zombie đào ra lại', r.sealed && r.noAgain && r.reopen, { sealed: r.sealed, noAgain: r.noAgain, reopen: r.reopen });
+  c.check('bỏ đi xa khi đang đặt: nhiệm vụ thất bại', r.bFail);
   c.check('vẽ không lỗi WebGL (đông zombie)', !r.gl && !r.gl2, [r.gl, r.gl2]);
   console.log('  (một bước cập nhật khi đông zombie: ' + r.ms + ' ms)');
   await g.browser.close();

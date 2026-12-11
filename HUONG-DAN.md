@@ -342,6 +342,14 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
   - Tới sát thì **dậm chân** làm mọi người xung quanh bị thương và văng ra. Đâm xe vào nó thì xe bị hỏng nặng, nó gần như không sao.
   - Hạ được thì thưởng **150.000₫**. Khoảng 10 phút sau nó lại xuất hiện.
 
+### Nhiệm vụ phá hang (thuốc nổ)
+
+- Ở **trạm gác quân đội** cửa hẻm núi có một **thùng thuốc nổ** (ô vuông cam trên bản đồ, mũi tên cam trên đầu). **Đi bộ tới sát thùng** là nhận nhiệm vụ **PHÁ HANG XÁC SỐNG**.
+- Vào cửa hang có **3 dấu đỏ** (cột sáng đỏ). **Đứng yên cạnh mỗi dấu khoảng 2 giây** để đặt một khối thuốc nổ (dòng mục tiêu hiện % đang đặt). Lúc này hang tung ra **nhiều zombie hơn** để cản anh, nên mang đồng đội theo.
+- Đặt đủ 3 khối thì thuốc nổ **hẹn giờ 15 giây** (tiếng bíp, số đếm ngược trên hang): **chạy ra xa hơn 20 m**!
+- Nổ xong: **hang sập**, zombie ở cửa hang chết hết, Zombie chúa đứng gần bị trọng thương. Thưởng **100.000₫**, và **15 phút** không zombie nào (kể cả Zombie chúa) ra khỏi hang. Hết 15 phút zombie đào thông hang và nhiệm vụ lại có.
+- Đi quá xa Núi Xác Sống hoặc bị hạ gục khi chưa đặt xong thì nhiệm vụ thất bại (quay lại thùng để làm lại).
+
 ## Zombie tấn công thành phố
 
 - Bắt đầu: **P → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.

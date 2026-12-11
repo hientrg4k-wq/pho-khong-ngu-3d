@@ -880,6 +880,14 @@ function buildItemModels() {
   const wood = rgb01('#8a6236'), strap = [0.25, 0.27, 0.3];
   const cr = new Geo(); cr.box(-6, 0, -6, 6, 10, 6, wood); for (const z of [-4, 4]) cr.box(-6.15, -0.01, z - 0.6, 6.15, 10.15, z + 0.6, strap); cr.box(-6.15, 4.4, -6.15, 6.15, 5.6, 6.15, strap);
   IM.crate = glInst(cr, 6);
+  // a bundle of explosive sticks with a timer box (the nest cave job) and the rock pile that seals the cave
+  const chg = new Geo(), stick = rgb01('#b3261e'), tape = rgb01('#2a2622');
+  for (const [x, z] of [[-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3], [0, 0]]) chg.cyl(x, z, 0, 6, 1.25, 8, stick, stick);
+  chg.box(-2.8, 1.6, -2.8, 2.8, 2.6, 2.8, tape); chg.box(-1.6, 6, -1.2, 1.6, 7.6, 1.2, [0.12, 0.13, 0.14]); chg.box(-1, 7.6, -0.4, 1, 8.2, 0.4, [1, 0.2, 0.15]);
+  IM.charge = glInst(chg, 8);
+  const rub = new Geo(), rc = [rgb01('#4f4a44'), rgb01('#3d3934'), rgb01('#5c564e')];
+  for (let k = 0; k < 16; k++) { const a = k * 2.399, r = 4 + (k % 5) * 5, x = Math.cos(a) * r * 1.4, z = Math.sin(a) * r * 0.5, h = 20 - r * 0.55 + (k % 3) * 3, w = 7 + (k % 4) * 2; rub.rbox(x, z, a, w * 1.3, w, 0, Math.max(5, h), rc[k % 3]); }
+  IM.rubble = glInst(rub, 2);
   const ch = new Geo(), seg = 12, R = 26, top = 46;
   for (let i = 0; i < seg; i++) {
     const a0 = i / seg * TAU, a1 = (i + 1) / seg * TAU, c = i % 2 ? [0.95, 0.95, 0.92] : rgb01('#e8562a');
