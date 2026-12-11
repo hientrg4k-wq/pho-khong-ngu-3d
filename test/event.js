@@ -78,6 +78,37 @@ const { openGame, checker } = require('./lib');
   c.check('SIEUXE gọi siêu xe', r.inCar, r.car);
   c.check('TANTHE: không có đợt cuối', r.endless.on && r.endless.wave === 5, r.endless);
   c.check('dừng sự kiện', r.quit === false);
+  // ---- Esc in full screen: once closes the map / menu, twice leaves full screen ----
+  {
+    const P_ = g.page, ev = f => P_.evaluate(f);
+    await ev(() => { if (G.state === 'pause') closePause(); if (G.state !== 'play') G.state = 'play'; $('fsBtn').hidden = false; });
+    await P_.click('#fsBtn'); await P_.waitForTimeout(400);
+    const e = { fs: await ev(() => !!fsEl()) };
+    // Keyboard Lock (the game is the whole page): the browser leaves the Esc key to the game
+    await P_.keyboard.press('m'); await P_.waitForTimeout(80);
+    await P_.keyboard.press('Escape'); await P_.waitForTimeout(300);
+    e.one = await ev(() => ({ st: G.state, fs: !!fsEl() }));
+    await P_.keyboard.press('Escape'); await P_.waitForTimeout(150); await P_.keyboard.press('Escape'); await P_.waitForTimeout(300);
+    e.two = await ev(() => ({ st: G.state, fs: !!fsEl() }));
+    // inside a frame (claude.ai): the browser itself leaves full screen on the first Esc
+    await ev(() => { if (G.state === 'pause') closePause(); });
+    await P_.click('#fsBtn'); await P_.waitForTimeout(400);
+    await P_.keyboard.press('m'); await P_.waitForTimeout(80);
+    await ev(() => { FS.kl = false; document.exitFullscreen(); });          // what the browser does on Esc
+    await P_.waitForTimeout(400);
+    e.lost = await ev(() => ({ st: G.state, fs: !!fsEl(), back: FS.back }));
+    await P_.mouse.click(480, 300); await P_.waitForTimeout(400);
+    e.back = await ev(() => !!fsEl());
+    await ev(() => { FS.kl = false; document.exitFullscreen(); }); await P_.waitForTimeout(250);
+    await P_.keyboard.press('Escape'); await P_.waitForTimeout(300);     // the second press: stay out
+    e.out = await ev(() => ({ fs: !!fsEl(), back: FS.back }));
+    await P_.mouse.click(480, 300); await P_.waitForTimeout(300);
+    e.stayOut = await ev(() => !!fsEl());
+    c.check('toàn màn hình: Esc 1 lần chỉ đóng bản đồ, vẫn toàn màn hình', e.fs && e.one.st === 'play' && e.one.fs, e);
+    c.check('toàn màn hình: Esc 2 lần nhanh thì thoát toàn màn hình', !e.two.fs, e.two);
+    c.check('trong khung claude.ai: Esc đóng bản đồ, bấm tiếp là vào lại toàn màn hình', e.lost.st !== 'map' && e.lost.back && e.back, e);
+    c.check('trong khung claude.ai: Esc 2 lần thì ở ngoài luôn', !e.out.fs && !e.out.back && !e.stayOut, e);
+  }
   c.done(g.errors);
   await g.browser.close();
 })().catch(e => { console.error(e); process.exitCode = 1; });
