@@ -1,112 +1,129 @@
 # So sánh với các game cùng thể loại
 
-Ngày: 10/12/2026 · Lần đầu so sánh (chưa có bản trước).
+Ngày: 11/12/2026 · Lần thứ hai (lần trước: 10/12/2026).
 
-Mốc so sánh là các tính năng phổ biến của từng thể loại, không chép riêng game nào. "Có" nghĩa là đã thấy trong code (ghi tên hàm/file làm bằng chứng).
+Mốc so sánh là các tính năng phổ biến của từng thể loại, không chép riêng game nào. "Có" nghĩa là đã thấy trong code, có ghi tên hàm hoặc file làm bằng chứng.
+
+## Đã làm thêm từ lần trước (20 commit)
+
+- Gara độ xe: sơn, mâm, động cơ, lốp, nitro; cất tối đa nhiều xe; xe hỏng theo từng bộ phận (`6d-cars.js`, `partDamage`).
+- Kỷ lục mỗi đường đua và xe bóng mờ (`RACE`, `drawGhost3`).
+- Đêm Zombie sâu hơn: tiếng súng kéo zombie, thùng tiếp tế thả dù, rào chắn (`6e-zombies.js`). Đêm Zombie gộp vào chế độ thường.
+- Âm thanh: nghe trái/phải, vọng phố, nhạc hành động tự bật (`spat`, `AU.score`).
+- Máu, vỏ đạn, vết cháy, người ngã từ từ.
+- Băng đảng có địa bàn, trụ sở, gia nhập băng, đàn em, xe tuần, Đại chiến băng đảng.
+- NPC biết núp, né đạn, ló ra bắn trả (`useCover`, `coverFight`).
+- Căn cứ quân đội, trụ sở công an, cảnh sát và quân đội lái xe tới dẹp loạn.
+- Lưu game 5 ô (`6g-saves.js`), màn hình THÔNG TIN GAME, chế độ ẩn.
+- Bản đồ lớn phóng to/thu nhỏ.
+- Bộ xe và 8 bộ đồ theo ảnh anh gửi (xuất FBX), nút TRANG PHỤC.
+- Pô độ nổ "bùm bùm" có lửa và tia lửa; xe AI nhường người đi bộ; lái trên điện thoại mượt hơn.
 
 ## Hành động thế giới mở trong thành phố
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Nhiệm vụ | Một phần | 4 loại lặp lại: giao gốm, xe ôm, đua đêm, truy đuổi (`MINFO` trong `2-game.js`). Chưa có cốt truyện nối các nhiệm vụ |
-| Hoạt động bên lề | Có | Nhặt 24 bao lì xì, đua online, Đêm Zombie |
-| Tiêu tiền, mua bán | Một phần | Tiền chỉ dùng để sơn/sửa xe 40.000₫ (`doPaint`) và trả tiền khi nằm viện hoặc bị bắt (`respawn`). Chưa mua được xe, nhà, quần áo, vũ khí |
-| Nâng cấp nhân vật | Chưa | Không có máu tối đa, sức bền, kỹ năng bắn tăng dần |
-| Truy nã nhiều cấp | Có | 5 sao (`crime`, `setStars`), cảnh sát đi bộ và lái xe, trực thăng từ 3 sao |
-| Chốt chặn đường | Chưa | Cảnh sát chỉ đuổi theo, chưa lập rào chắn |
-| Người dân có cảm xúc, phản ứng | Có | Mới làm: tính cách, 6 nét mặt, giơ tay, gọi điện, nói chuyện (`pedMind`) |
-| Lịch sinh hoạt theo giờ | Chưa | Người dân đi y như nhau sáng hay tối |
-| Radio | Có | Nhiều đài, đổi bằng R (`STATIONS` trong `4-ui.js`) |
+| Nhiệm vụ | Một phần | Vẫn 4 loại lặp lại (`MINFO`). Chưa có cốt truyện nối các nhiệm vụ. Tab "Bối cảnh" trong THÔNG TIN GAME chỉ là phần giới thiệu |
+| Hoạt động bên lề | Có | Lì xì, đua, kỷ lục đua, Đêm Zombie, Đại chiến băng đảng |
+| Tiêu tiền, mua bán | Một phần | Có chỗ tiêu ở gara độ xe (`pay`) và trụ sở băng (hồi máu, đạn, thuê đàn em). Chưa mua được xe, nhà, súng; quần áo đổi miễn phí |
+| Nâng cấp nhân vật | Chưa | Máu cố định 200 (`PLAYER_HP`), chưa có kỹ năng tăng dần |
+| Truy nã nhiều cấp | Có | 5 sao, trực thăng, cảnh sát đột kích băng đảng |
+| Chốt chặn đường | Chưa | Cảnh sát chỉ đuổi theo |
+| Người dân có cảm xúc, phản ứng | Có | `pedMind`; xe AI nhường người đi bộ (`obstacleAhead`) |
+| Băng đảng, địa bàn | Có | 3 băng, trụ sở, gia nhập băng (`6c-gangs.js`, `6f-hq.js`) |
+| Lịch sinh hoạt theo giờ | Chưa | Phố đông như nhau sáng hay tối, chỉ khác zombie ban đêm |
+| Radio | Có | `STATIONS` |
 | Điện thoại trong game | Chưa | |
-| Vào được nhà, có nội thất | Chưa | Nhà chỉ là khối đặc |
-| Thuyền, máy bay | Chưa | Có biển và sông nhưng chưa đi thuyền được |
+| Vào được nhà, có nội thất | Chưa | Nhà là khối đặc |
+| Thuyền, máy bay | Chưa | Có trực thăng cảnh sát nhưng người chơi không lái được |
 
 ## Lái xe và đua xe
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Cảm giác lái, drift, treo, trọng tâm | Có | `playerVehStep`, `suspStep`, 3 mức hỗ trợ lái |
-| Nhiều loại xe | Có | Xe máy (3 dáng), sedan, hatchback, SUV, taxi, cảnh sát, siêu xe, GT, xe 16 chỗ, buýt |
-| Hư hỏng xe | Một phần | Có máu xe, bốc khói, cháy, nổ, lật. Chưa móp, rơi cản, vỡ kính theo từng bộ phận |
-| Độ xe (sơn, mâm, động cơ) | Một phần | Chỉ sơn ngẫu nhiên màu ở tiệm sơn. Chưa chọn màu, mâm, nâng máy |
-| Garage cất xe | Chưa | Xe lấy được sẽ mất khi đi xa |
-| Giải đua | Có | Đua đêm với 3 xe AI, đua online với bạn bè |
-| Bảng kỷ lục | Một phần | Chỉ Đêm Zombie lưu kỷ lục (`ZG.best`). Đua chưa lưu thời gian tốt nhất |
-| Bóng ma kỷ lục (ghost) | Chưa | |
+| Cảm giác lái, drift, treo, trọng tâm | Có | `playerVehStep`, 3 mức hỗ trợ lái, cần lái điện thoại mới (`joyDrive3`) |
+| Nhiều loại xe | Có | Thêm 4 ô tô và 5 xe máy theo ảnh anh gửi |
+| Hư hỏng xe theo bộ phận | Có | Móp, kính nứt, đèn hỏng, cản rơi (`partDamage`, `crumpleGeo`) |
+| Độ xe | Có | Sơn, mâm, động cơ, lốp, nitro (`applyTune`) |
+| Garage cất xe | Có | `G.garage`, tối đa `GARAGE_MAX` |
+| Pô độ, nổ pô | Có | `exhaustFx`, `sfxBackfire` |
+| Giải đua | Có | Đua đêm, đường đua `RACE_TRACKS`, đua online |
+| Bảng kỷ lục | Có | Lưu `pkn-race` mỗi đường đua |
+| Bóng ma kỷ lục | Có | `drawGhost3` |
 | Phát lại (replay) | Chưa | |
 
 ## Bắn súng góc nhìn thứ ba
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Nhiều vũ khí | Có | Súng ngắn, tiểu liên, hoa cải, súng trường, kiếm, thương, đao (`WEAP`) |
+| Nhiều vũ khí | Có | 4 súng, kiếm, thương, đao (`WEAP`) |
 | Ngắm sát vai, góc nhìn thứ nhất | Có | `gunAiming`, `CAM.mode 3` |
-| Giật súng | Chưa | Chỉ có độ tản đạn (`spread`), nòng súng không giật lên |
+| Giật súng | Chưa | Chỉ có độ tản đạn |
 | Lựu đạn | Chưa | |
-| Nấp sau vật cản | Chưa | |
+| Người chơi nấp sau vật cản | Chưa | NPC đã biết núp (`useCover`), người chơi thì chưa |
 | Trúng đầu gây thêm sát thương | Chưa | |
-| Hiệu ứng trúng đạn | Một phần | Có khói bụi (`puff`), người ngã. Chưa có tia máu, vết đạn trên tường |
-| Kẻ địch thông minh | Một phần | Đồng đội biết đi vòng (`flank`), lính tiếp viện. Cảnh sát chưa biết vây bắt, gọi thêm người |
+| Hiệu ứng trúng đạn | Một phần | Có tia máu, vết máu, vỏ đạn. Chưa có vết đạn trên tường |
+| Kẻ địch thông minh | Có | Núp, né, ló ra bắn, rút lui, gọi xe (`coverFight`, `callTroops`) |
 
 ## Sinh tồn zombie
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Nhiều loại zombie | Có | Thường, chạy, to (`zk`) |
-| Đợt tấn công | Có | `ZG.wave`, lính quân đội tới yểm trợ mỗi đợt |
-| Vũ khí, đồ hồi máu rơi ra | Có | Vật phẩm (`takeItem`, `itemsUpdate`) |
-| Tiếng động thu hút zombie | Chưa | Bắn súng chưa làm zombie ở xa kéo tới |
-| Đồ tiếp tế thả dù | Chưa | |
-| Dựng rào chắn, phòng thủ | Chưa | |
+| Nhiều loại zombie | Có | Thường, chạy, to |
+| Đợt tấn công | Có | 5 đợt, có thưởng (`ZEV_WAVES`) |
+| Tiếng động thu hút zombie | Có | `zombieHear` |
+| Đồ tiếp tế thả dù | Có | `DROPS` |
+| Dựng rào chắn, phòng thủ | Có | `BARS`, phím B |
+| Ngày và đêm khác nhau | Có | Zombie chỉ 19:00–5:00, căn cứ là chỗ trú ban đêm |
 | Chế tạo đồ | Chưa | |
 
 ## Chơi online
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Thấy người chơi khác, bắn nhau | Có | `5-net.js`, `netShot`, `netHit` |
-| Đua với nhau | Có | `openOnlineRace`, phím J |
-| Nói chuyện | Một phần | 5 câu nói nhanh (`EMOTES`). Chưa gõ chữ tự do |
-| Làm nhiệm vụ cùng nhau | Chưa | Khó, vì `room` chỉ chia sẻ vị trí, không có máy chủ giữ nhiệm vụ chung |
-| Lưu tiến trình | Có | `save()` lưu tiền, vũ khí, đồng đội, lì xì |
-| Bảng xếp hạng toàn cầu | Không làm được | Không có máy chủ riêng, `room` chỉ biết người đang online |
+| Thấy người chơi khác, bắn nhau | Có | `5-net.js` |
+| Đua với nhau | Có | `joinOnlineRace` |
+| Nói chuyện | Một phần | 5 câu nói nhanh (`EMOTES`) |
+| Làm nhiệm vụ cùng nhau | Không làm được | `room` chỉ chia sẻ vị trí, không có máy chủ giữ nhiệm vụ chung |
+| Lưu tiến trình | Có | `save()` và 5 ô lưu |
+| Bảng xếp hạng toàn cầu | Không làm được | Không có máy chủ riêng |
 
 ## Đồ họa, âm thanh, hiệu năng
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Ánh sáng, bóng đổ, hậu kỳ HDR | Có | `shadowPass`, `POST`, bloom, MSAA |
-| Phản chiếu đường ướt | Có | `wetReflections` |
-| Thời tiết, ngày đêm | Có | 6 kiểu thời tiết, sấm chớp |
-| Hạt (khói, lửa, bụi) | Có | `addPart` |
-| Hoạt cảnh nhân vật | Một phần | Dáng đi, cảm xúc, cử chỉ làm bằng code. Người ngã chưa mềm theo vật lý (ragdoll) |
-| Âm thanh 3D | Một phần | To nhỏ theo khoảng cách (`vol`), chưa nghe trái/phải |
-| Nhạc theo tình huống | Chưa | Nhạc radio chỉ bật khi ngồi trong xe (`musicUpdate`), chưa đổi nhạc khi bị truy nã hay đánh nhau |
-| Mức đồ họa, FPS cao | Có | THẤP/VỪA/CAO, chế độ khung hình CAO NHẤT (`FPSM`) |
+| Ánh sáng, bóng đổ, hậu kỳ HDR | Có | `shadowPass`, `POST` |
+| Phản chiếu đường ướt, thời tiết | Có | 6 kiểu thời tiết |
+| Hạt (khói, lửa, máu, tia lửa) | Có | `addPart`, `stains` |
+| Hoạt cảnh nhân vật | Một phần | Có cử chỉ, cảm xúc, ngã từ từ. Chưa ngã mềm theo vật lý (ragdoll) |
+| Âm thanh 3D | Có | Trái/phải, xa thì đục, vọng phố (`spat`) |
+| Nhạc theo tình huống | Có | `AU.score`, `actionLevel()` |
+| Mức đồ họa, FPS cao | Có | THẤP/VỪA/CAO, máy mạnh tự chọn VỪA (`PHONE_HI`) |
 
 ## Giao diện và tiện ích
 
 | Tính năng | Game mình | Ghi chú |
 | --- | --- | --- |
-| Bản đồ nhỏ, bản đồ lớn, GPS | Có | `3e-maps.js`, đặt điểm đến bằng M |
-| Hướng dẫn lần đầu | Có | `G.tut`, các dòng gợi ý |
-| Nút cảm ứng trên điện thoại | Có | |
-| Tay cầm chơi game | Chưa | |
+| Bản đồ nhỏ, bản đồ lớn phóng to, GPS | Có | `3e-maps.js`, `MAPV` |
+| Hướng dẫn lần đầu, màn hình thông tin | Có | `G.tut`, `6h-info.js` |
+| Nút cảm ứng trên điện thoại | Có | Cần lái co theo màn hình |
+| Nhiều bản lưu | Có | 5 ô (`SLOT_N`) |
+| Tay cầm chơi game | Chưa | Chưa dùng `getGamepads` |
 | Đổi phím | Chưa | |
 | Thành tích | Chưa | |
-| Nhiều bản lưu | Chưa | Chỉ 1 bản lưu |
 
 ## Việc nên làm tiếp (xếp theo mức đáng làm)
 
-1. **Garage và độ xe**: mua xe, cất xe, chọn màu sơn, mâm, nâng động cơ. Hiện tiền gần như không có chỗ tiêu, nên kiếm tiền chưa có ý nghĩa. Độ khó: **Vừa**.
-2. **Cốt truyện ngắn**: 6–8 nhiệm vụ nối nhau với các nhân vật sẵn có (cô Ba, anh Tư, bé Na, chú Sáu), có đoạn hội thoại và phần thưởng mở khóa. Cho người chơi mục tiêu rõ ràng. Độ khó: **Vừa–Khó**.
-3. **Bắn súng đã tay hơn**: giật súng, trúng đầu gây thêm sát thương, tia máu và vết đạn trên tường, thêm lựu đạn. Người chơi cảm nhận ngay mỗi lần bắn. Độ khó: **Dễ–Vừa**.
-4. **Hư hỏng xe theo bộ phận**: thân móp, cản rơi, kính nứt, đèn vỡ khi đâm. Xe trông thật hơn khi va chạm. Độ khó: **Vừa**.
-5. **Cảnh sát thông minh hơn**: lập chốt chặn ở mức 3 sao trở lên, vây bắt, gọi thêm xe. Truy nã sẽ căng thẳng hơn. Độ khó: **Vừa**.
-6. **Đêm Zombie sâu hơn**: tiếng súng kéo zombie ở xa tới, thùng tiếp tế thả dù, dựng rào chắn. Độ khó: **Vừa**.
-7. **Kỷ lục đua và bóng ma**: lưu thời gian tốt nhất mỗi đường đua, chạy lại cùng "bóng ma" của lần tốt nhất. Độ khó: **Vừa**.
-8. **Lịch sinh hoạt người dân**: sáng đi chợ đông, trưa vắng, tối quán xá đông người, khuya ít người. Phố trông sống động hơn. Độ khó: **Vừa**.
+1. **Bắn súng đã tay hơn**: thêm giật súng, trúng đầu gây thêm sát thương, vết đạn trên tường và lựu đạn. Mỗi lần bắn người chơi đều cảm nhận được. Độ khó: **Dễ–Vừa**.
+2. **Cốt truyện ngắn**: 6–8 nhiệm vụ nối nhau với cô Ba, anh Tư, bé Na, chú Sáu và 3 băng đảng, có hội thoại và phần thưởng mở khóa. Cho người chơi mục tiêu rõ ràng. Độ khó: **Vừa–Khó**.
+3. **Cảnh sát lập chốt chặn**: từ 3 sao, xe cảnh sát đỗ chắn ngang đường phía trước, có gai lốp, và gọi thêm xe. Bị truy nã sẽ căng thẳng hơn. Độ khó: **Vừa**.
+4. **Người chơi nấp sau vật cản**: bấm một nút để dựa vào tường hoặc xe, ló ra bắn. Phần núp của NPC đã có sẵn để dùng lại. Hợp với Đại chiến băng đảng. Độ khó: **Vừa**.
+5. **Cửa hàng mua súng, mua xe, mua nhà an toàn**: tiền có thêm chỗ tiêu. Nhà an toàn là chỗ lưu game và cất xe. Độ khó: **Vừa**.
+6. **Lịch sinh hoạt người dân**: sáng chợ đông, trưa vắng, tối quán xá đông, khuya ít người, giờ cao điểm kẹt xe. Phố trông sống hơn. Độ khó: **Vừa**.
+7. **Thành tích**: khoảng 20 huy hiệu, ví dụ nổ pô 100 lần, drift 10.000 điểm, qua 5 đợt zombie, có thông báo khi đạt được. Độ khó: **Dễ**.
+8. **Tay cầm chơi game**: lái và bắn bằng tay cầm cắm vào máy tính hoặc nối với điện thoại, rung khi đâm hoặc nổ pô. Độ khó: **Dễ–Vừa**.
 
-Những việc không làm được vì giới hạn của game:
+Những việc không làm được hoặc rất khó vì giới hạn của game:
 - Làm nhiệm vụ online cùng nhau và bảng xếp hạng toàn cầu: `room` chỉ chia sẻ vị trí, không có máy chủ riêng.
-- Gõ chat tự do khó làm an toàn: hiện chỉ dùng 5 câu nói nhanh có sẵn.
+- Gõ chat tự do: khó làm an toàn, nên vẫn dùng câu nói nhanh có sẵn.
+- Vào nhà có nội thất, phát lại (replay), lái thuyền: làm được nhưng **Khó** và nặng file, nên để sau.
