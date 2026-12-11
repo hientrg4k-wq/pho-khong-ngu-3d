@@ -2725,8 +2725,15 @@ function chooseNext(prev, cur, mode) {
   if (st !== undefined && Math.random() < 0.55) return st;
   return pick(opts);
 }
+// narrow mainland roads (village roads): the lanes move in so cars and bikes keep off the bridge rails
+function landLaneMax(A, B) {
+  const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+  for (const r of LROADS) if (mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) return r.w - 14;
+  return 99;
+}
 function edgeLane(a, b, off, out) {
   const A = nodes[a], B = nodes[b], dx = Math.sign(B.x - A.x), dy = Math.sign(B.y - A.y), rx = -dy, ry = dx, m = RW + 6;
+  if (A.land || B.land) { const mo = landLaneMax(A, B); if (Math.abs(off) > mo) off = Math.sign(off) * mo; }
   out.push(A.x + dx * m + rx * off, A.y + dy * m + ry * off, B.x - dx * m + rx * off, B.y - dy * m + ry * off);
 }
 function rebuildPts(v) { const ai = v.ai, r = ai.route; ai.pts.length = 0; for (let k = 0; k < r.length - 1; k++) edgeLane(r[k], r[k + 1], ai.off, ai.pts); }
@@ -2790,8 +2797,15 @@ function obstacleAhead(v, range) {
     const o = vehicles[k]; if (o === v) continue;
     const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
     if (al <= 0 || al > range + 50) continue;
-    const lat = -dx * sa + dy * ca; if (Math.abs(lat) > hw + o.d.W / 2 + 4) continue;
-    const g = al - hl - o.d.L / 2; if (g < best) { best = g; who = o.driver === 'player' ? 'player' : 'car'; ov = o; }
+    const lat = -dx * sa + dy * ca, wl = hw + o.d.W / 2 + 4;
+    // a car cutting across counts before it reaches the lane: where it will be in 0.9 s
+    let g = 1e9;
+    if (Math.abs(lat) <= wl) g = al - hl - o.d.L / 2;
+    else if (!o.sleep && o.speed > 25) {
+      const lat2 = lat + (-o.vx * sa + o.vy * ca) * 0.9, al2 = al + (o.vx * ca + o.vy * sa) * 0.9;
+      if ((Math.abs(lat2) <= wl || Math.sign(lat2) !== Math.sign(lat)) && al2 > 0) g = Math.min(al, al2) - hl - o.d.L / 2;
+    }
+    if (g < best) { best = g; who = 'car'; ov = o; }
   }
   // people on foot: where they are now and where they will be in about a second (someone stepping
   // off the kerb to cross counts before reaching the lane); the corridor widens a little ahead
@@ -2814,6 +2828,119 @@ function obstacleAhead(v, range) {
   }
   _ob.gap = best; _ob.who = who; _ob.v = ov; return _ob;
 }
+/* ---------- smarter NPC drivers (the user asked for the cleverest drivers we can make) ----------
+   followSpeed: brake in time to the speed of the car ahead, then keep a gap that grows with speed.
+   pathAhead: cars on the road the route takes (round the corner, not only straight ahead).
+   junctionWait: at a junction, wait for a car already in it, give way to the one that gets there
+   first (to the one on the right when it is a tie), turning left gives way to oncoming traffic,
+   and never drive into a junction when the road out of it is backed up. Waiting too long: go.
+   sirenBehind: pull over to the kerb and slow down for a police car with its siren on.
+   Overtaking: a stopped car that is not just queueing is passed in the other lane when that lane
+   is clear. v.blink: the turn signal (-1 left, 1 right). */
+function followSpeed(gap, vL) {
+  vL = Math.max(0, vL || 0);
+  const wB = Math.sqrt(vL * vL + 2 * 400 * Math.max(0, gap - 10));
+  const wH = vL + (gap - (12 + vL * 0.45)) * 1.6;
+  return Math.max(0, Math.min(wB, wH));
+}
+const _pa = { gap: 1e9, v: null };
+function pathAhead(v, pts, k0, range) {
+  _pa.gap = 1e9; _pa.v = null;
+  const np = pts.length >> 1; if (np < 2) return _pa;
+  const near = [];
+  for (let q = 0; q < vehicles.length; q++) { const o = vehicles[q]; if (o !== v && !o.ghost && dist2(o.x, o.y, v.x, v.y) < (range + 60) * (range + 60)) near.push(o); }
+  if (!near.length) return _pa;
+  let k = Math.min(k0, np - 2), px = v.x, py = v.y, s = 0, guard = 0;
+  // start from the point on the path level with the car
+  { const ax = pts[2 * k], ay = pts[2 * k + 1], sx = pts[2 * k + 2] - ax, sy = pts[2 * k + 3] - ay, l2 = sx * sx + sy * sy || 1, t = clamp(((v.x - ax) * sx + (v.y - ay) * sy) / l2, 0, 1); px = ax + sx * t; py = ay + sy * t; }
+  const hw = v.d.W / 2, hl = v.d.L / 2;
+  while (s < range && k < np - 1 && guard++ < 60) {
+    const bx = pts[2 * k + 2], by = pts[2 * k + 3], L = dist(px, py, bx, by);
+    if (L < 1) { k++; continue; }
+    const st = Math.min(14, L), ux = (bx - px) / L, uy = (by - py) / L;
+    px += ux * st; py += uy * st; s += st;
+    if (st >= L - 0.01) k++;
+    if (s < hl) continue;
+    for (const o of near) {
+      const dx = o.x - px, dy = o.y - py, oc = Math.cos(o.a), os = Math.sin(o.a);
+      // distance from the sample to the other car's box
+      const ol = Math.abs(dx * oc + dy * os) - o.d.L / 2, ow = Math.abs(-dx * os + dy * oc) - o.d.W / 2;
+      if (Math.max(ol, 0) ** 2 + Math.max(ow, 0) ** 2 < (hw + 2) * (hw + 2)) {
+        const g = s - hl - 4; if (g < _pa.gap) { _pa.gap = g; _pa.v = o; }
+      }
+    }
+    if (_pa.v) break;
+  }
+  return _pa;
+}
+// how long until o reaches node n (Infinity: not heading for it)
+function etaTo(o, n) {
+  const dx = n.x - o.x, dy = n.y - o.y, d = Math.hypot(dx, dy);
+  if (d < 1) return 0;
+  const sp = o.vx * dx / d + o.vy * dy / d; if (sp < 15) return Infinity;
+  return Math.max(0, d - RW) / sp;
+}
+function junctionWait(v, ai, n0, n1, n2, ex, ey) {
+  const box = RW + 6, me = etaTo(v, n1), tx2 = Math.sign(n2.x - n1.x), ty2 = Math.sign(n2.y - n1.y), left = ex * ty2 - ey * tx2 < 0;
+  let wait = false;
+  for (let q = 0; q < vehicles.length && !wait; q++) {
+    const o = vehicles[q]; if (o === v || o.ghost || o.dead || o.sleep) continue;
+    const dx = o.x - n1.x, dy = o.y - n1.y; if (dx * dx + dy * dy > 420 * 420) continue;
+    const oc = Math.cos(o.a), os = Math.sin(o.a), same = oc * ex + os * ey > 0.7, opp = oc * ex + os * ey < -0.7;
+    // already in the junction, crossing or coming the other way (the car in front is followed anyway)
+    if (Math.abs(dx) < box && Math.abs(dy) < box) { if (!same && o.speed > 5) wait = true; continue; }
+    if (same) continue;
+    const t = etaTo(o, n1); if (t > 3.2) continue;
+    if (opp) { if (left && t < 2.4) wait = true; continue; }
+    if (n1.lit) continue;   // lights decide for the crossing roads
+    // crossing road: first come first served, a tie goes to the one on the right
+    const side = ex * dy - ey * dx;   // > 0: o is on our right
+    if (t < me - 0.25 || (Math.abs(t - me) <= 0.25 && side > 0)) wait = true;
+  }
+  if (!wait) {
+    // the road out is backed up: stay out of the junction
+    const ox = n1.x + tx2 * (box + 6), oy = n1.y + ty2 * (box + 6), rx = -ty2, ry = tx2, off = ai.offKeep !== undefined && ai.passT > 0 ? ai.offKeep : ai.off;
+    for (let q = 0; q < vehicles.length; q++) {
+      const o = vehicles[q]; if (o === v || o.ghost) continue;
+      const dx = o.x - ox, dy = o.y - oy, al = dx * tx2 + dy * ty2, lat = dx * rx + dy * ry - off;
+      if (al > -6 && al < v.d.L + 8 && Math.abs(lat) < 16 && o.speed < 30) { wait = true; break; }
+    }
+  }
+  return wait;
+}
+function sirenBehind(v) {
+  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  for (const o of vehicles) {
+    if (!o.siren || o === v || o.dead) continue;
+    const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa, lat = -dx * sa + dy * ca;
+    if (al < -10 && al > -320 && Math.abs(lat) < 70 && Math.cos(o.a - v.a) > 0.5 && o.speed > 40) return o;
+  }
+  return null;
+}
+// nobody in the other lane from a bit behind to range ahead (for overtaking)
+function laneFree(v, latOff, range) {
+  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  for (const o of vehicles) {
+    if (o === v || o.ghost) continue;
+    const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa, lat = -dx * sa + dy * ca;
+    if (al > -40 && al < range && Math.abs(lat - latOff) < 26) return false;
+  }
+  if (P.active && !P.car) { const dx = P.x - v.x, dy = P.y - v.y, al = dx * ca + dy * sa, lat = -dx * sa + dy * ca; if (al > -10 && al < range && Math.abs(lat - latOff) < 22) return false; }
+  return true;
+}
+// backing up: stop when something is close behind, and never fast
+function reverseSafe(v) {
+  if (v.vf < -50) return false;
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
+  for (const o of vehicles) {
+    if (o === v || o.ghost) continue;
+    const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa; if (al > 0 || al < -(hl + o.d.L / 2 + 26)) continue;
+    if (Math.abs(-dx * sa + dy * ca) < hw + o.d.W / 2 + 4) return false;
+  }
+  if (P.active && !P.car) { const dx = P.x - v.x, dy = P.y - v.y, al = dx * ca + dy * sa; if (al < 0 && al > -(hl + 24) && Math.abs(-dx * sa + dy * ca) < hw + 8) return false; }
+  if (solidAt(v.x - ca * (hl + 8), v.y - sa * (hl + 8))) return false;
+  return true;
+}
 function honk(v) { if (v.honkT > 0) return; v.honkT = rr(1.6, 3.2); if (dist(v.x, v.y, cam.x, cam.y) < 650) sfxHonk(v); }
 function aiRoute(v, dt) {
   const ai = v.ai, vf = v.vf;
@@ -2821,50 +2948,149 @@ function aiRoute(v, dt) {
   const tg = pursue(v, ai.pts, 26 + Math.abs(vf) * 0.2), tx = tg.x, ty = tg.y;
   if (ai.k >= 2) { ai.route.shift(); extendRoute(v); rebuildPts(v); ai.k -= 2; }
   if (ai.annoyT > 0) ai.annoyT -= dt;
-  if (ai.revT > 0) { ai.revT -= dt; v.throttle = -0.7; v.steer = -ai.revDir; v.hb = false; return; }
-  // going round someone who stays in the lane: over in the other lane for a few seconds, slowly
-  if (ai.passT > 0) { ai.passT -= dt; if (ai.passT <= 0) { ai.off = ai.offKeep; rebuildPts(v); } }
-  const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a);
+  if (ai.revT > 0) { ai.revT -= dt; v.throttle = reverseSafe(v) ? -0.7 : v.vf < -5 ? 0.6 : 0; v.steer = -ai.revDir; v.hb = false; v.blink = 0; return; }
+  // going round someone who stays in the lane (or a stopped car): over in the other lane for a few seconds
+  if (ai.passT > 0) {
+    ai.passT -= dt;
+    // back into our own lane as soon as the car being passed is well behind
+    const pv = ai.passV; if (pv && ((pv.x - v.x) * Math.cos(v.a) + (pv.y - v.y) * Math.sin(v.a)) < -(v.d.L + pv.d.L) * 0.5 - 14) ai.passT = 0;
+    if (ai.passT <= 0) { ai.passT = 0; ai.off = ai.offKeep; ai.offKeep = undefined; ai.passV = null; rebuildPts(v); }
+  }
+  const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a), ca = Math.cos(v.a), sa = Math.sin(v.a);
   if (v.throttle > 0.3 && Math.abs(vf) < 12) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
   if ((Math.abs(diff) > 1.75 && Math.abs(vf) < 45) || ai.stuckT > 1.3) { ai.revT = 0.9; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
   let want = ai.passT > 0 ? Math.min(ai.cruise, 80) : ai.cruise;
   const n0 = nodes[ai.route[0]], n1 = nodes[ai.route[1]], n2 = nodes[ai.route[2]];
   const ex = Math.sign(n1.x - n0.x), ey = Math.sign(n1.y - n0.y);
   const along = (n1.x - v.x) * ex + (n1.y - v.y) * ey;
-  const turning = Math.sign(n2.x - n1.x) !== ex || Math.sign(n2.y - n1.y) !== ey;
+  const tx2 = Math.sign(n2.x - n1.x), ty2 = Math.sign(n2.y - n1.y), turning = tx2 !== ex || ty2 !== ey;
   if (turning && ai.k <= 1 && along < 190) want = Math.min(want, ai.mode === 'flee' ? 215 : v.type === 'moto' ? 150 : 125);
+  // turn signal a few seconds before the corner, and while changing lanes
+  v.blink = turning && ai.k <= 1 && along < 240 && along > -RW ? (ex * ty2 - ey * tx2 > 0 ? 1 : -1) : ai.passT > 3 ? -1 : ai.passT > 0 && ai.passT < 0.8 ? 1 : 0;
+  const toStop = along - v.d.L / 2 - RW - 4;
   ai.redStop = false;
   if (ai.lights && n1.lit && ai.k === 0) {
-    const st = signalState(n1, ey === 0 ? 'h' : 'v'), toStop = along - v.d.L / 2 - 70;
-    if (st !== 'g' && toStop > -4 && !(st === 'y' && toStop < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toStop) * 2 * 420); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
+    const st = signalState(n1, ey === 0 ? 'h' : 'v'), toLine = along - v.d.L / 2 - 70;
+    if (st !== 'g' && toLine > -4 && !(st === 'y' && toLine < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toLine) * 2 * 420); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
+  }
+  // junction manners (not when fleeing): checked a few times a second
+  if (ai.mode !== 'flee' && ai.k === 0 && toStop > -3 && toStop < 150 && !ai.redStop) {
+    ai.jT = (ai.jT || 0) - dt;
+    if (ai.jT <= 0) { ai.jT = 0.12; ai.jWait = (ai.goT || 0) > 0 ? false : junctionWait(v, ai, n0, n1, n2, ex, ey); }
+    if (ai.jWait) {
+      const w2 = Math.sqrt(Math.max(0, toStop - 2) * 2 * 420); if (w2 < want) want = w2;
+      if (Math.abs(vf) < 20) { ai.yT = (ai.yT || 0) + dt; if (ai.yT > 3.5 + (v.id % 7) * 0.25) { ai.goT = 1.6; ai.yT = 0; ai.jWait = false; } }
+    } else ai.yT = 0;
+  } else { ai.jWait = false; ai.yT = 0; }
+  if (ai.goT > 0) ai.goT -= dt;
+  // a police car with its siren on coming up behind: over to the kerb and slow down
+  if (ai.mode !== 'flee') {
+    ai.sT = (ai.sT || 0) - dt;
+    if (ai.sT <= 0) { ai.sT = 0.3; const sv = sirenBehind(v); if (sv && !(ai.passT > 0)) { if (!(ai.pullT > 0)) { ai.offPull = ai.off; ai.off = LANE + 12; rebuildPts(v); } ai.pullT = 1.8; } }
+    if (ai.pullT > 0) { ai.pullT -= dt; want = Math.min(want, 55); v.blink = 1; if (ai.pullT <= 0) { ai.off = ai.offPull; rebuildPts(v); } }
   }
   ai.queued = false;
-  if (ai.ignoreT > 0) ai.ignoreT -= dt;
+  // nudging on after a long hold-up: only at a crawl, so nobody gets rammed
+  if (ai.ignoreT > 0) { ai.ignoreT -= dt; want = Math.min(want, 38); }
   else {
-    const ob = obstacleAhead(v, Math.max(150, Math.abs(vf) * 0.75 + 60));
+    const range = Math.max(150, Math.abs(vf) * 0.75 + 60);
+    let ob = obstacleAhead(v, range);
+    // overtaking: the car being passed no longer counts (the road ahead in the other lane does)
+    if (ai.passT > 0 && ai.passV && ob.v === ai.passV) { ob.gap = 1e9; ob.who = null; ob.v = null; }
+    // cars on the road ahead round a corner (the straight look only sees along the bonnet)
+    ai.pT = (ai.pT || 0) - dt;
+    if (ai.pT <= 0) { ai.pT = 0.1; const pa = pathAhead(v, ai.pts, ai.k, range); ai.pGap = pa.gap; ai.pV = pa.v; }
+    else if (ai.pV) ai.pGap -= (vf - Math.max(0, ai.pV.vx * ca + ai.pV.vy * sa)) * dt;
     if (ai.mode === 'flee') { if (ob.gap < 34) want = Math.min(want, 150); }
-    else if (ob.who === 'ped' || ob.who === 'player') {
+    else if (ob.who === 'ped' || (ob.who === 'player' && !ob.v)) {
       // someone on foot in the road (or about to step into it): brake smoothly and stop short of them
       want = Math.min(want, Math.sqrt(2 * 420 * Math.max(0, ob.gap - 14)));
       if (ob.gap < 70 && Math.abs(vf) > 60 && v.honkT <= 0 && Math.random() < 0.02) honk(v);
     }
-    else if (ob.gap < 150) want = Math.min(want, Math.max(0, (ob.gap - 8) * 2.1));
-    if (want < 8 && ob.gap < 40) {
-      const ov = ob.v;
-      if (ov && ov.ai && (ov.ai.redStop || ov.ai.queued)) ai.queued = true;
+    else if (ob.v) want = Math.min(want, followSpeed(ob.gap, ob.v.vx * ca + ob.v.vy * sa));
+    if (ai.mode !== 'flee' && ai.pV && ai.pV !== ob.v && ai.pGap < range) { const o = ai.pV, oc = Math.cos(o.a - v.a); want = Math.min(want, followSpeed(ai.pGap, oc > 0.5 ? o.speed * oc : 0)); }
+    // what holds us up: the car straight ahead or the one on the road round the corner
+    const pG = ai.pV && ai.mode !== 'flee' ? ai.pGap : 1e9, bGap = Math.min(ob.gap, pG), bV = ob.gap <= pG ? ob.v : ai.pV;
+    if (want < 8 && bGap < 40) {
+      const ov = bV; ai.blkV = ov;
+      if (ov && ov.ai && (ov.ai.redStop || ov.ai.queued || ov.ai.jWait) && ov.ai.blkV !== v) ai.queued = true;
       else {
         ai.blockT += dt;
+        // two cars holding each other up (nose to nose in a junction): the one with the higher number
+        // backs off a little, the other goes first
+        if (ov && ov.ai && ov.ai.blkV === v && ai.blockT > 1.5 && v.id > ov.id && !(ai.revT > 0)) { ai.revT = 0.9; ai.revDir = 0; ai.blockT = 0; ai.goT = 0; }
         if ((ob.who === 'player' || ob.who === 'ped') && ai.blockT > 1.5) honk(v);
-        // a stuck car pushes on after a while, but never through someone on foot
-        if (ai.blockT > 6 && ob.who === 'car') { ai.ignoreT = 1.6; ai.blockT = 0; }
-        if (ai.blockT > 8 && ob.who === 'ped' && !(ai.passT > 0) && ai.mode !== 'flee') { ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 4.5; ai.blockT = 0; rebuildPts(v); }
+        // a stopped car that is not queueing (parked in the lane, broken down, left by its driver):
+        // round it in the other lane once that lane is clear and the junction is not too close
+        if (ov && ob.who === 'car' && ai.blockT > 1.2 && ov.speed < 8 && !(ai.passT > 0) && !(ai.pullT > 0) && ai.mode !== 'flee' && along - v.d.L > 150 && laneFree(v, -2 * ai.off, 330)) {
+          ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 4.2; ai.passV = ov; ai.blockT = 0; rebuildPts(v); if (Math.random() < 0.4) honk(v);
+          if (ob.gap < 32) { ai.revT = 0.7; ai.revDir = 0; }   // room to pull out first
+        }
+        // still stuck after a long while: push on (never through someone on foot)
+        if (ai.blockT > 9 && ob.who === 'car') { ai.ignoreT = 1.6; ai.blockT = 0; }
+        if (ai.blockT > 8 && ob.who === 'ped' && !(ai.passT > 0) && ai.mode !== 'flee') { ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 4.5; ai.passV = null; ai.blockT = 0; rebuildPts(v); }
       }
-    } else ai.blockT = Math.max(0, ai.blockT - dt);
+    } else { ai.blockT = Math.max(0, ai.blockT - dt); if (ai.blockT === 0) ai.blkV = null; }
   }
   v.steer = clamp(diff * 2.6, -1, 1); v.hb = false;
   if (vf < want - 8) v.throttle = clamp((want - vf) / 70, 0.25, 1);
   else if (vf > want + 12) v.throttle = -clamp((vf - want) / 90, 0.2, 1);
   else v.throttle = want < 5 ? 0 : 0.05;
+}
+// shift the inner points of a path to the right of the way it runs (drive on the right, not on the centre line)
+function keepRight(c, off) {
+  const n = c.length >> 1; if (n < 3) return;
+  const o = c.slice();
+  for (let i = 1; i < n - 1; i++) {
+    let ax = o[2 * i] - o[2 * i - 2], ay = o[2 * i + 1] - o[2 * i - 1], bx = o[2 * i + 2] - o[2 * i], by = o[2 * i + 3] - o[2 * i + 1];
+    const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1; ax /= la; ay /= la; bx /= lb; by /= lb;
+    let nx = -(ay + by), ny = ax + bx; const ln = Math.hypot(nx, ny); if (ln < 0.3) continue;
+    const k = off / Math.max(0.6, ln / 2) / ln;   // mitre at the corner
+    const x = o[2 * i] + nx * k, y = o[2 * i + 1] + ny * k;
+    if (!solidAt(x, y)) { c[2 * i] = x; c[2 * i + 1] = y; }
+  }
+}
+// the fastest speed for the corners coming up on pts (brake in time for each)
+function cornerCap(v, pts, k0, want, grip) {
+  const np = pts.length >> 1; if (k0 + 1 >= np) return want;
+  let acc = dist(v.x, v.y, pts[2 * (k0 + 1)], pts[2 * (k0 + 1) + 1]);
+  for (let q = k0 + 1; q < np - 1 && q <= k0 + 5 && acc < 900; q++) {
+    const ax = pts[2 * q - 2], ay = pts[2 * q - 1], bx = pts[2 * q], by = pts[2 * q + 1], cx = pts[2 * q + 2], cy = pts[2 * q + 3];
+    const turn = Math.abs(wrapAng(Math.atan2(cy - by, cx - bx) - Math.atan2(by - ay, bx - ax)));
+    if (turn > 0.3) { const vt = clamp((330 - turn * 130) * grip, 120, 340); const ok = Math.sqrt(vt * vt + 2 * v.d.brake * 0.8 * Math.max(0, acc - 20)); if (ok < want) want = ok; }
+    acc += dist(bx, by, cx, cy);
+  }
+  return want;
+}
+/* dodging while chasing or racing: steer round a slower car ahead (to the side with room), slow for
+   people on foot, and feel for walls with three whiskers. Returns the speed cap; v.steer is changed. */
+const _av = { cap: 1e9 };
+function avoidSteer(v, ai, target, dt) {
+  const vf = v.vf, ca = Math.cos(v.a), sa = Math.sin(v.a);
+  let cap = 1e9, push = 0;
+  const range = 70 + Math.abs(vf) * 0.55, ob = obstacleAhead(v, range);
+  if (ob.v && ob.v !== target && ob.gap < range) {
+    const o = ob.v, vL = o.vx * ca + o.vy * sa;
+    if (vL < vf - 30 || ob.gap < 30) {
+      const lat = -(o.x - v.x) * sa + (o.y - v.y) * ca;
+      // go round on the side the other car is not on (if that side is clear); otherwise follow it
+      let side = lat > 4 ? -1 : lat < -4 ? 1 : 0;
+      if (!side) side = solidAt(v.x - sa * 40 + ca * 40, v.y + ca * 40 + sa * 40) ? -1 : 1;
+      const room = laneFree(v, side * 30, Math.min(range, ob.gap + 70)) && !solidAt(v.x - sa * side * 30 + ca * 50, v.y + ca * side * 30 + sa * 50);
+      if (room) { push += side * (1 - Math.max(0, ob.gap) / range) * 1.1; cap = Math.min(cap, Math.max(followSpeed(ob.gap, vL), vL + 90 * Math.min(1, ob.gap / 70))); }
+      else cap = Math.min(cap, followSpeed(ob.gap, vL));
+    }
+  } else if (ob.who === 'ped' && ob.gap < range) {
+    cap = Math.min(cap, Math.max(70, Math.sqrt(2 * 520 * Math.max(0, ob.gap - 6))));
+    push += (ai.dodge || 1) * 0.5;
+  } else ai.dodge = Math.random() < 0.5 ? -1 : 1;
+  // walls: whiskers ahead and to each side
+  const L = 26 + Math.abs(vf) * 0.3, wl = (an) => solidAt(v.x + Math.cos(v.a + an) * L, v.y + Math.sin(v.a + an) * L);
+  const c = wl(0), l = wl(-0.42), r = wl(0.42);
+  if (l && !r) push += 0.7; else if (r && !l) push -= 0.7;
+  if (c) { cap = Math.min(cap, 110); if (!l && r) push -= 0.6; else if (l && !r) push += 0.6; else if (!l && !r) push += (ai.dodge || 1) * 0.6; }
+  if (push) v.steer = clamp(v.steer + push, -1, 1);
+  _av.cap = cap; return _av;
 }
 // T: drive to a point instead ({ x, y, near }: the gang-war convoys and getaway cars)
 function aiChase(v, dt, T) {
@@ -2875,7 +3101,7 @@ function aiChase(v, dt, T) {
   ai.losT -= dt;
   if (ai.losT <= 0) { ai.losT = 0.25 + Math.random() * 0.1; ai.los = d < 560 && hasLOS(v.x, v.y, px, py); }
   let tx, ty, direct = false;
-  if (ai.los && d < 430) { const lead = Math.min(0.6, d / 520); tx = px + pvx * lead; ty = py + pvy * lead; direct = true; }
+  if (ai.los && d < 430) { const lead = Math.min(0.9, d / Math.max(220, v.speed + 60)); tx = px + pvx * lead; ty = py + pvy * lead; direct = true; }
   else {
     ai.pathT -= dt;
     if (ai.pathT <= 0 || !ai.cpts) {
@@ -2884,11 +3110,12 @@ function aiChase(v, dt, T) {
       const path = astar(s, g) || [s];
       if (path.length >= 2) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - v.x) * (B.x - A.x) + (A.y - v.y) * (B.y - A.y) < 0 && hasLOS(v.x, v.y, B.x, B.y)) path.shift(); }
       const c = [v.x, v.y]; for (const id of path) c.push(nodes[id].x, nodes[id].y); c.push(px, py);
+      keepRight(c, 14);
       ai.cpts = c; ai.k = 0;
     }
     const tg = pursue(v, ai.cpts, 50 + Math.abs(vf) * 0.25); tx = tg.x; ty = tg.y;
   }
-  if (ai.revT > 0) { ai.revT -= dt; v.throttle = -0.85; v.steer = -ai.revDir; v.hb = false; return; }
+  if (ai.revT > 0) { ai.revT -= dt; v.throttle = reverseSafe(v) ? -0.85 : v.vf < -5 ? 0.6 : 0; v.steer = -ai.revDir; v.hb = false; return; }
   const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a), ad = Math.abs(diff);
   if (v.throttle > 0.3 && Math.abs(vf) < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
   if (ai.stuckT > 0.9 || (ad > 2.3 && Math.abs(vf) < 40 && !direct)) { ai.revT = 0.8; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
@@ -2897,15 +3124,23 @@ function aiChase(v, dt, T) {
   if (!direct && ad > 0.5) want = Math.max(120, want * (1 - (ad - 0.5) / 1.6));
   if (direct && d < 110 && !T) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
   if (T) want = Math.min(want, 70 + d * 0.8);
+  if (!direct && ai.cpts) {
+    want = cornerCap(v, ai.cpts, ai.k, want, 1);
+    // cars on the planned road round the next corner (crossing traffic, the column in front)
+    ai.pT = (ai.pT || 0) - dt;
+    if (ai.pT <= 0) { ai.pT = 0.1; const pa = pathAhead(v, ai.cpts, ai.k, 60 + Math.abs(vf) * 0.6); ai.pGap = pa.gap; ai.pV = pa.v === P.car && !T ? null : pa.v; }
+    if (ai.pV) { const o = ai.pV, oc = Math.cos(o.a - v.a); want = Math.min(want, followSpeed(ai.pGap, oc > 0.5 ? o.speed * oc : 0)); }
+  }
+  const av = avoidSteer(v, ai, T ? null : P.car, dt); want = Math.min(want, av.cap);
   v.hb = ad > 1.15 && vf > 220;
-  v.throttle = vf < want ? 1 : -0.6;
+  v.throttle = vf < want ? 1 : vf > want + 40 ? -0.9 : -0.4;
 }
 function aiRacer(v, dt) {
   const ai = v.ai, vf = v.vf;
   if (ai.hold) { v.throttle = 0; v.hb = true; v.steer = 0; return; }
   if (ai.finished) { v.throttle = vf > 6 ? -0.6 : 0; v.hb = vf < 60; v.steer = 0; return; }
   const tg = pursue(v, ai.pts, 34 + Math.abs(vf) * 0.24);
-  if (ai.revT > 0) { ai.revT -= dt; v.throttle = -0.85; v.steer = -ai.revDir; v.hb = false; return; }
+  if (ai.revT > 0) { ai.revT -= dt; v.throttle = reverseSafe(v) ? -0.85 : v.vf < -5 ? 0.6 : 0; v.steer = -ai.revDir; v.hb = false; return; }
   const diff = wrapAng(Math.atan2(tg.y - v.y, tg.x - v.x) - v.a);
   if (v.throttle > 0.3 && Math.abs(vf) < 18) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
   if (ai.stuckT > 0.9 || (Math.abs(diff) > 2.2 && Math.abs(vf) < 40)) { ai.revT = 0.8; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
@@ -2921,6 +3156,7 @@ function aiRacer(v, dt) {
       acc += dist(bx, by, cx, cy);
     }
   }
+  const av = avoidSteer(v, ai, null, dt); want = Math.min(want, av.cap);
   v.hb = false;
   v.throttle = vf < want - 5 ? 1 : vf > want + 20 ? -1 : 0.1;
 }
@@ -7078,6 +7314,11 @@ function drawWorldDynamic() {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
+    }
+    // turn signals of the NPC drivers (2-game.js sets v.blink): amber, front and back corners on that side
+    if (v.blink && on && v.driver === 'ai' && !v.wreck && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) {
+      const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * v.blink, ry = c0 * hw * v.blink;
+      for (const f of moto ? [0.5] : [0.5, -0.5]) qPush(aq, v.x + c0 * (L * f - 2 * Math.sign(f)) + rx, moto ? 7 : 5.5, v.y + s0 * (L * f - 2 * Math.sign(f)) + ry, 0, 9, 9, ...atCell(AT.soft), 1, 0.55, 0.05, 0.95);
     }
     if (M.wheel) carWheels(v, M, lift, roll);
     if (M.glass) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
