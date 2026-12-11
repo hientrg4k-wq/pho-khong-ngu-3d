@@ -67,10 +67,26 @@ async function monkey(page, seconds, opts) {
       out.saved = localStorage.getItem('pkn-fit');
       for (let i = 0; i < FIT_KEYS.length; i++) document.getElementById('pFit').click();
       out.back = P.look.fit === undefined;
+      // more lifelike people: blinking (eyes shut when lying down), heads turning to the player close
+      // by, not all the same height, zombies with their own face (no bright eyes)
+      const look = makeLook(), spy = [], real = instPushM;
+      instPushM = (m, M, r, g2, b, e) => { spy.push([m, Array.from(M)]); real(m, M, r, g2, b, e); };
+      const lids = (pose, o) => { let n = 0; const t0 = G.t; for (let i = 0; i < 500; i++) { G.t = t0 + i * 0.02; spy.length = 0; person(look, P.x + 40, P.y, 0, pose, 0, false, o || {}); if (spy.some(q => q[0] === PM.lid)) n++; } G.t = t0; return n; };
+      out.blink = lids('walk'); out.downLids = lids('down', { fall: 1 });
+      const P0 = { x: P.x, y: P.y };
+      const headM = o => { spy.length = 0; person(look, P0.x + 40, P0.y, 0, 'walk', 0, false, o); const h = spy.find(q => q[0] === PM.head); return h ? h[1] : null; }; P.x = P0.x + 40; P.y = P0.y - 60;       // the player off to one side of the person
+      const act0 = P.active; P.active = true; const hA = headM({}), hB = headM({ see: true }); P.x = P0.x; P.y = P0.y; P.active = act0;
+      out.turns = !!hA && !!hB && Math.abs(hA[0] - hB[0]) + Math.abs(hA[2] - hB[2]) > 0.1;
+      spy.length = 0; person(look, P.x + 40, P.y, 0, 'zombie', 0, true, { zk: 'walker' }); out.zface = spy.some(q => q[0] === PM.face.zombie) && !spy.some(q => q[0] === PM.lid || q[0] === PM.face.angry);
+      instPushM = real;
+      const hs = new Set(); for (let i = 0; i < 60; i++) hs.add(lookExtra(makeLook()).tall); out.heights = hs.size; out.hRange = Math.min(...hs) >= 0.95 && Math.max(...hs) <= 1.05;
       update(1 / 60, 1 / 60); render();
       return out;
     });
     c.check('8 bộ đồ theo ảnh đều vẽ được', r.n === 8 && r.drawn === 8, r);
+    c.check('người chớp mắt vài giây một lần, nằm gục thì nhắm mắt', r.blink >= 6 && r.blink <= 60 && r.downLids === 500, { blink: r.blink, down: r.downLids });
+    c.check('người đi đường quay đầu nhìn anh khi ở gần', r.turns, r.turns);
+    c.check('người cao thấp khác nhau, zombie có mặt riêng', r.heights >= 5 && r.hRange && r.zface, { h: r.heights, range: r.hRange, z: r.zface });
     c.check('khoảng 1/5 người đi đường mặc các bộ đồ này', r.share > 0.1 && r.share < 0.3, r.share);
     c.check('nút TRANG PHỤC đổi đồ người chơi và nhớ lựa chọn', r.player === 'nam_ao_den' && r.saved === 'nam_ao_den' && r.label.includes('TRANG PHỤC') && r.back, r);
     errors = errors.concat(g.errors);

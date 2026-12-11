@@ -618,24 +618,35 @@ function buildPeopleModels() {
   const thigh = g(); loft(thigh, [[0.7, 1.12, 1.08, -0.05], [-0.4, 1.14, 1.06, 0.08], [-1.6, 1.04, 0.95, 0.14], [-2.9, 0.86, 0.8, 0.1], [-3.9, 0.66, 0.64, 0.04], [-4.3, 0.6, 0.6]], 12, W, false, true);
   const shin = g(); loft(shin, [[0.25, 0.6, 0.6], [-0.5, 0.64, 0.58, -0.08], [-1.3, 0.68, 0.58, -0.16], [-2.3, 0.56, 0.5, -0.08], [-3.3, 0.42, 0.4, -0.02], [-3.8, 0.4, 0.38]], 12, W, true, false);
   blob(shin, 0.42, -0.05, 0, 0.3, 0.42, 0.42, 8, 5, W);                                      // knee cap
+  loft(shin, [[-3.55, 0.44, 0.42], [-3.82, 0.45, 0.43]], 12, [0.88, 0.88, 0.88], false, false);   // hem
   const shoe = g();
   loft(shoe, [[-3.55, 0.44, 0.4, 0.02], [-3.9, 0.56, 0.5, 0.1]], 10, W, false, false);          // ankle collar
   blob(shoe, 0.62, -4.02, 0, 1.4, 0.38, 0.52, 12, 6, W);                                        // foot
   blob(shoe, -0.25, -3.98, 0, 0.55, 0.42, 0.47, 10, 5, W);                                      // heel
   blob(shoe, 1.55, -4.08, 0, 0.55, 0.3, 0.5, 10, 4, W);                                         // toe box
   shoe.box(-0.8, -4.35, -0.5, 2.1, -4.16, 0.5, sole);
+  for (let k = 0; k < 4; k++) shoe.box(0.12 + k * 0.26, -3.69, -0.22, 0.24 + k * 0.26, -3.6, 0.22, [1.25, 1.25, 1.25]);   // laces
   // pelvis and seat (pants), torso (shirt): waist, ribs, chest with pecs, shoulder girdle, trapezius
   const hips = g(); loft(hips, [[-1.3, 1.12, 1.78, -0.05], [-0.5, 1.22, 1.8, -0.08], [0.4, 1.08, 1.66, -0.02], [1.1, 1.0, 1.5]], 14, W, true, true);
   blob(hips, -0.75, -0.55, -0.62, 0.62, 0.8, 0.78, 8, 5, W); blob(hips, -0.75, -0.55, 0.62, 0.62, 0.8, 0.78, 8, 5, W);   // seat
+  const seam = [0.72, 0.72, 0.72];
+  for (const z of [-0.64, 0.64]) { hips.box(-1.4, -0.8, z - 0.34, -1.28, -0.2, z + 0.34, [0.88, 0.88, 0.88]); hips.box(-1.41, -0.28, z - 0.35, -1.29, -0.2, z + 0.35, seam); }   // back pockets
+  hips.box(1.08, -1.1, -0.05, 1.2, 0.3, 0.05, seam);                                           // fly
   const torso = g(); loft(torso, [[0.5, 1.0, 1.52], [1.6, 0.98, 1.42, 0.04], [2.9, 1.1, 1.56, 0.1], [4.1, 1.2, 1.7, 0.16], [5.1, 1.18, 1.88, 0.1], [5.85, 1.0, 2.05, 0], [6.4, 0.78, 1.62, -0.06], [6.9, 0.5, 0.62]], 14, W, true, true);
   blob(torso, 0.62, 4.6, 0, 0.66, 0.72, 1.5, 12, 6, W);                                       // chest (one broad, flat shape)
+  loft(torso, [[0.42, 1.03, 1.55], [0.7, 1.02, 1.5]], 14, [0.84, 0.84, 0.84], false, false);     // hem
+  loft(torso, [[6.72, 0.62, 0.86, -0.03], [6.95, 0.56, 0.74, -0.05]], 14, [0.8, 0.8, 0.8], false, false);   // neckline rib
   for (const z of [-0.9, 0.9]) blob(torso, -0.75, 5.0, z, 0.42, 0.9, 0.8, 8, 5, W);           // shoulder blades
   // arms: deltoid and sleeve (shirt, biceps in front); bare forearm, wrist and hand (skin)
   const uarm = g(); blob(uarm, 0.02, -0.5, 0, 0.66, 0.72, 0.62, 10, 6, W);
   loft(uarm, [[-0.35, 0.66, 0.62], [-1.3, 0.66, 0.58, 0.08], [-2.4, 0.56, 0.5, 0.04], [-3.45, 0.47, 0.45]], 10, W, false, true);
   const farm = g(); loft(farm, [[0.3, 0.46, 0.44], [-0.6, 0.52, 0.5, 0.02], [-1.6, 0.42, 0.4], [-2.65, 0.3, 0.27]], 10, W, true, false);
   blob(farm, 0.02, -3.25, 0, 0.36, 0.58, 0.17, 8, 5, W);                                       // palm
-  blob(farm, 0.04, -3.95, 0, 0.33, 0.42, 0.15, 8, 4, W);                                       // fingers
+  for (let k = 0; k < 4; k++) {                                                                // four fingers, knuckles
+    const fx = -0.22 + k * 0.145, fl = [0.3, 0.36, 0.34, 0.27][k];
+    blob(farm, fx, -3.72, 0.01, 0.085, 0.1, 0.13, 6, 3, W);
+    blob(farm, fx * 1.06, -3.72 - fl, 0.03, 0.068, fl, 0.1, 6, 4, W);
+  }
   blob(farm, 0.36, -3.05, 0, 0.13, 0.38, 0.13, 6, 4, W);                                       // thumb
   // head (head frame, at the base of the neck): neck, skull, cheeks and jaw, chin, ears, nose, eyes
   const head = g();
@@ -644,22 +655,31 @@ function buildPeopleModels() {
   blob(head, 0.3, 1.42, 0, 0.74, 0.72, 0.68, 12, 7, W);                                         // cheeks, jaw
   blob(head, 0.72, 0.98, 0, 0.3, 0.27, 0.34, 8, 4, W);                                          // chin
   for (const z of [-0.8, 0.8]) blob(head, -0.12, 1.82, z, 0.2, 0.32, 0.12, 6, 4, W);           // ears
-  head.tri([0.93, 2.02, -0.12], [0.93, 2.02, 0.12], [1.2, 1.6, 0], W, [0.85, 0.5, 0]);
-  head.tri([0.93, 2.02, 0.12], [0.96, 1.56, 0.2], [1.2, 1.6, 0], W, [0.5, 0, 1]); head.tri([0.93, 2.02, -0.12], [1.2, 1.6, 0], [0.96, 1.56, -0.2], W, [0.5, 0, -1]);
-  head.tri([0.96, 1.56, 0.2], [0.96, 1.56, -0.2], [1.2, 1.6, 0], W, [0.2, -1, 0]);
+  blob(head, 0.95, 1.86, 0, 0.12, 0.3, 0.1, 6, 4, W);                                           // nose bridge
+  blob(head, 1.06, 1.62, 0, 0.14, 0.12, 0.13, 8, 4, W);                                          // tip
+  for (const z of [-0.12, 0.12]) blob(head, 0.98, 1.58, z, 0.1, 0.08, 0.08, 6, 3, W);            // nostril wings
+  for (const z of [-0.08, 0.08]) head.box(1.0, 1.5, z - 0.035, 1.06, 1.53, z + 0.035, [0.45, 0.45, 0.45]);   // nostrils
   for (const sd of [-1, 1]) {
-    const zr2 = v => sd < 0 ? [-v[1], -v[0]] : v, ez = zr2([0.2, 0.46]), pz = zr2([0.28, 0.4]), bz = zr2([0.16, 0.52]);
-    head.box(0.84, 1.95, ez[0], 0.92, 2.07, ez[1], white); head.box(0.9, 1.95, pz[0], 0.94, 2.08, pz[1], dark);
+    const zr2 = v => sd < 0 ? [-v[1], -v[0]] : v, ez = zr2([0.18, 0.48]);
+    head.box(0.87, 2.11, ez[0], 0.93, 2.14, ez[1], [0.86, 0.86, 0.86]);                           // eyelid crease
   }
   // faces (brows and mouth) for each emotion, drawn over the head: [inner brow y, outer brow y, mouth]
   const mouthIn = [0.3, 0.08, 0.1], teeth = [1.1, 1.08, 1.02];
-  const FACE = { calm: [2.2, 2.2, 'line'], happy: [2.24, 2.22, 'smile'], sad: [2.32, 2.14, 'frown'], angry: [2.07, 2.28, 'tight'], scared: [2.33, 2.27, 'open'], surprised: [2.36, 2.33, 'o'] };
+  const FACE = { zombie: [2.07, 2.28, 'tight'], calm: [2.2, 2.2, 'line'], happy: [2.24, 2.22, 'smile'], sad: [2.32, 2.14, 'frown'], angry: [2.07, 2.28, 'tight'], scared: [2.33, 2.27, 'open'], surprised: [2.36, 2.33, 'o'] };
   const faces = {};
   for (const k in FACE) {
     const f = g(), [bi, bo, mo] = FACE[k];
     for (const sd of [-1, 1]) {
       const zz = (a, b) => sd < 0 ? [-b, -a] : [a, b], zi = zz(0.15, 0.34), zo = zz(0.32, 0.53);
       f.box(0.86, bi, zi[0], 0.97, bi + 0.08, zi[1], brow); f.box(0.85, (bi + bo) / 2 + (bo - bi) * 0.25, zo[0], 0.96, (bi + bo) / 2 + (bo - bi) * 0.25 + 0.08, zo[1], brow);
+    }
+    if (k !== 'zombie') for (const sd of [-1, 1]) {
+      const zc = sd * 0.33, wide = mo === 'o' || mo === 'open' ? 0.025 : 0;
+      f.box(0.88, 1.95 - wide, zc - 0.14, 0.92, 2.07 + wide, zc + 0.14, [0.93, 0.91, 0.87]);        // white
+      f.box(0.905, 1.955 - wide, zc - 0.07, 0.935, 2.065 + wide, zc + 0.07, [0.24, 0.15, 0.09]);    // iris
+      f.box(0.925, 1.98, zc - 0.035, 0.945, 2.04, zc + 0.035, [0.03, 0.03, 0.03]);                  // pupil
+      f.box(0.94, 2.03, zc + 0.01, 0.95, 2.05, zc + 0.03, [1.4, 1.4, 1.4]);                         // glint
+      f.box(0.89, 2.07 + wide, zc - 0.15, 0.94, 2.1 + wide, zc + 0.15, [0.08, 0.06, 0.05]);        // lashes
     }
     if (mo === 'line') f.box(0.98, 1.28, -0.26, 1.06, 1.36, 0.26, lip);
     else if (mo === 'tight') f.box(0.99, 1.3, -0.22, 1.06, 1.35, 0.22, [0.6, 0.32, 0.3]);
@@ -672,6 +692,8 @@ function buildPeopleModels() {
   // hair: short (cap of hair + back) and long (falls to the shoulders)
   const hair = g(); blob(hair, -0.1, 2.02, 0, 1.06, 1.18, 0.88, 14, 6, W, 0.3, Math.PI / 2);
   blob(hair, -0.1, 2.02, 0, 1.06, 1.18, 0.88, 14, 4, W, -0.5, 0.35, Math.PI * 0.42, Math.PI * 1.58);
+  blob(hair, 0.55, 2.72, 0, 0.42, 0.26, 0.72, 10, 4, W);                                        // fringe
+  for (const z of [-0.84, 0.84]) blob(hair, 0.3, 2.0, z, 0.16, 0.32, 0.08, 6, 3, W);            // sideburns
   const hairL = g(); blob(hairL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 6, W, 0.3, Math.PI / 2);
   blob(hairL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 4, W, -0.6, 0.35, Math.PI * 0.4, Math.PI * 1.6);
   loft(hairL, [[-0.4, 0.4, 0.92, -0.72], [0.8, 0.5, 0.98, -0.66], [1.9, 0.55, 0.94, -0.45]], 10, W, true, false);
@@ -684,6 +706,7 @@ function buildPeopleModels() {
   loft(helm, [[2.05, 1.27, 1.09], [2.18, 1.26, 1.08]], 14, W, true, false);
   helm.box(1.12, 2.12, -0.55, 1.32, 2.42, 0.55, [0.12, 0.16, 0.2]);
   for (const z of [-0.8, 0.8]) helm.box(-0.1, 0.9, z - 0.05, 0.1, 2.05, z + 0.05, [0.15, 0.15, 0.16]);
+  const lid = g(); for (const sd of [-1, 1]) lid.box(0.9, 1.93, sd * 0.33 - 0.16, 0.97, 2.11, sd * 0.33 + 0.16, W);   // closed eyelids (a blink)
   const eyes = g(); eyes.box(0.88, 1.92, 0.2, 0.98, 2.1, 0.46, W); eyes.box(0.88, 1.92, -0.46, 0.98, 2.1, -0.2, W);
   // zombie extras (fixed colours, drawn untinted): blood and wounds on the torso (two patterns),
   // ribs showing through a torn side, an open mouth with dark sunken eyes; ragged shirt hem and a
@@ -768,7 +791,7 @@ function buildPeopleModels() {
   PM.uarm = glInst(uarm, N * 2); PM.farm = glInst(farm, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N); PM.hairL = glInst(hairL, N);
   PM.zgA = glInst(zgA, 160); PM.zgB = glInst(zgB, 160); PM.zrag = glInst(zrag, 300); PM.zbulk = glInst(zbulk, 40); PM.zmouth = glInst(zmouth, 300);
   PM.face = {}; for (const k in faces) PM.face[k] = glInst(faces[k], k === 'calm' ? N + 60 : N);
-  PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120);
+  PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120); PM.lid = glInst(lid, 160);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
 }
@@ -803,7 +826,7 @@ const _lookCache = new WeakMap();
 // per-look extras that the look objects do not carry: long hair, shoe colour
 function lookExtra(look) {
   let e = _lookCache.get(look);
-  if (!e) { const h = hashStr((look.shirt || '') + (look.skin || '') + (look.pants || '') + (look.hair || '')); e = { long: h % 3 === 0, shoe: rgb01(SHOES[(h >>> 3) % SHOES.length]) }; _lookCache.set(look, e); }
+  if (!e) { const h = hashStr((look.shirt || '') + (look.skin || '') + (look.pants || '') + (look.hair || '')); e = { h, long: h % 3 === 0, shoe: rgb01(SHOES[(h >>> 3) % SHOES.length]), tall: 0.95 + ((h >>> 7) % 11) / 100, blink: 2.6 + ((h >>> 11) % 23) / 10, bo: ((h >>> 5) % 97) / 10 }; _lookCache.set(look, e); }
   return e;
 }
 function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -818,7 +841,9 @@ function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
   const lie = pose === 'down' || pose === 'zdead';
   const F = look.fit ? FITS[look.fit] : null;
-  const s = o.scale || (F && F.fem ? 0.94 : 1), skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
+  const ex0 = lookExtra(look);
+  // o.vary: passers-by are not all the same height (0.95-1.05)
+  const s = (o.scale || (F && F.fem ? 0.94 : 1)) * (o.vary ? ex0.tall : 1), skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
   let y = (o.y || 0) + (F && F.lift && pose !== 'ride' && pose !== 'pass' ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
   // o.fall 0..1: the body topples over its feet (accelerating like a real fall) before it lies flat
   const fall = lie && o.fall !== undefined ? o.fall * o.fall : 1;
@@ -833,6 +858,11 @@ function person(look, x, z, a, pose, phase, moving, o) {
   if (o.crouch && !lie) y -= 2.6 * s;
   if (o.lean && !lie) { pitch -= o.lean[0]; roll += o.lean[1]; }
   else if (emo === 'sad' && pose === 'walk') pitch = -0.06;
+  // walking: the body rises over each step and the hips roll from foot to foot; standing: slow
+  // breathing and a shift of weight now and then
+  const still = !lie && pose === 'walk' && !moving && !o.air && !o.crouch && !act;
+  if (!lie && pose === 'walk' && moving && !o.air) { y += Math.abs(Math.cos(phase)) * 0.32 * s; roll += Math.sin(phase) * 0.028; }
+  else if (still) { const tb = G.t + ex0.bo; y += Math.sin(tb * 1.6) * 0.05 * s; roll += Math.sin(tb * 0.37) * 0.022; }
   m34(_B, x, y, z, a, pitch, roll, s);
   let legA = 0, armL = 0, armR = 0, armYaw = 0, yawL, yawR, kneeL = 0.05, kneeR = 0.05, elbL = 0.12, elbR = 0.12, legL, legR;
   const cph = Math.cos(phase);
@@ -880,6 +910,8 @@ function person(look, x, z, a, pose, phase, moving, o) {
     else if (emo === 'happy') nod = -0.08;
     else if (emo === 'scared' && moving) { armL = armL * 1.5 + 0.3; armR = armR * 1.5 + 0.3; elbL = elbR = 1.1; nod = 0.1; }
   }
+  // arms hanging at rest sway a little with the breath
+  if (still && !o.gun && !o.blade && !o.punch && !o.wave) { const tb = G.t + ex0.bo; armL = 0.05 + Math.sin(tb * 1.6) * 0.02; armR = 0.05 + Math.sin(tb * 1.6 + 0.4) * 0.02; elbL = elbR = 0.18; yawL = yawR = -0.06; }
   if (o.air) { legA = 0.75; kneeL = kneeR = 1.0; armL = armR = 0.5; yawL = yawR = 0.3; }
   else if (o.crouch && !lie) { const sw = moving ? Math.sin(phase) * 0.22 : 0; legA = 0.85; kneeL = 1.6 + sw; kneeR = 1.6 - sw; }
   const legs = (pose === 'ride' || pose === 'pass' || o.air || act === 'cower' || (o.crouch && !lie));
@@ -919,18 +951,26 @@ function person(look, x, z, a, pose, phase, moving, o) {
   if (pose === 'zombie') nod = o.zk === 'runner' ? 0.05 : 0.35;
   // a zombie's head lolls to one side
   const tilt = pose === 'zombie' ? (((o.zv || 0) & 1) ? 0.3 : -0.3) + Math.sin(phase * 0.5) * 0.08 : 0;
+  // o.see: turns the head toward the player close by (passers-by, gang members, mates)
+  let hyaw = 0;
+  if (o.see && !lie && !zom && P.active) {
+    const d = Math.hypot(P.x - x, P.y - z);
+    if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(P.y - z, P.x - x) - a); if (Math.abs(rel) < 2.0) hyaw = clamp(rel, -1.0, 1.0) * clamp((130 - d) / 40, 0, 1); }
+  }
   // first person: the player's own head would fill the view, so it is left out
   if (!o.fp) {
-    partAt(PM.head, 0, hy, 0, 0, -nod, tilt, skin, o.headE || 0);
-    if (zom) partAt(PM.zmouth, 0, hy, 0, 0, -nod, tilt, WHITE3);
-    if (PM.face) partAt(PM.face[zom ? 'angry' : PM.face[emo] ? emo : 'calm'], 0, hy, 0, 0, -nod, tilt, WHITE3);
-    if (o.helmet) partAt(PM.helm, 0, hy, 0, 0, -nod, 0, rgb01(o.helmet));
-    else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01(o.capCol || '#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
-    else if (look.hat) partAt(PM.hat, 0, hy, 0, 0, 0, 0, rgb01('#dcc68f'));
-    else partAt(F ? (F.hair === 'xl' ? PM.hairXL : PM.hair) : ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, tilt, rgb01(look.hair));
-    if (F && F.shades && !o.helmet) partAt(PM.shades, 0, hy, 0, 0, -nod, tilt, WHITE3);
+    partAt(PM.head, 0, hy, 0, hyaw, -nod, tilt, skin, o.headE || 0);
+    if (zom) partAt(PM.zmouth, 0, hy, 0, hyaw, -nod, tilt, WHITE3);
+    if (PM.face) partAt(PM.face[zom ? 'zombie' : PM.face[emo] ? emo : 'calm'], 0, hy, 0, hyaw, -nod, tilt, WHITE3);
+    // a blink every few seconds (each person at their own rhythm); eyes shut when lying down
+    if (!zom && (pose === 'down' || (G.t + ex0.bo) % ex0.blink < 0.12)) partAt(PM.lid, 0, hy, 0, hyaw, -nod, tilt, skin);
+    if (o.helmet) partAt(PM.helm, 0, hy, 0, hyaw, -nod, 0, rgb01(o.helmet));
+    else if (o.cap) { partAt(PM.cap, 0, hy, 0, hyaw, 0, 0, rgb01(o.capCol || '#1b2742')); partAt(PM.hair, 0, hy, 0, hyaw, -nod, 0, rgb01(look.hair)); }
+    else if (look.hat) partAt(PM.hat, 0, hy, 0, hyaw, 0, 0, rgb01('#dcc68f'));
+    else partAt(F ? (F.hair === 'xl' ? PM.hairXL : PM.hair) : ex.long ? PM.hairL : PM.hair, 0, hy, 0, hyaw, -nod, tilt, rgb01(look.hair));
+    if (F && F.shades && !o.helmet) partAt(PM.shades, 0, hy, 0, hyaw, -nod, tilt, WHITE3);
   }
-  if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, tilt, [1, 0.12, 0.1], 2.2);
+  if (o.eyes) partAt(PM.eyes, 0, hy, 0, hyaw, -nod, tilt, [1, 0.12, 0.1], 2.2);
   if (o.gun && PM.gun[o.gun]) {
     // lowered: the gun sits in the hands at the belly, muzzle tipped toward the ground ahead
     const gx = GUN_X[o.gun] || 6;
@@ -1184,7 +1224,7 @@ function drawWorldDynamic() {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase });
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
   if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }

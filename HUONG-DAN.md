@@ -91,8 +91,10 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | Phím | Tác dụng |
 | --- | --- |
 | **M** | Mở bản đồ lớn. Chuột được thả tự do: **rê chuột lên một biểu tượng để xem tên** (tiệm sơn, kho vũ khí, người giao việc, bệnh viện…). Bấm chỗ trống để đặt điểm đến, GPS sẽ dẫn đường. **Cuộn chuột** hoặc **+ / −** (cả nút trên bản đồ) để phóng to, thu nhỏ; **kéo** để di chuyển bản đồ; nút ◎ về chỗ anh đứng, nút ⤢ xem toàn bản đồ. Điện thoại: hai ngón tay để phóng to |
-| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, zombie ban đêm, đài radio, giải tán đồng đội |
+| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, **pô nổ (bật/tắt)**, zombie ban đêm, đài radio, giải tán đồng đội |
 | **ESC** khi đang toàn màn hình | Bấm **1 lần**: chỉ đóng bản đồ hoặc menu (hoặc mở menu), vẫn giữ toàn màn hình. Bấm **2 lần thật nhanh**: thoát toàn màn hình. Khi chơi qua link claude.ai, trình duyệt bắt buộc thoát toàn màn hình ngay lần bấm đầu, nhưng **bấm chuột hoặc phím bất kỳ** là game tự vào lại toàn màn hình (trừ khi anh đã bấm Esc 2 lần) |
+
+**Pô nổ** (P → PÔ NỔ): bật hoặc tắt tiếng nổ pô và lửa ở ống xả (xem phần Pô độ).
 
 **Nhịp game** (P → NHỊP GAME): **CHẬM**, **VỪA** (mặc định) hoặc **NHANH**. Mức chậm làm cả thế giới (xe, người, đạn, zombie) chạy chậm hơn để dễ chơi; đồng hồ và âm thanh không đổi.
 
@@ -252,6 +254,8 @@ Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui v
 | Tông ngã một người | Người xung quanh hoảng hốt; người gan dạ gọi điện: "Alô, công an hả?" Người bị tông đứng dậy thì tức giận hoặc buồn rầu |
 
 Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặp người quen thì dừng lại nói chuyện, người vui vẻ vẫy tay chào anh. Trời mưa thì họ đi nhanh hơn và lấy tay che đầu.
+
+**Trông giống người thật hơn**: mắt có lòng trắng, tròng đen, con ngươi, lông mi và **chớp mắt** vài giây một lần (người gục thì nhắm mắt); mũi có sống mũi và cánh mũi; tóc ngắn có mái và tóc mai; bàn tay có 4 ngón; áo có viền cổ và gấu áo, quần có túi sau, giày có dây. Người đi đường, đồng đội và người băng đảng **cao thấp khác nhau**; đi thì người nhún lên xuống theo bước, hông lắc nhẹ; đứng yên thì thở và đổi chân. Anh đi lại gần thì họ **quay đầu nhìn anh**.
 
 ## Băng đảng
 
@@ -414,6 +418,8 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
   - Pô **chỉ nổ khi nhả ga**, không nổ lúc đang đạp ga hay lên số.
   - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ. Mỗi tiếng nổ phun lửa và **chùm tia lửa to, sáng** lóe ra từ ống xả, bắn ra sau rồi rơi xuống đường; tiếng lớn còn làm mặt đường sau xe sáng lóe lên (rõ nhất ban đêm). Xe thể thao, xe máy nổ nhiều nhất.
   - **Lên xe**: máy rồ ga hai lần, mỗi lần ga hạ xuống thì pô nổ.
+  - **Nhả ga rồi để xe trôi**: pô cứ **nổ ngắt quãng** (lụp bụp, thỉnh thoảng một tiếng lớn) suốt lúc xe trôi, thưa dần khi xe chậm lại, và **thôi hẳn khi xe dừng** hoặc anh đạp ga lại.
+  - **Bật/tắt pô nổ**: **P → PÔ NỔ: BẬT/TẮT** (game nhớ lựa chọn). Tắt thì không còn tiếng nổ, lửa hay tia lửa ở mọi xe; tiếng gầm của pô vẫn còn.
   - Đạp ga mạnh khi xe đang chậm thì ống xả phun khói.
   - Xe thể thao chạy ngoài phố thỉnh thoảng cũng nổ pô; anh nghe được tiếng gầm của 3 xe độ gần nhất, bên trái hay bên phải theo vị trí xe.
 - **Âm thanh 3D**: nên đeo tai nghe. Tiếng bên trái phát ở tai trái, bên phải ở tai phải. Tiếng ở xa thì nhỏ và đục hơn. Tiếng súng, tiếng nổ có vọng giữa các tòa nhà.

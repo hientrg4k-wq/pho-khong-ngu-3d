@@ -382,6 +382,11 @@ function puffLand(x, y) { for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-
 // blip of the engine on getting in (startupRev in 4-ui.js). Each pop throws flame and sparks. For the player's
 // car (every kind but the bus) and for tuned cars driven by the AI: gang cars (v.tuned) and sports
 // cars (vehiclesAfter calls this for those near the camera). The growl itself: audioUpdate.
+// POPS.on: the PÔ NỔ button in the pause menu (saved as pkn-pops) turns every pop and bang off.
+// The player's car keeps popping on and off after the throttle is let go (v.over), until it stops
+// or the throttle goes back down: a crackle every 0.2-0.7 s, now and then a bang, fewer as it slows.
+const POPS = { on: true, n: 0 };
+try { if (localStorage.getItem('pkn-pops') === 'off') POPS.on = false; } catch (e) { /* storage unavailable */ }
 function isTuned(v) { return v.driver === 'player' || !!v.tuned || v.type === 'sport'; }
 function gearOf(r) { let g = 0; while (g < 4 && r >= GEARS[g + 1]) g++; return g; }
 function exhaustFx(v, dt) {
@@ -391,12 +396,30 @@ function exhaustFx(v, dt) {
   const see = me || inView(v.x, v.y, 40), sporty = moto || v.type === 'sport' || !!v.tuned, r = Math.abs(v.vf) / v.d.max;
   v.thrPrev = thr;
   if (see && thr > 0.6 && Math.abs(v.vf) < 120 && Math.random() < dt * 9) addPart('smoke', bx, by, v.vx * 0.3 - ca * 25 + rr(-6, 6), v.vy * 0.3 - sa * 25 + rr(-6, 6), rr(0.6, 1.1), rr(2.5, 4), { g: rr(150, 185), grow: 9, h: rr(2.5, 3.5), vh: rr(5, 9) });
+  if (!POPS.on) { v.pops = null; v.over = false; return; }
   if (v.popCD > 0) v.popCD -= dt;
   const ready = !(v.popCD > 0), loud = me || v.tuned;
   // lift off at high revs: bang + crackle (gang cars and the player's car pop most)
   if (ready && prev > 0.7 && thr < 0.15 && r > (me ? (sporty ? 0.32 : 0.45) : 0.3) && Math.random() < (loud ? (sporty ? 0.9 : 0.6) : 0.3)) {
     v.popCD = me ? 0.5 : loud ? rr(1.6, 4) : rr(4, 9);
     queuePops(v, sporty ? 3 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 2), true);
+    if (me) { v.over = true; v.overT = rr(0.5, 0.8); }
+  }
+  // the player's car: off the throttle it keeps popping on and off until it has stopped
+  if (me) {
+    const sp = Math.abs(v.vf);
+    if (thr > 0.15 || sp < 6 || v.wreck) v.over = false;
+    else if (!v.over && prev > 0.4 && thr < 0.15 && sp > 40) { v.over = true; v.overT = rr(0.15, 0.35); }
+    if (v.over && !(v.pops && v.pops.length)) {
+      v.overT -= dt;
+      if (v.overT <= 0) {
+        const k = Math.min(1, sp / (v.d.max * 0.6));          // fewer and smaller pops as it slows
+        if (Math.random() < 0.18 + k * 0.3) queuePops(v, 1 + Math.floor(Math.random() * 3), true, 0.01, pickOne(['single', 'lazy', 'whoosh', 'bumbum']));
+        else queuePops(v, 2 + Math.floor(Math.random() * (2 + k * 4)), false, 0.01);
+        v.overT = rr(0.22, 0.5) + (1 - k) * rr(0.2, 0.6);
+        POPS.n++;
+      }
+    }
   }
   if (v.pops && v.pops.length && G.t >= v.pops[0].t) { const p = v.pops.shift(); popFx(v, bx, by, ca, sa, p.big, see, p.kind); }
 }

@@ -100,6 +100,15 @@ const { openGame, checker } = require('./lib');
     { const c0 = G.pops || 0; me.pops = []; me.popCD = 0; me.thrPrev = 1; me.throttle = 1;
       for (let i = 0; i < 120; i++) { G.t += 1 / 60; me.vf = me.d.max * (0.1 + i / 120 * 0.8); exhaustFx(me, 1 / 60); }
       res.revPops = (G.pops || 0) - c0; }
+    // let go of the throttle: it keeps popping on and off as the car coasts, until it stops
+    const coast = () => { const c0 = G.pops || 0, n0 = POPS.n; me.pops = []; me.popCD = 0; me.over = false; me.thrPrev = 1; me.throttle = 1; me.vf = me.d.max * 0.7; exhaustFx(me, 1 / 60); me.throttle = 0;
+      let late = 0, stopT = -1;
+      for (let i = 0; i < 60 * 6; i++) { G.t += 1 / 60; me.vf = Math.max(0, me.d.max * 0.7 * (1 - i / 300)); const c1 = G.pops || 0; exhaustFx(me, 1 / 60); if (i > 120 && i < 290) late += (G.pops || 0) - c1; if (me.vf === 0 && stopT < 0) stopT = G.pops || 0; }
+      return { pops: (G.pops || 0) - c0, bursts: POPS.n - n0, late, afterStop: (G.pops || 0) - stopT }; };
+    res.coast = coast();
+    $('pPops').click(); res.popsOff = !POPS.on && $('pPops').textContent.includes('TẮT') && localStorage.getItem('pkn-pops') === 'off';
+    res.coastOff = coast();
+    $('pPops').click(); res.popsOn = POPS.on && localStorage.getItem('pkn-pops') === 'on';
     // many kinds of backfire, picked at random: every pattern fires, and 30 lift-offs are not all alike
     { const pats = {}, kinds = {}; let allFire = true;
       for (const pat of POP_PATTERNS) { me.pops = []; queuePops(me, 4, true, 0.01, pat); const q = me.pops.slice(); if (!q.length || !q.some(p => p.big || p.kind === 'rapid')) allFire = false; for (const p of q) kinds[p.kind] = 1; }
@@ -120,6 +129,8 @@ const { openGame, checker } = require('./lib');
   c.check('nổ pô có tia lửa lóe ra từ ống xả', x.sparks >= 10, x.sparks);
   c.check('nhiều kiểu nổ pô: 7 kiểu đều nổ, đủ loại tiếng, nhả ga 30 lần ra ít nhất 5 kiểu khác nhau', x.allFire && x.popKinds >= 8 && x.popPats >= 5, { kinds: x.popKinds, pats: x.popPats, all: x.allFire });
   c.check('đạp ga lên số: không nổ (chỉ nổ khi nhả ga)', x.revPops === 0, x.revPops);
+  c.check('nhả ga: pô nổ ngắt quãng suốt lúc xe trôi, tới khi dừng hẳn thì thôi', x.coast.bursts >= 4 && x.coast.late >= 3 && x.coast.afterStop <= 6, x.coast);
+  c.check('nút PÔ NỔ: tắt thì không nổ chút nào, bật lại được (có lưu)', x.popsOff && x.coastOff.pops === 0 && x.popsOn, { off: x.popsOff, on: x.popsOn, coast: x.coastOff });
   c.check('cướp xe của băng thì băng đó truy đuổi', x.hate, x);
   c.check('có tiếng gầm pô cho xe anh và 3 xe gần nhất', !x.audio || x.pipes, x);
   c.check('bắn trúng người: có giọt máu bắn ra và vệt máu dưới đất', r.blood >= 3 && r.splash >= 1, { blood: r.blood, splash: r.splash });

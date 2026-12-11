@@ -132,7 +132,7 @@ function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gear
 function startupRev(v) {
   if (AU.ctx) AU.blip = AU.ctx.currentTime;
   // the pops come as the revs fall after each blip (the throttle let go), never while revving up
-  if (v.type !== 'bus' && !v.dead) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
+  if (v.type !== 'bus' && !v.dead && POPS.on) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
 }
 // at most this many short sounds play at once; quiet ones are dropped first when it is busy
 const VOICE_MAX = 40;
@@ -1029,6 +1029,15 @@ $('pPace').addEventListener('click', () => {
   updatePaceLabel(); sfxClick();
 });
 updatePaceLabel();
+// exhaust pops and backfire on/off (POPS in 2-game.js)
+function updatePopsLabel() { $('pPops').textContent = 'PÔ NỔ: ' + (POPS.on ? 'BẬT' : 'TẮT'); $('pPops').setAttribute('aria-pressed', POPS.on ? 'true' : 'false'); }
+function setPops(on) {
+  POPS.on = !!on;
+  try { localStorage.setItem('pkn-pops', POPS.on ? 'on' : 'off'); } catch (e) { /* ignore */ }
+  updatePopsLabel();
+}
+$('pPops').addEventListener('click', () => { setPops(!POPS.on); sfxClick(); toast(POPS.on ? 'Pô nổ: BẬT. Nhả ga là pô nổ lụp bụp tới khi xe dừng hẳn.' : 'Pô nổ: TẮT', 2.2); });
+updatePopsLabel();
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pZombie').addEventListener('click', () => { setNightZombies(!NZ.enabled); sfxClick(); });
 updateNZLabel();

@@ -464,6 +464,7 @@ function drawGangs3() {
     if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
+    o.vary = !e.boss; o.see = !o.gun && !e.tgt;
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
