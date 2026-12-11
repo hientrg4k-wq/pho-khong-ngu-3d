@@ -39,7 +39,7 @@ const { openGame, checker } = require('./lib');
     const bv = TURF.cars[0];
     if (bv) { const s = freeSpotNear(P.x, P.y, 120, 170, false); bv.x = s.x; bv.y = s.y; bv.vx = bv.vy = 0; }
     const db0 = G.driveBys || 0; const dbg = []; for (let k = 0; k < 16 && (G.driveBys || 0) === db0; k++) { step(15); if (bv) dbg.push([Math.round(dist(bv.x, bv.y, P.x, P.y)), hasLOS(bv.x, bv.y, P.x, P.y) ? 1 : 0, bv.riders.length, bv.backup.hate > 0 ? 1 : 0, vehicles.includes(bv) ? 1 : 0, Math.round(bv.vf)].join('/')); } res.driveBy = (G.driveBys || 0) > db0; res.dbg = dbg.join(' ');
-    for (const v of TURF.cars.slice()) backupUnload(v); step(2);
+    for (const v of TURF.cars.slice()) backupUnload(v); step(100);   // they step out one by one (6m-doors.js)
     res.unloaded = TURF.cars.length === 0 && gangers.filter(e => e.crew.backup).every(e => !e.inCar);
     // the last of the first crew, hurt and close to the player: hands up (one that would) or run (one that would not)
     const a = crew.members[2], b = crew.members[3]; crew.members[4].hp = 1; gangHurt(crew.members[4], 9999, 1, 0, 'player');
@@ -57,7 +57,7 @@ const { openGame, checker } = require('./lib');
     res.fight = !!TURF.fight && TURF.fight.z === z;
     for (const cr of guards) killAll(cr.members); step(10);
     res.wave2 = TURF.fight && TURF.fight.wave === 2 && TURF.cars.some(v => v.backup.zg === z);
-    for (const v of TURF.cars.slice()) backupUnload(v); step(2);
+    for (const v of TURF.cars.slice()) backupUnload(v); step(100);   // they step out one by one (6m-doors.js)
     const m2 = G.money; killAll(gangers.filter(e => e.crew.zg === z)); step(10);
     res.taken = z.own === SIDE_ME && !TURF.fight && G.money >= m2 + ZONE_TAKE && zoneMine(z);
     // the player's own zone: no rival crews spawn there any more
@@ -69,7 +69,7 @@ const { openGame, checker } = require('./lib');
     res.atk = !!TURF.atk && TURF.atk.z === z;
     goTo(z.cx, z.cy + 120); step(3);
     res.atkSpawn = TURF.atk && TURF.atk.spawned && TURF.atk.crews.length >= 2;
-    for (const v of TURF.cars.slice()) backupUnload(v); step(2);
+    for (const v of TURF.cars.slice()) backupUnload(v); step(100);   // they step out one by one (6m-doors.js)
     const m4 = G.money; for (const cr of TURF.atk.crews) killAll(cr.members); step(3);
     res.kept = !TURF.atk && z.own === SIDE_ME && G.money >= m4 + ZONE_KEEP;
     // ...not defended in time: the zone is lost
