@@ -11443,18 +11443,24 @@ function makePipe(c) {
   const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), am = c.createGain();
   const ws = c.createWaveShaper(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
   o1.type = 'sawtooth'; o2.type = 'square'; o3.type = 'sine'; lfo.type = 'square';
-  const cv = new Float32Array(256); for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 4); ws.curve = cv;
+  const cv = new Float32Array(256); for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 7); ws.curve = cv;
   am.gain.value = 0.65; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(am.gain);
   lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3; g.gain.value = 0;
   for (const o of [o1, o2, o3]) { const og = c.createGain(); og.gain.value = o === o3 ? 0.5 : 0.25; o.connect(og); og.connect(ws); }
   ws.connect(am); am.connect(lp); lp.connect(g);
+  // rasp: the same chopped, clipped sound through a band high up, louder as the revs climb (pipeSet)
+  const rb = c.createBiquadFilter(), rg = c.createGain(), ns = c.createBufferSource(), ng = c.createGain();
+  rb.type = 'bandpass'; rb.frequency.value = 1800; rb.Q.value = 1.1; rg.gain.value = 0;
+  ns.buffer = AU.noise; ns.loop = true; ng.gain.value = 0.18; ns.connect(ng); ng.connect(ws); ns.start();
+  am.connect(rb); rb.connect(rg); rg.connect(g);
   if (pan) { g.connect(pan); pan.connect(AU.sfx); } else g.connect(AU.sfx);
   for (const o of [o1, o2, o3, lfo]) o.start();
-  return { o1, o2, o3, lfo, lp, g, pan };
+  return { o1, o2, o3, lfo, lp, g, pan, rb, rg };
 }
 function pipeSet(p, f, gain, cut, t) {
   p.o1.frequency.setTargetAtTime(f, t, 0.05); p.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); p.o3.frequency.setTargetAtTime(f * 0.25, t, 0.05);
   p.lfo.frequency.setTargetAtTime(Math.max(6, f * 0.18), t, 0.05); p.lp.frequency.setTargetAtTime(cut, t, 0.06); p.g.gain.setTargetAtTime(gain, t, 0.07);
+  p.rb.frequency.setTargetAtTime(1300 + cut * 0.9, t, 0.08); p.rg.gain.setTargetAtTime(0.08 + clamp((cut - 300) / 1400, 0, 1) * 0.5, t, 0.08);
 }
 // revs of a car from its speed, through the 5 gears (0.28 idle .. 1 at the top of a gear)
 function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gearOf(r); return 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1); }
@@ -11500,8 +11506,28 @@ function sfxBeep(hi) { tone(hi ? 1320 : 660, hi ? 0.35 : 0.18, 0.14, 'square'); 
 function sfxSpray() { nz(0.9, 4000, 0.18, 'highpass'); }
 function sfxClick() { tone(900, 0.04, 0.05, 'square'); }
 // backfire: a deep bang with a sharp crack on top (echoes off the buildings); a pop: one crackle of the crackle
-function sfxBackfire(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true); nz(0.08, 900, 0.45 * v, 'lowpass', 0, d); nz(0.025, rr(2600, 3600), 0.2 * v, 'highpass', 0, d); tone(rr(60, 80), 0.09, 0.32 * v, 'sine', 0, 38, d); }
-function sfxPop(x, y) { const v = vol(x, y); if (v < 0.02) return; const d = spat(x, y); nz(0.035, rr(900, 2200), 0.24 * v, 'bandpass', 1.2, d); tone(rr(85, 130), 0.045, 0.12 * v, 'square', 0, 45, d); }
+// a racing-pipe crack: a noise burst through a band filter, driven hard into a clipper (that is
+// what makes it sharp and raspy instead of a soft "puff"), with an instant attack and a fast decay
+function crack(dur, freq, q, gain, drive, dest, when) {
+  const c = AU.ctx; if (!c || gain <= 0.001 || !voiceOk(gain, dur + ((when || c.currentTime) - c.currentTime))) return;
+  if (!AU.clip) { const cv = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = (i / 256 - 1) * 3; cv[i] = Math.max(-0.92, Math.min(0.92, x * 1.4 - 0.25 * x * x * x)); } AU.clip = cv; }
+  const t = when || c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), pre = c.createGain(), ws = c.createWaveShaper(), g = c.createGain();
+  s.buffer = AU.noise; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; pre.gain.value = drive; ws.curve = AU.clip;
+  g.gain.setValueAtTime(gain, t); g.gain.setValueAtTime(gain, t + dur * 0.12); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+  s.connect(f); f.connect(pre); pre.connect(ws); ws.connect(g); g.connect(dest || AU.sfx); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+}
+// the big bang: a double crack (two cylinders firing into a hot pipe), a raspy hiss and a chest thump
+function sfxBackfire(x, y) {
+  const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true), t = now0(), t2 = t + rr(0.025, 0.05);
+  crack(0.12, rr(900, 1300), 0.9, 0.9 * v, 10, d, t); crack(0.08, rr(1500, 2300), 1.1, 0.6 * v, 11, d, t2);
+  nz(0.05, rr(3800, 5200), 0.3 * v, 'highpass', 0, d, t);
+  tone(rr(70, 90), 0.15, 0.7 * v, 'sine', t, 34, d); tone(rr(110, 150), 0.06, 0.22 * v, 'square', t, 60, d);
+}
+// the small crackle: a short, sharp snap with a bit of body
+function sfxPop(x, y) {
+  const v = vol(x, y); if (v < 0.02) return; const d = spat(x, y);
+  crack(rr(0.03, 0.05), rr(1200, 2800), 1.4, 0.56 * v, 9, d); tone(rr(90, 140), 0.05, 0.2 * v, 'square', 0, 45, d);
+}
 // a footstep: crisp on hard ground, soft and dull on grass and dirt, a splash when wet
 function sfxStep(x, y, soft, wet, run) {
   const v = vol(x, y) * (run ? 1 : 0.7), d = spat(x, y);
@@ -11675,7 +11701,7 @@ function audioUpdate() {
     boostG = v.boost ? 0.09 : 0;
     // the pipe: loudest on sports cars and bikes, a low rumble on vans
     const pk = v.type === 'sport' || moto ? 1 : v.type === 'van' || v.type === 'bus' ? 0.35 : 0.75, gB = Math.max(thr, blip);
-    pipeG = pk * (0.022 + gB * 0.04 + rpm * 0.02) * (t < AU.shiftT ? 0.4 : 1); pipeF = ef * 0.5; pipeC = 240 + rpm * 900 + gB * 500;
+    pipeG = pk * (0.026 + gB * 0.062 + rpm * 0.03) * (t < AU.shiftT ? 0.4 : 1); pipeF = ef * 0.5; pipeC = 260 + rpm * 1300 + gB * 700;
     sk = clamp((v.slip - 70) / 320, 0, 0.15) + (v.hb && v.speed > 100 ? 0.05 : 0);
     if (v.hornOn) hornG = 0.08;
     const hf = moto ? [660, 880] : (v.type === 'bus' || v.type === 'van') ? [260, 330] : [392, 494];
@@ -11692,7 +11718,7 @@ function audioUpdate() {
     const p = AU.pipes[k], e = near[k];
     if (!e) { p.g.gain.setTargetAtTime(0, t, 0.15); continue; }
     const [d, u] = e, rpm = revsOf(u), thr = Math.max(0, u.throttle), far = d / 650, f = (u.type === 'moto' ? 78 : 46) * (1 + rpm * 1.9) * 0.5;
-    pipeSet(p, f, (0.012 + thr * 0.03 + rpm * 0.02) * Math.pow(1 - far, 1.6) * (u.tuned ? 1.3 : 0.8), (250 + rpm * 900 + thr * 500) * (1 - far * 0.6), t);
+    pipeSet(p, f, (0.016 + thr * 0.045 + rpm * 0.028) * Math.pow(1 - far, 1.6) * (u.tuned ? 1.4 : 0.8), (260 + rpm * 1300 + thr * 700) * (1 - far * 0.6), t);
     if (p.pan) { const dx = u.x - cam.x, dy = u.y - cam.y, r = R3.right; p.pan.pan.setTargetAtTime(d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0, t, 0.05); }
   }
   AU.skid.gain.setTargetAtTime(sk, t, 0.05);
