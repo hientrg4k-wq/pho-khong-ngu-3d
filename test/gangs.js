@@ -28,12 +28,14 @@ const { openGame, checker } = require('./lib');
     res.guards = GANG.crews.filter(c => c.hq === H1).map(c => c.members.length);
     HQ.guard = false; clearGangs();
     // bumping into a member: the crew fights back
-    { let sb = null; for (let k = 0; k < 10 && !sb; k++) sb = freeSpotNear(P.x, P.y, 50, 120, false); const cb = spawnCrew(sb.x, sb.y, GANG_DEFS[1], 3); cb.moveT = 1e9; step(40);
+    // (up to 3 tries: a member can stand where the player cannot walk straight up to them)
+    for (let tryN = 0; tryN < 3 && !res.bump; tryN++) { let sb = null; for (let k = 0; k < 10 && !sb; k++) sb = freeSpotNear(P.x, P.y, 50, 120, false); const cb = spawnCrew(sb.x, sb.y, GANG_DEFS[1], 3); cb.moveT = 1e9; step(40);
       const e = gangAlive(cb.members)[0]; P.x = e.x - 30; P.y = e.y; P.car = null; let k = 0;
       for (; k < 90 && cb.hate <= 0; k++) { const a = Math.atan2(e.y - P.y, e.x - P.x); P.vx = Math.cos(a) * 90; P.vy = Math.sin(a) * 90; P.x += P.vx / 60; P.y += P.vy / 60; step(1); }
       res.bump = cb.hate > 0; res.bumpSay = cb.members.some(m => m.sayT > 0 && SAY.gangBump.includes(m.say)); P.vx = P.vy = 0; clearGangs(); }
     // where two turfs meet, two gangs fight each other
     { const w = GANG_WARS[0]; P.x = w.x + 420; P.y = w.y; cam.x = P.x; cam.y = P.y; step(20);
+      for (let k = 0; k < 8 && !(w.a && w.b); k++) step(20);
       res.war = !!(w.a && w.b && w.a.def !== w.b.def);
       const tot = () => (w.a ? w.a.members : []).concat(w.b ? w.b.members : []).reduce((a, e) => a + Math.max(0, e.hp), 0), h0 = tot();
       let fought = 0; for (let i = 0; i < 60 * 12; i++) { step(1); if (w.a && w.a.members.some(e => e.state === 'fight' && e.tgt && e.tgt.crew === w.b)) fought++; }

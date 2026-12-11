@@ -52,6 +52,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe |
+| **G** | **Ra lệnh cho xe đàn em** (bấm nhiều lần để đổi): **BÁM SAU** → **ĐI TRƯỚC** (vượt lên mở đường) → **TẤN CÔNG** (lao vào chặn đầu, húc xe địch, đàn em bắn xe và người của địch; hết địch thì tự quay về bám sau) |
 
 ### Đánh nhau
 
@@ -115,7 +116,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
 | **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie) |
-| **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo |
+| **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo. Khi lái xe (có đàn em) nút ĐỘI hiện phía trên ĐÀI: chạm để đổi lệnh xe đàn em |
 | **DRIFT** | Phanh tay khi lái xe |
 | **NITRO** | Giữ để tăng tốc |
 | **CÒI**, **ĐÀI** | Bóp còi, đổi đài radio |
@@ -171,6 +172,10 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 - Đồng đội tự suy nghĩ: tự đi lấy vũ khí, tự tìm hộp cứu thương, tự chọn kẻ địch để đánh. Họ nói ra việc mình đang làm bằng bong bóng chữ trên đầu.
 - Khi anh lên xe, đồng đội lên ngồi cùng và bắn qua cửa sổ (đang cầm đao thì tự đổi sang súng). **Xe máy chở được 1 người ngồi sau**, nhìn thấy rõ; người ngồi sau xe máy cầm đao thì chém kẻ địch sát bên.
 - **Xe hết chỗ** (hoặc anh phóng đi trước): người còn lại **tự lấy một chiếc xe đỗ gần đó** rồi lái theo sau anh. Không có xe đỗ gần thì một chiếc xe (màu của băng, nếu anh trong băng) tới đón họ ở chỗ khuất. Bị bỏ xa quá thì xe đàn em tự đuổi kịp. Anh xuống xe thì xe đàn em đỗ lại cạnh anh và mọi người xuống đi theo.
+- **Ra lệnh cho xe đàn em**: đang lái thì nhấn **G** (điện thoại: nút **ĐỘI**) để đổi lệnh. Trên nóc xe đàn em có nhãn lệnh đang chạy.
+  - **BÁM SAU** (xanh lá): chạy ngay sau xe anh.
+  - **ĐI TRƯỚC** (xanh dương): vượt lên chạy trước mở đường.
+  - **TẤN CÔNG** (đỏ): lao tới kẻ địch gần nhất. Xe địch thì chặn đầu và húc, người đi bộ thì áp sát; đàn em bắn suốt đường. Hết địch thì tự quay về bám sau.
 - Đồng đội bị hạ gục thì nằm xuống rồi tự dậy sau một lúc. Đứng sát bên cạnh thì họ dậy nhanh hơn nhiều.
 - Muốn cho cả đội nghỉ: **P** → **GIẢI TÁN ĐỒNG ĐỘI**.
 - Đồng đội và vũ khí được lưu lại khi tải lại trang.

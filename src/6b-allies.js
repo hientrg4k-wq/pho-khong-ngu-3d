@@ -130,6 +130,8 @@ function recruitCandidate() {
 function teamAction() {
   if (!P.active || G.over || G.state !== 'play') return;
   const H = hqNear(); if (H) { openHQ(H); return; }
+  // driving: orders for the team's car
+  if (P.car) { rideCmd(); return; }
   const c = recruitCandidate();
   if (c && mates.length >= MATE_MAX) { toast('Đội đã đủ ' + MATE_MAX + ' người'); return; }
   if (c) { recruit(c); return; }
@@ -272,7 +274,7 @@ function allyFight(e, dt) {
   // the big war in the disputed ground: take cover, lean out to shoot, back down
   if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
   if (e.clear) {
-    e.flankT = 0;
+    e.flankT = 0; e.blockT = 0;
     if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
     else if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else if (st && atPlayer && e.z <= 0 && gangRing(e, t, keep, dt)) { /* spreading round the player, firing on the move */ }
@@ -282,9 +284,11 @@ function allyFight(e, dt) {
   } else if (e.z <= 0) {
     if (d < 140) {
       // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
-      e.flankT = (e.flankT || 0) + dt;
+      // still blocked after both sides: back off for a fresh angle
+      e.flankT = (e.flankT || 0) + dt; e.blockT = (e.blockT || 0) + dt;
       if (!e.flank || e.flankT > 1.5) { e.flank = e.flank ? -e.flank : (Math.random() < 0.5 ? 1 : -1); e.flankT = 0; }
-      navigate(e, t.x - Math.sin(ang) * 55 * e.flank, t.y + Math.cos(ang) * 55 * e.flank, e.spd, dt);
+      if (e.blockT > 2.5) { navigate(e, e.x - Math.cos(ang) * 80 + Math.sin(ang) * 30 * e.flank, e.y - Math.sin(ang) * 80 - Math.cos(ang) * 30 * e.flank, e.spd * 1.1, dt); if (e.blockT > 4) e.blockT = 0; }
+      else navigate(e, t.x - Math.sin(ang) * 55 * e.flank, t.y + Math.cos(ang) * 55 * e.flank, e.spd, dt);
     } else { const g = st && atPlayer ? gangRingPoint(e, t, keep) : null; navigate(e, g ? g.x : t.x, g ? g.y : t.y, e.spd, dt); }
   }
 }
@@ -469,9 +473,15 @@ function mateDriveBy(m, dt) {
     m.thinkT = rr(0.3, 0.5); m.tgt = null;
     let bd = R;
     for (const t of allyFoes(m)) { const d = dist(v.x, v.y, t.x, t.y); if (d < bd && (w.melee || clearShot(v.x, v.y, t))) { bd = d; m.tgt = t; } }
+    // with a gun: the cars of the player's foes too (the one the team's car goes after first)
+    if (!w.melee) for (const f of carFoes()) {
+      if (!f.d || f === v || f.dead) continue;
+      const d = dist(v.x, v.y, f.x, f.y) * (f === RIDE.tgt ? 0.5 : 1);
+      if (d < bd && hasLOS(v.x, v.y, f.x, f.y)) { bd = d; m.tgt = f; }
+    }
   }
   const t = m.tgt;
-  if (!t || t.state === 'dead' || t.state === 'down' || m.fireCD > 0) return;
+  if (!t || t.dead || t.state === 'dead' || t.state === 'down' || m.fireCD > 0) return;
   const ang = Math.atan2(t.y - v.y, t.x - v.x);
   if (w.melee) {
     if (dist(v.x, v.y, t.x, t.y) > R) return;
@@ -713,7 +723,7 @@ function matesRestore(list) {
   }
 }
 function clearAllies() {
-  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs(); RIDE.v = null; RIDE.waitT = 0;
+  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs(); RIDE.v = null; RIDE.waitT = 0; RIDE.tgt = null;
   for (const p of POSTS) { p.who = null; p.refillT = 0; }
   for (const A of ARMORIES) A.cd = 0;
 }
@@ -766,6 +776,11 @@ function drawAllyTags(c) {
   const tag = (e, mate) => {
     if (!inView(e.x, e.y, 20)) return;
     if (e.inCar) {
+      // the team's own car: its order over it, by the first one in it
+      if (mate && e.inCar === RIDE.v && RIDE.v.ai && mates.find(m => m.inCar === RIDE.v) === e && !(e.sayT > 0)) {
+        const q = project(e.x, 24, e.y, _pp), C = RIDE_CMDS.find(c => c.k === RIDE.v.mode) || RIDE_CMDS[0];
+        if (q && q.w < 1100) tagPill('ĐÀN EM · ' + C.name, q.x, q.y - 10, C.col, false);
+      }
       // riding: only what they shout, over the car
       if (!mate || !(e.sayT > 0) || !e.say) return;
       const q = project(e.x, 22, e.y, _pp); if (!q || q.w > 900) return;

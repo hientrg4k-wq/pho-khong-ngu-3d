@@ -10,8 +10,17 @@
      car of their own: an empty one parked close by, else one of the gang's
      out of sight, and follow the player in it, firing from the windows,
      getting out where the player gets out (RIDE).
+   - Orders for that car (G while driving, rideCmd): BÁM SAU (just behind),
+     ĐI TRƯỚC (out in front, clearing the way), TẤN CÔNG (after the nearest
+     foe: cutting in ahead of a foe's car to ram it, or pulling up by foes on
+     foot, the riders shooting all the way).
    ===================================================================== */
-const RIDE = { v: null, waitT: 0, startT: 0 };
+const RIDE = { v: null, waitT: 0, startT: 0, cmd: 0, tgt: null, tgtT: 0 };
+const RIDE_CMDS = [
+  { k: 'follow', name: 'BÁM SAU', say: 'Bám sau đại ca!', col: '#5be38a' },
+  { k: 'lead', name: 'ĐI TRƯỚC', say: 'Để em mở đường!', col: '#5bc0ff' },
+  { k: 'attack', name: 'TẤN CÔNG', say: 'Lên! Chặn đầu nó!', col: '#ff6b5c' },
+];
 const RIDE_SEATS = v => v.type === 'moto' ? 2 : v.type === 'bus' ? 0 : 4;
 
 /* ---------- a spot on a street lane ---------- */
@@ -82,6 +91,43 @@ function carCombat(dt, c) {
   if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
 }
 
+/* ---------- orders for the team's car ---------- */
+function rideCmd() {
+  if (!mates.length) { toast(IN.touch ? 'Chưa có đàn em: đứng sát một người rồi chạm ĐỘI để rủ' : 'Chưa có đàn em: đứng sát một người rồi nhấn G để rủ'); return; }
+  RIDE.cmd = (RIDE.cmd + 1) % RIDE_CMDS.length; RIDE.tgt = null; RIDE.tgtT = 0;
+  const C = RIDE_CMDS[RIDE.cmd], R = RIDE.v;
+  const sp = (R && mates.find(m => m.inCar === R)) || mates.find(m => m.state !== 'down');
+  if (sp) say(sp, C.say, true);
+  if (R && R.ai) { R.ai.cpts = null; R.ai.pathT = 0; }
+  toast('Xe đàn em: ' + C.name + (R ? '' : ' (khi đàn em đi xe riêng)') + (IN.touch ? ' · chạm ĐỘI để đổi lệnh' : ' · nhấn G để đổi lệnh'), 3);
+  sfxPickup();
+}
+const rideCmdKey = () => RIDE_CMDS[RIDE.cmd].k;
+const foeGone = t => !t || t.dead || t.state === 'dead' || t.state === 'down' || (t.d && vehicles.indexOf(t) < 0);
+// what the team's car goes after: the nearest foe round the player, a foe's car first
+function rideFoe(R, pv) {
+  RIDE.tgtT -= 1 / 60;
+  const t = RIDE.tgt;
+  if (!foeGone(t) && dist(t.x, t.y, pv.x, pv.y) < 900 && RIDE.tgtT > 0) return t;
+  RIDE.tgtT = 1; RIDE.tgt = null;
+  let bs = 650;
+  for (const f of carFoes()) {
+    if (f === R || f === pv || foeGone(f)) continue;
+    const d = dist(f.x, f.y, pv.x, pv.y), s = d * (f.d ? 0.6 : 1);
+    if (d < 650 && s < bs) { bs = s; RIDE.tgt = f; }
+  }
+  return RIDE.tgt;
+}
+// a point on open ground ahead of the player's car (closer in if the far one is inside a wall)
+function rideAhead(pv) {
+  const ahead = 110 + Math.min(220, Math.abs(pv.vf) * 0.6);
+  for (const k of [1, 0.65, 0.4]) {
+    const x = pv.x + Math.cos(pv.a) * ahead * k, y = pv.y + Math.sin(pv.a) * ahead * k;
+    if (!solidAt(x, y) && clearPath(pv.x, pv.y, x, y)) return { x, y };
+  }
+  return { x: pv.x + Math.cos(pv.a) * 40, y: pv.y + Math.sin(pv.a) * 40 };
+}
+
 /* ---------- teammates in their own car, following the player ---------- */
 function rideRelease(v, out) {
   // everyone out round the car; the car stays parked there
@@ -119,9 +165,30 @@ function rideUpdate(dt) {
       return;
     }
     if (!riders.length) { rideRelease(R); return; }
-    // follow just behind the player's ride, or drive up to the player on foot and get out
-    const tg = pv || P, back = pv ? 55 + pv.d.L / 2 : 0;
+    // follow just behind the player's ride (or go ahead, or after a foe, as ordered), or drive up to the player on foot and get out
+    const tg = pv || P, back = pv ? 55 + pv.d.L / 2 : 0, cmd = pv ? rideCmdKey() : 'follow';
     R.ai.T.x = tg.x - Math.cos(tg.a || 0) * back; R.ai.T.y = tg.y - Math.sin(tg.a || 0) * back; R.ai.T.near = pv ? 45 : 70;
+    R.ai.aggr = cmd === 'follow' ? 0.92 : 1;
+    R.mode = cmd;
+    if (cmd === 'lead') {
+      // still behind the player's car: by it on one side first (not into its back), then out in front
+      const ca = Math.cos(pv.a), sa = Math.sin(pv.a), f = (R.x - pv.x) * ca + (R.y - pv.y) * sa, side = (R.x - pv.x) * -sa + (R.y - pv.y) * ca;
+      if (f < pv.d.L / 2 + R.d.L / 2) {
+        let sd = side >= 0 ? 1 : -1;
+        const off = (pv.d.W + R.d.W) / 2 + 12, at = Math.max(f + 70, -20);
+        if (solidAt(pv.x + ca * at - sa * off * sd, pv.y + sa * at + ca * off * sd)) sd = -sd;
+        R.ai.T.x = pv.x + ca * at - sa * off * sd; R.ai.T.y = pv.y + sa * at + ca * off * sd; R.ai.T.near = 12;
+      } else { const q = rideAhead(pv); R.ai.T.x = q.x; R.ai.T.y = q.y; R.ai.T.near = 40; }
+    }
+    else if (cmd === 'attack') {
+      const f = rideFoe(R, pv);
+      if (f && f.d) {
+        // a foe's car: aim just ahead of it to cut it off and ram it
+        const lead = Math.min(0.7, dist(R.x, R.y, f.x, f.y) / 400);
+        R.ai.T.x = f.x + (f.vx || 0) * lead + Math.cos(f.a) * 25; R.ai.T.y = f.y + (f.vy || 0) * lead + Math.sin(f.a) * 25; R.ai.T.near = 8;
+      } else if (f) { R.ai.T.x = f.x; R.ai.T.y = f.y; R.ai.T.near = 85; }
+      R.mode = f ? 'attack' : 'follow';
+    }
     if (pv) R.ai.arrived = false;
     const d = dist(R.x, R.y, tg.x, tg.y);
     if (!pv && (R.ai.arrived || (d < 110 && Math.abs(R.vf) < 30))) { rideRelease(R); return; }
