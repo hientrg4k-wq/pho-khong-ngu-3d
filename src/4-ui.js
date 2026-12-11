@@ -493,7 +493,7 @@ function readControls() {
   const C = IN.codes;
   const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift') || C.has('AltLeft'), boost: k.has('shift') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: k.has('x') || (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
     lookL: !P.car && (k.has('q') || C.has('Numpad1')), lookR: !P.car && (k.has('e') || C.has('Numpad3')), leanF: C.has('Numpad8'), leanB: C.has('Numpad5'), leanL: C.has('Numpad4'), leanR: C.has('Numpad6') };
-  if (IN.joy.on) { const dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; c.joy = true; c.jx = c.sjx = dx; c.jy = c.sjy = dy; c.mag = Math.min(1, Math.hypot(dx, dy) / 56); }
+  if (IN.joy.on) { const dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; c.joy = true; c.jr = joyR(); c.jx = c.sjx = dx; c.jy = c.sjy = dy; c.mag = Math.min(1, Math.hypot(dx, dy) / c.jr); }
   // on foot, movement follows the camera: forward is where the camera looks
   if (!P.car) {
     const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw);
@@ -584,19 +584,27 @@ let wheelT = 0;
 cv.addEventListener('wheel', e => { if (G.state !== 'play') return; e.preventDefault(); const t = performance.now(); if (t - wheelT < 160 || Math.abs(e.deltaY) < 4) return; wheelT = t; cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const joyzone = $('joyzone'), joy = $('joy'), knob = $('knob');
+// stick radius in CSS px: grows with the phone (about 66 on a 6.9-inch phone held sideways), so the
+// thumb has room for fine steering; the ring is drawn to match
+function joyR() { return clamp(Math.min(VW, VH) * 0.15, 48, 74); }
+function sizeJoy() { const d = Math.round(joyR() * 2 + 18); joy.style.width = joy.style.height = d + 'px'; joy.style.margin = (-d / 2) + 'px 0 0 ' + (-d / 2) + 'px'; }
 joyzone.addEventListener('pointerdown', e => {
   if (IN.joy.on) return;
-  e.preventDefault(); setTouchMode();
+  e.preventDefault(); setTouchMode(); sizeJoy();
   const r = joyzone.getBoundingClientRect();
-  IN.joy.on = true; IN.joy.id = e.pointerId; IN.joy.ox = IN.joy.x = e.clientX; IN.joy.oy = IN.joy.y = e.clientY;
+  IN.joy.on = true; IN.joy.id = e.pointerId; IN.joy.ox = IN.joy.x = e.clientX; IN.joy.oy = IN.joy.y = e.clientY; IN.joy.zl = r.left; IN.joy.zt = r.top;
   try { joyzone.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   joy.style.left = (e.clientX - r.left) + 'px'; joy.style.top = (e.clientY - r.top) + 'px'; joy.classList.add('on');
 });
 joyzone.addEventListener('pointermove', e => {
   if (!IN.joy.on || e.pointerId !== IN.joy.id) return;
   IN.joy.x = e.clientX; IN.joy.y = e.clientY;
+  const R = joyR();
   let dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; const l = Math.hypot(dx, dy);
-  if (l > 56) { dx = dx / l * 56; dy = dy / l * 56; }
+  // the stick follows a thumb that slides past its edge, so coming back to centre is always a short move
+  if (l > R * 1.3) { const m = R * 1.3 / l; IN.joy.ox = IN.joy.x - dx * m; IN.joy.oy = IN.joy.y - dy * m; dx *= m; dy *= m; joy.style.left = (IN.joy.ox - IN.joy.zl) + 'px'; joy.style.top = (IN.joy.oy - IN.joy.zt) + 'px'; }
+  const l2 = Math.hypot(dx, dy);
+  if (l2 > R) { dx = dx / l2 * R; dy = dy / l2 * R; }
   knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
 });
 function endJoy(e) { if (e.pointerId !== IN.joy.id) return; IN.joy.on = false; IN.joy.id = null; knob.style.transform = ''; joy.classList.remove('on'); joy.style.left = ''; joy.style.top = ''; }
@@ -642,7 +650,7 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, nghiêng để rẽ'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, gạt ngang để rẽ (vẫn giữ ga), kéo xuống để phanh/lùi'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
     : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');

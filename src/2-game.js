@@ -20,7 +20,9 @@ const P = { x: 0, y: 0, a: 0, vx: 0, vy: 0, hp: 100, nitro: 1, boostOn: false, c
 const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 // graphics level: picked automatically from the GPU (3a-gl.js), or by the player in the pause menu.
 // It also sets how busy the streets are: a strong machine gets denser traffic and more people.
-const GFX = { pick: 'auto', auto: LOWEND ? 'low' : 'mid', level: 'mid', gpu: '' };
+// strong phones (big iPhone Pro Max class: 3x screen, 430+ px wide; or 8+ cores with 8+ GB) start at VỪA
+const PHONE_HI = LOWEND && (((window.devicePixelRatio || 1) >= 3 && /iPhone|iPad|Mac/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 428) || ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8));
+const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '' };
 const GFX_LV = {
   // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
   low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0, post: 0, msaa: 0, detail: 0, sharp: 0 },
@@ -271,7 +273,7 @@ function playerUpdate(dt) {
   if (G.over) { if (P.car) { P.car.throttle = 0; P.car.hb = true; P.car.hornOn = false; } return; }
   const v = P.car;
   if (v) {
-    if (c.joy) joyDrive3(v, c);
+    if (c.joy) joyDrive3(v, c, dt);
     else {
       // keys are on/off: ease the wheel in (about 0.2 s) and back to centre a little faster,
       // so the car does not twitch at speed
@@ -296,11 +298,20 @@ function playerUpdate(dt) {
   else playerFoot(dt, c);
   combatUpdate(dt, c);
 }
-// 3D: the stick steers left/right and pushes forward for gas, back for brake/reverse
-function joyDrive3(v, c) {
-  const sx = clamp(c.sjx / 44, -1, 1), sy = clamp(-c.sjy / 44, -1, 1);
-  v.steer = Math.abs(sx) < 0.1 ? 0 : sx * (0.55 + 0.45 * Math.abs(sx));
-  v.throttle = Math.abs(sy) < 0.14 ? 0 : sy;
+// 3D touch stick (tuned on a big phone held sideways):
+// - left/right steers: small dead zone, soft near the centre, full lock a bit before the edge,
+//   less lock at high speed, and the wheel eases toward the stick so a thumb twitch does not jerk the car
+// - gas anywhere in the top and side part of the circle (steering hard keeps the gas on);
+//   pull down to brake, then reverse
+function joyDrive3(v, c, dt) {
+  const R = c.jr || 56, sx = clamp(c.sjx / R, -1, 1), sy = clamp(-c.sjy / R, -1, 1), mag = Math.min(1, Math.hypot(sx, sy));
+  const ax = Math.max(0, Math.abs(sx) - 0.1) / 0.76;
+  let st = Math.sign(sx) * Math.min(1, ax * (0.4 + 0.6 * ax));
+  st *= 1 - 0.38 * clamp((Math.abs(v.vf || 0) - 140) / 360, 0, 1);
+  const k = (st === 0 || st * v.steer < 0 ? 11 : 7) * (dt || 1 / 60);
+  v.steer += clamp(st - v.steer, -k, k);
+  const push = Math.min(1, Math.max(0, mag - 0.15) / 0.6);
+  v.throttle = push === 0 ? 0 : sy < -0.42 * mag ? -push : push;
 }
 function joyDrive(v, jx, jy, mag, dt) {
   const vf = v.vf;
@@ -392,10 +403,10 @@ function queuePops(v, n, bang, delay) {
 function popFx(v, bx, by, ca, sa, big, see) {
   if (see) {
     const h = v.type === 'moto' ? 3.2 : 2.6;   // the pipe's height
-    for (let k = 0; k < (big ? 3 : 1); k++) addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.05, big ? 0.14 : 0.08), big ? rr(2, 3.2) : rr(1.2, 2), { h, vh: 3 });
-    // a spray of sparks flicking out of the pipe, backwards, fanning out and dropping to the road
-    for (let k = 0; k < (big ? 12 : 5); k++) { const an = v.a + Math.PI + rr(-0.45, 0.45), sp = rr(110, big ? 340 : 230); addPart('spark', bx, by, v.vx + Math.cos(an) * sp, v.vy + Math.sin(an) * sp, rr(0.12, big ? 0.32 : 0.22), 1, { h: h + rr(-0.3, 0.4), vh: rr(4, 30) }); }
-    if (big) addPart('glow', bx - ca * 3, by - sa * 3, v.vx * 0.5, v.vy * 0.5, 0.12, 26);
+    for (let k = 0; k < (big ? 4 : 2); k++) addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.06, big ? 0.16 : 0.1), big ? rr(2.4, 3.8) : rr(1.5, 2.4), { h, vh: 3 });
+    // big, bright sparks thrown out behind the pipe (sz = drawn size, shrinks as they cool)
+    for (let k = 0; k < (big ? 20 : 9); k++) { const an = v.a + Math.PI + rr(-0.5, 0.5), sp = rr(120, big ? 380 : 260); addPart('spark', bx, by, v.vx + Math.cos(an) * sp, v.vy + Math.sin(an) * sp, rr(0.2, big ? 0.5 : 0.36), 1, { h: h + rr(-0.3, 0.5), vh: rr(8, 42), sz: big ? rr(4.5, 7) : rr(3.5, 5.2) }); }
+    addPart('glow', bx - ca * 3, by - sa * 3, v.vx * 0.5, v.vy * 0.5, big ? 0.14 : 0.08, big ? 30 : 16);
   }
   if (big) sfxBackfire(bx, by); else sfxPop(bx, by);
   G.pops = (G.pops || 0) + 1;   // counted for the tests

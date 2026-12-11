@@ -122,6 +122,8 @@ button{font:inherit;color:inherit}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
 #bFire,#bWeap,#bTeam,#bJump{display:none}
 #touch.foot #bFire,#touch.foot #bWeap,#touch.foot #bTeam,#touch.foot #bJump{display:grid}
+/* big phones held sideways (6.7–6.9 inch): bigger buttons */
+@media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.14);transform-origin:right bottom}}
 #bFire.down{background:rgba(255,79,90,.9);border-color:#ff8a92;color:#fff}
 .touch #hint{bottom:calc(var(--gb) + 200px)}
 .touch #toast{bottom:auto;top:calc(var(--gt) + var(--mm) + 96px)}

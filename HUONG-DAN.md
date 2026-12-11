@@ -95,7 +95,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 | Nút | Tác dụng |
 | --- | --- |
-| **Cần lái** (kéo nửa trái màn hình) | Đẩy lên để chạy, nghiêng để rẽ |
+| **Cần lái** (đặt ngón cái ở đâu trên nửa trái màn hình thì cần hiện ở đó) | Đẩy lên để chạy, gạt sang ngang để rẽ (vẫn giữ ga), kéo xuống để phanh rồi lùi. Thả tay thì nhả ga và tay lái tự về giữa |
 | **Vuốt nửa phải màn hình** | Nhìn xung quanh |
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Game tự ngắm vào mục tiêu gần nhất. Vừa giữ vừa vuốt để xoay hướng bắn |
@@ -109,6 +109,12 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **Bản đồ nhỏ** (góc trên trái) | Chạm để mở bản đồ lớn |
 | **Nút máy ảnh** | Đổi góc nhìn (có cả góc nhìn thứ nhất) |
 | **Nút II** | Tạm dừng |
+
+**Mẹo lái trên điện thoại** (đã chỉnh cho máy màn hình lớn như iPhone 17 Pro Max cầm ngang):
+- Cần lái to hơn trên máy màn hình lớn, nên rẽ nhẹ được chính xác. Chạm nhẹ ở giữa không làm xe giật.
+- Tay lái bẻ dần theo ngón tay, và chạy càng nhanh thì bẻ càng ít, nên xe không bị lạng khi lỡ tay.
+- Ngón tay trượt ra ngoài vòng thì cần lái đi theo ngón tay, kéo về giữa chỉ cần một đoạn ngắn.
+- Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
 
 ## Kiếm tiền
 
@@ -321,7 +327,7 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 - Người bị hạ gục ngã xuống từ từ chứ không nằm ngay ra.
 - **Pô độ**: mọi xe anh lái (trừ xe buýt) đều có tiếng pô độ gầm dưới tiếng máy, to nhất ở xe thể thao và xe máy.
   - Pô **chỉ nổ khi nhả ga**, không nổ lúc đang đạp ga hay lên số.
-  - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ. Mỗi tiếng nổ phun lửa và **tia lửa lóe ra** từ ống xả, bắn ra sau rồi rơi xuống đường; tiếng lớn còn làm mặt đường sau xe sáng lóe lên (rõ nhất ban đêm). Xe thể thao, xe máy nổ nhiều nhất.
+  - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ. Mỗi tiếng nổ phun lửa và **chùm tia lửa to, sáng** lóe ra từ ống xả, bắn ra sau rồi rơi xuống đường; tiếng lớn còn làm mặt đường sau xe sáng lóe lên (rõ nhất ban đêm). Xe thể thao, xe máy nổ nhiều nhất.
   - **Lên xe**: máy rồ ga hai lần, mỗi lần ga hạ xuống thì pô nổ.
   - Đạp ga mạnh khi xe đang chậm thì ống xả phun khói.
   - Xe thể thao chạy ngoài phố thỉnh thoảng cũng nổ pô; anh nghe được tiếng gầm của 3 xe độ gần nhất, bên trái hay bên phải theo vị trí xe.
