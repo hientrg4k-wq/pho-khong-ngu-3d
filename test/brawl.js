@@ -96,7 +96,7 @@ const { openGame, checker } = require('./lib');
     const C = BRAWL.crews[0];
     // no more help for this one: let any convoy already on the way unload first
     C.waves = BRAWL_REINF_MAX;
-    for (let k = 0; k < 40 && BRAWL.cars.some(v => v.toArena && v.gangCar === C && v.riders.length); k++) step(60);
+    for (let k = 0; k < 40 && BRAWL.cars.some(v => v.gangCar === C && ((v.toArena && v.riders.length) || v.unq)); k++) step(60);
     let n = 0; for (const e of C.members) if (e.state !== 'down' && !e.gone && ++n > 6) hurtAlly(e, 9999, 1, 0);
     step(30);
     res.flee = { flag: C.flee, states: C.members.filter(e => e.state !== 'down' && !e.gone).map(e => e.inCar ? 'flee' : e.state) };

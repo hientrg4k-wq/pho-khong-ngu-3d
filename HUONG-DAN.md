@@ -47,6 +47,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **SHIFT** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
 | **H** | Bóp còi |
 | **R** | Đổi đài radio |
+| **O** | Bật / tắt **pô nổ** (cũng có trong menu P → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
 | **F**, **ENTER** hoặc **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |

@@ -109,6 +109,7 @@ const { openGame, checker } = require('./lib');
     $('pPops').click(); res.popsOff = !POPS.on && $('pPops').textContent.includes('TẮT') && localStorage.getItem('pkn-pops') === 'off';
     res.coastOff = coast();
     $('pPops').click(); res.popsOn = POPS.on && localStorage.getItem('pkn-pops') === 'on';
+    { const key = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o' })); key(); res.keyOff = !POPS.on; key(); res.keyOn = POPS.on; }
     // many kinds of backfire, picked at random: every pattern fires, and 30 lift-offs are not all alike
     { const pats = {}, kinds = {}; let allFire = true;
       for (const pat of POP_PATTERNS) { me.pops = []; queuePops(me, 4, true, 0.01, pat); const q = me.pops.slice(); if (!q.length || !q.some(p => p.big || p.kind === 'rapid')) allFire = false; for (const p of q) kinds[p.kind] = 1; }
@@ -130,7 +131,7 @@ const { openGame, checker } = require('./lib');
   c.check('nhiều kiểu nổ pô: 7 kiểu đều nổ, đủ loại tiếng, nhả ga 30 lần ra ít nhất 5 kiểu khác nhau', x.allFire && x.popKinds >= 8 && x.popPats >= 5, { kinds: x.popKinds, pats: x.popPats, all: x.allFire });
   c.check('đạp ga lên số: không nổ (chỉ nổ khi nhả ga)', x.revPops === 0, x.revPops);
   c.check('nhả ga: pô nổ ngắt quãng suốt lúc xe trôi, tới khi dừng hẳn thì thôi', x.coast.bursts >= 3 && x.coast.pops >= 10 && x.coast.late >= 3 && x.coast.afterStop <= 6, x.coast);
-  c.check('nút PÔ NỔ: tắt thì không nổ chút nào, bật lại được (có lưu)', x.popsOff && x.coastOff.pops === 0 && x.popsOn, { off: x.popsOff, on: x.popsOn, coast: x.coastOff });
+  c.check('nút PÔ NỔ và phím O: tắt thì không nổ chút nào, bật lại được (có lưu)', x.popsOff && x.coastOff.pops === 0 && x.popsOn && x.keyOff && x.keyOn, { off: x.popsOff, on: x.popsOn, key: [x.keyOff, x.keyOn], coast: x.coastOff });
   c.check('cướp xe của băng thì băng đó truy đuổi', x.hate, x);
   c.check('có tiếng gầm pô cho xe anh và 3 xe gần nhất', !x.audio || x.pipes, x);
   c.check('bắn trúng người: có giọt máu bắn ra và vệt máu dưới đất', r.blood >= 3 && r.splash >= 1, { blood: r.blood, splash: r.splash });
