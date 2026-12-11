@@ -504,7 +504,7 @@ function hudUpdate(dt) {
 /* ---------------- input ---------------- */
 // mouse: down = shooting, aim = right button held, drag = button held without a locked pointer
 // (moving turns the camera), pend = left button just pressed, not yet known to be a click or a drag
-const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
+const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, gas: false, rev: false, steerL: false, steerR: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
 // LOCK_OK turns off only when locking fails again and again on a direct click (a page that
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
@@ -522,6 +522,9 @@ function readControls() {
   const C = IN.codes;
   const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift') || C.has('AltLeft'), boost: k.has('shift') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: k.has('x') || (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
     lookL: !P.car && (k.has('q') || C.has('Numpad1')), lookR: !P.car && (k.has('e') || C.has('Numpad3')), leanF: C.has('Numpad8'), leanB: C.has('Numpad5'), leanL: C.has('Numpad4'), leanR: C.has('Numpad6') };
+  // touch driving: GA / PHANH pedals and the TRÁI / PHẢI pad (eased in playerUpdate like the keys)
+  if (IN.gas || IN.rev) c.thr = clamp(c.thr + (IN.gas ? 1 : 0) - (IN.rev ? 1 : 0), -1, 1);
+  if (IN.steerL || IN.steerR) { c.steer = clamp(c.steer + (IN.steerR ? 1 : 0) - (IN.steerL ? 1 : 0), -1, 1); c.tsteer = true; }
   if (IN.joy.on) { const dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; c.joy = true; c.jr = joyR(); c.jx = c.sjx = dx; c.jy = c.sjy = dy; c.mag = Math.min(1, Math.hypot(dx, dy) / c.jr); }
   // on foot, movement follows the camera: forward is where the camera looks
   if (!P.car) {
@@ -644,6 +647,19 @@ function holdBtn(el, on, off) {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
 holdBtn($('bBrake'), () => { IN.brake = true; }, () => { IN.brake = false; });
+holdBtn($('bGas'), () => { IN.gas = true; }, () => { IN.gas = false; });
+holdBtn($('bRev'), () => { IN.rev = true; }, () => { IN.rev = false; });
+// steering pad: the side under the thumb steers; sliding across switches side without lifting
+const steerPad = $('steer'), sL = $('sLeft'), sR = $('sRight'), ST = { id: null };
+function steerAt(x) {
+  const r = steerPad.getBoundingClientRect(), right = x > r.left + r.width / 2;
+  IN.steerR = right; IN.steerL = !right; sL.classList.toggle('down', !right); sR.classList.toggle('down', right);
+}
+function steerEnd(e) { if (e.pointerId !== ST.id) return; ST.id = null; IN.steerL = IN.steerR = false; sL.classList.remove('down'); sR.classList.remove('down'); }
+steerPad.addEventListener('pointerdown', e => { if (ST.id !== null) return; e.preventDefault(); setTouchMode(); ST.id = e.pointerId; try { steerPad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } steerAt(e.clientX); });
+steerPad.addEventListener('pointermove', e => { if (e.pointerId === ST.id) steerAt(e.clientX); });
+steerPad.addEventListener('pointerup', steerEnd); steerPad.addEventListener('pointercancel', steerEnd); steerPad.addEventListener('lostpointercapture', steerEnd);
+steerPad.addEventListener('contextmenu', e => e.preventDefault());
 holdBtn($('bNitro'), () => { IN.nitro = true; }, () => { IN.nitro = false; });
 holdBtn($('bHorn'), () => { IN.horn = true; }, () => { IN.horn = false; });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
@@ -651,6 +667,31 @@ holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });
 holdBtn($('bFire'), () => { IN.fire = true; }, () => { IN.fire = false; });
 $('camBtn').addEventListener('click', () => { cycleCamera(); });
+/* ---------------- full screen ---------------- */
+// the browser full-screen mode (hides the address bar and the system bars); on phones it also tries to
+// lock the screen sideways. Some browsers (Safari on iPhone) and some embedded pages do not allow it.
+const FS = { warned: false };
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function fsLabel() { const on = !!fsEl(); $('pFull').textContent = 'TOÀN MÀN HÌNH: ' + (on ? 'BẬT' : 'TẮT'); $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+function fsFail() { if (FS.warned) return; FS.warned = true; toast('Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
+function fsEnter(quiet) {
+  const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rq || !fsOk()) { if (!quiet) fsFail(); return; }
+  try {
+    const p = rq.call(el, { navigationUI: 'hide' });
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* not allowed */ } };
+    if (p && p.then) p.then(lock, () => { if (!quiet) fsFail(); }); else lock();
+  } catch (e) { if (!quiet) fsFail(); }
+}
+function fsExit() { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } }
+function fsToggle() { if (fsEl()) fsExit(); else fsEnter(false); }
+$('fsBtn').hidden = !fsOk();
+$('fsBtn').addEventListener('click', fsToggle);
+$('pFull').addEventListener('click', () => { sfxClick(); fsToggle(); });
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { fsLabel(); setTimeout(resize, 60); });
+fsLabel();
+$('rotOk').addEventListener('click', () => document.body.classList.add('rotok'));
 // touch: drag on the right half of the screen to turn the camera
 const lookzone = $('lookzone');
 lookzone.addEventListener('pointerdown', e => { if (IN.look.id !== null) return; e.preventDefault(); setTouchMode(); IN.look.id = e.pointerId; IN.look.x = e.clientX; IN.look.y = e.clientY; try { lookzone.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
@@ -679,7 +720,7 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, gạt ngang để rẽ (vẫn giữ ga), kéo xuống để phanh/lùi'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
     : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
@@ -730,6 +771,8 @@ function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true
 function startGame(fresh, mode) {
   if (!R3.ready) return;
   audioInit();
+  // phones and tablets: go full screen on the tap that starts the game (it needs a tap to be allowed)
+  if ((IN.touch || LOWEND) && !fsEl()) fsEnter(true);
   const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
   G.mode = null; document.body.classList.remove('zmode');

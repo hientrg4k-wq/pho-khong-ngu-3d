@@ -108,15 +108,39 @@ button{font:inherit;color:inherit}
 #joy{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:1.5px solid rgba(255,255,255,.24);background:radial-gradient(circle,rgba(255,255,255,.07),rgba(255,255,255,.02) 62%,rgba(255,255,255,0) 63%);left:calc(var(--gl) + 76px);top:calc(100% - var(--gb) - 86px);opacity:.55;transition:opacity .2s}
 #joy.on{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,178,62,.88);box-shadow:0 0 0 5px rgba(255,178,62,.18)}
-#btns{position:absolute;right:var(--gr);bottom:var(--gb);width:200px;height:200px;pointer-events:none}
+#btns{position:absolute;right:var(--gr);bottom:var(--gb);width:270px;height:230px;pointer-events:none}
 .tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.26);background:rgba(10,12,24,.58);display:grid;place-items:center;align-content:center;gap:2px;color:var(--text);font:400 10px/1 var(--font-sign);letter-spacing:.06em;padding:0;cursor:pointer}
 .tb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tb.down{background:rgba(255,178,62,.88);color:var(--amber-ink);border-color:var(--amber)}
-#bBrake{width:84px;height:84px;right:0;bottom:8px}
+/* driving (not .foot): pedals on the right, GA tall at the edge, PHANH beside it; DRIFT and NITRO
+   just above them so the right thumb rolls onto them; XE, CÒI, ĐÀI further in. Steering pad on the left */
+#bGas{width:88px;height:136px;right:0;bottom:0;border-radius:26px;background:rgba(40,160,90,.5);border-color:rgba(150,255,190,.45)}
+#bGas.down{background:rgba(70,220,120,.92);border-color:#b8ffd0;color:#062614}
+#bRev{width:88px;height:96px;right:100px;bottom:0;border-radius:24px;background:rgba(170,40,50,.5);border-color:rgba(255,150,160,.45)}
+#bRev.down{background:rgba(255,79,90,.92);border-color:#ff8a92;color:#fff}
+.tb.pedal{font-size:12px}.tb.pedal svg{width:28px;height:28px}
+#bBrake{width:72px;height:72px;right:108px;bottom:108px}
+#bNitro{width:72px;height:72px;right:8px;bottom:148px}
 #bAct{width:70px;height:70px;right:96px;bottom:0}
-#bHorn{width:56px;height:56px;right:22px;bottom:106px}
-#bRadio{width:46px;height:46px;right:100px;bottom:90px}
-#bNitro{width:56px;height:56px;right:98px;bottom:146px}
+#touch:not(.foot) #bAct{width:60px;height:60px;right:200px;bottom:0}
+#bHorn{width:54px;height:54px;right:203px;bottom:72px}
+#bRadio{width:46px;height:46px;right:207px;bottom:138px}
+#bGas,#bRev,#steer{display:none}
+#touch:not(.foot) #bGas,#touch:not(.foot) #bRev{display:grid}
+#touch:not(.foot) #steer{display:flex}
+#touch:not(.foot) #joyzone{display:none}
+#steer{position:absolute;left:var(--gl);bottom:var(--gb);width:236px;height:108px;gap:8px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#steer .half{flex:1;border-radius:26px;border:1.5px solid rgba(255,255,255,.26);background:rgba(10,12,24,.58);display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text);font:400 11px/1 var(--font-sign);letter-spacing:.06em}
+#steer svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#steer .half.down{background:rgba(255,178,62,.88);color:var(--amber-ink);border-color:var(--amber)}
+#rotate{display:none;position:fixed;inset:0;z-index:90;background:rgba(6,8,16,.94);color:var(--text);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#rotate svg{width:84px;height:84px;fill:none;stroke:var(--amber);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2.2s ease-in-out infinite}
+#rotate b{font:400 20px/1.1 var(--font-sign);letter-spacing:.06em}
+#rotate span{max-width:300px;color:#e2ddd0;line-height:1.4}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){body.touch:not(.rotok) #rotate{display:flex}}
+/* narrow (phone held upright after VẪN CHƠI DỌC): smaller pad and pedals so they do not overlap */
+@media (max-width:560px){#steer{width:168px;height:92px}#btns{transform:scale(.8);transform-origin:right bottom}}
 #bNitro.down{background:rgba(95,190,255,.9);border-color:#bfe2ff;color:#06182c}
 #bAct.pulse{animation:pulse 1s ease-in-out infinite;border-color:var(--amber);color:var(--amber)}
 @keyframes pulse{50%{box-shadow:0 0 0 9px rgba(255,178,62,.22)}}
@@ -129,7 +153,7 @@ button{font:inherit;color:inherit}
 #bFire,#bWeap,#bTeam,#bJump{display:none}
 #touch.foot #bFire,#touch.foot #bWeap,#touch.foot #bTeam,#touch.foot #bJump{display:grid}
 /* big phones held sideways (6.7–6.9 inch): bigger buttons */
-@media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.14);transform-origin:right bottom}}
+@media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.1);transform-origin:right bottom}#steer{transform:scale(1.1);transform-origin:left bottom}}
 #bFire.down{background:rgba(255,79,90,.9);border-color:#ff8a92;color:#fff}
 .touch #hint{bottom:calc(var(--gb) + 200px)}
 .touch #toast{bottom:auto;top:calc(var(--gt) + var(--mm) + 96px)}
@@ -295,6 +319,7 @@ body:not(.zmode) #bBar{display:none}
       <button class="iconbtn pill" id="onPill" hidden>ONLINE · 1</button>
       <span id="clock">21:00</span>
       <button class="iconbtn" id="camBtn" aria-label="Đổi góc nhìn"><svg viewBox="0 0 16 16"><path d="M2 5.2h2.4l1.2-1.8h4.8l1.2 1.8H14v7.6H2z"/><circle cx="8" cy="8.8" r="2.3" fill="#10131f"/></svg></button>
+      <button class="iconbtn" id="fsBtn" aria-label="Toàn màn hình" hidden><svg viewBox="0 0 16 16"><path d="M2 6V2h4v1.6H3.6V6zM10 2h4v4h-1.6V3.6H10zM14 10v4h-4v-1.6h2.4V10zM6 14H2v-4h1.6v2.4H6z"/></svg></button>
       <button class="iconbtn" id="pauseBtn" aria-label="Tạm dừng"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg></button>
     </div>
   </div>
@@ -305,9 +330,21 @@ body:not(.zmode) #bBar{display:none}
   <div id="big" hidden><div id="bigT"></div><div id="bigS"></div></div>
 </div>
 
+<div id="rotate" aria-live="polite">
+  <svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M50 40a18 18 0 0 1-18 18M46 54l-14 4 4-13"/></svg>
+  <b>XOAY NGANG ĐIỆN THOẠI</b>
+  <span>Game được làm cho màn hình ngang: nhìn rộng hơn, hai tay bấm thoải mái.</span>
+  <button class="btn ghost" id="rotOk">VẪN CHƠI DỌC</button>
+</div>
+
 <div id="touch" hidden>
   <div id="lookzone" aria-hidden="true"></div>
   <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
+  <!-- driving: left thumb steers on this pad (slide between the halves), right thumb on the pedals -->
+  <div id="steer" aria-label="Rẽ trái, rẽ phải">
+    <div class="half" id="sLeft"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg><span>TRÁI</span></div>
+    <div class="half" id="sRight"><span>PHẢI</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></div>
+  </div>
   <div id="emoteMenu" hidden></div>
   <div id="btns">
     <button class="tb" id="bTalk" aria-label="Nói nhanh" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v10H10l-4.5 4v-4H4z"/></svg>NÓI</button>
@@ -320,6 +357,8 @@ body:not(.zmode) #bBar{display:none}
     <button class="tb" id="bTeam" aria-label="Rủ làm đồng đội hoặc ra lệnh cho đội"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19c.6-3.4 2.7-5 5.5-5s4.9 1.6 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.6 1.3 4 4"/></svg>ĐỘI</button>
     <button class="tb" id="bFire" aria-label="Tấn công"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg><span id="fireL">ĐẤM</span></button>
     <button class="tb" id="bNitro" aria-label="Nitro"><svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 8-11h-6z"/></svg>NITRO</button>
+    <button class="tb pedal" id="bRev" aria-label="Phanh, lùi"><svg viewBox="0 0 24 24"><rect x="5" y="9" width="14" height="6" rx="1.5"/></svg>PHANH</button>
+    <button class="tb pedal" id="bGas" aria-label="Ga"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/><path d="M6 20l6-6 6 6"/></svg>GA</button>
     <button class="tb" id="bBrake" aria-label="Phanh tay"><svg viewBox="0 0 24 24"><path d="M4 19c5 0 6-4 8-7s4-6 8-6"/><path d="M16.5 3.6 20 6l-2.6 3.3"/><path d="M3 22h3.5M9 22h3"/></svg>DRIFT</button>
   </div>
 </div>
@@ -384,6 +423,7 @@ body:not(.zmode) #bBar{display:none}
     <button class="btn ghost" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
     <button class="btn" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
+    <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
     <button class="btn ghost" id="pGfx">ĐỒ HỌA: TỰ ĐỘNG</button>
@@ -2775,8 +2815,10 @@ function playerUpdate(dt) {
       // keys are on/off: ease the wheel in (about 0.2 s) and back to centre a little faster,
       // so the car does not twitch at speed
       v.throttle = c.thr;
-      const k = (c.steer === 0 || c.steer * v.steer < 0 ? 9 : 5.5) * dt;
-      v.steer += clamp(c.steer - v.steer, -k, k);
+      // the touch pad: a little less lock at speed, so holding TRÁI/PHẢI does not throw the car around
+      const want = c.tsteer ? c.steer * (1 - 0.35 * clamp((Math.abs(v.vf) - 140) / 360, 0, 1)) : c.steer;
+      const k = (want === 0 || want * v.steer < 0 ? 9 : 5.5) * dt;
+      v.steer += clamp(want - v.steer, -k, k);
     }
     v.hb = c.hb; v.hornOn = c.horn;
     if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) { v.throttle = 0; v.hb = true; }
@@ -11843,7 +11885,7 @@ function hudUpdate(dt) {
 /* ---------------- input ---------------- */
 // mouse: down = shooting, aim = right button held, drag = button held without a locked pointer
 // (moving turns the camera), pend = left button just pressed, not yet known to be a click or a drag
-const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
+const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 0, oy: 0, x: 0, y: 0 }, look: { id: null, x: 0, y: 0 }, brake: false, horn: false, nitro: false, gas: false, rev: false, steerL: false, steerR: false, touch: false, fire: false, mouse: { x: 0, y: 0, t: 0, down: false, aim: false, drag: false, pend: false, tap: false, tapT: 0, lx: 0, ly: 0, sx: 0, sy: 0 } };
 // LOCK_OK turns off only when locking fails again and again on a direct click (a page that
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
@@ -11861,6 +11903,9 @@ function readControls() {
   const C = IN.codes;
   const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, sprint: k.has('shift') || C.has('AltLeft'), boost: k.has('shift') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: k.has('x') || (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
     lookL: !P.car && (k.has('q') || C.has('Numpad1')), lookR: !P.car && (k.has('e') || C.has('Numpad3')), leanF: C.has('Numpad8'), leanB: C.has('Numpad5'), leanL: C.has('Numpad4'), leanR: C.has('Numpad6') };
+  // touch driving: GA / PHANH pedals and the TRÁI / PHẢI pad (eased in playerUpdate like the keys)
+  if (IN.gas || IN.rev) c.thr = clamp(c.thr + (IN.gas ? 1 : 0) - (IN.rev ? 1 : 0), -1, 1);
+  if (IN.steerL || IN.steerR) { c.steer = clamp(c.steer + (IN.steerR ? 1 : 0) - (IN.steerL ? 1 : 0), -1, 1); c.tsteer = true; }
   if (IN.joy.on) { const dx = IN.joy.x - IN.joy.ox, dy = IN.joy.y - IN.joy.oy; c.joy = true; c.jr = joyR(); c.jx = c.sjx = dx; c.jy = c.sjy = dy; c.mag = Math.min(1, Math.hypot(dx, dy) / c.jr); }
   // on foot, movement follows the camera: forward is where the camera looks
   if (!P.car) {
@@ -11983,6 +12028,19 @@ function holdBtn(el, on, off) {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
 holdBtn($('bBrake'), () => { IN.brake = true; }, () => { IN.brake = false; });
+holdBtn($('bGas'), () => { IN.gas = true; }, () => { IN.gas = false; });
+holdBtn($('bRev'), () => { IN.rev = true; }, () => { IN.rev = false; });
+// steering pad: the side under the thumb steers; sliding across switches side without lifting
+const steerPad = $('steer'), sL = $('sLeft'), sR = $('sRight'), ST = { id: null };
+function steerAt(x) {
+  const r = steerPad.getBoundingClientRect(), right = x > r.left + r.width / 2;
+  IN.steerR = right; IN.steerL = !right; sL.classList.toggle('down', !right); sR.classList.toggle('down', right);
+}
+function steerEnd(e) { if (e.pointerId !== ST.id) return; ST.id = null; IN.steerL = IN.steerR = false; sL.classList.remove('down'); sR.classList.remove('down'); }
+steerPad.addEventListener('pointerdown', e => { if (ST.id !== null) return; e.preventDefault(); setTouchMode(); ST.id = e.pointerId; try { steerPad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } steerAt(e.clientX); });
+steerPad.addEventListener('pointermove', e => { if (e.pointerId === ST.id) steerAt(e.clientX); });
+steerPad.addEventListener('pointerup', steerEnd); steerPad.addEventListener('pointercancel', steerEnd); steerPad.addEventListener('lostpointercapture', steerEnd);
+steerPad.addEventListener('contextmenu', e => e.preventDefault());
 holdBtn($('bNitro'), () => { IN.nitro = true; }, () => { IN.nitro = false; });
 holdBtn($('bHorn'), () => { IN.horn = true; }, () => { IN.horn = false; });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
@@ -11990,6 +12048,31 @@ holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });
 holdBtn($('bFire'), () => { IN.fire = true; }, () => { IN.fire = false; });
 $('camBtn').addEventListener('click', () => { cycleCamera(); });
+/* ---------------- full screen ---------------- */
+// the browser full-screen mode (hides the address bar and the system bars); on phones it also tries to
+// lock the screen sideways. Some browsers (Safari on iPhone) and some embedded pages do not allow it.
+const FS = { warned: false };
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function fsLabel() { const on = !!fsEl(); $('pFull').textContent = 'TOÀN MÀN HÌNH: ' + (on ? 'BẬT' : 'TẮT'); $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+function fsFail() { if (FS.warned) return; FS.warned = true; toast('Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
+function fsEnter(quiet) {
+  const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rq || !fsOk()) { if (!quiet) fsFail(); return; }
+  try {
+    const p = rq.call(el, { navigationUI: 'hide' });
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => {}); } catch (e) { /* not allowed */ } };
+    if (p && p.then) p.then(lock, () => { if (!quiet) fsFail(); }); else lock();
+  } catch (e) { if (!quiet) fsFail(); }
+}
+function fsExit() { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } }
+function fsToggle() { if (fsEl()) fsExit(); else fsEnter(false); }
+$('fsBtn').hidden = !fsOk();
+$('fsBtn').addEventListener('click', fsToggle);
+$('pFull').addEventListener('click', () => { sfxClick(); fsToggle(); });
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { fsLabel(); setTimeout(resize, 60); });
+fsLabel();
+$('rotOk').addEventListener('click', () => document.body.classList.add('rotok'));
 // touch: drag on the right half of the screen to turn the camera
 const lookzone = $('lookzone');
 lookzone.addEventListener('pointerdown', e => { if (IN.look.id !== null) return; e.preventDefault(); setTouchMode(); IN.look.id = e.pointerId; IN.look.x = e.clientX; IN.look.y = e.clientY; try { lookzone.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
@@ -12018,7 +12101,7 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN LÁI', 'Kéo bên trái màn hình: đẩy lên để chạy, gạt ngang để rẽ (vẫn giữ ga), kéo xuống để phanh/lùi'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
     : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
@@ -12069,6 +12152,8 @@ function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true
 function startGame(fresh, mode) {
   if (!R3.ready) return;
   audioInit();
+  // phones and tablets: go full screen on the tap that starts the game (it needs a tap to be allowed)
+  if ((IN.touch || LOWEND) && !fsEl()) fsEnter(true);
   const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
   G.mode = null; document.body.classList.remove('zmode');

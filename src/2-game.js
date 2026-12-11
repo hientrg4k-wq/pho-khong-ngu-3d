@@ -278,8 +278,10 @@ function playerUpdate(dt) {
       // keys are on/off: ease the wheel in (about 0.2 s) and back to centre a little faster,
       // so the car does not twitch at speed
       v.throttle = c.thr;
-      const k = (c.steer === 0 || c.steer * v.steer < 0 ? 9 : 5.5) * dt;
-      v.steer += clamp(c.steer - v.steer, -k, k);
+      // the touch pad: a little less lock at speed, so holding TRÁI/PHẢI does not throw the car around
+      const want = c.tsteer ? c.steer * (1 - 0.35 * clamp((Math.abs(v.vf) - 140) / 360, 0, 1)) : c.steer;
+      const k = (want === 0 || want * v.steer < 0 ? 9 : 5.5) * dt;
+      v.steer += clamp(want - v.steer, -k, k);
     }
     v.hb = c.hb; v.hornOn = c.horn;
     if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) { v.throttle = 0; v.hb = true; }

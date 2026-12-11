@@ -95,7 +95,10 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 | Nút | Tác dụng |
 | --- | --- |
-| **Cần lái** (đặt ngón cái ở đâu trên nửa trái màn hình thì cần hiện ở đó) | Đẩy lên để chạy, gạt sang ngang để rẽ (vẫn giữ ga), kéo xuống để phanh rồi lùi. Thả tay thì nhả ga và tay lái tự về giữa |
+| **Cần đi bộ** (đặt ngón cái ở đâu trên nửa trái màn hình thì cần hiện ở đó) | Đi bộ, chạy |
+| **TRÁI · PHẢI** (tấm lái góc dưới bên trái, chỉ hiện khi lái xe) | Giữ bên trái để rẽ trái, bên phải để rẽ phải. Trượt ngón qua lại để đổi hướng, không cần nhấc tay. Thả tay thì tay lái tự về giữa |
+| **GA** (nút xanh cao ở góc dưới bên phải, khi lái xe) | Giữ để chạy |
+| **PHANH** (nút đỏ cạnh GA) | Giữ để phanh; xe dừng rồi mà vẫn giữ thì lùi |
 | **Vuốt nửa phải màn hình** | Nhìn xung quanh |
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Game tự ngắm vào mục tiêu gần nhất. Vừa giữ vừa vuốt để xoay hướng bắn |
@@ -108,12 +111,14 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **CÒI**, **ĐÀI** | Bóp còi, đổi đài radio |
 | **Bản đồ nhỏ** (góc trên trái) | Chạm để mở bản đồ lớn |
 | **Nút máy ảnh** | Đổi góc nhìn (có cả góc nhìn thứ nhất) |
+| **Nút ⛶** (cạnh nút máy ảnh) | Bật/tắt toàn màn hình. Trong menu tạm dừng cũng có nút **TOÀN MÀN HÌNH** |
 | **Nút II** | Tạm dừng |
 
-**Mẹo lái trên điện thoại** (đã chỉnh cho máy màn hình lớn như iPhone 17 Pro Max cầm ngang):
-- Cần lái to hơn trên máy màn hình lớn, nên rẽ nhẹ được chính xác. Chạm nhẹ ở giữa không làm xe giật.
-- Tay lái bẻ dần theo ngón tay, và chạy càng nhanh thì bẻ càng ít, nên xe không bị lạng khi lỡ tay.
-- Ngón tay trượt ra ngoài vòng thì cần lái đi theo ngón tay, kéo về giữa chỉ cần một đoạn ngắn.
+**Mẹo chơi trên điện thoại** (đã chỉnh cho máy màn hình lớn như iPhone 17 Pro Max cầm ngang):
+- **Cầm ngang máy.** Cầm dọc thì game hiện lời nhắc xoay ngang; muốn vẫn chơi dọc thì bấm **VẪN CHƠI DỌC**.
+- **Toàn màn hình** tự bật khi bấm **CHƠI** (ẩn thanh địa chỉ, trên Android còn tự khóa màn hình ngang). Safari trên iPhone và một số trang nhúng không cho toàn màn hình: khi đó nút ⛶ không hiện, game báo một dòng và vẫn chơi bình thường.
+- **Lái xe hai tay:** ngón cái trái giữ tấm **TRÁI · PHẢI**, ngón cái phải giữ **GA** hoặc **PHANH**. **DRIFT** và **NITRO** nằm ngay trên GA, ngón phải lăn lên là bấm được. **XE**, **CÒI**, **ĐÀI** ở phía trong.
+- Tay lái bẻ dần chứ không giật, và chạy càng nhanh thì bẻ càng ít, nên giữ lâu cũng không văng xe.
 - Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
 
 ## Kiếm tiền

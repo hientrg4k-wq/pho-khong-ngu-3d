@@ -102,15 +102,39 @@ button{font:inherit;color:inherit}
 #joy{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:1.5px solid rgba(255,255,255,.24);background:radial-gradient(circle,rgba(255,255,255,.07),rgba(255,255,255,.02) 62%,rgba(255,255,255,0) 63%);left:calc(var(--gl) + 76px);top:calc(100% - var(--gb) - 86px);opacity:.55;transition:opacity .2s}
 #joy.on{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,178,62,.88);box-shadow:0 0 0 5px rgba(255,178,62,.18)}
-#btns{position:absolute;right:var(--gr);bottom:var(--gb);width:200px;height:200px;pointer-events:none}
+#btns{position:absolute;right:var(--gr);bottom:var(--gb);width:270px;height:230px;pointer-events:none}
 .tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:1.5px solid rgba(255,255,255,.26);background:rgba(10,12,24,.58);display:grid;place-items:center;align-content:center;gap:2px;color:var(--text);font:400 10px/1 var(--font-sign);letter-spacing:.06em;padding:0;cursor:pointer}
 .tb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tb.down{background:rgba(255,178,62,.88);color:var(--amber-ink);border-color:var(--amber)}
-#bBrake{width:84px;height:84px;right:0;bottom:8px}
+/* driving (not .foot): pedals on the right, GA tall at the edge, PHANH beside it; DRIFT and NITRO
+   just above them so the right thumb rolls onto them; XE, CÒI, ĐÀI further in. Steering pad on the left */
+#bGas{width:88px;height:136px;right:0;bottom:0;border-radius:26px;background:rgba(40,160,90,.5);border-color:rgba(150,255,190,.45)}
+#bGas.down{background:rgba(70,220,120,.92);border-color:#b8ffd0;color:#062614}
+#bRev{width:88px;height:96px;right:100px;bottom:0;border-radius:24px;background:rgba(170,40,50,.5);border-color:rgba(255,150,160,.45)}
+#bRev.down{background:rgba(255,79,90,.92);border-color:#ff8a92;color:#fff}
+.tb.pedal{font-size:12px}.tb.pedal svg{width:28px;height:28px}
+#bBrake{width:72px;height:72px;right:108px;bottom:108px}
+#bNitro{width:72px;height:72px;right:8px;bottom:148px}
 #bAct{width:70px;height:70px;right:96px;bottom:0}
-#bHorn{width:56px;height:56px;right:22px;bottom:106px}
-#bRadio{width:46px;height:46px;right:100px;bottom:90px}
-#bNitro{width:56px;height:56px;right:98px;bottom:146px}
+#touch:not(.foot) #bAct{width:60px;height:60px;right:200px;bottom:0}
+#bHorn{width:54px;height:54px;right:203px;bottom:72px}
+#bRadio{width:46px;height:46px;right:207px;bottom:138px}
+#bGas,#bRev,#steer{display:none}
+#touch:not(.foot) #bGas,#touch:not(.foot) #bRev{display:grid}
+#touch:not(.foot) #steer{display:flex}
+#touch:not(.foot) #joyzone{display:none}
+#steer{position:absolute;left:var(--gl);bottom:var(--gb);width:236px;height:108px;gap:8px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#steer .half{flex:1;border-radius:26px;border:1.5px solid rgba(255,255,255,.26);background:rgba(10,12,24,.58);display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text);font:400 11px/1 var(--font-sign);letter-spacing:.06em}
+#steer svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#steer .half.down{background:rgba(255,178,62,.88);color:var(--amber-ink);border-color:var(--amber)}
+#rotate{display:none;position:fixed;inset:0;z-index:90;background:rgba(6,8,16,.94);color:var(--text);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#rotate svg{width:84px;height:84px;fill:none;stroke:var(--amber);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2.2s ease-in-out infinite}
+#rotate b{font:400 20px/1.1 var(--font-sign);letter-spacing:.06em}
+#rotate span{max-width:300px;color:#e2ddd0;line-height:1.4}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){body.touch:not(.rotok) #rotate{display:flex}}
+/* narrow (phone held upright after VẪN CHƠI DỌC): smaller pad and pedals so they do not overlap */
+@media (max-width:560px){#steer{width:168px;height:92px}#btns{transform:scale(.8);transform-origin:right bottom}}
 #bNitro.down{background:rgba(95,190,255,.9);border-color:#bfe2ff;color:#06182c}
 #bAct.pulse{animation:pulse 1s ease-in-out infinite;border-color:var(--amber);color:var(--amber)}
 @keyframes pulse{50%{box-shadow:0 0 0 9px rgba(255,178,62,.22)}}
@@ -123,7 +147,7 @@ button{font:inherit;color:inherit}
 #bFire,#bWeap,#bTeam,#bJump{display:none}
 #touch.foot #bFire,#touch.foot #bWeap,#touch.foot #bTeam,#touch.foot #bJump{display:grid}
 /* big phones held sideways (6.7–6.9 inch): bigger buttons */
-@media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.14);transform-origin:right bottom}}
+@media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.1);transform-origin:right bottom}#steer{transform:scale(1.1);transform-origin:left bottom}}
 #bFire.down{background:rgba(255,79,90,.9);border-color:#ff8a92;color:#fff}
 .touch #hint{bottom:calc(var(--gb) + 200px)}
 .touch #toast{bottom:auto;top:calc(var(--gt) + var(--mm) + 96px)}
