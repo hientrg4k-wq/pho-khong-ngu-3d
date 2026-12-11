@@ -276,7 +276,7 @@ function gangRayTargets(owner, test) {
   if (owner === 'gang') for (const list of [mates, soldiers]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0)) test('ally', e, e.x, e.y, 7);
   // the base by day: the guards shoot the intruder's team, and can be shot back
   if (owner === 'army') for (const e of mates) if (e.state !== 'down' && !e.inCar) test('ally', e, e.x, e.y, 7);
-  if (ARMY.hostile && (owner === 'player' || owner === 'mate')) for (const e of soldiers) if (e.post && !e.riot && e.state !== 'down') test('ally', e, e.x, e.y, 7);
+  if (ARMY.hostile && (owner === 'player' || owner === 'mate')) for (const e of soldiers) if (e.post && !e.riot && !e.nestSq && e.state !== 'down') test('ally', e, e.x, e.y, 7);
 }
 function gangHurt(e, dmg, dx, dy, owner) {
   const was = e.state;

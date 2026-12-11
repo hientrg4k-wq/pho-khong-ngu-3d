@@ -96,11 +96,11 @@ function nestUpdate(dt) {
   if (!active || NEST.sealT > 0) return;
   NEST.spawnT = (NEST.spawnT || 0) - dt;
   if (NEST.spawnT > 0) return;
-  NEST.spawnT = BLAST.on ? 0.9 : 1.6;
-  const C = NEST.cave;
+  const C = NEST.cave, rush = BLAST.on && dist(P.x, P.y, C.x, C.y) < 500;
+  NEST.spawnT = rush ? 0.9 : 1.6;
   if (!KING.e && KING.backT <= 0) { const z = spawnKing(C.x, C.y - 34); z.nest = true; z.roam = true; z.a = -Math.PI / 2; return; }
   let n = 0; for (const z of zombies) if (z.nest && z.state !== 'dead') n++;
-  if (n >= NEST_N() + (BLAST.on ? 8 : 0)) return;
+  if (n >= NEST_N() + (rush ? 8 : 0)) return;
   // crawling out of the cave
   const kind = Math.random() < 0.25 ? 'runner' : Math.random() < 0.08 ? 'tank' : 'walker';
   const z = spawnZombie(C.x + rr(-14, 14), C.y - rr(8, 20), kind);
@@ -340,6 +340,7 @@ function blastStart() {
   if (!blastCanStart()) return false;
   Object.assign(BLAST, { on: true, stage: 'plant', fuseT: 0, pts: blastPoints(), tickT: 0 });
   BLAST.runs++;
+  squadJoin();
   bigMsg('PHÁ HANG XÁC SỐNG', 'Đặt 3 khối thuốc nổ ở cửa hang Núi Xác Sống, xong thì chạy thật xa!', 'zom', 4.5);
   sfxPickup();
   return true;
@@ -347,12 +348,14 @@ function blastStart() {
 function blastEnd(kind) {
   if (!BLAST.on) return;
   BLAST.on = false; BLAST.stage = '';
+  squadHome(false);
   if (kind === 'fail') toast('Nhiệm vụ phá hang thất bại · thùng thuốc nổ vẫn ở trạm gác', 3.5);
   else if (kind === 'quit') toast('Đã bỏ dở nhiệm vụ phá hang', 3);
 }
 function blastBoom() {
   const C = NEST.cave;
   BLAST.on = false; BLAST.stage = '';
+  squadHome(true);
   for (const p of BLAST.pts) blastAt(p.x, p.y, null);
   blastAt(C.x, C.y + 8, null);
   camShake(22);
@@ -371,6 +374,7 @@ function blastBoom() {
 }
 function blastUpdate(dt) {
   const C = NEST.cave;
+  squadUpdate(dt);
   if (NEST.sealT > 0) {
     NEST.sealT -= dt;
     if (NEST.sealT <= 0) { NEST.sealT = 0; if (dist(P.x, P.y, NEST.x, NEST.y) < 2500) toast('Zombie đã đào thông hang Núi Xác Sống!', 3); }
@@ -402,7 +406,7 @@ function blastUpdate(dt) {
         best.done = true; sfxBeep(true);
         const n = BLAST.pts.filter(p => p.done).length;
         if (n < BLAST.pts.length) toast('Đã đặt khối thuốc nổ ' + n + '/' + BLAST.pts.length, 2);
-        else { BLAST.stage = 'fuse'; BLAST.fuseT = BLAST_FUSE; BLAST.tickT = 0; bigMsg('ĐẶT XONG! CHẠY ĐI!', 'Thuốc nổ sẽ nổ sau ' + BLAST_FUSE + ' giây', 'zom', 2.5); }
+        else { BLAST.stage = 'fuse'; BLAST.fuseT = BLAST_FUSE; BLAST.tickT = 0; squadFallBack(); bigMsg('ĐẶT XONG! CHẠY ĐI!', 'Thuốc nổ sẽ nổ sau ' + BLAST_FUSE + ' giây', 'zom', 2.5); }
       }
     }
   } else if (BLAST.stage === 'fuse') {
@@ -443,6 +447,8 @@ function drawBlast3() {
 // 2D: the crate's name, the countdown over the cave
 function drawBlastTags(c) {
   const K = BLAST_CRATE;
+  // the squad's order over its first man in sight
+  if (BLAST.on) { const e = squadAlive().find(s => inView(s.x, s.y, 20)); if (e) { const p = project(e.x, 27, e.y, _pp); if (p && p.w < 1300) tagPill('TỔ LÍNH · ' + (BLAST.stage === 'fuse' ? 'RÚT LUI' : SQ_CMDS[SQUAD.cmd].name), p.x, p.y - 34, '#c9f08a', false); } }
   if (!BLAST.on && !(NEST.sealT > 0) && inView(K.x, K.y, 30)) { const p = project(K.x, 26, K.y, _pp); if (p && p.w < 1300) tagPill('THUỐC NỔ · PHÁ HANG', p.x, p.y - 30, '#ffb23e', false); }
   if (BLAST.stage === 'fuse') {
     const C = NEST.cave;
@@ -457,6 +463,91 @@ function drawBlastMap(c, X, Y, u) {
     c.fillStyle = '#ffb23e'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2);
     c.fillStyle = '#b3261e'; c.fillRect(x - r * 0.25, y - r * 0.7, r * 0.5, r * 1.4);
   }
+  if (BLAST.on) for (const e of squadAlive()) { c.fillStyle = '#c9f08a'; c.beginPath(); c.arc(X(e.x), Y(e.y), 3.5 * u, 0, TAU); c.fill(); }
   if (BLAST.on) for (const p of BLAST.pts) { c.fillStyle = p.done ? '#ffb23e' : '#ff4b3c'; c.beginPath(); c.arc(X(p.x), Y(p.y), 4 * u, 0, TAU); c.fill(); }
   if (NEST.sealT > 0) { c.fillStyle = '#ccc'; c.font = '700 ' + Math.round(10 * u) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('HANG SẬP · ' + Math.ceil(NEST.sealT / 60) + ' PHÚT', X(NEST.x), Y(NEST.y) + 4 * u); c.textAlign = 'left'; }
+}
+
+/* ---------- the checkpoint squad: soldiers who come along on the cave job ----------
+   A few soldiers hold the sandbags at the checkpoint (SQUAD.posts) while the camera is near. When the
+   player takes the explosives they come along (e.nestSq, escort), and G / ĐỘI (teamAction → squadOrder)
+   cycles their order: ĐI THEO (follow), GIỮ CHỖ (hold where they stand), CHIẾM CỬA HANG (take positions
+   in front of the cave mouth so the player can plant). Once the fuse is lit they fall back out of the
+   blast; after it (or if the job is dropped) they walk back to the checkpoint. */
+const SQ_CMDS = [
+  { k: 'follow', name: 'ĐI THEO', line: 'Rõ! Bám sát anh!' },
+  { k: 'hold', name: 'GIỮ CHỖ', line: 'Giữ vị trí!' },
+  { k: 'cave', name: 'CHIẾM CỬA HANG', line: 'Xông lên, chiếm cửa hang!' }
+];
+const SQ_NAMES = ['Trung sĩ Hùng', 'Binh nhất Tú', 'Binh nhì Khoa', 'Hạ sĩ Lâm'];
+const SQUAD = {
+  near: false, cmd: 0,
+  posts: [[-62, 52], [-26, 50], [18, 50], [92, 46]].map(([dx, dy], i) => ({ x: NEST.x + dx, y: LY_PASS + dy, a: Math.PI / 2, weapon: ['rifle', 'smg', 'rifle', 'shotgun'][i], name: SQ_NAMES[i], who: null, refillT: 0 }))
+};
+const squadAlive = () => soldiers.filter(e => e.nestSq && e.state !== 'down' && !e.gone && e.kind !== 'leaver');
+function squadSpawn(p) {
+  const e = spawnSoldier(p.x, p.y, { post: p, a: p.a, weapon: p.weapon, state: 'guard', hp: 320, max: 320 });
+  e.nestSq = true; e.sqName = p.name; e.home = p;
+  p.who = e; p.refillT = 40;
+  return e;
+}
+function squadUpdate(dt) {
+  const d = dist(cam.x, cam.y, BLAST_CRATE.x, BLAST_CRATE.y);
+  if (d > 2400 && SQUAD.near && !BLAST.on) {
+    // far away: the checkpoint goes quiet (filled again on the next visit)
+    SQUAD.near = false;
+    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].nestSq) soldiers.splice(k, 1);
+    for (const p of SQUAD.posts) { p.who = null; p.refillT = 0; }
+  }
+  if (d < 1700) SQUAD.near = true;
+  if (!SQUAD.near || BLAST.on) return;
+  for (const p of SQUAD.posts) {
+    const w = p.who;
+    if (w && soldiers.includes(w) && !w.gone && w.state !== 'down' && w.nestSq) continue;
+    if (w && soldiers.includes(w) && w.state === 'down' && inView(w.x, w.y, 40)) continue;   // the fallen stay while someone watches
+    if (p.refillT > 0) { p.refillT -= dt; continue; }
+    if (inView(p.x, p.y, 40)) continue;
+    if (w) { const i = soldiers.indexOf(w); if (i >= 0) soldiers.splice(i, 1); }
+    squadSpawn(p);
+  }
+}
+// give the squad an order (index into SQ_CMDS)
+function squadApply(cmd, quiet) {
+  SQUAD.cmd = cmd;
+  const C = NEST.cave, list = squadAlive(), k = SQ_CMDS[cmd].k;
+  list.forEach((e, i) => {
+    e.thinkT = 0; e.path = null; e.tgt = null; e.sqPush = k === 'cave';
+    if (k === 'follow') { e.escort = true; e.post = null; e.state = 'escort'; }
+    else if (k === 'hold') { e.escort = false; e.post = { x: e.x, y: e.y, a: e.a }; e.state = 'guard'; }
+    else { const off = [[-62, -72], [-22, -88], [22, -88], [62, -72]][i % 4]; e.escort = false; e.post = { x: C.x + off[0], y: C.y + off[1], a: Math.PI / 2 }; e.state = 'guard'; }
+  });
+  if (!quiet && list.length) { say(list[0], SQ_CMDS[cmd].line, true); toast('Tổ lính: ' + SQ_CMDS[cmd].name + (list.length < 4 ? ' · còn ' + list.length + ' người' : ''), 2.2); sfxClick(); }
+}
+// G / ĐỘI during the cave job (teamAction): true when it was an order for the squad
+function squadOrder() {
+  if (!BLAST.on || !squadAlive().length) return false;
+  if (BLAST.stage === 'fuse') { toast('Tổ lính đang rút ra xa chỗ nổ', 2); return true; }
+  squadApply((SQUAD.cmd + 1) % SQ_CMDS.length);
+  return true;
+}
+function squadJoin() {
+  const list = squadAlive(); if (!list.length) return;
+  squadApply(0, true);
+  say(list[0], 'Quân đội đi cùng anh! Vào hang thôi!', true);
+  toast('Tổ ' + list.length + ' lính trạm gác đi cùng anh · ' + (IN.touch ? 'chạm ĐỘI' : 'nhấn G') + ' để ra lệnh', 4);
+}
+// the fuse is lit: everyone back out of the blast
+function squadFallBack() {
+  const C = NEST.cave;
+  squadAlive().forEach((e, i) => { e.escort = false; e.sqPush = true; e.post = { x: C.x - 60 + i * 40, y: C.y - 300, a: Math.PI / 2 }; e.state = 'guard'; e.thinkT = 0; e.path = null; if (!i) say(e, 'Sắp nổ! Rút lui, rút lui!', true); });
+}
+// job done (or dropped): back to the sandbags
+function squadHome(won) {
+  let first = true;
+  for (const e of soldiers) {
+    if (!e.nestSq || e.state === 'down') continue;
+    e.escort = false; e.sqPush = false; e.post = e.home; e.state = 'guard'; e.thinkT = 0; e.path = null;
+    if (first && won) { say(e, 'Hang sập rồi! Làm tốt lắm!', true); first = false; }
+  }
+  SQUAD.cmd = 0;
 }

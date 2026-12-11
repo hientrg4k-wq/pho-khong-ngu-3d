@@ -79,26 +79,47 @@ const { openGame, checker } = require('./lib');
     hordeStart(); step(60 * 9); hordeEnd('quit'); step(2);
     res.quit = !HORDE.on && zombies.filter(z => z.horde && z.state !== 'dead').length === 0;
     // ---- PHÁ HANG: the explosives crate at the checkpoint, 3 charges at the cave, the blast seals it ----
-    zombies.length = 0; KING.e = null; KING.backT = 0;
+    zombies.length = 0; KING.e = null; KING.backT = 999;
     const B = BLAST_CRATE; res.crateFree = !solidAt(B.x, B.y) && !circAt(B.x, B.y, 8);
+    // the checkpoint squad holds the sandbags (spawned out of sight: look north, away from it)
+    goTo(B.x, B.y - 160); CAM.yaw = -Math.PI / 2; P.a = CAM.yaw; step(60 * 2);
+    res.sqPosts = SQUAD.posts.every(p => !solidAt(p.x, p.y) && !circAt(p.x, p.y, 6));
+    res.sqGuard = squadAlive().length === 4 && squadAlive().every(e => e.state === 'guard' && dist(e.x, e.y, e.home.x, e.home.y) < 30);
     goTo(B.x, B.y + 60); step(3); res.notYet = !BLAST.on;
     goTo(B.x, B.y); step(3); res.bStart = BLAST.on && BLAST.stage === 'plant' && BLAST.pts.length === 3;
     res.marksFree = BLAST.pts.every(p => !solidAt(p.x, p.y) && !circAt(p.x, p.y, 6));
+    // the squad comes along, and G cycles its order: hold, take the cave mouth, follow
+    res.sqJoin = squadAlive().length === 4 && squadAlive().every(e => e.escort && !e.post);
+    teamAction(); res.sqHold = SQUAD.cmd === 1 && squadAlive().every(e => !e.escort && e.post && dist(e.post.x, e.post.y, e.x, e.y) < 5);
+    teamAction(); res.sqCaveCmd = SQUAD.cmd === 2 && squadAlive().every(e => e.post && dist(e.post.x, e.post.y, NEST.cave.x, NEST.cave.y) < 110);
+    teamAction(); res.sqFollow = SQUAD.cmd === 0 && squadAlive().every(e => e.escort);
+    teamAction(); teamAction();
+    let sqd = [];
+    for (let i = 0; i < 30; i++) {
+      step(60);
+      sqd = squadAlive().map(e => dist(e.x, e.y, NEST.cave.x, NEST.cave.y));
+      res.sqAtCave = sqd.length >= 3 && sqd.filter(d => d < 200).length >= sqd.length - 1; res.sqd = sqd.map(Math.round); res.sqT = i + 1;
+      if (res.sqAtCave) break;
+    }
     const hold = (x, y, n) => { for (let i = 0; i < n; i++) { if (P.car) exitCar(true); P.x = x; P.y = y; P.vx = P.vy = 0; step(1); } };
+    if (!KING.e) { const z = spawnKing(NEST.cave.x, NEST.cave.y - 34); z.nest = true; z.roam = true; }
     const p0 = BLAST.pts[0]; hold(p0.x, p0.y, 60);
     res.partial = !p0.done && p0.prog > 0.5 && /ĐANG ĐẶT/.test(blastObjective()[1]);
     hold(p0.x, p0.y, 60 * 1.5); res.one = p0.done;
     for (const p of BLAST.pts.slice(1)) hold(p.x, p.y, 60 * 2.6);
     res.fuse = BLAST.stage === 'fuse' && BLAST.fuseT > 10;
+    res.sqBack = squadAlive().every(e => e.post && e.post.y < NEST.cave.y - 250);
     res.nestBusy = zombies.some(z => z.nest && z.state !== 'dead');
     goTo(NEST.x, NEST.y - 200); cam.x = NEST.cave.x; cam.y = NEST.cave.y - 400;
     render(); drawOverlay();
     const m2 = G.money; step(60 * 14);
     const kb = KING.e; if (kb) { kb.x = NEST.cave.x; kb.y = NEST.cave.y - 60; kb.hp = kb.max; }
-    step(60 * 2);
+    const pre = new Set(zombies); step(60 * 2);
     res.boom = !BLAST.on && NEST.sealT > 0 && G.money >= m2 + BLAST_PRIZE;
-    res.crushed = !zombies.some(z => z.nest && !z.king && z.state !== 'dead' && dist(z.x, z.y, NEST.cave.x, NEST.cave.y) < 200);
+    res.crushed = !zombies.some(z => z.nest && !z.king && pre.has(z) && z.state !== 'dead' && dist(z.x, z.y, NEST.cave.x, NEST.cave.y) < 200);
     res.kingHurt = !kb || kb.state === 'dead' || kb.hp <= kb.max - 2000;
+    res.sqHome = squadAlive().length > 0 && squadAlive().every(e => e.post === e.home && !e.escort);
+    if (kb && kb.state !== 'dead') hurtZombie(kb, 1e6, 0, 1, true);   // its roar calls zombies up, cave or not
     const before = new Set(zombies); step(60 * 12);
     res.sealed = !zombies.some(z => z.nest && !before.has(z));
     render(); drawOverlay();
@@ -132,6 +153,10 @@ const { openGame, checker } = require('./lib');
   c.check('nổ: hang sập, thưởng, zombie ở cửa hang chết, zombie chúa trọng thương', r.boom && r.crushed && r.kingHurt, { boom: r.boom, crushed: r.crushed, king: r.kingHurt });
   c.check('hang sập: không zombie nào ra, hết hạn thì zombie đào ra lại', r.sealed && r.noAgain && r.reopen, { sealed: r.sealed, noAgain: r.noAgain, reopen: r.reopen });
   c.check('bỏ đi xa khi đang đặt: nhiệm vụ thất bại', r.bFail);
+  c.check('tổ lính canh bao cát ở trạm gác', r.sqPosts && r.sqGuard, { posts: r.sqPosts, guard: r.sqGuard });
+  c.check('nhận thuốc nổ: tổ lính đi theo anh; G đổi lệnh giữ chỗ / chiếm cửa hang / đi theo', r.sqJoin && r.sqHold && r.sqCaveCmd && r.sqFollow, { join: r.sqJoin, hold: r.sqHold, cave: r.sqCaveCmd, follow: r.sqFollow });
+  c.check('lệnh CHIẾM CỬA HANG: lính tới đứng trước cửa hang', r.sqAtCave, { d: r.sqd, s: r.sqT });
+  c.check('hẹn giờ thì lính rút ra xa, nổ xong lính về trạm gác', r.sqBack && r.sqHome, { back: r.sqBack, home: r.sqHome });
   c.check('vẽ không lỗi WebGL (đông zombie)', !r.gl && !r.gl2, [r.gl, r.gl2]);
   console.log('  (một bước cập nhật khi đông zombie: ' + r.ms + ' ms)');
   await g.browser.close();

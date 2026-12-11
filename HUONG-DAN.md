@@ -83,6 +83,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **G** khi đứng cạnh lính ở căn cứ | Gọi lính đi cùng |
 | **G** ở trụ sở băng đảng | Gia nhập băng, hoặc vào trụ sở dùng tiện ích |
 | **G** khi không đứng cạnh ai | Ra lệnh cả đội **đứng giữ chỗ** hoặc **đi theo** |
+| **G** khi đang làm nhiệm vụ phá hang | Ra lệnh cho **tổ lính trạm gác** (bấm nhiều lần để đổi): **ĐI THEO** → **GIỮ CHỖ** → **CHIẾM CỬA HANG** |
 
 ### Menu
 
@@ -348,6 +349,11 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Vào cửa hang có **3 dấu đỏ** (cột sáng đỏ). **Đứng yên cạnh mỗi dấu khoảng 2 giây** để đặt một khối thuốc nổ (dòng mục tiêu hiện % đang đặt). Lúc này hang tung ra **nhiều zombie hơn** để cản anh, nên mang đồng đội theo.
 - Đặt đủ 3 khối thì thuốc nổ **hẹn giờ 15 giây** (tiếng bíp, số đếm ngược trên hang): **chạy ra xa hơn 20 m**!
 - Nổ xong: **hang sập**, zombie ở cửa hang chết hết, Zombie chúa đứng gần bị trọng thương. Thưởng **100.000₫**, và **15 phút** không zombie nào (kể cả Zombie chúa) ra khỏi hang. Hết 15 phút zombie đào thông hang và nhiệm vụ lại có.
+- **Tổ lính trạm gác**: 4 lính quân đội (súng trường, tiểu liên, súng shotgun) đứng sau bao cát ở trạm gác. Nhận thuốc nổ là họ **đi cùng anh**. Bấm **G** (điện thoại: nút **ĐỘI**) để đổi lệnh, nhãn lệnh hiện trên đầu lính:
+  - **ĐI THEO**: bám sát anh, bắn zombie quanh anh.
+  - **GIỮ CHỖ**: đứng ngay chỗ đang đứng mà giữ.
+  - **CHIẾM CỬA HANG**: tiến thẳng vào đứng chắn trước cửa hang (chỉ dừng đánh zombie áp sát), để anh đặt thuốc nổ yên hơn. Nên ra lệnh này trước rồi mới vào đặt.
+  - Thuốc nổ hẹn giờ thì lính tự **rút ra xa**; nổ xong (hoặc bỏ nhiệm vụ) họ về lại trạm gác. Lính bị hạ thì một lúc sau có lính mới thay.
 - Đi quá xa Núi Xác Sống hoặc bị hạ gục khi chưa đặt xong thì nhiệm vụ thất bại (quay lại thùng để làm lại).
 
 ## Zombie tấn công thành phố

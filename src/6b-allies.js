@@ -132,6 +132,8 @@ function teamAction() {
   const H = hqNear(); if (H) { openHQ(H); return; }
   // driving: orders for the team's car
   if (P.car) { rideCmd(); return; }
+  // the cave job: orders for the checkpoint squad (6l-horde.js)
+  if (squadOrder()) return;
   const c = recruitCandidate();
   if (c && mates.length >= MATE_MAX) { toast('Đội đã đủ ' + MATE_MAX + ' người'); return; }
   if (c) { recruit(c); return; }
@@ -148,7 +150,7 @@ function recruit(c) {
     // a soldier from the base: keeps the uniform, the rifle and the endless ammo
     soldiers.splice(soldiers.indexOf(c), 1);
     if (c.post) c.post.refillT = 30;
-    m = Object.assign(c, { kind: 'mate', mil: true, state: 'idle', home: null, post: null, escort: false, name: pick(names), trait: 'xathu', hold: null, max: 140, hp: Math.max(c.hp, 100) });
+    m = Object.assign(c, { kind: 'mate', nestSq: false, mil: true, state: 'idle', home: null, post: null, escort: false, name: pick(names), trait: 'xathu', hold: null, max: 140, hp: Math.max(c.hp, 100) });
     say(m, 'soldier', true);
   } else {
     peds.splice(peds.indexOf(c), 1);
@@ -177,8 +179,8 @@ function allyFoes(e) {
   if (e.kind === 'mate' && !e.mil && G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
   // the base by day: guards go for the intruder (in a car: the car), the team fires back
   if (ARMY.hostile) {
-    if (e.post && !e.riot && P.active && !G.over && P.downT <= 0) out.push(P.car || P);
-    if (e.kind === 'mate') for (const s of soldiers) if (s.post && !s.riot && s.state !== 'down' && !(s.z > 0)) out.push(s);
+    if (e.post && !e.riot && !e.nestSq && P.active && !G.over && P.downT <= 0) out.push(P.car || P);
+    if (e.kind === 'mate') for (const s of soldiers) if (s.post && !s.riot && !s.nestSq && s.state !== 'down' && !(s.z > 0)) out.push(s);
   }
   brawlFoesForAlly(e, out);
   // a gang that has turned on the player
@@ -215,6 +217,8 @@ function allyThink(e) {
   else next = e.escort ? 'escort' : 'guard';
   // a soldier on guard duty does not chase far from its post
   if (next === 'fight' && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 650 && !e.escort) { next = 'guard'; e.tgt = null; }
+  // pushing to a spot (the squad taking the cave mouth): keep moving, only stop for what is close
+  if (next === 'fight' && e.sqPush && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 70 && dist(e.x, e.y, best.x, best.y) > 130) { next = 'guard'; e.tgt = null; }
   e.state = next;
   if (next !== prev) {
     if (next === 'fight') say(e, best && best.crew ? 'fightGang' : best && cops.includes(best) ? 'fightCop' : WEAP[e.weapon].melee && e.weapon !== 'fist' ? 'melee' : 'fightZ');
@@ -648,7 +652,7 @@ function garrisonUpdate(dt) {
   if (d > 3400 && ARMY.near) {
     // far away: the base goes quiet (the garrison is rebuilt when the player comes back)
     ARMY.near = false;
-    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post && !soldiers[k].riot) soldiers.splice(k, 1);
+    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post && !soldiers[k].riot && !soldiers[k].nestSq) soldiers.splice(k, 1);
     for (const p of POSTS) { p.who = null; p.refillT = 0; }
   }
   if (d < 2800) ARMY.near = true;
@@ -692,7 +696,7 @@ function alliesUpdate(dt) {
   for (let k = soldiers.length - 1; k >= 0; k--) {
     const s = soldiers[k];
     allyStep(s, dt);
-    if (s.gone || (s.escort && !ZG.on && !HORDE.on)) soldiers.splice(k, 1);
+    if (s.gone || (s.escort && !ZG.on && !HORDE.on && !s.nestSq)) soldiers.splice(k, 1);
   }
   // keep allies from standing inside each other or the player
   const all = mates.concat(soldiers);
