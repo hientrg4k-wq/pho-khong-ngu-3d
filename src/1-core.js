@@ -348,7 +348,7 @@ function makeCivic(x0, y0, x1, y1, z, o) {
 }
 function genPolice(r) {
   const I = r.in, h = I.y1 - I.y0, cx = (I.x0 + I.x1) / 2;
-  makeCivic(I.x0 + 8, I.y0 + 8, I.x1 - 8, I.y0 + h * 0.5, 64, { roof: '#2b3956', wall: '#e6e4dd', label: 'CẢNH SÁT', deco: 'stripe', det: [{ t: 'box', x: 20, y: 18, w: 26, h: 18 }] });
+  makeCivic(I.x0 + 8, I.y0 + 8, I.x1 - 8, I.y0 + h * 0.5, 64, { roof: '#2b3956', wall: '#e6e4dd', label: 'CÔNG AN', deco: 'stripe', det: [{ t: 'box', x: 20, y: 18, w: 26, h: 18 }] });
   r.yard = 'asphalt';
   spots.push({ x: I.x0 + 64, y: I.y0 + h * 0.74, a: 0, type: 'police' }, { x: I.x1 - 64, y: I.y0 + h * 0.74, a: Math.PI, type: 'police' });
   RESPAWN.police = { x: cx, y: I.y1 + PW, a: Math.PI / 2 };

@@ -390,6 +390,13 @@ function arenaWalk(e, tx, ty, spd, dt) {
 }
 function landRoute(e, tx, ty) {
   { const ar = (inArena(e.x, e.y, 300) || inArena(tx, ty, 300)) && arenaRoute(e, tx, ty); if (ar) return ar; }
+  // the police HQ in the city is walled: in or out through its gate
+  { const eP = inPHQ(e.x, e.y), tP = inPHQ(tx, ty);
+    if (eP !== tP) {
+      const A = eP ? PHQ.gateIn : PHQ.gateOut, B2 = eP ? PHQ.gateOut : PHQ.gateIn;
+      if (Math.abs(e.x - PHQ.gx) < PHQ.gw - 8 && Math.abs(e.y - PHQ.y1) < 50) return { x: B2.x, y: B2.y };
+      return eP || dist(e.x, e.y, A.x, A.y) < 110 ? { x: A.x, y: A.y } : { x: A.x, y: A.y, city: true };
+    } }
   const ze = zoneOf(e.x), zt = zoneOf(tx), eB = inBase(e.x, e.y), tB = inBase(tx, ty);
   if ((eB && !tB) || (!eB && tB && ze === 2)) {
     const A = eB ? BASE.gateIn : BASE.gateOut, B2 = eB ? BASE.gateOut : BASE.gateIn;

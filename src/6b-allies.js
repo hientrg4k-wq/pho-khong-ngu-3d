@@ -585,6 +585,7 @@ const POSTS = [];
   const B = BASE;
   for (const T of B.towers) POSTS.push({ x: T.x, y: T.y, z: B.towerH, a: Math.atan2(T.y - B.cy, T.x - B.cx), weapon: 'rifle' });
   POSTS.push({ x: B.gx - B.gw - 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'rifle' }, { x: B.gx + B.gw + 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'smg' });
+  const k0 = POSTS.length;   // the posts below were laid out before the base moved out by BASE_DX
   POSTS.push({ x: -1150, y: 4420, a: 0, weapon: 'rifle', route: [{ x: -1150, y: 4420 }, { x: -940, y: 4420 }, { x: -940, y: 4680 }, { x: -1100, y: 4680 }] });
   POSTS.push({ x: -820, y: 4600, a: 0, weapon: 'shotgun', route: [{ x: -820, y: 4600 }, { x: -820, y: 4300 }, { x: -1000, y: 4280 }, { x: -1000, y: 4560 }] });
   POSTS.push({ x: -1100, y: 4160, a: 0, weapon: 'smg', route: [{ x: -1100, y: 4160 }, { x: -1100, y: 4385 }, { x: -1272, y: 4390 }, { x: -1272, y: 4270 }] });
@@ -594,6 +595,7 @@ const POSTS = [];
   S(-1180, 4258, Math.PI / 2); S(-1180, 4378, Math.PI / 2, 'smg'); S(-860, 4268, Math.PI / 2); S(-925, 4268, Math.PI / 2, 'shotgun');
   S(-800, 4450, 0); S(-960, 4450, Math.PI); S(-950, 4560, 0, 'smg'); S(-1150, 4505, 0); S(-1150, 4590, 0, 'shotgun');
   S(-1000, 4375, Math.PI); S(-1270, 4480, Math.PI); S(-800, 4330, 0, 'smg');
+  for (let k = k0; k < POSTS.length; k++) { const p = POSTS[k]; p.x += BASE_DX; if (p.route) for (const q of p.route) q.x += BASE_DX; }
   S(B.gx - 22, B.y1 - 84, Math.PI / 2); S(B.gx + 22, B.y1 - 84, Math.PI / 2, 'smg');
   for (let k = POSTS.length - 1; k >= 0; k--) if (!POSTS[k].z && (solidAt(POSTS[k].x, POSTS[k].y) || circAt(POSTS[k].x, POSTS[k].y, 6))) POSTS.splice(k, 1);
   for (const p of POSTS) { p.refillT = 0; p.who = null; }

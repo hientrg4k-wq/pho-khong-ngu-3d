@@ -12,6 +12,8 @@ function paintMap(m) {
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
+  // the police headquarters in the inner city: its yellow wall round the station yard
+  { const Q = PHQ; m.strokeStyle = '#d2a843'; m.lineWidth = 8; m.strokeRect(Q.x0 + 4, Q.y0 + 4, Q.x1 - Q.x0 - 8, Q.y1 - Q.y0 - 8); m.fillStyle = REGION_MAP.police; m.fillRect(Q.gx - Q.gw, Q.y1 - 10, Q.gw * 2, 12); }
   m.fillStyle = '#1a4f72'; for (const r of regions) if (r.pond) { m.beginPath(); m.arc(r.pond.x, r.pond.y, r.pond.r, 0, TAU); m.fill(); }
   m.strokeStyle = '#646a78'; m.lineWidth = 16; m.beginPath();
   for (const r of regions) if (r.alley) { const a = r.alley; if (a.h) { m.moveTo(a.x0, (a.y0 + a.y1) / 2); m.lineTo(a.x1, (a.y0 + a.y1) / 2); } else { m.moveTo((a.x0 + a.x1) / 2, a.y0); m.lineTo((a.x0 + a.x1) / 2, a.y1); } }
@@ -26,8 +28,10 @@ function drawLandMap(m) {
   m.fillStyle = '#4d6238'; m.fillRect(LAND.x0, LAND.y0, LAND.x1 - LAND.x0, LAND.y1 - LAND.y0);
   for (const f of PADDIES) { m.fillStyle = { green: '#4f7a34', young: '#66893d', ripe: '#8a7d3a', flood: '#4f716c' }[f.k]; m.fillRect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0); }
   for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
-    const h = lgAt(i, j); if (h < 4) continue;
-    const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k));
+    const h = lgAt(i, j);
+    if (h < -0.3) m.fillStyle = h < -6 ? '#1a4f72' : '#6b5f47';                   // Gia Lâm: the Đuống and its banks
+    else if (h < 4) continue;
+    else { const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k)); }
     m.fillRect(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s, LG.s + 1, LG.s + 1);
   }
   m.fillStyle = '#8f8a7a'; for (const p of PEAKS) { m.beginPath(); m.arc(p.x, p.y, p.r, 0, TAU); m.fill(); }
@@ -50,14 +54,6 @@ function drawLandMap(m) {
   m.fillStyle = '#8a7a5c'; m.fillRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
   m.fillStyle = '#4a4f55'; for (const f of R.fenceRuns) m.fillRect(f[0] - 4, f[1] - 4, f[2] - f[0] + 8, f[3] - f[1] + 8);
   for (const c of R.cover) { m.fillStyle = c.kind === 'container' ? '#b5452f' : c.kind === 'crates' ? '#9a7448' : c.kind === 'wreck' ? '#2b2622' : c.kind === 'sandbag' ? '#b39b6b' : '#d0ccc0'; m.fillRect(c.x0 - 2, c.y0 - 2, c.x1 - c.x0 + 4, c.y1 - c.y0 + 4); }
-  // the police headquarters: yellow walls, the main building, garage, office wing
-  const Q = PHQ;
-  m.fillStyle = '#8f8c82'; m.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0);
-  m.fillStyle = '#7d7f86'; m.fillRect(Q.gx - Q.gw, Q.y1, Q.gw * 2, CAUSE[0] - RW - Q.y1 + 2);
-  m.strokeStyle = '#d2a843'; m.lineWidth = 12; m.strokeRect(Q.x0 + 6, Q.y0 + 6, Q.x1 - Q.x0 - 12, Q.y1 - Q.y0 - 12);
-  m.fillStyle = '#8f8c82'; m.fillRect(Q.gx - Q.gw, Q.y1 - 14, Q.gw * 2, 16);
-  m.fillStyle = '#a8432f'; for (const b of [Q.main, Q.wing]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-  m.fillStyle = '#1d4fa3'; m.fillRect(Q.garage.x0, Q.garage.y0, Q.garage.x1 - Q.garage.x0, Q.garage.y1 - Q.garage.y0);
   m.fillStyle = '#e8e8e2'; m.fillRect(B.pad.x - 20, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x + 12, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x - 12, B.pad.y - 4, 24, 8);
 }
 const mini = document.getElementById('mini'), mctx = mini.getContext('2d');

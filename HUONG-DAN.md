@@ -247,8 +247,8 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 
 - **Thành phố** ở giữa bản đồ, bao quanh là biển.
 - **Khu đô thị mới** ở phía đông, qua 2 cây **CẦU ĐÔNG**: tòa tháp kính, quảng trường, công viên, siêu thị và **cảng container** có cần cẩu.
-- **Đất liền phía tây** có đồi núi, núi đá vôi, ruộng lúa và làng. Đi qua 2 cây cầu vượt biển để tới đó.
-- **Căn cứ quân đội** nằm ở rìa đất liền, có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
+- **Đất liền phía tây là Gia Lâm** (Hà Nội), dựng theo địa hình thật (dữ liệu độ cao vệ tinh, lật đông–tây cho khớp thành phố): đồng bằng, ruộng lúa, làng, **Sông Đuống** có bãi bồi và đê, đường đi qua sông bằng các **cầu**. Eo biển giữa thành phố và đất liền là **Sông Hồng**, qua 2 cây **CẦU SÔNG HỒNG**. Xa hơn về phía tây là đồi núi ngoại thành.
+- **Căn cứ quân đội** nằm ở rìa ngoại thành (mép tây Gia Lâm), có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
 - Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.
 
 ## Người đi đường
@@ -363,7 +363,7 @@ Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút
 
 ## Núi Xác Sống và Zombie chúa
 
-- **Núi Xác Sống** là một thung lũng giữa dãy núi phía tây, xa hơn căn cứ quân đội. Đi theo **đường đèo** (Đèo Mây) rồi rẽ xuống **hẻm núi phía nam**, ở cửa hẻm có trạm gác bao cát của quân đội. Trên bản đồ lớn là vòng tròn đỏ.
+- **Núi Xác Sống** là một thung lũng giữa dãy núi ở rìa ngoại thành phía tây, xa hơn căn cứ quân đội. Đi theo **đường đèo** (Đèo Mây) rồi rẽ xuống **hẻm núi phía nam**, ở cửa hẻm có trạm gác bao cát của quân đội. Trên bản đồ lớn là vòng tròn đỏ.
 - Trong thung lũng có **hang zombie**: zombie bò ra **cả ngày lẫn đêm** (nắng không đốt được chúng), quanh hang đầy xương và chậu lửa.
 - **Zombie chúa** ở trước cửa hang: cao gấp 3 người, rất nhiều máu (thanh máu đỏ trên đầu và ở giữa màn hình).
   - Cứ vài giây lại **gầm lên**: gọi thêm zombie và hất văng người đứng gần.
@@ -486,13 +486,13 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 
 ## Trụ sở Công an
 
-- Khu tường vàng lớn trên đất liền, ngay đầu **cầu vượt biển phía bắc**: tòa nhà chính 5 tầng có quốc huy, cột cờ, gara xe tuần tra, nhà làm việc.
+- Nằm **trong nội thành**, ở khu CÔNG AN giữa thành phố: tường vàng, cổng có biển đỏ và ngôi sao, chòi gác, cột cờ, xe tuần tra đỗ trong sân.
 - Khi gọi dẹp loạn (phím **K**), xe công an xuất phát từ đây, xe chở lính xuất phát từ Căn cứ Quân đội.
 
 ## Đại chiến băng đảng
 
 - Bắt đầu: **ESC → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
-- **Bãi tranh chấp**: bãi đất rào lưới thép trên đất liền, phía nam Trụ sở Công an, có 4 cổng. Bên trong có container, thùng hàng, rào bê tông, bao cát, xác xe cháy và thùng phuy để núp.
+- **Bãi tranh chấp**: bãi đất rào lưới thép ở Gia Lâm (đất liền), có 4 cổng. Bên trong có container, thùng hàng, rào bê tông, bao cát, xác xe cháy và thùng phuy để núp.
 - NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
 - Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
 - **Tiếp viện đông**: băng nào mất **8 người** (điện thoại yếu: 5) sẽ gọi tiếp viện: **16 người** nữa (máy yếu: 8) chật kín **1 xe van 16 chỗ** chạy từ ngoài đường đất chạy vào cổng của băng rồi xuống xe đánh tiếp. Mỗi băng gọi tối đa **3 đợt**, hai đợt cách nhau ít nhất 12 giây. Băng đã còn dưới 10 người thì không gọi nữa mà bỏ chạy.

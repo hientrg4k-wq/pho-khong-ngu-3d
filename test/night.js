@@ -20,7 +20,7 @@ const { openGame, checker } = require('./lib');
     spawnZombie(P.x + 300, P.y, 'walker'); step(3); res.dayBurn = alive();
     // at night: a horde turns up out of sight
     G.clockLock = 22 * 60; step(2); zombies.length = 0;
-    NZ.nextT = 0; Math.random = () => 0.5; step(1); Math.random = keep;
+    NZ.nextT = 0; { const rnd = mulberry32(5); Math.random = () => 0.36 + rnd() * 0.6; } step(1); Math.random = keep;
     res.night = alive();
     res.away = zombies.every(z => dist(z.x, z.y, P.x, P.y) > 400);
     step(60); res.stay = alive();

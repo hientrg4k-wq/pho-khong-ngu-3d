@@ -80,7 +80,7 @@ function nightZombiesUpdate(dt) {
 function nightOutbreak() {
   const n = 4 + Math.floor(Math.random() * 5), late = G.clock < 4 * 60 && G.clock >= 0;
   let c = null;
-  for (let k = 0; k < 20 && !c; k++) { const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 800, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 800, true); if (p && !inBase(p.x, p.y, 60) && !inView(p.x, p.y, 40) && !solidAt(p.x, p.y)) c = p; }
+  for (let k = 0; k < 20 && !c; k++) { const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 800, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 800, true); if (p && dist(p.x, p.y, P.x, P.y) < 900 && !inBase(p.x, p.y, 60) && !inView(p.x, p.y, 40) && !solidAt(p.x, p.y)) c = p; }
   if (!c) return false;
   let made = 0;
   for (let i = 0; i < n; i++) {

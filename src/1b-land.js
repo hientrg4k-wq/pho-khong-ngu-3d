@@ -39,7 +39,7 @@ function roadDist(x, y) {
    A bowl hollowed out of the western range, out beyond the army base, reached by a gorge
    running south from the mountain pass road. Zombies crawl out of the cave in its south wall
    day and night, and the Zombie King lives there (6l-horde.js). Meshes: buildNest (3f-land.js). */
-const NEST = { x: -4750, y: 4150, r: 290, gw: 75 };
+const NEST = { x: -5500, y: 4150, r: 290, gw: 75 };   // out at the rim of the outskirts (user's request)
 NEST.cave = { x: NEST.x, y: NEST.y + NEST.r - 40 };
 // how far (x, y) is from the open floor of the bowl or the gorge (negative: inside)
 function nestDist(x, y) {
@@ -50,21 +50,22 @@ const inNest = (x, y, m) => dist(x, y, NEST.x, NEST.y) < NEST.r + (m || 0);
 const NEST_FIRES = [[-150, -60], [150, -40], [-90, 150], [100, 170]].map(([dx, dy]) => ({ x: NEST.x + dx, y: NEST.y + dy }));
 
 /* ---------- military base (CĂN CỨ QUÂN ĐỘI) ----------
-   On the mainland's east shore, its gate opening onto the southern sea bridge, so soldiers
-   reach the city quickly. Soldiers and their AI live in 6b-allies.js; meshes in 3f-land.js. */
-const BASE = { x0: -1300, y0: 4110, x1: -760, y1: 4760, gx: -1030, gw: 44, wall: 22, t: 6 };
+   Out at the rim of the outskirts (the user asked for it there), beside the north-south highway at the
+   foot of the range; its gate opens onto the southern bridge road, straight on to the city. Soldiers and their AI live in 6b-allies.js; meshes in 3f-land.js. */
+const BASE_DX = -2200;   // everything below was laid out 2200 further east; shifted as one
+const BASE = { x0: -1300 + BASE_DX, y0: 4110, x1: -760 + BASE_DX, y1: 4760, gx: -1030 + BASE_DX, gw: 44, wall: 22, t: 6 };
 BASE.cx = (BASE.x0 + BASE.x1) / 2; BASE.cy = (BASE.y0 + BASE.y1) / 2;
 // gate: a point just inside and just outside
 BASE.gateIn = { x: BASE.gx, y: BASE.y1 - 34 }; BASE.gateOut = { x: BASE.gx, y: BASE.y1 + 40 };
 BASE.towers = [[BASE.x0 + 28, BASE.y0 + 28], [BASE.x1 - 28, BASE.y0 + 28], [BASE.x0 + 28, BASE.y1 - 28], [BASE.x1 - 28, BASE.y1 - 28]].map(([x, y]) => ({ x, y }));
 BASE.towerH = 36;
-BASE.barracks = [{ x0: -1250, y0: 4170, x1: -1110, y1: 4245 }, { x0: -1250, y0: 4290, x1: -1110, y1: 4365 }];
-BASE.hq = { x0: -960, y0: 4160, x1: -820, y1: 4250 };
-BASE.flag = { x: -890, y: 4300 };
-BASE.pad = { x: -880, y: 4450, r: 62 };
-BASE.trucks = [{ x: -1200, y: 4470 }, { x: -1200, y: 4545 }, { x: -1200, y: 4620 }];
-BASE.tents = [{ x: -1040, y: 4330 }, { x: -1040, y: 4420 }];
-BASE.armory = { x: -985, y: 4560 };
+BASE.barracks = [{ x0: -1250 + BASE_DX, y0: 4170, x1: -1110 + BASE_DX, y1: 4245 }, { x0: -1250 + BASE_DX, y0: 4290, x1: -1110 + BASE_DX, y1: 4365 }];
+BASE.hq = { x0: -960 + BASE_DX, y0: 4160, x1: -820 + BASE_DX, y1: 4250 };
+BASE.flag = { x: -890 + BASE_DX, y: 4300 };
+BASE.pad = { x: -880 + BASE_DX, y: 4450, r: 62 };
+BASE.trucks = [{ x: -1200 + BASE_DX, y: 4470 }, { x: -1200 + BASE_DX, y: 4545 }, { x: -1200 + BASE_DX, y: 4620 }];
+BASE.tents = [{ x: -1040 + BASE_DX, y: 4330 }, { x: -1040 + BASE_DX, y: 4420 }];
+BASE.armory = { x: -985 + BASE_DX, y: 4560 };
 BASE.sandbags = [[BASE.gx - BASE.gw - 40, BASE.y1 - 60, 34, 8], [BASE.gx + BASE.gw + 6, BASE.y1 - 60, 34, 8]];
 function inBase(x, y, m) { m = m || 0; return x > BASE.x0 - m && x < BASE.x1 + m && y > BASE.y0 - m && y < BASE.y1 + m; }
 {
@@ -83,28 +84,27 @@ function inBase(x, y, m) { m = m || 0; return x > BASE.x0 - m && x < BASE.x1 + m
 }
 
 /* ---------- police headquarters (TRỤ SỞ CÔNG AN) ----------
-   A walled compound on the mainland shore beside the northern sea bridge: its gate opens onto
-   the bridge road, so the riot police reach the city fast (callTroops in 6i-brawl.js).
-   Meshes in 3f-land.js (buildPHQ). */
-const PHQ = { x0: -1230, y0: 640, x1: -780, y1: 1230, gx: -1005, gw: 42, wall: 14, t: 5 };
+   In the inner city (the user asked for it there): a walled yard round the city police station
+   (block 6,5; its building and the two parked patrol cars come from genPolice in 1-core.js), the gate
+   in the south wall opening onto the street, so the riot police set out through town
+   (callTroops in 6i-brawl.js, hordeTroops in 6l-horde.js). Meshes in 3f-land.js (buildPHQ). */
+const PHQ = (() => {
+  const I = regAt(6, 5).in, h = I.y1 - I.y0, cx = (I.x0 + I.x1) / 2;
+  return { x0: I.x0, y0: I.y0, x1: I.x1, y1: I.y1, gx: cx, gw: 34, wall: 11, t: 4, city: true,
+    main: { x0: I.x0 + 8, y0: I.y0 + 8, x1: I.x1 - 8, y1: I.y0 + h * 0.5 } };
+})();
 PHQ.cx = (PHQ.x0 + PHQ.x1) / 2; PHQ.cy = (PHQ.y0 + PHQ.y1) / 2;
 PHQ.gateIn = { x: PHQ.gx, y: PHQ.y1 - 34 }; PHQ.gateOut = { x: PHQ.gx, y: PHQ.y1 + 46 };
-PHQ.main = { x0: -1160, y0: 690, x1: -850, y1: 800 };         // the main building, five storeys
-PHQ.wing = { x0: -880, y0: 880, x1: -820, y1: 1080 };         // a lower office wing on the east side
-PHQ.garage = { x0: -1205, y0: 890, x1: -1095, y1: 1150 };     // open shed with parked patrol cars
-PHQ.cars = [{ x: -1150, y: 925 }, { x: -1150, y: 985 }, { x: -1150, y: 1045 }, { x: -1150, y: 1105 }];
-PHQ.flag = { x: -1005, y: 850 };
-PHQ.booth = { x0: PHQ.gx + PHQ.gw + 10, y0: PHQ.y1 - 32, x1: PHQ.gx + PHQ.gw + 32, y1: PHQ.y1 - PHQ.t };
-// lanes inside the yard where the dispatched patrol cars line up, nose toward the gate
-PHQ.lineup = [[PHQ.gx, PHQ.y1 - 70], [PHQ.gx, PHQ.y1 - 130], [PHQ.gx, PHQ.y1 - 190], [PHQ.gx + 60, PHQ.y1 - 100]].map(([x, y]) => ({ x, y }));
+PHQ.flag = { x: PHQ.x1 - 28, y: PHQ.main.y1 + 26 };
+PHQ.booth = { x0: PHQ.gx + PHQ.gw + 8, y0: PHQ.y1 - 28, x1: PHQ.gx + PHQ.gw + 26, y1: PHQ.y1 - PHQ.t };
+// lanes in the yard where the dispatched patrol cars line up, nose toward the gate (clear of the parked cars)
+PHQ.lineup = [[PHQ.gx, PHQ.y1 - 50], [PHQ.gx, PHQ.y1 - 108], [PHQ.gx + 40, PHQ.y1 - 58]].map(([x, y]) => ({ x, y }));
 function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m && y > PHQ.y0 - m && y < PHQ.y1 + m; }
 {
   const B = PHQ, t = B.t;
-  addSolid(B.x0, B.y0, B.x1, B.y0 + t); addSolid(B.x0, B.y0, B.x0 + t, B.y1); addSolid(B.x1 - t, B.y0, B.x1, B.y1);
+  addSolid(B.x0, B.y0, B.x0 + t, B.y1); addSolid(B.x1 - t, B.y0, B.x1, B.y1);
   addSolid(B.x0, B.y1 - t, B.gx - B.gw, B.y1); addSolid(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
-  for (const b of [B.main, B.wing, B.booth]) addSolid(b.x0, b.y0, b.x1, b.y1);
-  for (const k of B.cars) addSolid(k.x - 23, k.y - 11, k.x + 23, k.y + 11);
-  addSolid(B.garage.x0, B.garage.y0, B.garage.x0 + 4, B.garage.y1);   // back wall of the shed
+  addSolid(B.booth.x0, B.booth.y0, B.booth.x1, B.booth.y1);
   addCirc(B.flag.x, B.flag.y, 3, 'post');
 }
 
@@ -176,8 +176,28 @@ function ridged(x, y) {
   return s / 1.03;
 }
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// hills and mountains (0 on the plains); karst peaks are separate (PEAKS)
+/* Gia Lâm: the plain is the real ground of Gia Lâm (Hà Nội), from 1a-gialam.js (tools/make-gialam.py):
+   the Đuống river winding across the north, its banks and dykes. Negative = river (water shows below
+   -7), positive = dyke. The river keeps its depth under the roads (they cross on bridges, LBRIDGES);
+   the dykes open where a road goes through. */
+GLAM.h = Int8Array.from(atob(GLAM.b64), ch => ch.charCodeAt(0) << 24 >> 24); GLAM.b64 = null;
+function glamH(x, y) {
+  const G = GLAM;
+  if (x < G.x0 - 200 || x > G.x1 + 20 || y < G.y0 || y > G.y1) return 0;
+  const fx = clamp((x - G.x0) / G.s, 0, G.nx - 1), fy = (y - G.y0) / G.s, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.ny - 2, Math.floor(fy)), u = fx - i, v = fy - j;
+  const at = (a, b) => G.h[a + b * G.nx];
+  let h = lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v);
+  if (x < G.x0) h *= 1 - (G.x0 - x) / 200;        // fades out into the foot of the range
+  return h;
+}
+const GL_LO = -0.3;
+// hills and mountains (0 on the plains) and the Gia Lâm river and dykes; karst peaks are separate (PEAKS)
 function terrainH(x, y) {
+  const g = glamH(x, y);
+  if (g < GL_LO) return g;
+  return Math.max(terrainHills(x, y), g > 0 ? g * sstep(8, 60, roadDist(x, y)) : 0);
+}
+function terrainHills(x, y) {
   if (x > LAND.x1 + 1) return 0;
   let west = sstep(-3760, -4350, x);
   // the pass: a valley through the range, closed again behind the lookout
@@ -192,14 +212,7 @@ function terrainH(x, y) {
 }
 // karst peaks standing in the rice fields
 const PEAKS = [];
-for (let tries = 0; PEAKS.length < 17 && tries < 600; tries++) {
-  const r = lr(85, 170), x = lr(-3450, -950), y = lr(-350, 6050);
-  if (roadDist(x, y) < r + 110) continue;
-  if (PEAKS.some(p => dist(x, y, p.x, p.y) < r + p.r + 240)) continue;
-  if (Math.abs(x - LX_VIL) < 520 && y > 1800 && y < 3100) continue;     // keep the village open
-  if (inBase(x, y, r + 160)) continue;                                   // and the army base
-  PEAKS.push({ x, y, r, h: lr(230, 430), seed: Math.floor(lr(0, 1e6)) });
-}
+// (Gia Lâm is flat river land: the karst peaks that stood here are gone)
 function peakH(x, y) {
   let h = 0;
   for (const p of PEAKS) { const d = dist(x, y, p.x, p.y); if (d < p.r) h = Math.max(h, p.h * Math.min(1, (p.r - d) / (p.r * 0.25))); }
@@ -216,14 +229,44 @@ function terrainAt(x, y) {
   return lerp(lerp(lgAt(i, j), lgAt(i + 1, j), u), lerp(lgAt(i, j + 1), lgAt(i + 1, j + 1), u), v);
 }
 function landHeight(x, z) { return x > LAND.x1 ? 0 : Math.max(terrainAt(x, z), peakH(x, z)); }
+// bridges: where a mainland road runs over the river (spans along the road, a..b)
+const LBRIDGES = [];
+for (const r of LROADS) {
+  const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0; let a = null;
+  for (let d = 0; d <= len; d += 10) {
+    const x = r.h ? r.x0 + d : r.x0, y = r.h ? r.y0 : r.y0 + d;
+    const wet = d < len && Math.min(terrainAt(x, y), terrainAt(r.h ? x : x - r.w, r.h ? y - r.w : y), terrainAt(r.h ? x : x + r.w, r.h ? y + r.w : y)) < -3;
+    if (wet && a === null) a = d;
+    else if (!wet && a !== null) { const p0 = (r.h ? r.x0 : r.y0) + a - 14, p1 = (r.h ? r.x0 : r.y0) + d + 14; const L = LBRIDGES[LBRIDGES.length - 1];
+      if (L && L.r === r && p0 <= L.b + 30) L.b = p1; else LBRIDGES.push({ r, a: p0, b: p1 });
+      a = null; }
+  }
+}
+// railing runs on each side of a bridge, broken where another road joins
+for (const B of LBRIDGES) {
+  const r = B.r; B.rails = [];
+  for (const sd of [-1, 1]) {
+    let a = null; const o = sd * (r.w + 2);
+    for (let d = B.a; d <= B.b + 5; d += 5) {
+      const x = r.h ? d : r.x0 + o, y = r.h ? r.y0 + o : d;
+      const ok = d <= B.b && !LROADS.some(q => q !== r && x > q.x0 - q.w - 3 && x < q.x1 + q.w + 3 && y > q.y0 - q.w - 3 && y < q.y1 + q.w + 3);
+      if (ok && a === null) a = d; else if (!ok && a !== null) { if (d - a > 8) B.rails.push({ sd, a, b: Math.min(d, B.b) }); a = null; }
+    }
+  }
+}
 
+// not flat ground here (hill, mountain, river bank or dyke) within r
+function offFlat(x, y, r) {
+  for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (Math.abs(terrainAt(x + dx, y + dy)) > 0.5) return true;
+  return false;
+}
 /* ---------- villages ---------- */
 const LHOUSES = [];
 function village(x0, y0, x1, y1, n) {
   for (let tries = 0, made = 0; made < n && tries < n * 30; tries++) {
     const w = lr(46, 72), d = lr(38, 54), x = lr(x0, x1), y = lr(y0, y1);
     const b = { x0: x - w / 2, y0: y - d / 2, x1: x + w / 2, y1: y + d / 2 };
-    if (roadDist(x, y) < Math.max(w, d) / 2 + 26 || terrainH(x, y) > 0 || peakH(x, y) > 0) continue;
+    if (roadDist(x, y) < Math.max(w, d) / 2 + 26 || offFlat(x, y, Math.max(w, d) / 2 + 20) || peakH(x, y) > 0) continue;
     if (LHOUSES.some(o => b.x0 < o.x1 + 30 && b.x1 > o.x0 - 30 && b.y0 < o.y1 + 30 && b.y1 > o.y0 - 30)) continue;
     b.h = lr(24, 32); b.wall = lpick(['#efe6d2', '#e7cf8c', '#dfe2d6', '#e9d7b8', '#d7c5a3']); b.roof = lpick(['#a9472f', '#b5533c', '#8c3b2c', '#6b5443']);
     LHOUSES.push(b); addSolid(b.x0, b.y0, b.x1, b.y1); made++;
@@ -243,7 +286,7 @@ const PADDIES = [];
 for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
   for (let x = -3520; x < LAND.x1 - 40; x += 176) {
     const cx = x + 88, cy = y + 64;
-    if (roadDist(cx, cy) < 104 || terrainH(cx, cy) > 0.5 || terrainH(x, y) > 0.5 || terrainH(x + 176, y + 128) > 0.5) continue;
+    if (roadDist(cx, cy) < 104 || offFlat(cx, cy, 110) || Math.abs(terrainH(x, y)) > 0.5 || Math.abs(terrainH(x + 176, y + 128)) > 0.5) continue;
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
     if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110) || arenaGround(x + 4, y + 4, x + 172, y + 124, 20)) continue;
@@ -262,7 +305,7 @@ function landTree(x, y, r) {
 }
 for (const b of LHOUSES) for (let k = 0; k < 2; k++) {
   const a = lr(0, TAU), x = (b.x0 + b.x1) / 2 + Math.cos(a) * lr(60, 90), y = (b.y0 + b.y1) / 2 + Math.sin(a) * lr(55, 80);
-  if (roadDist(x, y) > 14 && !solidAt(x, y) && !circAt(x, y, 12)) landTree(x, y, lr(18, 26));
+  if (roadDist(x, y) > 14 && !solidAt(x, y) && !circAt(x, y, 12) && !offFlat(x, y, 16)) landTree(x, y, lr(18, 26));
 }
 for (const r of LROADS) {
   if (r.kind === 'pass') continue;
@@ -270,7 +313,7 @@ for (const r of LROADS) {
   for (let s = 60; s < len - 60; s += lr(120, 260)) for (const side of [-1, 1]) {
     if (lrand() < 0.45) continue;
     const x = r.h ? r.x0 + s : r.x0 + side * (r.w + 26), y = r.h ? r.y0 + side * (r.w + 26) : r.y0 + s;
-    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40) || arenaGround(x, y, x, y, 30)) continue;
+    if (x > LAND.x1 - 40 || offFlat(x, y, 24) || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40) || arenaGround(x, y, x, y, 30)) continue;
     landTree(x, y, lr(17, 25));
   }
 }
@@ -283,7 +326,7 @@ for (let y = 2000; y < 2950; y += 170) { const x = LX_VIL - 38; lamps.push({ x, 
 // floodlights in the army base
 for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
 for (const [x, y, a] of [[ARENA.x0 + 12, ARENA.y0 + 12, Math.PI / 4], [ARENA.x1 - 12, ARENA.y0 + 12, Math.PI * 3 / 4], [ARENA.x0 + 12, ARENA.y1 - 12, -Math.PI / 4], [ARENA.x1 - 12, ARENA.y1 - 12, -Math.PI * 3 / 4]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70, r: 230 }); }
-for (const [x, y, a] of [[PHQ.x0 + 40, PHQ.y1 - 120, 0], [PHQ.x1 - 40, PHQ.y1 - 200, Math.PI], [PHQ.x0 + 40, PHQ.y0 + 200, 0]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
+for (const [x, y, a] of [[PHQ.x0 + 14, PHQ.y1 - 40, 0], [PHQ.x1 - 14, PHQ.y1 - 40, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 
 /* ---------- collision: hills, mountains and peaks are walls ---------- */
@@ -297,16 +340,31 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
       else if (!solid && run !== null) { addSolid(run, y, x, y + S); run = null; }
     }
   }
+  // the river: solid water in 20-unit cells, kept off the roads (they cross on bridges)
+  const W = 20, G = GLAM;
+  for (let y = G.y0; y < G.y1; y += W) {
+    let run = null;
+    for (let x = G.x0 - 200; x <= G.x1 + 20; x += W) {
+      const wet = x < G.x1 + 20 && terrainAt(x + W / 2, y + W / 2) < -5 && roadDist(x + W / 2, y + W / 2) > 12;
+      if (wet && run === null) run = x;
+      else if (!wet && run !== null) { addSolid(run, y, x, y + W, false); run = null; }
+    }
+  }
+  for (const B of LBRIDGES) for (const R of B.rails) {
+    const r = B.r, o = R.sd * (r.w + 2);
+    if (r.h) addSolid(R.a, r.y0 + o - 1.5, R.b, r.y0 + o + 1.5, false); else addSolid(r.x0 + o - 1.5, R.a, r.x0 + o + 1.5, R.b, false);
+  }
   for (const p of PEAKS) { addCirc(p.x, p.y, p.r * 0.92, 'rock'); }
   // the cave's rock hump, the fire bowls and the burnt truck in the zombie nest
   addCirc(NEST.cave.x, NEST.cave.y + 52, 60, 'rock'); addCirc(NEST.cave.x - 46, NEST.cave.y + 40, 36, 'rock'); addCirc(NEST.cave.x + 48, NEST.cave.y + 44, 38, 'rock');
   for (const f of NEST_FIRES) addCirc(f.x, f.y, 6, 'post');
   addSolid(NEST.x + 94, NEST.y - NEST.r + 59, NEST.x + 156, NEST.y - NEST.r + 81);
 }
-// labels for the big map
+// labels for the big map (the river's name goes on its deepest point in the middle of the plain)
+const GL_RIVER_LABEL = (() => { let best = { x: -2100, y: 600, h: 0 }; for (let y = GLAM.y0; y < GLAM.y1; y += 40) for (let x = -2600; x < -1600; x += 40) { const h = terrainAt(x, y); if (h < best.h) best = { x, y, h }; } return best; })();
 const LAND_LABELS = [
-  { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+  { x: -2300, y: 3900, t: 'GIA LÂM' }, { x: GL_RIVER_LABEL.x, y: GL_RIVER_LABEL.y, t: 'SÔNG ĐUỐNG', water: true }, { x: -400, y: 3050, t: 'SÔNG HỒNG', water: true }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU SÔNG HỒNG', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU SÔNG HỒNG', water: true },
 ];
 
 /* ---------- mainland traffic and villagers ----------

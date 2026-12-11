@@ -5,17 +5,39 @@
 function buildLand(gl0) {
   const base = rgb01('#6f8048');
   // the plain itself (dykes show between the rice fields) and its coast
-  gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, LAND.y1, 0, base);
+  // flat sheets, except over Gia Lâm's river and dykes (those cells are terrain triangles, buildTerrain)
+  const S = LG.s, Gm = GLAM, gj0 = Math.round((Gm.y0 - LAND.y0) / S), gj1 = gj0 + Gm.ny - 1, ia = Math.round((Gm.x0 - 200 - LAND.x0) / S), last = LG.nx - 1;
+  gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, Gm.y0, 0, base); gl0.land.flat(LAND.x0, Gm.y1, LAND.x1, LAND.y1, 0, base);
+  gl0.land.flat(LAND.x0, Gm.y0, LAND.x0 + ia * S, Gm.y1, 0, base);
+  const flatAt = (i, j) => Math.abs(lgAt(i, j)) < 0.3;
+  for (let j = gj0; j < gj1; j++) {
+    let run = null;
+    for (let i = ia; i <= last; i++) {
+      const ok = i < last && flatAt(i, j) && flatAt(i + 1, j) && flatAt(i, j + 1) && flatAt(i + 1, j + 1);
+      if (ok && run === null) run = i;
+      else if (!ok && run !== null) { gl0.land.flat(LAND.x0 + run * S, LAND.y0 + j * S, LAND.x0 + i * S, LAND.y0 + (j + 1) * S, 0, base); run = null; }
+    }
+    // the sliver between the last grid column and the shore
+    const x0 = LAND.x0 + last * S, y0 = LAND.y0 + j * S, a = lgAt(last, j), b = lgAt(last, j + 1);
+    if (flatAt(last, j) && flatAt(last, j + 1)) gl0.land.flat(x0, y0, LAND.x1, y0 + S, 0, base);
+    else gl0.land.quad([x0, a, y0], [x0, b, y0 + S], [LAND.x1, b, y0 + S], [LAND.x1, a, y0], [0, 1, 0], rgb01('#7d6f52'));
+  }
+  // the shore: a low cliff down to the water, open where the Đuống runs out into the Red River
   const cliff = mat(rgb01('#6b6458'), 8);
-  gl0.land.quad([LAND.x1, -16, LAND.y0], [LAND.x1, -16, LAND.y1], [LAND.x1, 0, LAND.y1], [LAND.x1, 0, LAND.y0], [1, 0, 0], cliff);
+  for (let j = 0; j < LG.ny - 1; j++) {
+    const y0 = LAND.y0 + j * S, y1 = Math.min(LAND.y1, y0 + S), a = Math.min(0, lgAt(last, j)), b = Math.min(0, lgAt(last, j + 1));
+    gl0.land.quad([LAND.x1, -22, y0], [LAND.x1, -22, y1], [LAND.x1, b, y1], [LAND.x1, a, y0], [1, 0, 0], cliff);
+  }
   buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena(); buildNest();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
 function buildTerrain() {
   const S = LG.s, grass = rgb01('#5e8a3e'), forest = rgb01('#3b6a33'), forest2 = rgb01('#45743a'), rock = rgb01('#857f70'), rock2 = rgb01('#9a9383'), cliff = mat(rgb01('#6b6458'), 8);
+  const bed = rgb01('#4e4a3c'), mud = rgb01('#7d6f52'), sand = rgb01('#a39370');
   const colFor = (n, y, k) => {
     const v = 0.93 + (k % 7) * 0.02;
+    if (y < -0.3) { const c = y < -7 ? bed : n[1] > 0.97 ? sand : mud; return [c[0] * v, c[1] * v, c[2] * v, 5]; }
     const c = n[1] < 0.5 ? (y > 380 ? rock2 : rock) : y < 40 ? grass : y < 330 ? (k % 3 ? forest : forest2) : n[1] < 0.75 ? rock : forest2;
     return [c[0] * v, c[1] * v, c[2] * v, c === rock || c === rock2 ? 8 : 4];
   };
@@ -26,7 +48,7 @@ function buildTerrain() {
   };
   for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
     const h00 = lgAt(i, j), h10 = lgAt(i + 1, j), h01 = lgAt(i, j + 1), h11 = lgAt(i + 1, j + 1);
-    if (h00 < 0.3 && h10 < 0.3 && h01 < 0.3 && h11 < 0.3) continue;
+    if (Math.abs(h00) < 0.3 && Math.abs(h10) < 0.3 && Math.abs(h01) < 0.3 && Math.abs(h11) < 0.3) continue;
     const x0 = LAND.x0 + i * S, y0 = LAND.y0 + j * S, x1 = x0 + S, y1 = y0 + S, g = chunkAt(x0 + S / 2, y0 + S / 2).g.solid, k = hash3(i, j, 5);
     const a = [x0, h00, y0], b = [x1, h10, y0], c = [x1, h11, y1], d = [x0, h01, y1];
     if (k & 1) { tri(g, a, b, c, k); tri(g, a, c, d, k >> 3); } else { tri(g, a, b, d, k); tri(g, b, c, d, k >> 3); }
@@ -94,6 +116,18 @@ function buildLandRoads() {
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.solid.box(P.x + sx * s - 2.5, 0, P.y + sy * s - 2.5, P.x + sx * s + 2.5, 30, P.y + sy * s + 2.5, wood);
     g.solid.hip(P.x - s - 12, P.y - s - 12, P.x + s + 12, P.y + s + 12, 30, 20, s * 0.7, rgb01('#8c3b2c'));
     g.solid.box(P.x - s, 0, P.y - s, P.x + s, 2, P.y + s, rgb01('#b8b09c')); }
+  // bridges where the roads cross the Đuống: a deck under the road, white railings, pillars
+  for (const B of LBRIDGES) {
+    const r = B.r, w = r.w, m = (B.a + B.b) / 2, g = chunkAt(r.h ? m : r.x0, r.h ? r.y0 : m).g;
+    const box = (gg, a0, a1, c0, c1, y0, y1, col) => r.h ? gg.box(a0, y0, r.y0 + c0, a1, y1, r.y0 + c1, col) : gg.box(r.x0 + c0, y0, a0, r.x0 + c1, y1, a1, col);
+    box(g.ground, B.a, B.b, -w - 4, w + 4, -4, 0.12, cc('walk'));
+    for (const R of B.rails) {
+      const sd = R.sd;
+      box(g.solid, R.a, R.b, sd * (w + 2) - 1.2, sd * (w + 2) + 1.2, 6.5, 8, rail);
+      for (let d = R.a; d <= R.b; d += 12) box(g.solid, d - 0.8, d + 0.8, sd * (w + 2) - 0.8, sd * (w + 2) + 0.8, 0.1, 7, post);
+    }
+    for (let d = B.a + 30; d < B.b - 20; d += 60) box(g.solid, d - 5, d + 5, -w + 8, w - 8, -24, -4, rgb01('#8a867c'));
+  }
   // sea bridges: decks, railings and pillars over the strait
   for (const c of CAUSE) {
     const x0 = LAND.x1 - 10, x1 = -SHORE, g = chunkAt((x0 + x1) / 2, c).g;
@@ -203,85 +237,40 @@ function buildBase() {
 // the police headquarters: yellow walls with railings, a five-storey main building with a
 // portico, the emblem and a tiled roof, an office wing, a garage with patrol cars, a flag
 function buildPHQ() {
+  // the walled yard round the city police station (its building is the city's own, genPolice in 1-core.js)
   const B = PHQ, t = B.t, H = B.wall;
   const G = (x, y) => chunkAt(x, y).g;
-  const ochre = rgb01('#e0b54a'), ochreD = rgb01('#c49a3a'), white = rgb01('#f1ede2'), roof = rgb01('#a8432f'), roofD = rgb01('#8a3626');
-  const glass = rgb01('#2c3a4c'), iron = rgb01('#2e3b33'), red = rgb01('#d62839'), star = rgb01('#ffd34d'), yard = rgb01('#9b998f'), line = rgb01('#e8e6dc');
-  const blue = rgb01('#1d4fa3'), dark = rgb01('#1d1d1f');
-  // yard floor and the driveway down to the bridge road
-  for (let x = B.x0; x < B.x1; x += 130) for (let y = B.y0; y < B.y1; y += 130) G(x + 65, y + 65).ground.flat(x, y, Math.min(B.x1, x + 130), Math.min(B.y1, y + 130), 0.14, yard);
-  G(B.gx, B.y1 + 20).ground.flat(B.gx - B.gw, B.y1, B.gx + B.gw, CAUSE[0] - RW + 1, 0.16, rgb01('#6d6f74'));
-  { const g = G(B.gx, B.y1 - 100).ground; for (let y = B.y1 - 220; y < B.y1 - 20; y += 30) g.flat(B.gx - 1.2, y, B.gx + 1.2, y + 16, 0.2, line); }
-  { const g = G(B.gx, B.y0 + 200).ground; for (let x = -940; x < -870; x += 26) g.flat(x, 900, x + 1.2, 940, 0.2, line); }
+  const ochre = rgb01('#e0b54a'), ochreD = rgb01('#c49a3a'), white = rgb01('#f1ede2'), glass = rgb01('#2c3a4c'), iron = rgb01('#2e3b33');
+  const red = rgb01('#d62839'), star = rgb01('#ffd34d'), line = rgb01('#e8e6dc'), blue = rgb01('#1d4fa3');
+  { const g = G(B.gx, B.y1 - 60).ground; for (let y = B.main.y1 + 30; y < B.y1 - 20; y += 30) g.flat(B.gx - 1.2, y, B.gx + 1.2, y + 16, 0.2, line); }
   // perimeter wall: yellow, a white cap and an iron railing on top
   const wall = (x0, y0, x1, y1) => {
     const g = G((x0 + x1) / 2, (y0 + y1) / 2).solid;
     g.box(x0, 0, y0, x1, H, y1, ochre); g.box(x0 - 0.8, H, y0 - 0.8, x1 + 0.8, H + 1.4, y1 + 0.8, white);
     const hz = x1 - x0 > y1 - y0, len = hz ? x1 - x0 : y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    for (let d = 4; d < len; d += 7) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.35, H + 1.4, py - 0.35, px + 0.35, H + 9, py + 0.35, iron); }
-    if (hz) g.box(x0, H + 8, my - 0.4, x1, H + 9, my + 0.4, iron); else g.box(mx - 0.4, H + 8, y0, mx + 0.4, H + 9, y1, iron);
+    for (let d = 4; d < len; d += 7) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.35, H + 1.4, py - 0.35, px + 0.35, H + 8, py + 0.35, iron); }
+    if (hz) g.box(x0, H + 7, my - 0.4, x1, H + 8, my + 0.4, iron); else g.box(mx - 0.4, H + 7, y0, mx + 0.4, H + 8, y1, iron);
     for (let d = 0; d <= len; d += 60) { const px = hz ? Math.min(x1, x0 + d) : mx, py = hz ? my : Math.min(y1, y0 + d); g.box(px - 2.5, 0, py - 2.5, px + 2.5, H + 3, py + 2.5, white); }
-    hgMark(x0, y0, x1, y1, H + 10);
+    hgMark(x0, y0, x1, y1, H + 9);
   };
-  const split = (x0, y0, x1, y1) => { const hz = x1 - x0 > y1 - y0, L = hz ? x1 - x0 : y1 - y0, n = Math.ceil(L / 200); for (let k = 0; k < n; k++) { const a = k * L / n, b = (k + 1) * L / n; if (hz) wall(x0 + a, y0, x0 + b, y1); else wall(x0, y0 + a, x1, y0 + b); } };
-  split(B.x0, B.y0, B.x1, B.y0 + t); split(B.x0, B.y0, B.x0 + t, B.y1); split(B.x1 - t, B.y0, B.x1, B.y1);
-  split(B.x0, B.y1 - t, B.gx - B.gw, B.y1); split(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
+  wall(B.x0, B.y0, B.x0 + t, B.y1); wall(B.x1 - t, B.y0, B.x1, B.y1);
+  wall(B.x0, B.y1 - t, B.gx - B.gw, B.y1); wall(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
   // gate: two tall pillars, a beam with a red plate and the star, guard booth
   { const g = G(B.gx, B.y1).solid;
-    for (const sx of [-1, 1]) { const px = B.gx + sx * B.gw; g.box(px - 5, 0, B.y1 - 9, px + 5, 34, B.y1 + 3, white); g.box(px - 5.5, 34, B.y1 - 9.5, px + 5.5, 37, B.y1 + 3.5, ochreD); }
-    g.box(B.gx - B.gw, 28, B.y1 - 5, B.gx + B.gw, 34, B.y1 + 1, white);
-    g.box(B.gx - 26, 29, B.y1 + 1, B.gx + 26, 33.5, B.y1 + 1.6, red);
+    for (const sx of [-1, 1]) { const px = B.gx + sx * B.gw; g.box(px - 5, 0, B.y1 - 9, px + 5, 30, B.y1 + 3, white); g.box(px - 5.5, 30, B.y1 - 9.5, px + 5.5, 33, B.y1 + 3.5, ochreD); }
+    g.box(B.gx - B.gw, 24, B.y1 - 5, B.gx + B.gw, 30, B.y1 + 1, white);
+    g.box(B.gx - 24, 25, B.y1 + 1, B.gx + 24, 29.5, B.y1 + 1.6, red);
+    { const cx = B.gx, cy = 27.2, zz = B.y1 + 1.8, n = [0, 0, 1];
+      for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
+        g.tri([cx, cy, zz], [cx + Math.cos(a2) * 0.8, cy + Math.sin(a2) * 0.8, zz], [cx + Math.cos(a0) * 2, cy + Math.sin(a0) * 2, zz], star, n);
+        g.tri([cx, cy, zz], [cx + Math.cos(a0) * 2, cy + Math.sin(a0) * 2, zz], [cx + Math.cos(a1) * 0.8, cy + Math.sin(a1) * 0.8, zz], star, n); } }
     const b = B.booth; g.box(b.x0, 0, b.y0, b.x1, 17, b.y1, white); g.box(b.x0 - 2, 17, b.y0 - 2, b.x1 + 2, 19, b.y1 + 2, blue);
     g.quad([b.x0 - 0.3, 8, b.y1 - 4], [b.x0 - 0.3, 8, b.y0 + 4], [b.x0 - 0.3, 14, b.y0 + 4], [b.x0 - 0.3, 14, b.y1 - 4], [-1, 0, 0], glass);
-    hgMark(B.gx - B.gw - 6, B.y1 - 10, B.gx + B.gw + 6, B.y1 + 4, 40); hgMark(b.x0, b.y0, b.x1, b.y1, 22); }
-  // the main building
-  { const b = B.main, g = G((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).solid, mx = (b.x0 + b.x1) / 2, Ht = 80, fl = 16;
-    g.box(b.x0, 0, b.y0, b.x1, Ht, b.y1, ochre);
-    for (let y = fl; y < Ht; y += fl) g.box(b.x0 - 0.6, y - 1, b.y0 - 0.6, b.x1 + 0.6, y + 0.4, b.y1 + 0.6, white);
-    g.box(b.x0 - 2, Ht, b.y0 - 2, b.x1 + 2, Ht + 2.5, b.y1 + 2, white);
-    g.hip(b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 4, Ht + 2.5, 22, 30, roof);
-    for (const [z, n] of [[b.y1 + 0.3, [0, 0, 1]], [b.y0 - 0.3, [0, 0, -1]]]) for (let dx = -140; dx <= 140; dx += 14) for (let y = 4; y < Ht - 4; y += fl) {
-      if (n[2] > 0 && Math.abs(dx) < 56 && y < 40) continue;                    // the portico covers the middle
-      const a = n[2] > 0 ? 1 : -1; g.quad([mx + dx - 4 * a, y + 2, z], [mx + dx + 4 * a, y + 2, z], [mx + dx + 4 * a, y + 11, z], [mx + dx - 4 * a, y + 11, z], n, glass);
-    }
-    for (const [x, n] of [[b.x0 - 0.3, [-1, 0, 0]], [b.x1 + 0.3, [1, 0, 0]]]) for (let dz = 16; dz < b.y1 - b.y0 - 10; dz += 16) for (let y = 4; y < Ht - 4; y += fl) {
-      const a = n[0] > 0 ? -1 : 1; g.quad([x, y + 2, b.y0 + dz + 4 * a], [x, y + 2, b.y0 + dz - 4 * a], [x, y + 11, b.y0 + dz - 4 * a], [x, y + 11, b.y0 + dz + 4 * a], n, glass);
-    }
-    // portico: steps, white columns, a slab, a red banner and the star emblem
-    const z1 = b.y1;
-    g.box(mx - 62, 0, z1, mx + 62, 1.6, z1 + 34, white); g.box(mx - 56, 1.6, z1, mx + 56, 3, z1 + 28, white);
-    for (let k = -3; k <= 3; k++) if (k) g.cyl(mx + k * 15, z1 + 22, 3, 38, 2.4, 10, white);
-    g.box(mx - 58, 38, z1, mx + 58, 43, z1 + 28, white); g.box(mx - 58.5, 43, z1 - 0.5, mx + 58.5, 45, z1 + 28.5, ochreD);
-    g.quad([mx - 14, 3, z1 + 0.3], [mx + 14, 3, z1 + 0.3], [mx + 14, 26, z1 + 0.3], [mx - 14, 26, z1 + 0.3], [0, 0, 1], rgb01('#3b2c22'));
-    g.box(mx - 50, 30, z1 + 28, mx + 50, 37, z1 + 28.8, red);
-    { const cx = mx, cy = 58, zz = z1 + 0.6, n = [0, 0, 1];
-      for (let k = 0; k < 20; k++) { const a0 = k / 20 * TAU, a1 = (k + 1) / 20 * TAU; g.tri([cx, cy, zz], [cx + Math.cos(a0) * 11, cy + Math.sin(a0) * 11, zz], [cx + Math.cos(a1) * 11, cy + Math.sin(a1) * 11, zz], red, n); }
-      for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
-        g.tri([cx, cy, zz + 0.2], [cx + Math.cos(a2) * 3, cy + Math.sin(a2) * 3, zz + 0.2], [cx + Math.cos(a0) * 8, cy + Math.sin(a0) * 8, zz + 0.2], star, n);
-        g.tri([cx, cy, zz + 0.2], [cx + Math.cos(a0) * 8, cy + Math.sin(a0) * 8, zz + 0.2], [cx + Math.cos(a1) * 3, cy + Math.sin(a1) * 3, zz + 0.2], star, n); } }
-    g.box(b.x1 - 30, Ht + 10, b.y0 + 30, b.x1 - 28, Ht + 44, b.y0 + 32, iron);
-    hgMark(b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 30, Ht + 26); }
-  // office wing, two storeys
-  { const b = B.wing, g = G((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).solid;
-    g.box(b.x0, 0, b.y0, b.x1, 32, b.y1, ochre); g.box(b.x0 - 0.6, 15, b.y0 - 0.6, b.x1 + 0.6, 16.4, b.y1 + 0.6, white);
-    g.hip(b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3, 32, 12, 14, roofD);
-    for (let dz = 14; dz < b.y1 - b.y0 - 6; dz += 14) for (const y of [4, 20]) g.quad([b.x0 - 0.3, y + 2, b.y0 + dz + 4], [b.x0 - 0.3, y + 2, b.y0 + dz - 4], [b.x0 - 0.3, y + 10, b.y0 + dz - 4], [b.x0 - 0.3, y + 10, b.y0 + dz + 4], [-1, 0, 0], glass);
-    hgMark(b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3, 46); }
-  // garage: posts, a flat roof, a back wall and the parked patrol cars
-  { const b = B.garage, g = G((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).solid;
-    g.box(b.x0, 0, b.y0, b.x0 + 4, 22, b.y1, white);
-    for (let y = b.y0; y <= b.y1; y += 65) g.box(b.x1 - 3, 0, y - 1.5, b.x1, 22, y + 1.5, white);
-    g.box(b.x0 - 2, 22, b.y0 - 3, b.x1 + 3, 24, b.y1 + 3, blue);
-    for (const k of B.cars) { const x = k.x, y = k.y;
-      g.box(x - 23, 2.5, y - 10, x + 23, 9, y + 10, white); g.box(x - 23.2, 5, y - 10.2, x + 23.2, 7, y + 10.2, blue);
-      g.box(x - 11, 9, y - 9, x + 9, 15, y + 9, glass); g.box(x - 10, 15, y - 8.5, x + 8, 16, y + 8.5, white);
-      g.box(x - 3, 16, y - 7, x + 1, 18, y - 0.5, red); g.box(x - 3, 16, y + 0.5, x + 1, 18, y + 7, blue);
-      for (const wx of [-14, 14]) for (const sy of [-1, 1]) g.box(x + wx - 5, 0, y + sy * 9.5 - 1.6, x + wx + 5, 8, y + sy * 9.5 + 1.6, dark); }
-    hgMark(b.x0 - 2, b.y0 - 3, b.x1 + 3, b.y1 + 3, 30); }
+    hgMark(B.gx - B.gw - 6, B.y1 - 10, B.gx + B.gw + 6, B.y1 + 4, 36); hgMark(b.x0, b.y0, b.x1, b.y1, 22); }
   // flag (red with a yellow star) on a tall pole
   { const f = B.flag, g = G(f.x, f.y).solid; g.cyl(f.x, f.y, 0, 72, 1.1, 6, rgb01('#d8d8d8')); g.box(f.x - 8, 0, f.y - 8, f.x + 8, 2, f.y + 8, white);
-    g.box(f.x + 1, 52, f.y - 0.3, f.x + 31, 70, f.y + 0.3, red);
-    const cx = f.x + 13, cy = 61; for (const zz of [f.y - 0.35, f.y + 0.35]) { const n = [0, 0, zz < f.y ? -1 : 1]; for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
+    g.box(f.x - 31, 52, f.y - 0.3, f.x - 1, 70, f.y + 0.3, red);
+    const cx = f.x - 16, cy = 61; for (const zz of [f.y - 0.35, f.y + 0.35]) { const n = [0, 0, zz < f.y ? -1 : 1]; for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
       g.tri([cx, cy, zz], [cx + Math.cos(a2) * 2.2, cy + Math.sin(a2) * 2.2, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], star, n);
       g.tri([cx, cy, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], [cx + Math.cos(a1) * 2.2, cy + Math.sin(a1) * 2.2, zz], star, n); } } }
 }

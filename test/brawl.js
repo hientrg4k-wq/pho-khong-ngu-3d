@@ -15,14 +15,14 @@ const { openGame, checker } = require('./lib');
     // ---- the base by day: a warning, then the guards open fire ----
     G.clockLock = 12 * 60; put(BASE.gx, BASE.y1 + 200); step(60 * 3);
     res.posts = POSTS.length; res.garrison = soldiers.filter(s => s.post).length;
-    const hp0 = P.hp; put(-1030, 4600); step(60);
+    const hp0 = P.hp; put(-1030 + BASE_DX, 4600); step(60);
     res.warnOnly = !ARMY.hostile;
     step(60 * 4.5); res.hostile = ARMY.hostile; res.shot = P.hp < hp0; res.alive = P.hp > 0;
     P.hp = PLAYER_HP; put(BASE.gx, BASE.y1 + 700); step(60 * 9); res.calm = !ARMY.hostile;
     // ---- at night: a shelter, no shooting, zombies leave you alone ----
-    G.clockLock = 22 * 60; put(-1030, 4600); step(60 * 8);
+    G.clockLock = 22 * 60; put(-1030 + BASE_DX, 4600); step(60 * 8);
     res.nightCalm = !ARMY.hostile;
-    const z = spawnZombie(-1030, 4400, 'walker'); z.heardT = 0;
+    const z = spawnZombie(-1030 + BASE_DX, 4400, 'walker'); z.heardT = 0;
     res.noBite = pickZombieTarget(z) !== P && !zombieValidTarget(P);
     zombies.length = 0;
     // morning comes while inside: 30 seconds to leave

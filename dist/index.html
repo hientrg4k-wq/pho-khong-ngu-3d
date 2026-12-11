@@ -500,7 +500,7 @@ body:not(.zmode) #bBar{display:none}
     </div>
     <div class="ipanel" data-panel="story">
       <h2>Phố Không Ngủ</h2>
-      <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu vượt biển, là đất liền: đồi núi đá vôi, làng quê, ruộng lúa và một căn cứ quân đội.</p>
+      <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu Sông Hồng, là Gia Lâm: đồng bằng, làng quê, ruộng lúa, Sông Đuống với đê và bãi bồi. Xa nữa, ở rìa ngoại thành, là căn cứ quân đội và dãy núi có Núi Xác Sống.</p>
       <p>Anh là người mới tới phố, trong túi chỉ có 200.000₫. Ba băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
       <p>Kiếm tiền, sắm xe, độ xe, vào băng, gây dựng thế lực, hay chỉ chạy xe dạo phố ngắm đèn. Mọi lựa chọn là của anh.</p>
     </div>
@@ -989,7 +989,7 @@ function makeCivic(x0, y0, x1, y1, z, o) {
 }
 function genPolice(r) {
   const I = r.in, h = I.y1 - I.y0, cx = (I.x0 + I.x1) / 2;
-  makeCivic(I.x0 + 8, I.y0 + 8, I.x1 - 8, I.y0 + h * 0.5, 64, { roof: '#2b3956', wall: '#e6e4dd', label: 'CẢNH SÁT', deco: 'stripe', det: [{ t: 'box', x: 20, y: 18, w: 26, h: 18 }] });
+  makeCivic(I.x0 + 8, I.y0 + 8, I.x1 - 8, I.y0 + h * 0.5, 64, { roof: '#2b3956', wall: '#e6e4dd', label: 'CÔNG AN', deco: 'stripe', det: [{ t: 'box', x: 20, y: 18, w: 26, h: 18 }] });
   r.yard = 'asphalt';
   spots.push({ x: I.x0 + 64, y: I.y0 + h * 0.74, a: 0, type: 'police' }, { x: I.x1 - 64, y: I.y0 + h * 0.74, a: Math.PI, type: 'police' });
   RESPAWN.police = { x: cx, y: I.y1 + PW, a: Math.PI / 2 };
@@ -2063,6 +2063,11 @@ function skidUpdate(v) {
   v.lastSkid = l;
   if (Math.random() < 0.3) smoke(bx, by, false, false);
 }
+/* Gia Lâm (Hà Nội): real ground heights for the mainland plain, made by tools/make-gialam.py from
+   Terrain Tiles (Mapzen/Tilezen terrarium, open data on AWS; mostly SRTM). Mirrored east-west and
+   squeezed into the plain (see the tool). One signed byte a point of the 40-unit terrain grid LG,
+   rows north to south: negative = the Đuống river bed and banks, positive = its dykes. */
+const GLAM = { x0: -3580, y0: -700, x1: -660, y1: 6380, s: 40, nx: 74, ny: 178, b64: 'AQAA////AAAAAAEBAAAAAAAAAAAAAAAAAQEAAAAA/wAAAAABAQH+/gAAAAABAQEBAAAAAP//AAABAAD+/////wAA/v8AAAABAQEBAAAAAP//AAAAAQAAAAAAAAAAAAAAAAABAP//AAAA/wAAAAAAAP///wAAAAEBAQEAAAABAQAAAAEAAP//////AAD+/wAAAAEBAQAAAf////8AAAAA//8AAAAAAP8AAAEAAAEB//8AAP///wEA/wD/////AAAAAQEBAQEAAAEBAQEBAQABAQAAAP8AAP8AAAAAAAAAAAAA/////wAAAAD//wAAAAAAAAABAQABAQH/AAEA////AAD/AP////8A/wABAQEBAQEAAAABAQEBAQEBAAAAAAAAAAAHDQwNCQAA/wAA/wAAAAD/AAEAAAD//wAAAAAAAAAAAAAAAAD/AP8AAAD//wEAAAAAAAABAQEBAAEAAAEBAQEAAAEAAAAAAAAAAAwAAAALDAD/AAAAAAAAAAAAAAEA/wAAAP8AAAD/AAD/AAAAAQABAAAA//8AAQAAAAAAAAEBAQEAAQEAAQEBAQAAAAAAAAEAAAAJBf30/QAGAP8AAQEBAAAAAQD/AAAAAQEA/wAAAAAAAP///wAAAAEAAAD+/wAAAP8AAAEBAQECAQEBAQABAQEAAAAAAAAAAQAAAA0A9vDz/QAAAAABAQEBAP8B//8AAAECAQAAAAAAAAD//wAAAAAAAAAAAAD///8AAAABAQAAAQEBAQEAAAEBAQAA////AP8AAQEACwL98+/1/QAAAAABAQEA/wAAAP8AAAEAAAAAAAEBAP//AAD/AAAAAAAAAQEA/wAAAAAA/wABAAAAAf//AAEBAQD//wAAAAEAAAABCwD28PHzAAD//wAAAAD/AAAAAAD/AAAAAAABAQAAAP8AAP//AAAAAAABAQAAAAAAAAD/AAABAAAA////AQECAf//AAAAAAAAAwwGAPTu7e0AAP//AAAAAAAAAAAAAf8AAAABAAAA/wAAAAAA//8AAAEAAAD//wAAAAAAAAAAAAAAAP////8BAQEB/wABAQAAAAwLAAD28e3t7f8AAAAAAP//AAD//wAAAAAAAQD/AAD/AAAAAAAAAAABAAAAAP//AAAAAAEBAAAAAAD//v///wEBAQEAAAECAQALBgD99fHt8PPzAAAAAAEA/wAAAP////8A/wABAP8AAAABAQAAAQAAAQH/AAEAAAAAAAAAAQEA/wAAAP/+AAD/AQEBAAABAQEAAwwA9vLv7vL2/f8AAAAAAQAA/wAAAAD//wD/AAEBAAAAAAAAAAABAAABAf8AAQAA/wAAAP8AAQD//wEA/v8A//8BAQEAAAAAAAAMAP3z7e3z/QAFCAAAAAAA/wD/AAAAAAD+/wABAAEAAAAAAAAAAQEAAP//AP8AAAAAAAAAAAEBAAD/AAAAAQAAAAEBAAAA/wAAAAwA9e/t8fYACwwG/wAAAAAAAQD/AAAAAP///gAAAf//AAAA/wABAQH///8A/wAAAAAAAAEAAAABAAAAAAEBAQAAAAD/////AAALBP3z7fH2AAYLAAAAAAEBAAAAAP//AAAAAAD//wAAAAAA/wAAAQEBAQAAAAD/AAAAAAAAAAD/AAEAAAAAAAAAAAAAAP///wAAAwsA9vDu9AAEDAAAAAAAAAEA//8AAP//AAEAAAD//wAAAAAAAAABAQEBAAAAAP8AAQEAAAD///8AAAAA//////8AAAAA//8AAAAMAP3z7fH2AA0AAQEADQkAAAD//wAAAP8AAQEBAAD/AAABAQAAAAAAAQEA//8A/wABAQABAP//AAAAAAD//wAA//8AAAD//wAAAQsA9e/u9P8GCQABAgEABQwHAAAAAAAAAQEAAAEAAP8AAAEAAP8AAAAAAAD//wEAAQAAAAEA//4AAP8AAP//AAAA//8AAAD/AAALAv3y7fH9AA0AAQIBAPb9AAwDAAEAAAABAQD/AP/+//8AAQEA/v8AAAAAAAD/AAAAAAAAAQD//v8A/wAA/wAAAAD/AAAAAAAAAA0A9vDt9P8IBwAAAQD+8PT9AAwAAAAAAQAAAAABAP///wABAQAA/wAAAAAA////AAAAAP8AAAD+//8AAAAAAP///wAAAAAAAAAGCP/07fD2AA0AAQAA//7t7/UACwcAAAAB/wEAAAD//wD/AAEAAAAAAAAAAAAA//8A/wD//wEB/wAAAAAAAQAA////AAAAAAAAAAkF/fPt8PYADQABAAD//u3t8v0ADAcA//////4AAP8AAAAAAP8AAAAAAAAAAAAA/wD///7/AQD/AP8AAAEAAAD//wAA/wAAAAAACwD98e3x/QAMAAEBAP7+8+/u9P0ADQAA/////gAAAAAA//8A//8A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AAD///8A//8AAAAAAAABAP8AAAkGAPb09v39AAQMDAMAAAABAAAAAAEAAAAAAQAAAAAAAAMLBAD18e3t7fH9AgD//wAMBwAAAQAA/wAA/////v4AAAAAAAD///8AAAwGAAAAAgIJDQAAAAAAAAAAAAAAAAABAQAAAAAAAAAAAAANBAD18vDx9P8HDQgIDQcAAAAA//8AAAD//////v//AAAAAP///wAAAAkNDA0LCwQAAAAAAAAAAAABAAAAAAAAAP8AAAAAAAAAAAANBAD99v3/AA0ABgYAAAAAAP///wAA//7///////8AAAAAAP//AAAAAAAAAAAAAAAAAQAAAAAAAQAAAAD//////wAAAAAAAAAAAAAMCwIAAAcNBwAAAAEBAQD///8AAAAA/wAA/wAAAAEAAAAA//8A/wAAAQEAAAAA/wAAAAAAAAABAAAA/////////wAAAAAA/wAAAAABCw0MBwAAAAABAgEB/////wAA/wAAAAD/AAAAAQAAAP///////wECAgEBAQAAAAEAAAAA/wEBAQAA/////wAAAAAAAP//AAAAAAAAAAAAAAD/AAEBAQAAAAD//wAAAAD/AAAAAAABAAAA/wAAAP8AAQECAgICAQEBAAAAAAD/AAEBAAD//////wABAAD///8AAAD/AAAAAQEAAP8AAQAAAAAA//7+AAAAAQAAAAAAAAEBAf8AAAAAAAAAAQICAgEBAQD/AAEA//8AAAAAAAD///8AAAEAAP///wAAAP//AAEBAAD/AAEA//8A/wAA/////wEBAAAAAAABAgEB/wABAAAAAAABAQEAAAAAAP8AAP///wAAAAEBAAD///8BAf8A//8AAAAA//8AAAAAAAABAQD//wAAAAAAAP//AQEBAAAAAAICAQEAAQEA//8A/wD/AAAAAAAA/////v//AAAAAAEBAAD//wEB/wD//wAAAAAAAAAAAAAAAQEAAP///wD/AAAAAP8AAQEAAAABAgIBAAABAAD//wD/////AAAAAQH//////wAAAAABAQEBAP8AAAD/AAD/AAAAAAABAP//AAEBAQEAAP//AAD//wD//v8BAAAAAQEBAgEAAAD//wAAAAD///8AAQABAP///////wD/AAEBAQEAAAEAAAAAAP8AAAAAAAEA/wAAAQEBAQAA/wAAAAD/AAD//wAAAAABAQEBAQAAAAAAAAEBAAAA/wABAQEA/wAAAAD/AP8AAQEBAQAAAAEAAQEAAAAA/wAAAQAAAAABAQEBAQAAAAAA//4AAAAAAAAAAAEBAAAAAAD//wAAAAAAAAAA/wABAAD//wAAAAD//wAAAQABAAAAAAACAQABAAAAAAAAAAAAAQEBAQEBAQEAAAD///8AAAAAAAABAAAAAAD/AP////8AAQEBAQAAAAAAAP//AAEAAP//AAAAAAAAAAAA/wEBAAAAAAAAAP8AAAEBAQAAAAEBAAAA/////v8A/wAAAQEAAAAAAP//AP////8AAQEBAQEAAAAAAAAAAAEBAAAAAAD//wABAQAAAQEBAAAAAAAA/wAAAQEAAAAAAQD/AAD////+/wAAAAEBAQAAAAD/AAAAAP///wABAQABAQAAAAAAAAAAAAAAAAAA////AAEAAAEBAQEAAAAAAAABAQABAAAAAAABAP8AAP//////AAAAAQAAAAEBAP8AAAD//wAAAAAA/wAAAAABAQEBAAAAAAAAAAD/AAAAAP//AAABAQAAAAAAAAEBAQEA//8AAAABAAD//////wAAAAAAAAABAQEBAAD/AAAAAQEAAP////8AAAEBAQH/AAAAAAAAAAAAAAEAAP8AAQEAAP//AAAAAAAAAAAA////AAIB//8AAAEAAP///wD/AAEBAQEAAAAAAQEBAQAAAAAAAAABAQIBAP8AAAAAAAEBAP//AQAAAAABAQD///8AAAAAAAAAAAAAAAABAgD//wAAAAAA/wD///8AAAEBAQEAAAEBAQEBAAEAAQEAAAEBAQEA//8AAAAAAQEAAP8AAAAAAAAAAP///wAAAAD/AAAAAQEBAAABAAAAAAD/AAAA/////wAAAAEBAQABAQABAQEBAQEBAQEAAAEBAAAA/wAA/wAAAQAAAAAAAAD/AAAAAP//AAAAAAAAAAEAAQEBAQEBAAD///8AAAAAAAAAAP8AAQEBAAEAAAEAAAEBAAEBAf///wAAAAAAAAD//wAAAAAAAAAA//8A/wAAAAAAAAAAAAAAAP8AAQEBAQEBAP///wD//wAAAAAA/wABAQAAAP//AP8AAQAAAAAA/wD//wAAAAAAAP8AAQAAAAEAAQD//wAA/wAAAAAAAAD/AAEBAAAAAQEBAQEA//7/AAD/AAAAAAAAAAAAAAAA/wAA//8AAQAAAAD/AP8AAAAAAAAAAAEBAAAAAQEBAQD/AAAAAAAAAAAAAAAAAQEAAAAAAQEBAQD//v8AAAAAAAAAAAAAAAAAAAAAAAD//wAAAAAAAP//AAAAAAAAAAABAQEBAAABAQEBAP//AAEAAAABAQEAAAAAAAAAAAAAAQABAQD//wAAAAEAAAAAAAAAAAD/AAAAAAAAAAAAAP8A//8AAAAA/wAAAAEBAAAAAAABAQAA/wAAAAAAAAABAAAAAAAAAAAA/wAAAAEBAP8AAAAAAQAAAAAAAAABAP8AAAD/AAAAAAD//wD//wAAAAD/AAAAAAD/AAD/AAEAAAD/AAAAAP8AAAAAAAAA//8AAAD/AAAAAQEA/wAAAAEBAAAAAP8AAAEBAAAAAAAAAAAA//8AAAAAAAAAAP//AAD///8AAAABAQD//wAAAAAAAAEBAAAAAP//AAEAAP8AAAABAQD/AAD/AAEAAQAAAAAAAQEA/wAAAAEAAAAA//8AAAAAAAAAAAAAAAD//wAAAAEBAP//AAAAAP8AAQD/Af////8BAAD//wAAAAEBAP8AAP8AAAEBAAAAAAABAQD/AAAAAAAAAP///wAAAQEAAAEBAAAAAP8AAAABAQEB//8AAQD//wABAAAB////AP8AAP//AP8AAQD//wAAAAABAAEBAAAAAAABAAAAAP//AAD///8AAAECAQABAgEAAQD//v8AAAEBAQAAAAEA//8AAQEAAAD//wAA//8A/wAA/wABAP7///8AAAEAAAAAAAAAAAAAAP//AAAAAP8AAAD//wEAAAEBAQEBAf////8AAQEAAP8AAP///wAAAQAA//8AAAD/////Af//AAEA//////8AAAAAAAAAAAD/AAAA//8AAAABAAAAAP//AP8AAQABAQEB///+/wABAQAAAAAA/wD/AP8AAAD/AAAAAAAA//8AAAD/AQAAAP//AAAAAQAAAAAAAAAAAAAAAAAAAAABAAAAAAAA/wAA/wABAQD///7/AAEAAAAAAAAAAAAA/wABAAAAAAD//v7/AP8AAP8AAf///wAAAAEBAAAAAAEAAAAAAAAAAAD/AAEBAQEAAAAAAAD//wD//////wABAQAAAAAAAAD/AP//AAEBAAAA//////////8AAAABAP//AAAAAQAAAAAAAAAAAAD/AP8AAAAAAAEBAQAAAP8AAAD/////AP//AAAAAAAAAAAAAQD///8AAQEAAAAA//8A///+/wAAAAEBAAAA//8AAAAAAAAAAQAAAAAA/wAA/wAAAAEAAAAA/wAAAP///v8AAf8AAAABAAAAAQEBAP//AAEBAAEBAAD/AAD/AAD/AAEAAAEAAAAAAAAA/wAAAAEAAAAAAQEAAP//AAEAAAAAAAD/AAAAAP/+/wAAAAEAAAIBAAEBAQD/AAAAAAAAAQEAAP////8AAAAAAQAAAAAA//8AAAAAAAAAAAEAAAAAAQEA//8AAP8A//8AAAD//wAAAP8AAAAAAQABAgIAAQEAAP//AQD/AAAAAQD/////AAAAAAABAAABAQAA/wABAAAAAAAAAQABAAABAQEAAAAA/wD//wABAAAAAQAAAAD/AAABAQECAgABAQD//v8AAQAAAAAAAAAAAAAAAP8AAAAAAQEBAQAAAAAAAAAAAP8AAAD/AAABAQEBAAD/AAAAAAABAAEBAQEBAAAAAAEBAQIBAAEB////AAAAAQEAAAAAAAAAAAAA/wAAAQEBAQIBAAEAAAAAAP8A/wAA//4AAAEBAQAAAAABAAAAAAEAAQIBAgEAAQAAAQEBAgEAAQEAAAAA/wAAAQEA/wABAAD/AAD/AAABAQEBAQAAAQAAAAAAAAD/AAD//gAAAAAAAAD/AAAAAAABAQEBAgEBAQAA/wABAQECAQABAQAA//////8BAQD/AAD/AP8AAP8AAQECAAABAQAA//8A/wAA/wAAAQAAAAAAAAAAAP8AAAAAAQEBAAEBAQAA//8AAAABAQEBAQEBAf////7//wEBAQAAAP8A/wAAAAABAQIBAgECAAD//wD/AAD//wABAQEAAAEBAQIAAAAA/wAAAAAAAQEBAP/+/wEBAQAAAQEBAQEA///+/v8AAP8AAAAAAAAAAP8AAAAAAQICAgIBAP8AAAAAAAAAAAAAAAAAAQEAAf////8A//8AAAAAAAAA//4AAQEBAAEBAQEBAAD+/v7//wAA/wAAAAAAAAAA/wAAAQABAgICAgH//wABAP8AAAD/AAAAAAAAAQAA//7/AAD//wAA//8A/wAAAAABAgEAAQEBAQAA//7+/wD/AAAAAAEAAP///wAAAAAAAAABAQECAP8AAQEA/wAAAP8AAAAAAAABAAEA//8AAP//AAEA/wD/AAABAAABAQEBAQAA/wD///4AAf//AAD/AAAA//7/AAAAAAAAAAEBAQEAAAAAAAAAAAAAAAAAAAAA/wEAAQAA/wAAAAABAQAAAAABAAEBAAEBAAAAAAAAAP////8BAAAAAP4AAAAA/wAAAAAAAAAAAAAAAP///wAAAQAAAAAA/wAAAP/+AQEBAAD//wAAAAEBAAAAAAEBAAAAAAEAAAAAAQD//wAA/wABAAAAAAABAAD/AAAAAAAAAAAAAAAAAP//AAEB//8AAAAAAAAA//4AAQIAAP//AAAAAQEA//8AAQEAAAD/AAAAAAABAP//AAAAAAAAAAABAAAAAAAAAAAAAAAAAAD/AAAAAAD/AAAAAP8AAAABAQEA/v8AAgEA/////wAAAAAA/wAAAAAA////AQEAAAAAAP//AAAAAP//AAEAAAABAAAAAAAAAAAAAP////8AAP///wAA////AAEBAQAA/wABAP//AAD/AAAAAAAA/////wD///8BAQEAAAAAAAAA//8A//8AAQEA/wAAAAABAAAAAQEAAAD//wAA/wD///8A/wAAAAEAAAD/AAD//wAAAQEBAAEAAAD///8AAAAA/wABAQEBAQEAAAD/AAAAAAAAAQD/AAAAAAEAAAABAAAAAP///wAAAP///wAAAAAAAQEAAP8A////AQEBAQEBAQEAAP8A/wABAAAAAAABAQAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAEAAAAA/////wAA/wD//wAAAAAAAQD////+//8BAQEBAQEBAQEA/wD/AQEBAAABAAAAAAAAAAAAAAAAAAAAAAD/AAAAAQABAAAAAP8AAAD/AP//AP//AP//AP//AAAB/////v///wABAQEBAAABAQD/AP8AAQEAAAD/AAAAAAEBAP//AAAAAAAB//8AAAABAAEAAP///wAAAAAAAAD///4AAAAA//8AAAAA//7//wAAAAEBAAD//wAAAAAA/wABAAAAAP7/AQAAAQEAAP8AAAD//wAA/wAAAQEAAAAAAAD///8AAAAAAP///v8A/////wAA/wD///8A/wAAAQAAAP//AAAAAAAAAAEAAAEA//8A/v8AAAAA/wAA//8AAAAAAAEAAAAAAAAA////AAEBAQEBAAD//wD/////AQH/////AAAA/wAAAAD///4AAQEAAAAAAAAAAP8AAAD+/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAQEBAQAAAQAA//////8BAQD///8AAAAA/wAAAP/+/gAAAQAAAAD//v7+/gEBAP///wAAAP8AAAAAAAAAAAAA/wAAAAAAAAAAAAEBAQEBAQEBAAD//////wEB/////wAAAP8AAQH///7+//8BAQEAAP/+/v/+AAAA///+AAAAAAD/AAAAAAAAAAD/AP8AAP8AAAAAAAEBAQEBAAD///7+/v//AQEAAAD/AAAA/wABAf///////wEBAQEA//7+//8AAAD///4AAAAA//8AAAAAAP//AAAA/wAAAP8AAAAAAQEAAQEAAAD//v////8BAQD//wAAAAD/AAEB/////wD/AAEBAQEA//8AAAEAAP/+/v8AAAD///8AAAAAAP8AAAD/AP///wAAAQAAAQAAAQAAAP/+AP//AAEBAP//AAABAP8AAQH//wAAAAD/AAEBAQH//wAAAQAA//4AAAABAP///wAAAAAAAAD/AAAA/wAAAAEBAAAAAAABAAEA//////8BAQEAAAAAAQIA/wABAQAAAQEAAAAAAQEBAAD/AAAAAAD//wAAAQAAAP////8A/wAAAP//AP//AAABAQIBAAABAAEBAQD/AAD+/wEBAAAAAAEBAgEAAAEBAQEBAQAAAAAAAQEA//8AAAAAAAD/AAABAAAA////////AQAB//8A//8AAAEBAgIBAQEAAAAA//////7/AQEBAAAAAAABAQEBAQEBAQABAQEAAAAAAAAAAAEAAAAAAAAAAAAAAAAA//8A//8AAAH/AAD/AAAAAAEBAQEBAQEAAAD////+/v8AAgL/AP//AAAAAQIBAAEAAAIBAAABAQAAAQEBAQEAAQAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAABAAD/AAEBAQAAAP//AAD+/wECAgAA//8AAAABAQEAAAABAgEBAAAA/wAAAQEBAQEBAQAAAAABAQAAAQEBAQEAAAAAAAABAQAAAAD///7/AAEBAP8A////AP7/AQICAQAAAAEAAAAAAQEAAQEBAQEBAAAAAAABAQABAQIBAAAAAAAAAAABAgEBAQABAAAAAAABAQABAP////8AAQEA//////////8AAgIBAQECAQAA/wABAQABAQAAAQEAAAEBAQAAAAEBAQEAAAAAAAAAAQECAQEBAAEAAP8AAAAAAQEAAAAAAAABAAD//wD//////wECAgEBAQICAQD/AAEBAP8AAAABAQAAAAAAAAAAAAABAQABAQECAAABAAEBAQEBAQAAAAAAAAEBAQAA/wAAAAEA////AP//AP8AAQIBAQEBAQEAAAAAAAD//wEAAAEBAAAAAAAAAAAAAAAAAAABAQIBAQEAAAEBAQEBAAAAAAABAQEBAP////8AAAEA//8A/wD//wACAgEBAQEBAAAA//8AAAAAAQEBAQEA//8AAAD/AAAAAAAAAAEBAQEBAf//AAABAQAAAAAAAQEBAQEBAAD//wAAAAEAAP//AP/+AAICAQEBAQAAAP///wAAAAEBAAAAAP8AAAAA//8AAAD/AP8AAQEBAAABAP//AAAAAP8AAAABAQEBAAH/AAD//wAAAQEA/wAA//4AAgIBAQEAAP8A/wD/AAAAAQAAAAD//wAAAAEA//8AAP8AAAAAAQEAAAAA////AAAA/wH//wABAQD/AAAAAP//AAAAAAD/AAD//wACAgIAAAD/////AP8AAQEBAAAAAP7/AAEBAQAAAP8A//8AAAAAAQAAAAAAAP//////Af//AAABAP////7/AAAAAAAAAP//AP//AAICAgAA////AP///wABAAIBAP8A//8AAQEAAAAA///+/wAAAAAB/wABAQEAAP////8AAQAAAAEAAP/+/gABAAAAAAEA/////v//AgIC//8AAAAAAAD/AAD+AAEAAAD//wABAQAA/wD///7/AP8AAAH/AAEBAQAA///+/wABAQAAAAD/AP//AAEAAP8AAP//AP/+/v8CAgL///8BAP////8AAP4AAQAAAAD/AAEBAAD///////8A/wAAAP7/AQEAAP//////AAEBAAEA/////wAAAQAAAP//AP////7+/wECAgAAAAEA/////wD//wECAQAAAAAAAAEAAAAA/wAAAAD/AAD//wABAQAA//////8AAQEAAAD/////AAAB/wAA//////7+/v4AAAABAAAAAAD///8AAP8AAQIBAQEAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAP/+/v8AAAEBAQEAAAAAAP//AQAA/wAA//8A///+/gAAAAEAAAAAAAD//wD//wAAAQEBAAD//wABAAEBAAAA/wAAAAAAAAEAAP8A//7+AAAAAQEAAAAAAAAA//8AAQEA/wD+/v8A//7/AQABAgAAAAAAAAD/AP///wABAgEAAP//AAAAAQEA////AAAAAAAAAQAAAAAA//4AAAEBAQAAAAD/AAD//wAAAQEBAP/+/v8A/wAAAAEBAAEBAAAAAAD///8AAAECAf8AAP8AAAABAQD//v8AAAAAAP//AAAAAAAA/wD/AAAAAAAA////AAAAAP8AAQEA////AAD/AAD+/wAAAQAAAP//AP///v8AAQEA//8AAAABAQEBAP///wAAAP8A//8AAAEAAAABAQAA/wD/AAD//wABAAD//v//////AAAAAP8AAAABAQABAAAA/////v/+/gABAQAAAAAAAQEBAQAA//8AAAAA//8AAAAAAQAAAAEBAQD/AP8AAP//AAEBAP/+////AAAAAAAA/wAAAQIBAAEBAQD//wD+//7+AAICAQAA/wABAQEAAAD//wAAAAD//wAA/wAAAAEBAQEA/wAAAAEA//8AAAEAAP7+//8BAQAAAP///wABAQEAAQEBAP///wAA//8AAgIBAAD/AAABAQAAAAAAAAAAAQD/AAAAAQAAAQEBAQAAAAAAAgIBAQEBAQEA/wABAQICAQD/////AAABAQABAQAAAP//AAD//wACAQEAAAAAAQEBAAAA//8AAAEBAQAAAAAAAQEAAAEBAP8A//8BAgEAAQEBAQEAAQECAgIBAQD/AAAAAQEAAAEAAAAAAP8AAAAAAQEBAAAAAAAAAQEAAAD//wAAAQEAAAEAAAABAAAAAQEAAP///wAAAP8AAQIBAQAAAAECAf8AAP8AAAABAAAAAQD/AAAAAAEAAQEBAAAAAAAAAAAAAQAAAAAAAAEBAQEBAQAAAAEA/wABAQAAAP///////wABAQAA/wD/AAH///////8AAAEBAAABAP8BAP//AAABAQEAAAAAAAAAAAABAQEAAAAAAAABAQEBAQAAAAD/AAEBAAAA////////AAEAAAD//wABAP////7///8AAQEBAAEAAAAA//8AAAEBAAABAAABAAAAAAAAAAAAAP//AAEAAQABAf8A//8AAQEAAAD/AAD//v8BAQEBAP//AAEAAP4A/v8AAAAAAQEAAAD/AAAA/gABAQAAAAD/AAAAAAAAAAAAAAAA////AAAAAAAA/wAA/wABAQD/////AAD//wH/AAAAAAAAAAAA/gD//wAAAAEBAQAA//8AAAD/AAEBAAAAAP//AAABAAAAAAAAAQD///4A/wAAAP8AAAAAAQEBAP8AAP8AAP7/AP//AAABAQAAAAD+////AAAAAQIBAAD///8AAAAAAAAAAAAA//8AAAEB//8AAAAAAAD//v8AAP///wAA/wECAgEA/wAAAAD//v8A/wAAAAIA//8AAP7+AQEBAAABAgEAAP///wABAQAA/wAAAAD/////AQD/////AAAAAQD/AAEBAAAAAAAAAQICAQD//wD//wD/AAAAAQH/AAD/AAAA//8BAQD+/wABAQD/////AQICAQAAAAAAAP8AAAAAAP8AAP8AAAAAAP8AAQAAAAD//wABAQEBAP//AP//AP8AAQAA//7/AAAAAAD///8BAf7+AAEBAf//AAEBAgABAAAAAAAAAP8AAQABAAAAAAAAAAD///8AAAAAAP//AAEBAQEBAAAAAAABAAABAAD//wD/AAAAAP///wEB//7/AQEA//8AAQEBAAABAAAAAAD//gABAAEBAP8A/wEA////AAAAAQAAAP//AQEBAQEBAP//AAABAQIAAAD/AP//AAD///8AAAD//v8BAgAAAAAAAAAAAAEBAAAAAAD/AAAAAQIA/wD/AAAA/wAAAAEB/wAA//8AAQEBAQEBAP//AAEBAf8AAQABAAAAAP///wD////+/wECAQAAAAAAAAAAAQEA/wAAAAAAAAABAQAAAP8AAAAAAAAAAAD//////wAAAQEBAgEAAP8AAP8AAAAAAQEBAP/+//7///////7+AQIBAAAAAP/+AAEBAQD/AAAAAAAA/wABAAABAAAAAP//AP4AAAD//gD/AAABAQECAgD//wAA/wAAAAABAgAA//7//v/+/v////4AAAEAAAAA//8AAQEAAP8AAAAA/wAAAAAA/wAAAAAB/wD//gAAAP7+/////wABAQEBAAD/AQD/AP8AAQAA/wD//gD+/v7+/wD//gD/AQABAQAAAAEBAQAAAAAAAAD/AAAAAAAAAAAAAQIAAP8AAAEA/v4AAP//AAAAAQEAAAAAAP//AAAA/v////////7+/////wD/AAABAQEBAAAAAQEAAAD/AAAAAP8AAAD/AAD///8BAf8A/wEAAAD//wEA/wAA/wABAQAAAP////8A/wD+/v8AAAD//v///wD/AAEAAQABAQAAAQEBAQAAAP8AAAD//wAAAAABAAAAAP///wD/AQEA//7+AQAAAAAAAAEBAAAA/////wAA//7+/wABAQD/////AP8AAQEAAQH//wAAAQAAAAAAAAEBAP8AAAAAAAAA/wD//wABAQABAP/+//4AAAAAAAEBAQAAAAAA//8AAAH/////AQEBAQAA/wAA/wABAQECAf/+AAABAAAA//8AAQAAAAABAQEAAQD//wAAAAEA/wAA/////v8AAAABAQEA//////8AAAAAAP////8BAgICAQAAAAAAAQAAAQIB/wABAQEBAAD//wAAAAABAQEBAQEBAP8AAQD//v4AAQH/AAD/AAEAAQEBAAAAAAAAAAAAAAAA////AAEBAgIBAQAAAAABAAAAAQAAAAEBAQAAAAD/AAAAAAEBAQAAAQAAAAAB///+/gABAAAA//8BAQEBAQAAAAEAAgEAAAAAAAD///8AAQEBAQEAAAAAAQAAAAAA/wAAAAEAAAAA/wAAAP//AAAA/wAA/wABAAH/AP//AAD/AAD/AAEBAQEAAAAAAQABAQAAAAAA//8AAAABAQEBAAAAAQAAAAAAAf/+AAEAAP//AAAAAAD/////AP//AAAAAQAAAP8A/wAB//8AAAABAgEBAP//AAABAAAAAQAAAP//AAAAAQEAAQEBAQAAAAAAAAAB//4AAQD///8AAAEBAP///wD///8AAAABAAEA/wAAAAD//wAAAAIBAQAAAP8BAAD/AAEBAAD//wAAAAAAAQABAQABAAEA/wAAAAE=' };
 /* =========================================================
    The mainland west of the city: rice plains, villages, karst peaks
    (núi đá vôi), a mountain range with a pass, and hills to the north
@@ -2104,7 +2109,7 @@ function roadDist(x, y) {
    A bowl hollowed out of the western range, out beyond the army base, reached by a gorge
    running south from the mountain pass road. Zombies crawl out of the cave in its south wall
    day and night, and the Zombie King lives there (6l-horde.js). Meshes: buildNest (3f-land.js). */
-const NEST = { x: -4750, y: 4150, r: 290, gw: 75 };
+const NEST = { x: -5500, y: 4150, r: 290, gw: 75 };   // out at the rim of the outskirts (user's request)
 NEST.cave = { x: NEST.x, y: NEST.y + NEST.r - 40 };
 // how far (x, y) is from the open floor of the bowl or the gorge (negative: inside)
 function nestDist(x, y) {
@@ -2115,21 +2120,22 @@ const inNest = (x, y, m) => dist(x, y, NEST.x, NEST.y) < NEST.r + (m || 0);
 const NEST_FIRES = [[-150, -60], [150, -40], [-90, 150], [100, 170]].map(([dx, dy]) => ({ x: NEST.x + dx, y: NEST.y + dy }));
 
 /* ---------- military base (CĂN CỨ QUÂN ĐỘI) ----------
-   On the mainland's east shore, its gate opening onto the southern sea bridge, so soldiers
-   reach the city quickly. Soldiers and their AI live in 6b-allies.js; meshes in 3f-land.js. */
-const BASE = { x0: -1300, y0: 4110, x1: -760, y1: 4760, gx: -1030, gw: 44, wall: 22, t: 6 };
+   Out at the rim of the outskirts (the user asked for it there), beside the north-south highway at the
+   foot of the range; its gate opens onto the southern bridge road, straight on to the city. Soldiers and their AI live in 6b-allies.js; meshes in 3f-land.js. */
+const BASE_DX = -2200;   // everything below was laid out 2200 further east; shifted as one
+const BASE = { x0: -1300 + BASE_DX, y0: 4110, x1: -760 + BASE_DX, y1: 4760, gx: -1030 + BASE_DX, gw: 44, wall: 22, t: 6 };
 BASE.cx = (BASE.x0 + BASE.x1) / 2; BASE.cy = (BASE.y0 + BASE.y1) / 2;
 // gate: a point just inside and just outside
 BASE.gateIn = { x: BASE.gx, y: BASE.y1 - 34 }; BASE.gateOut = { x: BASE.gx, y: BASE.y1 + 40 };
 BASE.towers = [[BASE.x0 + 28, BASE.y0 + 28], [BASE.x1 - 28, BASE.y0 + 28], [BASE.x0 + 28, BASE.y1 - 28], [BASE.x1 - 28, BASE.y1 - 28]].map(([x, y]) => ({ x, y }));
 BASE.towerH = 36;
-BASE.barracks = [{ x0: -1250, y0: 4170, x1: -1110, y1: 4245 }, { x0: -1250, y0: 4290, x1: -1110, y1: 4365 }];
-BASE.hq = { x0: -960, y0: 4160, x1: -820, y1: 4250 };
-BASE.flag = { x: -890, y: 4300 };
-BASE.pad = { x: -880, y: 4450, r: 62 };
-BASE.trucks = [{ x: -1200, y: 4470 }, { x: -1200, y: 4545 }, { x: -1200, y: 4620 }];
-BASE.tents = [{ x: -1040, y: 4330 }, { x: -1040, y: 4420 }];
-BASE.armory = { x: -985, y: 4560 };
+BASE.barracks = [{ x0: -1250 + BASE_DX, y0: 4170, x1: -1110 + BASE_DX, y1: 4245 }, { x0: -1250 + BASE_DX, y0: 4290, x1: -1110 + BASE_DX, y1: 4365 }];
+BASE.hq = { x0: -960 + BASE_DX, y0: 4160, x1: -820 + BASE_DX, y1: 4250 };
+BASE.flag = { x: -890 + BASE_DX, y: 4300 };
+BASE.pad = { x: -880 + BASE_DX, y: 4450, r: 62 };
+BASE.trucks = [{ x: -1200 + BASE_DX, y: 4470 }, { x: -1200 + BASE_DX, y: 4545 }, { x: -1200 + BASE_DX, y: 4620 }];
+BASE.tents = [{ x: -1040 + BASE_DX, y: 4330 }, { x: -1040 + BASE_DX, y: 4420 }];
+BASE.armory = { x: -985 + BASE_DX, y: 4560 };
 BASE.sandbags = [[BASE.gx - BASE.gw - 40, BASE.y1 - 60, 34, 8], [BASE.gx + BASE.gw + 6, BASE.y1 - 60, 34, 8]];
 function inBase(x, y, m) { m = m || 0; return x > BASE.x0 - m && x < BASE.x1 + m && y > BASE.y0 - m && y < BASE.y1 + m; }
 {
@@ -2148,28 +2154,27 @@ function inBase(x, y, m) { m = m || 0; return x > BASE.x0 - m && x < BASE.x1 + m
 }
 
 /* ---------- police headquarters (TRỤ SỞ CÔNG AN) ----------
-   A walled compound on the mainland shore beside the northern sea bridge: its gate opens onto
-   the bridge road, so the riot police reach the city fast (callTroops in 6i-brawl.js).
-   Meshes in 3f-land.js (buildPHQ). */
-const PHQ = { x0: -1230, y0: 640, x1: -780, y1: 1230, gx: -1005, gw: 42, wall: 14, t: 5 };
+   In the inner city (the user asked for it there): a walled yard round the city police station
+   (block 6,5; its building and the two parked patrol cars come from genPolice in 1-core.js), the gate
+   in the south wall opening onto the street, so the riot police set out through town
+   (callTroops in 6i-brawl.js, hordeTroops in 6l-horde.js). Meshes in 3f-land.js (buildPHQ). */
+const PHQ = (() => {
+  const I = regAt(6, 5).in, h = I.y1 - I.y0, cx = (I.x0 + I.x1) / 2;
+  return { x0: I.x0, y0: I.y0, x1: I.x1, y1: I.y1, gx: cx, gw: 34, wall: 11, t: 4, city: true,
+    main: { x0: I.x0 + 8, y0: I.y0 + 8, x1: I.x1 - 8, y1: I.y0 + h * 0.5 } };
+})();
 PHQ.cx = (PHQ.x0 + PHQ.x1) / 2; PHQ.cy = (PHQ.y0 + PHQ.y1) / 2;
 PHQ.gateIn = { x: PHQ.gx, y: PHQ.y1 - 34 }; PHQ.gateOut = { x: PHQ.gx, y: PHQ.y1 + 46 };
-PHQ.main = { x0: -1160, y0: 690, x1: -850, y1: 800 };         // the main building, five storeys
-PHQ.wing = { x0: -880, y0: 880, x1: -820, y1: 1080 };         // a lower office wing on the east side
-PHQ.garage = { x0: -1205, y0: 890, x1: -1095, y1: 1150 };     // open shed with parked patrol cars
-PHQ.cars = [{ x: -1150, y: 925 }, { x: -1150, y: 985 }, { x: -1150, y: 1045 }, { x: -1150, y: 1105 }];
-PHQ.flag = { x: -1005, y: 850 };
-PHQ.booth = { x0: PHQ.gx + PHQ.gw + 10, y0: PHQ.y1 - 32, x1: PHQ.gx + PHQ.gw + 32, y1: PHQ.y1 - PHQ.t };
-// lanes inside the yard where the dispatched patrol cars line up, nose toward the gate
-PHQ.lineup = [[PHQ.gx, PHQ.y1 - 70], [PHQ.gx, PHQ.y1 - 130], [PHQ.gx, PHQ.y1 - 190], [PHQ.gx + 60, PHQ.y1 - 100]].map(([x, y]) => ({ x, y }));
+PHQ.flag = { x: PHQ.x1 - 28, y: PHQ.main.y1 + 26 };
+PHQ.booth = { x0: PHQ.gx + PHQ.gw + 8, y0: PHQ.y1 - 28, x1: PHQ.gx + PHQ.gw + 26, y1: PHQ.y1 - PHQ.t };
+// lanes in the yard where the dispatched patrol cars line up, nose toward the gate (clear of the parked cars)
+PHQ.lineup = [[PHQ.gx, PHQ.y1 - 50], [PHQ.gx, PHQ.y1 - 108], [PHQ.gx + 40, PHQ.y1 - 58]].map(([x, y]) => ({ x, y }));
 function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m && y > PHQ.y0 - m && y < PHQ.y1 + m; }
 {
   const B = PHQ, t = B.t;
-  addSolid(B.x0, B.y0, B.x1, B.y0 + t); addSolid(B.x0, B.y0, B.x0 + t, B.y1); addSolid(B.x1 - t, B.y0, B.x1, B.y1);
+  addSolid(B.x0, B.y0, B.x0 + t, B.y1); addSolid(B.x1 - t, B.y0, B.x1, B.y1);
   addSolid(B.x0, B.y1 - t, B.gx - B.gw, B.y1); addSolid(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
-  for (const b of [B.main, B.wing, B.booth]) addSolid(b.x0, b.y0, b.x1, b.y1);
-  for (const k of B.cars) addSolid(k.x - 23, k.y - 11, k.x + 23, k.y + 11);
-  addSolid(B.garage.x0, B.garage.y0, B.garage.x0 + 4, B.garage.y1);   // back wall of the shed
+  addSolid(B.booth.x0, B.booth.y0, B.booth.x1, B.booth.y1);
   addCirc(B.flag.x, B.flag.y, 3, 'post');
 }
 
@@ -2241,8 +2246,28 @@ function ridged(x, y) {
   return s / 1.03;
 }
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// hills and mountains (0 on the plains); karst peaks are separate (PEAKS)
+/* Gia Lâm: the plain is the real ground of Gia Lâm (Hà Nội), from 1a-gialam.js (tools/make-gialam.py):
+   the Đuống river winding across the north, its banks and dykes. Negative = river (water shows below
+   -7), positive = dyke. The river keeps its depth under the roads (they cross on bridges, LBRIDGES);
+   the dykes open where a road goes through. */
+GLAM.h = Int8Array.from(atob(GLAM.b64), ch => ch.charCodeAt(0) << 24 >> 24); GLAM.b64 = null;
+function glamH(x, y) {
+  const G = GLAM;
+  if (x < G.x0 - 200 || x > G.x1 + 20 || y < G.y0 || y > G.y1) return 0;
+  const fx = clamp((x - G.x0) / G.s, 0, G.nx - 1), fy = (y - G.y0) / G.s, i = Math.min(G.nx - 2, Math.floor(fx)), j = Math.min(G.ny - 2, Math.floor(fy)), u = fx - i, v = fy - j;
+  const at = (a, b) => G.h[a + b * G.nx];
+  let h = lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v);
+  if (x < G.x0) h *= 1 - (G.x0 - x) / 200;        // fades out into the foot of the range
+  return h;
+}
+const GL_LO = -0.3;
+// hills and mountains (0 on the plains) and the Gia Lâm river and dykes; karst peaks are separate (PEAKS)
 function terrainH(x, y) {
+  const g = glamH(x, y);
+  if (g < GL_LO) return g;
+  return Math.max(terrainHills(x, y), g > 0 ? g * sstep(8, 60, roadDist(x, y)) : 0);
+}
+function terrainHills(x, y) {
   if (x > LAND.x1 + 1) return 0;
   let west = sstep(-3760, -4350, x);
   // the pass: a valley through the range, closed again behind the lookout
@@ -2257,14 +2282,7 @@ function terrainH(x, y) {
 }
 // karst peaks standing in the rice fields
 const PEAKS = [];
-for (let tries = 0; PEAKS.length < 17 && tries < 600; tries++) {
-  const r = lr(85, 170), x = lr(-3450, -950), y = lr(-350, 6050);
-  if (roadDist(x, y) < r + 110) continue;
-  if (PEAKS.some(p => dist(x, y, p.x, p.y) < r + p.r + 240)) continue;
-  if (Math.abs(x - LX_VIL) < 520 && y > 1800 && y < 3100) continue;     // keep the village open
-  if (inBase(x, y, r + 160)) continue;                                   // and the army base
-  PEAKS.push({ x, y, r, h: lr(230, 430), seed: Math.floor(lr(0, 1e6)) });
-}
+// (Gia Lâm is flat river land: the karst peaks that stood here are gone)
 function peakH(x, y) {
   let h = 0;
   for (const p of PEAKS) { const d = dist(x, y, p.x, p.y); if (d < p.r) h = Math.max(h, p.h * Math.min(1, (p.r - d) / (p.r * 0.25))); }
@@ -2281,14 +2299,44 @@ function terrainAt(x, y) {
   return lerp(lerp(lgAt(i, j), lgAt(i + 1, j), u), lerp(lgAt(i, j + 1), lgAt(i + 1, j + 1), u), v);
 }
 function landHeight(x, z) { return x > LAND.x1 ? 0 : Math.max(terrainAt(x, z), peakH(x, z)); }
+// bridges: where a mainland road runs over the river (spans along the road, a..b)
+const LBRIDGES = [];
+for (const r of LROADS) {
+  const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0; let a = null;
+  for (let d = 0; d <= len; d += 10) {
+    const x = r.h ? r.x0 + d : r.x0, y = r.h ? r.y0 : r.y0 + d;
+    const wet = d < len && Math.min(terrainAt(x, y), terrainAt(r.h ? x : x - r.w, r.h ? y - r.w : y), terrainAt(r.h ? x : x + r.w, r.h ? y + r.w : y)) < -3;
+    if (wet && a === null) a = d;
+    else if (!wet && a !== null) { const p0 = (r.h ? r.x0 : r.y0) + a - 14, p1 = (r.h ? r.x0 : r.y0) + d + 14; const L = LBRIDGES[LBRIDGES.length - 1];
+      if (L && L.r === r && p0 <= L.b + 30) L.b = p1; else LBRIDGES.push({ r, a: p0, b: p1 });
+      a = null; }
+  }
+}
+// railing runs on each side of a bridge, broken where another road joins
+for (const B of LBRIDGES) {
+  const r = B.r; B.rails = [];
+  for (const sd of [-1, 1]) {
+    let a = null; const o = sd * (r.w + 2);
+    for (let d = B.a; d <= B.b + 5; d += 5) {
+      const x = r.h ? d : r.x0 + o, y = r.h ? r.y0 + o : d;
+      const ok = d <= B.b && !LROADS.some(q => q !== r && x > q.x0 - q.w - 3 && x < q.x1 + q.w + 3 && y > q.y0 - q.w - 3 && y < q.y1 + q.w + 3);
+      if (ok && a === null) a = d; else if (!ok && a !== null) { if (d - a > 8) B.rails.push({ sd, a, b: Math.min(d, B.b) }); a = null; }
+    }
+  }
+}
 
+// not flat ground here (hill, mountain, river bank or dyke) within r
+function offFlat(x, y, r) {
+  for (const [dx, dy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (Math.abs(terrainAt(x + dx, y + dy)) > 0.5) return true;
+  return false;
+}
 /* ---------- villages ---------- */
 const LHOUSES = [];
 function village(x0, y0, x1, y1, n) {
   for (let tries = 0, made = 0; made < n && tries < n * 30; tries++) {
     const w = lr(46, 72), d = lr(38, 54), x = lr(x0, x1), y = lr(y0, y1);
     const b = { x0: x - w / 2, y0: y - d / 2, x1: x + w / 2, y1: y + d / 2 };
-    if (roadDist(x, y) < Math.max(w, d) / 2 + 26 || terrainH(x, y) > 0 || peakH(x, y) > 0) continue;
+    if (roadDist(x, y) < Math.max(w, d) / 2 + 26 || offFlat(x, y, Math.max(w, d) / 2 + 20) || peakH(x, y) > 0) continue;
     if (LHOUSES.some(o => b.x0 < o.x1 + 30 && b.x1 > o.x0 - 30 && b.y0 < o.y1 + 30 && b.y1 > o.y0 - 30)) continue;
     b.h = lr(24, 32); b.wall = lpick(['#efe6d2', '#e7cf8c', '#dfe2d6', '#e9d7b8', '#d7c5a3']); b.roof = lpick(['#a9472f', '#b5533c', '#8c3b2c', '#6b5443']);
     LHOUSES.push(b); addSolid(b.x0, b.y0, b.x1, b.y1); made++;
@@ -2308,7 +2356,7 @@ const PADDIES = [];
 for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
   for (let x = -3520; x < LAND.x1 - 40; x += 176) {
     const cx = x + 88, cy = y + 64;
-    if (roadDist(cx, cy) < 104 || terrainH(cx, cy) > 0.5 || terrainH(x, y) > 0.5 || terrainH(x + 176, y + 128) > 0.5) continue;
+    if (roadDist(cx, cy) < 104 || offFlat(cx, cy, 110) || Math.abs(terrainH(x, y)) > 0.5 || Math.abs(terrainH(x + 176, y + 128)) > 0.5) continue;
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
     if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110) || arenaGround(x + 4, y + 4, x + 172, y + 124, 20)) continue;
@@ -2327,7 +2375,7 @@ function landTree(x, y, r) {
 }
 for (const b of LHOUSES) for (let k = 0; k < 2; k++) {
   const a = lr(0, TAU), x = (b.x0 + b.x1) / 2 + Math.cos(a) * lr(60, 90), y = (b.y0 + b.y1) / 2 + Math.sin(a) * lr(55, 80);
-  if (roadDist(x, y) > 14 && !solidAt(x, y) && !circAt(x, y, 12)) landTree(x, y, lr(18, 26));
+  if (roadDist(x, y) > 14 && !solidAt(x, y) && !circAt(x, y, 12) && !offFlat(x, y, 16)) landTree(x, y, lr(18, 26));
 }
 for (const r of LROADS) {
   if (r.kind === 'pass') continue;
@@ -2335,7 +2383,7 @@ for (const r of LROADS) {
   for (let s = 60; s < len - 60; s += lr(120, 260)) for (const side of [-1, 1]) {
     if (lrand() < 0.45) continue;
     const x = r.h ? r.x0 + s : r.x0 + side * (r.w + 26), y = r.h ? r.y0 + side * (r.w + 26) : r.y0 + s;
-    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40) || arenaGround(x, y, x, y, 30)) continue;
+    if (x > LAND.x1 - 40 || offFlat(x, y, 24) || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40) || arenaGround(x, y, x, y, 30)) continue;
     landTree(x, y, lr(17, 25));
   }
 }
@@ -2348,7 +2396,7 @@ for (let y = 2000; y < 2950; y += 170) { const x = LX_VIL - 38; lamps.push({ x, 
 // floodlights in the army base
 for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
 for (const [x, y, a] of [[ARENA.x0 + 12, ARENA.y0 + 12, Math.PI / 4], [ARENA.x1 - 12, ARENA.y0 + 12, Math.PI * 3 / 4], [ARENA.x0 + 12, ARENA.y1 - 12, -Math.PI / 4], [ARENA.x1 - 12, ARENA.y1 - 12, -Math.PI * 3 / 4]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70, r: 230 }); }
-for (const [x, y, a] of [[PHQ.x0 + 40, PHQ.y1 - 120, 0], [PHQ.x1 - 40, PHQ.y1 - 200, Math.PI], [PHQ.x0 + 40, PHQ.y0 + 200, 0]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
+for (const [x, y, a] of [[PHQ.x0 + 14, PHQ.y1 - 40, 0], [PHQ.x1 - 14, PHQ.y1 - 40, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 
 /* ---------- collision: hills, mountains and peaks are walls ---------- */
@@ -2362,16 +2410,31 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
       else if (!solid && run !== null) { addSolid(run, y, x, y + S); run = null; }
     }
   }
+  // the river: solid water in 20-unit cells, kept off the roads (they cross on bridges)
+  const W = 20, G = GLAM;
+  for (let y = G.y0; y < G.y1; y += W) {
+    let run = null;
+    for (let x = G.x0 - 200; x <= G.x1 + 20; x += W) {
+      const wet = x < G.x1 + 20 && terrainAt(x + W / 2, y + W / 2) < -5 && roadDist(x + W / 2, y + W / 2) > 12;
+      if (wet && run === null) run = x;
+      else if (!wet && run !== null) { addSolid(run, y, x, y + W, false); run = null; }
+    }
+  }
+  for (const B of LBRIDGES) for (const R of B.rails) {
+    const r = B.r, o = R.sd * (r.w + 2);
+    if (r.h) addSolid(R.a, r.y0 + o - 1.5, R.b, r.y0 + o + 1.5, false); else addSolid(r.x0 + o - 1.5, R.a, r.x0 + o + 1.5, R.b, false);
+  }
   for (const p of PEAKS) { addCirc(p.x, p.y, p.r * 0.92, 'rock'); }
   // the cave's rock hump, the fire bowls and the burnt truck in the zombie nest
   addCirc(NEST.cave.x, NEST.cave.y + 52, 60, 'rock'); addCirc(NEST.cave.x - 46, NEST.cave.y + 40, 36, 'rock'); addCirc(NEST.cave.x + 48, NEST.cave.y + 44, 38, 'rock');
   for (const f of NEST_FIRES) addCirc(f.x, f.y, 6, 'post');
   addSolid(NEST.x + 94, NEST.y - NEST.r + 59, NEST.x + 156, NEST.y - NEST.r + 81);
 }
-// labels for the big map
+// labels for the big map (the river's name goes on its deepest point in the middle of the plain)
+const GL_RIVER_LABEL = (() => { let best = { x: -2100, y: 600, h: 0 }; for (let y = GLAM.y0; y < GLAM.y1; y += 40) for (let x = -2600; x < -1600; x += 40) { const h = terrainAt(x, y); if (h < best.h) best = { x, y, h }; } return best; })();
 const LAND_LABELS = [
-  { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+  { x: -2300, y: 3900, t: 'GIA LÂM' }, { x: GL_RIVER_LABEL.x, y: GL_RIVER_LABEL.y, t: 'SÔNG ĐUỐNG', water: true }, { x: -400, y: 3050, t: 'SÔNG HỒNG', water: true }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU SÔNG HỒNG', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU SÔNG HỒNG', water: true },
 ];
 
 /* ---------- mainland traffic and villagers ----------
@@ -5396,17 +5459,39 @@ function buildSignals() {
 function buildLand(gl0) {
   const base = rgb01('#6f8048');
   // the plain itself (dykes show between the rice fields) and its coast
-  gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, LAND.y1, 0, base);
+  // flat sheets, except over Gia Lâm's river and dykes (those cells are terrain triangles, buildTerrain)
+  const S = LG.s, Gm = GLAM, gj0 = Math.round((Gm.y0 - LAND.y0) / S), gj1 = gj0 + Gm.ny - 1, ia = Math.round((Gm.x0 - 200 - LAND.x0) / S), last = LG.nx - 1;
+  gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, Gm.y0, 0, base); gl0.land.flat(LAND.x0, Gm.y1, LAND.x1, LAND.y1, 0, base);
+  gl0.land.flat(LAND.x0, Gm.y0, LAND.x0 + ia * S, Gm.y1, 0, base);
+  const flatAt = (i, j) => Math.abs(lgAt(i, j)) < 0.3;
+  for (let j = gj0; j < gj1; j++) {
+    let run = null;
+    for (let i = ia; i <= last; i++) {
+      const ok = i < last && flatAt(i, j) && flatAt(i + 1, j) && flatAt(i, j + 1) && flatAt(i + 1, j + 1);
+      if (ok && run === null) run = i;
+      else if (!ok && run !== null) { gl0.land.flat(LAND.x0 + run * S, LAND.y0 + j * S, LAND.x0 + i * S, LAND.y0 + (j + 1) * S, 0, base); run = null; }
+    }
+    // the sliver between the last grid column and the shore
+    const x0 = LAND.x0 + last * S, y0 = LAND.y0 + j * S, a = lgAt(last, j), b = lgAt(last, j + 1);
+    if (flatAt(last, j) && flatAt(last, j + 1)) gl0.land.flat(x0, y0, LAND.x1, y0 + S, 0, base);
+    else gl0.land.quad([x0, a, y0], [x0, b, y0 + S], [LAND.x1, b, y0 + S], [LAND.x1, a, y0], [0, 1, 0], rgb01('#7d6f52'));
+  }
+  // the shore: a low cliff down to the water, open where the Đuống runs out into the Red River
   const cliff = mat(rgb01('#6b6458'), 8);
-  gl0.land.quad([LAND.x1, -16, LAND.y0], [LAND.x1, -16, LAND.y1], [LAND.x1, 0, LAND.y1], [LAND.x1, 0, LAND.y0], [1, 0, 0], cliff);
+  for (let j = 0; j < LG.ny - 1; j++) {
+    const y0 = LAND.y0 + j * S, y1 = Math.min(LAND.y1, y0 + S), a = Math.min(0, lgAt(last, j)), b = Math.min(0, lgAt(last, j + 1));
+    gl0.land.quad([LAND.x1, -22, y0], [LAND.x1, -22, y1], [LAND.x1, b, y1], [LAND.x1, a, y0], [1, 0, 0], cliff);
+  }
   buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena(); buildNest();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
 function buildTerrain() {
   const S = LG.s, grass = rgb01('#5e8a3e'), forest = rgb01('#3b6a33'), forest2 = rgb01('#45743a'), rock = rgb01('#857f70'), rock2 = rgb01('#9a9383'), cliff = mat(rgb01('#6b6458'), 8);
+  const bed = rgb01('#4e4a3c'), mud = rgb01('#7d6f52'), sand = rgb01('#a39370');
   const colFor = (n, y, k) => {
     const v = 0.93 + (k % 7) * 0.02;
+    if (y < -0.3) { const c = y < -7 ? bed : n[1] > 0.97 ? sand : mud; return [c[0] * v, c[1] * v, c[2] * v, 5]; }
     const c = n[1] < 0.5 ? (y > 380 ? rock2 : rock) : y < 40 ? grass : y < 330 ? (k % 3 ? forest : forest2) : n[1] < 0.75 ? rock : forest2;
     return [c[0] * v, c[1] * v, c[2] * v, c === rock || c === rock2 ? 8 : 4];
   };
@@ -5417,7 +5502,7 @@ function buildTerrain() {
   };
   for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
     const h00 = lgAt(i, j), h10 = lgAt(i + 1, j), h01 = lgAt(i, j + 1), h11 = lgAt(i + 1, j + 1);
-    if (h00 < 0.3 && h10 < 0.3 && h01 < 0.3 && h11 < 0.3) continue;
+    if (Math.abs(h00) < 0.3 && Math.abs(h10) < 0.3 && Math.abs(h01) < 0.3 && Math.abs(h11) < 0.3) continue;
     const x0 = LAND.x0 + i * S, y0 = LAND.y0 + j * S, x1 = x0 + S, y1 = y0 + S, g = chunkAt(x0 + S / 2, y0 + S / 2).g.solid, k = hash3(i, j, 5);
     const a = [x0, h00, y0], b = [x1, h10, y0], c = [x1, h11, y1], d = [x0, h01, y1];
     if (k & 1) { tri(g, a, b, c, k); tri(g, a, c, d, k >> 3); } else { tri(g, a, b, d, k); tri(g, b, c, d, k >> 3); }
@@ -5485,6 +5570,18 @@ function buildLandRoads() {
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.solid.box(P.x + sx * s - 2.5, 0, P.y + sy * s - 2.5, P.x + sx * s + 2.5, 30, P.y + sy * s + 2.5, wood);
     g.solid.hip(P.x - s - 12, P.y - s - 12, P.x + s + 12, P.y + s + 12, 30, 20, s * 0.7, rgb01('#8c3b2c'));
     g.solid.box(P.x - s, 0, P.y - s, P.x + s, 2, P.y + s, rgb01('#b8b09c')); }
+  // bridges where the roads cross the Đuống: a deck under the road, white railings, pillars
+  for (const B of LBRIDGES) {
+    const r = B.r, w = r.w, m = (B.a + B.b) / 2, g = chunkAt(r.h ? m : r.x0, r.h ? r.y0 : m).g;
+    const box = (gg, a0, a1, c0, c1, y0, y1, col) => r.h ? gg.box(a0, y0, r.y0 + c0, a1, y1, r.y0 + c1, col) : gg.box(r.x0 + c0, y0, a0, r.x0 + c1, y1, a1, col);
+    box(g.ground, B.a, B.b, -w - 4, w + 4, -4, 0.12, cc('walk'));
+    for (const R of B.rails) {
+      const sd = R.sd;
+      box(g.solid, R.a, R.b, sd * (w + 2) - 1.2, sd * (w + 2) + 1.2, 6.5, 8, rail);
+      for (let d = R.a; d <= R.b; d += 12) box(g.solid, d - 0.8, d + 0.8, sd * (w + 2) - 0.8, sd * (w + 2) + 0.8, 0.1, 7, post);
+    }
+    for (let d = B.a + 30; d < B.b - 20; d += 60) box(g.solid, d - 5, d + 5, -w + 8, w - 8, -24, -4, rgb01('#8a867c'));
+  }
   // sea bridges: decks, railings and pillars over the strait
   for (const c of CAUSE) {
     const x0 = LAND.x1 - 10, x1 = -SHORE, g = chunkAt((x0 + x1) / 2, c).g;
@@ -5594,85 +5691,40 @@ function buildBase() {
 // the police headquarters: yellow walls with railings, a five-storey main building with a
 // portico, the emblem and a tiled roof, an office wing, a garage with patrol cars, a flag
 function buildPHQ() {
+  // the walled yard round the city police station (its building is the city's own, genPolice in 1-core.js)
   const B = PHQ, t = B.t, H = B.wall;
   const G = (x, y) => chunkAt(x, y).g;
-  const ochre = rgb01('#e0b54a'), ochreD = rgb01('#c49a3a'), white = rgb01('#f1ede2'), roof = rgb01('#a8432f'), roofD = rgb01('#8a3626');
-  const glass = rgb01('#2c3a4c'), iron = rgb01('#2e3b33'), red = rgb01('#d62839'), star = rgb01('#ffd34d'), yard = rgb01('#9b998f'), line = rgb01('#e8e6dc');
-  const blue = rgb01('#1d4fa3'), dark = rgb01('#1d1d1f');
-  // yard floor and the driveway down to the bridge road
-  for (let x = B.x0; x < B.x1; x += 130) for (let y = B.y0; y < B.y1; y += 130) G(x + 65, y + 65).ground.flat(x, y, Math.min(B.x1, x + 130), Math.min(B.y1, y + 130), 0.14, yard);
-  G(B.gx, B.y1 + 20).ground.flat(B.gx - B.gw, B.y1, B.gx + B.gw, CAUSE[0] - RW + 1, 0.16, rgb01('#6d6f74'));
-  { const g = G(B.gx, B.y1 - 100).ground; for (let y = B.y1 - 220; y < B.y1 - 20; y += 30) g.flat(B.gx - 1.2, y, B.gx + 1.2, y + 16, 0.2, line); }
-  { const g = G(B.gx, B.y0 + 200).ground; for (let x = -940; x < -870; x += 26) g.flat(x, 900, x + 1.2, 940, 0.2, line); }
+  const ochre = rgb01('#e0b54a'), ochreD = rgb01('#c49a3a'), white = rgb01('#f1ede2'), glass = rgb01('#2c3a4c'), iron = rgb01('#2e3b33');
+  const red = rgb01('#d62839'), star = rgb01('#ffd34d'), line = rgb01('#e8e6dc'), blue = rgb01('#1d4fa3');
+  { const g = G(B.gx, B.y1 - 60).ground; for (let y = B.main.y1 + 30; y < B.y1 - 20; y += 30) g.flat(B.gx - 1.2, y, B.gx + 1.2, y + 16, 0.2, line); }
   // perimeter wall: yellow, a white cap and an iron railing on top
   const wall = (x0, y0, x1, y1) => {
     const g = G((x0 + x1) / 2, (y0 + y1) / 2).solid;
     g.box(x0, 0, y0, x1, H, y1, ochre); g.box(x0 - 0.8, H, y0 - 0.8, x1 + 0.8, H + 1.4, y1 + 0.8, white);
     const hz = x1 - x0 > y1 - y0, len = hz ? x1 - x0 : y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    for (let d = 4; d < len; d += 7) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.35, H + 1.4, py - 0.35, px + 0.35, H + 9, py + 0.35, iron); }
-    if (hz) g.box(x0, H + 8, my - 0.4, x1, H + 9, my + 0.4, iron); else g.box(mx - 0.4, H + 8, y0, mx + 0.4, H + 9, y1, iron);
+    for (let d = 4; d < len; d += 7) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.35, H + 1.4, py - 0.35, px + 0.35, H + 8, py + 0.35, iron); }
+    if (hz) g.box(x0, H + 7, my - 0.4, x1, H + 8, my + 0.4, iron); else g.box(mx - 0.4, H + 7, y0, mx + 0.4, H + 8, y1, iron);
     for (let d = 0; d <= len; d += 60) { const px = hz ? Math.min(x1, x0 + d) : mx, py = hz ? my : Math.min(y1, y0 + d); g.box(px - 2.5, 0, py - 2.5, px + 2.5, H + 3, py + 2.5, white); }
-    hgMark(x0, y0, x1, y1, H + 10);
+    hgMark(x0, y0, x1, y1, H + 9);
   };
-  const split = (x0, y0, x1, y1) => { const hz = x1 - x0 > y1 - y0, L = hz ? x1 - x0 : y1 - y0, n = Math.ceil(L / 200); for (let k = 0; k < n; k++) { const a = k * L / n, b = (k + 1) * L / n; if (hz) wall(x0 + a, y0, x0 + b, y1); else wall(x0, y0 + a, x1, y0 + b); } };
-  split(B.x0, B.y0, B.x1, B.y0 + t); split(B.x0, B.y0, B.x0 + t, B.y1); split(B.x1 - t, B.y0, B.x1, B.y1);
-  split(B.x0, B.y1 - t, B.gx - B.gw, B.y1); split(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
+  wall(B.x0, B.y0, B.x0 + t, B.y1); wall(B.x1 - t, B.y0, B.x1, B.y1);
+  wall(B.x0, B.y1 - t, B.gx - B.gw, B.y1); wall(B.gx + B.gw, B.y1 - t, B.x1, B.y1);
   // gate: two tall pillars, a beam with a red plate and the star, guard booth
   { const g = G(B.gx, B.y1).solid;
-    for (const sx of [-1, 1]) { const px = B.gx + sx * B.gw; g.box(px - 5, 0, B.y1 - 9, px + 5, 34, B.y1 + 3, white); g.box(px - 5.5, 34, B.y1 - 9.5, px + 5.5, 37, B.y1 + 3.5, ochreD); }
-    g.box(B.gx - B.gw, 28, B.y1 - 5, B.gx + B.gw, 34, B.y1 + 1, white);
-    g.box(B.gx - 26, 29, B.y1 + 1, B.gx + 26, 33.5, B.y1 + 1.6, red);
+    for (const sx of [-1, 1]) { const px = B.gx + sx * B.gw; g.box(px - 5, 0, B.y1 - 9, px + 5, 30, B.y1 + 3, white); g.box(px - 5.5, 30, B.y1 - 9.5, px + 5.5, 33, B.y1 + 3.5, ochreD); }
+    g.box(B.gx - B.gw, 24, B.y1 - 5, B.gx + B.gw, 30, B.y1 + 1, white);
+    g.box(B.gx - 24, 25, B.y1 + 1, B.gx + 24, 29.5, B.y1 + 1.6, red);
+    { const cx = B.gx, cy = 27.2, zz = B.y1 + 1.8, n = [0, 0, 1];
+      for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
+        g.tri([cx, cy, zz], [cx + Math.cos(a2) * 0.8, cy + Math.sin(a2) * 0.8, zz], [cx + Math.cos(a0) * 2, cy + Math.sin(a0) * 2, zz], star, n);
+        g.tri([cx, cy, zz], [cx + Math.cos(a0) * 2, cy + Math.sin(a0) * 2, zz], [cx + Math.cos(a1) * 0.8, cy + Math.sin(a1) * 0.8, zz], star, n); } }
     const b = B.booth; g.box(b.x0, 0, b.y0, b.x1, 17, b.y1, white); g.box(b.x0 - 2, 17, b.y0 - 2, b.x1 + 2, 19, b.y1 + 2, blue);
     g.quad([b.x0 - 0.3, 8, b.y1 - 4], [b.x0 - 0.3, 8, b.y0 + 4], [b.x0 - 0.3, 14, b.y0 + 4], [b.x0 - 0.3, 14, b.y1 - 4], [-1, 0, 0], glass);
-    hgMark(B.gx - B.gw - 6, B.y1 - 10, B.gx + B.gw + 6, B.y1 + 4, 40); hgMark(b.x0, b.y0, b.x1, b.y1, 22); }
-  // the main building
-  { const b = B.main, g = G((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).solid, mx = (b.x0 + b.x1) / 2, Ht = 80, fl = 16;
-    g.box(b.x0, 0, b.y0, b.x1, Ht, b.y1, ochre);
-    for (let y = fl; y < Ht; y += fl) g.box(b.x0 - 0.6, y - 1, b.y0 - 0.6, b.x1 + 0.6, y + 0.4, b.y1 + 0.6, white);
-    g.box(b.x0 - 2, Ht, b.y0 - 2, b.x1 + 2, Ht + 2.5, b.y1 + 2, white);
-    g.hip(b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 4, Ht + 2.5, 22, 30, roof);
-    for (const [z, n] of [[b.y1 + 0.3, [0, 0, 1]], [b.y0 - 0.3, [0, 0, -1]]]) for (let dx = -140; dx <= 140; dx += 14) for (let y = 4; y < Ht - 4; y += fl) {
-      if (n[2] > 0 && Math.abs(dx) < 56 && y < 40) continue;                    // the portico covers the middle
-      const a = n[2] > 0 ? 1 : -1; g.quad([mx + dx - 4 * a, y + 2, z], [mx + dx + 4 * a, y + 2, z], [mx + dx + 4 * a, y + 11, z], [mx + dx - 4 * a, y + 11, z], n, glass);
-    }
-    for (const [x, n] of [[b.x0 - 0.3, [-1, 0, 0]], [b.x1 + 0.3, [1, 0, 0]]]) for (let dz = 16; dz < b.y1 - b.y0 - 10; dz += 16) for (let y = 4; y < Ht - 4; y += fl) {
-      const a = n[0] > 0 ? -1 : 1; g.quad([x, y + 2, b.y0 + dz + 4 * a], [x, y + 2, b.y0 + dz - 4 * a], [x, y + 11, b.y0 + dz - 4 * a], [x, y + 11, b.y0 + dz + 4 * a], n, glass);
-    }
-    // portico: steps, white columns, a slab, a red banner and the star emblem
-    const z1 = b.y1;
-    g.box(mx - 62, 0, z1, mx + 62, 1.6, z1 + 34, white); g.box(mx - 56, 1.6, z1, mx + 56, 3, z1 + 28, white);
-    for (let k = -3; k <= 3; k++) if (k) g.cyl(mx + k * 15, z1 + 22, 3, 38, 2.4, 10, white);
-    g.box(mx - 58, 38, z1, mx + 58, 43, z1 + 28, white); g.box(mx - 58.5, 43, z1 - 0.5, mx + 58.5, 45, z1 + 28.5, ochreD);
-    g.quad([mx - 14, 3, z1 + 0.3], [mx + 14, 3, z1 + 0.3], [mx + 14, 26, z1 + 0.3], [mx - 14, 26, z1 + 0.3], [0, 0, 1], rgb01('#3b2c22'));
-    g.box(mx - 50, 30, z1 + 28, mx + 50, 37, z1 + 28.8, red);
-    { const cx = mx, cy = 58, zz = z1 + 0.6, n = [0, 0, 1];
-      for (let k = 0; k < 20; k++) { const a0 = k / 20 * TAU, a1 = (k + 1) / 20 * TAU; g.tri([cx, cy, zz], [cx + Math.cos(a0) * 11, cy + Math.sin(a0) * 11, zz], [cx + Math.cos(a1) * 11, cy + Math.sin(a1) * 11, zz], red, n); }
-      for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
-        g.tri([cx, cy, zz + 0.2], [cx + Math.cos(a2) * 3, cy + Math.sin(a2) * 3, zz + 0.2], [cx + Math.cos(a0) * 8, cy + Math.sin(a0) * 8, zz + 0.2], star, n);
-        g.tri([cx, cy, zz + 0.2], [cx + Math.cos(a0) * 8, cy + Math.sin(a0) * 8, zz + 0.2], [cx + Math.cos(a1) * 3, cy + Math.sin(a1) * 3, zz + 0.2], star, n); } }
-    g.box(b.x1 - 30, Ht + 10, b.y0 + 30, b.x1 - 28, Ht + 44, b.y0 + 32, iron);
-    hgMark(b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 30, Ht + 26); }
-  // office wing, two storeys
-  { const b = B.wing, g = G((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).solid;
-    g.box(b.x0, 0, b.y0, b.x1, 32, b.y1, ochre); g.box(b.x0 - 0.6, 15, b.y0 - 0.6, b.x1 + 0.6, 16.4, b.y1 + 0.6, white);
-    g.hip(b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3, 32, 12, 14, roofD);
-    for (let dz = 14; dz < b.y1 - b.y0 - 6; dz += 14) for (const y of [4, 20]) g.quad([b.x0 - 0.3, y + 2, b.y0 + dz + 4], [b.x0 - 0.3, y + 2, b.y0 + dz - 4], [b.x0 - 0.3, y + 10, b.y0 + dz - 4], [b.x0 - 0.3, y + 10, b.y0 + dz + 4], [-1, 0, 0], glass);
-    hgMark(b.x0 - 3, b.y0 - 3, b.x1 + 3, b.y1 + 3, 46); }
-  // garage: posts, a flat roof, a back wall and the parked patrol cars
-  { const b = B.garage, g = G((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).solid;
-    g.box(b.x0, 0, b.y0, b.x0 + 4, 22, b.y1, white);
-    for (let y = b.y0; y <= b.y1; y += 65) g.box(b.x1 - 3, 0, y - 1.5, b.x1, 22, y + 1.5, white);
-    g.box(b.x0 - 2, 22, b.y0 - 3, b.x1 + 3, 24, b.y1 + 3, blue);
-    for (const k of B.cars) { const x = k.x, y = k.y;
-      g.box(x - 23, 2.5, y - 10, x + 23, 9, y + 10, white); g.box(x - 23.2, 5, y - 10.2, x + 23.2, 7, y + 10.2, blue);
-      g.box(x - 11, 9, y - 9, x + 9, 15, y + 9, glass); g.box(x - 10, 15, y - 8.5, x + 8, 16, y + 8.5, white);
-      g.box(x - 3, 16, y - 7, x + 1, 18, y - 0.5, red); g.box(x - 3, 16, y + 0.5, x + 1, 18, y + 7, blue);
-      for (const wx of [-14, 14]) for (const sy of [-1, 1]) g.box(x + wx - 5, 0, y + sy * 9.5 - 1.6, x + wx + 5, 8, y + sy * 9.5 + 1.6, dark); }
-    hgMark(b.x0 - 2, b.y0 - 3, b.x1 + 3, b.y1 + 3, 30); }
+    hgMark(B.gx - B.gw - 6, B.y1 - 10, B.gx + B.gw + 6, B.y1 + 4, 36); hgMark(b.x0, b.y0, b.x1, b.y1, 22); }
   // flag (red with a yellow star) on a tall pole
   { const f = B.flag, g = G(f.x, f.y).solid; g.cyl(f.x, f.y, 0, 72, 1.1, 6, rgb01('#d8d8d8')); g.box(f.x - 8, 0, f.y - 8, f.x + 8, 2, f.y + 8, white);
-    g.box(f.x + 1, 52, f.y - 0.3, f.x + 31, 70, f.y + 0.3, red);
-    const cx = f.x + 13, cy = 61; for (const zz of [f.y - 0.35, f.y + 0.35]) { const n = [0, 0, zz < f.y ? -1 : 1]; for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
+    g.box(f.x - 31, 52, f.y - 0.3, f.x - 1, 70, f.y + 0.3, red);
+    const cx = f.x - 16, cy = 61; for (const zz of [f.y - 0.35, f.y + 0.35]) { const n = [0, 0, zz < f.y ? -1 : 1]; for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
       g.tri([cx, cy, zz], [cx + Math.cos(a2) * 2.2, cy + Math.sin(a2) * 2.2, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], star, n);
       g.tri([cx, cy, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], [cx + Math.cos(a1) * 2.2, cy + Math.sin(a1) * 2.2, zz], star, n); } } }
 }
@@ -8243,6 +8295,8 @@ function paintMap(m) {
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
+  // the police headquarters in the inner city: its yellow wall round the station yard
+  { const Q = PHQ; m.strokeStyle = '#d2a843'; m.lineWidth = 8; m.strokeRect(Q.x0 + 4, Q.y0 + 4, Q.x1 - Q.x0 - 8, Q.y1 - Q.y0 - 8); m.fillStyle = REGION_MAP.police; m.fillRect(Q.gx - Q.gw, Q.y1 - 10, Q.gw * 2, 12); }
   m.fillStyle = '#1a4f72'; for (const r of regions) if (r.pond) { m.beginPath(); m.arc(r.pond.x, r.pond.y, r.pond.r, 0, TAU); m.fill(); }
   m.strokeStyle = '#646a78'; m.lineWidth = 16; m.beginPath();
   for (const r of regions) if (r.alley) { const a = r.alley; if (a.h) { m.moveTo(a.x0, (a.y0 + a.y1) / 2); m.lineTo(a.x1, (a.y0 + a.y1) / 2); } else { m.moveTo((a.x0 + a.x1) / 2, a.y0); m.lineTo((a.x0 + a.x1) / 2, a.y1); } }
@@ -8257,8 +8311,10 @@ function drawLandMap(m) {
   m.fillStyle = '#4d6238'; m.fillRect(LAND.x0, LAND.y0, LAND.x1 - LAND.x0, LAND.y1 - LAND.y0);
   for (const f of PADDIES) { m.fillStyle = { green: '#4f7a34', young: '#66893d', ripe: '#8a7d3a', flood: '#4f716c' }[f.k]; m.fillRect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0); }
   for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
-    const h = lgAt(i, j); if (h < 4) continue;
-    const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k));
+    const h = lgAt(i, j);
+    if (h < -0.3) m.fillStyle = h < -6 ? '#1a4f72' : '#6b5f47';                   // Gia Lâm: the Đuống and its banks
+    else if (h < 4) continue;
+    else { const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k)); }
     m.fillRect(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s, LG.s + 1, LG.s + 1);
   }
   m.fillStyle = '#8f8a7a'; for (const p of PEAKS) { m.beginPath(); m.arc(p.x, p.y, p.r, 0, TAU); m.fill(); }
@@ -8281,14 +8337,6 @@ function drawLandMap(m) {
   m.fillStyle = '#8a7a5c'; m.fillRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
   m.fillStyle = '#4a4f55'; for (const f of R.fenceRuns) m.fillRect(f[0] - 4, f[1] - 4, f[2] - f[0] + 8, f[3] - f[1] + 8);
   for (const c of R.cover) { m.fillStyle = c.kind === 'container' ? '#b5452f' : c.kind === 'crates' ? '#9a7448' : c.kind === 'wreck' ? '#2b2622' : c.kind === 'sandbag' ? '#b39b6b' : '#d0ccc0'; m.fillRect(c.x0 - 2, c.y0 - 2, c.x1 - c.x0 + 4, c.y1 - c.y0 + 4); }
-  // the police headquarters: yellow walls, the main building, garage, office wing
-  const Q = PHQ;
-  m.fillStyle = '#8f8c82'; m.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0);
-  m.fillStyle = '#7d7f86'; m.fillRect(Q.gx - Q.gw, Q.y1, Q.gw * 2, CAUSE[0] - RW - Q.y1 + 2);
-  m.strokeStyle = '#d2a843'; m.lineWidth = 12; m.strokeRect(Q.x0 + 6, Q.y0 + 6, Q.x1 - Q.x0 - 12, Q.y1 - Q.y0 - 12);
-  m.fillStyle = '#8f8c82'; m.fillRect(Q.gx - Q.gw, Q.y1 - 14, Q.gw * 2, 16);
-  m.fillStyle = '#a8432f'; for (const b of [Q.main, Q.wing]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-  m.fillStyle = '#1d4fa3'; m.fillRect(Q.garage.x0, Q.garage.y0, Q.garage.x1 - Q.garage.x0, Q.garage.y1 - Q.garage.y0);
   m.fillStyle = '#e8e8e2'; m.fillRect(B.pad.x - 20, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x + 12, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x - 12, B.pad.y - 4, 24, 8);
 }
 const mini = document.getElementById('mini'), mctx = mini.getContext('2d');
@@ -9227,6 +9275,13 @@ function arenaWalk(e, tx, ty, spd, dt) {
 }
 function landRoute(e, tx, ty) {
   { const ar = (inArena(e.x, e.y, 300) || inArena(tx, ty, 300)) && arenaRoute(e, tx, ty); if (ar) return ar; }
+  // the police HQ in the city is walled: in or out through its gate
+  { const eP = inPHQ(e.x, e.y), tP = inPHQ(tx, ty);
+    if (eP !== tP) {
+      const A = eP ? PHQ.gateIn : PHQ.gateOut, B2 = eP ? PHQ.gateOut : PHQ.gateIn;
+      if (Math.abs(e.x - PHQ.gx) < PHQ.gw - 8 && Math.abs(e.y - PHQ.y1) < 50) return { x: B2.x, y: B2.y };
+      return eP || dist(e.x, e.y, A.x, A.y) < 110 ? { x: A.x, y: A.y } : { x: A.x, y: A.y, city: true };
+    } }
   const ze = zoneOf(e.x), zt = zoneOf(tx), eB = inBase(e.x, e.y), tB = inBase(tx, ty);
   if ((eB && !tB) || (!eB && tB && ze === 2)) {
     const A = eB ? BASE.gateIn : BASE.gateOut, B2 = eB ? BASE.gateOut : BASE.gateIn;
@@ -10231,6 +10286,7 @@ const POSTS = [];
   const B = BASE;
   for (const T of B.towers) POSTS.push({ x: T.x, y: T.y, z: B.towerH, a: Math.atan2(T.y - B.cy, T.x - B.cx), weapon: 'rifle' });
   POSTS.push({ x: B.gx - B.gw - 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'rifle' }, { x: B.gx + B.gw + 14, y: B.y1 - 44, a: Math.PI / 2, weapon: 'smg' });
+  const k0 = POSTS.length;   // the posts below were laid out before the base moved out by BASE_DX
   POSTS.push({ x: -1150, y: 4420, a: 0, weapon: 'rifle', route: [{ x: -1150, y: 4420 }, { x: -940, y: 4420 }, { x: -940, y: 4680 }, { x: -1100, y: 4680 }] });
   POSTS.push({ x: -820, y: 4600, a: 0, weapon: 'shotgun', route: [{ x: -820, y: 4600 }, { x: -820, y: 4300 }, { x: -1000, y: 4280 }, { x: -1000, y: 4560 }] });
   POSTS.push({ x: -1100, y: 4160, a: 0, weapon: 'smg', route: [{ x: -1100, y: 4160 }, { x: -1100, y: 4385 }, { x: -1272, y: 4390 }, { x: -1272, y: 4270 }] });
@@ -10240,6 +10296,7 @@ const POSTS = [];
   S(-1180, 4258, Math.PI / 2); S(-1180, 4378, Math.PI / 2, 'smg'); S(-860, 4268, Math.PI / 2); S(-925, 4268, Math.PI / 2, 'shotgun');
   S(-800, 4450, 0); S(-960, 4450, Math.PI); S(-950, 4560, 0, 'smg'); S(-1150, 4505, 0); S(-1150, 4590, 0, 'shotgun');
   S(-1000, 4375, Math.PI); S(-1270, 4480, Math.PI); S(-800, 4330, 0, 'smg');
+  for (let k = k0; k < POSTS.length; k++) { const p = POSTS[k]; p.x += BASE_DX; if (p.route) for (const q of p.route) q.x += BASE_DX; }
   S(B.gx - 22, B.y1 - 84, Math.PI / 2); S(B.gx + 22, B.y1 - 84, Math.PI / 2, 'smg');
   for (let k = POSTS.length - 1; k >= 0; k--) if (!POSTS[k].z && (solidAt(POSTS[k].x, POSTS[k].y) || circAt(POSTS[k].x, POSTS[k].y, 6))) POSTS.splice(k, 1);
   for (const p of POSTS) { p.refillT = 0; p.who = null; }
@@ -11231,7 +11288,7 @@ function nightZombiesUpdate(dt) {
 function nightOutbreak() {
   const n = 4 + Math.floor(Math.random() * 5), late = G.clock < 4 * 60 && G.clock >= 0;
   let c = null;
-  for (let k = 0; k < 20 && !c; k++) { const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 800, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 800, true); if (p && !inBase(p.x, p.y, 60) && !inView(p.x, p.y, 40) && !solidAt(p.x, p.y)) c = p; }
+  for (let k = 0; k < 20 && !c; k++) { const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 800, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 800, true); if (p && dist(p.x, p.y, P.x, P.y) < 900 && !inBase(p.x, p.y, 60) && !inView(p.x, p.y, 40) && !solidAt(p.x, p.y)) c = p; }
   if (!c) return false;
   let made = 0;
   for (let i = 0; i < n; i++) {

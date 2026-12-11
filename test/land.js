@@ -15,10 +15,12 @@ const { openGame, checker } = require('./lib');
     // other traffic is cleared every frame so a random head-on crash cannot fail the test
     IN.keys.clear(); IN.keys.add('w'); for (let i = 0; i < 60 * 9; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v) removeVehicle(k); step(1); } IN.keys.clear();
     res.bridgeX = v.x; res.bridgeHp = v.hp / v.maxHp;
-    // walls: the strait beside the bridges, the mountain range, a karst peak, the edge of the world
+    // walls: the strait beside the bridges, the mountain range, the river, the edge of the world
     res.strait = !!solidAt(-400, CAUSE[0] + 300) && !!solidAt(-400, 2600) && !solidAt(-400, CAUSE[0]) && !solidAt(-400, CAUSE[1]);
     res.range = !!solidAt(-5000, 1000) && !!solidAt(-2000, -1300) && !!solidAt(-2000, 7100);
-    const p = PEAKS[0]; res.peak = !!circAt(p.x, p.y, 0) && heightAt(p.x, p.y) > 100;
+    // Gia Lâm: the Đuống is water you cannot walk into, the roads cross it on bridges, dykes along it
+    const R = GL_RIVER_LABEL; res.river = terrainAt(R.x, R.y) < -7 && !!solidAt(R.x, R.y) && LBRIDGES.length >= 2;
+    res.dyke = LG.h.some(h => h > 8) && PEAKS.length === 0;
     res.edge = !!solidAt(LAND.x0 - 50, 3000) && !!solidAt(-3000, LAND.y0 - 50);
     // the pass and the highways are open all the way
     let blocked = 0;
@@ -45,7 +47,7 @@ const { openGame, checker } = require('./lib');
   c.check('cầu vượt biển: lái từ thành phố sang đất liền', r.bridgeX < -1500, { x: Math.round(r.bridgeX), hp: r.bridgeHp });
   c.check('eo biển: chỉ đi được trên cầu', r.strait);
   c.check('núi và đồi chắn xe', r.range);
-  c.check('núi đá vôi chắn xe và đủ cao cho camera', r.peak);
+  c.check('Gia Lâm: Sông Đuống là nước (không lội được), đường qua sông bằng cầu, có đê', r.river && r.dyke, { bridges: r.river });
   c.check('rìa thế giới có tường', r.edge);
   c.check('đường đèo, cao tốc, cầu thông suốt', r.blocked === 0, { blocked: r.blocked });
   c.check('camera biết độ cao đồi núi', r.hill);
