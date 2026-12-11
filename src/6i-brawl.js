@@ -282,13 +282,64 @@ function brawlCarsUpdate(dt) {
   }
 }
 
+/* ---------- reinforcements: a gang losing men calls up a big crowd more ----------
+   Every brawlReinfStep() of its men down, a gang (still fighting, at most BRAWL_REINF_MAX times)
+   sends a convoy of brawlReinfN() fresh men in its colours: vans, a car and motorbikes that turn up out
+   of sight on the dirt road to its gate and drive to its lot like the first wave (toArena → unloadGang). */
+const BRAWL_REINF_MAX = 3;
+const brawlReinfStep = () => (LOWEND ? 5 : 8);
+const brawlReinfN = () => (LOWEND ? 8 : 14);
+function brawlReinf(c) {
+  const L = c.lot, def = c.def, N = brawlReinfN();
+  const fleet = N >= 12 ? ['van', 'van', 'sedan', 'moto'] : ['van', 'sedan'];
+  const cars = [];
+  for (const kind of fleet) {
+    const g = ARENA.gates[L.gate];
+    const moto = kind === 'moto';
+    const v = makeVehicle(kind, g.out.x, g.out.y, 0, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt });
+    if (!arenaHop(v, L.gate)) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); continue; }
+    v.keep = true; v.tuned = true; v.gangCar = c; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L; v.reinf = true;
+    const r = lotRoute(L, cars.length);
+    v.ai = { kind: 'goto', T: r.T, via: r.via, waitT: cars.length * 0.6, aggr: moto ? 0.8 : 0.78, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+    if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
+    cars.push(v);
+  }
+  if (!cars.length) return 0;          // the whole road in plain view: try again in a moment
+  let made = 0;
+  for (let k = 0; k < N; k++) {
+    const v = cars.find(o => o.riders.length < o.seats) || cars.filter(o => o.type !== 'moto')[k % Math.max(1, cars.filter(o => o.type !== 'moto').length)];
+    if (!v) break;
+    const e = makeAlly('gang', v.x, v.y, gangLook(def), { hp: BRAWL_HP, max: BRAWL_HP, inf: true, spd: (def.spd || 120) * rr(0.95, 1.05), state: 'hang', crew: c, slot: c.members.length, yields: Math.random() < (def.yieldK || 0.4) });
+    allyGive(e, pick(BRAWL_WEAP)); if (Math.random() < 0.5) e.ammo.pistol = WEAP.pistol.pick * 4;
+    e.inCar = v; v.riders.push(e); v.seats = Math.max(v.seats, v.riders.length);
+    c.members.push(e); gangers.push(e); made++;
+  }
+  for (const v of cars) if (v.type === 'moto' && v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap };
+  BRAWL.cars.push(...cars);
+  c.arrived = true;
+  if (dist(cam.x, cam.y, BRAWL.x, BRAWL.y) < 1800) toast('Băng ' + def.name + ' gọi tiếp viện: ' + made + ' người đang lái xe tới!', 3);
+  return made;
+}
+function brawlReinfUpdate(c) {
+  // count the fallen once each
+  for (const e of c.members) if (e.state === 'down' && !e.downed) { e.downed = true; c.deaths = (c.deaths || 0) + 1; }
+  if (!c.arrived || c.flee || !GANG.crews.includes(c) || (c.waves || 0) >= BRAWL_REINF_MAX || BRAWL.winner) return;
+  // a gang already broken (fewer than BRAWL_FLEE still standing) runs instead of calling for more
+  if (c.members.filter(e => e.state !== 'down' && !e.gone).length < BRAWL_FLEE) return;
+  if (BRAWL.t - (c.reinfT === undefined ? -99 : c.reinfT) < 12) return;
+  if ((c.deaths || 0) - (c.reinfAt || 0) < brawlReinfStep()) return;
+  c.reinfT = BRAWL.t;
+  if (brawlReinf(c)) { c.reinfAt = c.deaths; c.waves = (c.waves || 0) + 1; }
+}
+
 /* ---------- per-frame update ---------- */
 function brawlUpdate(dt) {
   if (!BRAWL.on || G.state === 'title' || !P.active) return;
   BRAWL.t += dt;
   for (const c of BRAWL.crews) {
+    brawlReinfUpdate(c);
     // down to a handful: run for the cars
-    if (!c.flee && c.arrived && !BRAWL.cars.some(v => v.toArena && v.gangCar === c) && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
+    if (!c.flee && c.arrived && !BRAWL.cars.some(v => v.toArena && v.gangCar === c && v.riders.some(e => e.state !== 'down' && !e.gone)) && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
       c.flee = true;
       const e = brawlLive(c)[0]; if (e) say(e, 'brawlFlee', true);
       if (brawlLive(c).length) toast('Băng ' + c.def.name + ' đang tháo chạy lên xe!', 3);

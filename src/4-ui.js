@@ -915,7 +915,8 @@ $('pBlast').addEventListener('click', () => {
   else { G.waypoint = { x: BLAST_CRATE.x, y: BLAST_CRATE.y }; G.gps = null; toast('Đã đánh dấu thùng thuốc nổ ở trạm gác Núi Xác Sống · đi theo mũi tên', 3.5); }
   closePause();
 });
-$('pHorde').addEventListener('click', () => { sfxClick(); if (HORDE.on) hordeEnd('quit'); else hordeStart(); closePause(); });
+// close the menu first: hordeStart only runs while the game is being played
+$('pHorde').addEventListener('click', () => { sfxClick(); const on = HORDE.on; closePause(); if (on) hordeEnd('quit'); else if (!hordeStart()) toast(ZG.on ? 'Đang có Đêm Zombie, chưa bắt đầu được' : 'Chưa bắt đầu được', 2.5); });
 $('sndBtn').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 // graphics: TỰ ĐỘNG -> CAO -> VỪA -> THẤP

@@ -20,7 +20,8 @@ const { openGame, checker } = require('./lib');
     openPause(); res.ev.closed0 = $('evScreen').hidden; $('pEvents').click(); res.ev.opened = res.ev.closed0 && !$('evScreen').hidden && G.state === 'pause';
     $('evBack').click(); res.ev.back = $('evScreen').hidden && !$('pause').hidden;
     $('pEvents').click(); $('pBlast').click(); res.ev.way = G.state === 'play' && !!G.waypoint && G.waypoint.x === BLAST_CRATE.x && $('evScreen').hidden; G.waypoint = null;
-    hordeStart(); openPause(); $('pEvents').click(); res.ev.live = /ĐANG CÓ/.test($('pEvents').textContent) && $('evHorde').classList.contains('on') && /ĐANG DIỄN RA/.test($('evHordeSt').textContent) && !$('evZom').classList.contains('on');
+    openPause(); $('pEvents').click(); $('pHorde').click(); res.ev.btnStart = HORDE.on && G.state === 'play'; step(2);
+    openPause(); $('pEvents').click(); res.ev.live = /ĐANG CÓ/.test($('pEvents').textContent) && $('evHorde').classList.contains('on') && /ĐANG DIỄN RA/.test($('evHordeSt').textContent) && !$('evZom').classList.contains('on');
     $('pHorde').click(); res.ev.live = res.ev.live && !HORDE.on && G.state === 'play'; step(2);
     // start from the pause menu: money and weapons are kept
     G.money = 500000; P.ammo.smg = 90; P.weapon = 'smg';
@@ -60,6 +61,7 @@ const { openGame, checker } = require('./lib');
   c.check('nút SỰ KIỆN gom hết sự kiện: menu tạm dừng chỉ còn 1 nút, màn hình sự kiện có đủ 4 sự kiện', r.ev.one && r.ev.inScreen && r.ev.rows === 4, r.ev);
   c.check('mở / quay lại màn hình sự kiện; đang có sự kiện thì ghi ĐANG DIỄN RA', r.ev.opened && r.ev.back && r.ev.live, r.ev);
   c.check('PHÁ HANG: chỉ đường tới thùng thuốc nổ', r.ev.way, r.ev);
+  c.check('bấm nút ZOMBIE TẤN CÔNG THÀNH PHỐ trong màn hình sự kiện là bắt đầu (cả trên điện thoại)', r.ev.btnStart, r.ev);
   c.check('súng yếu đi (70%), người chơi 300 máu, NPC chịu đòn gấp 1,5', r.bal.pistol === 27 && r.bal.rifle === 36 && r.bal.php === 300 && Math.abs(r.bal.npcLoss - 20) < 0.01 && Math.abs(r.bal.copLoss - 20) < 0.01, r.bal);
   c.check('nút pause ghi BẮT ĐẦU', r.label0 === 'BẮT ĐẦU ĐÊM ZOMBIE', r.label0);
   c.check('Đêm Zombie bắt đầu trong chế độ thường, giữ tiền và súng', r.started.on && r.started.mode == null && r.started.state === 'play' && r.started.money === 500000 && r.started.smg === 90 && r.started.zmode, r.started);

@@ -53,8 +53,26 @@ const { openGame, checker } = require('./lib');
     res.blades = { n: bl.length, up: bl.filter(e => e.state !== 'down').length };
     let hurt = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.hp < e.max || e.state === 'down') hurt++;
     res.fighting = hurt;
+    // a gang that loses men calls up a big crowd more, driving in like the first wave
+    {
+      const R = BRAWL.crews[1], m0 = R.members.length, w0 = R.waves || 0;
+      let k = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k < 8) { hurtAlly(e, 9999, 1, 0); k++; }
+      step(5);
+      const vs = BRAWL.cars.filter(v => v.reinf && v.gangCar === R);
+      const fresh = R.members.slice(m0);
+      res.reinf = { waves: (R.waves || 0) - w0, added: fresh.length, cars: vs.length, inCars: fresh.every(e => e.inCar), farFromCam: vs.every(v => !sphereVisible(v.x, 5, v.y, 20)), hp: fresh.every(e => e.max === BRAWL_HP) };
+      let t2 = 0; while (fresh.some(e => e.inCar) && t2 < 60 * 60) { step(60); t2 += 60; }
+      res.reinf.out = fresh.filter(e => !e.inCar && !e.gone).length; res.reinf.secs = Math.round(t2 / 60);
+      res.reinf.inArena = fresh.filter(e => !e.inCar && inArena(e.x, e.y, 60)).length;
+      // at most BRAWL_REINF_MAX waves
+      for (let w = 0; w < 6; w++) { R.reinfT = -99; let k2 = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k2 < 8) { hurtAlly(e, 9999, 1, 0); k2++; } step(3); }
+      res.reinf.max = R.waves || 0;
+    }
     // one gang down to a handful: it runs for its cars and drives off
     const C = BRAWL.crews[0];
+    // no more help for this one: let any convoy already on the way unload first
+    C.waves = BRAWL_REINF_MAX;
+    for (let k = 0; k < 40 && BRAWL.cars.some(v => v.toArena && v.gangCar === C && v.riders.length); k++) step(60);
     let n = 0; for (const e of C.members) if (e.state !== 'down' && !e.gone && ++n > 6) hurtAlly(e, 9999, 1, 0);
     step(30);
     res.flee = { flag: C.flee, states: C.members.filter(e => e.state !== 'down' && !e.gone).map(e => e.inCar ? 'flee' : e.state) };
@@ -98,6 +116,9 @@ const { openGame, checker } = require('./lib');
   c.check('xe công an ra từ Trụ sở Công an, xe quân đội từ căn cứ', r.depots.police && r.depots.army && r.depots.mapMark, r.depots);
   c.check('xe chạy tới và thả lính, công an xuống', r.convoy.moved >= 3 && r.troops.soldiers >= 8 && r.troops.police >= 3, r.troops);
   c.check('lính và công an đánh băng đảng', r.riotFight);
+  c.check('băng mất 8 người thì gọi tiếp viện đông (14 người, nhiều xe, tới từ ngoài tầm nhìn)', r.reinf.waves === 1 && r.reinf.added >= 14 && r.reinf.cars >= 3 && r.reinf.inCars && r.reinf.hp, r.reinf);
+  c.check('xe tiếp viện chạy tới bãi và thả người xuống', r.reinf.out >= 10 && r.reinf.inArena >= 8, r.reinf);
+  c.check('tối đa 3 đợt tiếp viện mỗi băng', r.reinf.max === 3, r.reinf.max);
   c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.every(s => s === 'flee'), r.flee);
   c.check('băng lên xe và lái đi', r.boarded >= 1 && r.drove >= 1, { boarded: r.boarded, drove: r.drove });
   c.check('dẹp xong: hết sự kiện, thưởng 300.000₫', !r.end.on && r.end.pay >= 300000, r.end);
