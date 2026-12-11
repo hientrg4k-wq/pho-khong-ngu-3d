@@ -225,6 +225,12 @@ body:not(.zmode) #bBar{display:none}
 @media (max-width:600px){.map-head{grid-template-columns:minmax(0,1fr) auto}.map-tip{grid-column:1/-1;grid-row:2}}
 #mapHover{position:fixed;left:0;top:0;pointer-events:none;z-index:60;background:rgba(10,12,24,.94);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font:600 13px/1.25 var(--font-ui);color:#fff;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px));box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #bigmap{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:crosshair;border-radius:12px}
+#mapWrap{position:relative;min-height:0}
+#mapZoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(10,12,24,.78);border:1px solid var(--edge);border-radius:12px;padding:6px}
+#mapZoom .mzb{width:40px;height:40px;border-radius:9px;border:1px solid var(--edge);background:rgba(255,255,255,.08);color:#fff;font:700 22px/1 var(--font-ui);cursor:pointer;padding:0}
+#mapZoom .mzb.small{font-size:17px}
+#mapZoom .mzb:hover{background:rgba(255,255,255,.18)}
+#mapZoomVal{font:700 12px/1 var(--font-ui);color:var(--amber)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -387,10 +393,19 @@ body:not(.zmode) #bBar{display:none}
 <section id="mapScreen" class="screen" hidden>
   <div class="map-head">
     <h2>BẢN ĐỒ</h2>
-    <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá.</span>
+    <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá. Cuộn chuột hoặc + / − để phóng to, kéo để di chuyển.</span>
     <button class="btn ghost" id="mapClose">ĐÓNG</button>
   </div>
-  <canvas id="bigmap"></canvas>
+  <div id="mapWrap">
+    <canvas id="bigmap"></canvas>
+    <div id="mapZoom">
+      <button class="mzb" id="mapZin" title="Phóng to (cuộn chuột lên, phím +)">+</button>
+      <span id="mapZoomVal">x1</span>
+      <button class="mzb" id="mapZout" title="Thu nhỏ (cuộn chuột xuống, phím −)">−</button>
+      <button class="mzb small" id="mapZme" title="Về chỗ anh đang đứng">◎</button>
+      <button class="mzb small" id="mapZall" title="Xem toàn bản đồ">⤢</button>
+    </div>
+  </div>
   <div id="mapHover" hidden></div>
   <div class="legend">
     <span class="nz"><i style="background:#ffb23e"></i>Người giao việc</span>
@@ -6993,6 +7008,10 @@ const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downto
 function buildMap() {
   const m = mapCv.getContext('2d');
   m.setTransform(MAPS, 0, 0, MAPS, -MX0 * MAPS, -MX0 * MAPS);
+  paintMap(m);
+}
+// the static map in world units: drawn once small (mapCv) and again sharp when the big map is zoomed in
+function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
@@ -7100,6 +7119,19 @@ function drawMini() {
 }
 const bigmap = document.getElementById('bigmap'), bctx = bigmap.getContext('2d');
 let BM = { s: 1, ox: 0, oy: 0, dpr: 1, hits: [] };
+// the big map's view: zoom 1 shows the whole world; zoomMap() changes it around a point on the canvas
+const MAPV = { z: 1, cx: 0, cy: 0, min: 1, max: 8, cv: document.createElement('canvas'), key: '' };
+function zoomMap(f, px, py) {
+  const z = clamp(MAPV.z * f, MAPV.min, MAPV.max); if (z === MAPV.z) return;
+  // keep the world point under (px, py) where it is
+  if (px === undefined) { px = bigmap.width / 2; py = bigmap.height / 2; }
+  const wx = (px - BM.ox) / BM.s, wy = (py - BM.oy) / BM.s, s = BM.s * z / MAPV.z;
+  MAPV.z = z; MAPV.cx = wx - (px - bigmap.width / 2) / s; MAPV.cy = wy - (py - bigmap.height / 2) / s;
+  drawBigMap(); updateZoomLabel();
+}
+function panMap(dx, dy) { MAPV.cx -= dx / BM.s; MAPV.cy -= dy / BM.s; drawBigMap(); }
+function mapCenterOn(x, y) { MAPV.cx = x; MAPV.cy = y; }
+function updateZoomLabel() { const l = document.getElementById('mapZoomVal'); if (l) l.textContent = 'x' + (Math.round(MAPV.z * 10) / 10); }
 // hover names on the big map: every icon drawn records where it is and what it is called
 function mapHit(px, py, r, name) { BM.hits.push({ px, py, r, name }); }
 function mapHitAt(px, py) {
@@ -7124,10 +7156,23 @@ function drawBigMap() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b2638'; c.fillRect(0, 0, W, Hh);
   // the whole world: mainland on the left, the city on the right
   const wx0 = WORLD.x0 - 60, wy0 = WORLD.y0 - 60, wsx = WORLD.x1 - WORLD.x0 + 120, wsy = WORLD.y1 - WORLD.y0 + 120;
-  const s = Math.min(W / wsx, Hh / wsy), ox = (W - wsx * s) / 2 - wx0 * s, oy = (Hh - wsy * s) / 2 - wy0 * s;
+  // zoom (MAPV.z, 1 = whole world) around the centre MAPV.cx/cy, kept inside the world
+  const s0 = Math.min(W / wsx, Hh / wsy), s = s0 * MAPV.z;
+  const hw = W / 2 / s, hh = Hh / 2 / s;
+  MAPV.cx = wsx * s > W ? clamp(MAPV.cx, wx0 + hw, wx0 + wsx - hw) : wx0 + wsx / 2;
+  MAPV.cy = wsy * s > Hh ? clamp(MAPV.cy, wy0 + hh, wy0 + wsy - hh) : wy0 + wsy / 2;
+  const ox = W / 2 - MAPV.cx * s, oy = Hh / 2 - MAPV.cy * s;
   BM = { s, ox, oy, dpr, hits: [] };
   c.imageSmoothingEnabled = true;
-  c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
+  if (MAPV.z > 1.3) {
+    // zoomed in: the roads and fields drawn again at this scale, so they stay sharp (redrawn only when the view moves)
+    const key = [W, Hh, s.toFixed(5), ox.toFixed(1), oy.toFixed(1)].join();
+    if (MAPV.key !== key) {
+      if (MAPV.cv.width !== W || MAPV.cv.height !== Hh) { MAPV.cv.width = W; MAPV.cv.height = Hh; }
+      const m = MAPV.cv.getContext('2d'); m.setTransform(s, 0, 0, s, ox, oy); paintMap(m); MAPV.key = key;
+    }
+    c.drawImage(MAPV.cv, 0, 0);
+  } else c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
   const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
@@ -10758,6 +10803,7 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), code = e.code || '';
   if ((['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab', 'alt'].includes(k) || code.startsWith('Numpad')) && G.state === 'play') e.preventDefault();
   // numpad keys work by position (Num8 is not "8" nor the up arrow, whatever Num Lock says)
+  if (G.state === 'map' && !e.repeat && (code === 'NumpadAdd' || code === 'NumpadSubtract')) { zoomMap(code === 'NumpadAdd' ? 1.5 : 1 / 1.5); return; }
   if (code.startsWith('Numpad') && code !== 'NumpadEnter') { IN.codes.add(code); return; }
   IN.codes.add(code);
   if (!e.repeat) {
@@ -10775,6 +10821,8 @@ window.addEventListener('keydown', e => {
       else if (k === 'k') { if (BRAWL.on && !BRAWL.called) callTroops(); else if (BRAWL.on) toast('Quân đội và công an đã được gọi', 2); }
       else if (k === 'v' || k === 'c') cycleCamera();
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
+    else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
+    else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
     // the Esc that freed the mouse also opened the menu: that same key press must not close it again
     else if (G.state === 'pause' && (k === 'p' || k === 'escape') && performance.now() - PAUSE_AT > 500) closePause();
     else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
@@ -10932,6 +10980,9 @@ function openMap() {
   if (G.state !== 'play') return;
   G.state = 'map'; releaseInputs();
   showScreen('mapScreen', true);
+  // zoomed in: open on the player
+  if (MAPV.z > 1) { const o = P.car || P; mapCenterOn(o.x, o.y); }
+  updateZoomLabel();
   requestAnimationFrame(drawBigMap);
 }
 function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
@@ -11064,16 +11115,45 @@ function mapHover(e) {
 }
 $('bigmap').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mapHover(e); });
 $('bigmap').addEventListener('pointerleave', () => { $('mapHover').hidden = true; });
+// press, drag to move the map, two fingers to pinch; a press that did not move sets the destination
+const MDRAG = { pts: new Map(), moved: false, pinch: 0 };
+const mapPx = e => { const r = bigmap.getBoundingClientRect(); return [(e.clientX - r.left) * BM.dpr, (e.clientY - r.top) * BM.dpr]; };
 $('bigmap').addEventListener('pointerdown', e => {
+  bigmap.setPointerCapture && bigmap.setPointerCapture(e.pointerId);
+  MDRAG.pts.set(e.pointerId, mapPx(e)); MDRAG.moved = false;
+  if (MDRAG.pts.size === 2) { const [p, q] = [...MDRAG.pts.values()]; MDRAG.pinch = Math.hypot(p[0] - q[0], p[1] - q[1]); MDRAG.moved = true; }
+});
+$('bigmap').addEventListener('pointermove', e => {
+  const old = MDRAG.pts.get(e.pointerId); if (!old) return;
+  const cur = mapPx(e);
+  if (MDRAG.pts.size === 2) {
+    MDRAG.pts.set(e.pointerId, cur);
+    const [p, q] = [...MDRAG.pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (MDRAG.pinch > 0 && d > 0) zoomMap(d / MDRAG.pinch, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    MDRAG.pinch = d; return;
+  }
+  if (!MDRAG.moved && Math.hypot(cur[0] - old[0], cur[1] - old[1]) < 8 * BM.dpr) return;
+  if (!MDRAG.moved) { MDRAG.moved = true; $('mapHover').hidden = true; }
+  MDRAG.pts.set(e.pointerId, cur); panMap(cur[0] - old[0], cur[1] - old[1]);
+});
+const mapRelease = e => { const had = MDRAG.pts.delete(e.pointerId); if (!MDRAG.pts.size) MDRAG.pinch = 0; return had; };
+$('bigmap').addEventListener('pointercancel', mapRelease);
+$('bigmap').addEventListener('pointerup', e => {
+  if (!mapRelease(e) || MDRAG.moved || MDRAG.pts.size) { if (!MDRAG.pts.size) MDRAG.moved = false; return; }
   // a finger has no hover: touching an icon shows its name instead of setting a destination
-  if (e.pointerType !== 'mouse') { const r0 = bigmap.getBoundingClientRect(); if (mapHitAt((e.clientX - r0.left) * BM.dpr, (e.clientY - r0.top) * BM.dpr)) { mapHover(e); return; } }
-  const r = bigmap.getBoundingClientRect(), px = (e.clientX - r.left) * BM.dpr, py = (e.clientY - r.top) * BM.dpr;
+  const [px, py] = mapPx(e);
+  if (e.pointerType !== 'mouse' && mapHitAt(px, py)) { mapHover(e); return; }
   const wx = (px - BM.ox) / BM.s, wy = (py - BM.oy) / BM.s;
   if (wx < WORLD.x0 || wy < WORLD.y0 || wx > WORLD.x1 || wy > WORLD.y1) return;
-  if (G.waypoint && dist(wx, wy, G.waypoint.x, G.waypoint.y) < 220) G.waypoint = null;
+  if (G.waypoint && dist(wx, wy, G.waypoint.x, G.waypoint.y) < 40 / BM.s * BM.dpr + 60) G.waypoint = null;
   else G.waypoint = { x: wx, y: wy };
   G.gps = null; G.gpsT = 0; gpsUpdate(0); drawBigMap(); sfxClick();
 });
+$('bigmap').addEventListener('wheel', e => { e.preventDefault(); const [px, py] = mapPx(e); zoomMap(e.deltaY < 0 ? 1.25 : 0.8, px, py); }, { passive: false });
+$('mapZin').addEventListener('click', () => { sfxClick(); zoomMap(1.5); });
+$('mapZout').addEventListener('click', () => { sfxClick(); zoomMap(1 / 1.5); });
+$('mapZme').addEventListener('click', () => { sfxClick(); if (MAPV.z < 2.5) MAPV.z = 3; const o = P.car || P; mapCenterOn(o.x, o.y); drawBigMap(); updateZoomLabel(); });
+$('mapZall').addEventListener('click', () => { sfxClick(); MAPV.z = 1; drawBigMap(); updateZoomLabel(); });
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (G.state === 'play') openPause(); if (AU.ctx) AU.ctx.suspend(); }

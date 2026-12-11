@@ -131,10 +131,19 @@
 <section id="mapScreen" class="screen" hidden>
   <div class="map-head">
     <h2>BẢN ĐỒ</h2>
-    <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá.</span>
+    <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá. Cuộn chuột hoặc + / − để phóng to, kéo để di chuyển.</span>
     <button class="btn ghost" id="mapClose">ĐÓNG</button>
   </div>
-  <canvas id="bigmap"></canvas>
+  <div id="mapWrap">
+    <canvas id="bigmap"></canvas>
+    <div id="mapZoom">
+      <button class="mzb" id="mapZin" title="Phóng to (cuộn chuột lên, phím +)">+</button>
+      <span id="mapZoomVal">x1</span>
+      <button class="mzb" id="mapZout" title="Thu nhỏ (cuộn chuột xuống, phím −)">−</button>
+      <button class="mzb small" id="mapZme" title="Về chỗ anh đang đứng">◎</button>
+      <button class="mzb small" id="mapZall" title="Xem toàn bản đồ">⤢</button>
+    </div>
+  </div>
   <div id="mapHover" hidden></div>
   <div class="legend">
     <span class="nz"><i style="background:#ffb23e"></i>Người giao việc</span>

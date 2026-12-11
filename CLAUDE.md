@@ -35,7 +35,7 @@ Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>
 | `src/3f-land.js` | Mesh đất liền: địa hình, núi đá vôi, ruộng, đường, cầu, nhà làng, căn cứ quân đội (`buildLand`, `buildBase`, `buildPHQ`, gọi từ `buildCity`) |
 | `src/3c-dyn.js` | Model động: xe (`VM`), người (`PM`, `person()`), vật phẩm, hạt, đánh dấu, tia đạn, laser ngắm; `GUN_*`, `muzzleAt()` |
 | `src/3d-view.js` | Camera (`CAM`, 4 chế độ GẦN/XA/TRÊN CAO/THỨ NHẤT), ánh sáng, `render()`, lớp phủ (tâm ngắm, nhãn), `initRenderer()` |
-| `src/3e-maps.js` | Bản đồ nhỏ (xoay theo hướng nhìn) và bản đồ lớn (canvas 2D) |
+| `src/3e-maps.js` | Bản đồ nhỏ (xoay theo hướng nhìn) và bản đồ lớn (canvas 2D). Bản đồ lớn phóng to được (`MAPV`: `z` 1–8, tâm `cx`/`cy`; `zoomMap`, `panMap`; khi phóng to thì vẽ lại nét bằng `paintMap` vào `MAPV.cv`, chỉ khi khung nhìn đổi). Kéo/chụm hai ngón/cuộn chuột ở `4-ui.js` (`MDRAG`); bấm mà không kéo mới đặt điểm đến |
 | `src/5-net.js` | Online qua `window.claude.use('room')` (chỉ presence), vẽ người chơi khác, bắn nhau |
 | `src/6-combat.js` | Vũ khí (`WEAP`: súng và kiếm/thương/đao, `meleeHit`), đi bộ qua cầu và cổng căn cứ (`landRoute`, `navigate`, `steer`), ngắm (`computeAim`, `gunAiming`), bắn (`shoot`, `rayHit`, `wallDist`), cảnh sát đi bộ, vật phẩm, Đêm Zombie (`ZG`) |
 | `src/6b-allies.js` | Đồng đội (`mates`, rủ bằng G), lính căn cứ và lính tiếp viện Đêm Zombie (`soldiers`, `POSTS`), kho vũ khí (`ARMORIES`), "bộ não" chung `allyThink` |

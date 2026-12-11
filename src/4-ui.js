@@ -458,6 +458,7 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), code = e.code || '';
   if ((['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab', 'alt'].includes(k) || code.startsWith('Numpad')) && G.state === 'play') e.preventDefault();
   // numpad keys work by position (Num8 is not "8" nor the up arrow, whatever Num Lock says)
+  if (G.state === 'map' && !e.repeat && (code === 'NumpadAdd' || code === 'NumpadSubtract')) { zoomMap(code === 'NumpadAdd' ? 1.5 : 1 / 1.5); return; }
   if (code.startsWith('Numpad') && code !== 'NumpadEnter') { IN.codes.add(code); return; }
   IN.codes.add(code);
   if (!e.repeat) {
@@ -475,6 +476,8 @@ window.addEventListener('keydown', e => {
       else if (k === 'k') { if (BRAWL.on && !BRAWL.called) callTroops(); else if (BRAWL.on) toast('Quân đội và công an đã được gọi', 2); }
       else if (k === 'v' || k === 'c') cycleCamera();
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
+    else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
+    else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
     // the Esc that freed the mouse also opened the menu: that same key press must not close it again
     else if (G.state === 'pause' && (k === 'p' || k === 'escape') && performance.now() - PAUSE_AT > 500) closePause();
     else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
@@ -632,6 +635,9 @@ function openMap() {
   if (G.state !== 'play') return;
   G.state = 'map'; releaseInputs();
   showScreen('mapScreen', true);
+  // zoomed in: open on the player
+  if (MAPV.z > 1) { const o = P.car || P; mapCenterOn(o.x, o.y); }
+  updateZoomLabel();
   requestAnimationFrame(drawBigMap);
 }
 function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
@@ -764,16 +770,45 @@ function mapHover(e) {
 }
 $('bigmap').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mapHover(e); });
 $('bigmap').addEventListener('pointerleave', () => { $('mapHover').hidden = true; });
+// press, drag to move the map, two fingers to pinch; a press that did not move sets the destination
+const MDRAG = { pts: new Map(), moved: false, pinch: 0 };
+const mapPx = e => { const r = bigmap.getBoundingClientRect(); return [(e.clientX - r.left) * BM.dpr, (e.clientY - r.top) * BM.dpr]; };
 $('bigmap').addEventListener('pointerdown', e => {
+  bigmap.setPointerCapture && bigmap.setPointerCapture(e.pointerId);
+  MDRAG.pts.set(e.pointerId, mapPx(e)); MDRAG.moved = false;
+  if (MDRAG.pts.size === 2) { const [p, q] = [...MDRAG.pts.values()]; MDRAG.pinch = Math.hypot(p[0] - q[0], p[1] - q[1]); MDRAG.moved = true; }
+});
+$('bigmap').addEventListener('pointermove', e => {
+  const old = MDRAG.pts.get(e.pointerId); if (!old) return;
+  const cur = mapPx(e);
+  if (MDRAG.pts.size === 2) {
+    MDRAG.pts.set(e.pointerId, cur);
+    const [p, q] = [...MDRAG.pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (MDRAG.pinch > 0 && d > 0) zoomMap(d / MDRAG.pinch, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    MDRAG.pinch = d; return;
+  }
+  if (!MDRAG.moved && Math.hypot(cur[0] - old[0], cur[1] - old[1]) < 8 * BM.dpr) return;
+  if (!MDRAG.moved) { MDRAG.moved = true; $('mapHover').hidden = true; }
+  MDRAG.pts.set(e.pointerId, cur); panMap(cur[0] - old[0], cur[1] - old[1]);
+});
+const mapRelease = e => { const had = MDRAG.pts.delete(e.pointerId); if (!MDRAG.pts.size) MDRAG.pinch = 0; return had; };
+$('bigmap').addEventListener('pointercancel', mapRelease);
+$('bigmap').addEventListener('pointerup', e => {
+  if (!mapRelease(e) || MDRAG.moved || MDRAG.pts.size) { if (!MDRAG.pts.size) MDRAG.moved = false; return; }
   // a finger has no hover: touching an icon shows its name instead of setting a destination
-  if (e.pointerType !== 'mouse') { const r0 = bigmap.getBoundingClientRect(); if (mapHitAt((e.clientX - r0.left) * BM.dpr, (e.clientY - r0.top) * BM.dpr)) { mapHover(e); return; } }
-  const r = bigmap.getBoundingClientRect(), px = (e.clientX - r.left) * BM.dpr, py = (e.clientY - r.top) * BM.dpr;
+  const [px, py] = mapPx(e);
+  if (e.pointerType !== 'mouse' && mapHitAt(px, py)) { mapHover(e); return; }
   const wx = (px - BM.ox) / BM.s, wy = (py - BM.oy) / BM.s;
   if (wx < WORLD.x0 || wy < WORLD.y0 || wx > WORLD.x1 || wy > WORLD.y1) return;
-  if (G.waypoint && dist(wx, wy, G.waypoint.x, G.waypoint.y) < 220) G.waypoint = null;
+  if (G.waypoint && dist(wx, wy, G.waypoint.x, G.waypoint.y) < 40 / BM.s * BM.dpr + 60) G.waypoint = null;
   else G.waypoint = { x: wx, y: wy };
   G.gps = null; G.gpsT = 0; gpsUpdate(0); drawBigMap(); sfxClick();
 });
+$('bigmap').addEventListener('wheel', e => { e.preventDefault(); const [px, py] = mapPx(e); zoomMap(e.deltaY < 0 ? 1.25 : 0.8, px, py); }, { passive: false });
+$('mapZin').addEventListener('click', () => { sfxClick(); zoomMap(1.5); });
+$('mapZout').addEventListener('click', () => { sfxClick(); zoomMap(1 / 1.5); });
+$('mapZme').addEventListener('click', () => { sfxClick(); if (MAPV.z < 2.5) MAPV.z = 3; const o = P.car || P; mapCenterOn(o.x, o.y); drawBigMap(); updateZoomLabel(); });
+$('mapZall').addEventListener('click', () => { sfxClick(); MAPV.z = 1; drawBigMap(); updateZoomLabel(); });
 window.addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (G.state === 'play') openPause(); if (AU.ctx) AU.ctx.suspend(); }

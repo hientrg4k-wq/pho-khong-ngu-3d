@@ -3,6 +3,10 @@ const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downto
 function buildMap() {
   const m = mapCv.getContext('2d');
   m.setTransform(MAPS, 0, 0, MAPS, -MX0 * MAPS, -MX0 * MAPS);
+  paintMap(m);
+}
+// the static map in world units: drawn once small (mapCv) and again sharp when the big map is zoomed in
+function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
@@ -110,6 +114,19 @@ function drawMini() {
 }
 const bigmap = document.getElementById('bigmap'), bctx = bigmap.getContext('2d');
 let BM = { s: 1, ox: 0, oy: 0, dpr: 1, hits: [] };
+// the big map's view: zoom 1 shows the whole world; zoomMap() changes it around a point on the canvas
+const MAPV = { z: 1, cx: 0, cy: 0, min: 1, max: 8, cv: document.createElement('canvas'), key: '' };
+function zoomMap(f, px, py) {
+  const z = clamp(MAPV.z * f, MAPV.min, MAPV.max); if (z === MAPV.z) return;
+  // keep the world point under (px, py) where it is
+  if (px === undefined) { px = bigmap.width / 2; py = bigmap.height / 2; }
+  const wx = (px - BM.ox) / BM.s, wy = (py - BM.oy) / BM.s, s = BM.s * z / MAPV.z;
+  MAPV.z = z; MAPV.cx = wx - (px - bigmap.width / 2) / s; MAPV.cy = wy - (py - bigmap.height / 2) / s;
+  drawBigMap(); updateZoomLabel();
+}
+function panMap(dx, dy) { MAPV.cx -= dx / BM.s; MAPV.cy -= dy / BM.s; drawBigMap(); }
+function mapCenterOn(x, y) { MAPV.cx = x; MAPV.cy = y; }
+function updateZoomLabel() { const l = document.getElementById('mapZoomVal'); if (l) l.textContent = 'x' + (Math.round(MAPV.z * 10) / 10); }
 // hover names on the big map: every icon drawn records where it is and what it is called
 function mapHit(px, py, r, name) { BM.hits.push({ px, py, r, name }); }
 function mapHitAt(px, py) {
@@ -134,10 +151,23 @@ function drawBigMap() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0b2638'; c.fillRect(0, 0, W, Hh);
   // the whole world: mainland on the left, the city on the right
   const wx0 = WORLD.x0 - 60, wy0 = WORLD.y0 - 60, wsx = WORLD.x1 - WORLD.x0 + 120, wsy = WORLD.y1 - WORLD.y0 + 120;
-  const s = Math.min(W / wsx, Hh / wsy), ox = (W - wsx * s) / 2 - wx0 * s, oy = (Hh - wsy * s) / 2 - wy0 * s;
+  // zoom (MAPV.z, 1 = whole world) around the centre MAPV.cx/cy, kept inside the world
+  const s0 = Math.min(W / wsx, Hh / wsy), s = s0 * MAPV.z;
+  const hw = W / 2 / s, hh = Hh / 2 / s;
+  MAPV.cx = wsx * s > W ? clamp(MAPV.cx, wx0 + hw, wx0 + wsx - hw) : wx0 + wsx / 2;
+  MAPV.cy = wsy * s > Hh ? clamp(MAPV.cy, wy0 + hh, wy0 + wsy - hh) : wy0 + wsy / 2;
+  const ox = W / 2 - MAPV.cx * s, oy = Hh / 2 - MAPV.cy * s;
   BM = { s, ox, oy, dpr, hits: [] };
   c.imageSmoothingEnabled = true;
-  c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
+  if (MAPV.z > 1.3) {
+    // zoomed in: the roads and fields drawn again at this scale, so they stay sharp (redrawn only when the view moves)
+    const key = [W, Hh, s.toFixed(5), ox.toFixed(1), oy.toFixed(1)].join();
+    if (MAPV.key !== key) {
+      if (MAPV.cv.width !== W || MAPV.cv.height !== Hh) { MAPV.cv.width = W; MAPV.cv.height = Hh; }
+      const m = MAPV.cv.getContext('2d'); m.setTransform(s, 0, 0, s, ox, oy); paintMap(m); MAPV.key = key;
+    }
+    c.drawImage(MAPV.cv, 0, 0);
+  } else c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
   const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
