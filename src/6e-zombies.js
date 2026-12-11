@@ -121,7 +121,7 @@ function openDrop() {
   for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + WEAP[k].pick * 2, WEAP[k].pick * 5);
   const extra = pick(['rifle', 'shotgun', 'smg']);
   P.ammo[extra] = Math.max(P.ammo[extra] || 0, WEAP[extra].pick * 2);
-  P.hp = Math.min(PLAYER_HP, P.hp + 80); P.armor = Math.max(P.armor || 0, 60);
+  P.hp = Math.min(PLAYER_HP, P.hp + 120); P.armor = Math.max(P.armor || 0, 60);
   ZG.bars = (ZG.bars || 0) + 1;
   if (!isGun(P.weapon)) equipBest();
   toast('Thùng tiếp tế: đạn, ' + WEAP[extra].name + ', máu, áo giáp, thêm 1 rào chắn', 3.2); sfxPickup();

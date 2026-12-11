@@ -195,7 +195,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -225,6 +225,13 @@ button{font:inherit;color:inherit}
 body:not(.zmode) #bBar{display:none}
 #garage{background:rgba(6,8,16,.55)}
 #hqScreen p{margin:0;line-height:1.45}
+#evScreen{z-index:40}
+.evrow{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--glass);text-align:left}
+.evrow h3{margin:0;font:400 16px/1.1 var(--font-sign);letter-spacing:.04em}
+.evrow p{margin:0;font-size:13px;line-height:1.4;color:#e2ddd0}
+.evrow .evst{color:var(--amber);font-weight:700}.evrow .evst:empty{display:none}
+.evrow.on{border-color:var(--amber)}
+.evrow .btn[disabled]{opacity:.45;cursor:default}
 #saveScreen{z-index:40}#saveScreen p{margin:0;line-height:1.4}
 #slotList{display:grid;gap:8px}
 .slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass)}

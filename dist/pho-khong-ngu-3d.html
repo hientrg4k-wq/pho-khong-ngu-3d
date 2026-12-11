@@ -195,7 +195,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -225,6 +225,13 @@ button{font:inherit;color:inherit}
 body:not(.zmode) #bBar{display:none}
 #garage{background:rgba(6,8,16,.55)}
 #hqScreen p{margin:0;line-height:1.45}
+#evScreen{z-index:40}
+.evrow{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--glass);text-align:left}
+.evrow h3{margin:0;font:400 16px/1.1 var(--font-sign);letter-spacing:.04em}
+.evrow p{margin:0;font-size:13px;line-height:1.4;color:#e2ddd0}
+.evrow .evst{color:var(--amber);font-weight:700}.evrow .evst:empty{display:none}
+.evrow.on{border-color:var(--amber)}
+.evrow .btn[disabled]{opacity:.45;cursor:default}
 #saveScreen{z-index:40}#saveScreen p{margin:0;line-height:1.4}
 #slotList{display:grid;gap:8px}
 .slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass)}
@@ -395,7 +402,7 @@ body:not(.zmode) #bBar{display:none}
       <ul class="tips">
         <li>Bốn người có biểu tượng trên bản đồ sẽ giao việc kiếm tiền.</li>
         <li>Súng, đạn, áo giáp nằm trong hẻm và công viên. Nổ súng trước mặt cảnh sát là bị truy nã.</li>
-        <li>Đêm Zombie: bật trong menu tạm dừng, giữ nguyên tiền, xe và băng. Hạ zombie được tiền, trụ đủ 5 đợt thưởng lớn.</li>
+        <li>Đêm Zombie: menu tạm dừng → SỰ KIỆN, giữ nguyên tiền, xe và băng. Hạ zombie được tiền, trụ đủ 5 đợt thưởng lớn.</li>
         <li>Tiệm Sơn Xe xoá truy nã và sửa xe với giá 40.000₫.</li>
         <li>Có 24 bao lì xì đỏ giấu khắp thành phố.</li>
       </ul>
@@ -415,10 +422,7 @@ body:not(.zmode) #bBar{display:none}
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
-    <button class="btn zom" id="pZomEv">BẮT ĐẦU ĐÊM ZOMBIE</button>
-    <button class="btn zom" id="pHorde">ZOMBIE TẤN CÔNG THÀNH PHỐ</button>
-    <button class="btn ghost" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
-    <button class="btn" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
+    <button class="btn zom" id="pEvents">SỰ KIỆN</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
@@ -507,10 +511,11 @@ body:not(.zmode) #bBar{display:none}
         <li>Tiệm Sơn Xe: xóa truy nã, sửa xe, sơn, độ máy, cất xe vào gara.</li>
         <li>Trụ sở băng: gia nhập, thuê đàn em, hồi máu. Va hay bắn người của băng là họ đánh lại.</li>
         <li>Chiếm địa bàn: mỗi băng có 4 khu. Hạ người canh giữa khu và xe chở người tới cứu là khu thành của anh, mỗi ngày thu tiền bảo kê. Băng khác sẽ kéo quân tới chiếm lại.</li>
-        <li>Đêm Zombie: bấm BẮT ĐẦU ĐÊM ZOMBIE trong menu tạm dừng. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
+        <li>Mọi sự kiện (Đêm Zombie, Zombie tấn công thành phố, Đại chiến băng đảng, Phá hang) nằm trong menu tạm dừng → SỰ KIỆN.</li>
+        <li>Đêm Zombie: SỰ KIỆN → BẮT ĐẦU ĐÊM ZOMBIE. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
         <li>Núi Xác Sống: thung lũng giữa dãy núi phía tây (rẽ xuống hẻm núi từ đường đèo). Zombie bò ra cả ngày, Zombie chúa canh cửa hang: hạ nó được 150.000₫.</li>
         <li>Phá hang: lấy thùng thuốc nổ ở trạm gác cửa hẻm núi, đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫. Tổ lính trạm gác đi cùng, G để ra lệnh (đi theo, giữ chỗ, chiếm cửa hang).</li>
-        <li>Zombie tấn công thành phố: menu tạm dừng → ZOMBIE TẤN CÔNG THÀNH PHỐ. Bầy zombie siêu đông tràn vào, công an, quân đội và các băng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</li>
+        <li>Zombie tấn công thành phố: SỰ KIỆN → ZOMBIE TẤN CÔNG THÀNH PHỐ. Bầy zombie siêu đông tràn vào, công an, quân đội và các băng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</li>
         <li>Lưu game: menu tạm dừng → LƯU GAME, có 5 ô lưu riêng.</li>
         <li>Bị hạ gục thì tỉnh lại ở bệnh viện, mất viện phí và vũ khí.</li>
       </ul>
@@ -556,6 +561,39 @@ body:not(.zmode) #bBar{display:none}
     <p id="slotInfo"></p>
     <div id="slotList"></div>
     <button class="btn ghost" id="slotBack">QUAY LẠI</button>
+  </div>
+</section>
+
+<section id="evScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">SỰ KIỆN</div>
+    <h2>CHỌN SỰ KIỆN</h2>
+    <div class="evrow" id="evZom">
+      <h3>ĐÊM ZOMBIE</h3>
+      <p>5 đợt zombie kéo tới quanh anh, đợt sau đông hơn. Có thùng tiếp tế thả dù và rào chắn (phím B). Trụ hết 5 đợt được thưởng lớn.</p>
+      <p class="evst" id="evZomSt"></p>
+      <button class="btn zom" id="pZomEv">BẮT ĐẦU ĐÊM ZOMBIE</button>
+    </div>
+    <div class="evrow" id="evHorde">
+      <h3>ZOMBIE TẤN CÔNG THÀNH PHỐ</h3>
+      <p>Bầy zombie siêu đông từ Núi Xác Sống tràn vào thành phố. Công an, quân đội và các băng đảng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</p>
+      <p class="evst" id="evHordeSt"></p>
+      <button class="btn zom" id="pHorde">ZOMBIE TẤN CÔNG THÀNH PHỐ</button>
+    </div>
+    <div class="evrow" id="evBrawl">
+      <h3>ĐẠI CHIẾN BĂNG ĐẢNG</h3>
+      <p>Ba băng lái xe tới bãi tranh chấp đánh nhau. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
+      <p class="evst" id="evBrawlSt"></p>
+      <button class="btn" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
+      <button class="btn ghost" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
+    </div>
+    <div class="evrow" id="evBlast">
+      <h3>PHÁ HANG XÁC SỐNG</h3>
+      <p>Lấy thuốc nổ ở trạm gác Núi Xác Sống, tổ lính đi cùng. Đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫.</p>
+      <p class="evst" id="evBlastSt"></p>
+      <button class="btn" id="pBlast">CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ</button>
+    </div>
+    <button class="btn ghost" id="evBack">QUAY LẠI</button>
   </div>
 </section>
 
@@ -2996,7 +3034,7 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
 // the player's full health (the user asked for more: twice the old 100)
-const PLAYER_HP = 200;
+const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god) return;
@@ -8535,7 +8573,12 @@ const isGun = k => GUNS.includes(k);
 function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; }
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
-const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
+// guns hit softer (the user asked): every gun, whoever holds it, does GUN_K of its listed damage
+const GUN_K = 0.7;
+for (const k of GUNS) WEAP[k].dmg = Math.round(WEAP[k].dmg * GUN_K);
+// people (teammates, soldiers, gangs, police) take NPC_TOUGH times as many hits as before (hurtAlly, hurtCop)
+const NPC_TOUGH = 1.5;
+const WEAP_COP = { dmg: 6, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
 Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0, crouch: false, leanP: 0, leanR: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
 const ZK = {
@@ -8571,7 +8614,7 @@ const ITEMS = [];
 })();
 function fmtInt(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function takeItem(kind) {
-  if (kind === 'health') { if (P.hp >= PLAYER_HP) return false; P.hp = Math.min(PLAYER_HP, P.hp + 80); toast('Hộp cứu thương · +80 máu'); sfxPickup(); return true; }
+  if (kind === 'health') { if (P.hp >= PLAYER_HP) return false; P.hp = Math.min(PLAYER_HP, P.hp + 120); toast('Hộp cứu thương · +120 máu'); sfxPickup(); return true; }
   if (kind === 'armor') { if (P.armor >= 100) return false; P.armor = 100; toast('Áo giáp · đỡ bớt sát thương'); sfxPickup(); return true; }
   if (kind === 'ammo') {
     let any = false;
@@ -8998,7 +9041,7 @@ function spawnOfficer(v) {
   cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
-  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
+  o.hp -= dmg / NPC_TOUGH; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
   if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
@@ -9213,7 +9256,7 @@ function zombieModeUpdate(dt) {
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
     if (!isGun(P.weapon)) equipBest();
-    P.hp = Math.min(PLAYER_HP, P.hp + 50);
+    P.hp = Math.min(PLAYER_HP, P.hp + 75);
     ZG.breakT = 7;
   }
   ZG.alive = alive;
@@ -9825,7 +9868,7 @@ function hurtAlly(e, dmg, dx, dy) {
   if (coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
   if (!MELEE_NOW && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
-  e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
+  e.hp -= dmg / NPC_TOUGH; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
     releaseCover(e); deathFx(e.x, e.y, dx, dy);
@@ -10941,7 +10984,7 @@ function openDrop() {
   for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + WEAP[k].pick * 2, WEAP[k].pick * 5);
   const extra = pick(['rifle', 'shotgun', 'smg']);
   P.ammo[extra] = Math.max(P.ammo[extra] || 0, WEAP[extra].pick * 2);
-  P.hp = Math.min(PLAYER_HP, P.hp + 80); P.armor = Math.max(P.armor || 0, 60);
+  P.hp = Math.min(PLAYER_HP, P.hp + 120); P.armor = Math.max(P.armor || 0, 60);
   ZG.bars = (ZG.bars || 0) + 1;
   if (!isGun(P.weapon)) equipBest();
   toast('Thùng tiếp tế: đạn, ' + WEAP[extra].name + ', máu, áo giáp, thêm 1 rào chắn', 3.2); sfxPickup();
@@ -11738,7 +11781,7 @@ function brawlObjective() {
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
   const riding = BRAWL.cars.filter(v => v.toArena).length;
   if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
-  const sub = !BRAWL.called ? (IN.touch ? 'P → GỌI QUÂN ĐỘI DẸP LOẠN' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
+  const sub = !BRAWL.called ? (IN.touch ? 'P → SỰ KIỆN → GỌI QUÂN ĐỘI' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
   return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
 }
@@ -13488,6 +13531,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
     else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
     // the Esc that freed the mouse also opened the menu: that same key press must not close it again
+    else if (G.state === 'pause' && k === 'escape' && !$('evScreen').hidden) closeEvents();
     else if (G.state === 'pause' && (k === 'p' || k === 'escape') && performance.now() - PAUSE_AT > 500) closePause();
     else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
@@ -13671,9 +13715,7 @@ function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
-  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
-  updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
-  updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
+  evRefresh(); showScreen('evScreen', false);
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
@@ -13686,7 +13728,26 @@ function relock() {
   lockMouse(false);
   setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
 }
-function closePause() { if (G.state !== 'pause') return; showScreen('pause', false); G.state = 'play'; relock(); }
+function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
+/* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
+// the name of the event that is on now, if any
+function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : ''; }
+function evRefresh() {
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
+  updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
+  updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
+  const sealed = NEST.sealT > 0, bl = $('pBlast');
+  bl.textContent = BLAST.on ? 'BỎ NHIỆM VỤ PHÁ HANG' : sealed ? 'HANG ĐANG SẬP · CÒN ' + Math.ceil(NEST.sealT / 60) + ' PHÚT' : 'CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ';
+  bl.disabled = !BLAST.on && sealed;
+  const st = (id, row, on, txt) => { $(id).textContent = on ? txt : ''; $(row).classList.toggle('on', !!on); };
+  st('evZomSt', 'evZom', ZG.on, 'ĐANG DIỄN RA · ĐỢT ' + Math.max(1, ZG.wave) + '/' + ZEV_WAVES);
+  st('evHordeSt', 'evHorde', HORDE.on, 'ĐANG DIỄN RA · ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE');
+  st('evBrawlSt', 'evBrawl', BRAWL.on, BRAWL.called ? 'ĐANG DIỄN RA · QUÂN ĐỘI ĐANG DẸP LOẠN' : 'ĐANG DIỄN RA');
+  st('evBlastSt', 'evBlast', BLAST.on || sealed, BLAST.on ? 'ĐANG LÀM · ĐÃ ĐẶT ' + BLAST.pts.filter(p => p.done).length + '/3 KHỐI' : 'HANG ĐÃ SẬP');
+  const on = eventOn(); $('pEvents').textContent = on ? 'SỰ KIỆN · ĐANG CÓ ' + on : 'SỰ KIỆN';
+}
+function openEvents() { if (G.state !== 'pause') return; evRefresh(); showScreen('pause', false); showScreen('evScreen', true); $('evScreen').scrollTop = 0; }
+function closeEvents() { showScreen('evScreen', false); if (G.state === 'pause') { showScreen('pause', true); if (!IN.touch) $('pEvents').focus(); } }
 function openMap() {
   if (G.state !== 'play') return;
   G.state = 'map'; releaseInputs();
@@ -13725,7 +13786,7 @@ function startGame(fresh, mode) {
   for (const c of CONTACTS) c.inside = false;
   cam.x = P.x; cam.y = P.y;
   G.state = 'play';
-  showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
+  showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('evScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
@@ -13757,6 +13818,15 @@ $('playBtn').addEventListener('click', () => startGame(false));
 $('newBtn').addEventListener('click', () => startGame(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
+$('pEvents').addEventListener('click', () => { sfxClick(); openEvents(); });
+$('evBack').addEventListener('click', () => { sfxClick(); closeEvents(); });
+$('pBlast').addEventListener('click', () => {
+  sfxClick();
+  if (BLAST.on) blastEnd('quit');
+  else if (NEST.sealT > 0) return;
+  else { G.waypoint = { x: BLAST_CRATE.x, y: BLAST_CRATE.y }; G.gps = null; toast('Đã đánh dấu thùng thuốc nổ ở trạm gác Núi Xác Sống · đi theo mũi tên', 3.5); }
+  closePause();
+});
 $('pHorde').addEventListener('click', () => { sfxClick(); if (HORDE.on) hordeEnd('quit'); else hordeStart(); closePause(); });
 $('sndBtn').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });

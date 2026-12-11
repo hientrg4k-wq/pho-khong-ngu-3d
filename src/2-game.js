@@ -437,7 +437,7 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
 // the player's full health (the user asked for more: twice the old 100)
-const PLAYER_HP = 200;
+const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god) return;

@@ -369,7 +369,7 @@ function brawlObjective() {
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
   const riding = BRAWL.cars.filter(v => v.toArena).length;
   if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
-  const sub = !BRAWL.called ? (IN.touch ? 'P → GỌI QUÂN ĐỘI DẸP LOẠN' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
+  const sub = !BRAWL.called ? (IN.touch ? 'P → SỰ KIỆN → GỌI QUÂN ĐỘI' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
   return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
 }

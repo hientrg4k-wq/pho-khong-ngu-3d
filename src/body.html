@@ -103,7 +103,7 @@
       <ul class="tips">
         <li>Bốn người có biểu tượng trên bản đồ sẽ giao việc kiếm tiền.</li>
         <li>Súng, đạn, áo giáp nằm trong hẻm và công viên. Nổ súng trước mặt cảnh sát là bị truy nã.</li>
-        <li>Đêm Zombie: bật trong menu tạm dừng, giữ nguyên tiền, xe và băng. Hạ zombie được tiền, trụ đủ 5 đợt thưởng lớn.</li>
+        <li>Đêm Zombie: menu tạm dừng → SỰ KIỆN, giữ nguyên tiền, xe và băng. Hạ zombie được tiền, trụ đủ 5 đợt thưởng lớn.</li>
         <li>Tiệm Sơn Xe xoá truy nã và sửa xe với giá 40.000₫.</li>
         <li>Có 24 bao lì xì đỏ giấu khắp thành phố.</li>
       </ul>
@@ -123,10 +123,7 @@
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
-    <button class="btn zom" id="pZomEv">BẮT ĐẦU ĐÊM ZOMBIE</button>
-    <button class="btn zom" id="pHorde">ZOMBIE TẤN CÔNG THÀNH PHỐ</button>
-    <button class="btn ghost" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
-    <button class="btn" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
+    <button class="btn zom" id="pEvents">SỰ KIỆN</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
@@ -215,10 +212,11 @@
         <li>Tiệm Sơn Xe: xóa truy nã, sửa xe, sơn, độ máy, cất xe vào gara.</li>
         <li>Trụ sở băng: gia nhập, thuê đàn em, hồi máu. Va hay bắn người của băng là họ đánh lại.</li>
         <li>Chiếm địa bàn: mỗi băng có 4 khu. Hạ người canh giữa khu và xe chở người tới cứu là khu thành của anh, mỗi ngày thu tiền bảo kê. Băng khác sẽ kéo quân tới chiếm lại.</li>
-        <li>Đêm Zombie: bấm BẮT ĐẦU ĐÊM ZOMBIE trong menu tạm dừng. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
+        <li>Mọi sự kiện (Đêm Zombie, Zombie tấn công thành phố, Đại chiến băng đảng, Phá hang) nằm trong menu tạm dừng → SỰ KIỆN.</li>
+        <li>Đêm Zombie: SỰ KIỆN → BẮT ĐẦU ĐÊM ZOMBIE. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
         <li>Núi Xác Sống: thung lũng giữa dãy núi phía tây (rẽ xuống hẻm núi từ đường đèo). Zombie bò ra cả ngày, Zombie chúa canh cửa hang: hạ nó được 150.000₫.</li>
         <li>Phá hang: lấy thùng thuốc nổ ở trạm gác cửa hẻm núi, đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫. Tổ lính trạm gác đi cùng, G để ra lệnh (đi theo, giữ chỗ, chiếm cửa hang).</li>
-        <li>Zombie tấn công thành phố: menu tạm dừng → ZOMBIE TẤN CÔNG THÀNH PHỐ. Bầy zombie siêu đông tràn vào, công an, quân đội và các băng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</li>
+        <li>Zombie tấn công thành phố: SỰ KIỆN → ZOMBIE TẤN CÔNG THÀNH PHỐ. Bầy zombie siêu đông tràn vào, công an, quân đội và các băng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</li>
         <li>Lưu game: menu tạm dừng → LƯU GAME, có 5 ô lưu riêng.</li>
         <li>Bị hạ gục thì tỉnh lại ở bệnh viện, mất viện phí và vũ khí.</li>
       </ul>
@@ -264,6 +262,39 @@
     <p id="slotInfo"></p>
     <div id="slotList"></div>
     <button class="btn ghost" id="slotBack">QUAY LẠI</button>
+  </div>
+</section>
+
+<section id="evScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">SỰ KIỆN</div>
+    <h2>CHỌN SỰ KIỆN</h2>
+    <div class="evrow" id="evZom">
+      <h3>ĐÊM ZOMBIE</h3>
+      <p>5 đợt zombie kéo tới quanh anh, đợt sau đông hơn. Có thùng tiếp tế thả dù và rào chắn (phím B). Trụ hết 5 đợt được thưởng lớn.</p>
+      <p class="evst" id="evZomSt"></p>
+      <button class="btn zom" id="pZomEv">BẮT ĐẦU ĐÊM ZOMBIE</button>
+    </div>
+    <div class="evrow" id="evHorde">
+      <h3>ZOMBIE TẤN CÔNG THÀNH PHỐ</h3>
+      <p>Bầy zombie siêu đông từ Núi Xác Sống tràn vào thành phố. Công an, quân đội và các băng đảng cùng chống trả. Hạ Zombie chúa để thắng, thưởng 300.000₫.</p>
+      <p class="evst" id="evHordeSt"></p>
+      <button class="btn zom" id="pHorde">ZOMBIE TẤN CÔNG THÀNH PHỐ</button>
+    </div>
+    <div class="evrow" id="evBrawl">
+      <h3>ĐẠI CHIẾN BĂNG ĐẢNG</h3>
+      <p>Ba băng lái xe tới bãi tranh chấp đánh nhau. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
+      <p class="evst" id="evBrawlSt"></p>
+      <button class="btn" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
+      <button class="btn ghost" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
+    </div>
+    <div class="evrow" id="evBlast">
+      <h3>PHÁ HANG XÁC SỐNG</h3>
+      <p>Lấy thuốc nổ ở trạm gác Núi Xác Sống, tổ lính đi cùng. Đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫.</p>
+      <p class="evst" id="evBlastSt"></p>
+      <button class="btn" id="pBlast">CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ</button>
+    </div>
+    <button class="btn ghost" id="evBack">QUAY LẠI</button>
   </div>
 </section>
 

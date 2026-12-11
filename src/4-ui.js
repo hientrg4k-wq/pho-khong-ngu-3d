@@ -619,6 +619,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
     else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
     // the Esc that freed the mouse also opened the menu: that same key press must not close it again
+    else if (G.state === 'pause' && k === 'escape' && !$('evScreen').hidden) closeEvents();
     else if (G.state === 'pause' && (k === 'p' || k === 'escape') && performance.now() - PAUSE_AT > 500) closePause();
     else if (G.state === 'dialog') { if (k === 'e' || k === 'f') acceptDialog(); else if (k === 'escape') declineDialog(); }
     else if (G.state === 'garage' && (k === 'escape' || k === 'e')) closeGarage();
@@ -802,9 +803,7 @@ function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
-  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
-  updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
-  updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
+  evRefresh(); showScreen('evScreen', false);
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
@@ -817,7 +816,26 @@ function relock() {
   lockMouse(false);
   setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
 }
-function closePause() { if (G.state !== 'pause') return; showScreen('pause', false); G.state = 'play'; relock(); }
+function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
+/* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
+// the name of the event that is on now, if any
+function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : ''; }
+function evRefresh() {
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
+  updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
+  updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
+  const sealed = NEST.sealT > 0, bl = $('pBlast');
+  bl.textContent = BLAST.on ? 'BỎ NHIỆM VỤ PHÁ HANG' : sealed ? 'HANG ĐANG SẬP · CÒN ' + Math.ceil(NEST.sealT / 60) + ' PHÚT' : 'CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ';
+  bl.disabled = !BLAST.on && sealed;
+  const st = (id, row, on, txt) => { $(id).textContent = on ? txt : ''; $(row).classList.toggle('on', !!on); };
+  st('evZomSt', 'evZom', ZG.on, 'ĐANG DIỄN RA · ĐỢT ' + Math.max(1, ZG.wave) + '/' + ZEV_WAVES);
+  st('evHordeSt', 'evHorde', HORDE.on, 'ĐANG DIỄN RA · ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE');
+  st('evBrawlSt', 'evBrawl', BRAWL.on, BRAWL.called ? 'ĐANG DIỄN RA · QUÂN ĐỘI ĐANG DẸP LOẠN' : 'ĐANG DIỄN RA');
+  st('evBlastSt', 'evBlast', BLAST.on || sealed, BLAST.on ? 'ĐANG LÀM · ĐÃ ĐẶT ' + BLAST.pts.filter(p => p.done).length + '/3 KHỐI' : 'HANG ĐÃ SẬP');
+  const on = eventOn(); $('pEvents').textContent = on ? 'SỰ KIỆN · ĐANG CÓ ' + on : 'SỰ KIỆN';
+}
+function openEvents() { if (G.state !== 'pause') return; evRefresh(); showScreen('pause', false); showScreen('evScreen', true); $('evScreen').scrollTop = 0; }
+function closeEvents() { showScreen('evScreen', false); if (G.state === 'pause') { showScreen('pause', true); if (!IN.touch) $('pEvents').focus(); } }
 function openMap() {
   if (G.state !== 'play') return;
   G.state = 'map'; releaseInputs();
@@ -856,7 +874,7 @@ function startGame(fresh, mode) {
   for (const c of CONTACTS) c.inside = false;
   cam.x = P.x; cam.y = P.y;
   G.state = 'play';
-  showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
+  showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('evScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
@@ -888,6 +906,15 @@ $('playBtn').addEventListener('click', () => startGame(false));
 $('newBtn').addEventListener('click', () => startGame(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
+$('pEvents').addEventListener('click', () => { sfxClick(); openEvents(); });
+$('evBack').addEventListener('click', () => { sfxClick(); closeEvents(); });
+$('pBlast').addEventListener('click', () => {
+  sfxClick();
+  if (BLAST.on) blastEnd('quit');
+  else if (NEST.sealT > 0) return;
+  else { G.waypoint = { x: BLAST_CRATE.x, y: BLAST_CRATE.y }; G.gps = null; toast('Đã đánh dấu thùng thuốc nổ ở trạm gác Núi Xác Sống · đi theo mũi tên', 3.5); }
+  closePause();
+});
 $('pHorde').addEventListener('click', () => { sfxClick(); if (HORDE.on) hordeEnd('quit'); else hordeStart(); closePause(); });
 $('sndBtn').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });

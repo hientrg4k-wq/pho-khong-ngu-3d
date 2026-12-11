@@ -10,9 +10,21 @@ const { openGame, checker } = require('./lib');
     const res = {};
     HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999;
     const killAll = () => { for (const z of zombies) if (z.state !== 'dead') hurtZombie(z, 9999, 1, 0, true); };
+    // ---- balance: softer guns, more health ----
+    { const e = makeAlly('gang', P.x + 300, P.y, P.look, { hp: 100, max: 100 }); hurtAlly(e, 30, 1, 0);
+      const o = { x: P.x + 300, y: P.y, hp: 70, vx: 0, vy: 0, state: 'run' }; hurtCop(o, 30, 1, 0, false);
+      res.bal = { pistol: WEAP.pistol.dmg, rifle: WEAP.rifle.dmg, php: PLAYER_HP, npcLoss: 100 - e.hp, copLoss: 70 - o.hp }; }
+    // ---- the SỰ KIỆN button: every event in one screen ----
+    res.ev = { one: !!$('pEvents') && !$('pause').querySelector('#pZomEv, #pHorde, #pBrawl, #pTroops'),
+      inScreen: ['pZomEv', 'pHorde', 'pBrawl', 'pTroops', 'pBlast'].every(id => $('evScreen').contains($(id))), rows: $('evScreen').querySelectorAll('.evrow').length };
+    openPause(); res.ev.closed0 = $('evScreen').hidden; $('pEvents').click(); res.ev.opened = res.ev.closed0 && !$('evScreen').hidden && G.state === 'pause';
+    $('evBack').click(); res.ev.back = $('evScreen').hidden && !$('pause').hidden;
+    $('pEvents').click(); $('pBlast').click(); res.ev.way = G.state === 'play' && !!G.waypoint && G.waypoint.x === BLAST_CRATE.x && $('evScreen').hidden; G.waypoint = null;
+    hordeStart(); openPause(); $('pEvents').click(); res.ev.live = /ĐANG CÓ/.test($('pEvents').textContent) && $('evHorde').classList.contains('on') && /ĐANG DIỄN RA/.test($('evHordeSt').textContent) && !$('evZom').classList.contains('on');
+    $('pHorde').click(); res.ev.live = res.ev.live && !HORDE.on && G.state === 'play'; step(2);
     // start from the pause menu: money and weapons are kept
     G.money = 500000; P.ammo.smg = 90; P.weapon = 'smg';
-    openPause(); res.label0 = $('pZomEv').textContent; $('pZomEv').click();
+    openPause(); $('pEvents').click(); res.label0 = $('pZomEv').textContent; $('pZomEv').click();
     res.started = { on: ZG.on, mode: G.mode, state: G.state, money: G.money, smg: P.ammo.smg, zmode: document.body.classList.contains('zmode') };
     // a kill pays money
     step(60 * 6);
@@ -44,11 +56,16 @@ const { openGame, checker } = require('./lib');
     zevEnd('quit'); res.quit = ZG.on;
     return res;
   });
+  const PLAYER_HP_T = r.bal.php;
+  c.check('nút SỰ KIỆN gom hết sự kiện: menu tạm dừng chỉ còn 1 nút, màn hình sự kiện có đủ 4 sự kiện', r.ev.one && r.ev.inScreen && r.ev.rows === 4, r.ev);
+  c.check('mở / quay lại màn hình sự kiện; đang có sự kiện thì ghi ĐANG DIỄN RA', r.ev.opened && r.ev.back && r.ev.live, r.ev);
+  c.check('PHÁ HANG: chỉ đường tới thùng thuốc nổ', r.ev.way, r.ev);
+  c.check('súng yếu đi (70%), người chơi 300 máu, NPC chịu đòn gấp 1,5', r.bal.pistol === 27 && r.bal.rifle === 36 && r.bal.php === 300 && Math.abs(r.bal.npcLoss - 20) < 0.01 && Math.abs(r.bal.copLoss - 20) < 0.01, r.bal);
   c.check('nút pause ghi BẮT ĐẦU', r.label0 === 'BẮT ĐẦU ĐÊM ZOMBIE', r.label0);
   c.check('Đêm Zombie bắt đầu trong chế độ thường, giữ tiền và súng', r.started.on && r.started.mode == null && r.started.state === 'play' && r.started.money === 500000 && r.started.smg === 90 && r.started.zmode, r.started);
   c.check('hạ zombie được 5.000₫', r.killPay === 5000, r.killPay);
   c.check('qua 5 đợt: hết sự kiện, nhận thưởng lớn', !r.win.on && r.win.wave === 5 && r.win.money >= 200000 + 20000 * 15 && !r.win.zmode && r.win.clock == null, r.win);
-  c.check('bị cắn gục: về bệnh viện, hết sự kiện', r.down === 'wasted' && !r.dead.on && !r.dead.over && r.dead.hp === 200, r.dead);
+  c.check('bị cắn gục: về bệnh viện, hết sự kiện', r.down === 'wasted' && !r.dead.on && !r.dead.over && r.dead.hp === PLAYER_HP_T, r.dead);
   c.check('màn hình thông tin mở từ menu tạm dừng', r.info.state === 'info' && r.info.shown && r.info.story, r.info);
   c.check('có 8 chế độ ẩn', r.secretList === 8, r.secretList);
   c.check('mã sai báo lỗi', r.bad === 'Mã không đúng', r.bad);

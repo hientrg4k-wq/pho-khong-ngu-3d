@@ -20,7 +20,12 @@ const isGun = k => GUNS.includes(k);
 function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; }
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
-const WEAP_COP = { dmg: 8, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
+// guns hit softer (the user asked): every gun, whoever holds it, does GUN_K of its listed damage
+const GUN_K = 0.7;
+for (const k of GUNS) WEAP[k].dmg = Math.round(WEAP[k].dmg * GUN_K);
+// people (teammates, soldiers, gangs, police) take NPC_TOUGH times as many hits as before (hurtAlly, hurtCop)
+const NPC_TOUGH = 1.5;
+const WEAP_COP = { dmg: 6, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
 Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0, crouch: false, leanP: 0, leanR: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
 const ZK = {
@@ -56,7 +61,7 @@ const ITEMS = [];
 })();
 function fmtInt(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function takeItem(kind) {
-  if (kind === 'health') { if (P.hp >= PLAYER_HP) return false; P.hp = Math.min(PLAYER_HP, P.hp + 80); toast('Hộp cứu thương · +80 máu'); sfxPickup(); return true; }
+  if (kind === 'health') { if (P.hp >= PLAYER_HP) return false; P.hp = Math.min(PLAYER_HP, P.hp + 120); toast('Hộp cứu thương · +120 máu'); sfxPickup(); return true; }
   if (kind === 'armor') { if (P.armor >= 100) return false; P.armor = 100; toast('Áo giáp · đỡ bớt sát thương'); sfxPickup(); return true; }
   if (kind === 'ammo') {
     let any = false;
@@ -483,7 +488,7 @@ function spawnOfficer(v) {
   cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
-  o.hp -= dmg; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
+  o.hp -= dmg / NPC_TOUGH; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
   if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
@@ -698,7 +703,7 @@ function zombieModeUpdate(dt) {
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
     if (!isGun(P.weapon)) equipBest();
-    P.hp = Math.min(PLAYER_HP, P.hp + 50);
+    P.hp = Math.min(PLAYER_HP, P.hp + 75);
     ZG.breakT = 7;
   }
   ZG.alive = alive;

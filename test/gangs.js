@@ -90,7 +90,7 @@ const { openGame, checker } = require('./lib');
   c.check('trụ sở đông người: 2 nhóm 5 người canh', r.guards.length === 2 && r.guards.every(n => n === 5), r.guards);
   c.check('va vào thành viên băng: họ đánh lại', r.bump && r.bumpSay, { bump: r.bump, say: r.bumpSay });
   c.check('vùng giáp ranh: 2 băng đánh nhau', r.wars === 2 && r.war && r.warFight, { wars: r.wars, war: r.war, fight: r.warFight });
-  c.check('người chơi có 200 máu', r.hpMax === 200);
+  c.check('người chơi có 300 máu', r.hpMax === 300);
   c.check('cảnh sát chỉ còng tay khi 1 sao và tay không; cầm súng hoặc nhiều sao thì bắn hạ', r.bustFist && !r.bustGun && !r.bust3, { fist: r.bustFist, gun: r.bustGun, s3: r.bust3 });
   c.check('thành viên băng có vũ khí', r.armed);
   c.check('cảnh sát tới đột kích, xe cảnh sát nháy đèn', r.raid && r.raiders >= 2 && r.siren, { raiders: r.raiders, siren: r.siren });

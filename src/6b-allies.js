@@ -506,7 +506,7 @@ function hurtAlly(e, dmg, dx, dy) {
   if (coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
   if (!MELEE_NOW && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
-  e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
+  e.hp -= dmg / NPC_TOUGH; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
     releaseCover(e); deathFx(e.x, e.y, dx, dy);

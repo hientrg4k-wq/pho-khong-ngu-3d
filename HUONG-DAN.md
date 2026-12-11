@@ -162,7 +162,7 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 | Đao | Cận chiến | Chém mạnh nhất, vòng rộng, nhưng tầm ngắn |
 
 - Súng tính đạn. Kiếm, thương, đao nhặt một lần là dùng mãi.
-- Anh có **200 máu** (thanh máu đỏ góc trái). **Hộp cứu thương** cho thêm 80 máu.
+- Anh có **300 máu** (thanh máu đỏ góc trái). **Hộp cứu thương** cho thêm 120 máu. Súng bắn không quá mạnh (bằng 70% trước đây), còn người trong game (đồng đội, lính, băng đảng, cảnh sát) chịu đòn gấp 1,5 lần, nên các trận đấu súng kéo dài hơn.
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
 
@@ -323,7 +323,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 Đêm Zombie là một **sự kiện ngay trong chế độ thường**: tiền, xe, vũ khí, đồng đội và băng của anh vẫn giữ nguyên.
 
-- Bắt đầu: **P → BẮT ĐẦU ĐÊM ZOMBIE** (hoặc nút ĐÊM ZOMBIE ở màn hình chính). Không bắt đầu được khi đang làm việc hoặc đang bị truy nã. Muốn dừng giữa chừng thì **P → KẾT THÚC ĐÊM ZOMBIE**.
+- Bắt đầu: **P → SỰ KIỆN → BẮT ĐẦU ĐÊM ZOMBIE** (hoặc nút ĐÊM ZOMBIE ở màn hình chính). Không bắt đầu được khi đang làm việc hoặc đang bị truy nã. Muốn dừng giữa chừng thì **P → SỰ KIỆN → KẾT THÚC ĐÊM ZOMBIE**.
 - Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước. Có **5 đợt**.
 - Hạ zombie được **5.000₫** (zombie to **20.000₫**). Qua mỗi đợt thưởng thêm 20.000₫ × số đợt, hồi 50 máu và thêm đạn. Trụ đủ 5 đợt thưởng **200.000₫**.
 - Bị cắn gục thì về bệnh viện như thường và Đêm Zombie kết thúc.
@@ -333,6 +333,17 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Nhảy (X) để né zombie cắn.
 - Thỉnh thoảng có **thùng tiếp tế** thả dù xuống (xem bản đồ): trong có đạn, một khẩu súng, máu, áo giáp và thêm 1 rào chắn.
 - Bấm **B** (nút **RÀO** trên điện thoại) để dựng **rào chắn** trước mặt. Mỗi đợt được 3 cái. Zombie phải đập rào mới qua được; xe chạy nhanh thì húc đổ rào.
+
+## Nút SỰ KIỆN
+
+Mọi sự kiện nằm chung trong một nút: bấm **P** (điện thoại: nút tạm dừng) rồi chọn **SỰ KIỆN**. Màn hình hiện từng sự kiện kèm lời giới thiệu ngắn và nút bắt đầu/dừng:
+
+- **ĐÊM ZOMBIE**: 5 đợt zombie quanh anh.
+- **ZOMBIE TẤN CÔNG THÀNH PHỐ**: bầy zombie siêu đông, mọi phe cùng đánh.
+- **ĐẠI CHIẾN BĂNG ĐẢNG**: 3 băng đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.
+- **PHÁ HANG XÁC SỐNG**: nút **CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ** đánh dấu trạm gác trên bản đồ (đang làm thì là nút **BỎ NHIỆM VỤ**).
+
+Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút SỰ KIỆN ở menu tạm dừng cũng ghi sự kiện đang có. Bấm **QUAY LẠI** (hoặc Esc) để về menu tạm dừng.
 
 ## Núi Xác Sống và Zombie chúa
 
@@ -358,7 +369,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 ## Zombie tấn công thành phố
 
-- Bắt đầu: **P → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.
+- Bắt đầu: **P → SỰ KIỆN → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.
 - Một **bầy zombie siêu đông** (khoảng 480 con; máy yếu 260) từ Núi Xác Sống tràn vào thành phố. Lúc nào quanh anh cũng có rất nhiều zombie (khoảng 75; máy yếu 40), đủ loại: đi chậm, chạy nhanh, con to.
 - Đêm đó **mọi phe hợp sức** chống zombie:
   - **Băng đảng** bỏ qua thù oán, không đánh anh, còn lái xe chở người tới đánh zombie.
@@ -462,11 +473,11 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 
 ## Đại chiến băng đảng
 
-- Bắt đầu: **P → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên xe van, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
+- Bắt đầu: **P → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên xe van, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
 - **Bãi tranh chấp**: bãi đất rào lưới thép trên đất liền, phía nam Trụ sở Công an, có 4 cổng. Bên trong có container, thùng hàng, rào bê tông, bao cát, xác xe cháy và thùng phuy để núp.
 - NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
 - Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
 - Nếu không gọi quân đội, băng cuối cùng còn trụ lại sẽ thắng, reo hò rồi lên xe về địa bàn.
-- Bấm **K** (điện thoại: **P → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
+- Bấm **K** (điện thoại: **P → SỰ KIỆN → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
 - Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.
-- Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **P → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.
+- Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **P → SỰ KIỆN → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.
