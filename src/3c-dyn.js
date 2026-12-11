@@ -1135,10 +1135,13 @@ function drawDoors3(v, M, lift, roll, col) {
 // who sits where: the driver, then the gang riders / the player's mates / the soldiers carried
 const VAN_DRV = { shirt: '#3d4a5c', pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
 function vanRiders(v) {
-  const out = [];
-  if (v.driver === 'player') out.push({ look: P.look, o: { fp: fpView(), cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
+  const out = [], mo = m => ({ look: m.look, o: m.mil ? { helmet: '#4f5d35' } : m.capCol ? { cap: true, capCol: m.capCol } : {} });
+  // riding as a passenger: the teammate at the wheel (seat 0), the player beside them (seat 1)
+  const pd = v.driver === 'mate' && P.car === v && PASS.m && PASS.m.inCar === v ? PASS.m : null;
+  if (pd) out.push(mo(pd));
+  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
   if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
-  for (const m of mates) if (m.inCar === v) out.push({ look: m.look, o: m.mil ? { helmet: '#4f5d35' } : m.capCol ? { cap: true, capCol: m.capCol } : {} });
+  for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
   if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
   if (troop > 0) {
@@ -1153,10 +1156,16 @@ function drawVanRiders3(v, lift, roll) {
   if (dist(v.x, v.y, cam.x, cam.y) > 700) return;
   const list = vanRiders(v); if (!list.length) return;
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
-  for (let k = 0; k < list.length && k < VAN_SEATS.length; k++) {
-    const [sx, sz] = VAN_SEATS[k], r = list[k];
-    if (r.o.fp) continue;
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, k === 0 ? 'ride' : 'pass', 0, false, Object.assign({ y: lift - 0.3, roll }, r.o));
+  // a rider with r.seat keeps that seat (the player beside a teammate driver: the right front seat);
+  // the others fill the free seats in order
+  const fixed = list.filter(r => r.seat !== undefined).map(r => r.seat);
+  for (let k = 0, q = 0; k < list.length; k++) {
+    const r = list[k];
+    let n = r.seat;
+    if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
+    if (n >= VAN_SEATS.length || r.o.fp) continue;
+    const [sx, sz] = VAN_SEATS[n];
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ y: lift - 0.3, roll }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */

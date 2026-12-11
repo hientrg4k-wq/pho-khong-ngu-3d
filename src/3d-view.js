@@ -43,7 +43,9 @@ function cycleCamera() {
 // (knocked down or in a car lying on its roof the camera steps back out for the moment)
 function fpView() { return CAM.mode === 3 && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
 // where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
-function fpSeat(v) {
+// the passenger seat (a teammate driving, 6m-doors.js) is the driver's seat mirrored to the right
+function fpSeat(v) { const s = fpSeat0(v); if (P.pass && v === P.car && v.type !== 'moto') s[2] = -s[2]; return s; }
+function fpSeat0(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
   if (t === 'moto') { const MR = motoRide(v); return [MR.x + 0.5 + MR.lean * 6, 17.6 + MR.y - MR.lean * 2, 0]; }
   if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];

@@ -272,7 +272,10 @@ function playerUpdate(dt) {
   if (P.hurtT > 0) P.hurtT -= dt;
   if (G.over) { if (P.car) { P.car.throttle = 0; P.car.hb = true; P.car.hornOn = false; } return; }
   const v = P.car;
-  if (v) {
+  if (v && P.pass) {
+    // riding as a passenger (6m-doors.js): a teammate drives, the player can still shoot
+    P.boostOn = false; P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
+  } else if (v) {
     if (c.joy) joyDrive3(v, c, dt);
     else {
       // keys are on/off: ease the wheel in (about 0.2 s) and back to centre a little faster,
@@ -484,7 +487,7 @@ function nearestEnterable() {
 }
 function tryAction() {
   if (!P.active || G.over || G.state !== 'play') return;
-  if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; exitCar(false); return; }
+  if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; if (P.pass) passOut(); else exitCar(false); return; }
   if (P.downT > 0) return;
   if (P.jack || P.board || P.alight) return;
   // an empty car: walk to its door, it opens, step in (6m-doors.js); a scooter: straight on
@@ -566,11 +569,13 @@ function enterCar(v, jacked) {
 }
 function exitCar(forced) {
   const v = P.car; if (!v) return;
-  const sp = v.speed;
+  const sp = v.speed, wasPass = P.pass;
+  if (wasPass) { P.pass = false; PASS.m = null; PASS.stop = ''; v.keep = false; v.ai = null; }
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;
   P.car = null; P.z = 0; P.vz = 0;
   if (v.passenger) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
-  const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 10;
+  // out of the driver's side (left), or the passenger's side after riding
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), side = (v.d.W / 2 + 10) * (wasPass ? -1 : 1);
   let x = v.x + sa * side, y = v.y - ca * side;
   if (solidAt(x, y) || circAt(x, y, 6)) { x = v.x - sa * side; y = v.y + ca * side; }
   if (solidAt(x, y)) { x = v.x - ca * (v.d.L / 2 + 10); y = v.y - sa * (v.d.L / 2 + 10); }
@@ -1247,7 +1252,7 @@ function update(dt, rdt) {
   weatherUpdate(dt);
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
-  for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') { if (v.jacked) { v.throttle = 0; v.hb = true; v.steer = 0; } else aiUpdate(v, dt); } }
+  for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (v.driver === 'ai') { if (v.jacked) { v.throttle = 0; v.hb = true; v.steer = 0; } else aiUpdate(v, dt); } else if (v.driver === 'mate') passDrive(v, dt); }
   // physics in equal small steps (at most 1/120 s), so the car handles the same at 60, 144 or 240 fps
   const n = Math.min(6, Math.max(1, Math.ceil(dt * 120 - 1e-6))), h = dt / n;
   for (let s = 0; s < n; s++) {

@@ -1,0 +1,83 @@
+// Riding as a passenger: a teammate drives the player's car (T). Getting in by the passenger
+// door, cruising, driving to the map marker and parking there, taking the wheel back, getting out
+// on the passenger side, the van's seats, and no teammate = no ride.
+// Run: npm run build && node test/pass.js
+const { openGame, checker } = require('./lib');
+
+(async () => {
+  const c = checker('pass');
+  const g = await openGame({ width: 960, height: 540 });
+  const r = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    HQ.guard = false; TURF.on = false; GANG.spawnT = 9999; GANG.clashT = 9999; GANG.cars = 0; GANG.wars = false; CHEAT.god = true; clearGangs();
+    if (P.car) exitCar(true);
+    const clear = R => { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car && dist(vehicles[k].x, vehicles[k].y, P.x, P.y) < R) removeVehicle(k); };
+    // a car parked in the lane of a city street, the player on foot beside it
+    const n0 = nearestNode(P.x, P.y), A = nodes[n0], B = nodes[A.nb.find(i => !nodes[i].land && !nodes[i].xg) ?? A.nb[0]];
+    const ea = Math.atan2(B.y - A.y, B.x - A.x), cx = (A.x + B.x) / 2 - Math.sin(ea) * LANE, cy = (A.y + B.y) / 2 + Math.cos(ea) * LANE;
+    P.x = cx + Math.sin(ea) * 40; P.y = cy - Math.cos(ea) * 40; clear(400);
+    const car = makeVehicle('sedan', cx, cy, ea, { role: 'parked', sleep: true });
+    // ---- no teammate: no ride ----
+    passKey(); res.noMate = !P.board && !P.car;
+    // ---- a teammate close by: T walks to the passenger door, the teammate takes the wheel ----
+    const m = makeAlly('mate', car.x + Math.cos(ea) * 40, car.y + Math.sin(ea) * 40, { shirt: '#3a7bd5', pants: '#222', skin: '#e2b48c', hair: '#111', hat: false }, { name: 'Tuấn', spd: 132 });
+    mates.push(m); step(2);
+    res.ok = passOk();
+    passKey(); res.door = P.board && P.board.pass ? P.board.i : -1;
+    for (let k = 0; k < 120 && !P.car; k++) step(1);
+    res.in = P.car === car && P.pass && car.driver === 'mate' && m.inCar === car && PASS.m === m;
+    // ---- no marker: cruising the streets; the player rides along ----
+    G.waypoint = null; const x0 = car.x, y0 = car.y, st0 = G.stars;
+    step(60 * 6);
+    res.cruise = Math.round(dist(car.x, car.y, x0, y0)); res.follow = dist(P.x, P.y, car.x, car.y) < 1;
+    res.noCrime = G.stars === st0;
+    // shooting from the passenger seat still works
+    P.ammo.pistol = 30; P.weapon = 'pistol'; res.shoot = canCarAttack();
+    // ---- a marker: the driver goes there and parks ----
+    let tgt = null;
+    for (const nd of nodes) { if (nd.land || nd.xg) continue; const d = dist(nd.x, nd.y, car.x, car.y); if (d > 600 && d < 900) { tgt = nd; break; } }
+    G.waypoint = { x: tgt.x, y: tgt.y }; G.gps = null;
+    let t = 0; for (; t < 60 * 60 && !PASS.arr; t++) step(1);
+    res.arrT = Math.round(t / 60); res.arr = PASS.arr; res.arrD = Math.round(dist(car.x, car.y, tgt.x, tgt.y));
+    step(60 * 3); res.parked = car.speed < 8;
+    // ---- T again: the player takes the wheel ----
+    passKey(); res.swap = !P.pass && car.driver === 'player' && P.car === car && m.inCar === car;
+    // ---- T at the wheel: the teammate drives again; F while moving: they pull up first, then out ----
+    passKey(); res.again = P.pass && car.driver === 'mate';
+    G.waypoint = null; PASS.arr = false; passPlan(car, true); step(60 * 4);
+    const moving = car.speed;
+    tryAction(); res.stopAsk = PASS.stop === 'out';
+    for (let k = 0; k < 60 * 6 && P.car; k++) step(1);
+    step(60);
+    const ca = Math.cos(car.a), sa = Math.sin(car.a), side = -(P.x - car.x) * sa + (P.y - car.y) * ca;
+    res.out = !P.car && !P.pass && !car.driver && m.inCar === null; res.moving = Math.round(moving);
+    res.side = Math.round(side);   // > 0: the passenger side (the right), the driver's door is on the left
+    // ---- the van: the teammate in the driver's seat, the player in the right front seat ----
+    const van = makeVehicle('van', car.x + Math.cos(ea) * 0, car.y, car.a, { role: 'parked', sleep: true });
+    van.x = P.x + 60; van.y = P.y; P.car = null; enterCar(van); step(2);
+    m.x = van.x + 20; m.y = van.y; m.inCar = null; step(1);
+    passKey(); const vr = vanRiders(van);
+    res.van = P.pass && vr[0].look === m.look && vr[1] && vr[1].look === P.look && vr[1].seat === 2;
+    R3.frame++; render(); res.gl = gl.getError();
+    // ---- the teammate is gone: the player slides over to the wheel ----
+    mates.length = 0; m.inCar = null; step(2);
+    res.gone = !P.pass && van.driver === 'player';
+    exitCar(true);
+    return res;
+  });
+  c.check('không có đàn em: không ngồi ghế phụ được', r.noMate);
+  c.check('có đàn em: T đi tới cửa phụ (bên phải), đàn em cầm lái', r.ok && r.door === 1 && r.in, { ok: r.ok, door: r.door, in: r.in });
+  c.check('chưa có điểm đến: đàn em chở anh chạy dạo phố, anh ngồi theo xe', r.cruise > 150 && r.follow, r.cruise);
+  c.check('đàn em lái không tính tội cho anh', r.noCrime);
+  c.check('ngồi ghế phụ vẫn bắn được', r.shoot);
+  c.check('có điểm đánh dấu: đàn em chở tới nơi rồi đỗ', r.arr && r.arrD < 160 && r.parked, { arr: r.arr, d: r.arrD, giây: r.arrT, parked: r.parked });
+  c.check('T lần nữa: anh cầm lái lại', r.swap);
+  c.check('T khi đang lái: đàn em lái tiếp', r.again);
+  c.check('F khi xe chạy: đàn em dừng xe rồi anh xuống bên cửa phụ', r.stopAsk && r.out && r.side > 0 && r.moving > 40, { stop: r.stopAsk, out: r.out, side: r.side, sp: r.moving });
+  c.check('xe van: đàn em ghế lái, anh ghế phụ bên phải', r.van);
+  c.check('đàn em không còn: anh tự cầm lái', r.gone);
+  c.check('vẽ không lỗi WebGL', r.gl === 0, r.gl);
+  await g.browser.close();
+  c.done(g.errors);
+})().catch(e => { console.error(e); process.exitCode = 1; });
