@@ -44,6 +44,12 @@ function drawLandMap(m) {
   m.fillStyle = '#56653a'; for (const b of [...B.barracks, B.hq]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   for (const e of B.tents) m.fillRect(e.x - 26, e.y - 20, 52, 40);
   m.fillStyle = '#5d5f62'; m.beginPath(); m.arc(B.pad.x, B.pad.y, B.pad.r, 0, TAU); m.fill();
+  // the disputed ground: dirt yard, its roads, the fence and the cover
+  const R = ARENA;
+  m.fillStyle = '#7a6a52'; for (const r of [R.roadN, R.roadS]) m.fillRect(r.x - r.w, r.y0, r.w * 2, r.y1 - r.y0);
+  m.fillStyle = '#8a7a5c'; m.fillRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
+  m.fillStyle = '#4a4f55'; for (const f of R.fenceRuns) m.fillRect(f[0] - 4, f[1] - 4, f[2] - f[0] + 8, f[3] - f[1] + 8);
+  for (const c of R.cover) { m.fillStyle = c.kind === 'container' ? '#b5452f' : c.kind === 'crates' ? '#9a7448' : c.kind === 'wreck' ? '#2b2622' : c.kind === 'sandbag' ? '#b39b6b' : '#d0ccc0'; m.fillRect(c.x0 - 2, c.y0 - 2, c.x1 - c.x0 + 4, c.y1 - c.y0 + 4); }
   // the police headquarters: yellow walls, the main building, garage, office wing
   const Q = PHQ;
   m.fillStyle = '#8f8c82'; m.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0);
@@ -90,7 +96,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
+  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
@@ -191,13 +197,13 @@ function drawBigMap() {
   // the big gang war, the gangs' getaway rides and the convoy on its way
   if (BRAWL.on) {
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
-    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'ĐẠI CHIẾN BĂNG ĐẢNG · 3 băng đang đánh nhau' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
-    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, 3, (v.type === 'moto' ? 'Xe máy' : 'Ô tô') + ' của băng ' + v.gangCar.def.name);
+    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
+    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
     // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
     const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
     c.setLineDash([5 * u, 4 * u]); c.lineWidth = 2 * u;
-    for (const v of going) {
-      const col = v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
+    for (const v of going.concat(BRAWL.cars.filter(v => v.toArena && v.ai && v.type !== 'moto'))) {
+      const col = v.gangCar ? v.gangCar.def.tag : v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
       for (const p of ai.via || []) c.lineTo(X(p.x), Y(p.y));
       if (ai.cpts && !(ai.via && ai.via.length)) for (let k = Math.max(1, ai.k + 1); k < ai.cpts.length >> 1; k++) c.lineTo(X(ai.cpts[k * 2]), Y(ai.cpts[k * 2 + 1]));
       c.lineTo(X(ai.T.x), Y(ai.T.y)); c.stroke();

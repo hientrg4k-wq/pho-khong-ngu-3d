@@ -35,7 +35,7 @@ gfxApply();
 /* ---------------- route-following drivers ---------------- */
 function signalState(n, axis) { const T = 11, t = (((G.t + n.off) % T) + T) % T; if (axis === 'h') return t < 4.5 ? 'g' : t < 5.5 ? 'y' : 'r'; return t < 5.5 ? 'r' : t < 10 ? 'g' : 'y'; }
 function chooseNext(prev, cur, mode) {
-  const nb = nodes[cur].nb; let opts = nb.filter(n => n !== prev); if (!opts.length) opts = nb.slice();
+  const nb = nodes[cur].nb; let opts = nb.filter(n => n !== prev && !nodes[n].noTraffic); if (!opts.length) opts = nb.filter(n => !nodes[n].noTraffic); if (!opts.length) opts = nb.slice();
   if (mode === 'flee') {
     const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y; let best = opts[0], bs = -1e9;
     for (const n of opts) { const s = dist(nodes[n].x, nodes[n].y, px, py) + Math.random() * 280; if (s > bs) { bs = s; best = n; } }
@@ -584,6 +584,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 16; tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
     const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
     if (d < minD || d > maxD) continue;

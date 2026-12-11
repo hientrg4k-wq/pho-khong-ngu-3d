@@ -254,7 +254,8 @@ function allyFight(e, dt) {
   const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : atPlayer ? 'army' : 'ally';
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
-    if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
+    // closing in on someone with a gun: weave, harder to hit
+    if (d > reach) { const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
       if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; meleeHit(e.x, e.y, ang, w, owner); }
@@ -265,25 +266,15 @@ function allyFight(e, dt) {
   const T = TRAITS[e.trait] || TRAITS.xathu, keep = e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = Math.min(w.range * 0.8, 440);
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
+  // the big war in the disputed ground: take cover, lean out to shoot, back down
+  if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
   if (e.clear) {
     e.flankT = 0;
-    if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
+    if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
+    else if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
-    if (e.fireCD <= 0) {
-      if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
-      const spread = e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? 0.07 : 0.035;
-      // gangsters and raiding officers firing at the player or the team: weaker, slower shots
-      // (like the police on foot), so a gunfight can be fought back
-      // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
-      // the police on foot, so a gunfight lasts a while and the player can fight back
-      const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
-      // the big gang war: heavier, quicker fire between gangs, troops and police
-      const brawl = street && (e.crew && e.crew.brawl || e.riot);
-      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : e.riot ? 0.8 : brawl ? (t.riot ? 0.25 : 0.45) : 0.3) }) : w, owner, e.z);
-      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
-      if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
-    }
+    if (e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
   } else if (e.z <= 0) {
     if (d < 140) {
       // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
@@ -293,6 +284,126 @@ function allyFight(e, dt) {
     } else navigate(e, t.x, t.y, e.spd, dt);
   }
 }
+// one shot (or one shotgun blast) at t; harder to hit a target running across the line of fire
+function allyShoot(e, t, w, owner, ang, extra) {
+  if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
+  const ux = Math.cos(ang), uy = Math.sin(ang), lat = Math.abs(-uy * (t.vx || 0) + ux * (t.vy || 0));
+  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? 0.07 : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
+  // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
+  // the police on foot, so a gunfight lasts a while and the player can fight back
+  const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
+  // the big gang war: guns are weak there, so fights last and the ones with blades get to close in
+  const brawl = street && (e.crew && e.crew.brawl || e.riot);
+  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.4 : t.riot ? 0.15 : 0.2) : 0.3) }) : w, owner, e.z);
+  e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
+  if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
+}
+
+/* ---------- cover, dodging, staying alive ----------
+   In the disputed ground (ARENA) a gunman picks a spot behind a piece of cover that is between
+   it and its foe (findCover; each spot held by one person: COVER_CLAIM), runs there weaving,
+   crouches ('hide'), then leans out past the end of a tall one or stands up behind a low one
+   ('pop') to fire a burst, and ducks again. Hurt badly, it stays down longer and patches up a
+   little. Bullets stop on tall cover by themselves (they are solid to sight); low cover stops
+   most of them while crouched behind it (coverShield). Anyone shot in the open sidesteps (dodge). */
+const COVER_CLAIM = new Map();
+function useCover(e, t) {
+  const w = WEAP[e.weapon];
+  return !!(w && !w.melee && !e.inCar && !(e.z > 0) && (e.crew && e.crew.brawl || e.riot || e.kind === 'mate') && inArena(e.x, e.y, 60) && inArena(t.x, t.y, 200));
+}
+function releaseCover(e) { if (e.cv && COVER_CLAIM.get(e.cv.key) === e) COVER_CLAIM.delete(e.cv.key); e.cv = null; e.crouch = false; }
+function findCover(e, th) {
+  let best = null, bs = 1e18;
+  ARENA.cover.forEach((c, ci) => {
+    if (dist2(e.x, e.y, c.x, c.y) > 280 * 280) return;
+    // the face turned away from the foe
+    const ux = th.x - c.x, uy = th.y - c.y;
+    let n = null, nd = 1e18; for (const f of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const dd = f[0] * ux + f[1] * uy; if (dd < nd) { nd = dd; n = f; } }
+    const hz = n[1] !== 0, L = hz ? c.x1 - c.x0 : c.y1 - c.y0;
+    const fx = n[0] ? (n[0] < 0 ? c.x0 : c.x1) + n[0] * 9 : c.x, fy = n[1] ? (n[1] < 0 ? c.y0 : c.y1) + n[1] * 9 : c.y;
+    const slots = Math.max(1, Math.floor(L / 13));
+    for (let k = 0; k < slots; k++) {
+      const off = (k + 0.5) * L / slots - L / 2, sx = hz ? c.x + off : fx, sy = hz ? fy : c.y + off, key = ci + ':' + n + ':' + k;
+      const who = COVER_CLAIM.get(key);
+      if (who && who !== e && who.state !== 'down' && !who.gone && who.cv && who.cv.key === key) continue;
+      if (!inArena(sx, sy, -8) || solidAt(sx, sy) || circAt(sx, sy, 5)) continue;
+      if (!segBox(sx, sy, th.x, th.y, c, 1)) continue;          // the cover must be in the way
+      const dT = dist(sx, sy, th.x, th.y); if (dT < 70) continue;
+      // pushing forward: only spots well closer to the foe than now
+      if (e.push && dT > dist(e.x, e.y, th.x, th.y) - 40) continue;
+      const sc = dist(e.x, e.y, sx, sy) + Math.abs(dT - (e.push ? 110 : 200)) * 0.3 + Math.random() * 25;
+      if (sc < bs) { bs = sc; best = { c, key, x: sx, y: sy, n, hz, off, L }; }
+    }
+  });
+  if (!best) return null;
+  // where to shoot from: past the nearer end of a tall one, or the same spot (stand up) behind a low one
+  best.px = best.x; best.py = best.y;
+  if (best.c.tall) {
+    for (const s of [best.off >= 0 ? 1 : -1, best.off >= 0 ? -1 : 1]) {
+      const end = best.L / 2 + 11, px = best.hz ? best.c.x + s * end : best.x, py = best.hz ? best.y : best.c.y + s * end;
+      if (!solidAt(px, py) && !circAt(px, py, 5) && inArena(px, py, -6)) { best.px = px; best.py = py; break; }
+    }
+  }
+  return best;
+}
+function coverFight(e, dt, t, w, owner) {
+  let cv = e.cv;
+  e.cvT = (e.cvT || 0) - dt;
+  // every couple of seconds: is the cover still between us? (foes move round it)
+  if (cv && e.cvT <= 0) { e.cvT = rr(1.6, 2.6); if (!segBox(cv.x, cv.y, t.x, t.y, cv.c, 1)) { releaseCover(e); cv = null; } }
+  if (!cv) {
+    if (e.cvWait > 0) { e.cvWait -= dt; e.crouch = false; return false; }
+    cv = findCover(e, t);
+    if (!cv) { e.cvWait = rr(1, 2); e.push = false; return false; }
+    e.cv = cv; cv.phase = 'go'; cv.t = 0; cv.blockT = 0; cv.age = 0; cv.maxAge = rr(12, 20); COVER_CLAIM.set(cv.key, e); e.cvT = rr(1.6, 2.6); e.push = false;
+  }
+  const ang = Math.atan2(t.y - e.y, t.x - e.x), weak = e.hp < e.max * 0.35;
+  cv.age += dt;
+  if (cv.phase === 'go') {
+    e.crouch = false;
+    const d = dist(e.x, e.y, cv.x, cv.y);
+    if (d < 8) { cv.phase = 'hide'; cv.t = rr(0.4, 1); e.vx = e.vy = 0; return true; }
+    // sprint there weaving from side to side, firing now and then on the way
+    const ga = Math.atan2(cv.y - e.y, cv.x - e.x), wv = Math.sin(G.t * 7 + e.phase * 3) * Math.min(1, d / 50) * 18;
+    arenaWalk(e, cv.x - Math.sin(ga) * wv, cv.y + Math.cos(ga) * wv, e.spd * 1.2, dt);
+    if (e.fireCD <= 0 && d > 40 && Math.random() < 0.02 && clearShot(e.x, e.y, t, owner)) { e.a = ang; allyShoot(e, t, w, owner, ang, 0.06); }
+    cv.t += dt; if (cv.t > 6) { releaseCover(e); e.cvWait = 1; }       // could not get there
+    return true;
+  }
+  if (cv.phase === 'hide') {
+    e.crouch = true; e.vx *= 0.5; e.vy *= 0.5; e.a = ang;
+    if (dist(e.x, e.y, cv.x, cv.y) > 4) steer(e, cv.x, cv.y, 50, dt);
+    // badly hurt: stay down and patch up a little (only so much over the whole fight)
+    if (weak && (e.healLeft === undefined ? (e.healLeft = e.max * 0.2) : e.healLeft) > 0) { const h = Math.min(e.healLeft, 5 * dt); e.hp += h; e.healLeft -= h; }
+    cv.t -= dt;
+    if (cv.t <= 0) { cv.phase = 'pop'; cv.t = rr(1.6, 3) * (weak ? 0.6 : 1); cv.blockT = 0; e.losT = 0; }
+    return true;
+  }
+  // pop: lean out / stand up, fire, duck again
+  e.crouch = false;
+  const dp = dist(e.x, e.y, cv.px, cv.py);
+  if (dp > 3) steer(e, cv.px, cv.py, e.spd * 1.1, dt); else { e.vx *= 0.5; e.vy *= 0.5; }
+  e.a = ang;
+  e.losT -= dt;
+  if (e.losT <= 0) { e.losT = 0.2; e.clear = clearShot(e.x, e.y, t, owner); }
+  if (e.clear && dp < 6 && e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
+  if (!e.clear && dp < 6) cv.blockT += dt;
+  cv.t -= dt;
+  // no shot from here, or a long stand-off: move up to a spot nearer the foe
+  if (cv.blockT > 1.2 || (cv.age > cv.maxAge && !weak)) { releaseCover(e); e.cvWait = 0.3; e.push = true; return true; }
+  if (cv.t <= 0) { cv.phase = 'hide'; cv.t = rr(0.7, 1.5) * (weak ? 1.8 : 1); }
+  return true;
+}
+// a bullet stopped by the low cover someone is crouched (or standing) behind
+function coverShield(e, dx, dy) {
+  const cv = e.cv; if (!cv || MELEE_NOW || cv.c.tall || cv.phase === 'go' || dist(e.x, e.y, cv.x, cv.y) > 12) return false;
+  // the bullet came from the far side of the cover
+  if (-dx * cv.n[0] - dy * cv.n[1] > -0.25) return false;
+  if (Math.random() > (cv.phase === 'hide' ? 0.85 : 0.3)) return false;
+  sparks(e.x - cv.n[0] * 10, e.y - cv.n[1] * 10, 2); puff(e.x - cv.n[0] * 10, e.y - cv.n[1] * 10, '#b8a888');
+  return true;
+}
+
 function allyNextWeapon(e) {
   for (const k of ['rifle', 'smg', 'shotgun', 'pistol']) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }
   e.weapon = 'fist';
@@ -357,9 +468,13 @@ function mateDriveBy(m, dt) {
 /* ---------- getting hurt ---------- */
 function hurtAlly(e, dmg, dx, dy) {
   if (e.state === 'down' || e.inCar) return;
+  if (coverShield(e, dx, dy)) return;
+  // shot in the open: a quick sidestep, and look for cover sooner
+  if (!MELEE_NOW && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
   e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
+    releaseCover(e);
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
     if (e.kind === 'mate') toast(e.name + ' bị hạ gục · đứng cạnh để đỡ dậy');
@@ -368,7 +483,7 @@ function hurtAlly(e, dmg, dx, dy) {
 
 /* ---------- per-frame update ---------- */
 function allyStep(e, dt) {
-  e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt;
+  e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt; if (e.dodgeT > 0) e.dodgeT -= dt;
   if (e.state === 'down') {
     const f = Math.exp(-4 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; pedCollideStatic(e, 6);
     // the player standing by helps a teammate up much faster
@@ -387,7 +502,7 @@ function allyStep(e, dt) {
   if (e.calmT > 4 && e.hp < e.max) e.hp = Math.min(e.max, e.hp + 5 * dt);
   e.thinkT -= dt;
   if (e.thinkT <= 0) { e.thinkT = rr(0.25, 0.4); allyThink(e); }
-  if (e.state === 'fight') e.calmT = 0;
+  if (e.state === 'fight') e.calmT = 0; else if (e.cv || e.crouch) releaseCover(e);
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
     case 'hang': case 'hunt': case 'raid': case 'flee': gangMove(e, dt); break;
@@ -600,7 +715,7 @@ function drawAllies3() {
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
-    o.fall = fallOf(e, down);
+    o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (mate) qPush(aq, e.x, 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);

@@ -8,7 +8,7 @@ function buildLand(gl0) {
   gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, LAND.y1, 0, base);
   const cliff = mat(rgb01('#6b6458'), 8);
   gl0.land.quad([LAND.x1, -16, LAND.y0], [LAND.x1, -16, LAND.y1], [LAND.x1, 0, LAND.y1], [LAND.x1, 0, LAND.y0], [1, 0, 0], cliff);
-  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ();
+  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
@@ -284,4 +284,69 @@ function buildPHQ() {
     const cx = f.x + 13, cy = 61; for (const zz of [f.y - 0.35, f.y + 0.35]) { const n = [0, 0, zz < f.y ? -1 : 1]; for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
       g.tri([cx, cy, zz], [cx + Math.cos(a2) * 2.2, cy + Math.sin(a2) * 2.2, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], star, n);
       g.tri([cx, cy, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], [cx + Math.cos(a1) * 2.2, cy + Math.sin(a1) * 2.2, zz], star, n); } } }
+}
+
+// the disputed ground: dirt yard, chain-link fence with openings, dirt roads, and the cover
+// (containers, crate stacks, concrete barriers, sandbag walls, burnt-out cars, oil drums)
+function buildArena() {
+  const A = ARENA, G = (x, y) => chunkAt(x, y).g, H = A.fence;
+  const dirt = rgb01('#8a7a5c'), dirt2 = rgb01('#7b6b4f'), track = rgb01('#665840'), post = rgb01('#5a5f63'), wire = rgb01('#8b9196'), conc = rgb01('#c3bfb2'), concD = rgb01('#9d998d');
+  const sand = rgb01('#b39b6b'), sandD = rgb01('#9a8458'), char = rgb01('#2b2622'), rust = rgb01('#6b4a34'), soot = rgb01('#161414'), wood = rgb01('#9a7448'), woodD = rgb01('#7a5a36');
+  // yard and roads, with wheel ruts
+  for (let x = A.x0; x < A.x1; x += 130) for (let y = A.y0; y < A.y1; y += 130) G(x + 65, y + 65).ground.flat(x, y, Math.min(A.x1, x + 130), Math.min(A.y1, y + 130), 0.12, ((x - A.x0) / 130 + (y - A.y0) / 130) % 2 ? dirt : dirt2);
+  for (const r of [A.roadN, A.roadS]) for (let y = r.y0; y < r.y1; y += 150) {
+    const y1 = Math.min(r.y1, y + 150), g = G(r.x, (y + y1) / 2).ground;
+    g.flat(r.x - r.w, y, r.x + r.w, y1, 0.13, dirt2); g.flat(r.x - 10, y, r.x - 6, y1, 0.15, track); g.flat(r.x + 6, y, r.x + 10, y1, 0.15, track);
+  }
+  // fence: steel posts, three wires, concrete posts at the openings
+  for (const [x0, y0, x1, y1] of A.fenceRuns) {
+    const hz = x1 - x0 > y1 - y0, len = hz ? x1 - x0 : y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    for (let a = 0; a < len; a += 160) {
+      const b = Math.min(len, a + 160), cx = hz ? x0 + (a + b) / 2 : mx, cy = hz ? my : y0 + (a + b) / 2, g = G(cx, cy).solid;
+      for (let d = a; d <= b; d += 20) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.6, 0, py - 0.6, px + 0.6, H, py + 0.6, post); }
+      for (const z of [4, 9.5, H - 0.6]) { if (hz) g.box(x0 + a, z, my - 0.25, x0 + b, z + 0.5, my + 0.25, wire); else g.box(mx - 0.25, z, y0 + a, mx + 0.25, z + 0.5, y0 + b, wire); }
+      // a thin mesh panel reads as chain-link from afar
+      for (let z = 1; z < H - 1; z += 2.2) { if (hz) g.box(x0 + a, z, my - 0.08, x0 + b, z + 0.18, my + 0.08, wire); else g.box(mx - 0.08, z, y0 + a, mx + 0.08, z + 0.18, y0 + b, wire); }
+    }
+  }
+  for (const gt of A.gates) { const g = G(gt.x, gt.y).solid;
+    for (const s of [-1, 1]) { const px = gt.v ? gt.x + s * gt.w / 2 : gt.x, py = gt.v ? gt.y : gt.y + s * gt.w / 2; g.box(px - 2.5, 0, py - 2.5, px + 2.5, H + 4, py + 2.5, concD); } }
+  // the cover
+  const CONT = ['#b5452f', '#2f6fa0', '#3d7a46', '#c08a2a'];
+  A.cover.forEach((c, k) => {
+    const g = G(c.x, c.y).solid, hz = c.x1 - c.x0 >= c.y1 - c.y0;
+    if (c.kind === 'container') {
+      const col = rgb01(CONT[k % CONT.length]), dk = rgb01(CONT[k % CONT.length]).map((v, i) => i < 3 ? v * 0.72 : v);
+      g.box(c.x0, 0, c.y0, c.x1, c.h, c.y1, col);
+      const len = hz ? c.x1 - c.x0 : c.y1 - c.y0;
+      for (let d = 4; d < len - 2; d += 4.5) for (const s of [0, 1]) {
+        if (hz) { const z = s ? c.y1 : c.y0; g.box(c.x0 + d - 0.6, 0.5, z - 0.35, c.x0 + d + 0.6, c.h - 0.5, z + 0.35, dk); }
+        else { const xx = s ? c.x1 : c.x0; g.box(xx - 0.35, 0.5, c.y0 + d - 0.6, xx + 0.35, c.h - 0.5, c.y0 + d + 0.6, dk); }
+      }
+      g.box(c.x0 - 0.4, c.h - 1.2, c.y0 - 0.4, c.x1 + 0.4, c.h, c.y1 + 0.4, dk);
+      hgMark(c.x0, c.y0, c.x1, c.y1, c.h + 2);
+    } else if (c.kind === 'crates') {
+      g.box(c.x0, 0, c.y0, c.x1, 9, c.y1, wood); g.box(c.x0 + 0.5, 8.6, c.y0 + 0.5, c.x1 - 0.5, 9.2, c.y1 - 0.5, woodD);
+      g.box(c.x0 + 3, 9, c.y0 + 2, c.x1 - 4, 17, c.y1 - 3, woodD); g.box(c.x0 + 3.3, 13, c.y0 + 1.7, c.x1 - 4.3, 13.8, c.y1 - 2.7, wood);
+      hgMark(c.x0, c.y0, c.x1, c.y1, 18);
+    } else if (c.kind === 'barrier') {
+      // jersey barrier: a wide foot, a narrow top, red and white bands
+      if (hz) { g.box(c.x0, 0, c.y0, c.x1, 3, c.y1, conc); g.box(c.x0, 3, c.y0 + 2.5, c.x1, c.h, c.y1 - 2.5, conc); for (let x = c.x0; x < c.x1 - 1; x += 12) g.box(x, c.h - 2.5, c.y0 + 2.3, x + 6, c.h - 1, c.y1 - 2.3, rgb01('#c7372f')); }
+      else { g.box(c.x0, 0, c.y0, c.x1, 3, c.y1, conc); g.box(c.x0 + 2.5, 3, c.y0, c.x1 - 2.5, c.h, c.y1, conc); for (let y = c.y0; y < c.y1 - 1; y += 12) g.box(c.x0 + 2.3, c.h - 2.5, y, c.x1 - 2.3, c.h - 1, y + 6, rgb01('#c7372f')); }
+    } else if (c.kind === 'sandbag') {
+      for (let r = 0; r < 3; r++) {
+        const z = r * 2.7, off = (r % 2) * 3.5;
+        if (hz) for (let x = c.x0 + off; x < c.x1 - 3; x += 7) g.box(x, z, c.y0 + r * 0.6, Math.min(c.x1, x + 6.6), z + 2.6, c.y1 - r * 0.6, r % 2 ? sandD : sand);
+        else for (let y = c.y0 + off; y < c.y1 - 3; y += 7) g.box(c.x0 + r * 0.6, z, y, c.x1 - r * 0.6, z + 2.6, Math.min(c.y1, y + 6.6), r % 2 ? sandD : sand);
+      }
+    } else if (c.kind === 'wreck') {
+      // a burnt-out car: blackened shell, rusty roof, empty window holes, bare rims
+      const L = hz ? c.x1 - c.x0 : c.y1 - c.y0, W = hz ? c.y1 - c.y0 : c.x1 - c.x0;
+      const bx = (u0, z0, v0, u1, z1, v1, col) => hz ? g.box(c.x + u0, z0, c.y + v0, c.x + u1, z1, c.y + v1, col) : g.box(c.x + v0, z0, c.y + u0, c.x + v1, z1, c.y + u1, col);
+      bx(-L / 2, 1.5, -W / 2 + 1, L / 2, 6.5, W / 2 - 1, char); bx(-L / 4, 6.5, -W / 2 + 2, L / 6, 11.5, W / 2 - 2, rust); bx(-L / 4 + 1, 7.2, -W / 2 + 1.8, L / 6 - 1, 10.6, W / 2 - 1.8, soot);
+      bx(-L / 4 - 0.3, 11.2, -W / 2 + 2.3, L / 6 + 0.3, 12, W / 2 - 2.3, rust);
+      for (const u of [-L / 2 + 8, L / 2 - 8]) for (const v of [-W / 2 + 1, W / 2 - 1]) bx(u - 3.5, 0, v - 1.2, u + 3.5, 6, v + 1.2, soot);
+    }
+  });
+  for (const d of A.drums) { const g = G(d.x, d.y).solid; g.cyl(d.x, d.y, 0, 9, 4.5, 10, rgb01((d.x + d.y) % 3 ? '#2f5f8f' : '#8f3a2a'), rgb01('#3a3a3a')); }
 }

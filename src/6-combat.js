@@ -254,7 +254,10 @@ function punch() {
 }
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
-function meleeHit(x, y, ang, w, owner) {
+// MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
+let MELEE_NOW = false;
+function meleeHit(x, y, ang, w, owner) { MELEE_NOW = true; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; } }
+function meleeHit0(x, y, ang, w, owner) {
   const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
   const inArc = (tx, ty, r) => {
     const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
@@ -320,7 +323,41 @@ function separate(a, b, r) {
 // the road graph only covers the city: off it, walkers head for the sea bridges and the base gate
 // zones: 0 the city and its promenade, 1 on a sea bridge, 2 the mainland
 function zoneOf(x) { return x > -SHORE - 2 ? 0 : x > LAND.x1 - 6 ? 1 : 2; }
+// the disputed ground's fence: in or out through the opening that makes the shortest walk
+function arenaRoute(e, tx, ty) {
+  const eA = inArena(e.x, e.y), tA = inArena(tx, ty); if (eA === tA) return null;
+  let g = null, bd = 1e18;
+  for (const q of ARENA.gates) { const a = eA ? q.inn : q.out, d = dist(e.x, e.y, a.x, a.y) + dist(a.x, a.y, tx, ty); if (d < bd) { bd = d; g = q; } }
+  const atGate = g.v ? Math.abs(e.x - g.x) < g.w / 2 - 8 && Math.abs(e.y - g.y) < 48 : Math.abs(e.y - g.y) < g.w / 2 - 8 && Math.abs(e.x - g.x) < 48;
+  return atGate ? (eA ? g.out : g.inn) : (eA ? g.inn : g.out);
+}
+// does the segment a-b cross the box c (grown by pad)?
+function segBox(ax, ay, bx, by, c, pad) {
+  let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+  for (let k = 0; k < 2; k++) {
+    const p = k ? ay : ax, d = k ? dy : dx, lo = (k ? c.y0 : c.x0) - pad, hi = (k ? c.y1 : c.x1) + pad;
+    if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; }
+    let u0 = (lo - p) / d, u1 = (hi - p) / d; if (u0 > u1) { const w = u0; u0 = u1; u1 = w; }
+    if (u0 > t0) t0 = u0; if (u1 < t1) t1 = u1; if (t0 > t1) return false;
+  }
+  return true;
+}
+// walking inside the arena: round the nearest corner of the first piece of cover in the way
+function arenaWalk(e, tx, ty, spd, dt) {
+  let hit = null, hd = 1e18;
+  for (const c of ARENA.cover) { if (!segBox(e.x, e.y, tx, ty, c, 7)) continue; const d = dist2(e.x, e.y, c.x, c.y); if (d < hd) { hd = d; hit = c; } }
+  if (hit && !(e.x > hit.x0 - 7 && e.x < hit.x1 + 7 && e.y > hit.y0 - 7 && e.y < hit.y1 + 7)) {
+    let best = null, bs = 1e18;
+    for (const [cx, cy] of [[hit.x0 - 13, hit.y0 - 13], [hit.x1 + 13, hit.y0 - 13], [hit.x1 + 13, hit.y1 + 13], [hit.x0 - 13, hit.y1 + 13]]) {
+      if (segBox(e.x, e.y, cx, cy, hit, 6) || dist2(e.x, e.y, cx, cy) < 16) continue;
+      const sc = dist(e.x, e.y, cx, cy) + dist(cx, cy, tx, ty); if (sc < bs) { bs = sc; best = [cx, cy]; }
+    }
+    if (best) { tx = best[0]; ty = best[1]; }
+  }
+  steer(e, tx, ty, spd, dt);
+}
 function landRoute(e, tx, ty) {
+  { const ar = (inArena(e.x, e.y, 300) || inArena(tx, ty, 300)) && arenaRoute(e, tx, ty); if (ar) return ar; }
   const ze = zoneOf(e.x), zt = zoneOf(tx), eB = inBase(e.x, e.y), tB = inBase(tx, ty);
   if ((eB && !tB) || (!eB && tB && ze === 2)) {
     const A = eB ? BASE.gateIn : BASE.gateOut, B2 = eB ? BASE.gateOut : BASE.gateIn;
@@ -344,6 +381,7 @@ function landRoute(e, tx, ty) {
   return { x: 20, y: c, city: true };
 }
 function navigate(e, tx, ty, spd, dt) {
+  if (inArena(e.x, e.y) && inArena(tx, ty)) { arenaWalk(e, tx, ty, spd, dt); return; }
   const rt = landRoute(e, tx, ty);
   if (rt) { if (!rt.city) { steer(e, rt.x, rt.y, spd, dt); return; } tx = rt.x; ty = rt.y; }
   const d = dist(e.x, e.y, tx, ty);

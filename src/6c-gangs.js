@@ -153,8 +153,8 @@ function gangThink(e) {
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
 function gangMove(e, dt) {
   if (e.state === 'hang') {
-    const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4;
-    const hx = c.x + Math.cos(a) * 16, hy = c.y + Math.sin(a) * 16;
+    const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
+    const hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
@@ -327,7 +327,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30)) continue;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down || (e.state === 'hang' && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: true, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
-    o.fall = fallOf(e, down);
+    o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);

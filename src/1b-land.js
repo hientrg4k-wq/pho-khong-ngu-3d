@@ -94,6 +94,62 @@ function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m &&
   addCirc(B.flag.x, B.flag.y, 3, 'post');
 }
 
+/* ---------- the disputed ground (BÃI TRANH CHẤP) ----------
+   A fenced dirt yard on the mainland between the police headquarters and the army base, where
+   the three gangs meet for the big war (6i-brawl.js). Four openings in the fence; dirt roads
+   from the north and the south sea-bridge roads to the north and south openings.
+   Inside: shipping containers and crate stacks (tall: they stop bullets), concrete barriers,
+   sandbag walls and burnt-out cars (low: they stop people and cars, not bullets, but someone
+   crouching behind one is hard to hit, see coverShield in 6b-allies.js).
+   Three corner lots (lots) where the gangs park and unload. Meshes in 3f-land.js (buildArena). */
+const ARENA = { x0: -1540, y0: 3280, x1: -760, y1: 3980, t: 3, fence: 15 };
+ARENA.cx = (ARENA.x0 + ARENA.x1) / 2; ARENA.cy = (ARENA.y0 + ARENA.y1) / 2;
+ARENA.roadN = { x: -950, y0: CAUSE[0] + RW, y1: ARENA.y0, w: 17 };        // dirt road from the northern bridge road
+ARENA.roadS = { x: -1400, y0: ARENA.y1, y1: CAUSE[1] - RW, w: 17 };       // and from the southern one
+// openings: where, which side, how wide; inner/outer points for walking through
+ARENA.gates = [
+  { side: 'N', x: ARENA.roadN.x, y: ARENA.y0, w: 110 }, { side: 'S', x: ARENA.roadS.x, y: ARENA.y1, w: 110 },
+  { side: 'W', x: ARENA.x0, y: ARENA.cy, w: 80 }, { side: 'E', x: ARENA.x1, y: ARENA.cy, w: 80 },
+].map(g => { const v = g.side === 'N' || g.side === 'S', s = g.side === 'N' || g.side === 'W' ? -1 : 1;
+  return Object.assign(g, { v, inn: v ? { x: g.x, y: g.y - s * 40 } : { x: g.x - s * 40, y: g.y }, out: v ? { x: g.x, y: g.y + s * 45 } : { x: g.x + s * 45, y: g.y } }); });
+// corner lots where the gangs' cars park; drive in through gate (N or S), via the ring inside the fence
+ARENA.lots = [
+  { x: -850, y: 3365, gate: 0, via: [{ x: -950, y: 3345 }] },
+  { x: -1450, y: 3365, gate: 0, via: [{ x: -950, y: 3345 }, { x: -1250, y: 3352 }] },
+  { x: -1450, y: 3895, gate: 1, via: [{ x: -1400, y: 3915 }] },
+];
+// cover: [x, y, w, h, kind]; container/crates are tall, the rest low
+ARENA.cover = [
+  [-1210, 3540, 90, 28, 'container'], [-1090, 3720, 90, 28, 'container'], [-1300, 3700, 28, 90, 'container'], [-1000, 3540, 28, 90, 'container'],
+  [-1150, 3450, 60, 10, 'barrier'], [-1150, 3810, 60, 10, 'barrier'], [-1390, 3600, 10, 60, 'barrier'], [-910, 3660, 10, 60, 'barrier'], [-1250, 3630, 10, 50, 'barrier'],
+  [-1320, 3480, 44, 9, 'sandbag'], [-980, 3790, 44, 9, 'sandbag'], [-1060, 3460, 44, 9, 'sandbag'], [-1240, 3800, 44, 9, 'sandbag'], [-1420, 3740, 9, 44, 'sandbag'], [-880, 3500, 9, 44, 'sandbag'],
+  [-1150, 3630, 46, 22, 'wreck'], [-1360, 3560, 22, 46, 'wreck'], [-940, 3600, 22, 46, 'wreck'], [-1050, 3860, 46, 22, 'wreck'],
+  [-1020, 3640, 22, 22, 'crates'], [-1280, 3620, 22, 22, 'crates'], [-1180, 3730, 22, 22, 'crates'], [-1120, 3520, 22, 22, 'crates'],
+].map(([x, y, w, h, kind]) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2, x, y, kind, tall: kind === 'container' || kind === 'crates', h: { container: 26, crates: 17, barrier: 9, sandbag: 8, wreck: 12 }[kind] }));
+function inArena(x, y, m) { m = m || 0; return x > ARENA.x0 - m && x < ARENA.x1 + m && y > ARENA.y0 - m && y < ARENA.y1 + m; }
+// the arena and its two dirt roads, with a margin (no fields or trees on them)
+function arenaGround(x0, y0, x1, y1, m) {
+  const A = ARENA, ov = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
+  if (ov(x0, x1, A.x0 - m, A.x1 + m) && ov(y0, y1, A.y0 - m, A.y1 + m)) return true;
+  for (const r of [A.roadN, A.roadS]) if (ov(x0, x1, r.x - r.w - m, r.x + r.w + m) && ov(y0, y1, r.y0 - m, r.y1 + m)) return true;
+  return false;
+}
+{
+  const A = ARENA, t = A.t;
+  // fence with its openings
+  const side = (hz, c, a0, a1) => {
+    const gs = A.gates.filter(g => g.v === hz && (hz ? g.y : g.x) === c).map(g => [(hz ? g.x : g.y) - g.w / 2, (hz ? g.x : g.y) + g.w / 2]).sort((p, q) => p[0] - q[0]);
+    let a = a0; A.fenceRuns = A.fenceRuns || [];
+    for (const [g0, g1] of [...gs, [a1, a1]]) { if (g0 > a) { A.fenceRuns.push(hz ? [a, c - t / 2, g0, c + t / 2] : [c - t / 2, a, c + t / 2, g0]); } a = g1; }
+  };
+  side(true, A.y0, A.x0, A.x1); side(true, A.y1, A.x0, A.x1); side(false, A.x0, A.y0, A.y1); side(false, A.x1, A.y0, A.y1);
+  for (const r of A.fenceRuns) addSolid(r[0], r[1], r[2], r[3], false);
+  for (const c of A.cover) addSolid(c.x0, c.y0, c.x1, c.y1, c.tall);
+  // a few oil drums
+  A.drums = [[-1480, 3620], [-1470, 3640], [-830, 3780], [-1100, 3298], [-1330, 3940], [-1190, 3900]].map(([x, y]) => ({ x, y }));
+  for (const d of A.drums) addCirc(d.x, d.y, 4.5, 'post');
+}
+
 /* ---------- terrain height ---------- */
 function vnoise(x, y, s) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -174,7 +230,7 @@ for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
     if (roadDist(cx, cy) < 104 || terrainH(cx, cy) > 0.5 || terrainH(x, y) > 0.5 || terrainH(x + 176, y + 128) > 0.5) continue;
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
-    if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110)) continue;
+    if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110) || arenaGround(x + 4, y + 4, x + 172, y + 124, 20)) continue;
     const n = vnoise(cx / 900, cy / 900, 77), k = n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
     PADDIES.push({ x0: x + 4, y0: y + 4, x1: x + 172, y1: y + 124, k });
   }
@@ -198,7 +254,7 @@ for (const r of LROADS) {
   for (let s = 60; s < len - 60; s += lr(120, 260)) for (const side of [-1, 1]) {
     if (lrand() < 0.45) continue;
     const x = r.h ? r.x0 + s : r.x0 + side * (r.w + 26), y = r.h ? r.y0 + side * (r.w + 26) : r.y0 + s;
-    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40)) continue;
+    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40) || arenaGround(x, y, x, y, 30)) continue;
     landTree(x, y, lr(17, 25));
   }
 }
@@ -210,6 +266,7 @@ for (const c of CAUSE) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 1
 for (let y = 2000; y < 2950; y += 170) { const x = LX_VIL - 38; lamps.push({ x, y, a: 0 }); lights.push({ x: LX_VIL, y, r: 130, warm: true }); }
 // floodlights in the army base
 for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
+for (const [x, y, a] of [[ARENA.x0 + 12, ARENA.y0 + 12, Math.PI / 4], [ARENA.x1 - 12, ARENA.y0 + 12, Math.PI * 3 / 4], [ARENA.x0 + 12, ARENA.y1 - 12, -Math.PI / 4], [ARENA.x1 - 12, ARENA.y1 - 12, -Math.PI * 3 / 4]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70, r: 230 }); }
 for (const [x, y, a] of [[PHQ.x0 + 40, PHQ.y1 - 120, 0], [PHQ.x1 - 40, PHQ.y1 - 200, Math.PI], [PHQ.x0 + 40, PHQ.y0 + 200, 0]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 
@@ -229,7 +286,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
 // labels for the big map
 const LAND_LABELS = [
   { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
 ];
 
 /* ---------- mainland traffic and villagers ----------
@@ -249,7 +306,14 @@ const LNODES = [], LEDGES = [];
   const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S), ES = add(LX_E, LY_S);
   const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), V: add(LX_VIL, c), H: add(LX_NS, c) }));
   const HP = add(LX_NS, LY_PASS);
-  for (const r of row) { link(r.city, r.E, true); link(r.E, r.V); link(r.V, r.H); }
+  // the dirt roads to the disputed ground (ARENA) branch off the bridge roads at J; no ordinary traffic goes down them
+  const J = [add(ARENA.roadN.x, CAUSE[0]), add(ARENA.roadS.x, CAUSE[1])];
+  link(row[0].city, J[0], true); link(J[0], row[0].E, true); link(row[0].E, row[0].V); link(row[0].V, row[0].H);
+  link(row[1].city, row[1].E, true); link(row[1].E, J[1]); link(J[1], row[1].V); link(row[1].V, row[1].H);
+  ARENA.nodes = [add(ARENA.roadN.x, ARENA.gates[0].out.y), add(ARENA.roadS.x, ARENA.gates[1].out.y)];
+  for (const id of ARENA.nodes) nodes[id].noTraffic = true;
+  link(J[0], ARENA.nodes[0]); link(J[1], ARENA.nodes[1]);
+  for (const e of edges.slice(-2)) e.noTraffic = true;
   link(HN, EN); link(EN, row[0].E); link(HN, row[0].H); link(row[0].H, HP); link(HP, row[1].H); link(row[1].H, HS);
   link(HS, ES); link(ES, row[1].E); link(row[0].V, row[1].V);
   LAND_GRAPH = true;

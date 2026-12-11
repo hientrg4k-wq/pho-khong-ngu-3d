@@ -2044,6 +2044,62 @@ function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m &&
   addCirc(B.flag.x, B.flag.y, 3, 'post');
 }
 
+/* ---------- the disputed ground (BÃI TRANH CHẤP) ----------
+   A fenced dirt yard on the mainland between the police headquarters and the army base, where
+   the three gangs meet for the big war (6i-brawl.js). Four openings in the fence; dirt roads
+   from the north and the south sea-bridge roads to the north and south openings.
+   Inside: shipping containers and crate stacks (tall: they stop bullets), concrete barriers,
+   sandbag walls and burnt-out cars (low: they stop people and cars, not bullets, but someone
+   crouching behind one is hard to hit, see coverShield in 6b-allies.js).
+   Three corner lots (lots) where the gangs park and unload. Meshes in 3f-land.js (buildArena). */
+const ARENA = { x0: -1540, y0: 3280, x1: -760, y1: 3980, t: 3, fence: 15 };
+ARENA.cx = (ARENA.x0 + ARENA.x1) / 2; ARENA.cy = (ARENA.y0 + ARENA.y1) / 2;
+ARENA.roadN = { x: -950, y0: CAUSE[0] + RW, y1: ARENA.y0, w: 17 };        // dirt road from the northern bridge road
+ARENA.roadS = { x: -1400, y0: ARENA.y1, y1: CAUSE[1] - RW, w: 17 };       // and from the southern one
+// openings: where, which side, how wide; inner/outer points for walking through
+ARENA.gates = [
+  { side: 'N', x: ARENA.roadN.x, y: ARENA.y0, w: 110 }, { side: 'S', x: ARENA.roadS.x, y: ARENA.y1, w: 110 },
+  { side: 'W', x: ARENA.x0, y: ARENA.cy, w: 80 }, { side: 'E', x: ARENA.x1, y: ARENA.cy, w: 80 },
+].map(g => { const v = g.side === 'N' || g.side === 'S', s = g.side === 'N' || g.side === 'W' ? -1 : 1;
+  return Object.assign(g, { v, inn: v ? { x: g.x, y: g.y - s * 40 } : { x: g.x - s * 40, y: g.y }, out: v ? { x: g.x, y: g.y + s * 45 } : { x: g.x + s * 45, y: g.y } }); });
+// corner lots where the gangs' cars park; drive in through gate (N or S), via the ring inside the fence
+ARENA.lots = [
+  { x: -850, y: 3365, gate: 0, via: [{ x: -950, y: 3345 }] },
+  { x: -1450, y: 3365, gate: 0, via: [{ x: -950, y: 3345 }, { x: -1250, y: 3352 }] },
+  { x: -1450, y: 3895, gate: 1, via: [{ x: -1400, y: 3915 }] },
+];
+// cover: [x, y, w, h, kind]; container/crates are tall, the rest low
+ARENA.cover = [
+  [-1210, 3540, 90, 28, 'container'], [-1090, 3720, 90, 28, 'container'], [-1300, 3700, 28, 90, 'container'], [-1000, 3540, 28, 90, 'container'],
+  [-1150, 3450, 60, 10, 'barrier'], [-1150, 3810, 60, 10, 'barrier'], [-1390, 3600, 10, 60, 'barrier'], [-910, 3660, 10, 60, 'barrier'], [-1250, 3630, 10, 50, 'barrier'],
+  [-1320, 3480, 44, 9, 'sandbag'], [-980, 3790, 44, 9, 'sandbag'], [-1060, 3460, 44, 9, 'sandbag'], [-1240, 3800, 44, 9, 'sandbag'], [-1420, 3740, 9, 44, 'sandbag'], [-880, 3500, 9, 44, 'sandbag'],
+  [-1150, 3630, 46, 22, 'wreck'], [-1360, 3560, 22, 46, 'wreck'], [-940, 3600, 22, 46, 'wreck'], [-1050, 3860, 46, 22, 'wreck'],
+  [-1020, 3640, 22, 22, 'crates'], [-1280, 3620, 22, 22, 'crates'], [-1180, 3730, 22, 22, 'crates'], [-1120, 3520, 22, 22, 'crates'],
+].map(([x, y, w, h, kind]) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2, x, y, kind, tall: kind === 'container' || kind === 'crates', h: { container: 26, crates: 17, barrier: 9, sandbag: 8, wreck: 12 }[kind] }));
+function inArena(x, y, m) { m = m || 0; return x > ARENA.x0 - m && x < ARENA.x1 + m && y > ARENA.y0 - m && y < ARENA.y1 + m; }
+// the arena and its two dirt roads, with a margin (no fields or trees on them)
+function arenaGround(x0, y0, x1, y1, m) {
+  const A = ARENA, ov = (a0, a1, b0, b1) => a0 < b1 && b0 < a1;
+  if (ov(x0, x1, A.x0 - m, A.x1 + m) && ov(y0, y1, A.y0 - m, A.y1 + m)) return true;
+  for (const r of [A.roadN, A.roadS]) if (ov(x0, x1, r.x - r.w - m, r.x + r.w + m) && ov(y0, y1, r.y0 - m, r.y1 + m)) return true;
+  return false;
+}
+{
+  const A = ARENA, t = A.t;
+  // fence with its openings
+  const side = (hz, c, a0, a1) => {
+    const gs = A.gates.filter(g => g.v === hz && (hz ? g.y : g.x) === c).map(g => [(hz ? g.x : g.y) - g.w / 2, (hz ? g.x : g.y) + g.w / 2]).sort((p, q) => p[0] - q[0]);
+    let a = a0; A.fenceRuns = A.fenceRuns || [];
+    for (const [g0, g1] of [...gs, [a1, a1]]) { if (g0 > a) { A.fenceRuns.push(hz ? [a, c - t / 2, g0, c + t / 2] : [c - t / 2, a, c + t / 2, g0]); } a = g1; }
+  };
+  side(true, A.y0, A.x0, A.x1); side(true, A.y1, A.x0, A.x1); side(false, A.x0, A.y0, A.y1); side(false, A.x1, A.y0, A.y1);
+  for (const r of A.fenceRuns) addSolid(r[0], r[1], r[2], r[3], false);
+  for (const c of A.cover) addSolid(c.x0, c.y0, c.x1, c.y1, c.tall);
+  // a few oil drums
+  A.drums = [[-1480, 3620], [-1470, 3640], [-830, 3780], [-1100, 3298], [-1330, 3940], [-1190, 3900]].map(([x, y]) => ({ x, y }));
+  for (const d of A.drums) addCirc(d.x, d.y, 4.5, 'post');
+}
+
 /* ---------- terrain height ---------- */
 function vnoise(x, y, s) {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -2124,7 +2180,7 @@ for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
     if (roadDist(cx, cy) < 104 || terrainH(cx, cy) > 0.5 || terrainH(x, y) > 0.5 || terrainH(x + 176, y + 128) > 0.5) continue;
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
-    if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110)) continue;
+    if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110) || arenaGround(x + 4, y + 4, x + 172, y + 124, 20)) continue;
     const n = vnoise(cx / 900, cy / 900, 77), k = n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
     PADDIES.push({ x0: x + 4, y0: y + 4, x1: x + 172, y1: y + 124, k });
   }
@@ -2148,7 +2204,7 @@ for (const r of LROADS) {
   for (let s = 60; s < len - 60; s += lr(120, 260)) for (const side of [-1, 1]) {
     if (lrand() < 0.45) continue;
     const x = r.h ? r.x0 + s : r.x0 + side * (r.w + 26), y = r.h ? r.y0 + side * (r.w + 26) : r.y0 + s;
-    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40)) continue;
+    if (x > LAND.x1 - 40 || terrainH(x, y) > 0 || solidAt(x, y) || circAt(x, y, 20) || roadDist(x, y) < 14 || inBase(x, y, 40) || inPHQ(x, y, 40) || arenaGround(x, y, x, y, 30)) continue;
     landTree(x, y, lr(17, 25));
   }
 }
@@ -2160,6 +2216,7 @@ for (const c of CAUSE) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 1
 for (let y = 2000; y < 2950; y += 170) { const x = LX_VIL - 38; lamps.push({ x, y, a: 0 }); lights.push({ x: LX_VIL, y, r: 130, warm: true }); }
 // floodlights in the army base
 for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
+for (const [x, y, a] of [[ARENA.x0 + 12, ARENA.y0 + 12, Math.PI / 4], [ARENA.x1 - 12, ARENA.y0 + 12, Math.PI * 3 / 4], [ARENA.x0 + 12, ARENA.y1 - 12, -Math.PI / 4], [ARENA.x1 - 12, ARENA.y1 - 12, -Math.PI * 3 / 4]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70, r: 230 }); }
 for (const [x, y, a] of [[PHQ.x0 + 40, PHQ.y1 - 120, 0], [PHQ.x1 - 40, PHQ.y1 - 200, Math.PI], [PHQ.x0 + 40, PHQ.y0 + 200, 0]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 
@@ -2179,7 +2236,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
 // labels for the big map
 const LAND_LABELS = [
   { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
 ];
 
 /* ---------- mainland traffic and villagers ----------
@@ -2199,7 +2256,14 @@ const LNODES = [], LEDGES = [];
   const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S), ES = add(LX_E, LY_S);
   const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), V: add(LX_VIL, c), H: add(LX_NS, c) }));
   const HP = add(LX_NS, LY_PASS);
-  for (const r of row) { link(r.city, r.E, true); link(r.E, r.V); link(r.V, r.H); }
+  // the dirt roads to the disputed ground (ARENA) branch off the bridge roads at J; no ordinary traffic goes down them
+  const J = [add(ARENA.roadN.x, CAUSE[0]), add(ARENA.roadS.x, CAUSE[1])];
+  link(row[0].city, J[0], true); link(J[0], row[0].E, true); link(row[0].E, row[0].V); link(row[0].V, row[0].H);
+  link(row[1].city, row[1].E, true); link(row[1].E, J[1]); link(J[1], row[1].V); link(row[1].V, row[1].H);
+  ARENA.nodes = [add(ARENA.roadN.x, ARENA.gates[0].out.y), add(ARENA.roadS.x, ARENA.gates[1].out.y)];
+  for (const id of ARENA.nodes) nodes[id].noTraffic = true;
+  link(J[0], ARENA.nodes[0]); link(J[1], ARENA.nodes[1]);
+  for (const e of edges.slice(-2)) e.noTraffic = true;
   link(HN, EN); link(EN, row[0].E); link(HN, row[0].H); link(row[0].H, HP); link(HP, row[1].H); link(row[1].H, HS);
   link(HS, ES); link(ES, row[1].E); link(row[0].V, row[1].V);
   LAND_GRAPH = true;
@@ -2450,7 +2514,7 @@ gfxApply();
 /* ---------------- route-following drivers ---------------- */
 function signalState(n, axis) { const T = 11, t = (((G.t + n.off) % T) + T) % T; if (axis === 'h') return t < 4.5 ? 'g' : t < 5.5 ? 'y' : 'r'; return t < 5.5 ? 'r' : t < 10 ? 'g' : 'y'; }
 function chooseNext(prev, cur, mode) {
-  const nb = nodes[cur].nb; let opts = nb.filter(n => n !== prev); if (!opts.length) opts = nb.slice();
+  const nb = nodes[cur].nb; let opts = nb.filter(n => n !== prev && !nodes[n].noTraffic); if (!opts.length) opts = nb.filter(n => !nodes[n].noTraffic); if (!opts.length) opts = nb.slice();
   if (mode === 'flee') {
     const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y; let best = opts[0], bs = -1e9;
     for (const n of opts) { const s = dist(nodes[n].x, nodes[n].y, px, py) + Math.random() * 280; if (s > bs) { bs = s; best = n; } }
@@ -2999,6 +3063,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 16; tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
     const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
     if (d < minD || d > maxD) continue;
@@ -5066,7 +5131,7 @@ function buildLand(gl0) {
   gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, LAND.y1, 0, base);
   const cliff = mat(rgb01('#6b6458'), 8);
   gl0.land.quad([LAND.x1, -16, LAND.y0], [LAND.x1, -16, LAND.y1], [LAND.x1, 0, LAND.y1], [LAND.x1, 0, LAND.y0], [1, 0, 0], cliff);
-  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ();
+  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
@@ -5342,6 +5407,71 @@ function buildPHQ() {
     const cx = f.x + 13, cy = 61; for (const zz of [f.y - 0.35, f.y + 0.35]) { const n = [0, 0, zz < f.y ? -1 : 1]; for (let k = 0; k < 5; k++) { const a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10;
       g.tri([cx, cy, zz], [cx + Math.cos(a2) * 2.2, cy + Math.sin(a2) * 2.2, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], star, n);
       g.tri([cx, cy, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], [cx + Math.cos(a1) * 2.2, cy + Math.sin(a1) * 2.2, zz], star, n); } } }
+}
+
+// the disputed ground: dirt yard, chain-link fence with openings, dirt roads, and the cover
+// (containers, crate stacks, concrete barriers, sandbag walls, burnt-out cars, oil drums)
+function buildArena() {
+  const A = ARENA, G = (x, y) => chunkAt(x, y).g, H = A.fence;
+  const dirt = rgb01('#8a7a5c'), dirt2 = rgb01('#7b6b4f'), track = rgb01('#665840'), post = rgb01('#5a5f63'), wire = rgb01('#8b9196'), conc = rgb01('#c3bfb2'), concD = rgb01('#9d998d');
+  const sand = rgb01('#b39b6b'), sandD = rgb01('#9a8458'), char = rgb01('#2b2622'), rust = rgb01('#6b4a34'), soot = rgb01('#161414'), wood = rgb01('#9a7448'), woodD = rgb01('#7a5a36');
+  // yard and roads, with wheel ruts
+  for (let x = A.x0; x < A.x1; x += 130) for (let y = A.y0; y < A.y1; y += 130) G(x + 65, y + 65).ground.flat(x, y, Math.min(A.x1, x + 130), Math.min(A.y1, y + 130), 0.12, ((x - A.x0) / 130 + (y - A.y0) / 130) % 2 ? dirt : dirt2);
+  for (const r of [A.roadN, A.roadS]) for (let y = r.y0; y < r.y1; y += 150) {
+    const y1 = Math.min(r.y1, y + 150), g = G(r.x, (y + y1) / 2).ground;
+    g.flat(r.x - r.w, y, r.x + r.w, y1, 0.13, dirt2); g.flat(r.x - 10, y, r.x - 6, y1, 0.15, track); g.flat(r.x + 6, y, r.x + 10, y1, 0.15, track);
+  }
+  // fence: steel posts, three wires, concrete posts at the openings
+  for (const [x0, y0, x1, y1] of A.fenceRuns) {
+    const hz = x1 - x0 > y1 - y0, len = hz ? x1 - x0 : y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    for (let a = 0; a < len; a += 160) {
+      const b = Math.min(len, a + 160), cx = hz ? x0 + (a + b) / 2 : mx, cy = hz ? my : y0 + (a + b) / 2, g = G(cx, cy).solid;
+      for (let d = a; d <= b; d += 20) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.6, 0, py - 0.6, px + 0.6, H, py + 0.6, post); }
+      for (const z of [4, 9.5, H - 0.6]) { if (hz) g.box(x0 + a, z, my - 0.25, x0 + b, z + 0.5, my + 0.25, wire); else g.box(mx - 0.25, z, y0 + a, mx + 0.25, z + 0.5, y0 + b, wire); }
+      // a thin mesh panel reads as chain-link from afar
+      for (let z = 1; z < H - 1; z += 2.2) { if (hz) g.box(x0 + a, z, my - 0.08, x0 + b, z + 0.18, my + 0.08, wire); else g.box(mx - 0.08, z, y0 + a, mx + 0.08, z + 0.18, y0 + b, wire); }
+    }
+  }
+  for (const gt of A.gates) { const g = G(gt.x, gt.y).solid;
+    for (const s of [-1, 1]) { const px = gt.v ? gt.x + s * gt.w / 2 : gt.x, py = gt.v ? gt.y : gt.y + s * gt.w / 2; g.box(px - 2.5, 0, py - 2.5, px + 2.5, H + 4, py + 2.5, concD); } }
+  // the cover
+  const CONT = ['#b5452f', '#2f6fa0', '#3d7a46', '#c08a2a'];
+  A.cover.forEach((c, k) => {
+    const g = G(c.x, c.y).solid, hz = c.x1 - c.x0 >= c.y1 - c.y0;
+    if (c.kind === 'container') {
+      const col = rgb01(CONT[k % CONT.length]), dk = rgb01(CONT[k % CONT.length]).map((v, i) => i < 3 ? v * 0.72 : v);
+      g.box(c.x0, 0, c.y0, c.x1, c.h, c.y1, col);
+      const len = hz ? c.x1 - c.x0 : c.y1 - c.y0;
+      for (let d = 4; d < len - 2; d += 4.5) for (const s of [0, 1]) {
+        if (hz) { const z = s ? c.y1 : c.y0; g.box(c.x0 + d - 0.6, 0.5, z - 0.35, c.x0 + d + 0.6, c.h - 0.5, z + 0.35, dk); }
+        else { const xx = s ? c.x1 : c.x0; g.box(xx - 0.35, 0.5, c.y0 + d - 0.6, xx + 0.35, c.h - 0.5, c.y0 + d + 0.6, dk); }
+      }
+      g.box(c.x0 - 0.4, c.h - 1.2, c.y0 - 0.4, c.x1 + 0.4, c.h, c.y1 + 0.4, dk);
+      hgMark(c.x0, c.y0, c.x1, c.y1, c.h + 2);
+    } else if (c.kind === 'crates') {
+      g.box(c.x0, 0, c.y0, c.x1, 9, c.y1, wood); g.box(c.x0 + 0.5, 8.6, c.y0 + 0.5, c.x1 - 0.5, 9.2, c.y1 - 0.5, woodD);
+      g.box(c.x0 + 3, 9, c.y0 + 2, c.x1 - 4, 17, c.y1 - 3, woodD); g.box(c.x0 + 3.3, 13, c.y0 + 1.7, c.x1 - 4.3, 13.8, c.y1 - 2.7, wood);
+      hgMark(c.x0, c.y0, c.x1, c.y1, 18);
+    } else if (c.kind === 'barrier') {
+      // jersey barrier: a wide foot, a narrow top, red and white bands
+      if (hz) { g.box(c.x0, 0, c.y0, c.x1, 3, c.y1, conc); g.box(c.x0, 3, c.y0 + 2.5, c.x1, c.h, c.y1 - 2.5, conc); for (let x = c.x0; x < c.x1 - 1; x += 12) g.box(x, c.h - 2.5, c.y0 + 2.3, x + 6, c.h - 1, c.y1 - 2.3, rgb01('#c7372f')); }
+      else { g.box(c.x0, 0, c.y0, c.x1, 3, c.y1, conc); g.box(c.x0 + 2.5, 3, c.y0, c.x1 - 2.5, c.h, c.y1, conc); for (let y = c.y0; y < c.y1 - 1; y += 12) g.box(c.x0 + 2.3, c.h - 2.5, y, c.x1 - 2.3, c.h - 1, y + 6, rgb01('#c7372f')); }
+    } else if (c.kind === 'sandbag') {
+      for (let r = 0; r < 3; r++) {
+        const z = r * 2.7, off = (r % 2) * 3.5;
+        if (hz) for (let x = c.x0 + off; x < c.x1 - 3; x += 7) g.box(x, z, c.y0 + r * 0.6, Math.min(c.x1, x + 6.6), z + 2.6, c.y1 - r * 0.6, r % 2 ? sandD : sand);
+        else for (let y = c.y0 + off; y < c.y1 - 3; y += 7) g.box(c.x0 + r * 0.6, z, y, c.x1 - r * 0.6, z + 2.6, Math.min(c.y1, y + 6.6), r % 2 ? sandD : sand);
+      }
+    } else if (c.kind === 'wreck') {
+      // a burnt-out car: blackened shell, rusty roof, empty window holes, bare rims
+      const L = hz ? c.x1 - c.x0 : c.y1 - c.y0, W = hz ? c.y1 - c.y0 : c.x1 - c.x0;
+      const bx = (u0, z0, v0, u1, z1, v1, col) => hz ? g.box(c.x + u0, z0, c.y + v0, c.x + u1, z1, c.y + v1, col) : g.box(c.x + v0, z0, c.y + u0, c.x + v1, z1, c.y + u1, col);
+      bx(-L / 2, 1.5, -W / 2 + 1, L / 2, 6.5, W / 2 - 1, char); bx(-L / 4, 6.5, -W / 2 + 2, L / 6, 11.5, W / 2 - 2, rust); bx(-L / 4 + 1, 7.2, -W / 2 + 1.8, L / 6 - 1, 10.6, W / 2 - 1.8, soot);
+      bx(-L / 4 - 0.3, 11.2, -W / 2 + 2.3, L / 6 + 0.3, 12, W / 2 - 2.3, rust);
+      for (const u of [-L / 2 + 8, L / 2 - 8]) for (const v of [-W / 2 + 1, W / 2 - 1]) bx(u - 3.5, 0, v - 1.2, u + 3.5, 6, v + 1.2, soot);
+    }
+  });
+  for (const d of A.drums) { const g = G(d.x, d.y).solid; g.cyl(d.x, d.y, 0, 9, 4.5, 10, rgb01((d.x + d.y) % 3 ? '#2f5f8f' : '#8f3a2a'), rgb01('#3a3a3a')); }
 }
 /* =========================================================
    3D renderer, part 3: vehicles, people, effects, markers
@@ -7049,6 +7179,12 @@ function drawLandMap(m) {
   m.fillStyle = '#56653a'; for (const b of [...B.barracks, B.hq]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   for (const e of B.tents) m.fillRect(e.x - 26, e.y - 20, 52, 40);
   m.fillStyle = '#5d5f62'; m.beginPath(); m.arc(B.pad.x, B.pad.y, B.pad.r, 0, TAU); m.fill();
+  // the disputed ground: dirt yard, its roads, the fence and the cover
+  const R = ARENA;
+  m.fillStyle = '#7a6a52'; for (const r of [R.roadN, R.roadS]) m.fillRect(r.x - r.w, r.y0, r.w * 2, r.y1 - r.y0);
+  m.fillStyle = '#8a7a5c'; m.fillRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
+  m.fillStyle = '#4a4f55'; for (const f of R.fenceRuns) m.fillRect(f[0] - 4, f[1] - 4, f[2] - f[0] + 8, f[3] - f[1] + 8);
+  for (const c of R.cover) { m.fillStyle = c.kind === 'container' ? '#b5452f' : c.kind === 'crates' ? '#9a7448' : c.kind === 'wreck' ? '#2b2622' : c.kind === 'sandbag' ? '#b39b6b' : '#d0ccc0'; m.fillRect(c.x0 - 2, c.y0 - 2, c.x1 - c.x0 + 4, c.y1 - c.y0 + 4); }
   // the police headquarters: yellow walls, the main building, garage, office wing
   const Q = PHQ;
   m.fillStyle = '#8f8c82'; m.fillRect(Q.x0, Q.y0, Q.x1 - Q.x0, Q.y1 - Q.y0);
@@ -7095,7 +7231,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
+  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
@@ -7196,13 +7332,13 @@ function drawBigMap() {
   // the big gang war, the gangs' getaway rides and the convoy on its way
   if (BRAWL.on) {
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
-    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'ĐẠI CHIẾN BĂNG ĐẢNG · 3 băng đang đánh nhau' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
-    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, 3, (v.type === 'moto' ? 'Xe máy' : 'Ô tô') + ' của băng ' + v.gangCar.def.name);
+    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
+    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
     // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
     const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
     c.setLineDash([5 * u, 4 * u]); c.lineWidth = 2 * u;
-    for (const v of going) {
-      const col = v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
+    for (const v of going.concat(BRAWL.cars.filter(v => v.toArena && v.ai && v.type !== 'moto'))) {
+      const col = v.gangCar ? v.gangCar.def.tag : v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
       for (const p of ai.via || []) c.lineTo(X(p.x), Y(p.y));
       if (ai.cpts && !(ai.via && ai.via.length)) for (let k = Math.max(1, ai.k + 1); k < ai.cpts.length >> 1; k++) c.lineTo(X(ai.cpts[k * 2]), Y(ai.cpts[k * 2 + 1]));
       c.lineTo(X(ai.T.x), Y(ai.T.y)); c.stroke();
@@ -7851,7 +7987,10 @@ function punch() {
 }
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
-function meleeHit(x, y, ang, w, owner) {
+// MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
+let MELEE_NOW = false;
+function meleeHit(x, y, ang, w, owner) { MELEE_NOW = true; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; } }
+function meleeHit0(x, y, ang, w, owner) {
   const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
   const inArc = (tx, ty, r) => {
     const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy);
@@ -7917,7 +8056,41 @@ function separate(a, b, r) {
 // the road graph only covers the city: off it, walkers head for the sea bridges and the base gate
 // zones: 0 the city and its promenade, 1 on a sea bridge, 2 the mainland
 function zoneOf(x) { return x > -SHORE - 2 ? 0 : x > LAND.x1 - 6 ? 1 : 2; }
+// the disputed ground's fence: in or out through the opening that makes the shortest walk
+function arenaRoute(e, tx, ty) {
+  const eA = inArena(e.x, e.y), tA = inArena(tx, ty); if (eA === tA) return null;
+  let g = null, bd = 1e18;
+  for (const q of ARENA.gates) { const a = eA ? q.inn : q.out, d = dist(e.x, e.y, a.x, a.y) + dist(a.x, a.y, tx, ty); if (d < bd) { bd = d; g = q; } }
+  const atGate = g.v ? Math.abs(e.x - g.x) < g.w / 2 - 8 && Math.abs(e.y - g.y) < 48 : Math.abs(e.y - g.y) < g.w / 2 - 8 && Math.abs(e.x - g.x) < 48;
+  return atGate ? (eA ? g.out : g.inn) : (eA ? g.inn : g.out);
+}
+// does the segment a-b cross the box c (grown by pad)?
+function segBox(ax, ay, bx, by, c, pad) {
+  let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+  for (let k = 0; k < 2; k++) {
+    const p = k ? ay : ax, d = k ? dy : dx, lo = (k ? c.y0 : c.x0) - pad, hi = (k ? c.y1 : c.x1) + pad;
+    if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; }
+    let u0 = (lo - p) / d, u1 = (hi - p) / d; if (u0 > u1) { const w = u0; u0 = u1; u1 = w; }
+    if (u0 > t0) t0 = u0; if (u1 < t1) t1 = u1; if (t0 > t1) return false;
+  }
+  return true;
+}
+// walking inside the arena: round the nearest corner of the first piece of cover in the way
+function arenaWalk(e, tx, ty, spd, dt) {
+  let hit = null, hd = 1e18;
+  for (const c of ARENA.cover) { if (!segBox(e.x, e.y, tx, ty, c, 7)) continue; const d = dist2(e.x, e.y, c.x, c.y); if (d < hd) { hd = d; hit = c; } }
+  if (hit && !(e.x > hit.x0 - 7 && e.x < hit.x1 + 7 && e.y > hit.y0 - 7 && e.y < hit.y1 + 7)) {
+    let best = null, bs = 1e18;
+    for (const [cx, cy] of [[hit.x0 - 13, hit.y0 - 13], [hit.x1 + 13, hit.y0 - 13], [hit.x1 + 13, hit.y1 + 13], [hit.x0 - 13, hit.y1 + 13]]) {
+      if (segBox(e.x, e.y, cx, cy, hit, 6) || dist2(e.x, e.y, cx, cy) < 16) continue;
+      const sc = dist(e.x, e.y, cx, cy) + dist(cx, cy, tx, ty); if (sc < bs) { bs = sc; best = [cx, cy]; }
+    }
+    if (best) { tx = best[0]; ty = best[1]; }
+  }
+  steer(e, tx, ty, spd, dt);
+}
 function landRoute(e, tx, ty) {
+  { const ar = (inArena(e.x, e.y, 300) || inArena(tx, ty, 300)) && arenaRoute(e, tx, ty); if (ar) return ar; }
   const ze = zoneOf(e.x), zt = zoneOf(tx), eB = inBase(e.x, e.y), tB = inBase(tx, ty);
   if ((eB && !tB) || (!eB && tB && ze === 2)) {
     const A = eB ? BASE.gateIn : BASE.gateOut, B2 = eB ? BASE.gateOut : BASE.gateIn;
@@ -7941,6 +8114,7 @@ function landRoute(e, tx, ty) {
   return { x: 20, y: c, city: true };
 }
 function navigate(e, tx, ty, spd, dt) {
+  if (inArena(e.x, e.y) && inArena(tx, ty)) { arenaWalk(e, tx, ty, spd, dt); return; }
   const rt = landRoute(e, tx, ty);
   if (rt) { if (!rt.city) { steer(e, rt.x, rt.y, spd, dt); return; } tx = rt.x; ty = rt.y; }
   const d = dist(e.x, e.y, tx, ty);
@@ -8582,7 +8756,8 @@ function allyFight(e, dt) {
   const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : atPlayer ? 'army' : 'ally';
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
-    if (d > reach) navigate(e, t.x, t.y, e.spd * 1.05, dt);
+    // closing in on someone with a gun: weave, harder to hit
+    if (d > reach) { const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
       if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; meleeHit(e.x, e.y, ang, w, owner); }
@@ -8593,25 +8768,15 @@ function allyFight(e, dt) {
   const T = TRAITS[e.trait] || TRAITS.xathu, keep = e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = Math.min(w.range * 0.8, 440);
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
+  // the big war in the disputed ground: take cover, lean out to shoot, back down
+  if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
   if (e.clear) {
     e.flankT = 0;
-    if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
+    if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
+    else if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
-    if (e.fireCD <= 0) {
-      if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
-      const spread = e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? 0.07 : 0.035;
-      // gangsters and raiding officers firing at the player or the team: weaker, slower shots
-      // (like the police on foot), so a gunfight can be fought back
-      // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
-      // the police on foot, so a gunfight lasts a while and the player can fight back
-      const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
-      // the big gang war: heavier, quicker fire between gangs, troops and police
-      const brawl = street && (e.crew && e.crew.brawl || e.riot);
-      shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : e.riot ? 0.8 : brawl ? (t.riot ? 0.25 : 0.45) : 0.3) }) : w, owner, e.z);
-      e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
-      if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
-    }
+    if (e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
   } else if (e.z <= 0) {
     if (d < 140) {
       // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
@@ -8621,6 +8786,126 @@ function allyFight(e, dt) {
     } else navigate(e, t.x, t.y, e.spd, dt);
   }
 }
+// one shot (or one shotgun blast) at t; harder to hit a target running across the line of fire
+function allyShoot(e, t, w, owner, ang, extra) {
+  if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
+  const ux = Math.cos(ang), uy = Math.sin(ang), lat = Math.abs(-uy * (t.vx || 0) + ux * (t.vy || 0));
+  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? 0.07 : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
+  // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
+  // the police on foot, so a gunfight lasts a while and the player can fight back
+  const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
+  // the big gang war: guns are weak there, so fights last and the ones with blades get to close in
+  const brawl = street && (e.crew && e.crew.brawl || e.riot);
+  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.4 : t.riot ? 0.15 : 0.2) : 0.3) }) : w, owner, e.z);
+  e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
+  if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
+}
+
+/* ---------- cover, dodging, staying alive ----------
+   In the disputed ground (ARENA) a gunman picks a spot behind a piece of cover that is between
+   it and its foe (findCover; each spot held by one person: COVER_CLAIM), runs there weaving,
+   crouches ('hide'), then leans out past the end of a tall one or stands up behind a low one
+   ('pop') to fire a burst, and ducks again. Hurt badly, it stays down longer and patches up a
+   little. Bullets stop on tall cover by themselves (they are solid to sight); low cover stops
+   most of them while crouched behind it (coverShield). Anyone shot in the open sidesteps (dodge). */
+const COVER_CLAIM = new Map();
+function useCover(e, t) {
+  const w = WEAP[e.weapon];
+  return !!(w && !w.melee && !e.inCar && !(e.z > 0) && (e.crew && e.crew.brawl || e.riot || e.kind === 'mate') && inArena(e.x, e.y, 60) && inArena(t.x, t.y, 200));
+}
+function releaseCover(e) { if (e.cv && COVER_CLAIM.get(e.cv.key) === e) COVER_CLAIM.delete(e.cv.key); e.cv = null; e.crouch = false; }
+function findCover(e, th) {
+  let best = null, bs = 1e18;
+  ARENA.cover.forEach((c, ci) => {
+    if (dist2(e.x, e.y, c.x, c.y) > 280 * 280) return;
+    // the face turned away from the foe
+    const ux = th.x - c.x, uy = th.y - c.y;
+    let n = null, nd = 1e18; for (const f of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const dd = f[0] * ux + f[1] * uy; if (dd < nd) { nd = dd; n = f; } }
+    const hz = n[1] !== 0, L = hz ? c.x1 - c.x0 : c.y1 - c.y0;
+    const fx = n[0] ? (n[0] < 0 ? c.x0 : c.x1) + n[0] * 9 : c.x, fy = n[1] ? (n[1] < 0 ? c.y0 : c.y1) + n[1] * 9 : c.y;
+    const slots = Math.max(1, Math.floor(L / 13));
+    for (let k = 0; k < slots; k++) {
+      const off = (k + 0.5) * L / slots - L / 2, sx = hz ? c.x + off : fx, sy = hz ? fy : c.y + off, key = ci + ':' + n + ':' + k;
+      const who = COVER_CLAIM.get(key);
+      if (who && who !== e && who.state !== 'down' && !who.gone && who.cv && who.cv.key === key) continue;
+      if (!inArena(sx, sy, -8) || solidAt(sx, sy) || circAt(sx, sy, 5)) continue;
+      if (!segBox(sx, sy, th.x, th.y, c, 1)) continue;          // the cover must be in the way
+      const dT = dist(sx, sy, th.x, th.y); if (dT < 70) continue;
+      // pushing forward: only spots well closer to the foe than now
+      if (e.push && dT > dist(e.x, e.y, th.x, th.y) - 40) continue;
+      const sc = dist(e.x, e.y, sx, sy) + Math.abs(dT - (e.push ? 110 : 200)) * 0.3 + Math.random() * 25;
+      if (sc < bs) { bs = sc; best = { c, key, x: sx, y: sy, n, hz, off, L }; }
+    }
+  });
+  if (!best) return null;
+  // where to shoot from: past the nearer end of a tall one, or the same spot (stand up) behind a low one
+  best.px = best.x; best.py = best.y;
+  if (best.c.tall) {
+    for (const s of [best.off >= 0 ? 1 : -1, best.off >= 0 ? -1 : 1]) {
+      const end = best.L / 2 + 11, px = best.hz ? best.c.x + s * end : best.x, py = best.hz ? best.y : best.c.y + s * end;
+      if (!solidAt(px, py) && !circAt(px, py, 5) && inArena(px, py, -6)) { best.px = px; best.py = py; break; }
+    }
+  }
+  return best;
+}
+function coverFight(e, dt, t, w, owner) {
+  let cv = e.cv;
+  e.cvT = (e.cvT || 0) - dt;
+  // every couple of seconds: is the cover still between us? (foes move round it)
+  if (cv && e.cvT <= 0) { e.cvT = rr(1.6, 2.6); if (!segBox(cv.x, cv.y, t.x, t.y, cv.c, 1)) { releaseCover(e); cv = null; } }
+  if (!cv) {
+    if (e.cvWait > 0) { e.cvWait -= dt; e.crouch = false; return false; }
+    cv = findCover(e, t);
+    if (!cv) { e.cvWait = rr(1, 2); e.push = false; return false; }
+    e.cv = cv; cv.phase = 'go'; cv.t = 0; cv.blockT = 0; cv.age = 0; cv.maxAge = rr(12, 20); COVER_CLAIM.set(cv.key, e); e.cvT = rr(1.6, 2.6); e.push = false;
+  }
+  const ang = Math.atan2(t.y - e.y, t.x - e.x), weak = e.hp < e.max * 0.35;
+  cv.age += dt;
+  if (cv.phase === 'go') {
+    e.crouch = false;
+    const d = dist(e.x, e.y, cv.x, cv.y);
+    if (d < 8) { cv.phase = 'hide'; cv.t = rr(0.4, 1); e.vx = e.vy = 0; return true; }
+    // sprint there weaving from side to side, firing now and then on the way
+    const ga = Math.atan2(cv.y - e.y, cv.x - e.x), wv = Math.sin(G.t * 7 + e.phase * 3) * Math.min(1, d / 50) * 18;
+    arenaWalk(e, cv.x - Math.sin(ga) * wv, cv.y + Math.cos(ga) * wv, e.spd * 1.2, dt);
+    if (e.fireCD <= 0 && d > 40 && Math.random() < 0.02 && clearShot(e.x, e.y, t, owner)) { e.a = ang; allyShoot(e, t, w, owner, ang, 0.06); }
+    cv.t += dt; if (cv.t > 6) { releaseCover(e); e.cvWait = 1; }       // could not get there
+    return true;
+  }
+  if (cv.phase === 'hide') {
+    e.crouch = true; e.vx *= 0.5; e.vy *= 0.5; e.a = ang;
+    if (dist(e.x, e.y, cv.x, cv.y) > 4) steer(e, cv.x, cv.y, 50, dt);
+    // badly hurt: stay down and patch up a little (only so much over the whole fight)
+    if (weak && (e.healLeft === undefined ? (e.healLeft = e.max * 0.2) : e.healLeft) > 0) { const h = Math.min(e.healLeft, 5 * dt); e.hp += h; e.healLeft -= h; }
+    cv.t -= dt;
+    if (cv.t <= 0) { cv.phase = 'pop'; cv.t = rr(1.6, 3) * (weak ? 0.6 : 1); cv.blockT = 0; e.losT = 0; }
+    return true;
+  }
+  // pop: lean out / stand up, fire, duck again
+  e.crouch = false;
+  const dp = dist(e.x, e.y, cv.px, cv.py);
+  if (dp > 3) steer(e, cv.px, cv.py, e.spd * 1.1, dt); else { e.vx *= 0.5; e.vy *= 0.5; }
+  e.a = ang;
+  e.losT -= dt;
+  if (e.losT <= 0) { e.losT = 0.2; e.clear = clearShot(e.x, e.y, t, owner); }
+  if (e.clear && dp < 6 && e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
+  if (!e.clear && dp < 6) cv.blockT += dt;
+  cv.t -= dt;
+  // no shot from here, or a long stand-off: move up to a spot nearer the foe
+  if (cv.blockT > 1.2 || (cv.age > cv.maxAge && !weak)) { releaseCover(e); e.cvWait = 0.3; e.push = true; return true; }
+  if (cv.t <= 0) { cv.phase = 'hide'; cv.t = rr(0.7, 1.5) * (weak ? 1.8 : 1); }
+  return true;
+}
+// a bullet stopped by the low cover someone is crouched (or standing) behind
+function coverShield(e, dx, dy) {
+  const cv = e.cv; if (!cv || MELEE_NOW || cv.c.tall || cv.phase === 'go' || dist(e.x, e.y, cv.x, cv.y) > 12) return false;
+  // the bullet came from the far side of the cover
+  if (-dx * cv.n[0] - dy * cv.n[1] > -0.25) return false;
+  if (Math.random() > (cv.phase === 'hide' ? 0.85 : 0.3)) return false;
+  sparks(e.x - cv.n[0] * 10, e.y - cv.n[1] * 10, 2); puff(e.x - cv.n[0] * 10, e.y - cv.n[1] * 10, '#b8a888');
+  return true;
+}
+
 function allyNextWeapon(e) {
   for (const k of ['rifle', 'smg', 'shotgun', 'pistol']) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }
   e.weapon = 'fist';
@@ -8685,9 +8970,13 @@ function mateDriveBy(m, dt) {
 /* ---------- getting hurt ---------- */
 function hurtAlly(e, dmg, dx, dy) {
   if (e.state === 'down' || e.inCar) return;
+  if (coverShield(e, dx, dy)) return;
+  // shot in the open: a quick sidestep, and look for cover sooner
+  if (!MELEE_NOW && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
   e.hp -= dmg; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
+    releaseCover(e);
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
     if (e.kind === 'mate') toast(e.name + ' bị hạ gục · đứng cạnh để đỡ dậy');
@@ -8696,7 +8985,7 @@ function hurtAlly(e, dmg, dx, dy) {
 
 /* ---------- per-frame update ---------- */
 function allyStep(e, dt) {
-  e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt;
+  e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt; if (e.dodgeT > 0) e.dodgeT -= dt;
   if (e.state === 'down') {
     const f = Math.exp(-4 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; pedCollideStatic(e, 6);
     // the player standing by helps a teammate up much faster
@@ -8715,7 +9004,7 @@ function allyStep(e, dt) {
   if (e.calmT > 4 && e.hp < e.max) e.hp = Math.min(e.max, e.hp + 5 * dt);
   e.thinkT -= dt;
   if (e.thinkT <= 0) { e.thinkT = rr(0.25, 0.4); allyThink(e); }
-  if (e.state === 'fight') e.calmT = 0;
+  if (e.state === 'fight') e.calmT = 0; else if (e.cv || e.crouch) releaseCover(e);
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
     case 'hang': case 'hunt': case 'raid': case 'flee': gangMove(e, dt); break;
@@ -8928,7 +9217,7 @@ function drawAllies3() {
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
-    o.fall = fallOf(e, down);
+    o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (mate) qPush(aq, e.x, 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);
@@ -9126,8 +9415,8 @@ function gangThink(e) {
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
 function gangMove(e, dt) {
   if (e.state === 'hang') {
-    const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4;
-    const hx = c.x + Math.cos(a) * 16, hy = c.y + Math.sin(a) * 16;
+    const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
+    const hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
@@ -9300,7 +9589,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30)) continue;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down || (e.state === 'hang' && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: true, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
-    o.fall = fallOf(e, down);
+    o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
@@ -10074,15 +10363,13 @@ const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle
 const BRAWL_SAY = {
   brawlGo: ['Hôm nay phân thắng bại!', 'Anh em, xông lên!', 'Không chừa đứa nào!', 'Khu này là của bọn tao!'],
   brawlFlee: ['Rút! Rút mau!', 'Lên xe! Chạy thôi!', 'Không trụ nổi nữa, rút!'],
+  brawlWin: ['Thắng rồi! Về thôi anh em!', 'Bãi này là của bọn tao!', 'Hết đứa nào dám đánh!'],
   riotGo: ['Quân đội đây! Hạ vũ khí!', 'Dẹp loạn! Tiến lên!', 'Vây chặt chúng lại!'],
   riotWin: ['Đã dẹp yên!', 'Khu vực đã an toàn!'],
 };
 Object.assign(SAY, BRAWL_SAY);
-function brawlArena() {
-  let cx = 0, cy = 0; for (const H of GANG_HQ) { cx += H.x / GANG_HQ.length; cy += H.y / GANG_HQ.length; }
-  const n = nodes[nearestNodeClear(cx, cy)];
-  return { x: n.x, y: n.y };
-}
+// the fight is at the disputed ground (ARENA in 1b-land.js)
+function brawlArena() { return { x: ARENA.cx, y: ARENA.cy }; }
 const brawlLive = c => c.members.filter(e => e.state !== 'down' && !e.gone && !e.inCar);
 // spots in a lane along the roads out of a crossroads (n): for parked getaway rides and the convoy
 function laneSpots(n, from, to, step) {
@@ -10097,42 +10384,104 @@ const cityNodes = () => nodes.filter(n => !n.xg && !n.land && n.nb && n.nb.lengt
 const brawlCrewOf = e => e && e.crew && e.crew.brawl ? e.crew : null;
 function brawlCanStart() { return !BRAWL.on && !ZG.on && !G.mission && P.active && !G.over; }
 
+// each gang's rides to the war: vans, cars and motorbikes in its colours, enough seats for everyone
+function brawlFleet(N) { return N >= 24 ? ['van', 'van', 'sedan', 'suv', 'moto', 'moto', 'moto'] : ['van', 'sedan', 'moto', 'moto']; }
+const SEATS = { van: 8, sedan: 4, suv: 4, moto: 2 };
+// spots in the lanes round the crossroads nearest a point (the gang's HQ), nearest first
+function streetSpots(x, y, n) {
+  const ns = cityNodes().sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y)).slice(0, 6), out = [];
+  for (const nd of ns) for (const p of laneSpots(nd, 50, 330, 56)) {
+    if (out.length >= n) return out;
+    if (solidAt(p.x, p.y) || anyVehicleNear(p.x, p.y, 34) || out.some(q => dist2(q.x, q.y, p.x, p.y) < 40 * 40)) continue;
+    out.push(p);
+  }
+  return out;
+}
+// which corner lot each gang drives to: the gang from the south takes the south lot (via the
+// southern road), the other two share the northern road (east lot, west lot)
+function brawlLots() {
+  const k = GANG_HQ.map((H, i) => i), s = k.slice().sort((a, b) => GANG_HQ[b].y - GANG_HQ[a].y)[0];
+  const north = k.filter(i => i !== s).sort((a, b) => GANG_HQ[b].x - GANG_HQ[a].x);
+  const lot = []; lot[north[0]] = 0; lot[north[1]] = 1; lot[s] = 2;
+  return lot;
+}
+// the way into the arena to a lot: the road, the gate, inside, round the ring
+function lotRoute(L, k) {
+  const g = ARENA.gates[L.gate];
+  return { T: { x: L.x + (k % 3 - 1) * 34, y: L.y + (Math.floor(k / 3) % 2 ? 1 : -1) * 22 * (L.gate ? -1 : 1), near: 24 },
+    via: [{ x: g.out.x, y: g.out.y, near: 60 }, { x: g.inn.x, y: g.inn.y, near: 30 }, ...L.via.map(p => ({ x: p.x, y: p.y, near: 30 }))] };
+}
 function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
-  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 } });
-  const N = brawlN();
+  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0 });
+  const N = brawlN(), lots = brawlLots();
   GANG_DEFS.forEach((def, k) => {
-    const H = GANG_HQ[k], a = H ? Math.atan2(H.y - A.y, H.x - A.x) : k / 3 * TAU, ca = Math.cos(a), sa = Math.sin(a);
-    const sx = A.x + ca * 230, sy = A.y + sa * 230;
-    const crew = spawnCrew(sx, sy, def, N);
-    Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, side: { x: sx, y: sy } });
+    const H = GANG_HQ[k], L = ARENA.lots[lots[k]];
+    const crew = spawnCrew(H.x, H.y, def, N);
+    Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, lot: L, arrived: false, side: { x: L.x, y: L.y } });
     for (const e of crew.members) {
-      const s = freeSpotNear(sx, sy, 0, 110, false) || { x: sx, y: sy };
-      e.x = s.x; e.y = s.y; e.hp = e.max = BRAWL_HP; e.state = 'hang'; e.a = a + Math.PI;
+      e.hp = e.max = BRAWL_HP; e.state = 'hang';
       e.weapon = 'fist'; e.ammo = {}; allyGive(e, pick(BRAWL_WEAP));
       if (Math.random() < 0.5) e.ammo.pistol = WEAP.pistol.pick * 4;          // a sidearm for later
     }
-    say(crew.members[0], 'brawlGo', true);
     BRAWL.crews.push(crew);
-    // the gang's own getaway rides, parked behind its line: 2 cars, 3 motorbikes in its colours
-    const bx = A.x + ca * 380, by = A.y + sa * 380;
-    let bn = null, bd = 1e9;
-    for (const n of cityNodes()) { const da = dist(n.x, n.y, A.x, A.y); if (da < 280) continue; const d = dist(n.x, n.y, bx, by); if (d < bd) { bd = d; bn = n; } }
-    const spots = bn ? laneSpots(bn, 60, 220, 48).filter(p => !anyVehicleNear(p.x, p.y, 26) && !solidAt(p.x, p.y)) : [];
-    for (let j = 0; j < 5 && spots.length; j++) {
-      const moto = j >= 2, s = spots.splice(0, 1)[0];
-      const v = makeVehicle(moto ? 'moto' : 'sedan', s.x, s.y, s.a, { role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: moto ? undefined : j === 0 ? 'suv' : undefined });
-      v.sleep = true; v.keep = true; v.gangCar = crew; v.riders = []; v.seats = moto ? 2 : 4;
-      if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
+    // everyone gets in at the HQ and the convoy drives off, one after another
+    const fleet = brawlFleet(N), spots = streetSpots(H.x, H.y, fleet.length);
+    const riders = crew.members.slice();
+    fleet.forEach((kind, j) => {
+      const p = spots[j]; if (!p || !riders.length) return;
+      const moto = kind === 'moto', type = kind === 'suv' ? 'sedan' : kind;
+      const v = makeVehicle(type, p.x, p.y, p.a, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: kind === 'suv' ? 'suv' : undefined });
+      v.keep = true; v.gangCar = crew; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L;
+      for (let q = 0; q < v.seats && riders.length; q++) { const e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); }
+      if (moto) { v.rider = { shirt: def.shirt, helmet: def.cap }; if (v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap }; }
+      const r = lotRoute(L, j);
+      v.ai = { kind: 'goto', T: r.T, via: r.via, waitT: j * 1.1, aggr: moto ? 0.8 : 0.78, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       BRAWL.cars.push(v);
+    });
+    // not enough room in the street for every car: the rest squeeze into the vans and cars
+    for (let j = 0; riders.length; j++) {
+      const cars = BRAWL.cars.filter(v => v.gangCar === crew && v.type !== 'moto'); if (!cars.length) break;
+      const v = cars[j % cars.length], e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); v.seats = Math.max(v.seats, v.riders.length);
     }
+    for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng đang kéo quân tới ngã tư giữa các địa bàn · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng đang lái xe từ địa bàn tới BÃI TRANH CHẤP · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();
   return true;
+}
+// a gang's ride that reached its lot (or got as close as it could): everyone out and into the fight
+function unloadGang(v) {
+  const c = v.gangCar;
+  for (const e of v.riders) {
+    const s = freeSpotNear(v.x, v.y, 12, 46, false) || { x: v.x, y: v.y };
+    e.inCar = null; e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.state = 'hang'; e.thinkT = rr(0, 0.4); e.a = Math.atan2(BRAWL.y - s.y, BRAWL.x - s.x);
+  }
+  if (v.riders.length && !c.arrived) { say(v.riders[0], 'brawlGo', true); if (dist(cam.x, cam.y, v.x, v.y) < 900) toast('Băng ' + c.def.name + ' đã tới bãi tranh chấp!', 2.5); }
+  c.arrived = true;
+  v.riders.length = 0; v.passenger = null; v.toArena = false;
+  v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'gangcar'; v.sleep = false;
+}
+// out of the arena from a lot: round the ring, line up with the gate well inside, then straight out
+function exitRoute(L) {
+  const g = ARENA.gates[L.gate], s = L.gate ? 1 : -1;
+  return [...L.via.slice(1).reverse().map(p => ({ x: p.x, y: p.y, near: 34 })), { x: g.x, y: g.y - s * 110, near: 26 }, { x: g.x, y: g.inn.y, near: 16 }, { x: g.out.x, y: g.out.y + s * 30, near: 40 }];
+}
+// a car stuck far away and out of sight: put it on the dirt road to its gate, out of sight too
+function arenaHop(v, gi) {
+  const g = ARENA.gates[gi], r = gi ? ARENA.roadS : ARENA.roadN, dir = gi ? 1 : -1;
+  for (let d = 260; d < Math.abs(r.y1 - r.y0) - 40; d += 60) {
+    const x = r.x + (Math.random() < 0.5 ? -8 : 8), y = g.out.y + dir * d;
+    if (inView(x, y, 60) || anyVehicleNear(x, y, 50)) continue;
+    v.x = x; v.y = y; v.a = -dir * Math.PI / 2; v.vx = v.vy = v.w = 0;
+    if (v.ai) { v.ai.cpts = null; v.ai.pathT = 0; v.ai.revT = 0; v.ai.stuckT = 0; }
+    return true;
+  }
+  return false;
 }
 // the army and the police roll in: trucks full of soldiers, patrol cars with officers
 // the convoy sets out from home: army trucks from the army base, patrol cars from the police
@@ -10156,7 +10505,8 @@ function callTroops() {
     const D = DEPOTS[kind], H = D.H, army = kind === 'army';
     depotSpots(kind, n).forEach((p, k) => {
       const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
-      v.ai = { kind: 'goto', T: { x: BRAWL.x + rr(-60, 60), y: BRAWL.y + rr(-60, 60), near: 150 }, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }],
+      const gt = ARENA.gates[army ? 1 : 0];
+      v.ai = { kind: 'goto', T: { x: gt.out.x + rr(-24, 24), y: gt.out.y + (army ? 1 : -1) * rr(50, 110), near: 50 }, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }],
         waitT: k * 1.4 + (army ? 0.6 : 0), aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 6 : 8) : 3; v.army = army; v.callT = 0; v.from = D.name;
       BRAWL.convoy.push(v);
@@ -10167,17 +10517,6 @@ function callTroops() {
   sfxWanted();
   updateBrawlLabel();
   return true;
-}
-// a truck held up far from everyone (jammed, lost) is moved to a road near the fight, out of sight
-function convoyHop(v) {
-  const cand = cityNodes().filter(n => { const d = dist(n.x, n.y, BRAWL.x, BRAWL.y); return d > 300 && d < 700 && !inView(n.x, n.y, 80); });
-  for (const n of cand.sort((a, b) => dist2(a.x, a.y, v.x, v.y) - dist2(b.x, b.y, v.x, v.y))) for (const p of laneSpots(n, 40, 120, 60)) {
-    if (inView(p.x, p.y, 60) || anyVehicleNear(p.x, p.y, 60) || solidAt(p.x, p.y)) continue;
-    v.x = p.x; v.y = p.y; v.a = Math.atan2(BRAWL.y - p.y, BRAWL.x - p.x); v.vx = v.vy = v.w = 0;
-    v.ai.via = null; v.ai.cpts = null; v.ai.pathT = 0; v.ai.revT = 0; v.ai.stuckT = 0;
-    return true;
-  }
-  return false;
 }
 function unloadTroops(v) {
   const army = v.army;
@@ -10212,6 +10551,9 @@ const brawlHits = (shooter, crew) => !!(shooter && shooter.brawl && crew && crew
 /* ---------- running for the cars ---------- */
 function brawlFleeMove(e, dt) {
   let v = e.ride;
+  // could not reach a ride for long: give up on it and run off on foot
+  e.fleeT = (e.fleeT || 0) + dt;
+  if (e.fleeT > 40) { if (v) v.coming = Math.max(0, (v.coming || 0) - 1); e.ride = null; e.kind = 'leaver'; e.state = 'leave'; e.a = Math.atan2(e.y - BRAWL.y, e.x - BRAWL.x); return; }
   if (!v || v.dead || v.gone || v.left || v.riders.length >= v.seats || vehicles.indexOf(v) < 0) {
     // the nearest of the gang's rides with a free seat
     v = null; let bd = 1e9;
@@ -10230,8 +10572,25 @@ function brawlFleeMove(e, dt) {
   navigate(e, v.x, v.y, e.spd * 1.15, dt);
 }
 function brawlCarsUpdate(dt) {
+  // on the way to the war
   for (const v of BRAWL.cars) {
-    if (v.left || vehicles.indexOf(v) < 0) { v.left = true; continue; }
+    if (!v.toArena) continue;
+    if (vehicles.indexOf(v) < 0) { for (const e of v.riders) e.gone = true; v.riders.length = 0; v.toArena = false; v.left = true; continue; }
+    if (v.dead) {
+      // shot up on the way: they tumble out hurt and go on foot
+      for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-14, 14); e.y = v.y + rr(-14, 14); e.state = 'hang'; e.thinkT = 0; hurtAlly(e, 120, rr(-1, 1), rr(-1, 1)); }
+      v.riders.length = 0; v.toArena = false; v.gangCar.arrived = true; continue;
+    }
+    v.callT += dt;
+    const dL = dist(v.x, v.y, v.lot.x, v.lot.y);
+    if (!(v.bestD < dL + 50)) { v.bestD = dL; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
+    // stuck far away and nobody watching: on to the dirt road
+    if (v.ai && v.slowT > 7 && dL > 700 && !inView(v.x, v.y, 60) && !v.hopped) { v.hopped = arenaHop(v, v.lot.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) { const r = lotRoute(v.lot, 0); v.ai.via = r.via; } }
+    if (!v.ai || v.ai.arrived || (dL < 240 && inArena(v.x, v.y) && v.slowT > 3) || v.slowT > 25 || v.callT > 160) unloadGang(v);
+  }
+  for (const v of BRAWL.cars) {
+    if (v.toArena) continue;
+    if (v.left || vehicles.indexOf(v) < 0) { if (!v.left) { for (const e of v.riders) e.gone = true; v.riders.length = 0; } v.left = true; continue; }
     if (v.dead && v.riders.length) {
       // shot to pieces with the gang inside: they tumble out
       for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-12, 12); e.y = v.y + rr(-12, 12); hurtAlly(e, 9999, rr(-1, 1), rr(-1, 1)); }
@@ -10243,15 +10602,28 @@ function brawlCarsUpdate(dt) {
     if (v.riders.length >= v.seats || !(v.coming > 0) || v.waitT > 9) {
       const H = GANG_HQ[GANG_DEFS.indexOf(v.gangCar.def)] || { x: v.x + 900, y: v.y };
       v.driver = 'ai'; v.sleep = false; v.role = 'gangcar';
-      v.ai = { kind: 'goto', T: { x: H.x, y: H.y, near: 90 }, aggr: 0.85, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+      const out = v.lot && inArena(v.x, v.y) ? exitRoute(v.lot) : [];
+      v.ai = { kind: 'goto', T: { x: H.x, y: H.y, near: 90 }, via: out, aggr: 0.85, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       if (v.type === 'moto') v.rider = { shirt: v.riders[0].look.shirt, helmet: v.gangCar.def.cap };
       v.honk = 0.4;
     }
   }
   // a getaway ride that made it home (or far out of sight) is gone with its gang
   for (const v of BRAWL.cars) {
-    if (v.left || v.driver !== 'ai' || !v.ai) continue;
-    if (v.ai.arrived || (dist(v.x, v.y, cam.x, cam.y) > 1400 && !inView(v.x, v.y, 60))) {
+    if (v.left || v.toArena || v.driver !== 'ai' || !v.ai) continue;
+    // jammed on the way out: unseen, it slips out of the gate; seen for long, they get out and walk off
+    // headway, not speed: a car shunting back and forth against the fence is stuck too
+    v.chkT = (v.chkT || 0) + dt;
+    if (v.chkT > 2) { v.slowT = v.chk && dist(v.x, v.y, v.chk.x, v.chk.y) < 40 ? (v.slowT || 0) + v.chkT : 0; v.chk = { x: v.x, y: v.y }; v.chkT = 0; }
+    if (v.slowT > 6 && v.lot && inArena(v.x, v.y, 20) && !inView(v.x, v.y, 40)) {
+      const g = ARENA.gates[v.lot.gate], sg = v.lot.gate ? 1 : -1;
+      v.x = g.out.x; v.y = g.out.y + sg * 60; v.a = sg * Math.PI / 2; v.vx = v.vy = v.w = 0; v.ai.via = []; v.ai.cpts = null; v.slowT = 0;
+    } else if (v.slowT > 15 || v.depT > 90) {
+      for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-14, 14); e.y = v.y + rr(-14, 14); e.kind = 'leaver'; e.state = 'leave'; e.a = Math.atan2(e.y - BRAWL.y, e.x - BRAWL.x); }
+      v.riders.length = 0; v.driver = null; v.ai = null; v.left = true; continue;
+    }
+    v.depT = (v.depT || 0) + dt;
+    if (v.ai.arrived || (dist(v.x, v.y, cam.x, cam.y) > 1400 && !inView(v.x, v.y, 60)) || (v.depT > 45 && !inView(v.x, v.y, 60))) {
       for (const e of v.riders) e.gone = true;
       v.riders.length = 0; v.left = true;
       const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
@@ -10265,13 +10637,25 @@ function brawlUpdate(dt) {
   BRAWL.t += dt;
   for (const c of BRAWL.crews) {
     // down to a handful: run for the cars
-    if (!c.flee && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
+    if (!c.flee && c.arrived && !BRAWL.cars.some(v => v.toArena && v.gangCar === c) && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
       c.flee = true;
       const e = brawlLive(c)[0]; if (e) say(e, 'brawlFlee', true);
       if (brawlLive(c).length) toast('Băng ' + c.def.name + ' đang tháo chạy lên xe!', 3);
       for (const m of c.members) m.thinkT = 0;
     }
   }
+  // one gang left standing (and nobody called in): it cheers, gets back in its cars and goes home
+  const alive = c => c.members.some(e => !e.gone && e.state !== 'down');
+  const standing = BRAWL.crews.filter(c => GANG.crews.includes(c) && !c.flee && alive(c));
+  if (!BRAWL.called && standing.length === 1 && standing[0].arrived && !BRAWL.cars.some(v => v.toArena) && BRAWL.t > 10) {
+    BRAWL.winT = (BRAWL.winT || 0) + dt;
+    if (BRAWL.winT > 6) {
+      const c = standing[0]; c.flee = true; BRAWL.winner = c;
+      const e = brawlLive(c)[0]; if (e) say(e, 'brawlWin', true);
+      bigMsg('BĂNG ' + c.def.name.toUpperCase() + ' THẮNG', 'Các băng kia đã tan tác · băng thắng đang lên xe về địa bàn', 'bad', 3.4);
+      for (const m of c.members) m.thinkT = 0;
+    }
+  } else BRAWL.winT = 0;
   brawlCarsUpdate(dt);
   for (const v of BRAWL.convoy) {
     if (v.troop > 0) {
@@ -10280,9 +10664,9 @@ function brawlUpdate(dt) {
       // no headway for 10 seconds (jammed, lost) and nobody watching: jump ahead
       const dA = dist(v.x, v.y, BRAWL.x, BRAWL.y);
       if (!(v.bestD < dA + 60)) { v.bestD = dA; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
-      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 500) { v.hopped = convoyHop(v); v.slowT = 0; v.bestD = Infinity; }
+      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 800) { v.hopped = arenaHop(v, v.army ? 1 : 0); v.slowT = 0; v.bestD = Infinity; }
       // jammed close to the fight, or jammed for long in plain view: everyone out and on foot
-      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 160 || (v.slowT > 7 && dA < 600) || v.slowT > 20) unloadTroops(v);
+      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 160 || (v.slowT > 7 && dA < 700) || v.slowT > 20) unloadTroops(v);
     }
   }
   // over: every gang member down, gone or driven off
@@ -10294,7 +10678,7 @@ function endBrawl(natural) {
   BRAWL.on = false;
   if (natural) {
     if (BRAWL.called) { const pay = 300000; G.money += pay; bigMsg('ĐÃ DẸP LOẠN', 'Đại chiến băng đảng đã bị dập tắt · thưởng ' + fmtMoney(pay), 'good', 3.6); sfxSuccess(); }
-    else bigMsg('ĐẠI CHIẾN KẾT THÚC', 'Các băng đã tan tác hoặc bỏ chạy', 'good', 3);
+    else bigMsg('ĐẠI CHIẾN KẾT THÚC', BRAWL.winner ? 'Băng ' + BRAWL.winner.def.name + ' thắng trận và đã rút về' : 'Các băng đã tan tác hoặc bỏ chạy', 'good', 3);
     const s = soldiers.find(e => e.riot && e.state !== 'down') || raiders.find(e => e.riot && e.state !== 'down'); if (s) say(s, 'riotWin', true);
   } else {
     // stopped from the menu: everyone simply goes home
@@ -10330,8 +10714,10 @@ function convoyEta() {
   return d < Infinity && d > 200 ? ' · CÒN ' + Math.round(d * 0.1) + ' M' : '';
 }
 function brawlObjective() {
-  const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + brawlLive(c).length + '</b>');
+  const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + c.members.filter(e => e.state !== 'down' && !e.gone).length + '</b>');
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
+  const riding = BRAWL.cars.filter(v => v.toArena).length;
+  if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
   const sub = !BRAWL.called ? (IN.touch ? 'P → GỌI QUÂN ĐỘI DẸP LOẠN' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
   return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];

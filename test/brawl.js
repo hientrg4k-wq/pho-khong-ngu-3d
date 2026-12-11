@@ -35,7 +35,19 @@ const { openGame, checker } = require('./lib');
     res.started = { on: BRAWL.on, crews: BRAWL.crews.length, sizes: BRAWL.crews.map(c => c.members.length), hp: BRAWL.crews.every(c => c.members.every(e => e.max === 500)), cars: BRAWL.cars.length, motos: BRAWL.cars.filter(v => v.type === 'moto').length };
     const weaps = new Set(); for (const c of BRAWL.crews) for (const e of c.members) weaps.add(e.weapon);
     res.weaps = [...weaps];
-    put(BRAWL.x + 300, BRAWL.y + 300); step(60 * 15);
+    // they set out from their own turf, everyone in the gang's cars
+    res.drive = { inCars: BRAWL.crews.every(c => c.members.every(e => e.inCar)), fromHQ: BRAWL.cars.every(v => { const H = GANG_HQ[GANG_DEFS.indexOf(v.gangCar.def)]; return dist(v.x, v.y, H.x, H.y) < 500; }), toArena: BRAWL.cars.every(v => v.toArena), arena: dist(BRAWL.x, BRAWL.y, ARENA.cx, ARENA.cy) < 50 };
+    res.arenaCover = { boxes: ARENA.cover.length, tall: ARENA.cover.filter(c => c.tall).length, solid: ARENA.cover.every(c => solidAt(c.x, c.y)) };
+    put(BRAWL.x + 450, BRAWL.y); let ta = 0;
+    while (!BRAWL.crews.every(c => c.arrived) && ta < 60 * 90) { step(60); ta += 60; }
+    res.drive.secs = Math.round(ta / 60); res.drive.arrived = BRAWL.crews.every(c => c.arrived);
+    res.drive.inArena = BRAWL.crews.reduce((a, c) => a + c.members.filter(e => !e.inCar && e.state !== 'down' && inArena(e.x, e.y, 30)).length, 0);
+    let cover = 0, crouch = 0;
+    for (let k = 0; k < 15; k++) { step(60); let n = 0, cr = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.cv && e.cv.phase !== 'go') { n++; if (e.cv.phase === 'hide') cr++; } cover = Math.max(cover, n); crouch = Math.max(crouch, cr); }
+    res.cover = { most: cover, hiding: crouch };
+    // blades last: after 15 seconds of shooting most fighters with a blade are still up
+    const bl = []; for (const c of BRAWL.crews) for (const e of c.members) if (WEAP[e.weapon] && WEAP[e.weapon].melee) bl.push(e);
+    res.blades = { n: bl.length, up: bl.filter(e => e.state !== 'down').length };
     let hurt = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.hp < e.max || e.state === 'down') hurt++;
     res.fighting = hurt;
     // one gang down to a handful: it runs for its cars and drives off
@@ -72,8 +84,12 @@ const { openGame, checker } = require('./lib');
   c.check('ban đêm: vào căn cứ không bị bắn', r.nightCalm);
   c.check('ban đêm: zombie không nhắm vào người trong căn cứ', r.noBite);
   c.check('trời sáng: có 30 giây để rời đi, quá giờ thì bị bắn', r.grace && r.late, { grace: r.grace, late: r.late });
-  c.check('đại chiến: 3 băng × 30 người, máu 500, 5 xe mỗi băng', r.started.on && r.started.crews === 3 && r.started.sizes.every(n => n === 30) && r.started.hp && r.started.cars === 15 && r.started.motos === 9, r.started);
+  c.check('đại chiến: 3 băng × 30 người, máu 500, mỗi băng có xe van, ô tô, xe máy', r.started.on && r.started.crews === 3 && r.started.sizes.every(n => n === 30) && r.started.hp && r.started.cars >= 12 && r.started.motos >= 3, r.started);
   c.check('đủ loại vũ khí', r.weaps.length >= 5, r.weaps);
+  c.check('bãi tranh chấp có container, rào, bao cát để núp', r.arenaCover.boxes >= 15 && r.arenaCover.tall >= 4 && r.arenaCover.solid, r.arenaCover);
+  c.check('các băng lên xe ở địa bàn rồi lái tới bãi tranh chấp', r.drive.inCars && r.drive.fromHQ && r.drive.toArena && r.drive.arena && r.drive.arrived && r.drive.inArena >= 40, r.drive);
+  c.check('NPC núp sau vật cản và ló ra bắn', r.cover.most >= 6 && r.cover.hiding >= 2, r.cover);
+  c.check('người cầm đao/kiếm sống lâu hơn (súng yếu đi trong đại chiến)', r.blades.n >= 10 && r.blades.up >= r.blades.n * 0.45, r.blades);
   c.check('các băng đánh nhau', r.fighting > 20, r.fighting);
   c.check('phím K gọi xe quân đội và công an', r.convoy.called && r.convoy.n >= 5 && r.convoy.army >= 2, r.convoy);
   c.check('xe công an ra từ Trụ sở Công an, xe quân đội từ căn cứ', r.depots.police && r.depots.army && r.depots.mapMark, r.depots);

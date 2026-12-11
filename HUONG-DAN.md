@@ -369,7 +369,11 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 
 ## Đại chiến băng đảng
 
-- Bắt đầu: **P → ĐẠI CHIẾN BĂNG ĐẢNG**. Cả 3 băng kéo tới một ngã tư giữa các địa bàn (có đánh dấu GPS), mỗi băng 30 người, máu 500, đủ loại vũ khí.
-- Bấm **K** (điện thoại: **P → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới chỗ đánh nhau; dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
+- Bắt đầu: **P → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên xe van, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
+- **Bãi tranh chấp**: bãi đất rào lưới thép trên đất liền, phía nam Trụ sở Công an, có 4 cổng. Bên trong có container, thùng hàng, rào bê tông, bao cát, xác xe cháy và thùng phuy để núp.
+- NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
+- Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
+- Nếu không gọi quân đội, băng cuối cùng còn trụ lại sẽ thắng, reo hò rồi lên xe về địa bàn.
+- Bấm **K** (điện thoại: **P → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
 - Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.
 - Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **P → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.

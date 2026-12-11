@@ -14,15 +14,13 @@ const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle
 const BRAWL_SAY = {
   brawlGo: ['Hôm nay phân thắng bại!', 'Anh em, xông lên!', 'Không chừa đứa nào!', 'Khu này là của bọn tao!'],
   brawlFlee: ['Rút! Rút mau!', 'Lên xe! Chạy thôi!', 'Không trụ nổi nữa, rút!'],
+  brawlWin: ['Thắng rồi! Về thôi anh em!', 'Bãi này là của bọn tao!', 'Hết đứa nào dám đánh!'],
   riotGo: ['Quân đội đây! Hạ vũ khí!', 'Dẹp loạn! Tiến lên!', 'Vây chặt chúng lại!'],
   riotWin: ['Đã dẹp yên!', 'Khu vực đã an toàn!'],
 };
 Object.assign(SAY, BRAWL_SAY);
-function brawlArena() {
-  let cx = 0, cy = 0; for (const H of GANG_HQ) { cx += H.x / GANG_HQ.length; cy += H.y / GANG_HQ.length; }
-  const n = nodes[nearestNodeClear(cx, cy)];
-  return { x: n.x, y: n.y };
-}
+// the fight is at the disputed ground (ARENA in 1b-land.js)
+function brawlArena() { return { x: ARENA.cx, y: ARENA.cy }; }
 const brawlLive = c => c.members.filter(e => e.state !== 'down' && !e.gone && !e.inCar);
 // spots in a lane along the roads out of a crossroads (n): for parked getaway rides and the convoy
 function laneSpots(n, from, to, step) {
@@ -37,42 +35,104 @@ const cityNodes = () => nodes.filter(n => !n.xg && !n.land && n.nb && n.nb.lengt
 const brawlCrewOf = e => e && e.crew && e.crew.brawl ? e.crew : null;
 function brawlCanStart() { return !BRAWL.on && !ZG.on && !G.mission && P.active && !G.over; }
 
+// each gang's rides to the war: vans, cars and motorbikes in its colours, enough seats for everyone
+function brawlFleet(N) { return N >= 24 ? ['van', 'van', 'sedan', 'suv', 'moto', 'moto', 'moto'] : ['van', 'sedan', 'moto', 'moto']; }
+const SEATS = { van: 8, sedan: 4, suv: 4, moto: 2 };
+// spots in the lanes round the crossroads nearest a point (the gang's HQ), nearest first
+function streetSpots(x, y, n) {
+  const ns = cityNodes().sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y)).slice(0, 6), out = [];
+  for (const nd of ns) for (const p of laneSpots(nd, 50, 330, 56)) {
+    if (out.length >= n) return out;
+    if (solidAt(p.x, p.y) || anyVehicleNear(p.x, p.y, 34) || out.some(q => dist2(q.x, q.y, p.x, p.y) < 40 * 40)) continue;
+    out.push(p);
+  }
+  return out;
+}
+// which corner lot each gang drives to: the gang from the south takes the south lot (via the
+// southern road), the other two share the northern road (east lot, west lot)
+function brawlLots() {
+  const k = GANG_HQ.map((H, i) => i), s = k.slice().sort((a, b) => GANG_HQ[b].y - GANG_HQ[a].y)[0];
+  const north = k.filter(i => i !== s).sort((a, b) => GANG_HQ[b].x - GANG_HQ[a].x);
+  const lot = []; lot[north[0]] = 0; lot[north[1]] = 1; lot[s] = 2;
+  return lot;
+}
+// the way into the arena to a lot: the road, the gate, inside, round the ring
+function lotRoute(L, k) {
+  const g = ARENA.gates[L.gate];
+  return { T: { x: L.x + (k % 3 - 1) * 34, y: L.y + (Math.floor(k / 3) % 2 ? 1 : -1) * 22 * (L.gate ? -1 : 1), near: 24 },
+    via: [{ x: g.out.x, y: g.out.y, near: 60 }, { x: g.inn.x, y: g.inn.y, near: 30 }, ...L.via.map(p => ({ x: p.x, y: p.y, near: 30 }))] };
+}
 function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
-  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 } });
-  const N = brawlN();
+  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0 });
+  const N = brawlN(), lots = brawlLots();
   GANG_DEFS.forEach((def, k) => {
-    const H = GANG_HQ[k], a = H ? Math.atan2(H.y - A.y, H.x - A.x) : k / 3 * TAU, ca = Math.cos(a), sa = Math.sin(a);
-    const sx = A.x + ca * 230, sy = A.y + sa * 230;
-    const crew = spawnCrew(sx, sy, def, N);
-    Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, side: { x: sx, y: sy } });
+    const H = GANG_HQ[k], L = ARENA.lots[lots[k]];
+    const crew = spawnCrew(H.x, H.y, def, N);
+    Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, lot: L, arrived: false, side: { x: L.x, y: L.y } });
     for (const e of crew.members) {
-      const s = freeSpotNear(sx, sy, 0, 110, false) || { x: sx, y: sy };
-      e.x = s.x; e.y = s.y; e.hp = e.max = BRAWL_HP; e.state = 'hang'; e.a = a + Math.PI;
+      e.hp = e.max = BRAWL_HP; e.state = 'hang';
       e.weapon = 'fist'; e.ammo = {}; allyGive(e, pick(BRAWL_WEAP));
       if (Math.random() < 0.5) e.ammo.pistol = WEAP.pistol.pick * 4;          // a sidearm for later
     }
-    say(crew.members[0], 'brawlGo', true);
     BRAWL.crews.push(crew);
-    // the gang's own getaway rides, parked behind its line: 2 cars, 3 motorbikes in its colours
-    const bx = A.x + ca * 380, by = A.y + sa * 380;
-    let bn = null, bd = 1e9;
-    for (const n of cityNodes()) { const da = dist(n.x, n.y, A.x, A.y); if (da < 280) continue; const d = dist(n.x, n.y, bx, by); if (d < bd) { bd = d; bn = n; } }
-    const spots = bn ? laneSpots(bn, 60, 220, 48).filter(p => !anyVehicleNear(p.x, p.y, 26) && !solidAt(p.x, p.y)) : [];
-    for (let j = 0; j < 5 && spots.length; j++) {
-      const moto = j >= 2, s = spots.splice(0, 1)[0];
-      const v = makeVehicle(moto ? 'moto' : 'sedan', s.x, s.y, s.a, { role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: moto ? undefined : j === 0 ? 'suv' : undefined });
-      v.sleep = true; v.keep = true; v.gangCar = crew; v.riders = []; v.seats = moto ? 2 : 4;
-      if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
+    // everyone gets in at the HQ and the convoy drives off, one after another
+    const fleet = brawlFleet(N), spots = streetSpots(H.x, H.y, fleet.length);
+    const riders = crew.members.slice();
+    fleet.forEach((kind, j) => {
+      const p = spots[j]; if (!p || !riders.length) return;
+      const moto = kind === 'moto', type = kind === 'suv' ? 'sedan' : kind;
+      const v = makeVehicle(type, p.x, p.y, p.a, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: kind === 'suv' ? 'suv' : undefined });
+      v.keep = true; v.gangCar = crew; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L;
+      for (let q = 0; q < v.seats && riders.length; q++) { const e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); }
+      if (moto) { v.rider = { shirt: def.shirt, helmet: def.cap }; if (v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap }; }
+      const r = lotRoute(L, j);
+      v.ai = { kind: 'goto', T: r.T, via: r.via, waitT: j * 1.1, aggr: moto ? 0.8 : 0.78, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       BRAWL.cars.push(v);
+    });
+    // not enough room in the street for every car: the rest squeeze into the vans and cars
+    for (let j = 0; riders.length; j++) {
+      const cars = BRAWL.cars.filter(v => v.gangCar === crew && v.type !== 'moto'); if (!cars.length) break;
+      const v = cars[j % cars.length], e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); v.seats = Math.max(v.seats, v.riders.length);
     }
+    for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng đang kéo quân tới ngã tư giữa các địa bàn · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng đang lái xe từ địa bàn tới BÃI TRANH CHẤP · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();
   return true;
+}
+// a gang's ride that reached its lot (or got as close as it could): everyone out and into the fight
+function unloadGang(v) {
+  const c = v.gangCar;
+  for (const e of v.riders) {
+    const s = freeSpotNear(v.x, v.y, 12, 46, false) || { x: v.x, y: v.y };
+    e.inCar = null; e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.state = 'hang'; e.thinkT = rr(0, 0.4); e.a = Math.atan2(BRAWL.y - s.y, BRAWL.x - s.x);
+  }
+  if (v.riders.length && !c.arrived) { say(v.riders[0], 'brawlGo', true); if (dist(cam.x, cam.y, v.x, v.y) < 900) toast('Băng ' + c.def.name + ' đã tới bãi tranh chấp!', 2.5); }
+  c.arrived = true;
+  v.riders.length = 0; v.passenger = null; v.toArena = false;
+  v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'gangcar'; v.sleep = false;
+}
+// out of the arena from a lot: round the ring, line up with the gate well inside, then straight out
+function exitRoute(L) {
+  const g = ARENA.gates[L.gate], s = L.gate ? 1 : -1;
+  return [...L.via.slice(1).reverse().map(p => ({ x: p.x, y: p.y, near: 34 })), { x: g.x, y: g.y - s * 110, near: 26 }, { x: g.x, y: g.inn.y, near: 16 }, { x: g.out.x, y: g.out.y + s * 30, near: 40 }];
+}
+// a car stuck far away and out of sight: put it on the dirt road to its gate, out of sight too
+function arenaHop(v, gi) {
+  const g = ARENA.gates[gi], r = gi ? ARENA.roadS : ARENA.roadN, dir = gi ? 1 : -1;
+  for (let d = 260; d < Math.abs(r.y1 - r.y0) - 40; d += 60) {
+    const x = r.x + (Math.random() < 0.5 ? -8 : 8), y = g.out.y + dir * d;
+    if (inView(x, y, 60) || anyVehicleNear(x, y, 50)) continue;
+    v.x = x; v.y = y; v.a = -dir * Math.PI / 2; v.vx = v.vy = v.w = 0;
+    if (v.ai) { v.ai.cpts = null; v.ai.pathT = 0; v.ai.revT = 0; v.ai.stuckT = 0; }
+    return true;
+  }
+  return false;
 }
 // the army and the police roll in: trucks full of soldiers, patrol cars with officers
 // the convoy sets out from home: army trucks from the army base, patrol cars from the police
@@ -96,7 +156,8 @@ function callTroops() {
     const D = DEPOTS[kind], H = D.H, army = kind === 'army';
     depotSpots(kind, n).forEach((p, k) => {
       const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
-      v.ai = { kind: 'goto', T: { x: BRAWL.x + rr(-60, 60), y: BRAWL.y + rr(-60, 60), near: 150 }, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }],
+      const gt = ARENA.gates[army ? 1 : 0];
+      v.ai = { kind: 'goto', T: { x: gt.out.x + rr(-24, 24), y: gt.out.y + (army ? 1 : -1) * rr(50, 110), near: 50 }, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }],
         waitT: k * 1.4 + (army ? 0.6 : 0), aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 6 : 8) : 3; v.army = army; v.callT = 0; v.from = D.name;
       BRAWL.convoy.push(v);
@@ -107,17 +168,6 @@ function callTroops() {
   sfxWanted();
   updateBrawlLabel();
   return true;
-}
-// a truck held up far from everyone (jammed, lost) is moved to a road near the fight, out of sight
-function convoyHop(v) {
-  const cand = cityNodes().filter(n => { const d = dist(n.x, n.y, BRAWL.x, BRAWL.y); return d > 300 && d < 700 && !inView(n.x, n.y, 80); });
-  for (const n of cand.sort((a, b) => dist2(a.x, a.y, v.x, v.y) - dist2(b.x, b.y, v.x, v.y))) for (const p of laneSpots(n, 40, 120, 60)) {
-    if (inView(p.x, p.y, 60) || anyVehicleNear(p.x, p.y, 60) || solidAt(p.x, p.y)) continue;
-    v.x = p.x; v.y = p.y; v.a = Math.atan2(BRAWL.y - p.y, BRAWL.x - p.x); v.vx = v.vy = v.w = 0;
-    v.ai.via = null; v.ai.cpts = null; v.ai.pathT = 0; v.ai.revT = 0; v.ai.stuckT = 0;
-    return true;
-  }
-  return false;
 }
 function unloadTroops(v) {
   const army = v.army;
@@ -152,6 +202,9 @@ const brawlHits = (shooter, crew) => !!(shooter && shooter.brawl && crew && crew
 /* ---------- running for the cars ---------- */
 function brawlFleeMove(e, dt) {
   let v = e.ride;
+  // could not reach a ride for long: give up on it and run off on foot
+  e.fleeT = (e.fleeT || 0) + dt;
+  if (e.fleeT > 40) { if (v) v.coming = Math.max(0, (v.coming || 0) - 1); e.ride = null; e.kind = 'leaver'; e.state = 'leave'; e.a = Math.atan2(e.y - BRAWL.y, e.x - BRAWL.x); return; }
   if (!v || v.dead || v.gone || v.left || v.riders.length >= v.seats || vehicles.indexOf(v) < 0) {
     // the nearest of the gang's rides with a free seat
     v = null; let bd = 1e9;
@@ -170,8 +223,25 @@ function brawlFleeMove(e, dt) {
   navigate(e, v.x, v.y, e.spd * 1.15, dt);
 }
 function brawlCarsUpdate(dt) {
+  // on the way to the war
   for (const v of BRAWL.cars) {
-    if (v.left || vehicles.indexOf(v) < 0) { v.left = true; continue; }
+    if (!v.toArena) continue;
+    if (vehicles.indexOf(v) < 0) { for (const e of v.riders) e.gone = true; v.riders.length = 0; v.toArena = false; v.left = true; continue; }
+    if (v.dead) {
+      // shot up on the way: they tumble out hurt and go on foot
+      for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-14, 14); e.y = v.y + rr(-14, 14); e.state = 'hang'; e.thinkT = 0; hurtAlly(e, 120, rr(-1, 1), rr(-1, 1)); }
+      v.riders.length = 0; v.toArena = false; v.gangCar.arrived = true; continue;
+    }
+    v.callT += dt;
+    const dL = dist(v.x, v.y, v.lot.x, v.lot.y);
+    if (!(v.bestD < dL + 50)) { v.bestD = dL; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
+    // stuck far away and nobody watching: on to the dirt road
+    if (v.ai && v.slowT > 7 && dL > 700 && !inView(v.x, v.y, 60) && !v.hopped) { v.hopped = arenaHop(v, v.lot.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) { const r = lotRoute(v.lot, 0); v.ai.via = r.via; } }
+    if (!v.ai || v.ai.arrived || (dL < 240 && inArena(v.x, v.y) && v.slowT > 3) || v.slowT > 25 || v.callT > 160) unloadGang(v);
+  }
+  for (const v of BRAWL.cars) {
+    if (v.toArena) continue;
+    if (v.left || vehicles.indexOf(v) < 0) { if (!v.left) { for (const e of v.riders) e.gone = true; v.riders.length = 0; } v.left = true; continue; }
     if (v.dead && v.riders.length) {
       // shot to pieces with the gang inside: they tumble out
       for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-12, 12); e.y = v.y + rr(-12, 12); hurtAlly(e, 9999, rr(-1, 1), rr(-1, 1)); }
@@ -183,15 +253,28 @@ function brawlCarsUpdate(dt) {
     if (v.riders.length >= v.seats || !(v.coming > 0) || v.waitT > 9) {
       const H = GANG_HQ[GANG_DEFS.indexOf(v.gangCar.def)] || { x: v.x + 900, y: v.y };
       v.driver = 'ai'; v.sleep = false; v.role = 'gangcar';
-      v.ai = { kind: 'goto', T: { x: H.x, y: H.y, near: 90 }, aggr: 0.85, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+      const out = v.lot && inArena(v.x, v.y) ? exitRoute(v.lot) : [];
+      v.ai = { kind: 'goto', T: { x: H.x, y: H.y, near: 90 }, via: out, aggr: 0.85, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       if (v.type === 'moto') v.rider = { shirt: v.riders[0].look.shirt, helmet: v.gangCar.def.cap };
       v.honk = 0.4;
     }
   }
   // a getaway ride that made it home (or far out of sight) is gone with its gang
   for (const v of BRAWL.cars) {
-    if (v.left || v.driver !== 'ai' || !v.ai) continue;
-    if (v.ai.arrived || (dist(v.x, v.y, cam.x, cam.y) > 1400 && !inView(v.x, v.y, 60))) {
+    if (v.left || v.toArena || v.driver !== 'ai' || !v.ai) continue;
+    // jammed on the way out: unseen, it slips out of the gate; seen for long, they get out and walk off
+    // headway, not speed: a car shunting back and forth against the fence is stuck too
+    v.chkT = (v.chkT || 0) + dt;
+    if (v.chkT > 2) { v.slowT = v.chk && dist(v.x, v.y, v.chk.x, v.chk.y) < 40 ? (v.slowT || 0) + v.chkT : 0; v.chk = { x: v.x, y: v.y }; v.chkT = 0; }
+    if (v.slowT > 6 && v.lot && inArena(v.x, v.y, 20) && !inView(v.x, v.y, 40)) {
+      const g = ARENA.gates[v.lot.gate], sg = v.lot.gate ? 1 : -1;
+      v.x = g.out.x; v.y = g.out.y + sg * 60; v.a = sg * Math.PI / 2; v.vx = v.vy = v.w = 0; v.ai.via = []; v.ai.cpts = null; v.slowT = 0;
+    } else if (v.slowT > 15 || v.depT > 90) {
+      for (const e of v.riders) { e.inCar = null; e.x = v.x + rr(-14, 14); e.y = v.y + rr(-14, 14); e.kind = 'leaver'; e.state = 'leave'; e.a = Math.atan2(e.y - BRAWL.y, e.x - BRAWL.x); }
+      v.riders.length = 0; v.driver = null; v.ai = null; v.left = true; continue;
+    }
+    v.depT = (v.depT || 0) + dt;
+    if (v.ai.arrived || (dist(v.x, v.y, cam.x, cam.y) > 1400 && !inView(v.x, v.y, 60)) || (v.depT > 45 && !inView(v.x, v.y, 60))) {
       for (const e of v.riders) e.gone = true;
       v.riders.length = 0; v.left = true;
       const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
@@ -205,13 +288,25 @@ function brawlUpdate(dt) {
   BRAWL.t += dt;
   for (const c of BRAWL.crews) {
     // down to a handful: run for the cars
-    if (!c.flee && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
+    if (!c.flee && c.arrived && !BRAWL.cars.some(v => v.toArena && v.gangCar === c) && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
       c.flee = true;
       const e = brawlLive(c)[0]; if (e) say(e, 'brawlFlee', true);
       if (brawlLive(c).length) toast('Băng ' + c.def.name + ' đang tháo chạy lên xe!', 3);
       for (const m of c.members) m.thinkT = 0;
     }
   }
+  // one gang left standing (and nobody called in): it cheers, gets back in its cars and goes home
+  const alive = c => c.members.some(e => !e.gone && e.state !== 'down');
+  const standing = BRAWL.crews.filter(c => GANG.crews.includes(c) && !c.flee && alive(c));
+  if (!BRAWL.called && standing.length === 1 && standing[0].arrived && !BRAWL.cars.some(v => v.toArena) && BRAWL.t > 10) {
+    BRAWL.winT = (BRAWL.winT || 0) + dt;
+    if (BRAWL.winT > 6) {
+      const c = standing[0]; c.flee = true; BRAWL.winner = c;
+      const e = brawlLive(c)[0]; if (e) say(e, 'brawlWin', true);
+      bigMsg('BĂNG ' + c.def.name.toUpperCase() + ' THẮNG', 'Các băng kia đã tan tác · băng thắng đang lên xe về địa bàn', 'bad', 3.4);
+      for (const m of c.members) m.thinkT = 0;
+    }
+  } else BRAWL.winT = 0;
   brawlCarsUpdate(dt);
   for (const v of BRAWL.convoy) {
     if (v.troop > 0) {
@@ -220,9 +315,9 @@ function brawlUpdate(dt) {
       // no headway for 10 seconds (jammed, lost) and nobody watching: jump ahead
       const dA = dist(v.x, v.y, BRAWL.x, BRAWL.y);
       if (!(v.bestD < dA + 60)) { v.bestD = dA; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
-      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 500) { v.hopped = convoyHop(v); v.slowT = 0; v.bestD = Infinity; }
+      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 800) { v.hopped = arenaHop(v, v.army ? 1 : 0); v.slowT = 0; v.bestD = Infinity; }
       // jammed close to the fight, or jammed for long in plain view: everyone out and on foot
-      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 160 || (v.slowT > 7 && dA < 600) || v.slowT > 20) unloadTroops(v);
+      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 160 || (v.slowT > 7 && dA < 700) || v.slowT > 20) unloadTroops(v);
     }
   }
   // over: every gang member down, gone or driven off
@@ -234,7 +329,7 @@ function endBrawl(natural) {
   BRAWL.on = false;
   if (natural) {
     if (BRAWL.called) { const pay = 300000; G.money += pay; bigMsg('ĐÃ DẸP LOẠN', 'Đại chiến băng đảng đã bị dập tắt · thưởng ' + fmtMoney(pay), 'good', 3.6); sfxSuccess(); }
-    else bigMsg('ĐẠI CHIẾN KẾT THÚC', 'Các băng đã tan tác hoặc bỏ chạy', 'good', 3);
+    else bigMsg('ĐẠI CHIẾN KẾT THÚC', BRAWL.winner ? 'Băng ' + BRAWL.winner.def.name + ' thắng trận và đã rút về' : 'Các băng đã tan tác hoặc bỏ chạy', 'good', 3);
     const s = soldiers.find(e => e.riot && e.state !== 'down') || raiders.find(e => e.riot && e.state !== 'down'); if (s) say(s, 'riotWin', true);
   } else {
     // stopped from the menu: everyone simply goes home
@@ -270,8 +365,10 @@ function convoyEta() {
   return d < Infinity && d > 200 ? ' · CÒN ' + Math.round(d * 0.1) + ' M' : '';
 }
 function brawlObjective() {
-  const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + brawlLive(c).length + '</b>');
+  const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + c.members.filter(e => e.state !== 'down' && !e.gone).length + '</b>');
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
+  const riding = BRAWL.cars.filter(v => v.toArena).length;
+  if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
   const sub = !BRAWL.called ? (IN.touch ? 'P → GỌI QUÂN ĐỘI DẸP LOẠN' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
   return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
