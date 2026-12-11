@@ -36,8 +36,8 @@ const brawlCrewOf = e => e && e.crew && e.crew.brawl ? e.crew : null;
 function brawlCanStart() { return !BRAWL.on && !ZG.on && !G.mission && P.active && !G.over; }
 
 // each gang's rides to the war: vans, cars and motorbikes in its colours, enough seats for everyone
-function brawlFleet(N) { return N >= 24 ? ['van', 'van', 'sedan', 'suv', 'moto', 'moto', 'moto'] : ['van', 'sedan', 'moto', 'moto']; }
-const SEATS = { van: 8, sedan: 4, suv: 4, moto: 2 };
+function brawlFleet(N) { return N >= 24 ? ['van', 'van', 'sedan', 'moto', 'moto'] : ['van', 'sedan', 'moto', 'moto']; }
+const SEATS = { van: 16, sedan: 4, suv: 4, moto: 2 };
 // spots in the lanes round the crossroads nearest a point (the gang's HQ), nearest first
 function streetSpots(x, y, n) {
   const ns = cityNodes().sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y)).slice(0, 6), out = [];
@@ -85,12 +85,15 @@ function startBrawl() {
       const moto = kind === 'moto', type = kind === 'suv' ? 'sedan' : kind;
       const v = makeVehicle(type, p.x, p.y, p.a, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt, model: kind === 'suv' ? 'suv' : undefined });
       v.keep = true; v.tuned = true; v.gangCar = crew; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L;
-      for (let q = 0; q < v.seats && riders.length; q++) { const e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); }
-      if (moto) { v.rider = { shirt: def.shirt, helmet: def.cap }; if (v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap }; }
+      if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
       const r = lotRoute(L, j);
       v.ai = { kind: 'goto', T: r.T, via: r.via, waitT: j * 1.1, aggr: moto ? 0.8 : 0.78, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       BRAWL.cars.push(v);
     });
+    // everyone gets a seat in turn, so every car and bike of the convoy carries someone (a van takes 16)
+    const mine = BRAWL.cars.filter(v => v.gangCar === crew);
+    for (let pass = 0; riders.length && pass < 20; pass++) for (const v of mine) if (riders.length && v.riders.length < v.seats) { const e = riders.shift(); e.inCar = v; e.x = v.x; e.y = v.y; v.riders.push(e); }
+    for (const v of mine) if (v.type === 'moto' && v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap };
     // not enough room in the street for every car: the rest squeeze into the vans and cars
     for (let j = 0; riders.length; j++) {
       const cars = BRAWL.cars.filter(v => v.gangCar === crew && v.type !== 'moto'); if (!cars.length) break;
@@ -108,10 +111,8 @@ function startBrawl() {
 // a gang's ride that reached its lot (or got as close as it could): everyone out and into the fight
 function unloadGang(v) {
   const c = v.gangCar;
-  for (const e of v.riders) {
-    const s = freeSpotNear(v.x, v.y, 12, 46, false) || { x: v.x, y: v.y };
-    e.inCar = null; e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.state = 'hang'; e.thinkT = rr(0, 0.4); e.a = Math.atan2(BRAWL.y - s.y, BRAWL.x - s.x);
-  }
+  // one by one out of the doors (6m-doors.js); the others wait in their seats
+  carUnload(v, v.riders.slice(), (e, s) => { e.inCar = null; e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.state = 'hang'; e.thinkT = rr(0, 0.4); e.a = Math.atan2(BRAWL.y - s.y, BRAWL.x - s.x); });
   if (v.riders.length && !c.arrived) { say(v.riders[0], 'brawlGo', true); if (dist(cam.x, cam.y, v.x, v.y) < 900) toast('Băng ' + c.def.name + ' đã tới bãi tranh chấp!', 2.5); }
   c.arrived = true;
   v.riders.length = 0; v.passenger = null; v.toArena = false;
@@ -172,7 +173,7 @@ function callTroops() {
 function unloadTroops(v) {
   const army = v.army;
   for (let k = 0; k < v.troop; k++) {
-    const s = freeSpotNear(v.x, v.y, 14, 50, false) || { x: v.x, y: v.y };
+    const s = troopSpot(v, k);
     const post = { x: BRAWL.x + rr(-70, 70), y: BRAWL.y + rr(-70, 70), a: 0 };
     let e;
     if (army) e = spawnSoldier(s.x, s.y, { riot: true, post, state: 'guard', weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']), hp: 400, max: 400 });
@@ -215,7 +216,7 @@ function brawlFleeMove(e, dt) {
   }
   if (dist(e.x, e.y, v.x, v.y) < 20) {
     v.coming = Math.max(0, (v.coming || 0) - 1);
-    e.inCar = v; e.ride = null; v.riders.push(e); e.vx = e.vy = 0;
+    e.inCar = v; e.ride = null; v.riders.push(e); e.vx = e.vy = 0; carDoor(v, v.type === 'van' ? 2 : 1, 0.6);
     if (v.type === 'moto' && v.riders.length === 2) v.passenger = { shirt: e.look.shirt, helmet: e.crew.def.cap };
     v.waitT = v.waitT || 0;
     return;
@@ -288,10 +289,10 @@ function brawlCarsUpdate(dt) {
    of sight on the dirt road to its gate and drive to its lot like the first wave (toArena → unloadGang). */
 const BRAWL_REINF_MAX = 3;
 const brawlReinfStep = () => (LOWEND ? 5 : 8);
-const brawlReinfN = () => (LOWEND ? 8 : 14);
+const brawlReinfN = () => (LOWEND ? 8 : 16);
 function brawlReinf(c, mine) {
   const L = c.lot, def = c.def, N = brawlReinfN();
-  const fleet = N >= 12 ? ['van', 'van', 'sedan', 'moto'] : ['van', 'sedan'];
+  const fleet = ['van'];          // one 16-seat van in the gang's colours, packed full
   const cars = [];
   for (const kind of fleet) {
     const g = ARENA.gates[L.gate];
@@ -369,7 +370,7 @@ function brawlUpdate(dt) {
   for (const c of BRAWL.crews) {
     brawlReinfUpdate(c);
     // down to a handful: run for the cars
-    if (!c.flee && c.arrived && !BRAWL.cars.some(v => v.toArena && v.gangCar === c && v.riders.some(e => e.state !== 'down' && !e.gone)) && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
+    if (!c.flee && c.arrived && !BRAWL.cars.some(v => v.gangCar === c && (v.unq || v.toArena && v.riders.some(e => e.state !== 'down' && !e.gone))) && GANG.crews.includes(c) && brawlLive(c).length < BRAWL_FLEE) {
       c.flee = true;
       const e = brawlLive(c)[0]; if (e) say(e, 'brawlFlee', true);
       if (brawlLive(c).length) toast('Băng ' + c.def.name + ' đang tháo chạy lên xe!', 3);

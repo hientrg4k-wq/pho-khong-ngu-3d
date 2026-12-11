@@ -297,6 +297,8 @@ function playerUpdate(dt) {
     exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
   } else if (P.jack) { jackUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
+  else if (P.board) { boardUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
+  else if (P.alight) { alightUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
   else playerFoot(dt, c);
   combatUpdate(dt, c);
 }
@@ -461,8 +463,9 @@ function tryAction() {
   if (!P.active || G.over || G.state !== 'play') return;
   if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; exitCar(false); return; }
   if (P.downT > 0) return;
-  if (P.jack) return;
-  const v = nearestEnterable(); if (v) { if (v.driver === 'ai') startJack(v); else enterCar(v); }
+  if (P.jack || P.board || P.alight) return;
+  // an empty car: walk to its door, it opens, step in (6m-doors.js); a scooter: straight on
+  const v = nearestEnterable(); if (v) { if (v.driver === 'ai') startJack(v); else if (hasDoors(v) && !v.dead && v.speed < 40) startBoard(v); else enterCar(v); }
 }
 // carjacking as a short scene: walk to the driver's door, open it, drag the driver out and throw
 // them to the road, then get in (a scooter rider is simply shoved off). P.jack holds the scene.
@@ -550,6 +553,7 @@ function exitCar(forced) {
   if (solidAt(x, y)) { x = v.x - ca * (v.d.L / 2 + 10); y = v.y - sa * (v.d.L / 2 + 10); }
   P.x = x; P.y = y; P.a = v.a; P.vx = v.vx * 0.6; P.vy = v.vy * 0.6;
   if (sp > 140 && !forced) { P.downT = 1.1; hurtPlayer((sp - 140) * 0.1); }
+  else if (!forced && sp < 60 && hasDoors(v)) startAlight(v, x, y);   // the door opens, step out
   if (!forced) sfxDoor();
 }
 function throwOffBike(v, impact) {
@@ -651,6 +655,7 @@ function busted() {
 }
 function respawn() {
   if (ZG.on) zevEnd('dead');
+  P.board = P.alight = null;
   const w = G.over === 'wasted';
   G.over = null; document.getElementById('game').classList.remove('gray'); audioMuffle(false); HURT.dirs.length = 0; HURT.splats.length = 0;
   const fee = Math.min(G.money, w ? 100000 : 150000); G.money -= fee;
@@ -669,9 +674,10 @@ function respawn() {
 
 /* ---------------- spawning ---------------- */
 function anyVehicleNear(x, y, r) { for (const v of vehicles) if (dist2(x, y, v.x, v.y) < r * r) return true; return false; }
-function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.62 ? 'sedan' : t < 0.74 ? 'hatch' : t < 0.84 ? 'taxi' : t < 0.91 ? 'van' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
+// no vans in ordinary traffic: the 16-seat van belongs to the gangs and the army (in their colours)
+function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.65 ? 'sedan' : t < 0.8 ? 'hatch' : t < 0.91 ? 'taxi' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
 const onMainland = (x) => x < LAND.x1 + 250;
-function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.66 ? 'hatch' : t < 0.8 ? 'sedan' : t < 0.93 ? 'van' : t < 0.97 ? 'sport' : 'police'; }
+function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.7 ? 'hatch' : t < 0.93 ? 'sedan' : t < 0.97 ? 'sport' : 'police'; }
 // o (optional): { type, role, color } for a particular car, e.g. a gang's patrol car (6c-gangs.js)
 function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
@@ -1231,6 +1237,7 @@ function update(dt, rdt) {
   pedPanicCheck(dt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);
+  doorsUpdate(dt);
   vehiclesAfter(dt);
   if (playing) {
     updateWanted(dt); heliUpdate(dt); missionUpdate(dt);

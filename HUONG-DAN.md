@@ -33,7 +33,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay nòng súng sang trái / phải |
 | **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
-| **F** hoặc **ENTER** | Lên xe, xuống xe, cướp xe. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
+| **F** hoặc **ENTER** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
 
 Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ Ctrl mà bấm W thì trình duyệt sẽ đóng tab game.
 
@@ -475,13 +475,14 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 
 ## Đại chiến băng đảng
 
-- Bắt đầu: **P → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên xe van, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
+- Bắt đầu: **P → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
 - **Bãi tranh chấp**: bãi đất rào lưới thép trên đất liền, phía nam Trụ sở Công an, có 4 cổng. Bên trong có container, thùng hàng, rào bê tông, bao cát, xác xe cháy và thùng phuy để núp.
 - NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
 - Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
-- **Tiếp viện đông**: băng nào mất **8 người** (điện thoại yếu: 5) sẽ gọi tiếp viện: **14 người** nữa (máy yếu: 8) lái 2 xe van, 1 ô tô, 1 xe máy từ ngoài đường đất chạy vào cổng của băng rồi xuống xe đánh tiếp. Mỗi băng gọi tối đa **3 đợt**, hai đợt cách nhau ít nhất 12 giây. Băng đã còn dưới 10 người thì không gọi nữa mà bỏ chạy.
+- **Tiếp viện đông**: băng nào mất **8 người** (điện thoại yếu: 5) sẽ gọi tiếp viện: **16 người** nữa (máy yếu: 8) chật kín **1 xe van 16 chỗ** chạy từ ngoài đường đất chạy vào cổng của băng rồi xuống xe đánh tiếp. Mỗi băng gọi tối đa **3 đợt**, hai đợt cách nhau ít nhất 12 giây. Băng đã còn dưới 10 người thì không gọi nữa mà bỏ chạy.
 - **Anh gọi tiếp viện cho băng mình**: nếu anh đã vào một băng, bấm **L** (điện thoại: **P → SỰ KIỆN → GỌI TIẾP VIỆN CHO BĂNG ANH**) để gọi thêm người của băng anh lái xe tới. Mỗi lần **50.000₫**, tối đa **3 lần** mỗi trận, hai lần cách nhau 20 giây, và chỉ gọi được khi băng anh đã tới bãi và còn đang đánh. Số lần này tính riêng, không trừ vào 3 đợt băng tự gọi.
 - **Xem tiếp viện trên bản đồ (M)**: xe tiếp viện là **chấm đỏ** nhấp nháy có vòng tỏa ra (tiếp viện của băng anh màu **vàng**), kèm đường nét đứt tới cổng bãi. Rê chuột lên chấm để xem xe chở bao nhiêu người, còn cách bao xa. Bản đồ nhỏ cũng nháy đỏ. Dòng nhiệm vụ báo "TIẾP VIỆN ĐỊCH ĐANG TỚI" hoặc "TIẾP VIỆN CỦA BĂNG ANH ĐANG TỚI".
+- **Xe van 16 chỗ**: chỉ băng đảng (màu xe giống màu áo của băng) và quân đội (màu xanh lính) mới có, ngoài đường không còn xe van thường. Kính xe trong suốt nên **nhìn thấy người ngồi bên trong**. Tới nơi thì cửa lái và **cửa lùa** bên phải mở ra, từng người bước xuống lần lượt.
 - Nếu không gọi quân đội, băng cuối cùng còn trụ lại sẽ thắng, reo hò rồi lên xe về địa bàn.
 - Bấm **K** (điện thoại: **P → SỰ KIỆN → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
 - Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.

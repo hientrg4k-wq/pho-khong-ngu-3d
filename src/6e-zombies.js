@@ -19,6 +19,7 @@ function zevStart() {
   if (G.mission) endMission(false, '', 0, true);
   if (BRAWL.on) endBrawl(false);
   if (P.jack) P.jack = null;
+  P.board = P.alight = null;
   startZombieNight();
   document.body.classList.add('zmode');
   updateZevLabel();

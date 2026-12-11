@@ -120,6 +120,7 @@ function hordeStart() {
   if (G.mission) endMission(false, '', 0, true);
   if (BRAWL.on) endBrawl(false);
   if (P.jack) P.jack = null;
+  P.board = P.alight = null;
   Object.assign(HORDE, { on: true, phase: 'warn', t: 0, total: hordeTotal(), spawned: 0, kills: 0, pk: 0, spawnT: 0, troopT: 4, gangT: 10, warnT: 6, endT: 0, troops: 0, cars: [], king: null, alive: 0 });
   setStars(0); clearCops();
   for (const c of GANG.crews) { c.hate = 0; c.clash = null; c.war = null; }
@@ -213,7 +214,7 @@ function hordeTroops() {
 }
 function hordeUnload(v) {
   for (let k = 0; k < v.troop; k++) {
-    const s = freeSpotNear(v.x, v.y, 14, 50, false) || { x: v.x, y: v.y };
+    const s = troopSpot(v, k);
     const e = spawnSoldier(s.x, s.y, { escort: true, state: 'escort', hordeDef: true, weapon: pick(v.army ? ['rifle', 'rifle', 'smg', 'shotgun'] : ['pistol', 'smg', 'shotgun']), hp: 260, max: 260 });
     if (!v.army) { e.look = copLook(); e.cop = true; }
     e.a = Math.atan2(P.y - s.y, P.x - s.x);

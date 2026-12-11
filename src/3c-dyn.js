@@ -329,30 +329,81 @@ function buildCar(C, d, kind) {
   return { P, T, LF, LR, roof: gy + 0.55 };
 }
 // 16-seat minibus: short bonnet, raked windscreen, a row of side windows, sliding door on the right
+/* 16-seat van (only the gangs and the army drive these, painted in their colours): a hollow cabin
+   behind see-through glass (G, drawn blended after the solid things) with 16 seats in VAN_SEATS
+   (row 1: driver on the left + 2; three rows of 3; a back bench of 4), so the people riding in it
+   show through the windows. Sliding door on the right (VAN_DOOR), hinged front doors. */
+const VAN_SEATS = (() => {
+  const hl = VDEF.van.L / 2, out = [];
+  for (const z of [-6.8, 0, 6.8]) out.push([hl - 18, z]);
+  for (const x of [hl - 26.5, hl - 35, hl - 43.5]) for (const z of [-7, 0, 7]) out.push([x, z]);
+  for (const z of [-8.4, -2.8, 2.8, 8.4]) out.push([hl - 52, z]);
+  return out;
+})();
+// a 2D outline (x, y; counter-clockwise) pushed out between z0 and z1
+function prismZ(g, pts, z0, z1, col) {
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, a = pts[i], b = pts[j], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1;
+    g.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], [ey / l, -ex / l, 0], col);
+  }
+  for (let i = 1; i < n - 1; i++) {
+    g.tri([pts[0][0], pts[0][1], z1], [pts[i][0], pts[i][1], z1], [pts[i + 1][0], pts[i + 1][1], z1], col, [0, 0, 1]);
+    g.tri([pts[0][0], pts[0][1], z0], [pts[i][0], pts[i][1], z0], [pts[i + 1][0], pts[i + 1][1], z0], col, [0, 0, -1]);
+  }
+}
 function buildMinibus(C, d) {
-  const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dark = [0.08, 0.08, 0.09];
-  extT(P, [[-hl, 3], [hl, 3], [hl + 0.3, 6.5], [hl - 1.5, 10.5], [hl - 6, 12.6], [hl - 12, 22.8], [-hl + 1, 23.2], [-hl - 0.3, 21.5]], hw, W1);
-  // windscreen on the raked face
-  const nx = 10.2 / Math.hypot(10.2, 6), ny = 6 / Math.hypot(10.2, 6), o = 0.07;
-  T.quad([hl - 6.3 + nx * o, 13.0 + ny * o, -hw + 1.4], [hl - 6.3 + nx * o, 13.0 + ny * o, hw - 1.4], [hl - 11.5 + nx * o, 21.9 + ny * o, hw - 1.6], [hl - 11.5 + nx * o, 21.9 + ny * o, -hw + 1.6], [nx, ny, 0], C.glass);
+  const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), G = new Geo(), dark = [0.08, 0.08, 0.09];
+  const BELT = 13.2, WIN0 = 14.2, WIN1 = 20.8, ROOF = 21.9, th = 0.7, lining = [0.3, 0.31, 0.33], seat = [0.15, 0.16, 0.19], floor = [0.2, 0.2, 0.22];
+  // engine bay and dashboard (solid), then thin walls round the cabin so it is hollow inside
+  extT(P, [[hl - 14, 3], [hl, 3], [hl + 0.3, 6.5], [hl - 1.5, 10.5], [hl - 6, 12.6], [hl - 6.6, BELT], [hl - 14, BELT]], hw, W1);
+  T.box(hl - 14, BELT, -hw + th, hl - 6.9, BELT + 0.35, hw - th, dark);
   for (const s of [-1, 1]) {
-    const z = s * (hw + 0.06), n = [0, 0, s];
-    T.quad([hl - 12.5, 13.4, z], [hl - 7.2, 13.4, z], [hl - 11.6, 21, z], [hl - 12.5, 21, z], n, C.glass);   // driver / passenger door window
-    for (let x = -hl + 3; x + 6 < hl - 14; x += 8.2) T.quad([x, 14.2, z], [x + 7, 14.2, z], [x + 7, 20.8, z], [x, 20.8, z], n, C.glass);
+    const zo = s * hw, zi = s * (hw - th), z0 = Math.min(zo, zi), z1 = Math.max(zo, zi);
+    prismZ(P, [[-hl, 3], [hl - 14, 3], [hl - 14, BELT], [-hl - 0.3, BELT]], z0, z1, W1);
+    sideBox(T, s, -hl + 0.6, 5.2, hl - 14, BELT - 0.2, hw - th - 0.1, hw - th, lining);       // inner lining
+    // window frame: sill, header, pillars between the windows, the B pillar and the raked A pillar
+    sideBox(P, s, -hl - 0.3, BELT, hl - 13.4, WIN0, hw - th, hw, W1);
+    sideBox(P, s, -hl - 0.3, WIN1, hl - 12.4, ROOF, hw - th, hw, W1);
+    for (const [x0, x1] of [[-hl - 0.3, -26], [-19, -17.8], [-10.8, -9.6], [-2.6, -1.4], [5.6, 6.8], [13.8, hl - 12.5]]) sideBox(P, s, x0, WIN0, x1, WIN1, hw - th, hw, W1);
+    prismZ(P, [[hl - 6.9, BELT], [hl - 5.9, BELT], [hl - 11.3, ROOF], [hl - 12.4, ROOF]], z0, z1, W1);
+    // glass: side windows, the front door window
+    const zg = s * (hw - 0.25), n = [0, 0, s];
+    for (const [x0, x1] of [[-26, -19], [-17.8, -10.8], [-9.6, -2.6], [-1.4, 5.6], [6.8, 13.8]]) G.quad([x0, WIN0, zg], [x1, WIN0, zg], [x1, WIN1, zg], [x0, WIN1, zg], n, C.glass);
+    G.quad([hl - 12.5, BELT + 0.2, zg], [hl - 7.1, BELT + 0.2, zg], [hl - 11.6, 21.2, zg], [hl - 12.5, 21.2, zg], n, C.glass);
+    // wheel wells inside, trim strip, mirror, lights
+    for (const x of [hl - 11, -hl + 11]) sideBox(T, s, x - 4.6, 5.2, x + 4.6, 8, hw - 4.4, hw - th, dark);
     sideBox(T, s, -hl + 2, 3.4, hl - 2, 4.6, hw - 0.1, hw + 0.12, dark);
-    sideBox(T, s, hl - 13.4, 8, hl - 13.1, 21, hw - 0.1, hw + 0.1, dark);
     sideBox(P, s, hl - 9, 13.5, hl - 8, 18, hw - 0.3, hw + 2.2, W1); sideBox(T, s, hl - 9.6, 13.2, hl - 8.4, 17.4, hw + 2.2, hw + 2.6, dark);
     sideBox(LF, s, hl - 1.2, 7.2, hl + 0.36, 9.2, hw - 5, hw - 1.2, [1, 0.97, 0.88]);
     sideBox(LR, s, -hl - 0.36, 7, -hl + 0.2, 14, hw - 2.2, hw - 0.6, [0.92, 0.12, 0.14]);
   }
-  // sliding door seams on the right side
-  for (const x of [hl - 22, hl - 13.6]) sideBox(T, 1, x - 0.12, 4.8, x + 0.12, 21.5, hw - 0.1, hw + 0.1, dark);
-  sideBox(T, 1, hl - 21, 11, hl - 19, 11.6, hw, hw + 0.2, [0.7, 0.72, 0.75]);
-  T.quad([-hl - 0.06, 13.6, hw - 2], [-hl - 0.06, 13.6, -hw + 2], [-hl - 0.06, 20.6, -hw + 2], [-hl - 0.06, 20.6, hw - 2], [-1, 0, 0], C.glass);
+  // roof, back wall with its window, floor
+  extT(P, [[-hl - 0.3, ROOF - 0.4], [hl - 11.4, ROOF], [hl - 12, 22.8], [-hl + 1, 23.2]], hw, W1);
+  P.box(-hl - 0.3, 3, -hw, -hl + 0.6, BELT, hw, W1);
+  P.box(-hl - 0.3, BELT, -hw, -hl + 0.6, 13.6, hw, W1); P.box(-hl - 0.3, 20.6, -hw, -hl + 0.6, ROOF, hw, W1);
+  for (const s of [-1, 1]) sideBox(P, s, -hl - 0.3, 13.6, -hl + 0.6, 20.6, hw - 2, hw, W1);
+  G.quad([-hl - 0.1, 13.6, hw - 2], [-hl - 0.1, 13.6, -hw + 2], [-hl - 0.1, 20.6, -hw + 2], [-hl - 0.1, 20.6, hw - 2], [-1, 0, 0], C.glass);
+  T.box(-hl + 0.6, 3, -hw + th, hl - 14, 5.2, hw - th, floor);
+  T.box(-hl + 0.6, ROOF - 0.7, -hw + th, hl - 12, ROOF - 0.4, hw - th, [0.62, 0.62, 0.6]);   // headliner
+  // windscreen
+  const nx = 10.2 / Math.hypot(10.2, 6), ny = 6 / Math.hypot(10.2, 6), o = 0.07;
+  G.quad([hl - 6.3 + nx * o, 13.0 + ny * o, -hw + 1.0], [hl - 6.3 + nx * o, 13.0 + ny * o, hw - 1.0], [hl - 11.5 + nx * o, 21.9 + ny * o, hw - 1.2], [hl - 11.5 + nx * o, 21.9 + ny * o, -hw + 1.2], [nx, ny, 0], C.glass);
+  // 16 seats: cushion, back, headrest; the steering wheel in front of the driver
+  for (let k = 0; k < VAN_SEATS.length; k++) {
+    const [sx, sz] = VAN_SEATS[k], w = k >= 12 ? 2.6 : 2.9;
+    T.box(sx - 2.6, 5.2, sz - w, sx + 2.4, 8.2, sz + w, seat);
+    T.box(sx - 3.4, 8.2, sz - w, sx - 2.5, 15.2, sz + w, seat);
+    T.box(sx - 3.3, 15.2, sz - 1.4, sx - 2.6, 16.8, sz + 1.4, seat);
+  }
+  T.box(hl - 15.2, 11, -8.4, hl - 14.6, 13.6, -5.2, dark); T.box(hl - 15.6, 9, -7, hl - 14.8, 11.4, -6.6, dark);
+  // sliding door seams (VAN_DOOR) and handle, bumpers, grille, plates
+  for (const x of [6.2, 15.4]) sideBox(T, 1, x - 0.12, 4.8, x + 0.12, ROOF, hw - 0.1, hw + 0.1, dark);
+  sideBox(T, 1, 12.2, 11, 14.2, 11.6, hw, hw + 0.2, [0.7, 0.72, 0.75]);
   T.box(hl - 0.4, 2.4, -hw + 0.2, hl + 0.7, 5.6, hw - 0.2, C.trim); T.box(-hl - 0.7, 2.4, -hw + 0.2, -hl + 0.4, 5.6, hw - 0.2, C.trim);
   T.box(hl + 0.2, 6.4, -hw + 5.4, hl + 0.5, 9.4, hw - 5.4, dark); T.box(hl + 0.7, 3.4, -2.6, hl + 0.85, 4.8, 2.6, [0.95, 0.95, 0.9]); T.box(-hl - 0.85, 6, -2.6, -hl - 0.7, 7.4, 2.6, [0.95, 0.95, 0.9]);
   for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
-  return { P, T, LF, LR };
+  return { P, T, LF, LR, G };
 }
 // city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
 function buildBus(C, d) {
@@ -428,6 +479,45 @@ function crackGeo(src, glass) {
   for (const rr2 of [ext * 0.12, ext * 0.28]) { let prev = at(rr2, 0); for (let k = 1; k <= 14; k++) { const p = at(rr2 * (0.9 + rnd() * 0.2), k / 14 * TAU); if (rnd() < 0.75) seg(prev, p, 0.05); prev = p; } }
   return g;
 }
+/* ---------- doors that open (6m-doors.js decides when) ----------
+   Each door: a panel built round its hinge (front edge at the origin, reaching back along -x),
+   in paint (P) and glass/trim (T), and a dark box (hole) over the doorway shown while it is open.
+   kind 'hinge' swings out round the front edge; 'slide' (the van's right side) steps out and rolls
+   back along the body. Door index: 0 left front (the driver's), 1 right front, 2 the van's slider. */
+function doorModels(key, g, C) {
+  const mn = g.P.min, mx = g.P.max, L = mx[0] - mn[0], H = mx[1], hz = Math.max(-mn[2], mx[2]);
+  let specs;
+  if (key === 'van') {
+    const hl = VDEF.van.L / 2, hw = VDEF.van.W / 2;
+    specs = [{ kind: 'hinge', s: -1, x0: hl - 12.5, x1: hl - 6.9, y0: 4, belt: 13.2, y1: 21.2, hz: hw },
+      { kind: 'hinge', s: 1, x0: hl - 12.5, x1: hl - 6.9, y0: 4, belt: 13.2, y1: 21.2, hz: hw },
+      { kind: 'slide', s: 1, x0: 6.2, x1: 15.4, y0: 3.4, belt: 13.2, y1: 21.6, hz: hw }];
+  } else {
+    const x1 = mn[0] + L * 0.66, x0 = mn[0] + L * 0.4, y0 = 2.6, belt = H * 0.6;
+    // the body's real side and roof over the door (mirrors and roof racks would push a bounding box out)
+    let side = 0, top = 0;
+    const A = g.P.P;
+    for (let k = 0; k < g.P.vc; k++) {
+      const x = A[k * 3], y = A[k * 3 + 1], z = Math.abs(A[k * 3 + 2]);
+      if (x < x0 || x > x1) continue;
+      if (y > y0 + 1 && y < belt - 0.5 && z > side) side = z;
+      if (y > top && z < 4) top = y;
+    }
+    if (!side) side = hz - 0.4;
+    const y1 = Math.min(H * 0.9, (top || H) - 1.2);
+    specs = [-1, 1].map(s => ({ kind: 'hinge', s, x0, x1, y0, belt, y1, hz: side - 0.1 }));
+  }
+  const dark = [0.04, 0.04, 0.05];
+  return specs.map(d => {
+    const len = d.x1 - d.x0, P = new Geo(), T = new Geo(), Hh = new Geo();
+    P.box(-len, d.y0, -0.25, 0, d.belt, 0.25, W1);
+    P.box(-len, d.y1 - 0.5, -0.2, 0, d.y1, 0.2, W1); P.box(-len, d.belt, -0.2, -len + 0.6, d.y1, 0.2, W1);
+    T.box(-len + 0.6, d.belt, -0.08, -0.2, d.y1 - 0.5, 0.08, C.glass);
+    T.box(-len * 0.75, d.belt - 1.6, -0.4, -len * 0.75 + 1.4, d.belt - 1.1, 0.4, [0.7, 0.72, 0.75]);
+    const zs = zr(d.s, d.hz - 1.6, d.hz + 0.3); Hh.box(d.x0, d.y0 + 0.3, zs[0], d.x1, d.y1 - 0.3, zs[1], dark);
+    return Object.assign(d, { len, P: glInst(P, 40), T: glInst(T, 40), hole: glInst(Hh, 40) });
+  });
+}
 function buildVehicleModels() {
   const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
   const C = { glass, tire, hub, trim };
@@ -435,7 +525,9 @@ function buildVehicleModels() {
     WHL = []; const g = build(), wl = WHL; WHL = null;
     const m = VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) };
     if (wl.length) { const W = new Geo(); if (g.wheel) g.wheel(W); else wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
-    if (!key.startsWith('moto')) { m.dz = [0, 1, 2, 3].map(z => glInst(crumpleGeo(g.P, z, 31 + z), 40)); m.crack = glInst(crackGeo(g.T, glass), 40); }
+    if (!key.startsWith('moto')) { m.dz = [0, 1, 2, 3].map(z => glInst(crumpleGeo(g.P, z, 31 + z), 40)); m.crack = glInst(crackGeo(g.G || g.T, glass), 40); }
+    if (g.G) m.glass = glInst(g.G, 40);
+    if (!key.startsWith('moto') && key !== 'bus') m.doors = doorModels(key, g, C);
   };
   const B = vehicleBuilders(C);
   for (const k in B) add(k, B[k]);
@@ -667,7 +759,7 @@ function buildPeopleModels() {
   blob(hairXL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 4, W, -0.6, 0.35, Math.PI * 0.4, Math.PI * 1.6);
   loft(hairXL, [[-3.4, 0.3, 0.9, -0.9], [-1.6, 0.42, 1.0, -0.82], [0.0, 0.5, 1.0, -0.72], [1.0, 0.55, 0.98, -0.6], [1.9, 0.55, 0.94, -0.45]], 12, W, true, false);
   for (const z of [-0.86, 0.86]) loft(hairXL, [[-1.6, 0.22, 0.2, 0.25, z * 1.05], [0.2, 0.26, 0.2, 0.3, z], [1.7, 0.3, 0.2, 0.2, z * 0.95]], 8, W, true, false);   // locks in front of the shoulders
-  const N = 260;
+  const N = 360;
   PM.thighW = glInst(thighW, N); PM.thighC = glInst(thighC, N); PM.shinW = glInst(shinW, N); PM.shorts = glInst(shorts, 80); PM.sock = glInst(sock, 80);
   PM.boot = glInst(boot, 80); PM.heelS = glInst(heelS, 80); PM.skirt = glInst(skirt, 60); PM.dressSk = glInst(dressSk, 60);
   PM.torsoF = glInst(torsoF, N); PM.hipsF = glInst(hipsF, N); PM.crop = glInst(crop, 120); PM.hood = glInst(hood, 80); PM.jacket = glInst(jacket, 80); PM.teeF = glInst(teeF, 80);
@@ -986,10 +1078,51 @@ function carWheels(v, M, lift, roll) {
     m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm * rim[0], tm * rim[1], tm * rim[2], 0);
   }
 }
+/* ---------- open doors and the people inside a van ---------- */
+const _Db = new Float32Array(12), _Dl = new Float32Array(12), _Do = new Float32Array(12);
+function drawDoors3(v, M, lift, roll, col) {
+  m34(_Db, v.x, lift, v.y, v.a, v._pitch, roll, 1);
+  for (let i = 0; i < M.doors.length; i++) {
+    const d = M.doors[i], o = v.dr.o[i] || 0; if (o < 0.01) continue;
+    const e = o * o * (3 - 2 * o);
+    instPushM(d.hole, _Db, 1, 1, 1, 0);
+    if (d.kind === 'slide') m34(_Dl, d.x1 - d.len * 0.97 * Math.max(0, (e - 0.25) / 0.75), 0, d.s * (d.hz + 0.9 * Math.min(1, e * 4)), 0, 0, 0, 1);
+    else m34(_Dl, d.x1, 0, d.s * (d.hz - 0.25), -d.s * 1.15 * e, 0, 0, 1);
+    m34mul(_Do, _Db, _Dl);
+    instPushM(d.P, _Do, col[0], col[1], col[2], 0); instPushM(d.T, _Do, 1, 1, 1, 0);
+  }
+}
+// who sits where: the driver, then the gang riders / the player's mates / the soldiers carried
+const VAN_DRV = { shirt: '#3d4a5c', pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
+function vanRiders(v) {
+  const out = [];
+  if (v.driver === 'player') out.push({ look: P.look, o: { fp: fpView(), cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
+  if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
+  for (const m of mates) if (m.inCar === v) out.push({ look: m.look, o: m.mil ? { helmet: '#4f5d35' } : m.capCol ? { cap: true, capCol: m.capCol } : {} });
+  if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
+  const troop = v.troop || 0;
+  if (troop > 0) {
+    if (v.driver === 'ai' && !out.length) out.push({ look: v.army ? SOLDIER_SEAT[0] : VAN_DRV, o: v.army ? { helmet: '#4f5d35' } : {} });
+    for (let k = 0; k < troop && out.length < VAN_SEATS.length; k++) out.push({ look: v.army ? SOLDIER_SEAT[k % SOLDIER_SEAT.length] : VAN_DRV, o: v.army ? { helmet: '#4f5d35' } : {} });
+  }
+  if (v.driver === 'ai' && !out.length) out.push({ look: VAN_DRV, o: {} });
+  return out;
+}
+const SOLDIER_SEAT = ['#4b5a32', '#56653a', '#4f5d35'].map((c, k) => ({ shirt: c, pants: '#3a4428', skin: ['#d9a77f', '#c68e62', '#e2b48c'][k], hair: '#111' }));
+function drawVanRiders3(v, lift, roll) {
+  if (dist(v.x, v.y, cam.x, cam.y) > 700) return;
+  const list = vanRiders(v); if (!list.length) return;
+  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  for (let k = 0; k < list.length && k < VAN_SEATS.length; k++) {
+    const [sx, sz] = VAN_SEATS[k], r = list[k];
+    if (r.o.fp) continue;
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, k === 0 ? 'ride' : 'pass', 0, false, Object.assign({ y: lift - 0.3, roll }, r.o));
+  }
+}
 /* ---------- per-frame gathering ---------- */
 function drawWorldDynamic() {
   const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
-  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; if (m.dz) { for (const q of m.dz) q.count = 0; m.crack.count = 0; } } else if (m.count !== undefined) m.count = 0; }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; if (m.glass) m.glass.count = 0; if (m.doors) for (const d of m.doors) d.P.count = d.T.count = d.hole.count = 0; if (m.dz) { for (const q of m.dz) q.count = 0; m.crack.count = 0; } } else if (m.count !== undefined) m.count = 0; }
   for (const k in PM) { if (PM[k].count !== undefined) PM[k].count = 0; }
   for (const k in PM.gun) PM.gun[k].count = 0;
   for (const k in PM.blade) PM.blade[k].count = 0;
@@ -1026,6 +1159,9 @@ function drawWorldDynamic() {
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
     if (M.wheel) carWheels(v, M, lift, roll);
+    if (M.glass) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
+    if (v.dr && M.doors) drawDoors3(v, M, lift, roll, v.wreck ? [0.17, 0.15, 0.14] : col);
+    if (M.glass && !v.wreck) drawVanRiders3(v, lift, roll);
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {

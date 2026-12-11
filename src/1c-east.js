@@ -77,7 +77,7 @@ function genPort(r) {
     for (const lx of [b.x0, b.x1]) for (const ly of [b.y0, b.y1]) addCirc(lx, ly, 5, 'post');
   }
   for (const [x, y] of [[I.x0 + 10, I.y0 + 140], [I.x1 - 10, I.y0 + 140], [I.x0 + 10, I.y1 - 10], [I.x1 - 10, I.y1 - 10]]) lamps.push({ x, y, big: true });
-  for (let k = 0; k < 3; k++) spots.push({ x: cx + 60 + k * 40, y: I.y0 + 140, a: 0, type: 'van' });
+  for (let k = 0; k < 3; k++) spots.push({ x: cx + 60 + k * 40, y: I.y0 + 140, a: 0, type: 'hatch' });
 }
 
 withRng(6607, () => {

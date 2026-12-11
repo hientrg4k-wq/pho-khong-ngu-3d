@@ -404,7 +404,7 @@ function render() {
   drawLit(CH3.glob.land, DETO);
   drawLit(CH3.glob.water, { water: true });
   // moving things
-  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
+  for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
   for (const k in PM) { if (k === 'gun' || k === 'blade' || k === 'face') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
@@ -419,6 +419,14 @@ function render() {
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.depthMask(true); gl.enable(gl.CULL_FACE);
   useProg(P_LIT);
+  // see-through glass (the van): what is inside shows through, tinted
+  let anyGlass = false; for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
+  if (anyGlass) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.uniform1f(P_LIT.u.uAlpha, 0.34);
+    for (const k in VM) if (VM[k].glass) drawInst(VM[k].glass, { gloss: 0.6 });
+    gl.uniform1f(P_LIT.u.uAlpha, 0); gl.depthMask(true); gl.disable(gl.BLEND);
+  }
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }

@@ -99,7 +99,50 @@ const { openGame, checker } = require('./lib');
     return { pst: p && p.state, started, midCar: !!mid.car, midPed: mid.ped, inCar: P.car === v, pedDown: !!p && p.state === 'down', pedOut: !!p && dist(p.x, p.y, v.x, v.y) > v.d.W / 2 + 4, stars: G.stars >= 0, jack: P.jack };
   });
   c.check('cướp xe: có cảnh lôi tài xế ra, quăng xuống đường rồi mới lên xe', j.started && !j.midCar && j.midPed === 'jacked' && j.inCar && j.pedDown && j.pedOut && !j.jack, j);
-  c.check('WebGL không lỗi', r.gl1 === 0 && r.gl2 === 0 && r.gl3 === 0, [r.gl1, r.gl2, r.gl3]);
+  // the 16-seat van (gangs and the army only), car doors, stepping in and out
+  const d = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    if (P.car) exitCar(true);
+    for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
+    peds.length = 0; setStars(0); P.downT = 0;
+    res.seats = VAN_SEATS.length === 16 && SEATS.van === 16;
+    res.model = !!(VM.van.glass && VM.van.doors && VM.van.doors.length === 3 && VM.sedan.doors && VM.sedan.doors.length === 2 && !VM.moto.doors && !VM.bus.doors);
+    let vans = 0; for (let k = 0; k < 400; k++) { if (randTrafficType() === 'van') vans++; if (landTrafficType && landTrafficType() === 'van') vans++; }
+    res.noTrafficVan = vans === 0;
+    // the player walks to an empty car: the door opens, they step in, then the door shuts
+    const n = nodes[Math.floor(14 * 14 / 2) - 30];
+    const v = makeVehicle('sedan', n.x + 60, n.y + LANE, 0, { driver: null, role: 'parked' });
+    v.vx = v.vy = 0; P.x = v.x - 10; P.y = v.y - 34; P.vx = P.vy = 0;
+    tryAction();
+    res.board = !!P.board && !P.car;
+    let open = 0; for (let k = 0; k < 90 && !P.car; k++) { step(1); open = Math.max(open, v.dr ? v.dr.o[0] : 0); }
+    res.doorOpened = open > 0.9; res.inCar = P.car === v && !P.board;
+    step(80); res.shut = !v.dr || v.dr.o[0] === 0;
+    exitCar(false);
+    res.alight = !!P.alight; step(5); res.alightDoor = v.dr && v.dr.o[0] > 0.2;
+    step(60); res.out = !P.car && !P.alight && dist(P.x, P.y, v.x, v.y) > v.d.W / 2;
+    // a gang van: 16 riders inside, they step out one by one
+    const def = GANG_DEFS[1], van = makeVehicle('van', n.x + 60, n.y - 200, 0, { driver: 'ai', role: 'gangcar', color: def.shirt });
+    van.vx = van.vy = 0; van.riders = [];
+    const list = [];
+    for (let k = 0; k < 16; k++) { const e = makeAlly('gang', van.x, van.y, gangLook(def), { state: 'hang' }); e.inCar = van; van.riders.push(e); list.push(e); }
+    res.vanShows = vanRiders(van).length === 16;
+    let placed = 0;
+    carUnload(van, list, e => { e.inCar = null; placed++; });
+    step(20);
+    res.unloadMid = placed > 0 && placed < 16 && van.dr && van.dr.o[2] > 0.5;
+    step(200);
+    res.unloadAll = placed === 16 && !van.unq;
+    R3.frame++; render(); res.gl = gl.getError();
+    return res;
+  });
+  c.check('xe van 16 chỗ (16 ghế), có kính trong và cửa; ô tô có cửa, xe máy/buýt không', d.seats && d.model, d);
+  c.check('xe chạy ngoài đường không còn xe van (chỉ băng đảng, quân đội)', d.noTrafficVan, d);
+  c.check('lên xe: đi tới cửa, cửa mở, bước vào rồi cửa đóng', d.board && d.doorOpened && d.inCar && d.shut, d);
+  c.check('xuống xe: cửa mở, bước ra ngoài', d.alight && d.alightDoor && d.out, d);
+  c.check('xe van băng chở 16 người, thấy hết trong xe, xuống lần lượt qua cửa lùa', d.vanShows && d.unloadMid && d.unloadAll, d);
+  c.check('WebGL không lỗi', r.gl1 === 0 && r.gl2 === 0 && r.gl3 === 0 && d.gl === 0, [r.gl1, r.gl2, r.gl3, d.gl]);
   c.done(g.errors);
   await g.browser.close();
 })();

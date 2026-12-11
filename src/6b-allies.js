@@ -455,7 +455,7 @@ function matesCar(dt) {
     const d = dist(m.x, m.y, v.x, v.y);
     // close enough and the car is not racing away: climb in; left far behind out of sight: catch up
     if (used < carSeats(v) && ((d < v.d.L / 2 + 22 && v.speed < 60) || (d > 700 && !inView(m.x, m.y, 30)))) {
-      m.inCar = v; used++; m.hold = null; m.boardV = null; say(m, 'car', true);
+      m.inCar = v; used++; m.hold = null; m.boardV = null; say(m, 'car', true); carDoor(v, used % 2 ? 1 : 0, 0.7);
       // on the back of the player's bike: there for all to see
       if (v.type === 'moto') v.passenger = { shirt: m.look.shirt, helmet: m.capCol || '#e8e4da', mate: m };
       continue;
@@ -552,7 +552,7 @@ function allyStep(e, dt) {
       // walk to the team's car and get in
       const v = e.boardV;
       if (!v || v.dead || vehicles.indexOf(v) < 0 || v.driver === 'player') { e.boardV = null; e.thinkT = 0; break; }
-      if (allyGoTo(e, v.x, v.y, dt, v.d.L / 2 + 12)) { e.inCar = v; e.boardV = null; e.x = v.x; e.y = v.y; e.vx = e.vy = 0; say(e, 'car', true); }
+      if (allyGoTo(e, v.x, v.y, dt, v.d.L / 2 + 12)) { carDoor(v, 1, 0.6); e.inCar = v; e.boardV = null; e.x = v.x; e.y = v.y; e.vx = e.vy = 0; say(e, 'car', true); }
       break;
     }
     case 'hold': if (!e.hold) { e.thinkT = 0; break; } if (allyGoTo(e, e.hold.x, e.hold.y, dt, 12)) e.a += wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - e.a) * Math.min(1, dt * 2); break;

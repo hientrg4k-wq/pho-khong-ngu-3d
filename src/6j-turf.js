@@ -104,10 +104,7 @@ function backupSpawn(kind, col, tx, ty) {
 }
 // everyone out round the car, into the fight; the car stays parked
 function backupUnload(v) {
-  for (const e of v.riders) {
-    const s = freeSpotNear(v.x, v.y, 12, 40, false) || { x: v.x, y: v.y };
-    e.inCar = null; e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.state = 'hang'; e.thinkT = rr(0, 0.3); e.a = Math.atan2(P.y - s.y, P.x - s.x);
-  }
+  carUnload(v, v.riders.slice(), (e, s) => { e.inCar = null; e.x = s.x; e.y = s.y; e.vx = e.vy = 0; e.state = 'hang'; e.thinkT = rr(0, 0.3); e.a = Math.atan2(P.y - s.y, P.x - s.x); });
   if (v.riders.length) gsay(v.riders[0], v.backup.hate > 0 ? 'gangYou' : 'gangWar', true);
   v.backup.x = v.x; v.backup.y = v.y;
   v.riders.length = 0; v.passenger = null; v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.keep = false; v.sleep = false;

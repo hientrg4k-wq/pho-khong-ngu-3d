@@ -60,7 +60,7 @@ const { openGame, checker } = require('./lib');
       step(5);
       const vs = BRAWL.cars.filter(v => v.reinf && v.gangCar === R);
       const fresh = R.members.slice(m0);
-      res.reinf = { waves: (R.waves || 0) - w0, added: fresh.length, cars: vs.length, inCars: fresh.every(e => e.inCar), farFromCam: vs.every(v => !sphereVisible(v.x, 5, v.y, 20)), hp: fresh.every(e => e.max === BRAWL_HP) };
+      res.reinf = { waves: (R.waves || 0) - w0, added: fresh.length, cars: vs.length, vans: vs.every(v => v.type === 'van' && v.color === R.def.shirt && v.riders.length <= 16), inCars: fresh.every(e => e.inCar), farFromCam: vs.every(v => !sphereVisible(v.x, 5, v.y, 20)), hp: fresh.every(e => e.max === BRAWL_HP) };
       let t2 = 0; while (fresh.some(e => e.inCar) && t2 < 60 * 60) { step(60); t2 += 60; }
       res.reinf.out = fresh.filter(e => !e.inCar && !e.gone).length; res.reinf.secs = Math.round(t2 / 60);
       res.reinf.inArena = fresh.filter(e => !e.inCar && inArena(e.x, e.y, 60)).length;
@@ -79,7 +79,7 @@ const { openGame, checker } = require('./lib');
       updateBrawlLabel(); res.mine.btn = !$('pBrawlCall').hidden && !$('pBrawlCall').disabled;
       keyL();
       const mineCars = BRAWL.cars.filter(v => v.mine);
-      res.mine.called = mineCars.length >= 2 && mineCars.every(v => v.gangCar === M && v.reinf) && M.members.length - k0 >= 8;
+      res.mine.called = mineCars.length >= 1 && mineCars.every(v => v.gangCar === M && v.reinf) && M.members.length - k0 >= 8;
       res.mine.paid = G.money === 400000 - BRAWL_MY_COST;
       keyL(); res.mine.wait = BRAWL.myCalls === 1;          // too soon
       // the map: the reinforcements are red/gold dots with a label, drawn without errors
@@ -140,7 +140,7 @@ const { openGame, checker } = require('./lib');
   c.check('xe công an ra từ Trụ sở Công an, xe quân đội từ căn cứ', r.depots.police && r.depots.army && r.depots.mapMark, r.depots);
   c.check('xe chạy tới và thả lính, công an xuống', r.convoy.moved >= 3 && r.troops.soldiers >= 8 && r.troops.police >= 3, r.troops);
   c.check('lính và công an đánh băng đảng', r.riotFight);
-  c.check('băng mất 8 người thì gọi tiếp viện đông (14 người, nhiều xe, tới từ ngoài tầm nhìn)', r.reinf.waves === 1 && r.reinf.added >= 14 && r.reinf.cars >= 3 && r.reinf.inCars && r.reinf.hp, r.reinf);
+  c.check('băng mất 8 người thì gọi tiếp viện: 16 người trong 1 xe van 16 chỗ màu áo băng, tới từ ngoài tầm nhìn', r.reinf.waves === 1 && r.reinf.added >= 16 && r.reinf.cars === 1 && r.reinf.vans && r.reinf.inCars && r.reinf.hp, r.reinf);
   c.check('xe tiếp viện chạy tới bãi và thả người xuống', r.reinf.out >= 10 && r.reinf.inArena >= 8, r.reinf);
   c.check('tối đa 3 đợt tiếp viện mỗi băng', r.reinf.max === 3, r.reinf.max);
   c.check('chưa vào băng thì phím L không gọi được tiếp viện', r.mine.noGang, r.mine);
