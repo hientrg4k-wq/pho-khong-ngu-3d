@@ -48,7 +48,7 @@ function fpSeat(v) { const s = fpSeat0(v); if (P.pass && v === P.car && v.type !
 function fpSeat0(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
   if (t === 'moto') { const MR = motoRide(v); return [MR.x + 0.5 + MR.lean * 6, 17.6 + MR.y - MR.lean * 2, 0]; }
-  if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
+  if (t === 'van') return [hl - 16.5, 18.5, -hw * 0.38];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
   return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
@@ -425,7 +425,7 @@ function render() {
   let anyGlass = false; for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
   if (anyGlass) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    gl.uniform1f(P_LIT.u.uAlpha, 0.34);
+    gl.uniform1f(P_LIT.u.uAlpha, 0.44);
     for (const k in VM) if (VM[k].glass) drawInst(VM[k].glass, { gloss: 0.6 });
     gl.uniform1f(P_LIT.u.uAlpha, 0); gl.depthMask(true); gl.disable(gl.BLEND);
   }

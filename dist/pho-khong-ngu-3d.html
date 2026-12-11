@@ -1704,7 +1704,7 @@ function blastAt(x, y, v) {
 }
 /* ---------- rolling over ----------
    flip.r goes 0 → to (π: ends on the roof and is done for; 2π: a full roll back onto the wheels) */
-const FLIP_H = { sport: 12, van: 21 };
+const FLIP_H = { sport: 12, van: 26 };
 function flipCar(v, side, power) {
   if (v.flip || v.upside || v.ghost || v.type === 'moto' || v.type === 'bus' || v.wreck) return;
   v.flip = { r: 0, side, t: 0, dur: power > 1.6 ? 1.15 : 0.8, to: power > 1.6 ? TAU : Math.PI, done: false };
@@ -6112,7 +6112,6 @@ function buildCar(C, d, kind) {
   }
   return { P, T, LF, LR, roof: gy + 0.55 };
 }
-// 16-seat minibus: short bonnet, raked windscreen, a row of side windows, sliding door on the right
 /* 16-seat van (only the gangs and the army drive these, painted in their colours): a hollow cabin
    behind see-through glass (G, drawn blended after the solid things) with 16 seats in VAN_SEATS
    (row 1: driver on the left + 2; three rows of 3; a back bench of 4), so the people riding in it
@@ -6137,42 +6136,72 @@ function prismZ(g, pts, z0, z1, col) {
   }
 }
 function buildMinibus(C, d) {
+  // the shape of the high-roof 16-seat van in the user's photo (no maker's name or badge): a sloping
+  // nose with swept-back LED lamps and a black grille with two chrome bars, a big raked windscreen,
+  // a tall rounded roof, a blacked-out band of side windows, a black rubbing strip and bumpers, big
+  // mirrors, a step under the sliding door, twin rear doors and tall tail lamps
   const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), G = new Geo(), dark = [0.08, 0.08, 0.09];
-  const BELT = 13.2, WIN0 = 14.2, WIN1 = 20.8, ROOF = 21.9, th = 0.7, lining = [0.3, 0.31, 0.33], seat = [0.15, 0.16, 0.19], floor = [0.2, 0.2, 0.22];
-  // engine bay and dashboard (solid), then thin walls round the cabin so it is hollow inside
-  extT(P, [[hl - 14, 3], [hl, 3], [hl + 0.3, 6.5], [hl - 1.5, 10.5], [hl - 6, 12.6], [hl - 6.6, BELT], [hl - 14, BELT]], hw, W1);
-  T.box(hl - 14, BELT, -hw + th, hl - 6.9, BELT + 0.35, hw - th, dark);
+  const BELT = 13.4, WIN0 = 14.2, WIN1 = 22.6, TOP = 26.4, th = 0.7, lining = [0.3, 0.31, 0.33], seat = [0.15, 0.16, 0.19], floor = [0.2, 0.2, 0.22];
+  const chrome = [0.78, 0.8, 0.83], black = [0.05, 0.05, 0.06], FA = hl - 9, RA = -hl + 10.5, BP = 7.6, BQ = 9.0, NOSE = hl - 12;
+  const wsx = y => hl - 10.2 - (y - BELT) * 0.63;   // the windscreen / A pillar line
+  // nose: bonnet sloping up to the windscreen, a little narrower at the front
+  extT(P, [[NOSE, 3], [hl - 0.4, 3], [hl + 0.4, 5.4], [hl + 0.4, 7.4], [hl + 0.05, 10.2], [hl - 1.4, 11.1], [hl - 6, 12.6], [hl - 10.2, BELT], [NOSE, BELT]],
+    [hw, hw - 0.5, hw - 0.6, hw - 0.7, hw - 0.9, hw - 0.8, hw - 0.4, hw - 0.2, hw], W1);
+  T.box(hl - 14.6, BELT - 1, -hw + th, hl - 10.4, BELT + 0.7, hw - th, dark);              // dashboard
   for (const s of [-1, 1]) {
-    const zo = s * hw, zi = s * (hw - th), z0 = Math.min(zo, zi), z1 = Math.max(zo, zi);
-    prismZ(P, [[-hl, 3], [hl - 14, 3], [hl - 14, BELT], [-hl - 0.3, BELT]], z0, z1, W1);
-    sideBox(T, s, -hl + 0.6, 5.2, hl - 14, BELT - 0.2, hw - th - 0.1, hw - th, lining);       // inner lining
-    // window frame: sill, header, pillars between the windows, the B pillar and the raked A pillar
-    sideBox(P, s, -hl - 0.3, BELT, hl - 13.4, WIN0, hw - th, hw, W1);
-    sideBox(P, s, -hl - 0.3, WIN1, hl - 12.4, ROOF, hw - th, hw, W1);
-    for (const [x0, x1] of [[-hl - 0.3, -26], [-19, -17.8], [-10.8, -9.6], [-2.6, -1.4], [5.6, 6.8], [13.8, hl - 12.5]]) sideBox(P, s, x0, WIN0, x1, WIN1, hw - th, hw, W1);
-    prismZ(P, [[hl - 6.9, BELT], [hl - 5.9, BELT], [hl - 11.3, ROOF], [hl - 12.4, ROOF]], z0, z1, W1);
-    // glass: side windows, the front door window
-    const zg = s * (hw - 0.25), n = [0, 0, s];
-    for (const [x0, x1] of [[-26, -19], [-17.8, -10.8], [-9.6, -2.6], [-1.4, 5.6], [6.8, 13.8]]) G.quad([x0, WIN0, zg], [x1, WIN0, zg], [x1, WIN1, zg], [x0, WIN1, zg], n, C.glass);
-    G.quad([hl - 12.5, BELT + 0.2, zg], [hl - 7.1, BELT + 0.2, zg], [hl - 11.6, 21.2, zg], [hl - 12.5, 21.2, zg], n, C.glass);
-    // wheel wells inside, trim strip, mirror, lights
-    for (const x of [hl - 11, -hl + 11]) sideBox(T, s, x - 4.6, 5.2, x + 4.6, 8, hw - 4.4, hw - th, dark);
-    sideBox(T, s, -hl + 2, 3.4, hl - 2, 4.6, hw - 0.1, hw + 0.12, dark);
-    sideBox(P, s, hl - 9, 13.5, hl - 8, 18, hw - 0.3, hw + 2.2, W1); sideBox(T, s, hl - 9.6, 13.2, hl - 8.4, 17.4, hw + 2.2, hw + 2.6, dark);
-    sideBox(LF, s, hl - 1.2, 7.2, hl + 0.36, 9.2, hw - 5, hw - 1.2, [1, 0.97, 0.88]);
-    sideBox(LR, s, -hl - 0.36, 7, -hl + 0.2, 14, hw - 2.2, hw - 0.6, [0.92, 0.12, 0.14]);
+    const zo = s * hw, zi = s * (hw - th), z0 = Math.min(zo, zi), z1 = Math.max(zo, zi), zg = s * (hw - 0.25), n = [0, 0, s];
+    // thin walls round the cabin (hollow, so the riders show through the glass)
+    prismZ(P, [[-hl, 3], [NOSE, 3], [NOSE, BELT], [-hl, BELT]], z0, z1, W1);
+    sideBox(P, s, -hl, BELT, BQ, WIN0, hw - th, hw, W1);                                      // body colour under the windows
+    sideBox(T, s, -hl + 0.6, 5.2, NOSE, BELT - 0.2, hw - th - 0.1, hw - th, lining);         // inner lining
+    // the window band is blacked out: dark pillars between the panes, the B pillar, the A pillar
+    for (const [x0, x1] of [[-hl - 0.2, -hl + 1.6], [-16.2, -15.2], [-4.4, -3.4], [BP, BQ]]) sideBox(T, s, x0, x0 === BP ? BELT : WIN0, x1, WIN1, hw - th, hw + 0.02, black);
+    prismZ(T, [[hl - 10.5, BELT], [hl - 9.6, BELT], [wsx(24.2) + 0.7, 24.2], [wsx(24.2) - 0.2, 24.2]], z0, z1 + (s > 0 ? 0.02 : 0), black);
+    sideBox(T, s, BQ, WIN1 - 0.3, wsx(WIN1) + 0.3, 23.6, hw - th, hw + 0.02, black);
+    // glass: three side panes, the front door window (its front edge follows the A pillar)
+    for (const [x0, x1] of [[-hl + 1.6, -16.2], [-15.2, -4.4], [-3.4, BP]]) G.quad([x0, WIN0, zg], [x1, WIN0, zg], [x1, WIN1, zg], [x0, WIN1, zg], n, C.glass);
+    G.quad([BQ, BELT + 0.2, zg], [hl - 10.7, BELT + 0.2, zg], [wsx(WIN1 - 0.2) - 0.3, WIN1 - 0.2, zg], [BQ, WIN1 - 0.2, zg], n, C.glass);
+    // black rubbing strip and sills, wheel arches with black flares, wells inside the cabin
+    sideBox(T, s, -hl + 0.8, 5.6, hl - 3.2, 7.4, hw - 0.1, hw + 0.24, black);
+    sideBox(T, s, -hl + 0.8, 3, hl - 3.2, 3.9, hw - 0.1, hw + 0.16, black);
+    sideBox(T, s, RA - 4.6, 5.2, RA + 4.6, 8, hw - 4.4, hw - th, dark);
+    // mirrors on arms, door handles
+    sideBox(T, s, hl - 12.2, 15.6, hl - 11.2, 16.2, hw - 0.4, hw + 1.6, black);
+    sideBox(T, s, hl - 12.6, 14.6, hl - 11.4, 20.4, hw + 1.4, hw + 2.6, black);
+    sideBox(T, s, hl - 14.2, 11.4, hl - 12.6, 11.9, hw, hw + 0.2, black);
+    // lamps: LED headlamps swept back along the bonnet edge with a light strip, fog lamps, tall tail lamps
+    sideBox(LF, s, hl - 1.6, 8.6, hl + 0.28, 10.2, hw - 5.4, hw - 1.1, [1, 0.97, 0.88]);
+    sideBox(LF, s, hl - 4.2, 10.6, hl - 1.2, 11.3, hw - 2.2, hw - 0.9, [1, 0.97, 0.88]);
+    sideBox(LF, s, hl + 0.2, 8.4, hl + 0.36, 8.8, hw - 5.2, hw - 1.4, [0.95, 0.98, 1]);
+    sideBox(LF, s, hl + 0.7, 3.9, hl + 0.95, 4.7, hw - 3.8, hw - 1.6, [1, 0.97, 0.88]);
+    sideBox(LR, s, -hl - 0.45, 9.5, -hl + 0.2, 20, hw - 1.7, hw - 0.1, [0.92, 0.12, 0.14]);
+    sideBox(T, s, -hl - 0.5, 9.5, -hl + 0.2, 10.6, hw - 1.7, hw - 0.1, [0.95, 0.6, 0.2]);
   }
-  // roof, back wall with its window, floor
-  extT(P, [[-hl - 0.3, ROOF - 0.4], [hl - 11.4, ROOF], [hl - 12, 22.8], [-hl + 1, 23.2]], hw, W1);
-  P.box(-hl - 0.3, 3, -hw, -hl + 0.6, BELT, hw, W1);
-  P.box(-hl - 0.3, BELT, -hw, -hl + 0.6, 13.6, hw, W1); P.box(-hl - 0.3, 20.6, -hw, -hl + 0.6, ROOF, hw, W1);
-  for (const s of [-1, 1]) sideBox(P, s, -hl - 0.3, 13.6, -hl + 0.6, 20.6, hw - 2, hw, W1);
-  G.quad([-hl - 0.1, 13.6, hw - 2], [-hl - 0.1, 13.6, -hw + 2], [-hl - 0.1, 20.6, -hw + 2], [-hl - 0.1, 20.6, hw - 2], [-1, 0, 0], C.glass);
-  T.box(-hl + 0.6, 3, -hw + th, hl - 14, 5.2, hw - th, floor);
-  T.box(-hl + 0.6, ROOF - 0.7, -hw + th, hl - 12, ROOF - 0.4, hw - th, [0.62, 0.62, 0.6]);   // headliner
+  // the tall roof with rounded edges, dipping toward the top of the windscreen
+  bodyLoft(P, [[-hl - 0.1, WIN1, TOP - 0.8, hw, 1.8, 0.04, 0], [-hl + 1.4, WIN1, TOP, hw, 2.4, 0.05, 0], [hl - 20, WIN1, TOP, hw, 2.4, 0.05, 0],
+    [hl - 18, 23.0, TOP - 0.6, hw - 0.2, 2.0, 0.05, 0], [hl - 16.8, 23.6, 24.9, hw - 0.4, 0.8, 0.05, 0]], W1);
+  T.box(-hl + 0.6, WIN1 - 0.4, -hw + th, hl - 16, WIN1, hw - th, [0.62, 0.62, 0.6]);      // headliner
+  // back: twin doors with two windows, a centre seam, the bumper and the plate
+  P.box(-hl - 0.3, 3, -hw, -hl + 0.6, WIN0, hw, W1);
+  for (const s of [-1, 1]) sideBox(P, s, -hl - 0.3, WIN0, -hl + 0.6, WIN1, hw - 1.8, hw, W1);
+  P.box(-hl - 0.3, WIN0 - 0.2, -0.5, -hl + 0.6, WIN1, 0.5, W1);
+  for (const s of [-1, 1]) { const z = zr(s, 0.5, hw - 1.8); G.quad([-hl - 0.1, WIN0, s > 0 ? z[1] : z[0]], [-hl - 0.1, WIN0, s > 0 ? z[0] : z[1]], [-hl - 0.1, WIN1 - 0.4, s > 0 ? z[0] : z[1]], [-hl - 0.1, WIN1 - 0.4, s > 0 ? z[1] : z[0]], [-1, 0, 0], C.glass); }
+  T.box(-hl - 0.42, 3.4, -0.08, -hl - 0.28, WIN1, 0.08, black);
+  T.box(-hl - 0.45, 11.2, 1.2, -hl - 0.3, 11.8, 3.2, chrome);
+  T.box(-hl - 1, 2.2, -hw + 0.3, -hl + 0.4, 5.4, hw - 0.3, black);
+  T.box(-hl - 0.85, 6.4, -2.6, -hl - 0.7, 7.8, 2.6, [0.95, 0.95, 0.9]);
+  T.box(-hl + 0.6, 3, -hw + th, NOSE, 5.2, hw - th, floor);
   // windscreen
-  const nx = 10.2 / Math.hypot(10.2, 6), ny = 6 / Math.hypot(10.2, 6), o = 0.07;
-  G.quad([hl - 6.3 + nx * o, 13.0 + ny * o, -hw + 1.0], [hl - 6.3 + nx * o, 13.0 + ny * o, hw - 1.0], [hl - 11.5 + nx * o, 21.9 + ny * o, hw - 1.2], [hl - 11.5 + nx * o, 21.9 + ny * o, -hw + 1.2], [nx, ny, 0], C.glass);
+  const nl = Math.hypot(10.8, 6.8), nx = 10.8 / nl, ny = 6.8 / nl, o = 0.07;
+  G.quad([hl - 10.0 + nx * o, 13.6 + ny * o, -hw + 1.0], [hl - 10.0 + nx * o, 13.6 + ny * o, hw - 1.0], [wsx(24.0) + nx * o, 24.0 + ny * o, hw - 1.3], [wsx(24.0) + nx * o, 24.0 + ny * o, -hw + 1.3], [nx, ny, 0], C.glass);
+  T.box(wsx(24) - 0.6, 12.9, -0.2, wsx(24) + 0.6, 13.5, 0.2, black);                          // wipers' spindle
+  for (const s of [-1, 1]) T.box(hl - 10.9, 13.5, s > 0 ? 0.6 : -7.6, hl - 10.3, 13.9, s > 0 ? 7.6 : -0.6, black);
+  // front: black trapezoid grille with two chrome bars, black bumper with the lower intake and the plate
+  T.box(hl + 0.2, 5.8, -hw + 5.4, hl + 0.6, 9.6, hw - 5.4, black);
+  for (const y of [7.0, 8.5]) T.box(hl + 0.5, y, -hw + 5.8, hl + 0.75, y + 0.45, hw - 5.8, chrome);
+  T.box(hl - 0.6, 2.2, -hw + 0.4, hl + 0.9, 5.8, hw - 0.4, black);
+  T.box(hl + 0.85, 2.6, -hw + 6, hl + 1.0, 3.6, hw - 6, [0.02, 0.02, 0.02]);
+  T.box(hl + 0.9, 4.0, -2.6, hl + 1.05, 5.3, 2.6, [0.95, 0.95, 0.9]);
   // 16 seats: cushion, back, headrest; the steering wheel in front of the driver
   for (let k = 0; k < VAN_SEATS.length; k++) {
     const [sx, sz] = VAN_SEATS[k], w = k >= 12 ? 2.6 : 2.9;
@@ -6180,13 +6209,12 @@ function buildMinibus(C, d) {
     T.box(sx - 3.4, 8.2, sz - w, sx - 2.5, 15.2, sz + w, seat);
     T.box(sx - 3.3, 15.2, sz - 1.4, sx - 2.6, 16.8, sz + 1.4, seat);
   }
-  T.box(hl - 15.2, 11, -8.4, hl - 14.6, 13.6, -5.2, dark); T.box(hl - 15.6, 9, -7, hl - 14.8, 11.4, -6.6, dark);
-  // sliding door seams (VAN_DOOR) and handle, bumpers, grille, plates
-  for (const x of [6.2, 15.4]) sideBox(T, 1, x - 0.12, 4.8, x + 0.12, ROOF, hw - 0.1, hw + 0.1, dark);
-  sideBox(T, 1, 12.2, 11, 14.2, 11.6, hw, hw + 0.2, [0.7, 0.72, 0.75]);
-  T.box(hl - 0.4, 2.4, -hw + 0.2, hl + 0.7, 5.6, hw - 0.2, C.trim); T.box(-hl - 0.7, 2.4, -hw + 0.2, -hl + 0.4, 5.6, hw - 0.2, C.trim);
-  T.box(hl + 0.2, 6.4, -hw + 5.4, hl + 0.5, 9.4, hw - 5.4, dark); T.box(hl + 0.7, 3.4, -2.6, hl + 0.85, 4.8, 2.6, [0.95, 0.95, 0.9]); T.box(-hl - 0.85, 6, -2.6, -hl - 0.7, 7.4, 2.6, [0.95, 0.95, 0.9]);
-  for (const x of [hl - 11, -hl + 11]) { wheelArch(P, T, x, 3.8, hw, C.trim); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, C.hub); }
+  T.box(hl - 15.2, 11.4, -8.4, hl - 14.6, 14, -5.2, dark); T.box(hl - 15.6, 9.4, -7, hl - 14.8, 11.8, -6.6, dark);
+  // sliding door on the right (its seams and handle; the door mesh is in doorModels), the step under it
+  for (const x of [-3.6, BP]) sideBox(T, 1, x - 0.12, 4, x + 0.12, WIN0, hw - 0.1, hw + 0.1, dark);
+  sideBox(T, 1, -2.6, 11.2, -0.8, 11.7, hw, hw + 0.2, black);
+  sideBox(T, 1, -3.2, 2.3, 7.2, 2.8, hw - 1.2, hw + 0.7, [0.86, 0.68, 0.22]);
+  for (const x of [FA, RA]) { wheelArch(P, T, x, 3.8, hw, black); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, [0.78, 0.8, 0.83]); }
   return { P, T, LF, LR, G };
 }
 // city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
@@ -6273,9 +6301,9 @@ function doorModels(key, g, C) {
   let specs;
   if (key === 'van') {
     const hl = VDEF.van.L / 2, hw = VDEF.van.W / 2;
-    specs = [{ kind: 'hinge', s: -1, x0: hl - 12.5, x1: hl - 6.9, y0: 4, belt: 13.2, y1: 21.2, hz: hw },
-      { kind: 'hinge', s: 1, x0: hl - 12.5, x1: hl - 6.9, y0: 4, belt: 13.2, y1: 21.2, hz: hw },
-      { kind: 'slide', s: 1, x0: 6.2, x1: 15.4, y0: 3.4, belt: 13.2, y1: 21.6, hz: hw }];
+    specs = [{ kind: 'hinge', s: -1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
+      { kind: 'hinge', s: 1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
+      { kind: 'slide', s: 1, x0: -3.6, x1: 7.6, y0: 3.4, belt: 14.2, y1: 22.4, hz: hw }];
   } else {
     const x1 = mn[0] + L * 0.66, x0 = mn[0] + L * 0.4, y0 = 2.6, belt = H * 0.6;
     // the body's real side and roof over the door (mirrors and roof racks would push a bounding box out)
@@ -6320,7 +6348,7 @@ function buildVehicleModels() {
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
   const hlv = VDEF.van.L / 2, hwv = VDEF.van.W / 2, red = rgb01('#d62839');
   for (const s of [-1, 1]) { AX.box(-hlv * 0.25 - 2, 9, s * hwv - 0.25, -hlv * 0.25 + 2, 19, s * hwv + 0.25, red); AX.box(-hlv * 0.25 - 6, 12, s * hwv - 0.25, -hlv * 0.25 + 6, 16, s * hwv + 0.25, red); }
-  AX.box(-4, 23.2, -1.6, 4, 23.6, 1.6, red); AX.box(-1.6, 23.2, -4, 1.6, 23.6, 4, red);
+  AX.box(-4, 26.4, -1.6, 4, 26.8, 1.6, red); AX.box(-1.6, 26.4, -4, 1.6, 26.8, 4, red);
   VM.sirL = glInst(SL, 40); VM.sirR = glInst(SR, 40); VM.ambX = glInst(AX, 10);
 }
 
@@ -7631,7 +7659,7 @@ function fpSeat(v) { const s = fpSeat0(v); if (P.pass && v === P.car && v.type !
 function fpSeat0(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
   if (t === 'moto') { const MR = motoRide(v); return [MR.x + 0.5 + MR.lean * 6, 17.6 + MR.y - MR.lean * 2, 0]; }
-  if (t === 'van') return [hl - 9, 17.5, -hw * 0.35];
+  if (t === 'van') return [hl - 16.5, 18.5, -hw * 0.38];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
   return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
@@ -8008,7 +8036,7 @@ function render() {
   let anyGlass = false; for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
   if (anyGlass) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    gl.uniform1f(P_LIT.u.uAlpha, 0.34);
+    gl.uniform1f(P_LIT.u.uAlpha, 0.44);
     for (const k in VM) if (VM[k].glass) drawInst(VM[k].glass, { gloss: 0.6 });
     gl.uniform1f(P_LIT.u.uAlpha, 0); gl.depthMask(true); gl.disable(gl.BLEND);
   }
@@ -13275,7 +13303,7 @@ function carDoor(v, i, hold) {
 // a point beside door i, `out` beyond the side of the body (negative: inside, toward the seats)
 function doorSpot(v, i, out) {
   const L = v.d.L, W = v.d.W, van = v.type === 'van';
-  const lx = van ? (i === 2 ? 10.8 : L / 2 - 9.7) : L * 0.03, s = i === 0 ? -1 : 1, lz = s * (W / 2 + out);
+  const lx = van ? (i === 2 ? 2 : L / 2 - 15.2) : L * 0.03, s = i === 0 ? -1 : 1, lz = s * (W / 2 + out);
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
   return { x: v.x + ca * lx - sa * lz, y: v.y + sa * lx + ca * lz };
 }

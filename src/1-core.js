@@ -1071,7 +1071,7 @@ function blastAt(x, y, v) {
 }
 /* ---------- rolling over ----------
    flip.r goes 0 → to (π: ends on the roof and is done for; 2π: a full roll back onto the wheels) */
-const FLIP_H = { sport: 12, van: 21 };
+const FLIP_H = { sport: 12, van: 26 };
 function flipCar(v, side, power) {
   if (v.flip || v.upside || v.ghost || v.type === 'moto' || v.type === 'bus' || v.wreck) return;
   v.flip = { r: 0, side, t: 0, dur: power > 1.6 ? 1.15 : 0.8, to: power > 1.6 ? TAU : Math.PI, done: false };

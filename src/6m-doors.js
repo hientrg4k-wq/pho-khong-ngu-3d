@@ -22,7 +22,7 @@ function carDoor(v, i, hold) {
 // a point beside door i, `out` beyond the side of the body (negative: inside, toward the seats)
 function doorSpot(v, i, out) {
   const L = v.d.L, W = v.d.W, van = v.type === 'van';
-  const lx = van ? (i === 2 ? 10.8 : L / 2 - 9.7) : L * 0.03, s = i === 0 ? -1 : 1, lz = s * (W / 2 + out);
+  const lx = van ? (i === 2 ? 2 : L / 2 - 15.2) : L * 0.03, s = i === 0 ? -1 : 1, lz = s * (W / 2 + out);
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
   return { x: v.x + ca * lx - sa * lz, y: v.y + sa * lx + ca * lz };
 }
