@@ -129,7 +129,7 @@ const { openGame, checker } = require('./lib');
   c.check('nổ pô có tia lửa lóe ra từ ống xả', x.sparks >= 10, x.sparks);
   c.check('nhiều kiểu nổ pô: 7 kiểu đều nổ, đủ loại tiếng, nhả ga 30 lần ra ít nhất 5 kiểu khác nhau', x.allFire && x.popKinds >= 8 && x.popPats >= 5, { kinds: x.popKinds, pats: x.popPats, all: x.allFire });
   c.check('đạp ga lên số: không nổ (chỉ nổ khi nhả ga)', x.revPops === 0, x.revPops);
-  c.check('nhả ga: pô nổ ngắt quãng suốt lúc xe trôi, tới khi dừng hẳn thì thôi', x.coast.bursts >= 4 && x.coast.late >= 3 && x.coast.afterStop <= 6, x.coast);
+  c.check('nhả ga: pô nổ ngắt quãng suốt lúc xe trôi, tới khi dừng hẳn thì thôi', x.coast.bursts >= 3 && x.coast.pops >= 10 && x.coast.late >= 3 && x.coast.afterStop <= 6, x.coast);
   c.check('nút PÔ NỔ: tắt thì không nổ chút nào, bật lại được (có lưu)', x.popsOff && x.coastOff.pops === 0 && x.popsOn, { off: x.popsOff, on: x.popsOn, coast: x.coastOff });
   c.check('cướp xe của băng thì băng đó truy đuổi', x.hate, x);
   c.check('có tiếng gầm pô cho xe anh và 3 xe gần nhất', !x.audio || x.pipes, x);
