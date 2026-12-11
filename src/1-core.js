@@ -1110,7 +1110,9 @@ function ejectDriver(v, panic) {
 
 /* ---------------- pedestrians ---------------- */
 const peds = [];
-function makeLook() { return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
+// about one passer-by in five wears one of the outfits from the user's pictures (FITS in 3c-dyn.js)
+let FITS_ON = false;   // set once 3c-dyn.js has defined FITS
+function makeLook() { if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
 function spawnPed(reg, t) {
   const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(26, 40), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);

@@ -500,6 +500,22 @@ function blob(g, cx, cy, cz, rx, ry, rz, seg, rings, col, la0 = -Math.PI / 2, la
 }
 const PM = {};
 const SHOES = ['#1d1d1f', '#3b2a20', '#e8e6e0', '#5a4636', '#2b3440'];
+// outfits from the user's pictures (bo_asset_game, nhan_vat_*): look.fit picks one. Colours as in
+// the pictures; no printed words or logos. legs: wide (wide-leg trousers, cargo adds side
+// pockets), shorts, skirt, dress; top: tank / crop / dress (bare arms), hoodie, jacket (open, over
+// the shirt colour), collar (polo). fem: slimmer body, 0.94 scale; lift: heels raise the body.
+const FITS = {
+  nam_ao_den: { name: 'Áo thun đen, quần ống rộng', look: { shirt: '#17171a', pants: '#151518', skin: '#e3bd98', hair: '#100d0c' }, legs: 'wide', shoe: '#f2f2ef', shades: true },
+  nam_ao_khoac: { name: 'Áo khoác jean đen', look: { shirt: '#f1f0ec', pants: '#18181b', skin: '#e6c2a0', hair: '#120f0d' }, legs: 'wide', cargo: true, jacket: '#202126', shoe: '#f2f2ef' },
+  nam_ao_polo: { name: 'Áo polo đen, quần trắng', look: { shirt: '#18181b', pants: '#cfccc5', skin: '#e2bc96', hair: '#120f0d' }, collar: true, shoe: '#f2f2ef' },
+  nam_bong_ro: { name: 'Đồ bóng rổ đỏ', look: { shirt: '#c3162b', pants: '#c3162b', skin: '#dcae86', hair: '#120f0d' }, top: 'tank', legs: 'shorts', sock: '#f4f4f2', shoe: '#f2f0ee' },
+  nam_hoodie_trang: { name: 'Hoodie trắng, quần túi hộp', look: { shirt: '#ecebe8', pants: '#17171a', skin: '#e6c2a0', hair: '#100d0c' }, top: 'hoodie', legs: 'wide', cargo: true, shoe: '#f2f2ef', shades: true },
+  nu_ao_den: { name: 'Croptop đen, váy ngắn, bốt', fem: true, look: { shirt: '#141416', pants: '#19191c', skin: '#f0d3ba', hair: '#141011' }, top: 'crop', legs: 'skirt', boots: '#101012', lift: 0.5, hair: 'xl' },
+  nu_quan_trang: { name: 'Croptop trắng, quần túi hộp trắng', fem: true, look: { shirt: '#f3f2ee', pants: '#e8e5de', skin: '#f0d3ba', hair: '#141011' }, top: 'crop', legs: 'wide', cargo: true, shoe: '#ecebe8', hair: 'xl' },
+  nu_vay_den: { name: 'Đầm đen, giày cao gót', fem: true, look: { shirt: '#151517', pants: '#151517', skin: '#f0d3ba', hair: '#160f0d' }, top: 'dress', legs: 'dress', heels: '#121214', lift: 0.55, hair: 'xl' },
+};
+const FIT_KEYS = Object.keys(FITS); FITS_ON = true;
+function fitLook(k) { const F = FITS[k]; return F ? Object.assign({ hat: false, fit: k }, F.look) : null; }
 function buildPeopleModels() {
   const W = [1, 1, 1], g = () => new Geo();
   const sole = [0.35, 0.33, 0.32], dark = [0.06, 0.05, 0.05], brow = [0.2, 0.15, 0.12], lip = [0.72, 0.42, 0.4], white = [1.18, 1.18, 1.16];
@@ -607,7 +623,55 @@ function buildPeopleModels() {
   const bm = g(); bm.box(-1.9, -7.9, -0.6, 0.8, -6.7, 0.6, darkH); bm.box(0.8, -8.2, -0.8, 1.4, -6.4, 0.8, darkH); bm.box(1.4, -8.4, -0.3, 9.5, -6.7, 0.3, steel); bm.box(7.5, -9.9, -0.3, 13.4, -6.7, 0.3, steel);
   // the spear is held in both hands like a long gun (body frame)
   const sp = g(); sp.box(-14, -0.5, -0.5, 20, 0.5, 0.5, wood); sp.box(18.4, -1.9, -0.8, 20, 0.3, 0.8, [0.85, 0.15, 0.15]); sp.box(20, -1.1, -0.28, 25, 1.1, 0.28, steel); sp.box(25, -0.55, -0.2, 27.6, 0.55, 0.2, steel);
+  // ---- clothes for the outfits (FITS) ----
+  const wideLeg = gg => loft(gg, [[0.75, 1.34, 1.3, 0], [-0.4, 1.36, 1.3, 0.05], [-1.6, 1.3, 1.24, 0.07], [-2.9, 1.2, 1.16, 0.05], [-4.35, 1.12, 1.1]], 12, W, false, true);
+  const thighW = g(); wideLeg(thighW);
+  const thighC = g(); wideLeg(thighC);
+  for (const z of [-1.2, 1.2]) { blob(thighC, 0.05, -2.5, z, 0.72, 0.95, 0.24, 8, 5, W); thighC.box(-0.62, -1.62, z - 0.27, 0.62, -1.42, z + 0.27, W); }   // cargo pockets with flaps
+  const shinW = g(); loft(shinW, [[0.3, 1.12, 1.1], [-1.3, 1.1, 1.08], [-2.6, 1.08, 1.06], [-3.8, 1.12, 1.1]], 12, W, true, true);
+  const shorts = g(); loft(shorts, [[0.8, 1.34, 1.32], [-0.6, 1.38, 1.32, 0.04], [-2.4, 1.32, 1.26, 0.06]], 12, W, false, true);
+  const sock = g(); loft(sock, [[-1.7, 0.5, 0.48], [-3.0, 0.46, 0.43], [-3.75, 0.46, 0.43]], 10, W, true, false);
+  // knee boots with a chunky heel and platform; pumps with a thin heel (the body is lifted by `lift`)
+  const boot = g(); loft(boot, [[0.05, 0.68, 0.64], [-1.3, 0.72, 0.64, -0.12], [-2.4, 0.62, 0.56, -0.04], [-3.6, 0.58, 0.54]], 12, W, true, false);
+  blob(boot, 0.62, -4.02, 0, 1.44, 0.42, 0.56, 12, 6, W); blob(boot, -0.25, -3.98, 0, 0.6, 0.47, 0.52, 10, 5, W); blob(boot, 1.55, -4.1, 0, 0.6, 0.34, 0.54, 10, 4, W);
+  boot.box(0.3, -4.85, -0.54, 2.15, -4.25, 0.54, W); boot.box(-0.85, -4.95, -0.46, 0.25, -4.25, 0.46, W);
+  const heelS = g(); blob(heelS, 0.5, -3.95, 0, 1.2, 0.36, 0.44, 12, 6, W); blob(heelS, 1.55, -4.55, 0, 0.62, 0.24, 0.4, 10, 4, W); blob(heelS, -0.2, -3.9, 0, 0.5, 0.42, 0.42, 10, 5, W);
+  heelS.box(-0.5, -4.98, -0.12, -0.22, -4.2, 0.12, W);
+  // mini skirt and the dress's skirt hang from the hips
+  const skirt = g(); loft(skirt, [[0.95, 1.16, 1.78], [0.2, 1.64, 2.32, 0.08], [-1.1, 1.8, 2.5, 0.1], [-2.25, 1.94, 2.66, 0.1]], 18, W, true, false);
+  const dressSk = g(); loft(dressSk, [[0.95, 1.16, 1.78], [0.2, 1.6, 2.3, 0.08], [-0.8, 1.72, 2.4, 0.1], [-1.9, 1.68, 2.36, 0.1], [-3.0, 1.62, 2.3, 0.1]], 18, W, true, false);
+  // a woman's torso and hips: narrower shoulders and waist, bust, wider hips
+  const torsoF = g(); loft(torsoF, [[0.5, 0.96, 1.6], [1.6, 0.84, 1.2, 0.03], [2.9, 0.88, 1.24, 0.08], [4.0, 0.96, 1.42, 0.1], [5.0, 0.98, 1.6, 0.06], [5.85, 0.88, 1.74, 0], [6.4, 0.7, 1.4, -0.06], [6.9, 0.45, 0.54]], 14, W, true, true);
+  for (const z of [-0.6, 0.6]) blob(torsoF, 0.55, 4.55, z, 0.48, 0.5, 0.52, 10, 6, W);
+  for (const z of [-0.8, 0.8]) blob(torsoF, -0.6, 5.0, z, 0.38, 0.8, 0.7, 8, 5, W);
+  const hipsF = g(); loft(hipsF, [[-1.3, 1.16, 1.92, -0.05], [-0.5, 1.26, 1.96, -0.08], [0.4, 1.04, 1.68, -0.02], [1.1, 0.92, 1.5]], 14, W, true, true);
+  blob(hipsF, -0.8, -0.5, -0.66, 0.66, 0.82, 0.8, 8, 5, W); blob(hipsF, -0.8, -0.5, 0.66, 0.66, 0.82, 0.8, 8, 5, W);
+  // crop top over that torso (bare midriff below it)
+  const crop = g(); loft(crop, [[3.35, 0.95, 1.36], [4.0, 1.03, 1.5, 0.1], [5.0, 1.05, 1.67, 0.06], [5.85, 0.95, 1.81, 0], [6.4, 0.76, 1.46, -0.06], [6.95, 0.49, 0.58]], 14, W, true, true);
+  for (const z of [-0.6, 0.6]) blob(crop, 0.59, 4.55, z, 0.52, 0.54, 0.56, 10, 6, W);
+  // hoodie: the hood bunched behind the neck, front pocket, cords; open jacket with collar over a
+  // tee panel; polo collar; long sleeves over the forearm
+  const hood = g(); blob(hood, -0.85, 6.55, 0, 0.72, 0.6, 1.35, 12, 6, W); blob(hood, -0.3, 6.9, 0, 0.6, 0.35, 1.15, 10, 4, W);
+  blob(hood, 1.02, 1.9, 0, 0.14, 0.8, 1.2, 10, 5, W); for (const z of [-0.35, 0.35]) hood.box(1.05, 4.6, z - 0.05, 1.18, 6.2, z + 0.05, W);
+  const jacket = g(); loft(jacket, [[0.25, 1.14, 1.68], [1.6, 1.12, 1.58, 0.04], [2.9, 1.26, 1.72, 0.1], [4.1, 1.38, 1.86, 0.16], [5.1, 1.36, 2.04, 0.1], [5.85, 1.14, 2.2, 0], [6.4, 0.9, 1.76, -0.06], [6.9, 0.62, 0.76]], 14, W, true, true);
+  loft(jacket, [[6.55, 0.74, 0.88, -0.1], [7.25, 0.72, 0.84, -0.16]], 12, W, false, false);
+  for (const z of [-1.0, 1.0]) jacket.box(0.6, 4.8, z - 0.55, 1.5, 5.4, z + 0.55, W);   // chest pockets
+  const teeF = g(); blob(teeF, 1.36, 3.6, 0, 0.14, 2.9, 0.55, 8, 6, W);
+  const collar = g(); loft(collar, [[6.45, 0.64, 0.8, -0.04], [6.95, 0.62, 0.76, -0.08]], 12, W, false, false); collar.box(0.95, 5.2, -0.16, 1.12, 6.6, 0.16, W);
+  const sleeveL = g(); loft(sleeveL, [[0.35, 0.58, 0.56], [-0.6, 0.62, 0.6, 0.02], [-1.6, 0.52, 0.5], [-2.55, 0.45, 0.43]], 10, W, true, true);
+  // sunglasses (head frame), and long straight hair down the back
+  const shades = g(), sg = [0.04, 0.04, 0.05];
+  for (const sd of [-1, 1]) { const zz = sd < 0 ? [-0.54, -0.12] : [0.12, 0.54]; shades.box(0.93, 1.9, zz[0], 1.01, 2.15, zz[1], sg); shades.box(-0.15, 2.08, sd * 0.86 - 0.04, 0.95, 2.14, sd * 0.86 + 0.04, sg); }
+  shades.box(0.95, 2.06, -0.12, 1.0, 2.12, 0.12, sg);
+  const hairXL = g(); blob(hairXL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 6, W, 0.3, Math.PI / 2);
+  blob(hairXL, -0.1, 2.02, 0, 1.08, 1.2, 0.9, 14, 4, W, -0.6, 0.35, Math.PI * 0.4, Math.PI * 1.6);
+  loft(hairXL, [[-3.4, 0.3, 0.9, -0.9], [-1.6, 0.42, 1.0, -0.82], [0.0, 0.5, 1.0, -0.72], [1.0, 0.55, 0.98, -0.6], [1.9, 0.55, 0.94, -0.45]], 12, W, true, false);
+  for (const z of [-0.86, 0.86]) loft(hairXL, [[-1.6, 0.22, 0.2, 0.25, z * 1.05], [0.2, 0.26, 0.2, 0.3, z], [1.7, 0.3, 0.2, 0.2, z * 0.95]], 8, W, true, false);   // locks in front of the shoulders
   const N = 260;
+  PM.thighW = glInst(thighW, N); PM.thighC = glInst(thighC, N); PM.shinW = glInst(shinW, N); PM.shorts = glInst(shorts, 80); PM.sock = glInst(sock, 80);
+  PM.boot = glInst(boot, 80); PM.heelS = glInst(heelS, 80); PM.skirt = glInst(skirt, 60); PM.dressSk = glInst(dressSk, 60);
+  PM.torsoF = glInst(torsoF, N); PM.hipsF = glInst(hipsF, N); PM.crop = glInst(crop, 120); PM.hood = glInst(hood, 80); PM.jacket = glInst(jacket, 80); PM.teeF = glInst(teeF, 80);
+  PM.collar = glInst(collar, 80); PM.sleeveL = glInst(sleeveL, 200); PM.shades = glInst(shades, 120); PM.hairXL = glInst(hairXL, N);
   PM.thigh = glInst(thigh, N * 2); PM.shin = glInst(shin, N * 2); PM.shoe = glInst(shoe, N * 2); PM.hips = glInst(hips, N); PM.torso = glInst(torso, N);
   PM.uarm = glInst(uarm, N * 2); PM.farm = glInst(farm, N * 2); PM.head = glInst(head, N); PM.hair = glInst(hair, N); PM.hairL = glInst(hairL, N);
   PM.zgA = glInst(zgA, 160); PM.zgB = glInst(zgB, 160); PM.zrag = glInst(zrag, 300); PM.zbulk = glInst(zbulk, 40); PM.zmouth = glInst(zmouth, 300);
@@ -639,7 +703,8 @@ function limb(up, low, extra, x, y, z, yaw, swing, bend, len, cUp, cLow, cExtra)
   partAt(up, x, y, z, yaw, swing, 0, cUp);
   const s2 = Math.sin(swing) * len, kx = x + Math.cos(yaw) * s2, ky = y - Math.cos(swing) * len, kz = z + Math.sin(yaw) * s2;
   partAt(low, kx, ky, kz, yaw, swing + bend, 0, cLow);
-  if (extra) partAt(extra, kx, ky, kz, yaw, swing + bend, 0, cExtra);
+  if (Array.isArray(extra)) { for (const e of extra) if (e) partAt(e[0], kx, ky, kz, yaw, swing + bend, 0, e[1]); }
+  else if (extra) partAt(extra, kx, ky, kz, yaw, swing + bend, 0, cExtra);
 }
 const STARS = [];
 const _lookCache = new WeakMap();
@@ -660,8 +725,9 @@ function fallOf(e, down) {
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
   const lie = pose === 'down' || pose === 'zdead';
-  const s = o.scale || 1, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
-  let y = o.y || 0, pitch = 0, roll = o.roll || 0;
+  const F = look.fit ? FITS[look.fit] : null;
+  const s = o.scale || (F && F.fem ? 0.94 : 1), skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), ex = lookExtra(look);
+  let y = (o.y || 0) + (F && F.lift && pose !== 'ride' && pose !== 'pass' ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
   // o.fall 0..1: the body topples over its feet (accelerating like a real fall) before it lies flat
   const fall = lie && o.fall !== undefined ? o.fall * o.fall : 1;
   if (lie) { y = (o.y || 0) * (1 - fall) + (2.2 * s + (o.sink || 0)) * fall; pitch = -Math.PI / 2 * fall; }
@@ -729,10 +795,24 @@ function person(look, x, z, a, pose, phase, moving, o) {
   // a zombie walker drags one leg: short stiff steps on that side
   if (pose === 'zombie' && (o.zk || 'walker') === 'walker') { if ((o.zv || 0) & 2) { legL *= 0.45; kneeL = 0.08; } else { legR *= 0.45; kneeR = 0.08; } }
   // legs: thigh 4.3 long, the knee bends the shin backward
-  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, -1.0, legs ? -0.12 : 0, legL, -kneeL, 4.3, pants, pants, ex.shoe);
-  limb(PM.thigh, PM.shin, PM.shoe, 0, 8.6, 1.0, legs ? 0.12 : 0, legR, -kneeR, 4.3, pants, pants, ex.shoe);
-  partAt(PM.hips, 0, 8.6, 0, 0, 0, 0, pants);
-  partAt(PM.torso, 0, 8.6, 0, 0, 0, 0, shirt);
+  // the outfit (FITS): which leg, foot, hip and torso shapes, and in which colours
+  const lg = F && F.legs, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', wide = lg === 'wide';
+  const TH = wide ? (F.cargo ? PM.thighC : PM.thighW) : PM.thigh, SN = wide ? PM.shinW : PM.shin, legC = bareLeg ? skin : pants;
+  const footM = F && F.heels ? PM.heelS : F && F.boots ? PM.boot : PM.shoe, footC = F && (F.heels || F.boots || F.shoe) ? rgb01(F.heels || F.boots || F.shoe) : ex.shoe;
+  const feet = F && F.sock ? [[footM, footC], [PM.sock, rgb01(F.sock)]] : footM, hz = F && F.fem ? 1.05 : 1.0;
+  limb(TH, SN, feet, 0, 8.6, -hz, legs ? -0.12 : 0, legL, -kneeL, 4.3, legC, legC, footC);
+  limb(TH, SN, feet, 0, 8.6, hz, legs ? 0.12 : 0, legR, -kneeR, 4.3, legC, legC, footC);
+  if (lg === 'shorts') { partAt(PM.shorts, 0, 8.6, -hz, legs ? -0.12 : 0, legL, 0, pants); partAt(PM.shorts, 0, 8.6, hz, legs ? 0.12 : 0, legR, 0, pants); }
+  const top = F && F.top, bareArm = top === 'tank' || top === 'crop' || top === 'dress';
+  partAt(F && F.fem ? PM.hipsF : PM.hips, 0, 8.6, 0, 0, 0, 0, lg === 'dress' ? shirt : pants);
+  if (lg === 'skirt') partAt(PM.skirt, 0, 8.6, 0, 0, 0, 0, pants);
+  else if (lg === 'dress') partAt(PM.dressSk, 0, 8.6, 0, 0, 0, 0, shirt);
+  partAt(F && F.fem ? PM.torsoF : PM.torso, 0, 8.6, 0, 0, 0, 0, top === 'crop' ? skin : F && F.jacket ? rgb01(F.jacket) : shirt);
+  const jk = F && F.jacket ? rgb01(F.jacket) : null;
+  if (top === 'crop') partAt(PM.crop, 0, 8.6, 0, 0, 0, 0, shirt);
+  else if (top === 'hoodie') partAt(PM.hood, 0, 8.6, 0, 0, 0, 0, shirt);
+  if (jk) { partAt(PM.jacket, 0, 8.6, 0, 0, 0, 0, jk); partAt(PM.teeF, 0, 8.6, 0, 0, 0, 0, shirt); }
+  if (F && F.collar) partAt(PM.collar, 0, 8.6, 0, 0, 0, 0, shirt);
   const zom = pose === 'zombie' || pose === 'zdead';
   if (zom) {
     partAt((o.zv || 0) & 4 ? PM.zgB : PM.zgA, 0, 8.6, 0, 0, 0, 0, WHITE3);
@@ -740,8 +820,9 @@ function person(look, x, z, a, pose, phase, moving, o) {
     if (o.zk === 'tank') partAt(PM.zbulk, 0, 8.6, 0, 0, 0, 0, shirt);
   }
   // arms: upper arm 3.45 long, the elbow bends the forearm forward
-  limb(PM.uarm, PM.farm, null, 0, 15, -2.45, yawL, armL, elbL, 3.45, shirt, skin);
-  limb(PM.uarm, PM.farm, null, 0, 15, 2.45, -yawR, armR, elbR, 3.45, zom && ((o.zv || 0) & 1) ? skin : shirt, skin);
+  const sz = F && F.fem ? 2.2 : 2.45, armC = bareArm ? skin : jk || shirt, longS = jk || top === 'hoodie' ? PM.sleeveL : null;
+  limb(PM.uarm, PM.farm, longS, 0, 15, -sz, yawL, armL, elbL, 3.45, armC, skin, armC);
+  limb(PM.uarm, PM.farm, longS, 0, 15, sz, -yawR, armR, elbR, 3.45, zom && ((o.zv || 0) & 1) ? skin : armC, skin, armC);
   const hy = 15.6;
   if (pose === 'zombie') nod = o.zk === 'runner' ? 0.05 : 0.35;
   // a zombie's head lolls to one side
@@ -754,7 +835,8 @@ function person(look, x, z, a, pose, phase, moving, o) {
     if (o.helmet) partAt(PM.helm, 0, hy, 0, 0, -nod, 0, rgb01(o.helmet));
     else if (o.cap) { partAt(PM.cap, 0, hy, 0, 0, 0, 0, rgb01(o.capCol || '#1b2742')); partAt(PM.hair, 0, hy, 0, 0, -nod, 0, rgb01(look.hair)); }
     else if (look.hat) partAt(PM.hat, 0, hy, 0, 0, 0, 0, rgb01('#dcc68f'));
-    else partAt(ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, tilt, rgb01(look.hair));
+    else partAt(F ? (F.hair === 'xl' ? PM.hairXL : PM.hair) : ex.long ? PM.hairL : PM.hair, 0, hy, 0, 0, -nod, tilt, rgb01(look.hair));
+    if (F && F.shades && !o.helmet) partAt(PM.shades, 0, hy, 0, 0, -nod, tilt, WHITE3);
   }
   if (o.eyes) partAt(PM.eyes, 0, hy, 0, 0, -nod, tilt, [1, 0.12, 0.1], 2.2);
   if (o.gun && PM.gun[o.gun]) {

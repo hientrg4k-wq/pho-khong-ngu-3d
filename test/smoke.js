@@ -55,5 +55,26 @@ async function monkey(page, seconds, opts) {
     errors = errors.concat(g.errors);
     await g.browser.close();
   }
+  {
+    // the 8 outfits from the user's pictures: every one draws, some passers-by wear them, the
+    // pause-menu button dresses the player and keeps the choice
+    const g = await openGame();
+    const r = await g.page.evaluate(() => {
+      const out = { n: FIT_KEYS.length, drawn: 0, peds: 0 };
+      for (const k of FIT_KEYS) { const before = PM.torso.count + PM.torsoF.count; person(fitLook(k), P.x, P.y, 0, 'walk', 0.3, true, {}); if (PM.torso.count + PM.torsoF.count > before) out.drawn++; }
+      let fit = 0; for (let i = 0; i < 400; i++) if (makeLook().fit) fit++; out.share = fit / 400;
+      document.getElementById('pFit').click(); out.player = P.look.fit; out.label = document.getElementById('pFit').textContent;
+      out.saved = localStorage.getItem('pkn-fit');
+      for (let i = 0; i < FIT_KEYS.length; i++) document.getElementById('pFit').click();
+      out.back = P.look.fit === undefined;
+      update(1 / 60, 1 / 60); render();
+      return out;
+    });
+    c.check('8 bộ đồ theo ảnh đều vẽ được', r.n === 8 && r.drawn === 8, r);
+    c.check('khoảng 1/5 người đi đường mặc các bộ đồ này', r.share > 0.1 && r.share < 0.3, r.share);
+    c.check('nút TRANG PHỤC đổi đồ người chơi và nhớ lựa chọn', r.player === 'nam_ao_den' && r.saved === 'nam_ao_den' && r.label.includes('TRANG PHỤC') && r.back, r);
+    errors = errors.concat(g.errors);
+    await g.browser.close();
+  }
   c.done(errors);
 })().catch(e => { console.error(e); process.exitCode = 1; });

@@ -617,7 +617,7 @@ function glMesh(g) {
 function glInst(g, max) {
   const m = glMesh(g); if (!m) return null;
   gl.bindVertexArray(m.vao);
-  m.max = max; m.data = new Float32Array(max * 16); m.count = 0; m.buf = gl.createBuffer();
+  m.max = max; m.data = new Float32Array(max * 16); m.count = 0; m.buf = gl.createBuffer(); m.src = g;   // src: for the FBX export
   gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferData(gl.ARRAY_BUFFER, m.data.byteLength, gl.DYNAMIC_DRAW);
   for (let k = 0; k < 4; k++) { gl.enableVertexAttribArray(4 + k); gl.vertexAttribPointer(4 + k, 4, gl.FLOAT, false, 64, k * 16); gl.vertexAttribDivisor(4 + k, 1); }
   gl.bindVertexArray(null);

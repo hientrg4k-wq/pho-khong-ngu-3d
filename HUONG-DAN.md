@@ -82,6 +82,12 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, zombie ban đêm, đài radio, giải tán đồng đội |
 
 **Nhịp game** (P → NHỊP GAME): **CHẬM**, **VỪA** (mặc định) hoặc **NHANH**. Mức chậm làm cả thế giới (xe, người, đạn, zombie) chạy chậm hơn để dễ chơi; đồng hồ và âm thanh không đổi.
+
+**Trang phục** (P → TRANG PHỤC): bấm để đổi đồ cho nhân vật của anh, gồm bộ mặc định và 8 bộ dựng theo ảnh anh gửi:
+- Nam: **áo thun đen, quần ống rộng** (kính râm), **áo khoác jean đen** (áo thun trắng bên trong, quần túi hộp), **áo polo đen, quần trắng**, **đồ bóng rổ đỏ** (áo ba lỗ, quần đùi, tất trắng), **hoodie trắng, quần túi hộp** (kính râm).
+- Nữ: **croptop đen, váy ngắn, bốt cao cổ**, **croptop trắng, quần túi hộp trắng**, **đầm đen, giày cao gót** (tóc dài ngang lưng).
+- Áo không in chữ hay logo. Game nhớ bộ anh chọn. Khi đang ở trong băng thì vẫn mặc đồ của băng; rời băng sẽ mặc bộ đã chọn.
+- Khoảng 1/5 người đi đường cũng mặc các bộ này.
 | **1 – 5** | Nói nhanh với người chơi khác (khi chơi online) |
 | **J** | Vào cuộc đua bạn bè vừa mở (khi chơi online) |
 

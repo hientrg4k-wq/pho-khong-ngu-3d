@@ -41,7 +41,10 @@ const { openGame, checker } = require('./lib');
     put(BRAWL.x + 450, BRAWL.y); let ta = 0;
     while (!BRAWL.crews.every(c => c.arrived) && ta < 60 * 90) { step(60); ta += 60; }
     res.drive.secs = Math.round(ta / 60); res.drive.arrived = BRAWL.crews.every(c => c.arrived);
-    res.drive.inArena = BRAWL.crews.reduce((a, c) => a + c.members.filter(e => !e.inCar && e.state !== 'down' && inArena(e.x, e.y, 30)).length, 0);
+    // a crew counts as arrived with its first car; the rest of its cars roll in over the next seconds
+    const inA = () => BRAWL.crews.reduce((a, c) => a + c.members.filter(e => !e.inCar && e.state !== 'down' && inArena(e.x, e.y, 30)).length, 0);
+    for (let k = 0; k < 20 && inA() < 40; k++) step(60);
+    res.drive.inArena = inA();
     let cover = 0, crouch = 0;
     for (let k = 0; k < 15; k++) { step(60); let n = 0, cr = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.cv && e.cv.phase !== 'go') { n++; if (e.cv.phase === 'hide') cr++; } cover = Math.max(cover, n); crouch = Math.max(crouch, cr); }
     res.cover = { most: cover, hiding: crouch };

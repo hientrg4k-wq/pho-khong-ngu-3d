@@ -619,7 +619,7 @@ function openPause() {
   updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on);
   updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -659,6 +659,7 @@ function startGame(fresh, mode) {
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
+  if (FIT.pick !== 'none') applyFit();
   if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
@@ -723,6 +724,22 @@ $('pAssist').addEventListener('click', () => {
   DRIVE.pick = ASSIST_ORDER[(ASSIST_ORDER.indexOf(DRIVE.pick) + 1) % ASSIST_ORDER.length];
   try { localStorage.setItem('pkn-assist', DRIVE.pick); } catch (e) { /* ignore */ }
   updateAssistLabel(); sfxClick();
+});
+// outfit: MẶC ĐỊNH -> each outfit from the user's pictures (FITS in 3c-dyn.js); saved as pkn-fit.
+// While in a gang the gang's clothes stay on and the outfit waits in G.ownLook.
+const FIT = { pick: (() => { try { const k = localStorage.getItem('pkn-fit'); return k && FITS[k] ? k : 'none'; } catch (e) { return 'none'; } })() };
+const BASE_LOOK = Object.assign({}, P.look);
+function applyFit() {
+  const look = FIT.pick === 'none' ? Object.assign({}, BASE_LOOK) : fitLook(FIT.pick);
+  if (G.gang >= 0) G.ownLook = look; else P.look = look;
+}
+function updateFitLabel() { $('pFit').textContent = 'TRANG PHỤC: ' + (FIT.pick === 'none' ? 'MẶC ĐỊNH' : FITS[FIT.pick].name.toUpperCase()); }
+$('pFit').addEventListener('click', () => {
+  const order = ['none'].concat(FIT_KEYS);
+  FIT.pick = order[(order.indexOf(FIT.pick) + 1) % order.length]; applyFit();
+  try { localStorage.setItem('pkn-fit', FIT.pick); } catch (e) { /* ignore */ }
+  if (G.gang >= 0) toast('Đang ở trong băng nên vẫn mặc đồ của băng. Rời băng sẽ mặc bộ này.', 3);
+  updateFitLabel(); sfxClick();
 });
 // frame rate: CÂN BẰNG keeps about 60 fps at the sharpest picture; CAO NHẤT aims for the screen's
 // own refresh rate (120/144/165 Hz...) by lowering the resolution when it has to, and shows FPS

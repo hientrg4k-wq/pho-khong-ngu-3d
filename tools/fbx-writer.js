@@ -149,7 +149,8 @@ function gameToMesh(parts, glass) {
     for (let t = 0; t < p.ic; t += 3) {
       const a = p.I[t], col = [c[(base + a) * 3], c[(base + a) * 3 + 1], c[(base + a) * 3 + 2]];
       const isGlass = glass && p.kind === 'chi_tiet' && Math.abs(p.C[a * 4] - glass[0]) < 2 && Math.abs(p.C[a * 4 + 1] - glass[1]) < 2 && Math.abs(p.C[a * 4 + 2] - glass[2]) < 2;
-      const kind = isGlass ? 'kinh' : p.kind, q = col.map(x => Math.round(x * 50) / 50), k = kind + ':' + q.join(',');
+      const baked = p.bakedDetail && (p.C[a * 4] < 245 || p.C[a * 4 + 1] < 245 || p.C[a * 4 + 2] < 245);   // a colour built into the mesh (eyes, lips, soles)
+      const kind = isGlass ? 'kinh' : baked ? 'chi_tiet' : p.kind, q = col.map(x => Math.round(x * 50) / 50), k = kind + ':' + q.join(',');
       if (!(k in key)) { key[k] = mats.length; mats.push({ name: kind + '_' + String(mats.filter(m => m.kind === kind).length + 1).padStart(2, '0'), kind, col: q, emit: kind.startsWith('den') ? 0.6 : 0, gloss: kind === 'son' || kind === 'kinh' }); }
       tri.push(base + p.I[t], base + p.I[t + 1], base + p.I[t + 2]); mat.push(key[k]);
     }
