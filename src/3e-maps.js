@@ -191,7 +191,7 @@ function drawBigMap() {
   for (const mt of mates) dot(mt.x, mt.y, '#5be38a', 4.5, mt.gang >= 0 ? 'Đàn em: ' + mt.name : 'Đồng đội: ' + mt.name);
   // gang turfs (a tinted circle round each HQ) and the spots where two gangs fight
   if (!zmode) {
-    for (const H of GANG_HQ) { const r = Math.abs(X(H.x + TURF_R) - X(H.x)); c.fillStyle = H.def.tag + '1f'; c.strokeStyle = H.def.tag + '80'; c.lineWidth = 1.5 * u; c.beginPath(); c.arc(X(H.x), Y(H.y), r, 0, TAU); c.fill(); c.stroke(); }
+    drawZonesMap(c, X, Y, u, mapHit);
     for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
   }
   // the big gang war, the gangs' getaway rides and the convoy on its way

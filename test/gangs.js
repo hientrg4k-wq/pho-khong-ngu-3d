@@ -14,7 +14,7 @@ const { openGame, checker } = require('./lib');
     const X0 = P.x, Y0 = P.y; HQ.guard = false; clearGangs(); const H1 = GANG_HQ[1]; P.x = H1.x; P.y = H1.y + 120; cam.x = P.x; cam.y = P.y;
     GANG.clashT = 9999; for (let i = 0; i < 12 && GANG.crews.length < 3; i++) { GANG.spawnT = 0; step(2); }
     res.crews = GANG.crews.length;
-    res.sizes = GANG.crews.map(c => c.members.length);
+    res.sizes = GANG.crews.map(c => c.members.length); res.sizeOk = GANG.crews.every(c => c.def.sizes.includes(c.members.length));
     // a crew that appears inside a turf belongs to that turf's gang (outside, any gang may pass)
     res.turf = GANG.crews.some(c => gangTurf(c.x, c.y) === H1) && GANG.crews.every(c => { const T = gangTurf(c.x, c.y); return !T || T.def === c.def; });
     res.outfit = GANG.crews.every(c => c.members.every(e => e.look.shirt === c.def.shirt && e.look.pants === c.def.pants));
@@ -48,12 +48,12 @@ const { openGame, checker } = require('./lib');
     clearGangs(); clear(500);
     const s = freeSpotNear(P.x, P.y, 260, 320, false);
     const crew = spawnCrew(s.x, s.y, GANG_DEFS[0]); GANG.spawnT = 9999;
-    res.raid = startRaid(crew); res.raiders = raiders.length; res.siren = !!(crew.clash && crew.clash.car && crew.clash.car.siren);
-    const hp0 = crew.members.concat(raiders).reduce((a, e) => a + e.hp, 0);
-    let fights = 0; for (let i = 0; i < 60 * 30; i++) { step(1); if (i > 60 * 12 && crew.members.concat(raiders).some(e => e.state === 'down' || e.gone)) break; if (crew.members.some(e => e.state === 'fight') && raiders.some(e => e.state === 'fight')) fights++; }
+    res.raid = startRaid(crew); res.raiders = raiders.length; const rs = raiders.slice(); res.siren = !!(crew.clash && crew.clash.car && crew.clash.car.siren);
+    const hp0 = crew.members.concat(rs).reduce((a, e) => a + e.hp, 0);
+    let fights = 0; for (let i = 0; i < 60 * 30; i++) { step(1); if (i > 60 * 12 && crew.members.concat(rs).some(e => e.state === 'down' || e.gone)) break; if (crew.members.some(e => e.state === 'fight') && rs.some(e => e.state === 'fight')) fights++; }
     res.fought = fights > 30; res.fights = fights;
-    res.hurt = crew.members.concat(raiders).reduce((a, e) => a + Math.max(0, e.hp), 0) < hp0 - 50;
-    res.down = crew.members.concat(raiders).some(e => e.state === 'down' || e.gone);
+    res.hurt = crew.members.concat(rs).reduce((a, e) => a + Math.max(0, e.hp), 0) < hp0 - 50;
+    res.down = crew.members.concat(rs).some(e => e.state === 'down' || e.gone);
     res.playerSafe = P.hp > 0 && !G.over; res.raidOver = { over: G.over, hp: Math.round(P.hp), stars: G.stars, d: Math.round(dist(crew.x, crew.y, P.x, P.y)) };
     // the player shoots one of a crew: the crew turns on the player and shoots back
     clearGangs(); clear(500); P.hp = PLAYER_HP; P.armor = 0; G.stars = 0;
@@ -82,7 +82,7 @@ const { openGame, checker } = require('./lib');
     res.bad = gangers.concat(raiders).filter(e => !Number.isFinite(e.x) || !Number.isFinite(e.y)).length;
     return res;
   });
-  c.check('băng đảng tự xuất hiện trong địa bàn của băng, nhóm 3 hoặc 5 người', r.crews >= 2 && r.turf && r.sizes.every(n => n === 3 || n === 5), { crews: r.crews, sizes: r.sizes, turf: r.turf });
+  c.check('băng đảng tự xuất hiện trong địa bàn của băng, cỡ nhóm theo từng băng', r.crews >= 2 && r.turf && r.sizeOk, { crews: r.crews, sizes: r.sizes, turf: r.turf });
   c.check('cùng băng mặc cùng một bộ đồ, băng khác mặc khác', r.outfit && r.differ);
   c.check('nhóm đi tuần quanh địa bàn, không đi ra ngoài', r.patrol);
   c.check('trụ sở đông người: 2 nhóm 5 người canh', r.guards.length === 2 && r.guards.every(n => n === 5), r.guards);

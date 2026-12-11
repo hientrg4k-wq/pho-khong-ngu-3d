@@ -158,6 +158,7 @@ function hqFoesFor(e, out) {
 /* ---------- drawing: a ring and a star in the gang's colour, the name above ---------- */
 function drawHQ3() {
   if (ZG.on) return;
+  drawTurf3();
   const t = G.t;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 80)) continue;
@@ -187,10 +188,11 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, look: G.ownLook || null }; }
+function hqSaveData() { return { g: G.gang, look: G.ownLook || null, z: zonesSaveData() }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
   G.gang = -1;
+  zonesRestore(d && d.z);
   if (!d || !(d.g >= 0 && d.g < GANG_DEFS.length)) return;
   G.gang = d.g;
   if (d.look && typeof d.look.shirt === 'string') P.look = d.look;

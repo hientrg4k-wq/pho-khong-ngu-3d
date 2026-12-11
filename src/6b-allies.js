@@ -180,7 +180,7 @@ function allyFoes(e) {
   }
   brawlFoesForAlly(e, out);
   // a gang that has turned on the player
-  for (const g of gangers) if (g.state !== 'down' && gangHostile(g)) out.push(g);
+  for (const g of gangers) if (g.state !== 'down' && g.state !== 'surrender' && g.state !== 'run' && !g.inCar && gangHostile(g)) out.push(g);
   return out;
 }
 function allyThink(e) {
@@ -263,7 +263,9 @@ function allyFight(e, dt) {
     return;
   }
   // guns: find a clear line, keep a comfortable distance, then fire with a little spread
-  const T = TRAITS[e.trait] || TRAITS.xathu, keep = e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = Math.min(w.range * 0.8, 440);
+  // each gang its own way: Rắn Lục keeps well back with rifles, Hắc Long pushes in close
+  const st = e.kind === 'gang' && e.crew && !e.crew.brawl ? e.crew.def.style : null;
+  const T = TRAITS[e.trait] || TRAITS.xathu, keep = st === 'range' ? 260 : st === 'melee' ? 110 : e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = st === 'range' ? Math.min(w.range * 0.95, 520) : Math.min(w.range * 0.8, 440);
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
   // the big war in the disputed ground: take cover, lean out to shoot, back down
@@ -272,6 +274,7 @@ function allyFight(e, dt) {
     e.flankT = 0;
     if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
     else if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
+    else if (st && atPlayer && e.z <= 0 && gangRing(e, t, keep, dt)) { /* spreading round the player, firing on the move */ }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
     if (e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
@@ -281,14 +284,14 @@ function allyFight(e, dt) {
       e.flankT = (e.flankT || 0) + dt;
       if (!e.flank || e.flankT > 1.5) { e.flank = e.flank ? -e.flank : (Math.random() < 0.5 ? 1 : -1); e.flankT = 0; }
       navigate(e, t.x - Math.sin(ang) * 55 * e.flank, t.y + Math.cos(ang) * 55 * e.flank, e.spd, dt);
-    } else navigate(e, t.x, t.y, e.spd, dt);
+    } else { const g = st && atPlayer ? gangRingPoint(e, t, keep) : null; navigate(e, g ? g.x : t.x, g ? g.y : t.y, e.spd, dt); }
   }
 }
 // one shot (or one shotgun blast) at t; harder to hit a target running across the line of fire
 function allyShoot(e, t, w, owner, ang, extra) {
   if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
   const ux = Math.cos(ang), uy = Math.sin(ang), lat = Math.abs(-uy * (t.vx || 0) + ux * (t.vy || 0));
-  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? 0.07 : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
+  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && e.crew.def.style === 'range' ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
   // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
   // the police on foot, so a gunfight lasts a while and the player can fight back
   const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
@@ -505,7 +508,7 @@ function allyStep(e, dt) {
   if (e.state === 'fight') e.calmT = 0; else if (e.cv || e.crouch) releaseCover(e);
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
-    case 'hang': case 'hunt': case 'raid': case 'flee': gangMove(e, dt); break;
+    case 'hang': case 'hunt': case 'raid': case 'flee': case 'boss': case 'run': case 'surrender': gangMove(e, dt); break;
     case 'arm': case 'heal': {
       const g = e.goal;
       if (!g || (g.t > 0 && !ARMORIES.includes(g)) || (g.drop && g.life <= 0) || (!ARMORIES.includes(g) && ITEMS.indexOf(g) < 0)) { e.thinkT = 0; e.goal = null; break; }

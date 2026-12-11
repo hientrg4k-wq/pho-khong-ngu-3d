@@ -245,19 +245,35 @@ Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặ
 
 Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để dễ nhận ra:
 
-| Băng | Bộ đồ |
-| --- | --- |
-| **Hắc Long** | Áo và quần đen, mũ đỏ |
-| **Rắn Lục** | Áo xanh lá, mũ đen |
-| **Hổ Vàng** | Áo vàng, mũ xám |
+| Băng | Bộ đồ | Đại ca | Cách đánh |
+| --- | --- | --- | --- |
+| **Hắc Long** | Áo và quần đen, mũ đỏ | Long Sẹo (kiếm) | Thích đao kiếm, xông vào đánh gần, ít khi đầu hàng. Đi sedan, siêu xe |
+| **Rắn Lục** | Áo xanh lá, mũ đen | Tư Rắn (súng trường) | Súng trường, đứng xa bắn chính xác. Đi siêu xe |
+| **Hổ Vàng** | Áo vàng, mũ xám | Ba Hổ (súng săn) | Nhóm đông 5–6 người, tản ra bao vây. Đi xe máy |
 
-- Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m (vòng tròn màu của băng trên bản đồ lớn). Các nhóm **3 hoặc 5 người** đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
-- **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa.
+- Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m, chia thành 4 khu (xem phần **Chiếm địa bàn**). Các nhóm (cỡ nhóm tùy băng) đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
+- **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa, và **đại ca** đứng giữa sân (tên và thanh máu trên đầu, nhiều máu, đánh rất đau). Đánh đại ca thì cả trụ sở xông vào. Hạ được đại ca: thưởng **40.000₫**, băng đó khoảng 10 phút sau mới có đại ca mới.
 - **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy chậm đi tuần (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì các nhóm của băng đó ở gần sẽ truy đuổi anh (trừ khi đó là băng của anh). Xe của băng trong Đại chiến cũng độ pô.
 - Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
 - Đứng sát họ thì bị hỏi "Nhìn gì?". **Va vào** một người (chạy đâm vào), **bắn, đánh, tông xe** thì cả băng đánh lại ngay. **Chĩa súng** vào họ thì bị cảnh cáo trước, chĩa lâu quá cũng bị đánh. Khi đánh nhau với băng, máu của anh giảm dần theo thanh máu (không gục ngay), nên vẫn chống trả hoặc bỏ chạy được (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
+
+**Đánh nhau với băng (thông minh hơn):**
+
+- Cả nhóm **tản ra bao vây** anh từ nhiều phía, vừa đi vừa bắn, không đứng dồn một chỗ.
+- Bị hạ 2 người, nhóm **gọi điện kéo thêm người**: một xe (hoặc 2 xe máy) chở người của băng chạy tới, **vừa chạy vừa bắn qua cửa sổ**, tới nơi thì xuống xe đánh tiếp. Xe tuần của băng đang giận anh cũng đuổi theo bắn.
+- Nhóm thua (mất quá nửa người): kẻ bị thương nặng **giơ tay đầu hàng** ("Đừng bắn!") nếu anh đứng gần, hoặc **bỏ chạy**. Đi tới sát kẻ đầu hàng là **lục túi** lấy 3.000–9.000₫. Đồng đội của anh không bắn người đã đầu hàng.
+
+## Chiếm địa bàn
+
+- Mỗi băng có **4 khu** quanh trụ sở (tổng 12 khu, mỗi khu một tên: Chợ Cũ, Bến Xe, Phố Đèn...). Trên bản đồ lớn mỗi khu là một miếng tô màu băng đang giữ; khu của anh màu trắng có dấu ★ (nếu anh ở trong băng thì màu băng của anh). Rê chuột lên chấm giữa khu để xem tên và chủ.
+- Giữa mỗi khu của băng khác có **vòng tròn màu** trên mặt đất và **2 nhóm canh**.
+- **Giành khu**: đánh nhóm canh là trận bắt đầu (dòng mục tiêu trên cùng màn hình đếm số người còn lại). Hạ hết thì băng gọi **một xe chở người tới giữ khu**, hạ nốt là khu thành **của anh**: thưởng **15.000₫**. Bỏ đi xa quá 15 giây là bỏ dở.
+- **Tiền bảo kê**: mỗi ngày trong game (khoảng 7 phút) mỗi khu của anh nộp **12.000₫**.
+- Khu của anh không còn nhóm băng khác đi tuần. Nếu anh ở trong băng, người của băng mình đi tuần ở đó.
+- **Bị chiếm lại**: thỉnh thoảng một băng kéo quân tới chiếm lại một khu ("KHU ... BỊ TẤN CÔNG", điểm đánh dấu tự đặt). Anh có **2 phút 30 giây** để tới. Tới nơi là 2 nhóm và một xe chở người lao vào (người của băng anh cũng tới giúp nếu anh ở trong băng). Đánh lui hết thì giữ được khu (+8.000₫); không tới kịp thì mất khu.
+- Khu đã chiếm được lưu cùng game (cả trong các ô lưu).
 
 ## Gia nhập băng đảng
 

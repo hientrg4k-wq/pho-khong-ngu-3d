@@ -133,6 +133,8 @@ const { openGame, checker } = require('./lib');
     IN.joy.on = false; step(30); const free = { st: v.steer, thr: v.throttle };
     // separate touch controls: GA pedal + PHẢI on the steering pad, then PHANH to stop and reverse
     v.x = A.x + Math.cos(ang) * 60; v.y = A.y + Math.sin(ang) * 60; v.a = ang; v.vx = v.vy = v.vf = 0; v.steer = 0;
+    // nothing else on the road nearby (a passing car behind would stop the reversing)
+    for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v && dist(vehicles[k].x, vehicles[k].y, v.x, v.y) < 400) removeVehicle(k);
     const v0 = v.speed; IN.gas = true; IN.steerR = true; step(1); const pd1 = v.steer; step(50);
     const ped = { st1: pd1, st: v.steer, thr: v.throttle, v0, speed: v.speed };
     IN.gas = false; IN.steerR = false; IN.rev = true; step(150); ped.rev = v.vf; IN.rev = false; step(30); ped.free = v.steer;

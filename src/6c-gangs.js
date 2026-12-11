@@ -9,11 +9,26 @@
    (allyStep, allyFight); this file decides who fights whom.
    ===================================================================== */
 const gangers = [], raiders = [];
+// each gang its own way: what they carry (weap), how they fight (style: melee = blades, rush in;
+// range = rifles, keep their distance; swarm = big crews that close in from every side), what they
+// drive (cars), their crew sizes, their boss at the HQ (boss) and their own lines (say)
 const GANG_DEFS = [
-  { name: 'Hắc Long', shirt: '#17171c', pants: '#17171c', cap: '#b3122e', tag: '#ff4b5c' },
-  { name: 'Rắn Lục', shirt: '#2f7d32', pants: '#1d2a1e', cap: '#0f0f12', tag: '#5be38a' },
-  { name: 'Hổ Vàng', shirt: '#e0ad17', pants: '#2b2b2e', cap: '#2b2b2e', tag: '#ffd34d' },
+  { name: 'Hắc Long', shirt: '#17171c', pants: '#17171c', cap: '#b3122e', tag: '#ff4b5c', style: 'melee', hp: 100, spd: 134, sizes: [3, 5], yieldK: 0.25,
+    weap: ['machete', 'machete', 'sword', 'pistol', 'shotgun'], cars: ['sedan', 'sedan', 'sport', 'moto'],
+    boss: { name: 'Long Sẹo', fit: 'nam_ao_khoac', shirt: '#b3122e', pants: '#17171c', weap: 'sword', hp: 450 },
+    say: { gangYou: ['Rồng Đen không tha ai!', 'Chém nó!', 'Mày tới số rồi!'], gangWar: ['Rồng Đen đây!', 'Chém hết!'], gangRun: ['Rút! Về báo đại ca!'] } },
+  { name: 'Rắn Lục', shirt: '#2f7d32', pants: '#1d2a1e', cap: '#0f0f12', tag: '#5be38a', style: 'range', hp: 85, spd: 118, sizes: [3, 4], yieldK: 0.5,
+    weap: ['rifle', 'rifle', 'smg', 'pistol', 'smg'], cars: ['sport', 'sport', 'sedan'],
+    boss: { name: 'Tư Rắn', fit: 'nam_ao_polo', shirt: '#2f7d32', pants: '#1d2a1e', weap: 'rifle', hp: 380 },
+    say: { gangYou: ['Rắn cắn là chết!', 'Giữ khoảng cách, bắn!', 'Đứng yên đấy!'], gangWar: ['Bắn tỉa chúng nó!', 'Rắn Lục đây!'], gangRun: ['Tản ra! Rút!'] } },
+  { name: 'Hổ Vàng', shirt: '#e0ad17', pants: '#2b2b2e', cap: '#2b2b2e', tag: '#ffd34d', style: 'swarm', hp: 80, spd: 128, sizes: [5, 6], yieldK: 0.6,
+    weap: ['pistol', 'shotgun', 'smg', 'pistol', 'machete'], cars: ['moto', 'moto', 'moto', 'sport'],
+    boss: { name: 'Ba Hổ', fit: 'nam_hoodie_trang', shirt: '#e0ad17', pants: '#2b2b2e', weap: 'shotgun', hp: 420 },
+    say: { gangYou: ['Anh em Hổ Vàng, vây nó lại!', 'Đông hơn thì sợ gì!', 'Bao vây!'], gangWar: ['Hổ Vàng đông lắm!', 'Vây chúng nó!'], gangRun: ['Chạy thôi anh em!'] } },
 ];
+GANG_DEFS.forEach((d, k) => { d.idx = k; for (const key in d.say) SAY[key + '_' + k] = d.say[key]; });
+// a line in the gang's own voice when it has one, otherwise the common lines
+function gsay(e, key, force) { const k = e.crew && e.crew.def ? key + '_' + e.crew.def.idx : ''; say(e, SAY[k] && Math.random() < 0.7 ? k : key, force); }
 const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true, carT: 4, cars: 3 };   // cars: patrol cars at most (tests may set 0)   // wars: tests switch the turf wars off
 const TURF_R = 1300;   // HQs are 3.1–4.1 km apart: turfs never overlap and the war zones stay between them
 const GANG_SAY = {
@@ -28,6 +43,10 @@ const GANG_SAY = {
   copGo: ['Công an đây! Bỏ súng xuống!', 'Không được chạy!', 'Vây chúng lại!'],
   copWin: ['Đã khống chế!', 'Khu vực an toàn!'],
   copFlee: ['Rút lui! Gọi tiếp viện!'],
+  gangRun: ['Rút! Rút mau!', 'Chạy đi!', 'Không chơi nữa!'],
+  gangGiveUp: ['Đừng bắn! Tôi đầu hàng!', 'Tha cho em!', 'Em xin! Em xin!'],
+  gangCall: ['Gọi anh em tới!', 'Alo, mang người tới đây!', 'Cần thêm người!'],
+  gangBoss: ['Dám vào đây à?', 'Bọn mày, xử nó cho tao!', 'Tao là đại ca ở đây!'],
 };
 Object.assign(SAY, GANG_SAY);
 
@@ -57,11 +76,12 @@ function spawnCrew(x, y, def, n) {
   const crew = { id: ++GANG.n, def, x, y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: rr(4, 10), home: null };
   // a crew inside its own gang's turf keeps to it on patrol; one passing through elsewhere just wanders
   const H = GANG_HQ.find(h => h.def === def); if (H && dist(x, y, H.x, H.y) < TURF_R) crew.home = H;
-  n = n || (Math.random() < 0.5 ? 3 : 5);
+  n = n || pick(def.sizes || [3, 5]);
   for (let k = 0; k < n; k++) {
     const a = k / n * TAU, s = gangSpot(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
-    const e = makeAlly('gang', s.x, s.y, gangLook(def), { hp: 90, max: 90, inf: true, spd: 120, state: 'hang', crew, a: a + Math.PI, slot: k });
-    allyGive(e, pick(['pistol', 'pistol', 'smg', 'shotgun', 'machete']));
+    const hp = def.hp || 90;
+    const e = makeAlly('gang', s.x, s.y, gangLook(def), { hp, max: hp, inf: true, spd: (def.spd || 120) * rr(0.95, 1.05), state: 'hang', crew, a: a + Math.PI, slot: k, yields: Math.random() < (def.yieldK || 0.4) });
+    allyGive(e, pick(def.weap || ['pistol', 'pistol', 'smg', 'shotgun', 'machete']));
     crew.members.push(e); gangers.push(e);
   }
   GANG.crews.push(crew);
@@ -69,6 +89,7 @@ function spawnCrew(x, y, def, n) {
 }
 function clearGangs() {
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
+  TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
   for (const w of GANG_WARS) { w.a = w.b = null; w.t = 0; }
 }
@@ -102,16 +123,18 @@ function warUpdate(dt) {
     const sa = freeSpotNear(w.x, w.y, 40, 90, false), sb = freeSpotNear(w.x, w.y, 40, 90, false); if (!sa || !sb) continue;
     const a = spawnCrew(sa.x, sa.y, w.A.def), b = spawnCrew(sb.x, sb.y, w.B.def);
     a.war = b; b.war = a; a.moveT = b.moveT = 1e9; w.a = a; w.b = b;
-    say(a.members[0], 'gangWar', true); say(b.members[0], 'gangWar', true);
+    gsay(a.members[0], 'gangWar', true); gsay(b.members[0], 'gangWar', true);
     if (d < 700) toast('Băng ' + w.A.def.name + ' và ' + w.B.def.name + ' đang giao tranh gần đây!', 3);
   }
 }
 // the player hurt one of them, rammed one or kept a gun on them: the whole crew turns on the player
 function gangProvoke(crew, why) {
   if (!crew) return;
-  if (crew.hate <= 0) { const e = gangAlive(crew.members)[0]; if (e) say(e, 'gangYou', true); if (dist(crew.x, crew.y, P.x, P.y) < 900) toast('Băng ' + crew.def.name + ' đang truy đuổi anh!'); }
+  if (crew.hate <= 0) { const e = gangAlive(crew.members)[0]; if (e) gsay(e, 'gangYou', true); if (dist(crew.x, crew.y, P.x, P.y) < 900) toast('Băng ' + crew.def.name + ' đang truy đuổi anh!'); }
   crew.hate = 45;
   for (const e of crew.members) e.thinkT = 0;
+  // the boss and the HQ guards stand together
+  for (const c2 of GANG.crews) if (c2 !== crew && c2.hate <= 0 && ((c2.bossOf && c2.bossOf === crew.hq) || (crew.bossOf && c2.hq === crew.bossOf))) gangProvoke(c2);
 }
 const gangHostile = e => !!(e.crew && e.crew.hate > 0);
 // is the player a target right now?
@@ -145,6 +168,8 @@ function gangThink(e) {
   const prev = e.state;
   // the big gang war: a beaten gang runs for its cars
   if (e.crew && e.crew.flee) { if (prev !== 'flee') { e.tgt = null; e.state = 'flee'; } return; }
+  // losing a street fight with the player: hands up, or run for it (gangYield)
+  if (e.kind === 'gang' && gangYield(e)) return;
   let best = null, bs = 1e9;
   for (const t of gangFoes(e)) {
     const d = dist(e.x, e.y, t.x, t.y); if (d > 460) continue;
@@ -154,12 +179,56 @@ function gangThink(e) {
   if (best && bs > 140 && !hasLOS(e.x, e.y, best.x, best.y)) best = bs < 260 ? best : null;
   e.tgt = best;
   if (best) e.state = 'fight';
-  else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 ? 'hunt' : 'hang';
+  else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 && !(e.boss && dist(P.x, P.y, e.crew.bossOf.x, e.crew.bossOf.y) > 420) ? 'hunt' : e.boss ? 'boss' : 'hang';
   else e.state = (e.clash && gangAlive(e.clash.members).length) || (e.riot && BRAWL.on) ? 'raid' : 'leave';
   if (e.state === 'leave') e.kind = 'leaver';
   if (e.state === 'fight' && prev !== 'fight') {
-    if (e.kind === 'gang') say(e, best === P || mates.includes(best) ? 'gangYou' : best.kind && ZK[best.kind] ? 'gangZ' : best.crew ? 'gangWar' : 'gangCop');
+    if (e.kind === 'gang') gsay(e, best === P || mates.includes(best) ? (e.boss ? 'gangBoss' : 'gangYou') : best.kind && ZK[best.kind] ? 'gangZ' : best.crew ? 'gangWar' : 'gangCop');
     else say(e, best.kind && ZK[best.kind] ? 'fightZ' : 'copGo');
+  }
+}
+// a crew fighting the player spreads out round them instead of bunching up: each member takes its
+// own place on a ring (by slot) on the crew's side, Hổ Vàng wider so they come from every side.
+// Returns false once in place (then it just stands and fires)
+function gangRingPoint(e, t, keep) {
+  const c = e.crew, n = Math.max(1, c.members.length), wide = c.def.style === 'swarm' ? 0.8 : 0.5;
+  // the side the crew comes from is fixed for a few seconds (from where it stood), so the ring
+  // does not turn round and round as its members move
+  if (c.ringT === undefined || G.t - c.ringT > 7 || G.t < c.ringT) { c.ringT = G.t; c.ringA = Math.atan2((c.my || e.y) - t.y, (c.mx || e.x) - t.x); }
+  const a = c.ringA + (e.slot - (n - 1) / 2) * wide, R = Math.max(70, keep * 0.85);
+  for (const k of [1, 0.7, 0.45]) { const x = t.x + Math.cos(a) * R * k, y = t.y + Math.sin(a) * R * k; if (!solidAt(x, y) && !circAt(x, y, 6)) return { x, y }; }
+  return null;
+}
+function gangRing(e, t, keep, dt) {
+  const g = gangRingPoint(e, t, keep);
+  if (!g || dist(e.x, e.y, g.x, g.y) < 22) return false;
+  steer(e, g.x, g.y, e.spd * 0.65, dt);
+  return true;
+}
+// a member losing a fight with the player (the crew mostly down, badly hurt): some put their hands
+// up (e.yields, more often in some gangs than others) when the player is close, the rest run.
+// A boss, a crew in the big war or at war with another gang never gives up.
+function gangYield(e) {
+  const c = e.crew;
+  if (e.state === 'surrender') {
+    // after a while, or once the player walks off, the one who gave up runs away
+    e.surrT = (e.surrT || 0) + 0.3;
+    if (e.surrT > 14 || dist(e.x, e.y, P.x, P.y) > 320) { e.state = 'run'; e.tgt = null; gsay(e, 'gangRun', true); }
+    return true;
+  }
+  if (e.state === 'run') return true;
+  if (e.boss || c.brawl || c.war || c.bossOf || c.hate <= 0 || e.hp > e.max * 0.32) return false;
+  const live = gangAlive(c.members).length, n = c.members.length, dP = dist(e.x, e.y, P.x, P.y);
+  if (live > Math.max(1, n * 0.5) || !P.active || G.over) return false;
+  if (e.yields && dP < 220 && !P.car) { e.state = 'surrender'; e.tgt = null; e.surrT = 0; e.vx = e.vy = 0; releaseCover(e); gsay(e, 'gangGiveUp', true); G.surrenders = (G.surrenders || 0) + 1; return true; }
+  if (!e.yields || dP >= 220) { e.state = 'run'; e.tgt = null; gsay(e, 'gangRun', true); return true; }
+  return false;
+}
+// someone who gave up and the player walks up: the player takes their money (once)
+function gangFrisk() {
+  if (!P.active || P.car || G.over) return;
+  for (const e of gangers) if (e.state === 'surrender' && !e.frisked && dist(e.x, e.y, P.x, P.y) < 26) {
+    e.frisked = true; const m = Math.round(rr(3, 9)) * 1000; G.money += m; sfxCash(); toast('Lục túi kẻ đầu hàng: +' + fmtMoney(m), 2.5); say(e, 'Lấy hết đi, tha cho em!', true);
   }
 }
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
@@ -174,6 +243,17 @@ function gangMove(e, dt) {
       hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs;
     }
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
+  } else if (e.state === 'boss') {
+    // the boss stands in the middle of the HQ yard, facing the street
+    const H = e.crew.bossOf; if (allyGoTo(e, H.x, H.y - 6, dt, 8)) { e.a += wrapAng(Math.PI / 2 - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
+  } else if (e.state === 'surrender') {
+    // hands up, facing the player, not moving
+    e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; e.a = Math.atan2(P.y - e.y, P.x - e.x);
+  } else if (e.state === 'run') {
+    // away from the player as fast as the legs go; gone once well out of sight
+    const ax = e.x - P.x, ay = e.y - P.y, d = Math.hypot(ax, ay) || 1;
+    navigate(e, e.x + ax / d * 120, e.y + ay / d * 120, e.spd * 1.15, dt);
+    if (d > 420 && !inView(e.x, e.y, 30)) e.gone = true;
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
   else if (e.state === 'raid' && e.riot) allyGoTo(e, BRAWL.x + Math.cos(e.phase) * 50, BRAWL.y + Math.sin(e.phase) * 50, dt, 20);
@@ -202,7 +282,7 @@ function gangHurt(e, dmg, dx, dy, owner) {
   hurtAlly(e, dmg, dx, dy);
   if (owner === 'player' || owner === 'mate') {
     if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
-    else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); }
+    else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }
     if (e.kind === 'police' && owner === 'player') crime('shootpolice');
   }
 }
@@ -255,8 +335,8 @@ function raidUpdate(crew) {
 
 /* ---------- per-frame update ---------- */
 // a patrol car of the gang whose headquarters is H, somewhere on its turf out of sight
-function spawnGangCar(H) {
-  const def = H.def, type = pick(['sport', 'sport', 'sedan', 'moto', 'moto']);
+function spawnGangCar(H, def) {
+  def = def || H.def; const type = pick(def.cars || ['sport', 'sport', 'sedan', 'moto', 'moto']);
   const col = type === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
   const v = spawnTraffic(H.x, H.y, 0, TURF_R, false, { type, role: 'gangpatrol', color: col });
   if (!v) return null;
@@ -276,17 +356,20 @@ function gangsUpdate(dt) {
   hqUpdate(dt);
   warUpdate(dt);
   brawlUpdate(dt);
+  turfUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(8, 16);
     const want = ZG.on ? 1 : gangTurf(cam.x, cam.y) ? 6 : 4;   // busier inside a turf
-    if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl).length < want) {
+    if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl && !c.zg && !c.bossOf && !c.backup && !c.atk).length < want) {
       const s = gangSpot(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
       // only on the streets of the city or the new east side (never on a bridge or out in the country)
       const town = s && s.x > 0 && (regionAtPoint(s.x, s.y) || (H && s.x < SPAN));
-      if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && (H || Math.random() < 0.3)) spawnCrew(s.x, s.y, H ? H.def : pick(GANG_DEFS));
+      // inside a turf: the crews of whoever holds that zone (the player's own zone: the player's gang, or nobody)
+      const D = s && turfDefAt(s.x, s.y);
+      if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && D !== null && (D || Math.random() < 0.3)) spawnCrew(s.x, s.y, D || pick(GANG_DEFS));
     }
   }
   // gang cars cruise the turf the camera is in (or near): tuned sports cars, saloons and bikes in
@@ -298,20 +381,22 @@ function gangsUpdate(dt) {
     for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (v.gangPatrol !== undefined && v.driver === 'ai' && (dist(v.x, v.y, cam.x, cam.y) > 1000 || (v.home && dist(v.x, v.y, v.home.x, v.home.y) > TURF_R * 1.4)) && !inView(v.x, v.y, 80)) removeVehicle(k); }
     const H = gangTurf(cam.x, cam.y) || GANG_HQ.find(h => dist(h.x, h.y, cam.x, cam.y) < TURF_R + 500);
     const n = vehicles.filter(v => v.gangPatrol !== undefined && v.driver === 'ai' && !v.dead).length;
-    if (H && n < (ZG.on ? Math.min(1, GANG.cars) : GANG.cars) && !BRAWL.on) spawnGangCar(H);
+    const D = turfDefAt(cam.x, cam.y);
+    if (H && D !== null && n < (ZG.on ? Math.min(1, GANG.cars) : GANG.cars) && !BRAWL.on) spawnGangCar(H, D);
   }
   // now and then the police raid a crew near the player (not while the player is wanted, not on zombie night)
   GANG.clashT -= dt;
   if (GANG.clashT <= 0) {
     GANG.clashT = rr(70, 140);
     if (!ZG.on && G.stars === 0) {
-      const c = GANG.crews.find(c => !c.clash && !c.brawl && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
+      const c = GANG.crews.find(c => !c.clash && !c.brawl && !c.zg && !c.bossOf && !c.atk && !c.backup && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
       if (c) startRaid(c);
     }
   }
   const aimAt = typeof gunAiming === 'function' && gunAiming();
   for (let i = GANG.crews.length - 1; i >= 0; i--) {
     const c = GANG.crews[i], live = gangAlive(c.members);
+    if (live.length) { let sx = 0, sy = 0; for (const e of live) { sx += e.x; sy += e.y; } c.mx = sx / live.length; c.my = sy / live.length; }
     if (c.hate > 0) c.hate -= dt * (dist(c.x, c.y, P.x, P.y) > 800 ? 3 : 1);
     raidUpdate(c);
     // patrol: walk together to another corner of the turf, stop a while, move on
@@ -372,7 +457,10 @@ function drawGangs3() {
   for (const list of [gangers, raiders]) for (const e of list) {
     if (e.inCar || !inView(e.x, e.y, 30)) continue;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
-    const o = Object.assign(heldWeapon(down || (e.state === 'hang' && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: true, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    const gave = e.state === 'surrender', ran = e.state === 'run';
+    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    if (gave) o.act = 'hands';
+    if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
@@ -381,11 +469,20 @@ function drawGangs3() {
 }
 function drawGangTags(c) {
   drawHQTags(c);
+  drawTurfTags(c);
   for (const crew of GANG.crews) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);
     if (!live.length) continue;
     const e0 = live[0];
+    if (e0.boss) {
+      // the boss: name and title, and a health bar always
+      if (!inView(e0.x, e0.y, 20)) continue;
+      const p = project(e0.x, 30, e0.y, _pp); if (!p || p.w > 1100) continue;
+      tagPill('★ ' + e0.name.toUpperCase() + ' · ĐẠI CA ' + crew.def.name.toUpperCase(), p.x, p.y - 16, crew.def.tag, false);
+      const w = 44; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 4, w, 5); c.fillStyle = crew.def.tag; c.fillRect(p.x - w / 2, p.y - 4, w * clamp(e0.hp / e0.max, 0, 1), 5);
+      continue;
+    }
     if (inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
     if (crew.hate > 0) for (const e of live) {
       if (!inView(e.x, e.y, 20)) continue;
