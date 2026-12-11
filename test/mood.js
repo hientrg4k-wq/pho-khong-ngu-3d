@@ -58,7 +58,7 @@ const { openGame, checker } = require('./lib');
     res.bad = peds.filter(p => !Number.isFinite(p.x) || !Number.isFinite(p.y)).length;
     return res;
   });
-  c.check('6 nét mặt (bình thường, vui, buồn, giận, sợ, ngạc nhiên)', r.faces === 'angry,calm,happy,sad,scared,surprised', r.faces);
+  c.check('6 nét mặt (bình thường, vui, buồn, giận, sợ, ngạc nhiên) + mặt zombie', r.faces === 'angry,calm,happy,sad,scared,surprised,zombie', r.faces);
   c.check('nghe súng: người gan chạy, người nhát ngồi thụp ôm đầu', r.shot.a === 'scared/run' && r.shot.b === 'scared/cower', r.shot);
   c.check('ngồi thụp một lúc rồi mới chạy', r.cowerStill && r.cowerRun);
   c.check('bị chĩa súng: giơ tay, đứng im, xin đừng bắn', r.hands.act === 'hands' && r.hands.emo === 'scared' && r.hands.still && r.handsSay, r.hands);
