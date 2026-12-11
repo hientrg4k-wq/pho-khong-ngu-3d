@@ -396,22 +396,44 @@ function exhaustFx(v, dt) {
     v.popCD = me ? 0.5 : loud ? rr(1.6, 4) : rr(4, 9);
     queuePops(v, sporty ? 3 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 2), true);
   }
-  if (v.pops && v.pops.length && G.t >= v.pops[0].t) { const p = v.pops.shift(); popFx(v, bx, by, ca, sa, p.big, see); }
+  if (v.pops && v.pops.length && G.t >= v.pops[0].t) { const p = v.pops.shift(); popFx(v, bx, by, ca, sa, p.big, see, p.kind); }
 }
-function queuePops(v, n, bang, delay) {
+// lift-off patterns, one picked at random each time (so it never sounds the same twice in a row):
+//  bumbum  two big booms, then crackle        single  one huge boom with a long flame
+//  triple  three booms in a row               machine a fast "pa-pa-pa-pa" burst ending in a crack
+//  crackle a long irregular crackle           lazy    boom ... pause ... a deep thud
+//  whoosh  a fireball, then gurgling pops
+const POP_PATTERNS = ['bumbum', 'single', 'triple', 'machine', 'crackle', 'lazy', 'whoosh'];
+const BANG_KINDS = ['boom', 'crack', 'thud', 'double'];
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+function queuePops(v, n, bang, delay, pat) {
   v.pops = v.pops || []; let t = G.t + (delay || rr(0.02, 0.08));
-  // the first two are big booms a little apart ("bùm bùm"), then the crackle
-  for (let k = 0; k < n; k++) { const big = bang && k < 2; v.pops.push({ t, big }); t += big ? rr(0.15, 0.24) : rr(0.05, 0.16); }
+  const add = (big, kind, gap) => { v.pops.push({ t, big, kind }); t += gap; };
+  const crackle = (m, kinds) => { for (let k = 0; k < m; k++) add(false, pickOne(kinds || ['snap', 'snap', 'gurgle', 'mid']), rr(0.05, 0.17)); };
+  if (!bang) { crackle(n); return; }
+  pat = pat || pickOne(POP_PATTERNS); v.popPat = pat;
+  switch (pat) {
+    case 'single': add(true, 'flame', rr(0.35, 0.5)); crackle(Math.max(0, n - 2), ['gurgle', 'snap']); break;
+    case 'triple': for (let k = 0; k < 3; k++) add(true, pickOne(BANG_KINDS), rr(0.12, 0.2)); crackle(Math.max(0, n - 3)); break;
+    case 'machine': { const m = n + 4 + Math.floor(Math.random() * 5); for (let k = 0; k < m; k++) add(false, 'rapid', rr(0.035, 0.06)); t += 0.05; add(true, 'crack', 0.1); break; }
+    case 'crackle': add(false, 'mid', rr(0.08, 0.14)); for (let k = 0; k < n + 5; k++) add(false, pickOne(['snap', 'snap', 'gurgle', 'rapid', 'mid']), Math.random() < 0.25 ? rr(0.18, 0.32) : rr(0.04, 0.12)); break;
+    case 'lazy': add(true, 'boom', rr(0.45, 0.7)); add(true, 'thud', rr(0.15, 0.25)); crackle(Math.max(0, n - 2), ['gurgle']); break;
+    case 'whoosh': add(true, 'flame', rr(0.22, 0.32)); crackle(2 + Math.floor(Math.random() * 3), ['gurgle', 'gurgle', 'snap']); break;
+    default: add(true, pickOne(BANG_KINDS), rr(0.15, 0.24)); add(true, pickOne(BANG_KINDS), rr(0.15, 0.24)); crackle(Math.max(0, n - 2));
+  }
 }
-function popFx(v, bx, by, ca, sa, big, see) {
+// how each kind looks: [flames, flame size, sparks, spark size]
+const POP_LOOK = { boom: [4, 1, 20, 1], crack: [3, 0.9, 26, 1.1], thud: [3, 1.15, 10, 0.9], double: [5, 1.1, 24, 1.05], flame: [9, 1.6, 18, 1], snap: [2, 1, 9, 1], rapid: [1, 0.8, 5, 0.85], gurgle: [2, 1.1, 6, 0.9], mid: [3, 1.1, 14, 1] };
+function popFx(v, bx, by, ca, sa, big, see, kind) {
+  kind = kind || (big ? 'boom' : 'snap'); const L = POP_LOOK[kind] || POP_LOOK.boom;
   if (see) {
     const h = v.type === 'moto' ? 3.2 : 2.6;   // the pipe's height
-    for (let k = 0; k < (big ? 4 : 2); k++) addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90), v.vy - sa * rr(40, 90), rr(0.06, big ? 0.16 : 0.1), big ? rr(2.4, 3.8) : rr(1.5, 2.4), { h, vh: 3 });
+    for (let k = 0; k < L[0]; k++) { const fl = kind === 'flame' ? rr(0.5, 1.6) : 1; addPart('fire', bx + rr(-0.8, 0.8), by + rr(-0.8, 0.8), v.vx - ca * rr(40, 90) * fl, v.vy - sa * rr(40, 90) * fl, rr(0.06, big ? 0.16 : 0.1) * (kind === 'flame' ? 2 : 1), (big ? rr(2.4, 3.8) : rr(1.5, 2.4)) * L[1], { h, vh: 3 }); }
     // big, bright sparks thrown out behind the pipe (sz = drawn size, shrinks as they cool)
-    for (let k = 0; k < (big ? 20 : 9); k++) { const an = v.a + Math.PI + rr(-0.5, 0.5), sp = rr(120, big ? 380 : 260); addPart('spark', bx, by, v.vx + Math.cos(an) * sp, v.vy + Math.sin(an) * sp, rr(0.2, big ? 0.5 : 0.36), 1, { h: h + rr(-0.3, 0.5), vh: rr(8, 42), sz: big ? rr(4.5, 7) : rr(3.5, 5.2) }); }
-    addPart('glow', bx - ca * 3, by - sa * 3, v.vx * 0.5, v.vy * 0.5, big ? 0.14 : 0.08, big ? 30 : 16);
+    for (let k = 0; k < L[2]; k++) { const an = v.a + Math.PI + rr(-0.5, 0.5), sp = rr(120, big ? 380 : 260); addPart('spark', bx, by, v.vx + Math.cos(an) * sp, v.vy + Math.sin(an) * sp, rr(0.2, big ? 0.5 : 0.36), 1, { h: h + rr(-0.3, 0.5), vh: rr(8, 42), sz: (big ? rr(4.5, 7) : rr(3.5, 5.2)) * L[3] }); }
+    addPart('glow', bx - ca * 3, by - sa * 3, v.vx * 0.5, v.vy * 0.5, big ? 0.14 : 0.08, (big ? 30 : 16) * (kind === 'flame' ? 1.5 : 1));
   }
-  if (big) { sfxBackfire(bx, by); if (v === P.car) camShake(2.2); } else sfxPop(bx, by);
+  if (big) { sfxBackfire(bx, by, kind); if (v === P.car) camShake(kind === 'thud' || kind === 'flame' ? 2.8 : 2.2); } else sfxPop(bx, by, kind);
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
 // the player's full health (the user asked for more: twice the old 100)

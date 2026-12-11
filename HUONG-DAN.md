@@ -330,7 +330,7 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
 - Bắn trúng người thì có giọt máu và vệt máu trên đất (mờ dần sau khoảng 40 giây). Vụ nổ để lại vết cháy xém.
 - Súng văng vỏ đạn. Ban đêm, ánh lửa đầu nòng chiếu sáng mặt đất.
 - Người bị hạ gục ngã xuống từ từ chứ không nằm ngay ra.
-- **Pô độ**: mọi xe anh lái (trừ xe buýt) đều có tiếng pô độ gầm dưới tiếng máy, to nhất ở xe thể thao và xe máy. Tiếng gầm **rát** dần lên khi vòng tua cao, giống pô đua; nhả ga thì pô nổ **"bùm bùm"** hai tiếng lớn như tiếng nổ (trầm, vang, rung cả màn hình) rồi lách tách. Nghe thử file `assets/am-thanh/tieng-po-mau.wav`.
+- **Pô độ**: mọi xe anh lái (trừ xe buýt) đều có tiếng pô độ gầm dưới tiếng máy, to nhất ở xe thể thao và xe máy. Tiếng gầm **rát** dần lên khi vòng tua cao, giống pô đua; nhả ga thì pô nổ, **mỗi lần một kiểu ngẫu nhiên** (7 kiểu): "bùm bùm" hai tiếng lớn; một quả cầu lửa thật to; ba tiếng liền; loạt "pa-pa-pa-pa" như súng máy rồi một tiếng chát; lách tách kéo dài; "bùm"... ngừng... "thụp" trầm; lửa phụt rồi ục ục. Tiếng lớn rung cả màn hình. Nghe thử: `assets/am-thanh/cac-kieu-no-po.wav`. Nghe thử file `assets/am-thanh/tieng-po-mau.wav`.
   - Pô **chỉ nổ khi nhả ga**, không nổ lúc đang đạp ga hay lên số.
   - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ. Mỗi tiếng nổ phun lửa và **chùm tia lửa to, sáng** lóe ra từ ống xả, bắn ra sau rồi rơi xuống đường; tiếng lớn còn làm mặt đường sau xe sáng lóe lên (rõ nhất ban đêm). Xe thể thao, xe máy nổ nhiều nhất.
   - **Lên xe**: máy rồ ga hai lần, mỗi lần ga hạ xuống thì pô nổ.

@@ -178,20 +178,46 @@ function crack(dur, freq, q, gain, drive, dest, when, type) {
   g.gain.setValueAtTime(gain, t); g.gain.setValueAtTime(gain, t + dur * 0.12); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   s.connect(f); f.connect(pre); pre.connect(ws); ws.connect(g); g.connect(dest || AU.sfx); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
 }
-// the big bang ("bùm"): low noise slammed into the clipper for a deep blast, a short snap on top,
-// a sub drop you feel in the chest and a rumbling tail; it goes into the street echo too.
-// Lifting off fires two of these in a row (queuePops), so it goes "bùm bùm".
-function sfxBackfire(x, y) {
+// the big bangs. Each lift-off picks a pattern and each bang a kind (queuePops in 2-game.js):
+//  boom   deep blast: low noise slammed into the clipper, a snap on top, a sub drop, a rumbling tail
+//  crack  sharp, gun-like: a bright crack with a short body
+//  thud   muffled and very low, felt more than heard
+//  double a boom with a crack right behind it ("bùm-đoàng")
+//  flame  a boom with a long roaring whoosh of fire
+// All go into the street echo.
+function sfxBackfire(x, y, kind) {
   const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y, true), t = now0();
-  crack(rr(0.3, 0.38), rr(150, 220), 0.7, 1.0 * v, 14, d, t, 'lowpass');
-  crack(0.05, rr(1000, 1500), 0.9, 0.42 * v, 9, d, t);
-  tone(rr(95, 115), 0.42, 0.95 * v, 'sine', t, 28, d); tone(rr(55, 65), 0.3, 0.5 * v, 'triangle', t, 30, d);
-  nz(0.55, 360, 0.28 * v, 'lowpass', 0, d, t + 0.03);
+  const boom = (k, t0) => {
+    crack(rr(0.3, 0.38), rr(150, 220), 0.7, 1.0 * k, 14, d, t0, 'lowpass');
+    crack(0.05, rr(1000, 1500), 0.9, 0.42 * k, 9, d, t0);
+    tone(rr(95, 115), 0.42, 0.95 * k, 'sine', t0, 28, d); tone(rr(55, 65), 0.3, 0.5 * k, 'triangle', t0, 30, d);
+    nz(0.55, 360, 0.28 * k, 'lowpass', 0, d, t0 + 0.03);
+  };
+  switch (kind) {
+    case 'crack':
+      crack(rr(0.08, 0.11), rr(1600, 2200), 0.8, 1.0 * v, 12, d, t); crack(0.04, rr(3000, 4200), 1, 0.5 * v, 10, d, t);
+      tone(rr(140, 170), 0.12, 0.6 * v, 'square', t, 55, d); nz(0.25, 900, 0.2 * v, 'lowpass', 0, d, t + 0.02); break;
+    case 'thud':
+      crack(rr(0.2, 0.26), rr(90, 130), 0.7, 1.0 * v, 10, d, t, 'lowpass');
+      tone(rr(62, 75), 0.38, 1.0 * v, 'sine', t, 24, d); tone(rr(40, 48), 0.3, 0.5 * v, 'sine', t, 22, d); break;
+    case 'double': boom(0.95 * v, t); crack(0.07, rr(1500, 2300), 1.1, 0.75 * v, 11, d, t + rr(0.04, 0.07)); break;
+    case 'flame':
+      boom(0.9 * v, t);
+      crack(rr(0.6, 0.8), rr(500, 800), 0.6, 0.4 * v, 5, d, t + 0.05);   // the roar of the fireball
+      nz(0.7, rr(1800, 2600), 0.18 * v, 'bandpass', 0.8, d, t + 0.05); break;
+    default: boom(v, t);
+  }
 }
-// the small crackle: a short, sharp snap with a bit of body
-function sfxPop(x, y) {
-  const v = vol(x, y); if (v < 0.02) return; const d = spat(x, y);
-  crack(rr(0.03, 0.05), rr(1200, 2800), 1.4, 0.56 * v, 9, d); tone(rr(90, 140), 0.05, 0.2 * v, 'square', 0, 45, d);
+// the small pops: snap (sharp crackle), rapid (tiny fast tick for a burst), gurgle (low, bubbly),
+// mid (a half-size bang)
+function sfxPop(x, y, kind) {
+  const v = vol(x, y); if (v < 0.02) return; const d = spat(x, y), t = now0();
+  switch (kind) {
+    case 'rapid': crack(rr(0.02, 0.03), rr(2000, 3600), 1.5, 0.48 * v, 9, d, t); tone(rr(120, 170), 0.03, 0.15 * v, 'square', t, 70, d); break;
+    case 'gurgle': crack(rr(0.05, 0.08), rr(450, 850), 1.2, 0.5 * v, 7, d, t); tone(rr(65, 85), 0.08, 0.3 * v, 'sine', t, 40, d); break;
+    case 'mid': crack(rr(0.1, 0.14), rr(300, 500), 0.8, 0.7 * v, 10, d, t, 'lowpass'); crack(0.04, rr(1400, 2200), 1, 0.35 * v, 9, d, t); tone(rr(85, 100), 0.14, 0.55 * v, 'sine', t, 35, d); break;
+    default: crack(rr(0.03, 0.05), rr(1200, 2800), 1.4, 0.56 * v, 9, d, t); tone(rr(90, 140), 0.05, 0.2 * v, 'square', t, 45, d);
+  }
 }
 // a footstep: crisp on hard ground, soft and dull on grass and dirt, a splash when wet
 function sfxStep(x, y, soft, wet, run) {
