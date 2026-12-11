@@ -96,7 +96,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
+  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) { if (v.reinf) blip(v.x, v.y, v.mine ? '#ffd34d' : ph ? '#ff3b52' : '#ff8a8a', 3, true); else blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); } for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
@@ -199,12 +199,12 @@ function drawBigMap() {
   if (BRAWL.on) {
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
     dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
-    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
+    for (const v of BRAWL.cars) if (!v.left && !v.dead && !(v.reinf && v.toArena)) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
     // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
     const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
     c.setLineDash([5 * u, 4 * u]); c.lineWidth = 2 * u;
-    for (const v of going.concat(BRAWL.cars.filter(v => v.toArena && v.ai && v.type !== 'moto'))) {
-      const col = v.gangCar ? v.gangCar.def.tag : v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
+    for (const v of going.concat(BRAWL.cars.filter(v => v.toArena && v.ai && (v.type !== 'moto' || v.reinf)))) {
+      const col = v.reinf ? (v.mine ? '#ffd34d' : '#ff3b52') : v.gangCar ? v.gangCar.def.tag : v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
       for (const p of ai.via || []) c.lineTo(X(p.x), Y(p.y));
       if (ai.cpts && !(ai.via && ai.via.length)) for (let k = Math.max(1, ai.k + 1); k < ai.cpts.length >> 1; k++) c.lineTo(X(ai.cpts[k * 2]), Y(ai.cpts[k * 2 + 1]));
       c.lineTo(X(ai.T.x), Y(ai.T.y)); c.stroke();
@@ -217,6 +217,13 @@ function drawBigMap() {
       if (G.t - BRAWL.depart.t < 25) { c.font = '700 ' + (10 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3 * u; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.fillStyle = col; c.strokeText('XUẤT PHÁT', x, y + 22 * u); c.fillText('XUẤT PHÁT', x, y + 22 * u); }
     }
     const ph2 = Math.floor(G.t * 5) % 2;
+    // reinforcements on their way: a red dot in a pulsing ring (gold: the ones the player called)
+    for (const v of BRAWL.cars) if (v.reinf && v.toArena && !v.left && !v.dead) {
+      const col = v.mine ? '#ffd34d' : '#ff3b52', k = ((G.t * 1.2) + v.id * 0.37) % 1;
+      c.strokeStyle = col; c.globalAlpha = 1 - k; c.lineWidth = 2 * u; c.beginPath(); c.arc(X(v.x), Y(v.y), (4 + k * 10) * u, 0, TAU); c.stroke(); c.globalAlpha = 1;
+      const d = Math.round(dist(v.x, v.y, BRAWL.x, BRAWL.y) * 0.1), n = v.riders.length;
+      dot(v.x, v.y, col, 4.5, 'TIẾP VIỆN ' + (v.mine ? 'CỦA BĂNG ANH' : 'băng ' + v.gangCar.def.name) + ' · ' + (v.type === 'moto' ? 'xe máy' : v.type === 'van' ? 'xe tải nhỏ' : 'ô tô') + ' chở ' + n + ' người · còn ' + d + ' m');
+    }
     for (const v of going) { const d = Math.round(dist(v.x, v.y, BRAWL.x, BRAWL.y) * 0.1); dot(v.x, v.y, v.army ? '#9bbf5a' : (ph2 ? '#4dabf7' : '#ff3b52'), 4.5, (v.army ? 'Xe chở lính quân đội' : 'Xe công an') + ' · từ ' + v.from + ' · còn ' + d + ' m'); }
   }
   mapHit(X(PHQ.cx), Y(PHQ.cy), Math.abs(X(PHQ.x1) - X(PHQ.x0)) / 2, 'TRỤ SỞ CÔNG AN · nơi xe công an xuất phát khi gọi dẹp loạn (K)');

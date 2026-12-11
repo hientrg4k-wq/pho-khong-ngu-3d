@@ -590,10 +590,11 @@ body:not(.zmode) #bBar{display:none}
     </div>
     <div class="evrow" id="evBrawl">
       <h3>ĐẠI CHIẾN BĂNG ĐẢNG</h3>
-      <p>Ba băng lái xe tới bãi tranh chấp đánh nhau. Băng nào mất người sẽ gọi tiếp viện đông lái xe tới. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
+      <p>Ba băng lái xe tới bãi tranh chấp đánh nhau. Băng nào mất người sẽ gọi tiếp viện đông lái xe tới; anh đã vào băng thì tự gọi tiếp viện cho băng mình được. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
       <p class="evst" id="evBrawlSt"></p>
       <button class="btn" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
       <button class="btn ghost" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
+      <button class="btn ghost" id="pBrawlCall" hidden>GỌI TIẾP VIỆN CHO BĂNG ANH</button>
     </div>
     <div class="evrow" id="evBlast">
       <h3>PHÁ HANG XÁC SỐNG</h3>
@@ -8058,7 +8059,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
+  if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) { if (v.reinf) blip(v.x, v.y, v.mine ? '#ffd34d' : ph ? '#ff3b52' : '#ff8a8a', 3, true); else blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); } for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
   for (const A of ARMORIES) blip(A.x, A.y, '#9fd35a', 3, false);
@@ -8161,12 +8162,12 @@ function drawBigMap() {
   if (BRAWL.on) {
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
     dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
-    for (const v of BRAWL.cars) if (!v.left && !v.dead) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
+    for (const v of BRAWL.cars) if (!v.left && !v.dead && !(v.reinf && v.toArena)) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
     // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
     const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
     c.setLineDash([5 * u, 4 * u]); c.lineWidth = 2 * u;
-    for (const v of going.concat(BRAWL.cars.filter(v => v.toArena && v.ai && v.type !== 'moto'))) {
-      const col = v.gangCar ? v.gangCar.def.tag : v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
+    for (const v of going.concat(BRAWL.cars.filter(v => v.toArena && v.ai && (v.type !== 'moto' || v.reinf)))) {
+      const col = v.reinf ? (v.mine ? '#ffd34d' : '#ff3b52') : v.gangCar ? v.gangCar.def.tag : v.army ? '#b5d86a' : '#6ec0ff', ai = v.ai; c.strokeStyle = col + 'cc'; c.beginPath(); c.moveTo(X(v.x), Y(v.y));
       for (const p of ai.via || []) c.lineTo(X(p.x), Y(p.y));
       if (ai.cpts && !(ai.via && ai.via.length)) for (let k = Math.max(1, ai.k + 1); k < ai.cpts.length >> 1; k++) c.lineTo(X(ai.cpts[k * 2]), Y(ai.cpts[k * 2 + 1]));
       c.lineTo(X(ai.T.x), Y(ai.T.y)); c.stroke();
@@ -8179,6 +8180,13 @@ function drawBigMap() {
       if (G.t - BRAWL.depart.t < 25) { c.font = '700 ' + (10 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3 * u; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.fillStyle = col; c.strokeText('XUẤT PHÁT', x, y + 22 * u); c.fillText('XUẤT PHÁT', x, y + 22 * u); }
     }
     const ph2 = Math.floor(G.t * 5) % 2;
+    // reinforcements on their way: a red dot in a pulsing ring (gold: the ones the player called)
+    for (const v of BRAWL.cars) if (v.reinf && v.toArena && !v.left && !v.dead) {
+      const col = v.mine ? '#ffd34d' : '#ff3b52', k = ((G.t * 1.2) + v.id * 0.37) % 1;
+      c.strokeStyle = col; c.globalAlpha = 1 - k; c.lineWidth = 2 * u; c.beginPath(); c.arc(X(v.x), Y(v.y), (4 + k * 10) * u, 0, TAU); c.stroke(); c.globalAlpha = 1;
+      const d = Math.round(dist(v.x, v.y, BRAWL.x, BRAWL.y) * 0.1), n = v.riders.length;
+      dot(v.x, v.y, col, 4.5, 'TIẾP VIỆN ' + (v.mine ? 'CỦA BĂNG ANH' : 'băng ' + v.gangCar.def.name) + ' · ' + (v.type === 'moto' ? 'xe máy' : v.type === 'van' ? 'xe tải nhỏ' : 'ô tô') + ' chở ' + n + ' người · còn ' + d + ' m');
+    }
     for (const v of going) { const d = Math.round(dist(v.x, v.y, BRAWL.x, BRAWL.y) * 0.1); dot(v.x, v.y, v.army ? '#9bbf5a' : (ph2 ? '#4dabf7' : '#ff3b52'), 4.5, (v.army ? 'Xe chở lính quân đội' : 'Xe công an') + ' · từ ' + v.from + ' · còn ' + d + ' m'); }
   }
   mapHit(X(PHQ.cx), Y(PHQ.cy), Math.abs(X(PHQ.x1) - X(PHQ.x0)) / 2, 'TRỤ SỞ CÔNG AN · nơi xe công an xuất phát khi gọi dẹp loạn (K)');
@@ -11485,7 +11493,7 @@ function lotRoute(L, k) {
 function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
-  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0 });
+  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0, myCalls: 0, myT: -99 });
   const N = brawlN(), lots = brawlLots();
   GANG_DEFS.forEach((def, k) => {
     const H = GANG_HQ[k], L = ARENA.lots[lots[k]];
@@ -11709,7 +11717,7 @@ function brawlCarsUpdate(dt) {
 const BRAWL_REINF_MAX = 3;
 const brawlReinfStep = () => (LOWEND ? 5 : 8);
 const brawlReinfN = () => (LOWEND ? 8 : 14);
-function brawlReinf(c) {
+function brawlReinf(c, mine) {
   const L = c.lot, def = c.def, N = brawlReinfN();
   const fleet = N >= 12 ? ['van', 'van', 'sedan', 'moto'] : ['van', 'sedan'];
   const cars = [];
@@ -11718,7 +11726,7 @@ function brawlReinf(c) {
     const moto = kind === 'moto';
     const v = makeVehicle(kind, g.out.x, g.out.y, 0, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt });
     if (!arenaHop(v, L.gate)) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); continue; }
-    v.keep = true; v.tuned = true; v.gangCar = c; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L; v.reinf = true;
+    v.keep = true; v.tuned = true; v.gangCar = c; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L; v.reinf = true; v.mine = !!mine;
     const r = lotRoute(L, cars.length);
     v.ai = { kind: 'goto', T: r.T, via: r.via, waitT: cars.length * 0.6, aggr: moto ? 0.8 : 0.78, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
     if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
@@ -11737,7 +11745,8 @@ function brawlReinf(c) {
   for (const v of cars) if (v.type === 'moto' && v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap };
   BRAWL.cars.push(...cars);
   c.arrived = true;
-  if (dist(cam.x, cam.y, BRAWL.x, BRAWL.y) < 1800) toast('Băng ' + def.name + ' gọi tiếp viện: ' + made + ' người đang lái xe tới!', 3);
+  if (mine) toast('Tiếp viện của băng anh: ' + made + ' người đang lái xe tới! Xem trên bản đồ (M)', 3.5);
+  else if (dist(cam.x, cam.y, BRAWL.x, BRAWL.y) < 1800) toast('Băng ' + def.name + ' gọi tiếp viện: ' + made + ' người đang lái xe tới!', 3);
   return made;
 }
 function brawlReinfUpdate(c) {
@@ -11750,6 +11759,35 @@ function brawlReinfUpdate(c) {
   if ((c.deaths || 0) - (c.reinfAt || 0) < brawlReinfStep()) return;
   c.reinfT = BRAWL.t;
   if (brawlReinf(c)) { c.reinfAt = c.deaths; c.waves = (c.waves || 0) + 1; }
+}
+
+/* ---------- the player calls up their own gang ----------
+   A member of a gang (G.gang) can phone in a convoy for their own crew in the war: L, or
+   P → SỰ KIỆN → GỌI TIẾP VIỆN. It costs BRAWL_MY_COST, at most BRAWL_MY_CALLS a war, one every
+   BRAWL_MY_CD seconds, and only once the crew is at the lot and still fighting. These calls are on
+   top of the gang's own BRAWL_REINF_MAX waves. */
+const BRAWL_MY_CALLS = 3, BRAWL_MY_COST = 50000, BRAWL_MY_CD = 20;
+function brawlMyCrew() { return BRAWL.on && G.gang >= 0 ? BRAWL.crews.find(c => c.def === GANG_DEFS[G.gang]) || null : null; }
+// why the call can't go out right now ('' = it can)
+function brawlCallWhy() {
+  if (!BRAWL.on) return 'Chỉ gọi được trong Đại chiến băng đảng';
+  const c = brawlMyCrew();
+  if (!c) return 'Anh chưa vào băng nào · đến trụ sở băng bấm G để gia nhập';
+  if (!GANG.crews.includes(c) || c.flee || !brawlLive(c).length && !BRAWL.cars.some(v => v.gangCar === c && v.toArena)) return 'Băng ' + c.def.name + ' đã tan rã, không gọi được nữa';
+  if (!c.arrived) return 'Băng ' + c.def.name + ' còn đang lái xe tới bãi';
+  if (BRAWL.myCalls >= BRAWL_MY_CALLS) return 'Anh đã gọi đủ ' + BRAWL_MY_CALLS + ' lần tiếp viện';
+  const w = BRAWL_MY_CD - (BRAWL.t - BRAWL.myT); if (w > 0) return 'Chờ ' + Math.ceil(w) + ' giây nữa mới gọi tiếp được';
+  if (G.money < BRAWL_MY_COST) return 'Cần ' + fmtMoney(BRAWL_MY_COST) + ' để gọi tiếp viện';
+  return '';
+}
+function brawlCallMine() {
+  const why = brawlCallWhy(); if (why) { toast(why, 2.5); return false; }
+  const c = brawlMyCrew();
+  if (!brawlReinf(c, true)) { toast('Đường vào bãi đang bị nhìn thấy hết, thử lại sau ít giây', 2.5); return false; }
+  G.money -= BRAWL_MY_COST; BRAWL.myCalls++; BRAWL.myT = BRAWL.t;
+  floatText(P.x, P.y - 14, '-' + fmtMoney(BRAWL_MY_COST), '#ff8a8a');
+  sfxClick(); updateBrawlLabel();
+  return true;
 }
 
 /* ---------- per-frame update ---------- */
@@ -11828,6 +11866,12 @@ function updateBrawlLabel() {
   const b = document.getElementById('pBrawl'), c = document.getElementById('pTroops');
   if (b) b.textContent = BRAWL.on ? 'DỪNG ĐẠI CHIẾN BĂNG ĐẢNG' : 'ĐẠI CHIẾN BĂNG ĐẢNG';
   if (c) { c.hidden = !BRAWL.on || BRAWL.called; }
+  const m = document.getElementById('pBrawlCall');
+  if (m) {
+    m.hidden = !BRAWL.on || G.gang < 0;
+    m.textContent = 'GỌI TIẾP VIỆN CHO BĂNG ANH · ' + fmtMoney(BRAWL_MY_COST) + ' (' + Math.max(0, BRAWL_MY_CALLS - (BRAWL.myCalls || 0)) + ' LẦN)';
+    m.disabled = !!(BRAWL.on && brawlCallWhy());
+  }
 }
 // the objective panel while the war is on
 // distance of the nearest convoy vehicle still on its way, for the objective line
@@ -11838,11 +11882,14 @@ function convoyEta() {
 function brawlObjective() {
   const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + c.members.filter(e => e.state !== 'down' && !e.gone).length + '</b>');
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
-  const riding = BRAWL.cars.filter(v => v.toArena).length;
+  const riding = BRAWL.cars.filter(v => v.toArena && !v.reinf).length;
+  const reinf = BRAWL.cars.filter(v => v.toArena && v.reinf), mineN = reinf.filter(v => v.mine).length;
   if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
   const sub = !BRAWL.called ? (IN.touch ? 'P → SỰ KIỆN → GỌI QUÂN ĐỘI' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
-  return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
+  const extra = reinf.length ? (mineN ? 'TIẾP VIỆN CỦA BĂNG ANH ĐANG TỚI (' + mineN + ' XE) · ' : '') + (reinf.length > mineN ? 'TIẾP VIỆN ĐỊCH ĐANG TỚI (' + (reinf.length - mineN) + ' XE) · ' : '')
+    : brawlMyCrew() && !brawlCallWhy() ? (IN.touch ? 'P → SỰ KIỆN: GỌI TIẾP VIỆN · ' : 'L: GỌI TIẾP VIỆN CHO BĂNG ANH · ') : '';
+  return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + extra + sub];
 }
 document.getElementById('pBrawl').addEventListener('click', () => {
   sfxClick();
@@ -11851,6 +11898,7 @@ document.getElementById('pBrawl').addEventListener('click', () => {
   closePause();
 });
 document.getElementById('pTroops').addEventListener('click', () => { sfxClick(); callTroops(); closePause(); });
+document.getElementById('pBrawlCall').addEventListener('click', () => { closePause(); brawlCallMine(); });
 /* =====================================================================
    Gangs, part two (on top of 6c-gangs.js and 6f-hq.js):
    - the boss (đại ca) of each gang, standing in the middle of its HQ (BOSS)
@@ -13585,6 +13633,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'g') teamAction();
       else if (k === 'b') placeBarricade();
       else if (k === 'k') { if (BRAWL.on && !BRAWL.called) callTroops(); else if (BRAWL.on) toast('Quân đội và công an đã được gọi', 2); }
+      else if (k === 'l') { if (BRAWL.on) brawlCallMine(); }
       else if (k === 'v' || k === 'c') cycleCamera();
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
     else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
@@ -13752,7 +13801,7 @@ function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
     ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE · X', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI · ALT TRÁI', 'Chạy nhanh khi đi bộ · Shift là NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F · ENTER', 'Lên xe, xuống xe, cướp xe (trong xe bấm E cũng xuống được)'], ['H · R', 'Bóp còi · đổi đài radio'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['M', 'Bản đồ, đặt điểm đến'], ['P', 'Tạm dừng']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

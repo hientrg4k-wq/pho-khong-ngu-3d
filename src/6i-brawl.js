@@ -65,7 +65,7 @@ function lotRoute(L, k) {
 function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
-  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0 });
+  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0, myCalls: 0, myT: -99 });
   const N = brawlN(), lots = brawlLots();
   GANG_DEFS.forEach((def, k) => {
     const H = GANG_HQ[k], L = ARENA.lots[lots[k]];
@@ -289,7 +289,7 @@ function brawlCarsUpdate(dt) {
 const BRAWL_REINF_MAX = 3;
 const brawlReinfStep = () => (LOWEND ? 5 : 8);
 const brawlReinfN = () => (LOWEND ? 8 : 14);
-function brawlReinf(c) {
+function brawlReinf(c, mine) {
   const L = c.lot, def = c.def, N = brawlReinfN();
   const fleet = N >= 12 ? ['van', 'van', 'sedan', 'moto'] : ['van', 'sedan'];
   const cars = [];
@@ -298,7 +298,7 @@ function brawlReinf(c) {
     const moto = kind === 'moto';
     const v = makeVehicle(kind, g.out.x, g.out.y, 0, { driver: 'ai', role: 'gangcar', color: moto ? def.cap === '#0f0f12' ? def.shirt : def.cap : def.shirt });
     if (!arenaHop(v, L.gate)) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); continue; }
-    v.keep = true; v.tuned = true; v.gangCar = c; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L; v.reinf = true;
+    v.keep = true; v.tuned = true; v.gangCar = c; v.riders = []; v.seats = SEATS[kind]; v.toArena = true; v.callT = 0; v.lot = L; v.reinf = true; v.mine = !!mine;
     const r = lotRoute(L, cars.length);
     v.ai = { kind: 'goto', T: r.T, via: r.via, waitT: cars.length * 0.6, aggr: moto ? 0.8 : 0.78, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
     if (moto) v.rider = { shirt: def.shirt, helmet: def.cap };
@@ -317,7 +317,8 @@ function brawlReinf(c) {
   for (const v of cars) if (v.type === 'moto' && v.riders.length > 1) v.passenger = { shirt: def.shirt, helmet: def.cap };
   BRAWL.cars.push(...cars);
   c.arrived = true;
-  if (dist(cam.x, cam.y, BRAWL.x, BRAWL.y) < 1800) toast('Băng ' + def.name + ' gọi tiếp viện: ' + made + ' người đang lái xe tới!', 3);
+  if (mine) toast('Tiếp viện của băng anh: ' + made + ' người đang lái xe tới! Xem trên bản đồ (M)', 3.5);
+  else if (dist(cam.x, cam.y, BRAWL.x, BRAWL.y) < 1800) toast('Băng ' + def.name + ' gọi tiếp viện: ' + made + ' người đang lái xe tới!', 3);
   return made;
 }
 function brawlReinfUpdate(c) {
@@ -330,6 +331,35 @@ function brawlReinfUpdate(c) {
   if ((c.deaths || 0) - (c.reinfAt || 0) < brawlReinfStep()) return;
   c.reinfT = BRAWL.t;
   if (brawlReinf(c)) { c.reinfAt = c.deaths; c.waves = (c.waves || 0) + 1; }
+}
+
+/* ---------- the player calls up their own gang ----------
+   A member of a gang (G.gang) can phone in a convoy for their own crew in the war: L, or
+   P → SỰ KIỆN → GỌI TIẾP VIỆN. It costs BRAWL_MY_COST, at most BRAWL_MY_CALLS a war, one every
+   BRAWL_MY_CD seconds, and only once the crew is at the lot and still fighting. These calls are on
+   top of the gang's own BRAWL_REINF_MAX waves. */
+const BRAWL_MY_CALLS = 3, BRAWL_MY_COST = 50000, BRAWL_MY_CD = 20;
+function brawlMyCrew() { return BRAWL.on && G.gang >= 0 ? BRAWL.crews.find(c => c.def === GANG_DEFS[G.gang]) || null : null; }
+// why the call can't go out right now ('' = it can)
+function brawlCallWhy() {
+  if (!BRAWL.on) return 'Chỉ gọi được trong Đại chiến băng đảng';
+  const c = brawlMyCrew();
+  if (!c) return 'Anh chưa vào băng nào · đến trụ sở băng bấm G để gia nhập';
+  if (!GANG.crews.includes(c) || c.flee || !brawlLive(c).length && !BRAWL.cars.some(v => v.gangCar === c && v.toArena)) return 'Băng ' + c.def.name + ' đã tan rã, không gọi được nữa';
+  if (!c.arrived) return 'Băng ' + c.def.name + ' còn đang lái xe tới bãi';
+  if (BRAWL.myCalls >= BRAWL_MY_CALLS) return 'Anh đã gọi đủ ' + BRAWL_MY_CALLS + ' lần tiếp viện';
+  const w = BRAWL_MY_CD - (BRAWL.t - BRAWL.myT); if (w > 0) return 'Chờ ' + Math.ceil(w) + ' giây nữa mới gọi tiếp được';
+  if (G.money < BRAWL_MY_COST) return 'Cần ' + fmtMoney(BRAWL_MY_COST) + ' để gọi tiếp viện';
+  return '';
+}
+function brawlCallMine() {
+  const why = brawlCallWhy(); if (why) { toast(why, 2.5); return false; }
+  const c = brawlMyCrew();
+  if (!brawlReinf(c, true)) { toast('Đường vào bãi đang bị nhìn thấy hết, thử lại sau ít giây', 2.5); return false; }
+  G.money -= BRAWL_MY_COST; BRAWL.myCalls++; BRAWL.myT = BRAWL.t;
+  floatText(P.x, P.y - 14, '-' + fmtMoney(BRAWL_MY_COST), '#ff8a8a');
+  sfxClick(); updateBrawlLabel();
+  return true;
 }
 
 /* ---------- per-frame update ---------- */
@@ -408,6 +438,12 @@ function updateBrawlLabel() {
   const b = document.getElementById('pBrawl'), c = document.getElementById('pTroops');
   if (b) b.textContent = BRAWL.on ? 'DỪNG ĐẠI CHIẾN BĂNG ĐẢNG' : 'ĐẠI CHIẾN BĂNG ĐẢNG';
   if (c) { c.hidden = !BRAWL.on || BRAWL.called; }
+  const m = document.getElementById('pBrawlCall');
+  if (m) {
+    m.hidden = !BRAWL.on || G.gang < 0;
+    m.textContent = 'GỌI TIẾP VIỆN CHO BĂNG ANH · ' + fmtMoney(BRAWL_MY_COST) + ' (' + Math.max(0, BRAWL_MY_CALLS - (BRAWL.myCalls || 0)) + ' LẦN)';
+    m.disabled = !!(BRAWL.on && brawlCallWhy());
+  }
 }
 // the objective panel while the war is on
 // distance of the nearest convoy vehicle still on its way, for the objective line
@@ -418,11 +454,14 @@ function convoyEta() {
 function brawlObjective() {
   const parts = BRAWL.crews.map(c => '<b style="color:' + c.def.tag + '">' + c.def.name + ' ' + c.members.filter(e => e.state !== 'down' && !e.gone).length + '</b>');
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
-  const riding = BRAWL.cars.filter(v => v.toArena).length;
+  const riding = BRAWL.cars.filter(v => v.toArena && !v.reinf).length;
+  const reinf = BRAWL.cars.filter(v => v.toArena && v.reinf), mineN = reinf.filter(v => v.mine).length;
   if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
   const sub = !BRAWL.called ? (IN.touch ? 'P → SỰ KIỆN → GỌI QUÂN ĐỘI' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
-  return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + sub];
+  const extra = reinf.length ? (mineN ? 'TIẾP VIỆN CỦA BĂNG ANH ĐANG TỚI (' + mineN + ' XE) · ' : '') + (reinf.length > mineN ? 'TIẾP VIỆN ĐỊCH ĐANG TỚI (' + (reinf.length - mineN) + ' XE) · ' : '')
+    : brawlMyCrew() && !brawlCallWhy() ? (IN.touch ? 'P → SỰ KIỆN: GỌI TIẾP VIỆN · ' : 'L: GỌI TIẾP VIỆN CHO BĂNG ANH · ') : '';
+  return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + extra + sub];
 }
 document.getElementById('pBrawl').addEventListener('click', () => {
   sfxClick();
@@ -431,3 +470,4 @@ document.getElementById('pBrawl').addEventListener('click', () => {
   closePause();
 });
 document.getElementById('pTroops').addEventListener('click', () => { sfxClick(); callTroops(); closePause(); });
+document.getElementById('pBrawlCall').addEventListener('click', () => { closePause(); brawlCallMine(); });

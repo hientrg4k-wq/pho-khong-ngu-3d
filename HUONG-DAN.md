@@ -50,6 +50,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **F**, **ENTER** hoặc **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
+| **L** | Gọi tiếp viện cho băng của anh (trong Đại chiến băng đảng, khi anh đã vào băng; 50.000₫ một lần) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe |
 | **G** | **Ra lệnh cho xe đàn em** (bấm nhiều lần để đổi): **BÁM SAU** → **ĐI TRƯỚC** (vượt lên mở đường) → **TẤN CÔNG** (lao vào chặn đầu, húc xe địch, đàn em bắn xe và người của địch; hết địch thì tự quay về bám sau) |
@@ -478,6 +479,8 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 - NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
 - Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
 - **Tiếp viện đông**: băng nào mất **8 người** (điện thoại yếu: 5) sẽ gọi tiếp viện: **14 người** nữa (máy yếu: 8) lái 2 xe van, 1 ô tô, 1 xe máy từ ngoài đường đất chạy vào cổng của băng rồi xuống xe đánh tiếp. Mỗi băng gọi tối đa **3 đợt**, hai đợt cách nhau ít nhất 12 giây. Băng đã còn dưới 10 người thì không gọi nữa mà bỏ chạy.
+- **Anh gọi tiếp viện cho băng mình**: nếu anh đã vào một băng, bấm **L** (điện thoại: **P → SỰ KIỆN → GỌI TIẾP VIỆN CHO BĂNG ANH**) để gọi thêm người của băng anh lái xe tới. Mỗi lần **50.000₫**, tối đa **3 lần** mỗi trận, hai lần cách nhau 20 giây, và chỉ gọi được khi băng anh đã tới bãi và còn đang đánh. Số lần này tính riêng, không trừ vào 3 đợt băng tự gọi.
+- **Xem tiếp viện trên bản đồ (M)**: xe tiếp viện là **chấm đỏ** nhấp nháy có vòng tỏa ra (tiếp viện của băng anh màu **vàng**), kèm đường nét đứt tới cổng bãi. Rê chuột lên chấm để xem xe chở bao nhiêu người, còn cách bao xa. Bản đồ nhỏ cũng nháy đỏ. Dòng nhiệm vụ báo "TIẾP VIỆN ĐỊCH ĐANG TỚI" hoặc "TIẾP VIỆN CỦA BĂNG ANH ĐANG TỚI".
 - Nếu không gọi quân đội, băng cuối cùng còn trụ lại sẽ thắng, reo hò rồi lên xe về địa bàn.
 - Bấm **K** (điện thoại: **P → SỰ KIỆN → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
 - Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.

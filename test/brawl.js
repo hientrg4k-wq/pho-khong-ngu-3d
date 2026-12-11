@@ -68,6 +68,30 @@ const { openGame, checker } = require('./lib');
       for (let w = 0; w < 6; w++) { R.reinfT = -99; let k2 = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k2 < 8) { hurtAlly(e, 9999, 1, 0); k2++; } step(3); }
       res.reinf.max = R.waves || 0;
     }
+    // a gang member calls up their own gang with L (costs money, 3 calls, a wait between them)
+    {
+      const keyL = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l' }));
+      const g0 = G.gang; G.gang = -1;
+      const n0 = BRAWL.cars.length; keyL();
+      res.mine = { noGang: BRAWL.cars.length === n0 && brawlCallWhy().includes('chưa vào băng') };
+      G.gang = 2; G.money = 400000;
+      const M = BRAWL.crews[2], k0 = M.members.length;
+      updateBrawlLabel(); res.mine.btn = !$('pBrawlCall').hidden && !$('pBrawlCall').disabled;
+      keyL();
+      const mineCars = BRAWL.cars.filter(v => v.mine);
+      res.mine.called = mineCars.length >= 2 && mineCars.every(v => v.gangCar === M && v.reinf) && M.members.length - k0 >= 8;
+      res.mine.paid = G.money === 400000 - BRAWL_MY_COST;
+      keyL(); res.mine.wait = BRAWL.myCalls === 1;          // too soon
+      // the map: the reinforcements are red/gold dots with a label, drawn without errors
+      openMap(); drawBigMap();
+      res.mine.mapMine = BM.hits.some(h => h.name.startsWith('TIẾP VIỆN CỦA BĂNG ANH'));
+      res.mine.mapState = G.state; closeMap();
+      res.mine.obj = brawlObjective()[1];
+      for (let k = 0; k < 4; k++) { BRAWL.myT = -99; keyL(); }
+      res.mine.max = BRAWL.myCalls;
+      step(60);
+      G.gang = g0;
+    }
     // one gang down to a handful: it runs for its cars and drives off
     const C = BRAWL.crews[0];
     // no more help for this one: let any convoy already on the way unload first
@@ -119,6 +143,10 @@ const { openGame, checker } = require('./lib');
   c.check('băng mất 8 người thì gọi tiếp viện đông (14 người, nhiều xe, tới từ ngoài tầm nhìn)', r.reinf.waves === 1 && r.reinf.added >= 14 && r.reinf.cars >= 3 && r.reinf.inCars && r.reinf.hp, r.reinf);
   c.check('xe tiếp viện chạy tới bãi và thả người xuống', r.reinf.out >= 10 && r.reinf.inArena >= 8, r.reinf);
   c.check('tối đa 3 đợt tiếp viện mỗi băng', r.reinf.max === 3, r.reinf.max);
+  c.check('chưa vào băng thì phím L không gọi được tiếp viện', r.mine.noGang, r.mine);
+  c.check('đã vào băng: phím L / nút trong SỰ KIỆN gọi tiếp viện cho băng mình, mất 50.000₫', r.mine.btn && r.mine.called && r.mine.paid, r.mine);
+  c.check('gọi tiếp viện: phải chờ giữa hai lần, tối đa 3 lần', r.mine.wait && r.mine.max === 3, r.mine);
+  c.check('bản đồ có chấm xe tiếp viện của băng anh, dòng nhiệm vụ báo tiếp viện đang tới', r.mine.mapMine && r.mine.mapState === 'map' && /TIẾP VIỆN CỦA BĂNG ANH/.test(r.mine.obj), r.mine);
   c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.every(s => s === 'flee'), r.flee);
   c.check('băng lên xe và lái đi', r.boarded >= 1 && r.drove >= 1, { boarded: r.boarded, drove: r.drove });
   c.check('dẹp xong: hết sự kiện, thưởng 300.000₫', !r.end.on && r.end.pay >= 300000, r.end);
