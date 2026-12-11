@@ -10,7 +10,20 @@
      (the van: driver out of the left door, everyone else out of the sliding door), the rest still
      sit inside (and show through the van's glass) until their turn. */
 const DOOR_CARS = new Set();
-const UNLOAD_GAP = 0.16;
+const UNLOAD_GAP = 0.16, VAN_GAP = 0.085, VAN_FLOOR = 4.6;
+// a gang member jumping out of the van's slider (e.hop, set by unloadStep): a quick step across the
+// floor to the sill, then a hop down and a run out to their spot; allyStep waits until it is done
+function hopStep(e, dt) {
+  const H = e.hop; H.t += dt;
+  const k = Math.min(1, H.t / H.T), k1 = 0.3;
+  let x, y;
+  if (k < k1) { const u = k / k1; x = lerp(H.x0, H.xs, u); y = lerp(H.y0, H.ys, u); e.hopY = VAN_FLOOR; }
+  else { const u = (k - k1) / (1 - k1); x = lerp(H.xs, H.x1, u); y = lerp(H.ys, H.y1, u); e.hopY = Math.max(0, VAN_FLOOR * (1 - u) + 4 * u * (1 - u)); }
+  e.vx = (x - e.x) / Math.max(dt, 1e-3); e.vy = (y - e.y) / Math.max(dt, 1e-3);
+  e.x = x; e.y = y; e.phase = (e.phase || 0) + dt * 15;
+  if (Math.hypot(H.x1 - H.xs, H.y1 - H.ys) > 1) e.a = Math.atan2(H.y1 - H.ys, H.x1 - H.xs);
+  if (k >= 1) { e.hop = null; e.hopY = 0; e.vx *= 0.3; e.vy *= 0.3; if (doorNear(e)) sfxStep(e.x, e.y); }
+}
 const hasDoors = v => !!v && v.type !== 'moto' && v.type !== 'bus' && !v.wreck;
 function carDoor(v, i, hold) {
   if (!hasDoors(v)) return;
@@ -53,14 +66,15 @@ function carUnload(v, list, place) {
   for (const e of list) e.inCar = v;
   const fresh = !v.unq;
   v.unq = (v.unq || []).concat(list.map(e => ({ e, place })));
-  if (fresh) { v.unT = 0.28; v.unN = 0; }
+  // the van waits for the slider to roll right back before the first one jumps out
+  if (fresh) { v.unT = v.type === 'van' ? 0.45 : 0.28; v.unN = 0; }
   const t = 0.5 + v.unq.length * UNLOAD_GAP;
   if (v.type === 'van') { carDoor(v, 0, 0.9); carDoor(v, 2, t); } else { carDoor(v, 0, t); carDoor(v, 1, t); }
 }
 function unloadStep(v, dt, gone) {
   v.unT -= dt;
   while (v.unq && v.unq.length && (gone || v.unT <= 0)) {
-    const it = v.unq.shift(), e = it.e; v.unT += UNLOAD_GAP;
+    const it = v.unq.shift(), e = it.e; v.unT += v.type === 'van' && v.unN > 0 ? VAN_GAP : UNLOAD_GAP;
     if (e.gone || e.inCar !== v) continue;
     // the van: the driver through the left front door, the rest through the slider; a car: both sides
     let i = v.type === 'van' ? (v.unN === 0 ? 0 : 2) : v.unN % 2;
@@ -70,7 +84,15 @@ function unloadStep(v, dt, gone) {
     if (solidAt(p.x, p.y) || gone) p = freeSpotNear(v.x, v.y, 12, 40, false) || { x: v.x, y: v.y };
     // spread along the doorway a little so they do not stand on each other
     const ca = Math.cos(v.a), sa = Math.sin(v.a), k = rr(-3, 3);
-    it.place(e, { x: p.x + ca * k, y: p.y + sa * k });
+    if (i === 2 && !gone) {
+      // out of the slider: jump down from the floor and pour out in a fan beside the van
+      const q = doorSpot(v, 2, rr(9, 24)), along = rr(-16, 13), T = { x: q.x + ca * along, y: q.y + sa * along };
+      const to = solidAt(T.x, T.y) || circAt(T.x, T.y, 5) ? { x: p.x + ca * k, y: p.y + sa * k } : T;
+      it.place(e, to);
+      const a0 = doorSpot(v, 2, -4), a1 = doorSpot(v, 2, 0.5);
+      e.hop = { x0: a0.x + ca * k * 0.6, y0: a0.y + sa * k * 0.6, xs: a1.x + ca * k * 0.6, ys: a1.y + sa * k * 0.6, x1: to.x, y1: to.y, t: 0, T: rr(0.4, 0.52) };
+      e.x = e.hop.x0; e.y = e.hop.y0; e.hopY = VAN_FLOOR;
+    } else it.place(e, { x: p.x + ca * k, y: p.y + sa * k });
     if (v.dr && !gone) v.dr.t[i] = Math.max(v.dr.t[i], 0.5);
   }
   if (v.unq && !v.unq.length) { v.unq = null; v.unN = 0; }

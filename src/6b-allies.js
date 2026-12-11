@@ -519,6 +519,7 @@ function hurtAlly(e, dmg, dx, dy) {
 /* ---------- per-frame update ---------- */
 function allyStep(e, dt) {
   e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt; if (e.dodgeT > 0) e.dodgeT -= dt;
+  if (e.hop) { hopStep(e, dt); return; }
   if (e.state === 'down') {
     const f = Math.exp(-4 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; pedCollideStatic(e, 6);
     // the player standing by helps a teammate up much faster
@@ -754,7 +755,7 @@ function drawAllies3() {
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
-    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
+    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }

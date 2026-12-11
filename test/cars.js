@@ -130,8 +130,9 @@ const { openGame, checker } = require('./lib');
     res.vanShows = vanRiders(van).length === 16;
     let placed = 0;
     carUnload(van, list, e => { e.inCar = null; placed++; });
-    step(20);
-    res.unloadMid = placed > 0 && placed < 16 && van.dr && van.dr.o[2] > 0.5;
+    step(40);
+    // out of the slider: they jump down from the van floor (e.hop) and pour out beside it
+    res.unloadMid = placed > 1 && placed < 16 && van.dr && van.dr.o[2] > 0.5 && list.some(e => e.hop && e.hopY > 0);
     step(200);
     res.unloadAll = placed === 16 && !van.unq;
     R3.frame++; render(); res.gl = gl.getError();
