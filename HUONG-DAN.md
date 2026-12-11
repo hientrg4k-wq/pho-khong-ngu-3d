@@ -25,15 +25,15 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **W A S D** hoặc **phím mũi tên** | Đi bộ hoặc lái xe |
 | **Rê chuột** | Nhìn xung quanh. Bấm vào màn hình một lần để khóa chuột trước |
 | **Giữ chuột trái và kéo** | Cũng là nhìn xung quanh (khi chuột chưa bị khóa) |
-| **SHIFT trái** hoặc **ALT trái** | Chạy nhanh khi đi bộ |
+| **SHIFT trái** | Chạy nhanh khi đi bộ |
 | **CTRL** (trái hoặc phải) | Ngồi xuống, bấm lại để đứng dậy. Ngồi thì đi chậm và bắn chính xác hơn |
-| **SPACE** hoặc **X** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
+| **SPACE** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
 | **Q** hoặc **Num 1** | Giữ để nhìn sang trái |
 | **E** hoặc **Num 3** | Giữ để nhìn sang phải |
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay nòng súng sang trái / phải |
-| **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
-| **F** hoặc **ENTER** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
+| **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
+| **F** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
 | **2** (trong xe) · **T** | **Sang ghế phụ, đàn em lái chở anh** (cần có đàn em). Đang lái: dừng xe, bấm **2** để sang ghế khác, rồi chọn điểm đến trên bản đồ (**M**), đàn em lái tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải. Bấm **2** lần nữa để tự lái |
 
 Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ Ctrl mà bấm W thì trình duyệt sẽ đóng tab game.
@@ -45,11 +45,11 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **W / S** | Ga / phanh và lùi |
 | **A / D** | Rẽ trái / phải |
 | **SPACE** hoặc **Num +** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
-| **SHIFT** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
+| **SHIFT trái** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
 | **H** | Bóp còi |
 | **R** | Đổi đài radio |
-| **O** | Bật / tắt **pô nổ** (cũng có trong menu P → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
-| **F**, **ENTER** hoặc **E** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
+| **O** | Bật / tắt **pô nổ** (cũng có trong menu ESC → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
+| **F** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
 | **L** | Gọi tiếp viện cho băng của anh (trong Đại chiến băng đảng, khi anh đã vào băng; 50.000₫ một lần) |
@@ -93,14 +93,14 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | Phím | Tác dụng |
 | --- | --- |
 | **M** | Mở bản đồ lớn. Chuột được thả tự do: **rê chuột lên một biểu tượng để xem tên** (tiệm sơn, kho vũ khí, người giao việc, bệnh viện…). Bấm chỗ trống để đặt điểm đến, GPS sẽ dẫn đường. **Cuộn chuột** hoặc **+ / −** (cả nút trên bản đồ) để phóng to, thu nhỏ; **kéo** để di chuyển bản đồ; nút ◎ về chỗ anh đứng, nút ⤢ xem toàn bản đồ. Điện thoại: hai ngón tay để phóng to |
-| **P** hoặc **ESC** | Tạm dừng. Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, **pô nổ (bật/tắt)**, zombie ban đêm, đài radio, giải tán đồng đội |
+| **ESC** | Tạm dừng (bấm lại để chơi tiếp). Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, **pô nổ (bật/tắt)**, zombie ban đêm, đài radio, giải tán đồng đội |
 | **ESC** khi đang toàn màn hình | Bấm **1 lần**: chỉ đóng bản đồ hoặc menu (hoặc mở menu), vẫn giữ toàn màn hình. Bấm **2 lần thật nhanh**: thoát toàn màn hình. Khi chơi qua link claude.ai, trình duyệt bắt buộc thoát toàn màn hình ngay lần bấm đầu, nhưng **bấm chuột hoặc phím bất kỳ** là game tự vào lại toàn màn hình (trừ khi anh đã bấm Esc 2 lần) |
 
-**Pô nổ** (P → PÔ NỔ): bật hoặc tắt tiếng nổ pô và lửa ở ống xả (xem phần Pô độ).
+**Pô nổ** (ESC → PÔ NỔ): bật hoặc tắt tiếng nổ pô và lửa ở ống xả (xem phần Pô độ).
 
-**Nhịp game** (P → NHỊP GAME): **CHẬM**, **VỪA** (mặc định) hoặc **NHANH**. Mức chậm làm cả thế giới (xe, người, đạn, zombie) chạy chậm hơn để dễ chơi; đồng hồ và âm thanh không đổi.
+**Nhịp game** (ESC → NHỊP GAME): **CHẬM**, **VỪA** (mặc định) hoặc **NHANH**. Mức chậm làm cả thế giới (xe, người, đạn, zombie) chạy chậm hơn để dễ chơi; đồng hồ và âm thanh không đổi.
 
-**Trang phục** (P → TRANG PHỤC): bấm để đổi đồ cho nhân vật của anh, gồm bộ mặc định và 8 bộ dựng theo ảnh anh gửi:
+**Trang phục** (ESC → TRANG PHỤC): bấm để đổi đồ cho nhân vật của anh, gồm bộ mặc định và 8 bộ dựng theo ảnh anh gửi:
 - Nam: **áo thun đen, quần ống rộng** (kính râm), **áo khoác jean đen** (áo thun trắng bên trong, quần túi hộp), **áo polo đen, quần trắng**, **đồ bóng rổ đỏ** (áo ba lỗ, quần đùi, tất trắng), **hoodie trắng, quần túi hộp** (kính râm).
 - Nữ: **croptop đen, váy ngắn, bốt cao cổ**, **croptop trắng, quần túi hộp trắng**, **đầm đen, giày cao gót** (tóc dài ngang lưng).
 - Áo không in chữ hay logo. Game nhớ bộ anh chọn. Khi đang ở trong băng thì vẫn mặc đồ của băng; rời băng sẽ mặc bộ đã chọn.
@@ -142,7 +142,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 ## Kiếm tiền
 
-Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **E** / **F**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
+Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **F**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
 
 | Việc | Ai giao | Cách làm | Tiền công |
 | --- | --- | --- | --- |
@@ -192,7 +192,7 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
   - **2** lần nữa: đàn em tấp vào, anh cầm lái. **F**: đàn em dừng xe, anh xuống bên cửa phụ. Xe lật hay hỏng thì anh tự nhảy ra.
   - Xe van: đàn em ngồi ghế lái, anh ngồi ghế đầu bên phải, nhìn qua kính thấy rõ.
 - Đồng đội bị hạ gục thì nằm xuống rồi tự dậy sau một lúc. Đứng sát bên cạnh thì họ dậy nhanh hơn nhiều.
-- Muốn cho cả đội nghỉ: **P** → **GIẢI TÁN ĐỒNG ĐỘI**.
+- Muốn cho cả đội nghỉ: **ESC** → **GIẢI TÁN ĐỒNG ĐỘI**.
 - Đồng đội và vũ khí được lưu lại khi tải lại trang.
 
 ## Cảnh sát
@@ -222,7 +222,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
   - Cách thoát drift: bẻ lái ngược hẳn lại, hoặc nhả ga.
   - Thanh tốc độ hiện **DRIFT** kèm số điểm. Drift xong mà không đâm vào đâu thì được cộng điểm và **nạp nitro**. Đâm vào thứ gì thì mất điểm.
 - **Hệ thống treo**: thân xe chúi xuống khi phanh, ngóc lên khi tăng tốc, nghiêng ra ngoài khi cua, nảy lên khi leo lề hay đâm. Bánh xe quay theo tốc độ và bánh trước bẻ theo tay lái.
-- **Hỗ trợ lái** (**P** → **HỖ TRỢ LÁI**):
+- **Hỗ trợ lái** (**ESC** → **HỖ TRỢ LÁI**):
   - **DỄ**: lốp bám rất tốt, drift góc nhỏ, dễ giữ.
   - **CÂN BẰNG** (mặc định): lốp bám vừa phải. Có chống bó cứng phanh (ABS) và hệ thống chống lật.
   - **THỰC TẾ**: lốp bám kém hơn và không có hỗ trợ.
@@ -323,7 +323,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 ## Lưu game
 
-- Trong menu tạm dừng (**P**) có **LƯU GAME**: chọn 1 trong **5 ô lưu**. Mỗi ô ghi ngày giờ lưu, chỗ đứng, tiền, số việc đã xong và băng đảng. Lưu vào ô đã có sẽ ghi đè.
+- Trong menu tạm dừng (**ESC**) có **LƯU GAME**: chọn 1 trong **5 ô lưu**. Mỗi ô ghi ngày giờ lưu, chỗ đứng, tiền, số việc đã xong và băng đảng. Lưu vào ô đã có sẽ ghi đè.
 - **TẢI GAME** (trong menu tạm dừng, hoặc nút **TẢI GAME ĐÃ LƯU** ở màn hình chính) để chơi tiếp từ một ô, đúng chỗ đã đứng lúc lưu.
 - Đang làm nhiệm vụ thì không lưu được.
 - Ngoài ra game vẫn **tự lưu** như trước (nút CHƠI TIẾP).
@@ -333,13 +333,13 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Ban ngày (5 giờ sáng đến 7 giờ tối) **không có zombie**. Trời sáng thì zombie còn sót lại cháy rụi.
 - Ban đêm thỉnh thoảng có một nhóm 4–8 zombie xuất hiện ở xa. Hạ một con được 5.000₫ (con to được 20.000₫).
 - **Tiếng súng** làm zombie ở xa kéo tới, nên bắn ít thì đỡ bị bao vây.
-- Không muốn gặp zombie thì vào **P → ZOMBIE BAN ĐÊM** để tắt (bấm lại để bật).
+- Không muốn gặp zombie thì vào **ESC → ZOMBIE BAN ĐÊM** để tắt (bấm lại để bật).
 
 ## Đêm Zombie
 
 Đêm Zombie là một **sự kiện ngay trong chế độ thường**: tiền, xe, vũ khí, đồng đội và băng của anh vẫn giữ nguyên.
 
-- Bắt đầu: **P → SỰ KIỆN → BẮT ĐẦU ĐÊM ZOMBIE** (hoặc nút ĐÊM ZOMBIE ở màn hình chính). Không bắt đầu được khi đang làm việc hoặc đang bị truy nã. Muốn dừng giữa chừng thì **P → SỰ KIỆN → KẾT THÚC ĐÊM ZOMBIE**.
+- Bắt đầu: **ESC → SỰ KIỆN → BẮT ĐẦU ĐÊM ZOMBIE** (hoặc nút ĐÊM ZOMBIE ở màn hình chính). Không bắt đầu được khi đang làm việc hoặc đang bị truy nã. Muốn dừng giữa chừng thì **ESC → SỰ KIỆN → KẾT THÚC ĐÊM ZOMBIE**.
 - Zombie kéo đến theo từng **đợt**, đợt sau đông và mạnh hơn đợt trước. Có **5 đợt**.
 - Hạ zombie được **5.000₫** (zombie to **20.000₫**). Qua mỗi đợt thưởng thêm 20.000₫ × số đợt, hồi 50 máu và thêm đạn. Trụ đủ 5 đợt thưởng **200.000₫**.
 - Bị cắn gục thì về bệnh viện như thường và Đêm Zombie kết thúc.
@@ -352,7 +352,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 ## Nút SỰ KIỆN
 
-Mọi sự kiện nằm chung trong một nút: bấm **P** (điện thoại: nút tạm dừng) rồi chọn **SỰ KIỆN**. Màn hình hiện từng sự kiện kèm lời giới thiệu ngắn và nút bắt đầu/dừng:
+Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: nút tạm dừng) rồi chọn **SỰ KIỆN**. Màn hình hiện từng sự kiện kèm lời giới thiệu ngắn và nút bắt đầu/dừng:
 
 - **ĐÊM ZOMBIE**: 5 đợt zombie quanh anh.
 - **ZOMBIE TẤN CÔNG THÀNH PHỐ**: bầy zombie siêu đông, mọi phe cùng đánh.
@@ -385,7 +385,7 @@ Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút
 
 ## Zombie tấn công thành phố
 
-- Bắt đầu: **P → SỰ KIỆN → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.
+- Bắt đầu: **ESC → SỰ KIỆN → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.
 - Một **bầy zombie siêu đông** (khoảng 480 con; máy yếu 260) từ Núi Xác Sống tràn vào thành phố. Lúc nào quanh anh cũng có rất nhiều zombie (khoảng 75; máy yếu 40), đủ loại: đi chậm, chạy nhanh, con to.
 - Đêm đó **mọi phe hợp sức** chống zombie:
   - **Băng đảng** bỏ qua thù oán, không đánh anh, còn lái xe chở người tới đánh zombie.
@@ -405,18 +405,18 @@ Chỉ có khi mở game qua link Claude artifact.
 
 ## Đồ họa
 
-Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **TỰ ĐỘNG**. Máy yếu hoặc thấy giật thì chọn THẤP: hình kém đẹp hơn nhưng chạy mượt hơn.
+Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **TỰ ĐỘNG**. Máy yếu hoặc thấy giật thì chọn THẤP: hình kém đẹp hơn nhưng chạy mượt hơn.
 
 - Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
-- **KHUNG HÌNH** (trong menu **P**):
+- **KHUNG HÌNH** (trong menu **ESC**):
   - **CÂN BẰNG**: giữ khoảng 60 khung hình/giây với hình nét nhất.
   - **CAO NHẤT**: cố chạy bằng tần số quét của màn hình (120, 144, 165 Hz...). Khi cần, game tự giảm độ phân giải để đạt được. Góc màn hình hiện số khung hình/giây (FPS) và độ phân giải đang dùng (%).
   - Dù màn hình nhanh hay chậm, xe vẫn chạy giống hệt nhau, vì vật lý luôn tính 120 lần mỗi giây.
 - **Để game chạy nhanh nhất trên laptop Windows có card rời** (ví dụ RTX 3050):
   - Cắm sạc. Chọn chế độ nguồn **Best performance**.
   - Vào **Settings → System → Display → Graphics**, chọn trình duyệt (Chrome hoặc Edge), chọn **High performance**, rồi tắt hẳn trình duyệt và mở lại.
-  - Kiểm tra trong menu **P**: dòng "Card đồ họa đang dùng" phải ghi **NVIDIA**.
+  - Kiểm tra trong menu **ESC**: dòng "Card đồ họa đang dùng" phải ghi **NVIDIA**.
   - Đặt màn hình ở tần số quét cao nhất trong **Settings → Display → Advanced display**.
 
 ## Hiệu ứng và âm thanh
@@ -429,7 +429,7 @@ Vào **P** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **T�
   - **Nhả ga khi đang chạy nhanh**: pô nổ một tiếng lớn rồi lụp bụp nhiều tiếng nhỏ. Mỗi tiếng nổ phun lửa và **chùm tia lửa to, sáng** lóe ra từ ống xả, bắn ra sau rồi rơi xuống đường; tiếng lớn còn làm mặt đường sau xe sáng lóe lên (rõ nhất ban đêm). Xe thể thao, xe máy nổ nhiều nhất.
   - **Lên xe**: máy rồ ga hai lần, mỗi lần ga hạ xuống thì pô nổ.
   - **Nhả ga rồi để xe trôi**: pô cứ **nổ ngắt quãng** (lụp bụp, thỉnh thoảng một tiếng lớn) suốt lúc xe trôi, thưa dần khi xe chậm lại, và **thôi hẳn khi xe dừng** hoặc anh đạp ga lại.
-  - **Bật/tắt pô nổ**: **P → PÔ NỔ: BẬT/TẮT** (game nhớ lựa chọn). Tắt thì không còn tiếng nổ, lửa hay tia lửa ở mọi xe; tiếng gầm của pô vẫn còn.
+  - **Bật/tắt pô nổ**: **ESC → PÔ NỔ: BẬT/TẮT** (game nhớ lựa chọn). Tắt thì không còn tiếng nổ, lửa hay tia lửa ở mọi xe; tiếng gầm của pô vẫn còn.
   - Đạp ga mạnh khi xe đang chậm thì ống xả phun khói.
   - Xe thể thao chạy ngoài phố thỉnh thoảng cũng nổ pô; anh nghe được tiếng gầm của 3 xe độ gần nhất, bên trái hay bên phải theo vị trí xe.
 - **Âm thanh 3D**: nên đeo tai nghe. Tiếng bên trái phát ở tai trái, bên phải ở tai phải. Tiếng ở xa thì nhỏ và đục hơn. Tiếng súng, tiếng nổ có vọng giữa các tòa nhà.
@@ -459,11 +459,11 @@ Thời tiết tự thay đổi khoảng mỗi 3 giờ trong game, và có thông
 | **Sương mù** | Chỉ có vào sáng sớm, nhìn được rất gần |
 
 - Đường ướt bóng loáng, phản chiếu đèn đường và đèn xe. **Đường ướt thì xe trơn hơn**, phanh và vào cua cẩn thận. Tạnh mưa rồi đường còn ướt thêm một lúc.
-- Vào **P** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (tự thay đổi) hoặc giữ cố định một kiểu.
+- Vào **ESC** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (tự thay đổi) hoặc giữ cố định một kiểu.
 
 ## Thông tin game và chế độ ẩn
 
-Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **BỐI CẢNH**, **NHÂN VẬT**, **CÁCH CHƠI**, **CHẾ ĐỘ ẨN**.
+Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **BỐI CẢNH**, **NHÂN VẬT**, **CÁCH CHƠI**, **CHẾ ĐỘ ẨN**.
 
 Ở mục **CHẾ ĐỘ ẨN**, gõ mã bí mật rồi bấm **NHẬP** (gõ có dấu hay không dấu đều được). Mã bật/tắt thì nhập lại để tắt. Chế độ ẩn chỉ giữ tới khi tải lại trang.
 
@@ -491,15 +491,15 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **P**) có 4 mục: **B�
 
 ## Đại chiến băng đảng
 
-- Bắt đầu: **P → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
+- Bắt đầu: **ESC → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
 - **Bãi tranh chấp**: bãi đất rào lưới thép trên đất liền, phía nam Trụ sở Công an, có 4 cổng. Bên trong có container, thùng hàng, rào bê tông, bao cát, xác xe cháy và thùng phuy để núp.
 - NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
 - Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
 - **Tiếp viện đông**: băng nào mất **8 người** (điện thoại yếu: 5) sẽ gọi tiếp viện: **16 người** nữa (máy yếu: 8) chật kín **1 xe van 16 chỗ** chạy từ ngoài đường đất chạy vào cổng của băng rồi xuống xe đánh tiếp. Mỗi băng gọi tối đa **3 đợt**, hai đợt cách nhau ít nhất 12 giây. Băng đã còn dưới 10 người thì không gọi nữa mà bỏ chạy.
-- **Anh gọi tiếp viện cho băng mình**: nếu anh đã vào một băng, bấm **L** (điện thoại: **P → SỰ KIỆN → GỌI TIẾP VIỆN CHO BĂNG ANH**) để gọi thêm người của băng anh lái xe tới. Mỗi lần **50.000₫**, tối đa **3 lần** mỗi trận, hai lần cách nhau 20 giây, và chỉ gọi được khi băng anh đã tới bãi và còn đang đánh. Số lần này tính riêng, không trừ vào 3 đợt băng tự gọi.
+- **Anh gọi tiếp viện cho băng mình**: nếu anh đã vào một băng, bấm **L** (điện thoại: nút tạm dừng → **SỰ KIỆN → GỌI TIẾP VIỆN CHO BĂNG ANH**) để gọi thêm người của băng anh lái xe tới. Mỗi lần **50.000₫**, tối đa **3 lần** mỗi trận, hai lần cách nhau 20 giây, và chỉ gọi được khi băng anh đã tới bãi và còn đang đánh. Số lần này tính riêng, không trừ vào 3 đợt băng tự gọi.
 - **Xem tiếp viện trên bản đồ (M)**: xe tiếp viện là **chấm đỏ** nhấp nháy có vòng tỏa ra (tiếp viện của băng anh màu **vàng**), kèm đường nét đứt tới cổng bãi. Rê chuột lên chấm để xem xe chở bao nhiêu người, còn cách bao xa. Bản đồ nhỏ cũng nháy đỏ. Dòng nhiệm vụ báo "TIẾP VIỆN ĐỊCH ĐANG TỚI" hoặc "TIẾP VIỆN CỦA BĂNG ANH ĐANG TỚI".
 - **Xe van 16 chỗ**: chỉ băng đảng (màu xe giống màu áo của băng) và quân đội (màu xanh lính) mới có, ngoài đường không còn xe van thường. Kính xe trong suốt nên **nhìn thấy người ngồi bên trong**. Tới nơi thì cửa lái và **cửa lùa** bên phải mở ra, từng người bước xuống lần lượt.
 - Nếu không gọi quân đội, băng cuối cùng còn trụ lại sẽ thắng, reo hò rồi lên xe về địa bàn.
-- Bấm **K** (điện thoại: **P → SỰ KIỆN → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
+- Bấm **K** (điện thoại: nút tạm dừng → **SỰ KIỆN → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (xe công an vào cổng bắc, xe lính vào cổng nam); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét. Băng đảng sẽ bắn trả.
 - Băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.
-- Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **P → SỰ KIỆN → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.
+- Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân) thưởng **300.000₫**. Muốn dừng thì **ESC → SỰ KIỆN → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.

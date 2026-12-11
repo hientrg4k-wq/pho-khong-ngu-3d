@@ -16,17 +16,17 @@ const { openGame, checker } = require('./lib');
       for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k);
       if (P.car) exitCar(true);
       const v = makeVehicle('sport', A.x + Math.cos(ang) * 60, A.y + Math.sin(ang) * 60, ang, { sleep: true, role: 'parked' });
-      enterCar(v); P.nitro = 1; IN.keys.clear(); IN.keys.add('w'); if (boost) IN.keys.add('shift');
+      enterCar(v); P.nitro = 1; IN.keys.clear(); IN.codes.clear(); IN.keys.add('w'); if (boost) { IN.keys.add('shift'); IN.codes.add('ShiftLeft'); }
       let top = 0; for (let i = 0; i < secs * 60; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); top = Math.max(top, v.speed); }
-      IN.keys.clear();
+      IN.keys.clear(); IN.codes.clear();
       return { top, nitro: P.nitro, boosted: v.boost === true || boost };
     };
     const plain = drive(false, 2.5), nitro = drive(true, 2.5);
     const nitroLeft = nitro.nitro;
     // refill
-    IN.keys.clear(); step(120); const refill = P.nitro;
+    IN.keys.clear(); IN.codes.clear(); step(120); const refill = P.nitro;
     // steering eases in with a key held
-    IN.keys.add('a'); update(1 / 60, 1 / 60); const s1 = P.car.steer; step(30); const s2 = P.car.steer; IN.keys.clear(); step(30); const s3 = P.car.steer;
+    IN.keys.add('a'); update(1 / 60, 1 / 60); const s1 = P.car.steer; step(30); const s2 = P.car.steer; IN.keys.clear(); IN.codes.clear(); step(30); const s3 = P.car.steer;
     // graphics levels
     const levels = {};
     for (const lv of ['low', 'mid', 'high']) { GFX.pick = lv; gfxApply(); levels[lv] = { traffic: gfx().traffic, fog: (updateLighting(), R3.fog[1]) }; }
@@ -38,11 +38,11 @@ const { openGame, checker } = require('./lib');
     let n = 0; for (const t of vehicles) if (t.driver === 'ai' && t.role === 'traffic') n++;
     const times = []; let bad = 0;
     for (let i = 0; i < 60 * 30; i++) {
-      IN.keys.clear(); IN.keys.add('w'); if (i % 240 < 60) IN.keys.add('shift'); if (i % 180 < 40) IN.keys.add('d');
+      IN.keys.clear(); IN.codes.clear(); IN.keys.add('w'); if (i % 240 < 60) { IN.keys.add('shift'); IN.codes.add('ShiftLeft'); } if (i % 180 < 40) IN.keys.add('d');
       const a = performance.now(); update(1 / 60, 1 / 60); updateCamera(1 / 60); times.push(performance.now() - a);
       if (!Number.isFinite(P.x) || vehicles.some(t => !Number.isFinite(t.x))) bad++;
     }
-    IN.keys.clear(); render();
+    IN.keys.clear(); IN.codes.clear(); render();
     times.sort((a, b) => a - b);
     return { plain: plain.top, nitro: nitro.top, nitroLeft, refill, s1, s2, s3, levels, traffic: n, bad, p50: times[times.length >> 1], p99: times[Math.floor(times.length * 0.99)], max: times[times.length - 1], glErr: gl.getError() };
   });
@@ -69,9 +69,9 @@ const { openGame, checker } = require('./lib');
       for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k);
       if (P.car) exitCar(true);
       const v = makeVehicle(type, A.x + Math.cos(ang) * 60, A.y + Math.sin(ang) * 60, ang, { sleep: true, role: 'parked', model });
-      enterCar(v); IN.keys.clear(); return v;
+      enterCar(v); IN.keys.clear(); IN.codes.clear(); return v;
     };
-    const keys = (...k) => { IN.keys.clear(); for (const x of k) IN.keys.add(x); };
+    const keys = (...k) => { IN.keys.clear(); IN.codes.clear(); for (const x of k) IN.keys.add(x); };
     const beta = v => Math.abs(wrapAng(v.a - Math.atan2(v.vy, v.vx)));
     // grip: at top speed the turn is limited by the tyres, more on DỄ than on THỰC TẾ
     const turn = {};
@@ -103,7 +103,7 @@ const { openGame, checker } = require('./lib');
     out.fps = { gap: +Math.hypot(p60[0] - p144[0], p60[1] - p144[1]).toFixed(1), da: +Math.abs(wrapAng(p60[2] - p144[2])).toFixed(3) };
     querySolids = qs; queryCircs = qc;
     // wheels are drawn as their own meshes
-    IN.keys.clear(); render(); out.wheels = VM[P.car.model].wheel ? VM[P.car.model].wheel.count : -1;
+    IN.keys.clear(); IN.codes.clear(); render(); out.wheels = VM[P.car.model].wheel ? VM[P.car.model].wheel.count : -1;
     return out;
   });
   c.check('bám đường: ở tốc độ cao cua bị giới hạn bởi lốp (DỄ > CÂN BẰNG > THỰC TẾ)', h.turn.easy > h.turn.mid && h.turn.mid > h.turn.real && h.turn.easy < 1.2, h.turn);
@@ -125,7 +125,7 @@ const { openGame, checker } = require('./lib');
     if (P.car) exitCar(true);
     const e = edges.filter(q => !q.land)[3], A = nodes[e.a], B = nodes[e.b], ang = Math.atan2(B.y - A.y, B.x - A.x);
     const v = makeVehicle('sedan', A.x + Math.cos(ang) * 60, A.y + Math.sin(ang) * 60, ang, { sleep: true, role: 'parked' });
-    enterCar(v); IN.keys.clear();
+    enterCar(v); IN.keys.clear(); IN.codes.clear();
     const R = joyR(), stick = (dx, dy) => { IN.joy.on = true; IN.joy.ox = 300; IN.joy.oy = 300; IN.joy.x = 300 + dx; IN.joy.y = 300 + dy; };
     stick(5, -3); step(10); const tiny = { st: v.steer, thr: v.throttle };
     stick(R, 0); step(1); const s1 = v.steer; step(40); const side = { st: v.steer, thr: v.throttle, speed: v.speed };

@@ -17,7 +17,7 @@ const { openGame, checker } = require('./lib.js');
     clearAllies(); peds.length = 0;
     for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
     // ---- nhảy ----
-    IN.keys.add('x'); step(1); IN.keys.clear();
+    IN.keys.add(' '); step(1); IN.keys.clear();
     let peak = 0; for (let i = 0; i < 60; i++) { step(1); peak = Math.max(peak, P.z); }
     out.jump = { peak, landed: P.z === 0 };
     // ---- xe tải tông ngang hông xe con ----
