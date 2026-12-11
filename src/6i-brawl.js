@@ -238,7 +238,7 @@ function brawlCarsUpdate(dt) {
     if (!(v.bestD < dL + 50)) { v.bestD = dL; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
     // stuck far away and nobody watching: on to the dirt road
     if (v.ai && v.slowT > 7 && dL > 700 && !inView(v.x, v.y, 60) && !v.hopped) { v.hopped = arenaHop(v, v.lot.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) { const r = lotRoute(v.lot, 0); v.ai.via = r.via; } }
-    if (!v.ai || v.ai.arrived || (dL < 240 && inArena(v.x, v.y) && v.slowT > 3) || v.slowT > 25 || v.callT > 160) unloadGang(v);
+    if (!v.ai || v.ai.arrived || (dL < 400 && v.slowT > 3) || v.slowT > 15 || v.callT > 160) unloadGang(v);
   }
   for (const v of BRAWL.cars) {
     if (v.toArena) continue;
@@ -457,7 +457,8 @@ function brawlObjective() {
   const near = dist(P.x, P.y, BRAWL.x, BRAWL.y);
   const riding = BRAWL.cars.filter(v => v.toArena && !v.reinf).length;
   const reinf = BRAWL.cars.filter(v => v.toArena && v.reinf), mineN = reinf.filter(v => v.mine).length;
-  if (riding && !BRAWL.called) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
+  // only until every gang is there: a car or two rolling in late does not hide what is going on
+  if (riding && !BRAWL.called && !BRAWL.crews.every(c => c.arrived)) return ['Đại chiến · ' + parts.join(' · '), (near > 400 ? Math.round(near * 0.1) + ' M · ' : '') + 'CÁC BĂNG ĐANG LÁI XE TỚI BÃI TRANH CHẤP (' + riding + ' XE)'];
   const sub = !BRAWL.called ? (IN.touch ? 'P → SỰ KIỆN → GỌI QUÂN ĐỘI' : 'BẤM K GỌI QUÂN ĐỘI + CÔNG AN DẸP LOẠN')
     : BRAWL.convoy.some(v => v.troop > 0) ? 'XE QUÂN ĐỘI VÀ CÔNG AN ĐANG TỚI' + convoyEta() : 'QUÂN ĐỘI VÀ CÔNG AN ĐANG DẸP LOẠN';
   const extra = reinf.length ? (mineN ? 'TIẾP VIỆN CỦA BĂNG ANH ĐANG TỚI (' + mineN + ' XE) · ' : '') + (reinf.length > mineN ? 'TIẾP VIỆN ĐỊCH ĐANG TỚI (' + (reinf.length - mineN) + ' XE) · ' : '')

@@ -392,7 +392,23 @@ function avoidSteer(v, ai, target, dt) {
   const vf = v.vf, ca = Math.cos(v.a), sa = Math.sin(v.a);
   let cap = 1e9, push = 0;
   const range = 70 + Math.abs(vf) * 0.55, ob = obstacleAhead(v, range);
-  if (ob.v && ob.v !== target && ob.gap < range) {
+  ai.obV = ob.v; ai.obGap = ob.gap;
+  let carCap = 1e9;
+  // held up for good by a car that has stopped (parked, wrecked, a column at the gate): squeeze past
+  // slowly on the side with room, backing up first when nose to tail; still stuck: back right off
+  const blocked = (ob.v && ob.v !== target && ob.gap < 30 && ob.v.speed < 10) || (ai.pV && ai.pGap < 30 && ai.pV.speed < 10 && ai.pV !== target);
+  if (blocked && Math.abs(vf) < 15) ai.cblkT = (ai.cblkT || 0) + dt; else ai.cblkT = Math.max(0, (ai.cblkT || 0) - dt * 0.5);
+  if (ai.cblkT > 1.5 && !(ai.sqT > 0)) {
+    const o = ob.v || ai.pV, lat = -(o.x - v.x) * sa + (o.y - v.y) * ca;
+    const freeL = !solidAt(v.x + sa * 34 + ca * 40, v.y - ca * 34 + sa * 40) && laneFree(v, -32, 90), freeR = !solidAt(v.x - sa * 34 + ca * 40, v.y + ca * 34 + sa * 40) && laneFree(v, 32, 90);
+    ai.sqSide = freeR && (!freeL || lat < 0) ? 1 : freeL ? -1 : (lat > 0 ? -1 : 1);
+    ai.sqT = 2.4; ai.sqN = (ai.sqN || 0) + 1;
+    if ((ob.gap < 16 || ai.pGap < 16) && !(ai.revT > 0)) { ai.revT = 0.6; ai.revDir = 0; }
+    if (ai.sqN > 2) { ai.revT = 1.0; ai.revDir = -ai.sqSide; ai.sqN = 0; ai.cblkT = 0; }
+  }
+  if (!blocked && ai.cblkT === 0) ai.sqN = 0;
+  if (ai.sqT > 0) { ai.sqT -= dt; push += ai.sqSide * 0.9; }
+  else if (ob.v && ob.v !== target && ob.gap < range) {
     const o = ob.v, vL = o.vx * ca + o.vy * sa;
     if (vL < vf - 30 || ob.gap < 30) {
       const lat = -(o.x - v.x) * sa + (o.y - v.y) * ca;
@@ -400,8 +416,8 @@ function avoidSteer(v, ai, target, dt) {
       let side = lat > 4 ? -1 : lat < -4 ? 1 : 0;
       if (!side) side = solidAt(v.x - sa * 40 + ca * 40, v.y + ca * 40 + sa * 40) ? -1 : 1;
       const room = laneFree(v, side * 30, Math.min(range, ob.gap + 70)) && !solidAt(v.x - sa * side * 30 + ca * 50, v.y + ca * side * 30 + sa * 50);
-      if (room) { push += side * (1 - Math.max(0, ob.gap) / range) * 1.1; cap = Math.min(cap, Math.max(followSpeed(ob.gap, vL), vL + 90 * Math.min(1, ob.gap / 70))); }
-      else cap = Math.min(cap, followSpeed(ob.gap, vL));
+      if (room) { push += side * (1 - Math.max(0, ob.gap) / range) * 1.1; carCap = Math.max(followSpeed(ob.gap, vL), vL + 90 * Math.min(1, ob.gap / 70)); }
+      else carCap = followSpeed(ob.gap, vL);
     }
   } else if (ob.who === 'ped' && ob.gap < range) {
     cap = Math.min(cap, Math.max(70, Math.sqrt(2 * 520 * Math.max(0, ob.gap - 6))));
@@ -413,7 +429,7 @@ function avoidSteer(v, ai, target, dt) {
   if (l && !r) push += 0.7; else if (r && !l) push -= 0.7;
   if (c) { cap = Math.min(cap, 110); if (!l && r) push -= 0.6; else if (l && !r) push += 0.6; else if (!l && !r) push += (ai.dodge || 1) * 0.6; }
   if (push) v.steer = clamp(v.steer + push, -1, 1);
-  _av.cap = cap; return _av;
+  _av.cap = Math.min(cap, ai.sqT > 0 ? 45 : carCap); return _av;
 }
 // T: drive to a point instead ({ x, y, near }: the gang-war convoys and getaway cars)
 function aiChase(v, dt, T) {
@@ -452,9 +468,12 @@ function aiChase(v, dt, T) {
     // cars on the planned road round the next corner (crossing traffic, the column in front)
     ai.pT = (ai.pT || 0) - dt;
     if (ai.pT <= 0) { ai.pT = 0.1; const pa = pathAhead(v, ai.cpts, ai.k, 60 + Math.abs(vf) * 0.6); ai.pGap = pa.gap; ai.pV = pa.v === P.car && !T ? null : pa.v; }
-    if (ai.pV) { const o = ai.pV, oc = Math.cos(o.a - v.a); want = Math.min(want, followSpeed(ai.pGap, oc > 0.5 ? o.speed * oc : 0)); }
+    if (ai.pV && !(ai.sqT > 0)) { const o = ai.pV, oc = Math.cos(o.a - v.a); want = Math.min(want, followSpeed(ai.pGap, oc > 0.5 ? o.speed * oc : 0)); }
   }
   const av = avoidSteer(v, ai, T ? null : P.car, dt); want = Math.min(want, av.cap);
+  // nearly there and held up by a car that has stopped (the column ahead already at the gate): this is the spot
+  if (T && T.near && d < T.near + 160 && ai.obV && ai.obV.speed < 12 && ai.obGap < 40 && Math.abs(vf) < 25) { ai.nearT = (ai.nearT || 0) + dt; if (ai.nearT > 1.2) { ai.nearT = 0; ai.arrived = true; v.hb = true; v.throttle = 0; return; } }
+  else ai.nearT = 0;
   v.hb = ad > 1.15 && vf > 220;
   v.throttle = vf < want ? 1 : vf > want + 40 ? -0.9 : -0.4;
 }
