@@ -1,5 +1,5 @@
-// Riding as a passenger: a teammate drives the player's car (T). Getting in by the passenger
-// door, cruising, driving to the map marker and parking there, taking the wheel back, getting out
+// Riding as a passenger: a teammate drives the player's car (2 in the car, T on foot). Getting in
+// by the passenger door, waiting for a destination, driving to the map marker and parking there, taking the wheel back, getting out
 // on the passenger side, the van's seats, and no teammate = no ride.
 // Run: npm run build && node test/pass.js
 const { openGame, checker } = require('./lib');
@@ -27,11 +27,11 @@ const { openGame, checker } = require('./lib');
     passKey(); res.door = P.board && P.board.pass ? P.board.i : -1;
     for (let k = 0; k < 120 && !P.car; k++) step(1);
     res.in = P.car === car && P.pass && car.driver === 'mate' && m.inCar === car && PASS.m === m;
-    // ---- no marker: cruising the streets; the player rides along ----
+    // ---- no marker: the teammate waits for one ----
     G.waypoint = null; const x0 = car.x, y0 = car.y, st0 = G.stars;
-    step(60 * 6);
-    res.cruise = Math.round(dist(car.x, car.y, x0, y0)); res.follow = dist(P.x, P.y, car.x, car.y) < 1;
-    res.noCrime = G.stars === st0;
+    step(60 * 3);
+    res.wait = Math.round(dist(car.x, car.y, x0, y0)); res.waitHint = computeHint()[0];
+    res.follow = dist(P.x, P.y, car.x, car.y) < 1;
     // shooting from the passenger seat still works
     P.ammo.pistol = 30; P.weapon = 'pistol'; res.shoot = canCarAttack();
     // ---- a marker: the driver goes there and parks ----
@@ -39,13 +39,16 @@ const { openGame, checker } = require('./lib');
     for (const nd of nodes) { if (nd.land || nd.xg) continue; const d = dist(nd.x, nd.y, car.x, car.y); if (d > 600 && d < 900) { tgt = nd; break; } }
     G.waypoint = { x: tgt.x, y: tgt.y }; G.gps = null;
     let t = 0; for (; t < 60 * 60 && !PASS.arr; t++) step(1);
+    res.noCrime = G.stars === st0;
     res.arrT = Math.round(t / 60); res.arr = PASS.arr; res.arrD = Math.round(dist(car.x, car.y, tgt.x, tgt.y));
     step(60 * 3); res.parked = car.speed < 8;
-    // ---- T again: the player takes the wheel ----
-    passKey(); res.swap = !P.pass && car.driver === 'player' && P.car === car && m.inCar === car;
-    // ---- T at the wheel: the teammate drives again; F while moving: they pull up first, then out ----
-    passKey(); res.again = P.pass && car.driver === 'mate';
-    G.waypoint = null; PASS.arr = false; passPlan(car, true); step(60 * 4);
+    // ---- 2 again: the player takes the wheel ----
+    const key2 = () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', code: 'Digit2' })); window.dispatchEvent(new KeyboardEvent('keyup', { key: '2', code: 'Digit2' })); };
+    key2(); res.swap = !P.pass && car.driver === 'player' && P.car === car && m.inCar === car;
+    // ---- 2 at the wheel: the teammate drives again; F while moving: they pull up first, then out ----
+    key2(); res.again = P.pass && car.driver === 'mate';
+    for (const nd of nodes) { if (nd.land || nd.xg) continue; const d = dist(nd.x, nd.y, car.x, car.y); if (d > 900 && d < 1400) { G.waypoint = { x: nd.x, y: nd.y }; break; } }
+    step(60 * 3);
     const moving = car.speed;
     tryAction(); res.stopAsk = PASS.stop === 'out';
     for (let k = 0; k < 60 * 6 && P.car; k++) step(1);
@@ -68,12 +71,12 @@ const { openGame, checker } = require('./lib');
   });
   c.check('không có đàn em: không ngồi ghế phụ được', r.noMate);
   c.check('có đàn em: T đi tới cửa phụ (bên phải), đàn em cầm lái', r.ok && r.door === 1 && r.in, { ok: r.ok, door: r.door, in: r.in });
-  c.check('chưa có điểm đến: đàn em chở anh chạy dạo phố, anh ngồi theo xe', r.cruise > 150 && r.follow, r.cruise);
+  c.check('chưa có điểm đến: đàn em đỗ chờ, nhắc chọn điểm đến trên bản đồ', r.wait < 20 && r.follow && /ĐIỂM ĐẾN/.test(r.waitHint), { moved: r.wait, hint: r.waitHint });
   c.check('đàn em lái không tính tội cho anh', r.noCrime);
   c.check('ngồi ghế phụ vẫn bắn được', r.shoot);
   c.check('có điểm đánh dấu: đàn em chở tới nơi rồi đỗ', r.arr && r.arrD < 160 && r.parked, { arr: r.arr, d: r.arrD, giây: r.arrT, parked: r.parked });
-  c.check('T lần nữa: anh cầm lái lại', r.swap);
-  c.check('T khi đang lái: đàn em lái tiếp', r.again);
+  c.check('bấm 2 lần nữa: anh cầm lái lại', r.swap);
+  c.check('bấm 2 khi đang lái: sang ghế phụ, đàn em lái tiếp', r.again);
   c.check('F khi xe chạy: đàn em dừng xe rồi anh xuống bên cửa phụ', r.stopAsk && r.out && r.side > 0 && r.moving > 40, { stop: r.stopAsk, out: r.out, side: r.side, sp: r.moving });
   c.check('xe van: đàn em ghế lái, anh ghế phụ bên phải', r.van);
   c.check('đàn em không còn: anh tự cầm lái', r.gone);

@@ -130,12 +130,13 @@ function troopSpot(v, k) {
 }
 
 /* ---------- riding as a passenger: a teammate drives (the user asked for it) ----------
-   T (or the touch button GHẾ PHỤ / NHỜ LÁI / TỰ LÁI): on foot beside an empty car with doors, the
-   player gets in by the front passenger door; already at the wheel, the player slides over. Either
+   2 in a car, T anywhere (or the touch button GHẾ PHỤ / NHỜ LÁI / TỰ LÁI): on foot beside an empty
+   car with doors, the player gets in by the front passenger door; already at the wheel, the player
+   slides over (the user's flow: press 2, pick a point on the map, the teammate drives there). Either
    way one of the mates takes the wheel: P.pass, PASS.m is the driver, v.driver = 'mate' (so none of
    the player-driver rules, crimes or carjack code applies, and the car uses the AI physics).
-   The driver goes to the map marker (G.waypoint) with the goto AI, else cruises the streets with the
-   traffic AI (wanted: the 'flee' route, no red lights); once the marker is reached it parks.
+   The driver goes to the map marker (G.waypoint) with the goto AI and parks there; with no marker
+   they wait parked for one (wanted: they get away along the 'flee' route, through red lights).
    From the seat the player can still shoot (carCombat). F: the driver pulls up, then the player
    steps out (exitCar). T again: the driver pulls up and the player takes the wheel back. */
 const PASS = { m: null, stop: '', key: '', arr: false, n: 0 };
@@ -168,7 +169,7 @@ function passKey() {
     const v = P.car;
     if (!canPass(v)) { toast(v.type === 'moto' ? 'Xe máy không có ghế phụ' : 'Xe này không đổi chỗ được', 2); return; }
     const m = passMate(v);
-    if (!m) { toast('Cần một đàn em đi cùng mới nhờ lái được (G rủ đồng đội)', 2.6); return; }
+    if (!m) { toast('Cần một đàn em đi cùng mới đổi ghế được (G rủ đồng đội)', 2.6); return; }
     if (v.speed > 40) { toast('Dừng xe lại rồi mới đổi chỗ được', 2); return; }
     passStart(v, m); return;
   }
@@ -185,12 +186,12 @@ function passStart(v, m) {
   v.driver = 'mate'; v.role = 'chauffeur'; v.keep = true; v.hb = false; v.boost = false; v.hornOn = false; P.boostOn = false; v.sleep = false;
   passPlan(v, true);
   m.say = G.waypoint ? 'Ngồi yên, em chở đại ca tới!' : 'Đại ca muốn đi đâu? Chỉ trên bản đồ nhé'; m.sayT = 2.6;
-  toast(G.waypoint ? m.name + ' lái, chở anh tới điểm đánh dấu' : m.name + ' lái dạo phố · đặt điểm đến trên bản đồ (M) để đi tới đó', 3.2);
+  toast(G.waypoint ? m.name + ' cầm lái, chở anh tới điểm đánh dấu' : m.name + ' cầm lái · chọn điểm đến trên bản đồ (' + (IN.touch ? 'chạm bản đồ nhỏ' : 'M') + '), ' + m.name + ' sẽ lái tới', 3.4);
   sfxDoor();
 }
 // where the driver goes: the marker, else cruising (fast and through red lights while wanted)
 function passPlan(v, force) {
-  const W = G.waypoint, key = W ? 'w' + Math.round(W.x) + ',' + Math.round(W.y) : PASS.arr ? 'park' : G.stars > 0 ? 'flee' : 'cruise';
+  const W = G.waypoint, key = W ? 'w' + Math.round(W.x) + ',' + Math.round(W.y) : G.stars > 0 && !PASS.arr ? 'flee' : 'park';
   if (!force && key === PASS.key) return;
   // the marker is gone (reached, or wiped from the map): pull up and wait
   if (!W && PASS.key[0] === 'w') {
@@ -198,13 +199,13 @@ function passPlan(v, force) {
     PASS.arr = true; PASS.key = 'park';
     v.ai = { kind: 'goto', T: { x: v.x, y: v.y, near: 1e9 }, via: [], aggr: 0.6, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 };
     const m = PASS.m; if (m) { m.say = near ? 'Tới nơi rồi đại ca!' : 'Em đỗ đây chờ đại ca nhé'; m.sayT = 2.6; }
-    toast(near ? 'Tới nơi! F xuống xe · T tự lái · đặt điểm mới để đi tiếp' : 'Đàn em đỗ xe chờ · đặt điểm đến trên bản đồ để đi tiếp', 3);
+    toast(near ? (IN.touch ? 'Tới nơi! XE để xuống · TỰ LÁI để cầm lái · chọn điểm mới để đi tiếp' : 'Tới nơi! F xuống xe · 2 tự lái · chọn điểm mới trên bản đồ để đi tiếp') : 'Đàn em đỗ xe chờ · đặt điểm đến trên bản đồ để đi tiếp', 3);
     return;
   }
   PASS.key = key;
   if (W) { PASS.arr = false; v.ai = { kind: 'goto', T: { x: W.x, y: W.y, near: 60 }, via: [], aggr: G.stars > 0 ? 0.88 : 0.62, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 }; }
   else if (key === 'park') v.ai = { kind: 'goto', T: { x: v.x, y: v.y, near: 1e9 }, via: [], aggr: 0.6, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 };
-  else { aiInitRoute(v, null, null, key === 'flee' ? 'flee' : 'traffic'); if (key === 'flee') v.ai.cruise = v.d.max * 0.8; }
+  else { aiInitRoute(v, null, null, 'flee'); v.ai.cruise = v.d.max * 0.8; }
 }
 // called for every car with driver 'mate' (the vehicles loop in update)
 function passDrive(v, dt) {

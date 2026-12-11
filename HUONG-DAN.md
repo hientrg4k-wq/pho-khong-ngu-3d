@@ -34,7 +34,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay nòng súng sang trái / phải |
 | **V** (hoặc C) | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **F** hoặc **ENTER** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
-| **T** | **Ngồi ghế phụ, đàn em lái chở anh** (cần có đàn em). Đứng cạnh ô tô trống thì đi tới cửa phụ bên phải; đang lái thì đổi chỗ (dừng xe trước). Bấm **T** lần nữa để tự lái |
+| **2** (trong xe) · **T** | **Sang ghế phụ, đàn em lái chở anh** (cần có đàn em). Đang lái: dừng xe, bấm **2** để sang ghế khác, rồi chọn điểm đến trên bản đồ (**M**), đàn em lái tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải. Bấm **2** lần nữa để tự lái |
 
 Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ Ctrl mà bấm W thì trình duyệt sẽ đóng tab game.
 
@@ -184,11 +184,12 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
   - **BÁM SAU** (xanh lá): chạy ngay sau xe anh.
   - **ĐI TRƯỚC** (xanh dương): vượt lên chạy trước mở đường.
   - **TẤN CÔNG** (đỏ): lao tới kẻ địch gần nhất. Xe địch thì chặn đầu và húc, người đi bộ thì áp sát; đàn em bắn suốt đường. Hết địch thì tự quay về bám sau.
-- **Để đàn em lái chở anh** (phím **T**, điện thoại nút **GHẾ PHỤ / NHỜ LÁI**): ô tô có cửa (kể cả xe van), không áp dụng cho xe máy và xe buýt.
-  - Đứng cạnh ô tô trống: anh đi tới **cửa phụ bên phải**, đàn em gần nhất lên ghế lái. Đang lái: dừng xe rồi bấm T để đổi chỗ.
-  - Có **điểm đánh dấu** trên bản đồ (M): đàn em chở thẳng tới đó rồi đỗ lại ("Tới nơi rồi đại ca!"). Đặt điểm mới thì đi tiếp. Chưa có điểm: đàn em lái dạo phố, dừng đèn đỏ, nhường người đi bộ. Đang bị truy nã thì chạy nhanh, vượt đèn đỏ.
+- **Để đàn em lái chở anh** (trong xe bấm **2**, điện thoại nút **NHỜ LÁI**): ô tô có cửa (kể cả xe van), không áp dụng cho xe máy và xe buýt.
+  - Cách dùng: lên xe → dừng xe → bấm **2** để sang ghế phụ (đàn em gần nhất lên ghế lái) → mở bản đồ (**M**) chọn điểm đến → đàn em lái tới đó rồi đỗ lại ("Tới nơi rồi đại ca!"). Chọn điểm mới thì đi tiếp.
+  - Đứng cạnh ô tô trống: bấm **T** (nút **GHẾ PHỤ**) để đi thẳng tới **cửa phụ bên phải**.
+  - Chưa chọn điểm đến thì đàn em đỗ xe chờ. Đang bị truy nã thì đàn em tự chạy trốn, vượt đèn đỏ.
   - Ngồi ghế phụ **vẫn bắn được** (như bắn từ xe). Đàn em lái tông người thì anh không bị tính tội.
-  - **T** lần nữa: đàn em tấp vào, anh cầm lái. **F**: đàn em dừng xe, anh xuống bên cửa phụ. Xe lật hay hỏng thì anh tự nhảy ra.
+  - **2** lần nữa: đàn em tấp vào, anh cầm lái. **F**: đàn em dừng xe, anh xuống bên cửa phụ. Xe lật hay hỏng thì anh tự nhảy ra.
   - Xe van: đàn em ngồi ghế lái, anh ngồi ghế đầu bên phải, nhìn qua kính thấy rõ.
 - Đồng đội bị hạ gục thì nằm xuống rồi tự dậy sau một lúc. Đứng sát bên cạnh thì họ dậy nhanh hơn nhiều.
 - Muốn cho cả đội nghỉ: **P** → **GIẢI TÁN ĐỒNG ĐỘI**.
