@@ -75,11 +75,11 @@ const { openGame, checker } = require('./lib');
     const beta = v => Math.abs(wrapAng(v.a - Math.atan2(v.vy, v.vx)));
     // grip: at top speed the turn is limited by the tyres, more on DỄ than on THỰC TẾ
     const turn = {};
-    for (const pick of ['easy', 'mid', 'real']) { DRIVE.pick = pick; const v = fresh('sport'); keys('w'); step(150); keys('w', 'd'); let w = 0; for (let i = 0; i < 60; i++) { step(1); w = Math.max(w, Math.abs(v.w)); } turn[pick] = +w.toFixed(2); }
+    for (const pick of ['easy', 'mid', 'real']) { DRIVE.pick = pick; const v = fresh('sport', 'sport'); keys('w'); step(150); keys('w', 'd'); let w = 0; for (let i = 0; i < 60; i++) { step(1); w = Math.max(w, Math.abs(v.w)); } turn[pick] = +w.toFixed(2); }
     out.turn = turn;
     // handbrake drift: slides at an angle, counter-steering ends it, the points refill nitro
     DRIVE.pick = 'mid';
-    let v = fresh('sport'); keys('w'); step(150); P.nitro = 0;
+    let v = fresh('sport', 'sport'); keys('w'); step(150); P.nitro = 0;
     keys('w', 'd', ' '); step(10); keys('w', 'd'); step(50);
     out.drift = { s: v.dst.s, beta: +beta(v).toFixed(2), pts: Math.round(v.dst.pts) };
     keys('w', 'a'); let ended = -1; for (let i = 0; i < 120 && ended < 0; i++) { step(1); if (v.dst.s === 'grip') ended = i; }
@@ -87,7 +87,7 @@ const { openGame, checker } = require('./lib');
     // brake tap while steering starts a drift in a front-drive sedan too
     v = fresh('sedan', 'sedan'); keys('w'); step(150); keys('s', 'a'); step(12); keys('w', 'a'); step(20); out.tap = v.dst.s;
     // THỰC TẾ: too much power in a rear-drive drift spins the car
-    DRIVE.pick = 'real'; v = fresh('sport'); keys('w'); step(150); keys('w', 'd', ' '); step(10); keys('w', 'd'); let spun = false; for (let i = 0; i < 150; i++) { step(1); if (v.spinT > 0) spun = true; } out.spin = spun;
+    DRIVE.pick = 'real'; v = fresh('sport', 'sport'); keys('w'); step(150); keys('w', 'd', ' '); step(10); keys('w', 'd'); let spun = false; for (let i = 0; i < 150; i++) { step(1); if (v.spinT > 0) spun = true; } out.spin = spun;
     // centre of gravity: a tall van thrown into a slide rolls over without stability control, not with it
     const van = pick => { DRIVE.pick = pick; const v = fresh('van'); keys('w'); step(200); keys('w', 'd', ' '); step(8); keys('w', 'd'); let f = false, tip = 0; for (let i = 0; i < 150; i++) { step(1); tip = Math.max(tip, v.tip); if (v.flip || v.upside) f = true; } return { flip: f, tip: +tip.toFixed(2) }; };
     out.vanReal = van('real'); out.vanMid = van('mid');

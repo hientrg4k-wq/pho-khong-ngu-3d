@@ -34,6 +34,7 @@ Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>
 | `src/3b-scene.js` | Texture, atlas, biển hiệu, lưới thành phố tĩnh theo chunk, lưới độ cao cho va chạm camera (`HG`, phủ cả `WORLD`) |
 | `src/3f-land.js` | Mesh đất liền: địa hình, núi đá vôi, ruộng, đường, cầu, nhà làng, căn cứ quân đội (`buildLand`, `buildBase`, `buildPHQ`, gọi từ `buildCity`) |
 | `src/3c-dyn.js` | Model động: xe (`VM`), người (`PM`, `person()`), vật phẩm, hạt, đánh dấu, tia đạn, laser ngắm; `GUN_*`, `muzzleAt()` |
+| `src/3h-vehicles2.js` | Xe dựng theo ảnh anh gửi (`bo_asset_game`), kích thước thật 1:1 (1 đơn vị = 10 cm), không tên hãng/logo: ô tô `sport_r35` (GT đen), `sport_f8` (siêu xe đỏ), `sport_sv` (siêu xe tím), `sedan_rs` (sedan trắng độ); xe máy `moto` (tay ga trắng, mẫu cũ thu về 0,82), `moto_sh2`, `moto_ex` (côn tay đen-xanh lá), `moto_rr`, `moto_r15` (mô tô thể thao). `MODEL_COLOR` (màu theo ảnh), `MOTO_RIDE`/`motoRide(v)` (chỗ ngồi người lái/người ngồi sau, độ chúi người), `vehicleBuilders(C)` (mọi model xe theo khóa, dùng cho game và xuất FBX), `PICTURE_MODELS` (khóa → tên file FBX). Bánh xe riêng: builder trả `wheel(W)` |
 | `src/3d-view.js` | Camera (`CAM`, 4 chế độ GẦN/XA/TRÊN CAO/THỨ NHẤT), ánh sáng, `render()`, lớp phủ (tâm ngắm, nhãn), `initRenderer()` |
 | `src/3e-maps.js` | Bản đồ nhỏ (xoay theo hướng nhìn) và bản đồ lớn (canvas 2D). Bản đồ lớn phóng to được (`MAPV`: `z` 1–8, tâm `cx`/`cy`; `zoomMap`, `panMap`; khi phóng to thì vẽ lại nét bằng `paintMap` vào `MAPV.cv`, chỉ khi khung nhìn đổi). Kéo/chụm hai ngón/cuộn chuột ở `4-ui.js` (`MDRAG`); bấm mà không kéo mới đặt điểm đến |
 | `src/5-net.js` | Online qua `window.claude.use('room')` (chỉ presence), vẽ người chơi khác, bắn nhau |
@@ -49,6 +50,10 @@ Mọi file JS dùng chung **một phạm vi toàn cục** (một thẻ `<script>
 | `src/4-ui.js` | Âm thanh (`AU`), điều khiển (`IN`: bàn phím, chuột, cảm ứng), HUD, màn hình, vòng lặp chính, `boot()` |
 
 Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `vehicles`, `peds`, `cops`, `zombies`, `mates`, `soldiers`, `gangers`, `raiders`, `CAM`, `IN`, `R3` (trạng thái renderer), `NET`.
+
+## Xuất FBX
+
+`node tools/export-fbx.js` (cần Playwright như test) mở game, dựng lại các model trong `PICTURE_MODELS` bằng đúng hàm game dùng rồi ghi FBX nhị phân 7.4 vào `assets/fbx/` (`tools/fbx-writer.js`, không thư viện). Đơn vị cm, trục Y lên, đầu xe hướng +Z. Mỗi màu là một vật liệu (`son` = sơn, `kinh`, `den_truoc`, `den_sau`, `chi_tiet_xx`), có cả màu đỉnh. Ô tô có thân và 4 bánh là 4 vật thể riêng (tâm ở trục bánh). Sửa model trong game thì chạy lại lệnh này.
 
 ## Quy ước
 

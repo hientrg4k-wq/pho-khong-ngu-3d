@@ -434,14 +434,11 @@ function buildVehicleModels() {
   const add = (key, build) => {
     WHL = []; const g = build(), wl = WHL; WHL = null;
     const m = VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) };
-    if (wl.length) { const W = new Geo(); wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
+    if (wl.length) { const W = new Geo(); if (g.wheel) g.wheel(W); else wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
     if (!key.startsWith('moto')) { m.dz = [0, 1, 2, 3].map(z => glInst(crumpleGeo(g.P, z, 31 + z), 40)); m.crack = glInst(crackGeo(g.T, glass), 40); }
   };
-  for (const k of ['sedan', 'taxi', 'police', 'hatch']) add(k, () => buildCar(C, VDEF[k], k));
-  add('suv', () => buildCar(C, VDEF.sedan, 'suv'));
-  add('van', () => buildMinibus(C, VDEF.van)); add('bus', () => buildBus(C, VDEF.bus));
-  add('sport', () => buildSuperCar(C)); add('sport_gt', () => buildGTCar(C));
-  add('moto', () => buildScooterSH(C));
+  const B = vehicleBuilders(C);
+  for (const k in B) add(k, B[k]);
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
   const sy = buildCar(C, VDEF.police, 'police').roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
@@ -948,12 +945,12 @@ function drawWorldDynamic() {
     if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
     // riders
     if (moto && !v.wreck) {
-      const ca = Math.cos(v.a), sa = Math.sin(v.a);
+      const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
         const look = v.driver === 'player' ? P.look : { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        person(look, v.x - ca * 1.5, v.y - sa * 1.5, v.a, 'ride', 0, false, { y: RIDE_Y, roll, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
       }
-      if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x - ca * 8.5, v.y - sa * 8.5, v.a, 'pass', 0, false, { y: RIDE_Y + 1.1, roll, helmet: v.passenger.helmet || '#e8e4da' });
+      if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, { y: MR.py, roll, lean: MR.lean ? [MR.lean * 0.5, 0] : null, helmet: v.passenger.helmet || '#e8e4da' });
     }
   }
   // people

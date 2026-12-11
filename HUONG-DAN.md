@@ -182,8 +182,10 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
     - Đang drift xe cầu sau mà giữ ga quá lâu thì xe **xoay vòng**.
     - Xe cao (SUV, xe 16 chỗ, xe buýt) ôm cua quá gắt thì bị nhấc hai bánh rồi **lật**.
 - Các dáng xe trên phố:
-  - **Xe thể thao**: có hai dáng, **siêu xe** thấp dáng nêm có cánh gió và **xe GT** mui dài. Cả hai chạy nhanh như nhau.
-  - **Xe máy**: xe tay ga cao cấp bánh lớn (yếm cao, mâm đen viền đỏ, phuộc sau đỏ), nhiều màu: đen nhám, xám, đen ánh tím, trắng, đỏ, xanh, bạc...
+  - **Xe thể thao**: 5 dáng, **siêu xe** thấp dáng nêm có cánh gió, **xe GT** mui dài, và 3 mẫu theo ảnh anh gửi: **GT đen thân rộng** (viền đỏ, cánh gió, 4 đèn hậu tròn, dẫn động 4 bánh), **siêu xe đỏ** máy đặt giữa (mâm đen, kẹp phanh vàng), **siêu xe tím** dáng nêm có cánh gió lớn (dẫn động 4 bánh).
+  - **Sedan trắng độ** (theo ảnh): mặt ca-lăng đen lớn, gương đen, cánh gió đuôi, mâm đen kẹp phanh đỏ.
+  - **Xe máy**: 5 mẫu, kích thước bằng xe thật: 2 **xe tay ga trắng** (mẫu thứ hai có viền bạc), **xe côn tay** đen–xanh lá (mâm xanh lá), **mô tô thể thao** đỏ–đen và **mô tô thể thao** xanh dương (phuộc vàng; người lái chúi người về trước).
+  - Các mẫu theo ảnh ra đường với đúng màu trong ảnh; vào gara vẫn sơn lại được. Không có tên hãng hay logo.
 - **Hỏng từng phần**: đâm đầu xe thì nắp ca-pô móp, bốc hơi, đèn pha chập chờn rồi tắt, xe chạy chậm đi. Đâm đuôi thì vỡ đèn hậu. Đâm mạnh quá thì **rơi cản** xuống đường. Kính trước bị nứt.
 - **Gara** (ở các tiệm sơn, biểu tượng bình xịt trên bản đồ): lái xe chậm vào vòng hồng, hoặc đi bộ vào, để mở gara.
   - **Sơn lại** (15.000₫, đổi màu thì cảnh sát mất dấu) và **đổi mâm** bánh xe.
