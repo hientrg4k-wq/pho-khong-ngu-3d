@@ -8,7 +8,7 @@ function buildLand(gl0) {
   gl0.land.flat(LAND.x0, LAND.y0, LAND.x1, LAND.y1, 0, base);
   const cliff = mat(rgb01('#6b6458'), 8);
   gl0.land.quad([LAND.x1, -16, LAND.y0], [LAND.x1, -16, LAND.y1], [LAND.x1, 0, LAND.y1], [LAND.x1, 0, LAND.y0], [1, 0, 0], cliff);
-  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena();
+  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena(); buildNest();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
@@ -349,4 +349,53 @@ function buildArena() {
     }
   });
   for (const d of A.drums) { const g = G(d.x, d.y).solid; g.cyl(d.x, d.y, 0, 9, 4.5, 10, rgb01((d.x + d.y) % 3 ? '#2f5f8f' : '#8f3a2a'), rgb01('#3a3a3a')); }
+}
+
+// NÚI XÁC SỐNG: scorched floor, the cave in the south wall, bones, fire bowls, a burnt-out army
+// truck, and the army's sandbag checkpoint where the gorge leaves the pass road
+function buildNest() {
+  const N = NEST, G = (x, y) => chunkAt(x, y).g, h01 = (a, b) => hash3(a, b, 77) / 4294967296;
+  const ash = rgb01('#4a4335'), ash2 = rgb01('#524a3a'), blood = rgb01('#563029'), rock = mat(rgb01('#4f4a44'), 8), rock2 = mat(rgb01('#3d3934'), 8);
+  const black = rgb01('#070605'), bone = rgb01('#d9d2bd'), bone2 = rgb01('#bdb59e'), iron = rgb01('#2c2a28'), sand = rgb01('#a89468'), sandD = rgb01('#8c7a53');
+  const olive = rgb01('#2f3324'), rust = rgb01('#5a3a26'), red = rgb01('#b3261e'), white = rgb01('#e8e4da');
+  // the floor of the bowl and the gorge: ash and old blood
+  const S = 50;
+  for (let x = N.x - N.r; x < N.x + N.r; x += S) for (let y = LY_PASS + 40; y < N.y + N.r; y += S) {
+    const cx = x + S / 2, cy = y + S / 2; if (nestDist(cx, cy) > -10) continue;
+    const k = hash3(x, y, 78) % 11, g = G(cx, cy).ground;
+    g.flat(x, y, x + S, y + S, 0.11, k === 0 ? blood : k % 2 ? ash : ash2);
+  }
+  // the cave: a hump of dark rock with a black mouth facing the bowl
+  const C = N.cave, gs = G(C.x, C.y).solid;
+  gs.cyl(C.x, C.y + 52, 0, 78, 62, 9, rock2, true);
+  gs.cyl(C.x - 46, C.y + 40, 0, 52, 38, 7, rock, true);
+  gs.cyl(C.x + 48, C.y + 44, 0, 60, 40, 7, rock, true);
+  gs.box(C.x - 22, 0, C.y - 2, C.x + 22, 34, C.y + 8, black);
+  gs.box(C.x - 30, 34, C.y - 6, C.x + 30, 44, C.y + 12, rock);
+  gs.box(C.x - 30, 0, C.y - 6, C.x - 21, 36, C.y + 10, rock2); gs.box(C.x + 21, 0, C.y - 6, C.x + 30, 36, C.y + 10, rock2);
+  hgMark(C.x - 60, C.y, C.x + 60, C.y + 110, 80);
+  // boulders round the rim
+  for (let k = 0; k < 14; k++) {
+    const a = k / 14 * TAU + h01(k, 1) * 0.3, r = N.r - 25 - h01(k, 2) * 30, x = N.x + Math.cos(a) * r, y = N.y + Math.sin(a) * r;
+    if (Math.abs(x - N.x) < N.gw + 20 && y < N.y) continue;   // keep the way in from the gorge open
+    G(x, y).solid.cyl(x, y, 0, 10 + h01(k, 3) * 16, 9 + h01(k, 4) * 10, 6, k % 2 ? rock : rock2, true);
+  }
+  // bones and skulls scattered on the floor
+  for (let k = 0; k < 70; k++) {
+    const a = h01(k, 5) * TAU, r = Math.sqrt(h01(k, 6)) * (N.r - 40), x = N.x + Math.cos(a) * r, y = N.y + Math.sin(a) * r, g = G(x, y).solid, t = h01(k, 7) * TAU;
+    if (k % 4 === 0) { g.cyl(x, y, 0, 2.6, 1.6, 6, bone, true); g.box(x - 0.6, 0.6, y - 1.9, x + 0.6, 1.4, y - 1.5, black); }
+    else { const ca = Math.cos(t) * 4, sa = Math.sin(t) * 4; g.box(Math.min(x - ca, x + ca) - 0.4, 0, Math.min(y - sa, y + sa) - 0.4, Math.max(x - ca, x + ca) + 0.4, 0.8, Math.max(y - sa, y + sa) + 0.4, k % 3 ? bone : bone2); }
+  }
+  // fire bowls (the flames are particles: nestUpdate)
+  for (const f of NEST_FIRES) { const g = G(f.x, f.y).solid; g.cyl(f.x, f.y, 0, 5, 3, 6, iron, true); g.cyl(f.x, f.y, 5, 8, 6, 8, iron, true); }
+  // a burnt-out army truck on its side near the gorge
+  { const x = N.x + 120, y = N.y - N.r + 70, g = G(x, y).solid;
+    g.box(x - 26, 0, y - 11, x + 22, 14, y + 11, olive); g.box(x + 22, 0, y - 10, x + 36, 18, y + 10, rust); g.box(x - 26, 14, y - 11, x + 10, 22, y + 11, iron);
+    for (const wx of [-18, 0, 28]) for (const sd of [-1, 1]) g.cyl(x + wx, y + sd * 12, 0, 6, 5, 8, black, true); }
+  // the army's checkpoint where the gorge meets the pass road: sandbags, a striped barrier, a warning board
+  { const y = LY_PASS + 70, g = G(N.x, y).solid;
+    for (const sd of [-1, 1]) for (let q = 0; q < 3; q++) { const x0 = N.x + sd * (N.gw - 8) - (sd > 0 ? 34 : 0); g.box(x0, q * 4, y - 6 + (q % 2) * 2, x0 + 34, q * 4 + 4, y + 6, q % 2 ? sand : sandD); }
+    for (let q = 0; q < 8; q++) g.box(N.x - 40 + q * 10, 9, y - 1, N.x - 30 + q * 10, 12, y + 1, q % 2 ? red : white);
+    for (const sd of [-1, 1]) g.box(N.x + sd * 42 - 1, 0, y - 1, N.x + sd * 42 + 1, 12, y + 1, iron);
+    g.box(N.x + N.gw + 4, 0, y + 20, N.x + N.gw + 6, 26, y + 22, iron); g.box(N.x + N.gw - 10, 18, y + 19, N.x + N.gw + 20, 32, y + 20, red); g.box(N.x + N.gw - 8, 23, y + 18.6, N.x + N.gw + 18, 27, y + 19, white); }
 }

@@ -288,6 +288,7 @@ function actionLevel() {
   let L = 0;
   if (G.stars > 0) L = G.stars >= 4 ? 3 : G.stars >= 2 ? 2 : 1;
   if (G.fightT > G.t) L = Math.max(L, 1);
+  if (HORDE.on && HORDE.phase !== 'win') L = 3;
   // only fights the player is part of: a crew after the player, or a brawl right next to them
   for (const c of GANG.crews) if (c.hate > 0 || c.clash || c.war) for (const m of c.members) if (m.state !== 'down' && dist2(m.x, m.y, P.x, P.y) < (c.hate > 0 ? 600 : 300) ** 2) { L = Math.max(L, c.hate > 0 ? 2 : 1); break; }
   if (ZG.on) { let n = 0; for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, P.x, P.y) < 350 * 350) n++; L = Math.max(L, n > 7 ? 3 : 2); }
@@ -536,6 +537,7 @@ function hudUpdate(dt) {
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
     else { setHTML(EL.objText, 'objT', 'Đợt <b>' + ZG.wave + zevGoal() + '</b> · còn <b>' + ((ZG.alive || 0) + ZG.toSpawn) + '</b> zombie'); setText(EL.objSub, 'objS', 'ĐÃ HẠ ' + ZG.kills + (ZG.turned ? ' · ' + ZG.turned + ' NGƯỜI BỊ BIẾN' : '')); }
   } else if (m) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', m.obj); setText(EL.objSub, 'objS', m.sub || ''); }
+  else if (hordeObjective()) { const [o, s2] = hordeObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (turfObjective()) { const [o, s2] = turfObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
@@ -799,7 +801,8 @@ function openPause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
-  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on);
+  updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
+  updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
   updateBrawlLabel(); $('pBrawl').disabled = !BRAWL.on && !brawlCanStart();
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
   $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
@@ -831,6 +834,7 @@ function startGame(fresh, mode) {
   if ((IN.touch || LOWEND) && !fsEl()) fsEnter(true);
   const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
+  if (HORDE.on) hordeEnd(); KING.e = null;
   G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
   G.money = s ? s.money : 200000; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
@@ -883,6 +887,7 @@ $('playBtn').addEventListener('click', () => startGame(false));
 $('newBtn').addEventListener('click', () => startGame(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
+$('pHorde').addEventListener('click', () => { sfxClick(); if (HORDE.on) hordeEnd('quit'); else hordeStart(); closePause(); });
 $('sndBtn').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 // graphics: TỰ ĐỘNG -> CAO -> VỪA -> THẤP

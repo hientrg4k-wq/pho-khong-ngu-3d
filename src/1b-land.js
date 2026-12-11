@@ -35,6 +35,20 @@ function roadDist(x, y) {
   return d;
 }
 
+/* ---------- NÚI XÁC SỐNG: the zombie nest ----------
+   A bowl hollowed out of the western range, out beyond the army base, reached by a gorge
+   running south from the mountain pass road. Zombies crawl out of the cave in its south wall
+   day and night, and the Zombie King lives there (6l-horde.js). Meshes: buildNest (3f-land.js). */
+const NEST = { x: -4750, y: 4150, r: 290, gw: 75 };
+NEST.cave = { x: NEST.x, y: NEST.y + NEST.r - 40 };
+// how far (x, y) is from the open floor of the bowl or the gorge (negative: inside)
+function nestDist(x, y) {
+  const gy = clamp(y, LY_PASS, NEST.y);
+  return Math.min(dist(x, y, NEST.x, NEST.y) - NEST.r, Math.hypot(x - NEST.x, y - gy) - NEST.gw);
+}
+const inNest = (x, y, m) => dist(x, y, NEST.x, NEST.y) < NEST.r + (m || 0);
+const NEST_FIRES = [[-150, -60], [150, -40], [-90, 150], [100, 170]].map(([dx, dy]) => ({ x: NEST.x + dx, y: NEST.y + dy }));
+
 /* ---------- military base (CĂN CỨ QUÂN ĐỘI) ----------
    On the mainland's east shore, its gate opening onto the southern sea bridge, so soldiers
    reach the city quickly. Soldiers and their AI live in 6b-allies.js; meshes in 3f-land.js. */
@@ -168,6 +182,8 @@ function terrainH(x, y) {
   let west = sstep(-3760, -4350, x);
   // the pass: a valley through the range, closed again behind the lookout
   if (west > 0) west *= Math.max(sstep(130, 380, Math.abs(y - LY_PASS)), sstep(-6090, -6200, x));
+  // the zombie nest: a bowl and the gorge leading to it, steep rock all round
+  if (west > 0) west *= sstep(0, 150, nestDist(x, y));
   const m = Math.max(west, sstep(-780, -1260, y), sstep(6480, 6960, y));
   if (m <= 0) return 0;
   let h = m * (160 + 620 * ridged(x, y)) * (0.75 + 0.25 * m);
@@ -282,11 +298,15 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
     }
   }
   for (const p of PEAKS) { addCirc(p.x, p.y, p.r * 0.92, 'rock'); }
+  // the cave's rock hump, the fire bowls and the burnt truck in the zombie nest
+  addCirc(NEST.cave.x, NEST.cave.y + 52, 60, 'rock'); addCirc(NEST.cave.x - 46, NEST.cave.y + 40, 36, 'rock'); addCirc(NEST.cave.x + 48, NEST.cave.y + 44, 38, 'rock');
+  for (const f of NEST_FIRES) addCirc(f.x, f.y, 6, 'post');
+  addSolid(NEST.x + 94, NEST.y - NEST.r + 59, NEST.x + 156, NEST.y - NEST.r + 81);
 }
 // labels for the big map
 const LAND_LABELS = [
   { x: -2300, y: 3900, t: 'ĐỒNG BẰNG' }, { x: LX_VIL, y: 2450, t: 'LÀNG QUÊ' }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
+  { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU VƯỢT BIỂN', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU VƯỢT BIỂN', water: true },
 ];
 
 /* ---------- mainland traffic and villagers ----------

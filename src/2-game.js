@@ -568,7 +568,7 @@ function policeWitness(x, y, range) {
   return false;
 }
 function crime(kind) {
-  if (!P.active || G.over || ZG.on) return;
+  if (!P.active || G.over || ZG.on || HORDE.on) return;
   const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y;
   switch (kind) {
     case 'carjack': if (policeWitness(px, py, 480)) setStars(Math.max(G.stars, 1)); break;

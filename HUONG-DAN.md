@@ -333,6 +333,27 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Thỉnh thoảng có **thùng tiếp tế** thả dù xuống (xem bản đồ): trong có đạn, một khẩu súng, máu, áo giáp và thêm 1 rào chắn.
 - Bấm **B** (nút **RÀO** trên điện thoại) để dựng **rào chắn** trước mặt. Mỗi đợt được 3 cái. Zombie phải đập rào mới qua được; xe chạy nhanh thì húc đổ rào.
 
+## Núi Xác Sống và Zombie chúa
+
+- **Núi Xác Sống** là một thung lũng giữa dãy núi phía tây, xa hơn căn cứ quân đội. Đi theo **đường đèo** (Đèo Mây) rồi rẽ xuống **hẻm núi phía nam**, ở cửa hẻm có trạm gác bao cát của quân đội. Trên bản đồ lớn là vòng tròn đỏ.
+- Trong thung lũng có **hang zombie**: zombie bò ra **cả ngày lẫn đêm** (nắng không đốt được chúng), quanh hang đầy xương và chậu lửa.
+- **Zombie chúa** ở trước cửa hang: cao gấp 3 người, rất nhiều máu (thanh máu đỏ trên đầu và ở giữa màn hình).
+  - Cứ vài giây lại **gầm lên**: gọi thêm zombie và hất văng người đứng gần.
+  - Tới sát thì **dậm chân** làm mọi người xung quanh bị thương và văng ra. Đâm xe vào nó thì xe bị hỏng nặng, nó gần như không sao.
+  - Hạ được thì thưởng **150.000₫**. Khoảng 10 phút sau nó lại xuất hiện.
+
+## Zombie tấn công thành phố
+
+- Bắt đầu: **P → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.
+- Một **bầy zombie siêu đông** (khoảng 480 con; máy yếu 260) từ Núi Xác Sống tràn vào thành phố. Lúc nào quanh anh cũng có rất nhiều zombie (khoảng 75; máy yếu 40), đủ loại: đi chậm, chạy nhanh, con to.
+- Đêm đó **mọi phe hợp sức** chống zombie:
+  - **Băng đảng** bỏ qua thù oán, không đánh anh, còn lái xe chở người tới đánh zombie.
+  - **Quân đội** (xe tải lính) và **công an** (xe cảnh sát) thay phiên lái tới, thả quân đứng cạnh anh.
+  - Anh không bị truy nã trong lúc này.
+- Dòng mục tiêu ở trên cho biết còn bao nhiêu zombie, đã hạ bao nhiêu (anh hạ bao nhiêu).
+- Khi bầy zombie đã ra gần hết, **Zombie chúa xuất hiện** giữa thành phố (chấm đỏ to trên bản đồ). **Hạ nó** là thắng: thành phố được giải cứu, thưởng **300.000₫**, số zombie còn lại gục hết.
+- Mỗi zombie anh hạ trong sự kiện được 2.000₫ (con to 20.000₫).
+
 ## Chơi online
 
 Chỉ có khi mở game qua link Claude artifact.

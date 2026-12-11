@@ -9,12 +9,13 @@ const NZ = { enabled: true, nextT: 30, dawnSaid: false, nightSaid: false };
 try { if (localStorage.getItem('pkn-nz') === '0') NZ.enabled = false; } catch (e) { /* storage unavailable */ }
 // night: 19:00 to 5:00 on the game clock (minutes)
 const isNightClock = () => G.clock >= 19 * 60 || G.clock < 5 * 60;
-function zombiesAllowed() { return ZG.on || (NZ.enabled && isNightClock()); }
+function zombiesAllowed() { return ZG.on || HORDE.on || (NZ.enabled && isNightClock()); }
 /* Zombie Night is an event inside the normal game: money, gang, garage and weapons are kept.
    Survive ZEV_WAVES waves for a big reward; dying or stopping just ends the event. */
 const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
 function zevStart() {
   if (ZG.on || !P.active) return;
+  if (HORDE.on) hordeEnd('quit');
   if (G.mission) endMission(false, '', 0, true);
   if (BRAWL.on) endBrawl(false);
   if (P.jack) P.jack = null;
@@ -51,12 +52,12 @@ function zombieHear(x, y, r) {
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, x, y) < r * r) { z.heardT = 9; z.hx = x + rr(-30, 30); z.hy = y + rr(-30, 30); z.tgtT = Math.min(z.tgtT, 0.2); }
 }
 function nightZombiesUpdate(dt) {
-  if (ZG.on || G.state !== 'play' || !P.active) return;
+  if (ZG.on || HORDE.on || G.state !== 'play' || !P.active) return;
   const night = isNightClock();
   if (!night || !NZ.enabled) {
     // daylight: the ones still out burn up
     let burnt = 0;
-    for (const z of zombies) if (z.state !== 'dead') { z.state = 'dead'; z.deadT = 0; for (let k = 0; k < 4; k++) addPart('fire', z.x + rr(-4, 4), z.y + rr(-4, 4), rr(-10, 10), rr(-10, 10), rr(0.4, 0.8), rr(4, 7)); burnt++; }
+    for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.horde) { z.state = 'dead'; z.deadT = 0; for (let k = 0; k < 4; k++) addPart('fire', z.x + rr(-4, 4), z.y + rr(-4, 4), rr(-10, 10), rr(-10, 10), rr(0.4, 0.8), rr(4, 7)); burnt++; }
     if (burnt && night === false && !NZ.dawnSaid) { NZ.dawnSaid = true; toast('Trời sáng: zombie cháy rụi dưới nắng'); }
     for (const p of peds) if (p.infected) { p.infected = 0; p.downT = 1; }
     NZ.nightSaid = false; NZ.nextT = rr(20, 60);
@@ -66,7 +67,7 @@ function nightZombiesUpdate(dt) {
   if (!NZ.nightSaid) { NZ.nightSaid = true; toast('Trời tối rồi · cẩn thận, ban đêm thỉnh thoảng có zombie', 3.5); }
   zombieCrowdUpdate(dt);
   // zombies far behind the camera wander off
-  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, cam.x, cam.y) > 1600 * 1600 && !inView(z.x, z.y, 40)) z.remove = true;
+  for (const z of zombies) if (z.state !== 'dead' && !z.nest && dist2(z.x, z.y, cam.x, cam.y) > 1600 * 1600 && !inView(z.x, z.y, 40)) z.remove = true;
   NZ.nextT -= dt;
   if (NZ.nextT > 0) return;
   NZ.nextT = rr(60, 150);

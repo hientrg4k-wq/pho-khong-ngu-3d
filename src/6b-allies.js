@@ -692,7 +692,7 @@ function alliesUpdate(dt) {
   for (let k = soldiers.length - 1; k >= 0; k--) {
     const s = soldiers[k];
     allyStep(s, dt);
-    if (s.gone || (s.escort && !ZG.on)) soldiers.splice(k, 1);
+    if (s.gone || (s.escort && !ZG.on && !HORDE.on)) soldiers.splice(k, 1);
   }
   // keep allies from standing inside each other or the player
   const all = mates.concat(soldiers);
@@ -797,6 +797,7 @@ function drawAllyTags(c) {
   for (const m of mates) tag(m, true);
   for (const s of soldiers) tag(s, false);
   drawGangTags(c);
+  drawHordeTags(c);
   // what passers-by say, coloured by how they feel
   for (const e of peds) {
     if (!(e.sayT > 0) || !e.say || !inView(e.x, e.y, 20)) continue;

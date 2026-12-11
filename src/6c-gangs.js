@@ -108,6 +108,7 @@ function gangWarsInit() {
   }
 }
 function warUpdate(dt) {
+  if (HORDE.on) return;   // tonight every gang fights the zombies
   for (const w of GANG_WARS) {
     const live = c => c && GANG.crews.includes(c) && gangAlive(c.members).length > 0;
     if (w.a || w.b) {
@@ -129,7 +130,7 @@ function warUpdate(dt) {
 }
 // the player hurt one of them, rammed one or kept a gun on them: the whole crew turns on the player
 function gangProvoke(crew, why) {
-  if (!crew) return;
+  if (!crew || HORDE.on) return;
   if (crew.hate <= 0) { const e = gangAlive(crew.members)[0]; if (e) gsay(e, 'gangYou', true); if (dist(crew.x, crew.y, P.x, P.y) < 900) toast('Băng ' + crew.def.name + ' đang truy đuổi anh!'); }
   crew.hate = 45;
   for (const e of crew.members) e.thinkT = 0;
@@ -362,7 +363,7 @@ function gangsUpdate(dt) {
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(8, 16);
-    const want = ZG.on ? 1 : gangTurf(cam.x, cam.y) ? 6 : 4;   // busier inside a turf
+    const want = ZG.on ? 1 : HORDE.on ? 6 : gangTurf(cam.x, cam.y) ? 6 : 4;   // busier inside a turf
     if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl && !c.zg && !c.bossOf && !c.backup && !c.atk).length < want) {
       const s = gangSpot(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
       // only on the streets of the city or the new east side (never on a bridge or out in the country)
@@ -388,7 +389,7 @@ function gangsUpdate(dt) {
   GANG.clashT -= dt;
   if (GANG.clashT <= 0) {
     GANG.clashT = rr(70, 140);
-    if (!ZG.on && G.stars === 0) {
+    if (!ZG.on && !HORDE.on && G.stars === 0) {
       const c = GANG.crews.find(c => !c.clash && !c.brawl && !c.zg && !c.bossOf && !c.atk && !c.backup && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
       if (c) startRaid(c);
     }

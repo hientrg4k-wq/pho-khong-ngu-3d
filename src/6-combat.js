@@ -27,7 +27,12 @@ const ZK = {
   walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
   runner: { hp: 70, spd: [92, 112], dmg: 7, r: 8, score: 15 },
   tank: { hp: 420, spd: [30, 36], dmg: 22, r: 12, score: 60 },
+  king: { hp: 6000, spd: [38, 44], dmg: 40, r: 22, score: 1000 },
 };
+// drawn size: the big ones bigger (the King three times a man)
+const ZSCALE = { tank: 1.55, king: 3 };
+const zScale = z => ZSCALE[z.kind] || 1;
+const zHeavy = z => z.kind === 'tank' || z.kind === 'king';
 const ZG = { on: false, wave: 0, kills: 0, score: 0, turned: 0, breakT: 0, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, groanT: 0, panicT: 0, best: { score: 0, wave: 0, kills: 0 } };
 try { const b = JSON.parse(localStorage.getItem('pkn-zbest') || 'null'); if (b && typeof b.score === 'number') ZG.best = b; } catch (e) { /* storage unavailable */ }
 
@@ -483,7 +488,7 @@ function hurtCop(o, dmg, dx, dy, byPlayer) {
   else if (byPlayer) crime('shootpolice');
 }
 function officersUpdate(dt) {
-  if (ZG.on) { if (cops.length) clearCops(); return; }
+  if (ZG.on || HORDE.on) { if (cops.length) clearCops(); return; }
   if (G.stars > 0 && P.active && !P.car && !G.over) {
     const maxO = 2 + Math.ceil(G.stars * 1.5);
     for (const v of vehicles) {
@@ -533,17 +538,19 @@ function spawnZombie(x, y, kind) {
 }
 function hurtZombie(z, dmg, dx, dy, byPlayer) {
   if (z.state === 'dead') return;
-  z.hp -= dmg; z.vx += dx * (z.kind === 'tank' ? 25 : 70); z.vy += dy * (z.kind === 'tank' ? 25 : 70);
+  const kb = z.kind === 'king' ? 4 : z.kind === 'tank' ? 25 : 70;
+  z.hp -= dmg; z.vx += dx * kb; z.vy += dy * kb;
   bleed(z.x, z.y, dx, dy, 4, true);
-  if (z.kind !== 'tank') { z.state = 'stun'; z.stunT = 0.12; }
+  if (!zHeavy(z)) { z.state = 'stun'; z.stunT = 0.12; }
   if (z.hp <= 0) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
-      const pay = z.kind === 'tank' ? 20000 : 5000; G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b');
+      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
-    if (ZG.on) { const r = Math.random(); if (r < 0.2) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
+    if (z.horde || z.king) hordeZombieDown(z, byPlayer);
+    if (ZG.on || (z.horde && HORDE.on)) { const r = Math.random(); if (r < (z.horde ? 0.08 : 0.2)) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
   }
 }
 function zombieValidTarget(t) {
@@ -582,18 +589,20 @@ function zombieAttack(z, t) {
 function zombieUpdate(z, dt) {
   if (z.state === 'dead') { z.deadT += dt; const f = Math.exp(-4 * dt); z.vx *= f; z.vy *= f; z.x += z.vx * dt; z.y += z.vy * dt; if (z.deadT > 3.5) z.remove = true; return; }
   bodyHitByCars(z, ZK[z.kind].r - 2, (v, vn, nx, ny) => {
-    hurtZombie(z, z.kind === 'tank' ? vn * 0.25 : vn * 0.6, nx, ny, v.driver === 'player');
-    if (z.state !== 'dead') { z.state = 'stun'; z.stunT = 0.6; z.vx = v.vx * 0.7; z.vy = v.vy * 0.7; } else { z.vx = v.vx * 0.8; z.vy = v.vy * 0.8; }
-    if (z.kind === 'tank') { v.vx *= 0.7; v.vy *= 0.7; damageVehicle(v, 8, null); } else { v.vx *= 0.95; v.vy *= 0.95; }
+    hurtZombie(z, z.kind === 'king' ? vn * 0.08 : z.kind === 'tank' ? vn * 0.25 : vn * 0.6, nx, ny, v.driver === 'player');
+    if (z.state !== 'dead' && z.kind !== 'king') { z.state = 'stun'; z.stunT = 0.6; z.vx = v.vx * 0.7; z.vy = v.vy * 0.7; } else { z.vx = v.vx * 0.8; z.vy = v.vy * 0.8; }
+    if (z.kind === 'king') { v.vx *= 0.25; v.vy *= 0.25; damageVehicle(v, 30, null); } else if (z.kind === 'tank') { v.vx *= 0.7; v.vy *= 0.7; damageVehicle(v, 8, null); } else { v.vx *= 0.95; v.vy *= 0.95; }
     sfxThud(z.x, z.y);
   });
   if (z.state === 'dead') return;
   if (z.state === 'stun') { z.stunT -= dt; const f = Math.exp(-5 * dt); z.vx *= f; z.vy *= f; z.x += z.vx * dt; z.y += z.vy * dt; pedCollideStatic(z, 6); if (z.stunT <= 0) z.state = 'walk'; return; }
   z.atkCD -= dt; z.tgtT -= dt;
   if (z.tgtT <= 0 || !zombieValidTarget(z.tgt)) { z.tgtT = 0.5; z.tgt = pickZombieTarget(z); }
+  if (z.king) kingThink(z, dt);
   const t = z.tgt;
   if (z.heardT > 0) z.heardT -= dt;
   if (!t) {
+    if (nestWander(z, dt)) return;
     // nothing in sight: shuffle toward the last gunshot heard, or wander
     if (z.heardT > 0 && dist2(z.x, z.y, z.hx, z.hy) > 40 * 40) navigate(z, z.hx, z.hy, z.spd * 0.8, dt);
     else { navigate(z, z.x + Math.cos(z.a) * 60, z.y + Math.sin(z.a) * 60, z.spd * 0.4, dt); if (Math.random() < dt * 0.5) z.a += rr(-1.2, 1.2); }
@@ -603,7 +612,7 @@ function zombieUpdate(z, dt) {
   const reach = (t === P && P.car ? P.car.d.L / 2 + 4 : 10) + ZK[z.kind].r;
   if (d < reach) {
     z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
-    if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : z.kind === 'tank' ? 1.3 : 1.0; zombieAttack(z, t); }
+    if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0; zombieAttack(z, t); }
   } else navigate(z, tx, ty, z.spd, dt);
 }
 function zombiesUpdate(dt) {
@@ -611,7 +620,7 @@ function zombiesUpdate(dt) {
   for (let k = zombies.length - 1; k >= 0; k--) {
     const z = zombies[k];
     zombieUpdate(z, dt);
-    if (z.remove || (z.state !== 'dead' && !zombiesAllowed())) zombies.splice(k, 1);
+    if (z.remove || (z.state !== 'dead' && !zombiesAllowed() && !z.nest && !z.horde)) zombies.splice(k, 1);
   }
   const n = zombies.length;
   for (let a = 0; a < n; a++) { const A = zombies[a]; if (A.state === 'dead') continue; for (let b = a + 1; b < n; b++) { const B = zombies[b]; if (B.state !== 'dead') separate(A, B, ZK[A.kind].r + ZK[B.kind].r - 2); } }
@@ -620,7 +629,7 @@ function zombiesUpdate(dt) {
     ZG.groanT = rr(1.2, 3);
     let near = null, nd = 700;
     for (const z of zombies) { if (z.state === 'dead') continue; const d = dist(z.x, z.y, cam.x, cam.y); if (d < nd && Math.random() < 0.5) { nd = d; near = z; } }
-    if (near) sfxGroan(near.x, near.y, near.kind === 'tank');
+    if (near) sfxGroan(near.x, near.y, zHeavy(near));
   }
 }
 
@@ -723,6 +732,8 @@ function combatWorldUpdate(dt) {
   zombiesUpdate(dt);
   zombieModeUpdate(dt);
   nightZombiesUpdate(dt);
+  nestUpdate(dt);
+  hordeUpdate(dt);
   if (ZG.on) dropsUpdate(dt);
   barsUpdate(dt);
   itemsUpdate(dt);
@@ -735,10 +746,10 @@ function combatWorldUpdate(dt) {
 function drawCombatBodies3() {
   for (const z of zombies) {
     if (!inView(z.x, z.y, 30)) continue;
-    const s = z.kind === 'tank' ? 1.55 : 1;
+    const s = zScale(z);
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
-    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind, zv: z.zv }); continue; }
-    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (z.kind === 'tank' ? 0.06 : 0.12), zk: z.kind, zv: z.zv });
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
     qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();

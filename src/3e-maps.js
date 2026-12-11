@@ -192,6 +192,7 @@ function drawBigMap() {
   // gang turfs (a tinted circle round each HQ) and the spots where two gangs fight
   if (!zmode) {
     drawZonesMap(c, X, Y, u, mapHit);
+    drawHordeMap(c, X, Y, u);
     for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
   }
   // the big gang war, the gangs' getaway rides and the convoy on its way
