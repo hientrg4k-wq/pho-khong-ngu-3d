@@ -374,6 +374,20 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Vào băng khác thì phải rời băng cũ, đàn em cũ đi theo băng cũ.
 - Băng và đàn em được lưu cùng game.
 
+### Việc từ đại ca
+
+Đã vào băng thì đứng ở trụ sở bấm **G** (điện thoại: **ĐỘI**), chọn **NHẬN VIỆC TỪ ĐẠI CA**. Đại ca giao lần lượt 4 loại việc, xong việc được tiền và **uy tín** trong băng (đang bị truy nã hoặc đang có sự kiện lớn thì đại ca chưa giao):
+
+| Việc | Làm gì | Thưởng |
+| --- | --- | --- |
+| CHỞ HÀNG | Lên xe hàng của băng đỗ gần trụ sở, lái tới chỗ khách. Băng khác cho xe đuổi theo bắn, đừng để xe hàng nổ | 120.000₫ + 10 uy tín |
+| ĐÁNH ÚP | Tới góc phố có một nhóm 5 người của băng khác, hạ hết | 150.000₫ + 12 uy tín |
+| HỘ TỐNG | Xe sedan đen của anh em chờ gần trụ sở. Lên một chiếc xe tới gần là xe đó xuất phát, bám theo. Băng khác cho xe tới húc và bắn vào xe anh em. Đi xa quá 15 giây là thất bại | 140.000₫ + 12 uy tín |
+| THU BẢO KÊ | Đứng trước 3 tiệm (vòng vàng có ngôi sao) vài giây để thu tiền. Một tiệm có người băng khác giữ, phải đuổi chúng đi trước. Xong mang tiền về trụ sở | 110.000₫ + 10 uy tín |
+
+- Mũi tên GPS, đường vàng trên bản đồ và dòng mục tiêu chỉ chỗ cần tới. Mỗi việc có giới hạn thời gian.
+- Rời băng giữa chừng thì việc bỏ dở. Uy tín được lưu cùng game.
+
 ### Gọi điện cho băng
 
 Đã vào một băng (kể cả Trẻ Trâu) thì bấm **L** (điện thoại: nút tạm dừng → **GỌI BĂNG**) để gọi đàn em:

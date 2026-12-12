@@ -450,7 +450,7 @@ function proHard(x, y, m) {
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; if (dist2(x, y, o.x, o.y) < (o.r + m) ** 2) return true; }
   return false;
 }
-function proDriver(v) { return !!(v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined || v.biker); }
+function proDriver(v) { return !!(v.vip || v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined || v.biker); }
 function proNarrow(x, y) { return x < -SHORE ? (townIn(x, y, 30) ? 2 : 1) : 0; }   // 2: town street, 1: mainland road
 const PRO = { gt: 0.78, w: 30, r: 24, br: 0.8 };
 function proCornerCap(v, pts, k0, want) {
@@ -1486,7 +1486,7 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate })[m.id](m, dt);
+  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate })[m.id](m, dt);
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
@@ -1712,6 +1712,7 @@ function missionTarget() {
       return m.dest;
     case 'dua': case 'duaon': return (P.car && P.car.mission) ? m.cps[m.pcp] : (P.lastCar && P.lastCar.mission ? P.lastCar : m.cps[m.pcp]);
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
+    case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
   }
   return null;
 }

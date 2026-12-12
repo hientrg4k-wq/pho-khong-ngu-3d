@@ -628,6 +628,7 @@ body:not(.zmode) #bBar{display:none}
     <h2 id="hqName"></h2>
     <p id="hqInfo"></p>
     <button class="btn" id="hqJoin"></button>
+    <button class="btn" id="hqJob" hidden></button>
     <button class="btn ghost" id="hqHeal"></button>
     <button class="btn ghost" id="hqAmmo"></button>
     <button class="btn ghost" id="hqHire"></button>
@@ -3420,7 +3421,7 @@ function proHard(x, y, m) {
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; if (dist2(x, y, o.x, o.y) < (o.r + m) ** 2) return true; }
   return false;
 }
-function proDriver(v) { return !!(v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined || v.biker); }
+function proDriver(v) { return !!(v.vip || v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined || v.biker); }
 function proNarrow(x, y) { return x < -SHORE ? (townIn(x, y, 30) ? 2 : 1) : 0; }   // 2: town street, 1: mainland road
 const PRO = { gt: 0.78, w: 30, r: 24, br: 0.8 };
 function proCornerCap(v, pts, k0, want) {
@@ -4456,7 +4457,7 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate })[m.id](m, dt);
+  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate })[m.id](m, dt);
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
@@ -4682,6 +4683,7 @@ function missionTarget() {
       return m.dest;
     case 'dua': case 'duaon': return (P.car && P.car.mission) ? m.cps[m.pcp] : (P.lastCar && P.lastCar.mission ? P.lastCar : m.cps[m.pcp]);
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
+    case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
   }
   return null;
 }
@@ -9681,7 +9683,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  drawPhoneMinimap(blip);
+  drawPhoneMinimap(blip); drawBossJobMini(blip);
   if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) { if (v.reinf) blip(v.x, v.y, v.mine ? '#ffd34d' : ph ? '#ff3b52' : '#ff8a8a', 3, true); else blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); } for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
@@ -12925,6 +12927,7 @@ function hqRender() {
   }
   el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(HQ_HIDE);
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
+  bossJobLabel(H);   // việc từ đại ca (6v-bossjobs.js)
 }
 function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
 // joining Trẻ Trâu costs TT_JOIN, nothing for a friend who helped keep their lot
@@ -13052,6 +13055,7 @@ function hqFoesFor(e, out) {
 /* ---------- drawing: a ring and a star in the gang's colour, the name above ---------- */
 function drawHQ3() {
   drawShops3();
+  drawBossJob3();
   if (ZG.on) return;
   drawTurf3();
   const t = G.t;
@@ -13084,11 +13088,12 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData() }; }
+function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0 }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
   G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
+  G.rep = d && d.rep > 0 ? d.rep | 0 : 0; G.bossJobN = d && d.bj > 0 ? d.bj | 0 : 0;   // uy tín and the next boss's job (6v-bossjobs.js)
   if (d && d.tt) {
     G.tt = G.ttFriend = true;
     if (d.look && typeof d.look.shirt === 'string') P.look = d.look;
@@ -17317,6 +17322,239 @@ function drawPhoneMap(c, X, Y, u, mapHit) {
   }
 }
 document.getElementById('pPhone').addEventListener('click', () => { closePause(); gangPhone(); });
+/* =========================================================================================
+   6v-bossjobs.js · Băng đảng phần bốn: VIỆC TỪ ĐẠI CA
+   A member of a gang opens the HQ (G at the HQ) and takes the boss's job (#hqJob). The jobs come
+   round in turn (BOSSJOB_KINDS, G.bossJobN): chở hàng (drive the gang's van of goods across town,
+   a rival gang comes after it), đánh úp (take down a rival crew standing on a corner), hộ tống (the
+   boss's car drives across town, keep the rival cars sent at it off), thu bảo kê (collect from 3 shops,
+   a rival crew holds one of them, bring the money back to the HQ). A job is a G.mission with id 'boss'
+   (startMission/missionUpdate/missionTarget in 2-game.js know it), so the GPS, the objective line and
+   endMission work as for the other jobs. Done: money and uy tín (G.rep, saved with the gang in
+   hqSaveData; the ranks in the gang come from it).
+   ========================================================================================= */
+
+/* ---------- việc từ đại ca ---------- */
+const BOSSJOB_KINDS = ['cho', 'up', 'ho', 'thu'];
+const BOSSJOB = {
+  cho: { name: 'CHỞ HÀNG', pay: 120000, rep: 10, time: 200, text: 'Lái xe hàng của băng tới chỗ khách. Băng khác đánh hơi được sẽ cho xe đuổi theo, đừng để xe hàng nổ.' },
+  up: { name: 'ĐÁNH ÚP', pay: 150000, rep: 12, time: 240, text: 'Một nhóm của băng {r} đứng chơi ở góc phố. Tới đó hạ hết bọn chúng.' },
+  ho: { name: 'HỘ TỐNG', pay: 140000, rep: 12, time: 260, text: 'Xe của anh em băng chở đồ quan trọng đi qua thành phố. Lên xe đi theo, băng {r} sẽ cho xe tới chặn, giữ cho xe tới nơi.' },
+  thu: { name: 'THU BẢO KÊ', pay: 110000, rep: 10, time: 300, text: 'Đi thu tiền bảo kê ở 3 tiệm, đứng trước tiệm vài giây là có tiền. Một tiệm có người băng {r} đang giữ, phải đuổi chúng đi. Xong mang tiền về trụ sở.' },
+};
+const bossName = def => def.boss ? def.boss.name : 'Đại ca ' + def.name;
+const bossJobNext = () => BOSSJOB_KINDS[(G.bossJobN || 0) % BOSSJOB_KINDS.length];
+// a rival gang for the job: one of the three street gangs that is not the player's
+const bossRival = () => pick(GANG_DEFS.filter(d => d !== myGang()));
+// why the boss has no job right now ('' = there is one)
+function bossJobWhy(H) {
+  if (!hqMember(H)) return 'Chỉ người trong băng mới được giao việc';
+  if (G.mission) return 'Anh đang làm việc khác';
+  if (G.stars > 0) return 'Cắt đuôi công an trước rồi đại ca mới giao việc';
+  if (BRAWL.on || ZG.on || HORDE.on) return 'Đang có sự kiện lớn, đại ca chưa giao việc';
+  return '';
+}
+// a road crossing in town between r0 and r1 from (x, y), not on the mainland
+function bossNode(x, y, r0, r1) {
+  const c = nodes.filter(n => !n.land && !n.town && n.x > 0 && n.x < SPAN && n.y > 0 && n.y < SPAN && (d => d > r0 && d < r1)(dist(n.x, n.y, x, y)));
+  return c.length ? pick(c) : null;
+}
+function bossJobStart(H) {
+  const why = bossJobWhy(H); if (why) { toast(why, 2.5); sfxFail(); return false; }
+  const kind = bossJobNext(), J = BOSSJOB[kind], def = myGang(), rival = bossRival();
+  const m = { id: 'boss', kind, c: null, stage: '', time: J.time, obj: '', sub: '', earned: 0, H, def, rival, J };
+  const ok = ({ cho: bjChoStart, up: bjUpStart, ho: bjHoStart, thu: bjThuStart })[kind](m);
+  if (!ok) { toast('Đại ca: "Hôm nay chưa có việc, lát quay lại"', 2.5); return false; }
+  G.mission = m; G.bossJobN = (G.bossJobN || 0) + 1;
+  closeHQ();
+  bigMsg(J.name, bossName(def) + ': "' + J.text.replace('{r}', rival.name) + '"', 'good', 4.5);
+  sfxStart();
+  return true;
+}
+// a job done: money through endMission, and uy tín
+function bossJobWin(m, text) {
+  G.rep = (G.rep || 0) + m.J.rep; G.bossJobsDone = (G.bossJobsDone || 0) + 1;
+  endMission(true, text + ' · +' + m.J.rep + ' uy tín', m.J.pay);
+  if (typeof rankCheck === 'function') rankCheck();
+}
+function bossJobUpdate(m, dt) {
+  m.time -= dt;
+  if (myGang() !== m.def) return endMission(false, 'Anh đã rời băng, việc bỏ dở');
+  ({ cho: bjChoUpdate, up: bjUpUpdate, ho: bjHoUpdate, thu: bjThuUpdate })[m.kind](m, dt);
+}
+function bossJobTarget(m) {
+  switch (m.kind) {
+    case 'cho': return m.stage === 'car' ? (vehicles.includes(m.car) ? m.car : null) : m.dest;
+    case 'up': return m.crew ? { x: m.crew.mx || m.crew.x, y: m.crew.my || m.crew.y } : null;
+    case 'ho': return m.stage === 'go' && vehicles.includes(m.vip) && dist(P.x, P.y, m.vip.x, m.vip.y) > 260 ? m.vip : m.stage === 'go' ? m.dest : m.vip;
+    case 'thu': return m.stage === 'back' ? { x: m.H.x, y: m.H.y } : m.shops.find(s => !s.done) || null;
+  }
+  return null;
+}
+// a rival carload after the player (cho) or sent at the boss's car (ho)
+function bossAmbush(m, x, y, o) {
+  const c = callBackup(m.rival, x, y, Object.assign({ hostile: true, force: true }, o));
+  if (c) { c.bossJob = true; m.amb.push(c); toast('Băng ' + m.rival.name + ' cho xe tới!', 2.6); }
+  return c;
+}
+
+/* chở hàng: the van waits by the HQ; drive it to the buyer; a rival car comes after it on the way */
+function bjChoStart(m) {
+  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'van', false), dest = s && bossNode(s.x, s.y, 1500, 2700);
+  if (!s || !dest) return false;
+  const v = makeVehicle('van', s.x, s.y, s.a, { role: 'player', mission: true, color: m.def.shirt });
+  v.keep = true; v.cargo = true; v.hp = v.maxHp = Math.max(v.maxHp, 260);
+  Object.assign(m, { car: v, dest: { x: dest.x, y: dest.y }, d0: dist(s.x, s.y, dest.x, dest.y), amb: [], stage: 'car', ambN: 0 });
+  m.obj = 'Lên <b>xe hàng</b> của băng';
+  return true;
+}
+function bjChoUpdate(m, dt) {
+  const v = m.car;
+  if (!vehicles.includes(v) || v.dead) return endMission(false, 'Xe hàng nổ tung, mất sạch hàng');
+  if (m.time <= 0) return endMission(false, 'Khách chờ lâu quá, bỏ đi rồi');
+  const hp = Math.round(100 * v.hp / v.maxHp);
+  if (m.stage === 'car') {
+    m.sub = fmtTime(m.time);
+    if (P.car === v) { m.stage = 'go'; m.obj = 'Chở hàng tới <b>chỗ khách</b>'; toast('Chở hàng tới chỗ khách, đi cẩn thận', 2.4); }
+    return;
+  }
+  const d = dist(v.x, v.y, m.dest.x, m.dest.y);
+  m.sub = 'XE HÀNG ' + hp + '% · ' + Math.round(d * 0.1) + ' M · ' + fmtTime(m.time);
+  if (P.car !== v) { m.obj = 'Quay lại <b>xe hàng</b>'; } else m.obj = 'Chở hàng tới <b>chỗ khách</b>';
+  // a rival car once a third of the way, another at two thirds
+  const prog = 1 - d / m.d0;
+  if ((m.ambN === 0 && prog > 0.3) || (m.ambN === 1 && prog > 0.65)) { m.ambN++; bossAmbush(m, v.x, v.y, { chase: true }); }
+  if (P.car === v && d < 70 && Math.abs(v.vf || 0) < 40) { v.keep = false; bossJobWin(m, 'Giao hàng trót lọt cho băng ' + m.def.name); }
+}
+
+/* đánh úp: a rival crew stands on a corner across town; take them all down */
+function bjUpStart(m) {
+  const n = bossNode(P.x, P.y, 700, 1400); if (!n) return false;
+  const s = gangSpot(n.x, n.y, 20, 70, false) || { x: n.x + 30, y: n.y + 30 };
+  const c = spawnCrew(s.x, s.y, m.rival, 5);
+  Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true });
+  m.crew = c; m.stage = 'go';
+  m.obj = 'Tới chỗ <b>băng ' + m.rival.name + '</b>';
+  return true;
+}
+function bjUpUpdate(m) {
+  const c = m.crew;
+  // the crew went (the player drove off and they were left far behind): the job is off
+  if (!GANG.crews.includes(c)) return endMission(false, 'Băng ' + m.rival.name + ' đã rút đi');
+  const left = c.members.filter(e => !gangBeaten(e)).length;
+  if (!left) return bossJobWin(m, 'Đánh úp gọn băng ' + m.rival.name);
+  if (m.time <= 0) return endMission(false, 'Băng ' + m.rival.name + ' đã rút đi');
+  const d = dist(P.x, P.y, c.mx || c.x, c.my || c.y);
+  if (m.stage === 'go' && d < 300) { m.stage = 'fight'; gangProvoke(c); toast('Đánh úp!', 1.6); }
+  m.obj = m.stage === 'go' ? 'Tới chỗ <b>băng ' + m.rival.name + '</b>' : 'Hạ hết <b>băng ' + m.rival.name + '</b>';
+  m.sub = 'CÒN ' + left + ' TÊN · ' + (m.stage === 'go' ? Math.round(d * 0.1) + ' M · ' : '') + fmtTime(m.time);
+}
+
+/* hộ tống: the gang's car drives across town; rival cars are sent at it; keep up and keep it whole */
+function bjHoStart(m) {
+  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'sedan', false), dest = s && bossNode(s.x, s.y, 1600, 2700);
+  if (!s || !dest) return false;
+  const v = makeVehicle('sedan', s.x, s.y, s.a, { driver: 'ai', role: 'gangcar', mission: true, model: 'sedan_lux', color: '#15161b' });
+  v.keep = true; v.vip = m.def; v.tuned = true; v.hp = v.maxHp = 520;
+  v.ai = { kind: 'goto', T: { x: dest.x, y: dest.y, near: 70 }, via: [], aggr: 0.7, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0, waitT: 1e9, vmax: v.d.max * 0.5 };
+  Object.assign(m, { vip: v, dest: { x: dest.x, y: dest.y }, d0: dist(s.x, s.y, dest.x, dest.y), amb: [], stage: 'wait', ambN: 0, farT: 0 });
+  m.obj = 'Tới <b>xe anh em</b>, lên xe đi theo';
+  return true;
+}
+function bjHoUpdate(m, dt) {
+  const v = m.vip;
+  if (!vehicles.includes(v) || v.dead) return endMission(false, 'Xe anh em bị phá, hàng mất');
+  if (m.time <= 0) return endMission(false, 'Đi lâu quá, khách hủy rồi');
+  const hp = Math.round(100 * v.hp / v.maxHp), dP = dist(P.x, P.y, v.x, v.y);
+  if (m.stage === 'wait') {
+    m.sub = 'XE ANH EM · ' + Math.round(dP * 0.1) + ' M · ' + fmtTime(m.time);
+    // leaves once the player is close by in a vehicle (or close on foot for a while)
+    m.waitT = dP < 220 ? (m.waitT || 0) + dt : 0;
+    if (dP < 300 && (P.car || m.waitT > 6)) { m.stage = 'go'; v.ai.waitT = 0; m.obj = 'Đi theo, giữ <b>xe anh em</b> an toàn'; toast('Xe anh em xuất phát, bám theo!', 2.2); }
+    return;
+  }
+  const d = dist(v.x, v.y, m.dest.x, m.dest.y);
+  m.sub = 'XE ANH EM ' + hp + '% · CÒN ' + Math.round(d * 0.1) + ' M · ' + fmtTime(m.time);
+  // the car keeps pace with the player: slows down when the player falls behind
+  v.ai.vmax = v.d.max * (dP > 450 ? 0.22 : dP > 250 ? 0.4 : 0.55);
+  m.farT = dP > 700 ? m.farT + dt : 0;
+  if (m.farT > 15) return endMission(false, 'Anh bỏ xe anh em lại một mình');
+  if (dP > 700) m.sub = 'BÁM THEO XE ANH EM · ' + Math.ceil(15 - m.farT) + ' GIÂY';
+  const prog = 1 - d / m.d0;
+  if ((m.ambN === 0 && prog > 0.25) || (m.ambN === 1 && prog > 0.6)) { m.ambN++; bossAmbush(m, v.x, v.y, { chase: false }); }
+  // the rival cars drive at the boss's car (not the player), ram it and fire into it
+  for (const c of m.amb) for (const r of TURF.cars) if (r.backup === c && r.riders.length && r.ai) {
+    r.ai.T.x = v.x; r.ai.T.y = v.y; r.ai.arrived = false;
+    if (dist(r.x, r.y, v.x, v.y) < 170 && Math.random() < dt * 2) damageVehicle(v, rr(4, 9), r);
+  }
+  if (d < 110 || v.ai.arrived) { v.keep = false; bossJobWin(m, 'Xe anh em tới nơi an toàn'); }
+}
+
+/* thu bảo kê: 3 shops on the pavement; stand by each a moment; a rival crew holds one; then back to the HQ */
+const THU_T = 2.5;
+function bjThuStart(m) {
+  const shops = [];
+  for (let k = 0; k < 40 && shops.length < 3; k++) {
+    const s = randomSidewalkPoint(350, 1300, m.H.x, m.H.y, DEST_TYPES), d = dist(s.x, s.y, m.H.x, m.H.y);
+    if (d < 350 || d > 1300 || onRoadway(s.x, s.y) || solidAt(s.x, s.y)) continue;
+    if (shops.some(o => dist(o.x, o.y, s.x, s.y) < 300)) continue;
+    shops.push({ x: s.x, y: s.y, done: false, t: 0, guard: null });
+  }
+  if (shops.length < 3) return false;
+  Object.assign(m, { shops, held: 1 + Math.floor(Math.random() * 2), stage: 'go', got: 0 });
+  m.obj = 'Thu bảo kê <b>0/3</b> tiệm';
+  return true;
+}
+function bjThuUpdate(m, dt) {
+  if (m.time <= 0) return endMission(false, 'Hết giờ, đại ca không vui');
+  if (m.stage === 'back') {
+    const d = dist(P.x, P.y, m.H.x, m.H.y);
+    m.sub = 'MANG TIỀN VỀ TRỤ SỞ · ' + Math.round(d * 0.1) + ' M · ' + fmtTime(m.time);
+    if (d < (m.H.r || 60) + 20) bossJobWin(m, 'Nộp đủ tiền bảo kê 3 tiệm');
+    return;
+  }
+  const s = m.shops.find(o => !o.done), i = m.shops.indexOf(s), d = dist(P.x, P.y, s.x, s.y);
+  // the shop the rival gang holds: their crew turns up as the player comes close
+  if (i === m.held && !s.guard && d < 650) { const c = spawnCrew(s.x + 20, s.y, m.rival, 4); Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true }); s.guard = c; }
+  if (s.guard && !GANG.crews.includes(s.guard)) s.guard = null;   // gone with the player far off: they turn up again
+  const guards = s.guard ? s.guard.members.filter(e => !gangBeaten(e)).length : 0;
+  if (guards) {
+    m.obj = 'Đuổi <b>băng ' + m.rival.name + '</b> khỏi tiệm';
+    m.sub = 'CÒN ' + guards + ' TÊN · ' + fmtTime(m.time);
+    if (d < 300 && s.guard.hate <= 0) gangProvoke(s.guard);
+    s.t = 0; return;
+  }
+  m.obj = 'Thu bảo kê <b>' + m.got + '/3</b> tiệm';
+  const near = d < 42 && (!P.car || Math.abs(P.car.vf || 0) < 30);
+  s.t = near ? s.t + dt : 0;
+  m.sub = near ? 'ĐANG THU TIỀN ' + Math.round(100 * s.t / THU_T) + '%' : Math.round(d * 0.1) + ' M · ' + fmtTime(m.time);
+  if (s.t >= THU_T) {
+    s.done = true; m.got++; sfxCash(); floatText(s.x, s.y - 14, 'Bảo kê ✓', '#ffd34d');
+    toast(pick(['Chủ tiệm: Dạ, gửi anh, tháng này làm ăn hơi chậm...', 'Chủ tiệm: Có ngay, có ngay!', 'Chủ tiệm: Nhờ anh em trông giùm nha.']), 2.6);
+    if (m.got >= 3) { m.stage = 'back'; m.obj = 'Mang tiền về <b>trụ sở</b>'; }
+  }
+}
+// rings on the pavement at the shops still to collect from
+function drawBossJob3() {
+  const m = G.mission; if (!m || m.id !== 'boss' || m.kind !== 'thu' || m.stage === 'back') return;
+  const c = rgb01('#ffd34d');
+  for (const s of m.shops) if (!s.done && inView(s.x, s.y, 40)) { qPush(QB.decA, s.x, 0.8, s.y, 0, 64, 64, ...atCell(AT.ring), c[0], c[1], c[2], 0.85); qPush(QB.billA, s.x, 30 + Math.sin(G.t * 3) * 1.5, s.y, 7, ...atCell(AT.star), G.t * 0.6, 1, c[0], c[1], c[2], 0.9); }
+}
+// the boss's car on the minimap: a gold dot
+function drawBossJobMini(blip) {
+  const m = G.mission; if (!m || m.id !== 'boss') return;
+  if (m.kind === 'ho' && m.vip) blip(m.vip.x, m.vip.y, '#ffd34d', 3.4, true);
+  if (m.kind === 'thu') for (const s of m.shops) if (!s.done) blip(s.x, s.y, '#ffd34d', 2.6, false);
+}
+// the HQ screen button
+function bossJobLabel(H) {
+  const b = document.getElementById('hqJob'); if (!b) return;
+  const member = hqMember(H); b.hidden = !member; if (!member) return;
+  const why = bossJobWhy(H), J = BOSSJOB[bossJobNext()];
+  b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(J.pay) + ' + ' + J.rep + ' UY TÍN';
+  b.disabled = !!why;
+}
+document.getElementById('hqJob').addEventListener('click', () => { if (HQ.open) bossJobStart(HQ.open); });
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
