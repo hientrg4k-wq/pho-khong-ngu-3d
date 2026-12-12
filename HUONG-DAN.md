@@ -187,6 +187,13 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
 
+## Cửa hàng
+
+Trên bản đồ có **2 TIỆM SÚNG** (ô vuông viền đỏ, hình khẩu súng) và **1 SALON XE** (ô vuông viền xanh, hình ô tô). Trên phố có vòng tròn sáng và ngôi sao trước cửa. Đứng vào vòng rồi bấm **G** (điện thoại: nút **ĐỘI**). Đang bị truy nã thì cửa hàng không bán.
+
+- **Tiệm súng**: súng ngắn 6.000₫, tiểu liên 18.000₫, súng hoa cải 22.000₫, súng trường 35.000₫ (mua súng kèm sẵn đạn; súng đã có thì mua thêm đạn, rẻ hơn). Kiếm, thương, đao, dao phóng lợn (mua một lần dùng mãi), vỏ chai bia, áo giáp 12.000₫.
+- **Salon xe**: 12 mẫu, từ xe tay ga 25.000₫ tới siêu xe tím 350.000₫. Mua xong xe đậu ngay trước cửa, anh ngồi lên lái luôn. Muốn giữ xe lâu thì lái vào tiệm SƠN XE và cất vào gara.
+
 ## Đồng đội
 
 - Đứng cạnh một người đi đường rồi bấm **G** để rủ họ vào đội. Đội có tối đa 4 người.

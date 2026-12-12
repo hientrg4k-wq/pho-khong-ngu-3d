@@ -193,6 +193,7 @@ function hqFoesFor(e, out) {
 
 /* ---------- drawing: a ring and a star in the gang's colour, the name above ---------- */
 function drawHQ3() {
+  drawShops3();
   if (ZG.on) return;
   drawTurf3();
   const t = G.t;
@@ -205,6 +206,7 @@ function drawHQ3() {
   }
 }
 function drawHQTags(c) {
+  drawShopTags(c);
   if (ZG.on) return;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 40)) continue;
