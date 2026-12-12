@@ -20,7 +20,8 @@ const HQ_SAY = {
 Object.assign(SAY, HQ_SAY);
 const HQ = { guard: true, open: null, foeSaid: 0 };
 function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : null; }
-const friendlyCrew = c => !!c && !!myGang() && c.def === myGang();
+// Trẻ Trâu (6n-bikers.js) also count as friends once the player helped them keep their bike lot (G.ttFriend)
+const friendlyCrew = c => !!c && ((!!myGang() && c.def === myGang()) || (G.ttFriend && c.def === BIKER_DEF));
 const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 
 /* ---------- at the HQ ---------- */
@@ -188,10 +189,10 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, look: G.ownLook || null, z: zonesSaveData() }; }
+function hqSaveData() { return { g: G.gang, ttf: !!G.ttFriend, look: G.ownLook || null, z: zonesSaveData() }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
-  G.gang = -1;
+  G.gang = -1; G.ttFriend = !!(d && d.ttf);
   zonesRestore(d && d.z);
   if (!d || !(d.g >= 0 && d.g < GANG_DEFS.length)) return;
   G.gang = d.g;

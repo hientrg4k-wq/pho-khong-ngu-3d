@@ -53,13 +53,12 @@ function fpSeat0(v) {
   const sport = t === 'sport';
   return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
 }
-// looking around only moves the camera; while a gun is held up it turns the character with it
+// looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
   const fp = fpView();
   CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
-  else if (gunAiming()) P.aimYaw = wrapAng(P.aimYaw + dx);
 }
 function updateCamera(dt) {
   const title = G.state === 'title' || !P.active;
@@ -84,9 +83,8 @@ function updateCamera(dt) {
   } else if (foot) {
     CAM.look = 0;
     const sp = Math.hypot(P.vx, P.vy);
-    // gun up: the camera swings in behind the character and stays there
-    if (gunAiming()) CAM.yaw += wrapAng(P.aimYaw - CAM.yaw) * (1 - Math.exp(-dt * 12));
-    else if (!lock && CAM.userT > 1 && sp > 30) {
+    // gun up: the camera stays put (the character turns toward the mouse point instead)
+    if (!gunAiming() && !lock && CAM.userT > 1 && sp > 30) {
       // drift back behind the character as it walks away from the camera; walking toward the
       // camera or sideways never spins it around
       const d = wrapAng(Math.atan2(P.vy, P.vx) - CAM.yaw);
@@ -138,9 +136,7 @@ function fpCamera(dt) {
     eye = [v.x + ca * s[0] - sa * s[2], s[1], v.y + sa * s[0] + ca * s[2]];
   } else {
     CAM.look = 0;
-    // the character always faces where the view looks (so the gun fires straight ahead);
-    // while a gun is up, aiming (and touch auto-aim) turns the view instead
-    if (gunAiming()) CAM.yaw = P.aimYaw;
+    // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
     eye = [P.x - Math.cos(yaw) * 1.2, (P.crouch ? 13.2 : 17.7) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
@@ -482,26 +478,32 @@ function drawOverlay() {
     }
     if (NET.myEmT > 0 && NET.myEm && P.active) { const p = project(P.x, P.car ? 30 : 26, P.y, _pp); if (p) tagPill(NET.myEm, p.x, p.y - 34, PCOLS[NET.col], true); }
   }
-  if (G.state !== 'play' || !P.active) return;
+  if (G.state !== 'play' || !P.active) { aimCursor(false); return; }
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
-  // crosshair: where the gun in the character's hands would hit (it turns with the character)
-  if (!P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0) {
+  // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
+  // A wall between the gun and that point: a small dot where the shot would stop.
+  const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;
+  aimCursor(gunHeld && !IN.touch && !CAM.locked);
+  if (gunHeld) {
     const L = P.lock && P.lock.state !== 'dead' && P.lock.state !== 'down' ? P.lock : null;
-    const p = project(P.aimX, P.aimH, P.aimY, _pp);
-    if (p) {
-      const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;
-      c.globalAlpha = P.aiming || L ? 1 : 0.6;
-      c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, p.x, p.y, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, p.x, p.y, r);
-      c.globalAlpha = 1;
-      drawHitMark(c, p.x, p.y);
-    }
+    const sx = AIMPT.sx, sy = AIMPT.sy;
+    const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;
+    c.globalAlpha = P.aiming || L ? 1 : 0.7;
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, sx, sy, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, sx, sy, r);
+    const p = !L && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
+    if (p && Math.hypot(p.x - sx, p.y - sy) > 14) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(p.x, p.y, 3.6, 0, TAU); c.fill(); c.fillStyle = '#ffb23e'; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, TAU); c.fill(); }
+    c.globalAlpha = 1;
+    drawHitMark(c, sx, sy);
   } else if (!G.over) drawHitMark(c, VW / 2, VH * 0.5);
   if (G.gpsTarget) {
     const t = G.gpsTarget, m = G.mission;
     edgeArrow(t.x, t.y, m ? (m.id === 'truy' && m.stage === 'chase' ? '#ff3b52' : '#ffb23e') : '#ff6ad5', Math.round(dist(P.x, P.y, t.x, t.y) * 0.1) + ' m');
   }
 }
+// the system arrow gives way to the drawn crosshair while a gun is held without a locked pointer
+let AIM_CUR = false;
+function aimCursor(on) { if (on === AIM_CUR) return; AIM_CUR = on; cv.style.cursor = on ? 'none' : ''; }
 // the player's hit landed: four short slashes around the crosshair, red and bigger on a kill
 function drawHitMark(c, x, y) {
   const m = G.hitMk; if (!m) return; const age = G.t - m.t, life = m.kill ? 0.42 : 0.22; if (age > life || age < 0) return;

@@ -3840,8 +3840,8 @@ function playerFoot(dt, c) {
   P.leanP += ((c.leanF ? 0.32 : c.leanB ? -0.22 : 0) - P.leanP) * kl;
   P.leanR += ((c.leanR ? 0.26 : c.leanL ? -0.26 : 0) - P.leanR) * kl;
   CAM.glance = c.lookL ? -1 : c.lookR ? 1 : 0;
-  // with the gun up, Num4/6 turn it (and the character) like a turret
-  if (P.aiming && (c.leanL || c.leanR)) P.aimYaw = wrapAng(P.aimYaw + (c.leanR ? 1 : -1) * 1.6 * dt);
+  // with the gun up, Num4/6 turn the view (and so the crosshair) like a turret
+  if (P.aiming && (c.leanL || c.leanR)) camLook((c.leanR ? 1 : -1) * 1.6 * dt, 0);
   P.jumpHeld = c.jump;
   if (P.downT > 0) { P.downT -= dt; const f = Math.exp(-4 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; footCollide(); return; }
   let mx = 0, my = 0, run = false;
@@ -8752,13 +8752,12 @@ function fpSeat0(v) {
   const sport = t === 'sport';
   return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
 }
-// looking around only moves the camera; while a gun is held up it turns the character with it
+// looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
   const fp = fpView();
   CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
-  else if (gunAiming()) P.aimYaw = wrapAng(P.aimYaw + dx);
 }
 function updateCamera(dt) {
   const title = G.state === 'title' || !P.active;
@@ -8783,9 +8782,8 @@ function updateCamera(dt) {
   } else if (foot) {
     CAM.look = 0;
     const sp = Math.hypot(P.vx, P.vy);
-    // gun up: the camera swings in behind the character and stays there
-    if (gunAiming()) CAM.yaw += wrapAng(P.aimYaw - CAM.yaw) * (1 - Math.exp(-dt * 12));
-    else if (!lock && CAM.userT > 1 && sp > 30) {
+    // gun up: the camera stays put (the character turns toward the mouse point instead)
+    if (!gunAiming() && !lock && CAM.userT > 1 && sp > 30) {
       // drift back behind the character as it walks away from the camera; walking toward the
       // camera or sideways never spins it around
       const d = wrapAng(Math.atan2(P.vy, P.vx) - CAM.yaw);
@@ -8837,9 +8835,7 @@ function fpCamera(dt) {
     eye = [v.x + ca * s[0] - sa * s[2], s[1], v.y + sa * s[0] + ca * s[2]];
   } else {
     CAM.look = 0;
-    // the character always faces where the view looks (so the gun fires straight ahead);
-    // while a gun is up, aiming (and touch auto-aim) turns the view instead
-    if (gunAiming()) CAM.yaw = P.aimYaw;
+    // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
     eye = [P.x - Math.cos(yaw) * 1.2, (P.crouch ? 13.2 : 17.7) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
@@ -9181,26 +9177,32 @@ function drawOverlay() {
     }
     if (NET.myEmT > 0 && NET.myEm && P.active) { const p = project(P.x, P.car ? 30 : 26, P.y, _pp); if (p) tagPill(NET.myEm, p.x, p.y - 34, PCOLS[NET.col], true); }
   }
-  if (G.state !== 'play' || !P.active) return;
+  if (G.state !== 'play' || !P.active) { aimCursor(false); return; }
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
-  // crosshair: where the gun in the character's hands would hit (it turns with the character)
-  if (!P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0) {
+  // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
+  // A wall between the gun and that point: a small dot where the shot would stop.
+  const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;
+  aimCursor(gunHeld && !IN.touch && !CAM.locked);
+  if (gunHeld) {
     const L = P.lock && P.lock.state !== 'dead' && P.lock.state !== 'down' ? P.lock : null;
-    const p = project(P.aimX, P.aimH, P.aimY, _pp);
-    if (p) {
-      const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;
-      c.globalAlpha = P.aiming || L ? 1 : 0.6;
-      c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, p.x, p.y, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, p.x, p.y, r);
-      c.globalAlpha = 1;
-      drawHitMark(c, p.x, p.y);
-    }
+    const sx = AIMPT.sx, sy = AIMPT.sy;
+    const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;
+    c.globalAlpha = P.aiming || L ? 1 : 0.7;
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, sx, sy, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, sx, sy, r);
+    const p = !L && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
+    if (p && Math.hypot(p.x - sx, p.y - sy) > 14) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(p.x, p.y, 3.6, 0, TAU); c.fill(); c.fillStyle = '#ffb23e'; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, TAU); c.fill(); }
+    c.globalAlpha = 1;
+    drawHitMark(c, sx, sy);
   } else if (!G.over) drawHitMark(c, VW / 2, VH * 0.5);
   if (G.gpsTarget) {
     const t = G.gpsTarget, m = G.mission;
     edgeArrow(t.x, t.y, m ? (m.id === 'truy' && m.stage === 'chase' ? '#ff3b52' : '#ffb23e') : '#ff6ad5', Math.round(dist(P.x, P.y, t.x, t.y) * 0.1) + ' m');
   }
 }
+// the system arrow gives way to the drawn crosshair while a gun is held without a locked pointer
+let AIM_CUR = false;
+function aimCursor(on) { if (on === AIM_CUR) return; AIM_CUR = on; cv.style.cursor = on ? 'none' : ''; }
 // the player's hit landed: four short slashes around the crosshair, red and bigger on a kill
 function drawHitMark(c, x, y) {
   const m = G.hitMk; if (!m) return; const age = G.t - m.t, life = m.kill ? 0.42 : 0.22; if (age > life || age < 0) return;
@@ -10024,7 +10026,7 @@ function takeItem(kind) {
   if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && ZG.on))) P.weapon = kind;
   if (w.throw) { toast((had ? 'Thêm ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' chai' + (had ? '' : IN.touch ? ' · chạm ĐỔI rồi NÉM' : ' · Tab để đổi, chuột trái để ném')); sfxPickup(); return true; }
   toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Tab để đổi súng'));
-  if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
+  if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn vào tâm ngắm giữa màn hình, vuốt để xoay' : 'Súng bắn vào chỗ chuột chỉ · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
   sfxCock();
   return true;
 }
@@ -10084,31 +10086,68 @@ function findTarget(x, y, ang, cone, range) {
   for (let k = 0; k < Math.min(4, c.length); k++) if (clearShot(x, y, c[k].t)) return c[k].t;
   return null;
 }
-// holding a gun up: the camera sits behind it and turning the view turns the gun
+// holding a gun up (right mouse, shooting, or the shot still cooling down)
 function gunAiming() { return !P.car && P.aiming && !WEAP[P.weapon].melee && P.downT <= 0; }
+// where the mouse points (the user asked: no auto-aim, the shot goes where the mouse is): the
+// cursor without a locked pointer, else the crosshair at the centre of the screen (touch too)
+const AIMPT = { x: 0, y: 0, h: 0, ent: null, kind: null, sx: 0, sy: 0, hx: 1, hy: 0 };
+function aimScreen() {
+  const M = IN.mouse;
+  return !IN.touch && !CAM.locked && M.seen ? [M.x, M.y] : [VW / 2, VH / 2];
+}
+// the camera ray through a screen point (CSS px), as [dx, dy, dz] (3D: y is up)
+function screenRay(sx, sy) {
+  const e = CAM.eye, t = CAM.tgt;
+  let fx = t[0] - e[0], fy = t[1] - e[1], fz = t[2] - e[2]; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  const ty = Math.tan((CAM.fovY || 1) / 2), tx = ty * VW / VH, nx = (sx / VW * 2 - 1) * tx, ny = (1 - sy / VH * 2) * ty;
+  return [fx + rx * nx + ux * ny, fy + uy * ny, fz + rz * nx + uz * ny];
+}
+function vehTop(v) { const t = v.type; return t === 'bus' ? 32 : t === 'van' ? 27 : t === 'moto' ? 13 : 16; }
+// cast the screen point into the world: the first person, car, wall or bit of ground it meets.
+// Walls and people between the camera and the player do not count (the camera may sit by a wall).
+function aimTrace(range) {
+  const s = aimScreen(), d = screenRay(s[0], s[1]), e = CAM.eye, A = AIMPT;
+  A.sx = s[0]; A.sy = s[1]; A.ent = A.kind = null;
+  const hm = Math.hypot(d[0], d[2]);
+  if (hm < 1e-4) { A.x = e[0]; A.y = e[2]; A.h = 0; A.hx = Math.cos(CAM.yaw); A.hy = Math.sin(CAM.yaw); return A; }
+  const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
+  A.hx = hx; A.hy = hy;
+  const gS = k < -1e-4 ? e[1] / -k : 1e9;
+  let maxS = Math.min(range, gS), wall = false;
+  const s0 = Math.max(2, (P.x - e[0]) * hx + (P.y - e[2]) * hy - 12);
+  for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < heightAt(x, z) - 0.5) { maxS = q; wall = true; break; } }
+  // the crosshair just in front of someone's feet still means them
+  const pS = wall || maxS < gS - 1 ? maxS : maxS + 10;
+  for (let q = s0, n = 0; n < 6 && q < pS; n++) {
+    const h = rayHit(e[0] + hx * q, e[2] + hy * q, hx, hy, pS - q, 'player');
+    if (!h) break;
+    const t = q + h.t, y = e[1] + k * t;
+    if (y >= -3 && y <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
+    if (t > maxS) break;
+    q = t + 15;   // the ray passes over this one: look further on
+  }
+  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS, 0, 40);
+  return A;
+}
 function computeAim(c) {
-  // the gun points the way the character faces (while aiming: P.aimYaw, which the mouse or a
-  // swipe turns), never simply where the camera happens to look; auto-aim helps on top
-  const touch = IN.touch, precise = !touch && P.aiming && (IN.mouse.aim || CAM.locked);
-  const base = P.aiming ? P.aimYaw : P.a;
-  const range = Math.min(WEAP[P.weapon].range, 400);
-  let t = null;
-  const L = P.lock;
-  if (L && L.state !== 'dead' && L.state !== 'down' && dist(L.x, L.y, P.x, P.y) < range + 20 && (zombies.includes(L) || (G.stars > 0 && cops.includes(L)))) {
-    const da = Math.abs(wrapAng(Math.atan2(L.y - P.y, L.x - P.x) - base));
-    if (da < (precise ? 0.12 : touch ? 1.2 : 0.4) && clearShot(P.x, P.y, L)) t = L;
-  }
-  if (!t) t = findTarget(P.x, P.y, base, precise ? 0.08 : touch ? 0.55 : 0.3, range);
-  if (!t && touch) t = findTarget(P.x, P.y, base, Math.PI, Math.min(range, 230));
-  P.lock = t;
-  const ang = t ? Math.atan2(t.y - P.y, t.x - P.x) : base;
-  // where a shot would land now: the crosshair and the laser sight point there
-  if (t) { P.aimX = t.x; P.aimY = t.y; P.aimH = 11; }
+  // the gun (and a blade or a bottle) points at the world point under the mouse, or under the
+  // crosshair in the middle of the screen; nothing snaps onto targets any more. On a touch
+  // screen a blade simply strikes the way the character faces.
+  const w = WEAP[P.weapon], range = Math.min(w.range, 400);
+  let ang;
+  if (IN.touch && w.melee) { ang = P.a; P.lock = null; }
   else {
-    const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
-    const maxT = wallDist(mx, my, ca, sa, range), h = rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
-    P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
+    const A = aimTrace(range + CAM.dist + 120);
+    ang = dist(A.x, A.y, P.x, P.y) < 18 ? Math.atan2(A.hy, A.hx) : Math.atan2(A.y - P.y, A.x - P.x);
+    P.lock = A.ent && (A.kind === 'zombie' || A.kind === 'cop' || (A.kind === 'ally' && (raiders.includes(A.ent) || (A.ent.crew && !friendlyCrew(A.ent.crew))))) ? A.ent : null;
   }
+  P.aimYaw = ang;
+  // where a shot would land now: the laser sight points there (a wall in the way stops it short)
+  const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
+  const maxT = wallDist(mx, my, ca, sa, range), h = rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
+  P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
   return ang;
 }
 function rayCircle(ox, oy, dx, dy, cx, cy, r, maxT) {
@@ -10300,13 +10339,10 @@ function combatUpdate(dt, c) {
   const aimNow = c.fire || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
   P.gunUp = clamp((P.gunUp || 0) + (aimNow && gunny ? dt / 0.18 : -dt / 0.35), 0, 1);
   const fireNow = !gunny ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
-  // aiming starts from the way the character faces, and ends with it facing where it shot
-  if (aimNow && !P.aiming) P.aimYaw = P.a;
-  else if (!aimNow && P.aiming) P.a = P.aim;
+  // aiming turns the character toward the mouse point; letting go leaves it facing where it shot
+  if (!aimNow && P.aiming) P.a = P.aim;
   P.aiming = aimNow;
   P.aim = computeAim(c);
-  // touch auto-aim also turns the character (and the camera behind it) toward the target
-  if (P.aiming && P.lock && IN.touch) P.aimYaw = wrapAng(P.aimYaw + wrapAng(P.aim - P.aimYaw) * (1 - Math.exp(-dt * 6)));
   if (fireNow && P.fireCD <= 0) {
     P.fireQ = 0;
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
@@ -10314,7 +10350,7 @@ function combatUpdate(dt, c) {
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
-      throwBottle(P.x, P.y, P.aim, w, 'player', dist(P.x, P.y, P.aimX, P.aimY) + 12);
+      throwBottle(P.x, P.y, P.aim, w, 'player', IN.touch ? dist(P.x, P.y, P.aimX, P.aimY) + 12 : clamp(dist(P.x, P.y, AIMPT.x, AIMPT.y), 30, w.range || 400));
       if (P.ammo[P.weapon] === 0) { toast('Hết ' + w.name.toLowerCase()); autoSwitch(); }
     }
     else if (P.ammo[P.weapon] > 0) {
@@ -10637,7 +10673,7 @@ function startZombieNight() {
   P.ammo.pistol = Math.max(P.ammo.pistol || 0, 48); if (!isGun(P.weapon)) P.weapon = 'pistol';
   setStars(0);
   bigMsg('ĐÊM ZOMBIE', (CHEAT.endless ? 'Tận thế: không có đợt cuối.' : 'Trụ qua ' + ZEV_WAVES + ' đợt để nhận thưởng lớn.') + ' Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
-  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Chuột phải ngắm · chuột trái hoặc Num0 bắn · Tab đổi súng · B đặt rào · hạ zombie được tiền', 4.5);
+  toast(IN.touch ? 'Giữ BẮN: súng bắn vào tâm ngắm giữa màn hình, vuốt để xoay' : 'Chuột phải ngắm · chuột trái hoặc Num0 bắn · Tab đổi súng · B đặt rào · hạ zombie được tiền', 4.5);
 }
 function stopZombieNight() {
   ZG.on = false; G.clockLock = CHEAT.night ? 23.5 * 60 : null; zombies.length = 0; zombieExtrasClear();
@@ -11771,6 +11807,8 @@ function warUpdate(dt) {
 // the player hurt one of them, rammed one or kept a gun on them: the whole crew turns on the player
 function gangProvoke(crew, why) {
   if (!crew || HORDE.on) return;
+  // a friend of Trẻ Trâu who turns on them is a friend no more
+  if (crew.def === BIKER_DEF && G.ttFriend && !G.tt) { G.ttFriend = false; toast('Trẻ Trâu không còn coi anh là anh em nữa!', 3); }
   if (crew.hate <= 0) { const e = gangAlive(crew.members)[0]; if (e) gsay(e, 'gangYou', true); if (dist(crew.x, crew.y, P.x, P.y) < 900) toast('Băng ' + crew.def.name + ' đang truy đuổi anh!'); }
   crew.hate = 45;
   for (const e of crew.members) e.thinkT = 0;
@@ -11930,6 +11968,8 @@ function gangRayTargets(owner, test) {
 function gangHurt(e, dmg, dx, dy, owner) {
   const was = e.state;
   hurtAlly(e, dmg, dx, dy);
+  // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
+  if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
   if (owner === 'player' || owner === 'mate') {
     if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
     else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }
@@ -12544,7 +12584,8 @@ const HQ_SAY = {
 Object.assign(SAY, HQ_SAY);
 const HQ = { guard: true, open: null, foeSaid: 0 };
 function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : null; }
-const friendlyCrew = c => !!c && !!myGang() && c.def === myGang();
+// Trẻ Trâu (6n-bikers.js) also count as friends once the player helped them keep their bike lot (G.ttFriend)
+const friendlyCrew = c => !!c && ((!!myGang() && c.def === myGang()) || (G.ttFriend && c.def === BIKER_DEF));
 const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 
 /* ---------- at the HQ ---------- */
@@ -12712,10 +12753,10 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, look: G.ownLook || null, z: zonesSaveData() }; }
+function hqSaveData() { return { g: G.gang, ttf: !!G.ttFriend, look: G.ownLook || null, z: zonesSaveData() }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
-  G.gang = -1;
+  G.gang = -1; G.ttFriend = !!(d && d.ttf);
   zonesRestore(d && d.z);
   if (!d || !(d.g >= 0 && d.g < GANG_DEFS.length)) return;
   G.gang = d.g;
@@ -15024,6 +15065,7 @@ Object.assign(SAY, {
   bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
   bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
   bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkThanks: ['Cảm ơn đại ca!', 'Anh là anh em của Trẻ Trâu!', 'Có gì cứ ra bãi gọi bọn em!', 'Đại ca chất quá!'],
   bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
   bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
   bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
@@ -15736,6 +15778,7 @@ function rumbleUpdate(dt) {
     const near = dist(at.x, at.y, P.x, P.y) < 900;
     if (r.kind === 'lot') {
       RUMBLE.raid = null;
+      lotHelpReward(r, winA);
       if (winA) { if (near) toast('Trẻ Trâu giữ được bãi xe, băng ' + r.b.def.name + ' bỏ chạy!', 3); }
       else {
         // the raiders smash up the lot: a few bikes wrecked
@@ -15747,6 +15790,23 @@ function rumbleUpdate(dt) {
       }
     } else if (near) toast(winA ? 'Trẻ Trâu thắng, băng ' + r.b.def.name + ' bỏ chạy!' : 'Băng ' + r.b.def.name + ' đánh cho Trẻ Trâu chạy mất dép!', 3);
   }
+}
+// the player helped Trẻ Trâu keep the lot (hit the raiders, never the gang): money, and from then on the
+// gang counts the player as one of its friends (G.ttFriend: friendlyCrew, no more harassing, a lot bike
+// may be taken); lost anyway: a third of the money, the friendship all the same
+const LOT_HELP_PAY = 8000, LOT_HELP_KILL = 2500, LOT_HELP_MAX = 30000;
+function lotHelpReward(r, won) {
+  const c = r.b, k = c.helpKills || 0, d = c.helpDmg || 0;
+  if ((k < 1 && d < 120) || r.a.hate > 0 || !P.active) return false;
+  const full = Math.min(LOT_HELP_MAX, LOT_HELP_PAY + k * LOT_HELP_KILL), cash = won ? full : Math.round(full / 3 / 100) * 100;
+  G.money += cash; sfxCash();
+  const was = G.ttFriend || G.tt; G.ttFriend = true;
+  for (const c2 of GANG.crews) if (c2.def === BIKER_DEF) c2.hate = 0;
+  const e = gangAlive(r.a.members)[0]; if (e) say(e, 'bkThanks', true);
+  bigMsg(won ? 'GIỮ ĐƯỢC BÃI XE TRẺ TRÂU' : 'BÃI XE BỊ PHÁ', '+' + fmtMoney(cash) + (was ? ' · anh em Trẻ Trâu cảm ơn anh' : ' · từ giờ Trẻ Trâu coi anh là anh em: không gây sự với anh, cho lấy xe ở bãi'), 'good', 3.6);
+  G.lotHelps = (G.lotHelps || 0) + 1;
+  save();
+  return true;
 }
 // another gang comes for the lot: one or two cars of men drive up to the gate (callBackup), then the fight
 function lotRaidUpdate(dt) {
@@ -16462,7 +16522,7 @@ cv.addEventListener('mousedown', e => {
   M.lx = M.sx = e.clientX; M.ly = M.sy = e.clientY; M.t = performance.now();
   // the click that takes the mouse for looking around does not shoot
   if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(true); if (e.button === 2) M.aim = true; return; }
-  if (e.button === 2) { M.aim = true; M.drag = !CAM.locked; }
+  if (e.button === 2) M.aim = true;   // the gun aims at the cursor: holding it up never drags the view
   else if (e.button === 0) {
     if (CAM.locked || M.aim) M.down = true;
     else { M.pend = true; M.drag = true; } // no locked pointer: a click shoots, a drag only looks around
@@ -16476,7 +16536,7 @@ window.addEventListener('mouseup', e => {
 });
 window.addEventListener('mousemove', e => {
   const M = IN.mouse;
-  M.x = e.clientX; M.y = e.clientY;
+  M.x = e.clientX; M.y = e.clientY; M.seen = true;
   if (G.state !== 'play' || IN.touch) return;
   if (CAM.locked) camLook(e.movementX * SENS, e.movementY * SENS * 0.8);
   else if (M.drag) {
@@ -16645,8 +16705,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh, hướng bắn không đổi'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất; vừa giữ vừa vuốt để xoay hướng bắn'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột (hoặc giữ chuột trái và kéo) để nhìn xung quanh, hướng bắn không đổi'], ['CHUỘT TRÁI · NUM 0', 'Bắn hoặc đấm theo hướng nhân vật · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để ngắm sát vai, rê chuột để xoay nhân vật'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay nòng súng'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

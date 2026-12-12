@@ -132,6 +132,8 @@ function warUpdate(dt) {
 // the player hurt one of them, rammed one or kept a gun on them: the whole crew turns on the player
 function gangProvoke(crew, why) {
   if (!crew || HORDE.on) return;
+  // a friend of Trẻ Trâu who turns on them is a friend no more
+  if (crew.def === BIKER_DEF && G.ttFriend && !G.tt) { G.ttFriend = false; toast('Trẻ Trâu không còn coi anh là anh em nữa!', 3); }
   if (crew.hate <= 0) { const e = gangAlive(crew.members)[0]; if (e) gsay(e, 'gangYou', true); if (dist(crew.x, crew.y, P.x, P.y) < 900) toast('Băng ' + crew.def.name + ' đang truy đuổi anh!'); }
   crew.hate = 45;
   for (const e of crew.members) e.thinkT = 0;
@@ -291,6 +293,8 @@ function gangRayTargets(owner, test) {
 function gangHurt(e, dmg, dx, dy, owner) {
   const was = e.state;
   hurtAlly(e, dmg, dx, dy);
+  // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
+  if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
   if (owner === 'player' || owner === 'mate') {
     if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
     else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }

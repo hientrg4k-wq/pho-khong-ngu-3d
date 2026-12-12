@@ -926,8 +926,8 @@ function playerFoot(dt, c) {
   P.leanP += ((c.leanF ? 0.32 : c.leanB ? -0.22 : 0) - P.leanP) * kl;
   P.leanR += ((c.leanR ? 0.26 : c.leanL ? -0.26 : 0) - P.leanR) * kl;
   CAM.glance = c.lookL ? -1 : c.lookR ? 1 : 0;
-  // with the gun up, Num4/6 turn it (and the character) like a turret
-  if (P.aiming && (c.leanL || c.leanR)) P.aimYaw = wrapAng(P.aimYaw + (c.leanR ? 1 : -1) * 1.6 * dt);
+  // with the gun up, Num4/6 turn the view (and so the crosshair) like a turret
+  if (P.aiming && (c.leanL || c.leanR)) camLook((c.leanR ? 1 : -1) * 1.6 * dt, 0);
   P.jumpHeld = c.jump;
   if (P.downT > 0) { P.downT -= dt; const f = Math.exp(-4 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; footCollide(); return; }
   let mx = 0, my = 0, run = false;

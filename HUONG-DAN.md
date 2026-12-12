@@ -31,7 +31,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Q** hoặc **Num 1** | Giữ để nhìn sang trái |
 | **E** hoặc **Num 3** | Giữ để nhìn sang phải |
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
-| **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay nòng súng sang trái / phải |
+| **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay góc nhìn (và tâm ngắm) sang trái / phải |
 | **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **F** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
 | **2** (trong xe) · **T** | **Sang ghế phụ, đàn em lái chở anh** (cần có đàn em). Đang lái: dừng xe, bấm **2** để sang ghế khác, rồi chọn điểm đến trên bản đồ (**M**), đàn em lái tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải. Bấm **2** lần nữa để tự lái |
@@ -61,11 +61,13 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 
 | Phím | Tác dụng |
 | --- | --- |
-| **Chuột trái** hoặc **Num 0** | Bắn, chém, đâm hoặc đấm |
+| **Chuột trái** hoặc **Num 0** | Bắn, chém, đâm hoặc đấm **vào chỗ chuột đang chỉ**: nhân vật tự quay về đó (không còn tự ngắm) |
 | **Bấm nhanh chuột trái** | Bắn 1 viên |
 | **Giữ yên chuột trái** | Bắn liên tục |
-| **Giữ chuột phải** hoặc **Num Del** | Ngắm sát vai. Lúc này rê chuột sẽ xoay nhân vật |
+| **Giữ chuột phải** hoặc **Num Del** | Giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí |
+
+**Tâm ngắm đi theo chuột**: khi đã khóa chuột (bấm vào màn hình) thì tâm ngắm nằm giữa màn hình, rê chuột xoay góc nhìn là xoay tâm ngắm; chưa khóa chuột thì tâm ngắm chính là con trỏ chuột. Đạn bay tới đúng chỗ tâm ngắm chỉ: người, xe, tường hay mặt đất. Tâm ngắm **đỏ** khi đang chỉ vào kẻ có thể bắn (zombie, công an, băng đảng). Có tường chắn giữa súng và chỗ đó thì hiện thêm **chấm cam** ở chỗ đạn sẽ dừng.
 
 Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ lóe lên **lúc bắn** rồi tắt sau khoảng 0,3 giây.
 
@@ -119,7 +121,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **Vuốt nửa phải màn hình** | Nhìn xung quanh |
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô trống là **GHẾ PHỤ** (ngồi ghế phụ, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
-| **BẮN / ĐẤM / CHÉM** | Tấn công. Game tự ngắm vào mục tiêu gần nhất. Vừa giữ vừa vuốt để xoay hướng bắn |
+| **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
 | **ĐỔI** | Đổi vũ khí |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
@@ -309,6 +311,7 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - **BÃI XE TRẺ TRÂU** nằm sát Đại lộ Đông Tây ở Gia Lâm (ô hồng trên bản đồ, cổng có biển neon tên bãi sáng cả ban đêm): mấy hàng xe máy đỗ trong ô, cả băng đứng dưới mái tôn xanh. Thỉnh thoảng họ **đi bộ ra lấy xe**, nổ máy rồi cả tốp phóng ra đại lộ. Tốp chạy gần đó cũng hay **quay về bãi dựng xe** rồi đứng tán chuyện. Anh **lấy trộm xe trong bãi** trước mặt họ thì cả băng lao vào đánh.
 - **Gây sự với băng khác**: tốp Trẻ Trâu chạy ngang một nhóm của Hắc Long, Rắn Lục hay Hổ Vàng thì chạy chậm lại la ó, **ném chai**, rồi xuống xe lao vào đánh. Bên nào mất gần hết người thì **bỏ chạy**: Trẻ Trâu thua thì lên xe vặn ga chuồn, băng kia thua thì rút đi chỗ khác. Trên đầu hai nhóm đang đánh nhau có dấu ⚔.
 - **Bãi xe bị đánh**: thỉnh thoảng một băng khác lái 2 xe chở người theo đại lộ tới **đánh BÃI XE TRẺ TRÂU**. Anh em trong lán chạy hết ra giữ bãi. Băng kia thắng thì **đập phá mấy chiếc xe** trong bãi; Trẻ Trâu thắng thì băng kia bỏ chạy.
+- **Giúp Trẻ Trâu giữ bãi**: lúc băng khác đánh bãi, anh bắn/chém băng kia (đừng đánh nhầm Trẻ Trâu). Đánh xong mà Trẻ Trâu thắng thì được **thưởng tiền** (8.000 đ + 2.500 đ mỗi tên anh hạ, tối đa 30.000 đ; bãi vẫn bị phá thì được một phần ba). Từ đó **Trẻ Trâu coi anh là anh em**: không chạy xe trêu anh nữa, anh lấy xe trong bãi cũng không sao. Anh đánh người Trẻ Trâu thì hết làm anh em.
 - Anh có thể **đứng xem**, hoặc **nhảy vào giúp** một bên: đánh bên nào thì bên đó quay sang đánh anh.
 
 ## Chiếm địa bàn

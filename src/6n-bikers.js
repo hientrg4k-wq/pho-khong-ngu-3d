@@ -32,6 +32,7 @@ Object.assign(SAY, {
   bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
   bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
   bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkThanks: ['Cảm ơn đại ca!', 'Anh là anh em của Trẻ Trâu!', 'Có gì cứ ra bãi gọi bọn em!', 'Đại ca chất quá!'],
   bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
   bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
   bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
@@ -744,6 +745,7 @@ function rumbleUpdate(dt) {
     const near = dist(at.x, at.y, P.x, P.y) < 900;
     if (r.kind === 'lot') {
       RUMBLE.raid = null;
+      lotHelpReward(r, winA);
       if (winA) { if (near) toast('Trẻ Trâu giữ được bãi xe, băng ' + r.b.def.name + ' bỏ chạy!', 3); }
       else {
         // the raiders smash up the lot: a few bikes wrecked
@@ -755,6 +757,23 @@ function rumbleUpdate(dt) {
       }
     } else if (near) toast(winA ? 'Trẻ Trâu thắng, băng ' + r.b.def.name + ' bỏ chạy!' : 'Băng ' + r.b.def.name + ' đánh cho Trẻ Trâu chạy mất dép!', 3);
   }
+}
+// the player helped Trẻ Trâu keep the lot (hit the raiders, never the gang): money, and from then on the
+// gang counts the player as one of its friends (G.ttFriend: friendlyCrew, no more harassing, a lot bike
+// may be taken); lost anyway: a third of the money, the friendship all the same
+const LOT_HELP_PAY = 8000, LOT_HELP_KILL = 2500, LOT_HELP_MAX = 30000;
+function lotHelpReward(r, won) {
+  const c = r.b, k = c.helpKills || 0, d = c.helpDmg || 0;
+  if ((k < 1 && d < 120) || r.a.hate > 0 || !P.active) return false;
+  const full = Math.min(LOT_HELP_MAX, LOT_HELP_PAY + k * LOT_HELP_KILL), cash = won ? full : Math.round(full / 3 / 100) * 100;
+  G.money += cash; sfxCash();
+  const was = G.ttFriend || G.tt; G.ttFriend = true;
+  for (const c2 of GANG.crews) if (c2.def === BIKER_DEF) c2.hate = 0;
+  const e = gangAlive(r.a.members)[0]; if (e) say(e, 'bkThanks', true);
+  bigMsg(won ? 'GIỮ ĐƯỢC BÃI XE TRẺ TRÂU' : 'BÃI XE BỊ PHÁ', '+' + fmtMoney(cash) + (was ? ' · anh em Trẻ Trâu cảm ơn anh' : ' · từ giờ Trẻ Trâu coi anh là anh em: không gây sự với anh, cho lấy xe ở bãi'), 'good', 3.6);
+  G.lotHelps = (G.lotHelps || 0) + 1;
+  save();
+  return true;
 }
 // another gang comes for the lot: one or two cars of men drive up to the gate (callBackup), then the fight
 function lotRaidUpdate(dt) {

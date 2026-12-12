@@ -150,6 +150,32 @@ const { openGame, checker } = require('./lib');
       res.raid.fight = fight; res.raid.done = done; res.raid.out = out;
       res.raid.tt = (RUMBLE.won.tt || 0) - (w1.tt || 0); res.raid.rv = (RUMBLE.won.rival || 0) - (w1.rival || 0); res.raid.smashed = RUMBLE.smashed;
     }
+    // ---- the player helps Trẻ Trâu keep the lot: money, and the gang is friendly from then on ----
+    clearGangs(); clearCars(); G.ttFriend = false; setStars(0);
+    P.x = BIKE_LOT.cx + 450; P.y = AVE_Y - 250; cam.x = P.x; cam.y = P.y; BLOT.goT = 9999; BLOT.hangT = 0; RUMBLE.raidT = 9999;
+    step(60 * 4);
+    const rc3 = lotRaid(GANG_DEFS[0]), m0 = G.money;
+    res.help = { called: !!rc3, fight: false, done: false, kills: 0 };
+    if (rc3) {
+      for (let t = 0; t < 60 * 150 && !res.help.done; t++) {
+        step(1); cam.x = P.x; cam.y = P.y;
+        if (RUMBLE.raid && RUMBLE.raid.fight) res.help.fight = true;
+        // the player shoots raiders that are out of their cars (one a second)
+        if (res.help.fight && t % 60 === 0) { const e = rc3.members.find(q => !q.inCar && q.state !== 'down' && !q.gone); if (e) gangHurt(e, 9999, 0, 0, 'player'); }
+        res.help.done = res.help.fight && !RUMBLE.list.length;
+      }
+      setStars(0);
+      res.help.kills = rc3.helpKills || 0; res.help.money = G.money - m0; res.help.friend = G.ttFriend;
+      // friends now: a pack near the player does not come to harass
+      clearCars(); P.x = START.x; P.y = START.y; cam.x = P.x; cam.y = P.y;
+      let hp = null; for (let k = 0; k < 6 && !hp; k++) hp = spawnPack(P.x, P.y, 150, 400 + k * 100, true, 3);
+      let harass = false;
+      if (hp) { hp.harassCD = 0; for (let t = 0; t < 60 * 5; t++) { step(1); if (hp.mode === 'harass') harass = true; } }
+      res.help.pack = !!hp; res.help.noHarass = !harass; res.help.friendly = !!hp && friendlyCrew(hp.crew);
+      // turning on them ends the friendship
+      if (hp) { gangProvoke(hp.crew); res.help.ended = !G.ttFriend; }
+    }
+    G.ttFriend = false;
     clearGangs(); clearCars();
     // ---- Gia Lâm, the gang's turf: packs start on its roads when the camera is out there ----
     clearGangs(); clearCars();
@@ -206,6 +232,8 @@ const { openGame, checker } = require('./lib');
   c.check('trận trên đường có bên thắng, bên thua bỏ chạy', r.rum.tt + r.rum.rv === 1 && (r.rum.rv ? r.rum.after === 'flee' : r.rum.after > 150), r.rum);
   c.check('băng khác lái xe từ đại lộ tới đánh bãi xe (ngoài tầm nhìn)', r.raid.called && r.raid.men >= 4 && r.raid.cars >= 1 && r.raid.carsFar, r.raid);
   c.check('xuống xe ở bãi, đánh nhau với băng ở bãi tới khi có bên thắng', r.raid.fight && r.raid.done && r.raid.out >= 2 && r.raid.tt + r.raid.rv === 1 && (r.raid.tt || r.raid.smashed >= 1), r.raid);
+  c.check('giúp Trẻ Trâu giữ bãi: được thưởng tiền, băng thành bạn', r.help.called && r.help.done && r.help.kills >= 1 && r.help.money > 0 && r.help.friend, r.help);
+  c.check('là bạn: tốp Trẻ Trâu không trêu anh nữa; đánh họ thì hết bạn', r.help.pack && r.help.friendly && r.help.noHarass && r.help.ended, r.help);
   c.check('vẽ không lỗi WebGL', r.glErr === 0, r.glErr);
   c.done(g.errors);
   await g.browser.close();

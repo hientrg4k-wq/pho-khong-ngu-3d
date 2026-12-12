@@ -88,7 +88,7 @@ function takeItem(kind) {
   if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && ZG.on))) P.weapon = kind;
   if (w.throw) { toast((had ? 'Thêm ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' chai' + (had ? '' : IN.touch ? ' · chạm ĐỔI rồi NÉM' : ' · Tab để đổi, chuột trái để ném')); sfxPickup(); return true; }
   toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Tab để đổi súng'));
-  if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
+  if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn vào tâm ngắm giữa màn hình, vuốt để xoay' : 'Súng bắn vào chỗ chuột chỉ · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
   sfxCock();
   return true;
 }
@@ -148,31 +148,68 @@ function findTarget(x, y, ang, cone, range) {
   for (let k = 0; k < Math.min(4, c.length); k++) if (clearShot(x, y, c[k].t)) return c[k].t;
   return null;
 }
-// holding a gun up: the camera sits behind it and turning the view turns the gun
+// holding a gun up (right mouse, shooting, or the shot still cooling down)
 function gunAiming() { return !P.car && P.aiming && !WEAP[P.weapon].melee && P.downT <= 0; }
+// where the mouse points (the user asked: no auto-aim, the shot goes where the mouse is): the
+// cursor without a locked pointer, else the crosshair at the centre of the screen (touch too)
+const AIMPT = { x: 0, y: 0, h: 0, ent: null, kind: null, sx: 0, sy: 0, hx: 1, hy: 0 };
+function aimScreen() {
+  const M = IN.mouse;
+  return !IN.touch && !CAM.locked && M.seen ? [M.x, M.y] : [VW / 2, VH / 2];
+}
+// the camera ray through a screen point (CSS px), as [dx, dy, dz] (3D: y is up)
+function screenRay(sx, sy) {
+  const e = CAM.eye, t = CAM.tgt;
+  let fx = t[0] - e[0], fy = t[1] - e[1], fz = t[2] - e[2]; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  let rx = -fz, rz = fx; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+  const ty = Math.tan((CAM.fovY || 1) / 2), tx = ty * VW / VH, nx = (sx / VW * 2 - 1) * tx, ny = (1 - sy / VH * 2) * ty;
+  return [fx + rx * nx + ux * ny, fy + uy * ny, fz + rz * nx + uz * ny];
+}
+function vehTop(v) { const t = v.type; return t === 'bus' ? 32 : t === 'van' ? 27 : t === 'moto' ? 13 : 16; }
+// cast the screen point into the world: the first person, car, wall or bit of ground it meets.
+// Walls and people between the camera and the player do not count (the camera may sit by a wall).
+function aimTrace(range) {
+  const s = aimScreen(), d = screenRay(s[0], s[1]), e = CAM.eye, A = AIMPT;
+  A.sx = s[0]; A.sy = s[1]; A.ent = A.kind = null;
+  const hm = Math.hypot(d[0], d[2]);
+  if (hm < 1e-4) { A.x = e[0]; A.y = e[2]; A.h = 0; A.hx = Math.cos(CAM.yaw); A.hy = Math.sin(CAM.yaw); return A; }
+  const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
+  A.hx = hx; A.hy = hy;
+  const gS = k < -1e-4 ? e[1] / -k : 1e9;
+  let maxS = Math.min(range, gS), wall = false;
+  const s0 = Math.max(2, (P.x - e[0]) * hx + (P.y - e[2]) * hy - 12);
+  for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < heightAt(x, z) - 0.5) { maxS = q; wall = true; break; } }
+  // the crosshair just in front of someone's feet still means them
+  const pS = wall || maxS < gS - 1 ? maxS : maxS + 10;
+  for (let q = s0, n = 0; n < 6 && q < pS; n++) {
+    const h = rayHit(e[0] + hx * q, e[2] + hy * q, hx, hy, pS - q, 'player');
+    if (!h) break;
+    const t = q + h.t, y = e[1] + k * t;
+    if (y >= -3 && y <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
+    if (t > maxS) break;
+    q = t + 15;   // the ray passes over this one: look further on
+  }
+  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS, 0, 40);
+  return A;
+}
 function computeAim(c) {
-  // the gun points the way the character faces (while aiming: P.aimYaw, which the mouse or a
-  // swipe turns), never simply where the camera happens to look; auto-aim helps on top
-  const touch = IN.touch, precise = !touch && P.aiming && (IN.mouse.aim || CAM.locked);
-  const base = P.aiming ? P.aimYaw : P.a;
-  const range = Math.min(WEAP[P.weapon].range, 400);
-  let t = null;
-  const L = P.lock;
-  if (L && L.state !== 'dead' && L.state !== 'down' && dist(L.x, L.y, P.x, P.y) < range + 20 && (zombies.includes(L) || (G.stars > 0 && cops.includes(L)))) {
-    const da = Math.abs(wrapAng(Math.atan2(L.y - P.y, L.x - P.x) - base));
-    if (da < (precise ? 0.12 : touch ? 1.2 : 0.4) && clearShot(P.x, P.y, L)) t = L;
-  }
-  if (!t) t = findTarget(P.x, P.y, base, precise ? 0.08 : touch ? 0.55 : 0.3, range);
-  if (!t && touch) t = findTarget(P.x, P.y, base, Math.PI, Math.min(range, 230));
-  P.lock = t;
-  const ang = t ? Math.atan2(t.y - P.y, t.x - P.x) : base;
-  // where a shot would land now: the crosshair and the laser sight point there
-  if (t) { P.aimX = t.x; P.aimY = t.y; P.aimH = 11; }
+  // the gun (and a blade or a bottle) points at the world point under the mouse, or under the
+  // crosshair in the middle of the screen; nothing snaps onto targets any more. On a touch
+  // screen a blade simply strikes the way the character faces.
+  const w = WEAP[P.weapon], range = Math.min(w.range, 400);
+  let ang;
+  if (IN.touch && w.melee) { ang = P.a; P.lock = null; }
   else {
-    const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
-    const maxT = wallDist(mx, my, ca, sa, range), h = rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
-    P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
+    const A = aimTrace(range + CAM.dist + 120);
+    ang = dist(A.x, A.y, P.x, P.y) < 18 ? Math.atan2(A.hy, A.hx) : Math.atan2(A.y - P.y, A.x - P.x);
+    P.lock = A.ent && (A.kind === 'zombie' || A.kind === 'cop' || (A.kind === 'ally' && (raiders.includes(A.ent) || (A.ent.crew && !friendlyCrew(A.ent.crew))))) ? A.ent : null;
   }
+  P.aimYaw = ang;
+  // where a shot would land now: the laser sight points there (a wall in the way stops it short)
+  const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
+  const maxT = wallDist(mx, my, ca, sa, range), h = rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
+  P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
   return ang;
 }
 function rayCircle(ox, oy, dx, dy, cx, cy, r, maxT) {
@@ -364,13 +401,10 @@ function combatUpdate(dt, c) {
   const aimNow = c.fire || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
   P.gunUp = clamp((P.gunUp || 0) + (aimNow && gunny ? dt / 0.18 : -dt / 0.35), 0, 1);
   const fireNow = !gunny ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
-  // aiming starts from the way the character faces, and ends with it facing where it shot
-  if (aimNow && !P.aiming) P.aimYaw = P.a;
-  else if (!aimNow && P.aiming) P.a = P.aim;
+  // aiming turns the character toward the mouse point; letting go leaves it facing where it shot
+  if (!aimNow && P.aiming) P.a = P.aim;
   P.aiming = aimNow;
   P.aim = computeAim(c);
-  // touch auto-aim also turns the character (and the camera behind it) toward the target
-  if (P.aiming && P.lock && IN.touch) P.aimYaw = wrapAng(P.aimYaw + wrapAng(P.aim - P.aimYaw) * (1 - Math.exp(-dt * 6)));
   if (fireNow && P.fireCD <= 0) {
     P.fireQ = 0;
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
@@ -378,7 +412,7 @@ function combatUpdate(dt, c) {
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
-      throwBottle(P.x, P.y, P.aim, w, 'player', dist(P.x, P.y, P.aimX, P.aimY) + 12);
+      throwBottle(P.x, P.y, P.aim, w, 'player', IN.touch ? dist(P.x, P.y, P.aimX, P.aimY) + 12 : clamp(dist(P.x, P.y, AIMPT.x, AIMPT.y), 30, w.range || 400));
       if (P.ammo[P.weapon] === 0) { toast('Hết ' + w.name.toLowerCase()); autoSwitch(); }
     }
     else if (P.ammo[P.weapon] > 0) {
@@ -701,7 +735,7 @@ function startZombieNight() {
   P.ammo.pistol = Math.max(P.ammo.pistol || 0, 48); if (!isGun(P.weapon)) P.weapon = 'pistol';
   setStars(0);
   bigMsg('ĐÊM ZOMBIE', (CHEAT.endless ? 'Tận thế: không có đợt cuối.' : 'Trụ qua ' + ZEV_WAVES + ' đợt để nhận thưởng lớn.') + ' Người bị cắn sẽ hóa zombie.', 'zom', 3.6);
-  toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm zombie gần nhất' : 'Chuột phải ngắm · chuột trái hoặc Num0 bắn · Tab đổi súng · B đặt rào · hạ zombie được tiền', 4.5);
+  toast(IN.touch ? 'Giữ BẮN: súng bắn vào tâm ngắm giữa màn hình, vuốt để xoay' : 'Chuột phải ngắm · chuột trái hoặc Num0 bắn · Tab đổi súng · B đặt rào · hạ zombie được tiền', 4.5);
 }
 function stopZombieNight() {
   ZG.on = false; G.clockLock = CHEAT.night ? 23.5 * 60 : null; zombies.length = 0; zombieExtrasClear();
