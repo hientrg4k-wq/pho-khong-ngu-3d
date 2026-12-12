@@ -75,7 +75,7 @@ function garageRender() {
 }
 function garageFix() {
   const v = garageCar(); if (!v || !pay(20000)) return;
-  v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.flip = null; v.upside = false; repairParts(v);
+  v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.burnT = 0; v.flip = null; v.upside = false; repairParts(v);
   fadeFlash(); toast('Xe sửa xong như mới'); garageRender();
 }
 function garageTune(k) {

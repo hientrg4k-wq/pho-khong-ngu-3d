@@ -1731,7 +1731,7 @@ function damageVehicle(v, dmg, src) {
   }
 }
 function explode(v) {
-  v.wreck = true; v.dead = true; v.fireT = 0; repaint(v, '#2a2622');
+  v.wreck = true; v.dead = true; v.fireT = 0; repaint(v, '#2a2622'); wreckIgnite(v);
   if (v === P.car || v === P.lastCar) netExplosion(v.x, v.y);
   blastAt(v.x, v.y, v);
 }
@@ -1739,12 +1739,8 @@ function blastAt(x, y, v) {
   const near = dist(x, y, cam.x, cam.y);
   if (near < 900) camShake(16 * (1 - near / 900) + 2);
   sfxExplosion(x, y);
-  addPart('ring', x, y, 0, 0, 0.5, 10);
-  addPart('glow', x, y, 0, 0, 0.7, 260);
   stain(x, y, rr(70, 90), 'scorch');
-  for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, s = rr(40, 220); addPart('fire', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.4, 0.9), rr(8, 16)); }
-  for (let k = 0; k < 12; k++) smoke(x, y, true, true);
-  for (let k = 0; k < 10; k++) { const a = Math.random() * TAU, s = rr(120, 320); addPart('debris', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.6, 1.2), 3, { rot: Math.random() * TAU, vr: rr(-12, 12), c: '#2b2724' }); }
+  explodeFx(x, y);   // 6s-fire.js
   for (const o of vehicles) {
     if (o === v || o.ghost) continue;
     const d = dist(x, y, o.x, o.y);
@@ -2074,6 +2070,7 @@ function pedMind(p, dt) {
 
 /* ---------------- particles, skids, floaters ---------------- */
 const parts = [], skids = [], floaters = [], stains = [];
+let PART_MAX = 520;   // 6s-fire.js raises it (lower on touch devices)
 // marks left on the ground: blood ('blood', fades after 40 s) and soot from explosions ('scorch', 90 s)
 // grow: seconds a pool of blood takes to spread out under a body (0 = a splash that appears at once)
 function stain(x, y, r, kind, a, grow) {
@@ -2081,7 +2078,7 @@ function stain(x, y, r, kind, a, grow) {
   stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0 });
 }
 function addPart(k, x, y, vx, vy, life, r, extra) {
-  if (parts.length > 520) parts.splice(0, 60);
+  if (parts.length > PART_MAX) parts.splice(0, 60);
   const p = { k, x, y, vx, vy, life, max: life, r };
   if (extra) Object.assign(p, extra);
   parts.push(p); return p;
@@ -2089,15 +2086,18 @@ function addPart(k, x, y, vx, vy, life, r, extra) {
 function smoke(x, y, dark, big) { addPart('smoke', x + rr(-4, 4), y + rr(-4, 4), rr(-12, 12), rr(-12, 12), rr(1.1, 2.1), big ? rr(8, 12) : rr(4, 7), { g: dark ? rr(30, 60) : rr(130, 175), grow: big ? 20 : 11 }); }
 function sparks(x, y, n) { for (let k = 0; k < n; k++) addPart('spark', x, y, rr(-1, 1) * 240, rr(-1, 1) * 240, rr(0.15, 0.35), 1); }
 function updateParts(dt) {
+  const W = windV();
   for (let k = parts.length - 1; k >= 0; k--) {
     const p = parts[k];
     p.life -= dt;
     if (p.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.wind || p.burn || p.k === 'fball') fxPartStep(p, dt, W);
     const f = Math.exp(-(p.k === 'debris' ? 2 : 2.6) * dt); p.vx *= f; p.vy *= f;
     if (p.grow) p.r += p.grow * dt;
     if (p.vr) p.rot += p.vr * dt;
   }
+  fxFlush();
   for (let k = floaters.length - 1; k >= 0; k--) { const f = floaters[k]; f.life -= dt; f.y -= 30 * dt; if (f.life <= 0) floaters.splice(k, 1); }
   if (skids.length > 900) skids.splice(0, skids.length - 900);
   while (stains.length && G.t - stains[0].t > (stains[0].kind === 'scorch' ? 90 : 40)) stains.shift();
@@ -4373,8 +4373,7 @@ function vehiclesAfter(dt) {
     skidUpdate(v);
     if (v.dead && !v.wreck) {
       v.fireT -= dt;
-      if (Math.random() < 0.6) addPart('fire', v.x + rr(-8, 8), v.y + rr(-6, 6), rr(-12, 12), rr(-12, 12), rr(0.25, 0.5), rr(5, 9));
-      if (Math.random() < 0.3) smoke(v.x, v.y, true, true);
+      carBurn(v, dt);   // 6s-fire.js
       if (v.fireT <= 0) explode(v);
     } else if (v.upside && !v.wreck) {
       // on its roof: smokes for a while, then catches fire
@@ -4383,7 +4382,7 @@ function vehiclesAfter(dt) {
     } else if (!v.wreck && v.hp < v.maxHp * 0.35) {
       v.smokeT -= dt;
       if (v.smokeT <= 0) { v.smokeT = 0.12; smoke(v.x + Math.cos(v.a) * v.d.L * 0.35, v.y + Math.sin(v.a) * v.d.L * 0.35, v.hp < v.maxHp * 0.2, false); }
-    } else if (v.wreck && v.type !== 'moto' && Math.random() < 0.04) smoke(v.x, v.y, true, false);
+    } else if (v.wreck && v.type !== 'moto') wreckBurn(v, dt);   // burns for a while, then smoulders
     // a smashed nose steams from under the bonnet
     if (v.dmgZ && v.dmgZ[0] > 0.55 && !v.dead && Math.random() < dt * 6 && inView(v.x, v.y, 60)) { const ca = Math.cos(v.a), sa = Math.sin(v.a); addPart('smoke', v.x + ca * v.d.L * 0.38 + rr(-3, 3), v.y + sa * v.d.L * 0.38 + rr(-3, 3), v.vx * 0.5 + rr(-8, 8), v.vy * 0.5 + rr(-8, 8), rr(0.7, 1.2), rr(3, 5), { g: 215, grow: 10, h: 8, vh: 14 }); }
     // tuned cars driven by the AI near the camera pop and bang too
@@ -4701,7 +4700,7 @@ function paintUpdate() {
 function doPaint(v) {
   if (G.stars === 0 && v.hp >= v.maxHp - 1 && !v.dead) { toast('Xe còn ngon, chưa cần sơn'); return; }
   if (G.money < 40000) { toast('Cần 40.000₫ để sơn xe'); return; }
-  G.money -= 40000; v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.flip = null; v.upside = false;
+  G.money -= 40000; v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.burnT = 0; v.flip = null; v.upside = false;
   repaint(v, pick(v.type === 'moto' ? MOTO_COLORS : CAR_COLORS.concat(['#f4a300', '#0e9f6e', '#7c3aed'])));
   const had = G.stars > 0; setStars(0);
   fadeFlash(); sfxSpray();
@@ -5051,7 +5050,7 @@ precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
-uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpotP; uniform vec4 uSpotD; uniform vec3 uSpotC;
+uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[9]; uniform float uAlpha;
 out vec4 oCol;
@@ -5125,11 +5124,18 @@ void main() {
       L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
       if (gs > 0.0) spec += uLC[i] * att * pow(max(dot(R, d / dl), 0.0), 24.0) * 1.6;
     }
-    if (uSpotP.w > 0.0) {
-      vec3 d = vPos - uSpotP.xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
-      float cone = smoothstep(uSpotD.w, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)); float att = clamp(1.0 - dl / uSpotP.w, 0.0, 1.0);
-      L += uSpotC * cone * att * (0.25 + 0.75 * max(dot(n, -dn), 0.0));
-      if (gs > 0.0) spec += uSpotC * att * smoothstep(uSpotD.w - 0.25, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
+    // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
+    // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
+    for (int i = 0; i < 4; i++) {
+      if (i >= uNS) break;
+      vec3 d = vPos - uSpotP[i].xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
+      float cd = dot(dn, uSpotD[i].xyz), cw = uSpotD[i].w;
+      float cone = smoothstep(cw, cw + 0.07, cd) * (0.5 + 0.9 * smoothstep(cw + 0.05, 1.0, cd));
+      float cut = 1.0 - smoothstep(0.04, 0.24, dn.y);
+      float a = clamp(1.0 - dl / uSpotP[i].w, 0.0, 1.0); a *= 0.35 + 0.65 * a;
+      float face = 0.3 + 0.7 * max(dot(n, -dn), 0.0);
+      L += uSpotC[i] * cone * cut * a * face;
+      if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
     col = base * L + base * vEm + emi;
     if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
@@ -5546,7 +5552,7 @@ function glTex(canvas, repeat, mip, flip) {
 function glUpdateTex(t, canvas, mip) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); if (mip) gl.generateMipmap(gl.TEXTURE_2D); }
 
 /* ---------- per-frame state ---------- */
-const _LP = new Float32Array(16), _LC = new Float32Array(12);
+const _LP = new Float32Array(16), _LC = new Float32Array(12), _SP = new Float32Array(16), _SD = new Float32Array(16), _SC = new Float32Array(12);
 function useProg(P) {
   gl.useProgram(P.p); R3.prog = P;
   if (P.frame === R3.frame) return P;
@@ -5561,8 +5567,8 @@ function useProg(P) {
     gl.uniform1f(u.uTime, R3.time);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
     if (n) { const lp = _LP, lc = _LC; for (let i = 0; i < n; i++) { const L = R3.lights[i]; lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([L.c[0], L.c[1], L.c[2]], i * 3); } gl.uniform4fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc); }
-    const s = R3.spot;
-    if (s) { gl.uniform4f(u.uSpotP, s.x, s.y, s.z, s.r); gl.uniform4f(u.uSpotD, s.dx, s.dy, s.dz, s.cos); gl.uniform3fv(u.uSpotC, s.c); } else gl.uniform4f(u.uSpotP, 0, 0, 0, 0);
+    const S = R3.spots || [], ns = Math.min(4, S.length); gl.uniform1i(u.uNS, ns);
+    if (ns) { for (let i = 0; i < ns; i++) { const s = S[i]; _SP.set([s.x, s.y, s.z, s.r], i * 4); _SD.set([s.dx, s.dy, s.dz, s.cos], i * 4); _SC.set([s.c[0], s.c[1], s.c[2]], i * 3); } gl.uniform4fv(u.uSpotP, _SP); gl.uniform4fv(u.uSpotD, _SD); gl.uniform3fv(u.uSpotC, _SC); }
     gl.uniformMatrix4fv(u.uModel, false, R3.ident);
     gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2); gl.uniform1i(u.uDetA, 5); gl.uniform1i(u.uDetN, 6); gl.uniform3fv(u.uDetP, DET.p);
     gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0); gl.uniform1f(u.uAO, R3.ao || 0);
@@ -8173,7 +8179,8 @@ function drawWorldDynamic() {
     qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {
       const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
-      qPush(aq, cx, 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, 0.55 * night);
+      qPush(aq, cx, 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, (v._spotF === R3.frame ? 0.3 : 0.55) * night);
+      lampFx3(v, L, moto, night, aq, braking && lrk > 0);   // 6t-lamps.js
     }
     if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
     // riders
@@ -8264,6 +8271,7 @@ function drawParticles3() {
       case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
       case 'glow': qPush(aq, p.x, 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
       case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
+      default: drawFxPart(p, a, dt, bn, ba, aq);   // fireball, smoke column, embers, flash, fire glow (6s-fire.js)
     }
   }
 }
@@ -9062,7 +9070,8 @@ function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return 
 function gatherLights() {
   const L = [], fx = cam.x, fy = cam.y, night = R3.night;
   for (const v of vehicles) {
-    if (v.dead && !v.wreck && dist2(v.x, v.y, fx, fy) < 700 * 700) L.push({ x: v.x, y: 16, z: v.y, r: 190, c: mul3([1, 0.55, 0.22], 1.1 * (0.75 + Math.random() * 0.25)), p: 3 });
+    if (v.dead && !v.wreck && dist2(v.x, v.y, fx, fy) < 700 * 700) L.push({ x: v.x, y: 16, z: v.y, r: 190, c: mul3([1, 0.55, 0.22], 1.15 * fireFlicker(v.id)), p: 3 });
+    else if (v.wreck && v.burnT > 0 && dist2(v.x, v.y, fx, fy) < 700 * 700) { const k = Math.min(1, v.burnT / 7); L.push({ x: v.x, y: 14, z: v.y, r: 90 + 130 * k, c: mul3([1, 0.5, 0.18], (0.6 + R3.night * 0.7) * k * fireFlicker(v.id)), p: 3 }); }
   }
   for (const p of parts) if (p.k === 'ring' && p.life > p.max * 0.5 && dist2(p.x, p.y, fx, fy) < 900 * 900) L.push({ x: p.x, y: 20, z: p.y, r: 380, c: mul3([1, 0.75, 0.45], 2.4 * (p.life / p.max)), p: 5 });
   for (const f of flashes) if (dist2(f.x, f.y, fx, fy) < 500 * 500) { L.push({ x: f.x, y: 14, z: f.y, r: 130, c: [1.3, 1.0, 0.6], p: 4 }); break; }
@@ -9071,11 +9080,7 @@ function gatherLights() {
   if (sir) { const ph = Math.floor(G.t * 7 + sir.flash) % 2; L.push({ x: sir.x, y: 22, z: sir.y, r: 150, c: mul3(ph ? [1, 0.15, 0.2] : [0.25, 0.4, 1], 0.6 + night * 0.9), p: 2 }); }
   L.sort((a, b) => b.p - a.p);
   R3.lights = L.slice(0, 4);
-  R3.spot = null;
-  if (G.state !== 'title' && P.active && night > 0.3) {
-    if (P.car && !P.car.dead && P.car.type !== 'moto') { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); R3.spot = { x: v.x + c * (v.d.L / 2), y: 8, z: v.y + s * (v.d.L / 2), dx: c * 0.985, dy: -0.17, dz: s * 0.985, cos: 0.8, r: 520, c: mul3([1, 0.94, 0.8], 1.6 * night) }; }
-    else if (!P.car && ZG.on && P.downT <= 0) { const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a); R3.spot = { x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] }; }
-  }
+  gatherSpots(night);   // headlights lighting the road and the walls (6t-lamps.js)
 }
 
 
@@ -12369,7 +12374,7 @@ function garageRender() {
 }
 function garageFix() {
   const v = garageCar(); if (!v || !pay(20000)) return;
-  v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.flip = null; v.upside = false; repairParts(v);
+  v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.burnT = 0; v.flip = null; v.upside = false; repairParts(v);
   fadeFlash(); toast('Xe sửa xong như mới'); garageRender();
 }
 function garageTune(k) {
@@ -16793,6 +16798,198 @@ function schedTick() {
   if (SCHED.said !== r) { if (SCHED.said !== null && r[4]) toast(r[4], 3); SCHED.said = r; }
 }
 SEASON_ON = true;
+/* ---------- fire, smoke and explosions (người dùng yêu cầu: khói lửa cháy nổ đẹp hơn) ----------
+   explodeFx: a white flash, a fireball that rises, swells, darkens and turns into black smoke,
+   flame tongues, a dust ring along the ground, embers drifting on the wind, debris (some of it burning).
+   A wreck keeps burning for BURN_T seconds (wreckBurn): flames over the body, a smoke column leaning
+   with the wind, embers, a flickering glow on the ground and a light that lights the walls (gatherLights).
+   Smoke and embers drift with the wind (windV, from G.wind / G.gust: the same direction the rain slants). */
+const BURN_T = 22;          // seconds a wreck burns after it blows up
+const BURN_MAX = 6;         // wrecks burning at full length at once (more burn shorter)
+const FIRE = { burns: 0, booms: 0 };   // counters for the tests
+PART_MAX = LOWEND ? 460 : 820;
+function fxK() { return LOWEND ? 0.5 : 1; }
+// the wind that carries smoke and embers: a light breeze plus the weather's wind and its gusts
+function windV() { const w = 5 + (G.wind || 0) * 25 + (G.gust || 0) * 90; return [w * 0.917, w * 0.397]; }
+function plume(x, y, h, big, lit) {
+  addPart('plume', x + rr(-4, 4), y + rr(-4, 4), rr(-8, 8), rr(-8, 8), big ? rr(3.2, 5.2) : rr(2.2, 3.6), big ? rr(8, 13) : rr(5, 8),
+    { h, vh: big ? rr(16, 34) : rr(12, 22), grow: big ? rr(9, 15) : rr(6, 10), g: rr(26, 58), wind: 1, lit: lit ? 1 : 0, spin: rr(-0.8, 0.8) });
+}
+function ember(x, y, h, s) {
+  const a = Math.random() * TAU, v = rr(10, s || 60);
+  addPart('ember', x, y, Math.cos(a) * v, Math.sin(a) * v, rr(1.1, 2.6), rr(1, 1.9), { h, vh: rr(25, 70), wind: 0.8, ph: Math.random() * TAU });
+}
+function explodeFx(x, y) {
+  const k = fxK(); FIRE.booms++;
+  addPart('flash', x, y, 0, 0, 0.18, 80);
+  addPart('ring', x, y, 0, 0, 0.5, 10);
+  addPart('glow', x, y, 0, 0, 0.9, 300);
+  // the fireball
+  for (let i = 0; i < 18 * k; i++) {
+    const a = Math.random() * TAU, s = rr(15, 105), o = rr(0, 10);
+    addPart('fball', x + Math.cos(a) * o, y + Math.sin(a) * o, Math.cos(a) * s, Math.sin(a) * s, rr(0.55, 1.05), rr(7, 12), { h: rr(4, 14), vh: rr(18, 58), grow: rr(10, 18) });
+  }
+  // flame tongues thrown out
+  for (let i = 0; i < 14 * k; i++) { const a = Math.random() * TAU, s = rr(80, 260); addPart('fire', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.3, 0.6), rr(5, 10), { h: rr(2, 8), vh: rr(5, 30) }); }
+  // a black smoke cloud that rises and leans with the wind
+  for (let i = 0; i < 14 * k; i++) plume(x + rr(-12, 12), y + rr(-12, 12), rr(6, 24), true, true);
+  // dust pushed out along the ground
+  const nd = Math.round(18 * k);
+  for (let i = 0; i < nd; i++) { const a = i / nd * TAU + rr(-0.1, 0.1), s = rr(190, 300); addPart('puff', x + Math.cos(a) * 12, y + Math.sin(a) * 12, Math.cos(a) * s, Math.sin(a) * s, rr(0.55, 0.85), rr(4, 6.5), { c: '#8f8576', h: 2.5, vh: rr(2, 8) }); }
+  for (let i = 0; i < 24 * k; i++) ember(x + rr(-6, 6), y + rr(-6, 6), rr(6, 18), 220);
+  // debris, half of it burning (a trail of flame and smoke while it flies)
+  for (let i = 0; i < 12; i++) { const a = Math.random() * TAU, s = rr(120, 320); addPart('debris', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.8, 1.5), 3, { rot: Math.random() * TAU, vr: rr(-12, 12), c: '#2b2724', burn: Math.random() < 0.5 }); }
+  sparks(x, y, Math.round(14 * k));
+}
+// a car on fire before it blows up (v.dead && !v.wreck, v.fireT counts down from 3.4): the flames grow under the bonnet
+function carBurn(v, dt) {
+  const t = clamp(1 - v.fireT / 3.4, 0, 1), k = fxK(), c = Math.cos(v.a), s = Math.sin(v.a), fx = v.x + c * v.d.L * 0.28, fy = v.y + s * v.d.L * 0.28;
+  if (!inView(v.x, v.y, 120) && dist2(v.x, v.y, cam.x, cam.y) > 700 * 700) return;
+  const W = windV();
+  if (Math.random() < dt * (28 + 50 * t) * k) addPart('fire', fx + rr(-7, 7), fy + rr(-6, 6), rr(-10, 10) + W[0] * 0.3, rr(-10, 10) + W[1] * 0.3, rr(0.25, 0.55), rr(4, 8) * (0.7 + t * 0.6), { h: rr(5, 10), vh: rr(14, 32) });
+  if (Math.random() < dt * (5 + 8 * t) * k) plume(fx, fy, 10, t > 0.5, true);
+  if (Math.random() < dt * 4 * k) ember(fx, fy, 10, 50);
+  if (Math.random() < dt * 2.5 * t) sparks(fx, fy, 3);
+}
+// a wreck after the blast: burns hard, then dies down over the last 7 seconds, then only smoulders
+function wreckBurn(v, dt) {
+  if (!(v.burnT > 0)) { if (Math.random() < 0.04) smoke(v.x, v.y, true, false); return; }
+  v.burnT -= dt;
+  const near = dist2(v.x, v.y, cam.x, cam.y);
+  if (!inView(v.x, v.y, 120) && near > 700 * 700) return;
+  const k = Math.min(1, v.burnT / 7), f = fxK() * k, c = Math.cos(v.a), s = Math.sin(v.a), L = v.d.L * 0.4, Wd = v.d.W * 0.35, W = windV();
+  const spot = () => { const u = rr(-1, 1), w = rr(-1, 1); return [v.x + c * u * L - s * w * Wd, v.y + s * u * L + c * w * Wd]; };
+  if (Math.random() < dt * 42 * f) { const p = spot(); addPart('fire', p[0], p[1], rr(-6, 6) + W[0] * 0.35, rr(-6, 6) + W[1] * 0.35, rr(0.35, 0.75), rr(4, 8.5) * (0.55 + k * 0.45), { h: rr(4, 9), vh: rr(14, 30) }); }
+  if (Math.random() < dt * 7 * f) { const p = spot(); plume(p[0], p[1], 12, k > 0.5, true); }
+  if (Math.random() < dt * 5 * f) { const p = spot(); ember(p[0], p[1], 10, 40); }
+  if (Math.random() < dt * 3) addPart('fglow', v.x, v.y, 0, 0, 0.45, 150 + 70 * k, { fl: k });
+  if (near < 500 * 500 && Math.random() < dt * 1.6 * k) sfxPop(v.x + rr(-8, 8), v.y + rr(-8, 8), 'snap');
+}
+// called from explode (1-core.js): set the wreck alight
+function wreckIgnite(v) {
+  if (v.type === 'moto') return;
+  let n = 0; for (const o of vehicles) if (o.burnT > 0) n++;
+  v.burnT = n < BURN_MAX ? rr(BURN_T - 3, BURN_T + 3) : rr(6, 9);
+  FIRE.burns++;
+}
+// the light of a fire, flickering smoothly (not a strobe)
+function fireFlicker(seed) { return 0.72 + 0.16 * Math.sin(G.t * 13 + seed) + 0.12 * Math.sin(G.t * 31.7 + seed * 2.3); }
+// spawns asked for by updateParts (it walks the list backwards, so it cannot add to it there)
+const _fxSpawn = [];
+function fxPartStep(p, dt, W) {
+  if (p.wind) { p.x += W[0] * p.wind * dt; p.y += W[1] * p.wind * dt; }
+  if (p.burn && p.h !== undefined && p.h > 0.7 && Math.random() < dt * 30) _fxSpawn.push(['fire', p.x, p.y, 0, 0, rr(0.15, 0.3), rr(2, 3.5), { h: p.h, vh: 6 }]);
+  if (p.burn && p.h !== undefined && Math.random() < dt * 10) _fxSpawn.push(['smoke', p.x, p.y, 0, 0, rr(0.6, 1), rr(2, 3), { g: 50, grow: 6, h: p.h, vh: 10 }]);
+  if (p.k === 'fball' && !p.sm && p.life < p.max * 0.4) {
+    p.sm = 1;
+    _fxSpawn.push(['plume', p.x, p.y, p.vx * 0.3, p.vy * 0.3, rr(2.4, 3.8), p.r * 0.85, { h: (p.h || 8) + 4, vh: rr(10, 24), grow: 9, g: rr(32, 60), wind: 1, lit: 1, spin: rr(-0.8, 0.8) }]);
+  }
+}
+function fxFlush() { while (_fxSpawn.length) { const s = _fxSpawn.pop(); addPart(s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7]); } }
+// drawing the new kinds (drawParticles3 in 3c-dyn.js hands them here)
+function drawFxPart(p, a, dt, bn, ba, aq) {
+  switch (p.k) {
+    case 'flash': qPush(ba, p.x, 14, p.y, p.r * (0.7 + a * 0.9) * 2, ...atCell(AT.flash), p.x, 1, 1, 0.92, 0.72, a); qPush(aq, p.x, 0.9, p.y, 0, p.r * 4, p.r * 4, ...atCell(AT.soft), 1, 0.8, 0.5, a * 0.8); return true;
+    case 'fball': {
+      p.vh *= 1 - Math.min(1, dt * 1.4);
+      const age = 1 - a, u = clamp(age / 0.55, 0, 1), w = clamp((age - 0.55) / 0.45, 0, 1);
+      const r = 1, g = 0.95 - 0.37 * u - 0.38 * w, b = 0.78 - 0.58 * u - 0.12 * w, al = Math.min(1, a / 0.3) * (1 - 0.35 * w);
+      qPush(ba, p.x, p.h, p.y, p.r * 2.3, ...atCell(AT.fire), p.x * 0.05, 1, r * (1 - 0.4 * w), g, Math.max(0.04, b), al);
+      return true;
+    }
+    case 'plume': {
+      p.vh *= 1 - Math.min(1, dt * 0.25);
+      const al = Math.min(1, (1 - a) * 7) * Math.pow(a, 0.8) * 0.62, g = p.g / 255 * (1 - R3.night * 0.55);
+      const warm = p.lit ? clamp(1 - p.h / 45, 0, 1) * (0.25 + R3.night * 0.5) : 0;
+      qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01 + (1 - a) * (p.spin || 0), 1, g + warm * 0.75, g + warm * 0.32, g * 1.02 + warm * 0.08, al);
+      return true;
+    }
+    case 'ember': {
+      p.vh *= 1 - Math.min(1, dt * 0.9); p.x += Math.sin(G.t * 3 + p.ph) * dt * 9;
+      const fl = 0.6 + 0.4 * Math.sin(G.t * 21 + p.ph);
+      qPush(ba, p.x, p.h, p.y, p.r * (0.6 + a * 0.5), ...atCell(AT.spark), 0, 1, 1, 0.5 + 0.35 * a, 0.12, Math.min(1, a * 2) * fl);
+      return true;
+    }
+    case 'fglow': { const fl = fireFlicker(p.x); qPush(aq, p.x, 0.8, p.y, 0, p.r, p.r, ...atCell(AT.soft), 1, 0.5, 0.18, (0.22 + R3.night * 0.5) * p.fl * fl * Math.min(1, a * 3)); return true; }
+  }
+  return false;
+}
+/* ---------- headlights (người dùng yêu cầu: đèn xe xịn hơn, chiếu sáng mặt đường và tường ban đêm) ----------
+   gatherSpots (called by gatherLights in 3d-view.js every frame) picks up to 4 spot lights for FS_LIT:
+   the player's car has two lamps (one on a bike, one on touch devices), then the NPC cars nearest the
+   camera whose beams fall into view. The shader lights whatever the beam hits, road and walls, with a
+   low-beam cut. Every car with its lights on also paints the cone on the road (drawVehicles3 in 3c-dyn.js),
+   fainter when a real spot already lights it (v._spotF), plus a bright patch in front of each lamp,
+   faint light shafts in fog, rain or night haze, a red glow behind a braking car and white when reversing. */
+const LAMPS = { npc: 0, player: 0 };   // spots given this frame (tests)
+const LAMP_NPC_R = 520;                // NPC cars further from the camera than this get only the decal
+const BEAM_SEG = [[2, 40, 4, 0.5], [36, 95, 9, 0.3], [90, 170, 15, 0.15]];   // shaft pieces: from, to, width, alpha
+// how much light the front lamps give: none when smashed, flickering when the front is hurt
+function lampK(v) {
+  const Dz = v.dmgZ; if (!Dz) return 1;
+  return Dz[0] > 0.7 ? 0 : Dz[0] > 0.45 ? (Math.sin(G.t * 37 + v.id) > 0.2 ? 1 : 0.1) : 1;
+}
+function lampsOn(v) { return !!v.driver && !v.dead && !v.wreck && !v.flip && !v.upside && !v.ghost; }
+function pushLamp(S, v, off, r, cosw, k, tilt) {
+  const c = Math.cos(v.a), s = Math.sin(v.a), f = v.d.L / 2 + 1.5, h = Math.sqrt(1 - tilt * tilt);
+  S.push({ x: v.x + c * f - s * off, y: v.type === 'moto' ? 9 : 7, z: v.y + s * f + c * off, dx: c * h, dy: tilt, dz: s * h, cos: cosw, r, c: [k, k * 0.95, k * 0.84] });
+}
+function gatherSpots(night) {
+  const S = R3.spots = []; LAMPS.npc = 0; LAMPS.player = 0;
+  if (G.state === 'title') return;
+  // the torch in Đêm Zombie (on foot)
+  if (P.active && !P.car && ZG.on && P.downT <= 0 && night > 0.3) {
+    const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a);
+    S.push({ x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] });
+  }
+  const nk = smoothstep(0.12, 0.45, night);
+  if (nk <= 0) return;
+  const pv = P.active && P.car && lampsOn(P.car) ? P.car : null;
+  if (pv) {
+    const k = lampK(pv) * nk;
+    if (k > 0) {
+      if (pv.type === 'moto' || LOWEND) pushLamp(S, pv, 0, 560, 0.8, 1.75 * k, -0.15);
+      else { const w = pv.d.W * 0.32; pushLamp(S, pv, -w, 580, 0.8, 1.1 * k, -0.15); pushLamp(S, pv, w, 580, 0.8, 1.1 * k, -0.15); }
+      pv._spotF = R3.frame; LAMPS.player = 1;
+    }
+  }
+  if (LOWEND) return;   // one spot is enough for a phone's GPU
+  const cand = [];
+  for (const v of vehicles) {
+    if (v === pv || !lampsOn(v)) continue;
+    const d = dist2(v.x, v.y, cam.x, cam.y); if (d > LAMP_NPC_R * LAMP_NPC_R) continue;
+    const c = Math.cos(v.a), s = Math.sin(v.a);
+    if (!inView(v.x + c * 120, v.y + s * 120, 140) && !inView(v.x, v.y, 60)) continue;
+    cand.push([d, v]);
+  }
+  cand.sort((a, b) => a[0] - b[0]);
+  for (const e of cand) {
+    if (S.length >= 4) break;
+    const v = e[1], moto = v.type === 'moto', fade = clamp((LAMP_NPC_R - Math.sqrt(e[0])) / 120, 0, 1), k = lampK(v) * nk * fade;
+    if (k <= 0.02) continue;
+    pushLamp(S, v, 0, moto ? 300 : 420, moto ? 0.86 : 0.8, (moto ? 0.9 : 1.3) * k, -0.16);
+    v._spotF = R3.frame; LAMPS.npc++;
+  }
+}
+// what each car with its lights on paints around itself at night (called from drawVehicles3)
+function lampFx3(v, L, moto, night, aq, braking) {
+  const c = Math.cos(v.a), s = Math.sin(v.a), hw = moto ? 0 : v.d.W * 0.32, f = L / 2 - 1;
+  const near = dist2(v.x, v.y, cam.x, cam.y) < 450 * 450;
+  const haze = near ? clamp(0.12 + (G.fog || 0) * 1.5 + (G.rain || 0) * 0.9, 0, 1) * night : 0;
+  for (const o of hw ? [-hw, hw] : [0]) {
+    const x = v.x + c * f - s * o, y = v.y + s * f + c * o;
+    qPush(aq, x + c * 14, 0.66, y + s * 14, 0, 34, 34, ...atCell(AT.soft), 1, 0.95, 0.85, 0.3 * night);
+    if (haze > 0.02) for (const g of BEAM_SEG) {
+      // a shaft pointing at the camera would show as a blob: fade it out (seen from behind it looks right)
+      const mx = x + c * (g[0] + g[1]) / 2, my = y + s * (g[0] + g[1]) / 2, ex = mx - R3.eye[0], ey = 6 - R3.eye[1], ez = my - R3.eye[2], el = Math.hypot(ex, ey, ez) || 1;
+      const side = 1 - smoothstep(0.55, 0.85, -(ex * c + ez * s) / el);
+      if (side > 0.01) qPush(QB.beam, x + c * g[0], 6.5 - g[0] * 0.03, y + s * g[0], g[2], x + c * g[1], 6.5 - g[1] * 0.03, y + s * g[1], AT.beam, 1, 0.95, 0.82, g[3] * haze * side);
+    }
+  }
+  const bx = v.x - c * (L / 2 + 14), by = v.y - s * (L / 2 + 14);
+  if (braking) qPush(aq, bx, 0.62, by, v.a, 46, v.d.W * 1.4, ...atCell(AT.soft), 1, 0.12, 0.08, 0.45 * night);
+  else if ((v.vf || 0) < -5 && !moto) qPush(aq, bx, 0.62, by, v.a, 40, v.d.W * 1.2, ...atCell(AT.soft), 0.9, 0.9, 0.85, 0.35 * night);
+}
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */

@@ -1081,7 +1081,7 @@ function damageVehicle(v, dmg, src) {
   }
 }
 function explode(v) {
-  v.wreck = true; v.dead = true; v.fireT = 0; repaint(v, '#2a2622');
+  v.wreck = true; v.dead = true; v.fireT = 0; repaint(v, '#2a2622'); wreckIgnite(v);
   if (v === P.car || v === P.lastCar) netExplosion(v.x, v.y);
   blastAt(v.x, v.y, v);
 }
@@ -1089,12 +1089,8 @@ function blastAt(x, y, v) {
   const near = dist(x, y, cam.x, cam.y);
   if (near < 900) camShake(16 * (1 - near / 900) + 2);
   sfxExplosion(x, y);
-  addPart('ring', x, y, 0, 0, 0.5, 10);
-  addPart('glow', x, y, 0, 0, 0.7, 260);
   stain(x, y, rr(70, 90), 'scorch');
-  for (let k = 0; k < 22; k++) { const a = Math.random() * TAU, s = rr(40, 220); addPart('fire', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.4, 0.9), rr(8, 16)); }
-  for (let k = 0; k < 12; k++) smoke(x, y, true, true);
-  for (let k = 0; k < 10; k++) { const a = Math.random() * TAU, s = rr(120, 320); addPart('debris', x, y, Math.cos(a) * s, Math.sin(a) * s, rr(0.6, 1.2), 3, { rot: Math.random() * TAU, vr: rr(-12, 12), c: '#2b2724' }); }
+  explodeFx(x, y);   // 6s-fire.js
   for (const o of vehicles) {
     if (o === v || o.ghost) continue;
     const d = dist(x, y, o.x, o.y);
@@ -1424,6 +1420,7 @@ function pedMind(p, dt) {
 
 /* ---------------- particles, skids, floaters ---------------- */
 const parts = [], skids = [], floaters = [], stains = [];
+let PART_MAX = 520;   // 6s-fire.js raises it (lower on touch devices)
 // marks left on the ground: blood ('blood', fades after 40 s) and soot from explosions ('scorch', 90 s)
 // grow: seconds a pool of blood takes to spread out under a body (0 = a splash that appears at once)
 function stain(x, y, r, kind, a, grow) {
@@ -1431,7 +1428,7 @@ function stain(x, y, r, kind, a, grow) {
   stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0 });
 }
 function addPart(k, x, y, vx, vy, life, r, extra) {
-  if (parts.length > 520) parts.splice(0, 60);
+  if (parts.length > PART_MAX) parts.splice(0, 60);
   const p = { k, x, y, vx, vy, life, max: life, r };
   if (extra) Object.assign(p, extra);
   parts.push(p); return p;
@@ -1439,15 +1436,18 @@ function addPart(k, x, y, vx, vy, life, r, extra) {
 function smoke(x, y, dark, big) { addPart('smoke', x + rr(-4, 4), y + rr(-4, 4), rr(-12, 12), rr(-12, 12), rr(1.1, 2.1), big ? rr(8, 12) : rr(4, 7), { g: dark ? rr(30, 60) : rr(130, 175), grow: big ? 20 : 11 }); }
 function sparks(x, y, n) { for (let k = 0; k < n; k++) addPart('spark', x, y, rr(-1, 1) * 240, rr(-1, 1) * 240, rr(0.15, 0.35), 1); }
 function updateParts(dt) {
+  const W = windV();
   for (let k = parts.length - 1; k >= 0; k--) {
     const p = parts[k];
     p.life -= dt;
     if (p.life <= 0) { parts[k] = parts[parts.length - 1]; parts.pop(); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.wind || p.burn || p.k === 'fball') fxPartStep(p, dt, W);
     const f = Math.exp(-(p.k === 'debris' ? 2 : 2.6) * dt); p.vx *= f; p.vy *= f;
     if (p.grow) p.r += p.grow * dt;
     if (p.vr) p.rot += p.vr * dt;
   }
+  fxFlush();
   for (let k = floaters.length - 1; k >= 0; k--) { const f = floaters[k]; f.life -= dt; f.y -= 30 * dt; if (f.life <= 0) floaters.splice(k, 1); }
   if (skids.length > 900) skids.splice(0, skids.length - 900);
   while (stains.length && G.t - stains[0].t > (stains[0].kind === 'scorch' ? 90 : 40)) stains.shift();

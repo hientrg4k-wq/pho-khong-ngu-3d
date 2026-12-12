@@ -296,7 +296,8 @@ function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return 
 function gatherLights() {
   const L = [], fx = cam.x, fy = cam.y, night = R3.night;
   for (const v of vehicles) {
-    if (v.dead && !v.wreck && dist2(v.x, v.y, fx, fy) < 700 * 700) L.push({ x: v.x, y: 16, z: v.y, r: 190, c: mul3([1, 0.55, 0.22], 1.1 * (0.75 + Math.random() * 0.25)), p: 3 });
+    if (v.dead && !v.wreck && dist2(v.x, v.y, fx, fy) < 700 * 700) L.push({ x: v.x, y: 16, z: v.y, r: 190, c: mul3([1, 0.55, 0.22], 1.15 * fireFlicker(v.id)), p: 3 });
+    else if (v.wreck && v.burnT > 0 && dist2(v.x, v.y, fx, fy) < 700 * 700) { const k = Math.min(1, v.burnT / 7); L.push({ x: v.x, y: 14, z: v.y, r: 90 + 130 * k, c: mul3([1, 0.5, 0.18], (0.6 + R3.night * 0.7) * k * fireFlicker(v.id)), p: 3 }); }
   }
   for (const p of parts) if (p.k === 'ring' && p.life > p.max * 0.5 && dist2(p.x, p.y, fx, fy) < 900 * 900) L.push({ x: p.x, y: 20, z: p.y, r: 380, c: mul3([1, 0.75, 0.45], 2.4 * (p.life / p.max)), p: 5 });
   for (const f of flashes) if (dist2(f.x, f.y, fx, fy) < 500 * 500) { L.push({ x: f.x, y: 14, z: f.y, r: 130, c: [1.3, 1.0, 0.6], p: 4 }); break; }
@@ -305,11 +306,7 @@ function gatherLights() {
   if (sir) { const ph = Math.floor(G.t * 7 + sir.flash) % 2; L.push({ x: sir.x, y: 22, z: sir.y, r: 150, c: mul3(ph ? [1, 0.15, 0.2] : [0.25, 0.4, 1], 0.6 + night * 0.9), p: 2 }); }
   L.sort((a, b) => b.p - a.p);
   R3.lights = L.slice(0, 4);
-  R3.spot = null;
-  if (G.state !== 'title' && P.active && night > 0.3) {
-    if (P.car && !P.car.dead && P.car.type !== 'moto') { const v = P.car, c = Math.cos(v.a), s = Math.sin(v.a); R3.spot = { x: v.x + c * (v.d.L / 2), y: 8, z: v.y + s * (v.d.L / 2), dx: c * 0.985, dy: -0.17, dz: s * 0.985, cos: 0.8, r: 520, c: mul3([1, 0.94, 0.8], 1.6 * night) }; }
-    else if (!P.car && ZG.on && P.downT <= 0) { const a = P.aiming ? P.aim : P.a, c = Math.cos(a), s = Math.sin(a); R3.spot = { x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] }; }
-  }
+  gatherSpots(night);   // headlights lighting the road and the walls (6t-lamps.js)
 }
 
 

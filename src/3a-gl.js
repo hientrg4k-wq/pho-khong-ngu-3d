@@ -199,7 +199,7 @@ precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
-uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform vec4 uSpotP; uniform vec4 uSpotD; uniform vec3 uSpotC;
+uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[9]; uniform float uAlpha;
 out vec4 oCol;
@@ -273,11 +273,18 @@ void main() {
       L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
       if (gs > 0.0) spec += uLC[i] * att * pow(max(dot(R, d / dl), 0.0), 24.0) * 1.6;
     }
-    if (uSpotP.w > 0.0) {
-      vec3 d = vPos - uSpotP.xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
-      float cone = smoothstep(uSpotD.w, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)); float att = clamp(1.0 - dl / uSpotP.w, 0.0, 1.0);
-      L += uSpotC * cone * att * (0.25 + 0.75 * max(dot(n, -dn), 0.0));
-      if (gs > 0.0) spec += uSpotC * att * smoothstep(uSpotD.w - 0.25, uSpotD.w + 0.1, dot(dn, uSpotD.xyz)) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
+    // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
+    // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
+    for (int i = 0; i < 4; i++) {
+      if (i >= uNS) break;
+      vec3 d = vPos - uSpotP[i].xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
+      float cd = dot(dn, uSpotD[i].xyz), cw = uSpotD[i].w;
+      float cone = smoothstep(cw, cw + 0.07, cd) * (0.5 + 0.9 * smoothstep(cw + 0.05, 1.0, cd));
+      float cut = 1.0 - smoothstep(0.04, 0.24, dn.y);
+      float a = clamp(1.0 - dl / uSpotP[i].w, 0.0, 1.0); a *= 0.35 + 0.65 * a;
+      float face = 0.3 + 0.7 * max(dot(n, -dn), 0.0);
+      L += uSpotC[i] * cone * cut * a * face;
+      if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
     col = base * L + base * vEm + emi;
     if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
@@ -694,7 +701,7 @@ function glTex(canvas, repeat, mip, flip) {
 function glUpdateTex(t, canvas, mip) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); if (mip) gl.generateMipmap(gl.TEXTURE_2D); }
 
 /* ---------- per-frame state ---------- */
-const _LP = new Float32Array(16), _LC = new Float32Array(12);
+const _LP = new Float32Array(16), _LC = new Float32Array(12), _SP = new Float32Array(16), _SD = new Float32Array(16), _SC = new Float32Array(12);
 function useProg(P) {
   gl.useProgram(P.p); R3.prog = P;
   if (P.frame === R3.frame) return P;
@@ -709,8 +716,8 @@ function useProg(P) {
     gl.uniform1f(u.uTime, R3.time);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
     if (n) { const lp = _LP, lc = _LC; for (let i = 0; i < n; i++) { const L = R3.lights[i]; lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([L.c[0], L.c[1], L.c[2]], i * 3); } gl.uniform4fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc); }
-    const s = R3.spot;
-    if (s) { gl.uniform4f(u.uSpotP, s.x, s.y, s.z, s.r); gl.uniform4f(u.uSpotD, s.dx, s.dy, s.dz, s.cos); gl.uniform3fv(u.uSpotC, s.c); } else gl.uniform4f(u.uSpotP, 0, 0, 0, 0);
+    const S = R3.spots || [], ns = Math.min(4, S.length); gl.uniform1i(u.uNS, ns);
+    if (ns) { for (let i = 0; i < ns; i++) { const s = S[i]; _SP.set([s.x, s.y, s.z, s.r], i * 4); _SD.set([s.dx, s.dy, s.dz, s.cos], i * 4); _SC.set([s.c[0], s.c[1], s.c[2]], i * 3); } gl.uniform4fv(u.uSpotP, _SP); gl.uniform4fv(u.uSpotD, _SD); gl.uniform3fv(u.uSpotC, _SC); }
     gl.uniformMatrix4fv(u.uModel, false, R3.ident);
     gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2); gl.uniform1i(u.uDetA, 5); gl.uniform1i(u.uDetN, 6); gl.uniform3fv(u.uDetP, DET.p);
     gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0); gl.uniform1f(u.uAO, R3.ao || 0);

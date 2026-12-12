@@ -1414,8 +1414,7 @@ function vehiclesAfter(dt) {
     skidUpdate(v);
     if (v.dead && !v.wreck) {
       v.fireT -= dt;
-      if (Math.random() < 0.6) addPart('fire', v.x + rr(-8, 8), v.y + rr(-6, 6), rr(-12, 12), rr(-12, 12), rr(0.25, 0.5), rr(5, 9));
-      if (Math.random() < 0.3) smoke(v.x, v.y, true, true);
+      carBurn(v, dt);   // 6s-fire.js
       if (v.fireT <= 0) explode(v);
     } else if (v.upside && !v.wreck) {
       // on its roof: smokes for a while, then catches fire
@@ -1424,7 +1423,7 @@ function vehiclesAfter(dt) {
     } else if (!v.wreck && v.hp < v.maxHp * 0.35) {
       v.smokeT -= dt;
       if (v.smokeT <= 0) { v.smokeT = 0.12; smoke(v.x + Math.cos(v.a) * v.d.L * 0.35, v.y + Math.sin(v.a) * v.d.L * 0.35, v.hp < v.maxHp * 0.2, false); }
-    } else if (v.wreck && v.type !== 'moto' && Math.random() < 0.04) smoke(v.x, v.y, true, false);
+    } else if (v.wreck && v.type !== 'moto') wreckBurn(v, dt);   // burns for a while, then smoulders
     // a smashed nose steams from under the bonnet
     if (v.dmgZ && v.dmgZ[0] > 0.55 && !v.dead && Math.random() < dt * 6 && inView(v.x, v.y, 60)) { const ca = Math.cos(v.a), sa = Math.sin(v.a); addPart('smoke', v.x + ca * v.d.L * 0.38 + rr(-3, 3), v.y + sa * v.d.L * 0.38 + rr(-3, 3), v.vx * 0.5 + rr(-8, 8), v.vy * 0.5 + rr(-8, 8), rr(0.7, 1.2), rr(3, 5), { g: 215, grow: 10, h: 8, vh: 14 }); }
     // tuned cars driven by the AI near the camera pop and bang too
@@ -1742,7 +1741,7 @@ function paintUpdate() {
 function doPaint(v) {
   if (G.stars === 0 && v.hp >= v.maxHp - 1 && !v.dead) { toast('Xe còn ngon, chưa cần sơn'); return; }
   if (G.money < 40000) { toast('Cần 40.000₫ để sơn xe'); return; }
-  G.money -= 40000; v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.flip = null; v.upside = false;
+  G.money -= 40000; v.hp = v.maxHp; v.dead = false; v.wreck = false; v.fireT = 0; v.burnT = 0; v.flip = null; v.upside = false;
   repaint(v, pick(v.type === 'moto' ? MOTO_COLORS : CAR_COLORS.concat(['#f4a300', '#0e9f6e', '#7c3aed'])));
   const had = G.stars > 0; setStars(0);
   fadeFlash(); sfxSpray();

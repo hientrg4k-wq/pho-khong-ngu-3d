@@ -16,7 +16,7 @@ const DIST = path.join(ROOT, 'dist');
 
 // Order matters: the files share one global scope, and code that runs at load time
 // (constants, models, the city) needs what the earlier files define.
-const ORDER = ['1-core.js', '1a-gialam.js', '1a-towns.js', '1b-land.js', '1c-east.js', '2-game.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '6c-gangs.js', '6d-cars.js', '6e-zombies.js', '6f-hq.js', '6g-saves.js', '6h-info.js', '6i-brawl.js', '6j-turf.js', '6k-ride.js', '6l-horde.js', '6m-doors.js', '6n-bikers.js', '6o-wanted.js', '6p-cover.js', '6q-shops.js', '6r-seasons.js', '4-ui.js'];
+const ORDER = ['1-core.js', '1a-gialam.js', '1a-towns.js', '1b-land.js', '1c-east.js', '2-game.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '6c-gangs.js', '6d-cars.js', '6e-zombies.js', '6f-hq.js', '6g-saves.js', '6h-info.js', '6i-brawl.js', '6j-turf.js', '6k-ride.js', '6l-horde.js', '6m-doors.js', '6n-bikers.js', '6o-wanted.js', '6p-cover.js', '6q-shops.js', '6r-seasons.js', '6s-fire.js', '6t-lamps.js', '4-ui.js'];
 
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const parts = ORDER.map(f => ({ f, text: read(f) }));
