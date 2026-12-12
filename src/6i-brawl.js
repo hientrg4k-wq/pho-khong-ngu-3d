@@ -62,7 +62,9 @@ function brawlLots() {
 // the way into the arena to a lot: the road, the gate, inside, round the ring
 function lotRoute(L, k) {
   const g = ARENA.gates[L.gate];
-  return { T: { x: L.x + (k % 3 - 1) * 34, y: L.y + (Math.floor(k / 3) % 2 ? 1 : -1) * 22 * (L.gate ? -1 : 1), near: 24 },
+  // the spots: rows of three, 50 apart, the second row further into the corner (vans need the room)
+  const q = ARENA.corners[L.corner] || { sx: 1, sy: L.gate ? -1 : 1 };
+  return { T: { x: L.x + q.sx * ((k % 3) * 50 - 50), y: L.y + q.sy * (Math.floor(k / 3) % 2) * 46, near: 24 },
     via: [{ x: g.out.x, y: g.out.y, near: 60 }, { x: g.inn.x, y: g.inn.y, near: 30 }, ...L.via.map(p => ({ x: p.x, y: p.y, near: 30 }))] };
 }
 function startBrawl() {
@@ -191,7 +193,8 @@ function callTroops(again) {
 // fourth corner, each vehicle its own spot (they are big)
 function troopRoute(k) {
   const L = ARENA.troopLot, g = ARENA.gates[L.gate];
-  return { T: { x: L.x - (k % 3) * 52, y: L.y - (Math.floor(k / 3) % 3) * 44, near: 30 },
+  const q = ARENA.corners[L.corner];
+  return { T: { x: q.x + q.sx * (70 + (k % 3) * 95), y: q.y + q.sy * (70 + (Math.floor(k / 3) % 3) * 75), near: 30 },
     via: [{ x: g.out.x, y: g.out.y, near: 60 }, { x: g.inn.x, y: g.inn.y, near: 34 }, ...L.via.map(q => ({ x: q.x, y: q.y, near: 34 }))] };
 }
 function unloadTroops(v) {
@@ -481,7 +484,9 @@ function brawlCarsUpdate(dt) {
     if (!(v.bestD < dL + 50)) { v.bestD = dL; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
     // stuck far away and nobody watching: on to the dirt road
     if (v.ai && v.slowT > 7 && dL > 700 && !inView(v.x, v.y, 60) && !v.hopped) { v.hopped = arenaHop(v, v.lot.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) { const r = lotRoute(v.lot, 0); v.ai.via = r.via; } }
-    if (!v.ai || v.ai.arrived || (dL < 400 && v.slowT > 3) || v.slowT > 15 || v.callT > 160) unloadGang(v);
+    // (not in a gateway, where a car let out would block the ones behind it for the other corner)
+    const inGate = ARENA.gates.some(g0 => dist(v.x, v.y, g0.inn.x, g0.inn.y) < 130);
+    if (!v.ai || v.ai.arrived || (!inGate && ((dL < 200 && v.slowT > 3) || (dL < 400 && v.slowT > 8))) || v.slowT > 15 || v.callT > 160) unloadGang(v);
   }
   for (const v of BRAWL.cars) {
     if (v.toArena) continue;
@@ -646,7 +651,7 @@ function brawlUpdate(dt) {
       if (!(v.bestD < dA + 60)) { v.bestD = dA; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
       if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 800) { v.hopped = arenaHop(v, TL.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) v.ai.via = troopRoute(0).via; }
       // at the corner, jammed close to it, or jammed for long in plain view: everyone out and on foot
-      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 90 || (v.slowT > 5 && dA < 400) || (v.slowT > 7 && inArena(v.x, v.y)) || v.slowT > 20) unloadTroops(v);
+      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 90 || (v.ai && v.ai.T && dist(v.x, v.y, v.ai.T.x, v.ai.T.y) < 50) || (v.slowT > 8 && dA < 260) || (v.slowT > 12 && inArena(v.x, v.y)) || v.slowT > 20) unloadTroops(v);
     }
   }
   // over: every gang member down, gone or driven off

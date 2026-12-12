@@ -47,7 +47,9 @@ const { openGame, checker } = require('./lib');
     for (let k = 0; k < 20 && inA() < 40; k++) step(60);
     res.drive.inArena = inA();
     let cover = 0, crouch = 0; const tac = { modes: new Set(), charge: 0, flankDone: 0, tacState: 0 };
-    for (let k = 0; k < 15; k++) { step(60);
+    // (the gangs start from their own corners of the big square: the fight takes a little while to close)
+    const hurtN = () => { let h = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.hp < e.max || e.state === 'down') h++; return h; };
+    for (let k = 0; k < 15 || (k < 50 && !(hurtN() > 20 && tac.flankDone > 0 && tac.charge > 0 && cover >= 6)); k++) { step(60);
       for (const c of BRAWL.crews) { if (c.tac) { tac.modes.add(c.tac.mode); if (c.tac.charge) tac.charge++; } for (const e of c.members) { if (e.flankDone) tac.flankDone++; if (e.state === 'tac') tac.tacState++; } } let n = 0, cr = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.cv && e.cv.phase !== 'go') { n++; if (e.cv.phase === 'hide') cr++; } cover = Math.max(cover, n); crouch = Math.max(crouch, cr); }
     res.cover = { most: cover, hiding: crouch };
     const roles = {}; for (const c of BRAWL.crews) for (const e of c.members) roles[e.role] = (roles[e.role] || 0) + 1;

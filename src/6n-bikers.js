@@ -55,14 +55,14 @@ let LAND_NODES_BK = null;   // the mainland junctions (filled on first use)
 const landNodesBk = () => LAND_NODES_BK || (LAND_NODES_BK = nodes.filter(n => n.x < -SHORE && n.nb.length));
 
 // a spot on a road lane (city, east side or the mainland and its towns) with room for the column behind it
-function bikerSpot(cx, cy, r0, r1, allowView) {
+function bikerSpot(cx, cy, r0, r1, allowView, land) {
   for (let tries = 0; tries < 80; tries++) {
     const e = edges[Math.floor(Math.random() * edges.length)];
     if (e.noTraffic || e.bridge) continue;
     const fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a], L = dist(A.x, A.y, B.x, B.y);
     if (L < 220) continue;
     // round the camera out in Gia Lâm: on its roads (their turf), not across the river
-    if (cx < -SHORE && tries < 60 && (A.x > -SHORE || B.x > -SHORE)) continue;
+    if (cx < -SHORE && (tries < 60 || land) && (A.x > -SHORE || B.x > -SHORE)) continue;
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
@@ -111,8 +111,8 @@ function bikerMount(e, v) {
   bikerLooks(v);
 }
 // a pack of n bikes (3–5) in a staggered column on a lane near (cx, cy), out of sight unless allowView
-function spawnPack(cx, cy, r0, r1, allowView, n) {
-  const s = bikerSpot(cx, cy, r0 === undefined ? 700 : r0, r1 || 1400, allowView); if (!s) return null;
+function spawnPack(cx, cy, r0, r1, allowView, n, land) {
+  const s = bikerSpot(cx, cy, r0 === undefined ? 700 : r0, r1 || 1400, allowView, land); if (!s) return null;
   n = n || 3 + Math.floor(Math.random() * 3);
   const p = { id: ++BIKERS.n, bikes: [], mode: 'cruise', modeT: 0, harassCD: rr(6, 16), copCD: 0, copScan: 0, sayT: rr(2, 4), throwT: rr(2, 4), dest: { x: s.x, y: s.y, near: 90 }, crew: null };
   for (let k = 0; k < n; k++) {
@@ -972,9 +972,23 @@ function bkBrawlTick(dt) {
   BKB.t -= dt; if (BKB.t > 0) return;
   BKB.t = rr(8, 14);
   if (BKB.packs.length >= BKB.max()) return;
-  const p = spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false); if (!p) return;
+  // on the roads by the dirt roads (a short ride to the yard), else anywhere round it on this side
+  // of the river (from across it the way in is long, through the north gate)
+  const R0 = Math.random() < 0.5 ? [ARENA.roadS.x, CAUSE[1]] : [ARENA.roadN.x, AVE_Y];
+  let p = null;
+  for (let k = 0; k < 4 && !p; k++) {
+    p = spawnPack(R0[0], R0[1], 250, 1000, false, 0, true) || spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false, 0, true);
+    // (no further than 2000 from the camera: a pack further off is cleared away at once)
+    if (p && dist(p.bikes[0].x, p.bikes[0].y, cam.x, cam.y) > 2000) { bkDropPack(p); p = null; }
+  }
+  if (!p) { BKB.t = 1; return; }   // no spot this time (all in view or taken): soon again
   p.brawlTaunt = true; p.crew.brawlTaunt = true; p.mode = 'btaunt'; p.ringK = undefined; p.ringDir = Math.random() < 0.5 ? 1 : -1; p.revT = rr(1, 3);
   BKB.packs.push(p); BKB.n++;
+}
+function bkDropPack(p) {
+  for (const v of p.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
+  const c = p.crew; if (c) { for (const e of c.members) e.gone = true; const i = GANG.crews.indexOf(c); if (i >= 0) GANG.crews.splice(i, 1); }
+  const i = BIKERS.packs.indexOf(p); if (i >= 0) BIKERS.packs.splice(i, 1);
 }
 function bkTauntPack(p, dt, L, riding) {
   const crew = p.crew;
@@ -1028,7 +1042,8 @@ function bkTauntPack(p, dt, L, riding) {
     if (e.fireCD > 0) continue;
     e.fireCD = rr(0.6, 1.2);
     let t = null, td = 250;
-    const look = list => { for (const g of list) { if (g.state === 'down' || g.gone || g.inCar) continue; const d = dist(g.x, g.y, v.x, v.y); if (d < td) { td = d; t = g; } } };
+    // (at the war in the yard: not at a van of fresh men still on the road)
+    const look = list => { for (const g of list) { if (g.state === 'down' || g.gone || g.inCar || !inArena(g.x, g.y, 120)) continue; const d = dist(g.x, g.y, v.x, v.y); if (d < td) { td = d; t = g; } } };
     for (const c of BRAWL.crews) look(c.members);
     look(brawlTroops());
     if (!t || !hasLOS(v.x, v.y, t.x, t.y)) continue;
@@ -1041,7 +1056,7 @@ function bkTauntPack(p, dt, L, riding) {
 function bkHitHook(e, by) {
   if (!BRAWL.on || by === P) return;
   const ec = e.crew, bc = by.crew;
-  if (ec && ec.brawlTaunt) { if (bc !== ec && !e.bkRev && by.state !== 'down') { e.bkRev = by; e.thinkT = 0; } }
+  if (ec && ec.brawlTaunt) { if (bc !== ec && !e.bkRev && by.state !== 'down' && inArena(by.x, by.y, 350)) { e.bkRev = by; e.thinkT = 0; } }
   else if (bc && bc.brawlTaunt) { e.bkAnnoy = by; e.bkAnnoyT = G.t + 25; e.thinkT = 0; }
 }
 // a war NPC hit by a Trẻ Trâu: that rider is a target too, for a while

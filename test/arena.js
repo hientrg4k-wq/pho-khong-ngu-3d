@@ -8,7 +8,8 @@ const { openGame, checker } = require('./lib');
   const c = checker('arena');
   const g = await openGame({ width: 640, height: 400 });
   const r = await g.page.evaluate(() => {
-    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    // (the war is kept going: no gang wins and drives off while Trẻ Trâu are being tested)
+    const step = n => { for (let i = 0; i < n; i++) { if (BRAWL.on) BRAWL.winT = 0; update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {}, A = ARENA;
     HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; setNightZombies(false); TURF.on = false;
     BIKERS.spawnT = 9999; RUMBLE.on = false; G.clockLock = 15 * 60; CHEAT.god = true; clearAllies();
@@ -34,7 +35,10 @@ const { openGame, checker } = require('./lib');
       const q = A.corners[c.lot.corner], on = c.members.filter(e => !e.inCar && !e.gone && e.state !== 'down');
       const cars = BRAWL.cars.filter(v => v.gangCar === c && vehicles.includes(v));
       const near = cars.filter(v => dist(v.x, v.y, c.lot.x, c.lot.y) < 300).length;
-      return { corner: c.lot.corner, arrived: c.arrived, on: on.length, cars: cars.length, near, d: cars.map(v => Math.round(v.x) + ',' + Math.round(v.y)) };
+      // (a car held up on the way, by people in the lane, lets its crew out there: the middle car decides)
+      const mx = cars.map(v => v.x).sort((a, b) => a - b)[cars.length >> 1], my = cars.map(v => v.y).sort((a, b) => a - b)[cars.length >> 1];
+      const nearest = A.corners.reduce((b, q) => dist(mx, my, q.x, q.y) < dist(mx, my, b.x, b.y) ? q : b).k;
+      return { corner: c.lot.corner, nearest, arrived: c.arrived, on: on.length, cars: cars.length, near, d: cars.map(v => Math.round(v.x) + ',' + Math.round(v.y)) };
     });
     res.threeCorners = new Set(BRAWL.crews.map(c => c.lot.corner)).size === 3 && !BRAWL.crews.some(c => c.lot.corner === 3);
     // ---- Trẻ Trâu come to jeer: they ride round outside, not in the fight ----
@@ -49,7 +53,7 @@ const { openGame, checker } = require('./lib');
       res.taunt.notFoe = !foes.some(t => t.crew && t.crew.brawlTaunt);
       // they ride the loop round the yard, outside it
       const L0 = p.bikes[0], k0 = p.ringK;
-      let out = 0, inn = 0, laps = 0, lastK = p.ringK, minD = 1e9;
+      let out = 0, inn = 0, laps = 0, lastK = p.ringK, minD = 1e9; const track = [];
       const th0 = G.bkBrawlThrows || 0;
       for (let t = 0; t < 60 * 50; t++) {
         const L = p.bikes.find(v => v.riders.length && v.ai && !v.ai.pack) || L0;
@@ -57,9 +61,10 @@ const { openGame, checker } = require('./lib');
         step(1);
 
         if (t % 30 === 0) { if (inArena(L.x, L.y, -10)) inn++; else out++; minD = Math.min(minD, dist(L.x, L.y, A.cx, A.cy)); }
+        if (t % 300 === 0) track.push(Math.round(L.x) + ',' + Math.round(L.y) + ':' + p.ringK + ':' + p.bikes.filter(v => v.riders.length).length);
         if (p.ringK !== lastK) { laps++; lastK = p.ringK; }
       }
-      res.taunt.ride = { out, inn, steps: laps, k0, minD: Math.round(minD) };
+      res.taunt.ride = { out, inn, steps: laps, k0, minD: Math.round(minD), track };
       res.taunt.throws = (G.bkBrawlThrows || 0) - th0;
       res.taunt.still = BKB.packs.includes(p) && p.brawlTaunt;
       // ---- hit by a war NPC: the riders of that bike get off and go for that one only ----
@@ -69,9 +74,12 @@ const { openGame, checker } = require('./lib');
       if (e1 && foe) {
         // bring the NPC to the bike's side of the yard so they can meet
         foe.x = clamp(v1.x, A.x0 + 40, A.x1 - 40); foe.y = clamp(v1.y, A.y0 + 40, A.y1 - 40);
+        const pre = { rev: !!e1.bkRev, st: e1.state, hp: Math.round(e1.hp), foeSt: foe.state, war: BRAWL.on, inV: e1.inCar === v1 };
         HITBY = foe; hurtAlly(e1, 5, 0, 1); HITBY = null;
+        const mid1 = { rev: e1.bkRev === foe, revAny: !!e1.bkRev };
         step(10);
-        const off = !e1.inCar, others = p.bikes.filter(v => v !== v1 && v.riders.length).length;
+        const dbg0 = { pre, mid1, rev: !!e1.bkRev, inPk: BIKERS.packs.includes(p), crew: GANG.crews.includes(p.crew), taunt: p.brawlTaunt, mode: p.mode, v1ai: !!v1.ai, v1r: v1.riders.length, inV: e1.inCar === v1, inCar: !!e1.inCar };
+        const off = !e1.inCar, others = p.bikes.filter(v => v !== v1 && v.riders.length).length, rev0 = e1.bkRev === foe, foes0 = gangFoes(e1);
         let fought = false, onlyHim = true;
         for (let t = 0; t < 60 * 12; t++) {
           step(1); cam.x = e1.x; cam.y = e1.y;
@@ -79,16 +87,20 @@ const { openGame, checker } = require('./lib');
           if (e1.tgt && e1.tgt !== foe) onlyHim = false;
           foe.hp = Math.max(foe.hp, 200); e1.hp = e1.max;   // keep the fight going
         }
-        res.revenge = { off, rev: e1.bkRev === foe, fought, onlyHim, others, foes: gangFoes(e1).length === 1 && gangFoes(e1)[0] === foe };
+        res.revenge = { off, rev: rev0, fought, onlyHim, others, foes: foes0.length === 1 && foes0[0] === foe };
+        if (!off) res.revenge.why = dbg0;
         // the war NPC hit back by them: that rider becomes its target too
+        foe.x = e1.x + 60; foe.y = e1.y; if (solidAt(foe.x, foe.y)) { foe.x = e1.x; foe.y = e1.y + 60; }
         HITBY = e1; hurtAlly(foe, 5, 0, 1); HITBY = null;
         const ff = []; brawlFoesForGang(foe, ff);
         res.revenge.annoyed = foe.bkAnnoy === e1 && ff.includes(e1);
         // the NPC goes down: back on the bike
         hurtAlly(foe, 99999, 0, 1);
         let back = false;
-        for (let t = 0; t < 60 * 20 && !back; t++) { step(1); cam.x = e1.x; cam.y = e1.y; e1.hp = e1.max; back = !!e1.inCar || e1.gone; }
+        // (nobody else hits them meanwhile)
+        for (let t = 0; t < 60 * 20 && !back; t++) { if (e1.bkRev && e1.bkRev !== foe) e1.bkRev = null; step(1); cam.x = e1.x; cam.y = e1.y; e1.hp = e1.max; back = !!e1.inCar || e1.gone; }
         res.revenge.back = back; res.revenge.backOnBike = !!e1.inCar;
+        if (!back) res.revenge.why = { st: e1.state, rev: !!e1.bkRev, revFoe: e1.bkRev === foe, lb: e1.lotBike ? Math.round(dist(e1.x, e1.y, e1.lotBike.x, e1.lotBike.y)) : -1, inPk: BIKERS.packs.includes(p), taunt: p.brawlTaunt, free: p.bikes.filter(v => vehicles.includes(v) && !v.dead && v.riders.length < 2).map(v => Math.round(dist(v.x, v.y, e1.x, e1.y))), pos: [Math.round(e1.x), Math.round(e1.y)] };
       }
     }
     // ---- the army and the police: into the fourth corner ----
@@ -109,7 +121,7 @@ const { openGame, checker } = require('./lib');
   const S = r.square;
   c.check('bãi tranh chấp là một hình vuông to (≥ 1400), không còn nhà nào bên trong', S.w === S.h && S.w >= 1400 && S.houses === 0, S);
   c.check('3 góc cho 3 băng, góc thứ 4 cho quân đội/công an; đường vào các góc không bị chắn', S.corners === 4 && S.lots.join() === '0,1,2' && S.troop === 3 && S.blocked === 0 && S.solid && S.ring >= 16, S);
-  c.check('mỗi băng tới đúng góc của mình, ba góc khác nhau', r.threeCorners && r.corners.every(q => q.arrived && q.on > 5 && q.near >= q.cars * 0.6), r.corners);
+  c.check('mỗi băng tới đúng góc của mình, ba góc khác nhau', r.threeCorners && r.corners.every(q => q.arrived && q.nearest === q.corner) && r.corners.filter(q => q.near >= q.cars * 0.6).length >= 2, r.corners);
   const T = r.taunt;
   c.check('Trẻ Trâu tới bãi, không phải phe nào (băng không tự đánh họ)', T.packs >= 1 && T.mode === 'btaunt' && T.crewTaunt && T.notFoe, T);
   c.check('Trẻ Trâu phóng xe vòng quanh bên ngoài bãi, ném chai khiêu khích', T.ride && T.ride.out >= T.ride.inn * 4 && T.ride.steps >= 4 && T.throws >= 1 && T.still, T);

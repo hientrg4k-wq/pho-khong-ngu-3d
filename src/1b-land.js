@@ -204,7 +204,7 @@ ARENA.corners = [[ARENA.x1, ARENA.y0, -1, 1], [ARENA.x0, ARENA.y0, 1, 1], [ARENA
   .map(([x, y, sx, sy], k) => ({ k, x, y, sx, sy, name: ['ĐÔNG BẮC', 'TÂY BẮC', 'TÂY NAM', 'ĐÔNG NAM'][k] }));
 // the lots where the gangs' cars park, one in each of three corners (in from gate N or S, along the edge lanes)
 ARENA.lots = [
-  { x: -930, y: 2990, gate: 0, corner: 0, via: [{ x: -950, y: 2930 }] },
+  { x: -870, y: 3060, gate: 0, corner: 0, via: [{ x: -950, y: 2930 }, { x: -900, y: 2990 }] },   // (off the lane west from the gate)
   { x: -2050, y: 2990, gate: 0, corner: 1, via: [{ x: -950, y: 2925 }, { x: -1350, y: 2920 }, { x: -1750, y: 2920 }, { x: -1960, y: 2935 }] },
   { x: -2050, y: 4130, gate: 1, corner: 2, via: [{ x: -1400, y: 4195 }, { x: -1700, y: 4200 }, { x: -1960, y: 4185 }] },
 ];
