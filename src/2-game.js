@@ -137,6 +137,8 @@ function walkerVel(o) {
     o._wx = o.x; o._wy = o.y; o._wt = G.t;
   }
 }
+// two bikes of one Quái Xế pack riding side by side (staggered, not in each other's line) do not hold each other up
+const packMate = (v, o) => !!v.biker && o.biker === v.biker && o.speed > 35 && Math.cos(o.a - v.a) > 0.6 && Math.abs(-(o.x - v.x) * Math.sin(v.a) + (o.y - v.y) * Math.cos(v.a)) > 10;
 function obstacleAhead(v, range) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
   let best = 1e9, who = null, ov = null;
@@ -196,7 +198,7 @@ function pathAhead(v, pts, k0, range) {
   _pa.gap = 1e9; _pa.v = null;
   const np = pts.length >> 1; if (np < 2) return _pa;
   const near = [];
-  for (let q = 0; q < vehicles.length; q++) { const o = vehicles[q]; if (o !== v && !o.ghost && dist2(o.x, o.y, v.x, v.y) < (range + 60) * (range + 60)) near.push(o); }
+  for (let q = 0; q < vehicles.length; q++) { const o = vehicles[q]; if (o !== v && !o.ghost && !packMate(v, o) && dist2(o.x, o.y, v.x, v.y) < (range + 60) * (range + 60)) near.push(o); }
   if (!near.length) return _pa;
   let k = Math.min(k0, np - 2), px = v.x, py = v.y, s = 0, guard = 0;
   // start from the point on the path level with the car
@@ -448,7 +450,7 @@ function proHard(x, y, m) {
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; if (dist2(x, y, o.x, o.y) < (o.r + m) ** 2) return true; }
   return false;
 }
-function proDriver(v) { return !!(v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined); }
+function proDriver(v) { return !!(v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined || v.biker); }
 function proNarrow(x, y) { return x < -SHORE ? (townIn(x, y, 30) ? 2 : 1) : 0; }   // 2: town street, 1: mainland road
 const PRO = { gt: 0.78, w: 30, r: 24, br: 0.8 };
 function proCornerCap(v, pts, k0, want) {
@@ -481,15 +483,24 @@ function avoidSteer(v, ai, target, dt, pro) {
   let carCap = 1e9;
   // held up for good by a car that has stopped (parked, wrecked, a column at the gate): squeeze past
   // slowly on the side with room, backing up first when nose to tail; still stuck: back right off
-  const blocked = (ob.v && ob.v !== target && ob.gap < 30 && ob.v.speed < 10) || (ai.pV && ai.pGap < 30 && ai.pV.speed < 10 && ai.pV !== target);
+  const blocked = !(ai.turnT > G.t) && ((ob.v && ob.v !== target && ob.gap < 30 && ob.v.speed < 10) || (ai.pV && ai.pGap < 30 && ai.pV.speed < 10 && ai.pV !== target));
   if (blocked && Math.abs(vf) < 15) ai.cblkT = (ai.cblkT || 0) + dt; else ai.cblkT = Math.max(0, (ai.cblkT || 0) - dt * 0.5);
-  if (ai.cblkT > 1.5 && !(ai.sqT > 0)) {
+  if (blocked && ai.cblkT > 1.5 && !(ai.sqT > 0)) {
     const o = ob.v || ai.pV, lat = -(o.x - v.x) * sa + (o.y - v.y) * ca;
     const freeL = !solidAt(v.x + sa * 34 + ca * 40, v.y - ca * 34 + sa * 40) && laneFree(v, -32, 90), freeR = !solidAt(v.x - sa * 34 + ca * 40, v.y + ca * 34 + sa * 40) && laneFree(v, 32, 90);
     ai.sqSide = freeR && (!freeL || lat < 0) ? 1 : freeL ? -1 : (lat > 0 ? -1 : 1);
     ai.sqT = 2.4; ai.sqN = (ai.sqN || 0) + 1;
-    if ((ob.gap < 16 || ai.pGap < 16) && !(ai.revT > 0)) { ai.revT = 0.6; ai.revDir = 0; }
-    if (ai.sqN > 2) { ai.revT = 1.0; ai.revDir = -ai.sqSide; ai.sqN = 0; ai.cblkT = 0; }
+    if (pro) {
+      // expert: too close to steer round it: back up turning the nose towards the side with room, just as
+      // far as needed to clear it (the angle that gets the car past it in the room in front)
+      const g = Math.max(4, Math.min(ob.v ? ob.gap : 1e9, ai.pV ? ai.pGap : 1e9)), e = (v.d.W + o.d.W) / 2 + 10 - lat * ai.sqSide;
+      const ang = clamp(Math.atan2(Math.max(0, e), g + o.d.L * 0.5), 0.15, 0.75);
+      if (g < 34 && !(ai.revT > 0)) { ai.revT = 1.6; ai.revDir = ai.sqSide; ai.revA = v.a; ai.revAng = ang; }
+      if (ai.sqN > 2) { ai.sqN = 0; ai.cblkT = 0; ai.sqFail = (ai.sqFail || 0) + 1; ai.revT = 1.2; ai.revDir = -ai.sqSide; ai.revA = v.a; ai.revAng = 0.6; }
+    } else {
+      if ((ob.gap < 16 || ai.pGap < 16) && !(ai.revT > 0)) { ai.revT = 0.6; ai.revDir = 0; }
+      if (ai.sqN > 2) { ai.revT = 1.0; ai.revDir = -ai.sqSide; ai.sqN = 0; ai.cblkT = 0; }
+    }
   }
   if (!blocked && ai.cblkT === 0) ai.sqN = 0;
   if (ai.sqT > 0) { ai.sqT -= dt; push += ai.sqSide * 0.9; }
@@ -506,7 +517,7 @@ function avoidSteer(v, ai, target, dt, pro) {
     const need = v.d.W / 2 + Math.abs(rs) * o.d.L / 2 + Math.abs(rc) * o.d.W / 2 + 13, look = Math.min(range * 1.5, ob.gap + 160);
     // a side with room: no car there (never the side it is signalling to: it may turn across), no
     // house, post or tree, and not into a column that has stopped at the goal
-    const sideOk = s => o.blink !== s && !(ai.noPass && o.speed < 40) && laneFree(v, s * 32, look) && !proHard(v.x - sa * s * 30 + ca * 50, v.y + ca * s * 30 + sa * 50, 8) && !proHard(v.x - sa * s * (need - lat * s) + ca * Math.min(130, ob.gap + 30), v.y + ca * s * (need - lat * s) + sa * Math.min(130, ob.gap + 30), v.d.W / 2 + 4);
+    const sideOk = s => o.blink !== s && !(ai.noPass && o.speed < 40 && o !== P.car) && laneFree(v, s * 32, look) && !proHard(v.x - sa * s * 30 + ca * 50, v.y + ca * s * 30 + sa * 50, 8) && !proHard(v.x - sa * s * (need - lat * s) + ca * Math.min(130, ob.gap + 30), v.y + ca * s * (need - lat * s) + sa * Math.min(130, ob.gap + 30), v.d.W / 2 + 4);
     const close = 1 - Math.max(0, ob.gap) / range;
     const swerve = (side, fast) => {
       const e = need + lat * side, short = clamp(e / need, 0, 1);   // sideways room still missing (< 0: more than enough)
@@ -515,6 +526,8 @@ function avoidSteer(v, ai, target, dt, pro) {
       v.steer *= 1 - hold;
       push += side * (clamp(e / 12, -0.3, 1) * (0.45 + 0.9 * close) + (short > 0 ? 0.15 : 0)); ai.passing = o;
       carCap = short < 0.12 ? 1e9 : stop + fast * (1 - short) * Math.min(1, Math.max(0, ob.gap) / 50);
+      // round a car standing still close in front: creep, the nose has to swing out first
+      if (o.speed < 10 && short > 0.12) carCap = Math.min(carCap, 30 + Math.max(0, ob.gap - 8) * 1.4);
     };
     if (Math.abs(rc) < 0.55 && o.speed > 25) {
       // crossing our road: carry on if we get past before it gets into our way or it is gone before
@@ -598,9 +611,14 @@ function aiChase(v, dt, T) {
     }
     if (ai.pathT <= 0 || !ai.cpts) {
       ai.pathT = 0.7 + Math.random() * 0.3; ai.planT = G.t; ai.planX = px; ai.planY = py;
-      const s = nearestNodeClear(v.x, v.y), g = nearestNodeClear(px, py);
-      const path = (pro ? astar(s, g, undefined, CELL * 0.8, Math.cos(v.a), Math.sin(v.a)) : astar(s, g)) || [s];
-      if (path.length >= 2) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - v.x) * (B.x - A.x) + (A.y - v.y) * (B.y - A.y) < 0 && hasLOS(v.x, v.y, B.x, B.y)) path.shift(); }
+      // a jammed road ahead (proReroute): start back at the junction behind, and keep off the jammed one for a while
+      const jam = pro && ai.ban && G.t < ai.banT, back = jam && ai.jamFrom >= 0 && G.t < ai.jamFromT && dist(v.x, v.y, nodes[ai.jamFrom].x, nodes[ai.jamFrom].y) > 70;
+      if (jam && !back) ai.jamFrom = -1;
+      const s = back ? ai.jamFrom : nearestNodeClear(v.x, v.y), g = nearestNodeClear(px, py);
+      const path = (pro ? (jam && astar(s, g, ai.ban, CELL * 0.8, Math.cos(v.a), Math.sin(v.a))) || astar(s, g, undefined, CELL * 0.8, Math.cos(v.a), Math.sin(v.a)) : astar(s, g)) || [s];
+      // the first junction already behind (the car is past it, on the road to the next one): skip it
+      if (path.length >= 2 && !back) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - v.x) * (B.x - A.x) + (A.y - v.y) * (B.y - A.y) < 0 && (hasLOS(v.x, v.y, B.x, B.y) || (pro && distToSeg(v.x, v.y, A.x, A.y, B.x, B.y) < 45))) path.shift(); }
+      ai.cnodes = path;
       const c = [v.x, v.y]; for (const id of path) c.push(nodes[id].x, nodes[id].y); c.push(px, py);
       keepRight(c, 14);
       ai.cpts = c; ai.k = 0;
@@ -609,7 +627,15 @@ function aiChase(v, dt, T) {
     const nar = pro ? proNarrow(v.x, v.y) : 0;
     const tg = pursue(v, ai.cpts, pro ? Math.min(nar ? 90 : 170, (nar ? 30 : 40) + Math.abs(vf) * (nar ? 0.2 : 0.3)) : 50 + Math.abs(vf) * 0.25); tx = tg.x; ty = tg.y;
   }
-  if (ai.revT > 0) { ai.revT -= dt; v.throttle = reverseSafe(v) ? -0.85 : v.vf < -5 ? 0.6 : 0; v.steer = -ai.revDir; v.hb = false; return; }
+  if (ai.revT > 0) {
+    ai.revT -= dt;
+    // expert: never backs into a wall, a post or a tree either; stops once the nose points far enough to get by
+    const ok = reverseSafe(v) && !(pro && proHard(v.x - Math.cos(v.a) * (v.d.L / 2 + 10), v.y - Math.sin(v.a) * (v.d.L / 2 + 10), v.d.W / 2 + 2));
+    if (pro && ai.revAng && Math.abs(wrapAng(v.a - ai.revA)) > ai.revAng) { ai.revT = 0; ai.revAng = 0; }
+    if (pro && !ok && Math.abs(v.vf) < 8) ai.revT = Math.min(ai.revT, 0.05);   // no room behind: give up backing
+    v.throttle = ok ? -0.85 : v.vf < -5 ? 0.6 : 0; v.steer = -ai.revDir; v.hb = false; ai.revN = (ai.revN || 0) + dt; return;
+  }
+  if (pro && !(ai.revT > 0)) ai.revAng = 0;
   const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a), ad = Math.abs(diff);
   if (pro) { aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0); return; }
   if (v.throttle > 0.3 && Math.abs(vf) < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
@@ -655,18 +681,80 @@ function proJunction(v, ai) {
   }
   return cap;
 }
+// is the road ahead stood full of cars across its whole width? 0: no, 1: yes (traffic), 2: yes, and
+// only parked or wrecked cars (nobody is going to move them)
+// the stretch of road the car is on along its plan: [the junction behind, the junction ahead] (node ids), or null
+function jamEdge(v, ai) {
+  const c = ai.cnodes; if (!c || !c.length) return null;
+  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  let bi = -1;
+  for (let i = 0; i < c.length; i++) { const n = nodes[c[i]]; if ((n.x - v.x) * ca + (n.y - v.y) * sa > 10) { bi = i; break; } }
+  if (bi < 0) return null;
+  const B = c[bi];
+  let A = bi > 0 ? c[bi - 1] : -1;
+  if (A < 0 || (nodes[A].x - v.x) * ca + (nodes[A].y - v.y) * sa > 0) {
+    // the plan started past it: the neighbour of B the car is coming from
+    let best = 1e9; A = -1;
+    for (const nb of nodes[B].nb) { const n = nodes[nb]; if ((n.x - v.x) * ca + (n.y - v.y) * sa > 0) continue; const dd = distToSeg(v.x, v.y, n.x, n.y, nodes[B].x, nodes[B].y); if (dd < best) { best = dd; A = nb; } }
+    if (A < 0) return null;
+  }
+  return [A, B];
+}
+function roadShut(v, ai) {
+  const je = jamEdge(v, ai); if (!je) return 0;
+  const A = nodes[je[0]], B = nodes[je[1]];
+  let ux = B.x - A.x, uy = B.y - A.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
+  const hwR = A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : RW;
+  const al0 = (v.x - A.x) * ux + (v.y - A.y) * uy;   // the car's place along the road
+  const near = vehicles.filter(o => o !== v && !o.ghost && o.speed < 10 && dist2(o.x, o.y, v.x, v.y) < 200 * 200);
+  if (!near.length) return 0;
+  let parkedOnly = true;
+  for (let lat = -hwR + 8; lat <= hwR - 8; lat += 6) {
+    let hit = null;
+    for (let f = 20; f <= 130 && !hit; f += 10) {
+      const px = A.x + ux * (al0 + f) - uy * lat, py = A.y + uy * (al0 + f) + ux * lat;
+      for (const o of near) {
+        const oc = Math.cos(o.a), os = Math.sin(o.a), dx = px - o.x, dy = py - o.y;
+        if (Math.abs(dx * oc + dy * os) < o.d.L / 2 + 3 && Math.abs(-dx * os + dy * oc) < o.d.W / 2 + v.d.W / 2 + 2) { hit = o; break; }
+      }
+    }
+    if (!hit) return 0;
+    if (hit.driver === 'ai' && hit.ai && !hit.ai.parked && !hit.dead && !hit.wreck) parkedOnly = false;
+  }
+  return parkedOnly ? 2 : 1;
+}
+// a jam on the planned road (or the road shut): the junction ahead is kept off for 25 seconds and the
+// road is planned again from the junction behind (the car turns round to get there)
+function proReroute(v, ai) {
+  ai.jamT = 0; ai.sqFail = 0; ai.jamCD = G.t + 10;
+  const je = jamEdge(v, ai); if (!je) return;
+  const A = je[0], B = je[1];
+  const ban = ai.ban && G.t < ai.banT ? ai.ban : new Set();   // (jams found a moment ago still count)
+  for (const nb of nodes[B].nb) ban.add(nb * BANK + B);   // no way into the jammed junction
+  ai.ban = ban; ai.banT = G.t + 25; ai.jamFrom = A; ai.jamFromT = G.t + 12;
+  // turning round now: no squeezing past the jam meanwhile
+  ai.sqT = 0; ai.cblkT = 0; ai.sqN = 0; ai.shutT = 0; ai.turnT = G.t + 5;
+  ai.cpts = null; ai.pathT = 0; ai.planT = 0; ai.jamN = (ai.jamN || 0) + 1; G.jamReroutes = (G.jamReroutes || 0) + 1;
+  // facing the jam with no room: back up and swing round straight away
+  if (ai.obV && ai.obGap < 40 && !(ai.revT > 0)) { ai.revT = 1.3; ai.revDir = (ai.sqSide || 1); ai.revA = v.a; ai.revAng = 1.2; }
+}
 // the rest of aiChase for expert drivers: steering by the curve to the target point (pure pursuit,
 // turned into the steering the car needs at this speed), flat out wherever the road allows
 function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
   const ai = v.ai, vf = v.vf, ad = Math.abs(diff), sp = Math.abs(vf), D = v.d;
   if (v.throttle > 0.3 && sp < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
-  if (ai.stuckT > 0.9 || (ad > 1.9 && sp < 45 && !direct)) { ai.revT = 0.8; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
+  if (ai.stuckT > 0.9 || (ad > 1.9 && sp < 45 && !direct)) {
+    // nose against something straight ahead: back up turning towards the side with more room
+    const ca = Math.cos(v.a), sa = Math.sin(v.a), room = s => [30, 55].reduce((n, f) => n + (proHard(v.x + ca * f - sa * s * 28, v.y + sa * f + ca * s * 28, 6) ? 0 : 1) + (laneFree(v, s * 30, 70) ? 1 : 0), 0);
+    ai.revT = ad > 1.9 ? 1.2 : 0.9; ai.revDir = ad > 0.25 ? Math.sign(diff) : (room(1) >= room(-1) ? 1 : -1); ai.stuckT = 0; return;
+  }
   // no headway for 4 seconds (bouncing off the same wall, wedged at a kerb): back off turning towards
   // the way to go, and plan the road again
   ai.wdT = (ai.wdT || 0) + dt;
   if (ai.wdT > 4) {
-    if (ai.wdD !== undefined && ai.wdD - d < 50 && !(T && d < (T.near || 0) + 120) && !(ai.sqT > 0) && !(ai.obV && ai.obGap < 50)) { ai.revT = 1.1; ai.revDir = Math.sign(diff) || 1; ai.cpts = null; ai.pathT = 0; ai.wdN = (ai.wdN || 0) + 1; }
-    ai.wdT = 0; ai.wdD = d;
+    // (headway is distance driven, not distance to the goal: a way round a jam goes away from it at first)
+    if (ai.wdX !== undefined && dist(v.x, v.y, ai.wdX, ai.wdY) < 50 && !(T && d < (T.near || 0) + 120) && !(ai.sqT > 0) && !(ai.obV && ai.obGap < 50)) { ai.revT = 1.1; ai.revDir = Math.sign(diff) || 1; ai.cpts = null; ai.pathT = 0; ai.wdN = (ai.wdN || 0) + 1; }
+    ai.wdT = 0; ai.wdX = v.x; ai.wdY = v.y;
   }
   const Ld = Math.max(20, dist(v.x, v.y, tx, ty)), tf = Math.min(1, sp / 120) * (1 - 0.42 * Math.min(1, sp / D.max));
   if (ad > 1.1 || sp < 40) v.steer = clamp(diff * 2.8, -1, 1);
@@ -679,7 +767,10 @@ function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
   if (ad > 0.45 && !direct) LIM(Math.max(55, 200 - (ad - 0.45) * 190), 'turn');   // facing well off the way (pulling out, a hairpin): turn first
   if (direct && d < 110 && !T) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
   // a waypoint on the way (out through a gate): slow, it has to be threaded; the goal: late, hard braking
-  if (T && !ai.ram) LIM(T !== ai.T ? 70 + d * 0.8 : 55 + Math.sqrt(2 * D.brake * 0.5 * Math.max(0, d - (T.near || 0) * 0.6)), 'T');
+  // a cap set from outside (a biker pack's cruising pace), and keeping station behind a pack leader
+  if (ai.vmax) LIM(ai.vmax, 'vmax');
+  if (ai.pack) { const o = ai.pack, oc = Math.cos(o.a - v.a); LIM(Math.max(30, Math.max(0, o.vf) * Math.max(0, oc) + (ai.slotD === undefined ? d - 10 : ai.slotD) * 1.6), 'pack'); }
+  if (T && !ai.ram && !ai.pack) LIM(T !== ai.T ? 70 + d * 0.8 : 55 + Math.sqrt(2 * D.brake * 0.5 * Math.max(0, d - (T.near || 0) * 0.6)), 'T');
   if (proNarrow(v.x, v.y) === 2) want = Math.min(want, 260);
   if (!direct && ai.cpts) LIM(proCornerCap(v, ai.cpts, ai.k, want), 'corner');
   // cars on the road ahead (round the corner, or on the straight line to the goal when it is in sight)
@@ -689,7 +780,7 @@ function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
     const pa = direct ? pathAhead(v, [v.x, v.y, px, py], 0, 80 + sp * 0.8) : pathAhead(v, ai.cpts, ai.k, 80 + sp * 0.8);
     ai.pGap = pa.gap; ai.pV = (pa.v === P.car && !T) || (ai.ram && pa.v === ai.ram) ? null : pa.v;
   }
-  ai.noPass = !!(T && T === ai.T && T.near && d < T.near + 220);   // the goal itself (not a gate on the way)
+  ai.noPass = !!(T && T === ai.T && T.near && d < T.near + 220 && !ai.pack);   // (a bike keeping station in a pack still passes)   // the goal itself (not a gate on the way)
   // a busy junction coming up (cars about to cross it): arrive slow enough to stop if one pulls out
   if (!direct && ai.cpts) {
     ai.jsT = (ai.jsT || 0) - dt;
@@ -699,7 +790,18 @@ function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
   const av = avoidSteer(v, ai, T ? ai.ram || null : P.car, dt, true); LIM(av.cap, 'av:' + (ai.obV ? 'car' : ai.obGap < 1e8 ? 'ped' : 'wall'));
   // a car on the road round the corner: follow it unless already going past it
   if (ai.pV && !(ai.sqT > 0) && ai.pV !== ai.passing) { const o = ai.pV, oc = Math.cos(o.a - v.a), vL = oc > 0.5 ? o.speed * oc : 0; LIM(Math.min(followSpeed(ai.pGap, vL) + 25, Math.sqrt(vL * vL * 0.5 + 2 * D.brake * 0.8 * Math.max(0, ai.pGap - 14))), 'pV'); }
-  if (T && T.near && d < T.near + 160 && ai.obV && ai.obV.speed < 12 && ai.obGap < 40 && sp < 25) { ai.nearT = (ai.nearT || 0) + dt; if (ai.nearT > 1.2) { ai.nearT = 0; ai.arrived = true; v.hb = true; v.throttle = 0; return; } }
+  // stuck in traffic (crawling behind cars that hardly move, well short of the goal), or the way is shut
+  // (squeezing past failed twice): take another road, turning round if it is behind
+  const held = (ai.obV && ai.obGap < 90 && ai.obV.speed < 40) || (ai.pV && ai.pGap < 90 && ai.pV.speed < 40);
+  const mayJam = T && !ai.pack && !ai.ram && !direct && d > 300 && ai.cnodes && !(ai.turnT > G.t);
+  if (mayJam && held && sp < 40) ai.jamT = (ai.jamT || 0) + dt; else ai.jamT = Math.max(0, (ai.jamT || 0) - dt * 0.7);
+  // the whole width of the road ahead stood full of cars: shut (parked or wrecked ones: at once; a queue of
+  // traffic across both lanes: after a few seconds)
+  ai.shT = (ai.shT || 0) - dt;
+  if (mayJam && held && sp < 25 && ai.shT <= 0) { ai.shT = 0.3; const sh = roadShut(v, ai); ai.shutT = sh ? (ai.shutT || 0) + 0.3 * (sh === 2 ? 3 : 1) : 0; }
+  else if (!held) ai.shutT = 0;
+  if ((ai.jamT > 9 || ai.sqFail >= 1 || ai.shutT > 3) && G.t > (ai.jamCD || 0) && mayJam) proReroute(v, ai);
+  if (T && T.near && !ai.pack && d < T.near + 160 && ai.obV && ai.obV.speed < 12 && ai.obGap < 40 && sp < 25) { ai.nearT = (ai.nearT || 0) + dt; if (ai.nearT > 1.2) { ai.nearT = 0; ai.arrived = true; v.hb = true; v.throttle = 0; return; } }
   else ai.nearT = 0;
   // smooth hands: the wheel turns at most about full lock in a fifth of a second
   const rate = 6 * dt; v.steer = st0 + clamp(v.steer - st0, -rate, rate);

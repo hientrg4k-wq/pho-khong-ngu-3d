@@ -802,6 +802,15 @@ function buildPeopleModels() {
   const bm = g(); bm.box(-1.9, -7.9, -0.6, 0.8, -6.7, 0.6, darkH); bm.box(0.8, -8.2, -0.8, 1.4, -6.4, 0.8, darkH); bm.box(1.4, -8.4, -0.3, 9.5, -6.7, 0.3, steel); bm.box(7.5, -9.9, -0.3, 13.4, -6.7, 0.3, steel);
   // the spear is held in both hands like a long gun (body frame)
   const sp = g(); sp.box(-14, -0.5, -0.5, 20, 0.5, 0.5, wood); sp.box(18.4, -1.9, -0.8, 20, 0.3, 0.8, [0.85, 0.15, 0.15]); sp.box(20, -1.1, -0.28, 25, 1.1, 0.28, steel); sp.box(25, -0.55, -0.2, 27.6, 0.55, 0.2, steel);
+  // dao phóng lợn: a broad butcher's knife lashed to a long bamboo pole with wire (held like the spear)
+  const bamboo = [0.72, 0.6, 0.32], wire = [0.3, 0.3, 0.32];
+  const pk = g(); pk.box(-17, -0.45, -0.45, 22, 0.45, 0.45, bamboo); for (const x of [-9, 1, 11]) pk.box(x, -0.55, -0.55, x + 0.5, 0.55, 0.55, [0.5, 0.4, 0.2]);
+  pk.box(18.5, -0.62, -0.62, 22.5, 0.62, 0.62, wire); pk.box(20, -0.35, -0.14, 23, 0.35, 0.14, darkH);
+  pk.box(23, -0.3, -0.16, 31, 2.1, 0.16, steel); pk.box(31, 0.3, -0.13, 33.5, 2.1, 0.13, steel); pk.box(33.5, 1.2, -0.1, 34.6, 2.1, 0.1, steel); pk.box(23, 2.1, -0.2, 32, 2.35, 0.2, [0.55, 0.56, 0.6]);
+  // a beer bottle held by the neck (arm frame, like the machete)
+  const glassG = [0.2, 0.5, 0.26];
+  const bt = g(); bt.box(-0.6, -7.65, -0.32, 2.6, -6.95, 0.32, glassG); bt.box(-1.1, -7.75, -0.4, -0.5, -6.85, 0.4, [0.85, 0.8, 0.55]);
+  bt.box(2.6, -8.05, -0.75, 3.6, -6.55, 0.75, glassG); bt.box(3.6, -8.4, -1.05, 9.6, -6.2, 1.05, glassG); bt.box(5, -8.45, -1.1, 7.6, -6.15, 1.1, [0.9, 0.86, 0.7]);
   // ---- clothes for the outfits (FITS) ----
   const wideLeg = gg => loft(gg, [[0.75, 1.34, 1.3, 0], [-0.4, 1.36, 1.3, 0.05], [-1.6, 1.3, 1.24, 0.07], [-2.9, 1.2, 1.16, 0.05], [-4.35, 1.12, 1.1]], 12, W, false, true);
   const thighW = g(); wideLeg(thighW);
@@ -857,7 +866,7 @@ function buildPeopleModels() {
   PM.face = {}; for (const k in faces) PM.face[k] = glInst(faces[k], k === 'calm' ? N + 60 : N);
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120); PM.lid = glInst(lid, 160);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
-  PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30) };
+  PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30), pigknife: glInst(pk, 40), bottle: glInst(bt, 40) };
 }
 // person() options for whatever is in the hands: a gun, or a blade with swing 1 (just started) .. 0
 // eases a body's gun between lowered (0) and raised (1) over about a fifth of a second
@@ -867,7 +876,8 @@ function raiseGun(e, want) {
   e._gu = clamp(e._gu + (want ? d : -d) / (want ? 0.18 : 0.35), 0, 1);
   return e._gu;
 }
-function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee ? { blade: k, swing } : { gun: k }; }
+function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee || WEAP[k].throw ? { blade: k, swing } : { gun: k }; }
+const POLE = k => k === 'spear' || k === 'pigknife';   // long weapons held in both hands
 const WHITE3 = [1, 1, 1], GUNCOL = [0.16, 0.17, 0.2];
 // guns sit in the right hand at chest height, a little to the right of the body
 // the gun meshes are drawn at GUN_S of their size, so they are real size next to the body
@@ -955,7 +965,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   // o.up 0..1: 0 = gun held low in front ("low ready", muzzle toward the ground), 1 = raised to aim
   const gup = o.gun ? (o.up === undefined ? 1 : o.up) : 1, gdn = 1 - gup;
   if (o.gun) { armL = 1.42 - gdn * 0.75; armR = 1.48 - gdn * 0.8; yawL = 0.62 - gdn * 0.12; yawR = 0; elbL = elbR = gdn * 0.6; }
-  else if (o.blade === 'spear') { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.5; yawR = 0; spearX = th * 10; elbL = elbR = 0; }
+  else if (POLE(o.blade)) { const th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0; armL = 1.3; armR = 1.2 + th * 0.3; yawL = 0.5; yawR = 0; spearX = th * 10; elbL = elbR = 0; }
   else if (o.blade) { armR = 0.35 + 2.35 * clamp(o.swing || 0, 0, 1); elbR = 0; }
   else if (o.punch) { armR = 1.55; elbR = 0; }
   else if (o.wave || act === 'wave') { armR = 2.7 + Math.sin((o.tm || phase) * 6) * 0.25; elbR = 0.5; }
@@ -1040,7 +1050,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
     const gx = GUN_X[o.gun] || 6;
     partAt(PM.gun[o.gun], gx - gdn * (gx - 4.6), GUN_Y - gdn * 4.1, GUN_SIDE - gdn * 0.9, 0, -gdn * 0.62, 0, GUNCOL, 0, GUN_S);
   }
-  else if (o.blade === 'spear') partAt(PM.blade.spear, spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
+  else if (POLE(o.blade)) partAt(PM.blade[o.blade], spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
   else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
   if (pose === 'down') STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
 }
@@ -1062,13 +1072,15 @@ function buildItemModels() {
   const sw = g(); sw.box(-9, -0.6, -0.7, -5, 0.6, 0.7, wd); sw.box(-5, -2.2, -0.9, -4.2, 2.2, 0.9, rgb01('#d9a640')); sw.box(-4.2, -0.9, -0.25, 9, 0.9, 0.25, st); sw.box(9, -0.6, -0.2, 10.5, 0.6, 0.2, st);
   const mc = g(); mc.box(-9, -0.7, -0.7, -5.5, 0.7, 0.7, rgb01('#2b2d33')); mc.box(-5.5, -1, -0.3, 4, 1, 0.3, st); mc.box(2, -1, -0.3, 8, 3, 0.3, st);
   const spr = g(); spr.box(-15, -0.5, -0.5, 9, 0.5, 0.5, wd); spr.box(8, -1.5, -0.8, 9.5, 0.5, 0.8, rgb01('#d62839')); spr.box(9.5, -1.1, -0.3, 14, 1.1, 0.3, st);
+  const pki = g(); pki.box(-16, -0.45, -0.45, 8, 0.45, 0.45, rgb01('#b89a52')); pki.box(6, -0.6, -0.6, 9, 0.6, 0.6, rgb01('#4d4d52')); pki.box(9, -0.3, -0.16, 15, 2, 0.16, st); pki.box(15, 0.4, -0.13, 17, 2, 0.13, st);
+  const bti = g(), gl = rgb01('#2f7a3a'); bti.box(-5, -1.1, -1.1, 1.5, 1.1, 1.1, gl); bti.box(1.5, -0.7, -0.7, 2.6, 0.7, 0.7, gl); bti.box(2.6, -0.35, -0.35, 6, 0.35, 0.35, gl); bti.box(6, -0.42, -0.42, 6.5, 0.42, 0.42, rgb01('#d9cf8a')); bti.box(-3.5, -1.15, -1.15, -0.8, 1.15, 1.15, rgb01('#e8dfc0'));
   // weapon rack of an armory: a green crate with guns standing in a frame
   const rk = g(), olive = rgb01('#4b5a32'), oliveD = rgb01('#38432a');
   rk.box(-14, 0, -9, 14, 9, 9, olive); rk.box(-14.4, 8.6, -9.4, 14.4, 10, 9.4, oliveD); rk.box(-4, 3, 9, 4, 6, 9.4, rgb01('#e8c34a'));
   for (const x of [-12, 12]) rk.box(x - 1, 10, -1, x + 1, 30, 1, oliveD);
   rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
   for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
-  IM.pistol = glInst(p, 20); IM.smg = glInst(s, 20); IM.shotgun = glInst(sg, 20); IM.rifle = glInst(rf, 20); IM.sword = glInst(sw, 20); IM.machete = glInst(mc, 20); IM.spear = glInst(spr, 20); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 30); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  IM.pistol = glInst(p, 20); IM.smg = glInst(s, 20); IM.shotgun = glInst(sg, 20); IM.rifle = glInst(rf, 20); IM.sword = glInst(sw, 20); IM.machete = glInst(mc, 20); IM.spear = glInst(spr, 20); IM.pigknife = glInst(pki, 20); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 30); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
   // a fallen bumper: a curved bar with the number plate
   const bmp = new Geo(); bodyLoft(bmp, [[-1.6, 0.2, 2.0, 9.6, 0.6, 0.05, 0.1], [0, 0.2, 2.1, 10, 0.7, 0.05, 0.1], [0.8, 0.4, 1.8, 8.4, 0.5, 0.05, 0.1]], W1, 3); bmp.box(0.7, 0.6, -2.6, 0.9, 1.6, 2.6, [0.95, 0.95, 0.9]);
   IM.bumper = glInst(bmp, 26);
@@ -1299,10 +1311,15 @@ function drawWorldDynamic() {
     if (moto && !v.wreck) {
       const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
-        const look = v.driver === 'player' ? P.look : { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() });
+        const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
+        // a Quái Xế rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
+        const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
       }
-      if (v.passenger) person({ shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, { y: MR.py, roll, lean: MR.lean ? [MR.lean * 0.5, 0] : null, helmet: v.passenger.helmet || '#e8e4da' });
+      if (v.passenger) {
+        const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
+        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { y: MR.py, roll, lean: MR.lean ? [MR.lean * 0.5, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+      }
     }
   }
   // people
@@ -1436,10 +1453,14 @@ function drawItems3() {
 // how bright the laser sight is now: 0 unless a shot left the gun in the last 0.3 s
 function laserK() {
   const age = G.t - (P.shotT === undefined ? -9 : P.shotT);
-  if (G.state !== 'play' || !P.active || P.car || WEAP[P.weapon].melee || P.downT > 0 || G.over || P.gunUp <= 0.6 || age >= 0.3 || age < 0) return 0;
+  if (G.state !== 'play' || !P.active || P.car || WEAP[P.weapon].melee || WEAP[P.weapon].throw || P.downT > 0 || G.over || P.gunUp <= 0.6 || age >= 0.3 || age < 0) return 0;
   return (P.lock ? 0.85 : 0.6) * (1 - age / 0.3);
 }
+function drawBottles3() {
+  for (const b of BOTTLES) { if (!inView(b.x, b.y, 20)) continue; instPush(IM.bottle, b.x, b.z, b.y, Math.atan2(b.vy, b.vx), b.rot, 0, 1, 1, 1, 1, 0.05); }
+}
 function drawShots3() {
+  drawBottles3();
   const beam = QB.beam, ba = QB.billA;
   for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
   // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades

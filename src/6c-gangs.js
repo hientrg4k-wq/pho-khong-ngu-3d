@@ -80,7 +80,7 @@ function spawnCrew(x, y, def, n) {
   for (let k = 0; k < n; k++) {
     const a = k / n * TAU, s = gangSpot(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
     const hp = def.hp || 90;
-    const e = makeAlly('gang', s.x, s.y, gangLook(def), { hp, max: hp, inf: true, spd: (def.spd || 120) * rr(0.95, 1.05), state: 'hang', crew, a: a + Math.PI, slot: k, yields: Math.random() < (def.yieldK || 0.4) });
+    const e = makeAlly('gang', s.x, s.y, def.look ? def.look() : gangLook(def), { hp, max: hp, inf: true, spd: (def.spd || 120) * rr(0.95, 1.05), state: 'hang', crew, a: a + Math.PI, slot: k, yields: Math.random() < (def.yieldK || 0.4) });
     allyGive(e, pick(def.weap || ['pistol', 'pistol', 'smg', 'shotgun', 'machete']));
     crew.members.push(e); gangers.push(e);
   }
@@ -88,6 +88,7 @@ function spawnCrew(x, y, def, n) {
   return crew;
 }
 function clearGangs() {
+  clearBikers();
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
@@ -266,7 +267,7 @@ function gangMove(e, dt) {
 // teammates and soldiers by the gang
 function gangRayTargets(owner, test) {
   // a friendly crew's shots (owner 'mate') pass its own members; a rival's shots can hit them
-  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && !(owner === 'mate' && friendlyCrew(e.crew))) test('ally', e, e.x, e.y, 7);
+  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && (!e.inCar || e.inCar.biker) && !(owner === 'mate' && friendlyCrew(e.crew))) test('ally', e, e.x, e.y, e.inCar ? 6 : 7);   // a biker can be shot off the saddle
   // a gang's shots hit the player's gang, and the crew the shooter is at war with (GANG.shooter: set by allyFight)
   const war = GANG.shooter && GANG.shooter.war;
   if (owner === 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && (friendlyCrew(e.crew) || (war && e.crew === war) || brawlHits(GANG.shooter, e.crew))) test('ally', e, e.x, e.y, 7);
@@ -290,7 +291,7 @@ function gangHurt(e, dmg, dx, dy, owner) {
 function gangMelee(owner, inArc, ca, sa, w) {
   let hit = false;
   const me = owner === 'player' || owner === 'mate';
-  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && !(owner === 'mate' && friendlyCrew(e.crew)) && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.7, ca, sa, owner); hit = true; }
+  if (owner !== 'gang') for (const e of gangers) if (e.state !== 'down' && (!e.inCar || e.inCar.biker) && !(owner === 'mate' && friendlyCrew(e.crew)) && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.7, ca, sa, owner); hit = true; }
   if (me) for (const e of raiders) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.6, ca, sa, owner); hit = true; }
   if (owner === 'gang') {
     const war = GANG.shooter && GANG.shooter.war;
@@ -358,13 +359,14 @@ function gangsUpdate(dt) {
   warUpdate(dt);
   brawlUpdate(dt);
   turfUpdate(dt);
+  bikersUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
   if (GANG.spawnT <= 0) {
     GANG.spawnT = rr(8, 16);
     const want = ZG.on ? 1 : HORDE.on ? 6 : gangTurf(cam.x, cam.y) ? 6 : 4;   // busier inside a turf
-    if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl && !c.zg && !c.bossOf && !c.backup && !c.atk).length < want) {
+    if (GANG.crews.filter(c => !c.hq && !c.war && !c.brawl && !c.zg && !c.bossOf && !c.backup && !c.atk && !c.biker).length < want) {
       const s = gangSpot(cam.x, cam.y, 450, 850, true), H = s && gangTurf(s.x, s.y);
       // only on the streets of the city or the new east side (never on a bridge or out in the country)
       const town = s && s.x > 0 && (regionAtPoint(s.x, s.y) || (H && s.x < SPAN));
@@ -390,7 +392,7 @@ function gangsUpdate(dt) {
   if (GANG.clashT <= 0) {
     GANG.clashT = rr(70, 140);
     if (!ZG.on && !HORDE.on && G.stars === 0) {
-      const c = GANG.crews.find(c => !c.clash && !c.brawl && !c.zg && !c.bossOf && !c.atk && !c.backup && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
+      const c = GANG.crews.find(c => !c.biker && !c.clash && !c.brawl && !c.zg && !c.bossOf && !c.atk && !c.backup && c.hate <= 0 && gangAlive(c.members).length >= 2 && dist(c.x, c.y, P.x, P.y) < 1100);
       if (c) startRaid(c);
     }
   }
@@ -401,7 +403,7 @@ function gangsUpdate(dt) {
     if (c.hate > 0) c.hate -= dt * (dist(c.x, c.y, P.x, P.y) > 800 ? 3 : 1);
     raidUpdate(c);
     // patrol: walk together to another corner of the turf, stop a while, move on
-    if (!c.clash && !c.war && c.hate <= 0 && (c.moveT -= dt) <= 0) {
+    if (!c.biker && !c.clash && !c.war && c.hate <= 0 && (c.moveT -= dt) <= 0) {
       c.moveT = rr(12, 22);
       let s = gangSpot(c.x, c.y, 140, 300, false);
       if (c.home && s && dist(s.x, s.y, c.home.x, c.home.y) > TURF_R) s = gangSpot(c.home.x, c.home.y, 120, TURF_R * 0.7, false);
@@ -459,7 +461,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30)) continue;
     const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
-    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss, capCol: e.crew ? e.crew.def.cap : '#1b2742', emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     if (gave) o.act = 'hands';
     if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;

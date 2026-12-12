@@ -19,6 +19,7 @@ const INFO = { from: null, tab: 'story' };
 function cheatGuns() {
   for (const k of GUNS) P.ammo[k] = Math.max(P.ammo[k] || 0, WEAP[k].pick * 4);
   for (const k of BLADES) P.ammo[k] = Infinity;
+  for (const k of THROWN) P.ammo[k] = Math.max(P.ammo[k] || 0, WEAP[k].pick * 4);
   P.armor = 100; P.weapon = 'rifle';
   return 'Đã nhận đủ súng, đạn và áo giáp';
 }

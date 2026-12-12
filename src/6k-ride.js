@@ -51,7 +51,7 @@ function carFoes() {
   for (const g of gangers) if (!g.inCar && g.state !== 'down' && g.state !== 'surrender' && g.state !== 'run' && (gangHostile(g) || rivalCrew(g.crew))) out.push(g);
   if (G.stars > 0) { for (const o of cops) if (o.state !== 'down') out.push(o); for (const r of raiders) if (r.state !== 'down') out.push(r); }
   for (const v of TURF.cars) if (!v.dead && v.riders.length && v.backup.hate > 0) out.push(v);
-  for (const v of vehicles) if (v.hunting && !v.dead) out.push(v);
+  for (const v of vehicles) if ((v.hunting || (v.biker && v.biker.crew && v.biker.crew.hate > 0 && v.riders.length)) && !v.dead) out.push(v);
   return out;
 }
 // the nearest foe in range with a clear line, ones ahead of the camera first
@@ -80,6 +80,15 @@ function carCombat(dt, c) {
     return;
   }
   if (!(P.ammo[P.weapon] > 0)) { autoSwitch(); return; }
+  if (w.throw) {
+    // a bottle out of the window (or off the bike) at the nearest foe, or straight out to the side
+    const t = carTarget(v, w.range * 0.9), ang = t ? Math.atan2(t.y - v.y, t.x - v.x) : CAM.yaw;
+    P.ammo[P.weapon]--; P.swingT = 0.3; P.carAng = ang; P.fireCD = w.rate * 1.2;
+    throwBottle(v.x, v.y, ang, w, 'player', t ? dist(v.x, v.y, t.x, t.y) : w.range * 0.7, 0, v);
+    G.carShots = (G.carShots || 0) + 1;
+    if (P.ammo[P.weapon] === 0) { toast('Hết ' + w.name.toLowerCase()); autoSwitch(); }
+    return;
+  }
   const t = carTarget(v, Math.min(w.range * 0.85, 360));
   const ang = t ? Math.atan2(t.y - v.y, t.x - v.x) : CAM.yaw, r = Math.max(v.d.L, v.d.W) / 2 + 4;
   // a shaky hand from a moving car: more spread, more on a bike

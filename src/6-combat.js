@@ -12,14 +12,18 @@ const WEAP = {
   sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
   spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
   machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
+  // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
 };
 // new kinds go at the end: online play sends a weapon as its index here
-const WORDER = ['fist', 'pistol', 'smg', 'shotgun', 'rifle', 'sword', 'spear', 'machete'];
-const GUNS = ['pistol', 'smg', 'shotgun', 'rifle'], BLADES = ['sword', 'spear', 'machete'];
+const WORDER = ['fist', 'pistol', 'smg', 'shotgun', 'rifle', 'sword', 'spear', 'machete', 'pigknife', 'bottle'];
+const GUNS = ['pistol', 'smg', 'shotgun', 'rifle'], BLADES = ['sword', 'spear', 'machete', 'pigknife'], THROWN = ['bottle'];
 const isGun = k => GUNS.includes(k);
 function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; }
-function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0); }
-function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS) a[k] = 0; for (const k of BLADES) a[k] = 0; return a; }
+function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0) || THROWN.some(k => P.ammo[k] > 0); }
+function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS.concat(BLADES, THROWN)) a[k] = 0; return a; }
 // guns hit softer (the user asked): every gun, whoever holds it, does GUN_K of its listed damage
 const GUN_K = 0.7;
 for (const k of GUNS) WEAP[k].dmg = Math.round(WEAP[k].dmg * GUN_K);
@@ -47,7 +51,7 @@ const ITEMS = [];
   const rnd = mulberry32(4242), cands = [];
   for (const r of regions) if (r.alley) { const a = r.alley; cands.push({ x: a.h ? lerp(a.x0 + 60, a.x1 - 60, rnd()) : (a.x0 + a.x1) / 2, y: a.h ? (a.y0 + a.y1) / 2 : lerp(a.y0 + 60, a.y1 - 60, rnd()) }); }
   for (const r of regions) if (['park', 'downtown', 'parking', 'stadium', 'pagoda', 'gas'].includes(r.type)) for (let k = 0; k < 3; k++) { const x = lerp(r.in.x0 + 30, r.in.x1 - 30, rnd()), y = lerp(r.in.y0 + 30, r.in.y1 - 30, rnd()); if (!solidAt(x, y) && !circAt(x, y, 16)) cands.push({ x, y }); }
-  const kinds = ['pistol', 'smg', 'shotgun', 'health', 'armor', 'pistol', 'smg', 'health', 'shotgun', 'armor', 'pistol', 'health', 'smg', 'pistol', 'rifle', 'sword', 'spear', 'machete', 'rifle', 'machete', 'sword'];
+  const kinds = ['pistol', 'smg', 'shotgun', 'health', 'armor', 'pistol', 'smg', 'health', 'shotgun', 'armor', 'pistol', 'health', 'smg', 'pistol', 'rifle', 'sword', 'spear', 'machete', 'rifle', 'machete', 'sword', 'pigknife', 'bottle', 'bottle', 'pigknife'];
   const chosen = [];
   for (let tries = 0; tries < 600 && chosen.length < kinds.length; tries++) { const c = cands[Math.floor(rnd() * cands.length)]; if (chosen.every(o => dist(o.x, o.y, c.x, c.y) > 650) && !pickups.some(p => dist(p.x, p.y, c.x, c.y) < 40)) chosen.push(c); }
   chosen.forEach((c, i) => ITEMS.push({ kind: kinds[i], x: c.x, y: c.y, t: 0, drop: false }));
@@ -82,6 +86,7 @@ function takeItem(kind) {
   const had = P.ammo[kind] > 0;
   P.ammo[kind] = Math.min(P.ammo[kind] + w.pick, w.pick * 4);
   if (!had && (P.weapon === 'fist' || (WEAP[P.weapon].melee && ZG.on))) P.weapon = kind;
+  if (w.throw) { toast((had ? 'Thêm ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' chai' + (had ? '' : IN.touch ? ' · chạm ĐỔI rồi NÉM' : ' · Tab để đổi, chuột trái để ném')); sfxPickup(); return true; }
   toast((had ? 'Thêm đạn ' : 'Nhặt được ') + w.name.toLowerCase() + ' · ' + P.ammo[kind] + ' viên' + (had || IN.touch ? '' : ' · Tab để đổi súng'));
   if (!had && !G.gunTip && !ZG.on) { G.gunTip = true; toast(IN.touch ? 'Giữ BẮN: súng bắn theo hướng nhân vật, tự ngắm mục tiêu gần nhất' : 'Súng bắn theo hướng nhân vật · giữ chuột phải để ngắm, chuột trái hoặc Num0 để bắn', 4.5); }
   sfxCock();
@@ -112,7 +117,7 @@ function cycleWeapon(dir) {
   for (let n = 0; n < WORDER.length; n++) { i = (i + (dir || 1) + WORDER.length) % WORDER.length; if (P.ammo[WORDER[i]] > 0) break; }
   if (WORDER[i] !== P.weapon) { P.weapon = WORDER[i]; sfxCock(); }
 }
-function equipBest() { for (const k of ['rifle', 'smg', 'shotgun', 'pistol', 'machete', 'sword', 'spear']) if (P.ammo[k] > 0) { P.weapon = k; return; } P.weapon = 'fist'; }
+function equipBest() { for (const k of ['rifle', 'smg', 'shotgun', 'pistol', 'machete', 'pigknife', 'sword', 'spear', 'bottle']) if (P.ammo[k] > 0) { P.weapon = k; return; } P.weapon = 'fist'; }
 function autoSwitch() { if (P.weapon === 'fist' || P.ammo[P.weapon] <= 0) equipBest(); }
 
 /* ---------- aiming and shooting ---------- */
@@ -306,6 +311,42 @@ function meleeHit0(x, y, ang, w, owner) {
   if (hit && me) { G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
   return hit;
 }
+/* ---------- thrown beer bottles ----------
+   A bottle flies in an arc (speed BOTTLE_V, lands at the distance aimed at, up to its range), spinning,
+   and smashes on the first body or car in its way, on a wall, or on the ground where it lands: glass
+   and foam fly, whoever it hit takes the blow (applyHit, same rules as a bullet of that owner). */
+const BOTTLES = [], BOTTLE_V = 380, BOTTLE_G = 420;
+function throwBottle(x, y, ang, w, owner, d, h, from) {
+  const D = clamp(d || w.range * 0.6, 40, w.range), T = D / BOTTLE_V, z0 = 14 + (h || 0);
+  const ca = Math.cos(ang), sa = Math.sin(ang), r = from ? Math.max(from.d.L, from.d.W) / 2 + 4 : 8;
+  BOTTLES.push({ x: x + ca * r, y: y + sa * r, z: z0, vx: ca * BOTTLE_V + (from ? from.vx * 0.5 : 0), vy: sa * BOTTLE_V + (from ? from.vy * 0.5 : 0), vz: (0.5 * BOTTLE_G * T * T - z0) / T, w, owner, rot: Math.random() * TAU, from, col: Math.random() < 0.6 ? '#2f7a3a' : '#7a4a1c', t: 0 });
+  sfxSwing(x, y);
+  G.bottles = (G.bottles || 0) + 1;
+}
+function bottleSmash(b, hit, dx, dy) {
+  const x = hit ? hit.x : b.x, y = hit ? hit.y : b.y, h = Math.max(1, b.z);
+  if (inView(x, y, 40)) {
+    for (let k = 0; k < 9; k++) { const s = rr(40, 110), an = Math.random() * TAU; addPart('shell', x, y, Math.cos(an) * s, Math.sin(an) * s, rr(0.6, 1.1), 1, { c: Math.random() < 0.3 ? '#cfe8d0' : b.col, h, vh: rr(30, 80), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
+    for (let k = 0; k < 3; k++) addPart('puff', x, y, rr(-30, 30), rr(-30, 30), rr(0.3, 0.5), rr(1.6, 2.6), { c: '#f3ead2' });
+  }
+  sfxGlass(x, y);
+  if (hit) applyHit(hit, b.w.dmg, dx, dy, b.owner);
+  G.lastSmash = hit ? hit.kind : 'ground';
+  if (b.owner === 'player' || b.owner === 'mate') panicAround(x, y, 120);
+  G.smashed = (G.smashed || 0) + 1;
+}
+function bottlesUpdate(dt) {
+  for (let k = BOTTLES.length - 1; k >= 0; k--) {
+    const b = BOTTLES[k], px = b.x, py = b.y;
+    b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vz -= BOTTLE_G * dt; b.z += b.vz * dt; b.rot += dt * 14;
+    const step = Math.hypot(b.x - px, b.y - py), dx = (b.x - px) / (step || 1), dy = (b.y - py) / (step || 1);
+    // low enough to strike a body (not the thrower's own bike)
+    let hit = null;
+    if (b.z < 24 && step > 0) { hit = rayHit(px, py, dx, dy, step, b.owner); if (hit && hit.ent === b.from) hit = null; }
+    if (hit) { bottleSmash(b, hit, dx, dy); BOTTLES.splice(k, 1); continue; }
+    if (b.z <= 0.5 || b.t > 3 || (b.z < 30 && solidAt(b.x, b.y, true))) { if (b.z < 0.5) b.z = 0.5; bottleSmash(b, null, dx, dy); BOTTLES.splice(k, 1); }
+  }
+}
 function combatUpdate(dt, c) {
   if (P.swingT > 0) P.swingT -= dt;
   if (P.fireCD > 0) P.fireCD -= dt;
@@ -317,11 +358,12 @@ function combatUpdate(dt, c) {
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
-  if (c.fire && !P.fireHeld && !w.melee) P.fireQ = 0.35;
+  const gunny = !w.melee && !w.throw;   // a bottle is thrown at once, no gun to raise
+  if (c.fire && !P.fireHeld && gunny) P.fireQ = 0.35;
   P.fireHeld = !!c.fire;
   const aimNow = c.fire || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
-  P.gunUp = clamp((P.gunUp || 0) + (aimNow && !w.melee ? dt / 0.18 : -dt / 0.35), 0, 1);
-  const fireNow = w.melee ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
+  P.gunUp = clamp((P.gunUp || 0) + (aimNow && gunny ? dt / 0.18 : -dt / 0.35), 0, 1);
+  const fireNow = !gunny ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
   // aiming starts from the way the character faces, and ends with it facing where it shot
   if (aimNow && !P.aiming) P.aimYaw = P.a;
   else if (!aimNow && P.aiming) P.a = P.aim;
@@ -333,6 +375,12 @@ function combatUpdate(dt, c) {
     P.fireQ = 0;
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
     else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
+    else if (w.throw && P.ammo[P.weapon] > 0) {
+      // a bottle lobbed at the aim point (or as far as it goes)
+      P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
+      throwBottle(P.x, P.y, P.aim, w, 'player', dist(P.x, P.y, P.aimX, P.aimY) + 12);
+      if (P.ammo[P.weapon] === 0) { toast('Hết ' + w.name.toLowerCase()); autoSwitch(); }
+    }
     else if (P.ammo[P.weapon] > 0) {
       // sitting down steadies the aim: half the spread
       P.ammo[P.weapon]--; P.shotT = G.t; shoot(P.x, P.y, P.aim, P.crouch && w.spread ? Object.assign({}, w, { spread: w.spread * 0.5 }) : w, 'player'); P.fireCD = w.rate;
@@ -751,6 +799,7 @@ function combatWorldUpdate(dt) {
   barsUpdate(dt);
   itemsUpdate(dt);
   alliesUpdate(dt);
+  bottlesUpdate(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { tracers[k].life -= dt; if (tracers[k].life <= 0) tracers.splice(k, 1); }
   for (let k = flashes.length - 1; k >= 0; k--) { flashes[k].life -= dt; if (flashes[k].life <= 0) flashes.splice(k, 1); }
 }

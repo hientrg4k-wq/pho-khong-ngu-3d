@@ -158,6 +158,8 @@ function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400
 function sfxJump() { tone(220, 0.12, 0.08, 'sine', 0, 330); nz(0.08, 900, 0.06); }
 function sfxThud(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y); nz(0.12, 500, 0.35 * v, 0, 0, d); tone(120, 0.1, 0.25 * v, 'sine', 0, 60, d); }
 function sfxExplosion(x, y) { const v = Math.max(0.15, vol(x, y)), d = spat(x, y, true), t = now0(); nz(1.3, 600, 0.8 * v, 0, 0, d); tone(60, 0.8, 0.6 * v, 'sine', 0, 30, d); nz(2.4, 220, 0.35 * v, 'lowpass', 0, d, t + 0.1); for (let k = 0; k < 5; k++) nz(0.08, rr(2000, 4500), 0.08 * v, 'bandpass', 2, d, t + 0.3 + Math.random() * 1.2); }
+// a bottle smashing: a sharp crash of glass, then a tinkle of shards
+function sfxGlass(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y), t = now0(); nz(0.18, 3800, 0.4 * v, 'highpass', 0, d); nz(0.06, 1200, 0.3 * v, 'bandpass', 2, d); for (let k = 0; k < 4; k++) tone(rr(2800, 5200), rr(0.08, 0.18), 0.04 * v, 'triangle', t + 0.03 + k * rr(0.02, 0.06), 0, d); }
 function sfxDoor() { nz(0.08, 1400, 0.2); tone(170, 0.08, 0.15, 'square'); }
 function sfxHonk(v) { const vv = vol(v.x, v.y) * 0.5; if (vv < 0.01) return; const f = v.type === 'moto' ? [700, 880] : [370, 466], d = spat(v.x, v.y); tone(f[0], 0.22, 0.05 * vv, 'square', 0, 0, d); tone(f[1], 0.22, 0.05 * vv, 'square', 0, 0, d); }
 function sfxWanted() { const t = now0(); tone(880, 0.12, 0.12, 'square', t); tone(660, 0.16, 0.1, 'square', t + 0.12); }
@@ -926,7 +928,7 @@ function startGame(fresh, mode) {
   P.active = true; P.hp = PLAYER_HP; P.car = null; P.pass = false; P.jack = null; P.board = P.alight = null; P.x = START.x; P.y = START.y; P.a = START.a;
   // a game loaded from a save slot starts where it was saved
   if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
-  resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; flashes.length = 0;
+  resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
   if (FIT.pick !== 'none') applyFit();

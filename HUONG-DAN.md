@@ -167,8 +167,10 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 | Kiếm | Cận chiến | Chém vòng rộng vừa phải |
 | Thương | Cận chiến | Đâm xa nhất, nhưng chỉ trúng phía trước |
 | Đao | Cận chiến | Chém mạnh nhất, vòng rộng, nhưng tầm ngắn |
+| Dao phóng lợn | Cận chiến | Dao bầu buộc vào cán tre dài: đâm xa hơn cả thương. Lấy của băng Quái Xế |
+| Vỏ chai bia | Ném | Ném theo đường vòng cung, vỡ khi trúng người/xe/tường. Mỗi lần nhặt 6 chai. Ném được cả từ trên xe |
 
-- Súng tính đạn. Kiếm, thương, đao nhặt một lần là dùng mãi.
+- Súng tính đạn, chai bia tính số chai. Kiếm, thương, đao, dao phóng lợn nhặt một lần là dùng mãi.
 - Anh có **300 máu** (thanh máu đỏ góc trái). **Hộp cứu thương** cho thêm 120 máu. Súng bắn không quá mạnh (bằng 70% trước đây), còn người trong game (đồng đội, lính, băng đảng, cảnh sát) chịu đòn gấp 1,5 lần, nên các trận đấu súng kéo dài hơn.
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
@@ -283,6 +285,7 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m, chia thành 4 khu (xem phần **Chiếm địa bàn**). Các nhóm (cỡ nhóm tùy băng) đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
 - **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa, và **đại ca** đứng giữa sân (tên và thanh máu trên đầu, nhiều máu, đánh rất đau). Đánh đại ca thì cả trụ sở xông vào. Hạ được đại ca: thưởng **40.000₫**, băng đó khoảng 10 phút sau mới có đại ca mới.
 - **Tay lái lụa**: xe của đàn em và băng đảng chạy gần hết tốc độ của xe, vào cua mượt, lượn lách vượt xe chậm, né người đi bộ và vật cản, gần như không va chạm. Xe đàn em khi TẤN CÔNG thì lao thẳng vào húc xe địch.
+- **Đàn em biết xử lý khi kẹt**: sát đuôi xe đỗ hay xe hỏng thì lùi lại, bẻ lái rồi lách qua (không lùi vào tường, cột đèn, cây). Đường phía trước bị chặn kín hoặc kẹt xe lâu thì quay đầu, tìm đường khác tới nơi.
 - **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy nhanh, vượt ẩu (cả đèn đỏ khi không có xe cắt ngang) (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì các nhóm của băng đó ở gần sẽ truy đuổi anh (trừ khi đó là băng của anh). Xe của băng trong Đại chiến cũng độ pô.
 - Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
@@ -294,6 +297,13 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Cả nhóm **tản ra bao vây** anh từ nhiều phía, vừa đi vừa bắn, không đứng dồn một chỗ.
 - Bị hạ 2 người, nhóm **gọi điện kéo thêm người**: một xe (hoặc 2 xe máy) chở người của băng chạy tới, **vừa chạy vừa bắn qua cửa sổ**, tới nơi thì xuống xe đánh tiếp. Xe tuần của băng đang giận anh cũng đuổi theo bắn.
 - Nhóm thua (mất quá nửa người): kẻ bị thương nặng **giơ tay đầu hàng** ("Đừng bắn!") nếu anh đứng gần, hoặc **bỏ chạy**. Đi tới sát kẻ đầu hàng là **lục túi** lấy 3.000–9.000₫. Đồng đội của anh không bắn người đã đầu hàng.
+
+### Băng Quái Xế (băng xe máy)
+
+- Băng lớn chỉ đi **xe máy độ**, chạy thành **tốp 3–5 xe** nối đuôi nhau khắp bản đồ (thành phố, khu đông, Gia Lâm, Trâu Quỳ, Bát Tràng). Quần áo **lòe loẹt** (hồng, xanh dạ quang, cam…), tóc nhuộm, **pô nổ liên tục**. Người ngồi sau cầm **dao phóng lợn**, người lái hay cầm **vỏ chai bia**.
+- **Gây hấn**: đi ngang người đi bộ thì la ó, dọa cho chạy, đôi khi ném chai. Gặp anh thì **lượn vòng quanh anh** (hoặc chạy kè bên xe anh), la hét, ném chai vỡ sát chân cho vui rồi bỏ đi.
+- **Gặp công an** (công an đi bộ hoặc xe công an): chạy chậm lại **trêu**, rú pô, rồi **vặn hết ga bỏ chạy**. Xe công an có thể hú còi đuổi theo một lúc.
+- **Đánh, bắn, tông** một người trong tốp thì cả tốp quay lại: anh đi bộ thì họ **xuống xe lao vào đánh**; anh lái xe thì họ ném chai, đâm dao từ trên xe. Bắn trúng người lái thì người đó **ngã khỏi xe**. Xong trận họ lên xe đi tiếp. Hạ họ có thể rơi **dao phóng lợn** hoặc **chai bia**.
 
 ## Chiếm địa bàn
 

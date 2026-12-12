@@ -136,7 +136,7 @@ function hqUpdate(dt) {
   if (!myGang() || !playerTargetable()) return;
   // rival crews attack on sight
   for (const c of GANG.crews) {
-    if (!rivalCrew(c) || c.hate > 0) continue;
+    if (!rivalCrew(c) || c.hate > 0 || c.biker) continue;
     for (const e of gangAlive(c.members)) {
       if (dist(e.x, e.y, P.x, P.y) > 330 || !hasLOS(e.x, e.y, P.x, P.y)) continue;
       say(e, 'hqFoe', true); gangProvoke(c);

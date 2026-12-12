@@ -306,6 +306,13 @@ function allyShoot(e, t, w, owner, ang, extra) {
   const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
   // the big gang war: guns are weak there, so fights last and the ones with blades get to close in
   const brawl = street && (e.crew && e.crew.brawl || e.riot);
+  if (w.throw) {
+    // a bottle lobbed at the target (soft on the player like any street weapon)
+    throwBottle(e.x, e.y, ang + rr(-spread, spread) * 0.6, street ? Object.assign({}, w, { dmg: w.dmg * (t === P ? 0.35 : 0.5) }) : w, owner, dist(e.x, e.y, t.x, t.y) + rr(-8, 8), e.z, e.inCar || null);
+    e.swingT = 0.3; e.fireCD = w.rate * rr(2.2, 3.2);
+    if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
+    return;
+  }
   shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.4 : t.riot ? 0.15 : 0.2) : 0.3) }) : w, owner, e.z);
   e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
   if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
@@ -502,10 +509,10 @@ function mateDriveBy(m, dt) {
 
 /* ---------- getting hurt ---------- */
 function hurtAlly(e, dmg, dx, dy) {
-  if (e.state === 'down' || e.inCar) return;
-  if (coverShield(e, dx, dy)) return;
+  if (e.state === 'down' || (e.inCar && !e.inCar.biker)) return;   // a Quái Xế rider can be hit on the bike
+  if (!e.inCar && coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
-  if (!MELEE_NOW && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
+  if (!MELEE_NOW && !e.inCar && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
   e.hp -= dmg / NPC_TOUGH; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
@@ -790,9 +797,10 @@ function drawAllyTags(c) {
         if (q && q.w < 1100) tagPill('ĐÀN EM · ' + C.name, q.x, q.y - 10, C.col, false);
       }
       // riding: only what they shout, over the car
-      if (!mate || !(e.sayT > 0) || !e.say) return;
+      const bk = !!e.inCar.biker;
+      if (!(mate || bk) || !(e.sayT > 0) || !e.say) return;
       const q = project(e.x, 22, e.y, _pp); if (!q || q.w > 900) return;
-      c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, q.x, q.y - 10 - (mates.indexOf(e) % 2) * 18, '#5be38a', true); c.globalAlpha = 1;
+      c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, q.x, q.y - 10 - (bk ? e.inCar.riders.indexOf(e) : mates.indexOf(e) % 2) * 18, bk ? '#ff7ad9' : '#5be38a', true); c.globalAlpha = 1;
       return;
     }
     const p = project(e.x, 27 + (e.z || 0), e.y, _pp); if (!p || p.w > 1300) return;

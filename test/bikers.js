@@ -1,0 +1,132 @@
+// Băng Quái Xế (the user asked): a big motorbike-only gang roaming the whole map in packs of 3–5,
+// flashy clothes, pipes popping all the time, new weapons (dao phóng lợn, beer bottles), harassing
+// people, jeering at the police and running away.
+// Run: npm run build && node test/bikers.js
+const { openGame, checker } = require('./lib');
+
+(async () => {
+  const c = checker('bikers');
+  const g = await openGame({ width: 640, height: 400 });
+  const r = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; GANG.cars = 0; TURF.on = false;
+    BIKERS.spawnT = 9999; G.clockLock = 12 * 60; G.stars = 0;
+    const clearCars = () => { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); };
+    // ---- weapons ----
+    res.weap = { order: WORDER.slice(-2), pk: WEAP.pigknife.reach > WEAP.spear.reach && BLADES.includes('pigknife'), bt: !!WEAP.bottle.throw && THROWN.includes('bottle') };
+    P.ammo.bottle = 0; takeItem('bottle'); res.weap.picked = P.ammo.bottle;
+    // throw one at a gang member standing 120 ahead: it flies in an arc, smashes on them, they are hurt
+    P.x = 5 * CELL + 120; P.y = 5 * CELL + 12; P.a = 0; cam.x = P.x; cam.y = P.y;   // on the road, throwing along it
+    const tgt = spawnCrew(P.x + 120, P.y, GANG_DEFS[0], 1).members[0], thp = tgt.hp;
+    const s0 = G.smashed || 0;
+    throwBottle(P.x, P.y, 0, WEAP.bottle, 'player', 120);
+    res.weap.flying = BOTTLES.length;
+    let maxZ = 0;
+    for (let i = 0; i < 60 && BOTTLES.length; i++) { tgt.x = P.x + 120; tgt.y = P.y; tgt.vx = tgt.vy = 0; maxZ = Math.max(maxZ, BOTTLES[0].z); step(1); }
+    res.weap.smashed = (G.smashed || 0) - s0; res.weap.on = G.lastSmash; res.weap.hurt = Math.round(thp - tgt.hp); res.weap.arc = Math.round(maxZ);
+    clearGangs();
+    // the player throws from the weapon wheel (fire button)
+    P.weapon = 'bottle'; P.ammo.bottle = 3; P.fireCD = 0; const b0 = G.bottles || 0;
+    combatUpdate(1 / 60, { fire: true, mx: 0, my: 0 }); res.weap.thrown = (G.bottles || 0) - b0; res.weap.left = P.ammo.bottle;
+    P.weapon = 'fist';
+    // ---- a pack ----
+    clearCars(); peds.length = 0;
+    P.x = 4 * CELL + 30; P.y = 4 * CELL + 200; cam.x = P.x; cam.y = P.y;
+    let p = null; for (let k = 0; k < 20 && !p; k++) p = spawnPack(P.x, P.y, 300, 900, true);
+    res.pack = { ok: !!p };
+    if (!p) return res;
+    p.harassCD = 9999;
+    const riders = p.crew.members;
+    res.pack.n = p.bikes.length; res.pack.moto = p.bikes.every(v => v.type === 'moto' && v.tuned && v.biker === p);
+    res.pack.riders = riders.length; res.pack.mounted = riders.every(e => e.inCar && e.inCar.riders.includes(e));
+    res.pack.flashy = riders.every(e => BIKER_COLS.includes(e.look.shirt));
+    res.pack.weap = riders.every(e => ['pigknife', 'bottle', 'machete'].includes(e.weapon));
+    // ride for 40 seconds with the camera on the leader: far, together, popping, not crashing
+    let crash = 0, hard = 0, wall = 0, spread = 0, ns = 0, travel = 0, lx = p.bikes[0].x, ly = p.bikes[0].y;
+    const keepImpact = onVehicleImpact, keepStatic = impulseStatic;
+    onVehicleImpact = (A, imp, x, y, B) => { if (A.biker && B) { crash++; if (imp > 160) hard++; } return keepImpact(A, imp, x, y, B); };
+    impulseStatic = (v, x, y, nx, ny) => { if (v.biker && -(v.vx * nx + v.vy * ny) > 60) wall++; return keepStatic(v, x, y, nx, ny); };
+    const pops0 = G.pops || 0;
+    for (let t = 0; t < 60 * 40; t++) {
+      step(1);
+      const L = p.bikes.find(v => v.riders.length) || p.bikes[0];
+      cam.x = L.x; cam.y = L.y; P.x = L.x + 600; P.y = L.y + 600;
+      travel += dist(L.x, L.y, lx, ly); lx = L.x; ly = L.y;
+      if (t % 30 === 0) for (const v of p.bikes) if (v !== L) { spread += dist(v.x, v.y, L.x, L.y); ns++; }
+    }
+    res.ride = { crash, hard, wall, travel: Math.round(travel), spread: Math.round(spread / Math.max(1, ns)), pops: (G.pops || 0) - pops0, alive: BIKERS.packs.includes(p), mode: p.mode };
+    onVehicleImpact = keepImpact; impulseStatic = keepStatic;
+    // ---- harassing the player on foot ----
+    const L = p.bikes[0];
+    P.x = L.x + Math.cos(L.a) * 160; P.y = L.y + Math.sin(L.a) * 160;
+    if (solidAt(P.x, P.y)) { P.x = L.x; P.y = L.y + 40; }
+    P.vx = P.vy = 0; p.harassCD = 0; p.mode = 'cruise'; p.copCD = 60; cam.x = P.x; cam.y = P.y;
+    const hp0 = P.hp, th0 = G.bottles || 0;
+    let near = 0, nn = 0, sawHarass = false;
+    for (let t = 0; t < 60 * 10; t++) {
+      step(1); cam.x = P.x; cam.y = P.y;
+      if (p.mode === 'harass') sawHarass = true;
+      if (t % 20 === 0 && p.mode === 'harass') for (const v of p.bikes) { near += dist(v.x, v.y, P.x, P.y) < 260 ? 1 : 0; nn++; }
+    }
+    res.harass = { saw: sawHarass, near: Math.round(near / Math.max(1, nn) * 100) / 100, bottles: (G.bottles || 0) - th0, hurt: Math.round(hp0 - P.hp), hate: p.crew.hate > 0, said: riders.some(e => e.say) };
+    // ---- police: a patrol car comes by: jeer, then run, and the car gives chase ----
+    p.mode = 'cruise'; p.harassCD = 9999; p.copCD = 0;
+    const L2 = p.bikes.find(v => v.riders.length);
+    P.x = L2.x + 900; P.y = L2.y + 900;
+    const pc = makeVehicle('police', L2.x + Math.cos(L2.a) * 200, L2.y + Math.sin(L2.a) * 200, L2.a + Math.PI, { driver: 'ai', role: 'police' });
+    let n0 = nearestNodeClear(pc.x, pc.y), n1 = nodes[n0].nb[0]; makePoliceAI(pc, n0, n1, false);
+    const f0 = G.bikerFlees || 0, t0 = G.bikerTaunts || 0, ch0 = BIKERS.chases;
+    let sawTaunt = false, sawFlee = false, d0 = dist(L2.x, L2.y, pc.x, pc.y), d1 = 0;
+    for (let t = 0; t < 60 * 12; t++) {
+      step(1); const Lx = p.bikes.find(v => v.riders.length) || L2; cam.x = Lx.x; cam.y = Lx.y;
+      if (p.mode === 'taunt') sawTaunt = true; if (p.mode === 'flee') sawFlee = true;
+      d1 = dist(Lx.x, Lx.y, pc.x, pc.y);
+    }
+    res.cop = { taunt: sawTaunt, flee: sawFlee, taunts: (G.bikerTaunts || 0) - t0, flees: (G.bikerFlees || 0) - f0, chase: BIKERS.chases - ch0, d0: Math.round(d0), d1: Math.round(d1), siren: pc.siren };
+    // ---- provoked: off the bikes and into a fight with the player on foot ----
+    const k = vehicles.indexOf(pc); if (k >= 0) removeVehicle(k);
+    for (const v of vehicles) if (v.bkChase) v.bkT = 0;
+    const L3 = p.bikes.find(v => v.riders.length);
+    P.x = L3.x + Math.cos(L3.a) * 140; P.y = L3.y + Math.sin(L3.a) * 140;
+    if (solidAt(P.x, P.y)) { P.x = L3.x; P.y = L3.y + 40; }
+    P.hp = PLAYER_HP; cam.x = P.x; cam.y = P.y; p.mode = 'cruise';
+    gangProvoke(p.crew);
+    let off = 0, fight = 0;
+    for (let t = 0; t < 60 * 12; t++) {
+      step(1); cam.x = P.x; cam.y = P.y; P.hp = Math.max(P.hp, 150);
+      off = Math.max(off, riders.filter(e => !e.inCar && e.state !== 'down').length);
+      fight = Math.max(fight, riders.filter(e => e.state === 'fight').length);
+    }
+    res.fight = { mode: p.mode, off, fight, st: riders.map(e => (e.inCar ? 'car:' : '') + e.state + ':' + Math.round(dist(e.x, e.y, P.x, P.y))) };
+    // ---- a rider shot off the saddle (on a fresh pack) ----
+    clearGangs(); clearCars();
+    P.x = 6 * CELL + 30; P.y = 6 * CELL + 200; cam.x = P.x; cam.y = P.y;
+    let q = null; for (let k2 = 0; k2 < 20 && !q; k2++) q = spawnPack(P.x, P.y, 300, 900, true);
+    if (q) {
+      q.harassCD = 9999; step(30);
+      const v = q.bikes[0], e = v.riders[0];
+      gangHurt(e, 9999, 1, 0, 'player'); step(5);
+      res.shot = { down: e.state === 'down', off: !e.inCar, bikeRiders: v.riders.length, hate: q.crew.hate > 0 };
+    }
+    // ---- drawing: bikes, riders with weapons, a bottle in the air ----
+    if (q) { const v = q.bikes[1] || q.bikes[0]; cam.x = v.x; cam.y = v.y; P.x = v.x + 60; P.y = v.y + 60; if (v.riders[0]) v.riders[0].swingT = 0.2; throwBottle(P.x, P.y, 1, WEAP.bottle, 'player', 100); }
+    updateCamera(1 / 60); render(); render();
+    res.glErr = gl.getError();
+    return res;
+  });
+  console.log(JSON.stringify(r));
+  c.check('vũ khí mới ở cuối danh sách: dao phóng lợn (tầm xa nhất), vỏ chai bia (ném)', r.weap.order.join() === 'pigknife,bottle' && r.weap.pk && r.weap.bt && r.weap.picked === 6, r.weap);
+  c.check('chai bia bay theo đường cong, vỡ khi trúng người, người bị thương', r.weap.flying === 1 && r.weap.smashed === 1 && r.weap.on === 'ally' && r.weap.hurt > 10 && r.weap.arc >= 14, r.weap);
+  c.check('người chơi ném chai bằng nút bắn (trừ 1 chai)', r.weap.thrown === 1 && r.weap.left === 2, r.weap);
+  c.check('tốp 3–5 xe máy độ, người lái mặc đồ lòe loẹt, cầm phóng lợn / chai bia', r.pack.ok && r.pack.n >= 3 && r.pack.n <= 5 && r.pack.moto && r.pack.mounted && r.pack.flashy && r.pack.weap, r.pack);
+  c.check('cả tốp chạy xa theo đội hình, không đâm mạnh', r.ride.travel > 2500 && r.ride.spread < 350 && r.ride.hard === 0 && r.ride.crash <= 6 && r.ride.wall <= 12 && r.ride.alive, r.ride);
+  c.check('pô nổ liên tục khi chạy', r.ride.pops > 60, r.ride.pops);
+  c.check('gây hấn: lượn quanh người chơi, la ó, ném chai vỡ gần chân (không trúng)', r.harass.saw && r.harass.near > 0.5 && r.harass.bottles >= 1 && r.harass.hurt < 30 && !r.harass.hate && r.harass.said, r.harass);
+  c.check('gặp xe công an: trêu rồi phóng chạy, xe công an hú còi đuổi theo', r.cop.taunt && r.cop.flee && r.cop.taunts >= 1 && r.cop.flees >= 1 && r.cop.chase >= 1, r.cop);
+  c.check('bị đánh: cả tốp xuống xe lao vào đánh người chơi', r.fight.off >= 3 && r.fight.fight >= 2, r.fight);
+  c.check('người lái bị bắn rơi khỏi xe', r.shot && r.shot.down && r.shot.off && r.shot.hate, r.shot);
+  c.check('vẽ không lỗi WebGL', r.glErr === 0, r.glErr);
+  c.done(g.errors);
+  await g.browser.close();
+})();

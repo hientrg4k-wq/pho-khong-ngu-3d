@@ -617,6 +617,7 @@ function nearestNodeClear(x, y) {
   return c.length ? c[0].id : 0;
 }
 // turnCost: extra cost of each turn (expert drivers prefer long straights to a staircase of corners)
+const BANK = 1 << 20;   // key of the edge a→b in a ban set: a * BANK + b
 function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces at s (a turn there counts too)
   if (s < 0 || g < 0) return null;
   if (s === g) return [s];
@@ -629,6 +630,7 @@ function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
+      if (ban && ban.has && ban.has(cur * BANK + nb)) continue;   // a set of banned edges (a jammed road)
       const A = nodes[cur], B = nodes[nb];
       let t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
       if (turnCost && (came[cur] >= 0 || (cur === s && hx !== undefined))) { const Z = came[cur] >= 0 ? nodes[came[cur]] : { x: A.x - hx, y: A.y - hy }, ax = A.x - Z.x, ay = A.y - Z.y, bx = B.x - A.x, by = B.y - A.y; if (ax * bx + ay * by < 0.7 * Math.hypot(ax, ay) * Math.hypot(bx, by)) t += turnCost; }
@@ -1130,6 +1132,8 @@ function flipLift(v) {
 }
 function ejectDriver(v, panic) {
   if (v.driver !== 'ai') return;
+  // a Quái Xế bike: its own riders jump off (and are angry: 6n-bikers.js), nobody new appears
+  if (v.biker) { const c = v.biker.crew; bikerOff(v, 0.2); if (c && P.active && dist(v.x, v.y, P.x, P.y) < 400) gangProvoke(c); return null; }
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 9;
   let x = v.x + sa * side, y = v.y - ca * side;
   if (solidAt(x, y)) { x = v.x - sa * side; y = v.y + ca * side; }
