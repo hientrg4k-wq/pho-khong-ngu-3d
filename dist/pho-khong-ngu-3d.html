@@ -436,6 +436,7 @@ body:not(.zmode) #bBar{display:none}
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
     <button class="btn zom" id="pEvents">SỰ KIỆN</button>
+    <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
@@ -8215,7 +8216,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -9672,6 +9673,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
+  drawPhoneMinimap(blip);
   if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) { if (v.reinf) blip(v.x, v.y, v.mine ? '#ffd34d' : ph ? '#ff3b52' : '#ff8a8a', 3, true); else blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); } for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
@@ -9774,6 +9776,7 @@ function drawBigMap() {
   if (!zmode) {
     drawZonesMap(c, X, Y, u, mapHit);
     drawHordeMap(c, X, Y, u);
+    drawPhoneMap(c, X, Y, u, mapHit);
     for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
   }
   // the big gang war, the gangs' getaway rides and the convoy on its way
@@ -12110,7 +12113,7 @@ function gangFoes(e) {
     if (c.war) for (const g of c.war.members) if (g.state !== 'down' && !g.gone) out.push(g);
     if (c.clash) for (const r of raiders) if (r.state !== 'down' && r.clash === c) out.push(r);
     // officers on foot chasing the player come close: the gang opens fire on them too
-    for (const o of cops) if (o.state !== 'down' && (c.clash || dist(o.x, o.y, e.x, e.y) < 260)) out.push(o);
+    for (const o of cops) if (o.state !== 'down' && (!c.mine || G.stars > 0) && (c.clash || dist(o.x, o.y, e.x, e.y) < 260)) out.push(o);
     hqFoesFor(e, out);
     brawlFoesForGang(e, out);
     if (c.hate > 0) {
@@ -12337,6 +12340,7 @@ function gangsUpdate(dt) {
   brawlUpdate(dt);
   turfUpdate(dt);
   bikersUpdate(dt);
+  phoneUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
@@ -17168,6 +17172,143 @@ function lampFx3(v, L, moto, night, aq, braking) {
   if (braking) qPush(aq, bx, 0.62, by, v.a, 46, v.d.W * 1.4, ...atCell(AT.soft), 1, 0.12, 0.08, 0.45 * night);
   else if ((v.vf || 0) < -5 && !moto) qPush(aq, bx, 0.62, by, v.a, 40, v.d.W * 1.2, ...atCell(AT.soft), 0.9, 0.9, 0.85, 0.35 * night);
 }
+/* =========================================================================================
+   6u-phone.js · Băng đảng phần ba: GỌI ĐIỆN CHO BĂNG
+   A player in a gang (myGang(): G.gang or Trẻ Trâu) phones the gang (L, or pause menu → GỌI BĂNG)
+   outside the big war: one car (or two bikes) of their own gang drives in from a road out of sight
+   (callBackup, 6j-turf.js), finds the player, the crew gets out and walks along with the player,
+   fighting the rival gangs that are after the player (hqFoesFor), zombies, and the police only
+   when the player is wanted. After PHONE_STAY seconds (or once the player drives far away, or leaves
+   the gang) they walk off and are gone. It costs PHONE_COST, one call every PHONE_CD seconds.
+   In the big war L still calls the war's reinforcements (brawlCallMine, 6i-brawl.js).
+   ========================================================================================= */
+
+/* ---------- gọi điện cho băng ---------- */
+const PHONE_COST = 30000, PHONE_CD = 90, PHONE_STAY = 150, PHONE_FAR = 900;
+const PHONE = { crew: null, cd: 0, stayT: 0, here: false, leaving: false, n: 0, lblT: 0 };
+// is this crew the one the player phoned for (and still with the player)?
+const phoneCrew = c => !!c && c === PHONE.crew && !PHONE.leaving;
+// why the call can't go out right now ('' = it can)
+function phoneWhy() {
+  const def = myGang();
+  if (!def) return 'Anh chưa vào băng nào · đến trụ sở băng bấm G để gia nhập';
+  if (ZG.on) return 'Đêm Zombie: đàn em không dám ra đường';
+  if (G.over || !P.active) return 'Không gọi được lúc này';
+  if (PHONE.crew && !PHONE.leaving) return PHONE.here ? 'Đàn em đang đi cùng anh rồi' : 'Đàn em đang lái xe tới, chờ chút';
+  if (PHONE.cd > 0) return 'Chờ ' + Math.ceil(PHONE.cd) + ' giây nữa mới gọi tiếp được';
+  if (G.money < PHONE_COST) return 'Cần ' + fmtMoney(PHONE_COST) + ' để gọi đàn em';
+  return '';
+}
+// a ring tone: two short double rings
+function sfxPhone() {
+  if (typeof tone !== 'function') return;
+  const t = now0();
+  for (const d of [0, 0.5]) { tone(1320, 0.12, 0.07, 'sine', t + d); tone(1660, 0.12, 0.05, 'sine', t + d); tone(1320, 0.12, 0.07, 'sine', t + d + 0.16); tone(1660, 0.12, 0.05, 'sine', t + d + 0.16); }
+}
+// L: in the big war the war's reinforcements, otherwise a carload of the player's own gang
+function gangPhone() {
+  if (BRAWL.on) return brawlCallMine();
+  const why = phoneWhy(); if (why) { toast(why, 2.5); sfxFail(); return false; }
+  const def = myGang();
+  const crew = callBackup(def, P.x, P.y, { chase: true, force: true });
+  if (!crew) { toast('Xe đàn em không tìm được đường tới chỗ anh · ra gần đường lớn rồi gọi lại', 2.8); sfxFail(); return false; }
+  crew.mine = true;
+  for (const v of TURF.cars) if (v.backup === crew) v.phone = true;
+  Object.assign(PHONE, { crew, cd: PHONE_CD, stayT: PHONE_STAY, here: false, leaving: false });
+  PHONE.n++; G.gangPhones = (G.gangPhones || 0) + 1;
+  G.money -= PHONE_COST; P.phoneT = 2.4;
+  floatText(P.x, P.y - 14, '-' + fmtMoney(PHONE_COST), '#ff8a8a');
+  sfxPhone();
+  toast('Đã gọi băng ' + def.name + ' · ' + crew.members.length + ' đàn em đang lái xe tới', 3);
+  return true;
+}
+// the crew walks off: somewhere away from the player, gone once out of sight
+function phoneDismiss(msg) {
+  const c = PHONE.crew; if (!c || PHONE.leaving) return;
+  PHONE.leaving = true; c.mine = false;
+  const a = Math.atan2(c.y - P.y, c.x - P.x) || rr(0, TAU);
+  const s = gangSpot(P.x + Math.cos(a) * 520, P.y + Math.sin(a) * 520, 0, 160, false);
+  if (s) { c.x = s.x; c.y = s.y; }
+  c.moveT = 1e9;
+  if (msg) toast(msg, 2.6);
+}
+function phoneUpdate(dt) {
+  if (P.phoneT > 0) P.phoneT -= dt;
+  if (PHONE.cd > 0) PHONE.cd -= dt;
+  phoneLabel(dt);
+  const c = PHONE.crew; if (!c) return;
+  if (!GANG.crews.includes(c)) { PHONE.crew = null; return; }
+  const live = gangAlive(c.members);
+  if (PHONE.leaving) {
+    // walking off: each one goes once out of sight and away from the player
+    for (const e of c.members) if (!e.inCar && !inView(e.x, e.y, 30) && dist(e.x, e.y, P.x, P.y) > 350) e.gone = true;
+    if (c.members.every(e => e.gone)) PHONE.crew = null;
+    return;
+  }
+  // left the gang (or joined another): they go home
+  if (myGang() !== c.def) { phoneDismiss('Đàn em băng ' + c.def.name + ' bỏ về'); return; }
+  const coming = TURF.cars.filter(v => v.backup === c && v.riders.length);
+  if (coming.length) {
+    // still on the way: the car keeps after the player even while the player drives around
+    for (const v of coming) if (P.car && dist(v.x, v.y, P.x, P.y) > 100) v.callT = 0;
+    return;
+  }
+  if (!PHONE.here) {
+    PHONE.here = true;
+    const e = live[0]; if (e) say(e, pick(['Đại ca gọi là có mặt!', 'Anh em tới rồi đây!', 'Ai động vào anh, bọn em xử!']), true);
+    toast('Đàn em băng ' + c.def.name + ' đã tới · đi cùng anh trong ' + Math.round(PHONE_STAY / 60 * 10) / 10 + ' phút', 2.8);
+  }
+  if (!live.length) { phoneDismiss(); return; }
+  PHONE.stayT -= dt;
+  const d = dist(c.mx || c.x, c.my || c.y, P.x, P.y);
+  if (PHONE.stayT <= 0) { phoneDismiss('Đàn em băng ' + c.def.name + ' về lại địa bàn'); return; }
+  if (d > PHONE_FAR || G.over) { phoneDismiss('Anh đi xa quá, đàn em về lại địa bàn'); return; }
+  // walking along: the crew's spot is a little behind the player (moved only once the player has
+  // gone a bit, so they do not shuffle about); 'hang' (gangMove) stands them round it
+  if (!P.car || Math.hypot(P.car.vx || 0, P.car.vy || 0) < 30) {
+    const bx = P.x - Math.cos(P.a) * 30, by = P.y - Math.sin(P.a) * 30;
+    if (dist(bx, by, c.x, c.y) > 28) { c.x = bx; c.y = by; }
+  }
+  // far behind (the player ran off): they hurry
+  for (const e of live) e.spd = e.spd0 || (e.spd0 = e.spd), e.spd = dist(e.x, e.y, P.x, P.y) > 140 ? e.spd0 * 1.35 : e.spd0;
+}
+// the objective line while the crew is coming or walking with the player
+function phoneObjective() {
+  const c = PHONE.crew; if (!c || PHONE.leaving) return null;
+  if (!PHONE.here) {
+    const v = TURF.cars.find(v => v.backup === c && v.riders.length);
+    const d = v ? Math.round(dist(v.x, v.y, P.x, P.y) * 0.1) : 0;
+    return ['Đàn em băng <b>' + c.def.name + '</b> đang lái xe tới', (v ? 'CÒN ' + d + ' M · ' : '') + 'GỌI ĐIỆN CHO BĂNG'];
+  }
+  const n = gangAlive(c.members).length, t = Math.max(0, Math.ceil(PHONE.stayT));
+  return ['<b>' + n + '</b> đàn em băng ' + c.def.name + ' đi cùng anh', 'CÒN ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') + ' · HỌ ĐÁNH BĂNG KHÁC ĐANG ĐUỔI ANH'];
+}
+// the pause menu button: shown when the player is in a gang
+function phoneLabel(dt) {
+  if ((PHONE.lblT -= dt) > 0) return;
+  PHONE.lblT = 0.5;
+  const b = document.getElementById('pPhone'); if (!b) return;
+  const def = myGang();
+  b.hidden = !def || BRAWL.on;
+  if (!def) return;
+  const why = phoneWhy();
+  b.textContent = why && PHONE.crew && !PHONE.leaving ? (PHONE.here ? 'ĐÀN EM ĐANG ĐI CÙNG ANH' : 'ĐÀN EM ĐANG TỚI') : PHONE.cd > 0 ? 'GỌI BĂNG · CHỜ ' + Math.ceil(PHONE.cd) + ' GIÂY' : 'GỌI BĂNG ' + def.name.toUpperCase() + ' (L) · ' + fmtMoney(PHONE_COST);
+}
+// the maps: the called car (gold, pulsing) and, on the big map, a tip
+function drawPhoneMinimap(blip) {
+  const c = PHONE.crew; if (!c || PHONE.leaving) return;
+  for (const v of TURF.cars) if (v.backup === c && v.riders.length) blip(v.x, v.y, '#ffd34d', 3.2, true);
+}
+function drawPhoneMap(c, X, Y, u, mapHit) {
+  const cr = PHONE.crew; if (!cr || PHONE.leaving) return;
+  for (const v of TURF.cars) if (v.backup === cr && v.riders.length) {
+    const k = ((G.t * 1.2) + v.id * 0.37) % 1, x = X(v.x), y = Y(v.y);
+    c.strokeStyle = '#ffd34d'; c.globalAlpha = 1 - k; c.lineWidth = 2 * u; c.beginPath(); c.arc(x, y, (4 + k * 10) * u, 0, TAU); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = '#ffd34d'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.4 * u; c.beginPath(); c.arc(x, y, 4.5 * u, 0, TAU); c.fill(); c.stroke();
+    mapHit(x, y, 8 * u, 'ĐÀN EM BĂNG ' + cr.def.name.toUpperCase() + ' · ' + (v.type === 'moto' ? 'xe máy' : 'ô tô') + ' chở ' + v.riders.length + ' người · còn ' + Math.round(dist(v.x, v.y, P.x, P.y) * 0.1) + ' m');
+  }
+}
+document.getElementById('pPhone').addEventListener('click', () => { closePause(); gangPhone(); });
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -17714,6 +17855,7 @@ function hudUpdate(dt) {
   else if (hordeObjective()) { const [o, s2] = hordeObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (blastObjective()) { const [o, s2] = blastObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (turfObjective()) { const [o, s2] = turfObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
+  else if (phoneObjective()) { const [o, s2] = phoneObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
@@ -17799,7 +17941,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'g') teamAction();
       else if (k === 'b') placeBarricade();
       else if (k === 'k') { if (BRAWL.on && !BRAWL.called) callTroops(); else if (BRAWL.on) toast('Quân đội và công an đã được gọi', 2); }
-      else if (k === 'l') { if (BRAWL.on) brawlCallMine(); }
+      else if (k === 'l') gangPhone();   // the big war: its reinforcements; otherwise phone the gang (6u-phone.js)
       else if (k === 't') passKey();
       else if (k === 'o') { setPops(!POPS.on); toast(POPS.on ? 'Pô nổ: BẬT' : 'Pô nổ: TẮT', 1.6); }
       else if (k === 'v') cycleCamera();
@@ -18018,8 +18160,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

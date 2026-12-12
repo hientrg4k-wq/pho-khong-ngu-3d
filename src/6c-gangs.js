@@ -156,7 +156,7 @@ function gangFoes(e) {
     if (c.war) for (const g of c.war.members) if (g.state !== 'down' && !g.gone) out.push(g);
     if (c.clash) for (const r of raiders) if (r.state !== 'down' && r.clash === c) out.push(r);
     // officers on foot chasing the player come close: the gang opens fire on them too
-    for (const o of cops) if (o.state !== 'down' && (c.clash || dist(o.x, o.y, e.x, e.y) < 260)) out.push(o);
+    for (const o of cops) if (o.state !== 'down' && (!c.mine || G.stars > 0) && (c.clash || dist(o.x, o.y, e.x, e.y) < 260)) out.push(o);
     hqFoesFor(e, out);
     brawlFoesForGang(e, out);
     if (c.hate > 0) {
@@ -383,6 +383,7 @@ function gangsUpdate(dt) {
   brawlUpdate(dt);
   turfUpdate(dt);
   bikersUpdate(dt);
+  phoneUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;

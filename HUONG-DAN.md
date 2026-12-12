@@ -59,7 +59,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **F** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
 | **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
-| **L** | Gọi tiếp viện cho băng của anh (trong Đại chiến băng đảng, khi anh đã vào băng; 50.000₫ một lần) |
+| **L** | Đã vào băng: **gọi điện cho băng**, một xe đàn em lái tới đi cùng anh (30.000₫) · trong Đại chiến băng đảng: gọi tiếp viện cho băng của anh (50.000₫ một lần) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe |
 | **G** | **Ra lệnh cho xe đàn em** (bấm nhiều lần để đổi): **BÁM SAU** → **ĐI TRƯỚC** (vượt lên mở đường) → **TẤN CÔNG** (lao vào chặn đầu, húc xe địch, đàn em bắn xe và người của địch; hết địch thì tự quay về bám sau) |
@@ -373,6 +373,16 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 - Vào băng khác thì phải rời băng cũ, đàn em cũ đi theo băng cũ.
 - Băng và đàn em được lưu cùng game.
+
+### Gọi điện cho băng
+
+Đã vào một băng (kể cả Trẻ Trâu) thì bấm **L** (điện thoại: nút tạm dừng → **GỌI BĂNG**) để gọi đàn em:
+
+- Mỗi lần gọi mất **30.000₫**. Một xe ô tô (hoặc hai xe máy) của băng anh xuất hiện ở con đường khuất tầm nhìn rồi lái tới chỗ anh. Anh đang lái xe thì xe đàn em đuổi theo, anh dừng lại thì họ xuống.
+- Bản đồ nhỏ và bản đồ lớn có **chấm vàng** là xe đàn em đang tới, dòng mục tiêu báo còn bao nhiêu mét.
+- Xuống xe rồi thì đàn em **đi theo anh** khoảng **2 phút rưỡi**, đánh băng khác đang đuổi anh và zombie. Họ chỉ bắn công an khi anh đang bị truy nã.
+- Hết giờ, anh đi xa quá hoặc rời băng thì đàn em tự về. Hai lần gọi cách nhau ít nhất **90 giây**.
+- Trong Đại chiến băng đảng, phím L vẫn là gọi tiếp viện cho băng ở bãi tranh chấp.
 
 ## Lưu game
 

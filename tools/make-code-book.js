@@ -40,6 +40,8 @@ const FN_VN = {
   drawTurf3: 'Vẽ khu địa bàn trong thế giới 3D.',
   drawTurfTags: 'Vẽ nhãn khu địa bàn.',
   drawZonesMap: 'Vẽ các khu địa bàn trên bản đồ lớn.',
+  drawPhoneMinimap: 'Vẽ chấm vàng xe đàn em đang tới (gọi điện cho băng) trên bản đồ nhỏ.',
+  drawPhoneMap: 'Vẽ xe đàn em đang tới trên bản đồ lớn: chấm vàng có vòng tỏa, rê chuột xem còn bao xa.',
   drawHordeTags: 'Vẽ tên, thanh máu zombie chúa và thanh tiến độ sự kiện zombie.',
   drawHordeMap: 'Vẽ sự kiện zombie tấn công trên bản đồ.',
   drawBlast3: 'Vẽ thùng thuốc nổ, khối thuốc nổ và dấu đỏ ở cửa hang.',
@@ -187,6 +189,7 @@ const FILE_VN = {
   '6q-shops.js': ['Cửa hàng', 'Tiệm súng và salon xe: danh sách hàng, mua súng/đạn/giáp, mua xe giao ngay tại cửa, vẽ biển và biểu tượng bản đồ.'],
   '6r-seasons.js': ['Mùa và lịch sinh hoạt', 'Bốn mùa (thời tiết, nhiệt độ, quần áo, nồm ẩm, gió mùa) và nhịp phố trong ngày (giờ cao điểm, đêm vắng).'],
   '6s-fire.js': ['Khói lửa cháy nổ', 'Vụ nổ (chớp sáng, quả cầu lửa, khói theo gió, tàn lửa, mảnh vỡ cháy), xe cháy trước khi nổ, xác xe cháy tiếp rồi âm ỉ, ánh lửa chập chờn.'],
+  '6u-phone.js': ['Gọi điện cho băng', 'Đã vào băng thì bấm L: một xe đàn em của băng lái tới, đi cùng anh, đánh băng khác đang đuổi anh, hết giờ thì về.'],
   '6t-lamps.js': ['Đèn xe', 'Đèn pha chiếu sáng mặt đường và tường ban đêm (xe mình và xe NPC gần), chùm sáng trong sương mưa, đèn phanh, đèn lùi.'],
   '4-ui.js': ['Giao diện, âm thanh, vòng lặp', 'Âm thanh (tiếng máy, súng, nổ, nhạc, tiếng phố), HUD, điều khiển bàn phím/chuột/cảm ứng, toàn màn hình, các màn hình menu, màn SỰ KIỆN, vòng lặp chính và khởi động game.'],
 };
@@ -344,6 +347,7 @@ const SEC_VN = [
   ['6r-seasons.js', "the day's rhythm", 'Lịch sinh hoạt: giờ cao điểm đông xe, đêm vắng.'],
   ['6s-fire.js', 'fire, smoke and explosions', 'Khói lửa cháy nổ: vụ nổ, xe cháy, xác xe cháy, ánh lửa.'],
   ['6t-lamps.js', 'headlights', 'Đèn xe: chọn đèn rọi cho xe mình và xe gần, vệt sáng, chùm sáng, đèn phanh, đèn lùi.'],
+  ['6u-phone.js', 'gọi điện cho băng', 'Gọi điện cho băng: lý do không gọi được, gọi xe đàn em, đàn em đi theo rồi về, dòng mục tiêu, nút menu, bản đồ.'],
 ];
 
 /* ---------- làm việc ---------- */
