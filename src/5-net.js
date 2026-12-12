@@ -245,6 +245,7 @@ function startOnlineRace(R) {
   m.cps = [];
   for (let k = 4; k < route.length - 1; k += 4) m.cps.push({ x: nodes[route[k]].x, y: nodes[route[k]].y });
   const fin = nodes[route[route.length - 1]]; m.cps.push({ x: fin.x, y: fin.y });
+  raceLineSet(m, nodes[R.n0], route);
   G.mission = m;
   raceSeat(m);
   sfxStart();

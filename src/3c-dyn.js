@@ -1415,9 +1415,9 @@ function drawMarkers3() {
   }
   const m = G.mission;
   if (m && m.cps) {
-    for (let k = m.pcp; k < Math.min(m.cps.length, m.pcp + 2); k++) {
+    for (let k = m.pcp; k < m.cps.length; k++) {
       const cp = m.cps[k]; if (!inView(cp.x, cp.y, 120)) continue;
-      const last = k === m.cps.length - 1, c = last ? [1, 1, 1] : amber, a = k === m.pcp ? 1 : 0.35;
+      const last = k === m.cps.length - 1, c = last ? [1, 1, 1] : amber, a = k === m.pcp ? 1 : k === m.pcp + 1 ? 0.4 : 0.22;
       ringAt(cp.x, cp.y, 70, c, a);
       instPush(IM.cyl, cp.x, 0, cp.y, 0, 0, 0, 70, c[0] * 0.5 * a, c[1] * 0.5 * a, c[2] * 0.5 * a, 0, 120 / 70);
     }

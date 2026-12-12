@@ -1602,6 +1602,12 @@ function racePolyline(s, route, lat) {
   }
   return pts;
 }
+// the whole track as a line (the map draws all of it), and where each checkpoint falls on it
+function raceLineSet(m, s, route) {
+  const L = racePolyline(s, route, 0); m.line = L; m.cpLine = [];
+  let from = 0;   // in order along the line: a track can cross itself
+  for (const cp of m.cps) { let bi = from, bd = 1e18; for (let i = from; i < L.length; i += 2) { const d = (L[i] - cp.x) ** 2 + (L[i + 1] - cp.y) ** 2; if (d < bd - 1) { bd = d; bi = i; } if (bd < 4) break; } m.cpLine.push(bi); from = bi; }
+}
 function mDuaStart(m) {
   const n0 = nearestNode(m.c.x, m.c.y), A = nodes[n0];
   let nb = A.nb[0]; for (const q of A.nb) { const B = nodes[q]; if (!(B.j !== A.j && Math.min(B.j, A.j) === RIVER)) { nb = q; break; } }
@@ -1619,6 +1625,7 @@ function mDuaStart(m) {
   m.cps = [];
   for (let k = 4; k < route.length - 1; k += 4) m.cps.push({ x: nodes[route[k]].x, y: nodes[route[k]].y });
   const fin = nodes[route[route.length - 1]]; m.cps.push({ x: fin.x, y: fin.y });
+  raceLineSet(m, A, route);
   m.racers = [];
   const slots = [[250, -22], [180, 22], [180, -22]], skills = [0.96, 0.91, 0.86], cols = ['#d62828', '#1d4ed8', '#e5e5e5'];
   for (let k = 0; k < 3; k++) {
@@ -1764,6 +1771,16 @@ function gpsUpdate(dt) {
   if (!tgt) { G.gps = null; return; }
   if (!G.mission && G.waypoint && dist(P.x, P.y, tgt.x, tgt.y) < 70) { G.waypoint = null; G.gps = null; toast('Đã tới điểm đánh dấu'); return; }
   G.gpsT -= dt; if (G.gpsT > 0 && G.gps) return; G.gpsT = 0.5;
+  // a race: the GPS is the track itself, from where the player is on it to the finish
+  const m = G.mission;
+  if (m && m.line && m.cps && P.car && P.car.mission) {
+    const L = m.line, i0 = m.pcp > 0 ? m.cpLine[m.pcp - 1] : 0, i1 = m.cpLine[m.pcp] === undefined ? L.length - 2 : m.cpLine[m.pcp];
+    let bi = i0, bd = 1e18;
+    for (let i = i0; i <= i1; i += 2) { const d = (L[i] - P.x) ** 2 + (L[i + 1] - P.y) ** 2; if (d < bd) { bd = d; bi = i; } }
+    // the nearest point is behind the player when it is the last one passed: start at the next
+    if (bi + 2 <= i1 && ((L[bi + 2] - L[bi]) * (P.x - L[bi]) + (L[bi + 3] - L[bi + 1]) * (P.y - L[bi + 1])) > 0) bi += 2;
+    if (bd < 260 * 260) { G.gps = [P.x, P.y].concat(L.slice(bi)); return; }
+  }
   const path = astar(nearestNodeClear(P.x, P.y), nearestNodeClear(tgt.x, tgt.y));
   if (!path) { G.gps = null; return; }
   const pts = [P.x, P.y]; for (const id of path) pts.push(nodes[id].x, nodes[id].y); pts.push(tgt.x, tgt.y);

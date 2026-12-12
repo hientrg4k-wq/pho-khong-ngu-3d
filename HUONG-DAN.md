@@ -159,7 +159,7 @@ Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến s�
 | --- | --- | --- | --- |
 | **Giao Gốm Gấp** | Cô Ba, chợ đêm | Chở bình gốm kịp giờ. Đâm đụng làm bình mẻ thì bị trừ tiền | 150.000 – 450.000₫ |
 | **Chạy Xe Ôm** | Anh Tư | Chở 3 khách bằng xe máy. Chạy êm được thêm tiền boa | 3 cuốc + thưởng 80.000₫ |
-| **Đua Đêm Qua Cầu** | Bé Na, bờ sông | Đua với 3 tay đua, đi qua đủ các cột mốc | Nhất 450.000₫ · Nhì 150.000₫ |
+| **Đua Đêm Qua Cầu** | Bé Na, bờ sông | Đua với 3 tay đua, đi qua đủ các cột mốc. Cả đường đua hiện trên bản đồ (đường xanh, cột mốc đánh số, Đ là đích), mũi tên trên mặt đường chạy theo đường đua | Nhất 450.000₫ · Nhì 150.000₫ |
 | **Truy Đuổi Tên Trộm** | Chú Sáu, trung tâm | Đâm hỏng xe tên trộm rồi nhặt lại két tiền | 380.000₫ |
 
 Ngoài ra trong thành phố có các **bao lì xì** rơi rải rác. Tìm và nhặt hết chúng.

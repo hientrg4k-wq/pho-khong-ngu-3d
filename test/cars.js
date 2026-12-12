@@ -57,6 +57,10 @@ const { openGame, checker } = require('./lib');
     let m = G.mission; m.stage = 'race'; m.cd = 0; for (const rc of m.racers) rc.ai.hold = false;
     for (let i = 0; i < 120; i++) step(1);
     res.recording = m.rec.length >= 30;
+    // the whole track shows on the map and the GPS follows it; the checkpoints are on it, in order
+    G.gpsT = 0; gpsUpdate(0.01);
+    res.track = m.line.length > 20 && m.cpLine.length === m.cps.length && m.cpLine.every((v, i) => i === 0 || v > m.cpLine[i - 1]) && !!G.gps && G.gps[G.gps.length - 2] === m.line[m.line.length - 2];
+    drawMini(); openMap(); drawBigMap(); closeMap();
     m.raceT = 95.3; res.finish = raceFinish(m); res.best = RACE.best[0] && RACE.best[0].t;
     endMission(false, '', 0, true); if (P.car) exitCar(true);
     RACE.next = 0; startMission(contact); m = G.mission; m.stage = 'race';
@@ -79,6 +83,7 @@ const { openGame, checker } = require('./lib');
   c.check('rời gara thì chơi tiếp', r.closed);
   c.check('mỗi đường đua luôn cùng một lộ trình, các đường khác nhau', r.sameRoute && r.otherRoute);
   c.check('ghi lại đường chạy trong lúc đua', r.recording);
+  c.check('cả đường đua hiện trên bản đồ, GPS theo đường đua, các mốc theo thứ tự', r.track);
   c.check('về đích lần đầu: lưu kỷ lục', r.best === 95.3, { finish: r.finish });
   c.check('đua lại đường đó: có bóng ma chạy theo kỷ lục', r.ghost && r.ghostAt);
   // carjacking: a short scene (walk to the door, drag the driver out, throw them down, get in)

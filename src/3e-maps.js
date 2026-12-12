@@ -98,6 +98,7 @@ function drawMini() {
   }
   c.setTransform(1, 0, 0, 1, 0, 0);
   const pos = (x, y) => { const dx = (x - cx) * sc, dy = (y - cy) * sc; return [S / 2 + dx * ct - dy * st, S / 2 + dx * st + dy * ct]; };
+  drawRaceTrack(c, pos, u, S);
   const blip = (x, y, col, r, edge) => {
     let [bx, by] = pos(x, y); const m = 7 * u, out = bx < m || bx > S - m || by < m || by > S - m;
     if (out && !edge) return; bx = clamp(bx, m, S - m); by = clamp(by, m, S - m);
@@ -202,6 +203,7 @@ function drawBigMap() {
     c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : l.ave ? 'rgba(255,214,120,0.8)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
   }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
+  drawRaceTrack(c, (x, y) => [X(x), Y(y)], u * 1.25, 0, mapHit);
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
   if (RESPAWN.hospital) { dot(RESPAWN.hospital.x, RESPAWN.hospital.y - 60, '#e8eef5', 7, 'BỆNH VIỆN · nơi hồi sức khi bị hạ gục'); c.fillStyle = '#d62839'; c.fillRect(X(RESPAWN.hospital.x) - 1.5 * u, Y(RESPAWN.hospital.y - 60) - 4.5 * u, 3 * u, 9 * u); c.fillRect(X(RESPAWN.hospital.x) - 4.5 * u, Y(RESPAWN.hospital.y - 60) - 1.5 * u, 9 * u, 3 * u); }
   if (RESPAWN.police) dot(RESPAWN.police.x, RESPAWN.police.y - 60, '#3f8cff', 7, 'ĐỒN CẢNH SÁT');
@@ -273,4 +275,28 @@ function drawBigMap() {
   mapHit(X(P.x), Y(P.y), 10 * u, 'Anh đang ở đây');
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;
   c.beginPath(); c.moveTo(10 * u, 0); c.lineTo(-7 * u, -7 * u); c.lineTo(-3 * u, 0); c.lineTo(-7 * u, 7 * u); c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+
+/* ---------- the race track: the whole route, the checkpoints numbered ---------- */
+function drawRaceTrack(c, pos, u, S0, mapHit) {
+  const m = G.mission; if (!m || !m.line || !m.cps || m.stage === 'lobby' && !m.cps) return;
+  const L = m.line, cut = m.pcp > 0 ? m.cpLine[m.pcp - 1] : 0;
+  const path = (i0, i1) => { c.beginPath(); for (let i = i0; i <= i1 && i < L.length; i += 2) { const [x, y] = pos(L[i], L[i + 1]); if (i === i0) c.moveTo(x, y); else c.lineTo(x, y); } };
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  // passed: faint; still to go: a bright band with a dark edge
+  if (cut > 0) { path(0, cut); c.strokeStyle = 'rgba(255,255,255,0.22)'; c.lineWidth = 3 * u; c.stroke(); }
+  path(cut, L.length - 2); c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 6.5 * u; c.stroke(); c.strokeStyle = '#3fe0ff'; c.lineWidth = 3.6 * u; c.stroke();
+  c.font = '800 ' + (8 * u).toFixed(1) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let k = m.cps.length - 1; k >= 0; k--) {
+    const cp = m.cps[k], [x, y] = pos(cp.x, cp.y), last = k === m.cps.length - 1, next = k === m.pcp, done = k < m.pcp;
+    if (S0 && (x < -10 || x > S0 + 10 || y < -10 || y > S0 + 10)) continue;
+    const r = (next ? 7.5 : 6) * u;
+    c.fillStyle = done ? 'rgba(80,90,100,0.85)' : last ? '#ffffff' : next ? '#ffb23e' : '#13202c';
+    c.strokeStyle = done ? 'rgba(0,0,0,0.6)' : next ? '#fff' : '#3fe0ff'; c.lineWidth = 1.8 * u;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = last ? '#111' : next ? '#111' : done ? '#cfd6dd' : '#ffffff';
+    c.fillText(last ? 'Đ' : String(k + 1), x, y + 0.5 * u);
+    if (mapHit) mapHit(x, y, r + 3 * u, last ? 'VỀ ĐÍCH' : 'CỘT MỐC ' + (k + 1) + '/' + m.cps.length + (done ? ' · đã qua' : next ? ' · tiếp theo' : ''));
+  }
+  c.restore();
 }
