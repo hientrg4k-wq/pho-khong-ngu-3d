@@ -203,16 +203,22 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 
 ## Cảnh sát
 
-Khi phạm tội trước mặt cảnh sát thì bị truy nã. Số sao ở góc phải trên càng nhiều thì cảnh sát càng hăng.
+Khi phạm tội trước mặt cảnh sát thì bị truy nã. Số sao ở góc phải trên càng nhiều thì cảnh sát càng hăng. Mỗi tội cộng thêm "độ nóng", đủ độ nóng thì lên thêm 1 sao (tối đa 5 sao).
 
 | Hành động | Hậu quả |
 | --- | --- |
-| Cướp xe, bắn súng, đánh người trước mặt cảnh sát | Bị 1 sao trở lên |
-| Lấy trộm xe cảnh sát | Ít nhất 2 sao |
-| Đâm hoặc bắn cảnh sát | Tăng thêm sao |
+| Đấm người trước mặt cảnh sát | 1 sao (đấm mãi cũng chỉ 1 sao) |
+| Bắn súng, cướp xe trước mặt cảnh sát | 1 sao, làm mãi thì lên 2 sao |
+| Tông hoặc bắn người đi đường | 1 sao, làm mãi thì lên 3 sao |
+| Lấy trộm xe cảnh sát, bắn hoặc giết cảnh sát | Ít nhất 2 sao, tiếp tục thì lên dần tới 5 sao |
+
+- **Không có cảnh sát thấy** mà anh bắn, tông người hay cướp xe giữa phố đông người: vài giây sau **có người báo công an** và anh bị 1 sao.
+- **3 sao**: trực thăng tới, rọi đèn tìm anh; cảnh sát đi bộ mang súng mạnh hơn.
+- **4 sao trở lên**: đang lái nhanh thì cảnh sát **chặn đường** phía trước bằng 2 xe đỗ ngang đường. Tới gần là họ đuổi theo.
 
 Cách thoát:
-- **Trốn khỏi tầm nhìn** của cảnh sát một lúc. Càng nhiều sao thì phải trốn càng lâu.
+- **Ra khỏi tầm nhìn** của cảnh sát: sao bắt đầu **nhấp nháy**, trên bản đồ hiện **vòng tìm kiếm** (vòng xanh viền đỏ) quanh chỗ cảnh sát thấy anh lần cuối. Xe cảnh sát, cảnh sát đi bộ và đèn trực thăng lùng sục trong vòng đó.
+- **Ra khỏi vòng tìm kiếm** và đừng để ai thấy vài giây (càng nhiều sao càng lâu) là cắt đuôi. Núp trong vòng cũng được nhưng phải rất lâu. Bị thấy lại thì vòng dời theo anh.
 - **Lái xe vào tiệm SƠN XE** (mất 40.000₫). Xe đổi màu, cảnh sát mất dấu, xe được sửa như mới.
 
 Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và **tay không** (hoặc đang trong xe) họ mới áp sát để còng tay (**BỊ TÓM**, nộp phạt). Cầm súng, cầm đao hoặc từ 2 sao trở lên thì họ nổ súng ngay. Hết máu thì **TOANG** và mất viện phí.

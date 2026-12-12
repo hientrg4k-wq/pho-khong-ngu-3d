@@ -305,7 +305,7 @@ function gangHurt(e, dmg, dx, dy, owner) {
   if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
   if (owner === 'player' || owner === 'mate') {
     if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
-    else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootped'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }
+    else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootgang'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }
     if (e.kind === 'police' && owner === 'player') crime('shootpolice');
   }
 }

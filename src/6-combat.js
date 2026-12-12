@@ -634,8 +634,12 @@ function officerUpdate(o, dt) {
   if (o.losT <= 0) { o.losT = 0.3; o.los = d < 420 && hasLOS(o.x, o.y, tx, ty); }
   if (!canBust() && o.los && d < 300 && d > 24) {
     o.state = 'shoot'; o.a = Math.atan2(ty - o.y, tx - o.x); o.vx *= 0.8; o.vy *= 0.8;
-    if (o.fireCD <= 0) { o.fireCD = rr(0.65, 1.05); shoot(o.x, o.y, o.a + rr(-0.05, 0.05), WEAP_COP, 'cop'); }
-  } else { o.state = 'run'; navigate(o, tx, ty, d < 40 ? 70 : 108, dt); }
+    if (o.fireCD <= 0) { o.fireCD = rr(0.65, 1.05); shoot(o.x, o.y, o.a + rr(-0.05, 0.05), G.stars >= 3 ? WEAP_COP_HI : WEAP_COP, 'cop'); }
+  } else {
+    // lost sight of the player: search round where they were last seen (6o-wanted.js)
+    o.state = 'run'; const sp = !o.los && wantedLook(o, o.x, o.y);
+    if (sp) navigate(o, sp.x, sp.y, 90, dt); else navigate(o, tx, ty, d < 40 ? 70 : 108, dt);
+  }
 }
 
 /* ---------- zombies ---------- */
