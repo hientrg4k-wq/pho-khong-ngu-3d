@@ -304,7 +304,7 @@ function gangMelee(owner, inArc, ca, sa, w) {
   if (me) for (const e of raiders) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.6, ca, sa, owner); hit = true; }
   if (owner === 'gang') {
     const war = GANG.shooter && GANG.shooter.war;
-    if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
+    if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * (rumbleCrew(GANG.shooter) ? 0.3 : 0.6), ca, sa); hit = true; }
     if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3, Math.atan2(-sa, -ca)); bleed(P.x, P.y, ca, sa, 3); hit = true; }
     for (const list of [mates, soldiers, raiders]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }

@@ -75,12 +75,12 @@ function bossDown(e) {
 // the player (o.chase). o.hostile: they come for the player; o.zg: they defend (or attack) that zone
 function callBackup(def, tx, ty, o) {
   o = o || {};
-  if (TURF.cars.filter(v => v.riders.length).length >= 3) return null;
+  if (!o.force && TURF.cars.filter(v => v.riders.length).length >= 3) return null;
   const kind = pick(def.cars || ['sedan']), n = kind === 'sedan' ? 1 : 2, seats = kind === 'sedan' ? 4 : 2;
   const col = kind === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
   const cars = [];
   for (let k = 0; k < n; k++) {
-    const v = backupSpawn(kind, col, tx, ty);
+    const v = o.spawn ? o.spawn(kind, col, k) : backupSpawn(kind, col, tx, ty);   // o.spawn: a spot of the caller's own (6n-bikers.js: on the avenue)
     if (v) cars.push(v);
   }
   if (!cars.length) return null;

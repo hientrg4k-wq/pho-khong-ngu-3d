@@ -11122,8 +11122,10 @@ function allyShoot(e, t, w, owner, ang, extra) {
     if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     return;
   }
-  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.5 : t.riot ? 0.1 : 0.2) : 0.3) }) : w, owner, e.z);
-  e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
+  // a Trẻ Trâu fight with another gang (6n-bikers.js): guns count for more, so the knives do not always win
+  const rum = street && t !== P && rumbleCrew(e.crew);
+  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.5 : t.riot ? 0.1 : 0.2) : rum ? 0.6 : 0.3) }) : w, owner, e.z);
+  e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl || rum ? 1.6 : 2.5) : 1) * rr(1, 1.35);
   if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
 }
 
@@ -11941,7 +11943,7 @@ function gangMelee(owner, inArc, ca, sa, w) {
   if (me) for (const e of raiders) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.6, ca, sa, owner); hit = true; }
   if (owner === 'gang') {
     const war = GANG.shooter && GANG.shooter.war;
-    if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
+    if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * (rumbleCrew(GANG.shooter) ? 0.3 : 0.6), ca, sa); hit = true; }
     if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3, Math.atan2(-sa, -ca)); bleed(P.x, P.y, ca, sa, 3); hit = true; }
     for (const list of [mates, soldiers, raiders]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
@@ -13679,12 +13681,12 @@ function bossDown(e) {
 // the player (o.chase). o.hostile: they come for the player; o.zg: they defend (or attack) that zone
 function callBackup(def, tx, ty, o) {
   o = o || {};
-  if (TURF.cars.filter(v => v.riders.length).length >= 3) return null;
+  if (!o.force && TURF.cars.filter(v => v.riders.length).length >= 3) return null;
   const kind = pick(def.cars || ['sedan']), n = kind === 'sedan' ? 1 : 2, seats = kind === 'sedan' ? 4 : 2;
   const col = kind === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
   const cars = [];
   for (let k = 0; k < n; k++) {
-    const v = backupSpawn(kind, col, tx, ty);
+    const v = o.spawn ? o.spawn(kind, col, k) : backupSpawn(kind, col, tx, ty);   // o.spawn: a spot of the caller's own (6n-bikers.js: on the avenue)
     if (v) cars.push(v);
   }
   if (!cars.length) return null;
@@ -15025,6 +15027,10 @@ Object.assign(SAY, {
   bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
   bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
   bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
+  bkRival: ['Bọn kia kìa anh em!', 'Ném chai vào mặt nó!', 'Đất Trẻ Trâu đấy!', 'Đứa nào ngon ra đây!', 'Xuống xe! Xử nó!'],
+  gangBeat: ['Chạy đi! Về mà mách đại ca!', 'Lần sau đừng có mò tới!', 'Biết tay chưa?'],
+  gangBeat_tt: ['Trẻ Trâu vô đối!', 'Biết tay Trẻ Trâu chưa?'],
+  bkDefend: ['Giữ bãi xe!', 'Đứa nào dám động vào xe tao!', 'Anh em ra đây, có đứa phá bãi!'],
 });
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
 const BIKERS = { packs: [], spawnT: 10, max: 2, on: true, n: 0, chases: 0 };
@@ -15236,7 +15242,7 @@ function packUpdate(p, dt) {
   }
   // the column: each bike rides in the leader's tracks (its trail of points), its place k gaps back,
   // staggered left and right (less in narrow streets); so the others take the corners the leader took
-  if (L && p.mode !== 'fight' && p.mode !== 'park') {
+  if (L && p.mode !== 'fight' && p.mode !== 'park' && p.mode !== 'jeer' && p.mode !== 'rumble') {
     const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
     if (p.trailL !== L) { tr.length = 0; p.trailL = L; }
     if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a }); if (tr.length > 160) tr.shift(); }
@@ -15336,10 +15342,13 @@ function packUpdate(p, dt) {
       for (const v of p.bikes) if (!v.riders.length && !v.dead) { v.biker = null; v.keep = false; v.role = 'loose'; v.driver = null; }
       p.bikes = p.bikes.filter(v => v.riders.length);
       bikerGo(p); p.mode = 'cruise'; p.harassCD = rr(40, 80);
+      // lost a fight with another gang: off the other way, fast
+      if (p.fleeFrom) { p.mode = 'flee'; p.modeT = 12; bikerDest(p, p.fleeFrom); bikerRev(p, true); p.fleeFrom = null; }
     }
     return;
   }
   if (p.mode === 'park') { lotParkUpdate(p, dt); return; }
+  if (p.mode === 'jeer' || p.mode === 'rumble') { packRumble(p, dt); return; }
   if (!L) return;
   if (p.mode === 'fight') return;
   // police near: jeer and pop the pipes, then floor it the other way
@@ -15386,6 +15395,9 @@ function packUpdate(p, dt) {
       const e = riders[0]; if (e) say(e, 'bkHarass', true);
       bikerRev(p, true); G.bikerHarass = (G.bikerHarass || 0) + 1;
     }
+    // another gang's crew on the pavement as they ride by: they pick a fight (rumbleStart)
+    p.rivalScan = (p.rivalScan || 0) - dt;
+    if (p.rivalScan <= 0) { p.rivalScan = 0.8; const c = bikerRivalNear(p, L); if (c) { packJeer(p, c); return; } }
     // people on the pavement as they ride by: a shout, a scare, sometimes a bottle
     p.sayT -= dt;
     if (p.sayT <= 0) {
@@ -15429,6 +15441,7 @@ function bikersUpdate(dt) {
     if (BIKERS.packs.length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
   }
   lotUpdate(dt);
+  rumbleUpdate(dt);
   for (let i = BIKERS.packs.length - 1; i >= 0; i--) {
     const p = BIKERS.packs[i], c = p.crew;
     if (c && GANG.crews.includes(c)) packUpdate(p, dt);
@@ -15449,6 +15462,7 @@ function clearBikers() {
   BIKERS.packs.length = 0; BIKERS.spawnT = 10;
   for (const v of BLOT.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
   BLOT.bikes.length = 0; BLOT.crew = null; BLOT.mount = null; BLOT.goT = rr(15, 30);
+  RUMBLE.list.length = 0; RUMBLE.raid = null; RUMBLE.cd = rr(20, 40); RUMBLE.raidT = rr(150, 300);
 }
 
 /* ---------------- the Trẻ Trâu bike lot (BIKE_LOT, 1b-land.js) ----------------
@@ -15511,7 +15525,8 @@ function lotUpdate(dt) {
   // off for a ride: when there is room for another pack round the camera
   BLOT.goT -= dt;
   const c = BLOT.crew;
-  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && BLOT.bikes.length >= 2 && BIKERS.packs.length < bikerWant() && dc < 1800) lotMountStart(c);
+  lotRaidUpdate(dt);
+  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && !c.war && BLOT.bikes.length >= 2 && BIKERS.packs.length < bikerWant() && dc < 1800) lotMountStart(c);
   else if (BLOT.goT <= 0) BLOT.goT = 5;
 }
 // each one picks a bike (the front row first; a back-row bike only with nothing in front of it)
@@ -15535,7 +15550,7 @@ function lotMountUpdate(dt) {
   M.t += dt;
   const quit = () => { for (const q of M.pairs) q.e.lotBike = null; for (const v of M.bikes) if (v.riders.length) { bikerOff(v, 0); v.sleep = true; } BLOT.mount = null; };
   // a fight (or the crew gone): off the bikes again
-  if (!lotCrewOk(c) || c.hate > 0 || ZG.on || HORDE.on || BRAWL.on) { quit(); return; }
+  if (!lotCrewOk(c) || c.hate > 0 || c.war || ZG.on || HORDE.on || BRAWL.on) { quit(); return; }
   for (const q of M.pairs) {
     const e = q.e, v = q.v;
     if (e.inCar) continue;
@@ -15620,6 +15635,169 @@ function lotParkUpdate(p, dt) {
     c.members = []; const i = GANG.crews.indexOf(c); if (i >= 0) GANG.crews.splice(i, 1);
   } else { Object.assign(c, { biker: BLOT, lot: true, x: sh.x, y: sh.y, moveT: 1e9, home: null }); BLOT.crew = c; }
   BLOT.goT = Math.max(BLOT.goT, rr(40, 70));
+}
+
+/* ---------------- Trẻ Trâu against the other gangs (the user asked) ----------------
+   On the street: a pack riding past a crew of another gang slows down, jeers and throws
+   bottles at them, then gets off the bikes and the two crews fight (crew.war, so the
+   usual gang fighting does the rest). The side that loses most of its men runs: the
+   pack gets back on the bikes and floors it away, a street crew walks off. At the lot:
+   now and then another gang drives up to smash the Trẻ Trâu lot (callBackup); the
+   gang under the shed fights them. Lose and the raiders smash some of the bikes.
+   The player can watch, or join in on either side (hitting a side turns it on the player). */
+const RUMBLE = { on: true, list: [], cd: 30, raidT: 200, raid: null, n: 0, raids: 0, won: {}, smashed: 0 };
+const rumbleCrew = c => !!(c && c.war && (c.def === BIKER_DEF || c.war.def === BIKER_DEF));
+const crewLive = c => c && GANG.crews.includes(c) ? gangAlive(c.members).length : 0;
+function bikerRivalNear(p, L) {
+  if (!RUMBLE.on || RUMBLE.cd > 0 || ZG.on || HORDE.on || BRAWL.on || p.lotBack) return null;
+  if (dist(L.x, L.y, cam.x, cam.y) > 1100) return null;   // only where it can be seen
+  for (const c of GANG.crews) {
+    if (!GANG_DEFS.includes(c.def) || c.war || c.brawl || c.clash || c.bossOf || c.hq || c.atk || c.zg || c.biker || c.hate > 0) continue;
+    if (crewLive(c) < 2 || dist(c.mx || c.x, c.my || c.y, L.x, L.y) > 200) continue;
+    return c;
+  }
+  return null;
+}
+function rumbleStart(a, b, kind) {
+  a.war = b; b.war = a; a.moveT = b.moveT = 1e9;
+  const r = { a, b, kind, t: 0, n0a: crewLive(a), n0b: crewLive(b) };
+  RUMBLE.list.push(r); RUMBLE.n++;
+  for (const e of a.members.concat(b.members)) e.thinkT = 0;
+  const e = gangAlive(b.members)[0]; if (e) gsay(e, 'gangWar', true);
+  if (dist(b.mx || b.x, b.my || b.y, P.x, P.y) < 900) toast(kind === 'lot' ? 'Băng ' + b.def.name + ' đang đánh BÃI XE TRẺ TRÂU!' : 'Băng Trẻ Trâu gây sự với băng ' + b.def.name + '!', 3);
+  return r;
+}
+// the pack slows down beside the crew, jeers and throws bottles; then off the bikes
+function packJeer(p, c) {
+  rumbleStart(p.crew, c, 'street');
+  p.mode = 'jeer'; p.modeT = 2.2; p.throwT = 0.3; p.rival = c;
+  const L = p.bikes.find(v => v.riders.length && v.ai); if (L) L.ai.vmax = 60;
+  const e = bikerRiders(p)[0]; if (e) say(e, 'bkRival', true);
+  bikerRev(p, true);
+  RUMBLE.cd = rr(45, 90);
+}
+function packRumble(p, dt) {
+  const c = p.rival, r = RUMBLE.list.find(q => q.a === p.crew);
+  if (p.mode === 'jeer') {
+    p.modeT -= dt; p.throwT -= dt;
+    for (const v of p.bikes) if (v.ai && v.riders.length) { v.ai.vmax = 60; if (c) { v.ai.T = { x: c.mx || c.x, y: c.my || c.y, near: 40 }; v.ai.pack = null; v.ai.arrived = false; } }
+    if (p.throwT <= 0 && c) {
+      p.throwT = rr(0.5, 0.9);
+      const men = gangAlive(c.members), riders = bikerRiders(p).filter(e => WEAP[e.weapon] && WEAP[e.weapon].throw);
+      const e = riders[Math.floor(Math.random() * riders.length)], t = men[Math.floor(Math.random() * men.length)];
+      if (e && t && dist(e.x, e.y, t.x, t.y) < 240) { bikerThrow(e, t.x, t.y, false); if (Math.random() < 0.4) say(e, 'bkRival', true); }
+    }
+    if (p.modeT <= 0 || !r) {
+      // off the bikes, into them
+      for (const v of p.bikes) if (v.riders.length) bikerOff(v, 0);
+      p.mode = 'rumble'; p.modeT = 0;
+      if (c) { p.crew.x = c.mx || c.x; p.crew.y = c.my || c.y; }
+    }
+    return;
+  }
+  // the fight is over (rumbleUpdate ends it): back on the bikes
+  if (!r) { p.mode = 'regroup'; p.modeT = 30; p.rival = null; }
+}
+// the crew that lost walks (or rides) off; true if it was a pack
+function rumbleRetreat(c, from) {
+  const live = gangAlive(c.members);
+  if (live[0]) gsay(live[0], 'gangRun', true);
+  if (c.biker && c.biker.crew === c && BIKERS.packs.includes(c.biker)) { c.biker.fleeFrom = { x: from.x, y: from.y }; return; }
+  if (c === BLOT.crew) { BLOT.crew = null; c.lot = false; }
+  if (c.biker === BLOT) c.biker = null;
+  const a = Math.atan2((c.my || c.y) - from.y, (c.mx || c.x) - from.x);
+  let s = null;
+  for (let k = 0; k < 6 && !s; k++) s = gangSpot((c.mx || c.x) + Math.cos(a) * 450, (c.my || c.y) + Math.sin(a) * 450, 0, 140, true);
+  if (s) { c.x = s.x; c.y = s.y; }
+  c.moveT = rr(25, 40); c.home = null; c.backup = false;
+  for (const e of live) { e.thinkT = 0; e.tgt = null; }
+}
+function rumbleUpdate(dt) {
+  if (RUMBLE.cd > 0) RUMBLE.cd -= dt;
+  for (let i = RUMBLE.list.length - 1; i >= 0; i--) {
+    const r = RUMBLE.list[i], la = crewLive(r.a), lb = crewLive(r.b);
+    r.t += dt;
+    const beatA = la <= Math.floor(r.n0a * 0.35), beatB = lb <= Math.floor(r.n0b * 0.35);
+    const over = beatA || beatB || r.t > 150 || ZG.on || HORDE.on || BRAWL.on || r.a.war !== r.b || r.b.war !== r.a;
+    if (!over) continue;
+    RUMBLE.list.splice(i, 1);
+    r.a.war = null; r.b.war = null;
+    if (ZG.on || HORDE.on || BRAWL.on) continue;
+    // who won: whoever kept more of its men
+    const winA = beatB && !beatA ? true : beatA && !beatB ? false : la / Math.max(1, r.n0a) >= lb / Math.max(1, r.n0b);
+    const W = winA ? r.a : r.b, Lc = winA ? r.b : r.a;
+    const at = { x: W.mx || W.x, y: W.my || W.y };
+    const we = gangAlive(W.members)[0]; if (we) gsay(we, 'gangBeat', true);
+    if (crewLive(Lc)) rumbleRetreat(Lc, at);
+    RUMBLE.won[winA ? 'tt' : 'rival'] = (RUMBLE.won[winA ? 'tt' : 'rival'] || 0) + 1;
+    // the winners: back to what they were doing
+    if (W.biker === BLOT) { W.moveT = 1e9; }
+    else if (!W.biker) { W.moveT = rr(8, 15); }
+    const near = dist(at.x, at.y, P.x, P.y) < 900;
+    if (r.kind === 'lot') {
+      RUMBLE.raid = null;
+      if (winA) { if (near) toast('Trẻ Trâu giữ được bãi xe, băng ' + r.b.def.name + ' bỏ chạy!', 3); }
+      else {
+        // the raiders smash up the lot: a few bikes wrecked
+        let k = 0;
+        for (const v of BLOT.bikes.slice()) if (!v.riders.length && k < 3 && Math.random() < 0.7) { damageVehicle(v, v.maxHp * 2, null); k++; }
+        RUMBLE.smashed += k;
+        W.moveT = 6; W.backup = false;
+        if (near) toast('Băng ' + W.def.name + ' đập phá BÃI XE TRẺ TRÂU!', 3);
+      }
+    } else if (near) toast(winA ? 'Trẻ Trâu thắng, băng ' + r.b.def.name + ' bỏ chạy!' : 'Băng ' + r.b.def.name + ' đánh cho Trẻ Trâu chạy mất dép!', 3);
+  }
+}
+// another gang comes for the lot: one or two cars of men drive up to the gate (callBackup), then the fight
+function lotRaidUpdate(dt) {
+  const R = RUMBLE.raid;
+  if (R) {
+    // waiting for them to get out of the cars; they never came (cars gone): call it off
+    if (!GANG.crews.includes(R.crew) || !lotCrewOk(BLOT.crew)) { RUMBLE.raid = null; return; }
+    R.t += dt;
+    const out = R.crew.members.filter(e => !e.inCar && !e.gone && e.state !== 'down');
+    if (!R.fight && (out.length >= 2 || R.t > 80)) {
+      // the rest of the gang runs out of the shed: as many as the raiders, give or take
+      const L = BLOT.crew, need = crewLive(R.crew) - crewLive(L) + (Math.random() < 0.5 ? 0 : -1), sh = lotShed();
+      for (let k = 0; k < need; k++) {
+        const t = spawnCrew(sh.x + rr(-30, 30), sh.y + rr(-6, 6), BIKER_DEF, 1), e = t.members[0];
+        t.members.length = 0; GANG.crews.splice(GANG.crews.indexOf(t), 1);
+        e.crew = L; e.slot = L.members.length; L.members.push(e); e.capCol = Math.random() < 0.5 ? pick(BIKER_COLS) : undefined; e.noCap = !e.capCol;
+      }
+      R.fight = rumbleStart(L, R.crew, 'lot');
+      const e = gangAlive(BLOT.crew.members)[0]; if (e) say(e, 'bkDefend', true);
+    }
+    return;
+  }
+  if (!RUMBLE.on || ZG.on || HORDE.on || BRAWL.on || BLOT.mount) return;
+  const c = BLOT.crew; if (!lotCrewOk(c) || c.war || c.hate > 0 || crewLive(c) < 3) return;
+  if ((RUMBLE.raidT -= dt) > 0) return;
+  RUMBLE.raidT = rr(240, 420);
+  lotRaid();
+}
+function lotRaid(def) {
+  def = def || pick(GANG_DEFS);
+  const tx = BIKE_LOT.gate.x, ty = AVE_Y + 12;
+  // the cars turn up on the avenue east of the lot, out of sight, in the westbound lane
+  const spawn = (kind, col) => {
+    for (let k = 0; k < 40; k++) {
+      const x = BIKE_LOT.cx + rr(500, 1100), y = AVE_Y - (kind === 'moto' ? 18 : 12);
+      if (inView(x, y, 90) || solidAt(x, y) || terrainAt(x, y) < -3 || anyVehicleNear(x, y, 50) || [-60, 0, 60].some(dx => terrainAt(x + dx, AVE_Y - 80) < -3 || terrainAt(x + dx, AVE_Y + 80) < -3)) continue;
+      return makeVehicle(kind, x, y, Math.PI, { driver: 'ai', role: 'gangcar', color: col });
+    }
+    return null;
+  };
+  const c1 = callBackup(def, tx, ty, { spawn, force: true }); if (!c1) return null;
+  const c2 = callBackup(def, tx, ty, { spawn, force: true });
+  if (c2) {
+    for (const e of c2.members) { e.crew = c1; e.slot = c1.members.length; c1.members.push(e); }
+    for (const v of TURF.cars) if (v.backup === c2) v.backup = c1;
+    c2.members = []; const i = GANG.crews.indexOf(c2); if (i >= 0) GANG.crews.splice(i, 1);
+  }
+  Object.assign(c1, { lotRaid: true, x: BIKE_LOT.cx, y: BIKE_LOT.cy });
+  RUMBLE.raid = { crew: c1, t: 0, fight: null }; RUMBLE.raids++;
+  if (dist(P.x, P.y, BIKE_LOT.cx, BIKE_LOT.cy) < 1600) toast('Băng ' + def.name + ' đang kéo xe tới đánh BÃI XE TRẺ TRÂU!', 3.5);
+  return c1;
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop

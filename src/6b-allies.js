@@ -320,8 +320,10 @@ function allyShoot(e, t, w, owner, ang, extra) {
     if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     return;
   }
-  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.5 : t.riot ? 0.1 : 0.2) : 0.3) }) : w, owner, e.z);
-  e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
+  // a Trẻ Trâu fight with another gang (6n-bikers.js): guns count for more, so the knives do not always win
+  const rum = street && t !== P && rumbleCrew(e.crew);
+  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.5 : t.riot ? 0.1 : 0.2) : rum ? 0.6 : 0.3) }) : w, owner, e.z);
+  e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl || rum ? 1.6 : 2.5) : 1) * rr(1, 1.35);
   if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
 }
 

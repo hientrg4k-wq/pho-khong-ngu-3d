@@ -109,6 +109,48 @@ const { openGame, checker } = require('./lib');
       gangHurt(e, 9999, 1, 0, 'player'); step(5);
       res.shot = { down: e.state === 'down', off: !e.inCar, bikeRiders: v.riders.length, hate: q.crew.hate > 0 };
     }
+    // ---- a pack rides past another gang's crew: jeers, bottles, off the bikes, a fight; the loser runs ----
+    clearGangs(); clearCars(); BLOT.on = false;
+    P.x = 4 * CELL + 30; P.y = 4 * CELL + 200; cam.x = P.x; cam.y = P.y;
+    let rp = null; for (let k = 0; k < 20 && !rp; k++) rp = spawnPack(P.x, P.y, 200, 600, true);
+    res.rum = { ok: !!rp };
+    if (rp) {
+      rp.harassCD = 9999; P.x += 3000;
+      for (let t = 0; t < 60; t++) { step(1); cam.x = rp.bikes[0].x; cam.y = rp.bikes[0].y; }
+      const L = rp.bikes[0], ah = { x: L.x + Math.cos(L.a) * 150, y: L.y + Math.sin(L.a) * 150 }, sp = gangSpot(ah.x, ah.y, 0, 60, true) || ah;
+      const rc = spawnCrew(sp.x, sp.y, GANG_DEFS[1], 4); rc.moveT = 1e9; RUMBLE.cd = 0;
+      const n0 = RUMBLE.n, w0 = Object.assign({}, RUMBLE.won), b0 = G.bottles || 0, sm0 = G.smashed || 0;
+      let jeer = false, off = 0, end = false;
+      for (let t = 0; t < 60 * 90 && !end; t++) {
+        step(1); const Lx = rp.bikes.find(v => v.riders.length) || rp.bikes[0]; cam.x = (Lx.x + rc.x) / 2; cam.y = (Lx.y + rc.y) / 2;
+        if (rp.mode === 'jeer') jeer = true;
+        off = Math.max(off, rp.crew.members.filter(e => !e.inCar && e.state !== 'down').length);
+        end = RUMBLE.n > n0 && !RUMBLE.list.length && t > 120;
+      }
+      const tt = (RUMBLE.won.tt || 0) - (w0.tt || 0), rv = (RUMBLE.won.rival || 0) - (w0.rival || 0);
+      res.rum = { ok: true, started: RUMBLE.n - n0, jeer, off, end, tt, rv, noWar: !rp.crew.war && !rc.war, mode: rp.mode, rivalLeft: crewLive(rc) };
+      // the loser goes: Trẻ Trâu lost → they ride off (flee after getting back on the bikes); the crew lost → it walks off
+      for (let t = 0; t < 60 * 30 && rv && rp.mode !== 'flee'; t++) { step(1); const Lx = rp.bikes.find(v => v.riders.length) || rp.bikes[0]; cam.x = Lx.x; cam.y = Lx.y; }
+      res.rum.after = rv ? rp.mode : Math.round(dist(rc.x, rc.y, sp.x, sp.y));
+    }
+    // ---- another gang drives up to the bike lot and fights the gang there ----
+    clearGangs(); clearCars(); BLOT.on = true;
+    P.x = BIKE_LOT.cx + 450; P.y = AVE_Y - 250; cam.x = P.x; cam.y = P.y; BLOT.goT = 9999; BLOT.hangT = 0; RUMBLE.raidT = 9999;
+    step(60 * 4);
+    const rc2 = lotRaid(GANG_DEFS[2]);
+    res.raid = { called: !!rc2, men: rc2 ? rc2.members.length : 0, cars: TURF.cars.length, carsFar: TURF.cars.every(v => dist(v.x, v.y, BIKE_LOT.cx, BIKE_LOT.cy) > 400 && Math.abs(v.y - AVE_Y) < RW) };
+    if (rc2) {
+      const w1 = Object.assign({}, RUMBLE.won); let fight = false, done = false, out = 0;
+      for (let t = 0; t < 60 * 150 && !done; t++) {
+        step(1); cam.x = P.x; cam.y = P.y;
+        out = Math.max(out, rc2.members.filter(e => !e.inCar && inBikeLot(e.x, e.y, 120)).length);
+        if (RUMBLE.raid && RUMBLE.raid.fight) fight = true;
+        done = fight && !RUMBLE.list.length;
+      }
+      res.raid.fight = fight; res.raid.done = done; res.raid.out = out;
+      res.raid.tt = (RUMBLE.won.tt || 0) - (w1.tt || 0); res.raid.rv = (RUMBLE.won.rival || 0) - (w1.rival || 0); res.raid.smashed = RUMBLE.smashed;
+    }
+    clearGangs(); clearCars();
     // ---- Gia Lâm, the gang's turf: packs start on its roads when the camera is out there ----
     clearGangs(); clearCars();
     res.turf = { name: BIKER_DEF.name, say: (SAY.gangYou_tt || []).some(t => t.includes('Trẻ Trâu')), want: 0, land: 0, tries: 0 };
@@ -160,6 +202,10 @@ const { openGame, checker } = require('./lib');
   c.check('băng đi bộ ra lấy xe, lên xe, cả tốp chạy ra đại lộ', r.lot.out === 1 && r.lot.n >= 2 && r.lot.riders >= 3 && r.lot.left === r.lot.n && r.lot.ave, r.lot);
   c.check('tốp về bãi: dựng xe vào ô, xuống xe đứng ở bãi', r.lot.park && r.lot.done && r.lot.ins === 1 && r.lot.parked >= r.lot.bikes - 1 && r.lot.home >= 3, r.lot);
   c.check('lấy xe trong bãi trước mặt băng thì bị đánh', r.lot.stole, r.lot);
+  c.check('Trẻ Trâu gặp băng khác: la ó ném chai, xuống xe đánh nhau', r.rum.ok && r.rum.started === 1 && r.rum.jeer && r.rum.off >= 2 && r.rum.end && r.rum.noWar, r.rum);
+  c.check('trận trên đường có bên thắng, bên thua bỏ chạy', r.rum.tt + r.rum.rv === 1 && (r.rum.rv ? r.rum.after === 'flee' : r.rum.after > 150), r.rum);
+  c.check('băng khác lái xe từ đại lộ tới đánh bãi xe (ngoài tầm nhìn)', r.raid.called && r.raid.men >= 4 && r.raid.cars >= 1 && r.raid.carsFar, r.raid);
+  c.check('xuống xe ở bãi, đánh nhau với băng ở bãi tới khi có bên thắng', r.raid.fight && r.raid.done && r.raid.out >= 2 && r.raid.tt + r.raid.rv === 1 && (r.raid.tt || r.raid.smashed >= 1), r.raid);
   c.check('vẽ không lỗi WebGL', r.glErr === 0, r.glErr);
   c.done(g.errors);
   await g.browser.close();
