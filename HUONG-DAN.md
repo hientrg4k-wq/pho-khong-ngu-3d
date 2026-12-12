@@ -249,6 +249,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 - **Thành phố** ở giữa bản đồ, bao quanh là biển.
 - **Khu đô thị mới** ở phía đông, qua 2 cây **CẦU ĐÔNG**: tòa tháp kính, quảng trường, công viên, siêu thị và **cảng container** có cần cẩu.
 - **Đất liền phía tây là Gia Lâm** (Hà Nội), dựng theo địa hình thật (dữ liệu độ cao vệ tinh, lật đông–tây cho khớp thành phố): đồng bằng, ruộng lúa, làng, **Sông Đuống** có bãi bồi và đê, đường đi qua sông bằng các **cầu**. Eo biển giữa thành phố và đất liền là **Sông Hồng**, qua 2 cây **CẦU SÔNG HỒNG**. Xa hơn về phía tây là đồi núi ngoại thành.
+- **Ô tô có kính trong**: nhìn qua cửa kính thấy tài xế, người ngồi cạnh và ghế bên trong (cả khi anh, đàn em hay người của băng ngồi trong xe).
 - **Thị trấn Trâu Quỳ và làng gốm Bát Tràng** nằm trong Gia Lâm, dựng theo bản đồ thật (đường phố và vị trí từng ngôi nhà lấy từ OpenStreetMap, thu nhỏ cho vừa game): phố chính có vỉa hè, đèn đường, cây xanh, nhà ống có cửa hàng mái hiên, ngõ nhỏ lái xe vào được. Bát Tràng có thêm ống khói lò gốm. Bản đồ lớn (**M**) vẽ đường, nhà và tên phố khi phóng to. Xe NPC chạy chậm trong phố hẹp. Dữ liệu bản đồ: © OpenStreetMap contributors (giấy phép ODbL).
 - **Căn cứ quân đội** nằm ở rìa ngoại thành (mép tây Gia Lâm), có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
 - Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.

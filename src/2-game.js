@@ -1077,7 +1077,12 @@ function spawnerTick(boot) {
     let lim = 1500;
     if (v === P.lastCar) lim = 2600; else if (v.role === 'police' && v.ai && v.ai.chase && G.stars > 0) lim = 2200;
     if (d > lim && (d > lim * 1.6 || !inView(v.x, v.y, 60))) { removeVehicle(k); continue; }
-    if ((v.wreck || v.role === 'loose') && d > 1100 && !inView(v.x, v.y, 100) && v !== P.lastCar) removeVehicle(k);
+    if ((v.wreck || v.role === 'loose') && d > 1100 && !inView(v.x, v.y, 100) && v !== P.lastCar) { removeVehicle(k); continue; }
+    // an NPC car stuck for a long while where nobody sees it (a jam in a narrow town street): it goes, a new one comes
+    if (v.driver === 'ai' && v.ai && v.ai.kind === 'route' && v.role === 'traffic' && !boot) {
+      v.jamT = Math.abs(v.vf || 0) < 5 && !v.ai.redStop ? (v.jamT || 0) + 0.3 : 0;
+      if (v.jamT > 8 && d > 250 && !inView(v.x, v.y, 60) && v !== P.lastCar) removeVehicle(k);
+    }
   }
   let nT = 0, nC = 0;
   for (const v of vehicles) {

@@ -421,11 +421,11 @@ function render() {
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.depthMask(true); gl.enable(gl.CULL_FACE);
   useProg(P_LIT);
-  // see-through glass (the van): what is inside shows through, tinted
+  // see-through glass (every car and the van): what is inside shows through, lightly tinted
   let anyGlass = false; for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
   if (anyGlass) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    gl.uniform1f(P_LIT.u.uAlpha, 0.44);
+    gl.uniform1f(P_LIT.u.uAlpha, 0.3);
     for (const k in VM) if (VM[k].glass) drawInst(VM[k].glass, { gloss: 0.6 });
     gl.uniform1f(P_LIT.u.uAlpha, 0); gl.depthMask(true); gl.disable(gl.BLEND);
   }

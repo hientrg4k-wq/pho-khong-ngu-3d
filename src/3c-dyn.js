@@ -546,15 +546,51 @@ function doorModels(key, g, C) {
     return Object.assign(d, { len, P: glInst(P, 40), T: glInst(T, 40), hole: glInst(Hh, 40) });
   });
 }
+/* See-through cabins for every car (the van has its own, buildMinibus): the triangles in the glass
+   colour move from the trim (g.T) to the glass mesh (g.G, drawn blended after the solid things);
+   inside go a dark floor at the belt line, a dashboard and seat backs, and the seats (front row:
+   driver on the left, -z) are worked out from the size of the glasshouse, so the driver and the
+   passengers (vanRiders) show through the windows. */
+const TWO_SEATS = { sport: 1, sport_gt: 1, sport_r35: 1, sport_f8: 1, sport_sv: 1 };
+function seeThroughCabin(g, glass, key) {
+  const T = g.T, gc = [Math.floor(glass[0] * 255), Math.floor(glass[1] * 255), Math.floor(glass[2] * 255)];
+  const isG = i => T.C[i * 4] === gc[0] && T.C[i * 4 + 1] === gc[1] && T.C[i * 4 + 2] === gc[2];
+  const NT = new Geo(), NG = new Geo(), bb = [1e9, 1e9, -1e9, -1e9, 0];   // x0, y0, x1, y1, |z| max
+  const copy = (dst, i) => { const n = [T.N[i * 4] / 127, T.N[i * 4 + 1] / 127, T.N[i * 4 + 2] / 127], c = [T.C[i * 4] / 255, T.C[i * 4 + 1] / 255, T.C[i * 4 + 2] / 255, T.C[i * 4 + 3]]; return dst.v(T.P[i * 3], T.P[i * 3 + 1], T.P[i * 3 + 2], n, c); };
+  let nG = 0;
+  for (let t = 0; t < T.ic; t += 3) {
+    const a = T.I[t], b = T.I[t + 1], c = T.I[t + 2], gl3 = isG(a) && isG(b) && isG(c), D = gl3 ? NG : NT;
+    D.grow(3, 3); const k0 = copy(D, a), k1 = copy(D, b), k2 = copy(D, c); D.I[D.ic++] = k0; D.I[D.ic++] = k1; D.I[D.ic++] = k2;
+    if (gl3) { nG++; for (const i of [a, b, c]) { const x = T.P[i * 3], y = T.P[i * 3 + 1], z = T.P[i * 3 + 2]; bb[0] = Math.min(bb[0], x); bb[1] = Math.min(bb[1], y); bb[2] = Math.max(bb[2], x); bb[3] = Math.max(bb[3], y); bb[4] = Math.max(bb[4], Math.abs(z)); } }
+  }
+  if (nG < 8) return null;
+  const [x0, y0, x1, y1, hz] = bb, len = x1 - x0, mid = (x0 + x1) / 2, two = TWO_SEATS[key];
+  const dark = [0.1, 0.1, 0.11], seatC = [0.16, 0.15, 0.15], dash = [0.07, 0.07, 0.08];
+  // cabin floor at the belt line, a dashboard under the windscreen, seat backs
+  NT.box(x0 + len * 0.1, y0 - 0.6, -hz * 0.88, x1 - len * 0.12, y0 + 0.15, hz * 0.88, dark);
+  NT.box(x1 - len * 0.3, y0, -hz * 0.8, x1 - len * 0.17, y0 + 1.6, hz * 0.8, dash);
+  const rows = two ? [mid - len * 0.06] : [mid + len * 0.07, mid - len * 0.27], seats = [];
+  for (const sx of rows) for (const sd of [-1, 1]) {
+    const sz = sd * hz * 0.46; seats.push([sx, sz]);
+    NT.box(sx - 3.6, y0, sz - 2.6, sx - 2.4, y0 + (y1 - y0) * 0.55, sz + 2.6, seatC);
+  }
+  g.T = NT; g.G = NG;
+  // a seated person scaled a little (cars are 1:1, people a touch tall): the head just under the roof
+  const sc = 0.9; return { seats, y: y1 - 1.2 - 18.2 * sc, s: sc, bb };
+}
 function buildVehicleModels() {
   const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
   const C = { glass, tire, hub, trim };
   const add = (key, build) => {
     WHL = []; const g = build(), wl = WHL; WHL = null;
+    // every car (user's request): the tinted glass becomes see-through, with a cabin and seats inside
+    let cab = null;
+    if (!g.G && !key.startsWith('moto') && key !== 'bus') cab = seeThroughCabin(g, glass, key);
     const m = VM[key] = { paint: glInst(g.P, 90), trim: glInst(g.T, 90), lf: glInst(g.LF, 90), lr: glInst(g.LR, 90) };
     if (wl.length) { const W = new Geo(); if (g.wheel) g.wheel(W); else wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
     if (!key.startsWith('moto')) { m.dz = [0, 1, 2, 3].map(z => glInst(crumpleGeo(g.P, z, 31 + z), 40)); m.crack = glInst(crackGeo(g.G || g.T, glass), 40); }
     if (g.G) m.glass = glInst(g.G, 40);
+    if (cab) { m.seats = cab.seats; m.seatY = cab.y; m.seatS = cab.s; }
     if (!key.startsWith('moto') && key !== 'bus') m.doors = doorModels(key, g, C);
   };
   const B = vehicleBuilders(C);
@@ -1173,15 +1209,23 @@ function vanRiders(v) {
   if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
   if (troop > 0) {
-    if (v.driver === 'ai' && !out.length) out.push({ look: v.army ? SOLDIER_SEAT[0] : VAN_DRV, o: v.army ? { helmet: '#4f5d35' } : {} });
+    if (v.driver === 'ai' && !out.length) out.push({ look: v.army ? SOLDIER_SEAT[0] : drvLook(v), o: v.army ? { helmet: '#4f5d35' } : {} });
     for (let k = 0; k < troop && out.length < VAN_SEATS.length; k++) out.push({ look: v.army ? SOLDIER_SEAT[k % SOLDIER_SEAT.length] : VAN_DRV, o: v.army ? { helmet: '#4f5d35' } : {} });
   }
-  if (v.driver === 'ai' && !out.length) out.push({ look: VAN_DRV, o: {} });
+  if (v.driver === 'ai' && !out.length) { const gp = v.gangPatrol !== undefined && v.gangPatrol !== null ? GANG_DEFS[v.gangPatrol] : null; out.push({ look: drvLook(v), o: gp ? { cap: true, capCol: gp.cap } : v.type === 'police' ? { cap: true, capCol: '#1a2236' } : {} }); }
   return out;
+}
+// the NPC at the wheel: the same look for the same car (from its id, not the game's random numbers)
+function drvLook(v) {
+  if (v._dl) return v._dl;
+  const h = k => hash3(v.id, k, 77), gp = v.gangPatrol !== undefined && v.gangPatrol !== null ? GANG_DEFS[v.gangPatrol] : null;
+  const skin = SKINS[h(1) % SKINS.length], hair = HAIRS[h(2) % HAIRS.length];
+  return (v._dl = v.type === 'police' ? { shirt: '#24406e', pants: '#1a2236', skin, hair: '#111' } : gp ? { shirt: gp.shirt, pants: gp.pants, skin, hair } : v.troop || v.army ? VAN_DRV : { shirt: SHIRTS[h(3) % SHIRTS.length], pants: PANTS[h(4) % PANTS.length], skin, hair });
 }
 const SOLDIER_SEAT = ['#4b5a32', '#56653a', '#4f5d35'].map((c, k) => ({ shirt: c, pants: '#3a4428', skin: ['#d9a77f', '#c68e62', '#e2b48c'][k], hair: '#111' }));
 function drawVanRiders3(v, lift, roll) {
-  if (dist(v.x, v.y, cam.x, cam.y) > 700) return;
+  const M = VM[v.model] || VM[v.type], SEATS = M && M.seats || VAN_SEATS, sy = M && M.seats ? M.seatY : -0.3, sc = M && M.seats ? M.seatS : undefined;
+  if (dist(v.x, v.y, cam.x, cam.y) > (M && M.seats ? (LOWEND ? 300 : 480) : 700)) return;
   const list = vanRiders(v); if (!list.length) return;
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
   // a rider with r.seat keeps that seat (the player beside a teammate driver: the right front seat);
@@ -1191,9 +1235,9 @@ function drawVanRiders3(v, lift, roll) {
     const r = list[k];
     let n = r.seat;
     if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
-    if (n >= VAN_SEATS.length || r.o.fp) continue;
-    const [sx, sz] = VAN_SEATS[n];
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ y: lift - 0.3, roll }, r.o));
+    if (n >= SEATS.length || r.o.fp) continue;
+    const [sx, sz] = SEATS[n];
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ y: lift + sy, roll, scale: sc }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */
