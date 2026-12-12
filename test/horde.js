@@ -32,9 +32,24 @@ const { openGame, checker } = require('./lib');
     zombies.length = 0; clearGangs();
     // ---- the horde ----
     goTo(home.x, home.y); step(2);
-    res.start = hordeStart() && HORDE.on && HORDE.phase === 'warn' && HORDE.total >= 260;
+    res.start = hordeStart() && HORDE.on && HORDE.phase === 'warn' && HORDE.total >= 260 && !!HORDE.side;
+    // the side closest to the player, so they get there within the test
+    const near = HORDE_SIDES.slice().sort((a, b) => { const ca = hordeEntries(a), cb = hordeEntries(b); const m = E => Math.min(...E.map(e => dist(e.x, e.y, P.x, P.y))); return m(ca) - m(cb); })[0];
+    hordePickSide(near.k);
     step(60 * 7); res.fight = HORDE.phase === 'fight';
+    // they come out on the roads at that edge of the city, never close by in sight
+    step(30);
+    const ent = hordeEntries(HORDE.side), hz = zombies.filter(z => z.horde && z.state !== 'dead');
+    res.edge = hz.length > 0 && hz.every(z => ent.some(e => dist(e.x, e.y, z.bx, z.by) < 120));
+    res.unseen = hz.every(z => !inView(z.bx, z.by, 0) || dist(z.bx, z.by, cam.x, cam.y) > 1000);
+    res.sides = HORDE_SIDES.every(S => hordeEntries(S).length >= 5);
+    // and walk in towards the player
+    const d0 = hz.reduce((a, z) => a + dist(z.x, z.y, P.x, P.y), 0) / Math.max(1, hz.length);
     step(60 * 6); res.alive = HORDE.alive; res.many = HORDE.alive >= 30;
+    const d1 = hz.filter(z => z.state !== 'dead').reduce((a, z) => a + dist(z.x, z.y, P.x, P.y), 0) / Math.max(1, hz.filter(z => z.state !== 'dead').length);
+    res.walk = { d0: Math.round(d0), d1: Math.round(d1) }; res.walkIn = d1 < d0 - 150;
+    // closer to the front for the rest
+    { const S = HORDE.side, f = freeSpotNear(HORDE.sx - S.dx * 350, HORDE.sy - S.dy * 350, 0, 120, false) || { x: HORDE.sx - S.dx * 350, y: HORDE.sy - S.dy * 350 }; goTo(f.x, f.y); step(60 * 4); }
     // everyone on the same side: no grudges, no wanted stars
     const sp = freeSpotNear(P.x, P.y, 60, 120, false), cr = spawnCrew(sp.x, sp.y, GANG_DEFS[0], 3);
     gangProvoke(cr, 'shot'); crime('gunfire'); crime('killcop');
@@ -139,7 +154,9 @@ const { openGame, checker } = require('./lib');
   c.check('hạ zombie chúa ở ổ: được thưởng, nó trở lại sau', r.kingKill);
   c.check('rời xa ổ: zombie ở ổ biến mất', r.nestGone);
   c.check('bắt đầu sự kiện: cảnh báo rồi zombie tràn tới', r.start && r.fight);
-  c.check('zombie siêu đông quanh anh', r.many, r.alive);
+  c.check('zombie ra ở rìa thành phố một phía, không hiện ra trước mắt', r.edge && r.unseen && r.sides, { edge: r.edge, unseen: r.unseen, sides: r.sides });
+  c.check('zombie đi bộ vào phía anh', r.walkIn, r.walk);
+  c.check('zombie siêu đông', r.many, r.alive);
   c.check('mọi phe hợp sức: băng không nổi giận, không bị truy nã', r.peace);
   c.check('quân đội và công an lái xe tới, thả quân đứng cạnh anh', r.troopCar && r.troops >= 3 && r.police, { car: r.troopCar, troops: r.troops, police: r.police });
   c.check('băng đảng gửi người tới đánh zombie', r.gangHelp);

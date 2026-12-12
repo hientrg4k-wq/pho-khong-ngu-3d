@@ -495,13 +495,13 @@ Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút
 ## Zombie tấn công thành phố
 
 - Bắt đầu: **ESC → SỰ KIỆN → ZOMBIE TẤN CÔNG THÀNH PHỐ** (bấm lại để dừng). Thỉnh thoảng sau 22 giờ đêm sự kiện **tự xảy ra**.
-- Một **bầy zombie siêu đông** (khoảng 480 con; máy yếu 260) từ Núi Xác Sống tràn vào thành phố. Lúc nào quanh anh cũng có rất nhiều zombie (khoảng 75; máy yếu 40), đủ loại: đi chậm, chạy nhanh, con to.
+- Một **bầy zombie siêu đông** (khoảng 480 con; máy yếu 260) từ Núi Xác Sống tràn vào thành phố **từ một phía** (tây, đông, bắc hoặc nam, thông báo lúc bắt đầu). Zombie ra ở các con đường ở rìa thành phố phía đó rồi **đi bộ vào** theo đường phố, không hiện ra đột ngột quanh anh. Bản đồ lớn có **vạch đỏ và mũi tên** ở rìa đó, bản đồ nhỏ có chấm đỏ nhấp nháy ở mép chỉ hướng. Cùng lúc có tới khoảng 75 con (máy yếu 40) trong thành phố, đủ loại: đi chậm, chạy nhanh, con to. Lái xe ra đón đầu ở rìa thành phố cũng được.
 - Đêm đó **mọi phe hợp sức** chống zombie:
   - **Băng đảng** bỏ qua thù oán, không đánh anh, còn lái xe chở người tới đánh zombie.
   - **Quân đội** (xe tải lính) và **công an** (xe cảnh sát) thay phiên lái tới, thả quân đứng cạnh anh.
   - Anh không bị truy nã trong lúc này.
 - Dòng mục tiêu ở trên cho biết còn bao nhiêu zombie, đã hạ bao nhiêu (anh hạ bao nhiêu).
-- Khi bầy zombie đã ra gần hết, **Zombie chúa xuất hiện** giữa thành phố (chấm đỏ to trên bản đồ). **Hạ nó** là thắng: thành phố được giải cứu, thưởng **300.000₫**, số zombie còn lại gục hết.
+- Khi bầy zombie đã ra gần hết, **Zombie chúa xuất hiện** ở cùng phía đó rồi đi vào (chấm đỏ to trên bản đồ). **Hạ nó** là thắng: thành phố được giải cứu, thưởng **300.000₫**, số zombie còn lại gục hết.
 - Mỗi zombie anh hạ trong sự kiện được 2.000₫ (con to 20.000₫).
 
 ## Chơi online

@@ -9712,7 +9712,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  drawPhoneMinimap(blip); drawBossJobMini(blip);
+  drawPhoneMinimap(blip); drawBossJobMini(blip); drawHordeMini(blip);
   if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) { if (v.reinf) blip(v.x, v.y, v.mine ? '#ffd34d' : ph ? '#ff3b52' : '#ff8a8a', 3, true); else blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); } for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
@@ -9816,6 +9816,7 @@ function drawBigMap() {
   if (!zmode) {
     drawZonesMap(c, X, Y, u, mapHit);
     drawHordeMap(c, X, Y, u);
+    if (HORDE.on && HORDE.side) mapHit(X(HORDE.sx), Y(HORDE.sy), 22 * u, 'ZOMBIE TRÀN VÀO TỪ ' + HORDE.side.name.toUpperCase() + ' THÀNH PHỐ');
     drawPhoneMap(c, X, Y, u, mapHit);
     for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
   }
@@ -10986,7 +10987,7 @@ function zombieUpdate(z, dt) {
   if (d < reach) {
     z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
     if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0; zombieAttack(z, t); }
-  } else navigate(z, tx, ty, z.spd, dt);
+  } else navigate(z, tx, ty, z.march && d > 700 ? z.spd * 1.6 : z.spd, dt);
 }
 function zombiesUpdate(dt) {
   if (!zombies.length && !ZG.on) return;
@@ -14808,13 +14809,14 @@ function hordeStart() {
   if (BRAWL.on) endBrawl(false);
   if (P.jack) P.jack = null;
   P.board = P.alight = null;
+  hordePickSide();
   Object.assign(HORDE, { on: true, phase: 'warn', t: 0, total: hordeTotal(), spawned: 0, kills: 0, pk: 0, spawnT: 0, troopT: 4, gangT: 10, warnT: 6, endT: 0, troops: 0, cars: [], king: null, alive: 0 });
   setStars(0); clearCops();
   for (const c of GANG.crews) { c.hate = 0; c.clash = null; c.war = null; }
   // the nest's own zombies and king stay at home
   for (const z of zombies) if (z.nest && z.state !== 'dead' && !inView(z.x, z.y, 40)) z.remove = true;
   P.ammo.pistol = Math.max(P.ammo.pistol || 0, 60); if (!isGun(P.weapon)) equipBest();
-  bigMsg('ZOMBIE TẤN CÔNG THÀNH PHỐ!', 'Bầy zombie khổng lồ từ Núi Xác Sống đang tràn về. Công an, quân đội và các băng đảng cùng chống trả!', 'zom', 5);
+  bigMsg('ZOMBIE TẤN CÔNG THÀNH PHỐ!', 'Bầy zombie từ Núi Xác Sống tràn vào từ ' + HORDE.side.name.toUpperCase() + ' thành phố. Công an, quân đội và các băng đảng cùng chống trả!', 'zom', 5);
   sfxWanted(); sfxWave();
   updateHordeLabel();
   return true;
@@ -14845,43 +14847,60 @@ function hordeZombieDown(z, byPlayer) {
   if (z.king) { kingDown(z, byPlayer); return; }
   if (z.horde && HORDE.on) { HORDE.kills++; if (byPlayer) HORDE.pk++; }
 }
-// a group of 2–4 out of sight round the player, mostly from the side the nest is on
+/* ---------- the horde comes in from one side of the city ----------
+   (người dùng yêu cầu: zombie đi từ ngoài rìa thành phố vào theo một hướng duy nhất, không đột
+   ngột xuất hiện quanh người chơi). HORDE.side: one edge of the city (HORDE_SIDES); the zombies
+   come out on the roads at that edge, just outside the city, never where the camera sees them close
+   by, and walk in (pickZombieTarget knows the player; navigate goes along the streets). */
+const HORDE_SIDES = [
+  { k: 'W', name: 'phía tây', dx: -1, dy: 0 }, { k: 'E', name: 'phía đông', dx: 1, dy: 0 },
+  { k: 'N', name: 'phía bắc', dx: 0, dy: -1 }, { k: 'S', name: 'phía nam', dx: 0, dy: 1 },
+];
+// the road crossings on the city's rim on a side, and a spot a little outside each
+function hordeEntries(S) {
+  if (S.entries) return S.entries;
+  const city = nodes.filter(n => !n.land && !n.town && !n.east && !n.xg && n.x >= -5 && n.x <= SPAN + 5 && n.y >= -5 && n.y <= SPAN + 5);
+  const key = n => n.x * S.dx + n.y * S.dy, edge = Math.max(...city.map(key));
+  S.entries = city.filter(n => key(n) >= edge - 5).map(n => {
+    for (const out of [90, 60, 30, 0]) { const x = n.x + S.dx * out, y = n.y + S.dy * out; if (!solidAt(x, y)) return { x, y, n: n.id }; }
+    return { x: n.x, y: n.y, n: n.id };
+  });
+  return S.entries;
+}
+function hordePickSide(k) {
+  HORDE.side = HORDE_SIDES.find(S => S.k === k) || pick(HORDE_SIDES);
+  // the middle of that edge, for the maps
+  const E = hordeEntries(HORDE.side); let x = 0, y = 0; for (const e of E) { x += e.x; y += e.y; }
+  HORDE.sx = x / E.length; HORDE.sy = y / E.length;
+  return HORDE.side;
+}
+// an entry the player can't see come alive: out of view, or far from the camera
+function hordeEntry(far) {
+  const E = hordeEntries(HORDE.side), ok = E.filter(e => !inView(e.x, e.y, 60) || dist(e.x, e.y, cam.x, cam.y) > (far || 1100));
+  return ok.length ? pick(ok) : null;
+}
 function hordeSpawnGroup() {
-  const from = Math.atan2(NEST.y - P.y, NEST.x - P.x), city = zoneOf(P.x) === 0;
-  let p = null;
-  for (let tries = 0; tries < 16 && !p; tries++) {
-    const q = city ? randomSidewalkPoint(420, 820, P.x, P.y, null) : freeSpotNear(P.x, P.y, 420, 820, true);
-    if (!q || inBase(q.x, q.y, 40) || inView(q.x, q.y, 40) || solidAt(q.x, q.y)) continue;
-    if (tries < 10 && Math.abs(wrapAng(Math.atan2(q.y - P.y, q.x - P.x) - from)) > 1.5 && Math.random() < 0.7) continue;
-    p = q;
-  }
-  if (!p) return 0;
+  const p = hordeEntry(); if (!p) return 0;
   let tanks = 0; for (const z of zombies) if (z.horde && z.kind === 'tank' && z.state !== 'dead') tanks++;
   const n = Math.min(2 + Math.floor(Math.random() * 3), HORDE.total - HORDE.spawned);
   for (let k = 0; k < n; k++) {
-    const s = k ? freeSpotNear(p.x, p.y, 0, 30, false) || p : p;
+    const s = { x: p.x - HORDE.side.dx * k * 14 + rr(-12, 12) * Math.abs(HORDE.side.dy), y: p.y - HORDE.side.dy * k * 14 + rr(-12, 12) * Math.abs(HORDE.side.dx) };
+    if (solidAt(s.x, s.y)) { s.x = p.x; s.y = p.y; }
     const r = Math.random(), kind = r < 0.05 && tanks < 4 ? 'tank' : r < 0.35 ? 'runner' : 'walker';
     if (kind === 'tank') tanks++;
     const z = spawnZombie(s.x, s.y, kind);
-    z.horde = true; z.roam = false; z.born = G.t - 18; z.tgtT = 0;
+    z.horde = true; z.roam = false; z.born = G.t - 30; z.tgtT = 0; z.march = true; z.a = Math.atan2(-HORDE.side.dy, -HORDE.side.dx);
+    z.chkT = 25; z.chkX = s.x; z.chkY = s.y; z.bx = s.x; z.by = s.y;
     HORDE.spawned++;
   }
   return n;
 }
-// the King, out of sight on the nest's side
+// the King comes in from the same side, out of sight
 function spawnHordeKing() {
-  const city = zoneOf(P.x) === 0, from = Math.atan2(NEST.y - P.y, NEST.x - P.x);
-  let p = null;
-  for (let tries = 0; tries < 30 && !p; tries++) {
-    const q = city ? randomSidewalkPoint(450, 700, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 700, true);
-    if (!q || inView(q.x, q.y, 60) || solidAt(q.x, q.y) || circAt(q.x, q.y, 22)) continue;
-    if (tries < 20 && Math.abs(wrapAng(Math.atan2(q.y - P.y, q.x - P.x) - from)) > 1.6) continue;
-    p = q;
-  }
-  if (!p) return null;
-  const z = spawnKing(p.x, p.y); z.horde = true; z.roam = false; z.born = G.t - 30;
+  const p = hordeEntry(900); if (!p) return null;
+  const z = spawnKing(p.x, p.y); z.horde = true; z.roam = false; z.born = G.t - 30; z.march = true;
   HORDE.king = z; HORDE.phase = 'king';
-  bigMsg('ZOMBIE CHÚA XUẤT HIỆN!', 'Hạ nó để giải cứu thành phố · xem bản đồ (M)', 'zom', 4);
+  bigMsg('ZOMBIE CHÚA XUẤT HIỆN!', 'Nó đang đi vào từ ' + HORDE.side.name + ' thành phố · hạ nó để giải cứu thành phố · xem bản đồ (M)', 'zom', 4);
   sfxGroan(z.x, z.y, true);
   return z;
 }
@@ -14941,8 +14960,11 @@ function hordeUpdate(dt) {
   let alive = 0;
   for (const z of zombies) {
     if (!z.horde || z.state === 'dead') continue;
-    // left far behind the camera: back into the horde still to come
-    if (!z.king && dist2(z.x, z.y, cam.x, cam.y) > 1500 * 1500 && !inView(z.x, z.y, 40)) { z.remove = true; HORDE.spawned--; continue; }
+    // stuck (hardly moved for 25 s) far off out of sight: back into the horde still to come
+    if (!z.king && (z.chkT -= dt) <= 0) {
+      if (dist2(z.x, z.y, z.chkX, z.chkY) < 60 * 60 && dist2(z.x, z.y, cam.x, cam.y) > 900 * 900 && !inView(z.x, z.y, 40)) { z.remove = true; HORDE.spawned--; continue; }
+      z.chkT = 25; z.chkX = z.x; z.chkY = z.y;
+    }
     alive++;
   }
   HORDE.alive = alive;
@@ -14954,11 +14976,15 @@ function hordeUpdate(dt) {
     if (HORDE.spawnT < 0) HORDE.spawnT = 0;
     if (!HORDE.king && HORDE.spawned >= HORDE.total * 0.7) spawnHordeKing();
   }
-  // the King fallen far behind (the player drove off): out of sight, closer in again
+  // the King left very far behind (the player drove off): out of sight, on a street between the
+  // player and the horde's side, so it still comes from there
   const K = HORDE.king;
-  if (K && K.state !== 'dead' && dist(K.x, K.y, P.x, P.y) > 1100 && !inView(K.x, K.y, 60)) {
-    const s = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 650, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 650, true);
-    if (s && !inView(s.x, s.y, 60)) { K.x = s.x; K.y = s.y; K.path = null; }
+  if (K && K.state !== 'dead' && dist(K.x, K.y, P.x, P.y) > 2400 && !inView(K.x, K.y, 60)) {
+    const from = Math.atan2(HORDE.side.dy, HORDE.side.dx);
+    for (let tries = 0; tries < 20; tries++) {
+      const s = zoneOf(P.x) === 0 ? randomSidewalkPoint(900, 1200, P.x, P.y, null) : freeSpotNear(P.x, P.y, 900, 1200, true);
+      if (s && !inView(s.x, s.y, 60) && Math.abs(wrapAng(Math.atan2(s.y - P.y, s.x - P.x) - from)) < 0.9) { K.x = s.x; K.y = s.y; K.path = null; break; }
+    }
   }
   // help: the army and the police in turn, and the gangs
   HORDE.troopT -= dt; if (HORDE.troopT <= 0) { HORDE.troopT = rr(16, 24); hordeTroops(); }
@@ -14976,11 +15002,11 @@ function hordeUpdate(dt) {
 function hordeObjective() {
   if (!HORDE.on) return null;
   const left = Math.max(0, HORDE.total - HORDE.kills);
-  if (HORDE.phase === 'warn') return ['<b>ZOMBIE ĐANG KÉO TỚI!</b> Chuẩn bị chiến đấu', 'CÔNG AN · QUÂN ĐỘI · BĂNG ĐẢNG CÙNG CHỐNG TRẢ'];
+  if (HORDE.phase === 'warn') return ['<b>ZOMBIE ĐANG KÉO TỚI</b> từ ' + HORDE.side.name + ' · chuẩn bị chiến đấu', 'CÔNG AN · QUÂN ĐỘI · BĂNG ĐẢNG CÙNG CHỐNG TRẢ'];
   if (HORDE.phase === 'win') return ['<b>THÀNH PHỐ ĐƯỢC GIẢI CỨU!</b>', 'ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE'];
   const K = HORDE.king;
   if (K && K.state !== 'dead') return ['Hạ <b>ZOMBIE CHÚA</b> · máu <b>' + Math.ceil(K.hp / K.max * 100) + '%</b>', Math.round(dist(P.x, P.y, K.x, K.y) * 0.1) + ' M · ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE (ANH ' + HORDE.pk + ')'];
-  return ['Zombie tấn công thành phố · còn <b>' + left + '</b>', 'ĐÃ HẠ ' + HORDE.kills + ' (ANH ' + HORDE.pk + ') · ĐANG CÓ ' + HORDE.alive + ' QUANH ĐÂY'];
+  return ['Zombie tràn vào từ <b>' + HORDE.side.name + '</b> · còn <b>' + left + '</b>', 'ĐÃ HẠ ' + HORDE.kills + ' (ANH ' + HORDE.pk + ') · ĐANG CÓ ' + HORDE.alive + ' TRONG THÀNH PHỐ'];
 }
 function updateHordeLabel() { const b = document.getElementById('pHorde'); if (b) b.textContent = HORDE.on ? 'DỪNG ZOMBIE TẤN CÔNG' : 'ZOMBIE TẤN CÔNG THÀNH PHỐ'; }
 
@@ -15011,7 +15037,19 @@ function drawHordeMap(c, X, Y, u) {
   c.strokeStyle = 'rgba(255,75,92,0.8)'; c.lineWidth = 2; c.beginPath(); c.arc(X(NEST.x), Y(NEST.y), Math.max(5, NEST.r * u), 0, TAU); c.stroke();
   const K = KING.e;
   if (K && K.state !== 'dead') { c.fillStyle = '#ff4b5c'; c.beginPath(); c.arc(X(K.x), Y(K.y), 7, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
+  // the horde's side: a red band on that edge of the city and arrows pointing in
+  if (HORDE.on && HORDE.side) {
+    const S = HORDE.side, E = hordeEntries(S), ph = 0.55 + 0.35 * Math.sin(G.t * 4);
+    c.save(); c.strokeStyle = 'rgba(255,59,82,' + ph.toFixed(2) + ')'; c.lineWidth = 6; c.lineCap = 'round';
+    const xs = E.map(e => e.x), ys = E.map(e => e.y);
+    c.beginPath(); c.moveTo(X(Math.min(...xs)), Y(Math.min(...ys))); c.lineTo(X(Math.max(...xs)), Y(Math.max(...ys))); c.stroke();
+    c.fillStyle = '#ff3b52';
+    for (const e of E) { const x = X(e.x), y = Y(e.y), a = Math.atan2(-S.dy, -S.dx); c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(10, 0); c.lineTo(-2, -6); c.lineTo(-2, 6); c.closePath(); c.fill(); c.restore(); }
+    c.restore();
+  }
 }
+// on the minimap: a red mark on the rim towards the horde's side
+function drawHordeMini(blip) { if (HORDE.on && HORDE.side) blip(HORDE.sx, HORDE.sy, Math.floor(G.t * 4) % 2 ? '#ff3b52' : '#ff8a8a', 4.6, true); }
 
 /* ---------- PHÁ HANG XÁC SỐNG: blowing the nest's cave shut ----------
    A crate of explosives waits at the army checkpoint where the gorge leaves the pass road. Walking up to

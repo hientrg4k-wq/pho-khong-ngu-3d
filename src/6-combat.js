@@ -727,7 +727,7 @@ function zombieUpdate(z, dt) {
   if (d < reach) {
     z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
     if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0; zombieAttack(z, t); }
-  } else navigate(z, tx, ty, z.spd, dt);
+  } else navigate(z, tx, ty, z.march && d > 700 ? z.spd * 1.6 : z.spd, dt);
 }
 function zombiesUpdate(dt) {
   if (!zombies.length && !ZG.on) return;
