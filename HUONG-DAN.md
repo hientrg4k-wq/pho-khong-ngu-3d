@@ -306,7 +306,7 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - **Gây hấn**: đi ngang người đi bộ thì la ó, dọa cho chạy, đôi khi ném chai. Gặp anh thì **lượn vòng quanh anh** (hoặc chạy kè bên xe anh), la hét, ném chai vỡ sát chân cho vui rồi bỏ đi.
 - **Gặp công an** (công an đi bộ hoặc xe công an): chạy chậm lại **trêu**, rú pô, rồi **vặn hết ga bỏ chạy**. Xe công an có thể hú còi đuổi theo một lúc.
 - **Đánh, bắn, tông** một người trong tốp thì cả tốp quay lại: anh đi bộ thì họ **xuống xe lao vào đánh**; anh lái xe thì họ ném chai, đâm dao từ trên xe. Bắn trúng người lái thì người đó **ngã khỏi xe**. Xong trận họ lên xe đi tiếp. Hạ họ có thể rơi **dao phóng lợn** hoặc **chai bia**.
-- **BÃI XE TRẺ TRÂU** nằm sát Đại lộ Đông Tây ở Gia Lâm (ô hồng trên bản đồ): mấy hàng xe máy đỗ trong ô, cả băng đứng dưới mái tôn xanh. Thỉnh thoảng họ **đi bộ ra lấy xe**, nổ máy rồi cả tốp phóng ra đại lộ. Tốp chạy gần đó cũng hay **quay về bãi dựng xe** rồi đứng tán chuyện. Anh **lấy trộm xe trong bãi** trước mặt họ thì cả băng lao vào đánh.
+- **BÃI XE TRẺ TRÂU** nằm sát Đại lộ Đông Tây ở Gia Lâm (ô hồng trên bản đồ, cổng có biển neon tên bãi sáng cả ban đêm): mấy hàng xe máy đỗ trong ô, cả băng đứng dưới mái tôn xanh. Thỉnh thoảng họ **đi bộ ra lấy xe**, nổ máy rồi cả tốp phóng ra đại lộ. Tốp chạy gần đó cũng hay **quay về bãi dựng xe** rồi đứng tán chuyện. Anh **lấy trộm xe trong bãi** trước mặt họ thì cả băng lao vào đánh.
 
 ## Chiếm địa bàn
 

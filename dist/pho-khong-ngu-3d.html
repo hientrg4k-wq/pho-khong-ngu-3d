@@ -6450,10 +6450,13 @@ function buildLandRoads() {
     const S = B.shed;
     for (const x of [S.x0 + 2, S.x1 - 2]) for (const z of [S.y0 + 2, S.y1 - 2]) g.solid.box(x - 1.5, 0, z - 1.5, x + 1.5, 26, z + 1.5, rgb01('#5a5650'));
     g.solid.box(S.x0 - 4, 26, S.y0 - 4, S.x1 + 4, 28, S.y1 + 4, rgb01('#3d6fa3'));
-    // the sign at the gate: two posts, a board striped in the gang's colours
-    for (const x of [B.x0 + 6, B.x0 + 64]) g.solid.box(x - 1.5, 0, B.y0 + 2, x + 1.5, 34, B.y0 + 5, rgb01('#444'));
-    g.solid.box(B.x0 + 4, 24, B.y0 + 1, B.x0 + 66, 34, B.y0 + 6, pink);
-    g.solid.box(B.x0 + 8, 27, B.y0 + 0.4, B.x0 + 62, 31, B.y0 + 6.6, lime); }
+    // the sign at the gate: two posts, a pink frame, the name in neon on both faces (lime stripe on top)
+    for (const x of [B.x0 + 6, B.x0 + 64]) g.solid.box(x - 1.5, 0, B.y0 + 2, x + 1.5, 38, B.y0 + 5, rgb01('#444'));
+    g.solid.box(B.x0 + 4, 21, B.y0 + 1, B.x0 + 66, 37, B.y0 + 6, pink);
+    g.solid.box(B.x0 + 4, 37, B.y0 + 1, B.x0 + 66, 38.5, B.y0 + 6, lime);
+    const ch = chunkAt(B.cx, B.cy);
+    signBoard(ch, 'BÃI XE TRẺ TRÂU', '#ff4fd8', 'shop', B.x0 + 8, B.x0 + 62, B.y0 + 0.6, 23.2, 0, 'N');
+    signBoard(ch, 'BÃI XE TRẺ TRÂU', '#9be03a', 'shop', B.x0 + 8, B.x0 + 62, B.y0 + 6.4, 23.2, 0, 'S'); }
 }
 
 /* ---------- the real towns (Trâu Quỳ, Bát Tràng; data 1a-towns.js, decoded in 1b-land.js) ---------- */
