@@ -10,7 +10,9 @@ const GUN_SHOP = [
   { k: 'armor', price: 12000 },
 ];
 const CAR_SHOP = [
+  { type: 'moto', model: 'moto_vi', name: 'Xe tay ga nhỏ gọn', price: 18000 },
   { type: 'moto', model: 'moto', name: 'Xe tay ga trắng', price: 25000 },
+  { type: 'moto', model: 'moto_tg', name: 'Xe tay ga bánh lớn', price: 50000 },
   { type: 'moto', model: 'moto_sh2', name: 'Xe tay ga cao cấp', price: 40000 },
   { type: 'moto', model: 'moto_ex', name: 'Xe côn tay đen xanh', price: 45000 },
   { type: 'moto', model: 'moto_r15', name: 'Mô tô thể thao xanh', price: 70000 },
@@ -19,6 +21,8 @@ const CAR_SHOP = [
   { type: 'sedan', model: 'sedan', name: 'Xe con 4 cửa', price: 90000 },
   { type: 'sedan', model: 'suv', name: 'Xe gầm cao', price: 120000 },
   { type: 'sedan', model: 'sedan_rs', name: 'Sedan trắng bản độ', price: 160000 },
+  { type: 'sedan', model: 'suv_lx', name: 'SUV gầm cao 7 chỗ', price: 180000 },
+  { type: 'sedan', model: 'sedan_lux', name: 'Sedan hạng sang', price: 200000 },
   { type: 'sport', model: 'sport_r35', name: 'Xe thể thao GT đen', price: 220000 },
   { type: 'sport', model: 'sport_f8', name: 'Siêu xe đỏ', price: 300000 },
   { type: 'sport', model: 'sport_sv', name: 'Siêu xe tím', price: 350000 },

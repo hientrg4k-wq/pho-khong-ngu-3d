@@ -697,7 +697,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15'] };
+const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs', 'sedan_lux', 'suv_lx'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15', 'moto_tg', 'moto_vi', 'moto_vi'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
@@ -768,6 +768,8 @@ const HD = {
   sport_r35: { cg: 4.6, wf: 0.54, drv: 'A', g: 2.8, hz: 2.4, z: 0.6, drift: 0.95 },
   sport_sv: { cg: 3.8, wf: 0.43, drv: 'A', g: 2.85, hz: 2.5, z: 0.6, drift: 1.05 },
   sedan_rs: { cg: 5.3, wf: 0.58, drv: 'F', g: 2.3, hz: 1.8, z: 0.45, drift: 1.0 },
+  sedan_lux: { cg: 5.2, wf: 0.53, drv: 'R', g: 2.3, hz: 1.4, z: 0.45, drift: 0.95 },
+  suv_lx: { cg: 8.4, wf: 0.55, drv: 'A', g: 1.95, hz: 1.25, z: 0.38, drift: 0.7 },
   van: { cg: 9, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
   bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
 };

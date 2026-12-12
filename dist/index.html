@@ -1355,7 +1355,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15'] };
+const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs', 'sedan_lux', 'suv_lx'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15', 'moto_tg', 'moto_vi', 'moto_vi'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
@@ -1426,6 +1426,8 @@ const HD = {
   sport_r35: { cg: 4.6, wf: 0.54, drv: 'A', g: 2.8, hz: 2.4, z: 0.6, drift: 0.95 },
   sport_sv: { cg: 3.8, wf: 0.43, drv: 'A', g: 2.85, hz: 2.5, z: 0.6, drift: 1.05 },
   sedan_rs: { cg: 5.3, wf: 0.58, drv: 'F', g: 2.3, hz: 1.8, z: 0.45, drift: 1.0 },
+  sedan_lux: { cg: 5.2, wf: 0.53, drv: 'R', g: 2.3, hz: 1.4, z: 0.45, drift: 0.95 },
+  suv_lx: { cg: 8.4, wf: 0.55, drv: 'A', g: 1.95, hz: 1.25, z: 0.38, drift: 0.7 },
   van: { cg: 9, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
   bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
 };
@@ -8399,6 +8401,8 @@ const MOTO_RIDE = {
   moto_ex: { x: -1.8, y: -0.35, px: -5.6, py: 0.15, lean: 0.12 },
   moto_rr: { x: -2.2, y: -0.25, px: -6.2, py: 0.75, lean: 0.42 },
   moto_r15: { x: -2.2, y: -0.15, px: -6.2, py: 0.85, lean: 0.42 },
+  moto_tg: { x: -1.6, y: 0.6, px: -5.6, py: 0.9, lean: 0 },
+  moto_vi: { x: -1.6, y: -0.45, px: -5.6, py: -0.2, lean: 0 },
 };
 const motoRide = v => MOTO_RIDE[v.model] || MOTO_RIDE.moto;
 
@@ -8763,6 +8767,175 @@ function buildScooter2(C) {
   return m;
 }
 
+/* ---------- the user's three street vehicles (Three.js code sent in chat, rebuilt here) ----------
+   The user sent Three.js builders (buildLuxurySedan, buildModernSUV, buildVietnamScooter). The game
+   has no Three.js, so the same shapes are made with bodyLoft / cabin / wheelCar at their sizes (metres
+   × 10, their +z forward = our +x). No maker names or badges. */
+
+/* luxury sedan (sedan_lux): long and low, 4.68 × 1.88 × 1.41 m, wheelbase 2.96 m: long bonnet, coupé
+   roof line, chrome window line, vertical-slat chrome grille, slim LED headlights, a light bar across
+   the tail, twin chrome tailpipes, many-spoke silver wheels. */
+function buildLuxSedan(C) {
+  const hl = 23.4, hw = 9.4, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+  const dark = [0.04, 0.04, 0.045], chrome = [0.86, 0.88, 0.91], head = [1, 0.97, 0.9], led = [0.88, 0.97, 1], tail = [0.85, 0.02, 0.04];
+  const wr = 3.45, ww = 2.6, wz = hw - 1.15, wx = [14.8, -14.8];
+  bodyLoft(P, [[-hl, 2.6, 5.8, 7.9, 1.2], [-22.6, 2.0, 7.6, 8.8, 1.6], [-21.0, 1.8, 8.5, 9.1, 1.8], [-14, 1.7, 8.8, 9.4, 1.9], [0, 1.7, 8.75, 9.4, 1.9], [8, 1.7, 8.55, 9.4, 1.9], [16, 1.7, 8.0, 9.35, 1.8], [20.4, 1.8, 7.3, 9.1, 1.6], [22.6, 2.0, 6.0, 8.6, 1.4], [hl, 2.2, 4.8, 7.6, 1.1]], W1);
+  cabin(P, T, C, [-15.8, 8.75], -8.6, 1.8, [7.8, 8.5], 14.1, 8.5, 6.9, { cw: 0.85, bx: -2.6 });
+  // a sharp character line along each side, from the headlight to the tail light (the user's bodyLoft6 idea)
+  for (const s of [-1, 1]) sideBox(P, s, -18.5, 6.3, 18.5, 6.55, hw - 0.4, hw + 0.05, W1);
+  // chrome line round the side windows
+  for (const s of [-1, 1]) { tube(T, [7.4, 8.62, s * 8.56], [-3.0, 8.82, s * 8.56], 0.13, 0.13, 5, chrome); tube(T, [-3.0, 8.82, s * 8.56], [-15.4, 8.82, s * 8.56], 0.13, 0.13, 5, chrome); }
+  // front: chrome-framed grille of vertical slats, lower intake, plate
+  T.box(hl - 0.7, 2.5, -3.7, hl + 0.2, 4.95, 3.7, dark);
+  T.box(hl + 0.1, 2.45, -3.85, hl + 0.32, 2.7, 3.85, chrome); T.box(hl + 0.1, 4.75, -3.85, hl + 0.32, 5.0, 3.85, chrome);
+  for (const s of [-1, 1]) T.box(hl + 0.1, 2.45, s > 0 ? 3.6 : -3.85, hl + 0.32, 5.0, s > 0 ? 3.85 : -3.6, chrome);
+  for (let i = -5; i <= 5; i++) T.box(hl + 0.05, 2.7, i * 0.62 - 0.09, hl + 0.3, 4.75, i * 0.62 + 0.09, chrome);
+  T.box(hl - 0.8, 1.15, -6.0, hl + 0.12, 2.15, 6.0, dark);
+  T.box(hl + 0.05, 1.3, -2.1, hl + 0.2, 2.1, 2.1, PLATE);
+  for (const s of [-1, 1]) {
+    // slim LED headlights with a light strip under them, a fog lamp low in the bumper
+    sideBox(LF, s, hl - 2.4, 5.55, hl - 0.2, 6.2, hw - 5.6, hw - 1.6, head);
+    sideBox(LF, s, hl - 1.6, 5.2, hl + 0.05, 5.42, hw - 5.4, hw - 1.9, led);
+    sideBox(LF, s, hl - 0.4, 1.5, hl + 0.15, 2.0, 5.2, 6.4, led);
+    // side: door seams, chrome handles, chrome strip low on the doors, mirrors
+    for (const x of [7.2, -2.6, -12.6]) sideBox(T, s, x - 0.1, 2.4, x + 0.1, 8.2, hw - 0.35, hw - 0.12, dark);
+    for (const x of [3.6, -6.6]) sideBox(T, s, x - 1.5, 7.2, x, 7.6, hw - 0.4, hw - 0.05, chrome);
+    sideBox(T, s, -12, 2.5, 12, 2.75, hw - 0.95, hw - 0.6, chrome);
+    sideBox(P, s, 6.0, 8.9, 7.8, 10.1, hw - 0.9, hw + 0.9, W1); sideBox(T, s, 5.95, 9.05, 6.0, 9.95, hw - 0.7, hw + 0.75, [0.55, 0.6, 0.66]);
+    // tail lights wrapping round the corners, twin chrome tailpipes
+    sideBox(LR, s, -hl + 0.2, 5.05, -hl + 2.6, 5.85, hw - 1.35, hw - 0.3, tail);
+    sideBox(T, s, -hl - 0.55, 2.0, -hl + 0.6, 2.75, 4.6, 6.8, chrome);
+    sideBox(T, s, -hl - 0.6, 2.15, -hl - 0.5, 2.6, 4.8, 6.6, dark);
+  }
+  LR.box(-hl - 0.3, 5.1, -7.2, -hl + 0.5, 5.45, 7.2, tail);     // the light bar across the tail
+  T.box(-hl - 0.45, 1.55, -4.2, -hl + 1.0, 2.5, 4.2, dark);       // diffuser
+  T.box(-hl - 0.32, 3.3, -2.2, -hl - 0.18, 4.4, 2.2, PLATE);
+  for (const x of wx) { wheelArch(P, T, x, wr, hw, dark); for (const s of [-1, 1]) carWheel(T, x, wr, s * wz, wr, ww, 14, C.tire, C.hub); }
+  calipers(T, wx, wr, wz, ww, [0.85, 0.14, 0.12]);   // red calipers behind the rims
+  return { P, T, LF, LR, wheel: W => wheelCar(W, wr, ww, { rim: [0.8, 0.82, 0.85], spokes: 10, split: true }) };
+}
+
+/* big SUV (suv_lx): square and tall, 4.52 × 1.96 × 1.78 m, wheelbase 2.88 m: upright nose with a big
+   honeycomb grille and a silver skid plate, C-shaped running lights, black wheel-arch flares and sill
+   cladding, roof rails, side steps, tall tail lamps, big wheels. */
+function buildBigSUV(C) {
+  const hl = 22.6, hw = 9.8, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+  const black = [0.06, 0.06, 0.065], plastic = [0.1, 0.1, 0.105], silver = [0.72, 0.74, 0.78], head = [1, 0.97, 0.9], led = [0.95, 0.98, 1], tail = [0.9, 0.06, 0.1];
+  const wr = 4.2, ww = 2.8, wz = hw - 1.2, wx = [14.4, -14.4];
+  bodyLoft(P, [[-hl, 3.8, 9.4, 8.6, 1.4], [-22.0, 3.4, 10.6, 9.4, 1.8], [-19.5, 3.0, 10.9, 9.8, 2.0], [0, 3.0, 10.8, 9.8, 2.0], [7.5, 3.0, 10.6, 9.8, 2.0], [16, 3.1, 10.2, 9.7, 2.0], [19.6, 3.2, 9.8, 9.5, 1.9], [21.8, 3.4, 9.0, 9.1, 1.6], [hl, 3.6, 8.0, 8.4, 1.3]], W1);
+  const gy = 16.8;
+  cabin(P, T, C, [-21.2, 10.8], -19.8, 1.8, [7.2, 10.6], gy, 9.0, 7.9, { cw: 1.0, bx: -5.0 });
+  P.box(-22.0, gy - 0.3, -7.0, -19.4, gy + 0.45, 7.0, W1);              // spoiler over the tailgate glass
+  for (const s of [-1, 1]) sideBox(P, s, -18.5, 7.5, 18.0, 7.78, hw - 0.4, hw + 0.06, W1);   // character line
+  // roof rails on short feet
+  for (const s of [-1, 1]) {
+    sideBox(T, s, -18.4, gy + 0.85, 0.6, gy + 1.35, 6.1, 6.6, silver);
+    for (const x of [-17.6, -8.6, -0.2]) sideBox(T, s, x - 0.5, gy + 0.3, x + 0.5, gy + 0.9, 6.1, 6.6, black);
+  }
+  // front: big honeycomb grille in a silver frame, black bumper, silver skid plate, plate
+  T.box(hl - 0.5, 4.6, -5.4, hl + 0.3, 7.6, 5.4, black);
+  for (let k = 0; k < 4; k++) T.box(hl + 0.25, 5.05 + k * 0.7, -5.1, hl + 0.38, 5.2 + k * 0.7, 5.1, [0.2, 0.2, 0.22]);
+  for (let k = -6; k <= 6; k++) T.box(hl + 0.25, 4.8, k * 0.8 - 0.07, hl + 0.38, 7.4, k * 0.8 + 0.07, [0.2, 0.2, 0.22]);
+  T.box(hl + 0.2, 7.55, -5.6, hl + 0.45, 7.85, 5.6, silver);
+  T.box(hl - 1.0, 3.0, -hw + 0.9, hl + 0.35, 4.6, hw - 0.9, plastic);
+  T.box(hl - 0.6, 2.4, -5.8, hl + 0.55, 3.5, 5.8, silver);
+  T.box(hl + 0.35, 3.7, -2.2, hl + 0.5, 4.5, 2.2, PLATE);
+  for (const s of [-1, 1]) {
+    // headlights high on the corners, a C of running lights round each one
+    sideBox(LF, s, hl - 1.6, 7.7, hl + 0.2, 8.45, hw - 4.6, hw - 1.6, head);
+    sideBox(LF, s, hl - 0.3, 5.3, hl + 0.32, 7.5, hw - 2.1, hw - 1.6, led);
+    sideBox(LF, s, hl - 0.3, 5.3, hl + 0.32, 5.7, hw - 3.8, hw - 1.6, led);
+    // side: cladding along the sill, door seams and handles, big mirrors, side steps
+    sideBox(T, s, -18.5, 3.0, 18.5, 4.8, hw - 0.3, hw + 0.12, plastic);
+    for (const x of [6.8, -5.0, -16.0]) sideBox(T, s, x - 0.1, 4.6, x + 0.1, 10.4, hw - 0.35, hw - 0.12, black);
+    for (const x of [2.6, -8.6]) sideBox(T, s, x - 1.6, 9.1, x, 9.55, hw - 0.4, hw - 0.05, silver);
+    sideBox(P, s, 5.6, 11.0, 7.6, 12.6, hw - 0.9, hw + 1.3, W1); sideBox(T, s, 5.55, 11.15, 5.6, 12.45, hw - 0.7, hw + 1.15, [0.55, 0.6, 0.66]);
+    sideBox(T, s, -9.5, 2.3, 9.5, 2.75, hw - 0.4, hw + 1.1, silver);
+    for (const x of [-7, 7]) sideBox(T, s, x - 0.4, 2.75, x + 0.4, 3.2, hw - 0.6, hw + 0.4, black);
+    // tall tail lamps wrapping round, a silver skid plate under the rear bumper
+    sideBox(LR, s, -hl - 0.25, 7.9, -hl + 0.5, 9.3, hw - 3.8, hw - 1.3, tail);
+    sideBox(LR, s, -hl + 0.3, 7.9, -hl + 2.3, 9.3, hw - 0.8, hw - 0.1, tail);
+  }
+  T.box(-hl - 0.45, 3.2, -hw + 1.0, -hl + 0.8, 5.4, hw - 1.0, plastic);
+  T.box(-hl - 0.6, 2.6, -5.4, -hl + 0.6, 3.4, 5.4, silver);
+  T.box(-hl - 0.3, 6.0, -2.2, -hl - 0.15, 7.2, 2.2, PLATE);
+  for (const x of wx) {
+    wheelArch(P, T, x, wr, hw, plastic);
+    for (const s of [-1, 1]) carWheel(T, x, wr, s * wz, wr, ww, 14, C.tire, C.hub);
+    // thick flare over each wheel
+    for (const s of [-1, 1]) for (let k = 0; k < 7; k++) {
+      const a0 = 0.15 + k / 7 * (Math.PI - 0.3), a1 = 0.15 + (k + 1) / 7 * (Math.PI - 0.3), R0 = wr + 0.9, R1 = wr + 1.7, z = s * (hw + 0.35);
+      T.quad([x + Math.cos(a0) * R0, wr + Math.sin(a0) * R0, z], [x + Math.cos(a1) * R0, wr + Math.sin(a1) * R0, z], [x + Math.cos(a1) * R1, wr + Math.sin(a1) * R1, z], [x + Math.cos(a0) * R1, wr + Math.sin(a0) * R1, z], [0, 0, s], plastic);
+      T.quad([x + Math.cos(a0) * R1, wr + Math.sin(a0) * R1, s * (hw - 0.2)], [x + Math.cos(a1) * R1, wr + Math.sin(a1) * R1, s * (hw - 0.2)], [x + Math.cos(a1) * R1, wr + Math.sin(a1) * R1, z], [x + Math.cos(a0) * R1, wr + Math.sin(a0) * R1, z], [Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2), 0], plastic);
+    }
+  }
+  calipers(T, wx, wr, wz, ww, [0.2, 0.2, 0.22]);
+  return { P, T, LF, LR, wheel: W => wheelCar(W, wr, ww, { rim: [0.62, 0.64, 0.68], lip: [0.3, 0.31, 0.33], spokes: 6, split: true }) };
+}
+
+/* step-through scooters (the user's buildVietnamScooter): big = tall big-wheel scooter (16-inch
+   wheels, seat 0.80 m), else the small city scooter (14-inch, seat 0.73 m, silver wheels). Rounded
+   rear body over the drive unit, two-level seat, chrome grab rail, flat floor, curved front apron with
+   a black centre spine, V of LED lights, small screen, mirrors, belt case on the left, muffler on the
+   right. The fork does not turn on its own (bikes lean as one piece). */
+function buildTayGa(C, big) {
+  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+  const k = big ? 1.08 : 0.94, W = big ? 1 : 0.9, R = big ? 3.0 : 2.5, FX = big ? 6.6 : 6.0, RX = big ? -6.4 : -5.8;
+  const black = [0.06, 0.06, 0.065], inner = [0.12, 0.12, 0.13], seatC = [0.07, 0.07, 0.075], chrome = [0.84, 0.86, 0.89], grey = [0.3, 0.32, 0.35];
+  const head = [1, 0.97, 0.9], led = [0.88, 0.97, 1], tail = [0.92, 0.08, 0.12], amber = [1, 0.55, 0.08], screen = [0.12, 0.14, 0.18];
+  const Y = y => y * k;
+  // rear wheel, belt case on the left, engine, muffler on the right, shock
+  wheelBike(T, RX, R, R, big ? 1.1 : 0.95, { rim: big ? [0.08, 0.08, 0.09] : [0.62, 0.64, 0.67], stripe: big ? [0.7, 0.72, 0.75] : null, spokes: 5, split: big, discs: big ? [0.75] : [] });
+  extZ(T, [[-0.6, R - 0.6], [-0.8, R + 1.4], [-3.0, R + 1.8], [RX - 0.4, R + 0.9], [RX - 0.6, R - 0.2], [RX + 0.6, R - 0.9]], -2.0 * W, -1.0, grey);
+  T.box(-3.4, 1.6, -1.2, -0.2, Y(4.4), 1.4, inner);
+  tube(T, [-0.6, R - 0.6, 0.9], [-3.0, R - 0.2, 1.7], 0.32, 0.32, 7, black);
+  tube(T, [-2.8, R - 0.1, 1.75], [RX - 1.8, R + 1.0, 1.75], 0.7, 0.58, 10, black);
+  extZ(T, [[-3.6, R + 0.25], [RX - 1.0, R + 0.95], [RX - 1.0, R + 1.6], [-3.8, R + 0.85]], 2.38, 2.48, chrome);
+  discX(T, RX - 1.85, R + 1.02, 1.75, 0.38, -1, chrome, 10, 0.2);
+  tube(T, [RX + 0.3, R + 0.5, 1.4], [RX - 0.6, Y(6.6), 1.4], 0.32, 0.32, 6, big ? [0.75, 0.1, 0.12] : grey);
+  // rear body: a rounded boot that rises toward the tail
+  bodyLoft(P, [[-0.6, Y(3.6), Y(6.9), 1.7 * W, 0.7, 0.1, 0.25], [-2.6, Y(4.1), Y(7.3), 2.25 * W, 0.9, 0.12, 0.2], [-5.0, Y(4.9), Y(7.5), 2.3 * W, 1.0, 0.14, 0.15], [-7.4, Y(5.6), Y(7.5), 1.9 * W, 0.8, 0.15, 0.15], [-8.9, Y(6.2), Y(7.2), 1.1 * W, 0.4, 0.1, 0.1]], W1, 4);
+  for (const s of [-1, 1]) stripeZ(T, [[-2.2, Y(5.2)], [-5.0, Y(5.7)], [-7.6, Y(6.2)]], s * (2.32 * W), 0.14, big ? chrome : [0.2, 0.2, 0.22]);
+  // two-level seat, grab rail, tail light, indicators, hugger with the plate
+  bodyLoft(T, [[0.2, Y(6.85), Y(7.3), 1.2 * W, 0.3, 0.2, 0.05], [-0.8, Y(6.9), Y(7.75), 1.6 * W, 0.5, 0.25, 0.05], [-3.6, Y(7.2), Y(7.85), 1.7 * W, 0.5, 0.25, 0.05], [-5.8, Y(7.4), Y(8.1), 1.6 * W, 0.5, 0.25, 0.05], [-7.4, Y(7.4), Y(8.0), 1.2 * W, 0.4, 0.2, 0.05]], seatC, 4);
+  for (const s of [-1, 1]) tube(T, [-6.2, Y(7.75), s * 1.6 * W], [-8.8, Y(7.85), s * 1.0], 0.2, 0.2, 6, chrome);
+  tube(T, [-8.85, Y(7.85), -1.05], [-8.85, Y(7.85), 1.05], 0.22, 0.22, 6, chrome);
+  LR.box(-9.15, Y(6.45), -0.9 * W, -8.8, Y(7.0), 0.9 * W, tail);
+  for (const s of [-1, 1]) sideBox(LR, s, -8.9, Y(6.2), -8.4, Y(6.45), 0.9 * W, 1.4 * W, amber);
+  extZ(T, [[-7.6, Y(5.5)], [-8.9, 3.4], [-9.3, 3.55], [-8.1, Y(5.8)]], -0.85, 0.85, black);
+  T.quad([-9.35, 3.65, -1.0], [-9.35, 3.65, 1.0], [-8.85, 4.75, 1.0], [-8.85, 4.75, -1.0], [-0.9, 0.4, 0], PLATE);
+  // flat floor: black mat on body-colour sills, black underside
+  T.box(-0.7, Y(2.3), -1.9 * W, 2.3, Y(2.65), 1.9 * W, inner);
+  for (const s of [-1, 1]) sideBox(P, s, -0.9, Y(1.55), 2.5, Y(2.45), 1.5 * W, 1.98 * W, W1);
+  T.box(-0.9, 1.3, -1.5 * W, 2.5, Y(1.6), 1.5 * W, black);
+  // front apron (leg shield behind it in black), black centre spine, V of LEDs, headlight
+  bodyLoft(P, [[1.8, Y(2.3), Y(8.6), 1.7 * W, 0.7, 0.12, 0.3], [2.6, Y(2.5), Y(9.4), 2.0 * W, 0.9, 0.16, 0.2], [3.8, Y(3.4), Y(9.6), 2.15 * W, 1.0, 0.2, 0.15], [4.9, Y(4.8), Y(9.2), 1.95 * W, 1.0, 0.22, 0.15], [5.8, Y(6.2), Y(8.4), 1.3 * W, 0.6, 0.2, 0.2], [6.3, Y(6.9), Y(7.7), 0.6 * W, 0.25, 0.1, 0.1]], W1, 4);
+  T.box(1.6, Y(2.6), -1.5 * W, 1.85, Y(8.3), 1.5 * W, inner);
+  bodyLoft(T, [[3.6, Y(8.95), Y(9.7), 0.85 * W, 0.3, 0.05, 0.1], [4.9, Y(8.4), Y(9.3), 0.75 * W, 0.28, 0.05, 0.1], [5.8, Y(7.6), Y(8.5), 0.55 * W, 0.2, 0.05, 0.1], [6.36, Y(7.0), Y(7.8), 0.32 * W, 0.12, 0.05, 0.1]], black, 3);
+  for (const s of [-1, 1]) stripeZ(LF, [[3.9, Y(9.5)], [5.0, Y(9.0)], [5.9, Y(8.2)]], s * 1.45 * W, 0.22, led);
+  LF.quad([6.42, Y(7.05), -0.5 * W], [6.42, Y(7.05), 0.5 * W], [6.05, Y(7.75), 0.62 * W], [6.05, Y(7.75), -0.62 * W], [0.88, 0.48, 0], head);
+  for (const s of [-1, 1]) sideBox(T, s, 5.0, Y(6.4), 5.6, Y(6.8), 1.55 * W, 1.75 * W, amber);
+  // handlebar cover with the dash, a small screen, grips, mirrors
+  bodyLoft(P, [[1.8, Y(9.6), Y(10.3), 1.5 * W, 0.4, 0.1, 0.1], [2.6, Y(9.4), Y(10.9), 2.4 * W, 0.6, 0.15, 0.1], [3.8, Y(9.4), Y(10.8), 2.5 * W, 0.6, 0.15, 0.1], [4.7, Y(9.6), Y(10.3), 1.8 * W, 0.4, 0.1, 0.1], [5.1, Y(9.8), Y(10.0), 0.9 * W, 0.15, 0.1, 0.1]], W1, 3);
+  T.quad([2.0, Y(10.85), -1.3 * W], [2.0, Y(10.85), 1.3 * W], [3.0, Y(11.05), 1.3 * W], [3.0, Y(11.05), -1.3 * W], [-0.2, 1, 0], inner);
+  extZ(T, [[4.3, Y(10.6)], [4.55, Y(10.55)], [4.1, Y(11.9)], [3.85, Y(11.9)]], -1.05 * W, 1.05 * W, screen);
+  LF.box(4.75, Y(9.75), -0.75 * W, 5.2, Y(10.15), 0.75 * W, head);   // headlight on the handlebar cover
+  tube(T, [3.0, Y(10.6), -3.4 * W], [3.0, Y(10.6), 3.4 * W], 0.24, 0.24, 6, inner);
+  for (const s of [-1, 1]) {
+    tube(T, [3.0, Y(10.6), s * 2.4 * W], [3.0, Y(10.6), s * 3.6 * W], 0.38, 0.38, 7, black);
+    tube(T, [3.1, Y(10.8), s * 2.4 * W], [2.8, Y(12.3), s * 3.0 * W], 0.12, 0.1, 5, chrome);
+    blob(T, 2.75, Y(12.65), s * 3.25 * W, 0.24, 0.5, 0.85, 8, 4, black);
+  }
+  // forks, front fender, front wheel
+  for (const s of [-1, 1]) tube(T, [FX, R, s * 0.85], [FX - 2.2, Y(7.4), s * 0.85], 0.24, 0.27, 7, chrome);
+  for (let j = 0; j < 7; j++) {
+    const a0 = 0.45 + j / 7 * 1.7, a1 = 0.45 + (j + 1) / 7 * 1.7, ro = R + 0.45, w = 0.8, p = a => [FX + Math.cos(a) * ro, R + Math.sin(a) * ro], A = p(a0), B = p(a1), am = (a0 + a1) / 2;
+    P.quad([A[0], A[1], -w], [B[0], B[1], -w], [B[0], B[1], w], [A[0], A[1], w], [Math.cos(am), Math.sin(am), 0], W1);
+  }
+  wheelBike(T, FX, R, R, big ? 0.95 : 0.85, { rim: big ? [0.08, 0.08, 0.09] : [0.62, 0.64, 0.67], stripe: big ? [0.7, 0.72, 0.75] : null, spokes: 5, split: big, discs: [-0.6] });
+  return { P, T, LF, LR };
+}
+
 // every vehicle model by key: buildVehicleModels() and the FBX export (tools/export-fbx.js) use it
 function vehicleBuilders(C) {
   return {
@@ -8770,6 +8943,7 @@ function vehicleBuilders(C) {
     suv: () => buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), bus: () => buildBus(C, VDEF.bus),
     sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
+    sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
     moto: () => scaleModel(buildScooterSH(C), 0.82), moto_sh2: () => buildScooter2(C), moto_ex: () => buildUnderbone(C),
     moto_rr: () => buildSportBike(C, { acc: [0.78, 0.06, 0.08], rim: [0.05, 0.05, 0.055], stripe: [0.78, 0.06, 0.08], caliper: [0.8, 0.1, 0.1] }),
     moto_r15: () => buildSportBike(C, { acc: [0.05, 0.05, 0.055], low: [0.05, 0.05, 0.055], rim: [0.12, 0.28, 0.78], frame: [0.7, 0.72, 0.75], arm: [0.12, 0.12, 0.13], shock: [0.12, 0.28, 0.78], caliper: [0.85, 0.62, 0.18] }),
@@ -8833,7 +9007,7 @@ function fpSeat0(v) {
   if (t === 'van') return [hl - 16.5, 18.5, -hw * 0.38];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
-  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : 12.7, -hw * 0.35];
+  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : v.model === 'suv_lx' ? 15.6 : 12.7, -hw * 0.35];
 }
 // looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
@@ -16568,7 +16742,9 @@ const GUN_SHOP = [
   { k: 'armor', price: 12000 },
 ];
 const CAR_SHOP = [
+  { type: 'moto', model: 'moto_vi', name: 'Xe tay ga nhỏ gọn', price: 18000 },
   { type: 'moto', model: 'moto', name: 'Xe tay ga trắng', price: 25000 },
+  { type: 'moto', model: 'moto_tg', name: 'Xe tay ga bánh lớn', price: 50000 },
   { type: 'moto', model: 'moto_sh2', name: 'Xe tay ga cao cấp', price: 40000 },
   { type: 'moto', model: 'moto_ex', name: 'Xe côn tay đen xanh', price: 45000 },
   { type: 'moto', model: 'moto_r15', name: 'Mô tô thể thao xanh', price: 70000 },
@@ -16577,6 +16753,8 @@ const CAR_SHOP = [
   { type: 'sedan', model: 'sedan', name: 'Xe con 4 cửa', price: 90000 },
   { type: 'sedan', model: 'suv', name: 'Xe gầm cao', price: 120000 },
   { type: 'sedan', model: 'sedan_rs', name: 'Sedan trắng bản độ', price: 160000 },
+  { type: 'sedan', model: 'suv_lx', name: 'SUV gầm cao 7 chỗ', price: 180000 },
+  { type: 'sedan', model: 'sedan_lux', name: 'Sedan hạng sang', price: 200000 },
   { type: 'sport', model: 'sport_r35', name: 'Xe thể thao GT đen', price: 220000 },
   { type: 'sport', model: 'sport_f8', name: 'Siêu xe đỏ', price: 300000 },
   { type: 'sport', model: 'sport_sv', name: 'Siêu xe tím', price: 350000 },
