@@ -734,7 +734,7 @@ function zombiesUpdate(dt) {
   for (let k = zombies.length - 1; k >= 0; k--) {
     const z = zombies[k];
     zombieUpdate(z, dt);
-    if (z.remove || (z.state !== 'dead' && !zombiesAllowed() && !z.nest && !z.horde)) zombies.splice(k, 1);
+    if (z.remove || (z.state !== 'dead' && !zombiesAllowed() && !z.nest && !z.horde && !z.story)) zombies.splice(k, 1);
   }
   const n = zombies.length;
   for (let a = 0; a < n; a++) { const A = zombies[a]; if (A.state === 'dead') continue; for (let b = a + 1; b < n; b++) { const B = zombies[b]; if (B.state !== 'dead') separate(A, B, ZK[A.kind].r + ZK[B.kind].r - 2); } }

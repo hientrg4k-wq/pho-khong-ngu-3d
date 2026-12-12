@@ -1486,7 +1486,7 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate })[m.id](m, dt);
+  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate })[m.id](m, dt);
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
@@ -1720,6 +1720,7 @@ function missionTarget() {
     case 'dua': case 'duaon': return (P.car && P.car.mission) ? m.cps[m.pcp] : (P.lastCar && P.lastCar.mission ? P.lastCar : m.cps[m.pcp]);
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
+    case 'story': return storyTarget(m);    // cốt truyện (6y-story.js)
   }
   return null;
 }

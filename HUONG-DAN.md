@@ -57,7 +57,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **R** | Đổi đài radio |
 | **O** | Bật / tắt **pô nổ** (cũng có trong menu ESC → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
 | **F** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
-| **B** | Dựng rào chắn (chỉ trong Đêm Zombie) |
+| **B** | Dựng rào chắn (trong Đêm Zombie và nhiệm vụ cốt truyện NV2, NV3) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
 | **L** | Đã vào băng: **gọi điện cho băng**, một xe đàn em lái tới đi cùng anh (30.000₫) · trong Đại chiến băng đảng: gọi tiếp viện cho băng của anh (50.000₫ một lần) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
@@ -134,7 +134,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
 | **NÚP** | Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh). Giữ BẮN để ló ra bắn, thả ra thì núp lại. Chạm lần nữa để thôi |
-| **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie) |
+| **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie và khi nhiệm vụ cốt truyện cần dựng rào) |
 | **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo. Khi lái xe (có đàn em) nút ĐỘI hiện phía trên ĐÀI: chạm để đổi lệnh xe đàn em |
 | **DRIFT** | Phanh tay khi lái xe |
 | **NITRO** | Giữ để tăng tốc |
@@ -150,6 +150,21 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 - **Lái xe hai tay:** ngón cái trái giữ tấm **TRÁI · PHẢI**, ngón cái phải giữ **GA** hoặc **PHANH**. **DRIFT** và **NITRO** nằm ngay trên GA, ngón phải lăn lên là bấm được. **XE**, **CÒI**, **ĐÀI** ở phía trong.
 - Tay lái bẻ dần chứ không giật, và chạy càng nhanh thì bẻ càng ít, nên giữ lâu cũng không văng xe.
 - Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
+
+## Cốt truyện · Hồi 1 "Đêm đầu tiên"
+
+Bấm **ESC → CỐT TRUYỆN · HỒI 1**. Anh là **Minh**, tài xế taxi ca đêm. Chơi lần lượt 4 nhiệm vụ; xong nhiệm vụ này thì vài giây sau nhiệm vụ kế tiếp tự bắt đầu. Nhiệm vụ đã xong có thể chơi lại. Trong lúc chơi truyện trời luôn là 23 giờ đêm; lời thoại hiện thành phụ đề giữa màn hình.
+
+| Nhiệm vụ | Làm gì | Thưởng |
+| --- | --- | --- |
+| **NV1 · Cuốc xe cuối ca** | Taxi ở cảng container, **Thảo** ngồi sau. Chở cô về tiệm **Chú Sáu** ở trung tâm. Va đụng làm Thảo hoảng (thanh **THẢO BÌNH TĨNH**, về 0 là thất bại). Đường có **2 chốt công an**: đi sát là bị truy nã 2 sao, phải cắt đuôi rồi mới về tiệm được | 100.000₫ |
+| **NV2 · Tiếng gõ cửa kính** | Thảo bị cắn. Chú Sáu đưa anh cây **đao**. Có 35 giây dựng **4 rào chắn** (B / nút RÀO), rồi giữ tiệm qua **3 đợt** zombie kéo tới từ một phía. Chú Sáu cầm súng hoa cải đánh cùng; Chú Sáu gục là thất bại | 150.000₫ |
+| **NV3 · Gara của Chú Sáu** | Lên xe Chú Sáu (chở Chú Sáu và Thảo), lái tới **gara cũ ở rìa thành phố**. Dọn sạch zombie, rồi dựng rào ở **4 vòng xanh** đánh dấu | 200.000₫ |
+| **NV4 · Chuyến van cứu người** | Anh Tư gọi bộ đàm. Lái **xe van** tới bệnh viện, **dừng xe** chờ 12 người (có **Anh Tư** và **Bác sĩ Hùng**) chạy ra lên xe, zombie kéo tới liên tục. Phải cứu ít nhất 6 người, Bác sĩ Hùng không được chết. Chở mọi người về gara | 300.000₫ + 20.000₫ mỗi người |
+
+- Xong NV4 là **hết Hồi 1**: đài phát lệnh của Thiếu tá Phong, mọi cây cầu bị phong tỏa (Vành Đai Đỏ).
+- Xong NV3, **gara Chú Sáu là căn cứ** của anh (biểu tượng ngôi nhà xanh trên bản đồ): tới đó bấm **G** (nút **ĐỘI**) để vào gara sơn, sửa, độ, cất xe.
+- Gục, bị bắt, hoặc bỏ nhiệm vụ thì nhiệm vụ thất bại: mở lại **CỐT TRUYỆN** để chơi lại nhiệm vụ đó. Tiến độ truyện được lưu riêng.
 
 ## Kiếm tiền
 

@@ -1218,6 +1218,7 @@ function vanRiders(v) {
   if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
   if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
+  if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
   if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
   if (troop > 0) {
@@ -1334,7 +1335,7 @@ function drawWorldDynamic() {
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
     qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
-  if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
+  if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30) && !(c.id === 'truy' && STORY.actors.length)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
   drawCombatBodies3();
   drawAllies3();
   drawRemotePeds3();

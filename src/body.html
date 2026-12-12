@@ -28,6 +28,7 @@
     </div>
   </div>
   <div id="obj" hidden><div id="objText"></div><div id="objSub"></div></div>
+  <div id="subs" hidden></div>
   <div id="invite" hidden><span id="invText"></span><button class="btn" id="invBtn">VÀO ĐUA</button></div>
   <div id="toast" hidden></div>
   <div id="hint" hidden></div>
@@ -125,6 +126,7 @@
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
+    <button class="btn" id="pStory">CỐT TRUYỆN · HỒI 1</button>
     <button class="btn zom" id="pEvents">SỰ KIỆN</button>
     <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
@@ -267,6 +269,16 @@
     <p id="slotInfo"></p>
     <div id="slotList"></div>
     <button class="btn ghost" id="slotBack">QUAY LẠI</button>
+  </div>
+</section>
+
+<section id="storyScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">CỐT TRUYỆN</div>
+    <h2>HỒI 1 · ĐÊM ĐẦU TIÊN</h2>
+    <p class="sub">Minh, tài xế taxi ca đêm. Đêm nay thành phố bắt đầu thay đổi. Chơi lần lượt từng nhiệm vụ, xong nhiệm vụ này thì nhiệm vụ sau tự bắt đầu.</p>
+    <div id="storyList"></div>
+    <button class="btn ghost" id="storyBack">QUAY LẠI</button>
   </div>
 </section>
 

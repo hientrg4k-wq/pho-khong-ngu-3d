@@ -122,7 +122,7 @@ function recruitCandidate() {
     const d = dist(P.x, P.y, p.x, p.y); if (d < bd) { bd = d; best = p; }
   }
   for (const s of soldiers) {
-    if (s.state === 'down' || s.z > 0 || s.kind === 'leaver') continue;
+    if (s.state === 'down' || s.z > 0 || s.kind === 'leaver' || s.story) continue;
     const d = dist(P.x, P.y, s.x, s.y); if (d < bd) { bd = d; best = s; }
   }
   return best;
@@ -132,6 +132,7 @@ function teamAction() {
   const H = hqNear(); if (H) { openHQ(H); return; }
   const S = shopNear(); if (S) { openShop(S); return; }      // a gun shop or a car salon (6q-shops.js)
   const B = bizNear(); if (B) { openBiz(B); return; }        // a gang business (6x-biz.js)
+  const SB = storyBaseNear(); if (SB) { openGarage(SB); return; }   // the story's base: Chú Sáu's garage (6y-story.js)
   // driving: orders for the team's car
   if (P.car) { rideCmd(); return; }
   // the cave job: orders for the checkpoint squad (6l-horde.js)
@@ -181,8 +182,8 @@ function allyFoes(e) {
   if (e.kind === 'mate' && !e.mil && G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
   // the base by day: guards go for the intruder (in a car: the car), the team fires back
   if (ARMY.hostile) {
-    if (e.post && !e.riot && !e.nestSq && P.active && !G.over && P.downT <= 0) out.push(P.car || P);
-    if (e.kind === 'mate') for (const s of soldiers) if (s.post && !s.riot && !s.nestSq && s.state !== 'down' && !(s.z > 0)) out.push(s);
+    if (e.post && !e.riot && !e.nestSq && !e.story && P.active && !G.over && P.downT <= 0) out.push(P.car || P);
+    if (e.kind === 'mate') for (const s of soldiers) if (s.post && !s.riot && !s.nestSq && !s.story && s.state !== 'down' && !(s.z > 0)) out.push(s);
   }
   brawlFoesForAlly(e, out);
   // a gang that has turned on the player
@@ -680,7 +681,7 @@ function garrisonUpdate(dt) {
   if (d > 3400 && ARMY.near) {
     // far away: the base goes quiet (the garrison is rebuilt when the player comes back)
     ARMY.near = false;
-    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post && !soldiers[k].riot && !soldiers[k].nestSq) soldiers.splice(k, 1);
+    for (let k = soldiers.length - 1; k >= 0; k--) if (soldiers[k].post && !soldiers[k].riot && !soldiers[k].nestSq && !soldiers[k].story) soldiers.splice(k, 1);
     for (const p of POSTS) { p.who = null; p.refillT = 0; }
   }
   if (d < 2800) ARMY.near = true;
@@ -822,6 +823,7 @@ function drawAllyTags(c) {
       return;
     }
     const p = project(e.x, 27 + (e.z || 0), e.y, _pp); if (!p || p.w > 1300) return;
+    if (!mate && e.story && e.name && p.w < 1000) tagPill(e.name, p.x, p.y - 12, e.state === 'down' ? '#ff9fb4' : '#ffd34d', false);   // the story's people (6y-story.js)
     if (mate) {
       tagPill(e.name, p.x, p.y - 12, e.state === 'down' ? '#ff4b5c' : '#5be38a', false);
       const w = 30; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(p.x - w / 2, p.y - 1, w, 4); c.fillStyle = e.hp < e.max * 0.3 ? '#ff4b5c' : '#5be38a'; c.fillRect(p.x - w / 2, p.y - 1, w * clamp(e.hp / e.max, 0, 1), 4);

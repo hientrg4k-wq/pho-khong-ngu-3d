@@ -199,6 +199,7 @@ function drawHQ3() {
   drawShops3();
   drawBossJob3();
   drawBiz3();
+  drawStory3();
   if (ZG.on) return;
   drawTurf3();
   const t = G.t;
@@ -213,6 +214,7 @@ function drawHQ3() {
 function drawHQTags(c) {
   drawShopTags(c);
   drawBizTags(c);
+  drawStoryTags(c);
   if (ZG.on) return;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 40)) continue;

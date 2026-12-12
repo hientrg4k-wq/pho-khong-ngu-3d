@@ -58,7 +58,7 @@ function nightZombiesUpdate(dt) {
   if (!night || !NZ.enabled) {
     // daylight: the ones still out burn up
     let burnt = 0;
-    for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.horde) { z.state = 'dead'; z.deadT = 0; for (let k = 0; k < 4; k++) addPart('fire', z.x + rr(-4, 4), z.y + rr(-4, 4), rr(-10, 10), rr(-10, 10), rr(0.4, 0.8), rr(4, 7)); burnt++; }
+    for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.horde && !z.story) { z.state = 'dead'; z.deadT = 0; for (let k = 0; k < 4; k++) addPart('fire', z.x + rr(-4, 4), z.y + rr(-4, 4), rr(-10, 10), rr(-10, 10), rr(0.4, 0.8), rr(4, 7)); burnt++; }
     if (burnt && night === false && !NZ.dawnSaid) { NZ.dawnSaid = true; toast('Trời sáng: zombie cháy rụi dưới nắng'); }
     for (const p of peds) if (p.infected) { p.infected = 0; p.downT = 1; }
     NZ.nightSaid = false; NZ.nextT = rr(20, 60);
@@ -68,12 +68,12 @@ function nightZombiesUpdate(dt) {
   if (!NZ.nightSaid) { NZ.nightSaid = true; toast('Trời tối rồi · cẩn thận, ban đêm thỉnh thoảng có zombie', 3.5); }
   zombieCrowdUpdate(dt);
   // zombies far behind the camera wander off
-  for (const z of zombies) if (z.state !== 'dead' && !z.nest && dist2(z.x, z.y, cam.x, cam.y) > 1600 * 1600 && !inView(z.x, z.y, 40)) z.remove = true;
+  for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.story && dist2(z.x, z.y, cam.x, cam.y) > 1600 * 1600 && !inView(z.x, z.y, 40)) z.remove = true;
   NZ.nextT -= dt;
   if (NZ.nextT > 0) return;
   NZ.nextT = rr(60, 150);
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
-  if (alive > 10 || Math.random() < 0.35 || (G.mission && G.mission.id === 'dua')) return;
+  if (alive > 10 || Math.random() < 0.35 || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
   nightOutbreak();
 }
 // a small horde shows up out of sight, 450–800 away (later at night: more runners)
@@ -129,13 +129,15 @@ function openDrop() {
 }
 // barricade: wooden planks across the way; zombies stop and smash at it
 function placeBarricade() {
-  if (!ZG.on || !P.active || P.car || G.over) return;
-  if (!(ZG.bars > 0)) { toast('Hết rào chắn · đợt sau có thêm, thùng tiếp tế cũng có'); return; }
+  const sb = !ZG.on && storyBarsOn();   // the story's barricades (6y-story.js)
+  if ((!ZG.on && !sb) || !P.active || P.car || G.over) return;
+  if (!((sb ? STORY.bars : ZG.bars) > 0)) { toast('Hết rào chắn · đợt sau có thêm, thùng tiếp tế cũng có'); return; }
   const ca = Math.cos(P.a), sa = Math.sin(P.a), x = P.x + ca * 24, y = P.y + sa * 24;
   if (solidAt(x, y)) { toast('Không đặt rào ở đây được'); return; }
   BARS.push({ x, y, a: P.a + Math.PI / 2, hp: 240, max: 240, hitT: 0 });
   if (BARS.length > 12) BARS.shift();
-  ZG.bars--; sfxThud(x, y); toast('Đã dựng rào chắn · còn ' + ZG.bars);
+  if (sb) STORY.bars--; else ZG.bars--;
+  sfxThud(x, y); toast('Đã dựng rào chắn · còn ' + (sb ? STORY.bars : ZG.bars));
 }
 // the barricade's three posts as circles (for pushing bodies out)
 function barPosts(b) { const ca = Math.cos(b.a), sa = Math.sin(b.a), h = BAR_LEN / 2 - 6; return [[b.x - ca * h, b.y - sa * h], [b.x, b.y], [b.x + ca * h, b.y + sa * h]]; }
@@ -146,7 +148,7 @@ function pushOutOfBar(o, r, b) {
 }
 function barsUpdate(dt) {
   if (!BARS.length) return;
-  if (!ZG.on) { BARS.length = 0; return; }
+  if (!ZG.on && !storyBarsOn()) { BARS.length = 0; return; }
   for (let k = BARS.length - 1; k >= 0; k--) {
     const b = BARS[k]; b.hitT -= dt;
     for (const z of zombies) {

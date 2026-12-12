@@ -385,6 +385,7 @@ function gangsUpdate(dt) {
   bikersUpdate(dt);
   phoneUpdate(dt);
   bizUpdate(dt);
+  storyTick(dt);   // the story: subtitles, a failed mission, the next one in turn (6y-story.js)
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
