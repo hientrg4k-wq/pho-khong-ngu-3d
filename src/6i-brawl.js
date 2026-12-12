@@ -106,7 +106,7 @@ function startBrawl() {
     for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng đang lái xe từ địa bàn tới BÃI TRANH CHẤP · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng lái xe tới BÃI TRANH CHẤP, mỗi băng giữ một góc · bấm K gọi quân đội dẹp loạn', 'bad', 4);
   toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();
@@ -173,24 +173,33 @@ function callTroops(again) {
     const D = DEPOTS[kind], H = D.H, army = kind === 'army';
     depotSpots(kind, n).forEach((p, k) => {
       const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
-      const gt = ARENA.gates[army ? 1 : 0];
-      v.ai = { kind: 'goto', T: { x: gt.out.x + rr(-24, 24), y: gt.out.y + (army ? 1 : -1) * rr(50, 110), near: 50 }, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }],
+      // everyone to the fourth corner (ARENA.troopLot), in by the south gate along the edge lane
+      const r = troopRoute(BRAWL.convoy.length);
+      v.ai = { kind: 'goto', T: r.T, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }, ...r.via],
         waitT: k * 1.4 + (army ? 0.6 : 0), aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
       v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 8 : 10) : 4; v.army = army; v.callT = 0; v.from = D.name;
       BRAWL.convoy.push(v);
     });
   }
   if (again) { bigMsg('TĂNG VIỆN DẸP LOẠN', 'Đợt ' + BRAWL.waves + ': thêm xe quân đội và công an đang tới · còn ' + brawlLeft() + ' tên', 'good', 3); }
-  else { bigMsg('HUY ĐỘNG LỰC LƯỢNG', 'Xe xuất phát từ Trụ sở Công an và Căn cứ Quân đội · xem bản đồ (M)', 'good', 3.6); toast('Đoàn xe đã rời trụ sở, theo dõi trên bản đồ', 3.5); }
+  else { bigMsg('HUY ĐỘNG LỰC LƯỢNG', 'Xe xuất phát từ Trụ sở Công an và Căn cứ Quân đội, vào góc Đông Nam của bãi · xem bản đồ (M)', 'good', 3.6); toast('Đoàn xe đã rời trụ sở, theo dõi trên bản đồ', 3.5); }
   sfxWanted();
   updateBrawlLabel();
   return true;
 }
+// the way in for the army and the police: the south gate, then east along the edge lane to the
+// fourth corner, each vehicle its own spot (they are big)
+function troopRoute(k) {
+  const L = ARENA.troopLot, g = ARENA.gates[L.gate];
+  return { T: { x: L.x - (k % 3) * 52, y: L.y - (Math.floor(k / 3) % 3) * 44, near: 30 },
+    via: [{ x: g.out.x, y: g.out.y, near: 60 }, { x: g.inn.x, y: g.inn.y, near: 34 }, ...L.via.map(q => ({ x: q.x, y: q.y, near: 34 }))] };
+}
 function unloadTroops(v) {
-  const army = v.army;
+  const army = v.army, q = ARENA.corners[ARENA.troopLot.corner];
   for (let k = 0; k < v.troop; k++) {
     const s = troopSpot(v, k);
-    const post = { x: BRAWL.x + rr(-70, 70), y: BRAWL.y + rr(-70, 70), a: 0 };
+    // they hold their corner (behind its fort) and fight from there; with nobody to shoot they push on
+    const post = { x: q.x + q.sx * rr(170, 330), y: q.y + q.sy * rr(170, 330), a: 0 };
     let e;
     if (army) e = spawnSoldier(s.x, s.y, { riot: true, post, state: 'guard', weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']), hp: 650, max: 650 });
     else { e = makeAlly('police', s.x, s.y, copLook(), { hp: 480, max: 480, inf: true, spd: 124, state: 'raid', riot: true }); allyGive(e, pick(['pistol', 'smg', 'shotgun', 'rifle'])); raiders.push(e); }
@@ -209,11 +218,13 @@ function brawlFoesForGang(e, out) {
   if (!BRAWL.united) for (const o of BRAWL.crews) if (o !== c) for (const g of o.members) if (g.state !== 'down' && !g.gone && !g.inCar) out.push(g);
   for (const s of soldiers) if (s.riot && s.state !== 'down') out.push(s);
   for (const r of raiders) if (r.riot && r.state !== 'down') out.push(r);
+  bkAnnoyFoe(e, out);
 }
 // a soldier or an officer sent in: every gang member still on foot (running ones too)
 function brawlFoesForAlly(e, out) {
   if (!e.riot || !BRAWL.on) return;
   for (const c of BRAWL.crews) for (const g of c.members) if (g.state !== 'down' && !g.gone && !g.inCar) out.push(g);
+  bkAnnoyFoe(e, out);
 }
 // bullets and blades: a gang's shots hit the other gangs (GANG.shooter: set by allyFight)
 const brawlHits = (shooter, crew) => !!(shooter && shooter.brawl && crew && crew.brawl && crew !== shooter && !BRAWL.united);
@@ -625,16 +636,17 @@ function brawlUpdate(dt) {
   } else BRAWL.winT = 0;
   brawlCarsUpdate(dt);
   brawlTroopWaves(dt);
+  bkBrawlTick(dt);
   for (const v of BRAWL.convoy) {
     if (v.troop > 0) {
       if (vehicles.indexOf(v) < 0) { v.troop = 0; continue; }
       v.callT += dt;
       // no headway for 10 seconds (jammed, lost) and nobody watching: jump ahead
-      const dA = dist(v.x, v.y, BRAWL.x, BRAWL.y);
+      const TL = ARENA.troopLot, dA = dist(v.x, v.y, TL.x, TL.y);
       if (!(v.bestD < dA + 60)) { v.bestD = dA; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
-      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 800) { v.hopped = arenaHop(v, v.army ? 1 : 0); v.slowT = 0; v.bestD = Infinity; }
-      // jammed close to the fight, or jammed for long in plain view: everyone out and on foot
-      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 160 || (v.slowT > 7 && dA < 700) || v.slowT > 20) unloadTroops(v);
+      if (!v.dead && v.ai && (v.slowT > 7 || v.callT > 100) && !v.hopped && !inView(v.x, v.y, 60) && dA > 800) { v.hopped = arenaHop(v, TL.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) v.ai.via = troopRoute(0).via; }
+      // at the corner, jammed close to it, or jammed for long in plain view: everyone out and on foot
+      if (v.dead || !v.ai || v.ai.arrived || v.callT > 150 || dA < 90 || (v.slowT > 5 && dA < 400) || (v.slowT > 7 && inArena(v.x, v.y)) || v.slowT > 20) unloadTroops(v);
     }
   }
   // over: every gang member down, gone or driven off

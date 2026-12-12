@@ -175,17 +175,21 @@ function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m &&
 }
 
 /* ---------- the disputed ground (BÃI TRANH CHẤP) ----------
-   A big open dirt yard on the mainland between Trâu Quỳ (west) and the Red River (east), where the
-   three gangs meet for the big war (6i-brawl.js). No fence (the user asked): the yard runs from the
-   northern bridge road's dirt road down almost to the southern one, and people and cars come and go
-   on every side. Dirt roads from the north and the south bridge roads end at the north and south
-   edges (gates: just where the roads meet the yard, for the drive in and out).
-   Inside, three zones of cover: shipping containers and crate stacks (tall: they stop bullets),
-   concrete barriers, sandbag walls and burnt-out cars (low: they stop people and cars, not bullets,
-   but someone crouching behind one is hard to hit, see coverShield in 6b-allies.js).
-   Three lots (lots) where the gangs park and unload: north-east, west and south-east, so the gangs
-   meet in the middle. Meshes in 3f-land.js (buildArena). */
-const ARENA = { x0: -1555, y0: 2560, x1: -790, y1: 4560, t: 3 };
+   A big square open dirt yard (1400 × 1400, the user asked for one big square) on the mainland, between
+   the eastern edge of Trâu Quỳ and the Red River, where the three gangs meet for the big war
+   (6i-brawl.js). No fence: people and cars come and go on every side. Dirt roads from the north and the
+   south bridge roads end at the north and south edges (gates: just where the roads meet the yard).
+   One gang in each of three corners (lots: north-east, north-west, south-west); the fourth corner
+   (south-east, troopLot) is where the army and the police come in when they are called. Each corner
+   has an L-shaped fort of sandbags and concrete barriers facing the middle, with a container at the
+   elbow; a lane along the yard's edges stays clear for the cars (from the north gate west to the
+   north-west corner, from the south gate both ways). The middle: a yard of containers, barriers,
+   sandbags and burnt-out cars; between the corners: a container row (north), a scrapyard (south),
+   wrecks and sandbags (west and east).
+   Tall cover (containers, crate stacks) stops bullets; low cover stops people and cars, not bullets,
+   but someone crouching behind one is hard to hit (coverShield in 6b-allies.js). Meshes in
+   3f-land.js (buildArena). */
+const ARENA = { x0: -2190, y0: 2860, x1: -790, y1: 4260, t: 3 };
 ARENA.cx = (ARENA.x0 + ARENA.x1) / 2; ARENA.cy = (ARENA.y0 + ARENA.y1) / 2;
 ARENA.roadN = { x: -950, y0: CAUSE[0] + RW, y1: ARENA.y0, w: 17 };        // dirt road from the northern bridge road
 ARENA.roadS = { x: -1400, y0: ARENA.y1, y1: CAUSE[1] - RW, w: 17 };       // and from the southern one
@@ -195,38 +199,57 @@ ARENA.gates = [
 ].map(g => { const s = g.side === 'N' ? -1 : 1;
   return Object.assign(g, { v: true, inn: { x: g.x, y: g.y - s * 40 }, out: { x: g.x, y: g.y + s * 45 } }); });
 ARENA.fenceRuns = [];
-// the lots where the gangs' cars park (in from gate N or S, via the open yard)
+// the corners: [corner x, corner y, x towards the middle, y towards the middle]
+ARENA.corners = [[ARENA.x1, ARENA.y0, -1, 1], [ARENA.x0, ARENA.y0, 1, 1], [ARENA.x0, ARENA.y1, 1, -1], [ARENA.x1, ARENA.y1, -1, -1]]
+  .map(([x, y, sx, sy], k) => ({ k, x, y, sx, sy, name: ['ĐÔNG BẮC', 'TÂY BẮC', 'TÂY NAM', 'ĐÔNG NAM'][k] }));
+// the lots where the gangs' cars park, one in each of three corners (in from gate N or S, along the edge lanes)
 ARENA.lots = [
-  { x: -880, y: 2720, gate: 0, via: [{ x: -950, y: 2630 }] },
-  { x: -1450, y: 3560, gate: 0, via: [{ x: -950, y: 2630 }, { x: -1230, y: 2720 }, { x: -1450, y: 2960 }, { x: -1465, y: 3300 }] },
-  { x: -880, y: 4400, gate: 1, via: [{ x: -1400, y: 4490 }, { x: -1140, y: 4470 }] },
+  { x: -930, y: 2990, gate: 0, corner: 0, via: [{ x: -950, y: 2930 }] },
+  { x: -2050, y: 2990, gate: 0, corner: 1, via: [{ x: -950, y: 2925 }, { x: -1350, y: 2920 }, { x: -1750, y: 2920 }, { x: -1960, y: 2935 }] },
+  { x: -2050, y: 4130, gate: 1, corner: 2, via: [{ x: -1400, y: 4195 }, { x: -1700, y: 4200 }, { x: -1960, y: 4185 }] },
 ];
+// the fourth corner: the army and the police drive in here and fight from it
+ARENA.troopLot = { x: -930, y: 4130, gate: 1, corner: 3, via: [{ x: -1400, y: 4195 }, { x: -1150, y: 4200 }, { x: -1010, y: 4185 }] };
 // cover: [x, y, w, h, kind]; container/crates are tall, the rest low
-// (kept off the drives to the lots: x -1000..-900 by the north gate, the west strip x < -1385 from
-// the north down to the west lot, and the strip y > 4380 from the south gate to the south-east lot)
-ARENA.cover = [
-  // the middle: the old yard
-  [-1210, 3470, 90, 28, 'container'], [-1090, 3650, 90, 28, 'container'], [-1300, 3630, 28, 90, 'container'], [-1000, 3470, 28, 90, 'container'],
-  [-1150, 3380, 60, 10, 'barrier'], [-1150, 3740, 60, 10, 'barrier'], [-910, 3590, 10, 60, 'barrier'], [-1250, 3560, 10, 50, 'barrier'],
-  [-1320, 3410, 44, 9, 'sandbag'], [-980, 3720, 44, 9, 'sandbag'], [-1060, 3390, 44, 9, 'sandbag'], [-1240, 3730, 44, 9, 'sandbag'], [-880, 3430, 9, 44, 'sandbag'],
-  [-1150, 3560, 46, 22, 'wreck'], [-1350, 3490, 22, 46, 'wreck'], [-940, 3530, 22, 46, 'wreck'], [-1050, 3790, 46, 22, 'wreck'],
-  [-1020, 3570, 22, 22, 'crates'], [-1280, 3550, 22, 22, 'crates'], [-1180, 3660, 22, 22, 'crates'], [-1120, 3450, 22, 22, 'crates'],
-  // the north: a container yard in rows (lanes to fight along), sandbags at the ends
-  [-1290, 2860, 90, 28, 'container'], [-1290, 2925, 90, 28, 'container'], [-1130, 2980, 90, 28, 'container'], [-860, 2950, 28, 90, 'container'],
-  [-1200, 3120, 90, 28, 'container'], [-1020, 3150, 28, 90, 'container'], [-1330, 3060, 22, 22, 'crates'], [-1060, 2850, 22, 22, 'crates'], [-880, 3120, 22, 22, 'crates'],
-  [-1180, 2780, 44, 9, 'sandbag'], [-1220, 3240, 44, 9, 'sandbag'], [-920, 3260, 44, 9, 'sandbag'], [-1350, 3200, 9, 44, 'sandbag'],
-  [-1100, 3290, 60, 10, 'barrier'], [-1300, 2760, 60, 10, 'barrier'], [-840, 2820, 10, 60, 'barrier'],
-  [-1150, 3060, 46, 22, 'wreck'], [-940, 3040, 22, 46, 'wreck'],
-  // the south: a scrapyard of burnt-out cars and barriers, a couple of containers
-  [-1200, 3960, 90, 28, 'container'], [-950, 4080, 28, 90, 'container'], [-1310, 4170, 28, 90, 'container'],
-  [-1080, 3900, 46, 22, 'wreck'], [-1330, 3930, 22, 46, 'wreck'], [-870, 3950, 46, 22, 'wreck'], [-1150, 4100, 46, 22, 'wreck'], [-1050, 4250, 22, 46, 'wreck'], [-1220, 4300, 46, 22, 'wreck'],
-  [-1000, 3990, 60, 10, 'barrier'], [-1240, 4060, 10, 60, 'barrier'], [-860, 4200, 10, 60, 'barrier'], [-1130, 4330, 60, 10, 'barrier'],
-  [-1100, 4180, 44, 9, 'sandbag'], [-1350, 4070, 9, 44, 'sandbag'], [-930, 4300, 44, 9, 'sandbag'], [-1270, 3860, 44, 9, 'sandbag'],
-  [-1180, 4020, 22, 22, 'crates'], [-990, 4180, 22, 22, 'crates'],
-].map(([x, y, w, h, kind]) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2, x, y, kind, tall: kind === 'container' || kind === 'crates', h: { container: 26, crates: 17, barrier: 9, sandbag: 8, wreck: 12 }[kind] }));
+ARENA.cover = [];
+{
+  const C = ARENA.cover, add = (x, y, w, h, kind) => C.push([x, y, w, h, kind]);
+  // the corner forts: an L of sandbags and barriers 300 in from both edges, facing the middle (the
+  // lane along each edge stays open, so the cars drive in), a container at the elbow, crates inside
+  for (const q of ARENA.corners) {
+    const { x, y, sx, sy } = q, F = 300;
+    for (const [d, kind] of [[150, 'sandbag'], [205, 'barrier'], [262, 'sandbag']]) {
+      const w = kind === 'barrier' ? 60 : 44;
+      add(x + sx * d, y + sy * F, w, kind === 'barrier' ? 10 : 9, kind);            // the side facing north/south
+      add(x + sx * F, y + sy * d, kind === 'barrier' ? 10 : 9, w, kind);            // the side facing east/west
+    }
+    add(x + sx * (F + 22), y + sy * (F + 22), 28, 28, 'crates');                     // the elbow
+    add(x + sx * (F + 70), y + sy * (F + 70), 46, 22, 'wreck');                      // a burnt-out car in front of it
+    add(x + sx * 240, y + sy * 238, 22, 22, 'crates');                               // inside, behind the wall
+  }
+  // the middle: the old yard, round the centre
+  const mx = ARENA.cx, my = ARENA.cy;
+  for (const [dx, dy, w, h, kind] of [
+    [-60, -90, 90, 28, 'container'], [60, 90, 90, 28, 'container'], [-150, 70, 28, 90, 'container'], [150, -90, 28, 90, 'container'],
+    [0, -180, 60, 10, 'barrier'], [0, 180, 60, 10, 'barrier'], [240, 30, 10, 60, 'barrier'], [-240, 0, 10, 60, 'barrier'],
+    [-170, -150, 44, 9, 'sandbag'], [170, 160, 44, 9, 'sandbag'], [90, -170, 44, 9, 'sandbag'], [-90, 170, 44, 9, 'sandbag'],
+    [0, 0, 46, 22, 'wreck'], [-200, -70, 22, 46, 'wreck'], [210, -30, 22, 46, 'wreck'], [100, 230, 46, 22, 'wreck'], [-110, -230, 46, 22, 'wreck'],
+    [130, 10, 22, 22, 'crates'], [-130, -10, 22, 22, 'crates'], [-30, 100, 22, 22, 'crates'], [30, -110, 22, 22, 'crates'],
+  ]) add(mx + dx, my + dy, w, h, kind);
+  // between the corners: a container row in the north, a scrapyard in the south, wrecks and sandbags west and east
+  for (const [x, y, w, h, kind] of [
+    [mx - 170, 3080, 90, 28, 'container'], [mx + 60, 3080, 90, 28, 'container'], [mx - 60, 3150, 90, 28, 'container'], [mx + 190, 3160, 28, 70, 'container'],
+    [mx - 260, 3170, 44, 9, 'sandbag'], [mx + 110, 3230, 60, 10, 'barrier'], [mx - 150, 3240, 22, 22, 'crates'],
+    [mx - 180, 4030, 46, 22, 'wreck'], [mx + 40, 4050, 22, 46, 'wreck'], [mx + 200, 3990, 46, 22, 'wreck'], [mx - 60, 3950, 90, 28, 'container'],
+    [mx + 120, 4080, 60, 10, 'barrier'], [mx - 270, 3960, 44, 9, 'sandbag'], [mx + 260, 4070, 22, 22, 'crates'],
+    [ARENA.x0 + 120, my - 90, 22, 46, 'wreck'], [ARENA.x0 + 200, my + 60, 46, 22, 'wreck'], [ARENA.x0 + 90, my + 140, 9, 44, 'sandbag'], [ARENA.x0 + 260, my - 160, 28, 90, 'container'], [ARENA.x0 + 150, my + 10, 22, 22, 'crates'],
+    [ARENA.x1 - 120, my + 90, 22, 46, 'wreck'], [ARENA.x1 - 200, my - 60, 46, 22, 'wreck'], [ARENA.x1 - 90, my - 140, 9, 44, 'sandbag'], [ARENA.x1 - 260, my + 160, 28, 90, 'container'], [ARENA.x1 - 150, my - 10, 22, 22, 'crates'],
+  ]) add(x, y, w, h, kind);
+  ARENA.cover = C.map(([x, y, w, h, kind]) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2, x, y, kind, tall: kind === 'container' || kind === 'crates', h: { container: 26, crates: 17, barrier: 9, sandbag: 8, wreck: 12 }[kind] }));
+}
 // where a beaten crowd falls back to when the army and the police come (6i-brawl.js): the corners
 // and the middle of each side, and a little way out into the fields north and south
-ARENA.rally = [[-1480, 2640], [-860, 2640], [-1480, 4480], [-860, 4480], [-1490, 3560], [-850, 3560], [-1200, 2420], [-1150, 4690]].map(([x, y]) => ({ x, y }));
+ARENA.rally = [[-2100, 2960], [-880, 2960], [-2100, 4160], [-880, 4160], [-2110, 3560], [-870, 3560], [-1490, 2700], [-1490, 4420]].map(([x, y]) => ({ x, y }));
 function inArena(x, y, m) { m = m || 0; return x > ARENA.x0 - m && x < ARENA.x1 + m && y > ARENA.y0 - m && y < ARENA.y1 + m; }
 // the arena and its two dirt roads, with a margin (no fields or trees on them)
 function arenaGround(x0, y0, x1, y1, m) {
@@ -239,7 +262,9 @@ function arenaGround(x0, y0, x1, y1, m) {
   const A = ARENA, t = A.t;
   for (const c of A.cover) addSolid(c.x0, c.y0, c.x1, c.y1, c.tall);
   // a few oil drums
-  A.drums = [[-1350, 3640], [-1340, 3660], [-840, 3720], [-1100, 3230], [-1330, 3990], [-1190, 3830], [-1100, 2900], [-1110, 2915], [-900, 4240], [-1260, 4380]].map(([x, y]) => ({ x, y }));
+  A.drums = [];
+  for (const q of A.corners) A.drums.push({ x: q.x + q.sx * 40, y: q.y + q.sy * 290 }, { x: q.x + q.sx * 52, y: q.y + q.sy * 304 });
+  A.drums.push({ x: A.cx - 20, y: A.cy - 260 }, { x: A.cx + 300, y: A.cy + 120 }, { x: A.cx - 310, y: A.cy - 120 });
   for (const d of A.drums) addCirc(d.x, d.y, 4.5, 'post');
 }
 
@@ -271,8 +296,10 @@ function glamH(x, y) {
 }
 const GL_LO = -0.3;
 // hills and mountains (0 on the plains) and the Gia Lâm river and dykes; karst peaks are separate (PEAKS)
+// the disputed ground is flat too (its dirt yard lies on the ground), with a strip round it
+function arenaMask(x, y) { const A = ARENA, d = Math.min(x - A.x0, A.x1 - x, y - A.y0, A.y1 - y); return d > -90 ? sstep(-90, 0, d) : 0; }
 function terrainH(x, y) {
-  const h = terrainH0(x, y), m = townMask(x, y);
+  const h = terrainH0(x, y), m = Math.max(townMask(x, y), arenaMask(x, y));
   return m > 0 && h > -6 ? h * (1 - m) : h;
 }
 function terrainH0(x, y) {
@@ -478,7 +505,7 @@ for (const r of TROADS) {
 for (const [x, y, a] of [[BASE.x0 + 70, BASE.y0 + 140, 0], [BASE.x1 - 70, BASE.y0 + 330, Math.PI], [BASE.x0 + 70, BASE.y1 - 120, 0], [BASE.x1 - 70, BASE.y1 - 90, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 190 }); }
 // floodlights round the yard: the corners and the middle of the long sides
 for (const [x, y, a] of [[ARENA.x0 + 12, ARENA.y0 + 12, Math.PI / 4], [ARENA.x1 - 12, ARENA.y0 + 12, Math.PI * 3 / 4], [ARENA.x0 + 12, ARENA.y1 - 12, -Math.PI / 4], [ARENA.x1 - 12, ARENA.y1 - 12, -Math.PI * 3 / 4],
-  [ARENA.x0 + 12, ARENA.y0 + 700, 0], [ARENA.x0 + 12, ARENA.y0 + 1300, 0], [ARENA.x1 - 12, ARENA.y0 + 700, Math.PI], [ARENA.x1 - 12, ARENA.y0 + 1300, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70, r: 230 }); }
+  [ARENA.x0 + 12, ARENA.cy, 0], [ARENA.x1 - 12, ARENA.cy, Math.PI], [ARENA.cx, ARENA.y0 + 12, Math.PI / 2], [ARENA.cx, ARENA.y1 - 12, -Math.PI / 2]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 70, y: y + Math.sin(a) * 70, r: 230 }); }
 for (const [x, y, a] of [[PHQ.x0 + 14, PHQ.y1 - 40, 0], [PHQ.x1 - 14, PHQ.y1 - 40, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 

@@ -356,7 +356,7 @@ const BOTTLES = [], BOTTLE_V = 380, BOTTLE_G = 420;
 function throwBottle(x, y, ang, w, owner, d, h, from) {
   const D = clamp(d || w.range * 0.6, 40, w.range), T = D / BOTTLE_V, z0 = 14 + (h || 0);
   const ca = Math.cos(ang), sa = Math.sin(ang), r = from ? Math.max(from.d.L, from.d.W) / 2 + 4 : 8;
-  BOTTLES.push({ x: x + ca * r, y: y + sa * r, z: z0, vx: ca * BOTTLE_V + (from ? from.vx * 0.5 : 0), vy: sa * BOTTLE_V + (from ? from.vy * 0.5 : 0), vz: (0.5 * BOTTLE_G * T * T - z0) / T, w, owner, rot: Math.random() * TAU, from, col: Math.random() < 0.6 ? '#2f7a3a' : '#7a4a1c', t: 0 });
+  BOTTLES.push({ x: x + ca * r, y: y + sa * r, z: z0, vx: ca * BOTTLE_V + (from ? from.vx * 0.5 : 0), vy: sa * BOTTLE_V + (from ? from.vy * 0.5 : 0), vz: (0.5 * BOTTLE_G * T * T - z0) / T, w, owner, rot: Math.random() * TAU, from, col: Math.random() < 0.6 ? '#2f7a3a' : '#7a4a1c', t: 0, by: HITBY });
   sfxSwing(x, y);
   G.bottles = (G.bottles || 0) + 1;
 }
@@ -379,8 +379,9 @@ function bottlesUpdate(dt) {
     const step = Math.hypot(b.x - px, b.y - py), dx = (b.x - px) / (step || 1), dy = (b.y - py) / (step || 1);
     // low enough to strike a body (not the thrower's own bike)
     let hit = null;
-    if (b.z < 24 && step > 0) { hit = rayHit(px, py, dx, dy, step, b.owner); if (hit && hit.ent === b.from) hit = null; }
-    if (hit) { bottleSmash(b, hit, dx, dy); BOTTLES.splice(k, 1); continue; }
+    // (the thrower's crew counts as the shooter, for who a gang's bottle can hit)
+    if (b.z < 24 && step > 0) { if (b.by && b.by.crew) GANG.shooter = b.by.crew; hit = rayHit(px, py, dx, dy, step, b.owner); if (hit && (hit.ent === b.from || hit.ent === b.by)) hit = null; }
+    if (hit) { HITBY = b.by || null; bottleSmash(b, hit, dx, dy); HITBY = null; BOTTLES.splice(k, 1); continue; }
     if (b.z <= 0.5 || b.t > 3 || (b.z < 30 && solidAt(b.x, b.y, true))) { if (b.z < 0.5) b.z = 0.5; bottleSmash(b, null, dx, dy); BOTTLES.splice(k, 1); }
   }
 }

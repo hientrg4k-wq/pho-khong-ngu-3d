@@ -146,6 +146,8 @@ function playerTargetable() { return P.active && !G.over && P.downT <= 0 && !P.c
 
 /* ---------- who fights whom ---------- */
 function gangFoes(e) {
+  // a Trẻ Trâu rider by the big war who was hit: only the one who hit them (6n-bikers.js)
+  if (e.bkRev) { const t = e.bkRev; if (t.state !== 'down' && t.state !== 'dead' && !t.gone && !t.inCar && dist(t.x, t.y, e.x, e.y) < 500) return [t]; e.bkRev = null; }
   const out = [];
   for (const z of zombies) if (z.state !== 'dead') out.push(z);
   if (e.kind === 'gang') {
@@ -282,6 +284,11 @@ function gangRayTargets(owner, test) {
   // a gang's shots hit the player's gang, and the crew the shooter is at war with (GANG.shooter: set by allyFight)
   const war = GANG.shooter && GANG.shooter.war;
   if (owner === 'gang') for (const e of gangers) if (e.state !== 'down' && !e.inCar && (friendlyCrew(e.crew) || (war && e.crew === war) || brawlHits(GANG.shooter, e.crew))) test('ally', e, e.x, e.y, 7);
+  // the big war and the Trẻ Trâu riding round it: a stray shot can knock one off the bike, their bottles hit the war's gangs
+  if (owner === 'gang' && GANG.shooter && (GANG.shooter.brawl || GANG.shooter.brawlTaunt)) for (const e of gangers) {
+    if (e.state === 'down' || !e.crew || (e.inCar && !e.inCar.biker)) continue;
+    if (GANG.shooter.brawl ? e.crew.brawlTaunt : e.crew.brawl && !e.inCar) test('ally', e, e.x, e.y, e.inCar ? 6 : 7);
+  }
   // the player's own gang in the big war fights the troops sent in too
   if (owner === 'mate' && GANG.shooter && GANG.shooter.brawl) for (const list of [soldiers, raiders]) for (const e of list) if (e.riot && e.state !== 'down') test('ally', e, e.x, e.y, 7);
   if (owner === 'gang' || owner === 'player') for (const e of raiders) if (e.state !== 'down') test('ally', e, e.x, e.y, 7);
@@ -310,6 +317,8 @@ function gangMelee(owner, inArc, ca, sa, w) {
     const war = GANG.shooter && GANG.shooter.war;
     if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * (rumbleCrew(GANG.shooter) ? 0.3 : 0.6), ca, sa); hit = true; }
     if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
+    // the war's gangs and the Trẻ Trâu who came to jeer: blows land both ways
+    if (GANG.shooter && (GANG.shooter.brawl || GANG.shooter.brawlTaunt)) for (const e of gangers) if (e.state !== 'down' && e.crew && (GANG.shooter.brawl ? e.crew.brawlTaunt : e.crew.brawl) && (!e.inCar || e.inCar.biker) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.5, ca, sa); hit = true; }
     if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3, Math.atan2(-sa, -ca)); bleed(P.x, P.y, ca, sa, 3); hit = true; }
     for (const list of [mates, soldiers, raiders]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }

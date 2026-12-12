@@ -254,6 +254,9 @@ function allyTake(e, g) {
 }
 
 /* ---------- acting on the decision ---------- */
+// the NPC whose shot, blow or bottle is landing right now (null otherwise): hurtAlly tells the
+// Trẻ Trâu taunting the big war who hit them (bkHitHook in 6n-bikers.js)
+let HITBY = null;
 function allyFight(e, dt) {
   const t = e.tgt;
   GANG.shooter = e.kind === 'gang' ? e.crew : null;   // whose crew is firing (for gang wars)
@@ -267,7 +270,7 @@ function allyFight(e, dt) {
     if (d > reach) { const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
-      if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; meleeHit(e.x, e.y, ang, w, owner); }
+      if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
     }
     return;
   }
@@ -315,14 +318,17 @@ function allyShoot(e, t, w, owner, ang, extra) {
   const brawl = street && (e.crew && e.crew.brawl || e.riot);
   if (w.throw) {
     // a bottle lobbed at the target (soft on the player like any street weapon)
+    HITBY = e;
     throwBottle(e.x, e.y, ang + rr(-spread, spread) * 0.6, street ? Object.assign({}, w, { dmg: w.dmg * (t === P ? 0.35 : 0.5) }) : w, owner, dist(e.x, e.y, t.x, t.y) + rr(-8, 8), e.z, e.inCar || null);
-    e.swingT = 0.3; e.fireCD = w.rate * rr(2.2, 3.2);
+    HITBY = null; e.swingT = 0.3; e.fireCD = w.rate * rr(2.2, 3.2);
     if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     return;
   }
   // a Trẻ Trâu fight with another gang (6n-bikers.js): guns count for more, so the knives do not always win
   const rum = street && t !== P && rumbleCrew(e.crew);
+  HITBY = e;
   shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.5 : t.riot ? 0.1 : 0.2) : rum ? 0.6 : 0.3) }) : w, owner, e.z);
+  HITBY = null;
   e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl || rum ? 1.6 : 2.5) : 1) * rr(1, 1.35);
   if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
 }
@@ -519,6 +525,7 @@ function mateDriveBy(m, dt) {
 /* ---------- getting hurt ---------- */
 function hurtAlly(e, dmg, dx, dy) {
   if (e.state === 'down' || (e.inCar && !e.inCar.biker)) return;   // a Trẻ Trâu rider can be hit on the bike
+  if (HITBY && HITBY !== e && dmg > 0) bkHitHook(e, HITBY);   // (shot at from behind cover counts too)
   if (!e.inCar && coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
   if (!MELEE_NOW && !e.inCar && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }

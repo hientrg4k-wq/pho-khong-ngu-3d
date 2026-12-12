@@ -42,6 +42,8 @@ Object.assign(SAY, {
   gangBeat: ['Chạy đi! Về mà mách đại ca!', 'Lần sau đừng có mò tới!', 'Biết tay chưa?'],
   gangBeat_tt: ['Trẻ Trâu vô đối!', 'Biết tay Trẻ Trâu chưa?'],
   bkDefend: ['Giữ bãi xe!', 'Đứa nào dám động vào xe tao!', 'Anh em ra đây, có đứa phá bãi!'],
+  bkBrawl: ['Đánh mạnh lên mấy anh ơi!', 'Trẻ Trâu ngồi xem miễn phí!', 'Haha, đánh nhau dở thế!', 'Ăn chai này!', 'Né đi kìa, haha!', 'Pô to hơn tiếng súng nhé!'],
+  bkHit: ['Thằng kia dám đánh tao à?', 'Xuống xe! Xử thằng vừa đánh!', 'Động vào Trẻ Trâu là toi!', 'Mày chết với tao!'],
 });
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
 const BIKERS = { packs: [], spawnT: 10, max: 2, on: true, n: 0, chases: 0 };
@@ -311,6 +313,11 @@ function packUpdate(p, dt) {
     if (v.bkPop <= 0 && !(v.pops && v.pops.length)) { v.bkPop = p.mode === 'taunt' ? rr(0.15, 0.45) : rr(0.5, 1.6); queuePops(v, 2 + Math.floor(Math.random() * 4), Math.random() < 0.55, 0.01); }
   }
   const riders = bikerRiders(p);
+  // jeering at the big war from outside the yard (bkTauntPack): the player turning on them, or the war over, ends it
+  if (p.brawlTaunt) {
+    if (hostile || !BRAWL.on) { p.brawlTaunt = false; crew.brawlTaunt = false; for (const e of crew.members) { e.bkRev = null; e.lotBike = null; } BKB.packs = BKB.packs.filter(q => q !== p); if (!hostile) { p.mode = 'regroup'; p.modeT = 20; } }
+    else { bkTauntPack(p, dt, L, riding); return; }
+  }
   // the player's own escort (G.tt): rides along, fights beside the player; turned on, it is an escort no more
   if (p.escort) {
     if (hostile || !G.tt) { p.escort = false; crew.escort = false; if (ESCORT.p === p) ESCORT.p = null; if (!hostile) { p.mode = 'regroup'; p.modeT = 20; } }
@@ -454,7 +461,7 @@ function bikersUpdate(dt) {
   BIKERS.spawnT -= dt;
   if (BIKERS.spawnT <= 0) {
     BIKERS.spawnT = rr(12, 24);
-    if (BIKERS.packs.filter(q => !q.escort).length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
+    if (BIKERS.packs.filter(q => !q.escort && !q.brawlTaunt).length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
   }
   escortTick(dt);
   lotUpdate(dt);
@@ -480,7 +487,7 @@ function clearBikers() {
   for (const v of BLOT.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
   BLOT.bikes.length = 0; BLOT.crew = null; BLOT.mount = null; BLOT.goT = rr(15, 30);
   RUMBLE.list.length = 0; RUMBLE.raid = null; RUMBLE.cd = rr(20, 40); RUMBLE.raidT = rr(150, 300);
-  ESCORT.p = null; ESCORT.t = 3;
+  ESCORT.p = null; ESCORT.t = 3; BKB.packs.length = 0; BKB.t = 4;
 }
 
 /* ---------------- the Trẻ Trâu bike lot (BIKE_LOT, 1b-land.js) ----------------
@@ -546,7 +553,7 @@ function lotUpdate(dt) {
   BLOT.goT -= dt;
   const c = BLOT.crew;
   lotRaidUpdate(dt);
-  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && !c.war && BLOT.bikes.length >= 2 && BIKERS.packs.filter(q => !q.escort).length < bikerWant() && dc < 1800) lotMountStart(c);
+  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && !c.war && BLOT.bikes.length >= 2 && BIKERS.packs.filter(q => !q.escort && !q.brawlTaunt).length < bikerWant() && dc < 1800) lotMountStart(c);
   else if (BLOT.goT <= 0) BLOT.goT = 5;
 }
 // each one picks a bike (the front row first; a back-row bike only with nothing in front of it)
@@ -938,4 +945,108 @@ function escortPack(p, dt, L, riding) {
     const f = escortFoe(v.x, v.y, 230);
     if (f && hasLOS(v.x, v.y, f.x, f.y)) { e.fireCD = rr(1.4, 2.4); bikerThrow(e, f.x, f.y, false, 'mate'); G.escortThrows = (G.escortThrows || 0) + 1; }
   }
+}
+
+/* ---------------- Trẻ Trâu round the big war (the user asked) ----------------
+   Trẻ Trâu never take a side in the war in the disputed ground (6i-brawl.js). While it is on and the
+   camera is near, a pack or two (BKB) ride round and round the yard just outside its edges (bkRing),
+   pipes popping, jeering (bkBrawl) and lobbing bottles at the war's people near the edge (crew
+   brawlTaunt). Only someone who hits them gets a fight: hurtAlly reports who hit whom (HITBY in
+   6b-allies.js → bkHitHook). A rider hit by a war NPC: the riders of that bike get off and go for that
+   one NPC only (e.bkRev: gangFoes gives nothing else), then back on the bike (or, the bike gone, off
+   out of sight). A war NPC hit by a Trẻ Trâu bottle or blow shoots back at that rider for a while
+   (e.bkAnnoy, bkAnnoyFoe in brawlFoesForGang / brawlFoesForAlly). Stray shots and blows land both
+   ways (gangRayTargets, gangMelee). The player hitting them: a pack like any other (gangProvoke). */
+const BKB = { packs: [], t: 4, ring: null, n: 0, max: () => (LOWEND ? 1 : 2) };
+// the loop round the yard: just outside its edges (closer on the river side), clockwise, every ~230
+function bkRing() {
+  if (BKB.ring) return BKB.ring;
+  const A = ARENA, x0 = A.x0 - 50, y0 = A.y0 - 50, x1 = A.x1 + 26, y1 = A.y1 + 50, out = [];
+  const side = (ax, ay, bx, by) => { const n = Math.max(1, Math.round(dist(ax, ay, bx, by) / 230)); for (let k = 0; k < n; k++) out.push({ x: ax + (bx - ax) * k / n, y: ay + (by - ay) * k / n }); };
+  side(x0, y0, x1, y0); side(x1, y0, x1, y1); side(x1, y1, x0, y1); side(x0, y1, x0, y0);
+  return (BKB.ring = out.filter(q => !solidAt(q.x, q.y) && !circAt(q.x, q.y, 10)));
+}
+function bkBrawlTick(dt) {
+  BKB.packs = BKB.packs.filter(p => p.brawlTaunt && BIKERS.packs.includes(p));
+  if (!BIKERS.on || !BRAWL.on || BRAWL.t < 12 || dist(cam.x, cam.y, ARENA.cx, ARENA.cy) > 2600) return;
+  BKB.t -= dt; if (BKB.t > 0) return;
+  BKB.t = rr(8, 14);
+  if (BKB.packs.length >= BKB.max()) return;
+  const p = spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false); if (!p) return;
+  p.brawlTaunt = true; p.crew.brawlTaunt = true; p.mode = 'btaunt'; p.ringK = undefined; p.ringDir = Math.random() < 0.5 ? 1 : -1; p.revT = rr(1, 3);
+  BKB.packs.push(p); BKB.n++;
+}
+function bkTauntPack(p, dt, L, riding) {
+  const crew = p.crew;
+  // riders hit on the bike: that bike pulls up, its riders get off and go for whoever hit them
+  for (const v of riding) {
+    const hit = v.riders.find(e => e.bkRev); if (!hit) continue;
+    const t = hit.bkRev; bikerOff(v, 0);
+    for (const e of crew.members) if (e.bike === v || dist(e.x, e.y, v.x, v.y) < 20) { e.bkRev = e.bkRev || t; e.thinkT = 0; }
+    say(hit, 'bkHit', true); G.bkRevenge = (G.bkRevenge || 0) + 1;
+  }
+  riding = riding.filter(v => v.riders.length && v.ai);
+  if (L && !riding.includes(L)) L = riding[0];
+  // the crew's centre goes with the pack (a crew far from its centre and the camera is cleared away)
+  { const c0 = L || crew.members.find(e => !e.gone && e.state !== 'down'); if (c0) { crew.x = c0.x; crew.y = c0.y; crew.moveT = 1e9; } }
+  // on foot: fighting the one who hit them (gangFoes); once that is over, back on a bike
+  const free = p.bikes.filter(v => !v.dead && !v.upside && v.driver !== 'player' && v.riders.length < 2 && vehicles.includes(v));
+  for (const e of crew.members) {
+    if (e.inCar || e.gone || e.state === 'down' || e.bkRev) continue;
+    let b = e.bike && free.includes(e.bike) ? e.bike : null, bd = b ? dist(e.x, e.y, b.x, b.y) : 1e9;
+    if (!b) for (const v of free) { const d = dist(e.x, e.y, v.x, v.y); if (d < bd) { bd = d; b = v; } }
+    if (!b) { if (!inView(e.x, e.y, 40)) e.gone = true; else if (e.state === 'hang') navigate(e, e.x + (e.x - ARENA.cx), e.y + (e.y - ARENA.cy), e.spd, dt); continue; }
+    if (bd < 18) {
+      bikerMount(e, b); e.lotBike = null;
+      // a bike that stood still: back on the move, behind the leader
+      if (b.driver !== 'ai') { b.driver = 'ai'; b.hb = false; b.sleep = false; b.role = 'biker'; b.ai = bikerAI({ x: b.x, y: b.y, near: 4 }); const lead = riding.find(v => v !== b); if (lead) b.ai.pack = lead; }
+      continue;
+    }
+    e.lotBike = b;   // (gangMove walks a 'hang' member to e.lotBike)
+  }
+  if (!L) {
+    // nobody leading: the first bike with riders takes the loop
+    const nl = p.bikes.find(v => v.riders.length && v.ai); if (nl) { nl.ai.pack = null; for (const v of p.bikes) if (v !== nl && v.ai) v.ai.pack = nl; }
+    return;
+  }
+  // the leader rides the loop round the yard, the others in its tracks
+  const R = bkRing(); if (!R.length) return;
+  if (p.ringK === undefined) { let bk = 0, bd = 1e18; R.forEach((q, k) => { const d = dist2(q.x, q.y, L.x, L.y); if (d < bd) { bd = d; bk = k; } }); p.ringK = bk; }
+  let T = R[p.ringK];
+  // no headway towards the point for 6 seconds (blocked, circling): on to the next one
+  const dT = dist(L.x, L.y, T.x, T.y);
+  if (!(p.bestD < dT + 25)) { p.bestD = dT; p.slowT = 0; } else p.slowT = (p.slowT || 0) + dt;
+  if (dT < 75 || p.slowT > 6) { p.bestD = Infinity; p.ringK = (p.ringK + p.ringDir + R.length) % R.length; T = R[p.ringK]; p.slowT = 0; if (L.ai) L.ai.cpts = null; }
+  const tt = p.ringT || (p.ringT = { x: T.x, y: T.y, near: 40 }); tt.x = T.x; tt.y = T.y;
+  L.ai.T = tt; L.ai.pack = null; L.ai.arrived = false; L.ai.vmax = L.d.max * 0.5;
+  for (const v of riding) if (v !== L && v.ai && !v.ai.pack) v.ai.pack = L;
+  // pipes, jeers and bottles at the war's people near the edge
+  p.revT -= dt; if (p.revT <= 0) { p.revT = rr(3, 7); bikerRev(p, Math.random() < 0.4); }
+  p.sayT -= dt;
+  if (p.sayT <= 0) { p.sayT = rr(3, 6); const v = riding[Math.floor(Math.random() * riding.length)], e = v && v.riders[0]; if (e) say(e, 'bkBrawl', true); }
+  for (const v of riding) for (const e of v.riders) {
+    if (e.fireCD > 0) continue;
+    e.fireCD = rr(0.6, 1.2);
+    let t = null, td = 250;
+    const look = list => { for (const g of list) { if (g.state === 'down' || g.gone || g.inCar) continue; const d = dist(g.x, g.y, v.x, v.y); if (d < td) { td = d; t = g; } } };
+    for (const c of BRAWL.crews) look(c.members);
+    look(brawlTroops());
+    if (!t || !hasLOS(v.x, v.y, t.x, t.y)) continue;
+    e.fireCD = rr(2.4, 4.4);
+    HITBY = e; bikerThrow(e, t.x, t.y, Math.random() < 0.45, 'gang'); HITBY = null;
+    G.bkBrawlThrows = (G.bkBrawlThrows || 0) + 1;
+  }
+}
+// who hit whom (from hurtAlly): a Trẻ Trâu rider by the war hit by a war NPC, or the other way round
+function bkHitHook(e, by) {
+  if (!BRAWL.on || by === P) return;
+  const ec = e.crew, bc = by.crew;
+  if (ec && ec.brawlTaunt) { if (bc !== ec && !e.bkRev && by.state !== 'down') { e.bkRev = by; e.thinkT = 0; } }
+  else if (bc && bc.brawlTaunt) { e.bkAnnoy = by; e.bkAnnoyT = G.t + 25; e.thinkT = 0; }
+}
+// a war NPC hit by a Trẻ Trâu: that rider is a target too, for a while
+function bkAnnoyFoe(e, out) {
+  const t = e.bkAnnoy; if (!t) return;
+  if (G.t > e.bkAnnoyT || t.state === 'down' || t.gone || !t.crew || !t.crew.brawlTaunt || dist(t.x, t.y, e.x, e.y) > 500) { e.bkAnnoy = null; return; }
+  out.push(t);
 }

@@ -25,10 +25,10 @@ OUT = os.path.join(ROOT, 'src', '1a-towns.js')
 
 # game layout these towns have to fit (1-core.js / 1b-land.js)
 CAUSE = [1320, 4840]; RW = 46; LX_NS = -3600
-BASE = (-3500, 4110, -2960, 4760); ARENA = (-1540, 3280, -760, 3980)
+BASE = (-3500, 4110, -2960, 4760); ARENA = (-2190, 2860, -790, 4260)   # 1b-land.js ARENA: the square disputed ground
 EXCL = [  # x0, y0, x1, y1: kept clear of town roads and buildings
     (BASE[0] - 60, BASE[1] - 60, BASE[2] + 60, CAUSE[1]),            # army base and its driveway
-    (ARENA[0] - 50, ARENA[1] - 50, ARENA[2] + 50, ARENA[3] + 50),
+    (ARENA[0] - 110, ARENA[1] - 110, ARENA[2] + 110, ARENA[3] + 110),   # a clear strip round it (Trẻ Trâu ride round)
     (-1400 - 40, ARENA[3], -1400 + 40, CAUSE[1]), (-950 - 40, CAUSE[0], -950 + 40, ARENA[1]),   # its dirt roads
     (-1e5, CAUSE[0] - RW - 14, 1e5, CAUSE[0] + RW + 14), (-1e5, CAUSE[1] - RW - 14, 1e5, CAUSE[1] + RW + 14),
     (LX_NS - RW - 14, -1e5, LX_NS + RW + 14, 1e5),
