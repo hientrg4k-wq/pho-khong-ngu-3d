@@ -68,7 +68,7 @@ function carTarget(v, R) {
 }
 const canCarAttack = () => { const v = P.car, w = WEAP[P.weapon]; return !!v && !v.dead && P.weapon !== 'fist' && (!w.melee || (w.blade && v.type === 'moto')); };
 function carCombat(dt, c) {
-  P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false;
+  P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null;
   const v = P.car, w = WEAP[P.weapon];
   if (!c.fire || P.fireCD > 0 || !canCarAttack() || G.over || P.downT > 0) return;
   if (w.melee) {

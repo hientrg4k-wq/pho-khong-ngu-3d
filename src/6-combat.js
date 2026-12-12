@@ -229,6 +229,7 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   gangRayTargets(owner, test);
   for (const v of vehicles) {
     if ((owner === 'player' || owner === 'mate') && v === P.car) continue;
+    if (owner === 'player' && P.cover && P.cover.v === v) continue;     // shooting over the car the player hides behind
     if (dist2(ox, oy, v.x, v.y) > R2) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a);
     for (const o of v.circles.offs) test('veh', v, v.x + ca * o, v.y + sa * o, v.circles.r);
@@ -392,7 +393,7 @@ function combatUpdate(dt, c) {
   if (P.fireQ > 0) P.fireQ -= dt;
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car && P.active) { carCombat(dt, c); return; }
-  if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
+  if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up

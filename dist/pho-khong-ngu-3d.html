@@ -145,8 +145,10 @@ button{font:inherit;color:inherit}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
 #bJump{width:56px;height:56px;right:98px;bottom:146px}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
-#bFire,#bWeap,#bTeam,#bJump{display:none}
-#touch.foot #bFire,#touch.foot #bWeap,#touch.foot #bTeam,#touch.foot #bJump{display:grid}
+#bCover{width:50px;height:50px;right:162px;bottom:80px}
+#bCover.on{border-color:#5be38a;color:#5be38a}
+#bFire,#bWeap,#bTeam,#bJump,#bCover{display:none}
+#touch.foot #bFire,#touch.foot #bWeap,#touch.foot #bTeam,#touch.foot #bJump,#touch.foot #bCover{display:grid}
 /* driving with a gun (or a blade on a bike): a fire button above the drift button */
 #touch.carfire:not(.foot) #bFire{display:grid;width:68px;height:68px;right:104px;bottom:188px}
 #touch.team:not(.foot) #bTeam{display:grid;right:207px;bottom:196px}
@@ -361,6 +363,7 @@ body:not(.zmode) #bBar{display:none}
     <button class="tb" id="bHorn" aria-label="Bóp còi"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6l-6 4H4z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.6 7a7 7 0 0 1 0 10"/></svg>CÒI</button>
     <button class="tb" id="bAct" aria-label="Lên hoặc xuống xe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.2M9.9 11.4 3.8 9.9M14.1 11.4l6.1-1.5"/></svg>XE</button>
     <button class="tb" id="bWeap" aria-label="Đổi vũ khí" hidden><svg viewBox="0 0 24 24"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></svg>ĐỔI</button>
+    <button class="tb" id="bCover" aria-label="Núp sau tường hoặc xe"><svg viewBox="0 0 24 24"><path d="M4 21V9h7v12"/><circle cx="16" cy="9" r="2.2"/><path d="M13 21l1.5-5 2.5-1.5 2 3.5"/></svg>NÚP</button>
     <button class="tb" id="bJump" aria-label="Nhảy"><svg viewBox="0 0 24 24"><path d="M12 20V6M6.5 11.5 12 6l5.5 5.5"/></svg>NHẢY</button>
     <button class="tb" id="bBar" aria-label="Dựng rào chắn"><svg viewBox="0 0 24 24"><path d="M4 6v13M12 6v13M20 6v13M3 9h18M3 15h18"/></svg>RÀO</button>
     <button class="tb" id="bTeam" aria-label="Rủ làm đồng đội hoặc ra lệnh cho đội"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3.5 19c.6-3.4 2.7-5 5.5-5s4.9 1.6 5.5 5M14.5 14.6c.8-.4 1.6-.6 2.5-.6 2.2 0 3.6 1.3 4 4"/></svg>ĐỘI</button>
@@ -3876,6 +3879,7 @@ function playerFoot(dt, c) {
   let mx = 0, my = 0, run = false;
   if (c.joy) { if (c.mag > 0.12) { const l = Math.hypot(c.jx, c.jy) || 1; mx = c.jx / l * c.mag; my = c.jy / l * c.mag; run = c.mag > 0.9; } }
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
+  if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
   const spd = P.crouch ? 34 : run ? 138 : 76, k = Math.min(1, 12 * dt);
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
@@ -3998,6 +4002,7 @@ const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god) return;
+  d = coverDamage(d, from);   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
   hurtFx(d, from);
@@ -4025,7 +4030,8 @@ function tryAction() {
 // carjacking as a short scene: walk to the driver's door, open it, drag the driver out and throw
 // them to the road, then get in (a scooter rider is simply shoved off). P.jack holds the scene.
 // Ctrl: sit down / stand up (a toggle, so Ctrl is never held while W is pressed: Ctrl+W closes the tab)
-function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; P.crouch = !P.crouch; }
+// Ctrl / NÚP: next to a wall or a parked car it is taking cover (6p-cover.js), elsewhere just crouching
+function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; if (P.cover) { coverLeave(); return; } if (!P.crouch && coverTry()) return; P.crouch = !P.crouch; }
 function startJack(v) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + 12;
   // the driver's door is on the left (the same side ejectDriver uses), unless a wall is there
@@ -10211,6 +10217,7 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   gangRayTargets(owner, test);
   for (const v of vehicles) {
     if ((owner === 'player' || owner === 'mate') && v === P.car) continue;
+    if (owner === 'player' && P.cover && P.cover.v === v) continue;     // shooting over the car the player hides behind
     if (dist2(ox, oy, v.x, v.y) > R2) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a);
     for (const o of v.circles.offs) test('veh', v, v.x + ca * o, v.y + sa * o, v.circles.r);
@@ -10374,7 +10381,7 @@ function combatUpdate(dt, c) {
   if (P.fireQ > 0) P.fireQ -= dt;
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car && P.active) { carCombat(dt, c); return; }
-  if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; return; }
+  if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
@@ -14219,7 +14226,7 @@ function carTarget(v, R) {
 }
 const canCarAttack = () => { const v = P.car, w = WEAP[P.weapon]; return !!v && !v.dead && P.weapon !== 'fist' && (!w.melee || (w.blade && v.type === 'moto')); };
 function carCombat(dt, c) {
-  P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false;
+  P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null;
   const v = P.car, w = WEAP[P.weapon];
   if (!c.fire || P.fireCD > 0 || !canCarAttack() || G.over || P.downT > 0) return;
   if (w.melee) {
@@ -15052,7 +15059,7 @@ function startBoard(v, pass) {
   if (solidAt(L.x, L.y) || circAt(L.x, L.y, 5)) i = 1 - i;
   const door = doorSpot(v, i, 5);
   P.board = { v, t: 0, i, pass: !!pass, x0: P.x, y0: P.y, T0: clamp(dist(P.x, P.y, door.x, door.y) / 95, 0.18, 0.55) };
-  P.vx = P.vy = 0; P.aiming = false; P.crouch = false;
+  P.vx = P.vy = 0; P.aiming = false; P.crouch = false; P.cover = null;
   carDoor(v, i, P.board.T0 + 0.45);
 }
 function boardUpdate(dt) {
@@ -16396,6 +16403,120 @@ function drawWantedCircle(c, cx, cy, r, u) {
   c.fillStyle = 'rgba(63,140,255,' + (0.1 + 0.08 * k).toFixed(3) + ')'; c.beginPath(); c.arc(cx, cy, r, 0, TAU); c.fill();
   c.strokeStyle = 'rgba(255,59,82,' + (0.5 + 0.4 * k).toFixed(3) + ')'; c.lineWidth = 2 * u; c.setLineDash([6 * u, 4 * u]); c.stroke(); c.setLineDash([]);
 }
+'use strict';
+/* ---------- the player taking cover (the user asked: hide behind a wall or a car, lean out, shoot) ----------
+   Ctrl (crouch) or NÚP next to a wall or a parked car: the player hugs it, crouched (P.cover: the face's
+   outward normal nx/ny, whether it is tall, a car `v`). Hidden, most bullets from the far side miss
+   (coverDamage in hurtPlayer). Aiming or shooting pops out (cv.pop): stand up over a low one (a car,
+   sandbags), step past the end of a tall one to lean out of the corner (cv.edge, cv.es); let go and duck
+   back. A/D (the stick) slide along it, never past its end; walking away, running, jumping or Ctrl again
+   leave it. The player's own shots fly over the car they are behind (rayHit). */
+const COVER_R = 20, COVER_HUG = 8.5;
+function inVeh(v, x, y, m) {
+  const dx = x - v.x, dy = y - v.y, ca = Math.cos(v.a), sa = Math.sin(v.a);
+  return Math.abs(dx * ca + dy * sa) < v.d.L / 2 + (m || 0) && Math.abs(-dx * sa + dy * ca) < v.d.W / 2 + (m || 0);
+}
+function coverBlocked(cv, x, y) { return cv.v ? inVeh(cv.v, x, y, 1) : solidAt(x, y); }
+// distance from (x, y) back along -n to the cover's face (or -1: nothing there)
+function coverGap(cv, x, y) {
+  for (let r = 0; r <= 26; r += 1.5) if (coverBlocked(cv, x - cv.nx * r, y - cv.ny * r)) return r;
+  return -1;
+}
+function coverFind(x, y) {
+  let best = null, bd = COVER_R;
+  // a parked or stopped car (bikes are too small to hide behind)
+  for (const v of vehicles) {
+    if (v === P.car || v.ghost || v.speed > 25 || v.type === 'moto' || v.flip) continue;
+    const dx = x - v.x, dy = y - v.y, R = v.d.L / 2 + COVER_R; if (dx * dx + dy * dy > R * R) continue;
+    const ca = Math.cos(v.a), sa = Math.sin(v.a), lx = dx * ca + dy * sa, ly = -dx * sa + dy * ca;
+    const ox = Math.abs(lx) - v.d.L / 2, oy = Math.abs(ly) - v.d.W / 2, d = Math.max(ox, oy);
+    if (d > bd || (ox > 2 && oy > 2)) continue;     // too far, or off a corner
+    let nlx = 0, nly = 0; if (ox > oy) nlx = Math.sign(lx); else nly = Math.sign(ly);
+    bd = d; best = { v, nx: nlx * ca - nly * sa, ny: nlx * sa + nly * ca, tall: v.type === 'bus' || v.type === 'van' };
+  }
+  // a wall: the nearest solid round the player, its face from two more probes either side
+  let bw = 1e9, ba = 0;
+  for (let k = 0; k < 16; k++) {
+    const a = k * TAU / 16, c = Math.cos(a), s = Math.sin(a);
+    for (let r = 3; r <= COVER_R; r += 1.5) if (solidAt(x + c * r, y + s * r)) { if (r < bw) { bw = r; ba = a; } break; }
+  }
+  if (bw < bd) {
+    const hit = a => { const c = Math.cos(a), s = Math.sin(a); for (let r = 3; r <= COVER_R + 10; r += 1) if (solidAt(x + c * r, y + s * r)) return [x + c * r, y + s * r]; return null; };
+    const p1 = hit(ba - 0.4), p2 = hit(ba + 0.4);
+    let nx = -Math.cos(ba), ny = -Math.sin(ba);
+    if (p1 && p2) { const tx = p2[0] - p1[0], ty = p2[1] - p1[1], l = Math.hypot(tx, ty); if (l > 1) { nx = -ty / l; ny = tx / l; if (nx * Math.cos(ba) + ny * Math.sin(ba) > 0) { nx = -nx; ny = -ny; } } }
+    const hx = x + Math.cos(ba) * (bw + 2), hy = y + Math.sin(ba) * (bw + 2);
+    best = { v: null, nx, ny, tall: typeof heightAt !== 'function' || heightAt(hx, hy) > 14 };
+  }
+  return best;
+}
+function coverTry() {
+  if (P.car || P.z > 0 || P.downT > 0 || P.jack || !P.active) return false;
+  const cv = coverFind(P.x, P.y); if (!cv) return false;
+  Object.assign(cv, { pop: false, popK: 0, edge: 0, es: 0, edgeT: 0, hx: P.x, hy: P.y });
+  P.cover = cv; P.crouch = true; P.vx = P.vy = 0;
+  G.covers = (G.covers || 0) + 1;
+  return true;
+}
+function coverLeave() { if (!P.cover) return; P.cover = null; P.crouch = false; }
+// where the cover ends along its face: the side and how far (a tall one is leaned out of there)
+function coverEdge(cv) {
+  const gap = Math.max(0, coverGap(cv, P.x, P.y)), tx = -cv.ny, ty = cv.nx;
+  cv.edge = 0; cv.es = 99;
+  for (const side of [-1, 1]) for (let s = 3; s <= 34; s += 3) {
+    const qx = P.x - cv.nx * (gap + 3) + tx * side * s, qy = P.y - cv.ny * (gap + 3) + ty * side * s;
+    if (!coverBlocked(cv, qx, qy)) { if (s < cv.es) { cv.es = s; cv.edge = side; } break; }
+  }
+  if (cv.es > 30) cv.edge = 0;
+}
+// on foot with P.cover: replaces the walking in playerFoot; false = the player left it
+function coverMove(dt, mx, my, run, jump, fire) {
+  const cv = P.cover;
+  if (P.car || P.downT > 0 || P.z > 0 || jump || !P.active || G.over) { coverLeave(); return false; }
+  if (cv.v && (vehicles.indexOf(cv.v) < 0 || cv.v.speed > 30 || cv.v === P.car)) { coverLeave(); return false; }
+  const tx = -cv.ny, ty = cv.nx, along = mx * tx + my * ty, away = mx * cv.nx + my * cv.ny;
+  if ((run && Math.hypot(mx, my) > 0.3) || away > 0.65) { coverLeave(); return false; }
+  const w = WEAP[P.weapon], gun = w && !w.melee;
+  const pop = gun && (P.aiming || fire || P.fireQ > 0);
+  cv.edgeT -= dt; if (cv.edgeT <= 0 && !cv.pop) { cv.edgeT = 0.25; coverEdge(cv); }
+  const lean = pop && cv.tall && cv.edge;
+  if (pop && !cv.pop) { cv.hx = P.x; cv.hy = P.y; }
+  cv.pop = pop; cv.popK = clamp(cv.popK + (pop ? dt / 0.15 : -dt / 0.2), 0, 1);
+  P.crouch = !(pop && !cv.tall) && !lean;
+  let vx = 0, vy = 0;
+  if (lean) {
+    // step out past the end of the wall
+    const px = cv.hx + tx * cv.edge * (cv.es + 9), py = cv.hy + ty * cv.edge * (cv.es + 9);
+    vx = (px - P.x) * 9; vy = (py - P.y) * 9;
+  } else if (cv.tall && cv.edge && dist(P.x, P.y, cv.hx, cv.hy) > 2 && !pop && cv.popK > 0) {
+    vx = (cv.hx - P.x) * 9; vy = (cv.hy - P.y) * 9;     // duck back behind it
+  } else {
+    // slide along the face, held at hugging distance
+    vx = tx * along * 34; vy = ty * along * 34;
+    const g = coverGap(cv, P.x, P.y);
+    if (g >= 0) { vx -= cv.nx * (g - COVER_HUG) * 8; vy -= cv.ny * (g - COVER_HUG) * 8; }
+    // never slide off its end
+    if (along) { const nx = P.x + vx * dt, ny = P.y + vy * dt; if (coverGap(cv, nx, ny) < 0) { vx = vy = 0; } }
+    if (!pop) { cv.hx = P.x; cv.hy = P.y; }
+  }
+  const sp = Math.hypot(vx, vy); if (sp > 120) { vx *= 120 / sp; vy *= 120 / sp; }
+  P.vx = vx; P.vy = vy; P.x += vx * dt; P.y += vy * dt;
+  if (!P.aiming && CAM.mode !== 3) P.a = Math.atan2(-cv.ny, -cv.nx);      // facing the cover (and whoever is beyond it)
+  else if (CAM.mode === 3) P.a = CAM.yaw;
+  P.phase += Math.abs(along) * 34 * dt * 0.17;
+  footCollide();
+  return true;
+}
+// bullets and blows from beyond the cover: mostly stopped while hidden, some while popped out
+function coverDamage(d, from) {
+  const cv = P.cover; if (!cv || from === undefined || from === null || MELEE_NOW) return d;
+  const side = -(Math.cos(from) * cv.nx + Math.sin(from) * cv.ny);
+  if (side < 0.25) return d;
+  const k = cv.pop ? (cv.tall ? 0.45 : 0.6) : 0.15;
+  G.coverSaved = (G.coverSaved || 0) + d * (1 - k);
+  if (!cv.pop && Math.random() < 0.5) { sparks(P.x - cv.nx * 9, P.y - cv.ny * 9, 2); puff(P.x - cv.nx * 9, P.y - cv.ny * 9, '#b8a888'); }
+  return d * k;
+}
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -16961,6 +17082,7 @@ function hudUpdate(dt) {
   // riding as a passenger: no pedals or steering pad; the GHẾ PHỤ / NHỜ LÁI / TỰ LÁI button when it can be used
   const rd = !!P.pass; if (HUDC.rd !== rd) { HUDC.rd = rd; EL.touch.classList.toggle('ride', rd); }
   if (IN.touch) {
+    const cvOn = !!P.cover; if (HUDC.cv !== cvOn) { HUDC.cv = cvOn; $('bCover').classList.toggle('on', cvOn); }
     const po = mates.length > 0 && passOk(); if (HUDC.po !== po) { HUDC.po = po; EL.touch.classList.toggle('passok', po); }
     if (po) setText(EL.passL, 'pl', P.pass ? 'TỰ LÁI' : P.car ? 'NHỜ LÁI' : 'GHẾ PHỤ');
   }
@@ -17223,6 +17345,7 @@ holdBtn($('bWeap'), () => { cycleWeapon(1); });
 holdBtn($('bTeam'), () => { teamAction(); });
 holdBtn($('bPass'), () => { passKey(); });
 holdBtn($('bJump'), () => { IN.jump = true; }, () => { IN.jump = false; });
+holdBtn($('bCover'), () => { toggleCrouch(); });
 $('pTeam').addEventListener('click', () => { const n = mates.length; dismissMates(); $('pTeam').hidden = true; sfxClick(); if (n) toast('Đã giải tán ' + n + ' đồng đội'); });
 $('weap').addEventListener('click', () => cycleWeapon(1));
 EMOTES.forEach((t, i) => { const b = document.createElement('button'); b.textContent = t; b.addEventListener('pointerdown', e => { e.preventDefault(); netEmote(i); }); $('emoteMenu').append(b); });
@@ -17242,8 +17365,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn)'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

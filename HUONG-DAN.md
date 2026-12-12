@@ -26,7 +26,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Rê chuột** | Nhìn xung quanh. Bấm vào màn hình một lần để khóa chuột trước |
 | **Giữ chuột trái và kéo** | Cũng là nhìn xung quanh (khi chuột chưa bị khóa) |
 | **SHIFT trái** | Chạy nhanh khi đi bộ |
-| **CTRL** (trái hoặc phải) | Ngồi xuống, bấm lại để đứng dậy. Ngồi thì đi chậm và bắn chính xác hơn |
+| **CTRL** (trái hoặc phải) | Ngồi xuống, bấm lại để đứng dậy. Ngồi thì đi chậm và bắn chính xác hơn. Đứng sát tường hoặc xe đỗ thì **núp** (xem dưới) |
 | **SPACE** | Nhảy. Lúc đang ở trên cao thì né được xe tông và zombie cắn |
 | **Q** hoặc **Num 1** | Giữ để nhìn sang trái |
 | **E** hoặc **Num 3** | Giữ để nhìn sang phải |
@@ -37,6 +37,13 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **2** (trong xe) · **T** | **Sang ghế phụ, đàn em lái chở anh** (cần có đàn em). Đang lái: dừng xe, bấm **2** để sang ghế khác, rồi chọn điểm đến trên bản đồ (**M**), đàn em lái tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải. Bấm **2** lần nữa để tự lái |
 
 Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ Ctrl mà bấm W thì trình duyệt sẽ đóng tab game.
+
+**Núp sau tường hoặc xe** (điện thoại: nút **NÚP**):
+- Đứng sát tường nhà hoặc một chiếc xe đang đỗ rồi bấm **Ctrl**: nhân vật ngồi áp sát vào đó.
+- Đạn bắn tới từ phía bên kia chỗ núp gần như không trúng anh.
+- **A / D** (hoặc kéo cần sang hai bên): trượt dọc chỗ núp, tới cuối thì dừng lại.
+- **Giữ chuột phải hoặc bắn**: ló ra bắn. Sau xe thì đứng dậy bắn qua nóc xe (đạn của anh bay qua xe); ở cuối bức tường thì bước ra khỏi góc tường. Thả ra là núp lại.
+- Thôi núp: đi ra xa, chạy, nhảy, hoặc bấm **Ctrl** lần nữa.
 
 ### Lái xe
 
@@ -125,6 +132,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **ĐỔI** | Đổi vũ khí |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
+| **NÚP** | Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh). Giữ BẮN để ló ra bắn, thả ra thì núp lại. Chạm lần nữa để thôi |
 | **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie) |
 | **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo. Khi lái xe (có đàn em) nút ĐỘI hiện phía trên ĐÀI: chạm để đổi lệnh xe đàn em |
 | **DRIFT** | Phanh tay khi lái xe |

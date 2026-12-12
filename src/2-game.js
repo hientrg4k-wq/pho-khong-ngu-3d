@@ -935,6 +935,7 @@ function playerFoot(dt, c) {
   let mx = 0, my = 0, run = false;
   if (c.joy) { if (c.mag > 0.12) { const l = Math.hypot(c.jx, c.jy) || 1; mx = c.jx / l * c.mag; my = c.jy / l * c.mag; run = c.mag > 0.9; } }
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
+  if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
   const spd = P.crouch ? 34 : run ? 138 : 76, k = Math.min(1, 12 * dt);
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
@@ -1057,6 +1058,7 @@ const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god) return;
+  d = coverDamage(d, from);   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
   hurtFx(d, from);
@@ -1084,7 +1086,8 @@ function tryAction() {
 // carjacking as a short scene: walk to the driver's door, open it, drag the driver out and throw
 // them to the road, then get in (a scooter rider is simply shoved off). P.jack holds the scene.
 // Ctrl: sit down / stand up (a toggle, so Ctrl is never held while W is pressed: Ctrl+W closes the tab)
-function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; P.crouch = !P.crouch; }
+// Ctrl / NÚP: next to a wall or a parked car it is taking cover (6p-cover.js), elsewhere just crouching
+function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; if (P.cover) { coverLeave(); return; } if (!P.crouch && coverTry()) return; P.crouch = !P.crouch; }
 function startJack(v) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + 12;
   // the driver's door is on the left (the same side ejectDriver uses), unless a wall is there

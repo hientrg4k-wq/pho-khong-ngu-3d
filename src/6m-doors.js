@@ -106,7 +106,7 @@ function startBoard(v, pass) {
   if (solidAt(L.x, L.y) || circAt(L.x, L.y, 5)) i = 1 - i;
   const door = doorSpot(v, i, 5);
   P.board = { v, t: 0, i, pass: !!pass, x0: P.x, y0: P.y, T0: clamp(dist(P.x, P.y, door.x, door.y) / 95, 0.18, 0.55) };
-  P.vx = P.vy = 0; P.aiming = false; P.crouch = false;
+  P.vx = P.vy = 0; P.aiming = false; P.crouch = false; P.cover = null;
   carDoor(v, i, P.board.T0 + 0.45);
 }
 function boardUpdate(dt) {
