@@ -1080,7 +1080,7 @@ function buildItemModels() {
   for (const x of [-12, 12]) rk.box(x - 1, 10, -1, x + 1, 30, 1, oliveD);
   rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
   for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
-  IM.pistol = glInst(p, 20); IM.smg = glInst(s, 20); IM.shotgun = glInst(sg, 20); IM.rifle = glInst(rf, 20); IM.sword = glInst(sw, 20); IM.machete = glInst(mc, 20); IM.spear = glInst(spr, 20); IM.pigknife = glInst(pki, 20); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 30); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  IM.pistol = glInst(p, 60); IM.smg = glInst(s, 60); IM.shotgun = glInst(sg, 60); IM.rifle = glInst(rf, 60); IM.sword = glInst(sw, 60); IM.machete = glInst(mc, 60); IM.spear = glInst(spr, 60); IM.pigknife = glInst(pki, 60); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 50); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
   // a fallen bumper: a curved bar with the number plate
   const bmp = new Geo(); bodyLoft(bmp, [[-1.6, 0.2, 2.0, 9.6, 0.6, 0.05, 0.1], [0, 0.2, 2.1, 10, 0.7, 0.05, 0.1], [0.8, 0.4, 1.8, 8.4, 0.5, 0.05, 0.1]], W1, 3); bmp.box(0.7, 0.6, -2.6, 0.9, 1.6, 2.6, [0.95, 0.95, 0.9]);
   IM.bumper = glInst(bmp, 26);
@@ -1184,7 +1184,7 @@ function updateSignalLamps() {
 // Upright they sit on the road; rolling over (or a wreck) they follow the body.
 const _Wb = new Float32Array(12), _Wl = new Float32Array(12), _Wo = new Float32Array(12);
 function carWheels(v, M, lift, roll) {
-  const free = v.flip || v.upside || v.wreck;
+  const free = v.flip || v.upside || v.wreck || (v.type === 'moto' && v.wh > 0.01);
   m34(_Wb, v.x, free ? lift : 0, v.y, v.a, free ? v._pitch : 0, free ? roll : 0, 1);
   const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
   // painted wheels (garage): the hub's grey (0.55) is tinted toward the chosen colour
@@ -1272,6 +1272,9 @@ function drawWorldDynamic() {
     // body on its springs (suspStep in 1-core.js); the wheels stay on the road
     v._pitch = s ? (moto ? s.p * 0.4 : s.p) : 0;
     let roll = s ? s.r : 0, lift = s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0;
+    // a wheelie (6n-bikers.js): nose up about the back wheel, which stays on the road
+    const whA = moto && v.wh > 0.01 ? v.wh * 0.42 : 0;
+    if (whA) { v._pitch += whA; lift += Math.sin(whA) * L * 0.42; }
     if (v.wreck) roll = moto ? 1.3 : 0.05;
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
@@ -1314,11 +1317,11 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
-        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { y: MR.py, roll, lean: MR.lean ? [MR.lean * 0.5, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { y: MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
   }

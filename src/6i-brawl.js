@@ -733,3 +733,45 @@ document.getElementById('pBrawl').addEventListener('click', () => {
 });
 document.getElementById('pTroops').addEventListener('click', () => { sfxClick(); callTroops(); closePause(); });
 document.getElementById('pBrawlCall').addEventListener('click', () => { closePause(); brawlCallMine(); });
+
+/* ---------- who holds each corner of the yard (for the big map) ---------- */
+// a corner's quarter (the square cut in four): the side with the most people standing in it holds it;
+// two sides near level is a fight for it; nobody: empty
+const CORNER_Q = 560;
+function brawlCornerHold() {
+  if (BRAWL.holdT > G.t && BRAWL.hold) return BRAWL.hold;
+  BRAWL.holdT = G.t + 0.5;
+  const A = ARENA, sides = [];
+  for (const c of BRAWL.crews) sides.push({ name: 'băng ' + c.def.name, col: c.def.tag, list: c.members.filter(e => e.state !== 'down' && !e.gone && !e.inCar) });
+  const tr = brawlTroops(), army = tr.filter(e => e.kind !== 'police').length;
+  sides.push({ name: army >= tr.length - army ? 'quân đội + công an' : 'công an + quân đội', col: army >= tr.length - army ? '#9bbf5a' : '#4dabf7', list: tr, troop: true });
+  BRAWL.hold = A.corners.map(q => {
+    const inQ = e => Math.abs(e.x - q.x) < CORNER_Q && Math.abs(e.y - q.y) < CORNER_Q && inArena(e.x, e.y, 60);
+    const n = sides.map(s => s.list.filter(inQ).length), order = n.map((v, i) => i).sort((a, b) => n[b] - n[a]);
+    const top = order[0], second = order[1];
+    if (!n[top]) return { q, side: null, n: 0 };
+    return { q, side: sides[top], n: n[top], vs: n[second] >= Math.max(2, n[top] * 0.6) ? sides[second] : null, vsN: n[second] };
+  });
+  return BRAWL.hold;
+}
+// the big map: each corner's quarter tinted in the colours of whoever holds it
+function drawCornerHold(c, X, Y, u, mapHit) {
+  if (!BRAWL.on) return;
+  const A = ARENA, hold = brawlCornerHold();
+  for (const h of hold) {
+    const q = h.q, x0 = Math.min(q.x, q.x + q.sx * CORNER_Q), y0 = Math.min(q.y, q.y + q.sy * CORNER_Q);
+    const px = X(x0), py = Y(y0), w = X(x0 + CORNER_Q) - px, hh = Y(y0 + CORNER_Q) - py;
+    const col = h.side ? h.side.col : '#8b8b8b';
+    c.globalAlpha = h.side ? (h.vs ? 0.25 + 0.15 * Math.sin(G.t * 8) : 0.38) : 0.15; c.fillStyle = col; c.fillRect(px, py, w, hh);
+    // fought over: stripes in the other side's colour
+    if (h.vs) { c.save(); c.beginPath(); c.rect(px, py, w, hh); c.clip(); c.strokeStyle = h.vs.col; c.lineWidth = 4 * u; c.globalAlpha = 0.5; for (let k = -hh; k < w; k += 12 * u) { c.beginPath(); c.moveTo(px + k, py); c.lineTo(px + k + hh, py + hh); c.stroke(); } c.restore(); }
+    c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 2 * u; c.strokeRect(px, py, w, hh);
+    // the label in the corner
+    const lx = X(q.x + q.sx * 150), ly = Y(q.y + q.sy * 120);
+    const txt = h.side ? (h.side.troop ? 'QĐ' : h.side.name.replace('băng ', '').split(' ').map(s => s[0]).join('').toUpperCase()) : '—';
+    c.font = '800 ' + (9 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 3 * u; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.fillStyle = col; c.strokeText(txt, lx, ly); c.fillText(txt, lx, ly); c.textBaseline = 'alphabetic';
+    mapHit((px + px + w) / 2, (py + py + hh) / 2, Math.min(Math.abs(w), Math.abs(hh)) / 2,
+      'GÓC ' + q.name + ' · ' + (h.side ? h.side.name + ' đang giữ (' + h.n + ' người)' + (h.vs ? ' · ' + h.vs.name + ' đang giành (' + h.vsN + ' người)' : '') : 'bỏ trống'));
+  }
+}

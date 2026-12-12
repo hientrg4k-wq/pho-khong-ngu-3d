@@ -457,14 +457,7 @@ function gangsUpdate(dt) {
   for (const list of [gangers, raiders]) for (let k = list.length - 1; k >= 0; k--) {
     const e = list[k];
     if (!e.gone && !e.inCar) {
-      const was = e.state;
-      allyStep(e, dt);
-      // a fallen gang member drops something worth picking up
-      if (e.state === 'down' && was !== 'down' && e.crew) {
-        const r = Math.random();
-        if (r < 0.35) ITEMS.push({ kind: 'ammo', x: e.x, y: e.y, t: 0, drop: true, life: 25 });
-        else if (r < 0.55 && e.weapon !== 'fist') ITEMS.push({ kind: e.weapon, x: e.x, y: e.y, t: 0, drop: true, life: 25 });
-      }
+      allyStep(e, dt);   // (a fallen one drops their weapon: dropWeapon in hurtAlly)
     }
     if (e.gone || (e.kind === 'leaver' && dist(e.x, e.y, cam.x, cam.y) > 2000)) list.splice(k, 1);
   }

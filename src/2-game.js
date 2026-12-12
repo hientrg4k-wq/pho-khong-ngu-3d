@@ -847,6 +847,8 @@ function aiUpdate(v, dt) {
     if (ai.waitT > 0) { ai.waitT -= dt; v.throttle = v.vf > 5 ? -0.7 : 0; v.hb = true; v.steer = 0; return; }
     const T = ai.via && ai.via.length ? ai.via[0] : ai.T;
     aiChase(v, dt, T);
+    // a Trẻ Trâu weaving across the lane for show (6n-bikers.js)
+    if (v.weaveT > 0 && !ai.arrived) v.steer = clamp(v.steer + Math.sin(G.t * 5.5 + v.weaveP) * 0.32, -1, 1);
     if (T !== ai.T && ai.arrived) { ai.arrived = false; ai.via.shift(); ai.cpts = null; ai.pathT = 0; }
   }
   else aiRoute(v, dt);

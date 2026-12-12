@@ -578,9 +578,22 @@ function spawnOfficer(v) {
   if (solidAt(x, y)) { x = v.x - sa * side; y = v.y + ca * side; }
   cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
 }
+// someone with a weapon goes down: it falls where they fell, to pick up by walking over it (the user
+// asked), sometimes with a box of rounds or a first-aid kit; the oldest drops go when there are many
+const DROP_MAX = 60;
+function dropWeapon(e, w) {
+  if (!e || e.kind === 'mate' || e.dropped || e.inCar) return;
+  e.dropped = true; w = w || e.weapon;
+  const put = (kind, life) => ITEMS.push({ kind, x: e.x + rr(-7, 7), y: e.y + rr(-7, 7), t: 0, drop: true, life, from: true });
+  if (w && w !== 'fist' && WEAP[w] && !(ZG.on && Math.random() < 0.5)) put(w, 40);
+  const r = Math.random(); if (r < 0.25) put('ammo', 30); else if (r < 0.33) put('health', 30);
+  let n = 0; for (const it of ITEMS) if (it.drop) n++;
+  for (let k = 0; n > DROP_MAX && k < ITEMS.length; k++) if (ITEMS[k].drop) { ITEMS.splice(k--, 1); n--; }
+  G.weapDrops = (G.weapDrops || 0) + 1;
+}
 function hurtCop(o, dmg, dx, dy, byPlayer) {
   o.hp -= dmg / NPC_TOUGH; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
-  if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
+  if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); dropWeapon(o, o.weapon || 'pistol'); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
 function officersUpdate(dt) {

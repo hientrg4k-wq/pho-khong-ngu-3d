@@ -216,6 +216,7 @@ function drawBigMap() {
   }
   // the big gang war, the gangs' getaway rides and the convoy on its way
   if (BRAWL.on) {
+    drawCornerHold(c, X, Y, u, mapHit);
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
     dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
     for (const v of BRAWL.cars) if (!v.left && !v.dead && !(v.reinf && v.toArena)) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));

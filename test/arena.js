@@ -40,6 +40,11 @@ const { openGame, checker } = require('./lib');
       const nearest = A.corners.reduce((b, q) => dist(mx, my, q.x, q.y) < dist(mx, my, b.x, b.y) ? q : b).k;
       return { corner: c.lot.corner, nearest, arrived: c.arrived, on: on.length, cars: cars.length, near, d: cars.map(v => Math.round(v.x) + ',' + Math.round(v.y)) };
     });
+    // the big map: each corner tinted for whoever holds it
+    G.state = 'play'; openMap(); drawBigMap();
+    const hold = brawlCornerHold();
+    res.hold = { n: hold.length, own: BRAWL.crews.filter(c => hold[c.lot.corner].side && hold[c.lot.corner].side.name === 'băng ' + c.def.name).length, hits: BM.hits.filter(h => /^GÓC /.test(h.name)).length, names: hold.map(h => h.side ? h.side.name : '-') };
+    closeMap();
     res.threeCorners = new Set(BRAWL.crews.map(c => c.lot.corner)).size === 3 && !BRAWL.crews.some(c => c.lot.corner === 3);
     // ---- Trẻ Trâu come to jeer: they ride round outside, not in the fight ----
     BIKERS.spawnT = 9999; BRAWL.t = Math.max(BRAWL.t, 20); BKB.t = 0;
@@ -54,7 +59,7 @@ const { openGame, checker } = require('./lib');
       // they ride the loop round the yard, outside it
       const L0 = p.bikes[0], k0 = p.ringK;
       let out = 0, inn = 0, laps = 0, lastK = p.ringK, minD = 1e9; const track = [];
-      const th0 = G.bkBrawlThrows || 0;
+      const th0 = G.bkBrawlThrows || 0, st0 = (G.bkWheelies || 0) + (G.bkWeaves || 0); let whMax = 0;
       for (let t = 0; t < 60 * 50; t++) {
         const L = p.bikes.find(v => v.riders.length && v.ai && !v.ai.pack) || L0;
         cam.x = L.x; cam.y = L.y;   // the camera rides along (the pack stays near)
@@ -63,9 +68,11 @@ const { openGame, checker } = require('./lib');
         if (t % 30 === 0) { if (inArena(L.x, L.y, -10)) inn++; else out++; minD = Math.min(minD, dist(L.x, L.y, A.cx, A.cy)); }
         if (t % 300 === 0) track.push(Math.round(L.x) + ',' + Math.round(L.y) + ':' + p.ringK + ':' + p.bikes.filter(v => v.riders.length).length);
         if (p.ringK !== lastK) { laps++; lastK = p.ringK; }
+        for (const v of p.bikes) whMax = Math.max(whMax, v.wh || 0);
       }
       res.taunt.ride = { out, inn, steps: laps, k0, minD: Math.round(minD), track };
       res.taunt.throws = (G.bkBrawlThrows || 0) - th0;
+      res.stunts = { n: (G.bkWheelies || 0) + (G.bkWeaves || 0) - st0, wheelies: G.bkWheelies || 0, weaves: G.bkWeaves || 0, whMax: Math.round(whMax * 100) / 100 };
       res.taunt.still = BKB.packs.includes(p) && p.brawlTaunt;
       // ---- hit by a war NPC: the riders of that bike get off and go for that one only ----
       const riding = p.bikes.filter(v => v.riders.length && v.ai);
@@ -122,6 +129,8 @@ const { openGame, checker } = require('./lib');
   c.check('bãi tranh chấp là một hình vuông to (≥ 1400), không còn nhà nào bên trong', S.w === S.h && S.w >= 1400 && S.houses === 0, S);
   c.check('3 góc cho 3 băng, góc thứ 4 cho quân đội/công an; đường vào các góc không bị chắn', S.corners === 4 && S.lots.join() === '0,1,2' && S.troop === 3 && S.blocked === 0 && S.solid && S.ring >= 16, S);
   c.check('mỗi băng tới đúng góc của mình, ba góc khác nhau', r.threeCorners && r.corners.every(q => q.arrived && q.nearest === q.corner) && r.corners.filter(q => q.near >= q.cars * 0.6).length >= 2, r.corners);
+  c.check('bản đồ lớn tô màu 4 góc theo phe đang giữ (mỗi băng giữ góc của mình)', r.hold.n === 4 && r.hold.hits === 4 && r.hold.own >= 2, r.hold);
+  c.check('Trẻ Trâu bốc đầu, lạng lách khi chạy', r.stunts && r.stunts.n >= 1 && (r.stunts.whMax > 0.5 || r.stunts.weaves > 0), r.stunts);
   const T = r.taunt;
   c.check('Trẻ Trâu tới bãi, không phải phe nào (băng không tự đánh họ)', T.packs >= 1 && T.mode === 'btaunt' && T.crewTaunt && T.notFoe, T);
   c.check('Trẻ Trâu phóng xe vòng quanh bên ngoài bãi, ném chai khiêu khích', T.ride && T.ride.out >= T.ride.inn * 4 && T.ride.steps >= 4 && T.throws >= 1 && T.still, T);

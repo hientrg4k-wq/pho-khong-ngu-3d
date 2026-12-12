@@ -532,7 +532,7 @@ function hurtAlly(e, dmg, dx, dy) {
   e.hp -= dmg / NPC_TOUGH; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
-    releaseCover(e); deathFx(e.x, e.y, dx, dy);
+    releaseCover(e); deathFx(e.x, e.y, dx, dy); dropWeapon(e);
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
     if (e.kind === 'mate') toast(e.name + ' bị hạ gục · đứng cạnh để đỡ dậy');

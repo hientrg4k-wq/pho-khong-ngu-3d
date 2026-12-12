@@ -80,6 +80,13 @@ const { openGame, checker } = require('./lib');
     for (let i = 0; i < 70; i++) { aimAt(); gangsUpdate(1 / 60); }
     res.aimHate = c3.hate > 0;
     P.aiming = false;
+    // one of them goes down: their weapon falls where they fell; walking over it picks it up
+    { const e = c3.members.find(m => m.state !== 'down' && m.weapon !== 'fist') || c3.members[0]; e.weapon = 'shotgun'; const had = P.ammo.shotgun || 0; P.ammo.shotgun = 0;
+      hurtAlly(e, 99999, 1, 0);
+      const it = ITEMS.find(q => q.drop && q.kind === 'shotgun' && dist(q.x, q.y, e.x, e.y) < 20);
+      res.drop = { dropped: !!it, picked: false };
+      if (it) { P.x = it.x; P.y = it.y; itemsUpdate(1 / 60); res.drop.picked = P.ammo.shotgun > 0 && !ITEMS.includes(it); }
+      P.ammo.shotgun = Math.max(had, P.ammo.shotgun); }
     render(); res.gl = gl.getError();
     res.bad = gangers.concat(raiders).filter(e => !Number.isFinite(e.x) || !Number.isFinite(e.y)).length;
     return res;
@@ -91,6 +98,7 @@ const { openGame, checker } = require('./lib');
   c.check('va vào thành viên băng: họ đánh lại', r.bump && r.bumpSay, { bump: r.bump, say: r.bumpSay });
   c.check('vùng giáp ranh: 2 băng đánh nhau', r.wars === 2 && r.war && r.warFight, { wars: r.wars, war: r.war, fight: r.warFight });
   c.check('người chơi có 300 máu', r.hpMax === 300);
+  c.check('NPC gục rơi vũ khí đang cầm, đi qua là nhặt được', r.drop && r.drop.dropped && r.drop.picked, r.drop);
   c.check('cảnh sát chỉ còng tay khi 1 sao và tay không; cầm súng hoặc nhiều sao thì bắn hạ', r.bustFist && !r.bustGun && !r.bust3, { fist: r.bustFist, gun: r.bustGun, s3: r.bust3 });
   c.check('thành viên băng có vũ khí', r.armed);
   c.check('cảnh sát tới đột kích, xe cảnh sát nháy đèn', r.raid && r.raiders >= 2 && r.siren, { raiders: r.raiders, siren: r.siren });

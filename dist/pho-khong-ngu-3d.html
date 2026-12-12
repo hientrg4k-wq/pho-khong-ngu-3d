@@ -3788,6 +3788,8 @@ function aiUpdate(v, dt) {
     if (ai.waitT > 0) { ai.waitT -= dt; v.throttle = v.vf > 5 ? -0.7 : 0; v.hb = true; v.steer = 0; return; }
     const T = ai.via && ai.via.length ? ai.via[0] : ai.T;
     aiChase(v, dt, T);
+    // a Trẻ Trâu weaving across the lane for show (6n-bikers.js)
+    if (v.weaveT > 0 && !ai.arrived) v.steer = clamp(v.steer + Math.sin(G.t * 5.5 + v.weaveP) * 0.32, -1, 1);
     if (T !== ai.T && ai.arrived) { ai.arrived = false; ai.via.shift(); ai.cpts = null; ai.pathT = 0; }
   }
   else aiRoute(v, dt);
@@ -7909,7 +7911,7 @@ function buildItemModels() {
   for (const x of [-12, 12]) rk.box(x - 1, 10, -1, x + 1, 30, 1, oliveD);
   rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
   for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
-  IM.pistol = glInst(p, 20); IM.smg = glInst(s, 20); IM.shotgun = glInst(sg, 20); IM.rifle = glInst(rf, 20); IM.sword = glInst(sw, 20); IM.machete = glInst(mc, 20); IM.spear = glInst(spr, 20); IM.pigknife = glInst(pki, 20); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 30); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  IM.pistol = glInst(p, 60); IM.smg = glInst(s, 60); IM.shotgun = glInst(sg, 60); IM.rifle = glInst(rf, 60); IM.sword = glInst(sw, 60); IM.machete = glInst(mc, 60); IM.spear = glInst(spr, 60); IM.pigknife = glInst(pki, 60); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 50); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
   // a fallen bumper: a curved bar with the number plate
   const bmp = new Geo(); bodyLoft(bmp, [[-1.6, 0.2, 2.0, 9.6, 0.6, 0.05, 0.1], [0, 0.2, 2.1, 10, 0.7, 0.05, 0.1], [0.8, 0.4, 1.8, 8.4, 0.5, 0.05, 0.1]], W1, 3); bmp.box(0.7, 0.6, -2.6, 0.9, 1.6, 2.6, [0.95, 0.95, 0.9]);
   IM.bumper = glInst(bmp, 26);
@@ -8013,7 +8015,7 @@ function updateSignalLamps() {
 // Upright they sit on the road; rolling over (or a wreck) they follow the body.
 const _Wb = new Float32Array(12), _Wl = new Float32Array(12), _Wo = new Float32Array(12);
 function carWheels(v, M, lift, roll) {
-  const free = v.flip || v.upside || v.wreck;
+  const free = v.flip || v.upside || v.wreck || (v.type === 'moto' && v.wh > 0.01);
   m34(_Wb, v.x, free ? lift : 0, v.y, v.a, free ? v._pitch : 0, free ? roll : 0, 1);
   const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
   // painted wheels (garage): the hub's grey (0.55) is tinted toward the chosen colour
@@ -8101,6 +8103,9 @@ function drawWorldDynamic() {
     // body on its springs (suspStep in 1-core.js); the wheels stay on the road
     v._pitch = s ? (moto ? s.p * 0.4 : s.p) : 0;
     let roll = s ? s.r : 0, lift = s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0;
+    // a wheelie (6n-bikers.js): nose up about the back wheel, which stays on the road
+    const whA = moto && v.wh > 0.01 ? v.wh * 0.42 : 0;
+    if (whA) { v._pitch += whA; lift += Math.sin(whA) * L * 0.42; }
     if (v.wreck) roll = moto ? 1.3 : 0.05;
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
@@ -8143,11 +8148,11 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
-        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { y: MR.py, roll, lean: MR.lean ? [MR.lean * 0.5, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { y: MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
   }
@@ -9556,6 +9561,7 @@ function drawBigMap() {
   }
   // the big gang war, the gangs' getaway rides and the convoy on its way
   if (BRAWL.on) {
+    drawCornerHold(c, X, Y, u, mapHit);
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
     dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
     for (const v of BRAWL.cars) if (!v.left && !v.dead && !(v.reinf && v.toArena)) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
@@ -10543,9 +10549,22 @@ function spawnOfficer(v) {
   if (solidAt(x, y)) { x = v.x - sa * side; y = v.y + ca * side; }
   cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
 }
+// someone with a weapon goes down: it falls where they fell, to pick up by walking over it (the user
+// asked), sometimes with a box of rounds or a first-aid kit; the oldest drops go when there are many
+const DROP_MAX = 60;
+function dropWeapon(e, w) {
+  if (!e || e.kind === 'mate' || e.dropped || e.inCar) return;
+  e.dropped = true; w = w || e.weapon;
+  const put = (kind, life) => ITEMS.push({ kind, x: e.x + rr(-7, 7), y: e.y + rr(-7, 7), t: 0, drop: true, life, from: true });
+  if (w && w !== 'fist' && WEAP[w] && !(ZG.on && Math.random() < 0.5)) put(w, 40);
+  const r = Math.random(); if (r < 0.25) put('ammo', 30); else if (r < 0.33) put('health', 30);
+  let n = 0; for (const it of ITEMS) if (it.drop) n++;
+  for (let k = 0; n > DROP_MAX && k < ITEMS.length; k++) if (ITEMS[k].drop) { ITEMS.splice(k--, 1); n--; }
+  G.weapDrops = (G.weapDrops || 0) + 1;
+}
 function hurtCop(o, dmg, dx, dy, byPlayer) {
   o.hp -= dmg / NPC_TOUGH; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
-  if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
+  if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); dropWeapon(o, o.weapon || 'pistol'); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
 function officersUpdate(dt) {
@@ -11398,7 +11417,7 @@ function hurtAlly(e, dmg, dx, dy) {
   e.hp -= dmg / NPC_TOUGH; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (e.hp <= 0) {
-    releaseCover(e); deathFx(e.x, e.y, dx, dy);
+    releaseCover(e); deathFx(e.x, e.y, dx, dy); dropWeapon(e);
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
     if (e.kind === 'mate') toast(e.name + ' bị hạ gục · đứng cạnh để đỡ dậy');
@@ -12167,14 +12186,7 @@ function gangsUpdate(dt) {
   for (const list of [gangers, raiders]) for (let k = list.length - 1; k >= 0; k--) {
     const e = list[k];
     if (!e.gone && !e.inCar) {
-      const was = e.state;
-      allyStep(e, dt);
-      // a fallen gang member drops something worth picking up
-      if (e.state === 'down' && was !== 'down' && e.crew) {
-        const r = Math.random();
-        if (r < 0.35) ITEMS.push({ kind: 'ammo', x: e.x, y: e.y, t: 0, drop: true, life: 25 });
-        else if (r < 0.55 && e.weapon !== 'fist') ITEMS.push({ kind: e.weapon, x: e.x, y: e.y, t: 0, drop: true, life: 25 });
-      }
+      allyStep(e, dt);   // (a fallen one drops their weapon: dropWeapon in hurtAlly)
     }
     if (e.gone || (e.kind === 'leaver' && dist(e.x, e.y, cam.x, cam.y) > 2000)) list.splice(k, 1);
   }
@@ -13748,6 +13760,48 @@ document.getElementById('pBrawl').addEventListener('click', () => {
 });
 document.getElementById('pTroops').addEventListener('click', () => { sfxClick(); callTroops(); closePause(); });
 document.getElementById('pBrawlCall').addEventListener('click', () => { closePause(); brawlCallMine(); });
+
+/* ---------- who holds each corner of the yard (for the big map) ---------- */
+// a corner's quarter (the square cut in four): the side with the most people standing in it holds it;
+// two sides near level is a fight for it; nobody: empty
+const CORNER_Q = 560;
+function brawlCornerHold() {
+  if (BRAWL.holdT > G.t && BRAWL.hold) return BRAWL.hold;
+  BRAWL.holdT = G.t + 0.5;
+  const A = ARENA, sides = [];
+  for (const c of BRAWL.crews) sides.push({ name: 'băng ' + c.def.name, col: c.def.tag, list: c.members.filter(e => e.state !== 'down' && !e.gone && !e.inCar) });
+  const tr = brawlTroops(), army = tr.filter(e => e.kind !== 'police').length;
+  sides.push({ name: army >= tr.length - army ? 'quân đội + công an' : 'công an + quân đội', col: army >= tr.length - army ? '#9bbf5a' : '#4dabf7', list: tr, troop: true });
+  BRAWL.hold = A.corners.map(q => {
+    const inQ = e => Math.abs(e.x - q.x) < CORNER_Q && Math.abs(e.y - q.y) < CORNER_Q && inArena(e.x, e.y, 60);
+    const n = sides.map(s => s.list.filter(inQ).length), order = n.map((v, i) => i).sort((a, b) => n[b] - n[a]);
+    const top = order[0], second = order[1];
+    if (!n[top]) return { q, side: null, n: 0 };
+    return { q, side: sides[top], n: n[top], vs: n[second] >= Math.max(2, n[top] * 0.6) ? sides[second] : null, vsN: n[second] };
+  });
+  return BRAWL.hold;
+}
+// the big map: each corner's quarter tinted in the colours of whoever holds it
+function drawCornerHold(c, X, Y, u, mapHit) {
+  if (!BRAWL.on) return;
+  const A = ARENA, hold = brawlCornerHold();
+  for (const h of hold) {
+    const q = h.q, x0 = Math.min(q.x, q.x + q.sx * CORNER_Q), y0 = Math.min(q.y, q.y + q.sy * CORNER_Q);
+    const px = X(x0), py = Y(y0), w = X(x0 + CORNER_Q) - px, hh = Y(y0 + CORNER_Q) - py;
+    const col = h.side ? h.side.col : '#8b8b8b';
+    c.globalAlpha = h.side ? (h.vs ? 0.25 + 0.15 * Math.sin(G.t * 8) : 0.38) : 0.15; c.fillStyle = col; c.fillRect(px, py, w, hh);
+    // fought over: stripes in the other side's colour
+    if (h.vs) { c.save(); c.beginPath(); c.rect(px, py, w, hh); c.clip(); c.strokeStyle = h.vs.col; c.lineWidth = 4 * u; c.globalAlpha = 0.5; for (let k = -hh; k < w; k += 12 * u) { c.beginPath(); c.moveTo(px + k, py); c.lineTo(px + k + hh, py + hh); c.stroke(); } c.restore(); }
+    c.globalAlpha = 1; c.strokeStyle = col; c.lineWidth = 2 * u; c.strokeRect(px, py, w, hh);
+    // the label in the corner
+    const lx = X(q.x + q.sx * 150), ly = Y(q.y + q.sy * 120);
+    const txt = h.side ? (h.side.troop ? 'QĐ' : h.side.name.replace('băng ', '').split(' ').map(s => s[0]).join('').toUpperCase()) : '—';
+    c.font = '800 ' + (9 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 3 * u; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.fillStyle = col; c.strokeText(txt, lx, ly); c.fillText(txt, lx, ly); c.textBaseline = 'alphabetic';
+    mapHit((px + px + w) / 2, (py + py + hh) / 2, Math.min(Math.abs(w), Math.abs(hh)) / 2,
+      'GÓC ' + q.name + ' · ' + (h.side ? h.side.name + ' đang giữ (' + h.n + ' người)' + (h.vs ? ' · ' + h.vs.name + ' đang giành (' + h.vsN + ' người)' : '') : 'bỏ trống'));
+  }
+}
 /* =====================================================================
    Gangs, part two (on top of 6c-gangs.js and 6f-hq.js):
    - the boss (đại ca) of each gang, standing in the middle of its HQ (BOSS)
@@ -15163,22 +15217,23 @@ const BIKER_DEF = {
 };
 for (const key in BIKER_DEF.say) SAY[key + '_tt'] = BIKER_DEF.say[key];
 Object.assign(SAY, {
-  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Trẻ Trâu đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!'],
-  bkPed: ['Tránh ra!', 'Hú hú!', 'Né ra!', 'Đi bộ chậm thế!'],
-  bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
-  bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
-  bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Trẻ Trâu đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!', 'Xe xịn thế, cho anh em mượn tí!', 'Bốc đầu cho mà xem!', 'Chạy chậm như rùa!', 'Ra Gia Lâm mà đua!', 'Bố đời quá ha!', 'Nhường đường cho Trẻ Trâu!', 'Lạng một đường xem nào!'],
+  bkPed: ['Tránh ra!', 'Hú hú!', 'Né ra!', 'Đi bộ chậm thế!', 'Giật mình chưa?', 'Hehe, sợ à?', 'Đứng im đấy!', 'Pô nổ đây!'],
+  bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!', 'Bọn em đi chơi thôi mà!', 'Không có biển số đâu chú ơi!', 'Tách ra anh em!'],
+  bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!', 'Rẽ ngõ kia!', 'Tắt đèn đi!', 'Thoát rồi, haha!'],
+  bkMount: ['Lên xe anh em!', 'Đi thôi!', 'Nổ máy!', 'Đi bão nào!'],
   bkJoin: ['Chào mừng đại ca vào Trẻ Trâu!', 'Anh em đi bão cùng đại ca!', 'Lấy xe nào đại ca!'],
   bkFoot: ['Có bọn em đây!', 'Đại ca cứ đi, bọn em lo!', 'Ai động vào đại ca?', 'Xuống xe anh em!'],
   bkThanks: ['Cảm ơn đại ca!', 'Anh là anh em của Trẻ Trâu!', 'Có gì cứ ra bãi gọi bọn em!', 'Đại ca chất quá!'],
-  bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
+  bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!', 'Ai chưa đổ xăng?', 'Hôm nay đi Bát Tràng!', 'Ra đại lộ thả ga!'],
   bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
   bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
-  bkRival: ['Bọn kia kìa anh em!', 'Ném chai vào mặt nó!', 'Đất Trẻ Trâu đấy!', 'Đứa nào ngon ra đây!', 'Xuống xe! Xử nó!'],
+  bkRival: ['Bọn kia kìa anh em!', 'Ném chai vào mặt nó!', 'Đất Trẻ Trâu đấy!', 'Đứa nào ngon ra đây!', 'Xuống xe! Xử nó!', 'Nhìn đểu à?', 'Tưởng mình to à?', 'Hôm nay có trò vui rồi!'],
   gangBeat: ['Chạy đi! Về mà mách đại ca!', 'Lần sau đừng có mò tới!', 'Biết tay chưa?'],
   gangBeat_tt: ['Trẻ Trâu vô đối!', 'Biết tay Trẻ Trâu chưa?'],
   bkDefend: ['Giữ bãi xe!', 'Đứa nào dám động vào xe tao!', 'Anh em ra đây, có đứa phá bãi!'],
-  bkBrawl: ['Đánh mạnh lên mấy anh ơi!', 'Trẻ Trâu ngồi xem miễn phí!', 'Haha, đánh nhau dở thế!', 'Ăn chai này!', 'Né đi kìa, haha!', 'Pô to hơn tiếng súng nhé!'],
+  bkBrawl: ['Đánh mạnh lên mấy anh ơi!', 'Trẻ Trâu ngồi xem miễn phí!', 'Haha, đánh nhau dở thế!', 'Ăn chai này!', 'Né đi kìa, haha!', 'Pô to hơn tiếng súng nhé!', 'Ba băng mà đánh như trẻ con!', 'Lính tới kìa, chạy đi!', 'Bắn trượt rồi, haha!', 'Băng nào thua thì khao bia nhé!', 'Quay video lên mạng nào!', 'Xem bốc đầu này!'],
+  bkWheelie: ['Bốc đầu nào!', 'Xem này anh em!', 'Hú! Cao chưa?', 'Một bánh thôi!', 'Lạng lách nào!', 'Đánh võng đây!'],
   bkHit: ['Thằng kia dám đánh tao à?', 'Xuống xe! Xử thằng vừa đánh!', 'Động vào Trẻ Trâu là toi!', 'Mày chết với tao!'],
 });
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
@@ -15363,6 +15418,7 @@ function bikerThrow(e, tx, ty, miss, owner) {
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
+  bikerStunts(p, dt);
   // bikes that are gone, burning, upside down, taken or without their rider
   for (let k = p.bikes.length - 1; k >= 0; k--) {
     const v = p.bikes[k];
@@ -16200,6 +16256,28 @@ function bkAnnoyFoe(e, out) {
   const t = e.bkAnnoy; if (!t) return;
   if (G.t > e.bkAnnoyT || t.state === 'down' || t.gone || !t.crew || !t.crew.brawlTaunt || dist(t.x, t.y, e.x, e.y) > 500) { e.bkAnnoy = null; return; }
   out.push(t);
+}
+
+/* ---------- showing off: wheelies and weaving (the user asked) ---------- */
+// now and then, on a straight at speed and near the camera, a bike pulls up on its back wheel
+// (v.whlT, drawn by v.wh in 3c-dyn.js) or weaves across the lane (v.weaveT: aiUpdate rocks the bars)
+const STUNT_MODES = { cruise: 1, harass: 1, btaunt: 1, jeer: 1, escort: 1, taunt: 1 };
+function bikerStunts(p, dt) {
+  const calm = !!STUNT_MODES[p.mode];
+  for (const v of p.bikes) {
+    if (!v.riders.length || !v.ai || v.dead || v.driver !== 'ai') { v.whlT = v.weaveT = 0; v.wh = Math.max(0, (v.wh || 0) - dt * 4); continue; }
+    const sp = Math.abs(v.vf || 0);
+    v.stuntCD = (v.stuntCD === undefined ? rr(2, 9) : v.stuntCD) - dt;
+    if (calm && v.stuntCD <= 0 && !(v.whlT > 0) && !(v.weaveT > 0) && sp > 90 && Math.abs(v.steer || 0) < 0.25 && dist(v.x, v.y, cam.x, cam.y) < 800) {
+      v.stuntCD = rr(6, 15);
+      if (Math.random() < 0.55) { v.whlT = rr(1.4, 2.8); G.bkWheelies = (G.bkWheelies || 0) + 1; bikerRev(p, false); }
+      else { v.weaveT = rr(2.5, 4.5); v.weaveP = rr(0, TAU); G.bkWeaves = (G.bkWeaves || 0) + 1; }
+      if (Math.random() < 0.6) say(v.riders[0], 'bkWheelie', true);
+    }
+    if (v.whlT > 0) { v.whlT -= dt; if (sp < 55 || Math.abs(v.steer || 0) > 0.55 || !calm) v.whlT = 0; }
+    if (v.weaveT > 0) { v.weaveT -= dt; if (sp < 50 || !calm) v.weaveT = 0; }
+    const tg = v.whlT > 0 ? 1 : 0; v.wh = (v.wh || 0) + (tg - (v.wh || 0)) * Math.min(1, dt * (tg ? 3 : 6));
+  }
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop

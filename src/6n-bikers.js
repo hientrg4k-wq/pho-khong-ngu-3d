@@ -27,22 +27,23 @@ const BIKER_DEF = {
 };
 for (const key in BIKER_DEF.say) SAY[key + '_tt'] = BIKER_DEF.say[key];
 Object.assign(SAY, {
-  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Trẻ Trâu đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!'],
-  bkPed: ['Tránh ra!', 'Hú hú!', 'Né ra!', 'Đi bộ chậm thế!'],
-  bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
-  bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
-  bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Trẻ Trâu đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!', 'Xe xịn thế, cho anh em mượn tí!', 'Bốc đầu cho mà xem!', 'Chạy chậm như rùa!', 'Ra Gia Lâm mà đua!', 'Bố đời quá ha!', 'Nhường đường cho Trẻ Trâu!', 'Lạng một đường xem nào!'],
+  bkPed: ['Tránh ra!', 'Hú hú!', 'Né ra!', 'Đi bộ chậm thế!', 'Giật mình chưa?', 'Hehe, sợ à?', 'Đứng im đấy!', 'Pô nổ đây!'],
+  bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!', 'Bọn em đi chơi thôi mà!', 'Không có biển số đâu chú ơi!', 'Tách ra anh em!'],
+  bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!', 'Rẽ ngõ kia!', 'Tắt đèn đi!', 'Thoát rồi, haha!'],
+  bkMount: ['Lên xe anh em!', 'Đi thôi!', 'Nổ máy!', 'Đi bão nào!'],
   bkJoin: ['Chào mừng đại ca vào Trẻ Trâu!', 'Anh em đi bão cùng đại ca!', 'Lấy xe nào đại ca!'],
   bkFoot: ['Có bọn em đây!', 'Đại ca cứ đi, bọn em lo!', 'Ai động vào đại ca?', 'Xuống xe anh em!'],
   bkThanks: ['Cảm ơn đại ca!', 'Anh là anh em của Trẻ Trâu!', 'Có gì cứ ra bãi gọi bọn em!', 'Đại ca chất quá!'],
-  bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
+  bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!', 'Ai chưa đổ xăng?', 'Hôm nay đi Bát Tràng!', 'Ra đại lộ thả ga!'],
   bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
   bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
-  bkRival: ['Bọn kia kìa anh em!', 'Ném chai vào mặt nó!', 'Đất Trẻ Trâu đấy!', 'Đứa nào ngon ra đây!', 'Xuống xe! Xử nó!'],
+  bkRival: ['Bọn kia kìa anh em!', 'Ném chai vào mặt nó!', 'Đất Trẻ Trâu đấy!', 'Đứa nào ngon ra đây!', 'Xuống xe! Xử nó!', 'Nhìn đểu à?', 'Tưởng mình to à?', 'Hôm nay có trò vui rồi!'],
   gangBeat: ['Chạy đi! Về mà mách đại ca!', 'Lần sau đừng có mò tới!', 'Biết tay chưa?'],
   gangBeat_tt: ['Trẻ Trâu vô đối!', 'Biết tay Trẻ Trâu chưa?'],
   bkDefend: ['Giữ bãi xe!', 'Đứa nào dám động vào xe tao!', 'Anh em ra đây, có đứa phá bãi!'],
-  bkBrawl: ['Đánh mạnh lên mấy anh ơi!', 'Trẻ Trâu ngồi xem miễn phí!', 'Haha, đánh nhau dở thế!', 'Ăn chai này!', 'Né đi kìa, haha!', 'Pô to hơn tiếng súng nhé!'],
+  bkBrawl: ['Đánh mạnh lên mấy anh ơi!', 'Trẻ Trâu ngồi xem miễn phí!', 'Haha, đánh nhau dở thế!', 'Ăn chai này!', 'Né đi kìa, haha!', 'Pô to hơn tiếng súng nhé!', 'Ba băng mà đánh như trẻ con!', 'Lính tới kìa, chạy đi!', 'Bắn trượt rồi, haha!', 'Băng nào thua thì khao bia nhé!', 'Quay video lên mạng nào!', 'Xem bốc đầu này!'],
+  bkWheelie: ['Bốc đầu nào!', 'Xem này anh em!', 'Hú! Cao chưa?', 'Một bánh thôi!', 'Lạng lách nào!', 'Đánh võng đây!'],
   bkHit: ['Thằng kia dám đánh tao à?', 'Xuống xe! Xử thằng vừa đánh!', 'Động vào Trẻ Trâu là toi!', 'Mày chết với tao!'],
 });
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
@@ -227,6 +228,7 @@ function bikerThrow(e, tx, ty, miss, owner) {
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
+  bikerStunts(p, dt);
   // bikes that are gone, burning, upside down, taken or without their rider
   for (let k = p.bikes.length - 1; k >= 0; k--) {
     const v = p.bikes[k];
@@ -1064,4 +1066,26 @@ function bkAnnoyFoe(e, out) {
   const t = e.bkAnnoy; if (!t) return;
   if (G.t > e.bkAnnoyT || t.state === 'down' || t.gone || !t.crew || !t.crew.brawlTaunt || dist(t.x, t.y, e.x, e.y) > 500) { e.bkAnnoy = null; return; }
   out.push(t);
+}
+
+/* ---------- showing off: wheelies and weaving (the user asked) ---------- */
+// now and then, on a straight at speed and near the camera, a bike pulls up on its back wheel
+// (v.whlT, drawn by v.wh in 3c-dyn.js) or weaves across the lane (v.weaveT: aiUpdate rocks the bars)
+const STUNT_MODES = { cruise: 1, harass: 1, btaunt: 1, jeer: 1, escort: 1, taunt: 1 };
+function bikerStunts(p, dt) {
+  const calm = !!STUNT_MODES[p.mode];
+  for (const v of p.bikes) {
+    if (!v.riders.length || !v.ai || v.dead || v.driver !== 'ai') { v.whlT = v.weaveT = 0; v.wh = Math.max(0, (v.wh || 0) - dt * 4); continue; }
+    const sp = Math.abs(v.vf || 0);
+    v.stuntCD = (v.stuntCD === undefined ? rr(2, 9) : v.stuntCD) - dt;
+    if (calm && v.stuntCD <= 0 && !(v.whlT > 0) && !(v.weaveT > 0) && sp > 90 && Math.abs(v.steer || 0) < 0.25 && dist(v.x, v.y, cam.x, cam.y) < 800) {
+      v.stuntCD = rr(6, 15);
+      if (Math.random() < 0.55) { v.whlT = rr(1.4, 2.8); G.bkWheelies = (G.bkWheelies || 0) + 1; bikerRev(p, false); }
+      else { v.weaveT = rr(2.5, 4.5); v.weaveP = rr(0, TAU); G.bkWeaves = (G.bkWeaves || 0) + 1; }
+      if (Math.random() < 0.6) say(v.riders[0], 'bkWheelie', true);
+    }
+    if (v.whlT > 0) { v.whlT -= dt; if (sp < 55 || Math.abs(v.steer || 0) > 0.55 || !calm) v.whlT = 0; }
+    if (v.weaveT > 0) { v.weaveT -= dt; if (sp < 50 || !calm) v.weaveT = 0; }
+    const tg = v.whlT > 0 ? 1 : 0; v.wh = (v.wh || 0) + (tg - (v.wh || 0)) * Math.min(1, dt * (tg ? 3 : 6));
+  }
 }

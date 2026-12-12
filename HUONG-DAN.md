@@ -159,6 +159,8 @@ Ngoài ra trong thành phố có các **bao lì xì** rơi rải rác. Tìm và 
 
 Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 
+**Người gục rơi vũ khí**: thành viên băng, cảnh sát, lính bị hạ thì rơi đúng vũ khí đang cầm xuống chỗ ngã (đôi khi kèm hộp đạn hoặc hộp cứu thương). Đi qua là nhặt. Đồ rơi nằm khoảng 40 giây, sắp biến mất thì nhấp nháy.
+
 | Vũ khí | Loại | Đặc điểm |
 | --- | --- | --- |
 | Tay không | Đấm | Luôn có sẵn |
@@ -521,7 +523,8 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 
 - Bắt đầu: **ESC → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
 - **Bãi tranh chấp**: một **bãi đất vuông thật to** (140 × 140 m), **không rào**, ở Gia Lâm, cạnh thị trấn Trâu Quỳ. Xe vào bằng đường đất phía bắc và phía nam. **Mỗi băng giữ một góc** (đông bắc, tây bắc, tây nam): xe băng đỗ ở góc của mình, mỗi góc có ụ bao cát và rào bê tông hình chữ L quay vào giữa. **Góc thứ tư (đông nam) dành cho quân đội và công an** khi anh gọi tới. Giữa bãi có thùng container, rào, bao cát, xác xe; giữa các góc có hàng container (bắc), bãi xe phế liệu (nam), xác xe và bao cát (tây, đông).
-- **Trẻ Trâu đứng ngoài**: băng Trẻ Trâu **không theo phe nào**. Một hai tốp xe máy chạy vòng vòng **bên ngoài bãi**, pô nổ, la ó, ném chai vào người đang đánh nhau cho vui. Ai bắn hay chém trúng một người Trẻ Trâu thì người đó (và người ngồi cùng xe) **xuống xe đánh trả đúng kẻ vừa đánh mình**, xong lại lên xe chạy tiếp. Ai bị chai của Trẻ Trâu ném trúng cũng quay sang bắn lại đúng người ném. Anh đánh họ thì cả tốp quay sang đánh anh. Hết đại chiến thì họ bỏ đi.
+- **Trẻ Trâu đứng ngoài**: băng Trẻ Trâu **không theo phe nào**. Một hai tốp xe máy chạy vòng vòng **bên ngoài bãi**, pô nổ, la ó, ném chai vào người đang đánh nhau cho vui. Ai bắn hay chém trúng một người Trẻ Trâu thì người đó (và người ngồi cùng xe) **xuống xe đánh trả đúng kẻ vừa đánh mình**, xong lại lên xe chạy tiếp. Ai bị chai của Trẻ Trâu ném trúng cũng quay sang bắn lại đúng người ném. Anh đánh họ thì cả tốp quay sang đánh anh. Hết đại chiến thì họ bỏ đi. Lúc chạy họ hay **bốc đầu** (một bánh) và **lạng lách** cho anh em xem.
+- **Bản đồ lớn (M) khi có đại chiến**: 4 góc bãi được **tô màu của phe đang giữ** (màu băng, xanh lá là quân đội/công an, xám là bỏ trống). Góc đang bị giành thì nhấp nháy và có sọc màu của phe đang tới. Rê chuột lên góc để xem ai giữ, bao nhiêu người.
 - **Các băng đánh có chiến thuật**: mỗi băng chia người thành 3 tổ. **GIỮ HỎA LỰC** (súng): đứng cách địch một khoảng, núp và bắn ghìm. **ĐÁNH SƯỜN** (nhiều người cầm súng ngắn, súng hoa cải): vòng rộng sang một bên (bên xa băng thứ ba), tới nơi mới nổ súng. **XUNG KÍCH** (đao, kiếm, thương): chờ sau tổ hỏa lực, khi tổ đánh sườn đã vào chỗ thì hô "Xông lên!" rồi lao vào. Băng nào mất người quá nhanh hoặc bị áp đảo thì **lùi về núp gần chỗ xe**, chờ tiếp viện rồi mới đánh tiếp.
 - NPC biết **núp**: chạy tới sau vật cản, ngồi thụp xuống, rồi ló ra bắn trả. Người yếu thì núp lâu hơn và băng bó một chút. Bị bắn thì chạy né sang ngang. Núp lâu quá sẽ tiến lên chỗ núp khác gần địch hơn. Bao cát và rào thấp chặn được phần lớn đạn bắn từ phía bên kia.
 - Trong đại chiến súng yếu đi nhiều, nên người cầm đao, kiếm, thương có thời gian xông vào đánh gần.
