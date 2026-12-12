@@ -102,7 +102,7 @@ withRng(6607, () => {
   for (let b = 0; b <= Rw; b++) for (let a = 0; a < C; a++) if (!same(a, b - 1, a, b)) link(nodes[nid[a + b * NX]], nodes[nid[a + 1 + b * NX]]);
   for (let b = 0; b < Rw; b++) for (let a = 0; a <= C; a++) if (!same(a - 1, b, a, b)) link(nodes[nid[a + b * NX]], nodes[nid[a + (b + 1) * NX]]);
   // the two bridges from the city's east edge
-  for (const c of CAUSE) {
+  for (const c of SEA_ROWS) {
     const city = nodes[nearestNode(SPAN, c)], e = nodes[nid[(c - EAST.y0) / CELL * NX]];
     link(city, e, { bridge: true, deck: true });
     EBRIDGES.push({ y: c, x0: SPAN + SHORE, x1: EAST.x0 - SHORE });
@@ -179,7 +179,7 @@ withRng(6607, () => {
   for (let s = 60; s < 2 * (EBOUND.x1 - EBOUND.x0 + EBOUND.y1 - EBOUND.y0); s += 124) {
     loopPos({ x0: EBOUND.x0 + 42, y0: EBOUND.y0 + 42, x1: EBOUND.x1 - 42, y1: EBOUND.y1 - 42 }, s, _lp);
     const x = _lp.x, y = _lp.y;
-    if (solidAt(x, y) || (x < EAST.x0 && nearCause(y, 30))) continue;
+    if (solidAt(x, y) || (x < EAST.x0 && (nearCause(y, 30) || Math.abs(y - AVE_Y) < RW + 30))) continue;
     palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm');
   }
 });

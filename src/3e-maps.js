@@ -52,6 +52,12 @@ function drawLandMap(m) {
   m.lineCap = 'square';
   for (const r of LROADS) { m.strokeStyle = r.kind === 'hw' ? '#8d93a3' : '#7d7f86'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
   m.fillStyle = '#9a9483'; m.fillRect(LOOKOUT.x0, LOOKOUT.y0, LOOKOUT.x1 - LOOKOUT.x0, LOOKOUT.y1 - LOOKOUT.y0);
+  m.fillRect(AVE_END.x0, AVE_END.y0, AVE_END.x1 - AVE_END.x0, AVE_END.y1 - AVE_END.y0);
+  // the avenue, end to end: a gold line down its middle
+  m.strokeStyle = 'rgba(232,190,90,0.85)'; m.lineWidth = 16; m.beginPath(); m.moveTo(AVE_X0, AVE_Y); m.lineTo(EAST.x1, AVE_Y); m.stroke();
+  // the Trẻ Trâu motorbike yard
+  m.fillStyle = '#6f6a62'; m.fillRect(BIKE_LOT.x0, BIKE_LOT.y0, BIKE_LOT.x1 - BIKE_LOT.x0, BIKE_LOT.y1 - BIKE_LOT.y0);
+  m.fillStyle = '#e04fb0'; for (const q of BIKE_LOT.slots) m.fillRect(q.x - 4, q.y - 9, 8, 18);
   // the army base: yard, walls, buildings, helipad
   const B = BASE;
   m.fillStyle = '#7d7c73'; m.fillRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
@@ -155,7 +161,7 @@ for (const r of regions) {
   if (r.label || n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: r.label || n });
 }
 MAP_LABELS.push(...LAND_LABELS);
-MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
+MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -189,7 +195,7 @@ function drawBigMap() {
     if (l.minZ && MAPV.z < l.minZ) continue;
     if (l.street) { c.save(); c.translate(X(l.x), Y(l.y)); c.rotate(l.a || 0); c.font = (7.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,240,200,0.75)'; c.fillText(l.t, 0, 0); c.restore(); continue; }
     if (l.poi || l.town) { c.font = ((l.town ? 11 : 8) * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = l.town ? 'rgba(255,226,150,0.85)' : 'rgba(200,255,200,0.7)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
-    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
+    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : l.ave ? 'rgba(255,214,120,0.8)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
   }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };

@@ -1312,7 +1312,7 @@ function drawWorldDynamic() {
       const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        // a Quái Xế rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
+        // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
         person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
       }

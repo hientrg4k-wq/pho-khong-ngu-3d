@@ -137,7 +137,7 @@ function walkerVel(o) {
     o._wx = o.x; o._wy = o.y; o._wt = G.t;
   }
 }
-// two bikes of one Quái Xế pack riding side by side (staggered, not in each other's line) do not hold each other up
+// two bikes of one Trẻ Trâu pack riding side by side (staggered, not in each other's line) do not hold each other up
 const packMate = (v, o) => !!v.biker && o.biker === v.biker && o.speed > 35 && Math.cos(o.a - v.a) > 0.6 && Math.abs(-(o.x - v.x) * Math.sin(v.a) + (o.y - v.y) * Math.cos(v.a)) > 10;
 function obstacleAhead(v, range) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
@@ -1380,7 +1380,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.45 : 1));
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1));   // Gia Lâm busier than it was (the user asked: 0.45 before)
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -1389,7 +1389,7 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {

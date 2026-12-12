@@ -516,7 +516,7 @@ function mateDriveBy(m, dt) {
 
 /* ---------- getting hurt ---------- */
 function hurtAlly(e, dmg, dx, dy) {
-  if (e.state === 'down' || (e.inCar && !e.inCar.biker)) return;   // a Quái Xế rider can be hit on the bike
+  if (e.state === 'down' || (e.inCar && !e.inCar.biker)) return;   // a Trẻ Trâu rider can be hit on the bike
   if (!e.inCar && coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
   if (!MELEE_NOW && !e.inCar && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }

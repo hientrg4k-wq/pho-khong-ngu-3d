@@ -129,12 +129,32 @@ function buildLandRoads() {
     for (let d = B.a + 30; d < B.b - 20; d += 60) box(g.solid, d - 5, d + 5, -w + 8, w - 8, -24, -4, rgb01('#8a867c'));
   }
   // sea bridges: decks, railings and pillars over the strait
-  for (const c of CAUSE) {
+  for (const c of SEA_ROWS) {
     const x0 = LAND.x1 - 10, x1 = -SHORE, g = chunkAt((x0 + x1) / 2, c).g;
     g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
     for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
     for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+    if (c === AVE_Y) avePylons(g.solid, x0 + 10, x1, c);
   }
+  // the square at the western end of the avenue: paving, a stone marker with lamps round it
+  { const A = AVE_END, g = chunkAt((A.x0 + A.x1) / 2, AVE_Y).g, stone = rgb01('#bdb6a6'), mx = A.x0 + 60;
+    g.ground.flat(A.x0, A.y0, A.x1, A.y1, 0.18, rgb01('#a59f8f'));
+    g.solid.box(mx - 16, 0, AVE_Y - 16, mx + 16, 6, AVE_Y + 16, stone);
+    g.solid.box(mx - 8, 6, AVE_Y - 8, mx + 8, 70, AVE_Y + 8, rgb01('#d8d2c2'));
+    g.solid.box(mx - 10, 70, AVE_Y - 10, mx + 10, 76, AVE_Y + 10, rgb01('#c9a54a')); }
+  // BÃI XE TRẺ TRÂU: a gravel yard off the avenue, low wall round three sides, a tin-roofed shed, a gaudy sign
+  { const B = BIKE_LOT, g = chunkAt(B.cx, B.cy).g, wall = rgb01('#b9b2a2'), pink = rgb01('#e04fb0'), lime = rgb01('#9be03a');
+    g.ground.flat(B.x0, B.y0, B.x1, B.y1, 0.16, rgb01('#6f6a62'));
+    for (const q of B.slots) g.ground.flat(q.x - 9, q.y - 14, q.x - 8, q.y + 14, 0.2, cc('line'));
+    g.solid.box(B.x0, 0, B.y1 - 3, B.x1, 9, B.y1, wall);
+    g.solid.box(B.x0, 0, B.y0 + 30, B.x0 + 3, 9, B.y1, wall); g.solid.box(B.x1 - 3, 0, B.y0 + 30, B.x1, 9, B.y1, wall);
+    const S = B.shed;
+    for (const x of [S.x0 + 2, S.x1 - 2]) for (const z of [S.y0 + 2, S.y1 - 2]) g.solid.box(x - 1.5, 0, z - 1.5, x + 1.5, 26, z + 1.5, rgb01('#5a5650'));
+    g.solid.box(S.x0 - 4, 26, S.y0 - 4, S.x1 + 4, 28, S.y1 + 4, rgb01('#3d6fa3'));
+    // the sign at the gate: two posts, a board striped in the gang's colours
+    for (const x of [B.x0 + 6, B.x0 + 64]) g.solid.box(x - 1.5, 0, B.y0 + 2, x + 1.5, 34, B.y0 + 5, rgb01('#444'));
+    g.solid.box(B.x0 + 4, 24, B.y0 + 1, B.x0 + 66, 34, B.y0 + 6, pink);
+    g.solid.box(B.x0 + 8, 27, B.y0 + 0.4, B.x0 + 62, 31, B.y0 + 6.6, lime); }
 }
 
 /* ---------- the real towns (Trâu Quỳ, Bát Tràng; data 1a-towns.js, decoded in 1b-land.js) ---------- */

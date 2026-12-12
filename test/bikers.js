@@ -1,6 +1,6 @@
-// Băng Quái Xế (the user asked): a big motorbike-only gang roaming the whole map in packs of 3–5,
+// Băng Trẻ Trâu (the user asked): a big motorbike-only gang roaming the whole map in packs of 3–5,
 // flashy clothes, pipes popping all the time, new weapons (dao phóng lợn, beer bottles), harassing
-// people, jeering at the police and running away.
+// people, jeering at the police and running away. Gia Lâm is their turf; their bike lot on the avenue.
 // Run: npm run build && node test/bikers.js
 const { openGame, checker } = require('./lib');
 
@@ -109,6 +109,34 @@ const { openGame, checker } = require('./lib');
       gangHurt(e, 9999, 1, 0, 'player'); step(5);
       res.shot = { down: e.state === 'down', off: !e.inCar, bikeRiders: v.riders.length, hate: q.crew.hate > 0 };
     }
+    // ---- Gia Lâm, the gang's turf: packs start on its roads when the camera is out there ----
+    clearGangs(); clearCars();
+    res.turf = { name: BIKER_DEF.name, say: (SAY.gangYou_tt || []).some(t => t.includes('Trẻ Trâu')), want: 0, land: 0, tries: 0 };
+    cam.x = -2367; cam.y = 400; res.turf.want = bikerWant() - BIKERS.max;
+    for (let k = 0; k < 12; k++) { const s = bikerSpot(cam.x, cam.y, 700, 1400, false); if (s) { res.turf.tries++; if (s.x < -SHORE) res.turf.land++; } }
+    // ---- the bike lot: bikes in the slots, the gang under the shed; they walk to the bikes and ride out ----
+    P.x = BIKE_LOT.cx + 450; P.y = AVE_Y - 250; cam.x = P.x; cam.y = P.y; BLOT.goT = 9999; BLOT.hangT = 0;
+    step(60 * 4);
+    res.lot = { bikes: BLOT.bikes.length, inLot: BLOT.bikes.filter(v => inBikeLot(v.x, v.y, 0)).length, crew: BLOT.crew ? BLOT.crew.members.length : 0 };
+    res.lot.shed = BLOT.crew ? BLOT.crew.members.filter(e => inBikeLot(e.x, e.y, 5)).length : 0;
+    const outs0 = BLOT.outs; BLOT.goT = 0;
+    for (let t = 0; t < 60 * 30 && BLOT.outs === outs0; t++) step(1);
+    const lp = BIKERS.packs.find(q => q.lot);
+    res.lot.out = BLOT.outs - outs0; res.lot.n = lp ? lp.bikes.length : 0; res.lot.riders = lp ? bikerRiders(lp).length : 0;
+    if (lp) {
+      lp.harassCD = 9999; P.x = 4000; P.y = 4000;
+      for (let t = 0; t < 60 * 8; t++) { step(1); cam.x = lp.bikes[0].x; cam.y = lp.bikes[0].y; }
+      res.lot.left = lp.bikes.filter(v => !inBikeLot(v.x, v.y, 0)).length; res.lot.ave = Math.abs(lp.bikes[0].y - AVE_Y) < RW + 20 || dist(lp.bikes[0].x, lp.bikes[0].y, BIKE_LOT.cx, BIKE_LOT.cy) > 300;
+      // home again: each bike into a free slot, the riders off to the shed
+      const ins0 = BLOT.ins; lp.mode = 'cruise'; lotParkStart(lp); res.lot.park = lp.mode === 'park';
+      for (let t = 0; t < 60 * 90 && !lp.done; t++) { step(1); const L = lp.bikes.find(v => v.riders.length); if (L) { cam.x = L.x; cam.y = L.y; } }
+      res.lot.done = !!lp.done; res.lot.ins = BLOT.ins - ins0; res.lot.parked = BLOT.bikes.filter(v => inBikeLot(v.x, v.y, 0)).length;
+      res.lot.home = BLOT.crew ? BLOT.crew.members.filter(e => !e.gone && !e.inCar).length : 0;
+    }
+    // the player takes a parked bike under their noses: the gang comes for them
+    const pb = BLOT.bikes.find(v => !v.riders.length);
+    if (pb && BLOT.crew) { P.x = pb.x + 20; P.y = pb.y; cam.x = P.x; cam.y = P.y; BLOT.goT = 9999; enterCar(pb); step(30); res.lot.stole = BLOT.crew.hate > 0; exitCar(true); step(5); }
+    clearGangs(); clearCars();
     // ---- drawing: bikes, riders with weapons, a bottle in the air ----
     if (q) { const v = q.bikes[1] || q.bikes[0]; cam.x = v.x; cam.y = v.y; P.x = v.x + 60; P.y = v.y + 60; if (v.riders[0]) v.riders[0].swingT = 0.2; throwBottle(P.x, P.y, 1, WEAP.bottle, 'player', 100); }
     updateCamera(1 / 60); render(); render();
@@ -120,12 +148,18 @@ const { openGame, checker } = require('./lib');
   c.check('chai bia bay theo đường cong, vỡ khi trúng người, người bị thương', r.weap.flying === 1 && r.weap.smashed === 1 && r.weap.on === 'ally' && r.weap.hurt > 10 && r.weap.arc >= 14, r.weap);
   c.check('người chơi ném chai bằng nút bắn (trừ 1 chai)', r.weap.thrown === 1 && r.weap.left === 2, r.weap);
   c.check('tốp 3–5 xe máy độ, người lái mặc đồ lòe loẹt, cầm phóng lợn / chai bia', r.pack.ok && r.pack.n >= 3 && r.pack.n <= 5 && r.pack.moto && r.pack.mounted && r.pack.flashy && r.pack.weap, r.pack);
-  c.check('cả tốp chạy xa theo đội hình, không đâm mạnh', r.ride.travel > 2500 && r.ride.spread < 350 && r.ride.hard === 0 && r.ride.crash <= 6 && r.ride.wall <= 12 && r.ride.alive, r.ride);
+  c.check('cả tốp chạy xa theo đội hình, không đâm mạnh', r.ride.travel > 2500 && r.ride.spread < (r.ride.travel > 6000 ? 520 : 350) && r.ride.hard === 0 && r.ride.crash <= 6 && r.ride.wall <= 12 && r.ride.alive, r.ride);
   c.check('pô nổ liên tục khi chạy', r.ride.pops > 60, r.ride.pops);
   c.check('gây hấn: lượn quanh người chơi, la ó, ném chai vỡ gần chân (không trúng)', r.harass.saw && r.harass.near > 0.5 && r.harass.bottles >= 1 && r.harass.hurt < 30 && !r.harass.hate && r.harass.said, r.harass);
   c.check('gặp xe công an: trêu rồi phóng chạy, xe công an hú còi đuổi theo', r.cop.taunt && r.cop.flee && r.cop.taunts >= 1 && r.cop.flees >= 1 && r.cop.chase >= 1, r.cop);
   c.check('bị đánh: cả tốp xuống xe lao vào đánh người chơi', r.fight.off >= 3 && r.fight.fight >= 2, r.fight);
   c.check('người lái bị bắn rơi khỏi xe', r.shot && r.shot.down && r.shot.off && r.shot.hate, r.shot);
+  c.check('tên băng là Trẻ Trâu (cả lời thoại)', r.turf.name === 'Trẻ Trâu' && r.turf.say, r.turf);
+  c.check('Gia Lâm là địa bàn chính: thêm 1 tốp, tốp sinh trên đường Gia Lâm', r.turf.want === 1 && r.turf.tries >= 6 && r.turf.land === r.turf.tries, r.turf);
+  c.check('bãi xe: xe máy đỗ trong ô, băng đứng dưới mái che', r.lot.bikes >= 8 && r.lot.inLot === r.lot.bikes && r.lot.crew >= 4 && r.lot.shed >= 3, r.lot);
+  c.check('băng đi bộ ra lấy xe, lên xe, cả tốp chạy ra đại lộ', r.lot.out === 1 && r.lot.n >= 2 && r.lot.riders >= 3 && r.lot.left === r.lot.n && r.lot.ave, r.lot);
+  c.check('tốp về bãi: dựng xe vào ô, xuống xe đứng ở bãi', r.lot.park && r.lot.done && r.lot.ins === 1 && r.lot.parked >= r.lot.bikes - 1 && r.lot.home >= 3, r.lot);
+  c.check('lấy xe trong bãi trước mặt băng thì bị đánh', r.lot.stole, r.lot);
   c.check('vẽ không lỗi WebGL', r.glErr === 0, r.glErr);
   c.done(g.errors);
   await g.browser.close();

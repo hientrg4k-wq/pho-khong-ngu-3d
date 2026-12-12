@@ -37,6 +37,10 @@ const BRIDGES = [2, 5, 8, 11];
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
 const nearCause = (y, m) => CAUSE.some(c => Math.abs(y - c) < RW + m);
+// ĐẠI LỘ ĐÔNG TÂY (the user asked for a road and bridges from one end of the map to the other): road row 4
+// of the city, carried west over Sông Hồng, across Gia Lâm and through the range to the rim, and east over
+// the strait to the far side of the new district. SEA_ROWS: every row with a bridge over the two straits
+const AVE_Y = 4 * CELL, SEA_ROWS = [CAUSE[0], AVE_Y, CAUSE[1]];
 // the new east district (KHU ĐÔ THỊ MỚI, see 1c-east.js): its road grid spans x0..x1, y0..y1 and its
 // land reaches SHORE beyond; two bridges carry the CAUSE road rows across the eastern strait
 const EAST = { x0: SPAN + 2 * CELL, y0: 2 * CELL, cols: 4, rows: 10 };
@@ -452,7 +456,7 @@ for (const r of regions) {
   const B = 4000;
   // west: the strait between the city and the mainland, open only where the sea bridges cross
   let y = -SHORE - B;
-  for (const c of CAUSE) { addSolid(LAND.x1, y, -SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - RW, false); y = c + RW; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
   // around the mainland
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
@@ -460,7 +464,7 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
-  for (const c of CAUSE) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SPAN + SHORE + B, false);
   addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
   addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SPAN + SHORE + B, false);
@@ -517,7 +521,10 @@ for (const n of nodes) {
 for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
   for (const [x, y] of [[s, -108], [s, SPAN + 108], [-108, s], [SPAN + 108, s]]) {
     if (solidAt(x, y) || (x < 0 && nearCause(y, 30))) continue;
-    palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm');
+    const pr = sr(16, 21), prot = srand() * TAU;
+    // (the avenue's bridgeheads came later: the draws above still happen so the city stays the same)
+    if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
+    palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
 /* sidewalk loop helpers */
@@ -1132,7 +1139,7 @@ function flipLift(v) {
 }
 function ejectDriver(v, panic) {
   if (v.driver !== 'ai') return;
-  // a Quái Xế bike: its own riders jump off (and are angry: 6n-bikers.js), nobody new appears
+  // a Trẻ Trâu bike: its own riders jump off (and are angry: 6n-bikers.js), nobody new appears
   if (v.biker) { const c = v.biker.crew; bikerOff(v, 0.2); if (c && P.active && dist(v.x, v.y, P.x, P.y) < 400) gangProvoke(c); return null; }
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 9;
   let x = v.x + sa * side, y = v.y - ca * side;

@@ -167,7 +167,7 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 | Kiếm | Cận chiến | Chém vòng rộng vừa phải |
 | Thương | Cận chiến | Đâm xa nhất, nhưng chỉ trúng phía trước |
 | Đao | Cận chiến | Chém mạnh nhất, vòng rộng, nhưng tầm ngắn |
-| Dao phóng lợn | Cận chiến | Dao bầu buộc vào cán tre dài: đâm xa hơn cả thương. Lấy của băng Quái Xế |
+| Dao phóng lợn | Cận chiến | Dao bầu buộc vào cán tre dài: đâm xa hơn cả thương. Lấy của băng Trẻ Trâu |
 | Vỏ chai bia | Ném | Ném theo đường vòng cung, vỡ khi trúng người/xe/tường. Mỗi lần nhặt 6 chai. Ném được cả từ trên xe |
 
 - Súng tính đạn, chai bia tính số chai. Kiếm, thương, đao, dao phóng lợn nhặt một lần là dùng mãi.
@@ -251,6 +251,8 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 - **Thành phố** ở giữa bản đồ, bao quanh là biển.
 - **Khu đô thị mới** ở phía đông, qua 2 cây **CẦU ĐÔNG**: tòa tháp kính, quảng trường, công viên, siêu thị và **cảng container** có cần cẩu.
 - **Đất liền phía tây là Gia Lâm** (Hà Nội), dựng theo địa hình thật (dữ liệu độ cao vệ tinh, lật đông–tây cho khớp thành phố): đồng bằng, ruộng lúa, làng, **Sông Đuống** có bãi bồi và đê, đường đi qua sông bằng các **cầu**. Eo biển giữa thành phố và đất liền là **Sông Hồng**, qua 2 cây **CẦU SÔNG HỒNG**. Xa hơn về phía tây là đồi núi ngoại thành.
+- **Đại lộ Đông Tây** (vạch vàng trên bản đồ) chạy thẳng một mạch từ mép tây (**ĐẦU ĐẠI LỘ**, có quảng trường cột mốc) qua Gia Lâm, qua Sông Hồng bằng **CẦU ĐẠI LỘ** (cầu dây văng, 2 tháp cao), xuyên giữa thành phố, qua eo biển phía đông bằng một CẦU ĐẠI LỘ nữa tới tận mép đông của khu đô thị mới. Đi từ đầu tới cuối bản đồ không phải rẽ.
+- **Đường Gia Lâm rộng hơn** và có thêm đường mới (đường ngang giữa Gia Lâm, đường nối Trâu Quỳ lên phía bắc, đường phía đông nối thẳng ra đại lộ). Gia Lâm **đông dân hơn**: thêm 5 xóm mới, nhiều người đi bộ và xe cộ hơn trước.
 - **Ô tô có kính trong**: nhìn qua cửa kính thấy tài xế, người ngồi cạnh và ghế bên trong (cả khi anh, đàn em hay người của băng ngồi trong xe).
 - **Thị trấn Trâu Quỳ và làng gốm Bát Tràng** nằm trong Gia Lâm, dựng theo bản đồ thật (đường phố và vị trí từng ngôi nhà lấy từ OpenStreetMap, thu nhỏ cho vừa game): phố chính có vỉa hè, đèn đường, cây xanh, nhà ống có cửa hàng mái hiên, ngõ nhỏ lái xe vào được. Bát Tràng có thêm ống khói lò gốm. Bản đồ lớn (**M**) vẽ đường, nhà và tên phố khi phóng to. Xe NPC chạy chậm trong phố hẹp. Dữ liệu bản đồ: © OpenStreetMap contributors (giấy phép ODbL).
 - **Căn cứ quân đội** nằm ở rìa ngoại thành (mép tây Gia Lâm), có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
@@ -298,12 +300,13 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Bị hạ 2 người, nhóm **gọi điện kéo thêm người**: một xe (hoặc 2 xe máy) chở người của băng chạy tới, **vừa chạy vừa bắn qua cửa sổ**, tới nơi thì xuống xe đánh tiếp. Xe tuần của băng đang giận anh cũng đuổi theo bắn.
 - Nhóm thua (mất quá nửa người): kẻ bị thương nặng **giơ tay đầu hàng** ("Đừng bắn!") nếu anh đứng gần, hoặc **bỏ chạy**. Đi tới sát kẻ đầu hàng là **lục túi** lấy 3.000–9.000₫. Đồng đội của anh không bắn người đã đầu hàng.
 
-### Băng Quái Xế (băng xe máy)
+### Băng Trẻ Trâu (băng xe máy)
 
-- Băng lớn chỉ đi **xe máy độ**, chạy thành **tốp 3–5 xe** nối đuôi nhau khắp bản đồ (thành phố, khu đông, Gia Lâm, Trâu Quỳ, Bát Tràng). Quần áo **lòe loẹt** (hồng, xanh dạ quang, cam…), tóc nhuộm, **pô nổ liên tục**. Người ngồi sau cầm **dao phóng lợn**, người lái hay cầm **vỏ chai bia**.
+- Băng lớn chỉ đi **xe máy độ**, chạy thành **tốp 3–5 xe** nối đuôi nhau khắp bản đồ. **Địa bàn chính là Gia Lâm**: ở Gia Lâm có thêm một tốp, và tốp ở đây chủ yếu chạy loanh quanh đường Gia Lâm, Trâu Quỳ, Bát Tràng. Quần áo **lòe loẹt** (hồng, xanh dạ quang, cam…), tóc nhuộm, **pô nổ liên tục**. Người ngồi sau cầm **dao phóng lợn**, người lái hay cầm **vỏ chai bia**.
 - **Gây hấn**: đi ngang người đi bộ thì la ó, dọa cho chạy, đôi khi ném chai. Gặp anh thì **lượn vòng quanh anh** (hoặc chạy kè bên xe anh), la hét, ném chai vỡ sát chân cho vui rồi bỏ đi.
 - **Gặp công an** (công an đi bộ hoặc xe công an): chạy chậm lại **trêu**, rú pô, rồi **vặn hết ga bỏ chạy**. Xe công an có thể hú còi đuổi theo một lúc.
 - **Đánh, bắn, tông** một người trong tốp thì cả tốp quay lại: anh đi bộ thì họ **xuống xe lao vào đánh**; anh lái xe thì họ ném chai, đâm dao từ trên xe. Bắn trúng người lái thì người đó **ngã khỏi xe**. Xong trận họ lên xe đi tiếp. Hạ họ có thể rơi **dao phóng lợn** hoặc **chai bia**.
+- **BÃI XE TRẺ TRÂU** nằm sát Đại lộ Đông Tây ở Gia Lâm (ô hồng trên bản đồ): mấy hàng xe máy đỗ trong ô, cả băng đứng dưới mái tôn xanh. Thỉnh thoảng họ **đi bộ ra lấy xe**, nổ máy rồi cả tốp phóng ra đại lộ. Tốp chạy gần đó cũng hay **quay về bãi dựng xe** rồi đứng tán chuyện. Anh **lấy trộm xe trong bãi** trước mặt họ thì cả băng lao vào đánh.
 
 ## Chiếm địa bàn
 

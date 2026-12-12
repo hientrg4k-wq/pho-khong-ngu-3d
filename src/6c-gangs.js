@@ -237,6 +237,8 @@ function gangFrisk() {
 }
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
 function gangMove(e, dt) {
+  // a Trẻ Trâu off to the lot's bikes (6n-bikers.js: lotMountStart)
+  if (e.state === 'hang' && e.lotBike) { navigate(e, e.lotBike.x, e.lotBike.y, e.spd * 0.85, dt); return; }
   if (e.state === 'hang') {
     const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
     let hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;

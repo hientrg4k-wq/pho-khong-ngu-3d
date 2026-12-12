@@ -1,8 +1,9 @@
 /* =====================================================================
-   Băng Quái Xế: a big gang that rides motorbikes only (the user asked).
-   Packs of 3–5 tuned bikes in loud colours roam the whole map (city, east
-   side, Gia Lâm and its towns) in a staggered column, pipes popping all the
-   time. Riders wear flashy clothes (neon shirts, dyed hair), some carry a
+   Băng Trẻ Trâu: a big gang that rides motorbikes only (the user asked).
+   Packs of 3–5 tuned bikes in loud colours roam the whole map in a staggered
+   column, pipes popping all the time. Gia Lâm is their home turf: more packs
+   there, and they keep to its roads; their bike lot (BIKE_LOT, on the avenue)
+   is where a pack walks to its bikes and rides out, and comes back to park. Riders wear flashy clothes (neon shirts, dyed hair), some carry a
    pillion with a dao phóng lợn; they throw beer bottles. They harass:
    circle the player (or ride beside the player's car) shouting and smashing
    bottles nearby, scare people on the pavement. Hit one and the whole pack
@@ -20,23 +21,29 @@ const BIKER_HAIR = ['#ffd400', '#ff3b3b', '#2f8cff', '#f4f1ea', '#ff7ac8', '#1a1
 const BIKER_MODELS = ['moto_ex', 'moto_rr', 'moto_r15', 'moto_sh2', 'moto_ex', 'moto_rr'];
 function bikerLook() { return { shirt: pick(BIKER_COLS), pants: pick(BIKER_PANTS), skin: pick(SKINS), hair: pick(BIKER_HAIR), hat: false }; }
 const BIKER_DEF = {
-  name: 'Quái Xế', idx: 'qx', biker: true, look: bikerLook, shirt: '#ff2d95', pants: '#16161a', cap: '#39ff14', tag: '#ff4fd8', style: 'melee',
+  name: 'Trẻ Trâu', idx: 'tt', biker: true, look: bikerLook, shirt: '#ff2d95', pants: '#16161a', cap: '#39ff14', tag: '#ff4fd8', style: 'melee',
   hp: 85, spd: 140, sizes: [4, 6], yieldK: 0.35, weap: ['pigknife', 'pigknife', 'bottle', 'bottle', 'machete'], cars: ['moto'],
-  say: { gangYou: ['Quái Xế không tha ai!', 'Phóng lợn nó!', 'Ăn chai bia này!', 'Anh em, xử nó!'], gangWar: ['Quái Xế đây!'], gangRun: ['Lên xe! Té thôi!', 'Rút! Rút!'] },
+  say: { gangYou: ['Trẻ Trâu không tha ai!', 'Phóng lợn nó!', 'Ăn chai bia này!', 'Anh em, xử nó!'], gangWar: ['Trẻ Trâu đây!'], gangRun: ['Lên xe! Té thôi!', 'Rút! Rút!'] },
 };
-for (const key in BIKER_DEF.say) SAY[key + '_qx'] = BIKER_DEF.say[key];
+for (const key in BIKER_DEF.say) SAY[key + '_tt'] = BIKER_DEF.say[key];
 Object.assign(SAY, {
-  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Quái Xế đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!'],
+  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Trẻ Trâu đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!'],
   bkPed: ['Tránh ra!', 'Hú hú!', 'Né ra!', 'Đi bộ chậm thế!'],
   bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
   bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
   bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
+  bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
+  bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
 });
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
 const BIKERS = { packs: [], spawnT: 10, max: 2, on: true, n: 0, chases: 0 };
 const BIKER_GAP = 30;   // metres... units between bikes in the column
 const bikerAI = T => ({ kind: 'goto', T, via: [], aggr: 1, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 });
-const bikerWant = () => ZG.on || HORDE.on || BRAWL.on ? 0 : BIKERS.max;
+// Gia Lâm is the gang's home turf: one pack more when the camera is out there
+const bikerWant = () => ZG.on || HORDE.on || BRAWL.on ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
+let LAND_NODES_BK = null;   // the mainland junctions (filled on first use)
+const landNodesBk = () => LAND_NODES_BK || (LAND_NODES_BK = nodes.filter(n => n.x < -SHORE && n.nb.length));
 
 // a spot on a road lane (city, east side or the mainland and its towns) with room for the column behind it
 function bikerSpot(cx, cy, r0, r1, allowView) {
@@ -45,6 +52,8 @@ function bikerSpot(cx, cy, r0, r1, allowView) {
     if (e.noTraffic || e.bridge) continue;
     const fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a], L = dist(A.x, A.y, B.x, B.y);
     if (L < 220) continue;
+    // round the camera out in Gia Lâm: on its roads (their turf), not across the river
+    if (cx < -SHORE && tries < 60 && (A.x > -SHORE || B.x > -SHORE)) continue;
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
@@ -58,9 +67,21 @@ function bikerSpot(cx, cy, r0, r1, allowView) {
 // somewhere new to ride to: a road junction 900–2600 away (away from a point: the farthest of a few that way)
 function bikerDest(p, from) {
   const L = p.bikes[0]; if (!L) return;
+  p.lotBack = false;
+  // now and then a pack near its lot rides home to park (lotParkStart once there)
+  if (!from && p.crew && BLOT.on && p.mode === 'cruise' && Math.random() < BLOT.backK) {
+    const d = dist(L.x, L.y, BIKE_LOT.cx, BIKE_LOT.cy), n = p.bikes.filter(v => v.riders.length).length;
+    if (d > 300 && d < 2600 && n && lotFree().length >= n) {
+      p.lotBack = true; p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+      if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+      return;
+    }
+  }
+  // in Gia Lâm they mostly stay in Gia Lâm
+  const pool = L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes;
   let best = null, bs = -1e9;
   for (let k = 0; k < (from ? 50 : 30); k++) {
-    const n = nodes[Math.floor(Math.random() * nodes.length)]; if (!n.nb.length) continue;
+    const n = pool[Math.floor(Math.random() * pool.length)]; if (!n.nb.length) continue;
     const d = dist(n.x, n.y, L.x, L.y); if (d < (from ? 700 : 900) || d > 2600) continue;
     if (dist(n.x, n.y, BASE.cx, BASE.cy) < 1000 || inArena(n.x, n.y, 300) || (typeof NEST !== 'undefined' && dist(n.x, n.y, NEST.x, NEST.y) < 1200)) continue;
     const s = from ? dist(n.x, n.y, from.x, from.y) - d * 0.3 : Math.random();
@@ -135,7 +156,7 @@ function bikerGo(p) {
   const live = p.bikes.filter(v => v.riders.length && !v.dead);
   p.bikes = live.concat(p.bikes.filter(v => !live.includes(v)));
   const L = live[0]; if (!L) return;
-  for (const v of live) { v.driver = 'ai'; v.hb = false; v.sleep = false; v.role = 'biker'; }
+  for (const v of live) { v.driver = 'ai'; v.hb = false; v.sleep = false; v.role = 'biker'; v.park = null; }
   L.ai = bikerAI(p.dest); L.ai.pack = null;
   live.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = L; } });
   bikerDest(p);
@@ -225,7 +246,7 @@ function packUpdate(p, dt) {
   }
   // the column: each bike rides in the leader's tracks (its trail of points), its place k gaps back,
   // staggered left and right (less in narrow streets); so the others take the corners the leader took
-  if (L && p.mode !== 'fight') {
+  if (L && p.mode !== 'fight' && p.mode !== 'park') {
     const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
     if (p.trailL !== L) { tr.length = 0; p.trailL = L; }
     if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a }); if (tr.length > 160) tr.shift(); }
@@ -264,6 +285,18 @@ function packUpdate(p, dt) {
     let lag = 0; for (const v of riding) { const d = dist(v.x, v.y, L.x, L.y); if (v !== L && d < 600) lag = Math.max(lag, d - riding.indexOf(v) * BIKER_GAP); }
     p.wait = clamp(1 - (lag - 60) / 420, 0.55, 1);
   }
+  // the column tied in a knot (the leader stopped with the others round it, e.g. turning back at a dead end):
+  // the bike nearest where they are going leads now, the others wait a moment and fall in behind it
+  if (L && L.ai && (p.mode === 'cruise' || p.mode === 'flee')) {
+    p.stuckT = Math.abs(L.vf) < 20 ? (p.stuckT || 0) + dt : 0;
+    if (p.stuckT > 4) {
+      p.stuckT = 0; G.bikerUnstuck = (G.bikerUnstuck || 0) + 1;
+      const live = riding.slice().sort((a, b) => dist(a.x, a.y, p.dest.x, p.dest.y) - dist(b.x, b.y, p.dest.x, p.dest.y)), N = live[0];
+      p.bikes = live.concat(p.bikes.filter(v => !live.includes(v))); p.trail = null; p.trailL = null;
+      N.ai = bikerAI(p.dest); N.ai.pack = null;
+      live.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = N; v.ai.waitT = 0.6 + k * 0.6; } });
+    }
+  }
   // the pipes never stop
   if (POPS.on) for (const v of riding) {
     if (dist(v.x, v.y, cam.x, cam.y) > 700) continue;
@@ -272,7 +305,7 @@ function packUpdate(p, dt) {
   }
   const riders = bikerRiders(p);
   // the pack after the player
-  if (hostile && p.mode !== 'fight') { p.mode = 'fight'; p.modeT = 0; if (L) { L.ai.T = { x: P.x, y: P.y, near: 30 }; L.ai.cpts = null; } }
+  if (hostile && p.mode !== 'fight') { p.mode = 'fight'; p.modeT = 0; for (const v of p.bikes) v.park = null; if (L) { L.ai.T = { x: P.x, y: P.y, near: 30 }; L.ai.cpts = null; } }
   if (p.mode === 'fight') {
     if (!hostile) {
       // the fight is over: everyone back on a bike, then off again
@@ -316,6 +349,7 @@ function packUpdate(p, dt) {
     }
     return;
   }
+  if (p.mode === 'park') { lotParkUpdate(p, dt); return; }
   if (!L) return;
   if (p.mode === 'fight') return;
   // police near: jeer and pop the pipes, then floor it the other way
@@ -353,6 +387,7 @@ function packUpdate(p, dt) {
   p.harassCD -= dt;
   if (p.mode === 'cruise') {
     L.ai.vmax = L.d.max * 0.82 * p.wait;
+    if (p.lotBack && (dist(L.x, L.y, p.dest.x, p.dest.y) < 120 || L.ai.arrived)) { lotParkStart(p); return; }
     if (L.ai.arrived || dist(L.x, L.y, p.dest.x, p.dest.y) < 120) bikerDest(p);
     const dP = dist(L.x, L.y, P.x, P.y);
     if (p.harassCD <= 0 && P.active && !G.over && P.downT <= 0 && dP < 320 && !friendlyCrew(crew)) {
@@ -403,9 +438,11 @@ function bikersUpdate(dt) {
     BIKERS.spawnT = rr(12, 24);
     if (BIKERS.packs.length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
   }
+  lotUpdate(dt);
   for (let i = BIKERS.packs.length - 1; i >= 0; i--) {
     const p = BIKERS.packs[i], c = p.crew;
     if (c && GANG.crews.includes(c)) packUpdate(p, dt);
+    if (p.done) { BIKERS.packs.splice(i, 1); continue; }   // parked at the lot: the crew hangs out there now
     // gone: the crew is gone (everyone down or far), or every bike far off and out of sight with nobody fighting
     const crewGone = !c || !GANG.crews.includes(c);
     const farAll = p.bikes.every(v => dist(v.x, v.y, cam.x, cam.y) > 2300 && !inView(v.x, v.y, 80)) && (!c || c.members.every(e => e.inCar || e.gone || e.state === 'down' || dist(e.x, e.y, cam.x, cam.y) > 2300));
@@ -420,4 +457,177 @@ function clearBikers() {
   for (const p of BIKERS.packs) for (const v of p.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
   for (const v of vehicles) if (v.bkChase) { v.bkChase = null; v.siren = false; if (v.bkSave) v.ai = v.bkSave; v.bkSave = null; }
   BIKERS.packs.length = 0; BIKERS.spawnT = 10;
+  for (const v of BLOT.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
+  BLOT.bikes.length = 0; BLOT.crew = null; BLOT.mount = null; BLOT.goT = rr(15, 30);
+}
+
+/* ---------------- the Trẻ Trâu bike lot (BIKE_LOT, 1b-land.js) ----------------
+   The gang's bikes stand parked in the slots and the gang hangs out under the shed
+   when the camera is near. Every so often they set off: each one walks to a bike,
+   gets on (a pillion behind some), and the pack rides out onto the avenue (a pack
+   like any other). Packs riding near the lot sometimes come home: each bike rides
+   into a free slot, the riders get off and hang out at the shed again. */
+const BLOT = { on: true, bikes: [], crew: null, mount: null, goT: 20, fillT: 0, hangT: 0, max: 10, backK: 0.3, outs: 0, ins: 0 };
+const lotShed = () => ({ x: (BIKE_LOT.shed.x0 + BIKE_LOT.shed.x1) / 2, y: (BIKE_LOT.shed.y0 + BIKE_LOT.shed.y1) / 2 - 14 });
+// the slots with no bike (or anything else) in them
+function lotFree() {
+  return BIKE_LOT.slots.filter(q => !vehicles.some(v => !v.dead && Math.abs(v.x - q.x) < 11 && Math.abs(v.y - q.y) < 16) && !BIKERS.packs.some(p => p.bikes.some(v => v.park === q)));
+}
+function lotBike(q) {
+  const v = makeVehicle('moto', q.x, q.y, q.a, { role: 'lotbike', sleep: true, color: pick(BIKER_COLS), model: pick(BIKER_MODELS) });
+  v.tuned = true; v.keep = true; v.riders = []; v.lotSlot = q; v.bkPop = rr(0.2, 1.5);
+  BLOT.bikes.push(v);
+  return v;
+}
+function lotCrewOk(c) { return c && GANG.crews.includes(c) && gangAlive(c.members).length > 0; }
+function lotUpdate(dt) {
+  // bikes that went (wrecked, taken by the player): off the list; the gang sees who took one
+  for (let k = BLOT.bikes.length - 1; k >= 0; k--) {
+    const v = BLOT.bikes[k];
+    if (vehicles.indexOf(v) < 0 || v.dead || v.biker) { BLOT.bikes.splice(k, 1); continue; }
+    if (v.driver === 'player') {
+      BLOT.bikes.splice(k, 1); v.lotSlot = null; v.keep = false;
+      const c = BLOT.crew;
+      if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { const e = gangAlive(c.members)[0]; if (e) say(e, 'bkStole', true); gangProvoke(c); }
+    }
+  }
+  const dc = dist(cam.x, cam.y, BIKE_LOT.cx, BIKE_LOT.cy);
+  if (!BLOT.on || dc > 2400) {
+    // far off: the parked bikes go (they come back when the camera does)
+    if (dc > 2600) for (let k = BLOT.bikes.length - 1; k >= 0; k--) { const v = BLOT.bikes[k]; if (v.driver !== 'ai' && !inView(v.x, v.y, 40)) { const i = vehicles.indexOf(v); if (i >= 0) removeVehicle(i); BLOT.bikes.splice(k, 1); } }
+    if (!BLOT.on) BLOT.mount = null;
+    return;
+  }
+  // the rows fill up again (a bike at a time, where nobody is looking; all at once on arrival)
+  BLOT.fillT -= dt;
+  if (BLOT.fillT <= 0) {
+    BLOT.fillT = 2.5;
+    const free = BLOT.mount ? [] : lotFree().filter(q => !inView(q.x, q.y, 20));
+    for (const q of free) { if (BLOT.bikes.length >= BLOT.max) break; lotBike(q); }
+  }
+  // the gang under the shed
+  const sh = lotShed();
+  if (!lotCrewOk(BLOT.crew)) {
+    BLOT.crew = null;
+    if ((BLOT.hangT -= dt) <= 0 && bikerWant() > 0 && !inView(sh.x, sh.y, 60)) {
+      BLOT.hangT = 8;
+      const c = spawnCrew(sh.x, sh.y, BIKER_DEF, 4 + Math.floor(Math.random() * 3));
+      Object.assign(c, { biker: BLOT, lot: true, moveT: 1e9, home: null });
+      for (const e of c.members) { e.capCol = Math.random() < 0.5 ? pick(BIKER_COLS) : undefined; e.noCap = !e.capCol; if (Math.random() < 0.6) allyGive(e, 'bottle'); }
+      BLOT.crew = c;
+    }
+  } else { BLOT.crew.x = sh.x; BLOT.crew.y = sh.y; }
+  if (BLOT.mount) { lotMountUpdate(dt); return; }
+  // off for a ride: when there is room for another pack round the camera
+  BLOT.goT -= dt;
+  const c = BLOT.crew;
+  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && BLOT.bikes.length >= 2 && BIKERS.packs.length < bikerWant() && dc < 1800) lotMountStart(c);
+  else if (BLOT.goT <= 0) BLOT.goT = 5;
+}
+// each one picks a bike (the front row first; a back-row bike only with nothing in front of it)
+function lotMountStart(c) {
+  const men = gangAlive(c.members).filter(e => !e.inCar && e.state === 'hang');
+  if (men.length < 2) { BLOT.goT = 10; return; }
+  const parked = BLOT.bikes.filter(v => v.driver !== 'ai' && !v.riders.length && dist(v.x, v.y, BIKE_LOT.cx, BIKE_LOT.cy) < 140);
+  const front = q => q.y < BIKE_LOT.y0 + 80;
+  const ok = parked.filter(v => !v.lotSlot || front(v.lotSlot) || !parked.some(o => o !== v && Math.abs(o.x - v.x) < 12 && o.y < v.y));
+  ok.sort((a, b) => (a.y - b.y) || (Math.abs(a.x - BIKE_LOT.cx) - Math.abs(b.x - BIKE_LOT.cx)));
+  const nb = Math.min(ok.length, Math.max(2, Math.ceil(men.length * 0.7)), 5);
+  if (nb < 2) { BLOT.goT = 10; return; }
+  const bikes = ok.slice(0, nb), pairs = [];
+  men.forEach((e, k) => { if (k < nb * 2 - 1) { const v = k < nb ? bikes[k] : bikes[k - nb + 1]; pairs.push({ e, v }); e.lotBike = v; } });
+  BLOT.mount = { t: 0, bikes, pairs, crew: c };
+  BLOT.goT = rr(50, 90);
+  say(men[0], 'bkLot', true);
+}
+function lotMountUpdate(dt) {
+  const M = BLOT.mount, c = M.crew;
+  M.t += dt;
+  const quit = () => { for (const q of M.pairs) q.e.lotBike = null; for (const v of M.bikes) if (v.riders.length) { bikerOff(v, 0); v.sleep = true; } BLOT.mount = null; };
+  // a fight (or the crew gone): off the bikes again
+  if (!lotCrewOk(c) || c.hate > 0 || ZG.on || HORDE.on || BRAWL.on) { quit(); return; }
+  for (const q of M.pairs) {
+    const e = q.e, v = q.v;
+    if (e.inCar) continue;
+    if (e.gone || e.state === 'down' || vehicles.indexOf(v) < 0 || v.dead || v.driver === 'player') { e.lotBike = null; q.drop = true; continue; }
+    // the driver gets on first; a pillion waits beside the bike till then
+    const drv = M.pairs.find(o => o.v === v && !o.drop) === q;
+    if (dist(e.x, e.y, v.x, v.y) < 16 && (drv || v.riders.length)) {
+      e.lotBike = null; bikerMount(e, v);
+      if (drv) { v.sleep = false; v.driver = 'ai'; v.ai = null; v.hb = true; v.throttle = 0; v.keep = true; v.role = 'biker'; if (POPS.on) queuePops(v, 2, true, 0.1); }
+      if (Math.random() < 0.3) say(e, 'bkMount', true);
+    }
+  }
+  const live = M.pairs.filter(q => !q.drop);
+  const ready = live.length && live.every(q => q.e.inCar) || M.t > 25;
+  if (!ready) return;
+  // too long: whoever is not on yet stays behind (or gets on where nobody sees)
+  for (const q of live) if (!q.e.inCar) { q.e.lotBike = null; if (!inView(q.e.x, q.e.y, 30) && (q.v.riders.length || M.pairs.find(o => o.v === q.v) === q)) { bikerMount(q.e, q.v); q.v.driver = 'ai'; q.v.sleep = false; } }
+  const bikes = M.bikes.filter(v => v.riders.length && vehicles.indexOf(v) >= 0 && !v.dead);
+  BLOT.mount = null;
+  if (!bikes.length) { for (const v of M.bikes) v.sleep = true; return; }
+  // the walkers who stayed: a crew of their own under the shed
+  const stay = c.members.filter(e => !e.inCar && !e.gone);
+  if (stay.length) {
+    const sh = lotShed(), n = { id: ++GANG.n, def: BIKER_DEF, x: sh.x, y: sh.y, members: stay, hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: 1e9, home: null, biker: BLOT, lot: true };
+    c.members = c.members.filter(e => !stay.includes(e)); for (const e of stay) e.crew = n; GANG.crews.push(n); BLOT.crew = n;
+  } else BLOT.crew = null;
+  lotPack(bikes, c);
+}
+// the mounted bikes become a pack: the front bike leads straight out onto the avenue, the others one by one behind it
+function lotPack(bikes, c) {
+  bikes.sort((a, b) => a.y - b.y);
+  const p = { id: ++BIKERS.n, bikes, mode: 'cruise', modeT: 0, harassCD: rr(20, 40), copCD: 0, copScan: 0, sayT: rr(2, 4), throwT: rr(2, 4), dest: { x: bikes[0].x, y: AVE_Y, near: 90 }, crew: c, lot: true };
+  for (const v of bikes) { v.biker = p; v.lotSlot = null; v.driver = 'ai'; v.role = 'biker'; v.hb = false; v.sleep = false; v.keep = true; v.tuned = true; bikerLooks(v); const i = BLOT.bikes.indexOf(v); if (i >= 0) BLOT.bikes.splice(i, 1); }
+  Object.assign(c, { biker: p, lot: false, moveT: 1e9, home: null });
+  const L = bikes[0];
+  L.ai = bikerAI(p.dest); L.ai.via = [{ x: L.x, y: AVE_Y + 14, near: 18 }];
+  bikes.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = L; v.ai.waitT = k * 0.7; } });
+  BIKERS.packs.push(p);
+  bikerDest(p); L.ai.via = [{ x: L.x, y: AVE_Y + 14, near: 18 }];
+  bikerRev(p, true);
+  BLOT.outs++;
+  return p;
+}
+// home: each bike to a free slot (in from the avenue side), slowly
+function lotParkStart(p) {
+  const riding = p.bikes.filter(v => v.riders.length && v.ai && !v.dead), free = lotFree();
+  if (!riding.length || free.length < riding.length) { G.lotParkFail = [riding.length, free.length]; bikerDest(p); return; }
+  free.sort((a, b) => (a.y - b.y) || (Math.abs(a.x - p.bikes[0].x) - Math.abs(b.x - p.bikes[0].x)));
+  // the back row first (the first bikes in go deepest), so nobody has to squeeze past a parked bike
+  const order = free.slice(0, riding.length).sort((a, b) => b.y - a.y);
+  riding.forEach((v, k) => {
+    const q = order[k]; v.park = q; v.parkT = 0; v.parkMax = 18 + dist(v.x, v.y, q.x, q.y) / 110;   // a bike far behind gets longer
+    v.ai = bikerAI({ x: q.x, y: q.y, near: 7 }); v.ai.via = [{ x: q.x, y: BIKE_LOT.y0 + 8, near: 12 }]; v.ai.vmax = 70; v.ai.waitT = k * 0.9;
+  });
+  p.mode = 'park'; p.modeT = Math.max(...riding.map(v => v.parkMax)) + 14;
+  const e = bikerRiders(p)[0]; if (e) say(e, 'bkPark', true);
+}
+function lotParkUpdate(p, dt) {
+  p.modeT -= dt;
+  for (const v of p.bikes) {
+    if (!v.park || !v.riders.length) continue;
+    v.parkT += dt;
+    const q = v.park, d = dist(v.x, v.y, q.x, q.y);
+    if (v.ai) v.ai.vmax = d < 60 ? 35 : 70;
+    if (d < 9 || (v.parkT > v.parkMax && inBikeLot(v.x, v.y, 0)) || v.parkT > v.parkMax + 12) {
+      // in: stand it, the riders get off
+      const men = v.riders.slice(); bikerOff(v, 0); v.throttle = 0; v.hb = true; v.vx = v.vy = v.vf = v.speed = 0;
+      v.biker = null; v.park = null; v.role = 'lotbike'; v.lotSlot = d < 20 ? q : null; v.keep = true; v.sleep = true;
+      if (!inBikeLot(v.x, v.y, 0)) { v.keep = false; v.role = 'loose'; } else BLOT.bikes.push(v);
+      for (const e of men) e.a = v.a;
+    }
+  }
+  if (p.bikes.some(v => v.park && v.riders.length) && p.modeT > 0) return;
+  // all in: the crew joins the gang under the shed
+  const c = p.crew, sh = lotShed();
+  for (const v of p.bikes) if (v.riders.length) { const men = v.riders.slice(); bikerOff(v, 0); v.biker = null; v.park = null; v.keep = false; v.role = 'loose'; for (const e of men) e.a = v.a; }
+  p.bikes = []; p.done = true; BLOT.ins++;
+  if (!c) return;
+  const B = BLOT.crew;
+  if (lotCrewOk(B) && B !== c) {
+    for (const e of c.members) if (!e.gone) { e.crew = B; e.slot = B.members.length; B.members.push(e); }
+    c.members = []; const i = GANG.crews.indexOf(c); if (i >= 0) GANG.crews.splice(i, 1);
+  } else { Object.assign(c, { biker: BLOT, lot: true, x: sh.x, y: sh.y, moveT: 1e9, home: null }); BLOT.crew = c; }
+  BLOT.goT = Math.max(BLOT.goT, rr(40, 70));
 }

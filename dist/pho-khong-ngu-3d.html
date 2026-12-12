@@ -670,6 +670,10 @@ const BRIDGES = [2, 5, 8, 11];
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
 const nearCause = (y, m) => CAUSE.some(c => Math.abs(y - c) < RW + m);
+// ĐẠI LỘ ĐÔNG TÂY (the user asked for a road and bridges from one end of the map to the other): road row 4
+// of the city, carried west over Sông Hồng, across Gia Lâm and through the range to the rim, and east over
+// the strait to the far side of the new district. SEA_ROWS: every row with a bridge over the two straits
+const AVE_Y = 4 * CELL, SEA_ROWS = [CAUSE[0], AVE_Y, CAUSE[1]];
 // the new east district (KHU ĐÔ THỊ MỚI, see 1c-east.js): its road grid spans x0..x1, y0..y1 and its
 // land reaches SHORE beyond; two bridges carry the CAUSE road rows across the eastern strait
 const EAST = { x0: SPAN + 2 * CELL, y0: 2 * CELL, cols: 4, rows: 10 };
@@ -1085,7 +1089,7 @@ for (const r of regions) {
   const B = 4000;
   // west: the strait between the city and the mainland, open only where the sea bridges cross
   let y = -SHORE - B;
-  for (const c of CAUSE) { addSolid(LAND.x1, y, -SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - RW, false); y = c + RW; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
   // around the mainland
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
@@ -1093,7 +1097,7 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
-  for (const c of CAUSE) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SPAN + SHORE + B, false);
   addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
   addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SPAN + SHORE + B, false);
@@ -1150,7 +1154,10 @@ for (const n of nodes) {
 for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
   for (const [x, y] of [[s, -108], [s, SPAN + 108], [-108, s], [SPAN + 108, s]]) {
     if (solidAt(x, y) || (x < 0 && nearCause(y, 30))) continue;
-    palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm');
+    const pr = sr(16, 21), prot = srand() * TAU;
+    // (the avenue's bridgeheads came later: the draws above still happen so the city stays the same)
+    if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
+    palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
 /* sidewalk loop helpers */
@@ -1765,7 +1772,7 @@ function flipLift(v) {
 }
 function ejectDriver(v, panic) {
   if (v.driver !== 'ai') return;
-  // a Quái Xế bike: its own riders jump off (and are angry: 6n-bikers.js), nobody new appears
+  // a Trẻ Trâu bike: its own riders jump off (and are angry: 6n-bikers.js), nobody new appears
   if (v.biker) { const c = v.biker.crew; bikerOff(v, 0.2); if (c && P.active && dist(v.x, v.y, P.x, P.y) < 400) gangProvoke(c); return null; }
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 9;
   let x = v.x + sa * side, y = v.y - ca * side;
@@ -2118,10 +2125,16 @@ const lpick = arr => arr[Math.floor(lrand() * arr.length)];
 const LROADS = [];
 function lroad(x0, y0, x1, y1, w, kind) { LROADS.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), w, kind, h: y0 === y1 }); }
 const LX_NS = -3600, LX_VIL = -2100, LX_E = -1300, LY_N = -500, LY_S = 6200, LY_PASS = 3300;
+// (the user asked for wider roads and more of them in Gia Lâm: LX_TQ and LY_MID are new, the country roads
+// were 32 wide dirt and are now 40 and surfaced)
+const LX_TQ = -2367, LY_MID = 400, AVE_X0 = -6150;
 for (const c of CAUSE) lroad(-RW, c, LX_NS, c, RW, 'hw');           // sea bridges, straight on across the plain
+lroad(-RW, AVE_Y, AVE_X0, AVE_Y, RW, 'hw');                         // ĐẠI LỘ ĐÔNG TÂY: over Sông Hồng, across Gia Lâm, through the range
 lroad(LX_NS, LY_N, LX_NS, LY_S, RW, 'hw');                          // north-south highway at the foot of the range
-lroad(LX_NS, LY_N, LX_E, LY_N, 32, 'road');
-lroad(LX_E, LY_N, LX_E, CAUSE[0], 32, 'road');
+lroad(LX_NS, LY_N, LX_E, LY_N, 40, 'town');
+lroad(LX_E, LY_N, LX_E, AVE_Y, 40, 'town');
+lroad(LX_TQ, LY_N, LX_TQ, CAUSE[0], 40, 'town');                    // north on from Trâu Quỳ's road to the hills road
+lroad(LX_NS, LY_MID, LX_E, LY_MID, 40, 'town');                     // across the northern fields
 // (the made-up village road at LX_VIL and the southern loop are gone: Trâu Quỳ and Bát Tràng stand there now)
 lroad(LX_NS, LY_PASS, -5880, LY_PASS, 36, 'pass');                  // the mountain pass
 
@@ -2172,6 +2185,18 @@ function townMask(x, y) {
   return k;
 }
 const LOOKOUT = { x0: -6080, y0: LY_PASS - 110, x1: -5860, y1: LY_PASS + 110 };
+// the square at the western end of the avenue, up in the range
+const AVE_END = { x0: AVE_X0 - 70, y0: AVE_Y - 120, x1: AVE_X0 + 170, y1: AVE_Y + 120 };
+// BÃI XE TRẺ TRÂU: the motorbike yard of the Trẻ Trâu gang, just off the avenue (6n-bikers.js); its gate is on
+// the avenue side (y0), the bikes stand in rows (BIKE_LOT.slots), the gang hangs out under the shed
+const BIKE_LOT = { x0: -2990, y0: AVE_Y + RW + 14, x1: -2780, y1: AVE_Y + RW + 189 };
+BIKE_LOT.cx = (BIKE_LOT.x0 + BIKE_LOT.x1) / 2; BIKE_LOT.cy = (BIKE_LOT.y0 + BIKE_LOT.y1) / 2;
+BIKE_LOT.gate = { x: BIKE_LOT.cx, y: BIKE_LOT.y0 };
+BIKE_LOT.slots = [];
+for (let r = 0; r < 2; r++) for (let k = 0; k < 8; k++) BIKE_LOT.slots.push({ x: BIKE_LOT.x0 + 22 + k * 24, y: BIKE_LOT.y0 + 58 + r * 54, a: -Math.PI / 2 });
+BIKE_LOT.shed = { x0: BIKE_LOT.x0 + 8, y0: BIKE_LOT.y1 - 44, x1: BIKE_LOT.x0 + 120, y1: BIKE_LOT.y1 - 6 };
+addSolid(BIKE_LOT.x0, BIKE_LOT.y1 - 3, BIKE_LOT.x1, BIKE_LOT.y1); addSolid(BIKE_LOT.x0, BIKE_LOT.y0 + 30, BIKE_LOT.x0 + 3, BIKE_LOT.y1); addSolid(BIKE_LOT.x1 - 3, BIKE_LOT.y0 + 30, BIKE_LOT.x1, BIKE_LOT.y1);
+const inBikeLot = (x, y, m) => { m = m || 0; return x > BIKE_LOT.x0 - m && x < BIKE_LOT.x1 + m && y > BIKE_LOT.y0 - m && y < BIKE_LOT.y1 + m; };
 // distance from a point to the nearest road edge (negative inside a road)
 function roadDist(x, y) {
   let d = 1e9;
@@ -2180,7 +2205,7 @@ function roadDist(x, y) {
     const inner = Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y);
     d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -inner);
   }
-  { const L = LOOKOUT, dx = Math.max(L.x0 - x, 0, x - L.x1), dy = Math.max(L.y0 - y, 0, y - L.y1); d = Math.min(d, Math.hypot(dx, dy)); }
+  for (const L of [LOOKOUT, AVE_END, BIKE_LOT]) { const dx = Math.max(L.x0 - x, 0, x - L.x1), dy = Math.max(L.y0 - y, 0, y - L.y1); d = Math.min(d, Math.hypot(dx, dy)); }
   if (townIn(x, y, 260)) for (const sg of townSegs(x, y, 220)) d = Math.min(d, distToSeg(x, y, sg.ax, sg.ay, sg.bx, sg.by) - sg.w);
   return d;
 }
@@ -2369,6 +2394,8 @@ function terrainHills(x, y) {
   let west = sstep(-3760, -4350, x);
   // the pass: a valley through the range, closed again behind the lookout
   if (west > 0) west *= Math.max(sstep(130, 380, Math.abs(y - LY_PASS)), sstep(-6090, -6200, x));
+  // and the avenue: a wide cutting through the range to its square at the rim
+  if (west > 0) west *= Math.max(sstep(150, 420, Math.abs(y - AVE_Y)), sstep(AVE_X0 - 80, AVE_X0 - 150, x));
   // the zombie nest: a bowl and the gorge leading to it, steep rock all round
   if (west > 0) west *= sstep(0, 150, nestDist(x, y));
   const m = Math.max(west, sstep(-780, -1260, y), sstep(6480, 6960, y));
@@ -2440,6 +2467,12 @@ function village(x0, y0, x1, y1, n) {
   }
 }
 village(-2900, CAUSE[0] - 380, -2300, CAUSE[0] + 380, 8);
+// more people in Gia Lâm (the user asked): villages along the new roads
+village(-3400, LY_MID - 330, -2500, LY_MID + 330, 14);
+village(-2250, LY_MID - 330, -1450, LY_MID + 330, 14);
+village(-3400, LY_N + 60, -1450, LY_N + 360, 12);
+village(-2250, CAUSE[0] + 60, -1450, AVE_Y + 230, 10);
+village(-3400, AVE_Y + 60, -2500, 1990, 8);
 // the towns' buildings: turned boxes, each with its side facing the nearest street (b.front: 0 +u, 1 -u, 2 +v, 3 -v)
 for (const T of TOWNS) {
   const B = T.bld;
@@ -2526,9 +2559,16 @@ for (const r of LROADS) {
   }
 }
 // lamps over the sea bridges and through the villages; the pass is dark
-for (const c of CAUSE) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 150, k++) {
+for (const c of SEA_ROWS) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 150, k++) {
   const side = k % 2 ? 1 : -1, y = c + side * (RW - 5);
   lamps.push({ x, y, a: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); lights.push({ x, y: c, r: 140 });
+}
+// lamps all along the avenue across Gia Lâm and up the cutting (not at the crossings, not over the river)
+for (let x = LAND.x1 - 160, k = 0; x > AVE_X0 + 60; x -= 170, k++) {
+  const side = k % 2 ? 1 : -1, y = AVE_Y + side * (RW + 5);
+  if (LROADS.some(q => !q.h && Math.abs(x - q.x0) < q.w + 30 && AVE_Y > q.y0 - 5 && AVE_Y < q.y1 + 5)) continue;
+  if (solidAt(x, y) || circAt(x, y, 6) || terrainAt(x, y) < -3 || inBikeLot(x, y, 20)) continue;
+  lamps.push({ x, y, a: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); lights.push({ x, y: AVE_Y + side * 10, r: 150 });
 }
 // street lamps along the towns' main streets
 for (const r of TROADS) {
@@ -2588,6 +2628,8 @@ const LAND_LABELS = [
   { x: -1150, y: 2650, t: 'GIA LÂM' }, { x: GL_RIVER_LABEL.x, y: GL_RIVER_LABEL.y, t: 'SÔNG ĐUỐNG', water: true }, { x: -400, y: 3050, t: 'SÔNG HỒNG', water: true }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
   { x: -2600, y: 1150, t: 'LÀNG QUÊ' },
   { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU SÔNG HỒNG', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU SÔNG HỒNG', water: true },
+  { x: -400, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ', water: true }, { x: -2900, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: -5000, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true },
+  { x: (AVE_END.x0 + AVE_END.x1) / 2, y: AVE_END.y0 - 50, t: 'ĐẦU ĐẠI LỘ' }, { x: BIKE_LOT.cx, y: BIKE_LOT.y1 + 40, t: 'BÃI XE TRẺ TRÂU' },
 ];
 // the towns: their names, then (zoomed in) landmarks and street names, from the real map
 for (const T of TOWNS) {
@@ -2615,25 +2657,38 @@ const LNODES = [], LEDGES = [];
   // the dirt roads to the disputed ground (ARENA) branch off the bridge roads at J; no ordinary traffic goes down them
   const J = [add(ARENA.roadN.x, CAUSE[0]), add(ARENA.roadS.x, CAUSE[1])];
   link(row[0].city, J[0], true); link(J[0], row[0].E, true); link(row[1].city, row[1].E, true);
+  // the avenue: from the city's row 4 over the river, its crossing with the arena's dirt road (AJ) first
+  const AV = { city: nearestNode(0, AVE_Y), J: add(ARENA.roadN.x, AVE_Y), E: add(LX_E, AVE_Y), H: add(LX_NS, AVE_Y), W: add(AVE_X0, AVE_Y), L: add(BIKE_LOT.cx, AVE_Y) };   // L: in front of the Trẻ Trâu bike lot
+  link(AV.city, AV.J, true);
   ARENA.nodes = [add(ARENA.roadN.x, ARENA.gates[0].out.y), add(ARENA.roadS.x, ARENA.gates[1].out.y)];
   for (const id of ARENA.nodes) nodes[id].noTraffic = true;
-  link(J[0], ARENA.nodes[0]); link(J[1], ARENA.nodes[1]);
-  for (const e of edges.slice(-2)) e.noTraffic = true;
-  link(HN, EN); link(EN, row[0].E);
+  link(J[0], AV.J); link(AV.J, ARENA.nodes[0]); link(J[1], ARENA.nodes[1]);
+  for (const e of edges.slice(-3)) e.noTraffic = true;
+  // the new northern roads: LY_MID across the fields, LX_TQ up from the bridge road to the hills road
+  const NM = { H: add(LX_NS, LY_MID), T: add(LX_TQ, LY_MID), E: add(LX_E, LY_MID) }, TN = add(LX_TQ, LY_N);
+  link(HN, TN); link(TN, EN); link(NM.H, NM.T); link(NM.T, NM.E);
+  link(EN, NM.E); link(NM.E, row[0].E); link(row[0].E, AV.E);
   // where the towns' connector roads meet the bridge roads and the highway: a node on that road
   const onRow = [[], []], onHw = [];
   const at = (x, y) => { const n = LNODES.find(q => Math.abs(q.x - x) < 1 && Math.abs(q.y - y) < 1); return n ? n.id : add(x, y); };
+  const onAve = [];
   for (const T of TOWNS) for (const c of T.conn) {
     const ax = c.x0, ay = c.y0, k = CAUSE.indexOf(ay), k1 = CAUSE.indexOf(c.y1);
     if (c.side === 'W') { c.anchor = at(ax, ay); onHw.push(c.anchor); }
-    else if (c.side === 'N') { c.anchor = at(ax, ay); onRow[k].push(c.anchor); }
+    else if (c.side === 'N') {
+      c.anchor = at(ax, ay); onRow[k].push(c.anchor);
+      // a connector that crosses the avenue: a crossing there (c.mid), the connector runs through it
+      if (c.x0 === c.x1 && ay < AVE_Y && c.y1 > AVE_Y) { c.mid = at(ax, AVE_Y); onAve.push(c.mid); }
+      if (ax === LX_TQ && ay === CAUSE[0]) link(NM.T, c.anchor);   // LX_TQ runs on north
+    }
     else { c.anchor = at(c.x1, c.y1); onRow[k1].push(c.anchor); }
   }
   // the bridge roads east to west, the highway north to south, through every node on them
   const chain = (ids, key) => { const u = [...new Set(ids)].sort((a, b) => key(nodes[a]) - key(nodes[b])); for (let i = 0; i + 1 < u.length; i++) link(u[i], u[i + 1]); };
   chain([row[0].E, ...onRow[0], row[0].H], n => -n.x);
   chain([row[1].E, J[1], ...onRow[1], row[1].H], n => -n.x);
-  chain([HN, row[0].H, HP, row[1].H, HS, ...onHw], n => n.y);
+  chain([HN, NM.H, row[0].H, AV.H, HP, row[1].H, HS, ...onHw], n => n.y);
+  chain([AV.J, AV.E, ...onAve, AV.H, AV.L, AV.W], n => -n.x);
   // the towns' own streets: nodes off the grid, diagonal edges (town: true, w = half width of the road);
   // n.box is how far a car stops short of a junction (0 where the street just bends)
   for (const T of TOWNS) {
@@ -2643,7 +2698,7 @@ const LNODES = [], LEDGES = [];
       for (const id of [ids[a], ids[b]]) nodes[id].tw = Math.min(nodes[id].tw || 99, w);
     }
     for (const id of ids) { const n = nodes[id]; n.box = n.nb.length > 2 ? Math.max(...n.nb.map(k => { const e = edges.find(q => (q.a === id && q.b === k) || (q.b === id && q.a === k)); return e && e.w ? e.w : RW; })) + 6 : 0; }
-    for (const c of T.conn) { link(c.anchor, ids[c.n]); c.node = ids[c.n]; }
+    for (const c of T.conn) { if (c.mid !== undefined) { link(c.anchor, c.mid); link(c.mid, ids[c.n]); } else link(c.anchor, ids[c.n]); c.node = ids[c.n]; }
     T.nodeIds = ids;
   }
   LAND_GRAPH = true;
@@ -2775,7 +2830,7 @@ withRng(6607, () => {
   for (let b = 0; b <= Rw; b++) for (let a = 0; a < C; a++) if (!same(a, b - 1, a, b)) link(nodes[nid[a + b * NX]], nodes[nid[a + 1 + b * NX]]);
   for (let b = 0; b < Rw; b++) for (let a = 0; a <= C; a++) if (!same(a - 1, b, a, b)) link(nodes[nid[a + b * NX]], nodes[nid[a + (b + 1) * NX]]);
   // the two bridges from the city's east edge
-  for (const c of CAUSE) {
+  for (const c of SEA_ROWS) {
     const city = nodes[nearestNode(SPAN, c)], e = nodes[nid[(c - EAST.y0) / CELL * NX]];
     link(city, e, { bridge: true, deck: true });
     EBRIDGES.push({ y: c, x0: SPAN + SHORE, x1: EAST.x0 - SHORE });
@@ -2852,7 +2907,7 @@ withRng(6607, () => {
   for (let s = 60; s < 2 * (EBOUND.x1 - EBOUND.x0 + EBOUND.y1 - EBOUND.y0); s += 124) {
     loopPos({ x0: EBOUND.x0 + 42, y0: EBOUND.y0 + 42, x1: EBOUND.x1 - 42, y1: EBOUND.y1 - 42 }, s, _lp);
     const x = _lp.x, y = _lp.y;
-    if (solidAt(x, y) || (x < EAST.x0 && nearCause(y, 30))) continue;
+    if (solidAt(x, y) || (x < EAST.x0 && (nearCause(y, 30) || Math.abs(y - AVE_Y) < RW + 30))) continue;
     palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm');
   }
 });
@@ -2996,7 +3051,7 @@ function walkerVel(o) {
     o._wx = o.x; o._wy = o.y; o._wt = G.t;
   }
 }
-// two bikes of one Quái Xế pack riding side by side (staggered, not in each other's line) do not hold each other up
+// two bikes of one Trẻ Trâu pack riding side by side (staggered, not in each other's line) do not hold each other up
 const packMate = (v, o) => !!v.biker && o.biker === v.biker && o.speed > 35 && Math.cos(o.a - v.a) > 0.6 && Math.abs(-(o.x - v.x) * Math.sin(v.a) + (o.y - v.y) * Math.cos(v.a)) > 10;
 function obstacleAhead(v, range) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
@@ -4239,7 +4294,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.45 : 1));
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1));   // Gia Lâm busier than it was (the user asked: 0.45 before)
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -4248,7 +4303,7 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.4 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -5746,7 +5801,7 @@ function buildCity() {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
-    if (x1 - x0 < 10) for (const c of CAUSE) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -5810,14 +5865,30 @@ function buildEast(gl0) {
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
   gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
-  let z = B.y0; for (const c of CAUSE) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
   for (const b of EBRIDGES) {
     const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
+    if (c === AVE_Y) avePylons(g.solid, b.x0, b.x1, c);
     g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
     g.ground.flat(x0, c - RW + 6, x1, c + RW - 6, 0.16, cc('asphalt'));
     for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
     for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
     for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+  }
+}
+
+// the avenue's bridges (ĐẠI LỘ ĐÔNG TÂY) are cable-stayed: two pylons, each an H of two towers either side
+// of the deck with a crossbeam, and fans of stay cables (thin ribbons) down to the deck both ways
+function avePylons(g, x0, x1, c) {
+  const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = RW + 6;
+  for (const px of [x0 + L * 0.3, x0 + L * 0.7]) {
+    for (const s of [-1, 1]) g.box(px - 5, -16, c + s * half - 4, px + 5, top, c + s * half + 4, tower);
+    for (const y of [top - 14, 46]) g.box(px - 4, y, c - half, px + 4, y + 8, c + half, tower);
+    for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 5; k++) {
+      const ax = px, ay = top - 8 - k * 9, az = c + s * half, bx = px + dir * k * L * 0.05, by = 6, bz = c + s * (RW - 4);
+      g.quad([ax, ay + 0.7, az], [bx, by + 0.7, bz], [bx, by - 0.7, bz], [ax, ay - 0.7, az], [0, 0, s], cab);
+      g.quad([ax, ay - 0.7, az], [bx, by - 0.7, bz], [bx, by + 0.7, bz], [ax, ay + 0.7, az], [0, 0, -s], cab);
+    }
   }
 }
 
@@ -6357,12 +6428,32 @@ function buildLandRoads() {
     for (let d = B.a + 30; d < B.b - 20; d += 60) box(g.solid, d - 5, d + 5, -w + 8, w - 8, -24, -4, rgb01('#8a867c'));
   }
   // sea bridges: decks, railings and pillars over the strait
-  for (const c of CAUSE) {
+  for (const c of SEA_ROWS) {
     const x0 = LAND.x1 - 10, x1 = -SHORE, g = chunkAt((x0 + x1) / 2, c).g;
     g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
     for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
     for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+    if (c === AVE_Y) avePylons(g.solid, x0 + 10, x1, c);
   }
+  // the square at the western end of the avenue: paving, a stone marker with lamps round it
+  { const A = AVE_END, g = chunkAt((A.x0 + A.x1) / 2, AVE_Y).g, stone = rgb01('#bdb6a6'), mx = A.x0 + 60;
+    g.ground.flat(A.x0, A.y0, A.x1, A.y1, 0.18, rgb01('#a59f8f'));
+    g.solid.box(mx - 16, 0, AVE_Y - 16, mx + 16, 6, AVE_Y + 16, stone);
+    g.solid.box(mx - 8, 6, AVE_Y - 8, mx + 8, 70, AVE_Y + 8, rgb01('#d8d2c2'));
+    g.solid.box(mx - 10, 70, AVE_Y - 10, mx + 10, 76, AVE_Y + 10, rgb01('#c9a54a')); }
+  // BÃI XE TRẺ TRÂU: a gravel yard off the avenue, low wall round three sides, a tin-roofed shed, a gaudy sign
+  { const B = BIKE_LOT, g = chunkAt(B.cx, B.cy).g, wall = rgb01('#b9b2a2'), pink = rgb01('#e04fb0'), lime = rgb01('#9be03a');
+    g.ground.flat(B.x0, B.y0, B.x1, B.y1, 0.16, rgb01('#6f6a62'));
+    for (const q of B.slots) g.ground.flat(q.x - 9, q.y - 14, q.x - 8, q.y + 14, 0.2, cc('line'));
+    g.solid.box(B.x0, 0, B.y1 - 3, B.x1, 9, B.y1, wall);
+    g.solid.box(B.x0, 0, B.y0 + 30, B.x0 + 3, 9, B.y1, wall); g.solid.box(B.x1 - 3, 0, B.y0 + 30, B.x1, 9, B.y1, wall);
+    const S = B.shed;
+    for (const x of [S.x0 + 2, S.x1 - 2]) for (const z of [S.y0 + 2, S.y1 - 2]) g.solid.box(x - 1.5, 0, z - 1.5, x + 1.5, 26, z + 1.5, rgb01('#5a5650'));
+    g.solid.box(S.x0 - 4, 26, S.y0 - 4, S.x1 + 4, 28, S.y1 + 4, rgb01('#3d6fa3'));
+    // the sign at the gate: two posts, a board striped in the gang's colours
+    for (const x of [B.x0 + 6, B.x0 + 64]) g.solid.box(x - 1.5, 0, B.y0 + 2, x + 1.5, 34, B.y0 + 5, rgb01('#444'));
+    g.solid.box(B.x0 + 4, 24, B.y0 + 1, B.x0 + 66, 34, B.y0 + 6, pink);
+    g.solid.box(B.x0 + 8, 27, B.y0 + 0.4, B.x0 + 62, 31, B.y0 + 6.6, lime); }
 }
 
 /* ---------- the real towns (Trâu Quỳ, Bát Tràng; data 1a-towns.js, decoded in 1b-land.js) ---------- */
@@ -8020,7 +8111,7 @@ function drawWorldDynamic() {
       const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
-        // a Quái Xế rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
+        // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
         person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y, roll, lean: MR.lean ? [MR.lean, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
       }
@@ -9269,6 +9360,12 @@ function drawLandMap(m) {
   m.lineCap = 'square';
   for (const r of LROADS) { m.strokeStyle = r.kind === 'hw' ? '#8d93a3' : '#7d7f86'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
   m.fillStyle = '#9a9483'; m.fillRect(LOOKOUT.x0, LOOKOUT.y0, LOOKOUT.x1 - LOOKOUT.x0, LOOKOUT.y1 - LOOKOUT.y0);
+  m.fillRect(AVE_END.x0, AVE_END.y0, AVE_END.x1 - AVE_END.x0, AVE_END.y1 - AVE_END.y0);
+  // the avenue, end to end: a gold line down its middle
+  m.strokeStyle = 'rgba(232,190,90,0.85)'; m.lineWidth = 16; m.beginPath(); m.moveTo(AVE_X0, AVE_Y); m.lineTo(EAST.x1, AVE_Y); m.stroke();
+  // the Trẻ Trâu motorbike yard
+  m.fillStyle = '#6f6a62'; m.fillRect(BIKE_LOT.x0, BIKE_LOT.y0, BIKE_LOT.x1 - BIKE_LOT.x0, BIKE_LOT.y1 - BIKE_LOT.y0);
+  m.fillStyle = '#e04fb0'; for (const q of BIKE_LOT.slots) m.fillRect(q.x - 4, q.y - 9, 8, 18);
   // the army base: yard, walls, buildings, helipad
   const B = BASE;
   m.fillStyle = '#7d7c73'; m.fillRect(B.x0, B.y0, B.x1 - B.x0, B.y1 - B.y0);
@@ -9372,7 +9469,7 @@ for (const r of regions) {
   if (r.label || n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: r.label || n });
 }
 MAP_LABELS.push(...LAND_LABELS);
-MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
+MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -9406,7 +9503,7 @@ function drawBigMap() {
     if (l.minZ && MAPV.z < l.minZ) continue;
     if (l.street) { c.save(); c.translate(X(l.x), Y(l.y)); c.rotate(l.a || 0); c.font = (7.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,240,200,0.75)'; c.fillText(l.t, 0, 0); c.restore(); continue; }
     if (l.poi || l.town) { c.font = ((l.town ? 11 : 8) * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = l.town ? 'rgba(255,226,150,0.85)' : 'rgba(200,255,200,0.7)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
-    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
+    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : l.ave ? 'rgba(255,214,120,0.8)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
   }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
@@ -11218,7 +11315,7 @@ function mateDriveBy(m, dt) {
 
 /* ---------- getting hurt ---------- */
 function hurtAlly(e, dmg, dx, dy) {
-  if (e.state === 'down' || (e.inCar && !e.inCar.biker)) return;   // a Quái Xế rider can be hit on the bike
+  if (e.state === 'down' || (e.inCar && !e.inCar.biker)) return;   // a Trẻ Trâu rider can be hit on the bike
   if (!e.inCar && coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
   if (!MELEE_NOW && !e.inCar && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
@@ -11774,6 +11871,8 @@ function gangFrisk() {
 }
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
 function gangMove(e, dt) {
+  // a Trẻ Trâu off to the lot's bikes (6n-bikers.js: lotMountStart)
+  if (e.state === 'hang' && e.lotBike) { navigate(e, e.lotBike.x, e.lotBike.y, e.spd * 0.85, dt); return; }
   if (e.state === 'hang') {
     const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
     let hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
@@ -14887,10 +14986,11 @@ function passOut() {
   PASS.stop = 'out'; toast('Bảo đàn em dừng xe cho anh xuống', 2);
 }
 /* =====================================================================
-   Băng Quái Xế: a big gang that rides motorbikes only (the user asked).
-   Packs of 3–5 tuned bikes in loud colours roam the whole map (city, east
-   side, Gia Lâm and its towns) in a staggered column, pipes popping all the
-   time. Riders wear flashy clothes (neon shirts, dyed hair), some carry a
+   Băng Trẻ Trâu: a big gang that rides motorbikes only (the user asked).
+   Packs of 3–5 tuned bikes in loud colours roam the whole map in a staggered
+   column, pipes popping all the time. Gia Lâm is their home turf: more packs
+   there, and they keep to its roads; their bike lot (BIKE_LOT, on the avenue)
+   is where a pack walks to its bikes and rides out, and comes back to park. Riders wear flashy clothes (neon shirts, dyed hair), some carry a
    pillion with a dao phóng lợn; they throw beer bottles. They harass:
    circle the player (or ride beside the player's car) shouting and smashing
    bottles nearby, scare people on the pavement. Hit one and the whole pack
@@ -14908,23 +15008,29 @@ const BIKER_HAIR = ['#ffd400', '#ff3b3b', '#2f8cff', '#f4f1ea', '#ff7ac8', '#1a1
 const BIKER_MODELS = ['moto_ex', 'moto_rr', 'moto_r15', 'moto_sh2', 'moto_ex', 'moto_rr'];
 function bikerLook() { return { shirt: pick(BIKER_COLS), pants: pick(BIKER_PANTS), skin: pick(SKINS), hair: pick(BIKER_HAIR), hat: false }; }
 const BIKER_DEF = {
-  name: 'Quái Xế', idx: 'qx', biker: true, look: bikerLook, shirt: '#ff2d95', pants: '#16161a', cap: '#39ff14', tag: '#ff4fd8', style: 'melee',
+  name: 'Trẻ Trâu', idx: 'tt', biker: true, look: bikerLook, shirt: '#ff2d95', pants: '#16161a', cap: '#39ff14', tag: '#ff4fd8', style: 'melee',
   hp: 85, spd: 140, sizes: [4, 6], yieldK: 0.35, weap: ['pigknife', 'pigknife', 'bottle', 'bottle', 'machete'], cars: ['moto'],
-  say: { gangYou: ['Quái Xế không tha ai!', 'Phóng lợn nó!', 'Ăn chai bia này!', 'Anh em, xử nó!'], gangWar: ['Quái Xế đây!'], gangRun: ['Lên xe! Té thôi!', 'Rút! Rút!'] },
+  say: { gangYou: ['Trẻ Trâu không tha ai!', 'Phóng lợn nó!', 'Ăn chai bia này!', 'Anh em, xử nó!'], gangWar: ['Trẻ Trâu đây!'], gangRun: ['Lên xe! Té thôi!', 'Rút! Rút!'] },
 };
-for (const key in BIKER_DEF.say) SAY[key + '_qx'] = BIKER_DEF.say[key];
+for (const key in BIKER_DEF.say) SAY[key + '_tt'] = BIKER_DEF.say[key];
 Object.assign(SAY, {
-  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Quái Xế đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!'],
+  bkHarass: ['Ê! Nhìn gì đấy?', 'Đua không anh zai?', 'Né ra cho anh em đi!', 'Pô kêu có hay không?', 'Trẻ Trâu đây!', 'Tránh đường!', 'Hú hú hú!', 'Có giỏi thì đuổi theo!'],
   bkPed: ['Tránh ra!', 'Hú hú!', 'Né ra!', 'Đi bộ chậm thế!'],
   bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
   bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
   bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
+  bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
+  bkStole: ['Thằng kia lấy xe tao!', 'Trả xe đây!'],
 });
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
 const BIKERS = { packs: [], spawnT: 10, max: 2, on: true, n: 0, chases: 0 };
 const BIKER_GAP = 30;   // metres... units between bikes in the column
 const bikerAI = T => ({ kind: 'goto', T, via: [], aggr: 1, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 });
-const bikerWant = () => ZG.on || HORDE.on || BRAWL.on ? 0 : BIKERS.max;
+// Gia Lâm is the gang's home turf: one pack more when the camera is out there
+const bikerWant = () => ZG.on || HORDE.on || BRAWL.on ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
+let LAND_NODES_BK = null;   // the mainland junctions (filled on first use)
+const landNodesBk = () => LAND_NODES_BK || (LAND_NODES_BK = nodes.filter(n => n.x < -SHORE && n.nb.length));
 
 // a spot on a road lane (city, east side or the mainland and its towns) with room for the column behind it
 function bikerSpot(cx, cy, r0, r1, allowView) {
@@ -14933,6 +15039,8 @@ function bikerSpot(cx, cy, r0, r1, allowView) {
     if (e.noTraffic || e.bridge) continue;
     const fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a], L = dist(A.x, A.y, B.x, B.y);
     if (L < 220) continue;
+    // round the camera out in Gia Lâm: on its roads (their turf), not across the river
+    if (cx < -SHORE && tries < 60 && (A.x > -SHORE || B.x > -SHORE)) continue;
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
@@ -14946,9 +15054,21 @@ function bikerSpot(cx, cy, r0, r1, allowView) {
 // somewhere new to ride to: a road junction 900–2600 away (away from a point: the farthest of a few that way)
 function bikerDest(p, from) {
   const L = p.bikes[0]; if (!L) return;
+  p.lotBack = false;
+  // now and then a pack near its lot rides home to park (lotParkStart once there)
+  if (!from && p.crew && BLOT.on && p.mode === 'cruise' && Math.random() < BLOT.backK) {
+    const d = dist(L.x, L.y, BIKE_LOT.cx, BIKE_LOT.cy), n = p.bikes.filter(v => v.riders.length).length;
+    if (d > 300 && d < 2600 && n && lotFree().length >= n) {
+      p.lotBack = true; p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+      if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+      return;
+    }
+  }
+  // in Gia Lâm they mostly stay in Gia Lâm
+  const pool = L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes;
   let best = null, bs = -1e9;
   for (let k = 0; k < (from ? 50 : 30); k++) {
-    const n = nodes[Math.floor(Math.random() * nodes.length)]; if (!n.nb.length) continue;
+    const n = pool[Math.floor(Math.random() * pool.length)]; if (!n.nb.length) continue;
     const d = dist(n.x, n.y, L.x, L.y); if (d < (from ? 700 : 900) || d > 2600) continue;
     if (dist(n.x, n.y, BASE.cx, BASE.cy) < 1000 || inArena(n.x, n.y, 300) || (typeof NEST !== 'undefined' && dist(n.x, n.y, NEST.x, NEST.y) < 1200)) continue;
     const s = from ? dist(n.x, n.y, from.x, from.y) - d * 0.3 : Math.random();
@@ -15023,7 +15143,7 @@ function bikerGo(p) {
   const live = p.bikes.filter(v => v.riders.length && !v.dead);
   p.bikes = live.concat(p.bikes.filter(v => !live.includes(v)));
   const L = live[0]; if (!L) return;
-  for (const v of live) { v.driver = 'ai'; v.hb = false; v.sleep = false; v.role = 'biker'; }
+  for (const v of live) { v.driver = 'ai'; v.hb = false; v.sleep = false; v.role = 'biker'; v.park = null; }
   L.ai = bikerAI(p.dest); L.ai.pack = null;
   live.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = L; } });
   bikerDest(p);
@@ -15113,7 +15233,7 @@ function packUpdate(p, dt) {
   }
   // the column: each bike rides in the leader's tracks (its trail of points), its place k gaps back,
   // staggered left and right (less in narrow streets); so the others take the corners the leader took
-  if (L && p.mode !== 'fight') {
+  if (L && p.mode !== 'fight' && p.mode !== 'park') {
     const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
     if (p.trailL !== L) { tr.length = 0; p.trailL = L; }
     if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a }); if (tr.length > 160) tr.shift(); }
@@ -15152,6 +15272,18 @@ function packUpdate(p, dt) {
     let lag = 0; for (const v of riding) { const d = dist(v.x, v.y, L.x, L.y); if (v !== L && d < 600) lag = Math.max(lag, d - riding.indexOf(v) * BIKER_GAP); }
     p.wait = clamp(1 - (lag - 60) / 420, 0.55, 1);
   }
+  // the column tied in a knot (the leader stopped with the others round it, e.g. turning back at a dead end):
+  // the bike nearest where they are going leads now, the others wait a moment and fall in behind it
+  if (L && L.ai && (p.mode === 'cruise' || p.mode === 'flee')) {
+    p.stuckT = Math.abs(L.vf) < 20 ? (p.stuckT || 0) + dt : 0;
+    if (p.stuckT > 4) {
+      p.stuckT = 0; G.bikerUnstuck = (G.bikerUnstuck || 0) + 1;
+      const live = riding.slice().sort((a, b) => dist(a.x, a.y, p.dest.x, p.dest.y) - dist(b.x, b.y, p.dest.x, p.dest.y)), N = live[0];
+      p.bikes = live.concat(p.bikes.filter(v => !live.includes(v))); p.trail = null; p.trailL = null;
+      N.ai = bikerAI(p.dest); N.ai.pack = null;
+      live.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = N; v.ai.waitT = 0.6 + k * 0.6; } });
+    }
+  }
   // the pipes never stop
   if (POPS.on) for (const v of riding) {
     if (dist(v.x, v.y, cam.x, cam.y) > 700) continue;
@@ -15160,7 +15292,7 @@ function packUpdate(p, dt) {
   }
   const riders = bikerRiders(p);
   // the pack after the player
-  if (hostile && p.mode !== 'fight') { p.mode = 'fight'; p.modeT = 0; if (L) { L.ai.T = { x: P.x, y: P.y, near: 30 }; L.ai.cpts = null; } }
+  if (hostile && p.mode !== 'fight') { p.mode = 'fight'; p.modeT = 0; for (const v of p.bikes) v.park = null; if (L) { L.ai.T = { x: P.x, y: P.y, near: 30 }; L.ai.cpts = null; } }
   if (p.mode === 'fight') {
     if (!hostile) {
       // the fight is over: everyone back on a bike, then off again
@@ -15204,6 +15336,7 @@ function packUpdate(p, dt) {
     }
     return;
   }
+  if (p.mode === 'park') { lotParkUpdate(p, dt); return; }
   if (!L) return;
   if (p.mode === 'fight') return;
   // police near: jeer and pop the pipes, then floor it the other way
@@ -15241,6 +15374,7 @@ function packUpdate(p, dt) {
   p.harassCD -= dt;
   if (p.mode === 'cruise') {
     L.ai.vmax = L.d.max * 0.82 * p.wait;
+    if (p.lotBack && (dist(L.x, L.y, p.dest.x, p.dest.y) < 120 || L.ai.arrived)) { lotParkStart(p); return; }
     if (L.ai.arrived || dist(L.x, L.y, p.dest.x, p.dest.y) < 120) bikerDest(p);
     const dP = dist(L.x, L.y, P.x, P.y);
     if (p.harassCD <= 0 && P.active && !G.over && P.downT <= 0 && dP < 320 && !friendlyCrew(crew)) {
@@ -15291,9 +15425,11 @@ function bikersUpdate(dt) {
     BIKERS.spawnT = rr(12, 24);
     if (BIKERS.packs.length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
   }
+  lotUpdate(dt);
   for (let i = BIKERS.packs.length - 1; i >= 0; i--) {
     const p = BIKERS.packs[i], c = p.crew;
     if (c && GANG.crews.includes(c)) packUpdate(p, dt);
+    if (p.done) { BIKERS.packs.splice(i, 1); continue; }   // parked at the lot: the crew hangs out there now
     // gone: the crew is gone (everyone down or far), or every bike far off and out of sight with nobody fighting
     const crewGone = !c || !GANG.crews.includes(c);
     const farAll = p.bikes.every(v => dist(v.x, v.y, cam.x, cam.y) > 2300 && !inView(v.x, v.y, 80)) && (!c || c.members.every(e => e.inCar || e.gone || e.state === 'down' || dist(e.x, e.y, cam.x, cam.y) > 2300));
@@ -15308,6 +15444,179 @@ function clearBikers() {
   for (const p of BIKERS.packs) for (const v of p.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
   for (const v of vehicles) if (v.bkChase) { v.bkChase = null; v.siren = false; if (v.bkSave) v.ai = v.bkSave; v.bkSave = null; }
   BIKERS.packs.length = 0; BIKERS.spawnT = 10;
+  for (const v of BLOT.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
+  BLOT.bikes.length = 0; BLOT.crew = null; BLOT.mount = null; BLOT.goT = rr(15, 30);
+}
+
+/* ---------------- the Trẻ Trâu bike lot (BIKE_LOT, 1b-land.js) ----------------
+   The gang's bikes stand parked in the slots and the gang hangs out under the shed
+   when the camera is near. Every so often they set off: each one walks to a bike,
+   gets on (a pillion behind some), and the pack rides out onto the avenue (a pack
+   like any other). Packs riding near the lot sometimes come home: each bike rides
+   into a free slot, the riders get off and hang out at the shed again. */
+const BLOT = { on: true, bikes: [], crew: null, mount: null, goT: 20, fillT: 0, hangT: 0, max: 10, backK: 0.3, outs: 0, ins: 0 };
+const lotShed = () => ({ x: (BIKE_LOT.shed.x0 + BIKE_LOT.shed.x1) / 2, y: (BIKE_LOT.shed.y0 + BIKE_LOT.shed.y1) / 2 - 14 });
+// the slots with no bike (or anything else) in them
+function lotFree() {
+  return BIKE_LOT.slots.filter(q => !vehicles.some(v => !v.dead && Math.abs(v.x - q.x) < 11 && Math.abs(v.y - q.y) < 16) && !BIKERS.packs.some(p => p.bikes.some(v => v.park === q)));
+}
+function lotBike(q) {
+  const v = makeVehicle('moto', q.x, q.y, q.a, { role: 'lotbike', sleep: true, color: pick(BIKER_COLS), model: pick(BIKER_MODELS) });
+  v.tuned = true; v.keep = true; v.riders = []; v.lotSlot = q; v.bkPop = rr(0.2, 1.5);
+  BLOT.bikes.push(v);
+  return v;
+}
+function lotCrewOk(c) { return c && GANG.crews.includes(c) && gangAlive(c.members).length > 0; }
+function lotUpdate(dt) {
+  // bikes that went (wrecked, taken by the player): off the list; the gang sees who took one
+  for (let k = BLOT.bikes.length - 1; k >= 0; k--) {
+    const v = BLOT.bikes[k];
+    if (vehicles.indexOf(v) < 0 || v.dead || v.biker) { BLOT.bikes.splice(k, 1); continue; }
+    if (v.driver === 'player') {
+      BLOT.bikes.splice(k, 1); v.lotSlot = null; v.keep = false;
+      const c = BLOT.crew;
+      if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { const e = gangAlive(c.members)[0]; if (e) say(e, 'bkStole', true); gangProvoke(c); }
+    }
+  }
+  const dc = dist(cam.x, cam.y, BIKE_LOT.cx, BIKE_LOT.cy);
+  if (!BLOT.on || dc > 2400) {
+    // far off: the parked bikes go (they come back when the camera does)
+    if (dc > 2600) for (let k = BLOT.bikes.length - 1; k >= 0; k--) { const v = BLOT.bikes[k]; if (v.driver !== 'ai' && !inView(v.x, v.y, 40)) { const i = vehicles.indexOf(v); if (i >= 0) removeVehicle(i); BLOT.bikes.splice(k, 1); } }
+    if (!BLOT.on) BLOT.mount = null;
+    return;
+  }
+  // the rows fill up again (a bike at a time, where nobody is looking; all at once on arrival)
+  BLOT.fillT -= dt;
+  if (BLOT.fillT <= 0) {
+    BLOT.fillT = 2.5;
+    const free = BLOT.mount ? [] : lotFree().filter(q => !inView(q.x, q.y, 20));
+    for (const q of free) { if (BLOT.bikes.length >= BLOT.max) break; lotBike(q); }
+  }
+  // the gang under the shed
+  const sh = lotShed();
+  if (!lotCrewOk(BLOT.crew)) {
+    BLOT.crew = null;
+    if ((BLOT.hangT -= dt) <= 0 && bikerWant() > 0 && !inView(sh.x, sh.y, 60)) {
+      BLOT.hangT = 8;
+      const c = spawnCrew(sh.x, sh.y, BIKER_DEF, 4 + Math.floor(Math.random() * 3));
+      Object.assign(c, { biker: BLOT, lot: true, moveT: 1e9, home: null });
+      for (const e of c.members) { e.capCol = Math.random() < 0.5 ? pick(BIKER_COLS) : undefined; e.noCap = !e.capCol; if (Math.random() < 0.6) allyGive(e, 'bottle'); }
+      BLOT.crew = c;
+    }
+  } else { BLOT.crew.x = sh.x; BLOT.crew.y = sh.y; }
+  if (BLOT.mount) { lotMountUpdate(dt); return; }
+  // off for a ride: when there is room for another pack round the camera
+  BLOT.goT -= dt;
+  const c = BLOT.crew;
+  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && BLOT.bikes.length >= 2 && BIKERS.packs.length < bikerWant() && dc < 1800) lotMountStart(c);
+  else if (BLOT.goT <= 0) BLOT.goT = 5;
+}
+// each one picks a bike (the front row first; a back-row bike only with nothing in front of it)
+function lotMountStart(c) {
+  const men = gangAlive(c.members).filter(e => !e.inCar && e.state === 'hang');
+  if (men.length < 2) { BLOT.goT = 10; return; }
+  const parked = BLOT.bikes.filter(v => v.driver !== 'ai' && !v.riders.length && dist(v.x, v.y, BIKE_LOT.cx, BIKE_LOT.cy) < 140);
+  const front = q => q.y < BIKE_LOT.y0 + 80;
+  const ok = parked.filter(v => !v.lotSlot || front(v.lotSlot) || !parked.some(o => o !== v && Math.abs(o.x - v.x) < 12 && o.y < v.y));
+  ok.sort((a, b) => (a.y - b.y) || (Math.abs(a.x - BIKE_LOT.cx) - Math.abs(b.x - BIKE_LOT.cx)));
+  const nb = Math.min(ok.length, Math.max(2, Math.ceil(men.length * 0.7)), 5);
+  if (nb < 2) { BLOT.goT = 10; return; }
+  const bikes = ok.slice(0, nb), pairs = [];
+  men.forEach((e, k) => { if (k < nb * 2 - 1) { const v = k < nb ? bikes[k] : bikes[k - nb + 1]; pairs.push({ e, v }); e.lotBike = v; } });
+  BLOT.mount = { t: 0, bikes, pairs, crew: c };
+  BLOT.goT = rr(50, 90);
+  say(men[0], 'bkLot', true);
+}
+function lotMountUpdate(dt) {
+  const M = BLOT.mount, c = M.crew;
+  M.t += dt;
+  const quit = () => { for (const q of M.pairs) q.e.lotBike = null; for (const v of M.bikes) if (v.riders.length) { bikerOff(v, 0); v.sleep = true; } BLOT.mount = null; };
+  // a fight (or the crew gone): off the bikes again
+  if (!lotCrewOk(c) || c.hate > 0 || ZG.on || HORDE.on || BRAWL.on) { quit(); return; }
+  for (const q of M.pairs) {
+    const e = q.e, v = q.v;
+    if (e.inCar) continue;
+    if (e.gone || e.state === 'down' || vehicles.indexOf(v) < 0 || v.dead || v.driver === 'player') { e.lotBike = null; q.drop = true; continue; }
+    // the driver gets on first; a pillion waits beside the bike till then
+    const drv = M.pairs.find(o => o.v === v && !o.drop) === q;
+    if (dist(e.x, e.y, v.x, v.y) < 16 && (drv || v.riders.length)) {
+      e.lotBike = null; bikerMount(e, v);
+      if (drv) { v.sleep = false; v.driver = 'ai'; v.ai = null; v.hb = true; v.throttle = 0; v.keep = true; v.role = 'biker'; if (POPS.on) queuePops(v, 2, true, 0.1); }
+      if (Math.random() < 0.3) say(e, 'bkMount', true);
+    }
+  }
+  const live = M.pairs.filter(q => !q.drop);
+  const ready = live.length && live.every(q => q.e.inCar) || M.t > 25;
+  if (!ready) return;
+  // too long: whoever is not on yet stays behind (or gets on where nobody sees)
+  for (const q of live) if (!q.e.inCar) { q.e.lotBike = null; if (!inView(q.e.x, q.e.y, 30) && (q.v.riders.length || M.pairs.find(o => o.v === q.v) === q)) { bikerMount(q.e, q.v); q.v.driver = 'ai'; q.v.sleep = false; } }
+  const bikes = M.bikes.filter(v => v.riders.length && vehicles.indexOf(v) >= 0 && !v.dead);
+  BLOT.mount = null;
+  if (!bikes.length) { for (const v of M.bikes) v.sleep = true; return; }
+  // the walkers who stayed: a crew of their own under the shed
+  const stay = c.members.filter(e => !e.inCar && !e.gone);
+  if (stay.length) {
+    const sh = lotShed(), n = { id: ++GANG.n, def: BIKER_DEF, x: sh.x, y: sh.y, members: stay, hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: 1e9, home: null, biker: BLOT, lot: true };
+    c.members = c.members.filter(e => !stay.includes(e)); for (const e of stay) e.crew = n; GANG.crews.push(n); BLOT.crew = n;
+  } else BLOT.crew = null;
+  lotPack(bikes, c);
+}
+// the mounted bikes become a pack: the front bike leads straight out onto the avenue, the others one by one behind it
+function lotPack(bikes, c) {
+  bikes.sort((a, b) => a.y - b.y);
+  const p = { id: ++BIKERS.n, bikes, mode: 'cruise', modeT: 0, harassCD: rr(20, 40), copCD: 0, copScan: 0, sayT: rr(2, 4), throwT: rr(2, 4), dest: { x: bikes[0].x, y: AVE_Y, near: 90 }, crew: c, lot: true };
+  for (const v of bikes) { v.biker = p; v.lotSlot = null; v.driver = 'ai'; v.role = 'biker'; v.hb = false; v.sleep = false; v.keep = true; v.tuned = true; bikerLooks(v); const i = BLOT.bikes.indexOf(v); if (i >= 0) BLOT.bikes.splice(i, 1); }
+  Object.assign(c, { biker: p, lot: false, moveT: 1e9, home: null });
+  const L = bikes[0];
+  L.ai = bikerAI(p.dest); L.ai.via = [{ x: L.x, y: AVE_Y + 14, near: 18 }];
+  bikes.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = L; v.ai.waitT = k * 0.7; } });
+  BIKERS.packs.push(p);
+  bikerDest(p); L.ai.via = [{ x: L.x, y: AVE_Y + 14, near: 18 }];
+  bikerRev(p, true);
+  BLOT.outs++;
+  return p;
+}
+// home: each bike to a free slot (in from the avenue side), slowly
+function lotParkStart(p) {
+  const riding = p.bikes.filter(v => v.riders.length && v.ai && !v.dead), free = lotFree();
+  if (!riding.length || free.length < riding.length) { G.lotParkFail = [riding.length, free.length]; bikerDest(p); return; }
+  free.sort((a, b) => (a.y - b.y) || (Math.abs(a.x - p.bikes[0].x) - Math.abs(b.x - p.bikes[0].x)));
+  // the back row first (the first bikes in go deepest), so nobody has to squeeze past a parked bike
+  const order = free.slice(0, riding.length).sort((a, b) => b.y - a.y);
+  riding.forEach((v, k) => {
+    const q = order[k]; v.park = q; v.parkT = 0; v.parkMax = 18 + dist(v.x, v.y, q.x, q.y) / 110;   // a bike far behind gets longer
+    v.ai = bikerAI({ x: q.x, y: q.y, near: 7 }); v.ai.via = [{ x: q.x, y: BIKE_LOT.y0 + 8, near: 12 }]; v.ai.vmax = 70; v.ai.waitT = k * 0.9;
+  });
+  p.mode = 'park'; p.modeT = Math.max(...riding.map(v => v.parkMax)) + 14;
+  const e = bikerRiders(p)[0]; if (e) say(e, 'bkPark', true);
+}
+function lotParkUpdate(p, dt) {
+  p.modeT -= dt;
+  for (const v of p.bikes) {
+    if (!v.park || !v.riders.length) continue;
+    v.parkT += dt;
+    const q = v.park, d = dist(v.x, v.y, q.x, q.y);
+    if (v.ai) v.ai.vmax = d < 60 ? 35 : 70;
+    if (d < 9 || (v.parkT > v.parkMax && inBikeLot(v.x, v.y, 0)) || v.parkT > v.parkMax + 12) {
+      // in: stand it, the riders get off
+      const men = v.riders.slice(); bikerOff(v, 0); v.throttle = 0; v.hb = true; v.vx = v.vy = v.vf = v.speed = 0;
+      v.biker = null; v.park = null; v.role = 'lotbike'; v.lotSlot = d < 20 ? q : null; v.keep = true; v.sleep = true;
+      if (!inBikeLot(v.x, v.y, 0)) { v.keep = false; v.role = 'loose'; } else BLOT.bikes.push(v);
+      for (const e of men) e.a = v.a;
+    }
+  }
+  if (p.bikes.some(v => v.park && v.riders.length) && p.modeT > 0) return;
+  // all in: the crew joins the gang under the shed
+  const c = p.crew, sh = lotShed();
+  for (const v of p.bikes) if (v.riders.length) { const men = v.riders.slice(); bikerOff(v, 0); v.biker = null; v.park = null; v.keep = false; v.role = 'loose'; for (const e of men) e.a = v.a; }
+  p.bikes = []; p.done = true; BLOT.ins++;
+  if (!c) return;
+  const B = BLOT.crew;
+  if (lotCrewOk(B) && B !== c) {
+    for (const e of c.members) if (!e.gone) { e.crew = B; e.slot = B.members.length; B.members.push(e); }
+    c.members = []; const i = GANG.crews.indexOf(c); if (i >= 0) GANG.crews.splice(i, 1);
+  } else { Object.assign(c, { biker: BLOT, lot: true, x: sh.x, y: sh.y, moveT: 1e9, home: null }); BLOT.crew = c; }
+  BLOT.goT = Math.max(BLOT.goT, rr(40, 70));
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop
