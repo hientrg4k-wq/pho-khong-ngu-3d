@@ -85,7 +85,7 @@ function hireGangMate(idx) {
   return m;
 }
 function leaveGang() {
-  if (myGang()) repReset();   // the uy tín stays with the gang (6w-ranks.js)
+  if (myGang()) { repReset(); bizReset(); }   // the uy tín (6w-ranks.js) and the businesses (6x-biz.js) stay with the gang
   if (G.tt) { G.tt = false; escortDismiss(); if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; } return; }
   if (G.gang < 0) return;
   const old = G.gang;
@@ -198,6 +198,7 @@ function hqFoesFor(e, out) {
 function drawHQ3() {
   drawShops3();
   drawBossJob3();
+  drawBiz3();
   if (ZG.on) return;
   drawTurf3();
   const t = G.t;
@@ -211,6 +212,7 @@ function drawHQ3() {
 }
 function drawHQTags(c) {
   drawShopTags(c);
+  drawBizTags(c);
   if (ZG.on) return;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 40)) continue;
@@ -230,11 +232,12 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0 }; }
+function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData() }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
   G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
+  bizRestore(d && d.biz);   // the gang's businesses (6x-biz.js)
   G.rep = d && d.rep > 0 ? d.rep | 0 : 0; G.bossJobN = d && d.bj > 0 ? d.bj | 0 : 0;   // uy tín and the next boss's job (6v-bossjobs.js)
   if (d && d.tt) {
     G.tt = G.ttFriend = true;

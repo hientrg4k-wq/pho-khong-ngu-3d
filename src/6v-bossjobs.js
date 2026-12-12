@@ -31,8 +31,11 @@ function bossJobWhy(H) {
   return '';
 }
 // a road crossing in town between r0 and r1 from (x, y), not on the mainland
-function bossNode(x, y, r0, r1) {
-  const c = nodes.filter(n => !n.land && !n.town && n.x > 0 && n.x < SPAN && n.y > 0 && n.y < SPAN && (d => d > r0 && d < r1)(dist(n.x, n.y, x, y)));
+// (a: only ahead of a car facing a, so it sets off forward and need not turn round)
+function bossNode(x, y, r0, r1, a) {
+  const c = nodes.filter(n => !n.land && !n.town && n.x > 0 && n.x < SPAN && n.y > 0 && n.y < SPAN && (d => d > r0 && d < r1)(dist(n.x, n.y, x, y))
+    && (a === undefined || (n.x - x) * Math.cos(a) + (n.y - y) * Math.sin(a) > 0.5 * dist(n.x, n.y, x, y)));
+  if (!c.length && a !== undefined) return bossNode(x, y, r0, r1);
   return c.length ? pick(c) : null;
 }
 function bossJobStart(H) {
@@ -129,8 +132,10 @@ function bjUpUpdate(m) {
 
 /* hộ tống: the gang's car drives across town; rival cars are sent at it; keep up and keep it whole */
 function bjHoStart(m) {
-  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'sedan', false), dest = s && bossNode(s.x, s.y, 1600, 2700);
+  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'sedan', false), dest = s && bossNode(s.x, s.y, 1600, 2700, s.a);
   if (!s || !dest) return false;
+  // a parked car right at the spot would box the boss's car in: moved off
+  for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.keep && !o.mission && !(o.riders && o.riders.length) && o.driver !== 'player' && dist(o.x, o.y, s.x, s.y) < 80) removeVehicle(k); }
   const v = makeVehicle('sedan', s.x, s.y, s.a, { driver: 'ai', role: 'gangcar', mission: true, model: 'sedan_lux', color: '#15161b' });
   v.keep = true; v.vip = m.def; v.tuned = true; v.hp = v.maxHp = 520;
   v.ai = { kind: 'goto', T: { x: dest.x, y: dest.y, near: 70 }, via: [], aggr: 0.7, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0, waitT: 1e9, vmax: v.d.max * 0.5 };

@@ -94,6 +94,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **G** khi đứng cạnh người đi đường | Rủ người đó làm đồng đội (tối đa 4 người) |
 | **G** khi đứng cạnh lính ở căn cứ | Gọi lính đi cùng |
 | **G** ở trụ sở băng đảng | Gia nhập băng, hoặc vào trụ sở dùng tiện ích |
+| **G** ở cơ sở làm ăn (vòng tròn có ngôi sao, biểu tượng **$** trên bản đồ) | Mua cơ sở, thu tiền trong két, nâng cấp |
 | **G** khi không đứng cạnh ai | Ra lệnh cả đội **đứng giữ chỗ** hoặc **đi theo** |
 | **G** khi đang làm nhiệm vụ phá hang | Ra lệnh cho **tổ lính trạm gác** (bấm nhiều lần để đổi): **ĐI THEO** → **GIỮ CHỖ** → **CHIẾM CỬA HANG** |
 
@@ -412,6 +413,22 @@ Xong việc đại ca, chiếm khu địa bàn (+15), giữ được khu khi b�
 - Xuống xe rồi thì đàn em **đi theo anh** khoảng **2 phút rưỡi**, đánh băng khác đang đuổi anh và zombie. Họ chỉ bắn công an khi anh đang bị truy nã.
 - Hết giờ, anh đi xa quá hoặc rời băng thì đàn em tự về. Hai lần gọi cách nhau ít nhất **90 giây**.
 - Trong Đại chiến băng đảng, phím L vẫn là gọi tiếp viện cho băng ở bãi tranh chấp.
+
+### Cơ sở làm ăn của băng
+
+Trong thành phố có **4 cơ sở** (biểu tượng tròn có chữ **$** trên bản đồ, trên phố có vòng tròn và ngôi sao trước cửa). Đã vào băng thì đứng vào vòng bấm **G** (điện thoại: **ĐỘI**) để mua:
+
+| Cơ sở | Cần cấp | Giá | Mỗi phút làm ra (cấp 1) |
+| --- | --- | --- | --- |
+| Quán karaoke | Đàn em | 120.000₫ | 5.000₫ |
+| Xưởng độ xe | Tay chân | 200.000₫ | 8.000₫ |
+| Kho hàng | Đàn anh | 300.000₫ | 12.000₫ |
+| Tiệm cầm đồ | Cánh tay phải | 400.000₫ | 16.000₫ |
+
+- Mua rồi thì cơ sở **tự làm ra tiền** để trong **két** (nhãn trên phố ghi số tiền trong két). Két đầy (khoảng 10 phút) thì ngừng, nên nhớ quay lại **THU TIỀN**. Mua được thêm **+5 uy tín**.
+- **Nâng cấp** lên cấp 2, cấp 3: mỗi cấp làm ra thêm một phần tiền, két cũng to hơn.
+- Thỉnh thoảng **băng khác tới phá** một cơ sở: có thông báo, GPS chỉ đường, **2 phút** để tới nơi. Tới gần là có 2 nhóm băng địch. Đánh lui được thưởng tiền và **+8 uy tín**. Không kịp thì mất tiền trong két và cơ sở **đóng cửa 5 phút**.
+- Chỉ làm ra tiền khi anh đang trong băng. **Rời băng là mất hết cơ sở.**
 
 ## Lưu game
 

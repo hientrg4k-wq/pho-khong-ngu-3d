@@ -193,6 +193,7 @@ const FILE_VN = {
   '6s-fire.js': ['Khói lửa cháy nổ', 'Vụ nổ (chớp sáng, quả cầu lửa, khói theo gió, tàn lửa, mảnh vỡ cháy), xe cháy trước khi nổ, xác xe cháy tiếp rồi âm ỉ, ánh lửa chập chờn.'],
   '6v-bossjobs.js': ['Việc từ đại ca', 'Ở trụ sở băng mình nhận việc đại ca giao: chở hàng, đánh úp, hộ tống, thu bảo kê; xong được tiền và uy tín.'],
   '6w-ranks.js': ['Cấp bậc trong băng', 'Uy tín kiếm được trong băng cho cấp bậc từ Đàn em tới Phó đại ca; cấp càng cao càng nhiều quyền lợi; rời băng là mất hết.'],
+  '6x-biz.js': ['Cơ sở làm ăn của băng', 'Quán karaoke, xưởng độ xe, kho hàng, tiệm cầm đồ: mua theo cấp bậc, tự làm ra tiền vào két, nâng cấp; băng khác tới phá thì phải giữ.'],
   '6u-phone.js': ['Gọi điện cho băng', 'Đã vào băng thì bấm L: một xe đàn em của băng lái tới, đi cùng anh, đánh băng khác đang đuổi anh, hết giờ thì về.'],
   '6t-lamps.js': ['Đèn xe', 'Đèn pha chiếu sáng mặt đường và tường ban đêm (xe mình và xe NPC gần), chùm sáng trong sương mưa, đèn phanh, đèn lùi.'],
   '4-ui.js': ['Giao diện, âm thanh, vòng lặp', 'Âm thanh (tiếng máy, súng, nổ, nhạc, tiếng phố), HUD, điều khiển bàn phím/chuột/cảm ứng, toàn màn hình, các màn hình menu, màn SỰ KIỆN, vòng lặp chính và khởi động game.'],
@@ -353,6 +354,10 @@ const SEC_VN = [
   ['6t-lamps.js', 'headlights', 'Đèn xe: chọn đèn rọi cho xe mình và xe gần, vệt sáng, chùm sáng, đèn phanh, đèn lùi.'],
   ['6v-bossjobs.js', 'việc từ đại ca', 'Việc từ đại ca: 4 việc (chở hàng, đánh úp, hộ tống, thu bảo kê), nút ở trụ sở, uy tín, vẽ tiệm và xe VIP.'],
   ['6w-ranks.js', 'cấp bậc trong băng', 'Cấp bậc: bảng cấp, tính cấp theo uy tín, quyền lợi từng cấp, cộng uy tín, lên cấp, chào theo cấp.'],
+  ['6x-biz.js', 'cơ sở làm ăn', '4 cơ sở và chỗ đặt (số ngẫu nhiên riêng), mua, thu tiền, nâng cấp, lưu, mất khi rời băng.'],
+  ['6x-biz.js', 'the screen', 'Màn hình cơ sở: mở, đóng, dựng nút mua / thu tiền / nâng cấp.'],
+  ['6x-biz.js', 'each frame', 'Mỗi khung hình: tiền vào két, băng khác tới phá cơ sở, thắng thua, dòng mục tiêu.'],
+  ['6x-biz.js', 'drawing', 'Vẽ: vòng và sao trước cửa, nhãn tên và tiền trong két, biểu tượng $ trên bản đồ.'],
   ['6u-phone.js', 'gọi điện cho băng', 'Gọi điện cho băng: lý do không gọi được, gọi xe đàn em, đàn em đi theo rồi về, dòng mục tiêu, nút menu, bản đồ.'],
 ];
 

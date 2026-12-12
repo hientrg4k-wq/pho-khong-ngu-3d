@@ -145,9 +145,9 @@ button{font:inherit;color:inherit}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
 #bJump{width:56px;height:56px;right:98px;bottom:146px}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
-#shopList{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow-y:auto;margin:8px 0}
-#shopList .btn{padding:10px 14px;font-size:12px}
-#shopList .btn.poor{opacity:.55}
+#shopList,#bizList{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow-y:auto;margin:8px 0}
+#shopList .btn,#bizList .btn{padding:10px 14px;font-size:12px}
+#shopList .btn.poor,#bizList .btn.poor{opacity:.55}
 #bCover{width:50px;height:50px;right:162px;bottom:80px}
 #bCover.on{border-color:#5be38a;color:#5be38a}
 #bFire,#bWeap,#bTeam,#bJump,#bCover{display:none}
@@ -637,6 +637,16 @@ body:not(.zmode) #bBar{display:none}
     <p id="shopInfo"></p>
     <div id="shopList"></div>
     <button class="btn ghost" id="shopLeave">RA KHỎI CỬA HÀNG</button>
+  </div>
+</section>
+
+<section id="bizScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who" id="bizWho">CƠ SỞ LÀM ĂN</div>
+    <h2 id="bizName"></h2>
+    <p id="bizInfo"></p>
+    <div id="bizList"></div>
+    <button class="btn ghost" id="bizLeave">RA KHỎI CƠ SỞ</button>
   </div>
 </section>
 
@@ -9669,6 +9679,7 @@ function drawMini() {
   const zm = ZG.on;
   if (!zm) for (const z of paintZones) { const [bx, by] = pos(z.x, z.y); if (bx > 0 && bx < S && by > 0 && by < S) glyph(c, 'paint', bx, by, 0.55 * u); }
   drawShopsMap(c, pos, S, u, true);
+  drawBizMap(c, pos, S, u, true);
   if (!zm) for (const H of GANG_HQ) { let [bx, by] = pos(H.x, H.y); const mine = G.gang === H.idx; if (!mine && (bx < 0 || bx > S || by < 0 || by > S)) continue; bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); hqIcon(c, bx, by, 0.62 * u, H); }
   if (!G.mission && !zm) for (const ct2 of CONTACTS) { let [bx, by] = pos(ct2.x, ct2.y); bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); glyph(c, ct2.id, bx, by, 0.62 * u); }
   if (WANTED.search) { const [wx, wy] = pos(WANTED.lx, WANTED.ly); drawWantedCircle(c, wx, wy, wantedR() * sc, u); }
@@ -9818,6 +9829,7 @@ function drawBigMap() {
   // the army base: closed by day, a shelter at night
   mapHit(X(BASE.cx), Y(BASE.cy), Math.abs(X(BASE.x1) - X(BASE.x0)) / 2, baseSafe() ? 'CĂN CỨ QUÂN ĐỘI · ban đêm: vào trú ẩn, zombie không vào được' : 'CĂN CỨ QUÂN ĐỘI · ban ngày cấm vào, lính sẽ nổ súng');
   drawShopsMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
+  drawBizMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
   if (!zmode) for (const H of GANG_HQ) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (G.gang === H.idx ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
   c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
@@ -11245,6 +11257,7 @@ function teamAction() {
   if (!P.active || G.over || G.state !== 'play') return;
   const H = hqNear(); if (H) { openHQ(H); return; }
   const S = shopNear(); if (S) { openShop(S); return; }      // a gun shop or a car salon (6q-shops.js)
+  const B = bizNear(); if (B) { openBiz(B); return; }        // a gang business (6x-biz.js)
   // driving: orders for the team's car
   if (P.car) { rideCmd(); return; }
   // the cave job: orders for the checkpoint squad (6l-horde.js)
@@ -12343,6 +12356,7 @@ function gangsUpdate(dt) {
   turfUpdate(dt);
   bikersUpdate(dt);
   phoneUpdate(dt);
+  bizUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
@@ -12937,7 +12951,7 @@ function hireGangMate(idx) {
   return m;
 }
 function leaveGang() {
-  if (myGang()) repReset();   // the uy tín stays with the gang (6w-ranks.js)
+  if (myGang()) { repReset(); bizReset(); }   // the uy tín (6w-ranks.js) and the businesses (6x-biz.js) stay with the gang
   if (G.tt) { G.tt = false; escortDismiss(); if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; } return; }
   if (G.gang < 0) return;
   const old = G.gang;
@@ -13050,6 +13064,7 @@ function hqFoesFor(e, out) {
 function drawHQ3() {
   drawShops3();
   drawBossJob3();
+  drawBiz3();
   if (ZG.on) return;
   drawTurf3();
   const t = G.t;
@@ -13063,6 +13078,7 @@ function drawHQ3() {
 }
 function drawHQTags(c) {
   drawShopTags(c);
+  drawBizTags(c);
   if (ZG.on) return;
   for (const H of GANG_HQ) {
     if (!inView(H.x, H.y, 40)) continue;
@@ -13082,11 +13098,12 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0 }; }
+function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData() }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
   G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
+  bizRestore(d && d.biz);   // the gang's businesses (6x-biz.js)
   G.rep = d && d.rep > 0 ? d.rep | 0 : 0; G.bossJobN = d && d.bj > 0 ? d.bj | 0 : 0;   // uy tín and the next boss's job (6v-bossjobs.js)
   if (d && d.tt) {
     G.tt = G.ttFriend = true;
@@ -14313,7 +14330,7 @@ function turfUpdate(dt) {
     if (n) { const m = n * ZONE_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
   }
   turfAttackUpdate(dt);
-  if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }
+  if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && !BIZR.on && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }
 }
 // the objective line while fighting for a zone
 function turfObjective() {
@@ -17363,8 +17380,11 @@ function bossJobWhy(H) {
   return '';
 }
 // a road crossing in town between r0 and r1 from (x, y), not on the mainland
-function bossNode(x, y, r0, r1) {
-  const c = nodes.filter(n => !n.land && !n.town && n.x > 0 && n.x < SPAN && n.y > 0 && n.y < SPAN && (d => d > r0 && d < r1)(dist(n.x, n.y, x, y)));
+// (a: only ahead of a car facing a, so it sets off forward and need not turn round)
+function bossNode(x, y, r0, r1, a) {
+  const c = nodes.filter(n => !n.land && !n.town && n.x > 0 && n.x < SPAN && n.y > 0 && n.y < SPAN && (d => d > r0 && d < r1)(dist(n.x, n.y, x, y))
+    && (a === undefined || (n.x - x) * Math.cos(a) + (n.y - y) * Math.sin(a) > 0.5 * dist(n.x, n.y, x, y)));
+  if (!c.length && a !== undefined) return bossNode(x, y, r0, r1);
   return c.length ? pick(c) : null;
 }
 function bossJobStart(H) {
@@ -17461,8 +17481,10 @@ function bjUpUpdate(m) {
 
 /* hộ tống: the gang's car drives across town; rival cars are sent at it; keep up and keep it whole */
 function bjHoStart(m) {
-  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'sedan', false), dest = s && bossNode(s.x, s.y, 1600, 2700);
+  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'sedan', false), dest = s && bossNode(s.x, s.y, 1600, 2700, s.a);
   if (!s || !dest) return false;
+  // a parked car right at the spot would box the boss's car in: moved off
+  for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.keep && !o.mission && !(o.riders && o.riders.length) && o.driver !== 'player' && dist(o.x, o.y, s.x, s.y) < 80) removeVehicle(k); }
   const v = makeVehicle('sedan', s.x, s.y, s.a, { driver: 'ai', role: 'gangcar', mission: true, model: 'sedan_lux', color: '#15161b' });
   v.keep = true; v.vip = m.def; v.tuned = true; v.hp = v.maxHp = 520;
   v.ai = { kind: 'goto', T: { x: dest.x, y: dest.y, near: 70 }, via: [], aggr: 0.7, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0, waitT: 1e9, vmax: v.d.max * 0.5 };
@@ -17627,6 +17649,229 @@ function rankToughen() {
 function rankHi() {
   const r = rank();
   return r >= 4 ? pick(['Chào phó đại ca!', 'Phó đại ca cần gì cứ bảo!']) : r >= 3 ? pick(['Chào anh, cánh tay phải của đại ca!', 'Anh cần gì không?']) : r >= 2 ? pick(['Chào đàn anh!', 'Anh đi đâu đấy?']) : 'hqHi';
+}
+/* =========================================================================================
+   6x-biz.js · Băng đảng phần sáu: CƠ SỞ LÀM ĂN CỦA BĂNG
+   Four businesses on city pavements (BIZ: quán karaoke, xưởng độ xe, kho hàng, tiệm cầm đồ), each
+   opened at a rank in the gang (6w-ranks.js). G in the ring opens the screen (#bizScreen): buy, collect
+   the money that piled up (B.cash, only while in a gang, up to a cap), upgrade (B.lv 1–3). Now and then a
+   rival gang comes to smash one (BIZR): get there and beat them, or lose the cash and the business shuts
+   for a while. Leaving the gang loses the businesses. Saved with the gang (hqSaveData, key 'biz').
+   ========================================================================================= */
+
+/* ---------- cơ sở làm ăn ---------- */
+const BIZ_KINDS = [
+  { k: 'karaoke', name: 'QUÁN KARAOKE', rank: 0, price: 120000, pay: 2500, col: '#ff4fd8', what: 'hát hò, bán bia' },
+  { k: 'xuong', name: 'XƯỞNG ĐỘ XE', rank: 1, price: 200000, pay: 4000, col: '#3fc1ff', what: 'độ xe, sơn xe cho khách' },
+  { k: 'kho', name: 'KHO HÀNG', rank: 2, price: 300000, pay: 6000, col: '#ffb23e', what: 'cất hàng cho băng' },
+  { k: 'camdo', name: 'TIỆM CẦM ĐỒ', rank: 3, price: 400000, pay: 8000, col: '#7ddf5a', what: 'cầm đồ, cho vay' },
+];
+const BIZ_TICK = 30;        // seconds: the money one level of a business makes (kind.pay) in that time
+const BIZ_CAP = 20;         // the cash waits up to this many ticks (10 minutes) then stops piling up
+const BIZ_LV = 3;
+const BIZ_SHUT = 300;       // a business lost to a raid is shut this long
+const BIZ_DEFEND = 40000;   // a raid beaten off: this × the business's level
+// the spots: a pavement of a city block, far from the HQs, shops, contacts and paint shops, and each other.
+// Their own random numbers (mulberry32), so the city's srand is not touched.
+const BIZ = (() => {
+  const rnd = mulberry32(7731), out = [], keep = [];
+  for (const H of GANG_HQ) keep.push(H); for (const S of SHOPS) keep.push(S); for (const c of CONTACTS) keep.push(c); for (const z of paintZones) keep.push(z);
+  const regs = landRegions.filter(r => DEST_TYPES.includes(r.type) && r.loop.x0 > 200 && r.loop.x1 < SPAN - 200 && r.loop.y0 > 200 && r.loop.y1 < SPAN - 200);
+  const p = { x: 0, y: 0, dx: 0, dy: 0 };
+  for (const K of BIZ_KINDS) {
+    for (let tries = 0; tries < 400; tries++) {
+      const r = regs[Math.floor(rnd() * regs.length)], L = r.loop;
+      loopPos(L, rnd() * 2 * (L.x1 - L.x0 + L.y1 - L.y0), p);
+      const far = tries < 300 ? 300 : 180;
+      if (keep.some(o => dist(o.x, o.y, p.x, p.y) < far) || out.some(o => dist(o.x, o.y, p.x, p.y) < (tries < 300 ? 900 : 500))) continue;
+      if (onRoadway(p.x, p.y) || solidAt(p.x, p.y)) continue;
+      out.push({ K, name: K.name, col: K.col, x: p.x, y: p.y, r: 34, own: false, lv: 1, cash: 0, shutT: 0 });
+      break;
+    }
+  }
+  return out;
+})();
+const BIZR = { t: 420, on: null };      // the next raid on one of the player's businesses, and the raid going on
+function bizNear() {
+  if (!P.active || P.car || P.downT > 0 || G.over) return null;
+  for (const B of BIZ) if (dist(P.x, P.y, B.x, B.y) < B.r) return B;
+  return null;
+}
+const bizCap = B => B.K.pay * B.lv * BIZ_CAP;
+const bizUpCost = B => Math.round(B.K.price * 0.6 * B.lv / 1000) * 1000;
+const bizMine = () => BIZ.filter(B => B.own);
+// why the player can't buy this one ('' = can)
+function bizWhy(B) {
+  if (!myGang()) return 'Phải vào một băng mới làm ăn được';
+  if (rank() < B.K.rank) return 'Cần cấp ' + RANKS[B.K.rank].name;
+  if (G.stars > 0) return 'Đang bị truy nã';
+  return '';
+}
+function bizBuy(B) {
+  if (!B || B.own) return false;
+  const why = bizWhy(B); if (why) { toast(why, 2.5); sfxFail(); return false; }
+  if (!pay(B.K.price)) return false;
+  B.own = true; B.lv = 1; B.cash = 0; B.shutT = 0;
+  G.bizBought = (G.bizBought || 0) + 1;
+  bigMsg('ĐÃ MUA ' + B.name, 'Cơ sở của băng ' + myGang().name + ' · mỗi phút làm ra ' + fmtMoney(B.K.pay * 2) + ', quay lại thu tiền', 'good', 3.5);
+  repGain(5, true);
+  save(); bizRender();
+  return true;
+}
+function bizCollect(B) {
+  if (!B || !B.own || B.cash < 1) return 0;
+  const n = Math.floor(B.cash); B.cash -= n; G.money += n; sfxCash();
+  G.bizCash = (G.bizCash || 0) + n;
+  toast('Thu ' + fmtMoney(n) + ' từ ' + B.name.toLowerCase(), 2.2);
+  save(); bizRender();
+  return n;
+}
+function bizUpgrade(B) {
+  if (!B || !B.own || B.lv >= BIZ_LV) return false;
+  if (!pay(bizUpCost(B))) return false;
+  B.lv++; toast(B.name + ' lên cấp ' + B.lv + ' · làm ra nhiều tiền hơn', 2.5);
+  save(); bizRender();
+  return true;
+}
+// leaving the gang: the businesses go with it
+function bizReset() { for (const B of BIZ) { B.own = false; B.lv = 1; B.cash = 0; B.shutT = 0; } bizRaidEnd(); }
+function bizSaveData() { return BIZ.map(B => B.own ? [B.lv, Math.floor(B.cash), Math.ceil(B.shutT)] : 0); }
+function bizRestore(d) {
+  BIZ.forEach((B, i) => {
+    const s = Array.isArray(d) ? d[i] : 0;
+    B.own = Array.isArray(s); B.lv = B.own ? clamp(s[0] | 0, 1, BIZ_LV) : 1; B.cash = B.own ? clamp(+s[1] || 0, 0, bizCap(B)) : 0; B.shutT = B.own ? clamp(+s[2] || 0, 0, BIZ_SHUT) : 0;
+  });
+  BIZR.on = null; BIZR.t = rr(360, 600);
+}
+
+/* ---------- the screen (G in the ring) ---------- */
+const BIZS = { open: null };
+function openBiz(B) {
+  BIZS.open = B; G.state = 'biz'; releaseInputs(); showScreen('bizScreen', true); bizRender();
+  if (!IN.touch) document.getElementById('bizLeave').focus();
+}
+function closeBiz() {
+  if (G.state !== 'biz') return;
+  BIZS.open = null; showScreen('bizScreen', false); G.state = 'play'; sfxClick(); relock();
+}
+function bizRender() {
+  const B = BIZS.open; if (!B) return;
+  const el = id => document.getElementById(id), list = el('bizList');
+  el('bizName').textContent = B.name; el('bizName').style.color = B.col;
+  el('bizWho').textContent = B.own ? 'CƠ SỞ CỦA BĂNG ANH · CẤP ' + B.lv : 'CƠ SỞ LÀM ĂN';
+  const perMin = B.K.pay * B.lv * 60 / BIZ_TICK;
+  el('bizInfo').textContent = !B.own
+    ? 'Chỗ ' + B.K.what + '. Mua về làm cơ sở của băng: mỗi phút làm ra ' + fmtMoney(B.K.pay * 60 / BIZ_TICK) + ' (cấp 1), tiền để trong két, quay lại thu. Băng khác sẽ có lúc tới phá. Rời băng là mất cơ sở. Tiền: ' + fmtMoney(G.money)
+    : (B.shutT > 0 ? 'ĐANG ĐÓNG CỬA sau khi bị phá · mở lại sau ' + fmtTime(B.shutT) + '. ' : !myGang() ? 'Chưa trong băng nên không làm ra tiền. ' : 'Mỗi phút làm ra ' + fmtMoney(perMin) + '. ')
+      + 'Két: ' + fmtMoney(B.cash) + ' / ' + fmtMoney(bizCap(B)) + ' (đầy thì ngừng). Tiền: ' + fmtMoney(G.money);
+  list.textContent = '';
+  const add = (t, fn, off, poor) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = t; b.disabled = !!off; if (poor) b.classList.add('poor'); b.addEventListener('click', fn); list.append(b); };
+  if (!B.own) { const why = bizWhy(B); add(why ? 'MUA · ' + why.toUpperCase() : 'MUA ' + B.name + ' · ' + fmtMoney(B.K.price), () => bizBuy(B), why, G.money < B.K.price); }
+  else {
+    add('THU TIỀN · ' + fmtMoney(B.cash), () => bizCollect(B), B.cash < 1);
+    if (B.lv < BIZ_LV) add('NÂNG LÊN CẤP ' + (B.lv + 1) + ' · ' + fmtMoney(bizUpCost(B)), () => bizUpgrade(B), false, G.money < bizUpCost(B));
+    else add('ĐÃ CẤP CAO NHẤT', () => {}, true);
+  }
+}
+document.getElementById('bizLeave').addEventListener('click', closeBiz);
+
+/* ---------- each frame (from gangsUpdate): the money, and the raids ---------- */
+function bizUpdate(dt) {
+  if (ZG.on || G.state !== 'play') return;
+  const inGang = !!myGang();
+  for (const B of BIZ) {
+    if (!B.own) continue;
+    if (B.shutT > 0) { B.shutT = Math.max(0, B.shutT - dt); if (!B.shutT) toast(B.name + ' đã mở cửa lại', 2.5); continue; }
+    if (inGang && !(BIZR.on && BIZR.on.B === B)) B.cash = Math.min(bizCap(B), B.cash + B.K.pay * B.lv * dt / BIZ_TICK);
+  }
+  bizRaidUpdate(dt);
+}
+const bizBusy = () => !!(TURF.atk || TURF.fight || G.mission || BRAWL.on || ZG.on || HORDE.on);
+function bizRaidStart() {
+  const open = bizMine().filter(B => !B.shutT); if (!open.length || !myGang()) return false;
+  const B = pick(open), def = pick(GANG_DEFS.filter(d => d !== myGang()));
+  BIZR.on = { B, def, t: 120, spawned: false, crews: [] };
+  bigMsg(B.name + ' BỊ PHÁ', 'Băng ' + def.name + ' kéo tới phá cơ sở của anh · tới giữ trong 2:00', 'bad', 4);
+  G.waypoint = { x: B.x, y: B.y }; G.gps = null; sfxFail();
+  return true;
+}
+function bizRaidEnd() {
+  const R = BIZR.on; if (!R) return;
+  if (G.waypoint && dist(G.waypoint.x, G.waypoint.y, R.B.x, R.B.y) < 5) G.waypoint = null;
+  BIZR.on = null; BIZR.t = rr(360, 600);
+}
+function bizRaidUpdate(dt) {
+  const R = BIZR.on;
+  if (!R) {
+    if (bizMine().some(B => !B.shutT) && myGang() && !bizBusy() && (BIZR.t -= dt) <= 0) { BIZR.t = rr(360, 600); bizRaidStart(); }
+    return;
+  }
+  const B = R.B;
+  if (!myGang() || !B.own) return bizRaidEnd();
+  R.t -= dt;
+  if (!R.spawned && P.active && !G.over && dist(P.x, P.y, B.x, B.y) < 500) {
+    // the rival crews are at the door, smashing it
+    R.spawned = true; R.t = Math.max(R.t, 60);
+    for (let k = 0; k < 2; k++) {
+      const s = gangSpot(B.x + (k ? 45 : -45), B.y, 0, 60, false) || { x: B.x + (k ? 30 : -30), y: B.y };
+      const c = spawnCrew(s.x, s.y, R.def, 4); Object.assign(c, { moveT: 1e9, home: null, called: true, hate: 60, bizRaid: true });
+      R.crews.push(c); gsay(c.members[0], 'gangWar', true);
+    }
+  }
+  if (R.spawned && R.crews.every(c => c.members.every(gangBeaten))) {
+    const prize = BIZ_DEFEND * B.lv; G.money += prize; sfxCash(); G.bizDefends = (G.bizDefends || 0) + 1;
+    bigMsg('ĐÃ GIỮ ĐƯỢC ' + B.name, 'Đánh lui băng ' + R.def.name + ' · +' + fmtMoney(prize), 'good', 3.6);
+    repGain(8, true);
+    bizRaidEnd(); save(); return;
+  }
+  if (R.t <= 0) {
+    B.cash = 0; B.shutT = BIZ_SHUT; G.bizLost = (G.bizLost || 0) + 1;
+    toast('Băng ' + R.def.name + ' đã phá ' + B.name.toLowerCase() + ' · mất tiền trong két, đóng cửa ' + fmtTime(BIZ_SHUT), 4); sfxFail();
+    for (const c of R.crews) c.moveT = 0;   // they walk off
+    bizRaidEnd(); save();
+  }
+}
+function bizObjective() {
+  const R = BIZR.on; if (!R) return null;
+  const left = R.spawned ? R.crews.reduce((n, c) => n + c.members.filter(e => !gangBeaten(e)).length, 0) : 0, d = dist(P.x, P.y, R.B.x, R.B.y);
+  return ['Giữ <b>' + R.B.name.toLowerCase() + '</b> · băng ' + R.def.name + (R.spawned ? ' còn <b>' + left + '</b>' : ' đang phá'), (d > 300 ? Math.round(d * 0.1) + ' M · ' : '') + 'CÒN ' + fmtTime(R.t)];
+}
+
+/* ---------- drawing: a ring and a star at the door, the name and the cash, icons on both maps ---------- */
+function drawBiz3() {
+  const t = G.t;
+  for (const B of BIZ) {
+    if (!inView(B.x, B.y, 80)) continue;
+    const raid = BIZR.on && BIZR.on.B === B, c = raid && Math.floor(t * 4) % 2 ? [1, 0.23, 0.32] : rgb01(B.col), a = B.own ? 0.85 : 0.45, k = (t * 0.8) % 1;
+    qPush(QB.decA, B.x, 0.8, B.y, 0, B.r * 2.2, B.r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], a);
+    if (B.own) qPush(QB.decA, B.x, 0.85, B.y, 0, B.r * 2.2 * (1 + k * 0.5), B.r * 2.2 * (1 + k * 0.5), ...atCell(AT.thin), c[0], c[1], c[2], 0.45 * (1 - k));
+    qPush(QB.billA, B.x, 34 + Math.sin(t * 2.5 + B.x) * 1.5, B.y, 9, ...atCell(AT.star), t * 0.6, 1, c[0], c[1], c[2], 0.95);
+  }
+}
+function drawBizTags(c) {
+  for (const B of BIZ) {
+    if (!inView(B.x, B.y, 40)) continue;
+    const p = project(B.x, 46, B.y, _pp); if (!p || p.w > 1400) continue;
+    tagPill(B.name + (B.own ? (B.shutT > 0 ? ' · ĐÓNG CỬA' : ' · ' + fmtMoney(B.cash)) : ''), p.x, p.y, B.col, false);
+  }
+}
+function bizIcon(c, x, y, s, B) {
+  const raid = BIZR.on && BIZR.on.B === B && Math.floor(G.t * 4) % 2;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = B.own ? B.col : '#141824'; c.strokeStyle = raid ? '#ff3b52' : B.own ? '#ffd34d' : B.col; c.lineWidth = 2.2;
+  c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = B.own ? '#141824' : B.col; c.font = '800 12px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', 0, 0.5);
+  c.restore();
+}
+function drawBizMap(c, pos, S0, u, mini, mapHit) {
+  if (ZG.on) return;
+  for (const B of BIZ) {
+    let [bx, by] = pos(B.x, B.y);
+    const raid = BIZR.on && BIZR.on.B === B;
+    if (mini) { if (!raid && (bx < 0 || bx > S0 || by < 0 || by > S0)) continue; bx = clamp(bx, 9 * u, S0 - 9 * u); by = clamp(by, 9 * u, S0 - 9 * u); }
+    bizIcon(c, bx, by, (mini ? 0.55 : 0.85) * u, B);
+    if (mapHit) mapHit(bx, by, 12 * u, B.name + (B.own ? ' · cơ sở của anh, cấp ' + B.lv + ' · két ' + fmtMoney(B.cash) + (raid ? ' · ĐANG BỊ PHÁ' : '') : ' · mua được từ cấp ' + RANKS[B.K.rank].name + ' (' + fmtMoney(B.K.price) + ', G để vào)'));
+  }
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop
@@ -18120,6 +18365,7 @@ function computeHint() {
   if (ZG.on && !P.car && gunAmmo() === 0 && zombieHelpTarget()) return ['HẾT ĐẠN · THEO MŨI TÊN ĐI NHẶT SÚNG', true];
   const hqH = hqNear();
   if (hqH) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (hqMember(hqH) ? (hqH.tt ? 'VÀO LÁN BĂNG ' : 'VÀO TRỤ SỞ BĂNG ') : 'GIA NHẬP BĂNG ') + hqH.def.name.toUpperCase(), false];
+  const bz = bizNear(); if (bz) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (bz.own ? 'VÀO ' : 'XEM ') + bz.name + (bz.own && bz.cash >= 1 ? ' · KÉT ' + fmtMoney(bz.cash) : ''), false];
   const shp = shopNear(); if (shp) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + 'VÀO ' + shp.name + (G.stars > 0 ? ' (đang bị truy nã: không bán)' : ''), false];
   if (P.pass && P.car) return [PASS.stop ? 'ĐÀN EM ĐANG TẤP XE VÀO…' : (!G.waypoint && !G.stars ? (IN.touch ? 'CHẠM BẢN ĐỒ NHỎ ĐỂ CHỌN ĐIỂM ĐẾN · ĐÀN EM SẼ LÁI TỚI' : 'NHẤN M CHỌN ĐIỂM ĐẾN · ĐÀN EM SẼ LÁI TỚI · 2 TỰ LÁI') : (IN.touch ? 'ĐÀN EM ĐANG LÁI · TỰ LÁI ĐỂ CẦM LÁI · XE ĐỂ XUỐNG' : 'ĐÀN EM ĐANG LÁI · 2 TỰ LÁI · F XUỐNG XE')), false];
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
@@ -18174,6 +18420,7 @@ function hudUpdate(dt) {
   else if (hordeObjective()) { const [o, s2] = hordeObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (blastObjective()) { const [o, s2] = blastObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (turfObjective()) { const [o, s2] = turfObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
+  else if (bizObjective()) { const [o, s2] = bizObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (phoneObjective()) { const [o, s2] = phoneObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
@@ -18274,6 +18521,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'garage' && k === 'escape') closeGarage();
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
     else if (G.state === 'shop' && (k === 'escape' || k === 'g')) closeShop();
+    else if (G.state === 'biz' && (k === 'escape' || k === 'g')) closeBiz();
     else if (k === 'escape' && !$('saveScreen').hidden) closeSaves();
     else if (k === 'escape' && !$('info').hidden) closeInfo();
   }
@@ -18479,8 +18727,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 4) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh xe đàn em (bám sau, đi trước, tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · nhận việc khi được giao'], ['2 · T', 'Trong xe: sang ghế phụ, đàn em cầm lái (cần có đàn em; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M), đàn em lái tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

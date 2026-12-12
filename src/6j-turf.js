@@ -271,7 +271,7 @@ function turfUpdate(dt) {
     if (n) { const m = n * ZONE_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
   }
   turfAttackUpdate(dt);
-  if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }
+  if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && !BIZR.on && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }
 }
 // the objective line while fighting for a zone
 function turfObjective() {

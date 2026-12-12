@@ -384,6 +384,7 @@ function gangsUpdate(dt) {
   turfUpdate(dt);
   bikersUpdate(dt);
   phoneUpdate(dt);
+  bizUpdate(dt);
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
   GANG.spawnT -= dt;
