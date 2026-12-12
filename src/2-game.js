@@ -55,7 +55,7 @@ function unitDir(A, B, out) { const dx = B.x - A.x, dy = B.y - A.y, L = Math.hyp
 // how far short of node n a car stops (the size of the junction); 0 where a town street only bends
 const nodeBox = n => n.box !== undefined ? n.box : RW + 6;
 // narrow mainland roads (village roads): the lanes move in so cars and bikes keep off the bridge rails
-const TOWN_CRUISE = 150;   // top speed of NPC cars in the towns
+const TOWN_CRUISE = 120;   // top speed of NPC cars in the towns
 function landLaneMax(A, B) {
   if (A.town && B.town) return Math.min(A.tw || 24, B.tw || 24) - 12;   // town streets: by their width
   const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
@@ -327,7 +327,7 @@ function aiRoute(v, dt) {
       if (i > 1) d += dist(A.x, A.y, B.x, B.y);
       unitDir(A, B, _ud); const ax = _ud.x, ay = _ud.y; unitDir(B, C, _ud);
       const th = Math.acos(clamp(ax * _ud.x + ay * _ud.y, -1, 1));
-      if (th > 0.15) want = Math.min(want, Math.sqrt(Math.max(30, 150 - th * 75) ** 2 + 2 * 300 * Math.max(0, d - 12)));
+      if (th > 0.15) want = Math.min(want, Math.sqrt(Math.max(28, 125 - th * 70) ** 2 + 2 * 260 * Math.max(0, d - 14)));
     }
   }
   // turn signal a few seconds before the corner, and while changing lanes

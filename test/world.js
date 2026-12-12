@@ -29,7 +29,8 @@ const { openGame, checker } = require('./lib.js');
       out.east.cars = maxN; out.east.peds = maxP; out.east.stuck = [...seen.values()].filter(o => o.worst >= 10).length; out.east.inWalls = peds.filter(q => solidAt(q.x, q.y)).length; }
     const p = astar(nearestNodeClear(START.x, START.y), nearestNodeClear(-2100, 2400));
     out.gps = !!p && nodes[p[p.length - 1]].land && p.some(k => !nodes[k].land);
-    P.x = -2040; P.y = 2400; cam.x = P.x; cam.y = P.y;
+    // out on the mainland roads (the towns have their own test: test/towns.js)
+    P.x = -3000; P.y = CAUSE[0] + 120; cam.x = P.x; cam.y = P.y;
     for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
     peds.length = 0;
     const seen = new Map(); let maxN = 0, maxP = 0;

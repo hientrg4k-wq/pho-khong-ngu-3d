@@ -500,7 +500,7 @@ body:not(.zmode) #bBar{display:none}
     </div>
     <div class="ipanel" data-panel="story">
       <h2>Phố Không Ngủ</h2>
-      <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu Sông Hồng, là Gia Lâm: đồng bằng, làng quê, ruộng lúa, Sông Đuống với đê và bãi bồi. Xa nữa, ở rìa ngoại thành, là căn cứ quân đội và dãy núi có Núi Xác Sống.</p>
+      <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu Sông Hồng, là Gia Lâm: đồng bằng, làng quê, ruộng lúa, Sông Đuống với đê và bãi bồi, thị trấn Trâu Quỳ và làng gốm Bát Tràng dựng theo bản đồ thật (dữ liệu © OpenStreetMap contributors). Xa nữa, ở rìa ngoại thành, là căn cứ quân đội và dãy núi có Núi Xác Sống.</p>
       <p>Anh là người mới tới phố, trong túi chỉ có 200.000₫. Ba băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
       <p>Kiếm tiền, sắm xe, độ xe, vào băng, gây dựng thế lực, hay chỉ chạy xe dạo phố ngắm đèn. Mọi lựa chọn là của anh.</p>
     </div>
@@ -2900,7 +2900,7 @@ function unitDir(A, B, out) { const dx = B.x - A.x, dy = B.y - A.y, L = Math.hyp
 // how far short of node n a car stops (the size of the junction); 0 where a town street only bends
 const nodeBox = n => n.box !== undefined ? n.box : RW + 6;
 // narrow mainland roads (village roads): the lanes move in so cars and bikes keep off the bridge rails
-const TOWN_CRUISE = 150;   // top speed of NPC cars in the towns
+const TOWN_CRUISE = 120;   // top speed of NPC cars in the towns
 function landLaneMax(A, B) {
   if (A.town && B.town) return Math.min(A.tw || 24, B.tw || 24) - 12;   // town streets: by their width
   const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
@@ -3172,7 +3172,7 @@ function aiRoute(v, dt) {
       if (i > 1) d += dist(A.x, A.y, B.x, B.y);
       unitDir(A, B, _ud); const ax = _ud.x, ay = _ud.y; unitDir(B, C, _ud);
       const th = Math.acos(clamp(ax * _ud.x + ay * _ud.y, -1, 1));
-      if (th > 0.15) want = Math.min(want, Math.sqrt(Math.max(30, 150 - th * 75) ** 2 + 2 * 300 * Math.max(0, d - 12)));
+      if (th > 0.15) want = Math.min(want, Math.sqrt(Math.max(28, 125 - th * 70) ** 2 + 2 * 260 * Math.max(0, d - 14)));
     }
   }
   // turn signal a few seconds before the corner, and while changing lanes
