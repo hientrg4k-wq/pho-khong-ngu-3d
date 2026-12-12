@@ -19,8 +19,9 @@ const HQ_SAY = {
 };
 Object.assign(SAY, HQ_SAY);
 const HQ = { guard: true, open: null, foeSaid: 0 };
-function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : null; }
-// Trẻ Trâu (6n-bikers.js) also count as friends once the player helped them keep their bike lot (G.ttFriend)
+// the player's gang: one of GANG_DEFS (G.gang), or Trẻ Trâu (G.tt, 6n-bikers.js; not in GANG_DEFS)
+function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : G.tt ? BIKER_DEF : null; }
+// Trẻ Trâu also count as friends once the player helped them keep their bike lot (G.ttFriend)
 const friendlyCrew = c => !!c && ((!!myGang() && c.def === myGang()) || (G.ttFriend && c.def === BIKER_DEF));
 const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 
@@ -28,8 +29,11 @@ const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 function hqNear() {
   if (ZG.on || !P.active || P.car || P.downT > 0) return null;
   for (const H of GANG_HQ) if (dist(P.x, P.y, H.x, H.y) < H.r) return H;
+  // Trẻ Trâu's shed at the bike lot works like an HQ (6n-bikers.js), unless the gang there is after the player
+  if (BLOT.on && dist(P.x, P.y, TT_HQ.x, TT_HQ.y) < TT_HQ.r && !(BLOT.crew && BLOT.crew.hate > 0)) return TT_HQ;
   return null;
 }
+const hqMember = H => H.tt ? !!G.tt : G.gang === H.idx;
 function openHQ(H) {
   HQ.open = H; G.state = 'hq'; releaseInputs(); showScreen('hqScreen', true); hqRender();
   if (!IN.touch) document.getElementById('hqLeave').focus();
@@ -40,24 +44,34 @@ function closeHQ() {
 }
 function hqRender() {
   const H = HQ.open; if (!H) return;
-  const el = id => document.getElementById(id), member = G.gang === H.idx;
-  el('hqName').textContent = 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase();
+  const el = id => document.getElementById(id), member = hqMember(H);
+  el('hqName').textContent = H.tt ? 'BÃI XE BĂNG TRẺ TRÂU' : 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase();
   el('hqName').style.color = H.def.tag;
   el('hqInfo').textContent = member
-    ? 'Anh là người của băng ' + H.def.name + '. Đàn em: ' + mates.filter(m => m.gang === H.idx).length + ' · Tiền: ' + fmtMoney(G.money)
+    ? 'Anh là người của băng ' + H.def.name + '. ' + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
     : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
-      + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.';
+      + (H.tt ? 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
+        : 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
   el('hqJoin').hidden = member;
-  el('hqJoin').textContent = (myGang() ? 'ĐỔI SANG BĂNG NÀY' : 'GIA NHẬP BĂNG') + ' · ' + fmtMoney(HQ_JOIN);
+  const cost = hqJoinCost(H);
+  el('hqJoin').textContent = (myGang() ? 'ĐỔI SANG BĂNG NÀY' : 'GIA NHẬP BĂNG') + ' · ' + (cost ? fmtMoney(cost) : 'MIỄN PHÍ (anh em đã nể anh)');
   for (const id of ['hqHeal', 'hqAmmo', 'hqHire', 'hqHide', 'hqQuit']) el(id).hidden = !member;
   el('hqHeal').textContent = 'HỒI MÁU + ÁO GIÁP · ' + fmtMoney(HQ_HEAL);
   el('hqAmmo').textContent = 'LẤY ĐẠN CHO SÚNG ĐANG CÓ · ' + fmtMoney(HQ_AMMO);
-  el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(HQ_HIRE);
-  el('hqHire').disabled = mates.length >= MATE_MAX;
+  if (H.tt) {
+    el('hqHire').textContent = ESCORT.n >= ESCORT.max ? 'TỐP ĐÃ ĐỦ ' + ESCORT.max + ' XE' : 'THÊM 1 XE ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+    el('hqHire').disabled = ESCORT.n >= ESCORT.max;
+  } else {
+    el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+    el('hqHire').disabled = mates.length >= MATE_MAX;
+  }
   el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(HQ_HIDE);
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
 }
-function gangLookFor(idx) { const d = GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
+function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
+// joining Trẻ Trâu costs TT_JOIN, nothing for a friend who helped keep their lot
+const TT_JOIN = 25000;
+const hqJoinCost = H => H.tt ? (G.ttFriend ? 0 : TT_JOIN) : HQ_JOIN;
 // a đàn em: a teammate in the gang's outfit and cap, armed
 function hireGangMate(idx) {
   if (mates.length >= MATE_MAX) return null;
@@ -69,6 +83,7 @@ function hireGangMate(idx) {
   return m;
 }
 function leaveGang() {
+  if (G.tt) { G.tt = false; escortDismiss(); if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; } return; }
   if (G.gang < 0) return;
   const old = G.gang;
   for (const m of mates) if (m.gang === old && m.state !== 'down') { m.state = 'leave'; m.kind = 'leaver'; soldiers.push(Object.assign(m, { removeT: 0 })); }
@@ -77,6 +92,7 @@ function leaveGang() {
   G.gang = -1; if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
 }
 function joinGang(H) {
+  if (H.tt) { joinTT(); return; }
   if (G.money < HQ_JOIN) { toast('Không đủ tiền · cần ' + fmtMoney(HQ_JOIN)); sfxFail(); return; }
   leaveGang();
   G.money -= HQ_JOIN; G.gang = H.idx;
@@ -86,6 +102,20 @@ function joinGang(H) {
   fadeFlash(); sfxPickup();
   toast('Anh đã vào băng ' + H.def.name + (n ? ' · ' + n + ' đàn em đi theo' : ' · đội đã đủ người, chưa có đàn em'), 3.5);
   toast('Băng khác gặp anh là đánh · anh em trong băng sẽ giúp', 3.5);
+  save(); hqRender();
+}
+function joinTT() {
+  const cost = hqJoinCost(TT_HQ);
+  if (G.money < cost) { toast('Không đủ tiền · cần ' + fmtMoney(cost)); sfxFail(); return; }
+  leaveGang();
+  G.money -= cost; G.tt = true; G.ttFriend = true;
+  G.ownLook = P.look; P.look = gangLookFor('tt');
+  for (const c of GANG.crews) if (c.def === BIKER_DEF) c.hate = 0;
+  ESCORT.t = 2;
+  const e = BLOT.crew && gangAlive(BLOT.crew.members)[0]; if (e) say(e, 'bkJoin', true);
+  fadeFlash(); sfxPickup();
+  toast('Anh đã vào băng Trẻ Trâu · một tốp ' + ESCORT.n + ' xe máy sẽ bám theo anh', 3.5);
+  toast('Lấy xe ở bãi là xe độ · băng khác gặp anh là đánh', 3.5);
   save(); hqRender();
 }
 document.getElementById('hqJoin').addEventListener('click', () => { if (HQ.open) joinGang(HQ.open); });
@@ -105,6 +135,11 @@ document.getElementById('hqAmmo').addEventListener('click', () => {
   sfxCock(); toast(any ? 'Đã nạp thêm đạn cho mọi khẩu súng' : 'Được cấp một khẩu súng lục và đạn'); hqRender();
 });
 document.getElementById('hqHire').addEventListener('click', () => {
+  if (G.tt && HQ.open && HQ.open.tt) {
+    if (ESCORT.n >= ESCORT.max || !pay(HQ_HIRE)) return;
+    ESCORT.n++; if (ESCORT.p) escortDismiss(); ESCORT.t = 1.5;
+    toast('Tốp đàn em giờ có ' + ESCORT.n + ' xe · đang tới', 2.5); save(); hqRender(); return;
+  }
   if (mates.length >= MATE_MAX || G.gang < 0) return;
   if (!pay(HQ_HIRE)) return;
   const m = hireGangMate(G.gang); if (m) toast(m.name + ' vào đội · ' + mates.length + '/' + MATE_MAX);
@@ -189,11 +224,17 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, ttf: !!G.ttFriend, look: G.ownLook || null, z: zonesSaveData() }; }
+function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData() }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
-  G.gang = -1; G.ttFriend = !!(d && d.ttf);
+  G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
+  if (d && d.tt) {
+    G.tt = G.ttFriend = true;
+    if (d.look && typeof d.look.shirt === 'string') P.look = d.look;
+    G.ownLook = P.look; P.look = gangLookFor('tt');
+    return;
+  }
   if (!d || !(d.g >= 0 && d.g < GANG_DEFS.length)) return;
   G.gang = d.g;
   if (d.look && typeof d.look.shirt === 'string') P.look = d.look;

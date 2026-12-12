@@ -312,6 +312,11 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - **Gây sự với băng khác**: tốp Trẻ Trâu chạy ngang một nhóm của Hắc Long, Rắn Lục hay Hổ Vàng thì chạy chậm lại la ó, **ném chai**, rồi xuống xe lao vào đánh. Bên nào mất gần hết người thì **bỏ chạy**: Trẻ Trâu thua thì lên xe vặn ga chuồn, băng kia thua thì rút đi chỗ khác. Trên đầu hai nhóm đang đánh nhau có dấu ⚔.
 - **Bãi xe bị đánh**: thỉnh thoảng một băng khác lái 2 xe chở người theo đại lộ tới **đánh BÃI XE TRẺ TRÂU**. Anh em trong lán chạy hết ra giữ bãi. Băng kia thắng thì **đập phá mấy chiếc xe** trong bãi; Trẻ Trâu thắng thì băng kia bỏ chạy.
 - **Giúp Trẻ Trâu giữ bãi**: lúc băng khác đánh bãi, anh bắn/chém băng kia (đừng đánh nhầm Trẻ Trâu). Đánh xong mà Trẻ Trâu thắng thì được **thưởng tiền** (8.000 đ + 2.500 đ mỗi tên anh hạ, tối đa 30.000 đ; bãi vẫn bị phá thì được một phần ba). Từ đó **Trẻ Trâu coi anh là anh em**: không chạy xe trêu anh nữa, anh lấy xe trong bãi cũng không sao. Anh đánh người Trẻ Trâu thì hết làm anh em.
+- **Gia nhập Trẻ Trâu**: đứng ở lán (mái che) trong bãi xe, nhấn **G** (điện thoại: chạm **ĐỘI**). Vào băng mất 25.000 đ, **miễn phí** nếu anh đã giúp giữ bãi. Vào rồi thì:
+  - Mặc đồ hồng lòe loẹt của băng; băng khác gặp anh là đánh.
+  - Lấy xe trong bãi thoải mái, xe lấy ra là **xe độ hết cỡ** (máy, lốp, nitro).
+  - Có một **tốp đàn em đi xe máy** (2 xe, ở lán mua thêm được tới 4 xe) bám theo sau xe anh, ném chai vào kẻ đang đánh anh. Anh xuống xe thì chúng xuống đứng quanh anh và đánh cùng; anh lên xe thì chúng lên xe chạy theo. Lạc xa quá thì một lúc sau có tốp khác tới.
+  - Ở lán còn có hồi máu, lấy đạn, lánh mặt cảnh sát, rời băng như trụ sở các băng khác.
 - Anh có thể **đứng xem**, hoặc **nhảy vào giúp** một bên: đánh bên nào thì bên đó quay sang đánh anh.
 
 ## Chiếm địa bàn

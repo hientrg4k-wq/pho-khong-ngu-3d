@@ -5,7 +5,7 @@
   "description": "Phố Không Ngủ 3D: game thế giới mở 3D chạy trong trình duyệt (WebGL2, tự viết, không thư viện)",
   "scripts": {
     "build": "node build.js",
-    "test": "node build.js && node test/smoke.js && node test/aim.js && node test/drive.js && node test/land.js && node test/mates.js && node test/mood.js && node test/gangs.js && node test/fx.js && node test/cars.js && node test/night.js && node test/hq.js && node test/physics.js && node test/world.js && node test/event.js && node test/brawl.js && node test/yield.js && node test/hurt.js && node test/turf.js && node test/ride.js && node test/horde.js && node test/pass.js && node test/smartcar.js && node test/towns.js && node test/prodrive.js && node test/bikers.js && node test/jam.js",
+    "test": "node build.js && node test/smoke.js && node test/aim.js && node test/drive.js && node test/land.js && node test/mates.js && node test/mood.js && node test/gangs.js && node test/fx.js && node test/cars.js && node test/night.js && node test/hq.js && node test/physics.js && node test/world.js && node test/event.js && node test/brawl.js && node test/yield.js && node test/hurt.js && node test/turf.js && node test/ride.js && node test/horde.js && node test/pass.js && node test/smartcar.js && node test/towns.js && node test/prodrive.js && node test/bikers.js && node test/ttjoin.js && node test/jam.js",
     "test:bikers": "node test/bikers.js",
     "test:smoke": "node test/smoke.js",
     "test:aim": "node test/aim.js",

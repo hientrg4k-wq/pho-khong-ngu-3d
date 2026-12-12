@@ -32,6 +32,8 @@ Object.assign(SAY, {
   bkCop: ['Công an kìa anh em ơi!', 'Bắt được thì bắt đi!', 'Các anh đuổi kịp không?', 'Chào các chú nhé!', 'Pô to quá nghe không rõ!'],
   bkFlee: ['Té! Té!', 'Chạy anh em ơi!', 'Vặn hết ga!', 'Bám đuôi tao!'],
   bkMount: ['Lên xe anh em!', 'Đi thôi!'],
+  bkJoin: ['Chào mừng đại ca vào Trẻ Trâu!', 'Anh em đi bão cùng đại ca!', 'Lấy xe nào đại ca!'],
+  bkFoot: ['Có bọn em đây!', 'Đại ca cứ đi, bọn em lo!', 'Ai động vào đại ca?', 'Xuống xe anh em!'],
   bkThanks: ['Cảm ơn đại ca!', 'Anh là anh em của Trẻ Trâu!', 'Có gì cứ ra bãi gọi bọn em!', 'Đại ca chất quá!'],
   bkLot: ['Ra lấy xe anh em ơi!', 'Đi bão thôi!', 'Nổ máy lên!', 'Đi một vòng Gia Lâm nào!'],
   bkPark: ['Về bãi nghỉ tí!', 'Dựng xe vào!', 'Hết xăng rồi, về thôi!'],
@@ -120,7 +122,7 @@ function spawnPack(cx, cy, r0, r1, allowView, n) {
     const sp = 160; v.vx = s.dx * sp; v.vy = s.dy * sp; v.vf = sp; v.speed = sp;
     p.bikes.push(v);
   }
-  if (p.bikes.length < 3) { for (const v of p.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); } return null; }
+  if (p.bikes.length < Math.min(3, n)) { for (const v of p.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); } return null; }
   const pill = p.bikes.map((v, k) => k > 0 && Math.random() < 0.45);
   const crew = spawnCrew(s.x, s.y, BIKER_DEF, p.bikes.length + pill.filter(Boolean).length);
   Object.assign(crew, { biker: p, moveT: 1e9, home: null });
@@ -213,13 +215,13 @@ function bikerHarassPoint(p, L) {
   return { x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R };
 }
 // a bottle from a rider at (tx, ty): on purpose just off target when only showing off (miss)
-function bikerThrow(e, tx, ty, miss) {
+function bikerThrow(e, tx, ty, miss, owner) {
   const v = e.inCar, a0 = Math.atan2(ty - e.y, tx - e.x), w = WEAP.bottle;
   let x = tx, y = ty;
   if (miss) { const s = Math.random() < 0.5 ? 1 : -1, m = rr(26, 40); x += -Math.sin(a0) * m * s; y += Math.cos(a0) * m * s; }
   const ang = Math.atan2(y - e.y, x - e.x);
   e.swingT = 0.3; GANG.shooter = e.crew;
-  throwBottle(e.x, e.y, ang, Object.assign({}, w, { dmg: w.dmg * (miss ? 0 : 0.35) }), 'gang', dist(e.x, e.y, x, y), 2, v);
+  throwBottle(e.x, e.y, ang, Object.assign({}, w, { dmg: w.dmg * (miss ? 0 : owner === 'mate' ? 0.6 : 0.35) }), owner || 'gang', dist(e.x, e.y, x, y), 2, v);
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
@@ -309,6 +311,11 @@ function packUpdate(p, dt) {
     if (v.bkPop <= 0 && !(v.pops && v.pops.length)) { v.bkPop = p.mode === 'taunt' ? rr(0.15, 0.45) : rr(0.5, 1.6); queuePops(v, 2 + Math.floor(Math.random() * 4), Math.random() < 0.55, 0.01); }
   }
   const riders = bikerRiders(p);
+  // the player's own escort (G.tt): rides along, fights beside the player; turned on, it is an escort no more
+  if (p.escort) {
+    if (hostile || !G.tt) { p.escort = false; crew.escort = false; if (ESCORT.p === p) ESCORT.p = null; if (!hostile) { p.mode = 'regroup'; p.modeT = 20; } }
+    else { escortPack(p, dt, L, riding); return; }
+  }
   // the pack after the player
   if (hostile && p.mode !== 'fight') { p.mode = 'fight'; p.modeT = 0; for (const v of p.bikes) v.park = null; if (L) { L.ai.T = { x: P.x, y: P.y, near: 30 }; L.ai.cpts = null; } }
   if (p.mode === 'fight') {
@@ -447,8 +454,9 @@ function bikersUpdate(dt) {
   BIKERS.spawnT -= dt;
   if (BIKERS.spawnT <= 0) {
     BIKERS.spawnT = rr(12, 24);
-    if (BIKERS.packs.length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
+    if (BIKERS.packs.filter(q => !q.escort).length < bikerWant()) spawnPack(cam.x, cam.y, 700, 1400, false);
   }
+  escortTick(dt);
   lotUpdate(dt);
   rumbleUpdate(dt);
   for (let i = BIKERS.packs.length - 1; i >= 0; i--) {
@@ -472,6 +480,7 @@ function clearBikers() {
   for (const v of BLOT.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
   BLOT.bikes.length = 0; BLOT.crew = null; BLOT.mount = null; BLOT.goT = rr(15, 30);
   RUMBLE.list.length = 0; RUMBLE.raid = null; RUMBLE.cd = rr(20, 40); RUMBLE.raidT = rr(150, 300);
+  ESCORT.p = null; ESCORT.t = 3;
 }
 
 /* ---------------- the Trẻ Trâu bike lot (BIKE_LOT, 1b-land.js) ----------------
@@ -500,6 +509,8 @@ function lotUpdate(dt) {
     if (vehicles.indexOf(v) < 0 || v.dead || v.biker) { BLOT.bikes.splice(k, 1); continue; }
     if (v.driver === 'player') {
       BLOT.bikes.splice(k, 1); v.lotSlot = null; v.keep = false;
+      // one of the gang takes a tuned bike: engine, grip and nitro all done up
+      if (G.tt) { v.tune = { eng: 3, grip: 3, nitro: 2 }; applyTune(v); G.ttBikes = (G.ttBikes || 0) + 1; toast('Xe độ của Trẻ Trâu: máy, lốp, nitro đều độ hết cỡ', 2.5); }
       const c = BLOT.crew;
       if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { const e = gangAlive(c.members)[0]; if (e) say(e, 'bkStole', true); gangProvoke(c); }
     }
@@ -535,7 +546,7 @@ function lotUpdate(dt) {
   BLOT.goT -= dt;
   const c = BLOT.crew;
   lotRaidUpdate(dt);
-  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && !c.war && BLOT.bikes.length >= 2 && BIKERS.packs.length < bikerWant() && dc < 1800) lotMountStart(c);
+  if (BLOT.goT <= 0 && lotCrewOk(c) && c.hate <= 0 && !c.war && BLOT.bikes.length >= 2 && BIKERS.packs.filter(q => !q.escort).length < bikerWant() && dc < 1800) lotMountStart(c);
   else if (BLOT.goT <= 0) BLOT.goT = 5;
 }
 // each one picks a bike (the front row first; a back-row bike only with nothing in front of it)
@@ -825,4 +836,106 @@ function lotRaid(def) {
   RUMBLE.raid = { crew: c1, t: 0, fight: null }; RUMBLE.raids++;
   if (dist(P.x, P.y, BIKE_LOT.cx, BIKE_LOT.cy) < 1600) toast('Băng ' + def.name + ' đang kéo xe tới đánh BÃI XE TRẺ TRÂU!', 3.5);
   return c1;
+}
+
+/* ---------- the player in Trẻ Trâu (G.tt): the shed is the gang's HQ, a pack of đàn em rides along ---------- */
+// the shed at the bike lot works as Trẻ Trâu's HQ (hqNear / openHQ in 6f-hq.js: join, heal, ammo, more bikes)
+const TT_HQ = { def: BIKER_DEF, idx: 'tt', tt: true, r: 75, get x() { return lotShed().x; }, get y() { return lotShed().y; } };
+// the escort: a pack (p.escort) of ESCORT.n bikes that follows the player's car or bike, gets off to fight
+// beside the player on foot, and back on when the player drives off (respawns near the player if lost)
+const ESCORT = { p: null, n: 2, max: 4, t: 3, on: true, spawns: 0 };
+const escortWanted = () => G.tt && ESCORT.on && P.active && !G.over && !ZG.on && !HORDE.on && !BRAWL.on && G.state !== 'title';
+function escortDismiss() {
+  const p = ESCORT.p; ESCORT.p = null;
+  if (!p || !BIKERS.packs.includes(p)) return;
+  p.escort = false; p.crew.escort = false;
+  // off they go on their own: back on the bikes, then cruising
+  p.mode = 'regroup'; p.modeT = 20;
+}
+function escortTick(dt) {
+  if (ESCORT.p && (!BIKERS.packs.includes(ESCORT.p) || !ESCORT.p.escort)) { ESCORT.p = null; ESCORT.t = Math.max(ESCORT.t, 20); }
+  if (!escortWanted()) { if (ESCORT.p) escortDismiss(); return; }
+  if (ESCORT.p || (ESCORT.t -= dt) > 0) return;
+  ESCORT.t = 6;
+  const p = spawnPack(P.x, P.y, 300, 800, false, ESCORT.n);
+  if (!p) return;
+  p.escort = true; p.crew.escort = true; p.mode = 'escort'; p.escT = { x: P.x, y: P.y, near: 24 };
+  for (const e of p.crew.members) if (WEAP[e.weapon] && WEAP[e.weapon].throw) e.ammo.bottle = Math.max(e.ammo.bottle || 0, 12);
+  const L = p.bikes[0]; L.ai = bikerAI(p.escT);
+  ESCORT.p = p; ESCORT.spawns++;
+  toast('Tốp đàn em Trẻ Trâu đang chạy tới', 2);
+}
+// someone the escort goes for: a gang after the player, zombies, the police when the player is wanted
+function escortFoe(x, y, r) {
+  let best = null, bd = r;
+  const look = e => { const d = dist(e.x, e.y, x, y); if (d < bd) { bd = d; best = e; } };
+  for (const g of gangers) if (g.state !== 'down' && !g.gone && !g.inCar && g.crew && g.crew.hate > 0 && !friendlyCrew(g.crew)) look(g);
+  for (const z of zombies) if (z.state !== 'dead') look(z);
+  if (G.stars > 0) for (const o of cops) if (o.state !== 'down') look(o);
+  return best;
+}
+// one escort pack, each frame (from packUpdate)
+function escortPack(p, dt, L, riding) {
+  const crew = p.crew, onFoot = !P.car && P.downT <= 0;
+  const walkers = crew.members.filter(e => !e.inCar && !e.gone && e.state !== 'down' && e.state !== 'run' && e.state !== 'surrender');
+  if (p.mode === 'escortFoot') {
+    // beside the player on foot: the crew's ring sits just behind the player, they fight what comes
+    const bx = P.x - Math.cos(P.a) * 34, by = P.y - Math.sin(P.a) * 34;
+    crew.x = Math.round(bx / 8) * 8; crew.y = Math.round(by / 8) * 8; crew.moveT = 1e9;
+    // the player drove off (or walked far away): back to the bikes
+    const far = walkers.length && walkers.every(e => dist(e.x, e.y, P.x, P.y) > 420);
+    if (P.car || far || !walkers.length) { p.mode = 'escortMount'; p.modeT = 18; }
+    return;
+  }
+  if (p.mode === 'escortMount') {
+    p.modeT -= dt;
+    const free = p.bikes.filter(v => !v.dead && !v.upside && v.driver !== 'player' && v.riders.length < 2 && vehicles.includes(v));
+    for (const e of walkers) {
+      let b = e.bike && free.includes(e.bike) ? e.bike : null, bd = b ? dist(e.x, e.y, b.x, b.y) : 1e9;
+      if (!b) for (const v of free) { const d = dist(e.x, e.y, v.x, v.y); if (d < bd) { bd = d; b = v; } }
+      if (!b) continue;
+      if (bd < 18) { bikerMount(e, b); continue; }
+      if (e.state === 'hang') navigate(e, b.x, b.y, e.spd * 1.1, dt);
+    }
+    const left = crew.members.filter(e => !e.inCar && !e.gone && e.state !== 'down');
+    if (!left.length || p.modeT <= 0) {
+      for (const e of left) { if (!inView(e.x, e.y, 40)) e.gone = true; }
+      for (const v of p.bikes) if (!v.riders.length && !v.dead) { v.biker = null; v.keep = false; v.role = 'loose'; v.driver = null; }
+      p.bikes = p.bikes.filter(v => v.riders.length);
+      if (!p.bikes.length) { escortDismiss(); return; }
+      const live = p.bikes.filter(v => !v.dead);
+      for (const v of live) { v.driver = 'ai'; v.hb = false; v.sleep = false; v.role = 'biker'; }
+      live[0].ai = bikerAI(p.escT);
+      live.forEach((v, k) => { if (k) { v.ai = bikerAI({ x: v.x, y: v.y, near: 4 }); v.ai.pack = live[0]; } });
+      p.trail = null; p.trailL = null; p.mode = 'escort';
+    }
+    return;
+  }
+  // riding behind the player
+  if (!L) { p.mode = 'escortMount'; p.modeT = 18; return; }
+  const pv = P.car, tg = pv || P;
+  const d = dist(L.x, L.y, tg.x, tg.y);
+  // the player on foot close by and not running off: everyone off the bikes
+  if (onFoot && d < 170 && Math.hypot(P.vx, P.vy) < 90) {
+    for (const v of riding) bikerOff(v, 0);
+    for (const e of crew.members) e.thinkT = 0;
+    p.mode = 'escortFoot'; const e = walkers[0] || crew.members[0]; if (e) say(e, 'bkFoot', true);
+    return;
+  }
+  const T = p.escT, back = pv ? pv.d.L / 2 + 34 : 40, a = pv ? pv.a : Math.atan2(L.y - P.y, L.x - P.x) + Math.PI;
+  let tx = tg.x - Math.cos(a) * back, ty = tg.y - Math.sin(a) * back;
+  if (solidAt(tx, ty)) { tx = tg.x; ty = tg.y; }
+  T.x = tx; T.y = ty; T.near = pv ? 16 : 40;
+  L.ai.T = T; L.ai.pack = null; L.ai.arrived = false;
+  const ps = pv ? Math.abs(pv.vf || pv.speed || 0) : 0;
+  L.ai.vmax = d > 320 ? 0 : Math.max(1, Math.min(L.d.max * 0.97, ps + (d - 50) * 1.6));
+  // lost far behind where nobody sees: they turn up again near the player
+  p.lostT = d > 1600 && riding.every(v => !inView(v.x, v.y, 80)) ? (p.lostT || 0) + dt : 0;
+  if (p.lostT > 4) { for (const v of p.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); } for (const e of crew.members) e.gone = true; p.bikes.length = 0; ESCORT.p = null; ESCORT.t = 1; return; }
+  // bottles from the saddle at whoever is after the player
+  for (const v of riding) for (const e of v.riders) {
+    if (e.fireCD > 0 || !WEAP[e.weapon] || !WEAP[e.weapon].throw) continue;
+    const f = escortFoe(v.x, v.y, 230);
+    if (f && hasLOS(v.x, v.y, f.x, f.y)) { e.fireCD = rr(1.4, 2.4); bikerThrow(e, f.x, f.y, false, 'mate'); G.escortThrows = (G.escortThrows || 0) + 1; }
+  }
 }

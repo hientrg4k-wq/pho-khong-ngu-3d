@@ -72,6 +72,11 @@ const { openGame, checker } = require('./lib');
     res.harass = { saw: sawHarass, near: Math.round(near / Math.max(1, nn) * 100) / 100, bottles: (G.bottles || 0) - th0, hurt: Math.round(hp0 - P.hp), hate: p.crew.hate > 0, said: riders.some(e => e.say) };
     // ---- police: a patrol car comes by: jeer, then run, and the car gives chase ----
     p.mode = 'cruise'; p.harassCD = 9999; p.copCD = 0;
+    if (!p.bikes.some(v => v.riders.length && !v.dead)) {   // a bottle hit made them get off and fight: back on the bikes
+      p.crew.hate = 0; const live = p.crew.members.filter(e => e.hp > 0);
+      p.bikes.filter(v => !v.dead).forEach((v, k) => { if (live[k]) bikerMount(live[k], v); });
+      bikerGo(p);
+    }
     const L2 = p.bikes.find(v => v.riders.length);
     P.x = L2.x + 900; P.y = L2.y + 900;
     const pc = makeVehicle('police', L2.x + Math.cos(L2.a) * 200, L2.y + Math.sin(L2.a) * 200, L2.a + Math.PI, { driver: 'ai', role: 'police' });
