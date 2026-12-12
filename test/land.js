@@ -38,7 +38,7 @@ const { openGame, checker } = require('./lib');
     IN.keys.add('w'); step(60 * 6); IN.keys.clear();
     res.wallY = w.y; res.wallOk = w.y > LY_PASS - 420 && Number.isFinite(w.x);
     // draw a few views on the mainland
-    for (const [x, y, hr] of [[-1500, CAUSE[0], 12], [LX_NS - 400, LY_PASS, 9], [LX_VIL, 2400, 22]]) {
+    for (const [x, y, hr] of [[-1500, CAUSE[0], 12], [LX_NS - 400, LY_PASS, 9], [TOWNS[0].cx, TOWNS[0].cy, 22]]) {
       G.clockLock = hr * 60; P.car.x = x; P.car.y = y; P.x = x; P.y = y; step(30); render();
     }
     res.glErr = gl.getError();

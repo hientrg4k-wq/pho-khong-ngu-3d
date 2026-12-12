@@ -118,6 +118,38 @@ function addSolid(x0, y0, x1, y1, sight = true) {
   for (let gy = gIdx(y0); gy <= gIdx(y1); gy++) for (let gx = gIdx(x0); gx <= gIdx(x1); gx++) sgrid[gx + gy * SGN].push(o);
   return o;
 }
+// a box turned by angle a (the real buildings of the towns, 1b-land.js): kept in the grid by its bounding box,
+// tested in its own frame (o.ob)
+function addSolidOB(cx, cy, hx, hy, a, sight = true) {
+  const c = Math.cos(a), s = Math.sin(a), ex = Math.abs(c) * hx + Math.abs(s) * hy, ey = Math.abs(s) * hx + Math.abs(c) * hy;
+  const o = addSolid(cx - ex, cy - ey, cx + ex, cy + ey, sight); o.ob = { cx, cy, c, s, hx, hy };
+  return o;
+}
+// how to push a circle (x, y, r) out of solid o: _sp.pen > 0 with the normal (nx, ny); inside: the centre was inside
+const _sp = { nx: 0, ny: 0, pen: 0, inside: false };
+function solidPush(o, x, y, r) {
+  _sp.pen = 0;
+  const b = o.ob;
+  if (b) {
+    const dx0 = x - b.cx, dy0 = y - b.cy, lx = dx0 * b.c + dy0 * b.s, ly = -dx0 * b.s + dy0 * b.c;
+    if (Math.abs(lx) > b.hx + r || Math.abs(ly) > b.hy + r) return _sp;
+    const qx = clamp(lx, -b.hx, b.hx), qy = clamp(ly, -b.hy, b.hy), dx = lx - qx, dy = ly - qy, d2 = dx * dx + dy * dy;
+    let nl, nm;
+    if (d2 > 1e-6) { const dd = Math.sqrt(d2); if (dd >= r) return _sp; nl = dx / dd; nm = dy / dd; _sp.pen = r - dd; _sp.inside = false; }
+    else { const ex = b.hx - Math.abs(lx), ey = b.hy - Math.abs(ly); if (ex < ey) { nl = lx < 0 ? -1 : 1; nm = 0; _sp.pen = ex + r; } else { nl = 0; nm = ly < 0 ? -1 : 1; _sp.pen = ey + r; } _sp.inside = true; }
+    _sp.nx = nl * b.c - nm * b.s; _sp.ny = nl * b.s + nm * b.c;
+    return _sp;
+  }
+  if (x + r < o.x0 || x - r > o.x1 || y + r < o.y0 || y - r > o.y1) return _sp;
+  const px = clamp(x, o.x0, o.x1), py = clamp(y, o.y0, o.y1), dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
+  if (d2 > 1e-6) { const dd = Math.sqrt(d2); if (dd >= r) return _sp; _sp.nx = dx / dd; _sp.ny = dy / dd; _sp.pen = r - dd; _sp.inside = false; }
+  else {
+    const l = x - o.x0, rg = o.x1 - x, t = y - o.y0, bt = o.y1 - y, m = Math.min(l, rg, t, bt);
+    if (m === l) { _sp.nx = -1; _sp.ny = 0; _sp.pen = l + r; } else if (m === rg) { _sp.nx = 1; _sp.ny = 0; _sp.pen = rg + r; } else if (m === t) { _sp.nx = 0; _sp.ny = -1; _sp.pen = t + r; } else { _sp.nx = 0; _sp.ny = 1; _sp.pen = bt + r; }
+    _sp.inside = true;
+  }
+  return _sp;
+}
 function addCirc(x, y, r, kind) {
   const o = { x, y, r, kind, _s: 0 }; circs.push(o);
   for (let gy = gIdx(y - r); gy <= gIdx(y + r); gy++) for (let gx = gIdx(x - r); gx <= gIdx(x + r); gx++) cgrid[gx + gy * SGN].push(o);
@@ -145,7 +177,14 @@ function queryCircs(x, y, r) {
 }
 function solidAt(x, y, sightOnly) {
   const c = sgrid[gIdx(x) + gIdx(y) * SGN];
-  for (let k = 0; k < c.length; k++) { const o = c[k]; if ((!sightOnly || o.sight) && x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1) return o; }
+  for (let k = 0; k < c.length; k++) {
+    const o = c[k];
+    if ((!sightOnly || o.sight) && x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1) {
+      if (!o.ob) return o;
+      const b = o.ob, dx = x - b.cx, dy = y - b.cy;
+      if (Math.abs(dx * b.c + dy * b.s) <= b.hx && Math.abs(-dx * b.s + dy * b.c) <= b.hy) return o;
+    }
+  }
   return null;
 }
 function circAt(x, y, pad) {
@@ -898,16 +937,8 @@ function collideStatic(v) {
   for (let k = 0; k < c.offs.length; k++) {
     let cx = v.x + ca * c.offs[k], cy = v.y + sa * c.offs[k];
     for (let q = 0; q < qs.length; q++) {
-      const o = qs[q];
-      if (cx + c.r < o.x0 || cx - c.r > o.x1 || cy + c.r < o.y0 || cy - c.r > o.y1) continue;
-      const px = clamp(cx, o.x0, o.x1), py = clamp(cy, o.y0, o.y1);
-      const dx = cx - px, dy = cy - py, d2 = dx * dx + dy * dy;
-      let nx, ny, pen;
-      if (d2 > 1e-6) { const dd = Math.sqrt(d2); if (dd >= c.r) continue; nx = dx / dd; ny = dy / dd; pen = c.r - dd; }
-      else {
-        const l = cx - o.x0, rg = o.x1 - cx, t = cy - o.y0, b = o.y1 - cy, m = Math.min(l, rg, t, b);
-        if (m === l) { nx = -1; ny = 0; pen = l + c.r; } else if (m === rg) { nx = 1; ny = 0; pen = rg + c.r; } else if (m === t) { nx = 0; ny = -1; pen = t + c.r; } else { nx = 0; ny = 1; pen = b + c.r; }
-      }
+      const sp = solidPush(qs[q], cx, cy, c.r); if (sp.pen <= 0) continue;
+      const nx = sp.nx, ny = sp.ny, pen = sp.pen;
       v.x += nx * pen; v.y += ny * pen; cx += nx * pen; cy += ny * pen;
       impulseStatic(v, cx - nx * c.r, cy - ny * c.r, nx, ny);
     }
@@ -1142,11 +1173,9 @@ function tryCross(p, c) {
 function pedCollideStatic(p, r) {
   const qs = querySolids(p.x, p.y, r + 2);
   for (let k = 0; k < qs.length; k++) {
-    const o = qs[k];
-    if (p.x + r < o.x0 || p.x - r > o.x1 || p.y + r < o.y0 || p.y - r > o.y1) continue;
-    const px = clamp(p.x, o.x0, o.x1), py = clamp(p.y, o.y0, o.y1), dx = p.x - px, dy = p.y - py, d2 = dx * dx + dy * dy;
-    if (d2 > 1e-6) { const d = Math.sqrt(d2); if (d < r) { p.x += dx / d * (r - d); p.y += dy / d * (r - d); const vn = p.vx * dx / d + p.vy * dy / d; if (vn < 0) { p.vx -= 1.4 * vn * dx / d; p.vy -= 1.4 * vn * dy / d; } } }
-    else { const l = p.x - o.x0, rg = o.x1 - p.x, t = p.y - o.y0, b = o.y1 - p.y, m = Math.min(l, rg, t, b); if (m === l) p.x = o.x0 - r; else if (m === rg) p.x = o.x1 + r; else if (m === t) p.y = o.y0 - r; else p.y = o.y1 + r; }
+    const sp = solidPush(qs[k], p.x, p.y, r); if (sp.pen <= 0) continue;
+    p.x += sp.nx * sp.pen; p.y += sp.ny * sp.pen;
+    if (!sp.inside) { const vn = p.vx * sp.nx + p.vy * sp.ny; if (vn < 0) { p.vx -= 1.4 * vn * sp.nx; p.vy -= 1.4 * vn * sp.ny; } }
   }
   const qc = queryCircs(p.x, p.y, r + 40);
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; const dx = p.x - o.x, dy = p.y - o.y, rs = r + o.r, d2 = dx * dx + dy * dy; if (d2 < rs * rs) { const d = Math.sqrt(d2) || 0.01; p.x += dx / d * (rs - d); p.y += dy / d * (rs - d); } }

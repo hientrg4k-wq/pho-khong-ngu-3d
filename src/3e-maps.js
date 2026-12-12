@@ -36,6 +36,19 @@ function drawLandMap(m) {
   }
   m.fillStyle = '#8f8a7a'; for (const p of PEAKS) { m.beginPath(); m.arc(p.x, p.y, p.r, 0, TAU); m.fill(); }
   m.fillStyle = '#b98a6a'; for (const b of LHOUSES) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  // Trâu Quỳ and Bát Tràng: their streets (lanes paler and thinner) and buildings, as on the real map
+  for (const T of TOWNS) { m.fillStyle = '#56603f'; const b = T.box; m.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); }
+  m.lineCap = 'round'; m.lineJoin = 'round';
+  for (const pass of [0, 1]) for (const r of TROADS) {
+    if (r.traffic !== !!pass) continue;
+    m.strokeStyle = r.traffic ? '#8d93a3' : '#6f7268'; m.lineWidth = r.w * 1.8; m.beginPath(); m.moveTo(r.p[0], r.p[1]);
+    for (let i = 2; i < r.p.length; i += 2) m.lineTo(r.p[i], r.p[i + 1]);
+    m.stroke();
+  }
+  for (const b of TBLD) {
+    m.fillStyle = b.roof === 1 ? '#a8573f' : b.roof === 2 ? '#7c8790' : '#b9a58c';
+    m.beginPath(); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.lineTo(b.x + b.c * u * b.hx - b.s * v * b.hy, b.y + b.s * u * b.hx + b.c * v * b.hy); m.fill();
+  }
   m.lineCap = 'square';
   for (const r of LROADS) { m.strokeStyle = r.kind === 'hw' ? '#8d93a3' : '#7d7f86'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
   m.fillStyle = '#9a9483'; m.fillRect(LOOKOUT.x0, LOOKOUT.y0, LOOKOUT.x1 - LOOKOUT.x0, LOOKOUT.y1 - LOOKOUT.y0);
@@ -173,7 +186,12 @@ function drawBigMap() {
   const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
-  for (const l of MAP_LABELS) { c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y)); }
+  for (const l of MAP_LABELS) {
+    if (l.minZ && MAPV.z < l.minZ) continue;
+    if (l.street) { c.save(); c.translate(X(l.x), Y(l.y)); c.rotate(l.a || 0); c.font = (7.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,240,200,0.75)'; c.fillText(l.t, 0, 0); c.restore(); continue; }
+    if (l.poi || l.town) { c.font = ((l.town ? 11 : 8) * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = l.town ? 'rgba(255,226,150,0.85)' : 'rgba(200,255,200,0.7)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
+    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
+  }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
   if (RESPAWN.hospital) { dot(RESPAWN.hospital.x, RESPAWN.hospital.y - 60, '#e8eef5', 7, 'BỆNH VIỆN · nơi hồi sức khi bị hạ gục'); c.fillStyle = '#d62839'; c.fillRect(X(RESPAWN.hospital.x) - 1.5 * u, Y(RESPAWN.hospital.y - 60) - 4.5 * u, 3 * u, 9 * u); c.fillRect(X(RESPAWN.hospital.x) - 4.5 * u, Y(RESPAWN.hospital.y - 60) - 1.5 * u, 9 * u, 3 * u); }

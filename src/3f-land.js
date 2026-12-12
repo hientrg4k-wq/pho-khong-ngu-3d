@@ -28,7 +28,7 @@ function buildLand(gl0) {
     const y0 = LAND.y0 + j * S, y1 = Math.min(LAND.y1, y0 + S), a = Math.min(0, lgAt(last, j)), b = Math.min(0, lgAt(last, j + 1));
     gl0.land.quad([LAND.x1, -22, y0], [LAND.x1, -22, y1], [LAND.x1, b, y1], [LAND.x1, a, y0], [1, 0, 0], cliff);
   }
-  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildHouses(); buildBase(); buildPHQ(); buildArena(); buildNest();
+  buildTerrain(); buildPeaks(); buildPaddies(); buildLandRoads(); buildTowns(); buildHouses(); buildBase(); buildPHQ(); buildArena(); buildNest();
 }
 
 // hills and mountains: flat-shaded triangles coloured by height and steepness
@@ -93,7 +93,7 @@ function buildLandRoads() {
   const asph = cc('asphalt'), line = cc('line'), dirt = rgb01('#4a4b50'), rail = rgb01('#e6e0d2'), post = rgb01('#d8d4c8'), red = rgb01('#c0392b');
   const SEG = 600;
   for (const r of LROADS) {
-    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = r.kind === 'hw' ? asph : dirt;
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = r.kind === 'hw' || r.kind === 'town' ? asph : dirt;
     for (let s = 0; s < len; s += SEG) {
       const e = Math.min(len, s + SEG), m = (s + e) / 2, g = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g.ground;
       if (r.h) g.flat(r.x0 + s - (s ? 0 : r.w), r.y0 - r.w, r.x0 + e + (e === len ? r.w : 0), r.y0 + r.w, 0.2, col);
@@ -102,7 +102,7 @@ function buildLandRoads() {
       for (let d = s + 40; d + 18 <= e - 20; d += 34) {
         if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line);
       }
-      if (r.kind !== 'road') for (const side of [-1, 1]) {
+      if (r.kind !== 'road' && r.kind !== 'town') for (const side of [-1, 1]) {
         const o = side * (r.w - 4);
         if (r.h) g.flat(r.x0 + s, r.y0 + o - 1, r.x0 + e, r.y0 + o + 1, 0.24, line); else g.flat(r.x0 + o - 1, r.y0 + s, r.x0 + o + 1, r.y0 + e, 0.24, line);
       }
@@ -135,6 +135,106 @@ function buildLandRoads() {
     for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
     for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
   }
+}
+
+/* ---------- the real towns (Trâu Quỳ, Bát Tràng; data 1a-towns.js, decoded in 1b-land.js) ---------- */
+const TOWN_WALLS = ['#efe4c8', '#f2d98a', '#cfe0e8', '#f0c9b8', '#d5e6c8', '#f4f1ea', '#c9c6bd', '#f3c58f', '#e8d0e0', '#b9d3c6', '#e9b98f', '#dcd3a8'];
+const TOWN_METAL = ['#3d6fa3', '#4f7f55', '#a8443a', '#8f969c'];
+function buildTowns() {
+  const asph = cc('asphalt'), walk = cc('walk'), line = cc('line'), lane = mat(rgb01('#8a877f'), 3), curb = cc('curb');
+  // a strip under a segment (split into pieces so each sits in its own chunk) and round joints
+  const strip = (ax, ay, bx, by, w, y, col) => {
+    const L = Math.hypot(bx - ax, by - ay); if (L < 0.01) return;
+    const ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy * w, ny = ux * w, n = Math.max(1, Math.ceil(L / 260));
+    for (let k = 0; k < n; k++) {
+      const t0 = k / n, t1 = (k + 1) / n, x0 = ax + (bx - ax) * t0, y0 = ay + (by - ay) * t0, x1 = ax + (bx - ax) * t1, y1 = ay + (by - ay) * t1;
+      chunkAt((x0 + x1) / 2, (y0 + y1) / 2).g.ground.quad([x0 - nx, y, y0 - ny], [x1 - nx, y, y1 - ny], [x1 + nx, y, y1 + ny], [x0 + nx, y, y0 + ny], [0, 1, 0], col);
+    }
+  };
+  const disc = (x, y, r, h, col) => {
+    const g = chunkAt(x, y).g.ground, n = r > 20 ? 14 : 10;
+    for (let k = 0; k < n; k++) { const a0 = k / n * TAU, a1 = (k + 1) / n * TAU; g.tri([x, h, y], [x + Math.cos(a0) * r, h, y + Math.sin(a0) * r], [x + Math.cos(a1) * r, h, y + Math.sin(a1) * r], col, [0, 1, 0]); }
+  };
+  // junction spots: no centre dashes there
+  const jn = [];
+  for (const T of TOWNS) for (const id of T.nodeIds || []) { const n = nodes[id]; if (n && n.nb.length > 2) jn.push(n); }
+  const nearJ = (x, y, r) => { for (const n of jn) if (Math.abs(n.x - x) < r && Math.abs(n.y - y) < r) return true; return false; };
+  // sidewalks first (under everything), then lanes, then the asphalt of the main streets
+  for (const pass of [0, 1, 2]) for (const r of TROADS) {
+    if (pass === 0 && !r.traffic) continue;
+    if (pass === 1 && r.traffic) continue;
+    if (pass === 2 && !r.traffic) continue;
+    const w = pass === 0 ? r.w + 7 : r.w, h = pass === 0 ? 0.14 : pass === 1 ? 0.17 : 0.2, col = pass === 0 ? walk : pass === 1 ? lane : asph, p = r.p;
+    for (let i = 0; i + 3 < p.length; i += 2) strip(p[i], p[i + 1], p[i + 2], p[i + 3], w, h, col);
+    for (let i = 0; i < p.length; i += 2) disc(p[i], p[i + 1], w, h, col);
+    if (pass === 0) for (let i = 0; i + 3 < p.length; i += 2) {   // a kerb line along the sidewalk edge
+      const L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); if (L < 1) continue;
+      const ux = (p[i + 2] - p[i]) / L, uy = (p[i + 3] - p[i + 1]) / L;
+      for (const sd of [-1, 1]) { const ox = -uy * sd * (r.w + 0.8), oy = ux * sd * (r.w + 0.8); strip(p[i] + ox, p[i + 1] + oy, p[i + 2] + ox, p[i + 3] + oy, 0.8, 0.16, curb); }
+    }
+    if (pass === 2 && r.w >= 28) for (let i = 0; i + 3 < p.length; i += 2) {   // centre dashes
+      const ax = p[i], ay = p[i + 1], L = Math.hypot(p[i + 2] - ax, p[i + 3] - ay), ux = (p[i + 2] - ax) / (L || 1), uy = (p[i + 3] - ay) / (L || 1);
+      for (let d = 10; d + 16 <= L - 6; d += 34) {
+        const x0 = ax + ux * d, y0 = ay + uy * d; if (nearJ(x0, y0, r.w + 26)) continue;
+        strip(x0, y0, x0 + ux * 16, y0 + uy * 16, 1.1, 0.24, line);
+      }
+    }
+  }
+  for (const b of TBLD) townHouse(b);
+}
+// one town house: a turned box with windows, a roof by type, a shop front on the street side
+function townHouse(b) {
+  const ch = chunkAt(b.x, b.y), S = ch.g.solid, H = ch.g.house, c = b.c, s = b.s, hx = b.hx, hy = b.hy, h = b.h;
+  const seed = hash3(b.x | 0, b.y | 0, 41), wall = rgb01(TOWN_WALLS[b.col % 12]), ou = (seed >>> 3) % 8;
+  const P = (u, v, y) => [b.x + u * c - v * s, y, b.y + u * s + v * c];
+  const NU = [c, 0, s], NV = [-s, 0, c];
+  // walls (+u, -u, +v, -v), windows from the atlas
+  const side = (k, y0, y1, col, g, cw, fh, o) => {
+    const q = k === 0 ? [P(hx, -hy, 0), P(hx, hy, 0), NU] : k === 1 ? [P(-hx, hy, 0), P(-hx, -hy, 0), [-c, 0, -s]] : k === 2 ? [P(hx, hy, 0), P(-hx, hy, 0), NV] : [P(-hx, -hy, 0), P(hx, -hy, 0), [s, 0, -c]];
+    facade(g, q[0][0], q[0][2], q[1][0], q[1][2], y0, y1, q[2], col, cw, fh, o);
+  };
+  const shop = b.street && h > 26, gf = shop ? 19 : 0;
+  for (let k = 0; k < 4; k++) side(k, k === b.front ? gf : 0, h, wall, H, 16, 15, ou + k);
+  // the ground floor on the street: a roller shutter or an open shop, an awning and a sign board
+  if (shop) {
+    const f = b.front, open = (seed & 3) !== 0, half = f < 2 ? hy : hx, d = f < 2 ? hx : hy, sg = f === 0 || f === 2 ? 1 : -1;
+    const Q = (t, o, y) => f < 2 ? P(sg * (d + o), t, y) : P(t, sg * (d + o), y), nrm = f === 0 ? NU : f === 1 ? [-c, 0, -s] : f === 2 ? NV : [s, 0, -c];
+    S.quad(Q(-half, 0, 0), Q(half, 0, 0), Q(half, 0, gf), Q(-half, 0, gf), nrm, shade(wall, 0.9));
+    const inner = open ? rgb01(['#5a4a3a', '#6b5b45', '#3f4a52'][seed % 3]) : rgb01('#8c9096');
+    S.quad(Q(-half + 1.2, 0.15, 0.3), Q(half - 1.2, 0.15, 0.3), Q(half - 1.2, 0.15, 15), Q(-half + 1.2, 0.15, 15), nrm, inner);
+    if (open) ch.g.glow.quad(Q(-half + 1.6, 0.25, 9), Q(half - 1.6, 0.25, 9), Q(half - 1.6, 0.25, 14), Q(-half + 1.6, 0.25, 14), nrm, rgb01('#ffe2a8'));
+    const aw = rgb01(['#c0392b', '#2e86c1', '#27ae60', '#e67e22', '#8e44ad'][(seed >>> 5) % 5]);
+    S.quad(Q(-half, 0, 17), Q(half, 0, 17), Q(half, 5, 14.5), Q(-half, 5, 14.5), [nrm[0], 1.6, nrm[2]], aw);
+    const sc = rgb01(['#d63031', '#0984e3', '#fdcb6e', '#00b894', '#e17055', '#6c5ce7'][(seed >>> 8) % 6]);
+    S.quad(Q(-half + 0.6, 0.4, 19.5), Q(half - 0.6, 0.4, 19.5), Q(half - 0.6, 0.4, 25), Q(-half + 0.6, 0.4, 25), nrm, sc);
+    // a small balcony on each upper floor
+    for (let y = 21 + 13; y < h - 4; y += 13) {
+      const y0 = y - 13 + 0.5;
+      S.quad(Q(-half + 1, 0, y0 + 1.2), Q(half - 1, 0, y0 + 1.2), Q(half - 1, 2.6, y0 + 1.2), Q(-half + 1, 2.6, y0 + 1.2), [0, 1, 0], rgb01('#d9d4c6'));
+      S.quad(Q(-half + 1, 2.6, y0 + 1.2), Q(half - 1, 2.6, y0 + 1.2), Q(half - 1, 2.6, y0 + 5), Q(-half + 1, 2.6, y0 + 5), nrm, rgb01('#5d6066'));
+    }
+  }
+  // roof: 0 flat with a parapet and a water tank, 1 tiled gable, 2 sheet metal
+  const R = b.roof, alongU = hx >= hy;
+  if (R === 0) {
+    const top = rgb01('#9b978d');
+    S.quad(P(-hx, -hy, h), P(hx, -hy, h), P(hx, hy, h), P(-hx, hy, h), [0, 1, 0], top);
+    const pw = shade(wall, 0.92), ph = 2.5;
+    for (let k = 0; k < 4; k++) side(k, h, h + ph, pw, S, 99, 99, 0);
+    if ((seed >>> 11) % 3 === 0) { const t = P(hx * 0.4, hy * 0.3, 0); S.cyl(t[0], t[2], h, h + 7, 2.6, 8, rgb01('#d0d4d9'), rgb01('#e4e7ea')); }
+    hgMark(b.x - Math.max(hx, hy) * 0.8, b.y - Math.max(hx, hy) * 0.8, b.x + Math.max(hx, hy) * 0.8, b.y + Math.max(hx, hy) * 0.8, h + ph);
+  } else {
+    const col = R === 1 ? rgb01(['#a9472f', '#b5533c', '#8c3b2c', '#9a4a32'][seed % 4]) : rgb01(TOWN_METAL[seed % 4]);
+    const rh = Math.min(hx, hy) * (R === 1 ? 0.75 : 0.4), o = 1.2, end = shade(wall, 0.88);
+    const A = alongU ? hx + o : hy + o, Wd = alongU ? hy + o : hx + o;
+    const T = (a, w, y) => alongU ? P(a, w, y) : P(w, a, y);
+    const up = alongU ? NV : NU;
+    for (const sd of [-1, 1]) S.quad(T(-A, sd * Wd, h), T(A, sd * Wd, h), T(A, 0, h + rh), T(-A, 0, h + rh), [up[0] * sd * rh, Wd, up[2] * sd * rh], col);
+    for (const ea of [-1, 1]) S.tri(T(ea * (A - o), -Wd + o, h), T(ea * (A - o), Wd - o, h), T(ea * (A - o), 0, h + rh), end, alongU ? [NU[0] * ea, 0, NU[2] * ea] : [NV[0] * ea, 0, NV[2] * ea]);
+    hgMark(b.x - Math.max(hx, hy) * 0.8, b.y - Math.max(hx, hy) * 0.8, b.x + Math.max(hx, hy) * 0.8, b.y + Math.max(hx, hy) * 0.8, h + rh);
+  }
+  // Bát Tràng: a brick kiln chimney on some workshops
+  if (b.chim) { const t = P(-hx * 0.5, 0, 0); S.cyl(t[0], t[2], h - 2, h + 30, 3.2, 8, rgb01('#7b3b2a'), rgb01('#2b2421')); S.cyl(t[0], t[2], h + 28, h + 31, 3.8, 8, rgb01('#5e2e22')); }
 }
 
 function buildHouses() {
