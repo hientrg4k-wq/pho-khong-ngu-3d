@@ -512,6 +512,20 @@ Thời tiết tự thay đổi khoảng mỗi 3 giờ trong game, và có thông
 - Đường ướt bóng loáng, phản chiếu đèn đường và đèn xe. **Đường ướt thì xe trơn hơn**, phanh và vào cua cẩn thận. Tạnh mưa rồi đường còn ướt thêm một lúc.
 - Vào **ESC** → **THỜI TIẾT** để chọn **TỰ NHIÊN** (tự thay đổi) hoặc giữ cố định một kiểu.
 
+**Mùa trong năm** (theo tháng thật, hoặc chọn ở **ESC** → **MÙA**). Góc trên hiện mùa và nhiệt độ cạnh đồng hồ.
+
+| Mùa | Tháng | Thời tiết |
+| --- | --- | --- |
+| **Xuân** | 2 – 4 | Mưa phùn, sương mù buổi sáng, nồm ẩm: đường lúc nào cũng hơi ướt, xe trơn hơn |
+| **Hạ** | 5 – 8 | Nắng gắt, nóng tới 36°C, chiều tối hay mưa rào và giông bão |
+| **Thu** | 9 – 10 | Trời trong nhất, nắng vàng, se lạnh |
+| **Đông** | 11 – 1 | Rét 11–18°C, trời âm u, gió mùa đông bắc thổi mạnh. Người đi đường mặc áo khoác, áo hoodie |
+
+**Lịch sinh hoạt trong ngày** (theo giờ trong game):
+- **7–9 giờ sáng** và **17–19 giờ chiều**: giờ cao điểm, đường đông xe (nhiều xe máy), dễ kẹt.
+- **Trưa** vắng hơn một chút; **buổi tối** phố đông người đi chơi.
+- **Sau 22 giờ 30** phố thưa dần, **nửa đêm tới 5 giờ sáng** gần như vắng tanh. Sáng sớm có người ra đường tập thể dục.
+
 ## Thông tin game và chế độ ẩn
 
 Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **BỐI CẢNH**, **NHÂN VẬT**, **CÁCH CHƠI**, **CHẾ ĐỘ ẨN**.

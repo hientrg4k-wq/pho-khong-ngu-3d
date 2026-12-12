@@ -199,6 +199,7 @@ function updateLighting() {
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
+  if (SEASON_ON) seasonLight();
   const r = G.rain || 0, cl = Math.max(G.cloud || 0, r * 0.85), fg = G.fog || 0, fl = G.flash || 0, n = R3.night;
   R3.wet = G.wet || 0; R3.rain = r; R3.cloud = cl;
   if (cl > 0.001) {

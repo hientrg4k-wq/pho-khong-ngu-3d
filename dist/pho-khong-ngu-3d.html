@@ -442,6 +442,7 @@ body:not(.zmode) #bBar{display:none}
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
     <button class="btn ghost" id="pGfx">ĐỒ HỌA: TỰ ĐỘNG</button>
     <button class="btn ghost" id="pWeather">THỜI TIẾT: TỰ ĐỘNG</button>
+    <button class="btn ghost" id="pSeason">MÙA: THEO THÁNG</button>
     <button class="btn ghost" id="pAssist">HỖ TRỢ LÁI: CÂN BẰNG</button>
     <button class="btn ghost" id="pFit">TRANG PHỤC: MẶC ĐỊNH</button>
     <button class="btn ghost" id="pFps">KHUNG HÌNH: CÂN BẰNG</button>
@@ -1806,7 +1807,8 @@ function ejectDriver(v, panic) {
 const peds = [];
 // about one passer-by in five wears one of the outfits from the user's pictures (FITS in 3c-dyn.js)
 let FITS_ON = false;   // set once 3c-dyn.js has defined FITS
-function makeLook() { if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
+let SEASON_ON = false; // set once 6r-seasons.js has defined SEASONS
+function makeLook() { if (SEASON_ON) return seasonLook(); if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
 function spawnPed(reg, t) {
   const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(26, 40), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);
@@ -4260,9 +4262,9 @@ function respawn() {
 /* ---------------- spawning ---------------- */
 function anyVehicleNear(x, y, r) { for (const v of vehicles) if (dist2(x, y, v.x, v.y) < r * r) return true; return false; }
 // no vans in ordinary traffic: the 16-seat van belongs to the gangs and the army (in their colours)
-function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.65 ? 'sedan' : t < 0.8 ? 'hatch' : t < 0.91 ? 'taxi' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
+function randTrafficType() { if (SEASON_ON && schedMoto() > 0 && Math.random() < schedMoto()) return 'moto'; const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.65 ? 'sedan' : t < 0.8 ? 'hatch' : t < 0.91 ? 'taxi' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
 const onMainland = (x) => x < LAND.x1 + 250;
-function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.7 ? 'hatch' : t < 0.93 ? 'sedan' : t < 0.97 ? 'sport' : 'police'; }
+function landTrafficType() { if (SEASON_ON && schedMoto() > 0 && Math.random() < schedMoto()) return 'moto'; const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.7 ? 'hatch' : t < 0.93 ? 'sedan' : t < 0.97 ? 'sport' : 'police'; }
 // o (optional): { type, role, color } for a particular car, e.g. a gang's patrol car (6c-gangs.js)
 function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
@@ -4351,7 +4353,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase && !v.roadblock) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1));   // Gia Lâm busier than it was (the user asked: 0.45 before)
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1) * (SEASON_ON ? schedK('cars') : 1));   // busier in the rush hour (6r-seasons.js)   // Gia Lâm busier than it was (the user asked: 0.45 before)
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -4360,7 +4362,8 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (SEASON_ON) schedTick();
+  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1) * (SEASON_ON ? schedK('peds') : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -4769,6 +4772,7 @@ try {
 // fog only in the early morning, storms and showers more often in the evening
 function naturalWeather(clock) {
   const h = ((clock / 60) % 24 + 24) % 24, slot = Math.floor(h / 3), day = dayFromWall(Date.now());
+  if (SEASON_ON) return seasonWeather(h, day, slot);   // the season's odds (6r-seasons.js)
   const r = hash3(day, slot, 71) % 1000 / 1000;
   if (h >= 4 && h < 9 && r < 0.3) return 'fog';
   const eve = h >= 15 && h < 23;
@@ -4795,11 +4799,14 @@ function weatherUpdate(dt) {
   G.rain = ease(G.rain, rainTarget(), 1 / 25);
   G.cloud = ease(G.cloud, Math.max(W.cloud, G.rainLock ? G.rainLock * 0.85 : 0), 1 / 30);
   G.fog = ease(G.fog, W.fog, 1 / 30);
-  G.wind = ease(G.wind, W.wind, 1 / 20);
+  const natural = WEATHER.pick === 'auto' && !WEATHER.lock, S = SEASON_ON ? season() : null;
+  if (S) seasonTick();
+  G.wind = ease(G.wind, Math.min(1, W.wind + (natural && S ? S.wind : 0)), 1 / 20);
   // gusts: the wind comes and goes
   G.gust = G.wind * (0.65 + 0.35 * Math.sin(G.t * 0.7) * Math.sin(G.t * 0.23 + 1.3));
   G.wet = G.rain > G.wet ? Math.min(G.rain * 1.1, G.wet + dt / 12) : Math.max(0, G.wet - dt / 120);
   G.wet = Math.min(1, G.wet);
+  if (natural && S && S.wet) G.wet = Math.max(G.wet, S.wet);   // spring: the damp 'nồm' keeps the streets slick
   G.flash = Math.max(0, G.flash - dt * 5);
   if (G.thunderT > 0) { G.thunderT -= dt; if (G.thunderT <= 0) G.thunderT = -1; }
   // lightning: often in a storm, now and then in a hard shower
@@ -8958,6 +8965,7 @@ function updateLighting() {
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
+  if (SEASON_ON) seasonLight();
   const r = G.rain || 0, cl = Math.max(G.cloud || 0, r * 0.85), fg = G.fog || 0, fl = G.flash || 0, n = R3.night;
   R3.wet = G.wet || 0; R3.rain = r; R3.cloud = cl;
   if (cl > 0.001) {
@@ -16687,6 +16695,104 @@ function drawShopsMap(c, pos, S0, u, mini, mapHit) {
     if (mapHit) mapHit(bx, by, 12 * u, S.name + (S.kind === 'gun' ? ' · mua súng, đạn, áo giáp (G để vào)' : ' · mua xe máy, ô tô (G để vào)'));
   }
 }
+'use strict';
+/* ---------- seasons (the user asked: weather by season) ----------
+   Hà Nội's four: XUÂN (Feb–Apr: drizzle, morning fog, damp "nồm" streets), HẠ (May–Aug: hot, showers and
+   storms in the evening), THU (Sep–Oct: clear, cool), ĐÔNG (Nov–Jan: cold, grey, the north-east monsoon
+   wind, foggy mornings). By the real month unless picked in the menu (MÙA, saved pkn-season). The
+   season sets the odds of each kind of weather (naturalWeather), the wind, a floor for wet roads in
+   spring, the tint of the daylight (seasonLight), what people wear (seasonLook) and the temperature
+   on the HUD (tempNow). */
+const SEASONS = {
+  xuan: { name: 'XUÂN', say: 'Mùa xuân: mưa phùn, nồm ẩm', t: [17, 24], fog: 0.45, fogTo: 10, wind: 0, wet: 0.3, w: { clear: 0.22, cloudy: 0.3, drizzle: 0.38, rain: 0.08, storm: 0.02 }, eve: 0, light: [1, 1.02, 0.97], fit: 0.3, warm: 0.4, hat: 0.12 },
+  ha: { name: 'HẠ', say: 'Mùa hè: nắng nóng, chiều tối hay giông', t: [27, 36], fog: 0.04, fogTo: 7, wind: 0, wet: 0, w: { clear: 0.46, cloudy: 0.12, drizzle: 0.03, rain: 0.14, storm: 0.05 }, eve: 1, light: [1.07, 1.02, 0.92], fit: 0.3, warm: 0, hat: 0.24 },
+  thu: { name: 'THU', say: 'Mùa thu: trời trong, se lạnh', t: [21, 29], fog: 0.15, fogTo: 8, wind: 0.05, wet: 0, w: { clear: 0.62, cloudy: 0.2, drizzle: 0.06, rain: 0.1, storm: 0.02 }, eve: 0.3, light: [1.05, 0.99, 0.88], fit: 0.25, warm: 0.2, hat: 0.12 },
+  dong: { name: 'ĐÔNG', say: 'Mùa đông: rét, gió mùa đông bắc', t: [11, 18], fog: 0.35, fogTo: 10, wind: 0.22, wet: 0, w: { clear: 0.34, cloudy: 0.46, drizzle: 0.16, rain: 0.04, storm: 0 }, eve: 0, light: [0.9, 0.95, 1.05], fit: 0.5, warm: 1, hat: 0.04 },
+};
+const SEASON_ORDER = ['auto', 'xuan', 'ha', 'thu', 'dong'];
+const SEASON = { pick: 'auto', lock: null };
+try { const s = localStorage.getItem('pkn-season'); if (SEASON_ORDER.includes(s)) SEASON.pick = s; } catch (e) { /* storage unavailable */ }
+function seasonOfMonth(m) { return m >= 2 && m <= 4 ? 'xuan' : m >= 5 && m <= 8 ? 'ha' : m >= 9 && m <= 10 ? 'thu' : 'dong'; }
+function seasonKey() {
+  if (SEASON.lock && SEASONS[SEASON.lock]) return SEASON.lock;
+  if (SEASON.pick !== 'auto' && SEASONS[SEASON.pick]) return SEASON.pick;
+  return seasonOfMonth(new Date().getMonth() + 1);
+}
+function season() { return SEASONS[seasonKey()]; }
+// the season's odds for one 3-hour slot of the natural weather (called from naturalWeather in 2-game.js)
+function seasonWeather(h, day, slot) {
+  const S = season(), r = hash3(day, slot, 71) % 1000 / 1000;
+  if (h >= 4 && h < S.fogTo && r < S.fog) return 'fog';
+  const eve = h >= 15 && h < 23 ? S.eve : 0;
+  const table = [['clear', S.w.clear], ['cloudy', S.w.cloudy], ['drizzle', S.w.drizzle], ['rain', S.w.rain * (1 + eve)], ['storm', S.w.storm * (1 + eve * 1.6)]];
+  let tot = 0; for (const t of table) tot += t[1];
+  let x = (hash3(day, slot, 113) % 1000 / 1000) * tot;
+  for (const t of table) { x -= t[1]; if (x < 0) return t[0]; }
+  return 'clear';
+}
+// degrees: the season's low at 5 in the morning, its high at 2 in the afternoon, colder in rain and wind
+function tempNow() {
+  const S = season(), h = ((G.clock / 60) % 24 + 24) % 24;
+  const k = 0.5 - 0.5 * Math.cos(((h - 5 + 24) % 24) / 9 * Math.PI);
+  const day = h >= 5 && h <= 14 ? k : 0.5 + 0.5 * Math.cos(((h - 14 + 24) % 24) / 15 * Math.PI);
+  return Math.round(S.t[0] + (S.t[1] - S.t[0]) * day - (G.rain || 0) * 4 - (G.wind || 0) * 2 - (G.fog || 0) * 1.5);
+}
+// daylight tinted by the season: golden in autumn, harsh in summer, cold and pale in winter
+function seasonLight() {
+  const L = season().light, d = 1 - (R3.night || 0);
+  if (d <= 0) return;
+  const k = c => 1 + (c - 1) * d;
+  R3.sunCol = [R3.sunCol[0] * k(L[0]), R3.sunCol[1] * k(L[1]), R3.sunCol[2] * k(L[2])];
+  R3.sky = [R3.sky[0] * k((L[0] + 2) / 3), R3.sky[1] * k((L[1] + 2) / 3), R3.sky[2] * k((L[2] + 2) / 3)];
+}
+// what a passer-by wears: jackets and hoodies in winter, shorts and tops in summer, conical hats in the sun
+const WARM_FITS = ['nam_ao_khoac', 'nam_hoodie_trang'], COOL_FITS = ['nam_bong_ro', 'nu_ao_den', 'nu_quan_trang', 'nu_vay_den', 'nam_ao_den', 'nam_ao_polo'];
+function seasonLook() {
+  const S = season();
+  if (Math.random() < S.fit) {
+    const warm = Math.random() < S.warm;
+    return fitLook(pick(warm ? WARM_FITS : S.warm >= 1 ? WARM_FITS : COOL_FITS));
+  }
+  return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < S.hat };
+}
+let SEASON_SAID = null;
+function seasonTick() {
+  const k = seasonKey();
+  if (SEASON_SAID !== k) { if (SEASON_SAID !== null && G.state === 'play') toast(SEASONS[k].say, 3); SEASON_SAID = k; }
+}
+
+/* ---------- the day's rhythm (the user asked: a daily schedule) ----------
+   How busy the streets are by the hour (SCHED_HOURS: cars, people, share of motorbikes): the morning
+   and evening rush (7–9, 17–19) jams the roads with bikes, the lunch lull, a lively evening, the
+   empty streets of the small hours, early risers out walking at dawn. spawnerTick (2-game.js) scales
+   how many cars and people it keeps by schedK(); randTrafficType takes more bikes in a rush. Tests lock it
+   at 1 (SCHED.lock). The HUD tells when the rush starts and ends. */
+const SCHED_HOURS = [
+  // [from hour, cars, people, extra bike share, name shown when it starts]
+  [0, 0.3, 0.22, 0, 'Đêm khuya, phố vắng'],
+  [5, 0.45, 0.6, 0, 'Trời sáng, người ra đường tập thể dục'],
+  [7, 1.4, 1.15, 0.25, 'Giờ cao điểm sáng: đường đông xe'],
+  [9, 1, 1, 0, ''],
+  [11, 0.8, 0.85, 0, 'Giờ nghỉ trưa'],
+  [13.5, 1, 1, 0, ''],
+  [17, 1.45, 1.2, 0.25, 'Giờ cao điểm chiều: tan tầm, kẹt xe'],
+  [19, 1.05, 1.15, 0.1, 'Buổi tối: phố đông người đi chơi'],
+  [22.5, 0.6, 0.55, 0, 'Khuya rồi, phố thưa dần'],
+];
+const SCHED = { lock: false, said: null };
+function schedNow() {
+  const h = ((G.clock / 60) % 24 + 24) % 24;
+  let cur = SCHED_HOURS[0]; for (const r of SCHED_HOURS) if (h >= r[0]) cur = r;
+  return cur;
+}
+function schedK(which) { if (SCHED.lock) return 1; const r = schedNow(); return Math.min(which === 'peds' ? r[2] : r[1], LOWEND ? 1.12 : 1.5); }   // weak phones: a lighter rush
+function schedMoto() { return SCHED.lock ? 0 : schedNow()[3]; }
+function schedTick() {
+  if (SCHED.lock || G.state !== 'play') return;
+  const r = schedNow();
+  if (SCHED.said !== r) { if (SCHED.said !== null && r[4]) toast(r[4], 3); SCHED.said = r; }
+}
+SEASON_ON = true;
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -17223,7 +17329,7 @@ function hudUpdate(dt) {
   setHidden(EL.nitroBar, 'nb', !P.car);
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
-  setText(EL.clock, 'clock', clock);
+  setText(EL.clock, 'clock', clock + ' · ' + season().name + ' ' + tempNow() + '°C');
   const m = G.mission;
   if (zm) {
     setHidden(EL.obj, 'obj', false);
@@ -17562,7 +17668,7 @@ function openPause() {
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
   evRefresh(); showScreen('evScreen', false);
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -17694,6 +17800,14 @@ $('pWeather').addEventListener('click', () => {
   try { localStorage.setItem('pkn-weather', WEATHER.pick); } catch (e) { /* ignore */ }
   updateWeatherLabel(); sfxClick();
 });
+// season: THEO THÁNG (the real month) -> XUÂN -> HẠ -> THU -> ĐÔNG (6r-seasons.js)
+function updateSeasonLabel() { $('pSeason').textContent = 'MÙA: ' + (SEASON.pick === 'auto' ? 'THEO THÁNG (' + season().name + ')' : SEASONS[SEASON.pick].name); }
+$('pSeason').addEventListener('click', () => {
+  SEASON.pick = SEASON_ORDER[(SEASON_ORDER.indexOf(SEASON.pick) + 1) % SEASON_ORDER.length];
+  try { localStorage.setItem('pkn-season', SEASON.pick); } catch (e) { /* ignore */ }
+  updateSeasonLabel(); sfxClick();
+});
+updateSeasonLabel();
 // driving aids: CÂN BẰNG -> THỰC TẾ -> DỄ (ASSIST in 1-core.js)
 function updateAssistLabel() { $('pAssist').textContent = 'HỖ TRỢ LÁI: ' + assist().name; }
 $('pAssist').addEventListener('click', () => {

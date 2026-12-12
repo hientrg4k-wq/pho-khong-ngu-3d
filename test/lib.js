@@ -21,7 +21,7 @@ async function openGame({ width = 800, height = 480, mode = 'play' } = {}) {
   await page.click(mode === 'zombie' ? '#zomBtn' : '#playBtn');
   await page.waitForTimeout(300);
   // the natural weather follows the real date; tests start from a clear sky so every run is the same
-  await page.evaluate(() => { window.requestAnimationFrame = () => 0; WEATHER.lock = 'clear'; G.rain = G.wet = G.cloud = G.fog = G.wind = G.gust = 0; });
+  await page.evaluate(() => { window.requestAnimationFrame = () => 0; WEATHER.lock = 'clear'; SCHED.lock = true; SEASON.lock = 'thu'; G.rain = G.wet = G.cloud = G.fog = G.wind = G.gust = 0; });
   await page.waitForTimeout(1000);
   return { browser, page, errors };
 }

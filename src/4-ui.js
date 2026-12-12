@@ -534,7 +534,7 @@ function hudUpdate(dt) {
   setHidden(EL.nitroBar, 'nb', !P.car);
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
-  setText(EL.clock, 'clock', clock);
+  setText(EL.clock, 'clock', clock + ' · ' + season().name + ' ' + tempNow() + '°C');
   const m = G.mission;
   if (zm) {
     setHidden(EL.obj, 'obj', false);
@@ -873,7 +873,7 @@ function openPause() {
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
   evRefresh(); showScreen('evScreen', false);
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -1005,6 +1005,14 @@ $('pWeather').addEventListener('click', () => {
   try { localStorage.setItem('pkn-weather', WEATHER.pick); } catch (e) { /* ignore */ }
   updateWeatherLabel(); sfxClick();
 });
+// season: THEO THÁNG (the real month) -> XUÂN -> HẠ -> THU -> ĐÔNG (6r-seasons.js)
+function updateSeasonLabel() { $('pSeason').textContent = 'MÙA: ' + (SEASON.pick === 'auto' ? 'THEO THÁNG (' + season().name + ')' : SEASONS[SEASON.pick].name); }
+$('pSeason').addEventListener('click', () => {
+  SEASON.pick = SEASON_ORDER[(SEASON_ORDER.indexOf(SEASON.pick) + 1) % SEASON_ORDER.length];
+  try { localStorage.setItem('pkn-season', SEASON.pick); } catch (e) { /* ignore */ }
+  updateSeasonLabel(); sfxClick();
+});
+updateSeasonLabel();
 // driving aids: CÂN BẰNG -> THỰC TẾ -> DỄ (ASSIST in 1-core.js)
 function updateAssistLabel() { $('pAssist').textContent = 'HỖ TRỢ LÁI: ' + assist().name; }
 $('pAssist').addEventListener('click', () => {

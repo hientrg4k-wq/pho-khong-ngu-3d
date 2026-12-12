@@ -1303,9 +1303,9 @@ function respawn() {
 /* ---------------- spawning ---------------- */
 function anyVehicleNear(x, y, r) { for (const v of vehicles) if (dist2(x, y, v.x, v.y) < r * r) return true; return false; }
 // no vans in ordinary traffic: the 16-seat van belongs to the gangs and the army (in their colours)
-function randTrafficType() { const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.65 ? 'sedan' : t < 0.8 ? 'hatch' : t < 0.91 ? 'taxi' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
+function randTrafficType() { if (SEASON_ON && schedMoto() > 0 && Math.random() < schedMoto()) return 'moto'; const t = Math.random(); return t < 0.46 ? 'moto' : t < 0.65 ? 'sedan' : t < 0.8 ? 'hatch' : t < 0.91 ? 'taxi' : t < 0.95 ? 'bus' : t < 0.975 ? 'sport' : 'police'; }
 const onMainland = (x) => x < LAND.x1 + 250;
-function landTrafficType() { const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.7 ? 'hatch' : t < 0.93 ? 'sedan' : t < 0.97 ? 'sport' : 'police'; }
+function landTrafficType() { if (SEASON_ON && schedMoto() > 0 && Math.random() < schedMoto()) return 'moto'; const t = Math.random(); return t < 0.5 ? 'moto' : t < 0.7 ? 'hatch' : t < 0.93 ? 'sedan' : t < 0.97 ? 'sport' : 'police'; }
 // o (optional): { type, role, color } for a particular car, e.g. a gang's patrol car (6c-gangs.js)
 function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
@@ -1394,7 +1394,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase && !v.roadblock) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1));   // Gia Lâm busier than it was (the user asked: 0.45 before)
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1) * (SEASON_ON ? schedK('cars') : 1));   // busier in the rush hour (6r-seasons.js)   // Gia Lâm busier than it was (the user asked: 0.45 before)
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -1403,7 +1403,8 @@ function spawnerTick(boot) {
     if (dist2(s.x, s.y, cx, cy) < 1100 * 1100 && (boot || !inView(s.x, s.y, 40))) instantiateSpot(s);
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
-  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (SEASON_ON) schedTick();
+  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1) * (SEASON_ON ? schedK('peds') : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -1812,6 +1813,7 @@ try {
 // fog only in the early morning, storms and showers more often in the evening
 function naturalWeather(clock) {
   const h = ((clock / 60) % 24 + 24) % 24, slot = Math.floor(h / 3), day = dayFromWall(Date.now());
+  if (SEASON_ON) return seasonWeather(h, day, slot);   // the season's odds (6r-seasons.js)
   const r = hash3(day, slot, 71) % 1000 / 1000;
   if (h >= 4 && h < 9 && r < 0.3) return 'fog';
   const eve = h >= 15 && h < 23;
@@ -1838,11 +1840,14 @@ function weatherUpdate(dt) {
   G.rain = ease(G.rain, rainTarget(), 1 / 25);
   G.cloud = ease(G.cloud, Math.max(W.cloud, G.rainLock ? G.rainLock * 0.85 : 0), 1 / 30);
   G.fog = ease(G.fog, W.fog, 1 / 30);
-  G.wind = ease(G.wind, W.wind, 1 / 20);
+  const natural = WEATHER.pick === 'auto' && !WEATHER.lock, S = SEASON_ON ? season() : null;
+  if (S) seasonTick();
+  G.wind = ease(G.wind, Math.min(1, W.wind + (natural && S ? S.wind : 0)), 1 / 20);
   // gusts: the wind comes and goes
   G.gust = G.wind * (0.65 + 0.35 * Math.sin(G.t * 0.7) * Math.sin(G.t * 0.23 + 1.3));
   G.wet = G.rain > G.wet ? Math.min(G.rain * 1.1, G.wet + dt / 12) : Math.max(0, G.wet - dt / 120);
   G.wet = Math.min(1, G.wet);
+  if (natural && S && S.wet) G.wet = Math.max(G.wet, S.wet);   // spring: the damp 'nồm' keeps the streets slick
   G.flash = Math.max(0, G.flash - dt * 5);
   if (G.thunderT > 0) { G.thunderT -= dt; if (G.thunderT <= 0) G.thunderT = -1; }
   // lightning: often in a storm, now and then in a hard shower
