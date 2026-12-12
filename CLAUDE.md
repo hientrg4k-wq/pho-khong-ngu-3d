@@ -15,7 +15,7 @@ npx playwright install chromium   # lần đầu: tải trình duyệt cho test
 npm test               # build + test/smoke.js + aim.js + drive.js + land.js + mates.js + mood.js + gangs.js + fx.js + cars.js + night.js + hq.js + physics.js + world.js + event.js + brawl.js + yield.js + hurt.js + turf.js + ride.js + horde.js + pass.js + smartcar.js + towns.js + prodrive.js + bikers.js + arena.js + ttjoin.js + jam.js + wanted.js + cover.js + shops.js + life.js + fire.js + lamps.js
 ```
 
-- `node tools/make-code-book.js`: gom toàn bộ code `src/` vào `docs/toan-bo-code.html` (người dùng yêu cầu: một file xem hết code, chú thích tiếng Việt từng file `FILE_VN` và từng mục `SEC_VN`; mục = đoạn bắt đầu bằng dòng `/* ---------- tên ---------- */`). Thêm file hay mục mới thì thêm chú thích vào hai bảng đó rồi chạy lại (lệnh in ra mục còn thiếu).
+- `node tools/make-code-book.js`: gom toàn bộ code `src/` vào `docs/toan-bo-code.html` (người dùng yêu cầu: một file xem hết code, chú thích tiếng Việt từng file `FILE_VN` và từng mục `SEC_VN`; mục = đoạn bắt đầu bằng dòng `/* ---------- tên ---------- */`), chia 2 phần ĐỒ HỌA / LOGIC GAME, và **tách riêng phần đồ họa** (người dùng yêu cầu) vào `docs/do-hoa.html`: các file `GFX_FILES` + mục có tên chứa "draw" + hàm vẽ `GFX_FN` (chú thích `FN_VN`) trong các file khác. File đồ họa mới thì thêm vào `GFX_FILES`. Thêm file hay mục mới thì thêm chú thích vào hai bảng đó rồi chạy lại (lệnh in ra mục còn thiếu).
 - Chỉ sửa trong `src/`. Không sửa `dist/` bằng tay: `dist/` là kết quả build. Build lại sau mỗi lần sửa.
 - `dist/index.html`: mở trực tiếp trong trình duyệt để chơi thử (cần WebGL2).
 - `dist/pho-khong-ngu-3d.html`: dạng "mảnh" để đăng lên Claude artifact (claude.ai tự bọc `<html>/<head>/<body>`).

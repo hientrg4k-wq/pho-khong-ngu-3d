@@ -8,6 +8,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'docs', 'toan-bo-code.html');
+const OUT_GFX = path.join(ROOT, 'docs', 'do-hoa.html');   // chỉ phần đồ họa (người dùng yêu cầu: tách riêng phần đồ họa)
 
 // thứ tự ghép file (giống build.js), head/body đứng đầu
 const buildSrc = fs.readFileSync(path.join(ROOT, 'build.js'), 'utf8');
@@ -15,6 +16,55 @@ const ORDER = JSON.parse(buildSrc.match(/const ORDER = (\[[^\]]*\])/)[1].replace
 const FILES = ['head.html', 'body.html', ...ORDER];
 // file dữ liệu tự sinh: chỉ hiện vài trăm ký tự đầu mỗi dòng
 const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
+
+/* ---------- phần đồ họa ----------
+   GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
+   Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
+const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js']);
+const GFX_SEC = /\bdraw/i;
+const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
+const FN_VN = {
+  drawRemotePeds3: 'Vẽ người chơi khác khi chơi online.',
+  drawCombatBodies3: 'Vẽ cảnh sát đi bộ và zombie (dáng, vết thương, ngã).',
+  drawAllies3: 'Vẽ đồng đội và lính.',
+  drawAllyTags: 'Vẽ nhãn trên đầu: tên, thanh máu, bong bóng lời nói của đồng đội, lính, người đi đường, Trẻ Trâu.',
+  drawGangs3: 'Vẽ người của băng đảng và cảnh sát đột kích.',
+  drawGangTags: 'Vẽ tên băng và thanh máu trên đầu người của băng.',
+  drawGhost3: 'Vẽ xe bóng mờ của lần đua tốt nhất.',
+  drawZombieExtras3: 'Vẽ thùng tiếp tế, dù và rào chắn của Đêm Zombie.',
+  drawHQ3: 'Vẽ vòng và ngôi sao màu băng ở trụ sở (và cửa hàng).',
+  drawHQTags: 'Vẽ tên trụ sở băng.',
+  hqIcon: 'Biểu tượng trụ sở trên bản đồ.',
+  drawCornerHold: 'Tô màu 4 góc bãi tranh chấp trên bản đồ lớn theo phe đang giữ.',
+  drawTurf3: 'Vẽ khu địa bàn trong thế giới 3D.',
+  drawTurfTags: 'Vẽ nhãn khu địa bàn.',
+  drawZonesMap: 'Vẽ các khu địa bàn trên bản đồ lớn.',
+  drawHordeTags: 'Vẽ tên, thanh máu zombie chúa và thanh tiến độ sự kiện zombie.',
+  drawHordeMap: 'Vẽ sự kiện zombie tấn công trên bản đồ.',
+  drawBlast3: 'Vẽ thùng thuốc nổ, khối thuốc nổ và dấu đỏ ở cửa hang.',
+  drawBlastTags: 'Vẽ nhãn nhiệm vụ phá hang.',
+  drawBlastMap: 'Vẽ nhiệm vụ phá hang trên bản đồ.',
+  drawWantedCircle: 'Vẽ vòng tìm kiếm truy nã trên bản đồ nhỏ và lớn.',
+  drawShops3: 'Vẽ vòng và biển ở cửa tiệm.',
+  drawShopTags: 'Vẽ tên cửa tiệm.',
+  shopIcon: 'Biểu tượng cửa hàng trên bản đồ.',
+  drawShopsMap: 'Vẽ cửa hàng trên bản đồ nhỏ và lớn.',
+  drawFxPart: 'Vẽ hạt cháy nổ: chớp sáng, quả cầu lửa, cột khói, tàn lửa, ánh lửa dưới đất.',
+};
+// tìm dòng cuối của một hàm (đếm ngoặc nhọn, bỏ qua chuỗi và chú thích)
+function fnEnd(lines, k) {
+  const src = lines.slice(k).join('\n'); let i = src.indexOf('{'), depth = 0;
+  while (i < src.length) {
+    const c = src[i], d = src[i + 1];
+    if (c === '/' && d === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && d === '*') { i = src.indexOf('*/', i + 2) + 2; if (i < 2) break; continue; }
+    if (c === '"' || c === "'" || c === '`') { let j = i + 1; while (j < src.length && src[j] !== c) { if (src[j] === '\\') j++; j++; } i = j + 1; continue; }
+    if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return k + src.slice(0, i).split('\n').length - 1;
+    i++;
+  }
+  return k;
+}
 
 /* ---------- chú thích tiếng Việt cho từng file ---------- */
 const FILE_VN = {
@@ -268,9 +318,15 @@ FILES.forEach((f, fi) => {
     const fns = [];
     lines.slice(s, e).forEach((l, k) => { const m = l.match(/^(?:async )?function\s+([\w$]+)/); if (m) fns.push([m[1], s + k + 1]); });
     totalFns += fns.length;
-    return { id: `f${fi}s${si}`, title, note, from: s + 1, to: e, body, fns };
+    return { id: `f${fi}s${si}`, title, note, from: s + 1, to: e, body, fns, gfx: GFX_FILES.has(f) || (si > 0 && GFX_SEC.test(title)) };
   });
-  books.push({ f, fi, vn: FILE_VN[f] || [f, ''], lines: lines.length, secs, data });
+  // hàm vẽ nằm ngoài mục vẽ (file không phải file đồ họa): tách riêng cho file đồ họa
+  const extra = [];
+  if (!GFX_FILES.has(f) && !f.endsWith('.html')) for (const sc of secs) if (!sc.gfx) for (const [name, ln] of sc.fns) if (GFX_FN.test(name)) {
+    const e = fnEnd(lines, ln - 1);
+    extra.push({ id: `f${fi}x${ln}`, title: 'function ' + name, note: FN_VN[name] || '', from: ln, to: e + 1, body: lines.slice(ln - 1, e + 1).join('\n'), fns: [[name, ln]], gfx: true });
+  }
+  books.push({ f, fi, vn: FILE_VN[f] || [f, ''], lines: lines.length, secs, data, extra });
 });
 
 const css = `
@@ -281,6 +337,9 @@ a{color:#7cc4ff;text-decoration:none}a:hover{text-decoration:underline}
 #side .fl{display:block;padding:3px 0;font-weight:600}#side .sl{display:block;padding:1px 0 1px 14px;font-size:13px;color:#aab4c0}
 #main{margin-left:300px;padding:20px 28px 80px;max-width:1300px}
 .intro{background:#1d2129;border:1px solid #2c313a;border-radius:10px;padding:14px 18px;margin-bottom:24px}
+.part{margin:46px 0 6px;padding:16px 20px;background:#3a2a10;border-radius:12px;border:2px solid #ffb23e}.part h2{margin:0;color:#ffb23e;font-size:24px}.part p{margin:6px 0 0}
+.tag{display:inline-block;background:#6d3bd1;color:#fff;font-size:11px;padding:1px 7px;border-radius:9px;vertical-align:middle;margin-left:6px}
+#side .pl{display:block;margin:12px 0 4px;padding:6px 8px;background:#3a2a10;border-radius:6px;color:#ffb23e;font-weight:700;font-size:13.5px}
 .file{margin:34px 0 10px;padding:12px 16px;background:#22303f;border-radius:10px;border-left:5px solid #ffb23e}
 .file h2{margin:0;font-size:21px}.file .fn{font-family:ui-monospace,Menlo,Consolas,monospace;color:#ffb23e;font-size:15px}.file p{margin:6px 0 0;color:#d4dbe3}
 .sec{margin:16px 0 0 0}.sec h3{margin:0 0 4px;font-size:16px;color:#9fe0a5}.sec .en{font-weight:400;color:#8893a0;font-size:13px}
@@ -306,39 +365,70 @@ document.getElementById('openAll').onclick=()=>document.querySelectorAll('detail
 document.getElementById('closeAll').onclick=()=>document.querySelectorAll('details').forEach(d=>d.open=false);
 `;
 const now = new Date().toISOString().slice(0, 10);
-let side = `<h1>Phố Không Ngủ 3D<br><small style="color:#aab4c0;font-weight:400;font-size:13px">Toàn bộ code · ${now}</small></h1><input id="q" placeholder="Tìm (tên hàm, chữ trong code, chú thích...)">`;
-let main = `<div class="intro"><h1 style="margin-top:0;color:#ffb23e">Toàn bộ code game Phố Không Ngủ 3D</h1>
-<p>File này gom <b>toàn bộ code</b> trong thư mục <code>src/</code> (${books.length} file, ${totalLines.toLocaleString('vi-VN')} dòng, ${totalFns.toLocaleString('vi-VN')} hàm) theo đúng thứ tự <code>build.js</code> ghép thành game.</p>
-<ul>
+const INTRO_COMMON = `<ul>
 <li><b>Ô màu cam</b>: mỗi file, kèm chú thích tiếng Việt file đó làm gì.</li>
-<li><b>Tiêu đề xanh lá</b>: từng mục trong file (một đoạn code cùng một việc). Dòng chữ xám bên cạnh là tên mục gốc trong code; ô xanh là chú thích tiếng Việt.</li>
+<li><b>Tiêu đề xanh lá</b>: từng mục trong file (một đoạn code cùng một việc). Dòng chữ xám bên cạnh là tên mục gốc trong code; ô xanh là chú thích tiếng Việt. Mục có nhãn <span class="tag">ĐỒ HỌA</span> là phần vẽ hình.</li>
 <li><b>Danh sách hàm</b> dưới mỗi mục: tên hàm và số dòng. Bấm <b>"Xem code"</b> để mở code của mục đó (có đánh số dòng, tô màu: <span class="c">chú thích</span>, <span class="s">chuỗi chữ</span>, <span class="k">từ khóa</span>, <span class="n">số</span>).</li>
 <li>Chú thích nhỏ bên trong code (dòng bắt đầu bằng <code>//</code> hoặc <code>/* */</code>) viết bằng tiếng Anh, giải thích từng đoạn chi tiết.</li>
 <li>Ô <b>Tìm</b> bên trái lọc theo tên hàm, chú thích, hoặc chữ trong code (gõ từ 3 ký tự).</li>
-<li>3 file dữ liệu tự sinh (độ cao Gia Lâm, thị trấn OpenStreetMap, ảnh bề mặt) chỉ hiện phần đầu mỗi dòng vì rất dài.</li>
 </ul>
-<p><b>Cách game chạy</b>: mọi file JS dùng chung một phạm vi toàn cục. <code>1-*</code> sinh thế giới và vật lý, <code>2-game.js</code> là luật chơi và hàm <code>update()</code> chạy mỗi khung hình, <code>3*</code> là phần vẽ 3D, <code>5-net.js</code> chơi online, <code>6*</code> là các tính năng (chiến đấu, đồng đội, băng đảng, sự kiện...), <code>4-ui.js</code> là giao diện, âm thanh và vòng lặp chính.</p>
-<p><b>Biến toàn cục hay gặp</b>: <code>G</code> trạng thái game (tiền, giờ, sao truy nã...), <code>P</code> người chơi, <code>vehicles</code> các xe, <code>peds</code> người đi đường, <code>cops</code> cảnh sát, <code>zombies</code>, <code>mates</code> đồng đội, <code>soldiers</code> lính, <code>gangers</code> người của băng, <code>CAM</code> camera, <code>IN</code> điều khiển, <code>R3</code> trạng thái vẽ.</p>
 <p><b>Đơn vị</b>: 1 đơn vị = 10 cm. Bản đồ dùng (x, y); trong 3D là (x, z), trục Y hướng lên.</p>
-<p><button id="openAll">Mở hết code</button> <button id="closeAll">Đóng hết</button> (mở hết thì trang sẽ rất dài)</p></div>`;
-for (const b of books) {
-  side += `<a class="fl" href="#f${b.fi}">${esc(b.f)} · ${esc(b.vn[0])}</a>`;
-  main += `<div class="file" id="f${b.fi}" data-f="${b.fi}"><h2><span class="fn">${esc(b.f)}</span> · ${esc(b.vn[0])}</h2><p>${esc(b.vn[1])}</p><p style="color:#8893a0;font-size:13px">${b.lines.toLocaleString('vi-VN')} dòng · ${b.secs.length} mục</p></div>`;
-  for (const s of b.secs) {
-    if (b.secs.length > 1 || !b.f.endsWith('.html')) side += `<a class="sl" href="#${s.id}">${esc(s.note ? s.note.split(':')[0].split('.')[0].slice(0, 48) : s.title.slice(0, 48))}</a>`;
-    const lines = highlight(s.body).split('\n').map(l => `<span class="l">${l || ' '}</span>`).join('');
-    const key = (s.title + ' ' + s.note + ' ' + s.fns.map(x => x[0]).join(' ') + ' ' + b.f + ' ' + b.vn[0]).toLowerCase();
-    const head = s.note ? `${esc(s.note.split(':')[0].split('.')[0])} <span class="en">(${esc(s.title)})</span>` : esc(s.title);
-    main += `<div class="sec" id="${s.id}" data-f="${b.fi}" data-k="${esc(key).replace(/"/g, '&quot;')}">
-<h3>${head}</h3>${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+<p><button id="openAll">Mở hết code</button> <button id="closeAll">Đóng hết</button> (mở hết thì trang sẽ rất dài)</p>`;
+// parts: [{ name, note, files: [{ b, secs }] }]
+function renderBook(out, title, introHtml, parts) {
+  let side = `<h1>Phố Không Ngủ 3D<br><small style="color:#aab4c0;font-weight:400;font-size:13px">${esc(title)} · ${now}</small></h1><input id="q" placeholder="Tìm (tên hàm, chữ trong code, chú thích...)">`;
+  let main = `<div class="intro">${introHtml}</div>`;
+  let nf = 0, nl = 0, nfn = 0;
+  parts.forEach((pt, pi) => {
+    side += `<a class="pl" href="#p${pi}">${esc(pt.name)}</a>`;
+    main += `<div class="part" id="p${pi}"><h2>${esc(pt.name)}</h2><p>${pt.note}</p></div>`;
+    for (const { b, secs, sub } of pt.files) {
+      if (!secs.length) continue;
+      nf++;
+      side += `<a class="fl" href="#${out.key}f${b.fi}">${esc(b.f)} · ${esc(b.vn[0])}</a>`;
+      main += `<div class="file" id="${out.key}f${b.fi}" data-f="${b.fi}"><h2><span class="fn">${esc(b.f)}</span> · ${esc(b.vn[0])}</h2><p>${esc(sub || b.vn[1])}</p><p style="color:#8893a0;font-size:13px">${b.lines.toLocaleString('vi-VN')} dòng cả file · ${secs.length} mục ở đây</p></div>`;
+      for (const s of secs) {
+        nl += s.to - s.from + 1; nfn += s.fns.length;
+        if (secs.length > 1 || !b.f.endsWith('.html')) side += `<a class="sl" href="#${s.id}">${esc(s.note ? s.note.split(':')[0].split('.')[0].slice(0, 48) : s.title.slice(0, 48))}</a>`;
+        const lines = highlight(s.body).split('\n').map(l => `<span class="l">${l || ' '}</span>`).join('');
+        const key = (s.title + ' ' + s.note + ' ' + s.fns.map(x => x[0]).join(' ') + ' ' + b.f + ' ' + b.vn[0] + (s.gfx ? ' đồ họa' : '')).toLowerCase();
+        const head = s.note ? `${esc(s.note.split(':')[0].split('.')[0])} <span class="en">(${esc(s.title)})</span>` : esc(s.title);
+        const tag = s.gfx && out.tagGfx ? ' <span class="tag">ĐỒ HỌA</span>' : '';
+        main += `<div class="sec" id="${s.id}" data-f="${b.fi}" data-k="${esc(key).replace(/"/g, '&quot;')}">
+<h3>${head}${tag}</h3>${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
 <div class="fns">Dòng ${s.from}–${s.to}${s.fns.length ? ` · ${s.fns.length} hàm: ` + s.fns.map(x => `<code>${esc(x[0])} <span style="color:#6b7684">:${x[1]}</span></code>`).join('') : ''}</div>
 <details><summary>Xem code (${(s.to - s.from + 1).toLocaleString('vi-VN')} dòng)</summary><pre style="--start:${s.from - 1}">${lines}</pre></details></div>`;
-  }
-}
-const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Toàn bộ code · Phố Không Ngủ 3D</title><style>${css}</style></head>
+      }
+    }
+  });
+  main = main.replace('{{STATS}}', `${nf} file, ${nl.toLocaleString('vi-VN')} dòng, ${nfn.toLocaleString('vi-VN')} hàm`);
+  const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Phố Không Ngủ 3D</title><style>${css}</style></head>
 <body><nav id="side">${side}</nav><main id="main">${main}</main><script>${js}</script></body></html>`;
-fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, html);
-const missing = books.flatMap(b => b.secs.filter((s, si) => !s.note && si > 0).map(s => b.f + ': ' + s.title));
-console.log(`OK  ${path.relative(ROOT, OUT)}  ${(html.length / 1024).toFixed(0)} KB · ${books.length} file · ${totalLines} dòng · ${totalFns} hàm`);
+  fs.mkdirSync(path.dirname(out.path), { recursive: true });
+  fs.writeFileSync(out.path, html);
+  console.log(`OK  ${path.relative(ROOT, out.path)}  ${(html.length / 1024).toFixed(0)} KB · ${nf} file · ${nl} dòng · ${nfn} hàm`);
+}
+const gfxBooks = books.filter(b => GFX_FILES.has(b.f)), logicBooks = books.filter(b => !GFX_FILES.has(b.f));
+const PART_GFX = 'Phần 1 · ĐỒ HỌA (vẽ hình 3D, bản đồ, hiệu ứng)';
+const PART_LOGIC = 'Phần 2 · LOGIC GAME (thế giới, luật chơi, AI, vật lý, âm thanh, giao diện)';
+const GFX_NOTE = 'Engine WebGL2 tự viết, texture, nhà cửa đường xá, model xe và người, camera, ánh sáng, bóng đổ, mưa, hậu kỳ, bản đồ, đèn xe. Phần này chỉ <b>đọc</b> trạng thái game để vẽ, không thay đổi luật chơi.';
+const LOGIC_NOTE = 'Sinh thế giới, vật lý, AI, người chơi, chiến đấu, băng đảng, sự kiện, âm thanh, giao diện và vòng lặp. Mục có nhãn <span class="tag">ĐỒ HỌA</span> trong phần này là đoạn vẽ nằm chung file (cũng có trong file đồ họa riêng).';
+// 1) toàn bộ code, chia 2 phần
+renderBook({ path: OUT, key: 'a', tagGfx: true }, 'Toàn bộ code',
+  `<h1 style="margin-top:0;color:#ffb23e">Toàn bộ code game Phố Không Ngủ 3D</h1>
+<p>File này gom <b>toàn bộ code</b> trong thư mục <code>src/</code> ({{STATS}}), chia làm 2 phần: <b>${esc(PART_GFX)}</b> và <b>${esc(PART_LOGIC)}</b>. Trong mỗi phần, file xếp theo thứ tự <code>build.js</code> ghép thành game. Phần đồ họa cũng có file riêng: <code>docs/do-hoa.html</code>.</p>${INTRO_COMMON}
+<p><b>Cách game chạy</b>: mọi file JS dùng chung một phạm vi toàn cục. Mỗi khung hình, <code>update()</code> (2-game.js) chạy luật chơi, rồi <code>render()</code> (3d-view.js) vẽ hình. <code>1-*</code> sinh thế giới và vật lý, <code>3*</code> là phần vẽ 3D, <code>5-net.js</code> chơi online, <code>6*</code> là các tính năng, <code>4-ui.js</code> là giao diện, âm thanh và vòng lặp chính.</p>
+<p><b>Biến toàn cục hay gặp</b>: <code>G</code> trạng thái game, <code>P</code> người chơi, <code>vehicles</code> các xe, <code>peds</code> người đi đường, <code>cops</code> cảnh sát, <code>zombies</code>, <code>mates</code> đồng đội, <code>soldiers</code> lính, <code>gangers</code> người của băng, <code>CAM</code> camera, <code>IN</code> điều khiển, <code>R3</code> trạng thái vẽ.</p>`,
+  [{ name: PART_GFX, note: GFX_NOTE, files: gfxBooks.map(b => ({ b, secs: b.secs })) },
+   { name: PART_LOGIC, note: LOGIC_NOTE, files: logicBooks.map(b => ({ b, secs: b.secs })) }]);
+// 2) chỉ phần đồ họa
+renderBook({ path: OUT_GFX, key: 'g', tagGfx: false }, 'Phần đồ họa',
+  `<h1 style="margin-top:0;color:#ffb23e">Phần đồ họa của Phố Không Ngủ 3D</h1>
+<p>File này tách riêng <b>code đồ họa</b> ({{STATS}}): mọi thứ dùng để <b>vẽ hình</b> lên màn hình. Code luật chơi xem ở <code>docs/toan-bo-code.html</code>.</p>
+<p><b>Đồ họa chạy thế nào</b>: mỗi khung hình, <code>render()</code> (3d-view.js) đặt camera và ánh sáng theo giờ, gom đèn động (lửa, nổ, còi cảnh sát, đèn xe), vẽ bóng mặt trời, rồi vẽ theo thứ tự: nhà cửa → mặt đất → biển hiệu → xe, người, hạt hiệu ứng → bầu trời → kính xe trong suốt → mưa → hậu kỳ (bloom, chỉnh màu) → lớp 2D (nhãn, tâm ngắm, bản đồ). Engine tự viết bằng WebGL2, không dùng thư viện.</p>
+<p><b>Thứ tự đọc gợi ý</b>: 3a-gl.js (engine, shader) → 3b-scene.js (texture, thành phố) → 3c-dyn.js (xe, người, hạt) → 3d-view.js (camera, khung hình) → 3e-maps.js (bản đồ). <b>Biến hay gặp</b>: <code>R3</code> trạng thái vẽ (ma trận, ánh sáng, đèn), <code>VM</code> model xe, <code>PM</code> model người, <code>QB</code> các lô hình phẳng (decal, billboard, tia), <code>AT</code> ô trong atlas hình nhỏ, <code>GFX</code> mức đồ họa.</p>${INTRO_COMMON}`,
+  [{ name: '1 · Các file đồ họa', note: GFX_NOTE, files: gfxBooks.map(b => ({ b, secs: b.secs })) },
+   { name: '2 · Phần vẽ nằm trong các file khác', note: 'Những mục vẽ và hàm vẽ nằm chung file với luật chơi (người, băng đảng, sự kiện, cửa hàng, bản đồ...), tách ra đây để đọc liền một mạch.',
+     files: logicBooks.map(b => ({ b, secs: [...b.secs.filter((s, si) => si > 0 && s.gfx), ...b.extra], sub: 'Phần vẽ trong file này. ' + b.vn[1] })) }]);
+const missing = books.flatMap(b => b.secs.filter((s, si) => !s.note && si > 0).map(s => b.f + ': ' + s.title)).concat(books.flatMap(b => b.extra.filter(x => !x.note).map(x => b.f + ': ' + x.title)));
 if (missing.length) console.log('Mục chưa có chú thích tiếng Việt:\n  ' + missing.join('\n  '));
