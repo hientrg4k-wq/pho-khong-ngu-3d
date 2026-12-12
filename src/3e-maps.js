@@ -61,11 +61,10 @@ function drawLandMap(m) {
   m.fillStyle = '#56653a'; for (const b of [...B.barracks, B.hq]) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   for (const e of B.tents) m.fillRect(e.x - 26, e.y - 20, 52, 40);
   m.fillStyle = '#5d5f62'; m.beginPath(); m.arc(B.pad.x, B.pad.y, B.pad.r, 0, TAU); m.fill();
-  // the disputed ground: dirt yard, its roads, the fence and the cover
+  // the disputed ground: dirt yard, its roads and the cover
   const R = ARENA;
   m.fillStyle = '#7a6a52'; for (const r of [R.roadN, R.roadS]) m.fillRect(r.x - r.w, r.y0, r.w * 2, r.y1 - r.y0);
   m.fillStyle = '#8a7a5c'; m.fillRect(R.x0, R.y0, R.x1 - R.x0, R.y1 - R.y0);
-  m.fillStyle = '#4a4f55'; for (const f of R.fenceRuns) m.fillRect(f[0] - 4, f[1] - 4, f[2] - f[0] + 8, f[3] - f[1] + 8);
   for (const c of R.cover) { m.fillStyle = c.kind === 'container' ? '#b5452f' : c.kind === 'crates' ? '#9a7448' : c.kind === 'wreck' ? '#2b2622' : c.kind === 'sandbag' ? '#b39b6b' : '#d0ccc0'; m.fillRect(c.x0 - 2, c.y0 - 2, c.x1 - c.x0 + 4, c.y1 - c.y0 + 4); }
   m.fillStyle = '#e8e8e2'; m.fillRect(B.pad.x - 20, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x + 12, B.pad.y - 24, 8, 48); m.fillRect(B.pad.x - 12, B.pad.y - 4, 24, 8);
 }

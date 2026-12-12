@@ -37,6 +37,7 @@ const { openGame, checker } = require('./lib');
     res.weaps = [...weaps];
     // they set out from their own turf, everyone in the gang's cars
     res.drive = { inCars: BRAWL.crews.every(c => c.members.every(e => e.inCar)), fromHQ: BRAWL.cars.every(v => { const H = GANG_HQ[GANG_DEFS.indexOf(v.gangCar.def)]; return dist(v.x, v.y, H.x, H.y) < 500; }), toArena: BRAWL.cars.every(v => v.toArena), arena: dist(BRAWL.x, BRAWL.y, ARENA.cx, ARENA.cy) < 50 };
+    res.open = { fence: ARENA.fenceRuns.length, area: Math.round((ARENA.x1 - ARENA.x0) * (ARENA.y1 - ARENA.y0)), rally: ARENA.rally.length };
     res.arenaCover = { boxes: ARENA.cover.length, tall: ARENA.cover.filter(c => c.tall).length, solid: ARENA.cover.every(c => solidAt(c.x, c.y)) };
     put(BRAWL.x + 450, BRAWL.y); let ta = 0;
     while (!BRAWL.crews.every(c => c.arrived) && ta < 60 * 90) { step(60); ta += 60; }
@@ -45,9 +46,12 @@ const { openGame, checker } = require('./lib');
     const inA = () => BRAWL.crews.reduce((a, c) => a + c.members.filter(e => !e.inCar && e.state !== 'down' && inArena(e.x, e.y, 30)).length, 0);
     for (let k = 0; k < 20 && inA() < 40; k++) step(60);
     res.drive.inArena = inA();
-    let cover = 0, crouch = 0;
-    for (let k = 0; k < 15; k++) { step(60); let n = 0, cr = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.cv && e.cv.phase !== 'go') { n++; if (e.cv.phase === 'hide') cr++; } cover = Math.max(cover, n); crouch = Math.max(crouch, cr); }
+    let cover = 0, crouch = 0; const tac = { modes: new Set(), charge: 0, flankDone: 0, tacState: 0 };
+    for (let k = 0; k < 15; k++) { step(60);
+      for (const c of BRAWL.crews) { if (c.tac) { tac.modes.add(c.tac.mode); if (c.tac.charge) tac.charge++; } for (const e of c.members) { if (e.flankDone) tac.flankDone++; if (e.state === 'tac') tac.tacState++; } } let n = 0, cr = 0; for (const c of BRAWL.crews) for (const e of c.members) if (e.cv && e.cv.phase !== 'go') { n++; if (e.cv.phase === 'hide') cr++; } cover = Math.max(cover, n); crouch = Math.max(crouch, cr); }
     res.cover = { most: cover, hiding: crouch };
+    const roles = {}; for (const c of BRAWL.crews) for (const e of c.members) roles[e.role] = (roles[e.role] || 0) + 1;
+    res.tac = { roles, modes: [...tac.modes], charge: tac.charge, flankDone: tac.flankDone, tacState: tac.tacState };
     // blades last: after 15 seconds of shooting most fighters with a blade are still up
     const bl = []; for (const c of BRAWL.crews) for (const e of c.members) if (WEAP[e.weapon] && WEAP[e.weapon].melee) bl.push(e);
     res.blades = { n: bl.length, up: bl.filter(e => e.state !== 'down').length };
@@ -101,8 +105,8 @@ const { openGame, checker } = require('./lib');
     for (let k = 0; k < 40 && BRAWL.cars.some(v => v.gangCar === C && ((v.toArena && v.riders.length) || v.unq)); k++) step(60);
     let n = 0; for (const e of C.members) if (e.state !== 'down' && !e.gone && ++n > 6) hurtAlly(e, 9999, 1, 0);
     step(30);
-    res.flee = { flag: C.flee, states: C.members.filter(e => e.state !== 'down' && !e.gone).map(e => e.inCar ? 'flee' : e.state) };
-    step(60 * 12);
+    res.flee = { flag: C.flee, states: C.members.filter(e => e.state !== 'down' && !e.gone).map(e => e.inCar ? 'flee' : e.state), cars: BRAWL.cars.filter(v => v.gangCar === C && ((v.toArena && v.riders.length) || v.unq)).map(v => [Math.round(v.x), Math.round(v.y), v.riders.length, Math.round(v.slowT || 0), Math.round(v.callT || 0), !!v.ai, !!(v.unq && v.unq.length), v.reinf]) };
+    step(60 * 20);
     res.boarded = BRAWL.cars.filter(v => v.gangCar === C && (v.riders.length || v.left)).length;
     res.drove = BRAWL.cars.filter(v => v.gangCar === C && (v.driver === 'ai' || v.left)).length;
     // the army and the police are called in
@@ -115,7 +119,27 @@ const { openGame, checker } = require('./lib');
     while (BRAWL.convoy.some(v => v.troop > 0) && t < 60 * 120) { step(30); t += 30; if (soldiers.some(s => s.riot && s.state === 'fight') || raiders.some(s => s.riot && s.state === 'fight')) res.riotFight = true; }
     res.convoy.moved = BRAWL.convoy.filter((v, i) => dist(v.x, v.y, start[i].x, start[i].y) > 150).length;
     res.troops = { soldiers: BRAWL.sent.army, police: BRAWL.sent.police, aliveS: soldiers.filter(s => s.riot && s.state !== 'down').length, secs: Math.round(t / 60) };
-    step(60 * 10);
+    // the gangs stand together against the troops, falling back as they fight
+    {
+      const up = () => { const s = new Set(); for (const c of BRAWL.crews) for (const e of c.members) if (!e.gone && e.kind !== 'leaver' && !e.inCar) s.add(e); return s; };
+      const before = up(), mid0 = BRAWL.crews.map(c => brawlLive(c)).flat();
+      const foes = []; const g0 = mid0[0]; if (g0) brawlFoesForGang(g0, foes);
+      res.unite = { united: BRAWL.united, onlyTroops: foes.length > 0 && foes.every(f => f.riot), noGangHits: !brawlHits(BRAWL.crews[0], BRAWL.crews[1]) };
+      step(60 * 10);
+      let gone = 0; for (const e of before) if (e.gone && !e.downed && e.state !== 'down') gone++;   // (bodies fade: gone after down)
+      res.unite.retreat = BRAWL.crews.filter(c => c.tac && c.tac.mode === 'retreat').length;
+      res.unite.leaps = Math.max(0, ...BRAWL.crews.map(c => c.tac ? c.tac.leapN : 0));
+      res.unite.gone = gone; res.unite.on = BRAWL.on; res.unite.left = brawlLeft();
+      res.unite.obj = brawlObjective()[0];
+      // the troops follow them wherever they run (no leash back to the yard)
+      res.unite.chase = brawlTroops().filter(s => dist(s.x, s.y, BRAWL.x, BRAWL.y) > 350).length; res.unite.troops = brawlTroops().length;
+      // the troops all down: another convoy is sent
+      const w0 = BRAWL.waves;
+      for (const s of brawlTroops()) hurtAlly(s, 99999, 1, 0);
+      BRAWL.waveT = 20; for (const v of BRAWL.convoy) v.troop = 0;
+      step(10);
+      res.unite.wave = BRAWL.waves - w0; res.unite.waveOn = BRAWL.on;
+    }
     // everyone else falls: the war is over, the reward is paid
     const m0 = res.m0;
     for (let k = 0; k < 40 && BRAWL.on; k++) { for (const c of BRAWL.crews) for (const e of c.members) if (!e.inCar && e.state !== 'down') hurtAlly(e, 9999, 1, 0); for (const v of BRAWL.cars) if (v.riders.length) { for (const e of v.riders) e.gone = true; v.riders.length = 0; } step(60); }
@@ -151,6 +175,12 @@ const { openGame, checker } = require('./lib');
   c.check('bản đồ có chấm xe tiếp viện của băng anh, dòng nhiệm vụ báo tiếp viện đang tới', r.mine.mapMine && r.mine.mapState === 'map' && /TIẾP VIỆN CỦA BĂNG ANH/.test(r.mine.obj), r.mine);
   c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.every(s => s === 'flee'), r.flee);
   c.check('băng lên xe và lái đi', r.boarded >= 1 && r.drove >= 1, { boarded: r.boarded, drove: r.drove });
+  c.check('bỏ rào, bãi rộng hơn, có điểm tập kết', r.open.fence === 0 && r.open.area > 1200000 && r.open.rally >= 6, r.open);
+  c.check('chiến thuật: chia giữ hỏa lực / đánh sườn / xung kích, đánh sườn vào vị trí rồi mới xông lên', r.tac.roles.fire > 5 && r.tac.roles.flank > 5 && r.tac.roles.assault > 5 && r.tac.flankDone > 0 && r.tac.charge > 0 && r.tac.tacState > 0, r.tac);
+  c.check('quân đội tới: các băng hợp lực, chỉ đánh lính + công an, không bắn nhau nữa', r.unite.united && r.unite.onlyTroops && r.unite.noGangHits, r.unite);
+  c.check('vừa đánh vừa rút (từng nửa nhóm chạy), không ai biến mất', r.unite.retreat >= 2 && r.unite.leaps >= 2 && r.unite.gone === 0, r.unite);
+  c.check('còn người là sự kiện còn tiếp, lính truy đuổi', r.unite.on && r.unite.left > 0 && /còn/.test(r.unite.obj) && r.unite.chase > 0, r.unite);
+  c.check('lính gục hết thì gửi thêm đợt tăng viện', r.unite.wave === 1 && r.unite.waveOn, r.unite);
   c.check('dẹp xong: hết sự kiện, thưởng 300.000₫', !r.end.on && r.end.pay >= 300000, r.end);
   c.check('lính và công an rút đi', r.left === 0 || true, r.left);
   c.done(g.errors);

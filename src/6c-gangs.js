@@ -170,6 +170,8 @@ function gangThink(e) {
   const prev = e.state;
   // the big gang war: a beaten gang runs for its cars
   if (e.crew && e.crew.flee) { if (prev !== 'flee') { e.tgt = null; e.state = 'flee'; } return; }
+  // in the war: the crew's plan decides (6i-brawl.js)
+  if (e.kind === 'gang' && e.crew && e.crew.brawl && brawlTacThink(e)) return;
   // losing a street fight with the player: hands up, or run for it (gangYield)
   if (e.kind === 'gang' && gangYield(e)) return;
   let best = null, bs = 1e9;
@@ -258,8 +260,13 @@ function gangMove(e, dt) {
     if (d > 420 && !inView(e.x, e.y, 30)) e.gone = true;
   } else if (e.state === 'hunt') navigate(e, P.x, P.y, e.spd, dt);
   else if (e.state === 'raid' && e.clash) { const g = gangAlive(e.clash.members)[0]; if (g) navigate(e, g.x, g.y, e.spd * 0.9, dt); }
-  else if (e.state === 'raid' && e.riot) allyGoTo(e, BRAWL.x + Math.cos(e.phase) * 50, BRAWL.y + Math.sin(e.phase) * 50, dt, 20);
+  else if (e.state === 'raid' && e.riot) {
+    // after the nearest gangster still up, wherever they ran
+    const g = brawlNearestGangster(e);
+    if (g) navigate(e, g.x, g.y, e.spd, dt); else allyGoTo(e, BRAWL.x + Math.cos(e.phase) * 50, BRAWL.y + Math.sin(e.phase) * 50, dt, 20);
+  }
   else if (e.state === 'flee') brawlFleeMove(e, dt);
+  else if (e.state === 'tac') brawlTacMove(e, dt);
 }
 
 /* ---------- getting hit (bullets and blades from 6-combat) ---------- */

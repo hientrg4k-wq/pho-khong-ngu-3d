@@ -375,10 +375,10 @@ function buildPHQ() {
       g.tri([cx, cy, zz], [cx + Math.cos(a0) * 5.5, cy + Math.sin(a0) * 5.5, zz], [cx + Math.cos(a1) * 2.2, cy + Math.sin(a1) * 2.2, zz], star, n); } } }
 }
 
-// the disputed ground: dirt yard, chain-link fence with openings, dirt roads, and the cover
+// the disputed ground: open dirt yard (no fence), dirt roads, and the cover
 // (containers, crate stacks, concrete barriers, sandbag walls, burnt-out cars, oil drums)
 function buildArena() {
-  const A = ARENA, G = (x, y) => chunkAt(x, y).g, H = A.fence;
+  const A = ARENA, G = (x, y) => chunkAt(x, y).g;
   const dirt = rgb01('#8a7a5c'), dirt2 = rgb01('#7b6b4f'), track = rgb01('#665840'), post = rgb01('#5a5f63'), wire = rgb01('#8b9196'), conc = rgb01('#c3bfb2'), concD = rgb01('#9d998d');
   const sand = rgb01('#b39b6b'), sandD = rgb01('#9a8458'), char = rgb01('#2b2622'), rust = rgb01('#6b4a34'), soot = rgb01('#161414'), wood = rgb01('#9a7448'), woodD = rgb01('#7a5a36');
   // yard and roads, with wheel ruts
@@ -387,19 +387,9 @@ function buildArena() {
     const y1 = Math.min(r.y1, y + 150), g = G(r.x, (y + y1) / 2).ground;
     g.flat(r.x - r.w, y, r.x + r.w, y1, 0.13, dirt2); g.flat(r.x - 10, y, r.x - 6, y1, 0.15, track); g.flat(r.x + 6, y, r.x + 10, y1, 0.15, track);
   }
-  // fence: steel posts, three wires, concrete posts at the openings
-  for (const [x0, y0, x1, y1] of A.fenceRuns) {
-    const hz = x1 - x0 > y1 - y0, len = hz ? x1 - x0 : y1 - y0, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-    for (let a = 0; a < len; a += 160) {
-      const b = Math.min(len, a + 160), cx = hz ? x0 + (a + b) / 2 : mx, cy = hz ? my : y0 + (a + b) / 2, g = G(cx, cy).solid;
-      for (let d = a; d <= b; d += 20) { const px = hz ? x0 + d : mx, py = hz ? my : y0 + d; g.box(px - 0.6, 0, py - 0.6, px + 0.6, H, py + 0.6, post); }
-      for (const z of [4, 9.5, H - 0.6]) { if (hz) g.box(x0 + a, z, my - 0.25, x0 + b, z + 0.5, my + 0.25, wire); else g.box(mx - 0.25, z, y0 + a, mx + 0.25, z + 0.5, y0 + b, wire); }
-      // a thin mesh panel reads as chain-link from afar
-      for (let z = 1; z < H - 1; z += 2.2) { if (hz) g.box(x0 + a, z, my - 0.08, x0 + b, z + 0.18, my + 0.08, wire); else g.box(mx - 0.08, z, y0 + a, mx + 0.08, z + 0.18, y0 + b, wire); }
-    }
-  }
+  // no fence (the user asked): a ring of low painted stones and a sign post where each dirt road meets the yard
   for (const gt of A.gates) { const g = G(gt.x, gt.y).solid;
-    for (const s of [-1, 1]) { const px = gt.v ? gt.x + s * gt.w / 2 : gt.x, py = gt.v ? gt.y : gt.y + s * gt.w / 2; g.box(px - 2.5, 0, py - 2.5, px + 2.5, H + 4, py + 2.5, concD); } }
+    for (const s of [-1, 1]) { const px = gt.x + s * gt.w / 2, py = gt.y; g.box(px - 2.5, 0, py - 2.5, px + 2.5, 3, py + 2.5, concD); } }
   // the cover
   const CONT = ['#b5452f', '#2f6fa0', '#3d7a46', '#c08a2a'];
   A.cover.forEach((c, k) => {

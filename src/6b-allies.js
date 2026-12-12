@@ -216,7 +216,9 @@ function allyThink(e) {
   else if (e.kind === 'leaver') next = 'leave';
   else next = e.escort ? 'escort' : 'guard';
   // a soldier on guard duty does not chase far from its post
-  if (next === 'fight' && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 650 && !e.escort) { next = 'guard'; e.tgt = null; }
+  if (next === 'fight' && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 650 && !e.escort && !e.riot) { next = 'guard'; e.tgt = null; }
+  // sent in against the gang war: nothing in reach, after the nearest gangster still up, wherever they ran
+  if (e.riot && BRAWL.on && next === 'guard' && e.post) { const g = brawlNearestGangster(e); if (g) { e.post.x = g.x; e.post.y = g.y; } }
   // pushing to a spot (the squad taking the cave mouth): keep moving, only stop for what is close
   if (next === 'fight' && e.sqPush && e.post && dist(e.x, e.y, e.post.x, e.post.y) > 70 && dist(e.x, e.y, best.x, best.y) > 130) { next = 'guard'; e.tgt = null; }
   e.state = next;
@@ -293,7 +295,12 @@ function allyFight(e, dt) {
       if (!e.flank || e.flankT > 1.5) { e.flank = e.flank ? -e.flank : (Math.random() < 0.5 ? 1 : -1); e.flankT = 0; }
       if (e.blockT > 2.5) { navigate(e, e.x - Math.cos(ang) * 80 + Math.sin(ang) * 30 * e.flank, e.y - Math.sin(ang) * 80 - Math.cos(ang) * 30 * e.flank, e.spd * 1.1, dt); if (e.blockT > 4) e.blockT = 0; }
       else navigate(e, t.x - Math.sin(ang) * 55 * e.flank, t.y + Math.cos(ang) * 55 * e.flank, e.spd, dt);
-    } else { const g = st && atPlayer ? gangRingPoint(e, t, keep) : null; navigate(e, g ? g.x : t.x, g ? g.y : t.y, e.spd, dt); }
+    } else {
+      // a gunman of a crew in the war holding the fire line: back to its place in the line, not a charge
+      const tp = e.kind === 'gang' && e.crew && e.crew.brawl && e.crew.tac && e.role === 'fire' && e.crew.tac.mode === 'advance' ? brawlTacSpot(e) : null;
+      if (tp && dist(e.x, e.y, tp.x, tp.y) > 40) navigate(e, tp.x, tp.y, e.spd * 0.85, dt);
+      else { const g = st && atPlayer ? gangRingPoint(e, t, keep) : null; navigate(e, g ? g.x : t.x, g ? g.y : t.y, e.spd, dt); }
+    }
   }
 }
 // one shot (or one shotgun blast) at t; harder to hit a target running across the line of fire
@@ -313,7 +320,7 @@ function allyShoot(e, t, w, owner, ang, extra) {
     if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
     return;
   }
-  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.4 : t.riot ? 0.15 : 0.2) : 0.3) }) : w, owner, e.z);
+  shoot(e.x, e.y, ang + rr(-spread, spread), street ? Object.assign({}, w, { dmg: w.dmg * (owner === 'army' ? 0.08 : t === P ? 0.2 : brawl ? (e.riot ? 0.5 : t.riot ? 0.1 : 0.2) : 0.3) }) : w, owner, e.z);
   e.fireCD = w.rate * (e.kind === 'mate' ? 1.5 : 1.8) * (street ? (brawl ? 1.6 : 2.5) : 1) * rr(1, 1.35);
   if (!e.inf) { e.ammo[e.weapon]--; if (e.ammo[e.weapon] <= 0) { allyNextWeapon(e); e.thinkT = 0; } }
 }
@@ -548,7 +555,7 @@ function allyStep(e, dt) {
   if (e.state === 'fight') e.calmT = 0; else if (e.cv || e.crouch) releaseCover(e);
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
-    case 'hang': case 'hunt': case 'raid': case 'flee': case 'boss': case 'run': case 'surrender': gangMove(e, dt); break;
+    case 'hang': case 'hunt': case 'raid': case 'flee': case 'boss': case 'run': case 'surrender': case 'tac': gangMove(e, dt); break;
     case 'arm': case 'heal': {
       const g = e.goal;
       if (!g || (g.t > 0 && !ARMORIES.includes(g)) || (g.drop && g.life <= 0) || (!ARMORIES.includes(g) && ITEMS.indexOf(g) < 0)) { e.thinkT = 0; e.goal = null; break; }

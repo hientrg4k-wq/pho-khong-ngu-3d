@@ -405,6 +405,7 @@ function separate(a, b, r) {
 function zoneOf(x) { return x > -SHORE - 2 ? 0 : x > LAND.x1 - 6 ? 1 : 2; }
 // the disputed ground's fence: in or out through the opening that makes the shortest walk
 function arenaRoute(e, tx, ty) {
+  if (!ARENA.fenceRuns.length) return null;   // no fence any more: straight in and out
   const eA = inArena(e.x, e.y), tA = inArena(tx, ty); if (eA === tA) return null;
   let g = null, bd = 1e18;
   for (const q of ARENA.gates) { const a = eA ? q.inn : q.out, d = dist(e.x, e.y, a.x, a.y) + dist(a.x, a.y, tx, ty); if (d < bd) { bd = d; g = q; } }
