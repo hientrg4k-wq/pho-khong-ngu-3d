@@ -8,7 +8,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'docs', 'toan-bo-code.html');
-const OUT_GFX = path.join(ROOT, 'docs', 'do-hoa.html');   // chỉ phần đồ họa (người dùng yêu cầu: tách riêng phần đồ họa)
+const OUT_GFX = path.join(ROOT, 'docs', 'do-hoa.html');
+const OUT_CAST = path.join(ROOT, 'docs', 'xe-va-npc.html');   // code dựng xe và người (người dùng yêu cầu)   // chỉ phần đồ họa (người dùng yêu cầu: tách riêng phần đồ họa)
 
 // thứ tự ghép file (giống build.js), head/body đứng đầu
 const buildSrc = fs.readFileSync(path.join(ROOT, 'build.js'), 'utf8');
@@ -49,8 +50,87 @@ const FN_VN = {
   drawShopTags: 'Vẽ tên cửa tiệm.',
   shopIcon: 'Biểu tượng cửa hàng trên bản đồ.',
   drawShopsMap: 'Vẽ cửa hàng trên bản đồ nhỏ và lớn.',
+  // --- dựng xe ---
+  extT: 'Đẩy một hình 2D (mặt cắt nghiêng của xe) ra hai bên thành khối 3D.',
+  bodyLoft: 'Thân xe cong: nối các mặt cắt bo tròn dọc thân xe (như sườn tàu), làm mượt, bịt hai đầu.',
+  wheel2: 'Bánh xe: lốp vai tròn, mâm, nan.',
+  carWheel: 'Dựng bánh xe và ghi lại vị trí để vẽ bánh riêng (quay, bẻ lái).',
+  sideBox: 'Hộp đặt đối xứng hai bên thân xe (gương, tay nắm...).',
+  buildSuperCar: 'Siêu xe dáng nêm.',
+  buildGTCar: 'Xe GT.',
+  extZ: 'Đẩy hình 2D theo chiều ngang xe (dùng cho xe máy).',
+  stripeZ: 'Sọc chỉ trên yếm xe máy.',
+  wheelSH: 'Bánh xe tay ga cao cấp (mâm đen chỉ đỏ).',
+  buildScooterSH: 'Xe tay ga cao cấp bánh lớn theo ảnh anh gửi: yếm cao, đèn LED, sàn đen, yên hai tầng.',
+  wheelArch: 'Vòm bánh xe.',
+  buildCar: 'Xe thường: sedan, taxi, cảnh sát, hatchback, SUV (thân cong, kính, mui, đèn, lưới tản nhiệt, biển số, gương).',
+  prismZ: 'Khối lăng trụ theo chiều ngang xe.',
+  buildMinibus: 'Xe van 16 chỗ mui cao: cabin rỗng có 16 ghế, cửa lùa, cửa sau 2 cánh, kính trong.',
+  buildBus: 'Xe buýt: bảng tuyến sáng ban đêm, cửa bên phải, máy lạnh trên nóc.',
+  dentNoise: 'Nhiễu để chỗ móp lồi lõm tự nhiên.',
+  crumpleGeo: 'Tạo thân xe bị móp cho từng vùng (trước, sau, trái, phải).',
+  crackGeo: 'Tạo kính nứt.',
+  doorModels: 'Tách cửa xe thành mesh riêng để mở ra được.',
+  seeThroughCabin: 'Tách kính để vẽ trong suốt, thêm táp-lô và ghế, tính chỗ ngồi để thấy người trong xe.',
+  buildVehicleModels: 'Dựng tất cả model xe lúc khởi động: gọi mọi hàm dựng, chia phần sơn/viền/đèn/kính/bánh/cửa/móp.',
+  discX: 'Đĩa tròn (đèn tròn, mâm).',
+  poly: 'Đa giác phẳng.',
+  cabin: 'Cụm kính cabin (kính trước, kính hông, kính sau).',
+  wheelCar: 'Bánh ô tô chi tiết: lốp, mâm nhiều chấu.',
+  calipers: 'Cùm phanh sau mâm.',
+  buildGTWide: 'Xe GT đen thân rộng (ảnh oto_gtr_den).',
+  buildMidEngine: 'Siêu xe đỏ động cơ giữa (ảnh oto_sieu_xe_do).',
+  shiftZ: 'Dời phần vừa dựng sang ngang.',
+  shiftMark: 'Đánh dấu chỗ bắt đầu phần sẽ dời.',
+  buildWedge: 'Siêu xe tím dáng nêm, cánh gió lớn (ảnh oto_sieu_xe_tim).',
+  buildSedanRS: 'Sedan trắng độ thể thao (ảnh oto_vios_trang).',
+  scaleModel: 'Phóng to/thu nhỏ cả model.',
+  wheelBike: 'Bánh xe máy.',
+  buildSportBike: 'Mô tô thể thao.',
+  buildUnderbone: 'Xe côn tay đen–xanh lá.',
+  buildScooter2: 'Xe tay ga mẫu 2.',
+  vehicleBuilders: 'Bảng mọi model xe theo tên (dùng cho game và xuất file FBX).',
+  makeVehicle: 'Tạo một chiếc xe trong thế giới: loại, vị trí, hướng, dáng, màu, tài xế, máu, hệ thống treo.',
+  carWheels: 'Vẽ 4 bánh xe: quay theo quãng đường, bánh trước bẻ lái, luôn chạm mặt đường khi thân nhún.',
+  drawDoors3: 'Vẽ cửa xe đang mở.',
+  vanRiders: 'Ai đang ngồi trong xe và ngồi ghế nào (người chơi, đàn em, băng, lính, tài xế).',
+  drvLook: 'Diện mạo tài xế NPC: cùng xe luôn cùng người, cảnh sát mặc đồng phục, xe băng mặc màu băng.',
+  drawVanRiders3: 'Vẽ người ngồi trong xe nhìn qua kính.',
+  drawWorldDynamic: 'Mỗi khung hình vẽ mọi xe (thân nhún theo treo, đèn, phanh, xi nhan, còi, vệt đèn, hỏng) và mọi người (người đi đường, cảnh sát, người chơi...).',
+  // --- dựng người ---
+  loft: 'Ống tròn nối các vòng: thân, cánh tay, đùi, cẳng chân.',
+  blob: 'Khối elip: đầu, cơ bắp, mông, ngực.',
+  fitLook: 'Diện mạo theo một bộ đồ trong FITS.',
+  buildPeopleModels: 'Dựng mọi bộ phận người lúc khởi động: thân nam/nữ, đầu, 6 nét mặt, mắt, mí, tóc ngắn/dài, tay chân, giày, mũ, nón lá, các bộ đồ, zombie.',
+  raiseGun: 'Giơ/hạ súng từ từ.',
+  heldWeapon: 'Tư thế cầm từng loại vũ khí.',
+  muzzleAt: 'Tính đầu nòng súng ở đâu (để vẽ lửa và tia đạn).',
+  partAt: 'Đặt một bộ phận vào đúng chỗ bằng ma trận.',
+  limb: 'Vẽ một tay hoặc chân: phần trên, phần dưới, gập gối/khuỷu.',
+  lookExtra: 'Chi tiết thêm từ diện mạo: tóc dài/ngắn, màu giày, chiều cao, nhịp chớp mắt.',
+  hashStr: 'Băm chữ thành số (để chọn chi tiết cố định cho mỗi người).',
+  fallOf: 'Mức ngã của người đang gục (ngã từ từ khoảng nửa giây).',
+  person: 'VẼ MỘT NGƯỜI: thân, đầu quay nhìn, mặt theo cảm xúc, tay chân theo dáng (đi, chạy, ngồi xe, cầm súng, ngã), quần áo, mũ, súng.',
+  makeLook: 'Diện mạo ngẫu nhiên của người đi đường (áo, quần, da, tóc, mũ; theo mùa nếu bật).',
+  seasonLook: 'Diện mạo theo mùa: mùa đông áo khoác, mùa hè áo mỏng.',
+  bikerLook: 'Đồ lòe loẹt của băng Trẻ Trâu.',
+  gangLookFor: 'Đồng phục của một băng (áo, quần, mũ cùng màu).',
   drawFxPart: 'Vẽ hạt cháy nổ: chớp sáng, quả cầu lửa, cột khói, tàn lửa, ánh lửa dưới đất.',
 };
+// tìm dòng cuối của một khai báo (hàm, hằng): đếm mọi loại ngoặc, bỏ qua chuỗi và chú thích
+function declEnd(lines, k) {
+  const src = lines.slice(k).join('\n'); let i = 0, depth = 0, seen = false;
+  while (i < src.length) {
+    const c = src[i], d = src[i + 1];
+    if (c === '/' && d === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && d === '*') { i = src.indexOf('*/', i + 2) + 2; if (i < 2) break; continue; }
+    if (c === '"' || c === "'" || c === '`') { let j = i + 1; while (j < src.length && src[j] !== c) { if (src[j] === '\\') j++; j++; } i = j + 1; continue; }
+    if ('([{'.includes(c)) { depth++; seen = true; } else if (')]}'.includes(c)) depth--;
+    else if (c === '\n' && depth <= 0) return k + src.slice(0, i).split('\n').length - 1;
+    i++;
+  }
+  return lines.length - 1;
+}
 // tìm dòng cuối của một hàm (đếm ngoặc nhọn, bỏ qua chuỗi và chú thích)
 function fnEnd(lines, k) {
   const src = lines.slice(k).join('\n'); let i = src.indexOf('{'), depth = 0;
@@ -326,7 +406,7 @@ FILES.forEach((f, fi) => {
     const e = fnEnd(lines, ln - 1);
     extra.push({ id: `f${fi}x${ln}`, title: 'function ' + name, note: FN_VN[name] || '', from: ln, to: e + 1, body: lines.slice(ln - 1, e + 1).join('\n'), fns: [[name, ln]], gfx: true });
   }
-  books.push({ f, fi, vn: FILE_VN[f] || [f, ''], lines: lines.length, secs, data, extra });
+  books.push({ f, fi, vn: FILE_VN[f] || [f, ''], lines: lines.length, secs, data, extra, raw: lines });
 });
 
 const css = `
@@ -338,6 +418,7 @@ a{color:#7cc4ff;text-decoration:none}a:hover{text-decoration:underline}
 #main{margin-left:300px;padding:20px 28px 80px;max-width:1300px}
 .intro{background:#1d2129;border:1px solid #2c313a;border-radius:10px;padding:14px 18px;margin-bottom:24px}
 .part{margin:46px 0 6px;padding:16px 20px;background:#3a2a10;border-radius:12px;border:2px solid #ffb23e}.part h2{margin:0;color:#ffb23e;font-size:24px}.part p{margin:6px 0 0}
+.fnv{margin:4px 0 6px;padding-left:20px;font-size:14px;color:#dfe6ee}.fnv li{margin:2px 0}.fnv code{color:#ffd28a;background:#2a2418;padding:0 5px;border-radius:4px;margin-right:4px}
 .tag{display:inline-block;background:#6d3bd1;color:#fff;font-size:11px;padding:1px 7px;border-radius:9px;vertical-align:middle;margin-left:6px}
 #side .pl{display:block;margin:12px 0 4px;padding:6px 8px;background:#3a2a10;border-radius:6px;color:#ffb23e;font-weight:700;font-size:13.5px}
 .file{margin:34px 0 10px;padding:12px 16px;background:#22303f;border-radius:10px;border-left:5px solid #ffb23e}
@@ -379,14 +460,15 @@ function renderBook(out, title, introHtml, parts) {
   let side = `<h1>Phố Không Ngủ 3D<br><small style="color:#aab4c0;font-weight:400;font-size:13px">${esc(title)} · ${now}</small></h1><input id="q" placeholder="Tìm (tên hàm, chữ trong code, chú thích...)">`;
   let main = `<div class="intro">${introHtml}</div>`;
   let nf = 0, nl = 0, nfn = 0;
+  let gi = 0;
   parts.forEach((pt, pi) => {
     side += `<a class="pl" href="#p${pi}">${esc(pt.name)}</a>`;
     main += `<div class="part" id="p${pi}"><h2>${esc(pt.name)}</h2><p>${pt.note}</p></div>`;
     for (const { b, secs, sub } of pt.files) {
       if (!secs.length) continue;
-      nf++;
-      side += `<a class="fl" href="#${out.key}f${b.fi}">${esc(b.f)} · ${esc(b.vn[0])}</a>`;
-      main += `<div class="file" id="${out.key}f${b.fi}" data-f="${b.fi}"><h2><span class="fn">${esc(b.f)}</span> · ${esc(b.vn[0])}</h2><p>${esc(sub || b.vn[1])}</p><p style="color:#8893a0;font-size:13px">${b.lines.toLocaleString('vi-VN')} dòng cả file · ${secs.length} mục ở đây</p></div>`;
+      nf++; const fid = `${out.key}f${b.fi}_${gi++}`;
+      side += `<a class="fl" href="#${fid}">${esc(b.f)} · ${esc(b.vn[0])}</a>`;
+      main += `<div class="file" id="${fid}" data-f="${b.fi}"><h2><span class="fn">${esc(b.f)}</span> · ${esc(b.vn[0])}</h2><p>${esc(sub || b.vn[1])}</p><p style="color:#8893a0;font-size:13px">${b.lines.toLocaleString('vi-VN')} dòng cả file · ${secs.length} mục ở đây</p></div>`;
       for (const s of secs) {
         nl += s.to - s.from + 1; nfn += s.fns.length;
         if (secs.length > 1 || !b.f.endsWith('.html')) side += `<a class="sl" href="#${s.id}">${esc(s.note ? s.note.split(':')[0].split('.')[0].slice(0, 48) : s.title.slice(0, 48))}</a>`;
@@ -396,6 +478,7 @@ function renderBook(out, title, introHtml, parts) {
         const tag = s.gfx && out.tagGfx ? ' <span class="tag">ĐỒ HỌA</span>' : '';
         main += `<div class="sec" id="${s.id}" data-f="${b.fi}" data-k="${esc(key).replace(/"/g, '&quot;')}">
 <h3>${head}${tag}</h3>${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+${s.fns.some(x => FN_VN[x[0]]) && out.fnNotes ? `<ul class="fnv">${s.fns.filter(x => FN_VN[x[0]]).map(x => `<li><code>${esc(x[0])}</code> ${esc(FN_VN[x[0]])}</li>`).join('')}</ul>` : ''}
 <div class="fns">Dòng ${s.from}–${s.to}${s.fns.length ? ` · ${s.fns.length} hàm: ` + s.fns.map(x => `<code>${esc(x[0])} <span style="color:#6b7684">:${x[1]}</span></code>`).join('') : ''}</div>
 <details><summary>Xem code (${(s.to - s.from + 1).toLocaleString('vi-VN')} dòng)</summary><pre style="--start:${s.from - 1}">${lines}</pre></details></div>`;
       }
@@ -432,3 +515,65 @@ renderBook({ path: OUT_GFX, key: 'g', tagGfx: false }, 'Phần đồ họa',
      files: logicBooks.map(b => ({ b, secs: [...b.secs.filter((s, si) => si > 0 && s.gfx), ...b.extra], sub: 'Phần vẽ trong file này. ' + b.vn[1] })) }]);
 const missing = books.flatMap(b => b.secs.filter((s, si) => !s.note && si > 0).map(s => b.f + ': ' + s.title)).concat(books.flatMap(b => b.extra.filter(x => !x.note).map(x => b.f + ': ' + x.title)));
 if (missing.length) console.log('Mục chưa có chú thích tiếng Việt:\n  ' + missing.join('\n  '));
+
+// 3) code dựng xe và NPC (người dùng yêu cầu)
+function pickItems(list) {
+  // list: [file, 'sec' | 'decl', tên mục (một đoạn chữ) hoặc tên khai báo, chú thích (cho decl)]
+  const groups = [];
+  for (const [f, kind, key, note] of list) {
+    const b = books.find(x => x.f === f); if (!b) continue;
+    let sec = null;
+    if (kind === 'head') sec = b.secs[0];
+    else if (kind === 'sec') sec = b.secs.find((x, si) => si > 0 && x.title.includes(key));
+    else {
+      const k = b.raw.findIndex(l => new RegExp('^(?:const|let|function)\\s+' + key + '\\b').test(l)); if (k < 0) { console.log('không thấy', f, key); continue; }
+      const e = declEnd(b.raw, k), body = b.raw.slice(k, e + 1).join('\n'), fns = [];
+      b.raw.slice(k, e + 1).forEach((l, j) => { const m = l.match(/^(?:async )?function\s+([\w$]+)/); if (m) fns.push([m[1], k + j + 1]); });
+      sec = { id: `c${b.fi}d${k}`, title: (/^function/.test(b.raw[k]) ? 'function ' : 'const ') + key, note: note || FN_VN[key] || '', from: k + 1, to: e + 1, body, fns };
+    }
+    if (!sec) { console.log('không thấy mục', f, key); continue; }
+    if (kind === 'sec' || kind === 'head') sec = Object.assign({}, sec, { id: 'c' + sec.id, note: note || sec.note });
+    const last = groups[groups.length - 1];
+    if (last && last.b === b) last.secs.push(sec); else groups.push({ b, secs: [sec], sub: ' ' });
+  }
+  return groups;
+}
+renderBook({ path: OUT_CAST, key: 'c', tagGfx: false, fnNotes: true }, 'Code dựng xe và NPC',
+  `<h1 style="margin-top:0;color:#ffb23e">Code dựng xe và NPC</h1>
+<p>File này gom code <b>dựng hình xe</b> và <b>dựng người (NPC, người chơi, zombie)</b> ({{STATS}}). Mọi model đều dựng bằng code (không có file 3D bên ngoài): ghép các khối hộp, ống, mặt cắt cong, rồi tô màu. Dưới mỗi mục có danh sách <b>hàm chính kèm chú thích tiếng Việt</b>.</p>
+<p><b>Xe được dựng thế nào</b>: lúc khởi động, <code>buildVehicleModels()</code> gọi từng hàm dựng (<code>buildCar</code>, <code>buildMinibus</code>, <code>vehicleBuilders</code>...). Mỗi hàm vẽ vào 4 lớp: <code>P</code> sơn (nhuộm theo màu xe), <code>T</code> viền/chi tiết, <code>LF</code> đèn trước, <code>LR</code> đèn sau; bánh xe riêng. Thân xe cong là các <b>mặt cắt</b> <code>[x, y dưới, y trên, nửa bề ngang, bo góc...]</code> nối dọc thân (<code>bodyLoft</code>). Trong game, <code>makeVehicle()</code> tạo một chiếc xe và chọn dáng theo <code>VMODELS</code>; mỗi khung hình <code>drawWorldDynamic()</code> vẽ nó.</p>
+<p><b>Người được dựng thế nào</b>: <code>buildPeopleModels()</code> dựng sẵn từng bộ phận trắng (thân, đầu, tay, chân, tóc, giày, mặt...) bằng <code>loft</code> (ống tròn) và <code>blob</code> (khối elip). Mỗi khung hình, <code>person(look, x, z, góc, dáng, ...)</code> đặt các bộ phận vào đúng chỗ theo dáng đi/chạy/ngồi/ngã và nhuộm màu theo <code>look</code> (áo, quần, da, tóc). Người cao khoảng 18,7 đơn vị (1 đơn vị = 10 cm).</p>
+<p><b>Tọa độ trong model</b>: trục +X là phía trước, +Y lên trên, +Z bên phải.</p>${INTRO_COMMON}`,
+  [{ name: 'Phần 1 · Công cụ dựng hình dùng chung', note: 'Bộ dựng hình học trong engine: hộp, tam giác, ống, mặt phẳng... Mọi model xe và người đều dùng.', files: pickItems([
+      ['3a-gl.js', 'sec', 'geometry builder', 'Bộ dựng hình học (Geo): hộp, tam giác, tứ giác, ống, mặt phẳng, ghi vào mảng đỉnh tự lớn dần.'],
+    ]) },
+   { name: 'Phần 2 · Dựng xe', note: 'Thông số xe, các hàm dựng từng loại xe, xe theo ảnh anh gửi, móp méo, cửa, kính trong, và phần vẽ xe mỗi khung hình.', files: pickItems([
+      ['1-core.js', 'decl', 'VDEF', 'Thông số từng loại xe: dài L, rộng W, tốc độ tối đa, tăng tốc, phanh, bẻ lái, độ bám, nặng, máu, tốc độ chạy thường.'],
+      ['1-core.js', 'decl', 'CAR_COLORS', 'Bảng màu ô tô ngẫu nhiên.'],
+      ['1-core.js', 'decl', 'MOTO_COLORS', 'Bảng màu xe máy.'],
+      ['1-core.js', 'decl', 'makeVehicle'],
+      ['1-core.js', 'decl', 'VMODELS', 'Mỗi loại xe có những dáng nào (chọn theo số xe để cố định).'],
+      ['3c-dyn.js', 'sec', 'detailed body styles', 'Dáng xe chi tiết: công cụ thân cong, bánh xe, siêu xe, GT, xe tay ga cao cấp.'],
+      ['3c-dyn.js', 'sec', 'everyday cars', 'Xe thường: sedan, taxi, cảnh sát, hatchback, SUV, van 16 chỗ, xe buýt.'],
+      ['3c-dyn.js', 'sec', 'damage meshes', 'Xe hỏng: thân móp từng vùng, kính nứt.'],
+      ['3c-dyn.js', 'sec', 'doors that open', 'Cửa mở được, kính trong thấy người bên trong, và hàm dựng tất cả model xe.'],
+      ['3h-vehicles2.js', 'head', '', 'Đầu file xe theo ảnh: màu mặc định từng mẫu (MODEL_COLOR), chỗ ngồi người lái/người sau trên xe máy (MOTO_RIDE), công cụ đĩa tròn, đa giác, cabin kính, bánh ô tô chi tiết, cùm phanh.'],
+      ['3h-vehicles2.js', 'sec', 'black wide-body GT'],
+      ['3h-vehicles2.js', 'sec', 'red mid-engine'],
+      ['3h-vehicles2.js', 'sec', 'purple wedge'],
+      ['3h-vehicles2.js', 'sec', 'white sedan'],
+      ['3h-vehicles2.js', 'sec', 'bikes'],
+      ['3c-dyn.js', 'decl', 'carWheels'],
+      ['3c-dyn.js', 'decl', 'drawDoors3'],
+      ['3c-dyn.js', 'decl', 'vanRiders'],
+      ['3c-dyn.js', 'decl', 'drvLook'],
+      ['3c-dyn.js', 'decl', 'drawVanRiders3'],
+      ['3c-dyn.js', 'decl', 'drawWorldDynamic'],
+    ]) },
+   { name: 'Phần 3 · Dựng người (NPC, người chơi, zombie)', note: 'Bộ phận người, bộ đồ theo ảnh, hàm vẽ một người person(), và cách chọn diện mạo cho người đi đường, băng đảng, Trẻ Trâu.', files: pickItems([
+      ['3c-dyn.js', 'sec', 'articulated people', 'Người có khớp: công cụ ống/khối, bộ phận, bộ đồ FITS, dựng bộ phận lúc khởi động, cầm vũ khí, tay chân, và hàm person() vẽ một người.'],
+      ['1-core.js', 'decl', 'makeLook'],
+      ['6r-seasons.js', 'decl', 'seasonLook'],
+      ['6n-bikers.js', 'decl', 'bikerLook'],
+      ['6f-hq.js', 'decl', 'gangLookFor'],
+    ]) }]);
