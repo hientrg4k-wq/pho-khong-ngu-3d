@@ -1249,7 +1249,8 @@ function nearestNodeClear(x, y) {
   for (const n of c) if (clearPath(x, y, n.x, n.y)) return n.id;
   return c.length ? c[0].id : 0;
 }
-function astar(s, g, ban) {
+// turnCost: extra cost of each turn (expert drivers prefer long straights to a staircase of corners)
+function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces at s (a turn there counts too)
   if (s < 0 || g < 0) return null;
   if (s === g) return [s];
   const NN = nodes.length, gs = new Float64Array(NN).fill(Infinity), fs = new Float64Array(NN).fill(Infinity), came = new Int32Array(NN).fill(-1), inO = new Uint8Array(NN);
@@ -1261,7 +1262,9 @@ function astar(s, g, ban) {
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
-      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
+      const A = nodes[cur], B = nodes[nb];
+      let t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
+      if (turnCost && (came[cur] >= 0 || (cur === s && hx !== undefined))) { const Z = came[cur] >= 0 ? nodes[came[cur]] : { x: A.x - hx, y: A.y - hy }, ax = A.x - Z.x, ay = A.y - Z.y, bx = B.x - A.x, by = B.y - A.y; if (ax * bx + ay * by < 0.7 * Math.hypot(ax, ay) * Math.hypot(bx, by)) t += turnCost; }
       if (t < gs[nb]) { came[nb] = cur; gs[nb] = t; fs[nb] = t + hh(nb); if (!inO[nb]) { open.push(nb); inO[nb] = 1; } }
     }
   }
@@ -2981,7 +2984,8 @@ function obstacleAhead(v, range) {
     const o = vehicles[k]; if (o === v) continue;
     const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
     if (al <= 0 || al > range + 50) continue;
-    const lat = -dx * sa + dy * ca, wl = hw + o.d.W / 2 + 4;
+    // the other car's half width across our way (a car standing at an angle is wider)
+    const ra = o.a - v.a, lat = -dx * sa + dy * ca, wl = hw + Math.abs(Math.sin(ra)) * o.d.L / 2 + Math.abs(Math.cos(ra)) * o.d.W / 2 + 4;
     // a car cutting across counts before it reaches the lane: where it will be in 0.9 s
     let g = 1e9;
     if (Math.abs(lat) <= wl) g = al - hl - o.d.L / 2;
@@ -3064,19 +3068,20 @@ function etaTo(o, n) {
   const sp = o.vx * dx / d + o.vy * dy / d; if (sp < 15) return Infinity;
   return Math.max(0, d - RW) / sp;
 }
-function junctionWait(v, ai, n0, n1, n2, ex, ey) {
+function junctionWait(v, ai, n0, n1, n2, ex, ey, bold) {
   unitDir(n1, n2, _ud);
   const box = nodeBox(n1), me = etaTo(v, n1), tx2 = _ud.x, ty2 = _ud.y, left = ex * ty2 - ey * tx2 < -0.3;
   let wait = false;
   for (let q = 0; q < vehicles.length && !wait; q++) {
     const o = vehicles[q]; if (o === v || o.ghost || o.dead || o.sleep) continue;
-    const dx = o.x - n1.x, dy = o.y - n1.y; if (dx * dx + dy * dy > 420 * 420) continue;
+    const dx = o.x - n1.x, dy = o.y - n1.y; if (dx * dx + dy * dy > 700 * 700) continue;   // far enough to see a fast car coming
     const oc = Math.cos(o.a), os = Math.sin(o.a), same = oc * ex + os * ey > 0.7, opp = oc * ex + os * ey < -0.7;
     // already in the junction, crossing or coming the other way (the car in front is followed anyway)
     if (Math.abs(dx) < box && Math.abs(dy) < box) { if (!same && o.speed > 5) wait = true; continue; }
     if (same) continue;
     const t = etaTo(o, n1); if (t > 3.2) continue;
     if (opp) { if (left && t < 2.4) wait = true; continue; }
+    if (bold) { if (t < 2.8) wait = true; continue; }   // going through on red: anything coming across waits us
     if (n1.lit) continue;   // lights decide for the crossing roads
     // crossing road: first come first served, a tie goes to the one on the right
     const side = ex * dy - ey * dx;   // > 0: o is on our right
@@ -3144,7 +3149,8 @@ function aiRoute(v, dt) {
   const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a), ca = Math.cos(v.a), sa = Math.sin(v.a);
   if (v.throttle > 0.3 && Math.abs(vf) < 12) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
   if ((Math.abs(diff) > 1.75 && Math.abs(vf) < 45) || ai.stuckT > 1.3) { ai.revT = 0.9; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
-  let want = ai.passT > 0 ? Math.min(ai.cruise, 80) : ai.cruise;
+  const bold = v.gangPatrol !== undefined && ai.mode !== 'flee';   // gang patrol: fast, passes, runs red lights when clear
+  let want = ai.passT > 0 ? (bold ? ai.cruise : Math.min(ai.cruise, 80)) : ai.cruise;
   const n0 = nodes[ai.route[0]], n1 = nodes[ai.route[1]], n2 = nodes[ai.route[2]];
   unitDir(n0, n1, _ud); const ex = _ud.x, ey = _ud.y;
   const along = (n1.x - v.x) * ex + (n1.y - v.y) * ey;
@@ -3152,7 +3158,7 @@ function aiRoute(v, dt) {
   // a junction (or a town street bending): slower the sharper the turn
   const junc = !n1.town || n1.nb.length > 2;
   if (turning && ai.k <= 1 && along < 190) {
-    const base = ai.mode === 'flee' ? 215 : v.type === 'moto' ? 150 : 125, th = Math.acos(clamp(cosT, -1, 1));
+    const base = ai.mode === 'flee' || bold ? 200 : v.type === 'moto' ? 150 : 125, th = Math.acos(clamp(cosT, -1, 1));
     want = Math.min(want, base + Math.max(0, ai.cruise - base) * clamp((1.25 - th) / 1.0, 0, 1));
   }
   // town streets: narrow and winding, so slower, and braking early for each bend of the next few edges
@@ -3171,14 +3177,14 @@ function aiRoute(v, dt) {
   v.blink = turning && junc && cosT < 0.8 && ai.k <= 1 && along < 240 && along > -RW ? (ex * ty2 - ey * tx2 > 0 ? 1 : -1) : ai.passT > 3 ? -1 : ai.passT > 0 && ai.passT < 0.8 ? 1 : 0;
   const toStop = along - v.d.L / 2 - nodeBox(n1) + 2;
   ai.redStop = false;
-  if (ai.lights && n1.lit && ai.k === 0) {
+  if (ai.lights && n1.lit && ai.k === 0 && !bold) {
     const st = signalState(n1, ey === 0 ? 'h' : 'v'), toLine = along - v.d.L / 2 - 70;
     if (st !== 'g' && toLine > -4 && !(st === 'y' && toLine < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toLine) * 2 * 420); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
   }
   // junction manners (not when fleeing): checked a few times a second
-  if (ai.mode !== 'flee' && junc && ai.k === 0 && toStop > -3 && toStop < 150 && !ai.redStop) {
+  if (ai.mode !== 'flee' && junc && ai.k === 0 && toStop > -3 && toStop < (bold ? 230 : 150) && !ai.redStop) {
     ai.jT = (ai.jT || 0) - dt;
-    if (ai.jT <= 0) { ai.jT = 0.12; ai.jWait = (ai.goT || 0) > 0 ? false : junctionWait(v, ai, n0, n1, n2, ex, ey); }
+    if (ai.jT <= 0) { ai.jT = 0.12; ai.jWait = (ai.goT || 0) > 0 ? false : junctionWait(v, ai, n0, n1, n2, ex, ey, bold && n1.lit && signalState(n1, ey === 0 ? 'h' : 'v') !== 'g'); }
     if (ai.jWait) {
       const w2 = Math.sqrt(Math.max(0, toStop - 2) * 2 * 420); if (w2 < want) want = w2;
       if (Math.abs(vf) < 20) { ai.yT = (ai.yT || 0) + dt; if (ai.yT > 3.5 + (v.id % 7) * 0.25) { ai.goT = 1.6; ai.yT = 0; ai.jWait = false; } }
@@ -3209,7 +3215,14 @@ function aiRoute(v, dt) {
       want = Math.min(want, Math.sqrt(2 * 420 * Math.max(0, ob.gap - 14)));
       if (ob.gap < 70 && Math.abs(vf) > 60 && v.honkT <= 0 && Math.random() < 0.02) honk(v);
     }
-    else if (ob.v) want = Math.min(want, followSpeed(ob.gap, ob.v.vx * ca + ob.v.vy * sa));
+    else if (ob.v) {
+      const vL = ob.v.vx * ca + ob.v.vy * sa;
+      want = Math.min(want, followSpeed(ob.gap, vL));
+      // a gang patrol stuck behind a slower car: out into the other lane and past it, when that lane is clear
+      if (bold && ob.who === 'car' && vL > -20 && vL < ai.cruise - 50 && ob.gap < 150 && !(ai.passT > 0) && !(ai.pullT > 0) && along - v.d.L > 170 && laneFree(v, -2 * ai.off, 420 + Math.abs(vf) * 0.4)) {
+        ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 3.6; ai.passV = ob.v; rebuildPts(v); if (Math.random() < 0.3) honk(v);
+      }
+    }
     if (ai.mode !== 'flee' && ai.pV && ai.pV !== ob.v && ai.pGap < range) { const o = ai.pV, oc = Math.cos(o.a - v.a); want = Math.min(want, followSpeed(ai.pGap, oc > 0.5 ? o.speed * oc : 0)); }
     // what holds us up: the car straight ahead or the one on the road round the corner
     const pG = ai.pV && ai.mode !== 'flee' ? ai.pGap : 1e9, bGap = Math.min(ob.gap, pG), bV = ob.gap <= pG ? ob.v : ai.pV;
@@ -3264,13 +3277,46 @@ function cornerCap(v, pts, k0, want, grip) {
   }
   return want;
 }
+/* expert drivers (the user asked: the gang's cars and the player's mates drive at the car's top
+   speed, weave and corner smoothly, overtake boldly, dodge everything, never crash).
+   proCornerCap: the speed each coming corner allows from the car's own turning (radius of the
+   widest line through it, narrow in the towns), braking late with the car's real brakes. */
+// a wall, a house, a lamp post or a tree at (x, y), with m of room
+function proHard(x, y, m) {
+  if (solidAt(x, y)) return true;
+  const qc = queryCircs(x, y, m + 12);
+  for (let k = 0; k < qc.length; k++) { const o = qc[k]; if (dist2(x, y, o.x, o.y) < (o.r + m) ** 2) return true; }
+  return false;
+}
+function proDriver(v) { return !!(v.mateCar || v.driver === 'mate' || v.gangCar || v.backup || v.gangPatrol !== undefined); }
+function proNarrow(x, y) { return x < -SHORE ? (townIn(x, y, 30) ? 2 : 1) : 0; }   // 2: town street, 1: mainland road
+const PRO = { gt: 0.78, w: 30, r: 24, br: 0.8 };
+function proCornerCap(v, pts, k0, want) {
+  const np = pts.length >> 1; if (k0 + 1 >= np) return want;
+  const d = v.d, gt = d.turn * PRO.gt, br = d.brake * PRO.br;
+  let acc = dist(v.x, v.y, pts[2 * (k0 + 1)], pts[2 * (k0 + 1) + 1]);
+  for (let q = k0 + 1; q < np - 1 && q <= k0 + 7 && acc < 1200; q++) {
+    const ax = pts[2 * q - 2], ay = pts[2 * q - 1], bx = pts[2 * q], by = pts[2 * q + 1], cx = pts[2 * q + 2], cy = pts[2 * q + 3];
+    const turn = Math.abs(wrapAng(Math.atan2(cy - by, cx - bx) - Math.atan2(by - ay, bx - ax)));
+    if (turn > 0.12) {
+      const nar = proNarrow(bx, by), wU = nar === 2 ? 9 : nar ? 16 : PRO.w;
+      const R = Math.min(3000, wU / Math.max(0.001, 1 - Math.cos(turn / 2)) + (nar ? 10 : PRO.r));
+      const k = R * gt, vt = clamp(k / (1 + 0.42 * k / d.max), 50, d.max);
+      const ok = Math.sqrt(vt * vt + 2 * br * Math.max(0, acc - d.L * 0.5 - 8));
+      if (ok < want) want = ok;
+    }
+    acc += dist(bx, by, cx, cy);
+  }
+  return want;
+}
 /* dodging while chasing or racing: steer round a slower car ahead (to the side with room), slow for
    people on foot, and feel for walls with three whiskers. Returns the speed cap; v.steer is changed. */
 const _av = { cap: 1e9 };
-function avoidSteer(v, ai, target, dt) {
+function avoidSteer(v, ai, target, dt, pro) {
   const vf = v.vf, ca = Math.cos(v.a), sa = Math.sin(v.a);
   let cap = 1e9, push = 0;
-  const range = 70 + Math.abs(vf) * 0.55, ob = obstacleAhead(v, range);
+  const range = pro ? 90 + Math.abs(vf) * 0.8 : 70 + Math.abs(vf) * 0.55, ob = obstacleAhead(v, range);
+  ai.passing = null;
   ai.obV = ob.v; ai.obGap = ob.gap;
   let carCap = 1e9;
   // held up for good by a car that has stopped (parked, wrecked, a column at the gate): squeeze past
@@ -3287,7 +3333,46 @@ function avoidSteer(v, ai, target, dt) {
   }
   if (!blocked && ai.cblkT === 0) ai.sqN = 0;
   if (ai.sqT > 0) { ai.sqT -= dt; push += ai.sqSide * 0.9; }
-  else if (ob.v && ob.v !== target && ob.gap < range) {
+  else if (pro && ob.v && ob.v !== target && ob.gap < range) {
+    // expert: any slower car is passed early on whichever side has room (the far lane included),
+    // with a smooth push that grows as the gap closes; no room either side: brake hard behind it
+    // only as far sideways as needed to clear it, and only as fast as still lets the car stop
+    // behind it until it is clear sideways
+    const o = ob.v, vL = o.vx * ca + o.vy * sa, rc = Math.cos(o.a - v.a), rs = Math.sin(o.a - v.a);
+    const lat = -(o.x - v.x) * sa + (o.y - v.y) * ca, br = v.d.brake * 0.8;
+    // coming towards us: only our share of the gap is ours to stop in
+    // (a car ahead may brake hard too: only half its speed counts)
+    const gapE = vL < 0 ? ob.gap * Math.max(0, vf) / Math.max(1, vf - vL) : ob.gap, stop = Math.sqrt(Math.max(0, vL) ** 2 * 0.5 + 2 * br * Math.max(0, gapE - 10));
+    const need = v.d.W / 2 + Math.abs(rs) * o.d.L / 2 + Math.abs(rc) * o.d.W / 2 + 13, look = Math.min(range * 1.5, ob.gap + 160);
+    // a side with room: no car there (never the side it is signalling to: it may turn across), no
+    // house, post or tree, and not into a column that has stopped at the goal
+    const sideOk = s => o.blink !== s && !(ai.noPass && o.speed < 40) && laneFree(v, s * 32, look) && !proHard(v.x - sa * s * 30 + ca * 50, v.y + ca * s * 30 + sa * 50, 8) && !proHard(v.x - sa * s * (need - lat * s) + ca * Math.min(130, ob.gap + 30), v.y + ca * s * (need - lat * s) + sa * Math.min(130, ob.gap + 30), v.d.W / 2 + 4);
+    const close = 1 - Math.max(0, ob.gap) / range;
+    const swerve = (side, fast) => {
+      const e = need + lat * side, short = clamp(e / need, 0, 1);   // sideways room still missing (< 0: more than enough)
+      // close to it, hold the line beside it rather than follow the road back into it
+      const hold = clamp(1 - ob.gap / 90, 0, 1) * 0.8;
+      v.steer *= 1 - hold;
+      push += side * (clamp(e / 12, -0.3, 1) * (0.45 + 0.9 * close) + (short > 0 ? 0.15 : 0)); ai.passing = o;
+      carCap = short < 0.12 ? 1e9 : stop + fast * (1 - short) * Math.min(1, Math.max(0, ob.gap) / 50);
+    };
+    if (Math.abs(rc) < 0.55 && o.speed > 25) {
+      // crossing our road: carry on if we get past before it gets into our way or it is gone before
+      // we get there; otherwise brake (never try to dodge round a car going across)
+      const vlat = -o.vx * sa + o.vy * ca, wl = v.d.W / 2 + o.d.L / 2 + 8, tUs = Math.max(0, ob.gap) / Math.max(30, vf), tOut = v.d.L / Math.max(30, vf);
+      const toward = vlat * lat < 0, sp2 = Math.max(1, Math.abs(vlat)), tIn = toward ? (Math.abs(lat) - wl) / sp2 : 1e9, tGone = (Math.abs(lat) * (toward ? 1 : -1) + wl) / sp2;
+      if (!(tUs + tOut < tIn - 0.35) && !(tUs > tGone + 0.3)) carCap = stop;
+    } else if (rc < -0.55) {
+      // oncoming: back over to our own (right-hand) side, braking for the closing speed
+      const side = sideOk(1) ? 1 : sideOk(-1) && lat > 3 ? -1 : 0;
+      if (side) swerve(side, 120); else carCap = stop;
+    } else if (rc > 0.7 && (vL < vf - 10 || ob.gap < 40)) {
+      // the same way and slower: pass early on whichever side has room (the far lane included)
+      let side = lat > 3 ? -1 : lat < -3 ? 1 : (ai.dodge || 1);
+      if (!sideOk(side)) side = sideOk(-side) ? -side : 0;
+      if (side) swerve(side, 160); else carCap = Math.min(followSpeed(ob.gap, vL), stop);
+    } else if (rc <= 0.7) carCap = stop;   // at an angle (turning, spun round): be able to stop
+  } else if (ob.v && ob.v !== target && ob.gap < range) {
     const o = ob.v, vL = o.vx * ca + o.vy * sa;
     if (vL < vf - 30 || ob.gap < 30) {
       const lat = -(o.x - v.x) * sa + (o.y - v.y) * ca;
@@ -3298,10 +3383,32 @@ function avoidSteer(v, ai, target, dt) {
       if (room) { push += side * (1 - Math.max(0, ob.gap) / range) * 1.1; carCap = Math.max(followSpeed(ob.gap, vL), vL + 90 * Math.min(1, ob.gap / 70)); }
       else carCap = followSpeed(ob.gap, vL);
     }
-  } else if (ob.who === 'ped' && ob.gap < range) {
-    cap = Math.min(cap, Math.max(70, Math.sqrt(2 * 520 * Math.max(0, ob.gap - 6))));
-    push += (ai.dodge || 1) * 0.5;
+  } else if ((ob.who === 'ped' || (pro && ob.who === 'player')) && ob.gap < range) {
+    // expert: swerve round, and brake to stop short of them if needed (never runs anyone over)
+    cap = Math.min(cap, pro ? Math.sqrt(2 * v.d.brake * 0.75 * Math.max(0, ob.gap - 10)) : Math.max(70, Math.sqrt(2 * 520 * Math.max(0, ob.gap - 6))));
+    if (pro) {
+      // swerve only to a side with room (no house, post or tree there); none: just brake
+      const fr = s => !proHard(v.x - sa * s * 30 + ca * 45, v.y + ca * s * 30 + sa * 45, v.d.W / 2 + 3);
+      if (!fr(ai.dodge || 1)) ai.dodge = fr(-(ai.dodge || 1)) ? -(ai.dodge || 1) : 0;
+      push += (ai.dodge || 0) * (vf > 160 ? 0.25 : 0.55);   // fast: mostly brakes, a hard swerve would end in a wall
+    } else push += (ai.dodge || 1) * 0.5;
   } else ai.dodge = Math.random() < 0.5 ? -1 : 1;
+  if (pro) {
+    // expert whiskers: longer, five of them, each pushing a little away from the wall it touches
+    // (side ones keep a fixed sideways reach, so a gap between houses or a side street does not jerk the wheel)
+    const L = 30 + Math.abs(vf) * 0.4, hw = v.d.W / 2, hl = v.d.L / 2, hit = (f, lat) => proHard(v.x + ca * f - sa * lat, v.y + sa * f + ca * lat, 2);
+    const c0 = hit(L, 0), w1 = hw + 16, w0 = hw + 9;
+    const sL = (hit(hl + 10, -w0) ? 0.5 : 0) + (hit(hl + L * 0.5, -w1) ? 0.35 : 0) + (hit(hl + L, -w1) ? 0.2 : 0);
+    const sR = (hit(hl + 10, w0) ? 0.5 : 0) + (hit(hl + L * 0.5, w1) ? 0.35 : 0) + (hit(hl + L, w1) ? 0.2 : 0);
+    if (sL !== sR) push += sL - sR;
+    if (c0) {
+      let fd = L; for (let f = 0.25; f < 1; f += 0.25) if (proHard(v.x + ca * L * f, v.y + sa * L * f, 2)) { fd = L * f; break; }
+      cap = Math.min(cap, Math.sqrt(2 * v.d.brake * 0.7 * Math.max(0, fd - v.d.L * 0.5)) + 40);
+      if (sL === sR) push += (ai.dodge || 1) * 0.6;
+    }
+    if (push) v.steer = clamp(v.steer + push, -1, 1);
+    _av.cap = Math.min(cap, ai.sqT > 0 ? 45 : carCap); return _av;
+  }
   // walls: whiskers ahead and to each side
   const L = 26 + Math.abs(vf) * 0.3, wl = (an) => solidAt(v.x + Math.cos(v.a + an) * L, v.y + Math.sin(v.a + an) * L);
   const c = wl(0), l = wl(-0.42), r = wl(0.42);
@@ -3312,7 +3419,8 @@ function avoidSteer(v, ai, target, dt) {
 }
 // T: drive to a point instead ({ x, y, near }: the gang-war convoys and getaway cars)
 function aiChase(v, dt, T) {
-  const ai = v.ai, vf = v.vf;
+  // (threading the gates and lots of the fenced gang-war ground is left to the careful driver)
+  const ai = v.ai, vf = v.vf, pro = proDriver(v) && !(v.lot && inArena(v.x, v.y, 450)), st0 = v.steer;
   const px = T ? T.x : P.car ? P.car.x : P.x, py = T ? T.y : P.car ? P.car.y : P.y, pvx = T ? 0 : P.car ? P.car.vx : P.vx, pvy = T ? 0 : P.car ? P.car.vy : P.vy;
   const d = dist(v.x, v.y, px, py);
   if (T && d < T.near) { v.throttle = vf > 5 ? -0.8 : vf < -5 ? 0.5 : 0; v.hb = true; v.steer = 0; ai.arrived = true; return; }
@@ -3322,19 +3430,28 @@ function aiChase(v, dt, T) {
   if (ai.los && d < 430) { const lead = Math.min(0.9, d / Math.max(220, v.speed + 60)); tx = px + pvx * lead; ty = py + pvy * lead; direct = true; }
   else {
     ai.pathT -= dt;
+    // expert: keep the plan while the target stays put and the car is on it (a plan that flips at
+    // the last moment between two equal routes is what makes a car miss its corner)
+    if (pro && ai.pathT <= 0 && ai.cpts && G.t - (ai.planT || 0) < 5 && dist(ai.planX, ai.planY, px, py) < 150) {
+      const c = ai.cpts, k = Math.min(ai.k, (c.length >> 1) - 2);
+      if (k >= 0 && distToSeg(v.x, v.y, c[2 * k], c[2 * k + 1], c[2 * k + 2], c[2 * k + 3]) < 90) ai.pathT = 0.7;
+    }
     if (ai.pathT <= 0 || !ai.cpts) {
-      ai.pathT = 0.7 + Math.random() * 0.3;
+      ai.pathT = 0.7 + Math.random() * 0.3; ai.planT = G.t; ai.planX = px; ai.planY = py;
       const s = nearestNodeClear(v.x, v.y), g = nearestNodeClear(px, py);
-      const path = astar(s, g) || [s];
+      const path = (pro ? astar(s, g, undefined, CELL * 0.8, Math.cos(v.a), Math.sin(v.a)) : astar(s, g)) || [s];
       if (path.length >= 2) { const A = nodes[path[0]], B = nodes[path[1]]; if ((A.x - v.x) * (B.x - A.x) + (A.y - v.y) * (B.y - A.y) < 0 && hasLOS(v.x, v.y, B.x, B.y)) path.shift(); }
       const c = [v.x, v.y]; for (const id of path) c.push(nodes[id].x, nodes[id].y); c.push(px, py);
       keepRight(c, 14);
       ai.cpts = c; ai.k = 0;
     }
-    const tg = pursue(v, ai.cpts, 50 + Math.abs(vf) * 0.25); tx = tg.x; ty = tg.y;
+    // expert: a lookahead that grows with speed (smooth lines), shorter in narrow streets
+    const nar = pro ? proNarrow(v.x, v.y) : 0;
+    const tg = pursue(v, ai.cpts, pro ? Math.min(nar ? 90 : 170, (nar ? 30 : 40) + Math.abs(vf) * (nar ? 0.2 : 0.3)) : 50 + Math.abs(vf) * 0.25); tx = tg.x; ty = tg.y;
   }
   if (ai.revT > 0) { ai.revT -= dt; v.throttle = reverseSafe(v) ? -0.85 : v.vf < -5 ? 0.6 : 0; v.steer = -ai.revDir; v.hb = false; return; }
   const diff = wrapAng(Math.atan2(ty - v.y, tx - v.x) - v.a), ad = Math.abs(diff);
+  if (pro) { aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0); return; }
   if (v.throttle > 0.3 && Math.abs(vf) < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
   if (ai.stuckT > 0.9 || (ad > 2.3 && Math.abs(vf) < 40 && !direct)) { ai.revT = 0.8; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
   v.steer = clamp(diff * 2.8, -1, 1);
@@ -3355,6 +3472,79 @@ function aiChase(v, dt, T) {
   else ai.nearT = 0;
   v.hb = ad > 1.15 && vf > 220;
   v.throttle = vf < want ? 1 : vf > want + 40 ? -0.9 : -0.4;
+}
+// the speed allowed by the next junction on the planned road: a car crossing near it (not going our way) means
+// arriving at most fast enough to stop short of the junction
+function proJunction(v, ai) {
+  const c = ai.cpts, np = c.length >> 1, D = v.d;
+  let acc = 0, px = v.x, py = v.y, cap = 1e9;
+  for (let q = Math.min(ai.k + 1, np - 1); q < np && acc < 420; q++) {
+    const nx = c[2 * q], ny = c[2 * q + 1]; acc += dist(px, py, nx, ny); px = nx; py = ny;
+    if (acc < 30) continue;
+    const ux = Math.cos(v.a), uy = Math.sin(v.a);
+    for (const o of vehicles) {
+      if (o === v || o.ghost || o.dead) continue;
+      const dx = o.x - nx, dy = o.y - ny; if (dx * dx + dy * dy > 190 * 190) continue;
+      // waiting to turn across (signalling, in or at the junction) counts even standing still
+      if (o.speed < 20) { if (o.blink && o.ai && dx * dx + dy * dy < 130 * 130 && Math.cos(o.a - v.a) < 0.3) cap = Math.min(cap, 200 + Math.sqrt(2 * D.brake * 0.7 * Math.max(0, acc - 60))); continue; }
+      const oc = (o.vx * ux + o.vy * uy) / o.speed; if (oc > 0.8) continue;   // going our way
+      // coming towards the junction (or in it)
+      if ((dx * o.vx + dy * o.vy) > 0 && dx * dx + dy * dy > 60 * 60) continue;
+      cap = Math.min(cap, 150 + Math.sqrt(2 * D.brake * 0.7 * Math.max(0, acc - 60)));
+    }
+  }
+  return cap;
+}
+// the rest of aiChase for expert drivers: steering by the curve to the target point (pure pursuit,
+// turned into the steering the car needs at this speed), flat out wherever the road allows
+function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
+  const ai = v.ai, vf = v.vf, ad = Math.abs(diff), sp = Math.abs(vf), D = v.d;
+  if (v.throttle > 0.3 && sp < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
+  if (ai.stuckT > 0.9 || (ad > 1.9 && sp < 45 && !direct)) { ai.revT = 0.8; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
+  // no headway for 4 seconds (bouncing off the same wall, wedged at a kerb): back off turning towards
+  // the way to go, and plan the road again
+  ai.wdT = (ai.wdT || 0) + dt;
+  if (ai.wdT > 4) {
+    if (ai.wdD !== undefined && ai.wdD - d < 50 && !(T && d < (T.near || 0) + 120) && !(ai.sqT > 0) && !(ai.obV && ai.obGap < 50)) { ai.revT = 1.1; ai.revDir = Math.sign(diff) || 1; ai.cpts = null; ai.pathT = 0; ai.wdN = (ai.wdN || 0) + 1; }
+    ai.wdT = 0; ai.wdD = d;
+  }
+  const Ld = Math.max(20, dist(v.x, v.y, tx, ty)), tf = Math.min(1, sp / 120) * (1 - 0.42 * Math.min(1, sp / D.max));
+  if (ad > 1.1 || sp < 40) v.steer = clamp(diff * 2.8, -1, 1);
+  else v.steer = clamp(2 * vf * Math.sin(diff) / Ld / (D.turn * Math.max(0.15, tf)) * 1.15, -1, 1);
+  let want = D.max; const LIM = (w, n) => { if (w < want) { want = w; ai._lim = n; } };
+  ai._lim = 'max';
+  // the curve to the target point itself: no faster than the car can turn it
+  const kap = 2 * Math.sin(Math.min(ad, 1.5)) / Ld, gt = D.turn * 0.8;
+  if (ad > 0.8) LIM(Math.max(70, gt / (kap + 0.42 * gt / D.max)), 'kap');
+  if (ad > 0.45 && !direct) LIM(Math.max(55, 200 - (ad - 0.45) * 190), 'turn');   // facing well off the way (pulling out, a hairpin): turn first
+  if (direct && d < 110 && !T) want = Math.max(90, Math.hypot(pvx, pvy) + 70);
+  // a waypoint on the way (out through a gate): slow, it has to be threaded; the goal: late, hard braking
+  if (T && !ai.ram) LIM(T !== ai.T ? 70 + d * 0.8 : 55 + Math.sqrt(2 * D.brake * 0.5 * Math.max(0, d - (T.near || 0) * 0.6)), 'T');
+  if (proNarrow(v.x, v.y) === 2) want = Math.min(want, 260);
+  if (!direct && ai.cpts) LIM(proCornerCap(v, ai.cpts, ai.k, want), 'corner');
+  // cars on the road ahead (round the corner, or on the straight line to the goal when it is in sight)
+  ai.pT = (ai.pT || 0) - dt;
+  if (ai.pT <= 0 && (direct || ai.cpts)) {
+    ai.pT = 0.08;
+    const pa = direct ? pathAhead(v, [v.x, v.y, px, py], 0, 80 + sp * 0.8) : pathAhead(v, ai.cpts, ai.k, 80 + sp * 0.8);
+    ai.pGap = pa.gap; ai.pV = (pa.v === P.car && !T) || (ai.ram && pa.v === ai.ram) ? null : pa.v;
+  }
+  ai.noPass = !!(T && T === ai.T && T.near && d < T.near + 220);   // the goal itself (not a gate on the way)
+  // a busy junction coming up (cars about to cross it): arrive slow enough to stop if one pulls out
+  if (!direct && ai.cpts) {
+    ai.jsT = (ai.jsT || 0) - dt;
+    if (ai.jsT <= 0) { ai.jsT = 0.15; ai.jsCap = proJunction(v, ai); }
+    if (ai.jsCap < want) LIM(ai.jsCap, 'junc');
+  }
+  const av = avoidSteer(v, ai, T ? ai.ram || null : P.car, dt, true); LIM(av.cap, 'av:' + (ai.obV ? 'car' : ai.obGap < 1e8 ? 'ped' : 'wall'));
+  // a car on the road round the corner: follow it unless already going past it
+  if (ai.pV && !(ai.sqT > 0) && ai.pV !== ai.passing) { const o = ai.pV, oc = Math.cos(o.a - v.a), vL = oc > 0.5 ? o.speed * oc : 0; LIM(Math.min(followSpeed(ai.pGap, vL) + 25, Math.sqrt(vL * vL * 0.5 + 2 * D.brake * 0.8 * Math.max(0, ai.pGap - 14))), 'pV'); }
+  if (T && T.near && d < T.near + 160 && ai.obV && ai.obV.speed < 12 && ai.obGap < 40 && sp < 25) { ai.nearT = (ai.nearT || 0) + dt; if (ai.nearT > 1.2) { ai.nearT = 0; ai.arrived = true; v.hb = true; v.throttle = 0; return; } }
+  else ai.nearT = 0;
+  // smooth hands: the wheel turns at most about full lock in a fifth of a second
+  const rate = 6 * dt; v.steer = st0 + clamp(v.steer - st0, -rate, rate);
+  v.hb = false;
+  v.throttle = vf < want - 4 ? 1 : vf > want + 25 ? -1 : vf > want + 6 ? -0.4 : 0.15;
 }
 function aiRacer(v, dt) {
   const ai = v.ai, vf = v.vf;
@@ -11492,7 +11682,7 @@ function spawnGangCar(H, def) {
   const col = type === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
   const v = spawnTraffic(H.x, H.y, 0, TURF_R, false, { type, role: 'gangpatrol', color: col });
   if (!v) return null;
-  v.gangPatrol = GANG_DEFS.indexOf(def); v.home = H; v.tuned = true; v.ai.cruise *= 0.85;   // cruising slowly, showing off
+  v.gangPatrol = GANG_DEFS.indexOf(def); v.home = H; v.tuned = true; v.ai.cruise = v.d.max * 0.68;   // fast and bold (passes slower cars, see aiRoute)
   if (type === 'moto') v.rider = { shirt: def.shirt, helmet: def.cap };
   return v;
 }
@@ -13365,6 +13555,7 @@ function rideUpdate(dt) {
     R.ai.T.x = tg.x - Math.cos(tg.a || 0) * back; R.ai.T.y = tg.y - Math.sin(tg.a || 0) * back; R.ai.T.near = pv ? 45 : 70;
     R.ai.aggr = cmd === 'follow' ? 0.92 : 1;
     R.mode = cmd;
+    R.ai.ram = null;
     if (cmd === 'lead') {
       // still behind the player's car: by it on one side first (not into its back), then out in front
       const ca = Math.cos(pv.a), sa = Math.sin(pv.a), f = (R.x - pv.x) * ca + (R.y - pv.y) * sa, side = (R.x - pv.x) * -sa + (R.y - pv.y) * ca;
@@ -13381,6 +13572,7 @@ function rideUpdate(dt) {
         // a foe's car: aim just ahead of it to cut it off and ram it
         const lead = Math.min(0.7, dist(R.x, R.y, f.x, f.y) / 400);
         R.ai.T.x = f.x + (f.vx || 0) * lead + Math.cos(f.a) * 25; R.ai.T.y = f.y + (f.vy || 0) * lead + Math.sin(f.a) * 25; R.ai.T.near = 8;
+        R.ai.ram = f;   // flat out into it: not something to steer round (aiPro)
       } else if (f) { R.ai.T.x = f.x; R.ai.T.y = f.y; R.ai.T.near = 85; }
       R.mode = f ? 'attack' : 'follow';
     }

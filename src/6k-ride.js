@@ -170,6 +170,7 @@ function rideUpdate(dt) {
     R.ai.T.x = tg.x - Math.cos(tg.a || 0) * back; R.ai.T.y = tg.y - Math.sin(tg.a || 0) * back; R.ai.T.near = pv ? 45 : 70;
     R.ai.aggr = cmd === 'follow' ? 0.92 : 1;
     R.mode = cmd;
+    R.ai.ram = null;
     if (cmd === 'lead') {
       // still behind the player's car: by it on one side first (not into its back), then out in front
       const ca = Math.cos(pv.a), sa = Math.sin(pv.a), f = (R.x - pv.x) * ca + (R.y - pv.y) * sa, side = (R.x - pv.x) * -sa + (R.y - pv.y) * ca;
@@ -186,6 +187,7 @@ function rideUpdate(dt) {
         // a foe's car: aim just ahead of it to cut it off and ram it
         const lead = Math.min(0.7, dist(R.x, R.y, f.x, f.y) / 400);
         R.ai.T.x = f.x + (f.vx || 0) * lead + Math.cos(f.a) * 25; R.ai.T.y = f.y + (f.vy || 0) * lead + Math.sin(f.a) * 25; R.ai.T.near = 8;
+        R.ai.ram = f;   // flat out into it: not something to steer round (aiPro)
       } else if (f) { R.ai.T.x = f.x; R.ai.T.y = f.y; R.ai.T.near = 85; }
       R.mode = f ? 'attack' : 'follow';
     }

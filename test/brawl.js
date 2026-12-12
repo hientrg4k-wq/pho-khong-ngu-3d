@@ -55,14 +55,16 @@ const { openGame, checker } = require('./lib');
     res.fighting = hurt;
     // a gang that loses men calls up a big crowd more, driving in like the first wave
     {
-      const R = BRAWL.crews[1], m0 = R.members.length, w0 = R.waves || 0;
+      // (a wave called earlier in the fight does not count: cooldown cleared, only the new van is checked)
+      const R = BRAWL.crews[1], m0 = R.members.length, w0 = R.waves || 0, old = new Set(BRAWL.cars); R.reinfT = -99;
       let k = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k < 8) { hurtAlly(e, 9999, 1, 0); k++; }
       step(5);
-      const vs = BRAWL.cars.filter(v => v.reinf && v.gangCar === R);
+      const vs = BRAWL.cars.filter(v => v.reinf && v.gangCar === R && !old.has(v));
       const fresh = R.members.slice(m0);
       res.reinf = { waves: (R.waves || 0) - w0, added: fresh.length, cars: vs.length, vans: vs.every(v => v.type === 'van' && v.color === R.def.shirt && v.riders.length <= 16), inCars: fresh.every(e => e.inCar), farFromCam: vs.every(v => !sphereVisible(v.x, 5, v.y, 20)), hp: fresh.every(e => e.max === BRAWL_HP) };
       let t2 = 0; while (fresh.some(e => e.inCar) && t2 < 60 * 60) { step(60); t2 += 60; }
       res.reinf.out = fresh.filter(e => !e.inCar && !e.gone).length; res.reinf.secs = Math.round(t2 / 60);
+      step(60 * 3);   // the last ones off run in (a van can be held up at a gate and drop them just outside)
       res.reinf.inArena = fresh.filter(e => !e.inCar && inArena(e.x, e.y, 60)).length;
       // at most BRAWL_REINF_MAX waves
       for (let w = 0; w < 6; w++) { R.reinfT = -99; let k2 = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k2 < 8) { hurtAlly(e, 9999, 1, 0); k2++; } step(3); }

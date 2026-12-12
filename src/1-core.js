@@ -616,7 +616,8 @@ function nearestNodeClear(x, y) {
   for (const n of c) if (clearPath(x, y, n.x, n.y)) return n.id;
   return c.length ? c[0].id : 0;
 }
-function astar(s, g, ban) {
+// turnCost: extra cost of each turn (expert drivers prefer long straights to a staircase of corners)
+function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces at s (a turn there counts too)
   if (s < 0 || g < 0) return null;
   if (s === g) return [s];
   const NN = nodes.length, gs = new Float64Array(NN).fill(Infinity), fs = new Float64Array(NN).fill(Infinity), came = new Int32Array(NN).fill(-1), inO = new Uint8Array(NN);
@@ -628,7 +629,9 @@ function astar(s, g, ban) {
     if (cur === g) { const p = [g]; let c = g; while (came[c] >= 0) { c = came[c]; p.push(c); } return p.reverse(); }
     for (const nb of nodes[cur].nb) {
       if (cur === s && nb === ban) continue;
-      const A = nodes[cur], B = nodes[nb], t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
+      const A = nodes[cur], B = nodes[nb];
+      let t = gs[cur] + (A.xg || B.xg ? Math.abs(A.x - B.x) + Math.abs(A.y - B.y) : CELL);
+      if (turnCost && (came[cur] >= 0 || (cur === s && hx !== undefined))) { const Z = came[cur] >= 0 ? nodes[came[cur]] : { x: A.x - hx, y: A.y - hy }, ax = A.x - Z.x, ay = A.y - Z.y, bx = B.x - A.x, by = B.y - A.y; if (ax * bx + ay * by < 0.7 * Math.hypot(ax, ay) * Math.hypot(bx, by)) t += turnCost; }
       if (t < gs[nb]) { came[nb] = cur; gs[nb] = t; fs[nb] = t + hh(nb); if (!inO[nb]) { open.push(nb); inO[nb] = 1; } }
     }
   }

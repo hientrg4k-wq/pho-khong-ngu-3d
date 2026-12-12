@@ -341,7 +341,7 @@ function spawnGangCar(H, def) {
   const col = type === 'moto' ? (def.cap === '#0f0f12' ? def.shirt : def.cap) : def.shirt;
   const v = spawnTraffic(H.x, H.y, 0, TURF_R, false, { type, role: 'gangpatrol', color: col });
   if (!v) return null;
-  v.gangPatrol = GANG_DEFS.indexOf(def); v.home = H; v.tuned = true; v.ai.cruise *= 0.85;   // cruising slowly, showing off
+  v.gangPatrol = GANG_DEFS.indexOf(def); v.home = H; v.tuned = true; v.ai.cruise = v.d.max * 0.68;   // fast and bold (passes slower cars, see aiRoute)
   if (type === 'moto') v.rider = { shirt: def.shirt, helmet: def.cap };
   return v;
 }
