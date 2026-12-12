@@ -137,10 +137,11 @@ function arenaHop(v, gi) {
     if (v.ai) { v.ai.cpts = null; v.ai.pathT = 0; v.ai.revT = 0; v.ai.stuckT = 0; }
     return true;
   }
-  // a short dirt road (the southern one): on the bridge road it comes off instead, driving towards it
-  if (Math.abs(r.y1 - r.y0) < 600) {
+  // no room out of sight on the dirt road (a short one, or all of it in view): on the bridge road it
+  // comes off instead, driving towards it
+  {
     const yR = gi ? CAUSE[1] : CAUSE[0];
-    for (let d = 300; d < 900; d += 60) for (const s of [1, -1]) {
+    for (let d = 300; d < 1500; d += 60) for (const s of [1, -1]) {
       const x = r.x + s * d, y = yR + s * -12;       // keep to the right-hand lane heading for the dirt road
       if (inView(x, y, 60) || anyVehicleNear(x, y, 50) || solidAt(x, y) || circAt(x, y, 12)) continue;
       v.x = x; v.y = y; v.a = s > 0 ? Math.PI : 0; v.vx = v.vy = v.w = 0;
