@@ -388,6 +388,21 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Mũi tên GPS, đường vàng trên bản đồ và dòng mục tiêu chỉ chỗ cần tới. Mỗi việc có giới hạn thời gian.
 - Rời băng giữa chừng thì việc bỏ dở. Uy tín được lưu cùng game.
 
+### Cấp bậc trong băng
+
+Xong việc đại ca, chiếm khu địa bàn (+15), giữ được khu khi bị đánh (+10), hạ đại ca băng khác (+20) đều được **uy tín**. Đủ uy tín thì lên cấp (màn hình trụ sở ghi cấp bậc và uy tín còn thiếu):
+
+| Cấp | Uy tín | Được gì |
+| --- | --- | --- |
+| Đàn em | 0 | Mới vào băng |
+| Tay chân | 30 | Dịch vụ ở trụ sở và gọi băng rẻ hơn 15% |
+| Đàn anh | 80 | Gọi băng có 2 xe đàn em tới · việc đại ca thưởng thêm 20% |
+| Cánh tay phải | 160 | Đàn em trâu hơn (máu +40%) · gọi băng chỉ phải chờ một nửa |
+| Phó đại ca | 300 | Tiền bảo kê các khu của anh gấp đôi · việc đại ca thưởng thêm 50% |
+
+- Cấp càng cao, anh em trong băng chào anh càng kính nể.
+- **Rời băng (hoặc đổi sang băng khác) là mất hết uy tín**, phải lên lại từ đầu.
+
 ### Gọi điện cho băng
 
 Đã vào một băng (kể cả Trẻ Trâu) thì bấm **L** (điện thoại: nút tạm dừng → **GỌI BĂNG**) để gọi đàn em:

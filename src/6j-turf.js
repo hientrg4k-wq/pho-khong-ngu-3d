@@ -68,6 +68,7 @@ function bossDown(e) {
   BOSS[def.idx].backT = BOSS_BACK; G.bossKills = (G.bossKills || 0) + 1;
   G.money += BOSS_PRIZE; sfxCash();
   bigMsg('HẠ ĐẠI CA ' + e.name.toUpperCase(), '+' + fmtMoney(BOSS_PRIZE) + ' · băng ' + def.name + ' rối loạn, một thời gian nữa mới có đại ca mới', 'good', 3.6);
+  if (myGang() && def !== myGang()) repGain(20, true);   // a rival's boss: uy tín in the player's gang
 }
 
 /* ---------- backup by car, shooting from the car ---------- */
@@ -211,6 +212,7 @@ function zoneTaken(z) {
   G.money += ZONE_TAKE; G.zonesTaken = (G.zonesTaken || 0) + 1; sfxCash();
   bigMsg('ĐÃ CHIẾM ' + z.name.toUpperCase(), 'Lấy từ băng ' + (was ? was.name : '') + ' · +' + fmtMoney(ZONE_TAKE) + ' · mỗi ngày thu ' + fmtMoney(ZONE_PAY) + ' tiền bảo kê', 'good', 4);
   TURF.atkT = Math.max(TURF.atkT, 240);
+  repGain(15, true);   // uy tín in the gang (6w-ranks.js)
   save();
 }
 
@@ -243,6 +245,7 @@ function turfAttackUpdate(dt) {
     TURF.atk = null; TURF.atkT = rr(360, 600); G.money += ZONE_KEEP; sfxCash();
     if (G.waypoint && dist(G.waypoint.x, G.waypoint.y, z.cx, z.cy) < 5) G.waypoint = null;
     bigMsg('ĐÃ GIỮ ĐƯỢC ' + z.name.toUpperCase(), 'Đánh lui băng ' + def.name + ' · +' + fmtMoney(ZONE_KEEP), 'good', 3.6);
+    repGain(10, true);
     save(); return;
   }
   if (A.t <= 0) {
@@ -265,7 +268,7 @@ function turfUpdate(dt) {
   if ((TURF.payT -= dt) <= 0) {
     TURF.payT = ZONE_DAY;
     const n = ZONES.filter(z => z.own === SIDE_ME).length;
-    if (n) { const m = n * ZONE_PAY; G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
+    if (n) { const m = n * ZONE_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
   }
   turfAttackUpdate(dt);
   if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }

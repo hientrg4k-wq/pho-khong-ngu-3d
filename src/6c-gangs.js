@@ -440,7 +440,7 @@ function gangsUpdate(dt) {
     if (live.length && c.hate <= 0 && playerTargetable()) {
       let near = null, nd = 1e9;
       for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < nd) { nd = d; near = e; } }
-      if (nd < 45 && (c.look += dt) > 2.5) { c.look = -6; say(near, friendlyCrew(c) ? 'hqHi' : 'gangLook', true); }
+      if (nd < 45 && (c.look += dt) > 2.5) { c.look = -6; say(near, friendlyCrew(c) ? rankHi() : 'gangLook', true); }
       if (friendlyCrew(c)) continue;
       let aimed = false;
       if (aimAt) for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < 220 && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < 0.12 + 10 / d) aimed = true; }

@@ -22,7 +22,7 @@ function phoneWhy() {
   if (G.over || !P.active) return 'Không gọi được lúc này';
   if (PHONE.crew && !PHONE.leaving) return PHONE.here ? 'Đàn em đang đi cùng anh rồi' : 'Đàn em đang lái xe tới, chờ chút';
   if (PHONE.cd > 0) return 'Chờ ' + Math.ceil(PHONE.cd) + ' giây nữa mới gọi tiếp được';
-  if (G.money < PHONE_COST) return 'Cần ' + fmtMoney(PHONE_COST) + ' để gọi đàn em';
+  if (G.money < rankCost(PHONE_COST)) return 'Cần ' + fmtMoney(rankCost(PHONE_COST)) + ' để gọi đàn em';
   return '';
 }
 // a ring tone: two short double rings
@@ -39,11 +39,22 @@ function gangPhone() {
   const crew = callBackup(def, P.x, P.y, { chase: true, force: true });
   if (!crew) { toast('Xe đàn em không tìm được đường tới chỗ anh · ra gần đường lớn rồi gọi lại', 2.8); sfxFail(); return false; }
   crew.mine = true;
+  // a high rank: a second carload, one crew with the first (6w-ranks.js)
+  if (rankCars() > 1) {
+    const c2 = callBackup(def, P.x, P.y, { chase: true, force: true });
+    if (c2) {
+      for (const e of c2.members) { e.crew = crew; e.slot = crew.members.length; crew.members.push(e); }
+      for (const v of TURF.cars) if (v.backup === c2) v.backup = crew;
+      GANG.crews.splice(GANG.crews.indexOf(c2), 1);
+    }
+  }
+  if (rankHpK() > 1) for (const e of crew.members) { e.max = Math.round(e.max * rankHpK()); e.hp = e.max; }
   for (const v of TURF.cars) if (v.backup === crew) v.phone = true;
-  Object.assign(PHONE, { crew, cd: PHONE_CD, stayT: PHONE_STAY, here: false, leaving: false });
+  const cost = rankCost(PHONE_COST);
+  Object.assign(PHONE, { crew, cd: PHONE_CD * rankCdK(), stayT: PHONE_STAY, here: false, leaving: false });
   PHONE.n++; G.gangPhones = (G.gangPhones || 0) + 1;
-  G.money -= PHONE_COST; P.phoneT = 2.4;
-  floatText(P.x, P.y - 14, '-' + fmtMoney(PHONE_COST), '#ff8a8a');
+  G.money -= cost; P.phoneT = 2.4;
+  floatText(P.x, P.y - 14, '-' + fmtMoney(cost), '#ff8a8a');
   sfxPhone();
   toast('Đã gọi băng ' + def.name + ' · ' + crew.members.length + ' đàn em đang lái xe tới', 3);
   return true;
@@ -118,7 +129,7 @@ function phoneLabel(dt) {
   b.hidden = !def || BRAWL.on;
   if (!def) return;
   const why = phoneWhy();
-  b.textContent = why && PHONE.crew && !PHONE.leaving ? (PHONE.here ? 'ĐÀN EM ĐANG ĐI CÙNG ANH' : 'ĐÀN EM ĐANG TỚI') : PHONE.cd > 0 ? 'GỌI BĂNG · CHỜ ' + Math.ceil(PHONE.cd) + ' GIÂY' : 'GỌI BĂNG ' + def.name.toUpperCase() + ' (L) · ' + fmtMoney(PHONE_COST);
+  b.textContent = why && PHONE.crew && !PHONE.leaving ? (PHONE.here ? 'ĐÀN EM ĐANG ĐI CÙNG ANH' : 'ĐÀN EM ĐANG TỚI') : PHONE.cd > 0 ? 'GỌI BĂNG · CHỜ ' + Math.ceil(PHONE.cd) + ' GIÂY' : 'GỌI BĂNG ' + def.name.toUpperCase() + ' (L) · ' + fmtMoney(rankCost(PHONE_COST));
 }
 // the maps: the called car (gold, pulsing) and, on the big map, a tip
 function drawPhoneMinimap(blip) {

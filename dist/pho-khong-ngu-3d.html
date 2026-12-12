@@ -12399,7 +12399,7 @@ function gangsUpdate(dt) {
     if (live.length && c.hate <= 0 && playerTargetable()) {
       let near = null, nd = 1e9;
       for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < nd) { nd = d; near = e; } }
-      if (nd < 45 && (c.look += dt) > 2.5) { c.look = -6; say(near, friendlyCrew(c) ? 'hqHi' : 'gangLook', true); }
+      if (nd < 45 && (c.look += dt) > 2.5) { c.look = -6; say(near, friendlyCrew(c) ? rankHi() : 'gangLook', true); }
       if (friendlyCrew(c)) continue;
       let aimed = false;
       if (aimAt) for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < 220 && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < 0.12 + 10 / d) aimed = true; }
@@ -12900,24 +12900,24 @@ function hqRender() {
   el('hqName').textContent = H.tt ? 'BÃI XE BĂNG TRẺ TRÂU' : 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase();
   el('hqName').style.color = H.def.tag;
   el('hqInfo').textContent = member
-    ? 'Anh là người của băng ' + H.def.name + '. ' + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
+    ? 'Anh là người của băng ' + H.def.name + '. ' + rankLine() + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
     : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
-      + (H.tt ? 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
-        : 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
+      + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
+        : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
   el('hqJoin').hidden = member;
   const cost = hqJoinCost(H);
   el('hqJoin').textContent = (myGang() ? 'ĐỔI SANG BĂNG NÀY' : 'GIA NHẬP BĂNG') + ' · ' + (cost ? fmtMoney(cost) : 'MIỄN PHÍ (anh em đã nể anh)');
   for (const id of ['hqHeal', 'hqAmmo', 'hqHire', 'hqHide', 'hqQuit']) el(id).hidden = !member;
-  el('hqHeal').textContent = 'HỒI MÁU + ÁO GIÁP · ' + fmtMoney(HQ_HEAL);
-  el('hqAmmo').textContent = 'LẤY ĐẠN CHO SÚNG ĐANG CÓ · ' + fmtMoney(HQ_AMMO);
+  el('hqHeal').textContent = 'HỒI MÁU + ÁO GIÁP · ' + fmtMoney(rankCost(HQ_HEAL));
+  el('hqAmmo').textContent = 'LẤY ĐẠN CHO SÚNG ĐANG CÓ · ' + fmtMoney(rankCost(HQ_AMMO));
   if (H.tt) {
-    el('hqHire').textContent = ESCORT.n >= ESCORT.max ? 'TỐP ĐÃ ĐỦ ' + ESCORT.max + ' XE' : 'THÊM 1 XE ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+    el('hqHire').textContent = ESCORT.n >= ESCORT.max ? 'TỐP ĐÃ ĐỦ ' + ESCORT.max + ' XE' : 'THÊM 1 XE ĐÀN EM · ' + fmtMoney(rankCost(HQ_HIRE));
     el('hqHire').disabled = ESCORT.n >= ESCORT.max;
   } else {
-    el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+    el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(rankCost(HQ_HIRE));
     el('hqHire').disabled = mates.length >= MATE_MAX;
   }
-  el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(HQ_HIDE);
+  el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(rankCost(HQ_HIDE));
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
   bossJobLabel(H);   // việc từ đại ca (6v-bossjobs.js)
 }
@@ -12932,10 +12932,12 @@ function hireGangMate(idx) {
   const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
   const m = makeAlly('mate', s.x, s.y, gangLook(GANG_DEFS[idx]), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: GANG_DEFS[idx].cap });
   allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
+  if (rankHpK() > 1) { m.hp0 = m.max; m.max = m.hp = Math.round(m.max * rankHpK()); }   // a high rank's đàn em are tougher (6w-ranks.js)
   m.slot = mates.length; mates.push(m); say(m, 'hqJoin', true);
   return m;
 }
 function leaveGang() {
+  if (myGang()) repReset();   // the uy tín stays with the gang (6w-ranks.js)
   if (G.tt) { G.tt = false; escortDismiss(); if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; } return; }
   if (G.gang < 0) return;
   const old = G.gang;
@@ -12974,13 +12976,13 @@ function joinTT() {
 document.getElementById('hqJoin').addEventListener('click', () => { if (HQ.open) joinGang(HQ.open); });
 document.getElementById('hqHeal').addEventListener('click', () => {
   if (P.hp >= PLAYER_HP && P.armor >= 60) { toast('Anh đang khỏe, không cần hồi'); return; }
-  if (!pay(HQ_HEAL)) return;
+  if (!pay(rankCost(HQ_HEAL))) return;
   P.hp = PLAYER_HP; P.armor = Math.max(P.armor || 0, 60);
   for (const m of mates) if (m.state !== 'down') m.hp = m.max;
   sfxPickup(); toast('Đã hồi máu, mặc áo giáp · đàn em cũng được băng bó'); hqRender();
 });
 document.getElementById('hqAmmo').addEventListener('click', () => {
-  if (!pay(HQ_AMMO)) return;
+  if (!pay(rankCost(HQ_AMMO))) return;
   let any = false;
   for (const k of GUNS) if (P.ammo[k] > 0) { P.ammo[k] += WEAP[k].pick * 2; any = true; }
   if (!any) { P.ammo.pistol = (P.ammo.pistol || 0) + WEAP.pistol.pick * 3; if (P.weapon === 'fist') P.weapon = 'pistol'; }
@@ -12989,18 +12991,18 @@ document.getElementById('hqAmmo').addEventListener('click', () => {
 });
 document.getElementById('hqHire').addEventListener('click', () => {
   if (G.tt && HQ.open && HQ.open.tt) {
-    if (ESCORT.n >= ESCORT.max || !pay(HQ_HIRE)) return;
+    if (ESCORT.n >= ESCORT.max || !pay(rankCost(HQ_HIRE))) return;
     ESCORT.n++; if (ESCORT.p) escortDismiss(); ESCORT.t = 1.5;
     toast('Tốp đàn em giờ có ' + ESCORT.n + ' xe · đang tới', 2.5); save(); hqRender(); return;
   }
   if (mates.length >= MATE_MAX || G.gang < 0) return;
-  if (!pay(HQ_HIRE)) return;
+  if (!pay(rankCost(HQ_HIRE))) return;
   const m = hireGangMate(G.gang); if (m) toast(m.name + ' vào đội · ' + mates.length + '/' + MATE_MAX);
   save(); hqRender();
 });
 document.getElementById('hqHide').addEventListener('click', () => {
   if (G.stars === 0 || G.stars > 3) return;
-  if (!pay(HQ_HIDE)) return;
+  if (!pay(rankCost(HQ_HIDE))) return;
   setStars(0); fadeFlash(); toast('Anh em giấu anh trong trụ sở · cảnh sát mất dấu'); hqRender();
 });
 document.getElementById('hqQuit').addEventListener('click', () => {
@@ -14108,6 +14110,7 @@ function bossDown(e) {
   BOSS[def.idx].backT = BOSS_BACK; G.bossKills = (G.bossKills || 0) + 1;
   G.money += BOSS_PRIZE; sfxCash();
   bigMsg('HẠ ĐẠI CA ' + e.name.toUpperCase(), '+' + fmtMoney(BOSS_PRIZE) + ' · băng ' + def.name + ' rối loạn, một thời gian nữa mới có đại ca mới', 'good', 3.6);
+  if (myGang() && def !== myGang()) repGain(20, true);   // a rival's boss: uy tín in the player's gang
 }
 
 /* ---------- backup by car, shooting from the car ---------- */
@@ -14251,6 +14254,7 @@ function zoneTaken(z) {
   G.money += ZONE_TAKE; G.zonesTaken = (G.zonesTaken || 0) + 1; sfxCash();
   bigMsg('ĐÃ CHIẾM ' + z.name.toUpperCase(), 'Lấy từ băng ' + (was ? was.name : '') + ' · +' + fmtMoney(ZONE_TAKE) + ' · mỗi ngày thu ' + fmtMoney(ZONE_PAY) + ' tiền bảo kê', 'good', 4);
   TURF.atkT = Math.max(TURF.atkT, 240);
+  repGain(15, true);   // uy tín in the gang (6w-ranks.js)
   save();
 }
 
@@ -14283,6 +14287,7 @@ function turfAttackUpdate(dt) {
     TURF.atk = null; TURF.atkT = rr(360, 600); G.money += ZONE_KEEP; sfxCash();
     if (G.waypoint && dist(G.waypoint.x, G.waypoint.y, z.cx, z.cy) < 5) G.waypoint = null;
     bigMsg('ĐÃ GIỮ ĐƯỢC ' + z.name.toUpperCase(), 'Đánh lui băng ' + def.name + ' · +' + fmtMoney(ZONE_KEEP), 'good', 3.6);
+    repGain(10, true);
     save(); return;
   }
   if (A.t <= 0) {
@@ -14305,7 +14310,7 @@ function turfUpdate(dt) {
   if ((TURF.payT -= dt) <= 0) {
     TURF.payT = ZONE_DAY;
     const n = ZONES.filter(z => z.own === SIDE_ME).length;
-    if (n) { const m = n * ZONE_PAY; G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
+    if (n) { const m = n * ZONE_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
   }
   turfAttackUpdate(dt);
   if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }
@@ -17201,7 +17206,7 @@ function phoneWhy() {
   if (G.over || !P.active) return 'Không gọi được lúc này';
   if (PHONE.crew && !PHONE.leaving) return PHONE.here ? 'Đàn em đang đi cùng anh rồi' : 'Đàn em đang lái xe tới, chờ chút';
   if (PHONE.cd > 0) return 'Chờ ' + Math.ceil(PHONE.cd) + ' giây nữa mới gọi tiếp được';
-  if (G.money < PHONE_COST) return 'Cần ' + fmtMoney(PHONE_COST) + ' để gọi đàn em';
+  if (G.money < rankCost(PHONE_COST)) return 'Cần ' + fmtMoney(rankCost(PHONE_COST)) + ' để gọi đàn em';
   return '';
 }
 // a ring tone: two short double rings
@@ -17218,11 +17223,22 @@ function gangPhone() {
   const crew = callBackup(def, P.x, P.y, { chase: true, force: true });
   if (!crew) { toast('Xe đàn em không tìm được đường tới chỗ anh · ra gần đường lớn rồi gọi lại', 2.8); sfxFail(); return false; }
   crew.mine = true;
+  // a high rank: a second carload, one crew with the first (6w-ranks.js)
+  if (rankCars() > 1) {
+    const c2 = callBackup(def, P.x, P.y, { chase: true, force: true });
+    if (c2) {
+      for (const e of c2.members) { e.crew = crew; e.slot = crew.members.length; crew.members.push(e); }
+      for (const v of TURF.cars) if (v.backup === c2) v.backup = crew;
+      GANG.crews.splice(GANG.crews.indexOf(c2), 1);
+    }
+  }
+  if (rankHpK() > 1) for (const e of crew.members) { e.max = Math.round(e.max * rankHpK()); e.hp = e.max; }
   for (const v of TURF.cars) if (v.backup === crew) v.phone = true;
-  Object.assign(PHONE, { crew, cd: PHONE_CD, stayT: PHONE_STAY, here: false, leaving: false });
+  const cost = rankCost(PHONE_COST);
+  Object.assign(PHONE, { crew, cd: PHONE_CD * rankCdK(), stayT: PHONE_STAY, here: false, leaving: false });
   PHONE.n++; G.gangPhones = (G.gangPhones || 0) + 1;
-  G.money -= PHONE_COST; P.phoneT = 2.4;
-  floatText(P.x, P.y - 14, '-' + fmtMoney(PHONE_COST), '#ff8a8a');
+  G.money -= cost; P.phoneT = 2.4;
+  floatText(P.x, P.y - 14, '-' + fmtMoney(cost), '#ff8a8a');
   sfxPhone();
   toast('Đã gọi băng ' + def.name + ' · ' + crew.members.length + ' đàn em đang lái xe tới', 3);
   return true;
@@ -17297,7 +17313,7 @@ function phoneLabel(dt) {
   b.hidden = !def || BRAWL.on;
   if (!def) return;
   const why = phoneWhy();
-  b.textContent = why && PHONE.crew && !PHONE.leaving ? (PHONE.here ? 'ĐÀN EM ĐANG ĐI CÙNG ANH' : 'ĐÀN EM ĐANG TỚI') : PHONE.cd > 0 ? 'GỌI BĂNG · CHỜ ' + Math.ceil(PHONE.cd) + ' GIÂY' : 'GỌI BĂNG ' + def.name.toUpperCase() + ' (L) · ' + fmtMoney(PHONE_COST);
+  b.textContent = why && PHONE.crew && !PHONE.leaving ? (PHONE.here ? 'ĐÀN EM ĐANG ĐI CÙNG ANH' : 'ĐÀN EM ĐANG TỚI') : PHONE.cd > 0 ? 'GỌI BĂNG · CHỜ ' + Math.ceil(PHONE.cd) + ' GIÂY' : 'GỌI BĂNG ' + def.name.toUpperCase() + ' (L) · ' + fmtMoney(rankCost(PHONE_COST));
 }
 // the maps: the called car (gold, pulsing) and, on the big map, a tip
 function drawPhoneMinimap(blip) {
@@ -17364,10 +17380,11 @@ function bossJobStart(H) {
   return true;
 }
 // a job done: money through endMission, and uy tín
+const bossPay = J => Math.round(J.pay * rankPayK() / 1000) * 1000;   // a high rank gets more (6w-ranks.js)
 function bossJobWin(m, text) {
-  G.rep = (G.rep || 0) + m.J.rep; G.bossJobsDone = (G.bossJobsDone || 0) + 1;
-  endMission(true, text + ' · +' + m.J.rep + ' uy tín', m.J.pay);
-  if (typeof rankCheck === 'function') rankCheck();
+  G.bossJobsDone = (G.bossJobsDone || 0) + 1;
+  endMission(true, text + ' · +' + m.J.rep + ' uy tín', bossPay(m.J));
+  repGain(m.J.rep);   // a new rank is announced over the job's message
 }
 function bossJobUpdate(m, dt) {
   m.time -= dt;
@@ -17543,10 +17560,74 @@ function bossJobLabel(H) {
   const b = document.getElementById('hqJob'); if (!b) return;
   const member = hqMember(H); b.hidden = !member; if (!member) return;
   const why = bossJobWhy(H), J = BOSSJOB[bossJobNext()];
-  b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(J.pay) + ' + ' + J.rep + ' UY TÍN';
+  b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(bossPay(J)) + ' + ' + J.rep + ' UY TÍN';
   b.disabled = !!why;
 }
 document.getElementById('hqJob').addEventListener('click', () => { if (HQ.open) bossJobStart(HQ.open); });
+/* =========================================================================================
+   6w-ranks.js · Băng đảng phần năm: CẤP BẬC TRONG BĂNG
+   Uy tín (G.rep) comes from the boss's jobs (6v-bossjobs.js), taking a zone, holding a zone and
+   taking down a rival gang's boss (repGain). The rank (RANKS, by uy tín) gives perks: cheaper
+   HQ services and calls (rankDisc), two cars when phoning the gang (rankCars), a shorter wait
+   between calls (rankCdK), tougher đàn em (rankHpK), more pay for jobs (rankPayK) and for the
+   zones (rankZoneK). Leaving the gang loses all the uy tín (leaveGang → repReset).
+   ========================================================================================= */
+
+/* ---------- cấp bậc trong băng ---------- */
+const RANKS = [
+  { name: 'Đàn em', rep: 0, perk: 'Mới vào băng' },
+  { name: 'Tay chân', rep: 30, perk: 'Dịch vụ ở trụ sở và gọi băng rẻ hơn 15%' },
+  { name: 'Đàn anh', rep: 80, perk: 'Gọi băng có 2 xe đàn em tới · việc đại ca thưởng thêm 20%' },
+  { name: 'Cánh tay phải', rep: 160, perk: 'Đàn em trâu hơn (máu +40%) · gọi băng chỉ phải chờ một nửa' },
+  { name: 'Phó đại ca', rep: 300, perk: 'Tiền bảo kê các khu của anh gấp đôi · việc đại ca thưởng thêm 50%' },
+];
+// the rank for an amount of uy tín, and the player's own (-1: not in a gang)
+function rankOf(rep) { let r = 0; for (let k = 0; k < RANKS.length; k++) if (rep >= RANKS[k].rep) r = k; return r; }
+function rank() { return myGang() ? rankOf(G.rep || 0) : -1; }
+const rankName = () => rank() >= 0 ? RANKS[rank()].name : '';
+// the perks
+const rankDisc = () => rank() >= 1 ? 0.85 : 1;
+const rankCost = c => Math.round(c * rankDisc() / 1000) * 1000;
+const rankCars = () => rank() >= 2 ? 2 : 1;
+const rankCdK = () => rank() >= 3 ? 0.5 : 1;
+const rankHpK = () => rank() >= 3 ? 1.4 : 1;
+const rankPayK = () => rank() >= 4 ? 1.5 : rank() >= 2 ? 1.2 : 1;
+const rankZoneK = () => rank() >= 4 ? 2 : 1;
+// uy tín earned (only inside a gang); a new rank is announced
+function repGain(n, why) {
+  if (!myGang() || !(n > 0)) return false;
+  const was = rank();
+  G.rep = (G.rep || 0) + n; G.repGot = (G.repGot || 0) + n;
+  if (why) floatText(P.x, P.y - 30, '+' + n + ' uy tín', '#ffd34d');
+  const now = rank();
+  if (now > was) {
+    G.rankUps = (G.rankUps || 0) + 1;
+    bigMsg('LÊN CẤP: ' + RANKS[now].name.toUpperCase(), 'Băng ' + myGang().name + ' · ' + RANKS[now].perk, 'good', 4.5);
+    if (typeof sfxSuccess === 'function') sfxSuccess();
+    // the đàn em with the player get tougher too
+    rankToughen();
+    return true;
+  }
+  return false;
+}
+// leaving the gang: the uy tín is gone
+function repReset() { G.rep = 0; }
+// the next rank and how far off it is (for the HQ screen)
+function rankLine() {
+  const r = rank(); if (r < 0) return '';
+  const nx = RANKS[r + 1];
+  return 'Cấp bậc: ' + RANKS[r].name + ' · uy tín ' + (G.rep || 0) + (nx ? '/' + nx.rep + ' (cấp sau: ' + nx.name + ')' : ' (cấp cao nhất)') + '. ';
+}
+// đàn em (the player's gang mates) get the rank's toughness: max hp from their base
+function rankToughen() {
+  const k = rankHpK();
+  for (const m of mates) if (m.gang >= 0) { m.hp0 = m.hp0 || m.max; const nm = Math.round(m.hp0 * k); if (nm > m.max) { m.hp += nm - m.max; m.max = nm; } }
+}
+// a gangster of the player's own gang says hello by rank
+function rankHi() {
+  const r = rank();
+  return r >= 4 ? pick(['Chào phó đại ca!', 'Phó đại ca cần gì cứ bảo!']) : r >= 3 ? pick(['Chào anh, cánh tay phải của đại ca!', 'Anh cần gì không?']) : r >= 2 ? pick(['Chào đàn anh!', 'Anh đi đâu đấy?']) : 'hqHi';
+}
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */

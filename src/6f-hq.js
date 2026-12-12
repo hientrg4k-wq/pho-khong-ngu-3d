@@ -48,24 +48,24 @@ function hqRender() {
   el('hqName').textContent = H.tt ? 'BÃI XE BĂNG TRẺ TRÂU' : 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase();
   el('hqName').style.color = H.def.tag;
   el('hqInfo').textContent = member
-    ? 'Anh là người của băng ' + H.def.name + '. ' + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
+    ? 'Anh là người của băng ' + H.def.name + '. ' + rankLine() + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
     : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
-      + (H.tt ? 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
-        : 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
+      + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
+        : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
   el('hqJoin').hidden = member;
   const cost = hqJoinCost(H);
   el('hqJoin').textContent = (myGang() ? 'ĐỔI SANG BĂNG NÀY' : 'GIA NHẬP BĂNG') + ' · ' + (cost ? fmtMoney(cost) : 'MIỄN PHÍ (anh em đã nể anh)');
   for (const id of ['hqHeal', 'hqAmmo', 'hqHire', 'hqHide', 'hqQuit']) el(id).hidden = !member;
-  el('hqHeal').textContent = 'HỒI MÁU + ÁO GIÁP · ' + fmtMoney(HQ_HEAL);
-  el('hqAmmo').textContent = 'LẤY ĐẠN CHO SÚNG ĐANG CÓ · ' + fmtMoney(HQ_AMMO);
+  el('hqHeal').textContent = 'HỒI MÁU + ÁO GIÁP · ' + fmtMoney(rankCost(HQ_HEAL));
+  el('hqAmmo').textContent = 'LẤY ĐẠN CHO SÚNG ĐANG CÓ · ' + fmtMoney(rankCost(HQ_AMMO));
   if (H.tt) {
-    el('hqHire').textContent = ESCORT.n >= ESCORT.max ? 'TỐP ĐÃ ĐỦ ' + ESCORT.max + ' XE' : 'THÊM 1 XE ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+    el('hqHire').textContent = ESCORT.n >= ESCORT.max ? 'TỐP ĐÃ ĐỦ ' + ESCORT.max + ' XE' : 'THÊM 1 XE ĐÀN EM · ' + fmtMoney(rankCost(HQ_HIRE));
     el('hqHire').disabled = ESCORT.n >= ESCORT.max;
   } else {
-    el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(HQ_HIRE);
+    el('hqHire').textContent = mates.length >= MATE_MAX ? 'ĐỘI ĐÃ ĐỦ ' + MATE_MAX + ' NGƯỜI' : 'THUÊ THÊM ĐÀN EM · ' + fmtMoney(rankCost(HQ_HIRE));
     el('hqHire').disabled = mates.length >= MATE_MAX;
   }
-  el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(HQ_HIDE);
+  el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(rankCost(HQ_HIDE));
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
   bossJobLabel(H);   // việc từ đại ca (6v-bossjobs.js)
 }
@@ -80,10 +80,12 @@ function hireGangMate(idx) {
   const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
   const m = makeAlly('mate', s.x, s.y, gangLook(GANG_DEFS[idx]), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: GANG_DEFS[idx].cap });
   allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
+  if (rankHpK() > 1) { m.hp0 = m.max; m.max = m.hp = Math.round(m.max * rankHpK()); }   // a high rank's đàn em are tougher (6w-ranks.js)
   m.slot = mates.length; mates.push(m); say(m, 'hqJoin', true);
   return m;
 }
 function leaveGang() {
+  if (myGang()) repReset();   // the uy tín stays with the gang (6w-ranks.js)
   if (G.tt) { G.tt = false; escortDismiss(); if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; } return; }
   if (G.gang < 0) return;
   const old = G.gang;
@@ -122,13 +124,13 @@ function joinTT() {
 document.getElementById('hqJoin').addEventListener('click', () => { if (HQ.open) joinGang(HQ.open); });
 document.getElementById('hqHeal').addEventListener('click', () => {
   if (P.hp >= PLAYER_HP && P.armor >= 60) { toast('Anh đang khỏe, không cần hồi'); return; }
-  if (!pay(HQ_HEAL)) return;
+  if (!pay(rankCost(HQ_HEAL))) return;
   P.hp = PLAYER_HP; P.armor = Math.max(P.armor || 0, 60);
   for (const m of mates) if (m.state !== 'down') m.hp = m.max;
   sfxPickup(); toast('Đã hồi máu, mặc áo giáp · đàn em cũng được băng bó'); hqRender();
 });
 document.getElementById('hqAmmo').addEventListener('click', () => {
-  if (!pay(HQ_AMMO)) return;
+  if (!pay(rankCost(HQ_AMMO))) return;
   let any = false;
   for (const k of GUNS) if (P.ammo[k] > 0) { P.ammo[k] += WEAP[k].pick * 2; any = true; }
   if (!any) { P.ammo.pistol = (P.ammo.pistol || 0) + WEAP.pistol.pick * 3; if (P.weapon === 'fist') P.weapon = 'pistol'; }
@@ -137,18 +139,18 @@ document.getElementById('hqAmmo').addEventListener('click', () => {
 });
 document.getElementById('hqHire').addEventListener('click', () => {
   if (G.tt && HQ.open && HQ.open.tt) {
-    if (ESCORT.n >= ESCORT.max || !pay(HQ_HIRE)) return;
+    if (ESCORT.n >= ESCORT.max || !pay(rankCost(HQ_HIRE))) return;
     ESCORT.n++; if (ESCORT.p) escortDismiss(); ESCORT.t = 1.5;
     toast('Tốp đàn em giờ có ' + ESCORT.n + ' xe · đang tới', 2.5); save(); hqRender(); return;
   }
   if (mates.length >= MATE_MAX || G.gang < 0) return;
-  if (!pay(HQ_HIRE)) return;
+  if (!pay(rankCost(HQ_HIRE))) return;
   const m = hireGangMate(G.gang); if (m) toast(m.name + ' vào đội · ' + mates.length + '/' + MATE_MAX);
   save(); hqRender();
 });
 document.getElementById('hqHide').addEventListener('click', () => {
   if (G.stars === 0 || G.stars > 3) return;
-  if (!pay(HQ_HIDE)) return;
+  if (!pay(rankCost(HQ_HIDE))) return;
   setStars(0); fadeFlash(); toast('Anh em giấu anh trong trụ sở · cảnh sát mất dấu'); hqRender();
 });
 document.getElementById('hqQuit').addEventListener('click', () => {

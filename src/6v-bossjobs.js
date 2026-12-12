@@ -48,10 +48,11 @@ function bossJobStart(H) {
   return true;
 }
 // a job done: money through endMission, and uy tín
+const bossPay = J => Math.round(J.pay * rankPayK() / 1000) * 1000;   // a high rank gets more (6w-ranks.js)
 function bossJobWin(m, text) {
-  G.rep = (G.rep || 0) + m.J.rep; G.bossJobsDone = (G.bossJobsDone || 0) + 1;
-  endMission(true, text + ' · +' + m.J.rep + ' uy tín', m.J.pay);
-  if (typeof rankCheck === 'function') rankCheck();
+  G.bossJobsDone = (G.bossJobsDone || 0) + 1;
+  endMission(true, text + ' · +' + m.J.rep + ' uy tín', bossPay(m.J));
+  repGain(m.J.rep);   // a new rank is announced over the job's message
 }
 function bossJobUpdate(m, dt) {
   m.time -= dt;
@@ -227,7 +228,7 @@ function bossJobLabel(H) {
   const b = document.getElementById('hqJob'); if (!b) return;
   const member = hqMember(H); b.hidden = !member; if (!member) return;
   const why = bossJobWhy(H), J = BOSSJOB[bossJobNext()];
-  b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(J.pay) + ' + ' + J.rep + ' UY TÍN';
+  b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(bossPay(J)) + ' + ' + J.rep + ' UY TÍN';
   b.disabled = !!why;
 }
 document.getElementById('hqJob').addEventListener('click', () => { if (HQ.open) bossJobStart(HQ.open); });
