@@ -549,10 +549,11 @@ const LAND_LABELS = [
   { x: -400, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ', water: true }, { x: -2900, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: -5000, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true },
   { x: (AVE_END.x0 + AVE_END.x1) / 2, y: AVE_END.y0 - 50, t: 'ĐẦU ĐẠI LỘ' }, { x: BIKE_LOT.cx, y: BIKE_LOT.y1 + 40, t: 'BÃI XE TRẺ TRÂU' },
 ];
-// the towns: their names, then (zoomed in) landmarks and street names, from the real map
+// the towns: their names, then (zoomed in) landmarks from the real map (the street names are left out:
+// the user asked for a tidier map)
 for (const T of TOWNS) {
   LAND_LABELS.push({ x: T.cx, y: T.box[1] - 50, t: T.label, town: true });
-  for (const l of T.labels) LAND_LABELS.push(l.street ? { x: l.x, y: l.y, t: l.t, a: l.a, street: true, minZ: 2.5 } : { x: l.x, y: l.y, t: l.t, poi: true, minZ: 1.6 });
+  for (const l of T.labels) if (!l.street) LAND_LABELS.push({ x: l.x, y: l.y, t: l.t, poi: true, minZ: 1.6 });
 }
 
 /* ---------- mainland traffic and villagers ----------

@@ -731,8 +731,12 @@ const AVE_Y = 4 * CELL, SEA_ROWS = [CAUSE[0], AVE_Y, CAUSE[1]];
 // land reaches SHORE beyond; two bridges carry the CAUSE road rows across the eastern strait
 const EAST = { x0: SPAN + 2 * CELL, y0: 2 * CELL, cols: 4, rows: 10 };
 EAST.x1 = EAST.x0 + EAST.cols * CELL; EAST.y1 = EAST.y0 + EAST.rows * CELL;
-// the whole playable world (mainland + city + east district)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE) };
+// MIỀN CẢNH ĐẸP (the user asked for a bigger map, new roads and the sights of Vietnam and the world; see
+// 1d-south.js): a land south of the city and the east district, across the southern sea. SBR: the x of its
+// two sea bridges, one from the city's bottom road row, one from the east district's
+const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.x0 + 2 * CELL];
+// the whole playable world (mainland + city + east district + the south)
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -1151,12 +1155,16 @@ for (const r of regions) {
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
   for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
-  addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SPAN + SHORE + B, false);
+  addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
   addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
-  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SPAN + SHORE + B, false);
+  // the southern sea, open where the two bridges to the south cross it (SBR)
+  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - RW, SOUTH.y0, false); addSolid(SBR[1] + RW, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
   addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
   addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
-  addSolid(-SHORE, SPAN + SHORE, SPAN + SHORE, SPAN + SHORE + B, false);
+  addSolid(-SHORE, SPAN + SHORE, SBR[0] - RW, SOUTH.y0, false); addSolid(SBR[0] + RW, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
+  // and round the south
+  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
+  addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
 }
 // street trees (kept clear of alley mouths)
 const alleyMouths = [];
@@ -1210,6 +1218,7 @@ for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
     const pr = sr(16, 21), prot = srand() * TAU;
     // (the avenue's bridgeheads came later: the draws above still happen so the city stays the same)
     if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
+    if (y > SPAN && Math.abs(x - SBR[0]) < RW + 30) continue;   // (the bridge to the south, later still)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
@@ -1287,7 +1296,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -1298,7 +1307,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -1475,6 +1484,7 @@ function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
 function surfaceAt(x, y) {
   if (x < LAND.x1) return roadDist(x, y) < 0 ? SURF.road : SURF.dirt;
+  if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
   return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;
@@ -2714,10 +2724,11 @@ const LAND_LABELS = [
   { x: -400, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ', water: true }, { x: -2900, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: -5000, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true },
   { x: (AVE_END.x0 + AVE_END.x1) / 2, y: AVE_END.y0 - 50, t: 'ĐẦU ĐẠI LỘ' }, { x: BIKE_LOT.cx, y: BIKE_LOT.y1 + 40, t: 'BÃI XE TRẺ TRÂU' },
 ];
-// the towns: their names, then (zoomed in) landmarks and street names, from the real map
+// the towns: their names, then (zoomed in) landmarks from the real map (the street names are left out:
+// the user asked for a tidier map)
 for (const T of TOWNS) {
   LAND_LABELS.push({ x: T.cx, y: T.box[1] - 50, t: T.label, town: true });
-  for (const l of T.labels) LAND_LABELS.push(l.street ? { x: l.x, y: l.y, t: l.t, a: l.a, street: true, minZ: 2.5 } : { x: l.x, y: l.y, t: l.t, poi: true, minZ: 1.6 });
+  for (const l of T.labels) if (!l.street) LAND_LABELS.push({ x: l.x, y: l.y, t: l.t, poi: true, minZ: 1.6 });
 }
 
 /* ---------- mainland traffic and villagers ----------
@@ -2991,10 +3002,143 @@ withRng(6607, () => {
     loopPos({ x0: EBOUND.x0 + 42, y0: EBOUND.y0 + 42, x1: EBOUND.x1 - 42, y1: EBOUND.y1 - 42 }, s, _lp);
     const x = _lp.x, y = _lp.y;
     if (solidAt(x, y) || (x < EAST.x0 && (nearCause(y, 30) || Math.abs(y - AVE_Y) < RW + 30))) continue;
-    palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm');
+    const pr = sr(16, 21), prot = srand() * TAU;
+    if (y > EAST.y1 && Math.abs(x - SBR[1]) < RW + 30) continue;   // (the bridge to the south came later: the draws above still happen)
+    palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 });
 EAST_READY = true;
+/* =========================================================
+   MIỀN CẢNH ĐẸP: the land across the southern sea (the user asked for a bigger map, new roads and
+   the beautiful sights of Vietnam and of the world). Two long sea bridges come down from the city's
+   bottom road row and from the east district (SBR in 1-core.js) to a ring of coast roads with two
+   roads across; between them stand the sights (SIGHTS): terraced rice fields, Hồ Gươm with Tháp Rùa,
+   Chùa Một Cột, Cầu Vàng held by stone hands, the pyramids, an iron lattice tower, a Roman arena,
+   a clock tower, a statue with a torch, and out in the sea the karst islands of a bay.
+   Like the mainland's, its crossroads are appended to nodes/edges (land: true, xg: true, south: true),
+   so traffic, police, the GPS and the gangs' convoys (6z-capture.js) drive here like anywhere else;
+   the roads themselves are drawn by buildSouth (3i-south.js). Built in withRng, so nothing before
+   it changes. Every sight has a paved square by the road (plaza): tourists walk round it, and it is
+   the point the gangs fight over.
+   ========================================================= */
+const SX = [450, SBR[0], 5060, SBR[1]], SY = [7250, 8900, 10550];
+const SROADS = [], SNODES = [], SEDGES = [], SIGHTS = [], SOUTH_REGIONS = [], SOUTH_LABELS = [], KARST = [], BOATS = [], UMBRELLAS = [];
+let SOUTH_READY = false;
+const inSouth = (x, y, m) => { m = m || 0; return x > SOUTH.x0 - m && x < SOUTH.x1 + m && y > SOUTH.y0 - m && y < SOUTH.y1 + m; };
+// a road: an axis-aligned strip of half width w (like the mainland's LROADS)
+function sroad(x0, y0, x1, y1, w, kind) { SROADS.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), w, kind, h: y0 === y1 }); }
+// distance to the nearest road edge or paved square (negative on it)
+function southRoadDist(x, y) {
+  let d = 1e9;
+  for (const r of SROADS) {
+    const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
+    d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y));
+  }
+  for (const S of SIGHTS) { const p = S.plaza, dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
+  return d;
+}
+
+/* ---------- the sights ----------
+   key, name on the map, where it stands (x, y), its paved square by the road (plaza: from the road edge
+   inward, side 'N'/'S'/'W' of the road it opens onto), and how it blocks (solid: rectangles, circ: circles) */
+{
+  const R = RW;
+  // a square of w × d next to a road: along a horizontal road at y (dir +1: south of it, -1: north)
+  const sqH = (cx, y, dir, w, d) => dir > 0 ? { x0: cx - w / 2, y0: y + R, x1: cx + w / 2, y1: y + R + d } : { x0: cx - w / 2, y0: y - R - d, x1: cx + w / 2, y1: y - R };
+  const sqV = (x, cy, dir, w, d) => dir > 0 ? { x0: x + R, y0: cy - w / 2, x1: x + R + d, y1: cy + w / 2 } : { x0: x - R - d, y0: cy - w / 2, x1: x - R, y1: cy + w / 2 };
+  const add = (key, name, vn, x, y, plaza, circ, solid, info) => SIGHTS.push({ key, name, vn, x, y, plaza, circ: circ || [], solid: solid || [], info, cx: (plaza.x0 + plaza.x1) / 2, cy: (plaza.y0 + plaza.y1) / 2 });
+  // Vietnam
+  add('terrace', 'RUỘNG BẬC THANG', true, 1450, 8120, sqH(1450, SY[0], 1, 240, 150), [[1450, 8120, 500]], [], 'ruộng lúa bậc thang trên đồi, như ở Mù Cang Chải');
+  add('lake', 'HỒ GƯƠM · THÁP RÙA', true, 3480, 8130, sqH(3300, SY[0], 1, 260, 150), [[3480, 8130, 360], [3290, 8130, 326], [3670, 8130, 326]], [], 'hồ nước xanh, Tháp Rùa trên gò giữa hồ, cầu Thê Húc đỏ');
+  add('pillar', 'CHÙA MỘT CỘT', true, 4560, 8340, sqH(4560, SY[1], -1, 230, 150), [], [[4480, 8260, 4640, 8420]], 'ngôi chùa nhỏ trên một cột đá giữa hồ sen vuông');
+  add('golden', 'CẦU VÀNG', true, 6280, 8190, sqH(6280, SY[0], 1, 260, 150), [[6280, 8190, 500]], [], 'cây cầu vàng uốn lượn, đỡ bởi hai bàn tay đá khổng lồ');
+  add('bay', 'BẾN VỊNH HẠ LONG', true, 330, 9380, sqV(SX[0], 9380, -1, 240, SX[0] - R - SOUTH.x0 - 20), [], [], 'bến thuyền nhìn ra vịnh với hàng trăm đảo đá vôi');
+  // the world
+  add('pyramid', 'KIM TỰ THÁP', false, 1380, 9800, sqH(1500, SY[1], 1, 260, 150), [], [[1100 - 190, 9720 - 190, 1100 + 190, 9720 + 190], [1720 - 150, 9930 - 150, 1720 + 150, 9930 + 150], [2200 - 100, 10200 - 100, 2200 + 100, 10200 + 100], [1440, 9250, 1560, 9400]], 'ba kim tự tháp và tượng nhân sư giữa sa mạc, như ở Ai Cập');
+  add('iron', 'THÁP SẮT PARIS', false, 3350, 9700, sqH(3350, SY[1], 1, 260, 170), [], [[3350 - 120, 9700 - 120, 3350 - 84, 9700 - 84], [3350 + 84, 9700 - 120, 3350 + 120, 9700 - 84], [3350 - 120, 9700 + 84, 3350 - 84, 9700 + 120], [3350 + 84, 9700 + 84, 3350 + 120, 9700 + 120]], 'tháp sắt cao nhất bản đồ, xe chạy lọt giữa bốn chân tháp');
+  add('arena', 'ĐẤU TRƯỜNG LA MÃ', false, 4400, 9760, sqH(4400, SY[2], -1, 260, 150), [[4400, 9760, 160], [4310, 9760, 150], [4490, 9760, 150]], [], 'đấu trường hình bầu dục bằng đá, một phía đã đổ nát');
+  add('clock', 'THÁP ĐỒNG HỒ LONDON', false, 5600, 9520, sqH(5600, SY[1], 1, 240, 150), [], [[5568, 9488, 5632, 9552], [5660, 9470, 6260, 9570]], 'tháp đồng hồ bốn mặt bên tòa nhà quốc hội kiểu gothic');
+  add('statue', 'TƯỢNG NỮ THẦN TỰ DO', false, 6880, 10000, sqH(6880, SY[2], -1, 260, 150), [], [[6880 - 75, 10000 - 75, 6880 + 75, 10000 + 75]], 'tượng nữ thần giơ cao ngọn đuốc, nhìn ra biển');
+  for (const S of SIGHTS) {
+    for (const [x, y, r] of S.circ) addCirc(x, y, r, 'rock');
+    for (const [x0, y0, x1, y1] of S.solid) addSolid(x0, y0, x1, y1);
+    SOUTH_LABELS.push({ x: S.x, y: S.key === 'bay' ? S.y - 160 : S.y - (S.circ[0] ? S.circ[0][2] + 50 : 220), t: S.name, sight: true });
+  }
+}
+
+withRng(8811, () => {
+  // roads: the coast ring (N, S rows and W, E columns), the cross roads, and the two bridges
+  for (const y of SY) sroad(SX[0], y, SX[3], y, RW, y === SY[1] ? 'mid' : 'coast');
+  for (const x of SX) sroad(x, SY[0], x, SY[2], RW, x === SX[0] || x === SX[3] ? 'coast' : 'mid');
+  sroad(SBR[0], SPAN, SBR[0], SY[0], RW, 'bridge'); sroad(SBR[1], EAST.y1, SBR[1], SY[0], RW, 'bridge');
+
+  // the crossroads: a grid of SX × SY, joined to the city's bottom row and the east district's
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: sr(0, 11), lit: false, land: true, xg: true, south: true }; nodes.push(n); SNODES.push(n); return n; };
+  const link = (A, B, bridge) => {
+    A.nb.push(B.id); B.nb.push(A.id);
+    const e = { a: A.x + A.y <= B.x + B.y ? A.id : B.id, b: A.x + A.y <= B.x + B.y ? B.id : A.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: !!bridge, land: true, south: true };
+    edges.push(e); SEDGES.push(e);
+  };
+  const GR = SY.map(y => SX.map(x => add(x, y)));
+  for (let r = 0; r < SY.length; r++) for (let c = 0; c + 1 < SX.length; c++) link(GR[r][c], GR[r][c + 1]);
+  for (let c = 0; c < SX.length; c++) for (let r = 0; r + 1 < SY.length; r++) link(GR[r][c], GR[r + 1][c]);
+  const city = nodes[SBR[0] / CELL + (N - 1) * N], east = ENODES.find(n => n.x === SBR[1] && n.y === EAST.y1);
+  link(city, GR[0][1], true); link(east, GR[0][3], true);
+  for (const n of SNODES) lights.push({ x: n.x, y: n.y, r: 190 });
+
+  // tourists walk round each sight's square (a loop inside its edge, like the villagers round their houses)
+  for (const S of SIGHTS) {
+    const p = S.plaza, L = { x0: p.x0 + 14, y0: p.y0 + 14, x1: p.x1 - 14, y1: p.y1 - 14 };
+    const r = { type: 'tour', loop: L, in: { x0: L.x0 + 10, y0: L.y0 + 10, x1: L.x1 - 10, y1: L.y1 - 10 }, cx: S.cx, cy: S.cy, sight: S };
+    SOUTH_REGIONS.push(r); landRegions.push(r);
+    // a lamp at each corner of the square, light for the night
+    for (const [x, y] of [[p.x0 + 6, p.y0 + 6], [p.x1 - 6, p.y0 + 6], [p.x0 + 6, p.y1 - 6], [p.x1 - 6, p.y1 - 6]]) if (southRoadDist(x, y) < 0 && !solidAt(x, y)) lamps.push({ x, y });
+    lights.push({ x: S.cx, y: S.cy, r: 220 }, { x: S.x, y: S.y, r: 260 });
+  }
+
+  // street lamps along every road (alternate sides), a light pool under each
+  for (const r of SROADS) {
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, br = r.kind === 'bridge';
+    for (let s = 90, k = 0; s < len - 60; s += br ? 150 : 210, k++) {
+      const side = k % 2 ? 1 : -1, x = r.h ? r.x0 + s : r.x0 + side * (br ? RW - 5 : RW + 8), y = r.h ? r.y0 + side * (RW + 8) : r.y0 + s;
+      if (!br && (solidAt(x, y) || circAt(x, y, 6) || inSouth(x, y) === false)) continue;
+      if (br && (y < SPAN + SHORE + 30 || (r.x0 === SBR[1] && y < EAST.y1 + SHORE + 30) || y > SOUTH.y0 - 20)) continue;
+      lamps.push(br ? { x, y, a: side > 0 ? Math.PI : 0 } : { x, y });
+      lights.push({ x, y, r: br ? 140 : 120 });
+    }
+  }
+
+  // trees in the open country (none on roads, squares, sights, the desert or the beaches)
+  const desert = (x, y) => x > SX[0] + RW && x < SX[1] - RW && y > SY[1] + RW && y < SY[2] - RW;
+  for (let y = SOUTH.y0 + 260; y < SOUTH.y1 - 260; y += 120) for (let x = SOUTH.x0 + 260; x < SOUTH.x1 - 260; x += 130) {
+    const tx = x + sr(-50, 50), ty = y + sr(-45, 45), keep = srand() < 0.3, r = sr(15, 22);
+    if (!keep || desert(tx, ty) || southRoadDist(tx, ty) < 26 || solidAt(tx, ty) || circAt(tx, ty, 30)) continue;
+    if (SIGHTS.some(S => dist(tx, ty, S.x, S.y) < (S.key === 'iron' ? 260 : S.key === 'clock' ? 120 : 160))) continue;
+    addTree(tx, ty, r);
+  }
+  // palms and beach umbrellas along the coast (between the coast roads and the sea)
+  const beach = (x, y) => { const pr = sr(16, 21), prot = srand() * TAU; if (solidAt(x, y) || circAt(x, y, 10) || southRoadDist(x, y) < 14) return; palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm'); };
+  for (let x = SOUTH.x0 + 120; x < SOUTH.x1 - 120; x += 135) { beach(x + sr(-20, 20), SOUTH.y1 - 90); beach(x + sr(-20, 20), SOUTH.y0 + 70); }
+  for (let y = SOUTH.y0 + 300; y < SOUTH.y1 - 200; y += 140) { beach(SOUTH.x0 + 80, y + sr(-20, 20)); beach(SOUTH.x1 - 80, y + sr(-20, 20)); }
+  for (let x = SOUTH.x0 + 300; x < SOUTH.x1 - 300; x += 260) { const y = SOUTH.y1 - 150 + sr(-15, 15), u = { x: x + sr(-60, 60), y, c: spick(['#e74c3c', '#f1c40f', '#3498db', '#ffffff', '#e67e22']) }; if (!circAt(u.x, u.y, 12) && southRoadDist(u.x, u.y) > 18) { UMBRELLAS.push(u); addCirc(u.x, u.y, 2, 'post'); } }
+
+  // VỊNH HẠ LONG: karst islands in the sea west and south of the land, and some junks with red sails
+  const sea = (x, y, r) => !(x > SOUTH.x0 - r - 60 && x < SOUTH.x1 + r + 60 && y > SOUTH.y0 - r - 60 && y < SOUTH.y1 + r + 60) && !(x < LAND.x1 + r + 80 && y < LAND.y1 + r + 80) && y > SPAN + SHORE + r + 200;
+  for (let tries = 0; tries < 900 && KARST.length < 70; tries++) {
+    const west = srand() < 0.55, x = west ? sr(-3200, SOUTH.x0 - 120) : sr(SOUTH.x0 - 600, SOUTH.x1 + 900), y = west ? sr(7500, SOUTH.y1 + 900) : sr(SOUTH.y1 + 150, SOUTH.y1 + 1500);
+    const r = sr(40, 150) * (srand() < 0.15 ? 1.6 : 1), h = r * sr(1.2, 2.4) + 40;
+    if (!sea(x, y, r) || KARST.some(k => dist(k.x, k.y, x, y) < k.r + r + 40)) continue;
+    KARST.push({ x, y, r, h, s: Math.floor(srand() * 1e6) });
+  }
+  for (let k = 0; k < 9; k++) {
+    const x = k < 5 ? sr(-1600, SOUTH.x0 - 200) : sr(SOUTH.x0 + 400, SOUTH.x1 - 400), y = k < 5 ? sr(8200, 10600) : sr(SOUTH.y1 + 200, SOUTH.y1 + 700), a = srand() * TAU;
+    if (KARST.some(q => dist(q.x, q.y, x, y) < q.r + 70)) continue;
+    BOATS.push({ x, y, a });
+  }
+});
+SOUTH_LABELS.push({ x: (SOUTH.x0 + SOUTH.x1) / 2, y: SOUTH.y0 + 120, t: 'MIỀN CẢNH ĐẸP', town: true }, { x: -1300, y: 9700, t: 'VỊNH HẠ LONG', water: true },
+  { x: SBR[0] + 150, y: (SPAN + SOUTH.y0) / 2, t: 'CẦU VƯỢT BIỂN' }, { x: SBR[1] - 150, y: (EAST.y1 + SOUTH.y0) / 2, t: 'CẦU VƯỢT BIỂN ĐÔNG' }, { x: (SOUTH.x0 + SOUTH.x1) / 2, y: SY[2] + 140, t: 'ĐƯỜNG VEN BIỂN' });
+SOUTH_READY = true;
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -4323,7 +4467,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
   for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
-    const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
@@ -4363,7 +4507,7 @@ function spawnCop(px, py) {
 function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb }); }
 function spawnPedNear(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 12; tries++) {
-    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : landRegions;
+    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : inSouth(cx, cy, 700) && Math.random() < 0.9 ? SOUTH_REGIONS : landRegions;
     const r = pool[Math.floor(Math.random() * pool.length)];
     if (dist(r.cx, r.cy, cx, cy) > maxD + 450) continue;
     const L = r.loop, t = Math.random() * 2 * (L.x1 - L.x0 + L.y1 - L.y0);
@@ -5936,7 +6080,7 @@ function buildCity() {
   };
   slab(L, L, R, ry0, { n: wall, s: bank }); slab(L, ry1, R, R, { n: bank, s: wall });
   // the sea and the river share one water plane below street level
-  gl0.water.flat(LAND.x0 - 4000, -6000, SPAN + 6000, SPAN + 6000, -7, cc('water'));
+  gl0.water.flat(LAND.x0 - 4000, -6000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
   for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
@@ -5944,6 +6088,8 @@ function buildCity() {
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
     if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    // (the south railing opens where the bridge to the south leaves, SBR in 1-core.js)
+    if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - RW, 5, z1, rail); gl0.land.box(SBR[0] + RW, 0, z0, x1, 5, z1, rail); continue; }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -5985,6 +6131,7 @@ function buildCity() {
   }
   for (const b of buildings) buildBuilding(b);
   buildLand(gl0);
+  buildSouth(gl0);
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -6005,7 +6152,7 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - RW, 5, B.y1, rail); gl0.land.box(SBR[1] + RW, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
   let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
   for (const b of EBRIDGES) {
@@ -6942,6 +7089,413 @@ function buildNest() {
     for (const sd of [-1, 1]) g.box(N.x + sd * 42 - 1, 0, y - 1, N.x + sd * 42 + 1, 12, y + 1, iron);
     g.box(N.x + N.gw + 4, 0, y + 20, N.x + N.gw + 6, 26, y + 22, iron); g.box(N.x + N.gw - 10, 18, y + 19, N.x + N.gw + 20, 32, y + 20, red); g.box(N.x + N.gw - 8, 23, y + 18.6, N.x + N.gw + 18, 27, y + 19, white); }
 }
+/* =========================================================
+   MIỀN CẢNH ĐẸP: meshes (data and collision: 1d-south.js). The land slab with its beaches, the roads,
+   the two sea bridges, the paved squares with their name boards, and the sights, each built from
+   simple shapes: buildSouth, called from buildCity (3b-scene.js). Everything sits in the city's
+   chunks (chunkAt), so it is culled like the rest; tall sights also mark the camera height grid (hgMark).
+   ========================================================= */
+// a ring wall from radius r0 at height y0 to r1 at y1 round (cx, cz); wob(a) bends the radius, rz squashes z
+function sRing(g, cx, cz, y0, y1, r0, r1, seg, col, wob, rz) {
+  rz = rz || 1; const W = wob || (() => 1), sl = (r0 - r1) / Math.max(1, y1 - y0);
+  for (let k = 0; k < seg; k++) {
+    const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU, am = (a0 + a1) / 2, w0 = W(a0), w1 = W(a1);
+    const P = (a, w, r, y) => [cx + Math.cos(a) * r * w, y, cz + Math.sin(a) * r * w * rz];
+    g.quad(P(a0, w0, r0, y0), P(a1, w1, r0, y0), P(a1, w1, r1, y1), P(a0, w0, r1, y1), [Math.cos(am), sl, Math.sin(am) / rz], col);
+  }
+}
+// a flat ring (or disc, ri = 0) facing up at height y
+function sDisc(g, cx, cz, y, ri, ro, seg, col, wob, rz, wobI) {
+  rz = rz || 1; const W = wob || (() => 1), WI = wobI || W;
+  for (let k = 0; k < seg; k++) {
+    const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU;
+    const P = (a, w, r) => [cx + Math.cos(a) * r * w, y, cz + Math.sin(a) * r * w * rz];
+    if (ri <= 0) g.tri([cx, y, cz], P(a0, W(a0), ro), P(a1, W(a1), ro), col, [0, 1, 0]);
+    else g.quad(P(a0, W(a0), ro), P(a1, W(a1), ro), P(a1, WI(a1), ri), P(a0, WI(a0), ri), [0, 1, 0], col);
+  }
+}
+// a square beam of side w from point a to point b (iron lattice, rails, fingers)
+function sBeam(g, a, b, w, col) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1, d = [dx / l, dy / l, dz / l];
+  const ref = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let u = [d[1] * ref[2] - d[2] * ref[1], d[2] * ref[0] - d[0] * ref[2], d[0] * ref[1] - d[1] * ref[0]]; const ul = Math.hypot(...u); u = u.map(c => c / ul);
+  const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], h = w / 2;
+  const C = (p, su, sv) => [p[0] + (u[0] * su + v[0] * sv) * h, p[1] + (u[1] * su + v[1] * sv) * h, p[2] + (u[2] * su + v[2] * sv) * h];
+  for (const [s0, t0, s1, t1, n] of [[1, -1, 1, 1, u], [-1, 1, -1, -1, u.map(c => -c)], [1, 1, -1, 1, v], [-1, -1, 1, -1, v.map(c => -c)]]) g.quad(C(a, s0, t0), C(a, s1, t1), C(b, s1, t1), C(b, s0, t0), n, col);
+}
+// a round face standing upright, facing (nx, nz): clock faces
+function sVDisc(g, cx, cy, cz, r, nx, nz, seg, col) {
+  const tx = -nz, tz = nx;
+  for (let k = 0; k < seg; k++) {
+    const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU;
+    g.tri([cx, cy, cz], [cx + tx * Math.cos(a0) * r, cy + Math.sin(a0) * r, cz + tz * Math.cos(a0) * r], [cx + tx * Math.cos(a1) * r, cy + Math.sin(a1) * r, cz + tz * Math.cos(a1) * r], col, [nx, 0, nz]);
+  }
+}
+// a pyramid on a square base (half side s, height h); stepped: thin dark bands like courses of stone
+function sPyramid(g, cx, cz, s, h, col, y0) {
+  y0 = y0 || 0; const T = [cx, y0 + h, cz], C = [[cx - s, y0, cz - s], [cx + s, y0, cz - s], [cx + s, y0, cz + s], [cx - s, y0, cz + s]];
+  for (let k = 0; k < 4; k++) { const A = C[k], B = C[(k + 1) % 4], mx = (A[0] + B[0]) / 2 - cx, mz = (A[2] + B[2]) / 2 - cz; g.tri(A, B, T, col, [mx, s * 0.5, mz]); }
+}
+const swob = (seed, a1, a2) => a => 1 + a1 * Math.sin(3 * a + seed) + a2 * Math.sin(7 * a + seed * 1.7);
+
+function buildSouth(gl0) {
+  const S = SOUTH, L = gl0.land;
+  const grass = mat(rgb01('#5f7d3f'), 4), sand = mat(rgb01('#dcc792'), 5), wet = mat(rgb01('#b9a674'), 5), asph = cc('asphalt'), line = cc('line');
+  // the land: grass, a sandy shore sloping into the sea all round, beaches between the coast roads and the sea
+  L.flat(S.x0, S.y0, S.x1, S.y1, 0, grass);
+  const out = 60;
+  L.quad([S.x0, 0, S.y0], [S.x1, 0, S.y0], [S.x1 + out, -9, S.y0 - out], [S.x0 - out, -9, S.y0 - out], [0, 0.98, -0.15], wet);
+  L.quad([S.x0, 0, S.y1], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x0 - out, -9, S.y1 + out], [0, 0.98, 0.15], wet);
+  L.quad([S.x0, 0, S.y0], [S.x0, 0, S.y1], [S.x0 - out, -9, S.y1 + out], [S.x0 - out, -9, S.y0 - out], [-0.15, 0.98, 0], wet);
+  L.quad([S.x1, 0, S.y0], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x1 + out, -9, S.y0 - out], [0.15, 0.98, 0], wet);
+  const bw = RW + 10;
+  L.flat(S.x0, S.y0, S.x1, SY[0] - bw, 0.08, sand); L.flat(S.x0, SY[2] + bw, S.x1, S.y1, 0.08, sand);
+  L.flat(S.x0, SY[0] - bw, SX[0] - bw, SY[2] + bw, 0.08, sand); L.flat(SX[3] + bw, SY[0] - bw, S.x1, SY[2] + bw, 0.08, sand);
+  // the desert round the pyramids, with a few low dunes
+  { const x0 = SX[0] + bw, x1 = SX[1] - bw, y0 = SY[1] + bw, y1 = SY[2] - bw, g = chunkAt((x0 + x1) / 2, (y0 + y1) / 2).g;
+    L.flat(x0, y0, x1, y1, 0.1, mat(rgb01('#d8b979'), 5));
+    for (let k = 0; k < 14; k++) { const x = lerp(x0 + 80, x1 - 80, (hash3(k, 3, 91) % 1000) / 1000), z = lerp(y0 + 80, y1 - 80, (hash3(k, 5, 91) % 1000) / 1000); if (solidAt(x, z) || southRoadDist(x, z) < 40) continue; g.ground.ico(x, 0, z, 40 + (k % 4) * 14, mat(rgb01('#d3b06f'), 5), 0.18); } }
+
+  // roads: asphalt, centre dashes, edge lines; the bridges get a deck, railings, pillars and pylons
+  const SEG = 600;
+  for (const r of SROADS) {
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0;
+    for (let s = 0; s < len; s += SEG) {
+      const e = Math.min(len, s + SEG), m = (s + e) / 2, g = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g.ground;
+      if (r.h) g.flat(r.x0 + s - (s ? 0 : r.w), r.y0 - r.w, r.x0 + e + (e === len ? r.w : 0), r.y0 + r.w, 0.2, asph);
+      else g.flat(r.x0 - r.w, r.y0 + s + (s ? 0 : r.kind === 'bridge' ? r.w : -r.w), r.x0 + r.w, r.y0 + e + (e === len ? r.w : 0), 0.2, asph);
+      for (let d = s + 40; d + 18 <= e - 20; d += 34) { if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line); }
+      for (const side of [-1, 1]) { const o = side * (r.w - 4); if (r.h) g.flat(r.x0 + s, r.y0 + o - 1, r.x0 + e, r.y0 + o + 1, 0.24, line); else g.flat(r.x0 + o - 1, r.y0 + s, r.x0 + o + 1, r.y0 + e, 0.24, line); }
+    }
+  }
+  for (const n of SNODES) chunkAt(n.x, n.y).g.ground.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.21, asph);
+  const rail = rgb01('#e6e0d2'), pier = rgb01('#7d7a72'), steel = rgb01('#e9eef2'), cab = rgb01('#f6f4ee');
+  for (const [x, z0] of [[SBR[0], SPAN + SHORE], [SBR[1], EAST.y1 + SHORE]]) {
+    const z1 = S.y0;
+    for (let z = z0 - 10; z < z1 + 10; z += SEG) {
+      const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
+      g.ground.box(x - RW, -3, z, x + RW, 0.1, ze, cc('walk'), cc('walk'), true);
+      for (const s of [-1, 1]) g.solid.box(x + s * (RW - 2) - 1.5, 0.1, z, x + s * (RW - 2) + 1.5, 9, ze, rail);
+      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - RW + 12, -16, q - 6, x + RW - 12, -3, q + 6, pier);
+    }
+    // two pylons, an H each, with fans of white stays down to the deck both ways
+    const Lz = z1 - z0, top = 150, half = RW + 6;
+    for (const pz of [z0 + Lz * 0.3, z0 + Lz * 0.7]) {
+      const g = chunkAt(x, pz).g.solid;
+      for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
+      for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);
+      for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
+        const ax = x + s * half, ay = top - 8 - k * 9, bz = pz + dir * k * Lz * 0.045, bx = x + s * (RW - 4);
+        g.quad([ax, ay + 0.7, pz], [bx, 6.7, bz], [bx, 5.3, bz], [ax, ay - 0.7, pz], [s, 0, 0], cab);
+        g.quad([ax, ay - 0.7, pz], [bx, 5.3, bz], [bx, 6.7, bz], [ax, ay + 0.7, pz], [-s, 0, 0], cab);
+      }
+      chunkAt(x, pz).g.glow.box(x - 2, top + 1, pz - 2, x + 2, top + 4, pz + 2, rgb01('#ff4040'));
+      hgMark(x - half - 6, pz - 6, x + half + 6, pz + 6, top);
+    }
+  }
+  // the city's and the east district's promenade: the road runs on to the bridge
+  chunkAt(SBR[0], SPAN + 100).g.ground.flat(SBR[0] - RW, SPAN + RW, SBR[0] + RW, SPAN + SHORE + 1, 0.2, asph);
+  chunkAt(SBR[1], EAST.y1 + 100).g.ground.flat(SBR[1] - RW, EAST.y1 + RW, SBR[1] + RW, EAST.y1 + SHORE + 1, 0.2, asph);
+
+  // palms on the beaches, umbrellas
+  for (const u of UMBRELLAS) {
+    const g = chunkAt(u.x, u.y).g.solid, c = rgb01(u.c);
+    g.cyl(u.x, u.y, 0, 22, 0.8, 5, rgb01('#ddd'));
+    g.cone(u.x, u.y, 17, 25, 14, 8, c);
+    g.box(u.x + 6, 0, u.y - 4, u.x + 22, 1.6, u.y + 4, rgb01('#f2f2f2'));
+  }
+
+  // the squares: paving, a kerb, a name board facing the road
+  for (const T of SIGHTS) {
+    const p = T.plaza, ch = chunkAt(T.cx, T.cy), g = ch.g;
+    g.ground.flat(p.x0, p.y0, p.x1, p.y1, 0.18, mat(rgb01('#bdb29a'), 3));
+    for (let x = p.x0 + 20; x < p.x1 - 10; x += 40) for (let z = p.y0 + 20; z < p.y1 - 10; z += 40) g.ground.flat(x - 0.6, z - 14, x + 0.6, z + 14, 0.2, rgb01('#9e947e'));
+    const roadSide = T.key === 'bay' ? 'E' : SY.some(y => Math.abs(p.y0 - (y + RW)) < 1) ? 'N' : 'S';
+    const sx0 = T.cx - 50, sx1 = T.cx + 50, stone = rgb01('#8a8272');
+    if (roadSide === 'E') {
+      const c = p.x1 - 8; for (const z of [T.cy - 52, T.cy + 48]) g.solid.box(c - 2, 0, z, c + 2, 30, z + 4, stone);
+      g.solid.box(c - 2, 12, T.cy - 52, c + 2, 30, T.cy + 52, rgb01('#2a2620'));
+      signBoard(ch, T.name, '#ffd98a', 'label', T.cy - 50, T.cy + 50, c + 2.2, 13, 29, 'E');
+    } else {
+      const c = roadSide === 'N' ? p.y0 + 8 : p.y1 - 8; for (const x of [sx0 - 2, sx1 - 2]) g.solid.box(x, 0, c - 2, x + 4, 30, c + 2, stone);
+      g.solid.box(sx0 - 2, 12, c - 2, sx1 + 2, 30, c + 2, rgb01('#2a2620'));
+      signBoard(ch, T.name, '#ffd98a', 'label', sx0, sx1, roadSide === 'N' ? c - 2.2 : c + 2.2, 13, 29, roadSide === 'N' ? 'N' : 'S');
+    }
+    addSolidOnce(T);
+    SOUTH_BUILD[T.key](T, g, ch);
+  }
+  // VỊNH HẠ LONG: limestone islands rising sheer from the sea, green on top; junks with red sails
+  const lime = mat(rgb01('#8f8b7c'), 8), limeD = mat(rgb01('#6d695c'), 8), moss = mat(rgb01('#4d6a36'), 4);
+  for (const k of KARST) {
+    const g = chunkAt(k.x, k.y).g.solid, w = swob(k.s % 97, 0.12, 0.07), h = k.h, r = k.r;
+    sRing(g, k.x, k.y, -8, 2, r * 1.02, r, 12, limeD, w);
+    const lv = [[2, r], [h * 0.3, r * 0.94], [h * 0.6, r * 0.86], [h * 0.82, r * 0.72], [h * 0.95, r * 0.45]];
+    for (let i = 0; i + 1 < lv.length; i++) sRing(g, k.x, k.y, lv[i][0], lv[i + 1][0], lv[i][1], lv[i + 1][1], 12, i === 3 ? moss : lime, w);
+    sDisc(g, k.x, k.y, h * 0.95, 0, r * 0.45, 12, moss, w);
+    crown(g, k.x, h * 0.95, k.y, r * 0.42, 0.5, rgb01('#4f7038'), k.s % 991, 0);
+    hgMark(k.x - r * 0.7, k.y - r * 0.7, k.x + r * 0.7, k.y + r * 0.7, h);
+  }
+  for (const b of BOATS) {
+    const g = chunkAt(b.x, b.y).g.solid, c = Math.cos(b.a), s = Math.sin(b.a), hull = rgb01('#6b4a2e'), sail = rgb01('#b5452f');
+    g.rbox(b.x, b.y, b.a, 70, 18, -6, 4, hull); g.rbox(b.x - c * 10, b.y - s * 10, b.a, 30, 14, 4, 10, rgb01('#8a6a44'));
+    for (const [o, hgt] of [[18, 52], [-8, 64]]) {
+      const mx = b.x + c * o, mz = b.y + s * o; g.cyl(mx, mz, 4, hgt, 0.8, 4, hull);
+      for (const f of [1, -1]) g.quad([mx - c * 2, 10, mz - s * 2], [mx - c * 2, hgt - 4, mz - s * 2], [mx - c * 26, hgt - 8, mz - s * 26], [mx - c * 24, 12, mz - s * 24], [-s * f, 0, c * f], sail);
+    }
+  }
+}
+// (the sights block movement through 1d-south.js; this only keeps them out of the camera)
+function addSolidOnce(T) {
+  if (T.hg) return; T.hg = true;
+  for (const [x, y, r] of T.circ) hgMark(x - r * 0.7, y - r * 0.7, x + r * 0.7, y + r * 0.7, T.key === 'golden' ? 260 : T.key === 'terrace' ? 120 : T.key === 'arena' ? 90 : 4);
+  for (const [x0, y0, x1, y1] of T.solid) hgMark(x0, y0, x1, y1, T.key === 'clock' ? 300 : T.key === 'statue' ? 260 : T.key === 'pyramid' ? 160 : T.key === 'iron' ? 120 : 40);
+}
+
+// one builder per sight
+const SOUTH_BUILD = {
+  // RUỘNG BẬC THANG: a hill of curving terraces, green and golden rice in turn, a hut on top
+  terrace(T) {
+    const [cx, cz, R] = T.circ[0], g = chunkAt(cx, cz).g.solid, K = 9, step = 13;
+    const earth = mat(rgb01('#7a5f3e'), 5), rice = [mat(rgb01('#7fae3b'), 4), mat(rgb01('#a5b83f'), 4), mat(rgb01('#c9b24a'), 4)];
+    for (let k = 0; k < K; k++) {
+      const r0 = R * (1 - k / K * 0.86), r1 = R * (1 - (k + 1) / K * 0.86), w = swob(k * 0.7, 0.07, 0.04), y0 = k * step, y1 = (k + 1) * step;
+      sRing(g, cx, cz, y0, y1, r0, r0 * 0.985, 28, earth, w);
+      sDisc(g, cx, cz, y1, k + 1 < K ? r1 : 0, r0 * 0.985, 28, rice[k % 3], w, 1, swob((k + 1) * 0.7, 0.07, 0.04));
+      sDisc(g, cx, cz, y1 + 0.4, r0 * 0.94, r0 * 0.96, 28, rgb01('#5a4a30'), w);   // the little dyke round each paddy
+    }
+    const top = K * step, hut = rgb01('#6b4a2e');
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.box(cx + sx * 12 - 1.5, top, cz + sz * 12 - 1.5, cx + sx * 12 + 1.5, top + 16, cz + sz * 12 + 1.5, hut);
+    g.gable(cx - 18, cz - 16, cx + 18, cz + 16, top + 16, 12, rgb01('#c8a65a'), hut);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3; crown(g, cx + Math.cos(a) * R * 0.12, top + 8, cz + Math.sin(a) * R * 0.12, 8, 1.2, rgb01('#3f6b2c'), k + 40, 0); }
+  },
+  // HỒ GƯƠM: a green lake in a stone rim, Tháp Rùa on its mound, the red Thê Húc bridge to the temple islet
+  lake(T) {
+    const cx = T.x, cz = T.y, g = chunkAt(cx, cz).g, rx = 520, rz = 360 / 520;
+    sDisc(g.ground, cx, cz, 0.6, 0, rx, 40, rgb01('#3e7a6a'), null, rz);
+    sDisc(g.ground, cx, cz, 0.7, rx * 0.97, rx * 1.04, 40, mat(rgb01('#a49c8a'), 7), null, rz);
+    for (let k = 0; k < 18; k++) { const a = k / 18 * TAU + 0.1, x = cx + Math.cos(a) * rx * 1.1, z = cz + Math.sin(a) * rx * rz * 1.12; crown(g.solid, x, 18, z, 13, 1.5, rgb01('#6f9a3e'), k + 300, 0); g.solid.cyl(x, z, 0, 14, 1.4, 5, rgb01('#5b4330')); }
+    // Tháp Rùa: a mound, three storeys of weathered stone with arched openings, a little roof on top
+    const tx = cx + 120, tz = cz + 40, s = g.solid, stone = rgb01('#d8ccae'), dark = rgb01('#3b3427');
+    crown(s, tx, -2, tz, 34, 0.35, rgb01('#5d7f3a'), 77, 0);
+    for (const [hw, hd, y0, y1] of [[22, 15, 8, 30], [17, 11, 30, 46], [11, 8, 46, 58]]) {
+      s.box(tx - hw, y0, tz - hd, tx + hw, y1, tz + hd, stone);
+      for (const f of [-1, 1]) { s.box(tx - hw * 0.5, y0 + 3, tz + f * (hd + 0.2) - 0.1, tx + hw * 0.5, y1 - 4, tz + f * (hd + 0.2) + 0.1, dark); s.box(tx + f * (hw + 0.2) - 0.1, y0 + 3, tz - hd * 0.4, tx + f * (hw + 0.2) + 0.1, y1 - 4, tz + hd * 0.4, dark); }
+      s.box(tx - hw - 1.5, y1 - 1.5, tz - hd - 1.5, tx + hw + 1.5, y1, tz + hd + 1.5, rgb01('#bfb294'));
+    }
+    s.hip(tx - 9, tz - 7, tx + 9, tz + 7, 58, 8, 5, rgb01('#8c6d4a'));
+    hgMark(tx - 22, tz - 15, tx + 22, tz + 15, 66);
+    // the temple islet near the north shore and the arched red bridge to it
+    const ix = cx - 190, iz = cz - 250;
+    crown(s, ix, -2, iz, 46, 0.3, rgb01('#5d7f3a'), 78, 0);
+    s.box(ix - 22, 6, iz - 16, ix + 22, 22, iz + 16, rgb01('#c9b98f')); s.hip(ix - 28, iz - 22, ix + 28, iz + 22, 22, 14, 9, rgb01('#7a3b2a'));
+    const red = rgb01('#c0262d'), z0 = cz - rx * rz - 30, z1 = iz - 30;
+    for (let k = 0; k < 10; k++) {
+      const u0 = k / 10, u1 = (k + 1) / 10, y0 = 3 + Math.sin(u0 * Math.PI) * 14, y1 = 3 + Math.sin(u1 * Math.PI) * 14, za = lerp(z0, z1, u0), zb = lerp(z0, z1, u1);
+      s.quad([ix - 7, y0, za], [ix + 7, y0, za], [ix + 7, y1, zb], [ix - 7, y1, zb], [0, 1, 0], red);
+      for (const sx of [-7, 7]) sBeam(s, [ix + sx, y0 + 6, za], [ix + sx, y1 + 6, zb], 1.4, red);
+      if (k % 2 === 0) for (const sx of [-7, 7]) s.box(ix + sx - 0.8, y0, za - 0.8, ix + sx + 0.8, y0 + 6, za + 0.8, red);
+    }
+    g.glow.box(tx - 1.5, 52, tz - 9, tx + 1.5, 54, tz + 9, rgb01('#ffe2a0'));
+  },
+  // CHÙA MỘT CỘT: a square lotus pond, a stone pillar, the little hall with its curving roof, steps up
+  pillar(T) {
+    const cx = T.x, cz = T.y, g = chunkAt(cx, cz).g, s = g.solid, wood = rgb01('#8b2e1f'), roof = rgb01('#6f3a25');
+    s.box(cx - 80, 0, cz - 80, cx + 80, 4, cz + 80, mat(rgb01('#9d9584'), 7));
+    g.ground.flat(cx - 72, cz - 72, cx + 72, cz + 72, 4.2, rgb01('#3f7a6e'));
+    for (let k = 0; k < 16; k++) { const x = cx - 60 + (hash3(k, 1, 7) % 120), z = cz - 60 + (hash3(k, 2, 7) % 120); if (Math.abs(x - cx) < 14 && Math.abs(z - cz) < 14) continue; sDisc(s, x, z, 4.5, 0, 4 + k % 3, 7, rgb01('#4f8a3a')); if (k % 4 === 0) s.ico(x, 7, z, 2.4, rgb01('#f08bb0')); }
+    s.cyl(cx, cz, 0, 34, 5, 10, rgb01('#a49c8a'));
+    s.box(cx - 16, 34, cz - 16, cx + 16, 36, cz + 16, wood);
+    s.box(cx - 13, 36, cz - 13, cx + 13, 52, cz + 13, rgb01('#9b3a26'));
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.box(cx + sx * 15 - 1, 36, cz + sz * 15 - 1, cx + sx * 15 + 1, 52, cz + sz * 15 + 1, wood);
+    s.hip(cx - 22, cz - 22, cx + 22, cz + 22, 52, 12, 13, roof);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) sBeam(s, [cx + sx * 18, 53, cz + sz * 18], [cx + sx * 25, 58, cz + sz * 25], 1.6, roof);
+    s.box(cx - 2, 64, cz - 2, cx + 2, 70, cz + 2, rgb01('#c9a54a'));
+    // steps from the south edge of the pond up to the hall
+    for (let k = 0; k < 12; k++) s.box(cx - 6, 4 + k * 2.6, cz + 78 - k * 5, cx + 6, 6.6 + k * 2.6, cz + 83 - k * 5, rgb01('#b9b09a'));
+    hgMark(cx - 22, cz - 22, cx + 22, cz + 22, 70);
+  },
+  // CẦU VÀNG: a forested mountain; round its northern flank the golden bridge, held up by two stone hands
+  golden(T) {
+    const [cx, cz, R] = T.circ[0], g = chunkAt(cx, cz).g.solid, w = swob(2.1, 0.06, 0.05), rock = mat(rgb01('#5e6b48'), 8), forest = mat(rgb01('#3f5f2e'), 4);
+    const lv = [[0, R * 1.04], [70, R * 0.92], [150, R * 0.78], [230, R * 0.56], [300, R * 0.32], [340, R * 0.1]];
+    for (let i = 0; i + 1 < lv.length; i++) sRing(g, cx, cz, lv[i][0], lv[i + 1][0], lv[i][1], lv[i + 1][1], 24, i % 2 ? forest : rock, w);
+    for (let k = 0; k < 26; k++) { const a = k * 2.4, rr0 = R * (0.3 + (k % 5) * 0.12), y = 300 * (1 - rr0 / R) + 10; crown(g, cx + Math.cos(a) * rr0, y, cz + Math.sin(a) * rr0, 26, 0.8, rgb01(k % 2 ? '#3d6a2a' : '#4f7a34'), k + 500, 0); }
+    // the deck: a golden curve at height 150 just outside the slope, from west round the north to east
+    const gold = rgb01('#d9b24c'), Y = 150, ri = R * 0.86, ro = R * 0.92, a0 = Math.PI * 1.05, a1 = Math.PI * 1.95, n = 30;
+    const P = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r];
+    for (let k = 0; k < n; k++) {
+      const u0 = a0 + (a1 - a0) * k / n, u1 = a0 + (a1 - a0) * (k + 1) / n;
+      g.quad(P(u0, ri, Y), P(u1, ri, Y), P(u1, ro, Y), P(u0, ro, Y), [0, 1, 0], gold);
+      g.quad(P(u0, ri, Y - 4), P(u1, ri, Y - 4), P(u1, ro, Y - 4), P(u0, ro, Y - 4), [0, -1, 0], gold);
+      g.quad(P(u0, ro, Y - 4), P(u1, ro, Y - 4), P(u1, ro, Y), P(u0, ro, Y), [Math.cos(u0), 0, Math.sin(u0)], gold);
+      for (const r of [ri + 1, ro - 1]) { sBeam(g, P(u0, r, Y + 9), P(u1, r, Y + 9), 1.2, gold); g.box(P(u0, r, 0)[0] - 0.7, Y, P(u0, r, 0)[2] - 0.7, P(u0, r, 0)[0] + 0.7, Y + 9, P(u0, r, 0)[2] + 0.7, gold); }
+      if (k % 3 === 0) chunkAt(cx, cz).g.glow.box(P(u0, ro - 1, 0)[0] - 1, Y + 9.5, P(u0, ro - 1, 0)[2] - 1, P(u0, ro - 1, 0)[0] + 1, Y + 11, P(u0, ro - 1, 0)[2] + 1, rgb01('#ffe2a0'));
+    }
+    // two giant hands of mossy stone: a forearm out of the slope, the palm under the deck, fingers up over its edge
+    const stone = mat(rgb01('#7c7f6c'), 8);
+    for (const ah of [Math.PI * 1.36, Math.PI * 1.64]) {
+      const ox = Math.cos(ah), oz = Math.sin(ah), tx = -oz, tz = ox, rm = (ri + ro) / 2, hx = cx + ox * rm, hz = cz + oz * rm;
+      sBeam(g, [hx - ox * 70, 30, hz - oz * 70], [hx - ox * 6, Y - 30, hz - oz * 6], 34, stone);   // forearm
+      g.rbox(hx + ox * 4, hz + oz * 4, ah, 56, 62, Y - 40, Y - 5, stone);                       // palm
+      for (let f = 0; f < 4; f++) {
+        const o = (f - 1.5) * 14, bx = hx + ox * 30 + tx * o, bz = hz + oz * 30 + tz * o, up = f === 0 || f === 3 ? 18 : 24;
+        const k1 = [bx + ox * 6, Y + up * 0.6, bz + oz * 6], k2 = [bx - ox * 4, Y + up, bz - oz * 4];
+        sBeam(g, [bx, Y - 22, bz], k1, 11, stone); sBeam(g, k1, k2, 10, stone);
+      }
+      for (const sd of [-1, 1]) if ((ah < Math.PI * 1.5) === (sd > 0)) { const bx = hx + tx * sd * 34, bz = hz + tz * sd * 34; sBeam(g, [bx, Y - 30, bz], [bx + ox * 14 + tx * sd * 6, Y - 6, bz + oz * 14 + tz * sd * 6], 12, stone); }
+      hgMark(hx - 40, hz - 40, hx + 40, hz + 40, Y + 20);
+    }
+  },
+  // BẾN VỊNH HẠ LONG: a wooden jetty out over the water, a stone gate, boats tied up
+  bay(T) {
+    const p = T.plaza, s = chunkAt(T.cx, T.cy).g.solid, wood = rgb01('#7a5a3a');
+    s.box(SOUTH.x0 - 240, -1, T.cy - 16, p.x0 + 2, 2, T.cy + 16, wood);
+    for (let x = SOUTH.x0 - 230; x < p.x0; x += 30) for (const sz of [-15, 15]) s.cyl(x, T.cy + sz, -10, 8, 1.6, 5, wood);
+    for (const sz of [-1, 1]) s.box(p.x0 + 20 - 4, 0, T.cy + sz * 40 - 4, p.x0 + 20 + 4, 34, T.cy + sz * 40 + 4, rgb01('#a49c8a'));
+    s.box(p.x0 + 14, 34, T.cy - 48, p.x0 + 26, 40, T.cy + 48, rgb01('#7a3b2a'));
+    for (const [dz, a] of [[-40, 0.2], [44, -0.15]]) { const bx = SOUTH.x0 - 120, bz = T.cy + dz; s.rbox(bx, bz, a, 60, 16, -5, 4, rgb01('#6b4a2e')); s.cyl(bx, bz, 4, 46, 0.8, 4, rgb01('#6b4a2e')); s.quad([bx, 10, bz], [bx, 42, bz], [bx - 22, 38, bz + 2], [bx - 20, 12, bz + 2], [0, 0, 1], rgb01('#b5452f')); }
+  },
+  // KIM TỰ THÁP: three pyramids of sandy stone and the lion with a man's head lying before them
+  pyramid(T) {
+    const st = mat(rgb01('#cfae73'), 8);
+    for (const [x0, z0, x1, z1] of T.solid.slice(0, 3)) {
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, s = (x1 - x0) / 2, h = s * 1.25, g = chunkAt(cx, cz).g.solid;
+      sPyramid(g, cx, cz, s, h, st);
+      g.box(cx - s - 6, 0, cz - s - 6, cx + s + 6, 3, cz + s + 6, mat(rgb01('#bfa169'), 8));
+      hgMark(cx - s * 0.5, cz - s * 0.5, cx + s * 0.5, cz + s * 0.5, h * 0.5);
+    }
+    const [x0, z0, x1, z1] = T.solid[3], cx = (x0 + x1) / 2, g = chunkAt(cx, z0).g.solid, sp = mat(rgb01('#c8a466'), 8);
+    g.box(x0 + 20, 0, z0 + 40, x1 - 20, 30, z1 - 10, sp);                          // body
+    for (const sx of [-1, 1]) g.box(cx + sx * 26 - 9, 0, z0 + 6, cx + sx * 26 + 9, 10, z0 + 46, sp);   // paws
+    g.box(cx - 17, 22, z0 + 22, cx + 17, 58, z0 + 52, sp);                         // head
+    g.box(cx - 22, 30, z0 + 30, cx + 22, 56, z0 + 54, mat(rgb01('#b89a5e'), 8));   // head-cloth
+    g.box(cx - 10, 36, z0 + 21.5, cx + 10, 46, z0 + 22.5, rgb01('#8a6f44'));
+  },
+  // THÁP SẮT PARIS: four lattice legs on stone feet, arches between them, two platforms, the taper to the top
+  iron(T) {
+    const cx = T.x, cz = T.y, g = chunkAt(cx, cz).g, s = g.solid, iron = rgb01('#6b5a43'), B = 102, H1 = 120, b1 = 62, H2 = 250, b2 = 30, H3 = 500, b3 = 6;
+    const C = (sx, sz, b, y) => [cx + sx * b, y, cz + sz * b];
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const leg = (y0, y1, bo0, bo1, bi0, bi1, sx, sz, w, n) => {
+      // each leg: a square column of four chords (outer corner, two sides, inner corner), ties and braces between
+      const pts = u => { const bo = lerp(bo0, bo1, u), bi = lerp(bi0, bi1, u), y = lerp(y0, y1, u); return [[cx + sx * bo, y, cz + sz * bo], [cx + sx * bo, y, cz + sz * bi], [cx + sx * bi, y, cz + sz * bi], [cx + sx * bi, y, cz + sz * bo]]; };
+      const A = pts(0), Bq = pts(1);
+      for (let k = 0; k < 4; k++) sBeam(s, A[k], Bq[k], w, iron);
+      for (let i = 0; i < n; i++) {
+        const P0 = pts(i / n), P1 = pts((i + 1) / n);
+        for (let k = 0; k < 4; k++) { sBeam(s, P0[k], P1[(k + 1) % 4], w * 0.45, iron); sBeam(s, P1[k], P1[(k + 1) % 4], w * 0.45, iron); }
+      }
+    };
+    for (const [sx, sz] of corners) {
+      s.box(cx + sx * B - 20, 0, cz + sz * B - 20, cx + sx * B + 20, 6, cz + sz * B + 20, rgb01('#a49c8a'));
+      leg(0, H1, B + 18, b1 + 8, B - 2, b1 - 8, sx, sz, 4.5, 5);
+      leg(H1, H2, b1 + 8, b2 + 4, b1 - 8, b2 - 4, sx, sz, 3.6, 6);
+    }
+    // the arches between the legs at the bottom
+    for (let k = 0; k < 4; k++) {
+      const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 4];
+      for (let i = 0; i < 12; i++) {
+        const u0 = i / 12, u1 = (i + 1) / 12, Y = u => 30 + Math.sin(u * Math.PI) * 58, X = u => cx + lerp(ax, bx, u) * B * 0.86, Z = u => cz + lerp(az, bz, u) * B * 0.86;
+        sBeam(s, [X(u0), Y(u0), Z(u0)], [X(u1), Y(u1), Z(u1)], 3, iron);
+      }
+    }
+    // platforms: a deck with railings, lit at night
+    for (const [y, b] of [[H1, b1 + 14], [H2, b2 + 10]]) {
+      s.box(cx - b, y - 6, cz - b, cx + b, y, cz + b, iron, rgb01('#7d6c52'), true);
+      for (let k = 0; k < 4; k++) sBeam(s, C(corners[k][0], corners[k][1], b, y + 6), C(corners[(k + 1) % 4][0], corners[(k + 1) % 4][1], b, y + 6), 1.2, iron);
+      for (const [sx, sz] of corners) g.glow.box(cx + sx * b - 1.5, y - 5, cz + sz * b - 1.5, cx + sx * b + 1.5, y - 2, cz + sz * b + 1.5, rgb01('#ffcf6a'));
+    }
+    // the upper part: four chords drawing together, ties every few metres
+    const up = 8;
+    for (let i = 0; i < up; i++) {
+      const u0 = i / up, u1 = (i + 1) / up, y0 = lerp(H2, H3, u0), y1 = lerp(H2, H3, u1), c0 = lerp(b2, b3, Math.pow(u0, 0.8)), c1 = lerp(b2, b3, Math.pow(u1, 0.8));
+      for (let k = 0; k < 4; k++) {
+        const [sx, sz] = corners[k], [tx, tz] = corners[(k + 1) % 4];
+        sBeam(s, C(sx, sz, c0, y0), C(sx, sz, c1, y1), 3.2 - u0 * 1.6, iron);
+        sBeam(s, C(sx, sz, c1, y1), C(tx, tz, c1, y1), 1.6, iron);
+        sBeam(s, C(sx, sz, c0, y0), C(tx, tz, c1, y1), 1.2, iron);
+      }
+      if (i % 2 === 1) for (const [sx, sz] of corners) g.glow.box(cx + sx * c1 - 1, y1 - 1, cz + sz * c1 - 1, cx + sx * c1 + 1, y1 + 1, cz + sz * c1 + 1, rgb01('#ffcf6a'));
+    }
+    s.box(cx - 9, H3, cz - 9, cx + 9, H3 + 14, cz + 9, iron);
+    s.cyl(cx, cz, H3 + 14, H3 + 46, 1.6, 6, iron);
+    g.glow.box(cx - 3, H3 + 6, cz - 3, cx + 3, H3 + 12, cz + 3, rgb01('#fff2c0'));
+    hgMark(cx - 20, cz - 20, cx + 20, cz + 20, H3);
+    // the lawn before it
+    g.ground.flat(cx - 70, T.plaza.y1, cx + 70, cz - B - 30, 0.15, mat(rgb01('#5a7d3a'), 4));
+  },
+  // ĐẤU TRƯỜNG LA MÃ: an oval of three tiers of arches, the top storey fallen on one side, sand inside
+  arena(T) {
+    const cx = T.x, cz = T.y, g = chunkAt(cx, cz).g, s = g.solid, trav = mat(rgb01('#d2c29c'), 6), shadow = rgb01('#4a4232'), RX = 230, RZ = 180 / 230, seg = 40;
+    const H = a => { const k = Math.cos(a - 0.6); return k > 0.55 ? 62 + (1 - k) * 60 : 96; };   // lower where it has fallen
+    for (let k = 0; k < seg; k++) {
+      const a0 = k / seg * TAU, a1 = (k + 1) / seg * TAU, am = (a0 + a1) / 2, h = H(am);
+      const P = (a, r, y) => [cx + Math.cos(a) * r, y, cz + Math.sin(a) * r * RZ], n = [Math.cos(am), 0, Math.sin(am) / RZ];
+      s.quad(P(a0, RX, 0), P(a1, RX, 0), P(a1, RX, h), P(a0, RX, h), n, trav);
+      s.quad(P(a0, RX * 0.9, 0), P(a1, RX * 0.9, 0), P(a1, RX * 0.9, h), P(a0, RX * 0.9, h), [-n[0], 0, -n[2]], trav);
+      s.quad(P(a0, RX * 0.9, h), P(a1, RX * 0.9, h), P(a1, RX, h), P(a0, RX, h), [0, 1, 0], trav);
+      // arches: dark openings on the outer face, three tiers (two where it has fallen)
+      for (const [y0, y1] of [[8, 26], [36, 54], [64, 82]]) {
+        if (y1 > h - 6) continue;
+        const b0 = lerp(a0, a1, 0.22), b1 = lerp(a0, a1, 0.78), R2 = RX + 0.4;
+        s.quad(P(b0, R2, y0), P(b1, R2, y0), P(b1, R2, y1), P(b0, R2, y1), n, shadow);
+        s.quad(P(b0, R2, y1), P(b1, R2, y1), P((b0 + b1) / 2, R2, y1 + 4), P((b0 + b1) / 2, R2, y1 + 4), n, shadow);
+      }
+      // the seats: a slope of stone from the top of the inner wall down to the arena floor
+      s.quad(P(a0, RX * 0.9, Math.min(h, 80) - 6), P(a1, RX * 0.9, Math.min(h, 80) - 6), P(a1, RX * 0.58, 10), P(a0, RX * 0.58, 10), [-Math.cos(am) * 0.6, 1, -Math.sin(am) * 0.6], mat(rgb01('#b8a988'), 7));
+      s.quad(P(a0, RX * 0.58, 10), P(a1, RX * 0.58, 10), P(a1, RX * 0.58, 0.3), P(a0, RX * 0.58, 0.3), [-n[0], 0, -n[2]], trav);
+    }
+    sDisc(g.ground, cx, cz, 0.3, 0, RX * 0.58, seg, mat(rgb01('#c9a96a'), 5), null, RZ);
+    for (let k = 0; k < 10; k++) { const a = 0.6 + (k - 5) * 0.09, r = RX + 20 + (k % 3) * 12; s.box(cx + Math.cos(a) * r - 6, 0, cz + Math.sin(a) * r * RZ - 5, cx + Math.cos(a) * r + 6, 5 + (k % 4) * 3, cz + Math.sin(a) * r * RZ + 5, trav); }
+  },
+  // THÁP ĐỒNG HỒ LONDON: a gothic tower with four lit clock faces and a spire, the long parliament beside it
+  clock(T) {
+    const [x0, z0, x1, z1] = T.solid[0], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ch = chunkAt(cx, cz), s = ch.g.solid, sand = mat(rgb01('#c8ae74'), 6), gold = rgb01('#c9a54a'), roof = rgb01('#3e4a46');
+    s.box(x0, 0, z0, x1, 220, z1, sand);
+    for (let k = 1; k < 6; k++) for (const f of [-1, 1]) { const o = -32 + k * 64 / 6; s.box(cx + o - 1.5, 10, cz + f * 32 - 1.2, cx + o + 1.5, 216, cz + f * 32 + 1.2, rgb01('#b49a62')); s.box(cx + f * 32 - 1.2, 10, cz + o - 1.5, cx + f * 32 + 1.2, 216, cz + o + 1.5, rgb01('#b49a62')); }
+    s.box(x0 - 4, 220, z0 - 4, x1 + 4, 282, z1 + 4, sand);
+    for (const [nx, nz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const fx = cx + nx * 36.3, fz = cz + nz * 36.3;
+      sVDisc(ch.g.glow, fx, 251, fz, 22, nx, nz, 20, rgb01('#fff6dc'));
+      sVDisc(s, fx - nx * 0.1, 251, fz - nz * 0.1, 25, nx, nz, 20, gold);
+      const tx = -nz, tz = nx;
+      sBeam(s, [fx + nx * 0.6, 251, fz + nz * 0.6], [fx + nx * 0.6 + tx * 4, 266, fz + nz * 0.6 + tz * 4], 1.6, rgb01('#1b1b1b'));
+      sBeam(s, [fx + nx * 0.6, 251, fz + nz * 0.6], [fx + nx * 0.6 + tx * 12, 247, fz + nz * 0.6 + tz * 12], 1.6, rgb01('#1b1b1b'));
+    }
+    s.box(x0 + 4, 282, z0 + 4, x1 - 4, 310, z1 - 4, sand);
+    sPyramid(s, cx, cz, 30, 90, roof, 310);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { s.box(cx + sx * 30 - 3, 282, cz + sz * 30 - 3, cx + sx * 30 + 3, 330, cz + sz * 30 + 3, sand); sPyramid(s, cx + sx * 30, cz + sz * 30, 4, 18, roof, 330); }
+    s.cyl(cx, cz, 400, 420, 1.2, 5, gold);
+    // the parliament: long, with buttresses and small spires all along, and a taller tower at the far end
+    const [p0, q0, p1, q1] = T.solid[1], g2 = chunkAt((p0 + p1) / 2, (q0 + q1) / 2).g.solid;
+    g2.box(p0, 0, q0, p1, 78, q1, sand); g2.gable(p0, q0 + 6, p1, q1 - 6, 78, 24, roof, sand);
+    for (let x = p0 + 20; x < p1; x += 40) for (const z of [q0, q1]) { g2.box(x - 3, 0, z - 3, x + 3, 92, z + 3, rgb01('#b49a62')); sPyramid(g2, x, z, 3.5, 14, roof, 92); }
+    for (let x = p0 + 40; x < p1; x += 40) for (const [z, f] of [[q0 - 0.2, -1], [q1 + 0.2, 1]]) for (const y of [14, 40]) ch.g.glow.box(x - 6, y, z - 0.1 * f, x + 6, y + 14, z + 0.1 * f, rgb01('#ffe7a8'));
+    g2.box(p1 - 60, 0, q0 - 6, p1, 170, q1 + 6, sand); sPyramid(g2, p1 - 30, (q0 + q1) / 2, 30, 34, roof, 170);
+    hgMark(p0, q0, p1, q1, 100); hgMark(p1 - 60, q0, p1, q1, 200);
+  },
+  // TƯỢNG NỮ THẦN TỰ DO: star-shaped fort, a tall pedestal, the copper-green figure with torch and tablet
+  statue(T) {
+    const cx = T.x, cz = T.y, ch = chunkAt(cx, cz), s = ch.g.solid, stone = mat(rgb01('#b5ab95'), 7), cu = rgb01('#5fa596'), cuD = rgb01('#4d8a7c');
+    s.rbox(cx, cz, 0, 150, 150, 0, 16, stone); s.rbox(cx, cz, Math.PI / 4, 150, 150, 0, 16, stone);
+    s.box(cx - 46, 16, cz - 46, cx + 46, 40, cz + 46, stone);
+    s.box(cx - 36, 40, cz - 36, cx + 36, 120, cz + 36, mat(rgb01('#c6bca6'), 7));
+    s.box(cx - 40, 120, cz - 40, cx + 40, 128, cz + 40, stone);
+    for (const f of [-1, 1]) { s.box(cx - 16, 70, cz + f * 36.3 - 0.2, cx + 16, 100, cz + f * 36.3 + 0.2, rgb01('#9a917d')); s.box(cx + f * 36.3 - 0.2, 70, cz - 16, cx + f * 36.3 + 0.2, 100, cz + 16, rgb01('#9a917d')); }
+    // the figure (facing south, out to sea)
+    sRing(s, cx, cz, 128, 210, 24, 15, 12, cu);
+    sRing(s, cx, cz, 210, 222, 15, 11, 12, cuD);
+    s.ico(cx, 232, cz, 11, cu);
+    for (let k = 0; k < 7; k++) { const a = Math.PI * (0.15 + k * 0.7 / 6); sBeam(s, [cx + Math.cos(a) * 9, 240, cz + Math.sin(a) * 9], [cx + Math.cos(a) * 22, 250, cz + Math.sin(a) * 22], 2, cu); }
+    sBeam(s, [cx + 13, 214, cz], [cx + 17, 290, cz + 4], 6, cu);              // the raised right arm
+    s.cyl(cx + 17, cz + 4, 290, 300, 4, 8, gold());
+    ch.g.glow.box(cx + 13, 300, cz, cx + 21, 316, cz + 8, rgb01('#ffb347'));   // the flame, lit
+    sBeam(s, [cx - 14, 210, cz], [cx - 16, 180, cz + 10], 6, cu);            // left arm
+    s.rbox(cx - 18, cz + 14, 0.3, 16, 5, 172, 198, cuD);                    // the tablet
+    hgMark(cx - 46, cz - 46, cx + 46, cz + 46, 250);
+    function gold() { return rgb01('#c9a54a'); }
+  },
+};
 /* =========================================================
    3D renderer, part 3: vehicles, people, effects, markers
    ========================================================= */
@@ -9640,6 +10194,7 @@ function buildMap() {
 function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
+  drawSouthMap(m);
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
@@ -9653,6 +10208,29 @@ function paintMap(m) {
   for (const e of edges) { if (e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
   m.stroke();
   m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
+}
+// MIỀN CẢNH ĐẸP (1d-south.js): grass, beaches, the desert, the bay's islands, roads, squares and each sight's shape
+function drawSouthMap(m) {
+  const S = SOUTH, bw = RW + 10;
+  m.fillStyle = '#4f6a37'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0);
+  m.fillStyle = '#c8b27a'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, SY[0] - bw - S.y0); m.fillRect(S.x0, SY[2] + bw, S.x1 - S.x0, S.y1 - SY[2] - bw);
+  m.fillRect(S.x0, S.y0, SX[0] - bw - S.x0, S.y1 - S.y0); m.fillRect(SX[3] + bw, S.y0, S.x1 - SX[3] - bw, S.y1 - S.y0);
+  m.fillStyle = '#cdb075'; m.fillRect(SX[0] + bw, SY[1] + bw, SX[1] - SX[0] - 2 * bw, SY[2] - SY[1] - 2 * bw);
+  m.fillStyle = '#7d7a6c'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r, 0, TAU); m.fill(); }
+  m.fillStyle = '#4d6a36'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r * 0.45, 0, TAU); m.fill(); }
+  m.lineCap = 'square';
+  for (const r of SROADS) { m.strokeStyle = r.kind === 'bridge' ? '#c3c8d2' : '#8d93a3'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
+  for (const T of SIGHTS) {
+    const p = T.plaza; m.fillStyle = '#a89f88'; m.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0);
+    const c = T.circ[0];
+    if (T.key === 'terrace') for (let k = 0; k < 6; k++) { m.fillStyle = k % 2 ? '#9fb447' : '#6f9a3a'; m.beginPath(); m.arc(c[0], c[1], c[2] * (1 - k / 6.5), 0, TAU); m.fill(); }
+    else if (T.key === 'golden') { m.fillStyle = '#3f5f2e'; m.beginPath(); m.arc(c[0], c[1], c[2], 0, TAU); m.fill(); m.strokeStyle = '#e8c35a'; m.lineWidth = 26; m.beginPath(); m.arc(c[0], c[1], c[2] * 0.89, Math.PI * 1.05, Math.PI * 1.95); m.stroke(); }
+    else if (T.key === 'lake') { m.fillStyle = '#2f6f80'; m.beginPath(); m.ellipse(T.x, T.y, 520, 360, 0, 0, TAU); m.fill(); m.fillStyle = '#5d7f3a'; m.beginPath(); m.arc(T.x + 120, T.y + 40, 34, 0, TAU); m.fill(); }
+    else if (T.key === 'arena') { m.fillStyle = '#d2c29c'; m.beginPath(); m.ellipse(T.x, T.y, 230, 180, 0, 0, TAU); m.fill(); m.fillStyle = '#c9a96a'; m.beginPath(); m.ellipse(T.x, T.y, 133, 104, 0, 0, TAU); m.fill(); }
+    else if (T.key === 'pyramid') { m.fillStyle = '#e0c48a'; for (const [x0, y0, x1, y1] of T.solid.slice(0, 3)) { m.beginPath(); m.moveTo(x0, y1); m.lineTo((x0 + x1) / 2, y0); m.lineTo(x1, y1); m.closePath(); m.fill(); } }
+    else if (T.key === 'iron') { m.strokeStyle = '#8a7356'; m.lineWidth = 14; m.strokeRect(T.x - 102, T.y - 102, 204, 204); m.beginPath(); m.moveTo(T.x - 102, T.y - 102); m.lineTo(T.x + 102, T.y + 102); m.moveTo(T.x + 102, T.y - 102); m.lineTo(T.x - 102, T.y + 102); m.stroke(); }
+    else { m.fillStyle = T.key === 'statue' ? '#5fa596' : T.key === 'pillar' ? '#3f7a6e' : '#c8ae74'; for (const [x0, y0, x1, y1] of T.solid) m.fillRect(x0, y0, x1 - x0, y1 - y0); }
+  }
 }
 // the mainland: plain, rice fields, hills and mountains shaded by height, peaks, villages, roads
 function drawLandMap(m) {
@@ -9796,7 +10374,7 @@ for (const r of regions) {
   const n = { park: 'CÔNG VIÊN', downtown: 'TRUNG TÂM', stadium: 'SÂN VẬN ĐỘNG', market: 'CHỢ ĐÊM', pagoda: 'CHÙA', parking: 'BÃI XE', gas: 'CÂY XĂNG' }[r.type];
   if (r.label || n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: r.label || n });
 }
-MAP_LABELS.push(...LAND_LABELS);
+MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 function drawBigMap() {
@@ -9829,7 +10407,7 @@ function drawBigMap() {
   c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
   for (const l of MAP_LABELS) {
     if (l.minZ && MAPV.z < l.minZ) continue;
-    if (l.street) { c.save(); c.translate(X(l.x), Y(l.y)); c.rotate(l.a || 0); c.font = (7.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,240,200,0.75)'; c.fillText(l.t, 0, 0); c.restore(); continue; }
+    if (l.sight) { c.font = (9.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,217,138,0.95)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
     if (l.poi || l.town) { c.font = ((l.town ? 11 : 8) * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = l.town ? 'rgba(255,226,150,0.85)' : 'rgba(200,255,200,0.7)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
     c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : l.ave ? 'rgba(255,214,120,0.8)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
   }
@@ -18752,6 +19330,7 @@ function drawStoryMini(blip) {
   if (m.car && vehicles.includes(m.car) && P.car !== m.car) blip(m.car.x, m.car.y, '#ffd34d', 3.4, true);
   if (m.surv) for (const e of m.surv) if (!e.boarded && !e.counted) blip(e.x, e.y, '#7ddf5a', 2.2, false);
 }
+// (filled in below)
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */

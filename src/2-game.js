@@ -1326,7 +1326,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
   for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
-    const pool = land && Math.random() < 0.85 ? LEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
@@ -1366,7 +1366,7 @@ function spawnCop(px, py) {
 function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb }); }
 function spawnPedNear(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 12; tries++) {
-    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : landRegions;
+    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : inSouth(cx, cy, 700) && Math.random() < 0.9 ? SOUTH_REGIONS : landRegions;
     const r = pool[Math.floor(Math.random() * pool.length)];
     if (dist(r.cx, r.cy, cx, cy) > maxD + 450) continue;
     const L = r.loop, t = Math.random() * 2 * (L.x1 - L.x0 + L.y1 - L.y0);

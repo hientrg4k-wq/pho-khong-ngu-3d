@@ -45,8 +45,12 @@ const AVE_Y = 4 * CELL, SEA_ROWS = [CAUSE[0], AVE_Y, CAUSE[1]];
 // land reaches SHORE beyond; two bridges carry the CAUSE road rows across the eastern strait
 const EAST = { x0: SPAN + 2 * CELL, y0: 2 * CELL, cols: 4, rows: 10 };
 EAST.x1 = EAST.x0 + EAST.cols * CELL; EAST.y1 = EAST.y0 + EAST.rows * CELL;
-// the whole playable world (mainland + city + east district)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE) };
+// MIỀN CẢNH ĐẸP (the user asked for a bigger map, new roads and the sights of Vietnam and the world; see
+// 1d-south.js): a land south of the city and the east district, across the southern sea. SBR: the x of its
+// two sea bridges, one from the city's bottom road row, one from the east district's
+const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.x0 + 2 * CELL];
+// the whole playable world (mainland + city + east district + the south)
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -465,12 +469,16 @@ for (const r of regions) {
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
   for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
-  addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SPAN + SHORE + B, false);
+  addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
   addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
-  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SPAN + SHORE + B, false);
+  // the southern sea, open where the two bridges to the south cross it (SBR)
+  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - RW, SOUTH.y0, false); addSolid(SBR[1] + RW, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
   addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
   addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
-  addSolid(-SHORE, SPAN + SHORE, SPAN + SHORE, SPAN + SHORE + B, false);
+  addSolid(-SHORE, SPAN + SHORE, SBR[0] - RW, SOUTH.y0, false); addSolid(SBR[0] + RW, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
+  // and round the south
+  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
+  addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
 }
 // street trees (kept clear of alley mouths)
 const alleyMouths = [];
@@ -524,6 +532,7 @@ for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
     const pr = sr(16, 21), prot = srand() * TAU;
     // (the avenue's bridgeheads came later: the draws above still happen so the city stays the same)
     if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
+    if (y > SPAN && Math.abs(x - SBR[0]) < RW + 30) continue;   // (the bridge to the south, later still)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
@@ -601,7 +610,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -612,7 +621,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE)) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -789,6 +798,7 @@ function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
 function surfaceAt(x, y) {
   if (x < LAND.x1) return roadDist(x, y) < 0 ? SURF.road : SURF.dirt;
+  if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
   return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;

@@ -199,7 +199,7 @@ function buildCity() {
   };
   slab(L, L, R, ry0, { n: wall, s: bank }); slab(L, ry1, R, R, { n: bank, s: wall });
   // the sea and the river share one water plane below street level
-  gl0.water.flat(LAND.x0 - 4000, -6000, SPAN + 6000, SPAN + 6000, -7, cc('water'));
+  gl0.water.flat(LAND.x0 - 4000, -6000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
   for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
@@ -207,6 +207,8 @@ function buildCity() {
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
     if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    // (the south railing opens where the bridge to the south leaves, SBR in 1-core.js)
+    if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - RW, 5, z1, rail); gl0.land.box(SBR[0] + RW, 0, z0, x1, 5, z1, rail); continue; }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -248,6 +250,7 @@ function buildCity() {
   }
   for (const b of buildings) buildBuilding(b);
   buildLand(gl0);
+  buildSouth(gl0);
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -268,7 +271,7 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - RW, 5, B.y1, rail); gl0.land.box(SBR[1] + RW, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
   let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
   for (const b of EBRIDGES) {
