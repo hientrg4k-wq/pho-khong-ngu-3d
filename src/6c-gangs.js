@@ -93,6 +93,7 @@ function clearGangs() {
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
   for (const w of GANG_WARS) { w.a = w.b = null; w.t = 0; }
+  capClear();
 }
 // where two turfs meet: two gangs fight here whenever the player comes by (between HQs 0-1 and 1-2)
 const GANG_WARS = [];
@@ -385,6 +386,7 @@ function gangsUpdate(dt) {
   bikersUpdate(dt);
   phoneUpdate(dt);
   bizUpdate(dt);
+  capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)
   storyTick(dt);   // the story: subtitles, a failed mission, the next one in turn (6y-story.js)
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night
@@ -449,7 +451,7 @@ function gangsUpdate(dt) {
       if (aimed) { if (c.warn <= 0) say(near, 'gangWarn', true); c.warn += dt; if (c.warn > 1.3) gangProvoke(c); } else c.warn = Math.max(0, c.warn - dt);
     }
     // gone: everyone down, or the whole crew far away and out of sight
-    const far = !c.brawl && c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
+    const far = !c.brawl && !c.cap && c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
     if ((!live.length && !c.members.some(e => e.state === 'down')) || far) {
       for (const e of c.members) e.gone = true;
       if (c.clash) { for (const u of c.clash.units) u.clash = null; c.clash = null; }

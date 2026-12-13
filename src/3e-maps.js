@@ -138,7 +138,7 @@ function drawMini() {
   const ph = Math.floor(G.t * 5) % 2;
   for (const v of vehicles) { if (v.role === 'police' && v.driver === 'ai' && v.ai && v.ai.chase && G.stars > 0) blip(v.x, v.y, ph ? '#ff3b52' : '#3f8cff', 3, false); }
   for (const d of DROPS) blip(d.x, d.y, '#ffd34d', 3.4, true);
-  drawPhoneMinimap(blip); drawBossJobMini(blip); drawHordeMini(blip); drawStoryMini(blip);
+  drawPhoneMinimap(blip); drawBossJobMini(blip); drawHordeMini(blip); drawStoryMini(blip); drawCapMini(blip);
   if (BRAWL.on) { blip(BRAWL.x, BRAWL.y, '#ff3b52', 4.4, true); for (const v of BRAWL.cars) if (v.toArena) { if (v.reinf) blip(v.x, v.y, v.mine ? '#ffd34d' : ph ? '#ff3b52' : '#ff8a8a', 3, true); else blip(v.x, v.y, v.gangCar.def.tag, 2.6, false); } for (const v of BRAWL.convoy) if (v.troop > 0) blip(v.x, v.y, v.army ? '#9bbf5a' : (ph ? '#4dabf7' : '#ff3b52'), 2.8, true); }
   if (zm || zombies.length) for (const z of zombies) if (z.state !== 'dead') blip(z.x, z.y, z.kind === 'tank' ? '#e8ff5a' : '#7ddf5a', z.kind === 'tank' ? 2.8 : 1.9, false);
   if (G.stars > 0) for (const o of cops) if (o.state !== 'down') blip(o.x, o.y, ph ? '#ff3b52' : '#3f8cff', 1.9, false);
@@ -244,6 +244,7 @@ function drawBigMap() {
     drawHordeMap(c, X, Y, u);
     if (HORDE.on && HORDE.side) mapHit(X(HORDE.sx), Y(HORDE.sy), 22 * u, 'ZOMBIE TRÀN VÀO TỪ ' + HORDE.side.name.toUpperCase() + ' THÀNH PHỐ');
     drawPhoneMap(c, X, Y, u, mapHit);
+    drawCapMap(c, X, Y, u, mapHit);
     for (const w of GANG_WARS) dot(w.x, w.y, '#ff5a3c', 5.5, 'VÙNG GIAO TRANH · băng ' + w.A.def.name + ' đánh nhau với băng ' + w.B.def.name);
   }
   // the big gang war, the gangs' getaway rides and the convoy on its way

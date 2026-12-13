@@ -300,6 +300,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 - **Đường Gia Lâm rộng hơn** và có thêm đường mới (đường ngang giữa Gia Lâm, đường nối Trâu Quỳ lên phía bắc, đường phía đông nối thẳng ra đại lộ). Gia Lâm **đông dân hơn**: thêm 5 xóm mới, nhiều người đi bộ và xe cộ hơn trước.
 - **Ô tô có kính trong**: nhìn qua cửa kính thấy tài xế, người ngồi cạnh và ghế bên trong (cả khi anh, đàn em hay người của băng ngồi trong xe).
 - **Thị trấn Trâu Quỳ và làng gốm Bát Tràng** nằm trong Gia Lâm, dựng theo bản đồ thật (đường phố và vị trí từng ngôi nhà lấy từ OpenStreetMap, thu nhỏ cho vừa game): phố chính có vỉa hè, đèn đường, cây xanh, nhà ống có cửa hàng mái hiên, ngõ nhỏ lái xe vào được. Bát Tràng có thêm ống khói lò gốm. Bản đồ lớn (**M**) vẽ đường, nhà và tên phố khi phóng to. Xe NPC chạy chậm trong phố hẹp. Dữ liệu bản đồ: © OpenStreetMap contributors (giấy phép ODbL).
+- **Miền Cảnh Đẹp** ở phía nam, qua 2 cây **CẦU VƯỢT BIỂN** (một từ thành phố, một từ khu đô thị mới): đường ven biển có bãi cát, dù che nắng, hàng dừa; ngoài biển là **Vịnh Hạ Long** với đảo đá và thuyền buồm đỏ. Có 10 cảnh đẹp Việt Nam và thế giới (thu nhỏ cho vừa game): **Ruộng bậc thang, Hồ Gươm · Tháp Rùa, Chùa Một Cột, Cầu Vàng** (bàn tay đá đỡ cầu), **Bến Vịnh Hạ Long, Kim tự tháp** (sa mạc, tượng nhân sư), **Tháp sắt Paris, Đấu trường La Mã, Tháp đồng hồ London, Tượng Nữ thần Tự do**. Mỗi cảnh có quảng trường bên đường với biển tên và khách du lịch đi dạo. Tên vàng trên bản đồ lớn.
 - **Căn cứ quân đội** nằm ở rìa ngoại thành (mép tây Gia Lâm), có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
 - Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.
 
@@ -371,6 +372,15 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 - Khu của anh không còn nhóm băng khác đi tuần. Nếu anh ở trong băng, người của băng mình đi tuần ở đó.
 - **Bị chiếm lại**: thỉnh thoảng một băng kéo quân tới chiếm lại một khu ("KHU ... BỊ TẤN CÔNG", điểm đánh dấu tự đặt). Anh có **2 phút 30 giây** để tới. Tới nơi là 2 nhóm và một xe chở người lao vào (người của băng anh cũng tới giúp nếu anh ở trong băng). Đánh lui hết thì giữ được khu (+8.000₫); không tới kịp thì mất khu.
 - Khu đã chiếm được lưu cùng game (cả trong các ô lưu).
+
+## Chiếm điểm cảnh đẹp
+
+- Mỗi cảnh đẹp ở Miền Cảnh Đẹp là một **điểm chiếm** (vòng tròn và ngôi sao màu của băng đang giữ; màu trắng là chưa ai giữ). Trên bản đồ lớn là hình thoi màu băng; rê chuột lên để xem tên và chủ.
+- Thỉnh thoảng một băng **kéo đoàn 2–3 xe** (có cả xe van) từ trụ sở qua cầu vượt biển xuống chiếm một điểm. Có thông báo trên màn hình; bản đồ vẽ đoàn xe màu băng và nét đứt tới điểm, điểm đang bị đánh có sọc và vòng tỏa.
+- Anh ở gần thì thấy đánh thật: người trên xe xuống đánh với người canh điểm, bên nào còn người đứng một mình trong vòng 6 giây là chiếm được. Ở xa thì tự phân thắng thua.
+- **Anh trong băng** (băng nào cũng được, kể cả Trẻ Trâu): tới điểm của băng khác, hạ hết người canh, rồi **đứng trong vòng 6 giây** để chiếm cho băng mình: thưởng **8.000₫** và uy tín. Mỗi 2 phút, mỗi điểm của băng anh nộp **2.500₫**.
+- **Điểm của băng anh bị đánh**: dòng mục tiêu báo và đếm ngược **90 giây**. Tới kịp thì người canh của băng anh và anh cùng đánh; đánh lui thì giữ được điểm (+uy tín). Không tới kịp thì mất điểm.
+- Ai giữ điểm nào được lưu cùng game.
 
 ## Gia nhập băng đảng
 

@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js']);
+const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -193,6 +193,9 @@ const FILE_VN = {
   '6s-fire.js': ['Khói lửa cháy nổ', 'Vụ nổ (chớp sáng, quả cầu lửa, khói theo gió, tàn lửa, mảnh vỡ cháy), xe cháy trước khi nổ, xác xe cháy tiếp rồi âm ỉ, ánh lửa chập chờn.'],
   '6v-bossjobs.js': ['Việc từ đại ca', 'Ở trụ sở băng mình nhận việc đại ca giao: chở hàng, đánh úp, hộ tống, thu bảo kê; xong được tiền và uy tín.'],
   '6w-ranks.js': ['Cấp bậc trong băng', 'Uy tín kiếm được trong băng cho cấp bậc từ Đàn em tới Phó đại ca; cấp càng cao càng nhiều quyền lợi; rời băng là mất hết.'],
+  '1d-south.js': ['Miền Cảnh Đẹp phía nam', 'Vùng đất mới phía nam thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng, 10 cảnh đẹp Việt Nam và thế giới (ruộng bậc thang, Hồ Gươm, Chùa Một Cột, Cầu Vàng, Hạ Long, kim tự tháp, tháp sắt, đấu trường, tháp đồng hồ, tượng nữ thần), quảng trường cho khách du lịch, bãi biển, đảo đá, thuyền buồm.'],
+  '3i-south.js': ['Vẽ Miền Cảnh Đẹp', 'Dựng hình 3D miền nam: nền cỏ, bãi cát, sa mạc, đường, cầu vượt biển dây văng, quảng trường có biển tên, và từng công trình cảnh đẹp.'],
+  '6z-capture.js': ['Băng đảng chiếm điểm cảnh đẹp', 'Mỗi cảnh đẹp là một điểm chiếm. Thỉnh thoảng một băng kéo đoàn 2–3 xe từ trụ sở xuống chiếm điểm; ở gần thì đánh thật với người canh, ở xa thì tự phân thắng thua. Người chơi trong băng đứng giữ điểm 6 giây để chiếm, điểm của băng có tiền định kỳ, bị đánh thì có 90 giây để tới giữ.'],
   '6y-story.js': ['Cốt truyện Hồi 1', 'Bốn nhiệm vụ truyện chơi lần lượt: taxi chở Thảo, giữ tiệm Chú Sáu, chiếm gara làm căn cứ, xe van cứu người ở bệnh viện. Phụ đề lời thoại, lưu tiến độ.'],
   '6x-biz.js': ['Cơ sở làm ăn của băng', 'Quán karaoke, xưởng độ xe, kho hàng, tiệm cầm đồ: mua theo cấp bậc, tự làm ra tiền vào két, nâng cấp; băng khác tới phá thì phải giữ.'],
   '6u-phone.js': ['Gọi điện cho băng', 'Đã vào băng thì bấm L: một xe đàn em của băng lái tới, đi cùng anh, đánh băng khác đang đuổi anh, hết giờ thì về.'],
@@ -359,6 +362,14 @@ const SEC_VN = [
   ['6w-ranks.js', 'cấp bậc trong băng', 'Cấp bậc: bảng cấp, tính cấp theo uy tín, quyền lợi từng cấp, cộng uy tín, lên cấp, chào theo cấp.'],
   ['3e-maps.js', 'the race track', 'Vẽ cả đường đua trên bản đồ: đoạn đã qua mờ, đoạn còn lại màu xanh, cột mốc đánh số.'],
   ['6l-horde.js', 'comes in from one side', 'Zombie tấn công đi vào từ một phía của thành phố: chọn phía, lối vào khuất tầm nhìn, nhóm zombie đi bộ vào.'],
+  ['1d-south.js', 'the sights', 'Danh sách 10 cảnh đẹp: tên, chỗ đứng, quảng trường bên đường, khối va chạm.'],
+  ['6z-capture.js', 'a spot on a lane (city, east side or the south roads), out of sight', 'Tìm chỗ trên làn đường (cả đường miền nam) khuất tầm nhìn để đặt xe.'],
+  ['6z-capture.js', 'a convoy: 2–3 cars of one gang driving to a point', 'Tạo đoàn xe của băng chở người đi chiếm điểm; chọn băng và điểm tiếp theo.'],
+  ['6z-capture.js', 'the point changes hands', 'Điểm đổi chủ: thưởng tiền, uy tín, thông báo; người thắng ở lại canh.'],
+  ['6z-capture.js', 'the guards on a held point (only near the camera)', 'Người canh điểm: chỉ sinh khi camera ở gần, đi xa thì biến mất.'],
+  ['6z-capture.js', 'each frame', 'Mỗi khung hình: gửi đoàn xe mới, xe chạy, kẹt thì nhảy tới, tới nơi thì xuống đánh, phân thắng thua, tiền định kỳ, giờ giữ điểm.'],
+  ['6z-capture.js', 'the player takes a point for their gang', 'Người chơi đứng giữ điểm 6 giây để chiếm cho băng mình; dòng mục tiêu.'],
+  ['6z-capture.js', 'drawing', 'Vẽ vòng điểm chiếm và ngôi sao màu băng (3D), tên trên đầu, đoàn xe trên bản đồ nhỏ và lớn.'],
   ['6y-story.js', 'state, people, places', 'Trạng thái truyện, ngoại hình nhân vật, chỗ gara Chú Sáu (số ngẫu nhiên riêng), căn cứ.'],
   ['6y-story.js', 'subtitle box', 'Hộp phụ đề: xếp hàng các câu thoại, hiện từng câu.'],
   ['6y-story.js', 'people and zombies', 'Tạo người của truyện (lính có cờ story), zombie của truyện, chỗ zombie xuất hiện khuất tầm nhìn, xe, dọn dẹp.'],

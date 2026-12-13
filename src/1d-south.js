@@ -75,6 +75,12 @@ withRng(8811, () => {
   const city = nodes[SBR[0] / CELL + (N - 1) * N], east = ENODES.find(n => n.x === SBR[1] && n.y === EAST.y1);
   link(city, GR[0][1], true); link(east, GR[0][3], true);
   for (const n of SNODES) lights.push({ x: n.x, y: n.y, r: 190 });
+  // traffic lights at the crossroads (no lights, four ways of traffic stopped in the box could block
+  // each other for good), like the east side's
+  for (const n of SNODES) if (n.nb.length >= 3) {
+    n.lit = true;
+    for (const k of n.nb) { const o = nodes[k], tx = Math.sign(n.x - o.x), ty = Math.sign(n.y - o.y), rx = -ty, ry = tx; signals.push({ x: n.x - tx * (RW + 10) + rx * (RW + 8), y: n.y - ty * (RW + 10) + ry * (RW + 8), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) }); }
+  }
 
   // tourists walk round each sight's square (a loop inside its edge, like the villagers round their houses)
   for (const S of SIGHTS) {

@@ -1409,7 +1409,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase && !v.roadblock) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : 1) * (SEASON_ON ? schedK('cars') : 1));   // busier in the rush hour (6r-seasons.js)   // Gia Lâm busier than it was (the user asked: 0.45 before)
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : SOUTH_READY && inSouth(cx, cy, 300) ? 0.4 : 1) * (SEASON_ON ? schedK('cars') : 1));   // busier in the rush hour (6r-seasons.js)   // Gia Lâm busier than it was (the user asked: 0.45 before)
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
