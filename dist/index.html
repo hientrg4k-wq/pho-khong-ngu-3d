@@ -3744,8 +3744,8 @@ function proReroute(v, ai) {
 function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
   const ai = v.ai, vf = v.vf, ad = Math.abs(diff), sp = Math.abs(vf), D = v.d;
   if (v.throttle > 0.3 && sp < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
-  if (ad > 1.9 && sp < 45 && !direct && !(ai.stuckT > 0.9) && !(reverseSafe(v) && !proHard(v.x - Math.cos(v.a) * (v.d.L / 2 + 14), v.y - Math.sin(v.a) * (v.d.L / 2 + 14), v.d.W / 2 + 2)) && !proHard(v.x + Math.cos(v.a) * (v.d.L / 2 + 16), v.y + Math.sin(v.a) * (v.d.L / 2 + 16), v.d.W / 2)) {
-    // facing the wrong way with no room to back up (a car close behind): turn round going forwards, slowly
+  if ((v.cvRole || v.driver === 'mate') && ad > 1.9 && sp < 45 && !direct && !(ai.stuckT > 0.9) && !(reverseSafe(v) && !proHard(v.x - Math.cos(v.a) * (v.d.L / 2 + 14), v.y - Math.sin(v.a) * (v.d.L / 2 + 14), v.d.W / 2 + 2)) && !proHard(v.x + Math.cos(v.a) * (v.d.L / 2 + 16), v.y + Math.sin(v.a) * (v.d.L / 2 + 16), v.d.W / 2)) {
+    // (the player's column only) facing the wrong way with no room to back up (a car close behind): turn round going forwards, slowly
     v.steer = Math.sign(diff) || 1; v.throttle = sp < 35 ? 0.55 : -0.3; v.hb = false; ai._lim = 'uturn'; return;
   }
   if (ai.stuckT > 0.9 || (ad > 1.9 && sp < 45 && !direct)) {
