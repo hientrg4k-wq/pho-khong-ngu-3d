@@ -34,7 +34,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay góc nhìn (và tâm ngắm) sang trái / phải |
 | **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **F** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
-| **2** (trong xe) · **T** | **Sang ghế phụ, đàn em lái chở anh** (cần có đàn em). Đang lái: dừng xe, bấm **2** để sang ghế khác, rồi chọn điểm đến trên bản đồ (**M**), đàn em lái tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải. Bấm **2** lần nữa để tự lái |
+| **2** (trong xe) · **T** | **Đổi ghế với đàn em**: có đàn em đứng gần thì **F** lên ô tô là anh ngồi ghế phụ, 1 đàn em lái hộ; bấm **2** để tự lái, bấm **2** lần nữa để đàn em lái. Chọn điểm đến trên bản đồ (**M**): xe đàn em đi trước dẫn đường, đàn em lái xe anh theo sau tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải |
 
 Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ Ctrl mà bấm W thì trình duyệt sẽ đóng tab game.
 
@@ -62,7 +62,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **L** | Đã vào băng: **gọi điện cho băng**, một xe đàn em lái tới đi cùng anh (30.000₫) · trong Đại chiến băng đảng: gọi tiếp viện cho băng của anh (50.000₫ một lần) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe |
-| **G** | **Ra lệnh cho xe đàn em** (bấm nhiều lần để đổi): **BÁM SAU** → **ĐI TRƯỚC** (vượt lên mở đường) → **TẤN CÔNG** (lao vào chặn đầu, húc xe địch, đàn em bắn xe và người của địch; hết địch thì tự quay về bám sau) |
+| **G** | **Ra lệnh cho 2 xe đàn em** (bấm nhiều lần để đổi): **HỘ TỐNG** (1 xe đi trước mở đường, 1 xe chặn hậu) → **BÁM SAU** (cả 2 xe chạy sau xe anh) → **TẤN CÔNG** (lao vào chặn đầu, húc xe địch, đàn em bắn xe và người của địch; hết địch thì tự quay về sau xe anh) |
 
 ### Đánh nhau
 
@@ -91,7 +91,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 | Phím | Tác dụng |
 | --- | --- |
-| **G** khi đứng cạnh người đi đường | Rủ người đó làm đồng đội (tối đa 4 người) |
+| **G** khi đứng cạnh người đi đường | Rủ người đó làm đồng đội (tối đa 5 người) |
 | **G** khi đứng cạnh lính ở căn cứ | Gọi lính đi cùng |
 | **G** ở trụ sở băng đảng | Gia nhập băng, hoặc vào trụ sở dùng tiện ích |
 | **G** ở cơ sở làm ăn (vòng tròn có ngôi sao, biểu tượng **$** trên bản đồ) | Mua cơ sở, thu tiền trong két, nâng cấp |
@@ -212,21 +212,23 @@ Trên bản đồ có **2 TIỆM SÚNG** (ô vuông viền đỏ, hình khẩu s
 
 ## Đồng đội
 
-- Đứng cạnh một người đi đường rồi bấm **G** để rủ họ vào đội. Đội có tối đa 4 người.
+- Đứng cạnh một người đi đường rồi bấm **G** để rủ họ vào đội. Đội có tối đa 5 người.
 - Mỗi người một tính cách: **xạ thủ** thích súng, **cận chiến** thích dao kiếm, **liều** xông lên trước, **thận trọng** đánh từ xa.
 - Đồng đội tự suy nghĩ: tự đi lấy vũ khí, tự tìm hộp cứu thương, tự chọn kẻ địch để đánh. Họ nói ra việc mình đang làm bằng bong bóng chữ trên đầu.
 - Khi anh lên xe, đồng đội lên ngồi cùng và bắn qua cửa sổ (đang cầm đao thì tự đổi sang súng). **Xe máy chở được 1 người ngồi sau**, nhìn thấy rõ; người ngồi sau xe máy cầm đao thì chém kẻ địch sát bên.
-- **Xe hết chỗ** (hoặc anh phóng đi trước): người còn lại **tự lấy một chiếc xe đỗ gần đó** rồi lái theo sau anh. Không có xe đỗ gần thì một chiếc xe (màu của băng, nếu anh trong băng) tới đón họ ở chỗ khuất. Bị bỏ xa quá thì xe đàn em tự đuổi kịp. Anh xuống xe thì xe đàn em đỗ lại cạnh anh và mọi người xuống đi theo.
+- **Đoàn 3 xe** khi anh lên xe (ô tô): **1 đàn em lên xe anh và lái hộ** (anh ngồi ghế phụ), 4 người còn lại **chia 2 xe**, mỗi xe 2 người: **1 xe đi trước, 1 xe chặn hậu**. Họ tự lấy xe đỗ gần đó; không có thì một chiếc xe (màu của băng, nếu anh trong băng) tới đón ở gần. Xe của đoàn được độ máy và lốp nên chạy nhanh. Xe máy: 1 người ngồi sau, số còn lại đi 2 xe máy.
+- **Ghim điểm trên bản đồ (M)**: xe đi trước **dẫn đường** tới đó, xe anh theo sau, xe chặn hậu theo sau cùng. Cả 3 xe chạy nhanh, lượn lách vượt xe cản đường, xe ngoài đường tấp vào nhường đoàn. Ba xe luôn **giữ khoảng cách an toàn**: xe anh không vượt xe dẫn đường, xe dẫn đường đi xa quá thì dừng chờ.
+- Bị bỏ xa quá thì xe đàn em tự đuổi kịp. Anh xuống xe thì 2 xe đàn em đỗ lại cạnh anh và mọi người xuống đi theo.
 - **Ra lệnh cho xe đàn em**: đang lái thì nhấn **G** (điện thoại: nút **ĐỘI**) để đổi lệnh. Trên nóc xe đàn em có nhãn lệnh đang chạy.
-  - **BÁM SAU** (xanh lá): chạy ngay sau xe anh.
-  - **ĐI TRƯỚC** (xanh dương): vượt lên chạy trước mở đường.
-  - **TẤN CÔNG** (đỏ): lao tới kẻ địch gần nhất. Xe địch thì chặn đầu và húc, người đi bộ thì áp sát; đàn em bắn suốt đường. Hết địch thì tự quay về bám sau.
-- **Để đàn em lái chở anh** (trong xe bấm **2**, điện thoại nút **NHỜ LÁI**): ô tô có cửa (kể cả xe van), không áp dụng cho xe máy và xe buýt.
-  - Cách dùng: lên xe → dừng xe → bấm **2** để sang ghế phụ (đàn em gần nhất lên ghế lái) → mở bản đồ (**M**) chọn điểm đến → đàn em lái tới đó rồi đỗ lại ("Tới nơi rồi đại ca!"). Chọn điểm mới thì đi tiếp.
+  - **HỘ TỐNG** (xanh lá): xe trước **ĐI TRƯỚC** mở đường (có ghim điểm thì **DẪN ĐƯỜNG**, vàng), xe sau **CHẶN HẬU**.
+  - **BÁM SAU** (xanh dương): cả 2 xe chạy sau xe anh.
+  - **TẤN CÔNG** (đỏ): lao tới kẻ địch gần nhất. Xe địch thì chặn đầu và húc, người đi bộ thì áp sát; đàn em bắn suốt đường. Hết địch thì tự quay về sau xe anh.
+- **Để đàn em lái chở anh**: có đàn em đứng gần thì **F** lên ô tô là anh ngồi ghế phụ, đàn em lái. Đang tự lái thì bấm **2** (điện thoại nút **NHỜ LÁI**) để đổi ghế. Ô tô có cửa (kể cả xe van), không áp dụng cho xe máy và xe buýt.
+  - Cách dùng: lên xe → mở bản đồ (**M**) chọn điểm đến → đàn em lái tới đó rồi đỗ lại ("Tới nơi rồi đại ca!"). Chọn điểm mới thì đi tiếp.
   - Đứng cạnh ô tô trống: bấm **T** (nút **GHẾ PHỤ**) để đi thẳng tới **cửa phụ bên phải**.
   - Chưa chọn điểm đến thì đàn em đỗ xe chờ. Đang bị truy nã thì đàn em tự chạy trốn, vượt đèn đỏ.
   - Ngồi ghế phụ **vẫn bắn được** (như bắn từ xe). Đàn em lái tông người thì anh không bị tính tội.
-  - **2** lần nữa: đàn em tấp vào, anh cầm lái. **F**: đàn em dừng xe, anh xuống bên cửa phụ. Xe lật hay hỏng thì anh tự nhảy ra.
+  - **2**: đàn em tấp vào, anh cầm lái. **F**: đàn em dừng xe, anh xuống bên cửa phụ. Xe lật hay hỏng thì anh tự nhảy ra.
   - Xe van: đàn em ngồi ghế lái, anh ngồi ghế đầu bên phải, nhìn qua kính thấy rõ.
 - Đồng đội bị hạ gục thì nằm xuống rồi tự dậy sau một lúc. Đứng sát bên cạnh thì họ dậy nhanh hơn nhiều.
 - Muốn cho cả đội nghỉ: **ESC** → **GIẢI TÁN ĐỒNG ĐỘI**.
@@ -374,7 +376,7 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 
 Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của băng trên bản đồ, có vòng tròn và ngôi sao trên phố, vài người canh cửa). Đứng vào vòng tròn rồi bấm **G** (điện thoại: nút **ĐỘI**).
 
-- **Gia nhập** tốn 50.000₫. Anh mặc đồng phục của băng (cả mũ), và có **2 đàn em** đi theo đánh cùng (tính vào đội, tối đa 4 người).
+- **Gia nhập** tốn 50.000₫. Anh mặc đồng phục của băng (cả mũ), và có **2 đàn em** đi theo đánh cùng (tính vào đội, tối đa 5 người).
 - Anh em cùng băng ngoài phố chào anh ("Chào đại ca!"), không nổi giận khi bị chĩa súng, và **bắn giúp** khi băng khác đánh anh.
 - **Băng khác** nhìn thấy anh là đánh ngay. Đó là cái giá của việc vào băng.
 - Tiện ích ở trụ sở của băng mình:
@@ -383,7 +385,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 | --- | --- | --- |
 | HỒI MÁU + ÁO GIÁP | 10.000₫ | Đầy máu, áo giáp, đàn em cũng được băng bó |
 | LẤY ĐẠN | 15.000₫ | Thêm đạn cho mọi khẩu súng (chưa có súng thì được cấp súng lục) |
-| THUÊ THÊM ĐÀN EM | 20.000₫ | Thêm một đàn em (đội tối đa 4 người) |
+| THUÊ THÊM ĐÀN EM | 20.000₫ | Thêm một đàn em (đội tối đa 5 người) |
 | LÁNH MẶT CẢNH SÁT | 30.000₫ | Hết bị truy nã, nếu đang từ 3 sao trở xuống |
 | RỜI BĂNG | miễn phí | Mặc lại đồ cũ, đàn em về băng |
 

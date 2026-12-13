@@ -208,7 +208,7 @@ function passStart(v, m) {
   v.driver = 'mate'; v.role = 'chauffeur'; v.keep = true; v.hb = false; v.boost = false; v.hornOn = false; P.boostOn = false; v.sleep = false;
   passPlan(v, true);
   m.say = G.waypoint ? 'Ngồi yên, em chở đại ca tới!' : 'Đại ca muốn đi đâu? Chỉ trên bản đồ nhé'; m.sayT = 2.6;
-  toast(G.waypoint ? m.name + ' cầm lái, chở anh tới điểm đánh dấu' : m.name + ' cầm lái · chọn điểm đến trên bản đồ (' + (IN.touch ? 'chạm bản đồ nhỏ' : 'M') + '), ' + m.name + ' sẽ lái tới', 3.4);
+  toast((G.waypoint ? m.name + ' cầm lái, chở anh tới điểm đánh dấu' : m.name + ' cầm lái · chọn điểm đến trên bản đồ (' + (IN.touch ? 'chạm bản đồ nhỏ' : 'M') + '), ' + m.name + ' sẽ lái tới') + (IN.touch ? ' · TỰ LÁI để cầm lái' : ' · 2 để tự lái'), 3.4);
   sfxDoor();
 }
 // where the driver goes: the marker, else cruising (fast and through red lights while wanted)
@@ -244,6 +244,9 @@ function passDrive(v, dt) {
     return;
   }
   passPlan(v, false);
+  // the team still getting into their cars: wait for them (not while wanted); then in the tracks of the
+  // team's car leading the way (6k-ride.js)
+  if (rideChauffeur(v, dt)) { v.throttle = v.vf > 5 ? -1 : v.vf < -5 ? 0.6 : 0; v.hb = true; v.steer = 0; return; }
   aiUpdate(v, dt);
 }
 function passSwap(v) {

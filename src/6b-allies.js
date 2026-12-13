@@ -7,7 +7,7 @@
    Weapons come from the armories (KHO VŨ KHÍ) and from pickups lying around.
    ========================================================= */
 const mates = [], soldiers = [];
-const MATE_MAX = 4;
+const MATE_MAX = 5;   // (the user asked: one rides with the player, two and two in the team's cars)
 const MATE_NAMES = ['Tuấn', 'Hùng', 'Lan', 'Minh', 'Hoa', 'Dũng', 'Mai', 'Nam', 'Thảo', 'Khoa', 'Linh', 'Phong', 'Trang', 'Bảo', 'Vy', 'Sơn'];
 // personalities: which weapon they take at an armory, how far they like to stay from a target,
 // and how brave they are (cautious ones go and patch up sooner)
@@ -462,11 +462,12 @@ function allyFollow(e, dt) {
 }
 
 /* ---------- riding in the player's car ---------- */
-function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : 3; }
+// one teammate in the player's ride (the others take the team's cars: 6k-ride.js)
+function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : v.type === 'bus' ? 0 : 1; }
 function matesCar(dt) {
   const v = P.car;
   for (const m of mates) {
-    if (m.inCar && m.inCar !== v && m.inCar !== RIDE.v) {
+    if (m.inCar && m.inCar !== v && !RIDE.cars.includes(m.inCar)) {
       // the player got out (or the car is gone): everyone climbs out around it
       const c = m.inCar, s = freeSpotNear(c.x, c.y, c.d.L / 2 + 10, c.d.L / 2 + 40, false) || { x: P.x, y: P.y };
       m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.inCar = null; m.path = null; m.state = 'idle'; m.thinkT = 0;
@@ -719,7 +720,7 @@ function alliesUpdate(dt) {
   rideUpdate(dt);
   for (let k = mates.length - 1; k >= 0; k--) {
     const m = mates[k];
-    if (m.inCar) { if (m.inCar === P.car || m.inCar === RIDE.v) mateDriveBy(m, dt); continue; }
+    if (m.inCar) { if (m.inCar === P.car || RIDE.cars.includes(m.inCar)) mateDriveBy(m, dt); continue; }
     allyStep(m, dt);
   }
   for (let k = soldiers.length - 1; k >= 0; k--) {
@@ -756,7 +757,7 @@ function matesRestore(list) {
   }
 }
 function clearAllies() {
-  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs(); RIDE.v = null; RIDE.waitT = 0; RIDE.tgt = null;
+  mates.length = 0; soldiers.length = 0; ARMY.near = false; clearGangs(); RIDE.cars.length = 0; RIDE.trails.clear(); RIDE.waitT = 0; RIDE.tgt = null;
   for (const p of POSTS) { p.who = null; p.refillT = 0; }
   for (const A of ARMORIES) A.cd = 0;
 }
@@ -811,9 +812,10 @@ function drawAllyTags(c) {
     if (!inView(e.x, e.y, 20)) return;
     if (e.inCar) {
       // the team's own car: its order over it, by the first one in it
-      if (mate && e.inCar === RIDE.v && RIDE.v.ai && mates.find(m => m.inCar === RIDE.v) === e && !(e.sayT > 0)) {
-        const q = project(e.x, 24, e.y, _pp), C = RIDE_CMDS.find(c => c.k === RIDE.v.mode) || RIDE_CMDS[0];
-        if (q && q.w < 1100) tagPill('ĐÀN EM · ' + C.name, q.x, q.y - 10, C.col, false);
+      const R = e.inCar;
+      if (mate && RIDE.cars.includes(R) && R.ai && mates.find(m => m.inCar === R) === e && !(e.sayT > 0)) {
+        const q = project(e.x, 24, e.y, _pp), C = RIDE_MODES[R.mode] || RIDE_MODES.rear;
+        if (q && q.w < 1100) tagPill('ĐÀN EM · ' + C[0], q.x, q.y - 10, C[1], false);
       }
       // riding: only what they shout, over the car
       const bk = !!e.inCar.biker;

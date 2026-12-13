@@ -58,30 +58,32 @@ const { openGame, checker } = require('./lib');
     // the player rides off: one on the back, the others go for the parked car
     const had = new Set(vehicles); bike2.x += 600; bike2.vx = bike2.vy = 0; step(60 * 2);
     res.onBack = team.filter(m => m.inCar === bike2).length;
-    res.borrowed = !!RIDE.v && had.has(RIDE.v) && RIDE.v !== bike2;
-    for (let i = 0; i < 60 * 12 && !(RIDE.v && RIDE.v.ai); i++) step(1);
-    res.rideGo = !!(RIDE.v && RIDE.v.ai && RIDE.v.driver === 'ai' && mates.filter(m => m.inCar === RIDE.v).length >= 1);
+    res.borrowed = RIDE.cars.some(v => had.has(v) && v !== bike2);
+    const rv = () => RIDE.cars.find(v => v.ai) || null;
+    for (let i = 0; i < 60 * 12 && !rv(); i++) step(1);
+    res.rideGo = !!(rv() && rv().driver === 'ai' && mates.filter(m => m.inCar === rv()).length >= 1);
     // it follows the player's bike
-    const R = RIDE.v, d0 = R ? dist(R.x, R.y, bike2.x, bike2.y) : 0; step(60 * 6);
+    const R = rv(), d0 = R ? dist(R.x, R.y, bike2.x, bike2.y) : 0; step(60 * 6);
     res.follow = !!R && dist(R.x, R.y, bike2.x, bike2.y) < Math.max(d0 - 40, 140);
     res.followD = [Math.round(d0), R ? Math.round(dist(R.x, R.y, bike2.x, bike2.y)) : -1];
     // drawing everyone in and around the cars
     render(); drawOverlay();
     // the player gets off: the team's car pulls up and they get out
     exitCar(true); if (R) { const s = freeSpotNear(P.x, P.y, 60, 90, false); R.x = s.x; R.y = s.y; R.vx = R.vy = 0; }
-    for (let i = 0; i < 60 * 10 && RIDE.v; i++) step(1);
-    res.out = !RIDE.v && mates.every(m => !m.inCar);
+    for (const v of RIDE.cars) if (v !== R) { const s = freeSpotNear(P.x, P.y, 60, 110, false); v.x = s.x; v.y = s.y; v.vx = v.vy = 0; }
+    for (let i = 0; i < 60 * 12 && RIDE.cars.length; i++) step(1);
+    res.out = !RIDE.cars.length && mates.every(m => !m.inCar);
     // ---- nobody parked near: a car of their own turns up for them out of sight ----
     for (const m of mates) { m.x = P.x + 20; m.y = P.y + 20; }
     clear(600); const b3s = freeSpotNear(P.x, P.y, 0, 10, false) || { x: P.x, y: P.y };
     const bike3 = makeVehicle('moto', b3s.x, b3s.y, 0, { role: 'parked', sleep: true }); enterCar(bike3);
     bike3.x += 900; bike3.vx = bike3.vy = 0;
     const noParked = () => { for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (v !== P.car && !v.driver && !v.mateCar && dist(v.x, v.y, mates[0].x, mates[0].y) < 400) removeVehicle(k); } };
-    for (let i = 0; i < 60 * 9 && !RIDE.v; i++) { if (i % 10 === 0) noParked(); step(1); }
-    res.spawned = !!RIDE.v && RIDE.v.mateCar && mates.filter(m => m.inCar === RIDE.v).length >= 1;
+    for (let i = 0; i < 60 * 9 && !RIDE.cars.length; i++) { if (i % 10 === 0) noParked(); step(1); }
+    res.spawned = RIDE.cars.some(v => v.mateCar && mates.some(m => m.inCar === v || m.boardV === v));
     render(); drawOverlay();
     // ---- orders for the team's car: G while driving ----
-    if (P.car) exitCar(true); if (RIDE.v) rideRelease(RIDE.v); clearGangs(); clear(800);
+    if (P.car) exitCar(true); for (const v of RIDE.cars.slice()) rideRelease(v); clearGangs(); clear(800);
     for (const m of mates) { m.inCar = null; m.boardV = null; }
     // a straight open stretch: 450 clear ahead in this lane and the one beside it
     let ls = null;
@@ -95,14 +97,14 @@ const { openGame, checker } = require('./lib');
     const fx = ls.x - Math.cos(ls.a) * 90, fy = ls.y - Math.sin(ls.a) * 90;
     const team2 = makeVehicle('sedan', fx, fy, ls.a, { driver: null, role: 'matecar' });
     for (const m of mates) { m.inCar = team2; m.x = team2.x; m.y = team2.y; }
-    team2.mateCar = true; RIDE.v = team2; RIDE.cmd = 0; rideGo(team2); step(2);
+    team2.mateCar = true; team2.cvRole = 'lead'; RIDE.cars.push(team2); RIDE.cmd = 2; rideGo(team2); step(2);
     G.state = 'play'; teamAction(); res.cmd1 = rideCmdKey();
-    // ĐI TRƯỚC: the team's car goes past the player's and stays in front
+    // HỘ TỐNG (no marker): the front car: the team's car goes past the player's and stays in front
     const fwd = () => (team2.x - pcar.x) * Math.cos(pcar.a) + (team2.y - pcar.y) * Math.sin(pcar.a);
     const f0 = fwd(); for (let i = 0; i < 60 * 10 && fwd() < 20; i++) step(1);
-    res.lead = [Math.round(f0), Math.round(fwd())]; res.leadOk = f0 < 0 && fwd() > 20 && team2.mode === 'lead';
-    // TẤN CÔNG: after a foe's car, shooting at it
-    teamAction(); res.cmd2 = rideCmdKey();
+    res.lead = [Math.round(f0), Math.round(fwd()), team2.mode, team2.ai && team2.ai._lim, Math.round(team2.speed), rideCmdKey(), RIDE.cars.length]; res.leadOk = f0 < 0 && fwd() > 20 && team2.mode === 'lead';
+    // BÁM SAU, then TẤN CÔNG: after a foe's car, shooting at it
+    teamAction(); res.cmd2 = rideCmdKey(); step(30); teamAction(); res.cmd2b = rideCmdKey();
     const es = { x: pcar.x + Math.cos(pcar.a) * 330, y: pcar.y + Math.sin(pcar.a) * 330, a: pcar.a + Math.PI };
     const foe = makeVehicle('sedan', es.x, es.y, es.a, { driver: 'ai', role: 'gangpatrol' });
     foe.hunting = true; foe.keep = true; foe.ai = { kind: 'goto', T: { x: es.x, y: es.y, near: 30 }, via: [], aggr: 0.5, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
@@ -112,7 +114,7 @@ const { openGame, checker } = require('./lib');
     res.atkOk = seen && dMin < ad0 - 60 && res.atk.shots > 0 && (foe.hp < fh0 || foe.dead);
     // no foe left: back behind the player
     if (vehicles.indexOf(foe) >= 0) removeVehicle(vehicles.indexOf(foe)); step(70); res.noFoe = team2.mode === 'follow';
-    // BÁM SAU again
+    // HỘ TỐNG again
     teamAction(); res.cmd3 = rideCmdKey();
     res.gl = R3.gl ? R3.gl.getError() : 0;
     return res;
@@ -122,13 +124,13 @@ const { openGame, checker } = require('./lib');
   c.check('anh chém bằng đao từ xe máy', r.bladeOk && r.blade);
   c.check('đàn em ngồi sau xe máy, nhìn thấy được', r.onBike);
   c.check('đàn em bắn từ xe', r.mateShots >= 1, r.mateShots);
-  c.check('xe máy hết chỗ: 1 người ngồi sau, số còn lại lấy xe đỗ gần đó', r.onBack === 1 && r.borrowed, { onBack: r.onBack, borrowed: r.borrowed });
+  c.check('xe máy hết chỗ: 1 người ngồi sau, số còn lại lấy xe (có xe đỗ gần đó)', r.onBack === 1 && r.borrowed, { onBack: r.onBack, borrowed: r.borrowed });
   c.check('đàn em lên xe rồi tự lái đi', r.rideGo);
   c.check('xe đàn em chạy theo anh', r.follow, r.followD);
   c.check('anh xuống xe: xe đàn em tới, mọi người xuống', r.out);
-  c.check('không có xe đỗ gần: đàn em có xe riêng tới đón (ngoài tầm nhìn)', r.spawned);
-  c.check('G khi lái xe: đổi lệnh xe đàn em (bám sau → đi trước → tấn công → bám sau)', r.cmd1 === 'lead' && r.cmd2 === 'attack' && r.cmd3 === 'follow', [r.cmd1, r.cmd2, r.cmd3]);
-  c.check('ĐI TRƯỚC: xe đàn em vượt lên chạy trước xe anh', r.leadOk, r.lead);
+  c.check('không có xe đỗ gần: xe riêng của đàn em tới đón', r.spawned);
+  c.check('G khi lái xe: đổi lệnh xe đàn em (hộ tống → bám sau → tấn công → hộ tống)', r.cmd1 === 'escort' && r.cmd2 === 'follow' && r.cmd2b === 'attack' && r.cmd3 === 'escort', [r.cmd1, r.cmd2, r.cmd2b, r.cmd3]);
+  c.check('HỘ TỐNG: xe đi trước vượt lên chạy trước xe anh', r.leadOk, r.lead);
   c.check('TẤN CÔNG: xe đàn em lao vào chặn xe địch, đàn em bắn xe địch', r.atkOk, r.atk);
   c.check('hết địch thì xe đàn em quay về bám sau', r.noFoe);
   c.check('vẽ không lỗi WebGL', !r.gl, r.gl);
