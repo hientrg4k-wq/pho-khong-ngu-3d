@@ -280,7 +280,7 @@ function allyFight(e, dt) {
   // guns: find a clear line, keep a comfortable distance, then fire with a little spread
   // each gang its own way: Rắn Lục keeps well back with rifles, Hắc Long pushes in close
   const st = e.kind === 'gang' && e.crew && !e.crew.brawl ? e.crew.def.style : null;
-  const T = TRAITS[e.trait] || TRAITS.xathu, keep = st === 'range' ? 260 : st === 'melee' ? 110 : e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = st === 'range' ? Math.min(w.range * 0.95, 520) : Math.min(w.range * 0.8, 440);
+  const T = TRAITS[e.trait] || TRAITS.xathu, keep = st === 'range' ? 260 : st === 'melee' ? 110 : st === 'ambush' ? 190 : e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = st === 'range' ? Math.min(w.range * 0.95, 520) : Math.min(w.range * 0.8, 440);
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
   // the big war in the disputed ground: take cover, lean out to shoot, back down
@@ -288,7 +288,7 @@ function allyFight(e, dt) {
   if (e.clear) {
     e.flankT = 0; e.blockT = 0;
     if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
-    else if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
+    else if (e.z <= 0 && d < keep * (st === 'ambush' ? 0.7 : 0.45)) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else if (st && atPlayer && e.z <= 0 && gangRing(e, t, keep, dt)) { /* spreading round the player, firing on the move */ }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
@@ -313,7 +313,7 @@ function allyFight(e, dt) {
 function allyShoot(e, t, w, owner, ang, extra) {
   if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
   const ux = Math.cos(ang), uy = Math.sin(ang), lat = Math.abs(-uy * (t.vx || 0) + ux * (t.vy || 0));
-  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && e.crew.def.style === 'range' ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
+  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && ['range', 'ambush'].includes(e.crew.def.style) ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
   // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
   // the police on foot, so a gunfight lasts a while and the player can fight back
   const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';

@@ -7,7 +7,7 @@
    fight back. A gang down to fewer than BRAWL_FLEE runs for its own cars and
    motorbikes (in the gang's colours) and drives off home.
    ===================================================================== */
-const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0 };
+const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, round: 0, roster: [] };
 const BRAWL_HP = 500, BRAWL_FLEE = 10;
 const brawlN = () => (LOWEND ? 16 : 30);
 const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle', 'machete', 'sword', 'spear'];
@@ -53,9 +53,15 @@ function streetSpots(x, y, n) {
 }
 // which corner lot each gang drives to: the gang from the south takes the south lot (via the
 // southern road), the other two share the northern road (east lot, west lot)
-function brawlLots() {
-  const k = GANG_HQ.map((H, i) => i), s = k.slice().sort((a, b) => GANG_HQ[b].y - GANG_HQ[a].y)[0];
-  const north = k.filter(i => i !== s).sort((a, b) => GANG_HQ[b].x - GANG_HQ[a].x);
+function nextBrawlRoster() {
+  const excluded = BRAWL.round === 0 ? -1 : (BRAWL.round - 1) % GANG_DEFS.length;
+  BRAWL.round++;
+  return GANG_DEFS.filter((_, i) => i !== excluded).slice(0, 3);
+}
+function brawlLots(roster) {
+  const hqs = roster.map(def => GANG_HQ.find(H => H.def === def));
+  const k = hqs.map((_, i) => i), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
+  const north = k.filter(i => i !== s).sort((a, b) => hqs[b].x - hqs[a].x);
   const lot = []; lot[north[0]] = 0; lot[north[1]] = 1; lot[s] = 2;
   return lot;
 }
@@ -71,9 +77,10 @@ function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
   Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0, myCalls: 0, myT: -99, united: false, waves: 0, waveT: 0, tx: undefined, ty: undefined });
-  const N = brawlN(), lots = brawlLots();
-  GANG_DEFS.forEach((def, k) => {
-    const H = GANG_HQ[k], L = ARENA.lots[lots[k]];
+  const roster = nextBrawlRoster(), N = brawlN(), lots = brawlLots(roster);
+  BRAWL.roster = roster;
+  roster.forEach((def, k) => {
+    const H = GANG_HQ.find(H => H.def === def), L = ARENA.lots[lots[k]];
     const crew = spawnCrew(H.x, H.y, def, N);
     Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, lot: L, arrived: false, side: { x: L.x, y: L.y } });
     for (const e of crew.members) {
@@ -108,7 +115,7 @@ function startBrawl() {
     for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng lái xe tới BÃI TRANH CHẤP, mỗi băng giữ một góc · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 trong 4 băng lái xe tới BÃI TRANH CHẤP · thành phần thay đổi mỗi trận · bấm K gọi quân đội dẹp loạn', 'bad', 4);
   toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();
@@ -221,7 +228,7 @@ function brawlFoesForGang(e, out) {
   if (!BRAWL.united) for (const o of BRAWL.crews) if (o !== c) for (const g of o.members) if (g.state !== 'down' && !g.gone && !g.inCar) out.push(g);
   for (const s of soldiers) if (s.riot && s.state !== 'down') out.push(s);
   for (const r of raiders) if (r.riot && r.state !== 'down') out.push(r);
-  bkAnnoyFoe(e, out);
+  if (!BRAWL.united) bkAnnoyFoe(e, out);
 }
 // a soldier or an officer sent in: every gang member still on foot (running ones too)
 function brawlFoesForAlly(e, out) {

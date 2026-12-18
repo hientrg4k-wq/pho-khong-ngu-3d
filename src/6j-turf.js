@@ -220,7 +220,7 @@ function zoneTaken(z) {
 function turfAttackStart() {
   const mine = ZONES.filter(z => z.own === SIDE_ME); if (!mine.length) return false;
   const z = pick(mine);
-  let gi = z.home; if (gi === G.gang) gi = pick([0, 1, 2].filter(i => i !== G.gang));
+  let gi = z.home; if (gi === G.gang) gi = pick(GANG_DEFS.map((_, i) => i).filter(i => i !== G.gang));
   TURF.atk = { z, gi, t: 150, spawned: false, crews: [] };
   bigMsg(z.name.toUpperCase() + ' BỊ TẤN CÔNG', 'Băng ' + GANG_DEFS[gi].name + ' kéo quân tới chiếm lại · tới giữ khu trong 2:30', 'bad', 4);
   G.waypoint = { x: z.cx, y: z.cy }; G.gps = null;

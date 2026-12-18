@@ -1,12 +1,13 @@
 /* =====================================================================
    Băng Trẻ Trâu: a big gang that rides motorbikes only (the user asked).
-   Packs of 3–5 tuned bikes in loud colours roam the whole map in a staggered
-   column, pipes popping all the time. Gia Lâm is their home turf: more packs
-   there, and they keep to its roads; their bike lot (BIKE_LOT, on the avenue)
-   is where a pack walks to its bikes and rides out, and comes back to park. Riders wear flashy clothes (neon shirts, dyed hair), some carry a
-   pillion with a dao phóng lợn; they throw beer bottles. They harass:
-   circle the player (or ride beside the player's car) shouting and smashing
-   bottles nearby, scare people on the pavement. Hit one and the whole pack
+   Packs of 3–5 tuned bikes in loud colours cruise Gia Lâm by day and roam
+   farther at night, in a staggered column with pipes popping all the time.
+   Their bike lot (BIKE_LOT, on the avenue) is where a pack walks to its bikes
+   and rides out, and comes back to park. Riders wear flashy clothes (neon
+   shirts, dyed hair), some carry a pillion with a dao phóng lợn; they throw
+   beer bottles. At night they harass: circle the player (or ride beside the
+   player's car), shout, smash bottles nearby, and scare people on the
+   pavement. Hit one and the whole pack
    turns on the player: from the bikes at a car, off the bikes on foot.
    Police on foot or a patrol car nearby: they slow down to jeer, then floor
    it and run (a patrol car may give chase for a while).
@@ -49,11 +50,16 @@ Object.assign(SAY, {
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
 const BIKERS = { packs: [], spawnT: 10, max: 2, on: true, n: 0, chases: 0 };
 const BIKER_GAP = 30;   // metres... units between bikes in the column
+const BIKER_TURF_R = 3200;   // Gia Lâm roads around their lot
+const bikerInTurf = (x, y) => x < -SHORE && dist(x, y, BIKE_LOT.cx, BIKE_LOT.cy) < BIKER_TURF_R;
+const bikerNight = () => isNightClock();
 const bikerAI = T => ({ kind: 'goto', T, via: [], aggr: 1, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 });
 // Gia Lâm is the gang's home turf: one pack more when the camera is out there
-const bikerWant = () => ZG.on || HORDE.on || BRAWL.on ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
+const bikerWant = () => ZG.on || HORDE.on || BRAWL.on || (!bikerNight() && !bikerInTurf(cam.x, cam.y)) ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
 let LAND_NODES_BK = null;   // the mainland junctions (filled on first use)
 const landNodesBk = () => LAND_NODES_BK || (LAND_NODES_BK = nodes.filter(n => n.x < -SHORE && n.nb.length));
+let TURF_NODES_BK = null;
+const turfNodesBk = () => TURF_NODES_BK || (TURF_NODES_BK = nodes.filter(n => n.nb.length && bikerInTurf(n.x, n.y)));
 
 // a spot on a road lane (city, east side or the mainland and its towns) with room for the column behind it
 function bikerSpot(cx, cy, r0, r1, allowView, land) {
@@ -67,6 +73,7 @@ function bikerSpot(cx, cy, r0, r1, allowView, land) {
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
+    if (!bikerNight() && !bikerInTurf(x, y)) continue;
     const d = dist(x, y, cx, cy); if (d < r0 || d > r1) continue;
     if ((!allowView && inView(x, y, 90)) || anyVehicleNear(x, y, 90) || solidAt(x, y)) continue;
     if (dist(x, y, BASE.cx, BASE.cy) < 1000 || inArena(x, y, 300)) continue;
@@ -87,17 +94,36 @@ function bikerDest(p, from) {
       return;
     }
   }
-  // in Gia Lâm they mostly stay in Gia Lâm
-  const pool = L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes;
+  // by day they ride only inside their Gia Lâm turf; at night they roam farther
+  if (!bikerNight() && !bikerInTurf(L.x, L.y)) {
+    p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+    if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+    return;
+  }
+  const pool = !bikerNight() ? turfNodesBk() : (L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes);
+  if (!pool.length) {
+    if (!bikerNight()) {
+      p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+      if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+    }
+    return;
+  }
   let best = null, bs = -1e9;
   for (let k = 0; k < (from ? 50 : 30); k++) {
     const n = pool[Math.floor(Math.random() * pool.length)]; if (!n.nb.length) continue;
     const d = dist(n.x, n.y, L.x, L.y); if (d < (from ? 700 : 900) || d > 2600) continue;
+    if (!bikerNight() && !bikerInTurf(n.x, n.y)) continue;
     if (dist(n.x, n.y, BASE.cx, BASE.cy) < 1000 || inArena(n.x, n.y, 300) || (typeof NEST !== 'undefined' && dist(n.x, n.y, NEST.x, NEST.y) < 1200)) continue;
     const s = from ? dist(n.x, n.y, from.x, from.y) - d * 0.3 : Math.random();
     if (s > bs) { bs = s; best = n; }
   }
-  if (!best) return;
+  if (!best) {
+    if (!bikerNight()) {
+      p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+      if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+    }
+    return;
+  }
   p.dest.x = best.x; p.dest.y = best.y; p.dest.near = 90;
   if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
 }
@@ -228,6 +254,9 @@ function bikerThrow(e, tx, ty, miss, owner) {
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
+  const night = bikerNight();
+  if (p.night === undefined) p.night = night;
+  else if (p.night !== night) { p.night = night; if (!night) bikerDest(p); }
   bikerStunts(p, dt);
   // bikes that are gone, burning, upside down, taken or without their rider
   for (let k = p.bikes.length - 1; k >= 0; k--) {
@@ -376,9 +405,12 @@ function packUpdate(p, dt) {
   if (p.mode === 'jeer' || p.mode === 'rumble') { packRumble(p, dt); return; }
   if (!L) return;
   if (p.mode === 'fight') return;
+  if (!night && p.mode === 'harass') {
+    p.mode = 'cruise'; p.harassCD = rr(45, 90); bikerDest(p);
+  }
   // police near: jeer and pop the pipes, then floor it the other way
   p.copScan -= dt; if (p.copCD > 0) p.copCD -= dt;
-  if (p.copScan <= 0 && (p.mode === 'cruise' || p.mode === 'harass') && p.copCD <= 0) {
+  if (night && p.copScan <= 0 && (p.mode === 'cruise' || p.mode === 'harass') && p.copCD <= 0) {
     p.copScan = 0.4;
     const c = bikerCopNear(L);
     if (c) {
@@ -414,18 +446,20 @@ function packUpdate(p, dt) {
     if (p.lotBack && (dist(L.x, L.y, p.dest.x, p.dest.y) < 120 || L.ai.arrived)) { lotParkStart(p); return; }
     if (L.ai.arrived || dist(L.x, L.y, p.dest.x, p.dest.y) < 120) bikerDest(p);
     const dP = dist(L.x, L.y, P.x, P.y);
-    if (p.harassCD <= 0 && P.active && !G.over && P.downT <= 0 && dP < 320 && !friendlyCrew(crew)) {
+    if (night && p.harassCD <= 0 && P.active && !G.over && P.downT <= 0 && dP < 320 && !friendlyCrew(crew)) {
       p.mode = 'harass'; p.modeT = rr(9, 14); p.dir = Math.random() < 0.5 ? 1 : -1; p.throwT = rr(1.5, 3); p.harassT = { x: P.x, y: P.y, near: 6 };
       L.ai.T = p.harassT; L.ai.cpts = null; L.ai.pathT = 0;
       const e = riders[0]; if (e) say(e, 'bkHarass', true);
       bikerRev(p, true); G.bikerHarass = (G.bikerHarass || 0) + 1;
     }
     // another gang's crew on the pavement as they ride by: they pick a fight (rumbleStart)
-    p.rivalScan = (p.rivalScan || 0) - dt;
-    if (p.rivalScan <= 0) { p.rivalScan = 0.8; const c = bikerRivalNear(p, L); if (c) { packJeer(p, c); return; } }
+    if (night) {
+      p.rivalScan = (p.rivalScan || 0) - dt;
+      if (p.rivalScan <= 0) { p.rivalScan = 0.8; const c = bikerRivalNear(p, L); if (c) { packJeer(p, c); return; } }
+    }
     // people on the pavement as they ride by: a shout, a scare, sometimes a bottle
-    p.sayT -= dt;
-    if (p.sayT <= 0) {
+    if (night) p.sayT -= dt;
+    if (night && p.sayT <= 0) {
       p.sayT = rr(1.5, 3);
       for (const v of riding) {
         let near = null, nd = 50;
@@ -678,7 +712,7 @@ const RUMBLE = { on: true, list: [], cd: 30, raidT: 200, raid: null, n: 0, raids
 const rumbleCrew = c => !!(c && c.war && (c.def === BIKER_DEF || c.war.def === BIKER_DEF));
 const crewLive = c => c && GANG.crews.includes(c) ? gangAlive(c.members).length : 0;
 function bikerRivalNear(p, L) {
-  if (!RUMBLE.on || RUMBLE.cd > 0 || ZG.on || HORDE.on || BRAWL.on || p.lotBack) return null;
+  if (!bikerNight() || !RUMBLE.on || RUMBLE.cd > 0 || ZG.on || HORDE.on || BRAWL.on || p.lotBack) return null;
   if (dist(L.x, L.y, cam.x, cam.y) > 1100) return null;   // only where it can be seen
   for (const c of GANG.crews) {
     if (!GANG_DEFS.includes(c.def) || c.war || c.brawl || c.clash || c.bossOf || c.hq || c.atk || c.zg || c.biker || c.hate > 0) continue;
@@ -708,6 +742,10 @@ function packJeer(p, c) {
 function packRumble(p, dt) {
   const c = p.rival, r = RUMBLE.list.find(q => q.a === p.crew);
   if (p.mode === 'jeer') {
+    if (!bikerNight()) {
+      for (const v of p.bikes) if (v.riders.length) bikerOff(v, 0);
+      p.mode = 'regroup'; p.modeT = 30; return;
+    }
     p.modeT -= dt; p.throwT -= dt;
     for (const v of p.bikes) if (v.ai && v.riders.length) { v.ai.vmax = 60; if (c) { v.ai.T = { x: c.mx || c.x, y: c.my || c.y, near: 40 }; v.ai.pack = null; v.ai.arrived = false; } }
     if (p.throwT <= 0 && c) {
@@ -747,7 +785,7 @@ function rumbleUpdate(dt) {
     const r = RUMBLE.list[i], la = crewLive(r.a), lb = crewLive(r.b);
     r.t += dt;
     const beatA = la <= Math.floor(r.n0a * 0.35), beatB = lb <= Math.floor(r.n0b * 0.35);
-    const over = beatA || beatB || r.t > 150 || ZG.on || HORDE.on || BRAWL.on || r.a.war !== r.b || r.b.war !== r.a;
+    const over = beatA || beatB || r.t > 150 || (r.kind === 'street' && !bikerNight()) || ZG.on || HORDE.on || BRAWL.on || r.a.war !== r.b || r.b.war !== r.a;
     if (!over) continue;
     RUMBLE.list.splice(i, 1);
     r.a.war = null; r.b.war = null;
@@ -1079,8 +1117,8 @@ function bikerStunts(p, dt) {
     const sp = Math.abs(v.vf || 0);
     v.stuntCD = (v.stuntCD === undefined ? rr(2, 9) : v.stuntCD) - dt;
     if (calm && v.stuntCD <= 0 && !(v.whlT > 0) && !(v.weaveT > 0) && sp > 90 && Math.abs(v.steer || 0) < 0.25 && dist(v.x, v.y, cam.x, cam.y) < 800) {
-      v.stuntCD = rr(6, 15);
-      if (Math.random() < 0.55) { v.whlT = rr(1.4, 2.8); G.bkWheelies = (G.bkWheelies || 0) + 1; bikerRev(p, false); }
+      v.stuntCD = rr(3, 8);
+      if (Math.random() < 0.75) { v.whlT = rr(1.4, 2.8); G.bkWheelies = (G.bkWheelies || 0) + 1; bikerRev(p, false); }
       else { v.weaveT = rr(2.5, 4.5); v.weaveP = rr(0, TAU); G.bkWeaves = (G.bkWeaves || 0) + 1; }
       if (Math.random() < 0.6) say(v.riders[0], 'bkWheelie', true);
     }

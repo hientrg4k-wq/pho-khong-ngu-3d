@@ -7,7 +7,7 @@
    lie low from the police (up to 3 stars), leave the gang.
    ===================================================================== */
 const HQ_JOIN = 50000, HQ_HEAL = 10000, HQ_AMMO = 15000, HQ_HIRE = 20000, HQ_HIDE = 30000;
-const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B']].map(([i, j, side], k) => {
+const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B'], [4, 12, 'B']].map(([i, j, side], k) => {
   const L = regAt(i, j).loop, mx = (L.x0 + L.x1) / 2;
   return { def: GANG_DEFS[k], idx: k, x: mx, y: side === 'T' ? L.y0 : L.y1, r: 40 };
 });

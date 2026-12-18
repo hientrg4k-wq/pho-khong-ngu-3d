@@ -10,14 +10,14 @@
    ===================================================================== */
 const CAP_R = 150, CAP_TAKE = 6, CAP_PAY = 2500, CAP_DAY = 120, CAP_PRIZE = 8000, CAP_SIEGE = 90, CAP_GUARD_N = 4;
 const CAP = { on: true, pts: [], convoys: [], t: 100, payT: CAP_DAY, n: 0, taken: 0, mine: 0, lost: 0 };
-// owners: a GANG_DEFS idx (0–2), 'tt' (Trẻ Trâu, only through the player) or -1 (nobody)
+// owners: a GANG_DEFS index, 'tt' (Trẻ Trâu, only through the player) or -1 (nobody)
 const capDef = o => o === 'tt' ? BIKER_DEF : o >= 0 ? GANG_DEFS[o] || null : null;
 const capMineIdx = () => { const d = myGang(); return d ? d.idx : null; };
 const capIsMine = p => capMineIdx() !== null && p.own === capMineIdx();
 function capInit() {
   if (CAP.pts.length || !SIGHTS.length) return;
-  // to begin with: the three gangs hold some, the rest are free (the same every game)
-  const start = [0, -1, 1, 2, -1, 0, 1, -1, 2, -1];
+  // to begin with: the gangs hold some, the rest are free (the same every game)
+  const start = [0, -1, 1, 2, -1, 0, 1, -1, 2, 3];
   SIGHTS.forEach((S, i) => CAP.pts.push({ S, name: S.name, x: S.cx, y: S.cy, own: start[i % start.length], guard: null, gT: 0, atk: null, siegeT: 0, hold: 0, holdBy: null, flash: 0 }));
 }
 function capClear() { CAP.convoys.length = 0; for (const p of CAP.pts) { p.guard = null; p.atk = null; p.siegeT = 0; p.hold = 0; } }

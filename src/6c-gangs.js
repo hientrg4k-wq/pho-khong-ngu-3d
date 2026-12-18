@@ -9,9 +9,7 @@
    (allyStep, allyFight); this file decides who fights whom.
    ===================================================================== */
 const gangers = [], raiders = [];
-// each gang its own way: what they carry (weap), how they fight (style: melee = blades, rush in;
-// range = rifles, keep their distance; swarm = big crews that close in from every side), what they
-// drive (cars), their crew sizes, their boss at the HQ (boss) and their own lines (say)
+// each gang its own way: weapons, tactics, cars, crew sizes, boss and dialogue
 const GANG_DEFS = [
   { name: 'Hắc Long', shirt: '#17171c', pants: '#17171c', cap: '#b3122e', tag: '#ff4b5c', style: 'melee', hp: 100, spd: 134, sizes: [3, 5], yieldK: 0.25,
     weap: ['machete', 'machete', 'sword', 'pistol', 'shotgun'], cars: ['sedan', 'sedan', 'sport', 'moto'],
@@ -25,6 +23,10 @@ const GANG_DEFS = [
     weap: ['pistol', 'shotgun', 'smg', 'pistol', 'machete'], cars: ['moto', 'moto', 'moto', 'sport'],
     boss: { name: 'Ba Hổ', fit: 'nam_hoodie_trang', shirt: '#e0ad17', pants: '#2b2b2e', weap: 'shotgun', hp: 420 },
     say: { gangYou: ['Anh em Hổ Vàng, vây nó lại!', 'Đông hơn thì sợ gì!', 'Bao vây!'], gangWar: ['Hổ Vàng đông lắm!', 'Vây chúng nó!'], gangRun: ['Chạy thôi anh em!'] } },
+  { name: 'Bạch Ưng', shirt: '#e8edf2', pants: '#202a38', cap: '#72869a', tag: '#8fd3ff', style: 'ambush', hp: 90, spd: 138, sizes: [3, 5], yieldK: 0.35,
+    weap: ['smg', 'smg', 'shotgun', 'rifle', 'pistol'], cars: ['sedan', 'sport', 'van'],
+    boss: { name: 'Vinh Bạc', fit: 'nam_ao_khoac', shirt: '#72869a', pants: '#202a38', weap: 'smg', hp: 430 },
+    say: { gangYou: ['Bạch Ưng áp sát!', 'Tản ra, khóa đường nó!', 'Đừng để nó thoát!'], gangWar: ['Đánh nhanh, rút gọn!', 'Bạch Ưng vào trận!'], gangRun: ['Rút qua ngõ, mau!'] } },
 ];
 GANG_DEFS.forEach((d, k) => { d.idx = k; for (const key in d.say) SAY[key + '_' + k] = d.say[key]; });
 // a line in the gang's own voice when it has one, otherwise the common lines
@@ -98,7 +100,8 @@ function clearGangs() {
 // where two turfs meet: two gangs fight here whenever the player comes by (between HQs 0-1 and 1-2)
 const GANG_WARS = [];
 function gangWarsInit() {
-  for (const [i, j] of [[0, 1], [1, 2]]) {
+  for (let i = 0; i < GANG_HQ.length; i++) {
+    const j = (i + 1) % GANG_HQ.length;
     const A = GANG_HQ[i], B = GANG_HQ[j]; if (!A || !B) continue;
     // an open spot near the middle of the line between the two HQs (no randomness: same every game)
     let s = null;
@@ -201,7 +204,7 @@ function gangThink(e) {
 // own place on a ring (by slot) on the crew's side, Hổ Vàng wider so they come from every side.
 // Returns false once in place (then it just stands and fires)
 function gangRingPoint(e, t, keep) {
-  const c = e.crew, n = Math.max(1, c.members.length), wide = c.def.style === 'swarm' ? 0.8 : 0.5;
+  const c = e.crew, n = Math.max(1, c.members.length), wide = c.def.style === 'swarm' ? 0.8 : c.def.style === 'ambush' ? 1.05 : 0.5;
   // the side the crew comes from is fixed for a few seconds (from where it stood), so the ring
   // does not turn round and round as its members move
   if (c.ringT === undefined || G.t - c.ringT > 7 || G.t < c.ringT) { c.ringT = G.t; c.ringA = Math.atan2((c.my || e.y) - t.y, (c.mx || e.x) - t.x); }

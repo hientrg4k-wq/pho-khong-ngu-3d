@@ -83,31 +83,69 @@ function buildPeaks() {
 }
 
 function buildPaddies() {
+  const earth = rgb01('#827151'), water = rgb01('#92aaa0'), riceA = rgb01('#789e4e'), riceB = rgb01('#4c7a38'), ripe = rgb01('#d9c269');
   for (const f of PADDIES) {
     const c = rgb01(PADDY_COL[f.k]), v = 0.94 + (hash3(f.x0 | 0, f.y0 | 0, 9) % 13) * 0.01;
-    chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2).g.ground.flat(f.x0, f.y0, f.x1, f.y1, 0.12, [c[0] * v, c[1] * v, c[2] * v]);
+    const G = chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2).g.ground;
+    G.flat(f.x0, f.y0, f.x1, f.y1, 0.12, [c[0] * v, c[1] * v, c[2] * v]);
+    G.flat(f.x0, f.y0, f.x1, f.y0 + 1.8, 0.24, earth); G.flat(f.x0, f.y1 - 1.8, f.x1, f.y1, 0.24, earth);
+    G.flat(f.x0, f.y0 + 1.8, f.x0 + 1.8, f.y1 - 1.8, 0.24, earth); G.flat(f.x1 - 1.8, f.y0 + 1.8, f.x1, f.y1 - 1.8, 0.24, earth);
+    if (f.k === 'flood') {
+      for (let row = 0; row < 3; row++) { const y = f.y0 + 24 + row * 32; G.flat(f.x0 + 8, y, f.x1 - 8, y + 1.3, 0.17, water); }
+      continue;
+    }
+    const rows = f.k === 'vegetables' ? 7 : f.k === 'orchard' ? 4 : 6;
+    for (let row = 0; row < rows; row++) {
+      const y = f.y0 + 12 + row * (f.y1 - f.y0 - 24) / rows;
+      const band = (row + (hash3(f.x0 | 0, f.y0 | 0, row) & 1)) % 2;
+      const tint = f.k === 'ripe' ? ripe : band ? riceA : riceB;
+      G.flat(f.x0 + 8, y, f.x1 - 8, y + (f.k === 'vegetables' ? 2.4 : 1.4), 0.2, tint);
+    }
   }
 }
 
 function buildLandRoads() {
-  const asph = cc('asphalt'), line = cc('line'), dirt = rgb01('#4a4b50'), rail = rgb01('#e6e0d2'), post = rgb01('#d8d4c8'), red = rgb01('#c0392b');
+  const asph = cc('asphalt'), line = cc('line'), dirt = rgb01('#8a7961'), track = rgb01('#675943'), rail = rgb01('#e6e0d2'), post = rgb01('#d8d4c8'), red = rgb01('#c0392b');
   const SEG = 600;
   for (const r of LROADS) {
-    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = r.kind === 'hw' || r.kind === 'town' ? asph : dirt;
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = ['hw', 'town', 'ridge'].includes(r.kind) ? asph : dirt;
     for (let s = 0; s < len; s += SEG) {
-      const e = Math.min(len, s + SEG), m = (s + e) / 2, g = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g.ground;
+      const e = Math.min(len, s + SEG), m = (s + e) / 2, ch = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g, g = ch.ground;
       if (r.h) g.flat(r.x0 + s - (s ? 0 : r.w), r.y0 - r.w, r.x0 + e + (e === len ? r.w : 0), r.y0 + r.w, 0.2, col);
       else g.flat(r.x0 - r.w, r.y0 + s - (s ? 0 : r.w), r.x0 + r.w, r.y0 + e + (e === len ? r.w : 0), 0.2, col);
-      // centre dashes (and edge lines on the highways and the pass)
-      for (let d = s + 40; d + 18 <= e - 20; d += 34) {
-        if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line);
+      if (r.kind === 'dirt') {
+        for (let d = s + 10; d + 14 < e - 8; d += 38) for (const side of [-1, 1]) {
+          const o = side * r.w * 0.34;
+          if (r.h) g.flat(r.x0 + d, r.y0 + o - 1, r.x0 + d + 14, r.y0 + o + 1, 0.23, track);
+          else g.flat(r.x0 + o - 1, r.y0 + d, r.x0 + o + 1, r.y0 + d + 14, 0.23, track);
+        }
+      } else {
+        for (let d = s + 40; d + 18 <= e - 20; d += 34) {
+          if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line);
+        }
       }
-      if (r.kind !== 'road' && r.kind !== 'town') for (const side of [-1, 1]) {
+      if (r.kind === 'hw' || r.kind === 'pass' || r.kind === 'ridge') for (const side of [-1, 1]) {
         const o = side * (r.w - 4);
         if (r.h) g.flat(r.x0 + s, r.y0 + o - 1, r.x0 + e, r.y0 + o + 1, 0.24, line); else g.flat(r.x0 + o - 1, r.y0 + s, r.x0 + o + 1, r.y0 + e, 0.24, line);
       }
       // the pass: red-and-white guard posts on both sides
       if (r.kind === 'pass') for (let d = s + 20; d < e; d += 46) for (const side of [-1, 1]) chunkAt(r.x0 + d, r.y0).g.solid.box(r.x0 + d - 1.5, 0, r.y0 + side * (r.w + 6) - 1.5, r.x0 + d + 1.5, 9, r.y0 + side * (r.w + 6) + 1.5, (d / 46 | 0) % 2 ? post : red);
+      if (r.kind === 'ridge') {
+        const o = r.w + 7, beam = rgb01('#b9bdbe');
+        if (r.h) {
+          for (const side of [-1, 1]) {
+            const z = r.y0 + side * o;
+            ch.solid.box(r.x0 + s, 9, z - 1.2, r.x0 + e, 11, z + 1.2, rail);
+            for (let d = s + 8; d < e; d += 64) ch.solid.box(r.x0 + d - 1, 0, z - 2, r.x0 + d + 1, 10, z + 2, beam);
+          }
+        } else {
+          for (const side of [-1, 1]) {
+            const x = r.x0 + side * o;
+            ch.solid.box(x - 1.2, 9, r.y0 + s, x + 1.2, 11, r.y0 + e, rail);
+            for (let d = s + 8; d < e; d += 64) ch.solid.box(x - 2, 0, r.y0 + d - 1, x + 2, 10, r.y0 + d + 1, beam);
+          }
+        }
+      }
     }
   }
   // the lookout at the top of the pass
@@ -131,9 +169,11 @@ function buildLandRoads() {
   // sea bridges: decks, railings and pillars over the strait
   for (const c of SEA_ROWS) {
     const x0 = LAND.x1 - 10, x1 = -SHORE, g = chunkAt((x0 + x1) / 2, c).g;
-    g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+    g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
+    g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, asph);
+    for (let x = x0 + 20; x + 18 < x1; x += 34) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, line);
+    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
     if (c === AVE_Y) avePylons(g.solid, x0 + 10, x1, c);
   }
   // the square at the western end of the avenue: paving, a stone marker with lamps round it

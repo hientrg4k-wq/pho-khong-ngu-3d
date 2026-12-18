@@ -18,7 +18,7 @@ const { openGame, checker } = require('./lib');
     // a crew that appears inside a turf belongs to that turf's gang (outside, any gang may pass)
     res.turf = GANG.crews.some(c => gangTurf(c.x, c.y) === H1) && GANG.crews.every(c => { const T = gangTurf(c.x, c.y); return !T || T.def === c.def; });
     res.outfit = GANG.crews.every(c => c.members.every(e => e.look.shirt === c.def.shirt && e.look.pants === c.def.pants));
-    res.differ = GANG_DEFS[0].shirt !== GANG_DEFS[1].shirt && GANG_DEFS[1].shirt !== GANG_DEFS[2].shirt;
+    res.differ = new Set(GANG_DEFS.map(d => d.shirt)).size === GANG_DEFS.length;
     // patrol: the crew walks to another spot of its turf, never leaving it
     const pc = GANG.crews.find(c => c.home === H1) || GANG.crews[0], px0 = pc.x, py0 = pc.y; let moved = 0, outside = 0;
     for (let k = 0; k < 6; k++) { pc.moveT = 0; step(2); if (dist(pc.x, pc.y, px0, py0) > 50) moved++; if (dist(pc.x, pc.y, H1.x, H1.y) > TURF_R + 300) outside++; }
@@ -96,7 +96,7 @@ const { openGame, checker } = require('./lib');
   c.check('nhóm đi tuần quanh địa bàn, không đi ra ngoài', r.patrol);
   c.check('trụ sở đông người: 2 nhóm 5 người canh', r.guards.length === 2 && r.guards.every(n => n === 5), r.guards);
   c.check('va vào thành viên băng: họ đánh lại', r.bump && r.bumpSay, { bump: r.bump, say: r.bumpSay });
-  c.check('vùng giáp ranh: 2 băng đánh nhau', r.wars === 2 && r.war && r.warFight, { wars: r.wars, war: r.war, fight: r.warFight });
+  c.check('vùng giáp ranh: 4 băng có các điểm giao tranh', r.wars === 4 && r.war && r.warFight, { wars: r.wars, war: r.war, fight: r.warFight });
   c.check('người chơi có 300 máu', r.hpMax === 300);
   c.check('NPC gục rơi vũ khí đang cầm, đi qua là nhặt được', r.drop && r.drop.dropped && r.drop.picked, r.drop);
   c.check('cảnh sát chỉ còng tay khi 1 sao và tay không; cầm súng hoặc nhiều sao thì bắn hạ', r.bustFist && !r.bustGun && !r.bust3, { fist: r.bustFist, gun: r.bustGun, s3: r.bust3 });

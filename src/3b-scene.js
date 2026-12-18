@@ -206,9 +206,9 @@ function buildCity() {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
-    if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + SEA_BRIDGE_W && b > c - SEA_BRIDGE_W) segs.splice(k, 1, [a, c - SEA_BRIDGE_W], [c + SEA_BRIDGE_W, b]); }
     // (the south railing opens where the bridge to the south leaves, SBR in 1-core.js)
-    if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - RW, 5, z1, rail); gl0.land.box(SBR[0] + RW, 0, z0, x1, 5, z1, rail); continue; }
+    if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - SEA_BRIDGE_W, 5, z1, rail); gl0.land.box(SBR[0] + SEA_BRIDGE_W, 0, z0, x1, 5, z1, rail); continue; }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -271,29 +271,29 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - RW, 5, B.y1, rail); gl0.land.box(SBR[1] + RW, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
-  let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - SEA_BRIDGE_W, rail); z = c + SEA_BRIDGE_W; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
   for (const b of EBRIDGES) {
     const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
     if (c === AVE_Y) avePylons(g.solid, b.x0, b.x1, c);
-    g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
-    g.ground.flat(x0, c - RW + 6, x1, c + RW - 6, 0.16, cc('asphalt'));
+    g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
+    g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, cc('asphalt'));
     for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
   }
 }
 
 // the avenue's bridges (ĐẠI LỘ ĐÔNG TÂY) are cable-stayed: two pylons, each an H of two towers either side
 // of the deck with a crossbeam, and fans of stay cables (thin ribbons) down to the deck both ways
 function avePylons(g, x0, x1, c) {
-  const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = RW + 6;
+  const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = SEA_BRIDGE_W + 6;
   for (const px of [x0 + L * 0.3, x0 + L * 0.7]) {
     for (const s of [-1, 1]) g.box(px - 5, -16, c + s * half - 4, px + 5, top, c + s * half + 4, tower);
     for (const y of [top - 14, 46]) g.box(px - 4, y, c - half, px + 4, y + 8, c + half, tower);
     for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 5; k++) {
-      const ax = px, ay = top - 8 - k * 9, az = c + s * half, bx = px + dir * k * L * 0.05, by = 6, bz = c + s * (RW - 4);
+      const ax = px, ay = top - 8 - k * 9, az = c + s * half, bx = px + dir * k * L * 0.05, by = 6, bz = c + s * (SEA_BRIDGE_W - 4);
       g.quad([ax, ay + 0.7, az], [bx, by + 0.7, bz], [bx, by - 0.7, bz], [ax, ay - 0.7, az], [0, 0, s], cab);
       g.quad([ax, ay - 0.7, az], [bx, by - 0.7, bz], [bx, by + 0.7, bz], [ax, ay + 0.7, az], [0, 0, -s], cab);
     }

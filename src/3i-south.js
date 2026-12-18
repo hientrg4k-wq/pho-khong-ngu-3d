@@ -83,18 +83,18 @@ function buildSouth(gl0) {
     const z1 = S.y0;
     for (let z = z0 - 10; z < z1 + 10; z += SEG) {
       const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
-      g.ground.box(x - RW, -3, z, x + RW, 0.1, ze, cc('walk'), cc('walk'), true);
-      for (const s of [-1, 1]) g.solid.box(x + s * (RW - 2) - 1.5, 0.1, z, x + s * (RW - 2) + 1.5, 9, ze, rail);
-      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - RW + 12, -16, q - 6, x + RW - 12, -3, q + 6, pier);
+      g.ground.box(x - SEA_BRIDGE_W, -3, z, x + SEA_BRIDGE_W, 0.1, ze, cc('walk'), cc('walk'), true);
+      for (const s of [-1, 1]) g.solid.box(x + s * (SEA_BRIDGE_W - 2) - 1.5, 0.1, z, x + s * (SEA_BRIDGE_W - 2) + 1.5, 9, ze, rail);
+      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - SEA_BRIDGE_W + 12, -16, q - 6, x + SEA_BRIDGE_W - 12, -3, q + 6, pier);
     }
     // two pylons, an H each, with fans of white stays down to the deck both ways
-    const Lz = z1 - z0, top = 150, half = RW + 6;
+    const Lz = z1 - z0, top = 150, half = SEA_BRIDGE_W + 6;
     for (const pz of [z0 + Lz * 0.3, z0 + Lz * 0.7]) {
       const g = chunkAt(x, pz).g.solid;
       for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
       for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);
       for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
-        const ax = x + s * half, ay = top - 8 - k * 9, bz = pz + dir * k * Lz * 0.045, bx = x + s * (RW - 4);
+        const ax = x + s * half, ay = top - 8 - k * 9, bz = pz + dir * k * Lz * 0.045, bx = x + s * (SEA_BRIDGE_W - 4);
         g.quad([ax, ay + 0.7, pz], [bx, 6.7, bz], [bx, 5.3, bz], [ax, ay - 0.7, pz], [s, 0, 0], cab);
         g.quad([ax, ay - 0.7, pz], [bx, 5.3, bz], [bx, 6.7, bz], [ax, ay + 0.7, pz], [-s, 0, 0], cab);
       }
@@ -103,8 +103,8 @@ function buildSouth(gl0) {
     }
   }
   // the city's and the east district's promenade: the road runs on to the bridge
-  chunkAt(SBR[0], SPAN + 100).g.ground.flat(SBR[0] - RW, SPAN + RW, SBR[0] + RW, SPAN + SHORE + 1, 0.2, asph);
-  chunkAt(SBR[1], EAST.y1 + 100).g.ground.flat(SBR[1] - RW, EAST.y1 + RW, SBR[1] + RW, EAST.y1 + SHORE + 1, 0.2, asph);
+  chunkAt(SBR[0], SPAN + 100).g.ground.flat(SBR[0] - RW, SPAN + SEA_BRIDGE_W, SBR[0] + RW, SPAN + SHORE + 1, 0.2, asph);
+  chunkAt(SBR[1], EAST.y1 + 100).g.ground.flat(SBR[1] - RW, EAST.y1 + SEA_BRIDGE_W, SBR[1] + RW, EAST.y1 + SHORE + 1, 0.2, asph);
 
   // palms on the beaches, umbrellas
   for (const u of UMBRELLAS) {

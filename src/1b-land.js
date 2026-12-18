@@ -19,15 +19,21 @@ const LX_NS = -3600, LX_VIL = -2100, LX_E = -1300, LY_N = -500, LY_S = 6200, LY_
 // (the user asked for wider roads and more of them in Gia Lâm: LX_TQ and LY_MID are new, the country roads
 // were 32 wide dirt and are now 40 and surfaced)
 const LX_TQ = -2367, LY_MID = 400, AVE_X0 = -6150;
-for (const c of CAUSE) lroad(-RW, c, LX_NS, c, RW, 'hw');           // sea bridges, straight on across the plain
-lroad(-RW, AVE_Y, AVE_X0, AVE_Y, RW, 'hw');                         // ĐẠI LỘ ĐÔNG TÂY: over Sông Hồng, across Gia Lâm, through the range
-lroad(LX_NS, LY_N, LX_NS, LY_S, RW, 'hw');                          // north-south highway at the foot of the range
+for (const c of CAUSE) lroad(-RW, c, LX_NS, c, SEA_BRIDGE_W, 'hw'); // wide sea bridges and mainland approach
+lroad(-RW, AVE_Y, AVE_X0, AVE_Y, SEA_BRIDGE_W, 'hw');                // ĐẠI LỘ ĐÔNG TÂY: across Gia Lâm and through the range
+lroad(LX_NS, LY_N, LX_NS, LY_S, SEA_BRIDGE_W, 'hw');                 // wide north-south highway at the foot of the range
 lroad(LX_NS, LY_N, LX_E, LY_N, 40, 'town');
 lroad(LX_E, LY_N, LX_E, AVE_Y, 40, 'town');
 lroad(LX_TQ, LY_N, LX_TQ, CAUSE[0], 40, 'town');                    // north on from Trâu Quỳ's road to the hills road
 lroad(LX_NS, LY_MID, LX_E, LY_MID, 40, 'town');                     // across the northern fields
+lroad(LX_NS, 1000, -2900, 1000, 18, 'dirt');                        // narrow farm lanes between the rice fields
+lroad(-2900, 1000, -2900, 1260, 18, 'dirt');
+lroad(-2900, 1260, -2640, 1260, 18, 'dirt');
 // (the made-up village road at LX_VIL and the southern loop are gone: Trâu Quỳ and Bát Tràng stand there now)
 lroad(LX_NS, LY_PASS, -5880, LY_PASS, 36, 'pass');                  // the mountain pass
+// a switchback climb from the pass road to the north-west ridge lookout
+const RIDGE_ROUTE = [[LX_NS, LY_PASS], [-4140, LY_PASS], [-4140, 2920], [-4640, 2920], [-4640, 2480], [-5140, 2480], [-5140, 2040], [-5640, 2040], [-5640, 1600], [-6040, 1600]];
+for (let i = 1; i < RIDGE_ROUTE.length; i++) lroad(...RIDGE_ROUTE[i - 1], ...RIDGE_ROUTE[i], 26, 'ridge');
 
 /* ---------- TRÂU QUỲ and BÁT TRÀNG: the real towns (the user asked for them) ----------
    Streets and buildings from OpenStreetMap (1a-towns.js, made by tools/make-towns.py), mirrored east-west
@@ -99,6 +105,16 @@ function roadDist(x, y) {
   for (const L of [LOOKOUT, AVE_END, BIKE_LOT]) { const dx = Math.max(L.x0 - x, 0, x - L.x1), dy = Math.max(L.y0 - y, 0, y - L.y1); d = Math.min(d, Math.hypot(dx, dy)); }
   if (townIn(x, y, 260)) for (const sg of townSegs(x, y, 220)) d = Math.min(d, distToSeg(x, y, sg.ax, sg.ay, sg.bx, sg.by) - sg.w);
   return d;
+}
+function landRoadKind(x, y) {
+  let best = 1e9, kind = null;
+  for (const r of LROADS) {
+    const dx = r.h ? Math.max(r.x0 - x, 0, x - r.x1) : Math.abs(x - r.x0);
+    const dy = r.h ? Math.abs(y - r.y0) : Math.max(r.y0 - y, 0, y - r.y1);
+    const d = Math.hypot(dx, dy);
+    if (d <= r.w && (d < best || (d === best && kind === 'dirt' && r.kind !== 'dirt'))) { best = d; kind = r.kind; }
+  }
+  return kind;
 }
 
 /* ---------- NÚI XÁC SỐNG: the zombie nest ----------
@@ -413,8 +429,8 @@ const PAVILION = { x: -5990, y: LY_PASS, s: 34 };
 for (const sx of [-1, 1]) for (const sy of [-1, 1]) addCirc(PAVILION.x + sx * PAVILION.s, PAVILION.y + sy * PAVILION.s, 3, 'post');
 
 /* ---------- rice fields ---------- */
-// kinds: green rice, young rice, ripe (golden), flooded (just planted)
-const PADDY_COL = { green: '#5f9a3c', young: '#86b54e', ripe: '#c9ad4a', flood: '#6f9790' };
+// crop and soil types: flooded, young/green/ripe rice, vegetable plots, and small orchards
+const PADDY_COL = { green: '#5f9a3c', young: '#86b54e', ripe: '#c9ad4a', flood: '#6f9790', vegetables: '#668d43', orchard: '#527b45' };
 const PADDIES = [];
 for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
   for (let x = -3520; x < LAND.x1 - 40; x += 176) {
@@ -423,7 +439,8 @@ for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
     if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110) || arenaGround(x + 4, y + 4, x + 172, y + 124, 20) || townIn(cx, cy, 100)) continue;
-    const n = vnoise(cx / 900, cy / 900, 77), k = n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
+    const n = vnoise(cx / 760, cy / 760, 77), type = (hash3(cx | 0, cy | 0, 31) % 1000) / 1000;
+    const k = type < 0.16 ? 'vegetables' : type < 0.28 ? 'orchard' : type < 0.4 ? 'ripe' : n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
     PADDIES.push({ x0: x + 4, y0: y + 4, x1: x + 172, y1: y + 124, k });
   }
 }
@@ -435,6 +452,10 @@ function landTree(x, y, r) {
   const t = { x, y, r, z: lr(46, 70), blobs };
   t.s = CAMH / (CAMH - t.z);
   trees.push(t); addCirc(x, y, 5, 'tree');
+}
+for (const f of PADDIES) if (f.k === 'orchard') for (const [dx, dy] of [[42, 34], [126, 34], [42, 88], [126, 88]]) {
+  const x = f.x0 + dx, y = f.y0 + dy;
+  if (!solidAt(x, y) && !circAt(x, y, 10)) landTree(x, y, 12);
 }
 for (const b of LHOUSES) for (let k = 0; k < 2; k++) {
   const a = lr(0, TAU), x = (b.x0 + b.x1) / 2 + Math.cos(a) * lr(60, 90), y = (b.y0 + b.y1) / 2 + Math.sin(a) * lr(55, 80);
@@ -544,7 +565,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
 const GL_RIVER_LABEL = (() => { let best = { x: -2100, y: 600, h: 0 }; for (let y = GLAM.y0; y < GLAM.y1; y += 40) for (let x = -2600; x < -1600; x += 40) { const h = terrainAt(x, y); if (h < best.h) best = { x, y, h }; } return best; })();
 const LAND_LABELS = [
   { x: -1150, y: 2650, t: 'GIA LÂM' }, { x: GL_RIVER_LABEL.x, y: GL_RIVER_LABEL.y, t: 'SÔNG ĐUỐNG', water: true }, { x: -400, y: 3050, t: 'SÔNG HỒNG', water: true }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: -2600, y: 1150, t: 'LÀNG QUÊ' },
+  { x: -2600, y: 1150, t: 'LÀNG QUÊ' }, { x: -5200, y: 2250, t: 'ĐƯỜNG ĐÈO LÊN ĐỈNH' },
   { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU SÔNG HỒNG', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU SÔNG HỒNG', water: true },
   { x: -400, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ', water: true }, { x: -2900, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: -5000, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true },
   { x: (AVE_END.x0 + AVE_END.x1) / 2, y: AVE_END.y0 - 50, t: 'ĐẦU ĐẠI LỘ' }, { x: BIKE_LOT.cx, y: BIKE_LOT.y1 + 40, t: 'BÃI XE TRẺ TRÂU' },
@@ -573,6 +594,12 @@ const LNODES = [], LEDGES = [];
   const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S);
   const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), H: add(LX_NS, c) }));
   const HP = add(LX_NS, LY_PASS);
+  let ridgeFrom = HP;
+  for (const [x, y] of RIDGE_ROUTE.slice(1)) {
+    const ridgeTo = add(x, y); link(ridgeFrom, ridgeTo);
+    const e = edges[edges.length - 1]; e.ridge = true; e.noTraffic = true;
+    ridgeFrom = ridgeTo;
+  }
   // the dirt roads to the disputed ground (ARENA) branch off the bridge roads at J; no ordinary traffic goes down them
   const J = [add(ARENA.roadN.x, CAUSE[0]), add(ARENA.roadS.x, CAUSE[1])];
   link(row[0].city, J[0], true); link(J[0], row[0].E, true); link(row[1].city, row[1].E, true);

@@ -1145,16 +1145,25 @@ document.addEventListener('visibilitychange', () => {
 setSound(AU.on);
 
 /* ---------------- loop ---------------- */
-let lastT = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
+let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
 // frame-rate mode; best = the shortest frame time seen (the screen's refresh), cap = a resolution
 // that was too slow, not tried again for a while (so it does not see-saw)
 const FPSM = { pick: 'bal', best: 1 / 60, fps: 0, cap: 9, capT: 0, n: 0, acc: 0 };
 try { if (localStorage.getItem('pkn-fps') === 'max') FPSM.pick = 'max'; } catch (e) { /* storage unavailable */ }
+function frameDue(now, running) {
+  if (!running || FPSM.pick !== 'bal') { nextFrameAt = 0; return true; }
+  if (nextFrameAt && now + 0.5 < nextFrameAt) return false;
+  if (!nextFrameAt) nextFrameAt = now;
+  nextFrameAt += 1000 / 60;
+  if (nextFrameAt <= now) nextFrameAt = now + 1000 / 60;
+  return true;
+}
 function loop(now) {
   requestAnimationFrame(loop);
+  const running = G.state === 'play' || G.state === 'title';
+  if (!frameDue(now, running)) return;
   let rdt = lastT ? (now - lastT) / 1000 : 0.016; lastT = now;
   if (!(rdt > 0)) rdt = 0.016; rdt = Math.min(rdt, 0.1);
-  const running = G.state === 'play' || G.state === 'title';
   if (running) {
     frozenFrames = 0;
     update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() : 1), rdt);

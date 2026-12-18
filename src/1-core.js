@@ -29,7 +29,7 @@ function hash3(a, b, c) { let h = (a ^ Math.imul(b + 1, 374761393) ^ Math.imul(c
 function distToSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy || 1; const t = clamp(((px - ax) * sx + (py - ay) * sy) / l2, 0, 1); return dist(px, py, ax + sx * t, ay + sy * t); }
 
 /* ---------------- world layout ---------------- */
-const CELL = 440, RW = 46, LANE = 23, SW = 20, N = 14, NL = N - 1;
+const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, NL = N - 1;
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
@@ -460,7 +460,7 @@ for (const r of regions) {
   const B = 4000;
   // west: the strait between the city and the mainland, open only where the sea bridges cross
   let y = -SHORE - B;
-  for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
   // around the mainland
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
@@ -468,14 +468,14 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
-  for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
   addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
   // the southern sea, open where the two bridges to the south cross it (SBR)
-  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - RW, SOUTH.y0, false); addSolid(SBR[1] + RW, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
+  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[1] + SEA_BRIDGE_W, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
   addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
   addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
-  addSolid(-SHORE, SPAN + SHORE, SBR[0] - RW, SOUTH.y0, false); addSolid(SBR[0] + RW, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
+  addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
   // and round the south
   addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
   addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
@@ -797,7 +797,10 @@ function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 // what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
 const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
 function surfaceAt(x, y) {
-  if (x < LAND.x1) return roadDist(x, y) < 0 ? SURF.road : SURF.dirt;
+  if (x < LAND.x1) {
+    if (roadDist(x, y) >= 0) return SURF.dirt;
+    return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
+  }
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);

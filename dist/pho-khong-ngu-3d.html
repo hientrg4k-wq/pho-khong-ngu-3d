@@ -507,7 +507,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
     <div class="ipanel" data-panel="story">
       <h2>Phố Không Ngủ</h2>
       <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu Sông Hồng, là Gia Lâm: đồng bằng, làng quê, ruộng lúa, Sông Đuống với đê và bãi bồi, thị trấn Trâu Quỳ và làng gốm Bát Tràng dựng theo bản đồ thật (dữ liệu © OpenStreetMap contributors). Xa nữa, ở rìa ngoại thành, là căn cứ quân đội và dãy núi có Núi Xác Sống.</p>
-      <p>Anh là người mới tới phố, trong túi chỉ có 200.000₫. Ba băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
+      <p>Anh là người mới tới phố, trong túi chỉ có 200.000₫. Bốn băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
       <p>Kiếm tiền, sắm xe, độ xe, vào băng, gây dựng thế lực, hay chỉ chạy xe dạo phố ngắm đèn. Mọi lựa chọn là của anh.</p>
     </div>
     <div class="ipanel" data-panel="npc" hidden>
@@ -519,6 +519,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
         <li><b class="g0">Băng Hắc Long</b>Áo đen, mũ đỏ. Đại ca Long Sẹo. Thích đao kiếm, xông vào đánh giáp lá cà, ít khi đầu hàng.</li>
         <li><b class="g1">Băng Rắn Lục</b>Áo xanh lá, mũ đen. Đại ca Tư Rắn. Dùng súng trường, đứng xa bắn chính xác, đi siêu xe.</li>
         <li><b class="g2">Băng Hổ Vàng</b>Áo vàng, mũ xám. Đại ca Ba Hổ. Nhóm đông 5–6 người, đi xe máy, thích bao vây.</li>
+        <li><b style="color:#8fd3ff">Băng Bạch Ưng</b>Áo trắng, quần xanh đậm. Đại ca Vinh Bạc. Đánh phục kích tầm trung, di chuyển nhanh và phối hợp bao vây.</li>
         <li><b>Cảnh sát</b>Tuần tra và đột kích băng đảng. Truy nã càng nhiều sao càng dữ; có vũ khí trong tay là họ bắn chứ không còng.</li>
         <li><b>Lính căn cứ</b>Canh căn cứ quân đội ở đất liền, kéo tới tiếp viện mỗi đợt Đêm Zombie.</li>
         <li><b>Đồng đội</b>Người đi đường anh rủ theo bằng phím G (tối đa 4). Tự lấy vũ khí, đánh cùng anh, hồi máu cho nhau.</li>
@@ -614,7 +615,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
     </div>
     <div class="evrow" id="evBrawl">
       <h3>ĐẠI CHIẾN BĂNG ĐẢNG</h3>
-      <p>Ba băng lái xe tới bãi tranh chấp đánh nhau. Băng nào mất người sẽ gọi tiếp viện đông lái xe tới; anh đã vào băng thì tự gọi tiếp viện cho băng mình được. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
+      <p>Ba trong bốn băng luân phiên lái xe tới bãi tranh chấp đánh nhau. Băng nào mất người sẽ gọi tiếp viện đông lái xe tới; anh đã vào băng thì tự gọi tiếp viện cho băng mình được. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
       <p class="evst" id="evBrawlSt"></p>
       <button class="btn" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
       <button class="btn ghost" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
@@ -707,7 +708,7 @@ function hash3(a, b, c) { let h = (a ^ Math.imul(b + 1, 374761393) ^ Math.imul(c
 function distToSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy || 1; const t = clamp(((px - ax) * sx + (py - ay) * sy) / l2, 0, 1); return dist(px, py, ax + sx * t, ay + sy * t); }
 
 /* ---------------- world layout ---------------- */
-const CELL = 440, RW = 46, LANE = 23, SW = 20, N = 14, NL = N - 1;
+const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, NL = N - 1;
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
@@ -1138,7 +1139,7 @@ for (const r of regions) {
   const B = 4000;
   // west: the strait between the city and the mainland, open only where the sea bridges cross
   let y = -SHORE - B;
-  for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
   // around the mainland
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
@@ -1146,14 +1147,14 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
-  for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - RW, false); y = c + RW; }
+  for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
   addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
   // the southern sea, open where the two bridges to the south cross it (SBR)
-  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - RW, SOUTH.y0, false); addSolid(SBR[1] + RW, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
+  addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[1] + SEA_BRIDGE_W, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
   addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
   addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
-  addSolid(-SHORE, SPAN + SHORE, SBR[0] - RW, SOUTH.y0, false); addSolid(SBR[0] + RW, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
+  addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
   // and round the south
   addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
   addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
@@ -1475,7 +1476,10 @@ function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 // what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
 const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
 function surfaceAt(x, y) {
-  if (x < LAND.x1) return roadDist(x, y) < 0 ? SURF.road : SURF.dirt;
+  if (x < LAND.x1) {
+    if (roadDist(x, y) >= 0) return SURF.dirt;
+    return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
+  }
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
@@ -2186,15 +2190,21 @@ const LX_NS = -3600, LX_VIL = -2100, LX_E = -1300, LY_N = -500, LY_S = 6200, LY_
 // (the user asked for wider roads and more of them in Gia Lâm: LX_TQ and LY_MID are new, the country roads
 // were 32 wide dirt and are now 40 and surfaced)
 const LX_TQ = -2367, LY_MID = 400, AVE_X0 = -6150;
-for (const c of CAUSE) lroad(-RW, c, LX_NS, c, RW, 'hw');           // sea bridges, straight on across the plain
-lroad(-RW, AVE_Y, AVE_X0, AVE_Y, RW, 'hw');                         // ĐẠI LỘ ĐÔNG TÂY: over Sông Hồng, across Gia Lâm, through the range
-lroad(LX_NS, LY_N, LX_NS, LY_S, RW, 'hw');                          // north-south highway at the foot of the range
+for (const c of CAUSE) lroad(-RW, c, LX_NS, c, SEA_BRIDGE_W, 'hw'); // wide sea bridges and mainland approach
+lroad(-RW, AVE_Y, AVE_X0, AVE_Y, SEA_BRIDGE_W, 'hw');                // ĐẠI LỘ ĐÔNG TÂY: across Gia Lâm and through the range
+lroad(LX_NS, LY_N, LX_NS, LY_S, SEA_BRIDGE_W, 'hw');                 // wide north-south highway at the foot of the range
 lroad(LX_NS, LY_N, LX_E, LY_N, 40, 'town');
 lroad(LX_E, LY_N, LX_E, AVE_Y, 40, 'town');
 lroad(LX_TQ, LY_N, LX_TQ, CAUSE[0], 40, 'town');                    // north on from Trâu Quỳ's road to the hills road
 lroad(LX_NS, LY_MID, LX_E, LY_MID, 40, 'town');                     // across the northern fields
+lroad(LX_NS, 1000, -2900, 1000, 18, 'dirt');                        // narrow farm lanes between the rice fields
+lroad(-2900, 1000, -2900, 1260, 18, 'dirt');
+lroad(-2900, 1260, -2640, 1260, 18, 'dirt');
 // (the made-up village road at LX_VIL and the southern loop are gone: Trâu Quỳ and Bát Tràng stand there now)
 lroad(LX_NS, LY_PASS, -5880, LY_PASS, 36, 'pass');                  // the mountain pass
+// a switchback climb from the pass road to the north-west ridge lookout
+const RIDGE_ROUTE = [[LX_NS, LY_PASS], [-4140, LY_PASS], [-4140, 2920], [-4640, 2920], [-4640, 2480], [-5140, 2480], [-5140, 2040], [-5640, 2040], [-5640, 1600], [-6040, 1600]];
+for (let i = 1; i < RIDGE_ROUTE.length; i++) lroad(...RIDGE_ROUTE[i - 1], ...RIDGE_ROUTE[i], 26, 'ridge');
 
 /* ---------- TRÂU QUỲ and BÁT TRÀNG: the real towns (the user asked for them) ----------
    Streets and buildings from OpenStreetMap (1a-towns.js, made by tools/make-towns.py), mirrored east-west
@@ -2266,6 +2276,16 @@ function roadDist(x, y) {
   for (const L of [LOOKOUT, AVE_END, BIKE_LOT]) { const dx = Math.max(L.x0 - x, 0, x - L.x1), dy = Math.max(L.y0 - y, 0, y - L.y1); d = Math.min(d, Math.hypot(dx, dy)); }
   if (townIn(x, y, 260)) for (const sg of townSegs(x, y, 220)) d = Math.min(d, distToSeg(x, y, sg.ax, sg.ay, sg.bx, sg.by) - sg.w);
   return d;
+}
+function landRoadKind(x, y) {
+  let best = 1e9, kind = null;
+  for (const r of LROADS) {
+    const dx = r.h ? Math.max(r.x0 - x, 0, x - r.x1) : Math.abs(x - r.x0);
+    const dy = r.h ? Math.abs(y - r.y0) : Math.max(r.y0 - y, 0, y - r.y1);
+    const d = Math.hypot(dx, dy);
+    if (d <= r.w && (d < best || (d === best && kind === 'dirt' && r.kind !== 'dirt'))) { best = d; kind = r.kind; }
+  }
+  return kind;
 }
 
 /* ---------- NÚI XÁC SỐNG: the zombie nest ----------
@@ -2580,8 +2600,8 @@ const PAVILION = { x: -5990, y: LY_PASS, s: 34 };
 for (const sx of [-1, 1]) for (const sy of [-1, 1]) addCirc(PAVILION.x + sx * PAVILION.s, PAVILION.y + sy * PAVILION.s, 3, 'post');
 
 /* ---------- rice fields ---------- */
-// kinds: green rice, young rice, ripe (golden), flooded (just planted)
-const PADDY_COL = { green: '#5f9a3c', young: '#86b54e', ripe: '#c9ad4a', flood: '#6f9790' };
+// crop and soil types: flooded, young/green/ripe rice, vegetable plots, and small orchards
+const PADDY_COL = { green: '#5f9a3c', young: '#86b54e', ripe: '#c9ad4a', flood: '#6f9790', vegetables: '#668d43', orchard: '#527b45' };
 const PADDIES = [];
 for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
   for (let x = -3520; x < LAND.x1 - 40; x += 176) {
@@ -2590,7 +2610,8 @@ for (let y = LAND.y0 + 400; y < LAND.y1 - 400; y += 128) {
     if (PEAKS.some(p => dist(cx, cy, p.x, p.y) < p.r + 110)) continue;
     if (LHOUSES.some(o => cx > o.x0 - 120 && cx < o.x1 + 120 && cy > o.y0 - 100 && cy < o.y1 + 100)) continue;
     if (inBase(cx, cy, 110) || inPHQ(cx, cy, 110) || arenaGround(x + 4, y + 4, x + 172, y + 124, 20) || townIn(cx, cy, 100)) continue;
-    const n = vnoise(cx / 900, cy / 900, 77), k = n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
+    const n = vnoise(cx / 760, cy / 760, 77), type = (hash3(cx | 0, cy | 0, 31) % 1000) / 1000;
+    const k = type < 0.16 ? 'vegetables' : type < 0.28 ? 'orchard' : type < 0.4 ? 'ripe' : n < 0.3 ? 'flood' : n < 0.5 ? 'young' : n < 0.72 ? 'green' : 'ripe';
     PADDIES.push({ x0: x + 4, y0: y + 4, x1: x + 172, y1: y + 124, k });
   }
 }
@@ -2602,6 +2623,10 @@ function landTree(x, y, r) {
   const t = { x, y, r, z: lr(46, 70), blobs };
   t.s = CAMH / (CAMH - t.z);
   trees.push(t); addCirc(x, y, 5, 'tree');
+}
+for (const f of PADDIES) if (f.k === 'orchard') for (const [dx, dy] of [[42, 34], [126, 34], [42, 88], [126, 88]]) {
+  const x = f.x0 + dx, y = f.y0 + dy;
+  if (!solidAt(x, y) && !circAt(x, y, 10)) landTree(x, y, 12);
 }
 for (const b of LHOUSES) for (let k = 0; k < 2; k++) {
   const a = lr(0, TAU), x = (b.x0 + b.x1) / 2 + Math.cos(a) * lr(60, 90), y = (b.y0 + b.y1) / 2 + Math.sin(a) * lr(55, 80);
@@ -2711,7 +2736,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
 const GL_RIVER_LABEL = (() => { let best = { x: -2100, y: 600, h: 0 }; for (let y = GLAM.y0; y < GLAM.y1; y += 40) for (let x = -2600; x < -1600; x += 40) { const h = terrainAt(x, y); if (h < best.h) best = { x, y, h }; } return best; })();
 const LAND_LABELS = [
   { x: -1150, y: 2650, t: 'GIA LÂM' }, { x: GL_RIVER_LABEL.x, y: GL_RIVER_LABEL.y, t: 'SÔNG ĐUỐNG', water: true }, { x: -400, y: 3050, t: 'SÔNG HỒNG', water: true }, { x: -5000, y: 1500, t: 'DÃY NÚI' }, { x: -5000, y: LY_PASS - 260, t: 'ĐÈO MÂY' },
-  { x: -2600, y: 1150, t: 'LÀNG QUÊ' },
+  { x: -2600, y: 1150, t: 'LÀNG QUÊ' }, { x: -5200, y: 2250, t: 'ĐƯỜNG ĐÈO LÊN ĐỈNH' },
   { x: BASE.cx, y: BASE.y0 - 70, t: 'CĂN CỨ QUÂN ĐỘI' }, { x: NEST.x, y: NEST.y - NEST.r - 60, t: 'NÚI XÁC SỐNG', zom: true }, { x: PHQ.cx, y: PHQ.y0 - 60, t: 'TRỤ SỞ CÔNG AN' }, { x: ARENA.cx, y: ARENA.y0 - 70, t: 'BÃI TRANH CHẤP' }, { x: -2300, y: -1050, t: 'ĐỒI BẮC' }, { x: -2300, y: 6900, t: 'ĐỒI NAM' }, { x: -400, y: CAUSE[0] - 110, t: 'CẦU SÔNG HỒNG', water: true }, { x: -400, y: CAUSE[1] + 110, t: 'CẦU SÔNG HỒNG', water: true },
   { x: -400, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ', water: true }, { x: -2900, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: -5000, y: AVE_Y - 70, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true },
   { x: (AVE_END.x0 + AVE_END.x1) / 2, y: AVE_END.y0 - 50, t: 'ĐẦU ĐẠI LỘ' }, { x: BIKE_LOT.cx, y: BIKE_LOT.y1 + 40, t: 'BÃI XE TRẺ TRÂU' },
@@ -2740,6 +2765,12 @@ const LNODES = [], LEDGES = [];
   const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S);
   const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), H: add(LX_NS, c) }));
   const HP = add(LX_NS, LY_PASS);
+  let ridgeFrom = HP;
+  for (const [x, y] of RIDGE_ROUTE.slice(1)) {
+    const ridgeTo = add(x, y); link(ridgeFrom, ridgeTo);
+    const e = edges[edges.length - 1]; e.ridge = true; e.noTraffic = true;
+    ridgeFrom = ridgeTo;
+  }
   // the dirt roads to the disputed ground (ARENA) branch off the bridge roads at J; no ordinary traffic goes down them
   const J = [add(ARENA.roadN.x, CAUSE[0]), add(ARENA.roadS.x, CAUSE[1])];
   link(row[0].city, J[0], true); link(J[0], row[0].E, true); link(row[1].city, row[1].E, true);
@@ -6085,9 +6116,9 @@ function buildCity() {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
-    if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + RW && b > c - RW) segs.splice(k, 1, [a, c - RW], [c + RW, b]); }
+    if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + SEA_BRIDGE_W && b > c - SEA_BRIDGE_W) segs.splice(k, 1, [a, c - SEA_BRIDGE_W], [c + SEA_BRIDGE_W, b]); }
     // (the south railing opens where the bridge to the south leaves, SBR in 1-core.js)
-    if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - RW, 5, z1, rail); gl0.land.box(SBR[0] + RW, 0, z0, x1, 5, z1, rail); continue; }
+    if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - SEA_BRIDGE_W, 5, z1, rail); gl0.land.box(SBR[0] + SEA_BRIDGE_W, 0, z0, x1, 5, z1, rail); continue; }
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -6150,29 +6181,29 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - RW, 5, B.y1, rail); gl0.land.box(SBR[1] + RW, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
-  let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - RW, rail); z = c + RW; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - SEA_BRIDGE_W, rail); z = c + SEA_BRIDGE_W; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
   for (const b of EBRIDGES) {
     const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
     if (c === AVE_Y) avePylons(g.solid, b.x0, b.x1, c);
-    g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
-    g.ground.flat(x0, c - RW + 6, x1, c + RW - 6, 0.16, cc('asphalt'));
+    g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
+    g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, cc('asphalt'));
     for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
   }
 }
 
 // the avenue's bridges (ĐẠI LỘ ĐÔNG TÂY) are cable-stayed: two pylons, each an H of two towers either side
 // of the deck with a crossbeam, and fans of stay cables (thin ribbons) down to the deck both ways
 function avePylons(g, x0, x1, c) {
-  const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = RW + 6;
+  const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = SEA_BRIDGE_W + 6;
   for (const px of [x0 + L * 0.3, x0 + L * 0.7]) {
     for (const s of [-1, 1]) g.box(px - 5, -16, c + s * half - 4, px + 5, top, c + s * half + 4, tower);
     for (const y of [top - 14, 46]) g.box(px - 4, y, c - half, px + 4, y + 8, c + half, tower);
     for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 5; k++) {
-      const ax = px, ay = top - 8 - k * 9, az = c + s * half, bx = px + dir * k * L * 0.05, by = 6, bz = c + s * (RW - 4);
+      const ax = px, ay = top - 8 - k * 9, az = c + s * half, bx = px + dir * k * L * 0.05, by = 6, bz = c + s * (SEA_BRIDGE_W - 4);
       g.quad([ax, ay + 0.7, az], [bx, by + 0.7, bz], [bx, by - 0.7, bz], [ax, ay - 0.7, az], [0, 0, s], cab);
       g.quad([ax, ay - 0.7, az], [bx, by - 0.7, bz], [bx, by + 0.7, bz], [ax, ay + 0.7, az], [0, 0, -s], cab);
     }
@@ -6669,31 +6700,69 @@ function buildPeaks() {
 }
 
 function buildPaddies() {
+  const earth = rgb01('#827151'), water = rgb01('#92aaa0'), riceA = rgb01('#789e4e'), riceB = rgb01('#4c7a38'), ripe = rgb01('#d9c269');
   for (const f of PADDIES) {
     const c = rgb01(PADDY_COL[f.k]), v = 0.94 + (hash3(f.x0 | 0, f.y0 | 0, 9) % 13) * 0.01;
-    chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2).g.ground.flat(f.x0, f.y0, f.x1, f.y1, 0.12, [c[0] * v, c[1] * v, c[2] * v]);
+    const G = chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2).g.ground;
+    G.flat(f.x0, f.y0, f.x1, f.y1, 0.12, [c[0] * v, c[1] * v, c[2] * v]);
+    G.flat(f.x0, f.y0, f.x1, f.y0 + 1.8, 0.24, earth); G.flat(f.x0, f.y1 - 1.8, f.x1, f.y1, 0.24, earth);
+    G.flat(f.x0, f.y0 + 1.8, f.x0 + 1.8, f.y1 - 1.8, 0.24, earth); G.flat(f.x1 - 1.8, f.y0 + 1.8, f.x1, f.y1 - 1.8, 0.24, earth);
+    if (f.k === 'flood') {
+      for (let row = 0; row < 3; row++) { const y = f.y0 + 24 + row * 32; G.flat(f.x0 + 8, y, f.x1 - 8, y + 1.3, 0.17, water); }
+      continue;
+    }
+    const rows = f.k === 'vegetables' ? 7 : f.k === 'orchard' ? 4 : 6;
+    for (let row = 0; row < rows; row++) {
+      const y = f.y0 + 12 + row * (f.y1 - f.y0 - 24) / rows;
+      const band = (row + (hash3(f.x0 | 0, f.y0 | 0, row) & 1)) % 2;
+      const tint = f.k === 'ripe' ? ripe : band ? riceA : riceB;
+      G.flat(f.x0 + 8, y, f.x1 - 8, y + (f.k === 'vegetables' ? 2.4 : 1.4), 0.2, tint);
+    }
   }
 }
 
 function buildLandRoads() {
-  const asph = cc('asphalt'), line = cc('line'), dirt = rgb01('#4a4b50'), rail = rgb01('#e6e0d2'), post = rgb01('#d8d4c8'), red = rgb01('#c0392b');
+  const asph = cc('asphalt'), line = cc('line'), dirt = rgb01('#8a7961'), track = rgb01('#675943'), rail = rgb01('#e6e0d2'), post = rgb01('#d8d4c8'), red = rgb01('#c0392b');
   const SEG = 600;
   for (const r of LROADS) {
-    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = r.kind === 'hw' || r.kind === 'town' ? asph : dirt;
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = ['hw', 'town', 'ridge'].includes(r.kind) ? asph : dirt;
     for (let s = 0; s < len; s += SEG) {
-      const e = Math.min(len, s + SEG), m = (s + e) / 2, g = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g.ground;
+      const e = Math.min(len, s + SEG), m = (s + e) / 2, ch = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g, g = ch.ground;
       if (r.h) g.flat(r.x0 + s - (s ? 0 : r.w), r.y0 - r.w, r.x0 + e + (e === len ? r.w : 0), r.y0 + r.w, 0.2, col);
       else g.flat(r.x0 - r.w, r.y0 + s - (s ? 0 : r.w), r.x0 + r.w, r.y0 + e + (e === len ? r.w : 0), 0.2, col);
-      // centre dashes (and edge lines on the highways and the pass)
-      for (let d = s + 40; d + 18 <= e - 20; d += 34) {
-        if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line);
+      if (r.kind === 'dirt') {
+        for (let d = s + 10; d + 14 < e - 8; d += 38) for (const side of [-1, 1]) {
+          const o = side * r.w * 0.34;
+          if (r.h) g.flat(r.x0 + d, r.y0 + o - 1, r.x0 + d + 14, r.y0 + o + 1, 0.23, track);
+          else g.flat(r.x0 + o - 1, r.y0 + d, r.x0 + o + 1, r.y0 + d + 14, 0.23, track);
+        }
+      } else {
+        for (let d = s + 40; d + 18 <= e - 20; d += 34) {
+          if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line);
+        }
       }
-      if (r.kind !== 'road' && r.kind !== 'town') for (const side of [-1, 1]) {
+      if (r.kind === 'hw' || r.kind === 'pass' || r.kind === 'ridge') for (const side of [-1, 1]) {
         const o = side * (r.w - 4);
         if (r.h) g.flat(r.x0 + s, r.y0 + o - 1, r.x0 + e, r.y0 + o + 1, 0.24, line); else g.flat(r.x0 + o - 1, r.y0 + s, r.x0 + o + 1, r.y0 + e, 0.24, line);
       }
       // the pass: red-and-white guard posts on both sides
       if (r.kind === 'pass') for (let d = s + 20; d < e; d += 46) for (const side of [-1, 1]) chunkAt(r.x0 + d, r.y0).g.solid.box(r.x0 + d - 1.5, 0, r.y0 + side * (r.w + 6) - 1.5, r.x0 + d + 1.5, 9, r.y0 + side * (r.w + 6) + 1.5, (d / 46 | 0) % 2 ? post : red);
+      if (r.kind === 'ridge') {
+        const o = r.w + 7, beam = rgb01('#b9bdbe');
+        if (r.h) {
+          for (const side of [-1, 1]) {
+            const z = r.y0 + side * o;
+            ch.solid.box(r.x0 + s, 9, z - 1.2, r.x0 + e, 11, z + 1.2, rail);
+            for (let d = s + 8; d < e; d += 64) ch.solid.box(r.x0 + d - 1, 0, z - 2, r.x0 + d + 1, 10, z + 2, beam);
+          }
+        } else {
+          for (const side of [-1, 1]) {
+            const x = r.x0 + side * o;
+            ch.solid.box(x - 1.2, 9, r.y0 + s, x + 1.2, 11, r.y0 + e, rail);
+            for (let d = s + 8; d < e; d += 64) ch.solid.box(x - 2, 0, r.y0 + d - 1, x + 2, 10, r.y0 + d + 1, beam);
+          }
+        }
+      }
     }
   }
   // the lookout at the top of the pass
@@ -6717,9 +6786,11 @@ function buildLandRoads() {
   // sea bridges: decks, railings and pillars over the strait
   for (const c of SEA_ROWS) {
     const x0 = LAND.x1 - 10, x1 = -SHORE, g = chunkAt((x0 + x1) / 2, c).g;
-    g.ground.box(x0, -3, c - RW, x1, 0.1, c + RW, cc('walk'), cc('walk'), true);
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (RW - 2) - 1.5, x1, 9, c + s * (RW - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - RW + 12, x + 6, -3, c + RW - 12, rgb01('#7d7a72'));
+    g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
+    g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, asph);
+    for (let x = x0 + 20; x + 18 < x1; x += 34) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, line);
+    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
     if (c === AVE_Y) avePylons(g.solid, x0 + 10, x1, c);
   }
   // the square at the western end of the avenue: paving, a stone marker with lamps round it
@@ -7172,18 +7243,18 @@ function buildSouth(gl0) {
     const z1 = S.y0;
     for (let z = z0 - 10; z < z1 + 10; z += SEG) {
       const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
-      g.ground.box(x - RW, -3, z, x + RW, 0.1, ze, cc('walk'), cc('walk'), true);
-      for (const s of [-1, 1]) g.solid.box(x + s * (RW - 2) - 1.5, 0.1, z, x + s * (RW - 2) + 1.5, 9, ze, rail);
-      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - RW + 12, -16, q - 6, x + RW - 12, -3, q + 6, pier);
+      g.ground.box(x - SEA_BRIDGE_W, -3, z, x + SEA_BRIDGE_W, 0.1, ze, cc('walk'), cc('walk'), true);
+      for (const s of [-1, 1]) g.solid.box(x + s * (SEA_BRIDGE_W - 2) - 1.5, 0.1, z, x + s * (SEA_BRIDGE_W - 2) + 1.5, 9, ze, rail);
+      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - SEA_BRIDGE_W + 12, -16, q - 6, x + SEA_BRIDGE_W - 12, -3, q + 6, pier);
     }
     // two pylons, an H each, with fans of white stays down to the deck both ways
-    const Lz = z1 - z0, top = 150, half = RW + 6;
+    const Lz = z1 - z0, top = 150, half = SEA_BRIDGE_W + 6;
     for (const pz of [z0 + Lz * 0.3, z0 + Lz * 0.7]) {
       const g = chunkAt(x, pz).g.solid;
       for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
       for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);
       for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
-        const ax = x + s * half, ay = top - 8 - k * 9, bz = pz + dir * k * Lz * 0.045, bx = x + s * (RW - 4);
+        const ax = x + s * half, ay = top - 8 - k * 9, bz = pz + dir * k * Lz * 0.045, bx = x + s * (SEA_BRIDGE_W - 4);
         g.quad([ax, ay + 0.7, pz], [bx, 6.7, bz], [bx, 5.3, bz], [ax, ay - 0.7, pz], [s, 0, 0], cab);
         g.quad([ax, ay - 0.7, pz], [bx, 5.3, bz], [bx, 6.7, bz], [ax, ay + 0.7, pz], [-s, 0, 0], cab);
       }
@@ -7192,8 +7263,8 @@ function buildSouth(gl0) {
     }
   }
   // the city's and the east district's promenade: the road runs on to the bridge
-  chunkAt(SBR[0], SPAN + 100).g.ground.flat(SBR[0] - RW, SPAN + RW, SBR[0] + RW, SPAN + SHORE + 1, 0.2, asph);
-  chunkAt(SBR[1], EAST.y1 + 100).g.ground.flat(SBR[1] - RW, EAST.y1 + RW, SBR[1] + RW, EAST.y1 + SHORE + 1, 0.2, asph);
+  chunkAt(SBR[0], SPAN + 100).g.ground.flat(SBR[0] - RW, SPAN + SEA_BRIDGE_W, SBR[0] + RW, SPAN + SHORE + 1, 0.2, asph);
+  chunkAt(SBR[1], EAST.y1 + 100).g.ground.flat(SBR[1] - RW, EAST.y1 + SEA_BRIDGE_W, SBR[1] + RW, EAST.y1 + SHORE + 1, 0.2, asph);
 
   // palms on the beaches, umbrellas
   for (const u of UMBRELLAS) {
@@ -10257,7 +10328,7 @@ function drawLandMap(m) {
     m.beginPath(); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.lineTo(b.x + b.c * u * b.hx - b.s * v * b.hy, b.y + b.s * u * b.hx + b.c * v * b.hy); m.fill();
   }
   m.lineCap = 'square';
-  for (const r of LROADS) { m.strokeStyle = r.kind === 'hw' ? '#8d93a3' : '#7d7f86'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
+  for (const r of LROADS) { m.strokeStyle = r.kind === 'hw' ? '#8d93a3' : r.kind === 'ridge' ? '#d6a957' : r.kind === 'dirt' ? '#8a7050' : '#7d7f86'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
   m.fillStyle = '#9a9483'; m.fillRect(LOOKOUT.x0, LOOKOUT.y0, LOOKOUT.x1 - LOOKOUT.x0, LOOKOUT.y1 - LOOKOUT.y0);
   m.fillRect(AVE_END.x0, AVE_END.y0, AVE_END.x1 - AVE_END.x0, AVE_END.y1 - AVE_END.y0);
   // the avenue, end to end: a gold line down its middle
@@ -10435,7 +10506,7 @@ function drawBigMap() {
   if (BRAWL.on) {
     drawCornerHold(c, X, Y, u, mapHit);
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
-    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
+    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng luân phiên' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
     for (const v of BRAWL.cars) if (!v.left && !v.dead && !(v.reinf && v.toArena)) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
     // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
     const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
@@ -12069,7 +12140,7 @@ function allyFight(e, dt) {
   // guns: find a clear line, keep a comfortable distance, then fire with a little spread
   // each gang its own way: Rắn Lục keeps well back with rifles, Hắc Long pushes in close
   const st = e.kind === 'gang' && e.crew && !e.crew.brawl ? e.crew.def.style : null;
-  const T = TRAITS[e.trait] || TRAITS.xathu, keep = st === 'range' ? 260 : st === 'melee' ? 110 : e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = st === 'range' ? Math.min(w.range * 0.95, 520) : Math.min(w.range * 0.8, 440);
+  const T = TRAITS[e.trait] || TRAITS.xathu, keep = st === 'range' ? 260 : st === 'melee' ? 110 : st === 'ambush' ? 190 : e.mil || e.kind !== 'mate' ? 170 : T.keep, maxR = st === 'range' ? Math.min(w.range * 0.95, 520) : Math.min(w.range * 0.8, 440);
   e.losT -= dt;
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
   // the big war in the disputed ground: take cover, lean out to shoot, back down
@@ -12077,7 +12148,7 @@ function allyFight(e, dt) {
   if (e.clear) {
     e.flankT = 0; e.blockT = 0;
     if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
-    else if (e.z <= 0 && d < keep * 0.45) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
+    else if (e.z <= 0 && d < keep * (st === 'ambush' ? 0.7 : 0.45)) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else if (st && atPlayer && e.z <= 0 && gangRing(e, t, keep, dt)) { /* spreading round the player, firing on the move */ }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
@@ -12102,7 +12173,7 @@ function allyFight(e, dt) {
 function allyShoot(e, t, w, owner, ang, extra) {
   if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
   const ux = Math.cos(ang), uy = Math.sin(ang), lat = Math.abs(-uy * (t.vx || 0) + ux * (t.vy || 0));
-  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && e.crew.def.style === 'range' ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
+  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && ['range', 'ambush'].includes(e.crew.def.style) ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
   // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
   // the police on foot, so a gunfight lasts a while and the player can fight back
   const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
@@ -12648,9 +12719,7 @@ function drawAllyTags(c) {
    (allyStep, allyFight); this file decides who fights whom.
    ===================================================================== */
 const gangers = [], raiders = [];
-// each gang its own way: what they carry (weap), how they fight (style: melee = blades, rush in;
-// range = rifles, keep their distance; swarm = big crews that close in from every side), what they
-// drive (cars), their crew sizes, their boss at the HQ (boss) and their own lines (say)
+// each gang its own way: weapons, tactics, cars, crew sizes, boss and dialogue
 const GANG_DEFS = [
   { name: 'Hắc Long', shirt: '#17171c', pants: '#17171c', cap: '#b3122e', tag: '#ff4b5c', style: 'melee', hp: 100, spd: 134, sizes: [3, 5], yieldK: 0.25,
     weap: ['machete', 'machete', 'sword', 'pistol', 'shotgun'], cars: ['sedan', 'sedan', 'sport', 'moto'],
@@ -12664,6 +12733,10 @@ const GANG_DEFS = [
     weap: ['pistol', 'shotgun', 'smg', 'pistol', 'machete'], cars: ['moto', 'moto', 'moto', 'sport'],
     boss: { name: 'Ba Hổ', fit: 'nam_hoodie_trang', shirt: '#e0ad17', pants: '#2b2b2e', weap: 'shotgun', hp: 420 },
     say: { gangYou: ['Anh em Hổ Vàng, vây nó lại!', 'Đông hơn thì sợ gì!', 'Bao vây!'], gangWar: ['Hổ Vàng đông lắm!', 'Vây chúng nó!'], gangRun: ['Chạy thôi anh em!'] } },
+  { name: 'Bạch Ưng', shirt: '#e8edf2', pants: '#202a38', cap: '#72869a', tag: '#8fd3ff', style: 'ambush', hp: 90, spd: 138, sizes: [3, 5], yieldK: 0.35,
+    weap: ['smg', 'smg', 'shotgun', 'rifle', 'pistol'], cars: ['sedan', 'sport', 'van'],
+    boss: { name: 'Vinh Bạc', fit: 'nam_ao_khoac', shirt: '#72869a', pants: '#202a38', weap: 'smg', hp: 430 },
+    say: { gangYou: ['Bạch Ưng áp sát!', 'Tản ra, khóa đường nó!', 'Đừng để nó thoát!'], gangWar: ['Đánh nhanh, rút gọn!', 'Bạch Ưng vào trận!'], gangRun: ['Rút qua ngõ, mau!'] } },
 ];
 GANG_DEFS.forEach((d, k) => { d.idx = k; for (const key in d.say) SAY[key + '_' + k] = d.say[key]; });
 // a line in the gang's own voice when it has one, otherwise the common lines
@@ -12737,7 +12810,8 @@ function clearGangs() {
 // where two turfs meet: two gangs fight here whenever the player comes by (between HQs 0-1 and 1-2)
 const GANG_WARS = [];
 function gangWarsInit() {
-  for (const [i, j] of [[0, 1], [1, 2]]) {
+  for (let i = 0; i < GANG_HQ.length; i++) {
+    const j = (i + 1) % GANG_HQ.length;
     const A = GANG_HQ[i], B = GANG_HQ[j]; if (!A || !B) continue;
     // an open spot near the middle of the line between the two HQs (no randomness: same every game)
     let s = null;
@@ -12840,7 +12914,7 @@ function gangThink(e) {
 // own place on a ring (by slot) on the crew's side, Hổ Vàng wider so they come from every side.
 // Returns false once in place (then it just stands and fires)
 function gangRingPoint(e, t, keep) {
-  const c = e.crew, n = Math.max(1, c.members.length), wide = c.def.style === 'swarm' ? 0.8 : 0.5;
+  const c = e.crew, n = Math.max(1, c.members.length), wide = c.def.style === 'swarm' ? 0.8 : c.def.style === 'ambush' ? 1.05 : 0.5;
   // the side the crew comes from is fixed for a few seconds (from where it stood), so the ring
   // does not turn round and round as its members move
   if (c.ringT === undefined || G.t - c.ringT > 7 || G.t < c.ringT) { c.ringT = G.t; c.ringA = Math.atan2((c.my || e.y) - t.y, (c.mx || e.x) - t.x); }
@@ -13545,7 +13619,7 @@ function drawZombieExtras3() {
    lie low from the police (up to 3 stars), leave the gang.
    ===================================================================== */
 const HQ_JOIN = 50000, HQ_HEAL = 10000, HQ_AMMO = 15000, HQ_HIRE = 20000, HQ_HIDE = 30000;
-const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B']].map(([i, j, side], k) => {
+const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B'], [4, 12, 'B']].map(([i, j, side], k) => {
   const L = regAt(i, j).loop, mx = (L.x0 + L.x1) / 2;
   return { def: GANG_DEFS[k], idx: k, x: mx, y: side === 'T' ? L.y0 : L.y1, r: 40 };
 });
@@ -13966,7 +14040,7 @@ document.getElementById('cheatForm').addEventListener('submit', e => {
    fight back. A gang down to fewer than BRAWL_FLEE runs for its own cars and
    motorbikes (in the gang's colours) and drives off home.
    ===================================================================== */
-const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0 };
+const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, round: 0, roster: [] };
 const BRAWL_HP = 500, BRAWL_FLEE = 10;
 const brawlN = () => (LOWEND ? 16 : 30);
 const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle', 'machete', 'sword', 'spear'];
@@ -14012,9 +14086,15 @@ function streetSpots(x, y, n) {
 }
 // which corner lot each gang drives to: the gang from the south takes the south lot (via the
 // southern road), the other two share the northern road (east lot, west lot)
-function brawlLots() {
-  const k = GANG_HQ.map((H, i) => i), s = k.slice().sort((a, b) => GANG_HQ[b].y - GANG_HQ[a].y)[0];
-  const north = k.filter(i => i !== s).sort((a, b) => GANG_HQ[b].x - GANG_HQ[a].x);
+function nextBrawlRoster() {
+  const excluded = BRAWL.round === 0 ? -1 : (BRAWL.round - 1) % GANG_DEFS.length;
+  BRAWL.round++;
+  return GANG_DEFS.filter((_, i) => i !== excluded).slice(0, 3);
+}
+function brawlLots(roster) {
+  const hqs = roster.map(def => GANG_HQ.find(H => H.def === def));
+  const k = hqs.map((_, i) => i), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
+  const north = k.filter(i => i !== s).sort((a, b) => hqs[b].x - hqs[a].x);
   const lot = []; lot[north[0]] = 0; lot[north[1]] = 1; lot[s] = 2;
   return lot;
 }
@@ -14030,9 +14110,10 @@ function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
   Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0, myCalls: 0, myT: -99, united: false, waves: 0, waveT: 0, tx: undefined, ty: undefined });
-  const N = brawlN(), lots = brawlLots();
-  GANG_DEFS.forEach((def, k) => {
-    const H = GANG_HQ[k], L = ARENA.lots[lots[k]];
+  const roster = nextBrawlRoster(), N = brawlN(), lots = brawlLots(roster);
+  BRAWL.roster = roster;
+  roster.forEach((def, k) => {
+    const H = GANG_HQ.find(H => H.def === def), L = ARENA.lots[lots[k]];
     const crew = spawnCrew(H.x, H.y, def, N);
     Object.assign(crew, { brawl: true, home: null, moveT: 1e9, x: A.x, y: A.y, hq: false, flee: false, lot: L, arrived: false, side: { x: L.x, y: L.y } });
     for (const e of crew.members) {
@@ -14067,7 +14148,7 @@ function startBrawl() {
     for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 băng lái xe tới BÃI TRANH CHẤP, mỗi băng giữ một góc · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 trong 4 băng lái xe tới BÃI TRANH CHẤP · thành phần thay đổi mỗi trận · bấm K gọi quân đội dẹp loạn', 'bad', 4);
   toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();
@@ -14180,7 +14261,7 @@ function brawlFoesForGang(e, out) {
   if (!BRAWL.united) for (const o of BRAWL.crews) if (o !== c) for (const g of o.members) if (g.state !== 'down' && !g.gone && !g.inCar) out.push(g);
   for (const s of soldiers) if (s.riot && s.state !== 'down') out.push(s);
   for (const r of raiders) if (r.riot && r.state !== 'down') out.push(r);
-  bkAnnoyFoe(e, out);
+  if (!BRAWL.united) bkAnnoyFoe(e, out);
 }
 // a soldier or an officer sent in: every gang member still on foot (running ones too)
 function brawlFoesForAlly(e, out) {
@@ -14956,7 +15037,7 @@ function zoneTaken(z) {
 function turfAttackStart() {
   const mine = ZONES.filter(z => z.own === SIDE_ME); if (!mine.length) return false;
   const z = pick(mine);
-  let gi = z.home; if (gi === G.gang) gi = pick([0, 1, 2].filter(i => i !== G.gang));
+  let gi = z.home; if (gi === G.gang) gi = pick(GANG_DEFS.map((_, i) => i).filter(i => i !== G.gang));
   TURF.atk = { z, gi, t: 150, spawned: false, crews: [] };
   bigMsg(z.name.toUpperCase() + ' BỊ TẤN CÔNG', 'Băng ' + GANG_DEFS[gi].name + ' kéo quân tới chiếm lại · tới giữ khu trong 2:30', 'bad', 4);
   G.waypoint = { x: z.cx, y: z.cy }; G.gps = null;
@@ -16352,13 +16433,14 @@ function passOut() {
 }
 /* =====================================================================
    Băng Trẻ Trâu: a big gang that rides motorbikes only (the user asked).
-   Packs of 3–5 tuned bikes in loud colours roam the whole map in a staggered
-   column, pipes popping all the time. Gia Lâm is their home turf: more packs
-   there, and they keep to its roads; their bike lot (BIKE_LOT, on the avenue)
-   is where a pack walks to its bikes and rides out, and comes back to park. Riders wear flashy clothes (neon shirts, dyed hair), some carry a
-   pillion with a dao phóng lợn; they throw beer bottles. They harass:
-   circle the player (or ride beside the player's car) shouting and smashing
-   bottles nearby, scare people on the pavement. Hit one and the whole pack
+   Packs of 3–5 tuned bikes in loud colours cruise Gia Lâm by day and roam
+   farther at night, in a staggered column with pipes popping all the time.
+   Their bike lot (BIKE_LOT, on the avenue) is where a pack walks to its bikes
+   and rides out, and comes back to park. Riders wear flashy clothes (neon
+   shirts, dyed hair), some carry a pillion with a dao phóng lợn; they throw
+   beer bottles. At night they harass: circle the player (or ride beside the
+   player's car), shout, smash bottles nearby, and scare people on the
+   pavement. Hit one and the whole pack
    turns on the player: from the bikes at a car, off the bikes on foot.
    Police on foot or a patrol car nearby: they slow down to jeer, then floor
    it and run (a patrol car may give chase for a while).
@@ -16401,11 +16483,16 @@ Object.assign(SAY, {
 // packs: at most BIKERS.max round the camera (tests set it); on: tests switch them off
 const BIKERS = { packs: [], spawnT: 10, max: 2, on: true, n: 0, chases: 0 };
 const BIKER_GAP = 30;   // metres... units between bikes in the column
+const BIKER_TURF_R = 3200;   // Gia Lâm roads around their lot
+const bikerInTurf = (x, y) => x < -SHORE && dist(x, y, BIKE_LOT.cx, BIKE_LOT.cy) < BIKER_TURF_R;
+const bikerNight = () => isNightClock();
 const bikerAI = T => ({ kind: 'goto', T, via: [], aggr: 1, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 });
 // Gia Lâm is the gang's home turf: one pack more when the camera is out there
-const bikerWant = () => ZG.on || HORDE.on || BRAWL.on ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
+const bikerWant = () => ZG.on || HORDE.on || BRAWL.on || (!bikerNight() && !bikerInTurf(cam.x, cam.y)) ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
 let LAND_NODES_BK = null;   // the mainland junctions (filled on first use)
 const landNodesBk = () => LAND_NODES_BK || (LAND_NODES_BK = nodes.filter(n => n.x < -SHORE && n.nb.length));
+let TURF_NODES_BK = null;
+const turfNodesBk = () => TURF_NODES_BK || (TURF_NODES_BK = nodes.filter(n => n.nb.length && bikerInTurf(n.x, n.y)));
 
 // a spot on a road lane (city, east side or the mainland and its towns) with room for the column behind it
 function bikerSpot(cx, cy, r0, r1, allowView, land) {
@@ -16419,6 +16506,7 @@ function bikerSpot(cx, cy, r0, r1, allowView, land) {
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
+    if (!bikerNight() && !bikerInTurf(x, y)) continue;
     const d = dist(x, y, cx, cy); if (d < r0 || d > r1) continue;
     if ((!allowView && inView(x, y, 90)) || anyVehicleNear(x, y, 90) || solidAt(x, y)) continue;
     if (dist(x, y, BASE.cx, BASE.cy) < 1000 || inArena(x, y, 300)) continue;
@@ -16439,17 +16527,36 @@ function bikerDest(p, from) {
       return;
     }
   }
-  // in Gia Lâm they mostly stay in Gia Lâm
-  const pool = L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes;
+  // by day they ride only inside their Gia Lâm turf; at night they roam farther
+  if (!bikerNight() && !bikerInTurf(L.x, L.y)) {
+    p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+    if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+    return;
+  }
+  const pool = !bikerNight() ? turfNodesBk() : (L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes);
+  if (!pool.length) {
+    if (!bikerNight()) {
+      p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+      if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+    }
+    return;
+  }
   let best = null, bs = -1e9;
   for (let k = 0; k < (from ? 50 : 30); k++) {
     const n = pool[Math.floor(Math.random() * pool.length)]; if (!n.nb.length) continue;
     const d = dist(n.x, n.y, L.x, L.y); if (d < (from ? 700 : 900) || d > 2600) continue;
+    if (!bikerNight() && !bikerInTurf(n.x, n.y)) continue;
     if (dist(n.x, n.y, BASE.cx, BASE.cy) < 1000 || inArena(n.x, n.y, 300) || (typeof NEST !== 'undefined' && dist(n.x, n.y, NEST.x, NEST.y) < 1200)) continue;
     const s = from ? dist(n.x, n.y, from.x, from.y) - d * 0.3 : Math.random();
     if (s > bs) { bs = s; best = n; }
   }
-  if (!best) return;
+  if (!best) {
+    if (!bikerNight()) {
+      p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
+      if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
+    }
+    return;
+  }
   p.dest.x = best.x; p.dest.y = best.y; p.dest.near = 90;
   if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
 }
@@ -16580,6 +16687,9 @@ function bikerThrow(e, tx, ty, miss, owner) {
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
+  const night = bikerNight();
+  if (p.night === undefined) p.night = night;
+  else if (p.night !== night) { p.night = night; if (!night) bikerDest(p); }
   bikerStunts(p, dt);
   // bikes that are gone, burning, upside down, taken or without their rider
   for (let k = p.bikes.length - 1; k >= 0; k--) {
@@ -16728,9 +16838,12 @@ function packUpdate(p, dt) {
   if (p.mode === 'jeer' || p.mode === 'rumble') { packRumble(p, dt); return; }
   if (!L) return;
   if (p.mode === 'fight') return;
+  if (!night && p.mode === 'harass') {
+    p.mode = 'cruise'; p.harassCD = rr(45, 90); bikerDest(p);
+  }
   // police near: jeer and pop the pipes, then floor it the other way
   p.copScan -= dt; if (p.copCD > 0) p.copCD -= dt;
-  if (p.copScan <= 0 && (p.mode === 'cruise' || p.mode === 'harass') && p.copCD <= 0) {
+  if (night && p.copScan <= 0 && (p.mode === 'cruise' || p.mode === 'harass') && p.copCD <= 0) {
     p.copScan = 0.4;
     const c = bikerCopNear(L);
     if (c) {
@@ -16766,18 +16879,20 @@ function packUpdate(p, dt) {
     if (p.lotBack && (dist(L.x, L.y, p.dest.x, p.dest.y) < 120 || L.ai.arrived)) { lotParkStart(p); return; }
     if (L.ai.arrived || dist(L.x, L.y, p.dest.x, p.dest.y) < 120) bikerDest(p);
     const dP = dist(L.x, L.y, P.x, P.y);
-    if (p.harassCD <= 0 && P.active && !G.over && P.downT <= 0 && dP < 320 && !friendlyCrew(crew)) {
+    if (night && p.harassCD <= 0 && P.active && !G.over && P.downT <= 0 && dP < 320 && !friendlyCrew(crew)) {
       p.mode = 'harass'; p.modeT = rr(9, 14); p.dir = Math.random() < 0.5 ? 1 : -1; p.throwT = rr(1.5, 3); p.harassT = { x: P.x, y: P.y, near: 6 };
       L.ai.T = p.harassT; L.ai.cpts = null; L.ai.pathT = 0;
       const e = riders[0]; if (e) say(e, 'bkHarass', true);
       bikerRev(p, true); G.bikerHarass = (G.bikerHarass || 0) + 1;
     }
     // another gang's crew on the pavement as they ride by: they pick a fight (rumbleStart)
-    p.rivalScan = (p.rivalScan || 0) - dt;
-    if (p.rivalScan <= 0) { p.rivalScan = 0.8; const c = bikerRivalNear(p, L); if (c) { packJeer(p, c); return; } }
+    if (night) {
+      p.rivalScan = (p.rivalScan || 0) - dt;
+      if (p.rivalScan <= 0) { p.rivalScan = 0.8; const c = bikerRivalNear(p, L); if (c) { packJeer(p, c); return; } }
+    }
     // people on the pavement as they ride by: a shout, a scare, sometimes a bottle
-    p.sayT -= dt;
-    if (p.sayT <= 0) {
+    if (night) p.sayT -= dt;
+    if (night && p.sayT <= 0) {
       p.sayT = rr(1.5, 3);
       for (const v of riding) {
         let near = null, nd = 50;
@@ -17030,7 +17145,7 @@ const RUMBLE = { on: true, list: [], cd: 30, raidT: 200, raid: null, n: 0, raids
 const rumbleCrew = c => !!(c && c.war && (c.def === BIKER_DEF || c.war.def === BIKER_DEF));
 const crewLive = c => c && GANG.crews.includes(c) ? gangAlive(c.members).length : 0;
 function bikerRivalNear(p, L) {
-  if (!RUMBLE.on || RUMBLE.cd > 0 || ZG.on || HORDE.on || BRAWL.on || p.lotBack) return null;
+  if (!bikerNight() || !RUMBLE.on || RUMBLE.cd > 0 || ZG.on || HORDE.on || BRAWL.on || p.lotBack) return null;
   if (dist(L.x, L.y, cam.x, cam.y) > 1100) return null;   // only where it can be seen
   for (const c of GANG.crews) {
     if (!GANG_DEFS.includes(c.def) || c.war || c.brawl || c.clash || c.bossOf || c.hq || c.atk || c.zg || c.biker || c.hate > 0) continue;
@@ -17060,6 +17175,10 @@ function packJeer(p, c) {
 function packRumble(p, dt) {
   const c = p.rival, r = RUMBLE.list.find(q => q.a === p.crew);
   if (p.mode === 'jeer') {
+    if (!bikerNight()) {
+      for (const v of p.bikes) if (v.riders.length) bikerOff(v, 0);
+      p.mode = 'regroup'; p.modeT = 30; return;
+    }
     p.modeT -= dt; p.throwT -= dt;
     for (const v of p.bikes) if (v.ai && v.riders.length) { v.ai.vmax = 60; if (c) { v.ai.T = { x: c.mx || c.x, y: c.my || c.y, near: 40 }; v.ai.pack = null; v.ai.arrived = false; } }
     if (p.throwT <= 0 && c) {
@@ -17099,7 +17218,7 @@ function rumbleUpdate(dt) {
     const r = RUMBLE.list[i], la = crewLive(r.a), lb = crewLive(r.b);
     r.t += dt;
     const beatA = la <= Math.floor(r.n0a * 0.35), beatB = lb <= Math.floor(r.n0b * 0.35);
-    const over = beatA || beatB || r.t > 150 || ZG.on || HORDE.on || BRAWL.on || r.a.war !== r.b || r.b.war !== r.a;
+    const over = beatA || beatB || r.t > 150 || (r.kind === 'street' && !bikerNight()) || ZG.on || HORDE.on || BRAWL.on || r.a.war !== r.b || r.b.war !== r.a;
     if (!over) continue;
     RUMBLE.list.splice(i, 1);
     r.a.war = null; r.b.war = null;
@@ -17431,8 +17550,8 @@ function bikerStunts(p, dt) {
     const sp = Math.abs(v.vf || 0);
     v.stuntCD = (v.stuntCD === undefined ? rr(2, 9) : v.stuntCD) - dt;
     if (calm && v.stuntCD <= 0 && !(v.whlT > 0) && !(v.weaveT > 0) && sp > 90 && Math.abs(v.steer || 0) < 0.25 && dist(v.x, v.y, cam.x, cam.y) < 800) {
-      v.stuntCD = rr(6, 15);
-      if (Math.random() < 0.55) { v.whlT = rr(1.4, 2.8); G.bkWheelies = (G.bkWheelies || 0) + 1; bikerRev(p, false); }
+      v.stuntCD = rr(3, 8);
+      if (Math.random() < 0.75) { v.whlT = rr(1.4, 2.8); G.bkWheelies = (G.bkWheelies || 0) + 1; bikerRev(p, false); }
       else { v.weaveT = rr(2.5, 4.5); v.weaveP = rr(0, TAU); G.bkWeaves = (G.bkWeaves || 0) + 1; }
       if (Math.random() < 0.6) say(v.riders[0], 'bkWheelie', true);
     }
@@ -19346,14 +19465,14 @@ function drawStoryMini(blip) {
    ===================================================================== */
 const CAP_R = 150, CAP_TAKE = 6, CAP_PAY = 2500, CAP_DAY = 120, CAP_PRIZE = 8000, CAP_SIEGE = 90, CAP_GUARD_N = 4;
 const CAP = { on: true, pts: [], convoys: [], t: 100, payT: CAP_DAY, n: 0, taken: 0, mine: 0, lost: 0 };
-// owners: a GANG_DEFS idx (0–2), 'tt' (Trẻ Trâu, only through the player) or -1 (nobody)
+// owners: a GANG_DEFS index, 'tt' (Trẻ Trâu, only through the player) or -1 (nobody)
 const capDef = o => o === 'tt' ? BIKER_DEF : o >= 0 ? GANG_DEFS[o] || null : null;
 const capMineIdx = () => { const d = myGang(); return d ? d.idx : null; };
 const capIsMine = p => capMineIdx() !== null && p.own === capMineIdx();
 function capInit() {
   if (CAP.pts.length || !SIGHTS.length) return;
-  // to begin with: the three gangs hold some, the rest are free (the same every game)
-  const start = [0, -1, 1, 2, -1, 0, 1, -1, 2, -1];
+  // to begin with: the gangs hold some, the rest are free (the same every game)
+  const start = [0, -1, 1, 2, -1, 0, 1, -1, 2, 3];
   SIGHTS.forEach((S, i) => CAP.pts.push({ S, name: S.name, x: S.cx, y: S.cy, own: start[i % start.length], guard: null, gT: 0, atk: null, siegeT: 0, hold: 0, holdBy: null, flash: 0 }));
 }
 function capClear() { CAP.convoys.length = 0; for (const p of CAP.pts) { p.guard = null; p.atk = null; p.siegeT = 0; p.hold = 0; } }
@@ -20811,16 +20930,25 @@ document.addEventListener('visibilitychange', () => {
 setSound(AU.on);
 
 /* ---------------- loop ---------------- */
-let lastT = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
+let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
 // frame-rate mode; best = the shortest frame time seen (the screen's refresh), cap = a resolution
 // that was too slow, not tried again for a while (so it does not see-saw)
 const FPSM = { pick: 'bal', best: 1 / 60, fps: 0, cap: 9, capT: 0, n: 0, acc: 0 };
 try { if (localStorage.getItem('pkn-fps') === 'max') FPSM.pick = 'max'; } catch (e) { /* storage unavailable */ }
+function frameDue(now, running) {
+  if (!running || FPSM.pick !== 'bal') { nextFrameAt = 0; return true; }
+  if (nextFrameAt && now + 0.5 < nextFrameAt) return false;
+  if (!nextFrameAt) nextFrameAt = now;
+  nextFrameAt += 1000 / 60;
+  if (nextFrameAt <= now) nextFrameAt = now + 1000 / 60;
+  return true;
+}
 function loop(now) {
   requestAnimationFrame(loop);
+  const running = G.state === 'play' || G.state === 'title';
+  if (!frameDue(now, running)) return;
   let rdt = lastT ? (now - lastT) / 1000 : 0.016; lastT = now;
   if (!(rdt > 0)) rdt = 0.016; rdt = Math.min(rdt, 0.1);
-  const running = G.state === 'play' || G.state === 'title';
   if (running) {
     frozenFrames = 0;
     update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() : 1), rdt);
