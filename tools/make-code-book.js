@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js']);
+const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3k-rig.js', '3l-body.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -167,6 +167,8 @@ const FILE_VN = {
   '3g-texdata.js': ['Dữ liệu ảnh bề mặt', '9 ảnh texture CC0 của Poly Haven (nhựa đường, gạch, cỏ...) nhúng dạng WebP. Tự sinh bằng tools/make-textures.py, không sửa tay.'],
   '3b-scene.js': ['Cảnh tĩnh', 'Texture mặt tiền nhà, atlas hình nhỏ (khói, lửa, vòng...), biển hiệu, dựng toàn bộ nhà cửa đường xá thành từng khối (chunk) để chỉ vẽ phần nhìn thấy, cây cối.'],
   '3f-land.js': ['Mesh đất liền', 'Dựng hình 3D cho đất liền: địa hình, sông, đê, ruộng, đường, cầu, nhà làng, căn cứ quân đội, trụ sở công an, nhà phố thị trấn thật, bãi tranh chấp, ổ zombie.'],
+  '3k-rig.js': ['Dữ liệu người 3D', 'Mô hình người có khung xương và các động tác thật (đi, chạy, đứng, ngắm súng, chém, đấm, ngã, ngồi xe...) của bộ Quaternius (CC0), sinh tự động bằng tools/make-rig.js. Không sửa tay.'],
+  '3l-body.js': ['Người 3D chuyển động thật', 'Đọc động tác từ 3k-rig.js, trộn các động tác (đi/chạy theo tốc độ, súng/đao ở nửa người trên), tính chỗ từng khúc xương rồi vẽ từng mảnh thân; gắn đầu, mặt, tóc, mũ, súng, đao vào xương.'],
   '3c-dyn.js': ['Model động', 'Dựng xe (thân cong, kính, đèn, bánh), xe hỏng, cửa xe, người (thân, tay chân, mặt, quần áo, cảm xúc), vật phẩm; mỗi khung hình gom xe, người, hạt hiệu ứng, đánh dấu để vẽ.'],
   '3h-vehicles2.js': ['Xe theo ảnh anh gửi', '4 ô tô (GT đen, siêu xe đỏ, siêu xe tím, sedan trắng độ) và 5 xe máy dựng đúng kích thước thật, không logo; thêm sedan hạng sang, SUV gầm cao, 2 xe tay ga theo code anh gửi; chỗ ngồi người lái/người sau.'],
   '3d-view.js': ['Camera và khung hình', 'Camera (gần, xa, trên cao, thứ nhất), ánh sáng theo giờ, bóng mặt trời, mưa, phản chiếu đường ướt, đèn động, hậu kỳ, hàm render() vẽ một khung hình, lớp 2D (nhãn, tâm ngắm), khởi động renderer.'],
@@ -207,6 +209,11 @@ const FILE_VN = {
 
 /* ---------- chú thích tiếng Việt cho từng mục: [file, một đoạn chữ trong dòng tiêu đề mục, chú thích] ---------- */
 const SEC_VN = [
+  ['3l-body.js', 'rig data', 'Dữ liệu khung xương: tên xương, phần nửa người trên, cách xoay thêm một xương (cử chỉ giơ tay, vẫy, gọi điện).'],
+  ['3l-body.js', 'sampling and blending clips', 'Lấy tư thế của một động tác ở một thời điểm (nội suy giữa hai khung) và trộn nhiều động tác theo trọng số.'],
+  ['3l-body.js', 'bones in place', 'Tính chỗ và hướng từng xương từ xương cha xuống, rồi đổi sang trục của game.'],
+  ['3l-body.js', 'models and calibration', 'Dựng mảnh thân cho từng xương và đo sẵn chỗ gắn đầu, súng, đao, váy; tìm lúc chém, lúc đấm, lúc ngã chạm đất trong động tác.'],
+  ['3l-body.js', 'a person', 'Vẽ một người: chọn và trộn động tác theo dáng (đi, chạy, đứng, ngồi xe, ngã, cầm súng/đao), tô màu theo bộ đồ, gắn đầu, tóc, mũ, vũ khí.'],
   ['1-core.js', 'world layout', 'Bố cục thế giới: kích thước ô phố, đường, vỉa hè, ranh giới thành phố, đất liền, eo nước và cầu.'],
   ['1-core.js', 'static collision grid', 'Lưới va chạm: nhà, tường, cột đèn, cây được chia vào ô lưới để kiểm tra va chạm nhanh.'],
   ['1-core.js', 'content generation', 'Sinh nội dung thành phố: từng khu (nhà, công viên, cây xăng, sân vận động...), nhà cửa, biển hiệu, đèn đường.'],

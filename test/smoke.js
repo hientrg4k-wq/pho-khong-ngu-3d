@@ -61,7 +61,8 @@ async function monkey(page, seconds, opts) {
     const g = await openGame();
     const r = await g.page.evaluate(() => {
       const out = { n: FIT_KEYS.length, drawn: 0, peds: 0 };
-      for (const k of FIT_KEYS) { const before = PM.torso.count + PM.torsoF.count; person(fitLook(k), P.x, P.y, 0, 'walk', 0.3, true, {}); if (PM.torso.count + PM.torsoF.count > before) out.drawn++; }
+      const segT = () => PM.seg ? PM.seg[RB['spine.002']].count : PM.torso.count + PM.torsoF.count;
+      for (const k of FIT_KEYS) { const before = segT(); person(fitLook(k), P.x, P.y, 0, 'walk', 0.3, true, {}); if (segT() > before) out.drawn++; }
       let fit = 0; for (let i = 0; i < 400; i++) if (makeLook().fit) fit++; out.share = fit / 400;
       document.getElementById('pFit').click(); out.player = P.look.fit; out.label = document.getElementById('pFit').textContent;
       out.saved = localStorage.getItem('pkn-fit');

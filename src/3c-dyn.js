@@ -867,6 +867,7 @@ function buildPeopleModels() {
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120); PM.lid = glInst(lid, 160);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30), pigknife: glInst(pk, 40), bottle: glInst(bt, 40) };
+  rigModels();   // the rigged body (3l-body.js)
 }
 // person() options for whatever is in the hands: a gun, or a blade with swing 1 (just started) .. 0
 // eases a body's gun between lowered (0) and raised (1) over about a fifth of a second
@@ -913,6 +914,7 @@ function fallOf(e, down) {
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
+  if (RIG_ON && PM.seg && pose !== 'zombie' && pose !== 'zdead') return personRig(look, x, z, a, pose, phase, moving, o);   // 3l-body.js
   const lie = pose === 'down' || pose === 'zdead';
   const F = look.fit ? FITS[look.fit] : null;
   const ex0 = lookExtra(look);
@@ -1261,6 +1263,7 @@ function drawWorldDynamic() {
   for (const k in PM.gun) PM.gun[k].count = 0;
   for (const k in PM.blade) PM.blade[k].count = 0;
   for (const k in PM.face) PM.face[k].count = 0;
+  for (const k in PM.seg) PM.seg[k].count = 0;
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
   STARS.length = 0;
   const shadowA = 0.5 - night * 0.18;
