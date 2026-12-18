@@ -4159,8 +4159,8 @@ function proReroute(v, ai) {
 function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
   const ai = v.ai, vf = v.vf, ad = Math.abs(diff), sp = Math.abs(vf), D = v.d;
   if (v.throttle > 0.3 && sp < 20) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 0.5);
-  if (rudeDriver(v) && ad > 1.9 && sp < 45 && !direct && !(ai.stuckT > 0.9) && !(reverseSafe(v) && !proHard(v.x - Math.cos(v.a) * (v.d.L / 2 + 14), v.y - Math.sin(v.a) * (v.d.L / 2 + 14), v.d.W / 2 + 2)) && !proHard(v.x + Math.cos(v.a) * (v.d.L / 2 + 16), v.y + Math.sin(v.a) * (v.d.L / 2 + 16), v.d.W / 2)) {
-    // (the player's column only) facing the wrong way with no room to back up (a car close behind): turn round going forwards, slowly
+  if (ad > 1.9 && sp < 45 && !direct && !(ai.stuckT > 0.9) && !(reverseSafe(v) && !proHard(v.x - Math.cos(v.a) * (v.d.L / 2 + 14), v.y - Math.sin(v.a) * (v.d.L / 2 + 14), v.d.W / 2 + 2)) && !proHard(v.x + Math.cos(v.a) * (v.d.L / 2 + 16), v.y + Math.sin(v.a) * (v.d.L / 2 + 16), v.d.W / 2)) {
+    // facing the wrong way with no room to back up (a car close behind): turn round going forwards, slowly
     v.steer = Math.sign(diff) || 1; v.throttle = sp < 35 ? 0.55 : -0.3; v.hb = false; ai._lim = 'uturn'; return;
   }
   if (ai.stuckT > 0.9 || (ad > 1.9 && sp < 45 && !direct)) {
@@ -13947,7 +13947,7 @@ function playerTargetable() { return P.active && !G.over && P.downT <= 0 && !P.c
 function gangFoes(e) {
   // a Trẻ Trâu rider by the big war who was hit: only the one who hit them (6n-bikers.js)
   // (a Trẻ Trâu rider after the one who hit them: not chased far from the yard and the bikes)
-  if (e.bkRev) { const t = e.bkRev; if (t.state !== 'down' && t.state !== 'dead' && !t.gone && !t.inCar && dist(t.x, t.y, e.x, e.y) < 500 && inArena(t.x, t.y, 350)) return [t]; e.bkRev = null; }
+  if (e.bkRev) { const t = e.bkRev; if (t.state !== 'down' && t.state !== 'dead' && !t.gone && !t.inCar && (e.inCar || dist(t.x, t.y, e.x, e.y) < 500) && inArena(t.x, t.y, 350)) return [t]; e.bkRev = null; }
   const out = [];
   for (const z of zombies) if (z.state !== 'dead') out.push(z);
   if (e.kind === 'gang') {
@@ -19660,7 +19660,7 @@ function bjThuUpdate(m, dt) {
   }
   const s = m.shops.find(o => !o.done), i = m.shops.indexOf(s), d = dist(P.x, P.y, s.x, s.y);
   // the shop the rival gang holds: their crew turns up as the player comes close
-  if (i === m.held && !s.guard && d < 650) { const c = spawnCrew(s.x + 20, s.y, m.rival, 4); Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true }); s.guard = c; }
+  if (i === m.held && !s.guard && !s.cleared && d < 650) { const c = spawnCrew(s.x + 20, s.y, m.rival, 4); Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true }); s.guard = c; }
   if (s.guard && !GANG.crews.includes(s.guard)) s.guard = null;   // gone with the player far off: they turn up again
   const guards = s.guard ? s.guard.members.filter(e => !gangBeaten(e)).length : 0;
   if (guards) {
@@ -19669,6 +19669,7 @@ function bjThuUpdate(m, dt) {
     if (d < 300 && s.guard.hate <= 0) gangProvoke(s.guard);
     s.t = 0; return;
   }
+  if (s.guard) s.cleared = true;   // beaten: they do not come back while the job runs
   m.obj = 'Thu bảo kê <b>' + m.got + '/3</b> tiệm';
   const near = d < 42 && (!P.car || Math.abs(P.car.vf || 0) < 30);
   s.t = near ? s.t + dt : 0;

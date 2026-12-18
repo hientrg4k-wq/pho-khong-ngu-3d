@@ -197,7 +197,7 @@ function bjThuUpdate(m, dt) {
   }
   const s = m.shops.find(o => !o.done), i = m.shops.indexOf(s), d = dist(P.x, P.y, s.x, s.y);
   // the shop the rival gang holds: their crew turns up as the player comes close
-  if (i === m.held && !s.guard && d < 650) { const c = spawnCrew(s.x + 20, s.y, m.rival, 4); Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true }); s.guard = c; }
+  if (i === m.held && !s.guard && !s.cleared && d < 650) { const c = spawnCrew(s.x + 20, s.y, m.rival, 4); Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true }); s.guard = c; }
   if (s.guard && !GANG.crews.includes(s.guard)) s.guard = null;   // gone with the player far off: they turn up again
   const guards = s.guard ? s.guard.members.filter(e => !gangBeaten(e)).length : 0;
   if (guards) {
@@ -206,6 +206,7 @@ function bjThuUpdate(m, dt) {
     if (d < 300 && s.guard.hate <= 0) gangProvoke(s.guard);
     s.t = 0; return;
   }
+  if (s.guard) s.cleared = true;   // beaten: they do not come back while the job runs
   m.obj = 'Thu bảo kê <b>' + m.got + '/3</b> tiệm';
   const near = d < 42 && (!P.car || Math.abs(P.car.vf || 0) < 30);
   s.t = near ? s.t + dt : 0;

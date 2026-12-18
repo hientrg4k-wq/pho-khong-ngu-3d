@@ -152,7 +152,7 @@ function playerTargetable() { return P.active && !G.over && P.downT <= 0 && !P.c
 function gangFoes(e) {
   // a Trẻ Trâu rider by the big war who was hit: only the one who hit them (6n-bikers.js)
   // (a Trẻ Trâu rider after the one who hit them: not chased far from the yard and the bikes)
-  if (e.bkRev) { const t = e.bkRev; if (t.state !== 'down' && t.state !== 'dead' && !t.gone && !t.inCar && dist(t.x, t.y, e.x, e.y) < 500 && inArena(t.x, t.y, 350)) return [t]; e.bkRev = null; }
+  if (e.bkRev) { const t = e.bkRev; if (t.state !== 'down' && t.state !== 'dead' && !t.gone && !t.inCar && (e.inCar || dist(t.x, t.y, e.x, e.y) < 500) && inArena(t.x, t.y, 350)) return [t]; e.bkRev = null; }
   const out = [];
   for (const z of zombies) if (z.state !== 'dead') out.push(z);
   if (e.kind === 'gang') {

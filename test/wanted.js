@@ -24,7 +24,7 @@ const { openGame, checker } = require('./lib.js');
     res.punch = G.stars;
     setStars(0); clearCops();
     // nobody in uniform saw it: someone on the street calls it in a few seconds later
-    for (const p of peds.slice(0, 4)) { p.x = P.x + rr(-60, 60); p.y = P.y + rr(-60, 60); p.state = 'walk'; }
+    for (let k = 0; k < 4; k++) spawnPedFree(P.x + rr(-60, 60), P.y + rr(-60, 60));
     res.peds = peds.filter(p => dist(p.x, p.y, P.x, P.y) < 320).length;
     WANTED.cd = {}; crime('shootped'); res.noStarYet = G.stars === 0 && WANTED.reportT > 0;
     const rep0 = G.reports || 0; step(60 * 11); res.reported = G.stars >= 1 && (G.reports || 0) > rep0;
@@ -36,7 +36,7 @@ const { openGame, checker } = require('./lib.js');
     for (const v of vehicles) if (v.role === 'police') { v.ai.see = false; v.ai.seeT = 99; }
     G.heli = null;
     // hide where nobody sees: the player stays put, every police car looks elsewhere
-    const hide = () => { for (const v of vehicles) if (v.role === 'police' && v.ai) { v.ai.see = false; v.ai.seeT = 99; } for (const o of cops) { o.los = false; o.losT = 99; } if (G.heli) { G.heli.sx = P.x + 2000; } };
+    const hide = () => { for (const v of vehicles) if (v.role === 'police' && v.ai) { v.ai.see = false; v.ai.seeT = 99; } cops.length = 0; if (G.heli) { G.heli.sx = P.x + 2000; } };
     for (let k = 0; k < 120; k++) { hide(); step(1); }
     res.search = WANTED.search;
     const sp = vehicles.filter(v => v.role === 'police' && v.ai && v.ai.sp);
