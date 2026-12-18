@@ -64,10 +64,11 @@ const { openGame, checker } = require('./lib');
     return res;
   });
   console.log(JSON.stringify(r));
-  c.check('sát đuôi xe đỗ: lùi lại rồi lách qua, tới nơi', r.back.arrived && r.back.rev > 0 && r.back.t < 25, r.back);
-  c.check('không húc xe đỗ đi, không đâm mạnh', r.back.pushed < 12 && r.back.hard === 0, r.back);
+  // (the user asked later: the player's men drive rude, a knock is fine, no gap: squeeze through)
+  c.check('sát đuôi xe đỗ: lách (huých) qua, tới nơi', r.back.arrived && r.back.t < 25, r.back);
+  c.check('chỉ huých nhẹ xe đỗ, không đâm mạnh', r.back.pushed < 80 && r.back.hard === 0, r.back);
   c.check('đường bị chặn: quay đầu, tìm đường khác, tới nơi', r.jam.arrived && r.jam.reroutes >= 1, r.jam);
-  c.check('hàng xe kẹt cứng: tìm đường khác, tới nơi', r.queue.arrived && r.queue.reroutes >= 1, r.queue);
+  c.check('hàng xe kẹt cứng: lách qua hoặc tìm đường khác, tới nơi', r.queue.arrived && (r.queue.reroutes >= 1 || r.queue.t < 20), r.queue);
   c.check('không đâm mạnh khi lùi, lách, quay đầu', r.jam.hard + r.queue.hard === 0, [r.jam.det, r.queue.det]);
   c.check('WebGL không lỗi', r.glErr === 0, r.glErr);
   await g.browser.close();

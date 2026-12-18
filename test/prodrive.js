@@ -37,7 +37,7 @@ const { openGame, checker } = require('./lib');
         }
         arr = at.size;
       }
-      const hurt = peds.filter(p => p.dead || p.state === 'down').length - hit0;
+      const hurt = Math.max(0, peds.filter(p => p.dead || p.state === "down").length - hit0);   // (someone who got up again: not below 0)
       return { crash: cc, hard: ch, wall, wallH, hurt, arr, of: gs.length, t: Math.round(t / 60), avg: +(spd / Math.max(1, n)).toFixed(2), top: +top.toFixed(2), det };
     };
     const gang = v => { v.gangCar = { def: GANG_DEFS[0] }; v.tuned = true; };
