@@ -1394,7 +1394,7 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs', 'sedan_lux', 'suv_lx'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15', 'moto_tg', 'moto_vi', 'moto_vi'] };
+const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv', 'sport_hy', 'sport_hy'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs', 'sedan_lux', 'suv_lx'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15', 'moto_tg', 'moto_vi', 'moto_vi'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
@@ -6163,6 +6163,7 @@ const KIT = {"mats":[["piso",0.725,0.714,0.682],["creme",0.949,0.886,0.714],["pa
    Kit models: front toward -Z, +Y up, +X to the right of the front. Ground plate removed.
    ===================================================================== */
 let KIT_ON = true;   // false: the old hand-built cars and buildings
+let KIT_CAR_ON = false; // false: the everyday cars hand-built (curved bodies) even with KIT_ON
 
 /* ---------- decoding ---------- */
 const KITD = {};
@@ -8818,7 +8819,7 @@ function doorModels(key, g, C) {
    inside go a dark floor at the belt line, a dashboard and seat backs, and the seats (front row:
    driver on the left, -z) are worked out from the size of the glasshouse, so the driver and the
    passengers (vanRiders) show through the windows. */
-const TWO_SEATS = { sport: 1, sport_gt: 1, sport_r35: 1, sport_f8: 1, sport_sv: 1 };
+const TWO_SEATS = { sport: 1, sport_gt: 1, sport_r35: 1, sport_f8: 1, sport_sv: 1, sport_hy: 1 };
 function seeThroughCabin(g, glass, key) {
   const T = g.T, gc = [Math.floor(glass[0] * 255), Math.floor(glass[1] * 255), Math.floor(glass[2] * 255)];
   const isG = i => T.C[i * 4] === gc[0] && T.C[i * 4 + 1] === gc[1] && T.C[i * 4 + 2] === gc[2];
@@ -8863,7 +8864,7 @@ function buildVehicleModels() {
   const B = vehicleBuilders(C);
   for (const k in B) add(k, B[k]);
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
-  const sy = (KIT_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police')).roof + 0.6;   // the light bar sits on the police car's roof
+  const sy = (KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police')).roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
   const hlv = VDEF.van.L / 2, hwv = VDEF.van.W / 2, red = rgb01('#d62839');
   for (const s of [-1, 1]) { AX.box(-hlv * 0.25 - 2, 9, s * hwv - 0.25, -hlv * 0.25 + 2, 19, s * hwv + 0.25, red); AX.box(-hlv * 0.25 - 6, 12, s * hwv - 0.25, -hlv * 0.25 + 6, 16, s * hwv + 0.25, red); }
@@ -9880,6 +9881,12 @@ function rigAttach(k, at, sc) {
 function rigPose(name, time) { for (let k = 0; k < RK; k++) TWN[k] = 0; rigMix([RIG.clips[name], time, 1]); rigSolve(); }
 
 /* ---------- models and calibration ---------- */
+// slimmer than the mannequin (it was built like a bodybuilder: the people looked like giants): [x, along the bone, z]
+const RIG_SLIM0 = [1, 1, 1], RIG_SLIM = {
+  shoulder: [0.74, 0.9, 0.74], upper_arm: [0.7, 1, 0.7], forearm: [0.74, 1, 0.74], hand: [0.82, 0.88, 0.82],
+  'spine.002': [0.9, 1, 0.88], 'spine.003': [0.86, 1, 0.84], 'spine.001': [0.92, 1, 0.9], hips: [0.94, 1, 0.92],
+  thigh: [0.88, 1, 0.88], shin: [0.86, 1, 0.86], foot: [0.9, 1, 0.92], toe: [0.9, 1, 0.92],
+}, RIG_HEAD = 1.08;
 function rigModels() {
   RQ = b64Arr(RIG.q, Int16Array); RTR = b64Arr(RIG.t, Int16Array);
   PM.seg = {}; const palm = {};
@@ -9887,7 +9894,8 @@ function rigModels() {
     if (!m) return;
     const V = b64Arr(m.v, Int16Array), Nn = b64Arr(m.n, Int8Array), C = b64Arr(m.c, Uint8Array), I = b64Arr(m.i, Uint16Array), g = new Geo(), nv = V.length / 3;
     g.grow(nv, I.length); let cx = 0, cy = 0, cz = 0;
-    for (let i = 0; i < nv; i++) { const c = C[i] / 255; g.v(V[i * 3] / 1000, V[i * 3 + 1] / 1000, V[i * 3 + 2] / 1000, [Nn[i * 3] / 127, Nn[i * 3 + 1] / 127, Nn[i * 3 + 2] / 127], [c, c, c]); cx += V[i * 3]; cy += V[i * 3 + 1]; cz += V[i * 3 + 2]; }
+    const sl = RIG_SLIM[RIG.bones[k].replace(/\.[LR]$/, '')] || RIG_SLIM0;
+    for (let i = 0; i < nv; i++) { const c = C[i] / 255; g.v(V[i * 3] / 1000 * sl[0], V[i * 3 + 1] / 1000 * sl[1], V[i * 3 + 2] / 1000 * sl[2], [Nn[i * 3] / 127, Nn[i * 3 + 1] / 127, Nn[i * 3 + 2] / 127], [c, c, c]); cx += V[i * 3]; cy += V[i * 3 + 1]; cz += V[i * 3 + 2]; }
     for (let i = 0; i < I.length; i++) g.I[g.ic++] = I[i];
     palm[k] = [cx / nv / 1000, cy / nv / 1000, cz / nv / 1000];
     PM.seg[k] = glInst(g, 360);
@@ -9897,7 +9905,7 @@ function rigModels() {
   // head frame: the game's head (built from the base of the neck) on the head bone, upright at rest
   rigRest(); for (let k = 0; k < RK; k++) TWN[k] = 0; rigSolve();
   const neck = rigOut(new Float32Array(12), kNeck), hip = rigOut(new Float32Array(12), kHips);
-  RIGC.head = rigAttach(kHead, [neck[3], neck[7], 0]);
+  RIGC.head = rigAttach(kHead, [neck[3], neck[7], 0], RIG_HEAD);
   RIGC.hips = rigAttach(kHips, [hip[3], hip[7], 0]);
   RIGC.chest = rigAttach(kChest, [neck[3], neck[7] - 7, 0]);
   // guns: the grip in the palm while aiming straight ahead (grip point of each gun mesh)
@@ -10048,7 +10056,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
    ========================================================= */
 
 // the paint each new style comes in (the picture's colour); the garage can still repaint it
-const MODEL_COLOR = { sport_r35: '#16171a', sport_f8: '#c3121b', sport_sv: '#6b2fc0', sedan_rs: '#ecebe7', moto: '#ecebe6', moto_sh2: '#e4e4e1', moto_ex: '#141618', moto_rr: '#131315', moto_r15: '#1f3fae' };
+const MODEL_COLOR = { sport_r35: '#16171a', sport_f8: '#c3121b', sport_hy: '#b4471c', sport_sv: '#6b2fc0', sedan_rs: '#ecebe7', moto: '#ecebe6', moto_sh2: '#e4e4e1', moto_ex: '#141618', moto_rr: '#131315', moto_r15: '#1f3fae' };
 // where the rider sits on each bike (x back from the middle, y = lift of the hips over standing
 // height, lean = forward tilt) and the passenger behind; fpSeat puts the eyes there too
 const MOTO_RIDE = {
@@ -10593,14 +10601,60 @@ function buildTayGa(C, big) {
 }
 
 // every vehicle model by key: buildVehicleModels() and the FBX export (tools/export-fbx.js) use it
+// hypercar like the user's driving video (no make, no badge): low and wide, rear haunches, a big
+// wing on two struts, a full-width LED tail bar, twin centre exhausts over a finned diffuser
+function buildHyperCar(C) {
+  const hl = 23, hw = 10.2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
+  const dark = [0.035, 0.035, 0.04], carbon = [0.07, 0.07, 0.08], head = [1, 0.97, 0.9], led = [0.9, 0.95, 1], tail = [1, 0.06, 0.08], metal = [0.5, 0.5, 0.53];
+  const wr = 3.55, ww = 3.0, wz = hw - 1.6, wx = [13.4, -13.6];
+  bodyLoft(P, [[-hl, 3.2, 8.0, 8.6, 1.2], [-22, 2.0, 8.9, 9.6, 2.0], [-18, 1.4, 9.3, 10.2, 2.6], [-13, 1.4, 9.2, 10.2, 2.8], [-8, 1.4, 8.6, 9.9, 2.8], [-2, 1.4, 7.6, 9.6, 2.6],
+    [4, 1.4, 7.2, 9.5, 2.6], [9, 1.3, 7.2, 9.8, 2.6], [13, 1.3, 7.45, 10.0, 2.6], [17, 1.2, 6.6, 9.8, 2.2], [21, 1.2, 4.8, 9.0, 1.6], [hl, 1.8, 3.8, 7.4, 1.2]], W1);
+  cabin(P, T, C, [-10.8, 9.0], -4.6, 0.2, [6.8, 7.25], 11.4, 8.0, 5.2, { cw: 0.8 });
+  // front fender humps, the bonnet lower between them
+  for (const s of [-1, 1]) { shiftMark(P); bodyLoft(P, [[8.5, 6.9, 7.5, 2.3, 0.5, 0.3, 0.1], [13.4, 7.2, 8.15, 2.6, 0.6, 0.3, 0.1], [18.2, 6.2, 7.0, 2.2, 0.5, 0.3, 0.1]], W1, 3); shiftZ(P, s * (hw - 2.8)); }
+  // rear haunches over the wheels
+  for (const s of [-1, 1]) { shiftMark(P); bodyLoft(P, [[-19.5, 8.6, 9.2, 2.4, 0.5, 0.3, 0.1], [-13.6, 9.0, 9.95, 2.8, 0.6, 0.3, 0.1], [-8.5, 8.4, 9.0, 2.4, 0.5, 0.3, 0.1]], W1, 3); shiftZ(P, s * (hw - 2.6)); }
+  // engine on show under louvred dark glass, the louvres in carbon
+  T.box(-20.2, 8.4, -3.0, -12, 9.4, 3.0, dark);
+  for (const s of [-1, 1]) tube(T, [-19.5, 9.2, s * 1.8], [-12.5, 9.2, s * 1.8], 0.35, 0.35, 8, metal);
+  bodyLoft(T, [[-21, 9.2, 9.7, 4.2, 0.3, 0.1, 0], [-16, 9.4, 9.9, 4.6, 0.3, 0.1, 0], [-11.2, 9.25, 9.6, 4.0, 0.3, 0.1, 0]], C.glass, 3);
+  for (let k = 0; k < 6; k++) T.box(-20.6 + k * 1.55, 9.78, -4.0, -20.1 + k * 1.55, 10.0, 4.0, carbon);
+  // the wing: two swan-neck struts, a wide blade with end plates
+  for (const s of [-1, 1]) { T.box(-22.4, 8.8, s * 4.2 - 0.25, -21.4, 12.4, s * 4.2 + 0.25, carbon); sideBox(T, s, -23.9, 10.6, -20.4, 13.4, 9.05, 9.45, carbon); }
+  T.box(-23.8, 12.3, -9.1, -20.6, 12.8, 9.1, carbon); T.box(-21.0, 12.8, -9.1, -20.3, 13.3, 9.1, carbon);
+  // tail: full-width LED bar over a black grille, plate, twin exhausts, finned diffuser
+  T.box(-hl - 0.2, 3.4, -7.9, -21.6, 7.0, 7.9, dark);
+  LR.box(-hl - 0.35, 7.2, -8.3, -hl + 0.2, 7.75, 8.3, tail);
+  for (const s of [-1, 1]) sideBox(LR, s, -hl + 0.1, 7.15, -20.8, 7.8, 8.2, 9.3, tail);
+  T.box(-hl - 0.3, 5.2, -2.0, -hl - 0.15, 6.2, 2.0, PLATE);
+  for (const s of [-1, 1]) { tube(T, [-hl - 0.7, 4.15, s * 3.3], [-20.5, 4.15, s * 3.3], 0.8, 0.8, 12, metal); discX(T, -hl - 0.72, 4.15, s * 3.3, 0.6, -1, dark, 12, 0.15); }
+  T.box(-hl - 0.8, 0.9, -7.8, -19, 3.1, 7.8, carbon);
+  for (let k = -2; k <= 2; k++) T.box(-hl - 1.0, 0.9, k * 3 - 0.12, -20.5, 3.0, k * 3 + 0.12, carbon);
+  // front: splitter, central intake, slim headlights swept back
+  T.box(20.6, 0.7, -9.2, hl + 0.6, 1.1, 9.2, carbon);
+  T.box(21.0, 1.1, -4.6, hl + 0.3, 3.3, 4.6, dark);
+  for (const s of [-1, 1]) {
+    sideBox(T, s, 20.2, 1.1, hl - 0.1, 3.6, 5.6, 8.6, dark);
+    poly(LF, [[22.4, 4.4, s * 4.4], [19.4, 6.4, s * 8.6], [18.8, 6.35, s * 8.9], [21.6, 4.2, s * 5.0]].map(p => [p[0], p[1] + 0.12, p[2]]), [0.35, 0.93, 0], head);
+    poly(LF, [[22.6, 4.0, s * 4.6], [20.0, 5.6, s * 8.9], [19.8, 5.45, s * 8.95], [22.4, 3.85, s * 4.8]].map(p => [p[0] + 0.15, p[1], p[2]]), [0.6, 0.8, 0], led);
+    // side: big intake ahead of the rear wheel, door blade, mirror on a stalk, carbon sill
+    sideBox(T, s, -9.4, 3.4, -5.6, 7.6, hw - 1.3, hw + 0.06, dark);
+    sideBox(P, s, -5.8, 3.0, -5.0, 7.8, hw - 0.6, hw + 0.3, W1);
+    sideBox(P, s, 3.6, 7.5, 5.4, 8.6, 7.9, 10.6, W1); sideBox(T, s, 3.55, 7.65, 3.6, 8.45, 8.2, 10.4, [0.55, 0.6, 0.66]);
+    sideBox(T, s, -10.5, 0.95, 10, 1.55, hw - 0.5, hw + 0.12, carbon);
+  }
+  for (const x of wx) { wheelArch(P, T, x, wr, hw, carbon); for (const s of [-1, 1]) carWheel(T, x, wr, s * wz, wr, ww, 14, C.tire, C.hub); }
+  calipers(T, wx, wr, wz, ww, [0.85, 0.1, 0.1]);
+  return { P, T, LF, LR, wheel: W => wheelCar(W, wr, ww, { rim: [0.05, 0.05, 0.055], spokes: 10, split: false }) };
+}
 function vehicleBuilders(C) {
   return {
     // the everyday cars and the bus: CC0 kit models (3n-kitmesh.js); KIT_ON = false brings back the hand-built ones
-    sedan: () => KIT_ON ? kitCar(C, VDEF.sedan, 'sedan') : buildCar(C, VDEF.sedan, 'sedan'), taxi: () => KIT_ON ? kitCar(C, VDEF.taxi, 'taxi') : buildCar(C, VDEF.taxi, 'taxi'),
-    police: () => KIT_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police'), hatch: () => KIT_ON ? kitCar(C, VDEF.hatch, 'hatch') : buildCar(C, VDEF.hatch, 'hatch'),
-    suv: () => KIT_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), bus: () => KIT_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
+    sedan: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'sedan') : buildCar(C, VDEF.sedan, 'sedan'), taxi: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.taxi, 'taxi') : buildCar(C, VDEF.taxi, 'taxi'),
+    police: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police'), hatch: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.hatch, 'hatch') : buildCar(C, VDEF.hatch, 'hatch'),
+    suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
     sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
-    sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
+    sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
     moto: () => scaleModel(buildScooterSH(C), 0.82), moto_sh2: () => buildScooter2(C), moto_ex: () => buildUnderbone(C),
     moto_rr: () => buildSportBike(C, { acc: [0.78, 0.06, 0.08], rim: [0.05, 0.05, 0.055], stripe: [0.78, 0.06, 0.08], caliper: [0.8, 0.1, 0.1] }),
@@ -18820,6 +18874,7 @@ const CAR_SHOP = [
   { type: 'sedan', model: 'sedan_lux', name: 'Sedan hạng sang', price: 200000 },
   { type: 'sport', model: 'sport_r35', name: 'Xe thể thao GT đen', price: 220000 },
   { type: 'sport', model: 'sport_f8', name: 'Siêu xe đỏ', price: 300000 },
+  { type: 'sport', model: 'sport_hy', name: 'Siêu xe cam đồng cánh gió lớn', price: 380000 },
   { type: 'sport', model: 'sport_sv', name: 'Siêu xe tím', price: 350000 },
 ];
 const AMMO_K = 0.35;    // a box of ammo for a gun already owned, of the gun's price
