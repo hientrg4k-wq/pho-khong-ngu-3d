@@ -302,6 +302,7 @@ function applyHit(h, dmg, dx, dy, owner) {
       v.sleep = false;
       if (me) { v.hitByPlayer = G.t; if (v.role === 'police' && v.driver === 'ai') crime('shootpolice'); if (v.driver === 'ai' && v.ai && v.ai.kind === 'route') v.ai.cruise = Math.min(v.d.max, v.ai.cruise * 1.2); }
       damageVehicle(v, dmg * 0.3, me ? { driver: 'player', d: VDEF.sedan } : null);
+      carShotReact(v, h, dx, dy, owner);   // the NPC in it reacts (6za-carshot.js)
       if (v === P.car) flashRed();
       break;
     }

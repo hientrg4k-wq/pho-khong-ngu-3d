@@ -808,6 +808,7 @@ function drawAllies3() {
 // name tags with health for teammates, speech bubbles for everyone
 const PED_SAYCOL = { scared: '#ffd34d', angry: '#ff6b5c', happy: '#8fe08a', sad: '#8fb6ff', surprised: '#ffffff', calm: '#e8e4da' };
 function drawAllyTags(c) {
+  drawCarShotTags(c);   // NPC drivers who were shot at (6za-carshot.js)
   const tag = (e, mate) => {
     if (!inView(e.x, e.y, 20)) return;
     if (e.inCar) {

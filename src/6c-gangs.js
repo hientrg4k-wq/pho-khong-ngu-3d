@@ -390,6 +390,7 @@ function gangsUpdate(dt) {
   phoneUpdate(dt);
   bizUpdate(dt);
   capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)
+  carShotTick();   // bikes knocked over by a shot rider (6za-carshot.js)
   storyTick(dt);   // the story: subtitles, a failed mission, the next one in turn (6y-story.js)
   // patrolling crews come and go around the camera: mostly inside a gang's turf (that gang's
   // crews), now and then one passing through elsewhere; fewer on zombie night

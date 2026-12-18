@@ -851,6 +851,7 @@ function aiRacer(v, dt) {
 function aiUpdate(v, dt) {
   if (v.dead) { v.throttle = 0; v.steer = 0; v.siren = false; return; }
   const ai = v.ai; if (!ai) return;
+  if (v.shot && carShotDrive(v, dt)) return;   // shot at: ducking, hands up, getting out (6za-carshot.js)
   if (ai.kind === 'police') {
     if (ai.parked) { v.throttle = v.vf > 5 ? -0.7 : v.vf < -5 ? 0.7 : 0; v.hb = true; v.steer = 0; v.siren = G.stars > 0; return; }
     const chasing = ai.chase && G.stars > 0 && P.active && !G.over;

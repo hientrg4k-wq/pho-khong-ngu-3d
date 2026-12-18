@@ -1227,7 +1227,7 @@ function vanRiders(v) {
     if (v.driver === 'ai' && !out.length) out.push({ look: v.army ? SOLDIER_SEAT[0] : drvLook(v), o: v.army ? { helmet: '#4f5d35' } : {} });
     for (let k = 0; k < troop && out.length < VAN_SEATS.length; k++) out.push({ look: v.army ? SOLDIER_SEAT[k % SOLDIER_SEAT.length] : VAN_DRV, o: v.army ? { helmet: '#4f5d35' } : {} });
   }
-  if (v.driver === 'ai' && !out.length) { const gp = v.gangPatrol !== undefined && v.gangPatrol !== null ? GANG_DEFS[v.gangPatrol] : null; out.push({ look: drvLook(v), o: gp ? { cap: true, capCol: gp.cap } : v.type === 'police' ? { cap: true, capCol: '#1a2236' } : {} }); }
+  if (v.driver === 'ai' && !out.length) { const gp = v.gangPatrol !== undefined && v.gangPatrol !== null ? GANG_DEFS[v.gangPatrol] : null; out.push({ look: drvLook(v), o: Object.assign(gp ? { cap: true, capCol: gp.cap } : v.type === 'police' ? { cap: true, capCol: '#1a2236' } : {}, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null) }); }
   return out;
 }
 // the NPC at the wheel: the same look for the same car (from its id, not the game's random numbers)
@@ -1279,7 +1279,7 @@ function drawWorldDynamic() {
     // a wheelie (6n-bikers.js): nose up about the back wheel, which stays on the road
     const whA = moto && v.wh > 0.01 ? v.wh * 0.42 : 0;
     if (whA) { v._pitch += whA; lift += Math.sin(whA) * L * 0.42; }
-    if (v.wreck) roll = moto ? 1.3 : 0.05;
+    if (v.wreck || v.fallen) roll = moto ? 1.3 : 0.05;   // v.fallen: a bike dropped by its shot rider (6za-carshot.js)
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
@@ -1322,7 +1322,7 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};

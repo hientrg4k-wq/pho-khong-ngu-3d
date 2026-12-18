@@ -323,6 +323,7 @@ Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui v
 | Phóng xe lao về phía họ | Giật mình, rồi giơ nắm đấm mắng: "Đi đứng kiểu gì thế!" |
 | Bấm còi sát bên | Người nóng tính quát lại, người khác giật mình |
 | Tông ngã một người | Người xung quanh hoảng hốt; người gan dạ gọi điện: "Alô, công an hả?" Người bị tông đứng dậy thì tức giận hoặc buồn rầu |
+| Bắn vào ô tô hay xe máy đang có người lái | Mỗi lần một kiểu, ngẫu nhiên: phóng xe bỏ chạy, hoảng loạn lạng lách, dừng lại cúi rạp trong ghế, dừng lại giơ tay "Đừng bắn! Xe đây, lấy đi!", nhảy ra khỏi xe chạy trốn, xuống xe giận dữ giơ nắm đấm "Bắn xe tao hả?!", hoặc (xe máy) người lái văng xuống, xe đổ ra đường. Đang cúi hay giơ tay mà bị bắn tiếp thì bỏ xe chạy |
 
 Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặp người quen thì dừng lại nói chuyện, người vui vẻ vẫy tay chào anh. Trời mưa thì họ đi nhanh hơn và lấy tay che đầu.
 
