@@ -25,6 +25,7 @@ const CAR_SHOP = [
   { type: 'sedan', model: 'sedan_lux', name: 'Sedan hạng sang', price: 200000 },
   { type: 'sport', model: 'sport_r35', name: 'Xe thể thao GT đen', price: 220000 },
   { type: 'sport', model: 'sport_f8', name: 'Siêu xe đỏ', price: 300000 },
+  { type: 'sport', model: 'sport_hy', name: 'Siêu xe cam đồng cánh gió lớn', price: 380000 },
   { type: 'sport', model: 'sport_sv', name: 'Siêu xe tím', price: 350000 },
 ];
 const AMMO_K = 0.35;    // a box of ammo for a gun already owned, of the gun's price

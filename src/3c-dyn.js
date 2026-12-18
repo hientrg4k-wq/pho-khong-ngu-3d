@@ -551,7 +551,7 @@ function doorModels(key, g, C) {
    inside go a dark floor at the belt line, a dashboard and seat backs, and the seats (front row:
    driver on the left, -z) are worked out from the size of the glasshouse, so the driver and the
    passengers (vanRiders) show through the windows. */
-const TWO_SEATS = { sport: 1, sport_gt: 1, sport_r35: 1, sport_f8: 1, sport_sv: 1 };
+const TWO_SEATS = { sport: 1, sport_gt: 1, sport_r35: 1, sport_f8: 1, sport_sv: 1, sport_hy: 1 };
 function seeThroughCabin(g, glass, key) {
   const T = g.T, gc = [Math.floor(glass[0] * 255), Math.floor(glass[1] * 255), Math.floor(glass[2] * 255)];
   const isG = i => T.C[i * 4] === gc[0] && T.C[i * 4 + 1] === gc[1] && T.C[i * 4 + 2] === gc[2];
@@ -596,7 +596,7 @@ function buildVehicleModels() {
   const B = vehicleBuilders(C);
   for (const k in B) add(k, B[k]);
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
-  const sy = (KIT_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police')).roof + 0.6;   // the light bar sits on the police car's roof
+  const sy = (KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police')).roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
   const hlv = VDEF.van.L / 2, hwv = VDEF.van.W / 2, red = rgb01('#d62839');
   for (const s of [-1, 1]) { AX.box(-hlv * 0.25 - 2, 9, s * hwv - 0.25, -hlv * 0.25 + 2, 19, s * hwv + 0.25, red); AX.box(-hlv * 0.25 - 6, 12, s * hwv - 0.25, -hlv * 0.25 + 6, 16, s * hwv + 0.25, red); }

@@ -106,6 +106,12 @@ function rigAttach(k, at, sc) {
 function rigPose(name, time) { for (let k = 0; k < RK; k++) TWN[k] = 0; rigMix([RIG.clips[name], time, 1]); rigSolve(); }
 
 /* ---------- models and calibration ---------- */
+// slimmer than the mannequin (it was built like a bodybuilder: the people looked like giants): [x, along the bone, z]
+const RIG_SLIM0 = [1, 1, 1], RIG_SLIM = {
+  shoulder: [0.74, 0.9, 0.74], upper_arm: [0.7, 1, 0.7], forearm: [0.74, 1, 0.74], hand: [0.82, 0.88, 0.82],
+  'spine.002': [0.9, 1, 0.88], 'spine.003': [0.86, 1, 0.84], 'spine.001': [0.92, 1, 0.9], hips: [0.94, 1, 0.92],
+  thigh: [0.88, 1, 0.88], shin: [0.86, 1, 0.86], foot: [0.9, 1, 0.92], toe: [0.9, 1, 0.92],
+}, RIG_HEAD = 1.08;
 function rigModels() {
   RQ = b64Arr(RIG.q, Int16Array); RTR = b64Arr(RIG.t, Int16Array);
   PM.seg = {}; const palm = {};
@@ -113,7 +119,8 @@ function rigModels() {
     if (!m) return;
     const V = b64Arr(m.v, Int16Array), Nn = b64Arr(m.n, Int8Array), C = b64Arr(m.c, Uint8Array), I = b64Arr(m.i, Uint16Array), g = new Geo(), nv = V.length / 3;
     g.grow(nv, I.length); let cx = 0, cy = 0, cz = 0;
-    for (let i = 0; i < nv; i++) { const c = C[i] / 255; g.v(V[i * 3] / 1000, V[i * 3 + 1] / 1000, V[i * 3 + 2] / 1000, [Nn[i * 3] / 127, Nn[i * 3 + 1] / 127, Nn[i * 3 + 2] / 127], [c, c, c]); cx += V[i * 3]; cy += V[i * 3 + 1]; cz += V[i * 3 + 2]; }
+    const sl = RIG_SLIM[RIG.bones[k].replace(/\.[LR]$/, '')] || RIG_SLIM0;
+    for (let i = 0; i < nv; i++) { const c = C[i] / 255; g.v(V[i * 3] / 1000 * sl[0], V[i * 3 + 1] / 1000 * sl[1], V[i * 3 + 2] / 1000 * sl[2], [Nn[i * 3] / 127, Nn[i * 3 + 1] / 127, Nn[i * 3 + 2] / 127], [c, c, c]); cx += V[i * 3]; cy += V[i * 3 + 1]; cz += V[i * 3 + 2]; }
     for (let i = 0; i < I.length; i++) g.I[g.ic++] = I[i];
     palm[k] = [cx / nv / 1000, cy / nv / 1000, cz / nv / 1000];
     PM.seg[k] = glInst(g, 360);
@@ -123,7 +130,7 @@ function rigModels() {
   // head frame: the game's head (built from the base of the neck) on the head bone, upright at rest
   rigRest(); for (let k = 0; k < RK; k++) TWN[k] = 0; rigSolve();
   const neck = rigOut(new Float32Array(12), kNeck), hip = rigOut(new Float32Array(12), kHips);
-  RIGC.head = rigAttach(kHead, [neck[3], neck[7], 0]);
+  RIGC.head = rigAttach(kHead, [neck[3], neck[7], 0], RIG_HEAD);
   RIGC.hips = rigAttach(kHips, [hip[3], hip[7], 0]);
   RIGC.chest = rigAttach(kChest, [neck[3], neck[7] - 7, 0]);
   // guns: the grip in the palm while aiming straight ahead (grip point of each gun mesh)

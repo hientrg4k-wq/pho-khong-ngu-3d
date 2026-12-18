@@ -5,6 +5,7 @@
    Kit models: front toward -Z, +Y up, +X to the right of the front. Ground plate removed.
    ===================================================================== */
 let KIT_ON = true;   // false: the old hand-built cars and buildings
+let KIT_CAR_ON = false; // false: the everyday cars hand-built (curved bodies) even with KIT_ON
 
 /* ---------- decoding ---------- */
 const KITD = {};
