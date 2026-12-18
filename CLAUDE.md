@@ -4,6 +4,8 @@ Game thế giới mở 3D góc nhìn thứ ba chạy trong trình duyệt (thàn
 
 Người dùng là người mới học lập trình. Hãy trả lời bằng tiếng Việt, giải thích ngắn gọn và dễ hiểu. Mọi chữ hiện trong game cũng viết bằng tiếng Việt.
 
+**Tăng tốc mọi việc (người dùng yêu cầu):** làm nhanh, ít token: đọc đúng đoạn cần (grep/sed, không đọc cả file), gộp nhiều lệnh độc lập vào một lần gọi, sửa bằng script khi nhiều chỗ, chỉ chạy test liên quan trước rồi chạy cả bộ ở nền trong lúc commit/viết tài liệu, không hỏi lại khi việc đã rõ, báo cáo ngắn.
+
 **Sau mỗi phần làm xong (người dùng đã yêu cầu):** cuối câu trả lời luôn đề xuất 2–3 việc nâng cấp tiếp theo, mỗi việc một dòng ngắn kèm độ khó (Dễ/Vừa/Khó). Ưu tiên việc nối tiếp phần vừa làm, rồi đến danh sách trong `SO-SANH.md`. Chỉ đề xuất, chờ anh chọn rồi mới làm.
 
 ## Lệnh
