@@ -30,7 +30,7 @@ function northRoadDist(x, y) {
     const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
     d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y));
   }
-  for (const S of NSPOTS) { const p = S.plaza, dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
+  for (const S of NSPOTS) for (const p of S.lot ? [S.plaza, S.lot] : [S.plaza]) { const dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
   return d;
 }
 // how cold or hot it is here, for tempNow (6r-seasons.js): snow −18 °C, by the volcano +9
@@ -58,7 +58,12 @@ function snowK(x, y) {
   add('pine', 'HỒ RỪNG THÔNG', NLAKE.x, NLAKE.y, sqH(NLAKE.x, NY[2], 1, 260, 150), 'N', 'hồ nước giữa rừng thông, cầu gỗ, nhà gỗ');
   add('snow', 'NÚI TUYẾT', 4560, -4700, sqH(4560, NY[1], -1, 240, 150), 'S', 'đỉnh núi phủ tuyết, thông tuyết, tuyết rơi, đường trơn');
   add('volcano', 'NÚI LỬA', VOLCANO.x, VOLCANO.y, sqH(VOLCANO.x, NY[1], -1, 260, 150), 'S', 'miệng núi lửa đỏ rực, dòng dung nham, đồng đá đen, khói');
-  for (const S of NSPOTS) NORTH_LABELS.push({ x: S.x, y: S.key === 'volcano' ? S.y - VOLCANO.r - 60 : S.key === 'bamboo' ? S.y - 640 : S.y - 260, t: S.name, sight: true });
+  // a car park beside each lookout (lotBeside in 1d-south.js): clear of the roads, the cliff, the lake, the volcano and the huts
+  const okN = (x, y) => x > NORTH.x0 + 40 && x < NORTH.x1 - 40 && y > NORTH.y0 + 40 && y < NORTH.y1 - 40 && northRoadDist(x, y) > 2 && !solidAt(x, y) && !circAt(x, y, 4)
+    && !inRect(WATERFALL.cliff, x, y, 40) && dist(x, y, WATERFALL.pool.x, WATERFALL.pool.y) > WATERFALL.pool.r + 30 && !NLAKE.circ.some(c => dist(x, y, c[0], c[1]) < c[2] + 30)
+    && dist(x, y, VOLCANO.x, VOLCANO.y) > VOLCANO.r + 40 && dist(x, y, ARCH.x, ARCH.y) > 160 && dist(x, y, CABIN.x, CABIN.y) > 120 && dist(x, y, LODGE.x, LODGE.y) > 140
+    && !NSPOTS.some(T => T.lot && inRect(T.lot, x, y, 14));
+  for (const S of NSPOTS) S.lot = lotBeside(S.plaza, S.face !== 'W', okN, S.face !== 'W' ? (x, y) => Math.min(...NY.map(v => Math.abs(y - v))) : (x, y) => Math.min(...NX.map(v => Math.abs(x - v))));
 }
 
 withRng(9177, () => {

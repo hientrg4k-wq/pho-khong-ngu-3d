@@ -24,9 +24,28 @@ function southRoadDist(x, y) {
     const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
     d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y));
   }
-  for (const S of SIGHTS) { const p = S.plaza, dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
+  for (const S of SIGHTS) for (const p of S.lot ? [S.plaza, S.lot] : [S.plaza]) { const dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
   return d;
 }
+
+/* ---------- a guarded car park beside a square (người dùng yêu cầu: bãi trông coi trước mỗi khu) ----------
+   LOT_W along the road, as deep as the square, on whichever side is free (ok(x, y) for every point).
+   face: the side the road is on. Visitors park here (spots), the gangs fight to hold it (6z-capture.js). */
+const LOT_W = 200, LOT_GAP = 12;
+function lotBeside(p, alongX, ok, roadAt) {   // roadAt(x, y): how far that point is from the road the square opens onto
+  for (const s of [1, -1]) {
+    const r = alongX ? (s > 0 ? { x0: p.x1 + LOT_GAP, x1: p.x1 + LOT_GAP + LOT_W, y0: p.y0, y1: p.y1 } : { x0: p.x0 - LOT_GAP - LOT_W, x1: p.x0 - LOT_GAP, y0: p.y0, y1: p.y1 })
+      : (s > 0 ? { x0: p.x0, x1: p.x1, y0: p.y1 + LOT_GAP, y1: p.y1 + LOT_GAP + LOT_W } : { x0: p.x0, x1: p.x1, y0: p.y0 - LOT_GAP - LOT_W, y1: p.y0 - LOT_GAP });
+    let good = true;
+    for (let x = r.x0; x <= r.x1 + 0.1 && good; x += 10) for (let y = r.y0; y <= r.y1 + 0.1 && good; y += 10) if (!ok(x, y)) good = false;
+    if (!good) continue;
+    r.cx = (r.x0 + r.x1) / 2; r.cy = (r.y0 + r.y1) / 2;
+    r.face = alongX ? (roadAt(r.cx, r.y0 - 4) < roadAt(r.cx, r.y1 + 4) ? 'N' : 'S') : (roadAt(r.x0 - 4, r.cy) < roadAt(r.x1 + 4, r.cy) ? 'W' : 'E');
+    return r;
+  }
+  return null;
+}
+const inRect = (r, x, y, m) => x > r.x0 - m && x < r.x1 + m && y > r.y0 - m && y < r.y1 + m;
 
 /* ---------- the sights ----------
    key, name on the map, where it stands (x, y), its paved square by the road (plaza: from the road edge
@@ -49,10 +68,14 @@ function southRoadDist(x, y) {
   add('arena', 'ĐẤU TRƯỜNG LA MÃ', false, 4400, 9760, sqH(4400, SY[2], -1, 260, 150), [[4400, 9760, 160], [4310, 9760, 150], [4490, 9760, 150]], [], 'đấu trường hình bầu dục bằng đá, một phía đã đổ nát');
   add('clock', 'THÁP ĐỒNG HỒ LONDON', false, 5600, 9520, sqH(5600, SY[1], 1, 240, 150), [], [[5568, 9488, 5632, 9552], [5660, 9470, 6260, 9570]], 'tháp đồng hồ bốn mặt bên tòa nhà quốc hội kiểu gothic');
   add('statue', 'TƯỢNG NỮ THẦN TỰ DO', false, 6880, 10000, sqH(6880, SY[2], -1, 260, 150), [], [[6880 - 75, 10000 - 75, 6880 + 75, 10000 + 75]], 'tượng nữ thần giơ cao ngọn đuốc, nhìn ra biển');
+  // a car park beside each square: clear of roads, squares, the sights themselves and the beach
+  const road0 = (x, y) => Math.abs(SY.reduce((m, v) => Math.abs(y - v) < Math.abs(m) ? y - v : m, 1e9)) + 0 * x;   // how far from a road row (the squares open onto rows)
+  const okS = (x, y) => x > SOUTH.x0 + 30 && x < SOUTH.x1 - 30 && y > SOUTH.y0 + 30 && y < SOUTH.y1 - 260 && southRoadDist(x, y) > 2 && !solidAt(x, y) && !circAt(x, y, 4)
+    && !SIGHTS.some(T => (T.lot && inRect(T.lot, x, y, 14)) || T.circ.some(c => dist(x, y, c[0], c[1]) < c[2] + 20) || T.solid.some(b => inRect({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }, x, y, 20)));
+  for (const S of SIGHTS) S.lot = lotBeside(S.plaza, S.key !== 'bay', okS, S.key !== 'bay' ? road0 : (x, y) => Math.min(...SX.map(v => Math.abs(x - v))));
   for (const S of SIGHTS) {
     for (const [x, y, r] of S.circ) addCirc(x, y, r, 'rock');
     for (const [x0, y0, x1, y1] of S.solid) addSolid(x0, y0, x1, y1);
-    SOUTH_LABELS.push({ x: S.x, y: S.key === 'bay' ? S.y - 160 : S.y - (S.circ[0] ? S.circ[0][2] + 50 : 220), t: S.name, sight: true });
   }
 }
 

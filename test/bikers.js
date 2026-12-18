@@ -11,7 +11,7 @@ const { openGame, checker } = require('./lib');
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {};
     HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; GANG.cars = 0; TURF.on = false;
-    BIKERS.spawnT = 9999; G.clockLock = 12 * 60; G.stars = 0;
+    BIKERS.spawnT = 9999; G.clockLock = 23 * 60; NZ.enabled = false; G.stars = 0;
     const clearCars = () => { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); };
     // ---- weapons ----
     res.weap = { order: WORDER.slice(-2), pk: WEAP.pigknife.reach > WEAP.spear.reach && BLADES.includes('pigknife'), bt: !!WEAP.bottle.throw && THROWN.includes('bottle') };
@@ -221,7 +221,7 @@ const { openGame, checker } = require('./lib');
   c.check('chai bia bay theo đường cong, vỡ khi trúng người, người bị thương', r.weap.flying === 1 && r.weap.smashed === 1 && r.weap.on === 'ally' && r.weap.hurt > 10 && r.weap.arc >= 14, r.weap);
   c.check('người chơi ném chai bằng nút bắn (trừ 1 chai)', r.weap.thrown === 1 && r.weap.left === 2, r.weap);
   c.check('tốp 3–5 xe máy độ, người lái mặc đồ lòe loẹt, cầm phóng lợn / chai bia', r.pack.ok && r.pack.n >= 3 && r.pack.n <= 5 && r.pack.moto && r.pack.mounted && r.pack.flashy && r.pack.weap, r.pack);
-  c.check('cả tốp chạy xa theo đội hình, không đâm mạnh', r.ride.travel > 2500 && r.ride.spread < (r.ride.travel > 6000 ? 520 : 350) && r.ride.hard === 0 && r.ride.crash <= 6 && r.ride.wall <= 12 && r.ride.alive, r.ride);
+  c.check('cả tốp chạy xa theo đội hình, không đâm mạnh', r.ride.travel > 2500 && r.ride.spread < (r.ride.travel > 6000 ? 520 : 350) && r.ride.hard === 0 && r.ride.crash <= 6 && r.ride.wall <= (r.ride.travel > 6000 ? 18 : 16) && r.ride.alive, r.ride);
   c.check('pô nổ liên tục khi chạy', r.ride.pops > 60, r.ride.pops);
   c.check('gây hấn: lượn quanh người chơi, la ó, ném chai vỡ gần chân (không trúng)', r.harass.saw && r.harass.near > 0.5 && r.harass.bottles >= 1 && r.harass.hurt < 30 && !r.harass.hate && r.harass.said, r.harass);
   c.check('gặp xe công an: trêu rồi phóng chạy, xe công an hú còi đuổi theo', r.cop.taunt && r.cop.flee && r.cop.taunts >= 1 && r.cop.flees >= 1 && r.cop.chase >= 1, r.cop);

@@ -366,6 +366,8 @@ const SEC_VN = [
   ['6l-horde.js', 'comes in from one side', 'Zombie tấn công đi vào từ một phía của thành phố: chọn phía, lối vào khuất tầm nhìn, nhóm zombie đi bộ vào.'],
   ['1e-north.js', 'the lookout squares', 'Sáu quảng trường ngắm cảnh bên đường, mỗi vùng địa hình một cái, khách du lịch đi dạo quanh.'],
   ['3j-north.js', 'each landscape', 'Dựng từng vùng: đầm lầy, rừng tre và thác, hẻm núi đỏ, rừng thông và hồ, núi tuyết, núi lửa.'],
+  ['1d-south.js', 'a guarded car park beside a square (người dùng yêu cầu: bãi trông coi trước mỗi khu)', 'Bãi trông coi cạnh quảng trường: dài 200 dọc đường, sâu bằng quảng trường, đặt bên nào còn trống; ghi phía có đường (face).'],
+  ['6z-capture.js', 'the car parks (người dùng yêu cầu: bãi trông coi trước mỗi khu, chia đều quanh bản đồ)', 'Các bãi trông coi khắp 4 phía bản đồ: cạnh quảng trường miền nam/bắc, tìm thêm ở khu đông và Gia Lâm; chòi gác, ô đỗ, xe của khách.'],
   ['3j-north.js', 'live effects: snowfall amount, the volcano\'s smoke, spray at the waterfall', 'Hiệu ứng sống: tuyết rơi ở núi tuyết, khói núi lửa, tàn lửa dung nham, bụi nước ở chân thác.'],
   ['1d-south.js', 'the sights', 'Danh sách 10 cảnh đẹp: tên, chỗ đứng, quảng trường bên đường, khối va chạm.'],
   ['6z-capture.js', 'a spot on a lane (city, east side or the south roads), out of sight', 'Tìm chỗ trên làn đường (cả đường miền nam) khuất tầm nhìn để đặt xe.'],

@@ -64,22 +64,11 @@ function buildNorth(gl0) {
   chunkAt(NBR[0], -100).g.ground.flat(NBR[0] - RW, -SHORE - 1, NBR[0] + RW, -SEA_BRIDGE_W, 0.2, asph);
   chunkAt(NBR[1], EAST.y0 - 100).g.ground.flat(NBR[1] - RW, EAST.y0 - SHORE - 1, NBR[1] + RW, EAST.y0 - SEA_BRIDGE_W, 0.2, asph);
 
-  // the lookout squares: paving, a name board facing the road
+  // the lookout squares: paving and binoculars (no name boards)
   for (const T of NSPOTS) {
     const p = T.plaza, ch = chunkAt(T.cx, T.cy), g = ch.g;
     g.ground.flat(p.x0, p.y0, p.x1, p.y1, 0.18, mat(rgb01(T.key === 'snow' ? '#c9ccd0' : '#b3a68c'), 3));
     for (let x = p.x0 + 20; x < p.x1 - 10; x += 40) for (let z = p.y0 + 20; z < p.y1 - 10; z += 40) g.ground.flat(x - 0.6, z - 14, x + 0.6, z + 14, 0.2, rgb01('#958a74'));
-    const stone = rgb01('#8a8272'), dark = rgb01('#2a2620');
-    if (T.face === 'W') {
-      const c = p.x0 + 8; for (const z of [T.cy - 52, T.cy + 48]) g.solid.box(c - 2, 0, z, c + 2, 30, z + 4, stone);
-      g.solid.box(c - 2, 12, T.cy - 52, c + 2, 30, T.cy + 52, dark);
-      signBoard(ch, T.name, '#ffd98a', 'label', T.cy - 50, T.cy + 50, c - 2.2, 13, 29, 'W');
-    } else {
-      const c = T.face === 'N' ? p.y0 + 8 : p.y1 - 8, sx0 = T.cx - 55, sx1 = T.cx + 55;
-      for (const x of [sx0 - 2, sx1 - 2]) g.solid.box(x, 0, c - 2, x + 4, 30, c + 2, stone);
-      g.solid.box(sx0 - 2, 12, c - 2, sx1 + 2, 30, c + 2, dark);
-      signBoard(ch, T.name, '#ffd98a', 'label', sx0, sx1, T.face === 'N' ? c - 2.2 : c + 2.2, 13, 29, T.face);
-    }
     // binoculars on a post at the far edge of the square
     const bx = T.face === 'W' ? p.x1 - 14 : T.cx + 70, bz = T.face === 'W' ? T.cy + 70 : T.face === 'N' ? p.y1 - 14 : p.y0 + 14;
     g.solid.cyl(bx, bz, 0, 10, 0.9, 6, rgb01('#555')); g.solid.box(bx - 3, 10, bz - 2, bx + 3, 14, bz + 2, rgb01('#2f6f8a'));

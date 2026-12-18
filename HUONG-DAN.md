@@ -381,10 +381,10 @@ Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để
 - **Bị chiếm lại**: thỉnh thoảng một băng kéo quân tới chiếm lại một khu ("KHU ... BỊ TẤN CÔNG", điểm đánh dấu tự đặt). Anh có **2 phút 30 giây** để tới. Tới nơi là 2 nhóm và một xe chở người lao vào (người của băng anh cũng tới giúp nếu anh ở trong băng). Đánh lui hết thì giữ được khu (+8.000₫); không tới kịp thì mất khu.
 - Khu đã chiếm được lưu cùng game (cả trong các ô lưu).
 
-## Chiếm điểm cảnh đẹp
+## Chiếm bãi trông coi
 
-- Mỗi cảnh đẹp ở Miền Cảnh Đẹp là một **điểm chiếm** (vòng tròn và ngôi sao màu của băng đang giữ; màu trắng là chưa ai giữ). Trên bản đồ lớn là hình thoi màu băng; rê chuột lên để xem tên và chủ.
-- Thỉnh thoảng một băng **kéo đoàn 2–3 xe** (có cả xe van) từ trụ sở qua cầu vượt biển xuống chiếm một điểm. Có thông báo trên màn hình; bản đồ vẽ đoàn xe màu băng và nét đứt tới điểm, điểm đang bị đánh có sọc và vòng tỏa.
+- Trước mỗi khu cảnh đẹp có một **bãi trông coi** (bãi giữ xe có chòi gác, barie, biển BÃI GIỮ XE, xe của khách đỗ). Bãi chia đều 4 phía bản đồ: **BÃI NAM** (Miền Cảnh Đẹp), **BÃI BẮC** (Miền Thiên Nhiên), **BÃI ĐÔNG** (khu đô thị mới), **BÃI TÂY** (Gia Lâm). Mỗi bãi là một **điểm chiếm** (vòng tròn và ngôi sao màu của băng đang giữ; màu trắng là chưa ai giữ). Trên bản đồ lớn là ô xám có hình thoi màu băng. Bản đồ không còn ghi tên địa danh.
+- Thỉnh thoảng một băng **kéo đoàn 2–3 xe** (có cả xe van) từ trụ sở tới chiếm một bãi. Có thông báo trên màn hình; bản đồ vẽ đoàn xe màu băng và nét đứt tới điểm, điểm đang bị đánh có sọc và vòng tỏa.
 - Anh ở gần thì thấy đánh thật: người trên xe xuống đánh với người canh điểm, bên nào còn người đứng một mình trong vòng 6 giây là chiếm được. Ở xa thì tự phân thắng thua.
 - **Anh trong băng** (băng nào cũng được, kể cả Trẻ Trâu): tới điểm của băng khác, hạ hết người canh, rồi **đứng trong vòng 6 giây** để chiếm cho băng mình: thưởng **8.000₫** và uy tín. Mỗi 2 phút, mỗi điểm của băng anh nộp **2.500₫**.
 - **Điểm của băng anh bị đánh**: dòng mục tiêu báo và đếm ngược **90 giây**. Tới kịp thì người canh của băng anh và anh cùng đánh; đánh lui thì giữ được điểm (+uy tín). Không tới kịp thì mất điểm.

@@ -53,6 +53,8 @@ const BIKER_GAP = 30;   // metres... units between bikes in the column
 const BIKER_TURF_R = 3200;   // Gia Lâm roads around their lot
 const bikerInTurf = (x, y) => x < -SHORE && dist(x, y, BIKE_LOT.cx, BIKE_LOT.cy) < BIKER_TURF_R;
 const bikerNight = () => isNightClock();
+// the player's own escort and the packs teasing a brawl ride at any hour (BIKERS.anyTime while spawning them)
+const bkFree = p => !!(p && (p.escort || p.brawlTaunt));
 const bikerAI = T => ({ kind: 'goto', T, via: [], aggr: 1, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 });
 // Gia Lâm is the gang's home turf: one pack more when the camera is out there
 const bikerWant = () => ZG.on || HORDE.on || BRAWL.on || (!bikerNight() && !bikerInTurf(cam.x, cam.y)) ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
@@ -73,7 +75,7 @@ function bikerSpot(cx, cy, r0, r1, allowView, land) {
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
-    if (!bikerNight() && !bikerInTurf(x, y)) continue;
+    if (!bikerNight() && !BIKERS.anyTime && !bikerInTurf(x, y)) continue;
     const d = dist(x, y, cx, cy); if (d < r0 || d > r1) continue;
     if ((!allowView && inView(x, y, 90)) || anyVehicleNear(x, y, 90) || solidAt(x, y)) continue;
     if (dist(x, y, BASE.cx, BASE.cy) < 1000 || inArena(x, y, 300)) continue;
@@ -85,6 +87,7 @@ function bikerSpot(cx, cy, r0, r1, allowView, land) {
 function bikerDest(p, from) {
   const L = p.bikes[0]; if (!L) return;
   p.lotBack = false;
+  const night = bikerNight() || bkFree(p);
   // now and then a pack near its lot rides home to park (lotParkStart once there)
   if (!from && p.crew && BLOT.on && p.mode === 'cruise' && Math.random() < BLOT.backK) {
     const d = dist(L.x, L.y, BIKE_LOT.cx, BIKE_LOT.cy), n = p.bikes.filter(v => v.riders.length).length;
@@ -95,14 +98,14 @@ function bikerDest(p, from) {
     }
   }
   // by day they ride only inside their Gia Lâm turf; at night they roam farther
-  if (!bikerNight() && !bikerInTurf(L.x, L.y)) {
+  if (!night && !bikerInTurf(L.x, L.y)) {
     p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
     if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
     return;
   }
-  const pool = !bikerNight() ? turfNodesBk() : (L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes);
+  const pool = !night ? turfNodesBk() : (L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes);
   if (!pool.length) {
-    if (!bikerNight()) {
+    if (!night) {
       p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
       if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
     }
@@ -112,13 +115,13 @@ function bikerDest(p, from) {
   for (let k = 0; k < (from ? 50 : 30); k++) {
     const n = pool[Math.floor(Math.random() * pool.length)]; if (!n.nb.length) continue;
     const d = dist(n.x, n.y, L.x, L.y); if (d < (from ? 700 : 900) || d > 2600) continue;
-    if (!bikerNight() && !bikerInTurf(n.x, n.y)) continue;
+    if (!night && !bikerInTurf(n.x, n.y)) continue;
     if (dist(n.x, n.y, BASE.cx, BASE.cy) < 1000 || inArena(n.x, n.y, 300) || (typeof NEST !== 'undefined' && dist(n.x, n.y, NEST.x, NEST.y) < 1200)) continue;
     const s = from ? dist(n.x, n.y, from.x, from.y) - d * 0.3 : Math.random();
     if (s > bs) { bs = s; best = n; }
   }
   if (!best) {
-    if (!bikerNight()) {
+    if (!night) {
       p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
       if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
     }
@@ -254,7 +257,7 @@ function bikerThrow(e, tx, ty, miss, owner) {
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
-  const night = bikerNight();
+  const night = bikerNight() || bkFree(p);
   if (p.night === undefined) p.night = night;
   else if (p.night !== night) { p.night = night; if (!night) bikerDest(p); }
   bikerStunts(p, dt);
@@ -775,7 +778,8 @@ function rumbleRetreat(c, from) {
   const a = Math.atan2((c.my || c.y) - from.y, (c.mx || c.x) - from.x);
   let s = null;
   for (let k = 0; k < 6 && !s; k++) s = gangSpot((c.mx || c.x) + Math.cos(a) * 450, (c.my || c.y) + Math.sin(a) * 450, 0, 140, true);
-  if (s) { c.x = s.x; c.y = s.y; }
+  if (!s) s = { x: (c.mx || c.x) + Math.cos(a) * 450, y: (c.my || c.y) + Math.sin(a) * 450 };   // no pavement there: walk off that way all the same
+  c.x = s.x; c.y = s.y;
   c.moveT = rr(25, 40); c.home = null; c.backup = false;
   for (const e of live) { e.thinkT = 0; e.tgt = null; }
 }
@@ -904,7 +908,7 @@ function escortTick(dt) {
   if (!escortWanted()) { if (ESCORT.p) escortDismiss(); return; }
   if (ESCORT.p || (ESCORT.t -= dt) > 0) return;
   ESCORT.t = 6;
-  const p = spawnPack(P.x, P.y, 300, 800, false, ESCORT.n);
+  BIKERS.anyTime = true; const p = spawnPack(P.x, P.y, 300, 800, false, ESCORT.n); BIKERS.anyTime = false;
   if (!p) return;
   p.escort = true; p.crew.escort = true; p.mode = 'escort'; p.escT = { x: P.x, y: P.y, near: 24 };
   for (const e of p.crew.members) if (WEAP[e.weapon] && WEAP[e.weapon].throw) e.ammo.bottle = Math.max(e.ammo.bottle || 0, 12);
@@ -1017,7 +1021,7 @@ function bkBrawlTick(dt) {
   const R0 = Math.random() < 0.5 ? [ARENA.roadS.x, CAUSE[1]] : [ARENA.roadN.x, AVE_Y];
   let p = null;
   for (let k = 0; k < 4 && !p; k++) {
-    p = spawnPack(R0[0], R0[1], 250, 1000, false, 0, true) || spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false, 0, true);
+    BIKERS.anyTime = true; p = spawnPack(R0[0], R0[1], 250, 1000, false, 0, true) || spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false, 0, true); BIKERS.anyTime = false;
     // (no further than 2000 from the camera: a pack further off is cleared away at once)
     if (p && dist(p.bikes[0].x, p.bikes[0].y, cam.x, cam.y) > 2000) { bkDropPack(p); p = null; }
   }

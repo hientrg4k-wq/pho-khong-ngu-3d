@@ -253,6 +253,7 @@ function buildCity() {
   buildLand(gl0);
   buildSouth(gl0);
   buildNorth(gl0);
+  buildCapLots();
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };

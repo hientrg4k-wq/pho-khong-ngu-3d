@@ -17,6 +17,15 @@ const { openGame, checker } = require('./lib');
     if (P.car) exitCar(true);
     // ---- the region ----
     res.sights = SIGHTS.length; res.edges = SEDGES.length;
+    // car parks all round the map (người dùng yêu cầu), no place names on the map
+    const area = a => CAP_LOTS.filter(L => L.area === a).length;
+    res.lots = { n: CAP_LOTS.length, nam: area('NAM'), bac: area('BẮC'), dong: area('ĐÔNG'), tay: area('TÂY'), names: SOUTH_LABELS.concat(NORTH_LABELS).filter(l => l.sight).length, onRoad: 0, booth: 0, slots: 0, parked: 0, overlap: 0 };
+    for (const L of CAP_LOTS) {
+      for (let x = L.x0 + 5; x < L.x1; x += 15) for (let y = L.y0 + 5; y < L.y1; y += 15) if (onRoadway(x, y) || (L.area === 'TÂY' && roadDist(x, y) < 0)) res.lots.onRoad++;
+      if (solidAt((L.booth.x0 + L.booth.x1) / 2, (L.booth.y0 + L.booth.y1) / 2)) res.lots.booth++;
+      res.lots.slots += L.slots.length; res.lots.parked += spots.filter(q => inRect(L, q.x, q.y, 0)).length;
+      for (const M of CAP_LOTS) if (M !== L && !(M.x0 > L.x1 || M.x1 < L.x0 || M.y0 > L.y1 || M.y1 < L.y0)) res.lots.overlap++;
+    }
     const from = nearestNode(SBR[0], SPAN - CELL);
     res.paths = SIGHTS.map(S => { const p = astar(from, nearestNode(S.cx, S.cy)); return p ? p.length : 0; });
     res.solid = SIGHTS.filter(S => S.solid.length).every(S => S.solid.every(b => solidAt((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)));
@@ -25,7 +34,7 @@ const { openGame, checker } = require('./lib');
     // ---- a convoy drives from Hắc Long's HQ to a free point and takes it ----
     CAP.on = true; capInit(); CAP.t = 1e9;
     for (const p of CAP.pts) p.own = -1;
-    const p0 = CAP.pts.find(p => p.S.key === 'lake') || CAP.pts[0];
+    const p0 = CAP.pts.find(p => p.name === 'BÃI NAM 2') || CAP.pts[0];
     P.x = p0.x; P.y = p0.y + 60; cam.x = P.x; cam.y = P.y;   // the player waits on the point (in no gang: they leave the player alone)
     const C = capLaunch(GANG_DEFS[0], p0, true);
     res.launched = !!C && C.cars.length >= 2 && C.cars.every(v => v.riders.length > 0);
@@ -63,13 +72,15 @@ const { openGame, checker } = require('./lib');
     res.lost = p2.own === GANG_DEFS[0].idx && !CAP.convoys.includes(C2);
     // ---- income, saving ----
     const p3 = CAP.pts.find(p => p.own === -1); p3.own = 2; const m1 = G.money; CAP.payT = 0.01; step(2); res.pay = G.money - m1;
-    const sv = hqSaveData(); res.saved = Array.isArray(sv.cap) && sv.cap.length === SIGHTS.length;
+    const sv = hqSaveData(); res.saved = Array.isArray(sv.cap) && sv.cap.length === CAP_LOTS.length;
     const before = CAP.pts.map(p => p.own).join(); for (const p of CAP.pts) p.own = -1; capRestore(sv.cap); res.restored = CAP.pts.map(p => p.own).join() === before;
     return res;
   });
   // ---- draw: the sights by day and night (one call each), the big map ----
   for (let i = 0; i < r.sights; i++) for (const hr of [11, 21]) { if (process.env.DBG) console.log('draw', i, hr); await g.page.evaluate(([i, hr]) => { const S = SIGHTS[i]; G.clockLock = hr * 60; P.x = S.cx; P.y = S.cy + 40; cam.x = P.x; cam.y = P.y; for (let k = 0; k < 4; k++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } render(); }, [i, hr]); }
   r.glErr = await g.page.evaluate(() => { G.state = 'play'; openMap(); closeMap(); return gl.getError(); });
+  c.check('bãi trông coi chia đều 4 phía bản đồ (nam, bắc, đông, tây), không đè lên đường, có chòi gác và xe khách đỗ', r.lots.nam >= 8 && r.lots.bac >= 5 && r.lots.dong >= 2 && r.lots.tay >= 3 && r.lots.onRoad === 0 && r.lots.overlap === 0 && r.lots.booth === r.lots.n && r.lots.parked >= r.lots.n * 2, r.lots);
+  c.check('bản đồ không còn tên địa danh', r.lots.names === 0, r.lots.names);
   c.check('có 10 cảnh đẹp và đường miền nam', r.sights === 10 && r.edges > 10, { sights: r.sights, edges: r.edges });
   c.check('GPS tìm được đường từ thành phố qua cầu vượt biển tới mọi cảnh', r.paths.every(n => n > 2), r.paths);
   c.check('công trình cảnh đẹp là vật cản', r.solid);

@@ -3076,9 +3076,28 @@ function southRoadDist(x, y) {
     const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
     d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y));
   }
-  for (const S of SIGHTS) { const p = S.plaza, dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
+  for (const S of SIGHTS) for (const p of S.lot ? [S.plaza, S.lot] : [S.plaza]) { const dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
   return d;
 }
+
+/* ---------- a guarded car park beside a square (người dùng yêu cầu: bãi trông coi trước mỗi khu) ----------
+   LOT_W along the road, as deep as the square, on whichever side is free (ok(x, y) for every point).
+   face: the side the road is on. Visitors park here (spots), the gangs fight to hold it (6z-capture.js). */
+const LOT_W = 200, LOT_GAP = 12;
+function lotBeside(p, alongX, ok, roadAt) {   // roadAt(x, y): how far that point is from the road the square opens onto
+  for (const s of [1, -1]) {
+    const r = alongX ? (s > 0 ? { x0: p.x1 + LOT_GAP, x1: p.x1 + LOT_GAP + LOT_W, y0: p.y0, y1: p.y1 } : { x0: p.x0 - LOT_GAP - LOT_W, x1: p.x0 - LOT_GAP, y0: p.y0, y1: p.y1 })
+      : (s > 0 ? { x0: p.x0, x1: p.x1, y0: p.y1 + LOT_GAP, y1: p.y1 + LOT_GAP + LOT_W } : { x0: p.x0, x1: p.x1, y0: p.y0 - LOT_GAP - LOT_W, y1: p.y0 - LOT_GAP });
+    let good = true;
+    for (let x = r.x0; x <= r.x1 + 0.1 && good; x += 10) for (let y = r.y0; y <= r.y1 + 0.1 && good; y += 10) if (!ok(x, y)) good = false;
+    if (!good) continue;
+    r.cx = (r.x0 + r.x1) / 2; r.cy = (r.y0 + r.y1) / 2;
+    r.face = alongX ? (roadAt(r.cx, r.y0 - 4) < roadAt(r.cx, r.y1 + 4) ? 'N' : 'S') : (roadAt(r.x0 - 4, r.cy) < roadAt(r.x1 + 4, r.cy) ? 'W' : 'E');
+    return r;
+  }
+  return null;
+}
+const inRect = (r, x, y, m) => x > r.x0 - m && x < r.x1 + m && y > r.y0 - m && y < r.y1 + m;
 
 /* ---------- the sights ----------
    key, name on the map, where it stands (x, y), its paved square by the road (plaza: from the road edge
@@ -3101,10 +3120,14 @@ function southRoadDist(x, y) {
   add('arena', 'ĐẤU TRƯỜNG LA MÃ', false, 4400, 9760, sqH(4400, SY[2], -1, 260, 150), [[4400, 9760, 160], [4310, 9760, 150], [4490, 9760, 150]], [], 'đấu trường hình bầu dục bằng đá, một phía đã đổ nát');
   add('clock', 'THÁP ĐỒNG HỒ LONDON', false, 5600, 9520, sqH(5600, SY[1], 1, 240, 150), [], [[5568, 9488, 5632, 9552], [5660, 9470, 6260, 9570]], 'tháp đồng hồ bốn mặt bên tòa nhà quốc hội kiểu gothic');
   add('statue', 'TƯỢNG NỮ THẦN TỰ DO', false, 6880, 10000, sqH(6880, SY[2], -1, 260, 150), [], [[6880 - 75, 10000 - 75, 6880 + 75, 10000 + 75]], 'tượng nữ thần giơ cao ngọn đuốc, nhìn ra biển');
+  // a car park beside each square: clear of roads, squares, the sights themselves and the beach
+  const road0 = (x, y) => Math.abs(SY.reduce((m, v) => Math.abs(y - v) < Math.abs(m) ? y - v : m, 1e9)) + 0 * x;   // how far from a road row (the squares open onto rows)
+  const okS = (x, y) => x > SOUTH.x0 + 30 && x < SOUTH.x1 - 30 && y > SOUTH.y0 + 30 && y < SOUTH.y1 - 260 && southRoadDist(x, y) > 2 && !solidAt(x, y) && !circAt(x, y, 4)
+    && !SIGHTS.some(T => (T.lot && inRect(T.lot, x, y, 14)) || T.circ.some(c => dist(x, y, c[0], c[1]) < c[2] + 20) || T.solid.some(b => inRect({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }, x, y, 20)));
+  for (const S of SIGHTS) S.lot = lotBeside(S.plaza, S.key !== 'bay', okS, S.key !== 'bay' ? road0 : (x, y) => Math.min(...SX.map(v => Math.abs(x - v))));
   for (const S of SIGHTS) {
     for (const [x, y, r] of S.circ) addCirc(x, y, r, 'rock');
     for (const [x0, y0, x1, y1] of S.solid) addSolid(x0, y0, x1, y1);
-    SOUTH_LABELS.push({ x: S.x, y: S.key === 'bay' ? S.y - 160 : S.y - (S.circ[0] ? S.circ[0][2] + 50 : 220), t: S.name, sight: true });
   }
 }
 
@@ -3219,7 +3242,7 @@ function northRoadDist(x, y) {
     const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
     d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y));
   }
-  for (const S of NSPOTS) { const p = S.plaza, dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
+  for (const S of NSPOTS) for (const p of S.lot ? [S.plaza, S.lot] : [S.plaza]) { const dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
   return d;
 }
 // how cold or hot it is here, for tempNow (6r-seasons.js): snow −18 °C, by the volcano +9
@@ -3247,7 +3270,12 @@ function snowK(x, y) {
   add('pine', 'HỒ RỪNG THÔNG', NLAKE.x, NLAKE.y, sqH(NLAKE.x, NY[2], 1, 260, 150), 'N', 'hồ nước giữa rừng thông, cầu gỗ, nhà gỗ');
   add('snow', 'NÚI TUYẾT', 4560, -4700, sqH(4560, NY[1], -1, 240, 150), 'S', 'đỉnh núi phủ tuyết, thông tuyết, tuyết rơi, đường trơn');
   add('volcano', 'NÚI LỬA', VOLCANO.x, VOLCANO.y, sqH(VOLCANO.x, NY[1], -1, 260, 150), 'S', 'miệng núi lửa đỏ rực, dòng dung nham, đồng đá đen, khói');
-  for (const S of NSPOTS) NORTH_LABELS.push({ x: S.x, y: S.key === 'volcano' ? S.y - VOLCANO.r - 60 : S.key === 'bamboo' ? S.y - 640 : S.y - 260, t: S.name, sight: true });
+  // a car park beside each lookout (lotBeside in 1d-south.js): clear of the roads, the cliff, the lake, the volcano and the huts
+  const okN = (x, y) => x > NORTH.x0 + 40 && x < NORTH.x1 - 40 && y > NORTH.y0 + 40 && y < NORTH.y1 - 40 && northRoadDist(x, y) > 2 && !solidAt(x, y) && !circAt(x, y, 4)
+    && !inRect(WATERFALL.cliff, x, y, 40) && dist(x, y, WATERFALL.pool.x, WATERFALL.pool.y) > WATERFALL.pool.r + 30 && !NLAKE.circ.some(c => dist(x, y, c[0], c[1]) < c[2] + 30)
+    && dist(x, y, VOLCANO.x, VOLCANO.y) > VOLCANO.r + 40 && dist(x, y, ARCH.x, ARCH.y) > 160 && dist(x, y, CABIN.x, CABIN.y) > 120 && dist(x, y, LODGE.x, LODGE.y) > 140
+    && !NSPOTS.some(T => T.lot && inRect(T.lot, x, y, 14));
+  for (const S of NSPOTS) S.lot = lotBeside(S.plaza, S.face !== 'W', okN, S.face !== 'W' ? (x, y) => Math.min(...NY.map(v => Math.abs(y - v))) : (x, y) => Math.min(...NX.map(v => Math.abs(x - v))));
 }
 
 withRng(9177, () => {
@@ -6382,6 +6410,7 @@ function buildCity() {
   buildLand(gl0);
   buildSouth(gl0);
   buildNorth(gl0);
+  buildCapLots();
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -7495,22 +7524,11 @@ function buildSouth(gl0) {
     g.box(u.x + 6, 0, u.y - 4, u.x + 22, 1.6, u.y + 4, rgb01('#f2f2f2'));
   }
 
-  // the squares: paving, a kerb, a name board facing the road
+  // the squares: paving (no name boards: the user asked to drop the place names)
   for (const T of SIGHTS) {
     const p = T.plaza, ch = chunkAt(T.cx, T.cy), g = ch.g;
     g.ground.flat(p.x0, p.y0, p.x1, p.y1, 0.18, mat(rgb01('#bdb29a'), 3));
     for (let x = p.x0 + 20; x < p.x1 - 10; x += 40) for (let z = p.y0 + 20; z < p.y1 - 10; z += 40) g.ground.flat(x - 0.6, z - 14, x + 0.6, z + 14, 0.2, rgb01('#9e947e'));
-    const roadSide = T.key === 'bay' ? 'E' : SY.some(y => Math.abs(p.y0 - (y + RW)) < 1) ? 'N' : 'S';
-    const sx0 = T.cx - 50, sx1 = T.cx + 50, stone = rgb01('#8a8272');
-    if (roadSide === 'E') {
-      const c = p.x1 - 8; for (const z of [T.cy - 52, T.cy + 48]) g.solid.box(c - 2, 0, z, c + 2, 30, z + 4, stone);
-      g.solid.box(c - 2, 12, T.cy - 52, c + 2, 30, T.cy + 52, rgb01('#2a2620'));
-      signBoard(ch, T.name, '#ffd98a', 'label', T.cy - 50, T.cy + 50, c + 2.2, 13, 29, 'E');
-    } else {
-      const c = roadSide === 'N' ? p.y0 + 8 : p.y1 - 8; for (const x of [sx0 - 2, sx1 - 2]) g.solid.box(x, 0, c - 2, x + 4, 30, c + 2, stone);
-      g.solid.box(sx0 - 2, 12, c - 2, sx1 + 2, 30, c + 2, rgb01('#2a2620'));
-      signBoard(ch, T.name, '#ffd98a', 'label', sx0, sx1, roadSide === 'N' ? c - 2.2 : c + 2.2, 13, 29, roadSide === 'N' ? 'N' : 'S');
-    }
     addSolidOnce(T);
     SOUTH_BUILD[T.key](T, g, ch);
   }
@@ -7852,22 +7870,11 @@ function buildNorth(gl0) {
   chunkAt(NBR[0], -100).g.ground.flat(NBR[0] - RW, -SHORE - 1, NBR[0] + RW, -SEA_BRIDGE_W, 0.2, asph);
   chunkAt(NBR[1], EAST.y0 - 100).g.ground.flat(NBR[1] - RW, EAST.y0 - SHORE - 1, NBR[1] + RW, EAST.y0 - SEA_BRIDGE_W, 0.2, asph);
 
-  // the lookout squares: paving, a name board facing the road
+  // the lookout squares: paving and binoculars (no name boards)
   for (const T of NSPOTS) {
     const p = T.plaza, ch = chunkAt(T.cx, T.cy), g = ch.g;
     g.ground.flat(p.x0, p.y0, p.x1, p.y1, 0.18, mat(rgb01(T.key === 'snow' ? '#c9ccd0' : '#b3a68c'), 3));
     for (let x = p.x0 + 20; x < p.x1 - 10; x += 40) for (let z = p.y0 + 20; z < p.y1 - 10; z += 40) g.ground.flat(x - 0.6, z - 14, x + 0.6, z + 14, 0.2, rgb01('#958a74'));
-    const stone = rgb01('#8a8272'), dark = rgb01('#2a2620');
-    if (T.face === 'W') {
-      const c = p.x0 + 8; for (const z of [T.cy - 52, T.cy + 48]) g.solid.box(c - 2, 0, z, c + 2, 30, z + 4, stone);
-      g.solid.box(c - 2, 12, T.cy - 52, c + 2, 30, T.cy + 52, dark);
-      signBoard(ch, T.name, '#ffd98a', 'label', T.cy - 50, T.cy + 50, c - 2.2, 13, 29, 'W');
-    } else {
-      const c = T.face === 'N' ? p.y0 + 8 : p.y1 - 8, sx0 = T.cx - 55, sx1 = T.cx + 55;
-      for (const x of [sx0 - 2, sx1 - 2]) g.solid.box(x, 0, c - 2, x + 4, 30, c + 2, stone);
-      g.solid.box(sx0 - 2, 12, c - 2, sx1 + 2, 30, c + 2, dark);
-      signBoard(ch, T.name, '#ffd98a', 'label', sx0, sx1, T.face === 'N' ? c - 2.2 : c + 2.2, 13, 29, T.face);
-    }
     // binoculars on a post at the far edge of the square
     const bx = T.face === 'W' ? p.x1 - 14 : T.cx + 70, bz = T.face === 'W' ? T.cy + 70 : T.face === 'N' ? p.y1 - 14 : p.y0 + 14;
     g.solid.cyl(bx, bz, 0, 10, 0.9, 6, rgb01('#555')); g.solid.box(bx - 3, 10, bz - 2, bx + 3, 14, bz + 2, rgb01('#2f6f8a'));
@@ -17022,6 +17029,8 @@ const BIKER_GAP = 30;   // metres... units between bikes in the column
 const BIKER_TURF_R = 3200;   // Gia Lâm roads around their lot
 const bikerInTurf = (x, y) => x < -SHORE && dist(x, y, BIKE_LOT.cx, BIKE_LOT.cy) < BIKER_TURF_R;
 const bikerNight = () => isNightClock();
+// the player's own escort and the packs teasing a brawl ride at any hour (BIKERS.anyTime while spawning them)
+const bkFree = p => !!(p && (p.escort || p.brawlTaunt));
 const bikerAI = T => ({ kind: 'goto', T, via: [], aggr: 1, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 });
 // Gia Lâm is the gang's home turf: one pack more when the camera is out there
 const bikerWant = () => ZG.on || HORDE.on || BRAWL.on || (!bikerNight() && !bikerInTurf(cam.x, cam.y)) ? 0 : BIKERS.max + (cam.x < -SHORE && BIKERS.max ? 1 : 0);
@@ -17042,7 +17051,7 @@ function bikerSpot(cx, cy, r0, r1, allowView, land) {
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, u = rr(0.55, 0.8);
     const off = e.town ? Math.max(4, Math.min(10, (e.w || 24) - 14)) : e.land ? 12 : 30;
     const x = lerp(A.x, B.x, u) - dy * off, y = lerp(A.y, B.y, u) + dx * off;
-    if (!bikerNight() && !bikerInTurf(x, y)) continue;
+    if (!bikerNight() && !BIKERS.anyTime && !bikerInTurf(x, y)) continue;
     const d = dist(x, y, cx, cy); if (d < r0 || d > r1) continue;
     if ((!allowView && inView(x, y, 90)) || anyVehicleNear(x, y, 90) || solidAt(x, y)) continue;
     if (dist(x, y, BASE.cx, BASE.cy) < 1000 || inArena(x, y, 300)) continue;
@@ -17054,6 +17063,7 @@ function bikerSpot(cx, cy, r0, r1, allowView, land) {
 function bikerDest(p, from) {
   const L = p.bikes[0]; if (!L) return;
   p.lotBack = false;
+  const night = bikerNight() || bkFree(p);
   // now and then a pack near its lot rides home to park (lotParkStart once there)
   if (!from && p.crew && BLOT.on && p.mode === 'cruise' && Math.random() < BLOT.backK) {
     const d = dist(L.x, L.y, BIKE_LOT.cx, BIKE_LOT.cy), n = p.bikes.filter(v => v.riders.length).length;
@@ -17064,14 +17074,14 @@ function bikerDest(p, from) {
     }
   }
   // by day they ride only inside their Gia Lâm turf; at night they roam farther
-  if (!bikerNight() && !bikerInTurf(L.x, L.y)) {
+  if (!night && !bikerInTurf(L.x, L.y)) {
     p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
     if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
     return;
   }
-  const pool = !bikerNight() ? turfNodesBk() : (L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes);
+  const pool = !night ? turfNodesBk() : (L.x < -SHORE && Math.random() < 0.85 ? landNodesBk() : nodes);
   if (!pool.length) {
-    if (!bikerNight()) {
+    if (!night) {
       p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
       if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
     }
@@ -17081,13 +17091,13 @@ function bikerDest(p, from) {
   for (let k = 0; k < (from ? 50 : 30); k++) {
     const n = pool[Math.floor(Math.random() * pool.length)]; if (!n.nb.length) continue;
     const d = dist(n.x, n.y, L.x, L.y); if (d < (from ? 700 : 900) || d > 2600) continue;
-    if (!bikerNight() && !bikerInTurf(n.x, n.y)) continue;
+    if (!night && !bikerInTurf(n.x, n.y)) continue;
     if (dist(n.x, n.y, BASE.cx, BASE.cy) < 1000 || inArena(n.x, n.y, 300) || (typeof NEST !== 'undefined' && dist(n.x, n.y, NEST.x, NEST.y) < 1200)) continue;
     const s = from ? dist(n.x, n.y, from.x, from.y) - d * 0.3 : Math.random();
     if (s > bs) { bs = s; best = n; }
   }
   if (!best) {
-    if (!bikerNight()) {
+    if (!night) {
       p.dest.x = BIKE_LOT.cx; p.dest.y = AVE_Y + 14; p.dest.near = 60;
       if (L.ai) { L.ai.T = p.dest; L.ai.cpts = null; L.ai.pathT = 0; L.ai.arrived = false; }
     }
@@ -17223,7 +17233,7 @@ function bikerThrow(e, tx, ty, miss, owner) {
 }
 function packUpdate(p, dt) {
   const crew = p.crew;
-  const night = bikerNight();
+  const night = bikerNight() || bkFree(p);
   if (p.night === undefined) p.night = night;
   else if (p.night !== night) { p.night = night; if (!night) bikerDest(p); }
   bikerStunts(p, dt);
@@ -17744,7 +17754,8 @@ function rumbleRetreat(c, from) {
   const a = Math.atan2((c.my || c.y) - from.y, (c.mx || c.x) - from.x);
   let s = null;
   for (let k = 0; k < 6 && !s; k++) s = gangSpot((c.mx || c.x) + Math.cos(a) * 450, (c.my || c.y) + Math.sin(a) * 450, 0, 140, true);
-  if (s) { c.x = s.x; c.y = s.y; }
+  if (!s) s = { x: (c.mx || c.x) + Math.cos(a) * 450, y: (c.my || c.y) + Math.sin(a) * 450 };   // no pavement there: walk off that way all the same
+  c.x = s.x; c.y = s.y;
   c.moveT = rr(25, 40); c.home = null; c.backup = false;
   for (const e of live) { e.thinkT = 0; e.tgt = null; }
 }
@@ -17873,7 +17884,7 @@ function escortTick(dt) {
   if (!escortWanted()) { if (ESCORT.p) escortDismiss(); return; }
   if (ESCORT.p || (ESCORT.t -= dt) > 0) return;
   ESCORT.t = 6;
-  const p = spawnPack(P.x, P.y, 300, 800, false, ESCORT.n);
+  BIKERS.anyTime = true; const p = spawnPack(P.x, P.y, 300, 800, false, ESCORT.n); BIKERS.anyTime = false;
   if (!p) return;
   p.escort = true; p.crew.escort = true; p.mode = 'escort'; p.escT = { x: P.x, y: P.y, near: 24 };
   for (const e of p.crew.members) if (WEAP[e.weapon] && WEAP[e.weapon].throw) e.ammo.bottle = Math.max(e.ammo.bottle || 0, 12);
@@ -17986,7 +17997,7 @@ function bkBrawlTick(dt) {
   const R0 = Math.random() < 0.5 ? [ARENA.roadS.x, CAUSE[1]] : [ARENA.roadN.x, AVE_Y];
   let p = null;
   for (let k = 0; k < 4 && !p; k++) {
-    p = spawnPack(R0[0], R0[1], 250, 1000, false, 0, true) || spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false, 0, true);
+    BIKERS.anyTime = true; p = spawnPack(R0[0], R0[1], 250, 1000, false, 0, true) || spawnPack(ARENA.cx, ARENA.cy, 1050, 1900, false, 0, true); BIKERS.anyTime = false;
     // (no further than 2000 from the camera: a pack further off is cleared away at once)
     if (p && dist(p.bikes[0].x, p.bikes[0].y, cam.x, cam.y) > 2000) { bkDropPack(p); p = null; }
   }
@@ -19990,7 +20001,7 @@ function drawStoryMini(blip) {
   if (m.surv) for (const e of m.surv) if (!e.boarded && !e.counted) blip(e.x, e.y, '#7ddf5a', 2.2, false);
 }
 /* =====================================================================
-   6z-capture.js: the gangs fight over the sights of the south
+   6z-capture.js: the gangs fight over the car parks all round the map
    (người dùng yêu cầu: các băng xe kéo xe đi chiếm các điểm)
    Every sight of MIỀN CẢNH ĐẸP (1d-south.js) has a capture point on its square. Now and then a gang
    sends a convoy of 2–3 cars from its HQ down the sea bridges to take one. Far from the camera it is
@@ -19999,17 +20010,104 @@ function drawStoryMini(blip) {
    CAP_SIEGE seconds to come and hold it. In a gang, the player can take a point by standing on it
    with no rival alive there for CAP_TAKE seconds. Points of the player's gang pay every CAP_DAY seconds.
    ===================================================================== */
-const CAP_R = 150, CAP_TAKE = 6, CAP_PAY = 2500, CAP_DAY = 120, CAP_PRIZE = 8000, CAP_SIEGE = 90, CAP_GUARD_N = 4;
+const CAP_R = 130, CAP_TAKE = 6, CAP_PAY = 2500, CAP_DAY = 120, CAP_PRIZE = 8000, CAP_SIEGE = 90, CAP_GUARD_N = 4;
 const CAP = { on: true, pts: [], convoys: [], t: 100, payT: CAP_DAY, n: 0, taken: 0, mine: 0, lost: 0 };
 // owners: a GANG_DEFS index, 'tt' (Trẻ Trâu, only through the player) or -1 (nobody)
 const capDef = o => o === 'tt' ? BIKER_DEF : o >= 0 ? GANG_DEFS[o] || null : null;
 const capMineIdx = () => { const d = myGang(); return d ? d.idx : null; };
 const capIsMine = p => capMineIdx() !== null && p.own === capMineIdx();
+/* ---------- the car parks (người dùng yêu cầu: bãi trông coi trước mỗi khu, chia đều quanh bản đồ) ----------
+   One beside every square of the south and the north (lotBeside, 1d-south.js), plus some in the east
+   and in Gia Lâm found by lotNear. Each has a booth, a raised barrier, a sign and slots where visitors'
+   cars are parked (spots). No place names: BÃI NAM 1, BÃI BẮC 2... */
+const CAP_LOTS = [];
+const LOT_D = 130;
+function lotNear(ax, ay, pick, ok, land) {
+  let best = null, bd = 1e9;
+  for (const e of edges) {
+    if (!pick(e)) continue;
+    const A = nodes[e.a], B = nodes[e.b], hor = Math.abs(A.y - B.y) < 1, ver = Math.abs(A.x - B.x) < 1;
+    if ((!hor && !ver) || dist(A.x, A.y, B.x, B.y) < LOT_W + 160) continue;
+    for (let u = 0.3; u < 0.75; u += 0.1) {
+      const mx = lerp(A.x, B.x, u), my = lerp(A.y, B.y, u), d0 = dist(mx, my, ax, ay);
+      if (d0 > 1600 || d0 > bd) continue;
+      for (const sd of [1, -1]) for (let off = 24; off <= 104; off += 8) {
+        const r = hor ? { x0: mx - LOT_W / 2, x1: mx + LOT_W / 2, y0: sd > 0 ? my + off : my - off - LOT_D, y1: sd > 0 ? my + off + LOT_D : my - off }
+          : { x0: sd > 0 ? mx + off : mx - off - LOT_D, x1: sd > 0 ? mx + off + LOT_D : mx - off, y0: my - LOT_W / 2, y1: my + LOT_W / 2 };
+        let good = true, h0 = 1e9, h1 = -1e9;
+        for (let x = r.x0; x <= r.x1 + 0.1 && good; x += 10) for (let y = r.y0; y <= r.y1 + 0.1 && good; y += 10) {
+          if (!ok(x, y) || CAP_LOTS.some(L => inRect(L, x, y, 30))) good = false;
+          else if (land) { const h = landHeight(x, y); h0 = Math.min(h0, h); h1 = Math.max(h1, h); if (h1 - h0 > 2.5 || terrainAt(x, y) < -2) good = false; }
+        }
+        if (!good) continue;
+        r.cx = (r.x0 + r.x1) / 2; r.cy = (r.y0 + r.y1) / 2; r.h = land ? h1 : 0;
+        r.face = hor ? (sd > 0 ? 'N' : 'S') : (sd > 0 ? 'W' : 'E');
+        best = r; bd = d0; break;
+      }
+    }
+  }
+  return best;
+}
+(function capLots() {
+  const n = {}, add = (r, area) => { if (!r) return; r.h = r.h || 0; n[area] = (n[area] || 0) + 1; r.name = 'BÃI ' + area + ' ' + n[area]; r.area = area; CAP_LOTS.push(r); };
+  for (const S of SIGHTS) add(S.lot, 'NAM');
+  for (const S of NSPOTS) add(S.lot, 'BẮC');
+  const okE = (x, y) => x < EAST.x1 + SHORE - 40 && y > EAST.y0 - SHORE + 40 && !onRoadway(x, y) && !solidAt(x, y) && !circAt(x, y, 4);
+  const eastE = e => nodes[e.a].east && nodes[e.b].east && !e.deck && !e.bridge;
+  for (const [ax, ay] of [[EAST.x0 + 700, EAST.y0 + 500], [EAST.x0 + 700, EAST.y0 + 2000], [EAST.x0 + 700, EAST.y0 + 3500]]) add(lotNear(ax, ay, eastE, okE, false), 'ĐÔNG');
+  const okW = (x, y) => roadDist(x, y) > 3 && !solidAt(x, y) && !circAt(x, y, 4) && !inRect(BIKE_LOT, x, y, 160) && !inRect(ARENA, x, y, 250)
+    && !inRect(BASE, x, y, 300) && dist(x, y, NEST.x, NEST.y) > 1000 && !(typeof townIn === 'function' && townIn(x, y, 40));
+  const landE = e => e.land && !e.south && !e.north && !e.noTraffic && !e.bridge;
+  for (const [ax, ay] of [[-4300, 700], [-1500, 900], [-4400, 3000], [-4200, 6000], [-1700, 6500]]) add(lotNear(ax, ay, landE, okW, true), 'TÂY');
+  // the booth by the road at one end, solid; visitors' cars in the slots at the back
+  for (const L of CAP_LOTS) {
+    const hor = L.face === 'N' || L.face === 'S', near = L.face === 'N' ? L.y0 : L.face === 'S' ? L.y1 : L.face === 'W' ? L.x0 : L.x1, inward = L.face === 'N' || L.face === 'W' ? 1 : -1;
+    const bp = near + inward * 16;   // booth centre across the lot
+    L.booth = hor ? { x0: L.x0 + 6, x1: L.x0 + 26, y0: bp - 10, y1: bp + 10 } : { x0: bp - 10, x1: bp + 10, y0: L.y0 + 6, y1: L.y0 + 26 };
+    addSolid(L.booth.x0, L.booth.y0, L.booth.x1, L.booth.y1);
+    const back = (L.face === 'N' || L.face === 'W' ? (hor ? L.y1 : L.x1) : (hor ? L.y0 : L.x0)) - inward * 34, a = hor ? (inward > 0 ? -Math.PI / 2 : Math.PI / 2) : (inward > 0 ? Math.PI : 0);
+    L.slots = [];
+    for (let t = (hor ? L.x0 : L.y0) + 40; t < (hor ? L.x1 : L.y1) - 20; t += 30) L.slots.push(hor ? { x: t, y: back, a } : { x: back, y: t, a });
+    L.slots.forEach((q, i) => { if ((i * 7 + CAP_LOTS.indexOf(L)) % 3 !== 0) spots.push({ x: q.x, y: q.y, a: q.a, type: ['sedan', 'hatch', 'sedan', 'moto'][(i + CAP_LOTS.indexOf(L)) % 4] }); });
+  }
+})();
+/* ---------- drawing the car parks: asphalt, slot lines, kerbs, the booth, the barrier, a sign ---------- */
+function buildCapLots() {
+  const asph = mat(rgb01('#3a3c40'), 1), line = rgb01('#e8e8e2'), kerb = rgb01('#d6b84a'), wall = rgb01('#e2dccb'), roof = rgb01('#7a2a24'), glass = rgb01('#24323c'), red = rgb01('#d8322b'), white = rgb01('#f2f2f2');
+  for (const L of CAP_LOTS) {
+    const ch = chunkAt(L.cx, L.cy), g = ch.g, h = L.h, hor = L.face === 'N' || L.face === 'S';
+    g.ground.box(L.x0, h - 12, L.y0, L.x1, h + 0.6, L.y1, asph);
+    // kerbs on the three sides away from the road
+    const k = 2.2, kh = h + 1.6;
+    if (L.face !== 'N') g.solid.box(L.x0, h, L.y0, L.x1, kh, L.y0 + k, kerb);
+    if (L.face !== 'S') g.solid.box(L.x0, h, L.y1 - k, L.x1, kh, L.y1, kerb);
+    if (L.face !== 'W') g.solid.box(L.x0, h, L.y0, L.x0 + k, kh, L.y1, kerb);
+    if (L.face !== 'E') g.solid.box(L.x1 - k, h, L.y0, L.x1, kh, L.y1, kerb);
+    // slot lines between the parked cars
+    for (const q of L.slots) {
+      const d = 15, len = 26;
+      if (hor) { const zc = q.y; for (const x of [q.x - d, q.x + d]) g.ground.flat(x - 0.6, zc - len, x + 0.6, zc + len, h + 0.66, line); }
+      else { const xc = q.x; for (const y of [q.y - d, q.y + d]) g.ground.flat(xc - len, y - 0.6, xc + len, y + 0.6, h + 0.66, line); }
+    }
+    // the booth: walls, a glass band, an overhanging roof, the sign above facing the road
+    const B = L.booth;
+    g.solid.box(B.x0, h, B.y0, B.x1, h + 22, B.y1, wall);
+    g.solid.box(B.x0 - 0.3, h + 10, B.y0 - 0.3, B.x1 + 0.3, h + 18, B.y1 + 0.3, glass);
+    g.solid.box(B.x0 - 3, h + 22, B.y0 - 3, B.x1 + 3, h + 24, B.y1 + 3, roof);
+    const sy0 = h + 25, sy1 = h + 31;
+    if (hor) signBoard(ch, 'BÃI GIỮ XE', '#ffd98a', 'label', B.x0 - 3, B.x1 + 23, L.face === 'N' ? B.y0 - 3.2 : B.y1 + 3.2, sy0, sy1, L.face);
+    else signBoard(ch, 'BÃI GIỮ XE', '#ffd98a', 'label', B.y0 - 3, B.y1 + 23, L.face === 'W' ? B.x0 - 3.2 : B.x1 + 3.2, sy0, sy1, L.face);
+    // the barrier arm, raised: red and white bands up a post beside the booth
+    const px = hor ? B.x1 + 4 : (B.x0 + B.x1) / 2, pz = hor ? (B.y0 + B.y1) / 2 : B.y1 + 4;
+    g.solid.box(px - 1.5, h, pz - 1.5, px + 1.5, h + 8, pz + 1.5, rgb01('#555'));
+    for (let i = 0; i < 6; i++) g.solid.box(px - 0.7, h + 8 + i * 6, pz - 0.7, px + 0.7, h + 14 + i * 6, pz + 0.7, i % 2 ? white : red);
+  }
+}
 function capInit() {
-  if (CAP.pts.length || !SIGHTS.length) return;
+  if (CAP.pts.length || !CAP_LOTS.length) return;
   // to begin with: the gangs hold some, the rest are free (the same every game)
-  const start = [0, -1, 1, 2, -1, 0, 1, -1, 2, 3];
-  SIGHTS.forEach((S, i) => CAP.pts.push({ S, name: S.name, x: S.cx, y: S.cy, own: start[i % start.length], guard: null, gT: 0, atk: null, siegeT: 0, hold: 0, holdBy: null, flash: 0 }));
+  const start = [0, -1, 1, 2, -1, 0, 1, -1, 2, 3, -1, 3];
+  CAP_LOTS.forEach((L, i) => CAP.pts.push({ L, name: L.name, x: L.cx, y: L.cy, own: start[i % start.length], guard: null, gT: 0, atk: null, siegeT: 0, hold: 0, holdBy: null, flash: 0 }));
 }
 function capClear() { CAP.convoys.length = 0; for (const p of CAP.pts) { p.guard = null; p.atk = null; p.siegeT = 0; p.hold = 0; } }
 function capSaveData() { return CAP.pts.map(p => p.own); }
@@ -20298,6 +20396,7 @@ function drawCapMap(c, X, Y, u, mapHit) {
   const ph = (G.t * 1.4) % 1;
   for (const p of CAP.pts) {
     const def = capDef(p.own), col = def ? def.tag : '#cfcfcf', x = X(p.x), y = Y(p.y), r = 7 * u;
+    if (p.L) { c.fillStyle = 'rgba(60,62,66,0.85)'; c.fillRect(X(p.L.x0), Y(p.L.y0), X(p.L.x1) - X(p.L.x0), Y(p.L.y1) - Y(p.L.y0)); }
     if (p.atk) { c.strokeStyle = p.atk.def.tag; c.globalAlpha = 1 - ph; c.lineWidth = 2.2 * u; c.beginPath(); c.arc(x, y, r + ph * 12 * u, 0, TAU); c.stroke(); c.globalAlpha = 1; }
     c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 1.5 * u;
     c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill(); c.stroke();
@@ -20306,7 +20405,7 @@ function drawCapMap(c, X, Y, u, mapHit) {
       c.strokeStyle = p.atk.def.tag; c.lineWidth = 2 * u; for (let s = -2; s <= 2; s++) { c.beginPath(); c.moveTo(x - r + s * 5 * u, y + r); c.lineTo(x + r + s * 5 * u, y - r); c.stroke(); }
       c.restore();
     }
-    mapHit(x, y, r * 1.5, 'ĐIỂM CHIẾM · ' + p.name + ' · ' + (def ? 'băng ' + def.name + ' giữ' : 'chưa ai giữ') + (p.atk ? ' · băng ' + p.atk.def.name + ' đang kéo tới' : '') + (capIsMine(p) ? ' (băng anh)' : ''));
+    mapHit(x, y, r * 1.5, 'BÃI TRÔNG COI · ' + p.name + ' · ' + (def ? 'băng ' + def.name + ' giữ' : 'chưa ai giữ') + (p.atk ? ' · băng ' + p.atk.def.name + ' đang kéo tới' : '') + (capIsMine(p) ? ' (băng anh)' : ''));
   }
   // the convoys on the road: dots in the gang's colour, a dashed line to where they go
   for (const C of CAP.convoys) {

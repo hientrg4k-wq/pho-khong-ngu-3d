@@ -114,22 +114,11 @@ function buildSouth(gl0) {
     g.box(u.x + 6, 0, u.y - 4, u.x + 22, 1.6, u.y + 4, rgb01('#f2f2f2'));
   }
 
-  // the squares: paving, a kerb, a name board facing the road
+  // the squares: paving (no name boards: the user asked to drop the place names)
   for (const T of SIGHTS) {
     const p = T.plaza, ch = chunkAt(T.cx, T.cy), g = ch.g;
     g.ground.flat(p.x0, p.y0, p.x1, p.y1, 0.18, mat(rgb01('#bdb29a'), 3));
     for (let x = p.x0 + 20; x < p.x1 - 10; x += 40) for (let z = p.y0 + 20; z < p.y1 - 10; z += 40) g.ground.flat(x - 0.6, z - 14, x + 0.6, z + 14, 0.2, rgb01('#9e947e'));
-    const roadSide = T.key === 'bay' ? 'E' : SY.some(y => Math.abs(p.y0 - (y + RW)) < 1) ? 'N' : 'S';
-    const sx0 = T.cx - 50, sx1 = T.cx + 50, stone = rgb01('#8a8272');
-    if (roadSide === 'E') {
-      const c = p.x1 - 8; for (const z of [T.cy - 52, T.cy + 48]) g.solid.box(c - 2, 0, z, c + 2, 30, z + 4, stone);
-      g.solid.box(c - 2, 12, T.cy - 52, c + 2, 30, T.cy + 52, rgb01('#2a2620'));
-      signBoard(ch, T.name, '#ffd98a', 'label', T.cy - 50, T.cy + 50, c + 2.2, 13, 29, 'E');
-    } else {
-      const c = roadSide === 'N' ? p.y0 + 8 : p.y1 - 8; for (const x of [sx0 - 2, sx1 - 2]) g.solid.box(x, 0, c - 2, x + 4, 30, c + 2, stone);
-      g.solid.box(sx0 - 2, 12, c - 2, sx1 + 2, 30, c + 2, rgb01('#2a2620'));
-      signBoard(ch, T.name, '#ffd98a', 'label', sx0, sx1, roadSide === 'N' ? c - 2.2 : c + 2.2, 13, 29, roadSide === 'N' ? 'N' : 'S');
-    }
     addSolidOnce(T);
     SOUTH_BUILD[T.key](T, g, ch);
   }
