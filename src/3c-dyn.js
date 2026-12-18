@@ -596,7 +596,7 @@ function buildVehicleModels() {
   const B = vehicleBuilders(C);
   for (const k in B) add(k, B[k]);
   const SL = new Geo(), SR = new Geo(), AX = new Geo();
-  const sy = buildCar(C, VDEF.police, 'police').roof + 0.6;   // the light bar sits on the police car's roof
+  const sy = (KIT_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police')).roof + 0.6;   // the light bar sits on the police car's roof
   SL.box(-2.8, sy, -6.6, 2.8, sy + 1.6, -0.4, [1, 0.15, 0.2]); SR.box(-2.8, sy, 0.4, 2.8, sy + 1.6, 6.6, [0.25, 0.45, 1]);
   const hlv = VDEF.van.L / 2, hwv = VDEF.van.W / 2, red = rgb01('#d62839');
   for (const s of [-1, 1]) { AX.box(-hlv * 0.25 - 2, 9, s * hwv - 0.25, -hlv * 0.25 + 2, 19, s * hwv + 0.25, red); AX.box(-hlv * 0.25 - 6, 12, s * hwv - 0.25, -hlv * 0.25 + 6, 16, s * hwv + 0.25, red); }

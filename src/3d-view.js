@@ -408,6 +408,7 @@ function render() {
     if (m.house) { HOUSEO.emiK = R3.emiK; drawLit(m.house, HOUSEO); }
     if (m.tower) drawLit(m.tower, { tex: 1, map: TEX.tower, emi: TEX.towerE, emiK: R3.emiK * 1.1, gloss: GLOSS.k * 0.45 });
     if (m.glow) drawLit(m.glow, { unlit: glowK });
+    if (m.nglow && night > 0.05) drawLit(m.nglow, { unlit: night * 1.6 });   // lit windows of the kit buildings (3n-kitmesh.js)
   }
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });

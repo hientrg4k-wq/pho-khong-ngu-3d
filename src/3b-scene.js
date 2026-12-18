@@ -137,7 +137,7 @@ const CH3 = { size: 880, o: -1000, map: new Map(), list: [], glob: null };
 function chunkAt(x, z) {
   const i = Math.floor((x - CH3.o) / CH3.size), j = Math.floor((z - CH3.o) / CH3.size), key = i * 1000 + j;
   let c = CH3.map.get(key);
-  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
+  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
   return c;
 }
 // palette colour; ground colours carry their photo material (DET_MATS in 3a-gl.js)
@@ -447,6 +447,8 @@ function buildBuilding(b) {
   const tower = b.kind === 'tower', civic = b.kind === 'civic';
   const h = tower ? b.z * TSCALE : civic ? b.z * 1.3 : b.z * HSCALE;
   const G2 = tower ? ch.g.tower : ch.g.house, cw = tower ? 18 : 16, fh = tower ? 34 : 30;
+  const kt = kitBuilding(b, ch, h);   // the CC0 kit model (3n-kitmesh.js); 0 = the old facades
+  if (!kt) {
   facade(G2, x0, z0, x1, z0, Y, h, [0, 0, -1], wallC, cw, fh, ou);
   facade(G2, x1, z1, x0, z1, Y, h, [0, 0, 1], wallC, cw, fh, ou + 1);
   facade(G2, x0, z1, x0, z0, Y, h, [-1, 0, 0], wallC, cw, fh, ou + 2);
@@ -482,7 +484,8 @@ function buildBuilding(b) {
       ch.g.glow.box(hx - 1.5, h, hz - r - 1.5, hx + 1.5, h + 2, hz - r + 1.5, rgb01('#ff4040')); ch.g.glow.box(hx - 1.5, h, hz + r - 1.5, hx + 1.5, h + 2, hz + r + 1.5, rgb01('#ff4040'));
     }
   }
-  if (civic && b.label) civicDeco(b, ch, h);
+  }
+  if (civic && b.label) civicDeco(b, ch, kt || h);
   if (b.sign) {
     const s = b.sign, f = b.front;
     if (f === 'N') signBoard(ch, s.text, s.color, 'shop', x0 + w * 0.08, x1 - w * 0.08, z0 - 1.2, 30, 0, 'N');

@@ -256,6 +256,11 @@ function townHouse(b) {
     const q = k === 0 ? [P(hx, -hy, 0), P(hx, hy, 0), NU] : k === 1 ? [P(-hx, hy, 0), P(-hx, -hy, 0), [-c, 0, -s]] : k === 2 ? [P(hx, hy, 0), P(-hx, hy, 0), NV] : [P(-hx, -hy, 0), P(hx, -hy, 0), [s, 0, -c]];
     facade(g, q[0][0], q[0][2], q[1][0], q[1][2], y0, y1, q[2], col, cw, fh, o);
   };
+  // the CC0 kit model (3n-kitmesh.js): only the Bát Tràng kiln chimney is added
+  if (kitTownHouse(b, ch, wall, seed)) {
+    if (b.chim) { const t = P(-hx * 0.5, 0, 0); S.cyl(t[0], t[2], h - 2, h + 30, 3.2, 8, rgb01('#7b3b2a'), rgb01('#2b2421')); S.cyl(t[0], t[2], h + 28, h + 31, 3.8, 8, rgb01('#5e2e22')); }
+    return;
+  }
   const shop = b.street && h > 26, gf = shop ? 19 : 0;
   for (let k = 0; k < 4; k++) side(k, k === b.front ? gf : 0, h, wall, H, 16, 15, ou + k);
   // the ground floor on the street: a roller shutter or an open shop, an awning and a sign board
@@ -303,7 +308,8 @@ function townHouse(b) {
 function buildHouses() {
   const door = rgb01('#4a3326'), win = rgb01('#2c3440'), hay = rgb01('#c9a54e');
   for (const b of LHOUSES) {
-    const g = chunkAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).g.solid, wall = rgb01(b.wall), roof = rgb01(b.roof);
+    const chv = chunkAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), g = chv.g.solid, wall = rgb01(b.wall), roof = rgb01(b.roof);
+    if (kitVillageHouse(b, chv, hash3(b.x0 | 0, b.y0 | 0, 9))) continue;   // the CC0 kit model (3n-kitmesh.js)
     g.box(b.x0, 0, b.y0, b.x1, b.h, b.y1, wall);
     g.gable(b.x0 - 4, b.y0 - 4, b.x1 + 4, b.y1 + 4, b.h, Math.min(b.x1 - b.x0, b.y1 - b.y0) * 0.38, roof, wall);
     // door and windows on the long sides

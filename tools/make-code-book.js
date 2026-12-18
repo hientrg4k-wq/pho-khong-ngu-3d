@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3k-rig.js', '3l-body.js']);
+const GFX_FILES = new Set(['3m-kit.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3k-rig.js', '3l-body.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -200,6 +200,8 @@ const FILE_VN = {
   '1e-north.js': ['Miền Thiên Nhiên phía bắc', 'Vùng đất mới phía bắc thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng và 6 kiểu địa hình (đầm lầy rừng ngập mặn, rừng tre có thác nước, hẻm núi đá đỏ, rừng thông quanh hồ, núi tuyết, núi lửa có dung nham), mỗi vùng một quảng trường ngắm cảnh; tuyết trơn, nhiệt độ theo vùng.'],
   '3j-north.js': ['Vẽ Miền Thiên Nhiên', 'Dựng hình 3D miền bắc: nền theo từng vùng, đường, cầu, quảng trường, cây đước, nhà sàn, tre, vách đá và thác, núi đỏ, vòm đá, xương rồng, hồ, cầu gỗ, nhà gỗ, núi tuyết, núi lửa, dòng dung nham; tuyết rơi, khói núi lửa, bụi nước ở thác.'],
   '3i-south.js': ['Vẽ Miền Cảnh Đẹp', 'Dựng hình 3D miền nam: nền cỏ, bãi cát, sa mạc, đường, cầu vượt biển dây văng, quảng trường có biển tên, và từng công trình cảnh đẹp.'],
+  '3m-kit.js': ['Dữ liệu mô hình xe và nhà (tự sinh)', 'Các mô hình 3D CC0 của bộ Low Poly City Kit: vị trí đỉnh, vật liệu, tam giác, mã hóa base64. Sinh bằng tools/make-kit.js, không sửa tay.'],
+  '3n-kitmesh.js': ['Dựng xe và nhà từ mô hình CC0', 'Giải mã mô hình, đặt vào game: xe thường (thân nhuộm màu, kính trong, đèn), nhà phố, tháp, nhà thị trấn, nhà làng theo lô và hướng mặt tiền; cửa sổ sáng ban đêm.'],
   '6za-carshot.js': ['NPC trong xe bị bắn', 'Tài xế ô tô hay người lái xe máy ngoài đường bị bắn trúng xe thì phản ứng ngẫu nhiên: phóng đi, lạng lách, cúi rạp, giơ tay, nhảy ra chạy, xuống xe giận dữ, hoặc văng khỏi xe máy.'],
   '6z-capture.js': ['Băng đảng chiếm điểm cảnh đẹp', 'Mỗi cảnh đẹp là một điểm chiếm. Thỉnh thoảng một băng kéo đoàn 2–3 xe từ trụ sở xuống chiếm điểm; ở gần thì đánh thật với người canh, ở xa thì tự phân thắng thua. Người chơi trong băng đứng giữ điểm 6 giây để chiếm, điểm của băng có tiền định kỳ, bị đánh thì có 90 giây để tới giữ.'],
   '6y-story.js': ['Cốt truyện Hồi 1', 'Bốn nhiệm vụ truyện chơi lần lượt: taxi chở Thảo, giữ tiệm Chú Sáu, chiếm gara làm căn cứ, xe van cứu người ở bệnh viện. Phụ đề lời thoại, lưu tiến độ.'],
@@ -379,6 +381,9 @@ const SEC_VN = [
   ['6z-capture.js', 'the car parks (người dùng yêu cầu: bãi trông coi trước mỗi khu, chia đều quanh bản đồ)', 'Các bãi trông coi khắp 4 phía bản đồ: cạnh quảng trường miền nam/bắc, tìm thêm ở khu đông và Gia Lâm; chòi gác, ô đỗ, xe của khách.'],
   ['3j-north.js', 'live effects: snowfall amount, the volcano\'s smoke, spray at the waterfall', 'Hiệu ứng sống: tuyết rơi ở núi tuyết, khói núi lửa, tàn lửa dung nham, bụi nước ở chân thác.'],
   ['1d-south.js', 'the sights', 'Danh sách 10 cảnh đẹp: tên, chỗ đứng, quảng trường bên đường, khối va chạm.'],
+  ['3n-kitmesh.js', 'decoding', 'Giải mã dữ liệu mô hình và hàm thêm tam giác vào lưới của game (pháp tuyến theo từng tam giác).'],
+  ['3n-kitmesh.js', 'cars', 'Xe thường từ mô hình CC0: thân nhuộm màu theo xe, kính trong để thấy người, đèn trước/sau, nóc xe cho đèn công an.'],
+  ['3n-kitmesh.js', 'buildings', 'Nhà từ mô hình CC0: chọn mẫu theo tỉ lệ cao/rộng, đặt vừa lô theo hướng mặt tiền, đổi màu tường và mái, cửa sổ sáng ban đêm.'],
   ['6za-carshot.js', 'reactions', 'Các kiểu phản ứng và trọng số (ô tô / xe máy), lời thoại, bốc kiểu ngẫu nhiên, phản ứng khi xe bị bắn, cho tài xế xuống xe, người văng khỏi xe máy.'],
   ['6za-carshot.js', 'driving while reacting', 'Lái khi đang phản ứng: lạng lách, phanh dừng, cúi/giơ tay rồi phóng đi hoặc chạy tiếp, xuống xe; dựng xe máy đổ; vẽ lời thoại trên xe.'],
   ['6z-capture.js', 'a spot on a lane (city, east side or the south roads), out of sight', 'Tìm chỗ trên làn đường (cả đường miền nam) khuất tầm nhìn để đặt xe.'],
