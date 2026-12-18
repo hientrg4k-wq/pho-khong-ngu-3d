@@ -261,7 +261,8 @@ function shadowPass() {
 }
 /* ---------- rain and wet-road reflections ---------- */
 function drawRain() {
-  const r = R3.rain || 0, lv = gfx();
+  drawSnow();
+  const r = (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
   gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
@@ -272,6 +273,19 @@ function drawRain() {
   if (lv.ripples && R3.eye[1] < 260) { gl.uniform1i(u.uMode, 1); gl.uniform1f(u.uBox, 300); gl.uniform3f(u.uCol, lit * 0.7, lit * 0.75, lit * 0.85); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.ripples * r)); }
   gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   R3.calls += 2;
+}
+// snowfall round the camera in the north's snow mountains (NFX.snow, 3j-north.js): always some, more in bad weather
+function drawSnow() {
+  const k = NFX.snow || 0, lv = gfx();
+  if (k < 0.02 || !P_RAIN) return;
+  const p = useProg(P_RAIN), u = p.u, lit = 0.55 + (1 - R3.night) * 0.4, gw = G.gust || 0;
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, 0.7);
+  gl.uniform3f(u.uCol, lit, lit, lit * 1.04);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(SKYVAO);
+  gl.uniform1i(u.uMode, 2); gl.uniform1f(u.uBox, 220); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.rain * k * (0.45 + 0.55 * Math.max(R3.rain || 0, G.cloud || 0))));
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  R3.calls++;
 }
 // lamps and car lights mirrored on the wet road: long soft streaks running toward the camera
 function wetReflections() {

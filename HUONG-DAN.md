@@ -301,6 +301,13 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 - **Ô tô có kính trong**: nhìn qua cửa kính thấy tài xế, người ngồi cạnh và ghế bên trong (cả khi anh, đàn em hay người của băng ngồi trong xe).
 - **Thị trấn Trâu Quỳ và làng gốm Bát Tràng** nằm trong Gia Lâm, dựng theo bản đồ thật (đường phố và vị trí từng ngôi nhà lấy từ OpenStreetMap, thu nhỏ cho vừa game): phố chính có vỉa hè, đèn đường, cây xanh, nhà ống có cửa hàng mái hiên, ngõ nhỏ lái xe vào được. Bát Tràng có thêm ống khói lò gốm. Bản đồ lớn (**M**) vẽ đường, nhà và tên phố khi phóng to. Xe NPC chạy chậm trong phố hẹp. Dữ liệu bản đồ: © OpenStreetMap contributors (giấy phép ODbL).
 - **Miền Cảnh Đẹp** ở phía nam, qua 2 cây **CẦU VƯỢT BIỂN** (một từ thành phố, một từ khu đô thị mới): đường ven biển có bãi cát, dù che nắng, hàng dừa; ngoài biển là **Vịnh Hạ Long** với đảo đá và thuyền buồm đỏ. Có 10 cảnh đẹp Việt Nam và thế giới (thu nhỏ cho vừa game): **Ruộng bậc thang, Hồ Gươm · Tháp Rùa, Chùa Một Cột, Cầu Vàng** (bàn tay đá đỡ cầu), **Bến Vịnh Hạ Long, Kim tự tháp** (sa mạc, tượng nhân sư), **Tháp sắt Paris, Đấu trường La Mã, Tháp đồng hồ London, Tượng Nữ thần Tự do**. Mỗi cảnh có quảng trường bên đường với biển tên và khách du lịch đi dạo. Tên vàng trên bản đồ lớn.
+- **Miền Thiên Nhiên** ở phía bắc, qua **CẦU BẮC** (từ thành phố) và **CẦU BẮC ĐÔNG** (từ khu đô thị mới). Có 6 vùng địa hình, mỗi vùng một quảng trường ngắm cảnh có biển tên:
+  - **Rừng ngập mặn**: đầm lầy, ao nước, cây đước rễ chống, lau sậy, nhà sàn.
+  - **Thác nước rừng tre**: rừng tre xanh, thác đổ từ vách đá xuống hồ, có bụi nước.
+  - **Hẻm núi đá đỏ**: núi đá đỏ đỉnh bằng, vòm đá, xương rồng, cát đỏ.
+  - **Hồ rừng thông**: hồ giữa rừng thông, cầu gỗ, nhà gỗ.
+  - **Núi tuyết**: đỉnh núi phủ tuyết, tuyết rơi, trời lạnh (khoảng −18 °C so với phố). Ra khỏi đường là **tuyết trơn**, xe dễ trượt.
+  - **Núi lửa**: miệng núi lửa đỏ rực, dòng dung nham, đồng đá đen, cột khói lớn, ban đêm ánh lửa sáng cả vùng.
 - **Căn cứ quân đội** nằm ở rìa ngoại thành (mép tây Gia Lâm), có tháp canh, lính gác và kho vũ khí. Bấm **G** cạnh lính để gọi họ đi cùng.
 - Trời có ngày và đêm. Đồng hồ trong game hiện ở góc phải trên.
 
@@ -322,13 +329,14 @@ Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặ
 
 ## Băng đảng
 
-Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để dễ nhận ra:
+Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để dễ nhận ra:
 
 | Băng | Bộ đồ | Đại ca | Cách đánh |
 | --- | --- | --- | --- |
 | **Hắc Long** | Áo và quần đen, mũ đỏ | Long Sẹo (kiếm) | Thích đao kiếm, xông vào đánh gần, ít khi đầu hàng. Đi sedan, siêu xe |
 | **Rắn Lục** | Áo xanh lá, mũ đen | Tư Rắn (súng trường) | Súng trường, đứng xa bắn chính xác. Đi siêu xe |
 | **Hổ Vàng** | Áo vàng, mũ xám | Ba Hổ (súng săn) | Nhóm đông 5–6 người, tản ra bao vây. Đi xe máy |
+| **Bạch Ưng** | Áo trắng, quần xanh đậm | Vinh Bạc (tiểu liên) | Phục kích tầm trung, di chuyển nhanh, tản rộng vây quanh. Đi sedan, siêu xe, van |
 
 - Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m, chia thành 4 khu (xem phần **Chiếm địa bàn**). Các nhóm (cỡ nhóm tùy băng) đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
 - **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa, và **đại ca** đứng giữa sân (tên và thanh máu trên đầu, nhiều máu, đánh rất đau). Đánh đại ca thì cả trụ sở xông vào. Hạ được đại ca: thưởng **40.000₫**, băng đó khoảng 10 phút sau mới có đại ca mới.
@@ -348,12 +356,12 @@ Ngoài phố có 3 băng đảng, mỗi băng mặc chung một bộ đồ để
 
 ### Băng Trẻ Trâu (băng xe máy)
 
-- Băng lớn chỉ đi **xe máy độ**, chạy thành **tốp 3–5 xe** nối đuôi nhau khắp bản đồ. **Địa bàn chính là Gia Lâm**: ở Gia Lâm có thêm một tốp, và tốp ở đây chủ yếu chạy loanh quanh đường Gia Lâm, Trâu Quỳ, Bát Tràng. Quần áo **lòe loẹt** (hồng, xanh dạ quang, cam…), tóc nhuộm, **pô nổ liên tục**. Người ngồi sau cầm **dao phóng lợn**, người lái hay cầm **vỏ chai bia**.
-- **Gây hấn**: đi ngang người đi bộ thì la ó, dọa cho chạy, đôi khi ném chai. Gặp anh thì **lượn vòng quanh anh** (hoặc chạy kè bên xe anh), la hét, ném chai vỡ sát chân cho vui rồi bỏ đi.
+- Băng lớn chỉ đi **xe máy độ**, chạy thành **tốp 3–5 xe** nối đuôi nhau. **Ban ngày** họ chỉ chạy loanh quanh địa bàn Gia Lâm gần bãi xe (khoảng 320 m quanh bãi), không quấy ai. **Ban đêm** (19:00–5:00) mới đi khắp bản đồ lượn lờ và gây hấn. Hay **bốc đầu** và lạng lách. Quần áo **lòe loẹt** (hồng, xanh dạ quang, cam…), tóc nhuộm, **pô nổ liên tục**. Người ngồi sau cầm **dao phóng lợn**, người lái hay cầm **vỏ chai bia**.
+- **Gây hấn (chỉ ban đêm)**: đi ngang người đi bộ thì la ó, dọa cho chạy, đôi khi ném chai. Gặp anh thì **lượn vòng quanh anh** (hoặc chạy kè bên xe anh), la hét, ném chai vỡ sát chân cho vui rồi bỏ đi.
 - **Gặp công an** (công an đi bộ hoặc xe công an): chạy chậm lại **trêu**, rú pô, rồi **vặn hết ga bỏ chạy**. Xe công an có thể hú còi đuổi theo một lúc.
 - **Đánh, bắn, tông** một người trong tốp thì cả tốp quay lại: anh đi bộ thì họ **xuống xe lao vào đánh**; anh lái xe thì họ ném chai, đâm dao từ trên xe. Bắn trúng người lái thì người đó **ngã khỏi xe**. Xong trận họ lên xe đi tiếp. Hạ họ có thể rơi **dao phóng lợn** hoặc **chai bia**.
 - **BÃI XE TRẺ TRÂU** nằm sát Đại lộ Đông Tây ở Gia Lâm (ô hồng trên bản đồ, cổng có biển neon tên bãi sáng cả ban đêm): mấy hàng xe máy đỗ trong ô, cả băng đứng dưới mái tôn xanh. Thỉnh thoảng họ **đi bộ ra lấy xe**, nổ máy rồi cả tốp phóng ra đại lộ. Tốp chạy gần đó cũng hay **quay về bãi dựng xe** rồi đứng tán chuyện. Anh **lấy trộm xe trong bãi** trước mặt họ thì cả băng lao vào đánh.
-- **Gây sự với băng khác**: tốp Trẻ Trâu chạy ngang một nhóm của Hắc Long, Rắn Lục hay Hổ Vàng thì chạy chậm lại la ó, **ném chai**, rồi xuống xe lao vào đánh. Bên nào mất gần hết người thì **bỏ chạy**: Trẻ Trâu thua thì lên xe vặn ga chuồn, băng kia thua thì rút đi chỗ khác. Trên đầu hai nhóm đang đánh nhau có dấu ⚔.
+- **Gây sự với băng khác (ban đêm)**: tốp Trẻ Trâu chạy ngang một nhóm của băng khác thì chạy chậm lại la ó, **ném chai**, rồi xuống xe lao vào đánh. Bên nào mất gần hết người thì **bỏ chạy**: Trẻ Trâu thua thì lên xe vặn ga chuồn, băng kia thua thì rút đi chỗ khác. Trên đầu hai nhóm đang đánh nhau có dấu ⚔.
 - **Bãi xe bị đánh**: thỉnh thoảng một băng khác lái 2 xe chở người theo đại lộ tới **đánh BÃI XE TRẺ TRÂU**. Anh em trong lán chạy hết ra giữ bãi. Băng kia thắng thì **đập phá mấy chiếc xe** trong bãi; Trẻ Trâu thắng thì băng kia bỏ chạy.
 - **Giúp Trẻ Trâu giữ bãi**: lúc băng khác đánh bãi, anh bắn/chém băng kia (đừng đánh nhầm Trẻ Trâu). Đánh xong mà Trẻ Trâu thắng thì được **thưởng tiền** (8.000 đ + 2.500 đ mỗi tên anh hạ, tối đa 30.000 đ; bãi vẫn bị phá thì được một phần ba). Từ đó **Trẻ Trâu coi anh là anh em**: không chạy xe trêu anh nữa, anh lấy xe trong bãi cũng không sao. Anh đánh người Trẻ Trâu thì hết làm anh em.
 - **Gia nhập Trẻ Trâu**: đứng ở lán (mái che) trong bãi xe, nhấn **G** (điện thoại: chạm **ĐỘI**). Vào băng mất 25.000 đ, **miễn phí** nếu anh đã giúp giữ bãi. Vào rồi thì:
@@ -492,7 +500,7 @@ Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: 
 
 - **ĐÊM ZOMBIE**: 5 đợt zombie quanh anh.
 - **ZOMBIE TẤN CÔNG THÀNH PHỐ**: bầy zombie siêu đông, mọi phe cùng đánh.
-- **ĐẠI CHIẾN BĂNG ĐẢNG**: 3 băng đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.
+- **ĐẠI CHIẾN BĂNG ĐẢNG**: 3 trong 4 băng (luân phiên mỗi trận) đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.
 - **PHÁ HANG XÁC SỐNG**: nút **CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ** đánh dấu trạm gác trên bản đồ (đang làm thì là nút **BỎ NHIỆM VỤ**).
 
 Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút SỰ KIỆN ở menu tạm dừng cũng ghi sự kiện đang có. Bấm **QUAY LẠI** (hoặc Esc) để về menu tạm dừng.

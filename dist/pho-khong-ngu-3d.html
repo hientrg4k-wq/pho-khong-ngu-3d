@@ -728,8 +728,12 @@ EAST.x1 = EAST.x0 + EAST.cols * CELL; EAST.y1 = EAST.y0 + EAST.rows * CELL;
 // 1d-south.js): a land south of the city and the east district, across the southern sea. SBR: the x of its
 // two sea bridges, one from the city's bottom road row, one from the east district's
 const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.x0 + 2 * CELL];
+// MIỀN THIÊN NHIÊN (the user asked for more kinds of terrain and surroundings; see 1e-north.js): a land
+// north of the city and the east district, across the northern sea. NBR: the x of its two sea bridges,
+// from the city's top road row and from the east district's
+const NORTH = { x0: 200, x1: 7730, y0: -5900, y1: -1100 }, NBR = [8 * CELL, EAST.x0 + 2 * CELL];
 // the whole playable world (mainland + city + east district + the south)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -1147,13 +1151,17 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
+  y = NORTH.y1;
   for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
-  addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
+  addSolid(EAST.x0 - SHORE, NORTH.y1, NBR[1] - SEA_BRIDGE_W, EAST.y0 - SHORE, false); addSolid(NBR[1] + SEA_BRIDGE_W, NORTH.y1, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
   // the southern sea, open where the two bridges to the south cross it (SBR)
   addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[1] + SEA_BRIDGE_W, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
   addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
-  addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
+  addSolid(-SHORE, NORTH.y1, NBR[0] - SEA_BRIDGE_W, -SHORE, false); addSolid(NBR[0] + SEA_BRIDGE_W, NORTH.y1, SPAN + SHORE, -SHORE, false);
+  // and round the north (the northern sea is open where its two bridges cross it, NBR)
+  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
+  addSolid(NORTH.x0, NORTH.y0 - B, NORTH.x1, NORTH.y0, false);
   addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
   // and round the south
   addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
@@ -1212,6 +1220,7 @@ for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
     // (the avenue's bridgeheads came later: the draws above still happen so the city stays the same)
     if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
     if (y > SPAN && Math.abs(x - SBR[0]) < RW + 30) continue;   // (the bridge to the south, later still)
+    if (y < 0 && Math.abs(x - NBR[0]) < RW + 30) continue;      // (and the bridge to the north)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
@@ -1289,7 +1298,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -1300,7 +1309,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -1474,13 +1483,14 @@ const DRIVE = { pick: 'mid' };
 try { const a = localStorage.getItem('pkn-assist'); if (ASSIST[a]) DRIVE.pick = a; } catch (e) { /* storage unavailable */ }
 function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 // what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
-const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
+const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 }, snow: { k: 'snow', g: 0.5, bump: 0.8, drag: 0.22 } };
 function surfaceAt(x, y) {
   if (x < LAND.x1) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
   }
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
+  if (y < -SHORE && x > -SHORE && NORTH_READY) return northRoadDist(x, y) < 0 ? SURF.road : nBiome(x, y) === 'snow' ? SURF.snow : SURF.dirt;   // the north (1e-north.js): slippery snow
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
   return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;
@@ -3027,6 +3037,7 @@ withRng(6607, () => {
     if (solidAt(x, y) || (x < EAST.x0 && (nearCause(y, 30) || Math.abs(y - AVE_Y) < RW + 30))) continue;
     const pr = sr(16, 21), prot = srand() * TAU;
     if (y > EAST.y1 && Math.abs(x - SBR[1]) < RW + 30) continue;   // (the bridge to the south came later: the draws above still happen)
+    if (y < EAST.y0 && Math.abs(x - NBR[1]) < RW + 30) continue;   // (and the bridge to the north, later again)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 });
@@ -3168,6 +3179,195 @@ withRng(8811, () => {
 SOUTH_LABELS.push({ x: (SOUTH.x0 + SOUTH.x1) / 2, y: SOUTH.y0 + 120, t: 'MIỀN CẢNH ĐẸP', town: true }, { x: -1300, y: 9700, t: 'VỊNH HẠ LONG', water: true },
   { x: SBR[0] + 150, y: (SPAN + SOUTH.y0) / 2, t: 'CẦU VƯỢT BIỂN' }, { x: SBR[1] - 150, y: (EAST.y1 + SOUTH.y0) / 2, t: 'CẦU VƯỢT BIỂN ĐÔNG' }, { x: (SOUTH.x0 + SOUTH.x1) / 2, y: SY[2] + 140, t: 'ĐƯỜNG VEN BIỂN' });
 SOUTH_READY = true;
+/* =========================================================
+   MIỀN THIÊN NHIÊN: the land across the northern sea (the user asked for more kinds of terrain and
+   surroundings). Two sea bridges go up from the city's top road row and from the east district (NBR in
+   1-core.js) to a ring of roads with two roads across, like the south's. Between the roads lie six
+   landscapes (NB_KEYS, nBiome): mangrove swamp, bamboo forest with a waterfall, a red rock canyon,
+   a pine forest round a lake, snowy mountains and a volcano with lava. Each has a lookout square by
+   the road (NSPOTS) where tourists walk. Its crossroads join nodes/edges (land, xg, north), so traffic,
+   police and the GPS work here too; meshes in 3j-north.js. Built in withRng, so nothing before it changes.
+   ========================================================= */
+const NX = [450, NBR[0], 5600, NBR[1]], NY = [-1350, -3500, -5650];
+const NB_KEYS = [['swamp', 'bamboo', 'canyon'], ['pine', 'snow', 'volcano']];
+const NB_NAME = { swamp: 'Đầm lầy rừng ngập mặn', bamboo: 'Rừng tre thác nước', canyon: 'Hẻm núi đá đỏ', pine: 'Rừng thông hồ nước', snow: 'Núi tuyết', volcano: 'Núi lửa' };
+const NROADS = [], NNODES = [], NEDGES = [], NSPOTS = [], NORTH_REGIONS = [], NORTH_LABELS = [];
+// the props of each landscape (all drawn by 3j-north.js; those that block also add a circle)
+const NPOOLS = [], MANGROVES = [], REEDS = [], STILTS = [], BAMBOO = [], NROCKS = [], MESAS = [], CACTI = [], PINES = [], PEAKS_N = [], LAVA = [], LAVA_FLOWS = [];
+const WATERFALL = { x: 4300, y: -2400, cliff: { x0: 4300, y0: -2950, x1: 4720, y1: -1850 }, h: 170, pool: { x: 4170, y: -2400, r: 115 } };
+const NLAKE = { x: 1900, y: -4720, circ: [[1560, -4720, 330], [1900, -4720, 420], [2240, -4700, 340], [1900, -4980, 250]] };
+const VOLCANO = { x: 6540, y: -4680, r: 560, h: 470, crater: 115 };
+// a stone arch in the canyon (legs block), a log cabin by the lake, a lodge in the snow
+const ARCH = { x: 6500, y: -1760, w: 70 }, CABIN = { x: 1560, y: -5330 }, LODGE = { x: 4860, y: -3820 };
+let NORTH_READY = false;
+const inNorth = (x, y, m) => { m = m || 0; return x > NORTH.x0 - m && x < NORTH.x1 + m && y > NORTH.y0 - m && y < NORTH.y1 + m; };
+// which landscape (x, y) is in: the cell between the roads, the coast strips go with their neighbours
+function nBiome(x, y) { return NB_KEYS[y > NY[1] ? 0 : 1][x < NX[1] ? 0 : x < NX[2] ? 1 : 2]; }
+function nroad(x0, y0, x1, y1, w, kind) { NROADS.push({ x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1), w, kind, h: y0 === y1 }); }
+// distance to the nearest road edge or lookout square (negative on it)
+function northRoadDist(x, y) {
+  let d = 1e9;
+  for (const r of NROADS) {
+    const dx = Math.max(r.x0 - r.w - x, 0, x - r.x1 - r.w), dy = Math.max(r.y0 - r.w - y, 0, y - r.y1 - r.w);
+    d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -Math.min(x - (r.x0 - r.w), r.x1 + r.w - x, y - (r.y0 - r.w), r.y1 + r.w - y));
+  }
+  for (const S of NSPOTS) { const p = S.plaza, dx = Math.max(p.x0 - x, 0, x - p.x1), dy = Math.max(p.y0 - y, 0, y - p.y1); d = Math.min(d, dx || dy ? Math.hypot(dx, dy) : -1); }
+  return d;
+}
+// how cold or hot it is here, for tempNow (6r-seasons.js): snow −18 °C, by the volcano +9
+function northTempAdj(x, y) {
+  if (!NORTH_READY || !inNorth(x, y, 200)) return 0;
+  const b = nBiome(x, y);
+  return b === 'snow' ? -18 : b === 'pine' ? -6 : b === 'volcano' ? Math.round(9 * clamp(1 - (dist(x, y, VOLCANO.x, VOLCANO.y) - VOLCANO.r) / 1200, 0, 1)) : b === 'canyon' ? 5 : 0;
+}
+// how much of the snow mountains the camera is in (0–1, fades over 250 at the edges): snowfall, cold
+function snowK(x, y) {
+  if (!NORTH_READY) return 0;
+  const ex = Math.min(x - NX[1], NX[2] - x, NY[1] - y, y - (NORTH.y0 - 100));
+  return clamp((ex + 250) / 400, 0, 1);
+}
+
+/* ---------- the lookout squares ---------- */
+{
+  const R = RW;
+  const sqH = (cx, y, dir, w, d) => dir > 0 ? { x0: cx - w / 2, y0: y + R, x1: cx + w / 2, y1: y + R + d } : { x0: cx - w / 2, y0: y - R - d, x1: cx + w / 2, y1: y - R };
+  const sqV = (x, cy, dir, w, d) => dir > 0 ? { x0: x + R, y0: cy - w / 2, x1: x + R + d, y1: cy + w / 2 } : { x0: x - R - d, y0: cy - w / 2, x1: x - R, y1: cy + w / 2 };
+  const add = (key, name, x, y, plaza, face, info) => NSPOTS.push({ key, name, x, y, plaza, face, info, cx: (plaza.x0 + plaza.x1) / 2, cy: (plaza.y0 + plaza.y1) / 2 });
+  add('swamp', 'RỪNG NGẬP MẶN', 1700, -2350, sqH(1700, NY[0], -1, 240, 150), 'S', 'đầm lầy, rừng đước rễ chống, nhà sàn, lau sậy');
+  add('bamboo', 'THÁC NƯỚC RỪNG TRE', WATERFALL.x, WATERFALL.y, sqV(NX[1], -2400, 1, 240, 150), 'W', 'rừng tre xanh, thác nước đổ từ vách đá xuống hồ');
+  add('canyon', 'HẺM NÚI ĐÁ ĐỎ', 6500, -2500, sqH(6500, NY[0], -1, 240, 150), 'S', 'núi đá đỏ đỉnh bằng, vòm đá, xương rồng, cát đỏ');
+  add('pine', 'HỒ RỪNG THÔNG', NLAKE.x, NLAKE.y, sqH(NLAKE.x, NY[2], 1, 260, 150), 'N', 'hồ nước giữa rừng thông, cầu gỗ, nhà gỗ');
+  add('snow', 'NÚI TUYẾT', 4560, -4700, sqH(4560, NY[1], -1, 240, 150), 'S', 'đỉnh núi phủ tuyết, thông tuyết, tuyết rơi, đường trơn');
+  add('volcano', 'NÚI LỬA', VOLCANO.x, VOLCANO.y, sqH(VOLCANO.x, NY[1], -1, 260, 150), 'S', 'miệng núi lửa đỏ rực, dòng dung nham, đồng đá đen, khói');
+  for (const S of NSPOTS) NORTH_LABELS.push({ x: S.x, y: S.key === 'volcano' ? S.y - VOLCANO.r - 60 : S.key === 'bamboo' ? S.y - 640 : S.y - 260, t: S.name, sight: true });
+}
+
+withRng(9177, () => {
+  const bw = RW + 10, R = (a, b) => sr(a, b);
+  // roads: the coast ring, the two cross roads, the two bridges
+  for (const y of NY) nroad(NX[0], y, NX[3], y, RW, y === NY[1] ? 'mid' : 'coast');
+  for (const x of NX) nroad(x, NY[0], x, NY[2], RW, x === NX[0] || x === NX[3] ? 'coast' : 'mid');
+  nroad(NBR[0], NY[0], NBR[0], 0, RW, 'bridge'); nroad(NBR[1], NY[0], NBR[1], EAST.y0, RW, 'bridge');
+
+  // the crossroads, joined to the city's top row and the east district's
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: sr(0, 11), lit: false, land: true, xg: true, north: true }; nodes.push(n); NNODES.push(n); return n; };
+  const link = (A, B, bridge) => {
+    A.nb.push(B.id); B.nb.push(A.id);
+    const e = { a: A.x + A.y <= B.x + B.y ? A.id : B.id, b: A.x + A.y <= B.x + B.y ? B.id : A.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: !!bridge, land: true, north: true };
+    edges.push(e); NEDGES.push(e);
+  };
+  const GR = NY.map(y => NX.map(x => add(x, y)));
+  for (let r = 0; r < NY.length; r++) for (let c = 0; c + 1 < NX.length; c++) link(GR[r][c], GR[r][c + 1]);
+  for (let c = 0; c < NX.length; c++) for (let r = 0; r + 1 < NY.length; r++) link(GR[r][c], GR[r + 1][c]);
+  const city = nodes[NBR[0] / CELL], east = ENODES.find(n => n.x === NBR[1] && n.y === EAST.y0);
+  link(city, GR[0][1], true); link(east, GR[0][3], true);
+  for (const n of NNODES) lights.push({ x: n.x, y: n.y, r: 190 });
+  for (const n of NNODES) if (n.nb.length >= 3) {
+    n.lit = true;
+    for (const k of n.nb) { const o = nodes[k], tx = Math.sign(n.x - o.x), ty = Math.sign(n.y - o.y), rx = -ty, ry = tx; signals.push({ x: n.x - tx * (RW + 10) + rx * (RW + 8), y: n.y - ty * (RW + 10) + ry * (RW + 8), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) }); }
+  }
+
+  // tourists walk round each lookout square
+  for (const S of NSPOTS) {
+    const p = S.plaza, L = { x0: p.x0 + 14, y0: p.y0 + 14, x1: p.x1 - 14, y1: p.y1 - 14 };
+    const r = { type: 'tour', loop: L, in: { x0: L.x0 + 10, y0: L.y0 + 10, x1: L.x1 - 10, y1: L.y1 - 10 }, cx: S.cx, cy: S.cy, sight: S, north: true };
+    NORTH_REGIONS.push(r); landRegions.push(r);
+    for (const [x, y] of [[p.x0 + 6, p.y0 + 6], [p.x1 - 6, p.y0 + 6], [p.x0 + 6, p.y1 - 6], [p.x1 - 6, p.y1 - 6]]) lamps.push({ x, y });
+    lights.push({ x: S.cx, y: S.cy, r: 220 });
+  }
+
+  // the big shapes first (they block), then the small things kept clear of them and of the roads
+  const clearOf = (x, y, pad) => northRoadDist(x, y) > pad && !solidAt(x, y) && !circAt(x, y, pad * 0.4);
+  // bamboo: the cliff the waterfall comes over, and its pool
+  { const C = WATERFALL.cliff; addSolid(C.x0, C.y0, C.x1, C.y1); addCirc(WATERFALL.pool.x, WATERFALL.pool.y, WATERFALL.pool.r, 'rock'); }
+  // pine: the lake
+  for (const [x, y, r] of NLAKE.circ) addCirc(x, y, r, 'rock');
+  // volcano: the cone
+  addCirc(VOLCANO.x, VOLCANO.y, VOLCANO.r * 0.92, 'rock');
+  addCirc(ARCH.x - ARCH.w, ARCH.y, 20, 'rock'); addCirc(ARCH.x + ARCH.w, ARCH.y, 20, 'rock');
+  addSolid(CABIN.x - 30, CABIN.y - 22, CABIN.x + 30, CABIN.y + 22); addSolid(LODGE.x - 50, LODGE.y - 30, LODGE.x + 50, LODGE.y + 30);
+  // canyon: flat-topped red rocks (mesas and buttes), a narrow gap between two big ones for the track
+  const cell = (c, r) => ({ x0: NX[c] + bw + 40, x1: NX[c + 1] - bw - 40, y0: NY[r + 1] + bw + 40, y1: NY[r] - bw - 40 });
+  { const B = cell(2, 0);
+    for (let t = 0; t < 400 && MESAS.length < 13; t++) {
+      const r = R(70, 230) * (srand() < 0.2 ? 1.3 : 1), x = R(B.x0 + r, B.x1 - r), y = R(B.y0 + r, B.y1 - r), h = R(70, 190) + r * 0.25;
+      if (!clearOf(x, y, r + 60) || MESAS.some(m => dist(m.x, m.y, x, y) < m.r + r + 90)) continue;
+      MESAS.push({ x, y, r, h, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.96, 'rock');
+    }
+    for (let t = 0; t < 300 && CACTI.length < 40; t++) { const x = R(B.x0, B.x1), y = R(B.y0, B.y1); if (clearOf(x, y, 30)) { CACTI.push({ x, y, h: R(18, 34), a: srand() * TAU }); addCirc(x, y, 3, 'post'); } }
+    for (let t = 0; t < 200 && NROCKS.length < 30; t++) { const x = R(B.x0, B.x1), y = R(B.y0, B.y1), r = R(8, 22); if (clearOf(x, y, r + 20)) { NROCKS.push({ x, y, r, c: 'red' }); addCirc(x, y, r * 0.8, 'rock'); } }
+  }
+  // snow: mountains, white on top
+  { const B = cell(1, 1);
+    for (let t = 0; t < 400 && PEAKS_N.length < 6; t++) {
+      const r = R(220, 380), x = R(B.x0 + r * 0.7, B.x1 - r * 0.7), y = R(B.y0 + r * 0.7, B.y1 - r * 0.9), h = r * R(1.1, 1.5);
+      if (!clearOf(x, y, r + 60) || PEAKS_N.some(m => dist(m.x, m.y, x, y) < (m.r + r) * 0.8)) continue;
+      PEAKS_N.push({ x, y, r, h, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.9, 'rock');
+    }
+  }
+  // volcano: a field of black rock round the cone with pools of lava, and glowing rivers down its side
+  { const B = cell(2, 1);
+    for (let t = 0; t < 400 && LAVA.length < 9; t++) {
+      const r = R(40, 110), a = srand() * TAU, d = VOLCANO.r + R(120, 520), x = VOLCANO.x + Math.cos(a) * d, y = VOLCANO.y + Math.sin(a) * d;
+      if (x < B.x0 + r || x > B.x1 - r || y < B.y0 + r || y > B.y1 - r || !clearOf(x, y, r + 50) || LAVA.some(m => dist(m.x, m.y, x, y) < m.r + r + 80)) continue;
+      LAVA.push({ x, y, r, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.95, 'rock');
+    }
+    for (let k = 0; k < 5; k++) LAVA_FLOWS.push({ a: Math.PI / 2 + (k - 2) * 0.75 + R(-0.25, 0.25), w: R(14, 26), s: R(0, 10) });
+    for (let t = 0; t < 200 && NROCKS.length < 60; t++) { const x = R(B.x0, B.x1), y = R(B.y0, B.y1), r = R(10, 26); if (dist(x, y, VOLCANO.x, VOLCANO.y) > VOLCANO.r + 40 && clearOf(x, y, r + 20)) { NROCKS.push({ x, y, r, c: 'black' }); addCirc(x, y, r * 0.8, 'rock'); } }
+  }
+  // swamp: pools of brown water, mangroves on their banks, reeds, houses on stilts
+  { const B = cell(0, 0);
+    for (let t = 0; t < 600 && NPOOLS.length < 18; t++) {
+      const r = R(60, 170), x = R(B.x0 + r, B.x1 - r), y = R(B.y0 + r, B.y1 - r);
+      if (!clearOf(x, y, r + 50) || NPOOLS.some(m => dist(m.x, m.y, x, y) < m.r + r + 70)) continue;
+      NPOOLS.push({ x, y, r, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.9, 'rock');
+    }
+    for (const p of NPOOLS) for (let k = 0; k < 7; k++) { const a = srand() * TAU, d = p.r + R(14, 40), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (clearOf(x, y, 24) && !MANGROVES.some(m => dist(m.x, m.y, x, y) < 30)) { MANGROVES.push({ x, y, r: R(16, 24), s: Math.floor(srand() * 1e6) }); addCirc(x, y, 6, 'tree'); } }
+    for (let t = 0; t < 900 && REEDS.length < 160; t++) { const x = R(B.x0, B.x1), y = R(B.y0, B.y1); if (northRoadDist(x, y) > 20 && !solidAt(x, y) && !circAt(x, y, 4)) REEDS.push({ x, y, h: R(8, 16), s: Math.floor(srand() * 1e6) }); }
+    for (let t = 0; t < 200 && STILTS.length < 5; t++) {
+      const x = R(B.x0 + 60, B.x1 - 60), y = R(B.y0 + 60, B.y1 - 60), a = srand() < 0.5 ? 0 : Math.PI / 2;
+      if (!clearOf(x, y, 90) || STILTS.some(m => dist(m.x, m.y, x, y) < 300)) continue;
+      STILTS.push({ x, y, a }); addSolid(x - 30, y - 30, x + 30, y + 30);
+    }
+  }
+  // bamboo: clumps everywhere but the cliff, the pool and the path to the square
+  { const B = cell(1, 0);
+    for (let t = 0; t < 900 && BAMBOO.length < 120; t++) {
+      const x = R(B.x0, B.x1), y = R(B.y0, B.y1);
+      if (!clearOf(x, y, 30) || (x < WATERFALL.cliff.x0 && Math.abs(y - WATERFALL.y) < 170) || BAMBOO.some(m => dist(m.x, m.y, x, y) < 46)) continue;
+      BAMBOO.push({ x, y, r: R(9, 15), n: 6 + Math.floor(srand() * 8), s: Math.floor(srand() * 1e6) }); addCirc(x, y, 8, 'tree');
+    }
+    for (let t = 0; t < 200 && NROCKS.length < 80; t++) { const a = srand() * TAU, d = WATERFALL.pool.r + R(5, 50), x = WATERFALL.pool.x + Math.cos(a) * d, y = WATERFALL.pool.y + Math.sin(a) * d, r = R(8, 18); if (x < WATERFALL.cliff.x0 - 4 && clearOf(x, y, r + 8) && !NROCKS.some(m => dist(m.x, m.y, x, y) < m.r + r)) { NROCKS.push({ x, y, r, c: 'grey' }); addCirc(x, y, r * 0.8, 'rock'); } }
+  }
+  // pines: round the lake and over the snow mountains (white there)
+  for (const [c, r, want] of [[0, 1, 170], [1, 1, 110]]) {
+    const B = cell(c, r); let n = want;
+    for (let t = 0; t < want * 6 && n > 0; t++) {
+      const x = R(B.x0, B.x1), y = R(B.y0, B.y1), snow = c === 1;
+      if (!clearOf(x, y, 26) || PINES.some(m => dist(m.x, m.y, x, y) < 34)) continue;
+      if (snow && PEAKS_N.some(m => dist(m.x, m.y, x, y) < m.r * 1.02)) continue;
+      PINES.push({ x, y, h: R(50, 80), r: R(12, 18), snow }); addCirc(x, y, 5, 'tree'); n--;
+    }
+  }
+
+  // street lamps along every road
+  for (const r of NROADS) {
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, br = r.kind === 'bridge';
+    for (let s = 90, k = 0; s < len - 60; s += br ? 150 : 230, k++) {
+      const side = k % 2 ? 1 : -1, x = r.h ? r.x0 + s : r.x0 + side * (br ? RW - 5 : RW + 8), y = r.h ? r.y0 + side * (RW + 8) : r.y0 + s;
+      if (!br && (solidAt(x, y) || circAt(x, y, 6) || !inNorth(x, y))) continue;
+      if (br && (y < NORTH.y1 + 30 || y > (r.x0 === NBR[0] ? -SHORE : EAST.y0 - SHORE) - 30)) continue;   // bridges: only over the sea
+      lamps.push(br ? { x, y, a: side > 0 ? Math.PI : 0 } : { x, y });
+      lights.push({ x, y, r: br ? 140 : 120 });
+    }
+  }
+  // the lava lights the night
+  lights.push({ x: VOLCANO.x, y: VOLCANO.y, r: 700, warm: true });
+  for (const L of LAVA) lights.push({ x: L.x, y: L.y, r: L.r * 2.4, warm: true });
+});
+NORTH_LABELS.push({ x: (NORTH.x0 + NORTH.x1) / 2, y: NORTH.y1 - 120, t: 'MIỀN THIÊN NHIÊN', town: true },
+  { x: NBR[0] + 150, y: (NORTH.y1 - SHORE) / 2, t: 'CẦU BẮC' }, { x: NBR[1] - 150, y: (NORTH.y1 + EAST.y0) / 2, t: 'CẦU BẮC ĐÔNG' });
+NORTH_READY = true;
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -4496,7 +4696,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
   for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
-    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
@@ -4536,7 +4736,7 @@ function spawnCop(px, py) {
 function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb }); }
 function spawnPedNear(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 12; tries++) {
-    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : inSouth(cx, cy, 700) && Math.random() < 0.9 ? SOUTH_REGIONS : landRegions;
+    const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : inSouth(cx, cy, 700) && Math.random() < 0.9 ? SOUTH_REGIONS : inNorth(cx, cy, 700) && Math.random() < 0.9 ? NORTH_REGIONS : landRegions;
     const r = pool[Math.floor(Math.random() * pool.length)];
     if (dist(r.cx, r.cy, cx, cy) > maxD + 450) continue;
     const L = r.loop, t = Math.random() * 2 * (L.x1 - L.x0 + L.y1 - L.y0);
@@ -4579,7 +4779,7 @@ function spawnerTick(boot) {
     if (v.role === 'police' && v.ai.chase && !v.roadblock) nC++;
   }
   const TRAFFIC_N = gfx().traffic, PEDS_N = gfx().peds;
-  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : SOUTH_READY && inSouth(cx, cy, 300) ? 0.4 : 1) * (SEASON_ON ? schedK('cars') : 1));   // busier in the rush hour (6r-seasons.js)   // Gia Lâm busier than it was (the user asked: 0.45 before)
+  const land = onMainland(cx), wantT = Math.ceil(TRAFFIC_N * (ZG.on ? 0.5 : 1) * (land ? 0.75 : SOUTH_READY && inSouth(cx, cy, 300) ? 0.4 : NORTH_READY && inNorth(cx, cy, 300) ? 0.35 : 1) * (SEASON_ON ? schedK('cars') : 1));   // busier in the rush hour (6r-seasons.js)   // Gia Lâm busier than it was (the user asked: 0.45 before)
   if (nT < wantT) spawnTraffic(cx, cy, boot ? 0 : 480, 1250, boot);
   if (P.active && G.stars > 0 && !G.over && nC < [0, 2, 3, 4, 6, 8][G.stars]) spawnCop(P.x, P.y);
   for (const s of spots) {
@@ -5092,6 +5292,7 @@ function update(dt, rdt) {
   netUpdate(dt);
   G.spawnT -= dt; if (G.spawnT <= 0) { G.spawnT = 0.3; spawnerTick(false); }
   updateParts(dt);
+  northFx(dt);
   if (G.state === 'title') attractUpdate(dt);
 }
 /* =========================================================
@@ -5459,6 +5660,15 @@ void main() {
     vec3 w = p + dir * q.y * uLen + side * q.x * max(0.3, length(uCam - p) * 0.0025);
     vA = fade * (0.35 + 0.35 * r.x); vQ = q;
     gl_Position = uVP * vec4(w, 1.0);
+  } else if (uMode == 2) {
+    // snow (the north's mountains): slow flakes that sway, round soft dots facing the camera
+    float H = 150.0, sp = 22.0 + r.y * 14.0, t = uTime * (0.8 + r.x) + f;
+    p.y = max(uCam.y - 75.0, -10.0) + mod(r.y * H - uTime * sp, H);
+    p.x += sin(t * 1.3) * 3.0 + uWind.x * 0.02; p.z += cos(t * 1.1) * 3.0 + uWind.y * 0.02;
+    vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), uCam - p) + vec3(0.0001, 0.0, 0.0)), up = vec3(0.0, 1.0, 0.0);
+    float s = uLen * (0.7 + r.x * 0.6);
+    vA = fade * (0.55 + 0.45 * r.z); vQ = q;
+    gl_Position = uVP * vec4(p + side * q.x * s + up * q.y * s, 1.0);
   } else {
     float ph = fract(uTime * 1.6 + r.y), rad = 0.4 + ph * 2.4;
     p.y = 0.45;
@@ -5472,6 +5682,7 @@ in vec2 vQ; in float vA; uniform vec3 uCol; uniform highp int uMode; out vec4 oC
 void main() {
   float a;
   if (uMode == 0) a = vA * (1.0 - abs(vQ.x)) * smoothstep(-1.0, 0.2, vQ.y);
+  else if (uMode == 2) a = vA * (1.0 - smoothstep(0.35, 1.0, length(vQ)));
   else { float d = length(vQ); a = vA * smoothstep(0.7, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d)); }
   oCol = vec4(uCol * a, a);
 }`;
@@ -6109,7 +6320,7 @@ function buildCity() {
   };
   slab(L, L, R, ry0, { n: wall, s: bank }); slab(L, ry1, R, R, { n: bank, s: wall });
   // the sea and the river share one water plane below street level
-  gl0.water.flat(LAND.x0 - 4000, -6000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
+  gl0.water.flat(LAND.x0 - 4000, NORTH.y0 - 4000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
   for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
@@ -6119,6 +6330,7 @@ function buildCity() {
     if (x1 - x0 < 10) for (const c of SEA_ROWS) for (let k = segs.length - 1; k >= 0; k--) { const [a, b] = segs[k]; if (a < c + SEA_BRIDGE_W && b > c - SEA_BRIDGE_W) segs.splice(k, 1, [a, c - SEA_BRIDGE_W], [c + SEA_BRIDGE_W, b]); }
     // (the south railing opens where the bridge to the south leaves, SBR in 1-core.js)
     if (z0 > SPAN) { gl0.land.box(x0, 0, z0, SBR[0] - SEA_BRIDGE_W, 5, z1, rail); gl0.land.box(SBR[0] + SEA_BRIDGE_W, 0, z0, x1, 5, z1, rail); continue; }
+    if (x1 - x0 > 10 && z1 < 0) { gl0.land.box(x0, 0, z0, NBR[0] - SEA_BRIDGE_W, 5, z1, rail); gl0.land.box(NBR[0] + SEA_BRIDGE_W, 0, z0, x1, 5, z1, rail); continue; }   // (and the north's, NBR)
     for (const [a, b] of segs) gl0.land.box(x0, 0, a, x1, 5, b, rail);
   }
   // bridges: decks over the river at the bridge columns
@@ -6161,6 +6373,7 @@ function buildCity() {
   for (const b of buildings) buildBuilding(b);
   buildLand(gl0);
   buildSouth(gl0);
+  buildNorth(gl0);
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -6181,7 +6394,7 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, NBR[1] - SEA_BRIDGE_W, 5, B.y0 + 3, rail); gl0.land.box(NBR[1] + SEA_BRIDGE_W, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
   let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - SEA_BRIDGE_W, rail); z = c + SEA_BRIDGE_W; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
   for (const b of EBRIDGES) {
@@ -7565,6 +7778,284 @@ const SOUTH_BUILD = {
     function gold() { return rgb01('#c9a54a'); }
   },
 };
+/* =========================================================
+   MIỀN THIÊN NHIÊN: meshes (data and collision: 1e-north.js). The land slab coloured by landscape, the
+   roads and the two sea bridges, the lookout squares with their name boards, then each landscape:
+   swamp pools with mangroves, reeds and stilt houses; bamboo, a cliff with a waterfall into a pool;
+   red mesas, a stone arch, cacti; pines round a lake with a pier and a cabin; snow peaks, snowy pines
+   and a lodge; the volcano with its lava lake, lava rivers, a black rock field and lava pools.
+   buildNorth is called from buildCity (3b-scene.js) after buildSouth, and uses its helpers (sRing...).
+   Snowfall, the volcano's smoke and the waterfall's spray: northFx (called each frame from update).
+   ========================================================= */
+const NB_GROUND = { swamp: ['#4d5a33', 4], bamboo: ['#4c7834', 4], canyon: ['#b4673d', 5], pine: ['#3d5c32', 4], snow: ['#e9eef3', 7], volcano: ['#2e2a28', 8] };
+function buildNorth(gl0) {
+  const N0 = NORTH, L = gl0.land, asph = cc('asphalt'), line = cc('line'), bw = RW + 10;
+  // the land: one slab per landscape, a muddy shore sloping into the sea all round
+  const xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const G = NB_GROUND[NB_KEYS[r][c]]; L.flat(xs[c], ys[r + 1], xs[c + 1], ys[r], 0, mat(rgb01(G[0]), G[1])); }
+  const wet = mat(rgb01('#6e6450'), 5), out = 60;
+  L.quad([N0.x0, 0, N0.y0], [N0.x1, 0, N0.y0], [N0.x1 + out, -9, N0.y0 - out], [N0.x0 - out, -9, N0.y0 - out], [0, 0.98, -0.15], wet);
+  L.quad([N0.x0, 0, N0.y1], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y1 + out], [0, 0.98, 0.15], wet);
+  L.quad([N0.x0, 0, N0.y0], [N0.x0, 0, N0.y1], [N0.x0 - out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y0 - out], [-0.15, 0.98, 0], wet);
+  L.quad([N0.x1, 0, N0.y0], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x1 + out, -9, N0.y0 - out], [0.15, 0.98, 0], wet);
+
+  // roads (asphalt, centre dashes, edge lines; the snow roads have snowbanks along them)
+  const SEG = 600, bank = mat(rgb01('#f4f7fa'), 7);
+  for (const r of NROADS) {
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0;
+    for (let s = 0; s < len; s += SEG) {
+      const e = Math.min(len, s + SEG), m = (s + e) / 2, mx = r.h ? r.x0 + m : r.x0, my = r.h ? r.y0 : r.y0 + m, g = chunkAt(mx, my).g.ground;
+      if (r.h) g.flat(r.x0 + s - (s ? 0 : r.w), r.y0 - r.w, r.x0 + e + (e === len ? r.w : 0), r.y0 + r.w, 0.2, asph);
+      else g.flat(r.x0 - r.w, r.y0 + s - (s ? 0 : r.w), r.x0 + r.w, r.y0 + e + (e === len && r.kind !== 'bridge' ? r.w : 0), 0.2, asph);
+      for (let d = s + 40; d + 18 <= e - 20; d += 34) { if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line); }
+      for (const side of [-1, 1]) { const o = side * (r.w - 4); if (r.h) g.flat(r.x0 + s, r.y0 + o - 1, r.x0 + e, r.y0 + o + 1, 0.24, line); else g.flat(r.x0 + o - 1, r.y0 + s, r.x0 + o + 1, r.y0 + e, 0.24, line); }
+      if (r.kind !== 'bridge') for (const side of [-1, 1]) {   // snowbanks on the snow side of the road
+        const o = side * (r.w + 6);
+        for (let d = s; d < e; d += 40) { const x = r.h ? r.x0 + d + 20 : r.x0 + o, z = r.h ? r.y0 + o : r.y0 + d + 20; if (nBiome(x, z) !== 'snow' || northRoadDist(x, z) < 2) continue; chunkAt(x, z).g.ground.ico(x, 0, z, 12, bank, 0.3); }
+      }
+    }
+  }
+  for (const n of NNODES) chunkAt(n.x, n.y).g.ground.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.21, asph);
+  // the two sea bridges: deck, railings, pillars, an H pylon pair with white stays (like the south's)
+  const BW = SEA_BRIDGE_W, rail = rgb01('#e6e0d2'), pier = rgb01('#7d7a72'), steel = rgb01('#e9eef2'), cab = rgb01('#f6f4ee');
+  for (const [x, z1] of [[NBR[0], -SHORE], [NBR[1], EAST.y0 - SHORE]]) {
+    const z0 = N0.y1;
+    for (let z = z0 - 10; z < z1 + 10; z += SEG) {
+      const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
+      g.ground.box(x - BW, -3, z, x + BW, 0.1, ze, cc('walk'), cc('walk'), true);
+      for (const s of [-1, 1]) g.solid.box(x + s * (BW - 2) - 1.5, 0.1, z, x + s * (BW - 2) + 1.5, 9, ze, rail);
+      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - BW + 12, -16, q - 6, x + BW - 12, -3, q + 6, pier);
+    }
+    const Lz = z1 - z0, top = 150, half = BW + 6;
+    for (const pz of Lz > 1200 ? [z0 + Lz * 0.3, z0 + Lz * 0.7] : [z0 + Lz * 0.5]) {
+      const g = chunkAt(x, pz).g.solid;
+      for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
+      for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);
+      for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
+        const ax = x + s * half, ay = top - 8 - k * 9, bz = pz + dir * k * Math.min(Lz, 1500) * 0.045, bx = x + s * (BW - 4);
+        g.quad([ax, ay + 0.7, pz], [bx, 6.7, bz], [bx, 5.3, bz], [ax, ay - 0.7, pz], [s, 0, 0], cab);
+        g.quad([ax, ay - 0.7, pz], [bx, 5.3, bz], [bx, 6.7, bz], [ax, ay + 0.7, pz], [-s, 0, 0], cab);
+      }
+      chunkAt(x, pz).g.glow.box(x - 2, top + 1, pz - 2, x + 2, top + 4, pz + 2, rgb01('#ff4040'));
+      hgMark(x - half - 6, pz - 6, x + half + 6, pz + 6, top);
+    }
+  }
+  // the city's and the east district's promenade: the road runs on to the bridge
+  chunkAt(NBR[0], -100).g.ground.flat(NBR[0] - RW, -SHORE - 1, NBR[0] + RW, -SEA_BRIDGE_W, 0.2, asph);
+  chunkAt(NBR[1], EAST.y0 - 100).g.ground.flat(NBR[1] - RW, EAST.y0 - SHORE - 1, NBR[1] + RW, EAST.y0 - SEA_BRIDGE_W, 0.2, asph);
+
+  // the lookout squares: paving, a name board facing the road
+  for (const T of NSPOTS) {
+    const p = T.plaza, ch = chunkAt(T.cx, T.cy), g = ch.g;
+    g.ground.flat(p.x0, p.y0, p.x1, p.y1, 0.18, mat(rgb01(T.key === 'snow' ? '#c9ccd0' : '#b3a68c'), 3));
+    for (let x = p.x0 + 20; x < p.x1 - 10; x += 40) for (let z = p.y0 + 20; z < p.y1 - 10; z += 40) g.ground.flat(x - 0.6, z - 14, x + 0.6, z + 14, 0.2, rgb01('#958a74'));
+    const stone = rgb01('#8a8272'), dark = rgb01('#2a2620');
+    if (T.face === 'W') {
+      const c = p.x0 + 8; for (const z of [T.cy - 52, T.cy + 48]) g.solid.box(c - 2, 0, z, c + 2, 30, z + 4, stone);
+      g.solid.box(c - 2, 12, T.cy - 52, c + 2, 30, T.cy + 52, dark);
+      signBoard(ch, T.name, '#ffd98a', 'label', T.cy - 50, T.cy + 50, c - 2.2, 13, 29, 'W');
+    } else {
+      const c = T.face === 'N' ? p.y0 + 8 : p.y1 - 8, sx0 = T.cx - 55, sx1 = T.cx + 55;
+      for (const x of [sx0 - 2, sx1 - 2]) g.solid.box(x, 0, c - 2, x + 4, 30, c + 2, stone);
+      g.solid.box(sx0 - 2, 12, c - 2, sx1 + 2, 30, c + 2, dark);
+      signBoard(ch, T.name, '#ffd98a', 'label', sx0, sx1, T.face === 'N' ? c - 2.2 : c + 2.2, 13, 29, T.face);
+    }
+    // binoculars on a post at the far edge of the square
+    const bx = T.face === 'W' ? p.x1 - 14 : T.cx + 70, bz = T.face === 'W' ? T.cy + 70 : T.face === 'N' ? p.y1 - 14 : p.y0 + 14;
+    g.solid.cyl(bx, bz, 0, 10, 0.9, 6, rgb01('#555')); g.solid.box(bx - 3, 10, bz - 2, bx + 3, 14, bz + 2, rgb01('#2f6f8a'));
+  }
+  northSwamp(); northBamboo(); northCanyon(); northPine(); northSnow(); northVolcano();
+}
+
+/* ---------- each landscape ---------- */
+function northRock(r) { const c = r.c === 'red' ? '#a65435' : r.c === 'black' ? '#262321' : '#7c7a72'; chunkAt(r.x, r.y).g.solid.ico(r.x, r.r * 0.25, r.y, r.r, mat(rgb01(c), 8), 0.7); }
+// a ring of water (pool or lake) just above the ground, with a muddy (or stony) bank
+function northWater(g, x, z, r, s, col, bankCol) {
+  const w = swob(s % 97, 0.08, 0.05);
+  sDisc(g, x, z, 0.26, r * 0.98, r * 1.12, 16, mat(rgb01(bankCol), 5), w, 1, w);
+  sDisc(g, x, z, 0.32, 0, r, 16, rgb01(col), w);
+}
+function northSwamp() {
+  for (const p of NPOOLS) northWater(chunkAt(p.x, p.y).g.ground, p.x, p.y, p.r, p.s, '#3f4f36', '#5a4a33');
+  const bark = rgb01('#5a4632'), leaf = rgb01('#3f6a33');
+  for (const m of MANGROVES) {   // mangroves: a trunk standing on arching stilt roots, a low round crown
+    const g = chunkAt(m.x, m.y).g.solid;
+    g.cyl(m.x, m.y, 9, 26, 1.8, 5, bark);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + m.s % 7, c = Math.cos(a), s = Math.sin(a); sBeam(g, [m.x + c * 1.5, 12, m.y + s * 1.5], [m.x + c * 6, 9, m.y + s * 6], 1.1, bark); sBeam(g, [m.x + c * 6, 9, m.y + s * 6], [m.x + c * 10, 0, m.y + s * 10], 1.1, bark); }
+    crown(g, m.x, 30, m.y, m.r, 0.55, leaf, m.s, 0);
+  }
+  const reed = rgb01('#8a8f4a'), reedT = rgb01('#6b5236');
+  for (const R of REEDS) {   // reeds: a few thin blades with brown heads
+    const g = chunkAt(R.x, R.y).g.solid;
+    for (let k = 0; k < 4; k++) {
+      const a = (R.s % 360) / 57 + k * 1.6, tx = R.x + Math.cos(a) * 3, tz = R.y + Math.sin(a) * 3, h = R.h * (0.8 + 0.1 * k);
+      g.tri([R.x - 0.6, 0, R.y], [R.x + 0.6, 0, R.y], [tx, h, tz], reed, [Math.cos(a + 1.57), 0.3, Math.sin(a + 1.57)]);
+      g.tri([R.x + 0.6, 0, R.y], [R.x - 0.6, 0, R.y], [tx, h, tz], reed, [-Math.cos(a + 1.57), 0.3, -Math.sin(a + 1.57)]);
+      if (k % 2) g.box(tx - 0.6, h - 3, tz - 0.6, tx + 0.6, h + 1, tz + 0.6, reedT);
+    }
+  }
+  const wood = rgb01('#7a5a3a'), thatch = rgb01('#a88a55'), wall = rgb01('#b7935f');
+  for (const H of STILTS) {   // a house on stilts: posts, a floor, plank walls, a thatched roof, a ladder
+    const g = chunkAt(H.x, H.y).g.solid, x = H.x, z = H.y;
+    for (const dx of [-26, 0, 26]) for (const dz of [-26, 26]) g.box(x + dx - 1.5, 0, z + dz - 1.5, x + dx + 1.5, 15, z + dz + 1.5, wood);
+    g.box(x - 30, 15, z - 30, x + 30, 17, z + 30, wood);
+    g.box(x - 24, 17, z - 22, x + 24, 34, z + 22, wall);
+    g.box(x - 6, 17, z + 22, x + 6, 30, z + 22.4, rgb01('#3a2a1c'));
+    g.gable(x - 30, z - 28, x + 30, z + 28, 34, 18, thatch, wall);
+    for (let k = 0; k < 5; k++) g.box(x - 5, k * 3, z + 30 + (5 - k) * 1.6, x + 5, k * 3 + 1, z + 32 + (5 - k) * 1.6, wood);
+    hgMark(x - 30, z - 30, x + 30, z + 30, 52);
+  }
+}
+function northBamboo() {
+  const W = WATERFALL, C = W.cliff, rock = mat(rgb01('#6f6c62'), 8), rockD = mat(rgb01('#58564e'), 8), moss = mat(rgb01('#4f7a36'), 4);
+  // the cliff: a tall rock plateau, mossy on top, lumps of rock along the foot
+  for (let z = C.y0; z < C.y1; z += 220) {
+    const ze = Math.min(C.y1, z + 220), g = chunkAt((C.x0 + C.x1) / 2, (z + ze) / 2).g.solid;
+    g.box(C.x0, 0, z, C.x1, W.h, ze, rock, moss);
+    for (let q = z + 30; q < ze; q += 55) g.ico(C.x0 + 2, 18 + (q % 7) * 6, q, 30, rockD, 1.2);
+  }
+  { const g = chunkAt(C.x0, C.y0).g.solid; for (let x = C.x0 + 40; x < C.x1; x += 60) for (const z of [C.y0, C.y1]) g.ico(x, 30, z, 34, rockD, 1.4); }
+  hgMark(C.x0, C.y0, C.x1, C.y1, W.h + 10);
+  // the stream on top and the fall down the west face: white streaks over blue water, foam at the bottom
+  const ch = chunkAt(C.x0, W.y), g = ch.g.solid, fw = 36;
+  g.flat(C.x0, W.y - fw, C.x1 - 40, W.y + fw, W.h + 0.3, rgb01('#3d7f96'));
+  g.quad([C.x0 - 1, 0, W.y + fw], [C.x0 - 1, 0, W.y - fw], [C.x0 - 1, W.h + 0.3, W.y - fw], [C.x0 - 1, W.h + 0.3, W.y + fw], [-1, 0, 0], rgb01('#7fb6c9'));
+  for (let k = 0; k < 9; k++) { const z = W.y - fw + 4 + k * (2 * fw - 8) / 8; g.quad([C.x0 - 1.4, 0, z + 2], [C.x0 - 1.4, 0, z - 2], [C.x0 - 1.4, W.h, z - 2], [C.x0 - 1.4, W.h, z + 2], [-1, 0, 0], rgb01('#e8f4f8')); }
+  for (let k = 0; k < 8; k++) g.ico(C.x0 - 14 - (k % 3) * 10, 2, W.y - fw + k * fw / 3.5, 12, rgb01('#f2f8fa'), 0.5);
+  northWater(chunkAt(W.pool.x, W.pool.y).g.ground, W.pool.x, W.pool.y, W.pool.r, 7, '#3d7f96', '#7c7a72');
+  // bamboo: clumps of tall thin stalks leaning out, feathery leaves high up
+  const stalk = rgb01('#7f9a3c'), stalkD = rgb01('#5f7a2c'), leaf = rgb01('#6f9a3a');
+  for (const B of BAMBOO) {
+    const g2 = chunkAt(B.x, B.y).g.solid;
+    for (let k = 0; k < B.n; k++) {
+      const a = (hash3(B.s, k, 3) % 628) / 100, d = (hash3(B.s, k, 5) % 100) / 100 * B.r * 0.5, h = 55 + (hash3(B.s, k, 7) % 40), lean = 0.12 + (hash3(B.s, k, 9) % 10) / 60;
+      const x = B.x + Math.cos(a) * d, z = B.y + Math.sin(a) * d, tx = x + Math.cos(a) * h * lean, tz = z + Math.sin(a) * h * lean;
+      sBeam(g2, [x, 0, z], [tx, h, tz], 2, k % 3 ? stalk : stalkD);
+      if (k % 2 === 0) crown(g2, tx, h - 4, tz, 7 + (k % 3) * 2, 0.45, leaf, B.s + k, 0);
+    }
+  }
+}
+function northCanyon() {
+  const bands = ['#9c4429', '#b65a34', '#c56f3f', '#a64c2e', '#c98552'].map(c => mat(rgb01(c), 8)), topC = mat(rgb01('#c07a48'), 5);
+  for (const M of MESAS) {   // a mesa: layered red rock, sheer sides, a flat top
+    const g = chunkAt(M.x, M.y).g.solid, w = swob(M.s % 97, 0.12, 0.06), K = 5;
+    for (let k = 0; k < K; k++) { const y0 = M.h * k / K, y1 = M.h * (k + 1) / K, r0 = M.r * (1 - k * 0.025), r1 = M.r * (1 - (k + 1) * 0.025); sRing(g, M.x, M.y, y0, y1, r0, r1, 14, bands[(k + M.s) % bands.length], w); }
+    sDisc(g, M.x, M.y, M.h, 0, M.r * (1 - K * 0.025), 14, topC, w);
+    sRing(g, M.x, M.y, 0, M.h * 0.18, M.r * 1.18, M.r * 0.98, 14, mat(rgb01('#a95e38'), 5), w);   // scree round the foot
+    hgMark(M.x - M.r * 0.7, M.y - M.r * 0.7, M.x + M.r * 0.7, M.y + M.r * 0.7, M.h);
+  }
+  // the arch: two legs and a curved span
+  { const g = chunkAt(ARCH.x, ARCH.y).g.solid, c = mat(rgb01('#b4603a'), 8), A = ARCH, H = 90;
+    for (const s of [-1, 1]) sRing(g, A.x + s * A.w, A.y, 0, H * 0.55, 22, 17, 8, c);
+    let prev = null;
+    for (let k = 0; k <= 12; k++) { const t = Math.PI * k / 12, p = [A.x - Math.cos(t) * A.w, H * 0.55 + Math.sin(t) * H * 0.45, A.y]; if (prev) sBeam(g, prev, p, 26, c); prev = p; }
+    hgMark(A.x - A.w - 20, A.y - 15, A.x + A.w + 20, A.y + 15, H + 10);
+  }
+  const cg = rgb01('#4f7a3a');
+  for (const C of CACTI) {   // tall cacti with one or two arms
+    const g = chunkAt(C.x, C.y).g.solid, c = Math.cos(C.a), s = Math.sin(C.a);
+    g.cyl(C.x, C.y, 0, C.h, 2.4, 6, cg, cg);
+    for (const f of C.h > 25 ? [1, -1] : [1]) { const y = C.h * (f > 0 ? 0.45 : 0.6), ex = C.x + c * f * 7, ez = C.y + s * f * 7; sBeam(g, [C.x, y, C.y], [ex, y, ez], 3, cg); sBeam(g, [ex, y - 1, ez], [ex, y + C.h * 0.35, ez], 3.6, cg); }
+  }
+  for (const r of NROCKS) if (r.c === 'red') northRock(r);
+}
+function northPine() {
+  const P = NLAKE, ch = chunkAt(P.x, P.y), w = ch.g.ground;
+  for (const [x, z, r] of P.circ) sDisc(w, x, z, 0.26, 0, r * 1.08, 20, mat(rgb01('#6b6650'), 5));
+  for (const [x, z, r] of P.circ) sDisc(w, x, z, 0.32, 0, r, 20, rgb01('#2d6478'));
+  // a wooden pier from the square to the water, a rowing boat, a log cabin
+  const S = NSPOTS.find(s => s.key === 'pine'), wood = rgb01('#8a6a44'), dark = rgb01('#5e4630');
+  { const g = chunkAt(S.cx, S.plaza.y0).g.solid, z0 = S.plaza.y0, z1 = P.circ[3][1] + P.circ[3][2] - 60;
+    g.box(S.cx - 9, 0.5, z1, S.cx + 9, 2.4, z0, wood);
+    for (let z = z1 + 10; z < z0; z += 40) for (const s of [-1, 1]) g.box(S.cx + s * 9 - 1, -6, z - 1, S.cx + s * 9 + 1, 6, z + 1, dark);
+    g.rbox(S.cx + 30, z1 + 20, 0.4, 26, 9, 0.2, 3.4, dark); }
+  { const C = CABIN, g = chunkAt(C.x, C.y).g.solid;
+    for (let y = 0; y < 26; y += 4) { g.box(C.x - 30, y, C.y - 22, C.x + 30, y + 4, C.y + 22, y % 8 ? wood : dark); }
+    g.box(C.x - 6, 0, C.y - 22.4, C.x + 6, 16, C.y - 22, dark);
+    for (const s of [-1, 1]) chunkAt(C.x, C.y).g.glow.box(C.x + s * 18 - 5, 9, C.y - 22.6, C.x + s * 18 + 5, 17, C.y - 22.2, rgb01('#ffcf7a'));
+    g.gable(C.x - 34, C.y - 26, C.x + 34, C.y + 26, 26, 16, rgb01('#5d4a3a'), wood);
+    g.box(C.x + 16, 26, C.y - 4, C.x + 22, 42, C.y + 2, rgb01('#7c7a72'));
+    hgMark(C.x - 34, C.y - 26, C.x + 34, C.y + 26, 44); }
+  northPines(false);
+}
+function northPines(snow) {
+  const bark = rgb01('#5a4632'), green = snow ? rgb01('#2f4d3a') : rgb01('#2f5a32'), white = rgb01('#f2f5f8');
+  for (const T of PINES) {
+    if (T.snow !== snow) continue;
+    const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r;
+    g.cyl(T.x, T.y, 0, h * 0.3, 1.8, 5, bark);
+    for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) {
+      g.cone(T.x, T.y, h * a, h * b, r * k, 7, green);
+      if (snow) g.cone(T.x, T.y, h * (a + (b - a) * 0.45), h * b + 0.4, r * k * 0.58, 7, white);
+    }
+  }
+}
+function northSnow() {
+  const rockC = mat(rgb01('#6e6f72'), 8), rockL = mat(rgb01('#8d8f93'), 8), snow = mat(rgb01('#f3f6f9'), 7);
+  for (const M of PEAKS_N) {   // a mountain: grey rock at the foot, snow from halfway up, a sharp top
+    const g = chunkAt(M.x, M.y).g.solid, w = swob(M.s % 97, 0.14, 0.08), h = M.h, r = M.r;
+    const lv = [[0, r], [h * 0.3, r * 0.7], [h * 0.55, r * 0.46], [h * 0.78, r * 0.24], [h * 0.93, r * 0.08]];
+    for (let i = 0; i + 1 < lv.length; i++) sRing(g, M.x, M.y, lv[i][0], lv[i + 1][0], lv[i][1], lv[i + 1][1], 14, i === 0 ? rockC : i === 1 ? rockL : snow, w);
+    for (let k = 0; k < 14; k++) { const a0 = k / 14 * TAU, a1 = (k + 1) / 14 * TAU, rr0 = r * 0.08; g.tri([M.x + Math.cos(a0) * rr0 * w(a0), h * 0.93, M.y + Math.sin(a0) * rr0 * w(a0)], [M.x + Math.cos(a1) * rr0 * w(a1), h * 0.93, M.y + Math.sin(a1) * rr0 * w(a1)], [M.x, h, M.y], snow, [Math.cos((a0 + a1) / 2), 0.5, Math.sin((a0 + a1) / 2)]); }
+    // snow tongues running down the rock
+    for (let k = 0; k < 5; k++) { const a = (M.s % 50) / 8 + k * 1.3, c = Math.cos(a), s = Math.sin(a); g.quad([M.x + c * r * 0.7 * w(a) * 1.01, h * 0.3, M.y + s * r * 0.7 * w(a) * 1.01], [M.x + c * r * 0.46 * w(a) * 1.01, h * 0.55, M.y + s * r * 0.46 * w(a) * 1.01], [M.x + c * r * 0.46 * w(a) * 1.01 - s * 20, h * 0.55, M.y + s * r * 0.46 * w(a) * 1.01 + c * 20], [M.x + c * r * 0.84 * w(a) * 1.01 - s * 12, h * 0.15, M.y + s * r * 0.84 * w(a) * 1.01 + c * 12], [c, 0.6, s], snow); }
+    hgMark(M.x - r * 0.6, M.y - r * 0.6, M.x + r * 0.6, M.y + r * 0.6, h * 0.7);
+  }
+  // the lodge: a wooden chalet with a steep snowy roof and warm windows
+  { const C = LODGE, g = chunkAt(C.x, C.y).g.solid, wood = rgb01('#7a5232');
+    g.box(C.x - 50, 0, C.y - 30, C.x + 50, 34, C.y + 30, wood);
+    g.gable(C.x - 56, C.y - 36, C.x + 56, C.y + 36, 34, 30, snow, wood);
+    for (const s of [-36, -12, 12, 36]) chunkAt(C.x, C.y).g.glow.box(C.x + s - 6, 12, C.y + 30.2, C.x + s + 6, 24, C.y + 30.6, rgb01('#ffcf7a'));
+    g.box(C.x - 34, 50, C.y - 4, C.x - 26, 70, C.y + 4, rgb01('#6b6b6b'));
+    hgMark(C.x - 56, C.y - 36, C.x + 56, C.y + 36, 66); }
+  northPines(true);
+}
+function northVolcano() {
+  const V = VOLCANO, g = chunkAt(V.x, V.y).g, basalt = mat(rgb01('#2b2725'), 8), ash = mat(rgb01('#3d3532'), 8), lava = rgb01('#ff6a1a'), lavaH = rgb01('#ffc24a');
+  const lv = [[0, V.r], [V.h * 0.35, V.r * 0.62], [V.h * 0.75, V.r * 0.32], [V.h, V.crater * 1.2]];
+  const w = swob(13, 0.05, 0.03);
+  for (let i = 0; i + 1 < lv.length; i++) sRing(g.solid, V.x, V.y, lv[i][0], lv[i + 1][0], lv[i][1], lv[i + 1][1], 24, i === 2 ? ash : basalt, w);
+  sRing(g.solid, V.x, V.y, V.h, V.h + 14, V.crater * 1.2, V.crater * 1.05, 24, ash, w);   // the crater's lip
+  sDisc(g.glow, V.x, V.y, V.h + 6, 0, V.crater * 1.1, 20, lava, w);
+  for (let k = 0; k < 7; k++) { const a = k * 0.9, d = V.crater * (0.2 + (k % 3) * 0.25); g.glow.ico(V.x + Math.cos(a) * d, V.h + 7, V.y + Math.sin(a) * d, 10 + (k % 2) * 6, lavaH, 0.3); }
+  hgMark(V.x - V.r * 0.55, V.y - V.r * 0.55, V.x + V.r * 0.55, V.y + V.r * 0.55, V.h);
+  // lava rivers: glowing strips down the side, on to the field below
+  const hAt = rad => { for (let i = 0; i + 1 < lv.length; i++) { const [y0, r0] = lv[i], [y1, r1] = lv[i + 1]; if (rad <= r0 && rad >= r1) return y0 + (y1 - y0) * (r0 - rad) / (r0 - r1); } return 0; };
+  for (const F of LAVA_FLOWS) {
+    let prev = null;
+    for (let k = 0; k <= 20; k++) {
+      const t = k / 20, rad = lerp(V.crater * 1.1, V.r + 140, t), a = F.a + Math.sin(t * 6 + F.s) * 0.06, c = Math.cos(a), s = Math.sin(a), ww = F.w * (0.6 + t * 0.6) * (rad > V.r ? (V.r + 140 - rad) / 140 : 1) + 1;
+      const y = (rad > V.r ? 0.4 : hAt(rad) * w(a) / w(a) + 2.2) + 0.4, P = [V.x + c * rad, y, V.y + s * rad], side = [-s * ww, 0, c * ww];
+      if (prev) { const ch = chunkAt(P[0], P[2]).g.glow; ch.quad([prev[0][0] - prev[1][0], prev[0][1], prev[0][2] - prev[1][2]], [prev[0][0] + prev[1][0], prev[0][1], prev[0][2] + prev[1][2]], [P[0] + side[0], P[1], P[2] + side[2]], [P[0] - side[0], P[1], P[2] - side[2]], [0, 1, 0], k % 4 === 1 ? lavaH : lava); }
+      prev = [P, side];
+    }
+  }
+  // the lava pools on the black field, a dark crust round each
+  for (const P of LAVA) {
+    const ch = chunkAt(P.x, P.y), ww = swob(P.s % 97, 0.12, 0.06);
+    sDisc(ch.g.ground, P.x, P.y, 0.3, P.r * 0.95, P.r * 1.25, 14, mat(rgb01('#1c1918'), 8), ww, 1, ww);
+    sDisc(ch.g.glow, P.x, P.y, 0.36, 0, P.r, 14, lava, ww);
+    sDisc(ch.g.glow, P.x, P.y, 0.4, 0, P.r * 0.45, 10, lavaH, ww);
+  }
+  for (const r of NROCKS) if (r.c !== 'red') northRock(r);
+}
+
+/* ---------- live effects: snowfall amount, the volcano's smoke, spray at the waterfall ---------- */
+const NFX = { t: 0, snow: 0 };
+function northFx(dt) {
+  if (!NORTH_READY) return;
+  NFX.snow += (snowK(cam.x, cam.y) - NFX.snow) * Math.min(1, dt * 0.8);
+  if (cam.y > NORTH.y1 + 600) return;
+  NFX.t -= dt; if (NFX.t > 0) return;
+  NFX.t = 0.3;
+  const V = VOLCANO, dV = dist(cam.x, cam.y, V.x, V.y);
+  if (dV < 4200) {   // a thick column of smoke from the crater, lit red from below at night
+    for (let k = 0; k < 2; k++) addPart('plume', V.x + rr(-40, 40), V.y + rr(-40, 40), rr(-10, 10), rr(-10, 10), rr(7, 10), rr(26, 40), { h: V.h + 20, vh: rr(30, 55), grow: rr(10, 18), g: rr(40, 80), wind: 1, lit: 1, spin: rr(-0.5, 0.5) });
+    if (dV < 1600) for (const P of LAVA) if (Math.random() < 0.3) addPart('ember', P.x + rr(-P.r, P.r) * 0.6, P.y + rr(-P.r, P.r) * 0.6, rr(-10, 10), rr(-10, 10), rr(1, 2), rr(1, 1.8), { h: 2, vh: rr(20, 50), wind: 0.8, ph: Math.random() * TAU });
+  }
+  const W = WATERFALL;
+  if (dist(cam.x, cam.y, W.x, W.y) < 1500) for (let k = 0; k < 3; k++) addPart('plume', W.x - rr(5, 40), W.y + rr(-30, 30), rr(-20, -4), rr(-8, 8), rr(1.6, 2.6), rr(8, 13), { h: rr(2, 10), vh: rr(8, 18), grow: rr(6, 10), g: 235, wind: 0.6, lit: 0, spin: rr(-0.8, 0.8) });
+}
 /* =========================================================
    3D renderer, part 3: vehicles, people, effects, markers
    ========================================================= */
@@ -9903,7 +10394,8 @@ function shadowPass() {
 }
 /* ---------- rain and wet-road reflections ---------- */
 function drawRain() {
-  const r = R3.rain || 0, lv = gfx();
+  drawSnow();
+  const r = (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
   gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
@@ -9914,6 +10406,19 @@ function drawRain() {
   if (lv.ripples && R3.eye[1] < 260) { gl.uniform1i(u.uMode, 1); gl.uniform1f(u.uBox, 300); gl.uniform3f(u.uCol, lit * 0.7, lit * 0.75, lit * 0.85); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.ripples * r)); }
   gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   R3.calls += 2;
+}
+// snowfall round the camera in the north's snow mountains (NFX.snow, 3j-north.js): always some, more in bad weather
+function drawSnow() {
+  const k = NFX.snow || 0, lv = gfx();
+  if (k < 0.02 || !P_RAIN) return;
+  const p = useProg(P_RAIN), u = p.u, lit = 0.55 + (1 - R3.night) * 0.4, gw = G.gust || 0;
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, 0.7);
+  gl.uniform3f(u.uCol, lit, lit, lit * 1.04);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(SKYVAO);
+  gl.uniform1i(u.uMode, 2); gl.uniform1f(u.uBox, 220); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.round(lv.rain * k * (0.45 + 0.55 * Math.max(R3.rain || 0, G.cloud || 0))));
+  gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
+  R3.calls++;
 }
 // lamps and car lights mirrored on the wet road: long soft streaks running toward the camera
 function wetReflections() {
@@ -10264,6 +10769,7 @@ function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   drawSouthMap(m);
+  drawNorthMap(m);
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
@@ -10300,6 +10806,28 @@ function drawSouthMap(m) {
     else if (T.key === 'iron') { m.strokeStyle = '#8a7356'; m.lineWidth = 14; m.strokeRect(T.x - 102, T.y - 102, 204, 204); m.beginPath(); m.moveTo(T.x - 102, T.y - 102); m.lineTo(T.x + 102, T.y + 102); m.moveTo(T.x + 102, T.y - 102); m.lineTo(T.x - 102, T.y + 102); m.stroke(); }
     else { m.fillStyle = T.key === 'statue' ? '#5fa596' : T.key === 'pillar' ? '#3f7a6e' : '#c8ae74'; for (const [x0, y0, x1, y1] of T.solid) m.fillRect(x0, y0, x1 - x0, y1 - y0); }
   }
+}
+// MIỀN THIÊN NHIÊN (1e-north.js): each landscape's ground, pools, the lake, mesas, peaks, the volcano and its lava, roads, squares
+function drawNorthMap(m) {
+  const N0 = NORTH, xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
+  const COLS = { swamp: '#4a5631', bamboo: '#4b7333', canyon: '#a8643c', pine: '#3a5a30', snow: '#dfe6ee', volcano: '#2e2a28' };
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { m.fillStyle = COLS[NB_KEYS[r][c]]; m.fillRect(xs[c], ys[r + 1], xs[c + 1] - xs[c], ys[r] - ys[r + 1]); }
+  const disc = (x, y, r, col) => { m.fillStyle = col; m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill(); };
+  for (const p of NPOOLS) disc(p.x, p.y, p.r, '#3b4e3a');
+  for (const [x, y, r] of NLAKE.circ) disc(x, y, r, '#2d6478');
+  disc(WATERFALL.pool.x, WATERFALL.pool.y, WATERFALL.pool.r, '#3d7f96');
+  { const C = WATERFALL.cliff; m.fillStyle = '#6f6c62'; m.fillRect(C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0); m.fillStyle = '#7fb6c9'; m.fillRect(C.x0, WATERFALL.y - 36, C.x1 - C.x0 - 40, 72); }
+  for (const M of MESAS) { disc(M.x, M.y, M.r, '#8f4a2c'); disc(M.x, M.y, M.r * 0.8, '#c07a48'); }
+  for (const M of PEAKS_N) { disc(M.x, M.y, M.r, '#7d7f84'); disc(M.x, M.y, M.r * 0.55, '#f3f6f9'); }
+  m.fillStyle = '#2f5a32'; for (const T of PINES) if (!T.snow) m.fillRect(T.x - 8, T.y - 8, 16, 16);
+  m.fillStyle = '#6f9a3a'; for (const B of BAMBOO) m.fillRect(B.x - 9, B.y - 9, 18, 18);
+  const V = VOLCANO; disc(V.x, V.y, V.r, '#3d3532'); disc(V.x, V.y, V.r * 0.6, '#2b2725'); disc(V.x, V.y, V.crater * 1.1, '#ff6a1a');
+  m.strokeStyle = '#ff6a1a'; m.lineWidth = 22; m.lineCap = 'round';
+  for (const F of LAVA_FLOWS) { m.beginPath(); m.moveTo(V.x + Math.cos(F.a) * V.crater, V.y + Math.sin(F.a) * V.crater); m.lineTo(V.x + Math.cos(F.a) * (V.r + 120), V.y + Math.sin(F.a) * (V.r + 120)); m.stroke(); }
+  for (const L of LAVA) disc(L.x, L.y, L.r, '#ff7a26');
+  m.lineCap = 'square';
+  for (const r of NROADS) { m.strokeStyle = r.kind === 'bridge' ? '#c3c8d2' : '#8d93a3'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
+  m.fillStyle = '#a89f88'; for (const T of NSPOTS) { const p = T.plaza; m.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); }
 }
 // the mainland: plain, rice fields, hills and mountains shaded by height, peaks, villages, roads
 function drawLandMap(m) {
@@ -10443,7 +10971,7 @@ for (const r of regions) {
   const n = { park: 'CÔNG VIÊN', downtown: 'TRUNG TÂM', stadium: 'SÂN VẬN ĐỘNG', market: 'CHỢ ĐÊM', pagoda: 'CHÙA', parking: 'BÃI XE', gas: 'CÂY XĂNG' }[r.type];
   if (r.label || n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: r.label || n });
 }
-MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS);
+MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS, ...NORTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 function drawBigMap() {
@@ -17972,7 +18500,7 @@ function tempNow() {
   const S = season(), h = ((G.clock / 60) % 24 + 24) % 24;
   const k = 0.5 - 0.5 * Math.cos(((h - 5 + 24) % 24) / 9 * Math.PI);
   const day = h >= 5 && h <= 14 ? k : 0.5 + 0.5 * Math.cos(((h - 14 + 24) % 24) / 15 * Math.PI);
-  return Math.round(S.t[0] + (S.t[1] - S.t[0]) * day - (G.rain || 0) * 4 - (G.wind || 0) * 2 - (G.fog || 0) * 1.5);
+  return Math.round(S.t[0] + (S.t[1] - S.t[0]) * day - (G.rain || 0) * 4 - (G.wind || 0) * 2 - (G.fog || 0) * 1.5 + (typeof northTempAdj === 'function' ? northTempAdj(cam.x, cam.y) : 0));   // the snow mountains are cold, the volcano hot (1e-north.js)
 }
 // daylight tinted by the season: golden in autumn, harsh in summer, cold and pale in winter
 function seasonLight() {

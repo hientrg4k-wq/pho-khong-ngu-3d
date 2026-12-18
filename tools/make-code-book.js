@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js']);
+const GFX_FILES = new Set(['3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -194,6 +194,8 @@ const FILE_VN = {
   '6v-bossjobs.js': ['Việc từ đại ca', 'Ở trụ sở băng mình nhận việc đại ca giao: chở hàng, đánh úp, hộ tống, thu bảo kê; xong được tiền và uy tín.'],
   '6w-ranks.js': ['Cấp bậc trong băng', 'Uy tín kiếm được trong băng cho cấp bậc từ Đàn em tới Phó đại ca; cấp càng cao càng nhiều quyền lợi; rời băng là mất hết.'],
   '1d-south.js': ['Miền Cảnh Đẹp phía nam', 'Vùng đất mới phía nam thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng, 10 cảnh đẹp Việt Nam và thế giới (ruộng bậc thang, Hồ Gươm, Chùa Một Cột, Cầu Vàng, Hạ Long, kim tự tháp, tháp sắt, đấu trường, tháp đồng hồ, tượng nữ thần), quảng trường cho khách du lịch, bãi biển, đảo đá, thuyền buồm.'],
+  '1e-north.js': ['Miền Thiên Nhiên phía bắc', 'Vùng đất mới phía bắc thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng và 6 kiểu địa hình (đầm lầy rừng ngập mặn, rừng tre có thác nước, hẻm núi đá đỏ, rừng thông quanh hồ, núi tuyết, núi lửa có dung nham), mỗi vùng một quảng trường ngắm cảnh; tuyết trơn, nhiệt độ theo vùng.'],
+  '3j-north.js': ['Vẽ Miền Thiên Nhiên', 'Dựng hình 3D miền bắc: nền theo từng vùng, đường, cầu, quảng trường, cây đước, nhà sàn, tre, vách đá và thác, núi đỏ, vòm đá, xương rồng, hồ, cầu gỗ, nhà gỗ, núi tuyết, núi lửa, dòng dung nham; tuyết rơi, khói núi lửa, bụi nước ở thác.'],
   '3i-south.js': ['Vẽ Miền Cảnh Đẹp', 'Dựng hình 3D miền nam: nền cỏ, bãi cát, sa mạc, đường, cầu vượt biển dây văng, quảng trường có biển tên, và từng công trình cảnh đẹp.'],
   '6z-capture.js': ['Băng đảng chiếm điểm cảnh đẹp', 'Mỗi cảnh đẹp là một điểm chiếm. Thỉnh thoảng một băng kéo đoàn 2–3 xe từ trụ sở xuống chiếm điểm; ở gần thì đánh thật với người canh, ở xa thì tự phân thắng thua. Người chơi trong băng đứng giữ điểm 6 giây để chiếm, điểm của băng có tiền định kỳ, bị đánh thì có 90 giây để tới giữ.'],
   '6y-story.js': ['Cốt truyện Hồi 1', 'Bốn nhiệm vụ truyện chơi lần lượt: taxi chở Thảo, giữ tiệm Chú Sáu, chiếm gara làm căn cứ, xe van cứu người ở bệnh viện. Phụ đề lời thoại, lưu tiến độ.'],
@@ -362,6 +364,9 @@ const SEC_VN = [
   ['6w-ranks.js', 'cấp bậc trong băng', 'Cấp bậc: bảng cấp, tính cấp theo uy tín, quyền lợi từng cấp, cộng uy tín, lên cấp, chào theo cấp.'],
   ['3e-maps.js', 'the race track', 'Vẽ cả đường đua trên bản đồ: đoạn đã qua mờ, đoạn còn lại màu xanh, cột mốc đánh số.'],
   ['6l-horde.js', 'comes in from one side', 'Zombie tấn công đi vào từ một phía của thành phố: chọn phía, lối vào khuất tầm nhìn, nhóm zombie đi bộ vào.'],
+  ['1e-north.js', 'the lookout squares', 'Sáu quảng trường ngắm cảnh bên đường, mỗi vùng địa hình một cái, khách du lịch đi dạo quanh.'],
+  ['3j-north.js', 'each landscape', 'Dựng từng vùng: đầm lầy, rừng tre và thác, hẻm núi đỏ, rừng thông và hồ, núi tuyết, núi lửa.'],
+  ['3j-north.js', 'live effects: snowfall amount, the volcano\'s smoke, spray at the waterfall', 'Hiệu ứng sống: tuyết rơi ở núi tuyết, khói núi lửa, tàn lửa dung nham, bụi nước ở chân thác.'],
   ['1d-south.js', 'the sights', 'Danh sách 10 cảnh đẹp: tên, chỗ đứng, quảng trường bên đường, khối va chạm.'],
   ['6z-capture.js', 'a spot on a lane (city, east side or the south roads), out of sight', 'Tìm chỗ trên làn đường (cả đường miền nam) khuất tầm nhìn để đặt xe.'],
   ['6z-capture.js', 'a convoy: 2–3 cars of one gang driving to a point', 'Tạo đoàn xe của băng chở người đi chiếm điểm; chọn băng và điểm tiếp theo.'],

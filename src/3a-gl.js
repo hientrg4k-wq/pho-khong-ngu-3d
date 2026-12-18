@@ -363,6 +363,15 @@ void main() {
     vec3 w = p + dir * q.y * uLen + side * q.x * max(0.3, length(uCam - p) * 0.0025);
     vA = fade * (0.35 + 0.35 * r.x); vQ = q;
     gl_Position = uVP * vec4(w, 1.0);
+  } else if (uMode == 2) {
+    // snow (the north's mountains): slow flakes that sway, round soft dots facing the camera
+    float H = 150.0, sp = 22.0 + r.y * 14.0, t = uTime * (0.8 + r.x) + f;
+    p.y = max(uCam.y - 75.0, -10.0) + mod(r.y * H - uTime * sp, H);
+    p.x += sin(t * 1.3) * 3.0 + uWind.x * 0.02; p.z += cos(t * 1.1) * 3.0 + uWind.y * 0.02;
+    vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), uCam - p) + vec3(0.0001, 0.0, 0.0)), up = vec3(0.0, 1.0, 0.0);
+    float s = uLen * (0.7 + r.x * 0.6);
+    vA = fade * (0.55 + 0.45 * r.z); vQ = q;
+    gl_Position = uVP * vec4(p + side * q.x * s + up * q.y * s, 1.0);
   } else {
     float ph = fract(uTime * 1.6 + r.y), rad = 0.4 + ph * 2.4;
     p.y = 0.45;
@@ -376,6 +385,7 @@ in vec2 vQ; in float vA; uniform vec3 uCol; uniform highp int uMode; out vec4 oC
 void main() {
   float a;
   if (uMode == 0) a = vA * (1.0 - abs(vQ.x)) * smoothstep(-1.0, 0.2, vQ.y);
+  else if (uMode == 2) a = vA * (1.0 - smoothstep(0.35, 1.0, length(vQ)));
   else { float d = length(vQ); a = vA * smoothstep(0.7, 0.86, d) * (1.0 - smoothstep(0.86, 1.0, d)); }
   oCol = vec4(uCol * a, a);
 }`;

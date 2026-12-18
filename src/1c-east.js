@@ -182,6 +182,7 @@ withRng(6607, () => {
     if (solidAt(x, y) || (x < EAST.x0 && (nearCause(y, 30) || Math.abs(y - AVE_Y) < RW + 30))) continue;
     const pr = sr(16, 21), prot = srand() * TAU;
     if (y > EAST.y1 && Math.abs(x - SBR[1]) < RW + 30) continue;   // (the bridge to the south came later: the draws above still happen)
+    if (y < EAST.y0 && Math.abs(x - NBR[1]) < RW + 30) continue;   // (and the bridge to the north, later again)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 });

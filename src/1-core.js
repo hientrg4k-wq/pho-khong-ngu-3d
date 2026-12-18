@@ -49,8 +49,12 @@ EAST.x1 = EAST.x0 + EAST.cols * CELL; EAST.y1 = EAST.y0 + EAST.rows * CELL;
 // 1d-south.js): a land south of the city and the east district, across the southern sea. SBR: the x of its
 // two sea bridges, one from the city's bottom road row, one from the east district's
 const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.x0 + 2 * CELL];
+// MIỀN THIÊN NHIÊN (the user asked for more kinds of terrain and surroundings; see 1e-north.js): a land
+// north of the city and the east district, across the northern sea. NBR: the x of its two sea bridges,
+// from the city's top road row and from the east district's
+const NORTH = { x0: 200, x1: 7730, y0: -5900, y1: -1100 }, NBR = [8 * CELL, EAST.x0 + 2 * CELL];
 // the whole playable world (mainland + city + east district + the south)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -468,13 +472,17 @@ for (const r of regions) {
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
   y = -SHORE - B;
+  y = NORTH.y1;
   for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
-  addSolid(EAST.x0 - SHORE, -SHORE - B, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
+  addSolid(EAST.x0 - SHORE, NORTH.y1, NBR[1] - SEA_BRIDGE_W, EAST.y0 - SHORE, false); addSolid(NBR[1] + SEA_BRIDGE_W, NORTH.y1, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
   // the southern sea, open where the two bridges to the south cross it (SBR)
   addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[1] + SEA_BRIDGE_W, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
   addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
-  addSolid(-SHORE, -SHORE - B, SPAN + SHORE, -SHORE, false);
+  addSolid(-SHORE, NORTH.y1, NBR[0] - SEA_BRIDGE_W, -SHORE, false); addSolid(NBR[0] + SEA_BRIDGE_W, NORTH.y1, SPAN + SHORE, -SHORE, false);
+  // and round the north (the northern sea is open where its two bridges cross it, NBR)
+  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
+  addSolid(NORTH.x0, NORTH.y0 - B, NORTH.x1, NORTH.y0, false);
   addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
   // and round the south
   addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
@@ -533,6 +541,7 @@ for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
     // (the avenue's bridgeheads came later: the draws above still happen so the city stays the same)
     if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
     if (y > SPAN && Math.abs(x - SBR[0]) < RW + 30) continue;   // (the bridge to the south, later still)
+    if (y < 0 && Math.abs(x - NBR[0]) < RW + 30) continue;      // (and the bridge to the north)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
@@ -610,7 +619,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
 function nearestNode(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -621,7 +630,7 @@ function nearestNode(x, y) {
   return best;
 }
 function nearestNodeClear(x, y) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE)) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -795,13 +804,14 @@ const DRIVE = { pick: 'mid' };
 try { const a = localStorage.getItem('pkn-assist'); if (ASSIST[a]) DRIVE.pick = a; } catch (e) { /* storage unavailable */ }
 function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 // what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
-const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 } };
+const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 }, snow: { k: 'snow', g: 0.5, bump: 0.8, drag: 0.22 } };
 function surfaceAt(x, y) {
   if (x < LAND.x1) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
   }
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
+  if (y < -SHORE && x > -SHORE && NORTH_READY) return northRoadDist(x, y) < 0 ? SURF.road : nBiome(x, y) === 'snow' ? SURF.snow : SURF.dirt;   // the north (1e-north.js): slippery snow
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
   return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;

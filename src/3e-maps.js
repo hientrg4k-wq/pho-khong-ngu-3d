@@ -10,6 +10,7 @@ function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   drawSouthMap(m);
+  drawNorthMap(m);
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
@@ -46,6 +47,28 @@ function drawSouthMap(m) {
     else if (T.key === 'iron') { m.strokeStyle = '#8a7356'; m.lineWidth = 14; m.strokeRect(T.x - 102, T.y - 102, 204, 204); m.beginPath(); m.moveTo(T.x - 102, T.y - 102); m.lineTo(T.x + 102, T.y + 102); m.moveTo(T.x + 102, T.y - 102); m.lineTo(T.x - 102, T.y + 102); m.stroke(); }
     else { m.fillStyle = T.key === 'statue' ? '#5fa596' : T.key === 'pillar' ? '#3f7a6e' : '#c8ae74'; for (const [x0, y0, x1, y1] of T.solid) m.fillRect(x0, y0, x1 - x0, y1 - y0); }
   }
+}
+// MIỀN THIÊN NHIÊN (1e-north.js): each landscape's ground, pools, the lake, mesas, peaks, the volcano and its lava, roads, squares
+function drawNorthMap(m) {
+  const N0 = NORTH, xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
+  const COLS = { swamp: '#4a5631', bamboo: '#4b7333', canyon: '#a8643c', pine: '#3a5a30', snow: '#dfe6ee', volcano: '#2e2a28' };
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { m.fillStyle = COLS[NB_KEYS[r][c]]; m.fillRect(xs[c], ys[r + 1], xs[c + 1] - xs[c], ys[r] - ys[r + 1]); }
+  const disc = (x, y, r, col) => { m.fillStyle = col; m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill(); };
+  for (const p of NPOOLS) disc(p.x, p.y, p.r, '#3b4e3a');
+  for (const [x, y, r] of NLAKE.circ) disc(x, y, r, '#2d6478');
+  disc(WATERFALL.pool.x, WATERFALL.pool.y, WATERFALL.pool.r, '#3d7f96');
+  { const C = WATERFALL.cliff; m.fillStyle = '#6f6c62'; m.fillRect(C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0); m.fillStyle = '#7fb6c9'; m.fillRect(C.x0, WATERFALL.y - 36, C.x1 - C.x0 - 40, 72); }
+  for (const M of MESAS) { disc(M.x, M.y, M.r, '#8f4a2c'); disc(M.x, M.y, M.r * 0.8, '#c07a48'); }
+  for (const M of PEAKS_N) { disc(M.x, M.y, M.r, '#7d7f84'); disc(M.x, M.y, M.r * 0.55, '#f3f6f9'); }
+  m.fillStyle = '#2f5a32'; for (const T of PINES) if (!T.snow) m.fillRect(T.x - 8, T.y - 8, 16, 16);
+  m.fillStyle = '#6f9a3a'; for (const B of BAMBOO) m.fillRect(B.x - 9, B.y - 9, 18, 18);
+  const V = VOLCANO; disc(V.x, V.y, V.r, '#3d3532'); disc(V.x, V.y, V.r * 0.6, '#2b2725'); disc(V.x, V.y, V.crater * 1.1, '#ff6a1a');
+  m.strokeStyle = '#ff6a1a'; m.lineWidth = 22; m.lineCap = 'round';
+  for (const F of LAVA_FLOWS) { m.beginPath(); m.moveTo(V.x + Math.cos(F.a) * V.crater, V.y + Math.sin(F.a) * V.crater); m.lineTo(V.x + Math.cos(F.a) * (V.r + 120), V.y + Math.sin(F.a) * (V.r + 120)); m.stroke(); }
+  for (const L of LAVA) disc(L.x, L.y, L.r, '#ff7a26');
+  m.lineCap = 'square';
+  for (const r of NROADS) { m.strokeStyle = r.kind === 'bridge' ? '#c3c8d2' : '#8d93a3'; m.lineWidth = r.w * 1.7; m.beginPath(); m.moveTo(r.x0, r.y0); m.lineTo(r.x1, r.y1); m.stroke(); }
+  m.fillStyle = '#a89f88'; for (const T of NSPOTS) { const p = T.plaza; m.fillRect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0); }
 }
 // the mainland: plain, rice fields, hills and mountains shaded by height, peaks, villages, roads
 function drawLandMap(m) {
@@ -189,7 +212,7 @@ for (const r of regions) {
   const n = { park: 'CÔNG VIÊN', downtown: 'TRUNG TÂM', stadium: 'SÂN VẬN ĐỘNG', market: 'CHỢ ĐÊM', pagoda: 'CHÙA', parking: 'BÃI XE', gas: 'CÂY XĂNG' }[r.type];
   if (r.label || n) MAP_LABELS.push({ x: (r.in.x0 + r.in.x1) / 2, y: (r.in.y0 + r.in.y1) / 2, t: r.label || n });
 }
-MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS);
+MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS, ...NORTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 function drawBigMap() {

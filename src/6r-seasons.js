@@ -38,7 +38,7 @@ function tempNow() {
   const S = season(), h = ((G.clock / 60) % 24 + 24) % 24;
   const k = 0.5 - 0.5 * Math.cos(((h - 5 + 24) % 24) / 9 * Math.PI);
   const day = h >= 5 && h <= 14 ? k : 0.5 + 0.5 * Math.cos(((h - 14 + 24) % 24) / 15 * Math.PI);
-  return Math.round(S.t[0] + (S.t[1] - S.t[0]) * day - (G.rain || 0) * 4 - (G.wind || 0) * 2 - (G.fog || 0) * 1.5);
+  return Math.round(S.t[0] + (S.t[1] - S.t[0]) * day - (G.rain || 0) * 4 - (G.wind || 0) * 2 - (G.fog || 0) * 1.5 + (typeof northTempAdj === 'function' ? northTempAdj(cam.x, cam.y) : 0));   // the snow mountains are cold, the volcano hot (1e-north.js)
 }
 // daylight tinted by the season: golden in autumn, harsh in summer, cold and pale in winter
 function seasonLight() {
