@@ -199,7 +199,8 @@ if (ISLAND) {
     // street lamps: every third node, on alternate sides; along the bridge both sides
     for (let k = 2; k + 1 < RCHAIN.length; k += 3) {
       const A = RCHAIN[k - 1], B = RCHAIN[k + 1], n = RCHAIN[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
-      for (const s of onRingBridge(n.x, n.y) ? [-1, 1] : [k % 2 ? 1 : -1]) lamps.push({ x: n.x - dy / L * (HWY + 14) * s, y: n.y + dx / L * (HWY + 14) * s });
+      const br = onRingBridge(n.x, n.y), w = br ? HWY + 9 : HWY + 14;   // on the bridge the lamps stand on the deck, between the barrier and the edge
+      for (const s of br ? [-1, 1] : [k % 2 ? 1 : -1]) lamps.push({ x: n.x - dy / L * w * s, y: n.y + dx / L * w * s });
     }
   });
   ISL_READY = true;

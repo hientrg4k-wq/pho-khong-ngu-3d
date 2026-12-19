@@ -120,7 +120,7 @@ function buildIsland(gl0) {
 function buildRing() {
   const P = RCHAIN; if (P.length < 2) return;
   const asph = cc('asphalt'), line = cc('line'), steel = rgb01('#c9ced4'), conc = rgb01('#b8b4aa');
-  const yel = rgb01('#e2b83a'), shoulder = rgb01('#8f8a7e'), post = rgb01('#eeeae2'), refl = rgb01('#ff8a1e');
+  const conc2 = rgb01('#d4d0c6'), yel = rgb01('#e2b83a'), shoulder = rgb01('#8f8a7e'), post = rgb01('#eeeae2'), refl = rgb01('#ff8a1e');
   const off = [];
   for (let i = 0; i < P.length; i++) {
     const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1;
@@ -138,6 +138,16 @@ function buildRing() {
     g.quad([a[0], ha + 6.5, a[1]], [b[0], hb + 6.5, b[1]], [b[0], hb + 3, b[1]], [a[0], ha + 3, a[1]], [-n[0], 0, -n[2]], steel);
     g.box(a[0] - 0.7, ha, a[1] - 0.7, a[0] + 0.7, ha + 6, a[1] + 0.7, steel);
   };
+  // a concrete barrier on the bridge (the rail sits on top of it): inner face, top, outer face
+  const barrier = (g, i, s) => {
+    const ha = H(i), hb = H(i + 1);
+    for (const [w, n] of [[HWY + 5, -s], [HWY + 9, s]]) {
+      const a = at(i, s * w), b = at(i + 1, s * w), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nn = [-dy / l * n, 0, dx / l * n];
+      const q = n * s > 0 ? [[a[0], ha, a[1]], [b[0], hb, b[1]], [b[0], hb + 4, b[1]], [a[0], ha + 4, a[1]]] : [[a[0], ha + 4, a[1]], [b[0], hb + 4, b[1]], [b[0], hb, b[1]], [a[0], ha, a[1]]];
+      g.quad(q[0], q[1], q[2], q[3], nn, conc2);
+    }
+    band(g, i, s > 0 ? HWY + 5 : -(HWY + 9), s > 0 ? HWY + 9 : -(HWY + 5), 4, conc2);
+  };
   for (let i = 0; i + 1 < P.length; i++) {
     const A = P[i], B = P[i + 1], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, g = chunkAt(mx, my).g, br = onRingBridge(mx, my);
     band(g.ground, i, -HWY, HWY, 0.2, asph);
@@ -153,7 +163,7 @@ function buildRing() {
       if (i % 3 === 1 && A.nb.length === 2) { const [x, z] = at(i, s * (HWY + 7)); g.solid.box(x - 0.7, 0, z - 0.7, x + 0.7, 6, z + 0.7, post); g.solid.box(x - 0.75, 4, z - 0.75, x + 0.75, 5.2, z + 0.75, refl); }
     }
     const steep = wildAt(mx + off[i][0] * (HWY + 60), my + off[i][1] * (HWY + 60)) > 25 || wildAt(mx - off[i][0] * (HWY + 60), my - off[i][1] * (HWY + 60)) > 25;
-    if ((br || steep) && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) rail(g.solid, i, s);
+    if ((br || steep) && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) { rail(g.solid, i, s); if (br) barrier(g.solid, i, s); }
     if (br) {   // the deck's edge and a pillar pair under every other node
       const ha = H(i), hb = H(i + 1);
       for (const s of [-1, 1]) { const a = at(i, s * (HWY + 10)), b = at(i + 1, s * (HWY + 10)); g.solid.quad([a[0], ha - 3, a[1]], [b[0], hb - 3, b[1]], [b[0], hb + 0.2, b[1]], [a[0], ha + 0.2, a[1]], [off[i][0] * s, 0, off[i][1] * s], conc); }
@@ -184,20 +194,27 @@ function buildRing() {
 function bayTowers(steel, conc) {
   if (!BAY.E) return;
   const y = RING_BR.y, w = HWY + 16, white = rgb01('#e9e6df'), red = rgb01('#ff3a2a');
+  const cable = rgb01('#f2f0ea');
   for (const tx of BAY.towers) {
-    const h = bayH(tx), top = h + 150, ch = chunkAt(tx, y), S = ch.g.solid;
+    const h = bayH(tx), top = h + 190, ch = chunkAt(tx, y), S = ch.g.solid;
+    // each leg narrows in 4 steps from a wide footing in the sea to a slim tip
     for (const s of [-1, 1]) {
-      S.box(tx - 5, -24, y + s * w - 5, tx + 5, top, y + s * w + 5, white);
-      ch.g.glow.box(tx - 1.2, top, y + s * w - 1.2, tx + 1.2, top + 3, y + s * w + 1.2, red);
+      const z = y + s * w;
+      S.box(tx - 14, -24, z - 12, tx + 14, 2, z + 12, conc);   // footing at the waterline
+      const steps = [[2, h - 10, 8.5], [h - 10, h + 60, 7.5], [h + 60, top - 40, 6.5], [top - 40, top, 5.5]];
+      for (const [z0, z1, r] of steps) S.box(tx - r, z0, z - r, tx + r, z1, z + r, white);
+      ch.g.glow.box(tx - 1.2, top, z - 1.2, tx + 1.2, top + 3, z + 1.2, red);
+      ch.g.glow.box(tx - 1, top - 70, z - s * 6.6 - 1, tx + 1, top - 68, z - s * 6.6 + 1, red);
     }
-    S.box(tx - 4, top - 18, y - w, tx + 4, top - 10, y + w, white);
-    S.box(tx - 4, h - 12, y - w, tx + 4, h - 3, y + w, conc);
-    hgMark(tx - 6, y - w - 6, tx + 6, y + w + 6, top);
-    // stays: from high on each leg down to the deck edge, fanning out both ways
-    for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
-      const dx = dir * k * 62, x1 = tx + dx, h1 = bayH(x1) + 4, z = y + s * (HWY + 9), ht = top - 22 - k * 9;
+    S.box(tx - 5, top - 20, y - w, tx + 5, top - 8, y + w, white);   // top beam
+    S.box(tx - 4.5, top - 90, y - w, tx + 4.5, top - 80, y + w, white);   // middle beam
+    S.box(tx - 6, h - 14, y - w, tx + 6, h - 3, y + w, conc);   // beam under the deck
+    hgMark(tx - 9, y - w - 9, tx + 9, y + w + 9, top);
+    // stays: a fan of 10 cables each way from the upper leg down to the deck edge
+    for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 10; k++) {
+      const dx = dir * k * 44, x1 = tx + dx, h1 = bayH(x1) + 4, z = y + s * (HWY + 9), ht = top - 24 - k * 6;
       const len = Math.hypot(dx, ht - h1), yaw = Math.atan2(0, -dx), pitch = Math.atan2(ht - h1, Math.abs(dx));
-      plank(chunkAt(x1, y).g.solid, x1, h1, z, yaw, pitch, len, 0.7, 0.7, steel);
+      plank(chunkAt(x1, y).g.solid, x1, h1, z, yaw, pitch, len, 1.1, 1.1, cable);
     }
   }
 }
