@@ -64,7 +64,7 @@ function storySubsTick(dt) {
   const el = document.getElementById('subs'); if (!el) return;
   if (STORY.sub) { STORY.subT -= dt; if (STORY.subT <= 0) STORY.sub = null; }
   if (!STORY.sub && STORY.subs.length) {
-    STORY.sub = STORY.subs.shift(); STORY.subT = STORY.sub.dur;
+    STORY.sub = STORY.subs.shift(); STORY.subT = STORY.sub.dur; { const d = voxStory(STORY.sub.who, STORY.sub.text); if (d) STORY.subT = Math.max(STORY.subT, d + 0.35); }
     el.innerHTML = ''; if (STORY.sub.who) { const b = document.createElement('b'); b.textContent = STORY.sub.who + ': '; el.appendChild(b); }
     el.appendChild(document.createTextNode(STORY.sub.text));
   }

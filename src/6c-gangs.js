@@ -51,6 +51,23 @@ const GANG_SAY = {
   gangBoss: ['Dám vào đây à?', 'Bọn mày, xử nó cho tao!', 'Tao là đại ca ở đây!'],
 };
 Object.assign(SAY, GANG_SAY);
+// dân anh chị nói tục, chửi bậy cho hài (anh yêu cầu): trộn vào câu chung và câu riêng của từng băng
+const GANG_TRASH = {
+  You: ['Mày biết bố mày là ai không?', 'Bố mày nói cho mà biết!', 'Tiên sư bố mày!', 'Mẹ kiếp, xử nó!', 'Đờ mờ, đứng lại!', 'Thằng chó này lì đòn thế!',
+    'Óc chó à mày?', 'Mày ăn gan hùm à?', 'Hôm nay bố mày cho mày biết tay!', 'Về nhà bú tí mẹ đi!', 'Ngu như bò mà đòi đánh nhau!', 'Cút mẹ mày đi!',
+    'Mặt mày nhìn đã thấy ngứa đòn!', 'Bố láo bố toét!', 'Cho mày ăn đấm thay cơm!', 'Đánh cho mẹ mày nhận không ra!', 'Mày tuổi gì mà đòi so với bố mày?'],
+  Look: ['Mày biết bố mày là ai không?', 'Nhìn cái đéo gì?', 'Nhìn gì mà nhìn, thằng mặt mẹt!', 'Mắt mày để ở mông à?', 'Đi đứng như thằng say!',
+    'Va vào bố mày là toi đấy con!', 'Lượn đi cho nước nó trong!', 'Đờ mờ, đi đứng kiểu gì đấy?', 'Có tin bố mày vả cho phát không?', 'Mặt non choẹt mà vênh váo gớm!'],
+  Boss: ['Mày biết bố mày là ai không? Bố mày là đại ca khu này!', 'Đứa nào để thằng này vào đây? Đờ mờ!', 'Lũ ăn hại! Xử nó cho tao!'],
+  Beat: ['Biết bố mày là ai chưa?', 'Về mách mẹ đi con!', 'Gọi bố mày bằng cụ đi!', 'Non và xanh lắm con ạ!'],
+  Run: ['Đờ mờ, chạy!', 'Thôi chết mẹ rồi, chạy!', 'Chạy mau không bố mày chết!'],
+  GiveUp: ['Em lạy anh, em biết anh là ai rồi!', 'Bố ơi tha cho con!'],
+};
+for (const k in SAY) {
+  const m = k.match(/^gang(You|Look|Bump|Boss|Beat|Run|GiveUp|War)(_\w+)?$/); if (!m) continue;
+  const T = GANG_TRASH[m[1] === 'Bump' ? 'Look' : m[1] === 'War' ? 'You' : m[1]];
+  if (T) SAY[k] = SAY[k].concat(m[1] === 'War' ? T.slice(0, 8) : T);
+}
 
 function gangLook(def) { return { shirt: def.shirt, pants: def.pants, skin: pick(SKINS), hair: pick(HAIRS), hat: false }; }
 function copLook() { return sfDress({ shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false }, true); }   // 3l-body.js: Sketchfab body in uniform
@@ -408,7 +425,7 @@ function gangsUpdate(dt) {
   warUpdate(dt);
   brawlUpdate(dt);
   turfUpdate(dt);
-  bikersUpdate(dt);
+  bikersUpdate(dt); voxTick(dt);
   csgtUpdate(dt);   // traffic police after the Trẻ Trâu packs (6zb-csgt.js)
   phoneUpdate(dt);
   bizUpdate(dt);

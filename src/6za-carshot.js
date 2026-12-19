@@ -31,7 +31,7 @@ function carShotPick(moto) {
   for (const K of CARSHOT_KINDS) { r -= moto ? K.moto : K.car; if (r < 0) return K.k; }
   return 'flee';
 }
-function carShotSay(v, key) { const l = PSAY[key]; v.shot.say = l[Math.floor(Math.random() * l.length)]; v.shot.sayT = 2.4; }
+function carShotSay(v, key) { const l = PSAY[key]; v.shot.say = l[Math.floor(Math.random() * l.length)]; v.shot.sayT = 2.4; if (v.vFem === undefined) v.vFem = Math.random() < 0.4; voxEnt(v, v.shot.say, 'M'); }
 // a bullet hit v; (dx, dy) is where the bullet flew, so the shooter is behind it
 function carShotReact(v, h, dx, dy, owner) {
   if (!carShotOk(v)) return;

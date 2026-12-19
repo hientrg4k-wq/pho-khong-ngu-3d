@@ -362,6 +362,8 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 
 ## Người đi đường
 
+**Giọng nói:** mọi câu thoại trên đầu người (người đi đường, đàn em, băng đảng, công an, Trẻ Trâu) và lời nhân vật trong cốt truyện đều được đọc thành tiếng, giọng miền Bắc, nghe theo hướng và to nhỏ theo khoảng cách. Dân anh chị hay chửi bậy kiểu "Mày biết bố mày là ai không?". Bầy Trẻ Trâu đi lượn thì hú hét ầm ĩ, ban đêm càng ồn. Tắt âm thanh trong game thì tắt luôn giọng nói.
+
 Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui vẻ, điềm tĩnh) và có cảm xúc. Cảm xúc hiện trên nét mặt, dáng người và bong bóng lời nói.
 
 | Anh làm gì | Họ phản ứng thế nào |

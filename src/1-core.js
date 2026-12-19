@@ -1387,6 +1387,7 @@ function pedSay(p, key, force) {
   if (!force && p.sayCD > 0) return;
   const l = PSAY[key] || [key];
   p.say = l[Math.floor(Math.random() * l.length)]; p.sayT = 2.3; p.sayCD = rr(3, 6);
+  voxEnt(p, p.say, 'M');
 }
 // set an emotion for t seconds unless a stronger one is still going; act/actT for the body
 function pedFeel(p, emo, t, key, act, actT) {

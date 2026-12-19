@@ -207,7 +207,7 @@ function passStart(v, m) {
   if (m.inCar !== v) { m.inCar = v; m.hold = null; m.boardV = null; m.path = null; m.vx = m.vy = 0; carDoor(v, 0, 0.8); }
   v.driver = 'mate'; v.role = 'chauffeur'; v.keep = true; v.hb = false; v.boost = false; v.hornOn = false; P.boostOn = false; v.sleep = false;
   passPlan(v, true);
-  m.say = G.waypoint ? 'Ngồi yên, em chở đại ca tới!' : 'Đại ca muốn đi đâu? Chỉ trên bản đồ nhé'; m.sayT = 2.6;
+  m.say = G.waypoint ? 'Ngồi yên, em chở đại ca tới!' : 'Đại ca muốn đi đâu? Chỉ trên bản đồ nhé'; m.sayT = 2.6; voxEnt(m, m.say, 'M');
   toast((G.waypoint ? m.name + ' cầm lái, chở anh tới điểm đánh dấu' : m.name + ' cầm lái · chọn điểm đến trên bản đồ (' + (IN.touch ? 'chạm bản đồ nhỏ' : 'M') + '), ' + m.name + ' sẽ lái tới') + (IN.touch ? ' · TỰ LÁI để cầm lái' : ' · 2 để tự lái'), 3.4);
   sfxDoor();
 }
@@ -220,7 +220,7 @@ function passPlan(v, force) {
     const [tx, ty] = PASS.key.slice(1).split(',').map(Number), near = dist(v.x, v.y, tx, ty) < 160;
     PASS.arr = true; PASS.key = 'park';
     v.ai = { kind: 'goto', T: { x: v.x, y: v.y, near: 1e9 }, via: [], aggr: 0.6, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 };
-    const m = PASS.m; if (m) { m.say = near ? 'Tới nơi rồi đại ca!' : 'Em đỗ đây chờ đại ca nhé'; m.sayT = 2.6; }
+    const m = PASS.m; if (m) { m.say = near ? 'Tới nơi rồi đại ca!' : 'Em đỗ đây chờ đại ca nhé'; m.sayT = 2.6; voxEnt(m, m.say, 'M'); }
     toast(near ? (IN.touch ? 'Tới nơi! XE để xuống · TỰ LÁI để cầm lái · chọn điểm mới để đi tiếp' : 'Tới nơi! F xuống xe · 2 tự lái · chọn điểm mới trên bản đồ để đi tiếp') : 'Đàn em đỗ xe chờ · đặt điểm đến trên bản đồ để đi tiếp', 3);
     return;
   }

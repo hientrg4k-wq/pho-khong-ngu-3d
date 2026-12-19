@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Tạo tiếng nói cho NPC và cốt truyện: tools/voice-lines.json -> src/3t-voicedata.js.
+
+Giọng gốc: Piper vi_VN-vais1000-medium (giọng Hà Nội, CC BY 4.0, dữ liệu VAIS-1000), tải ở
+huggingface.co/rhasspy/piper-voices. Đổi thành nhiều giọng (nam, nữ, dân anh chị, công an, Trẻ Trâu,
+từng nhân vật) bằng bộ tách giọng WORLD (pyworld): đổi cao độ, đổi khoang miệng (formant), nói nhanh
+hơn và lên xuống mạnh hơn cho đanh, có lực; câu có "!" thì gắt hơn; Trẻ Trâu hú thì giọng vút lên.
+Bộ đàm / đài / loa: lọc như qua loa nhỏ. Mã hóa MP3 22 kHz 24 kbps, nhúng base64.
+
+Cài: pip install piper-tts pyworld numpy ; cần ffmpeg (libmp3lame).
+Chạy: python3 tools/make-voices.py <đường dẫn vi_VN-vais1000-medium.onnx> [thư mục đệm]
+"""
+import sys, os, io, json, wave, base64, hashlib, subprocess
+from multiprocessing import Pool
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODEL = sys.argv[1] if len(sys.argv) > 1 else 'vi_VN-vais1000-medium.onnx'
+CACHE = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, '.voice-cache')
+
+# fk: cao độ, ak: formant (<1 = khoang miệng to, giọng đàn ông), ex: độ lên xuống, ls: chậm/nhanh (<1 nhanh),
+# br: khàn, radio: qua bộ đàm
+BASE = {
+  'F': dict(fk=1.16, ak=1.05, ex=1.85, ls=0.80),
+  'M': dict(fk=0.50, ak=0.80, ex=1.12, ls=0.88, br=1, fall=1),
+  'G': dict(fk=0.44, ak=0.77, ex=1.0, ls=1.04, br=2, fall=1, dan=1),
+  'C': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1, fall=1),
+  'Y': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.78, br=1),
+  'H': dict(fk=0.70, ak=0.86, ex=1.6, ls=0.80, howl=1, br=1),
+}
+STORY = {
+  'Minh': dict(fk=0.50, ak=0.80, ex=1.1, ls=0.9, br=1, fall=1), 'Thảo': dict(fk=1.12, ak=1.03, ex=1.55, ls=0.86),
+  'Chú Sáu': dict(fk=0.43, ak=0.76, ex=1.0, ls=1.06, br=2, fall=1, dan=1), 'Bác sĩ Hùng': dict(fk=0.52, ak=0.81, ex=1.1, ls=0.94, br=1, fall=1),
+  'Bé Na': dict(fk=1.28, ak=1.13, ex=1.5, ls=0.9), 'Anh Tư': dict(fk=0.45, ak=0.77, ex=1.0, ls=1.0, br=2, fall=1, dan=1),
+  'Tùng': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1), 'Đại úy Khánh': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1, fall=1),
+  'Thiếu tá Phong': dict(fk=0.46, ak=0.78, ex=1.0, ls=0.95, br=1, fall=1), 'Đài': dict(fk=1.0, ak=1.0, ex=1.2, ls=0.92),
+  'Loa công an': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1), 'Đàn em Trẻ Trâu': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1),
+}
+def profile(g, text):
+    radio = False
+    if g.startswith('S:'):
+        who = g[2:]; radio = '(bộ đàm)' in who or '(đài)' in who or who in ('Đài', 'Loa công an')
+        name = who.replace(' (bộ đàm)', '').replace(' (đài)', '')
+        p = dict(STORY.get(name, BASE['M']))
+    else:
+        p = dict(BASE[g])
+    if text.rstrip().endswith('!'):   # quát: to, gắt; giọng nam không luyến láy thêm
+        p['fk'] *= 1.05; p['ls'] *= 0.95 if p.get('dan') else 0.92
+        if p['fk'] > 0.8: p['ex'] *= 1.15
+    p['radio'] = radio
+    return p
+
+def dan(t):
+    # dằn từng cụm: ngắt sau tiếng xưng hô ở đầu câu và trước chữ nối ("Mày, biết bố mày, là ai không?")
+    out = []
+    for c in t.replace('!', '!|').replace('?', '?|').replace('.', '.|').split('|'):
+        w = c.split()
+        if len(w) >= 5 and ',' not in c:
+            if w[0].lower() in ('mày', 'tao', 'bố', 'thằng', 'bọn', 'lũ', 'đứa', 'hôm'): 
+                if w[0].lower() != 'hôm': w[0] += ','
+            for i in range(2, len(w) - 1):
+                if w[i].lower() in ('là', 'cho', 'thì', 'mà', 'đòi'): w[i - 1] += ','; break
+        out.append(' '.join(w))
+    return ' '.join(x for x in out if x)
+
+def norm(t):
+    r = {'CSGT': 'xê ét giê tê', '…': ', ', 'haha': 'ha ha', 'Haha': 'Ha ha', 'Hehe': 'Hê hê', 'hehe': 'hê hê', 'Alô': 'A lô', 'alô': 'a lô', 'Yeee': 'Dê ê ê', '?!': '!'}
+    for a, b in r.items(): t = t.replace(a, b)
+    return t
+
+_V = None
+def tts(text, ls):
+    global _V
+    from piper import PiperVoice, SynthesisConfig
+    if _V is None: _V = PiperVoice.load(MODEL)
+    b = io.BytesIO()
+    with wave.open(b, 'wb') as wf: _V.synthesize_wav(text, wf, syn_config=SynthesisConfig(length_scale=ls, noise_scale=0.75, noise_w_scale=0.8))
+    b.seek(0); w = wave.open(b)
+    return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64) / 32768, w.getframerate()
+
+def convert(x, sr, p):
+    import pyworld as pw
+    f0, t = pw.harvest(x, sr, f0_floor=70, f0_ceil=600, frame_period=5)
+    sp = pw.cheaptrick(x, f0, t, sr); ap = pw.d4c(x, f0, t, sr)
+    v = f0 > 0
+    if v.any():
+        lf = np.log(np.where(v, f0, 1)); m = np.median(lf[v])
+        lf = m + (lf - m) * p['ex'] + np.log(p['fk'])
+        if p.get('howl'):   # mỗi tiếng vút lên rồi hạ xuống
+            i = 0; n = len(f0)
+            while i < n:
+                if not v[i]: i += 1; continue
+                j = i
+                while j < n and v[j]: j += 1
+                r = np.linspace(0, 1, j - i); lf[i:j] += np.log(1 + 0.55 * np.sin(np.pi * r) + 0.25 * r)
+                i = j
+        if p.get('fall'):   # cuối câu hạ giọng xuống, chắc nịch
+            idx = np.where(v)[0]; tail = idx[int(len(idx) * 0.75):]
+            if len(tail) > 1: lf[tail] += np.log(np.linspace(1.0, 0.86, len(tail)))
+        f0 = np.where(v, np.exp(lf), 0)
+    n = sp.shape[1]; fr = np.arange(n); src = np.clip(fr / p['ak'], 0, n - 1)
+    sp = np.array([np.interp(src, fr, r) for r in sp]); ap = np.array([np.interp(src, fr, r) for r in ap])
+    if p.get('br'): ap = np.clip(ap, 0, 1) ** (0.8 if p['br'] == 1 else 0.6)   # khàn
+    y = pw.synthesize(f0, sp, np.clip(ap, 0, 1), sr, 5)
+    a = np.abs(y); k = np.where(a > 0.02 * a.max())[0]
+    if len(k): y = y[max(0, k[0] - int(0.04 * sr)): k[-1] + int(0.08 * sr)]
+    return y / max(1e-6, np.abs(y).max()) * 0.95
+
+def job(item):
+    g, text = item['g'], item['t']
+    p = profile(g, text)
+    h = hashlib.sha1(json.dumps([g, text, p, 4], ensure_ascii=False).encode()).hexdigest()[:16]
+    mp3 = os.path.join(CACHE, h + '.mp3')
+    if not os.path.exists(mp3):
+        x, sr = tts(dan(norm(text)) if p.get('dan') else norm(text), p['ls'])
+        y = convert(x, sr, p)
+        wav = mp3[:-4] + '.wav'
+        with wave.open(wav, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((y * 32767).astype(np.int16).tobytes())
+        af = ('highpass=f=380,lowpass=f=3000,acompressor=threshold=-24dB:ratio=6:attack=3:release=60:makeup=8dB,asoftclip=type=tanh,alimiter=limit=0.9' if p['radio'] else
+              ('highpass=f=70,equalizer=f=160:t=q:w=1:g=4,equalizer=f=2600:t=q:w=1.2:g=2,' if p['fk'] < 0.8 else 'highpass=f=120,equalizer=f=3200:t=q:w=1.2:g=6,') + 'acompressor=threshold=-24dB:ratio=5:attack=3:release=70:makeup=7dB,alimiter=limit=0.95')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', af, '-ac', '1', '-ar', '22050', '-b:a', '24k', mp3], check=True)
+        os.remove(wav)
+    d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp3], capture_output=True, text=True).stdout.strip())
+    return g + '|' + text, round(d, 2), base64.b64encode(open(mp3, 'rb').read()).decode()
+
+if __name__ == '__main__':
+    os.makedirs(CACHE, exist_ok=True)
+    items = json.load(open(os.path.join(ROOT, 'tools', 'voice-lines.json')))
+    with Pool(4) as P: res = P.map(job, items, chunksize=4)
+    out = ['/* src/3t-voicedata.js: tiếng nói NPC, tạo bởi tools/make-voices.py (không sửa tay).',
+           '   Giọng gốc: Piper vi_VN-vais1000-medium (CC BY 4.0, dữ liệu VAIS-1000), đổi giọng bằng WORLD. */',
+           'const VOX_DATA = {']
+    out += ['  %s: [%s, "%s"],' % (json.dumps(k, ensure_ascii=False), d, b) for k, d, b in res]
+    out.append('};')
+    open(os.path.join(ROOT, 'src', '3t-voicedata.js'), 'w').write('\n'.join(out) + '\n')
+    tot = sum(len(b) for _, _, b in res)
+    print(len(res), 'câu,', round(sum(d for _, d, _ in res)), 'giây,', round(tot / 1e6, 2), 'MB base64')

@@ -102,6 +102,7 @@ function say(e, key, force) {
   if (!force && e.sayCD > 0) return;
   const lines = SAY[key] || [key];
   e.say = lines[Math.floor(Math.random() * lines.length)]; e.sayT = 2.4; e.sayCD = force ? 2.5 : rr(4, 7);
+  voxEnt(e, e.say, voxKeyGroup(SAY[key] ? key : ''));
 }
 function freeSpotNear(cx, cy, r0, r1, notInView) {
   for (let k = 0; k < 24; k++) {

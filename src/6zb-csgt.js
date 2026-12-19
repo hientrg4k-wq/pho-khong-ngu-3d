@@ -58,10 +58,10 @@ function csgtHop(u, v, L) {
 // pulled over: the bike stops, hands up (the hands pose of 6za-carshot.js), the pack rides on without it
 function csgtCatch(u, cv, b) {
   const p = u.p;
-  b.csCaught = true; b.shot = { k: 'hands', t: 0, hold: 1e9, act: 'hands', emo: 'scared', say: pick(SAY.bkBust), sayT: 3 };
+  b.csCaught = true; b.shot = { k: 'hands', t: 0, hold: 1e9, act: 'hands', emo: 'scared', say: pick(SAY.bkBust), sayT: 3 }; voxEnt(b, b.shot.say, 'Y');
   p.bikes = p.bikes.filter(x => x !== b); b.biker = null;
   if (p.bikes.length) bikerGo(p);
-  cv.hold = b; cv.say = pick(CSGT_SAY); cv.sayT = 2.5;
+  cv.hold = b; cv.say = pick(CSGT_SAY); cv.sayT = 2.5; cv.vFem = false; voxEnt(cv, cv.say, 'C');
   CSGT.held.push({ v: b, cop: cv, t: 0 }); CSGT.busts++;
 }
 function csgtEnd(u) {
@@ -97,7 +97,7 @@ function csgtUpdate(dt) {
       v.farT = td > 700 && !inView(v.x, v.y, 60) ? v.farT + dt : 0;
       if (v.farT > 3) { csgtHop(u, v, tg); continue; }
       v.ai.T.x = tg.x + Math.cos(tg.a) * 20; v.ai.T.y = tg.y + Math.sin(tg.a) * 20; v.ai.T.near = 6; v.ai.arrived = false;
-      if (td < 260 && v.sayT <= 0) { v.say = pick(CSGT_SAY); v.sayT = rr(3, 5); }
+      if (td < 260 && v.sayT <= 0) { v.say = pick(CSGT_SAY); v.sayT = rr(3, 5); v.vFem = false; voxEnt(v, v.say, 'C'); }
       // pulled over: right behind or beside a bike for a moment (sooner when it is slow)
       if (td < 52) { v.csT += dt * (Math.abs(tg.vf || 0) < 80 ? 1 : 0.45); if (v.csT > 1.1) { v.csT = 0; csgtCatch(u, v, tg); } } else v.csT = Math.max(0, v.csT - dt);
     }

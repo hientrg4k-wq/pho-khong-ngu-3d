@@ -1157,7 +1157,7 @@ function jackUpdate(dt) {
     const p = ejectDriver(v, true);
     if (!p) { jackEnd(J, false); return; }
     J.ped = p; p.state = 'jacked'; p.vx = p.vy = 0; p.act = 'hands'; p.actT = 2; p.emo = 'scared'; p.emoT = 6;
-    p.say = J.cop ? 'Này! Dừng lại!' : pick(['Ối! Xe của tôi!', 'Đừng mà!', 'Cướp! Cướp!']); p.sayT = 2.2;
+    p.say = J.cop ? 'Này! Dừng lại!' : pick(['Ối! Xe của tôi!', 'Đừng mà!', 'Cướp! Cướp!']); p.sayT = 2.2; voxEnt(p, p.say, J.cop ? 'C' : 'M');
     crime(J.cop ? 'stealpolice' : 'carjack');
   }
   if (J.ped && !J.thrown) {
