@@ -126,6 +126,7 @@ function rigModels() {
     PM.seg[k] = glInst(g, 360);
   });
   RIGC.palmR = palm[RB['hand.R']];
+  sfModels();
   const kH = RB['hand.R'], kHead = RB.head, kNeck = RB.neck, kHips = RB.hips, kChest = RB['spine.003'];
   // head frame: the game's head (built from the base of the neck) on the head bone, upright at rest
   rigRest(); for (let k = 0; k < RK; k++) TWN[k] = 0; rigSolve();
@@ -182,9 +183,40 @@ function locoList(s, idle, idleT, crouch) {
   L.push(C[idle], idleT, 1 - m, C.Walk_Loop, at('Walk_Loop'), m * (1 - j), C.Jog_Fwd_Loop, at('Jog_Fwd_Loop'), m * j * (1 - sp), C.Sprint_Loop, at('Sprint_Loop'), m * j * sp);
   return L;
 }
+/* ---------- people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton ---------- */
+var SFM = [], SFZ = [], SF_ON = true;          // SFM[m][bone] = instanced piece; var: read by sfPick before this file runs
+const SF_PED = 0.75;                 // share of passers-by drawn with a Sketchfab model
+function sfModels() {
+  PM.sf = {}; SFM = []; SFZ = [];
+  if (typeof SFP === 'undefined') return;
+  SFP.forEach((md, m) => {
+    const segs = {};
+    for (const k in md.seg) {
+      const q = md.seg[k], V = b64Arr(q.v, Int16Array), C = b64Arr(q.c, Uint8Array), I = b64Arr(q.i, Uint16Array), g = new Geo();
+      g.grow(I.length, I.length);
+      for (let t = 0; t < I.length; t += 3) {   // flat facets: each triangle its own corners and normal
+        const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, N = [nx / l, ny / l, nz / l];
+        for (const j of [a, b, c]) { g.I[g.ic++] = g.vc; g.v(V[j] / 1000, V[j + 1] / 1000, V[j + 2] / 1000, N, [C[j] / 255, C[j + 1] / 255, C[j + 2] / 255]); }
+      }
+      segs[k] = PM.sf[m + '_' + k] = glInst(g, LOWEND ? 40 : 90);
+    }
+    SFM.push(segs);
+    if (md.cat === 'zom') SFZ.push(m);
+  });
+}
+// give a passer-by's look a Sketchfab model (civ, now and then a kid)
+function sfPick(look) {
+  if (!SF_ON || !SFM.length || Math.random() > SF_PED) return look;
+  const L = [];
+  SFP.forEach((md, m) => { if (md.cat === 'civ' || (md.cat === 'kid' && Math.random() < 0.4)) L.push(m); });
+  if (L.length) look.sf = pick(L);
+  return look;
+}
 function personRig(look, x, z, a, pose, phase, moving, o) {
   const F = look.fit ? FITS[look.fit] : null, ex = lookExtra(look), C = RIG.clips;
-  const s = (o.scale || (F && F.fem ? 0.94 : 1)) * (o.vary ? ex.tall : 1), skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
+  const sfi = o.sfz !== undefined ? o.sfz : look.sf, sm = sfi !== undefined && SF_ON ? SFM[sfi] : null, kid = sm && SFP[sfi].cat === 'kid';
+  const s = (o.scale || (F && F.fem ? 0.94 : 1)) * (o.vary ? ex.tall : 1) * (kid ? 0.7 : 1), skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
   const lie = pose === 'down', sit = pose === 'ride' || pose === 'pass';
   const act = lie ? null : o.act, emo = o.emo || 'calm', tm = o.tm || 0, tb = G.t + ex.bo;
   let y = (o.y || 0) + (F && F.lift && !sit ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
@@ -217,10 +249,13 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (act === 'text') { X('upper_arm.L', -0.3); X('upper_arm.R', -0.3); X('forearm.L', -1.3); X('forearm.R', -1.3); nod = 0.4; }
   else if (act === 'talk') nod = Math.sin(tm * 1.7) * 0.08;
   else if (!lie && !sit) { if (emo === 'sad') nod = 0.3; else if (emo === 'happy') nod = -0.08; }
+  if (o.sfz !== undefined && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
   if ((o.wave || act === 'wave') && !o.gun) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
   rigSolve();
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 - RG[RB.hips][7] * RIG.scale : 0;
+  if (sm) { for (const k in sm) { rigOut(_BM, k, yo); m34mul(_O, _B, _BM); instPushM(sm[k], _O, 1, 1, 1, 0); } }
+  else {
   // colours of the pieces (the outfit)
   const lg = F && F.legs, top = F && F.top, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', bareArm = top === 'tank' || top === 'crop' || top === 'dress';
   const jk = F && F.jacket ? rgb01(F.jacket) : null, body = jk || shirt, longS = jk || top === 'hoodie';
@@ -258,6 +293,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
     if (F && F.shades && !o.helmet) hp(PM.shades, hyaw, -nod, 0, WHITE3);
   }
   if (o.eyes) hp(PM.eyes, hyaw, -nod, 0, [1, 0.12, 0.1], 2.2);
+  }
   // in the right hand
   if (!lie) {
     if ((o.gun && PM.gun[o.gun]) || (o.blade && PM.blade[o.blade])) {

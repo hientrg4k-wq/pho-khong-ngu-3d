@@ -915,6 +915,7 @@ function fallOf(e, down) {
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
   if (RIG_ON && PM.seg && pose !== 'zombie' && pose !== 'zdead') return personRig(look, x, z, a, pose, phase, moving, o);   // 3l-body.js
+  if (RIG_ON && PM.seg && SF_ON && SFZ.length) { o.sfz = SFZ[((o.zv || 0) + hashStr(look.shirt || '')) % SFZ.length]; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // Sketchfab zombies
   const lie = pose === 'down' || pose === 'zdead';
   const F = look.fit ? FITS[look.fit] : null;
   const ex0 = lookExtra(look);
@@ -1264,6 +1265,7 @@ function drawWorldDynamic() {
   for (const k in PM.blade) PM.blade[k].count = 0;
   for (const k in PM.face) PM.face[k].count = 0;
   for (const k in PM.seg) PM.seg[k].count = 0;
+  for (const k in PM.sf) PM.sf[k].count = 0;
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
   STARS.length = 0;
   const shadowA = 0.5 - night * 0.18;
