@@ -1268,6 +1268,7 @@ function drawWorldDynamic() {
   for (const k in PM.sf) PM.sf[k].count = 0;
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
   STARS.length = 0;
+  drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
   const shadowA = 0.5 - night * 0.18;
   // vehicles
   for (const v of vehicles) {

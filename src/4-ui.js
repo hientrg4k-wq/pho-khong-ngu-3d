@@ -425,7 +425,7 @@ function audioUpdate() {
   AU.boost.gain.setTargetAtTime(boostG, t, boostG ? 0.04 : 0.15);
   AU.horn.g.gain.setTargetAtTime(hornG, t, 0.01);
   let sd = 1e9;
-  if (play && G.stars > 0) for (const p of vehicles) if (p.siren) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
+  if (play) for (const p of vehicles) if (p.siren && (G.stars > 0 || p.csgt)) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
   AU.siren.gain.setTargetAtTime(play ? clamp(1 - sd / 1000, 0, 1) * 0.055 : 0, t, 0.2);
   const inCar = play && P.car && P.car.type !== 'moto';
   AU.rain.g.gain.setTargetAtTime((G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);

@@ -210,7 +210,7 @@ const bikerRiders = p => p.crew ? p.crew.members.filter(e => e.inCar && e.state 
 function bikerCopNear(L) {
   for (const o of cops) if (o.state !== 'down' && dist(o.x, o.y, L.x, L.y) < 300) return o;
   for (const r of raiders) if (r.state !== 'down' && dist(r.x, r.y, L.x, L.y) < 300) return r;
-  for (const v of vehicles) if ((v.role === 'police' || v.type === 'police') && !v.dead && v.driver === 'ai' && dist(v.x, v.y, L.x, L.y) < 380) return v;
+  for (const v of vehicles) if ((v.role === 'police' || v.type === 'police' || v.csgt) && !v.dead && v.driver === 'ai' && dist(v.x, v.y, L.x, L.y) < 380) return v;
   return null;
 }
 // a patrol car that saw them jeering gives chase for a while (siren on), then goes back to its rounds

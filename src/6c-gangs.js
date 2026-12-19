@@ -90,7 +90,7 @@ function spawnCrew(x, y, def, n) {
   return crew;
 }
 function clearGangs() {
-  clearBikers();
+  clearBikers(); clearCsgt();
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
@@ -387,6 +387,7 @@ function gangsUpdate(dt) {
   brawlUpdate(dt);
   turfUpdate(dt);
   bikersUpdate(dt);
+  csgtUpdate(dt);   // traffic police after the Trẻ Trâu packs (6zb-csgt.js)
   phoneUpdate(dt);
   bizUpdate(dt);
   capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)

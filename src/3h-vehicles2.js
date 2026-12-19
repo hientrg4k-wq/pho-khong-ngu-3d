@@ -7,7 +7,7 @@
    ========================================================= */
 
 // the paint each new style comes in (the picture's colour); the garage can still repaint it
-const MODEL_COLOR = { sport_r35: '#16171a', sport_f8: '#c3121b', sport_hy: '#b4471c', sport_sv: '#6b2fc0', sedan_rs: '#ecebe7', moto: '#ecebe6', moto_sh2: '#e4e4e1', moto_ex: '#141618', moto_rr: '#131315', moto_r15: '#1f3fae' };
+const MODEL_COLOR = { sport_r35: '#16171a', sport_f8: '#c3121b', sport_hy: '#b4471c', sport_sv: '#6b2fc0', sedan_rs: '#ecebe7', moto: '#ecebe6', moto_sh2: '#e4e4e1', moto_ex: '#141618', moto_rr: '#131315', moto_cs: '#eef1f4', moto_r15: '#1f3fae' };
 // where the rider sits on each bike (x back from the middle, y = lift of the hips over standing
 // height, lean = forward tilt) and the passenger behind; fpSeat puts the eyes there too
 const MOTO_RIDE = {
@@ -15,6 +15,7 @@ const MOTO_RIDE = {
   moto_sh2: { x: -1.2, y: -0.05, px: -7.0, py: 0.75, lean: 0 },
   moto_ex: { x: -1.8, y: -0.35, px: -5.6, py: 0.15, lean: 0.12 },
   moto_rr: { x: -2.2, y: -0.25, px: -6.2, py: 0.75, lean: 0.42 },
+  moto_cs: { x: -2.2, y: -0.25, px: -6.2, py: 0.75, lean: 0.42 },
   moto_r15: { x: -2.2, y: -0.15, px: -6.2, py: 0.85, lean: 0.42 },
   moto_tg: { x: -1.6, y: 0.6, px: -5.6, py: 0.9, lean: 0 },
   moto_vi: { x: -1.6, y: -0.45, px: -5.6, py: -0.2, lean: 0 },
@@ -609,6 +610,7 @@ function vehicleBuilders(C) {
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
     moto: () => scaleModel(buildScooterSH(C), 0.82), moto_sh2: () => buildScooter2(C), moto_ex: () => buildUnderbone(C),
     moto_rr: () => buildSportBike(C, { acc: [0.78, 0.06, 0.08], rim: [0.05, 0.05, 0.055], stripe: [0.78, 0.06, 0.08], caliper: [0.8, 0.1, 0.1] }),
+    moto_cs: () => buildSportBike(C, { acc: [0.12, 0.3, 0.85], rim: [0.06, 0.06, 0.07], stripe: [0.12, 0.3, 0.85], caliper: [0.75, 0.1, 0.1] }),   // traffic police (6zb-csgt.js): white, blue stripe
     moto_r15: () => buildSportBike(C, { acc: [0.05, 0.05, 0.055], low: [0.05, 0.05, 0.055], rim: [0.12, 0.28, 0.78], frame: [0.7, 0.72, 0.75], arm: [0.12, 0.12, 0.13], shock: [0.12, 0.28, 0.78], caliper: [0.85, 0.62, 0.18] }),
   };
 }

@@ -809,6 +809,7 @@ function drawAllies3() {
 const PED_SAYCOL = { scared: '#ffd34d', angry: '#ff6b5c', happy: '#8fe08a', sad: '#8fb6ff', surprised: '#ffffff', calm: '#e8e4da' };
 function drawAllyTags(c) {
   drawCarShotTags(c);   // NPC drivers who were shot at (6za-carshot.js)
+  drawCsgtTags(c);      // traffic police shouting (6zb-csgt.js)
   const tag = (e, mate) => {
     if (!inView(e.x, e.y, 20)) return;
     if (e.inCar) {

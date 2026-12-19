@@ -1772,7 +1772,7 @@ function onVehicleImpact(v, impact, px, py, other) {
     missionImpact(impact);
     if (v.type === 'moto' && impact > 210 && !v.dead) throwOffBike(v, impact);
   }
-  if (other && other.driver === 'player' && v.role === 'police' && v.driver === 'ai' && impact > 90) crime('rampolice');
+  if (other && other.driver === 'player' && (v.role === 'police' || v.csgt) && v.driver === 'ai' && impact > 90) crime('rampolice');
   if (v.driver === 'ai' && other && other.driver === 'player' && v.ai) v.ai.annoyT = 3;
 }
 function damageVehicle(v, dmg, src) {
@@ -1783,7 +1783,7 @@ function damageVehicle(v, dmg, src) {
     if (v.type === 'moto') { v.wreck = true; if (v.driver === 'player') throwOffBike(v, 300); }
     else v.fireT = 3.4;
     if (v.driver === 'ai') ejectDriver(v, true);
-    if (v.role === 'police' && (src && src.driver === 'player' || G.t - v.hitByPlayer < 2)) crime('killpolice');
+    if ((v.role === 'police' || v.csgt) && (src && src.driver === 'player' || G.t - v.hitByPlayer < 2)) crime('killpolice');
   }
 }
 function explode(v) {
@@ -9565,6 +9565,7 @@ function drawWorldDynamic() {
   for (const k in PM.sf) PM.sf[k].count = 0;
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
   STARS.length = 0;
+  drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
   const shadowA = 0.5 - night * 0.18;
   // vehicles
   for (const v of vehicles) {
@@ -10123,7 +10124,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
    ========================================================= */
 
 // the paint each new style comes in (the picture's colour); the garage can still repaint it
-const MODEL_COLOR = { sport_r35: '#16171a', sport_f8: '#c3121b', sport_hy: '#b4471c', sport_sv: '#6b2fc0', sedan_rs: '#ecebe7', moto: '#ecebe6', moto_sh2: '#e4e4e1', moto_ex: '#141618', moto_rr: '#131315', moto_r15: '#1f3fae' };
+const MODEL_COLOR = { sport_r35: '#16171a', sport_f8: '#c3121b', sport_hy: '#b4471c', sport_sv: '#6b2fc0', sedan_rs: '#ecebe7', moto: '#ecebe6', moto_sh2: '#e4e4e1', moto_ex: '#141618', moto_rr: '#131315', moto_cs: '#eef1f4', moto_r15: '#1f3fae' };
 // where the rider sits on each bike (x back from the middle, y = lift of the hips over standing
 // height, lean = forward tilt) and the passenger behind; fpSeat puts the eyes there too
 const MOTO_RIDE = {
@@ -10131,6 +10132,7 @@ const MOTO_RIDE = {
   moto_sh2: { x: -1.2, y: -0.05, px: -7.0, py: 0.75, lean: 0 },
   moto_ex: { x: -1.8, y: -0.35, px: -5.6, py: 0.15, lean: 0.12 },
   moto_rr: { x: -2.2, y: -0.25, px: -6.2, py: 0.75, lean: 0.42 },
+  moto_cs: { x: -2.2, y: -0.25, px: -6.2, py: 0.75, lean: 0.42 },
   moto_r15: { x: -2.2, y: -0.15, px: -6.2, py: 0.85, lean: 0.42 },
   moto_tg: { x: -1.6, y: 0.6, px: -5.6, py: 0.9, lean: 0 },
   moto_vi: { x: -1.6, y: -0.45, px: -5.6, py: -0.2, lean: 0 },
@@ -10725,6 +10727,7 @@ function vehicleBuilders(C) {
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
     moto: () => scaleModel(buildScooterSH(C), 0.82), moto_sh2: () => buildScooter2(C), moto_ex: () => buildUnderbone(C),
     moto_rr: () => buildSportBike(C, { acc: [0.78, 0.06, 0.08], rim: [0.05, 0.05, 0.055], stripe: [0.78, 0.06, 0.08], caliper: [0.8, 0.1, 0.1] }),
+    moto_cs: () => buildSportBike(C, { acc: [0.12, 0.3, 0.85], rim: [0.06, 0.06, 0.07], stripe: [0.12, 0.3, 0.85], caliper: [0.75, 0.1, 0.1] }),   // traffic police (6zb-csgt.js): white, blue stripe
     moto_r15: () => buildSportBike(C, { acc: [0.05, 0.05, 0.055], low: [0.05, 0.05, 0.055], rim: [0.12, 0.28, 0.78], frame: [0.7, 0.72, 0.75], arm: [0.12, 0.12, 0.13], shock: [0.12, 0.28, 0.78], caliper: [0.85, 0.62, 0.18] }),
   };
 }
@@ -13801,6 +13804,7 @@ function drawAllies3() {
 const PED_SAYCOL = { scared: '#ffd34d', angry: '#ff6b5c', happy: '#8fe08a', sad: '#8fb6ff', surprised: '#ffffff', calm: '#e8e4da' };
 function drawAllyTags(c) {
   drawCarShotTags(c);   // NPC drivers who were shot at (6za-carshot.js)
+  drawCsgtTags(c);      // traffic police shouting (6zb-csgt.js)
   const tag = (e, mate) => {
     if (!inView(e.x, e.y, 20)) return;
     if (e.inCar) {
@@ -13933,7 +13937,7 @@ function spawnCrew(x, y, def, n) {
   return crew;
 }
 function clearGangs() {
-  clearBikers();
+  clearBikers(); clearCsgt();
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
@@ -14230,6 +14234,7 @@ function gangsUpdate(dt) {
   brawlUpdate(dt);
   turfUpdate(dt);
   bikersUpdate(dt);
+  csgtUpdate(dt);   // traffic police after the Trẻ Trâu packs (6zb-csgt.js)
   phoneUpdate(dt);
   bizUpdate(dt);
   capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)
@@ -17777,7 +17782,7 @@ const bikerRiders = p => p.crew ? p.crew.members.filter(e => e.inCar && e.state 
 function bikerCopNear(L) {
   for (const o of cops) if (o.state !== 'down' && dist(o.x, o.y, L.x, L.y) < 300) return o;
   for (const r of raiders) if (r.state !== 'down' && dist(r.x, r.y, L.x, L.y) < 300) return r;
-  for (const v of vehicles) if ((v.role === 'police' || v.type === 'police') && !v.dead && v.driver === 'ai' && dist(v.x, v.y, L.x, L.y) < 380) return v;
+  for (const v of vehicles) if ((v.role === 'police' || v.type === 'police' || v.csgt) && !v.dead && v.driver === 'ai' && dist(v.x, v.y, L.x, L.y) < 380) return v;
   return null;
 }
 // a patrol car that saw them jeering gives chase for a while (siren on), then goes back to its rounds
@@ -21151,6 +21156,155 @@ function drawCarShotTags(c) {
     c.globalAlpha = Math.min(1, S.sayT * 2); tagPill(S.say, q.x, q.y - 10, PED_SAYCOL[S.emo] || '#ffd34d', true); c.globalAlpha = 1;
   }
 }
+/* =====================================================================
+   6zb-csgt.js: traffic police ("bồ câu": white police motorbikes) who now and then chase a
+   Trẻ Trâu pack that is out cruising (user request). Two bikes, siren and lights on, ride at the
+   nearest bike of the pack; a pack bike that slows down beside them is pulled over: it stops,
+   its riders put their hands up, and a while later bike and riders are gone (taken away).
+   ===================================================================== */
+const CSGT_LOOK = { shirt: '#d2bd5e', pants: '#3e4a2e', skin: '#c99a72', hair: '#111', hat: false };
+const CSGT = { on: true, units: [], held: [], gone: [], t: 50, n: 0, busts: 0, force: false };
+Object.assign(SAY, {
+  bkCsgt: ['Bồ câu kìa anh em!', 'CSGT! Té thôi!', 'Chạy! Không có giấy tờ!', 'Bám đuôi tao, cắt đuôi nó!', 'Rẽ vào ngõ!'],
+  bkBust: ['Em xin lỗi anh!', 'Em không dám nữa!', 'Tha cho em lần này!', 'Em đi chơi tí thôi mà!'],
+});
+const CSGT_SAY = ['Dừng xe! Dừng xe!', 'Tấp vào lề!', 'Kiểm tra giấy tờ!', 'Đứng lại!', 'Xe kia dừng lại!'];
+const csgtLive = v => vehicles.includes(v) && !v.dead && v.driver === 'ai';
+// a pack worth chasing: out on the road (not the player's escort, not the big fight's, not parking or fighting)
+function csgtPack() {
+  let best = null, bd = 1600;
+  for (const p of BIKERS.packs) {
+    if (p.escort || p.brawlTaunt || p.done || p.csgt || !['cruise', 'harass', 'flee', 'taunt'].includes(p.mode)) continue;
+    const L = p.bikes.find(b => b.riders.length); if (!L) continue;
+    const d = dist(L.x, L.y, cam.x, cam.y); if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+function csgtSpawn(p) {
+  const L = p.bikes.find(b => b.riders.length); if (!L) return false;
+  const bikes = [];
+  for (let k = 0; k < 2; k++) {
+    let v = null;
+    for (let t = 0; t < 3 && !v; t++) v = spawnTraffic(L.x, L.y, 320 + k * 50, 700 + t * 300, false, { type: 'moto', role: 'csgt', color: '#eef1f4' });
+    if (!v && bikes.length) {   // the second one rides right behind the first
+      const f = bikes[0]; v = makeVehicle('moto', f.x - Math.cos(f.a) * 40, f.y - Math.sin(f.a) * 40, f.a, { driver: 'ai', role: 'csgt', color: '#eef1f4' });
+      v.vx = f.vx; v.vy = f.vy; v.vf = f.vf; v.speed = f.speed;
+    }
+    if (!v) break;
+    bikes.push(csgtMake(v, L));
+  }
+  if (!bikes.length) return false;
+  const u = { p, bikes, t: rr(40, 60) };
+  p.csgt = u; CSGT.units.push(u); CSGT.n++;
+  toast('Cảnh sát giao thông đang đuổi bắt Trẻ Trâu!');
+  return true;
+}
+// a traffic police bike: white, blue stripe, rider in the yellow uniform and white helmet
+function csgtMake(v, L) {
+  v.model = 'moto_cs'; v.color = '#eef1f4'; v._dl = null; v.keep = true; v.siren = true; v.csgt = true; v.passenger = null;
+  v.rider = { look: Object.assign({}, CSGT_LOOK, { skin: pick(SKINS) }), helmet: '#f4f5f7' };
+  v.tune = { eng: 3, grip: 3 }; applyTune(v);
+  v.ai = bikerAI({ x: L.x, y: L.y, near: 20 }); v.csT = 0; v.farT = 0; v.sayT = rr(1, 3); v.say = '';
+  return v;
+}
+// fallen far behind out of sight: comes back on a road closer to the pack
+function csgtHop(u, v, L) {
+  const n = spawnTraffic(L.x, L.y, 300, 650, false, { type: 'moto', role: 'csgt', color: '#eef1f4' }); if (!n) return;
+  csgtMake(n, L); u.bikes[u.bikes.indexOf(v)] = n;
+  const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
+}
+// pulled over: the bike stops, hands up (the hands pose of 6za-carshot.js), the pack rides on without it
+function csgtCatch(u, cv, b) {
+  const p = u.p;
+  b.csCaught = true; b.shot = { k: 'hands', t: 0, hold: 1e9, act: 'hands', emo: 'scared', say: pick(SAY.bkBust), sayT: 3 };
+  p.bikes = p.bikes.filter(x => x !== b); b.biker = null;
+  if (p.bikes.length) bikerGo(p);
+  cv.hold = b; cv.say = pick(CSGT_SAY); cv.sayT = 2.5;
+  CSGT.held.push({ v: b, cop: cv, t: 0 }); CSGT.busts++;
+}
+function csgtEnd(u) {
+  if (u.p) u.p.csgt = null;
+  for (const v of u.bikes) if (vehicles.includes(v) && v !== P.car) { v.siren = false; v.hold = null; if (csgtLive(v)) v.ai = bikerAI(randomNodeFar(v)); CSGT.gone.push(v); }
+}
+// somewhere to ride off to, 900-1600 away
+function randomNodeFar(v) {
+  for (let k = 0; k < 30; k++) { const n = nodes[Math.floor(Math.random() * nodes.length)]; const d = dist(n.x, n.y, v.x, v.y); if (n.nb.length && d > 900 && d < 1600) return { x: n.x, y: n.y, near: 40 }; }
+  return { x: v.x + Math.cos(v.a) * 1200, y: v.y + Math.sin(v.a) * 1200, near: 40 };
+}
+function csgtUpdate(dt) {
+  if (!CSGT.on) return;
+  CSGT.t -= dt;
+  if ((CSGT.t <= 0 || CSGT.force) && !CSGT.units.length && !ZG.on && !HORDE.on && !BRAWL.on && G.stars === 0) {
+    CSGT.t = rr(80, 150); const p = csgtPack();
+    if (p && csgtSpawn(p)) CSGT.force = false;
+  }
+  for (let i = CSGT.units.length - 1; i >= 0; i--) {
+    const u = CSGT.units[i], p = u.p; u.t -= dt;
+    for (const v of u.bikes) if (!csgtLive(v) && vehicles.includes(v) && v !== P.car && !CSGT.gone.includes(v)) { v.siren = false; CSGT.gone.push(v); }
+    u.bikes = u.bikes.filter(csgtLive);
+    const left = BIKERS.packs.includes(p) ? p.bikes.filter(b => b.riders.length && csgtLive(b)) : [];
+    const near = left.filter(b => u.bikes.some(v => dist(v.x, v.y, b.x, b.y) < 1100));
+    if (u.t <= 0 || !u.bikes.length || !near.length || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on) { csgtEnd(u); CSGT.units.splice(i, 1); continue; }
+    for (const v of u.bikes) {
+      v.siren = true; v.sayT -= dt;
+      if (v.hold && csgtLive(v.hold) && CSGT.held.some(h => h.v === v.hold)) {   // writing the ticket: stop beside the bike
+        v.ai.T.x = v.hold.x - Math.cos(v.hold.a) * 22; v.ai.T.y = v.hold.y - Math.sin(v.hold.a) * 22; v.ai.T.near = 12; v.ai.arrived = false; continue;
+      }
+      v.hold = null;
+      let tg = null, td = 1e9; for (const b of near) { const d = dist(b.x, b.y, v.x, v.y); if (d < td) { td = d; tg = b; } }
+      v.farT = td > 700 && !inView(v.x, v.y, 60) ? v.farT + dt : 0;
+      if (v.farT > 3) { csgtHop(u, v, tg); continue; }
+      v.ai.T.x = tg.x + Math.cos(tg.a) * 20; v.ai.T.y = tg.y + Math.sin(tg.a) * 20; v.ai.T.near = 6; v.ai.arrived = false;
+      if (td < 260 && v.sayT <= 0) { v.say = pick(CSGT_SAY); v.sayT = rr(3, 5); }
+      // pulled over: right behind or beside a bike for a moment (sooner when it is slow)
+      if (td < 52) { v.csT += dt * (Math.abs(tg.vf || 0) < 80 ? 1 : 0.45); if (v.csT > 1.1) { v.csT = 0; csgtCatch(u, v, tg); } } else v.csT = Math.max(0, v.csT - dt);
+    }
+    // the pack sees them coming: jeer, then floor it away
+    const L = p.bikes.find(b => b.riders.length);
+    if (L && (p.mode === 'cruise' || p.mode === 'harass') && u.bikes.some(v => dist(v.x, v.y, L.x, L.y) < 520)) {
+      p.mode = 'taunt'; p.modeT = 1.4; p.cop = u.bikes[0]; p.sayT = 0;
+      const e = bikerRiders(p)[0]; if (e) say(e, 'bkCsgt', true);
+    }
+  }
+  // pulled-over bikes: taken away a while later, out of sight
+  for (let i = CSGT.held.length - 1; i >= 0; i--) {
+    const h = CSGT.held[i], v = h.v; h.t += dt;
+    if (h.t > 3 && v.shot) v.shot.say = '';
+    if (!vehicles.includes(v) || (h.t > 9 && (!inView(v.x, v.y, 60) || dist(v.x, v.y, cam.x, cam.y) > 1500)) || h.t > 40) {
+      for (const e of v.riders || []) e.gone = true;
+      const k = vehicles.indexOf(v); if (k >= 0 && v !== P.car) removeVehicle(k);
+      if (h.cop) h.cop.hold = null;
+      CSGT.held.splice(i, 1);
+    }
+  }
+  // done: off out of sight
+  for (let i = CSGT.gone.length - 1; i >= 0; i--) {
+    const v = CSGT.gone[i];
+    if (!vehicles.includes(v) || v === P.car) { CSGT.gone.splice(i, 1); continue; }
+    if (dist(v.x, v.y, cam.x, cam.y) > 800 && (!inView(v.x, v.y, 60) || dist(v.x, v.y, cam.x, cam.y) > 2000)) { removeVehicle(vehicles.indexOf(v)); CSGT.gone.splice(i, 1); }
+  }
+}
+function clearCsgt() {
+  for (const v of [...CSGT.units.flatMap(u => u.bikes), ...CSGT.gone, ...CSGT.held.map(h => h.v)]) { const k = vehicles.indexOf(v); if (k >= 0 && v !== P.car) removeVehicle(k); }
+  for (const u of CSGT.units) if (u.p) u.p.csgt = null;
+  CSGT.units.length = CSGT.held.length = CSGT.gone.length = 0; CSGT.t = rr(40, 80);
+}
+/* ---------- drawing: flashing lights, what they shout ---------- */
+function drawCsgt3(aq, ba, night) {
+  for (const v of vehicles) {
+    if (!v.csgt || !v.siren || v.wreck || !inView(v.x, v.y, 40)) continue;
+    const ph = Math.floor(G.t * 7 + v.flash) % 2, c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1];
+    qPush(aq, v.x, 0.7, v.y, 0, 110, 110, ...atCell(AT.soft), c[0], c[1], c[2], 0.3 + night * 0.45);
+    qPush(ba, v.x - Math.cos(v.a) * 9, 14, v.y - Math.sin(v.a) * 9, 8, ...atCell(AT.soft), 0, 1, c[0], c[1], c[2], 0.9);
+  }
+}
+function drawCsgtTags(c) {
+  for (const v of vehicles) {
+    if (!v.csgt || !(v.sayT > 0) || !v.say || !inView(v.x, v.y, 30)) continue;
+    const q = project(v.x, 26, v.y, _pp); if (!q || q.w > 900) continue;
+    c.globalAlpha = Math.min(1, v.sayT * 2); tagPill(v.say, q.x, q.y - 10, '#9fd0ff', true); c.globalAlpha = 1;
+  }
+}
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -21578,7 +21732,7 @@ function audioUpdate() {
   AU.boost.gain.setTargetAtTime(boostG, t, boostG ? 0.04 : 0.15);
   AU.horn.g.gain.setTargetAtTime(hornG, t, 0.01);
   let sd = 1e9;
-  if (play && G.stars > 0) for (const p of vehicles) if (p.siren) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
+  if (play) for (const p of vehicles) if (p.siren && (G.stars > 0 || p.csgt)) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
   AU.siren.gain.setTargetAtTime(play ? clamp(1 - sd / 1000, 0, 1) * 0.055 : 0, t, 0.2);
   const inCar = play && P.car && P.car.type !== 'moto';
   AU.rain.g.gain.setTargetAtTime((G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);

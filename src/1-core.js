@@ -1091,7 +1091,7 @@ function onVehicleImpact(v, impact, px, py, other) {
     missionImpact(impact);
     if (v.type === 'moto' && impact > 210 && !v.dead) throwOffBike(v, impact);
   }
-  if (other && other.driver === 'player' && v.role === 'police' && v.driver === 'ai' && impact > 90) crime('rampolice');
+  if (other && other.driver === 'player' && (v.role === 'police' || v.csgt) && v.driver === 'ai' && impact > 90) crime('rampolice');
   if (v.driver === 'ai' && other && other.driver === 'player' && v.ai) v.ai.annoyT = 3;
 }
 function damageVehicle(v, dmg, src) {
@@ -1102,7 +1102,7 @@ function damageVehicle(v, dmg, src) {
     if (v.type === 'moto') { v.wreck = true; if (v.driver === 'player') throwOffBike(v, 300); }
     else v.fireT = 3.4;
     if (v.driver === 'ai') ejectDriver(v, true);
-    if (v.role === 'police' && (src && src.driver === 'player' || G.t - v.hitByPlayer < 2)) crime('killpolice');
+    if ((v.role === 'police' || v.csgt) && (src && src.driver === 'player' || G.t - v.hitByPlayer < 2)) crime('killpolice');
   }
 }
 function explode(v) {
