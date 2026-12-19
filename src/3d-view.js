@@ -107,6 +107,7 @@ function updateCamera(dt) {
   const kS = 1 - Math.exp(-dt * 9);
   CAM.side += ((aimCam ? 9 : 0) - CAM.side) * kS;
   CAM.th += ((aimCam ? 17 : th) - CAM.th) * kS; th = CAM.th;
+  const tz = title ? 0 : P.car ? P.car.ez || 0 : P.ez || 0; th += tz;   // tầng đường (1i-elev.js)
   gx += -sy2 * CAM.side; gz += cy2 * CAM.side;
   const tgt = [gx, th, gz];
   let eye = [gx - f[0] * CAM.dist, th - f[1] * CAM.dist, gz - f[2] * CAM.dist];
@@ -133,13 +134,13 @@ function fpCamera(dt) {
     // looking around springs back to straight ahead; the view turns with the car at once
     if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += (0.03 - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
     yaw = CAM.yaw = wrapAng(v.a + CAM.look);
-    eye = [v.x + ca * s[0] - sa * s[2], s[1], v.y + sa * s[0] + ca * s[2]];
+    eye = [v.x + ca * s[0] - sa * s[2], s[1] + (v.ez || 0), v.y + sa * s[0] + ca * s[2]];
   } else {
     CAM.look = 0;
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }
   const pitch = CAM.pitch, cp = Math.cos(pitch);

@@ -1702,6 +1702,7 @@ function impulseStatic(v, px, py, nx, ny) {
   return impact;
 }
 function collideStatic(v) {
+  if (v.ez > ELEV_ON) return;   // on a raised road: its rails hold it (1i-elev.js)
   const c = v.circles, ca = Math.cos(v.a), sa = Math.sin(v.a);
   const qs = querySolids(v.x, v.y, v.d.L / 2 + 4);
   for (let k = 0; k < c.offs.length; k++) {
@@ -1735,7 +1736,7 @@ function collideVehicles() {
       const B = vehicles[b];
       if ((A.sleep && B.sleep) || (A.ghost && B.ghost)) continue;
       const R = (A.d.L + B.d.L) * 0.5 + 2, dx = B.x - A.x, dy = B.y - A.y;
-      if (dx * dx + dy * dy > R * R) continue;
+      if (dx * dx + dy * dy > R * R || !sameLevel(A, B)) continue;
       const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a);
       const rA = A.circles.r, rB = B.circles.r;
       let best = 0, nx = 0, ny = 0, px = 0, py = 0;
@@ -1942,6 +1943,7 @@ function tryCross(p, c) {
   return true;
 }
 function pedCollideStatic(p, r) {
+  if (p.ez > ELEV_ON) return;
   const qs = querySolids(p.x, p.y, r + 2);
   for (let k = 0; k < qs.length; k++) {
     const sp = solidPush(qs[k], p.x, p.y, r); if (sp.pen <= 0) continue;
@@ -2029,7 +2031,7 @@ function pedVehicleCollisions() {
       const v = vehicles[k];
       if (v.sleep) continue;
       const R = v.d.L / 2 + 8, dx = p.x - v.x, dy = p.y - v.y;
-      if (dx * dx + dy * dy > R * R) continue;
+      if (dx * dx + dy * dy > R * R || !sameLevel(p, v)) continue;
       const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + 6;
       for (const o of v.circles.offs) {
         const cx = v.x + ca * o, cy = v.y + sa * o, ddx = p.x - cx, ddy = p.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -2185,11 +2187,11 @@ let PART_MAX = 520;   // 6s-fire.js raises it (lower on touch devices)
 // grow: seconds a pool of blood takes to spread out under a body (0 = a splash that appears at once)
 function stain(x, y, r, kind, a, grow) {
   if (stains.length > 140) stains.shift();
-  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0 });
+  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0, z: elevLow(x, y) });
 }
 function addPart(k, x, y, vx, vy, life, r, extra) {
   if (parts.length > PART_MAX) parts.splice(0, 60);
-  const p = { k, x, y, vx, vy, life, max: life, r };
+  const p = { k, x, y, vx, vy, life, max: life, r, z0: elevLow(x, y) };
   if (extra) Object.assign(p, extra);
   parts.push(p); return p;
 }
@@ -2220,8 +2222,8 @@ function skidUpdate(v) {
   const half = v.type === 'moto' ? 0 : v.d.W / 2 - 3, ox = -sa * half, oy = ca * half;
   const l = [bx + ox, by + oy, bx - ox, by - oy];
   if (v.lastSkid) {
-    skids.push({ x0: v.lastSkid[0], y0: v.lastSkid[1], x1: l[0], y1: l[1], t: G.t });
-    if (half) skids.push({ x0: v.lastSkid[2], y0: v.lastSkid[3], x1: l[2], y1: l[3], t: G.t });
+    skids.push({ x0: v.lastSkid[0], y0: v.lastSkid[1], x1: l[0], y1: l[1], t: G.t, z: v.ez || 0 });
+    if (half) skids.push({ x0: v.lastSkid[2], y0: v.lastSkid[3], x1: l[2], y1: l[3], t: G.t, z: v.ez || 0 });
   }
   v.lastSkid = l;
   if (Math.random() < 0.3) smoke(bx, by, false, false);
@@ -3874,6 +3876,141 @@ if (ISLAND) {
   });
   ISL_READY = true;
 }
+/* ---------- tầng đường ---------- */
+// TẦNG ĐƯỜNG (người dùng yêu cầu: phân tầng đường đi, lên cầu xuống cầu, đường đèo lên núi). The physics stays
+// flat (x, y); every moving thing carries the height of the road under it, e.ez. ELEV holds the raised roads:
+// a path of points [x, y, h] with a half width w. A thing stands on the highest raised road it can step onto
+// (no more than ELEV_STEP above its feet), so a car runs up a ramp from its foot, and one that is under a deck
+// stays on the ground. Above ELEV_ON it is on a raised road: walls on the ground no longer touch it and the
+// rails at the edge of the road hold it in. On the ground the part of a raised road too high to step onto and
+// too low to pass under is a wall (E.under: a deck with room under it from E.clear up, the overpasses).
+const ELEV = [], ELG = new Map(), ELG_S = 160, ELEV_ON = 1.5, ELEV_STEP = 6;
+let ELEV_F = 1;   // frame count (elevUpdate): a thing not seen last frame finds its height afresh
+function elevAdd(pts, w, o) {
+  const E = Object.assign({ id: ELEV.length, w, S: [], pts, under: false, clear: 0 }, o || {});
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const A = pts[i], B = pts[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy || 1;
+    const s = { ax: A[0], ay: A[1], dx, dy, l2, l: Math.sqrt(l2), ha: A[2], hb: B[2] };
+    E.S.push(s);
+    if (A[2] < 0.05 && B[2] < 0.05) continue;
+    const m = w + 40;
+    for (let gy = Math.floor((Math.min(A[1], B[1]) - m) / ELG_S); gy <= Math.floor((Math.max(A[1], B[1]) + m) / ELG_S); gy++)
+      for (let gx = Math.floor((Math.min(A[0], B[0]) - m) / ELG_S); gx <= Math.floor((Math.max(A[0], B[0]) + m) / ELG_S); gx++) {
+        const k = gx * 100003 + gy; let L = ELG.get(k); if (!L) ELG.set(k, L = []); L.push(E, s);
+      }
+  }
+  ELEV.push(E);
+  return E;
+}
+// what is around (x, y) for a thing of radius r whose feet are at ez:
+//   sup/sS: the highest road it can stand on (0: the ground); inside: within the rails of a road at its level,
+//   else lv/lnx/lny: how far past the nearest rail; bl/bnx/bny: a ground thing pushed out from under a ramp
+const _ep = { sup: 0, sS: null, inside: false, lv: 1e9, lnx: 0, lny: 0, bl: 0, bnx: 0, bny: 0, near: false };
+function elevProbe(x, y, ez, r) {
+  const o = _ep; o.sup = 0; o.sS = null; o.inside = false; o.lv = 1e9; o.bl = 0; o.near = false;
+  const L = ELG.get(Math.floor(x / ELG_S) * 100003 + Math.floor(y / ELG_S)); if (!L) return o;
+  for (let k = 0; k < L.length; k += 2) {
+    const E = L[k], s = L[k + 1];
+    const t = clamp(((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2, 0, 1), ex = x - s.ax - s.dx * t, ey = y - s.ay - s.dy * t, d = Math.hypot(ex, ey);
+    if (d > E.w + r + 30) continue;
+    const h = s.ha + (s.hb - s.ha) * t;
+    o.near = true;
+    if (d <= E.w && h <= ez + ELEV_STEP && h > o.sup) { o.sup = h; o.sS = s; }
+    let nx, ny; if (d > 0.01) { nx = ex / d; ny = ey / d; } else { nx = -s.dy / s.l; ny = s.dx / s.l; }
+    if (Math.abs(h - ez) < 8) { const xs = d - (E.w - r); if (xs <= 0) o.inside = true; else if (xs < o.lv) { o.lv = xs; o.lnx = nx; o.lny = ny; } }
+    if (ez <= ELEV_ON && h > ez + ELEV_STEP && (!E.under || h < E.clear)) { const pen = E.w + r + 4 - d; if (pen > o.bl) { o.bl = pen; o.bnx = nx; o.bny = ny; } }
+  }
+  return o;
+}
+// the highest road at a point (a thing that appears there: spawned, out of a car)
+function elevTop(x, y) {
+  const L = ELG.get(Math.floor(x / ELG_S) * 100003 + Math.floor(y / ELG_S)); if (!L) return 0;
+  let best = 0;
+  for (let k = 0; k < L.length; k += 2) {
+    const E = L[k], s = L[k + 1], t = clamp(((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2, 0, 1);
+    if (Math.hypot(x - s.ax - s.dx * t, y - s.ay - s.dy * t) > E.w) continue;
+    best = Math.max(best, s.ha + (s.hb - s.ha) * t);
+  }
+  return best;
+}
+// for drawing things that carry no height: a raised road with nothing under it (a bridge over the sea, a
+// mountain road, a ramp's lower part), else the ground
+function elevLow(x, y) {
+  const L = ELG.get(Math.floor(x / ELG_S) * 100003 + Math.floor(y / ELG_S)); if (!L) return 0;
+  let best = 0;
+  for (let k = 0; k < L.length; k += 2) {
+    const E = L[k], s = L[k + 1], t = clamp(((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2, 0, 1);
+    if (Math.hypot(x - s.ax - s.dx * t, y - s.ay - s.dy * t) > E.w) continue;
+    const h = s.ha + (s.hb - s.ha) * t;
+    if (h > ELEV_ON && (!E.under || h < E.clear)) best = Math.max(best, h);
+  }
+  return best;
+}
+// move one thing by its road: rails, the walls under ramps, standing on the road or falling to it.
+// Returns how hard it hit a rail (speed into it), for the sparks and the dents.
+function elevMove(e, r, dt) {
+  if ((e._ef !== ELEV_F && e._ef !== ELEV_F - 1) || Math.abs(e.x - e._ex) + Math.abs(e.y - e._ey) > 90) { e.ez = elevTop(e.x, e.y); e.ezv = 0; }
+  e._ef = ELEV_F;
+  let ez = e.ez || 0, o = elevProbe(e.x, e.y, ez, r), hit = 0;
+  if (!o.near) { e.ez = 0; e.ezv = 0; e._gx = e._gy = 0; e._ex = e.x; e._ey = e.y; return 0; }
+  const vel = e.vx !== undefined;
+  if (ez > ELEV_ON && !o.inside && o.lv < 1e9) {
+    e.x -= o.lnx * o.lv; e.y -= o.lny * o.lv;
+    if (vel) { const vn = e.vx * o.lnx + e.vy * o.lny; if (vn > 0) { e.vx -= vn * o.lnx * 1.15; e.vy -= vn * o.lny * 1.15; hit = vn; } }
+    o = elevProbe(e.x, e.y, ez, r);
+  }
+  if (o.bl > 0) {
+    e.x += o.bnx * o.bl; e.y += o.bny * o.bl;
+    if (vel) { const vn = e.vx * o.bnx + e.vy * o.bny; if (vn < 0) { e.vx -= vn * o.bnx * 1.15; e.vy -= vn * o.bny * 1.15; hit = Math.max(hit, -vn); } }
+    o = elevProbe(e.x, e.y, ez, r);
+  }
+  const sup = o.sup;
+  if (sup >= ez - 3) { ez = sup; e.ezv = 0; }
+  else { e.ezv = (e.ezv || 0) - 900 * dt; ez = Math.max(sup, ez + e.ezv * dt); if (ez <= sup) e.ezv = 0; }
+  e.ez = ez; e._ex = e.x; e._ey = e.y;
+  const s = o.sS; if (s && ez - sup < 0.5) { const g = (s.hb - s.ha) / s.l2; e._gx = g * s.dx; e._gy = g * s.dy; } else e._gx = e._gy = 0;
+  return hit;
+}
+// a car, every physics step (2-game.js): the slope pulls it back uphill, the body pitches with the road,
+// a scrape along the rail costs a little speed and throws sparks
+function elevVeh(v, dt) {
+  if (v.ghost) return;
+  const hit = elevMove(v, v.d.W / 2 + 1, dt);
+  const gx = v._gx || 0, gy = v._gy || 0;
+  if (gx || gy) { v.vx -= 330 * gx * dt; v.vy -= 330 * gy * dt; }
+  v._ep = Math.atan(gx * Math.cos(v.a) + gy * Math.sin(v.a));
+  if (hit > 40) { v.w *= 0.6; if (hit > 120 && typeof onVehicleImpact === 'function') onVehicleImpact(v, hit * 0.5, v.x, v.y, null); if (typeof sparkAt === 'function') sparkAt(v.x, v.y, v.ez + 4); }
+}
+// everyone on foot, once a frame (2-game.js): people, the player, zombies, police, gangs, friends
+function elevUpdate(dt) {
+  if (!ELEV.length) return;
+  const lists = [peds, zombies, cops, gangers, raiders, mates, soldiers];
+  for (const L of lists) for (const e of L) if (!e.inCar && e.state !== 'dead') elevMove(e, 6, dt);
+  if (P.active) { if (P.car) { P.ez = P.car.ez || 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } else elevMove(P, 7, dt); }
+  ELEV_F++;
+}
+// two things are at the same level (they can touch, hit, shoot each other)
+const sameLevel = (a, b) => Math.abs((a.ez || 0) - (b.ez || 0)) < 9;
+
+/* ---------- cầu vịnh có dốc ---------- */
+// CẦU VỊNH (the bay bridge of the ring road, 1h-island.js): it climbs from the shore to a deck high over the
+// water, rises to a crest in the middle between two cable-stayed towers and runs down again onto the south's
+// shore. The ring road's nodes there carry the height (n.ez) for the mesh (3r-island.js).
+const BAY = { x0: -3700, x1: 120, top: 60, crest: 24, mid: -1700, towers: [-2300, -1100] };
+function bayH(x) { return BAY.top * sstep(BAY.x0, BAY.x0 + 800, x) * sstep(BAY.x1, BAY.x1 - 1020, x) + BAY.crest * sstep(BAY.x0 + 800, BAY.mid, x) * sstep(BAY.x1 - 620, BAY.mid, x); }
+const onBay = (x, y) => Math.abs(y - RING_BR.y) < 90 && x > BAY.x0 - 400 && x < BAY.x1 + 400;
+if (ISLAND && RCHAIN.length) {
+  const pts = [];
+  for (let k = 0; k < RCHAIN.length; k++) {
+    const n = RCHAIN[k]; if (!onBay(n.x, n.y)) continue;
+    n.ez = bayH(n.x);
+    if (!pts.length && k > 0) pts.push([RCHAIN[k - 1].x, RCHAIN[k - 1].y, 0]);
+    pts.push([n.x, n.y, n.ez]);
+    if (k + 1 < RCHAIN.length && !onBay(RCHAIN[k + 1].x, RCHAIN[k + 1].y)) pts.push([RCHAIN[k + 1].x, RCHAIN[k + 1].y, 0]);
+  }
+  if (pts.length > 1) BAY.E = elevAdd(pts, RW + 7, { kind: 'bay' });
+  for (const L of lamps) if (onBay(L.x, L.y)) L.z = bayH(L.x);
+}
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -4861,7 +4998,7 @@ function footCollide() {
   pedCollideStatic(P, 7);
   for (let k = 0; k < vehicles.length; k++) {
     const v = vehicles[k], R = v.d.L / 2 + 9, dx = P.x - v.x, dy = P.y - v.y;
-    if (dx * dx + dy * dy > R * R) continue;
+    if (dx * dx + dy * dy > R * R || !sameLevel(P, v)) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + 7;
     for (const o of v.circles.offs) {
       const cx = v.x + ca * o, cy = v.y + sa * o, ddx = P.x - cx, ddy = P.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -5800,13 +5937,14 @@ function update(dt, rdt) {
   for (let s = 0; s < n; s++) {
     for (let k = 0; k < vehicles.length; k++) vehStep(vehicles[k], h);
     collideVehicles();
-    for (let k = 0; k < vehicles.length; k++) if (!vehicles[k].sleep && !vehicles[k].ghost) collideStatic(vehicles[k]);
+    for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (!v.sleep && !v.ghost) { elevVeh(v, h); collideStatic(v); } }
   }
   if (playing && P.car) { P.x = P.car.x; P.y = P.car.y; P.vx = P.car.vx; P.vy = P.car.vy; P.a = P.car.a; }
   for (let k = 0; k < peds.length; k++) { pedUpdate(peds[k], dt); pedMind(peds[k], dt); }
   pedPanicCheck(dt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);
+  elevUpdate(dt);   // tầng đường (1i-elev.js)
   doorsUpdate(dt);
   vehiclesAfter(dt);
   if (playing) {
@@ -7587,8 +7725,8 @@ function buildLamps() {
     let a;
     if (Lp.a !== undefined) a = Lp.a;
     else if (Math.abs(Math.abs(dx) - Math.abs(dz)) < 4) a = Math.atan2(dz, dx); else if (Math.abs(dx) < Math.abs(dz)) a = Math.atan2(0, dx || 1); else a = Math.atan2(dz || 1, 0);
-    const hh = 62, al = 13, ex = Lp.x + Math.cos(a) * al, ez = Lp.y + Math.sin(a) * al;
-    S.rbox(Lp.x, Lp.y, a, 2.4, 2.4, 0, hh, pole);
+    const z0 = Lp.z || 0, hh = 62 + z0, al = 13, ex = Lp.x + Math.cos(a) * al, ez = Lp.y + Math.sin(a) * al;   // Lp.z: on a raised road (1i-elev.js)
+    S.rbox(Lp.x, Lp.y, a, 2.4, 2.4, z0, hh, pole);
     plank(S, Lp.x, hh - 1, Lp.y, a, 0.12, al + 2, 1.6, 1.6, pole);
     S.rbox(ex, ez, a, 8, 4, hh - 1, hh + 1.8, head);
     ch.g.glow.rbox(ex, ez, a, 6, 2.8, hh - 1.6, hh - 0.9, bulb);
@@ -9067,12 +9205,14 @@ function buildRing() {
     off.push([nx * k, ny * k]);
   }
   const at = (i, w) => [P[i].x + off[i][0] * w, P[i].y + off[i][1] * w];
-  const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0); g.quad([a0[0], y, a0[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [a1[0], y, a1[1]], [0, 1, 0], col); };
+  const H = i => P[i].ez || 0;   // the bay bridge's height at each node (1i-elev.js)
+  const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0), ya = y + H(i), yb = y + H(i + 1); g.quad([a0[0], ya, a0[1]], [b0[0], yb, b0[1]], [b1[0], yb, b1[1]], [a1[0], ya, a1[1]], [0, 1, 0], col); };
   const rail = (g, i, s) => {
     const a = at(i, s * (RW + 8)), b = at(i + 1, s * (RW + 8)), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l * s, 0, dx / l * s];
-    g.quad([a[0], 3, a[1]], [b[0], 3, b[1]], [b[0], 6.5, b[1]], [a[0], 6.5, a[1]], n, steel);
-    g.quad([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], [b[0], 3, b[1]], [a[0], 3, a[1]], [-n[0], 0, -n[2]], steel);
-    g.box(a[0] - 0.7, 0, a[1] - 0.7, a[0] + 0.7, 6, a[1] + 0.7, steel);
+    const ha = H(i), hb = H(i + 1);
+    g.quad([a[0], ha + 3, a[1]], [b[0], hb + 3, b[1]], [b[0], hb + 6.5, b[1]], [a[0], ha + 6.5, a[1]], n, steel);
+    g.quad([a[0], ha + 6.5, a[1]], [b[0], hb + 6.5, b[1]], [b[0], hb + 3, b[1]], [a[0], ha + 3, a[1]], [-n[0], 0, -n[2]], steel);
+    g.box(a[0] - 0.7, ha, a[1] - 0.7, a[0] + 0.7, ha + 6, a[1] + 0.7, steel);
   };
   for (let i = 0; i + 1 < P.length; i++) {
     const A = P[i], B = P[i + 1], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, g = chunkAt(mx, my).g, br = onRingBridge(mx, my);
@@ -9082,11 +9222,19 @@ function buildRing() {
     const steep = wildAt(mx + off[i][0] * (RW + 60), my + off[i][1] * (RW + 60)) > 25 || wildAt(mx - off[i][0] * (RW + 60), my - off[i][1] * (RW + 60)) > 25;
     if ((br || steep) && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) rail(g.solid, i, s);
     if (br) {   // the deck's edge and a pillar pair under every other node
-      for (const s of [-1, 1]) { const a = at(i, s * (RW + 10)), b = at(i + 1, s * (RW + 10)); g.solid.quad([a[0], -3, a[1]], [b[0], -3, b[1]], [b[0], 0.2, b[1]], [a[0], 0.2, a[1]], [off[i][0] * s, 0, off[i][1] * s], conc); }
+      const ha = H(i), hb = H(i + 1);
+      for (const s of [-1, 1]) { const a = at(i, s * (RW + 10)), b = at(i + 1, s * (RW + 10)); g.solid.quad([a[0], ha - 3, a[1]], [b[0], hb - 3, b[1]], [b[0], hb + 0.2, b[1]], [a[0], ha + 0.2, a[1]], [off[i][0] * s, 0, off[i][1] * s], conc); }
       band(g.solid, i, -(RW + 10), RW + 10, -3, conc);
-      if (i % 2 === 0) for (const s of [-0.6, 0.6]) { const [x, z] = at(i, s * RW); g.solid.cyl(x, z, -24, -3, 6, 8, conc); }
+      // a pier under every other node: two columns on a cap beam, down into the sea (or the ground)
+      if (i % 2 === 0 && ha > 6) {
+        const base = islandD(A.x, A.y) > -20 ? -24 : 0;
+        for (const s of [-0.6, 0.6]) { const [x, z] = at(i, s * RW); g.solid.cyl(x, z, base, ha - 6, ha > 30 ? 7.5 : 6, 10, conc); }
+        const [x0, z0] = at(i, -0.8 * RW), [x1, z1] = at(i, 0.8 * RW);
+        g.solid.box(Math.min(x0, x1) - 5, ha - 8, Math.min(z0, z1), Math.max(x0, x1) + 5, ha - 3, Math.max(z0, z1), conc);
+      }
     }
   }
+  bayTowers(steel, conc);
   for (const e of REDGES) {
     if (e.main) continue;
     const A = nodes[e.a], B = nodes[e.b], Lh = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / Lh, uy = (B.y - A.y) / Lh, n = Math.ceil(Lh / 300), vx = -uy, vy = ux;
@@ -9094,6 +9242,29 @@ function buildRing() {
       const s = Lh * k / n, t = Lh * (k + 1) / n, ax = A.x + ux * s, ay = A.y + uy * s, bx = A.x + ux * t, by = A.y + uy * t, g = chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground;
       g.quad([ax - vx * RW, 0.19, ay - vy * RW], [bx - vx * RW, 0.19, by - vy * RW], [bx + vx * RW, 0.19, by + vy * RW], [ax + vx * RW, 0.19, ay + vy * RW], [0, 1, 0], asph);
       for (let d = Math.max(s, RW + 10); d + 18 <= Math.min(t, Lh - RW - 10); d += 34) { const px = A.x + ux * d, py = A.y + uy * d; g.quad([px - vx * 1.1, 0.24, py - vy * 1.1], [px + ux * 18 - vx * 1.1, 0.24, py + uy * 18 - vy * 1.1], [px + ux * 18 + vx * 1.1, 0.24, py + uy * 18 + vy * 1.1], [px + vx * 1.1, 0.24, py + vy * 1.1], [0, 1, 0], line); }
+    }
+  }
+}
+
+// CẦU VỊNH (1i-elev.js): two H towers over the crest, a fan of stays from each to the deck's edges, red lights
+// on top (glow); the deck itself is the ring road's strip above
+function bayTowers(steel, conc) {
+  if (!BAY.E) return;
+  const y = RING_BR.y, w = RW + 16, white = rgb01('#e9e6df'), red = rgb01('#ff3a2a');
+  for (const tx of BAY.towers) {
+    const h = bayH(tx), top = h + 150, ch = chunkAt(tx, y), S = ch.g.solid;
+    for (const s of [-1, 1]) {
+      S.box(tx - 5, -24, y + s * w - 5, tx + 5, top, y + s * w + 5, white);
+      ch.g.glow.box(tx - 1.2, top, y + s * w - 1.2, tx + 1.2, top + 3, y + s * w + 1.2, red);
+    }
+    S.box(tx - 4, top - 18, y - w, tx + 4, top - 10, y + w, white);
+    S.box(tx - 4, h - 12, y - w, tx + 4, h - 3, y + w, conc);
+    hgMark(tx - 6, y - w - 6, tx + 6, y + w + 6, top);
+    // stays: from high on each leg down to the deck edge, fanning out both ways
+    for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
+      const dx = dir * k * 62, x1 = tx + dx, h1 = bayH(x1) + 4, z = y + s * (RW + 9), ht = top - 22 - k * 9;
+      const len = Math.hypot(dx, ht - h1), yaw = Math.atan2(0, -dx), pitch = Math.atan2(ht - h1, Math.abs(dx));
+      plank(chunkAt(x1, y).g.solid, x1, h1, z, yaw, pitch, len, 0.7, 0.7, steel);
     }
   }
 }
@@ -10027,6 +10198,7 @@ function fallOf(e, down) {
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
+  { const ez = o.ez !== undefined ? o.ez : elevLow(x, z); if (ez) o = Object.assign({}, o, { y: (o.y || 0) + ez, ez: 0, _ez: ez }); }   // tầng đường (1i-elev.js)
   if (RIG_ON && PM.seg && pose !== 'zombie' && pose !== 'zdead') return personRig(look, x, z, a, pose, phase, moving, o);   // 3l-body.js
   if (RIG_ON && PM.seg && CHIBI.on) { o.zb = true; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // box zombies
   if (RIG_ON && PM.seg && SF_ON && SFZ.length) { o.sfz = SFZ[((o.zv || 0) + hashStr(look.shirt || '')) % SFZ.length]; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // Sketchfab zombies
@@ -10038,7 +10210,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   let y = (o.y || 0) + (F && F.lift && pose !== 'ride' && pose !== 'pass' ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
   // o.fall 0..1: the body topples over its feet (accelerating like a real fall) before it lies flat
   const fall = lie && o.fall !== undefined ? o.fall * o.fall : 1;
-  if (lie) { y = (o.y || 0) * (1 - fall) + (2.2 * s + (o.sink || 0)) * fall; pitch = -Math.PI / 2 * fall; }
+  if (lie) { y = (o.y || 0) * (1 - fall) + (2.2 * s + (o.sink || 0) + (o._ez || 0)) * fall; pitch = -Math.PI / 2 * fall; }
   else if (pose === 'ride' || pose === 'pass') { pitch = -0.1; }
   else if (pose === 'zombie') pitch = o.zk === 'runner' ? -0.4 : o.zk === 'tank' ? -0.14 : -0.24;
   const act = lie ? null : o.act, emo = o.emo || 'calm';
@@ -10302,7 +10474,7 @@ function updateSignalLamps() {
 const _Wb = new Float32Array(12), _Wl = new Float32Array(12), _Wo = new Float32Array(12);
 function carWheels(v, M, lift, roll) {
   const free = v.flip || v.upside || v.wreck || (v.type === 'moto' && v.wh > 0.01);
-  m34(_Wb, v.x, free ? lift : 0, v.y, v.a, free ? v._pitch : 0, free ? roll : 0, 1);
+  m34(_Wb, v.x, free ? lift : v.ez || 0, v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : 0, 1);
   const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
   // painted wheels (garage): the hub's grey (0.55) is tinted toward the chosen colour
   const rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
@@ -10367,7 +10539,7 @@ function drawVanRiders3(v, lift, roll) {
     if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
     if (n >= SEATS.length || r.o.fp) continue;
     const [sx, sz] = SEATS[n];
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ y: lift + sy, roll, scale: sc }, r.o));
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy, roll, scale: sc }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */
@@ -10392,13 +10564,14 @@ function drawWorldDynamic() {
     const M = VM[v.model] || VM[v.type]; if (!M) continue;
     const vf = v.vf || 0, moto = v.type === 'moto', s = v.sus;
     // body on its springs (suspStep in 1-core.js); the wheels stay on the road
-    v._pitch = s ? (moto ? s.p * 0.4 : s.p) : 0;
-    let roll = s ? s.r : 0, lift = s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0;
+    const ez = v.ez || 0;   // the raised road under it (1i-elev.js)
+    v._pitch = (s ? (moto ? s.p * 0.4 : s.p) : 0) + (v._ep || 0);
+    let roll = s ? s.r : 0, lift = (s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0) + ez;
     // a wheelie (6n-bikers.js): nose up about the back wheel, which stays on the road
     const whA = moto && v.wh > 0.01 ? v.wh * 0.42 : 0;
     if (whA) { v._pitch += whA; lift += Math.sin(whA) * L * 0.42; }
     if (v.wreck || v.fallen) roll = moto ? 1.3 : 0.05;   // v.fallen: a bike dropped by its shot rider (6za-carshot.js)
-    if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v); }
+    if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v) + ez; }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
     instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
@@ -10414,25 +10587,25 @@ function drawWorldDynamic() {
     if (v.type === 'police' && !v.wreck) {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
-      if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
+      if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, ez + 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
     // turn signals of the NPC drivers (2-game.js sets v.blink): amber, front and back corners on that side
     if (v.blink && on && v.driver === 'ai' && !v.wreck && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) {
       const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * v.blink, ry = c0 * hw * v.blink;
-      for (const f of moto ? [0.5] : [0.5, -0.5]) qPush(aq, v.x + c0 * (L * f - 2 * Math.sign(f)) + rx, moto ? 7 : 5.5, v.y + s0 * (L * f - 2 * Math.sign(f)) + ry, 0, 9, 9, ...atCell(AT.soft), 1, 0.55, 0.05, 0.95);
+      for (const f of moto ? [0.5] : [0.5, -0.5]) qPush(aq, v.x + c0 * (L * f - 2 * Math.sign(f)) + rx, ez + (moto ? 7 : 5.5), v.y + s0 * (L * f - 2 * Math.sign(f)) + ry, 0, 9, 9, ...atCell(AT.soft), 1, 0.55, 0.05, 0.95);
     }
     if (M.wheel) carWheels(v, M, lift, roll);
     if (M.glass) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     if (v.dr && M.doors) drawDoors3(v, M, lift, roll, v.wreck ? [0.17, 0.15, 0.14] : col);
     if (M.glass && !v.wreck) drawVanRiders3(v, lift, roll);
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
-    qPush(dq, v.x, 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {
       const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
-      qPush(aq, cx, 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, (v._spotF === R3.frame ? 0.3 : 0.55) * night);
+      qPush(aq, cx, ez + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, (v._spotF === R3.frame ? 0.3 : 0.55) * night);
       lampFx3(v, L, moto, night, aq, braking && lrk > 0);   // 6t-lamps.js
     }
-    if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
+    if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, ez + 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
     // riders
     if (moto && !v.wreck) {
       const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
@@ -10440,11 +10613,11 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { y: MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, y: ez + MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
-        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { y: MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, y: ez + MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
   }
@@ -10453,8 +10626,8 @@ function drawWorldDynamic() {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
-    qPush(dq, p.x, 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
+    qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }
   if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30) && !(c.id === 'truy' && STORY.actors.length)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
   drawCombatBodies3();
@@ -10463,9 +10636,9 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
-    qPush(dq, P.x, 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
   for (const s of STARS) for (let k = 0; k < 3; k++) { const an = G.t * 5 + k * 2.1; qPush(bn, s[0] + Math.cos(an) * 5, 7 + Math.sin(an * 1.3), s[1] + Math.sin(an) * 5, 2.6, ...atCell(AT.star), 0, 1, 1, 0.88, 0.3, 1); }
   // skid marks
@@ -10474,7 +10647,7 @@ function drawWorldDynamic() {
     const age = G.t - s.t; if (age > 34) continue;
     const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2; if (!inView(mx, my, 20)) continue;
     const a = alphas[age < 8 ? 0 : age < 16 ? 1 : age < 24 ? 2 : 3];
-    qPush(dq, mx, 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
+    qPush(dq, mx, (s.z || 0) + 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
   }
   while (skids.length && G.t - skids[0].t > 34) skids.shift();
   // bumpers that fell off lie in the road for a minute
@@ -10487,9 +10660,9 @@ function drawWorldDynamic() {
   for (const st of stains) {
     if (!inView(st.x, st.y, st.r)) continue;
     const age = G.t - st.t, sc = st.kind === 'scorch', life = sc ? 90 : 40, a = Math.min(1, age * 6) * clamp((life - age) / 8, 0, 1), r = st.r * (sc ? 1 : st.grow ? Math.min(1, 0.12 + 0.88 * Math.sqrt(age / st.grow)) : Math.min(1, 0.35 + age * 2.5));
-    if (sc) qPush(dq, st.x, 0.35, st.y, st.a, r * 2, r * 2, ...atCell(AT.scorch), 0.04, 0.035, 0.03, a * 0.85);
-    else if (st.grow) { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.42, st.y, st.a, r * 2.1, r * 1.8, ...atCell(AT.splat), zb ? 0.08 : 0.13, zb ? 0.035 : 0.004, 0.008, a * 0.92); qPush(dq, st.x, 0.43, st.y, st.a + 1.3, r * 1.3, r * 1.1, ...atCell(AT.soft), zb ? 0.07 : 0.1, 0.004, 0.006, a * 0.6); }
-    else { const zb = st.kind === 'zblood'; qPush(dq, st.x, 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
+    if (sc) qPush(dq, st.x, (st.z || 0) + 0.35, st.y, st.a, r * 2, r * 2, ...atCell(AT.scorch), 0.04, 0.035, 0.03, a * 0.85);
+    else if (st.grow) { const zb = st.kind === 'zblood'; qPush(dq, st.x, (st.z || 0) + 0.42, st.y, st.a, r * 2.1, r * 1.8, ...atCell(AT.splat), zb ? 0.08 : 0.13, zb ? 0.035 : 0.004, 0.008, a * 0.92); qPush(dq, st.x, (st.z || 0) + 0.43, st.y, st.a + 1.3, r * 1.3, r * 1.1, ...atCell(AT.soft), zb ? 0.07 : 0.1, 0.004, 0.006, a * 0.6); }
+    else { const zb = st.kind === 'zblood'; qPush(dq, st.x, (st.z || 0) + 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
   }
   drawGhost3();
   drawParticles3();
@@ -10509,18 +10682,18 @@ function drawParticles3() {
     else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
     else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
     switch (p.k) {
-      case 'smoke': { const g = p.g / 255 * (1 - R3.night * 0.55); qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, g, g, g * 1.02, a * 0.5); break; }
-      case 'fire': { const c = a > 0.6 ? [1, 0.88, 0.55] : a > 0.3 ? [1, 0.6, 0.24] : [0.8, 0.25, 0.12]; qPush(ba, p.x, p.h + 2, p.y, p.r * 2.2 * (0.6 + a * 0.6), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a); break; }
-      case 'flame': { const c = a > 0.55 ? [0.75, 0.88, 1] : [0.3, 0.45, 1]; qPush(ba, p.x, p.h, p.y, p.r * 2 * (0.45 + a * 0.75), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
-      case 'spark': { const s = (p.sz || 2.4) * (p.sz ? 0.5 + a * 0.6 : 1), w = a > 0.55; qPush(ba, p.x, p.h, p.y, s, ...atCell(AT.spark), 0, 1, 1, w ? 0.95 : 0.7, w ? 0.7 : 0.3, Math.min(1, a * 1.4)); break; }
-      case 'ring': qPush(aq, p.x, 1, p.y, 0, (12 + (1 - a) * 140) * 2, (12 + (1 - a) * 140) * 2, ...atCell(AT.thin), 1, 0.85, 0.62, a); break;
-      case 'debris': qPush(bn, p.x, p.h, p.y, 4, ...atCell(AT.debris), p.rot || 0, 1, 0.16, 0.15, 0.14, Math.min(1, a * 2)); break;
-      case 'mist': { const c = rgb01(p.c), g = 1 - R3.night * 0.45; qPush(bn, p.x, p.h, p.y, p.r * (1 + (1 - a) * 2.4), ...atCell(AT.smoke), p.x * 0.03, 1, c[0] * g, c[1] * g, c[2] * g, a * 0.75); break; }
-      case 'hit': qPush(ba, p.x, p.h, p.y, p.r * (0.6 + a * 0.6), ...atCell(AT.flash), p.x, 1, 1, 0.55, 0.4, a); break;
-      case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
-      case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
-      case 'glow': qPush(aq, p.x, 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
-      case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
+      case 'smoke': { const g = p.g / 255 * (1 - R3.night * 0.55); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, g, g, g * 1.02, a * 0.5); break; }
+      case 'fire': { const c = a > 0.6 ? [1, 0.88, 0.55] : a > 0.3 ? [1, 0.6, 0.24] : [0.8, 0.25, 0.12]; qPush(ba, p.x, p.z0 + p.h + 2, p.y, p.r * 2.2 * (0.6 + a * 0.6), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a); break; }
+      case 'flame': { const c = a > 0.55 ? [0.75, 0.88, 1] : [0.3, 0.45, 1]; qPush(ba, p.x, p.z0 + p.h, p.y, p.r * 2 * (0.45 + a * 0.75), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
+      case 'spark': { const s = (p.sz || 2.4) * (p.sz ? 0.5 + a * 0.6 : 1), w = a > 0.55; qPush(ba, p.x, p.z0 + p.h, p.y, s, ...atCell(AT.spark), 0, 1, 1, w ? 0.95 : 0.7, w ? 0.7 : 0.3, Math.min(1, a * 1.4)); break; }
+      case 'ring': qPush(aq, p.x, p.z0 + 1, p.y, 0, (12 + (1 - a) * 140) * 2, (12 + (1 - a) * 140) * 2, ...atCell(AT.thin), 1, 0.85, 0.62, a); break;
+      case 'debris': qPush(bn, p.x, p.z0 + p.h, p.y, 4, ...atCell(AT.debris), p.rot || 0, 1, 0.16, 0.15, 0.14, Math.min(1, a * 2)); break;
+      case 'mist': { const c = rgb01(p.c), g = 1 - R3.night * 0.45; qPush(bn, p.x, p.z0 + p.h, p.y, p.r * (1 + (1 - a) * 2.4), ...atCell(AT.smoke), p.x * 0.03, 1, c[0] * g, c[1] * g, c[2] * g, a * 0.75); break; }
+      case 'hit': qPush(ba, p.x, p.z0 + p.h, p.y, p.r * (0.6 + a * 0.6), ...atCell(AT.flash), p.x, 1, 1, 0.55, 0.4, a); break;
+      case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
+      case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.z0 + p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
+      case 'glow': qPush(aq, p.x, p.z0 + 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
+      case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
       default: drawFxPart(p, a, dt, bn, ba, aq);   // fireball, smoke column, embers, flash, fire glow (6s-fire.js)
     }
   }
@@ -11824,6 +11997,7 @@ function updateCamera(dt) {
   const kS = 1 - Math.exp(-dt * 9);
   CAM.side += ((aimCam ? 9 : 0) - CAM.side) * kS;
   CAM.th += ((aimCam ? 17 : th) - CAM.th) * kS; th = CAM.th;
+  const tz = title ? 0 : P.car ? P.car.ez || 0 : P.ez || 0; th += tz;   // tầng đường (1i-elev.js)
   gx += -sy2 * CAM.side; gz += cy2 * CAM.side;
   const tgt = [gx, th, gz];
   let eye = [gx - f[0] * CAM.dist, th - f[1] * CAM.dist, gz - f[2] * CAM.dist];
@@ -11850,13 +12024,13 @@ function fpCamera(dt) {
     // looking around springs back to straight ahead; the view turns with the car at once
     if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += (0.03 - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
     yaw = CAM.yaw = wrapAng(v.a + CAM.look);
-    eye = [v.x + ca * s[0] - sa * s[2], s[1], v.y + sa * s[0] + ca * s[2]];
+    eye = [v.x + ca * s[0] - sa * s[2], s[1] + (v.ez || 0), v.y + sa * s[0] + ca * s[2]];
   } else {
     CAM.look = 0;
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }
   const pitch = CAM.pitch, cp = Math.cos(pitch);
@@ -13295,7 +13469,7 @@ function aimTrace(range) {
   if (hm < 1e-4) { A.x = e[0]; A.y = e[2]; A.h = 0; A.hx = Math.cos(CAM.yaw); A.hy = Math.sin(CAM.yaw); return A; }
   const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
   A.hx = hx; A.hy = hy;
-  const gS = k < -1e-4 ? e[1] / -k : 1e9;
+  const pz = P.car ? P.car.ez || 0 : P.ez || 0, gS = k < -1e-4 ? (e[1] - pz) / -k : 1e9;   // the ground the player stands on (a bridge deck)
   let maxS = Math.min(range, gS), wall = false;
   const s0 = Math.max(2, (P.x - e[0]) * hx + (P.y - e[2]) * hy - 12);
   for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < heightAt(x, z) - 0.5) { maxS = q; wall = true; break; } }
@@ -13305,11 +13479,12 @@ function aimTrace(range) {
     const h = rayHit(e[0] + hx * q, e[2] + hy * q, hx, hy, pS - q, 'player');
     if (!h) break;
     const t = q + h.t, y = e[1] + k * t;
-    if (y >= -3 && y <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
+    const yr = y - (h.ent.ez || 0);
+    if (yr >= -3 && yr <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
     if (t > maxS) break;
     q = t + 15;   // the ray passes over this one: look further on
   }
-  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS, 0, 40);
+  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS - pz, 0, 40);
   return A;
 }
 function computeAim(c) {
@@ -13672,7 +13847,7 @@ function steer(e, gx, gy, spd, dt) {
 function bodyHitByCars(e, r, onHit) {
   for (const v of vehicles) {
     const R = v.d.L / 2 + r + 2, dx = e.x - v.x, dy = e.y - v.y;
-    if (dx * dx + dy * dy > R * R) continue;
+    if (dx * dx + dy * dy > R * R || !sameLevel(e, v)) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + r;
     for (const o of v.circles.offs) {
       const cx = v.x + ca * o, cy = v.y + sa * o, ddx = e.x - cx, ddy = e.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -13984,17 +14159,17 @@ function drawCombatBodies3() {
     if (!inView(z.x, z.y, 30)) continue;
     const s = zScale(z);
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
-    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
-    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
-    qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { ez: z.ez || 0, fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { ez: z.ez || 0, scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
+    qPush(QB.decN, z.x, (z.ez || 0) + 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
   drawBlast3();
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
-    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
-    qPush(QB.decN, o.x, 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { ez: o.ez || 0, fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    qPush(QB.decN, o.x, (o.ez || 0) + 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
     if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
   }
 }
@@ -14829,9 +15004,10 @@ function drawAllies3() {
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     o.vary = true; o.see = !o.gun && !e.tgt;
+    o.ez = e.ez || 0;
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
-    if (!e.z) qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
-    if (mate) qPush(aq, e.x, 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);
+    if (!e.z) qPush(dq, e.x, (e.ez || 0) + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    if (mate) qPush(aq, e.x, (e.ez || 0) + 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);
   };
   for (const m of mates) one(m, true);
   for (const s of soldiers) one(s, false);
@@ -15385,8 +15561,9 @@ function drawGangs3() {
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     o.vary = !e.boss; o.see = !o.gun && !e.tgt;
     if (e.hopY) o.y = e.hopY;
+    o.ez = e.ez || 0;
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
-    qPush(dq, e.x, 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
 }
 function drawGangTags(c) {
@@ -20309,28 +20486,28 @@ function fxFlush() { while (_fxSpawn.length) { const s = _fxSpawn.pop(); addPart
 // drawing the new kinds (drawParticles3 in 3c-dyn.js hands them here)
 function drawFxPart(p, a, dt, bn, ba, aq) {
   switch (p.k) {
-    case 'flash': qPush(ba, p.x, 14, p.y, p.r * (0.7 + a * 0.9) * 2, ...atCell(AT.flash), p.x, 1, 1, 0.92, 0.72, a); qPush(aq, p.x, 0.9, p.y, 0, p.r * 4, p.r * 4, ...atCell(AT.soft), 1, 0.8, 0.5, a * 0.8); return true;
+    case 'flash': qPush(ba, p.x, (p.z0 || 0) + 14, p.y, p.r * (0.7 + a * 0.9) * 2, ...atCell(AT.flash), p.x, 1, 1, 0.92, 0.72, a); qPush(aq, p.x, (p.z0 || 0) + 0.9, p.y, 0, p.r * 4, p.r * 4, ...atCell(AT.soft), 1, 0.8, 0.5, a * 0.8); return true;
     case 'fball': {
       p.vh *= 1 - Math.min(1, dt * 1.4);
       const age = 1 - a, u = clamp(age / 0.55, 0, 1), w = clamp((age - 0.55) / 0.45, 0, 1);
       const r = 1, g = 0.95 - 0.37 * u - 0.38 * w, b = 0.78 - 0.58 * u - 0.12 * w, al = Math.min(1, a / 0.3) * (1 - 0.35 * w);
-      qPush(ba, p.x, p.h, p.y, p.r * 2.3, ...atCell(AT.fire), p.x * 0.05, 1, r * (1 - 0.4 * w), g, Math.max(0.04, b), al);
+      qPush(ba, p.x, (p.z0 || 0) + p.h, p.y, p.r * 2.3, ...atCell(AT.fire), p.x * 0.05, 1, r * (1 - 0.4 * w), g, Math.max(0.04, b), al);
       return true;
     }
     case 'plume': {
       p.vh *= 1 - Math.min(1, dt * 0.25);
       const al = Math.min(1, (1 - a) * 7) * Math.pow(a, 0.8) * 0.62, g = p.g / 255 * (1 - R3.night * 0.55);
       const warm = p.lit ? clamp(1 - p.h / 45, 0, 1) * (0.25 + R3.night * 0.5) : 0;
-      qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01 + (1 - a) * (p.spin || 0), 1, g + warm * 0.75, g + warm * 0.32, g * 1.02 + warm * 0.08, al);
+      qPush(bn, p.x, (p.z0 || 0) + p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01 + (1 - a) * (p.spin || 0), 1, g + warm * 0.75, g + warm * 0.32, g * 1.02 + warm * 0.08, al);
       return true;
     }
     case 'ember': {
       p.vh *= 1 - Math.min(1, dt * 0.9); p.x += Math.sin(G.t * 3 + p.ph) * dt * 9;
       const fl = 0.6 + 0.4 * Math.sin(G.t * 21 + p.ph);
-      qPush(ba, p.x, p.h, p.y, p.r * (0.6 + a * 0.5), ...atCell(AT.spark), 0, 1, 1, 0.5 + 0.35 * a, 0.12, Math.min(1, a * 2) * fl);
+      qPush(ba, p.x, (p.z0 || 0) + p.h, p.y, p.r * (0.6 + a * 0.5), ...atCell(AT.spark), 0, 1, 1, 0.5 + 0.35 * a, 0.12, Math.min(1, a * 2) * fl);
       return true;
     }
-    case 'fglow': { const fl = fireFlicker(p.x); qPush(aq, p.x, 0.8, p.y, 0, p.r, p.r, ...atCell(AT.soft), 1, 0.5, 0.18, (0.22 + R3.night * 0.5) * p.fl * fl * Math.min(1, a * 3)); return true; }
+    case 'fglow': { const fl = fireFlicker(p.x); qPush(aq, p.x, (p.z0 || 0) + 0.8, p.y, 0, p.r, p.r, ...atCell(AT.soft), 1, 0.5, 0.18, (0.22 + R3.night * 0.5) * p.fl * fl * Math.min(1, a * 3)); return true; }
   }
   return false;
 }

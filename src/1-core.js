@@ -1001,6 +1001,7 @@ function impulseStatic(v, px, py, nx, ny) {
   return impact;
 }
 function collideStatic(v) {
+  if (v.ez > ELEV_ON) return;   // on a raised road: its rails hold it (1i-elev.js)
   const c = v.circles, ca = Math.cos(v.a), sa = Math.sin(v.a);
   const qs = querySolids(v.x, v.y, v.d.L / 2 + 4);
   for (let k = 0; k < c.offs.length; k++) {
@@ -1034,7 +1035,7 @@ function collideVehicles() {
       const B = vehicles[b];
       if ((A.sleep && B.sleep) || (A.ghost && B.ghost)) continue;
       const R = (A.d.L + B.d.L) * 0.5 + 2, dx = B.x - A.x, dy = B.y - A.y;
-      if (dx * dx + dy * dy > R * R) continue;
+      if (dx * dx + dy * dy > R * R || !sameLevel(A, B)) continue;
       const ca = Math.cos(A.a), sa = Math.sin(A.a), cb = Math.cos(B.a), sb = Math.sin(B.a);
       const rA = A.circles.r, rB = B.circles.r;
       let best = 0, nx = 0, ny = 0, px = 0, py = 0;
@@ -1241,6 +1242,7 @@ function tryCross(p, c) {
   return true;
 }
 function pedCollideStatic(p, r) {
+  if (p.ez > ELEV_ON) return;
   const qs = querySolids(p.x, p.y, r + 2);
   for (let k = 0; k < qs.length; k++) {
     const sp = solidPush(qs[k], p.x, p.y, r); if (sp.pen <= 0) continue;
@@ -1328,7 +1330,7 @@ function pedVehicleCollisions() {
       const v = vehicles[k];
       if (v.sleep) continue;
       const R = v.d.L / 2 + 8, dx = p.x - v.x, dy = p.y - v.y;
-      if (dx * dx + dy * dy > R * R) continue;
+      if (dx * dx + dy * dy > R * R || !sameLevel(p, v)) continue;
       const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + 6;
       for (const o of v.circles.offs) {
         const cx = v.x + ca * o, cy = v.y + sa * o, ddx = p.x - cx, ddy = p.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -1484,11 +1486,11 @@ let PART_MAX = 520;   // 6s-fire.js raises it (lower on touch devices)
 // grow: seconds a pool of blood takes to spread out under a body (0 = a splash that appears at once)
 function stain(x, y, r, kind, a, grow) {
   if (stains.length > 140) stains.shift();
-  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0 });
+  stains.push({ x, y, r, kind, a: a === undefined ? Math.random() * TAU : a, t: G.t, grow: grow || 0, z: elevLow(x, y) });
 }
 function addPart(k, x, y, vx, vy, life, r, extra) {
   if (parts.length > PART_MAX) parts.splice(0, 60);
-  const p = { k, x, y, vx, vy, life, max: life, r };
+  const p = { k, x, y, vx, vy, life, max: life, r, z0: elevLow(x, y) };
   if (extra) Object.assign(p, extra);
   parts.push(p); return p;
 }
@@ -1519,8 +1521,8 @@ function skidUpdate(v) {
   const half = v.type === 'moto' ? 0 : v.d.W / 2 - 3, ox = -sa * half, oy = ca * half;
   const l = [bx + ox, by + oy, bx - ox, by - oy];
   if (v.lastSkid) {
-    skids.push({ x0: v.lastSkid[0], y0: v.lastSkid[1], x1: l[0], y1: l[1], t: G.t });
-    if (half) skids.push({ x0: v.lastSkid[2], y0: v.lastSkid[3], x1: l[2], y1: l[3], t: G.t });
+    skids.push({ x0: v.lastSkid[0], y0: v.lastSkid[1], x1: l[0], y1: l[1], t: G.t, z: v.ez || 0 });
+    if (half) skids.push({ x0: v.lastSkid[2], y0: v.lastSkid[3], x1: l[2], y1: l[3], t: G.t, z: v.ez || 0 });
   }
   v.lastSkid = l;
   if (Math.random() < 0.3) smoke(bx, by, false, false);

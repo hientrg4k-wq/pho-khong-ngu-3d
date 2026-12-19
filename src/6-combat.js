@@ -176,7 +176,7 @@ function aimTrace(range) {
   if (hm < 1e-4) { A.x = e[0]; A.y = e[2]; A.h = 0; A.hx = Math.cos(CAM.yaw); A.hy = Math.sin(CAM.yaw); return A; }
   const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
   A.hx = hx; A.hy = hy;
-  const gS = k < -1e-4 ? e[1] / -k : 1e9;
+  const pz = P.car ? P.car.ez || 0 : P.ez || 0, gS = k < -1e-4 ? (e[1] - pz) / -k : 1e9;   // the ground the player stands on (a bridge deck)
   let maxS = Math.min(range, gS), wall = false;
   const s0 = Math.max(2, (P.x - e[0]) * hx + (P.y - e[2]) * hy - 12);
   for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < heightAt(x, z) - 0.5) { maxS = q; wall = true; break; } }
@@ -186,11 +186,12 @@ function aimTrace(range) {
     const h = rayHit(e[0] + hx * q, e[2] + hy * q, hx, hy, pS - q, 'player');
     if (!h) break;
     const t = q + h.t, y = e[1] + k * t;
-    if (y >= -3 && y <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
+    const yr = y - (h.ent.ez || 0);
+    if (yr >= -3 && yr <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
     if (t > maxS) break;
     q = t + 15;   // the ray passes over this one: look further on
   }
-  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS, 0, 40);
+  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS - pz, 0, 40);
   return A;
 }
 function computeAim(c) {
@@ -553,7 +554,7 @@ function steer(e, gx, gy, spd, dt) {
 function bodyHitByCars(e, r, onHit) {
   for (const v of vehicles) {
     const R = v.d.L / 2 + r + 2, dx = e.x - v.x, dy = e.y - v.y;
-    if (dx * dx + dy * dy > R * R) continue;
+    if (dx * dx + dy * dy > R * R || !sameLevel(e, v)) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + r;
     for (const o of v.circles.offs) {
       const cx = v.x + ca * o, cy = v.y + sa * o, ddx = e.x - cx, ddy = e.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -865,17 +866,17 @@ function drawCombatBodies3() {
     if (!inView(z.x, z.y, 30)) continue;
     const s = zScale(z);
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
-    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
-    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
-    qPush(QB.decN, z.x, 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
+    if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { ez: z.ez || 0, fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { ez: z.ez || 0, scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
+    qPush(QB.decN, z.x, (z.ez || 0) + 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
   drawBlast3();
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
-    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
-    qPush(QB.decN, o.x, 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { ez: o.ez || 0, fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    qPush(QB.decN, o.x, (o.ez || 0) + 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
     if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
   }
 }

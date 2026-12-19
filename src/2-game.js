@@ -985,7 +985,7 @@ function footCollide() {
   pedCollideStatic(P, 7);
   for (let k = 0; k < vehicles.length; k++) {
     const v = vehicles[k], R = v.d.L / 2 + 9, dx = P.x - v.x, dy = P.y - v.y;
-    if (dx * dx + dy * dy > R * R) continue;
+    if (dx * dx + dy * dy > R * R || !sameLevel(P, v)) continue;
     const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + 7;
     for (const o of v.circles.offs) {
       const cx = v.x + ca * o, cy = v.y + sa * o, ddx = P.x - cx, ddy = P.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -1924,13 +1924,14 @@ function update(dt, rdt) {
   for (let s = 0; s < n; s++) {
     for (let k = 0; k < vehicles.length; k++) vehStep(vehicles[k], h);
     collideVehicles();
-    for (let k = 0; k < vehicles.length; k++) if (!vehicles[k].sleep && !vehicles[k].ghost) collideStatic(vehicles[k]);
+    for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (!v.sleep && !v.ghost) { elevVeh(v, h); collideStatic(v); } }
   }
   if (playing && P.car) { P.x = P.car.x; P.y = P.car.y; P.vx = P.car.vx; P.vy = P.car.vy; P.a = P.car.a; }
   for (let k = 0; k < peds.length; k++) { pedUpdate(peds[k], dt); pedMind(peds[k], dt); }
   pedPanicCheck(dt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);
+  elevUpdate(dt);   // tầng đường (1i-elev.js)
   doorsUpdate(dt);
   vehiclesAfter(dt);
   if (playing) {

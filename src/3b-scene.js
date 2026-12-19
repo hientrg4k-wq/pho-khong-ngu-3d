@@ -699,8 +699,8 @@ function buildLamps() {
     let a;
     if (Lp.a !== undefined) a = Lp.a;
     else if (Math.abs(Math.abs(dx) - Math.abs(dz)) < 4) a = Math.atan2(dz, dx); else if (Math.abs(dx) < Math.abs(dz)) a = Math.atan2(0, dx || 1); else a = Math.atan2(dz || 1, 0);
-    const hh = 62, al = 13, ex = Lp.x + Math.cos(a) * al, ez = Lp.y + Math.sin(a) * al;
-    S.rbox(Lp.x, Lp.y, a, 2.4, 2.4, 0, hh, pole);
+    const z0 = Lp.z || 0, hh = 62 + z0, al = 13, ex = Lp.x + Math.cos(a) * al, ez = Lp.y + Math.sin(a) * al;   // Lp.z: on a raised road (1i-elev.js)
+    S.rbox(Lp.x, Lp.y, a, 2.4, 2.4, z0, hh, pole);
     plank(S, Lp.x, hh - 1, Lp.y, a, 0.12, al + 2, 1.6, 1.6, pole);
     S.rbox(ex, ez, a, 8, 4, hh - 1, hh + 1.8, head);
     ch.g.glow.rbox(ex, ez, a, 6, 2.8, hh - 1.6, hh - 0.9, bulb);

@@ -89,28 +89,28 @@ function fxFlush() { while (_fxSpawn.length) { const s = _fxSpawn.pop(); addPart
 // drawing the new kinds (drawParticles3 in 3c-dyn.js hands them here)
 function drawFxPart(p, a, dt, bn, ba, aq) {
   switch (p.k) {
-    case 'flash': qPush(ba, p.x, 14, p.y, p.r * (0.7 + a * 0.9) * 2, ...atCell(AT.flash), p.x, 1, 1, 0.92, 0.72, a); qPush(aq, p.x, 0.9, p.y, 0, p.r * 4, p.r * 4, ...atCell(AT.soft), 1, 0.8, 0.5, a * 0.8); return true;
+    case 'flash': qPush(ba, p.x, (p.z0 || 0) + 14, p.y, p.r * (0.7 + a * 0.9) * 2, ...atCell(AT.flash), p.x, 1, 1, 0.92, 0.72, a); qPush(aq, p.x, (p.z0 || 0) + 0.9, p.y, 0, p.r * 4, p.r * 4, ...atCell(AT.soft), 1, 0.8, 0.5, a * 0.8); return true;
     case 'fball': {
       p.vh *= 1 - Math.min(1, dt * 1.4);
       const age = 1 - a, u = clamp(age / 0.55, 0, 1), w = clamp((age - 0.55) / 0.45, 0, 1);
       const r = 1, g = 0.95 - 0.37 * u - 0.38 * w, b = 0.78 - 0.58 * u - 0.12 * w, al = Math.min(1, a / 0.3) * (1 - 0.35 * w);
-      qPush(ba, p.x, p.h, p.y, p.r * 2.3, ...atCell(AT.fire), p.x * 0.05, 1, r * (1 - 0.4 * w), g, Math.max(0.04, b), al);
+      qPush(ba, p.x, (p.z0 || 0) + p.h, p.y, p.r * 2.3, ...atCell(AT.fire), p.x * 0.05, 1, r * (1 - 0.4 * w), g, Math.max(0.04, b), al);
       return true;
     }
     case 'plume': {
       p.vh *= 1 - Math.min(1, dt * 0.25);
       const al = Math.min(1, (1 - a) * 7) * Math.pow(a, 0.8) * 0.62, g = p.g / 255 * (1 - R3.night * 0.55);
       const warm = p.lit ? clamp(1 - p.h / 45, 0, 1) * (0.25 + R3.night * 0.5) : 0;
-      qPush(bn, p.x, p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01 + (1 - a) * (p.spin || 0), 1, g + warm * 0.75, g + warm * 0.32, g * 1.02 + warm * 0.08, al);
+      qPush(bn, p.x, (p.z0 || 0) + p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01 + (1 - a) * (p.spin || 0), 1, g + warm * 0.75, g + warm * 0.32, g * 1.02 + warm * 0.08, al);
       return true;
     }
     case 'ember': {
       p.vh *= 1 - Math.min(1, dt * 0.9); p.x += Math.sin(G.t * 3 + p.ph) * dt * 9;
       const fl = 0.6 + 0.4 * Math.sin(G.t * 21 + p.ph);
-      qPush(ba, p.x, p.h, p.y, p.r * (0.6 + a * 0.5), ...atCell(AT.spark), 0, 1, 1, 0.5 + 0.35 * a, 0.12, Math.min(1, a * 2) * fl);
+      qPush(ba, p.x, (p.z0 || 0) + p.h, p.y, p.r * (0.6 + a * 0.5), ...atCell(AT.spark), 0, 1, 1, 0.5 + 0.35 * a, 0.12, Math.min(1, a * 2) * fl);
       return true;
     }
-    case 'fglow': { const fl = fireFlicker(p.x); qPush(aq, p.x, 0.8, p.y, 0, p.r, p.r, ...atCell(AT.soft), 1, 0.5, 0.18, (0.22 + R3.night * 0.5) * p.fl * fl * Math.min(1, a * 3)); return true; }
+    case 'fglow': { const fl = fireFlicker(p.x); qPush(aq, p.x, (p.z0 || 0) + 0.8, p.y, 0, p.r, p.r, ...atCell(AT.soft), 1, 0.5, 0.18, (0.22 + R3.night * 0.5) * p.fl * fl * Math.min(1, a * 3)); return true; }
   }
   return false;
 }
