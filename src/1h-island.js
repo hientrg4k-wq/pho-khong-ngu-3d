@@ -107,7 +107,7 @@ function ringDist(x, y) {
   for (const [ax, ay, bx, by] of L) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); d = Math.min(d, Math.hypot(x - ax - dx * t, y - ay - dy * t)); }
   return d;
 }
-const onRingBridge = (x, y) => Math.abs(y - RING_BR.y) < 70 && x > RING_BR.x0 - 300 && x < RING_BR.x1 + 40;
+const onRingBridge = (x, y) => Math.abs(y - RING_BR.y) < HWY + 30 && x > RING_BR.x0 - 300 && x < RING_BR.x1 + 40;
 // the ground of the wild land: beach down into the sea, Gia Lâm's ranges carried on west of the old strait
 function islandBase(D) { return D < -110 ? 0 : D < 0 ? -6.6 * sstep(-110, 0, D) : Math.max(-24, -6.6 - D * 0.15); }
 // (west of the old strait Gia Lâm's ranges run on; elsewhere ranges of their own, highest far from the parts)
@@ -117,7 +117,7 @@ function islandHills(x, y, D) {
   const k = sstep(120, 900, dF) * sstep(40, 700, -D);
   if (k <= 0) return 0;
   const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
-  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w) * sstep(RW + 60, RW + 300, ringDist(x, y));
+  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 60, HWY + 300, ringDist(x, y));
 }
 const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
 WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;
@@ -164,7 +164,7 @@ if (ISLAND) {
     for (let t = 0; t < 30000 && (pines < 900 || broad < 140); t++) {
       const x = sr(WG.ox, X1), y = sr(WG.oy, Y1);
       if (inContent(x, y)) continue;
-      const D = islandD(x, y); if (D > -150 || ringDist(x, y) < RW + 40) continue;
+      const D = islandD(x, y); if (D > -150 || ringDist(x, y) < HWY + 40) continue;
       const fx = Math.round((x - WG.ox) / S), fy = Math.round((y - WG.oy) / S), m = WG.m[clamp(fx, 0, WG.nx - 1) + clamp(fy, 0, WG.ny - 1) * WG.nx];
       if (m > 14 && m < 330 && pines < 900) {
         if (vnoise(x / 900, y / 900, 77) < 0.42) continue;   // forest in patches
@@ -182,7 +182,7 @@ if (ISLAND) {
     const link = (A, B, main) => {
       A.nb.push(B.id); B.nb.push(A.id);
       const e = { a: A.x + A.y <= B.x + B.y ? A.id : B.id, b: A.x + A.y <= B.x + B.y ? B.id : A.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false, land: true, ring: true, main: !!main, rb: onRingBridge((A.x + B.x) / 2, (A.y + B.y) / 2) };
-      edges.push(e); REDGES.push(e); msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: RW, e });
+      edges.push(e); REDGES.push(e); msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: main ? HWY : RW, e });
     };
     const forced = new Set(RSPURS.map(s => s[0])), idx = [];
     for (let i = 0; i < RPTS.length; i++) if (i === 0 || i === RPTS.length - 1 || forced.has(i) || (i % 4 === 0 && ![...forced].some(f => Math.abs(f - i) < 2) && i < RPTS.length - 2)) idx.push(i);
@@ -199,7 +199,7 @@ if (ISLAND) {
     // street lamps: every third node, on alternate sides; along the bridge both sides
     for (let k = 2; k + 1 < RCHAIN.length; k += 3) {
       const A = RCHAIN[k - 1], B = RCHAIN[k + 1], n = RCHAIN[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
-      for (const s of onRingBridge(n.x, n.y) ? [-1, 1] : [k % 2 ? 1 : -1]) lamps.push({ x: n.x - dy / L * (RW + 12) * s, y: n.y + dx / L * (RW + 12) * s });
+      for (const s of onRingBridge(n.x, n.y) ? [-1, 1] : [k % 2 ? 1 : -1]) lamps.push({ x: n.x - dy / L * (HWY + 14) * s, y: n.y + dx / L * (HWY + 14) * s });
     }
   });
   ISL_READY = true;

@@ -130,7 +130,7 @@ if (ISLAND && RCHAIN.length) {
     pts.push([n.x, n.y, n.ez]);
     if (k + 1 < RCHAIN.length && !onBay(RCHAIN[k + 1].x, RCHAIN[k + 1].y)) pts.push([RCHAIN[k + 1].x, RCHAIN[k + 1].y, 0]);
   }
-  if (pts.length > 1) BAY.E = elevAdd(pts, RW + 7, { kind: 'bay' });
+  if (pts.length > 1) BAY.E = elevAdd(pts, HWY + 7, { kind: 'bay' });
   for (const L of lamps) if (onBay(L.x, L.y)) L.z = bayH(L.x);
 }
 

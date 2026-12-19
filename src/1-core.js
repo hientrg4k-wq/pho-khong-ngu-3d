@@ -30,6 +30,8 @@ function distToSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l
 
 /* ---------------- world layout ---------------- */
 const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, NL = N - 1;
+// the island highway (đường vành đai, cầu vịnh): wider than a city street, two lanes each way and a shoulder (the user asked: roads wide and real)
+const HWY = RW + 24;
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];

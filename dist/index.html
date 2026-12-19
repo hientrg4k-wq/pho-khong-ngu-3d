@@ -732,6 +732,8 @@ function distToSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l
 
 /* ---------------- world layout ---------------- */
 const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, NL = N - 1;
+// the island highway (đường vành đai, cầu vịnh): wider than a city street, two lanes each way and a shoulder (the user asked: roads wide and real)
+const HWY = RW + 24;
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
@@ -3789,7 +3791,7 @@ function ringDist(x, y) {
   for (const [ax, ay, bx, by] of L) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); d = Math.min(d, Math.hypot(x - ax - dx * t, y - ay - dy * t)); }
   return d;
 }
-const onRingBridge = (x, y) => Math.abs(y - RING_BR.y) < 70 && x > RING_BR.x0 - 300 && x < RING_BR.x1 + 40;
+const onRingBridge = (x, y) => Math.abs(y - RING_BR.y) < HWY + 30 && x > RING_BR.x0 - 300 && x < RING_BR.x1 + 40;
 // the ground of the wild land: beach down into the sea, Gia Lâm's ranges carried on west of the old strait
 function islandBase(D) { return D < -110 ? 0 : D < 0 ? -6.6 * sstep(-110, 0, D) : Math.max(-24, -6.6 - D * 0.15); }
 // (west of the old strait Gia Lâm's ranges run on; elsewhere ranges of their own, highest far from the parts)
@@ -3799,7 +3801,7 @@ function islandHills(x, y, D) {
   const k = sstep(120, 900, dF) * sstep(40, 700, -D);
   if (k <= 0) return 0;
   const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
-  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w) * sstep(RW + 60, RW + 300, ringDist(x, y));
+  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 60, HWY + 300, ringDist(x, y));
 }
 const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
 WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;
@@ -3846,7 +3848,7 @@ if (ISLAND) {
     for (let t = 0; t < 30000 && (pines < 900 || broad < 140); t++) {
       const x = sr(WG.ox, X1), y = sr(WG.oy, Y1);
       if (inContent(x, y)) continue;
-      const D = islandD(x, y); if (D > -150 || ringDist(x, y) < RW + 40) continue;
+      const D = islandD(x, y); if (D > -150 || ringDist(x, y) < HWY + 40) continue;
       const fx = Math.round((x - WG.ox) / S), fy = Math.round((y - WG.oy) / S), m = WG.m[clamp(fx, 0, WG.nx - 1) + clamp(fy, 0, WG.ny - 1) * WG.nx];
       if (m > 14 && m < 330 && pines < 900) {
         if (vnoise(x / 900, y / 900, 77) < 0.42) continue;   // forest in patches
@@ -3864,7 +3866,7 @@ if (ISLAND) {
     const link = (A, B, main) => {
       A.nb.push(B.id); B.nb.push(A.id);
       const e = { a: A.x + A.y <= B.x + B.y ? A.id : B.id, b: A.x + A.y <= B.x + B.y ? B.id : A.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false, land: true, ring: true, main: !!main, rb: onRingBridge((A.x + B.x) / 2, (A.y + B.y) / 2) };
-      edges.push(e); REDGES.push(e); msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: RW, e });
+      edges.push(e); REDGES.push(e); msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: main ? HWY : RW, e });
     };
     const forced = new Set(RSPURS.map(s => s[0])), idx = [];
     for (let i = 0; i < RPTS.length; i++) if (i === 0 || i === RPTS.length - 1 || forced.has(i) || (i % 4 === 0 && ![...forced].some(f => Math.abs(f - i) < 2) && i < RPTS.length - 2)) idx.push(i);
@@ -3881,7 +3883,7 @@ if (ISLAND) {
     // street lamps: every third node, on alternate sides; along the bridge both sides
     for (let k = 2; k + 1 < RCHAIN.length; k += 3) {
       const A = RCHAIN[k - 1], B = RCHAIN[k + 1], n = RCHAIN[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
-      for (const s of onRingBridge(n.x, n.y) ? [-1, 1] : [k % 2 ? 1 : -1]) lamps.push({ x: n.x - dy / L * (RW + 12) * s, y: n.y + dx / L * (RW + 12) * s });
+      for (const s of onRingBridge(n.x, n.y) ? [-1, 1] : [k % 2 ? 1 : -1]) lamps.push({ x: n.x - dy / L * (HWY + 14) * s, y: n.y + dx / L * (HWY + 14) * s });
     }
   });
   ISL_READY = true;
@@ -4018,7 +4020,7 @@ if (ISLAND && RCHAIN.length) {
     pts.push([n.x, n.y, n.ez]);
     if (k + 1 < RCHAIN.length && !onBay(RCHAIN[k + 1].x, RCHAIN[k + 1].y)) pts.push([RCHAIN[k + 1].x, RCHAIN[k + 1].y, 0]);
   }
-  if (pts.length > 1) BAY.E = elevAdd(pts, RW + 7, { kind: 'bay' });
+  if (pts.length > 1) BAY.E = elevAdd(pts, HWY + 7, { kind: 'bay' });
   for (const L of lamps) if (onBay(L.x, L.y)) L.z = bayH(L.x);
 }
 
@@ -9406,6 +9408,7 @@ function buildIsland(gl0) {
 function buildRing() {
   const P = RCHAIN; if (P.length < 2) return;
   const asph = cc('asphalt'), line = cc('line'), steel = rgb01('#c9ced4'), conc = rgb01('#b8b4aa');
+  const yel = rgb01('#e2b83a'), shoulder = rgb01('#8f8a7e'), post = rgb01('#eeeae2'), refl = rgb01('#ff8a1e');
   const off = [];
   for (let i = 0; i < P.length; i++) {
     const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1;
@@ -9417,7 +9420,7 @@ function buildRing() {
   const H = i => P[i].ez || 0;   // the bay bridge's height at each node (1i-elev.js)
   const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0), ya = y + H(i), yb = y + H(i + 1); g.quad([a0[0], ya, a0[1]], [b0[0], yb, b0[1]], [b1[0], yb, b1[1]], [a1[0], ya, a1[1]], [0, 1, 0], col); };
   const rail = (g, i, s) => {
-    const a = at(i, s * (RW + 8)), b = at(i + 1, s * (RW + 8)), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l * s, 0, dx / l * s];
+    const a = at(i, s * (HWY + 8)), b = at(i + 1, s * (HWY + 8)), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l * s, 0, dx / l * s];
     const ha = H(i), hb = H(i + 1);
     g.quad([a[0], ha + 3, a[1]], [b[0], hb + 3, b[1]], [b[0], hb + 6.5, b[1]], [a[0], ha + 6.5, a[1]], n, steel);
     g.quad([a[0], ha + 6.5, a[1]], [b[0], hb + 6.5, b[1]], [b[0], hb + 3, b[1]], [a[0], ha + 3, a[1]], [-n[0], 0, -n[2]], steel);
@@ -9425,20 +9428,29 @@ function buildRing() {
   };
   for (let i = 0; i + 1 < P.length; i++) {
     const A = P[i], B = P[i + 1], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, g = chunkAt(mx, my).g, br = onRingBridge(mx, my);
-    band(g.ground, i, -RW, RW, 0.2, asph);
-    for (const s of [-1, 1]) band(g.ground, i, s * (RW - 5), s * (RW - 3), 0.24, line);
-    if (i % 2 === 0) band(g.ground, i, -1.1, 1.1, 0.24, line);
-    const steep = wildAt(mx + off[i][0] * (RW + 60), my + off[i][1] * (RW + 60)) > 25 || wildAt(mx - off[i][0] * (RW + 60), my - off[i][1] * (RW + 60)) > 25;
+    band(g.ground, i, -HWY, HWY, 0.2, asph);
+    // two lanes each way: edge lines, a dashed line between the lanes, a double yellow line in the middle
+    for (const s of [-1, 1]) {
+      band(g.ground, i, s * (HWY - 6), s * (HWY - 3.6), 0.24, line);
+      if (i % 2 === 0) band(g.ground, i, s * (HWY / 2 - 0.9), s * (HWY / 2 + 0.9), 0.24, line);
+      band(g.ground, i, s * 1.1, s * 2.7, 0.24, yel);
+    }
+    // a gravel shoulder beyond the asphalt; white posts with orange reflectors along the open road
+    if (!br) for (const s of [-1, 1]) {
+      band(g.ground, i, s * HWY, s * (HWY + 12), 0.16, shoulder);
+      if (i % 3 === 1 && A.nb.length === 2) { const [x, z] = at(i, s * (HWY + 7)); g.solid.box(x - 0.7, 0, z - 0.7, x + 0.7, 6, z + 0.7, post); g.solid.box(x - 0.75, 4, z - 0.75, x + 0.75, 5.2, z + 0.75, refl); }
+    }
+    const steep = wildAt(mx + off[i][0] * (HWY + 60), my + off[i][1] * (HWY + 60)) > 25 || wildAt(mx - off[i][0] * (HWY + 60), my - off[i][1] * (HWY + 60)) > 25;
     if ((br || steep) && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) rail(g.solid, i, s);
     if (br) {   // the deck's edge and a pillar pair under every other node
       const ha = H(i), hb = H(i + 1);
-      for (const s of [-1, 1]) { const a = at(i, s * (RW + 10)), b = at(i + 1, s * (RW + 10)); g.solid.quad([a[0], ha - 3, a[1]], [b[0], hb - 3, b[1]], [b[0], hb + 0.2, b[1]], [a[0], ha + 0.2, a[1]], [off[i][0] * s, 0, off[i][1] * s], conc); }
-      band(g.solid, i, -(RW + 10), RW + 10, -3, conc);
+      for (const s of [-1, 1]) { const a = at(i, s * (HWY + 10)), b = at(i + 1, s * (HWY + 10)); g.solid.quad([a[0], ha - 3, a[1]], [b[0], hb - 3, b[1]], [b[0], hb + 0.2, b[1]], [a[0], ha + 0.2, a[1]], [off[i][0] * s, 0, off[i][1] * s], conc); }
+      band(g.solid, i, -(HWY + 10), HWY + 10, -3, conc);
       // a pier under every other node: two columns on a cap beam, down into the sea (or the ground)
       if (i % 2 === 0 && ha > 6) {
         const base = islandD(A.x, A.y) > -20 ? -24 : 0;
-        for (const s of [-0.6, 0.6]) { const [x, z] = at(i, s * RW); g.solid.cyl(x, z, base, ha - 6, ha > 30 ? 7.5 : 6, 10, conc); }
-        const [x0, z0] = at(i, -0.8 * RW), [x1, z1] = at(i, 0.8 * RW);
+        for (const s of [-0.6, 0.6]) { const [x, z] = at(i, s * HWY); g.solid.cyl(x, z, base, ha - 6, ha > 30 ? 7.5 : 6, 10, conc); }
+        const [x0, z0] = at(i, -0.8 * HWY), [x1, z1] = at(i, 0.8 * HWY);
         g.solid.box(Math.min(x0, x1) - 5, ha - 8, Math.min(z0, z1), Math.max(x0, x1) + 5, ha - 3, Math.max(z0, z1), conc);
       }
     }
@@ -9459,7 +9471,7 @@ function buildRing() {
 // on top (glow); the deck itself is the ring road's strip above
 function bayTowers(steel, conc) {
   if (!BAY.E) return;
-  const y = RING_BR.y, w = RW + 16, white = rgb01('#e9e6df'), red = rgb01('#ff3a2a');
+  const y = RING_BR.y, w = HWY + 16, white = rgb01('#e9e6df'), red = rgb01('#ff3a2a');
   for (const tx of BAY.towers) {
     const h = bayH(tx), top = h + 150, ch = chunkAt(tx, y), S = ch.g.solid;
     for (const s of [-1, 1]) {
@@ -9471,7 +9483,7 @@ function bayTowers(steel, conc) {
     hgMark(tx - 6, y - w - 6, tx + 6, y + w + 6, top);
     // stays: from high on each leg down to the deck edge, fanning out both ways
     for (const s of [-1, 1]) for (const dir of [-1, 1]) for (let k = 1; k <= 6; k++) {
-      const dx = dir * k * 62, x1 = tx + dx, h1 = bayH(x1) + 4, z = y + s * (RW + 9), ht = top - 22 - k * 9;
+      const dx = dir * k * 62, x1 = tx + dx, h1 = bayH(x1) + 4, z = y + s * (HWY + 9), ht = top - 22 - k * 9;
       const len = Math.hypot(dx, ht - h1), yaw = Math.atan2(0, -dx), pitch = Math.atan2(ht - h1, Math.abs(dx));
       plank(chunkAt(x1, y).g.solid, x1, h1, z, yaw, pitch, len, 0.7, 0.7, steel);
     }
