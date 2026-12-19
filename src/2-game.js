@@ -1200,6 +1200,7 @@ function exitCar(forced) {
   if (wasPass) { P.pass = false; PASS.m = null; PASS.stop = ''; v.keep = false; v.ai = null; }
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;
   P.car = null; P.z = 0; P.vz = 0;
+  if (v.passenger && (v.passenger.me || v.passenger.mate)) v.passenger = null;   // the player on the back (6m-doors.js) / a teammate on the back: no stranger appears
   if (v.passenger) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
   // out of the driver's side (left), or the passenger's side after riding
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = (v.d.W / 2 + 10) * (wasPass ? -1 : 1);

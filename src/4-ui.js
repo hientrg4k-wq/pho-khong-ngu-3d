@@ -497,7 +497,7 @@ function computeHint() {
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {
     const v = nearestEnterable();
-    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
+    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
     if (G.tut === 1) return ['LẠI GẦN MỘT CHIẾC XE ĐỂ LÊN XE', false];
     const down = mates.find(m => m.state === 'down' && dist(m.x, m.y, P.x, P.y) < 120);
     if (down) return [dist(down.x, down.y, P.x, P.y) < 40 ? 'ĐANG ĐỠ ' + down.name.toUpperCase() + ' DẬY…' : 'ĐỨNG SÁT ĐỂ ĐỠ ' + down.name.toUpperCase() + ' DẬY', true];

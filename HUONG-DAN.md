@@ -128,7 +128,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **PHANH** (nút đỏ cạnh GA) | Giữ để phanh; xe dừng rồi mà vẫn giữ thì lùi |
 | **Vuốt nửa phải màn hình** | Nhìn xung quanh |
 | **XE** | Lên xe, xuống xe, cướp xe |
-| **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô trống là **GHẾ PHỤ** (ngồi ghế phụ, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
+| **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
 | **ĐỔI** | Đổi vũ khí |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
@@ -262,7 +262,7 @@ Trên bản đồ có **2 TIỆM SÚNG** (ô vuông viền đỏ, hình khẩu s
   - **HỘ TỐNG** (xanh lá): xe trước **ĐI TRƯỚC** mở đường (có ghim điểm thì **DẪN ĐƯỜNG**, vàng), xe sau **CHẶN HẬU**.
   - **BÁM SAU** (xanh dương): cả 2 xe chạy sau xe anh.
   - **TẤN CÔNG** (đỏ): lao tới kẻ địch gần nhất. Xe địch thì chặn đầu và húc, người đi bộ thì áp sát; đàn em bắn suốt đường. Hết địch thì tự quay về sau xe anh.
-- **Để đàn em lái chở anh**: có đàn em đứng gần thì **F** lên ô tô là anh ngồi ghế phụ, đàn em lái. Đang tự lái thì bấm **2** (điện thoại nút **NHỜ LÁI**) để đổi ghế. Ô tô có cửa (kể cả xe van), không áp dụng cho xe máy và xe buýt.
+- **Để đàn em lái chở anh**: có đàn em đứng gần thì **F** lên ô tô là anh ngồi ghế phụ, đàn em lái. Đang tự lái thì bấm **2** (điện thoại nút **NHỜ LÁI**) để đổi ghế. Ô tô có cửa (kể cả xe van) và **xe máy**: đứng cạnh xe máy trống bấm **T** là đàn em ngồi trước lái, anh ngồi yên sau (vẫn bắn được); bấm **2** thì anh lái, đàn em ra yên sau. Không áp dụng cho xe buýt.
   - Cách dùng: lên xe → mở bản đồ (**M**) chọn điểm đến → đàn em lái tới đó rồi đỗ lại ("Tới nơi rồi đại ca!"). Chọn điểm mới thì đi tiếp.
   - Đứng cạnh ô tô trống: bấm **T** (nút **GHẾ PHỤ**) để đi thẳng tới **cửa phụ bên phải**.
   - Chưa chọn điểm đến thì đàn em đỗ xe chờ. Đang bị truy nã thì đàn em tự chạy trốn, vượt đèn đỏ.

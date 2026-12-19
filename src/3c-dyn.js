@@ -1325,7 +1325,7 @@ function drawWorldDynamic() {
     // riders
     if (moto && !v.wreck) {
       const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
-      if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote') {
+      if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote' || v.driver === 'mate') {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
@@ -1333,7 +1333,9 @@ function drawWorldDynamic() {
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
-        person(v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, y: ez + MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+        const me = !!v.passenger.me;   // the player on the back, a teammate driving (6m-doors.js)
+        if (me) Object.assign(po, heldWeapon(P.weapon, P.swingT / 0.24), { fp: fpView() });
+        person(me ? P.look : v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, y: ez + MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
   }

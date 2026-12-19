@@ -162,7 +162,9 @@ function troopSpot(v, k) {
    From the seat the player can still shoot (carCombat). F: the driver pulls up, then the player
    steps out (exitCar). T again: the driver pulls up and the player takes the wheel back. */
 const PASS = { m: null, stop: '', key: '', arr: false, n: 0 };
-const canPass = v => hasDoors(v) && !v.dead && !v.upside && !v.flip;
+// a motorbike too (the user asked for it): the teammate rides in front, the player on the back
+const canPass = v => !!v && (hasDoors(v) || (v.type === 'moto' && !v.wreck)) && !v.dead && !v.upside && !v.flip;
+const passBikeBusy = v => v.type === 'moto' && v.passenger && !v.passenger.mate && !v.passenger.me;   // a fare on the back
 // the teammate who drives: one already in the car first, else the nearest one on foot close by
 function passMate(v) {
   let best = null, bd = 420;
@@ -189,7 +191,8 @@ function passKey() {
   }
   if (P.car) {
     const v = P.car;
-    if (!canPass(v)) { toast(v.type === 'moto' ? 'Xe máy không có ghế phụ' : 'Xe này không đổi chỗ được', 2); return; }
+    if (!canPass(v)) { toast('Xe này không đổi chỗ được', 2); return; }
+    if (passBikeBusy(v)) { toast('Yên sau đang có khách', 2); return; }
     const m = passMate(v);
     if (!m) { toast('Cần một đàn em đi cùng mới đổi ghế được (G rủ đồng đội)', 2.6); return; }
     if (v.speed > 40) { toast('Dừng xe lại rồi mới đổi chỗ được', 2); return; }
@@ -199,12 +202,18 @@ function passKey() {
   if (!v) { toast('Lại gần một chiếc ô tô trống để ngồi ghế phụ', 2); return; }
   if (v.driver || !canPass(v)) { toast(v.driver ? 'Xe đang có người lái' : 'Xe này không có ghế phụ', 2); return; }
   if (!passMate(v)) { toast('Cần một đàn em đi cùng để lái xe (G rủ đồng đội)', 2.6); return; }
-  if (v.speed < 40) startBoard(v, true);
+  if (v.speed >= 40) return;
+  if (v.type === 'moto') { const m = passMate(v); enterCar(v); if (P.car === v) passStart(v, m); return; }   // a bike: hop on the back
+  startBoard(v, true);
 }
 function passStart(v, m) {
   if (P.car !== v) return;
   P.pass = true; PASS.m = m; PASS.stop = ''; PASS.key = ''; PASS.arr = false; PASS.n++;
-  if (m.inCar !== v) { m.inCar = v; m.hold = null; m.boardV = null; m.path = null; m.vx = m.vy = 0; carDoor(v, 0, 0.8); }
+  if (m.inCar !== v) { m.inCar = v; m.hold = null; m.boardV = null; m.path = null; m.vx = m.vy = 0; if (v.type !== 'moto') carDoor(v, 0, 0.8); }
+  if (v.type === 'moto') {   // the teammate in the saddle, the player on the back
+    if (v.passenger && v.passenger.mate && v.passenger.mate !== m) v.passenger.mate.inCar = null;
+    v.rider = { look: m.look, shirt: m.look.shirt, helmet: m.capCol || '#e8e4da' }; v.passenger = { me: true, helmet: '#1d1d1f' };
+  }
   v.driver = 'mate'; v.role = 'chauffeur'; v.keep = true; v.hb = false; v.boost = false; v.hornOn = false; P.boostOn = false; v.sleep = false;
   passPlan(v, true);
   m.say = G.waypoint ? 'Ngồi yên, em chở đại ca tới!' : 'Đại ca muốn đi đâu? Chỉ trên bản đồ nhé'; m.sayT = 2.6; voxEnt(m, m.say, 'M');
@@ -253,6 +262,8 @@ function passSwap(v) {
   P.pass = false; PASS.stop = ''; PASS.m = null;
   if (P.car !== v) return;
   v.driver = 'player'; v.ai = null; v.role = 'player'; v.keep = false; v.throttle = 0;
+  // a bike: the teammate who drove moves to the back
+  if (v.type === 'moto' && v.passenger && v.passenger.me) { const m = mates.find(e => e.inCar === v && e.state !== 'down'); v.passenger = m ? { shirt: m.look.shirt, helmet: m.capCol || '#e8e4da', mate: m } : null; }
   toast('Anh cầm lái', 1.6);
 }
 // F while riding: out at once when slow, else the driver pulls up first
