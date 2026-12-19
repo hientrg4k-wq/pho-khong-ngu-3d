@@ -34,7 +34,7 @@ const { openGame, checker } = require('./lib');
       for (; k < 90 && cb.hate <= 0; k++) { const a = Math.atan2(e.y - P.y, e.x - P.x); P.vx = Math.cos(a) * 90; P.vy = Math.sin(a) * 90; P.x += P.vx / 60; P.y += P.vy / 60; step(1); }
       res.bump = cb.hate > 0; res.bumpSay = cb.members.some(m => m.sayT > 0 && SAY.gangBump.includes(m.say)); P.vx = P.vy = 0; clearGangs(); }
     // where two turfs meet, two gangs fight each other
-    { const w = GANG_WARS[0]; P.x = w.x + 420; P.y = w.y; cam.x = P.x; cam.y = P.y; step(20);
+    { const w = GANG_WARS[0]; w.t = 0; P.x = w.x + 420; P.y = w.y; cam.x = P.x; cam.y = P.y; step(20);
       for (let k = 0; k < 8 && !(w.a && w.b); k++) step(20);
       res.war = !!(w.a && w.b && w.a.def !== w.b.def);
       const tot = () => (w.a ? w.a.members : []).concat(w.b ? w.b.members : []).reduce((a, e) => a + Math.max(0, e.hp), 0), h0 = tot();

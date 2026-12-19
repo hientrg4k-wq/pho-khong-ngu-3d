@@ -9,7 +9,9 @@
    ===================================================================== */
 const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, round: 0, roster: [] };
 const BRAWL_HP = 500, BRAWL_FLEE = 10;
-const brawlN = () => (LOWEND ? 16 : 30);
+// per gang: all four gangs now (người dùng yêu cầu: thêm Bạch Ưng vào đại chiến), about as many in all as
+// three gangs of 30 were
+const brawlN = () => (LOWEND ? 14 : 24);
 const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle', 'machete', 'sword', 'spear'];
 const BRAWL_SAY = {
   brawlGo: ['Hôm nay phân thắng bại!', 'Anh em, xông lên!', 'Không chừa đứa nào!', 'Khu này là của bọn tao!'],
@@ -53,16 +55,19 @@ function streetSpots(x, y, n) {
 }
 // which corner lot each gang drives to: the gang from the south takes the south lot (via the
 // southern road), the other two share the northern road (east lot, west lot)
+// every gang in the war, Bạch Ưng (GANG_DEFS[3]) too (người dùng yêu cầu); BRAWL.round counts the wars
 function nextBrawlRoster() {
-  const excluded = BRAWL.round === 0 ? -1 : (BRAWL.round - 1) % GANG_DEFS.length;
   BRAWL.round++;
-  return GANG_DEFS.filter((_, i) => i !== excluded).slice(0, 3);
+  return GANG_DEFS.slice();
 }
+// the three corners by where the gangs' HQs are (the southern one to the south-west corner); a gang
+// past the third (Bạch Ưng) gets the lot in the middle of the north side (ARENA.lots[3])
 function brawlLots(roster) {
   const hqs = roster.map(def => GANG_HQ.find(H => H.def === def));
-  const k = hqs.map((_, i) => i), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
+  const k = hqs.map((_, i) => i).filter(i => i < 3), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
   const north = k.filter(i => i !== s).sort((a, b) => hqs[b].x - hqs[a].x);
   const lot = []; lot[north[0]] = 0; lot[north[1]] = 1; lot[s] = 2;
+  for (let i = 3; i < roster.length; i++) lot[i] = 3;
   return lot;
 }
 // the way into the arena to a lot: the road, the gate, inside, round the ring
@@ -115,7 +120,7 @@ function startBrawl() {
     for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 trong 4 băng lái xe tới BÃI TRANH CHẤP · thành phần thay đổi mỗi trận · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', 'Cả 4 băng (có Bạch Ưng) lái xe tới BÃI TRANH CHẤP · bấm K gọi quân đội dẹp loạn', 'bad', 4);
   toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();

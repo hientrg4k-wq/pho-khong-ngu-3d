@@ -166,6 +166,7 @@ Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc 
 
 - Xong NV4 là **hết Hồi 1**: đài phát lệnh của Thiếu tá Phong, mọi cây cầu bị phong tỏa (Vành Đai Đỏ).
 - Xong NV3, **gara Chú Sáu là căn cứ** của anh (biểu tượng ngôi nhà xanh trên bản đồ): tới đó bấm **G** (nút **ĐỘI**) để vào gara sơn, sửa, độ, cất xe.
+- **Nhiệm vụ nối đuôi nhau, không cắt cảnh**: game không dịch chuyển anh tới chỗ bắt đầu nhiệm vụ nữa. Nếu chỗ bắt đầu ở xa, dòng nhiệm vụ ghi "Tới … để bắt đầu NVx" và GPS chỉ đường; anh tự lái tới, tới nơi là nhiệm vụ bắt đầu ngay tại chỗ (NV1: taxi đỗ ngay cạnh anh ở cảng).
 - Gục, bị bắt, hoặc bỏ nhiệm vụ thì nhiệm vụ thất bại: chơi liền mạch thì tự chơi lại, không thì mở lại **CỐT TRUYỆN** để chơi lại nhiệm vụ đó. Tiến độ truyện và các lựa chọn được lưu riêng.
 
 ### Hồi 2 · Luật rừng đường phố (khắp đảo)
@@ -390,6 +391,8 @@ Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để
 
 - Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m, chia thành 4 khu (xem phần **Chiếm địa bàn**). Các nhóm (cỡ nhóm tùy băng) đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
 - **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa, và **đại ca** đứng giữa sân (tên và thanh máu trên đầu, nhiều máu, đánh rất đau). Đánh đại ca thì cả trụ sở xông vào. Hạ được đại ca: thưởng **40.000₫**, băng đó khoảng 10 phút sau mới có đại ca mới.
+- **Các băng ít đánh nhau**: giao tranh ở vùng giáp ranh 2 địa bàn chỉ xảy ra 5–10 phút một lần, và các băng hiếm khi đi chiếm bãi trông coi của băng khác (thường chỉ chiếm bãi bỏ trống hoặc bãi của băng anh). Riêng **Trẻ Trâu** vẫn hay gây sự như cũ.
+- **Không đứng tràn ra đường**: các nhóm băng đứng trên vỉa hè, bãi cỏ ven đường; nhóm nào đứng giữa lòng đường sẽ tự dạt vào lề.
 - **Tay lái lụa**: xe của đàn em và băng đảng chạy gần hết tốc độ của xe, vào cua mượt, lượn lách vượt xe chậm, né người đi bộ và vật cản, gần như không va chạm. Xe đàn em khi TẤN CÔNG thì lao thẳng vào húc xe địch.
 - **Đàn em lái láo**: xe đàn em (lái hộ anh, đoàn xe hộ tống) không ngại va quệt: xe nào chặn đường cũng lượn ra vượt, kể cả khi xe kia đang xi nhan; không có khoảng trống thì lách vào giữa 2 xe, huých nhẹ để phi lên trước; qua ngã tư không giảm tốc. Vẫn phanh tránh người đi bộ và không đâm thẳng mạnh (dễ hỏng xe). Đường bị xe đỗ chặn kín thì quay đầu đi đường khác ngay.
 - **Đàn em biết xử lý khi kẹt**: sát đuôi xe đỗ hay xe hỏng thì lùi lại, bẻ lái rồi lách qua (không lùi vào tường, cột đèn, cây). Đường phía trước bị chặn kín hoặc kẹt xe lâu thì quay đầu, tìm đường khác tới nơi.
@@ -551,7 +554,7 @@ Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: 
 
 - **ĐÊM ZOMBIE**: 5 đợt zombie quanh anh.
 - **ZOMBIE TẤN CÔNG THÀNH PHỐ**: bầy zombie siêu đông, mọi phe cùng đánh.
-- **ĐẠI CHIẾN BĂNG ĐẢNG**: 3 trong 4 băng (luân phiên mỗi trận) đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.
+- **ĐẠI CHIẾN BĂNG ĐẢNG**: cả 4 băng (có Bạch Ưng) đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.
 - **PHÁ HANG XÁC SỐNG**: nút **CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ** đánh dấu trạm gác trên bản đồ (đang làm thì là nút **BỎ NHIỆM VỤ**).
 
 Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút SỰ KIỆN ở menu tạm dừng cũng ghi sự kiện đang có. Bấm **QUAY LẠI** (hoặc Esc) để về menu tạm dừng.
@@ -702,8 +705,8 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 
 ## Đại chiến băng đảng
 
-- Bắt đầu: **ESC → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. Mỗi băng 30 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
-- **Bãi tranh chấp**: một **bãi đất vuông thật to** (140 × 140 m), **không rào**, ở Gia Lâm, cạnh thị trấn Trâu Quỳ. Xe vào bằng đường đất phía bắc và phía nam. **Mỗi băng giữ một góc** (đông bắc, tây bắc, tây nam): xe băng đỗ ở góc của mình, mỗi góc có ụ bao cát và rào bê tông hình chữ L quay vào giữa. **Góc thứ tư (đông nam) dành cho quân đội và công an** khi anh gọi tới. Giữa bãi có thùng container, rào, bao cát, xác xe; giữa các góc có hàng container (bắc), bãi xe phế liệu (nam), xác xe và bao cát (tây, đông).
+- Bắt đầu: **ESC → SỰ KIỆN → ĐẠI CHIẾN BĂNG ĐẢNG**. **Cả 4 băng** đều tham gia (có **Bạch Ưng**), mỗi băng 24 người, máu 500, đủ loại vũ khí, lên **xe van 16 chỗ màu áo của băng**, ô tô, xe máy ngay tại địa bàn của mình rồi **lái tới BÃI TRANH CHẤP** (có đánh dấu GPS). Mở bản đồ (**M**) để xem đoàn xe từng băng và đường đi nét đứt. Các băng tới nơi sau khoảng nửa phút.
+- **Bãi tranh chấp**: một **bãi đất vuông thật to** (140 × 140 m), **không rào**, ở Gia Lâm, cạnh thị trấn Trâu Quỳ. Xe vào bằng đường đất phía bắc và phía nam. **Ba băng giữ ba góc** (đông bắc, tây bắc, tây nam), **Bạch Ưng đỗ ở giữa cạnh phía bắc** (sau hàng container): xe băng đỗ ở góc của mình, mỗi góc có ụ bao cát và rào bê tông hình chữ L quay vào giữa. **Góc thứ tư (đông nam) dành cho quân đội và công an** khi anh gọi tới. Giữa bãi có thùng container, rào, bao cát, xác xe; giữa các góc có hàng container (bắc), bãi xe phế liệu (nam), xác xe và bao cát (tây, đông).
 - **Trẻ Trâu đứng ngoài**: băng Trẻ Trâu **không theo phe nào**. Một hai tốp xe máy chạy vòng vòng **bên ngoài bãi**, pô nổ, la ó, ném chai vào người đang đánh nhau cho vui. Ai bắn hay chém trúng một người Trẻ Trâu thì người đó (và người ngồi cùng xe) **xuống xe đánh trả đúng kẻ vừa đánh mình**, xong lại lên xe chạy tiếp. Ai bị chai của Trẻ Trâu ném trúng cũng quay sang bắn lại đúng người ném. Anh đánh họ thì cả tốp quay sang đánh anh. Hết đại chiến thì họ bỏ đi. Lúc chạy họ hay **bốc đầu** (một bánh) và **lạng lách** cho anh em xem.
 - **Bản đồ lớn (M) khi có đại chiến**: 4 góc bãi được **tô màu của phe đang giữ** (màu băng, xanh lá là quân đội/công an, xám là bỏ trống). Góc đang bị giành thì nhấp nháy và có sọc màu của phe đang tới. Rê chuột lên góc để xem ai giữ, bao nhiêu người.
 - **Các băng đánh có chiến thuật**: mỗi băng chia người thành 3 tổ. **GIỮ HỎA LỰC** (súng): đứng cách địch một khoảng, núp và bắn ghìm. **ĐÁNH SƯỜN** (nhiều người cầm súng ngắn, súng hoa cải): vòng rộng sang một bên (bên xa băng thứ ba), tới nơi mới nổ súng. **XUNG KÍCH** (đao, kiếm, thương): chờ sau tổ hỏa lực, khi tổ đánh sườn đã vào chỗ thì hô "Xông lên!" rồi lao vào. Băng nào mất người quá nhanh hoặc bị áp đảo thì **lùi về núp gần chỗ xe**, chờ tiếp viện rồi mới đánh tiếp.

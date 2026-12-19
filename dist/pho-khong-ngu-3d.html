@@ -2457,6 +2457,9 @@ ARENA.lots = [
   { x: -870, y: 3060, gate: 0, corner: 0, via: [{ x: -950, y: 2930 }, { x: -900, y: 2990 }] },   // (off the lane west from the gate)
   { x: -2050, y: 2990, gate: 0, corner: 1, via: [{ x: -950, y: 2925 }, { x: -1350, y: 2920 }, { x: -1750, y: 2920 }, { x: -1960, y: 2935 }] },
   { x: -2050, y: 4130, gate: 1, corner: 2, via: [{ x: -1400, y: 4195 }, { x: -1700, y: 4200 }, { x: -1960, y: 4185 }] },
+  // the fourth gang (Bạch Ưng, người dùng yêu cầu: thêm vào đại chiến): no corner, the middle of the
+  // north side, between the edge lane and the container row
+  { x: -1490, y: 2978, gate: 0, via: [{ x: -950, y: 2925 }, { x: -1250, y: 2920 }, { x: -1440, y: 2930 }] },
 ];
 // the fourth corner: the army and the police drive in here and fight from it
 ARENA.troopLot = { x: -930, y: 4130, gate: 1, corner: 3, via: [{ x: -1400, y: 4195 }, { x: -1150, y: 4200 }, { x: -1010, y: 4185 }] };
@@ -13099,7 +13102,7 @@ function drawBigMap() {
   if (BRAWL.on) {
     drawCornerHold(c, X, Y, u, mapHit);
     const pulse = 9 + Math.sin(G.t * 6) * 2; c.strokeStyle = '#ff3b52'; c.lineWidth = 2.5 * u; c.beginPath(); c.arc(X(BRAWL.x), Y(BRAWL.y), pulse * u, 0, TAU); c.stroke();
-    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 3 băng luân phiên' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
+    dot(BRAWL.x, BRAWL.y, '#ff3b52', 5.5, 'BÃI TRANH CHẤP · đại chiến 4 băng' + (BRAWL.called ? '' : ' (K: gọi quân đội dẹp loạn)'));
     for (const v of BRAWL.cars) if (!v.left && !v.dead && !(v.reinf && v.toArena)) dot(v.x, v.y, v.gangCar.def.tag, v.toArena ? 4 : 3, (v.type === 'moto' ? 'Xe máy' : v.type === 'van' ? 'Xe tải nhỏ' : 'Ô tô') + ' của băng ' + v.gangCar.def.name + (v.toArena ? ' · đang chở ' + v.riders.length + ' người tới bãi tranh chấp' : ''));
     // convoy: the road ahead of each vehicle (dashed), the HQs it left from, the vehicle itself
     const going = BRAWL.convoy.filter(v => v.troop > 0 && v.ai);
@@ -15377,10 +15380,25 @@ function onRoadway(x, y) {
   return false;
 }
 // a free spot for a crew to stand, off the road if there is one
+// (người dùng yêu cầu: thành viên các băng hạn chế đứng tràn ra đường) any road: the city grid
+// (onRoadway) and every other road, the island's land roads and the raised ones included (surfaceAt)
+const gangOnRoad = (x, y) => onRoadway(x, y) || surfaceAt(x, y) === SURF.road;
+// the nearest spot off the road (pavement, verge, yard) within r, or null; m: room off the road all
+// round it (a crew stands in a ring round its spot)
+function offRoadNear(x, y, r, m) {
+  const ok = (px, py) => !gangOnRoad(px, py) && (!m || (!gangOnRoad(px + m, py) && !gangOnRoad(px - m, py) && !gangOnRoad(px, py + m) && !gangOnRoad(px, py - m)));
+  if (ok(x, y)) return { x, y };
+  for (let d = 16; d <= (r || 140); d += 14) for (let k = 0; k < 12; k++) {
+    const a = k / 12 * TAU + d * 0.07, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    if (ok(px, py) && !solidAt(px, py) && !circAt(px, py, 8)) return { x: px, y: py };
+  }
+  return m ? offRoadNear(x, y, r) : null;
+}
 function gangSpot(cx, cy, r0, r1, notInView) {
   let any = null;
-  for (let k = 0; k < 8; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!onRoadway(s.x, s.y)) return s; any = any || s; }
-  return any;
+  for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }
+  // every try on the road: the pavement next to one of them
+  return any ? offRoadNear(any.x, any.y) || any : null;
 }
 function spawnCrew(x, y, def, n) {
   const crew = { id: ++GANG.n, def, x, y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: rr(4, 10), home: null };
@@ -15402,11 +15420,14 @@ function clearGangs() {
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
-  for (const w of GANG_WARS) { w.a = w.b = null; w.t = 0; }
+  for (const w of GANG_WARS) { w.a = w.b = null; w.t = GANG_WAR_GAP[0] * 0.5; }   // (a few minutes of peace first)
   capClear();
 }
 // where two turfs meet: two gangs fight here whenever the player comes by (between HQs 0-1 and 1-2)
 const GANG_WARS = [];
+// (người dùng yêu cầu: các băng hạn chế giao tranh với nhau, trừ Trẻ Trâu) a fight on a turf border
+// now and then only: GANG_WAR_GAP seconds apart (was 50–90); Trẻ Trâu still picks fights (6n-bikers.js)
+const GANG_WAR_GAP = [300, 600];
 function gangWarsInit() {
   for (let i = 0; i < GANG_HQ.length; i++) {
     const j = (i + 1) % GANG_HQ.length;
@@ -15417,7 +15438,7 @@ function gangWarsInit() {
       const t = 0.5 + (k % 2 ? 1 : -1) * Math.floor(k / 2) * 0.01, ox = ((k * 37) % 9 - 4) * 12, x = A.x + (B.x - A.x) * t + ox, y = A.y + (B.y - A.y) * t;
       if (!solidAt(x, y) && !circAt(x, y, 10)) s = { x, y };
     }
-    if (s) GANG_WARS.push({ x: s.x, y: s.y, A, B, a: null, b: null, t: 0 });
+    if (s) GANG_WARS.push({ x: s.x, y: s.y, A, B, a: null, b: null, t: GANG_WAR_GAP[0] });
   }
 }
 function warUpdate(dt) {
@@ -15430,7 +15451,7 @@ function warUpdate(dt) {
       const win = live(w.a) ? w.a : live(w.b) ? w.b : null;
       if (win) { say(gangAlive(win.members)[0], 'gangWin', true); win.war = null; }
       if (w.a) w.a.war = null; if (w.b) w.b.war = null;
-      w.a = w.b = null; w.t = rr(50, 90); continue;
+      w.a = w.b = null; w.t = rr(GANG_WAR_GAP[0], GANG_WAR_GAP[1]); continue;
     }
     if ((w.t -= dt) > 0 || ZG.on || !GANG.wars) continue;
     const d = dist(cam.x, cam.y, w.x, w.y); if (d > 800 || d < 250) continue;
@@ -15500,7 +15521,7 @@ function gangThink(e) {
   if (best && bs > 140 && !hasLOS(e.x, e.y, best.x, best.y)) best = bs < 260 ? best : null;
   e.tgt = best;
   if (best) e.state = 'fight';
-  else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 && !(e.boss && dist(P.x, P.y, e.crew.bossOf.x, e.crew.bossOf.y) > 420) ? 'hunt' : e.boss ? 'boss' : 'hang';
+  else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 && !(e.boss && e.crew.bossOf && dist(P.x, P.y, e.crew.bossOf.x, e.crew.bossOf.y) > 420) ? 'hunt' : e.boss && e.crew.bossOf ? 'boss' : 'hang';
   else e.state = (e.clash && gangAlive(e.clash.members).length) || (e.riot && BRAWL.on) ? 'raid' : 'leave';
   if (e.state === 'leave') e.kind = 'leaver';
   if (e.state === 'fight' && prev !== 'fight') {
@@ -15562,13 +15583,17 @@ function gangMove(e, dt) {
     // a place in the ring that falls on the road: stand on the other side of the ring, or at its middle
     if (!c.brawl) {
       const key = c.x + ',' + c.y;
-      if (e._hk !== key) { e._hk = key; e._hs = !onRoadway(hx, hy) ? 1 : !onRoadway(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0; }
-      hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs;
+      if (e._hk !== key) {
+        e._hk = key; e._hs = !gangOnRoad(hx, hy) ? 1 : !gangOnRoad(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0;
+        // neither side of the ring is off the road (the middle of a wide road): the nearest pavement
+        e._hp = e._hs ? null : offRoadNear(c.x + (hx - c.x) * 0.5, c.y + (hy - c.y) * 0.5, 160);
+      }
+      if (e._hp) { hx = e._hp.x; hy = e._hp.y; } else { hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs; }
     }
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'boss') {
     // the boss stands in the middle of the HQ yard, facing the street
-    const H = e.crew.bossOf; if (allyGoTo(e, H.x, H.y - 6, dt, 8)) { e.a += wrapAng(Math.PI / 2 - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
+    const H = e.crew.bossOf || e.crew; if (allyGoTo(e, H.x, H.y - 6, dt, 8)) { e.a += wrapAng(Math.PI / 2 - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'surrender') {
     // hands up, facing the player, not moving
     e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; e.a = Math.atan2(P.y - e.y, P.x - e.x);
@@ -15743,6 +15768,12 @@ function gangsUpdate(dt) {
     if (live.length) { let sx = 0, sy = 0; for (const e of live) { sx += e.x; sy += e.y; } c.mx = sx / live.length; c.my = sy / live.length; }
     if (c.hate > 0) c.hate -= dt * (dist(c.x, c.y, P.x, P.y) > 800 ? 3 : 1);
     raidUpdate(c);
+    // a crew standing about in the road: it moves to the pavement (người dùng yêu cầu: không tràn ra đường)
+    if (!c.biker && !c.brawl && !c.cap && !c.capRide && !c.hq && !c.bossOf && c.hate <= 0 && !c.war && !c.clash && c._orK !== c.x + ',' + c.y) {
+      const q = offRoadNear(c.x, c.y, 260, 30);
+      if (q) { c.x = q.x; c.y = q.y; }
+      c._orK = c.x + ',' + c.y;
+    }
     // patrol: walk together to another corner of the turf, stop a while, move on
     if (!c.biker && !c.clash && !c.war && c.hate <= 0 && (c.moveT -= dt) <= 0) {
       c.moveT = rr(12, 22);
@@ -16643,7 +16674,9 @@ document.getElementById('cheatForm').addEventListener('submit', e => {
    ===================================================================== */
 const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, round: 0, roster: [] };
 const BRAWL_HP = 500, BRAWL_FLEE = 10;
-const brawlN = () => (LOWEND ? 16 : 30);
+// per gang: all four gangs now (người dùng yêu cầu: thêm Bạch Ưng vào đại chiến), about as many in all as
+// three gangs of 30 were
+const brawlN = () => (LOWEND ? 14 : 24);
 const BRAWL_WEAP = ['pistol', 'pistol', 'smg', 'smg', 'shotgun', 'rifle', 'rifle', 'machete', 'sword', 'spear'];
 const BRAWL_SAY = {
   brawlGo: ['Hôm nay phân thắng bại!', 'Anh em, xông lên!', 'Không chừa đứa nào!', 'Khu này là của bọn tao!'],
@@ -16687,16 +16720,19 @@ function streetSpots(x, y, n) {
 }
 // which corner lot each gang drives to: the gang from the south takes the south lot (via the
 // southern road), the other two share the northern road (east lot, west lot)
+// every gang in the war, Bạch Ưng (GANG_DEFS[3]) too (người dùng yêu cầu); BRAWL.round counts the wars
 function nextBrawlRoster() {
-  const excluded = BRAWL.round === 0 ? -1 : (BRAWL.round - 1) % GANG_DEFS.length;
   BRAWL.round++;
-  return GANG_DEFS.filter((_, i) => i !== excluded).slice(0, 3);
+  return GANG_DEFS.slice();
 }
+// the three corners by where the gangs' HQs are (the southern one to the south-west corner); a gang
+// past the third (Bạch Ưng) gets the lot in the middle of the north side (ARENA.lots[3])
 function brawlLots(roster) {
   const hqs = roster.map(def => GANG_HQ.find(H => H.def === def));
-  const k = hqs.map((_, i) => i), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
+  const k = hqs.map((_, i) => i).filter(i => i < 3), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
   const north = k.filter(i => i !== s).sort((a, b) => hqs[b].x - hqs[a].x);
   const lot = []; lot[north[0]] = 0; lot[north[1]] = 1; lot[s] = 2;
+  for (let i = 3; i < roster.length; i++) lot[i] = 3;
   return lot;
 }
 // the way into the arena to a lot: the road, the gate, inside, round the ring
@@ -16749,7 +16785,7 @@ function startBrawl() {
     for (const e of riders) { e.gone = true; }
   });
   G.waypoint = { x: A.x, y: A.y }; G.gps = null;
-  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', '3 trong 4 băng lái xe tới BÃI TRANH CHẤP · thành phần thay đổi mỗi trận · bấm K gọi quân đội dẹp loạn', 'bad', 4);
+  bigMsg('ĐẠI CHIẾN BĂNG ĐẢNG', 'Cả 4 băng (có Bạch Ưng) lái xe tới BÃI TRANH CHẤP · bấm K gọi quân đội dẹp loạn', 'bad', 4);
   toast('Xem đoàn xe các băng trên bản đồ (M)', 3);
   sfxWave();
   updateBrawlLabel();
@@ -21675,6 +21711,22 @@ function storyWhy(k) {
   if (G.over || !P.active) return 'Chưa chơi được lúc này';
   return '';
 }
+// (người dùng yêu cầu: nhiệm vụ đi thành một đường thẳng, nối đuôi nhau, không cắt ghép cảnh) a mission
+// that starts somewhere else is not jumped to: first the player drives there (the GPS shows the way,
+// STORY_LEAD_R), and the mission begins on arrival, where the last one left off. STORY_AT[k]: where
+// mission k begins ({ x, y, name }), or nothing (it begins where the player is).
+const STORY_LEAD_R = 220;
+const storyPos = () => (P.car ? { x: P.car.x, y: P.car.y } : { x: P.x, y: P.y });
+const storyGara = () => ({ x: STORY_GARA.x, y: STORY_GARA.y, name: 'gara căn cứ' });
+const STORY_AT = {
+  1: () => { const port = EREGIONS.find(r => r.type === 'port'); if (!port) return null;
+    const s = roadSpot(port.cx, port.cy, 0, 700, 'taxi', false) || roadSpot(port.cx, port.cy, 0, 1500, 'taxi', false);
+    return s ? { x: s.x, y: s.y, a: s.a, name: 'cổng cảng (đón khách)', spot: s } : null; },
+  2: () => { const S = STORY_SHOP(); return { x: S.x, y: S.y, name: 'tiệm Chú Sáu' }; },
+  3: () => { const S = STORY_SHOP(); return { x: S.x, y: S.y, name: 'tiệm Chú Sáu' }; },
+  4: storyGara, 5: storyGara, 7: storyGara, 8: storyGara, 9: storyGara, 10: storyGara, 11: storyGara, 12: storyGara,
+  6: () => { if (typeof BROAD === 'undefined' || BROAD.length < 30) return null; const A = BROAD[12]; return { x: A.x, y: A.y, name: 'vạch xuất phát đường đua' }; },
+};
 function storyStart(k, chained) {
   const why = storyWhy(k); if (why) { toast(why, 2.5); sfxFail(); return false; }
   if (G.mission) { STORY.live = null; endMission(false, '', 0, true); }
@@ -21687,13 +21739,39 @@ function storyStart(k, chained) {
   if (N.rain != null) { if (STORY.rain === undefined) STORY.rain = G.rainLock; G.rainLock = N.rain; }
   setStars(0); P.jack = null; STORY.retry = null;
   const m = { id: 'story', nv: k, c: null, stage: '', time: 0, obj: '', sub: '', earned: 0, tgt: null };
-  if (!N.start(m)) { storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
+  // somewhere else: drive there first (no cut)
+  const at = STORY_AT[k] ? STORY_AT[k]() : null, p = storyPos();
+  if (at && !STORY.noLead && dist(p.x, p.y, at.x, at.y) > STORY_LEAD_R) {   // (noLead: tests that jump straight in)
+    Object.assign(m, { lead: at, stage: 'lead', obj: 'Tới <b>' + at.name + '</b> để bắt đầu NV' + k, tgt: { x: at.x, y: at.y } });
+    G.mission = m; STORY.live = m; STORY.leadAt = at;
+    bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, 'Đi tới ' + at.name + ' (theo GPS) để bắt đầu', 'zom', 4);
+    sfxStart();
+    return true;
+  }
+  STORY.leadAt = at;
+  return storyBegin(m, chained);
+}
+// the mission itself, with the player where it begins
+function storyBegin(m, chained) {
+  const k = m.nv, N = STORY_NV[k - 1];
+  if (!N.start(m)) { STORY.leadAt = null; storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
+  STORY.leadAt = null;
   G.mission = m; STORY.live = m;
   bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, N.line, 'zom', 4);
   sfxStart();
   return true;
 }
-function storyUpdate(m, dt) { STORY_NV[m.nv - 1].update(m, dt); }
+function storyUpdate(m, dt) {
+  if (m.lead) {
+    const p = storyPos();
+    if (dist(p.x, p.y, m.lead.x, m.lead.y) < STORY_LEAD_R) {
+      Object.assign(m, { lead: null, stage: '', obj: '', tgt: null });
+      if (!storyBegin(m, true)) { STORY.live = null; endMission(false, 'Chưa bắt đầu được nhiệm vụ, thử lại sau'); }
+    }
+    return;
+  }
+  STORY_NV[m.nv - 1].update(m, dt);
+}
 function storyTarget(m) { return m.tgt; }
 function storyWin(m, text, pay) {
   STORY.live = null;
@@ -21752,10 +21830,15 @@ function storyEnding() {
 /* ---------- NV1 · Cuốc xe cuối ca ---------- */
 function snv1Start(m) {
   const port = EREGIONS.find(r => r.type === 'port'), shop = STORY_SHOP(); if (!port) return false;
-  const s = roadSpot(port.cx, port.cy, 0, 700, 'taxi', false) || roadSpot(port.cx, port.cy, 0, 1500, 'taxi', false); if (!s) return false;
+  // (no cut) the taxi stops by the player at the port: the spot driven to, or one close by
+  const p0 = storyPos(), at = STORY.leadAt && STORY.leadAt.spot;
+  const s = (dist(p0.x, p0.y, port.cx, port.cy) < 1600 && (roadSpot(p0.x, p0.y, 20, 160, 'taxi', false) || at))
+    || roadSpot(port.cx, port.cy, 0, 700, 'taxi', false) || roadSpot(port.cx, port.cy, 0, 1500, 'taxi', false); if (!s) return false;
+  const old = P.car;
   const v = storyCar('taxi', s.x, s.y, s.a, {});
   v.story.push(THAO_LOOK); v.hp = v.maxHp = Math.max(v.maxHp, 320);
-  storyPlace(s.x, s.y, s.a); enterCar(v);
+  if (dist(p0.x, p0.y, s.x, s.y) > 300) storyPlace(s.x, s.y, s.a); else if (old) exitCar(true);
+  enterCar(v);
   Object.assign(m, { car: v, dest: { x: shop.x, y: shop.y }, d0: dist(s.x, s.y, shop.x, shop.y), stage: 'go', time: 480, calm: 100, lastHp: v.hp, rbs: [], zN: 0, saidN: 0, outT: 0 });
   // two police roadblocks across roads on the way (at ~40% and ~70% of the straight line)
   for (const f of [0.42, 0.72]) {
@@ -22316,10 +22399,14 @@ function capLaunch(def, p, force) {
 }
 // which gang goes next, and where: a gang picks a point it does not hold (the player's gang more
 // often once it holds a few: the others gang up on it)
+const CAP_RIVAL = 0.15;
 function capPick() {
   const def = pick(GANG_DEFS); if (!def) return null;
   const busy = new Set(CAP.convoys.map(C => C.p));
-  const pts = CAP.pts.filter(p => p.own !== def.idx && !busy.has(p));
+  // (người dùng yêu cầu: các băng hạn chế giao tranh) a point another gang holds is gone for now and then
+  // only (CAP_RIVAL); the empty ones and the player's gang's are the usual targets
+  const rivalOk = Math.random() < CAP_RIVAL;
+  const pts = CAP.pts.filter(p => p.own !== def.idx && !busy.has(p) && (p.own < 0 || capIsMine(p) || rivalOk));
   if (!pts.length) return null;
   const mine = pts.filter(p => capIsMine(p));
   const p = mine.length >= 2 && Math.random() < 0.45 ? pick(mine) : pick(pts);
@@ -23247,10 +23334,11 @@ function snv5Update(m, dt) {
 function snv6Start(m) {
   if (BROAD.length < 30) return false;
   const i0 = 12, i1 = Math.min(BROAD.length - 2, 52), A = BROAD[i0], B = BROAD[i0 + 1], a = Math.atan2(B.y - A.y, B.x - A.x), nx = -Math.sin(a), ny = Math.cos(a);
-  storyPlace(A.x, A.y, a);
+  { const p = pPos(); if (dist(p.x, p.y, A.x, A.y) > 300) storyPlace(A.x, A.y, a); }   // (no cut when the player drove there)
   const v = storyCar('sport', A.x + nx * 14, A.y + ny * 14, a, { model: 'sport_f8', color: '#c8202a' });
   const n = storyCar('sport', A.x - nx * 14, A.y - ny * 14, a, { model: 'sport_sv', color: '#ff4f8b', role: 'gangcar', driver: 'ai' });
   if (!v || !n) return false;
+  if (P.car && P.car !== v) exitCar(true);
   enterCar(v); n.story.push(NA_LOOK); n.hp = n.maxHp = 900;
   const cps = []; for (let k = i0 + 5; k <= i1; k += 5) cps.push({ x: BROAD[k].x, y: BROAD[k].y });
   s2Ai(n, cps[cps.length - 1], cps.slice(), n.d.max * 0.78, 1e9);

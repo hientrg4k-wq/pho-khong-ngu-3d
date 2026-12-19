@@ -147,10 +147,11 @@ function snv5Update(m, dt) {
 function snv6Start(m) {
   if (BROAD.length < 30) return false;
   const i0 = 12, i1 = Math.min(BROAD.length - 2, 52), A = BROAD[i0], B = BROAD[i0 + 1], a = Math.atan2(B.y - A.y, B.x - A.x), nx = -Math.sin(a), ny = Math.cos(a);
-  storyPlace(A.x, A.y, a);
+  { const p = pPos(); if (dist(p.x, p.y, A.x, A.y) > 300) storyPlace(A.x, A.y, a); }   // (no cut when the player drove there)
   const v = storyCar('sport', A.x + nx * 14, A.y + ny * 14, a, { model: 'sport_f8', color: '#c8202a' });
   const n = storyCar('sport', A.x - nx * 14, A.y - ny * 14, a, { model: 'sport_sv', color: '#ff4f8b', role: 'gangcar', driver: 'ai' });
   if (!v || !n) return false;
+  if (P.car && P.car !== v) exitCar(true);
   enterCar(v); n.story.push(NA_LOOK); n.hp = n.maxHp = 900;
   const cps = []; for (let k = i0 + 5; k <= i1; k += 5) cps.push({ x: BROAD[k].x, y: BROAD[k].y });
   s2Ai(n, cps[cps.length - 1], cps.slice(), n.d.max * 0.78, 1e9);

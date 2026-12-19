@@ -141,6 +141,22 @@ function storyWhy(k) {
   if (G.over || !P.active) return 'Chưa chơi được lúc này';
   return '';
 }
+// (người dùng yêu cầu: nhiệm vụ đi thành một đường thẳng, nối đuôi nhau, không cắt ghép cảnh) a mission
+// that starts somewhere else is not jumped to: first the player drives there (the GPS shows the way,
+// STORY_LEAD_R), and the mission begins on arrival, where the last one left off. STORY_AT[k]: where
+// mission k begins ({ x, y, name }), or nothing (it begins where the player is).
+const STORY_LEAD_R = 220;
+const storyPos = () => (P.car ? { x: P.car.x, y: P.car.y } : { x: P.x, y: P.y });
+const storyGara = () => ({ x: STORY_GARA.x, y: STORY_GARA.y, name: 'gara căn cứ' });
+const STORY_AT = {
+  1: () => { const port = EREGIONS.find(r => r.type === 'port'); if (!port) return null;
+    const s = roadSpot(port.cx, port.cy, 0, 700, 'taxi', false) || roadSpot(port.cx, port.cy, 0, 1500, 'taxi', false);
+    return s ? { x: s.x, y: s.y, a: s.a, name: 'cổng cảng (đón khách)', spot: s } : null; },
+  2: () => { const S = STORY_SHOP(); return { x: S.x, y: S.y, name: 'tiệm Chú Sáu' }; },
+  3: () => { const S = STORY_SHOP(); return { x: S.x, y: S.y, name: 'tiệm Chú Sáu' }; },
+  4: storyGara, 5: storyGara, 7: storyGara, 8: storyGara, 9: storyGara, 10: storyGara, 11: storyGara, 12: storyGara,
+  6: () => { if (typeof BROAD === 'undefined' || BROAD.length < 30) return null; const A = BROAD[12]; return { x: A.x, y: A.y, name: 'vạch xuất phát đường đua' }; },
+};
 function storyStart(k, chained) {
   const why = storyWhy(k); if (why) { toast(why, 2.5); sfxFail(); return false; }
   if (G.mission) { STORY.live = null; endMission(false, '', 0, true); }
@@ -153,13 +169,39 @@ function storyStart(k, chained) {
   if (N.rain != null) { if (STORY.rain === undefined) STORY.rain = G.rainLock; G.rainLock = N.rain; }
   setStars(0); P.jack = null; STORY.retry = null;
   const m = { id: 'story', nv: k, c: null, stage: '', time: 0, obj: '', sub: '', earned: 0, tgt: null };
-  if (!N.start(m)) { storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
+  // somewhere else: drive there first (no cut)
+  const at = STORY_AT[k] ? STORY_AT[k]() : null, p = storyPos();
+  if (at && !STORY.noLead && dist(p.x, p.y, at.x, at.y) > STORY_LEAD_R) {   // (noLead: tests that jump straight in)
+    Object.assign(m, { lead: at, stage: 'lead', obj: 'Tới <b>' + at.name + '</b> để bắt đầu NV' + k, tgt: { x: at.x, y: at.y } });
+    G.mission = m; STORY.live = m; STORY.leadAt = at;
+    bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, 'Đi tới ' + at.name + ' (theo GPS) để bắt đầu', 'zom', 4);
+    sfxStart();
+    return true;
+  }
+  STORY.leadAt = at;
+  return storyBegin(m, chained);
+}
+// the mission itself, with the player where it begins
+function storyBegin(m, chained) {
+  const k = m.nv, N = STORY_NV[k - 1];
+  if (!N.start(m)) { STORY.leadAt = null; storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
+  STORY.leadAt = null;
   G.mission = m; STORY.live = m;
   bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, N.line, 'zom', 4);
   sfxStart();
   return true;
 }
-function storyUpdate(m, dt) { STORY_NV[m.nv - 1].update(m, dt); }
+function storyUpdate(m, dt) {
+  if (m.lead) {
+    const p = storyPos();
+    if (dist(p.x, p.y, m.lead.x, m.lead.y) < STORY_LEAD_R) {
+      Object.assign(m, { lead: null, stage: '', obj: '', tgt: null });
+      if (!storyBegin(m, true)) { STORY.live = null; endMission(false, 'Chưa bắt đầu được nhiệm vụ, thử lại sau'); }
+    }
+    return;
+  }
+  STORY_NV[m.nv - 1].update(m, dt);
+}
 function storyTarget(m) { return m.tgt; }
 function storyWin(m, text, pay) {
   STORY.live = null;
@@ -218,10 +260,15 @@ function storyEnding() {
 /* ---------- NV1 · Cuốc xe cuối ca ---------- */
 function snv1Start(m) {
   const port = EREGIONS.find(r => r.type === 'port'), shop = STORY_SHOP(); if (!port) return false;
-  const s = roadSpot(port.cx, port.cy, 0, 700, 'taxi', false) || roadSpot(port.cx, port.cy, 0, 1500, 'taxi', false); if (!s) return false;
+  // (no cut) the taxi stops by the player at the port: the spot driven to, or one close by
+  const p0 = storyPos(), at = STORY.leadAt && STORY.leadAt.spot;
+  const s = (dist(p0.x, p0.y, port.cx, port.cy) < 1600 && (roadSpot(p0.x, p0.y, 20, 160, 'taxi', false) || at))
+    || roadSpot(port.cx, port.cy, 0, 700, 'taxi', false) || roadSpot(port.cx, port.cy, 0, 1500, 'taxi', false); if (!s) return false;
+  const old = P.car;
   const v = storyCar('taxi', s.x, s.y, s.a, {});
   v.story.push(THAO_LOOK); v.hp = v.maxHp = Math.max(v.maxHp, 320);
-  storyPlace(s.x, s.y, s.a); enterCar(v);
+  if (dist(p0.x, p0.y, s.x, s.y) > 300) storyPlace(s.x, s.y, s.a); else if (old) exitCar(true);
+  enterCar(v);
   Object.assign(m, { car: v, dest: { x: shop.x, y: shop.y }, d0: dist(s.x, s.y, shop.x, shop.y), stage: 'go', time: 480, calm: 100, lastHp: v.hp, rbs: [], zN: 0, saidN: 0, outT: 0 });
   // two police roadblocks across roads on the way (at ~40% and ~70% of the straight line)
   for (const f of [0.42, 0.72]) {

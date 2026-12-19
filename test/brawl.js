@@ -32,7 +32,7 @@ const { openGame, checker } = require('./lib');
     // ---- the gang war ----
     G.clockLock = 15 * 60; CHEAT.god = true; clearAllies();
     openPause(); $('pBrawl').click();
-    res.started = { on: BRAWL.on, crews: BRAWL.crews.length, sizes: BRAWL.crews.map(c => c.members.length), hp: BRAWL.crews.every(c => c.members.every(e => e.max === 500)), cars: BRAWL.cars.length, motos: BRAWL.cars.filter(v => v.type === 'moto').length };
+    res.started = { on: BRAWL.on, crews: BRAWL.crews.length, bachUng: BRAWL.crews.some(c => c.def.name === 'Bạch Ưng'), sizes: BRAWL.crews.map(c => c.members.length), hp: BRAWL.crews.every(c => c.members.every(e => e.max === 500)), cars: BRAWL.cars.length, motos: BRAWL.cars.filter(v => v.type === 'moto').length };
     const weaps = new Set(); for (const c of BRAWL.crews) for (const e of c.members) weaps.add(e.weapon);
     res.weaps = [...weaps];
     // they set out from their own turf, everyone in the gang's cars
@@ -167,7 +167,7 @@ const { openGame, checker } = require('./lib');
   c.check('ban đêm: vào căn cứ không bị bắn', r.nightCalm);
   c.check('ban đêm: zombie không nhắm vào người trong căn cứ', r.noBite);
   c.check('trời sáng: có 30 giây để rời đi, quá giờ thì bị bắn', r.grace && r.late, { grace: r.grace, late: r.late });
-  c.check('đại chiến: 3 băng × 30 người, máu 500, mỗi băng có xe van, ô tô, xe máy', r.started.on && r.started.crews === 3 && r.started.sizes.every(n => n === 30) && r.started.hp && r.started.cars >= 12 && r.started.motos >= 3, r.started);
+  c.check('đại chiến: cả 4 băng (có Bạch Ưng) × 24 người, máu 500, mỗi băng có xe van, ô tô, xe máy', r.started.on && r.started.crews === 4 && r.started.bachUng && r.started.sizes.every(n => n === 24) && r.started.hp && r.started.cars >= 12 && r.started.motos >= 3, r.started);
   c.check('đủ loại vũ khí', r.weaps.length >= 5, r.weaps);
   c.check('bãi tranh chấp có container, rào, bao cát để núp', r.arenaCover.boxes >= 15 && r.arenaCover.tall >= 4 && r.arenaCover.solid, r.arenaCover);
   c.check('các băng lên xe ở địa bàn rồi lái tới bãi tranh chấp', r.drive.inCars && r.drive.fromHQ && r.drive.toArena && r.drive.arena && r.drive.arrived && r.drive.inArena >= 40, r.drive);

@@ -13,6 +13,7 @@ const { openGame, checker } = require('./lib.js');
     const next = () => { step(60 * 8); return G.mission; };
     G.money = 500000; setStars(0); clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; GANG.carT = 9999; mates.length = 0; HQ.guard = false; TURF.atkT = 1e9; BIZR.t = 1e9;
     NZ.enabled = false; HORDE.autoT = 1e9; CHEAT.god = true;
+    STORY.noLead = true;   // jump straight into each mission (the drive there: test/story.js)
     STORY.done = 4; STORY.f = { ally: -1, spared: false, na: false, saved: 0 };
     res.n = STORY_NV.length;
 
@@ -121,7 +122,7 @@ const { openGame, checker } = require('./lib.js');
     render(); drawMini(); openMap(); drawBigMap(); closeMap(); res.gl = gl.getError();
     return res;
   })(); } catch (e) { return { err: e.stack + ' ' + JSON.stringify(window._res) }; } });
-  if (r.err) console.log('Error', r.err);
+  if (r.err) console.log("Error", r.err.slice(0, 900));
   c.check('12 nhiệm vụ cốt truyện', r.n === 12, r.n);
   c.check('NV5: bãi xe siêu thị khu đông, ban ngày, mưa phùn', r.nv5 && r.find);
   c.check('NV5: nối dây trong xe (xe đứng yên) rồi lái về, xe được gia cố', r.wireHeld && r.wired && r.win5);

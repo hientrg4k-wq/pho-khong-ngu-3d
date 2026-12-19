@@ -69,10 +69,25 @@ function onRoadway(x, y) {
   return false;
 }
 // a free spot for a crew to stand, off the road if there is one
+// (người dùng yêu cầu: thành viên các băng hạn chế đứng tràn ra đường) any road: the city grid
+// (onRoadway) and every other road, the island's land roads and the raised ones included (surfaceAt)
+const gangOnRoad = (x, y) => onRoadway(x, y) || surfaceAt(x, y) === SURF.road;
+// the nearest spot off the road (pavement, verge, yard) within r, or null; m: room off the road all
+// round it (a crew stands in a ring round its spot)
+function offRoadNear(x, y, r, m) {
+  const ok = (px, py) => !gangOnRoad(px, py) && (!m || (!gangOnRoad(px + m, py) && !gangOnRoad(px - m, py) && !gangOnRoad(px, py + m) && !gangOnRoad(px, py - m)));
+  if (ok(x, y)) return { x, y };
+  for (let d = 16; d <= (r || 140); d += 14) for (let k = 0; k < 12; k++) {
+    const a = k / 12 * TAU + d * 0.07, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    if (ok(px, py) && !solidAt(px, py) && !circAt(px, py, 8)) return { x: px, y: py };
+  }
+  return m ? offRoadNear(x, y, r) : null;
+}
 function gangSpot(cx, cy, r0, r1, notInView) {
   let any = null;
-  for (let k = 0; k < 8; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!onRoadway(s.x, s.y)) return s; any = any || s; }
-  return any;
+  for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }
+  // every try on the road: the pavement next to one of them
+  return any ? offRoadNear(any.x, any.y) || any : null;
 }
 function spawnCrew(x, y, def, n) {
   const crew = { id: ++GANG.n, def, x, y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: rr(4, 10), home: null };
@@ -94,11 +109,14 @@ function clearGangs() {
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
-  for (const w of GANG_WARS) { w.a = w.b = null; w.t = 0; }
+  for (const w of GANG_WARS) { w.a = w.b = null; w.t = GANG_WAR_GAP[0] * 0.5; }   // (a few minutes of peace first)
   capClear();
 }
 // where two turfs meet: two gangs fight here whenever the player comes by (between HQs 0-1 and 1-2)
 const GANG_WARS = [];
+// (người dùng yêu cầu: các băng hạn chế giao tranh với nhau, trừ Trẻ Trâu) a fight on a turf border
+// now and then only: GANG_WAR_GAP seconds apart (was 50–90); Trẻ Trâu still picks fights (6n-bikers.js)
+const GANG_WAR_GAP = [300, 600];
 function gangWarsInit() {
   for (let i = 0; i < GANG_HQ.length; i++) {
     const j = (i + 1) % GANG_HQ.length;
@@ -109,7 +127,7 @@ function gangWarsInit() {
       const t = 0.5 + (k % 2 ? 1 : -1) * Math.floor(k / 2) * 0.01, ox = ((k * 37) % 9 - 4) * 12, x = A.x + (B.x - A.x) * t + ox, y = A.y + (B.y - A.y) * t;
       if (!solidAt(x, y) && !circAt(x, y, 10)) s = { x, y };
     }
-    if (s) GANG_WARS.push({ x: s.x, y: s.y, A, B, a: null, b: null, t: 0 });
+    if (s) GANG_WARS.push({ x: s.x, y: s.y, A, B, a: null, b: null, t: GANG_WAR_GAP[0] });
   }
 }
 function warUpdate(dt) {
@@ -122,7 +140,7 @@ function warUpdate(dt) {
       const win = live(w.a) ? w.a : live(w.b) ? w.b : null;
       if (win) { say(gangAlive(win.members)[0], 'gangWin', true); win.war = null; }
       if (w.a) w.a.war = null; if (w.b) w.b.war = null;
-      w.a = w.b = null; w.t = rr(50, 90); continue;
+      w.a = w.b = null; w.t = rr(GANG_WAR_GAP[0], GANG_WAR_GAP[1]); continue;
     }
     if ((w.t -= dt) > 0 || ZG.on || !GANG.wars) continue;
     const d = dist(cam.x, cam.y, w.x, w.y); if (d > 800 || d < 250) continue;
@@ -192,7 +210,7 @@ function gangThink(e) {
   if (best && bs > 140 && !hasLOS(e.x, e.y, best.x, best.y)) best = bs < 260 ? best : null;
   e.tgt = best;
   if (best) e.state = 'fight';
-  else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 && !(e.boss && dist(P.x, P.y, e.crew.bossOf.x, e.crew.bossOf.y) > 420) ? 'hunt' : e.boss ? 'boss' : 'hang';
+  else if (e.kind === 'gang') e.state = e.crew.hate > 0 && playerTargetable() && dist(e.x, e.y, P.x, P.y) < 700 && !(e.boss && e.crew.bossOf && dist(P.x, P.y, e.crew.bossOf.x, e.crew.bossOf.y) > 420) ? 'hunt' : e.boss && e.crew.bossOf ? 'boss' : 'hang';
   else e.state = (e.clash && gangAlive(e.clash.members).length) || (e.riot && BRAWL.on) ? 'raid' : 'leave';
   if (e.state === 'leave') e.kind = 'leaver';
   if (e.state === 'fight' && prev !== 'fight') {
@@ -254,13 +272,17 @@ function gangMove(e, dt) {
     // a place in the ring that falls on the road: stand on the other side of the ring, or at its middle
     if (!c.brawl) {
       const key = c.x + ',' + c.y;
-      if (e._hk !== key) { e._hk = key; e._hs = !onRoadway(hx, hy) ? 1 : !onRoadway(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0; }
-      hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs;
+      if (e._hk !== key) {
+        e._hk = key; e._hs = !gangOnRoad(hx, hy) ? 1 : !gangOnRoad(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0;
+        // neither side of the ring is off the road (the middle of a wide road): the nearest pavement
+        e._hp = e._hs ? null : offRoadNear(c.x + (hx - c.x) * 0.5, c.y + (hy - c.y) * 0.5, 160);
+      }
+      if (e._hp) { hx = e._hp.x; hy = e._hp.y; } else { hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs; }
     }
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'boss') {
     // the boss stands in the middle of the HQ yard, facing the street
-    const H = e.crew.bossOf; if (allyGoTo(e, H.x, H.y - 6, dt, 8)) { e.a += wrapAng(Math.PI / 2 - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
+    const H = e.crew.bossOf || e.crew; if (allyGoTo(e, H.x, H.y - 6, dt, 8)) { e.a += wrapAng(Math.PI / 2 - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'surrender') {
     // hands up, facing the player, not moving
     e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; e.a = Math.atan2(P.y - e.y, P.x - e.x);
@@ -435,6 +457,12 @@ function gangsUpdate(dt) {
     if (live.length) { let sx = 0, sy = 0; for (const e of live) { sx += e.x; sy += e.y; } c.mx = sx / live.length; c.my = sy / live.length; }
     if (c.hate > 0) c.hate -= dt * (dist(c.x, c.y, P.x, P.y) > 800 ? 3 : 1);
     raidUpdate(c);
+    // a crew standing about in the road: it moves to the pavement (người dùng yêu cầu: không tràn ra đường)
+    if (!c.biker && !c.brawl && !c.cap && !c.capRide && !c.hq && !c.bossOf && c.hate <= 0 && !c.war && !c.clash && c._orK !== c.x + ',' + c.y) {
+      const q = offRoadNear(c.x, c.y, 260, 30);
+      if (q) { c.x = q.x; c.y = q.y; }
+      c._orK = c.x + ',' + c.y;
+    }
     // patrol: walk together to another corner of the turf, stop a while, move on
     if (!c.biker && !c.clash && !c.war && c.hate <= 0 && (c.moveT -= dt) <= 0) {
       c.moveT = rr(12, 22);

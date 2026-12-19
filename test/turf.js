@@ -22,7 +22,7 @@ const { openGame, checker } = require('./lib');
     const brawlRound = BRAWL.round, rosters = Array.from({ length: GANG_DEFS.length }, () => nextBrawlRoster().map(d => d.name));
     BRAWL.round = brawlRound;
     res.rosters = rosters;
-    res.rosterOk = rosters.every(r => r.length === 3) && new Set(rosters.flat()).size === GANG_DEFS.length;
+    res.rosterOk = rosters.every(r => r.length === GANG_DEFS.length && r.includes('Bạch Ưng'));
     res.gangSetup = GANG_DEFS.length === 4 && GANG_HQ.length === 4 && GANG_HQ.every(H => !!H.def);
     // ---- the boss at the HQ ----
     clearGangs(); TURF.on = false; HQ.guard = true; const H = GANG_HQ[0]; goTo(H.x, H.y + 160); step(4);
@@ -91,7 +91,7 @@ const { openGame, checker } = require('./lib');
   });
   c.check('có các khu địa bàn, mỗi khu ban đầu thuộc băng của nó', r.zones >= 9 && r.zoneAt, { zones: r.zones });
   c.check('4 băng có trụ sở và bản sắc chiến đấu riêng', r.styleOk && r.gangSetup, { styles: r.styles, gangSetup: r.gangSetup });
-  c.check('đại chiến luân phiên 3 trong 4 băng, không bỏ sót phe nào', r.rosterOk, r.rosters);
+  c.check('đại chiến có đủ cả 4 băng (có Bạch Ưng)', r.rosterOk, r.rosters);
   c.check('đại ca đứng ở trụ sở, máu nhiều', r.boss);
   c.check('hạ đại ca: thưởng lớn, người canh trụ sở nổi giận', r.bossKill);
   c.check('đánh nhau: băng tản ra bao vây người chơi', r.ring, r.spread);

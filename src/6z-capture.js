@@ -168,10 +168,14 @@ function capLaunch(def, p, force) {
 }
 // which gang goes next, and where: a gang picks a point it does not hold (the player's gang more
 // often once it holds a few: the others gang up on it)
+const CAP_RIVAL = 0.15;
 function capPick() {
   const def = pick(GANG_DEFS); if (!def) return null;
   const busy = new Set(CAP.convoys.map(C => C.p));
-  const pts = CAP.pts.filter(p => p.own !== def.idx && !busy.has(p));
+  // (người dùng yêu cầu: các băng hạn chế giao tranh) a point another gang holds is gone for now and then
+  // only (CAP_RIVAL); the empty ones and the player's gang's are the usual targets
+  const rivalOk = Math.random() < CAP_RIVAL;
+  const pts = CAP.pts.filter(p => p.own !== def.idx && !busy.has(p) && (p.own < 0 || capIsMine(p) || rivalOk));
   if (!pts.length) return null;
   const mine = pts.filter(p => capIsMine(p));
   const p = mine.length >= 2 && Math.random() < 0.45 ? pick(mine) : pick(pts);

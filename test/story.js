@@ -19,6 +19,7 @@ const { openGame, checker } = require('./lib.js');
     // the garage at the city edge: on a pavement, inside the city
     res.gara = STORY_GARA.x > 0 && STORY_GARA.x < SPAN && STORY_GARA.y > 0 && STORY_GARA.y < SPAN && !solidAt(STORY_GARA.x, STORY_GARA.y);
 
+    STORY.noLead = true;   // the rest jumps straight in
     // NV1: the taxi from the port, Thảo inside, the night held, roadblocks on the way
     const ok1 = storyStart(1); const m1 = G.mission, v1 = m1 && m1.car;
     res.nv1 = ok1 && m1.id === 'story' && m1.nv === 1 && P.car === v1 && v1.type === 'taxi' && G.clockLock === 23 * 60 && m1.rbs.length >= 1;
@@ -91,10 +92,30 @@ const { openGame, checker } = require('./lib.js');
     G.overT = 0; respawn(); step(2);
     // the drawing
     render(); drawMini(); openMap(); drawBigMap(); closeMap(); res.gl = gl.getError();
+    // no cut (người dùng yêu cầu: nhiệm vụ nối đuôi nhau, không cắt ghép cảnh): far from the port, NV1
+    // first sends the player there; on arrival it begins where they are, nobody is moved
+    STORY.noLead = false; setStars(0); if (G.mission) endMission(false, '', 0, true); step(5);
+    {
+      const port = EREGIONS.find(r => r.type === 'port'), f = roadSpot(port.cx + 2600, port.cy, 0, 900, 'sedan', false) || roadSpot(START.x, START.y, 0, 600, 'sedan', false);
+      const car = makeVehicle('sedan', f.x, f.y, f.a, { role: 'player' }); enterCar(car); step(2);
+      const okL = storyStart(1), mL = G.mission;
+      res.lead = { ok: okL, lead: !!(mL && mL.lead), gps: !!(mL && mL.tgt), obj: mL && mL.obj, noCar: !(mL && mL.car), far: Math.round(dist(P.car.x, P.car.y, port.cx, port.cy)) };
+      step(60); res.lead.still = G.mission === mL && !!mL.lead;
+      // the drive there (put straight next to the meeting point)
+      const at = mL.lead, sp = roadSpot(at.x, at.y, 60, 180, 'sedan', false) || at;
+      car.x = sp.x; car.y = sp.y; car.vx = car.vy = 0; P.x = car.x; P.y = car.y; step(3);
+      const m = G.mission;
+      res.lead.began = m === mL && !m.lead && !!m.car && P.car === m.car && m.car.type === 'taxi';
+      res.lead.moved = Math.round(dist(P.x, P.y, sp.x, sp.y));
+      endMission(false, '', 0, true); step(5);
+      for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] === car) removeVehicle(k);
+    }
     return res;
   });
   c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 12 nhiệm vụ 3 hồi, NV2–12 khóa lúc đầu', r.screen && r.back);
   c.check('gara Chú Sáu nằm trên vỉa hè trong thành phố', r.gara);
+  c.check('nối đuôi không cắt cảnh: ở xa thì nhiệm vụ chỉ đường tới điểm bắt đầu, không dịch chuyển', r.lead.ok && r.lead.lead && r.lead.gps && r.lead.noCar && r.lead.still, r.lead);
+  c.check('tới nơi thì nhiệm vụ bắt đầu ngay tại chỗ (taxi đỗ cạnh, không nhảy cảnh)', r.lead.began && r.lead.moved < 120, r.lead);
   c.check('NV1: taxi ở cảng, Thảo ngồi trong xe, khóa đêm, có chốt công an', r.nv1 && r.riders);
   c.check('NV1: phụ đề lời thoại hiện', r.subs);
   c.check('NV1: va chạm làm Thảo bớt bình tĩnh', r.calm);
