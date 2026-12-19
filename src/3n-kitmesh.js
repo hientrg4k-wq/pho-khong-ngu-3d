@@ -8,6 +8,11 @@ let KIT_ON = !LOWEND;   // false: the old hand-built cars and buildings (phones:
 let KIT_CAR_ON = false; // false: the everyday cars hand-built (curved bodies) even with KIT_ON
 
 /* ---------- decoding ---------- */
+// Vietnamese tube houses (3p-vnhouse.js, rimichama, CC BY 4.0) join the kit: their materials after KIT's own (m.off)
+const VN_OFF = KIT.mats.length; KIT.mats.push(...VNH.mats);
+for (const k in VNH.models) KIT.models[k] = Object.assign({ off: VN_OFF }, VNH.models[k]);
+const VN_HOUSES = Object.keys(VNH.models);
+let VN_ON = true;   // false: city/town houses from the old kit models
 const KITD = {};
 function kitData(name) {
   if (KITD[name]) return KITD[name];
@@ -15,7 +20,8 @@ function kitData(name) {
   const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
   const q = dec(m.p, Uint16Array), P = new Float32Array(q.length);
   for (let k = 0; k < q.length; k += 3) for (let j = 0; j < 3; j++) P[k + j] = m.mn[j] + q[k + j] / 65535 * (m.mx[j] - m.mn[j]);
-  return (KITD[name] = { P, M: dec(m.m, Uint8Array), I: dec(m.i, Uint16Array), mn: m.mn, mx: m.mx, size: [m.mx[0] - m.mn[0], m.mx[1] - m.mn[1], m.mx[2] - m.mn[2]] });
+  let M = dec(m.m, Uint8Array); if (m.off) M = M.map(v => v + m.off);
+  return (KITD[name] = { P, M, I: dec(m.i, Uint16Array), mn: m.mn, mx: m.mx, size: [m.mx[0] - m.mn[0], m.mx[1] - m.mn[1], m.mx[2] - m.mn[2]] });
 }
 const kitMatName = i => KIT.mats[i][0];
 const kitMatCol = i => [KIT.mats[i][1], KIT.mats[i][2], KIT.mats[i][3]];
@@ -121,7 +127,7 @@ function kitBuilding(b, ch, h) {
   // facing: N = toward -z, S = +z, W = -x, E = +x
   const f = b.front === 'N' ? [0, -1] : b.front === 'W' ? [-1, 0] : b.front === 'E' ? [1, 0] : [0, 1];
   return kitLot({ cx: (b.x0 + b.x1) / 2, cz: (b.y0 + b.y1) / 2, f, along: Math.abs(f[0]) ? w : d, across: Math.abs(f[0]) ? d : w, h, y: BASEY, box: [b.x0, b.y0, b.x1, b.y1],
-    name: kitPickBuilding(b, Math.sqrt(w * d), h), tower: b.kind === 'tower', seed: b.seed, wall: rgb01(b.wall), roof: rgb01(b.roof) }, ch);
+    name: kitPickBuilding(b, Math.sqrt(w * d), h), tower: b.kind === 'tower', seed: b.seed, wall: rgb01(b.wall), roof: rgb01(b.roof), vn: VN_ON && b.kind === 'house' }, ch);
 }
 // a Gia Lâm town house (3f-land.js townHouse): a turned box, front 0 +u, 1 -u, 2 +v, 3 -v
 function kitTownHouse(b, ch, wall, seed) {
@@ -130,7 +136,7 @@ function kitTownHouse(b, ch, wall, seed) {
   const along = (uF ? b.hx : b.hy) * 2, across = (uF ? b.hy : b.hx) * 2;
   const roof = b.roof === 1 ? rgb01(['#a9472f', '#b5533c', '#8c3b2c', '#9a4a32'][seed % 4]) : rgb01(TOWN_METAL[seed % 4]);
   const shop = b.street && b.h > 26;
-  return kitLot({ cx: b.x, cz: b.y, f, along, across, h: b.h, y: 0, name: kitPickBuilding({ kind: 'house', sign: shop, seed }, Math.sqrt(along * across), b.h), seed, wall, roof }, ch);
+  return kitLot({ cx: b.x, cz: b.y, f, along, across, h: b.h, y: 0, name: kitPickBuilding({ kind: 'house', sign: shop, seed }, Math.sqrt(along * across), b.h), seed, wall, roof, vn: VN_ON }, ch);
 }
 // a village house (3f-land.js buildHouses): the front on a long side
 function kitVillageHouse(b, ch, seed) {
@@ -142,6 +148,7 @@ function kitVillageHouse(b, ch, seed) {
 // o: cx, cz (middle), f (unit, the side the front faces), along/across (lot size along f / across it),
 // h (wanted height), y (ground), name, tower (stretch to h), seed, wall/roof colours
 function kitLot(o, ch) {
+  if (o.vn) return kitRowVN(o, ch);
   const D = kitData(o.name); if (!D) return 0;
   const f = o.f, r = [-f[1], f[0]];
   const sF = o.along / D.size[2], sR = o.across / D.size[0], s = Math.sqrt(sF * sR);
@@ -161,6 +168,35 @@ function kitLot(o, ch) {
   // camera / aim heights: the lot itself (a turned town house: 0.8 of its larger half, as before)
   if (o.box) hgMark(o.box[0], o.box[1], o.box[2], o.box[3], top);
   else { const R = Math.max(o.along, o.across) / 2 * 0.8; hgMark(cx - R, cz - R, cx + R, cz + R, top); }
+  return top;
+}
+// a row of Vietnamese tube houses side by side along the lot's front (người dùng yêu cầu: nhà phố kiểu Việt Nam):
+// each about 4.5 m wide (45 units), the lot's depth, real height (×10) nudged toward o.h; front walls painted
+// in the lot's colour for some of them, side walls stay plain like real tube houses
+const VN_PAINT = { vn_white_frame: 1, vn_grey_wall: 1 }, VN_W = 46;
+function kitRowVN(o, ch) {
+  const f = o.f, r = [-f[1], f[0]], n = Math.max(1, Math.round(o.across / VN_W)), sw = o.across / n;
+  const S = ch.g.solid, NG = ch.g.nglow, white = [0.95, 0.95, 0.93];
+  let top = 0;
+  for (let k = 0; k < n; k++) {
+    const sd = (o.seed * 7 + k * 131) >>> 0, rr = ((sd * 2654435761) >>> 0) / 4294967296;
+    // the house whose height is near the wanted one (3 nearest, then by seed)
+    const sc = VN_HOUSES.map(nm => [nm, Math.abs(kitData(nm).size[1] * 10 - o.h)]).sort((a, b) => a[1] - b[1]);
+    const nm = sc[(sd >>> 3) % 4][0], D = kitData(nm);
+    const sR = sw / D.size[0], sF = o.along / D.size[2], sY = 10 * clamp(o.h / (D.size[1] * 10), 0.85, 1.2) * (0.94 + rr * 0.12);
+    const off = -o.across / 2 + sw * (k + 0.5), cx = o.cx + r[0] * off, cz = o.cz + r[1] * off, mz = (D.mn[2] + D.mx[2]) / 2, Y = o.y;
+    const xf = (x, y, z, out) => { const a = -(z - mz) * sF, c = x * sR; out[0] = cx + f[0] * a + r[0] * c; out[1] = Y + (y - D.mn[1]) * sY; out[2] = cz + f[1] * a + r[1] * c; };
+    const paint = rr < 0.55 ? mix3(o.wall, white, 0.45) : null, lit = (sd >>> 9) % 10;
+    kitAdd(nm, xf, (mi, t) => {
+      const mn = kitMatName(mi);
+      if (paint && VN_PAINT[mn]) return [S, paint];
+      if ((mn === 'vn_glass' || mn === 'vn_light') && ((t / 3) * 7 + sd) % 10 < lit) kitNightPane(NG, D, xf, t);
+      return [S, kitMatCol(mi)];
+    });
+    top = Math.max(top, D.size[1] * sY);
+  }
+  if (o.box) hgMark(o.box[0], o.box[1], o.box[2], o.box[3], top);
+  else { const R = Math.max(o.along, o.across) / 2 * 0.8; hgMark(o.cx - R, o.cz - R, o.cx + R, o.cz + R, top); }
   return top;
 }
 // a lit window at night: the pane pushed out a little along its normal (drawn only after dark, 3d-view.js)

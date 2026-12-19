@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3m-kit.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js']);
+const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -202,6 +202,7 @@ const FILE_VN = {
   '1e-north.js': ['Miền Thiên Nhiên phía bắc', 'Vùng đất mới phía bắc thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng và 6 kiểu địa hình (đầm lầy rừng ngập mặn, rừng tre có thác nước, hẻm núi đá đỏ, rừng thông quanh hồ, núi tuyết, núi lửa có dung nham), mỗi vùng một quảng trường ngắm cảnh; tuyết trơn, nhiệt độ theo vùng.'],
   '3j-north.js': ['Vẽ Miền Thiên Nhiên', 'Dựng hình 3D miền bắc: nền theo từng vùng, đường, cầu, quảng trường, cây đước, nhà sàn, tre, vách đá và thác, núi đỏ, vòm đá, xương rồng, hồ, cầu gỗ, nhà gỗ, núi tuyết, núi lửa, dòng dung nham; tuyết rơi, khói núi lửa, bụi nước ở thác.'],
   '3i-south.js': ['Vẽ Miền Cảnh Đẹp', 'Dựng hình 3D miền nam: nền cỏ, bãi cát, sa mạc, đường, cầu vượt biển dây văng, quảng trường có biển tên, và từng công trình cảnh đẹp.'],
+  '3p-vnhouse.js': ['Dữ liệu nhà phố Việt Nam (tự sinh)', '15 mẫu nhà ống Việt Nam low-poly của rimichama (Sketchfab, CC BY 4.0): vật liệu màu, đỉnh, tam giác. Sinh bằng tools/make-vnhouse.py, không sửa tay.'],
   '3m-kit.js': ['Dữ liệu mô hình xe và nhà (tự sinh)', 'Các mô hình 3D CC0 của bộ Low Poly City Kit: vị trí đỉnh, vật liệu, tam giác, mã hóa base64. Sinh bằng tools/make-kit.js, không sửa tay.'],
   '3n-kitmesh.js': ['Dựng xe và nhà từ mô hình CC0', 'Giải mã mô hình, đặt vào game: xe thường (thân nhuộm màu, kính trong, đèn), nhà phố, tháp, nhà thị trấn, nhà làng theo lô và hướng mặt tiền; cửa sổ sáng ban đêm.'],
   '6za-carshot.js': ['NPC trong xe bị bắn', 'Tài xế ô tô hay người lái xe máy ngoài đường bị bắn trúng xe thì phản ứng ngẫu nhiên: phóng đi, lạng lách, cúi rạp, giơ tay, nhảy ra chạy, xuống xe giận dữ, hoặc văng khỏi xe máy.'],
