@@ -61,6 +61,32 @@ const { openGame, checker } = require('./lib');
     for (let i = 0; i < 60 * 8 && w2.x < F.x + 250; i++) { step(1); underZ = Math.max(underZ, w2.ez || 0); if (i % 20 === 0) w2.a *= 0.5; }
     out.underZ = Math.round(underZ); out.underX = Math.round(w2.x - F.x);
     IN.keys.clear();
+    // the mountain road: a car follows it from the ring road to the lookout
+    out.deoTop = Math.round(DEO.top); out.deoPlazaG = Math.round(wildAt(DEO.plaza.x, DEO.plaza.y) - DEO.top);
+    out.deoGround = Math.max(...[60, 120, 180, 240].map(i => Math.abs(wildAt(DEO.pts[i][0], DEO.pts[i][1]) - DEO.pts[i][2] + 1.5)));
+    out.deoSurf = surfaceAt(DEO.pts[150][0], DEO.pts[150][1]).k;
+    {
+      const Q = DEO.pts;
+      for (const o of vehicles.slice()) if (Math.hypot(o.x - Q[0][0], o.y - Q[0][1]) < 900) vehicles.splice(vehicles.indexOf(o), 1);
+      const d = makeVehicle('sedan', Q[0][0], Q[0][1] + 20, -Math.PI / 2, { role: 'player' }); enterCar(d);
+      d.ez = 0; d._ef = ELEV_F; d._ex = d.x; d._ey = d.y;
+      let k = 0, maxZ = 0, drop = 0, t = 0, off = 0;
+      for (; t < 60 * 120 && k < Q.length - 3; t++) {
+        while (k < Q.length - 1 && Math.hypot(Q[k + 1][0] - d.x, Q[k + 1][1] - d.y) < Math.hypot(Q[k][0] - d.x, Q[k][1] - d.y) + 2) k++;
+        const T = Q[Math.min(Q.length - 1, k + 3)], want = Math.atan2(T[1] - d.y, T[0] - d.x);
+        d.a += Math.atan2(Math.sin(want - d.a), Math.cos(want - d.a)) * 0.2;
+        IN.keys.clear(); if (Math.hypot(d.vx, d.vy) < 150) IN.keys.add('w');
+        step(1);
+        maxZ = Math.max(maxZ, d.ez || 0); drop = Math.max(drop, maxZ - (d.ez || 0));
+        off = Math.max(off, Math.hypot(Q[k][0] - d.x, Q[k][1] - d.y));
+      }
+      IN.keys.clear();
+      out.deoK = k; out.deoN = Q.length; out.deoZ = Math.round(d.ez || 0); out.deoDrop = Math.round(drop); out.deoT = Math.round(t / 60); out.deoOff = Math.round(off);
+      // rails on a leg: pushed hard sideways, the car stays on the road at its level
+      const L = Q[150], A = Q[149], B = Q[151], ll = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = -(B[1] - A[1]) / ll, ny = (B[0] - A[0]) / ll;
+      d.x = L[0]; d.y = L[1]; d.ez = L[2]; d._ef = ELEV_F; d._ex = d.x; d._ey = d.y; d.vx = nx * 700; d.vy = ny * 700; d.a = Math.atan2(ny, nx);
+      step(60); out.deoRail = Math.round(Math.abs((d.x - L[0]) * nx + (d.y - L[1]) * ny)); out.deoRailZ = Math.round(d.ez - L[2]);
+    }
     out.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
     return out;
   });
@@ -77,6 +103,10 @@ const { openGame, checker } = require('./lib');
   c.check('đường ngang nối thẳng qua cầu, không còn đèn ở ngã tư dưới', r.link && r.sig === 0);
   c.check('xe chạy lên cầu vượt rồi xuống', r.flyZ >= 34 && r.midZ >= 34 && r.flyEnd < 3 && r.flyY > -60);
   c.check('xe đại lộ chui dưới cầu, vẫn ở mặt đất', r.underZ === 0 && r.underX > 150);
+  c.check('đường đèo lên cao, đài ngắm cảnh nằm trên mặt núi', r.deoTop > 500 && Math.abs(r.deoPlazaG) < 25 && r.deoGround < 6, { top: r.deoTop, g: r.deoPlazaG, gr: r.deoGround });
+  c.check('đường đèo là mặt đường nhựa', r.deoSurf === 'road');
+  c.check('xe chạy hết đường đèo lên đỉnh, không rơi', r.deoK >= r.deoN - 4 && r.deoZ > 500 && r.deoDrop < 15 && r.deoOff < 40, { k: r.deoK, n: r.deoN, z: r.deoZ, drop: r.deoDrop, t: r.deoT, off: r.deoOff });
+  c.check('lan can đường đèo giữ xe', r.deoRail < 40 && Math.abs(r.deoRailZ) < 4, { y: r.deoRail, z: r.deoRailZ });
   c.check('vẽ được', r.draw === 'ok');
   c.done(errors);
   await browser.close();

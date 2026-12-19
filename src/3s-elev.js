@@ -33,3 +33,59 @@ function buildFlyovers() {
     }
   }
 }
+
+/* ---------- đường đèo: mesh ---------- */
+// ĐƯỜNG ĐÈO (1i-elev.js): asphalt with edge lines and a dashed centre, a concrete shoulder down into the cut, steel
+// guardrails on posts both sides; the lookout a paved round terrace with a stone parapet, a pavilion, benches and
+// coin binoculars facing the sea
+function buildDeo() {
+  if (!DEO.E) return;
+  const P = DEO.pts, W = DEO.w, asph = cc('asphalt'), line = cc('line'), yel = rgb01('#e8c547'), steel = rgb01('#b9bec6'), post = rgb01('#6d727a'), conc = mat(rgb01('#a39b8c'), 7);
+  // per point: the left/right unit normal (averaged across the corner, so the strip has no gaps on curves)
+  const N = P.map((p, i) => { const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
+  const at = (i, o, dh) => [P[i][0] + N[i][0] * o, P[i][2] + dh, P[i][1] + N[i][1] * o];
+  for (let i = 0; i + 1 < P.length; i++) {
+    const ch = chunkAt((P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2), g = ch.g.ground, S = ch.g.solid;
+    const strip = (G, o0, o1, dh, col, nrm) => G.quad(at(i, o0, dh), at(i + 1, o0, dh), at(i + 1, o1, dh), at(i, o1, dh), nrm || [0, 1, 0], col);
+    strip(g, -W, W, 0.3, asph);
+    for (const s of [-1, 1]) strip(g, s * (W - 5), s * (W - 3), 0.36, line);
+    if (i % 2 === 0 && i > 2) { strip(g, -1.6, -0.4, 0.36, yel); strip(g, 0.4, 1.6, 0.36, yel); }
+    for (const s of [-1, 1]) {
+      // shoulder: top strip and its outer face down into the cut / bank
+      strip(S, s * W, s * (W + 4), 0.6, conc);
+      S.quad(at(i, s * (W + 4), -18), at(i + 1, s * (W + 4), -18), at(i + 1, s * (W + 4), 0.6), at(i, s * (W + 4), 0.6), [N[i][0] * s, 0, N[i][1] * s], conc);
+      if (P[i][2] < 2) continue;
+      // guardrail: the beam (two faces) and a post every third point
+      const o = s * (W + 1.6);
+      S.quad(at(i, o, 2.6), at(i + 1, o, 2.6), at(i + 1, o, 4.6), at(i, o, 4.6), [-N[i][0] * s, 0, -N[i][1] * s], steel);
+      S.quad(at(i, o + s * 0.5, 4.6), at(i + 1, o + s * 0.5, 4.6), at(i + 1, o + s * 0.5, 2.6), at(i, o + s * 0.5, 2.6), [N[i][0] * s, 0, N[i][1] * s], steel);
+      if (i % 3 === 0) { const [x, y, z] = at(i, o + s * 0.9, 0); S.rbox(x, z, Math.atan2(N[i][1], N[i][0]), 1.2, 1.2, y, y + 4.8, post); }
+    }
+  }
+  // the lookout
+  const Z = DEO.plaza, h = Z.h, ch = chunkAt(Z.x, Z.y), g = ch.g.ground, S = ch.g.solid;
+  const pave = mat(rgb01('#c9c0ae'), 7), stone = mat(rgb01('#8f8676'), 7), tile = rgb01('#a8432f'), wood = rgb01('#7a4a2a');
+  const n = 36, open = Math.asin(Math.min(1, (W + 6) / Z.r));
+  for (let k = 0; k < n; k++) {
+    const a0 = k / n * TAU, a1 = (k + 1) / n * TAU, p0 = [Z.x + Math.cos(a0) * Z.r, h + 0.32, Z.y + Math.sin(a0) * Z.r], p1 = [Z.x + Math.cos(a1) * Z.r, h + 0.32, Z.y + Math.sin(a1) * Z.r];
+    g.quad([Z.x, h + 0.32, Z.y], p1, p0, [Z.x, h + 0.32, Z.y], [0, 1, 0], k % 2 ? pave : mat(rgb01('#bdb4a2'), 7));
+    // parapet, open where the road comes in from the south (+y)
+    const am = (a0 + a1) / 2; if (Math.abs(Math.atan2(Math.sin(am - Math.PI / 2), Math.cos(am - Math.PI / 2))) < open) continue;
+    const r = Z.r + 2, x = Z.x + Math.cos(am) * r, y = Z.y + Math.sin(am) * r;
+    S.rbox(x, y, am + Math.PI / 2, TAU * r / n + 1, 4, h - 10, h + 7, stone);
+  }
+  // a pavilion on the north side, benches under it, binoculars at the parapet looking out to sea
+  const cx = Z.x, cy = Z.y - 22;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) S.rbox(cx + sx * 26, cy + sy * 20, 0, 3, 3, h, h + 34, wood);
+  S.rbox(cx, cy, 0, 64, 52, h + 34, h + 37, wood);
+  S.rbox(cx, cy, 0, 72, 60, h + 37, h + 40, tile);
+  S.rbox(cx, cy, 0, 50, 38, h + 40, h + 44, tile);
+  S.rbox(cx, cy, 0, 26, 16, h + 44, h + 48, tile);
+  for (const sx of [-1, 1]) bench(S, cx + sx * 12, cy + 4, 0);
+  for (const sx of [-1, 1]) {
+    const bx = Z.x + sx * 30, by = Z.y - Z.r + 12;
+    S.rbox(bx, by, 0, 1.6, 1.6, h, h + 11, post);
+    S.rbox(bx, by, 0, 5, 3, h + 11, h + 14, rgb01('#3d6f9e'));
+  }
+  hgMark(cx - 36, cy - 30, cx + 36, cy + 30, h + 48);
+}

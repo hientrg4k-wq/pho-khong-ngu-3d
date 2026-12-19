@@ -835,7 +835,9 @@ try { const a = localStorage.getItem('pkn-assist'); if (ASSIST[a]) DRIVE.pick = 
 function assist() { return ASSIST[DRIVE.pick] || ASSIST.mid; }
 // what the tyres are on: g = grip, bump = how rough, drag = rolling resistance
 const SURF = { road: { k: 'road', g: 1, bump: 0.25, drag: 0 }, walk: { k: 'walk', g: 0.96, bump: 0.6, drag: 0.05 }, dirt: { k: 'dirt', g: 0.7, bump: 1.7, drag: 0.35 }, snow: { k: 'snow', g: 0.5, bump: 0.8, drag: 0.22 } };
+let ELEV_SURF = false;   // set by 1i-elev.js: a raised road (bridge, overpass, mountain road) is road under the tyres
 function surfaceAt(x, y) {
+  if (ELEV_SURF && elevTop(x, y) > 0.5) return SURF.road;
   if (x < LAND.x1) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;

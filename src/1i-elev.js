@@ -164,3 +164,84 @@ function flyH(F, y) { const a = Math.abs(y - AVE_Y); return a <= FLY_FLAT ? F.to
     FLY.push(F);
   }
 })();
+
+/* ---------- đường đèo ---------- */
+// ĐƯỜNG ĐÈO (người dùng yêu cầu: đường đèo lên núi): a hairpin road leaves the ring road north of the north and
+// climbs the northern range in five legs to a lookout on the ridge, the sea to the north and the island below.
+// The mountain is reshaped along it (the ground near the road sits at the road, the slope between two legs
+// joins them), so it runs in cuts and on shoulders; rails both sides hold everything on it.
+const DEO = { w: 36, r: 100, grade: 0.12, pts: [], E: null, plaza: null, top: 0 };
+// a polyline with every corner rounded to radius r, points about `step` apart
+function filletPath(cp, r, step) {
+  const raw = [[cp[0][0], cp[0][1]]];
+  for (let i = 1; i < cp.length; i++) {
+    const A = cp[i - 1], B = cp[i], C = cp[i + 1];
+    if (!C) { raw.push([B[0], B[1]]); break; }
+    const l1 = Math.hypot(B[0] - A[0], B[1] - A[1]), l2 = Math.hypot(C[0] - B[0], C[1] - B[1]);
+    const ux = (B[0] - A[0]) / l1, uy = (B[1] - A[1]) / l1, vx = (C[0] - B[0]) / l2, vy = (C[1] - B[1]) / l2;
+    const th = Math.acos(clamp(ux * vx + uy * vy, -1, 1)), t = r * Math.tan(th / 2), side = ux * vy - uy * vx > 0 ? 1 : -1;
+    const tx = B[0] - ux * t, ty = B[1] - uy * t, cx = tx - uy * side * r, cy = ty + ux * side * r;
+    raw.push([tx, ty]);
+    const a0 = Math.atan2(ty - cy, tx - cx), n = Math.max(2, Math.ceil(th * r / step));
+    for (let k = 1; k <= n; k++) { const a = a0 + side * th * k / n; raw.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  }
+  const out = [raw[0]];
+  for (let i = 1; i < raw.length; i++) {
+    const A = out[out.length - 1], B = raw[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / step);
+    if (L < 2) continue;
+    for (let k = 1; k <= n; k++) out.push([A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n]);
+  }
+  return out;
+}
+if (ISLAND && RPTS.length) {
+  // the foot: the ring road's point nearest above the range's middle
+  let S = RPTS[0], sd = 1e9;
+  for (const p of RPTS) { const d = Math.abs(p[0] - 3450) + (p[1] < -7000 || p[1] > -6000 ? 1e6 : 0); if (d < sd) { sd = d; S = p; } }
+  const X0 = 2300, X1 = 3500, cp = [[S[0], S[1]], [S[0], -6700], [X0, -6700], [X0, -6900], [X1, -6900], [X1, -7100], [X0, -7100], [X0, -7300], [X1, -7300], [X1, -7470]];
+  const P2 = filletPath(cp, DEO.r, 20);
+  // height: the climb eases in at the foot and out at the top (the grade integrated along the road)
+  let L = 0; const sAt = [0];
+  for (let i = 1; i < P2.length; i++) { L += Math.hypot(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1]); sAt.push(L); }
+  let h = 0; DEO.pts = P2.map((p, i) => {
+    if (i) { const s = (sAt[i] + sAt[i - 1]) / 2; h += DEO.grade * sstep(10, 90, s) * sstep(L, L - 150, s) * (sAt[i] - sAt[i - 1]); }
+    return [p[0], p[1], i === 0 ? 0 : h];
+  });
+  DEO.top = h; DEO.len = L;
+  DEO.E = elevAdd(DEO.pts, DEO.w, { kind: 'pass' });
+  // the lookout: a round terrace on the ridge at the road's end
+  const Z = { x: X1, y: -7560, r: 95, h };
+  Z.E = elevAdd([[Z.x, Z.y + 20, h], [Z.x, Z.y - 20, h]], Z.r, { kind: 'lookout' });
+  DEO.plaza = Z;
+  // reshape the mountain: near the road the ground is at the road; between legs it joins them (weights falling
+  // off steeply with distance), blending back to the mountain within ~240 of the road
+  const pts = DEO.pts.concat([[Z.x, Z.y, h], [Z.x - 50, Z.y, h], [Z.x + 50, Z.y, h], [Z.x, Z.y - 50, h], [Z.x, Z.y + 50, h]]);
+  const W = DEO.w, M = 300, near = (x, y) => { let d = 1e9; for (const p of pts) { const e = Math.hypot(x - p[0], y - p[1]); if (e < d) d = e; } return d; };
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const p of pts) { bx0 = Math.min(bx0, p[0]); by0 = Math.min(by0, p[1]); bx1 = Math.max(bx1, p[0]); by1 = Math.max(by1, p[1]); }
+  const i0 = Math.floor((bx0 - M - WG.ox) / WG.s), i1 = Math.ceil((bx1 + M - WG.ox) / WG.s), j0 = Math.floor((by0 - M - WG.oy) / WG.s), j1 = Math.ceil((by1 + M - WG.oy) / WG.s);
+  for (let j = Math.max(0, j0); j <= Math.min(WG.ny - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(WG.nx - 1, i1); i++) {
+    const k = i + j * WG.nx; if (WG.f[k]) continue;
+    const x = WG.ox + i * WG.s, y = WG.oy + j * WG.s; let sw = 0, sh = 0, dm = 1e9;
+    for (const p of pts) {
+      const d2 = (x - p[0]) ** 2 + (y - p[1]) ** 2; if (d2 > 520 * 520) continue;
+      const d = Math.sqrt(d2), wt = 1 / (d2 + 100) ** 3; sw += wt; sh += wt * p[2]; if (d < dm) dm = d;
+    }
+    if (!sw) continue;
+    const pr = Math.hypot(x - Z.x, y - Z.y) - Z.r, d = Math.min(dm - W, pr);
+    const kk = 1 - sstep(20, 240, d); if (kk <= 0) continue;
+    const nh = lerp(WG.h[k], sh / sw - 1.5, kk);
+    WG.m[k] = Math.max(0, WG.m[k] + nh - WG.h[k]); WG.h[k] = nh;
+  }
+  // pines: none on the road, the rest stand on the new ground
+  for (let k = ISL_TREES.length - 1; k >= 0; k--) {
+    const T = ISL_TREES[k]; if (!T.pine) continue;
+    const d = near(T.x, T.y); if (d > W + 300) continue;
+    if (d < W + 40 || Math.hypot(T.x - Z.x, T.y - Z.y) < Z.r + 40) ISL_TREES.splice(k, 1); else T.z = wildAt(T.x, T.y) - 3;
+  }
+  // lamps on the outer side of the hairpins and round the lookout
+  for (let i = 30; i < DEO.pts.length - 5; i += 26) {
+    const A = DEO.pts[i - 1], B = DEO.pts[i + 1], p = DEO.pts[i], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, s = (i / 26) % 2 ? 1 : -1;
+    lamps.push({ x: p[0] - dy / l * (W + 9) * s, y: p[1] + dx / l * (W + 9) * s, z: p[2], a: Math.atan2(dx / l * s * -1, dy / l * s) });
+  }
+  for (let a = 0.6; a < TAU - 0.5; a += TAU / 5) lamps.push({ x: Z.x + Math.sin(a) * (Z.r + 6), y: Z.y - Math.cos(a) * (Z.r + 6), z: h, a: Math.atan2(Math.cos(a), -Math.sin(a)) });
+  ELEV_SURF = true;
+}
