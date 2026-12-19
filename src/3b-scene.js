@@ -254,6 +254,7 @@ function buildCity() {
   buildSouth(gl0);
   buildNorth(gl0);
   buildCapLots();
+  buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };

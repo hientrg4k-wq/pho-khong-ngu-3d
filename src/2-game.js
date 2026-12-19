@@ -1516,12 +1516,12 @@ function fmtTime(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) +
 function startMission(c) {
   const m = { id: c.id, c, stage: '', time: 0, obj: '', sub: '', earned: 0 };
   G.mission = m;
-  ({ giao: mGiaoStart, xeom: mXeomStart, dua: mDuaStart, truy: mTruyStart })[c.id](m);
+  (({ giao: mGiaoStart, xeom: mXeomStart, dua: mDuaStart, truy: mTruyStart })[c.id] || regJobStart)(m);   // regJobStart: a giver elsewhere on the map (6zc-regjobs.js)
   sfxStart();
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  ({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate })[m.id](m, dt);
+  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate })[m.id] || regJobUpdate)(m, dt);
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
@@ -1541,6 +1541,7 @@ function endMission(ok, text, reward, silent) {
 }
 function missionImpact(impact) {
   const m = G.mission; if (!m || impact < 55) return;
+  if (m.reg) return regJobImpact(m, impact);
   if (m.id === 'giao' && m.stage === 'go') { m.vase -= (impact - 50) * 0.2; if (m.vase <= 0) { m.vase = 0; endMission(false, 'Bình gốm vỡ tan tành'); } }
   if (m.id === 'xeom' && m.stage === 'drop' && impact > 80 && G.t - (m.lastHit || 0) > 1) { m.lastHit = G.t; m.rating = Math.max(1, m.rating - 1); toast(pick(['Khách: Chạy từ từ thôi anh ơi!', 'Khách: Trời ơi hú hồn!', 'Khách: Em còn muốn sống nha!', 'Khách: Bớt bớt lại giùm cái!'])); }
 }
@@ -1757,6 +1758,7 @@ function missionTarget() {
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
     case 'story': return storyTarget(m);    // cốt truyện (6y-story.js)
   }
+  if (m.reg) return m.stops[m.k];          // việc ở các miền (6zc-regjobs.js)
   return null;
 }
 

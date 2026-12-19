@@ -20,18 +20,18 @@ const capIsMine = p => capMineIdx() !== null && p.own === capMineIdx();
    cars are parked (spots). No place names: BÃI NAM 1, BÃI BẮC 2... */
 const CAP_LOTS = [];
 const LOT_D = 130;
-function lotNear(ax, ay, pick, ok, land) {
+function lotNear(ax, ay, pick, ok, land, LW = LOT_W, LD = LOT_D) {   // LW × LD: the lot's size along × across the road
   let best = null, bd = 1e9;
   for (const e of edges) {
     if (!pick(e)) continue;
     const A = nodes[e.a], B = nodes[e.b], hor = Math.abs(A.y - B.y) < 1, ver = Math.abs(A.x - B.x) < 1;
-    if ((!hor && !ver) || dist(A.x, A.y, B.x, B.y) < LOT_W + 160) continue;
+    if ((!hor && !ver) || dist(A.x, A.y, B.x, B.y) < LW + 160) continue;
     for (let u = 0.3; u < 0.75; u += 0.1) {
       const mx = lerp(A.x, B.x, u), my = lerp(A.y, B.y, u), d0 = dist(mx, my, ax, ay);
       if (d0 > 1600 || d0 > bd) continue;
       for (const sd of [1, -1]) for (let off = 24; off <= 104; off += 8) {
-        const r = hor ? { x0: mx - LOT_W / 2, x1: mx + LOT_W / 2, y0: sd > 0 ? my + off : my - off - LOT_D, y1: sd > 0 ? my + off + LOT_D : my - off }
-          : { x0: sd > 0 ? mx + off : mx - off - LOT_D, x1: sd > 0 ? mx + off + LOT_D : mx - off, y0: my - LOT_W / 2, y1: my + LOT_W / 2 };
+        const r = hor ? { x0: mx - LW / 2, x1: mx + LW / 2, y0: sd > 0 ? my + off : my - off - LD, y1: sd > 0 ? my + off + LD : my - off }
+          : { x0: sd > 0 ? mx + off : mx - off - LD, x1: sd > 0 ? mx + off + LD : mx - off, y0: my - LW / 2, y1: my + LW / 2 };
         let good = true, h0 = 1e9, h1 = -1e9;
         for (let x = r.x0; x <= r.x1 + 0.1 && good; x += 10) for (let y = r.y0; y <= r.y1 + 0.1 && good; y += 10) {
           if (!ok(x, y) || CAP_LOTS.some(L => inRect(L, x, y, 30))) good = false;

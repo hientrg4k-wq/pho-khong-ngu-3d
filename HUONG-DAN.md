@@ -168,7 +168,7 @@ Bấm **ESC → CỐT TRUYỆN · HỒI 1**. Anh là **Minh**, tài xế taxi ca
 
 ## Kiếm tiền
 
-Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **F**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
+Trong thành phố có 4 người giao việc, các miền khác có thêm 7 người (xem bảng thứ hai). Đi (hoặc lái chậm) đến sát họ là họ tự nói chuyện, sau đó chọn **NHẬN VIỆC** (hoặc bấm **F**). Đang bị cảnh sát truy nã thì phải cắt đuôi trước mới nhận được việc.
 
 | Việc | Ai giao | Cách làm | Tiền công |
 | --- | --- | --- | --- |
@@ -176,6 +176,20 @@ Trên bản đồ có 4 người giao việc. Đi (hoặc lái chậm) đến s�
 | **Chạy Xe Ôm** | Anh Tư | Chở 3 khách bằng xe máy. Chạy êm được thêm tiền boa | 3 cuốc + thưởng 80.000₫ |
 | **Đua Đêm Qua Cầu** | Bé Na, bờ sông | Đua với 3 tay đua, đi qua đủ các cột mốc. Cả đường đua hiện trên bản đồ (đường xanh, cột mốc đánh số, Đ là đích), mũi tên trên mặt đường chạy theo đường đua | Nhất 450.000₫ · Nhì 150.000₫ |
 | **Truy Đuổi Tên Trộm** | Chú Sáu, trung tâm | Đâm hỏng xe tên trộm rồi nhặt lại két tiền | 380.000₫ |
+
+Người giao việc ở các miền: mỗi việc là vài **điểm dừng** có GPS chỉ đường; tới nơi thì dừng xe lại vài giây (dòng chữ báo đang làm gì), xong điểm này thì sang điểm sau, hết giờ là thất bại.
+
+| Việc | Ai giao, ở đâu | Cách làm | Tiền công |
+| --- | --- | --- | --- |
+| **Chở Đoàn Khách Tham Quan** | Chị Mai, miền nam (quảng trường ruộng bậc thang) | Chở khách tới 3 cảnh đẹp Việt Nam, dừng cho khách chụp ảnh. Va mạnh khách không vui | 300.000 – 520.000₫ |
+| **Kịp Ngắm Hoàng Hôn** | Ông Tom, miền nam (quảng trường tháp đồng hồ) | Ghé 4 kỳ quan thế giới, giờ rất gấp; còn dư giờ thì được thưởng | 420.000₫ + thưởng |
+| **Tiếp Tế Các Trạm Rừng** | Chú Lâm, miền bắc (đầm lầy) | Mang thùng hàng tới 3 trạm kiểm lâm | 360.000 – 480.000₫ |
+| **Cứu Người Bị Nạn** | Cô Tuyết, miền bắc (núi lửa) | Tới đón người bị thương rồi đưa về trạm, đừng để xe xóc mạnh | 450.000₫ |
+| **Giao Hàng Hỏa Tốc** | Anh Khoa, bến cảng khu đông | Giao 3 kiện hàng tới các tòa tháp, càng nhanh càng nhiều tiền | 280.000₫ + thưởng |
+| **Chở Gốm Đi Chợ** | Bà Tư, đường Chợ Gốm (Bát Tràng) | Chở gốm tới chợ Trâu Quỳ và một làng; gốm vỡ hết là thất bại | 260.000 – 420.000₫ |
+| **Rau Sạch Vào Phố** | Anh Hải, Trâu Quỳ | Chở rau qua cầu tới chợ trong thành phố trước giờ chợ | 320.000₫ + thưởng |
+
+Cảnh đẹp không chỉ ở miền nam và miền bắc: Gia Lâm có **tháp chuông 7 tầng** và **đình làng có cây đa**, khu đô thị phía đông có **vòng quay** khổng lồ.
 
 Ngoài ra trong thành phố có các **bao lì xì** rơi rải rác. Tìm và nhặt hết chúng.
 
