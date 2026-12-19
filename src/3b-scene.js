@@ -256,6 +256,7 @@ function buildCity() {
   buildMerge(gl0);
   buildBelt(gl0);
   buildIsland(gl0);   // the wild land round everything, beaches, the new ranges (3r-island.js)
+  buildFlyovers();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();

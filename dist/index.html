@@ -1348,24 +1348,25 @@ for (const c of CONTACTS) {
 const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
-function nearestNode(x, y) {
+// ez: the height of the thing asking; one up on a raised road skips the junction under an overpass (n.fly)
+function nearestNode(x, y, ez) {
   if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
     const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
-    const n = nodes[ii + jj * N]; if (!n.nb.length) continue;
+    const n = nodes[ii + jj * N]; if (!n.nb.length || (n.fly && ez > 1.5)) continue;
     const d = dist2(x, y, n.x, n.y); if (d < bd) { bd = d; best = n.id; }
   }
   return best;
 }
-function nearestNodeClear(x, y) {
+function nearestNodeClear(x, y, ez) {
   if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
     const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
-    const n = nodes[ii + jj * N]; if (n.nb.length) c.push(n);
+    const n = nodes[ii + jj * N]; if (n.nb.length && !(n.fly && ez > 1.5)) c.push(n);
   }
   c.sort((a, b) => dist2(x, y, a.x, a.y) - dist2(x, y, b.x, b.y));
   for (const n of c) if (clearPath(x, y, n.x, n.y)) return n.id;
@@ -4011,6 +4012,37 @@ if (ISLAND && RCHAIN.length) {
   if (pts.length > 1) BAY.E = elevAdd(pts, RW + 7, { kind: 'bay' });
   for (const L of lamps) if (onBay(L.x, L.y)) L.z = bayH(L.x);
 }
+
+/* ---------- cầu vượt thành phố ---------- */
+// CẦU VƯỢT (người dùng yêu cầu: phân tầng đường đi): two streets of the city fly over the Đại lộ Đông Tây. From the
+// junction north of the avenue the whole street climbs a walled ramp, crosses the avenue on a deck (the avenue's
+// traffic runs on underneath) and comes down to the next junction south. The junction on the avenue no longer
+// joins the street: in the graph the street's two ends link straight to each other (a new edge, e.fly), the old
+// halves carry no traffic, the signals there go dark. FLY[k]: {x, j (the avenue's node), n, s, y0, y1, top}.
+const FLY = [], FLY_TOP = 36, FLY_FLAT = 80, FLY_CLEAR = 33;
+function flyH(F, y) { const a = Math.abs(y - AVE_Y); return a <= FLY_FLAT ? F.top : F.top * sstep(CELL - RW - 6, FLY_FLAT, a); }
+(function () {
+  const at = (x, y) => nodes.find(n => !n.land && Math.abs(n.x - x) < 1 && Math.abs(n.y - y) < 1);
+  for (const x of [3 * CELL, 11 * CELL]) {
+    const J = at(x, AVE_Y), N = at(x, AVE_Y - CELL), S = at(x, AVE_Y + CELL);
+    if (!J || !N || !S || J.nb.length !== 4 || !J.nb.includes(N.id) || !J.nb.includes(S.id)) continue;
+    const F = { x, j: J, n: N, s: S, y0: N.y, y1: S.y, top: FLY_TOP };
+    // the graph: N and S meet over the avenue, J keeps only the avenue
+    N.nb[N.nb.indexOf(J.id)] = S.id; S.nb[S.nb.indexOf(J.id)] = N.id;
+    J.nb = J.nb.filter(i => i !== N.id && i !== S.id); J.lit = false; J.fly = F;
+    for (const e of edges) if ((e.a === J.id || e.b === J.id) && (e.a === N.id || e.b === N.id || e.a === S.id || e.b === S.id)) { e.noTraffic = true; e.flyOld = true; }
+    edges.push({ a: N.id, b: S.id, h: false, x0: x, y0: N.y, x1: x, y1: S.y, bridge: false, deck: true, fly: true });
+    for (let k = signals.length - 1; k >= 0; k--) if (signals[k].node === J) signals.splice(k, 1);
+    // the road: a point every 20 along the street
+    const pts = [];
+    for (let y = N.y + RW; y <= S.y - RW + 0.1; y += 20) pts.push([x, y, flyH(F, y)]);
+    F.E = elevAdd(pts, RW - 2, { kind: 'fly', under: true, clear: FLY_CLEAR });
+    // piers beside the avenue, lamps on the parapets over it
+    for (const sy of [-1, 1]) for (const sx of [-1, 1]) addCirc(x + sx * 22, AVE_Y + sy * 118, 5, 'post');
+    for (const sy of [-1, 1]) lamps.push({ x: x + (sy > 0 ? RW + 1 : -RW - 1), y: AVE_Y + sy * 60, z: F.top + 5, a: sy > 0 ? Math.PI : 0 });
+    FLY.push(F);
+  }
+})();
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -4109,7 +4141,7 @@ function makePoliceAI(v, a, b, chase) {
   rebuildPts(v);
 }
 function routeFromHere(v) {
-  const n0 = nearestNode(v.x, v.y), ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const n0 = nearestNode(v.x, v.y, v.ez), ca = Math.cos(v.a), sa = Math.sin(v.a);
   let best = null, bs = -1e9;
   for (const nb of nodes[n0].nb) {
     for (const [p, q] of [[n0, nb], [nb, n0]]) {
@@ -4642,7 +4674,7 @@ function aiChase(v, dt, T) {
       // a jammed road ahead (proReroute): start back at the junction behind, and keep off the jammed one for a while
       const jam = pro && ai.ban && G.t < ai.banT, back = jam && ai.jamFrom >= 0 && G.t < ai.jamFromT && dist(v.x, v.y, nodes[ai.jamFrom].x, nodes[ai.jamFrom].y) > 70;
       if (jam && !back) ai.jamFrom = -1;
-      const s = back ? ai.jamFrom : nearestNodeClear(v.x, v.y), g = nearestNodeClear(px, py);
+      const s = back ? ai.jamFrom : nearestNodeClear(v.x, v.y, v.ez), g = nearestNodeClear(px, py);
       // (the player's column standing still, the goal close by: no cost for turning round first, so it does
       // not go round the block; further away it goes on the way it faces, like the other cars of the column)
       const hx = v.speed < 150 && (v.cvRole || v.driver === 'mate') && dist(v.x, v.y, px, py) < 500 ? undefined : Math.cos(v.a), hy = hx === undefined ? undefined : Math.sin(v.a);
@@ -5832,7 +5864,7 @@ function gpsUpdate(dt) {
     if (bi + 2 <= i1 && ((L[bi + 2] - L[bi]) * (P.x - L[bi]) + (L[bi + 3] - L[bi + 1]) * (P.y - L[bi + 1])) > 0) bi += 2;
     if (bd < 260 * 260) { G.gps = [P.x, P.y].concat(L.slice(bi)); return; }
   }
-  const path = astar(nearestNodeClear(P.x, P.y), nearestNodeClear(tgt.x, tgt.y));
+  const path = astar(nearestNodeClear(P.x, P.y, P.ez), nearestNodeClear(tgt.x, tgt.y));
   if (!path) { G.gps = null; return; }
   const pts = [P.x, P.y]; for (const id of path) pts.push(nodes[id].x, nodes[id].y); pts.push(tgt.x, tgt.y);
   G.gps = pts;
@@ -7282,6 +7314,7 @@ function buildCity() {
   buildMerge(gl0);
   buildBelt(gl0);
   buildIsland(gl0);   // the wild land round everything, beaches, the new ranges (3r-island.js)
+  buildFlyovers();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
@@ -9265,6 +9298,41 @@ function bayTowers(steel, conc) {
       const dx = dir * k * 62, x1 = tx + dx, h1 = bayH(x1) + 4, z = y + s * (RW + 9), ht = top - 22 - k * 9;
       const len = Math.hypot(dx, ht - h1), yaw = Math.atan2(0, -dx), pitch = Math.atan2(ht - h1, Math.abs(dx));
       plank(chunkAt(x1, y).g.solid, x1, h1, z, yaw, pitch, len, 0.7, 0.7, steel);
+    }
+  }
+}
+/* ---------- cầu vượt: mesh ---------- */
+// CẦU VƯỢT (1i-elev.js): the ramps are walled embankments up from the street, the span over the avenue a slab on
+// four piers; asphalt with edge lines and a dashed centre, concrete parapets both sides
+function buildFlyovers() {
+  const asph = cc('asphalt'), line = cc('line'), yel = rgb01('#e8c547'), conc = mat(rgb01('#c3bdb1'), 7), wall = mat(rgb01('#a9a295'), 7), dark = rgb01('#6f6a62');
+  for (const F of FLY) {
+    const P = F.E.pts, x = F.x, w = RW - 2;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const ya = P[i][1], yb = P[i + 1][1], ha = P[i][2], hb = P[i + 1][2], g = chunkAt(x, (ya + yb) / 2).g, G = g.solid;
+      const top = (x0, x1, dy, col) => g.ground.quad([x0, ha + dy, ya], [x0, hb + dy, yb], [x1, hb + dy, yb], [x1, ha + dy, ya], [0, 1, 0], col);
+      top(x - w, x + w, 0.3, asph);
+      for (const s of [-1, 1]) top(x + s * (w - 6), x + s * (w - 4), 0.36, line);
+      if (i % 2 === 0) { top(x - 2.4, x - 0.8, 0.36, yel); top(x + 0.8, x + 2.4, 0.36, yel); }
+      for (const s of [-1, 1]) {
+        const xi = x + s * w, xo = x + s * (w + 3), n = [s, 0, 0];
+        // parapet: inner face, top, outer face
+        G.quad([xi, ha, ya], [xi, ha + 6, ya], [xi, hb + 6, yb], [xi, hb, yb], [-s, 0, 0], conc);
+        G.quad([xi, ha + 6, ya], [xo, ha + 6, ya], [xo, hb + 6, yb], [xi, hb + 6, yb], [0, 1, 0], conc);
+        // outer face: down to the ground along the ramp (the embankment's wall), only the slab's edge over the avenue
+        const low = Math.min(ha, hb) >= FLY_CLEAR ? Math.min(ha, hb) - 4 : 0, la = low ? ha - 4 : 0, lb = low ? hb - 4 : 0;
+        G.quad([xo, la, ya], [xo, lb, yb], [xo, hb + 6, yb], [xo, ha + 6, ya], n, Math.max(ha, hb) > 8 ? wall : conc);
+      }
+      // the slab's underside where there is room below
+      if (Math.min(ha, hb) >= FLY_CLEAR) G.quad([x - w - 3, ha - 4, ya], [x + w + 3, ha - 4, ya], [x + w + 3, hb - 4, yb], [x - w - 3, hb - 4, yb], [0, -1, 0], dark);
+      // the end of each embankment, where the deck lifts off it
+      if ((ha < FLY_CLEAR) !== (hb < FLY_CLEAR)) { const yy = ha < FLY_CLEAR ? yb : ya, hh = Math.max(ha, hb) - 4, s = ha < FLY_CLEAR ? 1 : -1; G.quad([x - w - 3, 0, yy], [x + w + 3, 0, yy], [x + w + 3, hh, yy], [x - w - 3, hh, yy], [0, 0, s], wall); }
+    }
+    // piers and cap beams beside the avenue
+    for (const sy of [-1, 1]) {
+      const py = AVE_Y + sy * 118, G = chunkAt(x, py).g.solid;
+      for (const sx of [-1, 1]) G.box(x + sx * 22 - 5, 0, py - 5, x + sx * 22 + 5, F.top - 4, py + 5, wall);
+      G.box(x - RW, F.top - 9, py - 6, x + RW, F.top - 4, py + 6, conc);
     }
   }
 }
@@ -17705,7 +17773,7 @@ function rideInTracks(v, L, back) {
 function rideLeft(v, W) {
   if (v.cvLW !== W || G.t > v.cvLT || !v.cvLP) {
     v.cvLW = W; v.cvLT = G.t + 0.5;
-    const s0 = nearestNodeClear(v.x, v.y), p = astar(s0, nearestNodeClear(W.x, W.y)) || [s0], rest = new Array(p.length);
+    const s0 = nearestNodeClear(v.x, v.y, v.ez), p = astar(s0, nearestNodeClear(W.x, W.y)) || [s0], rest = new Array(p.length);
     rest[p.length - 1] = dist(nodes[p[p.length - 1]].x, nodes[p[p.length - 1]].y, W.x, W.y);
     for (let i = p.length - 2; i >= 0; i--) rest[i] = rest[i + 1] + dist(nodes[p[i]].x, nodes[p[i]].y, nodes[p[i + 1]].x, nodes[p[i + 1]].y);
     v.cvLP = p; v.cvLR = rest;

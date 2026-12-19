@@ -193,7 +193,7 @@ function rideInTracks(v, L, back) {
 function rideLeft(v, W) {
   if (v.cvLW !== W || G.t > v.cvLT || !v.cvLP) {
     v.cvLW = W; v.cvLT = G.t + 0.5;
-    const s0 = nearestNodeClear(v.x, v.y), p = astar(s0, nearestNodeClear(W.x, W.y)) || [s0], rest = new Array(p.length);
+    const s0 = nearestNodeClear(v.x, v.y, v.ez), p = astar(s0, nearestNodeClear(W.x, W.y)) || [s0], rest = new Array(p.length);
     rest[p.length - 1] = dist(nodes[p[p.length - 1]].x, nodes[p[p.length - 1]].y, W.x, W.y);
     for (let i = p.length - 2; i >= 0; i--) rest[i] = rest[i + 1] + dist(nodes[p[i]].x, nodes[p[i]].y, nodes[p[i + 1]].x, nodes[p[i + 1]].y);
     v.cvLP = p; v.cvLR = rest;

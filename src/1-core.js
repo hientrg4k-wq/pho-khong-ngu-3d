@@ -647,24 +647,25 @@ for (const c of CONTACTS) {
 const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 
 /* ---------------- graph helpers ---------------- */
-function nearestNode(x, y) {
+// ez: the height of the thing asking; one up on a raised road skips the junction under an overpass (n.fly)
+function nearestNode(x, y, ez) {
   if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
     const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
-    const n = nodes[ii + jj * N]; if (!n.nb.length) continue;
+    const n = nodes[ii + jj * N]; if (!n.nb.length || (n.fly && ez > 1.5)) continue;
     const d = dist2(x, y, n.x, n.y); if (d < bd) { bd = d; best = n.id; }
   }
   return best;
 }
-function nearestNodeClear(x, y) {
+function nearestNodeClear(x, y, ez) {
   if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
     const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
-    const n = nodes[ii + jj * N]; if (n.nb.length) c.push(n);
+    const n = nodes[ii + jj * N]; if (n.nb.length && !(n.fly && ez > 1.5)) c.push(n);
   }
   c.sort((a, b) => dist2(x, y, a.x, a.y) - dist2(x, y, b.x, b.y));
   for (const n of c) if (clearPath(x, y, n.x, n.y)) return n.id;

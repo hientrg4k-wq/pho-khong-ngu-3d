@@ -133,3 +133,34 @@ if (ISLAND && RCHAIN.length) {
   if (pts.length > 1) BAY.E = elevAdd(pts, RW + 7, { kind: 'bay' });
   for (const L of lamps) if (onBay(L.x, L.y)) L.z = bayH(L.x);
 }
+
+/* ---------- cầu vượt thành phố ---------- */
+// CẦU VƯỢT (người dùng yêu cầu: phân tầng đường đi): two streets of the city fly over the Đại lộ Đông Tây. From the
+// junction north of the avenue the whole street climbs a walled ramp, crosses the avenue on a deck (the avenue's
+// traffic runs on underneath) and comes down to the next junction south. The junction on the avenue no longer
+// joins the street: in the graph the street's two ends link straight to each other (a new edge, e.fly), the old
+// halves carry no traffic, the signals there go dark. FLY[k]: {x, j (the avenue's node), n, s, y0, y1, top}.
+const FLY = [], FLY_TOP = 36, FLY_FLAT = 80, FLY_CLEAR = 33;
+function flyH(F, y) { const a = Math.abs(y - AVE_Y); return a <= FLY_FLAT ? F.top : F.top * sstep(CELL - RW - 6, FLY_FLAT, a); }
+(function () {
+  const at = (x, y) => nodes.find(n => !n.land && Math.abs(n.x - x) < 1 && Math.abs(n.y - y) < 1);
+  for (const x of [3 * CELL, 11 * CELL]) {
+    const J = at(x, AVE_Y), N = at(x, AVE_Y - CELL), S = at(x, AVE_Y + CELL);
+    if (!J || !N || !S || J.nb.length !== 4 || !J.nb.includes(N.id) || !J.nb.includes(S.id)) continue;
+    const F = { x, j: J, n: N, s: S, y0: N.y, y1: S.y, top: FLY_TOP };
+    // the graph: N and S meet over the avenue, J keeps only the avenue
+    N.nb[N.nb.indexOf(J.id)] = S.id; S.nb[S.nb.indexOf(J.id)] = N.id;
+    J.nb = J.nb.filter(i => i !== N.id && i !== S.id); J.lit = false; J.fly = F;
+    for (const e of edges) if ((e.a === J.id || e.b === J.id) && (e.a === N.id || e.b === N.id || e.a === S.id || e.b === S.id)) { e.noTraffic = true; e.flyOld = true; }
+    edges.push({ a: N.id, b: S.id, h: false, x0: x, y0: N.y, x1: x, y1: S.y, bridge: false, deck: true, fly: true });
+    for (let k = signals.length - 1; k >= 0; k--) if (signals[k].node === J) signals.splice(k, 1);
+    // the road: a point every 20 along the street
+    const pts = [];
+    for (let y = N.y + RW; y <= S.y - RW + 0.1; y += 20) pts.push([x, y, flyH(F, y)]);
+    F.E = elevAdd(pts, RW - 2, { kind: 'fly', under: true, clear: FLY_CLEAR });
+    // piers beside the avenue, lamps on the parapets over it
+    for (const sy of [-1, 1]) for (const sx of [-1, 1]) addCirc(x + sx * 22, AVE_Y + sy * 118, 5, 'post');
+    for (const sy of [-1, 1]) lamps.push({ x: x + (sy > 0 ? RW + 1 : -RW - 1), y: AVE_Y + sy * 60, z: F.top + 5, a: sy > 0 ? Math.PI : 0 });
+    FLY.push(F);
+  }
+})();

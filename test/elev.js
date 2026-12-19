@@ -38,6 +38,29 @@ const { openGame, checker } = require('./lib');
     P.car = null; P.x = x; P.y = y; P.ez = 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; P.vx = 0; P.vy = 0;
     step(10);
     out.rampH = Math.round(h); out.pushed = Math.round(Math.abs(P.y - y)); out.groundZ = Math.round(P.ez || 0);
+    // overpass in the city: the cross street goes over the avenue, the avenue goes under
+    out.fly = FLY.length;
+    const F = FLY[0];
+    out.link = F.n.nb.includes(F.s.id) && F.s.nb.includes(F.n.id) && !F.j.nb.includes(F.n.id);
+    out.sig = signals.filter(s => s.node === F.j).length;
+    for (const o of vehicles.slice()) if (o !== v && Math.hypot(o.x - F.x, o.y - AVE_Y) < 700) vehicles.splice(vehicles.indexOf(o), 1);
+    const u = makeVehicle('sedan', F.x + 10, F.y0 + 10, Math.PI / 2, { role: 'player' }); enterCar(u);
+    u.ez = 0; u._ef = ELEV_F; u._ex = u.x; u._ey = u.y;
+    IN.keys.add('w');
+    let flyZ = 0, midZ = -1;
+    for (let i = 0; i < 60 * 15 && u.y < F.y1 - 30; i++) {
+      step(1); flyZ = Math.max(flyZ, u.ez || 0);
+      if (Math.abs(u.y - AVE_Y) < 30) midZ = u.ez || 0;
+      if (i % 20 === 0) { u.a += (Math.PI / 2 - u.a) * 0.5; u.x += (F.x + 10 - u.x) * 0.3; }
+    }
+    out.flyZ = Math.round(flyZ); out.midZ = Math.round(midZ); out.flyEnd = Math.round(u.ez || 0); out.flyY = Math.round(u.y - F.y1);
+    IN.keys.clear();
+    const w2 = makeVehicle('sedan', F.x - 300, AVE_Y + 12, 0, { role: 'player' }); enterCar(w2);
+    w2.ez = 0; w2._ef = ELEV_F; w2._ex = w2.x; w2._ey = w2.y;
+    IN.keys.add('w'); let underZ = 0;
+    for (let i = 0; i < 60 * 8 && w2.x < F.x + 250; i++) { step(1); underZ = Math.max(underZ, w2.ez || 0); if (i % 20 === 0) w2.a *= 0.5; }
+    out.underZ = Math.round(underZ); out.underX = Math.round(w2.x - F.x);
+    IN.keys.clear();
     out.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
     return out;
   });
@@ -50,6 +73,10 @@ const { openGame, checker } = require('./lib');
   c.check('lan can giữ xe trên cầu', r.railY < 60 && r.railZ > 60);
   c.check('xuống xe vẫn đứng trên cầu', Math.abs(r.footZ - r.pDeck) < 3 && r.footZ > 50);
   c.check('người dưới chân dốc bị đẩy ra, vẫn ở mặt đất', r.pushed > 40 && r.groundZ === 0);
+  c.check('có 2 cầu vượt trong thành phố', r.fly === 2);
+  c.check('đường ngang nối thẳng qua cầu, không còn đèn ở ngã tư dưới', r.link && r.sig === 0);
+  c.check('xe chạy lên cầu vượt rồi xuống', r.flyZ >= 34 && r.midZ >= 34 && r.flyEnd < 3 && r.flyY > -60);
+  c.check('xe đại lộ chui dưới cầu, vẫn ở mặt đất', r.underZ === 0 && r.underX > 150);
   c.check('vẽ được', r.draw === 'ok');
   c.done(errors);
   await browser.close();

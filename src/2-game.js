@@ -96,7 +96,7 @@ function makePoliceAI(v, a, b, chase) {
   rebuildPts(v);
 }
 function routeFromHere(v) {
-  const n0 = nearestNode(v.x, v.y), ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const n0 = nearestNode(v.x, v.y, v.ez), ca = Math.cos(v.a), sa = Math.sin(v.a);
   let best = null, bs = -1e9;
   for (const nb of nodes[n0].nb) {
     for (const [p, q] of [[n0, nb], [nb, n0]]) {
@@ -629,7 +629,7 @@ function aiChase(v, dt, T) {
       // a jammed road ahead (proReroute): start back at the junction behind, and keep off the jammed one for a while
       const jam = pro && ai.ban && G.t < ai.banT, back = jam && ai.jamFrom >= 0 && G.t < ai.jamFromT && dist(v.x, v.y, nodes[ai.jamFrom].x, nodes[ai.jamFrom].y) > 70;
       if (jam && !back) ai.jamFrom = -1;
-      const s = back ? ai.jamFrom : nearestNodeClear(v.x, v.y), g = nearestNodeClear(px, py);
+      const s = back ? ai.jamFrom : nearestNodeClear(v.x, v.y, v.ez), g = nearestNodeClear(px, py);
       // (the player's column standing still, the goal close by: no cost for turning round first, so it does
       // not go round the block; further away it goes on the way it faces, like the other cars of the column)
       const hx = v.speed < 150 && (v.cvRole || v.driver === 'mate') && dist(v.x, v.y, px, py) < 500 ? undefined : Math.cos(v.a), hy = hx === undefined ? undefined : Math.sin(v.a);
@@ -1819,7 +1819,7 @@ function gpsUpdate(dt) {
     if (bi + 2 <= i1 && ((L[bi + 2] - L[bi]) * (P.x - L[bi]) + (L[bi + 3] - L[bi + 1]) * (P.y - L[bi + 1])) > 0) bi += 2;
     if (bd < 260 * 260) { G.gps = [P.x, P.y].concat(L.slice(bi)); return; }
   }
-  const path = astar(nearestNodeClear(P.x, P.y), nearestNodeClear(tgt.x, tgt.y));
+  const path = astar(nearestNodeClear(P.x, P.y, P.ez), nearestNodeClear(tgt.x, tgt.y));
   if (!path) { G.gps = null; return; }
   const pts = [P.x, P.y]; for (const id of path) pts.push(nodes[id].x, nodes[id].y); pts.push(tgt.x, tgt.y);
   G.gps = pts;
