@@ -151,9 +151,11 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 - Tay lái bẻ dần chứ không giật, và chạy càng nhanh thì bẻ càng ít, nên giữ lâu cũng không văng xe.
 - Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
 
-## Cốt truyện · Hồi 1 "Đêm đầu tiên"
+## Cốt truyện chính · "Vành Đai Đỏ" (3 hồi, 12 nhiệm vụ)
 
-Bấm **ESC → CỐT TRUYỆN · HỒI 1**. Anh là **Minh**, tài xế taxi ca đêm. Chơi lần lượt 4 nhiệm vụ; xong nhiệm vụ này thì vài giây sau nhiệm vụ kế tiếp tự bắt đầu. Nhiệm vụ đã xong có thể chơi lại. Trong lúc chơi truyện trời luôn là 23 giờ đêm; lời thoại hiện thành phụ đề giữa màn hình.
+Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc **CHƠI TIẾP CỐT TRUYỆN TỪ NV…**): cốt truyện **tự chạy từ đầu đến cuối**. Xong nhiệm vụ này thì vài giây sau nhiệm vụ kế tiếp tự bắt đầu (giữa hai hồi có lời kết và tên hồi mới); thất bại thì vài giây sau tự chơi lại nhiệm vụ đó. Muốn dừng thì vào lại CỐT TRUYỆN bấm **BỎ NHIỆM VỤ NÀY**. Vẫn chơi riêng được từng nhiệm vụ đã mở. Anh là **Minh**, tài xế taxi ca đêm; lời thoại hiện thành phụ đề giữa màn hình. Mỗi nhiệm vụ có giờ và thời tiết riêng (Hồi 1 đêm 23 giờ, Hồi 2 sương mù mưa phùn, Hồi 3 bão).
+
+### Hồi 1 · Đêm đầu tiên
 
 | Nhiệm vụ | Làm gì | Thưởng |
 | --- | --- | --- |
@@ -164,7 +166,29 @@ Bấm **ESC → CỐT TRUYỆN · HỒI 1**. Anh là **Minh**, tài xế taxi ca
 
 - Xong NV4 là **hết Hồi 1**: đài phát lệnh của Thiếu tá Phong, mọi cây cầu bị phong tỏa (Vành Đai Đỏ).
 - Xong NV3, **gara Chú Sáu là căn cứ** của anh (biểu tượng ngôi nhà xanh trên bản đồ): tới đó bấm **G** (nút **ĐỘI**) để vào gara sơn, sửa, độ, cất xe.
-- Gục, bị bắt, hoặc bỏ nhiệm vụ thì nhiệm vụ thất bại: mở lại **CỐT TRUYỆN** để chơi lại nhiệm vụ đó. Tiến độ truyện được lưu riêng.
+- Gục, bị bắt, hoặc bỏ nhiệm vụ thì nhiệm vụ thất bại: chơi liền mạch thì tự chơi lại, không thì mở lại **CỐT TRUYỆN** để chơi lại nhiệm vụ đó. Tiến độ truyện và các lựa chọn được lưu riêng.
+
+### Hồi 2 · Luật rừng đường phố (khắp đảo)
+
+| Nhiệm vụ | Làm gì | Thưởng |
+| --- | --- | --- |
+| **NV5 · Nghĩa địa xe** | Ban ngày. Tới **bãi xe siêu thị khu đông**, vào chiếc **SUV**, ngồi yên **8 giây nối dây** (xe chưa chạy được) trong khi zombie đập cửa, rồi lái về gara: SUV được **gia cố** (máu gấp đôi) và thành xe của anh | 250.000₫ |
+| **NV6 · Bé Na** | Đèo tuyết, **cung đường xuyên miền** phía đông. Đua siêu xe với **Bé Na** qua các **vòng vàng** từ đèo tuyết xuống cồn cát, có đàn zombie trên đường. Về trước thì Bé Na vào đội; Bé Na về trước là thất bại | 300.000₫ |
+| **NV7 · Đoàn xe thuốc** | Lên **trạm y tế trên núi tuyết phía bắc**, lái **xe van chở thuốc** (Anh Tư ngồi trong) về gara, Trẻ Trâu đuổi đánh. Giữa đường một tên **xe máy giật thùng thuốc**: đuổi theo, bắn hoặc tông ngã nó, nhặt lại thùng thuốc (vòng vàng) rồi mang về gara | 350.000₫ |
+| **NV8 · Bàn thương lượng** | Gặp đại ca ở trụ sở **Hắc Long, Rắn Lục, Hổ Vàng** (đứng trong vòng vàng vài giây, không bị truy nã), rồi **chọn một băng** làm đồng minh (bấm nút hoặc phím 1–3). Một băng bị từ chối kéo tới gara: về giữ gara, băng đồng minh tới giúp | 300.000₫ |
+| **NV9 · Bãi xe Trẻ Trâu** | Đánh vào **bãi xe Trẻ Trâu ở Gia Lâm** cùng băng đồng minh. **Tùng Bốc Đầu** yếu sẽ đầu hàng: dọn hết đàn em rồi chọn **THA** hay **HẠ** Tùng | 400.000₫ |
+
+- Xong NV9 là **hết Hồi 2**: cuốn sổ của Thảo chỉ chỗ huyết thanh (xe thép ở cảng), đài báo **48 giờ nữa không kích**.
+
+### Hồi 3 · Phá vòng vây (bão, đếm ngược không kích)
+
+| Nhiệm vụ | Làm gì | Thưởng |
+| --- | --- | --- |
+| **NV10 · Bắt tay kẻ thù** | Tới **trụ sở công an** khi **không bị truy nã**. Cùng **Đại úy Khánh** và 4 công an giữ trụ sở qua **3 đợt** zombie (có con to). Khánh gục là thất bại | 400.000₫ |
+| **NV11 · Cảm tử qua cảng** | Lái **siêu xe** (có Bé Na nếu đã thắng cô ấy) tới **bãi container ở cảng**. Tới **xe thép**, đứng trong vòng vàng **12 giây** để mở khóa, **zombie chúa** và zombie kéo tới; rồi lái xe thép chở huyết thanh về gara | 500.000₫ |
+| **NV12 · Chuyến xe cuối cùng** | Lái **xe buýt gia cố** chở mọi người qua **cả đảo**: ra khỏi thành phố theo **đại lộ Đông Tây**, qua Gia Lâm, tới cột mốc cuối đại lộ, xuống **đường vành đai ven biển tây**, qua **cầu vượt vịnh Hạ Long** (zombie chúa đứng chặn trên cầu), tới **bãi biển sơ tán** phía nam. Băng không chọn phục kích, băng đồng minh hộ tống; tha Tùng thì Trẻ Trâu chặn hậu, hạ Tùng thì Trẻ Trâu phục kích | 1.000.000₫ |
+
+- **Kết thúc trọn vẹn**: cứu ít nhất 8 người ở NV4, thắng Bé Na ở NV6 và tha Tùng ở NV9. Thiếu một trong ba thì là kết thúc thường.
 
 ## Kiếm tiền
 

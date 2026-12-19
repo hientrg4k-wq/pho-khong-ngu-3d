@@ -206,7 +206,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#storyScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -237,7 +237,10 @@ button{font:inherit;color:inherit}
 body:not(.zmode):not(.sbar) #bBar{display:none}
 #garage{background:rgba(6,8,16,.55)}
 #hqScreen p{margin:0;line-height:1.45}
-#evScreen,#storyScreen{z-index:40}
+#evScreen,#storyScreen,#choiceScreen{z-index:40}
+#storyList .actH{margin:14px 0 4px;font-size:15px;letter-spacing:.08em;color:#ffd34d}
+#choiceScreen .sub{margin:0 0 10px;font-size:14px;line-height:1.45;color:#e2ddd0;max-width:540px}
+#choiceList{display:grid;gap:8px}
 #storyList{display:grid;gap:10px}
 #storyScreen .sub{margin:0 0 6px;font-size:13px;line-height:1.45;color:#e2ddd0;max-width:540px}
 #subs{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);max-width:min(88vw,720px);padding:8px 16px;border-radius:9px;background:rgba(6,8,16,.7);color:#f4efe2;font:600 15px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:7;text-shadow:0 1px 2px #000}

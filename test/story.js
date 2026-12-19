@@ -14,7 +14,7 @@ const { openGame, checker } = require('./lib.js');
     // the story screen: NV1 open, the rest locked
     openPause(); document.getElementById('pStory').click();
     const rows = [...document.querySelectorAll('#storyList .evrow')];
-    res.screen = !document.getElementById('storyScreen').hidden && rows.length === 4 && !rows[0].querySelector('button').disabled && rows.slice(1).every(e => e.querySelector('button').disabled);
+    res.screen = !document.getElementById('storyScreen').hidden && rows.length === 13 && !!document.getElementById('storyAll') && !document.getElementById('storyAll').disabled && !rows[1].querySelector('button').disabled && rows.slice(2).every(e => e.querySelector('button').disabled) && document.querySelectorAll('#storyList .actH').length === 3;
     closeStory(); res.back = !document.getElementById('pause').hidden; closePause();
     // the garage at the city edge: on a pavement, inside the city
     res.gara = STORY_GARA.x > 0 && STORY_GARA.x < SPAN && STORY_GARA.y > 0 && STORY_GARA.y < SPAN && !solidAt(STORY_GARA.x, STORY_GARA.y);
@@ -80,7 +80,7 @@ const { openGame, checker } = require('./lib.js');
     park(v4, STORY_GARA.x + Math.cos(STORY_GARA.a) * 40, STORY_GARA.y + Math.sin(STORY_GARA.a) * 40); step(3);
     res.win4 = STORY.done === 4 && !G.mission && STORY.endT > 0;
     step(60 * 5);
-    res.ending = /HẾT HỒI 1/.test(document.getElementById('bigT').textContent) && G.clockLock === 12 * 60;
+    res.ending = /HẾT HỒI 1/.test(document.getElementById('bigT').textContent) && G.clockLock === 23 * 60 && STORY.next && STORY.next.nv === 5;
     res.saved4 = localStorage.getItem('pkn-story') === '4';
 
     // a story mission lost: its people and zombies gone, the clock given back
@@ -93,7 +93,7 @@ const { openGame, checker } = require('./lib.js');
     render(); drawMini(); openMap(); drawBigMap(); closeMap(); res.gl = gl.getError();
     return res;
   });
-  c.check('màn hình CỐT TRUYỆN: 4 nhiệm vụ, NV2–4 khóa lúc đầu', r.screen && r.back);
+  c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 12 nhiệm vụ 3 hồi, NV2–12 khóa lúc đầu', r.screen && r.back);
   c.check('gara Chú Sáu nằm trên vỉa hè trong thành phố', r.gara);
   c.check('NV1: taxi ở cảng, Thảo ngồi trong xe, khóa đêm, có chốt công an', r.nv1 && r.riders);
   c.check('NV1: phụ đề lời thoại hiện', r.subs);
@@ -110,7 +110,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('NV3: gara thành căn cứ, G mở gara', r.baseNear && r.garage);
   c.check('NV4: xe van, tới bệnh viện có 12 người chờ', r.nv4 && r.board);
   c.check('NV4: người sống sót lên xe van, ngồi trong xe', r.saved, r.savedN);
-  c.check('NV4: về gara là hết Hồi 1, lưu tiến độ', r.win4 && r.ending && r.saved4);
+  c.check('NV4: về gara là hết Hồi 1 (Hồi 2 xếp hàng), lưu tiến độ', r.win4 && r.ending && r.saved4);
   c.check('thất bại thì dọn người, zombie, trả lại giờ', r.fail);
   c.check('vẽ không lỗi WebGL', r.gl === 0, r.gl);
   c.done(g.errors);

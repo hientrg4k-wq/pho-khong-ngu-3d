@@ -14,9 +14,11 @@
 
 /* ---------- state, people, places ---------- */
 const STORY_KEY = 'pkn-story';
-const STORY = { done: 0, live: null, next: null, endT: 0, actors: [], cars: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, fails: 0 };
-try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, 4); } catch (e) { /* ignore */ }
-function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); } catch (e) { /* ignore */ } }
+const STORY = { done: 0, live: null, next: null, endT: 0, endBig: null, actors: [], cars: [], crews: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, rain: undefined, blot: undefined, fails: 0, auto: false, retry: null,
+  f: { ally: -1, spared: false, na: false, saved: 0 } };   // f: the choices of the story (6zd-story2.js), kept in 'pkn-story2'
+const STORY_N = 12;
+try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(localStorage.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
+function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); localStorage.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
 const STORY_SHOP = () => CONTACTS.find(c => c.id === 'truy');            // Chú Sáu's shop in the centre
 const THAO_LOOK = { shirt: '#e88fb0', pants: '#2b2b33', skin: '#efcfae', hair: '#2a1a12', hat: false };
 const SAU_LOOK = CONTACTS.find(c => c.id === 'truy').look;
@@ -121,9 +123,14 @@ function storyClean(keepNight) {
     if (v.storyRB && v.ai) { v.ai.parked = false; v.storyRB = false; }
   }
   STORY.cars.length = 0;
+  for (const c of STORY.crews) { for (const e of c.members) if (!e.inCar) e.gone = true; const k = GANG.crews.indexOf(c); if (k >= 0 && c.members.every(e => e.gone || e.state === 'down')) GANG.crews.splice(k, 1); c.hate = 0; }
+  STORY.crews.length = 0;
+  if (STORY.blot !== undefined) { BLOT.on = STORY.blot; STORY.blot = undefined; }
+  if (typeof SCHOICE !== 'undefined' && SCHOICE.cb) { SCHOICE.cb = null; showScreen('choiceScreen', false); if (G.state === 'choice') G.state = 'play'; }
   STORY.barsOn = false; STORY.bars = 0;
   if (!ZG.on) BARS.length = 0;
   if (!keepNight && STORY.clock !== undefined) { G.clockLock = STORY.clock; STORY.clock = undefined; }
+  if (!keepNight && STORY.rain !== undefined) { G.rainLock = STORY.rain; STORY.rain = undefined; }
 }
 
 /* ---------- start, update, win ---------- */
@@ -141,13 +148,14 @@ function storyStart(k, chained) {
   STORY.next = null; STORY.endT = 0;
   if (!chained) { STORY.subs.length = 0; STORY.sub = null; STORY.subT = 0; }   // the lines of a mission left behind
   if (STORY.clock === undefined) STORY.clock = G.clockLock;
-  G.clockLock = 23 * 60;
-  setStars(0); P.jack = null;
   const N = STORY_NV[k - 1];
+  G.clockLock = (N.clock != null ? N.clock : 23) * 60;
+  if (N.rain != null) { if (STORY.rain === undefined) STORY.rain = G.rainLock; G.rainLock = N.rain; }
+  setStars(0); P.jack = null; STORY.retry = null;
   const m = { id: 'story', nv: k, c: null, stage: '', time: 0, obj: '', sub: '', earned: 0, tgt: null };
   if (!N.start(m)) { storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
   G.mission = m; STORY.live = m;
-  bigMsg('NV' + k + ' · ' + N.name, N.line, 'zom', 4);
+  bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, N.line, 'zom', 4);
   sfxStart();
   return true;
 }
@@ -160,7 +168,8 @@ function storyWin(m, text, pay) {
   const last = m.nv >= STORY_NV.length;
   endMission(true, text, pay);
   storyClean(!last);
-  if (last) storyEnding();
+  if (last) storyFinale();
+  else if (STORY_ACT_END[m.nv]) { STORY_ACT_END[m.nv](); STORY.next = { nv: m.nv + 1, t: 17, act: STORY_NV[m.nv].act }; }
   else { STORY.next = { nv: m.nv + 1, t: 7 }; toast('NV' + (m.nv + 1) + ' bắt đầu sau ít giây…', 3); }
 }
 function storyFail(m, text) { STORY.live = null; endMission(false, text); }
@@ -171,16 +180,35 @@ function storyTick(dt) {
   if (STORY.live && G.mission !== STORY.live) {
     const k = STORY.live.nv; STORY.live = null; STORY.fails++;
     storyClean(false); STORY.next = null; STORY.subs.length = 0;
-    toast('Nhiệm vụ truyện thất bại · Esc → CỐT TRUYỆN để chơi lại NV' + k, 4.5);
+    // played through from the start button: the same mission again by itself (once the player is back on their feet)
+    if (STORY.auto) { STORY.retry = { nv: k, t: 6 }; toast('Chơi lại NV' + k + ' sau ít giây…', 4); }
+    else toast('Nhiệm vụ truyện thất bại · Esc → CỐT TRUYỆN để chơi lại NV' + k, 4.5);
+  }
+  if (STORY.retry) {
+    if (G.mission || ZG.on || HORDE.on || BRAWL.on) STORY.retry = null;
+    else if (G.state === 'play' && !G.over && P.active) { STORY.retry.t -= dt; if (STORY.retry.t <= 0) { const k = STORY.retry.nv; STORY.retry = null; if (!storyStart(k, true)) STORY.retry = { nv: k, t: 8 }; } }
   }
   if (STORY.next) {
     if (G.mission || ZG.on || HORDE.on || BRAWL.on) { STORY.next = null; storyClean(false); return; }
-    if (G.state === 'play' && !G.over) { STORY.next.t -= dt; if (STORY.next.t <= 0) { const k = STORY.next.nv; STORY.next = null; if (!storyStart(k, true)) storyClean(false); } }
+    if (G.state === 'play' && !G.over) {
+      const t0 = STORY.next.t; STORY.next.t -= dt;
+      if (STORY.next.act && t0 > 6 && STORY.next.t <= 6) bigMsg(STORY.next.act, 'Cốt truyện chơi tiếp…', 'zom', 5);
+      if (STORY.next.t <= 0) { const k = STORY.next.nv; STORY.next = null; if (!storyStart(k, true)) storyClean(false); }
+    }
   }
-  if (STORY.endT > 0) { STORY.endT -= dt; if (STORY.endT <= 0) bigMsg('HẾT HỒI 1 · VÀNH ĐAI ĐỎ', 'Mọi cây cầu ra khỏi thành phố đã bị phong tỏa. Gara Chú Sáu là nhà của anh từ đêm nay.', 'zom', 6); }
+  if (STORY.endT > 0) { STORY.endT -= dt; if (STORY.endT <= 0 && STORY.endBig) bigMsg(STORY.endBig[0], STORY.endBig[1], 'zom', 7); }
+}
+// the end of Hồi 1 (after NV4) and of Hồi 2 (after NV9): the lines, then the act's title, then the next act
+const STORY_ACT_END = { 4: storyEnding, 9: storyAct2End };
+function storyAct2End() {
+  STORY.endT = 4; STORY.endBig = ['HẾT HỒI 2 · CUỐN SỔ CỦA THẢO', 'Huyết thanh nằm trong xe thép ở cảng. 48 giờ nữa không quân ném bom cả thành phố.'];
+  storySay('Thảo', 'Anh Minh… cuốn sổ của ba em. Ba làm ở phòng thí nghiệm, có ghi chỗ cất huyết thanh.', 4);
+  storySay('Bác sĩ Hùng', 'Xe thép của công an, ở bãi container ngoài cảng. Có nó thì chữa được người bị cắn.', 3.8);
+  storySay('Thiếu tá Phong (đài)', 'Thông báo toàn vùng cách ly: sau 48 giờ, không quân sẽ ném bom làm sạch thành phố.', 4.2);
+  storySay('Chú Sáu', 'Bốn mươi tám giờ. Muốn sống thì phải bắt tay với cả công an.', 3.2);
 }
 function storyEnding() {
-  STORY.endT = 4;
+  STORY.endT = 4; STORY.endBig = ['HẾT HỒI 1 · VÀNH ĐAI ĐỎ', 'Mọi cây cầu ra khỏi thành phố đã bị phong tỏa. Gara Chú Sáu là nhà của anh từ đêm nay.'];
   storySay('Đài', 'Đây là Thiếu tá Phong, Bộ chỉ huy Vành Đai Đỏ. Toàn bộ cầu ra khỏi thành phố đã bị phong tỏa.', 5);
   storySay('Đài', 'Không ai được rời khỏi vùng cách ly. Nhắc lại: không ai được rời đi.', 4.5);
   storySay('Chú Sáu', 'Vậy là mình bị nhốt trong này rồi…', 3.2);
@@ -473,6 +501,7 @@ function snv4Update(m, dt) {
   m.sub = 'TRÊN XE ' + m.saved + ' NGƯỜI · ' + Math.round(dG * 0.1) + ' M';
   if (P.car === v && dG < 120 && Math.abs(v.vf || 0) < 40) {
     G.storySaved = (G.storySaved || 0) + m.saved;
+    STORY.f.saved = Math.max(STORY.f.saved || 0, m.saved);
     storyWin(m, 'Cứu ' + m.saved + ' người về gara', 300000 + m.saved * 20000);
   }
 }
@@ -487,13 +516,36 @@ const STORY_NV = [
 /* ---------- the story screen (pause menu → CỐT TRUYỆN) ---------- */
 function storyLabel() {
   const b = document.getElementById('pStory'); if (!b) return;
-  b.textContent = storyOn() ? 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI 1 (' + STORY.done + '/4)';
+  b.textContent = storyOn() ? 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
+}
+const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : 3;
+const STORY_ACTS = ['HỒI 1 · ĐÊM ĐẦU TIÊN', 'HỒI 2 · LUẬT RỪNG ĐƯỜNG PHỐ', 'HỒI 3 · PHÁ VÒNG VÂY'];
+// the whole story from the first mission not done (or from NV1 once all are): it goes on by itself to the end
+function storyPlayAll() {
+  const all = STORY.done >= STORY_NV.length, k = all ? 1 : STORY.done + 1;
+  if (all) { STORY.done = 0; storySave(); }
+  STORY.auto = true;
+  if (!storyStart(k)) STORY.auto = false;
 }
 function storyRender() {
   const L = document.getElementById('storyList'); if (!L) return;
   L.innerHTML = '';
+  const top = document.createElement('div'); top.className = 'evrow on';
+  const all = STORY.done >= STORY_NV.length, why = storyOn() ? '' : storyWhy(all ? 1 : STORY.done + 1);
+  const th = document.createElement('h3'); th.textContent = storyOn() ? 'ĐANG CHƠI NV' + G.mission.nv + (STORY.auto ? ' · TỰ CHẠY TỚI HẾT' : '') : all ? 'ĐÃ XONG CẢ CỐT TRUYỆN ✓' : 'CỐT TRUYỆN CHÍNH · ' + STORY.done + '/' + STORY_NV.length; top.appendChild(th);
+  const tp = document.createElement('p'); tp.textContent = 'Bấm một lần, cốt truyện tự chạy từ nhiệm vụ đang dở tới kết thúc: xong nhiệm vụ này thì nhiệm vụ sau tự bắt đầu, thất bại thì tự chơi lại.'; top.appendChild(tp);
+  if (!storyOn()) {
+    const tb = document.createElement('button'); tb.className = 'btn zom'; tb.id = 'storyAll';
+    tb.textContent = all ? 'CHƠI LẠI TỪ ĐẦU (NV1 → NV' + STORY_NV.length + ')' : STORY.done ? 'CHƠI TIẾP CỐT TRUYỆN TỪ NV' + (STORY.done + 1) : 'BẮT ĐẦU CỐT TRUYỆN';
+    tb.disabled = !!why;
+    tb.addEventListener('click', () => { sfxClick(); closePause(); storyPlayAll(); });
+    top.appendChild(tb);
+  }
+  L.appendChild(top);
   STORY_NV.forEach((N, i) => {
-    const k = i + 1, done = STORY.done >= k, open = k <= STORY.done + 1, now = storyOn() && G.mission.nv === k;
+    const k = i + 1;
+    if (k === 1 || storyAct(k) !== storyAct(k - 1)) { const ah = document.createElement('h2'); ah.className = 'actH'; ah.textContent = STORY_ACTS[storyAct(k) - 1]; L.appendChild(ah); }
+    const done = STORY.done >= k, open = k <= STORY.done + 1, now = storyOn() && G.mission.nv === k;
     const row = document.createElement('div'); row.className = 'evrow' + (now ? ' on' : '');
     const h = document.createElement('h3'); h.textContent = 'NV' + k + ' · ' + N.name; row.appendChild(h);
     const p = document.createElement('p'); p.textContent = N.text; row.appendChild(p);
@@ -504,8 +556,8 @@ function storyRender() {
     b.disabled = !now && !!why;
     b.addEventListener('click', () => {
       sfxClick(); closePause();
-      if (now) { if (G.mission && G.mission.id === 'story') endMission(false, 'Đã bỏ nhiệm vụ truyện'); }
-      else storyStart(k);
+      if (now) { STORY.auto = false; if (G.mission && G.mission.id === 'story') endMission(false, 'Đã bỏ nhiệm vụ truyện'); }
+      else { STORY.auto = false; storyStart(k); }
     });
     row.appendChild(b);
     L.appendChild(row);
@@ -522,6 +574,11 @@ function drawStory3() {
   if (m && m.id === 'story' && m.nv === 3 && m.stage === 'bars') {
     const c = rgb01('#7ddf5a');
     for (const s of m.spots) if (inView(s.x, s.y, 40)) qPush(QB.decA, s.x, 0.85, s.y, 0, 70, 70, ...atCell(AT.ring), s.ok ? 0.4 : c[0], s.ok ? 0.4 : c[1], s.ok ? 0.4 : c[2], s.ok ? 0.35 : 0.65 + 0.3 * Math.sin(t * 5));
+  }
+  if (m && m.id === 'story' && m.ring && inView(m.ring.x, m.ring.y, m.ring.r)) {
+    const c = rgb01('#ffd34d'), R = m.ring.r * 2;
+    qPush(QB.decA, m.ring.x, 0.9, m.ring.y, 0, R, R, ...atCell(AT.ring), c[0], c[1], c[2], 0.55 + 0.3 * Math.sin(t * 4));
+    qPush(QB.billA, m.ring.x, 40 + Math.sin(t * 2.6) * 2, m.ring.y, 10, ...atCell(AT.star), t * 0.6, 1, c[0], c[1], c[2], 0.9);
   }
   if (!storyBase() || ZG.on || !inView(g.x, g.y, 80)) return;
   const c = rgb01('#7ddf5a');

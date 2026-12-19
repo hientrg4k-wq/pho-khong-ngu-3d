@@ -213,7 +213,11 @@ Hai lựa chọn trong truyện quyết định cảnh cuối:
 
 ---
 
-## Những thứ cần làm thêm để chạy được cốt truyện
+## Đã làm trong game (bản đảo)
+
+Cả 12 nhiệm vụ đã chơi được (`src/6y-story.js` Hồi 1, `src/6zd-story2.js` Hồi 2–3), nút **BẮT ĐẦU / CHƠI TIẾP CỐT TRUYỆN** chạy liền từ đầu tới cuối và tự chơi lại khi thua. Trên bản đồ đảo mới, các nhiệm vụ trải khắp nơi: NV5 khu đông, NV6 cung đường xuyên miền (đèo tuyết → cồn cát), NV7 trạm y tế trên núi tuyết miền bắc, NV8 ba trụ sở băng trong thành phố, NV9 bãi xe Gia Lâm, NV10 trụ sở công an, NV11 cảng, NV12 chạy hết đảo: đại lộ Đông Tây → Gia Lâm → cột mốc cuối đại lộ → đường vành đai ven biển tây → cầu vịnh Hạ Long → bãi biển sơ tán phía nam (căn cứ quân đội thất thủ nên Thiếu tá Phong đổi điểm đón). Lựa chọn lưu trong `pkn-story2`.
+
+## Những thứ cần làm thêm để chạy được cốt truyện (kế hoạch cũ)
 
 Phần lớn cơ chế đã có. Còn thiếu những phần chung sau:
 
