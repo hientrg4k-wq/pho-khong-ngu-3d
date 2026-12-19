@@ -624,4 +624,4 @@ function initRenderer() {
 }
 /* ---------- maps (2D canvases) ---------- */
 // the map canvas is a square covering the whole world (city + mainland) plus some sea
-const MAPS = 0.12, MX0 = WORLD.x0 - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
+const MAPS = 0.12, MX0 = Math.min(WORLD.x0, WORLD.y0) - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;

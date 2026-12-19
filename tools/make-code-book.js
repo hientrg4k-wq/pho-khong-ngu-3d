@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js']);
+const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -202,6 +202,8 @@ const FILE_VN = {
   '1e-north.js': ['Miền Thiên Nhiên phía bắc', 'Vùng đất mới phía bắc thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng và 6 kiểu địa hình (đầm lầy rừng ngập mặn, rừng tre có thác nước, hẻm núi đá đỏ, rừng thông quanh hồ, núi tuyết, núi lửa có dung nham), mỗi vùng một quảng trường ngắm cảnh; tuyết trơn, nhiệt độ theo vùng.'],
   '1f-merge.js': ['Gộp bản đồ thành một khối', 'Người dùng yêu cầu: thành phố, Gia Lâm, khu đông, miền nam, miền bắc liền nhau thành một khối đất. Lấp các eo biển cũ bằng đất cỏ, làm đường khung chạy vòng quanh thành phố, nối mọi đầu đường của các vùng vào đường khung; cầu cũ thành đường thường; sông thành phố chảy tiếp qua đất mới, có 2 cầu nhỏ.'],
   '1g-belt.js': ['Cung đường xuyên miền', 'Người dùng yêu cầu: mở cung đường xuyên map qua nhiều loại địa hình như video lái xe. Dải đất mới phía đông, một con đường uốn lượn từ bắc xuống nam qua đèo tuyết, rừng thông, hẻm núi đỏ, đồi xanh, sa mạc, đường ven biển; mọi đường phía đông có nhánh nối vào.'],
+  '1h-island.js': ['Đảo', 'Người dùng yêu cầu: bản đồ là một hòn đảo như các game thế giới mở lớn, bờ biển tự nhiên, các vùng hòa vào nhau. Một đường bờ biển cong lượn bao quanh mọi vùng (mũi đất, vịnh, đảo nhỏ, vịnh Hạ Long), đất mới quanh các vùng: dãy núi Gia Lâm chạy tiếp ra góc tây bắc và bán đảo tây nam, thấp dần về đất bằng, bãi cát sát biển; tường biển theo bờ, rừng thông trên sườn núi.'],
+  '3r-island.js': ['Vẽ đảo', 'Dựng hình 3D đất mới của đảo từ lưới độ cao: bãi cát dốc xuống biển, cỏ, núi (rừng, đá, tuyết trên đỉnh cao), ô 80 ở chỗ trống và ô 40 chỗ giáp Gia Lâm cho khớp; cây thông đứng trên sườn núi.'],
   '3q-merge.js': ['Vẽ đất gộp', 'Dựng hình 3D phần đất lấp eo biển: cỏ, bờ kè đá sông, bờ biển ngoài, đường khung (nhựa, vạch giữa, vạch mép, cả đường chéo), ngã ba ngã tư, 2 cầu nhỏ qua sông. Và cung đường xuyên miền: nền từng cảnh, bờ biển, đường uốn lượn liền một dải, lan can thép, cồn cát, hồ.'],
   '3j-north.js': ['Vẽ Miền Thiên Nhiên', 'Dựng hình 3D miền bắc: nền theo từng vùng, đường, cầu, quảng trường, cây đước, nhà sàn, tre, vách đá và thác, núi đỏ, vòm đá, xương rồng, hồ, cầu gỗ, nhà gỗ, núi tuyết, núi lửa, dòng dung nham; tuyết rơi, khói núi lửa, bụi nước ở thác.'],
   '3i-south.js': ['Vẽ Miền Cảnh Đẹp', 'Dựng hình 3D miền nam: nền cỏ, bãi cát, sa mạc, đường, cầu vượt biển dây văng, quảng trường có biển tên, và từng công trình cảnh đẹp.'],

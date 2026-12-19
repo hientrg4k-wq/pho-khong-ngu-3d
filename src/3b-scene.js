@@ -154,7 +154,7 @@ function hgMark(x0, z0, x1, z1, h) {
 // tallest thing at a point (buildings, trees, and on the mainland the hills and karst peaks)
 function heightAt(x, z) {
   const i = Math.floor((x - HG.ox) / HG.s), j = Math.floor((z - HG.oz) / HG.s), g = i < 0 || j < 0 || i >= HG.nx || j >= HG.nz ? 0 : HG.h[i + j * HG.nx];
-  return x < LAND.x1 ? Math.max(g, landHeight(x, z)) : g;
+  return x < LAND.x1 || ISL_READY ? Math.max(g, landHeight(x, z)) : g;
 }
 
 // a facade wall with window UVs (cell width cw, floor height fh), from (ax,az) to (bx,bz)
@@ -199,7 +199,7 @@ function buildCity() {
   };
   slab(L, L, R, ry0, { n: wall, s: bank }); slab(L, ry1, R, R, { n: bank, s: wall });
   // the sea and the river share one water plane below street level
-  gl0.water.flat(LAND.x0 - 4000, NORTH.y0 - 4000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
+  gl0.water.flat(WORLD.x0 - 4000, WORLD.y0 - 4000, Math.max(SPAN + 6000, WORLD.x1 + 4000), WORLD.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
   if (!MERGED) for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
@@ -255,6 +255,7 @@ function buildCity() {
   buildNorth(gl0);
   buildMerge(gl0);
   buildBelt(gl0);
+  buildIsland(gl0);   // the wild land round everything, beaches, the new ranges (3r-island.js)
   buildCapLots();
   buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();

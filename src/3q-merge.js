@@ -20,7 +20,7 @@ function buildMerge(gl0) {
   const wallZ = (x0, x1, z, n) => { for (let x = x0; x < x1; x += T) { const e = Math.min(x1, x + T); chunkAt((x + e) / 2, z).g.ground.quad([x, -16, z], [e, -16, z], [e, 0, z], [x, 0, z], [0, 0, n], stone); } };
   const wallX = (z0, z1, x, n) => { for (let z = z0; z < z1; z += T) { const e = Math.min(z1, z + T); chunkAt(x, (z + e) / 2).g.ground.quad([x, -16, z], [x, -16, e], [x, 0, e], [x, 0, z], [n, 0, 0], stone); } };
   for (const [x0, x1] of [[MG.x0, -SHORE], [SPAN + SHORE, EBOUND.x0]]) { wallZ(x0, x1, MRIV.y0, 1); wallZ(x0, x1, MRIV.y1, -1); }
-  for (const [x0, x1] of [[MG.x0, NORTH.x0]]) { wallZ(x0, x1, MG.y0, -1); wallZ(x0, x1, MG.y1, 1); }   // (the east side runs on into the belt, 1g-belt.js)
+  if (!ISLAND) for (const [x0, x1] of [[MG.x0, NORTH.x0]]) { wallZ(x0, x1, MG.y0, -1); wallZ(x0, x1, MG.y1, 1); }   // (the east side runs on into the belt, 1g-belt.js)
   // the frame roads and every branch: asphalt strips along the segment (diagonals too), dashes, edge lines
   const strip = (g, ax, ay, bx, by, w, y, col) => {
     const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, vx = -uy * w, vy = ux * w;

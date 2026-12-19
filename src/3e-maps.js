@@ -8,6 +8,7 @@ function buildMap() {
 // the static map in world units: drawn once small (mapCv) and again sharp when the big map is zoomed in
 function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
+  if (ISLAND) drawIslandMap(m);
   drawLandMap(m);
   drawSouthMap(m);
   if (MERGED) drawBeltMap(m);
@@ -28,6 +29,34 @@ function paintMap(m) {
   m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
+}
+// ĐẢO (1h-island.js): the wild land from its height grid, one pixel per cell: beaches, grass, the ranges
+// shaded by a light from the north-west (drawn under the parts of the map, which paint over it)
+const ISL_IMG = [null, null];
+function drawIslandMap(m) {
+  m.imageSmoothingEnabled = true;
+  m.drawImage(islandImg(false), WG.ox - WG.s / 2, WG.oy - WG.s / 2, WG.nx * WG.s, WG.ny * WG.s);
+}
+// hills: false = the wild land, true = Gia Lâm's own hills (drawn over its plain in drawLandMap)
+function islandImg(hills) {
+  if (!ISL_IMG[+hills]) {
+    const c = document.createElement('canvas'); c.width = WG.nx; c.height = WG.ny;
+    const x2 = c.getContext('2d'), im = x2.createImageData(WG.nx, WG.ny), px = im.data;
+    for (let j = 0; j < WG.ny; j++) for (let i = 0; i < WG.nx; i++) {
+      const k = i + j * WG.nx, D = WG.d[k];
+      if (D > 0 || (hills ? WG.f[k] !== 2 || WG.h[k] < 4 : WG.f[k] === 2)) continue;
+      const h = WG.h[k], mm = WG.m[k], x = WG.ox + i * WG.s, y = WG.oy + j * WG.s;
+      let col;
+      if (!hills && mm < 4 && (D > -130 || (D > -420 && (boxDist(SOUTH, x, y) < 320 || (x > BELT.x1 - 40 && y > 8500))))) col = D > -35 ? [185, 166, 116] : [200, 178, 122];
+      else if (h < 4) col = [77, 98, 56];
+      else { const t = Math.min(1, h / 650); col = h > 660 ? [228, 232, 236] : mixRgb([62, 90, 52], [128, 118, 100], t); }
+      const sh = clamp(1 + ((wgAt(i - 1, j - 1) - wgAt(i + 1, j + 1)) / 80) * 0.5, 0.55, 1.35);
+      px[k * 4] = clamp(col[0] * sh, 0, 255); px[k * 4 + 1] = clamp(col[1] * sh, 0, 255); px[k * 4 + 2] = clamp(col[2] * sh, 0, 255);
+      px[k * 4 + 3] = D > -20 ? 255 * clamp(-D / 20, 0, 1) : 255;
+    }
+    x2.putImageData(im, 0, 0); ISL_IMG[+hills] = c;
+  }
+  return ISL_IMG[+hills];
 }
 // CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): each landscape's ground, dunes, lakes (the road is drawn with the others)
 function drawBeltMap(m) {
@@ -88,10 +117,11 @@ function drawLandMap(m) {
   for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
     const h = lgAt(i, j);
     if (h < -0.3) m.fillStyle = h < -6 ? '#1a4f72' : '#6b5f47';                   // Gia Lâm: the Đuống and its banks
-    else if (h < 4) continue;
+    else if (h < 4 || ISLAND) continue;   // (the island draws the hills, shaded like its own: drawIslandMap)
     else { const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k)); }
     m.fillRect(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s, LG.s + 1, LG.s + 1);
   }
+  if (ISLAND) m.drawImage(islandImg(true), WG.ox - WG.s / 2, WG.oy - WG.s / 2, WG.nx * WG.s, WG.ny * WG.s);
   m.fillStyle = '#8f8a7a'; for (const p of PEAKS) { m.beginPath(); m.arc(p.x, p.y, p.r, 0, TAU); m.fill(); }
   m.fillStyle = '#b98a6a'; for (const b of LHOUSES) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   // Trâu Quỳ and Bát Tràng: their streets (lanes paler and thinner) and buildings, as on the real map

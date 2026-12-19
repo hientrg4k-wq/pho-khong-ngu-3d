@@ -323,8 +323,9 @@ function terrainH0(x, y) {
   if (g < GL_LO) return g;
   return Math.max(terrainHills(x, y), g > 0 ? g * sstep(8, 60, roadDist(x, y)) : 0);
 }
-function terrainHills(x, y) {
-  if (x > LAND.x1 + 1) return 0;
+function terrainHills(x, y) { return x > LAND.x1 + 1 ? 0 : hillsRaw(x, y); }
+// the ranges without Gia Lâm's edge (1h-island.js carries them on past it)
+function hillsRaw(x, y) {
   let west = sstep(-3760, -4350, x);
   // the pass: a valley through the range, closed again behind the lookout
   if (west > 0) west *= Math.max(sstep(130, 380, Math.abs(y - LY_PASS)), sstep(-6090, -6200, x));
@@ -356,7 +357,7 @@ function terrainAt(x, y) {
   const fx = (x - LAND.x0) / LG.s, fy = (y - LAND.y0) / LG.s, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
   return lerp(lerp(lgAt(i, j), lgAt(i + 1, j), u), lerp(lgAt(i, j + 1), lgAt(i + 1, j + 1), u), v);
 }
-function landHeight(x, z) { return x > LAND.x1 ? 0 : Math.max(terrainAt(x, z), peakH(x, z)); }
+function landHeight(x, z) { return x > LAND.x1 || x < LAND.x0 || z < LAND.y0 || z > LAND.y1 ? (ISL_READY ? wildAt(x, z) : 0) : Math.max(terrainAt(x, z), peakH(x, z)); }
 // bridges: where a mainland road runs over the river (spans along the road, a..b)
 const LBRIDGES = [];
 for (const r of LROADS) {

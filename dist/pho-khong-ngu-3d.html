@@ -716,6 +716,8 @@ const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
 // GỘP MAP (1f-merge.js): the seas between the parts of the map are land; false = the old islands and bridges
 const MERGED = true;
+// ĐẢO (1h-island.js): one island round everything, a natural coast instead of the straight edges; false = the old edges
+const ISLAND = MERGED && true;
 // the mainland west of the city (plains, karst peaks, mountains: see 1b-land.js), reached by two
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
@@ -738,8 +740,10 @@ const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.
 const NORTH = { x0: 200, x1: 7730, y0: -5900, y1: -1100 }, NBR = [8 * CELL, EAST.x0 + 2 * CELL];
 // CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): a strip of land east of everything, north to south, with one winding road
 const BELT = { x0: NORTH.x1, x1: 10700, y0: NORTH.y0, y1: SOUTH.y1 };
+// the island's box (1h-island.js): the coast wanders out up to ~1200 past the parts of the map, the sea beyond
+const ISLE = { x0: LAND.x0 - 2300, y0: NORTH.y0 - 2300, x1: BELT.x1 + 2300, y1: SOUTH.y1 + 2000 };
 // the whole playable world (mainland + city + east district + the south + the belt)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
+const WORLD = ISLAND ? { x0: ISLE.x0, y0: ISLE.y0, x1: ISLE.x1, y1: ISLE.y1 } : { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -805,7 +809,7 @@ for (const r of regions) if (r.type !== 'water') { r.loop = { x0: r.in.x0 - PW, 
 
 /* ---------------- static collision grid ---------------- */
 const solids = [], circs = [];
-const SG = 220, SG0 = WORLD.x0 - 400;
+const SG = 220, SG0 = Math.min(WORLD.x0, WORLD.y0) - 400;
 const SGN = Math.ceil((Math.max(WORLD.x1, WORLD.y1) + 900 - SG0) / SG) + 1;
 const sgrid = [], cgrid = [];
 for (let k = 0; k < SGN * SGN; k++) { sgrid.push([]); cgrid.push([]); }
@@ -1154,17 +1158,19 @@ for (const r of regions) {
     addSolid(LAND.x1, ry0, fw - RW - 4, ry1, false); addSolid(fw + RW + 4, ry0, -SHORE, ry1, false);
     addSolid(SPAN + SHORE, ry0, fe - RW - 4, ry1, false); addSolid(fe + RW + 4, ry0, EAST.x0 - SHORE, ry1, false);
     // the belt (1g-belt.js) runs on east of everything: its outer coast
-    addSolid(BELT.x1, BELT.y0 - B, BELT.x1 + B, BELT.y1 + B, false); addSolid(NORTH.x1, BELT.y0 - B, BELT.x1, BELT.y0, false);
+    if (!ISLAND) { addSolid(BELT.x1, BELT.y0 - B, BELT.x1 + B, BELT.y1 + B, false); addSolid(NORTH.x1, BELT.y0 - B, BELT.x1, BELT.y0, false); }
   } else {
   // west: the strait between the city and the mainland, open only where the sea bridges cross
   y = -SHORE - B;
   for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
   }
-  // around the mainland
+  // around the mainland (the island's coast is walled in 1h-island.js instead)
+  if (!ISLAND) {
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
   addSolid(LAND.x0 - B, LAND.y0, LAND.x0, LAND.y1, false);
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
+  }
   // east: the strait to the new district (open at the bridges) and the sea around it
   if (!MERGED) {
   y = -SHORE - B;
@@ -1182,14 +1188,14 @@ for (const r of regions) {
   addSolid(-SHORE, NORTH.y1, NBR[0] - SEA_BRIDGE_W, -SHORE, false); addSolid(NBR[0] + SEA_BRIDGE_W, NORTH.y1, SPAN + SHORE, -SHORE, false);
   }
   // and round the north (the northern sea is open where its two bridges cross it, NBR)
-  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); if (!MERGED) addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
-  addSolid(NORTH.x0, NORTH.y0 - B, NORTH.x1, NORTH.y0, false);
+  if (!ISLAND) { addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); if (!MERGED) addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
+  addSolid(NORTH.x0, NORTH.y0 - B, NORTH.x1, NORTH.y0, false); }
   if (!MERGED) {
   addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
   }
   // and round the south
-  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); if (!MERGED) addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
-  addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
+  if (!ISLAND) { addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); if (!MERGED) addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
+  addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false); }
 }
 // street trees (kept clear of alley mouths)
 const alleyMouths = [];
@@ -1518,6 +1524,7 @@ function surfaceAt(x, y) {
   if (MERGE_READY && inMerge(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the land in the old straits (1f-merge.js)
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (y < -SHORE && x > -SHORE && NORTH_READY) return northRoadDist(x, y) < 0 ? SURF.road : nBiome(x, y) === 'snow' ? SURF.snow : SURF.dirt;   // the north (1e-north.js): slippery snow
+  if (ISL_READY && !inContent(x, y)) return SURF.dirt;   // the wild land of the island (1h-island.js)
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
   return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;
@@ -2533,8 +2540,9 @@ function terrainH0(x, y) {
   if (g < GL_LO) return g;
   return Math.max(terrainHills(x, y), g > 0 ? g * sstep(8, 60, roadDist(x, y)) : 0);
 }
-function terrainHills(x, y) {
-  if (x > LAND.x1 + 1) return 0;
+function terrainHills(x, y) { return x > LAND.x1 + 1 ? 0 : hillsRaw(x, y); }
+// the ranges without Gia Lâm's edge (1h-island.js carries them on past it)
+function hillsRaw(x, y) {
   let west = sstep(-3760, -4350, x);
   // the pass: a valley through the range, closed again behind the lookout
   if (west > 0) west *= Math.max(sstep(130, 380, Math.abs(y - LY_PASS)), sstep(-6090, -6200, x));
@@ -2566,7 +2574,7 @@ function terrainAt(x, y) {
   const fx = (x - LAND.x0) / LG.s, fy = (y - LAND.y0) / LG.s, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
   return lerp(lerp(lgAt(i, j), lgAt(i + 1, j), u), lerp(lgAt(i, j + 1), lgAt(i + 1, j + 1), u), v);
 }
-function landHeight(x, z) { return x > LAND.x1 ? 0 : Math.max(terrainAt(x, z), peakH(x, z)); }
+function landHeight(x, z) { return x > LAND.x1 || x < LAND.x0 || z < LAND.y0 || z > LAND.y1 ? (ISL_READY ? wildAt(x, z) : 0) : Math.max(terrainAt(x, z), peakH(x, z)); }
 // bridges: where a mainland road runs over the river (spans along the road, a..b)
 const LBRIDGES = [];
 for (const r of LROADS) {
@@ -3640,6 +3648,121 @@ if (MERGED) withRng(7741, () => {
   }
   BELT_READY = true;
 });
+/* =========================================================
+   ĐẢO (the user asked for the map to be one island like the big open-world games: a natural coast, the
+   parts of the map flowing into each other, not boxes in the sea): one coastline wanders round everything.
+   - islandD(x, y): signed distance to the coast (< 0 on land). The coast is a smooth union of the parts of
+     the map (Gia Lâm and a new mountain corner north-west of it, everything east of the old strait, the
+     south, a mountain peninsula south-west) pushed out by a wandering margin (coastMargin): capes, coves,
+     the bay of Hạ Long between the peninsula and the south. Where the parts already had beaches (the
+     south's coast, the cross-map road's coast) the sea stays close.
+   - The new land (wild: not inside any part, inContent) carries Gia Lâm's ranges on past its edges
+     (hillsRaw in 1b-land.js), falling away towards the flat parts and down to the beaches.
+   - WG: heights sampled once on a 40-unit grid lined up with Gia Lâm's (LG), so the two meet exactly;
+     wildAt reads it (landHeight, heightAt, the camera). Walls: the sea and the steep hills, in 40-unit runs.
+   Mesh: buildIsland in 3r-island.js; map: drawIslandMap in 3e-maps.js.
+   ========================================================= */
+var ISL_READY = false;
+// the parts of the map that stay land, with a rounding radius per corner [nw, ne, sw, se]
+const ISL_RECTS = [
+  { x0: LAND.x0, x1: LAND.x1, y0: NORTH.y0, y1: LAND.y1, r: [2600, 0, 0, 0] },          // Gia Lâm + the mountain corner
+  { x0: LAND.x1, x1: BELT.x1, y0: NORTH.y0, y1: SOUTH.y0, r: [0, 520, 0, 0] },          // the north, the old straits, the city, the east, the belt
+  { x0: SOUTH.x0, x1: BELT.x1, y0: SOUTH.y0, y1: SOUTH.y1, r: [0, 0, 520, 520] },       // the south and the belt's coast
+  { x0: LAND.x0, x1: -3900, y0: 6000, y1: 10000, r: [0, 0, 1300, 900] },               // the peninsula
+];
+// the parts themselves (inside: not wild land); the flat ones pull the hills down near them
+const ISL_FLAT = [NORTH, SOUTH, { x0: BELT.x0, x1: BELT.x1, y0: BELT.y0, y1: BELT.y1 }, { x0: LAND.x1, x1: BELT.x0, y0: NORTH.y1, y1: SOUTH.y0 }];
+const inBox = (B, x, y) => x >= B.x0 && x <= B.x1 && y >= B.y0 && y <= B.y1;
+const inLandBox = (x, y) => inBox(LAND, x, y);
+const inContent = (x, y) => inLandBox(x, y) || ISL_FLAT.some(B => inBox(B, x, y));
+function boxDist(B, x, y) { const dx = Math.max(B.x0 - x, 0, x - B.x1), dy = Math.max(B.y0 - y, 0, y - B.y1); return Math.hypot(dx, dy); }
+function sdRB(x, y, R) {
+  const cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2, px = x - cx, py = y - cy;
+  const r = px > 0 ? (py > 0 ? R.r[3] : R.r[1]) : (py > 0 ? R.r[2] : R.r[0]);
+  const qx = Math.abs(px) - (R.x1 - R.x0) / 2 + r, qy = Math.abs(py) - (R.y1 - R.y0) / 2 + r;
+  return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
+}
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+// small islands off the coast (drawn as wild land: beach, grass, trees), kept out of the bay of Hạ Long
+const ISL_ISLETS = [[-8000, -3600, 260], [-7900, 2400, 180], [-1600, -7700, 300], [4600, -7450, 220], [11900, -2600, 330], [11800, 4300, 210], [12000, 7600, 260], [5200, 11900, 240], [-7300, 9200, 200]];
+function islandCore(x, y) {
+  let d = sdRB(x, y, ISL_RECTS[0]); for (let k = 1; k < ISL_RECTS.length; k++) d = smin(d, sdRB(x, y, ISL_RECTS[k]), 1100);
+  for (const [ix, iy, r] of ISL_ISLETS) { const e = Math.hypot(x - ix, y - iy) - r * (0.8 + 0.4 * vnoise(Math.atan2(y - iy, x - ix) * 1.3 + 9, r, 75)); if (e < d) d = e; }
+  return d;
+}
+// how far the coast lies out from the parts: wandering capes and coves; close by the old beaches
+function coastMargin(x, y) {
+  let m = 60 + 900 * Math.pow(vnoise(x / 5200, y / 5200, 71), 1.6) + 170 * vnoise(x / 1400, y / 1400, 72) + 60 * vnoise(x / 420, y / 420, 74);
+  const w = Math.max(sstep(SOUTH.y1 - 500, SOUTH.y1 - 40, y) * sstep(SOUTH.x0 + 100, SOUTH.x0 + 700, x), sstep(BELT.x1 - 500, BELT.x1 - 40, x) * sstep(8300, 8900, y));
+  if (w > 0) m = lerp(m, 50 + 80 * vnoise(x / 700, y / 700, 73), w);
+  return Math.max(35, m);
+}
+function islandD(x, y) { return islandCore(x, y) - coastMargin(x, y); }
+// the ground of the wild land: beach down into the sea, Gia Lâm's ranges carried on west of the old strait
+function islandBase(D) { return D < -110 ? 0 : D < 0 ? -6.6 * sstep(-110, 0, D) : Math.max(-24, -6.6 - D * 0.15); }
+function islandHills(x, y, D) {
+  if (x > 200 || D > -40) return 0;
+  let dF = 1e9; for (const B of ISL_FLAT) dF = Math.min(dF, boxDist(B, x, y));
+  const k = sstep(200, -650, x) * sstep(120, 900, dF) * sstep(40, 700, -D);
+  return k > 0 ? hillsRaw(x, y) * k : 0;
+}
+const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
+WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;
+WG.h = new Float32Array(WG.nx * WG.ny); WG.d = new Float32Array(WG.nx * WG.ny); WG.m = new Float32Array(WG.nx * WG.ny); WG.f = new Uint8Array(WG.nx * WG.ny);
+if (ISLAND) {
+  for (let j = 0; j < WG.ny; j++) for (let i = 0; i < WG.nx; i++) {
+    const x = WG.ox + i * WG.s, y = WG.oy + j * WG.s, k = i + j * WG.nx, D = islandD(x, y);
+    WG.d[k] = D;
+    if (inLandBox(x, y)) { WG.f[k] = 2; WG.h[k] = terrainAt(x, y); continue; }
+    if (ISL_FLAT.some(B => inBox(B, x, y))) { WG.f[k] = 1; continue; }
+    const m = islandHills(x, y, D); WG.m[k] = m; WG.h[k] = islandBase(D) + m;
+  }
+  // VỊNH HẠ LONG: the islands and junks that the new land covers are gone
+  for (let k = KARST.length - 1; k >= 0; k--) if (islandD(KARST[k].x, KARST[k].y) < KARST[k].r + 50) KARST.splice(k, 1);
+  for (let k = BOATS.length - 1; k >= 0; k--) if (islandD(BOATS[k].x, BOATS[k].y) < 60) BOATS.splice(k, 1);
+}
+const wgAt = (i, j) => WG.h[clamp(i, 0, WG.nx - 1) + clamp(j, 0, WG.ny - 1) * WG.nx];
+function wildAt(x, y) {
+  const fx = (x - WG.ox) / WG.s, fy = (y - WG.oy) / WG.s, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+  return lerp(lerp(wgAt(i, j), wgAt(i + 1, j), u), lerp(wgAt(i, j + 1), wgAt(i + 1, j + 1), u), v);
+}
+const ISL_TREES = [];
+if (ISLAND) {
+  // walls: the sea past the coast and the steep hills, in 40-unit runs along each row (the parts keep their own)
+  const S = WG.s;
+  for (let j = 0; j < WG.ny - 1; j++) {
+    let sea = null, hill = null;
+    const y = WG.oy + j * S;
+    for (let i = 0; i <= WG.nx - 1; i++) {
+      const x = WG.ox + i * S, cx = x + S / 2, cy = y + S / 2, k = i + j * WG.nx, last = i === WG.nx - 1;
+      const mine = !last && !inContent(cx, cy);
+      const isSea = mine && islandD(cx, cy) > 0;
+      const isHill = mine && !isSea && (WG.m[k] + WG.m[k + 1] + WG.m[k + WG.nx] + WG.m[k + WG.nx + 1]) / 4 > 6;
+      if (isSea && sea === null) sea = x; else if (!isSea && sea !== null) { addSolid(sea, y, x, y + S, false); sea = null; }
+      if (isHill && hill === null) hill = x; else if (!isHill && hill !== null) { addSolid(hill, y, x, y + S); hill = null; }
+    }
+  }
+  const B = 4000, X0 = WG.ox, Y0 = WG.oy, X1 = WG.ox + (WG.nx - 1) * S, Y1 = WG.oy + (WG.ny - 1) * S;
+  addSolid(X0 - B, Y0 - B, X1 + B, Y0, false); addSolid(X0 - B, Y1, X1 + B, Y1 + B, false);
+  addSolid(X0 - B, Y0, X0, Y1, false); addSolid(X1, Y0, X1 + B, Y1, false);
+  // pines on the lower slopes, a few broad trees on the flat wild ground
+  withRng(6151, () => {
+    let pines = 0, broad = 0;
+    for (let t = 0; t < 30000 && (pines < 900 || broad < 140); t++) {
+      const x = sr(WG.ox, X1), y = sr(WG.oy, Y1);
+      if (inContent(x, y)) continue;
+      const D = islandD(x, y); if (D > -150) continue;
+      const fx = Math.round((x - WG.ox) / S), fy = Math.round((y - WG.oy) / S), m = WG.m[clamp(fx, 0, WG.nx - 1) + clamp(fy, 0, WG.ny - 1) * WG.nx];
+      if (m > 14 && m < 330 && pines < 900) {
+        if (vnoise(x / 900, y / 900, 77) < 0.42) continue;   // forest in patches
+        const h = wildAt(x, y); ISL_TREES.push({ x, y, z: h - 3, pine: true, h: sr(55, 90), r: sr(13, 20) }); pines++;
+      } else if (m < 1 && broad < 140 && srand() < 0.12 && !circAt(x, y, 30)) {
+        const r = sr(22, 34); addTree(x, y, r); ISL_TREES.push({ x, y, pine: false }); broad++;
+      }
+    }
+  });
+  ISL_READY = true;
+}
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -6797,7 +6920,7 @@ function hgMark(x0, z0, x1, z1, h) {
 // tallest thing at a point (buildings, trees, and on the mainland the hills and karst peaks)
 function heightAt(x, z) {
   const i = Math.floor((x - HG.ox) / HG.s), j = Math.floor((z - HG.oz) / HG.s), g = i < 0 || j < 0 || i >= HG.nx || j >= HG.nz ? 0 : HG.h[i + j * HG.nx];
-  return x < LAND.x1 ? Math.max(g, landHeight(x, z)) : g;
+  return x < LAND.x1 || ISL_READY ? Math.max(g, landHeight(x, z)) : g;
 }
 
 // a facade wall with window UVs (cell width cw, floor height fh), from (ax,az) to (bx,bz)
@@ -6842,7 +6965,7 @@ function buildCity() {
   };
   slab(L, L, R, ry0, { n: wall, s: bank }); slab(L, ry1, R, R, { n: bank, s: wall });
   // the sea and the river share one water plane below street level
-  gl0.water.flat(LAND.x0 - 4000, NORTH.y0 - 4000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
+  gl0.water.flat(WORLD.x0 - 4000, WORLD.y0 - 4000, Math.max(SPAN + 6000, WORLD.x1 + 4000), WORLD.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
   if (!MERGED) for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
@@ -6898,6 +7021,7 @@ function buildCity() {
   buildNorth(gl0);
   buildMerge(gl0);
   buildBelt(gl0);
+  buildIsland(gl0);   // the wild land round everything, beaches, the new ranges (3r-island.js)
   buildCapLots();
   buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
@@ -8594,7 +8718,7 @@ function buildMerge(gl0) {
   const wallZ = (x0, x1, z, n) => { for (let x = x0; x < x1; x += T) { const e = Math.min(x1, x + T); chunkAt((x + e) / 2, z).g.ground.quad([x, -16, z], [e, -16, z], [e, 0, z], [x, 0, z], [0, 0, n], stone); } };
   const wallX = (z0, z1, x, n) => { for (let z = z0; z < z1; z += T) { const e = Math.min(z1, z + T); chunkAt(x, (z + e) / 2).g.ground.quad([x, -16, z], [x, -16, e], [x, 0, e], [x, 0, z], [n, 0, 0], stone); } };
   for (const [x0, x1] of [[MG.x0, -SHORE], [SPAN + SHORE, EBOUND.x0]]) { wallZ(x0, x1, MRIV.y0, 1); wallZ(x0, x1, MRIV.y1, -1); }
-  for (const [x0, x1] of [[MG.x0, NORTH.x0]]) { wallZ(x0, x1, MG.y0, -1); wallZ(x0, x1, MG.y1, 1); }   // (the east side runs on into the belt, 1g-belt.js)
+  if (!ISLAND) for (const [x0, x1] of [[MG.x0, NORTH.x0]]) { wallZ(x0, x1, MG.y0, -1); wallZ(x0, x1, MG.y1, 1); }   // (the east side runs on into the belt, 1g-belt.js)
   // the frame roads and every branch: asphalt strips along the segment (diagonals too), dashes, edge lines
   const strip = (g, ax, ay, bx, by, w, y, col) => {
     const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, vx = -uy * w, vy = ux * w;
@@ -8689,6 +8813,59 @@ function buildBelt(gl0) {
       g.quad([l.x + c0 * l.r, 0.12, l.y + s0 * l.r], [l.x + c1 * l.r, 0.12, l.y + s1 * l.r], [l.x + c1 * (l.r + 16), 0.12, l.y + s1 * (l.r + 16)], [l.x + c0 * (l.r + 16), 0.12, l.y + s0 * (l.r + 16)], [0, 1, 0], rim);
       g.tri([l.x, 0.14, l.y], [l.x + c1 * l.r, 0.14, l.y + s1 * l.r], [l.x + c0 * l.r, 0.14, l.y + s0 * l.r], water, [0, 1, 0]);
     }
+  }
+}
+// ĐẢO (1h-island.js): the wild land round the parts of the map, from the 40-unit grid WG: beaches sloping
+// into the sea, grass, and Gia Lâm's ranges carried on (forest, rock, snow on the highest tops); pines
+function buildIsland(gl0) {
+  if (!ISLAND) return;
+  const S = WG.s, nx = WG.nx, OFF = 0.25;
+  const grass = rgb01('#5e8a3e'), grass2 = rgb01('#66903f'), forest = rgb01('#3b6a33'), forest2 = rgb01('#45743a'), rock = rgb01('#857f70'), rock2 = rgb01('#9a9383');
+  const snow = rgb01('#eef2f5'), sand = rgb01('#dcc792'), wet = rgb01('#b9a674'), bed = rgb01('#9c8a62');
+  const nearSandy = (x, y) => boxDist(SOUTH, x, y) < 320 || (x > BELT.x1 - 40 && y > 8500);
+  const colFor = (nrm, h, m, D, x, y, k) => {
+    const v = 0.94 + (k % 7) * 0.018;
+    let c, t;
+    if (h < -7.2) { c = bed; t = 5; }
+    else if (m < 4 && (D > -130 || (D > -420 && nearSandy(x, y)))) { c = D > -35 ? wet : sand; t = 5; }
+    else if (nrm[1] < 0.5) { c = h > 380 ? rock2 : rock; t = 8; }
+    else if (h > 660 && nrm[1] > 0.6) { c = snow; t = 7; }
+    else if (h < 40) { c = k % 3 ? grass : grass2; t = 4; }
+    else if (h < 330) { c = k % 3 ? forest : forest2; t = 4; }
+    else { c = nrm[1] < 0.75 ? rock : forest2; t = nrm[1] < 0.75 ? 8 : 4; }
+    return mat([c[0] * v, c[1] * v, c[2] * v], t);
+  };
+  const vy = k => WG.f[k] === 2 ? WG.h[k] : WG.h[k] - OFF;
+  // one cell from grid vertex (i, j), n vertices wide: 2 (80 units) in the open, 1 (40) where it meets Gia Lâm
+  const cell = (i, j, n) => {
+    const k00 = i + j * nx, k10 = k00 + n, k01 = k00 + n * nx, k11 = k01 + n, ks = [k00, k10, k01, k11];
+    if (ks.every(k => WG.f[k])) return;                        // inside the parts: their own ground
+    if (ks.every(k => WG.d[k] > 140)) return;                  // deep sea: the water plane
+    const L = S * n, x0 = WG.ox + i * S, y0 = WG.oy + j * S, x1 = x0 + L, y1 = y0 + L, cx = x0 + L / 2, cy = y0 + L / 2;
+    if (ks.every(k => WG.f[k] !== 2 && Math.abs(WG.h[k]) < 0.01 && WG.d[k] < -140) && !nearSandy(cx, cy)) { chunkAt(cx, cy).g.ground.flat(x0, y0, x1, y1, -OFF, mat(hash3(i, j, 19) % 3 ? grass : grass2, 4)); return; }
+    const a = [x0, vy(k00), y0], b = [x1, vy(k10), y0], c = [x1, vy(k11), y1], d = [x0, vy(k01), y1];
+    const m = Math.max(WG.m[k00], WG.m[k10], WG.m[k01], WG.m[k11]), D = (WG.d[k00] + WG.d[k11]) / 2, kk = hash3(i, j, 17);
+    const g = chunkAt(cx, cy).g[m > 6 ? 'solid' : 'ground'];
+    const tri = (p, q, r, kh) => {
+      const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], wx = r[0] - p[0], wy = r[1] - p[1], wz = r[2] - p[2];
+      let ax = uy * wz - uz * wy, ay = uz * wx - ux * wz, az = ux * wy - uy * wx; const l = Math.hypot(ax, ay, az) || 1; if (ay < 0) { ax = -ax; ay = -ay; az = -az; }
+      g.tri(p, q, r, colFor([ax / l, ay / l, az / l], (p[1] + q[1] + r[1]) / 3 + OFF, m, D, cx, cy, kh), [ax, ay, az]);
+    };
+    if (kk & 1) { tri(a, b, c, kk); tri(a, c, d, kk >> 3); } else { tri(a, b, d, kk); tri(b, c, d, kk >> 3); }
+  };
+  for (let j = 0; j + 2 < WG.ny; j += 2) for (let i = 0; i + 2 < nx; i += 2) {
+    let land = false;
+    for (let b = 0; b <= 2 && !land; b++) for (let a = 0; a <= 2; a++) if (WG.f[i + a + (j + b) * nx] === 2) { land = true; break; }
+    if (!land) { cell(i, j, 2); continue; }
+    cell(i, j, 1); cell(i + 1, j, 1); cell(i, j + 1, 1); cell(i + 1, j + 1, 1);
+  }
+  // trees: pines on the slopes (standing on the ground there), the broad trees are drawn with the others
+  const bark = rgb01('#5a4632'), green = rgb01('#2f5a32');
+  for (const T of ISL_TREES) {
+    if (!T.pine) continue;
+    const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r, z = T.z;
+    g.cyl(T.x, T.y, z, z + h * 0.3, 1.8, 5, bark);
+    for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) g.cone(T.x, T.y, z + h * a, z + h * b, r * k, 7, green);
   }
 }
 /* =====================================================================
@@ -11935,7 +12112,7 @@ function initRenderer() {
 }
 /* ---------- maps (2D canvases) ---------- */
 // the map canvas is a square covering the whole world (city + mainland) plus some sea
-const MAPS = 0.12, MX0 = WORLD.x0 - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
+const MAPS = 0.12, MX0 = Math.min(WORLD.x0, WORLD.y0) - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
 const mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = Math.ceil(MW * MAPS);
 const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434', tower: '#4c5363', port: '#3a4048', mall: '#4a3f5e' };
 function buildMap() {
@@ -11946,6 +12123,7 @@ function buildMap() {
 // the static map in world units: drawn once small (mapCv) and again sharp when the big map is zoomed in
 function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
+  if (ISLAND) drawIslandMap(m);
   drawLandMap(m);
   drawSouthMap(m);
   if (MERGED) drawBeltMap(m);
@@ -11966,6 +12144,34 @@ function paintMap(m) {
   m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
+}
+// ĐẢO (1h-island.js): the wild land from its height grid, one pixel per cell: beaches, grass, the ranges
+// shaded by a light from the north-west (drawn under the parts of the map, which paint over it)
+const ISL_IMG = [null, null];
+function drawIslandMap(m) {
+  m.imageSmoothingEnabled = true;
+  m.drawImage(islandImg(false), WG.ox - WG.s / 2, WG.oy - WG.s / 2, WG.nx * WG.s, WG.ny * WG.s);
+}
+// hills: false = the wild land, true = Gia Lâm's own hills (drawn over its plain in drawLandMap)
+function islandImg(hills) {
+  if (!ISL_IMG[+hills]) {
+    const c = document.createElement('canvas'); c.width = WG.nx; c.height = WG.ny;
+    const x2 = c.getContext('2d'), im = x2.createImageData(WG.nx, WG.ny), px = im.data;
+    for (let j = 0; j < WG.ny; j++) for (let i = 0; i < WG.nx; i++) {
+      const k = i + j * WG.nx, D = WG.d[k];
+      if (D > 0 || (hills ? WG.f[k] !== 2 || WG.h[k] < 4 : WG.f[k] === 2)) continue;
+      const h = WG.h[k], mm = WG.m[k], x = WG.ox + i * WG.s, y = WG.oy + j * WG.s;
+      let col;
+      if (!hills && mm < 4 && (D > -130 || (D > -420 && (boxDist(SOUTH, x, y) < 320 || (x > BELT.x1 - 40 && y > 8500))))) col = D > -35 ? [185, 166, 116] : [200, 178, 122];
+      else if (h < 4) col = [77, 98, 56];
+      else { const t = Math.min(1, h / 650); col = h > 660 ? [228, 232, 236] : mixRgb([62, 90, 52], [128, 118, 100], t); }
+      const sh = clamp(1 + ((wgAt(i - 1, j - 1) - wgAt(i + 1, j + 1)) / 80) * 0.5, 0.55, 1.35);
+      px[k * 4] = clamp(col[0] * sh, 0, 255); px[k * 4 + 1] = clamp(col[1] * sh, 0, 255); px[k * 4 + 2] = clamp(col[2] * sh, 0, 255);
+      px[k * 4 + 3] = D > -20 ? 255 * clamp(-D / 20, 0, 1) : 255;
+    }
+    x2.putImageData(im, 0, 0); ISL_IMG[+hills] = c;
+  }
+  return ISL_IMG[+hills];
 }
 // CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): each landscape's ground, dunes, lakes (the road is drawn with the others)
 function drawBeltMap(m) {
@@ -12026,10 +12232,11 @@ function drawLandMap(m) {
   for (let j = 0; j < LG.ny - 1; j++) for (let i = 0; i < LG.nx - 1; i++) {
     const h = lgAt(i, j);
     if (h < -0.3) m.fillStyle = h < -6 ? '#1a4f72' : '#6b5f47';                   // Gia Lâm: the Đuống and its banks
-    else if (h < 4) continue;
+    else if (h < 4 || ISLAND) continue;   // (the island draws the hills, shaded like its own: drawIslandMap)
     else { const k = Math.min(1, h / 650); m.fillStyle = rgbStr(mixRgb([62, 90, 52], [128, 118, 100], k)); }
     m.fillRect(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s, LG.s + 1, LG.s + 1);
   }
+  if (ISLAND) m.drawImage(islandImg(true), WG.ox - WG.s / 2, WG.oy - WG.s / 2, WG.nx * WG.s, WG.ny * WG.s);
   m.fillStyle = '#8f8a7a'; for (const p of PEAKS) { m.beginPath(); m.arc(p.x, p.y, p.r, 0, TAU); m.fill(); }
   m.fillStyle = '#b98a6a'; for (const b of LHOUSES) m.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
   // Trâu Quỳ and Bát Tràng: their streets (lanes paler and thinner) and buildings, as on the real map
