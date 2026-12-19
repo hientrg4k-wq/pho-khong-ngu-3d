@@ -6181,7 +6181,7 @@ const KIT = {"mats":[["piso",0.725,0.714,0.682],["creme",0.949,0.886,0.714],["pa
    (người dùng yêu cầu: xe và nhà bằng mô hình 3D, dùng bộ mô hình CC0 có sẵn).
    Kit models: front toward -Z, +Y up, +X to the right of the front. Ground plate removed.
    ===================================================================== */
-let KIT_ON = true;   // false: the old hand-built cars and buildings
+let KIT_ON = !LOWEND;   // false: the old hand-built cars and buildings (phones: the kit models take ~500 MB of GPU memory and iOS kills the page)
 let KIT_CAR_ON = false; // false: the everyday cars hand-built (curved bodies) even with KIT_ON
 
 /* ---------- decoding ---------- */
