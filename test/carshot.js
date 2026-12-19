@@ -42,6 +42,37 @@ const { openGame, checker } = require('./lib');
     out.mhands = run('hands', 'moto');
     out.fall = run('fall', 'moto');
     CARSHOT.force = null;
+    // held at gunpoint (no shot): the player on foot aims at the car
+    const ca0 = computeAim;
+    const aimRun = (kind, type, aimFor, after) => {
+      for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
+      peds.length = 0;
+      P.x = A.x + dx * 260 - dy * 120; P.y = A.y + dy * 260 + dx * 120; cam.x = P.x; cam.y = P.y; P.car = null; P.weapon = 'pistol'; P.ammo.pistol = 30; P.downT = 0;
+      const v = makeVehicle(type, A.x + dx * 40 - dy * LANE, A.y + dy * 40 + dx * LANE, ang, { driver: 'ai', role: 'traffic' });
+      aiInitRoute(v, e.a, e.b, 'traffic');
+      const sp = v.ai.cruise; v.vx = dx * sp; v.vy = dy * sp; v.vf = sp; v.speed = sp;
+      CARAIM.force = kind; const n0 = CARAIM.n;
+      const res = { k: null, act: null, minSpeed: 1e9, actEnd: null, out: false, ped: null, mode: null };
+      for (let i = 0; i < 60 * (aimFor + after); i++) {
+        const aimNow = i < 60 * aimFor;
+        IN.mouse.aim = aimNow; computeAim = aimNow ? () => Math.atan2(v.y - P.y, v.x - P.x) : ca0;
+        P.fireCD = 1;   // aim only, never fire
+        update(1 / 60, 1 / 60);
+        if (!res.k && v.shot) { res.k = v.shot.k; res.act = v.shot.act; res.say = !!v.shot.say; }
+        if (i > 90 && i < 60 * aimFor) res.minSpeed = Math.min(res.minSpeed, v.speed);
+        if (i === 60 * aimFor - 1) res.actEnd = v.shot ? v.shot.act : null;
+        if (v.driver !== 'ai' && !res.out) { res.out = true; const q = peds[peds.length - 1]; res.ped = q ? { state: q.state, emo: q.emo } : null; }
+      }
+      IN.mouse.aim = false; computeAim = ca0; P.fireCD = 0;
+      res.reacted = CARAIM.n > n0; res.shotAfter = !!v.shot && v.shot.k; res.mode = v.ai && v.ai.mode; res.minSpeed = Math.round(res.minSpeed);
+      return res;
+    };
+    out.gHands = aimRun('hands', 'sedan', 7, 6);
+    out.gOut = aimRun('out', 'sedan', 3, 1);
+    out.gFlee = aimRun('flee', 'sedan', 2, 1);
+    out.gMoto = aimRun('hands', 'moto', 4, 0);
+    CARAIM.force = null;
+    out.gNone = aimRun(null, 'sedan', 0, 2);
     // left to chance: every kind turns up
     const seen = {};
     for (let i = 0; i < 400; i++) { seen[carShotPick(false)] = 1; seen[carShotPick(true)] = 1; }
@@ -65,6 +96,12 @@ const { openGame, checker } = require('./lib');
   c.check('ngẫu nhiên ra đủ 7 kiểu', r.kinds.length === 7, r.kinds);
   c.check('vẽ được (người trong xe đổi dáng)', [r.flee, r.cower, r.hands, r.fall, r.mhands].every(q => q.drawn === true), [r.cower.drawn, r.fall.drawn]);
   c.check('xe tuần của băng không dùng phản ứng này', r.patrolSkip);
+  c.check('chĩa súng vào xe: dừng lại giơ tay, giữ tay suốt lúc còn bị chĩa', r.gHands.reacted && r.gHands.k === 'hands' && r.gHands.say && r.gHands.minSpeed < 5 && r.gHands.actEnd === 'hands', r.gHands);
+  c.check('chĩa súng vào xe: thôi chĩa thì chạy đi hoặc đi tiếp', r.gHands.shotAfter !== 'hands', r.gHands);
+  c.check('chĩa súng vào xe: bỏ xe chạy trốn', r.gOut.out && r.gOut.ped && (r.gOut.ped.state === 'run' || r.gOut.ped.emo === 'scared'), r.gOut);
+  c.check('chĩa súng vào xe: phóng xe bỏ chạy', r.gFlee.k === 'flee' && r.gFlee.mode === 'flee', r.gFlee);
+  c.check('chĩa súng vào xe máy: giơ tay', r.gMoto.k === 'hands' && r.gMoto.minSpeed < 5, r.gMoto);
+  c.check('không chĩa súng thì không phản ứng', !r.gNone.reacted, r.gNone);
   c.done(g.errors);
   await g.browser.close();
 })();

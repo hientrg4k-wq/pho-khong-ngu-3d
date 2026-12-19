@@ -125,8 +125,57 @@ function carShotDrive(v, dt) {
   }
   return false;
 }
+/* ---------- held at gunpoint ---------- */
+// (người dùng yêu cầu: chĩa súng vào xe NPC thì người lái phản ứng như người đi bộ bị chĩa súng)
+// the player on foot aims at a car for CARAIM.wait seconds: the driver stops and puts the hands up
+// (mostly), or gets out and runs, or floors it; hands stay up while the gun stays on the car.
+const CARAIM_KINDS = [
+  { k: 'hands', car: 55, moto: 55 }, { k: 'out', car: 18, moto: 20 }, { k: 'flee', car: 15, moto: 25 },
+  { k: 'cower', car: 8, moto: 0 }, { k: 'angry', car: 4, moto: 0 },
+];
+const CARAIM = { wait: 0.35, n: 0 };
+function carAimPick(moto) {
+  if (CARAIM.force) return CARAIM.force;   // tests
+  let s = 0; for (const K of CARAIM_KINDS) s += moto ? K.moto : K.car;
+  let r = Math.random() * s;
+  for (const K of CARAIM_KINDS) { r -= moto ? K.moto : K.car; if (r < 0) return K.k; }
+  return 'hands';
+}
+function carAimTick(dt) {
+  if (!CARSHOT.on || !dt) return;
+  const on = typeof gunAiming === 'function' && gunAiming() && P.hp > 0 && P.active !== false;
+  if (!on) { for (const v of vehicles) { if (v.aimT) v.aimT = 0; if (v.shot) v.shot.aim = false; } return; }
+  for (const v of vehicles) {
+    const dx = v.x - P.x, dy = v.y - P.y, d2 = dx * dx + dy * dy;
+    let hit = false;
+    if (d2 < 260 * 260 && d2 > 1 && carShotOk(v)) {
+      const d = Math.sqrt(d2), da = wrapAng(Math.atan2(dy, dx) - P.aim);
+      hit = Math.abs(da) < 0.14 + (v.type === 'moto' ? 12 : 22) / d;
+    }
+    const S = v.shot;
+    if (!hit) { v.aimT = 0; if (S) S.aim = false; continue; }
+    if (S) {
+      S.aim = true; S.sx = P.x; S.sy = P.y;
+      if (S.k === 'hands' || S.k === 'cower') { S.hold = Math.max(S.hold, S.t + 1.5); if (!(S.sayT > 0) && Math.random() < dt * 0.4) carShotSay(v, S.k === 'hands' ? 'carhands' : 'carcower'); }
+      continue;
+    }
+    v.aimT = (v.aimT || 0) + dt;
+    if (v.aimT < CARAIM.wait) continue;
+    v.aimT = 0;
+    const k = carAimPick(v.type === 'moto');
+    v.shot = { k, t: 0, sx: P.x, sy: P.y, act: null, emo: 'scared', say: '', sayT: 0, hold: rr(2, 3.5), aim: true, gunpoint: true };
+    CARAIM.n++; v.sleep = false;
+    if (k === 'hands') { v.shot.act = 'hands'; carShotSay(v, 'carhands'); }
+    else if (k === 'cower') { v.shot.act = 'cower'; carShotSay(v, 'carcower'); }
+    else if (k === 'flee') { carShotFlee(v); carShotSay(v, 'carshot'); }
+    else if (k === 'angry') { v.shot.emo = 'angry'; v.shot.act = 'fist'; carShotSay(v, 'carangry'); }
+    else carShotSay(v, 'carhands');
+  }
+}
+
 // the bikes lying on their side stand back up once somebody rides them
-function carShotTick() {
+function carShotTick(dt) {
+  carAimTick(dt);
   const L = CARSHOT.fallen;
   for (let i = L.length - 1; i >= 0; i--) { const v = L[i]; if (v.driver || v.dead || vehicles.indexOf(v) < 0) { v.fallen = false; L.splice(i, 1); } }
 }
