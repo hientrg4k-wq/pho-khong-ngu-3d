@@ -5,7 +5,7 @@ const { openGame } = require('../test/lib');
 const SRC = path.join(__dirname, '..', 'src');
 (async () => {
   const g = await openGame({});
-  const d = await g.page.evaluate(() => ({ SAY, PSAY, CSGT: CSGT_SAY, HOWL: VOX_HOWL }));
+  const d = await g.page.evaluate(() => ({ SAY, PSAY, CSGT: CSGT_SAY, HOWL: VOX_HOWL, PAIN: VOX_PAIN, PG: VOX_PAIN_GROUPS }));
   await g.browser.close();
   const out = new Map(), add = (grp, t) => { t = String(t).trim(); if (t) out.set(grp + '|' + t, { g: grp, t }); };
   // nhóm giọng của từng loại câu (phải khớp voxGroup trong src/6ze-voice.js)
@@ -16,6 +16,8 @@ const SRC = path.join(__dirname, '..', 'src');
   for (const L of Object.values(d.PSAY)) for (const t of L) { add('M', t); add('F', t); }
   for (const t of d.CSGT) { add('C', t); add('F', t); }
   for (const t of d.HOWL) add('H', t);
+  // tiếng kêu đau (voxHurt): mọi nhóm giọng, đọc gắt và vỡ giọng hơn (pain)
+  for (const L of Object.values(d.PAIN)) for (const t of L) for (const grp of d.PG) out.set(grp + '|' + t, { g: grp, t, pain: 1 });
   // câu viết thẳng trong code
   const all = fs.readdirSync(SRC).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
   for (const t of ['Này! Dừng lại!']) add('C', t);

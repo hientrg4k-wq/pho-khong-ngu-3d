@@ -36,7 +36,7 @@ STORY = {
   'Thiếu tá Phong': dict(fk=0.46, ak=0.78, ex=1.0, ls=0.95, br=1, fall=1), 'Đài': dict(fk=1.0, ak=1.0, ex=1.2, ls=0.92),
   'Loa công an': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1), 'Đàn em Trẻ Trâu': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1),
 }
-def profile(g, text):
+def profile(g, text, pain=False):
     radio = False
     if g.startswith('S:'):
         who = g[2:]; radio = '(bộ đàm)' in who or '(đài)' in who or who in ('Đài', 'Loa công an')
@@ -48,6 +48,11 @@ def profile(g, text):
         p['fk'] *= 1.05; p['ls'] *= 0.95 if p.get('dan') else 0.92
         if p['fk'] > 0.8: p['ex'] *= 1.15
     p['radio'] = radio
+    if pain:   # kêu đau: vút cao, gắt, nhanh, không ngắt
+        p.update(fk=p['fk'] * 1.14, ex=p['ex'] * 1.35, ls=p['ls'] * 0.9, dan=0, fall=0, br=max(p.get('br', 0), 1))
+    if 'biết bố mày là ai' in text:   # câu ruột: nói liền một mạch, gằn giọng, nhấn chữ "bố"
+        p.update(dan=0, ls=p['ls'] * 0.86, br=3, grit=1, ex=p['ex'] * 0.9,
+                 emph=[i for i, w in enumerate(norm(text).split()) if w.lower().strip('?!.,') == 'bố'])
     return p
 
 def dan(t):
@@ -69,19 +74,42 @@ def norm(t):
     return t
 
 _V = None
-def tts(text, ls):
+def tts(text, ls, nw=0.8):
     global _V
     from piper import PiperVoice, SynthesisConfig
     if _V is None: _V = PiperVoice.load(MODEL)
     b = io.BytesIO()
-    with wave.open(b, 'wb') as wf: _V.synthesize_wav(text, wf, syn_config=SynthesisConfig(length_scale=ls, noise_scale=0.75, noise_w_scale=0.8))
+    with wave.open(b, 'wb') as wf: _V.synthesize_wav(text, wf, syn_config=SynthesisConfig(length_scale=ls, noise_scale=0.75, noise_w_scale=nw))
     b.seek(0); w = wave.open(b)
     return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64) / 32768, w.getframerate()
 
-def convert(x, sr, p):
+def trim(x, sr):
+    a = np.abs(x); k = np.where(a > 0.02 * a.max())[0]
+    return x[k[0]:k[-1]] if len(k) else x
+
+def spans(text, ls, idx, sr):
+    # vị trí (giây) các chữ cần nhấn: đo độ dài câu cắt tới trước chữ đó và tới hết chữ đó
+    w = text.split(); out = []
+    for i in idx:
+        a = len(trim(tts(' '.join(w[:i]), ls, 0.2)[0], sr)) / sr if i else 0.0
+        b = len(trim(tts(' '.join(w[:i + 1]), ls, 0.2)[0], sr)) / sr
+        out.append((a, b))
+    return out
+
+def convert(x, sr, p, emph=()):
     import pyworld as pw
+    x = trim(x, sr)
     f0, t = pw.harvest(x, sr, f0_floor=70, f0_ceil=600, frame_period=5)
     sp = pw.cheaptrick(x, f0, t, sr); ap = pw.d4c(x, f0, t, sr)
+    gain = np.ones(len(f0))
+    for a, b in emph:   # chữ nhấn: cao hơn, to hơn, kéo dài hơn
+        w = np.clip(np.minimum((t - a + 0.04) / 0.05, (b + 0.03 - t) / 0.05), 0, 1)
+        f0 = np.where(f0 > 0, f0 * (1 + 0.22 * w), 0); gain *= 1 + 0.9 * w
+        if b > a:
+            n = len(f0); st = np.ones(n); st[(t >= a) & (t <= b)] = 1.35
+            src = np.concatenate([[0], np.cumsum(st)])[:-1]
+            src = np.interp(np.arange(0, src[-1], 1), src, np.arange(n)).round().astype(int)
+            f0, sp, ap, gain, t = f0[src], sp[src], ap[src], gain[src], np.arange(len(src)) * 0.005
     v = f0 > 0
     if v.any():
         lf = np.log(np.where(v, f0, 1)); m = np.median(lf[v])
@@ -97,10 +125,13 @@ def convert(x, sr, p):
         if p.get('fall'):   # cuối câu hạ giọng xuống, chắc nịch
             idx = np.where(v)[0]; tail = idx[int(len(idx) * 0.75):]
             if len(tail) > 1: lf[tail] += np.log(np.linspace(1.0, 0.86, len(tail)))
+        if p.get('grit'):   # gằn: giọng rè, rung không đều
+            lf += np.random.RandomState(7).randn(len(lf)) * 0.035
         f0 = np.where(v, np.exp(lf), 0)
     n = sp.shape[1]; fr = np.arange(n); src = np.clip(fr / p['ak'], 0, n - 1)
     sp = np.array([np.interp(src, fr, r) for r in sp]); ap = np.array([np.interp(src, fr, r) for r in ap])
-    if p.get('br'): ap = np.clip(ap, 0, 1) ** (0.8 if p['br'] == 1 else 0.6)   # khàn
+    if p.get('br'): ap = np.clip(ap, 0, 1) ** {1: 0.8, 2: 0.6, 3: 0.45}[p['br']]   # khàn
+    sp = sp * (gain ** 2)[:, None]
     y = pw.synthesize(f0, sp, np.clip(ap, 0, 1), sr, 5)
     a = np.abs(y); k = np.where(a > 0.02 * a.max())[0]
     if len(k): y = y[max(0, k[0] - int(0.04 * sr)): k[-1] + int(0.08 * sr)]
@@ -108,12 +139,13 @@ def convert(x, sr, p):
 
 def job(item):
     g, text = item['g'], item['t']
-    p = profile(g, text)
-    h = hashlib.sha1(json.dumps([g, text, p, 4], ensure_ascii=False).encode()).hexdigest()[:16]
+    p = profile(g, text, item.get('pain'))
+    h = hashlib.sha1(json.dumps([g, text, p, 5 if p.get('emph') else 4], ensure_ascii=False).encode()).hexdigest()[:16]
     mp3 = os.path.join(CACHE, h + '.mp3')
     if not os.path.exists(mp3):
-        x, sr = tts(dan(norm(text)) if p.get('dan') else norm(text), p['ls'])
-        y = convert(x, sr, p)
+        tx = dan(norm(text)) if p.get('dan') else norm(text)
+        x, sr = tts(tx, p['ls'], 0.2 if p.get('emph') else 0.8)
+        y = convert(x, sr, p, spans(tx, p['ls'], p['emph'], sr) if p.get('emph') else ())
         wav = mp3[:-4] + '.wav'
         with wave.open(wav, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((y * 32767).astype(np.int16).tobytes())
         af = ('highpass=f=380,lowpass=f=3000,acompressor=threshold=-24dB:ratio=6:attack=3:release=60:makeup=8dB,asoftclip=type=tanh,alimiter=limit=0.9' if p['radio'] else

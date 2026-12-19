@@ -530,7 +530,7 @@ function drawGangs3() {
   const dq = QB.decN, shadowA = 0.5 - R3.night * 0.18;
   for (const list of [gangers, raiders]) for (const e of list) {
     if (e.inCar || !inView(e.x, e.y, 30)) continue;
-    const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
+    const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
     const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     if (gave) o.act = 'hands';

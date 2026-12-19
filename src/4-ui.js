@@ -1071,6 +1071,13 @@ function setPops(on) {
 }
 $('pPops').addEventListener('click', () => { setPops(!POPS.on); sfxClick(); toast(POPS.on ? 'Pô nổ: BẬT. Nhả ga là pô nổ lụp bụp tới khi xe dừng hẳn.' : 'Pô nổ: TẮT', 2.2); });
 updatePopsLabel();
+// NPC voices (VOX in 6ze-voice.js): to → vừa → nhỏ → tắt
+function updateVoxLabel() { $('pVox').textContent = 'GIỌNG NÓI: ' + VOX_LV[VOX.lv][1]; }
+$('pVox').addEventListener('click', () => {
+  voxSetLevel(VOX_LV_ORDER[(VOX_LV_ORDER.indexOf(VOX.lv) + 1) % VOX_LV_ORDER.length]); updateVoxLabel(); sfxClick();
+  toast(VOX.on ? 'Giọng nói NPC: ' + VOX_LV[VOX.lv][1] : 'Giọng nói NPC: TẮT (chỉ còn chữ trên đầu)', 2.2);
+});
+updateVoxLabel();
 $('pRadio').addEventListener('click', () => { cycleRadio(); });
 $('pZombie').addEventListener('click', () => { setNightZombies(!NZ.enabled); sfxClick(); });
 updateNZLabel();

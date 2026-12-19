@@ -1096,6 +1096,7 @@ function hurtPlayer(d, from) {
   d = coverDamage(d, from);   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
+  if (d > 4) voxHurt(P, P.hp <= 0 ? 'down' : 'hit', 'M');
   hurtFx(d, from);
   if (P.hp <= 0) { P.hp = 0; wasted(); }
 }
@@ -1210,13 +1211,55 @@ function exitCar(forced) {
   else if (!forced && sp < 60 && hasDoors(v)) startAlight(v, x, y);   // the door opens, step out
   if (!forced) sfxDoor();
 }
-function throwOffBike(v, impact) {
+function throwOffBike(v, impact, car) {
   if (P.car !== v) return;
-  const a = Math.atan2(v.vy, v.vx), sp = Math.hypot(v.vx, v.vy) + 60;
+  let a = Math.atan2(v.vy, v.vx), sp = Math.hypot(v.vx, v.vy) + 60;
+  if (car) { const T = motoFly(v, car, impact); a = Math.atan2(T.uy, T.ux); sp = Math.max(sp * 0.6, T.F); }
   exitCar(true);
   P.vx = Math.cos(a) * sp * 0.9; P.vy = Math.sin(a) * sp * 0.9; P.downT = 1.4;
   hurtPlayer(clamp((impact - 160) * 0.12, 4, 40));
+  if (car) { v.fallen = true; if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v); }
   toast('Văng khỏi xe máy!');
+}
+// a car hits a motorbike (onVehicleImpact): the rider (and the one behind) fly off away from the car,
+// carried on by its speed, land and slide; the bike falls over on its side (v.fallen, 6za-carshot.js)
+// until someone rides it again. NPC riders, Trẻ Trâu (they go down for a moment, e.knockT, then get
+// angry at the player if the player drove the car), the player too (impact > MOTO_THROW).
+const MOTO_THROW = 120, MOTO_THROW_CAR = 110;
+function motoFly(v, car, impact) {
+  let nx = v.x - car.x, ny = v.y - car.y; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d;
+  const f = clamp(impact * 0.8, 120, 360), fx = nx * f + car.vx * 0.5, fy = ny * f + car.vy * 0.5, fl = Math.hypot(fx, fy) || 1;
+  return { ux: fx / fl, uy: fy / fl, F: Math.min(420, fl) };
+}
+function motoThrow(v, car, impact) {
+  // only when the car itself drives into the bike (not a bike running into a parked or slow car)
+  { const nx = v.x - car.x, ny = v.y - car.y, d = Math.hypot(nx, ny) || 1; if ((car.vx * nx + car.vy * ny) / d < MOTO_THROW_CAR) return; }
+  if (v.driver === 'player') return throwOffBike(v, impact, car);
+  if (v.fallen || v.csgt || v.role === 'csgt' || v.ghost) return;
+  const { ux, uy, F } = motoFly(v, car, impact);
+  if (v.biker) {
+    const riders = v.riders.slice(), c = v.biker.crew; if (!riders.length) return;
+    bikerOff(v, 0);
+    riders.forEach((e, k) => {
+      const s = k ? 0.8 : 1, sx = k ? -uy * 0.3 : 0, sy = k ? ux * 0.3 : 0;
+      e.x = v.x + ux * 6; e.y = v.y + uy * 6;
+      hurtAlly(e, e.max * clamp(impact / 900, 0.12, 0.45), ux, uy);
+      e.vx = (ux + sx) * F * s; e.vy = (uy + sy) * F * s;
+      if (e.state !== 'down') { e.knockT = rr(1.6, 2.4); voxHurt(e, 'car'); }
+    });
+    if (car.driver === 'player' && c && !v.biker.escort && typeof gangProvoke === 'function') gangProvoke(c);
+  } else if (v.driver === 'ai' && v.role !== 'police') {
+    const pass = v.passenger, look = typeof carShotLook === 'function' ? carShotLook(v) : null, p = ejectDriver(v, true);
+    if (!p) return;
+    if (look) p.look = look;
+    knockPed(p, null, ux, uy, F); p.downT = rr(2.5, 4); p.emoT = 0; pedFeel(p, 'scared', 6, 'hit'); voxHurt(p, 'car', 'M');
+    if (pass) { const pp = spawnPedFree(v.x, v.y); pp.look = pass.look || pp.look; v.passenger = null; knockPed(pp, null, ux * 0.9 - uy * 0.3, uy * 0.9 + ux * 0.3, F * 0.85); pp.downT = rr(2.5, 4); }
+  } else return;
+  v.fallen = true; v.throttle = 0; v.vx = v.vx * 0.5 + ux * F * 0.25; v.vy = v.vy * 0.5 + uy * F * 0.25;
+  if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v);
+  sfxThud(v.x, v.y);
+  if (car.driver === 'player') { crime('hitped'); missionImpact(70); }
+  G.motoThrows = (G.motoThrows || 0) + 1;
 }
 
 /* ---------------- wanted level ---------------- */

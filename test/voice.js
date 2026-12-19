@@ -29,6 +29,29 @@ const { openGame, checker } = require('./lib');
     const sk = Object.keys(VOX_DATA).find(k => k.startsWith('S:Chú Sáu|')); const [who, text] = sk.slice(2).split('|');
     STORY.subs.length = 0; STORY.sub = null; storySay(who, text, 1); storySubsTick(0.01); res.storyT = +STORY.subT.toFixed(2); res.storyLen = VOX_DATA[sk][0];
     await new Promise(r => setTimeout(r, 300)); step(30);
+    // kêu đau
+    VOX.act = 0; VOX.last.clear();
+    res.painN = Object.keys(VOX_DATA).filter(k => VOX_PAIN.hit.some(t => k.endsWith('|' + t))).length;
+    const ge = { x: cam.x + 10, y: cam.y, kind: 'gang', crew: { def: {} } }; res.hurt1 = voxHurt(ge, 'down'); res.hurt2 = voxHurt(ge, 'down');
+    // nút GIỌNG NÓI: to → vừa → nhỏ → tắt → to
+    const lv = []; for (let i = 0; i < 4; i++) { document.getElementById('pVox').click(); lv.push(document.getElementById('pVox').textContent + ':' + VOX.vol + ':' + VOX.on); }
+    res.lv = lv; res.offPlay = 0; voxSetLevel('tat'); VOX.last.clear(); res.offPlay = voxEnt({ x: cam.x, y: cam.y }, 'Cứu với!', 'M'); voxSetLevel('to');
+    // ô tô tông xe máy: người văng ra, xe đổ
+    clearBikers(); clearGangs(); for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k); peds.length = 0;
+    const R = nodes.find(n => !n.land && !n.xg) || nodes[0], X = R.x + 200, Y = R.y;
+    P.x = X; P.y = Y + 120; cam.x = X; cam.y = Y;
+    const m = makeVehicle('moto', X, Y, 0, { role: 'traffic' }); m.driver = 'ai'; m.passenger = { look: makeLook() };
+    const car = makeVehicle('sedan', X - 50, Y, 0, { role: 'traffic' }); car.vx = 380; car.vf = 380; car.speed = 380;
+    const t0 = G.motoThrows || 0; for (let i = 0; i < 40 && !m.fallen; i++) { collideVehicles(); car.x += car.vx / 60; }
+    res.thrown = (G.motoThrows || 0) - t0; res.fallen = !!m.fallen; res.drv = m.driver;
+    res.downPeds = peds.filter(q => q.state === 'down').length; res.flySp = Math.max(0, ...peds.map(q => Math.hypot(q.vx, q.vy)));
+    step(20); res.slid = Math.max(0, ...peds.map(q => q.x - X));
+    // Trẻ Trâu bị tông: văng xuống, nằm một lúc
+    G.clockLock = 23 * 60; let pk = null; for (let k = 0; k < 20 && !pk; k++) pk = spawnPack(P.x, P.y, 300, 900, true); res.bpack = !!pk;
+    if (pk) { const bv = pk.bikes[0], rs = bv.riders.slice(); const c2 = makeVehicle('sedan', bv.x - Math.cos(bv.a) * 50, bv.y - Math.sin(bv.a) * 50, bv.a, { role: 'traffic' });
+      c2.vx = Math.cos(bv.a) * 400; c2.vy = Math.sin(bv.a) * 400; bv.vx = bv.vy = 0;
+      for (let i = 0; i < 40 && !bv.fallen; i++) { collideVehicles(); c2.x += c2.vx / 60; c2.y += c2.vy / 60; }
+      res.bfallen = !!bv.fallen; res.boff = rs.length > 0 && rs.every(e => !e.inCar); res.bknock = rs.some(e => e.knockT > 0 || e.state === 'down'); }
     return res;
   });
   console.log(JSON.stringify(r));
@@ -42,5 +65,12 @@ const { openGame, checker } = require('./lib');
   c.check('Trẻ Trâu đi lượn hú hét nhiều lần', r.pack && r.howls >= 4, 'howls=' + r.howls);
   c.check('tiếng hú hiện bóng thoại', r.bubble);
   c.check('phụ đề cốt truyện đợi đọc xong', r.storyT >= r.storyLen);
+  c.check('có tiếng kêu đau cho các giọng', r.painN >= 20, 'n=' + r.painN);
+  c.check('trúng đòn thì kêu, không kêu dồn dập', r.hurt1 > 0 && r.hurt2 === 0);
+  c.check('nút GIỌNG NÓI đổi mức to/vừa/nhỏ/tắt', r.lv.join() === 'GIỌNG NÓI: VỪA:0.75:true,GIỌNG NÓI: NHỎ:0.4:true,GIỌNG NÓI: TẮT:0:false,GIỌNG NÓI: TO:1.15:true', r.lv.join());
+  c.check('tắt giọng thì im', r.offPlay === 0);
+  c.check('ô tô tông xe máy: người văng ra, xe đổ', r.thrown === 1 && r.fallen && !r.drv, JSON.stringify([r.thrown, r.fallen, r.drv]));
+  c.check('người lái và người ngồi sau ngã văng đi', r.downPeds >= 2 && r.flySp > 150 && r.slid > 30, JSON.stringify([r.downPeds, r.flySp, r.slid]));
+  c.check('Trẻ Trâu bị tông văng khỏi xe', r.bpack && r.bfallen && r.boff && r.bknock, JSON.stringify([r.bpack, r.bfallen, r.boff, r.bknock]));
   await g.browser.close(); c.done(g.errors);
 })();

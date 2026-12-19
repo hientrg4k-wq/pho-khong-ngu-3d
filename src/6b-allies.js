@@ -536,6 +536,7 @@ function hurtAlly(e, dmg, dx, dy) {
   if (!MELEE_NOW && !e.inCar && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
   e.hp -= dmg / NPC_TOUGH; e.vx += dx * 50; e.vy += dy * 50; e.calmT = 0;
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
+  if (dmg > 2) voxHurt(e, e.hp <= 0 ? 'down' : 'hit');
   if (e.hp <= 0) {
     releaseCover(e); deathFx(e.x, e.y, dx, dy); dropWeapon(e);
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
@@ -548,6 +549,9 @@ function hurtAlly(e, dmg, dx, dy) {
 function allyStep(e, dt) {
   e.sayT -= dt; e.sayCD -= dt; e.fireCD -= dt; e.swingT -= dt; if (e.dodgeT > 0) e.dodgeT -= dt;
   if (e.hop) { hopStep(e, dt); return; }
+  if (e.knockT > 0 && e.state !== 'down') {   // thrown off a bike: slide, lie a moment, get up
+    e.knockT -= dt; const f = Math.exp(-3 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; pedCollideStatic(e, 6); return;
+  }
   if (e.state === 'down') {
     const f = Math.exp(-4 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; pedCollideStatic(e, 6);
     // the player standing by helps a teammate up much faster
@@ -784,7 +788,7 @@ function drawAllies3() {
   const dq = QB.decN, aq = QB.decA, shadowA = 0.5 - R3.night * 0.18;
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
-    const down = e.state === 'down', moving = Math.hypot(e.vx, e.vy) > 8;
+    const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     if (e.mil) o.helmet = '#4f5d35';

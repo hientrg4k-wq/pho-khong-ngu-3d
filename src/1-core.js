@@ -1125,8 +1125,10 @@ function onVehicleImpact(v, impact, px, py, other) {
   if (v.driver === 'player') {
     camShake(Math.min(14, impact / 30));
     missionImpact(impact);
-    if (v.type === 'moto' && impact > 210 && !v.dead) throwOffBike(v, impact);
+    if (v.type === 'moto' && impact > 210 && !v.dead) throwOffBike(v, impact, other);
   }
+  // a car hits a motorbike: whoever rides it flies off, the bike falls over (2-game.js)
+  if (v.type === 'moto' && other && other.type !== 'moto' && impact > MOTO_THROW && !v.dead) motoThrow(v, other, impact);
   if (other && other.driver === 'player' && (v.role === 'police' || v.csgt) && v.driver === 'ai' && impact > 90) crime('rampolice');
   if (v.driver === 'ai' && other && other.driver === 'player' && v.ai) v.ai.annoyT = 3;
 }
@@ -1340,7 +1342,7 @@ function pedVehicleCollisions() {
         if (d2 >= rs * rs) continue;
         const d = Math.sqrt(d2) || 0.01, nx = ddx / d, ny = ddy / d, vn = v.vx * nx + v.vy * ny;
         if (vn > 85 && p.state !== 'down') {
-          knockPed(p, v, nx, ny);
+          knockPed(p, v, nx, ny); voxHurt(p, 'car', 'M');
           v.vx *= 0.94; v.vy *= 0.94;
           sfxThud(p.x, p.y);
           if (v.driver === 'player') { crime('hitped'); missionImpact(70); }

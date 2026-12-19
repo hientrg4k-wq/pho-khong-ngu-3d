@@ -8,7 +8,21 @@
    thì đổi tốc độ phát. Tiếng có vị trí 3D (spat), xa quá 300 thì không đọc.
    Trẻ Trâu đi lượn: cả bầy hú hét liên tục (voxTick).
    ===================================================================== */
-const VOX = { on: true, buf: new Map(), act: 0, MAX: 5, last: new Map(), vol: 1.15 };
+const VOX = { on: true, buf: new Map(), act: 0, MAX: 5, last: new Map(), vol: 1.15, lv: 'to', hurts: 0 };
+// mức giọng nói (nút GIỌNG NÓI trong menu tạm dừng, lưu pkn-vox): to → vừa → nhỏ → tắt
+const VOX_LV = { to: [1.15, 'TO'], vua: [0.75, 'VỪA'], nho: [0.4, 'NHỎ'], tat: [0, 'TẮT'] }, VOX_LV_ORDER = ['to', 'vua', 'nho', 'tat'];
+function voxSetLevel(k) {
+  if (!VOX_LV[k]) k = 'to'; VOX.lv = k; VOX.vol = VOX_LV[k][0]; VOX.on = k !== 'tat';
+  try { localStorage.setItem('pkn-vox', k); } catch (e) { /* storage unavailable */ }
+}
+try { voxSetLevel(localStorage.getItem('pkn-vox') || 'to'); } catch (e) { /* storage unavailable */ }
+// tiếng kêu khi trúng đòn (hit), gục (down), bị xe tông / văng khỏi xe (car)
+const VOX_PAIN = {
+  hit: ['Á!', 'Ối!', 'Hự!', 'Ui da!', 'Ối giời ơi!', 'Đau quá!', 'Á, đau!'],
+  down: ['Á á á!', 'Ối mẹ ơi!', 'Chết tôi rồi!', 'Ối giời ơi, chết tôi rồi!'],
+  car: ['Ối giời ơi!', 'Á á á!', 'Ối mẹ ơi!', 'Chết tôi rồi!', 'Á!'],
+};
+const VOX_PAIN_GROUPS = ['M', 'F', 'G', 'C', 'Y'];
 // tiếng hú hét của Trẻ Trâu khi đi lượn (nhóm H)
 const VOX_HOWL = ['Hú hú hú!', 'Hú! Hú!', 'Hú u u u!', 'Ê ê ê ê!', 'Á à à à!', 'Ô hô hô!', 'Yeee!', 'Đi bão!', 'Đi bão anh em ơi!', 'Tránh ra đê!',
   'Vặn hết ga đê!', 'Hú hú, tránh đường!', 'Trẻ Trâu đây!', 'Bốc đầu đê!', 'Ra đường đê!', 'Anh em ơi, lên!', 'Ê, nhìn gì?', 'Hú hú hú hú!'];
@@ -63,6 +77,20 @@ function voxEnt(e, text, grp) {
   let key = g + '|' + text;
   if (!VOX_DATA[key]) { const alt = ['M', 'F', 'G', 'Y', 'C'].map(k => k + '|' + text).find(k => VOX_DATA[k]); if (!alt) return 0; key = alt; }
   return voxPlay(key, e.x, e.y, { rate: voxRate(e), gain: g === 'H' ? 1.25 : 1 });
+}
+// nhóm giọng theo loại người: băng → G (Trẻ Trâu Y), công an/lính → C, còn lại M (nữ thì F trong voxEnt)
+function voxWho(e) {
+  if (e.kind === 'gang') return e.crew && e.crew.def && e.crew.def.biker ? 'Y' : 'G';
+  if (e.kind === 'police' || e.kind === 'soldier' || e.riot) return 'C';
+  return 'M';
+}
+// kêu đau: mỗi người tối đa một tiếng mỗi 0,7 giây; trúng nhẹ thì không phải lần nào cũng kêu
+function voxHurt(e, kind, grp) {
+  if (!e || !VOX.on || !AU.ctx) return 0;
+  const t = G.t; if (t - (e.vHurtT || -9) < (kind === 'hit' ? 0.7 : 0.25)) return 0;
+  if (kind === 'hit' && Math.random() < 0.3) return 0;
+  e.vHurtT = t; const d = voxEnt(e, pick(VOX_PAIN[kind] || VOX_PAIN.hit), grp || voxWho(e));
+  if (d) VOX.hurts++; return d;
 }
 // cốt truyện: đọc theo tên người nói ('Minh', 'Chú Sáu (bộ đàm)'…)
 function voxStory(who, text) { return who ? voxPlay('S:' + who + '|' + text, undefined, undefined, { force: true, gain: 1.1 }) : 0; }

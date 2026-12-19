@@ -293,7 +293,7 @@ function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
   switch (h.kind) {
-    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
     case 'ally': gangHurt(h.ent, dmg, dx, dy, owner); break;
@@ -596,6 +596,7 @@ function dropWeapon(e, w) {
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
   o.hp -= dmg / NPC_TOUGH; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
+  if (o.state !== 'down') voxHurt(o, o.hp <= 0 ? 'down' : 'hit', 'C');
   if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); dropWeapon(o, o.weapon || 'pistol'); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
 }
