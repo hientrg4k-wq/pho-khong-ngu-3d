@@ -43,11 +43,11 @@ function buildNorth(gl0) {
     for (let z = z0 - 10; z < z1 + 10; z += SEG) {
       const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
       g.ground.box(x - BW, -3, z, x + BW, 0.1, ze, cc('walk'), cc('walk'), true);
-      for (const s of [-1, 1]) g.solid.box(x + s * (BW - 2) - 1.5, 0.1, z, x + s * (BW - 2) + 1.5, 9, ze, rail);
-      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - BW + 12, -16, q - 6, x + BW - 12, -3, q + 6, pier);
+      if (!MERGED) for (const s of [-1, 1]) g.solid.box(x + s * (BW - 2) - 1.5, 0.1, z, x + s * (BW - 2) + 1.5, 9, ze, rail);
+      if (!MERGED) for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - BW + 12, -16, q - 6, x + BW - 12, -3, q + 6, pier);
     }
     const Lz = z1 - z0, top = 150, half = BW + 6;
-    for (const pz of Lz > 1200 ? [z0 + Lz * 0.3, z0 + Lz * 0.7] : [z0 + Lz * 0.5]) {
+    if (!MERGED) for (const pz of Lz > 1200 ? [z0 + Lz * 0.3, z0 + Lz * 0.7] : [z0 + Lz * 0.5]) {
       const g = chunkAt(x, pz).g.solid;
       for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
       for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);

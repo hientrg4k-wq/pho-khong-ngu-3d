@@ -714,6 +714,8 @@ const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, N
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
+// GỘP MAP (1f-merge.js): the seas between the parts of the map are land; false = the old islands and bridges
+const MERGED = true;
 // the mainland west of the city (plains, karst peaks, mountains: see 1b-land.js), reached by two
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
@@ -734,8 +736,10 @@ const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.
 // north of the city and the east district, across the northern sea. NBR: the x of its two sea bridges,
 // from the city's top road row and from the east district's
 const NORTH = { x0: 200, x1: 7730, y0: -5900, y1: -1100 }, NBR = [8 * CELL, EAST.x0 + 2 * CELL];
-// the whole playable world (mainland + city + east district + the south)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
+// CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): a strip of land east of everything, north to south, with one winding road
+const BELT = { x0: NORTH.x1, x1: 10700, y0: NORTH.y0, y1: SOUTH.y1 };
+// the whole playable world (mainland + city + east district + the south + the belt)
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -1138,35 +1142,53 @@ for (const r of regions) {
     case 'gas': genGas(r); break;
     case 'pagoda': genPagoda(r); break;
     case 'market': genMarket(r); break;
-    case 'water': addSolid(r.in.x0, r.in.y0, r.in.x1, r.in.y1, false); break;
+    case 'water': if (MERGED) addSolid(Math.max(r.in.x0, -SHORE), r.in.y0, Math.min(r.in.x1, SPAN + SHORE), r.in.y1, false); else addSolid(r.in.x0, r.in.y0, r.in.x1, r.in.y1, false); break;   // merged map: the river walls past the city edge are in the sea block, with gaps for the frame roads
   }
 }
 { // sea
-  const B = 4000;
+  const B = 4000; let y = 0;
+  if (MERGED) {
+    // one landmass (1f-merge.js): only the outer coast is walled; the city river runs on through the old straits,
+    // open where the frame roads cross it
+    const ry0 = RIVER * CELL + MARG, ry1 = (RIVER + 1) * CELL - MARG, fw = -400, fe = (SPAN + EAST.x0) / 2;
+    addSolid(LAND.x1, ry0, fw - RW - 4, ry1, false); addSolid(fw + RW + 4, ry0, -SHORE, ry1, false);
+    addSolid(SPAN + SHORE, ry0, fe - RW - 4, ry1, false); addSolid(fe + RW + 4, ry0, EAST.x0 - SHORE, ry1, false);
+    // the belt (1g-belt.js) runs on east of everything: its outer coast
+    addSolid(BELT.x1, BELT.y0 - B, BELT.x1 + B, BELT.y1 + B, false); addSolid(NORTH.x1, BELT.y0 - B, BELT.x1, BELT.y0, false);
+  } else {
   // west: the strait between the city and the mainland, open only where the sea bridges cross
-  let y = -SHORE - B;
+  y = -SHORE - B;
   for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
+  }
   // around the mainland
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
   addSolid(LAND.x0 - B, LAND.y0, LAND.x0, LAND.y1, false);
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
+  if (!MERGED) {
   y = -SHORE - B;
   y = NORTH.y1;
   for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
   addSolid(EAST.x0 - SHORE, NORTH.y1, NBR[1] - SEA_BRIDGE_W, EAST.y0 - SHORE, false); addSolid(NBR[1] + SEA_BRIDGE_W, NORTH.y1, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
+  }
   // the southern sea, open where the two bridges to the south cross it (SBR)
+  if (!MERGED) {
   addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[1] + SEA_BRIDGE_W, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
-  addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
+  }
+  if (!MERGED) addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
+  if (!MERGED) {
   addSolid(-SHORE, NORTH.y1, NBR[0] - SEA_BRIDGE_W, -SHORE, false); addSolid(NBR[0] + SEA_BRIDGE_W, NORTH.y1, SPAN + SHORE, -SHORE, false);
+  }
   // and round the north (the northern sea is open where its two bridges cross it, NBR)
-  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
+  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); if (!MERGED) addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
   addSolid(NORTH.x0, NORTH.y0 - B, NORTH.x1, NORTH.y0, false);
+  if (!MERGED) {
   addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
+  }
   // and round the south
-  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
+  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); if (!MERGED) addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
   addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
 }
 // street trees (kept clear of alley mouths)
@@ -1223,6 +1245,7 @@ for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
     if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
     if (y > SPAN && Math.abs(x - SBR[0]) < RW + 30) continue;   // (the bridge to the south, later still)
     if (y < 0 && Math.abs(x - NBR[0]) < RW + 30) continue;      // (and the bridge to the north)
+    if (MERGED && ((x < 0 || x > SPAN) ? Math.abs(y - Math.round(y / CELL) * CELL) : Math.abs(x - Math.round(x / CELL) * CELL)) < RW + 30) continue;   // (one landmass: a road leaves every road end)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
@@ -1491,6 +1514,8 @@ function surfaceAt(x, y) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
   }
+  if (BELT_READY && inBelt(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : bZoneAt(y).k === 'snow' ? SURF.snow : SURF.dirt;   // the cross-map road's land (1g-belt.js)
+  if (MERGE_READY && inMerge(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the land in the old straits (1f-merge.js)
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (y < -SHORE && x > -SHORE && NORTH_READY) return northRoadDist(x, y) < 0 ? SURF.road : nBiome(x, y) === 'snow' ? SURF.snow : SURF.dirt;   // the north (1e-north.js): slippery snow
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
@@ -3042,6 +3067,7 @@ withRng(6607, () => {
     const pr = sr(16, 21), prot = srand() * TAU;
     if (y > EAST.y1 && Math.abs(x - SBR[1]) < RW + 30) continue;   // (the bridge to the south came later: the draws above still happen)
     if (y < EAST.y0 && Math.abs(x - NBR[1]) < RW + 30) continue;   // (and the bridge to the north, later again)
+    if (MERGED && (((y < EAST.y0 || y > EAST.y1) && Math.abs(x - Math.round(x / CELL) * CELL) < RW + 30) || (x < EAST.x0 && Math.abs(y - Math.round(y / CELL) * CELL) < RW + 30))) continue;   // (one landmass, 1f-merge.js)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 });
@@ -3400,6 +3426,220 @@ withRng(9177, () => {
 NORTH_LABELS.push({ x: (NORTH.x0 + NORTH.x1) / 2, y: NORTH.y1 - 120, t: 'MIỀN THIÊN NHIÊN', town: true },
   { x: NBR[0] + 150, y: (NORTH.y1 - SHORE) / 2, t: 'CẦU BẮC' }, { x: NBR[1] - 150, y: (NORTH.y1 + EAST.y0) / 2, t: 'CẦU BẮC ĐÔNG' });
 NORTH_READY = true;
+/* ---------------- GỘP MAP: one landmass ----------------
+   (người dùng yêu cầu: thành phố, Gia Lâm, các miền hòa chung một khối, đường đi thoải mái tự do, không tách
+   riêng từng khu). The straits and seas between the city and its neighbours are land now (MG: the box from
+   Gia Lâm to the east district's far edge and from the north to the south, less the city's and the east
+   district's slabs; the city river runs on through the gaps), the inner sea walls are gone (MERGED in
+   1-core.js), the old bridges are plain roads, and frame roads in the old straits (MFRAME) take a branch to
+   every road end round them: the city's four edges, the east district, Gia Lâm, the north and the south. */
+const MG = { x0: LAND.x1, x1: EBOUND.x1, y0: NORTH.y1, y1: SOUTH.y0 };
+const MRIV = { y0: RIVER * CELL + MARG, y1: (RIVER + 1) * CELL - MARG };   // the city river, on through both gaps
+const MFRAME = { w: -400, e: (SPAN + EAST.x0) / 2, n: (NORTH.y1 - SHORE) / 2, s: (SPAN + SHORE + SOUTH.y0) / 2, x1: EAST.x1 };
+const MNODES = [], MEDGES = [], MSEGS = [], MTREES = [];
+const inCitySlab = (x, y) => x > -SHORE && x < SPAN + SHORE && y > -SHORE && y < SPAN + SHORE;
+const inEastSlab = (x, y) => x > EBOUND.x0 && x < EBOUND.x1 && y > EBOUND.y0 && y < EBOUND.y1;
+// in the old gaps (the new land between the parts of the map)
+const inMerge = (x, y) => MERGED && x > MG.x0 && x < MG.x1 && y > MG.y0 && y < MG.y1 && !inCitySlab(x, y) && !inEastSlab(x, y);
+const inMRiver = (x, y) => inMerge(x, y) && y > MRIV.y0 && y < MRIV.y1;
+let MERGE_READY = false;
+// the grid of road pieces in the gaps (for the ground under the tyres): cells of CELL, each the list of segments
+const MSG = new Map(), msgKey = (i, j) => i * 4096 + j;
+function msegAdd(s) {
+  const r = s.w + 10;
+  for (let i = Math.floor((Math.min(s.x0, s.x1) - r) / CELL); i <= Math.floor((Math.max(s.x0, s.x1) + r) / CELL); i++)
+    for (let j = Math.floor((Math.min(s.y0, s.y1) - r) / CELL); j <= Math.floor((Math.max(s.y0, s.y1) + r) / CELL); j++) {
+      const k = msgKey(i, j); let L = MSG.get(k); if (!L) MSG.set(k, L = []); L.push(s);
+    }
+  MSEGS.push(s);
+}
+// distance to the edge of the nearest road in the gaps (negative on it)
+function mergeRoadDist(x, y) {
+  const L = MSG.get(msgKey(Math.floor(x / CELL), Math.floor(y / CELL))); if (!L) return 1e9;
+  let d = 1e9;
+  for (const s of L) {
+    const dx = s.x1 - s.x0, dy = s.y1 - s.y0, l2 = dx * dx + dy * dy || 1, t = clamp(((x - s.x0) * dx + (y - s.y0) * dy) / l2, 0, 1);
+    d = Math.min(d, Math.hypot(x - s.x0 - dx * t, y - s.y0 - dy * t) - s.w);
+  }
+  return d;
+}
+if (MERGED) withRng(5521, () => {
+  const F = MFRAME, add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: sr(0, 11), lit: false, land: true, xg: true, merge: true }; nodes.push(n); MNODES.push(n); return n; };
+  const nodeAt = (x, y) => MNODES.find(n => Math.abs(n.x - x) < 1 && Math.abs(n.y - y) < 1) || add(x, y);
+  const link = (A, B) => {
+    if (A.nb.includes(B.id)) return;
+    A.nb.push(B.id); B.nb.push(A.id);
+    const e = { a: A.x + A.y <= B.x + B.y ? A.id : B.id, b: A.x + A.y <= B.x + B.y ? B.id : A.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false, land: true, merge: true };
+    edges.push(e); MEDGES.push(e); msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: RW, e });
+  };
+  // a road the cars can use between two points: nothing in the way (houses, walls, trees, palms)
+  const clear = (ax, ay, bx, by) => {
+    const L = Math.hypot(bx - ax, by - ay), n = Math.ceil(L / 12);
+    for (let k = 2; k < n - 1; k++) { const x = lerp(ax, bx, k / n), y = lerp(ay, by, k / n); if (solidAt(x, y) || circAt(x, y, 6) || (inMRiver(x, y) && !(Math.abs(x - F.w) < RW || Math.abs(x - F.e) < RW))) return false; }
+    return true;
+  };
+  // an old bridge crossing a frame road: cut it there and join the frame
+  const split = (A, B, x, y) => {
+    const e = edges.find(q => (q.a === A.id && q.b === B.id) || (q.a === B.id && q.b === A.id)); if (!e) return null;
+    const P = nodeAt(x, y);
+    A.nb[A.nb.indexOf(B.id)] = P.id; B.nb[B.nb.indexOf(A.id)] = P.id; P.nb.push(A.id, B.id);
+    const first = A.x + A.y <= P.x + P.y ? A : P, second = first === A ? P : A, third = P.x + P.y <= B.x + B.y ? P : B, fourth = third === P ? B : P;
+    const e2 = Object.assign({}, e, { a: third.id, b: fourth.id, x0: Math.min(P.x, B.x), y0: Math.min(P.y, B.y), x1: Math.max(P.x, B.x), y1: Math.max(P.y, B.y) });
+    Object.assign(e, { a: first.id, b: second.id, x0: Math.min(A.x, P.x), y0: Math.min(A.y, P.y), x1: Math.max(A.x, P.x), y1: Math.max(A.y, P.y) });
+    edges.push(e2); if (NEDGES.includes(e)) NEDGES.push(e2); if (SEDGES.includes(e)) SEDGES.push(e2);
+    msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: e.bridge ? SEA_BRIDGE_W : RW, e });
+    return P;
+  };
+  const near = (x, y) => nodes.find(n => n.nb.length && Math.abs(n.x - x) < 1 && Math.abs(n.y - y) < 1);
+  const cityN = (i, j) => nodes[i + j * N];
+  // the bridges already over the gaps become crossings on the frame roads
+  for (const c of SEA_ROWS) {
+    const cw = cityN(0, c / CELL), ce = cityN(N - 1, c / CELL);
+    for (const k of [...cw.nb]) { const o = nodes[k]; if (o.x < -SHORE) split(cw, o, F.w, c); }
+    for (const k of [...ce.nb]) { const o = nodes[k]; if (o.x > SPAN + SHORE) split(ce, o, F.e, c); }
+  }
+  for (const [x, top, bot] of [[NBR[0], cityN(NBR[0] / CELL, 0), near(NBR[0], NORTH_Y0())], [NBR[1], ENODES.find(n => n.x === NBR[1] && n.y === EAST.y0), near(NBR[1], NORTH_Y0())]]) if (top && bot) split(top, bot, x, F.n);
+  for (const [x, top, bot] of [[SBR[0], cityN(SBR[0] / CELL, N - 1), near(SBR[0], SOUTH_Y0())], [SBR[1], ENODES.find(n => n.x === SBR[1] && n.y === EAST.y1), near(SBR[1], SOUTH_Y0())]]) if (top && bot) split(top, bot, x, F.s);
+  // branches from every road end round the gaps to the frame roads
+  for (let j = 0; j < N; j++) {
+    const y = j * CELL, A = cityN(0, j), B = cityN(N - 1, j);
+    if (A.nb.length && !SEA_ROWS.includes(y) && clear(A.x, y, F.w, y)) link(A, nodeAt(F.w, y));
+    if (B.nb.length && !SEA_ROWS.includes(y) && clear(B.x, y, F.e, y)) link(B, nodeAt(F.e, y));
+  }
+  for (let i = 0; i < N; i++) {
+    const x = i * CELL, A = cityN(i, 0), B = cityN(i, N - 1);
+    if (A.nb.length && x !== NBR[0] && clear(x, A.y, x, F.n)) link(A, nodeAt(x, F.n));
+    if (B.nb.length && x !== SBR[0] && clear(x, B.y, x, F.s)) link(B, nodeAt(x, F.s));
+  }
+  for (const n of ENODES) {
+    if (Math.abs(n.x - EAST.x0) < 1 && !SEA_ROWS.includes(n.y) && clear(n.x, n.y, F.e, n.y)) link(n, nodeAt(F.e, n.y));
+    if (Math.abs(n.y - EAST.y0) < 1 && n.x !== NBR[1] && clear(n.x, n.y, n.x, F.n)) link(n, nodeAt(n.x, F.n));
+    if (Math.abs(n.y - EAST.y1) < 1 && n.x !== SBR[1] && clear(n.x, n.y, n.x, F.s)) link(n, nodeAt(n.x, F.s));
+  }
+  // Gia Lâm's road ends on its east side, the north's bottom row and the south's top row
+  for (const n of LNODES) if (n.nb.length && !n.town && n.x > -1500 && n.y > F.n + 60 && n.y < F.s - 60 && !SEA_ROWS.includes(n.y) && clear(n.x, n.y, F.w, n.y)) link(n, nodeAt(F.w, n.y));
+  for (const n of NNODES) if (Math.abs(n.y - NORTH_Y0()) < 1 && n.x !== NBR[0] && n.x !== NBR[1]) { const fx = Math.round(n.x / CELL) * CELL, x = Math.abs(fx - n.x) < 60 ? fx : n.x; if (clear(n.x, n.y, x, F.n)) link(n, nodeAt(x, F.n)); }
+  for (const n of SNODES) if (Math.abs(n.y - SOUTH_Y0()) < 1 && n.x !== SBR[0] && n.x !== SBR[1]) { const fx = Math.round(n.x / CELL) * CELL, x = Math.abs(fx - n.x) < 60 ? fx : n.x; if (clear(n.x, n.y, x, F.s)) link(n, nodeAt(x, F.s)); }
+  // the frame roads themselves: west and east from the north frame to the south one, north and south across
+  for (const [x, y] of [[F.w, F.n], [F.w, F.s], [F.e, F.n], [F.e, F.s], [F.x1, F.n], [F.x1, F.s]]) nodeAt(x, y);
+  const chain = (list) => { list.sort((a, b) => a.x - b.x || a.y - b.y); for (let k = 0; k + 1 < list.length; k++) link(list[k], list[k + 1]); };
+  chain(MNODES.filter(n => n.x === F.w && n.y >= F.n && n.y <= F.s));
+  chain(MNODES.filter(n => n.x === F.e && n.y >= F.n && n.y <= F.s));
+  chain(MNODES.filter(n => n.y === F.n && n.x >= F.w && n.x <= F.x1));
+  chain(MNODES.filter(n => n.y === F.s && n.x >= F.w && n.x <= F.x1));
+  for (const n of MNODES) lights.push({ x: n.x, y: n.y, r: 150 });
+  // trees and bushes in the open land, clear of the roads and the river
+  for (let k = 0; k < 2600; k++) {
+    const x = MG.x0 + srand() * (MG.x1 - MG.x0), y = MG.y0 + srand() * (MG.y1 - MG.y0), r = sr(20, 32);
+    if (!inMerge(x, y) || inMRiver(x, y) || mergeRoadDist(x, y) < 26 || Math.abs(y - MRIV.y0) < 30 || Math.abs(y - MRIV.y1) < 30) continue;
+    if (inMerge(x, y - 60) === false || inMerge(x, y + 60) === false || inMerge(x - 60, y) === false || inMerge(x + 60, y) === false) continue;
+    if (circAt(x, y, 14) || solidAt(x, y)) continue;
+    addTree(x, y, r); MTREES.push(trees[trees.length - 1]);
+  }
+  // lamps and labels left over from the bridges: none in the middle of a crossing; no "strait" or "sea bridge" names
+  for (let k = lamps.length - 1; k >= 0; k--) if (inMerge(lamps[k].x, lamps[k].y) && mergeRoadDist(lamps[k].x, lamps[k].y) < -RW + 30 && MNODES.some(n => dist(n.x, n.y, lamps[k].x, lamps[k].y) < RW + 14)) lamps.splice(k, 1);
+  for (const L of [SOUTH_LABELS, NORTH_LABELS]) for (let k = L.length - 1; k >= 0; k--) if (inMerge(L[k].x, L[k].y)) L.splice(k, 1);
+});
+function NORTH_Y0() { return NY[0]; }
+function SOUTH_Y0() { return SY[0]; }
+MERGE_READY = true;
+// CUNG ĐƯỜNG XUYÊN MIỀN (the user asked for one road right through the map, over every kind of terrain, like
+// the driving video they sent): a new strip of land east of everything (BELT in 1-core.js), joined to the north,
+// the merged land, the east district and the south. One winding road runs its whole length, north to south,
+// through six landscapes: a snowy mountain pass, a pine forest, red-rock canyon, green hills, desert dunes and a
+// coast road by the sea. Every road end on that side (the north's and the south's rows, the frame roads, the east
+// district's rows) has a branch to it. Generated in withRng(7741, ...) after the rest of the world.
+/* ---------- the cross-map road ---------- */
+const BZONES = [   // north to south: y where the landscape ends, ground colour, curve size A and length λ, centre x
+  { k: 'snow', y1: -3300, A: 520, L: 620, cx: 9650 },
+  { k: 'pine', y1: -500, A: 430, L: 560, cx: 9550 },
+  { k: 'canyon', y1: 2700, A: 560, L: 640, cx: 9650 },
+  { k: 'hills', y1: 5900, A: 380, L: 700, cx: 9550 },
+  { k: 'desert', y1: 8700, A: 280, L: 820, cx: 9600 },
+  { k: 'coast', y1: BELT.y1, A: 300, L: 620, cx: BELT.x1 - 520 },
+];
+const BNODES = [], BEDGES = [], BROAD = [], BDUNES = [], BLAKES = [];
+const beltX0 = y => (y > MG.y0 && y < MG.y1) ? EBOUND.x1 : NORTH.x1;
+const inBelt = (x, y) => MERGED && x < BELT.x1 && y > BELT.y0 && y < BELT.y1 && x > beltX0(y);
+const bZoneAt = y => BZONES.find(z => y < z.y1) || BZONES[BZONES.length - 1];
+let BELT_READY = false;
+// the road's x at a given y: curve size and centre glide from one landscape to the next; the phase is summed
+// along y so the wiggle never jumps
+function beltParams(y) {
+  const i = BZONES.indexOf(bZoneAt(y)), z = BZONES[i], n = BZONES[i + 1], p = BZONES[i - 1], T = 500;
+  let w = { A: z.A, L: z.L, cx: z.cx };
+  if (n && y > z.y1 - T) { const t = bSmooth((y - (z.y1 - T)) / (2 * T)); w = { A: lerp(z.A, n.A, t), L: lerp(z.L, n.L, t), cx: lerp(z.cx, n.cx, t) }; }
+  else if (p && y < p.y1 + T) { const t = bSmooth((y - (p.y1 - T)) / (2 * T)); w = { A: lerp(p.A, z.A, t), L: lerp(p.L, z.L, t), cx: lerp(p.cx, z.cx, t) }; }
+  return w;
+}
+function bSmooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+const BPH = (() => { const o = [], st = 10; let ph = 0; for (let y = BELT.y0; y <= BELT.y1 + st; y += st) { o.push(ph); ph += st / beltParams(y).L; } return o; })();
+function beltRoadX(y) {
+  const w = beltParams(y), f = (y - BELT.y0) / 10, i = clamp(Math.floor(f), 0, BPH.length - 2), ph = lerp(BPH[i], BPH[i + 1], f - i);
+  // calm at both ends so the road meets the coast squarely
+  const ends = bSmooth((y - BELT.y0 - 200) / 500) * bSmooth((BELT.y1 - 200 - y) / 500);
+  return w.cx + w.A * Math.sin(ph) * ends;
+}
+if (MERGED) withRng(7741, () => {
+  const add = (x, y) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: sr(0, 11), lit: false, land: true, xg: true, belt: true }; nodes.push(n); BNODES.push(n); return n; };
+  const link = (A, B, main) => {
+    A.nb.push(B.id); B.nb.push(A.id);
+    const e = { a: A.x + A.y <= B.x + B.y ? A.id : B.id, b: A.x + A.y <= B.x + B.y ? B.id : A.id, h: A.y === B.y, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false, land: true, belt: true, main: !!main };
+    edges.push(e); BEDGES.push(e); msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: RW, e });
+    return e;
+  };
+  // the road ends that get a branch: the north's and south's east column, the frame roads, the east district's rows
+  const ends = [];
+  for (const n of NNODES) if (Math.abs(n.x - NX[3]) < 1 && n.nb.length) ends.push(n);
+  for (const n of SNODES) if (Math.abs(n.x - SX[3]) < 1 && n.nb.length) ends.push(n);
+  for (const n of MNODES) if (Math.abs(n.x - MFRAME.x1) < 1) ends.push(n);
+  for (const n of ENODES) if (Math.abs(n.x - EAST.x1) < 1 && n.nb.length && (Math.round((n.y - EAST.y0) / CELL) % 2 === 0)) ends.push(n);
+  // the main road: a node every ~170 along y, plus one at each branch's y
+  const ys = []; for (let y = BELT.y0 + 160; y <= BELT.y1 - 160; y += 170) ys.push(y);
+  for (const n of ends) { for (let k = ys.length - 1; k >= 0; k--) if (Math.abs(ys[k] - n.y) < 70) ys.splice(k, 1); ys.push(n.y); }
+  ys.sort((a, b) => a - b);
+  let prev = null;
+  for (const y of ys) { const n = add(beltRoadX(y), y); if (prev) link(prev, n, true); BROAD.push(n); prev = n; }
+  for (const n of BROAD) if (n.nb.length === 2) n.box = 0;   // the road only bends here: cars do not stop
+  // branches: straight across to the road at the same y
+  for (const n of ends) { const B = BROAD.find(b => b.y === n.y); if (B) { link(n, B); B.box = undefined; } }
+  // street lamps on the outside of every other bend, a light at each junction
+  for (let k = 2; k < BROAD.length - 2; k += 3) { const A = BROAD[k - 1], B = BROAD[k + 1], n = BROAD[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, side = n.x > beltParams(n.y).cx ? 1 : -1; lamps.push({ x: n.x - dy / L * (RW + 12) * side, y: n.y + dx / L * (RW + 12) * side }); }
+  for (const n of BROAD) if (n.box === undefined) lights.push({ x: n.x, y: n.y, r: 150 });
+  // the landscapes: things kept clear of the road (and the branches), mountains further back
+  const R = sr, clearOf = (x, y, r) => inBelt(x, y) && mergeRoadDist(x, y) > r && !circAt(x, y, r * 0.5) && x > beltX0(y) + r * 0.6 && x < BELT.x1 - 80 - r * 0.6 && y > BELT.y0 + 60 + r * 0.6 && y < BELT.y1 - 60 - r * 0.6;
+  const scatter = (z, y0, y1, n, fn) => { for (let t = 0; t < n * 12 && n > 0; t++) { const x = R(beltX0((y0 + y1) / 2), BELT.x1), y = R(y0, y1); if (fn(x, y)) n--; } };
+  let y0 = BELT.y0;
+  for (const z of BZONES) {
+    const y1 = z.y1;
+    if (z.k === 'snow') {
+      scatter(z, y0, y1, 26, (x, y) => { const r = R(140, 250), h = R(260, 430); if (!clearOf(x, y, r + 60) || PEAKS_N.some(m => dist(m.x, m.y, x, y) < (m.r + r) * 0.75)) return false; PEAKS_N.push({ x, y, r, h, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.9, 'rock'); return true; });
+      scatter(z, y0, y1, 140, (x, y) => { if (!clearOf(x, y, 30) || PEAKS_N.some(m => dist(m.x, m.y, x, y) < m.r * 1.02)) return false; PINES.push({ x, y, h: R(50, 80), r: R(12, 18), snow: true }); addCirc(x, y, 5, 'tree'); return true; });
+    } else if (z.k === 'pine') {
+      { const x = 10250, y = (y0 + y1) / 2 + 300, r = 260; if (clearOf(x, y, r + 40)) { BLAKES.push({ x, y, r }); addCirc(x, y, r - 6, 'water'); } }
+      scatter(z, y0, y1, 420, (x, y) => { if (!clearOf(x, y, 28) || BLAKES.some(l => dist(l.x, l.y, x, y) < l.r + 20)) return false; PINES.push({ x, y, h: R(50, 85), r: R(12, 19), snow: false }); addCirc(x, y, 5, 'tree'); return true; });
+      scatter(z, y0, y1, 30, (x, y) => { const r = R(8, 20); if (!clearOf(x, y, r + 20)) return false; NROCKS.push({ x, y, r, c: 'grey' }); addCirc(x, y, r * 0.8, 'rock'); return true; });
+    } else if (z.k === 'canyon') {
+      scatter(z, y0, y1, 30, (x, y) => { const r = R(90, 190), h = R(80, 170); if (!clearOf(x, y, r + 55) || MESAS.some(m => dist(m.x, m.y, x, y) < m.r + r + 20)) return false; MESAS.push({ x, y, r, h, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.96, 'rock'); return true; });
+      scatter(z, y0, y1, 60, (x, y) => { if (!clearOf(x, y, 30)) return false; CACTI.push({ x, y, h: R(18, 34), a: srand() * TAU }); addCirc(x, y, 3, 'post'); return true; });
+      scatter(z, y0, y1, 50, (x, y) => { const r = R(8, 22); if (!clearOf(x, y, r + 20)) return false; NROCKS.push({ x, y, r, c: 'red' }); addCirc(x, y, r * 0.8, 'rock'); return true; });
+    } else if (z.k === 'hills') {
+      { const x = 9050, y = (y0 + y1) / 2 - 200, r = 300; if (clearOf(x, y, r + 40)) { BLAKES.push({ x, y, r }); addCirc(x, y, r - 6, 'water'); } }
+      scatter(z, y0, y1, 360, (x, y) => { const r = R(20, 34); if (!clearOf(x, y, r + 14) || BLAKES.some(l => dist(l.x, l.y, x, y) < l.r + 30)) return false; addTree(x, y, r); return true; });
+      scatter(z, y0, y1, 40, (x, y) => { if (!clearOf(x, y, 30)) return false; BAMBOO.push({ x, y, r: R(9, 15), n: 6 + Math.floor(srand() * 8), s: Math.floor(srand() * 1e6) }); addCirc(x, y, 8, 'tree'); return true; });
+    } else if (z.k === 'desert') {
+      scatter(z, y0, y1, 40, (x, y) => { const r = R(40, 90); if (!clearOf(x, y, r + 30)) return false; BDUNES.push({ x, y, r }); return true; });
+      scatter(z, y0, y1, 80, (x, y) => { if (!clearOf(x, y, 30) || BDUNES.some(d => dist(d.x, d.y, x, y) < d.r)) return false; CACTI.push({ x, y, h: R(18, 34), a: srand() * TAU }); addCirc(x, y, 3, 'post'); return true; });
+      scatter(z, y0, y1, 20, (x, y) => { const r = R(10, 24); if (!clearOf(x, y, r + 20)) return false; NROCKS.push({ x, y, r, c: 'red' }); addCirc(x, y, r * 0.8, 'rock'); return true; });
+    } else {
+      // the coast: palms between the road and the sea, a few rocks; inland a strip of green
+      scatter(z, y0, y1, 120, (x, y) => { if (!clearOf(x, y, 18) || x < beltRoadX(y) + 60) return false; palms.push({ x, y, r: sr(16, 21), rot: srand() * TAU }); addCirc(x, y, 4, 'palm'); return true; });
+      scatter(z, y0, y1, 140, (x, y) => { const r = R(20, 30); if (!clearOf(x, y, r + 14) || x > beltRoadX(y) - 60) return false; addTree(x, y, r); return true; });
+    }
+    y0 = y1;
+  }
+  BELT_READY = true;
+});
 /* =========================================================
    AI drivers, player, police, missions, spawning
    ========================================================= */
@@ -4748,7 +4988,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
   for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
-    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : MERGED && inMerge(cx, cy) && Math.random() < 0.7 ? MEDGES : MERGED && inBelt(cx, cy) && Math.random() < 0.85 ? BEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
@@ -6605,7 +6845,7 @@ function buildCity() {
   gl0.water.flat(LAND.x0 - 4000, NORTH.y0 - 4000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
-  for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
+  if (!MERGED) for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
@@ -6656,6 +6896,8 @@ function buildCity() {
   buildLand(gl0);
   buildSouth(gl0);
   buildNorth(gl0);
+  buildMerge(gl0);
+  buildBelt(gl0);
   buildCapLots();
   buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
@@ -6678,23 +6920,26 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, NBR[1] - SEA_BRIDGE_W, 5, B.y0 + 3, rail); gl0.land.box(NBR[1] + SEA_BRIDGE_W, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  if (!MERGED) {
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, NBR[1] - SEA_BRIDGE_W, 5, B.y0 + 3, rail); gl0.land.box(NBR[1] + SEA_BRIDGE_W, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - SEA_BRIDGE_W, rail); z = c + SEA_BRIDGE_W; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  }
   for (const b of EBRIDGES) {
     const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
     if (c === AVE_Y) avePylons(g.solid, b.x0, b.x1, c);
     g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
     g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, cc('asphalt'));
     for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
+    if (!MERGED) for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    if (!MERGED) for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
   }
 }
 
 // the avenue's bridges (ĐẠI LỘ ĐÔNG TÂY) are cable-stayed: two pylons, each an H of two towers either side
 // of the deck with a crossbeam, and fans of stay cables (thin ribbons) down to the deck both ways
 function avePylons(g, x0, x1, c) {
+  if (MERGED) return;   // the straits are land now (1f-merge.js): no cable-stayed bridge
   const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = SEA_BRIDGE_W + 6;
   for (const px of [x0 + L * 0.3, x0 + L * 0.7]) {
     for (const s of [-1, 1]) g.box(px - 5, -16, c + s * half - 4, px + 5, top, c + s * half + 4, tower);
@@ -7289,8 +7534,8 @@ function buildLandRoads() {
     g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
     g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, asph);
     for (let x = x0 + 20; x + 18 < x1; x += 34) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, line);
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
+    if (!MERGED) for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    if (!MERGED) for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
     if (c === AVE_Y) avePylons(g.solid, x0 + 10, x1, c);
   }
   // the square at the western end of the avenue: paving, a stone marker with lamps round it
@@ -7750,12 +7995,12 @@ function buildSouth(gl0) {
     for (let z = z0 - 10; z < z1 + 10; z += SEG) {
       const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
       g.ground.box(x - SEA_BRIDGE_W, -3, z, x + SEA_BRIDGE_W, 0.1, ze, cc('walk'), cc('walk'), true);
-      for (const s of [-1, 1]) g.solid.box(x + s * (SEA_BRIDGE_W - 2) - 1.5, 0.1, z, x + s * (SEA_BRIDGE_W - 2) + 1.5, 9, ze, rail);
-      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - SEA_BRIDGE_W + 12, -16, q - 6, x + SEA_BRIDGE_W - 12, -3, q + 6, pier);
+      if (!MERGED) for (const s of [-1, 1]) g.solid.box(x + s * (SEA_BRIDGE_W - 2) - 1.5, 0.1, z, x + s * (SEA_BRIDGE_W - 2) + 1.5, 9, ze, rail);
+      if (!MERGED) for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - SEA_BRIDGE_W + 12, -16, q - 6, x + SEA_BRIDGE_W - 12, -3, q + 6, pier);
     }
     // two pylons, an H each, with fans of white stays down to the deck both ways
     const Lz = z1 - z0, top = 150, half = SEA_BRIDGE_W + 6;
-    for (const pz of [z0 + Lz * 0.3, z0 + Lz * 0.7]) {
+    if (!MERGED) for (const pz of [z0 + Lz * 0.3, z0 + Lz * 0.7]) {
       const g = chunkAt(x, pz).g.solid;
       for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
       for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);
@@ -8105,11 +8350,11 @@ function buildNorth(gl0) {
     for (let z = z0 - 10; z < z1 + 10; z += SEG) {
       const ze = Math.min(z1 + 10, z + SEG), g = chunkAt(x, (z + ze) / 2).g;
       g.ground.box(x - BW, -3, z, x + BW, 0.1, ze, cc('walk'), cc('walk'), true);
-      for (const s of [-1, 1]) g.solid.box(x + s * (BW - 2) - 1.5, 0.1, z, x + s * (BW - 2) + 1.5, 9, ze, rail);
-      for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - BW + 12, -16, q - 6, x + BW - 12, -3, q + 6, pier);
+      if (!MERGED) for (const s of [-1, 1]) g.solid.box(x + s * (BW - 2) - 1.5, 0.1, z, x + s * (BW - 2) + 1.5, 9, ze, rail);
+      if (!MERGED) for (let q = z + 60; q < ze - 20; q += 120) g.solid.box(x - BW + 12, -16, q - 6, x + BW - 12, -3, q + 6, pier);
     }
     const Lz = z1 - z0, top = 150, half = BW + 6;
-    for (const pz of Lz > 1200 ? [z0 + Lz * 0.3, z0 + Lz * 0.7] : [z0 + Lz * 0.5]) {
+    if (!MERGED) for (const pz of Lz > 1200 ? [z0 + Lz * 0.3, z0 + Lz * 0.7] : [z0 + Lz * 0.5]) {
       const g = chunkAt(x, pz).g.solid;
       for (const s of [-1, 1]) g.box(x + s * half - 5, -16, pz - 5, x + s * half + 5, top, pz + 5, steel);
       for (const y of [top - 14, 56]) g.box(x - half, y, pz - 4, x + half, y + 8, pz + 4, steel);
@@ -8326,6 +8571,125 @@ function northFx(dt) {
   }
   const W = WATERFALL;
   if (dist(cam.x, cam.y, W.x, W.y) < 1500) for (let k = 0; k < 3; k++) addPart('plume', W.x - rr(5, 40), W.y + rr(-30, 30), rr(-20, -4), rr(-8, 8), rr(1.6, 2.6), rr(8, 13), { h: rr(2, 10), vh: rr(8, 18), grow: rr(6, 10), g: 235, wind: 0.6, lit: 0, spin: rr(-0.8, 0.8) });
+}
+// Mesh for the land that fills the old straits (1f-merge.js): grass, the river's stone banks, the outer coast,
+// the frame roads (asphalt, centre dashes, edge lines), junctions, and the two little bridges over the river.
+/* ---------- merged land mesh ---------- */
+function buildMerge(gl0) {
+  if (!MERGED) return;
+  const grass = mat(rgb01('#5f7d3f'), 4), asph = cc('asphalt'), line = cc('line'), stone = rgb01('#8f8a7c'), rail = rgb01('#e6e0d2');
+  // grass over every gap cell (not the city, the east district or the river), in tiles of at most 600
+  const xs = [MG.x0, -SHORE, SPAN + SHORE, EBOUND.x0, EBOUND.x1], ys = [MG.y0, -SHORE, EBOUND.y0, MRIV.y0, MRIV.y1, EBOUND.y1, SPAN + SHORE, MG.y1].sort((a, b) => a - b);
+  const T = 600;
+  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+    const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    if (!inMerge(cx, cy) || inMRiver(cx, cy)) continue;
+    const nx = Math.ceil((x1 - x0) / T), ny = Math.ceil((y1 - y0) / T);
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) {
+      const ax = lerp(x0, x1, a / nx), bx = lerp(x0, x1, (a + 1) / nx), ay = lerp(y0, y1, b / ny), by = lerp(y0, y1, (b + 1) / ny);
+      chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground.flat(ax, ay, bx, by, 0, grass);
+    }
+  }
+  // stone banks down into the river in both gaps, and the outer coast
+  const wallZ = (x0, x1, z, n) => { for (let x = x0; x < x1; x += T) { const e = Math.min(x1, x + T); chunkAt((x + e) / 2, z).g.ground.quad([x, -16, z], [e, -16, z], [e, 0, z], [x, 0, z], [0, 0, n], stone); } };
+  const wallX = (z0, z1, x, n) => { for (let z = z0; z < z1; z += T) { const e = Math.min(z1, z + T); chunkAt(x, (z + e) / 2).g.ground.quad([x, -16, z], [x, -16, e], [x, 0, e], [x, 0, z], [n, 0, 0], stone); } };
+  for (const [x0, x1] of [[MG.x0, -SHORE], [SPAN + SHORE, EBOUND.x0]]) { wallZ(x0, x1, MRIV.y0, 1); wallZ(x0, x1, MRIV.y1, -1); }
+  for (const [x0, x1] of [[MG.x0, NORTH.x0]]) { wallZ(x0, x1, MG.y0, -1); wallZ(x0, x1, MG.y1, 1); }   // (the east side runs on into the belt, 1g-belt.js)
+  // the frame roads and every branch: asphalt strips along the segment (diagonals too), dashes, edge lines
+  const strip = (g, ax, ay, bx, by, w, y, col) => {
+    const L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, vx = -uy * w, vy = ux * w;
+    g.quad([ax - vx, y, ay - vy], [bx - vx, y, by - vy], [bx + vx, y, by + vy], [ax + vx, y, ay + vy], [0, 1, 0], col);
+  };
+  for (const e of MEDGES) {
+    const A = nodes[e.a], B = nodes[e.b], L = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, n = Math.ceil(L / T);
+    for (let k = 0; k < n; k++) {
+      const s = L * k / n, t = L * (k + 1) / n, P = d => [A.x + ux * d, A.y + uy * d], [ax, ay] = P(s), [bx, by] = P(t), g = chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground;
+      strip(g, ax, ay, bx, by, RW, 0.2, asph);
+      for (let d = Math.max(s, RW + 10); d + 18 <= Math.min(t, L - RW - 10); d += 34) { const [p, q] = P(d), [p2, q2] = P(d + 18); strip(g, p, q, p2, q2, 1.1, 0.24, line); }
+      const a0 = Math.max(s, RW), a1 = Math.min(t, L - RW);
+      if (a1 > a0) for (const sd of [-1, 1]) { const ox = -uy * sd * (RW - 4), oy = ux * sd * (RW - 4), [p, q] = P(a0), [p2, q2] = P(a1); strip(g, p + ox, q + oy, p2 + ox, q2 + oy, 1, 0.24, line); }
+    }
+  }
+  for (const n of MNODES) chunkAt(n.x, n.y).g.ground.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.21, asph);
+  // two small bridges where the west and east frame roads cross the river: deck, railings, piers
+  for (const x of [MFRAME.w, MFRAME.e]) {
+    const z0 = MRIV.y0 - 14, z1 = MRIV.y1 + 14, ch = chunkAt(x, (z0 + z1) / 2).g, w = RW + 6;
+    ch.ground.box(x - w, -4, z0, x + w, 0.1, z1, cc('walk'), cc('walk'), true);
+    for (const s of [-1, 1]) {
+      ch.solid.box(x + s * (w - 1.5) - 1.2, 6.5, MRIV.y0, x + s * (w - 1.5) + 1.2, 8, MRIV.y1, rail);
+      for (let z = MRIV.y0; z <= MRIV.y1; z += 14) ch.solid.box(x + s * (w - 1.5) - 0.8, 0.1, z - 0.8, x + s * (w - 1.5) + 0.8, 7, z + 0.8, rail);
+    }
+    for (let z = MRIV.y0 + 50; z < MRIV.y1 - 20; z += 70) ch.solid.box(x - w + 8, -24, z - 5, x + w - 8, -4, z + 5, rgb01('#8a867c'));
+  }
+}
+/* ---------- cross-map road mesh ---------- */
+// CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): ground per landscape, the sea shore round the outside, the winding road
+// (mitered at every bend, dashes, edge lines, guard rails in the mountains and by the sea), branches, dunes, lakes
+const BZ_GROUND = { snow: ['#e9eef3', 7], pine: ['#3d5c32', 4], canyon: ['#b4673d', 5], hills: ['#5f8a3f', 4], desert: ['#d8b979', 5], coast: ['#5f7d3f', 4] };
+function buildBelt(gl0) {
+  if (!MERGED) return;
+  const T = 600, asph = cc('asphalt'), line = cc('line'), wet = mat(rgb01('#b9a674'), 5), sand = mat(rgb01('#dcc792'), 5), steel = rgb01('#c9ced4');
+  const ys = [BELT.y0, MG.y0, MG.y1, BELT.y1, ...BZONES.map(z => z.y1)].filter(y => y >= BELT.y0 && y <= BELT.y1).sort((a, b) => a - b);
+  for (let k = 0; k + 1 < ys.length; k++) {
+    const y0 = ys[k], y1 = ys[k + 1]; if (y1 - y0 < 1) continue;
+    const x0 = beltX0((y0 + y1) / 2), x1 = BELT.x1, G = BZ_GROUND[bZoneAt((y0 + y1) / 2).k], col = mat(rgb01(G[0]), G[1]);
+    const nx = Math.ceil((x1 - x0) / T), ny = Math.ceil((y1 - y0) / T);
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) {
+      const ax = lerp(x0, x1, a / nx), bx = lerp(x0, x1, (a + 1) / nx), ay = lerp(y0, y1, b / ny), by = lerp(y0, y1, (b + 1) / ny);
+      chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground.flat(ax, ay, bx, by, 0, col);
+    }
+  }
+  // the shore all round the outside, sloping into the sea; a beach along the coast road
+  const out = 60, L = gl0.land, X1 = BELT.x1;
+  L.quad([X1, 0, BELT.y0], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [X1 + out, -9, BELT.y0 - out], [0.15, 0.98, 0], wet);
+  L.quad([NORTH.x1, 0, BELT.y0], [X1, 0, BELT.y0], [X1 + out, -9, BELT.y0 - out], [NORTH.x1, -9, BELT.y0 - out], [0, 0.98, -0.15], wet);
+  L.quad([SOUTH.x1, 0, BELT.y1], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [SOUTH.x1, -9, BELT.y1 + out], [0, 0.98, 0.15], wet);
+  { const z = BZONES[BZONES.length - 1], y0 = BZONES[BZONES.length - 2].y1;
+    for (let y = y0; y < z.y1; y += 100) { const e = Math.min(z.y1, y + 100), x = Math.max(beltRoadX(y), beltRoadX(e)) + RW + 40; chunkAt((x + X1) / 2, (y + e) / 2).g.ground.flat(x, y, X1, e, 0.06, sand); } }
+  // the main road: one mitered strip through every node, so the bends join up
+  const P = BROAD, off = [];
+  for (let i = 0; i < P.length; i++) {
+    const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1;
+    let nx = -dy / l, ny = dx / l, k = 1;
+    if (i > 0 && i < P.length - 1) { const sx = P[i + 1].x - P[i].x, sy = P[i + 1].y - P[i].y, sl = Math.hypot(sx, sy) || 1; k = 1 / Math.max(0.7, nx * -sy / sl + ny * sx / sl); }
+    off.push([nx * k, ny * k]);
+  }
+  const at = (i, w) => [P[i].x + off[i][0] * w, P[i].y + off[i][1] * w];
+  const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0); g.quad([a0[0], y, a0[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [a1[0], y, a1[1]], [0, 1, 0], col); };
+  for (let i = 0; i + 1 < P.length; i++) {
+    const A = P[i], B = P[i + 1], g = chunkAt((A.x + B.x) / 2, (A.y + B.y) / 2).g, zk = bZoneAt((A.y + B.y) / 2).k;
+    band(g.ground, i, -RW, RW, 0.2, asph);
+    for (const s of [-1, 1]) band(g.ground, i, s * (RW - 5), s * (RW - 3), 0.24, line);
+    if (i % 2 === 0) { const a = at(i, 0), b = at(i + 1, 0), mx = lerp(a[0], b[0], 0.25), my = lerp(a[1], b[1], 0.25), ex = lerp(a[0], b[0], 0.75), ey = lerp(a[1], b[1], 0.75), l = Math.hypot(ex - mx, ey - my) || 1, vx = -(ey - my) / l * 1.1, vy = (ex - mx) / l * 1.1; g.ground.quad([mx - vx, 0.24, my - vy], [ex - vx, 0.24, ey - vy], [ex + vx, 0.24, ey + vy], [mx + vx, 0.24, my + vy], [0, 1, 0], line); }
+    // guard rails along the mountain pass, the canyon and the sea (not where a branch joins)
+    if ((zk === 'snow' || zk === 'canyon' || zk === 'coast') && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) {
+      const a = at(i, s * (RW + 8)), b = at(i + 1, s * (RW + 8)), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l * s, 0, dx / l * s];
+      g.solid.quad([a[0], 3, a[1]], [b[0], 3, b[1]], [b[0], 6.5, b[1]], [a[0], 6.5, a[1]], n, steel);
+      g.solid.quad([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], [b[0], 3, b[1]], [a[0], 3, a[1]], [-n[0], 0, -n[2]], steel);
+      g.solid.box(a[0] - 0.7, 0, a[1] - 0.7, a[0] + 0.7, 6, a[1] + 0.7, steel);
+    }
+  }
+  // branches: straight strips running in under the road
+  for (const e of BEDGES) {
+    if (e.main) continue;
+    const A = nodes[e.a], B = nodes[e.b], Lh = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / Lh, uy = (B.y - A.y) / Lh, n = Math.ceil(Lh / T);
+    for (let k = 0; k < n; k++) {
+      const s = Lh * k / n, t = Lh * (k + 1) / n, ax = A.x + ux * s, ay = A.y + uy * s, bx = A.x + ux * t, by = A.y + uy * t, g = chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground, vx = -uy, vy = ux;
+      g.quad([ax - vx * RW, 0.19, ay - vy * RW], [bx - vx * RW, 0.19, by - vy * RW], [bx + vx * RW, 0.19, by + vy * RW], [ax + vx * RW, 0.19, ay + vy * RW], [0, 1, 0], asph);
+      for (let d = Math.max(s, RW + 10); d + 18 <= Math.min(t, Lh - RW - 10); d += 34) { const px = A.x + ux * d, py = A.y + uy * d; g.quad([px - vx * 1.1, 0.24, py - vy * 1.1], [px + ux * 18 - vx * 1.1, 0.24, py + uy * 18 - vy * 1.1], [px + ux * 18 + vx * 1.1, 0.24, py + uy * 18 + vy * 1.1], [px + vx * 1.1, 0.24, py + vy * 1.1], [0, 1, 0], line); }
+    }
+  }
+  // dunes in the desert, lakes in the pine forest and the hills
+  for (const d of BDUNES) chunkAt(d.x, d.y).g.ground.ico(d.x, 0, d.y, d.r, mat(rgb01('#d3b06f'), 5), 0.18);
+  const water = rgb01('#2d6478'), rim = mat(rgb01('#b9a674'), 5);
+  for (const l of BLAKES) {
+    const g = chunkAt(l.x, l.y).g.ground, K = 28;
+    for (let k = 0; k < K; k++) {
+      const a0 = k / K * TAU, a1 = (k + 1) / K * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      g.quad([l.x + c0 * l.r, 0.12, l.y + s0 * l.r], [l.x + c1 * l.r, 0.12, l.y + s1 * l.r], [l.x + c1 * (l.r + 16), 0.12, l.y + s1 * (l.r + 16)], [l.x + c0 * (l.r + 16), 0.12, l.y + s0 * (l.r + 16)], [0, 1, 0], rim);
+      g.tri([l.x, 0.14, l.y], [l.x + c1 * l.r, 0.14, l.y + s1 * l.r], [l.x + c0 * l.r, 0.14, l.y + s0 * l.r], water, [0, 1, 0]);
+    }
+  }
 }
 /* =====================================================================
    3k-rig.js: the people's body and moves, made by tools/make-rig.js (do not edit by hand)
@@ -11584,7 +11948,9 @@ function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   drawSouthMap(m);
+  if (MERGED) drawBeltMap(m);
   drawNorthMap(m);
+  if (MERGED) { m.fillStyle = '#4f6a37'; m.fillRect(MG.x0, MG.y0, MG.x1 - MG.x0, MG.y1 - MG.y0); m.fillStyle = '#10324a'; m.fillRect(MG.x0, MRIV.y0, MG.x1 - MG.x0, MRIV.y1 - MRIV.y0); }   // the land in the old straits (1f-merge.js)
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
@@ -11598,6 +11964,15 @@ function paintMap(m) {
   for (const e of edges) { if (e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
   m.stroke();
   m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
+  if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
+  if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
+}
+// CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): each landscape's ground, dunes, lakes (the road is drawn with the others)
+function drawBeltMap(m) {
+  let y0 = BELT.y0;
+  for (const z of BZONES) { m.fillStyle = BZ_GROUND[z.k][0]; for (const [a, b] of [[y0, Math.min(z.y1, MG.y0)], [Math.max(y0, MG.y0), Math.min(z.y1, MG.y1)], [Math.max(y0, MG.y1), z.y1]]) if (b > a) { const x0 = beltX0((a + b) / 2); m.fillRect(x0, a, BELT.x1 - x0, b - a); } y0 = z.y1; }
+  m.fillStyle = '#cdb075'; for (const d of BDUNES) { m.beginPath(); m.arc(d.x, d.y, d.r, 0, TAU); m.fill(); }
+  m.fillStyle = '#2d6478'; for (const l of BLAKES) { m.beginPath(); m.arc(l.x, l.y, l.r, 0, TAU); m.fill(); }
 }
 // MIỀN CẢNH ĐẸP (1d-south.js): grass, beaches, the desert, the bay's islands, roads, squares and each sight's shape
 function drawSouthMap(m) {
@@ -11789,6 +12164,7 @@ for (const r of regions) {
 MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS, ...NORTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
+if (MERGED) for (let k = MAP_LABELS.length - 1; k >= 0; k--) if (inMerge(MAP_LABELS[k].x, MAP_LABELS[k].y)) MAP_LABELS.splice(k, 1);   // no straits or sea bridges any more
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = Math.max(1, Math.round(r.width * dpr)), Hh = Math.max(1, Math.round(r.height * dpr));

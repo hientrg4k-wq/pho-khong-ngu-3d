@@ -172,8 +172,8 @@ function buildLandRoads() {
     g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
     g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, asph);
     for (let x = x0 + 20; x + 18 < x1; x += 34) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, line);
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
+    if (!MERGED) for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    if (!MERGED) for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
     if (c === AVE_Y) avePylons(g.solid, x0 + 10, x1, c);
   }
   // the square at the western end of the avenue: paving, a stone marker with lamps round it

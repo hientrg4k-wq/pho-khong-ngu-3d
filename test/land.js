@@ -16,7 +16,8 @@ const { openGame, checker } = require('./lib');
     IN.keys.clear(); IN.keys.add('w'); for (let i = 0; i < 60 * 9; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v) removeVehicle(k); step(1); } IN.keys.clear();
     res.bridgeX = v.x; res.bridgeHp = v.hp / v.maxHp;
     // walls: the strait beside the bridges, the mountain range, the river, the edge of the world
-    res.strait = !!solidAt(-400, CAUSE[0] + 300) && !!solidAt(-400, 2600) && !solidAt(-400, CAUSE[0]) && !solidAt(-400, CAUSE[1]);
+    // merged map (1f-merge.js): the old strait is land; only the city river is water, crossed by the frame road
+    res.strait = MERGED ? !solidAt(-400, CAUSE[0] + 300) && !solidAt(-400, 2600) && !!solidAt(-550, MRIV.y0 + 100) && !solidAt(-400, MRIV.y0 + 100) : !!solidAt(-400, CAUSE[0] + 300) && !!solidAt(-400, 2600) && !solidAt(-400, CAUSE[0]) && !solidAt(-400, CAUSE[1]);
     res.range = !!solidAt(-5000, 1000) && !!solidAt(-2000, -1300) && !!solidAt(-2000, 7100);
     // Gia Lâm: the Đuống is water you cannot walk into, the roads cross it on bridges, dykes along it
     const R = GL_RIVER_LABEL; res.river = terrainAt(R.x, R.y) < -7 && !!solidAt(R.x, R.y) && LBRIDGES.length >= 2;
@@ -45,7 +46,7 @@ const { openGame, checker } = require('./lib');
     return res;
   });
   c.check('cầu vượt biển: lái từ thành phố sang đất liền', r.bridgeX < -1500, { x: Math.round(r.bridgeX), hp: r.bridgeHp });
-  c.check('eo biển: chỉ đi được trên cầu', r.strait);
+  c.check('eo biển cũ là đất liền, sông có cầu (hoặc chỉ qua cầu khi chưa gộp)', r.strait);
   c.check('núi và đồi chắn xe', r.range);
   c.check('Gia Lâm: Sông Đuống là nước (không lội được), đường qua sông bằng cầu, có đê', r.river && r.dyke, { bridges: r.river });
   c.check('rìa thế giới có tường', r.edge);

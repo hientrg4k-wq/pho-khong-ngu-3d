@@ -33,6 +33,8 @@ const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, N
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
+// GỘP MAP (1f-merge.js): the seas between the parts of the map are land; false = the old islands and bridges
+const MERGED = true;
 // the mainland west of the city (plains, karst peaks, mountains: see 1b-land.js), reached by two
 // sea bridges that carry the road rows CAUSE out from the city's west edge
 const LAND = { x0: -6300, x1: -650, y0: -1500, y1: 7300 }, CAUSE = [3 * CELL, 11 * CELL];
@@ -53,8 +55,10 @@ const SOUTH = { x0: 200, x1: 7730, y0: 7000, y1: 10800 }, SBR = [6 * CELL, EAST.
 // north of the city and the east district, across the northern sea. NBR: the x of its two sea bridges,
 // from the city's top road row and from the east district's
 const NORTH = { x0: 200, x1: 7730, y0: -5900, y1: -1100 }, NBR = [8 * CELL, EAST.x0 + 2 * CELL];
-// the whole playable world (mainland + city + east district + the south)
-const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: EAST.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
+// CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): a strip of land east of everything, north to south, with one winding road
+const BELT = { x0: NORTH.x1, x1: 10700, y0: NORTH.y0, y1: SOUTH.y1 };
+// the whole playable world (mainland + city + east district + the south + the belt)
+const WORLD = { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -457,35 +461,53 @@ for (const r of regions) {
     case 'gas': genGas(r); break;
     case 'pagoda': genPagoda(r); break;
     case 'market': genMarket(r); break;
-    case 'water': addSolid(r.in.x0, r.in.y0, r.in.x1, r.in.y1, false); break;
+    case 'water': if (MERGED) addSolid(Math.max(r.in.x0, -SHORE), r.in.y0, Math.min(r.in.x1, SPAN + SHORE), r.in.y1, false); else addSolid(r.in.x0, r.in.y0, r.in.x1, r.in.y1, false); break;   // merged map: the river walls past the city edge are in the sea block, with gaps for the frame roads
   }
 }
 { // sea
-  const B = 4000;
+  const B = 4000; let y = 0;
+  if (MERGED) {
+    // one landmass (1f-merge.js): only the outer coast is walled; the city river runs on through the old straits,
+    // open where the frame roads cross it
+    const ry0 = RIVER * CELL + MARG, ry1 = (RIVER + 1) * CELL - MARG, fw = -400, fe = (SPAN + EAST.x0) / 2;
+    addSolid(LAND.x1, ry0, fw - RW - 4, ry1, false); addSolid(fw + RW + 4, ry0, -SHORE, ry1, false);
+    addSolid(SPAN + SHORE, ry0, fe - RW - 4, ry1, false); addSolid(fe + RW + 4, ry0, EAST.x0 - SHORE, ry1, false);
+    // the belt (1g-belt.js) runs on east of everything: its outer coast
+    addSolid(BELT.x1, BELT.y0 - B, BELT.x1 + B, BELT.y1 + B, false); addSolid(NORTH.x1, BELT.y0 - B, BELT.x1, BELT.y0, false);
+  } else {
   // west: the strait between the city and the mainland, open only where the sea bridges cross
-  let y = -SHORE - B;
+  y = -SHORE - B;
   for (const c of SEA_ROWS) { addSolid(LAND.x1, y, -SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(LAND.x1, y, -SHORE, SPAN + SHORE + B, false);
+  }
   // around the mainland
   addSolid(LAND.x0 - B, LAND.y0 - B, LAND.x1, LAND.y0, false); addSolid(LAND.x0 - B, LAND.y1, LAND.x1, LAND.y1 + B, false);
   addSolid(LAND.x0 - B, LAND.y0, LAND.x0, LAND.y1, false);
   addSolid(LAND.x0 - B, -SHORE - B, LAND.x1, LAND.y0 - B, false); addSolid(LAND.x0 - B, LAND.y1 + B, LAND.x1, SPAN + SHORE + B, false);
   // east: the strait to the new district (open at the bridges) and the sea around it
+  if (!MERGED) {
   y = -SHORE - B;
   y = NORTH.y1;
   for (const c of SEA_ROWS) { addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, c - SEA_BRIDGE_W, false); y = c + SEA_BRIDGE_W; }
   addSolid(SPAN + SHORE, y, EAST.x0 - SHORE, SOUTH.y0, false);
   addSolid(EAST.x0 - SHORE, NORTH.y1, NBR[1] - SEA_BRIDGE_W, EAST.y0 - SHORE, false); addSolid(NBR[1] + SEA_BRIDGE_W, NORTH.y1, EAST.x1 + SHORE + B, EAST.y0 - SHORE, false);
+  }
   // the southern sea, open where the two bridges to the south cross it (SBR)
+  if (!MERGED) {
   addSolid(EAST.x0 - SHORE, EAST.y1 + SHORE, SBR[1] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[1] + SEA_BRIDGE_W, EAST.y1 + SHORE, EAST.x1 + SHORE + B, SOUTH.y0, false);
-  addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
+  }
+  if (!MERGED) addSolid(EAST.x1 + SHORE, EAST.y0 - SHORE, EAST.x1 + SHORE + B, EAST.y1 + SHORE, false);
+  if (!MERGED) {
   addSolid(-SHORE, NORTH.y1, NBR[0] - SEA_BRIDGE_W, -SHORE, false); addSolid(NBR[0] + SEA_BRIDGE_W, NORTH.y1, SPAN + SHORE, -SHORE, false);
+  }
   // and round the north (the northern sea is open where its two bridges cross it, NBR)
-  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
+  addSolid(LAND.x1, NORTH.y0 - B, NORTH.x0, NORTH.y1, false); if (!MERGED) addSolid(NORTH.x1, NORTH.y0 - B, NORTH.x1 + B, NORTH.y1, false);
   addSolid(NORTH.x0, NORTH.y0 - B, NORTH.x1, NORTH.y0, false);
+  if (!MERGED) {
   addSolid(-SHORE, SPAN + SHORE, SBR[0] - SEA_BRIDGE_W, SOUTH.y0, false); addSolid(SBR[0] + SEA_BRIDGE_W, SPAN + SHORE, SPAN + SHORE, SOUTH.y0, false);
+  }
   // and round the south
-  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
+  addSolid(SOUTH.x0 - B, SOUTH.y0, SOUTH.x0, SOUTH.y1 + B, false); if (!MERGED) addSolid(SOUTH.x1, SOUTH.y0, SOUTH.x1 + B, SOUTH.y1 + B, false);
   addSolid(SOUTH.x0 - B, SOUTH.y1, SOUTH.x1 + B, SOUTH.y1 + B, false);
 }
 // street trees (kept clear of alley mouths)
@@ -542,6 +564,7 @@ for (let s = -SHORE + 60; s <= SPAN + SHORE - 60; s += 124) {
     if ((x < 0 || x > SPAN) && Math.abs(y - AVE_Y) < RW + 30) continue;
     if (y > SPAN && Math.abs(x - SBR[0]) < RW + 30) continue;   // (the bridge to the south, later still)
     if (y < 0 && Math.abs(x - NBR[0]) < RW + 30) continue;      // (and the bridge to the north)
+    if (MERGED && ((x < 0 || x > SPAN) ? Math.abs(y - Math.round(y / CELL) * CELL) : Math.abs(x - Math.round(x / CELL) * CELL)) < RW + 30) continue;   // (one landmass: a road leaves every road end)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 }
@@ -810,6 +833,8 @@ function surfaceAt(x, y) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
   }
+  if (BELT_READY && inBelt(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : bZoneAt(y).k === 'snow' ? SURF.snow : SURF.dirt;   // the cross-map road's land (1g-belt.js)
+  if (MERGE_READY && inMerge(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the land in the old straits (1f-merge.js)
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (y < -SHORE && x > -SHORE && NORTH_READY) return northRoadDist(x, y) < 0 ? SURF.road : nBiome(x, y) === 'snow' ? SURF.snow : SURF.dirt;   // the north (1e-north.js): slippery snow
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;

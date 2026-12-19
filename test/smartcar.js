@@ -34,7 +34,7 @@ const { openGame, checker } = require('./lib');
       return { crash, hard, avg: Math.round(spd / Math.max(1, n)), stuck, blink, cars: vehicles.filter(v => v.driver === 'ai').length };
     };
     res.city = run(5 * CELL, 5 * CELL, 90, 30);
-    const L = LNODES.find(n => n.nb.length >= 3) || LNODES[0];
+    const L = LNODES.find(n => n.nb.length >= 3 && !n.nb.some(k => nodes[k].merge)) || LNODES[0];   // a Gia Lâm junction (not one of the branches to the merged land)
     res.land = run(L.x, L.y + 60, 60, 14);
     // a siren coming up behind: the car ahead pulls over to the kerb and slows down
     for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);

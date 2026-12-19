@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js']);
+const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -200,6 +200,9 @@ const FILE_VN = {
   '6w-ranks.js': ['Cấp bậc trong băng', 'Uy tín kiếm được trong băng cho cấp bậc từ Đàn em tới Phó đại ca; cấp càng cao càng nhiều quyền lợi; rời băng là mất hết.'],
   '1d-south.js': ['Miền Cảnh Đẹp phía nam', 'Vùng đất mới phía nam thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng, 10 cảnh đẹp Việt Nam và thế giới (ruộng bậc thang, Hồ Gươm, Chùa Một Cột, Cầu Vàng, Hạ Long, kim tự tháp, tháp sắt, đấu trường, tháp đồng hồ, tượng nữ thần), quảng trường cho khách du lịch, bãi biển, đảo đá, thuyền buồm.'],
   '1e-north.js': ['Miền Thiên Nhiên phía bắc', 'Vùng đất mới phía bắc thành phố, nối bằng 2 cầu vượt biển: lưới đường riêng và 6 kiểu địa hình (đầm lầy rừng ngập mặn, rừng tre có thác nước, hẻm núi đá đỏ, rừng thông quanh hồ, núi tuyết, núi lửa có dung nham), mỗi vùng một quảng trường ngắm cảnh; tuyết trơn, nhiệt độ theo vùng.'],
+  '1f-merge.js': ['Gộp bản đồ thành một khối', 'Người dùng yêu cầu: thành phố, Gia Lâm, khu đông, miền nam, miền bắc liền nhau thành một khối đất. Lấp các eo biển cũ bằng đất cỏ, làm đường khung chạy vòng quanh thành phố, nối mọi đầu đường của các vùng vào đường khung; cầu cũ thành đường thường; sông thành phố chảy tiếp qua đất mới, có 2 cầu nhỏ.'],
+  '1g-belt.js': ['Cung đường xuyên miền', 'Người dùng yêu cầu: mở cung đường xuyên map qua nhiều loại địa hình như video lái xe. Dải đất mới phía đông, một con đường uốn lượn từ bắc xuống nam qua đèo tuyết, rừng thông, hẻm núi đỏ, đồi xanh, sa mạc, đường ven biển; mọi đường phía đông có nhánh nối vào.'],
+  '3q-merge.js': ['Vẽ đất gộp', 'Dựng hình 3D phần đất lấp eo biển: cỏ, bờ kè đá sông, bờ biển ngoài, đường khung (nhựa, vạch giữa, vạch mép, cả đường chéo), ngã ba ngã tư, 2 cầu nhỏ qua sông. Và cung đường xuyên miền: nền từng cảnh, bờ biển, đường uốn lượn liền một dải, lan can thép, cồn cát, hồ.'],
   '3j-north.js': ['Vẽ Miền Thiên Nhiên', 'Dựng hình 3D miền bắc: nền theo từng vùng, đường, cầu, quảng trường, cây đước, nhà sàn, tre, vách đá và thác, núi đỏ, vòm đá, xương rồng, hồ, cầu gỗ, nhà gỗ, núi tuyết, núi lửa, dòng dung nham; tuyết rơi, khói núi lửa, bụi nước ở thác.'],
   '3i-south.js': ['Vẽ Miền Cảnh Đẹp', 'Dựng hình 3D miền nam: nền cỏ, bãi cát, sa mạc, đường, cầu vượt biển dây văng, quảng trường có biển tên, và từng công trình cảnh đẹp.'],
   '6zc-regjobs.js': ['Người giao việc ở mọi miền, cảnh đẹp rải khắp bản đồ', '7 người giao việc ở miền nam, miền bắc, khu đông, Gia Lâm (chở khách tham quan, kỳ quan kịp giờ, tiếp tế trạm rừng, cứu hộ, giao hàng cảng, chở gốm, chở rau), mỗi việc là các điểm dừng có giờ; thêm tháp chuông, đình làng cây đa, vòng quay.'],
@@ -223,6 +226,9 @@ const SEC_VN = [
   ['6zb-csgt.js', 'drawing: flashing lights, what they shout', 'Vẽ đèn nháy đỏ/xanh của xe CSGT và câu hô "Dừng xe!" trên đầu xe.'],
   ['6zc-regjobs.js', 'landmarks spread over the map', 'Cảnh đẹp mới rải khắp bản đồ: tháp chuông 7 tầng, đình làng có cây đa ở Gia Lâm, vòng quay ở khu đông; tìm chỗ trống bên đường, đặt vật cản, dựng mesh.'],
   ['3l-body.js', 'people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton', 'Dựng mảnh thân của từng mẫu Sketchfab (màu sẵn trong mẫu), chọn mẫu cho người đi đường (sfPick).'],
+  ['1g-belt.js', 'the cross-map road', 'Sinh cung đường xuyên miền: 6 cảnh theo chiều bắc–nam, đường uốn lượn (cua to nhỏ theo từng cảnh, chuyển mượt), nút và cạnh cho xe chạy, nhánh nối từ các vùng, rải núi tuyết, thông, núi đỏ, xương rồng, đá, tre, dừa, cây, cồn cát, hồ tránh xa mặt đường.'],
+  ['3q-merge.js', 'cross-map road mesh', 'Vẽ cung đường xuyên miền: nền từng cảnh, bờ biển ngoài, bãi cát, đường một dải liền có góc vát ở khúc cua, vạch kẻ, lan can thép, nhánh rẽ, cồn cát, hồ nước.'],
+  ['3q-merge.js', 'merged land mesh', 'Vẽ đất lấp eo biển: nền cỏ từng ô, bờ kè đá dọc sông, bờ biển ngoài, đường và vạch kẻ theo từng đoạn, ngã tư, 2 cầu nhỏ qua sông.'],
   ['3l-body.js', 'box people (khối vuông)', 'Người dáng khối vuông (người dùng yêu cầu): đầu khối lập phương có mặt, tóc, mũ; thân 1 hộp; mỗi tay, mỗi chân 1 hộp gắn vào vai/hông nên vẫn đi, chạy, ngồi, ngắm, ngã theo khung xương.'],
   ['3l-body.js', 'models and calibration', 'Dựng mảnh thân cho từng xương và đo sẵn chỗ gắn đầu, súng, đao, váy; tìm lúc chém, lúc đấm, lúc ngã chạm đất trong động tác.'],
   ['3l-body.js', 'a person', 'Vẽ một người: chọn và trộn động tác theo dáng (đi, chạy, đứng, ngồi xe, ngã, cầm súng/đao), tô màu theo bộ đồ, gắn đầu, tóc, mũ, vũ khí.'],

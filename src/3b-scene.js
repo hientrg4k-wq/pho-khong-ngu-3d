@@ -202,7 +202,7 @@ function buildCity() {
   gl0.water.flat(LAND.x0 - 4000, NORTH.y0 - 4000, SPAN + 6000, SOUTH.y1 + 4000, -7, cc('water'));
   // promenade railing and palms
   const rail = rgb01('#e6e0d2');
-  for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
+  if (!MERGED) for (const [x0, z0, x1, z1] of [[L, L, R, L + 3], [L, R - 3, R, R], [L, L, L + 3, R], [R - 3, L, R, R]]) {
     const segs = [[z0, z1]];
     if (x1 - x0 < 10) { segs.length = 0; segs.push([z0, ry0], [ry1, z1]); }
     // the west and east railings open where the sea bridges leave the city
@@ -253,6 +253,8 @@ function buildCity() {
   buildLand(gl0);
   buildSouth(gl0);
   buildNorth(gl0);
+  buildMerge(gl0);
+  buildBelt(gl0);
   buildCapLots();
   buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
@@ -275,23 +277,26 @@ function buildEast(gl0) {
   gl0.land.quad([B.x0, -16, B.y1], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x0, 0, B.y1], [0, 0, 1], wall);
   gl0.land.quad([B.x0, -16, B.y0], [B.x0, -16, B.y1], [B.x0, 0, B.y1], [B.x0, 0, B.y0], [-1, 0, 0], wall);
   gl0.land.quad([B.x1, -16, B.y0], [B.x1, -16, B.y1], [B.x1, 0, B.y1], [B.x1, 0, B.y0], [1, 0, 0], wall);
-  gl0.land.box(B.x0, 0, B.y0, NBR[1] - SEA_BRIDGE_W, 5, B.y0 + 3, rail); gl0.land.box(NBR[1] + SEA_BRIDGE_W, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
+  if (!MERGED) {
   gl0.land.box(B.x1 - 3, 0, B.y0, B.x1, 5, B.y1, rail);
+  gl0.land.box(B.x0, 0, B.y0, NBR[1] - SEA_BRIDGE_W, 5, B.y0 + 3, rail); gl0.land.box(NBR[1] + SEA_BRIDGE_W, 0, B.y0, B.x1, 5, B.y0 + 3, rail); gl0.land.box(B.x0, 0, B.y1 - 3, SBR[1] - SEA_BRIDGE_W, 5, B.y1, rail); gl0.land.box(SBR[1] + SEA_BRIDGE_W, 0, B.y1 - 3, B.x1, 5, B.y1, rail);
   let z = B.y0; for (const c of SEA_ROWS) { gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, c - SEA_BRIDGE_W, rail); z = c + SEA_BRIDGE_W; } gl0.land.box(B.x0, 0, z, B.x0 + 3, 5, B.y1, rail);
+  }
   for (const b of EBRIDGES) {
     const x0 = b.x0 - 10, x1 = b.x1 + 10, c = b.y, g = chunkAt((x0 + x1) / 2, c).g;
     if (c === AVE_Y) avePylons(g.solid, b.x0, b.x1, c);
     g.ground.box(x0, -3, c - SEA_BRIDGE_W, x1, 0.1, c + SEA_BRIDGE_W, cc('walk'), cc('walk'), true);
     g.ground.flat(x0, c - RW + 5, x1, c + RW - 5, 0.16, cc('asphalt'));
     for (let x = x0 + 20; x + 18 < x1; x += 32) g.ground.flat(x, c - 1.1, x + 18, c + 1.1, 0.22, cc('line'));
-    for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
-    for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
+    if (!MERGED) for (const s of [-1, 1]) g.solid.box(x0, 0.1, c + s * (SEA_BRIDGE_W - 2) - 1.5, x1, 9, c + s * (SEA_BRIDGE_W - 2) + 1.5, rail);
+    if (!MERGED) for (let x = x0 + 60; x < x1 - 20; x += 120) g.solid.box(x - 6, -16, c - SEA_BRIDGE_W + 12, x + 6, -3, c + SEA_BRIDGE_W - 12, rgb01('#7d7a72'));
   }
 }
 
 // the avenue's bridges (ĐẠI LỘ ĐÔNG TÂY) are cable-stayed: two pylons, each an H of two towers either side
 // of the deck with a crossbeam, and fans of stay cables (thin ribbons) down to the deck both ways
 function avePylons(g, x0, x1, c) {
+  if (MERGED) return;   // the straits are land now (1f-merge.js): no cable-stayed bridge
   const L = x1 - x0, tower = rgb01('#d9d4c8'), cab = rgb01('#f1efe8'), top = 118, half = SEA_BRIDGE_W + 6;
   for (const px of [x0 + L * 0.3, x0 + L * 0.7]) {
     for (const s of [-1, 1]) g.box(px - 5, -16, c + s * half - 4, px + 5, top, c + s * half + 4, tower);

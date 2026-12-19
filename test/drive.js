@@ -61,7 +61,9 @@ const { openGame, checker } = require('./lib');
     const out = {};
     // an empty road: traffic and passers-by would get in the way of these checks at random
     const step = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); peds.length = 0; update(dt, dt); updateCamera(dt); } };
-    const e = edges.filter(q => !q.land).sort((a, b) => dist(nodes[b.a].x, nodes[b.a].y, nodes[b.b].x, nodes[b.b].y) - dist(nodes[a.a].x, nodes[a.a].y, nodes[a.b].x, nodes[a.b].y))[0];
+    // a long road inside the city, away from its edge (off-road there is grass, with less grip)
+    const inner = n => n.x > CELL && n.x < SPAN - CELL && n.y > CELL && n.y < SPAN - CELL;
+    const e = edges.filter(q => !q.land && !q.bridge && inner(nodes[q.a]) && inner(nodes[q.b])).sort((a, b) => dist(nodes[b.a].x, nodes[b.a].y, nodes[b.b].x, nodes[b.b].y) - dist(nodes[a.a].x, nodes[a.a].y, nodes[a.b].x, nodes[a.b].y))[0];
     const A = nodes[e.a], B = nodes[e.b], ang = Math.atan2(B.y - A.y, B.x - A.x);
     // walls off: these checks are about the tyres, not about hitting buildings
     const qs = querySolids, qc = queryCircs; querySolids = () => []; queryCircs = () => [];

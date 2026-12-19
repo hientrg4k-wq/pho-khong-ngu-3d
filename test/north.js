@@ -29,7 +29,7 @@ const { openGame, checker } = require('./lib');
       mesas: MESAS.length > 4 && MESAS.every(M => circAt(M.x, M.y, 0)), peaks: PEAKS_N.length > 2 && PEAKS_N.every(M => circAt(M.x, M.y, 0)),
       pools: NPOOLS.length > 6, lava: LAVA.length > 3, pines: PINES.length > 150, bamboo: BAMBOO.length > 60, mangroves: MANGROVES.length > 30,
     };
-    res.sea = { nw: !!solidAt(NORTH.x0 - 100, -3000), ne: !!solidAt(NORTH.x1 + 100, -3000), n: !!solidAt(3000, NORTH.y0 - 100), strait: !!solidAt(NBR[0] - 200, -600), bridge: !solidAt(NBR[0], -600), bridgeE: !solidAt(NBR[1], 0), straitE: !!solidAt(NBR[1] + 200, 0) };
+    res.sea = { nw: !!solidAt(NORTH.x0 - 100, -3000), ne: MERGED ? inBelt(NORTH.x1 + 100, -3000) : !!solidAt(NORTH.x1 + 100, -3000), n: !!solidAt(3000, NORTH.y0 - 100), strait: MERGED ? !solidAt(NBR[0] - 200, -600) : !!solidAt(NBR[0] - 200, -600), bridge: !solidAt(NBR[0], -600), bridgeE: !solidAt(NBR[1], 0), straitE: MERGED ? !solidAt(NBR[1] + 200, 0) : !!solidAt(NBR[1] + 200, 0) };   // merged map (1f-merge.js): the old strait is open land
     // snow: slippery and cold; the volcano hot; the props keep off the roads
     const snowRoad = surfaceAt(4560, NY[1] - 300);
     res.snowSurf = snowRoad === SURF.snow && surfaceAt(NX[1], -4500) === SURF.road;

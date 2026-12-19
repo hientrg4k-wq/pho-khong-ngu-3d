@@ -183,6 +183,7 @@ withRng(6607, () => {
     const pr = sr(16, 21), prot = srand() * TAU;
     if (y > EAST.y1 && Math.abs(x - SBR[1]) < RW + 30) continue;   // (the bridge to the south came later: the draws above still happen)
     if (y < EAST.y0 && Math.abs(x - NBR[1]) < RW + 30) continue;   // (and the bridge to the north, later again)
+    if (MERGED && (((y < EAST.y0 || y > EAST.y1) && Math.abs(x - Math.round(x / CELL) * CELL) < RW + 30) || (x < EAST.x0 && Math.abs(y - Math.round(y / CELL) * CELL) < RW + 30))) continue;   // (one landmass, 1f-merge.js)
     palms.push({ x, y, r: pr, rot: prot }); addCirc(x, y, 4, 'palm');
   }
 });

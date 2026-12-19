@@ -10,7 +10,9 @@ function paintMap(m) {
   m.fillStyle = '#10324a'; m.fillRect(MX0, MX0, MW, MW);
   drawLandMap(m);
   drawSouthMap(m);
+  if (MERGED) drawBeltMap(m);
   drawNorthMap(m);
+  if (MERGED) { m.fillStyle = '#4f6a37'; m.fillRect(MG.x0, MG.y0, MG.x1 - MG.x0, MG.y1 - MG.y0); m.fillStyle = '#10324a'; m.fillRect(MG.x0, MRIV.y0, MG.x1 - MG.x0, MRIV.y1 - MRIV.y0); }   // the land in the old straits (1f-merge.js)
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
@@ -24,6 +26,15 @@ function paintMap(m) {
   for (const e of edges) { if (e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
   m.stroke();
   m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
+  if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
+  if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
+}
+// CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): each landscape's ground, dunes, lakes (the road is drawn with the others)
+function drawBeltMap(m) {
+  let y0 = BELT.y0;
+  for (const z of BZONES) { m.fillStyle = BZ_GROUND[z.k][0]; for (const [a, b] of [[y0, Math.min(z.y1, MG.y0)], [Math.max(y0, MG.y0), Math.min(z.y1, MG.y1)], [Math.max(y0, MG.y1), z.y1]]) if (b > a) { const x0 = beltX0((a + b) / 2); m.fillRect(x0, a, BELT.x1 - x0, b - a); } y0 = z.y1; }
+  m.fillStyle = '#cdb075'; for (const d of BDUNES) { m.beginPath(); m.arc(d.x, d.y, d.r, 0, TAU); m.fill(); }
+  m.fillStyle = '#2d6478'; for (const l of BLAKES) { m.beginPath(); m.arc(l.x, l.y, l.r, 0, TAU); m.fill(); }
 }
 // MIỀN CẢNH ĐẸP (1d-south.js): grass, beaches, the desert, the bay's islands, roads, squares and each sight's shape
 function drawSouthMap(m) {
@@ -215,6 +226,7 @@ for (const r of regions) {
 MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS, ...NORTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
+if (MERGED) for (let k = MAP_LABELS.length - 1; k >= 0; k--) if (inMerge(MAP_LABELS[k].x, MAP_LABELS[k].y)) MAP_LABELS.splice(k, 1);   // no straits or sea bridges any more
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = Math.max(1, Math.round(r.width * dpr)), Hh = Math.max(1, Math.round(r.height * dpr));
