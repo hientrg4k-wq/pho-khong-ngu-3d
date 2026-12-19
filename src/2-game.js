@@ -1346,7 +1346,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
   for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
-    const pool = land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : MERGED && inMerge(cx, cy) && Math.random() < 0.7 ? MEDGES : MERGED && inBelt(cx, cy) && Math.random() < 0.85 ? BEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const pool = ISLAND && REDGES.length && ringDist(cx, cy) < 900 && !inContent(cx, cy) && Math.random() < 0.85 ? REDGES : land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : MERGED && inMerge(cx, cy) && Math.random() < 0.7 ? MEDGES : MERGED && inBelt(cx, cy) && Math.random() < 0.85 ? BEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);

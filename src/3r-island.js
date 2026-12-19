@@ -112,4 +112,49 @@ function buildIsland(gl0) {
     g.cyl(T.x, T.y, z, z + h * 0.3, 1.8, 5, bark);
     for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) g.cone(T.x, T.y, z + h * a, z + h * b, r * k, 7, green);
   }
+  buildRing();
+}
+// ĐƯỜNG VÀNH ĐAI (1h-island.js): one mitered strip through the main line's nodes (edge lines, centre dashes),
+// guard rails in the mountains and over the bay; the bridge gets a deck edge, pillars down into the sea; spurs
+// are straight strips running in under the road
+function buildRing() {
+  const P = RCHAIN; if (P.length < 2) return;
+  const asph = cc('asphalt'), line = cc('line'), steel = rgb01('#c9ced4'), conc = rgb01('#b8b4aa');
+  const off = [];
+  for (let i = 0; i < P.length; i++) {
+    const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy) || 1;
+    let nx = -dy / l, ny = dx / l, k = 1;
+    if (i > 0 && i < P.length - 1) { const sx = P[i + 1].x - P[i].x, sy = P[i + 1].y - P[i].y, sl = Math.hypot(sx, sy) || 1; k = 1 / Math.max(0.7, nx * -sy / sl + ny * sx / sl); }
+    off.push([nx * k, ny * k]);
+  }
+  const at = (i, w) => [P[i].x + off[i][0] * w, P[i].y + off[i][1] * w];
+  const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0); g.quad([a0[0], y, a0[1]], [b0[0], y, b0[1]], [b1[0], y, b1[1]], [a1[0], y, a1[1]], [0, 1, 0], col); };
+  const rail = (g, i, s) => {
+    const a = at(i, s * (RW + 8)), b = at(i + 1, s * (RW + 8)), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l * s, 0, dx / l * s];
+    g.quad([a[0], 3, a[1]], [b[0], 3, b[1]], [b[0], 6.5, b[1]], [a[0], 6.5, a[1]], n, steel);
+    g.quad([a[0], 6.5, a[1]], [b[0], 6.5, b[1]], [b[0], 3, b[1]], [a[0], 3, a[1]], [-n[0], 0, -n[2]], steel);
+    g.box(a[0] - 0.7, 0, a[1] - 0.7, a[0] + 0.7, 6, a[1] + 0.7, steel);
+  };
+  for (let i = 0; i + 1 < P.length; i++) {
+    const A = P[i], B = P[i + 1], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, g = chunkAt(mx, my).g, br = onRingBridge(mx, my);
+    band(g.ground, i, -RW, RW, 0.2, asph);
+    for (const s of [-1, 1]) band(g.ground, i, s * (RW - 5), s * (RW - 3), 0.24, line);
+    if (i % 2 === 0) band(g.ground, i, -1.1, 1.1, 0.24, line);
+    const steep = wildAt(mx + off[i][0] * (RW + 60), my + off[i][1] * (RW + 60)) > 25 || wildAt(mx - off[i][0] * (RW + 60), my - off[i][1] * (RW + 60)) > 25;
+    if ((br || steep) && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) rail(g.solid, i, s);
+    if (br) {   // the deck's edge and a pillar pair under every other node
+      for (const s of [-1, 1]) { const a = at(i, s * (RW + 10)), b = at(i + 1, s * (RW + 10)); g.solid.quad([a[0], -3, a[1]], [b[0], -3, b[1]], [b[0], 0.2, b[1]], [a[0], 0.2, a[1]], [off[i][0] * s, 0, off[i][1] * s], conc); }
+      band(g.solid, i, -(RW + 10), RW + 10, -3, conc);
+      if (i % 2 === 0) for (const s of [-0.6, 0.6]) { const [x, z] = at(i, s * RW); g.solid.cyl(x, z, -24, -3, 6, 8, conc); }
+    }
+  }
+  for (const e of REDGES) {
+    if (e.main) continue;
+    const A = nodes[e.a], B = nodes[e.b], Lh = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / Lh, uy = (B.y - A.y) / Lh, n = Math.ceil(Lh / 300), vx = -uy, vy = ux;
+    for (let k = 0; k < n; k++) {
+      const s = Lh * k / n, t = Lh * (k + 1) / n, ax = A.x + ux * s, ay = A.y + uy * s, bx = A.x + ux * t, by = A.y + uy * t, g = chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground;
+      g.quad([ax - vx * RW, 0.19, ay - vy * RW], [bx - vx * RW, 0.19, by - vy * RW], [bx + vx * RW, 0.19, by + vy * RW], [ax + vx * RW, 0.19, ay + vy * RW], [0, 1, 0], asph);
+      for (let d = Math.max(s, RW + 10); d + 18 <= Math.min(t, Lh - RW - 10); d += 34) { const px = A.x + ux * d, py = A.y + uy * d; g.quad([px - vx * 1.1, 0.24, py - vy * 1.1], [px + ux * 18 - vx * 1.1, 0.24, py + uy * 18 - vy * 1.1], [px + ux * 18 + vx * 1.1, 0.24, py + uy * 18 + vy * 1.1], [px + vx * 1.1, 0.24, py + vy * 1.1], [0, 1, 0], line); }
+    }
+  }
 }

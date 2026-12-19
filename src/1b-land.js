@@ -330,7 +330,7 @@ function hillsRaw(x, y) {
   // the pass: a valley through the range, closed again behind the lookout
   if (west > 0) west *= Math.max(sstep(130, 380, Math.abs(y - LY_PASS)), sstep(-6090, -6200, x));
   // and the avenue: a wide cutting through the range to its square at the rim
-  if (west > 0) west *= Math.max(sstep(150, 420, Math.abs(y - AVE_Y)), sstep(AVE_X0 - 80, AVE_X0 - 150, x));
+  if (west > 0) west *= Math.max(sstep(150, 420, Math.abs(y - AVE_Y)), ISLAND ? 0 : sstep(AVE_X0 - 80, AVE_X0 - 150, x));   // (on the island the ring road's spur carries on west)
   // the zombie nest: a bowl and the gorge leading to it, steep rock all round
   if (west > 0) west *= sstep(0, 150, nestDist(x, y));
   const m = Math.max(west, sstep(-780, -1260, y), sstep(6480, 6960, y));
