@@ -12,7 +12,7 @@ function buildNorth(gl0) {
   const N0 = NORTH, L = gl0.land, asph = cc('asphalt'), line = cc('line'), bw = RW + 10;
   // the land: one slab per landscape, a muddy shore sloping into the sea all round
   const xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const G = NB_GROUND[NB_KEYS[r][c]]; L.flat(xs[c], ys[r + 1], xs[c + 1], ys[r], 0, mat(rgb01(G[0]), G[1])); }
+  if (!ISLAND) for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const G = NB_GROUND[NB_KEYS[r][c]]; L.flat(xs[c], ys[r + 1], xs[c + 1], ys[r], 0, mat(rgb01(G[0]), G[1])); }
   const wet = mat(rgb01('#6e6450'), 5), out = 60;
   L.quad([N0.x0, 0, N0.y0], [N0.x1, 0, N0.y0], [N0.x1 + out, -9, N0.y0 - out], [N0.x0 - out, -9, N0.y0 - out], [0, 0.98, -0.15], wet);
   L.quad([N0.x0, 0, N0.y1], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y1 + out], [0, 0.98, 0.15], wet);

@@ -19,6 +19,7 @@ const ISL_RECTS = [
   { x0: LAND.x1, x1: BELT.x1, y0: NORTH.y0, y1: SOUTH.y0, r: [0, 520, 0, 0] },          // the north, the old straits, the city, the east, the belt
   { x0: SOUTH.x0, x1: BELT.x1, y0: SOUTH.y0, y1: SOUTH.y1, r: [0, 0, 520, 520] },       // the south and the belt's coast
   { x0: LAND.x0, x1: -3900, y0: 6000, y1: 10000, r: [0, 0, 1300, 900] },               // the peninsula
+  { x0: -3000, x1: BELT.x1, y0: NORTH.y0 - 1900, y1: NORTH.y0 + 200, r: [1500, 1500, 0, 0] },   // the northern range behind the north
 ];
 // the parts themselves (inside: not wild land); the flat ones pull the hills down near them
 const ISL_FLAT = [NORTH, SOUTH, { x0: BELT.x0, x1: BELT.x1, y0: BELT.y0, y1: BELT.y1 }, { x0: LAND.x1, x1: BELT.x0, y0: NORTH.y1, y1: SOUTH.y0 }];
@@ -34,7 +35,7 @@ function sdRB(x, y, R) {
 }
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 // small islands off the coast (drawn as wild land: beach, grass, trees), kept out of the bay of Hạ Long
-const ISL_ISLETS = [[-8000, -3600, 260], [-7900, 2400, 180], [-1600, -7700, 300], [4600, -7450, 220], [11900, -2600, 330], [11800, 4300, 210], [12000, 7600, 260], [5200, 11900, 240], [-7300, 9200, 200]];
+const ISL_ISLETS = [[-8000, -3600, 260], [-7900, 2400, 180], [-1600, -8900, 300], [4600, -8750, 220], [11900, -2600, 330], [11800, 4300, 210], [12000, 7600, 260], [5200, 11900, 240], [-7300, 9200, 200]];
 function islandCore(x, y) {
   let d = sdRB(x, y, ISL_RECTS[0]); for (let k = 1; k < ISL_RECTS.length; k++) d = smin(d, sdRB(x, y, ISL_RECTS[k]), 1100);
   for (const [ix, iy, r] of ISL_ISLETS) { const e = Math.hypot(x - ix, y - iy) - r * (0.8 + 0.4 * vnoise(Math.atan2(y - iy, x - ix) * 1.3 + 9, r, 75)); if (e < d) d = e; }
@@ -50,11 +51,14 @@ function coastMargin(x, y) {
 function islandD(x, y) { return islandCore(x, y) - coastMargin(x, y); }
 // the ground of the wild land: beach down into the sea, Gia Lâm's ranges carried on west of the old strait
 function islandBase(D) { return D < -110 ? 0 : D < 0 ? -6.6 * sstep(-110, 0, D) : Math.max(-24, -6.6 - D * 0.15); }
+// (west of the old strait Gia Lâm's ranges run on; elsewhere ranges of their own, highest far from the parts)
 function islandHills(x, y, D) {
-  if (x > 200 || D > -40) return 0;
+  if (D > -40) return 0;
   let dF = 1e9; for (const B of ISL_FLAT) dF = Math.min(dF, boxDist(B, x, y));
-  const k = sstep(200, -650, x) * sstep(120, 900, dF) * sstep(40, 700, -D);
-  return k > 0 ? hillsRaw(x, y) * k : 0;
+  const k = sstep(120, 900, dF) * sstep(40, 700, -D);
+  if (k <= 0) return 0;
+  const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
+  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w);
 }
 const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
 WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;

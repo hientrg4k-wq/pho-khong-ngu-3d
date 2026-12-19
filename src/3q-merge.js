@@ -7,7 +7,7 @@ function buildMerge(gl0) {
   // grass over every gap cell (not the city, the east district or the river), in tiles of at most 600
   const xs = [MG.x0, -SHORE, SPAN + SHORE, EBOUND.x0, EBOUND.x1], ys = [MG.y0, -SHORE, EBOUND.y0, MRIV.y0, MRIV.y1, EBOUND.y1, SPAN + SHORE, MG.y1].sort((a, b) => a - b);
   const T = 600;
-  for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+  if (!ISLAND) for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
     const x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     if (!inMerge(cx, cy) || inMRiver(cx, cy)) continue;
     const nx = Math.ceil((x1 - x0) / T), ny = Math.ceil((y1 - y0) / T);
@@ -56,7 +56,7 @@ function buildBelt(gl0) {
   if (!MERGED) return;
   const T = 600, asph = cc('asphalt'), line = cc('line'), wet = mat(rgb01('#b9a674'), 5), sand = mat(rgb01('#dcc792'), 5), steel = rgb01('#c9ced4');
   const ys = [BELT.y0, MG.y0, MG.y1, BELT.y1, ...BZONES.map(z => z.y1)].filter(y => y >= BELT.y0 && y <= BELT.y1).sort((a, b) => a - b);
-  for (let k = 0; k + 1 < ys.length; k++) {
+  if (!ISLAND) for (let k = 0; k + 1 < ys.length; k++) {   // (on the island the ground is one blended grid: 3r-island.js)
     const y0 = ys[k], y1 = ys[k + 1]; if (y1 - y0 < 1) continue;
     const x0 = beltX0((y0 + y1) / 2), x1 = BELT.x1, G = BZ_GROUND[bZoneAt((y0 + y1) / 2).k], col = mat(rgb01(G[0]), G[1]);
     const nx = Math.ceil((x1 - x0) / T), ny = Math.ceil((y1 - y0) / T);

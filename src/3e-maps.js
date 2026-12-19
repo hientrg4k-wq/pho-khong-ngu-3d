@@ -13,7 +13,7 @@ function paintMap(m) {
   drawSouthMap(m);
   if (MERGED) drawBeltMap(m);
   drawNorthMap(m);
-  if (MERGED) { m.fillStyle = '#4f6a37'; m.fillRect(MG.x0, MG.y0, MG.x1 - MG.x0, MG.y1 - MG.y0); m.fillStyle = '#10324a'; m.fillRect(MG.x0, MRIV.y0, MG.x1 - MG.x0, MRIV.y1 - MRIV.y0); }   // the land in the old straits (1f-merge.js)
+  if (MERGED) { if (!ISLAND) { m.fillStyle = '#4f6a37'; m.fillRect(MG.x0, MG.y0, MG.x1 - MG.x0, MG.y1 - MG.y0); } m.fillStyle = '#10324a'; m.fillRect(MG.x0, MRIV.y0, MG.x1 - MG.x0, MRIV.y1 - MRIV.y0); }   // the land in the old straits (1f-merge.js)
   m.fillStyle = '#2b303b'; m.fillRect(-SHORE, -SHORE, SPAN + 2 * SHORE, SPAN + 2 * SHORE);
   m.fillRect(EBOUND.x0, EBOUND.y0, EBOUND.x1 - EBOUND.x0, EBOUND.y1 - EBOUND.y0);
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
@@ -38,19 +38,41 @@ function drawIslandMap(m) {
   m.drawImage(islandImg(false), WG.ox - WG.s / 2, WG.oy - WG.s / 2, WG.nx * WG.s, WG.ny * WG.s);
 }
 // hills: false = the wild land, true = Gia Lâm's own hills (drawn over its plain in drawLandMap)
+// relief of the parts' own mountains for the map's shading: h = height, p = kind and place (peak 0–1 from
+// the foot to the top, mesa 2–2.5, the volcano 3)
+const REL = { h: null, p: null };
+function islRelief() {
+  if (REL.h) return;
+  REL.h = new Float32Array(WG.nx * WG.ny); REL.p = new Float32Array(WG.nx * WG.ny);
+  const stamp = (M, fn) => {
+    const i0 = Math.floor((M.x - M.r - WG.ox) / WG.s), i1 = Math.ceil((M.x + M.r - WG.ox) / WG.s), j0 = Math.floor((M.y - M.r - WG.oy) / WG.s), j1 = Math.ceil((M.y + M.r - WG.oy) / WG.s);
+    for (let j = Math.max(0, j0); j <= Math.min(WG.ny - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(WG.nx - 1, i1); i++) {
+      const t = 1 - Math.hypot(WG.ox + i * WG.s - M.x, WG.oy + j * WG.s - M.y) / M.r; if (t <= 0) continue;
+      const k = i + j * WG.nx, [h, p] = fn(t); if (h > REL.h[k]) { REL.h[k] = h; REL.p[k] = p; }
+    }
+  };
+  for (const M of PEAKS_N) stamp(M, t => [M.h * t, Math.max(0.01, t)]);
+  for (const M of MESAS) stamp(M, t => [M.h * Math.min(1, t * 4), 2 + Math.min(0.5, t * 2)]);
+  stamp(VOLCANO, t => [VOLCANO.h * t * (t > 0.8 ? 0.6 : 1), 3]);
+}
 function islandImg(hills) {
   if (!ISL_IMG[+hills]) {
+    if (!hills) { wgCols(); islRelief(); }
     const c = document.createElement('canvas'); c.width = WG.nx; c.height = WG.ny;
     const x2 = c.getContext('2d'), im = x2.createImageData(WG.nx, WG.ny), px = im.data;
     for (let j = 0; j < WG.ny; j++) for (let i = 0; i < WG.nx; i++) {
       const k = i + j * WG.nx, D = WG.d[k];
       if (D > 0 || (hills ? WG.f[k] !== 2 || WG.h[k] < 4 : WG.f[k] === 2)) continue;
       const h = WG.h[k], mm = WG.m[k], x = WG.ox + i * WG.s, y = WG.oy + j * WG.s;
+      if (!hills && WG.f[k] === 1 && !flatPart(x, y)) continue;   // the city, the east district, the river: drawn later
       let col;
-      if (!hills && mm < 4 && (D > -130 || (D > -420 && (boxDist(SOUTH, x, y) < 320 || (x > BELT.x1 - 40 && y > 8500))))) col = D > -35 ? [185, 166, 116] : [200, 178, 122];
-      else if (h < 4) col = [77, 98, 56];
+      const gc = () => { const c = wgCol(k); return [c[0] * 230, c[1] * 230, c[2] * 230]; };
+      if (!hills && WG.f[k] === 1) { col = gc(); const p = REL.p[k]; if (p) col = p > 1.5 ? (p > 2.5 ? [70, 62, 58] : mixRgb([150, 84, 50], [196, 124, 76], p - 2)) : mixRgb([128, 126, 122], [236, 240, 244], sstep(0.35, 0.6, p)); }
+      else if (!hills && mm < 4 && (D > -130 || (D > -420 && (boxDist(SOUTH, x, y) < 320 || (x > BELT.x1 - 40 && y > 8500))))) col = D > -35 ? [185, 166, 116] : [200, 178, 122];
+      else if (h < 4) col = hills ? [77, 98, 56] : gc();
       else { const t = Math.min(1, h / 650); col = h > 660 ? [228, 232, 236] : mixRgb([62, 90, 52], [128, 118, 100], t); }
-      const sh = clamp(1 + ((wgAt(i - 1, j - 1) - wgAt(i + 1, j + 1)) / 80) * 0.5, 0.55, 1.35);
+      const R = hills ? wgAt : (a, b) => wgAt(a, b) + REL.h[clamp(a, 0, WG.nx - 1) + clamp(b, 0, WG.ny - 1) * WG.nx];
+      const sh = clamp(1 + ((R(i - 1, j - 1) - R(i + 1, j + 1)) / 80) * 0.5, 0.55, 1.35);
       px[k * 4] = clamp(col[0] * sh, 0, 255); px[k * 4 + 1] = clamp(col[1] * sh, 0, 255); px[k * 4 + 2] = clamp(col[2] * sh, 0, 255);
       px[k * 4 + 3] = D > -20 ? 255 * clamp(-D / 20, 0, 1) : 255;
     }
@@ -61,17 +83,17 @@ function islandImg(hills) {
 // CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): each landscape's ground, dunes, lakes (the road is drawn with the others)
 function drawBeltMap(m) {
   let y0 = BELT.y0;
-  for (const z of BZONES) { m.fillStyle = BZ_GROUND[z.k][0]; for (const [a, b] of [[y0, Math.min(z.y1, MG.y0)], [Math.max(y0, MG.y0), Math.min(z.y1, MG.y1)], [Math.max(y0, MG.y1), z.y1]]) if (b > a) { const x0 = beltX0((a + b) / 2); m.fillRect(x0, a, BELT.x1 - x0, b - a); } y0 = z.y1; }
+  if (!ISLAND) for (const z of BZONES) { m.fillStyle = BZ_GROUND[z.k][0]; for (const [a, b] of [[y0, Math.min(z.y1, MG.y0)], [Math.max(y0, MG.y0), Math.min(z.y1, MG.y1)], [Math.max(y0, MG.y1), z.y1]]) if (b > a) { const x0 = beltX0((a + b) / 2); m.fillRect(x0, a, BELT.x1 - x0, b - a); } y0 = z.y1; }
   m.fillStyle = '#cdb075'; for (const d of BDUNES) { m.beginPath(); m.arc(d.x, d.y, d.r, 0, TAU); m.fill(); }
   m.fillStyle = '#2d6478'; for (const l of BLAKES) { m.beginPath(); m.arc(l.x, l.y, l.r, 0, TAU); m.fill(); }
 }
 // MIỀN CẢNH ĐẸP (1d-south.js): grass, beaches, the desert, the bay's islands, roads, squares and each sight's shape
 function drawSouthMap(m) {
   const S = SOUTH, bw = RW + 10;
-  m.fillStyle = '#4f6a37'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0);
+  if (!ISLAND) { m.fillStyle = '#4f6a37'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0); }
   m.fillStyle = '#c8b27a'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, SY[0] - bw - S.y0); m.fillRect(S.x0, SY[2] + bw, S.x1 - S.x0, S.y1 - SY[2] - bw);
   m.fillRect(S.x0, S.y0, SX[0] - bw - S.x0, S.y1 - S.y0); m.fillRect(SX[3] + bw, S.y0, S.x1 - SX[3] - bw, S.y1 - S.y0);
-  m.fillStyle = '#cdb075'; m.fillRect(SX[0] + bw, SY[1] + bw, SX[1] - SX[0] - 2 * bw, SY[2] - SY[1] - 2 * bw);
+  if (!ISLAND) { m.fillStyle = '#cdb075'; m.fillRect(SX[0] + bw, SY[1] + bw, SX[1] - SX[0] - 2 * bw, SY[2] - SY[1] - 2 * bw); }
   m.fillStyle = '#7d7a6c'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r, 0, TAU); m.fill(); }
   m.fillStyle = '#4d6a36'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r * 0.45, 0, TAU); m.fill(); }
   m.lineCap = 'square';
@@ -92,17 +114,17 @@ function drawSouthMap(m) {
 function drawNorthMap(m) {
   const N0 = NORTH, xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
   const COLS = { swamp: '#4a5631', bamboo: '#4b7333', canyon: '#a8643c', pine: '#3a5a30', snow: '#dfe6ee', volcano: '#2e2a28' };
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { m.fillStyle = COLS[NB_KEYS[r][c]]; m.fillRect(xs[c], ys[r + 1], xs[c + 1] - xs[c], ys[r] - ys[r + 1]); }
+  if (!ISLAND) for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { m.fillStyle = COLS[NB_KEYS[r][c]]; m.fillRect(xs[c], ys[r + 1], xs[c + 1] - xs[c], ys[r] - ys[r + 1]); }
   const disc = (x, y, r, col) => { m.fillStyle = col; m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill(); };
   for (const p of NPOOLS) disc(p.x, p.y, p.r, '#3b4e3a');
   for (const [x, y, r] of NLAKE.circ) disc(x, y, r, '#2d6478');
   disc(WATERFALL.pool.x, WATERFALL.pool.y, WATERFALL.pool.r, '#3d7f96');
   { const C = WATERFALL.cliff; m.fillStyle = '#6f6c62'; m.fillRect(C.x0, C.y0, C.x1 - C.x0, C.y1 - C.y0); m.fillStyle = '#7fb6c9'; m.fillRect(C.x0, WATERFALL.y - 36, C.x1 - C.x0 - 40, 72); }
-  for (const M of MESAS) { disc(M.x, M.y, M.r, '#8f4a2c'); disc(M.x, M.y, M.r * 0.8, '#c07a48'); }
-  for (const M of PEAKS_N) { disc(M.x, M.y, M.r, '#7d7f84'); disc(M.x, M.y, M.r * 0.55, '#f3f6f9'); }
+  if (!ISLAND) { for (const M of MESAS) { disc(M.x, M.y, M.r, '#8f4a2c'); disc(M.x, M.y, M.r * 0.8, '#c07a48'); }
+    for (const M of PEAKS_N) { disc(M.x, M.y, M.r, '#7d7f84'); disc(M.x, M.y, M.r * 0.55, '#f3f6f9'); } }
   m.fillStyle = '#2f5a32'; for (const T of PINES) if (!T.snow) m.fillRect(T.x - 8, T.y - 8, 16, 16);
   m.fillStyle = '#6f9a3a'; for (const B of BAMBOO) m.fillRect(B.x - 9, B.y - 9, 18, 18);
-  const V = VOLCANO; disc(V.x, V.y, V.r, '#3d3532'); disc(V.x, V.y, V.r * 0.6, '#2b2725'); disc(V.x, V.y, V.crater * 1.1, '#ff6a1a');
+  const V = VOLCANO; if (!ISLAND) { disc(V.x, V.y, V.r, '#3d3532'); disc(V.x, V.y, V.r * 0.6, '#2b2725'); } disc(V.x, V.y, V.crater * 1.1, '#ff6a1a');
   m.strokeStyle = '#ff6a1a'; m.lineWidth = 22; m.lineCap = 'round';
   for (const F of LAVA_FLOWS) { m.beginPath(); m.moveTo(V.x + Math.cos(F.a) * V.crater, V.y + Math.sin(F.a) * V.crater); m.lineTo(V.x + Math.cos(F.a) * (V.r + 120), V.y + Math.sin(F.a) * (V.r + 120)); m.stroke(); }
   for (const L of LAVA) disc(L.x, L.y, L.r, '#ff7a26');

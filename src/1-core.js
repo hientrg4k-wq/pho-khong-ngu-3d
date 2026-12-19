@@ -60,7 +60,7 @@ const NORTH = { x0: 200, x1: 7730, y0: -5900, y1: -1100 }, NBR = [8 * CELL, EAST
 // CUNG ĐƯỜNG XUYÊN MIỀN (1g-belt.js): a strip of land east of everything, north to south, with one winding road
 const BELT = { x0: NORTH.x1, x1: 10700, y0: NORTH.y0, y1: SOUTH.y1 };
 // the island's box (1h-island.js): the coast wanders out up to ~1200 past the parts of the map, the sea beyond
-const ISLE = { x0: LAND.x0 - 2300, y0: NORTH.y0 - 2300, x1: BELT.x1 + 2300, y1: SOUTH.y1 + 2000 };
+const ISLE = { x0: LAND.x0 - 2300, y0: NORTH.y0 - 3700, x1: BELT.x1 + 2300, y1: SOUTH.y1 + 2000 };
 // the whole playable world (mainland + city + east district + the south + the belt)
 const WORLD = ISLAND ? { x0: ISLE.x0, y0: ISLE.y0, x1: ISLE.x1, y1: ISLE.y1 } : { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
@@ -128,7 +128,7 @@ for (const r of regions) if (r.type !== 'water') { r.loop = { x0: r.in.x0 - PW, 
 
 /* ---------------- static collision grid ---------------- */
 const solids = [], circs = [];
-const SG = 220, SG0 = Math.min(WORLD.x0, WORLD.y0) - 400;
+const SG = 220, SG0 = -9000 - SG * Math.max(0, Math.ceil((-8600 - Math.min(WORLD.x0, WORLD.y0)) / SG));   // (cells kept on the same lines as before the island grew)
 const SGN = Math.ceil((Math.max(WORLD.x1, WORLD.y1) + 900 - SG0) / SG) + 1;
 const sgrid = [], cgrid = [];
 for (let k = 0; k < SGN * SGN; k++) { sgrid.push([]); cgrid.push([]); }

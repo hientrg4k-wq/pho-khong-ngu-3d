@@ -87,6 +87,17 @@ class Geo {
     else { I[k++] = i0; I[k++] = i0 + 1; I[k++] = i0 + 2; I[k++] = i0; I[k++] = i0 + 2; I[k++] = i0 + 3; }
     this.ic = k;
   }
+  // a quad with its own colour at each corner (the ground blending from one landscape into the next)
+  quadC(a, b, c, d, n, ca, cb, cc, cd) {
+    this.grow(4, 6);
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const flip = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0;
+    const i0 = this.v(a[0], a[1], a[2], n, ca); this.v(b[0], b[1], b[2], n, cb); this.v(c[0], c[1], c[2], n, cc); this.v(d[0], d[1], d[2], n, cd);
+    const I = this.I; let k = this.ic;
+    if (flip) { I[k++] = i0; I[k++] = i0 + 2; I[k++] = i0 + 1; I[k++] = i0; I[k++] = i0 + 3; I[k++] = i0 + 2; }
+    else { I[k++] = i0; I[k++] = i0 + 1; I[k++] = i0 + 2; I[k++] = i0; I[k++] = i0 + 2; I[k++] = i0 + 3; }
+    this.ic = k;
+  }
   tri(a, b, c, col, nIn) {
     this.grow(3, 3);
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
