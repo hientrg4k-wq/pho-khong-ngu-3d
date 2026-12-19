@@ -105,12 +105,17 @@ function buildIsland(gl0) {
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { cell(i + a, j + b, 1); part(i + a, j + b, 1); }
   }
   // trees: pines on the slopes (standing on the ground there), the broad trees are drawn with the others
-  const bark = rgb01('#5a4632'), green = rgb01('#2f5a32');
+  // each pine: a tapering trunk and 5 drooping tiers in mixed greens, each a little off-centre, a pale new tip
+  const bark = rgb01('#5a4632'), greens = ['#2f5a32', '#27502d', '#3a6838', '#335f2f'].map(rgb01), tip = rgb01('#4f8046');
   for (const T of ISL_TREES) {
     if (!T.pine) continue;
-    const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r, z = T.z;
-    g.cyl(T.x, T.y, z, z + h * 0.3, 1.8, 5, bark);
-    for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) g.cone(T.x, T.y, z + h * a, z + h * b, r * k, 7, green);
+    const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r, z = T.z, hs = hash3(T.x | 0, T.y | 0, 53);
+    g.cyl(T.x, T.y, z, z + h * 0.3, 2, 6, bark);
+    g.cyl(T.x, T.y, z + h * 0.3, z + h * 0.8, 1.2, 5, bark);
+    for (let k = 0; k < 5; k++) {
+      const a = (hash3(hs, k, 3) % 628) / 100, o = r * 0.06, x = T.x + Math.cos(a) * o, y = T.y + Math.sin(a) * o, f = k / 4;
+      g.cone(x, y, z + h * (0.16 + f * 0.6), z + h * (0.4 + f * 0.6), r * (1.08 - f * 0.66), 8, k === 4 ? tip : greens[(hs + k) % 4]);
+    }
   }
   buildRing();
 }
@@ -120,6 +125,7 @@ function buildIsland(gl0) {
 function buildRing() {
   const P = RCHAIN; if (P.length < 2) return;
   const asph = cc('asphalt'), line = cc('line'), steel = rgb01('#c9ced4'), conc = rgb01('#b8b4aa');
+  const bushC = ['#4d7a35', '#3d6b2f', '#5e8a3a'].map(rgb01), bloom = ['#d9578a', '#f0c23a', '#e8e4dc'].map(rgb01);
   const conc2 = rgb01('#d4d0c6'), yel = rgb01('#e2b83a'), shoulder = rgb01('#8f8a7e'), post = rgb01('#eeeae2'), refl = rgb01('#ff8a1e');
   const off = [];
   for (let i = 0; i < P.length; i++) {
@@ -161,6 +167,15 @@ function buildRing() {
     if (!br) for (const s of [-1, 1]) {
       band(g.ground, i, s * HWY, s * (HWY + 12), 0.16, shoulder);
       if (i % 3 === 1 && A.nb.length === 2) { const [x, z] = at(i, s * (HWY + 7)); g.solid.box(x - 0.7, 0, z - 0.7, x + 0.7, 6, z + 0.7, post); g.solid.box(x - 0.75, 4, z - 0.75, x + 0.75, 5.2, z + 0.75, refl); }
+    }
+    // shrubs and flowering bushes in the verge beyond the shoulder (a hash, not the world's random stream)
+    if (!br && A.nb.length === 2) for (const s of [-1, 1]) for (let q = 0; q < 2; q++) {
+      const hq = hash3(i, s + 5, 77 + q); if (hq % 5 > 2) continue;
+      const d = s * (HWY + 22 + hq % 46), t = (hq >>> 6) % 100 / 100, a = at(i, d), b = at(i + 1, d), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+      if (islandD(x, y) > -30) continue;
+      const z = landHeight(x, y), r = 7 + hq % 8, c = hq % 7 === 0 ? bloom[(hq >>> 3) % 3] : bushC[(hq >>> 4) % 3];
+      crown(g.solid, x, z + r * 0.45, y, r, 0.6, c, hq, 0);
+      if (hq % 3 === 0) crown(g.solid, x + r * 0.9, z + r * 0.3, y + r * 0.4, r * 0.7, 0.6, bushC[hq % 3], hq + 1, 0);
     }
     const steep = wildAt(mx + off[i][0] * (HWY + 60), my + off[i][1] * (HWY + 60)) > 25 || wildAt(mx - off[i][0] * (HWY + 60), my - off[i][1] * (HWY + 60)) > 25;
     if ((br || steep) && A.nb.length === 2 && B.nb.length === 2) for (const s of [-1, 1]) { rail(g.solid, i, s); if (br) barrier(g.solid, i, s); }

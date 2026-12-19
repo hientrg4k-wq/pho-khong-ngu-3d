@@ -626,6 +626,9 @@ function buildTrees() {
   for (const t of trees) {
     const ch = chunkAt(t.x, t.y), S = ch.g.solid, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
     const bark = rgb01(TREE_BARK[hs % 3]), seed = hs >>> 4;
+    // every tree its own shade (yellower or bluer green), and a lighter, sunlit cap on each leaf cluster
+    const dv = ((hs >>> 8) % 100) / 100 - 0.5, tc = c => { const k = rgb01(c); return [k[0] * (1 + dv * 0.22), k[1] * (1 + dv * 0.06), k[2] * (1 - dv * 0.2)]; };
+    const lit = c => { const k = tc(c); return [Math.min(1, k[0] * 1.2 + 0.03), Math.min(1, k[1] * 1.18 + 0.04), Math.min(1, k[2] * 1.08)]; };
     if (kind === 1) {
       // flame tree: short trunk, branches spread wide, flat crown with red flowers
       const top = h * 0.42;
@@ -633,13 +636,14 @@ function buildTrees() {
       t.blobs.forEach((b, i) => {
         const bx = t.x + b.dx * 1.6, bz = t.y + b.dy * 1.6, by = h * 0.66 + (i % 2) * 3;
         tube(S, [t.x, top - 2, t.y], [bx, by - 2, bz], 1.5, 0.7, 5, bark);
-        crown(S, bx, by, bz, b.r * 1.15, 0.46, rgb01(b.c), seed + i);
+        crown(S, bx, by, bz, b.r * 1.15, 0.46, tc(b.c), seed + i);
+        if (!LOWEND) crown(S, bx - b.r * 0.2, by + b.r * 0.36, bz + b.r * 0.15, b.r * 0.62, 0.42, lit(b.c), seed + 70 + i, 0);
         for (let k = 0; k < 2; k++) { const a = (hash3(seed, i, k) % 628) / 100; crown(S, bx + Math.cos(a) * b.r * 0.6, by + b.r * 0.32, bz + Math.sin(a) * b.r * 0.6, b.r * 0.32, 0.6, rgb01(FLOWER[(i + k) % 3]), seed + 50 + i * 3 + k, 0); }
       });
     } else if (kind === 2) {
       // tiered tree: straight trunk, three flat layers of leaves getting smaller toward the top
       loft(S, [[0, 2.6, 2.6, t.x, t.y], [1.5, 1.9, 1.9, t.x, t.y], [h * 0.86, 1.1, 1.1, t.x, t.y]], 7, bark, false, true);
-      const c = rgb01(t.blobs[0].c);
+      const c = tc(t.blobs[0].c);
       [[0.46, 1.25], [0.64, 0.95], [0.8, 0.66], [0.92, 0.38]].forEach(([fy, fr], i) => {
         const a = i * 1.3, off = t.r * 0.12;
         crown(S, t.x + Math.cos(a) * off, h * fy, t.y + Math.sin(a) * off, t.r * fr, 0.24, c, seed + i);
@@ -651,9 +655,10 @@ function buildTrees() {
       t.blobs.forEach((b, i) => {
         const bx = t.x + b.dx, bz = t.y + b.dy, by = h * 0.82 + b.r * 0.15;
         tube(S, [t.x, top - 3, t.y], [bx, by - b.r * 0.4, bz], 1.3, 0.6, 5, bark);
-        crown(S, bx, by, bz, b.r * 1.05, 0.86, rgb01(b.c), seed + i);
+        crown(S, bx, by, bz, b.r * 1.05, 0.86, tc(b.c), seed + i);
+        if (!LOWEND) crown(S, bx - b.r * 0.25, by + b.r * 0.5, bz + b.r * 0.2, b.r * 0.58, 0.7, lit(b.c), seed + 70 + i, 0);
       });
-      crown(S, t.x, h * 0.95 + t.r * 0.2, t.y, t.r * 0.55, 0.8, rgb01(t.blobs[t.blobs.length - 1].c), seed + 9);
+      crown(S, t.x, h * 0.95 + t.r * 0.2, t.y, t.r * 0.55, 0.8, lit(t.blobs[t.blobs.length - 1].c), seed + 9);
     }
     hgMark(t.x - 3, t.y - 3, t.x + 3, t.y + 3, h * 0.5);
   }
