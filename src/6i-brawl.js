@@ -76,7 +76,7 @@ function lotRoute(L, k) {
 function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
-  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0, myCalls: 0, myT: -99, united: false, waves: 0, waveT: 0, tx: undefined, ty: undefined });
+  Object.assign(BRAWL, { on: true, x: A.x, y: A.y, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, sent: { army: 0, police: 0 }, depart: null, winner: null, winT: 0, myCalls: 0, myT: -99, united: false, waves: 0, waveT: 0, armyDead: 0, armyReinf: 0, armyRT: 0, tx: undefined, ty: undefined });
   const roster = nextBrawlRoster(), N = brawlN(), lots = brawlLots(roster);
   BRAWL.roster = roster;
   roster.forEach((def, k) => {
@@ -173,28 +173,56 @@ function depotSpots(kind, n) {
   for (const p of lane) { if (out.length >= n) break; if (!solidAt(p.x, p.y) && !circAt(p.x, p.y, 14) && !anyVehicleNear(p.x, p.y, 30)) out.push(p); }
   return out;
 }
+// one army truck or patrol car of the convoy. p: its spot at home (null: hop = it comes on the dirt
+// road out of sight, a patrol car nearby or a reinforcement truck); k: its turn to leave home
+function troopCar(kind, p, k, hop) {
+  const D = DEPOTS[kind], H = D.H, army = kind === 'army';
+  if (!p) p = { x: H.gx, y: H.y1 - 70 };
+  const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+  // everyone to the fourth corner (ARENA.troopLot), in by the south gate along the edge lane
+  const r = troopRoute(BRAWL.convoy.length);
+  v.ai = { kind: 'goto', T: r.T, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }, ...r.via],
+    waitT: k * 1.4 + (army ? 0.6 : 0), aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
+  v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 8 : 10) : 4; v.army = army; v.callT = 0; v.from = D.name;
+  if (hop) {
+    if (!arenaHop(v, ARENA.troopLot.gate)) { const i = vehicles.indexOf(v); if (i >= 0) removeVehicle(i); return null; }
+    v.hopped = true; v.ai.via = r.via; v.ai.waitT = k * 0.8; v.from = army ? 'Quân đội tiếp viện' : 'Xe tuần tra gần đó';
+  }
+  BRAWL.convoy.push(v);
+  return v;
+}
+// (người dùng yêu cầu: đại chiến nhiều cảnh sát hơn) patrol cars per call: the ones from the
+// headquarters yard, and more patrols from around town that come straight in by the dirt road
+const BRAWL_POLICE_PATROL = () => (LOWEND ? 1 : 3);
 function callTroops(again) {
   if (!BRAWL.on || (BRAWL.called && !again)) return false;
   BRAWL.called = true; BRAWL.waves = (BRAWL.waves || 0) + 1;
   const n = LOWEND ? 2 : 3;
   BRAWL.depart = { t: G.t };
-  for (const kind of ['army', 'police']) {
-    const D = DEPOTS[kind], H = D.H, army = kind === 'army';
-    depotSpots(kind, n).forEach((p, k) => {
-      const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
-      // everyone to the fourth corner (ARENA.troopLot), in by the south gate along the edge lane
-      const r = troopRoute(BRAWL.convoy.length);
-      v.ai = { kind: 'goto', T: r.T, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }, ...r.via],
-        waitT: k * 1.4 + (army ? 0.6 : 0), aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
-      v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 8 : 10) : 4; v.army = army; v.callT = 0; v.from = D.name;
-      BRAWL.convoy.push(v);
-    });
-  }
+  for (const kind of ['army', 'police']) depotSpots(kind, n).forEach((p, k) => troopCar(kind, p, k));
+  for (let k = 0; k < BRAWL_POLICE_PATROL(); k++) troopCar('police', null, k, true);
   if (again) { bigMsg('TĂNG VIỆN DẸP LOẠN', 'Đợt ' + BRAWL.waves + ': thêm xe quân đội và công an đang tới · còn ' + brawlLeft() + ' tên', 'good', 3); }
   else { bigMsg('HUY ĐỘNG LỰC LƯỢNG', 'Xe xuất phát từ Trụ sở Công an và Căn cứ Quân đội, vào góc Đông Nam của bãi · xem bản đồ (M)', 'good', 3.6); toast('Đoàn xe đã rời trụ sở, theo dõi trên bản đồ', 3.5); }
   sfxWanted();
   updateBrawlLabel();
   return true;
+}
+// (người dùng yêu cầu: bộ đội có tiếp viện) like the gangs' vans: every ARMY_REINF_STEP soldiers
+// down, more trucks of soldiers come in by the dirt road (out of sight), up to ARMY_REINF_MAX times
+const ARMY_REINF_MAX = 4;
+const armyReinfStep = () => (LOWEND ? 4 : 6);
+const armyReinfCars = () => (LOWEND ? 1 : 2);
+function brawlArmyReinf(dt) {
+  if (!BRAWL.called || !BRAWL.united) return;
+  for (const s of soldiers) if (s.riot && s.state === 'down' && !s.bDown) { s.bDown = true; BRAWL.armyDead = (BRAWL.armyDead || 0) + 1; }
+  BRAWL.armyRT = (BRAWL.armyRT || 0) + dt;
+  const sent = BRAWL.armyReinf || 0, owed = Math.floor((BRAWL.armyDead || 0) / armyReinfStep());
+  if (sent >= ARMY_REINF_MAX || owed <= sent || BRAWL.armyRT < 12 || brawlLeft() === 0) return;
+  BRAWL.armyRT = 0; BRAWL.armyReinf = sent + 1;
+  let n = 0; for (let k = 0; k < armyReinfCars(); k++) if (troopCar('army', null, k, true)) n++;
+  if (!n) return;
+  bigMsg('QUÂN ĐỘI TIẾP VIỆN', n + ' xe lính đang tới bãi (đợt ' + BRAWL.armyReinf + '/' + ARMY_REINF_MAX + ') · còn ' + brawlLeft() + ' tên', 'good', 2.8);
+  sfxWanted();
 }
 // the way in for the army and the police: the south gate, then east along the edge lane to the
 // fourth corner, each vehicle its own spot (they are big)
@@ -648,6 +676,7 @@ function brawlUpdate(dt) {
   } else BRAWL.winT = 0;
   brawlCarsUpdate(dt);
   brawlTroopWaves(dt);
+  brawlArmyReinf(dt);
   bkBrawlTick(dt);
   for (const v of BRAWL.convoy) {
     if (v.troop > 0) {

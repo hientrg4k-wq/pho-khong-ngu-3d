@@ -116,7 +116,7 @@ const { openGame, checker } = require('./lib');
     const keyK = new KeyboardEvent('keydown', { key: 'k' }); window.dispatchEvent(keyK);
     res.convoy = { called: BRAWL.called, n: BRAWL.convoy.length, army: BRAWL.convoy.filter(v => v.army).length, moving: 0 };
     const start = BRAWL.convoy.map(v => ({ x: v.x, y: v.y }));
-    res.depots = { police: BRAWL.convoy.filter(v => !v.army).every(v => inPHQ(v.x, v.y)), army: BRAWL.convoy.filter(v => v.army).every(v => inBase(v.x, v.y)), mapMark: !!BRAWL.depart };
+    res.depots = { police: BRAWL.convoy.filter(v => !v.army && !v.hopped).every(v => inPHQ(v.x, v.y)), patrols: BRAWL.convoy.filter(v => !v.army && v.hopped).length, policeCars: BRAWL.convoy.filter(v => !v.army).length, army: BRAWL.convoy.filter(v => v.army).every(v => inBase(v.x, v.y)), mapMark: !!BRAWL.depart };
     let t = 0; res.riotFight = false;
     while (BRAWL.convoy.some(v => v.troop > 0) && t < 60 * 120) { step(30); t += 30; if (soldiers.some(s => s.riot && s.state === 'fight') || raiders.some(s => s.riot && s.state === 'fight')) res.riotFight = true; }
     res.convoy.moved = BRAWL.convoy.filter((v, i) => dist(v.x, v.y, start[i].x, start[i].y) > 150).length;
@@ -135,6 +135,16 @@ const { openGame, checker } = require('./lib');
       res.unite.obj = brawlObjective()[0];
       // the troops follow them wherever they run (no leash back to the yard)
       res.unite.chase = brawlTroops().filter(s => dist(s.x, s.y, BRAWL.x, BRAWL.y) > 350).length; res.unite.troops = brawlTroops().length;
+      // soldiers fall: the army sends reinforcement trucks (in by the dirt road, out of sight)
+      {
+        const ar0 = BRAWL.armyReinf || 0, cv0 = BRAWL.convoy.length, sa0 = BRAWL.sent.army;
+        const ss = soldiers.filter(s => s.riot && s.state !== 'down').slice(0, armyReinfStep()); for (const s of ss) hurtAlly(s, 99999, 1, 0);
+        BRAWL.armyRT = 20; step(30);
+        const nv = BRAWL.convoy.slice(cv0);
+        res.armyR = { killed: ss.length, sent: (BRAWL.armyReinf || 0) - ar0, cars: nv.filter(v => v.army && v.hopped).length, full: nv.every(v => v.troop >= 8), unseen: nv.every(v => !inView(v.x, v.y, 30)) };
+        let t2 = 0; while (nv.some(v => v.troop > 0) && t2 < 60 * 90) { step(30); t2 += 30; }
+        res.armyR.landed = BRAWL.sent.army - sa0; res.armyR.secs = Math.round(t2 / 60);
+      }
       // the troops all down: another convoy is sent
       const w0 = BRAWL.waves;
       for (const s of brawlTroops()) hurtAlly(s, 99999, 1, 0);
@@ -168,6 +178,8 @@ const { openGame, checker } = require('./lib');
   c.check('xe công an ra từ Trụ sở Công an, xe quân đội từ căn cứ', r.depots.police && r.depots.army && r.depots.mapMark, r.depots);
   c.check('xe chạy tới và thả lính, công an xuống', r.convoy.moved >= 3 && r.troops.soldiers >= 8 && r.troops.police >= 3, r.troops);
   c.check('lính và công an đánh băng đảng', r.riotFight);
+  c.check('đại chiến nhiều công an hơn: 6 xe (3 từ trụ sở + 3 xe tuần tra gần đó), trên 20 công an', r.depots.policeCars >= 6 && r.depots.patrols >= 3 && r.troops.police >= 20, { d: r.depots, t: r.troops });
+  c.check('bộ đội có tiếp viện: lính gục thì thêm xe lính tới từ ngoài tầm nhìn và xuống bãi', r.armyR.sent === 1 && r.armyR.cars >= 2 && r.armyR.full && r.armyR.unseen && r.armyR.landed >= 16, r.armyR);
   c.check('băng mất 8 người thì gọi tiếp viện: 16 người trong 1 xe van 16 chỗ màu áo băng, tới từ ngoài tầm nhìn', r.reinf.waves === 1 && r.reinf.added >= 16 && r.reinf.cars === 1 && r.reinf.vans && r.reinf.inCars && r.reinf.hp, r.reinf);
   c.check('xe tiếp viện chạy tới bãi và thả người xuống', r.reinf.out >= 10 && r.reinf.inArena >= 8, r.reinf);
   c.check('tối đa 3 đợt tiếp viện mỗi băng', r.reinf.max === 3, r.reinf.max);
