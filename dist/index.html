@@ -24827,12 +24827,10 @@ function loop(now) {
   if (!(rdt > 0)) rdt = 0.016; rdt = Math.min(rdt, 0.1);
   if (running) {
     frozenFrames = 0;
-    update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() : 1), rdt);
-    updateCamera(rdt);
+    try { update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() : 1), rdt); updateCamera(rdt); } catch (e) { frameErr(e, 'update'); }
   } else frozenFrames++;
-  if (frozenFrames < 3) { render(); if (G.state !== 'title' && P.active) drawMini(); }
-  hudUpdate(rdt);
-  audioUpdate();
+  if (frozenFrames < 3 && !GPU_LOST.on) { try { render(); if (G.state !== 'title' && P.active) drawMini(); } catch (e) { frameErr(e, 'render'); } }
+  try { hudUpdate(rdt); audioUpdate(); } catch (e) { frameErr(e, 'hud'); }
   if (running) {
     perfAcc += rdt; perfN++;
     FPSM.acc += rdt; FPSM.n++;
@@ -24848,8 +24846,45 @@ function loop(now) {
     }
   }
 }
+// (người dùng báo: chơi trên laptop thì game bị đứng màn hình) a fault inside one frame no longer
+// stops every frame after it: it is reported (the first ones in the console, ERRS for the info
+// screen) and the game goes on. A laptop card that runs out of memory loses the WebGL context: the
+// game is saved where the player stands, the graphics go one level down, the page reloads and
+// the game carries on from there by itself (pkn-resume).
+const ERRS = { n: 0, last: '', t: -99 };
+function frameErr(e, where) {
+  ERRS.n++; ERRS.last = where + ': ' + ((e && e.message) || e);
+  if (ERRS.n <= 3) console.error('[pkn] ' + ERRS.last + '\n' + String((e && e.stack) || '').split('\n').slice(1, 4).join('\n'));
+  const now = performance.now() / 1000;
+  if (now - ERRS.t > 12) { ERRS.t = now; try { toast('Có lỗi nhỏ, game vẫn chạy tiếp', 2); } catch (e2) { /* the HUD itself */ } }
+}
+const GPU_LOST = { on: false };
+function gpuLost(ev) {
+  if (ev && ev.preventDefault) ev.preventDefault();
+  if (GPU_LOST.on) return; GPU_LOST.on = true;
+  try {
+    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); localStorage.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
+    localStorage.setItem('pkn-gfx', GFX.level === 'high' ? 'mid' : 'low');
+  } catch (e) { /* storage unavailable */ }
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.88);color:#fff;font:600 17px system-ui,sans-serif;text-align:center;padding:24px';
+  d.textContent = 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
+  document.body.appendChild(d);
+  setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, 1500);
+}
+cv.addEventListener('webglcontextlost', gpuLost, false);
+cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } catch (e) { /* ignore */ } }, false);
+// after a reload for a lost card: back into the game where the player stood (two minutes at most)
+function resumeData(data) {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem('pkn-resume') || 'null'); localStorage.removeItem('pkn-resume'); } catch (e) { r = null; }
+  if (!r || !(Date.now() - r.t < 120000) || (data && data.inGame) || !loadSave()) return data;
+  GPU_LOST.resumed = true;
+  return Object.assign({}, data, { inGame: true, px: r.px, py: r.py });
+}
 function boot(data) {
   if (booted) return; booted = true;
+  data = resumeData(data);
   resize(); buildMap(); fillKeys();
   if (!initRenderer()) { $('nogl').hidden = false; $('title').hidden = true; return; }
   const s = loadSave();
@@ -24866,6 +24901,7 @@ function boot(data) {
   if (data && data.inGame) {
     startGame(false);
     if (typeof data.px === 'number' && typeof data.py === 'number' && !solidAt(data.px, data.py)) { P.x = data.px; P.y = data.py; cam.x = P.x; cam.y = P.y; }
+    if (GPU_LOST.resumed) toast('Game đã tự tải lại, đồ họa hạ xuống mức ' + gfx().name, 4);
   }
 }
 try {

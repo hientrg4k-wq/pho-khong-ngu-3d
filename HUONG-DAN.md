@@ -614,6 +614,8 @@ Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **
   - Kiểm tra trong menu **ESC**: dòng "Card đồ họa đang dùng" phải ghi **NVIDIA**.
   - Đặt màn hình ở tần số quét cao nhất trong **Settings → Display → Advanced display**.
 
+- **Game không bị đứng hình nữa**: nếu một khung hình gặp lỗi, game vẫn chạy tiếp (hiện chữ "Có lỗi nhỏ, game vẫn chạy tiếp"). Nếu card đồ họa của laptop bị quá tải, game tự lưu, tự tải lại trang với đồ họa nhẹ hơn một mức và đưa anh về đúng chỗ đang đứng. Laptop yếu thì nên chọn **ĐỒ HỌA: THẤP** trong menu tạm dừng.
+
 ## Hiệu ứng và âm thanh
 
 - Bắn trúng người thì có giọt máu và vệt máu trên đất (mờ dần sau khoảng 40 giây). Vụ nổ để lại vết cháy xém.
