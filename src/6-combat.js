@@ -578,7 +578,7 @@ function spawnOfficer(v) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = v.d.W / 2 + 10;
   let x = v.x + sa * side, y = v.y - ca * side;
   if (solidAt(x, y)) { x = v.x - sa * side; y = v.y + ca * side; }
-  cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false } });
+  cops.push({ x, y, a: v.a, vx: 0, vy: 0, hp: 70, state: 'run', fireCD: rr(0.5, 1.1), phase: 0, downT: 0, los: false, losT: 0, car: v, path: null, pathT: 0, pi: 0, direct: true, look: copLook() });
 }
 // someone with a weapon goes down: it falls where they fell, to pick up by walking over it (the user
 // asked), sometimes with a box of rounds or a first-aid kit; the oldest drops go when there are many

@@ -53,7 +53,7 @@ const GANG_SAY = {
 Object.assign(SAY, GANG_SAY);
 
 function gangLook(def) { return { shirt: def.shirt, pants: def.pants, skin: pick(SKINS), hair: pick(HAIRS), hat: false }; }
-function copLook() { return { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false }; }
+function copLook() { return sfDress({ shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false }, true); }   // 3l-body.js: Sketchfab body in uniform
 const gangAlive = list => list.filter(e => e.state !== 'down' && !e.gone);
 
 // the gang whose turf a point is in (its HQ), or null
@@ -82,7 +82,7 @@ function spawnCrew(x, y, def, n) {
   for (let k = 0; k < n; k++) {
     const a = k / n * TAU, s = gangSpot(x + Math.cos(a) * 14, y + Math.sin(a) * 14, 0, 12, false) || { x, y };
     const hp = def.hp || 90;
-    const e = makeAlly('gang', s.x, s.y, def.look ? def.look() : gangLook(def), { hp, max: hp, inf: true, spd: (def.spd || 120) * rr(0.95, 1.05), state: 'hang', crew, a: a + Math.PI, slot: k, yields: Math.random() < (def.yieldK || 0.4) });
+    const e = makeAlly('gang', s.x, s.y, sfDress(def.look ? def.look() : gangLook(def)), { hp, max: hp, inf: true, spd: (def.spd || 120) * rr(0.95, 1.05), state: 'hang', crew, a: a + Math.PI, slot: k, yields: Math.random() < (def.yieldK || 0.4) });
     allyGive(e, pick(def.weap || ['pistol', 'pistol', 'smg', 'shotgun', 'machete']));
     crew.members.push(e); gangers.push(e);
   }

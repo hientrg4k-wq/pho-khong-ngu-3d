@@ -1236,7 +1236,7 @@ function drvLook(v) {
   if (v._dl) return v._dl;
   const h = k => hash3(v.id, k, 77), gp = v.gangPatrol !== undefined && v.gangPatrol !== null ? GANG_DEFS[v.gangPatrol] : null;
   const skin = SKINS[h(1) % SKINS.length], hair = HAIRS[h(2) % HAIRS.length];
-  return (v._dl = v.type === 'police' ? { shirt: '#24406e', pants: '#1a2236', skin, hair: '#111' } : gp ? { shirt: gp.shirt, pants: gp.pants, skin, hair } : v.troop || v.army ? VAN_DRV : { shirt: SHIRTS[h(3) % SHIRTS.length], pants: PANTS[h(4) % PANTS.length], skin, hair });
+  return (v._dl = v.type === 'police' ? copLook() : gp ? { shirt: gp.shirt, pants: gp.pants, skin, hair } : v.troop || v.army ? VAN_DRV : { shirt: SHIRTS[h(3) % SHIRTS.length], pants: PANTS[h(4) % PANTS.length], skin, hair });
 }
 const SOLDIER_SEAT = ['#4b5a32', '#56653a', '#4f5d35'].map((c, k) => ({ shirt: c, pants: '#3a4428', skin: ['#d9a77f', '#c68e62', '#e2b48c'][k], hair: '#111' }));
 function drawVanRiders3(v, lift, roll) {

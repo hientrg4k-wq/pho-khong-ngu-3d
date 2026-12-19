@@ -1168,7 +1168,7 @@ function ejectDriver(v, panic) {
   const p = spawnPedFree(x, y);
   if (v.type === 'moto') p.look.hat = false;
   p.state = 'run'; p.runT = rr(3, 5); p.fx = v.x; p.fy = v.y; p.panicT = 6;
-  if (v.role === 'police') p.look = { shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false };
+  if (v.role === 'police') p.look = copLook();
   v.driver = null; v.ai = null; v.throttle = 0; v.siren = false;
   if (v.role === 'traffic' || v.role === 'police') v.role = 'loose';
   return p;

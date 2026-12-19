@@ -39,11 +39,11 @@ const { openGame, checker } = require('./lib');
     res.chase = { minD: Math.round(minD), ran, said: said > 0, units: CSGT.n };
     // a pulled-over bike: stopped, hands up, out of the pack, gone later
     // a pack bike slowed down at a junction with a CSGT bike right behind it: pulled over
-    if (!CSGT.held.length) {
-      if (!CSGT.units.includes(u) || !BIKERS.packs.includes(p)) { p = null; for (let k = 0; k < 20 && !p; k++) p = spawnPack(P.x, P.y, 300, 900, true); if (p) { p.harassCD = 9999; for (let k = 0; k < 10 && !p.csgt; k++) csgtSpawn(p); } }
+    for (let tr = 0; tr < 4 && !CSGT.held.length; tr++) {
+      if (tr > 0 || !CSGT.units.includes(u) || !BIKERS.packs.includes(p)) { p = null; for (let k = 0; k < 20 && !p; k++) p = spawnPack(P.x, P.y, 300, 900, true); if (p) { p.harassCD = 9999; for (let k = 0; k < 10 && !p.csgt; k++) csgtSpawn(p); } }
       const uu = p && p.csgt, b = p && p.bikes[p.bikes.length - 1], v = uu && uu.bikes[0];
       if (b && v) for (let i = 0; i < 180 && !CSGT.held.length; i++) {
-        if (i === 0) { v.x = b.x - Math.cos(b.a) * 30; v.y = b.y - Math.sin(b.a) * 30; v.a = b.a; v.vx = b.vx; v.vy = b.vy; }
+        if (i % 40 === 0) { v.x = b.x - Math.cos(b.a) * 30; v.y = b.y - Math.sin(b.a) * 30; v.a = b.a; v.vx = b.vx; v.vy = b.vy; }
         b.vx *= 0.9; b.vy *= 0.9; b.vf *= 0.9; cam.x = b.x; cam.y = b.y; P.x = b.x + 60; P.y = b.y; step(1);
       }
     }

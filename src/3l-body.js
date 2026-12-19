@@ -186,24 +186,61 @@ function locoList(s, idle, idleT, crouch) {
 /* ---------- people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton ---------- */
 var SFM = [], SFZ = [], SF_ON = true;          // SFM[m][bone] = instanced piece; var: read by sfPick before this file runs
 const SF_PED = 0.75;                 // share of passers-by drawn with a Sketchfab model
+// clothes that can be dyed: the commonest colour on the chest (shirt) and on the thighs (trousers);
+// those triangles go to their own white meshes, tinted per person (gang colours, police uniform)
+const SF_SHIRT = ['spine.001', 'spine.002', 'spine.003', 'shoulder.L', 'shoulder.R', 'upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hips'];
+const SF_PANTS = ['hips', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R'];
+function sfDominant(D, bones) {
+  const bins = new Map();
+  for (const b of bones) { const d = D[RB[b]]; if (!d) continue;
+    for (let t = 0; t < d.I.length; t += 3) { const c = d.tc(t), key = (c[0] * 15 | 0) * 256 + (c[1] * 15 | 0) * 16 + (c[2] * 15 | 0), w = d.ta(t), e = bins.get(key) || [0, 0, 0, 0]; e[0] += w; e[1] += c[0] * w; e[2] += c[1] * w; e[3] += c[2] * w; bins.set(key, e); } }
+  let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e;
+  return best && best[0] > 0 ? [best[1] / best[0], best[2] / best[0], best[3] / best[0]] : null;
+}
+const sfNear = (a, b, r) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < r;
 function sfModels() {
   PM.sf = {}; SFM = []; SFZ = [];
   if (typeof SFP === 'undefined') return;
   SFP.forEach((md, m) => {
-    const segs = {};
+    const D = {};
     for (const k in md.seg) {
-      const q = md.seg[k], V = b64Arr(q.v, Int16Array), C = b64Arr(q.c, Uint8Array), I = b64Arr(q.i, Uint16Array), g = new Geo();
-      g.grow(I.length, I.length);
+      const q = md.seg[k], V = b64Arr(q.v, Int16Array), C = b64Arr(q.c, Uint8Array), I = b64Arr(q.i, Uint16Array);
+      D[k] = { V, C, I,
+        tc: t => { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; return [(C[a] + C[b] + C[c]) / 765, (C[a + 1] + C[b + 1] + C[c + 1]) / 765, (C[a + 2] + C[b + 2] + C[c + 2]) / 765]; },
+        ta: t => { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2]; return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); } };
+    }
+    const skin = sfDominant(D, ['neck']);
+    let sc = md.cat === 'zom' ? null : sfDominant(D, ['spine.002', 'spine.003']), pc = md.cat === 'zom' ? null : sfDominant(D, ['thigh.L', 'thigh.R']);
+    if (sfNear(sc, skin, 0.12)) sc = null;   // bare chest: nothing to dye
+    if (sfNear(pc, skin, 0.12)) pc = null;   // bare legs
+    if (sfNear(sc, pc, 0.08)) pc = null;     // a dress: one colour
+    md.sc = sc; md.pc = pc;
+    const segs = {};
+    for (const k in D) {
+      const { V, C, I, tc } = D[k], bn = RIG.bones[k], gs = [new Geo(), new Geo(), new Geo()];
+      for (const g of gs) g.grow(I.length, I.length);
       for (let t = 0; t < I.length; t += 3) {   // flat facets: each triangle its own corners and normal
         const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
         let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, N = [nx / l, ny / l, nz / l];
-        for (const j of [a, b, c]) { g.I[g.ic++] = g.vc; g.v(V[j] / 1000, V[j + 1] / 1000, V[j + 2] / 1000, N, [C[j] / 255, C[j + 1] / 255, C[j + 2] / 255]); }
+        const col = tc(t), w = sc && SF_SHIRT.includes(bn) && sfNear(col, sc, 0.1) ? 1 : pc && SF_PANTS.includes(bn) && sfNear(col, pc, 0.1) ? 2 : 0, g = gs[w];
+        for (const j of [a, b, c]) { g.I[g.ic++] = g.vc; g.v(V[j] / 1000, V[j + 1] / 1000, V[j + 2] / 1000, N, w ? [1, 1, 1] : [C[j] / 255, C[j + 1] / 255, C[j + 2] / 255]); }
       }
-      segs[k] = PM.sf[m + '_' + k] = glInst(g, LOWEND ? 40 : 90);
+      const n = LOWEND ? 40 : 90, inst = (g, tag) => g.ic ? (PM.sf[m + '_' + k + tag] = glInst(g, n)) : null;
+      segs[k] = { b: inst(gs[0], ''), s: inst(gs[1], 's'), p: inst(gs[2], 'p') };
     }
     SFM.push(segs);
     if (md.cat === 'zom') SFZ.push(m);
   });
+}
+// a uniform on a Sketchfab body: gang colours or police; cop: now and then the policewoman model as she is
+const SF_NODRESS = ['ba_cu', 'bac_si'];   // the old lady and the doctor do not join gangs or the police
+function sfDress(look, cop) {
+  if (!SF_ON || !SFM.length) return look;
+  const cops = SFP.map((md, m) => md.cat === 'cop' ? m : -1).filter(m => m >= 0);
+  if (cop && cops.length && Math.random() < 0.35) { look.sf = pick(cops); return look; }
+  const L = SFP.map((md, m) => md.cat === 'civ' && md.sc && md.pc && !SF_NODRESS.includes(md.name) ? m : -1).filter(m => m >= 0);
+  if (L.length) { look.sf = pick(L); look.sfRe = true; }
+  return look;
 }
 // give a passer-by's look a Sketchfab model (civ, now and then a kid)
 function sfPick(look) {
@@ -254,7 +291,15 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   rigSolve();
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 - RG[RB.hips][7] * RIG.scale : 0;
-  if (sm) { for (const k in sm) { rigOut(_BM, k, yo); m34mul(_O, _B, _BM); instPushM(sm[k], _O, 1, 1, 1, 0); } }
+  if (sm) {
+    const md = SFP[sfi], shC = look.sfRe ? shirt : md.sc, paC = look.sfRe ? pants : md.pc;
+    for (const k in sm) {
+      const q = sm[k]; rigOut(_BM, k, yo); m34mul(_O, _B, _BM);
+      if (q.b) instPushM(q.b, _O, 1, 1, 1, 0);
+      if (q.s) instPushM(q.s, _O, shC[0], shC[1], shC[2], 0);
+      if (q.p) instPushM(q.p, _O, paC[0], paC[1], paC[2], 0);
+    }
+  }
   else {
   // colours of the pieces (the outfit)
   const lg = F && F.legs, top = F && F.top, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', bareArm = top === 'tank' || top === 'crop' || top === 'dress';
