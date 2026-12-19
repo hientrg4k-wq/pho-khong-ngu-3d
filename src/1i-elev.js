@@ -195,8 +195,9 @@ function filletPath(cp, r, step) {
 }
 if (ISLAND && RPTS.length) {
   // the foot: the ring road's point nearest above the range's middle
-  let S = RPTS[0], sd = 1e9;
-  for (const p of RPTS) { const d = Math.abs(p[0] - 3450) + (p[1] < -7000 || p[1] > -6000 ? 1e6 : 0); if (d < sd) { sd = d; S = p; } }
+  let foot = RCHAIN[0], sd = 1e9;
+  for (const n of RCHAIN) { const d = Math.abs(n.x - 3450) + (n.y < -7000 || n.y > -6000 ? 1e6 : 0); if (d < sd) { sd = d; foot = n; } }
+  const S = [foot.x, foot.y];
   const X0 = 2300, X1 = 3500, cp = [[S[0], S[1]], [S[0], -6700], [X0, -6700], [X0, -6900], [X1, -6900], [X1, -7100], [X0, -7100], [X0, -7300], [X1, -7300], [X1, -7470]];
   const P2 = filletPath(cp, DEO.r, 20);
   // height: the climb eases in at the foot and out at the top (the grade integrated along the road)
@@ -244,4 +245,45 @@ if (ISLAND && RPTS.length) {
   }
   for (let a = 0.6; a < TAU - 0.5; a += TAU / 5) lamps.push({ x: Z.x + Math.sin(a) * (Z.r + 6), y: Z.y - Math.cos(a) * (Z.r + 6), z: h, a: Math.atan2(Math.cos(a), -Math.sin(a)) });
   ELEV_SURF = true;
+  // the hill walls along the road go (cars, people and the drivers' feelers would meet them up on the road);
+  // the rows of wall are cut where they cross the road's strip
+  const cut = (x, y) => near(x, y) < W + 70 || Math.hypot(x - Z.x, y - Z.y) < Z.r + 70;
+  const hit = new Set();
+  for (const o of solids) if (o.sight && !o.ob && o.y1 - o.y0 === WG.s && o.x1 > bx0 - M && o.x0 < bx1 + M && o.y1 > by0 - M && o.y0 < by1 + M && !inContent((o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2)) {
+    for (let x = o.x0; x < o.x1; x += WG.s) if (cut(x + WG.s / 2, o.y0 + WG.s / 2)) { hit.add(o); break; }
+  }
+  for (const o of hit) {
+    solids.splice(solids.indexOf(o), 1);
+    for (let gy = gIdx(o.y0); gy <= gIdx(o.y1); gy++) for (let gx = gIdx(o.x0); gx <= gIdx(o.x1); gx++) { const c = sgrid[gx + gy * SGN], q = c.indexOf(o); if (q >= 0) c.splice(q, 1); }
+    let run = null;
+    for (let x = o.x0; x <= o.x1; x += WG.s) {
+      const keep = x < o.x1 && !cut(x + WG.s / 2, o.y0 + WG.s / 2);
+      if (keep && run === null) run = x; else if (!keep && run !== null) { addSolid(run, o.y0, x, o.y1); run = null; }
+    }
+  }
+  DEO.cut = hit.size;
+  // the road graph: a node at the foot (the ring road's), one every few points on the bends and every ~180 on
+  // the straights, the last at the middle of the lookout. Its nodes are "town" nodes: narrow lanes (tw), slow
+  // and braking for each bend (2-game.js); dead end at the top, so the cars turn round on the lookout
+  const Q = DEO.pts, turnAt = i => { if (i < 1 || i > Q.length - 2) return 0; const ax = Q[i][0] - Q[i - 1][0], ay = Q[i][1] - Q[i - 1][1], bx = Q[i + 1][0] - Q[i][0], by = Q[i + 1][1] - Q[i][1]; return Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)); };
+  const add = (x, y, box) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true, xg: true, town: true, tw: 30, box, deo: true }; nodes.push(n); return n; };
+  const link = (A, B) => {
+    A.nb.push(B.id); B.nb.push(A.id);
+    const e = { a: A.id, b: B.id, h: Math.abs(A.y - B.y) < 1, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false, land: true, ring: true, town: true, w: 30, deo: true };
+    edges.push(e); REDGES.push(e);
+  };
+  DEO.nodes = [foot]; let last = 0;
+  for (let i = 3; i < Q.length - 1; i++) {
+    const bend = turnAt(i) > 0.05 || turnAt(i + 2) > 0.05 || turnAt(i - 2) > 0.05;
+    if (i - last >= (bend ? 3 : 9) && Q.length - 1 - i >= 3) { const n = add(Q[i][0], Q[i][1], 0); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); last = i; }
+  }
+  { const n = add(Q[Q.length - 1][0], Q[Q.length - 1][1], 0); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); }
+  { const n = add(Z.x, Z.y, 60); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); DEO.topNode = n; }
+  foot.box = undefined;
+  // NPC cars come up here too: the road counts in the ring road's distance (spawnTraffic draws from REDGES near it)
+  for (let i = 0; i + 1 < Q.length; i += 4) {
+    const b = Q[Math.min(Q.length - 1, i + 4)], sg = [Q[i][0], Q[i][1], b[0], b[1]]; RSEG.push(sg);
+    for (let gi = Math.floor((Math.min(sg[0], sg[2]) - 400) / RSG_S); gi <= Math.floor((Math.max(sg[0], sg[2]) + 400) / RSG_S); gi++)
+      for (let gj = Math.floor((Math.min(sg[1], sg[3]) - 400) / RSG_S); gj <= Math.floor((Math.max(sg[1], sg[3]) + 400) / RSG_S); gj++) { const k = gi * 100003 + gj; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(sg); }
+  }
 }

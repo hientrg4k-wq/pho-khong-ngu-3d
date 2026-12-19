@@ -87,6 +87,29 @@ const { openGame, checker } = require('./lib');
       d.x = L[0]; d.y = L[1]; d.ez = L[2]; d._ef = ELEV_F; d._ex = d.x; d._ey = d.y; d.vx = nx * 700; d.vy = ny * 700; d.a = Math.atan2(ny, nx);
       step(60); out.deoRail = Math.round(Math.abs((d.x - L[0]) * nx + (d.y - L[1]) * ny)); out.deoRailZ = Math.round(d.ez - L[2]);
     }
+    // NPC cars on the mountain road: the graph reaches the lookout, a traffic car goes up and back down, a
+    // gang driver heading for the lookout gets there, cars appear on it when the camera is up there
+    {
+      const Ns = DEO.nodes, top = DEO.topNode;
+      const path = astar(nearestNodeClear(Ns[0].x, Ns[0].y + 60), top.id); out.dgN = Ns.length; out.dgPath = !!path && path[path.length - 1] === top.id;
+      for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
+      let hard = 0; const keep = onVehicleImpact; onVehicleImpact = (A, i, x, y, B) => { if (A.deoT && i > 150) hard++; return keep(A, i, x, y, B); };
+      const A = Ns[1], B = Ns[2]; unitDir(A, B, _ud);
+      const v = makeVehicle('sedan', A.x - _ud.y * 18, A.y + _ud.x * 18, Math.atan2(_ud.y, _ud.x), { driver: 'ai', role: 'traffic' }); aiInitRoute(v, A.id, B.id, 'traffic'); v.keep = true; v.deoT = 1;
+      const m = makeVehicle('sport', Ns[0].x + 40, Ns[0].y + 30, -1.57, { driver: 'ai', role: 'traffic' }); m.mateCar = true; m.keep = true; m.deoT = 1;
+      m.ai = { kind: 'goto', T: { x: top.x, y: top.y, near: 60 }, waitT: 0, los: false, losT: 0, pathT: 0, cpts: null, aggr: 0.9, k: 0, revT: 0, stuckT: 0 };
+      let vz = 0, mArr = -1;
+      for (let t = 0; t < 60 * 150 && !(vz > 600 && mArr >= 0 && (v.ez || 0) < 100); t++) {
+        step(1); P.x = v.x; P.y = v.y + 300; vz = Math.max(vz, v.ez || 0);
+        if (mArr < 0 && dist(m.x, m.y, top.x, top.y) < 120) mArr = Math.round(t / 60);
+      }
+      onVehicleImpact = keep;
+      out.dgV = Math.round(vz); out.dgBack = Math.round(v.ez || 0); out.dgM = mArr; out.dgHard = hard;
+      for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
+      const mid = Ns[Math.floor(Ns.length / 2)]; P.x = mid.x; P.y = mid.y;
+      for (let i = 0; i < 40; i++) spawnTraffic(mid.x, mid.y, 0, 1200, true);
+      step(60); out.dgSpawn = vehicles.filter(o => (o.ez || 0) > 50).length;
+    }
     out.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
     return out;
   });
@@ -107,6 +130,9 @@ const { openGame, checker } = require('./lib');
   c.check('đường đèo là mặt đường nhựa', r.deoSurf === 'road');
   c.check('xe chạy hết đường đèo lên đỉnh, không rơi', r.deoK >= r.deoN - 4 && r.deoZ > 500 && r.deoDrop < 15 && r.deoOff < 40, { k: r.deoK, n: r.deoN, z: r.deoZ, drop: r.deoDrop, t: r.deoT, off: r.deoOff });
   c.check('lan can đường đèo giữ xe', r.deoRail < 40 && Math.abs(r.deoRailZ) < 4, { y: r.deoRail, z: r.deoRailZ });
+  c.check('đường đèo có trong mạng đường, GPS dẫn tới đài ngắm cảnh', r.dgN > 20 && r.dgPath, { n: r.dgN });
+  c.check('xe NPC lên tới đỉnh đèo rồi quay xuống, đàn em lái tới đài ngắm cảnh, không đâm mạnh', r.dgV > 600 && r.dgBack < 100 && r.dgM >= 0 && r.dgHard <= 2, { up: r.dgV, back: r.dgBack, mate: r.dgM, hard: r.dgHard });
+  c.check('camera trên đèo: xe NPC xuất hiện trên đường đèo', r.dgSpawn > 3, r.dgSpawn);
   c.check('vẽ được', r.draw === 'ok');
   c.done(errors);
   await browser.close();

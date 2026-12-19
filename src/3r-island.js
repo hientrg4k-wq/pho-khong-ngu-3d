@@ -159,7 +159,7 @@ function buildRing() {
   }
   bayTowers(steel, conc);
   for (const e of REDGES) {
-    if (e.main) continue;
+    if (e.main || e.deo) continue;
     const A = nodes[e.a], B = nodes[e.b], Lh = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / Lh, uy = (B.y - A.y) / Lh, n = Math.ceil(Lh / 300), vx = -uy, vy = ux;
     for (let k = 0; k < n; k++) {
       const s = Lh * k / n, t = Lh * (k + 1) / n, ax = A.x + ux * s, ay = A.y + uy * s, bx = A.x + ux * t, by = A.y + uy * t, g = chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground;
