@@ -139,7 +139,7 @@ function fpCamera(dt) {
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (P.crouch ? 13.2 : 17.7) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }
   const pitch = CAM.pitch, cp = Math.cos(pitch);
@@ -416,7 +416,7 @@ function render() {
   drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
-  for (const k in PM) { if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
+  for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); }

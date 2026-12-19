@@ -61,7 +61,7 @@ async function monkey(page, seconds, opts) {
     const g = await openGame();
     const r = await g.page.evaluate(() => {
       const out = { n: FIT_KEYS.length, drawn: 0, peds: 0 };
-      const segT = () => PM.seg ? PM.seg[RB['spine.002']].count : PM.torso.count + PM.torsoF.count;
+      const segT = () => PM.bk ? PM.bk.torso.count : PM.seg ? PM.seg[RB['spine.002']].count : PM.torso.count + PM.torsoF.count;
       for (const k of FIT_KEYS) { const before = segT(); person(fitLook(k), P.x, P.y, 0, 'walk', 0.3, true, {}); if (segT() > before) out.drawn++; }
       let fit = 0; for (let i = 0; i < 400; i++) if (makeLook().fit) fit++; out.share = fit / 400;
       document.getElementById('pFit').click(); out.player = P.look.fit; out.label = document.getElementById('pFit').textContent;
@@ -72,13 +72,13 @@ async function monkey(page, seconds, opts) {
       // by, not all the same height, zombies with their own face (no bright eyes)
       const look = makeLook(), spy = [], real = instPushM;
       instPushM = (m, M, r, g2, b, e) => { spy.push([m, Array.from(M)]); real(m, M, r, g2, b, e); };
-      const lids = (pose, o) => { let n = 0; const t0 = G.t; for (let i = 0; i < 500; i++) { G.t = t0 + i * 0.02; spy.length = 0; person(look, P.x + 40, P.y, 0, pose, 0, false, o || {}); if (spy.some(q => q[0] === PM.lid)) n++; } G.t = t0; return n; };
+      const lids = (pose, o) => { let n = 0; const t0 = G.t; for (let i = 0; i < 500; i++) { G.t = t0 + i * 0.02; spy.length = 0; person(look, P.x + 40, P.y, 0, pose, 0, false, o || {}); if (spy.some(q => q[0] === PM.lid || (PM.bk && q[0] === PM.bk.lid))) n++; } G.t = t0; return n; };
       out.blink = lids('walk'); out.downLids = lids('down', { fall: 1 });
       const P0 = { x: P.x, y: P.y };
-      const headM = o => { spy.length = 0; person(look, P0.x + 40, P0.y, 0, 'walk', 0, false, o); const h = spy.find(q => q[0] === PM.head); return h ? h[1] : null; }; P.x = P0.x + 40; P.y = P0.y - 60;       // the player off to one side of the person
+      const headM = o => { spy.length = 0; person(look, P0.x + 40, P0.y, 0, 'walk', 0, false, o); const h = spy.find(q => q[0] === PM.head || (PM.bk && q[0] === PM.bk.head)); return h ? h[1] : null; }; P.x = P0.x + 40; P.y = P0.y - 60;       // the player off to one side of the person
       const act0 = P.active; P.active = true; const hA = headM({}), hB = headM({ see: true }); P.x = P0.x; P.y = P0.y; P.active = act0;
       out.turns = !!hA && !!hB && Math.abs(hA[0] - hB[0]) + Math.abs(hA[2] - hB[2]) > 0.1;
-      spy.length = 0; person(look, P.x + 40, P.y, 0, 'zombie', 0, true, { zk: 'walker' }); out.zface = SFZ.length ? spy.some(q => SFZ.some(m => Object.values(SFM[m]).some(g => g === q[0] || (g && (g.b === q[0] || g.s === q[0] || g.p === q[0]))))) && !spy.some(q => q[0] === PM.lid || q[0] === PM.face.angry) : spy.some(q => q[0] === PM.face.zombie) && !spy.some(q => q[0] === PM.lid || q[0] === PM.face.angry);   // Sketchfab zombies: their own model and face
+      spy.length = 0; person(look, P.x + 40, P.y, 0, 'zombie', 0, true, { zk: 'walker' }); out.zface = PM.bk ? spy.some(q => q[0] === PM.bk.face.zombie) && !spy.some(q => q[0] === PM.bk.lid || q[0] === PM.bk.face.angry) : SFZ.length ? spy.some(q => SFZ.some(m => Object.values(SFM[m]).some(g => g === q[0] || (g && (g.b === q[0] || g.s === q[0] || g.p === q[0]))))) && !spy.some(q => q[0] === PM.lid || q[0] === PM.face.angry) : spy.some(q => q[0] === PM.face.zombie) && !spy.some(q => q[0] === PM.lid || q[0] === PM.face.angry);   // Sketchfab zombies: their own model and face
       instPushM = real;
       const hs = new Set(); for (let i = 0; i < 60; i++) hs.add(lookExtra(makeLook()).tall); out.heights = hs.size; out.hRange = Math.min(...hs) >= 0.95 && Math.max(...hs) <= 1.05;
       update(1 / 60, 1 / 60); render();

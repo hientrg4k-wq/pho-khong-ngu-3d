@@ -9258,6 +9258,7 @@ function fallOf(e, down) {
 function person(look, x, z, a, pose, phase, moving, o) {
   o = o || {};
   if (RIG_ON && PM.seg && pose !== 'zombie' && pose !== 'zdead') return personRig(look, x, z, a, pose, phase, moving, o);   // 3l-body.js
+  if (RIG_ON && PM.seg && CHIBI.on) { o.zb = true; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // box zombies
   if (RIG_ON && PM.seg && SF_ON && SFZ.length) { o.sfz = SFZ[((o.zv || 0) + hashStr(look.shirt || '')) % SFZ.length]; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // Sketchfab zombies
   const lie = pose === 'down' || pose === 'zdead';
   const F = look.fit ? FITS[look.fit] : null;
@@ -9609,6 +9610,7 @@ function drawWorldDynamic() {
   for (const k in PM.face) PM.face[k].count = 0;
   for (const k in PM.seg) PM.seg[k].count = 0;
   for (const k in PM.sf) PM.sf[k].count = 0;
+  for (const k in PM.bk) { if (k === 'face') { for (const f in PM.bk.face) PM.bk.face[f].count = 0; } else PM.bk[k].count = 0; }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
   STARS.length = 0;
   drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
@@ -9919,7 +9921,7 @@ function rigSolve() {
     _L[4] = 2 * (x * y + z * w); _L[5] = 1 - 2 * (x * x + z * z); _L[6] = 2 * (y * z - x * w);
     _L[8] = 2 * (x * z - y * w); _L[9] = 2 * (y * z + x * w); _L[10] = 1 - 2 * (x * x + y * y);
     const mi = k === RP.mv[0] ? 0 : k === RP.mv[1] ? 1 : -1;
-    if (mi >= 0) { _L[3] = RP.t[mi * 3]; _L[7] = RP.t[mi * 3 + 1]; _L[11] = RP.t[mi * 3 + 2]; }
+    if (mi >= 0) { _L[3] = RP.t[mi * 3]; _L[7] = RP.t[mi * 3 + 1]; _L[11] = RP.t[mi * 3 + 2] * (mi ? CHIBI_HK : 1); }
     else { const T = RIG.restT[k]; _L[3] = T[0]; _L[7] = T[1]; _L[11] = T[2]; }
     if (p < 0) RG[k].set(_L); else m34mul(RG[k], RG[p], _L);
     if (TWN[k]) {
@@ -9964,9 +9966,20 @@ const RIG_SLIM0 = [1, 1, 1], RIG_SLIM = {
   shoulder: [0.74, 0.9, 0.74], upper_arm: [0.7, 1, 0.7], forearm: [0.74, 1, 0.74], hand: [0.82, 0.88, 0.82],
   'spine.002': [0.9, 1, 0.88], 'spine.003': [0.86, 1, 0.84], 'spine.001': [0.92, 1, 0.9], hips: [0.94, 1, 0.92],
   thigh: [0.88, 1, 0.88], shin: [0.86, 1, 0.86], foot: [0.9, 1, 0.92], toe: [0.9, 1, 0.92],
-}, RIG_HEAD = 1.08;
+}, RIG_HEAD0 = 1.08;
+// khối vuông (người dùng yêu cầu: dáng chibi liền một khối, tay chân mỗi cái 1 khối, kiểu khối vuông): legs shortened on the
+// skeleton (CHIBI.leg: shin and foot offsets), the body drawn as boxes in personBlocky (end of file); off = the models above
+const CHIBI = { on: true, leg: 0.6 };
+const RIG_HEAD = RIG_HEAD0;
+let CHIBI_HK = 1;   // the hips lowered so the shorter legs still reach the ground
+function chibiRig() {
+  if (!CHIBI.on || RIG._chibi) return; RIG._chibi = true;
+  const T = RIG.restT, h0 = T[RB.hips][2], legs = T[RB['shin.L']][1] + T[RB['foot.L']][1];
+  for (const b of ['shin.L', 'shin.R', 'foot.L', 'foot.R']) T[RB[b]][1] *= CHIBI.leg;
+  CHIBI_HK = (h0 - legs * (1 - CHIBI.leg)) / h0;
+}
 function rigModels() {
-  RQ = b64Arr(RIG.q, Int16Array); RTR = b64Arr(RIG.t, Int16Array);
+  RQ = b64Arr(RIG.q, Int16Array); RTR = b64Arr(RIG.t, Int16Array); chibiRig();
   PM.seg = {}; const palm = {};
   RIG.mesh.forEach((m, k) => {
     if (!m) return;
@@ -10004,6 +10017,7 @@ function rigModels() {
   for (let i = 0; i < D.n; i++) { rigPose('Death01', i / RIG.fps); if (RG[kHips][7] < 0.3) { RIGC.fallT = i / RIG.fps; break; } }
   RIGC.u0 = {};
   for (const c of ['Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Crouch_Fwd_Loop']) { const C = RIG.clips[c]; RIGC.u0[c] = peak(c, t => { rigPose(c, t); return RG[RB['foot.L']][11] - RG[RB['foot.R']][11]; }) / C.dur; }
+  if (CHIBI.on) blockyModels();
 }
 
 /* ---------- a person ---------- */
@@ -10053,7 +10067,7 @@ function sfDominant(D, bones) {
 const sfNear = (a, b, r) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < r;
 function sfModels() {
   PM.sf = {}; SFM = []; SFZ = [];
-  if (typeof SFP === 'undefined') return;
+  if (typeof SFP === 'undefined' || CHIBI.on) return;   // the box people need no Sketchfab meshes
   SFP.forEach((md, m) => {
     const D = {};
     for (const k in md.seg) {
@@ -10139,12 +10153,13 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (act === 'text') { X('upper_arm.L', -0.3); X('upper_arm.R', -0.3); X('forearm.L', -1.3); X('forearm.R', -1.3); nod = 0.4; }
   else if (act === 'talk') nod = Math.sin(tm * 1.7) * 0.08;
   else if (!lie && !sit) { if (emo === 'sad') nod = 0.3; else if (emo === 'happy') nod = -0.08; }
-  if (o.sfz !== undefined && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
+  if ((o.sfz !== undefined || o.zb) && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
   if ((o.wave || act === 'wave') && !o.gun) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
   rigSolve();
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 - RG[RB.hips][7] * RIG.scale : 0;
-  if (sm) {
+  if (CHIBI.on) personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a);
+  else if (sm) {
     const md = SFP[sfi], shC = look.sfRe ? shirt : md.sc, paC = look.sfRe ? pants : md.pc;
     for (const k in sm) {
       const q = sm[k]; rigOut(_BM, k, yo); m34mul(_O, _B, _BM);
@@ -10205,6 +10220,109 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
     }
   }
   if (lie) STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
+}
+
+/* ---------- box people (khối vuông) ---------- */
+// every piece is one box, built in the game frame at the first frame of Idle_Loop and hung on one bone
+// (BK[name] = {m: instanced mesh, k: bone, A: attach}), so a whole arm or leg turns at the shoulder or hip
+const BK = {}, BKH = 5.2;   // BKH: the head cube
+const BK_FACE = ['calm', 'happy', 'sad', 'angry', 'scared', 'surprised', 'zombie'];
+function blockyModels() {
+  PM.bk = {};
+  const n = LOWEND ? 120 : 320, inst = (g, k) => glInst(g, k || n);
+  rigPose('Idle_Loop', 0);
+  const P3 = b => { const o = rigOut(new Float32Array(12), RB[b]); return [o[3], o[7], o[11]]; };
+  const hipJ = P3('thigh.L'), neck = P3('neck'), side = Math.sign(hipJ[2]) || -1;
+  const TW = 2.3, TD = 1.3, AH = 1.1, LH = 1.15, yH = hipJ[1], yT = neck[1], cx = (P3('hips')[0] + neck[0]) / 2, legX = hipJ[0];
+  const W = [1, 1, 1], piece = (name, k, build) => {
+    const g = new Geo(); build(g); g.ic && (PM.bk[name] = inst(g));
+    const B = rigOut(new Float32Array(12), RB[k]); BK[name] = { m: PM.bk[name], k: RB[k], A: m34inv(new Float32Array(12), B) };
+  };
+  // the body: shirt from just above the hips to the neck, a pants band over the hips, skirts on the hips
+  piece('torso', 'spine.002', g => g.box(cx - TD, yH + 0.4, -TW, cx + TD, yT, TW, W, W, true));
+  piece('hip', 'hips', g => g.box(cx - TD - 0.04, yH - 0.7, -TW - 0.04, cx + TD + 0.04, yH + 0.8, TW + 0.04, W, W, true));
+  piece('skirt', 'hips', g => g.box(cx - TD - 0.35, yH - 2.6, -TW - 0.35, cx + TD + 0.35, yH + 0.8, TW + 0.35, W, W, true));
+  piece('dress', 'hips', g => g.box(cx - TD - 0.55, yH - 3.4, -TW - 0.55, cx + TD + 0.55, yH + 0.8, TW + 0.55, W, W, true));
+  // arms and legs: one box each, split into coloured bands (sleeve / skin, trousers / shin / shoe)
+  const armL = yT - yH + 0.3, yMid = yH * 0.5, slv = yT - armL * 0.42;
+  for (const sd of ['L', 'R']) {
+    const zs = sd === 'L' ? side : -side, Z = (a, b) => [Math.min(a * zs, b * zs), Math.max(a * zs, b * zs)];
+    const [az0, az1] = Z(TW, TW + 2 * AH), [lz0, lz1] = Z(0.02, 2 * LH);
+    piece('sleeve' + sd, 'upper_arm.' + sd, g => g.box(cx - AH, slv, az0, cx + AH, yT, az1, W, W));
+    piece('sleeveS' + sd, 'upper_arm.' + sd, g => g.box(cx - AH, yT - armL * 0.14, az0, cx + AH, yT, az1, W, W));   // bare arms: only the shoulder
+    piece('arm' + sd, 'upper_arm.' + sd, g => g.box(cx - AH + 0.02, yT - armL, az0 + 0.02, cx + AH - 0.02, yT - 0.05, az1 - 0.02, W, W, true));
+    piece('legT' + sd, 'thigh.' + sd, g => g.box(legX - LH, yMid, lz0, legX + LH, yH + 0.5, lz1, W, W));
+    piece('legB' + sd, 'thigh.' + sd, g => g.box(legX - LH, 1.1, lz0, legX + LH, yMid, lz1, W, W));
+    piece('shoe' + sd, 'thigh.' + sd, g => g.box(legX - LH - 0.05, 0, lz0 - 0.05, legX + LH + 0.5, 1.1, lz1 + 0.05, W, W, true));
+  }
+  // the head: a cube from the base of the neck, its face, hair and hats (head frame: y up from the neck, +x forward)
+  RIGC.bhead = rigAttach(RB.head, [neck[0], neck[1], 0]);
+  const H = BKH, h = H / 2, u = H / 8, F0 = h + 0.03, hd = (name, build, max) => { const g = new Geo(); build(g); PM.bk[name] = inst(g, max); };
+  const fbox = (g, y0, y1, z0, z1, col, d) => g.box(F0, y0, z0, F0 + (d || 0.06), y1, z1, col, col);   // a flat piece on the face
+  hd('head', g => g.box(-h, 0, -h, h, H, h, W, W, true));
+  const WH = [0.96, 0.96, 0.96], PU = [0.1, 0.08, 0.08], BR = [0.22, 0.15, 0.1], MO = [0.5, 0.16, 0.16], DK = [0.05, 0.04, 0.04];
+  const eyes = (g, big) => { for (const zs of [-1, 1]) { const zi = zs * 0.9 * u, zo = zs * (big ? 3.1 : 2.8) * u; fbox(g, 3.1 * u, (big ? 4.6 : 4.2) * u, Math.min(zi, zo), Math.max(zi, zo), WH); const pc = zs * 1.9 * u, pw = big ? 0.45 * u : 0.55 * u; fbox(g, 3.2 * u, (big ? 4.1 : 4.0) * u, pc - pw, pc + pw, PU, 0.1); } };
+  const brows = (g, y, tilt) => { for (const zs of [-1, 1]) for (let i = 0; i < 2; i++) { const z0 = zs * (1 + i) * u, z1 = zs * (2 + i) * u, yy = y + (i ? -tilt : tilt) * u * 0.5; fbox(g, yy, yy + 0.4 * u, Math.min(z0, z1), Math.max(z0, z1), BR); } };
+  const FACE = {
+    calm: g => { eyes(g); brows(g, 4.8 * u, 0); fbox(g, 1.5 * u, 2 * u, -1.2 * u, 1.2 * u, MO); },
+    happy: g => { eyes(g); brows(g, 5 * u, 0); fbox(g, 1.3 * u, 1.8 * u, -1.4 * u, 1.4 * u, MO); fbox(g, 1.8 * u, 2.4 * u, -2 * u, -1.4 * u, MO); fbox(g, 1.8 * u, 2.4 * u, 1.4 * u, 2 * u, MO); },
+    sad: g => { eyes(g); brows(g, 4.9 * u, -0.6); fbox(g, 1.8 * u, 2.3 * u, -1.4 * u, 1.4 * u, MO); fbox(g, 1.2 * u, 1.8 * u, -2 * u, -1.4 * u, MO); fbox(g, 1.2 * u, 1.8 * u, 1.4 * u, 2 * u, MO); },
+    angry: g => { eyes(g); brows(g, 4.6 * u, 0.8); fbox(g, 1.5 * u, 2 * u, -1.8 * u, 1.8 * u, MO); },
+    scared: g => { eyes(g, true); brows(g, 5.2 * u, -0.5); fbox(g, 1.1 * u, 2.2 * u, -0.9 * u, 0.9 * u, DK); },
+    surprised: g => { eyes(g, true); brows(g, 5.3 * u, 0); fbox(g, 1 * u, 2.2 * u, -0.6 * u, 0.6 * u, DK); },
+    zombie: g => { for (const zs of [-1, 1]) fbox(g, 3 * u, 4.3 * u, Math.min(zs * u, zs * 2.9 * u), Math.max(zs * u, zs * 2.9 * u), DK); fbox(g, 1 * u, 1.6 * u, -2 * u, 2 * u, DK); fbox(g, 1.6 * u, 2.1 * u, -1.4 * u, -0.6 * u, DK); fbox(g, 1.6 * u, 2.1 * u, 0.4 * u, 1.2 * u, DK); },
+  };
+  PM.bk.face = {}; for (const k of BK_FACE) { const g = new Geo(); FACE[k](g); PM.bk.face[k] = inst(g, k === 'calm' ? n + 80 : n); }
+  hd('lid', g => { for (const zs of [-1, 1]) fbox(g, 3 * u, 4.7 * u, Math.min(zs * 0.8 * u, zs * 3.2 * u), Math.max(zs * 0.8 * u, zs * 3.2 * u), W, 0.14); }, 160);
+  hd('eyes', g => { for (const zs of [-1, 1]) fbox(g, 3.2 * u, 4 * u, Math.min(zs * 1.3 * u, zs * 2.5 * u), Math.max(zs * 1.3 * u, zs * 2.5 * u), W, 0.16); }, 160);
+  hd('shades', g => { fbox(g, 2.9 * u, 4.4 * u, -3.3 * u, 3.3 * u, [0.05, 0.05, 0.07], 0.18); }, 120);
+  const t = 0.42, hair = (g, back) => {
+    g.box(-h - t, H, -h - t, h + t, H + t, h + t, W, W);                 // top
+    g.box(-h - t, back, -h - t, -h, H, h + t, W, W);                     // back
+    for (const zs of [-1, 1]) g.box(-h, H * 0.55, Math.min(zs * h, zs * (h + t)), h * 0.45, H, Math.max(zs * h, zs * (h + t)), W, W);   // sides
+    g.box(h, H * 0.8, -h - t, h + t, H, h + t, W, W);                    // fringe
+  };
+  hd('hair', g => hair(g, H * 0.35)); hd('hairL', g => hair(g, -1.6)); hd('hairXL', g => hair(g, -4.2));
+  hd('cap', g => { g.box(-h - 0.3, H - 0.4, -h - 0.3, h + 0.3, H + 0.6, h + 0.3, W, W); g.box(h, H - 0.3, -h + 0.4, h + 2, H - 0.05, h - 0.4, W, W, true); }, 80);
+  hd('helm', g => { const q = 0.45; g.box(-h - q, H, -h - q, h + q, H + 0.8, h + q, W, W); g.box(-h - q, H * 0.2, -h - q, -h, H, h + q, W, W);
+    for (const zs of [-1, 1]) g.box(-h, H * 0.25, Math.min(zs * h, zs * (h + q)), h + q, H, Math.max(zs * h, zs * (h + q)), W, W);
+    g.box(h, H * 0.82, -h, h + q, H, h, W, W); }, 120);
+  hd('hat', g => { const r = H * 0.95, y0 = H * 0.82, top = [0, H + 2.6, 0], N = 8;   // a conical hat, eight sides
+    for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, p0 = [Math.cos(a0) * r, y0, Math.sin(a0) * r], p1 = [Math.cos(a1) * r, y0, Math.sin(a1) * r];
+      g.tri(p0, top, p1, W, [Math.cos(a0) + Math.cos(a1), 1, Math.sin(a0) + Math.sin(a1)]); g.tri(p0, p1, [0, y0, 0], W, [0, -1, 0]); } }, 60);
+}
+// one person as boxes (called from personRig once the bones are in place)
+function personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a) {
+  const skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), zom = !!o.zb;
+  const lg = F && F.legs, top = F && F.top, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', bareArm = zom ? ((o.zv || 0) & 2) : top === 'tank' || top === 'crop' || top === 'dress';
+  const jk = F && F.jacket ? rgb01(F.jacket) : null, body = jk || shirt, longS = jk || top === 'hoodie';
+  const shoe = F && (F.heels || F.boots || F.shoe) ? rgb01(F.heels || F.boots || F.shoe) : ex.shoe;
+  const shin = F && F.boots ? rgb01(F.boots) : bareLeg ? (F.sock ? rgb01(F.sock) : skin) : pants;
+  const put = (name, c, e) => { const P = BK[name]; if (!P || !P.m) return; rigOut(_BM, P.k, yo); m34mul(_Bt, _BM, P.A); m34mul(_O, _B, _Bt); instPushM(P.m, _O, c[0], c[1], c[2], e || 0); };
+  put('torso', top === 'crop' ? skin : body);
+  if (lg === 'dress') put('dress', shirt); else if (lg === 'skirt') put('skirt', pants); else put('hip', pants);
+  for (const sd of ['L', 'R']) {
+    put('arm' + sd, longS ? body : skin); put((bareArm ? 'sleeveS' : 'sleeve') + sd, body);
+    put('legT' + sd, lg === 'shorts' ? pants : bareLeg ? skin : pants); put('legB' + sd, shin); put('shoe' + sd, shoe);
+  }
+  if (o.fp) return;
+  // the head turns toward the player close by
+  let hyaw = 0;
+  if (o.see && !lie && P.active) {
+    const d = Math.hypot(P.x - x, P.y - z);
+    if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(P.y - z, P.x - x) - a); if (Math.abs(rel) < 2.0) hyaw = clamp(rel, -1.0, 1.0) * clamp((130 - d) / 40, 0, 1); }
+  }
+  rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.bhead); m34mul(_HB, _B, _Bt);
+  const K = PM.bk, hp = (mesh, pt, col, e) => { if (!mesh) return; m34(_Lc, 0, 0, 0, hyaw, pt, 0, 1); m34mul(_O, _HB, _Lc); instPushM(mesh, _O, col[0], col[1], col[2], e || 0); };
+  hp(K.head, -nod, skin, o.headE);
+  hp(K.face[zom ? 'zombie' : K.face[emo] ? emo : 'calm'], -nod, WHITE3);
+  if (!zom && (lie || tb % ex.blink < 0.12)) hp(K.lid, -nod, skin);
+  if (o.helmet) hp(K.helm, -nod, rgb01(o.helmet));
+  else if (o.cap) { hp(K.cap, -nod, rgb01(o.capCol || '#1b2742')); hp(K.hair, -nod, rgb01(look.hair)); }
+  else if (look.hat) hp(K.hat, -nod, rgb01('#dcc68f'));
+  else hp(F ? (F.hair === 'xl' ? K.hairXL : K.hair) : ex.long ? K.hairL : K.hair, -nod, rgb01(look.hair));
+  if (F && F.shades && !o.helmet) hp(K.shades, -nod, WHITE3);
+  if (o.eyes) hp(K.eyes, -nod, [1, 0.12, 0.1], 2.2);
 }
 /* =========================================================
    Vehicles from the user's reference pictures (bo_asset_game): four cars and four bikes,
@@ -10968,7 +11086,7 @@ function fpCamera(dt) {
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (P.crouch ? 13.2 : 17.7) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }
   const pitch = CAM.pitch, cp = Math.cos(pitch);
@@ -11245,7 +11363,7 @@ function render() {
   drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
-  for (const k in PM) { if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
+  for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); }

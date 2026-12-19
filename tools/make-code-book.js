@@ -223,6 +223,7 @@ const SEC_VN = [
   ['6zb-csgt.js', 'drawing: flashing lights, what they shout', 'Vẽ đèn nháy đỏ/xanh của xe CSGT và câu hô "Dừng xe!" trên đầu xe.'],
   ['6zc-regjobs.js', 'landmarks spread over the map', 'Cảnh đẹp mới rải khắp bản đồ: tháp chuông 7 tầng, đình làng có cây đa ở Gia Lâm, vòng quay ở khu đông; tìm chỗ trống bên đường, đặt vật cản, dựng mesh.'],
   ['3l-body.js', 'people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton', 'Dựng mảnh thân của từng mẫu Sketchfab (màu sẵn trong mẫu), chọn mẫu cho người đi đường (sfPick).'],
+  ['3l-body.js', 'box people (khối vuông)', 'Người dáng khối vuông (người dùng yêu cầu): đầu khối lập phương có mặt, tóc, mũ; thân 1 hộp; mỗi tay, mỗi chân 1 hộp gắn vào vai/hông nên vẫn đi, chạy, ngồi, ngắm, ngã theo khung xương.'],
   ['3l-body.js', 'models and calibration', 'Dựng mảnh thân cho từng xương và đo sẵn chỗ gắn đầu, súng, đao, váy; tìm lúc chém, lúc đấm, lúc ngã chạm đất trong động tác.'],
   ['3l-body.js', 'a person', 'Vẽ một người: chọn và trộn động tác theo dáng (đi, chạy, đứng, ngồi xe, ngã, cầm súng/đao), tô màu theo bộ đồ, gắn đầu, tóc, mũ, vũ khí.'],
   ['1-core.js', 'world layout', 'Bố cục thế giới: kích thước ô phố, đường, vỉa hè, ranh giới thành phố, đất liền, eo nước và cầu.'],
