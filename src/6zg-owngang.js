@@ -83,7 +83,7 @@ function ownDisband() {
   for (let k = mates.length - 1; k >= 0; k--) if (mates[k].gang === 'own') mates.splice(k, 1);
   mates.forEach((m, i) => { m.slot = i; });
   for (const c of GANG.crews) if (c.def === OWN.def) for (const e of c.members) e.gone = true;
-  G.own = null; OWN.def = null; if (OWN.hq) OWN.hq.def = null;
+  ownRaidEnd(); G.own = null; OWN.def = null; if (OWN.hq) OWN.hq.def = null;
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
 }
 function ownRestore(o, look) {
@@ -96,3 +96,95 @@ function ownRestore(o, look) {
 // the HQs on the maps and in 3D: the four gangs', and the player's own once there is one
 const hqList = () => G.own && OWN.hq && OWN.def ? GANG_HQ.concat([OWN.hq]) : GANG_HQ;
 document.getElementById('hqFound').addEventListener('click', ownAsk);
+
+/* ---------- "Băng của anh": zones, men, money a day (pause menu, and the HQ screen) ---------- */
+function ownStats() {
+  const zones = ZONES.filter(z => z.own === SIDE_ME), caps = CAP.pts.filter(p => p.own === 'own'), k = rankZoneK();
+  const zPay = zones.length * ZONE_PAY * k, cPay = Math.round(caps.length * CAP_PAY * k * ZONE_DAY / CAP_DAY);
+  const bPay = Math.round(bizMine().reduce((n, B) => n + (B.shutT ? 0 : B.K.pay * B.lv * ZONE_DAY / BIZ_TICK), 0));
+  return { zones, caps, men: mates.filter(m => m.gang === 'own').length, zPay, cPay, bPay, day: zPay + cPay + bPay };
+}
+function ownBoard() {
+  if (!G.own || !OWN.def) return '';
+  const S = ownStats(), b = s => '<b>' + s + '</b>';
+  return '<b style="color:' + OWN.def.tag + '">BĂNG ' + OWN.def.name.toUpperCase() + '</b> · đại ca: anh · uy tín ' + (G.rep || 0)
+    + '<br>Khu đang giữ: ' + b(S.zones.length) + (S.zones.length ? ' (' + S.zones.map(z => z.name).join(', ') + ')' : '') + ' · đã chiếm tổng ' + (G.ownZones || 0)
+    + '<br>Bãi giữ xe: ' + b(S.caps.length) + ' · cơ sở làm ăn: ' + b(bizMine().length) + ' · đàn em đi theo: ' + b(S.men) + '/' + MATE_MAX
+    + '<br>Tiền mỗi ngày: ' + b(fmtMoney(S.day)) + ' (bảo kê khu ' + fmtMoney(S.zPay) + ' · bãi ' + fmtMoney(S.cPay) + ' · cơ sở ' + fmtMoney(S.bPay) + ')'
+    + '<br>Lần thu bảo kê tới: sau ' + fmtTime(Math.max(0, TURF.payT))
+    + '<br>Giữ trụ sở: thắng ' + (OWNR.won || 0) + ' · thua ' + (OWNR.lost || 0) + (OWNR.on ? ' · <b style="color:#ff6b6b">ĐANG BỊ ĐÁNH</b>' : '');
+}
+function openOwn() { if (G.state !== 'pause' || !G.own) return; document.getElementById('ownBody').innerHTML = ownBoard(); showScreen('pause', false); showScreen('ownScreen', true); }
+function closeOwn() { showScreen('ownScreen', false); if (G.state === 'pause') showScreen('pause', true); }
+document.getElementById('pOwn').addEventListener('click', () => { sfxClick(); openOwn(); });
+document.getElementById('ownBack').addEventListener('click', () => { sfxClick(); closeOwn(); });
+
+/* ---------- rival gangs come to hit the player's own HQ ---------- */
+const OWN_RAID_PAY = 30000, OWN_RAID_LOSS = 25000, OWN_RAID_T = 150;
+const OWNR = { t: 480, on: null, n: 0, won: 0, lost: 0 };
+function ownRaidStart(def) {
+  const O = OWN.hq; if (!gwOwn() || !O) return false;
+  // the gang that holds the most zones is the one that comes
+  if (!def) { let w = Math.random() * GANG_DEFS.reduce((n, d, i) => n + gwarHeld(i) + 1, 0); def = GANG_DEFS.find((d, i) => (w -= gwarHeld(i) + 1) < 0) || GANG_DEFS[0]; }
+  OWNR.on = { def, t: OWN_RAID_T, spawned: false, crews: [] }; OWNR.n++;
+  bigMsg('TRỤ SỞ BỊ ĐÁNH', 'Băng ' + def.name + ' kéo quân tới trụ sở băng ' + OWN.def.name + ' · về giữ trong ' + fmtTime(OWN_RAID_T), 'bad', 4);
+  G.waypoint = { x: O.x, y: O.y }; G.gps = null; sfxFail();
+  gwarNews('Băng ' + def.name + ' kéo quân đánh trụ sở băng ' + OWN.def.name);
+  return true;
+}
+function ownRaidEnd() {
+  const R = OWNR.on; if (!R) return;
+  if (G.waypoint && OWN.hq && dist(G.waypoint.x, G.waypoint.y, OWN.hq.x, OWN.hq.y) < 5) G.waypoint = null;
+  for (const c of R.crews) if (c.members.some(e => !gangBeaten(e))) { c.moveT = 0; c.war = null; }
+  OWNR.on = null; OWNR.t = rr(420, 720);
+}
+function ownRaidSpawn(R) {
+  const O = OWN.hq; R.spawned = true; R.t = Math.max(R.t, 75);
+  const guard = GANG.crews.find(c => c.hq === O);
+  for (let k = 0; k < 2; k++) {
+    const a = Math.random() * Math.PI * 2, s = gangSpot(O.x + Math.cos(a) * 170, O.y + Math.sin(a) * 170, 0, 70, false) || { x: O.x + (k ? 60 : -60), y: O.y + 40 };
+    const c = spawnCrew(s.x, s.y, R.def, 5);
+    Object.assign(c, { moveT: 1e9, home: null, called: true, hate: 60, ownRaid: true, x: O.x, y: O.y });
+    if (guard) { c.war = guard; guard.war = c; }
+    R.crews.push(c); gsay(c.members[0], 'gangWar', true);
+  }
+  // and a car of backup on the way
+  const bc = callBackup(R.def, O.x, O.y, { hostile: true, force: true });
+  if (bc) { bc.ownRaid = true; R.crews.push(bc); }
+}
+function ownRaidWin(R) {
+  OWNR.won++; G.money += OWN_RAID_PAY; sfxCash();
+  bigMsg('GIỮ ĐƯỢC TRỤ SỞ', 'Đánh lui băng ' + R.def.name + ' · +' + fmtMoney(OWN_RAID_PAY), 'good', 3.6);
+  repGain(10, true); gwarNews('Băng ' + OWN.def.name + ' đánh lui băng ' + R.def.name + ' khỏi trụ sở');
+  ownRaidEnd(); save();
+}
+function ownRaidLose(R) {
+  OWNR.lost++;
+  const loss = Math.min(G.money, OWN_RAID_LOSS); G.money -= loss;
+  const z = ZONES.filter(z => z.own === SIDE_ME).sort((a, b) => dist(a.x, a.y, OWN.hq.x, OWN.hq.y) - dist(b.x, b.y, OWN.hq.x, OWN.hq.y))[0];
+  if (z) z.own = GANG_DEFS.indexOf(R.def);
+  toast('Băng ' + R.def.name + ' phá trụ sở · mất ' + fmtMoney(loss) + (z ? ' và khu ' + z.name : ''), 4.5); sfxFail();
+  gwarNews('Băng ' + R.def.name + ' phá trụ sở băng ' + OWN.def.name + (z ? ', lấy luôn khu ' + z.name : ''));
+  ownRaidEnd(); save();
+}
+function ownRaidUpdate(dt) {
+  const R = OWNR.on;
+  if (!R) {
+    if (gwOwn() && G.state === 'play' && !bizBusy() && !BIZR.on && (OWNR.t -= dt) <= 0) { OWNR.t = rr(420, 720); ownRaidStart(); }
+    return;
+  }
+  if (!gwOwn()) return ownRaidEnd();
+  const O = OWN.hq; R.t -= dt;
+  if (!R.spawned && P.active && !G.over && dist(P.x, P.y, O.x, O.y) < 600) ownRaidSpawn(R);
+  if (R.spawned && R.crews.every(c => c.members.every(gangBeaten))) return ownRaidWin(R);
+  if (R.t <= 0) {
+    // nobody came: the guards hold it alone, sometimes
+    if (!R.spawned && Math.random() < 0.4) { OWNR.won++; toast('Anh em ở trụ sở tự đánh lui băng ' + R.def.name, 4); gwarNews('Anh em băng ' + OWN.def.name + ' tự giữ được trụ sở'); ownRaidEnd(); return; }
+    ownRaidLose(R);
+  }
+}
+function ownRaidObjective() {
+  const R = OWNR.on; if (!R || !OWN.hq) return null;
+  const left = R.spawned ? R.crews.reduce((n, c) => n + c.members.filter(e => !gangBeaten(e)).length, 0) : 0, d = dist(P.x, P.y, OWN.hq.x, OWN.hq.y);
+  return ['Giữ <b>trụ sở băng ' + OWN.def.name + '</b> · băng ' + R.def.name + (R.spawned ? ' còn <b>' + left + '</b>' : ' đang kéo tới'), (d > 300 ? Math.round(d * 0.1) + ' M · ' : '') + 'CÒN ' + fmtTime(R.t)];
+}

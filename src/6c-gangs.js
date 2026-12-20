@@ -124,6 +124,7 @@ function spawnCrew(x, y, def, n) {
 function clearGangs() {
   clearBikers(); clearCsgt();
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
+  if (OWNR.on) { OWNR.on = null; OWNR.t = rr(420, 720); }
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;
   GANG.spawnT = 6; GANG.clashT = rr(40, 70);
   for (const w of GANG_WARS) { w.a = w.b = null; w.t = GANG_WAR_GAP[0] * 0.5; }   // (a few minutes of peace first)
@@ -429,6 +430,7 @@ function gangsUpdate(dt) {
   csgtUpdate(dt);   // traffic police after the Trẻ Trâu packs (6zb-csgt.js)
   phoneUpdate(dt);
   bizUpdate(dt);
+  ownRaidUpdate(dt);   // rival gangs hit the player's own HQ (6zg-owngang.js)
   capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)
   carShotTick(dt);   // gunpoint on cars; bikes knocked over by a shot rider (6za-carshot.js)
   storyTick(dt);   // the story: subtitles, a failed mission, the next one in turn (6y-story.js)

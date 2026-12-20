@@ -508,6 +508,8 @@ Các băng **tự đánh chiếm khu của nhau** cả khi anh không ở đó: 
 - Ở trụ sở riêng anh vẫn thuê đàn em, hồi máu, mua đạn như trụ sở thường. Cả 4 băng cũ giờ là đối thủ.
 - Nút **GIẢI TÁN BĂNG** để bỏ băng riêng.
 - Đàn em băng riêng **tự kéo quân đi chiếm khu** của các băng khác (có tin nóng 📰 báo). Anh tới góp sức thì được thêm tiền và uy tín; khu chiếm được thành khu của anh, trả tiền bảo kê.
+- Nút **BĂNG CỦA ANH** trong menu tạm dừng (cũng hiện ở màn hình trụ sở riêng): số khu đang giữ, bãi giữ xe, cơ sở làm ăn, đàn em, **tiền thu mỗi ngày** (bảo kê + bãi + cơ sở), giờ thu bảo kê tới, số lần giữ trụ sở thắng/thua.
+- **Trụ sở bị đánh**: thỉnh thoảng (7–12 phút) một băng khác kéo quân tới trụ sở riêng (băng giữ nhiều khu hay tới hơn). GPS chỉ đường, anh có **2:30** để về. Hạ hết bọn chúng: **+30.000đ** và +10 uy tín. Không giữ được: mất tới 25.000đ và khu gần trụ sở nhất. Anh không về thì anh em ở trụ sở có khi tự giữ được.
 
 ### Cấp bậc trong băng
 

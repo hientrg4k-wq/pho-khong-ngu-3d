@@ -61,6 +61,28 @@ const { openGame, checker } = require('./lib');
     const z0 = F && F.z; if (F) gwarEnd(F, true);
     res.gwWon = live && !!z0 && z0.own === SIDE_ME && /băng anh/.test(GWAR.news[0]) && /Kim Báo/.test(gwarBoard());
     GWAR.on = false; GWAR.fights.length = 0;
+    // the "Băng của anh" screen (pause menu) and the HQ screen
+    G.state = 'play'; openPause();
+    res.pOwn = !document.getElementById('pOwn').hidden; openOwn();
+    const ob = document.getElementById('ownBody').innerHTML;
+    res.ownScr = !document.getElementById('ownScreen').hidden && /KIM BÁO/.test(ob) && /Khu đang giữ: <b>1<\/b>/.test(ob) && /Tiền mỗi ngày/.test(ob) && /đàn em đi theo/.test(ob);
+    res.ownPay = ownStats().zPay === ZONE_PAY * rankZoneK();
+    closeOwn(); closePause();
+    openHQ(OWN.hq); res.hqBoard = /Tiền mỗi ngày/.test(document.getElementById('hqNews').innerHTML); closeHQ();
+    // a rival gang hits the HQ: defend it
+    G.state = 'play'; P.x = OWN.hq.x + 40; P.y = OWN.hq.y; cam.x = P.x; cam.y = P.y;
+    const rm0 = G.money; ownRaidStart(GANG_DEFS[0]);
+    res.raidOn = !!OWNR.on && /trụ sở/.test(GWAR.news[0]) && !!G.waypoint;
+    ownRaidUpdate(0.1);
+    const R = OWNR.on;
+    res.raidSpawn = !!R && R.spawned && R.crews.length >= 2 && R.crews.every(cr => cr.hate > 0 && cr.def === GANG_DEFS[0]) && /còn/.test(ownRaidObjective()[0]);
+    for (const cr of R.crews) for (const e of cr.members) e.state = 'down';
+    ownRaidUpdate(0.1);
+    res.raidWon = !OWNR.on && OWNR.won === 1 && G.money === rm0 + OWN_RAID_PAY;
+    // and lose it: money and the nearest zone go
+    const zn = ZONES.filter(z => z.own === SIDE_ME).length, m1 = G.money;
+    ownRaidStart(GANG_DEFS[1]); ownRaidUpdate(0.1); OWNR.on.t = 0.05; ownRaidUpdate(0.1);
+    res.raidLost = !OWNR.on && OWNR.lost === 1 && G.money === m1 - Math.min(m1, OWN_RAID_LOSS) && ZONES.filter(z => z.own === SIDE_ME).length === zn - 1;
     // the map and 3D draw it
     res.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
     // disbanding
@@ -81,6 +103,9 @@ const { openGame, checker } = require('./lib');
   c.check('màn hình trụ sở của anh: thuê đàn em, giải tán, không nhận việc', r.screen && r.hire, r);
   c.check('bản đồ có thêm trụ sở', r.list);
   c.check('băng riêng tự đi chiếm khu (tin nóng, đàn em đánh, khu về tay anh)', r.gwStart && r.gwWon, [r.gwStart, r.gwWon]);
+  c.check('màn hình Băng của anh: số khu, đàn em, tiền mỗi ngày (menu và trụ sở)', r.pOwn && r.ownScr && r.ownPay && r.hqBoard, [r.pOwn, r.ownScr, r.ownPay, r.hqBoard]);
+  c.check('băng khác kéo tới đánh trụ sở: tin nóng, ghim đường, người tới đánh', r.raidOn && r.raidSpawn, [r.raidOn, r.raidSpawn]);
+  c.check('giữ được trụ sở thì có thưởng; thua thì mất tiền và một khu', r.raidWon && r.raidLost, [r.raidWon, r.raidLost]);
   c.check('lưu và tải lại băng cùng đàn em', r.cleared && r.restored);
   c.check('giải tán băng: đàn em về, mặc lại đồ cũ', r.gone);
   c.check('vẽ không lỗi', r.draw === 'ok' && g.errors.length === 0, [r.draw, g.errors.slice(0, 3)]);
