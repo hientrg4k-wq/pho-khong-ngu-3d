@@ -1220,6 +1220,14 @@ function exitCar(forced) {
 function throwOffBike(v, impact, car) {
   if (P.car !== v) return;
   let a = Math.atan2(v.vy, v.vx), sp = Math.hypot(v.vx, v.vy) + 60;
+  if (FIGHTPHYS.on) {   // Newton 1: the rider keeps going (6zi-fightphys.js); a car's hit on top
+    let vx = Math.cos(v.a) * v.speed, vy = Math.sin(v.a) * v.speed, dmg = 0;   // into a wall: on at the bike's speed (it will hit the wall itself)
+    if (car) { const T = fpMotoFly(v, car); vx = T.ux * T.F; vy = T.uy * T.F; dmg = T.dmg; }
+    exitCar(true); const u = fpThrown(P, vx, vy); P.downT = clamp(0.8 + u / 110, 1.2, 3.5);
+    if (dmg) { FP_NOPUSH = true; try { hurtPlayer(dmg * 0.5); } finally { FP_NOPUSH = false; } }
+    if (car) { v.fallen = true; if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v); }
+    toast('Văng khỏi xe máy!'); return;
+  }
   if (car) { const T = motoFly(v, car, impact); a = Math.atan2(T.uy, T.ux); sp = Math.max(sp * 0.6, T.F); }
   exitCar(true);
   P.vx = Math.cos(a) * sp * 0.9; P.vy = Math.sin(a) * sp * 0.9; P.downT = 1.4;
@@ -1242,13 +1250,18 @@ function motoThrow(v, car, impact) {
   { const nx = v.x - car.x, ny = v.y - car.y, d = Math.hypot(nx, ny) || 1; if ((car.vx * nx + car.vy * ny) / d < MOTO_THROW_CAR) return; }
   if (v.driver === 'player') return throwOffBike(v, impact, car);
   if (v.fallen || v.csgt || v.role === 'csgt' || v.ghost) return;
-  const { ux, uy, F } = motoFly(v, car, impact);
+  const phys = FIGHTPHYS.on, T = phys ? fpMotoFly(v, car) : motoFly(v, car, impact), { ux, uy, F } = T;   // 6zi-fightphys.js
   if (v.biker) {
     const riders = v.riders.slice(), c = v.biker.crew; if (!riders.length) return;
     bikerOff(v, 0);
     riders.forEach((e, k) => {
       const s = k ? 0.8 : 1, sx = k ? -uy * 0.3 : 0, sy = k ? ux * 0.3 : 0;
       e.x = v.x + ux * 6; e.y = v.y + uy * 6;
+      if (phys) {
+        FP_NOPUSH = true; try { hurtAlly(e, T.dmg * s * s, ux, uy); } finally { FP_NOPUSH = false; }
+        fpThrown(e, (ux + sx) * F * s, (uy + sy) * F * s); if (e.state !== 'down') { e.knockT = clamp(0.8 + F / 90, 1.2, 5); voxHurt(e, 'car'); }
+        return;
+      }
       hurtAlly(e, e.max * clamp(impact / 900, 0.12, 0.45), ux, uy);
       e.vx = (ux + sx) * F * s; e.vy = (uy + sy) * F * s;
       if (e.state !== 'down') { e.knockT = rr(1.6, 2.4); voxHurt(e, 'car'); }
@@ -1259,9 +1272,10 @@ function motoThrow(v, car, impact) {
     if (!p) return;
     if (look) p.look = look;
     knockPed(p, null, ux, uy, F); p.downT = rr(2.5, 4); p.emoT = 0; pedFeel(p, 'scared', 6, 'hit'); voxHurt(p, 'car', 'M');
-    if (pass) { const pp = spawnPedFree(v.x, v.y); pp.look = pass.look || pp.look; v.passenger = null; knockPed(pp, null, ux * 0.9 - uy * 0.3, uy * 0.9 + ux * 0.3, F * 0.85); pp.downT = rr(2.5, 4); }
+    if (pass) { const pp = spawnPedFree(v.x, v.y); pp.look = pass.look || pp.look; v.passenger = null; knockPed(pp, null, ux * 0.9 - uy * 0.3, uy * 0.9 + ux * 0.3, F * 0.85); pp.downT = rr(2.5, 4); if (phys) fpThrown(pp, pp.vx, pp.vy); }
+    if (phys) { p.x = v.x + ux * 6; p.y = v.y + uy * 6; fpThrown(p, ux * F, uy * F); p.downT = clamp(2 + F / 60, 3.5, 9); }
   } else return;
-  v.fallen = true; v.throttle = 0; v.vx = v.vx * 0.5 + ux * F * 0.25; v.vy = v.vy * 0.5 + uy * F * 0.25;
+  v.fallen = true; v.throttle = 0; if (!phys) { v.vx = v.vx * 0.5 + ux * F * 0.25; v.vy = v.vy * 0.5 + uy * F * 0.25; }
   if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v);
   sfxThud(v.x, v.y);
   if (car.driver === 'player') { crime('hitped'); missionImpact(70); }

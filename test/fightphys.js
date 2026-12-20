@@ -94,6 +94,32 @@ const { openGame, checker } = require('./lib');
       for (let i = 0; i < 60 && FIGHTPHYS.intoCars === i0; i++) { step(1); }
       res.into = [FIGHTPHYS.intoCars - i0, +Math.hypot(pk.vx, pk.vy).toFixed(1), Math.round(5000 - E.hp), Math.round(E.vy)];
       res.intoOk = FIGHTPHYS.intoCars > i0 && Math.hypot(pk.vx, pk.vy) > 2 && E.hp < 5000 && E.vy < 60;
+      // a car hits a bike from the side: the rider is struck as a 70 kg body and keeps the bike's own speed (Newton 1)
+      const lp = () => peds.filter(p => p.fpSlide && p.state === 'down').pop();
+      const bk = makeVehicle('moto', lane.x, lane.y + 400, 0, { role: 'traffic' }); bk.driver = 'ai'; bk.keep = true; vehicles.push(bk);
+      const cc = makeVehicle('sedan', lane.x, lane.y + 370, Math.PI / 2, { role: 'test' }); cc.keep = true; vehicles.push(cc);
+      bk.pvx = 150; bk.pvy = 0; bk.vx = 60; bk.vy = 60; cc.pvx = 0; cc.pvy = 200; cc.vx = 0; cc.vy = 170;
+      const n0 = peds.length; motoThrow(bk, cc, 200); const rp = peds.length > n0 ? peds[peds.length - 1] : null;
+      res.side = rp ? [Math.round(rp.vx), Math.round(rp.vy), !!rp.fpSlide, bk.fallen] : null;
+      res.sideOk = rp && rp.vx > 40 && rp.vx < 150 && rp.vy > 150 && rp.fpSlide && bk.fallen;
+      vehicles.length = 0;
+      // the bike hits someone: the bike jolts, its rider flies on over the bars
+      const bk2 = makeVehicle('moto', lane.x, lane.y + 400, Math.PI / 2, { role: 'traffic' }); bk2.driver = 'ai'; bk2.keep = true; bk2.vx = 0; bk2.vy = 200; vehicles.push(bk2);
+      const vic = spawnPedFree(lane.x, lane.y + 420); const s0 = FIGHTPHYS.spills || 0, n1 = peds.length;
+      fpCarHit(vic, bk2, 0, 1); fpUpdate(1 / 60);
+      const rider = peds.length > n1 ? peds[peds.length - 1] : null;
+      res.spill = [(FIGHTPHYS.spills || 0) - s0, bk2.fallen, rider ? Math.round(rider.vy) : null, Math.round(bk2.vy)];
+      res.spillOk = FIGHTPHYS.spills > s0 && bk2.fallen && rider && rider.vy > 150 && bk2.vy < 200;
+      // the player on a bike hits someone: over the bars too
+      vehicles.length = 0;
+      const bk3 = makeVehicle('moto', lane.x, lane.y + 400, Math.PI / 2, { role: 'player' }); bk3.keep = true; vehicles.push(bk3); enterCar(bk3); bk3.vx = 0; bk3.vy = 180;
+      const vic2 = spawnPedFree(lane.x, lane.y + 420); fpCarHit(vic2, bk3, 0, 1); fpUpdate(1 / 60);
+      res.pSpill = [!P.car, +P.downT.toFixed(1), Math.round(P.vy)]; res.pSpillOk = !P.car && P.downT > 1 && P.vy > 120;
+      // the player's bike into a wall: the rider keeps the bike's speed
+      P.downT = 0; P.vx = P.vy = 0; vehicles.length = 0;
+      const bk4 = makeVehicle('moto', lane.x, lane.y + 400, Math.PI / 2, { role: 'player' }); bk4.keep = true; vehicles.push(bk4); enterCar(bk4); bk4.speed = 240; bk4.vx = 0; bk4.vy = 20;
+      throwOffBike(bk4, 260, null); res.wallRide = [!P.car, Math.round(Math.hypot(P.vx, P.vy))]; res.wallRideOk = !P.car && Math.hypot(P.vx, P.vy) > 200;
+      P.downT = 0; P.vx = P.vy = 0; P.fpSlide = false;
       vehicles.length = 0;
     }
     // switched off: the old pushes
@@ -119,6 +145,10 @@ const { openGame, checker } = require('./lib');
   c.check('tông zombie chúa: xe khựng lại', r.kingOk, r.king);
   c.check('xe thật tông người: văng xa, trượt rồi dừng, mất máu', r.lane && r.hitRealOk, [r.hitReal, r.carV]);
   c.check('người văng vào xe đỗ: xe bị đẩy, người mất máu và dừng lại', r.lane && r.intoOk, r.into);
+  c.check('ô tô đụng ngang xe máy: người lái giữ một phần đà xe máy (ma sát với nắp xe kéo bớt), cộng cú tông', r.lane && r.sideOk, r.side);
+  c.check('xe máy tông người: xe khựng lại, người lái văng qua tay lái, xe đổ', r.lane && r.spillOk, r.spill);
+  c.check('anh lái xe máy tông người: anh cũng văng khỏi xe', r.lane && r.pSpillOk, r.pSpill);
+  c.check('xe máy đâm tường: người văng đi với tốc độ của xe', r.lane && r.wallRideOk, r.wallRide);
   c.check('tắt vật lý thì về cách đẩy cũ', r.off[0] === 50 && !r.off[1], r.off);
   c.check('đánh nhau không lỗi', r.draw === 'ok' && g.errors.length === 0, [r.draw, g.errors.slice(0, 3)]);
   await g.browser.close();

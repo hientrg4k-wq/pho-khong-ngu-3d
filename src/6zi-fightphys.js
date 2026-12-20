@@ -161,13 +161,61 @@ function fpCarHit(e, v, nx, ny) {
   // the bonnet drags the body sideways too, at most μ·J (Coulomb), at most until they move together
   const ut = Math.sign(vt) * Math.min(Math.abs(vt) * M / (m + M), FP_CAR_MU * un);
   const bx = nx * un + tx * ut, by = ny * un + ty * ut, u = Math.hypot(bx, by) || 0.01;
+  const pvx = v.vx, pvy = v.vy;
   v.vx -= bx * m / M; v.vy -= by * m / M; v.sleep = false;
+  // a motorbike: the bike jolts by u·m/M, the rider (not tied to it) keeps going and goes over the bars
+  if (v.type === 'moto' && u * m / M > FP_SPILL_DV) FP_SPILL.push({ v, vx: pvx * 0.9, vy: pvy * 0.9 });
   if (m >= 100) damageVehicle(v, Math.min(60, m * u / 4000), null);   // a tank zombie, the king: the car dents
   FIGHTPHYS.carHits++;
   e.fpAir = clamp(u / 500, 0.05, 0.45); e.fpSlide = true; e.fpSv = null; e.fpCar = v; e.fpCarT = 0.3;
   return { u, bx, by, nx: bx / u, ny: by / u, dmg: u * u / FP_CAR_HURT };
 }
 function fpSetV(e, vx, vy) { e.vx = vx; e.vy = vy; }
+
+/* ---------- người đi xe máy văng ----------
+   Newton 1: the rider is not bolted to the bike. When a car hits the bike, the rider keeps their own
+   speed and is struck by the car as one body of 70 kg (fpMotoFly); when the bike itself hits someone
+   or something hard, the bike stops but the rider flies on over the handlebars (fpMotoSpill). */
+const FP_SPILL_DV = 30;
+const FP_SPILL = [];
+// a car hits a bike: the rider's velocity after (pre-impact speeds from the collision, v.pvx/pvy)
+function fpMotoFly(v, car) {
+  let nx = v.x - car.x, ny = v.y - car.y; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d;
+  const rvx = v.pvx !== undefined ? v.pvx : v.vx, rvy = v.pvy !== undefined ? v.pvy : v.vy;
+  const cvx = car.pvx !== undefined ? car.pvx : car.vx, cvy = car.pvy !== undefined ? car.pvy : car.vy;
+  // in the rider's own frame the car comes at them with (cv - rv)
+  const tmp = { type: car.type, d: car.d, vx: cvx - rvx, vy: cvy - rvy }, rider = { x: v.x, y: v.y };
+  const h = fpCarHit(rider, tmp, nx, ny); FIGHTPHYS.carHits--;
+  const fx = rvx + h.bx, fy = rvy + h.by, F = Math.hypot(fx, fy) || 0.01;
+  return { ux: fx / F, uy: fy / F, F, dmg: h.dmg };
+}
+// someone thrown off at (vx, vy): flags for the flight and the slide
+function fpThrown(e, vx, vy) {
+  const u = Math.hypot(vx, vy);
+  e.vx = vx; e.vy = vy; e.fpx = e.fpy = 0; e.fpSlide = true; e.fpSv = null; e.fpAir = clamp(u / 500, 0.08, 0.45);
+  return u;
+}
+function fpMotoSpill(v, vx, vy) {
+  if (!vehicles.includes(v) || v.fallen || v.dead || v.csgt || v.role === 'csgt' || v.role === 'police' || v.ghost) return;
+  const u = Math.hypot(vx, vy); if (u < 40) return;
+  const ux = vx / u, uy = vy / u, ahead = (e, k) => { e.x = v.x + ux * 8 + (k ? -uy * 4 : 0); e.y = v.y + uy * 8 + (k ? ux * 4 : 0); };
+  if (P.car === v) {
+    exitCar(true); ahead(P, 0); fpThrown(P, vx, vy); P.downT = clamp(0.8 + u / 110, 1.2, 3.5); toast('Văng khỏi xe máy!');
+  } else if (v.biker) {
+    const riders = v.riders.slice(); if (!riders.length) return;
+    bikerOff(v, 0);
+    riders.forEach((e, k) => { ahead(e, k); fpThrown(e, vx * (k ? 0.85 : 1), vy * (k ? 0.85 : 1)); if (e.state !== 'down') { e.knockT = clamp(0.8 + u / 90, 1.2, 5); voxHurt(e, 'car'); } });
+  } else if (v.driver === 'ai') {
+    const pass = v.passenger, look = typeof carShotLook === 'function' ? carShotLook(v) : null, p = ejectDriver(v, true);
+    if (!p) return;
+    if (look) p.look = look;
+    ahead(p, 0); knockPed(p, null, ux, uy, u); fpThrown(p, vx, vy); p.downT = clamp(2 + u / 60, 3.5, 9); p.emoT = 0; pedFeel(p, 'scared', 6, 'hit'); voxHurt(p, 'car', 'M');
+    if (pass) { const pp = spawnPedFree(v.x, v.y); pp.look = pass.look || pp.look; v.passenger = null; ahead(pp, 1); knockPed(pp, null, ux, uy, u * 0.85); fpThrown(pp, vx * 0.85, vy * 0.85); pp.downT = rr(3.5, 6); }
+  } else return;
+  v.fallen = true; v.throttle = 0;
+  if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v);
+  sfxThud(v.x, v.y); FIGHTPHYS.spills = (FIGHTPHYS.spills || 0) + 1;
+}
 function fpSlam(e, vn) {
   // the body stops dead and bounces: injury by the change of speed
   FIGHTPHYS.slams++; fpInjure(e, vn * (1 + FP_REST));
@@ -183,7 +231,8 @@ function fpStep(e, dt, list) {
     if (sv && cs <= Math.hypot(sv[0], sv[1]) + 1) {
       const ss = Math.hypot(sv[0], sv[1]) || 0.01;
       let ns = ss;
-      if (e.fpAir > 0) e.fpAir -= dt; else ns = Math.max(0, ss - FP_SLIDE * fpMu(e, true) / 0.5 * G_ACC * dt);
+      if (e.fpAir > 0) { e.fpAir -= dt; if (e.fpAir <= 0 && ss > 60) fpInjure(e, ss * 0.3); }   // landing
+      else ns = Math.max(0, ss - FP_SLIDE * fpMu(e, true) / 0.5 * G_ACC * dt);
       const tx = sv[0] * ns / ss, ty = sv[1] * ns / ss;
       e.x += (tx - vx) * dt; e.y += (ty - vy) * dt; vx = tx; vy = ty; fpSetV(e, vx, vy);
     }
@@ -246,7 +295,8 @@ function fpStep(e, dt, list) {
   if (k === 0) e.fpBump = null;
 }
 function fpUpdate(dt) {
-  if (!FIGHTPHYS.on) return;
+  if (!FIGHTPHYS.on) { FP_SPILL.length = 0; return; }
+  while (FP_SPILL.length) { const s = FP_SPILL.shift(); fpMotoSpill(s.v, s.vx, s.vy); }
   const people = [mates, gangers, soldiers, raiders, cops], hit = [mates, gangers, soldiers, raiders, cops, peds, zombies, [P]];
   for (const L of people) for (const e of L) if (e.fpx || e.fpy || e.knockT > 0 || (e.state === 'down' && (e.vx || e.vy))) fpStep(e, dt, hit);
   for (const p of peds) if (p.fpx || p.fpy || (p.state === 'down' && p.fpSlide)) fpStep(p, dt, hit);

@@ -1062,6 +1062,7 @@ function collideVehicles() {
       const vax = A.vx - A.w * ray, vay = A.vy + A.w * rax, vbx = B.vx - B.w * rby, vby = B.vy + B.w * rbx;
       const vn = (vbx - vax) * nx + (vby - vay) * ny;
       if (vn >= 0) continue;
+      A.pvx = A.vx; A.pvy = A.vy; B.pvx = B.vx; B.pvy = B.vy;   // before the impulse (6zi-fightphys.js: a rider keeps it)
       const IA = inertia(A), IB = inertia(B), ran = rax * ny - ray * nx, rbn = rbx * ny - rby * nx;
       const j = -1.3 * vn / (1 / mA + 1 / mB + ran * ran / IA + rbn * rbn / IB);
       if (!A.ghost) { A.vx -= j * nx / mA; A.vy -= j * ny / mA; A.w -= ran * j / IA * 0.45; }
