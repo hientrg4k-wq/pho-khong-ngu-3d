@@ -7,6 +7,12 @@ const GWAR = { t: 240, news: [], fights: [], on: true, n: 0 };
 const GWAR_GAP = [170, 280], GWAR_LIVE_R = 1250, GWAR_MAX = 2;
 const gwarHeld = gi => ZONES.filter(z => z.own === gi).length;
 const gwarHot = z => GWAR.fights.some(F => F.z === z);
+// (người dùng yêu cầu: băng riêng của anh cũng tự đi chiếm khu) side SIDE_ME = the player's own gang (G.own)
+const gwOwn = () => !!(G.own && OWN.def && OWN.hq);
+const gwDef = i => i === SIDE_ME ? OWN.def : GANG_DEFS[i];
+const gwHQ = i => i === SIDE_ME ? OWN.hq : GANG_HQ.find(H => H.idx === i);
+const gwMine = i => i === SIDE_ME ? gwOwn() : G.gang === i;
+const gwName = i => i === SIDE_ME ? OWN.def.name + ' (băng anh)' : GANG_DEFS[i].name;
 function gwarNews(text, big) {
   GWAR.news.unshift(text); if (GWAR.news.length > 8) GWAR.news.length = 8;
   toast('📰 ' + text, big ? 4.5 : 3.5);
@@ -15,9 +21,10 @@ function gwarNews(text, big) {
 function gwarStart(force) {
   const busy = new Set(GWAR.fights.map(F => F.z));
   const opts = [];
-  for (let a = 0; a < GANG_DEFS.length; a++) {
-    const Ha = GANG_HQ.find(H => H.idx === a); if (!Ha) continue;
-    const pa = gwarHeld(a) + 1;
+  const sides = GANG_DEFS.map((d, i) => i); if (gwOwn()) sides.push(SIDE_ME);
+  for (const a of sides) {
+    const Ha = gwHQ(a); if (!Ha) continue;
+    const pa = (gwarHeld(a) + 1) * (a === SIDE_ME ? 1.6 : 1);
     for (const z of ZONES) {
       if (z.own === a || z.own === SIDE_ME || busy.has(z) || (TURF.fight && TURF.fight.z === z) || (TURF.atk && TURF.atk.z === z)) continue;
       const near = 1 / (1 + dist(Ha.x, Ha.y, z.cx, z.cy) / 2500);
@@ -29,16 +36,17 @@ function gwarStart(force) {
   for (const q of opts) { if ((r -= q.w) <= 0) { o = q; break; } }
   const F = { z: o.z, a: o.a, d: o.z.own, t: rr(45, 80), live: false, A: [], D: [], told: false, id: ++GWAR.n };
   GWAR.fights.push(F);
-  const A = GANG_DEFS[F.a], D = GANG_DEFS[F.d];
+  const A = gwDef(F.a), D = GANG_DEFS[F.d];
   // the player's gang is in it: word comes at once, with the spot on the map
   if (G.gang === F.d) gwarNews('Băng ' + A.name + ' đang đánh ' + F.z.name + ' của băng mình! Tới giúp anh em giữ khu', true);
+  else if (F.a === SIDE_ME) gwarNews('Đàn em ' + A.name + ' tự kéo quân đi chiếm ' + F.z.name + ' của băng ' + D.name + '. Tới góp sức, đại ca!', true);
   else if (G.gang === F.a) gwarNews('Anh em băng mình đang đánh chiếm ' + F.z.name + ' của băng ' + D.name + '. Tới góp sức!', true);
   else if (force || dist(cam.x, cam.y, F.z.cx, F.z.cy) < GWAR_LIVE_R * 1.6) gwarNews('Băng ' + A.name + ' kéo quân tới ' + F.z.name + ' (băng ' + D.name + ')');
   return F;
 }
 // near the camera: both gangs turn up in the zone, two crews a side, each crew paired with one of the other side
 function gwarSpawn(F) {
-  const z = F.z, Ha = GANG_HQ.find(H => H.idx === F.a);
+  const z = F.z, Ha = gwHQ(F.a);
   const ang = Ha ? Math.atan2(Ha.y - z.cy, Ha.x - z.cx) : 0;
   for (const c of GANG.crews) if (c.zg === z && !c.atk && c.def === GANG_DEFS[F.d]) F.D.push(c);
   for (let k = F.D.length; k < 2; k++) {
@@ -47,13 +55,13 @@ function gwarSpawn(F) {
   }
   for (let k = 0; k < 2; k++) {
     const a = ang + (k ? 0.35 : -0.35), s = gangSpot(z.cx + Math.cos(a) * 150, z.cy + Math.sin(a) * 150, 0, 60, false) || freeSpotNear(z.cx, z.cy, 120, 200, false); if (!s) continue;
-    const c = spawnCrew(s.x, s.y, GANG_DEFS[F.a], 4); Object.assign(c, { moveT: 1e9, home: null, called: true, gw: F }); F.A.push(c);
+    const c = spawnCrew(s.x, s.y, gwDef(F.a), 4); Object.assign(c, { moveT: 1e9, home: null, called: true, gw: F }); F.A.push(c);
   }
   if (!F.A.length || !F.D.length) return false;
   F.live = true; F.t = Math.max(F.t, 120);
   gwarPair(F);
   gsay(F.A[0].members[0], 'gangWar', true); gsay(F.D[0].members[0], 'gangWar', true);
-  if (!F.told) { F.told = true; toast('Băng ' + GANG_DEFS[F.a].name + ' và băng ' + GANG_DEFS[F.d].name + ' đang đánh nhau ở ' + z.name + '!', 3.2); }
+  if (!F.told) { F.told = true; toast('Băng ' + gwDef(F.a).name + ' và băng ' + GANG_DEFS[F.d].name + ' đang đánh nhau ở ' + z.name + '!', 3.2); }
   return true;
 }
 const gwarLive = c => c && GANG.crews.includes(c) && gangAlive(c.members).length > 0;
@@ -66,19 +74,20 @@ function gwarPair(F) {
 function gwarEnd(F, won) {
   GWAR.fights.splice(GWAR.fights.indexOf(F), 1);
   for (const c of F.A.concat(F.D)) if (GANG.crews.includes(c)) { c.war = null; if (c.gw) c.gw = null; }
-  const z = F.z, A = GANG_DEFS[F.a], D = GANG_DEFS[F.d];
-  if (z.own !== F.d) return;   // the player took it meanwhile, or it changed hands another way
+  const z = F.z, A = gwDef(F.a), D = GANG_DEFS[F.d];
+  if (z.own !== F.d || !A) return;   // the player took it meanwhile, or it changed hands another way
   const near = dist(P.x, P.y, z.cx, z.cy) < 700 && P.active;
   if (won) {
     z.own = F.a; z.rest = true;
     for (const c of F.D) if (GANG.crews.includes(c) && c.zg === z) c.zg = null;
     for (const c of F.A) if (GANG.crews.includes(c)) { c.zg = z; const e = gangAlive(c.members)[0]; if (e) say(e, 'gangWin', true); }
-    gwarNews('Băng ' + A.name + ' đã chiếm ' + z.name + ' từ tay băng ' + D.name + (gwarHeld(F.d) === 0 ? '. Băng ' + D.name + ' mất sạch địa bàn!' : ''), G.gang === F.a || G.gang === F.d);
-    if (G.gang === F.a && near) { G.money += ZONE_KEEP; sfxCash(); repGain(8, true); }
+    gwarNews('Băng ' + gwName(F.a) + ' đã chiếm ' + z.name + ' từ tay băng ' + D.name + (gwarHeld(F.d) === 0 ? '. Băng ' + D.name + ' mất sạch địa bàn!' : ''), gwMine(F.a) || G.gang === F.d);
+    if (gwMine(F.a) && near) { G.money += ZONE_KEEP; sfxCash(); repGain(8, true); }
+    if (F.a === SIDE_ME) G.ownZones = (G.ownZones || 0) + 1;
     if (G.gang === F.d) sfxFail();
   } else {
     for (const c of F.D) if (GANG.crews.includes(c)) { const e = gangAlive(c.members)[0]; if (e) say(e, 'gangWin', true); }
-    gwarNews('Băng ' + D.name + ' đẩy lui băng ' + A.name + ' ở ' + z.name, G.gang === F.a || G.gang === F.d);
+    gwarNews('Băng ' + D.name + ' đẩy lui băng ' + gwName(F.a) + ' ở ' + z.name, gwMine(F.a) || G.gang === F.d);
     if (G.gang === F.d && near) { G.money += ZONE_KEEP; sfxCash(); repGain(8, true); }
   }
   save();
@@ -90,6 +99,7 @@ function gwarOdds(F) {
 function gwarUpdate(dt) {
   if (!GWAR.on || ZG.on || BRAWL.on || HORDE.on) return;
   for (const F of GWAR.fights.slice()) {
+    if (F.a === SIDE_ME && !gwOwn()) { GWAR.fights.splice(GWAR.fights.indexOf(F), 1); for (const c of F.A.concat(F.D)) c.war = null; continue; }   // the gang was disbanded
     F.t -= dt;
     const dc = dist(cam.x, cam.y, F.z.cx, F.z.cy);
     if (!F.live) {
@@ -115,7 +125,7 @@ function gwarUpdate(dt) {
 function gwarBoard() {
   const held = GANG_DEFS.map((d, i) => '<b style="color:' + d.tag + '">' + d.name + '</b> ' + gwarHeld(i)).join(' · ');
   const mine = ZONES.filter(z => z.own === SIDE_ME).length;
-  return 'ĐỊA BÀN (khu): ' + held + (mine ? ' · <b>Anh</b> ' + mine : '') + (GWAR.news.length ? '<br>TIN BĂNG ĐẢNG:<br>' + GWAR.news.slice(0, 4).map(t => '· ' + t).join('<br>') : '');
+  return 'ĐỊA BÀN (khu): ' + held + (gwOwn() ? ' · <b style="color:' + OWN.def.tag + '">' + OWN.def.name + '</b> ' + mine : mine ? ' · <b>Anh</b> ' + mine : '') + (GWAR.news.length ? '<br>TIN BĂNG ĐẢNG:<br>' + GWAR.news.slice(0, 4).map(t => '· ' + t).join('<br>') : '');
 }
 function gwarSaveData() { return { n: GWAR.news.slice(0, 8) }; }
 function gwarRestore(d) {

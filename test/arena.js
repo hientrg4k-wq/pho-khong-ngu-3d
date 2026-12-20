@@ -43,7 +43,7 @@ const { openGame, checker } = require('./lib');
     // the big map: each corner tinted for whoever holds it
     G.state = 'play'; openMap(); drawBigMap();
     const hold = brawlCornerHold();
-    res.hold = { n: hold.length, own: BRAWL.crews.filter(c => hold[c.lot.corner].side && hold[c.lot.corner].side.name === 'băng ' + c.def.name).length, hits: BM.hits.filter(h => /^GÓC /.test(h.name)).length, names: hold.map(h => h.side ? h.side.name : '-') };
+    res.hold = { n: hold.length, own: BRAWL.crews.filter(c => c.lot && hold[c.lot.corner] && hold[c.lot.corner].side && hold[c.lot.corner].side.name === 'băng ' + c.def.name).length, hits: BM.hits.filter(h => /^GÓC /.test(h.name)).length, names: hold.map(h => h.side ? h.side.name : '-') };
     closeMap();
     res.threeCorners = new Set(BRAWL.crews.map(c => c.lot.corner)).size === 3 && !BRAWL.crews.some(c => c.lot.corner === 3);
     // ---- Trẻ Trâu come to jeer: they ride round outside, not in the fight ----

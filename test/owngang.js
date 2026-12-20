@@ -53,6 +53,14 @@ const { openGame, checker } = require('./lib');
     res.cleared = !G.own && myGang() === null;
     hqRestore(sd); mates.length = 0; matesRestore(ms);
     res.restored = G.own && G.own.name === 'Kim Báo' && myGang() === OWN.def && P.look.shirt === OWN_COLS[2].shirt && mates.filter(m => m.gang === 'own').length === ms.length;
+    // the gang world: the player's own gang moves on other gangs' zones by itself
+    GWAR.on = true; let F = null;
+    for (let k = 0; k < 80 && !(F && F.a === SIDE_ME); k++) { GWAR.fights.length = 0; F = gwarStart(true); }
+    res.gwStart = !!F && F.a === SIDE_ME && /Kim Báo/.test(GWAR.news[0]);
+    const live = !!F && gwarSpawn(F) && F.A.length > 0 && F.A.every(cr => cr.def === OWN.def && friendlyCrew(cr)) && F.A.every(cr => !!cr.war);
+    const z0 = F && F.z; if (F) gwarEnd(F, true);
+    res.gwWon = live && !!z0 && z0.own === SIDE_ME && /băng anh/.test(GWAR.news[0]) && /Kim Báo/.test(gwarBoard());
+    GWAR.on = false; GWAR.fights.length = 0;
     // the map and 3D draw it
     res.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
     // disbanding
@@ -72,6 +80,7 @@ const { openGame, checker } = require('./lib');
   c.check('trụ sở có người canh của băng mình', r.guard && r.near);
   c.check('màn hình trụ sở của anh: thuê đàn em, giải tán, không nhận việc', r.screen && r.hire, r);
   c.check('bản đồ có thêm trụ sở', r.list);
+  c.check('băng riêng tự đi chiếm khu (tin nóng, đàn em đánh, khu về tay anh)', r.gwStart && r.gwWon, [r.gwStart, r.gwWon]);
   c.check('lưu và tải lại băng cùng đàn em', r.cleared && r.restored);
   c.check('giải tán băng: đàn em về, mặc lại đồ cũ', r.gone);
   c.check('vẽ không lỗi', r.draw === 'ok' && g.errors.length === 0, [r.draw, g.errors.slice(0, 3)]);

@@ -46,8 +46,8 @@ function snv13Start(m) {
   Object.assign(m, { H, wave: -1, foes: [], friend: null, br: 5, t: 0, wolf: null });
   m.friend = s3Crew(D, H.x + 40, H.y + 30, 6);
   storySay('', 'Sáu tháng sau. Huyết thanh đã chữa xong dịch, thành phố mở cửa lại. Đêm nay đại ca băng ' + D.name + ' bị bắn chết trước cửa trụ sở.', 5);
-  storySay('Chú Sáu (điện thoại)', 'Minh, ghế đại ca ' + D.name + ' bỏ trống rồi. Bạch Ưng sắp kéo tới chiếm trụ sở!', 3.6);
-  storySay('Đàn em ' + D.name, 'Anh Minh! Anh em mình còn ít lắm, giữ trụ sở giúp tụi em!', 3);
+  storySay('Chú Sáu (điện thoại)', 'Minh, ghế đại ca bên đó bỏ trống rồi. Bạch Ưng sắp kéo tới chiếm trụ sở!', 3.6);
+  storySay('Đàn em', 'Anh Minh! Anh em mình còn ít lắm, giữ trụ sở giúp tụi em!', 3);
   return true;
 }
 function snv13Update(m, dt) {
@@ -57,7 +57,7 @@ function snv13Update(m, dt) {
   const left = s3Left(m.foes);
   if (m.wave < 0 || m.foes.every(s2CrewDown) || (m.t > 150 && !m.foes.some(c => c.members.some(e => !gangBeaten(e) && dist(e.x, e.y, H.x, H.y) < 700)))) {
     if (m.wave >= 2) {
-      storySay('Đàn em ' + H.def.name, 'Tụi nó rút rồi! Anh Minh, từ giờ anh em gọi anh là đại ca.', 3.2);
+      storySay('Đàn em', 'Tụi nó rút rồi! Anh Minh, từ giờ anh em gọi anh là đại ca.', 3.2);
       storySay('Chú Sáu (điện thoại)', 'Vinh Bạc không dừng ở đây đâu. Nó đang chở huyết thanh lậu ra đường vành đai phía bắc.', 3.8);
       return storyWin(m, 'Giữ được trụ sở ' + H.def.name, 350000);
     }
@@ -68,7 +68,8 @@ function snv13Update(m, dt) {
     for (let k = 0; k < n; k++) m.foes.push(s3Backup(BU, H.x, H.y, true));
     if (m.friend && m.foes[0]) { m.friend.war = m.foes[0]; m.foes[0].war = m.friend; }
     if (m.wave === 2 && m.foes[0]) { m.wolf = s3Named(m.foes[0], 'Sói Bạc', VINH_LOOK, 600, 'shotgun'); storySay('Sói Bạc', 'Ghế đó là của anh Vinh! Đứa nào ngồi thì chết!', 2.8); }
-    else storySay('Đàn em ' + H.def.name, m.wave ? 'Xe Bạch Ưng lại tới! Đông hơn lần trước!' : 'Xe trắng! Bạch Ưng tới rồi!', 2.4);
+    else if (m.wave) storySay('Đàn em', 'Xe Bạch Ưng lại tới! Đông hơn lần trước!', 2.4);
+    else storySay('Đàn em', 'Xe trắng! Bạch Ưng tới rồi!', 2.4);
     return;
   }
   m.t += dt;
@@ -113,7 +114,7 @@ function snv14Update(m, dt) {
   const live = m.vans.filter(v => !s2Lost(v) && v.driver === 'ai');
   for (const v of live) if (dist(v.x, v.y, m.end.x, m.end.y) < 170) return storyFail(m, 'Một xe van chở huyết thanh đã tới cầu vịnh');
   const done = m.vans.length - live.length;
-  if (done > m.esc && done < m.vans.length) { m.esc = done; s3Backup(s3BU(), p.x, p.y, true, true); storySay('Chú Sáu (điện thoại)', done === 1 ? 'Được một xe! Tụi nó gọi thêm xe hộ tống rồi!' : 'Còn một xe nữa thôi Minh!', 2.6); }
+  if (done > m.esc && done < m.vans.length) { m.esc = done; s3Backup(s3BU(), p.x, p.y, true, true); if (done === 1) storySay('Chú Sáu (điện thoại)', 'Được một xe! Tụi nó gọi thêm xe hộ tống rồi!', 2.6); else storySay('Chú Sáu (điện thoại)', 'Còn một xe nữa thôi Minh!', 2.6); }
   m.ring = { x: m.end.x, y: m.end.y, r: 170 };
   const near = live.slice().sort((a, b) => dist2(a.x, a.y, p.x, p.y) - dist2(b.x, b.y, p.x, p.y))[0];
   m.obj = 'Phá <b>xe van chở huyết thanh</b> · ' + done + '/' + m.vans.length; m.tgt = near || m.end;
@@ -263,7 +264,8 @@ function storyFinale4() {
   STORY.endBig = jail
     ? ['KẾT THÚC HỒI 4 · LUẬT CỦA ĐẢO', 'Vinh Bạc ra tòa, huyết thanh về bệnh viện. Ghế đại ca ' + D.name + ' giờ là của anh, và lần này đứng đúng phía.']
     : ['KẾT THÚC HỒI 4 · TRÙM MỚI', 'Vinh Bạc nằm lại trên cầu vịnh. Cả đảo biết tên anh, và cả đảo sợ anh.'];
-  storySay('Chú Sáu', jail ? 'Hết rồi Minh. Đảo này ngủ yên được một đêm rồi đó.' : 'Hết rồi Minh. Nhưng giờ tới lượt mày bị người khác nhắm.', 3.2);
+  if (jail) storySay('Chú Sáu', 'Hết rồi Minh. Đảo này ngủ yên được một đêm rồi đó.', 3.2);
+  else storySay('Chú Sáu', 'Hết rồi Minh. Nhưng giờ tới lượt mày bị người khác nhắm.', 3.2);
   storySay('Thảo (điện thoại)', 'Anh Minh, bệnh viện nhận đủ huyết thanh rồi. Về ăn tối đi, cả nhà chờ.', 3.2);
   storySay('Minh', 'Ừ. Bật đèn taxi lên. Về nhà.', 2.4);
   if (!jail || !F.khai) storySay('', 'Kết thúc yên bình: tha cho Khải ở NV15 và giao Vinh Bạc cho công an ở NV16.', 4);

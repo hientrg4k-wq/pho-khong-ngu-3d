@@ -507,6 +507,7 @@ Các băng **tự đánh chiếm khu của nhau** cả khi anh không ở đó: 
 - Anh rời băng cũ nhưng **giữ nguyên uy tín và cơ sở làm ăn**, được 3 đàn em miễn phí và một trụ sở riêng (GPS chỉ đường tới).
 - Ở trụ sở riêng anh vẫn thuê đàn em, hồi máu, mua đạn như trụ sở thường. Cả 4 băng cũ giờ là đối thủ.
 - Nút **GIẢI TÁN BĂNG** để bỏ băng riêng.
+- Đàn em băng riêng **tự kéo quân đi chiếm khu** của các băng khác (có tin nóng 📰 báo). Anh tới góp sức thì được thêm tiền và uy tín; khu chiếm được thành khu của anh, trả tiền bảo kê.
 
 ### Cấp bậc trong băng
 

@@ -65,9 +65,11 @@ const turfNodesBk = () => TURF_NODES_BK || (TURF_NODES_BK = nodes.filter(n => n.
 
 // a spot on a road lane (city, east side or the mainland and its towns) with room for the column behind it
 function bikerSpot(cx, cy, r0, r1, allowView, land) {
+  // only the roads round the point (the map is far too big to pick from every road at random)
+  const R = r1 + 400, near = edges.filter(e => { if (e.noTraffic || e.bridge) return false; const A = nodes[e.a], B = nodes[e.b]; return A && B && Math.min(dist(A.x, A.y, cx, cy), dist(B.x, B.y, cx, cy), dist((A.x + B.x) / 2, (A.y + B.y) / 2, cx, cy)) < R; });
+  if (!near.length) return null;
   for (let tries = 0; tries < 80; tries++) {
-    const e = edges[Math.floor(Math.random() * edges.length)];
-    if (e.noTraffic || e.bridge) continue;
+    const e = near[Math.floor(Math.random() * near.length)];
     const fwd = Math.random() < 0.5, A = nodes[fwd ? e.a : e.b], B = nodes[fwd ? e.b : e.a], L = dist(A.x, A.y, B.x, B.y);
     if (L < 220) continue;
     // round the camera out in Gia Lâm: on its roads (their turf), not across the river
