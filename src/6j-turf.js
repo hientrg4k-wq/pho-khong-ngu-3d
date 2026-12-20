@@ -271,6 +271,7 @@ function turfUpdate(dt) {
     if (n) { const m = n * ZONE_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
   }
   turfAttackUpdate(dt);
+  gwarUpdate(dt);   // the gangs fight each other for zones (6zf-gangworld.js)
   if (!TURF.atk && !TURF.fight && !BRAWL.on && !G.mission && !BIZR.on && ZONES.some(z => z.own === SIDE_ME) && (TURF.atkT -= dt) <= 0) { TURF.atkT = rr(360, 600); turfAttackStart(); }
 }
 // the objective line while fighting for a zone
@@ -293,7 +294,7 @@ function drawTurf3() {
   if (ZG.on) return;
   for (const z of ZONES) {
     if (!inView(z.cx, z.cy, 60)) continue;
-    const c = rgb01(zoneColor(z)), hot = (TURF.fight && TURF.fight.z === z) || (TURF.atk && TURF.atk.z === z), k = (G.t * (hot ? 1.6 : 0.6)) % 1;
+    const c = rgb01(zoneColor(z)), hot = (TURF.fight && TURF.fight.z === z) || (TURF.atk && TURF.atk.z === z) || gwarHot(z), k = (G.t * (hot ? 1.6 : 0.6)) % 1;
     qPush(QB.decA, z.cx, 0.7, z.cy, 0, 70, 70, ...atCell(AT.ring), c[0], c[1], c[2], hot ? 0.9 : 0.5);
     if (hot) qPush(QB.decA, z.cx, 0.75, z.cy, 0, 70 * (1 + k * 0.6), 70 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k));
   }
@@ -314,13 +315,13 @@ function drawZonesMap(c, X, Y, u, mapHit) {
   }
   for (const z of ZONES) {
     const H = z.H, hx = X(H.x), hy = Y(H.y), r0 = Math.abs(X(H.x + ZONE_R0) - hx), r1 = Math.abs(X(H.x + TURF_R) - hx), col = zoneColor(z);
-    const hot = (TURF.fight && TURF.fight.z === z) || (TURF.atk && TURF.atk.z === z);
+    const hot = (TURF.fight && TURF.fight.z === z) || (TURF.atk && TURF.atk.z === z) || gwarHot(z);
     c.fillStyle = col + (z.own === SIDE_ME ? '40' : '24'); c.strokeStyle = col + (hot ? 'ff' : '90'); c.lineWidth = (hot ? 3 : 1.4) * u;
     c.beginPath(); c.arc(hx, hy, r1, z.a - Math.PI / 4, z.a + Math.PI / 4); c.arc(hx, hy, r0, z.a + Math.PI / 4, z.a - Math.PI / 4, true); c.closePath(); c.fill(); c.stroke();
     const zx = X(z.cx), zy = Y(z.cy), rr2 = (hot ? 7 + Math.sin(G.t * 6) * 1.5 : 5) * u;
     c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 1.4 * u; c.beginPath(); c.arc(zx, zy, rr2, 0, TAU); c.fill(); c.stroke();
     if (z.own === SIDE_ME) { c.fillStyle = '#111'; c.font = '700 ' + Math.round(8 * u) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', zx, zy + 0.5 * u); }
-    mapHit(zx, zy, 9 * u, z.name.toUpperCase() + ' · của ' + zoneOwnerName(z) + (z.own === SIDE_ME ? ' · +' + fmtMoney(ZONE_PAY) + ' mỗi ngày' : zoneMine(z) ? '' : ' · hạ người canh để chiếm'));
+    mapHit(zx, zy, 9 * u, z.name.toUpperCase() + ' · của ' + zoneOwnerName(z) + (z.own === SIDE_ME ? ' · +' + fmtMoney(ZONE_PAY) + ' mỗi ngày' : zoneMine(z) ? '' : ' · hạ người canh để chiếm') + (gwarHot(z) ? ' · ĐANG BỊ BĂNG KHÁC ĐÁNH' : ''));
   }
 }
 

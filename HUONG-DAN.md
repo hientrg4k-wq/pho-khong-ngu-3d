@@ -483,6 +483,10 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 - Mũi tên GPS, đường vàng trên bản đồ và dòng mục tiêu chỉ chỗ cần tới. Mỗi việc có giới hạn thời gian.
 - Rời băng giữa chừng thì việc bỏ dở. Uy tín được lưu cùng game.
 
+### Thế giới băng tự sống
+
+Các băng **tự đánh chiếm khu của nhau** cả khi anh không ở đó: cứ vài phút lại có một băng kéo quân tới khu của băng khác. Ở xa thì trận tự phân thắng thua (băng đang mạnh, hoặc đang đòi lại khu nhà cũ, dễ thắng hơn); anh ở gần thì thấy **hai băng đánh nhau thật** ngay trong khu, có thể nhảy vào giúp một bên. Mỗi trận là một **tin nóng** 📰 hiện trên màn hình, khu đang bị đánh nhấp nháy trên bản đồ lớn. Băng của anh bị đánh hay đang đi đánh thì được báo ngay; anh có mặt và băng mình thắng thì được thưởng tiền và +8 uy tín. Màn hình trụ sở có bảng **ĐỊA BÀN** (mỗi băng giữ mấy khu) và 4 tin mới nhất.
+
 ### Cấp bậc trong băng
 
 Xong việc đại ca, chiếm khu địa bàn (+15), giữ được khu khi bị đánh (+10), hạ đại ca băng khác (+20) đều được **uy tín**. Đủ uy tín thì lên cấp (màn hình trụ sở ghi cấp bậc và uy tín còn thiếu):
