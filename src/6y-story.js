@@ -16,7 +16,7 @@
 const STORY_KEY = 'pkn-story';
 const STORY = { done: 0, live: null, next: null, endT: 0, endBig: null, actors: [], cars: [], crews: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, rain: undefined, blot: undefined, fails: 0, auto: false, retry: null,
   f: { ally: -1, spared: false, na: false, saved: 0 } };   // f: the choices of the story (6zd-story2.js), kept in 'pkn-story2'
-const STORY_N = 12;
+const STORY_N = 16;
 try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(localStorage.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
 function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); localStorage.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
 const STORY_SHOP = () => CONTACTS.find(c => c.id === 'truy');            // Chú Sáu's shop in the centre
@@ -210,7 +210,7 @@ function storyWin(m, text, pay) {
   const last = m.nv >= STORY_NV.length;
   endMission(true, text, pay);
   storyClean(!last);
-  if (last) storyFinale();
+  if (last) (STORY_ACT_END[m.nv] || storyFinale)();
   else if (STORY_ACT_END[m.nv]) { STORY_ACT_END[m.nv](); STORY.next = { nv: m.nv + 1, t: 17, act: STORY_NV[m.nv].act }; }
   else { STORY.next = { nv: m.nv + 1, t: 7 }; toast('NV' + (m.nv + 1) + ' bắt đầu sau ít giây…', 3); }
 }
@@ -565,7 +565,7 @@ function storyLabel() {
   const b = document.getElementById('pStory'); if (!b) return;
   b.textContent = storyOn() ? 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
 }
-const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : 3;
+const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : k <= 12 ? 3 : 4;
 const STORY_ACTS = ['HỒI 1 · ĐÊM ĐẦU TIÊN', 'HỒI 2 · LUẬT RỪNG ĐƯỜNG PHỐ', 'HỒI 3 · PHÁ VÒNG VÂY'];
 // the whole story from the first mission not done (or from NV1 once all are): it goes on by itself to the end
 function storyPlayAll() {

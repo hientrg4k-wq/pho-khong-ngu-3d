@@ -196,6 +196,22 @@ Thời gian: 48 giờ trong game, đồng hồ đếm ngược luôn hiện. Bã
 
 ---
 
+## HỒI 4 — GHẾ TRỐNG
+
+Sáu tháng sau chuyến xe cuối. Huyết thanh chữa xong dịch, thành phố mở lại. Đại ca băng đồng minh bị bắn chết trước cửa trụ sở; Vinh Bạc (trùm Bạch Ưng) ôm số huyết thanh còn lại để mua chuộc và làm trùm cả đảo.
+
+### NV13 · Ghế trống
+Bạch Ưng kéo tới chiếm trụ sở băng đồng minh. Minh cùng đàn em giữ trụ sở qua 3 đợt xe; đợt cuối do Sói Bạc cầm đầu. Đàn em bắt đầu gọi Minh là đại ca.
+
+### NV14 · Đoàn xe đêm
+Ba xe van trắng chở huyết thanh lậu trên đường vành đai phía bắc, từ chân đèo về phía cầu vịnh. Phá hết trước khi chiếc nào tới cầu. Cuối nhiệm vụ Khải Râu (tay phải của đại ca cũ) gọi điện hẹn gặp trên đỉnh đèo.
+
+### NV15 · Đỉnh đèo
+Khải Râu là kẻ bán đứng đại ca cho Vinh Bạc. Bạch Ưng phục kích trên đài ngắm cảnh. Khải đầu hàng: tha (hắn khai Vinh Bạc chỉ mang ít người lên cầu) hay hạ. Rồi chạy xuống chân đèo trước xe truy đuổi.
+
+### NV16 · Trùm đảo
+Trận cuối giữa cầu vịnh lúc hoàng hôn. Những người Minh từng giúp tới giúp lại (băng đồng minh, Bé Na, Tùng). Vinh Bạc đầu hàng: giao cho Đại úy Khánh (kết "Luật của đảo") hay tự tay hạ (kết "Trùm mới").
+
 ## Lựa chọn và kết thúc
 
 Hai lựa chọn trong truyện quyết định cảnh cuối:
@@ -203,6 +219,8 @@ Hai lựa chọn trong truyện quyết định cảnh cuối:
 | Lựa chọn | Lúc nào | Ảnh hưởng |
 | --- | --- | --- |
 | Băng liên minh (Hắc Long / Rắn Lục / Hổ Vàng) | NV8 | Băng nào giúp ở NV12, băng nào phục kích |
+| Tha hay hạ Khải Râu | NV15 | Tha: Vinh Bạc ở NV16 ít người, ít máu hơn |
+| Giao Vinh Bạc cho công an hay hạ | NV16 | Kết Hồi 4: "Luật của đảo" hoặc "Trùm mới" |
 | Tha hay hạ Tùng Bốc Đầu | NV9 | Tha: Trẻ Trâu hộ tống ở NV12. Hạ: NV12 thêm một đợt phục kích xe máy |
 
 **Kết thúc chính.** Bình minh trên cầu dây văng, mặt trời lên trên Sông Hồng. Xe buýt móp méo, kính nứt, lăn qua cổng căn cứ. Thảo ngồi dậy, nhìn ra cửa sổ. Phía sau, máy bay bay về phía cảng.
@@ -215,7 +233,7 @@ Hai lựa chọn trong truyện quyết định cảnh cuối:
 
 ## Đã làm trong game (bản đảo)
 
-Cả 12 nhiệm vụ đã chơi được (`src/6y-story.js` Hồi 1, `src/6zd-story2.js` Hồi 2–3), nút **BẮT ĐẦU / CHƠI TIẾP CỐT TRUYỆN** chạy liền từ đầu tới cuối và tự chơi lại khi thua. Trên bản đồ đảo mới, các nhiệm vụ trải khắp nơi: NV5 khu đông, NV6 cung đường xuyên miền (đèo tuyết → cồn cát), NV7 trạm y tế trên núi tuyết miền bắc, NV8 ba trụ sở băng trong thành phố, NV9 bãi xe Gia Lâm, NV10 trụ sở công an, NV11 cảng, NV12 chạy hết đảo: đại lộ Đông Tây → Gia Lâm → cột mốc cuối đại lộ → đường vành đai ven biển tây → cầu vịnh Hạ Long → bãi biển sơ tán phía nam (căn cứ quân đội thất thủ nên Thiếu tá Phong đổi điểm đón). Lựa chọn lưu trong `pkn-story2`.
+Cả 16 nhiệm vụ đã chơi được (`src/6y-story.js` Hồi 1, `src/6zd-story2.js` Hồi 2–3, `src/6zh-story3.js` Hồi 4), nút **BẮT ĐẦU / CHƠI TIẾP CỐT TRUYỆN** chạy liền từ đầu tới cuối và tự chơi lại khi thua. Trên bản đồ đảo mới, các nhiệm vụ trải khắp nơi: NV5 khu đông, NV6 cung đường xuyên miền (đèo tuyết → cồn cát), NV7 trạm y tế trên núi tuyết miền bắc, NV8 ba trụ sở băng trong thành phố, NV9 bãi xe Gia Lâm, NV10 trụ sở công an, NV11 cảng, NV12 chạy hết đảo: đại lộ Đông Tây → Gia Lâm → cột mốc cuối đại lộ → đường vành đai ven biển tây → cầu vịnh Hạ Long → bãi biển sơ tán phía nam (căn cứ quân đội thất thủ nên Thiếu tá Phong đổi điểm đón). Lựa chọn lưu trong `pkn-story2`.
 
 ## Những thứ cần làm thêm để chạy được cốt truyện (kế hoạch cũ)
 

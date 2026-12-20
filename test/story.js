@@ -14,7 +14,7 @@ const { openGame, checker } = require('./lib.js');
     // the story screen: NV1 open, the rest locked
     openPause(); document.getElementById('pStory').click();
     const rows = [...document.querySelectorAll('#storyList .evrow')];
-    res.screen = !document.getElementById('storyScreen').hidden && rows.length === 13 && !!document.getElementById('storyAll') && !document.getElementById('storyAll').disabled && !rows[1].querySelector('button').disabled && rows.slice(2).every(e => e.querySelector('button').disabled) && document.querySelectorAll('#storyList .actH').length === 3;
+    res.screen = !document.getElementById('storyScreen').hidden && rows.length === 17 && !!document.getElementById('storyAll') && !document.getElementById('storyAll').disabled && !rows[1].querySelector('button').disabled && rows.slice(2).every(e => e.querySelector('button').disabled) && document.querySelectorAll('#storyList .actH').length === 4;
     closeStory(); res.back = !document.getElementById('pause').hidden; closePause();
     // the garage at the city edge: on a pavement, inside the city
     res.gara = STORY_GARA.x > 0 && STORY_GARA.x < SPAN && STORY_GARA.y > 0 && STORY_GARA.y < SPAN && !solidAt(STORY_GARA.x, STORY_GARA.y);
@@ -112,7 +112,7 @@ const { openGame, checker } = require('./lib.js');
     }
     return res;
   });
-  c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 12 nhiệm vụ 3 hồi, NV2–12 khóa lúc đầu', r.screen && r.back);
+  c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 16 nhiệm vụ 4 hồi, NV2–16 khóa lúc đầu', r.screen && r.back);
   c.check('gara Chú Sáu nằm trên vỉa hè trong thành phố', r.gara);
   c.check('nối đuôi không cắt cảnh: ở xa thì nhiệm vụ chỉ đường tới điểm bắt đầu, không dịch chuyển', r.lead.ok && r.lead.lead && r.lead.gps && r.lead.noCar && r.lead.still, r.lead);
   c.check('tới nơi thì nhiệm vụ bắt đầu ngay tại chỗ (taxi đỗ cạnh, không nhảy cảnh)', r.lead.began && r.lead.moved < 120, r.lead);

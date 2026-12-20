@@ -151,7 +151,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 - Tay lái bẻ dần chứ không giật, và chạy càng nhanh thì bẻ càng ít, nên giữ lâu cũng không văng xe.
 - Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
 
-## Cốt truyện chính · "Vành Đai Đỏ" (3 hồi, 12 nhiệm vụ)
+## Cốt truyện chính · "Vành Đai Đỏ" (4 hồi, 16 nhiệm vụ)
 
 Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc **CHƠI TIẾP CỐT TRUYỆN TỪ NV…**): cốt truyện **tự chạy từ đầu đến cuối**. Xong nhiệm vụ này thì vài giây sau nhiệm vụ kế tiếp tự bắt đầu (giữa hai hồi có lời kết và tên hồi mới); thất bại thì vài giây sau tự chơi lại nhiệm vụ đó. Muốn dừng thì vào lại CỐT TRUYỆN bấm **BỎ NHIỆM VỤ NÀY**. Vẫn chơi riêng được từng nhiệm vụ đã mở. Anh là **Minh**, tài xế taxi ca đêm; lời thoại hiện thành phụ đề giữa màn hình. Mỗi nhiệm vụ có giờ và thời tiết riêng (Hồi 1 đêm 23 giờ, Hồi 2 sương mù mưa phùn, Hồi 3 bão).
 
@@ -190,6 +190,19 @@ Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc 
 | **NV12 · Chuyến xe cuối cùng** | Lái **xe buýt gia cố** chở mọi người qua **cả đảo**: ra khỏi thành phố theo **đại lộ Đông Tây**, qua Gia Lâm, tới cột mốc cuối đại lộ, xuống **đường vành đai ven biển tây**, qua **cầu vượt vịnh Hạ Long** (zombie chúa đứng chặn trên cầu), tới **bãi biển sơ tán** phía nam. Băng không chọn phục kích, băng đồng minh hộ tống; tha Tùng thì Trẻ Trâu chặn hậu, hạ Tùng thì Trẻ Trâu phục kích | 1.000.000₫ |
 
 - **Kết thúc trọn vẹn**: cứu ít nhất 8 người ở NV4, thắng Bé Na ở NV6 và tha Tùng ở NV9. Thiếu một trong ba thì là kết thúc thường.
+
+### Hồi 4 · Ghế trống (sáu tháng sau)
+
+Dịch đã chữa xong, thành phố mở lại. Đại ca băng đồng minh (băng anh chọn ở NV8) bị ám sát, **Vinh Bạc** của băng **Bạch Ưng** muốn làm trùm cả đảo.
+
+| Nhiệm vụ | Làm gì | Thưởng |
+| --- | --- | --- |
+| **NV13 · Ghế trống** | Tới **trụ sở băng đồng minh**, cùng đàn em giữ trụ sở qua **3 đợt** xe Bạch Ưng (đợt cuối có **Sói Bạc**). Rời xa trụ sở là thua | 350.000₫ |
+| **NV14 · Đoàn xe đêm** | Ra **đường vành đai phía bắc ở chân đèo**. 3 **xe van trắng** chở huyết thanh lậu chạy về phía cầu vịnh, có xe hộ tống: đuổi theo, bắn từ xe hoặc tông cho nổ hết. Xe nào tới được cầu là thua | 450.000₫ |
+| **NV15 · Đỉnh đèo** | Lái lên **đài ngắm cảnh đỉnh đèo** gặp **Khải Râu**. Hắn phản bội, Bạch Ưng phục kích. Khải yếu sẽ đầu hàng: **tha hay hạ**. Rồi lái xuống **chân đèo** trước xe truy đuổi | 400.000₫ |
+| **NV16 · Trùm đảo** | Lái tới **giữa cầu vịnh**, đánh **Vinh Bạc** và Bạch Ưng (tha Khải thì Vinh Bạc ít người và yếu hơn). Băng đồng minh tới giúp. Vinh Bạc đầu hàng: **giao cho Đại úy Khánh** hay **tự tay hạ** | 1.500.000₫ |
+
+- **Kết thúc yên bình**: tha Khải ở NV15 và giao Vinh Bạc cho công an ở NV16. Hạ Vinh Bạc thì là kết thúc "Trùm mới".
 
 ## Kiếm tiền
 
