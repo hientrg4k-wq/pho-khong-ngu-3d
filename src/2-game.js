@@ -1098,6 +1098,7 @@ function hurtPlayer(d, from) {
   P.hp -= d; P.hurtT = 0.5; flashRed();
   if (d > 4) voxHurt(P, P.hp <= 0 ? 'down' : 'hit', 'M');
   hurtFx(d, from);
+  if (MELEE_NOW && from !== undefined && P.hp > 0) fpHitPlayer(-Math.cos(from), -Math.sin(from));   // the blow pushes (6zi-fightphys.js)
   if (P.hp <= 0) { P.hp = 0; wasted(); }
 }
 function canEnter(v) {
@@ -1975,6 +1976,7 @@ function update(dt, rdt) {
   pedPanicCheck(dt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);
+  fpUpdate(dt);   // stumbling, sliding, walls, bodies (6zi-fightphys.js)
   elevUpdate(dt);   // tầng đường (1i-elev.js)
   doorsUpdate(dt);
   vehiclesAfter(dt);

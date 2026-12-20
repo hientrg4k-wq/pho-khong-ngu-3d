@@ -1172,6 +1172,7 @@ function blastAt(x, y, v) {
     else if (!P.car) { const d = dist(x, y, P.x, P.y); if (d < 120) { hurtPlayer(80 * (1 - d / 120) + 10); knockPlayer((P.x - x) / (d || 1), (P.y - y) / (d || 1), 220); } }
   }
   blastCombat(x, y, v);
+  fpBlast(x, y);   // 6zi-fightphys.js
 }
 /* ---------- rolling over ----------
    flip.r goes 0 → to (π: ends on the roof and is done for; 2π: a full roll back onto the wheels) */

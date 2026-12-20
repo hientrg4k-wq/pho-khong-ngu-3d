@@ -307,7 +307,7 @@ function applyHit(h, dmg, dx, dy, owner) {
       if (v === P.car) flashRed();
       break;
     }
-    case 'player': hurtPlayer(dmg, Math.atan2(-dy, -dx)); P.vx += dx * 30; P.vy += dy * 30; bleed(h.x, h.y, dx, dy, 3); break;
+    case 'player': hurtPlayer(dmg, Math.atan2(-dy, -dx)); if (FIGHTPHYS.on) fpHitPlayer(dx, dy, Math.min(400, dmg * 1.2)); else { P.vx += dx * 30; P.vy += dy * 30; } bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
   if (me) hitMark(h);
@@ -330,7 +330,7 @@ function punch() {
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
 // MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
 let MELEE_NOW = false;
-function meleeHit(x, y, ang, w, owner) { MELEE_NOW = true; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; } }
+function meleeHit(x, y, ang, w, owner) { MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
 function meleeHit0(x, y, ang, w, owner) {
   const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
   const inArc = (tx, ty, r) => {
@@ -595,7 +595,7 @@ function dropWeapon(e, w) {
   G.weapDrops = (G.weapDrops || 0) + 1;
 }
 function hurtCop(o, dmg, dx, dy, byPlayer) {
-  o.hp -= dmg / NPC_TOUGH; o.vx += dx * 50; o.vy += dy * 50; bleed(o.x, o.y, dx, dy, 4);
+  o.hp -= dmg / NPC_TOUGH; if (FIGHTPHYS.on) fpHit(o, dmg, dx, dy); else { o.vx += dx * 50; o.vy += dy * 50; } bleed(o.x, o.y, dx, dy, 4);
   if (o.state !== 'down') voxHurt(o, o.hp <= 0 ? 'down' : 'hit', 'C');
   if (o.hp <= 0 && o.state !== 'down') { deathFx(o.x, o.y, dx, dy); dropWeapon(o, o.weapon || 'pistol'); o.state = 'down'; o.downT = 6; o.vx = dx * 120; o.vy = dy * 120; o.spin = rr(-6, 6); if (byPlayer) crime('killcop'); }
   else if (byPlayer) crime('shootpolice');
@@ -656,7 +656,7 @@ function spawnZombie(x, y, kind) {
 function hurtZombie(z, dmg, dx, dy, byPlayer) {
   if (z.state === 'dead') return;
   const kb = z.kind === 'king' ? 4 : z.kind === 'tank' ? 25 : 70;
-  z.hp -= dmg; z.vx += dx * kb; z.vy += dy * kb;
+  z.hp -= dmg; if (FIGHTPHYS.on) fpHit(z, dmg, dx, dy); else { z.vx += dx * kb; z.vy += dy * kb; }
   bleed(z.x, z.y, dx, dy, 4, true);
   if (!zHeavy(z)) { z.state = 'stun'; z.stunT = 0.12; }
   if (z.hp <= 0) {
@@ -692,7 +692,7 @@ function zombieAttack(z, t) {
   if (t === P) {
     if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
     else if (P.z > 8) { /* jumped over the bite */ }
-    else { hurtPlayer(d.dmg, Math.atan2(z.y - P.y, z.x - P.x)); bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; }
+    else { hurtPlayer(d.dmg, Math.atan2(z.y - P.y, z.x - P.x)); bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); if (FIGHTPHYS.on) fpHitPlayer(Math.cos(a), Math.sin(a), FP_ZSTRIKE[z.kind] || 1200); else { P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; } }
   } else if (t.ally) {
     sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
   } else {

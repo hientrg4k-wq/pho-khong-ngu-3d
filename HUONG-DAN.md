@@ -252,6 +252,13 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 
 - Súng tính đạn, chai bia tính số chai. Kiếm, thương, đao, dao phóng lợn nhặt một lần là dùng mãi.
 - Anh có **300 máu** (thanh máu đỏ góc trái). **Hộp cứu thương** cho thêm 120 máu. Súng bắn không quá mạnh (bằng 70% trước đây), còn người trong game (đồng đội, lính, băng đảng, cảnh sát) chịu đòn gấp 1,5 lần, nên các trận đấu súng kéo dài hơn.
+- **Đánh nhau theo vật lý thật**:
+  - Đòn càng nặng, người bị đánh càng văng xa; người nhẹ văng xa hơn người nặng. Zombie to chỉ nhích, zombie chúa đứng yên.
+  - Vừa chạy vừa đấm/chém thì đòn mạnh hơn nhiều, dễ quật ngã đối thủ. Đấm thứ to hơn mình thì mình bị bật lại.
+  - Trúng đạn không làm người văng đi như trong phim.
+  - Bị đòn mạnh thì loạng choạng một lúc (không đánh trả được), mạnh nữa thì ngã. Đường tuyết, đường ướt trơn nên trượt xa hơn.
+  - Người bị quật văng vào tường thì mất máu, văng vào người khác thì có thể làm người đó ngã theo.
+  - Vụ nổ hất văng người ở gần, xa thì nhẹ dần.
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
 
