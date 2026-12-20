@@ -1345,6 +1345,8 @@ function drawWorldDynamic() {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
+    const J = p.state === 'job' ? p.job : null;
+    if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : 'walk', p.phase, J.mv, { ez: p.ez || 0, y: J.sit ? CL_SIT : 0, act: p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit }); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
     qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
   }

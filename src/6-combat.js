@@ -313,7 +313,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   if (me) hitMark(h);
 }
 function panicAround(x, y, r) {
-  for (const p of peds) if ((p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run') && dist2(p.x, p.y, x, y) < r * r) { p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
+  for (const p of peds) if ((p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 function punch() {
   P.punchT = 0.18; sfxPunch();

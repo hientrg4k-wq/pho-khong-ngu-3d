@@ -410,6 +410,19 @@ Lúc bình thường họ tự sống: vừa đi vừa xem điện thoại, gặ
 
 **Trông giống người thật hơn**: mắt có lòng trắng, tròng đen, con ngươi, lông mi và **chớp mắt** vài giây một lần (người gục thì nhắm mắt); mũi có sống mũi và cánh mũi; tóc ngắn có mái và tóc mai; bàn tay có 4 ngón; áo có viền cổ và gấu áo, quần có túi sau, giày có dây. Người đi đường, đồng đội và người băng đảng **cao thấp khác nhau**; đi thì người nhún lên xuống theo bước, hông lắc nhẹ; đứng yên thì thở và đổi chân. Anh đi lại gần thì họ **quay đầu nhìn anh**.
 
+## Phố sống: ăn chơi, quán nhậu, karaoke, chợ
+
+Thành phố có thêm chỗ ăn chơi, mỗi chỗ một biểu tượng trên bản đồ (rê chuột vào để xem giờ mở cửa):
+
+| Chỗ | Mở cửa | Có gì |
+| --- | --- | --- |
+| 🍺 **Quán nhậu vỉa hè** (3 quán) | 10h30–13h30, 16h–0h30 | Mái bạt, đèn dây, bàn thấp, ghế nhựa xanh đỏ. Dân nhậu ngồi quanh bàn nói chuyện, chốc chốc cả bàn giơ tay **"Một, hai, ba, dzô!"**. Có người chạy bàn bưng đồ, người đứng lò nướng. Người đi bộ đi vòng ra mép vỉa hè |
+| 🎤 **Karaoke** (2 quán) | 18h30–2h30 | Biển neon hồng, cửa viền đèn, thảm đỏ. Hai người đón khách: anh đi qua là vẫy "Vào hát đi anh ơi!". Đứng gần nghe tiếng nhạc dội qua tường và có người hát lạc tông |
+| 🏮 **Phố đèn đỏ** | 20h–4h | Một dãy đèn lồng đỏ, 4 quán BAR, CLUB, BIA TƯƠI, LOUNGE có cửa neon và dây chắn. Mỗi quán 2 bảo vệ áo đen ("Ở đây không gây chuyện nhé!"), các nhóm thanh niên đứng tụ tập, gọi điện, "Tăng hai đi!" |
+| 🧺 **Chợ** | 5h–18h | Quanh chợ có sạp rau quả, người bán đội nón lá ngồi ghế thấp rao "Rau tươi đây!", người mua đứng mặc cả "Bớt cho em đi!" rồi đi sang sạp khác |
+
+Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó hay chĩa súng vào thì người ở đó bỏ chạy như người đi đường. Một lúc sau sẽ có người khác tới làm.
+
 ## Băng đảng
 
 Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để dễ nhận ra:

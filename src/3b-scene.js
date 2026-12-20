@@ -258,7 +258,8 @@ function buildCity() {
   buildIsland(gl0);   // the wild land round everything, beaches, the new ranges (3r-island.js)
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
-  buildLandmarks();   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildLandmarks();
+  buildCityLife();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };

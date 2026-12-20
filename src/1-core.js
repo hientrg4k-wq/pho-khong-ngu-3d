@@ -1263,6 +1263,7 @@ function pedCollideStatic(p, r) {
 }
 function pedUpdate(p, dt) {
   switch (p.state) {
+    case 'job': clJob(p, dt); break;   // working at a quán nhậu, karaoke, the market (6zj-citylife.js)
     case 'walk': {
       const L = p.reg.loop, w = L.x1 - L.x0, h = L.y1 - L.y0, Pm = 2 * (w + h);
       if (p.panicT > 0) { p.panicT -= dt; p.holdT = 0; }
@@ -1276,6 +1277,7 @@ function pedUpdate(p, dt) {
       p.t = ((p.t % Pm) + Pm) % Pm;
       loopPos(L, p.t, _lp);
       p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir); p.phase += sp * dt * 0.17;
+      clDetour(p);
       break;
     }
     case 'cross': {

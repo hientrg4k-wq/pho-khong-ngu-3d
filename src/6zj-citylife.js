@@ -1,0 +1,344 @@
+'use strict';
+/* =====================================================================
+   Phố sống (người dùng yêu cầu: nơi ăn chơi, phố đèn đỏ, quán nhậu, quán hát, chợ, NPC sống và
+   làm việc như thật). Chỗ đặt chọn bằng mulberry32 riêng, không đụng srand của thành phố.
+   Mỗi chỗ (CL.V) có giờ mở cửa; camera tới gần lúc mở cửa thì có người làm việc ở đó: người
+   đi đường thật (peds) ở trạng thái 'job' (p.job = { V, role, sit, mv, ... }). Có tiếng súng, nổ
+   (panicAround) hay bị đánh thì họ thành người đi đường thường và bỏ chạy.
+   ===================================================================== */
+const CL_KINDS = {
+  nhau: { name: 'QUÁN NHẬU', open: [[10.5, 13.5], [16, 24.5]], col: '#ffb347', icon: '🍺', len: 130 },
+  karaoke: { name: 'KARAOKE', open: [[18.5, 26.5]], col: '#ff4fd8', icon: '🎤', len: 64 },
+  dem: { name: 'PHỐ ĐÈN ĐỎ', open: [[20, 28]], col: '#ff3b3b', icon: '🏮', len: 220 },
+  cho: { name: 'CHỢ', open: [[5, 18]], col: '#7bd88f', icon: '🧺', len: 0 },
+};
+const CL_SIT = -2.4;          // hips lower than a car seat: low plastic stools
+const CL_NEAR = 620, CL_FAR = 820;
+const CL = { on: true, V: [], n: 0, t: 0, mus: null, spawned: 0, quit: 0, toasts: 0 };
+Object.assign(PSAY, {
+  clDzo: ['Dzô!', 'Một, hai, ba, dzô!', 'Trăm phần trăm nhé!', 'Cạn đi ông!', 'Uống đi, sợ gì!', 'Dzô cái nữa!'],
+  clDrink: ['Hôm nay tao bao!', 'Thêm két nữa không?', 'Mai lại đi làm, chán!', 'Kể nghe chuyện này...', 'Ông say rồi đấy!', 'Gọi thêm đĩa nữa đi!'],
+  clWaiter: ['Có ngay ạ!', 'Thêm bia nhé anh!', 'Đồ nhắm ra đây!', 'Tính tiền bàn này ạ?', 'Đá đây ạ!'],
+  clVendor: ['Rau tươi đây!', 'Mua gì đi em ơi!', 'Cá rô đồng tươi rói đây!', 'Hoa quả ngọt lắm, mua đi!', 'Rẻ thôi, mua đi cô ơi!', 'Thịt ngon, mới mổ sáng nay!'],
+  clShop: ['Bao nhiêu một cân?', 'Bớt cho em đi!', 'Đắt thế!', 'Lấy cho em hai cân.', 'Có tươi không đấy?'],
+  clGreet: ['Vào hát đi anh ơi!', 'Phòng VIP còn trống ạ!', 'Mời anh vào ạ!', 'Hát ở đây vui lắm anh!'],
+  clBounce: ['Đi đâu đấy?', 'Ở đây không gây chuyện nhé!', 'Vào thì vào, đừng làm loạn.', 'Nhìn gì?'],
+  clParty: ['Quẩy lên!', 'Tăng hai đi!', 'Nay tao bao!', 'Hát bài nữa đi!', 'Đi bar không?', 'Chụp cái ảnh đã!'],
+});
+const clOpen = (V) => { const h = G.clock / 60; return V.K.open.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b)); };
+// a point of a venue: u along the pavement, w across (0 = the walkers' line, -PW = the house fronts, + = toward the road)
+function clPt(V, u, w) { return [V.x + V.dx * u + V.nx * w, V.y + V.dy * u + V.ny * w]; }
+const CL_FACE = (nx, ny) => ny < -0.5 ? 'N' : nx > 0.5 ? 'E' : ny > 0.5 ? 'S' : 'W';
+
+/* ---------- placement ---------- */
+(() => {
+  const rnd = mulberry32(9917), keep = [];
+  for (const H of GANG_HQ) keep.push(H); for (const S of SHOPS) keep.push(S); for (const c of CONTACTS) keep.push(c);
+  for (const z of paintZones) keep.push(z); for (const B of BIZ) keep.push(B);
+  const regs = landRegions.filter(r => (r.type === 'block' || r.type === 'downtown') && r.loop && r.loop.x0 > 200 && r.loop.x1 < SPAN - 200 && r.loop.y0 > 200 && r.loop.y1 < SPAN - 200);
+  const sideOf = (L, s) => s === 0 ? { x: L.x0, y: L.y0, dx: 1, dy: 0, len: L.x1 - L.x0 } : s === 1 ? { x: L.x1, y: L.y0, dx: 0, dy: 1, len: L.y1 - L.y0 } : s === 2 ? { x: L.x1, y: L.y1, dx: -1, dy: 0, len: L.x1 - L.x0 } : { x: L.x0, y: L.y1, dx: 0, dy: -1, len: L.y1 - L.y0 };
+  const want = [['dem', 1], ['karaoke', 2], ['nhau', 3]];
+  for (const [k, n] of want) {
+    const K = CL_KINDS[k];
+    for (let made = 0, tries = 0; made < n && tries < 900; tries++) {
+      const r = regs[Math.floor(rnd() * regs.length)], s = Math.floor(rnd() * 4), S = sideOf(r.loop, s);
+      if (S.len < K.len + 70) continue;
+      const t = 35 + K.len / 2 + rnd() * (S.len - K.len - 70);
+      const V = { k, K, name: K.name, x: S.x + S.dx * t, y: S.y + S.dy * t, dx: S.dx, dy: S.dy, nx: S.dy, ny: -S.dx, len: K.len, reg: r, peds: [], live: false };
+      const far = tries < 600 ? 320 : 200;
+      if (keep.some(o => dist(o.x, o.y, V.x, V.y) < far) || CL.V.some(o => dist(o.x, o.y, V.x, V.y) < (tries < 600 ? 700 : 420))) continue;
+      let ok = true;
+      for (let u = -K.len / 2; u <= K.len / 2 && ok; u += 10) for (const w of [-9, -3, 3]) { const [x, y] = clPt(V, u, w); if (onRoadway(x, y) || solidAt(x, y) || circAt(x, y, 3)) { ok = false; break; } }
+      if (!ok) continue;
+      CL.V.push(V); made++;
+    }
+  }
+  // the old covered market: vendors along all four sides of it
+  for (const r of regions) if (r.type === 'market') {
+    const I = r.in, cols = 6;
+    for (let s = 0; s < 4; s++) {
+      const S = sideOf(r.loop, s), side = s % 2 === 0 ? I.x1 - I.x0 : I.y1 - I.y0, cw = side / cols;
+      const mid = S.len / 2, V = { k: 'cho', K: CL_KINDS.cho, name: 'CHỢ', x: S.x + S.dx * mid, y: S.y + S.dy * mid, dx: S.dx, dy: S.dy, nx: S.dy, ny: -S.dx, len: side, reg: r, peds: [], live: false, stalls: [] };
+      for (let a = 0; a < cols; a++) V.stalls.push(-side / 2 + (a + 0.5) * cw);
+      CL.V.push(V);
+    }
+  }
+  for (const V of CL.V) {
+    V.face = CL_FACE(V.nx, V.ny);
+    if (V.k === 'nhau') { V.tables = [-48, -16, 16, 48].map(u => ({ u, w: -5.5, toastT: 4 + rnd() * 10 })); V.grill = -60; V.title = ['BIA HƠI', 'NHẬU 24H', 'LẨU NƯỚNG', 'ỐC ĐÊM'][Math.floor(rnd() * 4)]; }
+    if (V.k === 'karaoke') V.title = ['KARAOKE', 'KARAOKE VIP'][Math.floor(rnd() * 2)];
+    if (V.k === 'dem') V.clubs = [{ u: -84, t: 'BAR', c: '#ff3b6b' }, { u: -28, t: 'CLUB', c: '#c04dff' }, { u: 28, t: 'BIA TƯƠI', c: '#ffcc33' }, { u: 84, t: 'LOUNGE', c: '#33d6ff' }];
+    if (V.k === 'nhau' || V.k === 'dem') lights.push({ x: V.x, y: V.y, r: V.k === 'dem' ? 300 : 170, warm: true });
+  }
+})();
+
+/* ---------- static meshes (buildCity, after buildLandmarks) ---------- */
+function clBox(g, V, u0, u1, w0, w1, y0, y1, col, top) {
+  const [ax, az] = clPt(V, u0, w0), [bx, bz] = clPt(V, u1, w1);
+  g.box(Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), col, top);
+}
+function clSign(ch, V, text, col, kind, u0, u1, y0, y1) {
+  const [ax, az] = clPt(V, u0, -PW + 0.9), [bx, bz] = clPt(V, u1, -PW + 0.9), f = V.face;
+  if (f === 'N' || f === 'S') signBoard(ch, text, col, kind, Math.min(ax, bx), Math.max(ax, bx), az, y0, y1, f);
+  else signBoard(ch, text, col, kind, Math.min(az, bz), Math.max(az, bz), ax, y0, y1, f);
+}
+function buildCityLife() {
+  const rnd = mulberry32(4471);
+  const blue = rgb01('#2f6fd6'), red = rgb01('#d63a2f'), dark = rgb01('#1d1b1a'), steel = rgb01('#6f7478');
+  for (const V of CL.V) {
+    const ch = chunkAt(V.x, V.y), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow;
+    const stool = (u, w, c) => { clBox(s, V, u - 1.4, u + 1.4, w - 1.4, w + 1.4, 0, 2.2, c); clBox(s, V, u - 1.7, u + 1.7, w - 1.7, w + 1.7, 2.2, 2.7, c); };
+    if (V.k === 'nhau') {
+      // a tarp awning from the house front, string lights on its edge, low tables and stools, a grill cart
+      const tarp = rgb01(['#2f6f3a', '#c23b2b', '#2c5aa0', '#d9a21f'][Math.floor(rnd() * 4)]);
+      clBox(s, V, -V.len / 2, V.len / 2, -PW, 4, 25, 25.6, tarp);
+      for (const u of [-V.len / 2 + 2, -20, 20, V.len / 2 - 2]) clBox(s, V, u - 0.4, u + 0.4, 3.2, 4, 0, 25, steel);
+      for (let u = -V.len / 2 + 4; u < V.len / 2; u += 7) { const [x, z] = clPt(V, u, 4.4); ng.ico(x, 24.2 - Math.abs(Math.sin(u * 0.45)) * 1.2, z, 0.75, rgb01(['#ffd98a', '#ff9f6b', '#fff1b8'][Math.floor(rnd() * 3)]), 1); }
+      for (const T of V.tables) {
+        const tc = rnd() < 0.5 ? rgb01('#3a7bd5') : rgb01('#d94a3a');
+        clBox(s, V, T.u - 3.6, T.u + 3.6, T.w - 3.6, T.w + 3.6, 4.0, 4.5, tc); clBox(s, V, T.u - 2.6, T.u + 2.6, T.w - 2.6, T.w + 2.6, 0, 4.0, tc);
+        for (const [su, sw] of [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]]) stool(T.u + su, T.w + sw, rnd() < 0.7 ? blue : red);
+        for (let q = 0; q < 5; q++) { const [x, z] = clPt(V, T.u + (rnd() - 0.5) * 5, T.w + (rnd() - 0.5) * 5); s.cyl(x, z, 4.5, 5.9, 0.42, 6, rgb01('#e6b23a')); }
+        { const [x, z] = clPt(V, T.u, T.w); s.cyl(x, z, 4.5, 4.8, 1.6, 8, rgb01('#f2efe6')); }
+        clBox(s, V, T.u + 4.6, T.u + 7.4, T.w + 1.5, T.w + 4.3, 0, 2.6, rgb01('#c9302c'));   // a crate of empties under the table
+      }
+      clBox(s, V, V.grill - 5, V.grill + 5, -11, -5, 0, 7, steel); clBox(s, V, V.grill - 4.5, V.grill + 4.5, -10.5, -5.5, 7, 7.6, dark);
+      clBox(gl, V, V.grill - 4, V.grill + 4, -10, -6, 7.6, 7.9, rgb01('#ff6a1f'));
+      clSign(ch, V, V.title, '#ffb347', 'shop', -30, 30, 27, 0);
+    } else if (V.k === 'karaoke') {
+      // a neon door frame, a red carpet, potted plants, the big sign
+      const pink = rgb01('#ff4fd8'), cyan = rgb01('#45e0ff');
+      for (const u of [-9, 9]) clBox(ng, V, u - 0.6, u + 0.6, -PW, -PW + 1.2, 0, 22, u < 0 ? pink : cyan);
+      clBox(ng, V, -9.6, 9.6, -PW, -PW + 1.2, 21, 22.4, pink);
+      clBox(s, V, -6, 6, -PW, -1, 0.05, 0.3, rgb01('#8e1b2a'));
+      for (const u of [-13, 13]) { clBox(s, V, u - 1.6, u + 1.6, -PW + 0.5, -PW + 3.7, 0, 3.4, rgb01('#5a4636')); const [x, z] = clPt(V, u, -PW + 2.1); s.ico(x, 6, z, 3, rgb01('#3c8a4a'), 1); }
+      for (let u = -26; u <= 26; u += 4) clBox(ng, V, u - 0.5, u + 0.5, -PW, -PW + 0.8, 44, 45, (u / 4) % 2 ? pink : cyan);
+      clSign(ch, V, V.title, '#ff4fd8', 'shop', -24, 24, 30, 0);
+    } else if (V.k === 'dem') {
+      // red lanterns all along, a neon door and sign for each club, the street's name sign
+      for (let u = -V.len / 2; u <= V.len / 2; u += 14) {
+        const [x, z] = clPt(V, u, -PW + 3); s.box(x - 0.2, 27, z - 0.2, x + 0.2, 30, z + 0.2, dark);
+        ng.ico(x, 25.5, z, 2.1, rgb01('#ff2a2a'), 1.25); s.cyl(x, z, 23.2, 23.8, 1.2, 6, rgb01('#e0b040'));
+      }
+      for (const C of V.clubs) {
+        const c = rgb01(C.c);
+        for (const u of [C.u - 8, C.u + 8]) clBox(ng, V, u - 0.6, u + 0.6, -PW, -PW + 1.2, 0, 21, c);
+        clBox(ng, V, C.u - 8.6, C.u + 8.6, -PW, -PW + 1.2, 20, 21.4, c);
+        clBox(s, V, C.u - 5, C.u + 5, -PW, -2, 0.05, 0.3, rgb01('#2a1a2a'));
+        for (const u of [C.u - 6, C.u + 6]) { const [x, z] = clPt(V, u, -3); s.cyl(x, z, 0, 9, 0.35, 6, rgb01('#c9a54a')); }   // rope posts
+        clBox(s, V, C.u - 6, C.u + 6, -3.2, -2.8, 7.2, 7.8, rgb01('#9b1b2a'));
+        clSign(ch, V, C.t, C.c, 'shop', C.u - 18, C.u + 18, 29, 0);
+      }
+      clSign(ch, V, 'PHỐ ĐÈN ĐỎ', '#ff3b3b', 'label', -40, 40, 52, 66);
+    } else if (V.k === 'cho') {
+      // a trestle of produce in front of each stall, the vendor's stool
+      const produce = ['#4caf50', '#8bc34a', '#e53935', '#ff9800', '#fdd835', '#8e24aa', '#f5f5f5', '#a0522d'].map(rgb01), wood = rgb01('#8a6a48');
+      for (const u of V.stalls) {
+        clBox(s, V, u - 9, u + 9, -9.6, -6, 0, 3.4, wood);
+        for (let q = 0; q < 6; q++) { const cu = u - 7.5 + q * 3, c = produce[Math.floor(rnd() * produce.length)]; clBox(s, V, cu - 1.3, cu + 1.3, -9.2, -6.4, 3.4, 4.4 + rnd() * 0.8, c); }
+        clBox(s, V, u - 9, u + 9, -10, -5.6, 3.3, 3.5, rgb01('#5b8fd6'));
+        stool(u + rnd() * 6 - 3, -11.6, blue);
+      }
+    }
+  }
+}
+
+/* ---------- the people at work ---------- */
+function clDress(look, role) {
+  if (role === 'bounce') { look.shirt = '#151515'; look.pants = '#151515'; look.hat = false; }
+  else if (role === 'waiter') { look.shirt = '#f2f2ee'; look.pants = '#222222'; look.hat = false; }
+  else if (role === 'greet') { look.shirt = pick(['#ff4fd8', '#c04dff', '#f2f2ee']); look.pants = '#151515'; }
+  else if (role === 'vendor') { look.hat = Math.random() < 0.55; }
+  return look;
+}
+function clAdd(V, role, u, w, a, o) {
+  const [x, y] = clPt(V, u, w), p = spawnPedFree(x, y);
+  p.state = 'job'; p.role = 'job'; p.x = x; p.y = y; p.a = a; p.phase = Math.random() * 6;
+  p.job = Object.assign({ V, role, u, w, a, sit: false, mv: false, t: rr(1, 6), hx: x, hy: y }, o || {});
+  clDress(p.look, role);
+  if (role === 'party' || role === 'drink') { p.emo = 'happy'; p.emoT = rr(5, 30); }
+  V.peds.push(p); CL.spawned++;
+  return p;
+}
+const clFaceTo = (V, u0, w0, u1, w1) => { const [ax, ay] = clPt(V, u0, w0), [bx, by] = clPt(V, u1, w1); return Math.atan2(by - ay, bx - ax); };
+function clStaff(V) {
+  const lo = typeof LOWEND !== 'undefined' && LOWEND, late = G.clock / 60 >= 20 || G.clock / 60 < 4;
+  const outA = Math.atan2(V.ny, V.nx), inA = outA + Math.PI;
+  if (V.k === 'nhau') {
+    for (const T of V.tables) {
+      if (Math.random() < (lo ? 0.4 : 0.1)) continue;
+      const seats = [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]].filter((q, i) => i < 2 || Math.random() < (late ? 0.8 : 0.55));
+      for (const [su, sw] of seats) clAdd(V, 'drink', T.u + su, T.w + sw, clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), { sit: true, T });
+    }
+    clAdd(V, 'waiter', V.grill + 8, -3, outA, { go: null });
+    clAdd(V, 'cook', V.grill, -12.2, outA);
+  } else if (V.k === 'karaoke') {
+    clAdd(V, 'greet', -11, -9.5, outA); clAdd(V, 'greet', 11, -9.5, outA);
+    if (!lo) for (let k = 0; k < 3; k++) { const a = k * 2.1; clAdd(V, 'party', 24 + Math.cos(a) * 4, -5 + Math.sin(a) * 3, a + Math.PI); }
+  } else if (V.k === 'dem') {
+    for (const C of V.clubs) {
+      clAdd(V, 'bounce', C.u - 6, -6, outA); clAdd(V, 'bounce', C.u + 6, -6, outA);
+      const n = lo ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3), cu = C.u + rr(14, 22) * (Math.random() < 0.5 ? -1 : 1), cw = rr(-6, 1);
+      for (let k = 0; k < n; k++) { const a = k / n * TAU + Math.random() * 0.4, pu = cu + Math.cos(a) * 4.5, pw = cw + Math.sin(a) * 3.5; clAdd(V, 'party', pu, pw, clFaceTo(V, pu, pw, cu, cw)); }
+    }
+  } else if (V.k === 'cho') {
+    for (const u of V.stalls) {
+      if (Math.random() < (lo ? 0.5 : 0.2)) continue;
+      clAdd(V, 'vendor', u, -11.6, outA, { sit: true });
+      if (Math.random() < (lo ? 0.3 : 0.55)) clAdd(V, 'shop', u + rr(-5, 5), -3.2, inA);
+    }
+  }
+}
+// leave work: an ordinary passer-by from now on
+function clQuit(p) {
+  if (!p.job) return;
+  const V = p.job.V; p.job = null; V.coolT = 45; if (p.role === 'job') p.role = 'ped'; if (p.state === 'job') { p.state = 'return'; p.fx = p.x; p.fy = p.y; }
+  const i = V.peds.indexOf(p); if (i >= 0) V.peds.splice(i, 1);
+  CL.quit++;
+}
+function clDismiss(V) {
+  for (const p of V.peds) { const i = peds.indexOf(p); if (i >= 0 && p.state === 'job') peds.splice(i, 1); else if (p.job) { p.job = null; if (p.role === 'job') p.role = 'ped'; } }
+  V.peds.length = 0; V.live = false;
+}
+function clMoveTo(p, J, tx, ty, sp, dt) {
+  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+  if (d < 1.2) { J.mv = false; return true; }
+  const st = Math.min(d, sp * dt); p.x += dx / d * st; p.y += dy / d * st; p.a = Math.atan2(dy, dx); p.phase += sp * dt * 0.17; J.mv = true;
+  return false;
+}
+function clNearPlayer(p, r) { return P.active && !P.car && P.hp > 0 && dist2(p.x, p.y, P.x, P.y) < r * r; }
+function clJob(p, dt) {
+  const J = p.job; if (!J) { p.state = 'return'; return; }
+  const V = J.V; J.t -= dt;
+  if (!J.mv) p.phase += dt;
+  switch (J.role) {
+    case 'drink': {
+      const T = J.T;
+      if (T && T.toastT <= 0) { p.act = 'wave'; p.actT = 1.3; p.emo = 'happy'; p.emoT = 6; if (T.lead === p) pedSay(p, 'clDzo', true); }
+      else if (J.t <= 0) { J.t = rr(3, 8); const r = Math.random(); p.act = r < 0.55 ? 'talk' : r < 0.7 ? 'text' : r < 0.8 ? 'phone' : null; p.actT = J.t; if (p.act === 'talk' && Math.random() < 0.25) pedSay(p, 'clDrink'); }
+      break;
+    }
+    case 'waiter': {
+      if (!J.go) {
+        if (J.t > 0) break;
+        const T = V.tables[Math.floor(Math.random() * V.tables.length)];
+        J.go = Math.random() < 0.3 ? clPt(V, V.grill + 7, -3) : clPt(V, T.u + rr(-3, 3), T.w + 8.5);
+      }
+      if (clMoveTo(p, J, J.go[0], J.go[1], 34, dt)) {
+        J.go = null; J.t = rr(2, 5); p.a = Math.atan2(V.ny, V.nx) + Math.PI; p.act = 'talk'; p.actT = J.t * 0.8;
+        if (Math.random() < 0.45) pedSay(p, 'clWaiter');
+      }
+      break;
+    }
+    case 'cook': if (J.t <= 0) { J.t = rr(2, 4); p.act = Math.random() < 0.5 ? 'talk' : null; p.actT = J.t; } break;
+    case 'vendor': {
+      if (J.t > 0) break;
+      J.t = rr(4, 10); p.act = Math.random() < 0.5 ? 'talk' : 'wave'; p.actT = 1.8;
+      if (Math.random() < 0.5 || clNearPlayer(p, 70)) pedSay(p, 'clVendor');
+      break;
+    }
+    case 'shop': {
+      if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 28, dt)) { J.go = null; J.t = rr(5, 12); p.a = Math.atan2(V.ny, V.nx) + Math.PI; } break; }
+      if (J.t <= 0) { const u = V.stalls[Math.floor(Math.random() * V.stalls.length)] + rr(-5, 5); J.go = clPt(V, u, -3.2); break; }
+      if (Math.random() < dt * 0.12) { p.act = 'talk'; p.actT = 2.5; pedSay(p, 'clShop'); }
+      break;
+    }
+    case 'greet': case 'bounce': {
+      const near = clNearPlayer(p, J.role === 'greet' ? 60 : 38);
+      if (near) { p.a = Math.atan2(P.y - p.y, P.x - p.x); if (J.t <= 0) { J.t = rr(5, 9); pedSay(p, J.role === 'greet' ? 'clGreet' : 'clBounce', true); if (J.role === 'greet') { p.act = 'wave'; p.actT = 1.6; } else { p.emo = 'angry'; p.emoT = 3; } } }
+      else { if (Math.abs(p.a - J.a) > 0.01) p.a = J.a; if (J.t <= 0) { J.t = rr(4, 9); p.act = J.role === 'bounce' && Math.random() < 0.3 ? 'phone' : null; p.actT = 3; } }
+      break;
+    }
+    case 'party': {
+      if (J.t <= 0) { J.t = rr(3, 7); const r = Math.random(); p.act = r < 0.5 ? 'talk' : r < 0.65 ? 'phone' : r < 0.8 ? 'text' : 'wave'; p.actT = J.t; p.emo = 'happy'; p.emoT = J.t + 1; if (r < 0.5 && Math.random() < 0.3) pedSay(p, 'clParty'); }
+      break;
+    }
+  }
+}
+// walkers step out toward the kerb past the tables of a quán nhậu
+function clDetour(p) {
+  for (const V of CL.V) {
+    if (V.k !== 'nhau' || p.reg !== V.reg) continue;
+    const ox = p.x - V.x, oy = p.y - V.y, w = ox * V.nx + oy * V.ny; if (Math.abs(w) > 2) continue;
+    const u = Math.abs(ox * V.dx + oy * V.dy) - V.len / 2, k = u < 0 ? 1 : u > 14 ? 0 : 1 - u / 14;
+    if (k > 0) { p.x += V.nx * 5.2 * k; p.y += V.ny * 5.2 * k; }
+  }
+}
+function clTick(dt) {
+  if (!CL.on) { for (const V of CL.V) if (V.live) clDismiss(V); return; }
+  // toasts at each table of drinkers
+  for (const V of CL.V) if (V.live && V.tables) for (const T of V.tables) {
+    if ((T.toastT -= dt) < -1.4) { T.toastT = rr(9, 22); T.lead = null; }
+    else if (T.toastT <= 0 && !T.lead) { const ps = V.peds.filter(p => p.job && p.job.T === T); T.lead = ps[0] || 1; if (ps.length) CL.toasts++; }
+  }
+  if ((CL.t -= dt) > 0) return;
+  CL.t = 0.5;
+  const busy = ZG.on || HORDE.on || G.over;
+  // a gun pointed at them: the workers drop everything and run
+  if (typeof gunAiming === 'function' && gunAiming() && P.hp > 0) for (const V of CL.V) if (V.live && dist2(P.x, P.y, V.x, V.y) < 400 * 400) for (const p of V.peds.slice()) {
+    const dx = p.x - P.x, dy = p.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 200 * 200 || d2 < 1) continue;
+    let da = Math.atan2(dy, dx) - P.aim; da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (Math.abs(da) < 0.2 + 14 / Math.sqrt(d2)) { clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = P.x; p.fy = P.y; p.panicT = 5; pedFright(p, P.x, P.y); }
+  }
+  let n = 0;
+  for (const V of CL.V) {
+    for (let k = V.peds.length - 1; k >= 0; k--) { const p = V.peds[k]; if (p.state !== 'job' || peds.indexOf(p) < 0) clQuit(p); }
+    const d = dist(cam.x, cam.y, V.x, V.y), open = !busy && clOpen(V);
+    if (V.live && (!open || d > CL_FAR)) clDismiss(V);
+    else if (!V.live && open && d < CL_NEAR) { V.live = true; clStaff(V); }
+    // everyone ran off: new people come back later, when nobody is looking
+    else if (V.live && !V.peds.length && (V.coolT = (V.coolT || 0) - 0.5) <= 0 && !inView(V.x, V.y, 60)) clStaff(V);
+    n += V.peds.length;
+  }
+  CL.n = n;
+}
+
+/* ---------- music through the walls (karaoke, clubs): made up here, no recordings ---------- */
+const CL_PROG = [[110, 130.8, 164.8], [87.3, 110, 130.8], [130.8, 164.8, 196], [98, 123.5, 146.8]];
+const CL_PENTA = [440, 493.9, 554.4, 659.3, 740, 880];
+function clMusic(dt) {
+  const c = AU.ctx; if (!c || !AU.sfx) return;
+  let best = null, bd = 300;
+  if (!ZG.on) for (const V of CL.V) if ((V.k === 'karaoke' || V.k === 'dem') && clOpen(V)) { const d = dist(cam.x, cam.y, V.x, V.y); if (d < bd) { bd = d; best = V; } }
+  if (!CL.mus) {
+    if (!best) return;
+    const lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8; g.gain.value = 0;
+    lp.connect(g); g.connect(AU.sfx);
+    CL.mus = { lp, g, next: c.currentTime + 0.1, beat: 0, V: null };
+  }
+  const M = CL.mus, vol = best ? 0.34 * Math.pow(1 - bd / 300, 1.6) * (P.car ? 0.6 : 1) : 0;
+  M.g.gain.setTargetAtTime(vol, c.currentTime, 0.3); M.V = best;
+  M.lp.frequency.setTargetAtTime(best && bd < 60 ? 1400 : 520, c.currentTime, 0.4);
+  if (!best) { M.next = c.currentTime + 0.1; return; }
+  const spb = 60 / 118;
+  if (M.next < c.currentTime) M.next = c.currentTime + 0.05;
+  while (M.next < c.currentTime + 0.6) {
+    const t = M.next, b = M.beat, ch = CL_PROG[Math.floor(b / 4) % 4];
+    const env = (o, g0, d0) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(g0, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d0); o.connect(g); g.connect(M.lp); o.start(t); o.stop(t + d0 + 0.05); };
+    const k = c.createOscillator(); k.type = 'sine'; k.frequency.setValueAtTime(120, t); k.frequency.exponentialRampToValueAtTime(42, t + 0.14); env(k, 0.9, 0.2);
+    const bs = c.createOscillator(); bs.type = 'sawtooth'; bs.frequency.value = ch[0] / 2; env(bs, 0.22, spb * 0.45);
+    if (b % 2 === 1) for (const f of ch) { const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f * 2; env(o, 0.06, spb * 0.6); }
+    // somebody singing along, not quite in tune
+    if (M.V.k === 'karaoke' && b % 8 < 6) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = CL_PENTA[(b * 7 + Math.floor(b / 8) * 3) % CL_PENTA.length] * (1 + (Math.random() - 0.5) * 0.04); o.detune.setValueAtTime(-40, t); o.detune.linearRampToValueAtTime(15, t + spb * 0.8); env(o, 0.05, spb * 0.9); }
+    M.next += spb; M.beat++;
+  }
+}
+function cityLifeUpdate(dt) { clTick(dt); clMusic(dt); }
+
+/* ---------- map ---------- */
+function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
+  if (ZG.on) return;
+  const seen = new Set();
+  for (const V of CL.V) {
+    if (V.k === 'cho') { if (seen.has(V.reg)) continue; seen.add(V.reg); }
+    const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : pos(V.x, V.y);
+    if (mini && (x0 < 0 || x0 > S0 || y0 < 0 || y0 > S0)) continue;
+    const r = (mini ? 6 : 9) * u, open = clOpen(V);
+    c.globalAlpha = open ? 1 : 0.55;
+    c.fillStyle = 'rgba(12,10,16,0.82)'; c.beginPath(); c.arc(x0, y0, r, 0, TAU); c.fill();
+    c.strokeStyle = V.K.col; c.lineWidth = 1.5 * u; c.stroke();
+    c.font = Math.round(r * 1.15) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(V.K.icon, x0, y0 + 0.5 * u);
+    c.globalAlpha = 1;
+    if (mapHit) mapHit(x0, y0, 12 * u, V.name + (V.title && V.title !== V.name ? ' · ' + V.title : '') + ' · ' + (open ? 'đang mở cửa' : 'đóng cửa') + ' (' + V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', ') + ')');
+  }
+}

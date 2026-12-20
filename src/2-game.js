@@ -1502,7 +1502,7 @@ function spawnerTick(boot) {
   }
   for (let k = peds.length - 1; k >= 0; k--) { const p = peds[k]; if (p.role === 'customer') continue; if (dist2(p.x, p.y, cx, cy) > 1350 * 1350) peds.splice(k, 1); }
   if (SEASON_ON) schedTick();
-  if (peds.length < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1) * (SEASON_ON ? schedK('peds') : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
+  if (peds.length - CL.n < Math.ceil(PEDS_N * (ZG.on ? 0.55 : 1) * (land ? 0.85 : 1) * (SEASON_ON ? schedK('peds') : 1))) spawnPedNear(cx, cy, boot ? 0 : 380, 1100, boot);
 }
 function vehiclesAfter(dt) {
   for (let k = 0; k < vehicles.length; k++) {
@@ -1992,6 +1992,7 @@ function update(dt, rdt) {
   if (playing && P.car) { P.x = P.car.x; P.y = P.car.y; P.vx = P.car.vx; P.vy = P.car.vy; P.a = P.car.a; }
   for (let k = 0; k < peds.length; k++) { pedUpdate(peds[k], dt); pedMind(peds[k], dt); }
   pedPanicCheck(dt);
+  cityLifeUpdate(dt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);
   fpUpdate(dt);   // stumbling, sliding, walls, bodies (6zi-fightphys.js)
