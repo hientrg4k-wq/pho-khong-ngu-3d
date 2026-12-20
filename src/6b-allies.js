@@ -563,7 +563,14 @@ function allyStep(e, dt) {
     }
     return;
   }
-  if (e.z <= 0) bodyHitByCars(e, 6, (v, vn, nx, ny) => { if (e.crew && v.driver === 'player') gangProvoke(e.crew); hurtAlly(e, Math.min(22, vn * (v.driver === 'player' ? 0.03 : 0.06)), nx, ny); if (e.state !== 'down') { e.vx = v.vx * 0.6 + nx * 60; e.vy = v.vy * 0.6 + ny * 60; } sfxThud(e.x, e.y); });
+  if (e.z <= 0) bodyHitByCars(e, 6, (v, vn, nx, ny) => { if (e.crew && v.driver === 'player') gangProvoke(e.crew);
+    if (FIGHTPHYS.on) {   // mass and speed (6zi-fightphys.js)
+      if (e.fpCar === v) return;
+      const h = fpCarHit(e, v, nx, ny); FP_NOPUSH = true; try { hurtAlly(e, h.dmg, h.nx, h.ny); } finally { FP_NOPUSH = false; }
+      e.vx = h.bx; e.vy = h.by; e.fpx = e.fpy = 0; if (e.state !== 'down') e.knockT = clamp(0.8 + h.u / 90, 1.2, 5);
+      sfxThud(e.x, e.y); return;
+    }
+    hurtAlly(e, Math.min(22, vn * (v.driver === 'player' ? 0.03 : 0.06)), nx, ny); if (e.state !== 'down') { e.vx = v.vx * 0.6 + nx * 60; e.vy = v.vy * 0.6 + ny * 60; } sfxThud(e.x, e.y); });
   if (e.state === 'down') return;
   // patching up slowly while nothing is going on
   e.calmT += dt;

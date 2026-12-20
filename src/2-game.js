@@ -992,7 +992,11 @@ function footCollide() {
       if (d2 >= rs * rs) continue;
       const d = Math.sqrt(d2) || 0.01, nx = ddx / d, ny = ddy / d, vn = v.vx * nx + v.vy * ny;
       if (P.z > 9) break;
-      if (vn > 110 && P.downT <= 0) { hurtPlayer((vn - 90) * 0.2); knockPlayer(nx, ny, 0, v); sfxThud(P.x, P.y); }
+      if (vn > 110 && P.downT <= 0) {
+        if (FIGHTPHYS.on) { const h = fpCarHit(P, v, nx, ny); FP_NOPUSH = true; try { hurtPlayer(h.dmg * 0.5); } finally { FP_NOPUSH = false; } knockPlayer(h.nx, h.ny, h.u); P.downT = clamp(0.8 + h.u / 110, 1.2, 3.5); P.fpSlide = true; P.fpSv = null; }
+        else { hurtPlayer((vn - 90) * 0.2); knockPlayer(nx, ny, 0, v); }
+        sfxThud(P.x, P.y);
+      }
       P.x += nx * (rs - d); P.y += ny * (rs - d);
       break;
     }

@@ -62,6 +62,40 @@ const { openGame, checker } = require('./lib');
     P.fpx = P.fpy = 0;
     const zt2 = spawnZombie(ox + 20, oy, 'tank'); blow('fist', P, () => fpHit(zt2, 34, 1, 0)); res.recoil = +P.fpx.toFixed(1);
     zombies.length = 0; P.fpx = P.fpy = 0;
+    // cars: momentum by real masses
+    const fake = (type, vx) => ({ type, vx, vy: 0, d: VDEF[type], sleep: false });
+    const man = () => ({ x: 0, y: 0, vx: 0, vy: 0 });
+    const cS = fake('sedan', 200), hS = fpCarHit(man(), cS, 1, 0);
+    const cB = fake('bus', 200), hB = fpCarHit(man(), cB, 1, 0);
+    const cM = fake('moto', 200), hM = fpCarHit(man(), cM, 1, 0);
+    res.car = { sedan: [Math.round(hS.u), Math.round(cS.vx)], bus: [Math.round(hB.u), Math.round(cB.vx)], moto: [Math.round(hM.u), Math.round(cM.vx)] };
+    // momentum kept: m·u + M·ΔV = 0
+    res.carMom = Math.abs(70 * hS.u - 1400 * (200 - cS.vx)) < 1;
+    res.carOk = hB.u > hS.u && hS.u > hM.u && cB.vx > cS.vx && cS.vx > cM.vx && hS.u > 200 && cM.vx < 160 && res.carMom;
+    res.dmgOk = fpCarHit(man(), fake('sedan', 250), 1, 0).dmg > fpCarHit(man(), fake('sedan', 100), 1, 0).dmg * 5;
+    // the king stops a car
+    const cK = fake('sedan', 200); fpCarHit({ kind: 'king', x: 0, y: 0 }, cK, 1, 0); res.king = Math.round(cK.vx); res.kingOk = cK.vx < 60;
+    // a real car into a gang member on an open road: thrown, slides by friction, the car slows
+    const lane = (() => { for (const e of edges) { const a = nodes[e.a], b = nodes[e.b]; if (!a || !b || e.land || a.x !== b.x || Math.abs(a.y - b.y) < 500) continue; return { x: a.x + 8, y: Math.min(a.y, b.y) + 80 }; } })();
+    res.lane = !!lane;
+    if (lane) {
+      for (const v of vehicles.slice()) if (dist(v.x, v.y, lane.x, lane.y + 200) < 400) v.remove = true;
+      vehicles.length = 0;
+      const car = makeVehicle('sedan', lane.x, lane.y, Math.PI / 2, { role: 'test' }); car.vx = 0; car.vy = 200; car.speed = 200; car.keep = true; car.ai = null; car.driver = null; vehicles.push(car);
+      const D = cr.members[0]; D.x = lane.x; D.y = lane.y + 40; D.vx = D.vy = 0; D.knockT = 0; D.fpx = D.fpy = 0; D.hp = 9999; D.max = 9999; D.state = 'hang'; D.inCar = null; D.z = 0;
+      const h0 = FIGHTPHYS.carHits, y0 = D.y; let maxV = 0;
+      for (let i = 0; i < 240; i++) { car.vx = 0; if (i > 12) car.vy = 0; step(1); maxV = Math.max(maxV, Math.hypot(D.vx, D.vy)); if (i === 12) { res.carV = Math.round(car.vy); } }
+      res.hitReal = [FIGHTPHYS.carHits - h0, Math.round(maxV), Math.round(D.y - y0), +(D.knockT || 0).toFixed(1), Math.round(9999 - D.hp)];
+      res.hitRealOk = FIGHTPHYS.carHits > h0 && maxV > 150 && D.y - y0 > 60 && 9999 - D.hp > 20;
+      // thrown into a parked car: the parked car is shoved, the body hurt
+      const pk = makeVehicle('sedan', lane.x, lane.y + 260, Math.PI / 2, { role: 'test' }); pk.vx = pk.vy = 0; pk.keep = true; pk.ai = null; pk.driver = null; vehicles.length = 0; vehicles.push(pk);
+      const E = cr.members[1]; E.x = lane.x; E.y = lane.y + 160; E.state = 'hang'; E.hp = 5000; E.max = 9999; E.knockT = 2; E.vx = 0; E.vy = 160; E.fpSlide = true; E.fpAir = 0; E.fpSv = null; E.fpCar = null; E.fpWall = 0;
+      const i0 = FIGHTPHYS.intoCars;
+      for (let i = 0; i < 60 && FIGHTPHYS.intoCars === i0; i++) { step(1); }
+      res.into = [FIGHTPHYS.intoCars - i0, +Math.hypot(pk.vx, pk.vy).toFixed(1), Math.round(5000 - E.hp), Math.round(E.vy)];
+      res.intoOk = FIGHTPHYS.intoCars > i0 && Math.hypot(pk.vx, pk.vy) > 2 && E.hp < 5000 && E.vy < 60;
+      vehicles.length = 0;
+    }
     // switched off: the old pushes
     FIGHTPHYS.on = false; C.vx = 0; C.knockT = 0; C.fpx = 0; hurtAlly(C, 10, 1, 0); res.off = [C.vx, C.fpx]; FIGHTPHYS.on = true;
     // a real brawl for a while: no errors
@@ -80,6 +114,11 @@ const { openGame, checker } = require('./lib');
   c.check('văng vào tường: mất máu, bật ngược lại', r.wallFound && r.slamOk, r.slam);
   c.check('vụ nổ: gần đẩy mạnh, xa đẩy yếu', r.blastOk, r.blast);
   c.check('người chơi bị đấm thì lùi lại, đấm zombie to thì bị bật lại', r.pStag > 9 && r.pMoved > 2 && r.recoil < 0, [r.pStag, r.pMoved, r.recoil]);
+  c.check('xe tông: xe buýt hất mạnh nhất và gần như không chậm, xe máy chậm hẳn (bảo toàn động lượng)', r.carOk, r.car);
+  c.check('xe càng nhanh càng nặng (chấn thương theo bình phương tốc độ)', r.dmgOk);
+  c.check('tông zombie chúa: xe khựng lại', r.kingOk, r.king);
+  c.check('xe thật tông người: văng xa, trượt rồi dừng, mất máu', r.lane && r.hitRealOk, [r.hitReal, r.carV]);
+  c.check('người văng vào xe đỗ: xe bị đẩy, người mất máu và dừng lại', r.lane && r.intoOk, r.into);
   c.check('tắt vật lý thì về cách đẩy cũ', r.off[0] === 50 && !r.off[1], r.off);
   c.check('đánh nhau không lỗi', r.draw === 'ok' && g.errors.length === 0, [r.draw, g.errors.slice(0, 3)]);
   await g.browser.close();

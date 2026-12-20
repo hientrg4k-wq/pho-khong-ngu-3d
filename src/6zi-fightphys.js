@@ -14,14 +14,19 @@
    - Va người: a body thrown into another shares its momentum (va chạm, hệ số đàn hồi FP_REST), so it
      can knock that one down too.
    - Nổ: the blast's push falls off with distance like 1 / (1 + (d/r0)²).
+   - Xe tông người (fpCarHit): xe và người là hai vật va chạm (khối lượng xe thật FP_CAR_KG, hệ số đàn hồi
+     FP_CAR_E, ma sát giữa thân xe và người FP_CAR_MU): người văng theo động lượng, xe chậm lại đúng phần
+     động lượng đã truyền (xe buýt gần như không chậm, xe máy chậm hẳn), chấn thương theo Δv² (FP_CAR_HURT).
+     Người văng bay một quãng ngắn (fpAir) rồi trượt trên đường với ma sát FP_SLIDE·g (fpSlide), đập vào
+     tường, người khác, hoặc xe khác (động lượng chia theo khối lượng, xe bị móp).
    fpHit is called from hurtAlly, hurtCop, hurtZombie, hurtPlayer; fpBlast from blastAt; fpUpdate
    each step after combatWorldUpdate. FIGHTPHYS.on = false turns it off (old pushes stay off too). */
 const G_ACC = 98, FP_STAG = 9, FP_FALL = 34, FP_WALL = 26, FP_REST = 0.3, FP_BODY = 0.25;
-const FP_MASS = { walker: 65, runner: 55, tank: 140, king: 400 };
+const FP_MASS = { walker: 65, runner: 55, tank: 140, king: 2500 };   // the king is three times a man: 27 times the mass
 // the striking part: effective mass (kg) × speed (u/s) of the fist / blade / shaft
 const FP_STRIKE = { fist: [6, 220], sword: [4, 330], spear: [9, 240], machete: [5, 300], pigknife: [9, 250], bottle: [2, 200] };
 const FP_ZSTRIKE = { walker: 1200, runner: 1000, tank: 2400, king: 2500 };   // a bite and a shove: it staggers, it does not throw down (the stomp and the roar do that)
-const FIGHTPHYS = { on: true, falls: 0, slams: 0, bumps: 0, stags: 0 };
+const FIGHTPHYS = { on: true, falls: 0, slams: 0, bumps: 0, stags: 0, carHits: 0, intoCars: 0 };
 let FP_SRC = null, FP_NOPUSH = false;
 
 function fpMass(e) {
@@ -123,59 +128,129 @@ function fpBlast(x, y) {
 
 /* ---------- each step: stumbling, sliding, walls and bodies ---------- */
 function fpMoving(e) {
-  if (e.knockT > 0 || e.state === 'down') return [e.vx || 0, e.vy || 0, true];
-  return [e.fpx || 0, e.fpy || 0, false];
+  let lying;
+  if (e === P) lying = P.downT > 0;
+  else if (e.stunT !== undefined) lying = e.state === 'stun' || e.state === 'dead';   // a zombie
+  else lying = e.knockT > 0 || e.state === 'down';
+  if (!lying) { e.fpSlide = false; e.fpSv = null; }
+  return lying ? [e.vx || 0, e.vy || 0, true] : [e.fpx || 0, e.fpy || 0, false];
 }
-function fpSlam(e, vn) {
-  // ½ m v² into the wall (kg·u²/s² → hit points /2400)
-  const dmg = 0.5 * fpMass(e) * vn * vn / 2400; FIGHTPHYS.slams++;
+// injury from a sudden change of speed dv (u/s): the same law for a car, a wall, another car
+function fpInjure(e, dv) {
+  const dmg = dv * dv / FP_CAR_HURT;
   FP_NOPUSH = true;
   try {
     if (e === P) hurtPlayer(dmg * 0.5);
-    else if (cops.includes(e) && e.state !== 'down') hurtCop(e, dmg, 0, 0, false);
-    else if (fpIsAlly(e) && e.state !== 'down') hurtAlly(e, dmg, 0, 0);
+    else if (e.stunT !== undefined) { if (e.state !== 'dead') hurtZombie(e, dmg, 0, 0, false); }
+    else if (cops.includes(e)) { if (e.state !== 'down') hurtCop(e, dmg, 0, 0, false); }
+    else if (peds.includes(e)) { if (e.state === 'down') e.downT = Math.max(e.downT, 2 + dv / 50); }
+    else if (e.state !== 'down') hurtAlly(e, dmg, 0, 0);
   } finally { FP_NOPUSH = false; }
+  return dmg;
+}
+
+/* ---------- xe tông người ---------- */
+const FP_CAR_KG = { moto: 230, hatch: 1150, sedan: 1400, taxi: 1400, sport: 1450, van: 2600, bus: 11000, police: 1600 };
+const FP_CAR_E = 0.2, FP_CAR_MU = 0.35, FP_CAR_HURT = 225, FP_SLIDE = 0.7;
+function fpCarKg(v) { return FP_CAR_KG[v.type] || v.d.mass * 1400; }
+// car v hits body e; (nx, ny) points from the car to the body. Sets the car's new velocity, returns the body's
+function fpCarHit(e, v, nx, ny) {
+  const m = fpMass(e), M = fpCarKg(v), tx = -ny, ty = nx;
+  const vn = Math.max(0, v.vx * nx + v.vy * ny), vt = v.vx * tx + v.vy * ty;
+  const J = (1 + FP_CAR_E) * vn * m * M / (m + M), un = J / m;
+  // the bonnet drags the body sideways too, at most μ·J (Coulomb), at most until they move together
+  const ut = Math.sign(vt) * Math.min(Math.abs(vt) * M / (m + M), FP_CAR_MU * un);
+  const bx = nx * un + tx * ut, by = ny * un + ty * ut, u = Math.hypot(bx, by) || 0.01;
+  v.vx -= bx * m / M; v.vy -= by * m / M; v.sleep = false;
+  if (m >= 100) damageVehicle(v, Math.min(60, m * u / 4000), null);   // a tank zombie, the king: the car dents
+  FIGHTPHYS.carHits++;
+  e.fpAir = clamp(u / 500, 0.05, 0.45); e.fpSlide = true; e.fpSv = null; e.fpCar = v; e.fpCarT = 0.3;
+  return { u, bx, by, nx: bx / u, ny: by / u, dmg: u * u / FP_CAR_HURT };
+}
+function fpSetV(e, vx, vy) { e.vx = vx; e.vy = vy; }
+function fpSlam(e, vn) {
+  // the body stops dead and bounces: injury by the change of speed
+  FIGHTPHYS.slams++; fpInjure(e, vn * (1 + FP_REST));
   if (inView(e.x, e.y, 30)) puff(e.x, e.y, '#d8d2c4');
 }
 function fpStep(e, dt, list) {
   if (e.inCar || e.hop) return;
-  const [vx, vy, lying] = fpMoving(e), s = Math.hypot(vx, vy);
+  let [vx, vy, lying] = fpMoving(e);
+  if (e.fpCarT > 0) { e.fpCarT -= dt; if (e.fpCarT <= 0) e.fpCar = null; }
+  // thrown by a car: a short flight, then a slide at μ·g (the owner's own exp() slowing is undone)
+  if (lying && e.fpSlide) {
+    const sv = e.fpSv, cs = Math.hypot(vx, vy);
+    if (sv && cs <= Math.hypot(sv[0], sv[1]) + 1) {
+      const ss = Math.hypot(sv[0], sv[1]) || 0.01;
+      let ns = ss;
+      if (e.fpAir > 0) e.fpAir -= dt; else ns = Math.max(0, ss - FP_SLIDE * fpMu(e, true) / 0.5 * G_ACC * dt);
+      const tx = sv[0] * ns / ss, ty = sv[1] * ns / ss;
+      e.x += (tx - vx) * dt; e.y += (ty - vy) * dt; vx = tx; vy = ty; fpSetV(e, vx, vy);
+    }
+    e.fpSv = [vx, vy];
+    if (Math.hypot(vx, vy) < 1) { e.fpSlide = false; e.fpSv = null; }
+  }
+  const s = Math.hypot(vx, vy);
   if (e.fpWall > 0) e.fpWall -= dt;
   if (s < 0.5) { if (!lying) { e.fpx = e.fpy = 0; } if (e.fpT > 0) e.fpT -= dt; e.fpBump = null; return; }
   // the wall ahead: slam into it
   const r = 7, ux = vx / s, uy = vy / s;
   if (s > FP_WALL && !e.fpWall && solidAt(e.x + ux * (r + s * dt), e.y + uy * (r + s * dt))) {
     e.fpWall = 0.4; fpSlam(e, s);
-    if (lying) { e.vx = -vx * FP_REST; e.vy = -vy * FP_REST; } else { e.fpx = -vx * FP_REST; e.fpy = -vy * FP_REST; }
+    if (lying) { e.vx = -vx * FP_REST; e.vy = -vy * FP_REST; if (e.fpSlide) e.fpSv = [e.vx, e.vy]; } else { e.fpx = -vx * FP_REST; e.fpy = -vy * FP_REST; }
     return;
+  }
+  // thrown into a car (parked or moving): the two share the momentum by their masses
+  if (s > FP_WALL) for (const v of vehicles) {
+    if (v.ghost || v === e.fpCar) continue;
+    const R = v.d.L / 2 + 12, dx = e.x - v.x, dy = e.y - v.y;
+    if (dx * dx + dy * dy > R * R || !sameLevel(e, v)) continue;
+    const ca = Math.cos(v.a), sa = Math.sin(v.a), rs = v.circles.r + 6 + s * dt;
+    let hit = false;
+    for (const o of v.circles.offs) {
+      const cx = v.x + ca * o, cy = v.y + sa * o, ddx = e.x - cx, ddy = e.y - cy, d = Math.hypot(ddx, ddy);
+      if (d >= rs || d < 0.01) continue;
+      const nx = ddx / d, ny = ddy / d, rel = (vx - v.vx) * nx + (vy - v.vy) * ny;
+      if (rel > -FP_WALL || v.vx * nx + v.vy * ny > 75) break;   // not closing fast, or the car is the one hitting
+      const m = fpMass(e), M = fpCarKg(v), j = -(1 + FP_CAR_E) * rel * m * M / (m + M);
+      vx += nx * j / m; vy += ny * j / m;
+      v.vx -= nx * j / M; v.vy -= ny * j / M; v.sleep = false;
+      damageVehicle(v, Math.min(40, j / 4000), null);
+      FIGHTPHYS.intoCars++; e.fpCar = v; e.fpCarT = 0.4; fpInjure(e, j / m);
+      sfxThud(e.x, e.y); if (inView(e.x, e.y, 30)) puff(e.x, e.y, '#d8d2c4');
+      if (lying) { fpSetV(e, vx, vy); if (e.fpSlide) e.fpSv = [vx, vy]; } else { e.fpx = vx; e.fpy = vy; }
+      hit = true; break;
+    }
+    if (hit) return;
   }
   // bodies: a thrown one hitting a standing one shares its momentum
   if (s > 20 && list) {
     const m1 = fpMass(e);
     for (const L of list) for (const o of L) {
-      if (o === e || o.inCar || o.state === 'down' || o.knockT > 0 || o.fpBump === e) continue;
+      if (o === e || o.inCar || o.state === 'down' || o.state === 'dead' || o.knockT > 0 || o.fpBump === e || (o === P && (P.car || !P.active || P.downT > 0))) continue;
       const dx = o.x - e.x, dy = o.y - e.y, d2 = dx * dx + dy * dy; if (d2 > 121 || d2 < 0.01) continue;
       const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vrel = vx * nx + vy * ny; if (vrel <= 0) continue;
       const m2 = fpMass(o), j = (1 + FP_REST) * vrel * m1 * m2 / (m1 + m2);
       o.fpBump = e; FIGHTPHYS.bumps++;
       fpPush(o, nx * j, ny * j);
-      if (lying) { e.vx -= nx * j / m1; e.vy -= ny * j / m1; } else { e.fpx -= nx * j / m1; e.fpy -= ny * j / m1; }
+      if (lying) { e.vx -= nx * j / m1; e.vy -= ny * j / m1; if (e.fpSlide) e.fpSv = [e.vx, e.vy]; } else { e.fpx -= nx * j / m1; e.fpy -= ny * j / m1; }
     }
   }
   if (lying) return;   // a body on the ground: allyStep / the knock code slides it
   // stumbling: the push carries the body, friction μ·g slows it
   e.x += vx * dt; e.y += vy * dt;
   if (e === P) footCollide(); else pedCollideStatic(e, 6);
-  const k = Math.max(0, s - fpMu(e, false) * G_ACC * dt) / s;
+  const k = Math.max(0, s - fpMu(e, s > FP_FALL) * G_ACC * dt) / s;   // fast: half falling, it slides
   e.fpx = vx * k; e.fpy = vy * k;
   if (e.fpT > 0) e.fpT -= dt;
   if (k === 0) e.fpBump = null;
 }
 function fpUpdate(dt) {
   if (!FIGHTPHYS.on) return;
-  const people = [mates, gangers, soldiers, raiders, cops];
-  for (const L of people) for (const e of L) if (e.fpx || e.fpy || e.knockT > 0 || (e.state === 'down' && (e.vx || e.vy))) fpStep(e, dt, people);
-  for (const p of peds) if (p.fpx || p.fpy) fpStep(p, dt, null);
-  if (P.active && !P.car && (P.fpx || P.fpy)) fpStep(P, dt, people);
+  const people = [mates, gangers, soldiers, raiders, cops], hit = [mates, gangers, soldiers, raiders, cops, peds, zombies, [P]];
+  for (const L of people) for (const e of L) if (e.fpx || e.fpy || e.knockT > 0 || (e.state === 'down' && (e.vx || e.vy))) fpStep(e, dt, hit);
+  for (const p of peds) if (p.fpx || p.fpy || (p.state === 'down' && p.fpSlide)) fpStep(p, dt, hit);
+  for (const z of zombies) if (z.fpSlide) fpStep(z, dt, hit);
+  if (P.active && !P.car && (P.fpx || P.fpy || P.downT > 0)) fpStep(P, dt, hit);
   else if (P.car) P.fpx = P.fpy = 0;
 }

@@ -259,6 +259,8 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
   - Bị đòn mạnh thì loạng choạng một lúc (không đánh trả được), mạnh nữa thì ngã. Đường tuyết, đường ướt trơn nên trượt xa hơn.
   - Người bị quật văng vào tường thì mất máu, văng vào người khác thì có thể làm người đó ngã theo.
   - Vụ nổ hất văng người ở gần, xa thì nhẹ dần.
+  - **Xe tông người** tính theo khối lượng xe và tốc độ thật: xe càng nhanh người càng văng xa và càng bị thương nặng (gấp đôi tốc độ thì nặng gấp 4). Xe buýt tông gần như không chậm lại, xe máy tông thì khựng hẳn. Tông zombie chúa thì xe khựng lại như đâm tường.
+  - Người bị tông bay một quãng ngắn rồi trượt trên đường tới khi dừng. Trên đường có thể đập vào tường, vào người khác (làm họ ngã theo) hoặc vào xe đỗ (xe bị đẩy, móp).
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
 

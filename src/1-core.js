@@ -1345,8 +1345,11 @@ function pedVehicleCollisions() {
         if (d2 >= rs * rs) continue;
         const d = Math.sqrt(d2) || 0.01, nx = ddx / d, ny = ddy / d, vn = v.vx * nx + v.vy * ny;
         if (vn > 85 && p.state !== 'down') {
-          knockPed(p, v, nx, ny); voxHurt(p, 'car', 'M');
-          v.vx *= 0.94; v.vy *= 0.94;
+          if (FIGHTPHYS.on) {   // mass and speed (6zi-fightphys.js)
+            const h = fpCarHit(p, v, nx, ny); knockPed(p, null, h.nx, h.ny, h.u); p.downT = clamp(2 + h.u / 60, 3.5, 9);
+            p.fpSlide = true; p.fpAir = clamp(h.u / 500, 0.05, 0.45); p.fpSv = null; if (h.u > 160) deathFx(p.x, p.y, h.nx, h.ny);
+          } else { knockPed(p, v, nx, ny); v.vx *= 0.94; v.vy *= 0.94; }
+          voxHurt(p, 'car', 'M');
           sfxThud(p.x, p.y);
           if (v.driver === 'player') { crime('hitped'); missionImpact(70); }
         } else {

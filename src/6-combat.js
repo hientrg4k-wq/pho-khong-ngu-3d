@@ -623,7 +623,14 @@ function officerUpdate(o, dt) {
     if (o.downT <= 0 && !inView(o.x, o.y, 60)) o.remove = true;
     return;
   }
-  bodyHitByCars(o, 6, (v, vn, nx, ny) => { hurtCop(o, vn * 0.4, nx, ny, v.driver === 'player'); if (o.state === 'down') { o.vx = v.vx * 0.8; o.vy = v.vy * 0.8; } sfxThud(o.x, o.y); });
+  bodyHitByCars(o, 6, (v, vn, nx, ny) => {
+    if (FIGHTPHYS.on) {   // mass and speed (6zi-fightphys.js)
+      if (o.fpCar === v) return;
+      const h = fpCarHit(o, v, nx, ny); FP_NOPUSH = true; try { hurtCop(o, h.dmg, h.nx, h.ny, v.driver === 'player'); } finally { FP_NOPUSH = false; }
+      if (o.state === 'down') { o.vx = h.bx; o.vy = h.by; } else { o.fpx = h.bx; o.fpy = h.by; o.fpT = 0.5 + h.u / 150; o.fpSlide = false; }
+    } else { hurtCop(o, vn * 0.4, nx, ny, v.driver === 'player'); if (o.state === 'down') { o.vx = v.vx * 0.8; o.vy = v.vy * 0.8; } }
+    sfxThud(o.x, o.y);
+  });
   if (o.state === 'down') return;
   o.fireCD -= dt; o.losT -= dt;
   const car = o.car && vehicles.indexOf(o.car) >= 0 && !o.car.dead && o.car.driver === 'ai' && o.car.ai ? o.car : null;
@@ -706,6 +713,13 @@ function zombieAttack(z, t) {
 function zombieUpdate(z, dt) {
   if (z.state === 'dead') { z.deadT += dt; const f = Math.exp(-4 * dt); z.vx *= f; z.vy *= f; z.x += z.vx * dt; z.y += z.vy * dt; if (z.deadT > 3.5) z.remove = true; return; }
   bodyHitByCars(z, ZK[z.kind].r - 2, (v, vn, nx, ny) => {
+    if (FIGHTPHYS.on) {   // mass and speed (6zi-fightphys.js): the king stops the car, a walker flies
+      if (z.fpCar === v) return;
+      const h = fpCarHit(z, v, nx, ny); FP_NOPUSH = true; try { hurtZombie(z, h.dmg, h.nx, h.ny, v.driver === 'player'); } finally { FP_NOPUSH = false; }
+      if (z.kind === 'king' && z.state !== 'dead') { z.vx += h.bx * 0.3; z.vy += h.by * 0.3; z.fpSlide = false; }
+      else { z.vx = h.bx; z.vy = h.by; if (z.state !== 'dead') { z.state = 'stun'; z.stunT = 0.4 + h.u / 70; } }
+      sfxThud(z.x, z.y); return;
+    }
     hurtZombie(z, z.kind === 'king' ? vn * 0.08 : z.kind === 'tank' ? vn * 0.25 : vn * 0.6, nx, ny, v.driver === 'player');
     if (z.state !== 'dead' && z.kind !== 'king') { z.state = 'stun'; z.stunT = 0.6; z.vx = v.vx * 0.7; z.vy = v.vy * 0.7; } else { z.vx = v.vx * 0.8; z.vy = v.vy * 0.8; }
     if (z.kind === 'king') { v.vx *= 0.25; v.vy *= 0.25; damageVehicle(v, 30, null); } else if (z.kind === 'tank') { v.vx *= 0.7; v.vy *= 0.7; damageVehicle(v, 8, null); } else { v.vx *= 0.95; v.vy *= 0.95; }
