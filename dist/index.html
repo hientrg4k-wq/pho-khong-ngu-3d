@@ -675,6 +675,8 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
     <button class="btn ghost" id="hqHeal"></button>
     <button class="btn ghost" id="hqAmmo"></button>
     <button class="btn ghost" id="hqHire"></button>
+    <button class="btn ghost" id="hqPost" hidden></button>
+    <button class="btn ghost" id="hqRecall" hidden></button>
     <button class="btn ghost" id="hqHide"></button>
     <button class="btn ghost" id="hqQuit">RỜI BĂNG</button>
     <button class="btn ghost" id="hqLeave">RA KHỎI TRỤ SỞ</button>
@@ -15869,7 +15871,8 @@ function gangsUpdate(dt) {
   csgtUpdate(dt);   // traffic police after the Trẻ Trâu packs (6zb-csgt.js)
   phoneUpdate(dt);
   bizUpdate(dt);
-  ownRaidUpdate(dt);   // rival gangs hit the player's own HQ (6zg-owngang.js)
+  ownRaidUpdate(dt);
+  zgdUpdate();         // đàn em giữ khu (6zg-owngang.js)   // rival gangs hit the player's own HQ (6zg-owngang.js)
   capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)
   carShotTick(dt);   // gunpoint on cars; bikes knocked over by a shot rider (6za-carshot.js)
   storyTick(dt);   // the story: subtitles, a failed mission, the next one in turn (6y-story.js)
@@ -16465,6 +16468,13 @@ function hqRender() {
   el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(rankCost(HQ_HIDE));
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
   bossJobLabel(H);   // việc từ đại ca (6v-bossjobs.js)
+  // đàn em giữ khu (6zg-owngang.js)
+  const why = zgdWhy(), gd = zgdTotal();
+  el('hqPost').hidden = !member || H.tt; el('hqRecall').hidden = !member || H.tt || !gd;
+  el('hqPost').textContent = why ? 'CỬ ĐÀN EM GIỮ KHU (' + why + ')' : 'CỬ 1 ĐÀN EM GIỮ KHU · đang giữ ' + gd + ' người';
+  el('hqPost').disabled = !!why;
+  el('hqRecall').textContent = mates.length >= MATE_MAX ? 'GỌI ĐÀN EM GIỮ KHU VỀ (đội đã đủ)' : 'GỌI ' + gd + ' ĐÀN EM GIỮ KHU VỀ';
+  el('hqRecall').disabled = mates.length >= MATE_MAX;
 }
 function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : idx === 'own' ? OWN.def : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
 // joining Trẻ Trâu costs TT_JOIN, nothing for a friend who helped keep their lot
@@ -16536,6 +16546,8 @@ document.getElementById('hqAmmo').addEventListener('click', () => {
   for (const m of mates) if (!m.inf && !WEAP[m.weapon].melee) m.ammo[m.weapon] = (m.ammo[m.weapon] || 0) + WEAP[m.weapon].pick * 2;
   sfxCock(); toast(any ? 'Đã nạp thêm đạn cho mọi khẩu súng' : 'Được cấp một khẩu súng lục và đạn'); hqRender();
 });
+document.getElementById('hqPost').addEventListener('click', () => { if (zgdPost()) { hqRender(); save(); } });
+document.getElementById('hqRecall').addEventListener('click', () => { if (zgdRecall()) { hqRender(); save(); } });
 document.getElementById('hqHire').addEventListener('click', () => {
   if (G.tt && HQ.open && HQ.open.tt) {
     if (ESCORT.n >= ESCORT.max || !pay(rankCost(HQ_HIRE))) return;
@@ -16642,12 +16654,13 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData(), cap: capSaveData(), gw: gwarSaveData(), own: G.own || null }; }
+function hqSaveData() { return { zgd: zonesGdData(), g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData(), cap: capSaveData(), gw: gwarSaveData(), own: G.own || null }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
   if (G.own) { G.own = null; OWN.def = null; }
   G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
+  if (d && Array.isArray(d.zgd)) ZONES.forEach((z, i) => { const n = d.zgd[i] | 0; if (z.own === SIDE_ME && n > 0) z.gd = Math.min(ZGD_MAX, n); });
   gwarRestore(d && d.gw);   // the news of the gangs' fights (6zf-gangworld.js)
   bizRestore(d && d.biz);
   capRestore(d && d.cap);   // who holds the sights of the south (6z-capture.js)   // the gang's businesses (6x-biz.js)
@@ -17867,7 +17880,9 @@ function zoneTaken(z) {
 /* ---------- a gang comes back for one of the player's zones ---------- */
 function turfAttackStart() {
   const mine = ZONES.filter(z => z.own === SIDE_ME); if (!mine.length) return false;
-  const z = pick(mine);
+  // zones with đàn em on guard (6zg-owngang.js) are picked less often
+  let w = Math.random() * mine.reduce((n, q) => n + 1 / (1 + 2 * (q.gd || 0)), 0);
+  const z = mine.find(q => (w -= 1 / (1 + 2 * (q.gd || 0))) < 0) || mine[0];
   let gi = z.home; if (gi === G.gang) gi = pick(GANG_DEFS.map((_, i) => i).filter(i => i !== G.gang));
   TURF.atk = { z, gi, t: 150, spawned: false, crews: [] };
   bigMsg(z.name.toUpperCase() + ' BỊ TẤN CÔNG', 'Băng ' + GANG_DEFS[gi].name + ' kéo quân tới chiếm lại · tới giữ khu trong 2:30', 'bad', 4);
@@ -17888,6 +17903,8 @@ function turfAttackUpdate(dt) {
     }
     const b = callBackup(def, z.cx, z.cy, { hostile: true, atk: A }); if (b) A.crews.push(b);
     if (myGang()) { const s = gangSpot(z.cx, z.cy + 50, 0, 60, false); if (s) { const c = spawnCrew(s.x, s.y, myGang(), 3); Object.assign(c, { moveT: 1e9, home: null, called: true }); } }
+    // the đàn em on guard there fight the first crew
+    const gd = GANG.crews.find(c => c.zgd === z); if (gd && A.crews[0]) { gd.war = A.crews[0]; A.crews[0].war = gd; }
   }
   if (A.spawned && A.crews.every(c => c.members.every(gangBeaten))) {
     TURF.atk = null; TURF.atkT = rr(360, 600); G.money += ZONE_KEEP; sfxCash();
@@ -17897,6 +17914,12 @@ function turfAttackUpdate(dt) {
     save(); return;
   }
   if (A.t <= 0) {
+    if (!A.spawned && zgdHold(z)) {
+      TURF.atk = null; TURF.atkT = rr(360, 600);
+      if (G.waypoint && dist(G.waypoint.x, G.waypoint.y, z.cx, z.cy) < 5) G.waypoint = null;
+      toast('Đàn em giữ được ' + z.name + ' trước băng ' + def.name + ' (còn ' + z.gd + ' người)', 4); save(); return;
+    }
+    z.gd = 0;
     z.own = A.gi; z.rest = false; TURF.atk = null; TURF.atkT = rr(360, 600);
     if (G.waypoint && dist(G.waypoint.x, G.waypoint.y, z.cx, z.cy) < 5) G.waypoint = null;
     toast('Mất ' + z.name + ' vào tay băng ' + def.name, 3.5); sfxFail();
@@ -17916,7 +17939,7 @@ function turfUpdate(dt) {
   if ((TURF.payT -= dt) <= 0) {
     TURF.payT = ZONE_DAY;
     const n = ZONES.filter(z => z.own === SIDE_ME).length;
-    if (n) { const m = n * ZONE_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
+    if (n) { const m = Math.round(ZONES.filter(z => z.own === SIDE_ME).reduce((s, z) => s + zonePay(z), 0)); G.money += m; sfxCash(); toast('Tiền bảo kê ' + n + ' khu của anh: +' + fmtMoney(m), 3.5); }
   }
   turfAttackUpdate(dt);
   gwarUpdate(dt);   // the gangs fight each other for zones (6zf-gangworld.js)
@@ -17952,7 +17975,7 @@ function drawTurfTags(c) {
   for (const z of ZONES) {
     if (!inView(z.cx, z.cy, 30)) continue;
     const p = project(z.cx, 30, z.cy, _pp); if (!p || p.w > 650) continue;
-    tagPill((zoneMine(z) ? '★ ' : '') + z.name.toUpperCase() + ' · ' + (z.own === SIDE_ME ? 'CỦA ANH' : 'BĂNG ' + GANG_DEFS[z.own].name.toUpperCase()), p.x, p.y, zoneColor(z), false);
+    tagPill((zoneMine(z) ? '★ ' : '') + z.name.toUpperCase() + ' · ' + (z.own === SIDE_ME ? 'CỦA ANH' + (z.gd ? ' · ' + z.gd + ' ĐÀN EM GIỮ' : '') : 'BĂNG ' + GANG_DEFS[z.own].name.toUpperCase()), p.x, p.y, zoneColor(z), false);
   }
 }
 // the big map: each zone a slice of the turf ring in its owner's colour
@@ -17969,14 +17992,15 @@ function drawZonesMap(c, X, Y, u, mapHit) {
     const zx = X(z.cx), zy = Y(z.cy), rr2 = (hot ? 7 + Math.sin(G.t * 6) * 1.5 : 5) * u;
     c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 1.4 * u; c.beginPath(); c.arc(zx, zy, rr2, 0, TAU); c.fill(); c.stroke();
     if (z.own === SIDE_ME) { c.fillStyle = '#111'; c.font = '700 ' + Math.round(8 * u) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', zx, zy + 0.5 * u); }
-    mapHit(zx, zy, 9 * u, z.name.toUpperCase() + ' · của ' + zoneOwnerName(z) + (z.own === SIDE_ME ? ' · +' + fmtMoney(ZONE_PAY) + ' mỗi ngày' : zoneMine(z) ? '' : ' · hạ người canh để chiếm') + (gwarHot(z) ? ' · ĐANG BỊ BĂNG KHÁC ĐÁNH' : ''));
+    mapHit(zx, zy, 9 * u, z.name.toUpperCase() + ' · của ' + zoneOwnerName(z) + (z.own === SIDE_ME ? ' · +' + fmtMoney(zonePay(z)) + ' mỗi ngày' + (z.gd ? ' · ' + z.gd + ' đàn em giữ' : '') : zoneMine(z) ? '' : ' · hạ người canh để chiếm') + (gwarHot(z) ? ' · ĐANG BỊ BĂNG KHÁC ĐÁNH' : ''));
   }
 }
 
 /* ---------- saving ---------- */
 function zonesSaveData() { return ZONES.map(z => z.own); }
+function zonesGdData() { return ZONES.map(z => z.gd || 0); }
 function zonesRestore(list) {
-  for (const z of ZONES) { z.own = z.home; z.rest = false; }
+  for (const z of ZONES) { z.own = z.home; z.rest = false; z.gd = 0; }
   TURF.fight = null; TURF.atk = null; TURF.payT = ZONE_DAY; TURF.atkT = 300; TURF.cars.length = 0;
   for (const B of BOSS) { B.e = null; B.backT = 0; }
   if (!Array.isArray(list)) return;
@@ -25063,15 +25087,16 @@ document.getElementById('hqFound').addEventListener('click', ownAsk);
 /* ---------- "Băng của anh": zones, men, money a day (pause menu, and the HQ screen) ---------- */
 function ownStats() {
   const zones = ZONES.filter(z => z.own === SIDE_ME), caps = CAP.pts.filter(p => p.own === 'own'), k = rankZoneK();
-  const zPay = zones.length * ZONE_PAY * k, cPay = Math.round(caps.length * CAP_PAY * k * ZONE_DAY / CAP_DAY);
+  const zPay = Math.round(zones.reduce((n, z) => n + zonePay(z), 0)), cPay = Math.round(caps.length * CAP_PAY * k * ZONE_DAY / CAP_DAY);
   const bPay = Math.round(bizMine().reduce((n, B) => n + (B.shutT ? 0 : B.K.pay * B.lv * ZONE_DAY / BIZ_TICK), 0));
-  return { zones, caps, men: mates.filter(m => m.gang === 'own').length, zPay, cPay, bPay, day: zPay + cPay + bPay };
+  return { gd: zgdTotal(), zones, caps, men: mates.filter(m => m.gang === 'own').length, zPay, cPay, bPay, day: zPay + cPay + bPay };
 }
 function ownBoard() {
   if (!G.own || !OWN.def) return '';
   const S = ownStats(), b = s => '<b>' + s + '</b>';
   return '<b style="color:' + OWN.def.tag + '">BĂNG ' + OWN.def.name.toUpperCase() + '</b> · đại ca: anh · uy tín ' + (G.rep || 0)
     + '<br>Khu đang giữ: ' + b(S.zones.length) + (S.zones.length ? ' (' + S.zones.map(z => z.name).join(', ') + ')' : '') + ' · đã chiếm tổng ' + (G.ownZones || 0)
+    + '<br>Đàn em giữ khu: ' + b(S.gd) + (S.gd ? ' (' + S.zones.filter(z => z.gd).map(z => z.name + ' ' + z.gd).join(', ') + ') · khu có người giữ thu thêm 25%' : '')
     + '<br>Bãi giữ xe: ' + b(S.caps.length) + ' · cơ sở làm ăn: ' + b(bizMine().length) + ' · đàn em đi theo: ' + b(S.men) + '/' + MATE_MAX
     + '<br>Tiền mỗi ngày: ' + b(fmtMoney(S.day)) + ' (bảo kê khu ' + fmtMoney(S.zPay) + ' · bãi ' + fmtMoney(S.cPay) + ' · cơ sở ' + fmtMoney(S.bPay) + ')'
     + '<br>Lần thu bảo kê tới: sau ' + fmtTime(Math.max(0, TURF.payT))
@@ -25124,8 +25149,8 @@ function ownRaidWin(R) {
 function ownRaidLose(R) {
   OWNR.lost++;
   const loss = Math.min(G.money, OWN_RAID_LOSS); G.money -= loss;
-  const z = ZONES.filter(z => z.own === SIDE_ME).sort((a, b) => dist(a.x, a.y, OWN.hq.x, OWN.hq.y) - dist(b.x, b.y, OWN.hq.x, OWN.hq.y))[0];
-  if (z) z.own = GANG_DEFS.indexOf(R.def);
+  const z = ZONES.filter(z => z.own === SIDE_ME).sort((a, b) => (a.gd || 0) - (b.gd || 0) || dist(a.cx, a.cy, OWN.hq.x, OWN.hq.y) - dist(b.cx, b.cy, OWN.hq.x, OWN.hq.y))[0];
+  if (z) { z.own = GANG_DEFS.indexOf(R.def); z.gd = 0; }
   toast('Băng ' + R.def.name + ' phá trụ sở · mất ' + fmtMoney(loss) + (z ? ' và khu ' + z.name : ''), 4.5); sfxFail();
   gwarNews('Băng ' + R.def.name + ' phá trụ sở băng ' + OWN.def.name + (z ? ', lấy luôn khu ' + z.name : ''));
   ownRaidEnd(); save();
@@ -25150,6 +25175,67 @@ function ownRaidObjective() {
   const R = OWNR.on; if (!R || !OWN.hq) return null;
   const left = R.spawned ? R.crews.reduce((n, c) => n + c.members.filter(e => !gangBeaten(e)).length, 0) : 0, d = dist(P.x, P.y, OWN.hq.x, OWN.hq.y);
   return ['Giữ <b>trụ sở băng ' + OWN.def.name + '</b> · băng ' + R.def.name + (R.spawned ? ' còn <b>' + left + '</b>' : ' đang kéo tới'), (d > 300 ? Math.round(d * 0.1) + ' M · ' : '') + 'CÒN ' + fmtTime(R.t)];
+}
+
+/* ---------- đàn em giữ khu: station gang mates in the player's zones ---------- */
+// z.gd = how many đàn em stand guard there (up to ZGD_MAX). A guarded zone pays ZGD_PAY more,
+// rival attacks pick it less often, and alone (player away) the guards may hold it.
+const ZGD_MAX = 3, ZGD_PAY = 0.25;
+const zgdIdx = () => { const d = myGang(); return d && !d.biker ? d.idx : null; };
+const zgdMates = () => { const i = zgdIdx(); return i === null ? [] : mates.filter(m => m.gang === i && m.state !== 'down'); };
+const zgdZones = () => ZONES.filter(z => z.own === SIDE_ME);
+const zgdTotal = () => zgdZones().reduce((n, z) => n + (z.gd || 0), 0);
+const zonePay = z => ZONE_PAY * rankZoneK() * (z.gd ? 1 + ZGD_PAY : 1);
+function zgdWhy() {
+  if (zgdIdx() === null) return 'chưa vào băng';
+  const zs = zgdZones(); if (!zs.length) return 'chưa có khu nào';
+  if (!zgdMates().length) return 'không có đàn em đi theo';
+  if (zs.every(z => (z.gd || 0) >= ZGD_MAX)) return 'mỗi khu đã đủ ' + ZGD_MAX + ' người';
+  return '';
+}
+// send one đàn em to the zone with the fewest guards (nearest the player first)
+function zgdPost() {
+  if (zgdWhy()) return null;
+  const m = zgdMates().sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+  const z = zgdZones().filter(z => (z.gd || 0) < ZGD_MAX).sort((a, b) => (a.gd || 0) - (b.gd || 0) || dist(P.x, P.y, a.cx, a.cy) - dist(P.x, P.y, b.cx, b.cy))[0];
+  z.gd = (z.gd || 0) + 1;
+  mates.splice(mates.indexOf(m), 1); mates.forEach((q, i) => { q.slot = i; });
+  m.state = 'leave'; m.kind = 'leaver'; soldiers.push(Object.assign(m, { removeT: 0 }));
+  for (const c of GANG.crews) if (c.zgd === z) for (const e of c.members) e.gone = true;   // the crew there grows
+  toast(m.name + ' ra giữ ' + z.name + ' (' + z.gd + ' người)', 3); sfxClick();
+  return z;
+}
+// call them all back to follow the player (as far as the team has room)
+function zgdRecall() {
+  const i = zgdIdx(); if (i === null) return 0;
+  let n = 0;
+  for (const z of zgdZones()) {
+    while ((z.gd || 0) > 0 && mates.length < MATE_MAX) { if (!hireGangMate(i)) break; z.gd--; n++; }
+    if (!z.gd) for (const c of GANG.crews) if (c.zgd === z) for (const e of c.members) e.gone = true;
+  }
+  if (n) toast(n + ' đàn em giữ khu đã về đi theo anh', 3);
+  return n;
+}
+// each frame (from gangsUpdate): the guards stand in their zone near the camera; the fallen are lost
+function zgdUpdate() {
+  for (const z of ZONES) if (z.gd && z.own !== SIDE_ME) z.gd = 0;
+  const def = myGang();
+  if (!def || def.biker || ZG.on || BRAWL.on || !TURF.on) return;
+  for (const c of GANG.crews) {
+    if (!c.zgd) continue;
+    for (const e of c.members) if (!e.zgdLost && e.state === 'down') { e.zgdLost = true; c.zgd.gd = Math.max(0, (c.zgd.gd || 0) - 1); if (!c.zgd.gd) toast('Mất hết đàn em giữ ' + c.zgd.name, 3); }
+  }
+  for (const z of zgdZones()) {
+    if (!z.gd || dist(cam.x, cam.y, z.cx, z.cy) > 650 || GANG.crews.some(c => c.zgd === z)) continue;
+    const s = gangSpot(z.cx, z.cy + 30, 0, 50, false) || { x: z.cx, y: z.cy + 30 };
+    const c = spawnCrew(s.x, s.y, def, z.gd); Object.assign(c, { zgd: z, moveT: 1e9, home: null, called: true });
+  }
+}
+// a rival attack on a zone: the guards there join in (turfAttackUpdate); unattended, they may hold it
+function zgdHold(z) {
+  if (!z.gd) return false;
+  if (Math.random() < 0.25 * z.gd) { if (Math.random() < 0.5) z.gd--; return true; }
+  z.gd = 0; return false;
 }
 'use strict';
 /* Cốt truyện Hồi 4 · GHẾ TRỐNG (NV13–NV16, người dùng yêu cầu: nâng cấp cốt truyện): pushed onto

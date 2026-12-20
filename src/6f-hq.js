@@ -74,6 +74,13 @@ function hqRender() {
   el('hqHide').textContent = G.stars === 0 ? 'LÁNH MẶT CẢNH SÁT (chưa bị truy nã)' : G.stars > 3 ? 'LÁNH MẶT: TRUY NÃ QUÁ GẮT (trên 3 sao)' : 'LÁNH MẶT CẢNH SÁT · ' + fmtMoney(rankCost(HQ_HIDE));
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
   bossJobLabel(H);   // việc từ đại ca (6v-bossjobs.js)
+  // đàn em giữ khu (6zg-owngang.js)
+  const why = zgdWhy(), gd = zgdTotal();
+  el('hqPost').hidden = !member || H.tt; el('hqRecall').hidden = !member || H.tt || !gd;
+  el('hqPost').textContent = why ? 'CỬ ĐÀN EM GIỮ KHU (' + why + ')' : 'CỬ 1 ĐÀN EM GIỮ KHU · đang giữ ' + gd + ' người';
+  el('hqPost').disabled = !!why;
+  el('hqRecall').textContent = mates.length >= MATE_MAX ? 'GỌI ĐÀN EM GIỮ KHU VỀ (đội đã đủ)' : 'GỌI ' + gd + ' ĐÀN EM GIỮ KHU VỀ';
+  el('hqRecall').disabled = mates.length >= MATE_MAX;
 }
 function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : idx === 'own' ? OWN.def : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
 // joining Trẻ Trâu costs TT_JOIN, nothing for a friend who helped keep their lot
@@ -145,6 +152,8 @@ document.getElementById('hqAmmo').addEventListener('click', () => {
   for (const m of mates) if (!m.inf && !WEAP[m.weapon].melee) m.ammo[m.weapon] = (m.ammo[m.weapon] || 0) + WEAP[m.weapon].pick * 2;
   sfxCock(); toast(any ? 'Đã nạp thêm đạn cho mọi khẩu súng' : 'Được cấp một khẩu súng lục và đạn'); hqRender();
 });
+document.getElementById('hqPost').addEventListener('click', () => { if (zgdPost()) { hqRender(); save(); } });
+document.getElementById('hqRecall').addEventListener('click', () => { if (zgdRecall()) { hqRender(); save(); } });
 document.getElementById('hqHire').addEventListener('click', () => {
   if (G.tt && HQ.open && HQ.open.tt) {
     if (ESCORT.n >= ESCORT.max || !pay(rankCost(HQ_HIRE))) return;
@@ -251,12 +260,13 @@ function hqIcon(c, x, y, s, H) {
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData(), cap: capSaveData(), gw: gwarSaveData(), own: G.own || null }; }
+function hqSaveData() { return { zgd: zonesGdData(), g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData(), cap: capSaveData(), gw: gwarSaveData(), own: G.own || null }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
   if (G.own) { G.own = null; OWN.def = null; }
   G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
+  if (d && Array.isArray(d.zgd)) ZONES.forEach((z, i) => { const n = d.zgd[i] | 0; if (z.own === SIDE_ME && n > 0) z.gd = Math.min(ZGD_MAX, n); });
   gwarRestore(d && d.gw);   // the news of the gangs' fights (6zf-gangworld.js)
   bizRestore(d && d.biz);
   capRestore(d && d.cap);   // who holds the sights of the south (6z-capture.js)   // the gang's businesses (6x-biz.js)

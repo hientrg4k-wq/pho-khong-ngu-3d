@@ -430,7 +430,8 @@ function gangsUpdate(dt) {
   csgtUpdate(dt);   // traffic police after the Trẻ Trâu packs (6zb-csgt.js)
   phoneUpdate(dt);
   bizUpdate(dt);
-  ownRaidUpdate(dt);   // rival gangs hit the player's own HQ (6zg-owngang.js)
+  ownRaidUpdate(dt);
+  zgdUpdate();         // đàn em giữ khu (6zg-owngang.js)   // rival gangs hit the player's own HQ (6zg-owngang.js)
   capUpdate(dt);   // the gangs' convoys to the sights of the south (6z-capture.js)
   carShotTick(dt);   // gunpoint on cars; bikes knocked over by a shot rider (6za-carshot.js)
   storyTick(dt);   // the story: subtitles, a failed mission, the next one in turn (6y-story.js)

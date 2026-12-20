@@ -83,6 +83,25 @@ const { openGame, checker } = require('./lib');
     const zn = ZONES.filter(z => z.own === SIDE_ME).length, m1 = G.money;
     ownRaidStart(GANG_DEFS[1]); ownRaidUpdate(0.1); OWNR.on.t = 0.05; ownRaidUpdate(0.1);
     res.raidLost = !OWNR.on && OWNR.lost === 1 && G.money === m1 - Math.min(m1, OWN_RAID_LOSS) && ZONES.filter(z => z.own === SIDE_ME).length === zn - 1;
+    // đàn em giữ khu: post them from the HQ, they stand in the zone, pay more, may hold it alone
+    const Z = ZONES.find(z => z.own !== SIDE_ME); Z.own = SIDE_ME; Z.gd = 0;
+    while (mates.length < 3) hireGangMate('own');
+    const mn = mates.length; openHQ(OWN.hq);
+    res.gdBtn = !document.getElementById('hqPost').hidden && !document.getElementById('hqPost').disabled;
+    document.getElementById('hqPost').click(); document.getElementById('hqPost').click();
+    res.gdPost = Z.gd === 2 && mates.length === mn - 2 && /2/.test(document.getElementById('hqRecall').textContent) && /Đàn em giữ khu: <b>2/.test(document.getElementById('hqNews').innerHTML);
+    closeHQ();
+    res.gdPay = zonePay(Z) === ZONE_PAY * rankZoneK() * 1.25;
+    P.x = Z.cx + 300; P.y = Z.cy; cam.x = Z.cx; cam.y = Z.cy; zgdUpdate();
+    const gc = GANG.crews.find(c => c.zgd === Z);
+    res.gdCrew = !!gc && gc.members.length === 2 && friendlyCrew(gc);
+    gc.members[0].state = 'down'; zgdUpdate();
+    res.gdLoss = Z.gd === 1;
+    let held = 0; const rnd = Math.random; Math.random = () => 0.1;
+    Z.gd = 2; held = zgdHold(Z) ? 1 : 0; Math.random = () => 0.99; const lost = !zgdHold(Z) && Z.gd === 0; Math.random = rnd;
+    res.gdHold = held === 1 && lost;
+    Z.gd = 1; res.gdSave = hqSaveData().zgd[ZONES.indexOf(Z)] === 1;
+    const ml = mates.length; zgdRecall(); res.gdBack = Z.gd === 0 && mates.length === ml + 1;
     // the map and 3D draw it
     res.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
     // disbanding
@@ -106,6 +125,9 @@ const { openGame, checker } = require('./lib');
   c.check('màn hình Băng của anh: số khu, đàn em, tiền mỗi ngày (menu và trụ sở)', r.pOwn && r.ownScr && r.ownPay && r.hqBoard, [r.pOwn, r.ownScr, r.ownPay, r.hqBoard]);
   c.check('băng khác kéo tới đánh trụ sở: tin nóng, ghim đường, người tới đánh', r.raidOn && r.raidSpawn, [r.raidOn, r.raidSpawn]);
   c.check('giữ được trụ sở thì có thưởng; thua thì mất tiền và một khu', r.raidWon && r.raidLost, [r.raidWon, r.raidLost]);
+  c.check('cử đàn em giữ khu từ trụ sở (nút, số người, bảng Băng của anh)', r.gdBtn && r.gdPost, [r.gdBtn, r.gdPost]);
+  c.check('đàn em đứng giữ khu, gục là mất người; khu có người giữ thu thêm 25%', r.gdCrew && r.gdLoss && r.gdPay, [r.gdCrew, r.gdLoss, r.gdPay]);
+  c.check('anh vắng mặt: đàn em có khi tự giữ được khu; lưu được; gọi về được', r.gdHold && r.gdSave && r.gdBack, [r.gdHold, r.gdSave, r.gdBack]);
   c.check('lưu và tải lại băng cùng đàn em', r.cleared && r.restored);
   c.check('giải tán băng: đàn em về, mặc lại đồ cũ', r.gone);
   c.check('vẽ không lỗi', r.draw === 'ok' && g.errors.length === 0, [r.draw, g.errors.slice(0, 3)]);
