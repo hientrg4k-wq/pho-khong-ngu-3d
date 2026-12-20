@@ -219,7 +219,7 @@ function drawMini() {
   if (!zm) for (const z of paintZones) { const [bx, by] = pos(z.x, z.y); if (bx > 0 && bx < S && by > 0 && by < S) glyph(c, 'paint', bx, by, 0.55 * u); }
   drawShopsMap(c, pos, S, u, true);
   drawBizMap(c, pos, S, u, true); drawStoryMap(c, pos, S, u, true);
-  if (!zm) for (const H of GANG_HQ) { let [bx, by] = pos(H.x, H.y); const mine = G.gang === H.idx; if (!mine && (bx < 0 || bx > S || by < 0 || by > S)) continue; bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); hqIcon(c, bx, by, 0.62 * u, H); }
+  if (!zm) for (const H of hqList()) { let [bx, by] = pos(H.x, H.y); const mine = hqMember(H); if (!mine && (bx < 0 || bx > S || by < 0 || by > S)) continue; bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); hqIcon(c, bx, by, 0.62 * u, H); }
   if (!G.mission && !zm) for (const ct2 of CONTACTS) { let [bx, by] = pos(ct2.x, ct2.y); bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); glyph(c, ct2.g || ct2.id, bx, by, 0.62 * u); }
   if (WANTED.search) { const [wx, wy] = pos(WANTED.lx, WANTED.ly); drawWantedCircle(c, wx, wy, wantedR() * sc, u); }
   const ph = Math.floor(G.t * 5) % 2;
@@ -373,7 +373,7 @@ function drawBigMap() {
   mapHit(X(BASE.cx), Y(BASE.cy), Math.abs(X(BASE.x1) - X(BASE.x0)) / 2, baseSafe() ? 'CĂN CỨ QUÂN ĐỘI · ban đêm: vào trú ẩn, zombie không vào được' : 'CĂN CỨ QUÂN ĐỘI · ban ngày cấm vào, lính sẽ nổ súng');
   drawShopsMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
   drawBizMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit); drawStoryMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
-  if (!zmode) for (const H of GANG_HQ) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (G.gang === H.idx ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
+  if (!zmode) for (const H of hqList()) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (hqMember(H) ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
   c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
   if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.g || ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }

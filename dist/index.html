@@ -662,6 +662,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
     <p id="hqNews" style="font-size:13px;line-height:1.45;opacity:.9;text-align:left"></p>
     <button class="btn" id="hqJoin"></button>
     <button class="btn" id="hqJob" hidden></button>
+    <button class="btn" id="hqFound" hidden></button>
     <button class="btn ghost" id="hqHeal"></button>
     <button class="btn ghost" id="hqAmmo"></button>
     <button class="btn ghost" id="hqHire"></button>
@@ -10855,7 +10856,7 @@ function vanRiders(v) {
   // riding as a passenger: the teammate at the wheel (seat 0), the player beside them (seat 1)
   const pd = v.driver === 'mate' && P.car === v && PASS.m && PASS.m.inCar === v ? PASS.m : null;
   if (pd) out.push(mo(pd));
-  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
+  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: G.gang >= 0 || !!G.own, capCol: G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
   if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
   if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
@@ -10989,7 +10990,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car) {
     const down = P.downT > 0;
     const air = P.z > 0.5;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0, capCol: G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0 || !!G.own, capCol: G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -13093,7 +13094,7 @@ function drawMini() {
   if (!zm) for (const z of paintZones) { const [bx, by] = pos(z.x, z.y); if (bx > 0 && bx < S && by > 0 && by < S) glyph(c, 'paint', bx, by, 0.55 * u); }
   drawShopsMap(c, pos, S, u, true);
   drawBizMap(c, pos, S, u, true); drawStoryMap(c, pos, S, u, true);
-  if (!zm) for (const H of GANG_HQ) { let [bx, by] = pos(H.x, H.y); const mine = G.gang === H.idx; if (!mine && (bx < 0 || bx > S || by < 0 || by > S)) continue; bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); hqIcon(c, bx, by, 0.62 * u, H); }
+  if (!zm) for (const H of hqList()) { let [bx, by] = pos(H.x, H.y); const mine = hqMember(H); if (!mine && (bx < 0 || bx > S || by < 0 || by > S)) continue; bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); hqIcon(c, bx, by, 0.62 * u, H); }
   if (!G.mission && !zm) for (const ct2 of CONTACTS) { let [bx, by] = pos(ct2.x, ct2.y); bx = clamp(bx, 9 * u, S - 9 * u); by = clamp(by, 9 * u, S - 9 * u); glyph(c, ct2.g || ct2.id, bx, by, 0.62 * u); }
   if (WANTED.search) { const [wx, wy] = pos(WANTED.lx, WANTED.ly); drawWantedCircle(c, wx, wy, wantedR() * sc, u); }
   const ph = Math.floor(G.t * 5) % 2;
@@ -13247,7 +13248,7 @@ function drawBigMap() {
   mapHit(X(BASE.cx), Y(BASE.cy), Math.abs(X(BASE.x1) - X(BASE.x0)) / 2, baseSafe() ? 'CĂN CỨ QUÂN ĐỘI · ban đêm: vào trú ẩn, zombie không vào được' : 'CĂN CỨ QUÂN ĐỘI · ban ngày cấm vào, lính sẽ nổ súng');
   drawShopsMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
   drawBizMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit); drawStoryMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
-  if (!zmode) for (const H of GANG_HQ) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (G.gang === H.idx ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
+  if (!zmode) for (const H of hqList()) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (hqMember(H) ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
   c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
   if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.g || ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }
@@ -15315,7 +15316,7 @@ function alliesUpdate(dt) {
 }
 // the team is saved with the game and walks in again on the next visit
 function mateSaveData() {
-  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 ? m.gang : -1 }));
+  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 || m.gang === 'own' ? m.gang : -1 }));
 }
 function matesRestore(list) {
   if (!Array.isArray(list)) return;
@@ -15325,7 +15326,7 @@ function matesRestore(list) {
     const m = makeAlly('mate', s.x, s.y, d.look, { name: d.name.slice(0, 20), trait: TRAITS[d.trait] ? d.trait : 'xathu', mil: !!d.mil, spd: d.mil ? 118 : 132, max: d.max > 0 && d.max <= 200 ? d.max : 100 });
     if (m.mil) { m.inf = true; }
     if (typeof d.cap === 'string') m.capCol = d.cap;
-    if (d.gang >= 0 && d.gang < GANG_DEFS.length) m.gang = d.gang;
+    if ((d.gang >= 0 && d.gang < GANG_DEFS.length) || d.gang === 'own') m.gang = d.gang;
     m.hp = clamp(+d.hp || m.max, 1, m.max);
     for (const k in d.ammo || {}) if (isGun(k) && d.ammo[k] > 0) m.ammo[k] = Math.min(d.ammo[k] | 0, WEAP[k].pick * 6);
     m.weapon = WEAP[d.weapon] && (WEAP[d.weapon].melee || m.inf || m.ammo[d.weapon] > 0) ? d.weapon : 'fist';
@@ -16399,7 +16400,9 @@ const HQ_SAY = {
 Object.assign(SAY, HQ_SAY);
 const HQ = { guard: true, open: null, foeSaid: 0 };
 // the player's gang: one of GANG_DEFS (G.gang), or Trẻ Trâu (G.tt, 6n-bikers.js; not in GANG_DEFS)
-function myGang() { return G.gang >= 0 ? GANG_DEFS[G.gang] : G.tt ? BIKER_DEF : null; }
+// or the player's own gang (G.own, OWN filled in 6zg-owngang.js)
+const OWN = { def: null, hq: null };
+function myGang() { return G.own && OWN.def ? OWN.def : G.gang >= 0 ? GANG_DEFS[G.gang] : G.tt ? BIKER_DEF : null; }
 // Trẻ Trâu also count as friends once the player helped them keep their bike lot (G.ttFriend)
 const friendlyCrew = c => !!c && ((!!myGang() && c.def === myGang()) || (G.ttFriend && c.def === BIKER_DEF));
 const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
@@ -16408,11 +16411,12 @@ const rivalCrew = c => !!c && !!myGang() && c.def !== myGang();
 function hqNear() {
   if (ZG.on || !P.active || P.car || P.downT > 0) return null;
   for (const H of GANG_HQ) if (dist(P.x, P.y, H.x, H.y) < H.r) return H;
+  if (G.own && OWN.hq && OWN.def && dist(P.x, P.y, OWN.hq.x, OWN.hq.y) < OWN.hq.r) return OWN.hq;   // 6zg-owngang.js
   // Trẻ Trâu's shed at the bike lot works like an HQ (6n-bikers.js), unless the gang there is after the player
   if (BLOT.on && dist(P.x, P.y, TT_HQ.x, TT_HQ.y) < TT_HQ.r && !(BLOT.crew && BLOT.crew.hate > 0)) return TT_HQ;
   return null;
 }
-const hqMember = H => H.tt ? !!G.tt : G.gang === H.idx;
+const hqMember = H => H.own ? !!G.own : H.tt ? !!G.tt : G.gang === H.idx;
 function openHQ(H) {
   HQ.open = H; G.state = 'hq'; releaseInputs(); showScreen('hqScreen', true); hqRender();
   if (!IN.touch) document.getElementById('hqLeave').focus();
@@ -16424,14 +16428,16 @@ function closeHQ() {
 function hqRender() {
   const H = HQ.open; if (!H) return;
   const el = id => document.getElementById(id), member = hqMember(H);
-  el('hqName').textContent = H.tt ? 'BÃI XE BĂNG TRẺ TRÂU' : 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase();
+  el('hqName').textContent = H.tt ? 'BÃI XE BĂNG TRẺ TRÂU' : 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (H.own ? ' · CỦA ANH' : '');
   el('hqName').style.color = H.def.tag;
   el('hqInfo').textContent = member
-    ? 'Anh là người của băng ' + H.def.name + '. ' + rankLine() + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
+    ? (H.own ? 'Anh là đại ca băng ' + H.def.name + ', anh em ở đây nghe lệnh anh. Uy tín ' + (G.rep || 0) + '. ' : 'Anh là người của băng ' + H.def.name + '. ' + rankLine()) + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
     : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
       + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
         : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
   el('hqNews').innerHTML = gwarBoard();
+  ownLabel(H);   // break away and found a gang (6zg-owngang.js)
+  el('hqQuit').textContent = H.own ? 'GIẢI TÁN BĂNG' : 'RỜI BĂNG';
   el('hqJoin').hidden = member;
   const cost = hqJoinCost(H);
   el('hqJoin').textContent = (myGang() ? 'ĐỔI SANG BĂNG NÀY' : 'GIA NHẬP BĂNG') + ' · ' + (cost ? fmtMoney(cost) : 'MIỄN PHÍ (anh em đã nể anh)');
@@ -16449,16 +16455,17 @@ function hqRender() {
   el('hqHide').disabled = G.stars === 0 || G.stars > 3;
   bossJobLabel(H);   // việc từ đại ca (6v-bossjobs.js)
 }
-function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
+function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : idx === 'own' ? OWN.def : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
 // joining Trẻ Trâu costs TT_JOIN, nothing for a friend who helped keep their lot
 const TT_JOIN = 25000;
 const hqJoinCost = H => H.tt ? (G.ttFriend ? 0 : TT_JOIN) : HQ_JOIN;
 // a đàn em: a teammate in the gang's outfit and cap, armed
 function hireGangMate(idx) {
   if (mates.length >= MATE_MAX) return null;
+  const D = idx === 'own' ? OWN.def : GANG_DEFS[idx]; if (!D) return null;
   const used = mates.map(m => m.name), names = MATE_NAMES.filter(n => !used.includes(n));
   const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
-  const m = makeAlly('mate', s.x, s.y, gangLook(GANG_DEFS[idx]), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: GANG_DEFS[idx].cap });
+  const m = makeAlly('mate', s.x, s.y, gangLook(D), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: D.cap });
   allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
   if (rankHpK() > 1) { m.hp0 = m.max; m.max = m.hp = Math.round(m.max * rankHpK()); }   // a high rank's đàn em are tougher (6w-ranks.js)
   m.slot = mates.length; mates.push(m); say(m, 'hqJoin', true);
@@ -16466,6 +16473,7 @@ function hireGangMate(idx) {
 }
 function leaveGang() {
   if (myGang()) { repReset(); bizReset(); }   // the uy tín (6w-ranks.js) and the businesses (6x-biz.js) stay with the gang
+  if (G.own) { ownDisband(); return; }   // 6zg-owngang.js
   if (G.tt) { G.tt = false; escortDismiss(); if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; } return; }
   if (G.gang < 0) return;
   const old = G.gang;
@@ -16523,9 +16531,10 @@ document.getElementById('hqHire').addEventListener('click', () => {
     ESCORT.n++; if (ESCORT.p) escortDismiss(); ESCORT.t = 1.5;
     toast('Tốp đàn em giờ có ' + ESCORT.n + ' xe · đang tới', 2.5); save(); hqRender(); return;
   }
-  if (mates.length >= MATE_MAX || G.gang < 0) return;
+  const gi = G.own ? 'own' : G.gang;
+  if (mates.length >= MATE_MAX || gi === -1) return;
   if (!pay(rankCost(HQ_HIRE))) return;
-  const m = hireGangMate(G.gang); if (m) toast(m.name + ' vào đội · ' + mates.length + '/' + MATE_MAX);
+  const m = hireGangMate(gi); if (m) toast(m.name + ' vào đội · ' + mates.length + '/' + MATE_MAX);
   save(); hqRender();
 });
 document.getElementById('hqHide').addEventListener('click', () => {
@@ -16535,7 +16544,8 @@ document.getElementById('hqHide').addEventListener('click', () => {
 });
 document.getElementById('hqQuit').addEventListener('click', () => {
   const name = myGang() ? myGang().name : '';
-  leaveGang(); save(); sfxClick(); toast('Anh đã rời băng ' + name); hqRender();
+  const own = !!G.own;
+  leaveGang(); save(); sfxClick(); toast((own ? 'Anh đã giải tán băng ' : 'Anh đã rời băng ') + name); if (own) closeHQ(); else hqRender();   // the own HQ is gone with the gang
 });
 document.getElementById('hqLeave').addEventListener('click', closeHQ);
 
@@ -16550,6 +16560,11 @@ function hqUpdate(dt) {
       const s = gangSpot(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };
       const c = spawnCrew(s.x, s.y, H.def, 5); c.hq = H; c.moveT = 1e9;
     }
+  }
+  const O = OWN.hq;
+  if (G.own && O && OWN.def && HQ.guard && dist(cam.x, cam.y, O.x, O.y) < 750 && !GANG.crews.some(c => c.hq === O)) {
+    const s = gangSpot(O.x + 36, O.y, 10, 45, false) || { x: O.x + 30, y: O.y - 30 };
+    const c = spawnCrew(s.x, s.y, OWN.def, 4); c.hq = O; c.moveT = 1e9;
   }
   if (HQ.foeSaid > 0) HQ.foeSaid -= dt;
   if (!myGang() || !playerTargetable()) return;
@@ -16584,9 +16599,9 @@ function drawHQ3() {
   if (ZG.on) return;
   drawTurf3();
   const t = G.t;
-  for (const H of GANG_HQ) {
+  for (const H of hqList()) {
     if (!inView(H.x, H.y, 80)) continue;
-    const c = rgb01(H.def.tag), k = (t * 0.8) % 1, mine = G.gang === H.idx;
+    const c = rgb01(H.def.tag), k = (t * 0.8) % 1, mine = hqMember(H);
     qPush(QB.decA, H.x, 0.8, H.y, 0, H.r * 2.2, H.r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], mine ? 0.95 : 0.75);
     qPush(QB.decA, H.x, 0.85, H.y, 0, H.r * 2.2 * (1 + k * 0.5), H.r * 2.2 * (1 + k * 0.5), ...atCell(AT.thin), c[0], c[1], c[2], 0.45 * (1 - k));
     qPush(QB.billA, H.x, 36 + Math.sin(t * 2.5) * 1.5, H.y, 10, ...atCell(AT.star), t * 0.6, 1, c[0], c[1], c[2], 0.95);
@@ -16598,10 +16613,10 @@ function drawHQTags(c) {
   drawStoryTags(c);
   drawCapTags(c);
   if (ZG.on) return;
-  for (const H of GANG_HQ) {
+  for (const H of hqList()) {
     if (!inView(H.x, H.y, 40)) continue;
     const p = project(H.x, 48, H.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill((G.gang === H.idx ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), p.x, p.y, H.def.tag, false);
+    tagPill((hqMember(H) ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), p.x, p.y, H.def.tag, false);
   }
 }
 // map icon: a shield in the gang's colour (a star inside when it is the player's gang)
@@ -16610,21 +16625,23 @@ function hqIcon(c, x, y, s, H) {
   c.fillStyle = H.def.shirt === '#17171c' ? '#2a2a33' : H.def.shirt; c.strokeStyle = H.def.tag; c.lineWidth = 2.2;
   c.beginPath(); c.moveTo(-8, -9); c.lineTo(8, -9); c.lineTo(8, 1); c.quadraticCurveTo(8, 7, 0, 10); c.quadraticCurveTo(-8, 7, -8, 1); c.closePath(); c.fill(); c.stroke();
   c.fillStyle = H.def.tag;
-  if (G.gang === H.idx) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); }
+  if (hqMember(H)) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.4 : 5.6; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); }
   else { c.font = '700 9px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('B', 0, 0); }
   c.restore();
 }
 
 /* ---------- saving ---------- */
-function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData(), cap: capSaveData(), gw: gwarSaveData() }; }
+function hqSaveData() { return { g: G.gang, tt: !!G.tt, ttf: !!G.ttFriend, ttn: ESCORT.n, look: G.ownLook || null, z: zonesSaveData(), rep: G.rep || 0, bj: G.bossJobN || 0, biz: bizSaveData(), cap: capSaveData(), gw: gwarSaveData(), own: G.own || null }; }
 function hqRestore(d) {
   if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
+  if (G.own) { G.own = null; OWN.def = null; }
   G.gang = -1; G.tt = false; G.ttFriend = !!(d && d.ttf); ESCORT.n = d && d.ttn >= 1 ? clamp(d.ttn | 0, 1, ESCORT.max) : 2;
   zonesRestore(d && d.z);
   gwarRestore(d && d.gw);   // the news of the gangs' fights (6zf-gangworld.js)
   bizRestore(d && d.biz);
   capRestore(d && d.cap);   // who holds the sights of the south (6z-capture.js)   // the gang's businesses (6x-biz.js)
   G.rep = d && d.rep > 0 ? d.rep | 0 : 0; G.bossJobN = d && d.bj > 0 ? d.bj | 0 : 0;   // uy tín and the next boss's job (6v-bossjobs.js)
+  if (d && d.own && ownRestore(d.own, d.look)) return;   // the player's own gang (6zg-owngang.js)
   if (d && d.tt) {
     G.tt = G.ttFriend = true;
     if (d.look && typeof d.look.shirt === 'string') P.look = d.look;
@@ -21424,7 +21441,7 @@ function drawBossJobMini(blip) {
 // the HQ screen button
 function bossJobLabel(H) {
   const b = document.getElementById('hqJob'); if (!b) return;
-  const member = hqMember(H); b.hidden = !member; if (!member) return;
+  const member = hqMember(H) && !H.own; b.hidden = !member; if (!member) return;   // the player's own gang: the player is the boss
   const why = bossJobWhy(H), J = BOSSJOB[bossJobNext()];
   b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(bossPay(J)) + ' + ' + J.rep + ' UY TÍN';
   b.disabled = !!why;
@@ -24888,6 +24905,104 @@ function gwarRestore(d) {
   GWAR.fights.length = 0; GWAR.t = rr(GWAR_GAP[0], GWAR_GAP[1]);
   GWAR.news = d && Array.isArray(d.n) ? d.n.filter(t => typeof t === 'string').slice(0, 8) : [];
 }
+/* ---------- BĂNG RIÊNG (người dùng yêu cầu: nâng cấp băng đảng, lập băng riêng) ----------
+   A Phó đại ca (6w-ranks.js) can break away and found a gang of their own: pick a name and a colour,
+   pay OWN_COST. The gang (OWN.def, declared in 6f-hq.js) is the player's (myGang()), has its own HQ
+   (OWN.hq: guards, the HQ screen with heal/ammo/hire/hide), đàn em in its colours, and walks the player's
+   zones (SIDE_ME). The old gang becomes a rival like any other. G.own = { name, col } is saved. */
+const OWN_COST = 200000, OWN_RANK = 4, OWN_FREE = 3;
+const OWN_NAMES = ['Lôi Phong', 'Kim Báo', 'Thiên Lang'];
+const OWN_COLS = [
+  { name: 'Tím', shirt: '#4b2470', pants: '#1b1426', cap: '#b57bff', tag: '#c08cff' },
+  { name: 'Cam', shirt: '#c4561c', pants: '#24190f', cap: '#2a1d14', tag: '#ff9a3c' },
+  { name: 'Xanh dương', shirt: '#1d4e9e', pants: '#131a28', cap: '#0e1626', tag: '#4da3ff' },
+  { name: 'Xanh ngọc', shirt: '#0f6f64', pants: '#132220', cap: '#e8f5f2', tag: '#38e0c8' },
+];
+// the HQ: the middle of a city block's front, as far as can be from the other HQs, the police and the shops
+// (no randomness: same every game)
+OWN.hq = (() => {
+  const away = GANG_HQ.map(H => [H.x, H.y]).concat([[PHQ.x || 0, PHQ.y || 0]], SHOPS.map(S => [S.x, S.y]), BIZ.map(B => [B.x, B.y]), [[STORY_GARA.x, STORY_GARA.y]]);
+  let best = null, bs = -1;
+  for (let j = 1; j < NL - 1; j++) for (let i = 1; i < NL - 1; i++) {
+    const R = regAt(i, j); if (!R || !R.loop) continue;
+    const L = R.loop, x = (L.x0 + L.x1) / 2, y = L.y1;
+    if (inPHQ && inPHQ(x, y)) continue;
+    const s = Math.min(...away.map(([ax, ay]) => dist(x, y, ax, ay)));
+    if (s > bs) { bs = s; best = { x, y }; }
+  }
+  return best && { own: true, idx: 'own', x: best.x, y: best.y, r: 40, def: null };
+})();
+function ownDefSet(o) {
+  const c = OWN_COLS[o.col] || OWN_COLS[0], n = o.name;
+  OWN.def = {
+    name: n, idx: 'own', own: true, shirt: c.shirt, pants: c.pants, cap: c.cap, tag: c.tag, style: 'swarm', hp: 95, spd: 132, sizes: [4, 5], yieldK: 0.3,
+    weap: ['pistol', 'smg', 'machete', 'shotgun', 'rifle'], cars: ['sport', 'sedan', 'van'], boss: null,
+    say: { gangYou: ['Anh em ' + n + ', lên!', 'Đụng vào đại ca tao à?', 'Xử nó cho đại ca!'], gangWar: [n + ' đây!', 'Vì đại ca!'], gangRun: ['Rút! Về trụ sở!'] },
+  };
+  for (const k in OWN.def.say) SAY[k + '_own'] = OWN.def.say[k];
+  if (OWN.hq) OWN.hq.def = OWN.def;
+}
+function ownWhy() {
+  if (G.own) return 'anh đã có băng riêng';
+  if (!myGang()) return 'chưa vào băng nào';
+  if (rank() < OWN_RANK) return 'cần lên cấp ' + RANKS[OWN_RANK].name;
+  if (G.stars > 0) return 'đang bị truy nã';
+  if (G.mission || BRAWL.on || ZG.on) return 'đang có việc khác';
+  if (G.money < OWN_COST) return 'cần ' + fmtMoney(OWN_COST);
+  return '';
+}
+// the HQ screen's button: shown to members of a gang, greyed out with the reason until it can be done
+function ownLabel(H) {
+  const b = document.getElementById('hqFound'); if (!b) return;
+  b.hidden = !hqMember(H) || !!H.own; if (b.hidden) return;
+  const why = ownWhy();
+  b.disabled = !!why;
+  b.textContent = 'TÁCH RA LẬP BĂNG RIÊNG · ' + (why ? why.toUpperCase() : fmtMoney(OWN_COST));
+}
+function ownAsk() {
+  if (ownWhy()) { toast('Chưa lập băng được: ' + ownWhy()); sfxFail(); return; }
+  closeHQ();
+  storyChoice('LẬP BĂNG RIÊNG', 'Đặt tên cho băng của anh', OWN_NAMES.concat(['Thôi, để sau']), i => {
+    if (i >= OWN_NAMES.length) return;
+    storyChoice('MÀU ÁO BĂNG ' + OWN_NAMES[i].toUpperCase(), 'Anh em sẽ mặc áo và đội mũ màu này', OWN_COLS.map(c => c.name), j => ownFound(OWN_NAMES[i], j));
+  });
+}
+function ownFound(name, col) {
+  if (ownWhy()) { toast('Chưa lập băng được: ' + ownWhy()); sfxFail(); return false; }
+  const old = myGang(), rep = G.rep || 0, look = G.ownLook || P.look;
+  G.money -= OWN_COST;
+  const biz = bizSaveData();
+  leaveGang(); G.rep = rep; bizRestore(biz);   // the old gang's đàn em go back to it; the uy tín and the businesses go with the player
+  G.own = { name, col: clamp(col | 0, 0, OWN_COLS.length - 1) }; ownDefSet(G.own);
+  G.ownLook = look; P.look = gangLookFor('own');
+  let n = 0; for (let k = 0; k < OWN_FREE; k++) if (hireGangMate('own')) n++;
+  G.ownFounded = (G.ownFounded || 0) + 1;
+  fadeFlash(); sfxCash();
+  bigMsg('BĂNG ' + name.toUpperCase(), 'Anh là đại ca · ' + n + ' đàn em theo về · trụ sở mới đã có trên bản đồ', 'good', 5);
+  if (old) gwarNews('Phó đại ca băng ' + old.name + ' tách ra lập băng ' + name + '!', true);
+  if (OWN.hq) { G.waypoint = { x: OWN.hq.x, y: OWN.hq.y }; G.gps = null; }
+  save();
+  return true;
+}
+// disband (from leaveGang): the đàn em go home, the old clothes come back
+function ownDisband() {
+  for (const m of mates) if (m.gang === 'own' && m.state !== 'down') { m.state = 'leave'; m.kind = 'leaver'; soldiers.push(Object.assign(m, { removeT: 0 })); }
+  for (let k = mates.length - 1; k >= 0; k--) if (mates[k].gang === 'own') mates.splice(k, 1);
+  mates.forEach((m, i) => { m.slot = i; });
+  for (const c of GANG.crews) if (c.def === OWN.def) for (const e of c.members) e.gone = true;
+  G.own = null; OWN.def = null; if (OWN.hq) OWN.hq.def = null;
+  if (G.ownLook) { P.look = G.ownLook; G.ownLook = null; }
+}
+function ownRestore(o, look) {
+  if (!o || typeof o.name !== 'string' || !OWN_NAMES.includes(o.name)) return false;
+  G.own = { name: o.name, col: clamp(o.col | 0, 0, OWN_COLS.length - 1) }; ownDefSet(G.own);
+  if (look && typeof look.shirt === 'string') P.look = look;
+  G.ownLook = P.look; P.look = gangLookFor('own');
+  return true;
+}
+// the HQs on the maps and in 3D: the four gangs', and the player's own once there is one
+const hqList = () => G.own && OWN.hq && OWN.def ? GANG_HQ.concat([OWN.hq]) : GANG_HQ;
+document.getElementById('hqFound').addEventListener('click', ownAsk);
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */

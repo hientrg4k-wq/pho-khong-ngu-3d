@@ -1,0 +1,80 @@
+// Băng riêng (6zg-owngang.js): a Phó đại ca breaks away and founds a gang: name, colour, HQ, đàn em, saving, disbanding.
+// Run: npm run build && node test/owngang.js
+const { openGame, checker } = require('./lib');
+
+(async () => {
+  const c = checker('owngang');
+  const g = await openGame({ width: 960, height: 540 });
+  const r = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    const res = {};
+    const goTo = (x, y) => { if (P.car) exitCar(true); P.x = x; P.y = y; P.vx = P.vy = 0; cam.x = x; cam.y = y; };
+    GANG.spawnT = 9999; GANG.clashT = 9999; GANG.cars = 0; GANG.wars = false; G.stars = 0; CHEAT.god = true;
+    const O = OWN.hq;
+    res.hq = !!O && Math.min(...GANG_HQ.map(H => dist(H.x, H.y, O.x, O.y))) > 900 && !solidAt(O.x, O.y);
+    res.noGang = ownWhy();
+    // a member of Hắc Long, not yet high enough
+    G.gang = 0; G.rep = 100; G.money = 500000;
+    res.lowRank = ownWhy();
+    const H0 = GANG_HQ[0]; openHQ(H0);
+    const fb = document.getElementById('hqFound');
+    res.btnLow = !fb.hidden && fb.disabled && /CẦN LÊN CẤP/.test(fb.textContent);
+    G.rep = 320; hqRender();
+    res.btnOk = !fb.hidden && !fb.disabled && /200\.000/.test(fb.textContent);
+    // the button asks for a name, then a colour
+    fb.click();
+    res.ask1 = G.state === 'choice' && document.querySelectorAll('#choiceList button').length === 4;
+    storyChoose(1);
+    res.ask2 = G.state === 'choice' && /KIM BÁO/.test(document.getElementById('choiceT').textContent);
+    const m0 = G.money;
+    storyChoose(2);
+    res.own = G.own && G.own.name === 'Kim Báo' && G.own.col === 2 && myGang() === OWN.def && OWN.def.name === 'Kim Báo';
+    res.paid = m0 - G.money === OWN_COST;
+    res.look = P.look.shirt === OWN_COLS[2].shirt && G.ownLook && G.ownLook.shirt !== P.look.shirt;
+    res.mates = mates.filter(m => m.gang === 'own').length;
+    res.rep = G.rep === 320 && rank() === OWN_RANK && G.gang === -1;
+    res.sides = rivalCrew({ def: GANG_DEFS[0] }) && friendlyCrew({ def: OWN.def }) && !rivalCrew({ def: OWN.def });
+    res.news = /tách ra lập băng Kim Báo/.test(GWAR.news[0] || '');
+    // the HQ: guards in the gang's colours, the screen
+    goTo(O.x, O.y + 20); HQ.guard = true; step(4);
+    const guard = GANG.crews.find(cr => cr.hq === O);
+    res.guard = !!guard && guard.def === OWN.def && friendlyCrew(guard);
+    res.near = hqNear() === O;
+    openHQ(O);
+    res.screen = /KIM BÁO · CỦA ANH/.test(document.getElementById('hqName').textContent) && document.getElementById('hqJob').hidden && document.getElementById('hqFound').hidden
+      && /GIẢI TÁN/.test(document.getElementById('hqQuit').textContent) && /đại ca/.test(document.getElementById('hqInfo').textContent);
+    const n0 = mates.length; document.getElementById('hqHire').click();
+    res.hire = mates.length === n0 + 1 && mates[mates.length - 1].gang === 'own' && mates[mates.length - 1].capCol === OWN_COLS[2].cap;
+    closeHQ();
+    res.list = hqList().length === GANG_HQ.length + 1;
+    // saving: the gang and its đàn em come back
+    const sd = hqSaveData(), ms = mateSaveData();
+    hqRestore(null);
+    res.cleared = !G.own && myGang() === null;
+    hqRestore(sd); mates.length = 0; matesRestore(ms);
+    res.restored = G.own && G.own.name === 'Kim Báo' && myGang() === OWN.def && P.look.shirt === OWN_COLS[2].shirt && mates.filter(m => m.gang === 'own').length === ms.length;
+    // the map and 3D draw it
+    res.draw = (() => { try { render(); return 'ok'; } catch (e) { return String(e); } })();
+    // disbanding
+    document.getElementById('hqQuit') && (openHQ(O), document.getElementById('hqQuit').click(), closeHQ());
+    res.gone = !G.own && !myGang() && mates.every(m => m.gang !== 'own') && P.look.shirt !== OWN_COLS[2].shirt && hqList().length === GANG_HQ.length;
+    return res;
+  });
+  c.check('có chỗ cho trụ sở băng riêng, xa các trụ sở khác', r.hq, r);
+  c.check('chưa vào băng thì không lập được', /chưa vào băng/.test(r.noGang), r.noGang);
+  c.check('chưa đủ cấp thì nút báo lý do', /cấp/.test(r.lowRank) && r.btnLow, r.lowRank);
+  c.check('Phó đại ca có tiền thì bấm được', r.btnOk);
+  c.check('chọn tên rồi chọn màu áo', r.ask1 && r.ask2);
+  c.check('lập băng: tên, màu áo, trả tiền, giữ uy tín', r.own && r.paid && r.look && r.rep, r);
+  c.check('có đàn em mặc màu băng', r.mates === 3, r.mates);
+  c.check('băng cũ thành đối thủ, băng mình là bạn', r.sides);
+  c.check('có tin nóng về băng mới', r.news);
+  c.check('trụ sở có người canh của băng mình', r.guard && r.near);
+  c.check('màn hình trụ sở của anh: thuê đàn em, giải tán, không nhận việc', r.screen && r.hire, r);
+  c.check('bản đồ có thêm trụ sở', r.list);
+  c.check('lưu và tải lại băng cùng đàn em', r.cleared && r.restored);
+  c.check('giải tán băng: đàn em về, mặc lại đồ cũ', r.gone);
+  c.check('vẽ không lỗi', r.draw === 'ok' && g.errors.length === 0, [r.draw, g.errors.slice(0, 3)]);
+  await g.browser.close();
+  c.done();
+})();

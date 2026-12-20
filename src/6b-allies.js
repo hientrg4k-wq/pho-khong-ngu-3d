@@ -744,7 +744,7 @@ function alliesUpdate(dt) {
 }
 // the team is saved with the game and walks in again on the next visit
 function mateSaveData() {
-  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 ? m.gang : -1 }));
+  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 || m.gang === 'own' ? m.gang : -1 }));
 }
 function matesRestore(list) {
   if (!Array.isArray(list)) return;
@@ -754,7 +754,7 @@ function matesRestore(list) {
     const m = makeAlly('mate', s.x, s.y, d.look, { name: d.name.slice(0, 20), trait: TRAITS[d.trait] ? d.trait : 'xathu', mil: !!d.mil, spd: d.mil ? 118 : 132, max: d.max > 0 && d.max <= 200 ? d.max : 100 });
     if (m.mil) { m.inf = true; }
     if (typeof d.cap === 'string') m.capCol = d.cap;
-    if (d.gang >= 0 && d.gang < GANG_DEFS.length) m.gang = d.gang;
+    if ((d.gang >= 0 && d.gang < GANG_DEFS.length) || d.gang === 'own') m.gang = d.gang;
     m.hp = clamp(+d.hp || m.max, 1, m.max);
     for (const k in d.ammo || {}) if (isGun(k) && d.ammo[k] > 0) m.ammo[k] = Math.min(d.ammo[k] | 0, WEAP[k].pick * 6);
     m.weapon = WEAP[d.weapon] && (WEAP[d.weapon].melee || m.inf || m.ammo[d.weapon] > 0) ? d.weapon : 'fist';

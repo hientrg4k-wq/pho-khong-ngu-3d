@@ -232,7 +232,7 @@ function drawBossJobMini(blip) {
 // the HQ screen button
 function bossJobLabel(H) {
   const b = document.getElementById('hqJob'); if (!b) return;
-  const member = hqMember(H); b.hidden = !member; if (!member) return;
+  const member = hqMember(H) && !H.own; b.hidden = !member; if (!member) return;   // the player's own gang: the player is the boss
   const why = bossJobWhy(H), J = BOSSJOB[bossJobNext()];
   b.textContent = why ? 'VIỆC TỪ ĐẠI CA · ' + why.toUpperCase() : 'NHẬN VIỆC TỪ ĐẠI CA: ' + J.name + ' · ' + fmtMoney(bossPay(J)) + ' + ' + J.rep + ' UY TÍN';
   b.disabled = !!why;
