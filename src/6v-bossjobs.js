@@ -36,7 +36,26 @@ function bossNode(x, y, r0, r1, a) {
   const c = nodes.filter(n => !n.land && !n.town && n.x > 0 && n.x < SPAN && n.y > 0 && n.y < SPAN && (d => d > r0 && d < r1)(dist(n.x, n.y, x, y))
     && (a === undefined || (n.x - x) * Math.cos(a) + (n.y - y) * Math.sin(a) > 0.5 * dist(n.x, n.y, x, y)));
   if (!c.length && a !== undefined) return bossNode(x, y, r0, r1);
-  return c.length ? pick(c) : null;
+  return c.length ? pick(c) : bossNodeAny(x, y, r0, r1);
+}
+// outside town (the Trẻ Trâu HQ is the bike lot in Gia Lâm): any road crossing in range, on every part of the map
+function bossNodeAny(x, y, r0, r1) {
+  const ok = n => n && !n.fly && !n.deo && !(n.ez > 1.5);
+  for (const k of [1, 1.6, 2.4]) {
+    const c = nodes.filter(n => ok(n) && (d => d > r0 / k && d < r1 * k)(dist(n.x, n.y, x, y)));
+    if (c.length) return pick(c);
+  }
+  return null;
+}
+// a spot on a lane near the HQ: the town's lanes first (roadSpot), then the roads of every region (s2Spot)
+const bossSpot = (x, y, kind) => roadSpot(x, y, 50, 700, kind, false) || s2Spot(x, y, kind, 500);
+// a shop front for thu bảo kê: the town's pavements, or beside a road crossing elsewhere (off the roadway)
+function bossShopSpot(H) {
+  const s = randomSidewalkPoint(350, 1300, H.x, H.y, DEST_TYPES), d = dist(s.x, s.y, H.x, H.y);
+  if (d >= 350 && d <= 1300) return s;
+  const n = bossNodeAny(H.x, H.y, 350, 1300); if (!n) return s;
+  const a = Math.random() * TAU, p = offRoadNear(n.x + Math.cos(a) * 60, n.y + Math.sin(a) * 60, 160, 10);
+  return p || s;
 }
 function bossJobStart(H) {
   const why = bossJobWhy(H); if (why) { toast(why, 2.5); sfxFail(); return false; }
@@ -80,7 +99,7 @@ function bossAmbush(m, x, y, o) {
 
 /* chở hàng: the van waits by the HQ; drive it to the buyer; a rival car comes after it on the way */
 function bjChoStart(m) {
-  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'van', false), dest = s && bossNode(s.x, s.y, 1500, 2700);
+  const s = bossSpot(m.H.x, m.H.y, 'van'), dest = s && bossNode(s.x, s.y, 1500, 2700);
   if (!s || !dest) return false;
   const v = makeVehicle('van', s.x, s.y, s.a, { role: 'player', mission: true, color: m.def.shirt });
   v.keep = true; v.cargo = true; v.hp = v.maxHp = Math.max(v.maxHp, 260);
@@ -132,7 +151,7 @@ function bjUpUpdate(m) {
 
 /* hộ tống: the gang's car drives across town; rival cars are sent at it; keep up and keep it whole */
 function bjHoStart(m) {
-  const s = roadSpot(m.H.x, m.H.y, 50, 700, 'sedan', false), dest = s && bossNode(s.x, s.y, 1600, 2700, s.a);
+  const s = bossSpot(m.H.x, m.H.y, 'sedan'), dest = s && bossNode(s.x, s.y, 1600, 2700, s.a);
   if (!s || !dest) return false;
   // a parked car right at the spot would box the boss's car in: moved off
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.keep && !o.mission && !(o.riders && o.riders.length) && o.driver !== 'player' && dist(o.x, o.y, s.x, s.y) < 80) removeVehicle(k); }
@@ -177,8 +196,8 @@ const THU_T = 2.5;
 function bjThuStart(m) {
   const shops = [];
   for (let k = 0; k < 40 && shops.length < 3; k++) {
-    const s = randomSidewalkPoint(350, 1300, m.H.x, m.H.y, DEST_TYPES), d = dist(s.x, s.y, m.H.x, m.H.y);
-    if (d < 350 || d > 1300 || onRoadway(s.x, s.y) || solidAt(s.x, s.y)) continue;
+    const s = bossShopSpot(m.H), d = dist(s.x, s.y, m.H.x, m.H.y);
+    if (d < 350 || d > 1300 || onRoadway(s.x, s.y) || gangOnRoad(s.x, s.y) || solidAt(s.x, s.y)) continue;
     if (shops.some(o => dist(o.x, o.y, s.x, s.y) < 300)) continue;
     shops.push({ x: s.x, y: s.y, done: false, t: 0, guard: null });
   }

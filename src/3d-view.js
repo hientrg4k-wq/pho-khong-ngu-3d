@@ -135,7 +135,7 @@ function fpCamera(dt) {
   if (P.car) {
     const v = P.car, s = fpSeat(v), ca = Math.cos(v.a), sa = Math.sin(v.a);
     // looking around springs back to straight ahead; the view turns with the car at once
-    if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += (0.03 - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
+    if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((cockpitShown() ? CK.pitch : 0.03) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
     yaw = CAM.yaw = wrapAng(v.a + CAM.look);
     eye = [v.x + ca * s[0] - sa * s[2], s[1] + (v.ez || 0), v.y + sa * s[0] + ca * s[2]];
   } else {
@@ -420,6 +420,7 @@ function render() {
   drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
+  ckDraw();   // cockpit around the driver (3u-cockpit.js)
   for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
@@ -498,6 +499,7 @@ function drawOverlay() {
   if (G.state !== 'play' || !P.active) { aimCursor(false); return; }
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
+  if (P.car && !P.car.dead) drawSpeedo(c, P.car);   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.
   const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;

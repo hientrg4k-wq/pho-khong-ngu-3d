@@ -54,6 +54,10 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **SPACE** hoặc **Num +** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
 | **SHIFT trái** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
 | **H** | Bóp còi |
+
+**Đồng hồ tốc độ**: khi lái, góc dưới bên phải (điện thoại: giữa đáy màn hình) có đồng hồ tròn với **kim đỏ** chỉ km/h, vạch đỏ ở tốc độ cao, số ở giữa (N: đứng yên, R: lùi, 1–5: số đang chạy), vòng cam là vòng tua máy, vòng xanh dưới đáy là nitro.
+
+**Buồng lái góc nhìn thứ nhất**: bấm **V** tới THỨ NHẤT khi đang lái ô tô, xe van hay xe buýt là ngồi trong xe nhìn ra: táp-lô, 2 đồng hồ có kim (vòng tua bên trái, tốc độ bên phải, sáng đèn ban đêm), vô-lăng quay theo tay lái, cột kính, trần xe, gương chiếu hậu, cửa xe, cần số, màn hình giữa. Xe buýt có vô-lăng to nằm gần ngang. Camera hơi cúi xuống để thấy đồng hồ; rê chuột để nhìn quanh, thả ra thì tự về.
 | **R** | Đổi đài radio |
 | **O** | Bật / tắt **pô nổ** (cũng có trong menu ESC → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
 | **F** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
@@ -504,6 +508,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 | THU BẢO KÊ | Đứng trước 3 tiệm (vòng vàng có ngôi sao) vài giây để thu tiền. Một tiệm có người băng khác giữ, phải đuổi chúng đi trước. Xong mang tiền về trụ sở | 110.000₫ + 10 uy tín |
 
 - Mũi tên GPS, đường vàng trên bản đồ và dòng mục tiêu chỉ chỗ cần tới. Mỗi việc có giới hạn thời gian.
+- Vào **Trẻ Trâu** thì nhận việc ở lán bãi xe Gia Lâm: xe hàng, xe anh em, các tiệm và chỗ giao hàng nằm quanh Gia Lâm và các đường gần đó.
 - Rời băng giữa chừng thì việc bỏ dở. Uy tín được lưu cùng game.
 
 ### Thế giới băng tự sống

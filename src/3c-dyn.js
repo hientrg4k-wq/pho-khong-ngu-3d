@@ -590,7 +590,7 @@ function buildVehicleModels() {
     if (wl.length) { const W = new Geo(); if (g.wheel) g.wheel(W); else wheel2(W, 0, 0, 0, wl[0].r, wl[0].w, 14, tire, hub); m.wheel = glInst(W, 90 * wl.length); m.wl = wl; }
     if (!key.startsWith('moto')) { m.dz = [0, 1, 2, 3].map(z => glInst(crumpleGeo(g.P, z, 31 + z), 40)); m.crack = glInst(crackGeo(g.G || g.T, glass), 40); }
     if (g.G) m.glass = glInst(g.G, 40);
-    if (cab) { m.seats = cab.seats; m.seatY = cab.y; m.seatS = cab.s; }
+    if (cab) { m.seats = cab.seats; m.seatY = cab.y; m.seatS = cab.s; m.cab = cab.bb; }
     if (!key.startsWith('moto') && key !== 'bus') m.doors = doorModels(key, g, C);
   };
   const B = vehicleBuilders(C);
@@ -1270,7 +1270,7 @@ function drawWorldDynamic() {
   for (const k in PM.sf) PM.sf[k].count = 0;
   for (const k in PM.bk) { if (k === 'face') { for (const f in PM.bk.face) PM.bk.face[f].count = 0; } else PM.bk[k].count = 0; }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
-  STARS.length = 0;
+  STARS.length = 0; ckReset();
   drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
   const shadowA = 0.5 - night * 0.18;
   // vehicles
@@ -1314,6 +1314,7 @@ function drawWorldDynamic() {
     if (M.glass) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     if (v.dr && M.doors) drawDoors3(v, M, lift, roll, v.wreck ? [0.17, 0.15, 0.14] : col);
     if (M.glass && !v.wreck) drawVanRiders3(v, lift, roll);
+    if (v === P.car && !moto && cockpitShown()) drawCockpit3(v);   // 3u-cockpit.js
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {

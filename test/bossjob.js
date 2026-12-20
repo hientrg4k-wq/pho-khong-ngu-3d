@@ -71,6 +71,20 @@ const { openGame, checker } = require('./lib.js');
   c.check('lưu uy tín và việc tiếp theo', r.save);
   c.check('đang bị truy nã thì đại ca không giao việc', r.wanted);
   c.check('WebGL không lỗi', r.gl === 0);
+  // Trẻ Trâu (HQ = the bike lot in Gia Lâm): every job can be taken there and the van job can be finished
+  const t = await g.page.evaluate(() => {
+    const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
+    if (G.mission) G.mission = null;
+    leaveGang(); G.money = 1e8; G.stars = 0; joinTT(); const H = TT_HQ; P.x = H.x; P.y = H.y + 30; step(3);
+    const res = { member: hqMember(H), kinds: {} };
+    for (let i = 0; i < 4; i++) { G.bossJobN = i; G.mission = null; HQ.open = H; res.kinds[BOSSJOB_KINDS[i]] = bossJobStart(H); if (i < 3) G.mission = null; }
+    const m = G.mission; res.thuFar = m && m.shops.every(s => dist(s.x, s.y, H.x, H.y) > 300);
+    G.mission = null; G.bossJobN = 0; HQ.open = H; bossJobStart(H); const c = G.mission;
+    enterCar(c.car); step(5); c.car.x = c.dest.x; c.car.y = c.dest.y; c.car.vf = c.car.vx = c.car.vy = 0; P.x = c.car.x; P.y = c.car.y; const rep = G.rep; step(5);
+    res.choWin = !G.mission && G.rep > rep;
+    return res;
+  });
+  c.check('Trẻ Trâu: nhận được cả 4 việc ở bãi xe, chở hàng xong được uy tín', t.member && Object.values(t.kinds).every(x => x) && t.thuFar && t.choWin, t);
   c.done(g.errors);
   await g.browser.close();
 })();
