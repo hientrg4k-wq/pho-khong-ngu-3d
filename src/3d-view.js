@@ -499,7 +499,8 @@ function drawOverlay() {
   if (G.state !== 'play' || !P.active) { aimCursor(false); return; }
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
-  if (P.car && !P.car.dead) drawSpeedo(c, P.car);   // round gauge with a needle (3u-cockpit.js)
+  if (P.car && !P.car.dead) drawSpeedo(c, P.car);
+  drawDrunk(c); drawKara(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.
   const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;

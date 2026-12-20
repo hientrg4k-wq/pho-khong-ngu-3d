@@ -277,6 +277,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (lie) rigMix([C.Death01, o.fall === undefined || o.fall >= 1 ? C.Death01.dur : o.fall * RIGC.fallT, 1]);
   else if (pose === 'ride') rigMix([C.Driving_Loop, tb, 1]);
   else if (pose === 'pass') rigMix([C.Sitting_Idle_Loop, tb, 1]);
+  else if (pose === 'dance') rigMix([C.Dance_Loop, tb, 1]);
   else if (o.air) rigMix([C.Jump_Loop, tb, 1]);
   else rigMix(locoList(st, act === 'talk' ? 'Idle_Talking_Loop' : 'Idle_Loop', tb, o.crouch || act === 'cower'));
   // what the hands hold (upper body)

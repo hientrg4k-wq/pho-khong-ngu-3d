@@ -493,6 +493,7 @@ function computeHint() {
   const sbz = storyBaseNear(); if (sbz && !hqH) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + 'VÀO GARA CĂN CỨ (sơn, sửa, độ, cất xe)', false];
   const bz = bizNear(); if (bz) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (bz.own ? 'VÀO ' : 'XEM ') + bz.name + (bz.own && bz.cash >= 1 ? ' · KÉT ' + fmtMoney(bz.cash) : ''), false];
   const shp = shopNear(); if (shp) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + 'VÀO ' + shp.name + (G.stars > 0 ? ' (đang bị truy nã: không bán)' : ''), false];
+  const clh = clHint(); if (clh) return [clh, false];   // 6zk-hangout.js
   if (P.pass && P.car) return [PASS.stop ? 'ĐÀN EM ĐANG TẤP XE VÀO…' : (!G.waypoint && !G.stars ? (IN.touch ? 'CHẠM BẢN ĐỒ NHỎ ĐỂ CHỌN ĐIỂM ĐẾN · ĐÀN EM SẼ LÁI TỚI' : 'NHẤN M CHỌN ĐIỂM ĐẾN · ĐÀN EM SẼ LÁI TỚI · 2 TỰ LÁI') : (IN.touch ? 'ĐÀN EM ĐANG LÁI · TỰ LÁI ĐỂ CẦM LÁI · XE ĐỂ XUỐNG' : 'ĐÀN EM ĐANG LÁI · 2 TỰ LÁI · F XUỐNG XE')), false];
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {

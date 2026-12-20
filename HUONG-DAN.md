@@ -416,12 +416,30 @@ Thành phố có thêm chỗ ăn chơi, mỗi chỗ một biểu tượng trên 
 
 | Chỗ | Mở cửa | Có gì |
 | --- | --- | --- |
-| 🍺 **Quán nhậu vỉa hè** (3 quán) | 10h30–13h30, 16h–0h30 | Mái bạt, đèn dây, bàn thấp, ghế nhựa xanh đỏ. Dân nhậu ngồi quanh bàn nói chuyện, chốc chốc cả bàn giơ tay **"Một, hai, ba, dzô!"**. Có người chạy bàn bưng đồ, người đứng lò nướng. Người đi bộ đi vòng ra mép vỉa hè |
+| 🍺 **Quán nhậu vỉa hè** (3 quán) | 10h30–13h30, 16h–0h30 | Ngồi ngoài trời, dây bóng đèn giăng từ cột ngoài mép đường vào mặt nhà, bàn thấp, ghế nhựa xanh đỏ. Dân nhậu ngồi quanh bàn nói chuyện, chốc chốc cả bàn giơ tay **"Một, hai, ba, dzô!"**. Có người chạy bàn bưng đồ, người đứng lò nướng. Người đi bộ đi vòng ra mép vỉa hè |
 | 🎤 **Karaoke** (2 quán) | 18h30–2h30 | Biển neon hồng, cửa viền đèn, thảm đỏ. Hai người đón khách: anh đi qua là vẫy "Vào hát đi anh ơi!". Đứng gần nghe tiếng nhạc dội qua tường và có người hát lạc tông |
 | 🏮 **Phố đèn đỏ** | 20h–4h | Một dãy đèn lồng đỏ, 4 quán BAR, CLUB, BIA TƯƠI, LOUNGE có cửa neon và dây chắn. Mỗi quán 2 bảo vệ áo đen ("Ở đây không gây chuyện nhé!"), các nhóm thanh niên đứng tụ tập, gọi điện, "Tăng hai đi!" |
+| 🍺 **Bia hơi ngoài trời** (công viên phía tây nam) | 10h30–13h30, 16h–0h30 | Bãi sỏi trong công viên, 9 bàn nhậu dưới lưới dây bóng đèn, quầy bia hơi có thùng bia, lò nướng, 2 người chạy bàn. Vào qua cổng gỗ có biển BIA HƠI NGOÀI TRỜI |
+| 🍸 **Bar ngoài trời** (công viên phía bắc) | 18h–3h | Sàn gỗ dưới trời sao: quầy bar sáng đèn, kệ chai, ghế cao, sân khấu DJ có loa và giàn đèn, sàn nhảy lát ô đèn nhiều màu, bàn đứng, dây bóng đèn giăng chéo. Người pha chế, DJ hô "Giơ tay lên nào!", người nhảy trên sàn, bảo vệ đứng cổng |
 | 🧺 **Chợ** | 5h–18h | Quanh chợ có sạp rau quả, người bán đội nón lá ngồi ghế thấp rao "Rau tươi đây!", người mua đứng mặc cả "Bớt cho em đi!" rồi đi sang sạp khác |
 
 Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó hay chĩa súng vào thì người ở đó bỏ chạy như người đi đường. Một lúc sau sẽ có người khác tới làm.
+
+### Vào quán
+
+Đứng ở chỗ đang mở cửa, nhấn **G** (điện thoại: nút **ĐỘI**) để mở thực đơn, chọn bằng phím 1–4 hoặc chạm.
+
+| Chỗ | Làm được gì |
+| --- | --- |
+| Quán nhậu, bia hơi | **Ngồi nhậu cùng bàn** (cốc bia 20.000 đ): anh ngồi một ghế trống, ưu tiên bàn có người. Ngồi rồi nhấn G để gọi thêm bia, gọi đồ nhắm (40.000 đ, hồi 30% máu) hay hô **dzô cả bàn**. Cả bàn dzô thì anh dzô theo. Bước đi là đứng dậy. Hoặc mua đồ nhắm mang đi |
+| Karaoke | Thuê phòng 100.000 đ, chọn 1 trong 3 bài (chữ và nhạc tự viết): **bấm đúng nhịp** khi chấm chạy vào vòng tròn (Space/Enter, điện thoại chạm màn hình). Từ 85% được chủ quán thưởng 50.000 đ, có kỷ lục từng bài |
+| Phố đèn đỏ | Vé 150.000 đ vào nhảy theo nhạc DJ (từ 80% được 80.000 đ), hoặc gọi một ly ở quầy ngoài |
+| Bar ngoài trời | **Gọi cocktail** (70.000 đ), **ngồi ghế cao ở quầy** (G để gọi thêm, ăn nhẹ, cạn ly với người bên cạnh) hoặc **ra sàn nhảy** (50.000 đ): nhân vật nhảy thật trên sàn giữa đám đông, dải nhịp chỉ chiếm giữa màn hình nên vẫn thấy cả bar. Từ 80% được thưởng 80.000 đ |
+| Chợ | Bánh mì, xôi xéo, hoa quả: hồi 15–40% máu |
+
+Esc (điện thoại: ✕ góc dưới trái) để thôi hát/nhảy. Đang bị truy nã thì bảo vệ và quán không cho vào.
+
+**Say:** bia, cocktail làm anh say dần (góc dưới trái hiện NGÀ NGÀ / HƠI SAY / SAY KHƯỚT, màn hình ửng vàng). Say thì đi loạng choạng, lái xe lạng tay lái, camera lắc. Uống quá nhiều là gục tại chỗ vài giây. Ngồi yên thì tỉnh chậm, đi lại thì tỉnh nhanh hơn.
 
 ## Băng đảng
 

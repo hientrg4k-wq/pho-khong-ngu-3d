@@ -134,6 +134,7 @@ function teamAction() {
   const S = shopNear(); if (S) { openShop(S); return; }      // a gun shop or a car salon (6q-shops.js)
   const B = bizNear(); if (B) { openBiz(B); return; }        // a gang business (6x-biz.js)
   const SB = storyBaseNear(); if (SB) { openGarage(SB); return; }   // the story's base: Chú Sáu's garage (6y-story.js)
+  if (clAction()) return;   // quán nhậu, karaoke, bar, chợ (6zk-hangout.js)
   // driving: orders for the team's car
   if (P.car) { rideCmd(); return; }
   // the cave job: orders for the checkpoint squad (6l-horde.js)

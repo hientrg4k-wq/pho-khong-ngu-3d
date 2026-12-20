@@ -892,8 +892,10 @@ function aiUpdate(v, dt) {
 /* ---------------- the player ---------------- */
 function playerUpdate(dt) {
   const c = readControls();
+  clDrunkCtl(c);   // drunk: wobbly walking and steering (6zk-hangout.js)
   if (P.hurtT > 0) P.hurtT -= dt;
   if (G.over) { if (P.car) { P.car.throttle = 0; P.car.hb = true; P.car.hornOn = false; } return; }
+  if (CLP.sit && !P.car) { clSitUpdate(dt, c); return; }   // sitting at a quán nhậu, or inside singing / dancing
   const v = P.car;
   if (v && P.pass) {
     // riding as a passenger (6m-doors.js): a teammate drives, the player can still shoot
@@ -1096,7 +1098,8 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
 const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
-  if (G.over || !P.active || CHEAT.god) return;
+  if (G.over || !P.active || CHEAT.god || KARA.on) return;
+  if (CLP.sit) clStand();
   d = coverDamage(d, from);   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
@@ -1992,7 +1995,7 @@ function update(dt, rdt) {
   if (playing && P.car) { P.x = P.car.x; P.y = P.car.y; P.vx = P.car.vx; P.vy = P.car.vy; P.a = P.car.a; }
   for (let k = 0; k < peds.length; k++) { pedUpdate(peds[k], dt); pedMind(peds[k], dt); }
   pedPanicCheck(dt);
-  cityLifeUpdate(dt);
+  cityLifeUpdate(dt, rdt);
   pedVehicleCollisions();
   combatWorldUpdate(dt);
   fpUpdate(dt);   // stumbling, sliding, walls, bodies (6zi-fightphys.js)
