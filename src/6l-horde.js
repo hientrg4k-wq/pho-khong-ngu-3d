@@ -223,7 +223,7 @@ function hordeTroops() {
   const army = HORDE.troops % 2 === 0;
   const s = roadSpot(P.x, P.y, 380, 700, 'sedan', true) || roadSpot(P.x, P.y, 380, 700, 'sedan', false); if (!s) return null;
   HORDE.troops++;
-  const v = makeVehicle(army ? 'van' : 'police', s.x, s.y, s.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+  const v = (army ? armyCar : (x, y, a, o) => makeVehicle('police', x, y, a, o))(s.x, s.y, s.a, { driver: 'ai', role: 'convoy' });
   v.ai = { kind: 'goto', T: { x: P.x, y: P.y, near: 110 }, via: [], aggr: 0.9, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
   v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 4 : 6) : 3; v.army = army; v.callT = 0; v.hordeCar = true;
   HORDE.cars.push(v);

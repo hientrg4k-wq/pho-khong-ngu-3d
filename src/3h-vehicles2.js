@@ -609,7 +609,7 @@ function vehicleBuilders(C) {
     // the everyday cars and the bus: CC0 kit models (3n-kitmesh.js); KIT_ON = false brings back the hand-built ones
     sedan: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'sedan') : buildCar(C, VDEF.sedan, 'sedan'), taxi: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.taxi, 'taxi') : buildCar(C, VDEF.taxi, 'taxi'),
     police: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police'), hatch: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.hatch, 'hatch') : buildCar(C, VDEF.hatch, 'hatch'),
-    suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
+    suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), apc: () => buildApc(C, MODEL_DEF.apc), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
     sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),

@@ -705,7 +705,12 @@ function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces
 }
 
 /* ---------------- vehicles ---------------- */
-const MODEL_DEF = {};   // body styles with their own size and speed (6zo-nguoiviet.js)
+const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
+  // the army's troop carrier (a van to the rest of the game: its doors, seats, unloading); noflip: it never rolls over
+  apc: { L: 62, W: 27, max: 370, acc: 235, brake: 540, turn: 2.05, grip: 9.5, mass: 3.4, hp: 480, cruise: [190, 240], noflip: true },
+};
+// an army vehicle that carries soldiers: gang war, zombie attacks, the soldiers' tasks
+function armyCar(x, y, a, o) { return makeVehicle('van', x, y, a, Object.assign({ model: 'apc', color: '#4b5a32' }, o)); }
 const VDEF = {
   moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
   hatch: { L: 38, W: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
@@ -829,6 +834,7 @@ const HD = {
   sedan_lux: { cg: 5.2, wf: 0.53, drv: 'R', g: 2.3, hz: 1.4, z: 0.45, drift: 0.95 },
   suv_lx: { cg: 8.4, wf: 0.55, drv: 'A', g: 1.95, hz: 1.25, z: 0.38, drift: 0.7 },
   van: { cg: 9.8, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
+  apc: { cg: 4.6, wf: 0.5, drv: 'A', g: 2.05, hz: 1.5, z: 0.5, drift: 0.5 },
   bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
 };
 function hd(v) { return v._hd || (v._hd = HD[v.model] || HD[v.type] || HD.sedan); }
@@ -1192,6 +1198,7 @@ function blastAt(x, y, v) {
 const FLIP_H = { sport: 12, van: 26 };
 function flipCar(v, side, power) {
   if (v.flip || v.upside || v.ghost || v.type === 'moto' || v.type === 'bus' || v.wreck) return;
+  if (v.d.noflip) { if (v.sus) v.sus.rv = (v.sus.rv || 0) + side * 0.9 * Math.min(2, power); return; }   // it rocks on its springs and comes back down
   v.flip = { r: 0, side, t: 0, dur: power > 1.6 ? 1.15 : 0.8, to: power > 1.6 ? TAU : Math.PI, done: false };
   v.sleep = false;
   if (v.driver === 'player') { camShake(10); toast(v.flip.to > 4 ? 'Xe lộn một vòng!' : 'Xe bị lật!'); }

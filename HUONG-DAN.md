@@ -915,6 +915,8 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 | Thượng sĩ | 450 | Bộ đội giơ tay chào khi gặp anh |
 | Thiếu úy | 750 | Thưởng nhiệm vụ gấp đôi, lương 120.000₫ mỗi ngày |
 
+Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở quân bọc thép** ở cổng thao trường. Anh lái xe tới chỗ băng quậy, bộ đội tự xuống đánh cùng. Nếu anh đi xe khác, xe chở quân sẽ tự chạy tới sau.
+
 - Thay thường phục, lĩnh lương, xuất ngũ cũng ở lều này. Đánh bộ đội khi đang mặc quân phục: bị tước quân phục, trừ 50 quân công.
 
 ## Khu biệt thự Vườn Sao và khu tâm linh
@@ -931,6 +933,8 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 - **Khu tâm linh, chùa Tĩnh Tâm** (giữa thành phố và Gia Lâm): cổng tam quan, hồ sen, tháp chín tầng, đại điện, tượng Phật lớn trên thềm cao. Mở 5:00 đến 21:00.
   - Bấm **G** ở lư hương để thắp hương (hồi máu) hoặc xin quẻ, ở lầu chuông để thỉnh chuông, ở chân tượng để khấn, ở sạp trước cổng để mua hương hoa.
   - Mỗi ngày đi lễ lần đầu được thêm kinh nghiệm. Lần đầu ghé mỗi khu mới cũng được kinh nghiệm.
+- **Đồ bày trong nhà**: ở bảng màu trong phòng khách, bấm **G** → **Mua đồ bày nhà**. Có tranh (30.000₫, 3 mẫu), bộ đèn (40.000₫, 4 màu), bể cá (60.000₫) và bàn bi-a (120.000₫). Đổi mẫu tranh, màu đèn sau đó không mất tiền. Lại gần bể cá bấm **G** để cho cá ăn.
+- **Chơi bi-a**: đứng cạnh bàn bấm **G**, chọn đấu ăn tiền, đấu cho vui hoặc tập một mình. Xoay góc nhìn để ngắm (có vạch chỉ hướng bi), bấm **G** để lấy lực, bấm **G** lần nữa để đánh. Ai được 5 bi trước thì thắng. Đánh rơi bi trắng thì mất lượt, bi vừa ăn tính cho đối thủ. Giữ phím đi khoảng một giây để thôi chơi (đang cược thì mất tiền cược).
 
 ## Trụ sở Công an
 
@@ -952,6 +956,7 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 - **Xe van 16 chỗ**: chỉ băng đảng (màu xe giống màu áo của băng) và quân đội (màu xanh lính) mới có, ngoài đường không còn xe van thường. Kính xe trong suốt nên **nhìn thấy người ngồi bên trong**. Tới nơi thì cửa lái và **cửa lùa** bên phải mở ra, từng người bước xuống lần lượt.
 - Nếu không gọi quân đội, băng cuối cùng còn trụ lại sẽ thắng, reo hò rồi lên xe về địa bàn.
 - Bấm **K** (điện thoại: nút tạm dừng → **SỰ KIỆN → GỌI QUÂN ĐỘI DẸP LOẠN**) để gọi xe chở lính quân đội và xe công an tới dẹp loạn. Xe công an ra từ **Trụ sở Công an**, xe lính ra từ **Căn cứ Quân đội**. Mở bản đồ (**M**) sẽ thấy vòng **XUẤT PHÁT** ở hai trụ sở, chấm xe đang chạy và đường đi nét đứt tới bãi tranh chấp (cả xe công an và xe lính vào cổng nam, chạy theo mép bãi tới **góc đông nam** rồi xuống xe, giữ góc đó); dòng nhiệm vụ cho biết xe gần nhất còn bao nhiêu mét.
+- Quân đội đi **xe chở quân bọc thép chống lật**: 6 bánh, thân thấp và rộng, có khung thép trên nóc. Cua gắt, bị nổ hay bị tông ngang xe chỉ lắc chứ không lật. Xe này dùng khi dẹp loạn, khi zombie tấn công thành phố và khi làm nhiệm vụ dẹp băng.
 - **Các băng hợp lực**: khi lính và công an xuống xe, cả 3 băng **thôi đánh nhau**, cùng chống lại quân đội và công an. Họ **vừa đánh vừa rút**: một nửa đứng bắn yểm trợ, nửa kia chạy lên trước, rồi đổi lượt, về phía điểm tập kết xa lính nhất. Hết chỗ chạy thì tử thủ. Xe băng nào đang định chạy về cũng dừng lại, người xuống đánh tiếp. Sau lúc này **không ai thoát được** và băng không gọi tiếp viện nữa.
 - **Đông công an hơn, bộ đội có tiếp viện**: mỗi lần gọi có 6 xe công an (3 xe từ Trụ sở, 3 xe tuần tra gần đó chạy thẳng vào bãi), khoảng 24 công an. Cứ 6 lính gục là quân đội gửi thêm **2 xe lính tiếp viện** (10 lính mỗi xe) vào từ đường đất ngoài tầm nhìn, tối đa 4 lần, có thông báo QUÂN ĐỘI TIẾP VIỆN.
 - **Truy đuổi tới cùng**: lính và công an đuổi theo tên băng đảng gần nhất, chạy tới đâu đuổi tới đó. Sự kiện chỉ thành công khi **hạ hết** người tham gia đại chiến (dòng nhiệm vụ hiện "còn N tên"). Lính gục gần hết mà còn băng đảng thì gửi thêm **đợt tăng viện** (tối đa 4 đợt). Hết 4 đợt mà lính, công an gục hết thì **DẸP LOẠN THẤT BẠI**, băng đảng rút đi.

@@ -433,6 +433,51 @@ function buildMinibus(C, d) {
   for (const x of [FA, RA]) { wheelArch(P, T, x, 3.8, hw, black); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, [0.78, 0.8, 0.83]); }
   return { P, T, LF, LR, G };
 }
+// the army's troop carrier (user's request: one that does not roll over): low and wide, sloped armour, six big wheels,
+// the crew sits on the van's seats (VAN_SEATS) behind small armoured windows, a roll cage over the roof, skids along the sides
+function buildApc(C, d) {
+  const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), G = new Geo(), th = 0.8, black = [0.05, 0.05, 0.06], dark = [0.1, 0.11, 0.09], steel = [0.32, 0.34, 0.33], floor = [0.18, 0.19, 0.17], seat = [0.2, 0.22, 0.17];
+  const B0 = 5.6, BELT = 14.6, W0 = 15.4, W1y = 20.6, SH = 22.4, TOP = 26.2, IN = 2.8, NX = hl - 11;
+  // the armoured nose: a blunt ram plate, the bonnet rising to the windscreen
+  extT(P, [[NX, B0], [hl - 2.6, B0], [hl, 8], [hl, 12.2], [hl - 1.2, 13.4], [hl - 8.6, BELT], [NX, BELT]], [hw, hw - 1, hw - 0.9, hw - 0.9, hw - 0.9, hw - 0.2, hw], W1);
+  for (const s of [-1, 1]) {
+    const zo = s * hw, zi = s * (hw - th), z0 = Math.min(zo, zi), z1 = Math.max(zo, zi), zg = s * (hw - 0.3), n = [0, 0, s];
+    prismZ(P, [[-hl, B0], [NX, B0], [NX, BELT], [-hl, BELT]], z0, z1, W1); sideBox(P, s, -hl, BELT, hl - 9.2, W0, hw - th, hw, W1); sideBox(T, s, -hl + 0.6, 5.4, NX, BELT, hw - th - 0.1, hw - th, dark);
+    // the window line: thick posts between small panes, a shutter plate over each
+    for (const [a, b] of [[-hl, -hl + 2], [-18.4, -16.2], [-5.6, -3.6], [7.6, 9.4], [hl - 13.4, hl - 11.6]]) sideBox(P, s, a, W0, b, W1y, hw - th, hw, W1); sideBox(P, s, -hl, W1y, hl - 12, SH, hw - th, hw, W1);
+    for (const [a, b] of [[-hl + 2, -18.4], [-16.2, -5.6], [-3.6, 7.6], [9.4, hl - 13.4]]) {
+      // two small panes in the armour, each under a raised shutter
+      const m = (a + b) / 2; sideBox(P, s, a, W0, b, 16.6, hw - th, hw, W1); sideBox(P, s, m - 0.8, 16.6, m + 0.8, W1y, hw - th, hw, W1);
+      for (const [p, q] of b - a > 7 ? [[a, m - 0.8], [m + 0.8, b]] : [[a, b]]) { G.quad([p, 16.6, zg], [q, 16.6, zg], [q, W1y, zg], [p, W1y, zg], n, C.glass); sideBox(T, s, p - 0.2, W1y - 0.1, q + 0.2, W1y + 1.3, hw - 0.1, hw + 0.5, dark); sideBox(T, s, p, 16.2, q, 16.7, hw - 0.1, hw + 0.25, black); }
+    }
+    // the sides lean in to the roof
+    { const N = [0, IN / 4.7, s * 0.8]; P.quad([-hl, SH, zo], [hl - 12.4, SH, zo], [hl - 15, TOP, s * (hw - IN)], [-hl + 1, TOP, s * (hw - IN)], N, W1); }
+    // skid beams against a roll, steps, stowage boxes, wheel wells
+    sideBox(T, s, -hl + 1.5, 4.4, hl - 5, 6.2, hw - 0.2, hw + 1.1, steel); sideBox(P, s, -3, 8, 6.8, 9.2, hw, hw + 0.8, W1); for (let k = 0; k < 9; k++) sideBox(T, s, -hl + 2 + k * 5.4, 14, -hl + 2.5 + k * 5.4, 14.5, hw, hw + 0.2, steel); for (const x of [hl - 11, -hl + 20, -hl + 8.4]) sideBox(T, s, x - 5.6, 5.4, x + 5.6, 11, hw - 4.6, hw - th, dark);
+    // lamps behind guards, mirrors, tail lamps, a yellow star on the front door
+    sideBox(LF, s, hl - 0.6, 8.8, hl + 0.3, 11, hw - 4.8, hw - 1.8, [1, 0.97, 0.88]); for (const q of [0, 1, 2]) sideBox(T, s, hl + 0.2, 8.6, hl + 0.6, 11.2, hw - 4.6 + q * 1.4, hw - 4.4 + q * 1.4, black); sideBox(LR, s, -hl - 0.4, 9, -hl + 0.1, 12.4, hw - 2.4, hw - 0.6, [0.92, 0.12, 0.14]);
+    sideBox(T, s, hl - 11.4, 15.8, hl - 10.8, 16.3, hw - 0.2, hw + 1.8, black); sideBox(T, s, hl - 11.6, 14.8, hl - 10.6, 19.6, hw + 1.5, hw + 2.5, black);
+    for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * TAU / 5, r = 2.3, p = (q, w) => [14 + Math.cos(q) * w, 10.6 + Math.sin(q) * w, s * (hw + 0.12)]; T.tri(p(a, r), p(a + TAU / 10, r * 0.4), p(a - TAU / 10, r * 0.4), [0.93, 0.74, 0.12], n); T.tri([14, 10.6, s * (hw + 0.12)], p(a + TAU / 10, r * 0.4), p(a - TAU / 10, r * 0.4), [0.93, 0.74, 0.12], n); }
+    // the roll cage: tubes along the roof edge, hoops down to the skids at the back
+    const zc = s * (hw - 1.6); sBeam(T, [-hl + 2, TOP + 1.6, zc], [hl - 15, TOP + 1.6, zc], 0.7, black); sBeam(T, [hl - 15, TOP + 1.6, zc], [hl - 9.4, BELT + 0.4, s * (hw - 0.5)], 0.7, black); for (const x of [-hl + 2, -10, 4, hl - 15]) sBeam(T, [x, TOP + 1.6, zc], [x, SH, s * (hw + 0.2)], 0.6, black);
+  }
+  P.box(-hl + 1, TOP - 0.5, -hw + IN, hl - 15, TOP, hw - IN, W1); T.box(-hl + 1, TOP - 0.8, -hw + IN, hl - 15.4, TOP - 0.5, hw - IN, dark); for (const x of [-hl + 2, -10, 4, hl - 15]) sBeam(T, [x, TOP + 1.6, -hw + 1.6], [x, TOP + 1.6, hw - 1.6], 0.6, black);
+  // on the roof: two hatches, the aerial, beacons, a search light
+  for (const x of [-16, 2]) { T.box(x - 3.6, TOP, -3.4, x + 3.6, TOP + 0.7, 3.4, steel); T.box(x - 0.8, TOP + 0.7, -1.4, x + 0.8, TOP + 1.1, 1.4, black); } sBeam(T, [-hl + 4, TOP, -hw + 4.4], [-hl + 2.6, TOP + 15, -hw + 4.4], 0.28, black); for (const s of [-1, 1]) LF.box(hl - 18, TOP, s * 6 - 1, hl - 16, TOP + 1.7, s * 6 + 1, s < 0 ? [0.3, 0.5, 1] : [1, 0.25, 0.2]);
+  // the windscreen: two heavy panes, a post between, the visor
+  const ax = hl - 9, bx = hl - 14.2, nl = Math.hypot(SH + 1 - BELT, ax - bx), nx = (SH + 1 - BELT) / nl, ny = (ax - bx) / nl, wx = y => ax + (bx - ax) * (y - BELT) / (SH + 1 - BELT);
+  for (const s of [-1, 1]) { const z = zr(s, 0.6, hw - 1.6); G.quad([wx(15.2), 15.2, z[0]], [wx(15.2), 15.2, z[1]], [wx(21.8), 21.8, z[1]], [wx(21.8), 21.8, z[0]], [nx, ny, 0], C.glass); sBeam(P, [ax, BELT, s * (hw - 0.8)], [bx, SH + 1, s * (hw - 1.4)], 1.6, W1); }
+  sBeam(P, [ax, BELT, 0], [bx, SH + 1, 0], 1.1, W1); P.quad([wx(21.8), 21.8, -hw + 1], [wx(21.8), 21.8, hw - 1], [hl - 15, TOP, hw - IN], [hl - 15, TOP, -hw + IN], [nx, ny, 0], W1); T.box(ax - 5, BELT - 1, -hw + th, ax - 1, BELT + 0.4, hw - th, dark);
+  // the back: two doors with slits, the spare wheel, cans
+  for (const y of [7.4, 9, 10.6]) T.box(hl + 0.02, y, -7, hl + 0.3, y + 0.6, 7, dark); P.box(-hl - 0.3, B0, -hw, -hl + 0.6, SH, hw, W1); P.quad([-hl - 0.3, SH, hw], [-hl - 0.3, SH, -hw], [-hl + 1, TOP, -hw + IN], [-hl + 1, TOP, hw - IN], [-0.95, 0.3, 0], W1); T.box(-hl - 0.42, B0 + 0.6, -0.1, -hl - 0.28, SH, 0.1, black); for (const s of [-1, 1]) sideBox(T, s, -hl - 0.4, 16.4, -hl - 0.28, 19.4, 2, 5.6, [0.08, 0.11, 0.13]);
+  T.box(-hl - 2, 7.4, -9, -hl - 0.3, 13.6, -4.6, [0.27, 0.31, 0.18]); wheel2(T, -hl - 1.4, 11.2, 5.4, 3.6, 1.6, 12, C.tire, steel);
+  // the bull bar with the winch, tow hooks, plate
+  T.box(hl - 0.4, 4, -hw + 2, hl + 1.2, 6.4, hw - 2, black); for (const z of [-6, 0, 6]) sBeam(T, [hl + 1, 5, z], [hl + 0.8, 11.4, z], 0.7, black); sBeam(T, [hl + 0.8, 11.4, -6.6], [hl + 0.8, 11.4, 6.6], 0.7, black); T.box(hl + 1.1, 4.4, -2.6, hl + 1.3, 5.8, 2.6, [0.75, 0.12, 0.1]); T.box(hl + 0.1, 6.8, -5, hl + 0.5, 9.8, 5, black);
+  T.box(-hl + 0.6, B0, -hw + th, NX, 5.2, hw - th, floor);
+  for (const [sx, sz] of VAN_SEATS) { T.box(sx - 2.6, 5.2, sz - 2.6, sx + 2.4, 8.2, sz + 2.6, seat); T.box(sx - 3.4, 8.2, sz - 2.6, sx - 2.5, 14.6, sz + 2.6, seat); }
+  for (const x of [hl - 11, -hl + 20, -hl + 8.4]) { wheelArch(P, T, x, 5.5, hw, black); for (const s of [-1, 1]) carWheel(T, x, 5.5, s * (hw - 0.8), 5.5, 4.2, 12, C.tire, [0.3, 0.33, 0.24]); }
+  return { P, T, LF, LR, G };
+}
 // city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
 function buildBus(C, d) {
   const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dark = [0.07, 0.07, 0.08], white = [0.96, 0.96, 0.93];
@@ -515,7 +560,10 @@ function crackGeo(src, glass) {
 function doorModels(key, g, C) {
   const mn = g.P.min, mx = g.P.max, L = mx[0] - mn[0], H = mx[1], hz = Math.max(-mn[2], mx[2]);
   let specs;
-  if (key === 'van') {
+  if (key === 'apc') {
+    const hl = MODEL_DEF.apc.L / 2, hw = MODEL_DEF.apc.W / 2;
+    specs = [-1, 1].map(s => ({ kind: 'hinge', s, x0: 9.4, x1: hl - 12.4, y0: 5.6, belt: 15.4, y1: 20.6, hz: hw })).concat({ kind: 'slide', s: 1, x0: -3.6, x1: 7.6, y0: 5.6, belt: 15.4, y1: 20.6, hz: hw });
+  } else if (key === 'van') {
     const hl = VDEF.van.L / 2, hw = VDEF.van.W / 2;
     specs = [{ kind: 'hinge', s: -1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
       { kind: 'hinge', s: 1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
@@ -1367,9 +1415,9 @@ function drawWorldDynamic() {
   drawCombatBodies3();
   drawAllies3();
   drawRemotePeds3();
-  if (P.active && !P.car && !(KARA.on && !KARA.outdoor)) {
+  if (P.active && !P.car && !(KARA.on && !KARA.outdoor) && !biAiming()) {
     const down = P.downT > 0;
-    const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !down, dance = KARA.on && !down;
+    const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, fp: fpView(), up: P.gunUp, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;

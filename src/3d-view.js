@@ -65,6 +65,7 @@ function fpSeat0(v) {
 // looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
   const fp = fpView();
+  if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
   CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
@@ -78,6 +79,7 @@ function updateCamera(dt) {
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
   CAM.near = 2.5;
+  if (BI.on && !title) { biCam(dt); return; }
   if (G.over === 'wasted' && !title) { CAM.yaw += dt * 0.55; CAM.userT = 0; }
   // looking aside (Q / E): the view turns about 80 degrees while the key is held; walking still
   // follows CAM.yaw, so W keeps going the same way

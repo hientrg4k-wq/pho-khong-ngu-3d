@@ -228,6 +228,7 @@ function kqStop() { KQ.sh = null; KQ.run = null; }
 function kqPlay(dt) {
   const S = KQ.sh, R = KQ.run; if (S) { S.t += dt; if (S.cd > 0) S.cd -= dt; P.gunUp = 1; if (!kmFree() || dist2(P.x, P.y, S.x, KQ.fire) > 20 * 20) { KQ.sh = null; toast('Rời bệ bắn: bỏ lượt'); } }
   if (R) { R.t += dt; const w = KQ.way[R.k]; if (!kmFree() || !kqIn(P.x, P.y, 0) || R.t > 90) { KQ.run = null; toast('Bỏ lượt vượt vật cản'); } else if (dist2(P.x, P.y, w[0], w[1]) < 15 * 15) { if (++R.k >= KQ.way.length) kqFinish(); else sfxClick(); } }
+  if (BI.on) return;   // the score at billiards is on it (6zy-noithat.js)
   const el = document.getElementById('kq'), nb = !KQ.sh && !KQ.run && nnBusy(), on = KQ.sh || KQ.run || nb; if (el.hidden === !!on) el.hidden = !on; if (!on) return;
   el.classList.toggle('bia', !!KQ.sh || !!(nb && NN.mar)); if (nb) { el.firstElementChild.textContent = nnText(); if (NN.mar) el.querySelector('i').style.left = 50 + nnU() * 48 + '%'; } else if (KQ.sh) { const s = KQ.sh; el.firstElementChild.textContent = 'VIÊN ' + Math.min(5, s.n + 1) + '/5 · ' + s.sum + ' ĐIỂM'; el.querySelector('i').style.left = 50 + kqU() * 48 + '%'; } else el.firstElementChild.textContent = 'VẬT CẢN ' + KQ.run.k + '/' + (KQ.way.length - 1) + ' · ' + KQ.run.t.toFixed(1) + ' GIÂY';
 }

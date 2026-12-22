@@ -717,8 +717,11 @@ function sendReinforcements() {
   if (!ZG.on) return;
   const have = soldiers.filter(s => s.escort && s.state !== 'down').length, want = Math.min(6, 2 + Math.floor(ZG.wave / 2));
   let n = Math.max(0, want - have), made = 0;
+  // they come in a troop carrier when there is a road to come by
+  const rs = n && roadSpot(P.x, P.y, 380, 640, 'van', true), car = rs ? armyCar(rs.x, rs.y, rs.a, { role: 'parked' }) : null; if (car) { car.army = true; car.throttle = 0; }
   for (let tries = 0; tries < 40 && made < n; tries++) {
-    const s = freeSpotNear(P.x, P.y, 380, 600, true); if (!s) continue;
+    let s = car && tries < 8 ? troopSpot(car, tries) : null; if (s && (solidAt(s.x, s.y) || circAt(s.x, s.y, 5))) s = null;
+    if (!s) s = freeSpotNear(P.x, P.y, 380, 600, true); if (!s) continue;
     const e = spawnSoldier(s.x, s.y, { escort: true, state: 'escort', weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']) });
     e.a = Math.atan2(P.y - s.y, P.x - s.x); made++;
     if (made === 1) say(e, 'Quân đội tới rồi!', true);
@@ -740,7 +743,7 @@ function alliesUpdate(dt) {
   for (let k = soldiers.length - 1; k >= 0; k--) {
     const s = soldiers[k];
     allyStep(s, dt);
-    if (s.gone || (s.escort && !ZG.on && !HORDE.on && !s.nestSq)) soldiers.splice(k, 1);
+    if (s.gone || (s.escort && !ZG.on && !HORDE.on && !s.nestSq && !s.nnSq)) soldiers.splice(k, 1);
   }
   // keep allies from standing inside each other or the player
   const all = mates.concat(soldiers);

@@ -62,7 +62,7 @@ function hillRay(x, y, dx, dy, range) {
 }
 
 // how steep a slope each kind of car still climbs
-const HILL_LIM = { moto: 1, suv: 0.92, suv_lx: 0.92, police: 0.74, hatch: 0.7, sedan: 0.68, taxi: 0.68, sport: 0.55, van: 0.55, bus: 0.42 };
+const HILL_LIM = { moto: 1, suv: 0.92, suv_lx: 0.92, police: 0.74, hatch: 0.7, sedan: 0.68, taxi: 0.68, sport: 0.55, van: 0.55, apc: 0.98, bus: 0.42 };
 function hillVeh(v, gx, gy, dt) {
   const s = Math.hypot(gx, gy);
   v._trac = 1;

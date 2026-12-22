@@ -394,7 +394,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
 @media (prefers-reduced-motion:reduce){.flick,#bAct.pulse,#stars.search svg.on{animation:none}#game,#fade{transition:none}}
 #kq { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 6; text-align: center; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
 @media (max-height: 480px) { #kq { top: 4px; } }
-#kq[hidden] { display: none; } #kq div { display: none; } #kq.bia div { display: block; position: relative; margin-top: 8px; width: min(320px, 70vw); height: 18px; border-radius: 9px; background: linear-gradient(90deg, #a3261c, #d9912a 30%, #58a94a 45%, #58a94a 55%, #d9912a 70%, #a3261c); box-shadow: 0 0 0 2px #0008; } #kq s { position: absolute; left: 46.5%; width: 7%; top: 0; bottom: 0; background: #ffe66b; } #kq i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 4px #000; }
+#kq[hidden] { display: none; } #kq div { display: none; } #kq.bia div { display: block; position: relative; margin-top: 8px; width: min(320px, 70vw); height: 18px; border-radius: 9px; background: linear-gradient(90deg, #a3261c, #d9912a 30%, #58a94a 45%, #58a94a 55%, #d9912a 70%, #a3261c); box-shadow: 0 0 0 2px #0008; } #kq.luc div { background: linear-gradient(90deg, #4c9a52, #d9c22a 50%, #c8281e); } #kq.luc s { display: none; } #kq s { position: absolute; left: 46.5%; width: 7%; top: 0; bottom: 0; background: #ffe66b; } #kq i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 4px #000; }
 </style>
 </head>
 <body>
@@ -1532,7 +1532,12 @@ function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces
 }
 
 /* ---------------- vehicles ---------------- */
-const MODEL_DEF = {};   // body styles with their own size and speed (6zo-nguoiviet.js)
+const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
+  // the army's troop carrier (a van to the rest of the game: its doors, seats, unloading); noflip: it never rolls over
+  apc: { L: 62, W: 27, max: 370, acc: 235, brake: 540, turn: 2.05, grip: 9.5, mass: 3.4, hp: 480, cruise: [190, 240], noflip: true },
+};
+// an army vehicle that carries soldiers: gang war, zombie attacks, the soldiers' tasks
+function armyCar(x, y, a, o) { return makeVehicle('van', x, y, a, Object.assign({ model: 'apc', color: '#4b5a32' }, o)); }
 const VDEF = {
   moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
   hatch: { L: 38, W: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
@@ -1656,6 +1661,7 @@ const HD = {
   sedan_lux: { cg: 5.2, wf: 0.53, drv: 'R', g: 2.3, hz: 1.4, z: 0.45, drift: 0.95 },
   suv_lx: { cg: 8.4, wf: 0.55, drv: 'A', g: 1.95, hz: 1.25, z: 0.38, drift: 0.7 },
   van: { cg: 9.8, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
+  apc: { cg: 4.6, wf: 0.5, drv: 'A', g: 2.05, hz: 1.5, z: 0.5, drift: 0.5 },
   bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
 };
 function hd(v) { return v._hd || (v._hd = HD[v.model] || HD[v.type] || HD.sedan); }
@@ -2019,6 +2025,7 @@ function blastAt(x, y, v) {
 const FLIP_H = { sport: 12, van: 26 };
 function flipCar(v, side, power) {
   if (v.flip || v.upside || v.ghost || v.type === 'moto' || v.type === 'bus' || v.wreck) return;
+  if (v.d.noflip) { if (v.sus) v.sus.rv = (v.sus.rv || 0) + side * 0.9 * Math.min(2, power); return; }   // it rocks on its springs and comes back down
   v.flip = { r: 0, side, t: 0, dur: power > 1.6 ? 1.15 : 0.8, to: power > 1.6 ? TAU : Math.PI, done: false };
   v.sleep = false;
   if (v.driver === 'player') { camShake(10); toast(v.flip.to > 4 ? 'Xe lộn một vòng!' : 'Xe bị lật!'); }
@@ -4600,7 +4607,7 @@ function hillRay(x, y, dx, dy, range) {
 }
 
 // how steep a slope each kind of car still climbs
-const HILL_LIM = { moto: 1, suv: 0.92, suv_lx: 0.92, police: 0.74, hatch: 0.7, sedan: 0.68, taxi: 0.68, sport: 0.55, van: 0.55, bus: 0.42 };
+const HILL_LIM = { moto: 1, suv: 0.92, suv_lx: 0.92, police: 0.74, hatch: 0.7, sedan: 0.68, taxi: 0.68, sport: 0.55, van: 0.55, apc: 0.98, bus: 0.42 };
 function hillVeh(v, gx, gy, dt) {
   const s = Math.hypot(gx, gy);
   v._trac = 1;
@@ -11238,6 +11245,51 @@ function buildMinibus(C, d) {
   for (const x of [FA, RA]) { wheelArch(P, T, x, 3.8, hw, black); for (const s of [-1, 1]) carWheel(T, x, 3.8, s * (hw - 1.2), 3.8, 3, 12, C.tire, [0.78, 0.8, 0.83]); }
   return { P, T, LF, LR, G };
 }
+// the army's troop carrier (user's request: one that does not roll over): low and wide, sloped armour, six big wheels,
+// the crew sits on the van's seats (VAN_SEATS) behind small armoured windows, a roll cage over the roof, skids along the sides
+function buildApc(C, d) {
+  const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), G = new Geo(), th = 0.8, black = [0.05, 0.05, 0.06], dark = [0.1, 0.11, 0.09], steel = [0.32, 0.34, 0.33], floor = [0.18, 0.19, 0.17], seat = [0.2, 0.22, 0.17];
+  const B0 = 5.6, BELT = 14.6, W0 = 15.4, W1y = 20.6, SH = 22.4, TOP = 26.2, IN = 2.8, NX = hl - 11;
+  // the armoured nose: a blunt ram plate, the bonnet rising to the windscreen
+  extT(P, [[NX, B0], [hl - 2.6, B0], [hl, 8], [hl, 12.2], [hl - 1.2, 13.4], [hl - 8.6, BELT], [NX, BELT]], [hw, hw - 1, hw - 0.9, hw - 0.9, hw - 0.9, hw - 0.2, hw], W1);
+  for (const s of [-1, 1]) {
+    const zo = s * hw, zi = s * (hw - th), z0 = Math.min(zo, zi), z1 = Math.max(zo, zi), zg = s * (hw - 0.3), n = [0, 0, s];
+    prismZ(P, [[-hl, B0], [NX, B0], [NX, BELT], [-hl, BELT]], z0, z1, W1); sideBox(P, s, -hl, BELT, hl - 9.2, W0, hw - th, hw, W1); sideBox(T, s, -hl + 0.6, 5.4, NX, BELT, hw - th - 0.1, hw - th, dark);
+    // the window line: thick posts between small panes, a shutter plate over each
+    for (const [a, b] of [[-hl, -hl + 2], [-18.4, -16.2], [-5.6, -3.6], [7.6, 9.4], [hl - 13.4, hl - 11.6]]) sideBox(P, s, a, W0, b, W1y, hw - th, hw, W1); sideBox(P, s, -hl, W1y, hl - 12, SH, hw - th, hw, W1);
+    for (const [a, b] of [[-hl + 2, -18.4], [-16.2, -5.6], [-3.6, 7.6], [9.4, hl - 13.4]]) {
+      // two small panes in the armour, each under a raised shutter
+      const m = (a + b) / 2; sideBox(P, s, a, W0, b, 16.6, hw - th, hw, W1); sideBox(P, s, m - 0.8, 16.6, m + 0.8, W1y, hw - th, hw, W1);
+      for (const [p, q] of b - a > 7 ? [[a, m - 0.8], [m + 0.8, b]] : [[a, b]]) { G.quad([p, 16.6, zg], [q, 16.6, zg], [q, W1y, zg], [p, W1y, zg], n, C.glass); sideBox(T, s, p - 0.2, W1y - 0.1, q + 0.2, W1y + 1.3, hw - 0.1, hw + 0.5, dark); sideBox(T, s, p, 16.2, q, 16.7, hw - 0.1, hw + 0.25, black); }
+    }
+    // the sides lean in to the roof
+    { const N = [0, IN / 4.7, s * 0.8]; P.quad([-hl, SH, zo], [hl - 12.4, SH, zo], [hl - 15, TOP, s * (hw - IN)], [-hl + 1, TOP, s * (hw - IN)], N, W1); }
+    // skid beams against a roll, steps, stowage boxes, wheel wells
+    sideBox(T, s, -hl + 1.5, 4.4, hl - 5, 6.2, hw - 0.2, hw + 1.1, steel); sideBox(P, s, -3, 8, 6.8, 9.2, hw, hw + 0.8, W1); for (let k = 0; k < 9; k++) sideBox(T, s, -hl + 2 + k * 5.4, 14, -hl + 2.5 + k * 5.4, 14.5, hw, hw + 0.2, steel); for (const x of [hl - 11, -hl + 20, -hl + 8.4]) sideBox(T, s, x - 5.6, 5.4, x + 5.6, 11, hw - 4.6, hw - th, dark);
+    // lamps behind guards, mirrors, tail lamps, a yellow star on the front door
+    sideBox(LF, s, hl - 0.6, 8.8, hl + 0.3, 11, hw - 4.8, hw - 1.8, [1, 0.97, 0.88]); for (const q of [0, 1, 2]) sideBox(T, s, hl + 0.2, 8.6, hl + 0.6, 11.2, hw - 4.6 + q * 1.4, hw - 4.4 + q * 1.4, black); sideBox(LR, s, -hl - 0.4, 9, -hl + 0.1, 12.4, hw - 2.4, hw - 0.6, [0.92, 0.12, 0.14]);
+    sideBox(T, s, hl - 11.4, 15.8, hl - 10.8, 16.3, hw - 0.2, hw + 1.8, black); sideBox(T, s, hl - 11.6, 14.8, hl - 10.6, 19.6, hw + 1.5, hw + 2.5, black);
+    for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * TAU / 5, r = 2.3, p = (q, w) => [14 + Math.cos(q) * w, 10.6 + Math.sin(q) * w, s * (hw + 0.12)]; T.tri(p(a, r), p(a + TAU / 10, r * 0.4), p(a - TAU / 10, r * 0.4), [0.93, 0.74, 0.12], n); T.tri([14, 10.6, s * (hw + 0.12)], p(a + TAU / 10, r * 0.4), p(a - TAU / 10, r * 0.4), [0.93, 0.74, 0.12], n); }
+    // the roll cage: tubes along the roof edge, hoops down to the skids at the back
+    const zc = s * (hw - 1.6); sBeam(T, [-hl + 2, TOP + 1.6, zc], [hl - 15, TOP + 1.6, zc], 0.7, black); sBeam(T, [hl - 15, TOP + 1.6, zc], [hl - 9.4, BELT + 0.4, s * (hw - 0.5)], 0.7, black); for (const x of [-hl + 2, -10, 4, hl - 15]) sBeam(T, [x, TOP + 1.6, zc], [x, SH, s * (hw + 0.2)], 0.6, black);
+  }
+  P.box(-hl + 1, TOP - 0.5, -hw + IN, hl - 15, TOP, hw - IN, W1); T.box(-hl + 1, TOP - 0.8, -hw + IN, hl - 15.4, TOP - 0.5, hw - IN, dark); for (const x of [-hl + 2, -10, 4, hl - 15]) sBeam(T, [x, TOP + 1.6, -hw + 1.6], [x, TOP + 1.6, hw - 1.6], 0.6, black);
+  // on the roof: two hatches, the aerial, beacons, a search light
+  for (const x of [-16, 2]) { T.box(x - 3.6, TOP, -3.4, x + 3.6, TOP + 0.7, 3.4, steel); T.box(x - 0.8, TOP + 0.7, -1.4, x + 0.8, TOP + 1.1, 1.4, black); } sBeam(T, [-hl + 4, TOP, -hw + 4.4], [-hl + 2.6, TOP + 15, -hw + 4.4], 0.28, black); for (const s of [-1, 1]) LF.box(hl - 18, TOP, s * 6 - 1, hl - 16, TOP + 1.7, s * 6 + 1, s < 0 ? [0.3, 0.5, 1] : [1, 0.25, 0.2]);
+  // the windscreen: two heavy panes, a post between, the visor
+  const ax = hl - 9, bx = hl - 14.2, nl = Math.hypot(SH + 1 - BELT, ax - bx), nx = (SH + 1 - BELT) / nl, ny = (ax - bx) / nl, wx = y => ax + (bx - ax) * (y - BELT) / (SH + 1 - BELT);
+  for (const s of [-1, 1]) { const z = zr(s, 0.6, hw - 1.6); G.quad([wx(15.2), 15.2, z[0]], [wx(15.2), 15.2, z[1]], [wx(21.8), 21.8, z[1]], [wx(21.8), 21.8, z[0]], [nx, ny, 0], C.glass); sBeam(P, [ax, BELT, s * (hw - 0.8)], [bx, SH + 1, s * (hw - 1.4)], 1.6, W1); }
+  sBeam(P, [ax, BELT, 0], [bx, SH + 1, 0], 1.1, W1); P.quad([wx(21.8), 21.8, -hw + 1], [wx(21.8), 21.8, hw - 1], [hl - 15, TOP, hw - IN], [hl - 15, TOP, -hw + IN], [nx, ny, 0], W1); T.box(ax - 5, BELT - 1, -hw + th, ax - 1, BELT + 0.4, hw - th, dark);
+  // the back: two doors with slits, the spare wheel, cans
+  for (const y of [7.4, 9, 10.6]) T.box(hl + 0.02, y, -7, hl + 0.3, y + 0.6, 7, dark); P.box(-hl - 0.3, B0, -hw, -hl + 0.6, SH, hw, W1); P.quad([-hl - 0.3, SH, hw], [-hl - 0.3, SH, -hw], [-hl + 1, TOP, -hw + IN], [-hl + 1, TOP, hw - IN], [-0.95, 0.3, 0], W1); T.box(-hl - 0.42, B0 + 0.6, -0.1, -hl - 0.28, SH, 0.1, black); for (const s of [-1, 1]) sideBox(T, s, -hl - 0.4, 16.4, -hl - 0.28, 19.4, 2, 5.6, [0.08, 0.11, 0.13]);
+  T.box(-hl - 2, 7.4, -9, -hl - 0.3, 13.6, -4.6, [0.27, 0.31, 0.18]); wheel2(T, -hl - 1.4, 11.2, 5.4, 3.6, 1.6, 12, C.tire, steel);
+  // the bull bar with the winch, tow hooks, plate
+  T.box(hl - 0.4, 4, -hw + 2, hl + 1.2, 6.4, hw - 2, black); for (const z of [-6, 0, 6]) sBeam(T, [hl + 1, 5, z], [hl + 0.8, 11.4, z], 0.7, black); sBeam(T, [hl + 0.8, 11.4, -6.6], [hl + 0.8, 11.4, 6.6], 0.7, black); T.box(hl + 1.1, 4.4, -2.6, hl + 1.3, 5.8, 2.6, [0.75, 0.12, 0.1]); T.box(hl + 0.1, 6.8, -5, hl + 0.5, 9.8, 5, black);
+  T.box(-hl + 0.6, B0, -hw + th, NX, 5.2, hw - th, floor);
+  for (const [sx, sz] of VAN_SEATS) { T.box(sx - 2.6, 5.2, sz - 2.6, sx + 2.4, 8.2, sz + 2.6, seat); T.box(sx - 3.4, 8.2, sz - 2.6, sx - 2.5, 14.6, sz + 2.6, seat); }
+  for (const x of [hl - 11, -hl + 20, -hl + 8.4]) { wheelArch(P, T, x, 5.5, hw, black); for (const s of [-1, 1]) carWheel(T, x, 5.5, s * (hw - 0.8), 5.5, 4.2, 12, C.tire, [0.3, 0.33, 0.24]); }
+  return { P, T, LF, LR, G };
+}
 // city bus: big windscreen, destination sign, window bays, two doors on the right, roof air-con
 function buildBus(C, d) {
   const hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dark = [0.07, 0.07, 0.08], white = [0.96, 0.96, 0.93];
@@ -11320,7 +11372,10 @@ function crackGeo(src, glass) {
 function doorModels(key, g, C) {
   const mn = g.P.min, mx = g.P.max, L = mx[0] - mn[0], H = mx[1], hz = Math.max(-mn[2], mx[2]);
   let specs;
-  if (key === 'van') {
+  if (key === 'apc') {
+    const hl = MODEL_DEF.apc.L / 2, hw = MODEL_DEF.apc.W / 2;
+    specs = [-1, 1].map(s => ({ kind: 'hinge', s, x0: 9.4, x1: hl - 12.4, y0: 5.6, belt: 15.4, y1: 20.6, hz: hw })).concat({ kind: 'slide', s: 1, x0: -3.6, x1: 7.6, y0: 5.6, belt: 15.4, y1: 20.6, hz: hw });
+  } else if (key === 'van') {
     const hl = VDEF.van.L / 2, hw = VDEF.van.W / 2;
     specs = [{ kind: 'hinge', s: -1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
       { kind: 'hinge', s: 1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
@@ -12172,9 +12227,9 @@ function drawWorldDynamic() {
   drawCombatBodies3();
   drawAllies3();
   drawRemotePeds3();
-  if (P.active && !P.car && !(KARA.on && !KARA.outdoor)) {
+  if (P.active && !P.car && !(KARA.on && !KARA.outdoor) && !biAiming()) {
     const down = P.downT > 0;
-    const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !down, dance = KARA.on && !down;
+    const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, fp: fpView(), up: P.gunUp, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
@@ -13834,7 +13889,7 @@ function vehicleBuilders(C) {
     // the everyday cars and the bus: CC0 kit models (3n-kitmesh.js); KIT_ON = false brings back the hand-built ones
     sedan: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'sedan') : buildCar(C, VDEF.sedan, 'sedan'), taxi: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.taxi, 'taxi') : buildCar(C, VDEF.taxi, 'taxi'),
     police: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police'), hatch: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.hatch, 'hatch') : buildCar(C, VDEF.hatch, 'hatch'),
-    suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
+    suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), apc: () => buildApc(C, MODEL_DEF.apc), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
     sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
@@ -14231,6 +14286,7 @@ function fpSeat0(v) {
 // looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
   const fp = fpView();
+  if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
   CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
@@ -14244,6 +14300,7 @@ function updateCamera(dt) {
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
   CAM.near = 2.5;
+  if (BI.on && !title) { biCam(dt); return; }
   if (G.over === 'wasted' && !title) { CAM.yaw += dt * 0.55; CAM.userT = 0; }
   // looking aside (Q / E): the view turns about 80 degrees while the key is held; walking still
   // follows CAM.yaw, so W keeps going the same way
@@ -17254,8 +17311,11 @@ function sendReinforcements() {
   if (!ZG.on) return;
   const have = soldiers.filter(s => s.escort && s.state !== 'down').length, want = Math.min(6, 2 + Math.floor(ZG.wave / 2));
   let n = Math.max(0, want - have), made = 0;
+  // they come in a troop carrier when there is a road to come by
+  const rs = n && roadSpot(P.x, P.y, 380, 640, 'van', true), car = rs ? armyCar(rs.x, rs.y, rs.a, { role: 'parked' }) : null; if (car) { car.army = true; car.throttle = 0; }
   for (let tries = 0; tries < 40 && made < n; tries++) {
-    const s = freeSpotNear(P.x, P.y, 380, 600, true); if (!s) continue;
+    let s = car && tries < 8 ? troopSpot(car, tries) : null; if (s && (solidAt(s.x, s.y) || circAt(s.x, s.y, 5))) s = null;
+    if (!s) s = freeSpotNear(P.x, P.y, 380, 600, true); if (!s) continue;
     const e = spawnSoldier(s.x, s.y, { escort: true, state: 'escort', weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']) });
     e.a = Math.atan2(P.y - s.y, P.x - s.x); made++;
     if (made === 1) say(e, 'Quân đội tới rồi!', true);
@@ -17277,7 +17337,7 @@ function alliesUpdate(dt) {
   for (let k = soldiers.length - 1; k >= 0; k--) {
     const s = soldiers[k];
     allyStep(s, dt);
-    if (s.gone || (s.escort && !ZG.on && !HORDE.on && !s.nestSq)) soldiers.splice(k, 1);
+    if (s.gone || (s.escort && !ZG.on && !HORDE.on && !s.nestSq && !s.nnSq)) soldiers.splice(k, 1);
   }
   // keep allies from standing inside each other or the player
   const all = mates.concat(soldiers);
@@ -17998,7 +18058,7 @@ const TUNE = {
 };
 const GARAGE_MAX = 3;   // without a villa of one's own (garageMax, 6zw-bietthu.js)
 const GAR = { zone: null, open: false };
-const vehLabel = v => v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
+const vehLabel = v => v.model === 'apc' ? 'Xe chở quân bọc thép' : v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
 
 function openGarage(z) {
   GAR.zone = z; GAR.open = true;
@@ -18096,7 +18156,7 @@ const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.
 function garageClean(c) {
   if (!c || !VDEF[c.type] || typeof c.color !== 'string') return null;
   const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
+  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && c.model === 'apc' ? 'apc' : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
 }
 function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {
@@ -18995,7 +19055,7 @@ function depotSpots(kind, n) {
 function troopCar(kind, p, k, hop) {
   const D = DEPOTS[kind], H = D.H, army = kind === 'army';
   if (!p) p = { x: H.gx, y: H.y1 - 70 };
-  const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+  const v = (army ? armyCar : (x, y, a, o) => makeVehicle('police', x, y, a, o))(p.x, p.y, D.a, { driver: 'ai', role: 'convoy' });
   // everyone to the fourth corner (ARENA.troopLot), in by the south gate along the edge lane
   const r = troopRoute(BRAWL.convoy.length);
   v.ai = { kind: 'goto', T: r.T, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }, ...r.via],
@@ -20628,7 +20688,7 @@ function hordeTroops() {
   const army = HORDE.troops % 2 === 0;
   const s = roadSpot(P.x, P.y, 380, 700, 'sedan', true) || roadSpot(P.x, P.y, 380, 700, 'sedan', false); if (!s) return null;
   HORDE.troops++;
-  const v = makeVehicle(army ? 'van' : 'police', s.x, s.y, s.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+  const v = (army ? armyCar : (x, y, a, o) => makeVehicle('police', x, y, a, o))(s.x, s.y, s.a, { driver: 'ai', role: 'convoy' });
   v.ai = { kind: 'goto', T: { x: P.x, y: P.y, near: 110 }, via: [], aggr: 0.9, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 };
   v.keep = true; v.siren = true; v.troop = army ? (LOWEND ? 4 : 6) : 3; v.army = army; v.callT = 0; v.hordeCar = true;
   HORDE.cars.push(v);
@@ -29217,6 +29277,7 @@ const clKey = () => (IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ');
 function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', '); }
 function clHint() {
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
+  if (BI.on) return biHint();
   if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return (CLP.sit.V.tra ? 'ĐANG NGỒI TRÀ ĐÁ · ' : 'ĐANG NGỒI CÀ PHÊ · ') + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
@@ -29265,6 +29326,7 @@ function clDrink(k, why) {
 /* ---------- G / ĐỘI ---------- */
 function clAction() {
   if (KARA.on) return true;
+  if (BI.on) { biAct(); return true; }
   if (CLP.sit) { clSitMenu(); return true; }
   if (placeAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
@@ -29418,6 +29480,7 @@ function clSitMenu() {
 function clToast() { if (!CLP.sit) return; floatText(P.x, P.y, 'DZÔ!', '#ffd34d'); clDrink(CLP.beer > 0 ? 0.1 : 0.04); }
 function clStand() {
   const S = CLP.sit; if (!S) return;
+  if (S.bi) { biQuit(); return; }
   if (S.V.bt) { btStand(); return; }
   CLP.sit = null; CLP.beer = 0;
   // step out to the walkers' line, away from the table (in a park: a step back from the seat)
@@ -29431,6 +29494,7 @@ function clSitUpdate(dt, c) {
   const S = CLP.sit;
   P.x = S.x; P.y = S.y; P.a = S.a;
   const moving = c.joy ? c.mag > 0.4 : (c.mx || c.my);
+  if (S.bi) { biWalk(moving, dt); return; }
   if (moving || P.downT > 0 || !clOpen(S.V)) { clStand(); return; }
   if (!S.T) return;
   if (S.T.toastT <= 0 && !S.dz) { S.dz = true; clToast(); }
@@ -32658,6 +32722,7 @@ function kqStop() { KQ.sh = null; KQ.run = null; }
 function kqPlay(dt) {
   const S = KQ.sh, R = KQ.run; if (S) { S.t += dt; if (S.cd > 0) S.cd -= dt; P.gunUp = 1; if (!kmFree() || dist2(P.x, P.y, S.x, KQ.fire) > 20 * 20) { KQ.sh = null; toast('Rời bệ bắn: bỏ lượt'); } }
   if (R) { R.t += dt; const w = KQ.way[R.k]; if (!kmFree() || !kqIn(P.x, P.y, 0) || R.t > 90) { KQ.run = null; toast('Bỏ lượt vượt vật cản'); } else if (dist2(P.x, P.y, w[0], w[1]) < 15 * 15) { if (++R.k >= KQ.way.length) kqFinish(); else sfxClick(); } }
+  if (BI.on) return;   // the score at billiards is on it (6zy-noithat.js)
   const el = document.getElementById('kq'), nb = !KQ.sh && !KQ.run && nnBusy(), on = KQ.sh || KQ.run || nb; if (el.hidden === !!on) el.hidden = !on; if (!on) return;
   el.classList.toggle('bia', !!KQ.sh || !!(nb && NN.mar)); if (nb) { el.firstElementChild.textContent = nnText(); if (NN.mar) el.querySelector('i').style.left = 50 + nnU() * 48 + '%'; } else if (KQ.sh) { const s = KQ.sh; el.firstElementChild.textContent = 'VIÊN ' + Math.min(5, s.n + 1) + '/5 · ' + s.sum + ' ĐIỂM'; el.querySelector('i').style.left = 50 + kqU() * 48 + '%'; } else el.firstElementChild.textContent = 'VẬT CẢN ' + KQ.run.k + '/' + (KQ.way.length - 1) + ' · ' + KQ.run.t.toFixed(1) + ' GIÂY';
 }
@@ -32735,19 +32800,21 @@ function btSetup(V) {
   V.gate = { x: btX(V, 153), y: btZ(V, -6) }; V.gz = { x: btX(V, 153), y: btZ(V, e0 - 12), a: V.dir > 0 ? -Math.PI / 2 : Math.PI / 2, inside: false };
   V.post = [[125, -5, 1], [181, -5, 1], [122, e0 - 7, 1], [112, 14, 0]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d), a: -V.dir * Math.PI / 2 }));
   V.beat = [[112, 14], [112, e0 - 8], [150, e0 - 6], [150, 14]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d) }));
-  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11], ['deco', 76, 55, 9]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
+  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11], ['deco', 76, 55, 9], ['ca', 33, 51, 10], ['bia', 88, 30, 25]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
   for (const [u, a] of [[60, 30], [42, 84], [92, 82]]) lights.push({ x: btX(V, u), y: btZ(V, e0 + a), r: 60, warm: true });
   // places in the yard for cars on show, beside the drive
   V.slot = []; for (let d = 34; d + 24 < e0 + 12; d += 52) V.slot.push({ x: btX(V, 181), y: btZ(V, d), a: -V.dir * Math.PI / 2, v: null });
-  V.yard = V.slot.map(() => null); V.deco = [0, 0, 0, 0]; btDoor(V);
+  V.item = [0, 0, 0, 0]; V.itemS = []; V.yard = V.slot.map(() => null); V.deco = [0, 0, 0, 0]; btDoor(V);
 }
+// a wall taken away again
+function btUnsolid(o) { const k = solids.indexOf(o); if (k >= 0) solids.splice(k, 1); for (let gy = gIdx(o.y0); gy <= gIdx(o.y1); gy++) for (let gx = gIdx(o.x0); gx <= gIdx(o.x1); gx++) { const L = sgrid[gx + gy * SGN], q = L.indexOf(o); if (q >= 0) L.splice(q, 1); } }
 // the front door is a wall while the house is somebody else's
 function btDoor(V) {
-  if (V.own) { const o = V.lock; if (!o) return; V.lock = null; const k = solids.indexOf(o); if (k >= 0) solids.splice(k, 1); for (let gy = gIdx(o.y0); gy <= gIdx(o.y1); gy++) for (let gx = gIdx(o.x0); gx <= gIdx(o.x1); gx++) { const L = sgrid[gx + gy * SGN], q = L.indexOf(o); if (q >= 0) L.splice(q, 1); } }
+  if (V.own) { const o = V.lock; if (!o) return; V.lock = null; btUnsolid(o); }
   else if (!V.lock) { const x = [btX(V, 103), btX(V, 116)].sort((a, b) => a - b), y = [btZ(V, V.e0), btZ(V, V.e0 + 1.6)].sort((a, b) => a - b); V.lock = addSolid(x[0], y[0], x[1], y[1], true); }
 }
 function btMeshes() {
-  const g = new Geo(), C = KMC; g.box(0, 0.4, -0.5, 13, 25, 0.5, C.wood, C.wood, true); g.box(10.6, 9, -1.1, 11.2, 15, 1.1, C.steel, C.steel, true); IM.btDoor = glInst(g, 3);
+  const g = new Geo(), C = KMC; g.box(0, 0.4, -0.5, 13, 25, 0.5, C.wood, C.wood, true); g.box(10.6, 9, -1.1, 11.2, 15, 1.1, C.steel, C.steel, true); IM.btDoor = glInst(g, 3); bdMeshes();
 }
 // the pen writes into the mesh of one part of the house: w outer walls, u those of the upper floor, n inside walls, s sofa, r rug and bed cover
 function btPen(V, k) {
@@ -32761,8 +32828,9 @@ function btDecoTint(V, j) {
   return BT_TINT[h] || (BT_TINT[h] = rgb01(h).map((c, k) => c / rgb01('#efeee9')[k]));
 }
 function btDrawDeco(V) {
-  const H = V.H, put = (k, j) => { const m = IM['bt_' + k + V.i], t = btDecoTint(V, j); if (m) instPush(m, H.cx, 0, H.cy, 0, 0, 0, 1, t[0], t[1], t[2], 0); };
-  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); put('s', 2); put('r', 3);
+  const lit = V.own && V.item[1] ? R3.night * 0.3 : 0, H = V.H,   // the lamps light the room (6zy-noithat.js)
+    put = (k, j) => { const m = IM['bt_' + k + V.i], t = btDecoTint(V, j); if (m) instPush(m, H.cx, 0, H.cy, 0, 0, 0, 1, t[0], t[1], t[2], j ? lit : 0); };
+  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); put('s', 2); put('r', 3); if (V.own) drawNoiThat(V);
 }
 function drawBietThu() {
   for (const V of KM.villas) {
@@ -32808,11 +32876,11 @@ function btNear() {
     if (!V.bt) continue; BT.near = V;
     if (!V.own) { if (dist2(P.x, P.y, V.gate.x, V.gate.y) < 34 * 34) return 'buy'; continue; }
     if (dist2(P.x, P.y, V.gz.x, V.gz.y) < 26 * 26) return 'gara';
-    if (HOMES.inside === V.H) { let b = null, bd = 1; for (const k in V.at) { const A = V.at[k], d = dist(P.x, P.y, A.x, A.y) / A.r; if (d < bd) { bd = d; b = k; } } if (b) return b; }
+    if (HOMES.inside === V.H) { let b = null, bd = 1; for (const k in V.at) { if ((k === 'ca' && !V.item[2]) || (k === 'bia' && !V.item[3])) continue; const A = V.at[k], d = dist(P.x, P.y, A.x, A.y) / A.r; if (d < bd) { bd = d; b = k; } } if (b) return b; }
   }
   return null;
 }
-function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ' }[k] : null; }
+function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ', ca: 'CHO CÁ ĂN', bia: 'CHƠI BI-A' }[k] : null; }
 function btAction() {
   const k = btNear(); if (!k) return false; const V = BT.near;
   if (k === 'buy') storyChoice(V.bt.name, V.bt.about + ' · tiền của anh: ' + fmtMoney(G.money), ['Mua luôn (' + fmtMoney(V.bt.price) + ')', 'Để suy nghĩ đã'], i => { if (i === 0) btBuy(V); });
@@ -32821,6 +32889,8 @@ function btAction() {
   else if (k === 'fr') { if (G.t < (BT.eatT || 0)) toast('Vừa ăn no rồi, lát nữa ăn tiếp'); else { BT.eatT = G.t + 60; clHeal(0.3); toast('Cơm nguội, trứng rán, bia lạnh. Nhà mình là nhất!'); } }
   else if (k === 'gun') btGuns();
   else if (k === 'deco') btDecoMenu(V);
+  else if (k === 'ca') bdFeed();
+  else if (k === 'bia') biMenu(V);
   else {
     const e = V.e0 + 30; P.aiming = false; P.crouch = false;
     CLP.sit = { V: V.H, home: true, T: null, x: btX(V, 53), y: btZ(V, e), a: V.mir ? 0 : Math.PI, sy: CL_SIT_SOFA };
@@ -32830,9 +32900,9 @@ function btAction() {
 }
 // decorating: paint for the walls, the sofa, the rug; cars on show in the yard
 function btDecoMenu(V) {
-  const n = V.yard.filter(q => q).length, O = BT_DECO.map(([t, c], j) => t + ': ' + BT_PAINT[V.deco[j]][0] + ' (' + fmtMoney(c) + ')').concat('Bày xe trong sân (' + n + '/' + V.slot.length + ')', 'Xong');
+  const n = V.yard.filter(q => q).length, O = BT_DECO.map(([t, c], j) => t + ': ' + BT_PAINT[V.deco[j]][0] + ' (' + fmtMoney(c) + ')').concat('Bày xe trong sân (' + n + '/' + V.slot.length + ')', 'Mua đồ bày nhà: tranh, đèn, bể cá, bi-a', 'Xong');
   storyChoice('TRANG TRÍ NHÀ', 'Tiền của anh: ' + fmtMoney(G.money), O, i => {
-    if (i === 4) { btYardMenu(V); return; } if (i > 4) return;
+    if (i === 4) { btYardMenu(V); return; } if (i === 5) { bdMenu(V); return; } if (i > 5) return;
     storyChoice(BT_DECO[i][0].toUpperCase(), 'Mỗi lần sơn, đổi màu: ' + fmtMoney(BT_DECO[i][1]), BT_PAINT.map(q => q[0]).concat('Thôi'), k => { if (k < BT_PAINT.length) btPaintOn(V, i, k); btDecoMenu(V); });
   });
 }
@@ -32883,6 +32953,7 @@ function btBuy(V) {
   bigMsg('TÂN GIA!', V.bt.name + ' là của anh' + (myGang() ? ' · đàn em tới gác cổng ngay' : ' · vào băng để có đàn em gác cổng'), 'good', 4); save(); return true;
 }
 function btTick(dt) {
+  biTick(dt);
   for (const V of KM.villas) {
     if (!V.bt) continue; btGuards(V, dt); if (!V.own) continue; btYard(V);
     // home by car: the garage opens when it stops at the door
@@ -32898,8 +32969,8 @@ function btMapIcons(c, pos, S0, u, mini, mapHit) {
     if (mapHit) mapHit(x, y, 12 * u, V.bt.name + (V.own ? ' · NHÀ CỦA ANH' : ' · đang bán ' + fmtMoney(V.bt.price)));
   }
 }
-function btSaveData() { const d = {}, y = {}; for (const V of btOwned()) { d[V.i] = V.deco; y[V.i] = V.yard; } return { o: btOwned().map(V => V.i), d, y }; }
-function btRestore(s) { const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); const D = s && s.d && s.d[V.i], Y = s && s.y && s.y[V.i]; V.deco = BT_DECO.map((q, j) => V.own && Array.isArray(D) && BT_PAINT[D[j]] ? D[j] | 0 : 0); V.slot.forEach((q, j) => { btSlotClear(q); V.yard[j] = V.own && Array.isArray(Y) ? garageClean(Y[j]) : null; }); } BT.gunT = BT.eatT = 0; }
+function btSaveData() { const d = {}, y = {}, it = {}; for (const V of btOwned()) { d[V.i] = V.deco; y[V.i] = V.yard; it[V.i] = V.item; } return { o: btOwned().map(V => V.i), d, y, it, bi: BI.best }; }
+function btRestore(s) { biQuit(); BI.best = s && s.bi > 0 && s.bi < 999 ? s.bi | 0 : 0; const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); const D = s && s.d && s.d[V.i], Y = s && s.y && s.y[V.i], IT = s && s.it && s.it[V.i]; V.item = BD_ITEM.map((q, j) => V.own && Array.isArray(IT) && IT[j] > 0 && IT[j] <= (q.kinds ? q.kinds.length : 1) ? IT[j] | 0 : 0); bdSolids(V); V.deco = BT_DECO.map((q, j) => V.own && Array.isArray(D) && BT_PAINT[D[j]] ? D[j] | 0 : 0); V.slot.forEach((q, j) => { btSlotClear(q); V.yard[j] = V.own && Array.isArray(Y) ? garageClean(Y[j]) : null; }); } BT.gunT = BT.eatT = 0; }
 'use strict';
 /* =====================================================================
    Nhập ngũ (người dùng yêu cầu: vào quân đội, tập luyện, lên quân hàm).
@@ -33015,8 +33086,10 @@ function nnMen() {
 function nnTruck() {
   if (!nnCan(3)) return; if (G.t < NN.carT) { toast('Xe chưa về, đợi chút nữa'); return; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, -3230, 4934) < 46) removeVehicle(k); }
-  const v = makeVehicle('van', -3230, 4934, -Math.PI / 2, { role: 'parked', sleep: true, color: '#4b5a32' }); v.keep = true; NN.car = v; NN.carT = G.t + 120; toast('Xe đậu trước cổng thao trường', 3);
+  if (NN.car && NN.car !== P.car) NN.car.keep = false; const v = nnApc(); NN.carT = G.t + 120; toast('Xe chở quân bọc thép đậu trước cổng thao trường', 3); return v;
 }
+// the troop carrier in front of the gate
+function nnApc() { const v = armyCar(-3230, 4934, -Math.PI / 2, { role: 'parked', sleep: true }); v.keep = true; v.army = true; NN.car = v; return v; }
 
 /* ---------- the night watch: round the camp by the rings; somebody climbs in ---------- */
 function nnDutyStart() {
@@ -33053,12 +33126,26 @@ function nnJobStart() {
   const L = LNODES.filter(n => { const d = dist(n.x, n.y, NN.at.x, NN.at.y); return d > 800 && d < 2200 && !inBase(n.x, n.y, 300) && !GANG_HQ.some(h => dist(h.x, h.y, n.x, n.y) < 500); }); let q = null;
   for (let k = 0; k < 30 && !q && L.length; k++) { const n = pick(L); q = offRoadNear(n.x, n.y, 200, 20); if (q && (solidAt(q.x, q.y) || circAt(q.x, q.y, 12))) q = null; }
   if (!q) { toast('Hôm nay yên bình, chưa có nhiệm vụ'); return; }
-  NN.job = { x: q.x, y: q.y, t: 0, crew: null, def: pick(GANG_DEFS.filter(d => d !== myGang())) }; G.waypoint = { x: q.x, y: q.y }; G.gps = null; bigMsg('NHIỆM VỤ', 'Băng ' + NN.job.def.name + ' đang quậy phá dân · tới dẹp', '', 3.5);
+  // a squad waits in the troop carrier at the gate: driven there by the player, or it comes by itself (nnSquad)
+  for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, -3230, 4934) < 46) removeVehicle(k); } const apc = nnApc(); apc.troop = LOWEND ? 4 : 6;
+  NN.job = { apc, x: q.x, y: q.y, t: 0, crew: null, def: pick(GANG_DEFS.filter(d => d !== myGang())) }; G.waypoint = { x: q.x, y: q.y }; G.gps = null; bigMsg('NHIỆM VỤ', 'Băng ' + NN.job.def.name + ' đang quậy phá dân · lên xe chở quân ở cổng, tới dẹp', '', 3.5);
 }
-function nnJobEnd() { const J = NN.job; NN.job = null; if (J && J.crew) for (const e of J.crew.members) e.post = null; if (J && G.waypoint && G.waypoint.x === J.x) G.waypoint = null; }
+// the soldiers of the task: they jump out when the carrier is there, fight beside the player, walk off when it is over
+function nnUnload(v) {
+  for (let k = 0; k < v.troop; k++) { const s = troopSpot(v, k), e = spawnSoldier(s.x, s.y, { escort: true, state: 'escort', nnSq: true, weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']), hp: 260, max: 260 }); e.a = Math.atan2(NN.job.y - s.y, NN.job.x - s.x); if (!k) say(e, 'riotGo', true); }
+  v.troop = 0; if (v.driver === 'ai') { v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'parked'; } v.siren = false; toast('Bộ đội xuống xe, vào dẹp cùng anh!', 2.6);
+}
+function nnSquad(J, d) {
+  let v = J.apc; if (!v || !v.troop) return; if (vehicles.indexOf(v) < 0 || v.dead) { J.apc = null; return; }
+  if (dist2(v.x, v.y, J.x, J.y) < 260 * 260) { if (v.speed < 70 || J.met) nnUnload(v); return; }
+  if (v !== P.car && !J.sent && d < 700) { J.sent = true; let s = roadSpot(J.x, J.y, 380, 760, 'van', true) || roadSpot(J.x, J.y, 380, 760, 'van', false);
+    if (!s) { const L = LNODES.filter(n => dist2(n.x, n.y, J.x, J.y) > 340 * 340 && !anyVehicleNear(n.x, n.y, 60)).sort((a, b) => dist2(a.x, a.y, J.x, J.y) - dist2(b.x, b.y, J.x, J.y)), n = L[0]; if (!n) return; s = { x: n.x, y: n.y, a: Math.atan2(J.y - n.y, J.x - n.x) }; } const n = v.troop, k = vehicles.indexOf(v); if (NN.car === v) NN.car = null; removeVehicle(k); v = J.apc = armyCar(s.x, s.y, s.a, { driver: 'ai', role: 'convoy' }); v.ai = { kind: 'goto', T: { x: J.x, y: J.y, near: 130 }, via: [], aggr: 0.9, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 }; v.keep = true; v.siren = true; v.troop = n; v.army = true; toast('Xe chở quân đang tới chỗ anh', 2.6); }
+}
+function nnJobEnd() { const J = NN.job; NN.job = null; if (J && J.apc) { J.apc.troop = 0; if (J.apc.driver === 'ai') { J.apc.driver = null; J.apc.ai = null; J.apc.role = 'parked'; } if (J.apc !== NN.car) J.apc.keep = false; } for (const e of soldiers) if (e.nnSq) { e.nnSq = false; e.escort = false; e.kind = 'leaver'; e.state = 'leave'; e.thinkT = 0; } if (J && J.crew) for (const e of J.crew.members) e.post = null; if (J && G.waypoint && G.waypoint.x === J.x) G.waypoint = null; }
 function nnJobTick(dt) {
   const J = NN.job; J.t += dt; if (G.over || P.downT > 0 && P.hp <= 0) { nnJobEnd(); toast('Nhiệm vụ thất bại', 3); return; } if (J.t > 900) { nnJobEnd(); toast('Hết giờ: băng kia đã đi mất', 3); return; }
   const x = P.car ? P.car.x : P.x, y = P.car ? P.car.y : P.y, d = dist(x, y, J.x, J.y);
+  nnSquad(J, d);
   if (!J.crew) { if (d < 620) { J.crew = spawnCrew(J.x, J.y, J.def, 3 + Math.min(3, nnRank())); J.crew.hq = J; J.crew.moveT = 1e9; } return; }
   if (!GANG.crews.includes(J.crew) || !gangAlive(J.crew.members).length) {
     if (J.crew.members.some(e => e.state !== 'down' && !e.gone) || (d > 1500 && !J.met)) { J.crew = null; return; }
@@ -33093,6 +33180,187 @@ function nnSaveData() { return { on: NN.on, p: NN.p, u: NN.uni, l: NN.luong, zd:
 function nnRestore(s) {
   const n = v => Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : 0; s = s && typeof s === 'object' ? s : {}; nnUndress(); NN.mar = NN.duty = NN.job = null; NN.once = {}; NN.carT = NN.menT = 0;
   NN.on = !!s.on; NN.p = NN.on ? Math.min(99999, n(s.p)) : 0; NN.luong = n(s.l); NN.zd = n(s.zd); NN.zn = n(s.zn); if (NN.on && s.u) nnDress();
+}
+'use strict';
+/* =====================================================================
+   Đồ bày trong biệt thự (người dùng yêu cầu): tranh, bộ đèn, bể cá, bàn bi-a đánh được. Mua ở bảng màu (btDecoMenu
+   của 6zw-bietthu.js). V.item = [tranh 0..3, màu đèn 0..4, bể cá 0/1, bàn bi-a 0/1]; 0 là chưa có.
+   Bi-a (BI): bi trắng và 9 bi màu, xoay góc nhìn để ngắm, G để lấy lực, G lần nữa để đánh. Đấu ai được 5 bi trước
+   thì thắng, hoặc tập một mình. Tọa độ trên bàn tính từ tâm bàn, theo trục x, y của thế giới.
+   ===================================================================== */
+const BD_ITEM = [
+  { name: 'Tranh treo tường', cost: 30000, kinds: ['Vịnh biển', 'Ruộng bậc thang', 'Hoa sen'] },
+  { name: 'Bộ đèn', cost: 40000, kinds: ['Vàng ấm', 'Trắng', 'Tím', 'Xanh biển'], col: [[1, 0.78, 0.45], [1, 0.97, 0.9], [0.75, 0.42, 1], [0.35, 0.7, 1]] },
+  { name: 'Bể cá', cost: 60000 }, { name: 'Bàn bi-a', cost: 120000 },
+];
+const BD = { fedT: 0, fishK: 0 };
+const BI = { on: false, V: null, b: [], turn: 0, sc: [0, 0], st: 'aim', t: 0, solo: false, bet: 0, shots: 0, best: 0, pot: [], rack: 0, look: null, name: '', per: [0, 0], phase: [0, 0], eye: null, tgt: null, wait: 0, walk: 0, day: 0, won: 0, ai: null, hx: 12, hy: 6, r: 0.42, y: 8.2 };
+const BI_COL = ['#f6f2e6', '#e8b820', '#2456b8', '#c8281e', '#5a2c86', '#e0701c', '#1c7a46', '#7c1e24', '#1c1c20', '#e88ab0'];
+const BI_POT = [[-12, -6], [12, -6], [-12, 6], [12, 6], [0, -6.6], [0, 6.6]];
+
+/* ---------- the meshes (made with those of the doors, btMeshes) ---------- */
+function bdMeshes() {
+  const C = KMC, mk = (k, n, f) => { const g = new Geo(); f(g); IM[k] = glInst(g, n); }, bx = (g, a, b, c, d, e, f, col) => g.box(a, b, c, d, e, f, col, col, true), felt = KC('#1f7a4a', 20), wood = KC('#5a2f1a', 10), hole = [0.03, 0.03, 0.03, 20];
+  mk('bdTable', 3, g => {
+    for (const x of [-10.5, 10.5]) for (const z of [-4.6, 4.6]) bx(g, x - 1.1, 0.4, z - 1.1, x + 1.1, 6, z + 1.1, wood); bx(g, -12.4, 5.6, -6.4, 12.4, 7.6, 6.4, wood); bx(g, -12.2, 7.6, -6.2, 12.2, 8.2, 6.2, felt);
+    for (const s of [-1, 1]) { for (const k of [-1, 1]) { bx(g, k * 6 - 5.1, 7.6, s * 6.5 - 0.5, k * 6 + 5.1, 8.9, s * 6.5 + 0.5, felt); bx(g, k * 6.5 - 6.5, 7.4, s * 7.2 - 0.4, k * 6.5 + 6.5, 9, s * 7.2 + 0.4, wood); } bx(g, s * 12.5 - 0.5, 7.6, -5.1, s * 12.5 + 0.5, 8.9, 5.1, felt); bx(g, s * 13.2 - 0.4, 7.4, -7.6, s * 13.2 + 0.4, 9, 7.6, wood); }
+    for (const [x, z] of BI_POT) { g.cyl(x * 1.02, z * (x ? 1.03 : 1), 8.1, 8.26, 0.95, 12, hole, hole); }
+  });
+  mk('bdBall', 40, g => kEll(g, 0, 0, 0, BI.r, BI.r, BI.r, C.white, 14, 10)); mk('bdCue', 4, g => { sBeam(g, [-14, 0, 0], [-5, 0, 0], 0.34, KC('#3a1d10', 18)); sBeam(g, [-5, 0, 0], [0, 0, 0], 0.22, KC('#d9b07a', 20)); });
+  mk('bdLamp', 6, g => { g.cyl(0, 0, 0.4, 1, 2, 12, C.gold, C.gold); g.cyl(0, 0, 1, 15, 0.25, 6, C.gold, C.gold); }); mk('bdShade', 14, g => { g.cyl(0, 0, -2, 2, 2.3, 14, C.white, C.white); });
+  mk('bdPend', 8, g => { g.cyl(0, 0, 22, 33, 0.14, 6, C.black, C.black); });
+  mk('bdTank', 3, g => {
+    bx(g, -9, 0.4, -2.8, 9, 6, 2.8, wood); bx(g, -9, 6, -2.8, 9, 6.5, 2.8, C.black); bx(g, -8.8, 6.5, -2.6, 8.8, 7.2, 2.6, KC('#d9c08a', 5)); for (const x of [-9, 8.7]) for (const z of [-2.8, 2.5]) bx(g, x, 6.5, z, x + 0.3, 15, z + 0.3, C.steel);
+    for (const [a, b, c, d] of [[-9, -2.8, 9, -2.5], [-9, 2.5, 9, 2.8], [-9, -2.8, -8.7, 2.8], [8.7, -2.8, 9, 2.8]]) bx(g, a, 14.7, b, c, 15, d, C.steel); const r = mulberry32(77);
+    for (let k = 0; k < 9; k++) { const x = -8 + k * 2, h = 2 + r() * 4, z = -1.6 + r() * 1.6; for (let j = 0; j < 4; j++) bx(g, x + Math.sin(j) * 0.4, 7.2 + h * j / 4, z, x + 0.35 + Math.sin(j) * 0.4, 7.2 + h * (j + 1) / 4, z + 0.3, KC(k % 3 ? '#3f8f4a' : '#b0486a', 4)); } kEll(g, 4.6, 7.6, 0.4, 1.7, 1.1, 1.2, C.gray, 9, 6); kEll(g, -5, 7.4, 0.8, 1.2, 0.8, 0.9, KC('#7a6a5a', 7), 9, 6);
+  });
+  mk('bdWater', 3, g => { bx(g, -8.7, 7.2, -2.5, 8.7, 14.2, -2.3, [0.16, 0.5, 0.72, 20]); }); mk('bdFish', 24, g => { kEll(g, 0, 0, 0, 0.85, 0.5, 0.28, C.white, 10, 6); for (const s of [1, -1]) g.tri([-0.7, 0, 0.02 * s], [-1.6, 0.55, 0.02 * s], [-1.6, -0.55, 0.02 * s], C.white, [0, 0, s]); });
+  // the pictures: 14 x 9, facing +z, drawn with flat shapes
+  const pic = f => g => { bx(g, -7.6, -5.1, -0.3, 7.6, 5.1, 0, KC('#6b4423', 10)); const P = (pts, col, z) => { for (let i = 1; i + 1 < pts.length; i++) g.tri([...pts[0], z], [...pts[i], z], [...pts[i + 1], z], col, [0, 0, 1]); }, R = (a, b, c, d, col, z) => P([[a, b], [c, b], [c, d], [a, d]], col, z); f(P, R, c => KC(c, 20)); };
+  mk('bdPic1', 9, pic((P, R, c) => { R(-7, -4.5, 7, 4.5, c('#f3b27a'), 0.02); R(-7, 1.8, 7, 4.5, c('#7fb2d8'), 0.03); R(-7, -4.5, 7, -0.6, c('#2d7f96'), 0.04); for (const [x, w, h, k] of [[-5, 2, 3.4, '#5d7f73'], [-1.8, 1.3, 2.4, '#7d9a90'], [1.4, 1.7, 4.2, '#46685c'], [5, 1.8, 2.9, '#6a8a7e']]) P([[x - w, -0.7], [x + w, -0.7], [x + w * 0.8, h * 0.5], [x + w * 0.2, h], [x - w * 0.5, h * 0.8], [x - w * 0.9, h * 0.3]], c(k), 0.06); P([[-1.6, -2.6], [1.2, -2.6], [1.7, -1.9], [-2, -1.9]], c('#4a2a18'), 0.08); P([[-1.2, -1.8], [1, -1.8], [0.4, 0.6], [-0.7, 0.9]], c('#b8321f'), 0.09); }));
+  mk('bdPic2', 9, pic((P, R, c) => { R(-7, -4.5, 7, 4.5, c('#a9d0e4'), 0.02); P([[-7, 0], [7, 0], [7, 2], [4, 3.6], [1, 1.6], [-3, 3.9], [-7, 1.4]], c('#5f8a86'), 0.03); for (let k = 0; k < 8; k++) { const y = 1 - k * 0.72, pts = [[-7, -4.5], [7, -4.5]]; for (let j = 0; j <= 10; j++) pts.push([7 - j * 1.4, y + Math.sin(j * 0.7 + k * 0.5) * 0.45]); P(pts, c(['#d9b53c', '#8fae3a', '#e6c95a', '#6f9a34'][k % 4]), 0.04 + k * 0.01); } P([[2.4, -1.9], [4.6, -1.9], [4.6, -0.9], [3.5, 0], [2.4, -0.9]], c('#7a4a28'), 0.14); }));
+  mk('bdPic3', 9, pic((P, R, c) => { const E = (x, y, a, b, q, col, z) => { const p = []; for (let i = 0; i < 14; i++) { const t = i / 14 * TAU, u = Math.cos(t) * a, v = Math.sin(t) * b; p.push([x + u * Math.cos(q) - v * Math.sin(q), y + u * Math.sin(q) + v * Math.cos(q)]); } P(p, c(col), z); }; R(-7, -4.5, 7, 4.5, c('#20443c'), 0.02); for (const [x, y, a] of [[-4.6, -2.6, 2.2], [4.4, -2.9, 2.3], [0.4, -3.6, 1.8]]) E(x, y, a, 0.8, 0.05, '#4a8a52', 0.03); for (const [x, y, s] of [[-2.2, 0.6, 1], [3.4, 1.4, 0.75]]) { R(x - 0.1, -4, x + 0.1, y - 0.6, c('#5f9a5a'), 0.04); for (let k = 0; k < 7; k++) { const q = Math.PI * (0.1 + k * 0.8 / 6); E(x + Math.cos(q) * 1.1 * s, y + Math.sin(q) * 1.1 * s, 1.3 * s, 0.48 * s, q, k % 2 ? '#f0a8c0' : '#e27a9e', 0.05 + (k % 2) * 0.02); } E(x, y + 0.2, 0.5 * s, 0.35 * s, 0, '#f2cf5a', 0.09); } }));
+}
+const biC = V => [btX(V, 88), btZ(V, V.e0 + 30)];
+function bdAng(nx, ny) { return Math.atan2(-nx, ny); }   // turns a mesh that faces +z to face (nx, ny)
+function drawNoiThat(V) {
+  const I = V.item, f = -V.dir, W = 1, su = V.mir ? -1 : 1, near = dist2(cam.x, cam.y, V.H.cx, V.H.cy) < 420 * 420, night = R3.night, lit = I[1] ? night * 0.3 : 0; if (!near) return;
+  if (I[0]) { const m = IM['bdPic' + I[0]], n2 = IM['bdPic' + (I[0] % 3 + 1)]; instPush(m, btX(V, 33), 24, btZ(V, V.e0 + 61.6), bdAng(0, f), 0, 0, 1, W, W, W, lit); instPush(n2, btX(V, 65.6), 17, btZ(V, V.e0 + 78), bdAng(-su, 0), 0, 0, 1, W, W, W, lit); instPush(m, btX(V, 67.7), 17, btZ(V, V.e0 + 84), bdAng(su, 0), 0, 0, 1, W, W, W, lit); }
+  if (I[1]) {
+    const c = BD_ITEM[1].col[I[1] - 1], e = 0.5 + night * 0.7, put = (u, a, y) => { const x = btX(V, u), z = btZ(V, V.e0 + a); instPush(IM.bdShade, x, y, z, 0, 0, 0, 1, c[0], c[1], c[2], e); if (night > 0.03) qPush(QB.decA, x, 0.75, z, 0, 38, 38, ...atCell(AT.pool), c[0], c[1], c[2], 0.16 * night); };
+    for (const [u, a] of [[54, 11], [104, 57]]) { instPush(IM.bdLamp, btX(V, u), 0, btZ(V, V.e0 + a), 0, 0, 0, 1, 1, 1, 1, 0); put(u, a, 16); } for (const u of [86, 98]) { instPush(IM.bdPend, btX(V, u), 0, btZ(V, V.e0 + 81), 0, 0, 0, 1, 1, 1, 1, 0); put(u, 81, 21); }
+  }
+  if (I[2]) {
+    const x = btX(V, 33), z = btZ(V, V.e0 + 59), a = bdAng(0, f); instPush(IM.bdTank, x, 0, z, a, 0, 0, 1, 1, 1, 1, night * 0.25); instPush(IM.bdWater, x, 0, z, a, 0, 0, 1, 1, 1, 1, 0.55);
+    const fed = BD.fishK, ca = Math.cos(a), sa = Math.sin(a), cols = [[1, 0.45, 0.08], [0.95, 0.85, 0.25], [1, 0.3, 0.2], [0.35, 0.6, 1], [0.95, 0.95, 0.95], [1, 0.55, 0.15], [0.7, 0.4, 0.95]];
+    for (let k = 0; k < 7; k++) { const w = 0.28 + k * 0.05, t = G.t * w * (1 + fed) + k * 2.1, lx = Math.sin(t) * lerp(7, 2.4, fed), ly = lerp(9 + (k % 4) * 1.25 + Math.sin(t * 1.7) * 0.4, 13 + Math.sin(t * 5) * 0.4, fed), lz = 0.4 + Math.sin(t * 1.3 + k) * 1.1; instPush(IM.bdFish, x + ca * lx - sa * lz, ly, z + sa * lx + ca * lz, a + (Math.cos(t) > 0 ? 0 : Math.PI), 0, 0, 1, ...cols[k], 0.15 + night * 0.4); }
+  }
+  if (I[3]) {
+    const [cx, cy] = biC(V), on = BI.on && BI.V === V; instPush(IM.bdTable, cx, 0, cy, 0, 0, 0, 1, 1, 1, 1, I[1] ? night * 0.3 : 0);
+    const L = on ? BI.b : biRack(); for (const b of L) if (!b.in) { const c = rgb01(BI_COL[b.n]); instPush(IM.bdBall, cx + b.x, BI.y + BI.r, cy + b.y, 0, 0, 0, 1, c[0], c[1], c[2], 0.08); }
+    if (on) biDraw(cx, cy);
+  }
+}
+function bdSolids(V) {
+  for (const o of V.itemS || []) btUnsolid(o); V.itemS = []; if (!V.own) return;
+  const S = (u0, a0, u1, a1) => { const x = [btX(V, u0), btX(V, u1)].sort((p, q) => p - q), y = [btZ(V, V.e0 + a0), btZ(V, V.e0 + a1)].sort((p, q) => p - q); V.itemS.push(addSolid(x[0], y[0], x[1], y[1], false)); };
+  if (V.item[2]) S(24, 56.2, 42, 62); if (V.item[3]) S(74.4, 22.4, 101.6, 37.6);
+}
+function bdMenu(V) {
+  storyChoice('MUA ĐỒ BÀY NHÀ', 'Tiền của anh: ' + fmtMoney(G.money), BD_ITEM.map((q, j) => q.name + (V.item[j] ? q.kinds ? ': ' + q.kinds[V.item[j] - 1] + ' · đổi kiểu' : ' · đã có' : ' (' + fmtMoney(q.cost) + ')')).concat('Quay lại'), j => {
+    const q = BD_ITEM[j]; if (!q) { btDecoMenu(V); return; }
+    if (q.kinds) storyChoice(q.name.toUpperCase(), V.item[j] ? 'Đổi kiểu không mất tiền' : 'Giá ' + fmtMoney(q.cost), q.kinds.concat('Thôi'), k => { if (k < q.kinds.length) bdBuy(V, j, k + 1); bdMenu(V); }); else { bdBuy(V, j, 1); bdMenu(V); }
+  });
+}
+function bdBuy(V, j, k) {
+  if (V.item[j] === k) { toast('Nhà anh có rồi'); return false; } if (!V.item[j]) { if (!clPay(BD_ITEM[j].cost)) return false; G.dispMoney = G.money; sfxCash(); xpGain(30, 'sắm đồ cho nhà'); }
+  V.item[j] = k; bdSolids(V); toast(BD_ITEM[j].name + (BD_ITEM[j].kinds ? ': ' + BD_ITEM[j].kinds[k - 1].toLowerCase() : ' đã kê trong phòng khách')); save(); return true;
+}
+function bdFeed() { BD.fedT = 8; toast('Đàn cá tranh nhau ăn'); if (AU.ctx) for (let k = 0; k < 4; k++) tone(500 + k * 130, 0.08, 0.04, 'sine', now0() + k * 0.12, 900); }
+
+/* ---------- billiards ---------- */
+function biRack() { if (BI.rackL) return BI.rackL; const L = [{ n: 0, x: -6, y: 0, vx: 0, vy: 0, in: false }]; let n = 1; for (const [c, k] of [[0, 1], [1, 2], [2, 3], [3, 2], [4, 1]]) for (let j = 0; j < k; j++) L.push({ n: n++, x: 4.4 + c * 0.76, y: (j - (k - 1) / 2) * 0.88, vx: 0, vy: 0, in: false }); return BI.rackL = L; }
+function biMenu(V) {
+  const d = dlyToday(); if (BI.day !== d) { BI.day = d; BI.won = 0; } const bet = 20000, foe = myGang() ? 'Đàn em' : 'Anh hàng xóm';
+  storyChoice('BÀN BI-A', 'Ai đưa 5 bi xuống lỗ trước thì thắng' + (BI.best ? ' · kỷ lục dọn bàn: ' + BI.best + ' gậy' : ''), ['Đấu ăn ' + fmtMoney(bet) + ' với ' + foe.toLowerCase(), 'Đấu cho vui', 'Tập một mình: dọn sạch bàn', 'Thôi'], i => {
+    if (i > 2) return; if (i === 0) { if (BI.won >= 3) { toast('Hôm nay không ai dám cược với anh nữa'); i = 1; } else if (G.money < bet) { toast('Không đủ tiền cược'); i = 1; } } biStart(V, i === 2, i === 0 ? bet : 0, foe);
+  });
+}
+function biStart(V, solo, bet, name) {
+  const [cx, cy] = biC(V), g = myGang(); Object.assign(BI, { on: true, V, b: biRack().map(b => Object.assign({}, b)), turn: 0, sc: [0, 0], st: 'aim', t: 0, solo, bet, shots: 0, pot: [], name: name || '', wait: 0, walk: 0, eye: null, tgt: null, ai: null });
+  BI.look = g ? gangLook(g) : { shirt: '#3a6a8a', pants: '#2c2f36', skin: SKINS[1], hair: HAIRS[0], hat: false }; BI.per = [biPer(-1, 0), biPer(1, 0)]; P.aiming = false; P.crouch = false; P.vx = P.vy = 0;
+  CLP.sit = { V: V.H, home: true, bi: true, T: null, x: P.x, y: P.y, a: 0 }; CAM.yaw = 0; if (CAM.pitch < 0.3) CAM.pitch = 0.42; toast('Xoay góc nhìn để ngắm · ' + clKey().toLowerCase() + 'lấy lực, bấm lần nữa để đánh', 4.5); biStand(0, 1);
+}
+function biQuit(msg) {
+  if (!BI.on) return; const V = BI.V; BI.on = false; BI.bet = 0; BI.walk = 0; CLP.sit = null; CLP.beer = 0; P.x = btX(V, 66); P.y = btZ(V, V.e0 + 42); P.vx = P.vy = 0; if (msg) toast(msg); CAM.userT = 0;
+}
+// the way round the table: a rectangle, s runs from 0 to 1 along it; where a ray from the middle meets it
+const BI_W = 19.4, BI_H = 13.6, BI_L = 4 * (BI_W + BI_H);
+function biPer(dx, dy, x, y) { x = x || 0; y = y || 0; let t = 1e9; if (dx) t = Math.min(t, ((dx > 0 ? BI_W : -BI_W) - x) / dx); if (dy) t = Math.min(t, ((dy > 0 ? BI_H : -BI_H) - y) / dy); const px = clamp(x + dx * t, -BI_W, BI_W), py = clamp(y + dy * t, -BI_H, BI_H); return Math.abs(py + BI_H) < 0.01 ? px + BI_W : Math.abs(px - BI_W) < 0.01 ? 2 * BI_W + py + BI_H : Math.abs(py - BI_H) < 0.01 ? 2 * BI_W + 2 * BI_H + BI_W - px : 4 * BI_W + 2 * BI_H + BI_H - py; }
+function biPerXY(s) { s = ((s % BI_L) + BI_L) % BI_L; if (s < 2 * BI_W) return [s - BI_W, -BI_H]; s -= 2 * BI_W; if (s < 2 * BI_H) return [BI_W, s - BI_H]; s -= 2 * BI_H; if (s < 2 * BI_W) return [BI_W - s, BI_H]; return [-BI_W, BI_H - (s - 2 * BI_W)]; }
+// player (0) or the other one (1) walks round to the place behind the white ball; a: the way of the shot
+function biStand(k, dt, a) {
+  const q = BI.b[0], w = a === undefined ? BI.per[k] : biPer(-Math.cos(a), -Math.sin(a), q.x, q.y), d = ((w - BI.per[k]) % BI_L + BI_L * 1.5) % BI_L - BI_L / 2, st = clamp(d, -46 * dt, 46 * dt); BI.per[k] += st; BI.phase[k] += Math.abs(st) * 0.17; BI.mv = BI.mv || [0, 0]; BI.mv[k] = Math.abs(st) > 0.05;
+  if (k === 0) { const [x, y] = biPerXY(BI.per[0]), [cx, cy] = biC(BI.V), S = CLP.sit; if (S) { S.x = P.x = cx + x; S.y = P.y = cy + y; S.a = P.a = Math.atan2(q.y - y, q.x - x); } P.phase = BI.phase[0]; }
+  return Math.abs(d) < 0.5;
+}
+const biPow = () => 0.5 - 0.5 * Math.cos(BI.t * 2.6);
+function biHint() { return BI.st === 'end' ? clKey() + 'XEM KẾT QUẢ' : BI.turn ? 'LƯỢT CỦA ' + BI.name.toUpperCase() : BI.st === 'aim' ? 'XOAY ĐỂ NGẮM · ' + clKey() + 'LẤY LỰC · GIỮ ĐI ĐỂ THÔI' : BI.st === 'pow' ? clKey() + 'ĐÁNH!' : 'BI ĐANG LĂN'; }
+function biAct() {
+  if (BI.st === 'end') { biEnd(); return; } if (BI.turn) return; if (BI.st === 'aim') { BI.st = 'pow'; BI.t = 0; } else if (BI.st === 'pow') biShoot(CAM.yaw, 7 + 55 * biPow());
+}
+function biShoot(a, v) { const q = BI.b[0]; q.vx = Math.cos(a) * v; q.vy = Math.sin(a) * v; BI.st = 'roll'; BI.t = 0; BI.pot = []; BI.shots++; if (AU.ctx) nz(0.05, 1800, 0.12 + v * 0.004, 'bandpass', 2); }
+const biMoving = () => BI.b.some(b => !b.in && (b.vx || b.vy));
+function biClick(v) { if (AU.ctx && v > 1.5 && G.t - (BI.clk || 0) > 0.02) { BI.clk = G.t; tone(2300 + Math.random() * 300, 0.035, Math.min(0.14, v * 0.006), 'triangle'); } }
+// one small step of the balls: rolling, cushions, pockets, balls against balls
+function biStep(h) {
+  const B = BI.b, r = BI.r, X = BI.hx - r, Y = BI.hy - r;
+  for (const b of B) {
+    if (b.in || !(b.vx || b.vy)) continue; const v = Math.hypot(b.vx, b.vy), n = v - 8.5 * h; if (n <= 0.12) { b.vx = b.vy = 0; continue; } b.vx *= n / v; b.vy *= n / v; b.x += b.vx * h; b.y += b.vy * h;
+    let hole = false; for (let k = 0; k < 6; k++) { const p = BI_POT[k], d = Math.hypot(b.x - p[0], b.y - p[1]); if (d < 0.95) { b.in = true; b.vx = b.vy = 0; BI.pot.push(b.n); if (AU.ctx) nz(0.16, 340, 0.3); break; } if (d < 1.35) hole = true; } if (b.in || (hole && Math.abs(b.x) < BI.hx + 0.6 && Math.abs(b.y) < BI.hy + 0.8 && Math.abs(b.x) < 0.75)) continue;
+    if (Math.abs(b.x) > X) { b.x = Math.sign(b.x) * X; if (b.x * b.vx > 0) { b.vx *= -0.78; biClick(Math.abs(b.vx) * 0.4); } } if (Math.abs(b.y) > Y) { b.y = Math.sign(b.y) * Y; if (b.y * b.vy > 0) { b.vy *= -0.78; biClick(Math.abs(b.vy) * 0.4); } }
+  }
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+    const a = B[i], b = B[j]; if (a.in || b.in) continue; const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy; if (d2 >= 4 * r * r || d2 < 1e-9) continue; const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, o = (2 * r - d) / 2 + 1e-5; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o;
+    const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (v > 0) { const k = v * 0.98; a.vx -= k * nx; a.vy -= k * ny; b.vx += k * nx; b.vy += k * ny; biClick(v); }
+  }
+}
+// the balls have come to rest: what was made, whose turn is next, is it over
+function biRest() {
+  const q = BI.b[0], n = BI.pot.filter(k => k > 0).length, foul = q.in, T = BI.turn; BI.t = 0;
+  if (foul) { q.in = false; q.x = -6; q.y = 0; q.vx = q.vy = 0; for (let k = 0; k < 40 && BI.b.some(b => b !== q && !b.in && Math.hypot(b.x - q.x, b.y - q.y) < 2 * BI.r + 0.05); k++) { q.y = (k % 2 ? 1 : -1) * Math.ceil((k + 1) / 2) * 0.45 % 5; q.x = -6 - Math.floor(k / 20); } }
+  if (BI.solo) { BI.sc[0] += n; if (BI.sc[0] >= 9) { BI.st = 'end'; return; } if (foul) { BI.shots++; toast('Bi trắng rơi lỗ: phạt thêm 1 gậy'); } BI.st = 'aim'; return; }
+  BI.sc[foul ? 1 - T : T] += n; if (BI.sc[0] >= 5 || BI.sc[1] >= 5) { BI.st = 'end'; return; }
+  if (foul) toast((T ? BI.name : 'Anh') + ' đánh rơi bi trắng: mất lượt'); if (foul || !n) BI.turn = 1 - T; BI.st = BI.turn ? 'ai' : 'aim'; BI.ai = null;
+}
+function biEnd() {
+  const solo = BI.solo, win = BI.sc[0] >= 5, bet = BI.bet, s = BI.shots; let t, sub;
+  if (solo) { const rec = !BI.best || s < BI.best; if (rec) BI.best = s; t = 'SẠCH BÀN!'; sub = s + ' gậy' + (rec ? ' · kỷ lục mới' : ' · kỷ lục ' + BI.best); xpGain(rec ? 40 : 10, 'bi-a'); }
+  else { t = win ? 'ANH THẮNG!' : BI.name.toUpperCase() + ' THẮNG'; sub = BI.sc[0] + ' - ' + BI.sc[1]; if (bet) { if (win) { G.money += bet; BI.won++; } else G.money = Math.max(0, G.money - bet); G.dispMoney = G.money; sfxCash(); sub += (win ? ' · +' : ' · −') + fmtMoney(bet); } if (win) xpGain(25, 'thắng bi-a'); }
+  bigMsg(t, sub, solo || win ? 'good' : '', 3); biQuit(); save();
+}
+// the other one's shot: every ball and pocket, the straightest free one; not always true
+const biFree = (x0, y0, x1, y1, a, b) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1; return !BI.b.some(o => { if (o.in || o === a || o === b) return false; const t = clamp(((o.x - x0) * dx + (o.y - y0) * dy) / (L * L), 0, 1); return Math.hypot(x0 + dx * t - o.x, y0 + dy * t - o.y) < 2 * BI.r; }); };
+function biPlan(err) {
+  const q = BI.b[0]; let best = null; for (const b of BI.b) { if (b.in || b === q) continue; for (const [px, py] of BI_POT) { const d = Math.hypot(px - b.x, py - b.y) || 1, gx = b.x - (px - b.x) / d * 2 * BI.r, gy = b.y - (py - b.y) / d * 2 * BI.r, D = Math.hypot(gx - q.x, gy - q.y) || 1, cut = ((gx - q.x) * (px - b.x) + (gy - q.y) * (py - b.y)) / (D * d); if (cut < 0.3 || (px === 0 && Math.abs(py - b.y) / d < 0.6) || Math.abs(gx) > BI.hx - BI.r || Math.abs(gy) > BI.hy - BI.r) continue; if (!biFree(q.x, q.y, gx, gy, q, b) || !biFree(b.x, b.y, px, py, b, q)) continue; const s = cut * 2 - (d + D) / 26; if (!best || s > best.s) best = { s, a: Math.atan2(gy - q.y, gx - q.x), v: clamp(15 + (D + d / cut) * 1.35, 16, 48) }; } }
+  if (!best) { let m = null; for (const b of BI.b) if (!b.in && b !== q) { const d = Math.hypot(b.x - q.x, b.y - q.y); if (!m || d < m.d) m = { d, b }; } best = { a: Math.atan2(m.b.y - q.y, m.b.x - q.x), v: 34 }; } if (BI.shots === 0) best.v = 60; best.a += err || 0; return best;
+}
+function biTick(dt) {
+  if (BD.fedT > 0) BD.fedT -= dt; BD.fishK += ((BD.fedT > 0 ? 1 : 0) - BD.fishK) * Math.min(1, dt * 1.6); biHud(); if (!BI.on) return;
+  if (!P.active || P.car || P.hp <= 0 || P.downT > 0 || G.over || ZG.on || !CLP.sit || !CLP.sit.bi || !BI.V.own) { biQuit(); return; } BI.t += dt;
+  if (BI.st === 'roll') { let n = Math.ceil(dt * 420); const h = dt / n; while (n-- > 0) biStep(h); if (!biMoving() || BI.t > 14) { for (const b of BI.b) b.vx = b.vy = 0; if (BI.t > 0.5) biRest(); } }
+  else if (BI.st === 'ai') { if (!BI.ai) BI.ai = biPlan((Math.random() + Math.random() + Math.random() - 1.5) * 0.024); if (biStand(1, dt, BI.ai.a) && BI.t > 1.6) biShoot(BI.ai.a, BI.ai.v); }
+  if (!BI.turn && (BI.st === 'aim' || BI.st === 'pow')) biStand(0, dt * 3, CAM.yaw); else if (BI.on) { biStand(0, dt); } if (BI.st !== 'ai') biStand(1, dt);
+  if (BI.st === 'end' && BI.t > 2.2) biEnd();
+}
+// walking keys held for a while: he leaves the table (a stray touch does not end the game)
+function biWalk(moving, dt) { BI.walk = moving ? BI.walk + dt : 0; if (BI.walk > 0.8) { const b = BI.bet && BI.shots ? BI.bet : 0; if (b) { G.money = Math.max(0, G.money - b); G.dispMoney = G.money; } biQuit(b ? 'Bỏ ván: mất tiền cược ' + fmtMoney(b) : 'Thôi chơi bi-a'); } }
+const biAiming = () => BI.on && !BI.turn && (BI.st === 'aim' || BI.st === 'pow');
+// the camera: low behind the white ball to aim, from above to watch
+function biCam(dt) {
+  const [cx, cy] = biC(BI.V), q = BI.b[0], a = CAM.yaw, up = clamp(CAM.pitch, 0.3, 1.15); let e, t;
+  if (biAiming()) { const d = 15; e = [cx + q.x - Math.cos(a) * d * Math.cos(up), BI.y + d * Math.sin(up) + 1, cy + q.y - Math.sin(a) * d * Math.cos(up)]; t = [cx + q.x + Math.cos(a) * 4, BI.y, cy + q.y + Math.sin(a) * 4]; const u0 = btX(BI.V, 22), u1 = btX(BI.V, 107); e[0] = clamp(e[0], Math.min(u0, u1), Math.max(u0, u1)); }
+  else { e = [cx, 33, cy - BI.V.dir * 13]; t = [cx, 7, cy]; }
+  const k = 1 - Math.exp(-dt * 7); if (!BI.eye) { BI.eye = e; BI.tgt = t; } else for (let i = 0; i < 3; i++) { BI.eye[i] += (e[i] - BI.eye[i]) * k; BI.tgt[i] += (t[i] - BI.tgt[i]) * k; }
+  CAM.eye = BI.eye.slice(); CAM.tgt = BI.tgt.slice(); CAM.near = 1; CAM.fovY += ((VH > VW * 1.05 ? 1.25 : 0.95) - CAM.fovY) * k; CAM.dist = 40;
+}
+// where the white ball would go: to the first ball (t: way, b: ball) or the cushion
+function biRay(a) {
+  const q = BI.b[0], c = Math.cos(a), s = Math.sin(a), R = 2 * BI.r; let t = 60, hit = null; if (c) t = Math.min(t, ((c > 0 ? 1 : -1) * (BI.hx - BI.r) - q.x) / c); if (s) t = Math.min(t, ((s > 0 ? 1 : -1) * (BI.hy - BI.r) - q.y) / s);
+  for (const b of BI.b) { if (b.in || b === q) continue; const dx = b.x - q.x, dy = b.y - q.y, p = dx * c + dy * s, o = Math.abs(dx * s - dy * c); if (p <= 0 || o >= R) continue; const w = p - Math.sqrt(R * R - o * o); if (w < t) { t = w; hit = b; } } return { t: Math.max(0, t), b: hit };
+}
+function biDraw(cx, cy) {
+  const q = BI.b[0], y = BI.y + 0.12, dot = (x, z, s, al, r, g, b) => qPush(QB.decA, cx + x, y, cy + z, 0, s, s, ...atCell(AT.soft), r === undefined ? 1 : r, g === undefined ? 1 : g, b === undefined ? 1 : b, al), cue = (a, pull) => { const d = BI.r + 0.35 + pull, c = Math.cos(a), s = Math.sin(a); instPush(IM.bdCue, cx + q.x - c * d, BI.y + 0.75, cy + q.y - s * d, a, -0.09, 0, 1, 1, 1, 1, 0); };
+  if (biAiming()) {
+    const a = CAM.yaw, h = biRay(a), c = Math.cos(a), s = Math.sin(a); for (let t = 0.9; t < h.t; t += 0.62) dot(q.x + c * t, q.y + s * t, 0.34, 0.8); const gx = q.x + c * h.t, gy = q.y + s * h.t; qPush(QB.decA, cx + gx, y, cy + gy, 0, 0.95, 0.95, ...atCell(AT.ring), 1, 1, 1, 0.9);
+    if (h.b) { const nx = (h.b.x - gx) / (2 * BI.r), ny = (h.b.y - gy) / (2 * BI.r); for (let t = 0.8; t < 4.4; t += 0.62) dot(h.b.x + nx * t, h.b.y + ny * t, 0.34, 0.75, 1, 0.8, 0.2); } cue(a, BI.st === 'pow' ? biPow() * 3.4 : 0.2);
+  } else if (BI.st === 'ai' && BI.ai && BI.t > 0.7) cue(BI.ai.a, 0.4 + 1.4 * Math.abs(Math.sin(BI.t * 3)));
+  if (!BI.solo) { const [x, z] = biPerXY(BI.per[1]), q0 = BI.b[0]; person(BI.look, cx + x, cy + z, Math.atan2(q0.y - z, q0.x - x), 'walk', BI.phase[1], !!(BI.mv && BI.mv[1]), { who: BI.name, tm: G.t, see: true }); }
+}
+function biHud() {
+  const el = document.getElementById('kq'); if (!BI.on) { if (BI.hud) { BI.hud = false; el.classList.remove('luc'); el.classList.remove('bia'); el.hidden = true; } return; }
+  BI.hud = true; if (el.hidden) el.hidden = false; const pow = BI.st === 'pow'; el.classList.toggle('bia', pow); el.classList.toggle('luc', pow); if (pow) el.querySelector('i').style.left = biPow() * 100 + '%';
+  const t = BI.st === 'end' ? (BI.solo ? 'SẠCH BÀN!' : BI.sc[0] > BI.sc[1] ? 'ANH THẮNG!' : 'ANH THUA') : BI.solo ? 'CÒN ' + (9 - BI.sc[0]) + ' BI · ' + BI.shots + ' GẬY' : 'ANH ' + BI.sc[0] + ' - ' + BI.sc[1] + ' ' + BI.name.toUpperCase(); if (BI.txt !== t || el.firstElementChild.textContent !== t) el.firstElementChild.textContent = BI.txt = t;
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop

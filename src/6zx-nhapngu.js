@@ -113,8 +113,10 @@ function nnMen() {
 function nnTruck() {
   if (!nnCan(3)) return; if (G.t < NN.carT) { toast('Xe chưa về, đợi chút nữa'); return; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, -3230, 4934) < 46) removeVehicle(k); }
-  const v = makeVehicle('van', -3230, 4934, -Math.PI / 2, { role: 'parked', sleep: true, color: '#4b5a32' }); v.keep = true; NN.car = v; NN.carT = G.t + 120; toast('Xe đậu trước cổng thao trường', 3);
+  if (NN.car && NN.car !== P.car) NN.car.keep = false; const v = nnApc(); NN.carT = G.t + 120; toast('Xe chở quân bọc thép đậu trước cổng thao trường', 3); return v;
 }
+// the troop carrier in front of the gate
+function nnApc() { const v = armyCar(-3230, 4934, -Math.PI / 2, { role: 'parked', sleep: true }); v.keep = true; v.army = true; NN.car = v; return v; }
 
 /* ---------- the night watch: round the camp by the rings; somebody climbs in ---------- */
 function nnDutyStart() {
@@ -151,12 +153,26 @@ function nnJobStart() {
   const L = LNODES.filter(n => { const d = dist(n.x, n.y, NN.at.x, NN.at.y); return d > 800 && d < 2200 && !inBase(n.x, n.y, 300) && !GANG_HQ.some(h => dist(h.x, h.y, n.x, n.y) < 500); }); let q = null;
   for (let k = 0; k < 30 && !q && L.length; k++) { const n = pick(L); q = offRoadNear(n.x, n.y, 200, 20); if (q && (solidAt(q.x, q.y) || circAt(q.x, q.y, 12))) q = null; }
   if (!q) { toast('Hôm nay yên bình, chưa có nhiệm vụ'); return; }
-  NN.job = { x: q.x, y: q.y, t: 0, crew: null, def: pick(GANG_DEFS.filter(d => d !== myGang())) }; G.waypoint = { x: q.x, y: q.y }; G.gps = null; bigMsg('NHIỆM VỤ', 'Băng ' + NN.job.def.name + ' đang quậy phá dân · tới dẹp', '', 3.5);
+  // a squad waits in the troop carrier at the gate: driven there by the player, or it comes by itself (nnSquad)
+  for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, -3230, 4934) < 46) removeVehicle(k); } const apc = nnApc(); apc.troop = LOWEND ? 4 : 6;
+  NN.job = { apc, x: q.x, y: q.y, t: 0, crew: null, def: pick(GANG_DEFS.filter(d => d !== myGang())) }; G.waypoint = { x: q.x, y: q.y }; G.gps = null; bigMsg('NHIỆM VỤ', 'Băng ' + NN.job.def.name + ' đang quậy phá dân · lên xe chở quân ở cổng, tới dẹp', '', 3.5);
 }
-function nnJobEnd() { const J = NN.job; NN.job = null; if (J && J.crew) for (const e of J.crew.members) e.post = null; if (J && G.waypoint && G.waypoint.x === J.x) G.waypoint = null; }
+// the soldiers of the task: they jump out when the carrier is there, fight beside the player, walk off when it is over
+function nnUnload(v) {
+  for (let k = 0; k < v.troop; k++) { const s = troopSpot(v, k), e = spawnSoldier(s.x, s.y, { escort: true, state: 'escort', nnSq: true, weapon: pick(['rifle', 'rifle', 'smg', 'shotgun']), hp: 260, max: 260 }); e.a = Math.atan2(NN.job.y - s.y, NN.job.x - s.x); if (!k) say(e, 'riotGo', true); }
+  v.troop = 0; if (v.driver === 'ai') { v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'parked'; } v.siren = false; toast('Bộ đội xuống xe, vào dẹp cùng anh!', 2.6);
+}
+function nnSquad(J, d) {
+  let v = J.apc; if (!v || !v.troop) return; if (vehicles.indexOf(v) < 0 || v.dead) { J.apc = null; return; }
+  if (dist2(v.x, v.y, J.x, J.y) < 260 * 260) { if (v.speed < 70 || J.met) nnUnload(v); return; }
+  if (v !== P.car && !J.sent && d < 700) { J.sent = true; let s = roadSpot(J.x, J.y, 380, 760, 'van', true) || roadSpot(J.x, J.y, 380, 760, 'van', false);
+    if (!s) { const L = LNODES.filter(n => dist2(n.x, n.y, J.x, J.y) > 340 * 340 && !anyVehicleNear(n.x, n.y, 60)).sort((a, b) => dist2(a.x, a.y, J.x, J.y) - dist2(b.x, b.y, J.x, J.y)), n = L[0]; if (!n) return; s = { x: n.x, y: n.y, a: Math.atan2(J.y - n.y, J.x - n.x) }; } const n = v.troop, k = vehicles.indexOf(v); if (NN.car === v) NN.car = null; removeVehicle(k); v = J.apc = armyCar(s.x, s.y, s.a, { driver: 'ai', role: 'convoy' }); v.ai = { kind: 'goto', T: { x: J.x, y: J.y, near: 130 }, via: [], aggr: 0.9, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, stuckT: 0 }; v.keep = true; v.siren = true; v.troop = n; v.army = true; toast('Xe chở quân đang tới chỗ anh', 2.6); }
+}
+function nnJobEnd() { const J = NN.job; NN.job = null; if (J && J.apc) { J.apc.troop = 0; if (J.apc.driver === 'ai') { J.apc.driver = null; J.apc.ai = null; J.apc.role = 'parked'; } if (J.apc !== NN.car) J.apc.keep = false; } for (const e of soldiers) if (e.nnSq) { e.nnSq = false; e.escort = false; e.kind = 'leaver'; e.state = 'leave'; e.thinkT = 0; } if (J && J.crew) for (const e of J.crew.members) e.post = null; if (J && G.waypoint && G.waypoint.x === J.x) G.waypoint = null; }
 function nnJobTick(dt) {
   const J = NN.job; J.t += dt; if (G.over || P.downT > 0 && P.hp <= 0) { nnJobEnd(); toast('Nhiệm vụ thất bại', 3); return; } if (J.t > 900) { nnJobEnd(); toast('Hết giờ: băng kia đã đi mất', 3); return; }
   const x = P.car ? P.car.x : P.x, y = P.car ? P.car.y : P.y, d = dist(x, y, J.x, J.y);
+  nnSquad(J, d);
   if (!J.crew) { if (d < 620) { J.crew = spawnCrew(J.x, J.y, J.def, 3 + Math.min(3, nnRank())); J.crew.hq = J; J.crew.moveT = 1e9; } return; }
   if (!GANG.crews.includes(J.crew) || !gangAlive(J.crew.members).length) {
     if (J.crew.members.some(e => e.state !== 'down' && !e.gone) || (d > 1500 && !J.met)) { J.crew = null; return; }

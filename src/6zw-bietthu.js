@@ -54,19 +54,21 @@ function btSetup(V) {
   V.gate = { x: btX(V, 153), y: btZ(V, -6) }; V.gz = { x: btX(V, 153), y: btZ(V, e0 - 12), a: V.dir > 0 ? -Math.PI / 2 : Math.PI / 2, inside: false };
   V.post = [[125, -5, 1], [181, -5, 1], [122, e0 - 7, 1], [112, 14, 0]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d), a: -V.dir * Math.PI / 2 }));
   V.beat = [[112, 14], [112, e0 - 8], [150, e0 - 6], [150, 14]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d) }));
-  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11], ['deco', 76, 55, 9]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
+  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11], ['deco', 76, 55, 9], ['ca', 33, 51, 10], ['bia', 88, 30, 25]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
   for (const [u, a] of [[60, 30], [42, 84], [92, 82]]) lights.push({ x: btX(V, u), y: btZ(V, e0 + a), r: 60, warm: true });
   // places in the yard for cars on show, beside the drive
   V.slot = []; for (let d = 34; d + 24 < e0 + 12; d += 52) V.slot.push({ x: btX(V, 181), y: btZ(V, d), a: -V.dir * Math.PI / 2, v: null });
-  V.yard = V.slot.map(() => null); V.deco = [0, 0, 0, 0]; btDoor(V);
+  V.item = [0, 0, 0, 0]; V.itemS = []; V.yard = V.slot.map(() => null); V.deco = [0, 0, 0, 0]; btDoor(V);
 }
+// a wall taken away again
+function btUnsolid(o) { const k = solids.indexOf(o); if (k >= 0) solids.splice(k, 1); for (let gy = gIdx(o.y0); gy <= gIdx(o.y1); gy++) for (let gx = gIdx(o.x0); gx <= gIdx(o.x1); gx++) { const L = sgrid[gx + gy * SGN], q = L.indexOf(o); if (q >= 0) L.splice(q, 1); } }
 // the front door is a wall while the house is somebody else's
 function btDoor(V) {
-  if (V.own) { const o = V.lock; if (!o) return; V.lock = null; const k = solids.indexOf(o); if (k >= 0) solids.splice(k, 1); for (let gy = gIdx(o.y0); gy <= gIdx(o.y1); gy++) for (let gx = gIdx(o.x0); gx <= gIdx(o.x1); gx++) { const L = sgrid[gx + gy * SGN], q = L.indexOf(o); if (q >= 0) L.splice(q, 1); } }
+  if (V.own) { const o = V.lock; if (!o) return; V.lock = null; btUnsolid(o); }
   else if (!V.lock) { const x = [btX(V, 103), btX(V, 116)].sort((a, b) => a - b), y = [btZ(V, V.e0), btZ(V, V.e0 + 1.6)].sort((a, b) => a - b); V.lock = addSolid(x[0], y[0], x[1], y[1], true); }
 }
 function btMeshes() {
-  const g = new Geo(), C = KMC; g.box(0, 0.4, -0.5, 13, 25, 0.5, C.wood, C.wood, true); g.box(10.6, 9, -1.1, 11.2, 15, 1.1, C.steel, C.steel, true); IM.btDoor = glInst(g, 3);
+  const g = new Geo(), C = KMC; g.box(0, 0.4, -0.5, 13, 25, 0.5, C.wood, C.wood, true); g.box(10.6, 9, -1.1, 11.2, 15, 1.1, C.steel, C.steel, true); IM.btDoor = glInst(g, 3); bdMeshes();
 }
 // the pen writes into the mesh of one part of the house: w outer walls, u those of the upper floor, n inside walls, s sofa, r rug and bed cover
 function btPen(V, k) {
@@ -80,8 +82,9 @@ function btDecoTint(V, j) {
   return BT_TINT[h] || (BT_TINT[h] = rgb01(h).map((c, k) => c / rgb01('#efeee9')[k]));
 }
 function btDrawDeco(V) {
-  const H = V.H, put = (k, j) => { const m = IM['bt_' + k + V.i], t = btDecoTint(V, j); if (m) instPush(m, H.cx, 0, H.cy, 0, 0, 0, 1, t[0], t[1], t[2], 0); };
-  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); put('s', 2); put('r', 3);
+  const lit = V.own && V.item[1] ? R3.night * 0.3 : 0, H = V.H,   // the lamps light the room (6zy-noithat.js)
+    put = (k, j) => { const m = IM['bt_' + k + V.i], t = btDecoTint(V, j); if (m) instPush(m, H.cx, 0, H.cy, 0, 0, 0, 1, t[0], t[1], t[2], j ? lit : 0); };
+  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); put('s', 2); put('r', 3); if (V.own) drawNoiThat(V);
 }
 function drawBietThu() {
   for (const V of KM.villas) {
@@ -127,11 +130,11 @@ function btNear() {
     if (!V.bt) continue; BT.near = V;
     if (!V.own) { if (dist2(P.x, P.y, V.gate.x, V.gate.y) < 34 * 34) return 'buy'; continue; }
     if (dist2(P.x, P.y, V.gz.x, V.gz.y) < 26 * 26) return 'gara';
-    if (HOMES.inside === V.H) { let b = null, bd = 1; for (const k in V.at) { const A = V.at[k], d = dist(P.x, P.y, A.x, A.y) / A.r; if (d < bd) { bd = d; b = k; } } if (b) return b; }
+    if (HOMES.inside === V.H) { let b = null, bd = 1; for (const k in V.at) { if ((k === 'ca' && !V.item[2]) || (k === 'bia' && !V.item[3])) continue; const A = V.at[k], d = dist(P.x, P.y, A.x, A.y) / A.r; if (d < bd) { bd = d; b = k; } } if (b) return b; }
   }
   return null;
 }
-function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ' }[k] : null; }
+function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ', ca: 'CHO CÁ ĂN', bia: 'CHƠI BI-A' }[k] : null; }
 function btAction() {
   const k = btNear(); if (!k) return false; const V = BT.near;
   if (k === 'buy') storyChoice(V.bt.name, V.bt.about + ' · tiền của anh: ' + fmtMoney(G.money), ['Mua luôn (' + fmtMoney(V.bt.price) + ')', 'Để suy nghĩ đã'], i => { if (i === 0) btBuy(V); });
@@ -140,6 +143,8 @@ function btAction() {
   else if (k === 'fr') { if (G.t < (BT.eatT || 0)) toast('Vừa ăn no rồi, lát nữa ăn tiếp'); else { BT.eatT = G.t + 60; clHeal(0.3); toast('Cơm nguội, trứng rán, bia lạnh. Nhà mình là nhất!'); } }
   else if (k === 'gun') btGuns();
   else if (k === 'deco') btDecoMenu(V);
+  else if (k === 'ca') bdFeed();
+  else if (k === 'bia') biMenu(V);
   else {
     const e = V.e0 + 30; P.aiming = false; P.crouch = false;
     CLP.sit = { V: V.H, home: true, T: null, x: btX(V, 53), y: btZ(V, e), a: V.mir ? 0 : Math.PI, sy: CL_SIT_SOFA };
@@ -149,9 +154,9 @@ function btAction() {
 }
 // decorating: paint for the walls, the sofa, the rug; cars on show in the yard
 function btDecoMenu(V) {
-  const n = V.yard.filter(q => q).length, O = BT_DECO.map(([t, c], j) => t + ': ' + BT_PAINT[V.deco[j]][0] + ' (' + fmtMoney(c) + ')').concat('Bày xe trong sân (' + n + '/' + V.slot.length + ')', 'Xong');
+  const n = V.yard.filter(q => q).length, O = BT_DECO.map(([t, c], j) => t + ': ' + BT_PAINT[V.deco[j]][0] + ' (' + fmtMoney(c) + ')').concat('Bày xe trong sân (' + n + '/' + V.slot.length + ')', 'Mua đồ bày nhà: tranh, đèn, bể cá, bi-a', 'Xong');
   storyChoice('TRANG TRÍ NHÀ', 'Tiền của anh: ' + fmtMoney(G.money), O, i => {
-    if (i === 4) { btYardMenu(V); return; } if (i > 4) return;
+    if (i === 4) { btYardMenu(V); return; } if (i === 5) { bdMenu(V); return; } if (i > 5) return;
     storyChoice(BT_DECO[i][0].toUpperCase(), 'Mỗi lần sơn, đổi màu: ' + fmtMoney(BT_DECO[i][1]), BT_PAINT.map(q => q[0]).concat('Thôi'), k => { if (k < BT_PAINT.length) btPaintOn(V, i, k); btDecoMenu(V); });
   });
 }
@@ -202,6 +207,7 @@ function btBuy(V) {
   bigMsg('TÂN GIA!', V.bt.name + ' là của anh' + (myGang() ? ' · đàn em tới gác cổng ngay' : ' · vào băng để có đàn em gác cổng'), 'good', 4); save(); return true;
 }
 function btTick(dt) {
+  biTick(dt);
   for (const V of KM.villas) {
     if (!V.bt) continue; btGuards(V, dt); if (!V.own) continue; btYard(V);
     // home by car: the garage opens when it stops at the door
@@ -217,5 +223,5 @@ function btMapIcons(c, pos, S0, u, mini, mapHit) {
     if (mapHit) mapHit(x, y, 12 * u, V.bt.name + (V.own ? ' · NHÀ CỦA ANH' : ' · đang bán ' + fmtMoney(V.bt.price)));
   }
 }
-function btSaveData() { const d = {}, y = {}; for (const V of btOwned()) { d[V.i] = V.deco; y[V.i] = V.yard; } return { o: btOwned().map(V => V.i), d, y }; }
-function btRestore(s) { const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); const D = s && s.d && s.d[V.i], Y = s && s.y && s.y[V.i]; V.deco = BT_DECO.map((q, j) => V.own && Array.isArray(D) && BT_PAINT[D[j]] ? D[j] | 0 : 0); V.slot.forEach((q, j) => { btSlotClear(q); V.yard[j] = V.own && Array.isArray(Y) ? garageClean(Y[j]) : null; }); } BT.gunT = BT.eatT = 0; }
+function btSaveData() { const d = {}, y = {}, it = {}; for (const V of btOwned()) { d[V.i] = V.deco; y[V.i] = V.yard; it[V.i] = V.item; } return { o: btOwned().map(V => V.i), d, y, it, bi: BI.best }; }
+function btRestore(s) { biQuit(); BI.best = s && s.bi > 0 && s.bi < 999 ? s.bi | 0 : 0; const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); const D = s && s.d && s.d[V.i], Y = s && s.y && s.y[V.i], IT = s && s.it && s.it[V.i]; V.item = BD_ITEM.map((q, j) => V.own && Array.isArray(IT) && IT[j] > 0 && IT[j] <= (q.kinds ? q.kinds.length : 1) ? IT[j] | 0 : 0); bdSolids(V); V.deco = BT_DECO.map((q, j) => V.own && Array.isArray(D) && BT_PAINT[D[j]] ? D[j] | 0 : 0); V.slot.forEach((q, j) => { btSlotClear(q); V.yard[j] = V.own && Array.isArray(Y) ? garageClean(Y[j]) : null; }); } BT.gunT = BT.eatT = 0; }

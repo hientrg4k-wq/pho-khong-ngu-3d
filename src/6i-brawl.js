@@ -183,7 +183,7 @@ function depotSpots(kind, n) {
 function troopCar(kind, p, k, hop) {
   const D = DEPOTS[kind], H = D.H, army = kind === 'army';
   if (!p) p = { x: H.gx, y: H.y1 - 70 };
-  const v = makeVehicle(army ? 'van' : 'police', p.x, p.y, D.a, { driver: 'ai', role: 'convoy', color: army ? '#4b5a32' : undefined });
+  const v = (army ? armyCar : (x, y, a, o) => makeVehicle('police', x, y, a, o))(p.x, p.y, D.a, { driver: 'ai', role: 'convoy' });
   // everyone to the fourth corner (ARENA.troopLot), in by the south gate along the edge lane
   const r = troopRoute(BRAWL.convoy.length);
   v.ai = { kind: 'goto', T: r.T, via: [{ x: H.gx + (p.x - H.gx) * 0.3, y: H.y1 - 30, near: 22 }, { x: H.gx, y: H.y1 + 46, near: 26 }, ...r.via],
