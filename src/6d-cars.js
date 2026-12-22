@@ -57,7 +57,7 @@ function garageRender() {
     const t = v.tune || {};
     for (const [id, k] of [['gEng', 'eng'], ['gGrip', 'grip'], ['gNitro', 'nitro']]) {
       const T = TUNE[k], lv = t[k] || 0, b = $(id);
-      b.textContent = lv >= T.cost.length ? T.name + ' · ĐÃ TỐI ĐA (CẤP ' + lv + ')' : T.name + ' CẤP ' + (lv + 1) + ' · ' + fmtMoney(T.cost[lv]) + ' · ' + T.what;
+      b.textContent = lv >= T.cost.length ? T.name + ' · ĐÃ TỐI ĐA (CẤP ' + lv + ')' : T.name + ' CẤP ' + (lv + 1) + ' · ' + fmtMoney(skPrice(T.cost[lv])) + ' · ' + T.what;
       b.disabled = lv >= T.cost.length;
     }
     $('gStore').textContent = G.garage.length >= GARAGE_MAX ? 'GARA ĐẦY (' + GARAGE_MAX + ' XE)' : 'CẤT XE VÀO GARA (' + G.garage.length + '/' + GARAGE_MAX + ')';

@@ -230,7 +230,7 @@ function capUpdate(dt) {
   if ((CAP.payT -= dt) <= 0) {
     CAP.payT = CAP_DAY;
     const n = CAP.pts.filter(capIsMine).length;
-    if (n && P.active && !G.over) { const m = n * CAP_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền từ ' + n + ' điểm cảnh đẹp của băng: +' + fmtMoney(m), 3); }
+    if (n && P.active && !G.over) { const m = Math.round(n * CAP_PAY * rankZoneK() * skK('loc')); G.money += m; sfxCash(); toast('Tiền từ ' + n + ' điểm cảnh đẹp của băng: +' + fmtMoney(m), 3); }
   }
 }
 // one convoy: riding, then fighting on the point. true: done

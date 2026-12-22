@@ -74,7 +74,7 @@ function clHint() {
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
   return null;
 }
-function clPay(n) { if (G.money < n) { toast('Không đủ tiền: cần ' + fmtMoney(n)); return false; } G.money -= n; sfxCash(); return true; }
+function clPay(n) { n = skPrice(n); if (G.money < n) { toast('Không đủ tiền: cần ' + fmtMoney(n)); return false; } G.money -= n; sfxCash(); xpSpend(); return true; }
 function clCoffee(why) {
   const d0 = CLP.drunk; CLP.drunk = Math.max(0, CLP.drunk - 0.45); CLP.coffees = (CLP.coffees || 0) + 1;
   P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.05); CLP.act = 'wave'; CLP.actT = 1;

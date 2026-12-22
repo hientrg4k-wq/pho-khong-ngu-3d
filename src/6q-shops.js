@@ -58,13 +58,13 @@ function closeShop() {
   SHOP.open = null; showScreen('shopScreen', false); G.state = 'play'; sfxClick(); relock();
 }
 function shopItemText(it) {
-  if (it.k === 'armor') return P.armor >= 100 ? 'ÁO GIÁP · ĐANG MẶC ĐỦ' : 'ÁO GIÁP · ' + fmtMoney(it.price);
+  if (it.k === 'armor') return P.armor >= 100 ? 'ÁO GIÁP · ĐANG MẶC ĐỦ' : 'ÁO GIÁP · ' + fmtMoney(skPrice(it.price));
   const w = WEAP[it.k], have = P.ammo[it.k] > 0;
-  if (w.melee) return w.name.toUpperCase() + (have ? ' · ĐÃ CÓ' : ' · ' + fmtMoney(it.price));
-  if (w.throw) return w.name.toUpperCase() + ' · ' + w.pick + ' CHAI · ' + fmtMoney(it.price) + (have ? ' (đang có ' + P.ammo[it.k] + ')' : '');
+  if (w.melee) return w.name.toUpperCase() + (have ? ' · ĐÃ CÓ' : ' · ' + fmtMoney(skPrice(it.price)));
+  if (w.throw) return w.name.toUpperCase() + ' · ' + w.pick + ' CHAI · ' + fmtMoney(skPrice(it.price)) + (have ? ' (đang có ' + P.ammo[it.k] + ')' : '');
   const full = P.ammo[it.k] >= w.pick * 4;
-  return have ? 'ĐẠN ' + w.name.toUpperCase() + (full ? ' · ĐẦY' : ' · +' + w.pick + ' VIÊN · ' + fmtMoney(Math.round(it.price * AMMO_K))) + ' (' + P.ammo[it.k] + ')'
-    : 'MUA ' + w.name.toUpperCase() + ' · KÈM ' + w.pick * 2 + ' VIÊN · ' + fmtMoney(it.price);
+  return have ? 'ĐẠN ' + w.name.toUpperCase() + (full ? ' · ĐẦY' : ' · +' + w.pick + ' VIÊN · ' + fmtMoney(skPrice(Math.round(it.price * AMMO_K)))) + ' (' + P.ammo[it.k] + ')'
+    : 'MUA ' + w.name.toUpperCase() + ' · KÈM ' + w.pick * 2 + ' VIÊN · ' + fmtMoney(skPrice(it.price));
 }
 function shopItemOff(it) {
   if (it.k === 'armor') return P.armor >= 100;
@@ -82,15 +82,16 @@ function shopRender() {
   items.forEach((it, i) => {
     const b = document.createElement('button'); b.className = 'btn ghost';
     if (S.kind === 'gun') { b.textContent = shopItemText(it); b.disabled = shopItemOff(it); }
-    else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(it.price);
-    if (!b.disabled && G.money < (S.kind === 'gun' && P.ammo[it.k] > 0 && !WEAP[it.k].melee && !WEAP[it.k].throw ? Math.round(it.price * AMMO_K) : it.price)) b.classList.add('poor');
+    else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(skPrice(it.price));
+    if (!b.disabled && G.money < skPrice(S.kind === 'gun' && P.ammo[it.k] > 0 && !WEAP[it.k].melee && !WEAP[it.k].throw ? Math.round(it.price * AMMO_K) : it.price)) b.classList.add('poor');
     b.addEventListener('click', () => { if (S.kind === 'gun') buyGun(i); else buyCar(i); });
     list.append(b);
   });
 }
 function pay(n) {
+  n = skPrice(n);   // haggled down (6zs-capdo.js)
   if (G.money < n) { toast('Không đủ tiền · cần ' + fmtMoney(n)); sfxEmpty(); return false; }
-  G.money -= n; sfxCash(); return true;
+  G.money -= n; sfxCash(); xpSpend(); return true;
 }
 function buyGun(i) {
   const it = GUN_SHOP[i]; if (!it || shopItemOff(it)) return false;

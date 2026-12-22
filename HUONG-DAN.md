@@ -32,6 +32,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **E** hoặc **Num 3** | Giữ để nhìn sang phải |
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay góc nhìn (và tâm ngắm) sang trái / phải |
+| **P** | Mở **cấp độ và kỹ năng** |
 | **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **F** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
 | **2** (trong xe) · **T** | **Đổi ghế với đàn em**: có đàn em đứng gần thì **F** lên ô tô là anh ngồi ghế phụ, 1 đàn em lái hộ; bấm **2** để tự lái, bấm **2** lần nữa để đàn em lái. Chọn điểm đến trên bản đồ (**M**): xe đàn em đi trước dẫn đường, đàn em lái xe anh theo sau tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải |
@@ -213,6 +214,31 @@ Dịch đã chữa xong, thành phố mở lại. Đại ca băng đồng minh (
 | **NV16 · Trùm đảo** | Lái tới **giữa cầu vịnh**, đánh **Vinh Bạc** và Bạch Ưng (tha Khải thì Vinh Bạc ít người và yếu hơn). Băng đồng minh tới giúp. Vinh Bạc đầu hàng: **giao cho Đại úy Khánh** hay **tự tay hạ** | 1.500.000₫ |
 
 - **Kết thúc yên bình**: tha Khải ở NV15 và giao Vinh Bạc cho công an ở NV16. Hạ Vinh Bạc thì là kết thúc "Trùm mới".
+
+## Cấp độ và kỹ năng
+
+Ở góc phải, dưới số tiền, có ô **CẤP** với thanh kinh nghiệm màu xanh. **Làm gì cũng được kinh nghiệm**:
+
+- Kiếm được tiền (việc làm, lì xì, bảo kê, bán hàng...), xong một việc, xong nhiệm vụ truyện.
+- Lái xe và đi bộ, càng đi nhiều càng được nhiều.
+- Hạ zombie, hạ người của băng khác, cắt đuôi cảnh sát.
+- Ăn uống, mua sắm, vui chơi.
+
+Đầy thanh thì **lên cấp** và được **1 điểm kỹ năng**. Bấm **P** (điện thoại: chạm ô **CẤP**), hoặc **ESC** → **CẤP ĐỘ · KỸ NĂNG**, rồi chọn kỹ năng muốn học. Mỗi kỹ năng có 3 bậc:
+
+| Nhánh | Kỹ năng | Mỗi bậc |
+| --- | --- | --- |
+| **Lái xe** | Tay lái lụa | Xe bám đường hơn 5% |
+| | Bơm nitro | Nitro tốn ít hơn và nạp nhanh hơn 20% |
+| | Giữ xe | Va chạm ít hư xe hơn 15% |
+| **Đánh nhau** | Đòn nặng | Đấm, chém mạnh hơn 15% |
+| | Da dày | Trúng đòn mất ít máu hơn 10% |
+| | Tay súng vững | Súng đỡ tản, đau hơn 8% |
+| **Buôn bán** | Mặc cả | Mua gì cũng rẻ hơn 6% |
+| | Khéo miệng | Tiền công việc nhiều hơn 10% |
+| | Có lộc | Cơ sở làm ăn, bảo kê thu nhiều hơn 15% |
+
+Cấp cao nhất là 28, vừa đủ điểm học hết. Cấp và kỹ năng được lưu cùng game. Ai chơi từ trước được tính sẵn kinh nghiệm theo số việc đã xong.
 
 ## Kiếm tiền
 

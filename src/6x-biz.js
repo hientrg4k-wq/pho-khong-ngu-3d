@@ -68,7 +68,7 @@ function bizBuy(B) {
 }
 function bizCollect(B) {
   if (!B || !B.own || B.cash < 1) return 0;
-  const n = Math.floor(B.cash); B.cash -= n; G.money += n; sfxCash();
+  const n = Math.floor(B.cash * skK('loc')); B.cash -= Math.floor(B.cash); G.money += n; sfxCash();
   G.bizCash = (G.bizCash || 0) + n;
   toast('Thu ' + fmtMoney(n) + ' từ ' + B.name.toLowerCase(), 2.2);
   save(); bizRender();
@@ -114,10 +114,10 @@ function bizRender() {
       + 'Két: ' + fmtMoney(B.cash) + ' / ' + fmtMoney(bizCap(B)) + ' (đầy thì ngừng). Tiền: ' + fmtMoney(G.money);
   list.textContent = '';
   const add = (t, fn, off, poor) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = t; b.disabled = !!off; if (poor) b.classList.add('poor'); b.addEventListener('click', fn); list.append(b); };
-  if (!B.own) { const why = bizWhy(B); add(why ? 'MUA · ' + why.toUpperCase() : 'MUA ' + B.name + ' · ' + fmtMoney(B.K.price), () => bizBuy(B), why, G.money < B.K.price); }
+  if (!B.own) { const why = bizWhy(B); add(why ? 'MUA · ' + why.toUpperCase() : 'MUA ' + B.name + ' · ' + fmtMoney(skPrice(B.K.price)), () => bizBuy(B), why, G.money < skPrice(B.K.price)); }
   else {
     add('THU TIỀN · ' + fmtMoney(B.cash), () => bizCollect(B), B.cash < 1);
-    if (B.lv < BIZ_LV) add('NÂNG LÊN CẤP ' + (B.lv + 1) + ' · ' + fmtMoney(bizUpCost(B)), () => bizUpgrade(B), false, G.money < bizUpCost(B));
+    if (B.lv < BIZ_LV) add('NÂNG LÊN CẤP ' + (B.lv + 1) + ' · ' + fmtMoney(skPrice(bizUpCost(B))), () => bizUpgrade(B), false, G.money < skPrice(bizUpCost(B)));
     else add('ĐÃ CẤP CAO NHẤT', () => {}, true);
   }
 }

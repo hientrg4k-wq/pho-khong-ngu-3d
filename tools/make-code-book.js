@@ -179,6 +179,7 @@ const FILE_VN = {
   '3x-plants.js': ['Cây cỏ như thật', 'Tán cây bằng thẻ lá ảnh thật, thông, dừa, cỏ mọc quanh chỗ đứng, đung đưa theo gió, nắng xuyên qua lá.'],
   '1j-hill.js': ['Đi trên núi', 'Người dùng yêu cầu: xe leo dốc núi thật. Độ cao mặt núi đúng như đang vẽ, dốc kéo xe lại, dốc quá thì bánh trượt, qua đỉnh nhanh thì xe bay lên.'],
   '6zr-tiendo.js': ['Thanh tiến độ nhiệm vụ', 'Ô ở góc phải: hồi mấy, nhiệm vụ mấy, đang ở bước nào, được bao nhiêu phần trăm.'],
+  '6zs-capdo.js': ['Cấp độ và kỹ năng', 'Làm gì cũng được kinh nghiệm; lên cấp được điểm để học kỹ năng lái xe, đánh nhau, buôn bán.'],
   '3k-rig.js': ['Dữ liệu người 3D', 'Mô hình người có khung xương và các động tác thật (đi, chạy, đứng, ngắm súng, chém, đấm, ngã, ngồi xe...) của bộ Quaternius (CC0), sinh tự động bằng tools/make-rig.js. Không sửa tay.'],
   '3l-body.js': ['Người 3D chuyển động thật', 'Đọc động tác từ 3k-rig.js, trộn các động tác (đi/chạy theo tốc độ, súng/đao ở nửa người trên), tính chỗ từng khúc xương rồi vẽ từng mảnh thân; gắn đầu, mặt, tóc, mũ, súng, đao vào xương.'],
   '3c-dyn.js': ['Model động', 'Dựng xe (thân cong, kính, đèn, bánh), xe hỏng, cửa xe, người (thân, tay chân, mặt, quần áo, cảm xúc), vật phẩm; mỗi khung hình gom xe, người, hạt hiệu ứng, đánh dấu để vẽ.'],

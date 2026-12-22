@@ -198,7 +198,7 @@ const zgdIdx = () => { const d = myGang(); return d && !d.biker ? d.idx : null; 
 const zgdMates = () => { const i = zgdIdx(); return i === null ? [] : mates.filter(m => m.gang === i && m.state !== 'down'); };
 const zgdZones = () => ZONES.filter(z => z.own === SIDE_ME);
 const zgdTotal = () => zgdZones().reduce((n, z) => n + (z.gd || 0), 0);
-const zonePay = z => ZONE_PAY * rankZoneK() * (z.gd ? 1 + ZGD_PAY : 1);
+const zonePay = z => ZONE_PAY * skK('loc') * rankZoneK() * (z.gd ? 1 + ZGD_PAY : 1);
 function zgdWhy() {
   if (zgdIdx() === null) return 'chưa vào băng';
   const zs = zgdZones(); if (!zs.length) return 'chưa có khu nào';

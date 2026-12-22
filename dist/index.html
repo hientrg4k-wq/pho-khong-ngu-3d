@@ -63,6 +63,32 @@ button{font:inherit;color:inherit}
 #speed{font:400 12px/1 var(--font-sign);color:var(--text);text-shadow:0 1px 2px #000;letter-spacing:.04em;min-height:12px;font-variant-numeric:tabular-nums}
 #tr{position:absolute;right:var(--gr);top:var(--gt);display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 #money{font:400 clamp(18px,3.4vmin,28px)/1 var(--font-sign);color:var(--amber);text-shadow:0 2px 0 #000,0 0 14px rgba(255,160,40,.35);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#lv{pointer-events:auto;display:flex;align-items:center;gap:6px;border:0;background:none;padding:3px 0;margin:-1px 0 0;color:#fff;cursor:pointer;font:400 11.5px/1 var(--font-sign);letter-spacing:.04em;text-shadow:0 1px 3px #000}
+#lv b{font-weight:400}
+#lv span{width:clamp(52px,8vw,84px);height:6px;border-radius:3px;background:rgba(0,0,0,.45);box-shadow:0 0 0 1px rgba(255,255,255,.22);overflow:hidden}
+#lv i{display:block;height:100%;background:linear-gradient(90deg,#3fa9ff,#8fe3ff);transform:scaleX(0);transform-origin:0 50%;transition:transform .35s}
+#lv em{font-style:normal;background:var(--amber);color:var(--amber-ink);border-radius:8px;padding:3px 6px}
+#lv em:empty{display:none}
+#lv.up b{color:var(--amber)}
+.touch #lv{padding:7px 0}
+.menu.skCard{width:min(760px,94vw);max-width:none}
+.skBarBox{height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
+#skBar{display:block;height:100%;background:linear-gradient(90deg,#3fa9ff,#8fe3ff);transform-origin:0 50%}
+#skFree{font-size:13px;line-height:1.45;margin:2px 0}
+#skFree:empty{display:none}
+#skList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.skCol{display:flex;flex-direction:column;gap:7px;min-width:0}
+.skCol h3{margin:0;font:400 13px/1.2 var(--font-sign);letter-spacing:.05em;color:var(--c)}
+.skB{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--edge);border-left:3px solid var(--c);border-radius:10px;background:rgba(255,255,255,.05);color:#fff;padding:9px 10px;font:inherit;cursor:pointer}
+.skB:not(:disabled):hover,.skB:focus-visible{background:rgba(255,255,255,.13)}
+.skB:disabled{cursor:default}
+.skB b{font-size:13.5px;line-height:1.2}
+.skB span{font-size:12px;line-height:1.3;color:var(--muted)}
+.skB em{font-style:normal;font-size:12px;color:var(--c)}
+.skB i{display:flex;gap:4px;margin-top:2px}
+.skB u{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.16)}
+.skB u.on{background:var(--c)}
+@media(max-width:560px){#skList{grid-template-columns:1fr}}
 #stars{display:flex;gap:3px}
 #stars svg{width:clamp(16px,3vmin,22px);height:auto;fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.38);stroke-width:1.3}
 #stars svg.on{fill:#fff;stroke:#fff;filter:drop-shadow(0 0 4px var(--cop-red))}
@@ -236,7 +262,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -367,6 +393,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
   </div>
   <div id="tr">
     <div id="money">0₫</div>
+    <button id="lv" aria-label="Cấp độ, bấm để mở kỹ năng"><b>CẤP 1</b><span><i></i></span><em></em></button>
     <div id="stars" aria-label="Mức truy nã"></div>
     <button class="weap" id="weap" hidden aria-label="Đổi vũ khí"><b id="weapName">ĐẤM</b><em id="weapAmmo"></em></button>
     <div class="row">
@@ -479,6 +506,7 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
     <button class="btn" id="pStory">CỐT TRUYỆN</button>
+    <button class="btn" id="pSkill">CẤP ĐỘ · KỸ NĂNG (P)</button>
     <button class="btn zom" id="pEvents">SỰ KIỆN</button>
     <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
     <button class="btn" id="pOwn" hidden>BĂNG CỦA ANH</button>
@@ -646,6 +674,17 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
     <h2 id="choiceT"></h2>
     <p class="sub" id="choiceS"></p>
     <div id="choiceList"></div>
+  </div>
+</section>
+
+<section id="skScreen" class="screen" hidden>
+  <div class="card menu skCard">
+    <div class="who">KỸ NĂNG</div>
+    <h2 id="skTop">CẤP 1</h2>
+    <div class="skBarBox"><i id="skBar"></i></div>
+    <p id="skFree"></p>
+    <div id="skList"></div>
+    <button class="btn" id="skBack">QUAY LẠI</button>
   </div>
 </section>
 
@@ -1622,7 +1661,7 @@ function playerVehStep(v, dt) {
   const surf = surfaceAt(v.x, v.y);
   if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
   v.surf = surf;
-  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1), aMax = h.g * A.grip * G0 * tyre;
+  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
   // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
   const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
   const tipA = moto ? 1e9 : d.W * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
@@ -1897,6 +1936,7 @@ function onVehicleImpact(v, impact, px, py, other) {
 }
 function damageVehicle(v, dmg, src) {
   if (v.dead || dmg <= 0 || v.ghost) return;
+  if (v.driver === 'player') dmg *= skK('giuxe');   // skill (6zs-capdo.js)
   v.hp -= dmg;
   if (v.hp <= 0) {
     v.hp = 0; v.dead = true; v.throttle = 0;
@@ -5556,11 +5596,11 @@ function playerUpdate(dt) {
     // nitro: hold Shift (or NITRO) with the gas on; it refills slowly, faster while drifting
     v.boost = !!c.boost && v.throttle > 0.2 && P.nitro > 0.02 && !v.dead;
     if (v.boost) {
-      P.nitro = Math.max(0, P.nitro - dt / (3.2 * (1 + 0.4 * ((v.tune && v.tune.nitro) || 0))));
+      P.nitro = Math.max(0, P.nitro - dt / (3.2 * skK('nitro') * (1 + 0.4 * ((v.tune && v.tune.nitro) || 0))));
       const ca = Math.cos(v.a), sa = Math.sin(v.a), bx = v.x - ca * v.d.L * 0.5, by = v.y - sa * v.d.L * 0.5;
       for (let i = 0; i < 2; i++) addPart('flame', bx + rr(-1.5, 1.5), by + rr(-1.5, 1.5), v.vx - ca * rr(60, 110), v.vy - sa * rr(60, 110), rr(0.1, 0.18), rr(1.8, 2.8));
       if (!P.boostOn) camShake(3);
-    } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06) * (1 + 0.35 * ((v.tune && v.tune.nitro) || 0)));
+    } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06) * skK('nitro') * (1 + 0.35 * ((v.tune && v.tune.nitro) || 0)));
     P.boostOn = v.boost;
     exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
@@ -5740,7 +5780,7 @@ const PLAYER_HP = 300;
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on) return;
   if (CLP.sit) clStand();
-  d = coverDamage(d, from);   // behind cover (6p-cover.js)
+  d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
   if (d > 4) voxHurt(P, P.hp <= 0 ? 'down' : 'hit', 'M');
@@ -6244,7 +6284,7 @@ function endMission(ok, text, reward, silent) {
   for (const p of peds) if (p.role === 'customer') { p.role = 'ped'; p.state = 'return'; }
   for (const c of CONTACTS) c.inside = true;
   if (silent) return;
-  if (ok) { G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
+  if (ok) { reward = Math.round((reward || 0) * skK('cong')); G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
   else { bigMsg('THẤT BẠI', text, 'bad', 2.8); sfxFail(); }
 }
 function missionImpact(impact) {
@@ -6313,7 +6353,7 @@ function mXeomUpdate(m, dt) {
     if (!v || !v.passenger) return endMission(false, 'Khách bị bỏ lại giữa đường');
     if (m.time <= 0) { v.passenger = null; return endMission(false, 'Trễ quá, khách xuống xe bỏ đi'); }
     if (dist(v.x, v.y, m.dest.x, m.dest.y) < 60 && v.speed < 100) {
-      const fare = Math.round((25000 + m.d0 * 22) / 1000) * 1000, tip = m.rating * 8000;
+      const fare = Math.round((25000 + m.d0 * 22) * skK('cong') / 1000) * 1000, tip = m.rating * 8000;
       G.money += fare + tip; floatText(v.x, v.y - 20, '+' + fmtMoney(fare + tip)); sfxCash();
       const pp = spawnPedFree(v.x + Math.sin(v.a) * 16, v.y - Math.cos(v.a) * 16); pp.look = v.passenger.look || pp.look; v.passenger = null;
       m.fares++; m.earned += fare + tip;
@@ -6544,7 +6584,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -15752,7 +15792,7 @@ function shoot(x, y, ang, w, owner, h) {
   h = h || 0;
   flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
   // the spent case flies out to the right of the gun and bounces on the ground
-  if (inView(x, y, 40)) { const s = rr(50, 80), sh = w === WEAP.shotgun; addPart('shell', mz.x - ca * 4, mz.y - sa * 4, -sa * s + ca * rr(-15, 10), ca * s + sa * rr(-15, 10), rr(0.9, 1.3), 1, { c: sh ? '#b3262a' : '#d9a441', h: GUN_Y + h - 1, vh: rr(40, 70), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
+  if (inView(x, y, 40)) { const s = rr(50, 80), sh = w.name === WEAP.shotgun.name; addPart('shell', mz.x - ca * 4, mz.y - sa * 4, -sa * s + ca * rr(-15, 10), ca * s + sa * rr(-15, 10), rr(0.9, 1.3), 1, { c: sh ? '#b3262a' : '#d9a441', h: GUN_Y + h - 1, vh: rr(40, 70), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
   let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
@@ -15763,10 +15803,10 @@ function shoot(x, y, ang, w, owner, h) {
     // a bullet passing close to the player cracks past the ear
     if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }
-  sfxGun(w === WEAP.shotgun ? 'shotgun' : w === WEAP.smg ? 'smg' : w === WEAP.rifle ? 'rifle' : 'pistol', x, y);
+  sfxGun(w.name === WEAP.shotgun.name ? 'shotgun' : w.name === WEAP.smg.name ? 'smg' : w.name === WEAP.rifle.name ? 'rifle' : 'pistol', x, y);
   panicAround(x, y, 420);
   if (owner === 'player' || owner === 'mate' || dist2(x, y, P.x, P.y) < 260 * 260) G.fightT = G.t + 6;   // keeps the action music going (fights the player is in)
-  zombieHear(x, y, w === WEAP.shotgun || w === WEAP.rifle ? 1100 : 850);
+  zombieHear(x, y, w.name === WEAP.shotgun.name || w.name === WEAP.rifle.name ? 1100 : 850);
 }
 // a hit on a body: a spray of drops thrown away from the shooter and a splash on the ground
 function bleed(x, y, dx, dy, n, zomb) {
@@ -15819,13 +15859,13 @@ function panicAround(x, y, r) {
   for (const p of peds) if ((p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 function punch() {
-  P.punchT = 0.18; sfxPunch();
+  const K = skK('don'); P.punchT = 0.18; sfxPunch();
   const ca = Math.cos(P.aim), sa = Math.sin(P.aim), hx = P.x + ca * 15, hy = P.y + sa * 15;
   let hit = false;
-  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg, ca, sa, true); hit = true; }
+  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = true; }
   for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, hx, hy) < 15 * 15) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = true; }
-  for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22, ca, sa, true); hit = true; }
-  for (const e of gangers.concat(raiders)) if (e.state !== 'down' && dist2(e.x, e.y, hx, hy) < 15 * 15) { gangHurt(e, 22, ca, sa, 'player'); hit = true; }
+  for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22 * K, ca, sa, true); hit = true; }
+  for (const e of gangers.concat(raiders)) if (e.state !== 'down' && dist2(e.x, e.y, hx, hy) < 15 * 15) { gangHurt(e, 22 * K, ca, sa, 'player'); hit = true; }
   if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && dist2(r.x, r.y, hx, hy) < 15 * 15) { netHit(r.peer, 12); hit = true; }
   if (hit) { sfxThud(hx, hy); G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
 }
@@ -15833,7 +15873,7 @@ function punch() {
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
 // MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
 let MELEE_NOW = false;
-function meleeHit(x, y, ang, w, owner) { MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
+function meleeHit(x, y, ang, w, owner) { if (owner === 'player' && skRank('don')) w = Object.assign({}, w, { dmg: w.dmg * skK('don') }); MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
 function meleeHit0(x, y, ang, w, owner) {
   const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
   const inArc = (tx, ty, r) => {
@@ -15924,7 +15964,7 @@ function combatUpdate(dt, c) {
     }
     else if (P.ammo[P.weapon] > 0) {
       // sitting down steadies the aim: half the spread
-      P.ammo[P.weapon]--; P.shotT = G.t; shoot(P.x, P.y, P.aim, P.crouch && w.spread ? Object.assign({}, w, { spread: w.spread * 0.5 }) : w, 'player'); P.fireCD = w.rate;
+      P.ammo[P.weapon]--; P.shotT = G.t; shoot(P.x, P.y, P.aim, skGun(w, P.crouch), 'player'); P.fireCD = w.rate;
       netShot(P.aim, WORDER.indexOf(P.weapon));
       crime('gunfire');
       if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
@@ -16173,6 +16213,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
+      xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4);
       const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
@@ -17652,6 +17693,7 @@ function gangHurt(e, dmg, dx, dy, owner) {
   hurtAlly(e, dmg, dx, dy);
   // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
   if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
+  if (owner === 'player' && e.state === 'down' && was !== 'down' && e.kind !== 'police') xpKill(e.boss ? 40 : 8);
   if (owner === 'player' || owner === 'mate') {
     if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
     else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootgang'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }
@@ -17940,7 +17982,7 @@ function garageRender() {
     const t = v.tune || {};
     for (const [id, k] of [['gEng', 'eng'], ['gGrip', 'grip'], ['gNitro', 'nitro']]) {
       const T = TUNE[k], lv = t[k] || 0, b = $(id);
-      b.textContent = lv >= T.cost.length ? T.name + ' · ĐÃ TỐI ĐA (CẤP ' + lv + ')' : T.name + ' CẤP ' + (lv + 1) + ' · ' + fmtMoney(T.cost[lv]) + ' · ' + T.what;
+      b.textContent = lv >= T.cost.length ? T.name + ' · ĐÃ TỐI ĐA (CẤP ' + lv + ')' : T.name + ' CẤP ' + (lv + 1) + ' · ' + fmtMoney(skPrice(T.cost[lv])) + ' · ' + T.what;
       b.disabled = lv >= T.cost.length;
     }
     $('gStore').textContent = G.garage.length >= GARAGE_MAX ? 'GARA ĐẦY (' + GARAGE_MAX + ' XE)' : 'CẤT XE VÀO GARA (' + G.garage.length + '/' + GARAGE_MAX + ')';
@@ -22580,13 +22622,13 @@ function closeShop() {
   SHOP.open = null; showScreen('shopScreen', false); G.state = 'play'; sfxClick(); relock();
 }
 function shopItemText(it) {
-  if (it.k === 'armor') return P.armor >= 100 ? 'ÁO GIÁP · ĐANG MẶC ĐỦ' : 'ÁO GIÁP · ' + fmtMoney(it.price);
+  if (it.k === 'armor') return P.armor >= 100 ? 'ÁO GIÁP · ĐANG MẶC ĐỦ' : 'ÁO GIÁP · ' + fmtMoney(skPrice(it.price));
   const w = WEAP[it.k], have = P.ammo[it.k] > 0;
-  if (w.melee) return w.name.toUpperCase() + (have ? ' · ĐÃ CÓ' : ' · ' + fmtMoney(it.price));
-  if (w.throw) return w.name.toUpperCase() + ' · ' + w.pick + ' CHAI · ' + fmtMoney(it.price) + (have ? ' (đang có ' + P.ammo[it.k] + ')' : '');
+  if (w.melee) return w.name.toUpperCase() + (have ? ' · ĐÃ CÓ' : ' · ' + fmtMoney(skPrice(it.price)));
+  if (w.throw) return w.name.toUpperCase() + ' · ' + w.pick + ' CHAI · ' + fmtMoney(skPrice(it.price)) + (have ? ' (đang có ' + P.ammo[it.k] + ')' : '');
   const full = P.ammo[it.k] >= w.pick * 4;
-  return have ? 'ĐẠN ' + w.name.toUpperCase() + (full ? ' · ĐẦY' : ' · +' + w.pick + ' VIÊN · ' + fmtMoney(Math.round(it.price * AMMO_K))) + ' (' + P.ammo[it.k] + ')'
-    : 'MUA ' + w.name.toUpperCase() + ' · KÈM ' + w.pick * 2 + ' VIÊN · ' + fmtMoney(it.price);
+  return have ? 'ĐẠN ' + w.name.toUpperCase() + (full ? ' · ĐẦY' : ' · +' + w.pick + ' VIÊN · ' + fmtMoney(skPrice(Math.round(it.price * AMMO_K)))) + ' (' + P.ammo[it.k] + ')'
+    : 'MUA ' + w.name.toUpperCase() + ' · KÈM ' + w.pick * 2 + ' VIÊN · ' + fmtMoney(skPrice(it.price));
 }
 function shopItemOff(it) {
   if (it.k === 'armor') return P.armor >= 100;
@@ -22604,15 +22646,16 @@ function shopRender() {
   items.forEach((it, i) => {
     const b = document.createElement('button'); b.className = 'btn ghost';
     if (S.kind === 'gun') { b.textContent = shopItemText(it); b.disabled = shopItemOff(it); }
-    else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(it.price);
-    if (!b.disabled && G.money < (S.kind === 'gun' && P.ammo[it.k] > 0 && !WEAP[it.k].melee && !WEAP[it.k].throw ? Math.round(it.price * AMMO_K) : it.price)) b.classList.add('poor');
+    else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(skPrice(it.price));
+    if (!b.disabled && G.money < skPrice(S.kind === 'gun' && P.ammo[it.k] > 0 && !WEAP[it.k].melee && !WEAP[it.k].throw ? Math.round(it.price * AMMO_K) : it.price)) b.classList.add('poor');
     b.addEventListener('click', () => { if (S.kind === 'gun') buyGun(i); else buyCar(i); });
     list.append(b);
   });
 }
 function pay(n) {
+  n = skPrice(n);   // haggled down (6zs-capdo.js)
   if (G.money < n) { toast('Không đủ tiền · cần ' + fmtMoney(n)); sfxEmpty(); return false; }
-  G.money -= n; sfxCash(); return true;
+  G.money -= n; sfxCash(); xpSpend(); return true;
 }
 function buyGun(i) {
   const it = GUN_SHOP[i]; if (!it || shopItemOff(it)) return false;
@@ -23573,7 +23616,7 @@ function bizBuy(B) {
 }
 function bizCollect(B) {
   if (!B || !B.own || B.cash < 1) return 0;
-  const n = Math.floor(B.cash); B.cash -= n; G.money += n; sfxCash();
+  const n = Math.floor(B.cash * skK('loc')); B.cash -= Math.floor(B.cash); G.money += n; sfxCash();
   G.bizCash = (G.bizCash || 0) + n;
   toast('Thu ' + fmtMoney(n) + ' từ ' + B.name.toLowerCase(), 2.2);
   save(); bizRender();
@@ -23619,10 +23662,10 @@ function bizRender() {
       + 'Két: ' + fmtMoney(B.cash) + ' / ' + fmtMoney(bizCap(B)) + ' (đầy thì ngừng). Tiền: ' + fmtMoney(G.money);
   list.textContent = '';
   const add = (t, fn, off, poor) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = t; b.disabled = !!off; if (poor) b.classList.add('poor'); b.addEventListener('click', fn); list.append(b); };
-  if (!B.own) { const why = bizWhy(B); add(why ? 'MUA · ' + why.toUpperCase() : 'MUA ' + B.name + ' · ' + fmtMoney(B.K.price), () => bizBuy(B), why, G.money < B.K.price); }
+  if (!B.own) { const why = bizWhy(B); add(why ? 'MUA · ' + why.toUpperCase() : 'MUA ' + B.name + ' · ' + fmtMoney(skPrice(B.K.price)), () => bizBuy(B), why, G.money < skPrice(B.K.price)); }
   else {
     add('THU TIỀN · ' + fmtMoney(B.cash), () => bizCollect(B), B.cash < 1);
-    if (B.lv < BIZ_LV) add('NÂNG LÊN CẤP ' + (B.lv + 1) + ' · ' + fmtMoney(bizUpCost(B)), () => bizUpgrade(B), false, G.money < bizUpCost(B));
+    if (B.lv < BIZ_LV) add('NÂNG LÊN CẤP ' + (B.lv + 1) + ' · ' + fmtMoney(skPrice(bizUpCost(B))), () => bizUpgrade(B), false, G.money < skPrice(bizUpCost(B)));
     else add('ĐÃ CẤP CAO NHẤT', () => {}, true);
   }
 }
@@ -24624,7 +24667,7 @@ function capUpdate(dt) {
   if ((CAP.payT -= dt) <= 0) {
     CAP.payT = CAP_DAY;
     const n = CAP.pts.filter(capIsMine).length;
-    if (n && P.active && !G.over) { const m = n * CAP_PAY * rankZoneK(); G.money += m; sfxCash(); toast('Tiền từ ' + n + ' điểm cảnh đẹp của băng: +' + fmtMoney(m), 3); }
+    if (n && P.active && !G.over) { const m = Math.round(n * CAP_PAY * rankZoneK() * skK('loc')); G.money += m; sfxCash(); toast('Tiền từ ' + n + ' điểm cảnh đẹp của băng: +' + fmtMoney(m), 3); }
   }
 }
 // one convoy: riding, then fighting on the point. true: done
@@ -27809,7 +27852,7 @@ const zgdIdx = () => { const d = myGang(); return d && !d.biker ? d.idx : null; 
 const zgdMates = () => { const i = zgdIdx(); return i === null ? [] : mates.filter(m => m.gang === i && m.state !== 'down'); };
 const zgdZones = () => ZONES.filter(z => z.own === SIDE_ME);
 const zgdTotal = () => zgdZones().reduce((n, z) => n + (z.gd || 0), 0);
-const zonePay = z => ZONE_PAY * rankZoneK() * (z.gd ? 1 + ZGD_PAY : 1);
+const zonePay = z => ZONE_PAY * skK('loc') * rankZoneK() * (z.gd ? 1 + ZGD_PAY : 1);
 function zgdWhy() {
   if (zgdIdx() === null) return 'chưa vào băng';
   const zs = zgdZones(); if (!zs.length) return 'chưa có khu nào';
@@ -29027,7 +29070,7 @@ function clHint() {
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
   return null;
 }
-function clPay(n) { if (G.money < n) { toast('Không đủ tiền: cần ' + fmtMoney(n)); return false; } G.money -= n; sfxCash(); return true; }
+function clPay(n) { n = skPrice(n); if (G.money < n) { toast('Không đủ tiền: cần ' + fmtMoney(n)); return false; } G.money -= n; sfxCash(); xpSpend(); return true; }
 function clCoffee(why) {
   const d0 = CLP.drunk; CLP.drunk = Math.max(0, CLP.drunk - 0.45); CLP.coffees = (CLP.coffees || 0) + 1;
   P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.05); CLP.act = 'wave'; CLP.actT = 1;
@@ -31633,6 +31676,139 @@ function mprogTick() {
   B.innerHTML = s.steps.map((_, i) => '<i><u style="width:' + (i < s.i ? 100 : i === s.i ? q * 2 : 0) + '%"></u></i>').join('');
   S.innerHTML = s.story ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
 }
+/* =========================================================================================
+   6zs-capdo.js · CẤP ĐỘ VÀ KỸ NĂNG (người dùng yêu cầu: "làm gì cũng được điểm kinh nghiệm, lên cấp thì
+   mở kỹ năng lái xe, đánh nhau, buôn bán").
+   SKL.xp: tổng điểm kinh nghiệm; cấp tính ra từ đó (lvNeed). Mỗi cấp được 1 điểm kỹ năng, bỏ vào 9 kỹ năng
+   của 3 nhánh (SKILLS), mỗi kỹ năng 3 bậc: 27 điểm, đủ dùng ở cấp 28 (LV_MAX).
+   Điểm tới từ: tiền kiếm được (nhìn G.money tăng), quãng đường lái và đi bộ, hạ zombie / kẻ địch, việc xong,
+   nhiệm vụ truyện, cắt đuôi cảnh sát, tiêu tiền ăn chơi mua sắm. Chỗ khác muốn cho điểm: xpGain(n, 'vì sao').
+   Tác dụng: skK(id) = hệ số nhân (chưa học = 1), gọi ở đúng chỗ tính toán: lốp và hư xe 1-core.js, nitro
+   2-game.js, máu mất hurtPlayer, đòn tay và súng 6-combat.js, giá mua pay()/clPay, tiền công và thu nhập.
+   ========================================================================================= */
+const LV_MAX = 28;
+const SKILLS = [
+  { k: 'lai', name: 'LÁI XE', c: '#5fc8ff', L: [
+    { id: 'lop', name: 'Tay lái lụa', what: 'xe bám đường hơn', v: 0.05, u: '%' },
+    { id: 'nitro', name: 'Bơm nitro', what: 'nitro tốn ít, nạp nhanh hơn', v: 0.2, u: '%' },
+    { id: 'giuxe', name: 'Giữ xe', what: 'va chạm ít hư xe hơn', v: -0.15, u: '%' } ] },
+  { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
+    { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
+    { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
+    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, đau hơn', v: 0.08, u: '%' } ] },
+  { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
+    { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
+    { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },
+    { id: 'loc', name: 'Có lộc', what: 'cơ sở, bảo kê thu nhiều hơn', v: 0.15, u: '%' } ] },
+];
+const SKILL = {}; for (const B of SKILLS) for (const q of B.L) SKILL[q.id] = q;
+const SK_MAX = 3;
+const SKL = { xp: 0, r: {}, lv: 1, money: null, lx: 0, ly: 0, dist: 0, walk: 0, done: null, story: null, esc: null, spendT: 0, upT: 0, el: null, key: '' };
+
+// experience needed to go from level n to n + 1, and the total to have reached level n
+const lvStep = n => 60 + 40 * n;
+const lvNeed = n => (n - 1) * 60 + 20 * n * (n - 1);
+function lvOf(xp) { let n = 1; while (n < LV_MAX && xp >= lvNeed(n + 1)) n++; return n; }
+const skRank = id => SKL.r[id] || 0;
+const skK = id => 1 + SKILL[id].v * skRank(id);
+function skFree() { let u = 0; for (const id in SKILL) u += skRank(id); return Math.max(0, SKL.lv - 1 - u); }
+
+function xpGain(n, why) {
+  if (!(n > 0) || G.state === 'title') return;
+  SKL.xp = Math.min(lvNeed(LV_MAX), SKL.xp + n);
+  if (why && n >= 1) toast('+' + Math.round(n) + ' kinh nghiệm · ' + why, 1.8);
+  const lv = lvOf(SKL.xp); if (lv <= SKL.lv) return;
+  SKL.lv = lv; SKL.upT = G.t + 6; sfxSuccess();
+  const s = 'Có ' + skFree() + ' điểm kỹ năng · ' + (IN.touch ? 'chạm ô CẤP ở góc phải' : 'bấm P') + ' để học';
+  if (G.mission) toast('Lên cấp ' + lv + '! ' + s, 4); else bigMsg('LÊN CẤP ' + lv, s, 'good', 3);
+  floatText(P.x, P.y - 26, 'LÊN CẤP ' + lv + '!', '#ffd34d');
+  save();
+}
+// a zombie or a gangster beaten by the player
+function xpKill(n) { xpGain(n); SKL.kills = (SKL.kills || 0) + 1; }
+// the gun in hand as the player shoots it: steadier sitting down and with practice
+function skGun(w, low) {
+  const r = skRank('sung'); if (!r && !(low && w.spread)) return w;
+  return Object.assign({}, w, { spread: (w.spread || 0) * (low ? 0.5 : 1) * (1 - 0.2 * r), dmg: w.dmg * skK('sung') });
+}
+// a price after haggling
+function skPrice(n) { return !skRank('gia') ? n : Math.round(n * skK('gia') / 100) * 100; }
+// money was spent at a shop, a stall, a bar: a little experience, not for buying again and again
+function xpSpend() { if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
+
+// once a frame from hudUpdate: what changed since the last look earns experience
+function xpTick() {
+  if (G.state !== 'play') return;
+  if (SKL.money !== null && G.money > SKL.money) xpGain(Math.min(120, (G.money - SKL.money) / 1500));
+  SKL.money = G.money;
+  if (SKL.done !== null && G.done > SKL.done) xpGain(25, 'xong việc');
+  SKL.done = G.done;
+  if (SKL.story !== null && STORY.done > SKL.story) xpGain(150, 'xong nhiệm vụ truyện');
+  SKL.story = STORY.done;
+  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) xpGain(30, 'cắt đuôi cảnh sát');
+  SKL.esc = e;
+  // the way driven and walked (a jump further than 200 units is a teleport)
+  const o = P.car || P, d = dist(o.x, o.y, SKL.lx, SKL.ly); SKL.lx = o.x; SKL.ly = o.y;
+  if (P.active && !G.over && d < 200) {
+    if (P.car && !P.pass && P.car.driver === 'player') SKL.dist += d; else if (!P.car) SKL.walk += d;
+    if (SKL.dist > 1200) { SKL.dist -= 1200; xpGain(1); }
+    if (SKL.walk > 500) { SKL.walk -= 500; xpGain(1); }
+  }
+  xpHud();
+}
+function xpHud() {
+  let el = SKL.el; if (!el) { el = SKL.el = document.getElementById('lv'); if (!el) return; el.addEventListener('click', () => { sfxClick(); skQuick(); }); }
+  const a = lvNeed(SKL.lv), f = SKL.lv >= LV_MAX ? 1 : clamp((SKL.xp - a) / lvStep(SKL.lv), 0, 1), n = skFree(), up = G.t < SKL.upT && SKL.upT - G.t < 7;
+  const key = SKL.lv + '|' + Math.round(f * 60) + '|' + n + '|' + up; if (key === SKL.key) return; SKL.key = key;
+  el.firstElementChild.textContent = 'CẤP ' + SKL.lv; el.children[1].firstChild.style.transform = 'scaleX(' + f.toFixed(3) + ')';
+  el.children[2].textContent = n ? '+' + n : ''; el.classList.toggle('up', up);
+}
+
+/* ---------- the skills screen ---------- */
+function skEffect(q, r) { return (q.v > 0 ? '+' : '−') + Math.round(Math.abs(q.v) * r * 100) + q.u; }
+function skRender() {
+  const n = skFree(), max = SKL.lv >= LV_MAX, a = lvNeed(SKL.lv), $ = id => document.getElementById(id);
+  $('skTop').textContent = 'CẤP ' + SKL.lv + (max ? ' · CAO NHẤT' : ' · còn ' + Math.ceil(lvNeed(SKL.lv + 1) - SKL.xp) + ' điểm nữa lên cấp ' + (SKL.lv + 1));
+  $('skBar').style.transform = 'scaleX(' + (max ? 1 : clamp((SKL.xp - a) / lvStep(SKL.lv), 0, 1)).toFixed(3) + ')';
+  $('skFree').textContent = n ? 'Anh có ' + n + ' điểm kỹ năng. Bấm vào kỹ năng để học.' : max ? '' : 'Chưa có điểm kỹ năng. Làm việc, lái xe, đánh nhau, ăn chơi… đều được kinh nghiệm.';
+  const list = $('skList'); list.textContent = '';
+  for (const B of SKILLS) {
+    const col = document.createElement('div'); col.className = 'skCol'; col.style.setProperty('--c', B.c);
+    const h = document.createElement('h3'); h.textContent = B.name; col.append(h);
+    for (const q of B.L) {
+      const r = skRank(q.id), full = r >= SK_MAX, b = document.createElement('button');
+      b.className = 'skB' + (full ? ' full' : ''); b.dataset.id = q.id; b.disabled = full || !n;
+      b.innerHTML = '<b></b><span></span><em></em><i>' + [0, 1, 2].map(i => '<u' + (i < r ? ' class="on"' : '') + '></u>').join('') + '</i>';
+      b.children[0].textContent = q.name; b.children[1].textContent = q.what;
+      b.children[2].textContent = full ? skEffect(q, r) + ' · đủ bậc' : r ? skEffect(q, r) + ' → ' + skEffect(q, r + 1) : 'học: ' + skEffect(q, 1);
+      b.setAttribute('aria-label', q.name + ', ' + q.what + ', bậc ' + r + ' trên ' + SK_MAX);
+      b.addEventListener('click', () => { if (skLearn(q.id)) { const again = list.querySelector('[data-id="' + q.id + '"]'); if (again && !again.disabled) again.focus(); } });
+      col.append(b);
+    }
+    list.append(col);
+  }
+}
+function skLearn(id) {
+  if (!SKILL[id] || skRank(id) >= SK_MAX || skFree() < 1) { sfxFail(); return false; }
+  SKL.r[id] = skRank(id) + 1; sfxCash(); save(); skRender(); xpHud(); return true;
+}
+function openSkills() { if (G.state !== 'pause') return; skRender(); showScreen('pause', false); showScreen('skScreen', true); }
+function closeSkills() { showScreen('skScreen', false); if (SKL.quick) { SKL.quick = false; closePause(); } else if (G.state === 'pause') showScreen('pause', true); }
+// straight from the game (P, or a tap on the level box) and straight back to it
+function skQuick() { if (G.state !== 'play' || G.over) return; openPause(); SKL.quick = true; openSkills(); }
+document.getElementById('pSkill').addEventListener('click', () => { sfxClick(); SKL.quick = false; openSkills(); });
+document.getElementById('skBack').addEventListener('click', () => { sfxClick(); closeSkills(); });
+
+/* ---------- save ---------- */
+function skSaveData() { return { xp: Math.round(SKL.xp), r: SKL.r }; }
+// s: saveData().sk (none in an older save: the jobs already done count for something)
+function skRestore(s, done) {
+  const d = s && typeof s === 'object' ? s : null;
+  SKL.xp = clamp(d ? +d.xp || 0 : Math.min(1500, (done || 0) * 40), 0, lvNeed(LV_MAX)); SKL.lv = lvOf(SKL.xp); SKL.r = {};
+  let free = SKL.lv - 1;
+  for (const id in SKILL) { const r = Math.min(free, clamp(d && d.r ? d.r[id] | 0 : 0, 0, SK_MAX)); if (r) { SKL.r[id] = r; free -= r; } }
+  SKL.money = SKL.done = SKL.story = SKL.esc = null; SKL.dist = SKL.walk = 0; SKL.lx = SKL.ly = 1e9; SKL.spendT = SKL.upT = 0; SKL.key = ''; SKL.quick = false;
+}
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -32174,7 +32350,7 @@ function hudUpdate(dt) {
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
   setText(EL.clock, 'clock', clock + ' · ' + season().name + ' ' + tempNow() + '°C');
-  const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
+  xpTick(); const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
   if (zm) {
     setHidden(EL.obj, 'obj', false);
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
@@ -32265,6 +32441,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'tab') cycleWeapon(1);
       else if (k === 'm') openMap();
       else if (k === 'escape') openPause();
+      else if (k === 'p') skQuick();   // levels and skills (6zs-capdo.js)
       else if (k === 'r') cycleRadio();
       else if (k === '2' && (P.car || P.pass)) passKey();   // in a car: move over, a teammate drives (6m-doors.js)
       else if (k >= '1' && k <= '5') netEmote(+k - 1);
@@ -32283,6 +32460,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
     // the Esc that freed the mouse also opened the menu: that same key press must not close it again
     else if (G.state === 'pause' && k === 'escape' && !$('evScreen').hidden) closeEvents();
+    else if (G.state === 'pause' && (k === 'escape' || k === 'p') && !$('skScreen').hidden) closeSkills();
     else if (G.state === 'pause' && k === 'escape' && !$('ownScreen').hidden) closeOwn();
     else if (G.state === 'pause' && k === 'escape' && !$('storyScreen').hidden) closeStory();
     else if (G.state === 'pause' && k === 'escape' && performance.now() - PAUSE_AT > 500) closePause();
@@ -32498,8 +32676,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe)'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe)'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -32535,7 +32713,7 @@ function relock() {
   lockMouse(false);
   setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
 }
-function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
+function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
 // the name of the event that is on now, if any
 function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : ''; }
@@ -32587,6 +32765,7 @@ function startGame(fresh, mode) {
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
+  skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   if (FIT.pick !== 'none') applyFit();
   if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }

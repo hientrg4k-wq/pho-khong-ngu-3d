@@ -951,11 +951,11 @@ function playerUpdate(dt) {
     // nitro: hold Shift (or NITRO) with the gas on; it refills slowly, faster while drifting
     v.boost = !!c.boost && v.throttle > 0.2 && P.nitro > 0.02 && !v.dead;
     if (v.boost) {
-      P.nitro = Math.max(0, P.nitro - dt / (3.2 * (1 + 0.4 * ((v.tune && v.tune.nitro) || 0))));
+      P.nitro = Math.max(0, P.nitro - dt / (3.2 * skK('nitro') * (1 + 0.4 * ((v.tune && v.tune.nitro) || 0))));
       const ca = Math.cos(v.a), sa = Math.sin(v.a), bx = v.x - ca * v.d.L * 0.5, by = v.y - sa * v.d.L * 0.5;
       for (let i = 0; i < 2; i++) addPart('flame', bx + rr(-1.5, 1.5), by + rr(-1.5, 1.5), v.vx - ca * rr(60, 110), v.vy - sa * rr(60, 110), rr(0.1, 0.18), rr(1.8, 2.8));
       if (!P.boostOn) camShake(3);
-    } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06) * (1 + 0.35 * ((v.tune && v.tune.nitro) || 0)));
+    } else P.nitro = Math.min(1, P.nitro + dt * (v.slip > 90 && v.speed > 150 ? 0.22 : 0.06) * skK('nitro') * (1 + 0.35 * ((v.tune && v.tune.nitro) || 0)));
     P.boostOn = v.boost;
     exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
@@ -1135,7 +1135,7 @@ const PLAYER_HP = 300;
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on) return;
   if (CLP.sit) clStand();
-  d = coverDamage(d, from);   // behind cover (6p-cover.js)
+  d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
   if (d > 4) voxHurt(P, P.hp <= 0 ? 'down' : 'hit', 'M');
@@ -1639,7 +1639,7 @@ function endMission(ok, text, reward, silent) {
   for (const p of peds) if (p.role === 'customer') { p.role = 'ped'; p.state = 'return'; }
   for (const c of CONTACTS) c.inside = true;
   if (silent) return;
-  if (ok) { G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
+  if (ok) { reward = Math.round((reward || 0) * skK('cong')); G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
   else { bigMsg('THẤT BẠI', text, 'bad', 2.8); sfxFail(); }
 }
 function missionImpact(impact) {
@@ -1708,7 +1708,7 @@ function mXeomUpdate(m, dt) {
     if (!v || !v.passenger) return endMission(false, 'Khách bị bỏ lại giữa đường');
     if (m.time <= 0) { v.passenger = null; return endMission(false, 'Trễ quá, khách xuống xe bỏ đi'); }
     if (dist(v.x, v.y, m.dest.x, m.dest.y) < 60 && v.speed < 100) {
-      const fare = Math.round((25000 + m.d0 * 22) / 1000) * 1000, tip = m.rating * 8000;
+      const fare = Math.round((25000 + m.d0 * 22) * skK('cong') / 1000) * 1000, tip = m.rating * 8000;
       G.money += fare + tip; floatText(v.x, v.y - 20, '+' + fmtMoney(fare + tip)); sfxCash();
       const pp = spawnPedFree(v.x + Math.sin(v.a) * 16, v.y - Math.cos(v.a) * 16); pp.look = v.passenger.look || pp.look; v.passenger = null;
       m.fares++; m.earned += fare + tip;
@@ -1939,7 +1939,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

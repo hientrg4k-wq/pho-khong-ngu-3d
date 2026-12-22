@@ -17,6 +17,7 @@
   </div>
   <div id="tr">
     <div id="money">0₫</div>
+    <button id="lv" aria-label="Cấp độ, bấm để mở kỹ năng"><b>CẤP 1</b><span><i></i></span><em></em></button>
     <div id="stars" aria-label="Mức truy nã"></div>
     <button class="weap" id="weap" hidden aria-label="Đổi vũ khí"><b id="weapName">ĐẤM</b><em id="weapAmmo"></em></button>
     <div class="row">
@@ -129,6 +130,7 @@
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
     <button class="btn" id="pStory">CỐT TRUYỆN</button>
+    <button class="btn" id="pSkill">CẤP ĐỘ · KỸ NĂNG (P)</button>
     <button class="btn zom" id="pEvents">SỰ KIỆN</button>
     <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
     <button class="btn" id="pOwn" hidden>BĂNG CỦA ANH</button>
@@ -296,6 +298,17 @@
     <h2 id="choiceT"></h2>
     <p class="sub" id="choiceS"></p>
     <div id="choiceList"></div>
+  </div>
+</section>
+
+<section id="skScreen" class="screen" hidden>
+  <div class="card menu skCard">
+    <div class="who">KỸ NĂNG</div>
+    <h2 id="skTop">CẤP 1</h2>
+    <div class="skBarBox"><i id="skBar"></i></div>
+    <p id="skFree"></p>
+    <div id="skList"></div>
+    <button class="btn" id="skBack">QUAY LẠI</button>
   </div>
 </section>
 

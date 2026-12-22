@@ -347,6 +347,7 @@ function gangHurt(e, dmg, dx, dy, owner) {
   hurtAlly(e, dmg, dx, dy);
   // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
   if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
+  if (owner === 'player' && e.state === 'down' && was !== 'down' && e.kind !== 'police') xpKill(e.boss ? 40 : 8);
   if (owner === 'player' || owner === 'mate') {
     if (e.crew && e.crew.brawl) { if (e.state === 'down' && was !== 'down') brawlPlayerKill(e); if (!friendlyCrew(e.crew)) gangProvoke(e.crew); }
     else if (e.crew) { gangProvoke(e.crew); if (owner === 'player' && e.state === 'down') crime('shootgang'); if (e.boss && e.state === 'down' && was !== 'down') bossDown(e); }

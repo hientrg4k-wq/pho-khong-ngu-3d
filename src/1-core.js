@@ -872,7 +872,7 @@ function playerVehStep(v, dt) {
   const surf = surfaceAt(v.x, v.y);
   if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
   v.surf = surf;
-  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1), aMax = h.g * A.grip * G0 * tyre;
+  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
   // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
   const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
   const tipA = moto ? 1e9 : d.W * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
@@ -1147,6 +1147,7 @@ function onVehicleImpact(v, impact, px, py, other) {
 }
 function damageVehicle(v, dmg, src) {
   if (v.dead || dmg <= 0 || v.ghost) return;
+  if (v.driver === 'player') dmg *= skK('giuxe');   // skill (6zs-capdo.js)
   v.hp -= dmg;
   if (v.hp <= 0) {
     v.hp = 0; v.dead = true; v.throttle = 0;
