@@ -17,7 +17,8 @@
   </div>
   <div id="tr">
     <div id="money">0₫</div>
-    <button id="lv" aria-label="Cấp độ, bấm để mở kỹ năng"><b>CẤP 1</b><span><i></i></span><em></em></button>
+    <div class="lvRow"><button id="dly" aria-label="Việc hằng ngày">HÔM NAY 0/3</button>
+    <button id="lv" aria-label="Cấp độ, bấm để mở kỹ năng"><b>CẤP 1</b><span><i></i></span><em></em></button></div>
     <div id="stars" aria-label="Mức truy nã"></div>
     <button class="weap" id="weap" hidden aria-label="Đổi vũ khí"><b id="weapName">ĐẤM</b><em id="weapAmmo"></em></button>
     <div class="row">
@@ -130,6 +131,7 @@
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
     <button class="btn" id="pStory">CỐT TRUYỆN</button>
+    <button class="btn" id="pDaily">VIỆC HẰNG NGÀY (N)</button>
     <button class="btn" id="pSkill">CẤP ĐỘ · KỸ NĂNG (P)</button>
     <button class="btn zom" id="pEvents">SỰ KIỆN</button>
     <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
@@ -298,6 +300,18 @@
     <h2 id="choiceT"></h2>
     <p class="sub" id="choiceS"></p>
     <div id="choiceList"></div>
+  </div>
+</section>
+
+<div id="kq" hidden><b></b><div><s></s><i></i></div></div>
+<section id="dlyScreen" class="screen" hidden>
+  <div class="card menu dlCard">
+    <div class="who">VIỆC HẰNG NGÀY</div>
+    <h2>HÔM NAY LÀM GÌ?</h2>
+    <p id="dlyInfo"></p>
+    <div id="dlyList"></div>
+    <p id="dlyAll"></p>
+    <button class="btn" id="dlyBack">QUAY LẠI</button>
   </div>
 </section>
 

@@ -19,7 +19,7 @@ const TRAITS = {
 };
 const TRAIT_KEYS = Object.keys(TRAITS);
 const ALLY_FIST = { name: 'Tay không', dmg: 30, rate: 0.55, reach: 15, arc: 0.9, melee: true };
-const SOLDIER_LOOK = () => ({ shirt: pick(['#4b5a32', '#56653a', '#4f5d35']), pants: '#3a4428', skin: pick(SKINS), hair: '#111', hat: false });
+const SOLDIER_LOOK = () => ({ shirt: pick(['#4b5a32', '#56653a', '#4f5d35']), pants: '#3a4428', skin: pick(SKINS), hair: '#111', hat: false, uni: true, fit: undefined, fem: undefined, rp: undefined, rpn: pick(['manuel', 'nathan', 'manuel', 'nathan']) });
 const SAY = {
   recruit: ['Được, tôi theo anh!', 'Đi thôi!', 'Có tôi đây!', 'Anh dẫn đường đi!'],
   soldier: ['Rõ! Tôi đi cùng anh.', 'Tuân lệnh!', 'Quân đội hỗ trợ!'],

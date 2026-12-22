@@ -148,13 +148,13 @@ function rpBlend(st, key, near) {
 // breathing, the head turned to what is interesting, moods in the shoulders. Returns the nod (for hats)
 function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   if (lie || !L.near) return 0;
-  let nod = act === 'cower' ? 0.5 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
+  let nod = act === 'cower' ? 0.5 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
   if (!want && !o.gun && !act && st.still > 1) want = Math.sin(tb * 0.23) * Math.max(0, Math.sin(tb * 0.41)) * 0.6;   // looks about
   st.hy += (want - st.hy) * Math.min(1, L.dt * 5); st.nd = (st.nd || 0) + (nod - (st.nd || 0)) * Math.min(1, L.dt * 6);
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (st.v > 60 ? 4.5 : 1.7)), hy = -st.hy;
-  T('spine.002', br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
+  T('spine.002', br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
@@ -195,13 +195,15 @@ function rpRoutine(st, act, tb, o, sit, ex) {
   if (st.still > 1.6 && o.see !== undefined) return RP_IDLE[slot(RP_IDLE.length, 9)];
   return null;
 }
+const GUN_LONG = { rifle: 1, smg: 1, shotgun: 1 };
 function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   L.act = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
   let gl = 0.26 + (ex.h % 5) * 0.03, gr = gl; if (!L.near) return;
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk') act = null; if (o.gun || o.blade) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
-  if (o.gun) { gr = 0.95; gl = (o.up === undefined ? 1 : o.up) > 0.5 ? 0.8 : 0.4; } else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
+  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk' && !o.crouch) { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
+  else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 90 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
@@ -210,6 +212,9 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'text': R(-0.05, N[7] - 0.2, hz + 0.24, -0.5, -1, -0.1, w); Lh(0.05, N[7] - 0.22, hz + 0.23, 0.5, -1, -0.1, w); gl = gr = 0.6; L.prop = 'phone'; break;
       case 'phone': R(hx - 0.1, hy + 0.05, hz + 0.03, -1, -0.8, 0.2, w); gr = 0.6; L.prop = 'phone'; break;
       case 'wave': R(-0.34 + Math.sin(t * 7) * 0.1, hy + 0.2, 0.16, -1, -0.6, -0.2, w); gr = 0.02; break;
+      case 'pray': { const q = Math.max(0, Math.sin(t * 0.55)) * 0.05; R(-0.015, N[7] - 0.2 - q, hz + 0.2, -0.8, -0.6, -0.2, w); Lh(0.015, N[7] - 0.2 - q, hz + 0.2, 0.8, -0.6, -0.2, w); gl = gr = 0.02; break; }
+      case 'salute': R(hx - 0.08, hy + 0.12, hz + 0.1, -1, -0.25, 0.1, w); gr = 0.02; break;
+      case 'gym': { const q = (0.5 - 0.5 * Math.cos(t * 2.2)) * 3; for (const [f, s] of [[R, -1], [Lh, 1]]) f(s * (0.17 + 0.46 * Math.sin(q)), N[7] - 0.06 - 0.5 * Math.cos(q), 0.04, s, -0.4, -0.2, w); gl = gr = 0.05; break; }
       case 'fist': R(-0.24, hy + 0.12 + Math.sin(t * 10) * 0.1, 0.22, -1, -0.4, 0, w); gr = 1.15; break;
       case 'hands': R(-0.3, hy + 0.24, 0.08 + Math.sin(t * 3) * 0.02, -1, -0.3, -0.1, w); Lh(0.3, hy + 0.24, 0.08, 1, -0.3, -0.1, w); gl = gr = 0.03; break;
       case 'cower': case 'cover': R(hx - 0.09, hy + 0.17, hz + 0.0, -1, 0.2, 0.9, w); Lh(hx + 0.09, hy + 0.17, hz + 0.0, 1, 0.2, 0.9, w); gl = gr = 0.35; break;

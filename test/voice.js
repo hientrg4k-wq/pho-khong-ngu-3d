@@ -10,7 +10,7 @@ const { openGame, checker } = require('./lib');
     res.n = Object.keys(VOX_DATA).length; res.ctx = !!AU.ctx;
     // mọi câu SAY / PSAY đều có tiếng
     const miss = []; for (const k in SAY) for (const t of SAY[k]) if (!['M', 'F', 'G', 'Y', 'C'].some(x => VOX_DATA[x + '|' + t])) miss.push(t);
-    for (const k in PSAY) for (const t of PSAY[k]) if (!VOX_DATA['M|' + t] || !VOX_DATA['F|' + t]) miss.push(t);
+    for (const k in PSAY) for (const t of PSAY[k]) if (!VOX_DATA['M|' + t] || !/^kq/.test(k) && !VOX_DATA['F|' + t]) miss.push(t);
     res.miss = miss.slice(0, 5); res.missN = miss.length;
     res.trash = SAY.gangYou.includes('Mày biết bố mày là ai không?') && SAY.gangYou_0.includes('Mày biết bố mày là ai không?');
     // giải mã một câu

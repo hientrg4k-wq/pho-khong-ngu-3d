@@ -316,7 +316,7 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
     }
     // window glass: a dim room or a curtain behind it (vUV.x: a number per pane, 3n-kitmesh.js), the street and the sky on it
     float gls = !gl_FrontFacing ? 0.0 : floor(vMat + 0.5) == 17.0 ? 1.0 : 0.0;
-    float gem = vEm;
+    float gem = vEm, cwall = gl_FrontFacing && floor(vMat + 0.5) == 21.0 ? 1.0 : 0.0;   // 21: tinted mirror glass (6zu-khumoi.js)
     if (gls > 0.0) {
       // frame and glazing bars (vUV: 0..1 inside the pane, vCol.gb: its size in 5 m)
       vec2 sz = vCol.gb * 5.0, q = vUV * sz, e = min(q, sz - q); float bars = max(1.0, floor(sz.x / 0.85 + 0.5)), bx = abs(fract(vUV.x * bars + 0.5) - 0.5) * sz.x / bars, aw = 0.7 * max(fwidth(q.x), fwidth(q.y));
@@ -364,8 +364,9 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
       vec3 env = mix(uGnd * 0.45, mix(uFogCol, uSky * 1.15, smoothstep(0.0, 0.6, R.y)), smoothstep(-0.25, 0.05, R.y));
       col = mix(col, env, fr * uGloss) + spec * uGloss;
     }
+    if (cwall > 0.0) gls = 1.0;
     if (gls > 0.0) {
-      float fr = 0.16 + 0.7 * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
+      float fr = 0.16 + 0.34 * cwall + (0.7 - 0.25 * cwall) * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
       float line = 0.16 + 0.09 * sin(a) + 0.07 * sin(a * 2.7 + vPos.x * 0.01) + 0.05 * sign(sin(a * 5.3));   // roofs across the street
       vec3 env = mix(uGnd * 0.5 + uSunCol * 0.1, mix(uFogCol * 1.05, uSky * 1.2, smoothstep(line, 0.8, R.y)), smoothstep(line - 0.015, line + 0.015, R.y));
       col = mix(col, env, gls * (vEm > 0.0 ? fr * 0.35 : fr)) + gls * uSunCol * pow(max(dot(R, uSunDir), 0.0), 220.0) * sh * 2.5;
@@ -671,7 +672,7 @@ const DET_MATS = [
   ['oldwall', 44, 0.9, 1.0],      // 14 damp, mossy cement render (also the stains on painted walls)
   ['walltiles', 14, 0.9, 0.7],    // 15 small ceramic wall tiles
   ['granite', 24, 0.6, 0.9],      // 16 stone tiles
-];   // without a picture: 17 window glass, 18 painted metal; HILL_M: the hills, grass (4) turning to rock (8) with the slope
+];   // without a picture: 17 window glass, 18 painted metal, 21 mirror glass; HILL_M: the hills, grass (4) turning to rock (8) with the slope
 const HILL_M = 31;
 const DET = { k: 0, ready: false, tA: null, tN: null, p: new Float32Array(DET_MATS.flatMap(m => [1 / m[1], m[2], m[3]])) };
 const mat = (c, m) => [c[0], c[1], c[2], m];

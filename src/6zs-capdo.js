@@ -47,7 +47,7 @@ function xpGain(n, why) {
   save();
 }
 // a zombie or a gangster beaten by the player
-function xpKill(n) { xpGain(n); SKL.kills = (SKL.kills || 0) + 1; }
+function xpKill(n, zed) { dlyAdd(zed ? 'zed' : 'gang', 1); xpGain(n); SKL.kills = (SKL.kills || 0) + 1; }
 // the gun in hand as the player shoots it: steadier sitting down and with practice
 function skGun(w, low) {
   const r = skRank('sung'); if (!r && !(low && w.spread)) return w;
@@ -56,23 +56,23 @@ function skGun(w, low) {
 // a price after haggling
 function skPrice(n) { return !skRank('gia') ? n : Math.round(n * skK('gia') / 100) * 100; }
 // money was spent at a shop, a stall, a bar: a little experience, not for buying again and again
-function xpSpend() { if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
+function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
 
 // once a frame from hudUpdate: what changed since the last look earns experience
 function xpTick() {
   if (G.state !== 'play') return;
-  if (SKL.money !== null && G.money > SKL.money) xpGain(Math.min(120, (G.money - SKL.money) / 1500));
+  if (SKL.money !== null && G.money > SKL.money) { const n = G.money - SKL.money; SKL.money = G.money; dlyAdd('earn', Math.min(n, 500000)); xpGain(Math.min(120, n / 1500)); }
   SKL.money = G.money;
-  if (SKL.done !== null && G.done > SKL.done) xpGain(25, 'xong việc');
+  if (SKL.done !== null && G.done > SKL.done) { dlyAdd('job', G.done - SKL.done); xpGain(25, 'xong việc'); }
   SKL.done = G.done;
   if (SKL.story !== null && STORY.done > SKL.story) xpGain(150, 'xong nhiệm vụ truyện');
   SKL.story = STORY.done;
-  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) xpGain(30, 'cắt đuôi cảnh sát');
+  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) { dlyAdd('esc', e - SKL.esc); xpGain(30, 'cắt đuôi cảnh sát'); }
   SKL.esc = e;
   // the way driven and walked (a jump further than 200 units is a teleport)
   const o = P.car || P, d = dist(o.x, o.y, SKL.lx, SKL.ly); SKL.lx = o.x; SKL.ly = o.y;
   if (P.active && !G.over && d < 200) {
-    if (P.car && !P.pass && P.car.driver === 'player') SKL.dist += d; else if (!P.car) SKL.walk += d;
+    if (P.car && !P.pass && P.car.driver === 'player') { SKL.dist += d; dlyAdd('drive', d); } else if (!P.car) { SKL.walk += d; dlyAdd('walk', d); }
     if (SKL.dist > 1200) { SKL.dist -= 1200; xpGain(1); }
     if (SKL.walk > 500) { SKL.walk -= 500; xpGain(1); }
   }

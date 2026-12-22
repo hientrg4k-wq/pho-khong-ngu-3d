@@ -96,21 +96,21 @@ function drawGlyphShape(c, kind) {
 function glyph(c, kind, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); drawGlyphShape(c, kind); c.restore(); }
 
 /* ---------- sign atlas (shop boards and civic letters) ---------- */
-const SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
+const SIGN_H = 2816, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
 function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
   if (s) return s;
   const w = kind === 'label' ? 512 : 256, h = kind === 'label' || kind === 'tem' ? 96 : 64;
   if (SIGN3.x + w > 2048) { SIGN3.x = 0; SIGN3.y += SIGN3.row; SIGN3.row = 0; }
-  s = { text, color, kind, x: SIGN3.x, y: SIGN3.y, w, h, u0: SIGN3.x / 2048, v0: SIGN3.y / 2048, u1: (SIGN3.x + w) / 2048, v1: (SIGN3.y + h) / 2048 };
+  s = { text, color, kind, x: SIGN3.x, y: SIGN3.y, w, h, u0: SIGN3.x / 2048, v0: SIGN3.y / SIGN_H, u1: (SIGN3.x + w) / 2048, v1: (SIGN3.y + h) / SIGN_H };
   SIGN3.x += w; SIGN3.row = Math.max(SIGN3.row, h);
   SIGN3.map.set(key, s); SIGN3.list.push(s);
   return s;
 }
 function paintSigns() {
-  if (!SIGN3.c) { SIGN3.c = cnv(2048, 2048); SIGN3.g = SIGN3.c.getContext('2d'); }
-  const g = SIGN3.g; g.clearRect(0, 0, 2048, 2048);
+  if (!SIGN3.c) { SIGN3.c = cnv(2048, SIGN_H); SIGN3.g = SIGN3.c.getContext('2d'); }
+  const g = SIGN3.g; g.clearRect(0, 0, 2048, SIGN_H);
   for (const s of SIGN3.list) {
     g.save(); g.translate(s.x, s.y);
     if (s.kind === 'tem') {   // stencil on paper: two lines split at | (6zn-phoviet.js)
@@ -242,7 +242,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); prHouses(); prStreets();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); prHouses(); prStreets();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };

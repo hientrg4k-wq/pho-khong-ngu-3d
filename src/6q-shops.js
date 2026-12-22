@@ -91,7 +91,7 @@ function shopRender() {
 function pay(n) {
   n = skPrice(n);   // haggled down (6zs-capdo.js)
   if (G.money < n) { toast('Không đủ tiền · cần ' + fmtMoney(n)); sfxEmpty(); return false; }
-  G.money -= n; sfxCash(); xpSpend(); return true;
+  G.money -= n; sfxCash(); xpSpend(n); return true;
 }
 function buyGun(i) {
   const it = GUN_SHOP[i]; if (!it || shopItemOff(it)) return false;

@@ -33,6 +33,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay góc nhìn (và tâm ngắm) sang trái / phải |
 | **P** | Mở **cấp độ và kỹ năng** |
+| **N** | Mở **3 việc hằng ngày** |
 | **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **F** | Lên xe, xuống xe, cướp xe. Ô tô có **cửa mở thật**: lên xe thì nhân vật đi tới cửa, cửa mở, bước vào rồi cửa đóng; xuống xe (khi xe chạy chậm) thì cửa mở, bước ra. Cướp xe có người lái: nhân vật đi tới cửa, mở cửa, lôi tài xế ra quăng xuống đường rồi mới ngồi vào (khoảng 1,5 giây; xe máy thì đẩy người lái xuống, nhanh hơn) |
 | **2** (trong xe) · **T** | **Đổi ghế với đàn em**: có đàn em đứng gần thì **F** lên ô tô là anh ngồi ghế phụ, 1 đàn em lái hộ; bấm **2** để tự lái, bấm **2** lần nữa để đàn em lái. Chọn điểm đến trên bản đồ (**M**): xe đàn em đi trước dẫn đường, đàn em lái xe anh theo sau tới đó. Đứng cạnh ô tô trống: bấm **T** để đi tới cửa phụ bên phải |
@@ -239,6 +240,14 @@ Dịch đã chữa xong, thành phố mở lại. Đại ca băng đồng minh (
 | | Có lộc | Cơ sở làm ăn, bảo kê thu nhiều hơn 15% |
 
 Cấp cao nhất là 28, vừa đủ điểm học hết. Cấp và kỹ năng được lưu cùng game. Ai chơi từ trước được tính sẵn kinh nghiệm theo số việc đã xong.
+
+## Việc hằng ngày
+
+Mỗi ngày có **3 việc nhỏ**: một dễ, một vừa, một khó (lái xe mấy km, ghé một cảnh đẹp, làm việc thuê, hạ zombie, về nhất cuộc đua...). Bấm **N** (điện thoại: chạm chữ **HÔM NAY** ở góc phải), hoặc **ESC** → **VIỆC HẰNG NGÀY** để xem đã làm được bao nhiêu.
+
+- Xong việc nào thưởng ngay việc đó: 40.000₫, 80.000₫ hoặc 150.000₫, kèm kinh nghiệm.
+- Xong cả 3 được thưởng thêm 100.000₫. Làm đủ nhiều ngày liền thì thưởng tăng dần, ngày thứ 7 là 400.000₫. Bỏ một ngày thì tính lại từ đầu.
+- Qua nửa đêm (giờ thật trên máy) có 3 việc mới. Trong **Đêm Zombie** không tính.
 
 ## Kiếm tiền
 
@@ -856,6 +865,38 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 - **Ban ngày** căn cứ là khu cấm: vào là bị cảnh cáo, vài giây sau lính nổ súng. Ra xa khỏi căn cứ thì lính thôi truy đuổi.
 - **Ban đêm** (và trong Đêm Zombie) căn cứ là nơi trú ẩn: lính không bắn anh, zombie không nhắm vào người ở trong căn cứ. Trời sáng mà anh còn ở trong thì có **30 giây** để ra.
 - Căn cứ có khoảng 24 lính gác và tuần tra.
+
+### Thao trường quân đội
+
+- Đối diện cổng căn cứ, bên kia đường là **thao trường**. Khác với căn cứ, chỗ này **cho anh vào chơi**, cả ngày lẫn đêm.
+- Có sân duyệt với cột cờ, trường bắn, bãi vượt vật cản, xe tăng, xe tải, nhà ở đại đội, nhà ăn, vườn rau, sân bóng chuyền, xà đơn.
+- Bộ đội sinh hoạt theo giờ trong game, đổi việc có kẻng báo:
+
+| Giờ | Việc |
+|---|---|
+| 5:00 | Thể dục sáng |
+| 5:45 | Chào cờ |
+| 6:30, 11:00, 17:30 | Ăn cơm |
+| 7:00 và 13:30 | Huấn luyện: đi đều, bắn bia, vượt vật cản, sửa xe |
+| 12:30 | Nghỉ trưa, chăm vườn rau |
+| 16:00 | Bóng chuyền, xà đơn, chạy |
+| 18:30 | Văn nghệ |
+| 21:00 | Đi ngủ, 4 lính đi gác |
+
+- Bấm **G** (điện thoại: nút **ĐỘI**) để chơi cùng:
+  - **Thi bắn bia**: đứng vào bệ bắn, bấm G đúng lúc vạch trắng vào giữa. 5 viên, 38 điểm trở lên có thưởng.
+  - **Vượt vật cản**: đứng ở XUẤT PHÁT, chạy theo vòng sáng tới ĐÍCH. Dưới 19 giây là đạt, dưới 13 giây là chiến sĩ giỏi.
+  - **Chào cờ** lúc 5:45 trên sân, **ăn cơm lính** trong giờ ăn (hồi 60% máu).
+  - Thưởng tiền bắn bia và vượt vật cản: mỗi ngày một lần.
+- **Đừng đánh người, nổ súng hay chĩa súng vào bộ đội**: ban ngày họ báo động và bắn trả. Riêng ở bệ bắn thì được bắn vào bia bằng súng của anh.
+
+## Khu biệt thự Vườn Sao và khu tâm linh
+
+- **Khu biệt thự Vườn Sao** (ngay phía nam thành phố): 11 biệt thự có bể bơi, câu lạc bộ, 3 tòa tháp kính, công viên đài phun nước. Có thể lái xe vào từ cổng bắc hoặc hai đầu đại lộ.
+  - Bấm **G** ở ghế bên hồ bơi để nằm nghỉ hồi máu, ở **quầy bar** để mua nước, hoa quả.
+- **Khu tâm linh, chùa Tĩnh Tâm** (giữa thành phố và Gia Lâm): cổng tam quan, hồ sen, tháp chín tầng, đại điện, tượng Phật lớn trên thềm cao. Mở 5:00 đến 21:00.
+  - Bấm **G** ở lư hương để thắp hương (hồi máu) hoặc xin quẻ, ở lầu chuông để thỉnh chuông, ở chân tượng để khấn, ở sạp trước cổng để mua hương hoa.
+  - Mỗi ngày đi lễ lần đầu được thêm kinh nghiệm. Lần đầu ghé mỗi khu mới cũng được kinh nghiệm.
 
 ## Trụ sở Công an
 

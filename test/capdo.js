@@ -8,7 +8,7 @@ const { openGame, checker } = require('./lib.js');
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); hudUpdate(1 / 60); } };
     const res = {};
     setStars(0); clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; BIKERS.on = false; G.clockLock = 12 * 60;
-    skRestore(null, 0); resetWeapons(); hud(2);
+    skRestore(null, 0); resetWeapons(); DLY.L = []; hud(2);   // (no prizes of the day in between)
     res.start = [SKL.xp, SKL.lv, skFree(), $('lv').textContent.trim()];
     res.curve = [lvNeed(1), lvNeed(2), lvOf(lvNeed(5)), lvOf(lvNeed(5) - 1), lvOf(1e9)];
     // every way to earn

@@ -313,7 +313,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   if (me) hitMark(h);
 }
 function panicAround(x, y, r) {
-  for (const p of peds) if ((p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
+  for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 function punch() {
   const K = skK('don'); P.punchT = 0.18; sfxPunch();
@@ -670,7 +670,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
-      xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4);
+      xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
       const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }

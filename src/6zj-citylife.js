@@ -354,7 +354,7 @@ function clJob(p, dt) {
   const J = p.job; if (!J) { p.state = 'return'; return; }
   const V = J.V; J.t -= dt;
   if (!J.mv) p.phase += dt;
-  if (hmJob(p, J, dt) || plJob(p, J, dt) || pvJob(p, J, dt) || nvJob(p, J, dt)) return;
+  if (hmJob(p, J, dt) || plJob(p, J, dt) || pvJob(p, J, dt) || nvJob(p, J, dt) || kmJob(p, J, dt) || kqJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {
       const T = J.T;
@@ -426,7 +426,7 @@ function clTick(dt) {
   CL.t = 0.5;
   const busy = ZG.on || HORDE.on || G.over;
   // a gun pointed at them: the workers drop everything and run
-  if (typeof gunAiming === 'function' && gunAiming() && P.hp > 0) for (const V of CL.V) if (V.live && dist2(P.x, P.y, V.x, V.y) < 400 * 400) for (const p of V.peds.slice()) {
+  if (typeof gunAiming === 'function' && gunAiming() && P.hp > 0) for (const V of CL.V) if (V.live && V.k !== 'qd' && dist2(P.x, P.y, V.x, V.y) < 400 * 400) for (const p of V.peds.slice()) {
     const dx = p.x - P.x, dy = p.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 200 * 200 || d2 < 1) continue;
     let da = Math.atan2(dy, dx) - P.aim; da = Math.atan2(Math.sin(da), Math.cos(da));
     if (Math.abs(da) < 0.2 + 14 / Math.sqrt(d2)) { clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = P.x; p.fy = P.y; p.panicT = 5; pedFright(p, P.x, P.y); }
@@ -476,7 +476,7 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); kqTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {

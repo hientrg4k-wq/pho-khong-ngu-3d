@@ -105,6 +105,7 @@ function grassInit() {
 let _GC = [1, 1, 1];
 function grassKind(x, y) {
   let kind = 0;
+  if (kmIn(x, y) || kqIn(x, y, 8) || (Math.abs(x + 3230) < 52 && y > 4890 && y < 4960)) return 0;   // mown gardens (6zu-khumoi.js)
   if (x > -SHORE && x < SPAN + SHORE && y > -SHORE && y < SPAN + SHORE || (EAST_READY && x > EBOUND.x0 && x < EBOUND.x1 && y > EBOUND.y0 && y < EBOUND.y1)) {
     return 0;   // the city parks are mown: the photo lawn is enough
   } else if (x > BEACH.x0 - 10 && x < BEACH.x1 + 10 && y > BEACH.y0 - 10 && y < BEACH.y1 + 10) return 0;   // the bathing beach: sand

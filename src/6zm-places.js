@@ -356,7 +356,7 @@ function storeAction(V) {
 }
 function netPlay() { const w = Math.random() < 0.5; STORES.wins = (STORES.wins || 0) + (w ? 1 : 0); toast(w ? '🎮 Thắng rồi! Cả quán vỗ tay' : '🎮 Thua sát nút, làm ván nữa?'); CLP.act = w ? 'wave' : 'talk'; CLP.actT = 2; }
 function placeSitMenu(S) {
-  if (S.lounge) { storyChoice('GHẾ NẰM BÃI BIỂN', 'Nằm nghỉ: máu tự hồi dần', ['Gọi quả dừa tươi (' + fmtMoney(STORE_PRICE.bread) + ', hồi 20% máu)', 'Đứng dậy'], i => { if (!CLP.sit) return; if (i === 0 && clPay(STORE_PRICE.bread)) clHeal(0.2); else if (i === 1) clStand(); }); return; }
+  if (S.lounge) { storyChoice(S.club ? 'GHẾ BÊN HỒ BƠI' : 'GHẾ NẰM BÃI BIỂN', 'Nằm nghỉ: máu tự hồi dần', ['Gọi quả dừa tươi (' + fmtMoney(STORE_PRICE.bread) + ', hồi 20% máu)', 'Đứng dậy'], i => { if (!CLP.sit) return; if (i === 0 && clPay(STORE_PRICE.bread)) clHeal(0.2); else if (i === 1) clStand(); }); return; }
   const V = S.V, net = V.st === 'net', pho = V.st === 'pho';
   storyChoice(V.title, net ? 'Một ván ' + fmtMoney(STORE_PRICE.net) : 'Máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', [net ? 'Chơi ván nữa' : pho ? 'Gọi thêm bát nữa (' + fmtMoney(STORE_PRICE.pho) + ')' : 'Nghe chuyện trong tiệm', 'Đứng dậy'], i => {
     if (!CLP.sit) return;
@@ -671,6 +671,7 @@ function beachWaves() {
   const w = 0.55 + 0.45 * Math.sin(G.t * 0.75) * Math.sin(G.t * 0.31 + 1); BEACH.waves.g.gain.setTargetAtTime(near ? 0.13 * w * (1 - d / 520) * (P.car ? 0.5 : 1) : 0, c.currentTime, 0.4); BEACH.waves.f.frequency.setTargetAtTime(400 + 500 * w, c.currentTime, 0.4);
 }
 function drawPlaces3() {
+  drawQuanDoi();
   if (IM.bhUmb) drawUmbrellas();
   if (MK.V && inView(MK.r.cx, MK.r.cy, 230)) {
     if (!MK.inside) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);

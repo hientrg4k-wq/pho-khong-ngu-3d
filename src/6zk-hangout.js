@@ -56,7 +56,7 @@ function clHint() {
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint(); if (ph) return ph;
+  const ph = placeHint() || kmHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -74,7 +74,7 @@ function clHint() {
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
   return null;
 }
-function clPay(n) { n = skPrice(n); if (G.money < n) { toast('Không đủ tiền: cần ' + fmtMoney(n)); return false; } G.money -= n; sfxCash(); xpSpend(); return true; }
+function clPay(n) { n = skPrice(n); if (G.money < n) { toast('Không đủ tiền: cần ' + fmtMoney(n)); return false; } G.money -= n; sfxCash(); xpSpend(n); dlyAdd('quan', 1); return true; }
 function clCoffee(why) {
   const d0 = CLP.drunk; CLP.drunk = Math.max(0, CLP.drunk - 0.45); CLP.coffees = (CLP.coffees || 0) + 1;
   P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.05); CLP.act = 'wave'; CLP.actT = 1;
@@ -101,7 +101,7 @@ function clDrink(k, why) {
 function clAction() {
   if (KARA.on) return true;
   if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction()) return true;
+  if (placeAction() || kmAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;

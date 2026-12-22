@@ -32,7 +32,7 @@ function pvHalf(e) {
 // (surfaceAt calls all of the east side road: there the street grid is measured instead)
 const pvEast = (x, y) => x > SPAN && x < EAST.x1 + 20 && y > EAST.y0 && y < EAST.y1;
 const pvPaved = (x, y) => pvEast(x, y) ? Math.min(Math.abs(x - Math.round(x / CELL) * CELL), Math.abs(y - Math.round(y / CELL) * CELL)) < CRW : surfaceAt(x, y) === SURF.road;
-const pvFree = (x, y, r) => !solidAt(x, y) && !circAt(x, y, r) && !pvPaved(x, y) && Math.abs(landHeight(x, y)) < 1.5 && elevTop(x, y) < 0.5;
+const pvFree = (x, y, r) => !solidAt(x, y) && !circAt(x, y, r) && !pvPaved(x, y) && !(Math.abs(x + 3230) < 70 && Math.abs(y - 4840) < 130) && Math.abs(landHeight(x, y)) < 1.5 && elevTop(x, y) < 0.5;
 (() => {
   const rnd = mulberry32(31007), atNode = new Map();
   const doors = CL.V.filter(V => V.store || V.home || V.big || V.k === 'karaoke');

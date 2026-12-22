@@ -13,7 +13,7 @@ const SRC = path.join(__dirname, '..', 'src');
     const grp = voxKeyGroup(k);
     for (const t of L) { add(grp, t); if (grp !== 'Y') add('F', t); }   // người mẫu nữ trong băng / công an nữ
   }
-  for (const L of Object.values(d.PSAY)) for (const t of L) { add('M', t); add('F', t); }
+  for (const [k, L] of Object.entries(d.PSAY)) for (const t of L) { add('M', t); if (!/^kq/.test(k)) add('F', t); }   // kq: bộ đội, toàn nam
   for (const t of d.CSGT) { add('C', t); add('F', t); }
   for (const t of d.HOWL) add('H', t);
   // tiếng kêu đau (voxHurt): mọi nhóm giọng, đọc gắt và vỡ giọng hơn (pain)

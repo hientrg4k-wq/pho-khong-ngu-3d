@@ -302,6 +302,9 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (act === 'hands') { Zr('upper_arm.L', 2.55 + Math.sin(tm * 3) * 0.05); Zr('upper_arm.R', -2.55 - Math.sin(tm * 3) * 0.05); nod = -0.05; }
   else if (act === 'fist') { X('upper_arm.R', -2.4 - Math.sin(tm * 10) * 0.3); X('forearm.R', -0.9); nod = -0.12; }
   else if (act === 'phone') { X('upper_arm.R', -0.35); Zr('upper_arm.R', -0.5); X('forearm.R', -2.5); nod = 0.05; }
+  else if (act === 'salute') { X('upper_arm.R', -1.5); Zr('upper_arm.R', -0.8); X('forearm.R', -2.1); }
+  else if (act === 'gym') { const q = (0.5 - 0.5 * Math.cos((o.tm || 0) * 2.2)) * 3; X('upper_arm.L', -q); X('upper_arm.R', -q); }
+  else if (act === 'pray') { X('upper_arm.L', -0.5); X('upper_arm.R', -0.5); X('forearm.L', -1.9); X('forearm.R', -1.9); nod = 0.3; }
   else if (act === 'text') { X('upper_arm.L', -0.3); X('upper_arm.R', -0.3); X('forearm.L', -1.3); X('forearm.R', -1.3); nod = 0.4; }
   else if (act === 'talk') nod = Math.sin(tm * 1.7) * 0.08;
   else if (!lie && !sit) { if (emo === 'sad') nod = 0.3; else if (emo === 'happy') nod = -0.08; }
