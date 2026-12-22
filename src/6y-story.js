@@ -16,14 +16,15 @@
 const STORY_KEY = 'pkn-story';
 const STORY = { done: 0, live: null, next: null, endT: 0, endBig: null, actors: [], cars: [], crews: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, rain: undefined, blot: undefined, fails: 0, auto: false, retry: null,
   f: { ally: -1, spared: false, na: false, saved: 0 } };   // f: the choices of the story (6zd-story2.js), kept in 'pkn-story2'
-const STORY_N = 16;
+const STORY_N = 16, STORY_GAP = 0.6;   // seconds between two story missions
 try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(localStorage.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
 function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); localStorage.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
 const STORY_SHOP = () => CONTACTS.find(c => c.id === 'truy');            // Chú Sáu's shop in the centre
-const THAO_LOOK = { shirt: '#e88fb0', pants: '#2b2b33', skin: '#efcfae', hair: '#2a1a12', hat: false };
+const THAO_LOOK = { shirt: '#e88fb0', pants: '#2b2b33', skin: '#efcfae', hair: '#2a1a12', hat: false, fem: true };
+for (const c of CONTACTS) if (c.who && !c.look.who) c.look.who = c.who;   // the body goes by the name (rpOf)
 const SAU_LOOK = CONTACTS.find(c => c.id === 'truy').look;
 const TU_LOOK = CONTACTS.find(c => c.id === 'xeom').look;
-const HUNG_LOOK = { shirt: '#f2f4f5', pants: '#5a6b7a', skin: '#d8ab82', hair: '#2b2b2b', hat: false };
+const HUNG_LOOK = { shirt: '#f2f4f5', pants: '#5a6b7a', skin: '#d8ab82', hair: '#2b2b2b', hat: false, fem: false };
 // the garage at the city edge: a one-lot block on the rim, 1.8–3.4 km from the shop, on its pavement
 // facing the city (picked with its own random numbers, so nothing else in the city moves)
 const STORY_GARA = (() => {
@@ -164,8 +165,9 @@ function storyStart(k, chained) {
   STORY.next = null; STORY.endT = 0;
   if (!chained) { STORY.subs.length = 0; STORY.sub = null; STORY.subT = 0; }   // the lines of a mission left behind
   if (STORY.clock === undefined) STORY.clock = G.clockLock;
-  const N = STORY_NV[k - 1];
-  G.clockLock = (N.clock != null ? N.clock : 23) * 60;
+  const N = STORY_NV[k - 1], ck0 = G.clockLock, ck1 = (N.clock != null ? N.clock : 23) * 60;
+  // one mission runs into the next: the hours slide by in a few seconds instead of a jump
+  G.clockLock = ck1; STORY.ck = chained && typeof ck0 === 'number' && ck0 !== ck1 ? { a: ck0, d: (ck1 - ck0 + 1440) % 1440, t: 0, b: ck1 } : null;
   if (N.rain != null) { if (STORY.rain === undefined) STORY.rain = G.rainLock; G.rainLock = N.rain; }
   setStars(0); P.jack = null; STORY.retry = null;
   const m = { id: 'story', nv: k, c: null, stage: '', time: 0, obj: '', sub: '', earned: 0, tgt: null };
@@ -174,7 +176,7 @@ function storyStart(k, chained) {
   if (at && !STORY.noLead && dist(p.x, p.y, at.x, at.y) > STORY_LEAD_R) {   // (noLead: tests that jump straight in)
     Object.assign(m, { lead: at, stage: 'lead', obj: 'Tới <b>' + at.name + '</b> để bắt đầu NV' + k, tgt: { x: at.x, y: at.y } });
     G.mission = m; STORY.live = m; STORY.leadAt = at;
-    bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, 'Đi tới ' + at.name + ' (theo GPS) để bắt đầu', 'zom', 4);
+    mprogNew(N.act && !m.led ? N.act : '', 'Đi tới ' + at.name + ' (theo GPS) để bắt đầu');
     sfxStart();
     return true;
   }
@@ -187,7 +189,7 @@ function storyBegin(m, chained) {
   if (!N.start(m)) { STORY.leadAt = null; storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
   STORY.leadAt = null;
   G.mission = m; STORY.live = m;
-  bigMsg((N.act && !chained ? N.act + ' · ' : '') + 'NV' + k + ' · ' + N.name, N.line, 'zom', 4);
+  mprogNew(N.act && !m.led ? N.act : '', N.line);
   sfxStart();
   return true;
 }
@@ -195,7 +197,7 @@ function storyUpdate(m, dt) {
   if (m.lead) {
     const p = storyPos();
     if (dist(p.x, p.y, m.lead.x, m.lead.y) < STORY_LEAD_R) {
-      Object.assign(m, { lead: null, stage: '', obj: '', tgt: null });
+      Object.assign(m, { lead: null, led: true, stage: '', obj: '', tgt: null });
       if (!storyBegin(m, true)) { STORY.live = null; endMission(false, 'Chưa bắt đầu được nhiệm vụ, thử lại sau'); }
     }
     return;
@@ -210,20 +212,24 @@ function storyWin(m, text, pay) {
   const last = m.nv >= STORY_NV.length;
   endMission(true, text, pay);
   storyClean(!last);
-  if (last) (STORY_ACT_END[m.nv] || storyFinale)();
-  else if (STORY_ACT_END[m.nv]) { STORY_ACT_END[m.nv](); STORY.next = { nv: m.nv + 1, t: 17, act: STORY_NV[m.nv].act }; }
-  else { STORY.next = { nv: m.nv + 1, t: 7 }; toast('NV' + (m.nv + 1) + ' bắt đầu sau ít giây…', 3); }
+  if (last) { (STORY_ACT_END[m.nv] || storyFinale)(); return; }
+  // (người dùng yêu cầu: nhiệm vụ chính nối thành một chuỗi liền, không nghỉ giữa các hồi) the next mission starts
+  // at once; the end of an act is told in the subtitles while the player is already on the way
+  if (STORY_ACT_END[m.nv]) { STORY_ACT_END[m.nv](); STORY.endT = 0; if (STORY.endBig) storySay('', STORY.endBig[0] + '. ' + STORY.endBig[1], 6); STORY.endBig = null; }
+  STORY.next = { nv: m.nv + 1, t: STORY_GAP, act: STORY_NV[m.nv].act };
+  toast('✓ Xong NV' + m.nv + ' · +' + fmtMoney(pay || 0), 3.5);
 }
 function storyFail(m, text) { STORY.live = null; endMission(false, text); }
 // every frame: subtitles, a story mission that ended without a win (down, quit), the next one in turn
 function storyTick(dt) {
+  if (STORY.ck) { const c = STORY.ck; c.t = Math.min(1, c.t + dt / 7); if (!STORY.live) STORY.ck = null; else if (c.t >= 1) { G.clockLock = c.b; STORY.ck = null; } else G.clockLock = (c.a + c.d * c.t * c.t * (3 - 2 * c.t)) % 1440; }
   storySubsTick(dt);
   const bb = storyBarsOn(); if (document.body.classList.contains('sbar') !== bb) document.body.classList.toggle('sbar', bb);
   if (STORY.live && G.mission !== STORY.live) {
     const k = STORY.live.nv; STORY.live = null; STORY.fails++;
     storyClean(false); STORY.next = null; STORY.subs.length = 0;
     // played through from the start button: the same mission again by itself (once the player is back on their feet)
-    if (STORY.auto) { STORY.retry = { nv: k, t: 6 }; toast('Chơi lại NV' + k + ' sau ít giây…', 4); }
+    if (STORY.auto) { STORY.retry = { nv: k, t: 2.5 }; toast('Chơi lại NV' + k + ' sau ít giây…', 4); }
     else toast('Nhiệm vụ truyện thất bại · Esc → CỐT TRUYỆN để chơi lại NV' + k, 4.5);
   }
   if (STORY.retry) {
@@ -233,8 +239,7 @@ function storyTick(dt) {
   if (STORY.next) {
     if (G.mission || ZG.on || HORDE.on || BRAWL.on) { STORY.next = null; storyClean(false); return; }
     if (G.state === 'play' && !G.over) {
-      const t0 = STORY.next.t; STORY.next.t -= dt;
-      if (STORY.next.act && t0 > 6 && STORY.next.t <= 6) bigMsg(STORY.next.act, 'Cốt truyện chơi tiếp…', 'zom', 5);
+      STORY.next.t -= dt;
       if (STORY.next.t <= 0) { const k = STORY.next.nv; STORY.next = null; if (!storyStart(k, true)) storyClean(false); }
     }
   }

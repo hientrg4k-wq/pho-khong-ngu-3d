@@ -51,7 +51,12 @@ function buildTerrain() {
     if (Math.abs(h00) < 0.3 && Math.abs(h10) < 0.3 && Math.abs(h01) < 0.3 && Math.abs(h11) < 0.3) continue;
     const x0 = LAND.x0 + i * S, y0 = LAND.y0 + j * S, x1 = x0 + S, y1 = y0 + S, g = chunkAt(x0 + S / 2, y0 + S / 2).g.solid, k = hash3(i, j, 5);
     const a = [x0, h00, y0], b = [x1, h10, y0], c = [x1, h11, y1], d = [x0, h01, y1];
-    if (k & 1) { tri(g, a, b, c, k); tri(g, a, c, d, k >> 3); } else { tri(g, a, b, d, k); tri(g, b, c, d, k >> 3); }
+    if (DET_SOFT && Math.min(h00, h10, h01, h11) > -0.3) {   // soft hills (as in 3r-island.js)
+      const N = (p, q) => { const u = (lgAt(p - 1, q) - lgAt(p + 1, q)) / (2 * S), v = (lgAt(p, q - 1) - lgAt(p, q + 1)) / (2 * S), l = Math.hypot(u, v, 1); return [u / l, 1 / l, v / l]; };
+      const V = [[a, N(i, j)], [b, N(i + 1, j)], [c, N(i + 1, j + 1)], [d, N(i, j + 1)]], col = y => mat(y < 0 ? mud : y < 40 ? mix3(grass, forest, clamp(y / 40, 0, 1)) : y < 330 ? forest : forest2, 10);
+      const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], col(V[v][0][1]))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
+      if (k & 1) { T3(0, 1, 2); T3(0, 2, 3); } else { T3(0, 1, 3); T3(1, 2, 3); }
+    } else if (k & 1) { tri(g, a, b, c, k); tri(g, a, c, d, k >> 3); } else { tri(g, a, b, d, k); tri(g, b, c, d, k >> 3); }
     // skirts where the mountains meet the edge of the world
     if (i === 0) g.quad([x0, -16, y0], [x0, -16, y1], [x0, h01, y1], [x0, h00, y0], [-1, 0, 0], cliff);
     if (j === 0) g.quad([x0, -16, y0], [x1, -16, y0], [x1, h10, y0], [x0, h00, y0], [0, 0, -1], cliff);

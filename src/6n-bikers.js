@@ -17,10 +17,16 @@
    leader (ai.pack, aiPro).
    ===================================================================== */
 const BIKER_COLS = ['#ff2d95', '#39ff14', '#ff7a00', '#00e5ff', '#b14dff', '#ffe600', '#ff3b3b', '#00ffa3', '#ff5edb'];
-const BIKER_PANTS = ['#16161a', '#f4f1ea', '#2b2bff', '#ff2d95', '#16161a', '#39ff14', '#c9a227'];
-const BIKER_HAIR = ['#ffd400', '#ff3b3b', '#2f8cff', '#f4f1ea', '#ff7ac8', '#1a1410', '#39ff14'];
+const BIKER_PANTS = ['#16161a', '#f4f1ea', '#f4f1ea', '#d62839', '#16161a', '#16161a', '#7a2cff'];
+const BIKER_HAIR = ['#e2ad2c', '#e2ad2c', '#b23a22', '#d8cdb8', '#7a3f1e', '#17120f', '#17120f'], BIKER_STREAK = ['#ffd23a', '#e8412f', '#2f8cff', '#f0e8d8', '#ff5fa8', '#8a3cff'];
 const BIKER_MODELS = ['moto_ex', 'moto_rr', 'moto_r15', 'moto_sh2', 'moto_ex', 'moto_rr'];
-function bikerLook() { return { shirt: pick(BIKER_COLS), pants: pick(BIKER_PANTS), skin: pick(SKINS), hair: pick(BIKER_HAIR), hat: false }; }
+// dressed like a boy band of the 9X years (3y-toc9x.js): dyed layered hair with streaks, tight bright clothes, scarf, studs
+function emoLook(look) {
+  look.emo = 1 + Math.floor(Math.random() * 3); look.hair = pick(BIKER_HAIR); look.hair2 = pick(BIKER_STREAK); look.hat = false;
+  look.rpn = pick(['tuan', 'tuan', 'eric', 'manuel', 'nathan', 'nathan', 'sophia']); if (/manuel|nathan/.test(look.rpn) && Math.random() < 0.7) look.kh = pick(['#16161a', '#f4f1ea', '#d62839', '#7a2cff']);
+  return look;
+}
+function bikerLook() { return emoLook({ shirt: pick(BIKER_COLS), pants: pick(BIKER_PANTS), skin: pick(SKINS) }); }
 const BIKER_DEF = {
   name: 'Trẻ Trâu', idx: 'tt', biker: true, look: bikerLook, shirt: '#ff2d95', pants: '#16161a', cap: '#39ff14', tag: '#ff4fd8', style: 'melee',
   hp: 85, spd: 140, sizes: [4, 6], yieldK: 0.35, weap: ['pigknife', 'pigknife', 'bottle', 'bottle', 'machete'], cars: ['moto'],

@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js']);
+const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -169,7 +169,14 @@ const FILE_VN = {
   '3b-scene.js': ['Cảnh tĩnh', 'Texture mặt tiền nhà, atlas hình nhỏ (khói, lửa, vòng...), biển hiệu, dựng toàn bộ nhà cửa đường xá thành từng khối (chunk) để chỉ vẽ phần nhìn thấy, cây cối.'],
   '3f-land.js': ['Mesh đất liền', 'Dựng hình 3D cho đất liền: địa hình, sông, đê, ruộng, đường, cầu, nhà làng, căn cứ quân đội, trụ sở công an, nhà phố thị trấn thật, bãi tranh chấp, ổ zombie.'],
   '6zb-csgt.js': ['Cảnh sát giao thông', 'CSGT đi mô tô trắng (bồ câu) thỉnh thoảng đuổi theo tốp Trẻ Trâu: còi, đèn nháy, hô dừng xe, bắt xe chạy chậm (người giơ tay, rồi bị đưa đi).'],
-  '3o-sfpeople.js': ['Dữ liệu người Sketchfab', 'Người đi đường và zombie lấy từ Sketchfab (denysalmaral, RachelC04), đã đặt lên khung xương của game, sinh tự động bằng tools/make-sfpeople.py. Không sửa tay.'],
+  '3o-sfpeople.js': ['Dữ liệu zombie Sketchfab', 'Zombie lấy từ Sketchfab (denysalmaral), đã đặt lên khung xương của game, sinh tự động bằng tools/make-sfpeople.py. Không sửa tay.'],
+  '3o-people.js': ['Dữ liệu người chân thực', '8 người quét 3D thật (Renderpeople, CC BY 4.0) đã đặt lên khung xương của game: lưới, ảnh da và áo quần, mặt nạ để nhuộm màu áo. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
+  '3w-people.js': ['Vẽ người chân thực', 'Vẽ người quét 3D với da mềm theo xương, nhuộm màu áo quần, và cho họ sống động: chuyển dáng mượt, thở, nhìn quanh, uống nước, ăn, hút thuốc, nấu bếp, ngồi chân chạm đất, tay nắm ghi-đông xe máy.'],
+  '3y-toc9x.js': ['Tóc nhuộm kiểu 9X', 'Người dùng yêu cầu: băng Trẻ Trâu tạo hình kiểu nhóm nhạc 9X. Đo đúng cái đầu của từng mẫu người rồi mọc tóc nhiều tầng, mái chéo che mắt, gáy dài; thêm khăn cổ, thắt lưng đinh, dây xích.'],
+  '3x-leafdata.js': ['Dữ liệu ảnh lá', 'Ảnh lá cây, cỏ, bụi (Poly Haven, CC0), sinh tự động bằng tools/make-foliage.py. Không sửa tay.'],
+  '3x-plants.js': ['Cây cỏ như thật', 'Tán cây bằng thẻ lá ảnh thật, thông, dừa, cỏ mọc quanh chỗ đứng, đung đưa theo gió, nắng xuyên qua lá.'],
+  '1j-hill.js': ['Đi trên núi', 'Người dùng yêu cầu: xe leo dốc núi thật. Độ cao mặt núi đúng như đang vẽ, dốc kéo xe lại, dốc quá thì bánh trượt, qua đỉnh nhanh thì xe bay lên.'],
+  '6zr-tiendo.js': ['Thanh tiến độ nhiệm vụ', 'Ô ở góc phải: hồi mấy, nhiệm vụ mấy, đang ở bước nào, được bao nhiêu phần trăm.'],
   '3k-rig.js': ['Dữ liệu người 3D', 'Mô hình người có khung xương và các động tác thật (đi, chạy, đứng, ngắm súng, chém, đấm, ngã, ngồi xe...) của bộ Quaternius (CC0), sinh tự động bằng tools/make-rig.js. Không sửa tay.'],
   '3l-body.js': ['Người 3D chuyển động thật', 'Đọc động tác từ 3k-rig.js, trộn các động tác (đi/chạy theo tốc độ, súng/đao ở nửa người trên), tính chỗ từng khúc xương rồi vẽ từng mảnh thân; gắn đầu, mặt, tóc, mũ, súng, đao vào xương.'],
   '3c-dyn.js': ['Model động', 'Dựng xe (thân cong, kính, đèn, bánh), xe hỏng, cửa xe, người (thân, tay chân, mặt, quần áo, cảm xúc), vật phẩm; mỗi khung hình gom xe, người, hạt hiệu ứng, đánh dấu để vẽ.'],
@@ -230,7 +237,7 @@ const SEC_VN = [
   ['3l-body.js', 'bones in place', 'Tính chỗ và hướng từng xương từ xương cha xuống, rồi đổi sang trục của game.'],
   ['6zb-csgt.js', 'drawing: flashing lights, what they shout', 'Vẽ đèn nháy đỏ/xanh của xe CSGT và câu hô "Dừng xe!" trên đầu xe.'],
   ['6zc-regjobs.js', 'landmarks spread over the map', 'Cảnh đẹp mới rải khắp bản đồ: tháp chuông 7 tầng, đình làng có cây đa ở Gia Lâm, vòng quay ở khu đông; tìm chỗ trống bên đường, đặt vật cản, dựng mesh.'],
-  ['3l-body.js', 'people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton', 'Dựng mảnh thân của từng mẫu Sketchfab (màu sẵn trong mẫu), chọn mẫu cho người đi đường (sfPick).'],
+  ['3l-body.js', 'people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton', 'Dựng mảnh thân của từng mẫu Sketchfab (màu sẵn trong mẫu), chọn mẫu cho người đi đường (sfPick). Nay chỉ còn dùng cho zombie.'],
   ['1h-island.js', 'the ring road', 'Đường vành đai quanh đảo: điểm khống chế nối thành đường cong mượt, từ đầu bắc đường xuyên miền qua chân núi phía bắc, đèo tây bắc, hẻm núi bờ tây, bán đảo, cầu vượt vịnh Hạ Long sang miền nam; nhánh tới cuối đại lộ và các cột đường miền bắc; đo khoảng cách tới đường để gọt núi, dựng nút và cạnh cho xe chạy, đèn đường.'],
   ['1i-elev.js', 'tầng đường', 'Lõi tầng đường: thêm đường trên cao (elevAdd), dò quanh một điểm (elevProbe), độ cao cao nhất/thấp nhất ở một chỗ, di chuyển theo đường (elevMove: lan can, tường dưới dốc, đứng hoặc rơi), xe trên dốc (elevVeh: dốc kéo lại, thân chúi theo đường), mọi người đi bộ mỗi khung hình (elevUpdate).'],
   ['1i-elev.js', 'cầu vượt thành phố', 'Hai cầu vượt bắc–nam đè lên Đại lộ Đông Tây ở 2 ngã tư lớn: đường ngang nối thẳng qua cầu (bỏ ngã tư và đèn giao thông bên dưới), đại lộ chui dưới gầm.'],

@@ -48,6 +48,7 @@ function buildIsland(gl0) {
   const snow = rgb01('#eef2f5'), sand = rgb01('#dcc792'), wet = rgb01('#b9a674'), bed = rgb01('#9c8a62');
   const nearSandy = (x, y) => boxDist(SOUTH, x, y) < 320 || (x > BELT.x1 - 40 && y > 8500);
   let GC = grass;
+  const nrmAt = (k, L) => { const X = k % nx, Y = (k / nx) | 0, v = (a, b) => WG.h[clamp(a, 0, nx - 1) + clamp(b, 0, WG.ny - 1) * nx]; const a = (v(X - 1, Y) - v(X + 1, Y)) / (2 * S), b = (v(X, Y - 1) - v(X, Y + 1)) / (2 * S), l = Math.hypot(a, b, 1); return [a / l, 1 / l, b / l]; };
   const colFor = (nrm, h, m, D, x, y, k) => {
     const v = 0.94 + (k % 7) * 0.018;
     let c, t;
@@ -76,6 +77,15 @@ function buildIsland(gl0) {
     const a = [x0, vy(k00), y0], b = [x1, vy(k10), y0], c = [x1, vy(k11), y1], d = [x0, vy(k01), y1];
     const m = Math.max(WG.m[k00], WG.m[k10], WG.m[k01], WG.m[k11]), D = (WG.d[k00] + WG.d[k11]) / 2, kk = hash3(i, j, 17);
     const g = chunkAt(cx, cy).g[m > 6 ? 'solid' : 'ground'];
+    // soft hills: each corner has its own colour and the ground's true normal, so no facets show; the shader (material
+    // 10) puts rock on the steep parts. Beaches, snow and the sea bed keep their own material
+    if (DET_SOFT && m > 6) {
+      const V = [k00, k10, k11, k01].map((k, q) => { const P = [a, b, c, d][q], N = nrmAt(k), h = P[1] + OFF, C = h < -7.2 ? mixRgb(bed, bed, 0) : h > 640 && N[1] > 0.55 ? snow : h < 40 ? mixRgb(GC, forest, sstep(4, 40, h)) : forest2; return [P, N, C]; });
+      const low = Math.max(a[1], b[1], c[1], d[1]) < 0.5, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = low ? (m < 4 && D > -130 ? 5 : 4) : top ? 7 : 10;
+      const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], mat(V[v][2], t))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
+      if (kk & 1) { T3(0, 1, 2); T3(0, 2, 3); } else { T3(0, 1, 3); T3(1, 2, 3); }
+      return;
+    }
     const tri = (p, q, r, kh) => {
       const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], wx = r[0] - p[0], wy = r[1] - p[1], wz = r[2] - p[2];
       let ax = uy * wz - uz * wy, ay = uz * wx - ux * wz, az = ux * wy - uy * wx; const l = Math.hypot(ax, ay, az) || 1; if (ay < 0) { ax = -ax; ay = -ay; az = -az; }
@@ -111,6 +121,7 @@ function buildIsland(gl0) {
   for (const T of ISL_TREES) {
     if (!T.pine) continue;
     const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r, z = T.z, hs = hash3(T.x | 0, T.y | 0, 53);
+    if (LEAF.on) { firTree(T.x, T.y, z, h, r, greens[hs % 4], hs >>> 3, z > 560 ? 0.8 : 0); continue; }
     g.cyl(T.x, T.y, z, z + h * 0.3, 2, 6, bark);
     g.cyl(T.x, T.y, z + h * 0.3, z + h * 0.8, 1.2, 5, bark);
     for (let k = 0; k < 5; k++) {

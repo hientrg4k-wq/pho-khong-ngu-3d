@@ -122,6 +122,8 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 - Nữ: **croptop đen, váy ngắn, bốt cao cổ**, **croptop trắng, quần túi hộp trắng**, **đầm đen, giày cao gót** (tóc dài ngang lưng).
 - Áo không in chữ hay logo. Game nhớ bộ anh chọn. Khi đang ở trong băng thì vẫn mặc đồ của băng; rời băng sẽ mặc bộ đã chọn.
 - Khoảng 1/5 người đi đường cũng mặc các bộ này.
+- **Băng Trẻ Trâu** ăn mặc kiểu nhóm nhạc 9X: tóc nhuộm nhiều tầng có highlight, mái chéo che mắt, áo quần chói màu, khăn cổ, thắt lưng đinh có dây xích. Vào băng thì nhân vật của anh cũng để tóc này.
+- Người trong game dựng từ **người quét 3D thật**: bộ đồ đổi màu áo, màu quần, mũ, kính; kiểu may giữ theo mẫu người.
 | **1 – 5** | Nói nhanh với người chơi khác (khi chơi online) |
 | **J** | Vào cuộc đua bạn bè vừa mở (khi chơi online) |
 
@@ -161,7 +163,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 ## Cốt truyện chính · "Vành Đai Đỏ" (4 hồi, 16 nhiệm vụ)
 
-Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc **CHƠI TIẾP CỐT TRUYỆN TỪ NV…**): cốt truyện **tự chạy từ đầu đến cuối**. Xong nhiệm vụ này thì vài giây sau nhiệm vụ kế tiếp tự bắt đầu (giữa hai hồi có lời kết và tên hồi mới); thất bại thì vài giây sau tự chơi lại nhiệm vụ đó. Muốn dừng thì vào lại CỐT TRUYỆN bấm **BỎ NHIỆM VỤ NÀY**. Vẫn chơi riêng được từng nhiệm vụ đã mở. Anh là **Minh**, tài xế taxi ca đêm; lời thoại hiện thành phụ đề giữa màn hình. Mỗi nhiệm vụ có giờ và thời tiết riêng (Hồi 1 đêm 23 giờ, Hồi 2 sương mù mưa phùn, Hồi 3 bão).
+Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc **CHƠI TIẾP CỐT TRUYỆN TỪ NV…**): cốt truyện **tự chạy từ đầu đến cuối**. Xong nhiệm vụ này thì nhiệm vụ kế tiếp **vào luôn, không nghỉ**, kể cả giữa hai hồi (lời kết hồi đọc trong lúc anh đang đi); thất bại thì tự chơi lại nhiệm vụ đó. **Thanh tiến độ** ở góc phải cho biết tên nhiệm vụ, đang ở hồi nào, nhiệm vụ mấy, bước nào và được bao nhiêu phần trăm; các việc làm thêm cũng có thanh này. Muốn dừng thì vào lại CỐT TRUYỆN bấm **BỎ NHIỆM VỤ NÀY**. Vẫn chơi riêng được từng nhiệm vụ đã mở. Anh là **Minh**, tài xế taxi ca đêm; lời thoại hiện thành phụ đề giữa màn hình. Mỗi nhiệm vụ có giờ và thời tiết riêng (Hồi 1 đêm 23 giờ, Hồi 2 sương mù mưa phùn, Hồi 3 bão).
 
 ### Hồi 1 · Đêm đầu tiên
 

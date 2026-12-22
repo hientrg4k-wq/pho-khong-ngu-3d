@@ -194,26 +194,32 @@ const FOG_GLSL = `uniform vec3 uFogCol; uniform vec2 uFog; uniform vec3 uCam;`;
 const VS_LIT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aCol; layout(location=3) in vec2 aUV;
 layout(location=4) in vec4 iR0; layout(location=5) in vec4 iR1; layout(location=6) in vec4 iR2; layout(location=7) in vec4 iCol;
-uniform mat4 uVP; uniform mat4 uModel; uniform int uInst;
+uniform mat4 uVP; uniform mat4 uModel; uniform int uInst; uniform vec2 uSway;
 out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat;
 void main() {
   vec4 p = vec4(aPos, 1.0); vec3 n = aNor; vec3 c = aCol.rgb; float em = 0.0;
   if (uInst == 1) { p = vec4(dot(iR0, p), dot(iR1, p), dot(iR2, p), 1.0); n = vec3(dot(iR0.xyz, n), dot(iR1.xyz, n), dot(iR2.xyz, n)); c *= iCol.rgb; em = iCol.a; }
   else { p = uModel * p; n = mat3(uModel) * n; }
+  // leaves and grass in the wind (3x-plants.js): uSway = time, strength; the vertex alpha says how loose a corner is
+  if (uSway.y > 0.0) {
+    float w = aCol.a * uSway.y, t = uSway.x, g = 0.6 + 0.4 * sin(t * 0.5 + p.x * 0.006 + p.z * 0.004);
+    p.xz += w * g * vec2(1.6 + sin(t * 1.3 + p.x * 0.021 + p.z * 0.017) * 1.5, sin(t * 1.1 + p.z * 0.023) * 1.1);
+    p.xyz += w * 0.35 * vec3(sin(t * 5.1 + p.z * 0.9 + p.y), sin(t * 4.3 + p.x * 0.7), cos(t * 4.7 + p.x * 0.8 + p.y));
+  }
   vPos = p.xyz; vNor = n; vCol = c; vUV = aUV; vEm = em; vMat = uInst == 1 ? 0.0 : aCol.a * 255.0;
   gl_Position = uVP * p;
 }`;
 // alphaTest: only the sign program has `discard`. A shader that can discard stops many GPUs
 // (most phones) from skipping hidden pixels early, so everything else uses the plain one.
-const FS_LIT = alphaTest => `#version 300 es
+const FS_LIT = (alphaTest, skin) => `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
-uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[9]; uniform float uAlpha;
-out vec4 oCol;
+uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[9]; uniform float uAlpha; uniform float uLeaf;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; ' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -244,15 +250,46 @@ void main() {
   // world-space screen derivatives, taken here where every pixel runs them (the detail branch is not uniform)
   vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
   if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
-  else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? 'if (t.a < 0.45) discard;' : ''} base *= t.rgb; }
-  vec3 col;
+  else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? `
+    if (uLeaf > 0.0) {
+      // smaller mip levels lose their thin leaves: lower the cut there, so far trees stay full
+      vec2 fx = dFdx(vUV) * vec2(2048.0, 1024.0), fy = dFdy(vUV) * vec2(2048.0, 1024.0); float lod = max(0.0, 0.5 * log2(max(dot(fx, fx), dot(fy, fy))));
+      if (t.a * (1.0 + lod * 0.28) < 0.45) discard;
+    }
+    else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
+${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
+  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * vDyeS.a); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
+` : ''}  vec3 col;
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
     vec3 n = normalize(vNor);
     if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
     if (uDetK > 0.0) {
       float m = detMat(n);
-      if (m > 0.5) {
+      // paint-box greens turn into the olive greens of real grass
+      if (m > 9.5 || (m > 3.5 && m < 4.5)) { float l = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, l * vec3(0.98, 1.06, 0.52), 0.62 * uDetK); }
+      if (m > 9.5) {
+        // the hills: grass on gentle slopes, bare rock where it is steep (three projections, so it never smears)
+        vec3 dp = uDetP[3], rp = uDetP[7]; vec2 uv = vPos.xz * dp.x, gx = dpx.xz * dp.x, gy = dpy.xz * dp.x;
+        float big = textureGrad(uDetA, vec3(uv * 0.061 + 0.13, 3.0), gx * 0.1, gy * 0.1).g * 2.0, mid = textureGrad(uDetA, vec3(uv * 0.21 + 0.5, 3.0), gx * 0.3, gy * 0.3).g * 2.0;
+        float slope = 1.0 - n.y + (mid - 1.0) * 0.12 + (big - 1.0) * 0.1, hi = smoothstep(300.0, 520.0, vPos.y);
+        float rk = smoothstep(0.30 - hi * 0.1, 0.44 - hi * 0.1, slope), soil = smoothstep(0.17, 0.3, slope) * (1.0 - rk);
+        vec3 a = textureGrad(uDetA, vec3(uv, 3.0), gx, gy).rgb * 2.0;
+        vec3 g = base * mix(vec3(1.0), a, dp.z) * mix(vec3(0.78, 0.84, 0.72), vec3(1.06, 1.03, 0.92), clamp(big * 0.9 + mid * 0.35 - 0.65, 0.0, 1.0));
+        g = mix(g, vec3(0.36, 0.29, 0.19) * a, soil * 0.6);
+        vec2 tn = (textureGrad(uDetN, vec3(uv, 3.0), gx, gy).xy * 2.0 - 1.0) * dp.y;
+        vec3 bump = vec3(tn.x, 0.0, -tn.y);
+        if (rk > 0.0) {
+          vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; vec3 q = vPos * rp.x, qx = dpx * rp.x, qy = dpy * rp.x;
+          vec3 rc = textureGrad(uDetA, vec3(q.zy, 7.0), qx.zy, qy.zy).rgb * w.x + textureGrad(uDetA, vec3(q.xz, 7.0), qx.xz, qy.xz).rgb * w.y + textureGrad(uDetA, vec3(q.xy, 7.0), qx.xy, qy.xy).rgb * w.z;
+          float far = textureGrad(uDetA, vec3(q.xy * 0.17 + q.zy * 0.13, 7.0), qx.xy * 0.2, qy.xy * 0.2).g * 2.0;
+          vec2 n1 = textureGrad(uDetN, vec3(q.zy, 7.0), qx.zy, qy.zy).xy * 2.0 - 1.0, n2 = textureGrad(uDetN, vec3(q.xz, 7.0), qx.xz, qy.xz).xy * 2.0 - 1.0, n3 = textureGrad(uDetN, vec3(q.xy, 7.0), qx.xy, qy.xy).xy * 2.0 - 1.0;
+          bump = mix(bump, (vec3(0.0, n1.y, n1.x) * w.x + vec3(n2.x, 0.0, n2.y) * w.y + vec3(n3.x, n3.y, 0.0) * w.z) * 1.3, rk);
+          g = mix(g, vec3(0.47, 0.45, 0.41) * rc * 2.0 * mix(0.72, 1.15, clamp(far * 0.6, 0.0, 1.0)), rk);
+        }
+        base = mix(base, g, uDetK); n = normalize(n + bump * uDetK);
+      }
+      else if (m > 0.5) {
         int L = int(m) - 1; vec3 dp = uDetP[L]; float lf = float(L);
         // planar mapping in world units: floors use x/z, walls run along the wall and up
         vec3 T, B;
@@ -274,6 +311,8 @@ void main() {
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
+    // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
+    if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
     // walls darken towards the street (a cheap stand-in for ambient occlusion)
     if (uAO > 0.0 && abs(n.y) < 0.5) L *= 1.0 - uAO * 0.3 * (1.0 - smoothstep(0.0, 8.0, vPos.y));
     float gs = max(wet, uGloss);   // how shiny: wet ground or glossy paint / glass
@@ -314,11 +353,12 @@ void main() {
 }`;
 // ground decals: instanced quads lying flat
 const VS_DECAL = `#version 300 es
-layout(location=0) in vec2 aQ; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC;
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC; layout(location=4) in vec2 iT;
 uniform mat4 uVP; uniform float uCell; out vec2 vUV; out vec4 vC; out vec3 vP;
 void main() {
   float c = cos(iA.w), s = sin(iA.w); vec2 q = aQ * iB.xy;
   vec3 p = vec3(iA.x + q.x * c - q.y * s, iA.y, iA.z + q.x * s + q.y * c);
+  p.y += dot(p.xz - iA.xz, iT);   // lying on a slope (QT)
   vUV = (iB.zw + 0.5 + aQ * 0.96) * uCell; vC = iC; vP = p;
   gl_Position = uVP * vec4(p, 1.0);
 }`;
@@ -404,6 +444,9 @@ void main() {
 const FS_DEPTH = `#version 300 es
 precision mediump float;
 void main() {}`;
+const FS_DEPTHA = `#version 300 es
+precision mediump float;
+in vec2 vUV; uniform sampler2D uMap; void main() { if (texture(uMap, vUV, -1.0).a < 0.4) discard; }`;
 const VS_SKY = `#version 300 es
 layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position = vec4(aQ, 0.99999, 1.0); }`;
 const FS_SKY = `#version 300 es
@@ -442,7 +485,7 @@ const R3 = {
   lights: [], spot: null, dark: 0, night: 0, emiK: 0, time: 0, calls: 0, tris: 0, fovY: 1, aspect: 1,
 };
 for (let i = 0; i < 6; i++) R3.planes.push(new Float32Array(4));
-let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, P_RAIN, P_DEPTH, QUADVAO, SKYVAO;
+let P_LIT, P_LITA, P_DECAL, P_BILL, P_BEAM, P_SKY, P_RAIN, P_DEPTH, P_DEPTHA, QUADVAO, SKYVAO;
 // the sun's shadow map: a depth texture on texture unit 2, always valid (1x1 when shadows are off)
 const SHADOW = { size: 0, tex: null, fbo: null, vp: new Float32Array(16), view: new Float32Array(16), proj: new Float32Array(16), k: 0, R: 500 };
 function shadowSize(n) {
@@ -564,7 +607,7 @@ function postSize(w, h, ms) {
 }
 function glInit() {
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
-  P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH);
+  P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH); P_DEPTHA = glProgram(VS_LIT, FS_DEPTHA);
   P_DOWN = glProgram(VS_POST, FS_DOWN); P_UP = glProgram(VS_POST, FS_UP); P_FINAL = glProgram(VS_POST, FS_FINAL);
   shadowSize(1);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
@@ -576,7 +619,7 @@ function glInit() {
   const w = document.createElement('canvas'); w.width = w.height = 2; const g2 = w.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, 2, 2);
   R3.white = glTex(w, false, false);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R3.white); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white);
-  detInit();
+  detInit(); leafInit();
 }
 
 /* ---------- photo materials ----------
@@ -595,7 +638,7 @@ const DET_MATS = [
   ['concrete', 22, 0.6, 0.8],     // 7 kerbs, roofs, concrete
   ['rock', 64, 1.0, 1.0],         // 8 mountains, karst peaks, cliffs
   ['rooftiles', 18, 1.0, 1.0],    // 9 clay roof tiles
-];
+];   // 10: the hills, grass (4) turning to rock (8) with the slope
 const DET = { k: 0, ready: false, tA: null, tN: null, p: new Float32Array(DET_MATS.flatMap(m => [1 / m[1], m[2], m[3]])) };
 const mat = (c, m) => [c[0], c[1], c[2], m];
 function detInit() {
@@ -653,20 +696,23 @@ function glInst(g, max) {
   gl.bindVertexArray(null);
   return m;
 }
-// quad batches for decals / billboards / beams: 12 floats per instance
+// quad batches for decals / billboards / beams: 14 floats per instance; the last two are the slope (height per unit
+// of x and y) a ground decal lies on, taken from QT: whoever draws on a slope sets it and puts it back to 0
+const QT = { x: 0, y: 0 }, QN = 14;
 function glQuads(max) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
   const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, -0.5, 0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const data = new Float32Array(max * 12), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-  for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(1 + k); gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, 48, k * 16); gl.vertexAttribDivisor(1 + k, 1); }
+  const data = new Float32Array(max * QN), buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+  for (let k = 0; k < 3; k++) { gl.enableVertexAttribArray(1 + k); gl.vertexAttribPointer(1 + k, 4, gl.FLOAT, false, QN * 4, k * 16); gl.vertexAttribDivisor(1 + k, 1); }
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, QN * 4, 48); gl.vertexAttribDivisor(4, 1);
   gl.bindVertexArray(null);
   return { vao, buf, data, max, count: 0, dirty: true };
 }
 function qPush(q, a0, a1, a2, a3, b0, b1, b2, b3, r, g, b, a) {
   if (q.count >= q.max) return;
-  const d = q.data, k = q.count++ * 12;
-  d[k] = a0; d[k + 1] = a1; d[k + 2] = a2; d[k + 3] = a3; d[k + 4] = b0; d[k + 5] = b1; d[k + 6] = b2; d[k + 7] = b3; d[k + 8] = r; d[k + 9] = g; d[k + 10] = b; d[k + 11] = a;
+  const d = q.data, k = q.count++ * QN;
+  d[k] = a0; d[k + 1] = a1; d[k + 2] = a2; d[k + 3] = a3; d[k + 4] = b0; d[k + 5] = b1; d[k + 6] = b2; d[k + 7] = b3; d[k + 8] = r; d[k + 9] = g; d[k + 10] = b; d[k + 11] = a; d[k + 12] = QT.x; d[k + 13] = QT.y;
 }
 // instance transform: position, yaw (world angle a), pitch (nose up), roll (right side down), scale
 const _m = new Float32Array(12);
@@ -787,7 +833,7 @@ function drawQuads(P, q, tex, additive, mul) {
   gl.uniform4fv(P.u.uMul, mul || [1, 1, 1, 1]);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
-  gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); if (q.dirty) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, q.data, 0, q.count * 12); if (q.static) q.dirty = false; }
+  gl.bindBuffer(gl.ARRAY_BUFFER, q.buf); if (q.dirty) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, q.data, 0, q.count * QN); if (q.static) q.dirty = false; }
   gl.bindVertexArray(q.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, q.count);
   gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   R3.calls++;

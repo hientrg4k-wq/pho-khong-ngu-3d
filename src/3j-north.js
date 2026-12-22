@@ -192,6 +192,7 @@ function northPines(snow) {
   for (const T of PINES) {
     if (T.snow !== snow) continue;
     const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r;
+    if (LEAF.on) { firTree(T.x, T.y, 0, h, r, green, hash3(T.x | 0, T.y | 0, 53) >>> 3, snow ? 0.75 : 0); continue; }
     g.cyl(T.x, T.y, 0, h * 0.3, 1.8, 5, bark);
     for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) {
       g.cone(T.x, T.y, h * a, h * b, r * k, 7, green);

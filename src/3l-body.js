@@ -58,6 +58,7 @@ function rigRest() { for (let k = 0; k < RK; k++) for (let j = 0; j < 4; j++) RP
 
 /* ---------- bones in place ---------- */
 const _L = new Float32Array(12), _R3 = new Float32Array(9);
+let RST = RIG.restT, RHK = 1;   // the bone lengths in use: the people of 3w-people.js bring their own
 function rigSolve() {
   const Q = RP.q;
   for (let i = 0; i < RK; i++) {
@@ -66,8 +67,8 @@ function rigSolve() {
     _L[4] = 2 * (x * y + z * w); _L[5] = 1 - 2 * (x * x + z * z); _L[6] = 2 * (y * z - x * w);
     _L[8] = 2 * (x * z - y * w); _L[9] = 2 * (y * z + x * w); _L[10] = 1 - 2 * (x * x + y * y);
     const mi = k === RP.mv[0] ? 0 : k === RP.mv[1] ? 1 : -1;
-    if (mi >= 0) { _L[3] = RP.t[mi * 3]; _L[7] = RP.t[mi * 3 + 1]; _L[11] = RP.t[mi * 3 + 2] * (mi ? CHIBI_HK : 1); }
-    else { const T = RIG.restT[k]; _L[3] = T[0]; _L[7] = T[1]; _L[11] = T[2]; }
+    if (mi >= 0) { _L[3] = RP.t[mi * 3]; _L[7] = RP.t[mi * 3 + 1]; _L[11] = RP.t[mi * 3 + 2] * (mi ? CHIBI_HK * RHK : 1); }
+    else { const T = RST[k]; _L[3] = T[0]; _L[7] = T[1]; _L[11] = T[2]; }
     if (p < 0) RG[k].set(_L); else m34mul(RG[k], RG[p], _L);
     if (TWN[k]) {
       // turn the bone (and so everything below it) about a body axis through its joint
@@ -114,7 +115,8 @@ const RIG_SLIM0 = [1, 1, 1], RIG_SLIM = {
 }, RIG_HEAD0 = 1.08;
 // khối vuông (người dùng yêu cầu: dáng chibi liền một khối, tay chân mỗi cái 1 khối, kiểu khối vuông): legs shortened on the
 // skeleton (CHIBI.leg: shin and foot offsets), the body drawn as boxes in personBlocky (end of file); off = the models above
-const CHIBI = { on: true, leg: 0.6 };
+// (then the user chose realistic people, "mẫu 2": 3w-people.js, so the boxes are off)
+const CHIBI = { on: false, leg: 0.6 };
 const RIG_HEAD = RIG_HEAD0;
 let CHIBI_HK = 1;   // the hips lowered so the shorter legs still reach the ground
 function chibiRig() {
@@ -136,7 +138,7 @@ function rigModels() {
     palm[k] = [cx / nv / 1000, cy / nv / 1000, cz / nv / 1000];
     PM.seg[k] = glInst(g, 360);
   });
-  RIGC.palmR = palm[RB['hand.R']];
+  RIGC.palmR = palm[RB['hand.R']]; RIGC.palmL = palm[RB['hand.L']];
   sfModels();
   const kH = RB['hand.R'], kHead = RB.head, kNeck = RB.neck, kHips = RB.hips, kChest = RB['spine.003'];
   // head frame: the game's head (built from the base of the neck) on the head bone, upright at rest
@@ -152,7 +154,7 @@ function rigModels() {
   // blades (meshes made for the arm frame: grip at y -7.3, blade forward) with the arm hanging
   rigPose('Idle_Loop', 0);
   const H2 = rigOut(new Float32Array(12), kH), pI = m34pt(H2, RIGC.palmR);
-  RIGC.blade = rigAttach(kH, [pI[0], pI[1] + 7.3, pI[2]]);
+  const BS = RP3.on ? 0.66 : 1; RIGC.blade = rigAttach(kH, [pI[0], pI[1] + 7.3 * BS, pI[2]], BS);
   // moments in clips: the strike of a sword swing and of a jab, the fall of Death01, foot fronts
   const handZ = (c, t) => { rigPose(c, t); return RG[kH][11]; }, fistZ = (c, t) => { rigPose(c, t); return Math.max(RG[kH][11], RG[RB['hand.L']][11]); };
   const peak = (c, f) => { const C = RIG.clips[c]; let best = 0, bv = -1e9; for (let i = 0; i < C.n; i++) { const v = f(i / RIG.fps); if (v > bv) { bv = v; best = i / RIG.fps; } } return best; };
@@ -247,7 +249,7 @@ function sfModels() {
 // a uniform on a Sketchfab body: gang colours or police; cop: now and then the policewoman model as she is
 const SF_NODRESS = ['ba_cu', 'bac_si'];   // the old lady and the doctor do not join gangs or the police
 function sfDress(look, cop) {
-  if (!SF_ON || !SFM.length) return look;
+  look.role = cop ? 'cop' : 'gang'; if (RP3.on || !SF_ON || !SFM.length) return look;
   const cops = SFP.map((md, m) => md.cat === 'cop' ? m : -1).filter(m => m >= 0);
   if (cop && cops.length && Math.random() < 0.35) { look.sf = pick(cops); return look; }
   const L = SFP.map((md, m) => md.cat === 'civ' && md.sc && md.pc && !SF_NODRESS.includes(md.name) ? m : -1).filter(m => m >= 0);
@@ -256,7 +258,7 @@ function sfDress(look, cop) {
 }
 // give a passer-by's look a Sketchfab model (civ, now and then a kid)
 function sfPick(look) {
-  if (!SF_ON || !SFM.length || Math.random() > SF_PED) return look;
+  if (RP3.on || !SF_ON || !SFM.length || Math.random() > SF_PED) return look;
   const L = [];
   SFP.forEach((md, m) => { if (md.cat === 'civ' || (md.cat === 'kid' && Math.random() < 0.4)) L.push(m); });
   if (L.length) look.sf = pick(L);
@@ -265,13 +267,15 @@ function sfPick(look) {
 function personRig(look, x, z, a, pose, phase, moving, o) {
   const F = look.fit ? FITS[look.fit] : null, ex = lookExtra(look), C = RIG.clips;
   const sfi = o.sfz !== undefined ? o.sfz : look.sf, sm = sfi !== undefined && SF_ON ? SFM[sfi] : null, kid = sm && SFP[sfi].cat === 'kid';
-  const s = (o.scale || (F && F.fem ? 0.94 : 1)) * (o.vary ? ex.tall : 1) * (kid ? 0.7 : 1), skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
+  const rp = RP3.on && o.sfz === undefined && !o.zb ? rpOf(look, o.who) : -1, tl = rp >= 0 ? RP3.tall[RPD.m[rp].fem] : 1;
+  const s = (o.scale || (rp < 0 && F && F.fem ? 0.94 : 1)) * (o.vary ? ex.tall : 1) * (kid ? 0.7 : 1) * tl, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
   const lie = pose === 'down', sit = pose === 'ride' || pose === 'pass';
   const act = lie ? null : o.act, emo = o.emo || 'calm', tm = o.tm || 0, tb = G.t + ex.bo;
-  let y = (o.y || 0) + (F && F.lift && !sit ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
+  let y = (o.y || 0) + (F && F.lift && !sit && rp < 0 ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
   if (o.lean && !lie) { pitch -= o.lean[0]; roll += o.lean[1]; }
   m34(_B, x, y, z, a, pitch, roll, s);
-  const st = rigState(look, phase, moving && !lie && !sit);
+  const st = rigState(look, phase, moving && !lie && !sit), RL = rp >= 0 ? (L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
+  if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
   // the legs' clip (whole body)
   if (lie) rigMix([C.Death01, o.fall === undefined || o.fall >= 1 ? C.Death01.dur : o.fall * RIGC.fallT, 1]);
@@ -289,10 +293,12 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
     else if (o.punch) { if (!st.pOn) st.pS = G.t; rigMix([C.Punch_Jab, clamp(RIGC.jab - 0.2 + (G.t - st.pS) * 1.6, 0, RIGC.jab + 0.15), 1], UPPER); }
     st.pOn = !!o.punch;
   }
+  if (RL) rpBlend(st, lie ? 'lie' : pose + (o.gun ? gup > 0.5 ? 'aim' : 'gun' : o.blade || '') + (o.air ? 'air' : '') + (o.crouch ? 'c' : '') + (o.punch ? 'p' : ''), RL.near);
   // gestures: turns of the arms on top of the clip
   let nod = 0;
   const X = (b, an) => tw(b, 1, 0, 0, an), Zr = (b, an) => tw(b, 0, 0, 1, an);
-  if (act === 'cower' || act === 'cover') { X('upper_arm.L', -2.3); X('upper_arm.R', -2.3); X('forearm.L', -1.4); X('forearm.R', -1.4); nod = act === 'cower' ? 0.45 : 0.15; }
+  if (RL) nod = rpTwist(st, RL, act, emo, lie, sit, tm, tb, o);
+  else if (act === 'cower' || act === 'cover') { X('upper_arm.L', -2.3); X('upper_arm.R', -2.3); X('forearm.L', -1.4); X('forearm.R', -1.4); nod = act === 'cower' ? 0.45 : 0.15; }
   else if (act === 'hands') { Zr('upper_arm.L', 2.55 + Math.sin(tm * 3) * 0.05); Zr('upper_arm.R', -2.55 - Math.sin(tm * 3) * 0.05); nod = -0.05; }
   else if (act === 'fist') { X('upper_arm.R', -2.4 - Math.sin(tm * 10) * 0.3); X('forearm.R', -0.9); nod = -0.12; }
   else if (act === 'phone') { X('upper_arm.R', -0.35); Zr('upper_arm.R', -0.5); X('forearm.R', -2.5); nod = 0.05; }
@@ -300,11 +306,15 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (act === 'talk') nod = Math.sin(tm * 1.7) * 0.08;
   else if (!lie && !sit) { if (emo === 'sad') nod = 0.3; else if (emo === 'happy') nod = -0.08; }
   if ((o.sfz !== undefined || o.zb) && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
-  if ((o.wave || act === 'wave') && !o.gun) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
-  rigSolve();
+  if ((o.wave || act === 'wave') && !o.gun && !RL) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
+  if (rp >= 0) { RST = RPD.m[rp].rt; RHK = RPD.m[rp].hk; }
+  rigSolve(); RST = RIG.restT; RHK = 1;
+  if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   // seated: the hips where the seats expect them (8.6 up)
-  const yo = sit ? 8.6 - RG[RB.hips][7] * RIG.scale : 0;
-  if (CHIBI.on) personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a);
+  const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
+  if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex); }
+  if (RL) rpPerson(look, rp, F, ex, o, yo, lie, x, z, st, RL);
+  else if (CHIBI.on) personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a);
   else if (sm) {
     const md = SFP[sfi], shC = look.sfRe ? shirt : md.sc, paC = look.sfRe ? pants : md.pc;
     for (const k in sm) {

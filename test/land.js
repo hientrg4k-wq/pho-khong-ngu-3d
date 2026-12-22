@@ -15,6 +15,7 @@ const { openGame, checker } = require('./lib');
     // other traffic is cleared every frame so a random head-on crash cannot fail the test
     IN.keys.clear(); IN.keys.add('w'); for (let i = 0; i < 60 * 9; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v) removeVehicle(k); step(1); } IN.keys.clear();
     res.bridgeX = v.x; res.bridgeHp = v.hp / v.maxHp;
+    HILL.open = false;   // (the player may be up on a hill here: then its walls do not count, 1j-hill.js)
     // walls: the strait beside the bridges, the mountain range, the river, the edge of the world
     // merged map (1f-merge.js): the old strait is land; only the city river is water, crossed by the frame road
     res.strait = MERGED ? !solidAt(-400, CAUSE[0] + 300) && !solidAt(-400, 2600) && !!solidAt(-550, MRIV.y0 + 100) && !solidAt(-400, MRIV.y0 + 100) : !!solidAt(-400, CAUSE[0] + 300) && !!solidAt(-400, 2600) && !solidAt(-400, CAUSE[0]) && !solidAt(-400, CAUSE[1]);
@@ -33,11 +34,13 @@ const { openGame, checker } = require('./lib');
     res.hill = heightAt(-5000, 1000) > 100 && heightAt(-2000, 3600) < 5;
     // houses and trees stay off the roads
     res.housesOnRoad = LHOUSES.filter(b => roadDist((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2) < 10).length;
-    // drive into the mountains from the pass: the car stops at the wall
+    // drive into the mountains from the pass: the car goes up the slope and stays on the ground (test/hill.js), an NPC's
+    // car stops at the foot
     if (P.car) exitCar(true);
     const w = makeVehicle('sport', LX_NS - 300, LY_PASS, -Math.PI / 2, { sleep: true, role: 'parked' }); enterCar(w);
     IN.keys.add('w'); step(60 * 6); IN.keys.clear();
-    res.wallY = w.y; res.wallOk = w.y > LY_PASS - 420 && Number.isFinite(w.x);
+    res.wallY = w.y; res.wallOk = Number.isFinite(w.x) && Number.isFinite(w.ez) && w.ez >= groundZ(w.x, w.y) - 0.5;
+    { const n = makeVehicle('sedan', LX_NS - 300, LY_PASS, -Math.PI / 2, { sleep: false, role: 'traffic' }); for (let k = 0; k < 360; k++) { n.vy = -220; n.x = LX_NS - 300; n.y += n.vy / 60; collideStatic(n); } res.npcWall = n.y > LY_PASS - 420; removeVehicle(vehicles.indexOf(n)); }
     // draw a few views on the mainland
     for (const [x, y, hr] of [[-1500, CAUSE[0], 12], [LX_NS - 400, LY_PASS, 9], [TOWNS[0].cx, TOWNS[0].cy, 22]]) {
       G.clockLock = hr * 60; P.car.x = x; P.car.y = y; P.x = x; P.y = y; step(30); render();
@@ -53,7 +56,8 @@ const { openGame, checker } = require('./lib');
   c.check('đường đèo, cao tốc, cầu thông suốt', r.blocked === 0, { blocked: r.blocked });
   c.check('camera biết độ cao đồi núi', r.hill);
   c.check('nhà không nằm trên đường', r.housesOnRoad === 0, { n: r.housesOnRoad });
-  c.check('lao vào vách núi thì dừng lại', r.wallOk, { y: Math.round(r.wallY) });
+  c.check('xe NPC gặp chân núi thì dừng lại', r.npcWall);
+  c.check('xe người chơi lao lên núi vẫn bám mặt đất', r.wallOk, { y: Math.round(r.wallY) });
   c.check('WebGL không lỗi', r.glErr === 0);
   await g.browser.close();
   c.done(g.errors);

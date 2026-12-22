@@ -5,8 +5,8 @@
    Choices kept in STORY.f (localStorage 'pkn-story2'): ally gang, Tùng spared, Bé Na with us. */
 
 const NA_LOOK = CONTACTS.find(c => c.id === 'dua').look;
-const KHANH_LOOK = { shirt: '#24406e', pants: '#1a2236', skin: '#d8ab82', hair: '#111', hat: false };
-const TUNG_LOOK = { shirt: '#ff2fb0', pants: '#1b1b22', skin: '#e0b48c', hair: '#e8c040', hat: false };
+const KHANH_LOOK = { shirt: '#24406e', pants: '#1a2236', skin: '#d8ab82', hair: '#111', hat: false, fem: false };
+const TUNG_LOOK = { shirt: '#ff2fb0', pants: '#1b1b22', skin: '#e0b48c', hair: '#f2cf3a', hair2: '#ff3b6b', emo: 2, rpn: 'tuan', hat: false, fem: false };
 const pPos = () => P.car || P;
 
 /* ---------- helpers of Hồi 2–3 ---------- */

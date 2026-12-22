@@ -542,7 +542,7 @@ function drawGangs3() {
     if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
     o.vary = !e.boss; o.see = !o.gun && !e.tgt;
     if (e.hopY) o.y = e.hopY;
-    o.ez = e.ez || 0;
+    o.ez = e.ez || 0; o.hp = e.hp;
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }

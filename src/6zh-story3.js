@@ -6,8 +6,8 @@
    ('jail' giao công an / 'dead'). The chain: NV13 ally HQ → NV14 the north ring road at the pass's
    foot → NV15 up the pass and down again → NV16 the bay bridge. */
 
-const KHAI_LOOK = { shirt: '#3a3a40', pants: '#16161a', skin: '#c99a72', hair: '#1a1410', hat: false };
-const VINH_LOOK = { shirt: '#72869a', pants: '#202a38', skin: '#e2b896', hair: '#b8bcc4', hat: false };
+const KHAI_LOOK = { shirt: '#3a3a40', pants: '#16161a', skin: '#c99a72', hair: '#1a1410', hat: false, fem: false };
+const VINH_LOOK = { shirt: '#72869a', pants: '#202a38', skin: '#e2b896', hair: '#b8bcc4', hat: false, fem: false };
 const s3Ally = () => { const i = STORY.f.ally; return GANG_DEFS[i >= 0 && i < 3 ? i : 0]; };
 const s3BU = () => GANG_DEFS[3];
 const s3AllyHQ = () => GANG_HQ.find(H => H.def === s3Ally()) || GANG_HQ[0];

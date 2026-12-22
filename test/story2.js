@@ -10,7 +10,7 @@ const { openGame, checker } = require('./lib.js');
     const foot = (x, y) => { if (P.car) exitCar(true); P.x = x; P.y = y; P.vx = P.vy = 0; };
     const killZ = () => { for (const z of zombies) if (z.story && z.state !== 'dead') { z.state = 'dead'; z.deadT = 0; } };
     const gara = () => ({ x: STORY_GARA.x + Math.cos(STORY_GARA.a) * 40, y: STORY_GARA.y + Math.sin(STORY_GARA.a) * 40 });
-    const next = () => { step(60 * 8); return G.mission; };
+    const next = () => { step(80); return G.mission; };   // the next one starts within a second
     G.money = 500000; setStars(0); clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; GANG.carT = 9999; mates.length = 0; HQ.guard = false; TURF.atkT = 1e9; BIZR.t = 1e9;
     NZ.enabled = false; HORDE.autoT = 1e9; CHEAT.god = true;
     STORY.noLead = true;   // jump straight into each mission (the drive there: test/story.js)
@@ -75,9 +75,8 @@ const { openGame, checker } = require('./lib.js');
     step(2);
     res.choice9 = G.state === 'choice' && document.querySelectorAll('#choiceList button').length === 2;
     storyChoose(0); step(2);
-    res.win9 = STORY.done === 9 && STORY.f.spared === true && BLOT.on === true && STORY.next && STORY.next.act && /HỒI 3/.test(STORY.next.act);
-    step(60 * 5); res.act2 = /HẾT HỒI 2/.test(document.getElementById('bigT').textContent);
-    step(60 * 6);
+    res.win9 = STORY.done === 9 && STORY.f.spared === true && BLOT.on === true && STORY.next && STORY.next.act && /HỒI 3/.test(STORY.next.act) && STORY.next.t < 1;
+    res.act2 = STORY.subs.concat(STORY.sub || []).some(q => /HẾT HỒI 2/.test(q.text));
 
     // NV10: the police HQ, no stars, three waves with Đại úy Khánh
     const m10 = next();
@@ -106,11 +105,13 @@ const { openGame, checker } = require('./lib.js');
     enterCar(m12.bus); step(2);
     for (let k = 0; k < 20 && G.mission === m12; k++) { const q = m12.cps[m12.k]; park(m12.bus, q.x, q.y); step(2); }
     res.kingB = !!m12.king;
-    res.win12 = STORY.done === 12 && !G.mission;
-    step(60 * 6); res.end = /KẾT THÚC/.test(document.getElementById('bigT').textContent);
+    res.win12 = STORY.done === 12 && !G.mission;  STORY.noLead = false;
+    res.end = STORY.subs.concat(STORY.sub || []).some(q => /KẾT THÚC/.test(q.text)); step(60 * 2); res.end13 = [res.end, G.mission && G.mission.nv, STORY.next, G.state, G.over]; res.end = res.end && !!G.mission && G.mission.nv === 13;
+    STORY.noLead = true;
     res.saved = localStorage.getItem('pkn-story') === '12' && JSON.parse(localStorage.getItem('pkn-story2')).na === true;
 
     // played through from the button: a failed mission comes back by itself
+    if (G.mission) endMission(false, '', 0, true); step(5); storyClean(false); STORY.retry = STORY.next = null;
     STORY.done = 4; CHEAT.god = false;
     openPause(); document.getElementById('pStory').click();
     const b = document.getElementById('storyAll'); res.btn = !!b && /NV5/.test(b.textContent);
@@ -137,7 +138,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('NV10: trụ sở công an, Đại úy Khánh, bão, 3 đợt', r.nv10 && r.khanh && r.win10);
   c.check('NV11: cảng, xe thép, zombie chúa, giữ vòng rồi chở về', r.nv11 && r.port && r.king && r.open && r.win11);
   c.check('NV12: xe buýt qua đại lộ, ven biển tây, cầu vịnh, bãi biển', r.nv12 && r.kingB && r.win12, JSON.stringify(r.route));
-  c.check('kết thúc cốt truyện, lưu tiến độ và lựa chọn', r.end && r.saved);
+  c.check('kết thúc cốt truyện, lưu tiến độ và lựa chọn, Hồi 4 vào luôn', r.end && r.saved, r.end13);
   c.check('nút chơi liền mạch: tự chạy, thua thì tự chơi lại', r.btn && r.auto && r.retry);
   c.check('vẽ không lỗi WebGL', r.gl === 0, r.gl);
   c.done(g.errors);

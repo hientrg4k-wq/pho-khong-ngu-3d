@@ -137,6 +137,10 @@ const SGN = Math.ceil((Math.max(WORLD.x1, WORLD.y1) + 900 - SG0) / SG) + 1;
 const sgrid = [], cgrid = [];
 for (let k = 0; k < SGN * SGN; k++) { sgrid.push([]); cgrid.push([]); }
 const gIdx = v => clamp(Math.floor((v - SG0) / SG), 0, SGN - 1);
+// ĐI TRÊN NÚI (1j-hill.js): hill walls (o.hill) stop everyone but the player, their men and whoever is already up;
+// open: the player is up on a hill, so nothing there counts as a wall for seeing, shooting or finding a way
+const HILL = { on: true, open: false, tipT: 0, hops: 0, air: 0 };
+function addHill(x0, y0, x1, y1) { const o = addSolid(x0, y0, x1, y1); o.hill = true; return o; }
 function addSolid(x0, y0, x1, y1, sight = true) {
   const o = { x0, y0, x1, y1, sight, _s: 0 }; solids.push(o);
   for (let gy = gIdx(y0); gy <= gIdx(y1); gy++) for (let gx = gIdx(x0); gx <= gIdx(x1); gx++) sgrid[gx + gy * SGN].push(o);
@@ -203,6 +207,7 @@ function solidAt(x, y, sightOnly) {
   const c = sgrid[gIdx(x) + gIdx(y) * SGN];
   for (let k = 0; k < c.length; k++) {
     const o = c[k];
+    if (o.hill && HILL.open) continue;
     if ((!sightOnly || o.sight) && x >= o.x0 && x <= o.x1 && y >= o.y0 && y <= o.y1) {
       if (!o.ob) return o;
       const b = o.ob, dx = x - b.cx, dy = y - b.cy;
@@ -219,7 +224,7 @@ function circAt(x, y, pad) {
 function hasLOS(ax, ay, bx, by) {
   const n = Math.ceil(dist(ax, ay, bx, by) / 24);
   for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, true)) return false; }
-  return true;
+  return !HILL.open || hillClear(ax, ay, bx, by);
 }
 function clearPath(ax, ay, bx, by) {
   const n = Math.ceil(dist(ax, ay, bx, by) / 22);
@@ -862,7 +867,7 @@ function playerVehStep(v, dt) {
   st.t += dt;
   let ca = Math.cos(v.a), sa = Math.sin(v.a);
   let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
-  const thr = v.throttle, steer = v.steer, hb = v.hb;
+  const thr = v._air ? 0 : v.throttle * (v._trac === undefined ? 1 : v._trac), steer = v._air ? 0 : v.steer, hb = v.hb && !v._air;   // in the air the wheels do nothing; on too steep a hill they spin (1j-hill.js)
   const boost = v.boost && !v.dead, acc = boost ? d.acc * 1.9 : d.acc, vmax = boost ? d.max * 1.3 : d.max;
   const surf = surfaceAt(v.x, v.y);
   if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
@@ -945,6 +950,7 @@ function playerVehStep(v, dt) {
     if (hb) kLat = 1.7;
     if (st.t < 0.4) kLat *= 0.4 + 1.5 * st.t;
     if (v.spinT > 0) kLat *= 0.3;
+    if (v._air) kLat = 0; else if (v._trac < 1) kLat *= 0.25 + 0.75 * v._trac;
     vl *= Math.exp(-kLat * dt);
     ca = Math.cos(v.a); sa = Math.sin(v.a);
     v.vx = ca * vf - sa * vl; v.vy = sa * vf + ca * vl;
@@ -1009,13 +1015,13 @@ function impulseStatic(v, px, py, nx, ny) {
   return impact;
 }
 function collideStatic(v) {
-  if (v.ez > ELEV_ON) return;   // on a raised road: its rails hold it (1i-elev.js)
+  if (v.ez > ELEV_ON && !v._hl) return;   // on a raised road: its rails hold it (1i-elev.js); on a hill trees and houses still count
   const c = v.circles, ca = Math.cos(v.a), sa = Math.sin(v.a);
   const qs = querySolids(v.x, v.y, v.d.L / 2 + 4);
   for (let k = 0; k < c.offs.length; k++) {
     let cx = v.x + ca * c.offs[k], cy = v.y + sa * c.offs[k];
     for (let q = 0; q < qs.length; q++) {
-      const sp = solidPush(qs[q], cx, cy, c.r); if (sp.pen <= 0) continue;
+      const sp = solidPush(qs[q], cx, cy, c.r); if (sp.pen <= 0 || (qs[q].hill && hillPass(v, sp))) continue;
       const nx = sp.nx, ny = sp.ny, pen = sp.pen;
       v.x += nx * pen; v.y += ny * pen; cx += nx * pen; cy += ny * pen;
       impulseStatic(v, cx - nx * c.r, cy - ny * c.r, nx, ny);
@@ -1257,10 +1263,10 @@ function tryCross(p, c) {
   return true;
 }
 function pedCollideStatic(p, r) {
-  if (p.ez > ELEV_ON) return;
+  if (p.ez > ELEV_ON && !p._hl) return;
   const qs = querySolids(p.x, p.y, r + 2);
   for (let k = 0; k < qs.length; k++) {
-    const sp = solidPush(qs[k], p.x, p.y, r); if (sp.pen <= 0) continue;
+    const sp = solidPush(qs[k], p.x, p.y, r); if (sp.pen <= 0 || (qs[k].hill && hillPass(p, sp))) continue;
     p.x += sp.nx * sp.pen; p.y += sp.ny * sp.pen;
     if (!sp.inside) { const vn = p.vx * sp.nx + p.vy * sp.ny; if (vn < 0) { p.vx -= 1.4 * vn * sp.nx; p.vy -= 1.4 * vn * sp.ny; } }
   }
@@ -1542,8 +1548,8 @@ function skidUpdate(v) {
   const half = v.type === 'moto' ? 0 : v.d.W / 2 - 3, ox = -sa * half, oy = ca * half;
   const l = [bx + ox, by + oy, bx - ox, by - oy];
   if (v.lastSkid) {
-    skids.push({ x0: v.lastSkid[0], y0: v.lastSkid[1], x1: l[0], y1: l[1], t: G.t, z: v.ez || 0 });
-    if (half) skids.push({ x0: v.lastSkid[2], y0: v.lastSkid[3], x1: l[2], y1: l[3], t: G.t, z: v.ez || 0 });
+    skids.push({ x0: v.lastSkid[0], y0: v.lastSkid[1], x1: l[0], y1: l[1], t: G.t, z: v.ez || 0, tx: v._tx, ty: v._ty });
+    if (half) skids.push({ x0: v.lastSkid[2], y0: v.lastSkid[3], x1: l[2], y1: l[3], t: G.t, z: v.ez || 0, tx: v._tx, ty: v._ty });
   }
   v.lastSkid = l;
   if (Math.random() < 0.3) smoke(bx, by, false, false);

@@ -539,7 +539,7 @@ function hudUpdate(dt) {
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
   setText(EL.clock, 'clock', clock + ' · ' + season().name + ' ' + tempNow() + '°C');
-  const m = G.mission;
+  const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
   if (zm) {
     setHidden(EL.obj, 'obj', false);
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }

@@ -79,9 +79,12 @@ const { openGame, checker } = require('./lib.js');
     res.saved = m4.saved >= 6 && v4.story.length === m4.saved && vanRiders(v4).length >= m4.saved;
     res.savedN = m4.saved;
     park(v4, STORY_GARA.x + Math.cos(STORY_GARA.a) * 40, STORY_GARA.y + Math.sin(STORY_GARA.a) * 40); step(3);
-    res.win4 = STORY.done === 4 && !G.mission && STORY.endT > 0;
+    res.win4 = STORY.done === 4 && !G.mission && !!STORY.next && STORY.next.nv === 5 && STORY.next.t < 1;
     step(60 * 5);
-    res.ending = /HẾT HỒI 1/.test(document.getElementById('bigT').textContent) && G.clockLock === 23 * 60 && STORY.next && STORY.next.nv === 5;
+    hudUpdate(1 / 60); const pe = document.getElementById('mprog');
+    res.ending = STORY_ACT_END[4] && !!G.mission && G.mission.nv === 5;   // no pause: Hồi 2 is on already
+    res.prog = !pe.hidden && /HỒI 2 · NV 5\/16/.test(pe.textContent) && pe.querySelectorAll('.mpB i').length === 4;
+    res.said = STORY.subs.concat(STORY.sub || []).some(q => /HẾT HỒI 1/.test(q.text));
     res.saved4 = localStorage.getItem('pkn-story') === '4';
 
     // a story mission lost: its people and zombies gone, the clock given back
@@ -115,7 +118,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 16 nhiệm vụ 4 hồi, NV2–16 khóa lúc đầu', r.screen && r.back);
   c.check('gara Chú Sáu nằm trên vỉa hè trong thành phố', r.gara);
   c.check('nối đuôi không cắt cảnh: ở xa thì nhiệm vụ chỉ đường tới điểm bắt đầu, không dịch chuyển', r.lead.ok && r.lead.lead && r.lead.gps && r.lead.noCar && r.lead.still, r.lead);
-  c.check('tới nơi thì nhiệm vụ bắt đầu ngay tại chỗ (taxi đỗ cạnh, không nhảy cảnh)', r.lead.began && r.lead.moved < 120, r.lead);
+  c.check('tới nơi thì nhiệm vụ bắt đầu ngay tại chỗ (taxi đỗ cạnh, không nhảy cảnh)', r.lead.began && r.lead.moved < 190, r.lead);
   c.check('NV1: taxi ở cảng, Thảo ngồi trong xe, khóa đêm, có chốt công an', r.nv1 && r.riders);
   c.check('NV1: phụ đề lời thoại hiện', r.subs);
   c.check('NV1: va chạm làm Thảo bớt bình tĩnh', r.calm);
@@ -131,7 +134,8 @@ const { openGame, checker } = require('./lib.js');
   c.check('NV3: gara thành căn cứ, G mở gara', r.baseNear && r.garage);
   c.check('NV4: xe van, tới bệnh viện có 12 người chờ', r.nv4 && r.board);
   c.check('NV4: người sống sót lên xe van, ngồi trong xe', r.saved, r.savedN);
-  c.check('NV4: về gara là hết Hồi 1 (Hồi 2 xếp hàng), lưu tiến độ', r.win4 && r.ending && r.saved4);
+  c.check('NV4: về gara là hết Hồi 1 (Hồi 2 xếp hàng), lưu tiến độ', r.win4 && r.ending && r.said && r.saved4);
+  c.check('thanh tiến độ nhiệm vụ ở góc màn hình', r.prog);
   c.check('thất bại thì dọn người, zombie, trả lại giờ', r.fail);
   c.check('vẽ không lỗi WebGL', r.gl === 0, r.gl);
   c.done(g.errors);

@@ -39,7 +39,7 @@ function vnDress(k) {
   if (k === 'aodai') { const c = TET.on && Math.random() < 0.6 ? pick(['#d62839', '#f4c542', '#e85d75']) : pick(NV_DAI); return Object.assign(fitLook('nu_ao_dai'), { shirt: c, pants: c === '#f6f4ee' ? '#f6f4ee' : pick(['#f6f4ee', '#1b1b1f']), hat: Math.random() < 0.35 }); }
   if (k === 'xeom') return Object.assign(fitLook('nam_xe_om'), { skin });
   if (k === 'old') return { shirt: pick(['#e9e4d8', '#b8c4c9', '#d8cdb0', '#8fa08a']), pants: pick(['#4a4a4a', '#6d6250', '#2c3e50']), skin, hair: pick(['#e6e6e6', '#cfcfcf', '#9a9a9a']), hat: false };
-  return { shirt: pick(NV_BABA), pants: '#17171a', skin, hair, hat: true };
+  return { shirt: pick(NV_BABA), pants: '#17171a', skin, hair, hat: true, fem: true };
 }
 
 /* ---------- placement ---------- */
@@ -183,7 +183,7 @@ function nvRongMenu(p) {
 MODEL_DEF.moto_xl = { L: 30, W: 15, max: 170, acc: 110, brake: 420, turn: 2.6, grip: 10, mass: 0.4, hp: 45, cruise: [90, 120] };
 MODEL_DEF.moto_bg = { L: 42, W: 18, max: 290, acc: 170, brake: 480, turn: 2.2, grip: 8.5, mass: 0.8, hp: 80, cruise: [140, 180] };
 MODEL_COLOR.moto_xl = '#1f6fb0'; MODEL_COLOR.moto_bg = '#3a6b46';
-MOTO_RIDE.moto_xl = { x: -8.6, y: 2.4, px: 4.2, py: -0.6, lean: 0 }; MOTO_RIDE.moto_bg = { x: 3.2, y: 0.1, px: -2.2, py: 0.6, lean: 0 };
+MOTO_RIDE.moto_xl = { x: -7.6, y: 2.7, px: 4.4, py: -1.5, lean: 0, bar: [-2.2, 12.6, 3.4], ft: [-4.8, 4.2, 1.2], pf: [9.4, 5.1, 1.6] }; MOTO_RIDE.moto_bg = { x: 4.6, y: 0.6, px: -2.4, py: -1.9, lean: 0, bar: [12.7, 12.4, 3.4], ft: [7.4, 4.2, 2.6], pf: [2.6, 4.6, 2.8] };
 const NV_CARGO = ['thung', 'ga', 'nhua', 'nuoc', 'bong', 'mi', 'chieu'];
 function nvMoto() { const r = Math.random(); return !NV_ON || !NV.on ? undefined : r < 0.05 ? 'moto_xl' : r < 0.1 ? 'moto_bg' : undefined; }
 function nvLoad(v) {   // called for each new motorbike of the ordinary traffic

@@ -67,7 +67,7 @@ function lampsOn(v) { return !!v.driver && !v.dead && !v.wreck && !v.flip && !v.
 function pushLamp(S, v, off, r, cosw, k, tilt) {
   tilt += Math.sin(v._ep || 0); const col = lampCol(v);
   const c = Math.cos(v.a), s = Math.sin(v.a), f = v.d.L / 2 + 1.5, h = Math.sqrt(1 - tilt * tilt);
-  S.push({ x: v.x + c * f - s * off, y: (v.type === 'moto' ? 9 : 7) + (v.ez || 0), z: v.y + s * f + c * off, dx: c * h, dy: tilt, dz: s * h, cos: cosw, r, c: [k * col[0], k * col[1], k * col[2]] });
+  S.push({ x: v.x + c * f - s * off, y: (v.type === 'moto' ? 9 : 7) + (v.ez || 0) + (v._el || 0) + Math.sin(v._ep || 0) * f, z: v.y + s * f + c * off, dx: c * h, dy: tilt, dz: s * h, cos: cosw, r, c: [k * col[0], k * col[1], k * col[2]] });
 }
 function gatherSpots(night) {
   const S = R3.spots = []; LAMPS.npc = 0; LAMPS.player = 0;
@@ -114,10 +114,10 @@ function lampFx3(v, L, moto, night, aq, braking) {
   const c = Math.cos(v.a), s = Math.sin(v.a), hw = moto ? 0 : v.d.W * 0.32, f = L / 2 - 1;
   const near = dist2(v.x, v.y, cam.x, cam.y) < 450 * 450;
   const haze = near ? clamp(0.12 + (G.fog || 0) * 1.5 + (G.rain || 0) * 0.9, 0, 1) * night : 0;
-  const z = v.ez || 0, C = lampCol(v), M = lampMode(v, night), hi = M.hi, lit = M.k > 0.02, up = v._ep || 0;
+  const z = (v.ez || 0) + (v._el || 0) + Math.sin(v._ep || 0) * f, C = lampCol(v), M = lampMode(v, night), hi = M.hi, lit = M.k > 0.02, up = v._ep || 0;
   if (lit) for (const o of hw ? [-hw, hw] : [0]) {
     const x = v.x + c * f - s * o, y = v.y + s * f + c * o;
-    if (Math.abs(up) < 0.06) qPush(aq, x + c * 14, 0.66 + z, y + s * 14, 0, 34, 34, ...atCell(AT.soft), C[0], C[1], C[2], 0.3 * night);
+    qPush(aq, x + c * 14, 0.66 + slopeZ(v, x + c * 14, y + s * 14), y + s * 14, 0, 34, 34, ...atCell(AT.soft), C[0], C[1], C[2], 0.3 * night);
     if (haze > 0.02) for (const g of BEAM_SEG) {
       // a shaft pointing at the camera would show as a blob: fade it out (seen from behind it looks right)
       const mx = x + c * (g[0] + g[1]) / 2, my = y + s * (g[0] + g[1]) / 2, ex = mx - R3.eye[0], ey = 6 + z - R3.eye[1], ez = my - R3.eye[2], el = Math.hypot(ex, ey, ez) || 1;
@@ -127,13 +127,13 @@ function lampFx3(v, L, moto, night, aq, braking) {
     }
   }
   const bx = v.x - c * (L / 2 + 14), by = v.y - s * (L / 2 + 14);
-  if (braking) qPush(aq, bx, 0.62 + z, by, v.a, 46, v.d.W * 1.4, ...atCell(AT.soft), 1, 0.12, 0.08, 0.45 * night);
-  else if ((v.vf || 0) < -5 && !moto) qPush(aq, bx, 0.62 + z, by, v.a, 40, v.d.W * 1.2, ...atCell(AT.soft), 0.9, 0.9, 0.85, 0.35 * night);
+  if (braking) qPush(aq, bx, 0.62 + slopeZ(v, bx, by), by, v.a, 46, v.d.W * 1.4, ...atCell(AT.soft), 1, 0.12, 0.08, 0.45 * night);
+  else if ((v.vf || 0) < -5 && !moto) qPush(aq, bx, 0.62 + slopeZ(v, bx, by), by, v.a, 40, v.d.W * 1.2, ...atCell(AT.soft), 0.9, 0.9, 0.85, 0.35 * night);
 }
 // the glare of the lamps themselves, day and night: the high beam and the flash are seen from far off
 function lampGlare3(v, L, moto, night, ba) {
   const m = lampMode(v, night); if (!m.hi) return;
-  const c = Math.cos(v.a), s = Math.sin(v.a), hw = moto ? 0 : v.d.W * 0.32, f = L / 2 + 0.6, C = lampCol(v), h = (moto ? 9 : 6.6) + (v.ez || 0) + Math.sin(v._ep || 0) * f;
+  const c = Math.cos(v.a), s = Math.sin(v.a), hw = moto ? 0 : v.d.W * 0.32, f = L / 2 + 0.6, C = lampCol(v), h = (moto ? 9 : 6.6) + (v.ez || 0) + (v._el || 0) + Math.sin(v._ep || 0) * f;
   const ex = R3.eye[0] - v.x, ey = R3.eye[2] - v.y, face = (ex * c + ey * s) / (Math.hypot(ex, ey) || 1), k = clamp(0.35 + face, 0.25, 1);
   for (const o of hw ? [-hw, hw] : [0]) qPush(ba, v.x + c * f - s * o, h, v.y + s * f + c * o, (m.flash ? 17 : 11) * (0.5 + 0.5 * k), ...atCell(AT.soft), 0, 1, C[0], C[1], C[2], (m.flash ? 0.95 : 0.6) * k);
 }

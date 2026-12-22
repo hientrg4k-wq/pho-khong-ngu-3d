@@ -140,7 +140,7 @@ const CH3 = { size: 880, o: -1000, map: new Map(), list: [], glob: null };
 function chunkAt(x, z) {
   const i = Math.floor((x - CH3.o) / CH3.size), j = Math.floor((z - CH3.o) / CH3.size), key = i * 1000 + j;
   let c = CH3.map.get(key);
-  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
+  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), leaf: new Geo(true), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
   return c;
 }
 // palette colour; ground colours carry their photo material (DET_MATS in 3a-gl.js)
@@ -157,7 +157,7 @@ function hgMark(x0, z0, x1, z1, h) {
 // tallest thing at a point (buildings, trees, and on the mainland the hills and karst peaks)
 function heightAt(x, z) {
   const i = Math.floor((x - HG.ox) / HG.s), j = Math.floor((z - HG.oz) / HG.s), g = i < 0 || j < 0 || i >= HG.nx || j >= HG.nz ? 0 : HG.h[i + j * HG.nx];
-  return x < LAND.x1 || ISL_READY ? Math.max(g, landHeight(x, z)) : g;
+  return x < LAND.x1 || ISL_READY ? Math.max(g, HILL.on ? Math.max(groundZ(x, z), x < LAND.x1 ? peakH(x, z) : 0) : landHeight(x, z)) : g;
 }
 
 // a facade wall with window UVs (cell width cw, floor height fh), from (ax,az) to (bx,bz)
@@ -570,7 +570,9 @@ const ICO = (() => {
   return levels;
 })();
 // a lumpy crown: radius r, squashed vertically by sy, bumps from the seed
-function crown(g, cx, cy, cz, r, sy, col, seed, sub) {
+// leaf: the leaf picture round it (LEAF_T in 3x-plants.js), null: a bare lump (fruit, flowers)
+function crown(g, cx, cy, cz, r, sy, col, seed, sub, leaf) {
+  if (LEAF.on && leaf !== null) { leafCloud(cx, cy, cz, r, sy, col, seed, leaf); r *= 0.74; col = mul3(leafCol(col), 0.4); sub = 0; }
   const L = ICO[sub === undefined ? TREE_SUB : sub], base = g.vc;
   g.grow(L.V.length, L.F.length * 3);
   L.V.forEach((v, i) => {
@@ -612,7 +614,8 @@ function buildTrees() {
       t.blobs.forEach((b, i) => {
         const bx = t.x + b.dx * 1.6, bz = t.y + b.dy * 1.6, by = h * 0.66 + (i % 2) * 3;
         tube(S, [t.x, top - 2, t.y], [bx, by - 2, bz], 1.5, 0.7, 5, bark);
-        crown(S, bx, by, bz, b.r * 1.15, 0.46, tc(b.c), seed + i);
+        crown(S, bx, by, bz, b.r * 1.15, 0.46, tc(b.c), seed + i, undefined, i % 3 === 2 ? 'feather' : 'bloom');
+        if (LEAF.on) return;
         if (!LOWEND) crown(S, bx - b.r * 0.2, by + b.r * 0.36, bz + b.r * 0.15, b.r * 0.62, 0.42, lit(b.c), seed + 70 + i, 0);
         for (let k = 0; k < 2; k++) { const a = (hash3(seed, i, k) % 628) / 100; crown(S, bx + Math.cos(a) * b.r * 0.6, by + b.r * 0.32, bz + Math.sin(a) * b.r * 0.6, b.r * 0.32, 0.6, rgb01(FLOWER[(i + k) % 3]), seed + 50 + i * 3 + k, 0); }
       });
@@ -622,7 +625,7 @@ function buildTrees() {
       const c = tc(t.blobs[0].c);
       [[0.46, 1.25], [0.64, 0.95], [0.8, 0.66], [0.92, 0.38]].forEach(([fy, fr], i) => {
         const a = i * 1.3, off = t.r * 0.12;
-        crown(S, t.x + Math.cos(a) * off, h * fy, t.y + Math.sin(a) * off, t.r * fr, 0.24, c, seed + i);
+        crown(S, t.x + Math.cos(a) * off, h * fy, t.y + Math.sin(a) * off, t.r * fr, LEAF.on ? 0.32 : 0.24, c, seed + i, undefined, 'heart');
       });
     } else {
       // street tree: tall trunk forking into branches under a cluster of round crowns
@@ -631,10 +634,11 @@ function buildTrees() {
       t.blobs.forEach((b, i) => {
         const bx = t.x + b.dx, bz = t.y + b.dy, by = h * 0.82 + b.r * 0.15;
         tube(S, [t.x, top - 3, t.y], [bx, by - b.r * 0.4, bz], 1.3, 0.6, 5, bark);
-        crown(S, bx, by, bz, b.r * 1.05, 0.86, tc(b.c), seed + i);
+        crown(S, bx, by, bz, b.r * 1.05, 0.86, tc(b.c), seed + i, undefined, seed & 1 ? 'broad' : 'heart');
+        if (LEAF.on) return;
         if (!LOWEND) crown(S, bx - b.r * 0.25, by + b.r * 0.5, bz + b.r * 0.2, b.r * 0.58, 0.7, lit(b.c), seed + 70 + i, 0);
       });
-      crown(S, t.x, h * 0.95 + t.r * 0.2, t.y, t.r * 0.55, 0.8, lit(t.blobs[t.blobs.length - 1].c), seed + 9);
+      crown(S, t.x, h * 0.95 + t.r * 0.2, t.y, t.r * 0.55, 0.8, lit(t.blobs[t.blobs.length - 1].c), seed + 9, undefined, seed & 1 ? 'broad' : 'heart');
     }
     hgMark(t.x - 3, t.y - 3, t.x + 3, t.y + 3, h * 0.5);
   }
@@ -645,7 +649,8 @@ function buildTrees() {
     const pts = []; for (let k = 0; k <= 6; k++) { const f = k / 6, bend = f * f * h * 0.16; pts.push([p.x + ca * bend, f * h, p.y + sa * bend]); }
     for (let k = 0; k < 6; k++) tube(S, pts[k], pts[k + 1], 2.3 - k * 0.12, 2.18 - k * 0.12, 7, k % 2 ? ptrunk : ring);
     const top = pts[6];
-    for (let k = 0; k < 9; k++) {
+    if (LEAF.on) { const c2 = leafCol(frond, 1.25), gl2 = ch.g.leaf; for (let k = 0; k < 13; k++) palmFrond(gl2, top, p.rot + k * 2.39996, p.r * (1.5 + (k % 3) * 0.12), k, mul3(c2, 0.85 + (hs + k * 7) % 10 / 30)); }
+    else    for (let k = 0; k < 9; k++) {
       const a = p.rot + k * TAU / 9 + (hs % 7) * 0.05, fa = Math.cos(a), fs = Math.sin(a), len = p.r * 1.45, col = k % 2 ? frond : frond2;
       let prev = top;
       for (let j = 1; j <= 4; j++) {
@@ -660,7 +665,7 @@ function buildTrees() {
         prev = cur;
       }
     }
-    for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4; crown(S, top[0] + Math.cos(a) * 2.6, top[1] - 3, top[2] + Math.sin(a) * 2.6, 1.7, 1, nut, hs + k, 0); }
+    for (let k = 0; k < 4; k++) { const a = k * TAU / 4 + 0.4; crown(S, top[0] + Math.cos(a) * 2.6, top[1] - 3, top[2] + Math.sin(a) * 2.6, 1.7, 1, nut, hs + k, 0, null); }
   }
 }
 const LAMPHALO = [];

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Turn rigged Sketchfab people (.glb) into rigid pieces on the game's own skeleton (src/3k-rig.js),
 so they walk, run, ride and fight with the moves the game already has.
+(Now only the zombie models are kept in the game: the living are tools/make-people.js.)
 Writes src/3o-sfpeople.js. Run: python3 -I tools/make-sfpeople.py <dir with the .glb files>
 
 Each vertex goes to the piece of its strongest joint. The pieces are lined up bone by bone:

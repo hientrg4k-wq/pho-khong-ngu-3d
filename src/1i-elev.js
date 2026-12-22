@@ -29,18 +29,27 @@ function elevAdd(pts, w, o) {
 //   else lv/lnx/lny: how far past the nearest rail; bl/bnx/bny: a ground thing pushed out from under a ramp
 const _ep = { sup: 0, sS: null, inside: false, lv: 1e9, lnx: 0, lny: 0, bl: 0, bnx: 0, bny: 0, near: false };
 function elevProbe(x, y, ez, r) {
-  const o = _ep; o.sup = 0; o.sS = null; o.inside = false; o.lv = 1e9; o.bl = 0; o.near = false;
+  const o = _ep; o.sup = 0; o.sS = o.sE = o.lE = null; o.inside = false; o.lv = 1e9; o.bl = 0; o.near = false;
   const L = ELG.get(Math.floor(x / ELG_S) * 100003 + Math.floor(y / ELG_S)); if (!L) return o;
+  let cH = 0, cS = null, cE = null;   // the best round end of a piece (it only fills the outside of a bend)
   for (let k = 0; k < L.length; k += 2) {
     const E = L[k], s = L[k + 1];
-    const t = clamp(((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2, 0, 1), ex = x - s.ax - s.dx * t, ey = y - s.ay - s.dy * t, d = Math.hypot(ex, ey);
+    const t0 = ((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2, t = clamp(t0, 0, 1), ex = x - s.ax - s.dx * t, ey = y - s.ay - s.dy * t, d = Math.hypot(ex, ey);
     if (d > E.w + r + 30) continue;
     const h = s.ha + (s.hb - s.ha) * t;
     o.near = true;
-    if (d <= E.w && h <= ez + ELEV_STEP && h > o.sup) { o.sup = h; o.sS = s; }
+    if (d <= E.w && h <= ez + ELEV_STEP) { if (t0 === t) { if (h > o.sup) { o.sup = h; o.sS = s; o.sE = E; } } else if (h > cH) { cH = h; cS = s; cE = E; } }
     let nx, ny; if (d > 0.01) { nx = ex / d; ny = ey / d; } else { nx = -s.dy / s.l; ny = s.dx / s.l; }
-    if (Math.abs(h - ez) < 8) { const xs = d - (E.w - r); if (xs <= 0) o.inside = true; else if (xs < o.lv) { o.lv = xs; o.lnx = nx; o.lny = ny; } }
+    if (Math.abs(h - ez) < 8) { const xs = d - (E.w - r); if (xs <= 0) o.inside = true; else if (xs < o.lv) { o.lv = xs; o.lnx = nx; o.lny = ny; o.lE = E; } }
     if (ez <= ELEV_ON && h > ez + ELEV_STEP && (!E.under || h < E.clear)) { const pen = E.w + r + 4 - d; if (pen > o.bl) { o.bl = pen; o.bnx = nx; o.bny = ny; } }
+  }
+  // the piece under the wheels counts, not the end of its neighbour (that made stairs of a slope)
+  if (cH > o.sup && !(cE === o.sE && cH - o.sup < 20)) { o.sup = cH; o.sS = cS; o.sE = cE; }
+  // in the air over its own road (off the crest of a bridge): only the sides hold it, not the piece of road ahead that
+  // happens to be at its height (cars at speed used to stop dead at the top of the way down)
+  if (!o.inside && o.lE && o.lE === o.sE && ez - o.sup >= 8) {
+    const s = o.sS, q = ((x - s.ax) * -s.dy + (y - s.ay) * s.dx) / s.l, xs = Math.abs(q) - (o.sE.w - r);
+    if (xs <= 0) o.inside = true; else { const k = Math.sign(q) / s.l; o.lv = xs; o.lnx = -s.dy * k; o.lny = s.dx * k; }
   }
   return o;
 }
@@ -66,17 +75,19 @@ function elevLow(x, y) {
     const h = s.ha + (s.hb - s.ha) * t;
     if (h > ELEV_ON && (!E.under || h < E.clear)) best = Math.max(best, h);
   }
-  return best;
+  return Math.max(best, groundZ(x, y));
 }
 // move one thing by its road: rails, the walls under ramps, standing on the road or falling to it.
 // Returns how hard it hit a rail (speed into it), for the sparks and the dents.
 function elevMove(e, r, dt) {
-  if ((e._ef !== ELEV_F && e._ef !== ELEV_F - 1) || Math.abs(e.x - e._ex) + Math.abs(e.y - e._ey) > 90) { e.ez = elevTop(e.x, e.y); e.ezv = 0; }
+  if ((e._ef !== ELEV_F && e._ef !== ELEV_F - 1) || Math.abs(e.x - e._ex) + Math.abs(e.y - e._ey) > 90) { e.ez = elevTop(e.x, e.y); e.ezv = 0; e._rd = false; e._air = false; }
   e._ef = ELEV_F;
-  let ez = e.ez || 0, o = elevProbe(e.x, e.y, ez, r), hit = 0;
-  if (!o.near) { e.ez = beachZ(e.x, e.y); e.ezv = 0; e._gx = e._gy = 0; e._ex = e.x; e._ey = e.y; return 0; }
+  const g0 = groundZ(e.x, e.y); let ez = Math.max(e.ez || 0, g0), o = elevProbe(e.x, e.y, ez, r), hit = 0;
+  if (!o.near && !(g0 > 0) && !(e._hl && ez > 0.5)) { e._hl = e._rd = e._air = false; e.ez = beachZ(e.x, e.y); e.ezv = 0; e._gx = e._gy = 0; e._ex = e.x; e._ey = e.y; return 0; }
   const vel = e.vx !== undefined;
-  if (ez > ELEV_ON && !o.inside && o.lv < 1e9) {
+  // the rails hold what is on the road; a car or a man coming down the hillside gets over them onto it
+  if (o.inside) e._rd = true; else if (o.lv > 1e8 || ez <= ELEV_ON) e._rd = false;
+  if (ez > ELEV_ON && e._rd && !o.inside && o.lv < 1e9) {
     e.x -= o.lnx * o.lv; e.y -= o.lny * o.lv;
     if (vel) { const vn = e.vx * o.lnx + e.vy * o.lny; if (vn > 0) { e.vx -= vn * o.lnx * 1.15; e.vy -= vn * o.lny * 1.15; hit = vn; } }
     o = elevProbe(e.x, e.y, ez, r);
@@ -86,22 +97,39 @@ function elevMove(e, r, dt) {
     if (vel) { const vn = e.vx * o.bnx + e.vy * o.bny; if (vn < 0) { e.vx -= vn * o.bnx * 1.15; e.vy -= vn * o.bny * 1.15; hit = Math.max(hit, -vn); } }
     o = elevProbe(e.x, e.y, ez, r);
   }
-  const sup = o.sup || beachZ(e.x, e.y);   // the shelving beach (6zm-places.js)
-  if (sup >= ez - 3) { ez = sup; e.ezv = 0; }
+  // the ground of the hills (1j-hill.js); a road stands a little above it
+  const g = groundZ(e.x, e.y), hgx = _gnd.gx, hgy = _gnd.gy, hill = g > 0 && g > o.sup + 1.2;
+  const sup = hill ? g : o.sup || beachZ(e.x, e.y);   // the shelving beach (6zm-places.js)
+  e._hl = hill || (o.sup === 0 && ez > sup + 0.5 && !!e._hl);
+  const sp = vel ? Math.hypot(e.vx, e.vy) : 60;
+  if (e.hop && sp > 90) {
+    // a car at speed flies off a crest: it keeps the climbing speed it had on the ground, and gravity takes it down
+    const g3 = 330, free = ez + (e.ezv || 0) * dt - g3 * dt * dt / 2;
+    if (free > sup + 0.02) { e.ezv = (e.ezv || 0) - g3 * dt; ez = free; if (ez - sup > 2.2) e._air = true; }
+    else {
+      const was = e.ezv || 0, gx = hill ? hgx : o.sS ? (o.sS.hb - o.sS.ha) / o.sS.l2 * o.sS.dx : 0, gy = hill ? hgy : o.sS ? (o.sS.hb - o.sS.ha) / o.sS.l2 * o.sS.dy : 0;
+      e.ezv = clamp(gx * e.vx + gy * e.vy, -500, 300);
+      if (e._air) { e._land = e.ezv - was; e._air = false; }
+      ez = sup;
+    }
+  }
+  else if (sup >= ez - (e._hl ? Math.max(3, sp * dt * 2) : 3)) { ez = sup; e.ezv = 0; e._air = false; }
   else { e.ezv = (e.ezv || 0) - 900 * dt; ez = Math.max(sup, ez + e.ezv * dt); if (ez <= sup) e.ezv = 0; }
   e.ez = ez; e._ex = e.x; e._ey = e.y;
-  const s = o.sS; if (s && ez - sup < 0.5) { const g = (s.hb - s.ha) / s.l2; e._gx = g * s.dx; e._gy = g * s.dy; } else e._gx = e._gy = 0;
+  const s = o.sS; if (hill) { if (ez - sup < 0.5) { e._gx = hgx; e._gy = hgy; } else e._gx = e._gy = 0; }
+  else if (s && ez - sup < 0.5) { const g = (s.hb - s.ha) / s.l2; e._gx = g * s.dx; e._gy = g * s.dy; } else e._gx = e._gy = 0;
   return hit;
 }
 // a car, every physics step (2-game.js): the slope pulls it back uphill, the body pitches with the road,
 // a scrape along the rail costs a little speed and throws sparks
 function elevVeh(v, dt) {
   if (v.ghost) return;
+  v.hop = v.driver === 'player' && !v.dead;
   const hit = elevMove(v, v.d.W / 2 + 1, dt);
   const gx = v._gx || 0, gy = v._gy || 0;
-  if (gx || gy) { v.vx -= 330 * gx * dt; v.vy -= 330 * gy * dt; }
+  if (v._hl) hillVeh(v, gx, gy, dt);
+  else { v._trac = 1; if (gx || gy) { v.vx -= 330 * gx * dt; v.vy -= 330 * gy * dt; } }
   beachVeh(v, dt);
-  v._ep = Math.atan(gx * Math.cos(v.a) + gy * Math.sin(v.a));
   if (hit > 40) { v.w *= 0.6; if (hit > 120 && typeof onVehicleImpact === 'function') onVehicleImpact(v, hit * 0.5, v.x, v.y, null); if (typeof sparkAt === 'function') sparkAt(v.x, v.y, v.ez + 4); }
 }
 // everyone on foot, once a frame (2-game.js): people, the player, zombies, police, gangs, friends
@@ -111,6 +139,7 @@ function elevUpdate(dt) {
   for (const L of lists) for (const e of L) if (!e.inCar && e.state !== 'dead') elevMove(e, 6, dt);
   if (P.active) { if (P.car) { P.ez = P.car.ez || 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } else elevMove(P, 7, dt); }
   ELEV_F++;
+  hillUpdate(dt);
 }
 // two things are at the same level (they can touch, hit, shoot each other)
 const sameLevel = (a, b) => Math.abs((a.ez || 0) - (b.ez || 0)) < 9;
@@ -347,7 +376,7 @@ if (ISLAND && RPTS.length) {
     let run = null;
     for (let x = o.x0; x <= o.x1; x += WG.s) {
       const keep = x < o.x1 && !cut(x + WG.s / 2, o.y0 + WG.s / 2);
-      if (keep && run === null) run = x; else if (!keep && run !== null) { addSolid(run, o.y0, x, o.y1); run = null; }
+      if (keep && run === null) run = x; else if (!keep && run !== null) { addHill(run, o.y0, x, o.y1); run = null; }
     }
   }
   DEO.cut = hit.size;

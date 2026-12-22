@@ -125,7 +125,7 @@ function drawCockpit3(v) {
   const C = ckFor(v); if (!C || !C.base) return;
   const L = C.L, night = R3.night || 0, g = ckGaugeK(v);
   CK.spd += (g.s - CK.spd) * 0.25; CK.rev += (g.r - CK.rev) * 0.3;
-  m34(_CKb, v.x, v.ez || 0, v.y, v.a, 0, 0, 1);
+  m34(_CKb, v.x, (v.ez || 0) + (v._el || 0), v.y, v.a, v._ep || 0, v._er || 0, 1);
   instPushM(C.base, _CKb, 1, 1, 1, 0);
   instPushM(C.glow, _CKb, 1, 1, 1, 0.55 + night * 0.9);
   // the wheel: tilted towards the driver, turned by the steering (about 1.2 turns lock to lock on a car)

@@ -177,7 +177,7 @@ function aimTrace(range) {
   const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
   A.hx = hx; A.hy = hy;
   const pz = P.car ? P.car.ez || 0 : P.ez || 0, gS = k < -1e-4 ? (e[1] - pz) / -k : 1e9;   // the ground the player stands on (a bridge deck)
-  let maxS = Math.min(range, gS), wall = false;
+  let maxS = Math.min(range, HILL.open ? 1e9 : gS), wall = false;
   const s0 = Math.max(2, (P.x - e[0]) * hx + (P.y - e[2]) * hy - 12);
   for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < heightAt(x, z) - 0.5) { maxS = q; wall = true; break; } }
   // the crosshair just in front of someone's feet still means them
@@ -241,7 +241,7 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
 }
 function wallDist(x, y, dx, dy, range) {
   for (let t = 10; t < range; t += 10) if (solidAt(x + dx * t, y + dy * t, true)) return t;
-  return range;
+  return HILL.open ? hillRay(x, y, dx, dy, range) : range;
 }
 // h: how high the shooter stands (a soldier on a watchtower fires over the walls)
 function shoot(x, y, ang, w, owner, h) {

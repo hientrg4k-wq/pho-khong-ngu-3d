@@ -22,7 +22,7 @@ function resize() {
 // (on a raised road, 1i-elev.js, at the road's height too: up on the mountain pass the ground level is far below the picture)
 function inView(x, y, m) {
   if (inViewAt(x, y, m, 6)) return true;
-  const h = ELEV_SURF ? elevTop(x, y) : 0; if (h < 6) return false;
+  const h = Math.max(ELEV_SURF ? elevTop(x, y) : 0, groundZ(x, y)); if (h < 6) return false;
   return inViewAt(x, y, m, h + 6) || (P.ez > 6 && inViewAt(x, y, m, P.ez + 6));
 }
 function inViewAt(x, y, m, Y) {
@@ -108,19 +108,25 @@ function updateCamera(dt) {
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
   if (CAM.mode === 2) { dist = 290; pitch = Math.max(pitch, 1.0); }
   else if (homeCamOn()) { const k = homeCamK(); dist = Math.min(dist, k[0]); pitch = Math.max(pitch, k[1]); }   // inside a house: look down into the rooms
+  if (!title && CAM.mode !== 2) pitch -= camSlope(CAM.yaw + (CAM.gl || 0), dt);   // on a slope the camera looks along it
   CAM.dist += (dist - CAM.dist) * (1 - Math.exp(-dt * 4));
   const vyaw = CAM.yaw + (CAM.gl || 0), cp = Math.cos(pitch), spn = Math.sin(pitch), cy2 = Math.cos(vyaw), sy2 = Math.sin(vyaw);
   const f = [cy2 * cp, -spn, sy2 * cp];
-  let gx = tx, gz = ty;
-  if (want !== null && !title) { const la = Math.min(speed * 0.04, 22); gx += Math.cos(want) * la; gz += Math.sin(want) * la; }
+  let gx = tx, gz = ty, lk = 0;   // lk: the look-ahead point climbs with the road
+  if (want !== null && !title) { const la = Math.min(speed * 0.04, 22); gx += Math.cos(want) * la; gz += Math.sin(want) * la; if (P.car) lk = la * ((P.car._tx || 0) * Math.cos(want) + (P.car._ty || 0) * Math.sin(want)); }
   // over-the-shoulder while aiming: the player steps to the left of the crosshair
   const kS = 1 - Math.exp(-dt * 9);
   CAM.side += ((aimCam ? 9 : 0) - CAM.side) * kS;
   CAM.th += ((aimCam ? 17 : th) - CAM.th) * kS; th = CAM.th;
-  const tz = title ? 0 : P.car ? P.car.ez || 0 : P.ez || 0; th += tz;   // tầng đường (1i-elev.js)
+  const tz = title ? 0 : P.car ? P.car.ez || 0 : P.ez || 0; th += tz + lk;   // tầng đường (1i-elev.js)
   gx += -sy2 * CAM.side; gz += cy2 * CAM.side;
   const tgt = [gx, th, gz];
   let eye = [gx - f[0] * CAM.dist, th - f[1] * CAM.dist, gz - f[2] * CAM.dist];
+  // up on a hill the ground behind may rise into the view: the camera goes over it (1j-hill.js)
+  let up = 0;
+  if (HILL.open) for (let s = 0.2; s <= 1.01; s += 0.1) { const g = groundZ(gx + (eye[0] - gx) * s, gz + (eye[2] - gz) * s); if (g > 0) up = Math.max(up, (g + 5 - th) / s + th - eye[1]); }
+  CAM.up = (CAM.up || 0) + (Math.min(up, CAM.dist * 0.9) - (CAM.up || 0)) * (1 - Math.exp(-dt * (up > (CAM.up || 0) ? 9 : 2.5)));
+  if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
   let free = 1;
   for (let s = 0.08; s <= 1; s += 0.06) {
@@ -137,23 +143,27 @@ function updateCamera(dt) {
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
   CAM.fovY += (baseF + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
 }
+const _FPm = new Float32Array(12);
 function fpCamera(dt) {
-  let eye, yaw;
+  let eye, yaw, tiltUp = 0;
   if (P.car) {
     const v = P.car, s = fpSeat(v), ca = Math.cos(v.a), sa = Math.sin(v.a);
     // looking around springs back to straight ahead; the view turns with the car at once
     if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((cockpitShown() ? CK.pitch : 0.03) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
     yaw = CAM.yaw = wrapAng(v.a + CAM.look);
-    eye = [v.x + ca * s[0] - sa * s[2], s[1] + (v.ez || 0), v.y + sa * s[0] + ca * s[2]];
+    // the seat leans with the body on a slope, and so does the look ahead
+    const M = m34(_FPm, v.x, (v.ez || 0) + (v._el || 0), v.y, v.a, v._ep || 0, v._er || 0, 1);
+    eye = [M[0] * s[0] + M[1] * s[1] + M[2] * s[2] + M[3], M[4] * s[0] + M[5] * s[1] + M[6] * s[2] + M[7], M[8] * s[0] + M[9] * s[1] + M[10] * s[2] + M[11]];
+    tiltUp = Math.atan((v._tx || 0) * Math.cos(yaw) + (v._ty || 0) * Math.sin(yaw));
   } else {
     CAM.look = 0;
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (P.crouch ? 13.2 : 17.7)) + P.z + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (RP3.on ? P.crouch ? 11.6 : 15.9 : P.crouch ? 13.2 : 17.7)) + P.z + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }
-  const pitch = CAM.pitch, cp = Math.cos(pitch);
+  const pitch = CAM.pitch - tiltUp, cp = Math.cos(pitch);
   const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.12; eye[1] += rr(-1, 1) * cam.shake * 0.1; eye[2] += rr(-1, 1) * cam.shake * 0.12; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = [eye[0] + f[0] * 20, eye[1] + f[1] * 20, eye[2] + f[2] * 20];
@@ -257,15 +267,17 @@ function shadowPass() {
   gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3);
   gl.useProgram(P_DEPTH.p); R3.prog = P_DEPTH; P_DEPTH.frame = -1;
   gl.uniformMatrix4fv(P_DEPTH.u.uVP, false, vp); gl.uniformMatrix4fv(P_DEPTH.u.uModel, false, R3.ident);
-  const reach = E * 1.45 + 400;
+  const reach = E * 1.45 + 400, lf = [];
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower);
+    depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); }
   for (const key in PM) { if (key === 'gun' || key === 'blade' || key === 'face' || key === 'seg' || key === 'sf') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
   for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
+  rpDepth(vp);
+  leavesDepth(vp, lf);
   gl.disable(gl.POLYGON_OFFSET_FILL);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   SHADOW.k = k;
@@ -421,12 +433,14 @@ function render() {
     if (m.glow) drawLit(m.glow, { unlit: glowK });
     if (m.nglow && night > 0.05) drawLit(m.nglow, { unlit: night * 1.6 });   // lit windows of the kit buildings (3n-kitmesh.js)
   }
+  leavesDraw();   // 3x-plants.js
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
   drawLit(CH3.glob.land, DETO);
   drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
+  rpDraw(); useProg(P_LIT);   // people (3w-people.js)
   ckDraw();   // cockpit around the driver (3u-cockpit.js)
   for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);

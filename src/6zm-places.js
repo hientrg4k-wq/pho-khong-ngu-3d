@@ -291,7 +291,7 @@ function plStaff(V) {
   if (V.st === 'tap' || V.st === 'gun') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
   for (const q of L.seats) {
     if (Math.random() < (lo ? 0.7 : V.st === 'net' ? 0.3 : 0.5)) continue;
-    hmAdd(V, 'seat', q.u, q.d, clFaceTo(V, q.u, -q.d, q.fu, -q.fd), 0, { sit: true, sy: -0.6 });
+    hmAdd(V, 'seat', q.u, q.d, clFaceTo(V, q.u, -q.d, q.fu, -q.fd), 0, { sit: true, sy: CL_SIT_CH });
     if (q.cut) hmAdd(V, 'barber', q.u + 6, q.d + 1.5, clFaceTo(V, q.u + 6, -q.d - 1.5, q.u, -q.d), 0, {});
   }
 }
@@ -307,7 +307,7 @@ function storePlan(V) {
   if (L.seats.length) {
     const free = L.seats.filter(q => !q.cut && clSeatFree(V, ...ins(q.u, q.d), 0)); if (!free.length) return null;
     const q = free[Math.floor(Math.random() * free.length)];
-    path.push(ins(0, c.d0 - 5), 'order', ins(0, q.d), ins(q.u, q.d)); return { path, seat: ins(q.u, q.d), a: clFaceTo(V, q.u, -q.d, q.fu, -q.fd), sy: -0.6 };
+    path.push(ins(0, c.d0 - 5), 'order', ins(0, q.d), ins(q.u, q.d)); return { path, seat: ins(q.u, q.d), a: clFaceTo(V, q.u, -q.d, q.fu, -q.fd), sy: CL_SIT_CH };
   }
   const u = lane || rr(-3, 3); path.push(ins(u, 13), ins(u, c.d0 - 5), 'order'); return { path, stand: true, a: inA };
 }
@@ -456,7 +456,7 @@ const BH_LOOK = ['#ff6a5a', '#ffd34d', '#45c8e0', '#7bd88f', '#ff9ad0', '#f4f2ea
 function bhAdd(role, x, y, a, o) { const V = BEACH.V, p = hmAdd(V, role, x - V.x, -(y - V.y), a, 0, o); p.look = Object.assign({}, p.look, { shirt: pick(BH_LOOK), pants: pick(BH_LOOK), hat: Math.random() < 0.25 }); return p; }
 function beachFill() {
   const B = BEACH, lo = LOWEND, W = Math.PI, seats = B.loungers.slice().sort(() => Math.random() - 0.5);
-  for (let k = 0; k < (lo ? 5 : 14); k++) { const L = seats[k]; bhAdd('sun', L.x - 1, L.y, W, { sit: true, sy: -1.6 }); }
+  for (let k = 0; k < (lo ? 5 : 14); k++) { const L = seats[k]; bhAdd('sun', L.x - 1, L.y, W, { sit: true, sy: CL_SY(3.3), fl: 3.4 }); }
   for (let k = 0; k < (lo ? 3 : 8); k++) bhAdd('swim', rr(-240, -130), rr(B.y0 + 60, B.y1 - 60), rr(0, TAU), { go: null });
   for (let k = 0; k < (lo ? 2 : 6); k++) bhAdd('stroll', rr(-60, -20), rr(B.y0 + 40, B.y1 - 40), 0, { go: null });
   const [cx, cy] = B.court; if (!lo) { [[-26, -13], [-26, 13], [26, -13], [26, 13]].forEach(([a, b], i) => bhAdd('ball', cx + a, cy + b, a < 0 ? 0 : W, { i, bx: cx + a, by: cy + b })); B.ball = { to: 0, t: 0, T: 1.2, x0: cx, y0: cy, x1: cx - 26, y1: cy - 13 }; }

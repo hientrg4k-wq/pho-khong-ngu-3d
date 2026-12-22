@@ -625,7 +625,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
     for (let x = LAND.x0; x <= LAND.x1; x += S) {
       const solid = x < LAND.x1 && terrainAt(x + S / 2, y + S / 2) > 4 && roadDist(x + S / 2, y + S / 2) > 21;
       if (solid && run === null) run = x;
-      else if (!solid && run !== null) { addSolid(run, y, x, y + S); run = null; }
+      else if (!solid && run !== null) { addHill(run, y, x, y + S); run = null; }
     }
   }
   // the river: solid water in 20-unit cells, kept off the roads (they cross on bridges)

@@ -254,7 +254,7 @@ function homeSit(H) {
   if (!best) { toast('Sofa hết chỗ rồi'); return; }
   P.aiming = false; P.crouch = false;
   const tv = H.L.tv, [tx, ty] = hmPt(H, tv.u1, (tv.d0 + tv.d1) / 2);
-  CLP.sit = { V: H, home: true, T: null, x: best.x, y: best.y, a: Math.atan2(ty - best.y, tx - best.x), sy: -0.6 };
+  CLP.sit = { V: H, home: true, T: null, x: best.x, y: best.y, a: Math.atan2(ty - best.y, tx - best.x), sy: CL_SIT_SOFA };
   P.x = best.x; P.y = best.y; P.vx = P.vy = 0; P.a = CLP.sit.a;
   toast('📺 Đang chiếu: ' + pick(HOME_TV));
 }
@@ -457,7 +457,7 @@ function hmAdd(V, role, u, d, a, ez, o) {
 }
 function homeStaff(H) {
   const L = H.L, tv = L.tv, tvd = (tv.d0 + tv.d1) / 2, seats = homeSeats(H), n = Math.random() < 0.6 ? 2 : 1;
-  for (let k = 0; k < n; k++) { const q = seats[k * 2]; hmAdd(H, 'tv', q.u, q.d, clFaceTo(H, q.u, -q.d, tv.u1, -tvd), 0, { sit: true, sy: -0.6 }); }
+  for (let k = 0; k < n; k++) { const q = seats[k * 2]; hmAdd(H, 'tv', q.u, q.d, clFaceTo(H, q.u, -q.d, tv.u1, -tvd), 0, { sit: true, sy: CL_SIT_SOFA }); }
   const co = L.counter; hmAdd(H, 'hcook', co.u0 + 5, co.d0 - 3, clFaceTo(H, 0, -(co.d0 - 3), 0, -co.d0), 0, { go: null });
 }
 function kcStaff(V) {
@@ -468,7 +468,7 @@ function kcStaff(V) {
   for (const T of V.tables) {
     if (Math.random() < (lo ? 0.8 : 0.62)) continue;
     const ss = Math.random() < 0.5 ? [CL_SEATS[0], CL_SEATS[1]] : [CL_SEATS[Math.floor(Math.random() * 4)]];
-    for (const [su, sw] of ss) hmAdd(V, 'drink', T.u + su, -(T.w + sw), clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), T.ez, { sit: true, T, sy: -0.6 });
+    for (const [su, sw] of ss) hmAdd(V, 'drink', T.u + su, -(T.w + sw), clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), T.ez, { sit: true, T, sy: CL_SIT_CH });
   }
   // somebody leaning on the balcony rail, looking at the street
   for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'party', rr(-L.hw + 10, L.hw - 10), 4.5, outA, KC_Y1, {});
@@ -530,14 +530,14 @@ function clGuestPlan(V, p) {
     const path = [ins(rr(-4, 4), -4), ins(rr(-3, 3), 6), ins(rr(c.u0 + 4, c.u1 - 4), c.d0 - 4), 'order'];
     if (S.T.ez) path.push(ins(st.us, st.d0 - 4), ins(st.us, st.d0 + 2), ins(st.us, st.d1 - 2), ins(st.u1 + 8, st.d1 - 3), ins(st.u1 + 8, Math.max(6, Math.min(L.D - 6, d))), [S.x, S.y]);
     else path.push([S.x, S.y]);
-    return { path, seat: [S.x, S.y], T: S.T, ez: S.T.ez || 0, a: clFaceTo(V, S.u, S.w, S.T.u, S.T.w), sy: -0.6, climb: !!S.T.ez };
+    return { path, seat: [S.x, S.y], T: S.T, ez: S.T.ez || 0, a: clFaceTo(V, S.u, S.w, S.T.u, S.T.w), sy: CL_SIT_CH, climb: !!S.T.ez };
   }
   if (K === 'home') {
     const L = V.L;
     // a visitor sits on a stool at the dining table (the sofa is for the family, and for the player)
     const di = L.dine, q = [[-3, -5.5], [3, -5.5], [-3, 5.5], [3, 5.5]].map(([su, sd]) => ({ u: di.u + su, d: di.d + sd })).find(q => { const [x, y] = ins(q.u, q.d); return clSeatFree(V, x, y, 0); }); if (!q) return null;
     const [x, y] = ins(q.u, q.d);
-    return { path: [ins(rr(-3, 3), -4), ins(rr(-2, 2), 5), ins(L.pdoor[0] + 6, L.part - 4), ins(L.pdoor[0] + 6, L.part + 5), [x, y]], seat: [x, y], a: clFaceTo(V, q.u, -q.d, di.u, -di.d), sy: -1, visit: true };
+    return { path: [ins(rr(-3, 3), -4), ins(rr(-2, 2), 5), ins(L.pdoor[0] + 6, L.part - 4), ins(L.pdoor[0] + 6, L.part + 5), [x, y]], seat: [x, y], a: clFaceTo(V, q.u, -q.d, di.u, -di.d), sy: CL_SY(4.4), visit: true };
   }
   if (K === 'karaoke' || K === 'dem') {
     const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0;

@@ -36,6 +36,7 @@ function voxKeyGroup(k) {
 function voxModel(e) { const L = e && e.look; return L && L.sf !== undefined && typeof SFP !== 'undefined' ? SFP[L.sf] : null; }
 function voxFem(e) {
   if (!e) return false; if (e.vFem !== undefined) return e.vFem;
+  if (RP3.on && e.look) return e.vFem = !!rpFem(e.look);
   const m = voxModel(e), L = e.look;
   return e.vFem = m ? !!m.fem : !!(L && L.fit && typeof FITS !== 'undefined' && FITS[L.fit] && FITS[L.fit].fem);
 }

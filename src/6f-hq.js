@@ -82,7 +82,7 @@ function hqRender() {
   el('hqRecall').textContent = mates.length >= MATE_MAX ? 'GỌI ĐÀN EM GIỮ KHU VỀ (đội đã đủ)' : 'GỌI ' + gd + ' ĐÀN EM GIỮ KHU VỀ';
   el('hqRecall').disabled = mates.length >= MATE_MAX;
 }
-function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : idx === 'own' ? OWN.def : GANG_DEFS[idx]; return { shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: P.look.hair, hat: false }; }
+function gangLookFor(idx) { const d = idx === 'tt' ? BIKER_DEF : idx === 'own' ? OWN.def : GANG_DEFS[idx]; return { ...(idx === 'tt' ? { emo: 1, hair2: '#ff3b6b' } : {}), shirt: d.shirt, pants: d.pants, skin: P.look.skin, hair: idx === 'tt' ? '#ffd400' : P.look.hair, hat: false }; }
 // joining Trẻ Trâu costs TT_JOIN, nothing for a friend who helped keep their lot
 const TT_JOIN = 25000;
 const hqJoinCost = H => H.tt ? (G.ttFriend ? 0 : TT_JOIN) : HQ_JOIN;
@@ -92,7 +92,7 @@ function hireGangMate(idx) {
   const D = idx === 'own' ? OWN.def : GANG_DEFS[idx]; if (!D) return null;
   const used = mates.map(m => m.name), names = MATE_NAMES.filter(n => !used.includes(n));
   const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
-  const m = makeAlly('mate', s.x, s.y, gangLook(D), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: D.cap });
+  const m = makeAlly('mate', s.x, s.y, D.look ? D.look() : gangLook(D), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: D.cap });
   allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
   if (rankHpK() > 1) { m.hp0 = m.max; m.max = m.hp = Math.round(m.max * rankHpK()); }   // a high rank's đàn em are tougher (6w-ranks.js)
   m.slot = mates.length; mates.push(m); say(m, 'hqJoin', true);

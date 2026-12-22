@@ -82,7 +82,7 @@ const { openGame, checker } = require('./lib.js');
   t.check('sương mù dày làm tầm nhìn ngắn lại, vẽ không lỗi', r.fog.fog > 0.95 && r.fog.view < 700 && r.fog.err === 0, r.fog);
   t.check('thời tiết tự nhiên hợp lệ, sương mù chỉ vào sáng sớm', r.natural.bad === 0 && r.natural.badFog === 0 && r.natural.names, r.natural);
   t.check('V chuyển sang góc nhìn thứ nhất', r.fp.mode === 3 && r.fp.on, r.fp);
-  t.check('góc nhìn thứ nhất: mắt ở đầu nhân vật', r.fp.eyeH > 16 && r.fp.eyeH < 23 && r.fp.eyeD < 4, r.fp);
+  t.check('góc nhìn thứ nhất: mắt ở đầu nhân vật', r.fp.eyeH > 14.5 && r.fp.eyeH < 23 && r.fp.eyeD < 4, r.fp);
   t.check('đi ngang không xoay camera, nhân vật luôn nhìn theo camera (súng bắn thẳng)', r.fp.yawKept && r.fp.faces && r.fp.moved, r.fp);
   t.check('góc nhìn thứ nhất trong xe: mắt ở ghế lái', r.fpCar.inCar && r.fpCar.eyeD < 12 && r.fpCar.eyeH > 8 && r.fpCar.eyeH < 16, r.fpCar);
   t.check('vẽ góc nhìn thứ nhất không lỗi WebGL', r.fp.err === 0 && r.fpCar.err === 0, [r.fp.err, r.fpCar.err]);

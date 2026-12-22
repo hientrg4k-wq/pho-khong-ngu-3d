@@ -17,7 +17,7 @@ const { openGame, checker } = require('./lib');
     const b = await voxBuf('G|Mày biết bố mày là ai không?'); res.dec = b ? +b.duration.toFixed(2) : 0;
     // người đi đường nói: có tiếng
     VOX.act = 0; VOX.last.clear();
-    const e = { x: cam.x + 20, y: cam.y, look: { sf: SFP.findIndex(m => m.fem && m.cat === 'civ') } };
+    const e = { x: cam.x + 20, y: cam.y, look: { rpn: 'sophia' } };
     res.fem = voxFem(e); res.pedLen = voxEnt(e, 'Cứu với!', 'M'); res.act1 = VOX.act;
     const far = { x: cam.x + 2000, y: cam.y }; res.far = voxEnt(far, 'Cứu với!', 'M');
     // Trẻ Trâu đi lượn hú hét

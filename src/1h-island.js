@@ -152,7 +152,7 @@ if (ISLAND) {
       const isSea = mine && islandD(cx, cy) > 0 && !onRingBridge(cx, cy);
       const isHill = mine && !isSea && (WG.m[k] + WG.m[k + 1] + WG.m[k + WG.nx] + WG.m[k + WG.nx + 1]) / 4 > 6 && !(cx < LAND.x1 && roadDist(cx, cy) < 21);
       if (isSea && sea === null) sea = x; else if (!isSea && sea !== null) { addSolid(sea, y, x, y + S, false); sea = null; }
-      if (isHill && hill === null) hill = x; else if (!isHill && hill !== null) { addSolid(hill, y, x, y + S); hill = null; }
+      if (isHill && hill === null) hill = x; else if (!isHill && hill !== null) { addHill(hill, y, x, y + S); hill = null; }
     }
   }
   const B = 4000, X0 = WG.ox, Y0 = WG.oy, X1 = WG.ox + (WG.nx - 1) * S, Y1 = WG.oy + (WG.ny - 1) * S;

@@ -63,7 +63,7 @@ const { openGame, checker } = require('./lib');
     const step = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); peds.length = 0; update(dt, dt); updateCamera(dt); } };
     // a long road inside the city, away from its edge (off-road there is grass, with less grip)
     const inner = n => n.x > CELL && n.x < SPAN - CELL && n.y > CELL && n.y < SPAN - CELL;
-    const e = edges.filter(q => !q.land && !q.bridge && inner(nodes[q.a]) && inner(nodes[q.b])).sort((a, b) => dist(nodes[b.a].x, nodes[b.a].y, nodes[b.b].x, nodes[b.b].y) - dist(nodes[a.a].x, nodes[a.a].y, nodes[a.b].x, nodes[a.b].y))[0];
+    const e = edges.filter(q => !q.land && !q.bridge && inner(nodes[q.a]) && inner(nodes[q.b]) && [0.1, 0.3, 0.5, 0.7, 0.9].every(t => !elevTop(lerp(nodes[q.a].x, nodes[q.b].x, t), lerp(nodes[q.a].y, nodes[q.b].y, t)))).sort((a, b) => dist(nodes[b.a].x, nodes[b.a].y, nodes[b.b].x, nodes[b.b].y) - dist(nodes[a.a].x, nodes[a.a].y, nodes[a.b].x, nodes[a.b].y))[0];
     const A = nodes[e.a], B = nodes[e.b], ang = Math.atan2(B.y - A.y, B.x - A.x);
     // walls off: these checks are about the tyres, not about hitting buildings
     const qs = querySolids, qc = queryCircs; querySolids = () => []; queryCircs = () => [];

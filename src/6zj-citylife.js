@@ -14,11 +14,12 @@ const CL_KINDS = {
   cafe: { name: 'CÀ PHÊ VỈA HÈ', open: [[6, 18.5]], col: '#c8a27a', icon: '☕', len: 80 },
   bar: { name: 'BAR NGOÀI TRỜI', open: [[18, 27]], col: '#45e0ff', icon: '🍸', len: 120 },
 };
-const CL_SIT_HI = 3.2, CL_SIT_LOW = -3.1;   // a tall bar stool, a tiny café stool         // a tall bar stool
+const CL_SY = h => h + 0.9 - 8.6;   // how high a seated person is drawn on a seat h high (hips 0.9 above it)
+const CL_SIT_HI = CL_SY(8.4), CL_SIT_LOW = CL_SY(2.1), CL_SIT_CH = CL_SY(4.7), CL_SIT_SOFA = CL_SY(5.2);   // a tall bar stool, a tiny café stool, a chair, a sofa
 const CL_BAR_STOOLS = [-46, -38, -30, -22, -14];
 const CL_BAR_TABLES = [[-44, 6], [-20, 22], [0, 4], [-42, 34], [2, 32]];
 const CL_BAR_FLOOR = { u0: 22, u1: 54, w0: -21, w1: 6 };
-const CL_SIT = -2.4;          // hips lower than a car seat: low plastic stools
+const CL_SIT = CL_SY(2.7);    // low plastic stools
 const CL_NEAR = 620, CL_FAR = 820;
 const CL = { on: true, V: [], n: 0, t: 0, mus: null, spawned: 0, quit: 0, toasts: 0 };
 Object.assign(PSAY, {
@@ -126,7 +127,7 @@ function buildCityLife() {
   const rnd = mulberry32(4471);
   const blue = rgb01('#2f6fd6'), red = rgb01('#d63a2f'), dark = rgb01('#1d1b1a'), steel = rgb01('#6f7478');
   for (const V of CL.V) {
-    if (V.store || V.inner || V.beach || V.tra) continue;   // 6zm-places.js, 6zn-phoviet.js
+    if (V.store || V.inner || V.beach || V.tra || V.big) continue;   // 6zm-places.js, 6zn-phoviet.js
     const ch = chunkAt(V.x, V.y), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow;
     const stool = (u, w, c) => { clBox(s, V, u - 1.4, u + 1.4, w - 1.4, w + 1.4, 0, 2.2, c); clBox(s, V, u - 1.7, u + 1.7, w - 1.7, w + 1.7, 2.2, 2.7, c); };
     // a string of bulbs from (u0, w0, h0) to (u1, w1, h1), hanging down in the middle

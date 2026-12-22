@@ -576,7 +576,9 @@ function seeThroughCabin(g, glass, key) {
   }
   g.T = NT; g.G = NG;
   // a seated person scaled a little (cars are 1:1, people a touch tall): the head just under the roof
-  const sc = 0.9; return { seats, y: y1 - 1.2 - 18.2 * sc, s: sc, bb };
+  // (the box people have a big square head: smaller, and lower in the seat)
+  const sc = CHIBI.on ? 0.8 : RP3.on ? 0.97 : 0.9; if (CHIBI.on) return { seats, y: y1 - 0.9 - 21.6 * sc, s: sc, bb };
+  return { seats, y: RP3.on ? y1 - 17.3 : y1 - 1.2 - 18.2 * sc, s: sc, bb };
 }
 function buildVehicleModels() {
   const glass = rgb01('#1d2833'), tire = rgb01('#141414'), hub = rgb01('#8d9096'), trim = rgb01('#2a2c30');
@@ -870,6 +872,7 @@ function buildPeopleModels() {
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30), pigknife: glInst(pk, 40), bottle: glInst(bt, 40) };
   rigModels();   // the rigged body (3l-body.js)
+  rpInit();
 }
 // person() options for whatever is in the hands: a gun, or a blade with swing 1 (just started) .. 0
 // eases a body's gun between lowered (0) and raised (1) over about a fifth of a second
@@ -884,7 +887,7 @@ const POLE = k => k === 'spear' || k === 'pigknife';   // long weapons held in b
 const WHITE3 = [1, 1, 1], GUNCOL = [0.16, 0.17, 0.2];
 // guns sit in the right hand at chest height, a little to the right of the body
 // the gun meshes are drawn at GUN_S of their size, so they are real size next to the body
-const GUN_Y = 15.5, GUN_SIDE = 2.5, GUN_S = 0.6, GUN_X = { pistol: 6.4, smg: 5.3, shotgun: 6.4, rifle: 5.3 };
+const GUN_Y = 15.5, GUN_SIDE = 2.5, GUN_S = 0.5, GUN_X = { pistol: 6.4, smg: 5.3, shotgun: 6.4, rifle: 5.3 };
 // visual muzzle position (the simulation still traces from the body's centre line)
 function muzzleAt(x, y, ang, tip) { const ca = Math.cos(ang), sa = Math.sin(ang), t = tip || 13; return { x: x + ca * t - sa * GUN_SIDE, y: y + sa * t + ca * GUN_SIDE }; }
 const _B = new Float32Array(12), _Lc = new Float32Array(12), _O = new Float32Array(12);
@@ -1156,7 +1159,7 @@ function buildBatches() {
   for (const s of SIGLAMPS) for (let k = 0; k < 3; k++) instPush(QB.sig, s.x, 43 - k * 4.6, s.z, s.a, 0, 0, 1, 0.2, 0.2, 0.2, 0);
   QB.sigCount = QB.sig.count;
   // keep full copies: each frame only the ones in view are sent to the GPU (cullStatic)
-  for (const q of [QB.pools, QB.halo]) { q.all = q.data.slice(0, q.count * 12); q.allN = q.count; q.count = 0; }
+  for (const q of [QB.pools, QB.halo]) { q.all = q.data.slice(0, q.count * QN); q.allN = q.count; q.count = 0; }
   QB.sig.all = QB.sig.data.slice(0, QB.sigCount * 16); QB.sig.count = 0;
 }
 // static quads (light pools on the ground, lamp halos): copy only those inside the view
@@ -1164,9 +1167,9 @@ function cullStatic(q, cell) {
   if (!q.all) return;
   const A = q.all, d = q.data; let n = 0;
   for (let i = 0; i < q.allN; i++) {
-    const k = i * 12, r = cell ? Math.max(A[k + 4], A[k + 5]) * 0.75 : A[k + 3] * 1.5;
+    const k = i * QN, r = cell ? Math.max(A[k + 4], A[k + 5]) * 0.75 : A[k + 3] * 1.5;
     if (!sphereVisible(A[k], A[k + 1], A[k + 2], r)) continue;
-    d.set(A.subarray(k, k + 12), n * 12); n++;
+    d.set(A.subarray(k, k + QN), n * QN); n++;
   }
   q.count = n; q.dirty = true;
 }
@@ -1192,7 +1195,7 @@ function updateSignalLamps() {
 const _Wb = new Float32Array(12), _Wl = new Float32Array(12), _Wo = new Float32Array(12);
 function carWheels(v, M, lift, roll) {
   const free = v.flip || v.upside || v.wreck || (v.type === 'moto' && v.wh > 0.01);
-  m34(_Wb, v.x, free ? lift : v.ez || 0, v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : 0, 1);
+  m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = v.wreck ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, tm = v.wreck ? 0.3 : 1;
   // painted wheels (garage): the hub's grey (0.55) is tinted toward the chosen colour
   const rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
@@ -1247,7 +1250,7 @@ function drawVanRiders3(v, lift, roll) {
   const M = VM[v.model] || VM[v.type], SEATS = M && M.seats || VAN_SEATS, sy = M && M.seats ? M.seatY : -0.3, sc = M && M.seats ? M.seatS : undefined;
   if (dist(v.x, v.y, cam.x, cam.y) > (M && M.seats ? (LOWEND ? 300 : 480) : 700)) return;
   const list = vanRiders(v); if (!list.length) return;
-  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), up = Math.sin(v._ep || 0), rt = Math.sin(v._er || 0), lean = up || rt ? [-(v._ep || 0), 0] : null;   // they lean with the car on a slope
   // a rider with r.seat keeps that seat (the player beside a teammate driver: the right front seat);
   // the others fill the free seats in order
   const fixed = list.filter(r => r.seat !== undefined).map(r => r.seat);
@@ -1257,7 +1260,7 @@ function drawVanRiders3(v, lift, roll) {
     if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
     if (n >= SEATS.length || r.o.fp) continue;
     const [sx, sz] = SEATS[n];
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy, roll, scale: sc }, r.o));
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy + up * sx - rt * sz, roll, scale: sc, lean }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */
@@ -1272,7 +1275,7 @@ function drawWorldDynamic() {
   for (const k in PM.sf) PM.sf[k].count = 0;
   for (const k in PM.bk) { if (k === 'face') { for (const f in PM.bk.face) PM.bk.face[f].count = 0; } else PM.bk[k].count = 0; }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
-  STARS.length = 0; ckReset();
+  STARS.length = 0; ckReset(); rpReset();
   drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
   const shadowA = 0.5 - night * 0.18;
   // vehicles (and the cars on show in the salon, 6zm-places.js)
@@ -1282,9 +1285,10 @@ function drawWorldDynamic() {
     const M = VM[v.model] || VM[v.type]; if (!M) continue;
     const vf = v.vf || 0, moto = v.type === 'moto', s = v.sus;
     // body on its springs (suspStep in 1-core.js); the wheels stay on the road
-    const ez = v.ez || 0;   // the raised road under it (1i-elev.js)
+    const ez = (v.ez || 0) + (v._el || 0);   // the raised road or the hill under it (1i-elev.js, 1j-hill.js)
+    QT.x = v._tx || 0; QT.y = v._ty || 0;
     v._pitch = (s ? (moto ? s.p * 0.4 : s.p) : 0) + (v._ep || 0);
-    let roll = s ? s.r : 0, lift = (s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0) + ez;
+    let roll = (s ? s.r : 0) + (v._er || 0), lift = (s && !moto ? s.y + (v.tip || 0) * v.d.W * 0.12 : 0) + ez;
     // a wheelie (6n-bikers.js): nose up about the back wheel, which stays on the road
     const whA = moto && v.wh > 0.01 ? v.wh * 0.42 : 0;
     if (whA) { v._pitch += whA; lift += Math.sin(whA) * L * 0.42; }
@@ -1323,7 +1327,8 @@ function drawWorldDynamic() {
     qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {
       const mf = lampMode(v, night).fog, len = (moto ? 150 : 215) * (lmHi ? 1.7 : mf ? 0.6 : 1), wid = (moto ? 84 : 132) * (mf ? 1.35 : 1), cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
-      if (lmK > 0.02 && Math.abs(v._ep || 0) < 0.06) qPush(aq, cx, ez + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), lmC[0], lmC[1], lmC[2], (v._spotF === R3.frame ? 0.3 : 0.55) * night);
+      const flat = slopeFit(v, len);   // the glow lies along the slope; it fades where the road ahead bends away from it
+      if (lmK > 0.02 && flat > 0.02) qPush(aq, cx, slopeZ(v, cx, cy) + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), lmC[0], lmC[1], lmC[2], (v._spotF === R3.frame ? 0.3 : 0.55) * night * flat);
       lampFx3(v, L, moto, night, aq, braking && lrk > 0);   // 6t-lamps.js
     }
     if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, ez + 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
@@ -1334,46 +1339,49 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, y: ez + MR.y + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) - whA * 0.9, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, mr: MR, y: ez + MR.y + Math.sin(v._ep || 0) * MR.x + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA || v._ep ? [(MR.lean || 0) - whA * 0.9 - (v._ep || 0) * 0.8, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
         const me = !!v.passenger.me;   // the player on the back, a teammate driving (6m-doors.js)
         if (me) Object.assign(po, heldWeapon(P.weapon, P.swingT / 0.24), { fp: fpView() });
-        person(me ? P.look : v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, y: ez + MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e || v.passenger.bare ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+        person(me ? P.look : v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, mr: MR, y: ez + MR.py + Math.sin(v._ep || 0) * MR.px + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e || v.passenger.bare ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
   }
+  QT.x = QT.y = 0;
   // people
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     const J = p.state === 'job' ? p.job : null;
-    if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, { ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit }); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
+    if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, { ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job' }); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
-    qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9);
+    QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
-  if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30) && !(c.id === 'truy' && STORY.actors.length)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
+  if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30) && !(c.id === 'truy' && STORY.actors.length)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { who: c.who, see: true, wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
   drawCombatBodies3();
   drawAllies3();
   drawRemotePeds3();
   if (P.active && !P.car && !(KARA.on && !KARA.outdoor)) {
     const down = P.downT > 0;
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !down, dance = KARA.on && !down;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0 || !!G.own, capCol: G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0 || !!G.own, capCol: G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
-    qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA);
+    QT.x = P._gx || 0; QT.y = P._gy || 0; qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
   for (const s of STARS) for (let k = 0; k < 3; k++) { const an = G.t * 5 + k * 2.1; qPush(bn, s[0] + Math.cos(an) * 5, 7 + Math.sin(an * 1.3), s[1] + Math.sin(an) * 5, 2.6, ...atCell(AT.star), 0, 1, 1, 0.88, 0.3, 1); }
   // skid marks
   const alphas = [0.42, 0.28, 0.16, 0.07];
   for (const s of skids) {
+    QT.x = s.tx || 0; QT.y = s.ty || 0;
     const age = G.t - s.t; if (age > 34) continue;
     const mx = (s.x0 + s.x1) / 2, my = (s.y0 + s.y1) / 2; if (!inView(mx, my, 20)) continue;
     const a = alphas[age < 8 ? 0 : age < 16 ? 1 : age < 24 ? 2 : 3];
     qPush(dq, mx, (s.z || 0) + 0.4, my, Math.atan2(s.y1 - s.y0, s.x1 - s.x0), Math.hypot(s.x1 - s.x0, s.y1 - s.y0) + 1.2, 3.4, ...atCell(AT.skid), 0.06, 0.06, 0.07, a);
   }
+  QT.x = QT.y = 0;
   while (skids.length && G.t - skids[0].t > 34) skids.shift();
   // bumpers that fell off lie in the road for a minute
   for (let k = droppedParts.length - 1; k >= 0; k--) {

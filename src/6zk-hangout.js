@@ -210,7 +210,7 @@ function clSitDown(V, again) {
   if (!clPay(V.tra ? CL_TEA : cafe ? CL_COFFEE : CL_BEER)) return;
   if (P.cover) coverLeave();
   P.aiming = false; P.crouch = false;
-  CLP.sit = { V, T: best.T, x: best.x, y: best.y, a: clFaceTo(V, best.u, best.w, best.T.u, best.T.w), sy: V.big ? -0.6 : cafe ? CL_SIT_LOW : undefined };
+  CLP.sit = { V, T: best.T, x: best.x, y: best.y, a: clFaceTo(V, best.u, best.w, best.T.u, best.T.w), sy: V.big ? CL_SIT_CH : cafe ? CL_SIT_LOW : undefined };
   P.x = best.x; P.y = best.y; P.vx = P.vy = 0; P.a = CLP.sit.a; CLP.beer = 1;
   if (V.big) { P.ez = best.T.ez || 0; P.ezv = 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; }
   const mates = V.peds.filter(p => p.job && p.job.T === best.T);
