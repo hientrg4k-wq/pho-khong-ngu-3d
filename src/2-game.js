@@ -199,7 +199,8 @@ function obstacleAhead(v, range) {
     const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
     if (al < -hl || al > range + 140) continue;
     walkerVel(o);
-    const lat = -dx * sa + dy * ca, wl = hw + 11 + Math.max(0, al) * 0.03;   // a good metre of room
+    // a good metre of room; people sitting or working at a stall on the pavement stay where they are, so less
+    const lat = -dx * sa + dy * ca, wl = o.state === 'job' && Math.abs(o._wvx) + Math.abs(o._wvy) < 6 ? hw + 6 : hw + 11 + Math.max(0, al) * 0.03;
     const al2 = al + (o._wvx * ca + o._wvy * sa) * 1.1, lat2 = lat + (-o._wvx * sa + o._wvy * ca) * 1.1;
     const inNow = al > 0 && al <= range + 20 && Math.abs(lat) <= wl, inSoon = al2 > 0 && al2 <= range + 20 && Math.abs(lat2) <= wl;
     if (!inNow && !inSoon) continue;
@@ -482,7 +483,7 @@ function cornerCap(v, pts, k0, want, grip) {
 function proHard(x, y, m) {
   if (solidAt(x, y)) return true;
   const qc = queryCircs(x, y, m + 12);
-  for (let k = 0; k < qc.length; k++) { const o = qc[k]; if (dist2(x, y, o.x, o.y) < (o.r + m) ** 2) return true; }
+  for (let k = 0; k < qc.length; k++) { const o = qc[k]; if (!o.thin && dist2(x, y, o.x, o.y) < (o.r + m) ** 2) return true; }
   return false;
 }
 // the player's own men at the wheel (user asked: drive rude, not afraid of a knock, pass anything in the
@@ -1461,7 +1462,8 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
     const cop = !o && type === 'police';
-    const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : undefined });
+    const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : undefined, model: !o && type === 'moto' ? nvMoto() : undefined });
+    if (!o && type === 'moto') nvLoad(v);
     if (cop) makePoliceAI(v, a, b, false); else aiInitRoute(v, a, b, 'traffic');
     v.ai.l4 = l4; if (type === 'moto') v.ai.off = off; rebuildPts(v);
     const sp = v.ai.cruise * 0.85; v.vx = dx * sp; v.vy = dy * sp; v.vf = sp; v.speed = sp;
@@ -1484,7 +1486,7 @@ function spawnCop(px, py) {
   }
   return null;
 }
-function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb }); }
+function instantiateSpot(s) { s.v = makeVehicle(s.type, s.x, s.y, s.a, { sleep: true, role: 'parked', spot: s, color: s.color || undefined, amb: s.amb, model: s.model }); }
 function spawnPedNear(cx, cy, minD, maxD, allowView) {
   for (let tries = 0; tries < 12; tries++) {
     const pool = onMainland(cx) && VILLAGE_REGIONS.length && Math.random() < 0.9 ? VILLAGE_REGIONS : inSouth(cx, cy, 700) && Math.random() < 0.9 ? SOUTH_REGIONS : inNorth(cx, cy, 700) && Math.random() < 0.9 ? NORTH_REGIONS : landRegions;
@@ -1670,7 +1672,7 @@ function mGiaoUpdate(m, dt) {
 function mXeomStart(m) {
   m.fares = 0; m.stage = 'bike';
   if (P.car && P.car.type === 'moto') { m.bike = P.car; P.car.mission = true; mXeomNext(m); }
-  else { const v = makeVehicle('moto', m.c.x + 34, m.c.y, 0, { role: 'loose', mission: true, color: '#1f7a4d' }); v.sleep = true; m.bike = v; m.obj = 'Lên <b>xe máy</b> của Anh Tư'; }
+  else { const v = makeVehicle('moto', m.c.bx || m.c.x + 34, m.c.by || m.c.y, m.c.ba || 0, { role: 'loose', mission: true, color: '#1f7a4d' }); v.sleep = true; m.bike = v; m.obj = 'Lên <b>xe máy</b> của Anh Tư'; }
 }
 function mXeomNext(m) {
   const p = randomSidewalkPoint(500, 1300, P.x, P.y, DEST_TYPES);

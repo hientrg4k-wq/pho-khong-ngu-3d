@@ -66,7 +66,7 @@ function voxPlay(key, x, y, o) {
   B.then(buf => {
     if (!buf || !AU.ctx) return;
     const s = c.createBufferSource(), gn = c.createGain(); s.buffer = buf; s.playbackRate.value = rate;
-    gn.gain.value = g * (o.gain || 1) * VOX.vol; s.connect(gn); gn.connect(x !== undefined ? spat(x, y) : AU.sfx); s.start();
+    gn.gain.value = g * (o.gain || 1) * VOX.vol; if (o.horn) pvHornFx(c, s, gn); else s.connect(gn); gn.connect(x !== undefined ? spat(x, y) : AU.sfx); s.start();
   });
   return len;
 }

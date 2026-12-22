@@ -464,6 +464,33 @@ Esc (điện thoại: ✕ góc dưới trái) để thôi hát/nhảy. Đang b�
 
 **Say:** bia, cocktail làm anh say dần (góc dưới trái hiện NGÀ NGÀ / HƠI SAY / SAY KHƯỚT, màn hình ửng vàng). Say thì đi loạng choạng, lái xe lạng tay lái, camera lắc. Uống quá nhiều là gục tại chỗ vài giây. Ngồi yên thì tỉnh chậm, đi lại thì tỉnh nhanh hơn.
 
+## Phố Việt, Tết và việc làm thêm
+
+### Phố Việt
+- Dây điện, cờ đỏ sao vàng, giấy dán "khoan cắt bê tông" và băng rôn có ở thành phố, khu đông, Gia Lâm, miền nam, miền bắc.
+- **Quán trà đá vỉa hè:** lại gần bấm **G** để ngồi uống (5.000₫, hồi chút máu) và hóng chuyện.
+- **Loa phường** kêu lúc 6 giờ sáng và 5 giờ chiều.
+
+### Người và xe
+- **Bà bán hàng rong** gánh hàng đi dọc phố, vừa đi vừa rao. Lại gần bấm **G** để mua xôi, bánh rán, tào phớ (hồi máu).
+- **Bàn cờ tướng:** bấm **G** để mách nước hoặc đánh cược một ván.
+- **Nhóm đá cầu** (sáng sớm và chiều): bấm **G** vào đá cùng. Chọn đúng kiểu đỡ, đủ 6 quả được thưởng 30.000₫.
+- **Xích lô, xe ba gác, xe máy chở hàng** chạy trên phố. Có xích lô đỗ sẵn ở một số bãi xe ôm, lên lái được.
+
+### Việc làm thêm
+| Việc | Nhận ở đâu | Cách làm |
+|---|---|---|
+| Chạy xe ôm | Bãi xe ôm (biển XE ÔM), bấm **G** | Chở 3 khách bằng xe máy, chạy êm thì được boa |
+| Giao phở | Cô Hằng Phở (có trên bản đồ) | Giao 4 nơi thật nhanh, đừng đâm đụng kẻo sánh nước phở |
+| Bán bánh mì | Xe bánh mì, bấm **G** | 6 khách, chọn đúng bánh khách gọi. Chọn nhanh được nhiều tiền hơn |
+| Đòi nợ bằng mồm | Anh Long Còi (có trên bản đồ) | Tới 3 nhà, chọn câu nói đúng để con nợ chịu trả |
+
+### Tết
+- Gần Tết thật thì game tự có Tết. Muốn chơi ngay: menu tạm dừng → **SỰ KIỆN** → **ĂN TẾT NGAY**.
+- Trước cửa nhà có đào và quất, có chợ hoa, múa lân, đèn lồng, nhiều người mặc áo dài.
+- Lại gần người đi đường bấm **G** để **chúc Tết**, may thì được **lì xì**. Mua đào, quất ở chợ hoa hoặc lì xì cho lân thì dễ được lì xì hơn. Cây mua rồi sẽ buộc sau xe máy của anh.
+- Đúng nửa đêm có **pháo hoa giao thừa**. Muốn xem ngay thì bấm **BẮN PHÁO HOA** trong menu SỰ KIỆN.
+
 ## Băng đảng
 
 Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để dễ nhận ra:

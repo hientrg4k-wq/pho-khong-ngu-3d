@@ -51,6 +51,7 @@ function seasonLight() {
 // what a passer-by wears: jackets and hoodies in winter, shorts and tops in summer, conical hats in the sun
 const WARM_FITS = ['nam_ao_khoac', 'nam_hoodie_trang'], COOL_FITS = ['nam_bong_ro', 'nu_ao_den', 'nu_quan_trang', 'nu_vay_den', 'nam_ao_den', 'nam_ao_polo'];
 function seasonLook() {
+  const vn = vnLook(); if (vn) return vn;   // áo dài, áo bà ba + nón lá, xe ôm (6zo-nguoiviet.js)
   const S = season();
   if (Math.random() < S.fit) {
     const warm = Math.random() < S.warm;

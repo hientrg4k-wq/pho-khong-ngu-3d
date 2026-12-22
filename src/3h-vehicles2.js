@@ -608,6 +608,7 @@ function vehicleBuilders(C) {
     sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
+    moto_xl: () => buildXichLo(C), moto_bg: () => buildBaGac(C),   // 6zo-nguoiviet.js
     moto: () => scaleModel(buildScooterSH(C), 0.82), moto_sh2: () => buildScooter2(C), moto_ex: () => buildUnderbone(C),
     moto_rr: () => buildSportBike(C, { acc: [0.78, 0.06, 0.08], rim: [0.05, 0.05, 0.055], stripe: [0.78, 0.06, 0.08], caliper: [0.8, 0.1, 0.1] }),
     moto_cs: () => buildSportBike(C, { acc: [0.12, 0.3, 0.85], rim: [0.06, 0.06, 0.07], stripe: [0.12, 0.3, 0.85], caliper: [0.75, 0.1, 0.1] }),   // traffic police (6zb-csgt.js): white, blue stripe

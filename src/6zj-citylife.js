@@ -33,7 +33,7 @@ Object.assign(PSAY, {
   clCafe: ['Nghe nói giá vàng lại lên đấy!', 'Hôm qua đội nhà thua, tức thật!', 'Bà hàng xóm lại cãi nhau với chồng.', 'Đường này sắp mở rộng đấy.', 'Tối qua có vụ đánh nhau ở đầu phố!', 'Cho thêm cốc trà đá em ơi!', 'Dạo này Trẻ Trâu lượn suốt đêm.', 'Con bé nhà ông ấy đỗ đại học rồi!', 'Mua đất bây giờ là muộn rồi.', 'Cà phê ở đây đậm phết!'],
   clParty: ['Quẩy lên!', 'Tăng hai đi!', 'Nay tao bao!', 'Hát bài nữa đi!', 'Đi bar không?', 'Chụp cái ảnh đã!'],
 });
-const clOpen = (V) => { const h = G.clock / 60; return V.K.open.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b)); };
+const clOpen = (V) => { if (V.K.tet && !TET.on) return false; const h = G.clock / 60; return V.K.open.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b)); };
 // a point of a venue: u along the pavement, w across (0 = the walkers' line, -PW = the house fronts, + = toward the road)
 function clPt(V, u, w) { return [V.x + V.dx * u + V.nx * w, V.y + V.dy * u + V.ny * w]; }
 const CL_FACE = (nx, ny) => ny < -0.5 ? 'N' : nx > 0.5 ? 'E' : ny > 0.5 ? 'S' : 'W';
@@ -126,7 +126,7 @@ function buildCityLife() {
   const rnd = mulberry32(4471);
   const blue = rgb01('#2f6fd6'), red = rgb01('#d63a2f'), dark = rgb01('#1d1b1a'), steel = rgb01('#6f7478');
   for (const V of CL.V) {
-    if (V.store || V.inner || V.beach) continue;   // 6zm-places.js
+    if (V.store || V.inner || V.beach || V.tra) continue;   // 6zm-places.js, 6zn-phoviet.js
     const ch = chunkAt(V.x, V.y), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow;
     const stool = (u, w, c) => { clBox(s, V, u - 1.4, u + 1.4, w - 1.4, w + 1.4, 0, 2.2, c); clBox(s, V, u - 1.7, u + 1.7, w - 1.7, w + 1.7, 2.2, 2.7, c); };
     // a string of bulbs from (u0, w0, h0) to (u1, w1, h1), hanging down in the middle
@@ -288,6 +288,8 @@ const clFaceTo = (V, u0, w0, u1, w1) => { const [ax, ay] = clPt(V, u0, w0), [bx,
 function clStaff(V) {
   const lo = typeof LOWEND !== 'undefined' && LOWEND, late = G.clock / 60 >= 20 || G.clock / 60 < 4;
   const outA = Math.atan2(V.ny, V.nx), inA = outA + Math.PI;
+  if (V.tra) { pvStaff(V); return; }
+  if (V.k === 'nv') { nvStaff(V); return; }
   if (V.home) { homeStaff(V); return; }
   if (V.big) { kcStaff(V); return; }
   if (V.store || V.inner) { plStaff(V); return; }
@@ -351,7 +353,7 @@ function clJob(p, dt) {
   const J = p.job; if (!J) { p.state = 'return'; return; }
   const V = J.V; J.t -= dt;
   if (!J.mv) p.phase += dt;
-  if (hmJob(p, J, dt) || plJob(p, J, dt)) return;
+  if (hmJob(p, J, dt) || plJob(p, J, dt) || pvJob(p, J, dt) || nvJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {
       const T = J.T;
@@ -473,14 +475,14 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
   const seen = new Set();
   for (const V of CL.V) {
-    if (V.k === 'choin') continue;
+    if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
     if (V.k === 'cho') { if (seen.has(V.reg)) continue; seen.add(V.reg); }
     const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : pos(V.x, V.y);
     if (mini && (x0 < 0 || x0 > S0 || y0 < 0 || y0 > S0)) continue;

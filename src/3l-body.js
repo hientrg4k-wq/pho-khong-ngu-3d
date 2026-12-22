@@ -317,7 +317,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else {
   // colours of the pieces (the outfit)
   const lg = F && F.legs, top = F && F.top, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', bareArm = top === 'tank' || top === 'crop' || top === 'dress';
-  const jk = F && F.jacket ? rgb01(F.jacket) : null, body = jk || shirt, longS = jk || top === 'hoodie';
+  const jk = F && F.jacket ? rgb01(F.jacket) : null, body = jk || shirt, longS = jk || top === 'hoodie' || lg === 'aodai';
   const footC = F && (F.heels || F.boots || F.shoe) ? rgb01(F.heels || F.boots || F.shoe) : ex.shoe;
   const hipC = lg === 'dress' ? shirt : pants, thighC = lg === 'skirt' || lg === 'dress' ? skin : pants, shinC = F && F.boots ? rgb01(F.boots) : bareLeg ? (F.sock ? rgb01(F.sock) : skin) : pants;
   const SC = _SEGC;
@@ -389,6 +389,8 @@ function blockyModels() {
   piece('hip', 'hips', g => g.box(cx - TD - 0.04, yH - 0.7, -TW - 0.04, cx + TD + 0.04, yH + 0.8, TW + 0.04, W, W, true));
   piece('skirt', 'hips', g => g.box(cx - TD - 0.35, yH - 2.6, -TW - 0.35, cx + TD + 0.35, yH + 0.8, TW + 0.35, W, W, true));
   piece('dress', 'hips', g => g.box(cx - TD - 0.55, yH - 3.4, -TW - 0.55, cx + TD + 0.55, yH + 0.8, TW + 0.55, W, W, true));
+  // áo dài: the two long panels, open at the sides from the waist
+  piece('aodai', 'hips', g => { for (const s of [-1, 1]) { const x = cx + s * (TD + 0.28); g.box(x - 0.12, 1.7, -TW - 0.1, x + 0.12, yH + 0.9, TW + 0.1, W, W, true); } g.box(cx - TD - 0.2, yH - 0.2, -TW - 0.15, cx + TD + 0.2, yH + 0.9, TW + 0.15, W, W, true); });
   // arms and legs: one box each, split into coloured bands (sleeve / skin, trousers / shin / shoe)
   const armL = yT - yH + 0.3, yMid = yH * 0.5, slv = yT - armL * 0.42;
   for (const sd of ['L', 'R']) {
@@ -441,11 +443,12 @@ function blockyModels() {
 function personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a) {
   const skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants), zom = !!o.zb;
   const lg = F && F.legs, top = F && F.top, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', bareArm = zom ? ((o.zv || 0) & 2) : top === 'tank' || top === 'crop' || top === 'dress';
-  const jk = F && F.jacket ? rgb01(F.jacket) : null, body = jk || shirt, longS = jk || top === 'hoodie';
+  const jk = F && F.jacket ? rgb01(F.jacket) : null, body = jk || shirt, longS = jk || top === 'hoodie' || lg === 'aodai';
   const shoe = F && (F.heels || F.boots || F.shoe) ? rgb01(F.heels || F.boots || F.shoe) : ex.shoe;
   const shin = F && F.boots ? rgb01(F.boots) : bareLeg ? (F.sock ? rgb01(F.sock) : skin) : pants;
   const put = (name, c, e) => { const P = BK[name]; if (!P || !P.m) return; rigOut(_BM, P.k, yo); m34mul(_Bt, _BM, P.A); m34mul(_O, _B, _Bt); instPushM(P.m, _O, c[0], c[1], c[2], e || 0); };
   put('torso', top === 'crop' ? skin : body);
+  if (lg === 'aodai') put('aodai', shirt);
   if (lg === 'dress') put('dress', shirt); else if (lg === 'skirt') put('skirt', pants); else put('hip', pants);
   for (const sd of ['L', 'R']) {
     put('arm' + sd, longS ? body : skin); put((bareArm ? 'sleeveS' : 'sleeve') + sd, body);
@@ -463,7 +466,7 @@ function personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a) {
   hp(K.head, -nod, skin, o.headE);
   hp(K.face[zom ? 'zombie' : K.face[emo] ? emo : 'calm'], -nod, WHITE3);
   if (!zom && (lie || tb % ex.blink < 0.12)) hp(K.lid, -nod, skin);
-  if (o.helmet) hp(K.helm, -nod, rgb01(o.helmet));
+  if (o.helmet || F && F.helm) hp(K.helm, -nod, rgb01(o.helmet || F.helm));
   else if (o.cap) { hp(K.cap, -nod, rgb01(o.capCol || '#1b2742')); hp(K.hair, -nod, rgb01(look.hair)); }
   else if (look.hat) hp(K.hat, -nod, rgb01('#dcc68f'));
   else hp(F ? (F.hair === 'xl' ? K.hairXL : K.hair) : ex.long ? K.hairL : K.hair, -nod, rgb01(look.hair));

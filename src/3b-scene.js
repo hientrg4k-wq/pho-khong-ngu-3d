@@ -101,7 +101,7 @@ function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
   if (s) return s;
-  const w = kind === 'label' ? 512 : 256, h = kind === 'label' ? 96 : 64;
+  const w = kind === 'label' ? 512 : 256, h = kind === 'label' || kind === 'tem' ? 96 : 64;
   if (SIGN3.x + w > 2048) { SIGN3.x = 0; SIGN3.y += SIGN3.row; SIGN3.row = 0; }
   s = { text, color, kind, x: SIGN3.x, y: SIGN3.y, w, h, u0: SIGN3.x / 2048, v0: SIGN3.y / 2048, u1: (SIGN3.x + w) / 2048, v1: (SIGN3.y + h) / 2048 };
   SIGN3.x += w; SIGN3.row = Math.max(SIGN3.row, h);
@@ -113,7 +113,10 @@ function paintSigns() {
   const g = SIGN3.g; g.clearRect(0, 0, 2048, 2048);
   for (const s of SIGN3.list) {
     g.save(); g.translate(s.x, s.y);
-    if (s.kind === 'label') {
+    if (s.kind === 'tem') {   // stencil on paper: two lines split at | (6zn-phoviet.js)
+      g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+      s.text.split('|').forEach((t, k) => { let fs = k ? 34 : 40; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const tw = g.measureText(t).width; if (tw > s.w - 10) fs = fs * (s.w - 10) / tw; g.font = 'bold ' + fs.toFixed(1) + 'px Arial, sans-serif'; g.fillText(t, s.w / 2, k ? 70 : 28); });
+    } else if (s.kind === 'label') {
       let fs = 70; g.font = fs + 'px ' + SIGNFONT; const tw = g.measureText(s.text).width; if (tw > s.w - 20) fs = fs * (s.w - 20) / tw;
       g.font = fs.toFixed(1) + 'px ' + SIGNFONT; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(s.text, s.w / 2, s.h / 2 + 4);
@@ -234,7 +237,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };

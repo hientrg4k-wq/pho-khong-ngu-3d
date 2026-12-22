@@ -88,7 +88,7 @@ for (const id in REGJOB_DEFS) {
   MINFO[id] = Object.assign({}, D.info, { who: D.info.who + ' · ' + D.area });
 }
 function regJobStart(m) {
-  const D = REGJOB_DEFS[m.c.id];
+  const D = REGJOB_DEFS[m.c.id] || VIEC_DEFS[m.c.id];
   m.D = D; m.reg = true; m.stops = D.stops(m.c); m.k = 0; m.holdT = 0; m.care = 100;
   let x = m.c.x, y = m.c.y, d = 0; for (const s of m.stops) { d += dist(x, y, s.x, s.y); x = s.x; y = s.y; }
   m.d0 = d; m.time = Math.round(d * D.perU * 1.25 + D.perStop * m.stops.length);
@@ -98,14 +98,17 @@ function regJobStart(m) {
 function regJobUpdate(m, dt) {
   const D = m.D, s = m.stops[m.k]; if (!s) return;
   m.time -= dt;
-  m.sub = (m.stops.length > 1 ? 'ĐIỂM ' + (m.k + 1) + '/' + m.stops.length + ' · ' : '') + (D.care ? (m.c.id === 'rg_pottery' ? 'GỐM ' : 'HÀI LÒNG ') + Math.round(m.care) + '% · ' : '') + fmtTime(m.time);
+  m.sub = (m.stops.length > 1 ? 'ĐIỂM ' + (m.k + 1) + '/' + m.stops.length + ' · ' : '') + (D.care ? (m.c.id === 'rg_pottery' ? 'GỐM ' : (D.careName || 'HÀI LÒNG') + ' ') + Math.round(m.care) + '% · ' : '') + fmtTime(m.time);
   if (m.time <= 0) return endMission(false, 'Hết giờ rồi');
+  vlStopPed(m, s);
   const d = dist(P.x, P.y, s.x, s.y), sp = P.car ? P.car.speed : 0;
   if (d < 70 && sp < 60) {
     m.holdT += dt; hintFlash(D.holdText + ' ' + Math.max(0, Math.ceil(D.hold - m.holdT)));
     if (m.holdT >= D.hold) {
+      if (D.ask && !s.asked) { s.asked = 1; D.ask(m, s, () => { s.asked = 2; }); return; }   // a talk at the door first (6zq-vieclam.js)
+      if (D.ask && s.asked !== 2) return;
       m.holdT = 0; m.k++; sfxPickup();
-      if (m.k >= m.stops.length) { REGJOB.n++; return endMission(true, m.D.who + ' rất hài lòng', Math.max(100000, Math.round(D.pay(m) / 1000) * 1000)); }
+      if (m.k >= m.stops.length) { REGJOB.n++; if (D.done) D.done(m); return endMission(true, m.D.who + ' rất hài lòng', Math.max(100000, Math.round(D.pay(m) / 1000) * 1000)); }
       m.obj = D.obj(m.stops[m.k], m.k); toast('Xong ' + s.name + ', đi tiếp nào!');
     }
   } else { if (d < 70 && sp >= 60) hintFlash('DỪNG XE LẠI'); m.holdT = Math.max(0, m.holdT - dt); }
@@ -115,7 +118,8 @@ function regJobImpact(m, impact) {
   if (!m.D.care || impact < 60) return;
   m.care = Math.max(0, m.care - (impact - 55) * 0.25);
   if (m.c.id === 'rg_pottery' && m.care <= 0) endMission(false, 'Gốm vỡ hết rồi');
-  else if (G.t - (m.lastHit || 0) > 1.2) { m.lastHit = G.t; toast(pick(m.c.id === 'rg_pottery' ? ['Bà Tư: Ối gốm của tôi!', 'Nghe tiếng loảng xoảng sau xe...'] : ['Khách: Ối, chạy êm thôi!', 'Khách: Hú hồn!', 'Khách: Đau quá, chậm thôi!'])); }
+  else if (m.D.spill && m.care <= 0) endMission(false, m.D.spill);
+  else if (G.t - (m.lastHit || 0) > 1.2) { m.lastHit = G.t; toast(pick(m.D.knock ? m.D.knock : m.c.id === 'rg_pottery' ? ['Bà Tư: Ối gốm của tôi!', 'Nghe tiếng loảng xoảng sau xe...'] : ['Khách: Ối, chạy êm thôi!', 'Khách: Hú hồn!', 'Khách: Đau quá, chậm thôi!'])); }
 }
 
 /* ---------- landmarks spread over the map ---------- */

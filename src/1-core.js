@@ -700,6 +700,7 @@ function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces
 }
 
 /* ---------------- vehicles ---------------- */
+const MODEL_DEF = {};   // body styles with their own size and speed (6zo-nguoiviet.js)
 const VDEF = {
   moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
   hatch: { L: 38, W: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
@@ -733,7 +734,7 @@ function defaultColor(type) {
 }
 function vehColors(v) { return { body: v.color, roof: shadeHex(v.color, 0.16), dark: shadeHex(v.color, -0.3) }; }
 function makeVehicle(type, x, y, a, o = {}) {
-  const d = VDEF[type];
+  const d = o.model && MODEL_DEF[o.model] || VDEF[type];
   const v = {
     id: VID++, type, d, x, y, a, vx: 0, vy: 0, w: 0, vf: 0, speed: 0, slip: 0, throttle: 0, steer: 0, hb: false,
     hp: d.hp, maxHp: d.hp, color: o.color || defaultColor(type), driver: o.driver || null, role: o.role || 'traffic', ai: null,
@@ -1020,9 +1021,10 @@ function collideStatic(v) {
       impulseStatic(v, cx - nx * c.r, cy - ny * c.r, nx, ny);
     }
   }
-  const qc = queryCircs(v.x, v.y, v.d.L / 2 + 40);
+  const qc = queryCircs(v.x, v.y, v.d.L / 2 + 40), byAI = v.driver && v.driver !== 'player';
   for (let q = 0; q < qc.length; q++) {
     const o = qc[q];
+    if (o.thin && byAI) continue;   // a power pole (6zn-phoviet.js) stops the player's car, not the drivers who use the edge of the road
     for (let k = 0; k < c.offs.length; k++) {
       const cx = v.x + ca * c.offs[k], cy = v.y + sa * c.offs[k];
       const dx = cx - o.x, dy = cy - o.y, rs = c.r + o.r, d2 = dx * dx + dy * dy;
@@ -1222,6 +1224,8 @@ function ejectDriver(v, panic) {
 const peds = [];
 // about one passer-by in five wears one of the outfits from the user's pictures (FITS in 3c-dyn.js)
 let FITS_ON = false;   // set once 3c-dyn.js has defined FITS
+let NV_ON = false;     // set once 6zo-nguoiviet.js has placed its people
+const TET = { on: false, pick: 'auto', luck: 0, tree: null, wish: 0, got: 0, lan: 0 };   // 6zp-tet.js
 let SEASON_ON = false; // set once 6r-seasons.js has defined SEASONS
 function makeLook() { if (SEASON_ON) return seasonLook(); if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
 function spawnPed(reg, t) {

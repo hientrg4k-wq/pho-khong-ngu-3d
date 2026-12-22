@@ -402,6 +402,7 @@ function audioUpdate() {
     // the pipe: loudest on sports cars and bikes, a low rumble on vans
     const pk = v.type === 'sport' || moto ? 1 : v.type === 'van' || v.type === 'bus' ? 0.35 : 0.75, gB = Math.max(thr, blip);
     pipeG = pk * (0.026 + gB * 0.062 + rpm * 0.03) * (t < AU.shiftT ? 0.4 : 1); pipeF = ef * 0.5; pipeC = 260 + rpm * 1300 + gB * 700;
+    if (v.model === 'moto_xl') eg = pipeG = boostG = 0;   // a cyclo has no engine
     sk = clamp((v.slip - 70) / 320, 0, 0.15) + (v.hb && v.speed > 100 ? 0.05 : 0);
     if (v.hornOn) hornG = 0.08;
     const hf = moto ? [660, 880] : (v.type === 'bus' || v.type === 'van') ? [260, 330] : [392, 494];
@@ -915,6 +916,7 @@ function evRefresh() {
   st('evHordeSt', 'evHorde', HORDE.on, 'ĐANG DIỄN RA · ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE');
   st('evBrawlSt', 'evBrawl', BRAWL.on, BRAWL.called ? 'ĐANG DIỄN RA · QUÂN ĐỘI ĐANG DẸP LOẠN' : 'ĐANG DIỄN RA');
   st('evBlastSt', 'evBlast', BLAST.on || sealed, BLAST.on ? 'ĐANG LÀM · ĐÃ ĐẶT ' + BLAST.pts.filter(p => p.done).length + '/3 KHỐI' : 'HANG ĐÃ SẬP');
+  tetRefresh();
   const on = eventOn(); $('pEvents').textContent = on ? 'SỰ KIỆN · ĐANG CÓ ' + on : 'SỰ KIỆN';
 }
 function openEvents() { if (G.state !== 'pause') return; evRefresh(); showScreen('pause', false); showScreen('evScreen', true); $('evScreen').scrollTop = 0; }

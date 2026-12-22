@@ -37,7 +37,7 @@ function clNearV() {
   let best = null, bd = 1e9;
   for (const V of CL.V) {
     const L = clLocal(V, P.x, P.y);
-    if (V.inner) continue;
+    if (V.inner || (V.k === 'nv' && !clOpen(V))) continue;
     if (V.home || V.big || V.store) { if (L.w > (V.big ? 10 : 0.5) || L.w < -V.D || Math.abs(L.u) > V.len / 2) continue; }
     else if (V.park) { if (Math.abs(L.u) > V.len / 2 + 12 || Math.abs(L.w) > V.hw + 12) continue; }
     else if (L.w < -PW - 3 || L.w > 24 || Math.abs(L.u) > V.len / 2 + 10) continue;
@@ -52,13 +52,15 @@ const clKey = () => (IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ');
 function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', '); }
 function clHint() {
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
-  if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return 'ĐANG NGỒI CÀ PHÊ · ' + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
+  if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return (CLP.sit.V.tra ? 'ĐANG NGỒI TRÀ ĐÁ · ' : 'ĐANG NGỒI CÀ PHÊ · ') + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
   const ph = placeHint(); if (ph) return ph;
-  const N = clNearV(); if (!N) return null;
+  if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
+  const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
+  if (V.k === 'nv') return nvHint(V);
   if (!clOpen(V)) return V.name + ' ĐÓNG CỬA · MỞ ' + clOpenStr(V);
   if (V.k === 'nhau') return clKey() + 'NGỒI NHẬU · ' + (V.title || V.name);
   if (V.k === 'karaoke') return clKey() + 'THUÊ PHÒNG HÁT KARAOKE';
@@ -66,6 +68,7 @@ function clHint() {
   if (V.k === 'cho') return clKey() + 'MUA ĐỒ ĂN Ở CHỢ (HỒI MÁU)';
   if (V.k === 'bar') return clKey() + 'GỌI COCKTAIL, NGỒI QUẦY, RA SÀN NHẢY';
   if (V.big) return clKey() + 'GỌI CÀ PHÊ, NGỒI BÀN · CẦU THANG LÊN TẦNG 2 VÀ BAN CÔNG';
+  if (V.tra) return clKey() + 'NGỒI UỐNG TRÀ ĐÁ, HÓNG CHUYỆN';
   if (V.k === 'cafe') return clKey() + 'NGỒI UỐNG CÀ PHÊ · ' + V.title;
   if (V.store) return clKey() + V.S.hint + ' · ' + V.title;
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
@@ -99,8 +102,10 @@ function clAction() {
   if (KARA.on) return true;
   if (CLP.sit) { clSitMenu(); return true; }
   if (placeAction()) return true;
-  const N = clNearV(); if (!N) return false;
+  { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
+  const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
+  if (V.k === 'nv') { nvAction(V); return true; }
   if (!clOpen(V)) { toast(V.name + ' đóng cửa · mở ' + clOpenStr(V)); return true; }
   if (V.k === 'nhau') {
     storyChoice(V.title || 'QUÁN NHẬU', 'Bia hơi ' + fmtMoney(CL_BEER) + ' một cốc · đồ nhắm hồi máu', ['Ngồi nhậu cùng bàn (gọi bia ' + fmtMoney(CL_BEER) + ')', 'Mua đồ nhắm mang đi (' + fmtMoney(CL_SNACK) + ', hồi 30% máu)', 'Thôi'], i => {
@@ -118,6 +123,8 @@ function clAction() {
       if (i === 0 && clPay(CL_TICKET)) karaStart(V, CL_CLUB, N.at);
       else if (i === 1 && clPay(CL_SHOT)) clDrink(0.32, 'Cạn ly!');
     });
+  } else if (V.tra) {
+    pvTraMenu(V);
   } else if (V.k === 'cafe') {
     storyChoice(V.title, 'Cà phê ' + fmtMoney(CL_COFFEE) + ' một cốc · tỉnh rượu, nghe khách buôn chuyện', ['Ngồi uống cà phê nâu đá (' + fmtMoney(CL_COFFEE) + ')', 'Cà phê mang đi (' + fmtMoney(CL_COFFEE) + ', tỉnh rượu)', 'Thôi'], i => {
       if (i === 0) clSitDown(V); else if (i === 1 && clPay(CL_COFFEE)) clCoffee('Cà phê mang đi!');
@@ -200,7 +207,7 @@ function clSitDown(V, again) {
   if (!best && !again && G.money >= CL_BEER && clYieldSeat(V)) { clSitDown(V, true); return; }
   if (!best) { toast('Hết chỗ ngồi rồi'); const W = V.peds.find(p => p.job && p.job.role === 'waiter'); if (W) pedSay(W, 'clNoRoom', true); return; }
   const cafe = V.k === 'cafe';
-  if (!clPay(cafe ? CL_COFFEE : CL_BEER)) return;
+  if (!clPay(V.tra ? CL_TEA : cafe ? CL_COFFEE : CL_BEER)) return;
   if (P.cover) coverLeave();
   P.aiming = false; P.crouch = false;
   CLP.sit = { V, T: best.T, x: best.x, y: best.y, a: clFaceTo(V, best.u, best.w, best.T.u, best.T.w), sy: V.big ? -0.6 : cafe ? CL_SIT_LOW : undefined };
@@ -209,7 +216,7 @@ function clSitDown(V, again) {
   const mates = V.peds.filter(p => p.job && p.job.T === best.T);
   if (mates.length) { pedSay(mates[0], 'clSitHi', true); for (const p of mates) { p.emo = 'happy'; p.emoT = 4; } }
   const W = V.peds.find(p => p.job && p.job.role === 'waiter'); if (W) W.job.go = clPt(V, best.T.u + 3, best.T.w + 8.5);
-  if (cafe) clCoffee('Nâu đá!'); else clDrink(0.12, 'Bia ra!');
+  if (V.tra) { clHeal(0.05); CLP.teas = (CLP.teas || 0) + 1; } else if (cafe) clCoffee('Nâu đá!'); else clDrink(0.12, 'Bia ra!');
 }
 function clSitMenu() {
   const S = CLP.sit;

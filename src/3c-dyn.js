@@ -669,6 +669,8 @@ const FITS = {
   nu_ao_den: { name: 'Croptop đen, váy ngắn, bốt', fem: true, look: { shirt: '#141416', pants: '#19191c', skin: '#f0d3ba', hair: '#141011' }, top: 'crop', legs: 'skirt', boots: '#101012', lift: 0.5, hair: 'xl' },
   nu_quan_trang: { name: 'Croptop trắng, quần túi hộp trắng', fem: true, look: { shirt: '#f3f2ee', pants: '#e8e5de', skin: '#f0d3ba', hair: '#141011' }, top: 'crop', legs: 'wide', cargo: true, shoe: '#ecebe8', hair: 'xl' },
   nu_vay_den: { name: 'Đầm đen, giày cao gót', fem: true, look: { shirt: '#151517', pants: '#151517', skin: '#f0d3ba', hair: '#160f0d' }, top: 'dress', legs: 'dress', heels: '#121214', lift: 0.55, hair: 'xl' },
+  nu_ao_dai: { name: 'Áo dài', fem: true, look: { shirt: '#f6f4ee', pants: '#f6f4ee', skin: '#f0d3ba', hair: '#141011' }, legs: 'aodai', shoe: '#e9e2d4', hair: 'xl' },
+  nam_xe_om: { name: 'Áo khoác xe ôm', look: { shirt: '#e9e4d8', pants: '#2c3444', skin: '#c99a6e', hair: '#141110' }, jacket: '#1f8a4d', helm: '#1f8a4d', shoe: '#3a3a3a' },
 };
 const FIT_KEYS = Object.keys(FITS); FITS_ON = true;
 function fitLook(k) { const F = FITS[k]; return F ? Object.assign({ hat: false, fit: k }, F.look) : null; }
@@ -1338,7 +1340,7 @@ function drawWorldDynamic() {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
         const me = !!v.passenger.me;   // the player on the back, a teammate driving (6m-doors.js)
         if (me) Object.assign(po, heldWeapon(P.weapon, P.swingT / 0.24), { fp: fpView() });
-        person(me ? P.look : v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, y: ez + MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
+        person(me ? P.look : v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, y: ez + MR.py + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e || v.passenger.bare ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
   }
@@ -1388,6 +1390,7 @@ function drawWorldDynamic() {
     else { const zb = st.kind === 'zblood'; qPush(dq, st.x, (st.z || 0) + 0.45, st.y, st.a, r * 2.4, r * 1.6, ...atCell(AT.splat), zb ? 0.1 : 0.17, zb ? 0.04 : 0.008, 0.01, a * 0.85); }
   }
   drawGhost3();
+  nvDraw();   // quang gánh, cầu, hàng chở, múa lân, đào quất, pháo hoa (6zo, 6zp)
   drawParticles3();
   drawMarkers3();
   drawItems3();

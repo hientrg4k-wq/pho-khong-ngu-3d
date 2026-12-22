@@ -63,7 +63,7 @@ async function monkey(page, seconds, opts) {
       const out = { n: FIT_KEYS.length, drawn: 0, peds: 0 };
       const segT = () => PM.bk ? PM.bk.torso.count : PM.seg ? PM.seg[RB['spine.002']].count : PM.torso.count + PM.torsoF.count;
       for (const k of FIT_KEYS) { const before = segT(); person(fitLook(k), P.x, P.y, 0, 'walk', 0.3, true, {}); if (segT() > before) out.drawn++; }
-      let fit = 0; for (let i = 0; i < 400; i++) if (makeLook().fit) fit++; out.share = fit / 400;
+      let fit = 0; for (let i = 0; i < 400; i++) { const k = makeLook().fit; if (k && k !== 'nu_ao_dai' && k !== 'nam_xe_om') fit++; } out.share = fit / 400;
       document.getElementById('pFit').click(); out.player = P.look.fit; out.label = document.getElementById('pFit').textContent;
       out.saved = localStorage.getItem('pkn-fit');
       for (let i = 0; i < FIT_KEYS.length; i++) document.getElementById('pFit').click();
@@ -84,7 +84,7 @@ async function monkey(page, seconds, opts) {
       update(1 / 60, 1 / 60); render();
       return out;
     });
-    c.check('8 bộ đồ theo ảnh đều vẽ được', r.n === 8 && r.drawn === 8, r);
+    c.check('8 bộ đồ theo ảnh + áo dài + áo xe ôm đều vẽ được', r.n === 10 && r.drawn === 10, r);
     c.check('người chớp mắt vài giây một lần, nằm gục thì nhắm mắt', r.blink >= 6 && r.blink <= 60 && r.downLids === 500, { blink: r.blink, down: r.downLids });
     c.check('người đi đường quay đầu nhìn anh khi ở gần', r.turns, r.turns);
     c.check('người cao thấp khác nhau, zombie có mặt riêng', r.heights >= 5 && r.hRange && r.zface, { h: r.heights, range: r.hRange, z: r.zface });

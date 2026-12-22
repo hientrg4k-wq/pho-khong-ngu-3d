@@ -58,7 +58,7 @@ const { openGame, checker } = require('./lib');
     return res;
   });
   const PLAYER_HP_T = r.bal.php;
-  c.check('nút SỰ KIỆN gom hết sự kiện: menu tạm dừng chỉ còn 1 nút, màn hình sự kiện có đủ 4 sự kiện', r.ev.one && r.ev.inScreen && r.ev.rows === 4, r.ev);
+  c.check('nút SỰ KIỆN gom hết sự kiện: menu tạm dừng chỉ còn 1 nút, màn hình sự kiện có đủ 4 sự kiện + Tết', r.ev.one && r.ev.inScreen && r.ev.rows === 5, r.ev);
   c.check('mở / quay lại màn hình sự kiện; đang có sự kiện thì ghi ĐANG DIỄN RA', r.ev.opened && r.ev.back && r.ev.live, r.ev);
   c.check('PHÁ HANG: chỉ đường tới thùng thuốc nổ', r.ev.way, r.ev);
   c.check('bấm nút ZOMBIE TẤN CÔNG THÀNH PHỐ trong màn hình sự kiện là bắt đầu (cả trên điện thoại)', r.ev.btnStart, r.ev);

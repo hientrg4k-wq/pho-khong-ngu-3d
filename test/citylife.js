@@ -12,7 +12,7 @@ const { openGame, checker } = require('./lib');
     const tryR = (k, f) => { try { f(); } catch (e) { res.err.push(k + ': ' + e.message); } };
     G.stars = 0; CHEAT.god = true;
     const go = V => { const [x, y] = clPt(V, 0, 18); P.x = x; P.y = y; P.vx = P.vy = 0; step(70); };
-    res.kinds = {}; for (const V of CL.V) res.kinds[V.k] = (res.kinds[V.k] || 0) + 1;
+    res.kinds = {}; for (const V of CL.V) if (!V.tra && V.k !== 'nv') res.kinds[V.k] = (res.kinds[V.k] || 0) + 1;
     res.spots = CL.V.every(V => !onRoadway(V.x, V.y) && !solidAt(V.x, V.y));
     const N = CL.V.find(V => V.k === 'nhau'), D = CL.V.find(V => V.k === 'dem'), K = CL.V.find(V => V.k === 'karaoke'), M = CL.V.find(V => V.k === 'cho');
     // evening: the quán nhậu is full
