@@ -650,6 +650,7 @@ function armyUpdate(dt) {
   const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y;
   const inside = P.active && !G.over && P.downT <= 0 && inBase(px, py, 4);
   if (G.over || !P.active) { ARMY.hostile = false; ARMY.inT = 0; }
+  if (nnPass()) { ARMY.inT = 0; ARMY.wasSafe = false; return; }   // a soldier in uniform (6zx-nhapngu.js)
   if (baseSafe()) {
     if (ARMY.hostile) { ARMY.hostile = false; toast('Trời tối: lính thôi truy đuổi, căn cứ mở cửa che chở', 3); }
     ARMY.inT = 0; ARMY.wasSafe = inside;

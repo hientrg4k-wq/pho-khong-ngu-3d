@@ -95,7 +95,7 @@ function storyChoose(i) {
   showScreen('choiceScreen', false); if (G.state === 'choice') { G.state = 'play'; relock(); }
   sfxClick(); cb(i);
 }
-document.addEventListener('keydown', e => { if (G.state === 'choice' && /^[1-4]$/.test(e.key) && document.querySelectorAll('#choiceList button')[+e.key - 1]) storyChoose(+e.key - 1); });
+document.addEventListener('keydown', e => { if (G.state === 'choice' && /^[1-9]$/.test(e.key) && document.querySelectorAll('#choiceList button')[+e.key - 1]) storyChoose(+e.key - 1); });
 
 /* ---------- NV5 · Nghĩa địa xe ---------- */
 function snv5Start(m) {

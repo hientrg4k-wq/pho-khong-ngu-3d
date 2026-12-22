@@ -5,7 +5,9 @@
    Các tầng trên là mesh động (H.im, drawHomes3 của 6zl-homes.js) nên ẩn đi khi người chơi ở trong nhà.
    G ở cổng: mua nhà. Đã mua: cửa mở, giường (ngủ), sofa (TV), tủ lạnh, tủ súng, gara cất thêm xe.
    Đã vào băng (myGang): đàn em mặc đồ băng đứng hai bên cổng, trước cửa và đi tuần trong sân.
+   Trang trí (G ở bảng màu trong phòng khách): sơn tường, đổi màu sofa, thảm; bày xe ở ô cạnh lối vào gara (V.slot, V.yard).
    ===================================================================== */
+const BT_DECO = [['Tường ngoài', 20000], ['Tường trong nhà', 10000], ['Sofa', 15000], ['Thảm và chăn ga', 5000]];
 const BT = { t: 0, near: null, gunT: 0, buys: 0 };
 const btOwned = () => KM.villas.filter(V => V.own);
 // the villa's own axes (as in kmVilla): u along the street, d from the street inward
@@ -20,12 +22,17 @@ function btRooms(V, B, w1, C) {
   const e0 = V.D - 112, E = (u0, u1, a, b, y0, y1, c, s, top) => B(u0, u1, e0 + a, e0 + b, y0, y1, c, s, top), H = 33, inC = C.white;
   E(18, 120, 0, 104, 0, 0.35, C.slab); E(20, 118, 2, 62, 0.35, 0.45, C.deck); E(20, 66, 63, 102, 0.35, 0.45, C.deck);
   // outer walls: the front is glass on a low sill, with the doorway at u 103..116
-  E(18, 19.6, 0, 104, 0, H, w1, 1); E(118.4, 120, 0, 104, 0, H, w1, 1); E(18, 120, 102.4, 104, 0, H, w1, 1);
+  // (walls, sofa, rug and bed cover are white meshes of their own, tinted when drawn: btDecoTint)
+  w1 = C.white; btPen(V, 'w'); E(18, 19.6, 0, 104, 0, H, w1, 1); E(118.4, 120, 0, 104, 0, H, w1, 1); E(18, 120, 102.4, 104, 0, H, w1, 1);
   E(18, 24, 0, 1.6, 0, H, w1, 1); E(100, 103, 0, 1.6, 0, H, w1, 1); E(116, 120, 0, 1.6, 0, H, w1, 1); E(24, 100, 0, 1.4, 0, 2, w1, 1); E(24, 100, 0, 1.4, 30, H, w1); E(103, 116, 0, 1.6, 25, H, w1);
   // inside: the wall across with two doorways, the wall between bedroom and kitchen
-  E(18, 44, 62, 63.2, 0, H, inC, 1); E(60, 84, 62, 63.2, 0, H, inC, 1); E(100, 120, 62, 63.2, 0, H, inC, 1); E(44, 60, 62, 63.2, 25, H, inC); E(84, 100, 62, 63.2, 25, H, inC); E(66, 67.2, 62, 104, 0, H, inC, 1);
+  btPen(V, 'n'); E(18, 44, 62, 63.2, 0, H, inC, 1); E(60, 84, 62, 63.2, 0, H, inC, 1); E(100, 120, 62, 63.2, 0, H, inC, 1); E(44, 60, 62, 63.2, 25, H, inC); E(84, 100, 62, 63.2, 25, H, inC); E(66, 67.2, 62, 104, 0, H, inC, 1);
+  E(19.6, 19.9, 1.6, 102.4, 0.4, H, inC); E(118.1, 118.4, 1.6, 102.4, 0.4, H, inC); E(19.6, 118.4, 102.1, 102.4, 0.4, H, inC); E(103, 116, 1.6, 1.9, 25, H, inC); E(24, 100, 1.4, 1.7, 30, H, inC); btPen(V, null);
   // the living room: a rug, the sofa facing the TV, a low table, the stairs up, plants
-  E(29, 60, 14, 46, 0.45, 0.6, KMC.red); E(50, 58, 16, 44, 0.4, 4.6, C.dark, 1); E(56, 58, 16, 44, 4.6, 10.5, C.dark); E(50, 58, 16, 18, 4.6, 7.4, C.dark); E(50, 58, 42, 44, 4.6, 7.4, C.dark); for (const a of [18.4, 26.4, 34.4]) E(50.4, 56, a, a + 7.2, 4.6, 5.6, C.gray);
+  btPen(V, 'r'); E(29, 60, 14, 46, 0.45, 0.6, C.white); E(29, 43, 74.2, 93.8, 5.2, 7.1, C.white);
+  btPen(V, 's'); E(50, 58, 16, 44, 0.4, 4.6, C.white, 1); E(56, 58, 16, 44, 4.6, 10.5, C.white); E(50, 58, 16, 18, 4.6, 7.4, C.white); E(50, 58, 42, 44, 4.6, 7.4, C.white); for (const a of [18.4, 26.4, 34.4]) E(50.4, 56, a, a + 7.2, 4.6, 5.6, KC('#ffffff', 20)); btPen(V, null);
+  // the colour board on the wall by the kitchen door: decorating (btDecoMenu)
+  E(70, 82, 61.4, 62, 9, 21, C.wood); for (let k = 0; k < 6; k++) { const u = 71 + (k % 3) * 3.6, y = k < 3 ? 15.4 : 10; E(u, u + 2.8, 61.1, 61.4, y, y + 4.4, KC(BT_PAINT[k + 1][1], 20)); }
   E(32, 38, 23, 37, 3.2, 4, C.wood, 1); E(33, 37, 24, 36, 0.5, 3.2, C.black); E(34, 36, 28, 31, 4, 4.5, C.gold);
   E(19.6, 24, 14, 46, 0.4, 5.5, C.wood, 1); E(20.4, 21.2, 18, 42, 7, 20, C.black); if (KM.draw) { const x = btX(V, 21.4), z = [btZ(V, e0 + 18.8), btZ(V, e0 + 41.2)].sort((a, b) => a - b); chunkAt(x, z[0]).g.glow.box(x - 0.15, 7.6, z[0], x + 0.15, 19.4, z[1], rgb01('#7fb4e8'), rgb01('#7fb4e8'), true); }
   for (let k = 0; k < 10; k++) E(108, 118.4, 30 + k * 3, 33 + k * 3, 0, 3.2 + k * 3.2, C.slab, 0, C.wood); if (!KM.draw) E(108, 118.4, 30, 60, 0, 30, C.slab, 1);
@@ -33,7 +40,7 @@ function btRooms(V, B, w1, C) {
   E(68, 107, 96, 102.4, 0, 9.4, C.white, 1); E(67.6, 107.4, 95.6, 102.4, 9.4, 10, C.granite); E(74, 82, 97, 101, 10, 10.4, C.black); E(92, 100, 97, 101, 9.8, 10.1, C.steel); E(68, 107, 99.4, 102.4, 20, 28, C.wood); E(109, 118, 94, 102.4, 0.4, 20, C.steel, 1); E(113.3, 113.7, 93.8, 94, 3, 18, C.black);
   E(80, 104, 76, 86, 7, 7.8, C.wood, 1); for (const u of [82, 101]) E(u, u + 1.4, 77, 85, 0.4, 7, C.black); for (const u of [83, 90, 97]) for (const [a, q] of [[71, 71], [87.4, 90.6]]) { E(u, u + 4, a, a + 4, 4, 4.6, C.sand); E(u, u + 4, q, q + 0.7, 4.6, 10.4, C.sand); E(u + 1.4, u + 2.6, a + 1.4, a + 2.6, 0.4, 4, C.black); }
   // the bedroom: a wide bed, night tables with lamps, the gun cabinet on the back wall
-  E(19.8, 43, 74, 94, 0.4, 4.2, C.wood, 1); E(20.6, 42.6, 74.6, 93.4, 4.2, 6.6, C.white); E(29, 43, 74.2, 93.8, 5.2, 7.1, KMC.red); for (const a of [76, 85]) E(21.4, 26.6, a, a + 7, 6.6, 8.2, C.sand); E(19.6, 20.6, 72, 96, 4, 14, C.dark);
+  E(19.8, 43, 74, 94, 0.4, 4.2, C.wood, 1); E(20.6, 42.6, 74.6, 93.4, 4.2, 6.6, C.white); for (const a of [76, 85]) E(21.4, 26.6, a, a + 7, 6.6, 8.2, C.sand); E(19.6, 20.6, 72, 96, 4, 14, C.dark);
   for (const a of [68, 96.4]) { E(20, 25.4, a, a + 5, 0.4, 5, C.wood); if (KM.draw) { const x = btX(V, 22.6), z = btZ(V, e0 + a + 2.5); kCyl(x, z, 5, 8, 0.4, 6, C.gold); kGlow(x - 1.4, 8, z - 1.4, x + 1.4, 11, z + 1.4, [1, 0.8, 0.5]); } }
   E(48, 64, 98.4, 102.4, 0.4, 22, C.dark, 1); E(49, 63, 98.1, 98.4, 2, 21, C.black); for (const u of [51, 54, 57, 60]) { E(u, u + 0.9, 97.7, 98.1, 5, 17, C.steel); E(u - 0.3, u + 1.2, 97.6, 98.1, 4, 7, C.wood); }
   if (KM.draw) { for (const [u, a] of [[114, 6], [24, 6], [64, 58]]) prPut(u === 24 ? 'pot2' : 'pot1', btX(V, u), 0.4, btZ(V, e0 + a), u, 1.2); }
@@ -47,9 +54,11 @@ function btSetup(V) {
   V.gate = { x: btX(V, 153), y: btZ(V, -6) }; V.gz = { x: btX(V, 153), y: btZ(V, e0 - 12), a: V.dir > 0 ? -Math.PI / 2 : Math.PI / 2, inside: false };
   V.post = [[125, -5, 1], [181, -5, 1], [122, e0 - 7, 1], [112, 14, 0]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d), a: -V.dir * Math.PI / 2 }));
   V.beat = [[112, 14], [112, e0 - 8], [150, e0 - 6], [150, 14]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d) }));
-  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
+  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11], ['deco', 76, 55, 9]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
   for (const [u, a] of [[60, 30], [42, 84], [92, 82]]) lights.push({ x: btX(V, u), y: btZ(V, e0 + a), r: 60, warm: true });
-  btDoor(V);
+  // places in the yard for cars on show, beside the drive
+  V.slot = []; for (let d = 34; d + 24 < e0 + 12; d += 52) V.slot.push({ x: btX(V, 181), y: btZ(V, d), a: -V.dir * Math.PI / 2, v: null });
+  V.yard = V.slot.map(() => null); V.deco = [0, 0, 0, 0]; btDoor(V);
 }
 // the front door is a wall while the house is somebody else's
 function btDoor(V) {
@@ -59,15 +68,31 @@ function btDoor(V) {
 function btMeshes() {
   const g = new Geo(), C = KMC; g.box(0, 0.4, -0.5, 13, 25, 0.5, C.wood, C.wood, true); g.box(10.6, 9, -1.1, 11.2, 15, 1.1, C.steel, C.steel, true); IM.btDoor = glInst(g, 3);
 }
+// the pen writes into the mesh of one part of the house: w outer walls, u those of the upper floor, n inside walls, s sofa, r rug and bed cover
+function btPen(V, k) {
+  if (!KM.draw) return; const o = KM.pen; if (o) { const m = 'bt_' + o.k + V.i; if (o.g.ic) IM[m] = glInst(o.g, 1); KM.pen = KM.up = null; }
+  if (k) KM.up = KM.pen = { k, x: V.H.cx, z: V.H.cy, g: new Geo(), n: new Geo() };
+}
+const BT_TINT = {};
+// what a colour is multiplied with: the mesh is white (KMC.white)
+function btDecoTint(V, j) {
+  const was = [0, '#efeee9', '#4a4e52', '#7a2b1c'], st = KM_ST[V.i % KM_ST.length][0], h = BT_PAINT[V.deco[j]][1] || (j ? was[j] : st === 'sand' ? '#d9cdb8' : st === 'dark' ? '#4a4e52' : '#efeee9');
+  return BT_TINT[h] || (BT_TINT[h] = rgb01(h).map((c, k) => c / rgb01('#efeee9')[k]));
+}
+function btDrawDeco(V) {
+  const H = V.H, put = (k, j) => { const m = IM['bt_' + k + V.i], t = btDecoTint(V, j); if (m) instPush(m, H.cx, 0, H.cy, 0, 0, 0, 1, t[0], t[1], t[2], 0); };
+  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); put('s', 2); put('r', 3);
+}
 function drawBietThu() {
   for (const V of KM.villas) {
     if (!V.bt || !inView(V.H.cx, V.H.cy, 200)) continue;
     // the door swings in when one comes near one's own house
-    const shut = V.mir ? Math.PI : 0, want = V.own && dist2(P.x, P.y, btX(V, 110), btZ(V, V.e0)) < 46 * 46 ? 1 : 0;
+    const shut = V.mir ? Math.PI : 0, want = V.own && dist2(P.x, P.y, btX(V, 110), btZ(V, V.e0)) < 46 * 46 ? 1 : 0; btDrawDeco(V);
     V.doorK = lerp(V.doorK || 0, want, 0.12); let q = wrapAng(V.dir * Math.PI / 2 - shut) * 0.96 * V.doorK;
     if (IM.btDoor) instPush(IM.btDoor, btX(V, 103), 0, btZ(V, V.e0 + 0.8), shut + q, 0, 0, 1, 1, 1, 1, 0);
     if (!V.own) qPush(QB.decA, V.gate.x, 1.4, V.gate.y, 0, 30, 30, ...atCell(AT.ring), 1, 0.8, 0.3, 0.45 + 0.2 * Math.sin(G.t * 3));
-    else if (!P.car || dist2(P.x, P.y, V.gz.x, V.gz.y) < 160 * 160) qPush(QB.decA, V.gz.x, 1.2, V.gz.y, 0, 34, 34, ...atCell(AT.ring), 0.4, 0.8, 1, 0.4);
+    if (V.own && P.car) V.slot.forEach((q, j) => { if (!V.yard[j]) qPush(QB.decA, q.x, 1.2, q.y, 0, 30, 30, ...atCell(AT.ring), 0.5, 1, 0.6, 0.35); });
+    if (V.own && (!P.car || dist2(P.x, P.y, V.gz.x, V.gz.y) < 160 * 160)) qPush(QB.decA, V.gz.x, 1.2, V.gz.y, 0, 34, 34, ...atCell(AT.ring), 0.4, 0.8, 1, 0.4);
   }
 }
 
@@ -106,7 +131,7 @@ function btNear() {
   }
   return null;
 }
-function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN' }[k] : null; }
+function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ' }[k] : null; }
 function btAction() {
   const k = btNear(); if (!k) return false; const V = BT.near;
   if (k === 'buy') storyChoice(V.bt.name, V.bt.about + ' · tiền của anh: ' + fmtMoney(G.money), ['Mua luôn (' + fmtMoney(V.bt.price) + ')', 'Để suy nghĩ đã'], i => { if (i === 0) btBuy(V); });
@@ -114,12 +139,50 @@ function btAction() {
   else if (k === 'bed') { homeSleep(V.H); save(); }
   else if (k === 'fr') { if (G.t < (BT.eatT || 0)) toast('Vừa ăn no rồi, lát nữa ăn tiếp'); else { BT.eatT = G.t + 60; clHeal(0.3); toast('Cơm nguội, trứng rán, bia lạnh. Nhà mình là nhất!'); } }
   else if (k === 'gun') btGuns();
+  else if (k === 'deco') btDecoMenu(V);
   else {
     const e = V.e0 + 30; P.aiming = false; P.crouch = false;
     CLP.sit = { V: V.H, home: true, T: null, x: btX(V, 53), y: btZ(V, e), a: V.mir ? 0 : Math.PI, sy: CL_SIT_SOFA };
     P.x = CLP.sit.x; P.y = CLP.sit.y; P.vx = P.vy = 0; P.a = CLP.sit.a; toast('📺 Đang chiếu: ' + pick(HOME_TV));
   }
   return true;
+}
+// decorating: paint for the walls, the sofa, the rug; cars on show in the yard
+function btDecoMenu(V) {
+  const n = V.yard.filter(q => q).length, O = BT_DECO.map(([t, c], j) => t + ': ' + BT_PAINT[V.deco[j]][0] + ' (' + fmtMoney(c) + ')').concat('Bày xe trong sân (' + n + '/' + V.slot.length + ')', 'Xong');
+  storyChoice('TRANG TRÍ NHÀ', 'Tiền của anh: ' + fmtMoney(G.money), O, i => {
+    if (i === 4) { btYardMenu(V); return; } if (i > 4) return;
+    storyChoice(BT_DECO[i][0].toUpperCase(), 'Mỗi lần sơn, đổi màu: ' + fmtMoney(BT_DECO[i][1]), BT_PAINT.map(q => q[0]).concat('Thôi'), k => { if (k < BT_PAINT.length) btPaintOn(V, i, k); btDecoMenu(V); });
+  });
+}
+function btPaintOn(V, j, k) {
+  if (V.deco[j] === k) { toast('Đang là màu này rồi'); return false; } if (!clPay(BT_DECO[j][1])) return false;
+  V.deco[j] = k; G.dispMoney = G.money; sfxCash(); toast(BT_DECO[j][0] + ': ' + BT_PAINT[k][0].toLowerCase()); save(); return true;
+}
+function btYardMenu(V) {
+  const free = V.yard.indexOf(null), L = G.garage.slice(0, 7), any = V.yard.some(q => q), O = free < 0 ? [] : L.map((c, i) => [() => { V.yard[free] = c; G.garage.splice(i, 1); toast('Đã bày ' + vehLabel(c).toLowerCase() + ' ra sân'); save(); btYardMenu(V); }, 'Bày ' + vehLabel(c)]);
+  if (any) O.push([() => { btYardIn(V); btYardMenu(V); }, 'Cất hết vào gara']); O.push([() => {}, 'Xong']);
+  storyChoice('BÀY XE TRONG SÂN', free < 0 ? 'Sân đã kín chỗ' : L.length ? 'Chọn xe trong gara để đem ra sân' : 'Gara trống · lái xe đỗ vào ô sáng trong sân rồi xuống xe cũng được', O.map(q => q[1]), i => O[i][0]());
+}
+function btSlotClear(q) { const v = q.v; q.v = null; if (v && v !== P.car) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); if (P.lastCar === v) P.lastCar = null; } }
+function btYardIn(V) {
+  let full = false; V.yard.forEach((c, j) => { if (!c) return; if (G.garage.length >= garageMax()) { full = true; return; } G.garage.push(c); V.yard[j] = null; btSlotClear(V.slot[j]); }); toast(full ? 'Gara đầy, còn xe để ngoài sân' : 'Đã cất xe vào gara'); save();
+}
+// the cars on show stand there while one is near; driven off, the place is free; a car left in a free place stays
+function btYard(V) {
+  const d = dist(cam.x, cam.y, V.gate.x, V.gate.y);
+  V.slot.forEach((q, j) => {
+    let v = q.v; if (v && vehicles.indexOf(v) < 0) v = q.v = null;
+    if (v && v === P.car) { V.yard[j] = null; v.keep = false; q.v = null; return; }
+    if (v && (d > 1300 || (!v.dead && !v.wreck && d > 500 && dist2(v.x, v.y, q.x, q.y) > 100))) { btSlotClear(q); return; }
+    if (V.yard[j]) { if (!v && d < 1100 && !vehicles.some(o => dist2(o.x, o.y, q.x, q.y) < 34 * 34)) btSlotCar(V, j); return; }
+    const o = P.lastCar; if (o && !P.car && !o.driver && !o.dead && !o.wreck && !o.mission && !o.ghost && !BT_NOCAR.includes(o.type) && o.speed < 5 && dist2(o.x, o.y, q.x, q.y) < 16 * 16 && vehicles.indexOf(o) >= 0) { V.yard[j] = garageSpec(o); q.v = o; o.keep = true; o.role = 'parked'; toast(vehLabel(o) + ' được bày trong sân nhà anh'); save(); }
+  });
+}
+const BT_NOCAR = ['police', 'bus', 'van'];
+function btSlotCar(V, j) {
+  const c = V.yard[j], q = V.slot[j], v = q.v = makeVehicle(c.type, q.x, q.y, q.a, { model: c.model, color: c.color, role: 'parked', sleep: true });
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v); v.keep = true;
 }
 function btSitMenu() { storyChoice(CLP.sit.V.title, 'Ngồi xem TV · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Chuyển kênh', 'Đứng dậy'], i => { if (!CLP.sit) return; if (i === 0) toast('📺 Đang chiếu: ' + pick(HOME_TV)); else if (i === 1) btStand(); }); }
 // up from the sofa on its open side (the sofa itself is solid)
@@ -140,7 +203,7 @@ function btBuy(V) {
 }
 function btTick(dt) {
   for (const V of KM.villas) {
-    if (!V.bt) continue; btGuards(V, dt); if (!V.own) continue;
+    if (!V.bt) continue; btGuards(V, dt); if (!V.own) continue; btYard(V);
     // home by car: the garage opens when it stops at the door
     const z = V.gz, d = dist(P.x, P.y, z.x, z.y);
     if (d > 60) z.inside = false; else if (P.car && d < 24 && P.car.speed < 60 && !z.inside && G.state === 'play') { z.inside = true; if (!P.car.mission) openGarage(z); }
@@ -154,5 +217,5 @@ function btMapIcons(c, pos, S0, u, mini, mapHit) {
     if (mapHit) mapHit(x, y, 12 * u, V.bt.name + (V.own ? ' · NHÀ CỦA ANH' : ' · đang bán ' + fmtMoney(V.bt.price)));
   }
 }
-function btSaveData() { return { o: btOwned().map(V => V.i) }; }
-function btRestore(s) { const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); } BT.gunT = BT.eatT = 0; }
+function btSaveData() { const d = {}, y = {}; for (const V of btOwned()) { d[V.i] = V.deco; y[V.i] = V.yard; } return { o: btOwned().map(V => V.i), d, y }; }
+function btRestore(s) { const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); const D = s && s.d && s.d[V.i], Y = s && s.y && s.y[V.i]; V.deco = BT_DECO.map((q, j) => V.own && Array.isArray(D) && BT_PAINT[D[j]] ? D[j] | 0 : 0); V.slot.forEach((q, j) => { btSlotClear(q); V.yard[j] = V.own && Array.isArray(Y) ? garageClean(Y[j]) : null; }); } BT.gunT = BT.eatT = 0; }

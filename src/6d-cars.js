@@ -89,7 +89,7 @@ function garageTune(k) {
 // park the car in the garage: it is kept (and saved) with its paint and upgrades
 function garageStore() {
   const v = garageCar(); if (!v || G.garage.length >= garageMax() || v.dead) return;
-  G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
+  G.garage.push(garageSpec(v));
   exitCar(true);
   const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
   P.lastCar = null;
@@ -107,15 +107,18 @@ function garageTakeOut(i) {
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
 }
+const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
+// a kept car read from a save (null: not a car)
+function garageClean(c) {
+  if (!c || !VDEF[c.type] || typeof c.color !== 'string') return null;
+  const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
+  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
+}
 function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {
   G.garage = [];
   if (!Array.isArray(list)) return;
-  for (const c of list.slice(0, garageMax())) {
-    if (!c || !VDEF[c.type] || typeof c.color !== 'string') continue;
-    const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-    G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune });
-  }
+  for (const c of list.slice(0, garageMax())) { const q = garageClean(c); if (q) G.garage.push(q); }
 }
 {
   const el = id => document.getElementById(id);   // ($ is defined later, in 4-ui.js)

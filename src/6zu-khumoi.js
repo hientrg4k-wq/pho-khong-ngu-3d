@@ -66,6 +66,8 @@ function kPetal(g, cx, cz, a, r, y, w, h, out, col) {
 /* ---------- 1. the villas ---------- */
 // style: wall colour, second colour, a third floor, wood on the upper floor
 const KM_ST = [['white', 'dark', 0, 1], ['white', 'wood', 1, 0], ['sand', 'white', 0, 1], ['dark', 'white', 1, 1], ['white', 'stone', 0, 0]];
+// paint: name, colour; the first is the house as it was built
+const BT_PAINT = [['Như cũ', null], ['Trắng sứ', '#efeee9'], ['Vàng nghệ', '#e0ad4a'], ['Xanh ngọc', '#7fb8a4'], ['Xanh biển', '#5b86b4'], ['Hồng đất', '#c98a78'], ['Xám khói', '#6d7276'], ['Đỏ mận', '#7a2b30'], ['Đen than', '#2e3033']];
 // the villas one can buy (6zw-bietthu.js): number in KM.villas -> name, price
 const BT_SALE = {
   10: { name: 'BIỆT THỰ SAO HÔM', price: 400000, about: 'Nhỏ xinh, sát đại lộ' },
@@ -88,7 +90,7 @@ function kmVilla(V) {
   if (sale) { btRooms(V, B, w1, C); glass(24, 100, h0 + 16, 2, 30, 6); } else { B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel); }
   B(120, 184, h0 + 26, h1 - 14, 0, 30, w2, 1); B(127, 178, h0 + 25.8, h0 + 25, 0, 25, C.steel); for (let y = 5; y < 25; y += 5) B(127, 178, h0 + 25, h0 + 24.8, y, y + 0.4, C.black);
   B(118, 187, h0 + 18, h1 - 12, 30, 32.4, C.slab); up(1); B(6, 128, h0 - 6, h1 + 2, 33, 36, C.slab);
-  B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw && !sale) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
+  if (sale) { btPen(V, 'u'); B(10, 118, h0 + 2, h1 - 4, 36, 68, C.white); btPen(V, null); up(1); } else B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw && !sale) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
   if (st[3]) { glass(14, 76, h0 + 2, 38, 66, 4); B(78, 118.4, h0 + 1.6, h0 + 0.8, 36, 68, C.wood); for (let u = 80; u < 118; u += 3.2) B(u, u + 1.1, h0 + 0.8, h0 - 0.4, 37, 67, C.wood); } else { glass(14, 60, h0 + 2, 38, 66, 3); glass(70, 114, h0 + 2, 38, 66, 3); }
   B(6, 122, h0 - 5, h1, 68, 71, C.slab);
   // glass balustrades: the balcony and the terrace over the garage

@@ -1228,7 +1228,7 @@ function vanRiders(v) {
   // riding as a passenger: the teammate at the wheel (seat 0), the player beside them (seat 1)
   const pd = v.driver === 'mate' && P.car === v && PASS.m && PASS.m.inCar === v ? PASS.m : null;
   if (pd) out.push(mo(pd));
-  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: G.gang >= 0 || !!G.own, capCol: G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
+  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
   if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
   if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
@@ -1370,7 +1370,7 @@ function drawWorldDynamic() {
   if (P.active && !P.car && !(KARA.on && !KARA.outdoor)) {
     const down = P.downT > 0;
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !down, dance = KARA.on && !down;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, fp: fpView(), up: P.gunUp, cap: G.gang >= 0 || !!G.own, capCol: G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 8 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, fp: fpView(), up: P.gunUp, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }

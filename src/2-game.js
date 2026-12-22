@@ -1334,6 +1334,7 @@ const CRIME_CAP = { punch: 1, gunfire: 2, carjack: 2, hitped: 3 };
 const CRIME_MIN = { stealpolice: 2, shootpolice: 2, killcop: 2, killpolice: 2 };
 function crime(kind) {
   if (!P.active || G.over || ZG.on || HORDE.on) return;
+  if (nnCrime(kind)) return;   // the army's task (6zx-nhapngu.js)
   if (kqCrime(kind)) return;   // at the targets of the army's range (6zv-quandoi.js)
   const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y, R = CRIME_R[kind];
   const cd = WANTED.cd || (WANTED.cd = {});
@@ -1941,7 +1942,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), kq: kqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), nn: nnSaveData(), kq: kqSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

@@ -670,7 +670,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
-      xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
+      nnZombie(z); xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
       const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }

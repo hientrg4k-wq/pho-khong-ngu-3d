@@ -31,6 +31,12 @@ const { openGame, checker } = require('./lib.js');
     G.tt = true; step(60); res.tt = !!V.crew && V.crew.def === BIKER_DEF; G.tt = false; step(20);
     // the save
     G.garage = [1, 2, 3, 4, 5].map(() => ({ type: 'sedan', model: 'sedan', color: '#ffffff', tune: null })); const s = JSON.parse(JSON.stringify(saveData())); btRestore(null); garageRestore(null); res.lost = [V.own, !free(V, 110, e + 0.8)]; btRestore(s.bt); garageRestore(s.gar); res.back = [V.own, free(V, 110, e + 0.8), G.garage.length];
+    // decorating: a colour is paid for and drawn; cars from the garage in the yard, driven off, left in a free place; saved
+    { step(60); const W = S.find(q => q.i === 6); W.own = true; btDoor(W); G.money = 100000; put(W.at.deco.x, W.at.deco.y); step(30); res.hDeco = clHint(); const seq = [0, 2, 5], q0 = storyChoice; storyChoice = (t, s, o, cb) => { res.dm = (res.dm || []).concat(t + '|' + o.length); cb(seq.shift()); }; clAction(); res.paint = [W.deco[0], G.money, btDecoTint(W, 0)[2] < 0.5, btPaintOn(W, 0, 2)]; G.money = 100; res.broke = btPaintOn(W, 1, 3); storyChoice = q0;
+      render(); res.tint = ['w', 'n', 's', 'r'].map(k => IM['bt_' + k + W.i].count); G.garage = ['#ffffff', '#ff0000'].map(k => ({ type: 'sedan', model: 'sedan', color: k, tune: null }));
+      let k = 0; storyChoice = (t, s, o, cb) => { if (k++ < 1) cb(0); }; btYardMenu(W); step(30); const v = W.slot[0].v; res.show = [W.slot.length, G.garage.length, !!v && v.color, W.slot.map(q => !solidAt(q.x, q.y) && !circAt(q.x, q.y, 9))]; render();
+      const sv = JSON.parse(JSON.stringify(btSaveData())); enterCar(v); step(3); res.gone = [W.yard[0], v.keep]; exitCar(true); v.role = 'player'; put(v.x - 30, v.y); step(5); res.again = [W.yard[0] && W.yard[0].color, W.slot[0].v === v];
+      btRestore(null); res.clean = [W.deco[0], W.yard[0]]; btRestore(sv); step(10); res.kept = [W.deco[0], W.yard[0] && W.yard[0].color, !!W.slot[0].v]; btYardIn(W); res.stored = [W.yard[0], G.garage.length]; btRestore({ o: [6], d: { 6: ['x', 99, -1, 2] }, y: { 6: [{ type: 'zz' }, 3] } }); res.junk = [W.deco, W.yard]; btRestore(s.bt); storyChoice = q0; }
     G.clockLock = 60 * 22; put(V.gate.x, V.gate.y); step(20); render(); res.gl2 = gl.getError(); return res;
   });
   console.log(JSON.stringify(r));
@@ -42,5 +48,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('guards only for a gang member, at their posts, one on his round', r.noGang && r.guards === 4 && r.def && r.friend && r.posts.every(d => d < 14) && r.beat > 20, JSON.stringify([r.noGang, r.guards, r.posts, r.beat]));
   c.check('they fight for the player', r.fight > 0, r.fight); c.check('out of the gang: the guards leave; Trẻ Trâu send theirs', r.left && r.tt);
   c.check('the villa and its cars are saved', !r.lost[0] && r.lost[1] && r.back[0] && r.back[1] && r.back[2] === 5, JSON.stringify([r.lost, r.back])); c.check('no drawing error', r.gl1 === 0 && r.gl2 === 0);
+  c.check('decorating: paid, drawn, junk refused', /TRANG TRÍ/.test(r.hDeco) && r.paint[0] === 2 && r.paint[1] === 80000 && r.paint[2] && r.paint[3] === false && r.broke === false && r.tint.every(q => q === 1) && r.junk[0].join() === '0,0,0,2' && r.junk[1].every(q => q === null), JSON.stringify([r.hDeco, r.dm, r.paint, r.broke, r.tint, r.junk]));
+  c.check('cars on show: put out, driven off, left again, saved, stored', r.show[0] === 3 && r.show[1] === 1 && r.show[2] === '#ffffff' && r.show[3].every(q => q) && r.gone[0] === null && r.gone[1] === false && r.again[0] === '#ffffff' && r.again[1] && r.clean[0] === 0 && r.clean[1] === null && r.kept[0] === 2 && r.kept[1] === '#ffffff' && r.kept[2] && r.stored[0] === null && r.stored[1] === 2, JSON.stringify([r.show, r.gone, r.again, r.clean, r.kept, r.stored]));
   c.done(g.errors); await g.browser.close();
 })();

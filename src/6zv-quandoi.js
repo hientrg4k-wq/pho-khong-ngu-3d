@@ -169,7 +169,7 @@ function kqJob(p, J, dt) {
   }
   // standing or sitting at the spot
   if (q.sit && !J.sit) { J.sit = true; J.sy = CL_SY(4.2); J.fl = 0; }
-  J.mv = false; p.a = q.a; if (q.act === 'gym' || q.act === 'salute') p.phase = 0; p.act = q.act || null; p.actT = 1; if (J.t <= 0) { J.t = rr(5, 14); say(q.say, J.i ? 0.2 : 0.8); }
+  J.mv = false; p.a = q.a; if (q.act === 'gym' || q.act === 'salute') p.phase = 0; p.act = q.act || null; p.actT = 1; if (!q.sit && nnSalute(p)) { p.act = 'salute'; p.phase = 0; p.a = Math.atan2(P.y - p.y, P.x - p.x); } if (J.t <= 0) { J.t = rr(5, 14); say(q.say, J.i ? 0.2 : 0.8); }
   return true;
 }
 // someone who went in to sleep: off the street
@@ -185,7 +185,7 @@ function kqBall(dt) {
 
 /* ---------- the company takes up arms ---------- */
 function kqAlarm() {
-  const V = KQ.V; if (!V.live || !P.active || G.over) return;
+  const V = KQ.V; if (!V.live || !P.active || G.over) return; nnBetray();
   if (!KQ.al || KQ.al < G.t) { bigMsg('BÁO ĐỘNG!', 'Bộ đội cầm súng · chạy khỏi thao trường ngay', 'bad', 3); kqCall([523, 523, 784]); } KQ.al = G.t + 12; ARMY.hostile = true; ARMY.leftT = 0; kqStop();
   let n = 0; for (const p of V.peds.slice()) { if (p.state !== 'job') continue; if (n++ < 8) KQ.troop.push(spawnSoldier(p.x, p.y, { post: { x: p.x, y: p.y, a: p.a }, a: p.a, weapon: 'rifle', state: 'guard' })); clGone(p); } V.coolT = 60;
 }
@@ -213,23 +213,23 @@ function kqAction() {
   else if (k === 'shot') { const S = KQ.sh; if (S.cd > 0) return true; const u = kqU(), off = Math.abs(u), pt = off < 0.07 ? 10 : Math.max(0, 9 - Math.floor((off - 0.07) / 0.1)); S.cd = 0.55; S.n++; S.sum += pt; S.last = pt; kqShoot(P.x, P.y, Math.PI / 2 - u * 0.05); floatText(P.x, P.y + 18, pt === 10 ? 'VÒNG 10!' : pt + ' điểm', pt > 7 ? '#8fe08a' : '#ffb23e'); if (S.n >= 5) kqEnd(); }
   else if (k === 'bai') { KQ.run = { k: 1, t: 0 }; toast('Chạy theo vòng sáng tới ĐÍCH!', 2.5); kqCall([784]); }
   else if (k === 'stop') { kqStop(); toast('Bỏ cuộc giữa chừng'); }
-  else if (k === 'co') { CLP.act = 'salute'; CLP.actT = 5; if (!kqDaily('co', 0, 40, 'chào cờ cùng bộ đội')) toast('Nghiêm! Chào cờ, chào!'); }
+  else if (k === 'co') { CLP.act = 'salute'; CLP.actT = 5; nnGain(10, 'Chào cờ', 'co'); if (!kqDaily('co', 0, 40, 'chào cờ cùng bộ đội')) toast('Nghiêm! Chào cờ, chào!'); }
   else if (KQ.ph !== 'an') toast('Chưa tới giờ cơm · nhà bếp mở 6:30, 11:00 và 17:30', 3.5);
   else if (KQ.ate === G.day + '|' + kqPhase()[0]) toast('Anh ăn suất này rồi'); else { KQ.ate = G.day + '|' + kqPhase()[0]; clHeal(0.6); CLP.act = 'eat'; CLP.actT = 4; toast('Cơm lính: thịt kho, rau vườn, canh chua · hồi 60% máu'); }
   return true;
 }
 function kqEnd() {
-  const s = KQ.sh.sum, m = s >= 45 ? 30000 : 15000, t = s >= 45 ? 'XẠ THỦ GIỎI' : s >= 38 ? 'BẮN KHÁ' : 'CẦN TẬP THÊM', rec = s > KQ.best.bia; if (rec) KQ.best.bia = s; KQ.sh = null; const w = s >= 38 && kqDaily('bia', m, s >= 45 ? 60 : 35, 'bắn bia'); bigMsg(t, s + '/50 điểm · kỷ lục ' + KQ.best.bia + (w ? ' · thưởng ' + fmtMoney(m) : ''), s >= 38 ? 'good' : '', 3);
+  const s = KQ.sh.sum, m = s >= 45 ? 30000 : 15000, t = s >= 45 ? 'XẠ THỦ GIỎI' : s >= 38 ? 'BẮN KHÁ' : 'CẦN TẬP THÊM', rec = s > KQ.best.bia; if (rec) KQ.best.bia = s; KQ.sh = null; nnGain(s >= 45 ? 20 : s >= 38 ? 12 : 4, 'Bắn bia', 'bia'); const w = s >= 38 && kqDaily('bia', m, s >= 45 ? 60 : 35, 'bắn bia'); bigMsg(t, s + '/50 điểm · kỷ lục ' + KQ.best.bia + (w ? ' · thưởng ' + fmtMoney(m) : ''), s >= 38 ? 'good' : '', 3);
 }
 function kqFinish() {
-  const t = KQ.run.t, good = t <= 13, ok = t <= 19, m = good ? 30000 : 15000; KQ.run = null; if (!KQ.best.bai || t < KQ.best.bai) KQ.best.bai = Math.round(t * 10) / 10; kqCall([659, 784, 1047]); const w = ok && kqDaily('bai', m, good ? 60 : 35, 'vượt vật cản'); bigMsg(good ? 'CHIẾN SĨ GIỎI' : ok ? 'ĐẠT' : 'CHẬM QUÁ', t.toFixed(1) + ' giây · kỷ lục ' + KQ.best.bai.toFixed(1) + (w ? ' · thưởng ' + fmtMoney(m) : ''), ok ? 'good' : '', 3);
+  const t = KQ.run.t, good = t <= 13, ok = t <= 19, m = good ? 30000 : 15000; KQ.run = null; nnGain(good ? 20 : ok ? 12 : 4, 'Vượt vật cản', 'bai'); if (!KQ.best.bai || t < KQ.best.bai) KQ.best.bai = Math.round(t * 10) / 10; kqCall([659, 784, 1047]); const w = ok && kqDaily('bai', m, good ? 60 : 35, 'vượt vật cản'); bigMsg(good ? 'CHIẾN SĨ GIỎI' : ok ? 'ĐẠT' : 'CHẬM QUÁ', t.toFixed(1) + ' giây · kỷ lục ' + KQ.best.bai.toFixed(1) + (w ? ' · thưởng ' + fmtMoney(m) : ''), ok ? 'good' : '', 3);
 }
 function kqStop() { KQ.sh = null; KQ.run = null; }
 function kqPlay(dt) {
   const S = KQ.sh, R = KQ.run; if (S) { S.t += dt; if (S.cd > 0) S.cd -= dt; P.gunUp = 1; if (!kmFree() || dist2(P.x, P.y, S.x, KQ.fire) > 20 * 20) { KQ.sh = null; toast('Rời bệ bắn: bỏ lượt'); } }
   if (R) { R.t += dt; const w = KQ.way[R.k]; if (!kmFree() || !kqIn(P.x, P.y, 0) || R.t > 90) { KQ.run = null; toast('Bỏ lượt vượt vật cản'); } else if (dist2(P.x, P.y, w[0], w[1]) < 15 * 15) { if (++R.k >= KQ.way.length) kqFinish(); else sfxClick(); } }
-  const el = document.getElementById('kq'), on = KQ.sh || KQ.run; if (el.hidden === !!on) el.hidden = !on; if (!on) return;
-  el.classList.toggle('bia', !!KQ.sh); if (KQ.sh) { const s = KQ.sh; el.firstElementChild.textContent = 'VIÊN ' + Math.min(5, s.n + 1) + '/5 · ' + s.sum + ' ĐIỂM'; el.querySelector('i').style.left = 50 + kqU() * 48 + '%'; } else el.firstElementChild.textContent = 'VẬT CẢN ' + KQ.run.k + '/' + (KQ.way.length - 1) + ' · ' + KQ.run.t.toFixed(1) + ' GIÂY';
+  const el = document.getElementById('kq'), nb = !KQ.sh && !KQ.run && nnBusy(), on = KQ.sh || KQ.run || nb; if (el.hidden === !!on) el.hidden = !on; if (!on) return;
+  el.classList.toggle('bia', !!KQ.sh || !!(nb && NN.mar)); if (nb) { el.firstElementChild.textContent = nnText(); if (NN.mar) el.querySelector('i').style.left = 50 + nnU() * 48 + '%'; } else if (KQ.sh) { const s = KQ.sh; el.firstElementChild.textContent = 'VIÊN ' + Math.min(5, s.n + 1) + '/5 · ' + s.sum + ' ĐIỂM'; el.querySelector('i').style.left = 50 + kqU() * 48 + '%'; } else el.firstElementChild.textContent = 'VẬT CẢN ' + KQ.run.k + '/' + (KQ.way.length - 1) + ' · ' + KQ.run.t.toFixed(1) + ' GIÂY';
 }
 function kqTick(dt) {
   const V = KQ.V; if (V.live) KQ.s += dt * 21; kqBall(dt); kqPlay(dt);

@@ -890,6 +890,33 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
   - Thưởng tiền bắn bia và vượt vật cản: mỗi ngày một lần.
 - **Đừng đánh người, nổ súng hay chĩa súng vào bộ đội**: ban ngày họ báo động và bắn trả. Riêng ở bệ bắn thì được bắn vào bia bằng súng của anh.
 
+### Nhập ngũ và lên quân hàm
+
+- Tới lều **BAN TUYỂN QUÂN** ngay bên cổng thao trường, bấm **G** để đăng ký. Anh được phát quân phục và mang hàm Binh nhì.
+- Kiếm **quân công** để lên hàm (phải đang mặc quân phục):
+
+| Việc | Quân công |
+|---|---|
+| Chào cờ lúc 5:45 | 10 |
+| Bắn bia, vượt vật cản trong thao trường | 4 đến 20 |
+| **Đi đều**: giờ huấn luyện (7:00 và 13:30), đứng cạnh hàng quân bấm G, rồi bấm G đúng lúc vạch vào giữa, đủ 8 bước | 5 hoặc 15 |
+| **Gác đêm**: từ 21:00 tới 5:00, nhận ca ở lều, đi theo vòng sáng, chạy lại bắt kẻ đột nhập | 10 hoặc 30 |
+| **Dẹp băng quậy phá**: nhận ở lều, tới chỗ ghim trên bản đồ (đánh băng này không bị truy nã) | 40 |
+| Diệt zombie | 1 mỗi con, tối đa 40 mỗi ngày |
+
+- Mỗi buổi tập chỉ tính quân công một lần.
+
+| Quân hàm | Quân công | Được thêm |
+|---|---|---|
+| Binh nhì | 0 | Ban ngày vào căn cứ quân đội không bị bắn, lương 10.000₫ mỗi ngày kèm súng trường |
+| Binh nhất | 50 | Nhận nhiệm vụ dẹp băng (80.000₫) |
+| Hạ sĩ | 130 | Xin 2 chiến sĩ đi cùng |
+| Trung sĩ | 260 | Mượn xe quân đội, được phát áo giáp khi lĩnh lương |
+| Thượng sĩ | 450 | Bộ đội giơ tay chào khi gặp anh |
+| Thiếu úy | 750 | Thưởng nhiệm vụ gấp đôi, lương 120.000₫ mỗi ngày |
+
+- Thay thường phục, lĩnh lương, xuất ngũ cũng ở lều này. Đánh bộ đội khi đang mặc quân phục: bị tước quân phục, trừ 50 quân công.
+
 ## Khu biệt thự Vườn Sao và khu tâm linh
 
 - **Khu biệt thự Vườn Sao** (ngay phía nam thành phố): 11 biệt thự có bể bơi, câu lạc bộ, 3 tòa tháp kính, công viên đài phun nước. Có thể lái xe vào từ cổng bắc hoặc hai đầu đại lộ.
@@ -899,6 +926,8 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
   - Trong nhà, bấm **G** ở: giường (ngủ, hồi đầy máu, qua 6 tiếng), sofa (xem TV), tủ lạnh (hồi 30% máu), tủ súng (nạp đầy đạn, 2 phút một lần).
   - **Gara nhà mình**: lái xe vào vòng xanh trước cửa gara để cất hoặc độ xe. Mỗi căn cho cất thêm 3 xe.
   - **Đàn em gác cổng**: nếu anh đã vào băng (hoặc lập băng riêng), đàn em mặc đồ của băng đứng gác hai bên cổng, trước cửa và đi tuần trong sân. Băng khác đuổi anh về tới nhà thì họ đánh giúp. Rời băng thì họ cũng đi.
+  - **Trang trí nhà**: bấm **G** ở bảng màu treo tường phòng khách. Đổi màu tường ngoài (20.000₫), tường trong (10.000₫), sofa (15.000₫), thảm và chăn ga (5.000₫).
+  - **Bày xe trong sân**: chọn trong bảng màu đó để đem xe từ gara ra sân, hoặc tự lái xe đỗ vào ô sáng cạnh lối vào gara rồi xuống xe. Sao Hôm 1 chỗ, hai căn kia mỗi căn 3 chỗ. Xe được lưu lại, muốn đi thì lên xe lái luôn.
 - **Khu tâm linh, chùa Tĩnh Tâm** (giữa thành phố và Gia Lâm): cổng tam quan, hồ sen, tháp chín tầng, đại điện, tượng Phật lớn trên thềm cao. Mở 5:00 đến 21:00.
   - Bấm **G** ở lư hương để thắp hương (hồi máu) hoặc xin quẻ, ở lầu chuông để thỉnh chuông, ở chân tượng để khấn, ở sạp trước cổng để mua hương hoa.
   - Mỗi ngày đi lễ lần đầu được thêm kinh nghiệm. Lần đầu ghé mỗi khu mới cũng được kinh nghiệm.
