@@ -132,7 +132,7 @@ function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gear
 function startupRev(v) {
   if (AU.ctx) AU.blip = AU.ctx.currentTime;
   // the pops come as the revs fall after each blip (the throttle let go), never while revving up
-  if (v.type !== 'bus' && !v.dead && POPS.on) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
+  if (v.type !== 'bus' && !v.boat && !v.dead && POPS.on) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
 }
 // at most this many short sounds play at once; quiet ones are dropped first when it is busy
 const VOICE_MAX = 40;
@@ -495,11 +495,12 @@ function computeHint() {
   const bz = bizNear(); if (bz) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + (bz.own ? 'VÀO ' : 'XEM ') + bz.name + (bz.own && bz.cash >= 1 ? ' · KÉT ' + fmtMoney(bz.cash) : ''), false];
   const shp = shopNear(); if (shp) return [(IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ') + 'VÀO ' + shp.name + (G.stars > 0 ? ' (đang bị truy nã: không bán)' : ''), false];
   const clh = clHint(); if (clh) return [clh, false];   // 6zk-hangout.js
+  const txh = taxiHint(); if (txh) return [txh, false];
   if (P.pass && P.car) return [PASS.stop ? 'ĐÀN EM ĐANG TẤP XE VÀO…' : (!G.waypoint && !G.stars ? (IN.touch ? 'CHẠM BẢN ĐỒ NHỎ ĐỂ CHỌN ĐIỂM ĐẾN · ĐÀN EM SẼ LÁI TỚI' : 'NHẤN M CHỌN ĐIỂM ĐẾN · ĐÀN EM SẼ LÁI TỚI · 2 TỰ LÁI') : (IN.touch ? 'ĐÀN EM ĐANG LÁI · TỰ LÁI ĐỂ CẦM LÁI · XE ĐỂ XUỐNG' : 'ĐÀN EM ĐANG LÁI · 2 TỰ LÁI · F XUỐNG XE')), false];
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {
     const v = nearestEnterable();
-    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
+    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : v.boat ? 'LÊN THUYỀN' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
     if (G.tut === 1) return ['LẠI GẦN MỘT CHIẾC XE ĐỂ LÊN XE', false];
     const down = mates.find(m => m.state === 'down' && dist(m.x, m.y, P.x, P.y) < 120);
     if (down) return [dist(down.x, down.y, P.x, P.y) < 40 ? 'ĐANG ĐỠ ' + down.name.toUpperCase() + ' DẬY…' : 'ĐỨNG SÁT ĐỂ ĐỠ ' + down.name.toUpperCase() + ' DẬY', true];
@@ -623,6 +624,7 @@ window.addEventListener('keydown', e => {
   if (G.state === 'map' && !e.repeat && (code === 'NumpadAdd' || code === 'NumpadSubtract')) { zoomMap(code === 'NumpadAdd' ? 1.5 : 1 / 1.5); return; }
   if (code.startsWith('Numpad') && code !== 'NumpadEnter') { IN.codes.add(code); return; }
   IN.codes.add(code);
+  if (CUT.on && G.state === 'play') { if (!e.repeat && (k === ' ' || k === 'enter' || k === 'escape')) { e.preventDefault(); cutEnd(); } return; }   // a film scene: skip it
   if (!e.repeat) {
     if (G.state === 'play' && !G.over) {
       if (k === 'f') tryAction();
@@ -630,6 +632,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'tab') cycleWeapon(1);
       else if (k === 'm') openMap();
       else if (k === 'escape') openPause();
+      else if (k === 'u') phQuick();   // the phone (6zz2-dienthoai.js)
       else if (k === 'n') dlyQuick();   // the tasks of the day (6zt-hangngay.js)
       else if (k === 'p') skQuick();   // levels and skills (6zs-capdo.js)
       else if (k === 'r') cycleRadio();
@@ -650,6 +653,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
     // the Esc that freed the mouse also opened the menu: that same key press must not close it again
     else if (G.state === 'pause' && k === 'escape' && !$('evScreen').hidden) closeEvents();
+    else if (G.state === 'pause' && (k === 'escape' || k === 'u') && !$('phScreen').hidden) closePhone();
     else if (G.state === 'pause' && (k === 'escape' || k === 'n') && !$('dlyScreen').hidden) closeDaily();
     else if (G.state === 'pause' && (k === 'escape' || k === 'p') && !$('skScreen').hidden) closeSkills();
     else if (G.state === 'pause' && k === 'escape' && !$('ownScreen').hidden) closeOwn();
@@ -904,7 +908,7 @@ function relock() {
   lockMouse(false);
   setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
 }
-function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
+function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
 // the name of the event that is on now, if any
 function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : ''; }
@@ -959,6 +963,8 @@ function startGame(fresh, mode) {
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
+  phRestore(s ? s.ph : null);   // the phone's messages
+  boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
   if (FIT.pick !== 'none') applyFit();
@@ -1023,7 +1029,7 @@ $('pGfx').addEventListener('click', () => {
   const order = ['auto', 'high', 'mid', 'low'];
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
-  QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
+  FX.on = true; QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
 });
 // weather: TỰ NHIÊN (changes by itself) -> each kind in WX (2-game.js)
 function updateWeatherLabel() { $('pWeather').textContent = 'THỜI TIẾT: ' + (WEATHER.pick === 'auto' ? 'TỰ NHIÊN' : WX[WEATHER.pick].name); }
@@ -1207,6 +1213,7 @@ function loop(now) {
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (perfCD > 0) perfCD--;
+      else if (avg > slow && QUAL < 0.9 && FX.on && GFX.pick !== 'high') { FX.on = false; perfCD = 2; }   // too slow: first the costly effects go (3a2-hieuung.js)
       else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - 0.15); resize(); perfCD = 2; }
       else if (avg < fast && QUAL < qualMax() && QUAL + 0.1 < FPSM.cap - 0.01) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
     }
@@ -1274,6 +1281,7 @@ try {
   const hot = window.claude && window.claude.hot;
   if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ inGame: G.state !== 'title' && P.active && !ZG.on, px: P.x, py: P.y }));
   // let the page paint the loading line before the city is built
-  const later = d => requestAnimationFrame(() => setTimeout(() => { boot(d); document.body.classList.remove('booting'); }, 20));
+  BOOT.p(1);
+  const later = d => requestAnimationFrame(() => setTimeout(() => { boot(d); document.body.classList.remove('booting'); BOOT.more(); }, 20));
   if (hot && typeof hot.ready === 'function') hot.ready(later); else later((hot && hot.data) || {});
-} catch (e) { boot({}); document.body.classList.remove('booting'); }
+} catch (e) { boot({}); document.body.classList.remove('booting'); BOOT.more(); }

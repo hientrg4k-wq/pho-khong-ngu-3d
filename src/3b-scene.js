@@ -659,7 +659,7 @@ function buildTrees() {
     const pts = []; for (let k = 0; k <= 6; k++) { const f = k / 6, bend = f * f * h * 0.16; pts.push([p.x + ca * bend, f * h, p.y + sa * bend]); }
     for (let k = 0; k < 6; k++) tube(S, pts[k], pts[k + 1], 2.3 - k * 0.12, 2.18 - k * 0.12, 7, k % 2 ? ptrunk : ring);
     const top = pts[6];
-    if (LEAF.on) { const c2 = leafCol(frond, 1.25), gl2 = ch.g.leaf; for (let k = 0; k < 13; k++) palmFrond(gl2, top, p.rot + k * 2.39996, p.r * (1.5 + (k % 3) * 0.12), k, mul3(c2, 0.85 + (hs + k * 7) % 10 / 30)); }
+    if (LEAF.on) { const c2 = mul3(leafCol(frond, 1.1), 1).map((v, i) => v * [1.12, 0.82, 0.95][i]), gl2 = ch.g.leaf; for (let k = 0; k < 13; k++) palmFrond(gl2, top, p.rot + k * 2.39996, p.r * (1.5 + (k % 3) * 0.12), k, mul3(c2, 0.85 + (hs + k * 7) % 10 / 30)); }
     else    for (let k = 0; k < 9; k++) {
       const a = p.rot + k * TAU / 9 + (hs % 7) * 0.05, fa = Math.cos(a), fs = Math.sin(a), len = p.r * 1.45, col = k % 2 ? frond : frond2;
       let prev = top;

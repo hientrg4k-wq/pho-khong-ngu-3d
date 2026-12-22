@@ -150,6 +150,7 @@ const SPEEDO = { on: true, a: 0, r: 0, drawn: 0 };
 function speedoMax(v) { return Math.max(60, Math.ceil(v.d.max * 0.36 * 1.15 / 20) * 20); }
 function speedoGear(v) { const vf = v.vf || 0; if (vf < -5) return 'R'; if (Math.abs(vf) < 3 && !(v.throttle > 0.1)) return 'N'; return String(gearOf(Math.abs(vf) / v.d.max) + 1); }
 function drawSpeedo(c, v) {
+  if (CUT.on) return;
   if (!SPEEDO.on || !v) return;
   const touch = IN.touch, R = touch ? clamp(Math.min(VW, VH) * 0.15, 46, 64) : clamp(Math.min(VW, VH) * 0.11, 62, 86);
   const cx = touch ? VW / 2 : VW - R - 26, cy = touch ? VH - R * 0.82 - 10 : VH - R - 30;

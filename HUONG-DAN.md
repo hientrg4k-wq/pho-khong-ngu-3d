@@ -111,6 +111,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 | Phím | Tác dụng |
 | --- | --- |
+| **U** | Mở **điện thoại**: danh bạ, tin nhắn, gọi taxi |
 | **M** | Mở bản đồ lớn. Chuột được thả tự do: **rê chuột lên một biểu tượng để xem tên** (tiệm sơn, kho vũ khí, người giao việc, bệnh viện…). Bấm chỗ trống để đặt điểm đến, GPS sẽ dẫn đường. **Cuộn chuột** hoặc **+ / −** (cả nút trên bản đồ) để phóng to, thu nhỏ; **kéo** để di chuyển bản đồ; nút ◎ về chỗ anh đứng, nút ⤢ xem toàn bản đồ. Điện thoại: hai ngón tay để phóng to |
 | **ESC** | Tạm dừng (bấm lại để chơi tiếp). Trong đó có chỉnh đồ họa, thời tiết, hỗ trợ lái, khung hình, **nhịp game**, **pô nổ (bật/tắt)**, zombie ban đêm, đài radio, giải tán đồng đội |
 | **ESC** khi đang toàn màn hình | Bấm **1 lần**: chỉ đóng bản đồ hoặc menu (hoặc mở menu), vẫn giữ toàn màn hình. Bấm **2 lần thật nhanh**: thoát toàn màn hình. Khi chơi qua link claude.ai, trình duyệt bắt buộc thoát toàn màn hình ngay lần bấm đầu, nhưng **bấm chuột hoặc phím bất kỳ** là game tự vào lại toàn màn hình (trừ khi anh đã bấm Esc 2 lần) |
@@ -163,7 +164,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 - Tay lái bẻ dần chứ không giật, và chạy càng nhanh thì bẻ càng ít, nên giữ lâu cũng không văng xe.
 - Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
 
-## Cốt truyện chính · "Vành Đai Đỏ" (4 hồi, 16 nhiệm vụ)
+## Cốt truyện chính · "Vành Đai Đỏ" (5 hồi, 20 nhiệm vụ)
 
 Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc **CHƠI TIẾP CỐT TRUYỆN TỪ NV…**): cốt truyện **tự chạy từ đầu đến cuối**. Xong nhiệm vụ này thì nhiệm vụ kế tiếp **vào luôn, không nghỉ**, kể cả giữa hai hồi (lời kết hồi đọc trong lúc anh đang đi); thất bại thì tự chơi lại nhiệm vụ đó. **Thanh tiến độ** ở góc phải cho biết tên nhiệm vụ, đang ở hồi nào, nhiệm vụ mấy, bước nào và được bao nhiêu phần trăm; các việc làm thêm cũng có thanh này. Muốn dừng thì vào lại CỐT TRUYỆN bấm **BỎ NHIỆM VỤ NÀY**. Vẫn chơi riêng được từng nhiệm vụ đã mở. Anh là **Minh**, tài xế taxi ca đêm; lời thoại hiện thành phụ đề giữa màn hình. Mỗi nhiệm vụ có giờ và thời tiết riêng (Hồi 1 đêm 23 giờ, Hồi 2 sương mù mưa phùn, Hồi 3 bão).
 
@@ -215,6 +216,31 @@ Dịch đã chữa xong, thành phố mở lại. Đại ca băng đồng minh (
 | **NV16 · Trùm đảo** | Lái tới **giữa cầu vịnh**, đánh **Vinh Bạc** và Bạch Ưng (tha Khải thì Vinh Bạc ít người và yếu hơn). Băng đồng minh tới giúp. Vinh Bạc đầu hàng: **giao cho Đại úy Khánh** hay **tự tay hạ** | 1.500.000₫ |
 
 - **Kết thúc yên bình**: tha Khải ở NV15 và giao Vinh Bạc cho công an ở NV16. Hạ Vinh Bạc thì là kết thúc "Trùm mới".
+
+### Hồi 5 · Biển đêm (một tháng sau)
+
+Hồi này có **cảnh quay như phim**: dải đen trên dưới, camera tự lia. Bấm **Space** (điện thoại: chạm **BỎ QUA**) để qua cảnh.
+
+| Nhiệm vụ | Làm gì | Thưởng |
+| --- | --- | --- |
+| **NV17 · Đèn lạ ngoài khơi** | Ra **bến tàu**, lên **ca nô**, lái ra **hòn đảo nhỏ**. Hạ bọn buôn lậu rồi mở **thùng hàng** | 500.000₫ |
+| **NV18 · Đuổi tàu trong đêm** | Đuổi **ca nô đen** chạy men bờ. Giữ thật gần (dưới 15 m) cho thanh ép tàu đầy 100%. Húc vào thì đầy nhanh hơn. Để nó chạy quá xa là thua | 600.000₫ |
+| **NV19 · Sổ hàng ở cảng** | Hạ Bạch Ưng và **Sói Bạc** ở cảng, lấy **cuốn sổ**. Chọn: **đưa Đại úy Khánh** (Phong ít lính hơn) hay **đọc lên đài** (dân chài kéo ra) | 700.000₫ |
+| **NV20 · Bình minh trên biển** | Lái ca nô đuổi **Thiếu tá Phong** ra đảo, đánh trận cuối. Chọn: **đưa ra tòa** hay **bỏ lại trên đảo** | 2.500.000₫ |
+
+## Đi thuyền
+
+- Quanh đảo có **7 bến tàu** (dấu ⚓ trên bản đồ), bến nào cũng có **ca nô** (nhanh) và **thuyền câu** (chậm, êm). Đi ra cầu tàu, bấm **F** để lên.
+- **W S** ga và lùi, **A D** bẻ lái, **Shift** tăng tốc. Muốn lên bờ: lái sát cầu tàu hoặc bờ cát, đi chậm lại rồi bấm **F**.
+- Ngoài khơi có **9 hòn đảo nhỏ** (dấu ? vàng), mỗi hòn một **rương kho báu**. Mở đủ 9 rương thưởng thêm 2.000.000₫.
+
+## Điện thoại
+
+Bấm **U** (hoặc nút hình điện thoại ở góc phải, hoặc Esc → ĐIỆN THOẠI).
+
+- **DANH BẠ**: Chú Sáu (việc trong cốt truyện), đàn em trong băng, cứu hộ kéo xe tới gần, cơm giao tận nơi (hồi 40% máu), bác sĩ (đầy máu), luật sư (xoá tới 3 sao truy nã).
+- **TIN NHẮN**: mọi người nhắn cho anh sau mỗi nhiệm vụ. Số đỏ trên nút là số tin chưa đọc.
+- **TAXI**: chọn nơi muốn tới, xe chạy tới đón. Bấm **F** để lên. Ngồi ngắm phố tới nơi, hoặc bấm **G** để tới ngay. Bấm **F** giữa đường thì xuống sớm, trả ít tiền hơn. Bị truy nã từ 2 sao thì không tài xế nào nhận.
 
 ## Cấp độ và kỹ năng
 
@@ -501,6 +527,11 @@ Esc (điện thoại: ✕ góc dưới trái) để thôi hát/nhảy. Đang b�
 
 **Say:** bia, cocktail làm anh say dần (góc dưới trái hiện NGÀ NGÀ / HƠI SAY / SAY KHƯỚT, màn hình ửng vàng). Say thì đi loạng choạng, lái xe lạng tay lái, camera lắc. Uống quá nhiều là gục tại chỗ vài giây. Ngồi yên thì tỉnh chậm, đi lại thì tỉnh nhanh hơn.
 
+### Thêm nhà và tiệm mở cửa
+
+- Có **16 nhà dân** vào chơi được (trước là 8), thêm quán net, tiệm tóc, quán phở, tạp hoá.
+- **PHÒNG GYM** (3 chỗ): bấm **G** để tập một buổi (60₫). Tập xong **đấm và chém mạnh hơn 30% trong 5 phút**, buổi đầu mỗi ngày còn được 40 kinh nghiệm.
+
 ## Phố Việt, Tết và việc làm thêm
 
 ### Phố Việt
@@ -773,7 +804,13 @@ Chỉ có khi mở game qua link Claude artifact.
 Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **TỰ ĐỘNG**. Máy yếu hoặc thấy giật thì chọn THẤP: hình kém đẹp hơn nhưng chạy mượt hơn.
 
 - Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
+- **Nước biển và sông như thật** (VỪA, CAO): có sóng, phản chiếu nhà, thuyền, bầu trời, thấy đáy ở chỗ nông, có bọt sóng ven bờ. Góc khuất có bóng tối, nhìn về phía mặt trời thấy tia nắng. Mặt trời mọc đông lặn tây nên bóng đổ dài ngắn theo giờ.
+- Mức **CAO** tải thêm ảnh bề mặt nét gấp đôi sau khi vào game (đường, tường, gạch, cỏ).
+- Lần đầu mở game có thanh **ĐANG TẢI** kèm phần trăm. Mạng yếu tải dở thì bấm vào dòng chữ để tải lại.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
+- **Phố có thêm 8 kiểu nhà Việt**: nhà kính, nhà tập thể cũ có chuồng cọp, nhà kiểu Pháp, nhà cấp bốn, khách sạn mini, nhà gạch mộc, nhà tân cổ điển, nhà đang xây.
+- **Xe mới ngoài phố**: xe bán tải, xe tải thùng kín, xe tải mui bạt, xe ben chở cát, xe cứu thương. Cướp lái được như xe khác.
+- **Người đi phố mỗi người một kiểu**: khẩu trang, kính, mũ lưỡi trai, tai nghe, ba lô, túi đeo chéo, túi ni lông.
 - **Nhà phố và đồ vật ngoài đường dựng như thật**: tường sơn cũ có vệt nước mưa, gạch ốp, cửa cuốn, cửa sổ có khung và rèm, ban công, mái tôn, biển hiệu tôn sơn, mái che. Ngoài phố có cục nóng điều hòa, ống nước, bồn nước, thùng rác, túi rác, thùng giấy, chậu cây, ghế nhựa, trụ nước cứu hỏa, tủ điện, lốp xe, ghế đá. Đêm xuống, một số cửa sổ sáng đèn.
 - **KHUNG HÌNH** (trong menu **ESC**):
   - **CÂN BẰNG**: giữ khoảng 60 khung hình/giây với hình nét nhất.

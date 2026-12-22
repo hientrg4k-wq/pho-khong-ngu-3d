@@ -266,6 +266,18 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
   else {
     vec3 n = normalize(vNor);
     if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
+    // the side wall of a tube house (3n-kitmesh.js): slabs, small windows with a frame and a drip stain, a vent here and there
+    float side = fract(vMat) > 0.2 && fract(vMat) < 0.4 ? 1.0 : 0.0, sLit = 0.0;
+    if (side > 0.0) {
+      vec2 q = vec2(vUV.x + 5.0, vUV.y), c = vec2(floor(q.x / 2.6), floor(q.y / 3.3)), f = vec2(fract(q.x / 2.6) * 2.6 - 1.3, fract(q.y / 3.3) * 3.3 - 1.9);
+      float id = floor(dot(vPos.xz, n.xz) * 0.05 + 0.5), h = fract(sin(dot(vec3(c, id), vec3(12.99, 78.23, 37.72))) * 43758.5), aw = max(fwidth(vUV.x), fwidth(vUV.y));
+      base *= 1.0 - 0.16 * (1.0 - smoothstep(0.1, 0.16 + aw, abs(fract(q.y / 3.3 + 0.5) - 0.5) * 3.3));
+      if (c.y > 0.5 && h < 0.42) {
+        vec2 r = h < 0.3 ? vec2(0.42 + h * 0.8, 0.6) : vec2(0.24, 0.2), d = abs(f) - r; float o = max(d.x, d.y), fr = 1.0 - smoothstep(0.08, 0.08 + aw, o), pn = 1.0 - smoothstep(-aw, 0.0, o);
+        base *= 1.0 - 0.3 * step(abs(f.x), r.x) * smoothstep(-r.y - 1.5, -r.y, f.y) * step(f.y, -r.y); base = mix(base, h < 0.15 ? vec3(0.78) : vec3(0.3, 0.27, 0.23), fr);
+        float bar = h < 0.3 ? step(abs(f.x), 0.03) : step(0.5, fract(f.y * 9.0)); pn *= 1.0 - bar; base = mix(base, vec3(0.1, 0.12, 0.14), pn); sLit = pn * step(h, 0.3) * step(fract(h * 91.7), 0.3); wm = 1.0 - max(fr, pn);
+      }
+    }
     if (uDetK > 0.0) {
       float m = detMat(n);
       // paint-box greens turn into the olive greens of real grass
@@ -310,13 +322,14 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
           float dirt = clamp((1.02 - bl) * 0.9 + (1.0 - st) * 0.8 + 0.5 * (1.0 - smoothstep(0.0, 11.0, vPos.y)) * (1.5 - bl), 0.0, 1.0) * k;
           base = mix(base, base * vec3(0.6, 0.585, 0.53), dirt * 0.62) * (1.0 + 0.1 * k);
         }
-        vec2 tn = textureGrad(uDetN, vec3(uv, lf), gx, gy).xy * 2.0 - 1.0;
+        vec3 t3 = textureGrad(uDetN, vec3(uv, lf), gx, gy).xyz; vec2 tn = t3.xy * 2.0 - 1.0; base *= mix(1.0, t3.z, 0.7 * k);
         n = normalize(n + (T * tn.x + B * tn.y) * dp.y * k);
       }
     }
     // window glass: a dim room or a curtain behind it (vUV.x: a number per pane, 3n-kitmesh.js), the street and the sky on it
     float gls = !gl_FrontFacing ? 0.0 : floor(vMat + 0.5) == 17.0 ? 1.0 : 0.0;
     float gem = vEm, cwall = gl_FrontFacing && floor(vMat + 0.5) == 21.0 ? 1.0 : 0.0;   // 21: tinted mirror glass (6zu-khumoi.js)
+    if (side > 0.0) { gem = vEm * sLit; base = mix(base, vec3(1.0, 0.8, 0.5), sLit * step(0.05, vEm)); }
     if (gls > 0.0) {
       // frame and glazing bars (vUV: 0..1 inside the pane, vCol.gb: its size in 5 m)
       vec2 sz = vCol.gb * 5.0, q = vUV * sz, e = min(q, sz - q); float bars = max(1.0, floor(sz.x / 0.85 + 0.5)), bx = abs(fract(vUV.x * bars + 0.5) - 0.5) * sz.x / bars, aw = 0.7 * max(fwidth(q.x), fwidth(q.y));
@@ -560,7 +573,7 @@ void main() {
 }`;
 const FS_FINAL = `#version 300 es
 precision highp float;
-in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; out vec4 oCol;
+in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
 // highlights roll off smoothly instead of clipping (keeps the hue: works on the brightest channel)
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
@@ -570,6 +583,8 @@ void main() {
     vec3 nb = texture(uScene, vUV + vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV - vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV + vec2(0.0, uPx.y)).rgb + texture(uScene, vUV - vec2(0.0, uPx.y)).rgb;
     c = max(c + clamp(c - nb * 0.25, -0.08, 0.08) * uSharp, 0.0);
   }
+  // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
+  if (uAoK.a > 0.0) { vec2 o = texture(uAo, vUV).rg; float b = max(max(c.r, c.g), c.b); c *= mix(1.0, o.r, uAoK.a * (1.0 - smoothstep(0.85, 1.5, b))); c += uAoK.rgb * o.g; }
   c += texture(uBloom, vUV).rgb * uBloomK;
   c = roll(c * uExpo);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -595,11 +610,11 @@ function postFree() {
   del(POST.fboMS, 'deleteFramebuffer'); del(POST.rbC, 'deleteRenderbuffer'); del(POST.rbD, 'deleteRenderbuffer'); del(POST.rbD1, 'deleteRenderbuffer');
   if (POST.tex) { gl.deleteTexture(POST.tex.t); gl.deleteFramebuffer(POST.tex.f); }
   for (const l of POST.lv) { gl.deleteTexture(l.t); gl.deleteFramebuffer(l.f); }
-  POST.fboMS = POST.rbC = POST.rbD = POST.rbD1 = POST.tex = null; POST.lv = []; POST.w = POST.h = 0;
+  fxFree(); POST.fboMS = POST.rbC = POST.rbD = POST.rbD1 = POST.tex = null; POST.lv = []; POST.w = POST.h = 0;
 }
 // (re)build the buffers for a w x h screen; tries HDR+MSAA, then plain 8-bit, then gives up
 function postSize(w, h, ms) {
-  if (POST.w === w && POST.h === h && POST.msWant === ms) return POST.ok;
+  if (POST.w === w && POST.h === h && POST.msWant === ms && POST.fxWant === !!gfx().fx) return POST.ok; POST.fxWant = !!gfx().fx;
   postFree(); POST.msWant = ms;
   const fl = !!gl.getExtension('EXT_color_buffer_float');
   const tries = []; if (fl) tries.push([gl.RGBA16F, ms]); tries.push([gl.RGBA8, ms]); if (ms) tries.push([gl.RGBA8, 0]);
@@ -625,6 +640,7 @@ function postSize(w, h, ms) {
       for (let i = 0; i < 5 && ok; i++) { bw = Math.max(1, bw >> 1); bh = Math.max(1, bh >> 1); const l = postTex(bw, bh); POST.lv.push(l); ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
       while (gl.getError()) ok = false;
+      if (ok) { POST.w = w; POST.h = h; if (gfx().fx) fxSize(w, h); while (gl.getError()); }
       if (ok) { POST.w = w; POST.h = h; POST.ok = true; return true; }
     } catch (e) { POST.err = String(e); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); postFree(); POST.msWant = ms;
@@ -636,7 +652,7 @@ function glInit() {
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
   P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH); P_DEPTHA = glProgram(VS_LIT, FS_DEPTHA);
   P_DOWN = glProgram(VS_POST, FS_DOWN); P_UP = glProgram(VS_POST, FS_UP); P_FINAL = glProgram(VS_POST, FS_FINAL);
-  shadowSize(1);
+  shadowSize(1); fxInit();
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
   SKYVAO = gl.createVertexArray(); gl.bindVertexArray(SKYVAO);
   const sb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -678,7 +694,7 @@ const DET = { k: 0, ready: false, tA: null, tN: null, p: new Float32Array(DET_MA
 const mat = (c, m) => [c[0], c[1], c[2], m];
 function detInit() {
   const n = DET_DATA.length, an = gl.getExtension('EXT_texture_filter_anisotropic');
-  const make = (unit, size) => {
+  const make = DET.make = (unit, size) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(size) + 1, gl.RGBA8, size, size, n);
@@ -707,6 +723,22 @@ function detInit() {
       im.src = src;
     }
   });
+}
+// the sharp set (3g-texhd.js), once it is here and the graphics level is CAO: made beside the old one, a picture at a time, then swapped in
+function detSharp() {
+  if (DET.hd || !DET.ready || !gfx().hd || typeof DETHD_DATA === 'undefined') { if (gfx().hd && !DET.hd && typeof BOOT !== 'undefined') BOOT.more('texhd'); return; }
+  DET.hd = 1; const D = DETHD_DATA, tA = DET.make(5, 1024), tN = DET.make(6, 512); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D_ARRAY, DET.tA); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D_ARRAY, DET.tN); gl.activeTexture(gl.TEXTURE0);
+  let k = 0; const next = () => {
+    const i = k >> 1, n = k & 1, unit = 5 + n, t = n ? tN : tA, old = n ? DET.tN : DET.tA, im = new Image();
+    im.onload = () => {
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, im.width, im.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      if (++k < D.length * 2) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, old); gl.activeTexture(gl.TEXTURE0); setTimeout(next, 60); return; }
+      for (const [u, T, o] of [[5, tA, DET.tA], [6, tN, DET.tN]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.deleteTexture(o); }
+      DET.tA = tA; DET.tN = tN; DET.hd = 2; gl.activeTexture(gl.TEXTURE0);
+    };
+    im.src = n ? D[i].n : D[i].a;
+  }; next();
 }
 // static mesh from a Geo
 function glMesh(g) {

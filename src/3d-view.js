@@ -47,7 +47,7 @@ function cycleCamera() {
 }
 // first person: through the character's eyes on foot, from the driver's seat in a vehicle
 // (knocked down or in a car lying on its roof the camera steps back out for the moment)
-function fpView() { return CAM.mode === 3 && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
+function fpView() { return CAM.mode === 3 && !CUT.on && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
 // where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
 // the passenger seat (a teammate driving, 6m-doors.js) is the driver's seat mirrored to the right
 function fpSeat(v) {
@@ -57,10 +57,11 @@ function fpSeat(v) {
 function fpSeat0(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
   if (t === 'moto') { const MR = motoRide(v); return [MR.x + 0.5 + MR.lean * 6, 17.6 + MR.y - MR.lean * 2, 0]; }
+  if (/^truck/.test(v.model)) return [hl - 8.5, 18.8, -hw * 0.42];
   if (t === 'van') return [hl - 16.5, 18.5, -hw * 0.38];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
   const sport = t === 'sport';
-  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : v.model === 'suv_lx' ? 15.6 : 12.7, -hw * 0.35];
+  return [sport ? d.L * 0.04 - 1 : d.L * 0.12, sport ? 10.8 : v.model === 'suv' ? 15.2 : v.model === 'suv_lx' || v.model === 'pickup' ? 15.6 : 12.7, -hw * 0.35];
 }
 // looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
@@ -79,6 +80,7 @@ function updateCamera(dt) {
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
   CAM.near = 2.5;
+  if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
   if (G.over === 'wasted' && !title) { CAM.yaw += dt * 0.55; CAM.userT = 0; }
   // looking aside (Q / E): the view turns about 80 degrees while the key is held; walking still
@@ -198,21 +200,22 @@ function dayInfo() {
   return { dark: 0.45 * (7 - h), amb: DAWN, h, dusk: 7 - h };
 }
 function updateLighting() {
-  const di = dayInfo(), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk, 0, 1) * (1 - Math.abs(2 * k - 1)) : 0;
+  const di = dayInfo(), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
   R3.dark = di.dark; R3.night = k;
   if (di.zm) {
     R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.1, 0.17, 0.11]; R3.gnd = [0.035, 0.055, 0.035];
     R3.sunCol = [0.1, 0.17, 0.11]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.25; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95;
     return;
   }
-  const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.012, 0.02, 0.055], nHor = [0.075, 0.09, 0.17], duskHor = [0.98, 0.56, 0.36], duskZen = [0.32, 0.22, 0.45];
+  const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.012, 0.02, 0.055], nHor = [0.075, 0.09, 0.17], duskHor = [1.05, 0.55, 0.28], duskZen = [0.32, 0.22, 0.45];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
-  R3.sky = mix3(mix3([0.6, 0.64, 0.72], [0.15, 0.17, 0.27], k), [0.62, 0.45, 0.48], du * 0.5);
-  R3.gnd = mix3([0.42, 0.4, 0.36], [0.06, 0.06, 0.08], k);
-  R3.sunCol = mix3(mix3([0.64, 0.6, 0.52], [0.11, 0.13, 0.21], k), [0.8, 0.42, 0.24], du * 0.6);
-  R3.sunDir = k < 0.55 ? [0.45, 0.75 - du * 0.45, 0.35] : [-0.4, 0.72, -0.45];
+  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.17, 0.195, 0.31], k), [0.66, 0.5, 0.5], du * 0.5);
+  R3.gnd = mix3([0.52, 0.49, 0.43], [0.06, 0.06, 0.08], k);
+  R3.sunCol = mix3(mix3([0.92, 0.85, 0.71], [0.12, 0.145, 0.235], k), [1.15, 0.6, 0.28], du * 0.65);
+  // the sun goes from east to west over the day (in small steps, so the shadows do not crawl), the moon stays
+  { const t = clamp((Math.round(di.h * 40) / 40 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, 0.24 + Math.sin(t) * 0.62, 0.42] : [-0.4, 0.72, -0.45]; }
   { const s = R3.sunDir, l = Math.hypot(s[0], s[1], s[2]); R3.sunDir = [s[0] / l, s[1] / l, s[2] / l]; }
   const vk = gfx().view; R3.fog = [lerp(700, 420, k) * vk, lerp(2500, 1650, k) * vk];
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
@@ -363,7 +366,7 @@ function postPass(P, dst, src, tx, ty) {
 }
 function postEnd() {
   if (!POST.active) return;
-  const w = POST.w, h = POST.h, night = R3.night, rain = R3.rain || 0;
+  const w = POST.w, h = POST.h, night = R3.night, rain = R3.rain || 0; fxShade();
   if (POST.ms) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, POST.fboMS); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, POST.tex.f);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -389,7 +392,8 @@ function postEnd() {
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, L[0].t);
   gl.uniform1i(F.u.uScene, 3); gl.uniform1i(F.u.uBloom, 4);
   gl.uniform1f(F.u.uBloomK, (0.08 + night * 0.24) * (1 + rain * 0.4));
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.06);
+  gl.activeTexture(gl.TEXTURE7); if (FX.shaded) gl.bindTexture(gl.TEXTURE_2D, FX.ao.t); gl.uniform1i(F.u.uAo, 7); { const s = R3.sunCol, c = R3.hor; gl.uniform4f(F.u.uAoK, (s[0] + c[0]) * 0.26, (s[1] + c[1]) * 0.25, (s[2] + c[2]) * 0.2, FX.shaded ? 0.7 : 0); }
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2);
   gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
   const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
@@ -413,6 +417,7 @@ function render() {
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
   updateLighting(); setupMatrices(); gatherLights();
+  if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   drawWorldDynamic(); updateSignalLamps();
   shadowPass();
@@ -441,7 +446,7 @@ function render() {
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
   drawLit(CH3.glob.land, DETO);
-  drawLit(CH3.glob.water, { water: true });
+  const oldSea = !FX.ok || !gfx().post; if (oldSea) drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
   rpDraw(); useProg(P_LIT);   // people (3w-people.js)
@@ -459,6 +464,7 @@ function render() {
   gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night);
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  if (!oldSea) fxWater(CH3.glob.water);   // 3a2-hieuung.js
   useProg(P_LIT);
   // see-through glass (every car and the van): what is inside shows through, lightly tinted
   let anyGlass = false; for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
@@ -489,6 +495,7 @@ const _pp = {};
 const NAMEFONT = "'Be Vietnam Pro', system-ui, sans-serif";
 function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function tagPill(text, x, y, col, bubble) {
+  if (CUT.on) return;
   const c = octx;
   c.font = (bubble ? '600 ' : '700 ') + '12.5px ' + NAMEFONT;
   const w = c.measureText(text).width + 14, h = 20;

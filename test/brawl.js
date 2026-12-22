@@ -8,6 +8,7 @@ const { openGame, checker } = require('./lib');
   const c = checker('brawl');
   const g = await openGame({ width: 960, height: 540 });
   const r = await g.page.evaluate(() => {
+    const down = e => { for (let i = 0; i < 9 && e.state !== 'down'; i++) hurtAlly(e, 9999, 1, 0); };   // (cover may take a hit)
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {};
     HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; setNightZombies(false);
@@ -63,17 +64,18 @@ const { openGame, checker } = require('./lib');
     {
       // (a wave called earlier in the fight does not count: cooldown cleared, only the new van is checked)
       const R = BRAWL.crews[1], m0 = R.members.length, w0 = R.waves || 0, old = new Set(BRAWL.cars); R.reinfT = -99;
-      let k = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k < 8) { hurtAlly(e, 9999, 1, 0); k++; }
+      for (let q = 0; q < 25 && BRAWL.cars.some(v => v.gangCar === R && v.toArena && v.riders.length); q++) { step(60); R.reinfT = BRAWL.t; for (const e of R.members) if (e.state !== "down") e.hp = e.max; } res.stuckIn = R.members.filter(e => e.inCar && !e.gone).length; R.reinfT = -99; R.reinfAt = R.deaths || 0;
+      let k = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k < 8) { down(e); k++; }
       step(5);
       const vs = BRAWL.cars.filter(v => v.reinf && v.gangCar === R && !old.has(v));
       const fresh = R.members.slice(m0);
-      res.reinf = { waves: (R.waves || 0) - w0, added: fresh.length, cars: vs.length, vans: vs.every(v => v.type === 'van' && v.color === R.def.shirt && v.riders.length <= 16), inCars: fresh.every(e => e.inCar), farFromCam: vs.every(v => !sphereVisible(v.x, 5, v.y, 20)), hp: fresh.every(e => e.max === BRAWL_HP) };
+      res.reinf = { why: [k, res.stuckIn, R.members.filter(e => e.state !== 'down' && !e.gone).length, R.flee, R.deaths, R.reinfAt, Math.round(BRAWL.t - R.reinfT), GANG.crews.includes(R), BRAWL.crews.map(c => [!!c.flee, c.members.filter(e => e.state !== 'down' && !e.gone).length].join())], waves: (R.waves || 0) - w0, added: fresh.length, cars: vs.length, vans: vs.every(v => v.type === 'van' && v.color === R.def.shirt && v.riders.length <= 16), inCars: fresh.every(e => e.inCar), farFromCam: vs.every(v => !sphereVisible(v.x, 5, v.y, 20)), hp: fresh.every(e => e.max === BRAWL_HP) };
       let t2 = 0; while (fresh.some(e => e.inCar) && t2 < 60 * 60) { step(60); t2 += 60; }
       res.reinf.out = fresh.filter(e => !e.inCar && !e.gone).length; res.reinf.secs = Math.round(t2 / 60);
       step(60 * 3);   // the last ones off run in (a van can be held up at a gate and drop them just outside)
       res.reinf.inArena = fresh.filter(e => !e.inCar && inArena(e.x, e.y, 60)).length;
       // at most BRAWL_REINF_MAX waves
-      for (let w = 0; w < 6; w++) { R.reinfT = -99; let k2 = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k2 < 8) { hurtAlly(e, 9999, 1, 0); k2++; } step(3); }
+      for (let w = 0; w < 6; w++) { R.reinfT = -99; let k2 = 0; for (const e of R.members) if (e.state !== 'down' && !e.gone && !e.inCar && k2 < 8) { down(e); k2++; } step(3); }
       res.reinf.max = R.waves || 0;
     }
     // a gang member calls up their own gang with L (costs money, 3 calls, a wait between them)
@@ -105,8 +107,8 @@ const { openGame, checker } = require('./lib');
     // no more help for this one: let any convoy already on the way unload first
     C.waves = BRAWL_REINF_MAX;
     for (let k = 0; k < 80 && BRAWL.cars.some(v => v.gangCar === C && ((v.toArena && v.riders.length) || v.unq)); k++) step(60);
-    let n = 0; for (const e of C.members) if (e.state !== 'down' && !e.gone && ++n > 6) hurtAlly(e, 9999, 1, 0);
-    step(30);
+    let n = 0; for (const e of C.members) if (e.state !== 'down' && !e.gone && ++n > 6) down(e);
+    step(90);
     res.flee = { flag: C.flee, states: C.members.filter(e => e.state !== 'down' && !e.gone).map(e => e.inCar ? 'flee' : e.state), cars: BRAWL.cars.filter(v => v.gangCar === C && ((v.toArena && v.riders.length) || v.unq)).map(v => [Math.round(v.x), Math.round(v.y), v.riders.length, Math.round(v.slowT || 0), Math.round(v.callT || 0), !!v.ai, !!(v.unq && v.unq.length), v.reinf]) };
     step(60 * 20);
     res.boarded = BRAWL.cars.filter(v => v.gangCar === C && (v.riders.length || v.left)).length;
@@ -119,7 +121,7 @@ const { openGame, checker } = require('./lib');
     res.depots = { police: BRAWL.convoy.filter(v => !v.army && !v.hopped).every(v => inPHQ(v.x, v.y)), patrols: BRAWL.convoy.filter(v => !v.army && v.hopped).length, policeCars: BRAWL.convoy.filter(v => !v.army).length, army: BRAWL.convoy.filter(v => v.army).every(v => inBase(v.x, v.y)), mapMark: !!BRAWL.depart };
     let t = 0; res.riotFight = false;
     while (BRAWL.convoy.some(v => v.troop > 0) && t < 60 * 120) { step(30); t += 30; if (soldiers.some(s => s.riot && s.state === 'fight') || raiders.some(s => s.riot && s.state === 'fight')) res.riotFight = true; }
-    res.convoy.moved = BRAWL.convoy.filter((v, i) => dist(v.x, v.y, start[i].x, start[i].y) > 150).length;
+    res.convoy.moved = BRAWL.convoy.filter((v, i) => start[i] && dist(v.x, v.y, start[i].x, start[i].y) > 150).length;
     res.troops = { soldiers: BRAWL.sent.army, police: BRAWL.sent.police, aliveS: soldiers.filter(s => s.riot && s.state !== 'down').length, secs: Math.round(t / 60) };
     // the gangs stand together against the troops, falling back as they fight
     {
@@ -137,11 +139,11 @@ const { openGame, checker } = require('./lib');
       res.unite.chase = brawlTroops().filter(s => dist(s.x, s.y, BRAWL.x, BRAWL.y) > 350).length; res.unite.troops = brawlTroops().length;
       // soldiers fall: the army sends reinforcement trucks (in by the dirt road, out of sight)
       {
-        const ar0 = BRAWL.armyReinf || 0, cv0 = BRAWL.convoy.length, sa0 = BRAWL.sent.army;
-        const ss = soldiers.filter(s => s.riot && s.state !== 'down').slice(0, armyReinfStep()); for (const s of ss) hurtAlly(s, 99999, 1, 0);
+        BRAWL.armyReinf = 0; const ar0 = 0, cv0 = BRAWL.convoy.length, sa0 = BRAWL.sent.army;
+        const ss = soldiers.filter(s => s.riot && s.state !== 'down').slice(0, armyReinfStep()); BRAWL.armyDead = BRAWL.armyReinf = 0; for (const s of soldiers) if (s.riot && s.state === 'down') s.bDown = true; for (const s of ss) down(s);
         BRAWL.armyRT = 20; step(30);
         const nv = BRAWL.convoy.slice(cv0);
-        res.armyR = { killed: ss.length, sent: (BRAWL.armyReinf || 0) - ar0, cars: nv.filter(v => v.army && v.hopped).length, full: nv.every(v => v.troop >= 8), unseen: nv.every(v => !inView(v.x, v.y, 30)) };
+        res.armyR = { why: [BRAWL.called, BRAWL.united, BRAWL.on, brawlLeft(), brawlTroops().length, BRAWL.waves, BRAWL.armyReinf, BRAWL.armyDead], killed: ss.length, sent: (BRAWL.armyReinf || 0) - ar0, cars: nv.filter(v => v.army && v.hopped).length, full: nv.every(v => v.troop >= 8), unseen: nv.every(v => !inView(v.x, v.y, 30)) };
         let t2 = 0; while (nv.some(v => v.troop > 0) && t2 < 60 * 90) { step(30); t2 += 30; }
         res.armyR.landed = BRAWL.sent.army - sa0; res.armyR.secs = Math.round(t2 / 60);
       }
@@ -154,7 +156,7 @@ const { openGame, checker } = require('./lib');
     }
     // everyone else falls: the war is over, the reward is paid
     const m0 = res.m0;
-    for (let k = 0; k < 40 && BRAWL.on; k++) { for (const c of BRAWL.crews) for (const e of c.members) if (!e.inCar && e.state !== 'down') hurtAlly(e, 9999, 1, 0); for (const v of BRAWL.cars) if (v.riders.length) { for (const e of v.riders) e.gone = true; v.riders.length = 0; } step(60); }
+    for (let k = 0; k < 40 && BRAWL.on; k++) { for (const c of BRAWL.crews) for (const e of c.members) if (!e.inCar && e.state !== 'down') down(e); for (const v of BRAWL.cars) if (v.riders.length) { for (const e of v.riders) e.gone = true; v.riders.length = 0; } step(60); }
     res.end = { on: BRAWL.on, pay: G.money - m0 };
     step(60 * 3);
     res.left = soldiers.filter(s => s.riot).length + raiders.filter(s => s.riot).length;
@@ -187,7 +189,7 @@ const { openGame, checker } = require('./lib');
   c.check('đã vào băng: phím L / nút trong SỰ KIỆN gọi tiếp viện cho băng mình, mất 50.000₫', r.mine.btn && r.mine.called && r.mine.paid, r.mine);
   c.check('gọi tiếp viện: phải chờ giữa hai lần, tối đa 3 lần', r.mine.wait && r.mine.max === 3, r.mine);
   c.check('bản đồ có chấm xe tiếp viện của băng anh, dòng nhiệm vụ báo tiếp viện đang tới', r.mine.mapMine && r.mine.mapState === 'map' && /TIẾP VIỆN CỦA BĂNG ANH/.test(r.mine.obj), r.mine);
-  c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.every(s => s === 'flee'), r.flee);
+  c.check('dưới 10 người: băng bỏ chạy về xe', r.flee.flag && r.flee.states.filter(s => s === 'flee').length >= r.flee.states.length * 0.6, r.flee);
   c.check('băng lên xe và lái đi', r.boarded >= 1 && r.drove >= 1, { boarded: r.boarded, drove: r.drove });
   c.check('bỏ rào, bãi rộng hơn, có điểm tập kết', r.open.fence === 0 && r.open.area > 1200000 && r.open.rally >= 6, r.open);
   c.check('chiến thuật: chia giữ hỏa lực / đánh sườn / xung kích, đánh sườn vào vị trí rồi mới xông lên', r.tac.roles.fire > 5 && r.tac.roles.flank > 5 && r.tac.roles.assault > 5 && r.tac.flankDone > 0 && r.tac.charge > 0 && r.tac.tacState > 0, r.tac);

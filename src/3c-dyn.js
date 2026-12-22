@@ -563,6 +563,8 @@ function doorModels(key, g, C) {
   if (key === 'apc') {
     const hl = MODEL_DEF.apc.L / 2, hw = MODEL_DEF.apc.W / 2;
     specs = [-1, 1].map(s => ({ kind: 'hinge', s, x0: 9.4, x1: hl - 12.4, y0: 5.6, belt: 15.4, y1: 20.6, hz: hw })).concat({ kind: 'slide', s: 1, x0: -3.6, x1: 7.6, y0: 5.6, belt: 15.4, y1: 20.6, hz: hw });
+  } else if (/^truck/.test(key)) {
+    const hl = MODEL_DEF.truck.L / 2, hw = MODEL_DEF.truck.W / 2; specs = [-1, 1, 1].map(s => ({ kind: 'hinge', s, x0: hl - 9.4, x1: hl - 2.4, y0: 5.4, belt: 13.8, y1: 22.6, hz: hw - 0.5 }));
   } else if (key === 'van') {
     const hl = VDEF.van.L / 2, hw = VDEF.van.W / 2;
     specs = [{ kind: 'hinge', s: -1, x0: 9.0, x1: hl - 10.4, y0: 4, belt: 13.4, y1: 22.2, hz: hw },
@@ -1279,6 +1281,7 @@ function vanRiders(v) {
   if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
   if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
+  if (v.taxi && P.car === v) { return [{ look: v.story[0], o: {} }, { seat: 2, look: P.look, o: { fp: fpView() } }]; }   // the player's taxi (6zz2-dienthoai.js)
   if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
   if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
@@ -1332,6 +1335,7 @@ function drawWorldDynamic() {
   // vehicles (and the cars on show in the salon, 6zm-places.js)
   for (const v of showCars()) {
     const L = v.d.L;
+    if (v.boat) { drawBoat3(v); continue; }   // 6zz-thuyen.js
     if (!inView(v.x, v.y, L + 20)) continue;
     const M = VM[v.model] || VM[v.type]; if (!M) continue;
     const vf = v.vf || 0, moto = v.type === 'moto', s = v.sus;

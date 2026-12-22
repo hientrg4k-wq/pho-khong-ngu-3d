@@ -238,8 +238,8 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
 function rpProps() {
   const g = () => new Geo(), one = (n, build, max) => { const q = g(); build(q); PM[n] = glInst(q, max || 60); }, W = [1, 1, 1];
   const rod = (q, r, y0, y1, col, n) => loft(q, [[y0, r, r], [y1, r, r]], n || 8, col, true, true);
-  // the two long panels of an áo dài (hip frame, y from the ground), open at the sides
-  one('aoPanel', q => { const V = [[9.6, 1.05, 1.5], [8, 1.2, 1.75], [5.6, 1.25, 1.75], [2.6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
+  // the two long panels of an áo dài (hip frame, y from the hip joint), open at the sides
+  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
   one('pPhone', q => { q.box(-0.05, -0.75, -0.38, 0.05, 0.75, 0.38, [0.06, 0.06, 0.07], W); q.box(-0.065, -0.68, -0.33, -0.05, 0.68, 0.33, [0.5, 0.72, 0.95], W); });
   one('pGlass', q => { loft(q, [[-0.55, 0.3, 0.3], [0.7, 0.4, 0.4]], 10, [0.9, 0.72, 0.28], true, false); loft(q, [[0.55, 0.385, 0.385], [0.72, 0.4, 0.4]], 10, [0.98, 0.97, 0.92], false, true); });
   one('pBowl', q => { loft(q, [[-0.1, 0.35, 0.35], [0.18, 0.62, 0.62], [0.45, 0.78, 0.78]], 12, [0.95, 0.95, 0.97], true, false); loft(q, [[0.3, 0.7, 0.7], [0.36, 0.68, 0.68]], 12, [0.93, 0.86, 0.66], false, true); });
@@ -266,6 +266,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
     const hp = (m, c, sc, dy, dx) => { if (!m) return; m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, helm = o.helmet || F && F.helm;
     if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
     if (F && F.shades && !helm) hp(PM.shades, WHITE3);
+    if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
   // things in the hands
   const A = L.act; if (!A || lie) return;

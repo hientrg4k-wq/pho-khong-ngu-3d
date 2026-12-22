@@ -28,7 +28,7 @@ const { openGame, checker } = require('./lib');
         for (const v of vehicles) {
           if (v.driver !== 'ai' || !v.ai || v.ai.kind !== 'route') continue;
           spd += Math.abs(v.vf); n++; if (v.blink) blink++;
-          const s = still.get(v) || 0; still.set(v, v.speed < 4 && !v.ai.redStop && !v.ai.queued ? s + 0.5 : 0);
+          const s = still.get(v) || 0; still.set(v, v.speed < 4 && dist(v.x, v.y, P.x, P.y) > 45 /* (they wait for the player standing on the crossing) */ && !v.ai.redStop && !v.ai.queued ? s + 0.5 : 0);
         }
       }
       let stuck = 0; for (const [v, s] of still) if (s > 25 && vehicles.includes(v)) stuck++;

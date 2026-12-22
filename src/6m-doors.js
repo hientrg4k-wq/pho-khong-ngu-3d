@@ -185,6 +185,7 @@ function passOk() {
 }
 function passKey() {
   if (!P.active || G.over || G.state !== 'play' || P.downT > 0 || P.jack || P.board || P.alight) return;
+  if (P.pass && P.car.taxi) { toast('Tài xế taxi không cho cầm lái đâu', 2); return; }
   if (P.pass) {
     // take the wheel back: the driver pulls up first
     if (P.car.speed < 25) passSwap(P.car); else { PASS.stop = 'swap'; toast('Bảo đàn em tấp vào để anh cầm lái', 2); }
@@ -241,6 +242,7 @@ function passPlan(v, force) {
 }
 // called for every car with driver 'mate' (the vehicles loop in update)
 function passDrive(v, dt) {
+  if (v.taxi) { taxiDrive(v, dt); return; }   // 6zz2-dienthoai.js
   if (v !== P.car || !P.pass) { v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.keep = false; v.role = 'loose'; return; }
   const m = PASS.m;
   if (v.upside || v.dead) { exitCar(true); toast(v.dead ? 'Xe hỏng! Nhảy ra ngoài' : 'Xe lật! Chui ra ngoài', 2); return; }
@@ -269,6 +271,6 @@ function passSwap(v) {
 }
 // F while riding: out at once when slow, else the driver pulls up first
 function passOut() {
-  if (P.car.speed < 25) { exitCar(false); return; }
-  PASS.stop = 'out'; toast('Bảo đàn em dừng xe cho anh xuống', 2);
+  if (P.car.speed < 25 && !P.car.taxi) { exitCar(false); return; }
+  PASS.stop = 'out'; toast(P.car.taxi ? 'Bác tài, cho xuống đây!' : 'Bảo đàn em dừng xe cho anh xuống', 2);
 }

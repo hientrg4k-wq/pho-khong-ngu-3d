@@ -93,24 +93,25 @@ function homeKeep() { const keep = []; for (const H of GANG_HQ) keep.push(H); fo
     break;
   }
 })();
-(() => {
-  const rnd = mulberry32(6121), keep = homeKeep();
+// open town houses until there are `max` homes, `gap` apart; names[k - k0] is the k-th home's name
+function homeOpen(rnd, max, gap, names, k0) {
+  const keep = homeKeep();
   const FN = homeFN;
-  const cand = buildings.filter(b => b.kind === 'house' && b.z <= 82 && FN[b.front] && b.x0 > 200 && b.x1 < SPAN - 200 && b.y0 > 200 && b.y1 < SPAN - 200);
+  const cand = buildings.filter(b => b.kind === 'house' && !(k0 && b.open) && b.z <= 82 && FN[b.front] && b.x0 > 200 && b.x1 < SPAN - 200 && b.y0 > 200 && b.y1 < SPAN - 200);
   for (let k = cand.length - 1; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); const q = cand[k]; cand[k] = cand[j]; cand[j] = q; }
   for (const b of cand) {
-    if (HOMES.list.filter(q => q.home).length >= 8) break;
+    if (HOMES.list.filter(q => q.home).length >= max) break;
     const [fx, fy] = FN[b.front], W = fx ? b.y1 - b.y0 : b.x1 - b.x0, D = fx ? b.x1 - b.x0 : b.y1 - b.y0;
     if (W < 30 || W > 48 || D < 44 || D > 95) continue;
     const Fx = fx < 0 ? b.x0 : fx > 0 ? b.x1 : (b.x0 + b.x1) / 2, Fy = fy < 0 ? b.y0 : fy > 0 ? b.y1 : (b.y0 + b.y1) / 2;
     // the front must open on a pavement
     if (solidAt(Fx + fx * 6, Fy + fy * 6) || onRoadway(Fx + fx * 6, Fy + fy * 6) || circAt(Fx + fx * 6, Fy + fy * 6, 4)) continue;
-    if (keep.some(o => dist(o.x, o.y, Fx, Fy) < 220) || GANG_HQ.some(q => dist(q.x, q.y, Fx, Fy) < 600) || CL.V.some(V => dist(V.x, V.y, Fx, Fy) < (V.len || 0) / 2 + 90) || HOMES.list.some(H => dist(H.x, H.y, Fx, Fy) < 650)) continue;
+    if (keep.some(o => dist(o.x, o.y, Fx, Fy) < 220) || GANG_HQ.some(q => dist(q.x, q.y, Fx, Fy) < 600) || CL.V.some(V => dist(V.x, V.y, Fx, Fy) < (V.len || 0) / 2 + 90) || HOMES.list.some(H => dist(H.x, H.y, Fx, Fy) < gap)) continue;
     const o = solids.find(q => !q.ob && q.x0 <= b.x0 + 0.01 && q.x1 >= b.x1 - 0.01 && q.y0 <= b.y0 + 0.01 && q.y1 >= b.y1 - 0.01);
     if (!o) continue;
     homeCarve(o, b);
     b.open = true;
-    const H = { k: 'home', K: CL_KINDS.home, name: 'NHÀ MỞ CỬA', title: HOME_FAM[HOMES.list.filter(q => q.home).length], x: Fx, y: Fy, dx: -fy, dy: fx, nx: fx, ny: fy, len: W, D, b, bs: [b], cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, reg: null, peds: [], live: false, home: true, i: HOMES.list.length };
+    const H = { k: 'home', K: CL_KINDS.home, name: 'NHÀ MỞ CỬA', title: names[HOMES.list.filter(q => q.home).length - k0], x: Fx, y: Fy, dx: -fy, dy: fx, nx: fx, ny: fy, len: W, D, b, bs: [b], cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, reg: null, peds: [], live: false, home: true, i: HOMES.list.length };
     H.face = CL_FACE(fx, fy); H.L = homeLay(H);
     // the walls and the big furniture are solid
     const L = H.L, sol = (u0, u1, d0, d1) => { const r = hmRect(H, u0, u1, d0, d1); addSolid(r[0], r[1], r[2], r[3]); };
@@ -123,7 +124,8 @@ function homeKeep() { const keep = []; for (const H of GANG_HQ) keep.push(H); fo
     for (const [u, d] of [[0, L.part * 0.5], [0, (L.part + D) / 2]]) { const [x, y] = hmPt(H, u, d); lights.push({ x, y, r: 55, warm: true }); }
     HOMES.list.push(H); CL.V.push(H);
   }
-})();
+}
+homeOpen(mulberry32(6121), 8, 650, HOME_FAM, 0);
 
 // the floors above and the roof of a house open to visitors: a mesh of their own (drawHomes3)
 function homeUpper(H, b, wallC) {

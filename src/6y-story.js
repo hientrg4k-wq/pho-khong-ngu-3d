@@ -16,7 +16,7 @@
 const STORY_KEY = 'pkn-story';
 const STORY = { done: 0, live: null, next: null, endT: 0, endBig: null, actors: [], cars: [], crews: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, rain: undefined, blot: undefined, fails: 0, auto: false, retry: null,
   f: { ally: -1, spared: false, na: false, saved: 0 } };   // f: the choices of the story (6zd-story2.js), kept in 'pkn-story2'
-const STORY_N = 16, STORY_GAP = 0.6;   // seconds between two story missions
+const STORY_N = 20, STORY_GAP = 0.6;   // seconds between two story missions
 try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(localStorage.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
 function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); localStorage.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
 const STORY_SHOP = () => CONTACTS.find(c => c.id === 'truy');            // Chú Sáu's shop in the centre
@@ -240,7 +240,8 @@ function storyTick(dt) {
     if (G.mission || ZG.on || HORDE.on || BRAWL.on) { STORY.next = null; storyClean(false); return; }
     if (G.state === 'play' && !G.over) {
       STORY.next.t -= dt;
-      if (STORY.next.t <= 0) { const k = STORY.next.nv; STORY.next = null; if (!storyStart(k, true)) storyClean(false); }
+      // Hồi 5 opens with a film scene: the last words of Hồi 4 are heard first, not over its pictures
+      if (STORY.next.t <= 0 && !(STORY.next.nv >= 17 && (STORY.sub || STORY.subs.length))) { const k = STORY.next.nv; STORY.next = null; if (!storyStart(k, true)) storyClean(false); }
     }
   }
   if (STORY.endT > 0) { STORY.endT -= dt; if (STORY.endT <= 0 && STORY.endBig) bigMsg(STORY.endBig[0], STORY.endBig[1], 'zom', 7); }
@@ -570,7 +571,7 @@ function storyLabel() {
   const b = document.getElementById('pStory'); if (!b) return;
   b.textContent = storyOn() ? 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
 }
-const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : k <= 12 ? 3 : 4;
+const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : k <= 12 ? 3 : k <= 16 ? 4 : 5;
 const STORY_ACTS = ['HỒI 1 · ĐÊM ĐẦU TIÊN', 'HỒI 2 · LUẬT RỪNG ĐƯỜNG PHỐ', 'HỒI 3 · PHÁ VÒNG VÂY'];
 // the whole story from the first mission not done (or from NV1 once all are): it goes on by itself to the end
 function storyPlayAll() {

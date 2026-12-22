@@ -16,15 +16,16 @@ const buildSrc = fs.readFileSync(path.join(ROOT, 'build.js'), 'utf8');
 const ORDER = JSON.parse(buildSrc.match(/const ORDER = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const FILES = ['head.html', 'body.html', ...ORDER];
 // file dữ liệu tự sinh: chỉ hiện vài trăm ký tự đầu mỗi dòng
-const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
+const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.js']);
 
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3a2-hieuung.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
+  drawStory5: 'Vẽ thuyền và thùng hàng của cốt truyện Hồi 5', drawBoats3: 'Vẽ thuyền của dân chài và rương trên đảo nhỏ', drawBoat3: 'Vẽ một chiếc thuyền cùng người lái',
   drawCarShotTags: 'Vẽ lời la hét của tài xế bị bắn ngay trên xe.',
   drawRemotePeds3: 'Vẽ người chơi khác khi chơi online.',
   drawCombatBodies3: 'Vẽ cảnh sát đi bộ và zombie (dáng, vết thương, ngã).',
@@ -166,6 +167,11 @@ const FILE_VN = {
   '1c-east.js': ['Khu đô thị mới phía đông', 'Lưới đường riêng, tòa tháp kính, siêu thị, cảng container, 2 cầu. Sinh sau thành phố cũ bằng bộ số ngẫu nhiên riêng để thành phố cũ không đổi.'],
   '2-game.js': ['Luật chơi chính', 'Đồng hồ ngày đêm, AI lái xe (bám xe trước, nhường đường, ngã tư, vượt, tay lái lụa, tìm đường khi kẹt), người chơi đi bộ và lái xe, truy nã, sinh xe/người, nhiệm vụ, tương tác, lưu game, thời tiết, và hàm update() chạy mỗi khung hình.'],
   '3a-gl.js': ['Engine WebGL2', 'Bộ máy vẽ 3D tự viết: toán ma trận, dựng hình học, shader (ánh sáng, bóng đổ, đường ướt, đèn rọi), vẽ hàng loạt (instancing), hậu kỳ (bloom, chỉnh màu), ảnh bề mặt thật.'],
+  '3a2-hieuung.js': ['Nước, bóng khuất góc, tia nắng', 'Hiệu ứng lớn: nước biển có sóng, phản chiếu, bọt; bóng tối ở góc khuất; tia nắng xuyên qua cây và nhà.'],
+  '3g-texhd.js': ['Dữ liệu ảnh bề mặt nét gấp đôi', 'Ảnh Poly Haven 1024 điểm cho mức CAO. Tự sinh bằng tools/make-texhd.py, không sửa tay.'],
+  '3p2-nhamoi.js': ['Tám kiểu nhà phố dựng bằng code', 'Nhà kính, tập thể, kiểu Pháp, cấp bốn, khách sạn mini, gạch mộc, tân cổ điển, đang xây.'],
+  '3h2-xemoi.js': ['Xe bán tải và xe tải', 'Dựng xe bán tải, ba kiểu xe tải, và tỉ lệ chúng chạy trên phố.'],
+  '3w2-phukien.js': ['Phụ kiện người đi phố', 'Khẩu trang, kính, mũ, tai nghe, ba lô, túi: chọn theo từng người, vẽ gắn vào đầu, lưng, tay.'],
   '3g-texdata.js': ['Dữ liệu ảnh bề mặt', '16 ảnh texture CC0 của Poly Haven (nhựa đường, gạch, cỏ, gỗ, cửa cuốn...) nhúng dạng WebP. Tự sinh bằng tools/make-textures.py, không sửa tay.'],
   '3b-scene.js': ['Cảnh tĩnh', 'Texture mặt tiền nhà, atlas hình nhỏ (khói, lửa, vòng...), biển hiệu, dựng toàn bộ nhà cửa đường xá thành từng khối (chunk) để chỉ vẽ phần nhìn thấy, cây cối.'],
   '3f-land.js': ['Mesh đất liền', 'Dựng hình 3D cho đất liền: địa hình, sông, đê, ruộng, đường, cầu, nhà làng, căn cứ quân đội, trụ sở công an, nhà phố thị trấn thật, bãi tranh chấp, ổ zombie.'],
@@ -187,6 +193,10 @@ const FILE_VN = {
   '6zw-bietthu.js': ['Biệt thự của anh', 'Mua biệt thự Vườn Sao: các phòng, cửa, gara riêng, tủ súng, đàn em gác cổng, lưu nhà đã mua'],
   '6zx-nhapngu.js': ['Nhập ngũ', 'Lều tuyển quân, quân phục, quân công, quân hàm, đi đều, gác đêm, dẹp băng, lưu'],
   '6zy-noithat.js': ['Đồ bày trong biệt thự', 'Tranh, đèn, bể cá, bàn bi-a: mua, vẽ, trò chơi bi-a (bi lăn, băng, lỗ, đối thủ, tính điểm)'],
+  '6zm2-tiem.js': ['Thêm nhà và tiệm vào được', '8 nhà dân nữa, phòng gym, thêm quán net, tiệm tóc, quán phở'],
+  '6zz-thuyen.js': ['Đi thuyền', 'Ca nô, thuyền câu, bến tàu, lái trên biển, rương kho báu ngoài đảo nhỏ'],
+  '6zz2-dienthoai.js': ['Điện thoại', 'Danh bạ, tin nhắn, gọi taxi: xe tới đón, chở đi, trả tiền'],
+  '6zz3-story5.js': ['Cảnh quay và cốt truyện Hồi 5', 'Hệ thống cảnh quay như phim; NV17–NV20: đảo nhỏ, đuổi ca nô, sổ hàng ở cảng, trận cuối'],
   '3k-rig.js': ['Dữ liệu người 3D', 'Mô hình người có khung xương và các động tác thật (đi, chạy, đứng, ngắm súng, chém, đấm, ngã, ngồi xe...) của bộ Quaternius (CC0), sinh tự động bằng tools/make-rig.js. Không sửa tay.'],
   '3l-body.js': ['Người 3D chuyển động thật', 'Đọc động tác từ 3k-rig.js, trộn các động tác (đi/chạy theo tốc độ, súng/đao ở nửa người trên), tính chỗ từng khúc xương rồi vẽ từng mảnh thân; gắn đầu, mặt, tóc, mũ, súng, đao vào xương.'],
   '3c-dyn.js': ['Model động', 'Dựng xe (thân cong, kính, đèn, bánh), xe hỏng, cửa xe, người (thân, tay chân, mặt, quần áo, cảm xúc), vật phẩm; mỗi khung hình gom xe, người, hạt hiệu ứng, đánh dấu để vẽ.'],

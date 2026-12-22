@@ -526,7 +526,9 @@ function brawlCarsUpdate(dt) {
     if (v.ai && v.slowT > 7 && dL > 700 && !inView(v.x, v.y, 60) && !v.hopped) { v.hopped = arenaHop(v, v.lot.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) { const r = lotRoute(v.lot, 0); v.ai.via = r.via; } }
     // (not in a gateway, where a car let out would block the ones behind it for the other corner)
     const inGate = ARENA.gates.some(g0 => dist(v.x, v.y, g0.inn.x, g0.inn.y) < 130);
-    if (!v.ai || v.ai.arrived || (!inGate && ((dL < 200 && v.slowT > 3) || (dL < 400 && v.slowT > 8))) || v.slowT > 15 || v.callT > 160) unloadGang(v);
+    if (!v.ai || v.ai.arrived || (!inGate && ((dL < 200 && v.slowT > 3) || (dL < 400 && v.slowT > 8) ||
+      // held up by the fight between the gate and the lot: they jump out here, not to sit through the war in the van
+      (inArena(v.x, v.y, -20) && (v.slowT > 4 || (v.gangCar.arrived && (v.warT = (v.warT || 0) + dt) > 12))))) || v.slowT > (v.gangCar.arrived ? 9 : 15) || v.callT > 160) unloadGang(v);
   }
   for (const v of BRAWL.cars) {
     if (v.toArena) continue;

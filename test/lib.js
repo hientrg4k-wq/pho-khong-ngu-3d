@@ -18,6 +18,7 @@ async function openGame({ width = 800, height = 480, mode = 'play' } = {}) {
   await page.waitForFunction(() => typeof R3 !== 'undefined' && (R3.ready || R3.error || !GL_OK), null, { timeout: 60000 });
   const ok = await page.evaluate(() => ({ gl: GL_OK, ready: R3.ready, err: R3.error ? String(R3.error) : null }));
   if (!ok.ready) throw new Error('Renderer không khởi động được (cần WebGL2): ' + JSON.stringify(ok));
+  await page.waitForFunction(() => typeof VOX_DATA !== 'undefined', null, { timeout: 60000 });   // the voices come last, in the background
   await page.click(mode === 'zombie' ? '#zomBtn' : '#playBtn');
   await page.waitForTimeout(300);
   // the natural weather follows the real date; tests start from a clear sky so every run is the same

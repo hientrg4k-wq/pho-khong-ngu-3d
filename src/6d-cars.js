@@ -14,7 +14,7 @@ const TUNE = {
 };
 const GARAGE_MAX = 3;   // without a villa of one's own (garageMax, 6zw-bietthu.js)
 const GAR = { zone: null, open: false };
-const vehLabel = v => v.model === 'apc' ? 'Xe chở quân bọc thép' : v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
+const vehLabel = v => v.boat ? BOAT_NAME[v.boat] : v.model === 'apc' ? 'Xe chở quân bọc thép' : v.model === 'pickup' ? 'Xe bán tải' : /^truck/.test(v.model) ? 'Xe tải' : v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
 
 function openGarage(z) {
   GAR.zone = z; GAR.open = true;
@@ -112,7 +112,7 @@ const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.
 function garageClean(c) {
   if (!c || !VDEF[c.type] || typeof c.color !== 'string') return null;
   const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && c.model === 'apc' ? 'apc' : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
+  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && MODEL_DEF[c.model] ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
 }
 function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {

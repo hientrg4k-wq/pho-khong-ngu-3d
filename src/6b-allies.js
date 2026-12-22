@@ -136,6 +136,7 @@ function teamAction() {
   const SB = storyBaseNear(); if (SB) { openGarage(SB); return; }   // the story's base: Chú Sáu's garage (6y-story.js)
   if (clAction()) return;   // quán nhậu, karaoke, bar, chợ (6zk-hangout.js)
   // driving: orders for the team's car
+  if (taxiSkip()) return;   // 6zz2-dienthoai.js
   if (P.car) { rideCmd(); return; }
   // the cave job: orders for the checkpoint squad (6l-horde.js)
   if (squadOrder()) return;

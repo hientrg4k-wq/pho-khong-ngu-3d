@@ -165,7 +165,7 @@ function kitLot(o, ch) {
 // a row of Vietnamese tube houses side by side along the lot's front (người dùng yêu cầu: nhà phố kiểu Việt Nam):
 // each about 4.5 m wide (45 units), the lot's depth, real height (×10) nudged toward o.h; front walls painted
 // in the lot's colour for some of them, side walls stay plain like real tube houses
-const VN_W = 46;
+const VN_W = 46, NM_LIST = ['vn_kinh', 'vn_tapthe', 'vn_phap', 'vn_cap4', 'vn_khachsan', 'vn_gachmoc', 'vn_tancodien'];
 function kitRowVN(o, ch) {
   const f = o.f, r = [-f[1], f[0]], n = Math.max(1, Math.round(o.across / VN_W)), sw = o.across / n;
   const white = [0.95, 0.95, 0.93];
@@ -174,7 +174,8 @@ function kitRowVN(o, ch) {
     const sd = (o.seed * 7 + k * 131) >>> 0, rr = ((sd * 2654435761) >>> 0) / 4294967296;
     // the house whose height is near the wanted one (3 nearest, then by seed)
     const sc = VN_HOUSES.map(nm => [nm, Math.abs(kitData(nm).size[1] * 10 - o.h)]).sort((a, b) => a[1] - b[1]);
-    const nm = sc[(sd >>> 3) % 4][0], D = kitData(nm);
+    // the eight kinds built in code (3p2-nhamoi.js) stand among them, one lot in twenty-odd is still being built
+    const nw = ((sd * 40503) >>> 7) % 100, own = NM_LIST.filter(q => Math.abs(kitData(q).size[1] * 10 - o.h) < o.h * 0.38), nm = nw < 3 && o.h > 60 && o.h < 130 ? 'vn_dangxay' : nw < 42 && own.length ? own[(sd >>> 9) % own.length] : sc[(sd >>> 3) % 4][0], D = kitData(nm);
     const sR = sw / D.size[0], sF = o.along / D.size[2], sY = 10 * clamp(o.h / (D.size[1] * 10), 0.85, 1.2) * (0.94 + rr * 0.12);
     const off = -o.across / 2 + sw * (k + 0.5), cx = o.cx + r[0] * off, cz = o.cz + r[1] * off, mz = (D.mn[2] + D.mx[2]) / 2, Y = o.y;
     const paint = rr < 0.8 ? mix3(o.wall, white, rr < 0.5 ? 0.35 : 0.6) : white;
@@ -225,6 +226,8 @@ void main() {
   // roller shutters: each house its own colour
   if (m == 11.0 && uHalf.x > 0.0) { float q = fract(rnd * 5.3); vCol = q < 0.4 ? vec3(0.66, 0.68, 0.69) : q < 0.6 ? vec3(0.3, 0.44, 0.56) : q < 0.75 ? vec3(0.33, 0.47, 0.4) : q < 0.9 ? vec3(0.52, 0.42, 0.33) : vec3(0.42, 0.44, 0.46); }
   if (m == 19.0) vEm = uNite * 1.5;
+  // the bare side of a tube house: floors, small windows and vents are drawn on it in FS_LIT (the .3 marks it)
+  if (uHalf.x > 0.0 && abs(aNor.x) > 0.7 && abs(aPos.x) > uHalf.x * 0.95 && m > 5.5 && m < 16.5) { vUV = vec2(aPos.z, aPos.y); vEm = uNite; m += 0.3; }
   vMat = m; gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 // one Geo per house model used on the map (metres, flat normals). far: without the pieces too small to see from afar

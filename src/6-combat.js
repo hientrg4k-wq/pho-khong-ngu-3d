@@ -316,7 +316,7 @@ function panicAround(x, y, r) {
   for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 function punch() {
-  const K = skK('don'); P.punchT = 0.18; sfxPunch();
+  const K = skK('don') * gymK(); P.punchT = 0.18; sfxPunch();
   const ca = Math.cos(P.aim), sa = Math.sin(P.aim), hx = P.x + ca * 15, hy = P.y + sa * 15;
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = true; }
@@ -330,7 +330,7 @@ function punch() {
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
 // MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
 let MELEE_NOW = false;
-function meleeHit(x, y, ang, w, owner) { if (owner === 'player' && skRank('don')) w = Object.assign({}, w, { dmg: w.dmg * skK('don') }); MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
+function meleeHit(x, y, ang, w, owner) { if (owner === 'player') w = Object.assign({}, w, { dmg: w.dmg * skK('don') * gymK() }); MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
 function meleeHit0(x, y, ang, w, owner) {
   const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
   const inArc = (tx, ty, r) => {
@@ -887,7 +887,7 @@ function drawCombatBodies3() {
     qPush(QB.decN, z.x, (z.ez || 0) + 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
-  drawBlast3(); drawHomes3(); drawPlaces3();
+  drawBlast3(); drawHomes3(); drawPlaces3(); drawBoats3();
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;

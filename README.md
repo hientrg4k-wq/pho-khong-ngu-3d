@@ -17,7 +17,7 @@ Game thế giới mở 3D trong trình duyệt: lái xe, chạy xe ôm, đua đ�
 
 | Lệnh | Tác dụng |
 | --- | --- |
-| `npm run build` | Ghép `src/` thành `dist/index.html` (chơi ở máy) và `dist/pho-khong-ngu-3d.html` (để đăng lại lên link claude.ai) |
+| `npm run build` | Ghép `src/` thành `dist/index.html` + `dist/data/` (chơi ở máy, đăng lên link claude.ai) và `dist/pho-khong-ngu-3d.html` (cả game trong một file) |
 | `npm install` rồi `npx playwright install chromium` | Cài công cụ test (chỉ cần một lần) |
 | `npm test` | Build rồi chạy test tự động: chơi thử cả chế độ thường lẫn Đêm Zombie, kiểm tra ngắm bắn |
 

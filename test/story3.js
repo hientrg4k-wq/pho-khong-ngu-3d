@@ -15,7 +15,7 @@ const { openGame, checker } = require('./lib.js');
     NZ.enabled = false; HORDE.autoT = 1e9; CHEAT.god = true;
     STORY.noLead = true;
     STORY.done = 12; STORY.f = { ally: 1, spared: true, na: true, saved: 9 };
-    res.n = STORY_NV.length; res.act = storyAct(13) === 4 && STORY_ACTS.length === 4;
+    res.n = STORY_NV.length; res.act = storyAct(13) === 4 && STORY_ACTS.length >= 4;
 
     // NV13: the ally's HQ, 3 waves of Bạch Ưng
     storyStart(13); const m13 = G.mission;
@@ -61,14 +61,14 @@ const { openGame, checker } = require('./lib.js');
     res.fight16 = m16.stage === 'fight' && m16.crews[0].hate > 0;
     m16.vinh.hp = m16.vinh.max * 0.15; step(5); kill(m16.crews); step(10);
     res.choice16 = G.state === 'choice'; storyChoose(0); step(5);
-    res.win16 = STORY.done === 16 && STORY.f.boss === 'jail' && !G.mission && !STORY.next;
-    step(60 * 6); res.end = /HỒI 4/.test(document.getElementById('bigT').textContent);
+    res.win16 = STORY.done === 16 && STORY.f.boss === 'jail' && !G.mission && STORY.next && STORY.next.nv === 17;
+    { const said = []; let cutS = 0; for (let q = 0; q < 60 && !CUT.on; q++) { step(60); if (STORY.sub) said.push(STORY.sub.text); } cutS = STORY.subs.concat(STORY.sub || []).filter(q => /HỒI 4|Về nhà/.test(q.text)).length; res.end = said.some(q => /KẾT THÚC HỒI 4/.test(q)) && CUT.on && G.mission.nv === 17 && !cutS; cutEnd(); }
     res.saved = localStorage.getItem('pkn-story') === '16' && JSON.parse(localStorage.getItem('pkn-story2')).boss === 'jail';
     render(); drawMini(); openMap(); drawBigMap(); closeMap(); res.gl = gl.getError();
     return res;
   })(); } catch (e) { return { err: e.stack + ' ' + JSON.stringify(window._res) }; } });
   if (r.err) console.log('Error', r.err.slice(0, 900));
-  c.check('16 nhiệm vụ, Hồi 4 có tên', r.n === 16 && r.act, r.n);
+  c.check('20 nhiệm vụ, Hồi 4 có tên', r.n === 20 && r.act, r.n);
   c.check('NV13: trụ sở băng đồng minh, đợt Bạch Ưng thù địch', r.nv13 && r.wave1);
   c.check('NV13: 3 đợt (đợt cuối có Sói Bạc) rồi thắng', r.wolf && r.win13);
   c.check('NV14: 3 xe van trên đường vành đai, xe chạy', r.nv14 && r.vans && r.vanMoves);
@@ -76,7 +76,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('NV15: lên đỉnh đèo gặp Khải, bị phục kích', r.nv15 && r.meet && r.ambush);
   c.check('NV15: Khải đầu hàng, chọn tha, xuống chân đèo', r.surr && r.choice15 && r.spare && r.win15);
   c.check('NV16: Vinh Bạc trên mặt cầu vịnh (ít người hơn vì tha Khải)', r.nv16 && r.boss && r.deck >= 3, r.deck);
-  c.check('NV16: đánh, giao cho công an, hết Hồi 4', r.fight16 && r.choice16 && r.win16 && r.end && r.saved);
+  c.check('NV16: đánh, giao cho công an, hết Hồi 4', r.fight16 && r.choice16 && r.win16 && r.end && r.saved, [r.fight16, r.choice16, r.win16, r.end, r.saved]);
   c.check('vẽ không lỗi WebGL', r.gl === 0, r.gl);
   c.done(g.errors);
   await g.browser.close();

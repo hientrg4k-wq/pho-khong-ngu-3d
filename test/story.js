@@ -14,7 +14,7 @@ const { openGame, checker } = require('./lib.js');
     // the story screen: NV1 open, the rest locked
     openPause(); document.getElementById('pStory').click();
     const rows = [...document.querySelectorAll('#storyList .evrow')];
-    res.screen = !document.getElementById('storyScreen').hidden && rows.length === 17 && !!document.getElementById('storyAll') && !document.getElementById('storyAll').disabled && !rows[1].querySelector('button').disabled && rows.slice(2).every(e => e.querySelector('button').disabled) && document.querySelectorAll('#storyList .actH').length === 4;
+    res.screen = !document.getElementById('storyScreen').hidden && rows.length === 21 && !!document.getElementById('storyAll') && !document.getElementById('storyAll').disabled && !rows[1].querySelector('button').disabled && rows.slice(2).every(e => e.querySelector('button').disabled) && document.querySelectorAll('#storyList .actH').length === 5;
     closeStory(); res.back = !document.getElementById('pause').hidden; closePause();
     // the garage at the city edge: on a pavement, inside the city
     res.gara = STORY_GARA.x > 0 && STORY_GARA.x < SPAN && STORY_GARA.y > 0 && STORY_GARA.y < SPAN && !solidAt(STORY_GARA.x, STORY_GARA.y);
@@ -83,7 +83,7 @@ const { openGame, checker } = require('./lib.js');
     step(60 * 5);
     hudUpdate(1 / 60); const pe = document.getElementById('mprog');
     res.ending = STORY_ACT_END[4] && !!G.mission && G.mission.nv === 5;   // no pause: Hồi 2 is on already
-    res.prog = !pe.hidden && /HỒI 2 · NV 5\/16/.test(pe.textContent) && pe.querySelectorAll('.mpB i').length === 4;
+    res.prog = !pe.hidden && /HỒI 2 · NV 5\/20/.test(pe.textContent) && pe.querySelectorAll('.mpB i').length === 4;
     res.said = STORY.subs.concat(STORY.sub || []).some(q => /HẾT HỒI 1/.test(q.text));
     res.saved4 = localStorage.getItem('pkn-story') === '4';
 
@@ -115,7 +115,7 @@ const { openGame, checker } = require('./lib.js');
     }
     return res;
   });
-  c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 16 nhiệm vụ 4 hồi, NV2–16 khóa lúc đầu', r.screen && r.back);
+  c.check('màn hình CỐT TRUYỆN: nút chơi liền mạch, 20 nhiệm vụ 5 hồi, NV2–20 khóa lúc đầu', r.screen && r.back);
   c.check('gara Chú Sáu nằm trên vỉa hè trong thành phố', r.gara);
   c.check('nối đuôi không cắt cảnh: ở xa thì nhiệm vụ chỉ đường tới điểm bắt đầu, không dịch chuyển', r.lead.ok && r.lead.lead && r.lead.gps && r.lead.noCar && r.lead.still, r.lead);
   c.check('tới nơi thì nhiệm vụ bắt đầu ngay tại chỗ (taxi đỗ cạnh, không nhảy cảnh)', r.lead.began && r.lead.moved < 190, r.lead);

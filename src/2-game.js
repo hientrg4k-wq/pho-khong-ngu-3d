@@ -26,8 +26,8 @@ const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'm
 const GFX_LV = {
   // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
   low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0, post: 0, msaa: 0, detail: 0, sharp: 0 },
-  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.45 },
-  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.6 },
+  mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.45, fx: 1 },
+  high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.6, fx: 2, hd: 1 },
 };
 try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || GFX_LV[g]) GFX.pick = g; } catch (e) { /* storage unavailable */ }
 function gfx() { return GFX_LV[GFX.level]; }
@@ -1058,7 +1058,7 @@ try { if (localStorage.getItem('pkn-pops') === 'off') POPS.on = false; } catch (
 function isTuned(v) { return v.driver === 'player' || !!v.tuned || v.type === 'sport'; }
 function gearOf(r) { let g = 0; while (g < 4 && r >= GEARS[g + 1]) g++; return g; }
 function exhaustFx(v, dt) {
-  if (v.dead || v.type === 'bus') return;
+  if (v.dead || v.type === 'bus' || v.boat) return;
   const thr = Math.max(0, v.throttle), prev = v.thrPrev || 0, ca = Math.cos(v.a), sa = Math.sin(v.a), me = v.driver === 'player';
   const moto = v.type === 'moto', back = v.d.L * 0.5 + (moto ? -1 : 1), bx = v.x - ca * back, by = v.y - sa * back;
   const see = me || inView(v.x, v.y, 40), sporty = moto || v.type === 'sport' || !!v.tuned, r = Math.abs(v.vf) / v.d.max;
@@ -1133,7 +1133,7 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
 const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
-  if (G.over || !P.active || CHEAT.god || KARA.on) return;
+  if (G.over || !P.active || CHEAT.god || KARA.on || CUT.on) return;
   if (CLP.sit) clStand();
   d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
@@ -1156,9 +1156,10 @@ function nearestEnterable() {
 }
 function tryAction() {
   if (!P.active || G.over || G.state !== 'play') return;
-  if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; if (P.pass) passOut(); else exitCar(false); return; }
+  if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; if (P.pass) passOut(); else if (P.car.boat) boatLeave(); else exitCar(false); return; }
   if (P.downT > 0) return;
   if (P.jack || P.board || P.alight) return;
+  if (taxiBoard()) return;
   // an empty car: walk to its door, it opens, step in (6m-doors.js); a scooter: straight on
   const v = nearestEnterable(); if (v) { if (v.driver === 'ai') startJack(v); else if (hasDoors(v) && !v.dead && v.speed < 40) startBoard(v, !G.mission && canPass(v) && !!passMate(v)); else enterCar(v); }   // with a teammate: they drive, the player sits beside (6m-doors.js)
 }
@@ -1250,6 +1251,7 @@ function exitCar(forced) {
   let x = v.x + sa * side, y = v.y - ca * side;
   if (solidAt(x, y) || circAt(x, y, 6)) { x = v.x - sa * side; y = v.y + ca * side; }
   if (solidAt(x, y)) { x = v.x - ca * (v.d.L / 2 + 10); y = v.y - sa * (v.d.L / 2 + 10); }
+  if (v.boat) { const s = boatOut(v); x = s.x; y = s.y; v.vx *= 0.2; v.vy *= 0.2; }   // ashore (6zz-thuyen.js)
   P.x = x; P.y = y; P.a = v.a; P.vx = v.vx * 0.6; P.vy = v.vy * 0.6;
   if (sp > 140 && !forced) { P.downT = 1.1; hurtPlayer((sp - 140) * 0.1); }
   else if (!forced && sp < 60 && hasDoors(v)) startAlight(v, x, y);   // the door opens, step out
@@ -1456,7 +1458,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
     if (d < minD || d > maxD) continue;
     const fwd = Math.random() < 0.5, a = fwd ? e.a : e.b, b = fwd ? e.b : e.a, A = nodes[a], B = nodes[b];
     unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y;
-    let type = o && o.type || (e.land ? landTrafficType() : randTrafficType()); if (type === 'bus' && e.bridge) type = 'sedan';
+    let type = o && o.type || (e.land ? landTrafficType() : randTrafficType()); if (type === 'bus' && e.bridge) type = 'sedan'; const nt = o ? null : newTraffic(type); if (nt) type = nt.type;
     let off = type === 'moto' ? rr(27, 37) : LANE; const ua = fwd ? u : 1 - u;
     if (e.town) off = Math.min(off, e.w - 12);
     const l4 = type === 'moto' || type === 'bus' ? 0 : Math.random() < 0.5 ? 1 : 0, lo = laneOff(a, b, off, l4);
@@ -1464,7 +1466,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
     const cop = !o && type === 'police';
-    const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : undefined, model: !o && type === 'moto' ? nvMoto() : undefined });
+    const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : nt ? nt.color : undefined, model: nt ? nt.model : !o && type === 'moto' ? nvMoto() : undefined, amb: !!(nt && nt.amb) });
     if (!o && type === 'moto') nvLoad(v);
     if (cop) makePoliceAI(v, a, b, false); else aiInitRoute(v, a, b, 'traffic');
     v.ai.l4 = l4; if (type === 'moto') v.ai.off = off; rebuildPts(v);
@@ -1942,7 +1944,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), nn: nnSaveData(), kq: kqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), nn: nnSaveData(), kq: kqSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -2030,7 +2032,7 @@ function update(dt, rdt) {
   for (let s = 0; s < n; s++) {
     for (let k = 0; k < vehicles.length; k++) vehStep(vehicles[k], h);
     collideVehicles();
-    for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (!v.sleep && !v.ghost) { elevVeh(v, h); collideStatic(v); } }
+    for (let k = 0; k < vehicles.length; k++) { const v = vehicles[k]; if (!v.sleep && !v.ghost && !v.boat) { elevVeh(v, h); collideStatic(v); } }
   }
   if (playing && P.car) { P.x = P.car.x; P.y = P.car.y; P.vx = P.car.vx; P.vy = P.car.vy; P.a = P.car.a; }
   for (let k = 0; k < peds.length; k++) { pedUpdate(peds[k], dt); pedMind(peds[k], dt); }

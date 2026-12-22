@@ -124,7 +124,7 @@ const { openGame, checker } = require('./lib.js');
     return res;
   })(); } catch (e) { return { err: e.stack + ' ' + JSON.stringify(window._res) }; } });
   if (r.err) console.log("Error", r.err.slice(0, 900));
-  c.check('16 nhiệm vụ cốt truyện', r.n === 16, r.n);
+  c.check('20 nhiệm vụ cốt truyện', r.n === 20, r.n);
   c.check('NV5: bãi xe siêu thị khu đông, ban ngày, mưa phùn', r.nv5 && r.find);
   c.check('NV5: nối dây trong xe (xe đứng yên) rồi lái về, xe được gia cố', r.wireHeld && r.wired && r.win5);
   c.check('NV6: đua Bé Na trên cung đường xuyên miền, Bé Na chạy', r.nv6 && r.go && r.naMoves);

@@ -1,14 +1,14 @@
 // Build: joins src/ into one self-contained page (no libraries, nothing to download at runtime
 // except the Google font, which falls back to system fonts when offline).
 //
-//   dist/index.html             open this in a browser to play locally
-//   dist/pho-khong-ngu-3d.html  the same game as a fragment, for publishing as a Claude artifact
-//                               (claude.ai wraps it in <html>/<head>/<body> itself)
+//   dist/index.html + dist/data/   the game page and its data files: the play link; also opens locally
+//   dist/pho-khong-ngu-3d.html     everything in one file, to keep or send as a single file
 //
 // Usage: node build.js
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const crypto = require('crypto');
 
 const ROOT = __dirname;
 const SRC = path.join(ROOT, 'src');
@@ -16,7 +16,7 @@ const DIST = path.join(ROOT, 'dist');
 
 // Order matters: the files share one global scope, and code that runs at load time
 // (constants, models, the city) needs what the earlier files define.
-const ORDER = ['1-core.js', '1a-gialam.js', '1a-towns.js', '1b-land.js', '1c-east.js', '1d-south.js', '1e-north.js', '1f-merge.js', '1g-belt.js', '1h-island.js', '1i-elev.js', '1j-hill.js', '2-game.js', '3a-gl.js', '3x-leafdata.js', '3x-plants.js', '3g-texdata.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3y-propdata.js', '3b-scene.js', '3y-props.js', '3f-land.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3s-elev.js', '3k-rig.js', '3o-sfpeople.js', '3c-dyn.js', '3l-body.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3h-vehicles2.js', '3u-cockpit.js', '3v-streets.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '6c-gangs.js', '6d-cars.js', '6e-zombies.js', '6f-hq.js', '6g-saves.js', '6h-info.js', '6i-brawl.js', '6j-turf.js', '6k-ride.js', '6l-horde.js', '6m-doors.js', '6n-bikers.js', '6o-wanted.js', '6p-cover.js', '6q-shops.js', '6r-seasons.js', '6s-fire.js', '6t-lamps.js', '6u-phone.js', '6v-bossjobs.js', '6w-ranks.js', '6x-biz.js', '6y-story.js', '6z-capture.js', '6za-carshot.js', '6zb-csgt.js', '6zc-regjobs.js', '6zd-story2.js', '3t-voicedata.js', '6ze-voice.js', '6zf-gangworld.js', '6zg-owngang.js', '6zh-story3.js', '6zi-fightphys.js', '6zj-citylife.js', '6zk-hangout.js', '6zl-homes.js', '6zm-places.js', '6zn-phoviet.js', '6zo-nguoiviet.js', '6zp-tet.js', '6zq-vieclam.js', '6zr-tiendo.js', '6zs-capdo.js', '6zt-hangngay.js', '6zu-khumoi.js', '6zv-quandoi.js', '6zw-bietthu.js', '6zx-nhapngu.js', '6zy-noithat.js', '4-ui.js'];
+const ORDER = ['1-core.js', '1a-gialam.js', '1a-towns.js', '1b-land.js', '1c-east.js', '1d-south.js', '1e-north.js', '1f-merge.js', '1g-belt.js', '1h-island.js', '1i-elev.js', '1j-hill.js', '2-game.js', '3a-gl.js', '3a2-hieuung.js', '3x-leafdata.js', '3x-plants.js', '3g-texdata.js', '3g-texhd.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3p2-nhamoi.js', '3y-propdata.js', '3b-scene.js', '3y-props.js', '3f-land.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3s-elev.js', '3k-rig.js', '3o-sfpeople.js', '3c-dyn.js', '3l-body.js', '3o-people.js', '3w-people.js', '3w2-phukien.js', '3y-toc9x.js', '3h-vehicles2.js', '3h2-xemoi.js', '3u-cockpit.js', '3v-streets.js', '3d-view.js', '3e-maps.js', '5-net.js', '6-combat.js', '6b-allies.js', '6c-gangs.js', '6d-cars.js', '6e-zombies.js', '6f-hq.js', '6g-saves.js', '6h-info.js', '6i-brawl.js', '6j-turf.js', '6k-ride.js', '6l-horde.js', '6m-doors.js', '6n-bikers.js', '6o-wanted.js', '6p-cover.js', '6q-shops.js', '6r-seasons.js', '6s-fire.js', '6t-lamps.js', '6u-phone.js', '6v-bossjobs.js', '6w-ranks.js', '6x-biz.js', '6y-story.js', '6z-capture.js', '6za-carshot.js', '6zb-csgt.js', '6zc-regjobs.js', '6zd-story2.js', '3t-voicedata.js', '6ze-voice.js', '6zf-gangworld.js', '6zg-owngang.js', '6zh-story3.js', '6zi-fightphys.js', '6zj-citylife.js', '6zk-hangout.js', '6zl-homes.js', '6zm-places.js', '6zm2-tiem.js', '6zn-phoviet.js', '6zo-nguoiviet.js', '6zp-tet.js', '6zq-vieclam.js', '6zr-tiendo.js', '6zs-capdo.js', '6zt-hangngay.js', '6zu-khumoi.js', '6zv-quandoi.js', '6zw-bietthu.js', '6zx-nhapngu.js', '6zy-noithat.js', '6zz-thuyen.js', '6zz2-dienthoai.js', '6zz3-story5.js', '4-ui.js'];
 
 const read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
 const parts = ORDER.map(f => ({ f, text: read(f) }));
@@ -42,17 +42,35 @@ try {
 
 const head = read('head.html');
 const body = read('body.html');
-fs.mkdirSync(DIST, { recursive: true });
+fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
 
-const fragment = head + body + '<script>\n' + js + '</script>\n';
-fs.writeFileSync(path.join(DIST, 'pho-khong-ngu-3d.html'), fragment);
+// Big data (pictures, 3D models, voices) go in files of their own beside the page, so the page stays small and there is
+// room for more. Each name carries a hash of its content: a page always gets the data it was built with.
+// The voices (LAZY) come after the game has started.
+// so do the sharp textures, only for the CAO graphics level
+const LAZY = ['3t-voicedata.js', '3g-texhd.js'], DATA = ORDER.filter(f => /(data|texhd)\.js$/.test(f) || ['3m-kit.js', '3p-vnhouse.js', '3k-rig.js', '3o-sfpeople.js', '3o-people.js'].includes(f));
+const files = new Map();
+for (const p of parts) if (DATA.includes(p.f)) {
+  const out = p.f.replace(/^\w+-/, '').replace(/\.js$/, '') + '-' + crypto.createHash('sha256').update(p.text).digest('hex').slice(0, 10) + '.js';
+  files.set(p.f, 'data/' + out); fs.writeFileSync(path.join(DIST, 'data', out), p.text);
+}
+const keep = new Set([...files.values()].map(f => path.basename(f)));
+for (const f of fs.readdirSync(path.join(DIST, 'data'))) if (/^[a-z]+-[0-9a-f]{10}\.js$/.test(f) && !keep.has(f)) fs.unlinkSync(path.join(DIST, 'data', f));   // data of earlier builds
 
-const page = '<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n'
+const now = DATA.filter(f => !LAZY.includes(f)), size = f => Buffer.byteLength(parts.find(p => p.f === f).text), total = now.reduce((s, f) => s + size(f), 0);
+let done = 0;
+const tags = now.map(f => { done += size(f); return `<script src="${files.get(f)}" onerror="BOOT.err()"></script><script>BOOT.p(${(done / total).toFixed(3)})</script>\n`; }).join('');
+const code = parts.filter(p => !DATA.includes(p.f)).map(p => p.text).join('');
+const wrap = main => '<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n'
   + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
   // the artifact host adds these base rules; the game relies on [hidden] beating its own display rules
   + '<style>:root{color-scheme:light}html,body{margin:0;padding:0}[hidden]{display:none!important}</style>\n'
-  + head + '</head>\n<body>\n' + body + '<script>\n' + js + '</script>\n</body>\n</html>\n';
+  + head + '</head>\n<body class="booting">\n' + body + main + '</body>\n</html>\n';
+const page = wrap(tags + `<script>BOOT.late = ${JSON.stringify(LAZY.map(f => files.get(f)))};</script>\n<script>\n` + code + '</script>\n');
+const one = wrap('<script>\n' + js + '</script>\n');
 fs.writeFileSync(path.join(DIST, 'index.html'), page);
+fs.writeFileSync(path.join(DIST, 'pho-khong-ngu-3d.html'), one);
 
-const kb = n => (n / 1024).toFixed(0) + ' KB';
-console.log(`OK  dist/index.html ${kb(Buffer.byteLength(page))} · dist/pho-khong-ngu-3d.html ${kb(Buffer.byteLength(fragment))}`);
+const kb = n => (n / 1024).toFixed(0) + ' KB', all = [...files.keys()].reduce((s, f) => s + size(f), 0);
+console.log(`OK  dist/index.html ${kb(Buffer.byteLength(page))} + ${files.size} file dữ liệu ${kb(all)} · dist/pho-khong-ngu-3d.html (một file) ${kb(Buffer.byteLength(one))}`);
+if (Buffer.byteLength(page) > 16 * 1024 * 1024 || all > 60 * 1024 * 1024) { console.error('Quá dung lượng đăng link chơi'); process.exit(1); }

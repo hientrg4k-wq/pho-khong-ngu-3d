@@ -8,6 +8,8 @@
    thì đổi tốc độ phát. Tiếng có vị trí 3D (spat), xa quá 300 thì không đọc.
    Trẻ Trâu đi lượn: cả bầy hú hét liên tục (voxTick).
    ===================================================================== */
+// the voices are a data file that comes after the game has started (build.js, BOOT.more): until then nobody speaks
+const VOX_NONE = {}, voxData = () => typeof VOX_DATA === 'undefined' ? VOX_NONE : VOX_DATA;
 const VOX = { on: true, buf: new Map(), act: 0, MAX: 5, last: new Map(), vol: 1.15, lv: 'to', hurts: 0 };
 // mức giọng nói (nút GIỌNG NÓI trong menu tạm dừng, lưu pkn-vox): to → vừa → nhỏ → tắt
 const VOX_LV = { to: [1.15, 'TO'], vua: [0.75, 'VỪA'], nho: [0.4, 'NHỎ'], tat: [0, 'TẮT'] }, VOX_LV_ORDER = ['to', 'vua', 'nho', 'tat'];
@@ -48,14 +50,14 @@ function voxRate(e) {
 }
 function voxBuf(key) {
   let b = VOX.buf.get(key); if (b) return b;
-  const D = VOX_DATA[key]; if (!D || !AU.ctx) return null;
+  const D = voxData()[key]; if (!D || !AU.ctx) return null;
   const s = atob(D[1]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   b = new Promise((res, rej) => { const p = AU.ctx.decodeAudioData(u.buffer, res, rej); if (p && p.catch) p.catch(rej); }).catch(() => null);
   VOX.buf.set(key, b); return b;
 }
 // phát một câu; x,y: chỗ người nói (bỏ trống: không theo vị trí, như phụ đề cốt truyện). Trả về độ dài (giây)
 function voxPlay(key, x, y, o) {
-  o = o || {}; const D = VOX_DATA[key], c = AU.ctx;
+  o = o || {}; const D = voxData()[key], c = AU.ctx;
   if (!D || !c || !AU.on || !VOX.on) return 0;
   let g = 1; const R = o.range || 300;
   if (x !== undefined) { const d = dist(x, y, cam.x, cam.y); if (d > R) return 0; g = Math.pow(1 - d / R, 1.2); }
@@ -76,7 +78,7 @@ function voxEnt(e, text, grp) {
   if (!text || !e) return 0;
   let g = grp || 'M'; if (g !== 'Y' && g !== 'H' && voxFem(e)) g = 'F';
   let key = g + '|' + text;
-  if (!VOX_DATA[key]) { const alt = ['M', 'F', 'G', 'Y', 'C'].map(k => k + '|' + text).find(k => VOX_DATA[k]); if (!alt) return 0; key = alt; }
+  if (!voxData()[key]) { const alt = ['M', 'F', 'G', 'Y', 'C'].map(k => k + '|' + text).find(k => voxData()[k]); if (!alt) return 0; key = alt; }
   return voxPlay(key, e.x, e.y, { rate: voxRate(e), gain: g === 'H' ? 1.25 : 1 });
 }
 // nhóm giọng theo loại người: băng → G (Trẻ Trâu Y), công an/lính → C, còn lại M (nữ thì F trong voxEnt)

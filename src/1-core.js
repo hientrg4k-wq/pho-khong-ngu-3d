@@ -760,12 +760,13 @@ function makeVehicle(type, x, y, a, o = {}) {
   return v;
 }
 // body styles that share one set of physics: chosen from the id, so no random number is drawn
-const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv', 'sport_hy', 'sport_hy'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs', 'sedan_lux', 'suv_lx'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15', 'moto_tg', 'moto_vi', 'moto_vi'] };
+const VMODELS = { sport: ['sport', 'sport_gt', 'sport_r35', 'sport_f8', 'sport_sv', 'sport_hy', 'sport_hy'], sedan: ['sedan', 'sedan', 'suv', 'sedan_rs', 'sedan_lux', 'suv_lx', 'pickup'], moto: ['moto', 'moto', 'moto_sh2', 'moto_sh2', 'moto_ex', 'moto_ex', 'moto_rr', 'moto_r15', 'moto_tg', 'moto_vi', 'moto_vi'] };
 function vehModel(type, id) { const l = VMODELS[type]; return l ? l[hash3(id, 7, 3) % l.length] : type; }
 function repaint(v, color) { v.color = color; v.cols = vehColors(v); }
 
 function vehStep(v, dt) {
   if (v.sleep || v.ghost) return;
+  if (v.boat) { boatStep(v, dt); return; }   // 6zz-thuyen.js
   if (v.driver === 'player' && !v.dead && !v.upside && !v.flip) { playerVehStep(v, dt); suspStep(v, dt); return; }
   if (v.dst) v.dst.s = 'grip';
   const d = v.d;
