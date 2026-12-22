@@ -6617,7 +6617,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), kq: kqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), kq: kqSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -17678,6 +17678,7 @@ function gangFrisk() {
 function gangMove(e, dt) {
   // a Trẻ Trâu off to the lot's bikes (6n-bikers.js: lotMountStart)
   if (e.state === 'hang' && e.lotBike) { navigate(e, e.lotBike.x, e.lotBike.y, e.spd * 0.85, dt); return; }
+  if (e.state === 'hang' && e.post) { btGuardMove(e, dt); return; }   // on guard at the player's villa (6zw-bietthu.js)
   if (e.state === 'hang') {
     const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
     let hx = c.x + Math.cos(a) * rad, hy = c.y + Math.sin(a) * rad;
@@ -17985,7 +17986,7 @@ const TUNE = {
   grip: { name: 'LỐP', cost: [25000, 50000, 80000], what: 'bám đường hơn khi vào cua' },
   nitro: { name: 'NITRO', cost: [40000, 80000], what: 'bình to hơn, nạp nhanh hơn' },
 };
-const GARAGE_MAX = 3;
+const GARAGE_MAX = 3;   // without a villa of one's own (garageMax, 6zw-bietthu.js)
 const GAR = { zone: null, open: false };
 const vehLabel = v => v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
 
@@ -18033,8 +18034,8 @@ function garageRender() {
       b.textContent = lv >= T.cost.length ? T.name + ' · ĐÃ TỐI ĐA (CẤP ' + lv + ')' : T.name + ' CẤP ' + (lv + 1) + ' · ' + fmtMoney(skPrice(T.cost[lv])) + ' · ' + T.what;
       b.disabled = lv >= T.cost.length;
     }
-    $('gStore').textContent = G.garage.length >= GARAGE_MAX ? 'GARA ĐẦY (' + GARAGE_MAX + ' XE)' : 'CẤT XE VÀO GARA (' + G.garage.length + '/' + GARAGE_MAX + ')';
-    $('gStore').disabled = G.garage.length >= GARAGE_MAX || !!v.dead;
+    $('gStore').textContent = G.garage.length >= garageMax() ? 'GARA ĐẦY (' + garageMax() + ' XE)' : 'CẤT XE VÀO GARA (' + G.garage.length + '/' + garageMax() + ')';
+    $('gStore').disabled = G.garage.length >= garageMax() || !!v.dead;
   }
   const st = $('gStored'); st.textContent = '';
   $('gStoredBox').hidden = !G.garage.length;
@@ -18061,7 +18062,7 @@ function garageTune(k) {
 }
 // park the car in the garage: it is kept (and saved) with its paint and upgrades
 function garageStore() {
-  const v = garageCar(); if (!v || G.garage.length >= GARAGE_MAX || v.dead) return;
+  const v = garageCar(); if (!v || G.garage.length >= garageMax() || v.dead) return;
   G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
   exitCar(true);
   const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
@@ -18070,21 +18071,21 @@ function garageStore() {
 }
 function garageTakeOut(i) {
   const c = G.garage[i], z = GAR.zone; if (!c || !z) return;
-  if (P.car) { if (G.garage.length >= GARAGE_MAX) { toast('Cất xe đang đi trước đã'); return; } garageStore(); }
+  if (P.car) { if (G.garage.length >= garageMax()) { toast('Cất xe đang đi trước đã'); return; } garageStore(); }
   G.garage.splice(i, 1);
   const s = { x: z.x, y: z.y };
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, s.x, s.y) < 50) removeVehicle(k); }
-  const v = makeVehicle(c.type, s.x, s.y, P.a, { model: c.model, color: c.color, role: 'player' });
+  const v = makeVehicle(c.type, s.x, s.y, z.a === undefined ? P.a : z.a, { model: c.model, color: c.color, role: 'player' });
   v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v);
   P.x = v.x; P.y = v.y; enterCar(v);
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
 }
-function garageSaveData() { return G.garage.slice(0, GARAGE_MAX); }
+function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {
   G.garage = [];
   if (!Array.isArray(list)) return;
-  for (const c of list.slice(0, GARAGE_MAX)) {
+  for (const c of list.slice(0, garageMax())) {
     if (!c || !VDEF[c.type] || typeof c.color !== 'string') continue;
     const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
     G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune });
@@ -29128,11 +29129,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); kqTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
+  btMapIcons(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
@@ -29206,7 +29208,7 @@ function clHint() {
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint() || kmHint() || kqHint(); if (ph) return ph;
+  const ph = placeHint() || btHint() || kmHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -29251,7 +29253,7 @@ function clDrink(k, why) {
 function clAction() {
   if (KARA.on) return true;
   if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction() || kmAction() || kqAction()) return true;
+  if (placeAction() || btAction() || kmAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
@@ -29403,6 +29405,7 @@ function clSitMenu() {
 function clToast() { if (!CLP.sit) return; floatText(P.x, P.y, 'DZÔ!', '#ffd34d'); clDrink(CLP.beer > 0 ? 0.1 : 0.04); }
 function clStand() {
   const S = CLP.sit; if (!S) return;
+  if (S.V.bt) { btStand(); return; }
   CLP.sit = null; CLP.beer = 0;
   // step out to the walkers' line, away from the table (in a park: a step back from the seat)
   if (S.V.home || S.V.big || S.pl) return;   // inside: just get up where the seat is
@@ -29849,13 +29852,13 @@ function buildHome(b) {
 }
 function drawHomes3() {
   for (const H of HOMES.list) {
-    if (!H.im || !inView(H.cx, H.cy, H.cafe ? 140 : 90)) continue;
+    if (!H.im || !inView(H.cx, H.cy, H.r || (H.cafe ? 140 : 90))) continue;
     if (H.cafe) {
       // the big café: the upper floor is hidden while the player is downstairs, the roof while inside at all
       const ins = H === HOMES.inside, up = (P.ez || 0) > 15;
       if (!ins || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
       if (!ins) instPush(H.imR, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
-    } else if (H !== HOMES.inside) instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
+    } else if (H !== HOMES.inside) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
   }
 }
 
@@ -29907,6 +29910,7 @@ function homeSit(H) {
   toast('📺 Đang chiếu: ' + pick(HOME_TV));
 }
 function homeSitMenu(S) {
+  if (S.V.bt) { btSitMenu(); return; }
   storyChoice(S.V.title, 'Ngồi xem TV · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Chuyển kênh', 'Hỏi chuyện chủ nhà', 'Đứng dậy'], i => {
     if (!CLP.sit) return;
     if (i === 0) { toast('📺 Đang chiếu: ' + pick(HOME_TV)); const p = S.V.peds.find(q => q.job && q.job.sit); if (p) pedSay(p, 'hmTv', true); }
@@ -30961,7 +30965,7 @@ function beachWaves() {
   const w = 0.55 + 0.45 * Math.sin(G.t * 0.75) * Math.sin(G.t * 0.31 + 1); BEACH.waves.g.gain.setTargetAtTime(near ? 0.13 * w * (1 - d / 520) * (P.car ? 0.5 : 1) : 0, c.currentTime, 0.4); BEACH.waves.f.frequency.setTargetAtTime(400 + 500 * w, c.currentTime, 0.4);
 }
 function drawPlaces3() {
-  drawQuanDoi();
+  drawQuanDoi(); drawBietThu();
   if (IM.bhUmb) drawUmbrellas();
   if (MK.V && inView(MK.r.cx, MK.r.cy, 230)) {
     if (!MK.inside) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);
@@ -32106,12 +32110,13 @@ const KMC = {
 // a box; s: it is a wall too (and hides what is behind it for the camera)
 function kBox(x0, y0, z0, x1, y1, z1, col, s, top) {
   if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
-  if (KM.draw) { chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.solid.box(x0, y0, z0, x1, y1, z1, col, top || col, y0 > 3); if (s && y1 > 14) hgMark(x0, z0, x1, z1, y1); }
+  if (KM.up) KM.up.g.box(x0 - KM.up.x, y0, z0 - KM.up.z, x1 - KM.up.x, y1, z1 - KM.up.z, col, top || col, true);
+  else if (KM.draw) { chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.solid.box(x0, y0, z0, x1, y1, z1, col, top || col, y0 > 3); if (s && y1 > 14) hgMark(x0, z0, x1, z1, y1); }
   else if (s) addSolid(x0, z0, x1, z1, y1 > 17);
 }
 function kFlat(x0, z0, x1, z1, y, col) { if (!KM.draw) return; for (let x = x0; x < x1; x += 400) for (let z = z0; z < z1; z += 400) { const e = Math.min(x1, x + 400), f = Math.min(z1, z + 400); chunkAt((x + e) / 2, (z + f) / 2).g.ground.flat(x, z, e, f, y, col); } }
 function kCyl(x, z, y0, y1, r, n, col, s, top) { if (KM.draw) chunkAt(x, z).g.solid.cyl(x, z, y0, y1, r, n, col, top || col); else if (s) addCirc(x, z, r, 'post'); }
-function kGlow(x0, y0, z0, x1, y1, z1, c) { if (KM.draw) chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.nglow.box(x0, y0, z0, x1, y1, z1, c, c, true); }
+function kGlow(x0, y0, z0, x1, y1, z1, c) { if (KM.up) { KM.up.n.box(x0 - KM.up.x, y0, z0 - KM.up.z, x1 - KM.up.x, y1, z1 - KM.up.z, c, c, true); return; } if (KM.draw) chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.nglow.box(x0, y0, z0, x1, y1, z1, c, c, true); }
 // a smooth egg: the statue, bells, petals
 function kEll(g, cx, cy, cz, rx, ry, rz, col, nu, nv) {
   nu = nu || 14; nv = nv || 9; const P = (i, j) => { const a = i / nu * TAU, b = (j / nv - 0.5) * Math.PI, c = Math.cos(b); return [Math.cos(a) * c, Math.sin(b), Math.sin(a) * c]; }, base = g.vc; g.grow((nu + 1) * (nv + 1), nu * nv * 6);
@@ -32147,8 +32152,15 @@ function kPetal(g, cx, cz, a, r, y, w, h, out, col) {
 /* ---------- 1. the villas ---------- */
 // style: wall colour, second colour, a third floor, wood on the upper floor
 const KM_ST = [['white', 'dark', 0, 1], ['white', 'wood', 1, 0], ['sand', 'white', 0, 1], ['dark', 'white', 1, 1], ['white', 'stone', 0, 0]];
+// the villas one can buy (6zw-bietthu.js): number in KM.villas -> name, price
+const BT_SALE = {
+  10: { name: 'BIỆT THỰ SAO HÔM', price: 400000, about: 'Nhỏ xinh, sát đại lộ' },
+  2: { name: 'BIỆT THỰ SAO MAI', price: 700000, about: 'Vườn rộng, hồ bơi dài' },
+  6: { name: 'BIỆT THỰ BẮC ĐẨU', price: 1200000, about: 'Ba tầng, to nhất khu' },
+};
 function kmVilla(V) {
   const rnd = mulberry32(9100 + V.i * 37), C = KMC, st = KM_ST[V.i % KM_ST.length], w1 = C[st[0]], w2 = C[st[1]], D = V.D, h0 = D - 128, h1 = D - 8, X = u => V.x + (V.mir ? 195 - u : u), Z = d => V.y + V.dir * d, f = -V.dir;
+  const sale = BT_SALE[V.i]; if (sale && !KM.draw) btSetup(V); const up = on => { KM.up = on && sale && KM.draw ? V.up : null; }; if (sale && KM.draw) V.up = { x: V.H.cx, z: V.H.cy, g: new Geo(), n: new Geo() };   // up: what goes into the mesh of the upper floors
   const B = (u0, u1, d0, d1, y0, y1, c, s, top) => kBox(X(u0), y0, Z(d0), X(u1), y1, Z(d1), c, s, top);
   // glass across the front, a frame, and at night a warm room behind some of the panes
   const glass = (u0, u1, d, y0, y1, n) => {
@@ -32159,16 +32171,17 @@ function kmVilla(V) {
   // drive and front path
   kFlat(Math.min(X(134), X(172)), Math.min(Z(-2), Z(h0 + 26)), Math.max(X(134), X(172)), Math.max(Z(-2), Z(h0 + 26)), 0.3, C.stone); for (let d = 6; d < h0 + 12; d += 9) B(108, 122, d, d + 6, 0, 0.7, C.slab);
   // ground floor, garage, upper floor pushed out over the terrace, perhaps a third
-  B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel);
+  if (sale) { btRooms(V, B, w1, C); glass(24, 100, h0 + 16, 2, 30, 6); } else { B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel); }
   B(120, 184, h0 + 26, h1 - 14, 0, 30, w2, 1); B(127, 178, h0 + 25.8, h0 + 25, 0, 25, C.steel); for (let y = 5; y < 25; y += 5) B(127, 178, h0 + 25, h0 + 24.8, y, y + 0.4, C.black);
-  B(118, 187, h0 + 18, h1 - 12, 30, 32.4, C.slab); B(6, 128, h0 - 6, h1 + 2, 33, 36, C.slab);
-  B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
+  B(118, 187, h0 + 18, h1 - 12, 30, 32.4, C.slab); up(1); B(6, 128, h0 - 6, h1 + 2, 33, 36, C.slab);
+  B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw && !sale) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
   if (st[3]) { glass(14, 76, h0 + 2, 38, 66, 4); B(78, 118.4, h0 + 1.6, h0 + 0.8, 36, 68, C.wood); for (let u = 80; u < 118; u += 3.2) B(u, u + 1.1, h0 + 0.8, h0 - 0.4, 37, 67, C.wood); } else { glass(14, 60, h0 + 2, 38, 66, 3); glass(70, 114, h0 + 2, 38, 66, 3); }
   B(6, 122, h0 - 5, h1, 68, 71, C.slab);
   // glass balustrades: the balcony and the terrace over the garage
   for (const [a, b, d, y] of [[7, 118, h0 - 5, 36], [122, 186, h0 + 19, 32.4]]) { B(a, b, d, d - 0.3, y + 1, y + 10, [0.5, 0.62, 0.66, 21]); B(a, b, d + 0.2, d - 0.6, y + 10, y + 10.7, C.steel); }
-  for (const u of [10, 116]) B(u - 1, u + 1, h0 - 4, h0 - 2, 0, 33, C.steel);
-  if (st[2]) { B(36, 104, h0 + 30, h1 - 12, 71, 99, w2); glass(42, 98, h0 + 30, 73, 97, 4); B(30, 110, h0 + 22, h1 - 6, 99, 102, C.slab); } else { for (let k = 0; k < 3; k++) B(30 + k * 24, 50 + k * 24, h0 + 40, h0 + 66, 72, 73.5, [0.08, 0.12, 0.24, 21]); B(88, 100, h1 - 34, h1 - 22, 71, 80, C.steel); }
+  up(0); for (const u of [10, 116]) B(u - 1, u + 1, h0 - 4, h0 - 2, 0, 33, C.steel);
+  up(1); if (st[2]) { B(36, 104, h0 + 30, h1 - 12, 71, 99, w2); glass(42, 98, h0 + 30, 73, 97, 4); B(30, 110, h0 + 22, h1 - 6, 99, 102, C.slab); } else { for (let k = 0; k < 3; k++) B(30 + k * 24, 50 + k * 24, h0 + 40, h0 + 66, 72, 73.5, [0.08, 0.12, 0.24, 21]); B(88, 100, h1 - 34, h1 - 22, 71, 80, C.steel); }
+  up(0); if (sale && KM.draw) { const H = V.H; H.im = IM['home' + H.i] = glInst(V.up.g, 1); H.imN = V.up.n.ic === 0 ? null : IM['homeN' + H.i] = glInst(V.up.n, 1); V.up = null; if (!IM.btDoor) btMeshes(); const a = [X(62), X(118)].sort((p, q) => p - q); signBoard(chunkAt(a[0], Z(0)), sale.name.slice(9), '#ffe9b8', 'label', a[0], a[1], Z(-0.4), 1, 8.6, V.dir < 0 ? 'S' : 'N'); }
   // the pool with its deck, loungers
   const p0 = 16, p1 = Math.max(p0 + 26, h0 - 24); B(16, 98, p0 - 5, p1 + 7, 0, 0.9, C.deck); B(20, 94, p0, p1, 0.9, 1.5, C.pool, 1); B(22, 92, p0 + 2, p1 - 2, 1.5, 1.7, C.water);
   if (KM.draw && !LOWEND) for (const u of [30, 84]) kGlow(X(u) - 1.5, 1.7, Z((p0 + p1) / 2) - 1.5, X(u) + 1.5, 1.9, Z((p0 + p1) / 2) + 1.5, [0.4, 0.95, 1]);
@@ -32235,7 +32248,7 @@ function kmLuxury() {
   if (!KM.draw) { const r = mulberry32(7717); withRng(7717, () => { for (let k = 0; k < 26; k++) { const x = 4512 + r() * 410, y = 6536 + r() * 240; if (Math.abs(y - 6656) < 26 || Math.abs(x - 4715) < 26 || dist(x, y, 4715, 6656) < 62 || circAt(x, y, 24)) continue; addTree(x, y, 15 + r() * 7); } }); lights.push({ x: 4715, y: 6656, r: 140, warm: true }); }
   // trees and lamps along the avenue
   if (!KM.draw) { for (let x = 2800, k = 0; x < 4930; x += 76, k++) for (const s of [-1, 1]) { const y = bl + s * 45; if (Math.abs(x - gx) < 60 && s < 0) continue; if ((k + (s > 0 ? 1 : 0)) % 2) { palms.push({ x, y, r: 17, rot: k }); addCirc(x, y, 3.5, 'palm'); } else { lamps.push({ x, y: bl + s * 38, a: s > 0 ? -Math.PI / 2 : Math.PI / 2 }); addCirc(x, bl + s * 38, 2, 'post'); if (k % 4 === (s > 0 ? 1 : 0)) lights.push({ x, y: bl, r: 120 }); } } }
-  else for (const V of KM.villas) for (let k = 0; k < 6; k++) crown(chunkAt(V.x, bl).g.solid, V.x + 12 + k * 21, 3, V.y - V.dir * 4, 3.4, 0.9, rgb01(['#5a8a3c', '#b8456a', '#6a8f3a'][k % 3]), V.i * 13 + k);
+  else for (const V of KM.villas) for (let k = 0; k < 6; k++) if (!V.bt || (V.mir ? k > 3 : k < 2)) crown(chunkAt(V.x, bl).g.solid, V.x + 12 + k * 21, 3, V.y - V.dir * 4, 3.4, 0.9, rgb01(['#5a8a3c', '#b8456a', '#6a8f3a'][k % 3]), V.i * 13 + k);
   for (const V of KM.villas) kmVilla(V);
   kmClub(); kmTower(4110, 6978, 58, 44, 720, 11, 'SAO MAI'); kmTower(4440, 6978, 62, 42, 910, 12, 'SAO HÔM'); kmTower(4770, 6978, 58, 44, 800, 13, 'SAO KHUÊ'); kFlat(4000, 6892, 4940, 7062, 0.2, C.stone);
   if (KM.draw) for (const cx of [4110, 4440, 4770]) for (const s of [-1, 1]) { prPut('planter', cx + s * 40, 0.3, 6914, 0, 1.4); prPut('bench', cx + s * 60, 0.3, 6910, -Math.PI / 2, 1); }
@@ -32651,6 +32664,164 @@ function drawQuanDoi() {
 }
 function kqSaveData() { return { s: KQ.seen, d: KQ.day, b: KQ.best }; }
 function kqRestore(s) { const n = v => Number.isFinite(+v) ? +v : 0; s = s && typeof s === 'object' ? s : {}; KQ.seen = s.s ? 1 : 0; KQ.day = {}; for (const k of ['bia', 'bai', 'co']) if (s.d && s.d[k]) KQ.day[k] = n(s.d[k]); KQ.best = { bia: clamp(n(s.b && s.b.bia), 0, 50), bai: clamp(n(s.b && s.b.bai), 0, 90) }; kqStop(); KQ.inn = false; }
+'use strict';
+/* =====================================================================
+   Biệt thự của anh (người dùng yêu cầu: mua biệt thự Vườn Sao, gara riêng, đàn em gác trước nhà nếu đã vào băng).
+   Ba trong 11 biệt thự của 6zu-khumoi.js (BT_SALE) dựng tầng trệt rỗng, vào được: phòng khách, bếp, phòng ngủ.
+   Các tầng trên là mesh động (H.im, drawHomes3 của 6zl-homes.js) nên ẩn đi khi người chơi ở trong nhà.
+   G ở cổng: mua nhà. Đã mua: cửa mở, giường (ngủ), sofa (TV), tủ lạnh, tủ súng, gara cất thêm xe.
+   Đã vào băng (myGang): đàn em mặc đồ băng đứng hai bên cổng, trước cửa và đi tuần trong sân.
+   ===================================================================== */
+const BT = { t: 0, near: null, gunT: 0, buys: 0 };
+const btOwned = () => KM.villas.filter(V => V.own);
+// the villa's own axes (as in kmVilla): u along the street, d from the street inward
+// (functions, not const: kmVilla asks while this file has not run yet)
+function btX(V, u) { return V.x + (V.mir ? 195 - u : u); }
+function btZ(V, d) { return V.y + V.dir * d; }
+// how many cars the garage keeps: three, and three more for each villa of one's own
+function garageMax() { return GARAGE_MAX + 3 * btOwned().length; }
+
+/* ---------- building: the hollow ground floor (called by kmVilla, with its pen B) ---------- */
+function btRooms(V, B, w1, C) {
+  const e0 = V.D - 112, E = (u0, u1, a, b, y0, y1, c, s, top) => B(u0, u1, e0 + a, e0 + b, y0, y1, c, s, top), H = 33, inC = C.white;
+  E(18, 120, 0, 104, 0, 0.35, C.slab); E(20, 118, 2, 62, 0.35, 0.45, C.deck); E(20, 66, 63, 102, 0.35, 0.45, C.deck);
+  // outer walls: the front is glass on a low sill, with the doorway at u 103..116
+  E(18, 19.6, 0, 104, 0, H, w1, 1); E(118.4, 120, 0, 104, 0, H, w1, 1); E(18, 120, 102.4, 104, 0, H, w1, 1);
+  E(18, 24, 0, 1.6, 0, H, w1, 1); E(100, 103, 0, 1.6, 0, H, w1, 1); E(116, 120, 0, 1.6, 0, H, w1, 1); E(24, 100, 0, 1.4, 0, 2, w1, 1); E(24, 100, 0, 1.4, 30, H, w1); E(103, 116, 0, 1.6, 25, H, w1);
+  // inside: the wall across with two doorways, the wall between bedroom and kitchen
+  E(18, 44, 62, 63.2, 0, H, inC, 1); E(60, 84, 62, 63.2, 0, H, inC, 1); E(100, 120, 62, 63.2, 0, H, inC, 1); E(44, 60, 62, 63.2, 25, H, inC); E(84, 100, 62, 63.2, 25, H, inC); E(66, 67.2, 62, 104, 0, H, inC, 1);
+  // the living room: a rug, the sofa facing the TV, a low table, the stairs up, plants
+  E(29, 60, 14, 46, 0.45, 0.6, KMC.red); E(50, 58, 16, 44, 0.4, 4.6, C.dark, 1); E(56, 58, 16, 44, 4.6, 10.5, C.dark); E(50, 58, 16, 18, 4.6, 7.4, C.dark); E(50, 58, 42, 44, 4.6, 7.4, C.dark); for (const a of [18.4, 26.4, 34.4]) E(50.4, 56, a, a + 7.2, 4.6, 5.6, C.gray);
+  E(32, 38, 23, 37, 3.2, 4, C.wood, 1); E(33, 37, 24, 36, 0.5, 3.2, C.black); E(34, 36, 28, 31, 4, 4.5, C.gold);
+  E(19.6, 24, 14, 46, 0.4, 5.5, C.wood, 1); E(20.4, 21.2, 18, 42, 7, 20, C.black); if (KM.draw) { const x = btX(V, 21.4), z = [btZ(V, e0 + 18.8), btZ(V, e0 + 41.2)].sort((a, b) => a - b); chunkAt(x, z[0]).g.glow.box(x - 0.15, 7.6, z[0], x + 0.15, 19.4, z[1], rgb01('#7fb4e8'), rgb01('#7fb4e8'), true); }
+  for (let k = 0; k < 10; k++) E(108, 118.4, 30 + k * 3, 33 + k * 3, 0, 3.2 + k * 3.2, C.slab, 0, C.wood); if (!KM.draw) E(108, 118.4, 30, 60, 0, 30, C.slab, 1);
+  // the kitchen: a counter with stove and sink, the fridge, a long table with six chairs
+  E(68, 107, 96, 102.4, 0, 9.4, C.white, 1); E(67.6, 107.4, 95.6, 102.4, 9.4, 10, C.granite); E(74, 82, 97, 101, 10, 10.4, C.black); E(92, 100, 97, 101, 9.8, 10.1, C.steel); E(68, 107, 99.4, 102.4, 20, 28, C.wood); E(109, 118, 94, 102.4, 0.4, 20, C.steel, 1); E(113.3, 113.7, 93.8, 94, 3, 18, C.black);
+  E(80, 104, 76, 86, 7, 7.8, C.wood, 1); for (const u of [82, 101]) E(u, u + 1.4, 77, 85, 0.4, 7, C.black); for (const u of [83, 90, 97]) for (const [a, q] of [[71, 71], [87.4, 90.6]]) { E(u, u + 4, a, a + 4, 4, 4.6, C.sand); E(u, u + 4, q, q + 0.7, 4.6, 10.4, C.sand); E(u + 1.4, u + 2.6, a + 1.4, a + 2.6, 0.4, 4, C.black); }
+  // the bedroom: a wide bed, night tables with lamps, the gun cabinet on the back wall
+  E(19.8, 43, 74, 94, 0.4, 4.2, C.wood, 1); E(20.6, 42.6, 74.6, 93.4, 4.2, 6.6, C.white); E(29, 43, 74.2, 93.8, 5.2, 7.1, KMC.red); for (const a of [76, 85]) E(21.4, 26.6, a, a + 7, 6.6, 8.2, C.sand); E(19.6, 20.6, 72, 96, 4, 14, C.dark);
+  for (const a of [68, 96.4]) { E(20, 25.4, a, a + 5, 0.4, 5, C.wood); if (KM.draw) { const x = btX(V, 22.6), z = btZ(V, e0 + a + 2.5); kCyl(x, z, 5, 8, 0.4, 6, C.gold); kGlow(x - 1.4, 8, z - 1.4, x + 1.4, 11, z + 1.4, [1, 0.8, 0.5]); } }
+  E(48, 64, 98.4, 102.4, 0.4, 22, C.dark, 1); E(49, 63, 98.1, 98.4, 2, 21, C.black); for (const u of [51, 54, 57, 60]) { E(u, u + 0.9, 97.7, 98.1, 5, 17, C.steel); E(u - 0.3, u + 1.2, 97.6, 98.1, 4, 7, C.wood); }
+  if (KM.draw) { for (const [u, a] of [[114, 6], [24, 6], [64, 58]]) prPut(u === 24 ? 'pot2' : 'pot1', btX(V, u), 0.4, btZ(V, e0 + a), u, 1.2); }
+}
+// the villa as a house one can walk into (HOMES.list), its door, its garage, the guards' posts
+function btSetup(V) {
+  const S = BT_SALE[V.i], e0 = V.D - 112, xs = [btX(V, 18), btX(V, 120)].sort((a, b) => a - b), ys = [btZ(V, e0), btZ(V, e0 + 104)].sort((a, b) => a - b);
+  V.bt = S; V.own = false; V.e0 = e0;
+  const H = V.H = { k: 'bt', K: { open: [[0, 24]] }, bt: V, title: S.name, x: btX(V, 69), y: btZ(V, e0), nx: 0, ny: -V.dir, b: { x0: xs[0], x1: xs[1], y0: ys[0], y1: ys[1] }, cx: (xs[0] + xs[1]) / 2, cy: (ys[0] + ys[1]) / 2, peds: [], bs: [], cam: [84, 1.24], r: 190, i: 'bt' + V.i };
+  HOMES.list.push(H);
+  V.gate = { x: btX(V, 153), y: btZ(V, -6) }; V.gz = { x: btX(V, 153), y: btZ(V, e0 - 12), a: V.dir > 0 ? -Math.PI / 2 : Math.PI / 2, inside: false };
+  V.post = [[125, -5, 1], [181, -5, 1], [122, e0 - 7, 1], [112, 14, 0]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d), a: -V.dir * Math.PI / 2 }));
+  V.beat = [[112, 14], [112, e0 - 8], [150, e0 - 6], [150, 14]].map(([u, d]) => ({ x: btX(V, u), y: btZ(V, d) }));
+  V.at = {}; for (const [k, u, a, r] of [['bed', 48, 80, 12], ['tv', 45, 30, 14], ['fr', 112, 89, 11], ['gun', 56, 92, 11]]) V.at[k] = { x: btX(V, u), y: btZ(V, e0 + a), r };
+  for (const [u, a] of [[60, 30], [42, 84], [92, 82]]) lights.push({ x: btX(V, u), y: btZ(V, e0 + a), r: 60, warm: true });
+  btDoor(V);
+}
+// the front door is a wall while the house is somebody else's
+function btDoor(V) {
+  if (V.own) { const o = V.lock; if (!o) return; V.lock = null; const k = solids.indexOf(o); if (k >= 0) solids.splice(k, 1); for (let gy = gIdx(o.y0); gy <= gIdx(o.y1); gy++) for (let gx = gIdx(o.x0); gx <= gIdx(o.x1); gx++) { const L = sgrid[gx + gy * SGN], q = L.indexOf(o); if (q >= 0) L.splice(q, 1); } }
+  else if (!V.lock) { const x = [btX(V, 103), btX(V, 116)].sort((a, b) => a - b), y = [btZ(V, V.e0), btZ(V, V.e0 + 1.6)].sort((a, b) => a - b); V.lock = addSolid(x[0], y[0], x[1], y[1], true); }
+}
+function btMeshes() {
+  const g = new Geo(), C = KMC; g.box(0, 0.4, -0.5, 13, 25, 0.5, C.wood, C.wood, true); g.box(10.6, 9, -1.1, 11.2, 15, 1.1, C.steel, C.steel, true); IM.btDoor = glInst(g, 3);
+}
+function drawBietThu() {
+  for (const V of KM.villas) {
+    if (!V.bt || !inView(V.H.cx, V.H.cy, 200)) continue;
+    // the door swings in when one comes near one's own house
+    const shut = V.mir ? Math.PI : 0, want = V.own && dist2(P.x, P.y, btX(V, 110), btZ(V, V.e0)) < 46 * 46 ? 1 : 0;
+    V.doorK = lerp(V.doorK || 0, want, 0.12); let q = wrapAng(V.dir * Math.PI / 2 - shut) * 0.96 * V.doorK;
+    if (IM.btDoor) instPush(IM.btDoor, btX(V, 103), 0, btZ(V, V.e0 + 0.8), shut + q, 0, 0, 1, 1, 1, 1, 0);
+    if (!V.own) qPush(QB.decA, V.gate.x, 1.4, V.gate.y, 0, 30, 30, ...atCell(AT.ring), 1, 0.8, 0.3, 0.45 + 0.2 * Math.sin(G.t * 3));
+    else if (!P.car || dist2(P.x, P.y, V.gz.x, V.gz.y) < 160 * 160) qPush(QB.decA, V.gz.x, 1.2, V.gz.y, 0, 34, 34, ...atCell(AT.ring), 0.4, 0.8, 1, 0.4);
+  }
+}
+
+/* ---------- the guards ---------- */
+// a post with a street tree or a lamp in it moves a little (those stand there only once the whole map is built)
+function btPosts(V) {
+  if (V.postOk) return; V.postOk = true; const bad = (x, y) => solidAt(x, y) || circAt(x, y, 5);
+  for (const p of V.post) if (bad(p.x, p.y)) for (const [dx, dy] of [[6, 0], [-6, 0], [0, 6], [0, -6], [11, 0], [-11, 0], [16, 0], [-16, 0]]) if (!bad(p.x + dx, p.y + dy)) { p.x += dx; p.y += dy; break; }
+}
+function btGuards(V, dt) {
+  const def = V.own && !ZG.on && G.state !== 'title' ? myGang() : null, c = V.crew;
+  if (c && (!GANG.crews.includes(c) || c.def !== def)) { if (c.def !== def) for (const e of c.members) if (e.state !== 'down') e.gone = true; if (!gangAlive(c.members).length && c.def === def) V.crewT = 90; V.crew = null; }
+  if (V.crewT > 0) V.crewT -= dt;
+  if (!def || V.crew || V.crewT > 0 || dist(cam.x, cam.y, V.gate.x, V.gate.y) > 1000) return;
+  btPosts(V); const n = LOWEND ? 3 : 4, k = V.crew = spawnCrew(V.gate.x, V.gate.y, def, n); k.hq = V; k.moveT = 1e9; k.villa = V;
+  k.members.forEach((e, j) => { const p = V.post[n === 3 && j === 2 ? 3 : j]; e.post = p; e.beat = p === V.post[3] ? V.beat : null; e.bk = 0; e.x = p.x; e.y = p.y; e.a = p.a; e.vx = e.vy = 0; });
+}
+// standing at the post, facing the street; the last one walks round the garden (gangMove, state 'hang')
+function btGuardMove(e, dt) {
+  const q = e.beat ? e.beat[e.bk % 4] : e.post;
+  if (!allyGoTo(e, q.x, q.y, dt, e.beat ? 10 : 5)) { if (e.beat) { const s = Math.hypot(e.vx, e.vy); if (s > 26) { e.vx *= 26 / s; e.vy *= 26 / s; } } return; }
+  e.vx = e.vy = 0;
+  if (e.beat) { if ((e.bt = (e.bt || 0) + dt) > 3) { e.bt = 0; e.bk++; } }
+  const near = P.active && !P.car && dist2(P.x, P.y, e.x, e.y) < 60 * 60, a = near ? Math.atan2(P.y - e.y, P.x - e.x) : e.post.a;
+  e.a += wrapAng(a - e.a) * Math.min(1, dt * 3);
+}
+
+/* ---------- what one can do ---------- */
+function btNear() {
+  if (!kmFree() || !kmInV(P.x, P.y, 20)) return null;
+  for (const V of KM.villas) {
+    if (!V.bt) continue; BT.near = V;
+    if (!V.own) { if (dist2(P.x, P.y, V.gate.x, V.gate.y) < 34 * 34) return 'buy'; continue; }
+    if (dist2(P.x, P.y, V.gz.x, V.gz.y) < 26 * 26) return 'gara';
+    if (HOMES.inside === V.H) { let b = null, bd = 1; for (const k in V.at) { const A = V.at[k], d = dist(P.x, P.y, A.x, A.y) / A.r; if (d < bd) { bd = d; b = k; } } if (b) return b; }
+  }
+  return null;
+}
+function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN' }[k] : null; }
+function btAction() {
+  const k = btNear(); if (!k) return false; const V = BT.near;
+  if (k === 'buy') storyChoice(V.bt.name, V.bt.about + ' · tiền của anh: ' + fmtMoney(G.money), ['Mua luôn (' + fmtMoney(V.bt.price) + ')', 'Để suy nghĩ đã'], i => { if (i === 0) btBuy(V); });
+  else if (k === 'gara') openGarage(V.gz);
+  else if (k === 'bed') { homeSleep(V.H); save(); }
+  else if (k === 'fr') { if (G.t < (BT.eatT || 0)) toast('Vừa ăn no rồi, lát nữa ăn tiếp'); else { BT.eatT = G.t + 60; clHeal(0.3); toast('Cơm nguội, trứng rán, bia lạnh. Nhà mình là nhất!'); } }
+  else if (k === 'gun') btGuns();
+  else {
+    const e = V.e0 + 30; P.aiming = false; P.crouch = false;
+    CLP.sit = { V: V.H, home: true, T: null, x: btX(V, 53), y: btZ(V, e), a: V.mir ? 0 : Math.PI, sy: CL_SIT_SOFA };
+    P.x = CLP.sit.x; P.y = CLP.sit.y; P.vx = P.vy = 0; P.a = CLP.sit.a; toast('📺 Đang chiếu: ' + pick(HOME_TV));
+  }
+  return true;
+}
+function btSitMenu() { storyChoice(CLP.sit.V.title, 'Ngồi xem TV · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Chuyển kênh', 'Đứng dậy'], i => { if (!CLP.sit) return; if (i === 0) toast('📺 Đang chiếu: ' + pick(HOME_TV)); else if (i === 1) btStand(); }); }
+// up from the sofa on its open side (the sofa itself is solid)
+function btStand() { const V = CLP.sit && CLP.sit.V.bt; if (!V) return; P.x = btX(V, 45); P.y = btZ(V, V.e0 + 30); clStandDone(); }
+function clStandDone() { CLP.sit = null; CLP.beer = 0; }
+function btGuns() {
+  if (G.t < BT.gunT) { toast('Tủ súng đang trống, đợi đàn em tiếp đạn'); return; }
+  let got = false;
+  for (const k of GUNS) if (P.ammo[k] > 0 && P.ammo[k] < WEAP[k].pick * 3) { P.ammo[k] = WEAP[k].pick * 3; got = true; }
+  if (gunAmmo() === 0) { P.ammo.pistol = WEAP.pistol.pick * 3; got = true; }
+  if (!got) { toast('Đạn vẫn đầy'); return; }
+  BT.gunT = G.t + 120; if (!isGun(P.weapon)) equipBest(); sfxCock(); toast('Tủ súng · nạp đầy đạn');
+}
+function btBuy(V) {
+  if (V.own || !clPay(V.bt.price)) return false;
+  V.own = true; BT.buys++; btDoor(V); G.dispMoney = G.money; sfxCash(); xpGain(200, 'mua ' + V.bt.name.toLowerCase());
+  bigMsg('TÂN GIA!', V.bt.name + ' là của anh' + (myGang() ? ' · đàn em tới gác cổng ngay' : ' · vào băng để có đàn em gác cổng'), 'good', 4); save(); return true;
+}
+function btTick(dt) {
+  for (const V of KM.villas) {
+    if (!V.bt) continue; btGuards(V, dt); if (!V.own) continue;
+    // home by car: the garage opens when it stops at the door
+    const z = V.gz, d = dist(P.x, P.y, z.x, z.y);
+    if (d > 60) z.inside = false; else if (P.car && d < 24 && P.car.speed < 60 && !z.inside && G.state === 'play') { z.inside = true; if (!P.car.mission) openGarage(z); }
+  }
+}
+function btMapIcons(c, pos, S0, u, mini, mapHit) {
+  for (const V of KM.villas) {
+    if (!V.bt) continue; const [x, y] = pos(V.H.cx, V.H.cy); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) continue;
+    const r = (mini ? 6 : 10) * u; c.fillStyle = V.own ? '#e8b84a' : 'rgba(12,10,16,0.82)'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = V.own ? '#fff' : '#e8b84a'; c.lineWidth = 1.5 * u; c.stroke();
+    c.font = Math.round(r * 1.15) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('🏡', x, y + 0.5 * u);
+    if (mapHit) mapHit(x, y, 12 * u, V.bt.name + (V.own ? ' · NHÀ CỦA ANH' : ' · đang bán ' + fmtMoney(V.bt.price)));
+  }
+}
+function btSaveData() { return { o: btOwned().map(V => V.i) }; }
+function btRestore(s) { const o = s && Array.isArray(s.o) ? s.o : []; for (const V of KM.villas) if (V.bt) { V.own = o.includes(V.i); V.crew = null; V.crewT = 0; V.gz.inside = false; btDoor(V); } BT.gunT = BT.eatT = 0; }
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -33607,6 +33778,7 @@ function startGame(fresh, mode) {
   // a game loaded from a save slot starts where it was saved
   if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
+  btRestore(s ? s.bt : null);   // the player's villas (6zw-bietthu.js)
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)

@@ -894,6 +894,11 @@ Nút **THÔNG TIN GAME** (màn hình chính hoặc menu **ESC**) có 4 mục: **
 
 - **Khu biệt thự Vườn Sao** (ngay phía nam thành phố): 11 biệt thự có bể bơi, câu lạc bộ, 3 tòa tháp kính, công viên đài phun nước. Có thể lái xe vào từ cổng bắc hoặc hai đầu đại lộ.
   - Bấm **G** ở ghế bên hồ bơi để nằm nghỉ hồi máu, ở **quầy bar** để mua nước, hoa quả.
+- **Mua biệt thự làm nhà riêng**: 3 căn đang bán, trên bản đồ có hình ngôi nhà 🏡. Đứng ở vòng sáng trước cổng, bấm **G** để mua.
+  - Sao Hôm 400.000₫, Sao Mai 700.000₫, Bắc Đẩu 1.200.000₫ (ba tầng, to nhất).
+  - Trong nhà, bấm **G** ở: giường (ngủ, hồi đầy máu, qua 6 tiếng), sofa (xem TV), tủ lạnh (hồi 30% máu), tủ súng (nạp đầy đạn, 2 phút một lần).
+  - **Gara nhà mình**: lái xe vào vòng xanh trước cửa gara để cất hoặc độ xe. Mỗi căn cho cất thêm 3 xe.
+  - **Đàn em gác cổng**: nếu anh đã vào băng (hoặc lập băng riêng), đàn em mặc đồ của băng đứng gác hai bên cổng, trước cửa và đi tuần trong sân. Băng khác đuổi anh về tới nhà thì họ đánh giúp. Rời băng thì họ cũng đi.
 - **Khu tâm linh, chùa Tĩnh Tâm** (giữa thành phố và Gia Lâm): cổng tam quan, hồ sen, tháp chín tầng, đại điện, tượng Phật lớn trên thềm cao. Mở 5:00 đến 21:00.
   - Bấm **G** ở lư hương để thắp hương (hồi máu) hoặc xin quẻ, ở lầu chuông để thỉnh chuông, ở chân tượng để khấn, ở sạp trước cổng để mua hương hoa.
   - Mỗi ngày đi lễ lần đầu được thêm kinh nghiệm. Lần đầu ghé mỗi khu mới cũng được kinh nghiệm.

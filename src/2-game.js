@@ -1941,7 +1941,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), kq: kqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), kq: kqSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

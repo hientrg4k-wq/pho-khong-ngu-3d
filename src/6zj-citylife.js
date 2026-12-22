@@ -476,11 +476,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); kqTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
+  btMapIcons(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;

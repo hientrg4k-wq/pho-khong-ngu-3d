@@ -24,12 +24,13 @@ const KMC = {
 // a box; s: it is a wall too (and hides what is behind it for the camera)
 function kBox(x0, y0, z0, x1, y1, z1, col, s, top) {
   if (x0 > x1) [x0, x1] = [x1, x0]; if (z0 > z1) [z0, z1] = [z1, z0];
-  if (KM.draw) { chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.solid.box(x0, y0, z0, x1, y1, z1, col, top || col, y0 > 3); if (s && y1 > 14) hgMark(x0, z0, x1, z1, y1); }
+  if (KM.up) KM.up.g.box(x0 - KM.up.x, y0, z0 - KM.up.z, x1 - KM.up.x, y1, z1 - KM.up.z, col, top || col, true);
+  else if (KM.draw) { chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.solid.box(x0, y0, z0, x1, y1, z1, col, top || col, y0 > 3); if (s && y1 > 14) hgMark(x0, z0, x1, z1, y1); }
   else if (s) addSolid(x0, z0, x1, z1, y1 > 17);
 }
 function kFlat(x0, z0, x1, z1, y, col) { if (!KM.draw) return; for (let x = x0; x < x1; x += 400) for (let z = z0; z < z1; z += 400) { const e = Math.min(x1, x + 400), f = Math.min(z1, z + 400); chunkAt((x + e) / 2, (z + f) / 2).g.ground.flat(x, z, e, f, y, col); } }
 function kCyl(x, z, y0, y1, r, n, col, s, top) { if (KM.draw) chunkAt(x, z).g.solid.cyl(x, z, y0, y1, r, n, col, top || col); else if (s) addCirc(x, z, r, 'post'); }
-function kGlow(x0, y0, z0, x1, y1, z1, c) { if (KM.draw) chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.nglow.box(x0, y0, z0, x1, y1, z1, c, c, true); }
+function kGlow(x0, y0, z0, x1, y1, z1, c) { if (KM.up) { KM.up.n.box(x0 - KM.up.x, y0, z0 - KM.up.z, x1 - KM.up.x, y1, z1 - KM.up.z, c, c, true); return; } if (KM.draw) chunkAt((x0 + x1) / 2, (z0 + z1) / 2).g.nglow.box(x0, y0, z0, x1, y1, z1, c, c, true); }
 // a smooth egg: the statue, bells, petals
 function kEll(g, cx, cy, cz, rx, ry, rz, col, nu, nv) {
   nu = nu || 14; nv = nv || 9; const P = (i, j) => { const a = i / nu * TAU, b = (j / nv - 0.5) * Math.PI, c = Math.cos(b); return [Math.cos(a) * c, Math.sin(b), Math.sin(a) * c]; }, base = g.vc; g.grow((nu + 1) * (nv + 1), nu * nv * 6);
@@ -65,8 +66,15 @@ function kPetal(g, cx, cz, a, r, y, w, h, out, col) {
 /* ---------- 1. the villas ---------- */
 // style: wall colour, second colour, a third floor, wood on the upper floor
 const KM_ST = [['white', 'dark', 0, 1], ['white', 'wood', 1, 0], ['sand', 'white', 0, 1], ['dark', 'white', 1, 1], ['white', 'stone', 0, 0]];
+// the villas one can buy (6zw-bietthu.js): number in KM.villas -> name, price
+const BT_SALE = {
+  10: { name: 'BIỆT THỰ SAO HÔM', price: 400000, about: 'Nhỏ xinh, sát đại lộ' },
+  2: { name: 'BIỆT THỰ SAO MAI', price: 700000, about: 'Vườn rộng, hồ bơi dài' },
+  6: { name: 'BIỆT THỰ BẮC ĐẨU', price: 1200000, about: 'Ba tầng, to nhất khu' },
+};
 function kmVilla(V) {
   const rnd = mulberry32(9100 + V.i * 37), C = KMC, st = KM_ST[V.i % KM_ST.length], w1 = C[st[0]], w2 = C[st[1]], D = V.D, h0 = D - 128, h1 = D - 8, X = u => V.x + (V.mir ? 195 - u : u), Z = d => V.y + V.dir * d, f = -V.dir;
+  const sale = BT_SALE[V.i]; if (sale && !KM.draw) btSetup(V); const up = on => { KM.up = on && sale && KM.draw ? V.up : null; }; if (sale && KM.draw) V.up = { x: V.H.cx, z: V.H.cy, g: new Geo(), n: new Geo() };   // up: what goes into the mesh of the upper floors
   const B = (u0, u1, d0, d1, y0, y1, c, s, top) => kBox(X(u0), y0, Z(d0), X(u1), y1, Z(d1), c, s, top);
   // glass across the front, a frame, and at night a warm room behind some of the panes
   const glass = (u0, u1, d, y0, y1, n) => {
@@ -77,16 +85,17 @@ function kmVilla(V) {
   // drive and front path
   kFlat(Math.min(X(134), X(172)), Math.min(Z(-2), Z(h0 + 26)), Math.max(X(134), X(172)), Math.max(Z(-2), Z(h0 + 26)), 0.3, C.stone); for (let d = 6; d < h0 + 12; d += 9) B(108, 122, d, d + 6, 0, 0.7, C.slab);
   // ground floor, garage, upper floor pushed out over the terrace, perhaps a third
-  B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel);
+  if (sale) { btRooms(V, B, w1, C); glass(24, 100, h0 + 16, 2, 30, 6); } else { B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel); }
   B(120, 184, h0 + 26, h1 - 14, 0, 30, w2, 1); B(127, 178, h0 + 25.8, h0 + 25, 0, 25, C.steel); for (let y = 5; y < 25; y += 5) B(127, 178, h0 + 25, h0 + 24.8, y, y + 0.4, C.black);
-  B(118, 187, h0 + 18, h1 - 12, 30, 32.4, C.slab); B(6, 128, h0 - 6, h1 + 2, 33, 36, C.slab);
-  B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
+  B(118, 187, h0 + 18, h1 - 12, 30, 32.4, C.slab); up(1); B(6, 128, h0 - 6, h1 + 2, 33, 36, C.slab);
+  B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw && !sale) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
   if (st[3]) { glass(14, 76, h0 + 2, 38, 66, 4); B(78, 118.4, h0 + 1.6, h0 + 0.8, 36, 68, C.wood); for (let u = 80; u < 118; u += 3.2) B(u, u + 1.1, h0 + 0.8, h0 - 0.4, 37, 67, C.wood); } else { glass(14, 60, h0 + 2, 38, 66, 3); glass(70, 114, h0 + 2, 38, 66, 3); }
   B(6, 122, h0 - 5, h1, 68, 71, C.slab);
   // glass balustrades: the balcony and the terrace over the garage
   for (const [a, b, d, y] of [[7, 118, h0 - 5, 36], [122, 186, h0 + 19, 32.4]]) { B(a, b, d, d - 0.3, y + 1, y + 10, [0.5, 0.62, 0.66, 21]); B(a, b, d + 0.2, d - 0.6, y + 10, y + 10.7, C.steel); }
-  for (const u of [10, 116]) B(u - 1, u + 1, h0 - 4, h0 - 2, 0, 33, C.steel);
-  if (st[2]) { B(36, 104, h0 + 30, h1 - 12, 71, 99, w2); glass(42, 98, h0 + 30, 73, 97, 4); B(30, 110, h0 + 22, h1 - 6, 99, 102, C.slab); } else { for (let k = 0; k < 3; k++) B(30 + k * 24, 50 + k * 24, h0 + 40, h0 + 66, 72, 73.5, [0.08, 0.12, 0.24, 21]); B(88, 100, h1 - 34, h1 - 22, 71, 80, C.steel); }
+  up(0); for (const u of [10, 116]) B(u - 1, u + 1, h0 - 4, h0 - 2, 0, 33, C.steel);
+  up(1); if (st[2]) { B(36, 104, h0 + 30, h1 - 12, 71, 99, w2); glass(42, 98, h0 + 30, 73, 97, 4); B(30, 110, h0 + 22, h1 - 6, 99, 102, C.slab); } else { for (let k = 0; k < 3; k++) B(30 + k * 24, 50 + k * 24, h0 + 40, h0 + 66, 72, 73.5, [0.08, 0.12, 0.24, 21]); B(88, 100, h1 - 34, h1 - 22, 71, 80, C.steel); }
+  up(0); if (sale && KM.draw) { const H = V.H; H.im = IM['home' + H.i] = glInst(V.up.g, 1); H.imN = V.up.n.ic === 0 ? null : IM['homeN' + H.i] = glInst(V.up.n, 1); V.up = null; if (!IM.btDoor) btMeshes(); const a = [X(62), X(118)].sort((p, q) => p - q); signBoard(chunkAt(a[0], Z(0)), sale.name.slice(9), '#ffe9b8', 'label', a[0], a[1], Z(-0.4), 1, 8.6, V.dir < 0 ? 'S' : 'N'); }
   // the pool with its deck, loungers
   const p0 = 16, p1 = Math.max(p0 + 26, h0 - 24); B(16, 98, p0 - 5, p1 + 7, 0, 0.9, C.deck); B(20, 94, p0, p1, 0.9, 1.5, C.pool, 1); B(22, 92, p0 + 2, p1 - 2, 1.5, 1.7, C.water);
   if (KM.draw && !LOWEND) for (const u of [30, 84]) kGlow(X(u) - 1.5, 1.7, Z((p0 + p1) / 2) - 1.5, X(u) + 1.5, 1.9, Z((p0 + p1) / 2) + 1.5, [0.4, 0.95, 1]);
@@ -153,7 +162,7 @@ function kmLuxury() {
   if (!KM.draw) { const r = mulberry32(7717); withRng(7717, () => { for (let k = 0; k < 26; k++) { const x = 4512 + r() * 410, y = 6536 + r() * 240; if (Math.abs(y - 6656) < 26 || Math.abs(x - 4715) < 26 || dist(x, y, 4715, 6656) < 62 || circAt(x, y, 24)) continue; addTree(x, y, 15 + r() * 7); } }); lights.push({ x: 4715, y: 6656, r: 140, warm: true }); }
   // trees and lamps along the avenue
   if (!KM.draw) { for (let x = 2800, k = 0; x < 4930; x += 76, k++) for (const s of [-1, 1]) { const y = bl + s * 45; if (Math.abs(x - gx) < 60 && s < 0) continue; if ((k + (s > 0 ? 1 : 0)) % 2) { palms.push({ x, y, r: 17, rot: k }); addCirc(x, y, 3.5, 'palm'); } else { lamps.push({ x, y: bl + s * 38, a: s > 0 ? -Math.PI / 2 : Math.PI / 2 }); addCirc(x, bl + s * 38, 2, 'post'); if (k % 4 === (s > 0 ? 1 : 0)) lights.push({ x, y: bl, r: 120 }); } } }
-  else for (const V of KM.villas) for (let k = 0; k < 6; k++) crown(chunkAt(V.x, bl).g.solid, V.x + 12 + k * 21, 3, V.y - V.dir * 4, 3.4, 0.9, rgb01(['#5a8a3c', '#b8456a', '#6a8f3a'][k % 3]), V.i * 13 + k);
+  else for (const V of KM.villas) for (let k = 0; k < 6; k++) if (!V.bt || (V.mir ? k > 3 : k < 2)) crown(chunkAt(V.x, bl).g.solid, V.x + 12 + k * 21, 3, V.y - V.dir * 4, 3.4, 0.9, rgb01(['#5a8a3c', '#b8456a', '#6a8f3a'][k % 3]), V.i * 13 + k);
   for (const V of KM.villas) kmVilla(V);
   kmClub(); kmTower(4110, 6978, 58, 44, 720, 11, 'SAO MAI'); kmTower(4440, 6978, 62, 42, 910, 12, 'SAO HÔM'); kmTower(4770, 6978, 58, 44, 800, 13, 'SAO KHUÊ'); kFlat(4000, 6892, 4940, 7062, 0.2, C.stone);
   if (KM.draw) for (const cx of [4110, 4440, 4770]) for (const s of [-1, 1]) { prPut('planter', cx + s * 40, 0.3, 6914, 0, 1.4); prPut('bench', cx + s * 60, 0.3, 6910, -Math.PI / 2, 1); }

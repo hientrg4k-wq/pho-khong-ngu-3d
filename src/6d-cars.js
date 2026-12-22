@@ -12,7 +12,7 @@ const TUNE = {
   grip: { name: 'LỐP', cost: [25000, 50000, 80000], what: 'bám đường hơn khi vào cua' },
   nitro: { name: 'NITRO', cost: [40000, 80000], what: 'bình to hơn, nạp nhanh hơn' },
 };
-const GARAGE_MAX = 3;
+const GARAGE_MAX = 3;   // without a villa of one's own (garageMax, 6zw-bietthu.js)
 const GAR = { zone: null, open: false };
 const vehLabel = v => v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
 
@@ -60,8 +60,8 @@ function garageRender() {
       b.textContent = lv >= T.cost.length ? T.name + ' · ĐÃ TỐI ĐA (CẤP ' + lv + ')' : T.name + ' CẤP ' + (lv + 1) + ' · ' + fmtMoney(skPrice(T.cost[lv])) + ' · ' + T.what;
       b.disabled = lv >= T.cost.length;
     }
-    $('gStore').textContent = G.garage.length >= GARAGE_MAX ? 'GARA ĐẦY (' + GARAGE_MAX + ' XE)' : 'CẤT XE VÀO GARA (' + G.garage.length + '/' + GARAGE_MAX + ')';
-    $('gStore').disabled = G.garage.length >= GARAGE_MAX || !!v.dead;
+    $('gStore').textContent = G.garage.length >= garageMax() ? 'GARA ĐẦY (' + garageMax() + ' XE)' : 'CẤT XE VÀO GARA (' + G.garage.length + '/' + garageMax() + ')';
+    $('gStore').disabled = G.garage.length >= garageMax() || !!v.dead;
   }
   const st = $('gStored'); st.textContent = '';
   $('gStoredBox').hidden = !G.garage.length;
@@ -88,7 +88,7 @@ function garageTune(k) {
 }
 // park the car in the garage: it is kept (and saved) with its paint and upgrades
 function garageStore() {
-  const v = garageCar(); if (!v || G.garage.length >= GARAGE_MAX || v.dead) return;
+  const v = garageCar(); if (!v || G.garage.length >= garageMax() || v.dead) return;
   G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
   exitCar(true);
   const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
@@ -97,21 +97,21 @@ function garageStore() {
 }
 function garageTakeOut(i) {
   const c = G.garage[i], z = GAR.zone; if (!c || !z) return;
-  if (P.car) { if (G.garage.length >= GARAGE_MAX) { toast('Cất xe đang đi trước đã'); return; } garageStore(); }
+  if (P.car) { if (G.garage.length >= garageMax()) { toast('Cất xe đang đi trước đã'); return; } garageStore(); }
   G.garage.splice(i, 1);
   const s = { x: z.x, y: z.y };
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, s.x, s.y) < 50) removeVehicle(k); }
-  const v = makeVehicle(c.type, s.x, s.y, P.a, { model: c.model, color: c.color, role: 'player' });
+  const v = makeVehicle(c.type, s.x, s.y, z.a === undefined ? P.a : z.a, { model: c.model, color: c.color, role: 'player' });
   v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v);
   P.x = v.x; P.y = v.y; enterCar(v);
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
 }
-function garageSaveData() { return G.garage.slice(0, GARAGE_MAX); }
+function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {
   G.garage = [];
   if (!Array.isArray(list)) return;
-  for (const c of list.slice(0, GARAGE_MAX)) {
+  for (const c of list.slice(0, garageMax())) {
     if (!c || !VDEF[c.type] || typeof c.color !== 'string') continue;
     const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
     G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune });

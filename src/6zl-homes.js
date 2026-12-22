@@ -201,13 +201,13 @@ function buildHome(b) {
 }
 function drawHomes3() {
   for (const H of HOMES.list) {
-    if (!H.im || !inView(H.cx, H.cy, H.cafe ? 140 : 90)) continue;
+    if (!H.im || !inView(H.cx, H.cy, H.r || (H.cafe ? 140 : 90))) continue;
     if (H.cafe) {
       // the big café: the upper floor is hidden while the player is downstairs, the roof while inside at all
       const ins = H === HOMES.inside, up = (P.ez || 0) > 15;
       if (!ins || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
       if (!ins) instPush(H.imR, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
-    } else if (H !== HOMES.inside) instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
+    } else if (H !== HOMES.inside) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
   }
 }
 
@@ -259,6 +259,7 @@ function homeSit(H) {
   toast('📺 Đang chiếu: ' + pick(HOME_TV));
 }
 function homeSitMenu(S) {
+  if (S.V.bt) { btSitMenu(); return; }
   storyChoice(S.V.title, 'Ngồi xem TV · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Chuyển kênh', 'Hỏi chuyện chủ nhà', 'Đứng dậy'], i => {
     if (!CLP.sit) return;
     if (i === 0) { toast('📺 Đang chiếu: ' + pick(HOME_TV)); const p = S.V.peds.find(q => q.job && q.job.sit); if (p) pedSay(p, 'hmTv', true); }
