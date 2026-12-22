@@ -58,7 +58,7 @@ function buildIsland(gl0) {
     else if (h < 40) { c = mixRgb(GC, forest, sstep(4, 40, h)); t = 4; }
     else if (h < 330) { c = k % 3 ? forest : forest2; t = 4; }
     else { c = nrm[1] < 0.75 ? rock : forest2; t = nrm[1] < 0.75 ? 8 : 4; }
-    return mat([c[0] * v, c[1] * v, c[2] * v], t);
+    return mat([Math.min(1, c[0] * v), Math.min(1, c[1] * v), Math.min(1, c[2] * v)], t);   // (a colour over 1 wraps round to 0: the snow had yellow patches)
   };
   const vy = k => WG.f[k] === 2 ? WG.h[k] : WG.h[k] - OFF;
   // one cell from grid vertex (i, j), n vertices wide: 2 (80 units) in the open, 1 (40) where it meets Gia Lâm
@@ -101,6 +101,7 @@ function buildIsland(gl0) {
   for (let j = 0; j + 2 < WG.ny; j += 2) for (let i = 0; i + 2 < nx; i += 2) {
     let land = false;
     for (let b = 0; b <= 2 && !land; b++) for (let a = 0; a <= 2; a++) if (WG.f[i + a + (j + b) * nx] === 2) { land = true; break; }
+    if (!land && WG.fine && WG.fine[i + j * nx]) land = true;   // by a road on a slope (1i-elev.js)
     if (!land) { cell(i, j, 2); part(i, j, 2); continue; }
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { cell(i + a, j + b, 1); part(i + a, j + b, 1); }
   }
@@ -135,6 +136,9 @@ function buildRing() {
     off.push([nx * k, ny * k]);
   }
   const at = (i, w) => [P[i].x + off[i][0] * w, P[i].y + off[i][1] * w];
+  // on (or right beside) a road that joins or crosses: no bush there
+  const side = REDGES.filter(e => !e.main && !e.deo).map(e => [nodes[e.a], nodes[e.b]]); if (SX.length) side.push([{ x: SX[0], y: SY[0] }, { x: SX[0], y: SY[SY.length - 1] }]);
+  const onSideRoad = (x, y) => (DEO.near && DEO.near(x, y) < DEO.w + 18) || side.some(([A, B]) => { const dx = B.x - A.x, dy = B.y - A.y, t = clamp(((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - A.x - dx * t, y - A.y - dy * t) < RW + 18; });
   const H = i => P[i].ez || 0;   // the bay bridge's height at each node (1i-elev.js)
   const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0), ya = y + H(i), yb = y + H(i + 1); g.quad([a0[0], ya, a0[1]], [b0[0], yb, b0[1]], [b1[0], yb, b1[1]], [a1[0], ya, a1[1]], [0, 1, 0], col); };
   const rail = (g, i, s) => {
@@ -172,7 +176,7 @@ function buildRing() {
     if (!br && A.nb.length === 2) for (const s of [-1, 1]) for (let q = 0; q < 2; q++) {
       const hq = hash3(i, s + 5, 77 + q); if (hq % 5 > 2) continue;
       const d = s * (HWY + 22 + hq % 46), t = (hq >>> 6) % 100 / 100, a = at(i, d), b = at(i + 1, d), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-      if (islandD(x, y) > -30) continue;
+      if (islandD(x, y) > -30 || onSideRoad(x, y)) continue;
       const z = landHeight(x, y), r = 7 + hq % 8, c = hq % 7 === 0 ? bloom[(hq >>> 3) % 3] : bushC[(hq >>> 4) % 3];
       crown(g.solid, x, z + r * 0.45, y, r, 0.6, c, hq, 0);
       if (hq % 3 === 0) crown(g.solid, x + r * 0.9, z + r * 0.3, y + r * 0.4, r * 0.7, 0.6, bushC[hq % 3], hq + 1, 0);

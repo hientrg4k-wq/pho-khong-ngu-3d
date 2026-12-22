@@ -1422,7 +1422,7 @@ function drawParticles3() {
 function drawMarkers3() {
   const aq = QB.decA, bn = QB.billN, t = G.t;
   if (G.state === 'title') return;
-  const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1; qPush(aq, x, 0.8, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
+  const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1, z = elevLow(x, y); qPush(aq, x, 0.8 + z, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85 + z, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
   const amber = rgb01('#ffb23e'), pink = rgb01('#ff4f8b'), wp = rgb01('#ff6ad5');
   if (!ZG.on) {
     if (!G.mission) for (const c of CONTACTS) if (inView(c.x, c.y, 80)) { ringAt(c.x, c.y, 24, amber, 1); qPush(bn, c.x, 38 + Math.sin(t * 3) * 1.5, c.y, 9, ...atCell(AT['g_' + (c.g || c.id)]), 0, 1, 1, 1, 1, 1); qPush(QB.decA, c.x, 0.7, c.y, 0, 130, 130, ...atCell(AT.pool), 1, 0.65, 0.3, 0.35 + R3.night * 0.25); }
@@ -1439,11 +1439,11 @@ function drawMarkers3() {
     }
   } else {
     const tg = G.gpsTarget;
-    if (tg && !tg.d && inView(tg.x, tg.y, 80)) { const c = m ? amber : wp; ringAt(tg.x, tg.y, m ? 34 : 30, c, 1); instPush(IM.cyl, tg.x, 0, tg.y, 0, 0, 0, m ? 34 : 30, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, 0, 90 / (m ? 34 : 30)); }
+    if (tg && !tg.d && inView(tg.x, tg.y, 80)) { const c = m ? amber : wp; ringAt(tg.x, tg.y, m ? 34 : 30, c, 1); instPush(IM.cyl, tg.x, elevLow(tg.x, tg.y), tg.y, 0, 0, 0, m ? 34 : 30, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, 0, 90 / (m ? 34 : 30)); }
     if (m && m.id === 'truy' && m.stage === 'box' && inView(m.box.x, m.box.y, 30)) instPush(IM.box, m.box.x, 0.3, m.box.y, t, 0, 0, 1, 1, 1, 1, 0.2);
   }
   const tg = G.gpsTarget;
-  if (tg && inView(tg.x, tg.y, 80)) { const c = m ? (m.id === 'truy' && m.stage === 'chase' ? rgb01('#ff3b52') : amber) : wp; qPush(bn, tg.x, (tg.d ? 44 : 52) + Math.sin(t * 4) * 3, tg.y, 9, ...atCell(AT.chevron), 0, 1, c[0], c[1], c[2], 1); }
+  if (tg && inView(tg.x, tg.y, 80)) { const c = m ? (m.id === 'truy' && m.stage === 'chase' ? rgb01('#ff3b52') : amber) : wp; qPush(bn, tg.x, (tg.d ? 44 : 52) + Math.sin(t * 4) * 3 + elevLow(tg.x, tg.y), tg.y, 9, ...atCell(AT.chevron), 0, 1, c[0], c[1], c[2], 1); }
   if (m && m.id === 'dua' && m.racers) for (const r of m.racers) if (inView(r.x, r.y, 40)) { const c = rgb01(r.color); qPush(bn, r.x, 30, r.y, 4, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], 1); }
   // GPS route painted on the road
   const gp = G.gps;
@@ -1483,18 +1483,19 @@ function drawBottles3() {
 function drawShots3() {
   drawBottles3();
   const beam = QB.beam, ba = QB.billA;
-  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
+  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0) + elevLow(tr.x0, tr.y0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0) + elevLow(tr.x1, tr.y1), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
   // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades
   // 0.3 s after the last one; brighter on an auto-aim lock
   const lk = laserK();
   if (lk > 0) {
     const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip);
-    qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
+    qPush(beam, m.x, GUN_Y + elevLow(m.x, m.y), m.y, 0.42, P.aimX, P.aimH + elevLow(P.aimX, P.aimY), P.aimY, AT.beam, 1, 0.16, 0.12, lk);
   }
   for (const f of flashes) {
-    qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+    const fz = elevLow(f.x, f.y);
+    qPush(ba, f.x, GUN_Y + (f.h || 0) + fz, f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
     // the flash lights up the ground around the shooter, most visible at night
-    if (!f.h) qPush(QB.decA, f.x, 0.8, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
+    if (!f.h) qPush(QB.decA, f.x, 0.8 + fz, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
   }
   // zombie eyes glow so they read in the dark
   if (R3.night > 0.2) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = zScale(z); qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }

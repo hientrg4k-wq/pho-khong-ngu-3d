@@ -815,8 +815,9 @@ function sphereVisible(x, y, z, r) {
   for (const p of R3.planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r) return false;
   return true;
 }
-// world -> screen (CSS px); returns null when behind the camera
+// world -> screen (CSS px); returns null when behind the camera. y: above the ground, or above the raised road there (1i-elev.js)
 function project(x, y, z, out) {
+  if (ELEV_SURF) y += elevLow(x, z);
   const m = R3.vp, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
   if (cw < 0.5) return null;
   out = out || {}; out.x = (cx / cw * 0.5 + 0.5) * VW; out.y = (0.5 - cy / cw * 0.5) * VH; out.w = cw; return out;

@@ -19,8 +19,14 @@ function resize() {
   if (G.state === 'map') drawBigMap();
 }
 // is a map point (plus margin m) inside the camera view and the fog?
+// (on a raised road, 1i-elev.js, at the road's height too: up on the mountain pass the ground level is far below the picture)
 function inView(x, y, m) {
-  const M = R3.vp, Y = 6;
+  if (inViewAt(x, y, m, 6)) return true;
+  const h = ELEV_SURF ? elevTop(x, y) : 0; if (h < 6) return false;
+  return inViewAt(x, y, m, h + 6) || (P.ez > 6 && inViewAt(x, y, m, P.ez + 6));
+}
+function inViewAt(x, y, m, Y) {
+  const M = R3.vp;
   const dx = x - R3.eye[0], dz = y - R3.eye[2], d2 = dx * dx + dz * dz;
   if (d2 > (R3.fog[1] + m) * (R3.fog[1] + m)) return false;
   const cw = M[3] * x + M[7] * Y + M[11] * y + M[15];

@@ -651,7 +651,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 /* ---------------- graph helpers ---------------- */
 // ez: the height of the thing asking; one up on a raised road skips the junction under an overpass (n.fly)
 function nearestNode(x, y, ez) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false, ez);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -662,7 +662,7 @@ function nearestNode(x, y, ez) {
   return best;
 }
 function nearestNodeClear(x, y, ez) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true, ez);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {

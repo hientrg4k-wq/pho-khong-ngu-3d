@@ -1358,7 +1358,7 @@ const BSORT = buildings.slice().sort((a, b) => a.z - b.z);
 /* ---------------- graph helpers ---------------- */
 // ez: the height of the thing asking; one up on a raised road skips the junction under an overpass (n.fly)
 function nearestNode(x, y, ez) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, false, ez);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   let best = -1, bd = 1e18;
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -1369,7 +1369,7 @@ function nearestNode(x, y, ez) {
   return best;
 }
 function nearestNodeClear(x, y, ez) {
-  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true);
+  if (LAND_GRAPH && (x < -SHORE || x > SPAN + SHORE || y > SPAN + SHORE || y < -SHORE - 60)) return nearestLandNode(x, y, true, ez);
   const i = clamp(Math.round(x / CELL), 0, N - 1), j = clamp(Math.round(y / CELL), 0, N - 1);
   const c = [];
   for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
@@ -2913,15 +2913,16 @@ const LNODES = [], LEDGES = [];
   }
   LAND_GRAPH = true;
 }
-function nearestLandNode(x, y, clear) {
+function nearestLandNode(x, y, clear, ez) {
   let best = -1, bd = 1e18;
   for (const n of nodes) {
     if (!n.nb.length || (!n.xg && n.nb.every(k => !nodes[k].xg))) continue;   // off-grid nodes (mainland, east district) and the city's bridgeheads
     const d = dist2(x, y, n.x, n.y); if (d >= bd) continue;
+    if (n.dz !== undefined && ez !== undefined && Math.abs(n.dz - ez) > 30 && d < 40000) continue;   // the mountain road passes over itself
     if (clear && !clearPath(x, y, n.x, n.y)) continue;
     bd = d; best = n.id;
   }
-  return best >= 0 || !clear ? best : nearestLandNode(x, y, false);
+  return best >= 0 || !clear ? best : nearestLandNode(x, y, false, ez);
 }
 
 // villagers walk round their own houses (each house gets a footpath loop, kept clear of walls)
@@ -4070,84 +4071,172 @@ function flyH(F, y) { const a = Math.abs(y - AVE_Y); return a <= FLY_FLAT ? F.to
 })();
 
 /* ---------- đường đèo ---------- */
-// ĐƯỜNG ĐÈO (người dùng yêu cầu: đường đèo lên núi): a hairpin road leaves the ring road north of the north and
-// climbs the northern range in five legs to a lookout on the ridge, the sea to the north and the island below.
-// The mountain is reshaped along it (the ground near the road sits at the road, the slope between two legs
-// joins them), so it runs in cuts and on shoulders; rails both sides hold everything on it.
-const DEO = { w: 36, r: 100, grade: 0.12, pts: [], E: null, plaza: null, top: 0 };
-// a polyline with every corner rounded to radius r, points about `step` apart
-function filletPath(cp, r, step) {
-  const raw = [[cp[0][0], cp[0][1]]];
+// ĐÈO SÓNG MÂY (người dùng yêu cầu: đường đèo lên núi; đường đèo phải dài, nhiều kiểu đoạn cua). A road over the
+// northern range with two feet on the ring road. Up from the west foot (DEO.up): long sweepers, a chicane, a
+// horseshoe, stacked hairpins, a spiral that climbs over itself, a viaduct over a ravine, a tightening bend, the
+// lookout on the ridge. Down to the east foot (DEO.dn): the ridge run with its crests and dips, blind bends, a
+// zigzag of hairpins, a long S. DEO.pts is the way up (its last point is at the lookout), DEO.down the way down.
+// The mountain is reshaped along it, so it runs in cuts and on shoulders; rails both sides hold everything on it.
+const DEO = { w: 36, name: 'ĐÈO SÓNG MÂY', pts: [], down: [], E: null, E2: null, plaza: null, top: 0, bends: [] };
+// a polyline with every corner i rounded to radius cp[i][2] (or r), points about `step` apart; mk gets, for every
+// corner, the place in the result where its bend is
+function filletPath(cp, r, step, mk) {
+  const raw = [[cp[0][0], cp[0][1], 0]];
   for (let i = 1; i < cp.length; i++) {
     const A = cp[i - 1], B = cp[i], C = cp[i + 1];
-    if (!C) { raw.push([B[0], B[1]]); break; }
-    const l1 = Math.hypot(B[0] - A[0], B[1] - A[1]), l2 = Math.hypot(C[0] - B[0], C[1] - B[1]);
+    if (!C) { raw.push([B[0], B[1], i]); break; }
+    const R = B[2] || r, l1 = Math.hypot(B[0] - A[0], B[1] - A[1]), l2 = Math.hypot(C[0] - B[0], C[1] - B[1]);
     const ux = (B[0] - A[0]) / l1, uy = (B[1] - A[1]) / l1, vx = (C[0] - B[0]) / l2, vy = (C[1] - B[1]) / l2;
-    const th = Math.acos(clamp(ux * vx + uy * vy, -1, 1)), t = r * Math.tan(th / 2), side = ux * vy - uy * vx > 0 ? 1 : -1;
-    const tx = B[0] - ux * t, ty = B[1] - uy * t, cx = tx - uy * side * r, cy = ty + ux * side * r;
-    raw.push([tx, ty]);
-    const a0 = Math.atan2(ty - cy, tx - cx), n = Math.max(2, Math.ceil(th * r / step));
-    for (let k = 1; k <= n; k++) { const a = a0 + side * th * k / n; raw.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    const th = Math.acos(clamp(ux * vx + uy * vy, -1, 1)), t = R * Math.tan(th / 2), side = ux * vy - uy * vx > 0 ? 1 : -1;
+    const tx = B[0] - ux * t, ty = B[1] - uy * t, cx = tx - uy * side * R, cy = ty + ux * side * R;
+    raw.push([tx, ty, i - 0.5]);
+    const a0 = Math.atan2(ty - cy, tx - cx), n = Math.max(2, Math.ceil(th * R / step));
+    for (let k = 1; k <= n; k++) { const a = a0 + side * th * k / n; raw.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R, k * 2 >= n && (k - 1) * 2 < n ? i : -1]); }
   }
-  const out = [raw[0]];
+  const out = [raw[0].slice(0, 2)]; if (mk) mk[0] = 0;
   for (let i = 1; i < raw.length; i++) {
     const A = out[out.length - 1], B = raw[i], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.ceil(L / step);
-    if (L < 2) continue;
-    for (let k = 1; k <= n; k++) out.push([A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n]);
+    if (L >= 2) for (let k = 1; k <= n; k++) out.push([A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n]);
+    if (mk && B[2] >= 0 && B[2] === Math.floor(B[2])) mk[B[2]] = out.length - 1;
   }
   return out;
 }
+// the height of the ground as it is drawn in one 40-unit cell (two triangles; which way it is cut: hash h & 1)
+// at u, v (0..1 across the cell): the three corners it hangs on (index offsets a, b) and their weights
+const _tc = [0, 0, 0], _tw = [0, 0, 0];
+function triCorners(odd, u, v, nx) {   // corners as offsets from the cell's first vertex: 0, 1, nx, nx + 1
+  if (odd) { if (u >= v) { _tc[0] = 0; _tc[1] = 1; _tc[2] = nx + 1; _tw[0] = 1 - u; _tw[1] = u - v; _tw[2] = v; } else { _tc[0] = 0; _tc[1] = nx + 1; _tc[2] = nx; _tw[0] = 1 - v; _tw[1] = u; _tw[2] = v - u; } }
+  else if (u + v <= 1) { _tc[0] = 0; _tc[1] = 1; _tc[2] = nx; _tw[0] = 1 - u - v; _tw[1] = u; _tw[2] = v; }
+  else { _tc[0] = 1; _tc[1] = nx + 1; _tc[2] = nx; _tw[0] = 1 - v; _tw[1] = u + v - 1; _tw[2] = 1 - u; }
+}
+// ĐƯỜNG KHÔNG BỊ NÚI ĐÈ (người dùng báo lỗi: đường bị núi đè). Q: places on roads [x, y, highest the ground may be].
+// Where the drawn ground stands higher, the corners of that triangle come down just enough; a few rounds, since
+// neighbours share corners. G: the height grid {s, nx, ny, h}, ox/oy its corner, seed its mesh's hash. Returns how many places were wrong.
+function clearGround(G, ox, oy, seed, Q) {
+  let first = 0;
+  for (let round = 0; round < 40; round++) {
+    let bad = 0;
+    for (const q of Q) {
+      const fx = (q[0] - ox) / G.s, fy = (q[1] - oy) / G.s, i = Math.floor(fx), j = Math.floor(fy); if (i < 0 || j < 0 || i >= G.nx - 1 || j >= G.ny - 1) continue;
+      triCorners(hash3(i, j, seed) & 1, fx - i, fy - j, G.nx);
+      const k = i + j * G.nx, h = _tw[0] * G.h[k + _tc[0]] + _tw[1] * G.h[k + _tc[1]] + _tw[2] * G.h[k + _tc[2]];
+      if (h <= q[2] + 0.05) continue;
+      bad++; const f = (h - q[2]) / (_tw[0] ** 2 + _tw[1] ** 2 + _tw[2] ** 2);
+      for (let a = 0; a < 3; a++) G.h[k + _tc[a]] -= f * _tw[a];
+    }
+    if (!round) first = bad; if (!bad) break;
+  }
+  return first;
+}
 if (ISLAND && RPTS.length) {
-  // the foot: the ring road's point nearest above the range's middle
-  let foot = RCHAIN[0], sd = 1e9;
-  for (const n of RCHAIN) { const d = Math.abs(n.x - 3450) + (n.y < -7000 || n.y > -6000 ? 1e6 : 0); if (d < sd) { sd = d; foot = n; } }
-  const S = [foot.x, foot.y];
-  const X0 = 2300, X1 = 3500, cp = [[S[0], S[1]], [S[0], -6700], [X0, -6700], [X0, -6900], [X1, -6900], [X1, -7100], [X0, -7100], [X0, -7300], [X1, -7300], [X1, -7470]];
-  const P2 = filletPath(cp, DEO.r, 20);
-  // height: the climb eases in at the foot and out at the top (the grade integrated along the road)
-  let L = 0; const sAt = [0];
-  for (let i = 1; i < P2.length; i++) { L += Math.hypot(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1]); sAt.push(L); }
-  let h = 0; DEO.pts = P2.map((p, i) => {
-    if (i) { const s = (sAt[i] + sAt[i - 1]) / 2; h += DEO.grade * sstep(10, 90, s) * sstep(L, L - 150, s) * (sAt[i] - sAt[i - 1]); }
-    return [p[0], p[1], i === 0 ? 0 : h];
-  });
-  DEO.top = h; DEO.len = L;
-  DEO.E = elevAdd(DEO.pts, DEO.w, { kind: 'pass' });
-  // the lookout: a round terrace on the ridge at the road's end
-  const Z = { x: X1, y: -7560, r: 95, h };
+  // the feet: the ring road's points nearest above x 3450 and x 7300
+  const footAt = fx => { let f = RCHAIN[0], sd = 1e9; for (const n of RCHAIN) { const d = Math.abs(n.x - fx) + (n.y < -7000 || n.y > -6000 ? 1e6 : 0); if (d < sd) { sd = d; f = n; } } return f; };
+  const foot = footAt(3450), foot2 = footAt(7300), Z = { x: 3500, y: -7560, r: 95 };
+  // corners: [x, y, radius, height there] (a corner without a height lies on the line between its neighbours);
+  // br: from this corner to the next the road is a bridge
+  const UP = [[foot.x, foot.y, 0, 0], [foot.x, -6790, 150], [2750, -7000, 420, 62], [1950, -6860, 400], [1150, -7070, 300, 165],
+    [800, -6940, 130], [450, -7090, 130, 210], [100, -6950, 130], [-250, -7070, 130, 255], [-760, -7000, 145], [-760, -7320, 145, 325],
+    [350, -7300, 98, 385], [350, -7500, 98, 402], [-350, -7500, 98, 455], [-350, -7700, 98, 472], [250, -7710, 250], [850, -7540, 300, 505],
+    [1470, -7560, 128, 522], [1470, -7822, 128, 545], [1205, -7822, 128, 568], [1205, -7390, 130, 604], [1750, -7400, 260, 630], [2400, -7570, 300, 640],
+    [2950, -7420, 230, 655], [3500, -7330, 112, 697], [Z.x, Z.y + 90, 0, 706]];
+  const DN = [[Z.x + 90, Z.y, 0, 706], [4200, -7640, 480, 660], [4900, -7460, 480, 690], [5600, -7660, 380, 612], [6300, -7480, 340, 620],
+    [6880, -7690, 210, 548], [7480, -7560, 180, 480], [8350, -7560, 104, 385], [8350, -7345, 104, 367], [7600, -7300, 98, 281], [7600, -7100, 98, 263],
+    [8300, -7080, 98, 182], [8300, -6880, 98, 164], [7780, -6860, 190, 100], [foot2.x, -6900, 180, 36], [foot2.x, foot2.y, 0, 0]];
+  // plan and height: straight between the corners' heights, then smoothed along the road (crests and dips are round)
+  const road = cp => {
+    const mk = [], P2 = filletPath(cp, 100, 20, mk), sAt = [0]; let L = 0;
+    for (let i = 1; i < P2.length; i++) { L += Math.hypot(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1]); sAt.push(L); }
+    const key = []; cp.forEach((c, i) => { if (c[3] !== undefined) key.push([sAt[mk[i]], c[3]]); });
+    // flat until it is clear of the ring road: no rail in the way of a car turning there
+    if (key[0][1] === 0) key.splice(1, 0, [HWY + 45, 0]); else key.splice(key.length - 1, 0, [L - HWY - 45, 0]);
+    const lin = s => { if (s <= 0) return key[0][1]; if (s >= L) return key[key.length - 1][1]; let k = 1; while (k < key.length - 1 && key[k][0] < s) k++; const A = key[k - 1], B = key[k]; return lerp(A[1], B[1], clamp((s - A[0]) / (B[0] - A[0]), 0, 1)); };
+    const e0 = key[0][1], e1 = key[key.length - 1][1];
+    const pts = P2.map((p, i) => { const w = Math.min(150, sAt[i], L - sAt[i]); let h = 0; for (let k = -6; k <= 6; k++) h += lin(sAt[i] + w * k / 6); return [p[0], p[1], i === 0 ? e0 : i === P2.length - 1 ? e1 : h / 13]; });
+    return { pts, mk, L, sAt };
+  };
+  const U = road(UP), D = road(DN);
+  DEO.pts = U.pts; DEO.down = D.pts; DEO.len = U.L; DEO.len2 = D.L; DEO.top = 706; DEO.foot = foot; DEO.foot2 = foot2; DEO.mk = [U.mk, D.mk];
+  // bridges: [first point, last point] on the way up: the viaduct, and the spiral where it passes over the road below it
+  const X = { x: 1205, y: -7552 }; let c0 = -1; for (let i = U.mk[18]; i < U.mk[20]; i++) if (c0 < 0 || Math.hypot(DEO.pts[i][0] - X.x, DEO.pts[i][1] - X.y) < Math.hypot(DEO.pts[c0][0] - X.x, DEO.pts[c0][1] - X.y)) c0 = i;
+  DEO.br = [[c0 - 5, c0 + 5, 'over'], [U.mk[21] + 4, U.mk[22] + 6, 'ravine']];
+  const brAt = i => { for (const b of DEO.br) if (i > b[0] && i < b[1]) return b; return null; };
+  DEO.brAt = brAt;
+  DEO.E = elevAdd(DEO.pts, DEO.w, { kind: 'pass' }); DEO.E2 = elevAdd(DEO.down, DEO.w, { kind: 'pass' });
+  // the lookout: a round terrace on the ridge between the two
+  Z.h = DEO.top; const h = Z.h;
   Z.E = elevAdd([[Z.x, Z.y + 20, h], [Z.x, Z.y - 20, h]], Z.r, { kind: 'lookout' });
   DEO.plaza = Z;
+  // everything that is road up here, in buckets: [x, y, height of the road, height the ground is drawn to (null: none, a bridge over a road)]
+  const pts = [], BK = new Map(), BS = 200;
+  DEO.pts.forEach((p, i) => { const b = brAt(i); pts.push([p[0], p[1], p[2], !b ? p[2] : b[2] === 'over' ? null : p[2] - 190 * Math.sin(Math.PI * (i - b[0]) / (b[1] - b[0])) ** 0.7]); });
+  for (const p of DEO.down) pts.push([p[0], p[1], p[2], p[2]]);
+  for (const [ox, oy] of [[0, 0], [-50, 0], [50, 0], [0, -50], [0, 50]]) pts.push([Z.x + ox, Z.y + oy, h, h]);
+  for (const p of pts) { const k = Math.floor(p[0] / BS) * 100003 + Math.floor(p[1] / BS); let L = BK.get(k); if (!L) BK.set(k, L = []); L.push(p); }
+  const each = (x, y, R, f) => { for (let a = Math.floor((x - R) / BS); a <= Math.floor((x + R) / BS); a++) for (let b = Math.floor((y - R) / BS); b <= Math.floor((y + R) / BS); b++) { const L = BK.get(a * 100003 + b); if (L) for (const p of L) f(p); } };
+  const W = DEO.w, M = 300, near = (x, y) => { let d = 1e9; each(x, y, 340, p => { const e = Math.hypot(x - p[0], y - p[1]); if (e < d) d = e; }); return d; };
+  DEO.near = near;
   // reshape the mountain: near the road the ground is at the road; between legs it joins them (weights falling
-  // off steeply with distance), blending back to the mountain within ~240 of the road
-  const pts = DEO.pts.concat([[Z.x, Z.y, h], [Z.x - 50, Z.y, h], [Z.x + 50, Z.y, h], [Z.x, Z.y - 50, h], [Z.x, Z.y + 50, h]]);
-  const W = DEO.w, M = 300, near = (x, y) => { let d = 1e9; for (const p of pts) { const e = Math.hypot(x - p[0], y - p[1]); if (e < d) d = e; } return d; };
+  // off steeply with distance), blending back to the mountain within ~240 of the road. It keeps off the ring road.
   let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const p of pts) { bx0 = Math.min(bx0, p[0]); by0 = Math.min(by0, p[1]); bx1 = Math.max(bx1, p[0]); by1 = Math.max(by1, p[1]); }
   const i0 = Math.floor((bx0 - M - WG.ox) / WG.s), i1 = Math.ceil((bx1 + M - WG.ox) / WG.s), j0 = Math.floor((by0 - M - WG.oy) / WG.s), j1 = Math.ceil((by1 + M - WG.oy) / WG.s);
   for (let j = Math.max(0, j0); j <= Math.min(WG.ny - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(WG.nx - 1, i1); i++) {
     const k = i + j * WG.nx; if (WG.f[k]) continue;
     const x = WG.ox + i * WG.s, y = WG.oy + j * WG.s; let sw = 0, sh = 0, dm = 1e9;
-    for (const p of pts) {
-      const d2 = (x - p[0]) ** 2 + (y - p[1]) ** 2; if (d2 > 520 * 520) continue;
-      const d = Math.sqrt(d2), wt = 1 / (d2 + 100) ** 3; sw += wt; sh += wt * p[2]; if (d < dm) dm = d;
-    }
+    each(x, y, 460, p => { if (p[3] === null) return; const d2 = (x - p[0]) ** 2 + (y - p[1]) ** 2, wt = 1 / (d2 + 100) ** 3; sw += wt; sh += wt * p[3]; if (d2 < dm) dm = d2; });
     if (!sw) continue;
-    const pr = Math.hypot(x - Z.x, y - Z.y) - Z.r, d = Math.min(dm - W, pr);
-    const kk = 1 - sstep(20, 240, d); if (kk <= 0) continue;
-    const nh = lerp(WG.h[k], sh / sw - 1.5, kk);
+    const pr = Math.hypot(x - Z.x, y - Z.y) - Z.r, d = Math.min(Math.sqrt(dm) - W, pr), kk = 1 - sstep(20, 240, d); if (kk <= 0) continue;
+    const nh = lerp(WG.h[k], (sh / sw - 1.5) * sstep(HWY + 10, HWY + 260, ringDist(x, y)), kk);
     WG.m[k] = Math.max(0, WG.m[k] + nh - WG.h[k]); WG.h[k] = nh;
   }
+  // chỗ nào còn trồi lên đường thì hạ xuống: the pass (its full width with the shoulders), the lookout, the ring road and its spurs
+  const Q = [], across = (P, w, hh, step) => { for (let i = 0; i + 1 < P.length; i++) { const A = P[i], B = P[i + 1], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = Math.max(1, Math.ceil(l / step)); for (let k = 0; k <= n; k++) for (let u = -w; u <= w; u += w / 4) Q.push([lerp(A[0], B[0], k / n) - (B[1] - A[1]) / l * u, lerp(A[1], B[1], k / n) + (B[0] - A[0]) / l * u, hh(A, B, k / n)]); } };
+  across(DEO.pts, W + 7, (A, B, t) => lerp(A[2], B[2], t) - 0.9, 10); across(DEO.down, W + 7, (A, B, t) => lerp(A[2], B[2], t) - 0.9, 10);
+  for (let r = 0; r <= Z.r + 6; r += 12) for (let a = 0; a < TAU; a += 12 / Math.max(12, r)) Q.push([Z.x + Math.cos(a) * r, Z.y + Math.sin(a) * r, h - 0.9]);
+  across(RPTS, HWY + 14, () => 0, 14); for (const [i, x, y] of RSPURS) across([RPTS[i], [x, y]], RW + 8, () => 0, 14);
+  // fine: which 80-unit blocks of the mesh are drawn in 40-unit cells (3r-island.js): those by a road on a slope and
+  // the ones next to them; where a fine block meets a coarse one the corner in between lies on the coarse edge
+  const nx = WG.nx; WG.fine = new Uint8Array(nx * WG.ny);
+  for (const q of Q) { const i = Math.floor((q[0] - WG.ox) / 80) * 2, j = Math.floor((q[1] - WG.oy) / 80) * 2; for (let b = -2; b <= 2; b += 2) for (let a = -2; a <= 2; a += 2) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii + 2 >= nx || jj + 2 >= WG.ny) continue; WG.fine[ii + jj * nx] = 1; } }
+  for (let j = 0; j + 2 < WG.ny; j += 2) for (let i = 0; i + 2 < nx; i += 2) {
+    const k = i + j * nx; if (!WG.fine[k]) continue; let any = false;
+    for (let b = -2; b <= 4 && !any; b++) for (let a = -2; a <= 4; a++) { const q = clamp(i + a, 0, nx - 1) + clamp(j + b, 0, WG.ny - 1) * nx; if (WG.m[q] > 0.05) { any = true; break; } }
+    if (!any) WG.fine[k] = 0;   // flat land by the ring road: no need
+  }
+  DEO.fixed = clearGround(WG, WG.ox, WG.oy, 17, Q);
+  const mid = (k, a, b) => { if (!WG.f[k]) WG.h[k] = (WG.h[a] + WG.h[b]) / 2; };
+  for (let j = 2; j + 4 < WG.ny; j += 2) for (let i = 2; i + 4 < nx; i += 2) {
+    const k = i + j * nx; if (WG.fine[k]) continue;
+    if (WG.fine[k - 2]) mid(k + nx, k, k + 2 * nx); if (WG.fine[k + 2]) mid(k + 2 + nx, k + 2, k + 2 + 2 * nx);
+    if (WG.fine[k - 2 * nx]) mid(k + 1, k, k + 2); if (WG.fine[k + 2 * nx]) mid(k + 1 + 2 * nx, k + 2 * nx, k + 2 + 2 * nx);
+  }
+  for (let k = 0; k < WG.h.length; k++) if (WG.m[k] > 0 && WG.h[k] < WG.m[k]) WG.m[k] = Math.max(0, WG.h[k]);
+  // Gia Lâm's ground: its roads (dykes and the foot of the range stood over them in places)
+  const QL = []; for (const e of edges) {
+    if (!e.land || e.bridge || e.deo || e.ring) continue; const A = nodes[e.a], B = nodes[e.b], l = Math.hypot(B.x - A.x, B.y - A.y), w = (e.w || (e.ridge ? 26 : 44)) + 4; if (l < 1 || !inLandBox((A.x + B.x) / 2, (A.y + B.y) / 2)) continue;
+    for (let s = 0; s <= l; s += 10) for (let u = -1; u <= 1; u += 0.25) QL.push([A.x + (B.x - A.x) * s / l - (B.y - A.y) / l * w * u, A.y + (B.y - A.y) * s / l + (B.x - A.x) / l * w * u, 0]);
+  }
+  DEO.fixedLand = clearGround(LG, LAND.x0, LAND.y0, 5, QL);
+  for (let k = 0; k < WG.h.length; k++) if (WG.f[k] === 2) { const i = k % nx, j = (k - i) / nx; WG.h[k] = terrainAt(WG.ox + i * WG.s, WG.oy + j * WG.s); }
   // pines: none on the road, the rest stand on the new ground
   for (let k = ISL_TREES.length - 1; k >= 0; k--) {
     const T = ISL_TREES[k]; if (!T.pine) continue;
     const d = near(T.x, T.y); if (d > W + 300) continue;
     if (d < W + 40 || Math.hypot(T.x - Z.x, T.y - Z.y) < Z.r + 40) ISL_TREES.splice(k, 1); else T.z = wildAt(T.x, T.y) - 3;
   }
-  // lamps on the outer side of the hairpins and round the lookout
-  for (let i = 30; i < DEO.pts.length - 5; i += 26) {
-    const A = DEO.pts[i - 1], B = DEO.pts[i + 1], p = DEO.pts[i], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, s = (i / 26) % 2 ? 1 : -1;
-    lamps.push({ x: p[0] - dy / l * (W + 9) * s, y: p[1] + dx / l * (W + 9) * s, z: p[2], a: Math.atan2(dx / l * s * -1, dy / l * s) });
+  // more of them beside the pass, on the slopes that are not too steep
+  withRng(7213, () => { for (let t = 0, n = 0; t < 2600 && n < 420; t++) {
+    const p = pts[Math.floor(srand() * pts.length)], a = srand() * TAU, r = sr(W + 46, W + 230), x = p[0] + Math.cos(a) * r, y = p[1] + Math.sin(a) * r;
+    if (near(x, y) < W + 42 || ringDist(x, y) < HWY + 40 || Math.hypot(x - Z.x, y - Z.y) < Z.r + 40) continue;
+    const g = wildAt(x, y); if (g < 12 || Math.abs(wildAt(x + 20, y) - g) + Math.abs(wildAt(x, y + 20) - g) > 26) continue;
+    ISL_TREES.push({ x, y, z: g - 4, pine: true, h: sr(50, 86), r: sr(12, 19) }); n++;
+  } });
+  // lamps on alternate sides and round the lookout
+  for (const P of [DEO.pts, DEO.down]) for (let i = 30; i < P.length - 5; i += 26) {
+    const A = P[i - 1], B = P[i + 1], p = P[i], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, s = (i / 26) % 2 > 1 ? 1 : -1;
+    const x = p[0] - dy / l * (W + 9) * s, y = p[1] + dx / l * (W + 9) * s; let ok = true; each(x, y, W + 12, q => { if (Math.hypot(q[0] - x, q[1] - y) < W + 4) ok = false; }); if (!ok) continue;
+    lamps.push({ x, y, z: p[2], a: Math.atan2(dx / l * s * -1, dy / l * s) });
   }
-  for (let a = 0.6; a < TAU - 0.5; a += TAU / 5) lamps.push({ x: Z.x + Math.sin(a) * (Z.r + 6), y: Z.y - Math.cos(a) * (Z.r + 6), z: h, a: Math.atan2(Math.cos(a), -Math.sin(a)) });
+  for (let a = 0.6; a < TAU - 0.5; a += TAU / 5) if (Math.abs(a - Math.PI / 2) > 0.5) lamps.push({ x: Z.x + Math.sin(a) * (Z.r + 6), y: Z.y - Math.cos(a) * (Z.r + 6), z: h, a: Math.atan2(Math.cos(a), -Math.sin(a)) });
   ELEV_SURF = true;
   // the hill walls along the road go (cars, people and the drivers' feelers would meet them up on the road);
   // the rows of wall are cut where they cross the road's strip
@@ -4166,26 +4255,32 @@ if (ISLAND && RPTS.length) {
     }
   }
   DEO.cut = hit.size;
-  // the road graph: a node at the foot (the ring road's), one every few points on the bends and every ~180 on
-  // the straights, the last at the middle of the lookout. Its nodes are "town" nodes: narrow lanes (tw), slow
-  // and braking for each bend (2-game.js); dead end at the top, so the cars turn round on the lookout
-  const Q = DEO.pts, turnAt = i => { if (i < 1 || i > Q.length - 2) return 0; const ax = Q[i][0] - Q[i - 1][0], ay = Q[i][1] - Q[i - 1][1], bx = Q[i + 1][0] - Q[i][0], by = Q[i + 1][1] - Q[i][1]; return Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)); };
-  const add = (x, y, box) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true, xg: true, town: true, tw: 30, box, deo: true }; nodes.push(n); return n; };
+  // the road graph: from the west foot over the lookout to the east foot; a node every few points on the bends and
+  // every ~180 on the straights. Its nodes are "town" nodes: narrow lanes (tw), slow and braking for each bend
+  // (2-game.js); n.dz: the road's height there (nearestLandNode, two levels at the spiral)
+  const add = (x, y, box, dz) => { const n = { id: nodes.length, i: x / CELL, j: y / CELL, x, y, nb: [], off: 0, lit: false, land: true, xg: true, town: true, tw: 30, box, deo: true, dz }; nodes.push(n); return n; };
   const link = (A, B) => {
     A.nb.push(B.id); B.nb.push(A.id);
     const e = { a: A.id, b: B.id, h: Math.abs(A.y - B.y) < 1, x0: Math.min(A.x, B.x), y0: Math.min(A.y, B.y), x1: Math.max(A.x, B.x), y1: Math.max(A.y, B.y), bridge: false, land: true, ring: true, town: true, w: 30, deo: true };
     edges.push(e); REDGES.push(e);
   };
-  DEO.nodes = [foot]; let last = 0;
-  for (let i = 3; i < Q.length - 1; i++) {
-    const bend = turnAt(i) > 0.05 || turnAt(i + 2) > 0.05 || turnAt(i - 2) > 0.05;
-    if (i - last >= (bend ? 3 : 9) && Q.length - 1 - i >= 3) { const n = add(Q[i][0], Q[i][1], 0); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); last = i; }
-  }
-  { const n = add(Q[Q.length - 1][0], Q[Q.length - 1][1], 0); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); }
-  { const n = add(Z.x, Z.y, 60); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); DEO.topNode = n; }
-  foot.box = undefined;
+  const chain = (Q, first) => {
+    const turnAt = i => { if (i < 1 || i > Q.length - 2) return 0; const ax = Q[i][0] - Q[i - 1][0], ay = Q[i][1] - Q[i - 1][1], bx = Q[i + 1][0] - Q[i][0], by = Q[i + 1][1] - Q[i][1]; return Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by)); };
+    const N = [first]; let last = 0;
+    for (let i = 3; i < Q.length - 1; i++) {
+      const bend = turnAt(i) > 0.03 || turnAt(i + 2) > 0.03 || turnAt(i - 2) > 0.03;
+      if (i - last >= (bend ? 3 : 9) && Q.length - 1 - i >= 3) { const n = add(Q[i][0], Q[i][1], 0, Q[i][2]); link(N[N.length - 1], n); N.push(n); last = i; }
+    }
+    return N;
+  };
+  DEO.nodes = chain(DEO.pts, foot);
+  { const p = DEO.pts[DEO.pts.length - 1], n = add(p[0], p[1], 0, h); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); }
+  { const n = add(Z.x, Z.y, 60, h); link(DEO.nodes[DEO.nodes.length - 1], n); DEO.nodes.push(n); DEO.topNode = n; }
+  { const p = DEO.down[0], n = add(p[0], p[1], 0, h); link(DEO.topNode, n); DEO.nodes2 = [DEO.topNode, ...chain(DEO.down, n)]; link(DEO.nodes2[DEO.nodes2.length - 1], foot2); DEO.nodes2.push(foot2); }
+  foot.box = undefined; foot2.box = undefined;
+  LAND_LABELS.push({ x: DEO.plaza.x, y: DEO.plaza.y - 190, t: DEO.name });
   // NPC cars come up here too: the road counts in the ring road's distance (spawnTraffic draws from REDGES near it)
-  for (let i = 0; i + 1 < Q.length; i += 4) {
+  for (const Q of [DEO.pts, DEO.down]) for (let i = 0; i + 1 < Q.length; i += 4) {
     const b = Q[Math.min(Q.length - 1, i + 4)], sg = [Q[i][0], Q[i][1], b[0], b[1]]; RSEG.push(sg);
     for (let gi = Math.floor((Math.min(sg[0], sg[2]) - 400) / RSG_S); gi <= Math.floor((Math.max(sg[0], sg[2]) + 400) / RSG_S); gi++)
       for (let gj = Math.floor((Math.min(sg[1], sg[3]) - 400) / RSG_S); gj <= Math.floor((Math.max(sg[1], sg[3]) + 400) / RSG_S); gj++) { const k = gi * 100003 + gj; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(sg); }
@@ -7026,8 +7121,9 @@ function sphereVisible(x, y, z, r) {
   for (const p of R3.planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r) return false;
   return true;
 }
-// world -> screen (CSS px); returns null when behind the camera
+// world -> screen (CSS px); returns null when behind the camera. y: above the ground, or above the raised road there (1i-elev.js)
 function project(x, y, z, out) {
+  if (ELEV_SURF) y += elevLow(x, z);
   const m = R3.vp, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
   if (cw < 0.5) return null;
   out = out || {}; out.x = (cx / cw * 0.5 + 0.5) * VW; out.y = (0.5 - cy / cw * 0.5) * VH; out.w = cw; return out;
@@ -9391,7 +9487,7 @@ function buildIsland(gl0) {
     else if (h < 40) { c = mixRgb(GC, forest, sstep(4, 40, h)); t = 4; }
     else if (h < 330) { c = k % 3 ? forest : forest2; t = 4; }
     else { c = nrm[1] < 0.75 ? rock : forest2; t = nrm[1] < 0.75 ? 8 : 4; }
-    return mat([c[0] * v, c[1] * v, c[2] * v], t);
+    return mat([Math.min(1, c[0] * v), Math.min(1, c[1] * v), Math.min(1, c[2] * v)], t);   // (a colour over 1 wraps round to 0: the snow had yellow patches)
   };
   const vy = k => WG.f[k] === 2 ? WG.h[k] : WG.h[k] - OFF;
   // one cell from grid vertex (i, j), n vertices wide: 2 (80 units) in the open, 1 (40) where it meets Gia Lâm
@@ -9434,6 +9530,7 @@ function buildIsland(gl0) {
   for (let j = 0; j + 2 < WG.ny; j += 2) for (let i = 0; i + 2 < nx; i += 2) {
     let land = false;
     for (let b = 0; b <= 2 && !land; b++) for (let a = 0; a <= 2; a++) if (WG.f[i + a + (j + b) * nx] === 2) { land = true; break; }
+    if (!land && WG.fine && WG.fine[i + j * nx]) land = true;   // by a road on a slope (1i-elev.js)
     if (!land) { cell(i, j, 2); part(i, j, 2); continue; }
     for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { cell(i + a, j + b, 1); part(i + a, j + b, 1); }
   }
@@ -9468,6 +9565,9 @@ function buildRing() {
     off.push([nx * k, ny * k]);
   }
   const at = (i, w) => [P[i].x + off[i][0] * w, P[i].y + off[i][1] * w];
+  // on (or right beside) a road that joins or crosses: no bush there
+  const side = REDGES.filter(e => !e.main && !e.deo).map(e => [nodes[e.a], nodes[e.b]]); if (SX.length) side.push([{ x: SX[0], y: SY[0] }, { x: SX[0], y: SY[SY.length - 1] }]);
+  const onSideRoad = (x, y) => (DEO.near && DEO.near(x, y) < DEO.w + 18) || side.some(([A, B]) => { const dx = B.x - A.x, dy = B.y - A.y, t = clamp(((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - A.x - dx * t, y - A.y - dy * t) < RW + 18; });
   const H = i => P[i].ez || 0;   // the bay bridge's height at each node (1i-elev.js)
   const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0), ya = y + H(i), yb = y + H(i + 1); g.quad([a0[0], ya, a0[1]], [b0[0], yb, b0[1]], [b1[0], yb, b1[1]], [a1[0], ya, a1[1]], [0, 1, 0], col); };
   const rail = (g, i, s) => {
@@ -9505,7 +9605,7 @@ function buildRing() {
     if (!br && A.nb.length === 2) for (const s of [-1, 1]) for (let q = 0; q < 2; q++) {
       const hq = hash3(i, s + 5, 77 + q); if (hq % 5 > 2) continue;
       const d = s * (HWY + 22 + hq % 46), t = (hq >>> 6) % 100 / 100, a = at(i, d), b = at(i + 1, d), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-      if (islandD(x, y) > -30) continue;
+      if (islandD(x, y) > -30 || onSideRoad(x, y)) continue;
       const z = landHeight(x, y), r = 7 + hq % 8, c = hq % 7 === 0 ? bloom[(hq >>> 3) % 3] : bushC[(hq >>> 4) % 3];
       crown(g.solid, x, z + r * 0.45, y, r, 0.6, c, hq, 0);
       if (hq % 3 === 0) crown(g.solid, x + r * 0.9, z + r * 0.3, y + r * 0.4, r * 0.7, 0.6, bushC[hq % 3], hq + 1, 0);
@@ -9603,32 +9703,65 @@ function buildFlyovers() {
 }
 
 /* ---------- đường đèo: mesh ---------- */
-// ĐƯỜNG ĐÈO (1i-elev.js): asphalt with edge lines and a dashed centre, a concrete shoulder down into the cut, steel
-// guardrails on posts both sides; the lookout a paved round terrace with a stone parapet, a pavilion, benches and
-// coin binoculars facing the sea
+// ĐÈO SÓNG MÂY (1i-elev.js): asphalt with edge lines and a dashed centre, a concrete shoulder whose outer face goes
+// down to the ground there, steel guardrails on posts both sides; bridges (DEO.br) as a deck on piers; yellow
+// chevron boards on the outside of the tight bends; a gate with the pass's name at each foot; the lookout a paved
+// round terrace with a stone parapet, a pavilion, benches and coin binoculars facing the sea
 function buildDeo() {
   if (!DEO.E) return;
-  const P = DEO.pts, W = DEO.w, asph = cc('asphalt'), line = cc('line'), yel = rgb01('#e8c547'), steel = rgb01('#b9bec6'), post = rgb01('#6d727a'), conc = mat(rgb01('#a39b8c'), 7);
-  // per point: the left/right unit normal (averaged across the corner, so the strip has no gaps on curves)
-  const N = P.map((p, i) => { const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
-  const at = (i, o, dh) => [P[i][0] + N[i][0] * o, P[i][2] + dh, P[i][1] + N[i][1] * o];
-  for (let i = 0; i + 1 < P.length; i++) {
-    const ch = chunkAt((P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2), g = ch.g.ground, S = ch.g.solid;
-    const strip = (G, o0, o1, dh, col, nrm) => G.quad(at(i, o0, dh), at(i + 1, o0, dh), at(i + 1, o1, dh), at(i, o1, dh), nrm || [0, 1, 0], col);
-    strip(g, -W, W, 0.3, asph);
-    for (const s of [-1, 1]) strip(g, s * (W - 5), s * (W - 3), 0.36, line);
-    if (i % 2 === 0 && i > 2) { strip(g, -1.6, -0.4, 0.36, yel); strip(g, 0.4, 1.6, 0.36, yel); }
-    for (const s of [-1, 1]) {
-      // shoulder: top strip and its outer face down into the cut / bank
-      strip(S, s * W, s * (W + 4), 0.6, conc);
-      S.quad(at(i, s * (W + 4), -18), at(i + 1, s * (W + 4), -18), at(i + 1, s * (W + 4), 0.6), at(i, s * (W + 4), 0.6), [N[i][0] * s, 0, N[i][1] * s], conc);
-      if (P[i][2] < 2) continue;
-      // guardrail: the beam (two faces) and a post every third point
-      const o = s * (W + 1.6);
-      S.quad(at(i, o, 2.6), at(i + 1, o, 2.6), at(i + 1, o, 4.6), at(i, o, 4.6), [-N[i][0] * s, 0, -N[i][1] * s], steel);
-      S.quad(at(i, o + s * 0.5, 4.6), at(i + 1, o + s * 0.5, 4.6), at(i + 1, o + s * 0.5, 2.6), at(i, o + s * 0.5, 2.6), [N[i][0] * s, 0, N[i][1] * s], steel);
-      if (i % 3 === 0) { const [x, y, z] = at(i, o + s * 0.9, 0); S.rbox(x, z, Math.atan2(N[i][1], N[i][0]), 1.2, 1.2, y, y + 4.8, post); }
+  const W = DEO.w, asph = cc('asphalt'), line = cc('line'), yel = rgb01('#e8c547'), steel = rgb01('#b9bec6'), post = rgb01('#6d727a'), conc = mat(rgb01('#a39b8c'), 7), dark = rgb01('#5f5b54');
+  const board = rgb01('#f2b21b'), black = rgb01('#1d1f24');
+  for (const P of [DEO.pts, DEO.down]) {
+    const up = P === DEO.pts;
+    // per point: the left/right unit normal (averaged across the corner, so the strip has no gaps on curves)
+    const N = P.map((p, i) => { const A = P[Math.max(0, i - 1)], B = P[Math.min(P.length - 1, i + 1)], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
+    const at = (i, o, dh) => [P[i][0] + N[i][0] * o, P[i][2] + dh, P[i][1] + N[i][1] * o];
+    // how far below the road the ground lies at the edge
+    const gap = (i, s) => { let g = 1e9; for (const o of [W + 3, W + 12, W + 24]) g = Math.min(g, wildAt(P[i][0] + N[i][0] * o * s, P[i][1] + N[i][1] * o * s)); return P[i][2] - g; };
+    const G0 = P.map((p, i) => [gap(i, -1), gap(i, 1)]);
+    // how sharply it bends here (radians per point, signed), over five points
+    const turn = i => { const a = Math.max(1, i - 2), b = Math.min(P.length - 2, i + 2); const x0 = P[a][0] - P[a - 1][0], y0 = P[a][1] - P[a - 1][1], x1 = P[b + 1][0] - P[b][0], y1 = P[b + 1][1] - P[b][1]; return Math.atan2(x0 * y1 - y0 * x1, x0 * x1 + y0 * y1) / Math.max(1, b - a + 1); };
+    for (let i = 0; i + 1 < P.length; i++) {
+      const ch = chunkAt((P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2), g = ch.g.ground, S = ch.g.solid, br = up && DEO.brAt(i) && DEO.brAt(i + 1);
+      const strip = (G, o0, o1, dh, col, nrm) => G.quad(at(i, o0, dh), at(i + 1, o0, dh), at(i + 1, o1, dh), at(i, o1, dh), nrm || [0, 1, 0], col);
+      strip(g, -W, W, 0.3, asph);
+      for (const s of [-1, 1]) strip(g, s * (W - 5), s * (W - 3), 0.36, line);
+      // the centre: solid through the tight bends, dashed elsewhere
+      const tn = turn(i);
+      if (i > 2 && (i % 2 === 0 || Math.abs(tn) > 0.09)) { strip(g, -1.6, -0.4, 0.36, yel); strip(g, 0.4, 1.6, 0.36, yel); }
+      for (const s of [-1, 1]) {
+        const e = s < 0 ? 0 : 1, da = br ? 7 : Math.max(8, Math.min(90, G0[i][e] + 5)), db = br ? 7 : Math.max(8, Math.min(90, G0[i + 1][e] + 5));
+        // shoulder: top strip and its outer face down into the cut / bank
+        strip(S, s * W, s * (W + 4), 0.6, conc);
+        S.quad(at(i, s * (W + 4), -da), at(i + 1, s * (W + 4), -db), at(i + 1, s * (W + 4), 0.6), at(i, s * (W + 4), 0.6), [N[i][0] * s, 0, N[i][1] * s], conc);
+        if (P[i][2] < 2) continue;
+        // guardrail: the beam (two faces) and a post every third point
+        const o = s * (W + 1.6);
+        S.quad(at(i, o, 2.6), at(i + 1, o, 2.6), at(i + 1, o, 4.6), at(i, o, 4.6), [-N[i][0] * s, 0, -N[i][1] * s], steel);
+        S.quad(at(i, o + s * 0.5, 4.6), at(i + 1, o + s * 0.5, 4.6), at(i + 1, o + s * 0.5, 2.6), at(i, o + s * 0.5, 2.6), [N[i][0] * s, 0, N[i][1] * s], steel);
+        if (i % 3 === 0) { const [x, y, z] = at(i, o + s * 0.9, 0); S.rbox(x, z, Math.atan2(N[i][1], N[i][0]), 1.2, 1.2, y, y + 4.8, post); }
+      }
+      if (br) {
+        // a bridge: the underside, and piers down to the ground where no road runs below
+        S.quad(at(i, -W - 4, -7), at(i + 1, -W - 4, -7), at(i + 1, W + 4, -7), at(i, W + 4, -7), [0, -1, 0], dark);
+        const [x, y, z] = at(i, 0, -7), a = Math.atan2(N[i][1], N[i][0]);
+        const low = DEO.pts.some((q, k) => Math.abs(k - i) > 12 && q[2] < P[i][2] - 20 && Math.hypot(q[0] - x, q[1] - z) < W + 16);
+        if (i % 6 === 0 && !low) { const b = Math.min(wildAt(x, z), wildAt(x + 14, z), wildAt(x - 14, z), wildAt(x, z + 14), wildAt(x, z - 14)) - 6; if (b < y - 4) { S.rbox(x, z, a, W * 1.9, 9, y - 6, y, conc); for (const s of [-1, 1]) S.rbox(x + N[i][0] * s * W * 0.55, z + N[i][1] * s * W * 0.55, a, 9, 9, b, y - 5, conc); } }
+      }
+      // chevrons on the outside of a tight bend
+      if (Math.abs(tn) > 0.09 && i % 3 === 1 && P[i][2] > 4) {
+        const s = tn > 0 ? -1 : 1, [x, y, z] = at(i, s * (W + 6.5), 0), nx = -N[i][0] * s, nz = -N[i][1] * s, tx = N[i][1], tz = -N[i][0];
+        const q = (a, b, off) => [x + tx * a + nx * off, y + b, z + tz * a + nz * off];
+        S.rbox(x, z, Math.atan2(N[i][1], N[i][0]), 0.8, 0.8, y - 6, y + 9, post);
+        S.quad(q(-5, 6.5, 0.6), q(5, 6.5, 0.6), q(5, 14.5, 0.6), q(-5, 14.5, 0.6), [nx, 0, nz], board); S.quad(q(-5, 6.5, 0.3), q(5, 6.5, 0.3), q(5, 14.5, 0.3), q(-5, 14.5, 0.3), [-nx, 0, -nz], post);
+        for (const d of [-1, 1]) S.quad(q(-1.6 * d - 1.2, 10.5, 0.75), q(-1.6 * d + 1.4, 10.5, 0.75), q(1.8 * d + 1.4 - (d > 0 ? 0 : 0), d > 0 ? 13.6 : 7.4, 0.75), q(1.8 * d - 1.2, d > 0 ? 13.6 : 7.4, 0.75), [nx, 0, nz], black);
+      }
     }
+    // the gate at the foot: a beam over the road with the name, on both faces (the feet run north to south)
+    const k = up ? 9 : P.length - 10, [gx, gz] = P[k], gy = P[k][2], ch = chunkAt(gx, gz), S = ch.g.solid, wood = rgb01('#7a4a2a'), tile = rgb01('#a8432f');
+    for (const s of [-1, 1]) S.box(gx + s * (W + 10) - 3, gy - 14, gz - 3, gx + s * (W + 10) + 3, gy + 44, gz + 3, conc);
+    S.box(gx - W - 16, gy + 38, gz - 3.4, gx + W + 16, gy + 54, gz + 3.4, wood); S.box(gx - W - 20, gy + 54, gz - 7, gx + W + 20, gy + 57, gz + 7, tile);
+    signBoard(ch, DEO.name, '#ffd34d', 'shop', gx - 26, gx + 26, gz + 3.8, gy + 40.4, 0, 'S'); signBoard(ch, DEO.name, '#ffd34d', 'shop', gx - 26, gx + 26, gz - 3.8, gy + 40.4, 0, 'N');
   }
   // the lookout
   const Z = DEO.plaza, h = Z.h, ch = chunkAt(Z.x, Z.y), g = ch.g.ground, S = ch.g.solid;
@@ -9638,7 +9771,8 @@ function buildDeo() {
     const a0 = k / n * TAU, a1 = (k + 1) / n * TAU, p0 = [Z.x + Math.cos(a0) * Z.r, h + 0.32, Z.y + Math.sin(a0) * Z.r], p1 = [Z.x + Math.cos(a1) * Z.r, h + 0.32, Z.y + Math.sin(a1) * Z.r];
     g.quad([Z.x, h + 0.32, Z.y], p1, p0, [Z.x, h + 0.32, Z.y], [0, 1, 0], k % 2 ? pave : mat(rgb01('#bdb4a2'), 7));
     // parapet, open where the road comes in from the south (+y)
-    const am = (a0 + a1) / 2; if (Math.abs(Math.atan2(Math.sin(am - Math.PI / 2), Math.cos(am - Math.PI / 2))) < open) continue;
+    // and where the other one goes on to the east (+x)
+    const am = (a0 + a1) / 2; if (Math.abs(Math.atan2(Math.sin(am - Math.PI / 2), Math.cos(am - Math.PI / 2))) < open || Math.abs(Math.atan2(Math.sin(am), Math.cos(am))) < open) continue;
     const r = Z.r + 2, x = Z.x + Math.cos(am) * r, y = Z.y + Math.sin(am) * r;
     S.rbox(x, y, am + Math.PI / 2, TAU * r / n + 1, 4, h - 10, h + 7, stone);
   }
@@ -11095,7 +11229,7 @@ function drawParticles3() {
 function drawMarkers3() {
   const aq = QB.decA, bn = QB.billN, t = G.t;
   if (G.state === 'title') return;
-  const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1; qPush(aq, x, 0.8, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
+  const ringAt = (x, y, r, c, a) => { const k = (t * 0.8) % 1, z = elevLow(x, y); qPush(aq, x, 0.8 + z, y, 0, r * 2.2, r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.9 * a); qPush(aq, x, 0.85 + z, y, 0, r * 2.2 * (1 + k * 0.6), r * 2.2 * (1 + k * 0.6), ...atCell(AT.thin), c[0], c[1], c[2], 0.5 * (1 - k) * a); };
   const amber = rgb01('#ffb23e'), pink = rgb01('#ff4f8b'), wp = rgb01('#ff6ad5');
   if (!ZG.on) {
     if (!G.mission) for (const c of CONTACTS) if (inView(c.x, c.y, 80)) { ringAt(c.x, c.y, 24, amber, 1); qPush(bn, c.x, 38 + Math.sin(t * 3) * 1.5, c.y, 9, ...atCell(AT['g_' + (c.g || c.id)]), 0, 1, 1, 1, 1, 1); qPush(QB.decA, c.x, 0.7, c.y, 0, 130, 130, ...atCell(AT.pool), 1, 0.65, 0.3, 0.35 + R3.night * 0.25); }
@@ -11112,11 +11246,11 @@ function drawMarkers3() {
     }
   } else {
     const tg = G.gpsTarget;
-    if (tg && !tg.d && inView(tg.x, tg.y, 80)) { const c = m ? amber : wp; ringAt(tg.x, tg.y, m ? 34 : 30, c, 1); instPush(IM.cyl, tg.x, 0, tg.y, 0, 0, 0, m ? 34 : 30, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, 0, 90 / (m ? 34 : 30)); }
+    if (tg && !tg.d && inView(tg.x, tg.y, 80)) { const c = m ? amber : wp; ringAt(tg.x, tg.y, m ? 34 : 30, c, 1); instPush(IM.cyl, tg.x, elevLow(tg.x, tg.y), tg.y, 0, 0, 0, m ? 34 : 30, c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, 0, 90 / (m ? 34 : 30)); }
     if (m && m.id === 'truy' && m.stage === 'box' && inView(m.box.x, m.box.y, 30)) instPush(IM.box, m.box.x, 0.3, m.box.y, t, 0, 0, 1, 1, 1, 1, 0.2);
   }
   const tg = G.gpsTarget;
-  if (tg && inView(tg.x, tg.y, 80)) { const c = m ? (m.id === 'truy' && m.stage === 'chase' ? rgb01('#ff3b52') : amber) : wp; qPush(bn, tg.x, (tg.d ? 44 : 52) + Math.sin(t * 4) * 3, tg.y, 9, ...atCell(AT.chevron), 0, 1, c[0], c[1], c[2], 1); }
+  if (tg && inView(tg.x, tg.y, 80)) { const c = m ? (m.id === 'truy' && m.stage === 'chase' ? rgb01('#ff3b52') : amber) : wp; qPush(bn, tg.x, (tg.d ? 44 : 52) + Math.sin(t * 4) * 3 + elevLow(tg.x, tg.y), tg.y, 9, ...atCell(AT.chevron), 0, 1, c[0], c[1], c[2], 1); }
   if (m && m.id === 'dua' && m.racers) for (const r of m.racers) if (inView(r.x, r.y, 40)) { const c = rgb01(r.color); qPush(bn, r.x, 30, r.y, 4, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], 1); }
   // GPS route painted on the road
   const gp = G.gps;
@@ -11156,18 +11290,19 @@ function drawBottles3() {
 function drawShots3() {
   drawBottles3();
   const beam = QB.beam, ba = QB.billA;
-  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
+  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0) + elevLow(tr.x0, tr.y0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0) + elevLow(tr.x1, tr.y1), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
   // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades
   // 0.3 s after the last one; brighter on an auto-aim lock
   const lk = laserK();
   if (lk > 0) {
     const m = muzzleAt(P.x, P.y, P.aim, WEAP[P.weapon].tip);
-    qPush(beam, m.x, GUN_Y, m.y, 0.42, P.aimX, P.aimH, P.aimY, AT.beam, 1, 0.16, 0.12, lk);
+    qPush(beam, m.x, GUN_Y + elevLow(m.x, m.y), m.y, 0.42, P.aimX, P.aimH + elevLow(P.aimX, P.aimY), P.aimY, AT.beam, 1, 0.16, 0.12, lk);
   }
   for (const f of flashes) {
-    qPush(ba, f.x, GUN_Y + (f.h || 0), f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+    const fz = elevLow(f.x, f.y);
+    qPush(ba, f.x, GUN_Y + (f.h || 0) + fz, f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
     // the flash lights up the ground around the shooter, most visible at night
-    if (!f.h) qPush(QB.decA, f.x, 0.8, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
+    if (!f.h) qPush(QB.decA, f.x, 0.8 + fz, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
   }
   // zombie eyes glow so they read in the dark
   if (R3.night > 0.2) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = zScale(z); qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
@@ -12498,8 +12633,14 @@ function resize() {
   if (G.state === 'map') drawBigMap();
 }
 // is a map point (plus margin m) inside the camera view and the fog?
+// (on a raised road, 1i-elev.js, at the road's height too: up on the mountain pass the ground level is far below the picture)
 function inView(x, y, m) {
-  const M = R3.vp, Y = 6;
+  if (inViewAt(x, y, m, 6)) return true;
+  const h = ELEV_SURF ? elevTop(x, y) : 0; if (h < 6) return false;
+  return inViewAt(x, y, m, h + 6) || (P.ez > 6 && inViewAt(x, y, m, P.ez + 6));
+}
+function inViewAt(x, y, m, Y) {
+  const M = R3.vp;
   const dx = x - R3.eye[0], dz = y - R3.eye[2], d2 = dx * dx + dz * dz;
   if (d2 > (R3.fog[1] + m) * (R3.fog[1] + m)) return false;
   const cw = M[3] * x + M[7] * Y + M[11] * y + M[15];
@@ -13141,7 +13282,7 @@ function paintMap(m) {
   for (const e of edges) { if (e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); }
   m.stroke();
   m.strokeStyle = '#c3c8d2'; m.beginPath(); for (const e of edges) { if (!e.bridge || e.land) continue; m.moveTo(e.x0, e.y0); m.lineTo(e.x1, e.y1); } m.stroke();
-  if (ISLAND) { m.lineWidth = RW * 1.7; m.lineJoin = 'round'; for (const br of [false, true]) { m.strokeStyle = br ? '#c3c8d2' : '#8d93a3'; m.beginPath(); for (const e of REDGES) { if (!!e.rb !== br || e.deo) continue; const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); } if (DEO.E) { m.strokeStyle = '#a7adbb'; m.lineWidth = DEO.w * 1.8; m.beginPath(); DEO.pts.forEach((p, i) => i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1])); m.stroke(); m.fillStyle = '#c9c0ae'; m.beginPath(); m.arc(DEO.plaza.x, DEO.plaza.y, DEO.plaza.r, 0, TAU); m.fill(); } m.lineJoin = 'miter'; }   // the ring road (1h-island.js), the mountain road (1i-elev.js)
+  if (ISLAND) { m.lineWidth = RW * 1.7; m.lineJoin = 'round'; for (const br of [false, true]) { m.strokeStyle = br ? '#c3c8d2' : '#8d93a3'; m.beginPath(); for (const e of REDGES) { if (!!e.rb !== br || e.deo) continue; const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); } if (DEO.E) { m.strokeStyle = '#a7adbb'; m.lineWidth = DEO.w * 1.8; m.beginPath(); for (const Q of [DEO.pts, DEO.down]) Q.forEach((p, i) => i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1])); m.stroke(); m.fillStyle = '#c9c0ae'; m.beginPath(); m.arc(DEO.plaza.x, DEO.plaza.y, DEO.plaza.r, 0, TAU); m.fill(); } m.lineJoin = 'miter'; }   // the ring road (1h-island.js), the mountain road (1i-elev.js)
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
 }

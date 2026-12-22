@@ -653,15 +653,16 @@ const LNODES = [], LEDGES = [];
   }
   LAND_GRAPH = true;
 }
-function nearestLandNode(x, y, clear) {
+function nearestLandNode(x, y, clear, ez) {
   let best = -1, bd = 1e18;
   for (const n of nodes) {
     if (!n.nb.length || (!n.xg && n.nb.every(k => !nodes[k].xg))) continue;   // off-grid nodes (mainland, east district) and the city's bridgeheads
     const d = dist2(x, y, n.x, n.y); if (d >= bd) continue;
+    if (n.dz !== undefined && ez !== undefined && Math.abs(n.dz - ez) > 30 && d < 40000) continue;   // the mountain road passes over itself
     if (clear && !clearPath(x, y, n.x, n.y)) continue;
     bd = d; best = n.id;
   }
-  return best >= 0 || !clear ? best : nearestLandNode(x, y, false);
+  return best >= 0 || !clear ? best : nearestLandNode(x, y, false, ez);
 }
 
 // villagers walk round their own houses (each house gets a footpath loop, kept clear of walls)
