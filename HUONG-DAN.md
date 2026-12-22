@@ -421,6 +421,9 @@ Thành phố có thêm chỗ ăn chơi, mỗi chỗ một biểu tượng trên 
 | 🏮 **Phố đèn đỏ** | 20h–4h | Một dãy đèn lồng đỏ, 4 quán BAR, CLUB, BIA TƯƠI, LOUNGE có cửa neon và dây chắn. Mỗi quán 2 bảo vệ áo đen ("Ở đây không gây chuyện nhé!"), các nhóm thanh niên đứng tụ tập, gọi điện, "Tăng hai đi!" |
 | 🍺 **Bia hơi ngoài trời** (công viên phía tây nam) | 10h30–13h30, 16h–0h30 | Bãi sỏi trong công viên, 9 bàn nhậu dưới lưới dây bóng đèn, quầy bia hơi có thùng bia, lò nướng, 2 người chạy bàn. Vào qua cổng gỗ có biển BIA HƠI NGOÀI TRỜI |
 | 🍸 **Bar ngoài trời** (công viên phía bắc) | 18h–3h | Sàn gỗ dưới trời sao: quầy bar sáng đèn, kệ chai, ghế cao, sân khấu DJ có loa và giàn đèn, sàn nhảy lát ô đèn nhiều màu, bàn đứng, dây bóng đèn giăng chéo. Người pha chế, DJ hô "Giơ tay lên nào!", người nhảy trên sàn, bảo vệ đứng cổng |
+| ☕ **Cà phê vỉa hè** (3 quán) | 6h–18h30 | Ghế nhựa thấp, khách ngồi nói chuyện phiếm |
+| ☕ **CÀ PHÊ KÍNH** | 7h–23h | Quán 2 tầng mặt kính, tường gạch: quầy pha chế, bàn ghế, **cầu thang lên tầng 2**, phòng kính và **ban công** nhìn ra phố |
+| 🏠 **Nhà mở cửa** (8 căn) | cả ngày | Đi thẳng qua cửa vào nhà: phòng khách có sofa, TV, bàn thờ, phía sau là bếp. Trong nhà có người ở |
 | 🧺 **Chợ** | 5h–18h | Quanh chợ có sạp rau quả, người bán đội nón lá ngồi ghế thấp rao "Rau tươi đây!", người mua đứng mặc cả "Bớt cho em đi!" rồi đi sang sạp khác |
 
 Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó hay chĩa súng vào thì người ở đó bỏ chạy như người đi đường. Một lúc sau sẽ có người khác tới làm.
@@ -435,9 +438,14 @@ Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó h
 | Karaoke | Thuê phòng 100.000 đ, chọn 1 trong 3 bài (chữ và nhạc tự viết): **bấm đúng nhịp** khi chấm chạy vào vòng tròn (Space/Enter, điện thoại chạm màn hình). Từ 85% được chủ quán thưởng 50.000 đ, có kỷ lục từng bài |
 | Phố đèn đỏ | Vé 150.000 đ vào nhảy theo nhạc DJ (từ 80% được 80.000 đ), hoặc gọi một ly ở quầy ngoài |
 | Bar ngoài trời | **Gọi cocktail** (70.000 đ), **ngồi ghế cao ở quầy** (G để gọi thêm, ăn nhẹ, cạn ly với người bên cạnh) hoặc **ra sàn nhảy** (50.000 đ): nhân vật nhảy thật trên sàn giữa đám đông, dải nhịp chỉ chiếm giữa màn hình nên vẫn thấy cả bar. Từ 80% được thưởng 80.000 đ |
+| Cà phê vỉa hè | Gọi cà phê hoặc trà đá, ngồi hóng chuyện; uống cà phê thì tỉnh bớt |
+| CÀ PHÊ KÍNH | Đi bộ qua cửa, lên cầu thang tùy ý. Nhấn G để gọi cà phê, ngồi bàn gần nhất (đứng trên tầng 2 thì ngồi bàn tầng 2) |
+| Nhà mở cửa | Vào nhà nhấn G: xin cốc nước (hồi 10% máu), ngồi xem TV, ngủ nhờ 6 tiếng, chào ra về |
 | Chợ | Bánh mì, xôi xéo, hoa quả: hồi 15–40% máu |
 
 Esc (điện thoại: ✕ góc dưới trái) để thôi hát/nhảy. Đang bị truy nã thì bảo vệ và quán không cho vào.
+
+**NPC cũng đi chơi như anh:** người đi đường tự rẽ vào quán, gọi đồ ở quầy, leo cầu thang, ngồi một lúc rồi về; vào karaoke, bar, sang nhà nhau chơi. Quán kín chỗ thì có người đứng dậy nhường ghế cho anh.
 
 **Say:** bia, cocktail làm anh say dần (góc dưới trái hiện NGÀ NGÀ / HƠI SAY / SAY KHƯỚT, màn hình ửng vàng). Say thì đi loạng choạng, lái xe lạng tay lái, camera lắc. Uống quá nhiều là gục tại chỗ vài giây. Ngồi yên thì tỉnh chậm, đi lại thì tỉnh nhanh hơn.
 

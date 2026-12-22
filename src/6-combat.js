@@ -886,7 +886,7 @@ function drawCombatBodies3() {
     qPush(QB.decN, z.x, (z.ez || 0) + 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
-  drawBlast3();
+  drawBlast3(); drawHomes3();
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;

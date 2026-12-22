@@ -11,9 +11,10 @@ const CL_KINDS = {
   karaoke: { name: 'KARAOKE', open: [[18.5, 26.5]], col: '#ff4fd8', icon: '🎤', len: 64 },
   dem: { name: 'PHỐ ĐÈN ĐỎ', open: [[20, 28]], col: '#ff3b3b', icon: '🏮', len: 220 },
   cho: { name: 'CHỢ', open: [[5, 18]], col: '#7bd88f', icon: '🧺', len: 0 },
+  cafe: { name: 'CÀ PHÊ VỈA HÈ', open: [[6, 18.5]], col: '#c8a27a', icon: '☕', len: 80 },
   bar: { name: 'BAR NGOÀI TRỜI', open: [[18, 27]], col: '#45e0ff', icon: '🍸', len: 120 },
 };
-const CL_SIT_HI = 3.2;         // a tall bar stool
+const CL_SIT_HI = 3.2, CL_SIT_LOW = -3.1;   // a tall bar stool, a tiny café stool         // a tall bar stool
 const CL_BAR_STOOLS = [-46, -38, -30, -22, -14];
 const CL_BAR_TABLES = [[-44, 6], [-20, 22], [0, 4], [-42, 34], [2, 32]];
 const CL_BAR_FLOOR = { u0: 22, u1: 54, w0: -21, w1: 6 };
@@ -29,6 +30,7 @@ Object.assign(PSAY, {
   clGreet: ['Vào hát đi anh ơi!', 'Phòng VIP còn trống ạ!', 'Mời anh vào ạ!', 'Hát ở đây vui lắm anh!'],
   clBounce: ['Đi đâu đấy?', 'Ở đây không gây chuyện nhé!', 'Vào thì vào, đừng làm loạn.', 'Nhìn gì?'],
   clDj: ['Giơ tay lên nào!', 'Cả bar quẩy lên!', 'Một, hai, ba, nhảy!', 'Ồn lên nào!'],
+  clCafe: ['Nghe nói giá vàng lại lên đấy!', 'Hôm qua đội nhà thua, tức thật!', 'Bà hàng xóm lại cãi nhau với chồng.', 'Đường này sắp mở rộng đấy.', 'Tối qua có vụ đánh nhau ở đầu phố!', 'Cho thêm cốc trà đá em ơi!', 'Dạo này Trẻ Trâu lượn suốt đêm.', 'Con bé nhà ông ấy đỗ đại học rồi!', 'Mua đất bây giờ là muộn rồi.', 'Cà phê ở đây đậm phết!'],
   clParty: ['Quẩy lên!', 'Tăng hai đi!', 'Nay tao bao!', 'Hát bài nữa đi!', 'Đi bar không?', 'Chụp cái ảnh đã!'],
 });
 const clOpen = (V) => { const h = G.clock / 60; return V.K.open.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b)); };
@@ -43,7 +45,7 @@ const CL_FACE = (nx, ny) => ny < -0.5 ? 'N' : nx > 0.5 ? 'E' : ny > 0.5 ? 'S' : 
   for (const z of paintZones) keep.push(z); for (const B of BIZ) keep.push(B);
   const regs = landRegions.filter(r => (r.type === 'block' || r.type === 'downtown') && r.loop && r.loop.x0 > 200 && r.loop.x1 < SPAN - 200 && r.loop.y0 > 200 && r.loop.y1 < SPAN - 200);
   const sideOf = (L, s) => s === 0 ? { x: L.x0, y: L.y0, dx: 1, dy: 0, len: L.x1 - L.x0 } : s === 1 ? { x: L.x1, y: L.y0, dx: 0, dy: 1, len: L.y1 - L.y0 } : s === 2 ? { x: L.x1, y: L.y1, dx: -1, dy: 0, len: L.x1 - L.x0 } : { x: L.x0, y: L.y1, dx: 0, dy: -1, len: L.y1 - L.y0 };
-  const want = [['dem', 1], ['karaoke', 2], ['nhau', 3]];
+  const want = [['dem', 1], ['karaoke', 2], ['nhau', 3], ['cafe', 3]];
   for (const [k, n] of want) {
     const K = CL_KINDS[k];
     for (let made = 0, tries = 0; made < n && tries < 900; tries++) {
@@ -98,6 +100,7 @@ const CL_FACE = (nx, ny) => ny < -0.5 ? 'N' : nx > 0.5 ? 'E' : ny > 0.5 ? 'S' : 
       V.grill = 46; V.gw = -38; V.title = V.name;
     } else if (V.k === 'nhau') { V.tables = [-48, -16, 16, 48].map(u => ({ u, w: -5.5, toastT: 4 + rnd() * 10 })); V.grill = -60; V.gw = -8; V.title = ['BIA HƠI', 'NHẬU 24H', 'LẨU NƯỚNG', 'ỐC ĐÊM'][Math.floor(rnd() * 4)]; }
     if (V.k === 'karaoke') V.title = ['KARAOKE', 'KARAOKE VIP'][Math.floor(rnd() * 2)];
+    if (V.k === 'cafe') { V.tables = [-20, 4, 28].map(u => ({ u, w: -6, toastT: 1e9 })); V.grill = -33; V.gw = -8; V.title = ['CÀ PHÊ', 'CAFE CÓC', 'TRÀ ĐÁ · CÀ PHÊ', 'CÀ PHÊ MUỐI'][Math.floor(rnd() * 4)]; }
     if (V.k === 'dem') V.clubs = [{ u: -84, t: 'BAR', c: '#ff3b6b' }, { u: -28, t: 'CLUB', c: '#c04dff' }, { u: 28, t: 'BIA TƯƠI', c: '#ffcc33' }, { u: 84, t: 'LOUNGE', c: '#33d6ff' }];
     if (V.k === 'nhau' || V.k === 'dem' || V.k === 'bar') lights.push({ x: V.x, y: V.y, r: V.k === 'dem' || V.park ? 300 : 170, warm: true });
   }
@@ -177,6 +180,20 @@ function buildCityLife() {
       for (const T of V.tables) table(T);
       grill();
       clSign(ch, V, V.title, '#ffb347', 'shop', -30, 30, 27, 0);
+    } else if (V.k === 'cafe') {
+      // a pavement café: a coffee cart under a big umbrella, tiny tables and stools, coffee and iced tea
+      const wood = rgb01('#8a5a34'), cup = rgb01('#3b2416'), tea = rgb01('#d9a441'), mini = (u, w, c) => { clBox(s, V, u - 1.1, u + 1.1, w - 1.1, w + 1.1, 0, 1.6, c); clBox(s, V, u - 1.35, u + 1.35, w - 1.35, w + 1.35, 1.6, 2, c); };
+      clBox(s, V, V.grill - 5, V.grill + 5, -11, -5, 0, 9, wood); clBox(s, V, V.grill - 5.3, V.grill + 5.3, -11.3, -4.7, 9, 9.6, rgb01('#e9e1d0'));
+      for (let q = 0; q < 6; q++) { const [x, z] = clPt(V, V.grill - 4 + q * 1.6, -7.5); s.cyl(x, z, 9.6, 11, 0.5, 6, q % 2 ? cup : tea); }
+      { const [x, z] = clPt(V, V.grill, -2); s.cyl(x, z, 0, 21, 0.35, 6, steel); s.ico(x, 21, z, 11, rgb01(['#c0392b', '#2e7d32', '#1f5fa8'][Math.floor(rnd() * 3)]), 0.22); }
+      for (const T of V.tables) {
+        const tc = rgb01(['#2f6fd6', '#d63a2f', '#e0b23a'][Math.floor(rnd() * 3)]);
+        clBox(s, V, T.u - 2.4, T.u + 2.4, T.w - 2.4, T.w + 2.4, 2.8, 3.2, tc); clBox(s, V, T.u - 1.8, T.u + 1.8, T.w - 1.8, T.w + 1.8, 0, 2.8, tc);
+        for (const [su, sw] of [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]]) mini(T.u + su, T.w + sw, rnd() < 0.6 ? blue : red);
+        for (let q = 0; q < 3; q++) { const [x, z] = clPt(V, T.u + (rnd() - 0.5) * 3.4, T.w + (rnd() - 0.5) * 3.4); s.cyl(x, z, 3.2, 4.4, 0.45, 6, rnd() < 0.5 ? cup : tea); }
+      }
+      { const [x, z] = clPt(V, V.len / 2 - 3, -PW + 2.5); s.box(x - 1.8, 0, z - 1.8, x + 1.8, 3.2, z + 1.8, rgb01('#5a4636')); s.ico(x, 6.2, z, 3.2, rgb01('#3c8a4a'), 1); }
+      clSign(ch, V, V.title, '#c8a27a', 'shop', -26, 26, 27, 0);
     } else if (V.k === 'bar') {
       // the open-air bar: a wooden deck, a lit counter with shelves of bottles, tall stools, a DJ stage with
       // speakers and a lighting truss, a glowing dance floor, high tables, bulbs strung over everything
@@ -270,11 +287,13 @@ const clFaceTo = (V, u0, w0, u1, w1) => { const [ax, ay] = clPt(V, u0, w0), [bx,
 function clStaff(V) {
   const lo = typeof LOWEND !== 'undefined' && LOWEND, late = G.clock / 60 >= 20 || G.clock / 60 < 4;
   const outA = Math.atan2(V.ny, V.nx), inA = outA + Math.PI;
-  if (V.k === 'nhau') {
+  if (V.home) { homeStaff(V); return; }
+  if (V.big) { kcStaff(V); return; }
+  if (V.k === 'nhau' || V.k === 'cafe') {
     for (const T of V.tables) {
       if (Math.random() < (lo ? 0.4 : 0.1)) continue;
       const seats = [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]].filter((q, i) => i < 2 || Math.random() < (late ? 0.8 : 0.55));
-      for (const [su, sw] of seats) clAdd(V, 'drink', T.u + su, T.w + sw, clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), { sit: true, T });
+      for (const [su, sw] of seats) clAdd(V, 'drink', T.u + su, T.w + sw, clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), { sit: true, T, sy: V.k === 'cafe' ? CL_SIT_LOW : undefined });
     }
     clAdd(V, 'waiter', V.grill + 8, V.gw + 5, outA, { go: null });
     clAdd(V, 'cook', V.grill, V.gw - 4.2, outA);
@@ -330,11 +349,12 @@ function clJob(p, dt) {
   const J = p.job; if (!J) { p.state = 'return'; return; }
   const V = J.V; J.t -= dt;
   if (!J.mv) p.phase += dt;
+  if (hmJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {
       const T = J.T;
       if (T && T.toastT <= 0) { p.act = 'wave'; p.actT = 1.3; p.emo = 'happy'; p.emoT = 6; if (T.lead === p) pedSay(p, 'clDzo', true); }
-      else if (J.t <= 0) { J.t = rr(3, 8); const r = Math.random(); p.act = r < 0.55 ? 'talk' : r < 0.7 ? 'text' : r < 0.8 ? 'phone' : null; p.actT = J.t; if (p.act === 'talk' && Math.random() < 0.25) pedSay(p, 'clDrink'); }
+      else if (J.t <= 0) { J.t = rr(3, 8); const r = Math.random(); p.act = r < 0.55 ? 'talk' : r < 0.7 ? 'text' : r < 0.8 ? 'phone' : null; p.actT = J.t; if (p.act === 'talk' && Math.random() < (V.k === 'cafe' ? 0.35 : 0.25)) pedSay(p, V.k === 'cafe' ? 'clCafe' : 'clDrink'); }
       break;
     }
     case 'waiter': {
@@ -384,7 +404,7 @@ function clJob(p, dt) {
 // walkers step out toward the kerb past the tables of a quán nhậu
 function clDetour(p) {
   for (const V of CL.V) {
-    if (V.k !== 'nhau' || V.park || p.reg !== V.reg) continue;
+    if ((V.k !== 'nhau' && V.k !== 'cafe') || V.park || V.big || p.reg !== V.reg) continue;
     const ox = p.x - V.x, oy = p.y - V.y, w = ox * V.nx + oy * V.ny; if (Math.abs(w) > 2) continue;
     const u = Math.abs(ox * V.dx + oy * V.dy) - V.len / 2, k = u < 0 ? 1 : u > 14 ? 0 : 1 - u / 14;
     if (k > 0) { p.x += V.nx * 5.2 * k; p.y += V.ny * 5.2 * k; }
@@ -393,7 +413,7 @@ function clDetour(p) {
 function clTick(dt) {
   if (!CL.on) { for (const V of CL.V) if (V.live) clDismiss(V); return; }
   // toasts at each table of drinkers
-  for (const V of CL.V) if (V.live && V.tables) for (const T of V.tables) {
+  for (const V of CL.V) if (V.live && V.tables && V.k !== 'cafe') for (const T of V.tables) {
     if ((T.toastT -= dt) < -1.4) { T.toastT = rr(9, 22); T.lead = null; }
     else if (T.toastT <= 0 && !T.lead) { const ps = V.peds.filter(p => p.job && p.job.T === T); T.lead = ps[0] || 1; if (ps.length) CL.toasts++; }
   }
@@ -414,6 +434,7 @@ function clTick(dt) {
     else if (!V.live && open && d < CL_NEAR) { V.live = true; clStaff(V); }
     // everyone ran off: new people come back later, when nobody is looking
     else if (V.live && !V.peds.length && (V.coolT = (V.coolT || 0) - 0.5) <= 0 && !inView(V.x, V.y, 60)) clStaff(V);
+    clGuestTick(V);
     n += V.peds.length;
   }
   CL.n = n;
@@ -449,7 +470,7 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
@@ -465,6 +486,6 @@ function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
     c.strokeStyle = V.K.col; c.lineWidth = 1.5 * u; c.stroke();
     c.font = Math.round(r * 1.15) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(V.K.icon, x0, y0 + 0.5 * u);
     c.globalAlpha = 1;
-    if (mapHit) mapHit(x0, y0, 12 * u, V.name + (V.title && V.title !== V.name ? ' · ' + V.title : '') + ' · ' + (open ? 'đang mở cửa' : 'đóng cửa') + ' (' + V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', ') + ')');
+    if (mapHit) mapHit(x0, y0, 12 * u, V.name + (V.title && V.title !== V.name ? ' · ' + V.title : '') + ' · ' + (V.home ? 'vào chơi được' : (open ? 'đang mở cửa' : 'đóng cửa') + ' (' + V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', ') + ')'));
   }
 }

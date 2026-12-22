@@ -101,6 +101,7 @@ function updateCamera(dt) {
   if (VH > VW * 1.05 && !title) dist *= 1.22;
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
   if (CAM.mode === 2) { dist = 290; pitch = Math.max(pitch, 1.0); }
+  else if (homeCamOn()) { const k = homeCamK(); dist = Math.min(dist, k[0]); pitch = Math.max(pitch, k[1]); }   // inside a house: look down into the rooms
   CAM.dist += (dist - CAM.dist) * (1 - Math.exp(-dt * 4));
   const vyaw = CAM.yaw + (CAM.gl || 0), cp = Math.cos(pitch), spn = Math.sin(pitch), cy2 = Math.cos(vyaw), sy2 = Math.sin(vyaw);
   const f = [cy2 * cp, -spn, sy2 * cp];

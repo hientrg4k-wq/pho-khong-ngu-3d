@@ -407,6 +407,7 @@ function buildBuilding(b) {
   const x0 = b.x0, x1 = b.x1, z0 = b.y0, z1 = b.y1, w = x1 - x0, d = z1 - z0, Y = BASEY;
   const wallC = rgb01(b.wall), roofC = rgb01(b.roof);
   const ou = (b.seed >>> 3) % 8;
+  if (b.open) { buildHome(b); return; }   // a house you can walk into (6zl-homes.js)
   if (b.kind === 'stadium') { buildStadium(b, ch); return; }
   if (b.kind === 'pagoda') { buildPagoda(b, ch); return; }
   if (b.kind === 'canopy') {

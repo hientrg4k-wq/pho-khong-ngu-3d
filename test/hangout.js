@@ -79,6 +79,10 @@ const { openGame, checker } = require('./lib');
       const Gd = CL.V.find(V => V.garden); go(Gd, 0, 40); res.gardenHint = clHint();
       clSitDown(Gd); step(10); const L = CLP.sit && clLocal(Gd, P.x, P.y);
       res.garden = { on: !!CLP.sit, inGarden: !!L && Math.abs(L.u) < 60 && Math.abs(L.w) < 48 };
+      // every seat taken: someone gets up for the player
+      if (CLP.sit) clStand(); let nF = 0;
+      for (const T of Gd.tables) for (const [su, sw] of CL_SEATS) { const [x, y] = clPt(Gd, T.u + su, T.w + sw); if (!Gd.peds.some(p => p.job && p.job.sit && dist2(p.x, p.y, x, y) < 9)) { const p = clAdd(Gd, 'drink', T.u + su, T.w + sw, 0, { sit: true, T }); p.x = x; p.y = y; nF++; } }
+      const y0 = CLP.yields || 0; clSitDown(Gd); res.yield = { on: !!CLP.sit, n: (CLP.yields || 0) - y0, filled: nF };
       clStand(); CLP.drunk = 0;
     });
     // wanted: the bouncer will not let you in
@@ -109,6 +113,7 @@ const { openGame, checker } = require('./lib');
   c.check('bar ngoài trời: gợi ý, gọi cocktail (trả tiền, say)', /COCKTAIL/.test(r.barHint || '') && r.barMenu === 'choice' && r.cocktail.paid === 70000 && r.cocktail.drunk, [r.barHint, r.cocktail]);
   c.check('bar ngoài trời: ngồi ghế cao ở quầy, đứng dậy', r.stool && r.stool.on && r.stool.d < 1 && /QUẦY BAR/.test(r.stool.hint) && r.stoolUp, [r.stool, r.stoolUp]);
   c.check('bar ngoài trời: nhảy trên sàn, đúng nhịp được thưởng, xong vẫn đứng trên sàn', r.dance && r.dance.on && r.dance.paid === 50000 && r.dance.floor && r.dance.pct >= 95 && r.dance.prize === 80000 && r.dance.after, r.dance);
+  c.check('quán kín chỗ: có người nhường ghế', r.yield && r.yield.on && r.yield.n === 1, r.yield);
   c.check('bia hơi ngoài trời trong công viên: ngồi được', /NGỒI NHẬU/.test(r.gardenHint || '') && r.garden.on && r.garden.inGarden, [r.gardenHint, r.garden]);
   await g.browser.close(); c.done();
 })();

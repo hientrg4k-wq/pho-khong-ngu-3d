@@ -1980,7 +1980,7 @@ function weatherUpdate(dt) {
 }
 function update(dt, rdt) {
   G.t += dt;
-  G.clock = G.clockLock != null ? G.clockLock : clockFromWall(Date.now());
+  G.clock = G.clockLock != null ? G.clockLock : clockFromWall(Date.now() + (typeof HOMES !== 'undefined' ? HOMES.skip : 0));
   weatherUpdate(dt);
   const playing = G.state === 'play' && P.active;
   if (playing) playerUpdate(dt);
