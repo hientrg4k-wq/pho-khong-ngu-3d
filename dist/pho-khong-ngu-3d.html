@@ -28879,7 +28879,7 @@ function mkAdd(role, x, y, a, o) { return clAdd(MK.V, role, x - MK.V.x, y - MK.V
 function mkJob(p, J, dt) {
   if (J.talk) { J.mv = false; return; }
   switch (J.role) {
-    case 'mv': if (J.t <= 0) { J.t = rr(5, 12); p.a = J.a; p.act = Math.random() < 0.4 ? 'wave' : null; p.actT = 1.6; if (Math.random() < 0.35 || clNearPlayer(p, 40)) pedSay(p, 'clVendor'); } break;
+    case 'mv': if (J.t <= 0) { J.t = rr(5, 12); p.a = J.a; p.act = Math.random() < 0.4 ? 'wave' : null; p.actT = 1.6; if (Math.random() < 0.35 || clNearPlayer(p, 40)) { const own = { rau: 0, ca: 2, qua: 3, thit: 5 }[J.stall.type], all = PSAY.clVendor; pedSay(p, all[own !== undefined && Math.random() < 0.6 ? own : Math.random() < 0.5 ? 1 : 4], true); } } break;   // cries what the stall sells
     case 'ms': {
       if (J.side > 0) { J.side -= dt; J.mv = false; break; }
       if (J.path) {
