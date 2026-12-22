@@ -7,13 +7,15 @@
 const RP3 = { on: typeof RPD !== 'undefined', ready: false, W: 96, H: 384, rows: 0, B: [], fr: -1, tall: [0.925, 0.89] };   // tall: men, women (the scans stand 1.85 m)
 const RP_KD = RK * 3 + 18;   // texel of the colours, after 23 + 6 bones
 const RP_MEN = [], RP_WOM = [];
+const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
+  vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
   vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
@@ -72,7 +74,7 @@ const rpRot = (o, ax, p, t) => {   // turn about axis ax through point p
   o[3] = p[0] - o[0] * p[0] - o[1] * p[1] - o[2] * p[2]; o[7] = p[1] - o[4] * p[0] - o[5] * p[1] - o[6] * p[2]; o[11] = p[2] - o[8] * p[0] - o[9] * p[1] - o[10] * p[2]; return o;
 };
 // mi: model; gL, gR: how far the fingers are closed (0 open .. 1 fist); dyeS, dyeP: [r,g,b] or null
-function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp) {
+function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const M = RP3.B[mi], r = RP3.rows; if (!M || r >= RP3.H) return; RP3.rows++;
   const D = RP3.data, o = r * RP3.W * 4;
   for (let k = 1; k < RK; k++) { rigOut(_BM, k, yo); m34mul(_RN, _B, _BM); m34mul(_RM, _RN, M.A[k]); D.set(_RM, o + k * 12); }
@@ -85,7 +87,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp) {
     m34mul(_RN, H, rpRot(_RO, f[0], f[3], sg * c * 0.7)); D.set(_RN, at + 24);
   }
   const q = o + RP_KD * 4;
-  D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? 1 : 0;
+  D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0;
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), n = LOWEND ? 0.55 : 1, l = me || d < 95 * n ? 0 : d < 260 * n ? 1 : 2;
@@ -126,7 +128,7 @@ function rpLife(st, x, z, a, moving, o, ex) {
   if (st.la === undefined) { st.la = a; st.lv = 0; st.ln = st.lf = 0; st.gw = 0; st.hy = 0; st.still = 0; }
   if (dt > 0) {
     const w = clamp(wrapAng(a - st.la) / dt, -6, 6), v = moving ? st.v : 0, ac = clamp((v - st.lv) / dt / 400, -1, 1), k = Math.min(1, dt * 7);
-    st.ln += ((moving ? clamp(-w * v * 0.0006, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? 0.02 + ac * 0.1 + smooth01(v, 90, 140) * 0.05 : 0) - st.lf) * k;
+    st.ln += ((moving ? clamp(-w * v * 0.0006, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? ac * 0.1 : 0) - st.lf) * k;
     st.la = a; st.lv = v; st.still = moving ? 0 : st.still + dt;
     if (o.hp !== undefined) { if (st.hp !== undefined && o.hp < st.hp - 0.5) st.hit = 0.33; st.hp = o.hp; } if (st.hit > 0) st.hit -= dt;
   }
@@ -156,7 +158,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (st.v > 60 ? 4.5 : 1.7)), hy = -st.hy;
   T('spine.002', br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
-  const ez = sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
+  const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
   T('neck', st.nd * 0.4, hy * 0.36, 0); T('head', st.nd * 0.6, hy * 0.5, Math.sin(tb * 0.31) * 0.03);
   return st.nd;
@@ -172,9 +174,10 @@ function rpAim(list, k, ex, ey, ez, tx, ty, tz) {   // turn `list` about bone k 
   if (l > 1e-7) rpTurnBones(list, g[3], g[7], g[11], cx / l, cy / l, cz / l, Math.atan2(l, d));
 }
 const RP_ARM = { l: [RB['thigh.L'], RB['shin.L'], RB['foot.L']], r: [RB['thigh.R'], RB['shin.R'], RB['foot.R']], L: [RB['upper_arm.L'], RB['forearm.L'], RB['hand.L']], R: [RB['upper_arm.R'], RB['forearm.R'], RB['hand.R']] };
+let RP_STR = 0.985;   // how far a limb may straighten (3w2-gait.js: nearly all the way)
 function rpReach(s, x, y, z, px, py, pz, w, roll) {
   if (w < 0.01) return; const [u, f, h] = RP_ARM[s], S = RG[u], E = RG[f], H = RG[h], l1 = Math.hypot(E[3] - S[3], E[7] - S[7], E[11] - S[11]), l2 = Math.hypot(H[3] - E[3], H[7] - E[7], H[11] - E[11]);
-  let tx = H[3] + (x - H[3]) * w - S[3], ty = H[7] + (y - H[7]) * w - S[7], tz = H[11] + (z - H[11]) * w - S[11], d = Math.hypot(tx, ty, tz) || 1; const m = (l1 + l2) * 0.985; if (d > m) { tx *= m / d; ty *= m / d; tz *= m / d; d = m; }
+  let tx = H[3] + (x - H[3]) * w - S[3], ty = H[7] + (y - H[7]) * w - S[7], tz = H[11] + (z - H[11]) * w - S[11], d = Math.hypot(tx, ty, tz) || 1; const m = (l1 + l2) * RP_STR; if (d > m) { tx *= m / d; ty *= m / d; tz *= m / d; d = m; }
   if (d < Math.abs(l1 - l2) + 0.05) return;
   const nx = tx / d, ny = ty / d, nz = tz / d, a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
   // the elbow's side: between where it is now and the wanted side
@@ -215,6 +218,8 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'pray': { const q = Math.max(0, Math.sin(t * 0.55)) * 0.05; R(-0.015, N[7] - 0.2 - q, hz + 0.2, -0.8, -0.6, -0.2, w); Lh(0.015, N[7] - 0.2 - q, hz + 0.2, 0.8, -0.6, -0.2, w); gl = gr = 0.02; break; }
       case 'salute': R(hx - 0.08, hy + 0.12, hz + 0.1, -1, -0.25, 0.1, w); gr = 0.02; break;
       case 'gym': { const q = (0.5 - 0.5 * Math.cos(t * 2.2)) * 3; for (const [f, s] of [[R, -1], [Lh, 1]]) f(s * (0.17 + 0.46 * Math.sin(q)), N[7] - 0.06 - 0.5 * Math.cos(q), 0.04, s, -0.4, -0.2, w); gl = gr = 0.05; break; }
+      case 'flag': R(-0.04, N[7] - 0.3, 0.36, -1, -0.7, 0, w); Lh(0.02, N[7] - 0.5, 0.34, 1, -0.7, 0, w); gr = 0.95; break;
+      case 'spray': R(-0.12 + Math.sin(t * 3.1) * 0.2, N[7] - 0.05 + Math.sin(t * 7) * 0.1, 0.52, -1, -0.7, 0, w); gr = 0.95; break;
       case 'fist': R(-0.24, hy + 0.12 + Math.sin(t * 10) * 0.1, 0.22, -1, -0.4, 0, w); gr = 1.15; break;
       case 'hands': R(-0.3, hy + 0.24, 0.08 + Math.sin(t * 3) * 0.02, -1, -0.3, -0.1, w); Lh(0.3, hy + 0.24, 0.08, 1, -0.3, -0.1, w); gl = gr = 0.03; break;
       case 'cower': case 'cover': R(hx - 0.09, hy + 0.17, hz + 0.0, -1, 0.2, 0.9, w); Lh(hx + 0.09, hy + 0.17, hz + 0.0, 1, 0.2, 0.9, w); gl = gr = 0.35; break;
@@ -239,7 +244,7 @@ function rpProps() {
   const g = () => new Geo(), one = (n, build, max) => { const q = g(); build(q); PM[n] = glInst(q, max || 60); }, W = [1, 1, 1];
   const rod = (q, r, y0, y1, col, n) => loft(q, [[y0, r, r], [y1, r, r]], n || 8, col, true, true);
   // the two long panels of an áo dài (hip frame, y from the hip joint), open at the sides
-  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
+  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35) + (f > 0 ? 0.8 : 0.4), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
   one('pPhone', q => { q.box(-0.05, -0.75, -0.38, 0.05, 0.75, 0.38, [0.06, 0.06, 0.07], W); q.box(-0.065, -0.68, -0.33, -0.05, 0.68, 0.33, [0.5, 0.72, 0.95], W); });
   one('pGlass', q => { loft(q, [[-0.55, 0.3, 0.3], [0.7, 0.4, 0.4]], 10, [0.9, 0.72, 0.28], true, false); loft(q, [[0.55, 0.385, 0.385], [0.72, 0.4, 0.4]], 10, [0.98, 0.97, 0.92], false, true); });
   one('pBowl', q => { loft(q, [[-0.1, 0.35, 0.35], [0.18, 0.62, 0.62], [0.45, 0.78, 0.78]], 12, [0.95, 0.95, 0.97], true, false); loft(q, [[0.3, 0.7, 0.7], [0.36, 0.68, 0.68]], 12, [0.93, 0.86, 0.66], false, true); });
@@ -256,7 +261,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const top = F && F.jacket ? F.jacket : look.shirt;
   const dS = civ && h % 10 > 6 ? null : civ ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d;
-  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp);
+  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni);
   if (lod > 420) return;
   if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }

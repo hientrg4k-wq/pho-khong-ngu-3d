@@ -170,9 +170,9 @@ function rigModels() {
 /* ---------- a person ---------- */
 const _rst = new WeakMap(), _HB = new Float32Array(12), _BM = new Float32Array(12), _Bt = new Float32Array(12), _SEGC = [];
 const smooth01 = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function rigState(look, phase, moving) {
+function rigState(look, phase, moving, size) {   // size: a scanned person's scale (their steps: 3w2-gait.js)
   let s = _rst.get(look);
-  if (!s) { s = { ph: phase, t: G.t, v: moving ? 34 : 0, m: moving ? 1 : 0, u: 0 }; _rst.set(look, s); }
+  if (!s) { s = { ph: phase, t: G.t, v: moving ? 34 : 0, m: moving ? 1 : 0, u: size ? (phase * 0.37) % 1 : 0 }; _rst.set(look, s); }
   const dt = G.t - s.t;
   if (dt > 0) {
     const dph = phase - s.ph;
@@ -180,7 +180,8 @@ function rigState(look, phase, moving) {
       const vv = moving ? dph / dt / 0.17 : 0;
       s.v += (vv - s.v) * Math.min(1, dt * 6);
       const j = smooth01(s.v, 45, 75), sp = smooth01(s.v, 110, 135);
-      s.u += dph / TAU * ((1 - j) + j * (1 - sp) * 0.7 + j * sp * 0.5);
+      if (size) s.u += Math.min(dph / 0.17 / gaitWay(s.v, size), dt * 3.1);
+      else s.u += dph / TAU * ((1 - j) + j * (1 - sp) * 0.7 + j * sp * 0.5);
     } else s.v = moving ? 34 : 0;
     s.m += ((moving ? 1 : 0) - s.m) * Math.min(1, dt * 7);
     s.t = G.t;
@@ -274,7 +275,9 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   let y = (o.y || 0) + (F && F.lift && !sit && rp < 0 ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
   if (o.lean && !lie) { pitch -= o.lean[0]; roll += o.lean[1]; }
   m34(_B, x, y, z, a, pitch, roll, s);
-  const st = rigState(look, phase, moving && !lie && !sit), RL = rp >= 0 ? (L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
+  const st = rigState(look, phase, moving && !lie && !sit, rp >= 0 ? s : 0), RL = rp >= 0 ? (o.mu !== undefined && (st.u = o.mu), L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
+  const loco = !!RL && pose === 'walk' && !o.air && !o.crouch && act !== 'cower';   // standing, walking, running: 3w2-gait.js
+  if (RL) gaitWant(st, loco, loco && !o.gun && !o.blade && !o.punch, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
   // the legs' clip (whole body)
@@ -282,6 +285,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (pose === 'ride') rigMix([C.Driving_Loop, tb, 1]);
   else if (pose === 'pass') rigMix([C.Sitting_Idle_Loop, tb, 1]);
   else if (pose === 'dance') rigMix([C.Dance_Loop, tb, 1]);
+  else if (loco) gaitRest();
   else if (o.air) rigMix([C.Jump_Loop, tb, 1]);
   else rigMix(locoList(st, act === 'talk' ? 'Idle_Talking_Loop' : 'Idle_Loop', tb, o.crouch || act === 'cower'));
   // what the hands hold (upper body)
@@ -311,7 +315,8 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if ((o.sfz !== undefined || o.zb) && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
   if ((o.wave || act === 'wave') && !o.gun && !RL) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
   if (rp >= 0) { RST = RPD.m[rp].rt; RHK = RPD.m[rp].hk; }
-  rigSolve(); RST = RIG.restT; RHK = 1;
+  if (RL) gaitModel(rp);
+  rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); RST = RIG.restT; RHK = 1;
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;

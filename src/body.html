@@ -171,10 +171,16 @@
   <div class="map-head">
     <h2>BẢN ĐỒ</h2>
     <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá. Cuộn chuột hoặc + / − để phóng to, kéo để di chuyển.</span>
+    <button class="btn ghost" id="mapLegBtn" aria-expanded="false" aria-controls="mapLeg">CHÚ THÍCH</button>
     <button class="btn ghost" id="mapClose">ĐÓNG</button>
   </div>
   <div id="mapWrap">
     <canvas id="bigmap"></canvas>
+    <aside id="mapLeg" hidden aria-label="Chú thích biểu tượng">
+      <div class="ml-head"><b>CHÚ THÍCH BIỂU TƯỢNG</b><button type="button" id="mapLegX" aria-label="Đóng chú thích">✕</button></div>
+      <p>Bấm một dòng để tìm chỗ gần nhất.</p>
+      <div id="mapLegList"></div>
+    </aside>
     <div id="mapZoom">
       <button class="mzb" id="mapZin" title="Phóng to (cuộn chuột lên, phím +)">+</button>
       <span id="mapZoomVal">x1</span>
@@ -184,18 +190,6 @@
     </div>
   </div>
   <div id="mapHover" hidden></div>
-  <div class="legend">
-    <span class="nz"><i style="background:#ffb23e"></i>Người giao việc</span>
-    <span class="nz"><i style="background:#ff4f8b"></i>Sơn Xe</span>
-    <span class="nz"><i style="background:#ffd34d;border-radius:3px"></i>Trụ sở băng đảng</span>
-    <span class="oz"><i style="background:#7ddf5a"></i>Zombie</span>
-    <span><i style="background:#ffd98a"></i>Súng, đạn</span>
-    <span><i style="background:#ff6b6b"></i>Hộp cứu thương</span>
-    <span><i style="background:#4dabf7"></i>Áo giáp</span>
-    <span><i style="background:#e8eef5"></i>Bệnh viện</span>
-    <span><i style="background:#3f8cff"></i>Đồn cảnh sát</span>
-    <span><i style="background:#ff6ad5"></i>Điểm đến của bạn</span>
-  </div>
 </section>
 
 <section id="info" class="screen" hidden>
@@ -381,6 +375,26 @@
       <p>Lấy thuốc nổ ở trạm gác Núi Xác Sống, tổ lính đi cùng. Đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫.</p>
       <p class="evst" id="evBlastSt"></p>
       <button class="btn" id="pBlast">CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ</button>
+    </div>
+    <div class="evrow" id="evParade">
+      <h3>LỄ DUYỆT BINH</h3>
+      <p>Các khối bộ binh đi đều bước, xe bọc thép, xe tăng và trực thăng qua lễ đài trên Đại lộ Đông Tây. Bấm G để xem như phim. Xem hết có quà 100.000₫.</p>
+      <p class="evst" id="evParadeSt"></p>
+      <button class="btn" id="pParade">XEM LỄ DUYỆT BINH</button>
+    </div>
+    <div class="evrow" id="evFlood">
+      <h3>CỨU TRỢ BÃO LŨ</h3>
+      <p>Lái xe tải chở hàng tới 3 điểm, rồi lái ca nô đón người kẹt trên mái nhà về bến. Thưởng 350.000₫ và nhiều kinh nghiệm.</p>
+      <p class="evst" id="evFloodSt"></p>
+      <button class="btn" id="pFlood">ĐI CỨU TRỢ BÃO LŨ</button>
+    </div>
+    <div class="evrow" id="evPho">
+      <h3>CHUYỆN TRÊN PHỐ</h3>
+      <p>Vài phút một lần, gần chỗ anh có đám cưới rước dâu, trường tan học hoặc nhà cháy. Muốn xem ngay thì chọn:</p>
+      <p class="evst" id="evPhoSt"></p>
+      <button class="btn" id="pCuoi">ĐÁM CƯỚI</button>
+      <button class="btn ghost" id="pTruong">TAN TRƯỜNG</button>
+      <button class="btn ghost" id="pChay">CHÁY NHÀ</button>
     </div>
     <div class="evrow" id="evTet">
       <h3>TẾT</h3>

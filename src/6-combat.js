@@ -256,7 +256,7 @@ function shoot(x, y, ang, w, owner, h) {
     const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
-    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); }
+    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
     // a bullet passing close to the player cracks past the ear
     if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }

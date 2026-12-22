@@ -387,6 +387,7 @@ function drawBigMap() {
     c.strokeText(r.nick, X(r.x), Y(r.y) - 15 * u); c.fillText(r.nick, X(r.x), Y(r.y) - 15 * u);
   }
   if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); mapHit(wx, wy - 12 * u, 10 * u, 'Điểm đến anh đặt · chạm lại để xoá'); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
+  legendMap(c, X, Y, u);
   const pa = P.car ? P.car.a : P.a;
   mapHit(X(P.x), Y(P.y), 10 * u, 'Anh đang ở đây');
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;

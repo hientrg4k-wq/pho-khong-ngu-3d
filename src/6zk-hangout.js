@@ -57,7 +57,7 @@ function clHint() {
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint() || boatHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = placeHint() || boatHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -103,7 +103,7 @@ function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
   if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction() || boatAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (placeAction() || boatAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;

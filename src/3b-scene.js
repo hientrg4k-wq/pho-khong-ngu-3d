@@ -77,6 +77,7 @@ function makeAtlas() {
     for (let k = 0; k < 22; k++) { const a = r() * TAU, d = r() * 30, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, rr2 = 14 + r() * 22, gr = g2.createRadialGradient(x, y, 0, x, y, rr2); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); }
     for (let k = 0; k < 12; k++) { const a = r() * TAU; g2.strokeStyle = 'rgba(255,255,255,0.35)'; g2.lineWidth = 2 + r() * 3; g2.beginPath(); g2.moveTo(64, 64); g2.lineTo(64 + Math.cos(a) * (40 + r() * 22), 64 + Math.sin(a) * (40 + r() * 22)); g2.stroke(); }
   });
+  honAtlas(cell);   // leaves, wings, footprints, bullet holes (6zz5-phohon.js)
   cell(AT.disc, g2 => { g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(64, 64, 58, 0, TAU); g2.fill(); });
   return c;
 }

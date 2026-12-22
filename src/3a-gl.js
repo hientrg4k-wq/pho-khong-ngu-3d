@@ -219,7 +219,7 @@ uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float 
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; ' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; ' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -260,7 +260,7 @@ void main() {
     }
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
 ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
-  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * vDyeS.a); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
+  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(texture(uMap, vUV).rgb, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
 ` : ''}  vec3 col;
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
@@ -492,7 +492,7 @@ layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position =
 const FS_SKY = `#version 300 es
 precision highp float;
 in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars;
-uniform float uTime; uniform float uCloud; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; out vec4 oCol;
+uniform float uTime; uniform float uCloud; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; out vec4 oCol;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
@@ -514,6 +514,11 @@ void main() {
     vec3 cc = mix(uHor * 0.72 + uZen * 0.08, uHor * 1.08 + uSunC * 0.18 * day, lt);
     cc = mix(cc, vec3(dot(cc, vec3(0.33))) * 0.85, uCloud * 0.6);                 // overcast: flatter and greyer
     c = mix(c, cc, a * mix(0.85, 0.97, uCloud));
+  }
+  if (uBow > 0.01) {   // a rainbow opposite the sun, its second bow faint outside it
+    vec3 bd = normalize(vec3(-uSunD.x, -0.3 * length(uSunD.xz) - 0.02, -uSunD.z)); float an = acos(clamp(dot(d, bd), -1.0, 1.0)), up = smoothstep(-0.02, 0.12, y);
+    for (int k = 0; k < 2; k++) { float t = k == 0 ? (an - 0.66) / 0.075 : 1.0 - (an - 0.86) / 0.1; if (t > 0.0 && t < 1.0) { vec3 rb = vec3(smoothstep(0.42, 0.75, t) + 0.45 * (1.0 - smoothstep(0.0, 0.22, t)), smoothstep(0.18, 0.42, t) * (1.0 - smoothstep(0.66, 0.95, t)), 1.0 - smoothstep(0.32, 0.6, t)); c = mix(c, rb, smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.8, 1.0, t)) * uBow * up * (k == 0 ? 0.55 : 0.07)); } }
+    c += vec3(0.05) * uBow * up * (1.0 - smoothstep(0.55, 0.67, an));
   }
   oCol = vec4(c, 1.0);
 }`;

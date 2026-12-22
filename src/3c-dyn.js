@@ -1351,7 +1351,8 @@ function drawWorldDynamic() {
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v) + ez; }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
-    instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
+    const pc = v.mud > 0.03 && !v.wreck ? mudPaint(v, col) : col;   // 6zz5-phohon.js
+    instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, pc[0], pc[1], pc[2], 0);
     instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
     const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1, lm = lampMode(v, night), lmK = lm.k, lmHi = lm.hi, lmC = lampCol(v), fbL = on ? (lmHi ? 3.2 : night > 0.3 || lmK > 0 ? (lmK > 0 ? 1.8 : 0.12) : v === P.car && LAMPK.mode === 'off' ? 0.12 : 0.45) : fb;   // kinds of light: 6t-lamps.js
     // broken lights: flickering when the end is hurt, dark when it is smashed
@@ -1361,6 +1362,7 @@ function drawWorldDynamic() {
       for (let z = 0; z < 4; z++) if (Dz[z] > 0.22) { const k = 1 - 0.3 * Dz[z]; instPush(M.dz[z], v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0] * k, col[1] * k, col[2] * k, 0); }
       if (Dz[0] > 0.3) instPush(M.crack, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     }
+    if (v.model === 'truck_fire') fireLamps(v, lift);
     if (v.type === 'police' && !v.wreck) {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
@@ -1467,6 +1469,7 @@ function drawParticles3() {
     const a = p.life / p.max;
     if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
     if (p.k === 'mist') { p.vx *= 1 - Math.min(1, dt * 5); p.vy *= 1 - Math.min(1, dt * 5); p.vh -= 12 * dt; }
+    if (p.k === 'jet') p.vh -= 60 * dt; else if (p.k === 'conf') { p.vh += (-9 - p.vh) * Math.min(1, dt * 3); if (p.h < 0.4) { p.h = 0.4; p.vx = p.vy = 0; } }
     p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
     else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
     else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
@@ -1482,6 +1485,8 @@ function drawParticles3() {
       case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
       case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.z0 + p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
       case 'glow': qPush(aq, p.x, p.z0 + 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
+      case 'jet': qPush(bn, p.x, p.z0 + p.h, p.y, p.r * (1 + (1 - a) * 1.6), ...atCell(AT.smoke), p.x, 1, 0.82, 0.92, 1, 0.55 + a * 0.35); break;
+      case 'conf': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, 1.1, ...atCell(AT.box), G.t * 5 + p.x, 0.25 + 0.75 * Math.abs(Math.sin(G.t * 7 + p.y)), c[0], c[1], c[2], Math.min(1, a * 4)); break; }
       case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
       default: drawFxPart(p, a, dt, bn, ba, aq);   // fireball, smoke column, embers, flash, fire glow (6s-fire.js)
     }

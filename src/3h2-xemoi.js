@@ -59,3 +59,37 @@ function buildTruck(C, kind) {
 }
 // ordinary traffic now and then gets one of these instead of a small car (spawnTraffic, 2-game.js)
 function newTraffic(type) { if (type !== 'sedan' && type !== 'hatch') return null; const r = Math.random(); return r < 0.13 ? { type: 'van', model: ['truck', 'truck_mui', 'truck_ben'][Math.floor(r / 0.0434) % 3], color: pick(TRUCK_COL) } : r < 0.19 ? { type: 'sedan', model: 'pickup' } : r < 0.205 ? { type: 'van', color: '#f4f4f0', amb: true } : null; }
+/* ---------- the fire engine and the tank (6zz7-sukien.js, 6zz8-duyetbinh.js) ---------- */
+MODEL_DEF.truck_fire = { L: 74, W: 24, max: 330, acc: 170, brake: 460, turn: 1.8, grip: 8.4, mass: 3, hp: 260, cruise: [190, 250] };
+MODEL_DEF.tank = { L: 72, W: 36, max: 150, acc: 90, brake: 300, turn: 1.4, grip: 9, mass: 9, hp: 900, cruise: [80, 120] };
+function buildFireTruck(C) {
+  const d = MODEL_DEF.truck_fire, hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), black = [0.06, 0.06, 0.065], dark = [0.13, 0.13, 0.14], steel = [0.66, 0.68, 0.7], white = [0.92, 0.92, 0.9], yel = [0.95, 0.8, 0.12], wr = 5, CB = hl - 20;
+  extT(P, [[CB, 5], [hl - 0.6, 5], [hl, 7], [hl - 0.1, 14], [CB, 14]], [hw - 0.4, hw - 0.6, hw - 0.6, hw - 0.4, hw - 0.3], W1);
+  P.box(CB, 14, -hw + 0.4, CB + 1, 26, hw - 0.4, W1); P.box(CB, 25.4, -hw + 0.9, hl - 3.4, 27, hw - 0.9, W1); T.quad([hl - 0.4, 14, hw - 0.6], [hl - 0.4, 14, -hw + 0.6], [hl - 3.2, 25.4, -hw + 1.2], [hl - 3.2, 25.4, hw - 1.2], [1, 0.25, 0], C.glass);
+  for (const s of [-1, 1]) {
+    T.quad([CB + 1, 14.4, s * (hw - 0.45)], [hl - 1.4, 14.4, s * (hw - 0.45)], [hl - 3.8, 25, s * (hw - 0.95)], [CB + 1, 25, s * (hw - 0.95)], [0, 0.1, s], C.glass); for (const x of [CB + 1, CB + 9.4, hl - 2.4]) sBeam(P, [x, 14, s * (hw - 0.4)], [x - (x > CB + 12 ? 1.6 : 0), 25.6, s * (hw - 0.9)], 1.1, W1);
+    sideBox(LF, s, hl - 0.4, 7.6, hl + 0.3, 10, hw - 5, hw - 1.8, [1, 0.97, 0.88]); sideBox(LR, s, -hl - 0.3, 7, -hl + 0.2, 9.4, hw - 4.6, hw - 1, [0.95, 0.12, 0.1]);
+    // roller shutters of the lockers, a white band, a yellow stripe, the pump's gauges
+    for (let k = 0; k < 3; k++) { const x = -hl + 3 + k * 15; sideBox(T, s, x, 12, x + 13, 25, hw, hw + 0.15, steel); for (let y = 13; y < 25; y += 1.5) sideBox(T, s, x, y, x + 13, y + 0.25, hw + 0.15, hw + 0.25, [0.5, 0.52, 0.54]); }
+    sideBox(T, s, -hl, 9.4, hl - 0.6, 11, hw - 0.2, hw + 0.12, white); sideBox(T, s, -hl, 8.6, hl - 0.6, 9.2, hw - 0.2, hw + 0.13, yel); sideBox(T, s, -hl + 1, 27.2, CB - 2, 27.8, hw - 1.4, hw - 0.6, steel); sideBox(T, s, hl - 1, 17, hl + 1.2, 22, hw + 0.4, hw + 1.6, black);
+  }
+  P.box(-hl, 7.4, -hw, CB - 0.8, 26.6, hw, W1); T.box(-hl - 0.2, 5.4, -hw + 0.8, -hl + 0.6, 7.4, hw - 0.8, dark); T.box(hl - 0.2, 4, -hw + 0.4, hl + 1, 6.6, hw - 0.4, white); T.box(hl + 0.9, 4.6, -2.4, hl + 1.05, 5.8, 2.4, PLATE); T.box(hl - 0.1, 10.8, -7, hl + 0.14, 13, 7, black); T.box(-hl - 0.3, 6, -2.4, -hl - 0.15, 7.2, 2.4, PLATE);
+  // the ladder on the roof, two rails and rungs; the light bar
+  for (const s of [-1, 1]) sBeam(T, [-hl - 2, 29.4, s * 4], [hl - 6, 30.4, s * 4], 0.8, steel); for (let x = -hl; x < hl - 7; x += 3.6) sBeam(T, [x, 29.6 + (x + hl) * 0.013, -4], [x, 29.6 + (x + hl) * 0.013, 4], 0.5, steel); T.box(-hl + 4, 26.6, -5, -hl + 6, 29.4, 5, dark); T.box(CB - 5, 26.6, -5, CB - 3, 30, 5, dark);
+  T.box(hl - 12, 27, -8, hl - 8.6, 28.8, -0.6, [0.9, 0.1, 0.1]); T.box(hl - 12, 27, 0.6, hl - 8.6, 28.8, 8, [0.12, 0.3, 0.95]);
+  for (const x of [hl - 10, -hl + 14]) { wheelArch(P, T, x, wr, hw - 0.3, black); for (const s of [-1, 1]) carWheel(T, x, wr, s * (hw - 1.6), wr, x < 0 ? 4.4 : 3, 12, C.tire, [0.7, 0.7, 0.68]); }
+  return { P, T, LF, LR };
+}
+function buildTank(C) {   // seven metres of armour, a round turret; the paint is the body's
+  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dk = [0.17, 0.19, 0.12], tire = [0.09, 0.09, 0.09], gr = [0.36, 0.4, 0.26], red = [0.8, 0.08, 0.08], yel = [0.95, 0.78, 0.15];
+  P.box(-32, 6, -11, 24, 15, 11, W1); P.quad([24, 15, -11], [24, 15, 11], [36, 7, 11], [36, 7, -11], [0.55, 0.83, 0], W1); P.quad([36, 7, -11], [36, 7, 11], [30, 3, 11], [30, 3, -11], [0.6, -0.8, 0], W1); P.box(-32, 3, -11, 30, 6, 11, W1);
+  for (const s of [-1, 1]) {
+    P.tri([24, 6, s * 11], [24, 15, s * 11], [36, 7, s * 11], W1, [0, 0, s]); const z0 = Math.min(s * 11, s * 17), z1 = Math.max(s * 11, s * 17); T.box(-30, 0.6, z0, 30, 2.4, z1, tire); T.box(-30, 9, z0, 30, 10.4, z1, tire); T.quad([30, 0.6, z0], [30, 0.6, z1], [35, 6, z1], [35, 6, z0], [0.8, -0.5, 0], tire); T.quad([35, 6, z0], [35, 6, z1], [30, 10.4, z1], [30, 10.4, z0], [0.7, 0.7, 0], tire); T.quad([-30, 10.4, z0], [-30, 10.4, z1], [-35, 6, z1], [-35, 6, z0], [-0.7, 0.7, 0], tire); T.quad([-35, 6, z0], [-35, 6, z1], [-30, 0.6, z1], [-30, 0.6, z0], [-0.7, -0.5, 0], tire);
+    for (let k = 0; k < 6; k++) { const x = -25 + k * 10; for (const [r, z, c] of [[4.6, 17.1, dk], [2.6, 17.25, gr], [1, 17.4, dk]]) { const n = 12; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; T.tri([x, 5.3, s * z], [x + Math.cos(a) * r, 5.3 + Math.sin(a) * r, s * z], [x + Math.cos(b) * r, 5.3 + Math.sin(b) * r, s * z], c, [0, 0, s]); } } }
+    for (let x = -33; x < 34; x += 3) T.box(x, 0.1, z0 - 0.1, x + 1.4, 0.7, z1 + 0.1, [0.05, 0.05, 0.05]); P.box(-35, 11, Math.min(s * 10.6, s * 17.6), 33, 12.2, Math.max(s * 10.6, s * 17.6), W1); P.box(-22, 12.2, Math.min(s * 12.4, s * 17), -8, 15, Math.max(s * 12.4, s * 17), W1);
+    LF.box(27, 13, s * 8.6 - 1.1, 29, 15.2, s * 8.6 + 1.1, [1, 0.96, 0.85]); LR.box(-32.6, 11, s * 9 - 1, -32, 12.6, s * 9 + 1, [0.9, 0.1, 0.1]);
+    for (let k = 0; k < 5; k++) { const cx = -4, cy = 19, z = s * 12.4, a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10; T.tri([cx + Math.cos(a0) * 2.4, cy + Math.sin(a0) * 2.4, z], [cx + Math.cos(a1), cy + Math.sin(a1), z], [cx + Math.cos(a2), cy + Math.sin(a2), z], yel, [0, 0, s]); T.tri([cx + Math.cos(a1), cy + Math.sin(a1), z], [cx + Math.cos(a2), cy + Math.sin(a2), z], [cx, cy, z], yel, [0, 0, s]); } T.box(-6.8, 16.2, Math.min(s * 12, s * 12.2), -1.2, 21.8, Math.max(s * 12, s * 12.2), red);
+  }
+  kEll(P, -1, 15, 0, 16.5, 6.4, 12, W1, 22, 9); P.box(-18, 15, -6, -10, 19, 6, W1); P.cyl(-4, 4, 19.4, 22.6, 3.8, 12, W1, dk); P.cyl(-4, -4.6, 19.4, 21.8, 3.2, 12, W1, dk); sBeam(P, [10, 17.6, 0], [56, 20.4, 0], 2.5, W1); sBeam(P, [50, 20, 0], [56, 20.4, 0], 3.5, W1); sBeam(T, [-5, 23.6, 4], [9, 25, 4], 0.9, tire); T.box(-34, 12, -9, -31.6, 14.6, 9, dk);
+  return { P, T, LF, LR };
+}

@@ -181,7 +181,8 @@ function storeOpen(rnd, list) {
 })();
 
 // the cars drawn this frame: the traffic, plus the salon's show cars when in sight (never in `vehicles`)
-function showCars() {
+function showCars() { const L = showCars0(); return DBI.on && DBI.cars.length ? L.concat(DBI.cars) : L; }   // the parade's: 6zz8-duyetbinh.js
+function showCars0() {
   const H = SALON.H; if (!H || !inView(H.cx, H.cy, 90) || dist(cam.x, cam.y, H.cx, H.cy) > 900) return vehicles;
   if (!SALON.cars) SALON.cars = H.L.cars.map(q => {
     const n = vehicles.length, [x, y] = hmPt(H, q.u, q.d), v = makeVehicle(q.type, x, y, q.a + Math.PI / 2, { model: q.model, role: 'show', sleep: true, color: MODEL_COLOR[q.model] });
@@ -695,4 +696,4 @@ function drawPlaces3() {
   }
   const b = BEACH.ball; if (b && b.x && BEACH.V.live) instPush(IM.bhBall, b.x, b.z, b.y, G.t * 5, 0, 0, 1, 1, 1, 1, 0);
 }
-function buildPlaces() { buildSalon(); buildBeach(); buildMarket(); boatInit(); buildDocks(); }
+function buildPlaces() { buildSalon(); buildBeach(); buildMarket(); boatInit(); buildDocks(); honInit(); tagInit(); }

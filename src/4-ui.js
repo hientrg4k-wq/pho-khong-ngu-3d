@@ -911,7 +911,7 @@ function relock() {
 function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
 // the name of the event that is on now, if any
-function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : ''; }
+function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : DBI.on ? 'DUYỆT BINH' : CUU.on ? 'CỨU TRỢ' : SE.on ? SE_NAME[SE.on.kind] : ''; }
 function evRefresh() {
   updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
   updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
@@ -924,7 +924,7 @@ function evRefresh() {
   st('evHordeSt', 'evHorde', HORDE.on, 'ĐANG DIỄN RA · ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE');
   st('evBrawlSt', 'evBrawl', BRAWL.on, BRAWL.called ? 'ĐANG DIỄN RA · QUÂN ĐỘI ĐANG DẸP LOẠN' : 'ĐANG DIỄN RA');
   st('evBlastSt', 'evBlast', BLAST.on || sealed, BLAST.on ? 'ĐANG LÀM · ĐÃ ĐẶT ' + BLAST.pts.filter(p => p.done).length + '/3 KHỐI' : 'HANG ĐÃ SẬP');
-  tetRefresh();
+  tetRefresh(); evMore();
   const on = eventOn(); $('pEvents').textContent = on ? 'SỰ KIỆN · ĐANG CÓ ' + on : 'SỰ KIỆN';
 }
 function openEvents() { if (G.state !== 'pause') return; evRefresh(); showScreen('pause', false); showScreen('evScreen', true); $('evScreen').scrollTop = 0; }
@@ -935,7 +935,7 @@ function openMap() {
   showScreen('mapScreen', true);
   // zoomed in: open on the player
   if (MAPV.z > 1) { const o = P.car || P; mapCenterOn(o.x, o.y); }
-  updateZoomLabel();
+  updateZoomLabel(); legendOpen();
   requestAnimationFrame(drawBigMap);
 }
 function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
@@ -963,6 +963,7 @@ function startGame(fresh, mode) {
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
+  tagRestore(s ? s.tg : null);
   phRestore(s ? s.ph : null);   // the phone's messages
   boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)

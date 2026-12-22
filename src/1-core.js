@@ -1245,14 +1245,14 @@ const TET = { on: false, pick: 'auto', luck: 0, tree: null, wish: 0, got: 0, lan
 let SEASON_ON = false; // set once 6r-seasons.js has defined SEASONS
 function makeLook() { if (SEASON_ON) return seasonLook(); if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
 function spawnPed(reg, t) {
-  const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(26, 40), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
+  const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(15, 23), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
   sfPick(p.look);
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);
   moodInit(p); peds.push(p); return p;
 }
 function spawnPedFree(x, y) {
   const reg = regionAtPoint(x, y);
-  const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(28, 40), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
+  const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(15, 23), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
   sfPick(p.look);
   moodInit(p); peds.push(p); return p;
 }
@@ -1303,7 +1303,7 @@ function pedUpdate(p, dt) {
       break;
     }
     case 'cross': {
-      const c = p.cross, sp = (p.panicT > 0 ? 95 : p.spd * 1.15 * pedPace(p));
+      const c = p.cross, sp = (p.panicT > 0 ? 95 : Math.max(27, p.spd * 1.4) * pedPace(p));
       if (p.panicT > 0) p.panicT -= dt;
       if (pedHold(p, dt)) break;
       c.u += dt * sp / CROSS;
@@ -1332,7 +1332,7 @@ function pedUpdate(p, dt) {
         if (!reg || !reg.loop) reg = p.reg;
         if (!reg || !reg.loop) { reg = nearestLandRegion(p.x, p.y); }
         p.reg = reg;
-        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = p.panicT > 0 ? 80 : 50;
+        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = p.panicT > 0 ? 80 : 36;
         if (p.panicT > 0) p.panicT -= dt;
         if (dist(p.x, p.y, tx, ty) < 4) { p.t = t; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; break; }
       }

@@ -361,12 +361,12 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 .stats b{display:block;font:400 15px/1.2 var(--font-sign);color:var(--amber);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .stats span{font-size:11.5px;color:var(--muted)}
 #pHelpBox{margin-top:4px}
-#mapScreen{background:rgba(6,8,16,.94);grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
-.map-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 14px}
+#mapScreen{background:rgba(6,8,16,.94);grid-template-rows:auto minmax(0,1fr);gap:10px}
+.map-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px 14px}
 .map-head h2{font:400 18px/1 var(--font-sign);margin:0;color:var(--amber);letter-spacing:.06em}
 .map-tip{color:var(--muted);font-size:12.5px;min-width:0}
 .map-head .btn{padding:10px 16px}
-@media (max-width:600px){.map-head{grid-template-columns:minmax(0,1fr) auto}.map-tip{grid-column:1/-1;grid-row:2}}
+@media (max-width:600px){.map-head{grid-template-columns:minmax(0,1fr) auto auto}.map-tip{grid-column:1/-1;grid-row:2}}
 #mapHover{position:fixed;left:0;top:0;pointer-events:none;z-index:60;background:rgba(10,12,24,.94);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font:600 13px/1.25 var(--font-ui);color:#fff;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px));box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #bigmap{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:crosshair;border-radius:12px}
 #mapWrap{position:relative;min-height:0}
@@ -375,11 +375,20 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 #mapZoom .mzb.small{font-size:17px}
 #mapZoom .mzb:hover{background:rgba(255,255,255,.18)}
 #mapZoomVal{font:700 12px/1 var(--font-ui);color:var(--amber)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.legend .oz,.zmode .legend .nz{display:none}
-.zmode .legend .oz{display:inline-flex}
+#mapLeg{position:absolute;left:10px;top:10px;bottom:10px;width:min(290px,calc(100% - 76px));background:rgba(10,12,24,.93);border:1px solid var(--edge);border-radius:12px;padding:10px 6px 6px 12px;display:flex;flex-direction:column;min-height:0}
+#mapLeg[hidden]{display:none}
+.ml-head{display:flex;justify-content:space-between;align-items:center;color:var(--amber);font:700 13px/1.2 var(--font-ui)}
+.ml-head button{width:36px;height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.08);color:#fff;font-size:15px;cursor:pointer}
+#mapLeg p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
+#mapLegList{overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain;padding-right:4px}
+#mapLegList h4{margin:10px 0 3px;font:700 11.5px/1.2 var(--font-ui);color:var(--muted)}
+#mapLegList button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;padding:4px 6px;border:0;border-radius:8px;background:none;color:#fff;font:600 13px/1.25 var(--font-ui);text-align:left;cursor:pointer}
+#mapLegList button:hover,#mapLegList button:focus-visible{background:rgba(255,255,255,.12)}
+#mapLegList button.off{opacity:.5}
+#mapLegList canvas{width:26px;height:26px}
+#mapLegList small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+#mapLegList em{font:600 11.5px/1 var(--font-ui);color:var(--muted)}
+#mapLegBtn.on{border-color:var(--amber);color:var(--amber)}
 /* online */
 .online{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:-4px 0 18px}
 .online label{font:400 11px/1 var(--font-sign);letter-spacing:.1em;color:var(--amber)}
@@ -582,10 +591,16 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
   <div class="map-head">
     <h2>BẢN ĐỒ</h2>
     <span class="map-tip" id="mapTip">Rê chuột (hoặc chạm) lên biểu tượng để xem tên. Bấm chỗ trống để đặt điểm đến, bấm lại để xoá. Cuộn chuột hoặc + / − để phóng to, kéo để di chuyển.</span>
+    <button class="btn ghost" id="mapLegBtn" aria-expanded="false" aria-controls="mapLeg">CHÚ THÍCH</button>
     <button class="btn ghost" id="mapClose">ĐÓNG</button>
   </div>
   <div id="mapWrap">
     <canvas id="bigmap"></canvas>
+    <aside id="mapLeg" hidden aria-label="Chú thích biểu tượng">
+      <div class="ml-head"><b>CHÚ THÍCH BIỂU TƯỢNG</b><button type="button" id="mapLegX" aria-label="Đóng chú thích">✕</button></div>
+      <p>Bấm một dòng để tìm chỗ gần nhất.</p>
+      <div id="mapLegList"></div>
+    </aside>
     <div id="mapZoom">
       <button class="mzb" id="mapZin" title="Phóng to (cuộn chuột lên, phím +)">+</button>
       <span id="mapZoomVal">x1</span>
@@ -595,18 +610,6 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     </div>
   </div>
   <div id="mapHover" hidden></div>
-  <div class="legend">
-    <span class="nz"><i style="background:#ffb23e"></i>Người giao việc</span>
-    <span class="nz"><i style="background:#ff4f8b"></i>Sơn Xe</span>
-    <span class="nz"><i style="background:#ffd34d;border-radius:3px"></i>Trụ sở băng đảng</span>
-    <span class="oz"><i style="background:#7ddf5a"></i>Zombie</span>
-    <span><i style="background:#ffd98a"></i>Súng, đạn</span>
-    <span><i style="background:#ff6b6b"></i>Hộp cứu thương</span>
-    <span><i style="background:#4dabf7"></i>Áo giáp</span>
-    <span><i style="background:#e8eef5"></i>Bệnh viện</span>
-    <span><i style="background:#3f8cff"></i>Đồn cảnh sát</span>
-    <span><i style="background:#ff6ad5"></i>Điểm đến của bạn</span>
-  </div>
 </section>
 
 <section id="info" class="screen" hidden>
@@ -792,6 +795,26 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
       <p>Lấy thuốc nổ ở trạm gác Núi Xác Sống, tổ lính đi cùng. Đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫.</p>
       <p class="evst" id="evBlastSt"></p>
       <button class="btn" id="pBlast">CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ</button>
+    </div>
+    <div class="evrow" id="evParade">
+      <h3>LỄ DUYỆT BINH</h3>
+      <p>Các khối bộ binh đi đều bước, xe bọc thép, xe tăng và trực thăng qua lễ đài trên Đại lộ Đông Tây. Bấm G để xem như phim. Xem hết có quà 100.000₫.</p>
+      <p class="evst" id="evParadeSt"></p>
+      <button class="btn" id="pParade">XEM LỄ DUYỆT BINH</button>
+    </div>
+    <div class="evrow" id="evFlood">
+      <h3>CỨU TRỢ BÃO LŨ</h3>
+      <p>Lái xe tải chở hàng tới 3 điểm, rồi lái ca nô đón người kẹt trên mái nhà về bến. Thưởng 350.000₫ và nhiều kinh nghiệm.</p>
+      <p class="evst" id="evFloodSt"></p>
+      <button class="btn" id="pFlood">ĐI CỨU TRỢ BÃO LŨ</button>
+    </div>
+    <div class="evrow" id="evPho">
+      <h3>CHUYỆN TRÊN PHỐ</h3>
+      <p>Vài phút một lần, gần chỗ anh có đám cưới rước dâu, trường tan học hoặc nhà cháy. Muốn xem ngay thì chọn:</p>
+      <p class="evst" id="evPhoSt"></p>
+      <button class="btn" id="pCuoi">ĐÁM CƯỚI</button>
+      <button class="btn ghost" id="pTruong">TAN TRƯỜNG</button>
+      <button class="btn ghost" id="pChay">CHÁY NHÀ</button>
     </div>
     <div class="evrow" id="evTet">
       <h3>TẾT</h3>
@@ -2101,14 +2124,14 @@ const TET = { on: false, pick: 'auto', luck: 0, tree: null, wish: 0, got: 0, lan
 let SEASON_ON = false; // set once 6r-seasons.js has defined SEASONS
 function makeLook() { if (SEASON_ON) return seasonLook(); if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
 function spawnPed(reg, t) {
-  const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(26, 40), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
+  const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(15, 23), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
   sfPick(p.look);
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);
   moodInit(p); peds.push(p); return p;
 }
 function spawnPedFree(x, y) {
   const reg = regionAtPoint(x, y);
-  const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(28, 40), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
+  const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(15, 23), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
   sfPick(p.look);
   moodInit(p); peds.push(p); return p;
 }
@@ -2159,7 +2182,7 @@ function pedUpdate(p, dt) {
       break;
     }
     case 'cross': {
-      const c = p.cross, sp = (p.panicT > 0 ? 95 : p.spd * 1.15 * pedPace(p));
+      const c = p.cross, sp = (p.panicT > 0 ? 95 : Math.max(27, p.spd * 1.4) * pedPace(p));
       if (p.panicT > 0) p.panicT -= dt;
       if (pedHold(p, dt)) break;
       c.u += dt * sp / CROSS;
@@ -2188,7 +2211,7 @@ function pedUpdate(p, dt) {
         if (!reg || !reg.loop) reg = p.reg;
         if (!reg || !reg.loop) { reg = nearestLandRegion(p.x, p.y); }
         p.reg = reg;
-        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = p.panicT > 0 ? 80 : 50;
+        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = p.panicT > 0 ? 80 : 36;
         if (p.panicT > 0) p.panicT -= dt;
         if (dist(p.x, p.y, tx, ty) < 4) { p.t = t; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; break; }
       }
@@ -6222,7 +6245,7 @@ function spawnPedNear(cx, cy, minD, maxD, allowView) {
     const d = dist(_lp.x, _lp.y, cx, cy); if (d < minD || d > maxD) continue;
     if (!allowView && inView(_lp.x, _lp.y, 40)) continue;
     const p = spawnPed(r, t);
-    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(20, 32); }   // villagers: conical hats, unhurried
+    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(13, 19); }   // villagers: conical hats, unhurried
     return p;
   }
   return null;
@@ -6349,7 +6372,7 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate })[m.id] || regJobUpdate)(m, dt);
+  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate })[m.id] || regJobUpdate)(m, dt);
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
@@ -6585,6 +6608,7 @@ function missionTarget() {
     case 'dua': case 'duaon': return (P.car && P.car.mission) ? m.cps[m.pcp] : (P.lastCar && P.lastCar.mission ? P.lastCar : m.cps[m.pcp]);
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
+    case 'culu': return m.tgt;               // cứu trợ bão lũ (6zz9-cuutro.js)
     case 'story': return storyTarget(m);    // cốt truyện (6y-story.js)
   }
   if (m.reg) return m.stops[m.k];          // việc ở các miền (6zc-regjobs.js)
@@ -6665,7 +6689,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), nn: nnSaveData(), kq: kqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -7001,7 +7025,7 @@ uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float 
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; ' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; ' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -7042,7 +7066,7 @@ void main() {
     }
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
 ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
-  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * vDyeS.a); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
+  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(texture(uMap, vUV).rgb, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
 ` : ''}  vec3 col;
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
@@ -7274,7 +7298,7 @@ layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position =
 const FS_SKY = `#version 300 es
 precision highp float;
 in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars;
-uniform float uTime; uniform float uCloud; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; out vec4 oCol;
+uniform float uTime; uniform float uCloud; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; out vec4 oCol;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
@@ -7296,6 +7320,11 @@ void main() {
     vec3 cc = mix(uHor * 0.72 + uZen * 0.08, uHor * 1.08 + uSunC * 0.18 * day, lt);
     cc = mix(cc, vec3(dot(cc, vec3(0.33))) * 0.85, uCloud * 0.6);                 // overcast: flatter and greyer
     c = mix(c, cc, a * mix(0.85, 0.97, uCloud));
+  }
+  if (uBow > 0.01) {   // a rainbow opposite the sun, its second bow faint outside it
+    vec3 bd = normalize(vec3(-uSunD.x, -0.3 * length(uSunD.xz) - 0.02, -uSunD.z)); float an = acos(clamp(dot(d, bd), -1.0, 1.0)), up = smoothstep(-0.02, 0.12, y);
+    for (int k = 0; k < 2; k++) { float t = k == 0 ? (an - 0.66) / 0.075 : 1.0 - (an - 0.86) / 0.1; if (t > 0.0 && t < 1.0) { vec3 rb = vec3(smoothstep(0.42, 0.75, t) + 0.45 * (1.0 - smoothstep(0.0, 0.22, t)), smoothstep(0.18, 0.42, t) * (1.0 - smoothstep(0.66, 0.95, t)), 1.0 - smoothstep(0.32, 0.6, t)); c = mix(c, rb, smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.8, 1.0, t)) * uBow * up * (k == 0 ? 0.55 : 0.07)); } }
+    c += vec3(0.05) * uBow * up * (1.0 - smoothstep(0.55, 0.67, an));
   }
   oCol = vec4(c, 1.0);
 }`;
@@ -8581,6 +8610,7 @@ function makeAtlas() {
     for (let k = 0; k < 22; k++) { const a = r() * TAU, d = r() * 30, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, rr2 = 14 + r() * 22, gr = g2.createRadialGradient(x, y, 0, x, y, rr2); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); }
     for (let k = 0; k < 12; k++) { const a = r() * TAU; g2.strokeStyle = 'rgba(255,255,255,0.35)'; g2.lineWidth = 2 + r() * 3; g2.beginPath(); g2.moveTo(64, 64); g2.lineTo(64 + Math.cos(a) * (40 + r() * 22), 64 + Math.sin(a) * (40 + r() * 22)); g2.stroke(); }
   });
+  honAtlas(cell);   // leaves, wings, footprints, bullet holes (6zz5-phohon.js)
   cell(AT.disc, g2 => { g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(64, 64, 58, 0, TAU); g2.fill(); });
   return c;
 }
@@ -12511,7 +12541,8 @@ function drawWorldDynamic() {
     if (v.flip) { roll += v.flip.r * v.flip.side; lift = flipLift(v) + ez; }
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
-    instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
+    const pc = v.mud > 0.03 && !v.wreck ? mudPaint(v, col) : col;   // 6zz5-phohon.js
+    instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, pc[0], pc[1], pc[2], 0);
     instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
     const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1, lm = lampMode(v, night), lmK = lm.k, lmHi = lm.hi, lmC = lampCol(v), fbL = on ? (lmHi ? 3.2 : night > 0.3 || lmK > 0 ? (lmK > 0 ? 1.8 : 0.12) : v === P.car && LAMPK.mode === 'off' ? 0.12 : 0.45) : fb;   // kinds of light: 6t-lamps.js
     // broken lights: flickering when the end is hurt, dark when it is smashed
@@ -12521,6 +12552,7 @@ function drawWorldDynamic() {
       for (let z = 0; z < 4; z++) if (Dz[z] > 0.22) { const k = 1 - 0.3 * Dz[z]; instPush(M.dz[z], v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0] * k, col[1] * k, col[2] * k, 0); }
       if (Dz[0] > 0.3) instPush(M.crack, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     }
+    if (v.model === 'truck_fire') fireLamps(v, lift);
     if (v.type === 'police' && !v.wreck) {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
@@ -12627,6 +12659,7 @@ function drawParticles3() {
     const a = p.life / p.max;
     if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
     if (p.k === 'mist') { p.vx *= 1 - Math.min(1, dt * 5); p.vy *= 1 - Math.min(1, dt * 5); p.vh -= 12 * dt; }
+    if (p.k === 'jet') p.vh -= 60 * dt; else if (p.k === 'conf') { p.vh += (-9 - p.vh) * Math.min(1, dt * 3); if (p.h < 0.4) { p.h = 0.4; p.vx = p.vy = 0; } }
     p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
     else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
     else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
@@ -12642,6 +12675,8 @@ function drawParticles3() {
       case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
       case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.z0 + p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
       case 'glow': qPush(aq, p.x, p.z0 + 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
+      case 'jet': qPush(bn, p.x, p.z0 + p.h, p.y, p.r * (1 + (1 - a) * 1.6), ...atCell(AT.smoke), p.x, 1, 0.82, 0.92, 1, 0.55 + a * 0.35); break;
+      case 'conf': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, 1.1, ...atCell(AT.box), G.t * 5 + p.x, 0.25 + 0.75 * Math.abs(Math.sin(G.t * 7 + p.y)), c[0], c[1], c[2], Math.min(1, a * 4)); break; }
       case 'puff': { const c = rgb01(p.c || '#d8d2c4'); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 2.6 * (1.7 - a * 0.7), ...atCell(AT.smoke), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
       default: drawFxPart(p, a, dt, bn, ba, aq);   // fireball, smoke column, embers, flash, fire glow (6s-fire.js)
     }
@@ -12918,9 +12953,9 @@ function rigModels() {
 /* ---------- a person ---------- */
 const _rst = new WeakMap(), _HB = new Float32Array(12), _BM = new Float32Array(12), _Bt = new Float32Array(12), _SEGC = [];
 const smooth01 = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function rigState(look, phase, moving) {
+function rigState(look, phase, moving, size) {   // size: a scanned person's scale (their steps: 3w2-gait.js)
   let s = _rst.get(look);
-  if (!s) { s = { ph: phase, t: G.t, v: moving ? 34 : 0, m: moving ? 1 : 0, u: 0 }; _rst.set(look, s); }
+  if (!s) { s = { ph: phase, t: G.t, v: moving ? 34 : 0, m: moving ? 1 : 0, u: size ? (phase * 0.37) % 1 : 0 }; _rst.set(look, s); }
   const dt = G.t - s.t;
   if (dt > 0) {
     const dph = phase - s.ph;
@@ -12928,7 +12963,8 @@ function rigState(look, phase, moving) {
       const vv = moving ? dph / dt / 0.17 : 0;
       s.v += (vv - s.v) * Math.min(1, dt * 6);
       const j = smooth01(s.v, 45, 75), sp = smooth01(s.v, 110, 135);
-      s.u += dph / TAU * ((1 - j) + j * (1 - sp) * 0.7 + j * sp * 0.5);
+      if (size) s.u += Math.min(dph / 0.17 / gaitWay(s.v, size), dt * 3.1);
+      else s.u += dph / TAU * ((1 - j) + j * (1 - sp) * 0.7 + j * sp * 0.5);
     } else s.v = moving ? 34 : 0;
     s.m += ((moving ? 1 : 0) - s.m) * Math.min(1, dt * 7);
     s.t = G.t;
@@ -13022,7 +13058,9 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   let y = (o.y || 0) + (F && F.lift && !sit && rp < 0 ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
   if (o.lean && !lie) { pitch -= o.lean[0]; roll += o.lean[1]; }
   m34(_B, x, y, z, a, pitch, roll, s);
-  const st = rigState(look, phase, moving && !lie && !sit), RL = rp >= 0 ? (L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
+  const st = rigState(look, phase, moving && !lie && !sit, rp >= 0 ? s : 0), RL = rp >= 0 ? (o.mu !== undefined && (st.u = o.mu), L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
+  const loco = !!RL && pose === 'walk' && !o.air && !o.crouch && act !== 'cower';   // standing, walking, running: 3w2-gait.js
+  if (RL) gaitWant(st, loco, loco && !o.gun && !o.blade && !o.punch, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
   // the legs' clip (whole body)
@@ -13030,6 +13068,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (pose === 'ride') rigMix([C.Driving_Loop, tb, 1]);
   else if (pose === 'pass') rigMix([C.Sitting_Idle_Loop, tb, 1]);
   else if (pose === 'dance') rigMix([C.Dance_Loop, tb, 1]);
+  else if (loco) gaitRest();
   else if (o.air) rigMix([C.Jump_Loop, tb, 1]);
   else rigMix(locoList(st, act === 'talk' ? 'Idle_Talking_Loop' : 'Idle_Loop', tb, o.crouch || act === 'cower'));
   // what the hands hold (upper body)
@@ -13059,7 +13098,8 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if ((o.sfz !== undefined || o.zb) && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
   if ((o.wave || act === 'wave') && !o.gun && !RL) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
   if (rp >= 0) { RST = RPD.m[rp].rt; RHK = RPD.m[rp].hk; }
-  rigSolve(); RST = RIG.restT; RHK = 1;
+  if (RL) gaitModel(rp);
+  rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); RST = RIG.restT; RHK = 1;
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
@@ -13249,13 +13289,15 @@ const RPD = {"tex":"data:image/webp;base64,UklGRgDlBgBXRUJQVlA4IPTkBgBQ9iGdASoAE
 const RP3 = { on: typeof RPD !== 'undefined', ready: false, W: 96, H: 384, rows: 0, B: [], fr: -1, tall: [0.925, 0.89] };   // tall: men, women (the scans stand 1.85 m)
 const RP_KD = RK * 3 + 18;   // texel of the colours, after 23 + 6 bones
 const RP_MEN = [], RP_WOM = [];
+const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
+  vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
   vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
@@ -13314,7 +13356,7 @@ const rpRot = (o, ax, p, t) => {   // turn about axis ax through point p
   o[3] = p[0] - o[0] * p[0] - o[1] * p[1] - o[2] * p[2]; o[7] = p[1] - o[4] * p[0] - o[5] * p[1] - o[6] * p[2]; o[11] = p[2] - o[8] * p[0] - o[9] * p[1] - o[10] * p[2]; return o;
 };
 // mi: model; gL, gR: how far the fingers are closed (0 open .. 1 fist); dyeS, dyeP: [r,g,b] or null
-function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp) {
+function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const M = RP3.B[mi], r = RP3.rows; if (!M || r >= RP3.H) return; RP3.rows++;
   const D = RP3.data, o = r * RP3.W * 4;
   for (let k = 1; k < RK; k++) { rigOut(_BM, k, yo); m34mul(_RN, _B, _BM); m34mul(_RM, _RN, M.A[k]); D.set(_RM, o + k * 12); }
@@ -13327,7 +13369,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp) {
     m34mul(_RN, H, rpRot(_RO, f[0], f[3], sg * c * 0.7)); D.set(_RN, at + 24);
   }
   const q = o + RP_KD * 4;
-  D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? 1 : 0;
+  D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0;
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), n = LOWEND ? 0.55 : 1, l = me || d < 95 * n ? 0 : d < 260 * n ? 1 : 2;
@@ -13368,7 +13410,7 @@ function rpLife(st, x, z, a, moving, o, ex) {
   if (st.la === undefined) { st.la = a; st.lv = 0; st.ln = st.lf = 0; st.gw = 0; st.hy = 0; st.still = 0; }
   if (dt > 0) {
     const w = clamp(wrapAng(a - st.la) / dt, -6, 6), v = moving ? st.v : 0, ac = clamp((v - st.lv) / dt / 400, -1, 1), k = Math.min(1, dt * 7);
-    st.ln += ((moving ? clamp(-w * v * 0.0006, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? 0.02 + ac * 0.1 + smooth01(v, 90, 140) * 0.05 : 0) - st.lf) * k;
+    st.ln += ((moving ? clamp(-w * v * 0.0006, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? ac * 0.1 : 0) - st.lf) * k;
     st.la = a; st.lv = v; st.still = moving ? 0 : st.still + dt;
     if (o.hp !== undefined) { if (st.hp !== undefined && o.hp < st.hp - 0.5) st.hit = 0.33; st.hp = o.hp; } if (st.hit > 0) st.hit -= dt;
   }
@@ -13398,7 +13440,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (st.v > 60 ? 4.5 : 1.7)), hy = -st.hy;
   T('spine.002', br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
-  const ez = sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
+  const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
   T('neck', st.nd * 0.4, hy * 0.36, 0); T('head', st.nd * 0.6, hy * 0.5, Math.sin(tb * 0.31) * 0.03);
   return st.nd;
@@ -13414,9 +13456,10 @@ function rpAim(list, k, ex, ey, ez, tx, ty, tz) {   // turn `list` about bone k 
   if (l > 1e-7) rpTurnBones(list, g[3], g[7], g[11], cx / l, cy / l, cz / l, Math.atan2(l, d));
 }
 const RP_ARM = { l: [RB['thigh.L'], RB['shin.L'], RB['foot.L']], r: [RB['thigh.R'], RB['shin.R'], RB['foot.R']], L: [RB['upper_arm.L'], RB['forearm.L'], RB['hand.L']], R: [RB['upper_arm.R'], RB['forearm.R'], RB['hand.R']] };
+let RP_STR = 0.985;   // how far a limb may straighten (3w2-gait.js: nearly all the way)
 function rpReach(s, x, y, z, px, py, pz, w, roll) {
   if (w < 0.01) return; const [u, f, h] = RP_ARM[s], S = RG[u], E = RG[f], H = RG[h], l1 = Math.hypot(E[3] - S[3], E[7] - S[7], E[11] - S[11]), l2 = Math.hypot(H[3] - E[3], H[7] - E[7], H[11] - E[11]);
-  let tx = H[3] + (x - H[3]) * w - S[3], ty = H[7] + (y - H[7]) * w - S[7], tz = H[11] + (z - H[11]) * w - S[11], d = Math.hypot(tx, ty, tz) || 1; const m = (l1 + l2) * 0.985; if (d > m) { tx *= m / d; ty *= m / d; tz *= m / d; d = m; }
+  let tx = H[3] + (x - H[3]) * w - S[3], ty = H[7] + (y - H[7]) * w - S[7], tz = H[11] + (z - H[11]) * w - S[11], d = Math.hypot(tx, ty, tz) || 1; const m = (l1 + l2) * RP_STR; if (d > m) { tx *= m / d; ty *= m / d; tz *= m / d; d = m; }
   if (d < Math.abs(l1 - l2) + 0.05) return;
   const nx = tx / d, ny = ty / d, nz = tz / d, a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - a * a));
   // the elbow's side: between where it is now and the wanted side
@@ -13457,6 +13500,8 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'pray': { const q = Math.max(0, Math.sin(t * 0.55)) * 0.05; R(-0.015, N[7] - 0.2 - q, hz + 0.2, -0.8, -0.6, -0.2, w); Lh(0.015, N[7] - 0.2 - q, hz + 0.2, 0.8, -0.6, -0.2, w); gl = gr = 0.02; break; }
       case 'salute': R(hx - 0.08, hy + 0.12, hz + 0.1, -1, -0.25, 0.1, w); gr = 0.02; break;
       case 'gym': { const q = (0.5 - 0.5 * Math.cos(t * 2.2)) * 3; for (const [f, s] of [[R, -1], [Lh, 1]]) f(s * (0.17 + 0.46 * Math.sin(q)), N[7] - 0.06 - 0.5 * Math.cos(q), 0.04, s, -0.4, -0.2, w); gl = gr = 0.05; break; }
+      case 'flag': R(-0.04, N[7] - 0.3, 0.36, -1, -0.7, 0, w); Lh(0.02, N[7] - 0.5, 0.34, 1, -0.7, 0, w); gr = 0.95; break;
+      case 'spray': R(-0.12 + Math.sin(t * 3.1) * 0.2, N[7] - 0.05 + Math.sin(t * 7) * 0.1, 0.52, -1, -0.7, 0, w); gr = 0.95; break;
       case 'fist': R(-0.24, hy + 0.12 + Math.sin(t * 10) * 0.1, 0.22, -1, -0.4, 0, w); gr = 1.15; break;
       case 'hands': R(-0.3, hy + 0.24, 0.08 + Math.sin(t * 3) * 0.02, -1, -0.3, -0.1, w); Lh(0.3, hy + 0.24, 0.08, 1, -0.3, -0.1, w); gl = gr = 0.03; break;
       case 'cower': case 'cover': R(hx - 0.09, hy + 0.17, hz + 0.0, -1, 0.2, 0.9, w); Lh(hx + 0.09, hy + 0.17, hz + 0.0, 1, 0.2, 0.9, w); gl = gr = 0.35; break;
@@ -13481,7 +13526,7 @@ function rpProps() {
   const g = () => new Geo(), one = (n, build, max) => { const q = g(); build(q); PM[n] = glInst(q, max || 60); }, W = [1, 1, 1];
   const rod = (q, r, y0, y1, col, n) => loft(q, [[y0, r, r], [y1, r, r]], n || 8, col, true, true);
   // the two long panels of an áo dài (hip frame, y from the hip joint), open at the sides
-  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
+  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35) + (f > 0 ? 0.8 : 0.4), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
   one('pPhone', q => { q.box(-0.05, -0.75, -0.38, 0.05, 0.75, 0.38, [0.06, 0.06, 0.07], W); q.box(-0.065, -0.68, -0.33, -0.05, 0.68, 0.33, [0.5, 0.72, 0.95], W); });
   one('pGlass', q => { loft(q, [[-0.55, 0.3, 0.3], [0.7, 0.4, 0.4]], 10, [0.9, 0.72, 0.28], true, false); loft(q, [[0.55, 0.385, 0.385], [0.72, 0.4, 0.4]], 10, [0.98, 0.97, 0.92], false, true); });
   one('pBowl', q => { loft(q, [[-0.1, 0.35, 0.35], [0.18, 0.62, 0.62], [0.45, 0.78, 0.78]], 12, [0.95, 0.95, 0.97], true, false); loft(q, [[0.3, 0.7, 0.7], [0.36, 0.68, 0.68]], 12, [0.93, 0.86, 0.66], false, true); });
@@ -13498,7 +13543,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const top = F && F.jacket ? F.jacket : look.shirt;
   const dS = civ && h % 10 > 6 ? null : civ ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d;
-  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp);
+  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni);
   if (lod > 420) return;
   if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }
@@ -13539,6 +13584,121 @@ function rpOnBike(o, ride, yo, s) {
   }
   if (ride && R.bar) { to(R.bar, 1, (x, y, z) => rpReach('L', x, y, z - 0.05, 0.7, -0.6, -0.4, 1)); if (!o.gun && !o.blade && !o.act && !o.wave) to(R.bar, -1, (x, y, z) => rpReach('R', x, y, z - 0.05, -0.7, -0.6, -0.4, 1)); }
 }
+/* ============ how people stand, walk and run (the scanned people of 3w-people.js) ============
+   The pack's clips walk like someone sneaking: back bent, knees never straight, and the feet slide.
+   Here the body stands upright (the rest pose) and the legs follow the measured joint angles of real
+   people: hip, knee and foot over one step cycle, for a walk, a run and a sprint. From them come
+   tables of where the ankle is, how the foot tilts and how high the hips are; the length of a step
+   follows from them, so the foot on the ground stays where it is. Arms swing against the legs,
+   hips and shoulders turn against each other; standing, the weight rests on one leg. */
+const GAIT_N = 64;
+// [percent of the cycle, degrees]: 0 = the foot touches the ground. to: when the toes leave it
+const GAIT_SRC = [
+  { to: 0.62, hip: [0, 28, 10, 24, 20, 14, 30, 4, 40, -6, 50, -13, 60, -6, 70, 14, 80, 27, 90, 31], knee: [0, 3, 6, 9, 13, 16, 20, 14, 30, 7, 40, 4, 50, 11, 60, 36, 66, 52, 73, 60, 80, 48, 90, 17, 96, 4], foot: [0, 19, 6, 6, 10, 0, 34, 0, 42, -5, 50, -20, 58, -42, 64, -58, 71, -56, 79, -30, 86, -3, 93, 14] },
+  { to: 0.36, hip: [0, 36, 10, 32, 20, 18, 30, 0, 38, -13, 45, -12, 55, 6, 65, 28, 75, 43, 85, 47, 94, 41], knee: [0, 14, 8, 30, 15, 38, 22, 34, 30, 21, 38, 15, 45, 32, 55, 72, 65, 96, 72, 95, 80, 72, 90, 32, 96, 15], foot: [0, 9, 5, 0, 18, 0, 26, -22, 36, -58, 46, -84, 56, -98, 66, -86, 76, -52, 86, -14, 95, 8] },
+  { to: 0.25, hip: [0, 42, 8, 30, 16, 10, 25, -20, 33, -22, 43, -2, 54, 32, 66, 66, 76, 77, 86, 66, 94, 50], knee: [0, 22, 7, 34, 13, 34, 20, 24, 27, 17, 36, 44, 47, 100, 57, 126, 66, 118, 77, 82, 88, 34, 95, 17], foot: [0, -4, 9, -5, 17, -34, 25, -64, 35, -98, 48, -124, 60, -96, 72, -50, 84, -18, 94, -3] },
+];
+// every table: Float32Array(4 × N): ankle forward, ankle up, tilt of the foot, hips up (all in leg lengths, tilt in radians); d: the way in one cycle
+const GAIT = GAIT_SRC.map(S => {
+  const N = GAIT_N, T = new Float32Array(N * 4), th = 0.505, sh = 0.495;
+  const at = (K, u) => {   // a smooth closed curve through the points
+    const n = K.length / 2, p = ((u % 1) + 1) % 1 * 100; let i = n - 1; while (i > 0 && K[i * 2] > p) i--;
+    const X = j => K[((j % n) + n) % n * 2] + Math.floor(j / n) * 100, Y = j => K[((j % n) + n) % n * 2 + 1], x0 = X(i), x1 = X(i + 1), t = (p - x0) / (x1 - x0), h = x1 - x0;
+    const m0 = (Y(i + 1) - Y(i - 1)) / (X(i + 1) - X(i - 1)) * h, m1 = (Y(i + 2) - Y(i)) / (X(i + 2) - X(i)) * h, a = t * t, b = a * t;
+    return ((2 * b - 3 * a + 1) * Y(i) + (b - 2 * a + t) * m0 + (3 * a - 2 * b) * Y(i + 1) + (b - a) * m1) * Math.PI / 180;
+  };
+  const leg = u => { const h = at(S.hip, u), k = at(S.knee, u), f = at(S.foot, u), z = th * Math.sin(h) + sh * Math.sin(h - k), y = -th * Math.cos(h) - sh * Math.cos(h - k);   // the ankle under the hip
+    const c = Math.cos(f), s = Math.sin(f), P = (a, b) => y + b * c + a * s, low = Math.min(P(-0.055, -0.09), P(0.14, -0.09), P(0.2, -0.085)) + 0.09; return [z, y, f, low]; };   // low: the lowest point of the sole
+  const hy = new Float32Array(N), A = [];
+  for (let i = 0; i < N; i++) A.push(leg(i / N));
+  const down = i => (i % N) / N < S.to;
+  for (let i = 0; i < N; i++) { const j = (i + N / 2) % N, a = down(i), b = down(j); hy[i] = a && b ? -Math.min(A[i][3], A[j][3]) : a ? -A[i][3] : b ? -A[j][3] : NaN; }
+  for (let i = 0; i < N; i++) if (isNaN(hy[i])) {   // in the air between two steps: a throw
+    let a = i, b = i; while (isNaN(hy[(a + N) % N]) || a !== i && T[((a + N) % N) * 4 + 3] === 9) a--; while (isNaN(hy[b % N])) b++;
+    const t = (i - a) / (b - a), g = (b - a) / N; T[i * 4 + 3] = 9; A[i].h = hy[(a + N) % N] * (1 - t) + hy[b % N] * t + 4 * t * (1 - t) * g * g * 0.9;
+  }
+  for (let i = 0; i < N; i++) if (A[i].h !== undefined) hy[i] = A[i].h;
+  const sm = new Float32Array(N); for (let i = 0; i < N; i++) sm[i] = (hy[(i + N - 2) % N] + hy[(i + N - 1) % N] * 2 + hy[i] * 3 + hy[(i + 1) % N] * 2 + hy[(i + 2) % N]) / 9;
+  let d = 0, n = 0;
+  for (let i = 0; i < N; i++) { T[i * 4] = A[i][0]; T[i * 4 + 1] = Math.max(A[i][1] + sm[i], 0); T[i * 4 + 2] = A[i][2]; T[i * 4 + 3] = sm[i]; const u = i / N; if (u > S.to * 0.12 && u < S.to * 0.72) { d += (A[i][0] - A[(i + 1) % N][0]) * N; n++; } }
+  return { T, d: d / n, to: S.to };
+});
+const _gt = new Float32Array(4);
+function gaitAt(u, r, sp, A) {   // the leg at u of the cycle: r = how much a run, sp = how much a sprint, A = length of the steps
+  u = ((u % 1) + 1) % 1 * GAIT_N; const i = Math.floor(u) % GAIT_N, j = (i + 1) % GAIT_N, f = u - Math.floor(u), w = [1 - r, r * (1 - sp), r * sp];
+  _gt.fill(0);
+  for (let g = 0; g < 3; g++) { if (w[g] < 0.001) continue; const T = GAIT[g].T, a = g ? 1 : A; for (let k = 0; k < 4; k++) { let v = T[i * 4 + k] * (1 - f) + T[j * 4 + k] * f; if (!g) v = k === 0 ? v * a : k === 1 ? v * (0.4 + 0.6 * a) : k === 2 ? v * (0.3 + 0.7 * a) : 1 - (1 - v) * a * a; _gt[k] += v * w[g]; } }
+  return _gt;
+}
+const gaitRun = v => smooth01(v, 27, 43), gaitSprint = v => smooth01(v, 84, 132), gaitLen = v => clamp(Math.sqrt(v / 17), 0.5, 1.28);
+// how far one cycle carries a person of size s at speed v (game units)
+function gaitWay(v, s) { const r = gaitRun(v), sp = gaitSprint(v); return (GAIT[0].d * gaitLen(v) * (1 - r) + GAIT[1].d * (1 + 0.25 * smooth01(v, 45, 90)) * r * (1 - sp) + GAIT[2].d * r * sp) * 9 * (s || 0.92); }
+/* ---------- the body ---------- */
+const GAIT_REST = Float32Array.from(RIG.restQ.flat()), GAIT_MOD = [];
+const GB = n => RB[n], GAIT_ALL = RIG.bones.map((b, i) => i), GAIT_LEG = new Set(['root', 'hips', 'thigh.L', 'shin.L', 'foot.L', 'toe.L', 'thigh.R', 'shin.R', 'foot.R', 'toe.R'].map(GB));
+const GAIT_UP = GAIT_ALL.filter(k => !GAIT_LEG.has(k)), GAIT_HD = [GB('neck'), GB('head')];
+const GAIT_S = [[1, 'l', 'L'], [-1, 'r', 'R']].map(([k, q, S]) => ({ k, q, th: GB('thigh.' + S), sh: GB('shin.' + S), ft: GB('foot.' + S), toe: GB('toe.' + S), cl: GB('shoulder.' + S), sho: [GB('shoulder.' + S), GB('upper_arm.' + S), GB('forearm.' + S), GB('hand.' + S)], arm: [GB('upper_arm.' + S), GB('forearm.' + S), GB('hand.' + S)], fore: [GB('forearm.' + S), GB('hand.' + S)] }));
+function gaitRest() { RP.q.set(GAIT_REST); for (let m = 0; m < 2; m++) for (let j = 0; j < 3; j++) RP.t[m * 3 + j] = RIG.restT[RP.mv[m]][j]; }
+// a model's own measures: leg length, height of the ankle, the feet at rest
+function gaitModel(mi) {
+  if (GAIT_MOD[mi]) return GAIT_MOD[mi];
+  const q = Float32Array.from(RP.q), t = Float32Array.from(RP.t), n = Array.from(TWN); for (let k = 0; k < RK; k++) TWN[k] = 0;
+  gaitRest(); rigSolve();
+  const D = (a, b) => Math.hypot(RG[a][3] - RG[b][3], RG[a][7] - RG[b][7], RG[a][11] - RG[b][11]), M = { L: 0, ha: 0, hx: 0, ft: [], toe: [], off: [] };
+  for (const S of GAIT_S) { M.L += (D(S.th, S.sh) + D(S.sh, S.ft)) / 2; M.ha += RG[S.ft][7] / 2; M.hx += Math.abs(RG[S.th][3]) / 2; const R = k => { const g = RG[k]; return [g[0], g[1], g[2], g[4], g[5], g[6], g[8], g[9], g[10]]; }; M.ft.push(R(S.ft)); M.toe.push(R(S.toe)); M.off.push([RG[S.toe][3] - RG[S.ft][3], RG[S.toe][7] - RG[S.ft][7], RG[S.toe][11] - RG[S.ft][11]]); }
+  { const b = RG[GB('spine.001')], k = RG[GB('neck')]; M.side = Math.atan2(k[3] - b[3], k[7] - b[7]); M.nx = k[3] - Math.sin(M.side) * (k[7] - b[7]) - (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2; }   // some of the scanned people leaned to a side
+  RP.q.set(q); RP.t.set(t); for (let k = 0; k < RK; k++) TWN[k] = n[k];
+  return GAIT_MOD[mi] = M;
+}
+function gaitAim(list, k, e, dx, dy, dz, w) {   // turn `list` about bone k so that bone e lies in the direction d
+  const g = RG[k], E = RG[e], ax = E[3] - g[3], ay = E[7] - g[7], az = E[11] - g[11], cx = ay * dz - az * dy, cy = az * dx - ax * dz, cz = ax * dy - ay * dx, l = Math.hypot(cx, cy, cz);
+  if (l > 1e-7) rpTurnBones(list, g[3], g[7], g[11], cx / l, cy / l, cz / l, Math.atan2(l, ax * dx + ay * dy + az * dz) * w);
+}
+function gaitFoot(k, M, c, s, cy, sy) {   // bone k = turn by yaw × tilt × the matrix at rest
+  const g = RG[k];
+  for (let j = 0; j < 3; j++) { const a = M[j], b = M[3 + j], d = M[6 + j], y = b * c + d * s, z = -b * s + d * c; g[j] = a * cy + z * sy; g[4 + j] = y; g[8 + j] = -a * sy + z * cy; }
+}
+// how much of this pose is wanted for the legs and for the arms (eased); called before the bones are solved
+function gaitWant(st, legs, arms, near, dt) {
+  if (st.pl === undefined || !near) { st.pl = legs ? 1 : 0; st.pa = arms ? 1 : 0; }
+  const k = dt * 4.5; st.pl = legs ? Math.min(1, st.pl + k) : Math.max(0, st.pl - k); st.pa = arms ? Math.min(1, st.pa + k) : Math.max(0, st.pa - k);
+}
+function rpGait(st, mi, ex, tb, near) {
+  const wl = st.pl, wa = st.pa; if (!(wl > 0.01)) return;
+  const M = gaitModel(mi), h = ex.h, fem = st.fem ? 1 : 0, m = st.m, e = 1 - m, v = st.v, r = gaitRun(v), sp = gaitSprint(v), A = gaitLen(v), u = st.u, L = M.L, H = RG[RB.hips];
+  const c = Math.cos(TAU * u), s = Math.sin(TAU * u), q1 = (h % 97) / 97, q2 = ((h >> 5) % 89) / 89, q3 = ((h >> 9) % 83) / 83;
+  // standing: the weight on one leg, now and then changed
+  const wt = clamp(Math.sin(tb * 0.21 + q1 * 6) * 5, -1, 1) * e, swy = Math.sin(tb * 0.63 + q2 * 6) * 0.002 * e;
+  const roll = ((fem ? 0.075 : 0.042) * s * (1 - r * 0.35) * m + 0.008 * wt) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl;
+  const px = H[3], py = H[7], pz = H[11];
+  rpTurnBones(GAIT_ALL, px, py, pz, 0, 1, 0, yaw); rpTurnBones(GAIT_ALL, px, py, pz, 0, 0, 1, roll);
+  // the chest turns against the hips and stays level; the head looks ahead
+  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wa * wl, lean = ((0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m + 0.012 * e) * wl;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -roll * 1.12 + (M.side + M.nx * 0.7) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
+  const N = RG[GB('neck')]; rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 0, 1, -(M.side + M.nx * 0.7) * wl); rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -shy * 0.9); if (lean > 0.03) rpTurnBones(GAIT_HD, N[3], N[7], N[11], 1, 0, 0, -lean * 0.75);
+  // the height of the hips and the shift to the leg that carries
+  const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 1.0005 * e)) - 0.004 * m, sx = (0.018 * s * (1 - r * 0.5) * m + 0.006 * wt + swy) * wl;
+  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; }
+  const zc = (RG[GAIT_S[0].th][11] + RG[GAIT_S[1].th][11]) / 2, out = 0.09 + q1 * 0.16 - fem * 0.05;
+  for (let i = 0; i < 2; i++) {
+    const S = GAIT_S[i], k = S.k, g = gaitAt(u + (i ? 0.5 : 0), r, sp, A), ug = ((u + (i ? 0.5 : 0)) % 1 + 1) % 1, free = clamp(-wt * k, 0, 1);   // free: the leg at rest
+    const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * (wd * m + (M.hx * (fem ? 0.74 : 0.95) + 0.01 * free + q3 * 0.02) * e), ay = M.ha + L * g[1] * m , az = zc + L * g[0] * m + e * (0.018 * free - 0.028 + k * 0.012 * (q2 - 0.5));
+    RP_STR = 0.9985 + 0.0011 * e; rpReach(S.q, ax, ay, az, k * 0.1, 0.15, 1, wl); RP_STR = 0.985;
+    if (wl > 0.4) {   // the foot: its tilt over the step, the toes flat while they push
+      const tilt = g[2] * m , to = k * (out * (m * 0.6 + e) ), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
+      const ca = Math.cos(a), sa = Math.sin(a), O = M.off[i], y = O[1] * ca - O[2] * sa, z = O[1] * sa + O[2] * ca;
+      f(S.ft, M.ft[i], ca, -sa, cy, sy); T[3] = F[3] + O[0] * cy + z * sy; T[7] = F[7] + y; T[11] = F[11] - O[0] * sy + z * cy;
+      const b = a * push; f(S.toe, M.toe[i], Math.cos(b), -Math.sin(b), cy, sy);
+    }
+    if (wa > 0.01) {   // the arm swings against the leg of its side
+      const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), sw = (0.05 + (0.3 * A * am * cc) * (1 - r)) * m + (-0.12 + cc * (0.55 + 0.35 * sp)) * r * m + (0.05 + Math.sin(tb * 0.8 + k) * 0.012) * e;
+      const el = ((0.26 + 0.2 * Math.max(0, cc) * A) * (1 - r) + (1.5 + cc * 0.28) * r) * m + (0.13 + q1 * 0.1) * e, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m, inn = r * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.35 * (1 - r * m);
+      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * 0.17 * wa);   // the shoulder comes down with the arm
+      gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
+      gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa);
+    }
+  }
+}
 /* =====================================================================
    3w2-phukien.js: phụ kiện để người đi phố không ai giống ai (giai đoạn đồ họa): khẩu trang, kính cận, kính râm,
    mũ lưỡi trai, tai nghe, ba lô, túi đeo chéo, túi xách, túi ni lông. Chọn một lần theo màu đồ của người đó.
@@ -13553,8 +13713,8 @@ function pkInit() {
   one('kPhones', q => { const n = 10, r = 1.02; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI; sBeam(q, [0, 2 + Math.sin(a) * 1.02, Math.cos(a) * r], [0, 2 + Math.sin(b) * 1.02, Math.cos(b) * r], 0.13, W); } for (const s of [-1, 1]) q.box(-0.3, 1.6, s * 0.95 - 0.13, 0.3, 2.2, s * 0.95 + 0.13, W); });
   one('kCap', q => { blob(q, -0.02, 2.3, 0, 1.12, 0.98, 0.96, 14, 6, W, 0.02, Math.PI / 2); const n = 6; for (let i = 0; i < n; i++) { const a = -0.85 + i / n * 1.7, b = -0.85 + (i + 1) / n * 1.7, p = (t, r, y) => [Math.cos(t) * r * 1.05, y, Math.sin(t) * r * 0.92]; q.quad(p(a, 1, 2.42), p(b, 1, 2.42), p(b, 1.85, 2.26), p(a, 1.85, 2.26), [0.1, 1, 0], W); q.quad(p(a, 1, 2.38), p(b, 1, 2.38), p(b, 1.85, 2.22), p(a, 1.85, 2.22), [0, -1, 0], [0.5, 0.5, 0.5]); } });
   // body frame round the top of the back: x forward
-  one('kPack', q => { q.rbox ? q.box(-1.5, -3.1, -1.25, 0, 1.1, 1.25, W) : 0; q.box(-1.95, -2.9, -1, -1.5, -0.9, 1, [0.8, 0.8, 0.8]); q.box(-1.52, -0.6, -1.05, -1.48, -0.5, 1.05, [0.2, 0.2, 0.2]); q.box(-1.3, 1.1, -0.9, -0.2, 1.35, 0.9, [0.85, 0.85, 0.85]); for (const s of [-1, 1]) { sBeam(q, [-0.1, 1, s * 0.85], [1.1, 1.45, s * 1.05], 0.3, [0.3, 0.3, 0.3]); sBeam(q, [1.1, 1.45, s * 1.05], [2.15, 0.1, s * 1.1], 0.3, [0.3, 0.3, 0.3]); sBeam(q, [2.15, 0.1, s * 1.1], [1.3, -2.2, s * 1.55], 0.22, [0.3, 0.3, 0.3]); } });
-  one('kSling', q => { const d = [0.35, 0.35, 0.35]; sBeam(q, [0.9, 1.55, -1.3], [2.1, -0.5, 0], 0.26, d); sBeam(q, [2.1, -0.5, 0], [1.2, -3.6, 1.7], 0.26, d); sBeam(q, [0.9, 1.55, -1.3], [-0.35, 0.2, -0.4], 0.26, d); sBeam(q, [-0.35, 0.2, -0.4], [0.5, -3.6, 1.9], 0.26, d); q.box(-0.4, -5.2, 1.75, 1.7, -3.4, 2.4, W); q.box(-0.4, -4.1, 2.4, 1.7, -3.4, 2.5, [0.8, 0.8, 0.8]); });
+  one('kPack', q => { q.rbox ? q.box(-1.5, -3.1, -1.25, 0, 1.1, 1.25, W) : 0; q.box(-1.95, -2.9, -1, -1.5, -0.9, 1, [0.8, 0.8, 0.8]); q.box(-1.52, -0.6, -1.05, -1.48, -0.5, 1.05, [0.2, 0.2, 0.2]); q.box(-1.3, 1.1, -0.9, -0.2, 1.35, 0.9, [0.85, 0.85, 0.85]); for (const s of [-1, 1]) { sBeam(q, [-0.1, 1, s * 0.85], [0.85, 1.42, s * 1.05], 0.3, [0.3, 0.3, 0.3]); sBeam(q, [0.85, 1.42, s * 1.05], [1.62, 0.1, s * 1.1], 0.3, [0.3, 0.3, 0.3]); sBeam(q, [1.62, 0.1, s * 1.1], [0.9, -2.2, s * 1.5], 0.22, [0.3, 0.3, 0.3]); } });
+  one('kSling', q => { const d = [0.35, 0.35, 0.35]; sBeam(q, [0.9, 1.55, -1.3], [1.68, -0.5, 0], 0.26, d); sBeam(q, [1.68, -0.5, 0], [1.2, -3.6, 1.7], 0.26, d); sBeam(q, [0.9, 1.55, -1.3], [-0.35, 0.2, -0.4], 0.26, d); sBeam(q, [-0.35, 0.2, -0.4], [0.5, -3.6, 1.9], 0.26, d); q.box(-0.4, -5.2, 1.75, 1.7, -3.4, 2.4, W); q.box(-0.4, -4.1, 2.4, 1.7, -3.4, 2.5, [0.8, 0.8, 0.8]); });
   // in the hand, hanging
   one('kHand', q => { sBeam(q, [-0.6, -1, 0], [0, 0, 0], 0.12, [0.4, 0.4, 0.4]); sBeam(q, [0.6, -1, 0], [0, 0, 0], 0.12, [0.4, 0.4, 0.4]); q.box(-1.1, -2.7, -0.4, 1.1, -1, 0.4, W); q.box(-0.2, -1.5, -0.45, 0.2, -1.2, 0.45, [1.6, 1.3, 0.6]); });
   one('kNylon', q => { loft(q, [[-2.9, 0.5, 0.35], [-2.5, 0.95, 0.7], [-1.6, 0.85, 0.6], [-0.7, 0.4, 0.2], [0, 0.12, 0.08]], 9, W, true, false); });
@@ -13574,7 +13734,7 @@ function pkDraw(look, h, fem, hp, yo, o, L) {
   if (!PM.kMask) pkInit(); const k = pkOf(look, h, fem), helm = !!o.helmet;
   for (const [m, c] of k.h) if (!(helm && (m === 'kCap' || m === 'kPhones')) && !(L.act && m === 'kMask' && /drink|cheers|eat|smoke/.test(L.act))) m === 'shades' ? hp(PM[m], c, 0.98, -0.3, 0.32) : hp(PM[m], c, 1.2, -0.72, 0.1);
   const sit = !!L.act && !/phone|text/.test(L.act);
-  if (k.b && !(sit && k.b[0] === 'kPack')) { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)); partAt(PM[k.b[0]], x - 0.75, y + 1.1, z, 0, clamp(p, -0.2, 0.7) * 0.7, 0, k.b[1]); }
+  if (k.b && !(sit && k.b[0] === 'kPack')) { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)); partAt(PM[k.b[0]], x - 0.75, y + 1.1, z, 0, clamp(p - 0.28, -0.2, 0.6) * 0.7, 0, k.b[1]); }
   if (k.n && !L.act && !o.wave && !o.gun && !o.blade) { rigOut(_BM, RB['hand.L'], yo); const p = m34pt(_BM, RIGC.palmL); partAt(PM[k.n[0]], p[0], p[1] - 0.2, p[2], 0, 0, 0, k.n[1]); }
 }
 /* ---------- tóc nhuộm kiểu 9X ---------- */
@@ -14283,7 +14443,7 @@ function vehicleBuilders(C) {
     suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), apc: () => buildApc(C, MODEL_DEF.apc), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
     sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
-    pickup: () => buildPickup(C), truck: () => buildTruck(C, 'kin'), truck_mui: () => buildTruck(C, 'mui'), truck_ben: () => buildTruck(C, 'ben'),   // 3h2-xemoi.js
+    pickup: () => buildPickup(C), truck: () => buildTruck(C, 'kin'), truck_mui: () => buildTruck(C, 'mui'), truck_ben: () => buildTruck(C, 'ben'), truck_fire: () => buildFireTruck(C), tank: () => buildTank(C),   // 3h2-xemoi.js
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
     moto_xl: () => buildXichLo(C), moto_bg: () => buildBaGac(C),   // 6zo-nguoiviet.js
     moto: () => scaleModel(buildScooterSH(C), 0.82), moto_sh2: () => buildScooter2(C), moto_ex: () => buildUnderbone(C),
@@ -14358,6 +14518,40 @@ function buildTruck(C, kind) {
 }
 // ordinary traffic now and then gets one of these instead of a small car (spawnTraffic, 2-game.js)
 function newTraffic(type) { if (type !== 'sedan' && type !== 'hatch') return null; const r = Math.random(); return r < 0.13 ? { type: 'van', model: ['truck', 'truck_mui', 'truck_ben'][Math.floor(r / 0.0434) % 3], color: pick(TRUCK_COL) } : r < 0.19 ? { type: 'sedan', model: 'pickup' } : r < 0.205 ? { type: 'van', color: '#f4f4f0', amb: true } : null; }
+/* ---------- the fire engine and the tank (6zz7-sukien.js, 6zz8-duyetbinh.js) ---------- */
+MODEL_DEF.truck_fire = { L: 74, W: 24, max: 330, acc: 170, brake: 460, turn: 1.8, grip: 8.4, mass: 3, hp: 260, cruise: [190, 250] };
+MODEL_DEF.tank = { L: 72, W: 36, max: 150, acc: 90, brake: 300, turn: 1.4, grip: 9, mass: 9, hp: 900, cruise: [80, 120] };
+function buildFireTruck(C) {
+  const d = MODEL_DEF.truck_fire, hl = d.L / 2, hw = d.W / 2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), black = [0.06, 0.06, 0.065], dark = [0.13, 0.13, 0.14], steel = [0.66, 0.68, 0.7], white = [0.92, 0.92, 0.9], yel = [0.95, 0.8, 0.12], wr = 5, CB = hl - 20;
+  extT(P, [[CB, 5], [hl - 0.6, 5], [hl, 7], [hl - 0.1, 14], [CB, 14]], [hw - 0.4, hw - 0.6, hw - 0.6, hw - 0.4, hw - 0.3], W1);
+  P.box(CB, 14, -hw + 0.4, CB + 1, 26, hw - 0.4, W1); P.box(CB, 25.4, -hw + 0.9, hl - 3.4, 27, hw - 0.9, W1); T.quad([hl - 0.4, 14, hw - 0.6], [hl - 0.4, 14, -hw + 0.6], [hl - 3.2, 25.4, -hw + 1.2], [hl - 3.2, 25.4, hw - 1.2], [1, 0.25, 0], C.glass);
+  for (const s of [-1, 1]) {
+    T.quad([CB + 1, 14.4, s * (hw - 0.45)], [hl - 1.4, 14.4, s * (hw - 0.45)], [hl - 3.8, 25, s * (hw - 0.95)], [CB + 1, 25, s * (hw - 0.95)], [0, 0.1, s], C.glass); for (const x of [CB + 1, CB + 9.4, hl - 2.4]) sBeam(P, [x, 14, s * (hw - 0.4)], [x - (x > CB + 12 ? 1.6 : 0), 25.6, s * (hw - 0.9)], 1.1, W1);
+    sideBox(LF, s, hl - 0.4, 7.6, hl + 0.3, 10, hw - 5, hw - 1.8, [1, 0.97, 0.88]); sideBox(LR, s, -hl - 0.3, 7, -hl + 0.2, 9.4, hw - 4.6, hw - 1, [0.95, 0.12, 0.1]);
+    // roller shutters of the lockers, a white band, a yellow stripe, the pump's gauges
+    for (let k = 0; k < 3; k++) { const x = -hl + 3 + k * 15; sideBox(T, s, x, 12, x + 13, 25, hw, hw + 0.15, steel); for (let y = 13; y < 25; y += 1.5) sideBox(T, s, x, y, x + 13, y + 0.25, hw + 0.15, hw + 0.25, [0.5, 0.52, 0.54]); }
+    sideBox(T, s, -hl, 9.4, hl - 0.6, 11, hw - 0.2, hw + 0.12, white); sideBox(T, s, -hl, 8.6, hl - 0.6, 9.2, hw - 0.2, hw + 0.13, yel); sideBox(T, s, -hl + 1, 27.2, CB - 2, 27.8, hw - 1.4, hw - 0.6, steel); sideBox(T, s, hl - 1, 17, hl + 1.2, 22, hw + 0.4, hw + 1.6, black);
+  }
+  P.box(-hl, 7.4, -hw, CB - 0.8, 26.6, hw, W1); T.box(-hl - 0.2, 5.4, -hw + 0.8, -hl + 0.6, 7.4, hw - 0.8, dark); T.box(hl - 0.2, 4, -hw + 0.4, hl + 1, 6.6, hw - 0.4, white); T.box(hl + 0.9, 4.6, -2.4, hl + 1.05, 5.8, 2.4, PLATE); T.box(hl - 0.1, 10.8, -7, hl + 0.14, 13, 7, black); T.box(-hl - 0.3, 6, -2.4, -hl - 0.15, 7.2, 2.4, PLATE);
+  // the ladder on the roof, two rails and rungs; the light bar
+  for (const s of [-1, 1]) sBeam(T, [-hl - 2, 29.4, s * 4], [hl - 6, 30.4, s * 4], 0.8, steel); for (let x = -hl; x < hl - 7; x += 3.6) sBeam(T, [x, 29.6 + (x + hl) * 0.013, -4], [x, 29.6 + (x + hl) * 0.013, 4], 0.5, steel); T.box(-hl + 4, 26.6, -5, -hl + 6, 29.4, 5, dark); T.box(CB - 5, 26.6, -5, CB - 3, 30, 5, dark);
+  T.box(hl - 12, 27, -8, hl - 8.6, 28.8, -0.6, [0.9, 0.1, 0.1]); T.box(hl - 12, 27, 0.6, hl - 8.6, 28.8, 8, [0.12, 0.3, 0.95]);
+  for (const x of [hl - 10, -hl + 14]) { wheelArch(P, T, x, wr, hw - 0.3, black); for (const s of [-1, 1]) carWheel(T, x, wr, s * (hw - 1.6), wr, x < 0 ? 4.4 : 3, 12, C.tire, [0.7, 0.7, 0.68]); }
+  return { P, T, LF, LR };
+}
+function buildTank(C) {   // seven metres of armour, a round turret; the paint is the body's
+  const P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo(), dk = [0.17, 0.19, 0.12], tire = [0.09, 0.09, 0.09], gr = [0.36, 0.4, 0.26], red = [0.8, 0.08, 0.08], yel = [0.95, 0.78, 0.15];
+  P.box(-32, 6, -11, 24, 15, 11, W1); P.quad([24, 15, -11], [24, 15, 11], [36, 7, 11], [36, 7, -11], [0.55, 0.83, 0], W1); P.quad([36, 7, -11], [36, 7, 11], [30, 3, 11], [30, 3, -11], [0.6, -0.8, 0], W1); P.box(-32, 3, -11, 30, 6, 11, W1);
+  for (const s of [-1, 1]) {
+    P.tri([24, 6, s * 11], [24, 15, s * 11], [36, 7, s * 11], W1, [0, 0, s]); const z0 = Math.min(s * 11, s * 17), z1 = Math.max(s * 11, s * 17); T.box(-30, 0.6, z0, 30, 2.4, z1, tire); T.box(-30, 9, z0, 30, 10.4, z1, tire); T.quad([30, 0.6, z0], [30, 0.6, z1], [35, 6, z1], [35, 6, z0], [0.8, -0.5, 0], tire); T.quad([35, 6, z0], [35, 6, z1], [30, 10.4, z1], [30, 10.4, z0], [0.7, 0.7, 0], tire); T.quad([-30, 10.4, z0], [-30, 10.4, z1], [-35, 6, z1], [-35, 6, z0], [-0.7, 0.7, 0], tire); T.quad([-35, 6, z0], [-35, 6, z1], [-30, 0.6, z1], [-30, 0.6, z0], [-0.7, -0.5, 0], tire);
+    for (let k = 0; k < 6; k++) { const x = -25 + k * 10; for (const [r, z, c] of [[4.6, 17.1, dk], [2.6, 17.25, gr], [1, 17.4, dk]]) { const n = 12; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU; T.tri([x, 5.3, s * z], [x + Math.cos(a) * r, 5.3 + Math.sin(a) * r, s * z], [x + Math.cos(b) * r, 5.3 + Math.sin(b) * r, s * z], c, [0, 0, s]); } } }
+    for (let x = -33; x < 34; x += 3) T.box(x, 0.1, z0 - 0.1, x + 1.4, 0.7, z1 + 0.1, [0.05, 0.05, 0.05]); P.box(-35, 11, Math.min(s * 10.6, s * 17.6), 33, 12.2, Math.max(s * 10.6, s * 17.6), W1); P.box(-22, 12.2, Math.min(s * 12.4, s * 17), -8, 15, Math.max(s * 12.4, s * 17), W1);
+    LF.box(27, 13, s * 8.6 - 1.1, 29, 15.2, s * 8.6 + 1.1, [1, 0.96, 0.85]); LR.box(-32.6, 11, s * 9 - 1, -32, 12.6, s * 9 + 1, [0.9, 0.1, 0.1]);
+    for (let k = 0; k < 5; k++) { const cx = -4, cy = 19, z = s * 12.4, a0 = Math.PI / 2 + k * TAU / 5, a1 = a0 + TAU / 10, a2 = a0 - TAU / 10; T.tri([cx + Math.cos(a0) * 2.4, cy + Math.sin(a0) * 2.4, z], [cx + Math.cos(a1), cy + Math.sin(a1), z], [cx + Math.cos(a2), cy + Math.sin(a2), z], yel, [0, 0, s]); T.tri([cx + Math.cos(a1), cy + Math.sin(a1), z], [cx + Math.cos(a2), cy + Math.sin(a2), z], [cx, cy, z], yel, [0, 0, s]); } T.box(-6.8, 16.2, Math.min(s * 12, s * 12.2), -1.2, 21.8, Math.max(s * 12, s * 12.2), red);
+  }
+  kEll(P, -1, 15, 0, 16.5, 6.4, 12, W1, 22, 9); P.box(-18, 15, -6, -10, 19, 6, W1); P.cyl(-4, 4, 19.4, 22.6, 3.8, 12, W1, dk); P.cyl(-4, -4.6, 19.4, 21.8, 3.2, 12, W1, dk); sBeam(P, [10, 17.6, 0], [56, 20.4, 0], 2.5, W1); sBeam(P, [50, 20, 0], [56, 20.4, 0], 3.5, W1); sBeam(T, [-5, 23.6, 4], [9, 25, 4], 0.9, tire); T.box(-34, 12, -9, -31.6, 14.6, 9, dk);
+  return { P, T, LF, LR };
+}
 'use strict';
 /* ---------- cockpit (first person in a car) ---------- */
 // User's request: a driving view from inside the car like a bus simulator: dashboard, two dials with needles,
@@ -15129,14 +15323,14 @@ function render() {
   for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
-  if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); }
+  if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
   gl.depthMask(false); gl.disable(gl.CULL_FACE);
   const ps = useProg(P_SKY);
   gl.uniform3fv(ps.u.uFwd, R3.fwd); gl.uniform3fv(ps.u.uRight, R3.right); gl.uniform3fv(ps.u.uUpV, R3.up); gl.uniform2f(ps.u.uTan, R3.tanX, R3.tanY);
   gl.uniform3fv(ps.u.uZen, R3.zen); gl.uniform3fv(ps.u.uHor, R3.hor); gl.uniform3fv(ps.u.uGlow, R3.glow); gl.uniform1f(ps.u.uStars, R3.stars);
-  gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night);
+  gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night); gl.uniform1f(ps.u.uBow, HON.bow);
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.depthMask(true); gl.enable(gl.CULL_FACE);
   if (!oldSea) fxWater(CH3.glob.water);   // 3a2-hieuung.js
@@ -15151,6 +15345,7 @@ function render() {
   }
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
+  honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
   if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
   wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
@@ -15728,6 +15923,7 @@ function drawBigMap() {
     c.strokeText(r.nick, X(r.x), Y(r.y) - 15 * u); c.fillText(r.nick, X(r.x), Y(r.y) - 15 * u);
   }
   if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); mapHit(wx, wy - 12 * u, 10 * u, 'Điểm đến anh đặt · chạm lại để xoá'); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
+  legendMap(c, X, Y, u);
   const pa = P.car ? P.car.a : P.a;
   mapHit(X(P.x), Y(P.y), 10 * u, 'Anh đang ở đây');
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;
@@ -16374,7 +16570,7 @@ function shoot(x, y, ang, w, owner, h) {
     const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
-    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); }
+    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
     // a bullet passing close to the player cracks past the ear
     if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }
@@ -29721,12 +29917,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit);
+  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
@@ -29801,7 +29997,7 @@ function clHint() {
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint() || boatHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = placeHint() || boatHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -29847,7 +30043,7 @@ function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
   if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction() || boatAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (placeAction() || boatAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
@@ -31073,7 +31269,8 @@ function storeOpen(rnd, list) {
 })();
 
 // the cars drawn this frame: the traffic, plus the salon's show cars when in sight (never in `vehicles`)
-function showCars() {
+function showCars() { const L = showCars0(); return DBI.on && DBI.cars.length ? L.concat(DBI.cars) : L; }   // the parade's: 6zz8-duyetbinh.js
+function showCars0() {
   const H = SALON.H; if (!H || !inView(H.cx, H.cy, 90) || dist(cam.x, cam.y, H.cx, H.cy) > 900) return vehicles;
   if (!SALON.cars) SALON.cars = H.L.cars.map(q => {
     const n = vehicles.length, [x, y] = hmPt(H, q.u, q.d), v = makeVehicle(q.type, x, y, q.a + Math.PI / 2, { model: q.model, role: 'show', sleep: true, color: MODEL_COLOR[q.model] });
@@ -31587,7 +31784,7 @@ function drawPlaces3() {
   }
   const b = BEACH.ball; if (b && b.x && BEACH.V.live) instPush(IM.bhBall, b.x, b.z, b.y, G.t * 5, 0, 0, 1, 1, 1, 1, 0);
 }
-function buildPlaces() { buildSalon(); buildBeach(); buildMarket(); boatInit(); buildDocks(); }
+function buildPlaces() { buildSalon(); buildBeach(); buildMarket(); boatInit(); buildDocks(); honInit(); tagInit(); }
 'use strict';
 /* =====================================================================
    THÊM NHÀ VÀ TIỆM VÀO ĐƯỢC (người dùng chọn: giai đoạn 4): 8 nhà dân nữa (homeOpen của 6zl-homes.js) và
@@ -34172,7 +34369,7 @@ function drawBoat3(v, look, npc) {
   if (night > 0.2 && !cano && (v.driver || npc)) qPush(QB.billA, v.x + ca * 10, lift + 26, v.y + sa * 10, 0, 40, 40, ...atCell(AT.soft), 1, 0.85, 0.5, 0.5 * night);
 }
 function drawBoats3() {
-  drawStory5();   // the story's boats and crates (6zz3-story5.js)
+  honDraw(); seDraw(); prDraw(); cuuDraw(); drawStory5();   // the story's boats and crates (6zz3-story5.js)
   for (const b of BOAT.npc) drawBoat3(b, b.look, true);
   BOAT.isl.forEach((c, k) => { if (inView(c.x, c.y, 20)) instPush(BOAT.got.includes(k) ? IM.btChestO : IM.btChest, c.x, groundZ(c.x, c.y), c.y, c.k * 1.3, 0, 0, 1.25, 1, 1, 1, 0); });
 }
@@ -34704,6 +34901,812 @@ STORY_NV.push(
   { name: 'SỔ HÀNG Ở CẢNG', line: 'Đánh vào kho cảng, lấy cuốn sổ ghi tên người đứng sau.', text: 'Sổ hàng nằm ở kho cảng, Sói Bạc canh giữ. Lấy được sổ thì biết ai gây ra dịch: đưa cho Đại úy Khánh hay đọc lên đài cho cả đảo nghe.', start: snv19Start, update: snv19Update, clock: 1, rain: 0.2 },
   { name: 'BÌNH MINH TRÊN BIỂN', line: 'Thiếu tá Phong trốn ra đảo nhỏ. Kết thúc mọi chuyện trước khi trời sáng.', text: 'Phong cướp ca nô trốn ra đảo chờ tàu ngoài khơi. Đuổi theo, đánh trận cuối trên bãi cát. Những người anh chọn ở nhiệm vụ trước sẽ tới giúp.', start: snv20Start, update: snv20Update, clock: 4.5, rain: 0 },
 );
+/* ============ the key of the map: what every small icon means ============
+   A panel over the big map with each icon as it is drawn and its name; pressing a row moves the map to
+   the nearest place of that kind (pressing again: the next one). Zoomed in, names stand under the icons. */
+const LEG = { open: null, rows: [], ring: null, last: '', k: 0 };
+function legDot(c, col, r, edge) { c.fillStyle = col; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.strokeStyle = edge || 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5; c.stroke(); }
+function legEmo(c, K) { c.fillStyle = 'rgba(12,10,16,0.9)'; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); c.strokeStyle = K.col; c.lineWidth = 1.6; c.stroke(); c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(K.icon, 0, 0.6); }
+function legArrow(c) { c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2; c.beginPath(); c.moveTo(10, 0); c.lineTo(-7, -7); c.lineTo(-3, 0); c.lineTo(-7, 7); c.closePath(); c.fill(); c.stroke(); }
+// groups of rows: [name, what it is, draw(c), the places now]
+function legendRows() {
+  const zm = ZG.on, G1 = [], G2 = [], G3 = [], G4 = [], G5 = [], out = [];
+  G1.push(['Anh đang ở đây', 'mũi tên chỉ hướng nhìn', legArrow, () => [P.car || P]]);
+  if (G.waypoint) G1.push(['Điểm đến anh đặt', 'bấm lại để xoá', c => legDot(c, '#ff6ad5', 6), () => [G.waypoint]]);
+  if (G.gpsTarget && G.mission) G1.push(['Điểm đến của nhiệm vụ', 'đi theo vạch vàng', c => legDot(c, '#ffb23e', 7), () => [G.gpsTarget]]);
+  if (CUU.on) G1.push(['Điểm cứu trợ', 'hàng cứu trợ, người chờ cứu', c => cuuIcon(c, 0, 0, 0.95), () => cuuSpots()]);
+  G1.push(['Đàn em, đồng đội', '', c => legDot(c, '#5be38a', 5), () => mates]);
+  if (zm) G1.push(['Zombie', 'chấm to: zombie to xác', c => legDot(c, '#7ddf5a', 4), () => zombies.filter(z => z.state !== 'dead')]);
+  if (!zm) {
+    for (const ct of CONTACTS) G2.push([ct.who + ': ' + MINFO[ct.id].title, 'người giao việc', c => drawGlyphShape(c, ct.g || ct.id), () => [ct]]);
+    if (storyBase()) G2.push(['Căn cứ của anh', 'gara: sơn, sửa, cất xe', c => storyIcon(c, 0, 0, 1), () => [STORY_GARA]]);
+    G2.push(['Tiệm sơn, gara độ xe', 'sơn, sửa, nâng cấp, rửa xe', c => drawGlyphShape(c, 'paint'), () => paintZones]);
+    G2.push(['Rửa xe', 'cổng rửa tự động, 15.000₫', c => washIcon(c, 0, 0, 1), () => HON.wash]);
+    for (const [k, n, d] of [['gun', 'Tiệm súng', 'mua súng, đạn, áo giáp'], ['car', 'Salon xe', 'mua ô tô, xe máy']]) { const L = SHOPS.filter(S => k === 'gun' ? S.kind === 'gun' : S.kind !== 'gun'); if (L.length) G2.push([n, d, c => shopIcon(c, 0, 0, 1, L[0]), () => L]); }
+    for (const K of BIZ_KINDS) { const L = BIZ.filter(B => B.K === K); if (L.length) G3.push(['Cơ sở: ' + K.name.toLowerCase().replace(/^./, q => q.toUpperCase()), 'mua để có tiền đều; viền vàng là của anh', c => bizIcon(c, 0, 0, 1, { own: false, col: K.col }), () => L]); }
+    for (const H of hqList()) G3.push(['Trụ sở băng ' + H.def.name, hqMember(H) ? 'băng của anh' : 'bấm G ở cổng để gia nhập', c => hqIcon(c, 0, 0, 0.95, H), () => [H]]);
+    G3.push(['Địa bàn', 'màu của băng đang giữ', c => legDot(c, '#ff8a3c', 5.5), () => ZONES.map(z => ({ x: z.cx, y: z.cy }))]);
+    G3.push(['Địa bàn của anh', 'có sao, trả tiền mỗi ngày', c => { legDot(c, '#ffd34d', 7); c.fillStyle = '#111'; c.font = '700 9px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', 0, 0.5); }, () => ZONES.filter(z => z.own === SIDE_ME).map(z => ({ x: z.cx, y: z.cy }))]);
+    G3.push(['Tường sơn', 'phóng to bản đồ để thấy; xịt đủ 4 bức là lấy được khu', c => tagIcon(c, 0, 0, 1, '#ff8a3c'), () => TAGS.list]);
+    if (CAP.pts.length) G3.push(['Bãi trông coi', 'hình thoi, màu băng đang giữ', c => { c.fillStyle = '#cfcfcf'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -8); c.lineTo(8, 0); c.lineTo(0, 8); c.lineTo(-8, 0); c.closePath(); c.fill(); c.stroke(); }, () => CAP.pts]);
+    G3.push(['Chỗ hai băng đánh nhau', '', c => legDot(c, '#ff5a3c', 6), () => GANG_WARS]);
+    G4.push(['Sự kiện trên phố', 'đám cưới, tan trường, cháy nhà', c => seIcon(c, 0, 0, 0.95, SE.on ? SE.on.kind : 'cuoi'), () => SE.on ? [SE.on] : []]);
+    G4.push(['Lễ duyệt binh', 'trên Đại lộ Đông Tây', c => prIcon(c, 0, 0, 0.95), () => DBI.on ? [DBI.at] : []]);
+    // the places of the city's life: one row a kind
+    const by = new Map();
+    for (const V of CL.V) { if (V.k === 'choin' || V.K.tet && !TET.on) continue; const id = V.K.icon + '|' + V.K.name; if (!by.has(id)) by.set(id, { K: V.K, L: [] }); by.get(id).L.push(V.k === 'cho' && V.reg ? { x: V.reg.cx, y: V.reg.cy } : V); }
+    for (const { K, L } of by.values()) { let n = K.name.charAt(0) + K.name.slice(1).toLowerCase(); n = n.replace('vườn sao', 'Vườn Sao').replace('chùa tĩnh tâm', 'chùa Tĩnh Tâm'); if (n === 'Tiệm súng' || n === 'Salon xe') n = 'Cửa vào ' + n.toLowerCase(); const h = K.open.map(([a, b]) => b - a >= 24 ? 'mở cả ngày' : Math.floor(a) + 'h đến ' + Math.floor(b % 24) + 'h').join(', '); G4.push([n, h, c => legEmo(c, K), () => L]); }
+    const bt = KM.villas.filter(V => V.bt).map(V => ({ x: V.H.cx, y: V.H.cy })); if (bt.length) G4.push(['Biệt thự', 'mua được; nền vàng là nhà anh', c => legEmo(c, { icon: '🏡', col: '#e8b84a' }), () => bt]);
+    G4.push(['Bến thuyền', 'ca nô, thuyền câu', c => { legDot(c, '#104a68', 9, '#bfe9ff'); c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('⚓', 0, 0.6); }, () => BOAT.docks.map(D => D.land)]);
+    G4.push(['Đảo có rương kho báu', 'dấu ✓: đã mở', c => { legDot(c, '#ffcf3a', 8); c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1a1410'; c.fillText('?', 0, 0.6); }, () => BOAT.isl]);
+  }
+  if (RESPAWN.hospital) G5.push(['Bệnh viện', 'nơi hồi sức khi bị hạ', c => { legDot(c, '#e8eef5', 8); c.fillStyle = '#d62839'; c.fillRect(-1.6, -5, 3.2, 10); c.fillRect(-5, -1.6, 10, 3.2); }, () => [RESPAWN.hospital]]);
+  if (RESPAWN.police) G5.push(['Đồn cảnh sát', '', c => legDot(c, '#3f8cff', 7), () => [RESPAWN.police]]);
+  G5.push(['Trụ sở công an', 'khối nhà lớn', c => legDot(c, '#4dabf7', 7, '#fff'), () => [{ x: PHQ.cx, y: PHQ.cy }]], ['Căn cứ quân đội', 'ban đêm vào trú được', c => legDot(c, '#4d5a33', 8, '#c9f08a'), () => [{ x: BASE.cx, y: BASE.cy }]]);
+  G5.push(['Kho vũ khí', 'lấy súng, đạn miễn phí', c => { c.fillStyle = '#4b5a32'; c.strokeStyle = '#c9f08a'; c.lineWidth = 1.6; c.fillRect(-7, -7, 14, 14); c.strokeRect(-7, -7, 14, 14); c.fillStyle = '#c9f08a'; c.fillRect(-4.5, -2, 9, 2.6); c.fillRect(-4.5, -2, 2.6, 5.5); }, () => ARMORIES]);
+  const it = k => () => ITEMS.filter(i => i.t <= 0 && !i.drop && (k ? i.kind === k : i.kind !== 'health' && i.kind !== 'armor'));
+  G5.push(['Hộp cứu thương', 'thêm máu', c => legDot(c, '#ff6b6b', 5), it('health')], ['Áo giáp', '', c => legDot(c, '#4dabf7', 5), it('armor')], ['Súng, đạn', 'nhặt trên phố', c => legDot(c, '#ffd98a', 5), it('')]);
+  for (const [t, L] of [['CỦA ANH', G1], ['VIỆC LÀM, MUA BÁN', G2], ['BĂNG ĐẢNG', G3], ['ĂN CHƠI, SINH HOẠT', G4], ['CỨU TRỢ, VŨ KHÍ', G5]]) if (L.length) out.push([t, L]);
+  return out;
+}
+function legendFill() {
+  const box = $('mapLegList'), dpr = Math.min(2, window.devicePixelRatio || 1); box.textContent = ''; LEG.rows = [];
+  for (const [title, L] of legendRows()) {
+    const h = document.createElement('h4'); h.textContent = title; box.appendChild(h);
+    for (const [name, sub, draw, at] of L) {
+      const b = document.createElement('button'); b.type = 'button'; const cv = document.createElement('canvas'); cv.width = cv.height = 26 * dpr;
+      const c = cv.getContext('2d'); c.scale(dpr, dpr); c.translate(13, 13); try { draw(c); } catch (e) { /* an icon that needs more than the panel knows */ }
+      const t = document.createElement('span'); t.textContent = name; if (sub) { const s = document.createElement('small'); s.textContent = sub; t.appendChild(s); }
+      const n = document.createElement('em'), cnt = at().length; n.textContent = cnt > 1 ? cnt : cnt ? '' : 'chưa có'; b.append(cv, t, n); if (!cnt) b.classList.add('off');
+      b.addEventListener('click', () => { sfxClick(); legendGo(name, at()); }); box.appendChild(b); LEG.rows.push({ name, at });
+    }
+  }
+}
+// moves the map to the nearest place of the kind; the same row again: the next nearest
+function legendGo(name, L) {
+  if (!L.length) { $('mapTip').textContent = name + ': bây giờ trên bản đồ chưa có.'; return false; }
+  const o = P.car || P, S = L.slice().sort((a, b) => dist2(a.x, a.y, o.x, o.y) - dist2(b.x, b.y, o.x, o.y));
+  LEG.k = LEG.last === name ? (LEG.k + 1) % S.length : 0; LEG.last = name; const t = S[LEG.k];
+  if (MAPV.z < 3) MAPV.z = 3.5; mapCenterOn(t.x, t.y); LEG.ring = { x: t.x, y: t.y, t: performance.now() };
+  $('mapTip').textContent = name + (S.length > 1 ? ' (' + (LEG.k + 1) + '/' + S.length + ')' : '') + ' · cách anh ' + Math.round(dist(t.x, t.y, o.x, o.y) * 0.1) + ' m. Bấm vào chỗ đó trên bản đồ để đặt điểm đến.';
+  if (matchMedia('(max-width:700px)').matches) legendShow(false);
+  drawBigMap(); updateZoomLabel(); const tick = () => { if (G.state === 'map' && LEG.ring && performance.now() - LEG.ring.t < 2600) { drawBigMap(); requestAnimationFrame(tick); } else if (LEG.ring) { LEG.ring = null; if (G.state === 'map') drawBigMap(); } }; requestAnimationFrame(tick);
+  return true;
+}
+function legendShow(on) { LEG.open = on; $('mapLeg').hidden = !on; $('mapLegBtn').classList.toggle('on', on); $('mapLegBtn').setAttribute('aria-expanded', on); if (on) legendFill(); }
+function legendOpen() { if (LEG.open === null) LEG.open = window.innerWidth > 900 && window.innerHeight > 480; legendShow(LEG.open); }
+// over the map: the ring round the found place, and short names when zoomed in
+function legendMap(c, X, Y, u) {
+  if (LEG.ring) { const k = ((performance.now() - LEG.ring.t) / 800) % 1; c.strokeStyle = '#ffe08a'; c.lineWidth = 3 * u; c.globalAlpha = 1 - k * 0.8; c.beginPath(); c.arc(X(LEG.ring.x), Y(LEG.ring.y), (10 + k * 26) * u, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+  if (MAPV.z < 2.6) return;
+  const F = Math.max(10.5, 9 * u / BM.dpr) * BM.dpr, used = []; c.font = '600 ' + F.toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineJoin = 'round';
+  for (const h of BM.hits) used.push([h.px - h.r * 0.7, h.py - h.r * 0.7, h.px + h.r * 0.7, h.py + h.r * 0.7]);
+  let n = 0;
+  for (const h of BM.hits) {
+    if (h.px < 0 || h.py < 0 || h.px > bigmap.width || h.py > bigmap.height || h.r > 40 * u) continue;
+    let t = h.name.split(' · ')[0].replace(/ \(.*$/, ''); if (/^(Anh đang|Hộp cứu|Áo giáp|Hộp đạn|Zombie)/.test(t) || CONTACTS.some(q => h.name.startsWith(MINFO[q.id].who))) continue; if (t.length > 24) t = t.slice(0, 23) + '…';
+    const w = c.measureText(t).width / 2, x = h.px, y = h.py + h.r * 0.85, b = [x - w, y, x + w, y + F * 1.15];
+    if (used.some((q, i) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) continue;
+    used.push(b); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 3 * BM.dpr; c.strokeText(t, x, y); c.fillStyle = '#fff'; c.fillText(t, x, y); if (++n > 90) break;
+  }
+  LEG.names = n;
+}
+document.getElementById('mapLegBtn').addEventListener('click', () => { sfxClick(); legendShow(!LEG.open); });
+document.getElementById('mapLegX').addEventListener('click', () => { sfxClick(); legendShow(false); });
+/* ============ the living street, and the traces people leave ============
+   Leaves fall from the trees, butterflies by day and fireflies by night, dogs and cats in the lanes, birds and
+   crickets, a rainbow after rain. Traces: bullet holes in walls, footprints and tyre tracks on sand, mud and
+   snow, cars that get muddy and the places that wash them. */
+const HON = { leaf: [], fly: [], bug: [], pets: [], near: [], nearT: 0, foot: [], track: [], hole: [], wash: [], washing: null, bow: 0, bowT: 0, rained: 0, said: false, sndT: 3, petT: 0, pet: null, petted: 0, wall: null };
+AT.leaf = 26; AT.wing = 27; AT.foot = 28; AT.hole = 29; AT.bug = 30;
+// painted into the shared atlas (3b-scene.js)
+function honAtlas(cell) {
+  cell(AT.leaf, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(12, 64); g.quadraticCurveTo(58, 14, 118, 64); g.quadraticCurveTo(58, 112, 12, 64); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(4, 64); g.lineTo(112, 64); g.stroke(); });
+  cell(AT.wing, g => { g.fillStyle = '#fff'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(64 + s * 28, 46, 28, 32, s * 0.5, 0, TAU); g.fill(); g.beginPath(); g.ellipse(64 + s * 22, 88, 19, 23, -s * 0.4, 0, TAU); g.fill(); } g.fillStyle = 'rgba(20,14,10,0.9)'; g.beginPath(); g.ellipse(64, 66, 5, 32, 0, 0, TAU); g.fill(); for (const s of [-1, 1]) { g.beginPath(); g.arc(64 + s * 40, 36, 7, 0, TAU); g.fill(); } });
+  cell(AT.foot, g => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(82, 64, 34, 20, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(28, 64, 19, 15, 0, 0, TAU); g.fill(); g.globalAlpha = 0.5; g.fillRect(28, 54, 46, 20); });
+  cell(AT.hole, g => { const r = mulberry32(77); g.fillStyle = 'rgba(214,206,190,0.95)'; g.beginPath(); for (let k = 0; k < 13; k++) { const a = k / 13 * TAU, d = 30 + r() * 26; g.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); } g.closePath(); g.fill(); g.strokeStyle = 'rgba(40,36,32,0.8)'; g.lineWidth = 2.5; for (let k = 0; k < 6; k++) { const a = r() * TAU; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58); g.stroke(); } g.fillStyle = '#0a0a0a'; g.beginPath(); g.arc(64, 64, 17, 0, TAU); g.fill(); });
+  cell(AT.bug, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 62); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.12, 'rgba(255,255,255,0.9)'); q.addColorStop(0.3, 'rgba(255,255,255,0.22)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
+}
+/* ---------- quads on walls (bullet holes here, painted tags in 6zz6-sontuong.js) ---------- */
+const VS_WALL = `#version 300 es
+layout(location=0) in vec2 aQ; layout(location=1) in vec4 iA; layout(location=2) in vec4 iB; layout(location=3) in vec4 iC;
+uniform mat4 uVP; uniform float uCell; out vec2 vUV; out vec4 vC; out vec3 vP;
+void main() {
+  vec3 n = vec3(cos(iA.w), 0.0, sin(iA.w)), t = vec3(n.z, 0.0, -n.x);
+  vec3 p = iA.xyz + t * aQ.x * iB.x + vec3(0.0, aQ.y * iB.y, 0.0);
+  vUV = (iB.zw + 0.5 + vec2(aQ.x, -aQ.y) * 0.98) * uCell; vC = iC; vP = p;
+  gl_Position = uVP * vec4(p, 1.0);
+}`;
+let P_WALL = null;
+function honWalls() {   // called by the view after the ground decals
+  const k = 1 - R3.night * 0.62 - (R3.cloud || 0) * 0.12, m = [k, k, k, 1];
+  if (!P_WALL) { P_WALL = glProgram(VS_WALL, FS_FX); useProg(P_WALL); gl.uniform1i(P_WALL.u.uAtlas, 0); QB.hole = glQuads(180); }
+  useProg(P_WALL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4);
+  tagDraw(m);
+  QB.hole.count = 0; for (const h of HON.hole) if (inView(h.x, h.y, 10)) qPush(QB.hole, h.x, h.z, h.y, h.a, h.r, h.r, ...atCell(AT.hole), 1, 1, 1, clamp((h.t + 240 - G.t) / 20, 0, 1));
+  if (QB.hole.count) { useProg(P_WALL); gl.uniform1f(P_WALL.u.uCell, 1 / 8); QB.hole.dirty = true; drawQuads(P_WALL, QB.hole, TEX.atlas, false, m); }
+  gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL);
+}
+// the wall a line from (x, y) along (dx, dy) meets at about t: the point on it and the way it faces
+function wallHit(x, y, dx, dy, t) {
+  let a = Math.max(0, t - 11), b = t; if (!solidAt(x + dx * b, y + dy * b, true)) return null;
+  for (let k = 0; k < 9; k++) { const m = (a + b) / 2; if (solidAt(x + dx * m, y + dy * m, true)) b = m; else a = m; }
+  const hx = x + dx * a, hy = y + dy * a, s = solidAt(x + dx * b, y + dy * b, true); if (!s || s.hill) return null;
+  const O = s.ob, c = O ? O.c : 1, n = O ? O.s : 0, cx = O ? O.cx : (s.x0 + s.x1) / 2, cy = O ? O.cy : (s.y0 + s.y1) / 2, w = O ? O.hx : (s.x1 - s.x0) / 2, h = O ? O.hy : (s.y1 - s.y0) / 2, u = (hx - cx) * c + (hy - cy) * n, v = -(hx - cx) * n + (hy - cy) * c;
+  const ang = Math.abs(u) - w > Math.abs(v) - h ? (u > 0 ? 0 : Math.PI) : (v > 0 ? Math.PI / 2 : -Math.PI / 2);
+  return { x: hx, y: hy, a: ang + Math.atan2(n, c), s };
+}
+function honBullet(x, y, dx, dy, t, z) {
+  if (!inView(x + dx * t, y + dy * t, 60)) return; const w = wallHit(x, y, dx, dy, t); if (!w) return;
+  HON.hole.push({ x: w.x + Math.cos(w.a) * 0.3, y: w.y + Math.sin(w.a) * 0.3, z: Math.max(1.5, z + rr(-1.4, 1.4)), a: w.a, r: rr(1.5, 2.3), t: G.t }); if (HON.hole.length > 170) HON.hole.shift();
+}
+/* ---------- footprints, tyre tracks, mud ---------- */
+function softGround(x, y) {   // what gives way underfoot: 'sand', 'snow', 'mud' or null
+  if (x < BEACH.x1 - 8 && x > BEACH.x0 && y > BEACH.y0 && y < BEACH.y1) return seaD(x, y) > 6 ? null : 'sand';
+  const s = surfaceAt(x, y); if (s === SURF.snow) return 'snow'; if (s !== SURF.dirt) return null;
+  return y > SPAN + SHORE && x > -SHORE ? 'sand' : G.wet > 0.25 ? 'mud' : null;
+}
+const FOOT_C = { sand: [0.42, 0.33, 0.2, 0.5], snow: [0.36, 0.44, 0.56, 0.6], mud: [0.13, 0.09, 0.05, 0.55] };
+function honFoot(p, run) {
+  const L = p._fp || (p._fp = { x: p.x, y: p.y, k: 1 }), d = dist(p.x, p.y, L.x, L.y); if (d > 60) { L.x = p.x; L.y = p.y; return; } if (d < (run ? 13 : 7.2)) return;
+  const a = Math.atan2(p.y - L.y, p.x - L.x); L.x = p.x; L.y = p.y; L.k = -L.k; const s = softGround(p.x, p.y); if (!s || p.z > 0) return;
+  HON.foot.push({ x: p.x - Math.sin(a) * 1 * L.k, y: p.y + Math.cos(a) * 1 * L.k, a, s, z: p.ez || 0, gx: p._gx || 0, gy: p._gy || 0, t: G.t }); if (HON.foot.length > (LOWEND ? 140 : 320)) HON.foot.shift();
+}
+function honWheels(v, dt) {
+  const sp = v.speed || 0, sf = v.boat || v.z > 1 || v.flip ? null : surfaceAt(v.x, v.y);
+  if (sf === SURF.dirt && sp > 25) v.mud = Math.min(1, (v.mud || 0) + dt * Math.min(sp, 160) / 100 * (0.02 + G.wet * 0.09));
+  else if (v.mud > 0 && G.rain > 0.3) v.mud = Math.max(0, v.mud - dt * 0.012);
+  if (!sf || sp < 12) { v._tk = null; return; }
+  const s = softGround(v.x, v.y) || (sf === SURF.dirt ? 'mud' : null), T = v._tk; if (!s) { v._tk = null; return; }
+  if (T && dist(T.x, T.y, v.x, v.y) < 9) return;
+  const w = v.type === 'moto' ? 0 : v.d.W * 0.4;
+  if (T && dist(T.x, T.y, v.x, v.y) < 40) { const a = Math.atan2(v.y - T.y, v.x - T.x), l = dist(T.x, T.y, v.x, v.y) + 0.2; for (const k of w ? [-1, 1] : [0]) HON.track.push({ x: (v.x + T.x) / 2 - Math.sin(a) * w * k, y: (v.y + T.y) / 2 + Math.cos(a) * w * k, a, l, s, m: v.type === 'moto', z: (v.ez || 0) + (v._el || 0), gx: v._tx || 0, gy: v._ty || 0, t: G.t, dry: !softGround(v.x, v.y) }); while (HON.track.length > (LOWEND ? 160 : 420)) HON.track.shift(); }
+  v._tk = { x: v.x, y: v.y };
+}
+const _mudC = [0, 0, 0];
+function mudPaint(v, col) { const m = Math.min(1, v.mud) * 0.74; _mudC[0] = col[0] + (0.33 - col[0]) * m; _mudC[1] = col[1] + (0.24 - col[1]) * m; _mudC[2] = col[2] + (0.15 - col[2]) * m; return _mudC; }
+/* ---------- washing ---------- */
+function honWashSpots() {
+  HON.wash.length = 0;
+  for (const r of regions) {
+    if (r.type !== 'parking' && r.type !== 'gas' || HON.wash.length > 3) continue; let best = null, bd = 0;
+    for (let x = r.in.x0 + 40; x < r.in.x1 - 40; x += 14) for (let y = r.in.y0 + 46; y < r.in.y1 - 46; y += 14) {
+      let d = 60; for (const s of spots) d = Math.min(d, Math.max(Math.abs(s.x - x) - 12, Math.abs(s.y - y) - 24)); if (d <= bd) continue;
+      for (const q of [[0, 0], [-19, 0], [19, 0], [0, -34], [0, 34], [-15, -30], [15, 30], [15, -30], [-15, 30]]) if (solidAt(x + q[0], y + q[1]) || circAt(x + q[0], y + q[1], 6)) { d = 0; break; }
+      if (d > bd) { bd = d; best = { x, y }; }
+    }
+    if (best && bd > 4) HON.wash.push(best);
+  }
+  for (const w of HON.wash) {
+    const ch = chunkAt(w.x, w.y), g = ch.g.solid, blue = rgb01('#1f7fc4'), wh = rgb01('#eef2f4'), gr = rgb01('#5d646b');
+    ch.g.ground.flat(w.x - 15, w.y - 32, w.x + 15, w.y + 32, 0.34, rgb01('#3f6f8a')); for (const k of [-1, 1]) ch.g.ground.flat(w.x + k * 14 - 0.6, w.y - 32, w.x + k * 14 + 0.6, w.y + 32, 0.4, wh);
+    for (const k of [-1, 1]) { g.box(w.x + k * 17 - 1.6, 0, w.y - 3, w.x + k * 17 + 1.6, 31, w.y + 3, blue); g.box(w.x + k * 15 - 0.5, 2, w.y - 1.4, w.x + k * 15 + 0.5, 28, w.y + 1.4, gr); for (let y = 5; y < 28; y += 5) g.box(w.x + k * 14.6 - 0.8, y, w.y - 0.5, w.x + k * 14.6 + 0.4, y + 0.8, w.y + 0.5, wh); addCirc(w.x + k * 17, w.y, 3, 'post'); }
+    g.box(w.x - 19, 30, w.y - 3.4, w.x + 19, 36, w.y + 3.4, wh); for (const k of [-1, 1]) pvText(ch, 'RỬA XE', '#1f7fc4', 'shop', w.x, 33, w.y + k * 3.6, k, 0, 22, 5);
+  }
+}
+const honWashAt = () => P.car && !P.car.boat ? HON.wash.find(w => Math.abs(P.car.x - w.x) < 26 && Math.abs(P.car.y - w.y) < 44) : null;
+function honHint() {
+  if (HON.washing) return 'ĐANG RỬA XE…';
+  if (honWashAt()) return clKey() + 'RỬA XE (15.000₫)' + (P.car.mud > 0.08 ? ' · BẨN ' + Math.round(P.car.mud * 100) + '%' : ' · XE ĐANG SẠCH');
+  const a = petNear(); return a ? clKey() + (a.cat ? 'VUỐT VE MÈO' : 'VUỐT VE CHÓ') : null;
+}
+function honAction() {
+  if (HON.washing) return true;
+  if (honWashAt()) { if (G.money < 15000) { toast('Cần 15.000₫ để rửa xe'); return true; } if (P.car.speed > 25) { toast('Dừng xe trong khung đã anh'); return true; } G.money -= 15000; HON.washing = { v: P.car, t: 0 }; return true; }
+  const a = petNear(); if (!a) return false;
+  a.st = 'pet'; a.t = 2.2; a.a = Math.atan2(P.y - a.y, P.x - a.x); P.a = a.a + Math.PI; floatText(a.x, a.y - 8, '♥', '#ff6a8a'); petSound(a, true); HON.petted++;
+  if (!a.pt) { a.pt = true; xpGain(2, 'vuốt ve ' + (a.cat ? 'mèo' : 'chó')); toast(a.cat ? 'Mèo dụi đầu vào chân anh' : 'Chó vẫy đuôi, chạy theo anh một đoạn'); }
+  return true;
+}
+/* ---------- dogs and cats ---------- */
+const PET_C = { dog: ['#c98f4e', '#2b2623', '#e9e2d4', '#8a5a34', '#d9b27a'], cat: ['#e0964a', '#8d8f92', '#24211f', '#f0ece4', '#b08a5e'] };
+function petTube(g, S, col, seg) {   // a smooth tube along x through the rings [x, y, half height, half width]
+  seg = seg || 9; const base = g.vc; g.grow(S.length * seg + 2, S.length * seg * 6);
+  for (let i = 0; i < S.length; i++) { const [x, y, h, w] = S[i], p = S[Math.max(0, i - 1)], n = S[Math.min(S.length - 1, i + 1)], sl = -((n[2] + n[3]) - (p[2] + p[3])) / 2 / (Math.abs(n[0] - p[0]) + 0.01); for (let k = 0; k < seg; k++) { const a = k / seg * TAU, ny = Math.sin(a), nz = Math.cos(a), l = Math.hypot(1, sl * 0.7); g.v(x, y + ny * h, nz * w, [(sl * 0.7) / l * Math.sign(n[0] - p[0] || 1), ny / l, nz / l], typeof col === 'function' ? col(x, ny) : col); } }
+  const add = (a, b, c) => { const P0 = g.P, q = i => [P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]], A = q(a), B = q(b), C = q(c), ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], N = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], m = [g.N[a * 4], g.N[a * 4 + 1], g.N[a * 4 + 2]], f = N[0] * m[0] + N[1] * m[1] + N[2] * m[2] < 0; g.I[g.ic++] = a; g.I[g.ic++] = f ? c : b; g.I[g.ic++] = f ? b : c; };
+  for (let i = 0; i + 1 < S.length; i++) for (let k = 0; k < seg; k++) { const a = base + i * seg + k, b = base + i * seg + (k + 1) % seg; add(a, b, a + seg); add(b, b + seg, a + seg); }
+}
+function honInit() {
+  const W = [1, 1, 1], belly = (x, n) => n < -0.4 ? W : [0.9, 0.88, 0.86], dk = [0.12, 0.1, 0.1], n = 10;
+  for (const cat of [0, 1]) {
+    const b = new Geo(), h = new Geo(), l = new Geo(), t = new Geo(), K = cat ? 'cat' : 'dog';
+    petTube(b, cat ? [[-4.4, 4, 0.2, 0.2], [-3.9, 4, 1.1, 0.95], [-2, 4.1, 1.35, 1.15], [0, 4.1, 1.2, 1.05], [2, 4.1, 1.3, 1.1], [3.2, 4.3, 1.05, 0.9], [4, 4.6, 0.3, 0.3]] : [[-5, 5.4, 0.2, 0.2], [-4.4, 5.3, 1.3, 1.1], [-2.4, 5.2, 1.6, 1.35], [0, 5, 1.55, 1.35], [2.4, 5, 1.95, 1.6], [4, 5.5, 1.6, 1.3], [5, 6, 0.4, 0.4]], belly);
+    // the head turns about the neck at the origin
+    if (cat) { petTube(h, [[-1, -0.4, 0.8, 0.7], [0.6, 0.9, 1, 1], [1.3, 1.1, 1.15, 1.2], [2.3, 1, 0.85, 0.9], [2.9, 0.75, 0.2, 0.2]], W, 8); for (const s of [-1, 1]) { h.cone(1, s * 0.8, 1.9, 3.1, 0.45, 5, W); h.ico(2.35, 1.25, s * 0.45, 0.2, [0.5, 0.75, 0.2]); } h.ico(2.9, 0.85, 0, 0.16, [0.9, 0.5, 0.5]); }
+    else { petTube(h, [[-1.6, -1.4, 1.2, 1], [0.4, 0.6, 1.1, 0.95], [1.4, 1.2, 1.3, 1.2], [2.4, 1, 1, 0.95], [3.4, 0.6, 0.6, 0.6], [4.6, 0.5, 0.5, 0.5], [5, 0.5, 0.2, 0.2]], W, 8); for (const s of [-1, 1]) { h.tri([0.6, 2.2, s * 0.5], [1.5, 2.2, s * 1.1], [0.7, 3.6, s * 1.1], [0.75, 0.75, 0.75]); h.tri([1.5, 2.2, s * 1.1], [0.6, 2.2, s * 0.5], [0.7, 3.6, s * 1.1], [0.75, 0.75, 0.75]); h.ico(2.5, 1.5, s * 0.72, 0.2, dk); } h.ico(4.95, 0.75, 0, 0.32, dk); }
+    // a leg hangs from the origin; the tail points back and up
+    const L = cat ? 3.4 : 4.4, w = cat ? 0.42 : 0.55; l.cyl(0, 0, -L, 0.5, w, 6, W); l.cyl(0.25, 0, -L, -L + 0.5, w * 1.25, 6, W);
+    petTube(t, cat ? [[0, 0, 0.35, 0.35], [-1.6, 0.6, 0.35, 0.35], [-3, 2, 0.32, 0.32], [-3.6, 3.8, 0.25, 0.25], [-3.4, 4.6, 0.08, 0.08]] : [[0, 0, 0.45, 0.45], [-1.6, 1, 0.5, 0.5], [-2.6, 2.6, 0.45, 0.45], [-2.4, 3.8, 0.15, 0.15]], W, 6);
+    IM[K + 'B'] = glInst(b, n); IM[K + 'H'] = glInst(h, n); IM[K + 'L'] = glInst(l, n * 4); IM[K + 'T'] = glInst(t, n);
+  }
+  honWashSpots();
+}
+const _pB = new Float32Array(12), _pL = new Float32Array(12), _pO = new Float32Array(12);
+function drawPet(a) {
+  const cat = a.cat, K = cat ? 'cat' : 'dog', c = a.c, run = a.v > 60, sit = a.sit, bob = a.v > 5 ? Math.abs(Math.sin(a.ph)) * (run ? 1 : 0.25) : 0;
+  const put = (m, x, y, z, yaw, pitch) => { m34(_pL, x, y, z, yaw, pitch, 0, 1); m34mul(_pO, _pB, _pL); instPushM(m, _pO, c[0], c[1], c[2], 0); };
+  m34(_pB, a.x, (a.ez || 0) + bob - sit * (cat ? 0.9 : 1.2), a.y, a.a, sit * 0.62 + (run ? Math.sin(a.ph) * 0.12 : 0), 0, a.s);
+  put(IM[K + 'B'], 0, 0, 0, 0, 0);
+  put(IM[K + 'H'], cat ? 3.6 : 4.4, cat ? 4.8 : 6.4, 0, a.hd * 0.6, -sit * 0.6 + (a.st === 'pet' ? 0.25 : a.sniff ? -0.7 : Math.sin(G.t * 0.7 + a.ph) * 0.06));
+  put(IM[K + 'T'], cat ? -4 : -4.7, cat ? 4.4 : 5.9, 0, Math.sin(G.t * (a.st === 'pet' || a.fo > 0 ? 16 : 3) + a.k) * (cat ? 0.25 : 0.55), run ? 0.7 : 0);
+  const A = Math.min(1, a.v / 30) * (run ? 0.75 : 0.45), hx = cat ? 2.6 : 3.2, bx = cat ? -3 : -3.6, z = cat ? 0.75 : 1, y = cat ? 3.4 : 4.4;
+  for (const [x, s, o] of run ? [[hx, 1, 0], [hx, -1, 0.5], [bx, 1, 3.2], [bx, -1, 3.6]] : [[hx, 1, 0], [hx, -1, Math.PI], [bx, 1, Math.PI], [bx, -1, 0]]) put(IM[K + 'L'], x, y, s * z, 0, Math.sin(a.ph + o) * A + (sit ? (x > 0 ? -0.62 : 0.75) * sit : 0));
+}
+function petSound(a, soft) {
+  const v = vol(a.x, a.y) * (soft ? 0.7 : 1); if (v < 0.02) return; const d = spat(a.x, a.y), t = AU.ctx ? AU.ctx.currentTime : 0;
+  if (a.cat) { tone(520, 0.16, 0.05 * v, 'triangle', t, 780, d); tone(780, 0.3, 0.05 * v, 'triangle', t + 0.15, 430, d); }
+  else for (const k of soft ? [0] : [0, 0.24]) { tone(rr(430, 500), 0.11, 0.09 * v, 'sawtooth', t + k, 170, d); nz(0.08, 900, 0.09 * v, 'bandpass', 1.2, d); }
+}
+function petNear() { if (!P.active || P.car || P.downT > 0 || P.hp <= 0) return null; let b = null, bd = 16 * 16; for (const a of HON.pets) { const d = dist2(a.x, a.y, P.x, P.y); if (d < bd && a.st !== 'flee' && a.st !== 'pet') { bd = d; b = a; } } return b; }
+function petSpawn(cat, x, y) { const cs = PET_C[cat ? 'cat' : 'dog'], a = { cat, x, y, a: rr(0, TAU), v: 0, vx: 0, vy: 0, ph: rr(0, 6), c: rgb01(pick(cs)), s: rr(0.85, 1.1), st: 'idle', t: rr(1, 4), sit: 0, hd: 0, k: Math.random() * 6, fo: 0, ez: 0, barkT: rr(6, 20) }; HON.pets.push(a); return a; }
+function petTick(a, dt) {
+  a.t -= dt; if (a.fo > 0) a.fo -= dt; a.barkT -= dt; const pd = dist(a.x, a.y, P.x, P.y), sneak = P.crouch || Math.hypot(P.vx, P.vy) < 5; let want = 0, tx = a.tx, ty = a.ty;
+  if (G.fightT > G.t && pd < 300 || a.cat && a.st !== 'pet' && !P.car && pd < 34 && !sneak) { if (a.st !== 'flee') { a.st = 'flee'; a.t = 3.5; const o = Math.atan2(a.y - P.y, a.x - P.x) + rr(-0.6, 0.6); a.tx = a.x + Math.cos(o) * 260; a.ty = a.y + Math.sin(o) * 260; if (a.cat) petSound(a); } }
+  for (const v of vehicles) if (v.speed > 40 && dist2(v.x, v.y, a.x, a.y) < 95 * 95) { const rx = a.x - v.x, ry = a.y - v.y, al = (rx * v.vx + ry * v.vy) / v.speed, sd = (rx * -v.vy + ry * v.vx) / v.speed; if (al > -10 && Math.abs(sd) < 26) { const s = sd < 0 ? -1 : 1; a.st = 'flee'; a.t = 1; a.tx = a.x - v.vy / v.speed * s * 90; a.ty = a.y + v.vx / v.speed * s * 90; break; } }   // always out of the way of a car
+  if (a.st === 'pet') { if (a.t <= 0) { a.st = 'idle'; a.t = 1; if (!a.cat) a.fo = 40; } }
+  else if (a.st === 'flee') { want = a.cat ? 135 : 120; tx = a.tx; ty = a.ty; if (a.t <= 0) { a.st = 'idle'; a.t = rr(1, 3); } }
+  else if (a.fo > 0 && !P.car) { if (pd > 26) { want = pd > 70 ? 135 : 60; tx = P.x; ty = P.y; } }
+  else if (a.st === 'walk') { want = a.cat ? 22 : 30; if (a.t <= 0 || dist(a.x, a.y, tx, ty) < 5) { a.st = 'idle'; a.t = rr(2, 8); a.sniff = Math.random() < 0.4; } }
+  else if (a.t <= 0) { const o = rr(0, TAU), d = rr(40, 130), x = a.x + Math.cos(o) * d, y = a.y + Math.sin(o) * d; a.t = 1; if (clearPath(a.x, a.y, x, y) && !circAt(x, y, 4) && seaD(x, y) < -10) { a.st = 'walk'; a.tx = x; a.ty = y; a.t = 9; a.sniff = false; } }
+  if (!a.cat && a.barkT <= 0) { a.barkT = rr(9, 30); if (pd < 260 && (pd < 80 || Math.random() < 0.4)) petSound(a); }
+  const rest = a.st === 'idle' && a.t > 1 && !a.sniff && a.fo <= 0 && want === 0; a.sit += ((rest ? 1 : 0) - a.sit) * Math.min(1, dt * 4); a.v += (want - a.v) * Math.min(1, dt * 6);
+  if (a.v > 2 && want) { const o = Math.atan2(ty - a.y, tx - a.x); a.a += wrapAng(o - a.a) * Math.min(1, dt * 7); }
+  a.x += Math.cos(a.a) * a.v * dt; a.y += Math.sin(a.a) * a.v * dt; a.ph += a.v * dt * (a.cat ? 0.34 : 0.28); const ox = a.x, oy = a.y; pedCollideStatic(a, 3.5); if (a.st === 'walk' && dist2(ox, oy, a.x, a.y) > 0.5) a.t = 0;
+  a.ez = Math.max(elevTop(a.x, a.y) || 0, 0) || groundZ(a.x, a.y);
+  a.hd += ((pd < 90 && !P.car ? clamp(wrapAng(Math.atan2(P.y - a.y, P.x - a.x) - a.a), -1.2, 1.2) : 0) - a.hd) * Math.min(1, dt * 4);
+}
+/* ---------- every frame ---------- */
+function honTick(dt) {
+  if (G.state !== 'play') return; const o = P.car || P, day = R3.night < 0.35, wet = G.rain > 0.12, lo = LOWEND ? 0.5 : 1;
+  if ((HON.nearT -= dt) <= 0) { HON.nearT = 1.2; HON.near = []; for (const t of trees) if (Math.abs(t.x - cam.x) < 260 && Math.abs(t.y - cam.y) < 260 && t.r > 6) { HON.near.push(t); if (HON.near.length > 60) break; } }
+  const N = HON.near, w = 0.25 + (G.gust || 0);
+  if (N.length && HON.leaf.length < 46 * lo && Math.random() < dt * (0.6 + w * 7) * lo) { const t = pick(N), q = rr(0, TAU), d = Math.random() * t.r * 1.6, x = t.x + Math.cos(q) * d, y = t.y + Math.sin(q) * d, g = groundZ(x, y); HON.leaf.push({ x, y, g, z: g + rr(24, 44), r: rr(0.9, 1.6), p: rr(0, 6), t: 0, c: pick([[0.55, 0.62, 0.2], [0.78, 0.6, 0.18], [0.66, 0.36, 0.14], [0.42, 0.55, 0.2]]) }); }
+  for (let k = HON.leaf.length - 1; k >= 0; k--) { const l = HON.leaf[k]; l.t += dt; if (l.z > l.g + 0.5) { l.z -= dt * (9 + Math.sin(l.t * 3 + l.p) * 5); l.x += dt * (w * 26 + Math.sin(l.t * 2.3 + l.p) * 9); l.y += dt * (w * 11 + Math.cos(l.t * 2.7 + l.p) * 9); l.end = l.t; } else if (l.t > l.end + 9 || dist2(l.x, l.y, cam.x, cam.y) > 420 * 420) HON.leaf.splice(k, 1); }
+  const green = N.length > 2, nf = day && !wet && green ? 9 * lo : 0, nb = !day && !wet && green ? 26 * lo : 0;
+  const near = (r0, r1) => { const t = pick(N), a = rr(0, TAU), d = rr(r0, r1); return [t.x + Math.cos(a) * d, t.y + Math.sin(a) * d]; };
+  if (HON.fly.length < nf && Math.random() < dt * 3) { const [x, y] = near(4, 50); HON.fly.push({ x, y, a: rr(0, TAU), z: rr(6, 16), p: rr(0, 6), c: pick([[1, 0.86, 0.2], [1, 1, 1], [1, 0.55, 0.15], [0.45, 0.7, 1], [0.95, 0.4, 0.6]]), s: rr(1.5, 2.4), t: rr(12, 30) }); }
+  for (let k = HON.fly.length - 1; k >= 0; k--) { const f = HON.fly[k]; f.t -= dt; f.a += Math.sin(G.t * 1.7 + f.p) * dt * 3; f.x += Math.cos(f.a) * 15 * dt; f.y += Math.sin(f.a) * 15 * dt; f.zz = groundZ(f.x, f.y) + f.z + Math.sin(G.t * 2.4 + f.p) * 3; if (f.t < 0 || !nf || dist2(f.x, f.y, cam.x, cam.y) > 340 * 340 || solidAt(f.x, f.y)) HON.fly.splice(k, 1); }
+  if (HON.bug.length < nb && Math.random() < dt * 8) { const [x, y] = near(6, 60); if (!solidAt(x, y)) HON.bug.push({ x, y, z: rr(3, 15), p: rr(0, 6), a: rr(0, TAU), t: rr(10, 24) }); }
+  for (let k = HON.bug.length - 1; k >= 0; k--) { const f = HON.bug[k]; f.t -= dt; f.a += Math.sin(G.t + f.p) * dt * 2; f.x += Math.cos(f.a) * 7 * dt; f.y += Math.sin(f.a) * 7 * dt; if (f.t < 0 || !nb && Math.random() < dt || dist2(f.x, f.y, cam.x, cam.y) > 340 * 340) HON.bug.splice(k, 1); }
+  // dogs and cats
+  if ((HON.petT -= dt) <= 0) { HON.petT = 2.5; if (!ZG.on && !HORDE.on && !CUT.on && HON.pets.length < (LOWEND ? 3 : 5) && !G.inside) { const s = freeSpotNear(o.x, o.y, 170, 420, false); if (s && seaD(s.x, s.y) < -20 && !inView(s.x, s.y, 12)) petSpawn(Math.random() < 0.42, s.x, s.y); } }
+  for (let k = HON.pets.length - 1; k >= 0; k--) { const a = HON.pets[k]; petTick(a, dt); if (dist2(a.x, a.y, o.x, o.y) > 620 * 620 || ZG.on) HON.pets.splice(k, 1); }
+  // traces
+  if (!P.car && P.active) honFoot(P, Math.hypot(P.vx, P.vy) > 100);
+  if (!LOWEND) { let n = 0; for (const p of peds) if (p.state !== 'job' && p.state !== 'down' && dist2(p.x, p.y, cam.x, cam.y) < 230 * 230) { honFoot(p, false); if (++n > 14) break; } }
+  for (const v of vehicles) if (v === P.car || v.driver && dist2(v.x, v.y, cam.x, cam.y) < 380 * 380) honWheels(v, dt);
+  while (HON.foot.length && G.t - HON.foot[0].t > 50) HON.foot.shift(); while (HON.track.length && G.t - HON.track[0].t > 50) HON.track.shift(); while (HON.hole.length && G.t - HON.hole[0].t > 240) HON.hole.shift();
+  const W = HON.washing;
+  if (W) { const v = W.v; W.t += dt; if (v !== P.car || v.dead) HON.washing = null; else { v.vx *= 0.8; v.vy *= 0.8; v.throttle = 0; v.hb = true; for (let k = 0; k < 3; k++) { const q = rr(-1, 1) * v.d.L * 0.5, s = Math.random() < 0.5 ? -1 : 1; addPart('puff', v.x + Math.cos(v.a) * q - Math.sin(v.a) * s * v.d.W * 0.7, v.y + Math.sin(v.a) * q + Math.cos(v.a) * s * v.d.W * 0.7, rr(-20, 20), rr(-20, 20), rr(0.3, 0.6), rr(1.6, 3.4), { c: W.t < 2.2 ? '#f4fbff' : '#bfe0f4' }); } if (Math.random() < dt * 9) nz(0.25, 2600, 0.05, 'highpass'); if (W.t > 1) v.mud = Math.max(0, (v.mud || 0) - dt * 0.45); if (W.t > 4.2) { v.mud = 0; HON.washing = null; toast('Xe sạch bóng · -15.000₫'); sfxSuccess(); } } }
+  // a rainbow when the rain has gone and the sun is out
+  if (G.rain > 0.3) { HON.rained = 1; HON.said = false; HON.bowT = 0; } else if (HON.rained && G.rain < 0.12 && day) { HON.rained = 0; HON.bowT = 110; if (!HON.said) { HON.said = true; toast('Tạnh mưa rồi, có cầu vồng kìa anh!'); } }
+  if (HON.bowT > 0) HON.bowT -= dt; HON.bow += ((HON.bowT > 0 && day ? 1 : 0) - HON.bow) * Math.min(1, dt * 0.35);
+  // birds by day, crickets by night
+  if ((HON.sndT -= dt) <= 0) { HON.sndT = day ? rr(2.5, 8) : rr(0.8, 2.4); if (green && !wet && AU.ctx) { const t = pick(N), v = vol(t.x, t.y) * 0.5, d = spat(t.x, t.y), t0 = AU.ctx.currentTime; if (day) for (let k = 0, n = 2 + Math.random() * 3 | 0, f = rr(2500, 3600); k < n; k++) tone(f * rr(0.9, 1.1), 0.09, 0.02 * v, 'sine', t0 + k * 0.13, f * rr(1.1, 1.35), d); else for (let k = 0; k < 4; k++) tone(4300, 0.035, 0.012 * v, 'square', t0 + k * 0.07, 4200, d); } }
+}
+function honDraw() {
+  const dq = QB.decN, bn = QB.billN, ba = QB.billA, L = atCell(AT.leaf), F = atCell(AT.foot), S = atCell(AT.skid);
+  for (const l of HON.leaf) { if (!inView(l.x, l.y, 6)) continue; if (l.z > l.g + 0.5) qPush(bn, l.x, l.z, l.y, l.r, ...L, l.t * 3 + l.p, 0.35 + 0.65 * Math.abs(Math.sin(l.t * 4 + l.p)), ...l.c, 1); else qPush(dq, l.x, l.g + 0.5, l.y, l.p, l.r * 1.9, l.r * 1.2, ...L, ...l.c, clamp((l.end + 9 - l.t) / 2, 0, 1)); }
+  for (const f of HON.fly) if (inView(f.x, f.y, 6)) qPush(bn, f.x, f.zz || f.z, f.y, f.s, ...atCell(AT.wing), Math.sin(f.a) * 0.4, 0.2 + 0.8 * Math.abs(Math.sin(G.t * 17 + f.p)), ...f.c, 1);
+  for (const f of HON.bug) { const k = Math.max(0, Math.sin(G.t * 1.6 + f.p * 3)); if (k > 0.02 && inView(f.x, f.y, 6)) qPush(ba, f.x, groundZ(f.x, f.y) + f.z + Math.sin(G.t + f.p) * 2, f.y, 2.6, ...atCell(AT.bug), 0, 1, 0.75 * k, 1 * k, 0.25 * k, k); }
+  for (const f of HON.track) { if (!inView(f.x, f.y, 14)) continue; const c = FOOT_C[f.s]; QT.x = f.gx; QT.y = f.gy; qPush(dq, f.x, f.z + 0.35, f.y, f.a, f.l, f.m ? 1.6 : 3, ...S, c[0], c[1], c[2], c[3] * (f.dry ? 0.45 : 1) * clamp((50 - G.t + f.t) / 12, 0, 1)); }
+  for (const f of HON.foot) { if (!inView(f.x, f.y, 4)) continue; const c = FOOT_C[f.s]; QT.x = f.gx; QT.y = f.gy; qPush(dq, f.x, f.z + 0.4, f.y, f.a, 3.6, 2, ...F, c[0], c[1], c[2], c[3] * clamp((50 - G.t + f.t) / 12, 0, 1)); }
+  QT.x = QT.y = 0;
+  for (const a of HON.pets) if (inView(a.x, a.y, 12)) { drawPet(a); qPush(dq, a.x, (a.ez || 0) + 0.5, a.y, a.a, a.cat ? 9 : 11, a.cat ? 4.5 : 6, ...atCell(AT.shadow), 0, 0, 0, 0.32); }
+}
+function honMap(c, pos, S0, u, mini, mapHit) {
+  for (const w of HON.wash) { const [x, y] = pos(w.x, w.y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) continue; washIcon(c, x, y, (mini ? 0.6 : 0.95) * u); if (mapHit) mapHit(x, y, 12 * u, 'RỬA XE · 15.000₫, xe bẩn thành sạch bóng'); }
+}
+function washIcon(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#1f7fc4'; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); c.strokeStyle = '#e8f6ff'; c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(5.5, 1, 0, 5); c.quadraticCurveTo(-5.5, 1, 0, -6); c.fill(); c.restore(); }
+/* ============ painted walls: a gang's name on the walls of its turf ============
+   Four plaster panels in every zone (ZONES, 6j-turf.js). G in front of one: spray the own gang's name over
+   what is there. All four of a zone: the zone changes hands. Rival gangs come back and paint over. */
+const TAGS = { list: [], job: null, back: 120, tex: null, meKey: '', seen: false };
+const TAG_N = 4, TAG_CELL = 256, TAG_W = 27, TAG_H = 14;
+const tagMe = () => { const g = myGang(); return { name: g ? g.name : 'TỰ DO', tag: g ? g.tag : '#ffd34d' }; };
+const tagKey = () => { const m = tagMe(); return m.name + m.tag; };
+const tagDef = o => o === SIDE_ME ? tagMe() : GANG_DEFS[o];
+/* ---------- the walls ---------- */
+function tagInit() {
+  const keep = homeKeep().concat(CL.V); TAGS.list.length = 0;
+  for (const z of ZONES) {
+    const got = [];
+    for (let ring = 0; ring < 7 && got.length < TAG_N; ring++) for (let k = 0; k < 16 && got.length < TAG_N; k++) {
+      const a = (k + ring * 0.37) / 16 * TAU, x0 = z.cx + Math.cos(a) * (40 + ring * 62), y0 = z.cy + Math.sin(a) * (40 + ring * 62);
+      if (zoneAt(x0, y0) !== z || solidAt(x0, y0)) continue; const r = regionAtPoint(x0, y0); if (!r || !r.loop || r.type !== 'block' && r.type !== 'downtown') continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        let t = 0; for (t = 4; t < 90; t += 6) if (solidAt(x0 + dx * t, y0 + dy * t, true)) break; if (t >= 90) continue;
+        const w = wallHit(x0, y0, dx, dy, t); if (!w || w.s.ob || Math.cos(w.a) * dx + Math.sin(w.a) * dy > -0.9) continue;
+        // room for the panel along the wall and to stand in front of it
+        const tx = -Math.sin(w.a), ty = Math.cos(w.a), nx = Math.cos(w.a), ny = Math.sin(w.a), px = w.x + nx * 1.5, py = w.y + ny * 1.5;
+        let ok = true; for (const s of [-13, 0, 13]) if (!solidAt(w.x + tx * s - nx * 2, w.y + ty * s - ny * 2, true) || solidAt(px + tx * s + nx * 3, py + ty * s + ny * 3) || circAt(px + tx * s + nx * 8, py + ty * s + ny * 8, 7)) { ok = false; break; }
+        if (!ok || solidAt(px + nx * 14, py + ny * 14) || !regionAtPoint(px + nx * 9, py + ny * 9) || got.some(g => dist(g.x, g.y, px, py) < 90) || TAGS.list.some(g => dist(g.x, g.y, px, py) < 70) || keep.some(q => dist(q.x, q.y, px, py) < 34)) continue;
+        got.push({ x: px, y: py, a: w.a }); break;
+      }
+    }
+    for (const g of got) TAGS.list.push({ i: TAGS.list.length, z, x: g.x, y: g.y, a: g.a, own: z.own, v: TAGS.list.length % 2, k: 1, was: null });
+  }
+  const conc = rgb01('#9c978d'), pl = mat(rgb01('#cfc8b8'), 7);
+  for (const g of TAGS.list) {
+    const s = chunkAt(g.x, g.y).g.solid, tx = -Math.sin(g.a), ty = Math.cos(g.a), nx = Math.cos(g.a), ny = Math.sin(g.a), B = (u0, u1, w0, w1, y0, y1, c) => { const X = [g.x + tx * u0 + nx * w0, g.x + tx * u1 + nx * w1], Y = [g.y + ty * u0 + ny * w0, g.y + ty * u1 + ny * w1]; s.box(Math.min(...X), y0, Math.min(...Y), Math.max(...X), y1, Math.max(...Y), c); };
+    B(-14.6, 14.6, -1.4, 0, 0, 17.6, pl); B(-15.2, 15.2, -1.5, 0.5, 17.4, 18.6, conc); B(-15.2, -13.9, -1.5, 0.35, 0, 17.5, conc); B(13.9, 15.2, -1.5, 0.35, 0, 17.5, conc); B(-15.2, 15.2, -1.5, 0.35, 0, 1.4, conc);
+  }
+}
+/* ---------- the paint: 16 cells, two for every side ---------- */
+function tagCell(g, i, def, v) {
+  const S = TAG_CELL, r = mulberry32(900 + i * 37), c = def.tag, sh = def.shirt === '#17171c' || !def.shirt ? '#15151b' : def.shirt; g.save(); g.beginPath(); g.rect((i % 4) * S, Math.floor(i / 4) * S, S, S); g.clip(); g.translate((i % 4) * S, Math.floor(i / 4) * S); g.clearRect(0, 0, S, S);
+  g.translate(S / 2, S / 2); g.scale(1, TAG_W / TAG_H);   // the panel is wider than high: drawn squeezed
+  const H = S / 2 * TAG_H / TAG_W, haze = (x, y, q, col, a) => { const G0 = g.createRadialGradient(x, y, 0, x, y, q); G0.addColorStop(0, col); G0.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = G0; g.fillRect(x - q, y - q, q * 2, q * 2); g.globalAlpha = 1; };
+  for (let k = 0; k < 7; k++) haze((r() - 0.5) * 170, (r() - 0.5) * H * 1.1, 34 + r() * 30, v ? sh : c, 0.5);
+  g.lineCap = 'round'; for (let k = 0; k < 5; k++) { const x = (r() - 0.5) * 180, y = r() * H * 0.4; g.strokeStyle = c; g.globalAlpha = 0.75; g.lineWidth = 1.6 + r() * 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 14 + r() * 28); g.stroke(); } g.globalAlpha = 1;
+  const T = def.name.toUpperCase(), W = T.split(' '), L = W.length > 1 && T.length > 7 && v ? [W.slice(0, Math.ceil(W.length / 2)).join(' '), W.slice(Math.ceil(W.length / 2)).join(' ')] : [T]; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.rotate(v ? -0.05 : 0.04); g.transform(1, 0, -0.16, 1, 0, 0);
+  L.forEach((t, n) => {
+    let fs = L.length > 1 ? 46 : 62; g.font = fs + 'px ' + SIGNFONT; const w = g.measureText(t).width; if (w > 218) fs *= 218 / w; g.font = fs.toFixed(1) + 'px ' + SIGNFONT; const y = L.length > 1 ? (n - 0.5) * 47 : 2;
+    for (let q = 7; q > 0; q--) { g.fillStyle = '#0d0b12'; g.strokeStyle = '#0d0b12'; g.lineWidth = 6; g.strokeText(t, q, y + q * 0.8); }
+    g.strokeStyle = '#fff'; g.lineWidth = 11; g.strokeText(t, 0, y); g.strokeStyle = '#0d0b12'; g.lineWidth = 6; g.strokeText(t, 0, y);
+    const gr = g.createLinearGradient(0, y - fs / 2, 0, y + fs / 2); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, c); gr.addColorStop(1, v ? sh : c); g.fillStyle = gr; g.fillText(t, 0, y);
+  });
+  g.fillStyle = c; if (!v) { g.strokeStyle = '#0d0b12'; g.lineWidth = 3; g.beginPath(); const y = -H + 9; g.moveTo(-22, y + 14); g.lineTo(-26, y - 4); g.lineTo(-11, y + 5); g.lineTo(0, y - 8); g.lineTo(11, y + 5); g.lineTo(26, y - 4); g.lineTo(22, y + 14); g.closePath(); g.stroke(); g.fill(); }   // a crown
+  for (let k = 0; k < 26; k++) { g.globalAlpha = 0.5 + r() * 0.5; g.beginPath(); g.arc((r() - 0.5) * 230, (r() - 0.5) * H * 1.9, 0.6 + r() * 1.8, 0, TAU); g.fill(); }
+  g.restore();
+}
+function tagTexture() {
+  const S = TAG_CELL * 4; if (!TAGS.cv) { TAGS.cv = cnv(S, S); const g = TAGS.cv.getContext('2d'); GANG_DEFS.forEach((d, i) => { tagCell(g, i * 2, d, 0); tagCell(g, i * 2 + 1, d, 1); }); }
+  const g = TAGS.cv.getContext('2d'), i = GANG_DEFS.length * 2; tagCell(g, i, tagMe(), 0); tagCell(g, i + 1, tagMe(), 1); TAGS.meKey = tagKey();
+  if (TAGS.tex) gl.deleteTexture(TAGS.tex); TAGS.tex = glTex(TAGS.cv, false, true, false);
+}
+const tagIdx = (o, v) => (o === SIDE_ME ? GANG_DEFS.length : o) * 2 + v;
+function tagDraw(m) {
+  if (!QB.tag) QB.tag = glQuads(80); if (!TAGS.tex || TAGS.meKey !== tagKey()) tagTexture(); QB.tag.count = 0;
+  const put = (g, o, v, a) => { const i = tagIdx(o, v); qPush(QB.tag, g.x + Math.cos(g.a) * 0.25, 9.4, g.y + Math.sin(g.a) * 0.25, g.a, TAG_W, TAG_H, i % 4, Math.floor(i / 4), 1, 1, 1, a); };
+  for (const g of TAGS.list) { if (!inView(g.x, g.y, 30) || dist2(g.x, g.y, cam.x, cam.y) > 1200 * 1200) continue; if (g.k < 1 && g.was !== null) put(g, g.was, g.v, 1 - smooth01(g.k, 0.25, 1)); put(g, g.own, g.v, smooth01(g.k, 0, 0.9)); }
+  if (!QB.tag.count) return; useProg(P_WALL); gl.uniform1f(P_WALL.u.uCell, 1 / 4); QB.tag.dirty = true; drawQuads(P_WALL, QB.tag, TAGS.tex, false, m);
+}
+/* ---------- spraying ---------- */
+function tagNear() { if (!P.active || P.car || P.downT > 0 || P.z > 1) return null; let b = null, bd = 24 * 24; for (const g of TAGS.list) { const d = dist2(g.x + Math.cos(g.a) * 6, g.y + Math.sin(g.a) * 6, P.x, P.y); if (d < bd) { bd = d; b = g; } } return b; }
+const tagCount = z => { let n = 0, t = 0; for (const g of TAGS.list) if (g.z === z) { t++; if (g.own === SIDE_ME) n++; } return [n, t]; };
+function tagHint() {
+  if (TAGS.job) return 'ĐANG XỊT SƠN · ' + Math.round(TAGS.job.t / TAGS.job.T * 100) + '% · ĐỨNG YÊN';
+  const g = tagNear(); if (!g || g.own === SIDE_ME || ZG.on) return null; const [n, t] = tagCount(g.z);
+  return clKey() + 'XỊT TÊN ' + tagMe().name.toUpperCase() + ' LÊN TƯỜNG · ' + g.z.name.toUpperCase() + ' ' + n + '/' + t;
+}
+function tagAction() {
+  if (TAGS.job) return true; const g = tagNear(); if (!g || ZG.on) return false; if (g.own === SIDE_ME) return false;
+  TAGS.job = { g, t: 0, T: 3.4, x: P.x, y: P.y }; g.was = g.own; P.a = g.a + Math.PI; sfxSpray(); return true;
+}
+function tagFinish(g) {
+  g.own = SIDE_ME; g.k = 1; g.was = null; TAGS.job = null; const z = g.z, [n, t] = tagCount(z), d = GANG_DEFS[z.own];
+  sfxCash(); G.money += 3000; xpGain(8, 'xịt tường'); floatText(P.x, P.y - 18, '+3.000₫', '#8fe08a');
+  for (const c of GANG.crews) if (z.own >= 0 && c.def === d && c.members.some(e => e.state !== 'down' && dist2(e.x, e.y, P.x, P.y) < 300 * 300)) gangProvoke(c, 'xịt tường');   // seen by the owners
+  if (cops.some(q => q.state !== 'down' && dist2(q.x, q.y, P.x, P.y) < 260 * 260)) { addHeat('vandal', 1, 1); toast('Công an thấy anh vẽ bậy!'); }
+  if (n >= t && z.own !== SIDE_ME) { z._tag = SIDE_ME; zoneTaken(z); phAdd('Đàn em', 'Tường ở ' + z.name + ' toàn tên mình rồi. Khu đó giờ của anh!', null); }
+  else toast(z.name + ': ' + n + '/' + t + ' bức tường' + (z.own === SIDE_ME ? ' đã sửa lại' : ' · đủ ' + t + ' là khu về tay anh'), 3.2);
+  save();
+}
+function tagTick(dt) {
+  if (G.state !== 'play') return; const J = TAGS.job;
+  for (const z of ZONES) if (z._tag !== z.own) { if (z._tag !== undefined) for (const g of TAGS.list) if (g.z === z && g.own !== z.own) { g.was = g.own; g.own = z.own; g.k = 0; } z._tag = z.own; }   // the zone changed hands in a fight
+  for (const g of TAGS.list) if (g.k < 1 && !(J && J.g === g)) { g.k = Math.min(1, g.k + dt / 2.5); if (g.k >= 1) g.was = null; }
+  if (J) {
+    const g = J.g; if (Math.hypot(P.vx, P.vy) < 25 && !(P.downT > 0) && dist(P.x, P.y, J.x, J.y) < 14) { P.x = J.x; P.y = J.y; }   // someone brushing past does not spoil it
+    if (P.car || P.downT > 0 || P.hp <= 0 || dist(P.x, P.y, J.x, J.y) > 9) { TAGS.job = null; toast('Bỏ dở, tường chưa đổi'); return; }
+    J.t += dt; P.a = g.a + Math.PI; const u = Math.sin(J.t * 3.1) * 9, tx = -Math.sin(g.a), ty = Math.cos(g.a), c = tagMe().tag; CLP.act = 'spray'; CLP.actT = 0.25;
+    if (Math.random() < dt * 34) addPart('puff', g.x + tx * u + Math.cos(g.a) * 2, g.y + ty * u + Math.sin(g.a) * 2, Math.cos(g.a) * 8 + rr(-8, 8), Math.sin(g.a) * 8 + rr(-8, 8), rr(0.3, 0.6), rr(1.4, 2.8), { c, h: rr(8, 14), vh: -4 });
+    if (Math.floor(J.t * 1.2) !== Math.floor((J.t - dt) * 1.2)) sfxSpray(); if (J.t >= J.T) tagFinish(g);
+    return;
+  }
+  // a rival gang paints over a wall while the player is away
+  if ((TAGS.back -= dt) <= 0) {
+    TAGS.back = rr(140, 260); if (ZG.on || HORDE.on || G.mission) return; const L = TAGS.list.filter(g => g.own === SIDE_ME && dist2(g.x, g.y, P.x, P.y) > 500 * 500); if (!L.length || Math.random() < 0.4) return;
+    const g = pick(L), o = g.z.home; if (myGang() === GANG_DEFS[o]) return; g.was = g.own; g.own = o; g.k = 0; phAdd('Đàn em', 'Băng ' + GANG_DEFS[o].name + ' vừa xịt đè lên hình của mình ở ' + g.z.name + '. Anh qua xịt lại nhé!', null);
+  }
+}
+function tagMap(c, pos, S0, u, mini, mapHit) {
+  if (!mini && MAPV.z < 2.2) return;
+  for (const g of TAGS.list) { const [x, y] = pos(g.x, g.y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) continue; tagIcon(c, x, y, (mini ? 0.5 : 0.8) * u, tagDef(g.own).tag); if (mapHit) mapHit(x, y, 9 * u, 'Tường sơn · tên băng ' + tagDef(g.own).name + (g.own === SIDE_ME ? ' (của anh)' : ' · xịt đè được')); }
+}
+function tagIcon(c, x, y, s, col) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#1b1622'; c.strokeStyle = '#e8e2d4'; c.lineWidth = 1.3; c.fillRect(-9, -6, 18, 12); c.strokeRect(-9, -6, 18, 12); c.strokeStyle = col; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-6, 2.5); c.quadraticCurveTo(-3, -5, 0, 1); c.quadraticCurveTo(3, 5, 6, -3); c.stroke(); c.restore(); }
+function tagSaveData() { return TAGS.list.map(g => g.own); }
+function tagRestore(s) { TAGS.job = null; TAGS.back = rr(140, 260); for (const z of ZONES) z._tag = z.own; TAGS.list.forEach((g, i) => { g.k = 1; g.was = null; const o = Array.isArray(s) && s.length === TAGS.list.length ? s[i] : g.z.own; g.own = o === SIDE_ME || o >= 0 && o < GANG_DEFS.length ? o : g.z.own; }); }
+/* ============ things that happen in the street ============
+   Every few minutes one of three, near the player in the city: a wedding procession, a school letting
+   out, a house on fire with a fire engine. Their people are a cast of their own (castP: drawn, not
+   simulated as passers-by). G takes part: congratulate, lead the children over the road, hold a hose. */
+const SE = { on: null, wait: 70, last: '', done: { cuoi: 0, truong: 0, chay: 0 } };
+const SE_NAME = { cuoi: 'ĐÁM CƯỚI', truong: 'TAN TRƯỜNG', chay: 'CHÁY NHÀ' };
+const angDiff = (a, b) => wrapAng(a - b);
+/* ---------- the cast: people and cars that only play a part ---------- */
+function castP(look, x, y, a, phase, moving, o) {
+  if (!inView(x, y, 22)) return; const z = o && o.ez !== undefined ? o.ez : elevLow(x, y);
+  person(look, x, y, a, o && o.pose || 'walk', phase, !!moving, Object.assign({ see: !o || o.mu === undefined, tm: G.t + (look._tm || (look._tm = Math.random() * 9)), ez: z }, o));
+  if (!o || !o.noSh) qPush(QB.decN, x, z + 0.5, y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.26);
+}
+// someone who walks through points: {look, x, y, a, sp, ph, mv}; true when there
+function castGo(q, x, y, sp, dt) {
+  const dx = x - q.x, dy = y - q.y, d = Math.hypot(dx, dy); if (d < 1.5) { q.mv = false; return true; }
+  const s = Math.min(d, sp * dt); q.x += dx / d * s; q.y += dy / d * s; q.a += angDiff(Math.atan2(dy, dx), q.a) * Math.min(1, dt * 8); q.ph += s * 0.17; q.mv = true; return false;
+}
+function castBar(x, y, S, text, col) { floatText(x, y, text, col || '#ffe08a'); }
+/* ---------- a stretch of street near the player ---------- */
+function seSpot(r0, r1, len) {
+  const C = [];
+  for (const e of edges) {
+    if (e.land || e.noTraffic || e.bridge || e.deck) continue; const mx = (e.x0 + e.x1) / 2, my = (e.y0 + e.y1) / 2, d = dist(mx, my, P.x, P.y); if (d < r0 || d > r1) continue;
+    const l = dist(e.x0, e.y0, e.x1, e.y1); if (l < 380 || l > 520 || elevTop(mx, my) > 1) continue; const dx = (e.x1 - e.x0) / l, dy = (e.y1 - e.y0) / l;
+    for (const s of [-1, 1]) {
+      const nx = -dy * s, ny = dx * s, r = regionAtPoint(mx + nx * 80, my + ny * 80), q = regionAtPoint(mx - nx * 80, my - ny * 80); if (!r || r.type !== 'block' || !q || q.type === 'water') continue;
+      let ok = true; for (let u = -len; u <= len && ok; u += 12) for (const o of [48, 56]) if (solidAt(mx + dx * u + nx * o, my + dy * u + ny * o)) { ok = false; break; }
+      if (!ok || CL.V.some(V => dist2(V.x, V.y, mx + nx * 60, my + ny * 60) < (len + 40) * (len + 40)) || SHOPS.some(V => dist2(V.x, V.y, mx + nx * 60, my + ny * 60) < 150 * 150) || TAGS.list.some(V => dist2(V.x, V.y, mx + nx * 60, my + ny * 60) < 60 * 60)) continue;
+      C.push({ x: mx, y: my, dx, dy, nx, ny, d: Math.abs(d - 260) + Math.random() * 90, e });
+    }
+  }
+  C.sort((a, b) => a.d - b.d); return C[0] || null;
+}
+const seAt = (S, u, o) => [S.x + S.dx * u + S.nx * o, S.y + S.dy * u + S.ny * o];
+/* ---------- the props ---------- */
+function seInit() {
+  if (IM.seGate) return; const W = [1, 1, 1], pink = [0.95, 0.5, 0.62], red = [0.82, 0.1, 0.12], gold = [0.95, 0.76, 0.25], rnd = mulberry32(77), one = (n, f, k) => { const g = new Geo(); f(g); IM[n] = glInst(g, k || 8); };
+  const flower = (g, x, y, z, r, c) => { g.ico ? g.ico(x, y, z, r, c, 0.8) : g.box(x - r, y - r, z - r, x + r, y + r, z + r, c); };
+  // the wedding gate: an arch of flowers over the pavement (x along the walk, z across)
+  one('seGate', g => { for (const s of [-1, 1]) g.box(-0.8, 0, s * 9.4 - 0.8, 0.8, 21, s * 9.4 + 0.8, [0.96, 0.94, 0.9]); for (let k = 0; k <= 44; k++) { const t = k / 44, a = Math.PI * t; let y, z; if (t < 0.28) { y = t / 0.28 * 20; z = -9.4; } else if (t > 0.72) { y = (1 - t) / 0.28 * 20; z = 9.4; } else { const b = Math.PI * (t - 0.28) / 0.44; y = 20 + Math.sin(b) * 5.5; z = -9.4 * Math.cos(b); } flower(g, (rnd() - 0.5) * 1.6, y + 0.6, z, 1.1 + rnd() * 0.7, [pink, W, red, [0.98, 0.85, 0.4], [0.35, 0.6, 0.3]][Math.floor(rnd() * 5)]); } g.box(-0.4, 21.6, -6.6, 0.4, 24.4, 6.6, red); });
+  one('seTray', g => { g.cyl(0, 0, 0, 0.5, 2.1, 12, red, gold); g.cone ? g.cone(0, 0, 0.5, 3, 1.9, 12, red) : g.box(-1.6, 0.5, -1.6, 1.6, 2.6, 1.6, red); g.box(-0.3, 2.8, -0.3, 0.3, 3.6, 0.3, gold); }, 16);
+  one('seBouq', g => { for (let k = 0; k < 9; k++) flower(g, (rnd() - 0.5) * 1.2, 0.6 + rnd() * 0.7, (rnd() - 0.5) * 1.3, 0.5, k % 3 ? pink : W); g.box(-0.2, -0.9, -0.2, 0.2, 0.5, 0.2, [0.3, 0.55, 0.3]); }, 8);
+  one('seCarFl', g => { for (let k = 0; k < 26; k++) { const a = k / 26 * TAU, x = Math.cos(a) * 3.4, z = Math.sin(a) * 2.6; flower(g, x, 0.6, z, 0.95, k % 4 === 0 ? red : k % 2 ? pink : W); } flower(g, 0, 0.8, 0, 1.6, red); }, 6);
+  one('seSkirt', g => { const n = 14, R = [[9.4, 1.35], [7, 2.2], [3, 3.5], [0.3, 4.7]]; for (let i = 0; i < 3; i++) for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU, p = (t, q) => [Math.cos(t) * q[1], q[0], Math.sin(t) * q[1]]; g.quad(p(a, R[i]), p(b, R[i]), p(b, R[i + 1]), p(a, R[i + 1]), [Math.cos((a + b) / 2), 0.25, Math.sin((a + b) / 2)], k % 2 ? W : [0.95, 0.95, 0.97]); } }, 4);
+  one('seScarf', g => { g.tri([0.95, 14.2, -0.9], [0.95, 14.2, 0.9], [1.35, 12.2, 0], [0.86, 0.08, 0.1], [1, 0.1, 0]); g.box(-1.1, 14, -1.15, 0.95, 14.7, 1.15, [0.86, 0.08, 0.1]); }, 30);
+  one('seSchool', g => { for (const s of [-1, 1]) { g.box(-1.6, 0, s * 13 - 1.6, 1.6, 24, s * 13 + 1.6, [0.93, 0.8, 0.45]); g.box(-2, 24, s * 13 - 2, 2, 25.4, s * 13 + 2, [0.75, 0.25, 0.18]); } g.box(-0.9, 21, -11.6, 0.9, 27.5, 11.6, [0.16, 0.36, 0.62]); for (let k = -10; k <= 10; k += 1.6) for (const s of [-1, 1]) if (Math.abs(k) > 5.4) g.box(-0.25, 0, k - 0.2, 0.25, 13, k + 0.2, [0.25, 0.42, 0.55]); }, 2);
+  one('seHose', g => { g.cyl(0, 0, 0, 0.35, 3.2, 14, [0.8, 0.7, 0.3], [0.7, 0.2, 0.15]); }, 4);
+}
+/* ---------- start and stop ---------- */
+function seBusy() { return ZG.on || HORDE.on || BRAWL.on || !!G.mission || G.stars > 0 || G.over || CUT.on || (typeof DBI !== 'undefined' && DBI.on) || KARA.on || !P.active; }
+function seStart(kind, spot) {
+  if (SE.on) seStop(); const S = spot || seSpot(120, 700, kind === 'cuoi' ? 120 : 70); if (!S) return false; seInit();
+  const E = SE.on = { kind, S, t: 0, st: 0, folk: [], cars: [], joined: 0, x: S.x + S.nx * 54, y: S.y + S.ny * 54 }, lk = (o) => Object.assign({ skin: pick(SKINS), hair: pick(HAIRS), hat: false }, o), A = Math.atan2(S.dy, S.dx), add = (look, u, o, x) => { const [px, py] = seAt(S, u, o), q = Object.assign({ look, x: px, y: py, a: A, ph: 0, mv: false }, x); E.folk.push(q); return q; };
+  E.A = A; E.F = Math.atan2(-S.ny, -S.nx);   // along the street; towards the road
+  if (kind === 'cuoi') {
+    add(lk({ shirt: '#1b2030', pants: '#1b2030', fem: false, rpn: 'eric' }), -96, 50.5, { r: 'groom', o: 50.5 }); add(lk({ shirt: '#fbfaf6', pants: '#fbfaf6', fem: true }), -96, 56.5, { r: 'bride', o: 56.5 });
+    for (let k = 0; k < 6; k++) { const L = k % 2 ? Object.assign(vnDress('aodai'), { hat: false, shirt: '#c8203a', pants: '#f6f4ee' }) : lk({ shirt: '#f2efe6', pants: '#20242e', fem: false }); add(L, -112 - Math.floor(k / 2) * 14, k % 2 ? 57 : 50, { r: 'tray', o: k % 2 ? 57 : 50 }); }
+    for (let k = 0; k < 6; k++) add(vnDress(k % 3 === 0 ? 'old' : k % 3 === 1 ? 'aodai' : 'x'), 34 + k * 7, k % 2 ? 60.5 : 45.5, { r: 'guest', o: k % 2 ? 60.5 : 45.5, a: A + Math.PI });
+    for (const q of E.folk) q.look.pk = { h: [], b: null, n: null };
+    for (let k = 0; k < 2; k++) { const [x, y] = seAt(S, 86 + k * 52, 38); const v = makeVehicle(k ? 'sedan' : 'sedan', x, y, A, { model: k ? undefined : 'sedan_lux', color: k ? '#c9ced6' : '#f4f1ea', role: 'parked' }); v.wed = k ? 1 : 2; v.keep = true; vehicles.push(v); E.cars.push(v); }
+  } else if (kind === 'truong') {
+    for (let k = 0; k < 14; k++) { const b = k % 2; add(lk({ shirt: '#f7f7f4', pants: b ? '#1f2c4d' : '#26304a', fem: !!b, pk: { h: [], b: ['kPack', PK_COL[k % 8]], n: null } }), rr(-9, 9), 74, { r: 'kid', k, t0: k * 0.9 + rr(0, 0.8), st: 0 }); }
+    for (let k = 0; k < 7; k++) { const L = vnDress(['x', 'old', 'xeom', 'aodai'][k % 4]); L.hat = k % 3 === 0; add(L, (k % 2 ? 1 : -1) * (26 + Math.floor(k / 2) * 14), 46, { r: 'par', a: E.F + Math.PI }); }
+  } else {
+    // the wall that burns: straight behind the pavement
+    let w = null; for (const u of [0, 20, -20, 40, -40]) { const [x, y] = seAt(S, u, 56); for (let t = 6; t < 60; t += 4) if (solidAt(x + S.nx * t, y + S.ny * t, true)) { w = wallHit(x, y, S.nx, S.ny, t); if (w) { E.u = u; break; } } if (w) break; }
+    if (!w) { SE.on = null; return false; } E.wx = w.x - S.nx * 1.5; E.wy = w.y - S.ny * 1.5; E.hp = 100; E.wat = 0; E.mine = 0;
+    for (let k = 0; k < 5; k++) add(vnDress(k % 2 ? 'x' : 'old'), E.u - 62 + k * 7, 48 + (k % 2) * 8, { r: 'watch', a: A });
+    // the fire engine comes by road
+    const R = roadSpot(S.x, S.y, 330, 800, 'van', true) || roadSpot(S.x, S.y, 250, 1100, 'van', false), T = seAt(S, E.u + 52, 24);
+    const v = makeVehicle('van', R ? R.x : T[0], R ? R.y : T[1], R ? R.a : A, { model: 'truck_fire', role: 'cuuhoa', driver: R ? 'ai' : null, color: '#c8161d' }); v.keep = true; v.siren = true; v.rider = { shirt: '#c98a1d', helmet: '#c8161d' }; if (R) v.ai = { kind: 'goto', T: { x: T[0], y: T[1], near: 60 }, via: [], aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 }; vehicles.push(v); E.cars.push(v); E.truck = v; E.T = T;
+  }
+  SE.last = kind; toast(kind === 'cuoi' ? '💒 Đám cưới rước dâu gần đây, ra chung vui nhé!' : kind === 'truong' ? '🏫 Tan trường rồi, đi đường nhớ nhường các cháu!' : '🔥 Cháy nhà gần đây! Xe cứu hỏa đang tới', 4); return true;
+}
+function seStop() {
+  const E = SE.on; if (!E) return; SE.on = null; SE.wait = rr(110, 210);
+  for (const v of E.cars) { if (v === P.car || !vehicles.includes(v)) { v.keep = false; continue; } v.keep = false; v.siren = false; v.hb = false; if (!v.dead) { v.driver = 'ai'; v.role = 'traffic'; aiInitRoute(v, null, null, 'traffic'); } }
+}
+/* ---------- every frame ---------- */
+function seTick(dt) {
+  if (G.state !== 'play') return; const E = SE.on;
+  if (!E) {
+    if (seBusy()) { SE.wait = Math.max(SE.wait, 25); return; } if ((SE.wait -= dt) > 0) return; SE.wait = 20; const h = (G.clock / 60) % 24; if (onMainland(P.x) || G.rain > 0.5) return;
+    const L = []; if (h >= 10.6 && h < 11.8 || h >= 16.2 && h < 17.6) L.push('truong', 'truong', 'truong'); if (h >= 7 && h < 18) L.push('cuoi'); if (h >= 6 && h < 23) L.push('chay'); const K = L.filter(k => k !== SE.last); if (K.length) seStart(pick(K)); return;
+  }
+  const S = E.S, d = dist(P.x, P.y, E.x, E.y); E.t += dt; if (d > 1300 || E.t > 240 || ZG.on || HORDE.on) { seStop(); return; }
+  ({ cuoi: seWed, truong: seSchool, chay: seFire })[E.kind](E, S, dt, d);
+}
+const seFold = (E, r) => E.folk.filter(q => q.r === r);
+function seWed(E, S, dt, d) {
+  const near = d < 420;
+  if (E.st === 0) {   // the procession walks to the gate, once someone is there to see it
+    if (!near && E.t < 60) { E.t = Math.min(E.t, 50); return; } const go = 15 * dt; let lead = 0;
+    for (const q of E.folk) { if (q.r === 'guest') continue; const u = (q.x - S.x) * S.dx + (q.y - S.y) * S.dy, goal = q.r === 'tray' ? 6 - (112 - 96) - Math.floor(seFold(E, 'tray').indexOf(q) / 2) * 14 : 16; if (u < goal) { const [x, y] = seAt(S, Math.min(goal, u + 6), q.o); castGo(q, x, y, 15, dt); } else q.mv = false; if (q.r === 'bride') lead = u; }
+    if (near && Math.floor(E.t * 1.6) !== Math.floor((E.t - dt) * 1.6)) { const v = vol(E.x, E.y); if (v > 0.03) { const M = [523, 659, 784, 659, 698, 880, 784, 0, 587, 698, 784, 698, 659, 587, 523, 0], f = M[Math.floor(E.t * 1.6) % 16]; if (f) tone(f, 0.42, 0.05 * v, 'triangle', 0, f, spat(E.x, E.y)); tone(131, 0.12, 0.06 * v, 'sine', 0, 80, spat(E.x, E.y)); } }
+    if (lead > 13) { E.st = 1; E.t1 = 0; sfxSuccess(); }
+  } else if (E.st === 1) {   // photographs under the gate, confetti
+    E.t1 += dt; for (const q of E.folk) { q.mv = false; const f = q.r === 'groom' ? Math.PI / 2 * 0.5 : 0; q.a += angDiff(q.r === 'guest' ? E.A + Math.PI : E.A, q.a) * Math.min(1, dt * 4); q.act = q.r === 'guest' && Math.sin(G.t * 1.3 + q.x) > -0.2 ? 'wave' : q.r === 'groom' && Math.sin(G.t) > 0.5 ? 'wave' : null; q.emo = 'happy'; }
+    if (Math.random() < dt * 26) { const [x, y] = seAt(S, rr(-6, 32), rr(44, 62)); addPart('conf', x, y, rr(-8, 8), rr(-8, 8), 2.6, 1, { h: rr(22, 30), vh: -8, c: pick(['#ff5a7a', '#ffd34d', '#fff', '#7ad0ff']) }); }
+    if (E.t1 > 26) { E.st = 2; E.t1 = 0; }
+  } else {   // into the car and off
+    E.t1 += dt; const v = E.cars[0]; for (const q of E.folk) if (q.r === 'groom' || q.r === 'bride') { if (!q.in && v) { if (castGo(q, v.x - S.nx * (q.r === 'bride' ? -12 : 14), v.y - S.ny * (q.r === 'bride' ? -12 : 14), 17, dt) || E.t1 > 12) q.in = true; } } else { q.mv = false; q.act = 'wave'; }
+    if (E.t1 > 13 && !E.left) { E.left = true; for (const w of E.cars) if (vehicles.includes(w) && w !== P.car && !w.dead) { w.driver = 'ai'; w.role = 'traffic'; aiInitRoute(w, null, null, 'traffic'); } }
+    if (E.t1 > 34) seStop();
+  }
+}
+function seSchool(E, S, dt, d) {
+  const par = seFold(E, 'par'), kids = seFold(E, 'kid'); if (E.t < 0.1 && d < 420) kqBell(); let left = 0;
+  for (const q of kids) {
+    if (E.t < q.t0) { left++; continue; } if (q.st === 9) continue; left++;
+    if (q.st === 0) { const [x, y] = seAt(S, (q.k % 5 - 2) * 3, 60); if (castGo(q, x, y, 24, dt)) q.st = E.cross ? 5 : 1; }
+    else if (q.st === 1) {   // most have someone waiting; five wait to be led over the road
+      if (q.k >= 9) { const [x, y] = seAt(S, (q.k - 11) * 6, 45); if (castGo(q, x, y, 20, dt)) q.a = E.F; if (E.lead) q.st = 5; }
+      else { const p = par[q.k % par.length], o = q.k < 7 ? 4 : -5; if (castGo(q, p.x - Math.cos(p.a) * 0 + S.dx * o, p.y + S.dy * o + S.ny * 5, 28, dt)) { q.st = 2; q.t2 = rr(2, 5); p.act = 'wave'; } }
+    } else if (q.st === 2) { if ((q.t2 -= dt) < 0) { q.st = 3; const p = par[q.k % par.length]; q.par = q.k < 7 ? p : null; p.act = null; p.go = p.go || (q.x - S.x) * S.dx + (q.y - S.y) * S.dy > 0 ? 1 : -1; } }
+    else if (q.st === 3) { const p = q.par || par[q.k % par.length], u = (q.x - S.x) * S.dx + (q.y - S.y) * S.dy, g = p.go || 1; const [x, y] = seAt(S, u + g * 10, q.par ? 52 : 57); castGo(q, x, y, 17, dt); if (q.par) { const [a, b] = seAt(S, u + g * 10, 45.5); castGo(p, a, b, 17.5, dt); } if (Math.abs(u) > 175) { q.st = 9; if (q.par) p.gone = true; } }
+    else if (q.st === 5) { const n = q.k - 9, lx = P.x - Math.cos(P.a) * (10 + n * 7), ly = P.y - Math.sin(P.a) * (10 + n * 7); if (dist(q.x, q.y, lx, ly) > 5) castGo(q, lx, ly, 40, dt); else q.mv = false; }
+    else if (q.st === 6) { const [x, y] = seAt(S, (q.k - 11) * 9 + (q.k < 11 ? -120 : 120), -56); if (castGo(q, x, y, 20, dt)) q.st = 9; }
+  }
+  if (E.lead && !E.over) {   // traffic waits while they are on the road
+    const o = (P.x - S.x) * S.nx + (P.y - S.y) * S.ny; for (const v of vehicles) if (v.driver === 'ai' && !v.siren) { const u = (v.x - S.x) * S.dx + (v.y - S.y) * S.dy, w = (v.x - S.x) * S.nx + (v.y - S.y) * S.ny; if (Math.abs(w) < 46 && Math.abs(u) < 130 && u * (v.vx * S.dx + v.vy * S.dy) < 0) { v.vx *= Math.exp(-dt * 6); v.vy *= Math.exp(-dt * 6); } }
+    if (o < -47) { E.over = true; for (const q of kids) if (q.st === 5) q.st = 6; SE.done.truong++; G.money += 30000; xpGain(30, 'dắt các cháu qua đường'); floatText(P.x, P.y, '+30.000₫', '#8fe08a'); toast('Các cháu: Chúng cháu cảm ơn anh ạ!', 3); sfxSuccess(); save(); }
+    if (P.car || dist(P.x, P.y, E.x, E.y) > 260) { E.lead = false; for (const q of kids) if (q.st === 5) q.st = 1; }
+  }
+  if (!left || E.t > 100 && !E.lead) seStop();
+}
+function kqBell() { const v = vol(SE.on.x, SE.on.y); for (let k = 0; k < 9; k++) tone(1760, 0.09, 0.07 * v, 'square', k * 0.11, 1700, spat(SE.on.x, SE.on.y)); }
+function seFire(E, S, dt, d) {
+  const v = E.truck, near = d < 700, pow = E.hp / 100;
+  if (near && E.hp > 0) {
+    if (Math.random() < dt * 20 * (0.3 + pow)) { const u = rr(-9, 9); addPart('fire', E.wx + S.dx * u, E.wy + S.dy * u, -S.nx * 6 + rr(-4, 4), -S.ny * 6 + rr(-4, 4), rr(0.35, 0.75), rr(5, 10) * (0.45 + pow * 0.7), { h: pick([24, 26, 40]) + rr(0, 5), vh: rr(18, 34) }); }
+    if (Math.random() < dt * 11) smoke2(E.wx + S.dx * rr(-9, 9) - S.nx * 4, E.wy + S.dy * rr(-9, 9) - S.ny * 4, 38 + rr(0, 10), pow);
+  }
+  if (!E.fm) {
+    // the engine is here (or could not get through: it stands there when nobody looks)
+    const there = !vehicles.includes(v) || v.dead ? 'gone' : dist(v.x, v.y, E.T[0], E.T[1]) < 95 ? 'yes' : null;
+    if (there === 'gone') { seStop(); return; }
+    if (there || E.t > 38 && !inView(v.x, v.y, 60) && !inView(E.T[0], E.T[1], 60) || E.t > 60) {
+      if (!there) { v.x = E.T[0]; v.y = E.T[1]; v.a = E.A; } v.vx = v.vy = v.w = 0; v.driver = null; v.ai = null; v.throttle = 0; v.hb = true; v.role = 'parked'; E.fm = [];
+      for (let k = 0; k < 3; k++) { const q = { look: { shirt: '#c98a1d', pants: '#8a6420', uni: true, skin: pick(SKINS), hair: '#111', hat: false, fem: false, pk: { h: [], b: null, n: null } }, x: v.x + S.nx * 16 - S.dx * k * 9, y: v.y + S.ny * 16 - S.dy * k * 9, a: E.A, ph: 0, mv: false, r: 'fm', k }; E.folk.push(q); E.fm.push(q); }
+      toast('Lính cứu hỏa đã tới! Lại gần xe bấm ' + clKey().replace(' · ', '') + ' để cầm vòi giúp', 4);
+    }
+    if (near && Math.floor(E.t * 1.7) !== Math.floor((E.t - dt) * 1.7)) { const w = vol(v.x, v.y); if (w > 0.02) tone(Math.floor(E.t * 1.7) % 2 ? 640 : 880, 0.5, 0.07 * w, 'sawtooth', 0, Math.floor(E.t * 1.7) % 2 ? 620 : 900, spat(v.x, v.y)); }
+    return;
+  }
+  let hoses = 0; for (const q of E.fm) { const [x, y] = seAt(S, E.u + (q.k - 1) * 16, 34 + (q.k === 1 ? 0 : 5)); if (E.hp <= 0) { if (E.t1 > 5) castGo(q, v.x + S.nx * 14, v.y + S.ny * 14, 15, dt); else { q.mv = false; q.act = 'wave'; } continue; } if (castGo(q, x, y, 34, dt)) { q.a += angDiff(Math.atan2(E.wy - q.y, E.wx - q.x), q.a) * Math.min(1, dt * 6); q.act = 'spray'; hoses++; seWater(E, q.x, q.y, q.a, dt); } }
+  if (E.hose) { if (P.car || P.downT > 0 || dist(P.x, P.y, E.wx, E.wy) > 120) { E.hose = false; toast('Buông vòi nước'); } else { hoses += 3; E.mine += dt; P.a += angDiff(Math.atan2(E.wy - P.y, E.wx - P.x), P.a) * Math.min(1, dt * 8); CLP.act = 'spray'; CLP.actT = 0.2; seWater(E, P.x, P.y, P.a, dt, 1); } }
+  if (hoses && E.hp > 0) { E.hp -= dt * hoses * 0.62; const w = vol(E.x, E.y); if (Math.random() < dt * 5 && w > 0.03) nz(0.35, 1800, 0.05 * w, 'bandpass', 0.6, spat(E.x, E.y)); if (E.hp <= 0) { E.hp = 0; E.t1 = 0; v.siren = false; E.hose = false; if (E.mine > 1) { const pay = 40000 + Math.min(80000, Math.round(E.mine / 20 * 8) * 10000); SE.done.chay++; G.money += pay; xpGain(50, 'chữa cháy'); floatText(P.x, P.y, '+' + fmtMoney(pay), '#8fe08a'); bigMsg('DẬP XONG LỬA', 'Cả phố cảm ơn anh · +' + fmtMoney(pay), 'good', 3); sfxSuccess(); save(); } else if (d < 500) toast('Lửa đã tắt, không ai bị thương'); } }
+  if (E.hp <= 0) { E.t1 += dt; for (const q of E.folk) if (q.r === 'watch') { q.act = E.t1 < 8 ? 'wave' : null; q.emo = 'happy'; } if (E.t1 > 16) seStop(); }
+}
+function smoke2(x, y, h, k) { addPart('smoke', x, y, rr(-5, 5) + (G.wind || 0) * 7, rr(-5, 5), rr(1.6, 2.6), rr(5, 9), { g: 40 + (1 - k) * 80, grow: 14, h, vh: 16 }); }
+function seWater(E, x, y, a, dt, big) { const n = Math.random() < dt * (big ? 70 : 34) ? 1 : 0; if (!n) return; const d = dist(x, y, E.wx, E.wy), T = Math.max(0.35, d / 105), u = rr(-7, 7); addPart('jet', x + Math.cos(a) * 8, y + Math.sin(a) * 8, (E.wx + E.S.dx * u - x - Math.cos(a) * 8) / T, (E.wy + E.S.dy * u - y - Math.sin(a) * 8) / T, T, big ? 3 : 2.2, { h: 12, vh: (18 + 0.5 * 60 * T * T) / T }); }
+/* ---------- G ---------- */
+function seHint() {
+  const E = SE.on; if (!E || P.car || P.downT > 0) return null;
+  if (E.kind === 'cuoi' && E.st < 2 && !E.joined && dist(P.x, P.y, ...seAt(E.S, 10, 54)) < 75) return clKey() + 'CHÚC MỪNG CÔ DÂU CHÚ RỂ · MỪNG 50.000₫';
+  if (E.kind === 'truong' && !E.over && !E.lead && E.t > 13 && dist(P.x, P.y, ...seAt(E.S, 0, 48)) < 45) return clKey() + 'DẮT CÁC CHÁU QUA ĐƯỜNG';
+  if (E.kind === 'truong' && E.lead && !E.over) return 'ĐI CHẬM SANG VỈA HÈ BÊN KIA';
+  if (E.kind === 'chay' && E.fm && E.hp > 0) { if (E.hose) return 'ĐANG CHỮA CHÁY · CÒN ' + Math.ceil(E.hp) + '%'; if (dist(P.x, P.y, E.truck.x, E.truck.y) < 70 || dist(P.x, P.y, E.wx, E.wy) < 80) return clKey() + 'CẦM VÒI NƯỚC CHỮA CHÁY'; }
+  return null;
+}
+function seAction() {
+  const E = SE.on; if (!E || !seHint()) return false;
+  if (E.kind === 'cuoi') { if (G.money < 50000) { toast('Anh chưa đủ 50.000₫ mừng cưới'); return true; } G.money -= 50000; E.joined = 1; SE.done.cuoi++; CLP.act = 'wave'; CLP.actT = 2; xpGain(25, 'chung vui đám cưới'); sfxCash(); toast('Cô dâu chú rể: Cảm ơn anh nhiều! Biếu anh hộp bánh cưới, hồi máu.', 3.5); P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.4); for (let k = 0; k < 24; k++) addPart('conf', P.x + rr(-9, 9), P.y + rr(-9, 9), rr(-14, 14), rr(-14, 14), 2.4, 1, { h: rr(18, 30), vh: rr(0, 10), c: pick(['#ff5a7a', '#ffd34d', '#fff', '#7ad0ff']) }); save(); }
+  else if (E.kind === 'truong') { if (!E.lead) { E.lead = true; toast('Các cháu bám theo anh. Xe hai bên đã dừng lại.', 3); } }
+  else E.hose = !E.hose;
+  return true;
+}
+/* ---------- the picture ---------- */
+function seDraw() {
+  const E = SE.on; for (const v of vehicles) if (v.wed && inView(v.x, v.y, 60)) { const c = Math.cos(v.a), s = Math.sin(v.a), x = v.wed === 2 ? 15 : 14; instPush(seIM('seCarFl'), v.x + c * x, (v.ez || 0) + (v._el || 0) + 9.6, v.y + s * x, v.a, 0, 0, v.wed === 2 ? 1 : 0.7, 1, 1, 1, 0); }
+  if (!E) return; const S = E.S;
+  const at = (q, f, h, m, k, r, g, b) => { const c = Math.cos(q.a), s = Math.sin(q.a); instPush(m, q.x + c * f, elevLow(q.x, q.y) + h, q.y + s * f, q.a, 0, 0, k || 1, r || 1, g || 1, b || 1, 0); };
+  for (const q of E.folk) {
+    if (q.in || q.gone || q.st === 9 || q.r === 'kid' && E.t < q.t0) continue; const o = { act: q.act && !q.mv ? q.act : null, emo: q.emo || 'calm' };
+    if (q.r === 'kid') { o.scale = 0.68 + (q.k % 3) * 0.02; castP(q.look, q.x, q.y, q.a, q.ph, q.mv, o); if (inView(q.x, q.y, 12)) at(q, 0.1, -0.9 * o.scale - (q.mv ? 0.5 : 0), IM.seScarf, o.scale * 1.02); continue; }
+    if (q.r === 'tray') o.act = 'serve'; if (q.r === 'fm') { o.helmet = '#c8161d'; o.vary = true; } else if (q.r === 'guest' || q.r === 'par' || q.r === 'watch') o.vary = true;
+    castP(q.look, q.x, q.y, q.a, q.ph, q.mv, o); if (!inView(q.x, q.y, 20)) continue;
+    if (q.r === 'tray') at(q, 4.6, 11.2, IM.seTray, 0.95); else if (q.r === 'bride') { at(q, 0, 0, IM.seSkirt, 1); at(q, 3.2, 9.8, IM.seBouq, 0.9); }
+  }
+  if (E.kind === 'cuoi') { const [x, y] = seAt(S, 24, 53); instPush(IM.seGate, x, 0, y, E.A, 0, 0, 1, 1, 1, 1, 0); }
+  if (E.kind === 'truong') { const [x, y] = seAt(S, 0, 65.5); instPush(IM.seSchool, x, 0, y, E.F, 0, 0, 1, 1, 1, 1, 0); }
+  if (E.kind === 'chay') {
+    const f = 0.75 + Math.random() * 0.3, k = E.hp / 100; if (k > 0) { qPush(QB.decA, E.wx - S.nx * 20, 0.8, E.wy - S.ny * 20, 0, 190, 190, ...atCell(AT.pool), 1, 0.5, 0.18, 0.55 * f * k); qPush(QB.billA, E.wx - S.nx * 3, 34, E.wy - S.ny * 3, 70, ...atCell(AT.soft), 0, 1, 1, 0.45, 0.15, 0.4 * f * k); }
+    const v = E.truck; if (E.fm) for (const [x, y] of [E.fm[1], E.hose ? P : null].filter(Boolean).map(q => [q.x, q.y])) { const l = dist(v.x, v.y, x, y); qPush(QB.decN, (v.x + x) / 2, 0.6, (v.y + y) / 2, Math.atan2(y - v.y, x - v.x), l, 1.6, ...atCell(AT.skid), 0.75, 0.68, 0.35, 0.95); }
+  }
+}
+function seIM(n) { seInit(); return IM[n]; }
+function fireLamps(v, lift) { if (!v.siren) return; const p = Math.floor(G.t * 7) % 2, c = Math.cos(v.a), s = Math.sin(v.a); for (const k of [-1, 1]) qPush(QB.billA, v.x + c * 20 - s * 6 * k, lift + 28, v.y + s * 20 + c * 6 * k, (p === (k > 0 ? 1 : 0)) ? 26 : 8, ...atCell(AT.soft), 0, 1, k > 0 ? 1 : 0.25, 0.2, k > 0 ? 0.15 : 1, 0.9); }
+function seMap(c, pos, S0, u, mini, mapHit) {
+  const E = SE.on; if (!E) return; const [x, y] = pos(E.x, E.y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) return; seIcon(c, x, y, (mini ? 0.75 : 1) * u, E.kind); if (mapHit) mapHit(x, y, 13 * u, SE_NAME[E.kind] + ' · đang diễn ra');
+}
+function seIcon(c, x, y, s, k) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = k === 'chay' ? '#d62d1f' : k === 'cuoi' ? '#e85d8a' : '#1f7fc4'; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.7; c.stroke(); c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k === 'chay' ? '🔥' : k === 'cuoi' ? '💒' : '🏫', 0, 0.8); c.restore(); }
+/* ============ the parade on the avenue ============
+   From SỰ KIỆN: blocks of soldiers in step, the flag, armoured cars, tanks, trucks and helicopters pass
+   a stand by the park on the ĐẠI LỘ (y = AVE_Y), people waving on both pavements. Everything is a place
+   on one line (DBI.s, the way gone), so the blocks stay in line. The march is played by the game. */
+const DBI = { on: false, s: 0, t: 0, cars: [], blocks: [], crowd: [], at: { x: 2330, y: AVE_Y }, x0: 1560, V: 27, done: 0, shut: [], beat: -1, film: false, helis: [] };
+const PR_BLOCKS = [
+  { n: 'KHỐI LỤC QUÂN', shirt: '#4b5a32', pants: '#3a4428', cap: '#3f4c2b' }, { n: 'KHỐI HẢI QUÂN', shirt: '#f2f4f6', pants: '#f2f4f6', cap: '#f4f6f8' },
+  { n: 'KHỐI PHÒNG KHÔNG, KHÔNG QUÂN', shirt: '#2f5f9e', pants: '#23416e', cap: '#26497e' }, { n: 'KHỐI NỮ QUÂN Y', shirt: '#eef2ee', pants: '#4b5a32', cap: '#4b5a32', fem: true },
+  { n: 'KHỐI CÔNG AN', shirt: '#3f6b3a', pants: '#2c4a2a', cap: '#35592f' },
+];
+function prInit() {
+  if (IM.prFlag) return; const W = [1, 1, 1], red = [0.85, 0.07, 0.09], yel = [0.98, 0.82, 0.12], wood = [0.45, 0.3, 0.16], one = (n, f, k) => { const g = new Geo(); f(g); IM[n] = glInst(g, k); };
+  const flag = (g, w, h, y, n) => { const p = (u, v) => [-u * w, y + v * h, Math.sin(u * 5.5) * w * 0.07 * u]; for (let i = 0; i < n; i++) for (const s of [1, -1]) g.quad(p(i / n, 0), p((i + 1) / n, 0), p((i + 1) / n, 1), p(i / n, 1), [0, 0, s], red); const cx = w * 0.5, cy = y + h / 2, r = h * 0.3; for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * TAU / 5, q = (t, l) => { const x = cx + Math.cos(t) * l; return [-x, cy + Math.sin(t) * l, Math.sin(x / w * 5.5) * w * 0.07 * x / w + s * 0.12]; }; g.tri(q(a, r), q(a + TAU / 10, r * 0.4), q(a - TAU / 10, r * 0.4), yel, [0, 0, s]); g.tri(q(a + TAU / 10, r * 0.4), q(a - TAU / 10, r * 0.4), [-cx, cy, Math.sin(cx / w * 5.5) * w * 0.07 * cx / w + s * 0.12], yel, [0, 0, s]); } };
+  one('prFlag', g => { sBeam(g, [0, 0, 0], [0, 30, 0], 0.55, [0.85, 0.72, 0.4]); flag(g, 17, 11, 18.5, 8); }, 24);
+  one('prHand', g => { sBeam(g, [0, -1, 0], [0, 5, 0], 0.18, wood); flag(g, 3.6, 2.4, 2.6, 4); }, 60);
+  one('prStage', g => {   // the stand: three steps, a red back wall, an awning, flags
+    const c = [0.78, 0.76, 0.72]; for (let k = 0; k < 3; k++) g.box(-46, 0, 4 + k * 9, 46, 3.4 + k * 3.4, 13 + k * 9, k % 2 ? c : [0.72, 0.1, 0.12]); g.box(-47, 0, 31, 47, 42, 32.4, red); for (const x of [-46, -15, 15, 46]) g.box(x - 0.8, 0, 3, x + 0.8, 44, 4.6, [0.9, 0.86, 0.75]); g.box(-49, 43, 0, 49, 45, 33, [0.94, 0.92, 0.86]); g.box(-49, 40.6, -0.4, 49, 45.2, 0.2, red);
+    g.box(-46, 7, 3.6, 46, 8, 4.2, yel); const r = 7; for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * TAU / 5, p = (t, l) => [Math.cos(t) * l, 26 + Math.sin(t) * l, 30.8]; g.tri(p(a, r), p(a + TAU / 10, r * 0.4), p(a - TAU / 10, r * 0.4), yel, [0, 0, -1]); g.tri(p(a + TAU / 10, r * 0.4), p(a - TAU / 10, r * 0.4), [0, 26, 30.8], yel, [0, 0, -1]); }
+  }, 2);
+  one('prRail', g => { for (const x of [-10, 10]) g.box(x - 0.4, 0, -0.4, x + 0.4, 9, 0.4, [0.75, 0.77, 0.8]); for (const y of [4, 8.4]) g.box(-10, y, -0.3, 10, y + 0.7, 0.3, y > 5 ? red : W); }, 60);
+}
+const PR_L = 760;   // from the first flag to where the last truck is, at the start
+function prStart(o) {
+  o = o || {}; if (DBI.on) return false; if (SE.on) seStop(); prInit(); const few = gfx().peds < 30 || LOWEND;
+  // where the stand goes: the park side of the avenue
+  if (!DBI.ok) { let b = null; for (let x = 2250; x < 2520 && !b; x += 10) { let ok = true; for (let u = -48; u <= 48 && ok; u += 12) for (const w of [72, 84, 98]) if (solidAt(x + u, AVE_Y - w) || circAt(x + u, AVE_Y - w, 6)) { ok = false; break; } if (ok) b = x; } DBI.at = { x: b || 2330, y: AVE_Y }; DBI.ok = true; }
+  if (o.move !== false && dist(P.x, P.y, DBI.at.x, DBI.at.y) > 380) { if (P.car) exitCar(true); fadeFlash(); const x = DBI.at.x + 62; let y = AVE_Y - 54; P.x = x; P.y = solidAt(x, y) ? AVE_Y - 44 : y; P.vx = P.vy = 0; P.a = Math.PI / 2; CAM.yaw = Math.PI / 2; cam.x = P.x; cam.y = P.y; }
+  DBI.on = true; DBI.t = 0; DBI.s = 0; DBI.beat = -1; DBI.said = {}; DBI.film = false; DBI.x0 = DBI.at.x - 560; DBI.blocks = []; DBI.cars = []; DBI.crowd = []; DBI.clock = G.clockLock; DBI.pay = false;
+  const r = mulberry32(290430), lk = (B, k) => ({ shirt: B.shirt, pants: B.pants, skin: SKINS[Math.floor(r() * 3) % SKINS.length], hair: '#111', hat: false, uni: true, fem: !!B.fem, rpn: B.fem ? undefined : r() < 0.5 ? 'nathan' : 'manuel', pk: { h: [], b: null, n: null } });
+  // blocks: d = how far behind the first flag. Rows of five
+  let d = 0; const row = few ? 3 : 5; DBI.blocks.push({ d: 0, n: 'ĐỘI RƯỚC QUỐC KỲ', M: [-1, 0, 1].map(c => ({ look: lk(PR_BLOCKS[0]), c: c * 15, r: 0, flag: true })), cap: '#3f4c2b' }); d = 34;
+  for (const B of PR_BLOCKS.slice(0, few ? 4 : 5)) { const M = [{ look: lk(B), c: 0, r: -16, flag: true }]; for (let i = 0; i < row; i++) for (let k = -2; k <= 2; k++) M.push({ look: lk(B), c: k * 12.5, r: i * 13 }); d += 16; DBI.blocks.push({ d, n: B.n, M, cap: B.cap }); d += row * 13 + 26; }
+  d += 40; const car = (type, model, color, c, n) => { const v = makeVehicle(type, 0, 0, 0, { model, color, role: 'show', sleep: true }), i = vehicles.indexOf(v); if (i >= 0) vehicles.splice(i, 1); DBI.cars.push(Object.assign(v, { pd: d, pc: c, pn: n })); };
+  for (let k = 0; k < 2; k++) { for (const c of [-21, 21]) car('van', 'apc', '#4b5a32', c, 'XE CHỞ QUÂN CHỐNG LẬT'); d += 78; } d += 14;
+  for (let k = 0; k < (few ? 1 : 2); k++) { for (const c of [-22, 22]) car('van', 'tank', '#5a6838', c, 'XE TĂNG'); d += 104; } for (const c of [-21, 21]) car('van', 'truck_mui', '#4b5a32', c, 'XE HẬU CẦN'); DBI.len = d + 40;
+  // people along the rails and on the stand
+  const N = few ? 16 : 34; for (let k = 0; k < N; k++) { const s = k % 3 === 0 ? -1 : 1, x = DBI.at.x + (s < 0 ? (k % 2 ? 1 : -1) * (74 + (k / 6 | 0) * 19) : -170 + (k / N) * 350) + r() * 6, L = vnDress(r() < 0.3 ? 'aodai' : r() < 0.4 ? 'old' : 'x'); if (r() < 0.6) L.hat = false; const y = AVE_Y + s * (53 + r() * 5); if (!solidAt(x, y) && Math.abs(((x + CELL / 2) % CELL) - CELL / 2) > 60) DBI.crowd.push({ look: L, x, y, a: -s * Math.PI / 2, f: r() < 0.65, w: r() * 6 }); }
+  for (let k = 0; k < (few ? 6 : 12); k++) DBI.crowd.push({ look: k % 3 ? lk(PR_BLOCKS[k % 5]) : { shirt: '#1d2230', pants: '#1d2230', skin: SKINS[0], hair: '#222', hat: false, fem: false, pk: { h: [], b: null, n: null } }, x: DBI.at.x - 38 + (k % 6) * 15.2, y: DBI.stageY() - 8 - Math.floor(k / 6) * 9, a: Math.PI / 2, ez: 3.4 + Math.floor(k / 6) * 3.4, st: true, w: k });
+  // the avenue is closed: no cars in, the ones there leave
+  DBI.shut = []; for (const n of nodes) if (Math.abs(n.y - AVE_Y) < 30 && n.x > DBI.x0 - 300 && n.x < DBI.at.x + 900 && !n.noTraffic) { n.noTraffic = true; DBI.shut.push(n); }
+  for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (prStrip(v) && v !== P.car && !v.keep && !v.mission) removeVehicle(k); }
+  bigMsg('LỄ DUYỆT BINH', 'Đại lộ Đông Tây · ' + DBI.blocks.length + ' khối bộ binh, xe bọc thép, xe tăng', 'good', 3.4); return true;
+}
+DBI.stageY = () => AVE_Y - 69;
+const prStrip = v => Math.abs(v.y - AVE_Y) < 48 && v.x > DBI.x0 - 140 && v.x < DBI.at.x + 620;
+function prStop(quiet) {
+  if (!DBI.on) return; DBI.on = false; DBI.cars.length = 0; DBI.blocks.length = 0; DBI.crowd.length = 0; for (const n of DBI.shut) n.noTraffic = false; DBI.shut = []; DBI.helis = []; if (DBI.film && CUT.on) cutEnd(true); DBI.film = false;
+  if (quiet) return; DBI.done++; G.money += 100000; xpGain(60, 'xem duyệt binh'); bigMsg('LỄ DUYỆT BINH KẾT THÚC', 'Quà lưu niệm · +100.000₫', 'good', 3); sfxSuccess(); save();
+}
+/* ---------- the march: four bars of the game's own tune, on the feet ---------- */
+const PR_TUNE = [392, 392, 523, 523, 587, 523, 659, 0, 659, 587, 523, 440, 392, 440, 392, 0, 440, 440, 523, 587, 659, 587, 523, 440, 392, 659, 587, 440, 523, 0, 523, 0];
+function prMusic(n) {
+  const v = Math.max(0.25, vol(DBI.at.x, AVE_Y)) * (dist(P.x, P.y, DBI.at.x, AVE_Y) < 900 ? 1 : 0); if (v < 0.03) return; const sp = spat(DBI.at.x, AVE_Y);
+  tone(n % 2 ? 74 : 62, 0.16, 0.2 * v, 'sine', 0, 46, sp); nz(0.05, 2400, 0.05 * v, 'bandpass', 0.8, sp); if (n % 4 === 3) { nz(0.04, 3000, 0.045 * v, 'bandpass', 1, sp, 0.15); nz(0.04, 3000, 0.045 * v, 'bandpass', 1, sp, 0.3); } if (n % 8 === 0) nz(0.5, 6500, 0.03 * v, 'highpass', 0.5, sp);
+  const f = PR_TUNE[n % 32], g = 0.034 * v; if (f) { tone(f, 0.42, g, 'sawtooth', 0, f, sp); tone(f * 1.26, 0.42, g * 0.45, 'square', 0, f * 1.26, sp); tone(f / 2, 0.42, g * 0.8, 'triangle', 0, f / 2, sp); }
+}
+/* ---------- every frame ---------- */
+function prTick(dt) {
+  if (!DBI.day && G.state === 'play' && G.t > 25) { DBI.day = 1; const d = new Date(), k = (d.getMonth() + 1) + '-' + d.getDate(); if (k === '4-30' || k === '9-2') phAdd('Phường', 'Hôm nay ngày lễ lớn, có duyệt binh trên Đại lộ Đông Tây. Anh vào SỰ KIỆN, chọn LỄ DUYỆT BINH để tới khán đài nhé!', 'dbinh' + d.getFullYear() + k); }
+  if (!DBI.on) return; if (G.state !== 'play' || G.over) { if (G.over || G.state === 'title') prStop(true); return; }
+  if (ZG.on || HORDE.on) { prStop(true); return; }
+  DBI.t += dt; DBI.s += DBI.V * dt; const way = gaitWay(DBI.V, 0.96); DBI.mu = DBI.s / way % 1; const b = Math.floor(DBI.s / way * 2); if (b !== DBI.beat) { DBI.beat = b; prMusic(b); }
+  const X = d => DBI.x0 + DBI.s - d;
+  for (const B of DBI.blocks) if (!DBI.said[B.n] && X(B.d) > DBI.at.x - 130) { DBI.said[B.n] = 1; toast('📢 ' + B.n + ' tiến vào lễ đài!', 3); }
+  for (const v of DBI.cars) { v.x = X(v.pd); v.y = AVE_Y + v.pc; v.a = 0; v.vf = DBI.V; v.speed = DBI.V; v.vx = DBI.V; if (!DBI.said[v.pn] && v.x > DBI.at.x - 150) { DBI.said[v.pn] = 1; toast('📢 ' + v.pn + ' tiến vào lễ đài!', 3); } if (Math.random() < dt * 3 && inView(v.x, v.y, 40)) addPart('smoke', v.x - v.d.L / 2, v.y + rr(-6, 6), -8, rr(-3, 3), 0.9, 3, { g: 90, grow: 7, h: 5, vh: 5 }); if (Math.random() < dt * 0.8) { const q = vol(v.x, v.y); if (q > 0.04) tone(v.model === 'tank' ? 44 : 62, 0.7, 0.07 * q, 'sawtooth', 0, 40, spat(v.x, v.y)); } }
+  // the player does not walk through the machines
+  if (P.active && !P.car) for (const v of DBI.cars) { const dx = P.x - v.x, dy = P.y - v.y, w = v.d.W / 2 + 6, l = v.d.L / 2 + 6; if (Math.abs(dx) < l && Math.abs(dy) < w) { if (l - Math.abs(dx) < w - Math.abs(dy)) P.x = v.x + Math.sign(dx || 1) * l; else P.y = v.y + Math.sign(dy || 1) * w; } }
+  // helicopters over the avenue, twice
+  if (!DBI.said.h1 && DBI.s > 520 || !DBI.said.h2 && DBI.said.h1 && DBI.s > 1050) { DBI.said[DBI.said.h1 ? 'h2' : 'h1'] = 1; DBI.helis = [0, 1, 2].map(k => ({ x: DBI.at.x - 900 - (k ? 90 : 0), y: AVE_Y + (k === 1 ? -80 : k === 2 ? 80 : 0), k })); toast('📢 Biên đội trực thăng bay qua lễ đài!', 3); }
+  for (const h of DBI.helis) h.x += 150 * dt; if (DBI.helis.length) { if (DBI.helis[0].x > DBI.at.x + 1100) DBI.helis = []; else { const q = vol(DBI.helis[0].x, AVE_Y); if (Math.floor(DBI.t * 11) !== Math.floor((DBI.t - dt) * 11) && q > 0.03) nz(0.06, 140, 0.16 * q, 'lowpass', 0.7, spat(DBI.helis[0].x, AVE_Y)); } }
+  // cars that still come are held at the ends of the closed stretch, or taken away unseen
+  if ((DBI.cT = (DBI.cT || 0) - dt) <= 0) { DBI.cT = 0.4; for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (v === P.car || v.keep || v.mission || v.driver !== 'ai' || !prStrip(v)) continue; if (!inView(v.x, v.y, 40)) removeVehicle(k); } for (const p of peds) if (p.state === 'cross' && Math.abs(p.y - AVE_Y) < 44 && p.x > DBI.x0 && p.x < DBI.at.x + 500 && !inView(p.x, p.y, 10)) p.gone = true; }
+  if (DBI.s - DBI.len > DBI.at.x - DBI.x0 + 260) prStop();
+  else if (dist(P.x, P.y, DBI.at.x, AVE_Y) > 1600) { toast('Anh đã rời lễ duyệt binh'); prStop(true); }
+}
+/* ---------- as a film ---------- */
+function prFilm() {
+  if (!DBI.on || CUT.on) return false; const x = DBI.at.x, y = AVE_Y, L = [], X = d => DBI.x0 + DBI.s - d, B = i => DBI.blocks[Math.min(i, DBI.blocks.length - 1)].d, near = [];
+  const lead = () => { let b = DBI.x0 + DBI.s; for (const q of DBI.blocks) if (X(q.d) < x + 90) { b = X(q.d); break; } if (DBI.blocks.every(q => X(q.d) >= x + 90)) for (const v of DBI.cars) if (v.x < x + 90) { b = v.x; break; } return b; };
+  const k = [{ e0: () => [x + 150, 70, y - 30], e1: () => [x + 90, 46, y - 10], t0: () => [lead(), 12, y], t1: () => [lead(), 14, y] }, { e0: () => [lead() + 70, 9, y + 47], e1: () => [lead() + 34, 12, y + 47], t0: () => [lead() - 10, 13, y], t1: () => [lead() - 20, 13, y - 6] }, { e0: () => [lead() + 120, 20, y], e1: () => [lead() + 74, 16, y], t0: () => [lead() - 20, 12, y], t1: () => [lead() - 20, 12, y] }, { e0: () => [x - 60, 30, y + 60], e1: () => [x + 40, 34, y + 60], t0: () => [x, 16, y - 70], t1: () => [x, 16, y - 70] }, { e0: () => [lead() - 40, 120, y + 100], e1: () => [lead() + 60, 95, y + 90], t0: () => [lead() - 90, 0, y], t1: () => [lead() - 60, 0, y] }];
+  const left = Math.max(1, Math.ceil((DBI.len + x - DBI.x0 + 100 - DBI.s) / DBI.V / 9)); for (let i = 0; i < Math.min(9, left); i++) L.push(Object.assign({ d: 6.5 }, k[i % 5])); DBI.film = true; cutPlay(L, () => { DBI.film = false; }); return true;
+}
+function prHint() { if (!DBI.on || CUT.on || P.car || Math.abs(P.x - DBI.at.x) > 420 || Math.abs(P.y - AVE_Y) > 170) return null; return clKey() + 'XEM NHƯ PHIM'; }
+function prAction() { return DBI.on && prHint() ? (prFilm(), true) : false; }
+/* ---------- the picture ---------- */
+function prDraw() {
+  if (!DBI.on) return; const X = d => DBI.x0 + DBI.s - d, fw = Math.sin(G.t * 2.4) * 0.12;
+  for (const B of DBI.blocks) { const x = X(B.d); if (!inView(x, AVE_Y, 110)) continue; for (const q of B.M) { const px = x - q.r, py = AVE_Y + q.c; if (!inView(px, py, 20)) continue; castP(q.look, px, py, 0, DBI.s * 0.17, true, { mu: DBI.mu, ez: 0, cap: true, capCol: B.cap, act: q.flag ? 'flag' : null }); if (q.flag) instPush(IM.prFlag, px + 4.4, 5, py + 1.2, 0.25 + fw, 0, 0, 1, 1, 1, 1, 0); } }
+  for (const q of DBI.crowd) { if (!inView(q.x, q.y, 15)) continue; const wv = q.f && !q.st, up = q.st ? Math.sin(G.t * 0.5 + q.w) > 0.7 : wv; castP(q.look, q.x, q.y, q.a, 0, false, { ez: q.ez || 0, act: up ? 'wave' : null, emo: 'happy', vary: true, noSh: q.st, cap: q.st && q.look.uni, capCol: '#3f4c2b' }); if (wv) { const c = Math.cos(q.a), s = Math.sin(q.a); instPush(IM.prHand, q.x + c * 2.6 - s * 3.4, 18.6, q.y + s * 2.6 + c * 3.4, q.a + Math.sin(G.t * 5 + q.w) * 0.5, 0, Math.sin(G.t * 6 + q.w) * 0.35, 1, 1, 1, 1, 0); } }
+  instPush(IM.prStage, DBI.at.x, 0, DBI.stageY(), Math.PI, 0, 0, 1, 1, 1, 1, 0);
+  for (let k = -9; k < 9; k++) for (const s of [-1, 1]) { const x = DBI.at.x + k * 24 + 12; if (Math.abs(((x + CELL / 2) % CELL) - CELL / 2) < 62 || s < 0 && Math.abs(x - DBI.at.x) < 56) continue; if (inView(x, AVE_Y + s * 45, 14)) instPush(IM.prRail, x, 0, AVE_Y + s * 44.5, 0, 0, 0, 1, 1, 1, 1, 0); }
+  for (let k = 0; k < 10; k++) { const x = DBI.at.x - 58 - k * 0 + (k < 5 ? -k * 34 : 116 + (k - 5) * 34); if (Math.abs(((x + CELL / 2) % CELL) - CELL / 2) > 60 && inView(x, AVE_Y - 62, 20)) instPush(IM.prFlag, x, 0, AVE_Y - 62, Math.PI + fw, 0, 0, 1.15, 1, 1, 1, 0); }
+}
+// the helicopters: called by 3d-view.js where the police one is drawn
+function prHelis() {
+  if (!DBI.on || !DBI.helis.length || !IM.heli) return; DBI.hm = DBI.hm || new Float32Array(16); DBI.rm = DBI.rm || new Float32Array(16);
+  for (const h of DBI.helis) { const hy = 175 + h.k * 9, t = -0.12, ct = Math.cos(t), st = Math.sin(t), r = G.t * 26 + h.k, rc = Math.cos(r), rs = Math.sin(r); DBI.hm.set([ct, st, 0, 0, -st, ct, 0, 0, 0, 0, 1, 0, h.x, hy, h.y, 1]); DBI.rm.set([rc, 0, rs, 0, 0, 1, 0, 0, -rs, 0, rc, 0, h.x, hy + 10, h.y, 1]); drawLit(IM.heli, { model: DBI.hm }); drawLit(IM.rotor, { model: DBI.rm }); }
+}
+function prMap(c, pos, S0, u, mini, mapHit) { if (!DBI.on) return; const [x, y] = pos(DBI.at.x, DBI.at.y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) return; prIcon(c, x, y, (mini ? 0.75 : 1.05) * u); if (mapHit) mapHit(x, y, 13 * u, 'LỄ DUYỆT BINH · đang diễn ra'); }
+function prIcon(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#d21a22'; c.strokeStyle = '#ffe9a8'; c.lineWidth = 1.6; c.fillRect(-10, -7, 20, 14); c.strokeRect(-10, -7, 20, 14); c.fillStyle = '#ffd92e'; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 2.1 : 5.2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); c.fill(); c.restore(); }
+/* ============ flood relief ============
+   A storm has put the shore villages under water. A mission from SỰ KIỆN (the army also writes when a
+   storm comes): drive the relief truck to three places, then take the launch out and fetch the people
+   from the roofs of the sunk houses back to the dock. CUU: the places; G.mission.id 'culu'. */
+const CUU = { on: false, D: null, homes: [], stops: [], truck: null, boat: null, aboard: [], saved: [], n: 0, told: 0, wx: null };
+function cuuInit() {
+  if (IM.cuHouse) return; const one = (n, f, k) => { const g = new Geo(); f(g); IM[n] = glInst(g, k); }, wall = [0.86, 0.78, 0.58], roof = [0.6, 0.25, 0.17], W = [1, 1, 1];
+  one('cuHouse', g => {
+    g.box(-23, -16, -15, 23, 4, 15, wall); g.box(-23.4, -8, -15.4, 23.4, -5.2, 15.4, [0.45, 0.36, 0.24]); g.gable(-27, -19, 27, 19, 4, 11, roof, wall);
+    for (const s of [-1, 1]) { g.box(-12, -4, s * 15.1 - 0.2, -4, 2.6, s * 15.1 + 0.2, [0.2, 0.32, 0.36]); g.box(5, -4, s * 15.1 - 0.2, 13, 2.6, s * 15.1 + 0.2, [0.2, 0.32, 0.36]); for (let k = 1; k < 6; k++) g.quad([-27.1, 4 + k * 1.8, s * (19 - k * 3.1)], [27.1, 4 + k * 1.8, s * (19 - k * 3.1)], [27.1, 4.5 + k * 1.8, s * (19.2 - k * 3.1)], [-27.1, 4.5 + k * 1.8, s * (19.2 - k * 3.1)], [0, 0.8, s * 0.6], [0.48, 0.19, 0.13]); }
+    sBeam(g, [18, 12, 8], [18, 30, 8], 0.5, [0.5, 0.5, 0.5]); g.box(16.4, 26, 7, 19.6, 29, 9, [0.75, 0.75, 0.72]);
+  }, 10);
+  one('cuBox', g => { g.box(-3.4, 0, -2.6, 3.4, 4.6, 2.6, [0.74, 0.58, 0.38]); g.box(-3.5, 1.9, -2.7, 3.5, 2.7, 2.7, [0.85, 0.15, 0.15]); g.box(-0.5, 0, -2.7, 0.5, 4.7, 2.7, [0.85, 0.8, 0.65]); }, 40);
+  one('cuTent', g => { for (const x of [-24, 24]) for (const z of [-15, 15]) sBeam(g, [x, 0, z], [x, 20, z], 0.8, [0.6, 0.62, 0.62]); g.gable(-27, -18, 27, 18, 20, 9, [0.24, 0.42, 0.3], [0.24, 0.42, 0.3]); g.box(-20, 0, 6, 20, 7, 11, [0.6, 0.45, 0.28]); g.box(-7, 21, -18.6, 7, 27, -18.2, W); g.box(-1.4, 21.6, -18.9, 1.4, 26.4, -18.6, [0.85, 0.1, 0.12]); g.box(-3, 23, -18.9, 3, 25.6, -18.6, [0.85, 0.1, 0.12]); }, 4);
+  one('cuRing', g => { const n = 18; for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU; sBeam(g, [Math.cos(a) * 3, 0, Math.sin(a) * 3], [Math.cos(b) * 3, 0, Math.sin(b) * 3], 1.5, Math.floor(k / 3) % 2 ? [0.95, 0.35, 0.12] : W); } }, 12);
+}
+function cuuPlaces() {
+  if (CUU.D) return true; let best = null;
+  for (const D of BOAT.docks) {
+    if (D.beach) continue; const H = [], r = mulberry32(4471);
+    for (let t = 0; t < 900 && H.length < 5; t++) { const a = r() * TAU, R = 190 + r() * 420, x = D.x + Math.cos(a) * R, y = D.y + Math.sin(a) * R, s = seaD(x, y); if (s < 45 || s > 330 || H.some(h => dist(h.x, h.y, x, y) < 125) || BOAT.isl.some(I => dist(I.x, I.y, x, y) < 190)) continue; let ok = true; for (let q = 0.1; q < 1 && ok; q += 0.08) if (seaD(lerp(D.x1, x, q), lerp(D.y1, y, q)) < 18) ok = false; if (ok) H.push({ x, y, a: r() * TAU }); }
+    const L = []; for (const [a, R] of [[0, 520], [2.1, 760], [4.2, 1000], [1, 1150], [3.1, 640], [5.2, 850]]) { const q = taxiSpot(D.land.x + Math.cos(a) * R, D.land.y + Math.sin(a) * R); if (q && dist(q.x, q.y, D.land.x, D.land.y) > 260 && !L.some(p => dist(p.x, p.y, q.x, q.y) < 300)) L.push(q); }
+    const T = taxiSpot(D.land.x, D.land.y); if (!T || L.length < 3 || H.length < 4) continue; const far = L.slice(0, 3).reduce((s, q) => s + dist(q.x, q.y, D.land.x, D.land.y), 0); if (!best || far < best.far) best = { D, H, L: L.slice(0, 3), T, far };
+  }
+  if (!best) return false; CUU.D = best.D; CUU.H = best.H; CUU.L = best.L; CUU.T = best.T; return true;
+}
+const cuuFam = (n, seed) => { const r = mulberry32(seed), F = []; for (let k = 0; k < n; k++) { const L = vnDress(['x', 'old', 'x', 'aodai'][Math.floor(r() * 3)]); L.pk = { h: [], b: null, n: null }; if (k) L.hat = false; F.push({ look: L, kid: k === 2, w: r() * 6 }); } return F; };
+function cuuStart() {
+  if (CUU.on || G.mission || !cuuPlaces()) return false; cuuInit(); if (SE.on) seStop(); if (DBI.on) prStop(true); const D = CUU.D, T = CUU.T;
+  if (P.car) exitCar(true); fadeFlash(); const v = CUU.truck = makeVehicle('van', T.x, T.y, T.a || 0, { model: 'truck_mui', color: '#4b5a32', role: 'loose' }); v.keep = true; for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v && !vehicles[k].keep && dist2(vehicles[k].x, vehicles[k].y, T.x, T.y) < 90 * 90) removeVehicle(k); if (!vehicles.includes(v)) vehicles.push(v);
+  if (dist(P.x, P.y, T.x, T.y) > 300) { const a = v.a + Math.PI / 2; let s = null; for (const q of [34, -34, 46, -46]) { const x = T.x + Math.cos(a) * q, y = T.y + Math.sin(a) * q; if (!solidAt(x, y) && seaD(x, y) < -4) { s = { x, y }; break; } } s = s || { x: T.x, y: T.y + 30 }; P.x = s.x; P.y = s.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; P.a = Math.atan2(T.y - P.y, T.x - P.x); CAM.yaw = P.a; }
+  CUU.wx = WEATHER.lock; WEATHER.lock = 'storm'; CUU.on = true; CUU.aboard = []; CUU.saved = []; CUU.boat = null; CUU.hold = 0;
+  CUU.stops = CUU.L.map((q, k) => { const a = (q.a || 0) + Math.PI / 2; let s = null; for (const o of [58, -58, 72, -72, 44, -44]) { const x = q.x + Math.cos(a) * o, y = q.y + Math.sin(a) * o; if (!solidAt(x, y) && seaD(x, y) < -5) { s = { x, y }; break; } } s = s || q; return { x: q.x, y: q.y, px: s.x, py: s.y, a: Math.atan2(q.y - s.y, q.x - s.x), fam: cuuFam(5, 80 + k), done: 0 }; });
+  CUU.homes = CUU.H.slice(0, 4).map((h, k) => ({ x: h.x, y: h.y, a: h.a, fam: cuuFam(2 + k % 2, 30 + k), done: 0 }));
+  const m = G.mission = { id: 'culu', c: { id: 'culu', who: 'Quân đội', x: T.x, y: T.y }, stage: 'xe', k: 0, obj: 'Lên <b>xe tải cứu trợ</b>', sub: '', earned: 0, tgt: v }; sfxStart();
+  bigMsg('CỨU TRỢ BÃO LŨ', 'Chở hàng tới 3 điểm, rồi ra thuyền cứu người trên mái nhà', 'good', 3.6); return !!m;
+}
+function cuuEnd() {
+  if (!CUU.on) return; CUU.on = false; WEATHER.lock = CUU.wx; for (const v of [CUU.truck, CUU.boat]) if (v) v.keep = false; CUU.aboard = []; CUU.stops = []; CUU.homes = []; CUU.saved = [];
+}
+const cuuSpots = () => CUU.on ? CUU.stops.filter(s => !s.done).concat(CUU.homes.filter(h => !h.done)) : [];
+function cuuUpdate(m, dt) {
+  const D = CUU.D, tr = CUU.truck; if (!CUU.on) return endMission(false, '', 0, true);
+  const inV = v => v && P.car === v, stop = (x, y, r, sp, T, text) => { const v = P.car; if (!v || dist(v.x, v.y, x, y) > r) { CUU.hold = 0; return false; } if (v.speed > sp) { hintFlash('GIẢM TỐC LẠI'); CUU.hold = 0; return false; } CUU.hold += dt; hintFlash(text + ' · ' + Math.min(100, Math.round(CUU.hold / T * 100)) + '%'); if (CUU.hold < T) return false; CUU.hold = 0; return true; };
+  if (m.stage === 'xe' || m.stage === 'giao') {
+    if (!vehicles.includes(tr) || tr.dead) { const T = taxiSpot(P.x, P.y); if (!T) return endMission(false, 'Xe hàng hỏng rồi'); const v = CUU.truck = makeVehicle('van', T.x, T.y, T.a || 0, { model: 'truck_mui', color: '#4b5a32', role: 'loose' }); v.keep = true; if (!vehicles.includes(v)) vehicles.push(v); toast('Quân đội đưa xe khác tới cho anh'); return; }
+    const S = CUU.stops[m.k]; m.sub = 'ĐIỂM GIAO ' + m.k + '/3'; if (!inV(tr)) { m.stage = 'xe'; m.obj = 'Lên <b>xe tải cứu trợ</b>'; m.tgt = tr; return; }
+    m.stage = 'giao'; m.obj = 'Chở hàng tới <b>điểm cứu trợ ' + (m.k + 1) + '</b>'; m.tgt = S;
+    if (stop(S.x, S.y, 62, 34, 2.2, 'ĐANG DỠ HÀNG')) { S.done = 1; S.t = G.t; m.k++; sfxPickup(); xpGain(12, 'giao hàng cứu trợ'); toast(pick(['Bà con: Cảm ơn cháu, may quá có cái ăn rồi!', 'Bà con: Quý hoá quá, mưa gió thế này mà vẫn tới!', 'Bà con: Có mì, có nước rồi, đội ơn các chú!']), 3); if (m.k >= 3) { m.stage = 'ben'; toast('Quân đội: Còn người kẹt trên mái nhà ngoài kia. Ra ' + D.name.toLowerCase().replace('bến', 'Bến') + ' lấy ca nô!', 4); } }
+    return;
+  }
+  if (!CUU.boat || !vehicles.includes(CUU.boat) || CUU.boat.dead) { if (CUU.boat) CUU.aboard = []; CUU.boat = s5Boat(D); const k = STORY.cars.indexOf(CUU.boat); if (k >= 0) STORY.cars.splice(k, 1); }
+  const bo = CUU.boat, left = CUU.homes.filter(h => !h.done); m.sub = 'ĐÃ CỨU ' + CUU.saved.length + ' NGƯỜI' + (CUU.aboard.length ? ' · TRÊN THUYỀN ' + CUU.aboard.length : '');
+  if (!inV(bo)) { m.stage = 'ben'; m.obj = 'Ra bến, lên <b>ca nô</b>'; m.tgt = dist(P.x, P.y, D.land.x, D.land.y) > 130 && dist(P.x, P.y, bo.x, bo.y) > 150 ? D.land : bo; return; }
+  for (const h of CUU.homes) { const d = dist(bo.x, bo.y, h.x, h.y); if (d < 36 && d > 0.1) { bo.x = h.x + (bo.x - h.x) / d * 36; bo.y = h.y + (bo.y - h.y) / d * 36; bo.vx *= 0.8; bo.vy *= 0.8; } }
+  if (left.length && CUU.aboard.length < 6) {
+    left.sort((a, b) => dist2(a.x, a.y, bo.x, bo.y) - dist2(b.x, b.y, bo.x, bo.y)); const h = left[0]; m.stage = 'cuu'; m.obj = 'Cập sát <b>mái nhà</b> có người kẹt · còn ' + left.length + ' nhà'; m.tgt = h;
+    if (stop(h.x, h.y, 62, 42, 2, 'ĐANG ĐÓN NGƯỜI XUỐNG')) { h.done = 1; CUU.aboard.push(...h.fam); sfxPickup(); xpGain(15, 'cứu người'); toast(pick(['Bác trai: Cảm ơn cháu, cả nhà tôi ngồi đây từ đêm qua!', 'Bác gái: Bế cháu nhỏ xuống trước giúp bác!', 'Bà cụ: Tôi cứ tưởng không ai tới nữa.']), 3); }
+  } else {
+    m.stage = 've'; m.obj = 'Đưa bà con về <b>' + D.name.toLowerCase().replace('bến', 'Bến') + '</b>'; m.tgt = { x: D.x, y: D.y };
+    if (stop(D.x, D.y, 85, 48, 1.6, 'ĐANG ĐƯA NGƯỜI LÊN BỜ')) { CUU.saved.push(...CUU.aboard); CUU.aboard = []; sfxPickup(); if (!left.length) { const n = CUU.saved.length; CUU.n++; xpGain(120, 'cứu trợ bão lũ'); phAdd('Quân đội', 'Cảm ơn anh đã giúp ' + n + ' người ra khỏi vùng lũ. Bà con gửi lời hỏi thăm anh.', null); G.rep = (G.rep || 0); cuuEnd(); endMission(true, 'Cứu được ' + n + ' người', 350000); } }
+  }
+}
+function cuuTick(dt) {
+  if (CUU.on) { if (!G.mission || G.mission.id !== 'culu' || G.over) { if (G.mission && G.mission.id === 'culu') endMission(false, 'Cứu trợ dở dang'); cuuEnd(); } return; }
+  if (G.state !== 'play' || ZG.on) return;
+  if (WEATHER.kind === 'storm' && !WEATHER.lock) { CUU.st = (CUU.st || 0) + dt; if (CUU.st > 12 && !CUU.told && !G.mission) { CUU.told = 1; phAdd('Quân đội', 'Bão to, nhiều nhà ven biển ngập tới nóc. Đang cần người lái xe tải và ca nô. Anh vào SỰ KIỆN, chọn CỨU TRỢ BÃO LŨ nhé!', null); } } else { CUU.st = 0; CUU.told = 0; }
+}
+function cuuHint() { return null; }
+function cuuAction() { return false; }
+function cuuDraw() {
+  if (!CUU.on) return; const sway = Math.sin(G.t * 1.1) * 0.02, aq = QB.decA;
+  const ring = (x, y, z, r) => { const k = 0.6 + 0.35 * Math.sin(G.t * 4); qPush(aq, x, z, y, 0, r * 2, r * 2, ...atCell(AT.ring), 1, 0.65, 0.2, k); };
+  for (const h of CUU.homes) {
+    if (!inView(h.x, h.y, 60)) continue; const c = Math.cos(h.a), s = Math.sin(h.a); instPush(IM.cuHouse, h.x, 0, h.y, h.a, sway * 0.4, 0, 1, 1, 1, 1, 0);
+    for (let k = 0; k < 7; k++) { const a = k / 7 * TAU + G.t * 0.1; qPush(aq, h.x + c * Math.cos(a) * 25 - s * Math.sin(a) * 17, BOAT_SEA + 0.9, h.y + s * Math.cos(a) * 25 + c * Math.sin(a) * 17, a, 15, 9, ...atCell(AT.soft), 0.8, 0.85, 0.9, 0.22 + 0.1 * Math.sin(G.t * 2 + k)); }
+    if (!h.done) { h.fam.forEach((q, i) => { const u = (i - (h.fam.length - 1) / 2) * 11; castP(q.look, h.x + c * u, h.y + s * u, h.a + Math.PI / 2 + Math.sin(q.w) * 0.6, 0, false, { ez: 14.4, act: Math.sin(G.t * 1.4 + q.w) > -0.55 ? 'wave' : null, emo: 'scared', scale: q.kid ? 0.66 : undefined, noSh: true }); }); if (!G.mission || G.mission.tgt !== h) ring(h.x, h.y, BOAT_SEA + 1, 50); if (R3.night > 0.3) qPush(QB.billA, h.x, 26, h.y, 60, ...atCell(AT.soft), 0, 1, 1, 0.75, 0.35, 0.3); }
+  }
+  for (const S of CUU.stops) {
+    if (!inView(S.px, S.py, 60)) continue; const c = Math.cos(S.a), s = Math.sin(S.a); if (!S.done) ring(S.x, S.y, elevLow(S.x, S.y) + 0.9, 32);
+    S.fam.forEach((q, i) => { const u = (i - 2) * 9, w = -6 - (i % 2) * 7; castP(q.look, S.px - s * u + c * w, S.py + c * u + s * w, S.a, 0, false, { act: S.done ? (G.t - S.t < 9 ? 'wave' : i % 2 ? 'serve' : null) : i % 3 === 0 && Math.sin(G.t + q.w) > 0 ? 'wave' : null, emo: S.done ? 'happy' : 'sad', scale: q.kid ? 0.66 : undefined, vary: true }); });
+    if (S.done) for (let k = 0; k < 7; k++) { const x = S.px + c * 6 - s * ((k % 4) * 7.4 - 11), y = S.py + s * 6 + c * ((k % 4) * 7.4 - 11); instPush(IM.cuBox, x, elevLow(x, y) + (k > 3 ? 4.7 : 0), y, S.a + Math.PI / 2 + (k * 7 % 5) * 0.04, 0, 0, 1, 1, 1, 1, 0); }
+  }
+  const b = CUU.boat; if (b && CUU.aboard.length && inView(b.x, b.y, 40)) { const c = Math.cos(b.a), s = Math.sin(b.a), at = [[6, -3.6], [6, 3.6], [-9, -3.8], [-9, 3.8], [-1.2, 3.6], [13, 0], [-15, 0], [1, 0]]; CUU.aboard.slice(0, 8).forEach((q, i) => { const [u, w] = at[i]; castP(q.look, b.x + c * u - s * w, b.y + s * u + c * w, b.a, 0, false, { pose: 'pass', ez: 0, y: b.ez - 0.7 + Math.sin(b._ep || 0) * u, scale: q.kid ? 0.66 : undefined, noSh: true }); }); }
+  const D = CUU.D; if (inView(D.land.x, D.land.y, 90)) { const T = CUU.tent || (CUU.tent = (() => { for (let r = 40; r < 150; r += 14) for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, x = D.land.x + Math.cos(a) * r, y = D.land.y + Math.sin(a) * r; let ok = true; for (const [i, j] of [[0, 0], [28, 0], [-28, 0], [0, 20], [0, -20], [26, 18], [-26, 18], [26, -18], [-26, -18]]) if (solidAt(x + i, y + j) || seaD(x + i, y + j) > -6 || CUU.T && dist(x + i, y + j, CUU.T.x, CUU.T.y) < 50) { ok = false; break; } if (ok) return { x, y }; } return { x: D.land.x, y: D.land.y, no: true }; })());
+    if (!T.no) { instPush(IM.cuTent, T.x, elevLow(T.x, T.y), T.y, 0, 0, 0, 1, 1, 1, 1, 0); for (let k = 0; k < 5; k++) instPush(IM.cuBox, T.x - 16 + k * 8, elevLow(T.x, T.y), T.y + 2, k * 0.1, 0, 0, 1, 1, 1, 1, 0); }
+    CUU.saved.slice(0, 10).forEach((q, i) => castP(q.look, T.x - 20 + (i % 5) * 9, T.y - 10 + Math.floor(i / 5) * 9, -Math.PI / 2, 0, false, { act: Math.sin(G.t + q.w) > 0.4 ? 'wave' : null, emo: 'happy', scale: q.kid ? 0.66 : undefined })); }
+}
+function cuuMap(c, pos, S0, u, mini, mapHit) { for (const s of cuuSpots()) { const [x, y] = pos(s.x, s.y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) continue; cuuIcon(c, x, y, (mini ? 0.7 : 1) * u); if (mapHit) mapHit(x, y, 12 * u, s.px !== undefined ? 'ĐIỂM CỨU TRỢ · chờ hàng' : 'MÁI NHÀ CÓ NGƯỜI KẸT · tới bằng ca nô'); } }
+function cuuIcon(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#f7f4ee'; c.strokeStyle = '#d21a22'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#d21a22'; c.fillRect(-1.8, -5.5, 3.6, 11); c.fillRect(-5.5, -1.8, 11, 3.6); c.restore(); }
+/* ---------- the rows of SỰ KIỆN ---------- */
+function evMore() {
+  const $i = id => document.getElementById(id), st = (id, row, on, txt) => { $i(id).textContent = on ? txt : ''; $i(row).classList.toggle('on', !!on); }, busy = !!G.mission || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on || BLAST.on;
+  $i('pParade').textContent = DBI.on ? 'DỪNG LỄ DUYỆT BINH' : 'XEM LỄ DUYỆT BINH'; $i('pParade').disabled = !DBI.on && busy; st('evParadeSt', 'evParade', DBI.on, 'ĐANG DIỄN RA');
+  $i('pFlood').textContent = CUU.on ? 'BỎ CỨU TRỢ' : 'ĐI CỨU TRỢ BÃO LŨ'; $i('pFlood').disabled = !CUU.on && busy; st('evFloodSt', 'evFlood', CUU.on, 'ĐANG LÀM · CÒN ' + cuuSpots().length + ' ĐIỂM');
+  const E = SE.on; for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) $i(id).disabled = busy || DBI.on || !!E; st('evPhoSt', 'evPho', E, E ? 'ĐANG CÓ ' + SE_NAME[E.kind] : '');
+}
+function evMoreInit() {
+  const on = (id, f) => document.getElementById(id).addEventListener('click', () => { sfxClick(); f(); });
+  on('pParade', () => { if (DBI.on) { prStop(true); evRefresh(); return; } closePause(); prStart(); });
+  on('pFlood', () => { if (CUU.on) { closePause(); endMission(false, 'Cứu trợ dở dang'); return; } closePause(); if (!cuuStart()) toast('Bây giờ chưa đi cứu trợ được'); });
+  for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) on(id, () => { closePause(); if (!seStart(k)) toast('Quanh đây không có chỗ. Anh vào phố trong thành phố rồi thử lại nhé!', 3.5); });
+}
+evMoreInit();
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -35617,7 +36620,7 @@ function relock() {
 function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
 // the name of the event that is on now, if any
-function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : ''; }
+function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : DBI.on ? 'DUYỆT BINH' : CUU.on ? 'CỨU TRỢ' : SE.on ? SE_NAME[SE.on.kind] : ''; }
 function evRefresh() {
   updateZevLabel(); $('pZomEv').disabled = !ZG.on && (!!G.mission || G.stars > 0 || BRAWL.on || HORDE.on);
   updateHordeLabel(); $('pHorde').disabled = !HORDE.on && ZG.on;
@@ -35630,7 +36633,7 @@ function evRefresh() {
   st('evHordeSt', 'evHorde', HORDE.on, 'ĐANG DIỄN RA · ĐÃ HẠ ' + HORDE.kills + ' ZOMBIE');
   st('evBrawlSt', 'evBrawl', BRAWL.on, BRAWL.called ? 'ĐANG DIỄN RA · QUÂN ĐỘI ĐANG DẸP LOẠN' : 'ĐANG DIỄN RA');
   st('evBlastSt', 'evBlast', BLAST.on || sealed, BLAST.on ? 'ĐANG LÀM · ĐÃ ĐẶT ' + BLAST.pts.filter(p => p.done).length + '/3 KHỐI' : 'HANG ĐÃ SẬP');
-  tetRefresh();
+  tetRefresh(); evMore();
   const on = eventOn(); $('pEvents').textContent = on ? 'SỰ KIỆN · ĐANG CÓ ' + on : 'SỰ KIỆN';
 }
 function openEvents() { if (G.state !== 'pause') return; evRefresh(); showScreen('pause', false); showScreen('evScreen', true); $('evScreen').scrollTop = 0; }
@@ -35641,7 +36644,7 @@ function openMap() {
   showScreen('mapScreen', true);
   // zoomed in: open on the player
   if (MAPV.z > 1) { const o = P.car || P; mapCenterOn(o.x, o.y); }
-  updateZoomLabel();
+  updateZoomLabel(); legendOpen();
   requestAnimationFrame(drawBigMap);
 }
 function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
@@ -35669,6 +36672,7 @@ function startGame(fresh, mode) {
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
+  tagRestore(s ? s.tg : null);
   phRestore(s ? s.ph : null);   // the phone's messages
   boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)

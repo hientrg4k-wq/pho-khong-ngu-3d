@@ -717,6 +717,10 @@ Trong thành phố có **4 cơ sở** (biểu tượng tròn có chữ **$** tr�
 - Thỉnh thoảng **băng khác tới phá** một cơ sở: có thông báo, GPS chỉ đường, **2 phút** để tới nơi. Tới gần là có 2 nhóm băng địch. Đánh lui được thưởng tiền và **+8 uy tín**. Không kịp thì mất tiền trong két và cơ sở **đóng cửa 5 phút**.
 - Chỉ làm ra tiền khi anh đang trong băng. **Rời băng là mất hết cơ sở.**
 
+### Chú thích trên bản đồ
+
+Mở bản đồ lớn (**M**), bên cạnh có bảng **CHÚ THÍCH** ghi tên từng biểu tượng nhỏ. Bấm một dòng để bản đồ nhảy tới chỗ gần nhất, bấm nữa để tới chỗ kế tiếp. Bấm ✕ để đóng, nút **CHÚ THÍCH** để mở lại.
+
 ## Lưu game
 
 - Trong menu tạm dừng (**ESC**) có **LƯU GAME**: chọn 1 trong **5 ô lưu**. Mỗi ô ghi ngày giờ lưu, chỗ đứng, tiền, số việc đã xong và băng đảng. Lưu vào ô đã có sẽ ghi đè.
@@ -754,8 +758,30 @@ Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: 
 - **ZOMBIE TẤN CÔNG THÀNH PHỐ**: bầy zombie siêu đông, mọi phe cùng đánh.
 - **ĐẠI CHIẾN BĂNG ĐẢNG**: cả 4 băng (có Bạch Ưng) đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.
 - **PHÁ HANG XÁC SỐNG**: nút **CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ** đánh dấu trạm gác trên bản đồ (đang làm thì là nút **BỎ NHIỆM VỤ**).
+- **LỄ DUYỆT BINH**: các khối lính, đội cờ, xe bọc thép, xe tăng và trực thăng đi qua lễ đài trên ĐẠI LỘ. Bấm **G** để xem như phim. Xem hết được 100.000₫.
+- **CỨU TRỢ BÃO LŨ**: lái xe tải phát hàng ở 3 điểm, sau đó ra bến lấy ca nô đón dân trên nóc nhà ngập về lều cứu trợ.
+- **SỰ KIỆN TRÊN PHỐ**: ba nút **ĐÁM CƯỚI**, **TAN TRƯỜNG**, **CHÁY NHÀ** (chi tiết ở phần dưới).
 
 Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút SỰ KIỆN ở menu tạm dừng cũng ghi sự kiện đang có. Bấm **QUAY LẠI** (hoặc Esc) để về menu tạm dừng.
+
+### Sự kiện trên phố
+
+Khi đi trong thành phố, thỉnh thoảng gần anh có một chuyện xảy ra. Tới gần và bấm **G** để tham gia:
+
+- **Đám cưới**: đoàn rước dâu đi tới cổng hoa. Mừng cưới 50.000₫, được cộng kinh nghiệm.
+- **Tan trường**: dắt các cháu qua đường, được 30.000₫.
+- **Cháy nhà**: xe cứu hỏa tới, anh cầm vòi nước chữa cháy cùng đội. Dập xong được thưởng.
+
+## Sơn tường giành phố
+
+Mỗi khu có 4 bức tường sơn được (biểu tượng **Tường sơn** trên bản đồ). Đứng trước tường bấm **G** để xịt tên băng của anh, chờ khoảng 3 giây, không bỏ đi giữa chừng. Mỗi bức được 3.000₫. Đủ 4/4 thì cả khu thành của anh. Băng khác thỉnh thoảng quay lại sơn đè, tới sơn lại để lấy tường.
+
+## Phố có hồn và dấu vết để lại
+
+- Lá rơi dưới gốc cây, ban ngày có bướm, ban đêm có đom đóm. Tạnh mưa ban ngày có cầu vồng.
+- Chó mèo đi trong phố: tới gần bấm **G** để vuốt ve.
+- Đạn trúng tường để lại vết. Đi trên cát, tuyết, bùn để lại dấu chân và vết bánh xe.
+- Xe chạy đường đất, đường ướt sẽ bẩn dần. Lái vào **Rửa xe** (có trên bản đồ), bấm **G**, 15.000₫.
 
 ## Núi Xác Sống và Zombie chúa
 

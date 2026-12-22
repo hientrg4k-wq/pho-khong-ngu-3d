@@ -454,14 +454,14 @@ function render() {
   for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
-  if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); }
+  if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
   gl.depthMask(false); gl.disable(gl.CULL_FACE);
   const ps = useProg(P_SKY);
   gl.uniform3fv(ps.u.uFwd, R3.fwd); gl.uniform3fv(ps.u.uRight, R3.right); gl.uniform3fv(ps.u.uUpV, R3.up); gl.uniform2f(ps.u.uTan, R3.tanX, R3.tanY);
   gl.uniform3fv(ps.u.uZen, R3.zen); gl.uniform3fv(ps.u.uHor, R3.hor); gl.uniform3fv(ps.u.uGlow, R3.glow); gl.uniform1f(ps.u.uStars, R3.stars);
-  gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night);
+  gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night); gl.uniform1f(ps.u.uBow, HON.bow);
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.depthMask(true); gl.enable(gl.CULL_FACE);
   if (!oldSea) fxWater(CH3.glob.water);   // 3a2-hieuung.js
@@ -476,6 +476,7 @@ function render() {
   }
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
+  honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
   if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
   wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
