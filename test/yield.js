@@ -16,13 +16,13 @@ const { openGame, checker } = require('./lib');
       for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
       peds.length = 0;
       P.x = A.x - dy * 500; P.y = A.y + dx * 500; cam.x = P.x; cam.y = P.y;
-      const v = makeVehicle('sedan', A.x + dx * 80 - dy * LANE, A.y + dy * 80 + dx * LANE, ang, { driver: 'ai', role: 'traffic' });
+      const v = makeVehicle('sedan', A.x + dx * 80 - dy * CITY_CAR, A.y + dy * 80 + dx * CITY_CAR, ang, { driver: 'ai', role: 'traffic' });
       aiInitRoute(v, e.a, e.b, 'traffic');
       const sp = v.ai.cruise; v.vx = dx * sp; v.vy = dy * sp; v.vf = sp; v.speed = sp;
       // someone 300 ahead: crossing the road from the middle towards the car's side, or standing in its lane
       const mx = A.x + dx * 400, my = A.y + dy * 400;
       let p;
-      if (stand) { p = spawnPedFree(mx - dy * LANE, my + dx * LANE); p.state = 'cross'; p.cross = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, u: 0, reg: landRegions[0] }; p.spd = 0; }
+      if (stand) { p = spawnPedFree(mx - dy * CITY_CAR, my + dx * CITY_CAR); p.state = 'cross'; p.cross = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, u: 0, reg: landRegions[0] }; p.spd = 0; }
       else { p = spawnPedFree(mx, my); p.state = 'cross'; p.cross = { x0: mx + dy * CROSS * 0.5, y0: my - dx * CROSS * 0.5, x1: mx - dy * CROSS * 0.5, y1: my + dx * CROSS * 0.5, u: 0.45, reg: landRegions[0] }; p.spd = 34; }
       p.panicT = 0; p.pers = 'calm';
       const hold = p.cross;

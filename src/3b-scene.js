@@ -223,32 +223,7 @@ function buildCity() {
   buildEast(gl0);
   // regions: sidewalks and interiors
   for (const r of regions) buildRegion(r);
-  // roads
-  const asph = cc('asphalt'), line = cc('line');
-  for (const e of edges) {
-    if (e.land || e.deck) continue;   // mainland roads: LROADS in 3f-land.js; east bridge decks: buildEast
-    const mx = (e.x0 + e.x1) / 2, mz = (e.y0 + e.y1) / 2, g = chunkAt(mx, mz).g.ground;
-    if (e.h) g.flat(e.x0, e.y0 - RW, e.x1, e.y0 + RW, 0.2, asph); else g.flat(e.x0 - RW, e.y0, e.x0 + RW, e.y1, 0.2, asph);
-    const m = MARG + 4, len = CELL - 2 * m;
-    for (let s = 0; s + 18 <= len; s += 32) {
-      if (e.h) g.flat(e.x0 + m + s, e.y0 - 1.1, e.x0 + m + s + 18, e.y0 + 1.1, 0.24, line);
-      else g.flat(e.x0 - 1.1, e.y0 + m + s, e.x0 + 1.1, e.y0 + m + s + 18, 0.24, line);
-    }
-  }
-  for (const n of nodes) {
-    if (!n.nb.length || n.land) continue;
-    const g = chunkAt(n.x, n.y).g.ground;
-    g.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.2, asph);
-    if (!n.lit) continue;
-    for (const nb of n.nb) {
-      const o = nodes[nb], dx = Math.sign(o.x - n.x), dy = Math.sign(o.y - n.y), s0 = RW + 4, s1 = RW + 17;
-      if (dx) { const x0 = Math.min(n.x + dx * s0, n.x + dx * s1); for (let yy = n.y - RW + 5; yy < n.y + RW - 5; yy += 9) g.flat(x0, yy, x0 + 13, yy + 4.5, 0.24, line); }
-      else { const y0 = Math.min(n.y + dy * s0, n.y + dy * s1); for (let xx = n.x - RW + 5; xx < n.x + RW - 5; xx += 9) g.flat(xx, y0, xx + 4.5, y0 + 13, 0.24, line); }
-      const sx = n.x + dx * (RW + 20), sy = n.y + dy * (RW + 20), rx = dy, ry = -dx;
-      if (dx) { const a = sy, b = sy + ry * (RW - 2); g.flat(sx - 1.5, Math.min(a, b), sx + 1.5, Math.max(a, b), 0.24, line); }
-      else { const a = sx, b = sx + rx * (RW - 2); g.flat(Math.min(a, b), sy - 1.5, Math.max(a, b), sy + 1.5, 0.24, line); }
-    }
-  }
+  buildStreets();   // lòng đường, vạch sơn, bó vỉa, góc phố (3v-streets.js)
   for (const b of buildings) buildBuilding(b);
   buildLand(gl0);
   buildSouth(gl0);
@@ -326,12 +301,8 @@ function buildRegion(r) {
     return;
   }
   const [gx0, gz0, gx1, gz1] = clip(gg.x0, gg.y0, gg.x1, gg.y1);
-  g.flat(gx0, gz0, gx1, gz1, 0.1, cc('walk'));
+  g.flat(gx0, gz0, gx1, gz1, 0.1, walkTint(r));
   const [ix0, iz0, ix1, iz1] = clip(I.x0, I.y0, I.x1, I.y1), iw = ix1 - ix0, ih = iz1 - iz0;
-  // curb lines along the road edges
-  const curb = cc('curb');
-  g.flat(gx0 + RW, gz0 + RW, gx1 - RW, gz0 + RW + 1.5, 0.12, curb); g.flat(gx0 + RW, gz1 - RW - 1.5, gx1 - RW, gz1 - RW, 0.12, curb);
-  g.flat(gx0 + RW, gz0 + RW, gx0 + RW + 1.5, gz1 - RW, 0.12, curb); g.flat(gx1 - RW - 1.5, gz0 + RW, gx1 - RW, gz1 - RW, 0.12, curb);
   const Y = BASEY;
   const pond = (p) => { S.cyl(p.x, p.y, -0.5, 1.6, p.r + 3, 20, rgb01('#b9ad90'), rgb01('#b9ad90')); waterDisc(S, p.x, p.y, p.r - 1, 1.7); };
   switch (r.type) {

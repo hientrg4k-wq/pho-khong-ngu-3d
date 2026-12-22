@@ -75,14 +75,22 @@ function road4(a, b) {
   else { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, h = Math.abs(A.y - B.y) < 1; for (const r of LROADS) if (r.w >= GT && r.h === h && mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) w = r.w; }
   ROAD4.set(key, w); return w;
 }
+// a street of the city or the east side (CRW, 3v-streets.js): cars keep to the car lane, motorbikes to their own by the kerb
+const CITY_CAR = 15, CITY_MOTO = 33;
+const cityRoad = (a, b) => !nodes[a].land && !nodes[b].land;
 function laneOff(a, b, off, l4) {
-  const w = road4(a, b); if (!w) return off;
+  const w = road4(a, b);
+  if (!w) {
+    if (!cityRoad(a, b)) return off;
+    const m = Math.abs(off);
+    return Math.sign(off) * (off === LANE + 12 ? 30 : m > 26 ? clamp(CITY_MOTO + (m - 32) * 0.5, 30, 35.5) : m > 20 ? CITY_CAR : m);
+  }
   if (off === LANE + 12) return w - 13;   // pulled over for a siren or a flash
   const inner = off < 0 ? !l4 : l4; return inner ? w * 0.25 : w * 0.72 + clamp(off > 26 ? (off - 32) * 0.8 : 0, -4, 4);
 }
 // the sideways step to the lane used for passing
 function passStep(v) {
-  const ai = v.ai, w = road4(ai.route[0], ai.route[1]); return w ? (ai.l4 ? 1 : -1) * w * 0.47 : -2 * ai.off;
+  const ai = v.ai, w = road4(ai.route[0], ai.route[1]); return w ? (ai.l4 ? 1 : -1) * w * 0.47 : cityRoad(ai.route[0], ai.route[1]) ? -laneOff(ai.route[0], ai.route[1], ai.off) - CITY_CAR : -2 * ai.off;
 }
 function edgeLane(a, b, off, out, l4) {
   off = laneOff(a, b, off, l4);
@@ -367,8 +375,8 @@ function aiRoute(v, dt) {
   const toStop = along - v.d.L / 2 - nodeBox(n1) + 2;
   ai.redStop = false;
   if (ai.lights && n1.lit && ai.k === 0 && !bold) {
-    const st = signalState(n1, ey === 0 ? 'h' : 'v'), toLine = along - v.d.L / 2 - 70;
-    if (st !== 'g' && toLine > -4 && !(st === 'y' && toLine < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toLine) * 2 * 420); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
+    const st = signalState(n1, ey === 0 ? 'h' : 'v'), toLine = along - v.d.L / 2 - (n0.land || n1.land ? 70 : 68);
+    if (st !== 'g' && toLine > (st === 'r' ? -9 : -4) && !(st === 'y' && toLine < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toLine - 8) * 2 * 240); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
   }
   // junction manners (not when fleeing): checked a few times a second
   if (ai.mode !== 'flee' && junc && ai.k === 0 && toStop > -3 && toStop < (bold ? 230 : 150) && !ai.redStop) {
@@ -748,7 +756,7 @@ function roadShut(v, ai) {
   const je = jamEdge(v, ai); if (!je) return 0;
   const A = nodes[je[0]], B = nodes[je[1]];
   let ux = B.x - A.x, uy = B.y - A.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
-  const hwR = road4(je[0], je[1]) || (A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : RW);
+  const hwR = road4(je[0], je[1]) || (A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : cityRoad(je[0], je[1]) ? CRW + 4 : RW);
   const al0 = (v.x - A.x) * ux + (v.y - A.y) * uy;   // the car's place along the road
   const near = vehicles.filter(o => o !== v && !o.ghost && o.speed < 10 && dist2(o.x, o.y, v.x, v.y) < 200 * 200);
   if (!near.length) return 0;

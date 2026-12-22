@@ -4,7 +4,7 @@
 function buildFlyovers() {
   const asph = cc('asphalt'), line = cc('line'), yel = rgb01('#e8c547'), conc = mat(rgb01('#c3bdb1'), 7), wall = mat(rgb01('#a9a295'), 7), dark = rgb01('#6f6a62');
   for (const F of FLY) {
-    const P = F.E.pts, x = F.x, w = RW - 2;
+    const P = F.E.pts, x = F.x, w = CRW - 1;
     for (let i = 0; i + 1 < P.length; i++) {
       const ya = P[i][1], yb = P[i + 1][1], ha = P[i][2], hb = P[i + 1][2], g = chunkAt(x, (ya + yb) / 2).g, G = g.solid;
       const top = (x0, x1, dy, col) => g.ground.quad([x0, ha + dy, ya], [x0, hb + dy, yb], [x1, hb + dy, yb], [x1, ha + dy, ya], [0, 1, 0], col);

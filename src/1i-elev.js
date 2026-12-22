@@ -158,10 +158,10 @@ function flyH(F, y) { const a = Math.abs(y - AVE_Y); return a <= FLY_FLAT ? F.to
     // the road: a point every 20 along the street
     const pts = [];
     for (let y = N.y + RW; y <= S.y - RW + 0.1; y += 20) pts.push([x, y, flyH(F, y)]);
-    F.E = elevAdd(pts, RW - 2, { kind: 'fly', under: true, clear: FLY_CLEAR });
+    F.E = elevAdd(pts, CRW - 1, { kind: 'fly', under: true, clear: FLY_CLEAR });
     // piers beside the avenue, lamps on the parapets over it
     for (const sy of [-1, 1]) for (const sx of [-1, 1]) addCirc(x + sx * 22, AVE_Y + sy * 118, 5, 'post');
-    for (const sy of [-1, 1]) lamps.push({ x: x + (sy > 0 ? RW + 1 : -RW - 1), y: AVE_Y + sy * 60, z: F.top + 5, a: sy > 0 ? Math.PI : 0 });
+    for (const sy of [-1, 1]) lamps.push({ x: x + (sy > 0 ? CRW + 2 : -CRW - 2), y: AVE_Y + sy * 60, z: F.top + 5, a: sy > 0 ? Math.PI : 0 });
     FLY.push(F);
   }
 })();

@@ -35,7 +35,7 @@ const { openGame, checker } = require('./lib.js');
     const yieldRun = flash => {
       for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v) removeVehicle(k);
       const keep = spawnTraffic; spawnTraffic = () => {}; G.clockLock = 13 * 60;
-      const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, px = -uy * LANE, py = ux * LANE;
+      const L = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, ln = laneOff(a.id, b.id, LANE), px = -uy * ln, py = ux * ln;
       const n = makeVehicle('sedan', a.x + ux * 110 + px, a.y + uy * 110 + py, ang, { driver: 'ai', role: 'traffic' }); n.id = n.id - n.id % 10 + 1; aiInitRoute(n, a.id, b.id, 'traffic'); n.keep = true;
       v.x = a.x + ux * 20 + px; v.y = a.y + uy * 20 + py; v.a = ang; v.vx = ux * 100; v.vy = uy * 100; v._fl = 0; v.flashT = 0; LAMPK.yields = 0;
       if (flash) key('q'); let hi = 0, lo = 0, far = 0;

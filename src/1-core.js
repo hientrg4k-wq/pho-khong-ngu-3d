@@ -32,6 +32,8 @@ function distToSeg(px, py, ax, ay, bx, by) { const sx = bx - ax, sy = by - ay, l
 const CELL = 440, RW = 46, SEA_BRIDGE_W = RW + 10, LANE = 23, SW = 20, N = 14, NL = N - 1;
 // the island highway (đường vành đai, cầu vịnh): wider than a city street, two lanes each way and a shoulder (the user asked: roads wide and real)
 const HWY = RW + 24;
+// phố trong thành phố và khu đông: nửa lòng đường (làn ô tô + làn xe máy); vỉa hè rộng MARG - CRW = 26 (vẽ ở 3v-streets.js)
+const CRW = 40;
 const SPAN = (N - 1) * CELL, SHORE = 150, CAMH = 1150, RIVER = 7, PW = 13, MARG = RW + SW;
 const CROSS = 2 * (MARG - PW);
 const BRIDGES = [2, 5, 8, 11];
@@ -531,18 +533,18 @@ for (const e of edges) {
     for (let s = MARG + 32; s <= CELL - MARG - 32; s += 76) {
       const x = e.h ? e.x0 + s : e.x0 + side * (RW + 5), y = e.h ? e.y0 + side * (RW + 5) : e.y0 + s;
       if (solidAt(x, y) || nearAlleyMouth(x, y)) continue;
-      addTree(x, y, sr(20, 28));
+      addTree(e.h ? x : e.x0 + side * (CRW + 5.5), e.h ? e.y0 + side * (CRW + 5.5) : y, sr(20, 28));   // (chỗ cũ thử trước: thứ tự srand không đổi)
     }
   }
 }
 // lamps at intersection corners and mid-block
 for (const n of nodes) {
   if (!n.nb.length) continue;
-  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = n.x + sx * (RW + 7), y = n.y + sy * (RW + 7); if (!solidAt(x, y)) lamps.push({ x, y }); }
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = n.x + sx * (CRW + 7), y = n.y + sy * (CRW + 7); if (!solidAt(x, y)) lamps.push({ x, y }); }
 }
 for (const e of edges) {
   const side = (e.a % 2) ? 1 : -1;
-  const x = e.h ? (e.x0 + e.x1) / 2 : e.x0 + side * (RW + 7), y = e.h ? e.y0 + side * (RW + 7) : (e.y0 + e.y1) / 2;
+  const x = e.h ? (e.x0 + e.x1) / 2 : e.x0 + side * (CRW + 5), y = e.h ? e.y0 + side * (CRW + 5) : (e.y0 + e.y1) / 2;
   if (!solidAt(x, y)) lamps.push({ x, y });
 }
 // light sources for the night light map (one per intersection, one per mid-block lamp)
@@ -560,7 +562,7 @@ for (const n of nodes) {
   if (!n.lit) continue;
   for (const nb of n.nb) {
     const o = nodes[nb], tx = Math.sign(n.x - o.x), ty = Math.sign(n.y - o.y), rx = -ty, ry = tx;
-    signals.push({ x: n.x - tx * (RW + 10) + rx * (RW + 8), y: n.y - ty * (RW + 10) + ry * (RW + 8), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) });
+    signals.push({ x: n.x - tx * (CRW + 10) + rx * (CRW + 7), y: n.y - ty * (CRW + 10) + ry * (CRW + 7), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) });
   }
 }
 // promenade palms
@@ -851,7 +853,7 @@ function surfaceAt(x, y) {
   if (ISL_READY && !inContent(x, y)) return SURF.dirt;   // the wild land of the island (1h-island.js)
   if (x < 0 || y < 0 || x > SPAN || y > SPAN) return SURF.road;
   const dx = Math.abs(x - Math.round(x / CELL) * CELL), dy = Math.abs(y - Math.round(y / CELL) * CELL);
-  return Math.min(dx, dy) <= RW / 2 ? SURF.road : SURF.walk;
+  return Math.min(dx, dy) <= CRW ? SURF.road : SURF.walk;
 }
 function playerVehStep(v, dt) {
   const d = v.d, h = hd(v), A = assist(), moto = v.type === 'moto';

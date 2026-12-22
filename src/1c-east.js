@@ -145,19 +145,19 @@ withRng(6607, () => {
       for (let s = MARG + 32; s <= CELL - MARG - 32; s += 76) {
         const x = e.h ? e.x0 + s : e.x0 + side * (RW + 5), y = e.h ? e.y0 + side * (RW + 5) : e.y0 + s;
         if (solidAt(x, y) || nearAlleyMouth(x, y)) continue;
-        addTree(x, y, sr(18, 24));
+        addTree(e.h ? x : e.x0 + side * (CRW + 5.5), e.h ? e.y0 + side * (CRW + 5.5) : y, sr(18, 24));
       }
     }
   }
   const lamp0 = lamps.length;
   for (const n of ENODES) {
     if (!n.nb.length) continue;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = n.x + sx * (RW + 7), y = n.y + sy * (RW + 7); if (!solidAt(x, y)) lamps.push({ x, y }); }
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = n.x + sx * (CRW + 7), y = n.y + sy * (CRW + 7); if (!solidAt(x, y)) lamps.push({ x, y }); }
     lights.push({ x: n.x, y: n.y, r: n.lit ? 190 : 160 });
   }
   for (const e of eEdges) {
     const side = (e.a % 2) ? 1 : -1;
-    const x = e.h ? (e.x0 + e.x1) / 2 : e.x0 + side * (RW + 7), y = e.h ? e.y0 + side * (RW + 7) : (e.y0 + e.y1) / 2;
+    const x = e.h ? (e.x0 + e.x1) / 2 : e.x0 + side * (CRW + 5), y = e.h ? e.y0 + side * (CRW + 5) : (e.y0 + e.y1) / 2;
     if (!solidAt(x, y)) lamps.push({ x, y });
   }
   for (const b of EBRIDGES) for (let x = b.x0 + 60, k = 0; x < b.x1 - 20; x += 150, k++) {
@@ -172,7 +172,7 @@ withRng(6607, () => {
     lights.push({ x: L.x, y: L.y, r: 120 });
   }
   // signals: the new crossroads, plus the bridge approaches into the city's edge crossroads
-  const signal = (n, o) => { const tx = Math.sign(n.x - o.x), ty = Math.sign(n.y - o.y), rx = -ty, ry = tx; signals.push({ x: n.x - tx * (RW + 10) + rx * (RW + 8), y: n.y - ty * (RW + 10) + ry * (RW + 8), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) }); };
+  const signal = (n, o) => { const tx = Math.sign(n.x - o.x), ty = Math.sign(n.y - o.y), rx = -ty, ry = tx; signals.push({ x: n.x - tx * (CRW + 10) + rx * (CRW + 7), y: n.y - ty * (CRW + 10) + ry * (CRW + 7), node: n, axis: ty === 0 ? 'h' : 'v', a: Math.atan2(ty, tx) }); };
   for (const n of ENODES) if (n.lit) for (const k of n.nb) signal(n, nodes[k]);
   for (const n of nodes) if (!n.xg && n.lit) for (const k of n.nb) if (nodes[k].xg) signal(n, nodes[k]);
   // promenade palms
