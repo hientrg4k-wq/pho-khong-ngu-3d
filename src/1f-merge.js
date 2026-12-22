@@ -53,13 +53,13 @@ if (MERGED) withRng(5521, () => {
   // an old bridge crossing a frame road: cut it there and join the frame
   const split = (A, B, x, y) => {
     const e = edges.find(q => (q.a === A.id && q.b === B.id) || (q.a === B.id && q.b === A.id)); if (!e) return null;
-    const P = nodeAt(x, y);
+    const P = nodeAt(x, y); if (e.land) P.box = HWY + 6;
     A.nb[A.nb.indexOf(B.id)] = P.id; B.nb[B.nb.indexOf(A.id)] = P.id; P.nb.push(A.id, B.id);
     const first = A.x + A.y <= P.x + P.y ? A : P, second = first === A ? P : A, third = P.x + P.y <= B.x + B.y ? P : B, fourth = third === P ? B : P;
     const e2 = Object.assign({}, e, { a: third.id, b: fourth.id, x0: Math.min(P.x, B.x), y0: Math.min(P.y, B.y), x1: Math.max(P.x, B.x), y1: Math.max(P.y, B.y) });
     Object.assign(e, { a: first.id, b: second.id, x0: Math.min(A.x, P.x), y0: Math.min(A.y, P.y), x1: Math.max(A.x, P.x), y1: Math.max(A.y, P.y) });
     edges.push(e2); if (NEDGES.includes(e)) NEDGES.push(e2); if (SEDGES.includes(e)) SEDGES.push(e2);
-    msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: e.bridge ? SEA_BRIDGE_W : RW, e });
+    msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: e.land ? HWY : e.bridge ? SEA_BRIDGE_W : RW, e });
     return P;
   };
   const near = (x, y) => nodes.find(n => n.nb.length && Math.abs(n.x - x) < 1 && Math.abs(n.y - y) < 1);

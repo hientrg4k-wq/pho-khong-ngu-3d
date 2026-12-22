@@ -2284,22 +2284,25 @@ function lroad(x0, y0, x1, y1, w, kind) { LROADS.push({ x0: Math.min(x0, x1), y0
 const LX_NS = -3600, LX_VIL = -2100, LX_E = -1300, LY_N = -500, LY_S = 6200, LY_PASS = 3300;
 // (the user asked for wider roads and more of them in Gia Lâm: LX_TQ and LY_MID are new, the country roads
 // were 32 wide dirt and are now 40 and surfaced)
+// Four lanes everywhere (the user asked): GW is the half width of the highways (two 35-wide lanes each way,
+// like the ring road), GR of the other mainland roads, GT of the towns' main streets.
+const GW = HWY, GR = 56, GT = 50;
 const LX_TQ = -2367, LY_MID = 400, AVE_X0 = -6150;
-for (const c of CAUSE) lroad(-RW, c, LX_NS, c, SEA_BRIDGE_W, 'hw'); // wide sea bridges and mainland approach
-lroad(-RW, AVE_Y, AVE_X0, AVE_Y, SEA_BRIDGE_W, 'hw');                // ĐẠI LỘ ĐÔNG TÂY: across Gia Lâm and through the range
-lroad(LX_NS, LY_N, LX_NS, LY_S, SEA_BRIDGE_W, 'hw');                 // wide north-south highway at the foot of the range
-lroad(LX_NS, LY_N, LX_E, LY_N, 40, 'town');
-lroad(LX_E, LY_N, LX_E, AVE_Y, 40, 'town');
-lroad(LX_TQ, LY_N, LX_TQ, CAUSE[0], 40, 'town');                    // north on from Trâu Quỳ's road to the hills road
-lroad(LX_NS, LY_MID, LX_E, LY_MID, 40, 'town');                     // across the northern fields
+for (const c of CAUSE) lroad(-RW, c, LX_NS, c, GW, 'hw'); // wide sea bridges and mainland approach
+lroad(-RW, AVE_Y, AVE_X0, AVE_Y, GW, 'hw');                // ĐẠI LỘ ĐÔNG TÂY: across Gia Lâm and through the range
+lroad(LX_NS, LY_N, LX_NS, LY_S, GW, 'hw');                 // wide north-south highway at the foot of the range
+lroad(LX_NS, LY_N, LX_E, LY_N, GR, 'town');
+lroad(LX_E, LY_N, LX_E, AVE_Y, GR, 'town');
+lroad(LX_TQ, LY_N, LX_TQ, CAUSE[0], GR, 'town');                    // north on from Trâu Quỳ's road to the hills road
+lroad(LX_NS, LY_MID, LX_E, LY_MID, GR, 'town');                     // across the northern fields
 lroad(LX_NS, 1000, -2900, 1000, 18, 'dirt');                        // narrow farm lanes between the rice fields
 lroad(-2900, 1000, -2900, 1260, 18, 'dirt');
 lroad(-2900, 1260, -2640, 1260, 18, 'dirt');
 // (the made-up village road at LX_VIL and the southern loop are gone: Trâu Quỳ and Bát Tràng stand there now)
-lroad(LX_NS, LY_PASS, -5880, LY_PASS, 36, 'pass');                  // the mountain pass
+lroad(LX_NS, LY_PASS, -5880, LY_PASS, GR, 'pass');                  // the mountain pass
 // a switchback climb from the pass road to the north-west ridge lookout
 const RIDGE_ROUTE = [[LX_NS, LY_PASS], [-4140, LY_PASS], [-4140, 2920], [-4640, 2920], [-4640, 2480], [-5140, 2480], [-5140, 2040], [-5640, 2040], [-5640, 1600], [-6040, 1600]];
-for (let i = 1; i < RIDGE_ROUTE.length; i++) lroad(...RIDGE_ROUTE[i - 1], ...RIDGE_ROUTE[i], 26, 'ridge');
+for (let i = 2; i < RIDGE_ROUTE.length; i++) lroad(...RIDGE_ROUTE[i - 1], ...RIDGE_ROUTE[i], 26, 'ridge');
 
 /* ---------- TRÂU QUỲ and BÁT TRÀNG: the real towns (the user asked for them) ----------
    Streets and buildings from OpenStreetMap (1a-towns.js, made by tools/make-towns.py), mirrored east-west
@@ -2309,13 +2312,57 @@ for (let i = 1; i < RIDGE_ROUTE.length; i++) lroad(...RIDGE_ROUTE[i - 1], ...RID
    river gets a bridge. Buildings are turned boxes (TBLD, collision addSolidOB in 1-core.js); b.front is the
    side facing the nearest street (shop front). The ground inside each town is flat (townMask, terrainH). */
 const TOWNS = TOWNS_RAW;
+/* The real streets came as many bits: the second carriageway of a divided road, stubs that ended just short of
+   the road they meet, joints a car length apart. So the main streets are laid from the road graph itself (every
+   street a car can drive is drawn, and the other way round): joints closer than 70 become one, main streets are
+   four lanes (GT), old bits beside a main street go, the others stay as lanes (ngõ). */
+for (const T of TOWNS) {
+  const conn = new Set(T.conn.map(c => c.n));
+  for (let again = true; again;) {
+    again = false;
+    for (const e of T.edges) {
+      const [a, b, w] = e, A = T.nodes[a], B = T.nodes[b]; if (w < 28 || dist(A[0], A[1], B[0], B[1]) > 70 || (conn.has(a) && conn.has(b))) continue;
+      const keep = conn.has(b) ? b : a, drop = keep === a ? b : a;
+      if (!conn.has(keep)) { T.nodes[keep][0] = (A[0] + B[0]) / 2; T.nodes[keep][1] = (A[1] + B[1]) / 2; }
+      const seen = new Set();
+      T.edges = T.edges.filter(q => q !== e).map(q => [q[0] === drop ? keep : q[0], q[1] === drop ? keep : q[1], q[2]])
+        .filter(q => { const k = Math.min(q[0], q[1]) + '-' + Math.max(q[0], q[1]); if (q[0] === q[1] || seen.has(k)) return false; seen.add(k); return true; });
+      again = true; break;
+    }
+  }
+  // (nodes no street uses any more go; the numbers move up)
+  const used = T.nodes.map((n, i) => conn.has(i) || T.edges.some(e => e[0] === i || e[1] === i)), num = []; let k = 0;
+  T.nodes.forEach((n, i) => { num[i] = used[i] ? k++ : -1; }); T.nodes = T.nodes.filter((n, i) => used[i]);
+  T.edges = T.edges.map(e => [num[e[0]], num[e[1]], e[2] >= 28 ? GT : e[2]]); for (const c of T.conn) c.n = num[c.n];
+  const near = (x, y) => Math.min(...T.edges.map(e => distToSeg(x, y, T.nodes[e[0]][0], T.nodes[e[0]][1], T.nodes[e[1]][0], T.nodes[e[1]][1])), ...T.conn.map(c => distToSeg(x, y, c.x0, c.y0, c.x1, c.y1)));
+  const roads = [];
+  for (const r of T.roads) {
+    if (r.w < 24) { roads.push(r); continue; }
+    let run = null;
+    for (let i = 0; i + 3 < r.p.length; i += 2) {
+      const L = dist(r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]), n = Math.max(1, Math.ceil(L / 30));
+      for (let q = 0; q < n; q++) {
+        const x0 = lerp(r.p[i], r.p[i + 2], q / n), y0 = lerp(r.p[i + 1], r.p[i + 3], q / n), x1 = lerp(r.p[i], r.p[i + 2], (q + 1) / n), y1 = lerp(r.p[i + 1], r.p[i + 3], (q + 1) / n);
+        if (near((x0 + x1) / 2, (y0 + y1) / 2) < 115) { run = null; continue; }
+        if (!run) { run = { w: 14, c: 'lane', n: r.n, p: [x0, y0] }; roads.push(run); }
+        run.p.push(x1, y1);
+      }
+    }
+  }
+  for (const [a, b, w] of T.edges) {
+    const A = T.nodes[a], B = T.nodes[b], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; let name = '', bd = 60;
+    for (const r of T.roads) if (r.w >= 24) for (let i = 0; i + 3 < r.p.length; i += 2) { const d = distToSeg(mx, my, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]); if (d < bd) { bd = d; name = r.n; } }
+    roads.push({ w, c: 'tertiary', n: name, p: [A[0], A[1], B[0], B[1]], main: true });
+  }
+  T.roads = roads;
+}
 const TROADS = [], TSEGS = [], TBLD = [];
 const TSG = new Map(), TSG_S = 200;
 const tsgKey = (i, j) => i * 4096 + j;
 for (const T of TOWNS) {
   T.cx = (T.box[0] + T.box[2]) / 2; T.cy = (T.box[1] + T.box[3]) / 2;
   for (const r of T.roads) {
-    const o = { w: r.w, c: r.c, n: r.n, p: r.p, traffic: r.w >= 24, town: T }; TROADS.push(o);
+    const o = { w: r.w, c: r.c, n: r.n, p: r.p, traffic: !!r.main, town: T }; TROADS.push(o);
     for (let i = 0; i + 3 < r.p.length; i += 2) {
       const sg = { ax: r.p[i], ay: r.p[i + 1], bx: r.p[i + 2], by: r.p[i + 3], w: r.w, r: o }; TSEGS.push(sg);
       for (let gi = Math.floor((Math.min(sg.ax, sg.bx) - r.w) / TSG_S); gi <= Math.floor((Math.max(sg.ax, sg.bx) + r.w) / TSG_S); gi++)
@@ -2326,8 +2373,7 @@ for (const T of TOWNS) {
   }
   // connectors out to the mainland: as wide as the town road they lead into
   for (const c of T.conn) {
-    let w = 28; for (const e of T.edges) if (e[0] === c.n || e[1] === c.n) w = Math.max(w, e[2]);
-    c.w = w; lroad(c.x0, c.y0, c.x1, c.y1, w, 'town');
+    c.w = GT; lroad(c.x0, c.y0, c.x1, c.y1, GT, 'town'); LROADS[LROADS.length - 1].conn = c;
   }
 }
 // town street segments near (x, y) (within about r)
@@ -2352,7 +2398,7 @@ const LOOKOUT = { x0: -6080, y0: LY_PASS - 110, x1: -5860, y1: LY_PASS + 110 };
 const AVE_END = { x0: AVE_X0 - 70, y0: AVE_Y - 120, x1: AVE_X0 + 170, y1: AVE_Y + 120 };
 // BÃI XE TRẺ TRÂU: the motorbike yard of the Trẻ Trâu gang, just off the avenue (6n-bikers.js); its gate is on
 // the avenue side (y0), the bikes stand in rows (BIKE_LOT.slots), the gang hangs out under the shed
-const BIKE_LOT = { x0: -2990, y0: AVE_Y + RW + 14, x1: -2780, y1: AVE_Y + RW + 189 };
+const BIKE_LOT = { x0: -2990, y0: AVE_Y + GW + 14, x1: -2780, y1: AVE_Y + GW + 189 };
 BIKE_LOT.cx = (BIKE_LOT.x0 + BIKE_LOT.x1) / 2; BIKE_LOT.cy = (BIKE_LOT.y0 + BIKE_LOT.y1) / 2;
 BIKE_LOT.gate = { x: BIKE_LOT.cx, y: BIKE_LOT.y0 };
 BIKE_LOT.slots = [];
@@ -2473,8 +2519,8 @@ function inPHQ(x, y, m) { m = m || 0; return x > PHQ.x0 - m && x < PHQ.x1 + m &&
    3f-land.js (buildArena). */
 const ARENA = { x0: -2190, y0: 2860, x1: -790, y1: 4260, t: 3 };
 ARENA.cx = (ARENA.x0 + ARENA.x1) / 2; ARENA.cy = (ARENA.y0 + ARENA.y1) / 2;
-ARENA.roadN = { x: -950, y0: CAUSE[0] + RW, y1: ARENA.y0, w: 17 };        // dirt road from the northern bridge road
-ARENA.roadS = { x: -1400, y0: ARENA.y1, y1: CAUSE[1] - RW, w: 17 };       // and from the southern one
+ARENA.roadN = { x: -950, y0: CAUSE[0] + GW, y1: ARENA.y0, w: 17 };        // dirt road from the northern bridge road
+ARENA.roadS = { x: -1400, y0: ARENA.y1, y1: CAUSE[1] - GW, w: 17 };       // and from the southern one
 // where the dirt roads meet the yard; inner/outer points for the drive in and out
 ARENA.gates = [
   { side: 'N', x: ARENA.roadN.x, y: ARENA.y0, w: 110 }, { side: 'S', x: ARENA.roadS.x, y: ARENA.y1, w: 110 },
@@ -2590,7 +2636,7 @@ function terrainH(x, y) {
 function terrainH0(x, y) {
   const g = glamH(x, y);
   if (g < GL_LO) return g;
-  return Math.max(terrainHills(x, y), g > 0 ? g * sstep(8, 60, roadDist(x, y)) : 0);
+  return Math.max(terrainHills(x, y), g > 0 ? g * sstep(58, 120, roadDist(x, y)) : 0);
 }
 function terrainHills(x, y) { return x > LAND.x1 + 1 ? 0 : hillsRaw(x, y); }
 // the ranges without Gia Lâm's edge (1h-island.js carries them on past it)
@@ -2677,6 +2723,42 @@ village(-2250, LY_MID - 330, -1450, LY_MID + 330, 14);
 village(-3400, LY_N + 60, -1450, LY_N + 360, 12);
 village(-2250, CAUSE[0] + 60, -1450, AVE_Y + 230, 10);
 village(-3400, AVE_Y + 60, -2500, 1990, 8);
+// a town building that stands in a widened street: its street side is cut back, or it moves back, or it goes
+let TBLD_GONE = 0;
+function boxesHit(a, b, m) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [c, s] of [[a.c, a.s], [-a.s, a.c], [b.c, b.s], [-b.s, b.c]]) {
+    const ra = Math.abs(a.c * c + a.s * s) * a.hx + Math.abs(-a.s * c + a.c * s) * a.hy, rb = Math.abs(b.c * c + b.s * s) * b.hx + Math.abs(-b.s * c + b.c * s) * b.hy;
+    if (Math.abs(dx * c + dy * s) > ra + rb + m) return false;
+  }
+  return true;
+}
+function clearStreet(b) {
+  const hit = () => {   // the worst overlap with a main street or mainland road: [how much, away x, away y]
+    let w = 0, nx = 0, ny = 0;
+    const seg = (ax, ay, bx, by, hw) => {
+      const sx = bx - ax, sy = by - ay, l2 = sx * sx + sy * sy || 1, t = clamp(((b.x - ax) * sx + (b.y - ay) * sy) / l2, 0, 1);
+      let dx = b.x - ax - sx * t, dy = b.y - ay - sy * t, d = Math.hypot(dx, dy); if (d < 0.5) { dx = -sy; dy = sx; d = Math.hypot(dx, dy); w = Math.max(w, 99); nx = dx / d; ny = dy / d; return; }
+      dx /= d; dy /= d; const o = hw + 9 + Math.abs(dx * b.c + dy * b.s) * b.hx + Math.abs(-dx * b.s + dy * b.c) * b.hy - d; if (o > w) { w = o; nx = dx; ny = dy; }
+    };
+    for (const sg of townSegs(b.x, b.y, 130)) if (sg.r.traffic) seg(sg.ax, sg.ay, sg.bx, sg.by, sg.w);
+    for (const r of LROADS) if (b.x > r.x0 - 150 && b.x < r.x1 + 150 && b.y > r.y0 - 150 && b.y < r.y1 + 150) seg(r.x0, r.y0, r.x1, r.y1, r.w);
+    return [w, nx, ny];
+  };
+  for (let k = 0; k < 4; k++) {
+    const [w, nx, ny] = hit(); if (w < 0.5) return true;
+    const u = nx * b.c + ny * b.s, v = -nx * b.s + ny * b.c, alongU = Math.abs(u) > Math.abs(v), h = alongU ? b.hx : b.hy, cut = w / Math.max(Math.abs(u), Math.abs(v));
+    if (h * 2 - cut >= 18) {   // cut the street side back
+      const s = Math.sign(alongU ? u : v); if (alongU) { b.hx -= cut / 2; b.x += s * b.c * cut / 2; b.y += s * b.s * cut / 2; } else { b.hy -= cut / 2; b.x += -s * b.s * cut / 2; b.y += s * b.c * cut / 2; }
+      continue;
+    }
+    if (w > 70) break;
+    b.x += nx * w; b.y += ny * w;
+    if (TBLD.some(o => Math.abs(o.x - b.x) < 120 && Math.abs(o.y - b.y) < 120 && boxesHit(o, b, 1))) break;
+  }
+  if (hit()[0] < 0.5) return true;
+  TBLD_GONE++; return false;
+}
 // the towns' buildings: turned boxes, each with its side facing the nearest street (b.front: 0 +u, 1 -u, 2 +v, 3 -v)
 for (const T of TOWNS) {
   const B = T.bld;
@@ -2691,6 +2773,7 @@ for (const T of TOWNS) {
     const lu = (px - b.x) * b.c + (py - b.y) * b.s, lv = -(px - b.x) * b.s + (py - b.y) * b.c;
     b.front = Math.abs(lu) / b.hx > Math.abs(lv) / b.hy ? (lu > 0 ? 0 : 1) : (lv > 0 ? 2 : 3);
     b.street = best < 30;
+    if (!clearStreet(b)) continue;
     TBLD.push(b); addSolidOB(b.x, b.y, b.hx, b.hy, b.a);
   }
 }
@@ -2769,12 +2852,12 @@ for (const r of LROADS) {
 }
 // lamps over the sea bridges and through the villages; the pass is dark
 for (const c of SEA_ROWS) for (let x = -SHORE - 60, k = 0; x > LAND.x1 - 40; x -= 150, k++) {
-  const side = k % 2 ? 1 : -1, y = c + side * (RW - 5);
+  const side = k % 2 ? 1 : -1, y = c + side * (GW + 5);
   lamps.push({ x, y, a: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); lights.push({ x, y: c, r: 140 });
 }
 // lamps all along the avenue across Gia Lâm and up the cutting (not at the crossings, not over the river)
 for (let x = LAND.x1 - 160, k = 0; x > AVE_X0 + 60; x -= 170, k++) {
-  const side = k % 2 ? 1 : -1, y = AVE_Y + side * (RW + 5);
+  const side = k % 2 ? 1 : -1, y = AVE_Y + side * (GW + 5);
   if (LROADS.some(q => !q.h && Math.abs(x - q.x0) < q.w + 30 && AVE_Y > q.y0 - 5 && AVE_Y < q.y1 + 5)) continue;
   if (solidAt(x, y) || circAt(x, y, 6) || terrainAt(x, y) < -3 || inBikeLot(x, y, 20)) continue;
   lamps.push({ x, y, a: side > 0 ? -Math.PI / 2 : Math.PI / 2 }); lights.push({ x, y: AVE_Y + side * 10, r: 150 });
@@ -2806,7 +2889,7 @@ for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKO
   for (let y = LAND.y0; y < LAND.y1; y += S) {
     let run = null;
     for (let x = LAND.x0; x <= LAND.x1; x += S) {
-      const solid = x < LAND.x1 && terrainAt(x + S / 2, y + S / 2) > 4;
+      const solid = x < LAND.x1 && terrainAt(x + S / 2, y + S / 2) > 4 && roadDist(x + S / 2, y + S / 2) > 21;
       if (solid && run === null) run = x;
       else if (!solid && run !== null) { addSolid(run, y, x, y + S); run = null; }
     }
@@ -2864,12 +2947,14 @@ const LNODES = [], LEDGES = [];
   const HN = add(LX_NS, LY_N), EN = add(LX_E, LY_N), HS = add(LX_NS, LY_S);
   const row = CAUSE.map(c => ({ city: nearestNode(0, c), E: add(LX_E, c), H: add(LX_NS, c) }));
   const HP = add(LX_NS, LY_PASS);
-  let ridgeFrom = HP;
+  let ridgeFrom = HP, PJ = -1;
   for (const [x, y] of RIDGE_ROUTE.slice(1)) {
     const ridgeTo = add(x, y); link(ridgeFrom, ridgeTo);
     const e = edges[edges.length - 1]; e.ridge = true; e.noTraffic = true;
+    if (PJ < 0) PJ = ridgeTo;
     ridgeFrom = ridgeTo;
   }
+  link(PJ, add(-5880, LY_PASS)); edges[edges.length - 1].noTraffic = true;   // the pass itself, on to the lookout
   // the dirt roads to the disputed ground (ARENA) branch off the bridge roads at J; no ordinary traffic goes down them
   const J = [add(ARENA.roadN.x, CAUSE[0]), add(ARENA.roadS.x, CAUSE[1])];
   link(row[0].city, J[0], true); link(J[0], row[0].E, true); link(row[1].city, row[1].E, true);
@@ -2917,6 +3002,8 @@ const LNODES = [], LEDGES = [];
     for (const c of T.conn) { if (c.mid !== undefined) { link(c.anchor, c.mid); link(c.mid, ids[c.n]); } else link(c.anchor, ids[c.n]); c.node = ids[c.n]; }
     T.nodeIds = ids;
   }
+  // how far short of a mainland crossing cars stop: the widest road there
+  for (const n of LNODES) if (!n.town) { let w = 0; for (const r of LROADS) if (n.x > r.x0 - 2 && n.x < r.x1 + 2 && n.y > r.y0 - 2 && n.y < r.y1 + 2) w = Math.max(w, r.w); if (w) n.box = w + 6; }
   LAND_GRAPH = true;
 }
 function nearestLandNode(x, y, clear, ez) {
@@ -3542,13 +3629,13 @@ if (MERGED) withRng(5521, () => {
   // an old bridge crossing a frame road: cut it there and join the frame
   const split = (A, B, x, y) => {
     const e = edges.find(q => (q.a === A.id && q.b === B.id) || (q.a === B.id && q.b === A.id)); if (!e) return null;
-    const P = nodeAt(x, y);
+    const P = nodeAt(x, y); if (e.land) P.box = HWY + 6;
     A.nb[A.nb.indexOf(B.id)] = P.id; B.nb[B.nb.indexOf(A.id)] = P.id; P.nb.push(A.id, B.id);
     const first = A.x + A.y <= P.x + P.y ? A : P, second = first === A ? P : A, third = P.x + P.y <= B.x + B.y ? P : B, fourth = third === P ? B : P;
     const e2 = Object.assign({}, e, { a: third.id, b: fourth.id, x0: Math.min(P.x, B.x), y0: Math.min(P.y, B.y), x1: Math.max(P.x, B.x), y1: Math.max(P.y, B.y) });
     Object.assign(e, { a: first.id, b: second.id, x0: Math.min(A.x, P.x), y0: Math.min(A.y, P.y), x1: Math.max(A.x, P.x), y1: Math.max(A.y, P.y) });
     edges.push(e2); if (NEDGES.includes(e)) NEDGES.push(e2); if (SEDGES.includes(e)) SEDGES.push(e2);
-    msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: e.bridge ? SEA_BRIDGE_W : RW, e });
+    msegAdd({ x0: A.x, y0: A.y, x1: B.x, y1: B.y, w: e.land ? HWY : e.bridge ? SEA_BRIDGE_W : RW, e });
     return P;
   };
   const near = (x, y) => nodes.find(n => n.nb.length && Math.abs(n.x - x) < 1 && Math.abs(n.y - y) < 1);
@@ -3853,7 +3940,7 @@ if (ISLAND) {
       const x = WG.ox + i * S, cx = x + S / 2, cy = y + S / 2, k = i + j * WG.nx, last = i === WG.nx - 1;
       const mine = !last && !inContent(cx, cy);
       const isSea = mine && islandD(cx, cy) > 0 && !onRingBridge(cx, cy);
-      const isHill = mine && !isSea && (WG.m[k] + WG.m[k + 1] + WG.m[k + WG.nx] + WG.m[k + WG.nx + 1]) / 4 > 6;
+      const isHill = mine && !isSea && (WG.m[k] + WG.m[k + 1] + WG.m[k + WG.nx] + WG.m[k + WG.nx + 1]) / 4 > 6 && !(cx < LAND.x1 && roadDist(cx, cy) < 21);
       if (isSea && sea === null) sea = x; else if (!isSea && sea !== null) { addSolid(sea, y, x, y + S, false); sea = null; }
       if (isHill && hill === null) hill = x; else if (!isHill && hill !== null) { addSolid(hill, y, x, y + S); hill = null; }
     }
@@ -4356,7 +4443,30 @@ function landLaneMax(A, B) {
   for (const r of LROADS) if (mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) return r.w - 14;
   return 99;
 }
-function edgeLane(a, b, off, out) {
+/* Four-lane roads (Gia Lâm): road4 gives the half width of the road between two joined nodes, 0 when it is not
+   one. ai.off keeps its old meaning (LANE our side, -LANE passing, LANE + 12 pulled over); laneOff turns it into
+   the real lane: ai.l4 1 = the inner lane, 0 = the outer one (motorbikes, buses); passing uses the other lane on
+   our own side, not the oncoming one. */
+const ROAD4 = new Map();
+function road4(a, b) {
+  const A = nodes[a], B = nodes[b]; if (!A.land || !B.land) return 0;
+  const key = Math.min(a, b) * 65536 + Math.max(a, b); let w = ROAD4.get(key); if (w !== undefined) return w;
+  w = 0;
+  if (A.town && B.town) { const e = edges.find(q => (q.a === a && q.b === b) || (q.a === b && q.b === a)); if (e && e.w >= GT) w = e.w; }
+  else { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, h = Math.abs(A.y - B.y) < 1; for (const r of LROADS) if (r.w >= GT && r.h === h && mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) w = r.w; }
+  ROAD4.set(key, w); return w;
+}
+function laneOff(a, b, off, l4) {
+  const w = road4(a, b); if (!w) return off;
+  if (off === LANE + 12) return w - 13;   // pulled over for a siren or a flash
+  const inner = off < 0 ? !l4 : l4; return inner ? w * 0.25 : w * 0.72 + clamp(off > 26 ? (off - 32) * 0.8 : 0, -4, 4);
+}
+// the sideways step to the lane used for passing
+function passStep(v) {
+  const ai = v.ai, w = road4(ai.route[0], ai.route[1]); return w ? (ai.l4 ? 1 : -1) * w * 0.47 : -2 * ai.off;
+}
+function edgeLane(a, b, off, out, l4) {
+  off = laneOff(a, b, off, l4);
   const A = nodes[a], B = nodes[b]; unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, rx = -dy, ry = dx;
   let mA = nodeBox(A), mB = nodeBox(B);
   if (A.town || B.town) { const L = dist(A.x, A.y, B.x, B.y), k = Math.min(1, L * 0.8 / (mA + mB || 1)); mA *= k; mB *= k; }
@@ -4365,7 +4475,7 @@ function edgeLane(a, b, off, out) {
 }
 function rebuildPts(v) {
   const ai = v.ai, r = ai.route, P = ai.pts; P.length = 0;
-  for (let k = 0; k < r.length - 1; k++) edgeLane(r[k], r[k + 1], ai.off, P);
+  for (let k = 0; k < r.length - 1; k++) edgeLane(r[k], r[k + 1], ai.off, P, ai.l4);
   // a town street bending (no junction box): the two lanes meet where their lines cross, so the car
   // is not sent back to the start of the next lane on the inside of a sharp bend
   for (let k = 1; k < r.length - 1; k++) {
@@ -4374,13 +4484,14 @@ function rebuildPts(v) {
     const den = ux * wy - uy * wx; if (Math.abs(den) < 1e-6) continue;
     const t = ((bx - ax) * wy - (by - ay) * wx) / den, s = ((bx - ax) * uy - (by - ay) * ux) / den;
     if (t < 0.15 || s > 0.85) continue;   // too sharp to meet on both lanes: keep the gap
-    const qx = ax + ux * t, qy = ay + uy * t; if (dist(qx, qy, n.x, n.y) > Math.abs(ai.off) * 3 + 10) continue;
+    if ((t - 1) * Math.hypot(ux, uy) > 12 && road4(r[k - 1], r[k])) continue;   // the outside of a sharp bend: cut across the corner, the lines meet off the road
+    const qx = ax + ux * t, qy = ay + uy * t; if (dist(qx, qy, n.x, n.y) > Math.max(Math.abs(ai.off), Math.abs(laneOff(r[k - 1], r[k], ai.off, ai.l4))) * 3 + 10) continue;
     P[i + 2] = qx; P[i + 3] = qy; P[i + 4] = qx; P[i + 5] = qy;
   }
 }
 function extendRoute(v) { const r = v.ai.route; while (r.length < 4) r.push(chooseNext(r[r.length - 2], r[r.length - 1], v.ai.mode)); }
 function aiInitRoute(v, a, b, mode) {
-  v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
+  v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, l4: v.type === 'moto' || v.type === 'bus' ? 0 : v.id % 2, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
   if (a === null || a === undefined) routeFromHere(v);
   else { v.ai.route = [a, b]; extendRoute(v); rebuildPts(v); }
 }
@@ -4435,13 +4546,14 @@ function walkerVel(o) {
 const packMate = (v, o) => !!v.biker && o.biker === v.biker && o.speed > 35 && Math.cos(o.a - v.a) > 0.6 && Math.abs(-(o.x - v.x) * Math.sin(v.a) + (o.y - v.y) * Math.cos(v.a)) > 10;
 function obstacleAhead(v, range) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
+  const r4 = v.ai && v.ai.route && v.ai.route.length > 1 && road4(v.ai.route[0], v.ai.route[1]) > 0;   // four lanes: the car in the next lane does not hold us up
   let best = 1e9, who = null, ov = null;
   for (let k = 0; k < vehicles.length; k++) {
     const o = vehicles[k]; if (o === v) continue;
     const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
     if (al <= 0 || al > range + 50) continue;
     // the other car's half width across our way (a car standing at an angle is wider)
-    const ra = o.a - v.a, lat = -dx * sa + dy * ca, wl = hw + Math.abs(Math.sin(ra)) * o.d.L / 2 + Math.abs(Math.cos(ra)) * o.d.W / 2 + 4;
+    const ra = o.a - v.a, lat = -dx * sa + dy * ca, wl = hw + Math.abs(Math.sin(ra)) * o.d.L / 2 + Math.abs(Math.cos(ra)) * o.d.W / 2 + (r4 && Math.cos(ra) > 0.95 ? 1 : 4);
     // a car cutting across counts before it reaches the lane: where it will be in 0.9 s
     let g = 1e9;
     if (Math.abs(lat) <= wl) g = al - hl - o.d.L / 2;
@@ -4545,7 +4657,7 @@ function junctionWait(v, ai, n0, n1, n2, ex, ey, bold) {
   }
   if (!wait) {
     // the road out is backed up: stay out of the junction
-    const ox = n1.x + tx2 * (box + 6), oy = n1.y + ty2 * (box + 6), rx = -ty2, ry = tx2, off = ai.offKeep !== undefined && ai.passT > 0 ? ai.offKeep : ai.off;
+    const ox = n1.x + tx2 * (box + 6), oy = n1.y + ty2 * (box + 6), rx = -ty2, ry = tx2, off = laneOff(ai.route[1], ai.route[2], ai.offKeep !== undefined && ai.passT > 0 ? ai.offKeep : ai.off, ai.l4);
     for (let q = 0; q < vehicles.length; q++) {
       const o = vehicles[q]; if (o === v || o.ghost) continue;
       const dx = o.x - ox, dy = o.y - oy, al = dx * tx2 + dy * ty2, lat = dx * rx + dy * ry - off;
@@ -4607,7 +4719,7 @@ function aiRoute(v, dt) {
   if (v.throttle > 0.3 && Math.abs(vf) < 12) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
   if ((Math.abs(diff) > 1.75 && Math.abs(vf) < 45) || ai.stuckT > 1.3) { ai.revT = 0.9; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
   const bold = v.gangPatrol !== undefined && ai.mode !== 'flee';   // gang patrol: fast, passes, runs red lights when clear
-  let want = ai.passT > 0 ? (bold ? ai.cruise : Math.min(ai.cruise, 80)) : ai.cruise;
+  let want = ai.passT > 0 ? (bold || road4(ai.route[0], ai.route[1]) ? ai.cruise : Math.min(ai.cruise, 80)) : ai.cruise;
   const n0 = nodes[ai.route[0]], n1 = nodes[ai.route[1]], n2 = nodes[ai.route[2]];
   unitDir(n0, n1, _ud); const ex = _ud.x, ey = _ud.y;
   const along = (n1.x - v.x) * ex + (n1.y - v.y) * ey;
@@ -4621,6 +4733,7 @@ function aiRoute(v, dt) {
   // town streets: narrow and winding, so slower, and braking early for each bend of the next few edges
   if ((n0.town || n1.town) && ai.mode !== 'flee') {
     want = Math.min(want, TOWN_CRUISE);
+    if (Math.abs(diff) > 0.35 && road4(ai.route[0], ai.route[1])) want = Math.min(want, Math.max(34, 130 - Math.abs(diff) * 85));   // still coming round the bend: no speeding up yet
     let d = along;
     for (let i = 1; i + 1 < ai.route.length && d < 280; i++) {
       const A = nodes[ai.route[i - 1]], B = nodes[ai.route[i]], C = nodes[ai.route[i + 1]];
@@ -4676,7 +4789,7 @@ function aiRoute(v, dt) {
       const vL = ob.v.vx * ca + ob.v.vy * sa;
       want = Math.min(want, followSpeed(ob.gap, vL));
       // a gang patrol stuck behind a slower car: out into the other lane and past it, when that lane is clear
-      if (bold && ob.who === 'car' && vL > -20 && vL < ai.cruise - 50 && ob.gap < 150 && !(ai.passT > 0) && !(ai.pullT > 0) && along - v.d.L > 170 && laneFree(v, -2 * ai.off, 420 + Math.abs(vf) * 0.4)) {
+      if ((bold || road4(ai.route[0], ai.route[1])) && ob.who === 'car' && vL > -20 && vL < ai.cruise - 50 && ob.gap < 150 && !(ai.passT > 0) && !(ai.pullT > 0) && along - v.d.L > 170 && laneFree(v, passStep(v), 420 + Math.abs(vf) * 0.4)) {
         ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 3.6; ai.passV = ob.v; rebuildPts(v); if (Math.random() < 0.3) honk(v);
       }
     }
@@ -4694,7 +4807,7 @@ function aiRoute(v, dt) {
         if ((ob.who === 'player' || ob.who === 'ped') && ai.blockT > 1.5) honk(v);
         // a stopped car that is not queueing (parked in the lane, broken down, left by its driver):
         // round it in the other lane once that lane is clear and the junction is not too close
-        if (ov && ob.who === 'car' && ai.blockT > 1.2 && ov.speed < 8 && !(ai.passT > 0) && !(ai.pullT > 0) && ai.mode !== 'flee' && along - v.d.L > 150 && laneFree(v, -2 * ai.off, 330)) {
+        if (ov && ob.who === 'car' && ai.blockT > 1.2 && ov.speed < 8 && !(ai.passT > 0) && !(ai.pullT > 0) && ai.mode !== 'flee' && along - v.d.L > 150 && laneFree(v, passStep(v), 330)) {
           ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 4.2; ai.passV = ov; ai.blockT = 0; rebuildPts(v); if (Math.random() < 0.4) honk(v);
           if (ob.gap < 32) { ai.revT = 0.7; ai.revDir = 0; }   // room to pull out first
         }
@@ -5016,7 +5129,7 @@ function roadShut(v, ai) {
   const je = jamEdge(v, ai); if (!je) return 0;
   const A = nodes[je[0]], B = nodes[je[1]];
   let ux = B.x - A.x, uy = B.y - A.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
-  const hwR = A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : RW;
+  const hwR = road4(je[0], je[1]) || (A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : RW);
   const al0 = (v.x - A.x) * ux + (v.y - A.y) * uy;   // the car's place along the road
   const near = vehicles.filter(o => o !== v && !o.ghost && o.speed < 10 && dist2(o.x, o.y, v.x, v.y) < 200 * 200);
   if (!near.length) return 0;
@@ -5716,13 +5829,14 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
     let type = o && o.type || (e.land ? landTrafficType() : randTrafficType()); if (type === 'bus' && e.bridge) type = 'sedan';
     let off = type === 'moto' ? rr(27, 37) : LANE; const ua = fwd ? u : 1 - u;
     if (e.town) off = Math.min(off, e.w - 12);
-    const x = lerp(A.x, B.x, ua) - dy * off, y = lerp(A.y, B.y, ua) + dx * off;
+    const l4 = type === 'moto' || type === 'bus' ? 0 : Math.random() < 0.5 ? 1 : 0, lo = laneOff(a, b, off, l4);
+    const x = lerp(A.x, B.x, ua) - dy * lo, y = lerp(A.y, B.y, ua) + dx * lo;
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
     const cop = !o && type === 'police';
     const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : undefined });
     if (cop) makePoliceAI(v, a, b, false); else aiInitRoute(v, a, b, 'traffic');
-    if (type === 'moto') { v.ai.off = off; rebuildPts(v); }
+    v.ai.l4 = l4; if (type === 'moto') v.ai.off = off; rebuildPts(v);
     const sp = v.ai.cruise * 0.85; v.vx = dx * sp; v.vy = dy * sp; v.vf = sp; v.speed = sp;
     return v;
   }
@@ -8209,11 +8323,57 @@ function buildPaddies() {
   }
 }
 
+/* Lane paint for the four-lane roads (highways, mainland roads, the towns' main streets): edge lines, a dashed line
+   between the lanes, a double yellow line in the middle, stop lines; none of it runs across a crossing. */
+// (x, y) lies on another mainland road or main street than the one being painted (self: an LROADS row or a TROADS row)
+function onOtherRoad(x, y, self, m) {
+  for (const q of LROADS) if (q !== self && !q.conn && x > q.x0 - q.w - m && x < q.x1 + q.w + m && y > q.y0 - q.w - m && y < q.y1 + q.w + m) return true;
+  for (const q of LROADS) if (q !== self && q.conn && distToSeg(x, y, q.x0, q.y0, q.x1, q.y1) < q.w + m) return true;
+  if (townIn(x, y, 200)) for (const sg of townSegs(x, y, 60)) if (sg.r.traffic && sg.r !== self && distToSeg(x, y, sg.ax, sg.ay, sg.bx, sg.by) < sg.w + m) return true;
+  return false;
+}
+// a strip along (ax, ay)-(bx, by) shifted sideways by o (+ = the right-hand side), from s0 to s1, in chunk-sized bits
+function roadStrip(ax, ay, bx, by, o, hw, s0, s1, y, col) {
+  const L = Math.hypot(bx - ax, by - ay); if (L < 0.01 || s1 - s0 < 0.05) return;
+  const ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux, n = Math.max(1, Math.ceil((s1 - s0) / 260));
+  for (let k = 0; k < n; k++) {
+    const t0 = s0 + (s1 - s0) * k / n, t1 = s0 + (s1 - s0) * (k + 1) / n, x0 = ax + ux * t0 + nx * o, y0 = ay + uy * t0 + ny * o, x1 = ax + ux * t1 + nx * o, y1 = ay + uy * t1 + ny * o;
+    chunkAt((x0 + x1) / 2, (y0 + y1) / 2).g.ground.quad([x0 - nx * hw, y, y0 - ny * hw], [x1 - nx * hw, y, y1 - ny * hw], [x1 + nx * hw, y, y1 + ny * hw], [x0 + nx * hw, y, y0 + ny * hw], [0, 1, 0], col);
+  }
+}
+// J: how much of each end is junction (no paint); B: tangent of half the bend at each end (the lines meet round it)
+function paintLanes(ax, ay, bx, by, w, self, J, B) {
+  const line = cc('line'), yel = rgb01('#e0b23a'), L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L, nx = -uy, ny = ux;
+  const runs = (o, m) => {   // the stretches where a line at offset o is not on a crossing
+    const s0 = J[0] || -o * B[0], s1 = L - (J[1] || -o * B[1]), out = []; let a = null;
+    const free = d => !onOtherRoad(ax + ux * d + nx * o, ay + uy * d + ny * o, self, m);
+    if (self.conn || self.traffic) { // town streets and connectors: only the mainland roads cut them, the joints are J
+      const cut = d => LROADS.some(q => { if (q === self || q.conn) return false; const x = ax + ux * d + nx * o, y = ay + uy * d + ny * o; return x > q.x0 - q.w - m && x < q.x1 + q.w + m && y > q.y0 - q.w - m && y < q.y1 + q.w + m; });
+      for (let d = s0; ; d += 5) { const e = d >= s1, ok = !e && !cut(d); if (ok && a === null) a = d; else if (!ok && a !== null) { out.push([a, Math.min(d, s1)]); a = null; } if (e) break; }
+      return out;
+    }
+    for (let d = s0; ; d += 5) { const e = d >= s1, ok = !e && free(d); if (ok && a === null) a = d; else if (!ok && a !== null) { out.push([a, Math.min(d, s1)]); a = null; } if (e) break; }
+    return out;
+  };
+  for (const o of [-(w - 4), w - 4]) for (const [a, b] of runs(o, 0)) roadStrip(ax, ay, bx, by, o, 1.1, a, b, 0.24, line);
+  for (const o of [-1.9, 1.9]) for (const [a, b] of runs(o, 4)) roadStrip(ax, ay, bx, by, o, 0.8, a, b, 0.24, yel);
+  const R = runs(0, 4);
+  for (const [a, b] of R) {
+    for (let d = a + 12; d + 16 <= b - 4; d += 34) for (const o of [-w / 2, w / 2]) roadStrip(ax, ay, bx, by, o, 0.9, d, d + 16, 0.24, line);
+    if (b - a < 60) continue;
+    const mid = (3 + w - 6) / 2, half = (w - 9) / 2;   // stop lines, on the side that drives up to the crossing
+    if (J[1] || b < L - 1) roadStrip(ax, ay, bx, by, mid, half, b - 3, b, 0.24, line);
+    if (J[0] || a > 1) roadStrip(ax, ay, bx, by, -mid, half, a, a + 3, 0.24, line);
+  }
+}
+
 function buildLandRoads() {
   const asph = cc('asphalt'), line = cc('line'), dirt = rgb01('#8a7961'), track = rgb01('#675943'), rail = rgb01('#e6e0d2'), post = rgb01('#d8d4c8'), red = rgb01('#c0392b');
   const SEG = 600;
   for (const r of LROADS) {
-    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = ['hw', 'town', 'ridge'].includes(r.kind) ? asph : dirt;
+    if (r.conn) continue;   // the towns' connectors: with the town streets (buildTowns)
+    const len = r.h ? r.x1 - r.x0 : r.y1 - r.y0, col = r.kind === 'dirt' ? dirt : asph;
+    if (r.w >= GT) paintLanes(r.x0, r.y0, r.x1, r.y1, r.w, r, [0, 0], [0, 0]);
     for (let s = 0; s < len; s += SEG) {
       const e = Math.min(len, s + SEG), m = (s + e) / 2, ch = chunkAt(r.h ? r.x0 + m : r.x0, r.h ? r.y0 : r.y0 + m).g, g = ch.ground;
       if (r.h) g.flat(r.x0 + s - (s ? 0 : r.w), r.y0 - r.w, r.x0 + e + (e === len ? r.w : 0), r.y0 + r.w, 0.2, col);
@@ -8224,31 +8384,26 @@ function buildLandRoads() {
           if (r.h) g.flat(r.x0 + d, r.y0 + o - 1, r.x0 + d + 14, r.y0 + o + 1, 0.23, track);
           else g.flat(r.x0 + o - 1, r.y0 + d, r.x0 + o + 1, r.y0 + d + 14, 0.23, track);
         }
-      } else {
-        for (let d = s + 40; d + 18 <= e - 20; d += 34) {
-          if (r.h) g.flat(r.x0 + d, r.y0 - 1.1, r.x0 + d + 18, r.y0 + 1.1, 0.24, line); else g.flat(r.x0 - 1.1, r.y0 + d, r.x0 + 1.1, r.y0 + d + 18, 0.24, line);
+      }
+      if (r.kind === 'ridge') {   // the narrow climb: one lane each way
+        const at = d => r.h ? [r.x0 + d, r.y0] : [r.x0, r.y0 + d];
+        for (let d = s; d < e; d += 17) {
+          const [x, y] = at(d + 8); if (onOtherRoad(x, y, r, 2)) continue;
+          const f = (o, a, b, hw) => roadStrip(r.x0, r.y0, r.x1, r.y1, o, hw, a, Math.min(b, len), 0.24, line);
+          f(r.w - 4, d, d + 17, 1); f(4 - r.w, d, d + 17, 1); if (Math.round(d / 17) % 2) f(0, d, d + 17, 1);
         }
       }
-      if (r.kind === 'hw' || r.kind === 'pass' || r.kind === 'ridge') for (const side of [-1, 1]) {
-        const o = side * (r.w - 4);
-        if (r.h) g.flat(r.x0 + s, r.y0 + o - 1, r.x0 + e, r.y0 + o + 1, 0.24, line); else g.flat(r.x0 + o - 1, r.y0 + s, r.x0 + o + 1, r.y0 + e, 0.24, line);
-      }
       // the pass: red-and-white guard posts on both sides
-      if (r.kind === 'pass') for (let d = s + 20; d < e; d += 46) for (const side of [-1, 1]) chunkAt(r.x0 + d, r.y0).g.solid.box(r.x0 + d - 1.5, 0, r.y0 + side * (r.w + 6) - 1.5, r.x0 + d + 1.5, 9, r.y0 + side * (r.w + 6) + 1.5, (d / 46 | 0) % 2 ? post : red);
+      if (r.kind === 'pass') for (let d = s + 20; d < e; d += 46) for (const side of [-1, 1]) { const y = r.y0 + side * (r.w + 6); if (onOtherRoad(r.x0 + d, y, r, 4)) continue;
+        chunkAt(r.x0 + d, r.y0).g.solid.box(r.x0 + d - 1.5, 0, y - 1.5, r.x0 + d + 1.5, 9, y + 1.5, Math.round(d / 46) % 2 ? red : post); }
       if (r.kind === 'ridge') {
+        // guard rails, open where the next leg joins
         const o = r.w + 7, beam = rgb01('#b9bdbe');
-        if (r.h) {
-          for (const side of [-1, 1]) {
-            const z = r.y0 + side * o;
-            ch.solid.box(r.x0 + s, 9, z - 1.2, r.x0 + e, 11, z + 1.2, rail);
-            for (let d = s + 8; d < e; d += 64) ch.solid.box(r.x0 + d - 1, 0, z - 2, r.x0 + d + 1, 10, z + 2, beam);
-          }
-        } else {
-          for (const side of [-1, 1]) {
-            const x = r.x0 + side * o;
-            ch.solid.box(x - 1.2, 9, r.y0 + s, x + 1.2, 11, r.y0 + e, rail);
-            for (let d = s + 8; d < e; d += 64) ch.solid.box(x - 2, 0, r.y0 + d - 1, x + 2, 10, r.y0 + d + 1, beam);
-          }
+        for (const side of [-1, 1]) for (let d = s; d < e; d += 32) {
+          const a = d, b = Math.min(e, d + 32), px = r.h ? r.x0 + (a + b) / 2 : r.x0 + side * o, py = r.h ? r.y0 + side * o : r.y0 + (a + b) / 2;
+          if (onOtherRoad(px, py, r, 12)) continue;
+          if (r.h) { ch.solid.box(r.x0 + a, 9, py - 1.2, r.x0 + b, 11, py + 1.2, rail); ch.solid.box(px - 1, 0, py - 2, px + 1, 10, py + 2, beam); }
+          else { ch.solid.box(px - 1.2, 9, r.y0 + a, px + 1.2, 11, r.y0 + b, rail); ch.solid.box(px - 2, 0, py - 1, px + 2, 10, py + 1, beam); }
         }
       }
     }
@@ -8323,30 +8478,40 @@ function buildTowns() {
     const g = chunkAt(x, y).g.ground, n = r > 20 ? 14 : 10;
     for (let k = 0; k < n; k++) { const a0 = k / n * TAU, a1 = (k + 1) / n * TAU; g.tri([x, h, y], [x + Math.cos(a0) * r, h, y + Math.sin(a0) * r], [x + Math.cos(a1) * r, h, y + Math.sin(a1) * r], col, [0, 1, 0]); }
   };
-  // junction spots: no centre dashes there
-  const jn = [];
-  for (const T of TOWNS) for (const id of T.nodeIds || []) { const n = nodes[id]; if (n && n.nb.length > 2) jn.push(n); }
-  const nearJ = (x, y, r) => { for (const n of jn) if (Math.abs(n.x - x) < r && Math.abs(n.y - y) < r) return true; return false; };
-  // sidewalks first (under everything), then lanes, then the asphalt of the main streets
-  for (const pass of [0, 1, 2]) for (const r of TROADS) {
-    if (pass === 0 && !r.traffic) continue;
-    if (pass === 1 && r.traffic) continue;
-    if (pass === 2 && !r.traffic) continue;
-    const w = pass === 0 ? r.w + 7 : r.w, h = pass === 0 ? 0.14 : pass === 1 ? 0.17 : 0.2, col = pass === 0 ? walk : pass === 1 ? lane : asph, p = r.p;
-    for (let i = 0; i + 3 < p.length; i += 2) strip(p[i], p[i + 1], p[i + 2], p[i + 3], w, h, col);
-    for (let i = 0; i < p.length; i += 2) disc(p[i], p[i + 1], w, h, col);
-    if (pass === 0) for (let i = 0; i + 3 < p.length; i += 2) {   // a kerb line along the sidewalk edge
-      const L = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); if (L < 1) continue;
-      const ux = (p[i + 2] - p[i]) / L, uy = (p[i + 3] - p[i + 1]) / L;
-      for (const sd of [-1, 1]) { const ox = -uy * sd * (r.w + 0.8), oy = ux * sd * (r.w + 0.8); strip(p[i] + ox, p[i + 1] + oy, p[i + 2] + ox, p[i + 3] + oy, 0.8, 0.16, curb); }
-    }
-    if (pass === 2 && r.w >= 28) for (let i = 0; i + 3 < p.length; i += 2) {   // centre dashes
-      const ax = p[i], ay = p[i + 1], L = Math.hypot(p[i + 2] - ax, p[i + 3] - ay), ux = (p[i + 2] - ax) / (L || 1), uy = (p[i + 3] - ay) / (L || 1);
-      for (let d = 10; d + 16 <= L - 6; d += 34) {
-        const x0 = ax + ux * d, y0 = ay + uy * d; if (nearJ(x0, y0, r.w + 26)) continue;
-        strip(x0, y0, x0 + ux * 16, y0 + uy * 16, 1.1, 0.24, line);
-      }
-    }
+  // sidewalks first (two bands along each street, never across another one), then lanes, then the asphalt
+  const LR = LROADS.filter(q => !q.conn), CR = LROADS.filter(q => q.conn).map(q => ({ w: q.w, p: q.conn.node !== undefined ? [nodes[q.conn.anchor].x, nodes[q.conn.anchor].y, nodes[q.conn.node].x, nodes[q.conn.node].y] : [q.x0, q.y0, q.x1, q.y1], conn: q.conn, row: q }));
+  const under = (x, y, self, m) => {   // m inside the asphalt of a main road other than self
+    for (const q of LR) if (x > q.x0 - q.w + m && x < q.x1 + q.w - m && y > q.y0 - q.w + m && y < q.y1 + q.w - m) return true;
+    for (const q of CR) if (q !== self && distToSeg(x, y, q.p[0], q.p[1], q.p[2], q.p[3]) < q.w - m) return true;
+    for (const sg of townSegs(x, y, 60)) if (sg.r.traffic && sg.r !== self && distToSeg(x, y, sg.ax, sg.ay, sg.bx, sg.by) < sg.w - m) return true;
+    return false;
+  };
+  const band = (r, i, o, hw, y, col, m, ext) => {   // a strip beside segment i, left out where it would run under another road
+    const p = r.p, ax = p[i], ay = p[i + 1], bx = p[i + 2], by = p[i + 3], L = Math.hypot(bx - ax, by - ay); if (L < 1) return;
+    const ux = (bx - ax) / L, uy = (by - ay) / L; let a = null; const s1 = L + ext;
+    for (let d = -ext; ; d += 8) { const e = d >= s1, ok = !e && !under(ax + ux * (d + 4) - uy * o, ay + uy * (d + 4) + ux * o, r, m); if (ok && a === null) a = d; else if (!ok && a !== null) { roadStrip(ax, ay, bx, by, o, hw, a, Math.min(d, s1), y, col); a = null; } if (e) break; }
+  };
+  for (const r of TROADS) if (r.traffic) {
+    for (const s of [-1, 1]) { band(r, 0, s * (r.w + 3.5), 3.5, 0.14, walk, 0, 8); band(r, 0, s * (r.w + 0.8), 0.8, 0.17, curb, 0, 0); }
+  }
+  for (const r of TROADS) if (!r.traffic) {
+    for (let i = 0; i + 3 < r.p.length; i += 2) band(r, i, 0, r.w, 0.17, lane, r.w + 2, 0);
+    for (let i = 0; i < r.p.length; i += 2) if (!under(r.p[i], r.p[i + 1], r, r.w + 2)) disc(r.p[i], r.p[i + 1], r.w, 0.17, lane);
+  }
+  for (const r of [...TROADS.filter(q => q.traffic), ...CR]) {
+    const p = r.p; strip(p[0], p[1], p[2], p[3], r.w, 0.2, asph);
+    const ends = r.conn ? [r.conn.anchor, r.conn.node] : [0, 2].map(k => { for (const T of TOWNS) for (const id of T.nodeIds) if (Math.abs(nodes[id].x - p[k]) < 1 && Math.abs(nodes[id].y - p[k + 1]) < 1) return id; return -1; });
+    const J = [0, 0], B = [0, 0];
+    ends.forEach((id, k) => {
+      const n = nodes[id]; if (!n || !n.town) return;   // (the end on a mainland road: that road's paint rules)
+      disc(n.x, n.y, r.w, 0.2, asph);
+      if (n.nb.length > 2) { J[k] = n.box; return; }
+      const o = n.nb.map(q => nodes[q]).find(q => Math.abs(q.x - p[k ? 0 : 2]) > 1 || Math.abs(q.y - p[k ? 1 : 3]) > 1); if (!o) return;
+      const ux = p[2] - p[0], uy = p[3] - p[1], vx = k ? o.x - n.x : n.x - o.x, vy = k ? o.y - n.y : n.y - o.y, t = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+      B[k] = (k ? -1 : 1) * Math.tan(t / 2);   // the lines on the inside of the bend are shorter
+    });
+    if (r.w >= GT) paintLanes(p[0], p[1], p[2], p[3], r.w, r.row || r, J, B);
+    else for (let d = 10; d + 16 < Math.hypot(p[2] - p[0], p[3] - p[1]); d += 34) roadStrip(p[0], p[1], p[2], p[3], 0, 0.9, d, d + 16, 0.24, line);
   }
   for (const b of TBLD) townHouse(b);
 }

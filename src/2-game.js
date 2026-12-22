@@ -62,7 +62,30 @@ function landLaneMax(A, B) {
   for (const r of LROADS) if (mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) return r.w - 14;
   return 99;
 }
-function edgeLane(a, b, off, out) {
+/* Four-lane roads (Gia Lâm): road4 gives the half width of the road between two joined nodes, 0 when it is not
+   one. ai.off keeps its old meaning (LANE our side, -LANE passing, LANE + 12 pulled over); laneOff turns it into
+   the real lane: ai.l4 1 = the inner lane, 0 = the outer one (motorbikes, buses); passing uses the other lane on
+   our own side, not the oncoming one. */
+const ROAD4 = new Map();
+function road4(a, b) {
+  const A = nodes[a], B = nodes[b]; if (!A.land || !B.land) return 0;
+  const key = Math.min(a, b) * 65536 + Math.max(a, b); let w = ROAD4.get(key); if (w !== undefined) return w;
+  w = 0;
+  if (A.town && B.town) { const e = edges.find(q => (q.a === a && q.b === b) || (q.a === b && q.b === a)); if (e && e.w >= GT) w = e.w; }
+  else { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, h = Math.abs(A.y - B.y) < 1; for (const r of LROADS) if (r.w >= GT && r.h === h && mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) w = r.w; }
+  ROAD4.set(key, w); return w;
+}
+function laneOff(a, b, off, l4) {
+  const w = road4(a, b); if (!w) return off;
+  if (off === LANE + 12) return w - 13;   // pulled over for a siren or a flash
+  const inner = off < 0 ? !l4 : l4; return inner ? w * 0.25 : w * 0.72 + clamp(off > 26 ? (off - 32) * 0.8 : 0, -4, 4);
+}
+// the sideways step to the lane used for passing
+function passStep(v) {
+  const ai = v.ai, w = road4(ai.route[0], ai.route[1]); return w ? (ai.l4 ? 1 : -1) * w * 0.47 : -2 * ai.off;
+}
+function edgeLane(a, b, off, out, l4) {
+  off = laneOff(a, b, off, l4);
   const A = nodes[a], B = nodes[b]; unitDir(A, B, _ud); const dx = _ud.x, dy = _ud.y, rx = -dy, ry = dx;
   let mA = nodeBox(A), mB = nodeBox(B);
   if (A.town || B.town) { const L = dist(A.x, A.y, B.x, B.y), k = Math.min(1, L * 0.8 / (mA + mB || 1)); mA *= k; mB *= k; }
@@ -71,7 +94,7 @@ function edgeLane(a, b, off, out) {
 }
 function rebuildPts(v) {
   const ai = v.ai, r = ai.route, P = ai.pts; P.length = 0;
-  for (let k = 0; k < r.length - 1; k++) edgeLane(r[k], r[k + 1], ai.off, P);
+  for (let k = 0; k < r.length - 1; k++) edgeLane(r[k], r[k + 1], ai.off, P, ai.l4);
   // a town street bending (no junction box): the two lanes meet where their lines cross, so the car
   // is not sent back to the start of the next lane on the inside of a sharp bend
   for (let k = 1; k < r.length - 1; k++) {
@@ -80,13 +103,14 @@ function rebuildPts(v) {
     const den = ux * wy - uy * wx; if (Math.abs(den) < 1e-6) continue;
     const t = ((bx - ax) * wy - (by - ay) * wx) / den, s = ((bx - ax) * uy - (by - ay) * ux) / den;
     if (t < 0.15 || s > 0.85) continue;   // too sharp to meet on both lanes: keep the gap
-    const qx = ax + ux * t, qy = ay + uy * t; if (dist(qx, qy, n.x, n.y) > Math.abs(ai.off) * 3 + 10) continue;
+    if ((t - 1) * Math.hypot(ux, uy) > 12 && road4(r[k - 1], r[k])) continue;   // the outside of a sharp bend: cut across the corner, the lines meet off the road
+    const qx = ax + ux * t, qy = ay + uy * t; if (dist(qx, qy, n.x, n.y) > Math.max(Math.abs(ai.off), Math.abs(laneOff(r[k - 1], r[k], ai.off, ai.l4))) * 3 + 10) continue;
     P[i + 2] = qx; P[i + 3] = qy; P[i + 4] = qx; P[i + 5] = qy;
   }
 }
 function extendRoute(v) { const r = v.ai.route; while (r.length < 4) r.push(chooseNext(r[r.length - 2], r[r.length - 1], v.ai.mode)); }
 function aiInitRoute(v, a, b, mode) {
-  v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
+  v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, l4: v.type === 'moto' || v.type === 'bus' ? 0 : v.id % 2, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
   if (a === null || a === undefined) routeFromHere(v);
   else { v.ai.route = [a, b]; extendRoute(v); rebuildPts(v); }
 }
@@ -141,13 +165,14 @@ function walkerVel(o) {
 const packMate = (v, o) => !!v.biker && o.biker === v.biker && o.speed > 35 && Math.cos(o.a - v.a) > 0.6 && Math.abs(-(o.x - v.x) * Math.sin(v.a) + (o.y - v.y) * Math.cos(v.a)) > 10;
 function obstacleAhead(v, range) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), hw = v.d.W / 2, hl = v.d.L / 2;
+  const r4 = v.ai && v.ai.route && v.ai.route.length > 1 && road4(v.ai.route[0], v.ai.route[1]) > 0;   // four lanes: the car in the next lane does not hold us up
   let best = 1e9, who = null, ov = null;
   for (let k = 0; k < vehicles.length; k++) {
     const o = vehicles[k]; if (o === v) continue;
     const dx = o.x - v.x, dy = o.y - v.y, al = dx * ca + dy * sa;
     if (al <= 0 || al > range + 50) continue;
     // the other car's half width across our way (a car standing at an angle is wider)
-    const ra = o.a - v.a, lat = -dx * sa + dy * ca, wl = hw + Math.abs(Math.sin(ra)) * o.d.L / 2 + Math.abs(Math.cos(ra)) * o.d.W / 2 + 4;
+    const ra = o.a - v.a, lat = -dx * sa + dy * ca, wl = hw + Math.abs(Math.sin(ra)) * o.d.L / 2 + Math.abs(Math.cos(ra)) * o.d.W / 2 + (r4 && Math.cos(ra) > 0.95 ? 1 : 4);
     // a car cutting across counts before it reaches the lane: where it will be in 0.9 s
     let g = 1e9;
     if (Math.abs(lat) <= wl) g = al - hl - o.d.L / 2;
@@ -251,7 +276,7 @@ function junctionWait(v, ai, n0, n1, n2, ex, ey, bold) {
   }
   if (!wait) {
     // the road out is backed up: stay out of the junction
-    const ox = n1.x + tx2 * (box + 6), oy = n1.y + ty2 * (box + 6), rx = -ty2, ry = tx2, off = ai.offKeep !== undefined && ai.passT > 0 ? ai.offKeep : ai.off;
+    const ox = n1.x + tx2 * (box + 6), oy = n1.y + ty2 * (box + 6), rx = -ty2, ry = tx2, off = laneOff(ai.route[1], ai.route[2], ai.offKeep !== undefined && ai.passT > 0 ? ai.offKeep : ai.off, ai.l4);
     for (let q = 0; q < vehicles.length; q++) {
       const o = vehicles[q]; if (o === v || o.ghost) continue;
       const dx = o.x - ox, dy = o.y - oy, al = dx * tx2 + dy * ty2, lat = dx * rx + dy * ry - off;
@@ -313,7 +338,7 @@ function aiRoute(v, dt) {
   if (v.throttle > 0.3 && Math.abs(vf) < 12) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
   if ((Math.abs(diff) > 1.75 && Math.abs(vf) < 45) || ai.stuckT > 1.3) { ai.revT = 0.9; ai.revDir = Math.sign(diff) || 1; ai.stuckT = 0; return; }
   const bold = v.gangPatrol !== undefined && ai.mode !== 'flee';   // gang patrol: fast, passes, runs red lights when clear
-  let want = ai.passT > 0 ? (bold ? ai.cruise : Math.min(ai.cruise, 80)) : ai.cruise;
+  let want = ai.passT > 0 ? (bold || road4(ai.route[0], ai.route[1]) ? ai.cruise : Math.min(ai.cruise, 80)) : ai.cruise;
   const n0 = nodes[ai.route[0]], n1 = nodes[ai.route[1]], n2 = nodes[ai.route[2]];
   unitDir(n0, n1, _ud); const ex = _ud.x, ey = _ud.y;
   const along = (n1.x - v.x) * ex + (n1.y - v.y) * ey;
@@ -327,6 +352,7 @@ function aiRoute(v, dt) {
   // town streets: narrow and winding, so slower, and braking early for each bend of the next few edges
   if ((n0.town || n1.town) && ai.mode !== 'flee') {
     want = Math.min(want, TOWN_CRUISE);
+    if (Math.abs(diff) > 0.35 && road4(ai.route[0], ai.route[1])) want = Math.min(want, Math.max(34, 130 - Math.abs(diff) * 85));   // still coming round the bend: no speeding up yet
     let d = along;
     for (let i = 1; i + 1 < ai.route.length && d < 280; i++) {
       const A = nodes[ai.route[i - 1]], B = nodes[ai.route[i]], C = nodes[ai.route[i + 1]];
@@ -382,7 +408,7 @@ function aiRoute(v, dt) {
       const vL = ob.v.vx * ca + ob.v.vy * sa;
       want = Math.min(want, followSpeed(ob.gap, vL));
       // a gang patrol stuck behind a slower car: out into the other lane and past it, when that lane is clear
-      if (bold && ob.who === 'car' && vL > -20 && vL < ai.cruise - 50 && ob.gap < 150 && !(ai.passT > 0) && !(ai.pullT > 0) && along - v.d.L > 170 && laneFree(v, -2 * ai.off, 420 + Math.abs(vf) * 0.4)) {
+      if ((bold || road4(ai.route[0], ai.route[1])) && ob.who === 'car' && vL > -20 && vL < ai.cruise - 50 && ob.gap < 150 && !(ai.passT > 0) && !(ai.pullT > 0) && along - v.d.L > 170 && laneFree(v, passStep(v), 420 + Math.abs(vf) * 0.4)) {
         ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 3.6; ai.passV = ob.v; rebuildPts(v); if (Math.random() < 0.3) honk(v);
       }
     }
@@ -400,7 +426,7 @@ function aiRoute(v, dt) {
         if ((ob.who === 'player' || ob.who === 'ped') && ai.blockT > 1.5) honk(v);
         // a stopped car that is not queueing (parked in the lane, broken down, left by its driver):
         // round it in the other lane once that lane is clear and the junction is not too close
-        if (ov && ob.who === 'car' && ai.blockT > 1.2 && ov.speed < 8 && !(ai.passT > 0) && !(ai.pullT > 0) && ai.mode !== 'flee' && along - v.d.L > 150 && laneFree(v, -2 * ai.off, 330)) {
+        if (ov && ob.who === 'car' && ai.blockT > 1.2 && ov.speed < 8 && !(ai.passT > 0) && !(ai.pullT > 0) && ai.mode !== 'flee' && along - v.d.L > 150 && laneFree(v, passStep(v), 330)) {
           ai.offKeep = ai.off; ai.off = -LANE; ai.passT = 4.2; ai.passV = ov; ai.blockT = 0; rebuildPts(v); if (Math.random() < 0.4) honk(v);
           if (ob.gap < 32) { ai.revT = 0.7; ai.revDir = 0; }   // room to pull out first
         }
@@ -722,7 +748,7 @@ function roadShut(v, ai) {
   const je = jamEdge(v, ai); if (!je) return 0;
   const A = nodes[je[0]], B = nodes[je[1]];
   let ux = B.x - A.x, uy = B.y - A.y; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
-  const hwR = A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : RW;
+  const hwR = road4(je[0], je[1]) || (A.xg || B.xg ? Math.min(RW, landLaneMax(A, B) + 12) : RW);
   const al0 = (v.x - A.x) * ux + (v.y - A.y) * uy;   // the car's place along the road
   const near = vehicles.filter(o => o !== v && !o.ghost && o.speed < 10 && dist2(o.x, o.y, v.x, v.y) < 200 * 200);
   if (!near.length) return 0;
@@ -1422,13 +1448,14 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
     let type = o && o.type || (e.land ? landTrafficType() : randTrafficType()); if (type === 'bus' && e.bridge) type = 'sedan';
     let off = type === 'moto' ? rr(27, 37) : LANE; const ua = fwd ? u : 1 - u;
     if (e.town) off = Math.min(off, e.w - 12);
-    const x = lerp(A.x, B.x, ua) - dy * off, y = lerp(A.y, B.y, ua) + dx * off;
+    const l4 = type === 'moto' || type === 'bus' ? 0 : Math.random() < 0.5 ? 1 : 0, lo = laneOff(a, b, off, l4);
+    const x = lerp(A.x, B.x, ua) - dy * lo, y = lerp(A.y, B.y, ua) + dx * lo;
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
     const cop = !o && type === 'police';
     const v = makeVehicle(type, x, y, Math.atan2(dy, dx), { driver: 'ai', role: o ? o.role : cop ? 'police' : 'traffic', color: o ? o.color : undefined });
     if (cop) makePoliceAI(v, a, b, false); else aiInitRoute(v, a, b, 'traffic');
-    if (type === 'moto') { v.ai.off = off; rebuildPts(v); }
+    v.ai.l4 = l4; if (type === 'moto') v.ai.off = off; rebuildPts(v);
     const sp = v.ai.cruise * 0.85; v.vx = dx * sp; v.vy = dy * sp; v.vf = sp; v.speed = sp;
     return v;
   }
