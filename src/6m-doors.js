@@ -103,7 +103,8 @@ function unloadFlush(v) { if (v.unq) unloadStep(v, 0, true); }
 function startBoard(v, pass) {
   // the driver's door (left), or the front passenger door (right) when a teammate is to drive
   let i = pass ? 1 : 0; const L = doorSpot(v, i, 7);
-  if (solidAt(L.x, L.y) || circAt(L.x, L.y, 5)) i = 1 - i;
+  const post = circAt(L.x, L.y, 5);
+  if (solidAt(L.x, L.y) || (post && !post.thin)) i = 1 - i;   // (a lamp post or power pole beside the car: squeeze past it)
   const door = doorSpot(v, i, 5);
   P.board = { v, t: 0, i, pass: !!pass, x0: P.x, y0: P.y, T0: clamp(dist(P.x, P.y, door.x, door.y) / 95, 0.18, 0.55) };
   P.vx = P.vy = 0; P.aiming = false; P.crouch = false; P.cover = null;

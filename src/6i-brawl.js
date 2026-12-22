@@ -61,7 +61,7 @@ function nextBrawlRoster() {
   return GANG_DEFS.slice();
 }
 // the three corners by where the gangs' HQs are (the southern one to the south-west corner); a gang
-// past the third (Bạch Ưng) gets the lot in the middle of the north side (ARENA.lots[3])
+// past the third (Bạch Ưng) gets the lot inside the south gate (ARENA.lots[3])
 function brawlLots(roster) {
   const hqs = roster.map(def => GANG_HQ.find(H => H.def === def));
   const k = hqs.map((_, i) => i).filter(i => i < 3), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];

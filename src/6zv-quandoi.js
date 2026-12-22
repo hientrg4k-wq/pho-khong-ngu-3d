@@ -219,10 +219,10 @@ function kqAction() {
   return true;
 }
 function kqEnd() {
-  const s = KQ.sh.sum, m = s >= 45 ? 150 : 80, t = s >= 45 ? 'XẠ THỦ GIỎI' : s >= 38 ? 'BẮN KHÁ' : 'CẦN TẬP THÊM', rec = s > KQ.best.bia; if (rec) KQ.best.bia = s; KQ.sh = null; const w = s >= 38 && kqDaily('bia', m, s >= 45 ? 60 : 35, 'bắn bia'); bigMsg(t, s + '/50 điểm · kỷ lục ' + KQ.best.bia + (w ? ' · thưởng ' + fmtMoney(m) : ''), s >= 38 ? 'good' : '', 3);
+  const s = KQ.sh.sum, m = s >= 45 ? 30000 : 15000, t = s >= 45 ? 'XẠ THỦ GIỎI' : s >= 38 ? 'BẮN KHÁ' : 'CẦN TẬP THÊM', rec = s > KQ.best.bia; if (rec) KQ.best.bia = s; KQ.sh = null; const w = s >= 38 && kqDaily('bia', m, s >= 45 ? 60 : 35, 'bắn bia'); bigMsg(t, s + '/50 điểm · kỷ lục ' + KQ.best.bia + (w ? ' · thưởng ' + fmtMoney(m) : ''), s >= 38 ? 'good' : '', 3);
 }
 function kqFinish() {
-  const t = KQ.run.t, good = t <= 13, ok = t <= 19, m = good ? 150 : 80; KQ.run = null; if (!KQ.best.bai || t < KQ.best.bai) KQ.best.bai = Math.round(t * 10) / 10; kqCall([659, 784, 1047]); const w = ok && kqDaily('bai', m, good ? 60 : 35, 'vượt vật cản'); bigMsg(good ? 'CHIẾN SĨ GIỎI' : ok ? 'ĐẠT' : 'CHẬM QUÁ', t.toFixed(1) + ' giây · kỷ lục ' + KQ.best.bai.toFixed(1) + (w ? ' · thưởng ' + fmtMoney(m) : ''), ok ? 'good' : '', 3);
+  const t = KQ.run.t, good = t <= 13, ok = t <= 19, m = good ? 30000 : 15000; KQ.run = null; if (!KQ.best.bai || t < KQ.best.bai) KQ.best.bai = Math.round(t * 10) / 10; kqCall([659, 784, 1047]); const w = ok && kqDaily('bai', m, good ? 60 : 35, 'vượt vật cản'); bigMsg(good ? 'CHIẾN SĨ GIỎI' : ok ? 'ĐẠT' : 'CHẬM QUÁ', t.toFixed(1) + ' giây · kỷ lục ' + KQ.best.bai.toFixed(1) + (w ? ' · thưởng ' + fmtMoney(m) : ''), ok ? 'good' : '', 3);
 }
 function kqStop() { KQ.sh = null; KQ.run = null; }
 function kqPlay(dt) {

@@ -269,9 +269,9 @@ ARENA.lots = [
   { x: -870, y: 3060, gate: 0, corner: 0, via: [{ x: -950, y: 2930 }, { x: -900, y: 2990 }] },   // (off the lane west from the gate)
   { x: -2050, y: 2990, gate: 0, corner: 1, via: [{ x: -950, y: 2925 }, { x: -1350, y: 2920 }, { x: -1750, y: 2920 }, { x: -1960, y: 2935 }] },
   { x: -2050, y: 4130, gate: 1, corner: 2, via: [{ x: -1400, y: 4195 }, { x: -1700, y: 4200 }, { x: -1960, y: 4185 }] },
-  // the fourth gang (Bạch Ưng, người dùng yêu cầu: thêm vào đại chiến): no corner, the middle of the
-  // north side, between the edge lane and the container row
-  { x: -1490, y: 2978, gate: 0, via: [{ x: -950, y: 2925 }, { x: -1250, y: 2920 }, { x: -1440, y: 2930 }] },
+  // the fourth gang (Bạch Ưng, người dùng yêu cầu: thêm vào đại chiến): no corner, just inside
+  // the south gate, off the lane west (on the north side its parked cars closed the lane to the north-west corner)
+  { x: -1590, y: 4135, gate: 1, via: [{ x: -1400, y: 4185 }, { x: -1500, y: 4165 }] },
 ];
 // the fourth corner: the army and the police drive in here and fight from it
 ARENA.troopLot = { x: -930, y: 4130, gate: 1, corner: 3, via: [{ x: -1400, y: 4195 }, { x: -1150, y: 4200 }, { x: -1010, y: 4185 }] };

@@ -58,7 +58,7 @@ const { openGame, checker } = require('./lib');
     res.ride = { crash, hard, wall, travel: Math.round(travel), spread: Math.round(spread / Math.max(1, ns)), pops: (G.pops || 0) - pops0, alive: BIKERS.packs.includes(p), mode: p.mode };
     onVehicleImpact = keepImpact; impulseStatic = keepStatic;
     // ---- harassing the player on foot ----
-    const L = p.bikes[0];
+    const L = p.bikes.find(v => v.riders.length && v.ai && !v.dead) || p.bikes[0];   // the bike that leads now
     P.x = L.x + Math.cos(L.a) * 160; P.y = L.y + Math.sin(L.a) * 160;
     if (solidAt(P.x, P.y)) { P.x = L.x; P.y = L.y + 40; }
     P.vx = P.vy = 0; p.harassCD = 0; p.mode = 'cruise'; p.copCD = 60; cam.x = P.x; cam.y = P.y;
@@ -198,7 +198,8 @@ const { openGame, checker } = require('./lib');
     res.lot.out = BLOT.outs - outs0; res.lot.n = lp ? lp.bikes.length : 0; res.lot.riders = lp ? bikerRiders(lp).length : 0;
     if (lp) {
       lp.harassCD = 9999; P.x = 4000; P.y = 4000;
-      for (let t = 0; t < 60 * 8; t++) { step(1); cam.x = lp.bikes[0].x; cam.y = lp.bikes[0].y; }
+      const onAve = () => Math.abs(lp.bikes[0].y - AVE_Y) < RW + 20 || dist(lp.bikes[0].x, lp.bikes[0].y, BIKE_LOT.cx, BIKE_LOT.cy) > 300;
+      for (let t = 0; t < 60 * 16 && !(t > 60 * 8 && onAve() && !lp.bikes.some(v => inBikeLot(v.x, v.y, 0))); t++) { step(1); cam.x = lp.bikes[0].x; cam.y = lp.bikes[0].y; }
       res.lot.left = lp.bikes.filter(v => !inBikeLot(v.x, v.y, 0)).length; res.lot.ave = Math.abs(lp.bikes[0].y - AVE_Y) < RW + 20 || dist(lp.bikes[0].x, lp.bikes[0].y, BIKE_LOT.cx, BIKE_LOT.cy) > 300;
       // home again: each bike into a free slot, the riders off to the shed
       const ins0 = BLOT.ins; lp.mode = 'cruise'; lotParkStart(lp); res.lot.park = lp.mode === 'park';

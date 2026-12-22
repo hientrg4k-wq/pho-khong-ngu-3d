@@ -828,7 +828,7 @@ const HD = {
   sedan_rs: { cg: 5.3, wf: 0.58, drv: 'F', g: 2.3, hz: 1.8, z: 0.45, drift: 1.0 },
   sedan_lux: { cg: 5.2, wf: 0.53, drv: 'R', g: 2.3, hz: 1.4, z: 0.45, drift: 0.95 },
   suv_lx: { cg: 8.4, wf: 0.55, drv: 'A', g: 1.95, hz: 1.25, z: 0.38, drift: 0.7 },
-  van: { cg: 9, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
+  van: { cg: 9.8, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
   bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
 };
 function hd(v) { return v._hd || (v._hd = HD[v.model] || HD[v.type] || HD.sedan); }

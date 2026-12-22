@@ -1647,7 +1647,7 @@ const HD = {
   sedan_rs: { cg: 5.3, wf: 0.58, drv: 'F', g: 2.3, hz: 1.8, z: 0.45, drift: 1.0 },
   sedan_lux: { cg: 5.2, wf: 0.53, drv: 'R', g: 2.3, hz: 1.4, z: 0.45, drift: 0.95 },
   suv_lx: { cg: 8.4, wf: 0.55, drv: 'A', g: 1.95, hz: 1.25, z: 0.38, drift: 0.7 },
-  van: { cg: 9, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
+  van: { cg: 9.8, wf: 0.55, drv: 'R', g: 1.8, hz: 1.35, z: 0.35, drift: 0.65 },
   bus: { cg: 12, wf: 0.4, drv: 'R', g: 1.45, hz: 1.15, z: 0.32, drift: 0.35 },
 };
 function hd(v) { return v._hd || (v._hd = HD[v.model] || HD[v.type] || HD.sedan); }
@@ -2655,9 +2655,9 @@ ARENA.lots = [
   { x: -870, y: 3060, gate: 0, corner: 0, via: [{ x: -950, y: 2930 }, { x: -900, y: 2990 }] },   // (off the lane west from the gate)
   { x: -2050, y: 2990, gate: 0, corner: 1, via: [{ x: -950, y: 2925 }, { x: -1350, y: 2920 }, { x: -1750, y: 2920 }, { x: -1960, y: 2935 }] },
   { x: -2050, y: 4130, gate: 1, corner: 2, via: [{ x: -1400, y: 4195 }, { x: -1700, y: 4200 }, { x: -1960, y: 4185 }] },
-  // the fourth gang (Bạch Ưng, người dùng yêu cầu: thêm vào đại chiến): no corner, the middle of the
-  // north side, between the edge lane and the container row
-  { x: -1490, y: 2978, gate: 0, via: [{ x: -950, y: 2925 }, { x: -1250, y: 2920 }, { x: -1440, y: 2930 }] },
+  // the fourth gang (Bạch Ưng, người dùng yêu cầu: thêm vào đại chiến): no corner, just inside
+  // the south gate, off the lane west (on the north side its parked cars closed the lane to the north-west corner)
+  { x: -1590, y: 4135, gate: 1, via: [{ x: -1400, y: 4185 }, { x: -1500, y: 4165 }] },
 ];
 // the fourth corner: the army and the police drive in here and fight from it
 ARENA.troopLot = { x: -930, y: 4130, gate: 1, corner: 3, via: [{ x: -1400, y: 4195 }, { x: -1150, y: 4200 }, { x: -1010, y: 4185 }] };
@@ -18859,7 +18859,7 @@ function nextBrawlRoster() {
   return GANG_DEFS.slice();
 }
 // the three corners by where the gangs' HQs are (the southern one to the south-west corner); a gang
-// past the third (Bạch Ưng) gets the lot in the middle of the north side (ARENA.lots[3])
+// past the third (Bạch Ưng) gets the lot inside the south gate (ARENA.lots[3])
 function brawlLots(roster) {
   const hqs = roster.map(def => GANG_HQ.find(H => H.def === def));
   const k = hqs.map((_, i) => i).filter(i => i < 3), s = k.slice().sort((a, b) => hqs[b].y - hqs[a].y)[0];
@@ -21085,7 +21085,8 @@ function unloadFlush(v) { if (v.unq) unloadStep(v, 0, true); }
 function startBoard(v, pass) {
   // the driver's door (left), or the front passenger door (right) when a teammate is to drive
   let i = pass ? 1 : 0; const L = doorSpot(v, i, 7);
-  if (solidAt(L.x, L.y) || circAt(L.x, L.y, 5)) i = 1 - i;
+  const post = circAt(L.x, L.y, 5);
+  if (solidAt(L.x, L.y) || (post && !post.thin)) i = 1 - i;   // (a lamp post or power pole beside the car: squeeze past it)
   const door = doorSpot(v, i, 5);
   P.board = { v, t: 0, i, pass: !!pass, x0: P.x, y0: P.y, T0: clamp(dist(P.x, P.y, door.x, door.y) / 95, 0.18, 0.55) };
   P.vx = P.vy = 0; P.aiming = false; P.crouch = false; P.cover = null;
@@ -21437,10 +21438,12 @@ function spawnPack(cx, cy, r0, r1, allowView, n, land) {
 }
 // nothing solid (a wall, a lamp post, a tree) on the straight line between two points
 function bikerClear(x0, y0, x1, y1) {
-  const L = dist(x0, y0, x1, y1), n = Math.ceil(L / 9);
-  for (let i = 1; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (solidAt(x, y) || circAt(x, y, 5)) return false; }
+  const L = dist(x0, y0, x1, y1), n = Math.ceil(L / 9), nx = -(y1 - y0) / (L || 1) * 8, ny = (x1 - x0) / (L || 1) * 8;
+  for (let i = 1; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (bikerTight(x, y) || solidAt(x + nx, y + ny) || solidAt(x - nx, y - ny)) return false; }
   return true;
 }
+// a wall, or a tree or lamp post (not the thin poles the drivers pass by) within a bike's width
+function bikerTight(x, y) { if (solidAt(x, y)) return true; const c = circAt(x, y, 9); return !!c && !c.thin; }
 // riders off (the bike stops where it is): to fight, because it is wrecked, or the rider fell
 function bikerOff(v, hurt) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
@@ -21555,7 +21558,7 @@ function packUpdate(p, dt) {
   if (L && p.mode !== 'fight' && p.mode !== 'park' && p.mode !== 'jeer' && p.mode !== 'rumble') {
     const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
     if (p.trailL !== L) { tr.length = 0; p.trailL = L; }
-    if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a }); if (tr.length > 160) tr.shift(); }
+    if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a, sp: L.speed < 60 ? 0 : L.speed }); if (tr.length > 160) tr.shift(); }
     riding.forEach((v, k) => {
       if (!k || !v.ai) return;
       // its place in the column (k gaps back along the leader's tracks), and the point it steers at: further
@@ -21566,7 +21569,8 @@ function packUpdate(p, dt) {
         for (let i = tr.length - 1; i >= 0 && s < s0; i--) { const q = tr[i]; s += dist(px, py, q.x, q.y); px = q.x; py = q.y; pa = q.a; }
         if (s < s0) { px -= Math.cos(pa) * (s0 - s); py -= Math.sin(pa) * (s0 - s); }
         let x = px - Math.sin(pa) * lat, y = py + Math.cos(pa) * lat;
-        if (solidAt(x, y) || circAt(x, y, 4)) { x = px; y = py; }
+        // too near the trees at the kerb: the other side of the leader's tracks, else right in them
+        if (bikerTight(x, y) || solidAt(x - Math.sin(pa) * lat, y + Math.cos(pa) * lat)) { x = px + Math.sin(pa) * lat; y = py - Math.cos(pa) * lat; if (bikerTight(x, y)) { x = px; y = py; } }
         return { x, y, a: pa };
       };
       // (not across a corner: the straight line to it must be clear of walls, posts and trees)
@@ -21575,6 +21579,10 @@ function packUpdate(p, dt) {
       for (const la of [la0, la0 * 0.6, 22]) { const q = at(Math.max(0, back - la)); if (bikerClear(v.x, v.y, q.x, q.y)) { look = q; break; } }
       if (!look) look = at(Math.max(0, back - 18));
       const tx = slot.x, ty = slot.y, pa = slot.a;
+      // through a bend no faster than the leader took it (a little more, to keep up), braking in time for it
+      { let cap = v.d.max, s = 0, qx = L.x, qy = L.y; const br = v.d.brake * 0.6;
+        for (let i = tr.length - 1; i >= 0 && s < back; i--) { const q = tr[i]; s += dist(qx, qy, q.x, q.y); qx = q.x; qy = q.y; if (q.sp && Math.abs(wrapAng(q.a - v.a)) > 0.3) cap = Math.min(cap, Math.sqrt(q.sp * q.sp * 1.15 + 2 * br * Math.max(0, back - s - 12))); }
+        v.ai.vmax = Math.max(60, cap); }
       v.ai.slotD = (slot.x - v.x) * Math.cos(slot.a) + (slot.y - v.y) * Math.sin(slot.a);
       if (Math.abs(v.ai.slotD) > 260) v.ai.slotD = Math.sign(v.ai.slotD) * dist(v.x, v.y, slot.x, slot.y);
       v.ai.T.x = look.x; v.ai.T.y = look.y; v.ai.T.near = 4; v.ai.arrived = false; v.ai.pack = L;
@@ -21836,7 +21844,9 @@ function lotUpdate(dt) {
   if (BLOT.fillT <= 0) {
     BLOT.fillT = 2.5;
     const free = BLOT.mount ? [] : lotFree().filter(q => !inView(q.x, q.y, 20));
-    for (const q of free) { if (BLOT.bikes.length >= BLOT.max) break; lotBike(q); }
+    // (places are kept for the bikes of the lot's packs that are out: they come home to them)
+    let left = lotFree().length - BIKERS.packs.reduce((n, p) => n + (p.lot && p.mode !== 'park' ? p.bikes.length : 0), 0);
+    for (const q of free) { if (BLOT.bikes.length >= BLOT.max || left-- <= 0) break; lotBike(q); }
   }
   // the gang under the shed
   const sh = lotShed();
@@ -32611,10 +32621,10 @@ function kqAction() {
   return true;
 }
 function kqEnd() {
-  const s = KQ.sh.sum, m = s >= 45 ? 150 : 80, t = s >= 45 ? 'XẠ THỦ GIỎI' : s >= 38 ? 'BẮN KHÁ' : 'CẦN TẬP THÊM', rec = s > KQ.best.bia; if (rec) KQ.best.bia = s; KQ.sh = null; const w = s >= 38 && kqDaily('bia', m, s >= 45 ? 60 : 35, 'bắn bia'); bigMsg(t, s + '/50 điểm · kỷ lục ' + KQ.best.bia + (w ? ' · thưởng ' + fmtMoney(m) : ''), s >= 38 ? 'good' : '', 3);
+  const s = KQ.sh.sum, m = s >= 45 ? 30000 : 15000, t = s >= 45 ? 'XẠ THỦ GIỎI' : s >= 38 ? 'BẮN KHÁ' : 'CẦN TẬP THÊM', rec = s > KQ.best.bia; if (rec) KQ.best.bia = s; KQ.sh = null; const w = s >= 38 && kqDaily('bia', m, s >= 45 ? 60 : 35, 'bắn bia'); bigMsg(t, s + '/50 điểm · kỷ lục ' + KQ.best.bia + (w ? ' · thưởng ' + fmtMoney(m) : ''), s >= 38 ? 'good' : '', 3);
 }
 function kqFinish() {
-  const t = KQ.run.t, good = t <= 13, ok = t <= 19, m = good ? 150 : 80; KQ.run = null; if (!KQ.best.bai || t < KQ.best.bai) KQ.best.bai = Math.round(t * 10) / 10; kqCall([659, 784, 1047]); const w = ok && kqDaily('bai', m, good ? 60 : 35, 'vượt vật cản'); bigMsg(good ? 'CHIẾN SĨ GIỎI' : ok ? 'ĐẠT' : 'CHẬM QUÁ', t.toFixed(1) + ' giây · kỷ lục ' + KQ.best.bai.toFixed(1) + (w ? ' · thưởng ' + fmtMoney(m) : ''), ok ? 'good' : '', 3);
+  const t = KQ.run.t, good = t <= 13, ok = t <= 19, m = good ? 30000 : 15000; KQ.run = null; if (!KQ.best.bai || t < KQ.best.bai) KQ.best.bai = Math.round(t * 10) / 10; kqCall([659, 784, 1047]); const w = ok && kqDaily('bai', m, good ? 60 : 35, 'vượt vật cản'); bigMsg(good ? 'CHIẾN SĨ GIỎI' : ok ? 'ĐẠT' : 'CHẬM QUÁ', t.toFixed(1) + ' giây · kỷ lục ' + KQ.best.bai.toFixed(1) + (w ? ' · thưởng ' + fmtMoney(m) : ''), ok ? 'good' : '', 3);
 }
 function kqStop() { KQ.sh = null; KQ.run = null; }
 function kqPlay(dt) {

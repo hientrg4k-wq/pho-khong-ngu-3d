@@ -69,6 +69,7 @@ const { openGame, checker } = require('./lib');
     exitCar(true);
     // ---- a motorbike: the teammate rides in front, the player on the back ----
     mates.push(m); m.state = 'idle'; m.hp = m.max; m.inCar = null;
+    clear(300);   // (the van just left, or a parked car, must not be the nearer one)
     const bk = makeVehicle('moto', P.x + 30, P.y, van.a, { role: 'parked', sleep: true }); m.x = bk.x + 20; m.y = bk.y; step(1);
     P.x = bk.x + 6; P.y = bk.y; step(1);
     const pv = nearestEnterable(); passKey();

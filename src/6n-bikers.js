@@ -182,10 +182,12 @@ function spawnPack(cx, cy, r0, r1, allowView, n, land) {
 }
 // nothing solid (a wall, a lamp post, a tree) on the straight line between two points
 function bikerClear(x0, y0, x1, y1) {
-  const L = dist(x0, y0, x1, y1), n = Math.ceil(L / 9);
-  for (let i = 1; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (solidAt(x, y) || circAt(x, y, 5)) return false; }
+  const L = dist(x0, y0, x1, y1), n = Math.ceil(L / 9), nx = -(y1 - y0) / (L || 1) * 8, ny = (x1 - x0) / (L || 1) * 8;
+  for (let i = 1; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; if (bikerTight(x, y) || solidAt(x + nx, y + ny) || solidAt(x - nx, y - ny)) return false; }
   return true;
 }
+// a wall, or a tree or lamp post (not the thin poles the drivers pass by) within a bike's width
+function bikerTight(x, y) { if (solidAt(x, y)) return true; const c = circAt(x, y, 9); return !!c && !c.thin; }
 // riders off (the bike stops where it is): to fight, because it is wrecked, or the rider fell
 function bikerOff(v, hurt) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
@@ -300,7 +302,7 @@ function packUpdate(p, dt) {
   if (L && p.mode !== 'fight' && p.mode !== 'park' && p.mode !== 'jeer' && p.mode !== 'rumble') {
     const tr = p.trail || (p.trail = []), last = tr[tr.length - 1];
     if (p.trailL !== L) { tr.length = 0; p.trailL = L; }
-    if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a }); if (tr.length > 160) tr.shift(); }
+    if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a, sp: L.speed < 60 ? 0 : L.speed }); if (tr.length > 160) tr.shift(); }
     riding.forEach((v, k) => {
       if (!k || !v.ai) return;
       // its place in the column (k gaps back along the leader's tracks), and the point it steers at: further
@@ -311,7 +313,8 @@ function packUpdate(p, dt) {
         for (let i = tr.length - 1; i >= 0 && s < s0; i--) { const q = tr[i]; s += dist(px, py, q.x, q.y); px = q.x; py = q.y; pa = q.a; }
         if (s < s0) { px -= Math.cos(pa) * (s0 - s); py -= Math.sin(pa) * (s0 - s); }
         let x = px - Math.sin(pa) * lat, y = py + Math.cos(pa) * lat;
-        if (solidAt(x, y) || circAt(x, y, 4)) { x = px; y = py; }
+        // too near the trees at the kerb: the other side of the leader's tracks, else right in them
+        if (bikerTight(x, y) || solidAt(x - Math.sin(pa) * lat, y + Math.cos(pa) * lat)) { x = px + Math.sin(pa) * lat; y = py - Math.cos(pa) * lat; if (bikerTight(x, y)) { x = px; y = py; } }
         return { x, y, a: pa };
       };
       // (not across a corner: the straight line to it must be clear of walls, posts and trees)
@@ -320,6 +323,10 @@ function packUpdate(p, dt) {
       for (const la of [la0, la0 * 0.6, 22]) { const q = at(Math.max(0, back - la)); if (bikerClear(v.x, v.y, q.x, q.y)) { look = q; break; } }
       if (!look) look = at(Math.max(0, back - 18));
       const tx = slot.x, ty = slot.y, pa = slot.a;
+      // through a bend no faster than the leader took it (a little more, to keep up), braking in time for it
+      { let cap = v.d.max, s = 0, qx = L.x, qy = L.y; const br = v.d.brake * 0.6;
+        for (let i = tr.length - 1; i >= 0 && s < back; i--) { const q = tr[i]; s += dist(qx, qy, q.x, q.y); qx = q.x; qy = q.y; if (q.sp && Math.abs(wrapAng(q.a - v.a)) > 0.3) cap = Math.min(cap, Math.sqrt(q.sp * q.sp * 1.15 + 2 * br * Math.max(0, back - s - 12))); }
+        v.ai.vmax = Math.max(60, cap); }
       v.ai.slotD = (slot.x - v.x) * Math.cos(slot.a) + (slot.y - v.y) * Math.sin(slot.a);
       if (Math.abs(v.ai.slotD) > 260) v.ai.slotD = Math.sign(v.ai.slotD) * dist(v.x, v.y, slot.x, slot.y);
       v.ai.T.x = look.x; v.ai.T.y = look.y; v.ai.T.near = 4; v.ai.arrived = false; v.ai.pack = L;
@@ -581,7 +588,9 @@ function lotUpdate(dt) {
   if (BLOT.fillT <= 0) {
     BLOT.fillT = 2.5;
     const free = BLOT.mount ? [] : lotFree().filter(q => !inView(q.x, q.y, 20));
-    for (const q of free) { if (BLOT.bikes.length >= BLOT.max) break; lotBike(q); }
+    // (places are kept for the bikes of the lot's packs that are out: they come home to them)
+    let left = lotFree().length - BIKERS.packs.reduce((n, p) => n + (p.lot && p.mode !== 'park' ? p.bikes.length : 0), 0);
+    for (const q of free) { if (BLOT.bikes.length >= BLOT.max || left-- <= 0) break; lotBike(q); }
   }
   // the gang under the shed
   const sh = lotShed();

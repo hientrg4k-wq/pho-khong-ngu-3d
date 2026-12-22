@@ -11,11 +11,12 @@ const { openGame, checker } = require('./lib');
   const r = await g.page.evaluate(() => {
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {};
-    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; GANG.cars = 0; TURF.on = false;
+    HQ.guard = false; GANG.wars = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; GANG.cars = 0; TURF.on = false; BIKERS.spawnT = 9999;
     G.clockLock = 12 * 60;
     let crash = 0, hard = 0;
     const keepImpact = onVehicleImpact;
-    onVehicleImpact = (A, imp, x, y, B) => { if (A.driver === 'ai' && B && B.driver === 'ai' && A.id < B.id) { crash++; if (imp > 150) hard++; } return keepImpact(A, imp, x, y, B); };
+    onVehicleImpact = (A, imp, x, y, B) => { if (A.driver === 'ai' && B && B.driver === 'ai' && A.id < B.id && !A.biker && !B.biker) {   // (Trẻ Trâu ride like that on purpose)
+        crash++; if (imp > 150) hard++; } return keepImpact(A, imp, x, y, B); };
     const run = (x, y, secs, extra) => {
       P.x = x; P.y = y; P.vx = P.vy = 0; cam.x = x; cam.y = y;
       for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
