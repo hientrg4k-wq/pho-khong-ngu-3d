@@ -202,7 +202,7 @@ const GUN_LONG = { rifle: 1, smg: 1, shotgun: 1 };
 function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   L.act = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
   let gl = 0.26 + (ex.h % 5) * 0.03, gr = gl; if (!L.near) return;
-  let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk') act = null; if (o.gun || o.blade) act = null;
+  let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
   if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk' && !o.crouch) { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
@@ -253,6 +253,7 @@ function rpProps() {
   one('pLadle', q => { rod(q, 0.07, -2.4, 0.9, [0.62, 0.64, 0.66]); loft(q, [[-2.75, 0.25, 0.25], [-2.3, 0.5, 0.5]], 10, [0.62, 0.64, 0.66], true, false); });
   one('pKnife', q => { q.box(-0.4, -0.12, -0.1, 0.5, 0.12, 0.1, [0.2, 0.14, 0.1], W); q.box(0.5, -0.45, -0.03, 2.6, 0.25, 0.03, [0.8, 0.82, 0.84], W); });
   one('pBroom', q => { rod(q, 0.13, -7.2, 3.6, [0.72, 0.58, 0.34]); loft(q, [[-9.6, 1.5, 0.45], [-7.2, 0.3, 0.3]], 8, [0.78, 0.66, 0.36], true, true); });
+  one('pCane', q => { const s = RIG.scale; rod(q, 0.14, -0.86 * s, 0.1, [0.4, 0.24, 0.12]); q.box(-0.75, -0.02, -0.16, 0.45, 0.3, 0.16, [0.34, 0.2, 0.1], W); q.box(-0.2, -0.86 * s - 0.1, -0.2, 0.2, -0.86 * s + 0.35, 0.2, [0.1, 0.1, 0.1], W); });
   one('pTray', q => { loft(q, [[0, 1.7, 1.7], [0.16, 1.8, 1.8]], 16, [0.75, 0.77, 0.8], true, true); for (const [x, z] of [[0.6, 0.5], [-0.7, 0.3], [0, -0.8]]) loft(q, [[0.16, 0.26, 0.26], [1.1, 0.34, 0.34]], 8, [0.92, 0.74, 0.3], false, true); });
 }
 const RP_WHITE = [1, 1, 1];
@@ -274,8 +275,10 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
     if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
   // things in the hands
-  const A = L.act; if (!A || lie) return;
   const at = (m, s, f, u, r, yw, pt, rl) => { rigOut(_BM, RB['hand.' + s], yo); const p = m34pt(_BM, RIGC['palm' + s]); partAt(m, p[0] + f, p[1] + u, p[2] + r, yw || 0, pt || 0, rl || 0, RP_WHITE); };
+  const A = L.act; if (lie) return;
+  if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
+  if (!A) return;
   if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.15, 0.45, -0.55, 0, -0.75, 0);
   else if (A === 'drink' || A === 'cheers') at(PM.pGlass, 'R', 0.3, 0.25, 0, 0, (st.tip || 0) * 1.1, 0);
   else if (A === 'eat') { at(PM.pBowl, 'L', 0.35, 0.1, 0.1); at(PM.pSticks, 'R', 0.1, 0.1, -0.2, 0.25, -0.55, 0); }

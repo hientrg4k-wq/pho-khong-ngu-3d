@@ -1501,7 +1501,7 @@ function spawnPedNear(cx, cy, minD, maxD, allowView) {
     const d = dist(_lp.x, _lp.y, cx, cy); if (d < minD || d > maxD) continue;
     if (!allowView && inView(_lp.x, _lp.y, 40)) continue;
     const p = spawnPed(r, t);
-    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(13, 19); }   // villagers: conical hats, unhurried
+    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(13, 19) * (p.pace || 1); }   // villagers: conical hats, unhurried
     return p;
   }
   return null;

@@ -199,6 +199,7 @@ const FILE_VN = {
   '6zz2-dienthoai.js': ['Điện thoại', 'Danh bạ, tin nhắn, gọi taxi: xe tới đón, chở đi, trả tiền'],
   '6zz3-story5.js': ['Cảnh quay và cốt truyện Hồi 5', 'Hệ thống cảnh quay như phim; NV17–NV20: đảo nhỏ, đuổi ca nô, sổ hàng ở cảng, trận cuối'],
   '3w2-gait.js': ['Dáng đứng, đi, chạy', 'Đứng thẳng hai chân, bước đi, chạy và chạy nhanh theo góc khớp đo từ người thật, bàn chân không trượt'],
+  '3w3-kieudi.js': ['Kiểu đi riêng', 'Người già còng lưng chống gậy, dân anh chị nghênh ngang, lính đi thẳng, người say loạng choạng, trẻ con nhảy chân sáo'],
   '6zz4-chuthich.js': ['Chú thích bản đồ', 'Bảng ghi tên từng biểu tượng nhỏ trên bản đồ lớn, bấm vào để tới chỗ gần nhất'],
   '6zz5-phohon.js': ['Phố có hồn và dấu vết', 'Lá rơi, bướm, đom đóm, chó mèo, cầu vồng; vết đạn, dấu chân, vết bánh xe, xe dính bùn và rửa xe'],
   '6zz6-sontuong.js': ['Sơn tường giành phố', 'Mỗi khu có 4 bức tường, xịt đủ tên băng lên cả 4 thì khu đó đổi chủ; băng khác quay lại sơn đè'],

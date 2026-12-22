@@ -779,6 +779,7 @@ Mỗi khu có 4 bức tường sơn được (biểu tượng **Tường sơn** 
 ## Phố có hồn và dấu vết để lại
 
 - Lá rơi dưới gốc cây, ban ngày có bướm, ban đêm có đom đóm. Tạnh mưa ban ngày có cầu vồng.
+- Mỗi người một kiểu đi: các cụ còng lưng, có người chống gậy; dân anh chị đi nghênh ngang; người vội bước dài; ban đêm có người say đi loạng choạng. Anh uống nhiều thì nhân vật cũng đi xiêu vẹo, uống cà phê là tỉnh.
 - Chó mèo đi trong phố: tới gần bấm **G** để vuốt ve.
 - Đạn trúng tường để lại vết. Đi trên cát, tuyết, bùn để lại dấu chân và vết bánh xe.
 - Xe chạy đường đất, đường ướt sẽ bẩn dần. Lái vào **Rửa xe** (có trên bản đồ), bấm **G**, 15.000₫.

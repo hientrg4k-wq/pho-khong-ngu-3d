@@ -1248,13 +1248,13 @@ function spawnPed(reg, t) {
   const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(15, 23), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
   sfPick(p.look);
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);
-  moodInit(p); peds.push(p); return p;
+  moodInit(p); wkPed(p); peds.push(p); return p;
 }
 function spawnPedFree(x, y) {
   const reg = regionAtPoint(x, y);
   const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(15, 23), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
   sfPick(p.look);
-  moodInit(p); peds.push(p); return p;
+  moodInit(p); wkPed(p); peds.push(p); return p;
 }
 function crossedCorner(t0, t1, ct, Pm) {
   if (t1 > t0) return (ct > t0 && ct <= t1) || (ct + Pm > t0 && ct + Pm <= t1);
@@ -1290,7 +1290,7 @@ function pedUpdate(p, dt) {
       const L = p.reg.loop, w = L.x1 - L.x0, h = L.y1 - L.y0, Pm = 2 * (w + h);
       if (p.panicT > 0) { p.panicT -= dt; p.holdT = 0; }
       if (pedHold(p, dt)) break;
-      const sp = p.panicT > 0 ? 92 : p.spd * pedPace(p);
+      const sp = p.panicT > 0 ? 92 * wkFlee(p) : p.spd * pedPace(p);
       const t0 = p.t; p.t += p.dir * sp * dt;
       if (p.panicT <= 0 && p.role === 'ped') {
         const cs = [0, w, w + h, 2 * w + h];
@@ -1299,11 +1299,11 @@ function pedUpdate(p, dt) {
       p.t = ((p.t % Pm) + Pm) % Pm;
       loopPos(L, p.t, _lp);
       p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir); p.phase += sp * dt * 0.17;
-      clDetour(p);
+      clDetour(p); wkWeave(p);
       break;
     }
     case 'cross': {
-      const c = p.cross, sp = (p.panicT > 0 ? 95 : Math.max(27, p.spd * 1.4) * pedPace(p));
+      const c = p.cross, sp = (p.panicT > 0 ? 95 * wkFlee(p) : Math.max(p.pace < 0.6 ? 15 : 27, p.spd * 1.4) * pedPace(p));
       if (p.panicT > 0) p.panicT -= dt;
       if (pedHold(p, dt)) break;
       c.u += dt * sp / CROSS;
@@ -1326,7 +1326,7 @@ function pedUpdate(p, dt) {
       if (p.state === 'run') {
         p.runT -= dt; if (p.runT <= 0) { p.state = 'return'; break; }
         const dx = p.x - p.fx, dy = p.y - p.fy, d = Math.hypot(dx, dy) || 1;
-        tx = p.x + dx / d * 50; ty = p.y + dy / d * 50; sp = 96;
+        tx = p.x + dx / d * 50; ty = p.y + dy / d * 50; sp = 96 * wkFlee(p);
       } else {
         let reg = regionAtPoint(p.x, p.y);
         if (!reg || !reg.loop) reg = p.reg;

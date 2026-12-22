@@ -28,7 +28,7 @@ const { openGame, checker } = require('./lib');
     const lit = nodes.filter(n => n.lit && !n.land && n.nb.length === 4 && dist(n.x, n.y, P.x, P.y) < 1300).slice(0, 10), mine = [];
     for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k].driver === 'ai') removeVehicle(k);
     for (const n of lit) for (const i of n.nb) { const A = nodes[i]; if (A.land || signalState(n, A.y === n.y ? 'h' : 'v') !== 'r') continue; const L = dist(A.x, A.y, n.x, n.y), ux = (n.x - A.x) / L, uy = (n.y - A.y) / L, v = makeVehicle('sedan', A.x + ux * 200 - uy * CITY_CAR, A.y + uy * 200 + ux * CITY_CAR, Math.atan2(uy, ux), { driver: 'ai', role: 'traffic' }); aiInitRoute(v, i, n.id, 'traffic'); v.keep = true; mine.push([v, n, ux, uy]); }
-    for (let i = 0; i < 60 * 8; i++) { update(1 / 60, 1 / 60); for (const [v, n, ux, uy] of mine) if (v.ai.redStop && v.speed < 3 && !v._st && v.ai.route[1] === n.id) { v._st = 1; stops.push((n.x - v.x) * ux + (n.y - v.y) * uy - v.d.L / 2); } }
+    for (let i = 0; i < 60 * 8; i++) { update(1 / 60, 1 / 60); for (const [v, n, ux, uy] of mine) if (v.ai && v.ai.redStop && v.speed < 3 && !v._st && v.ai.route[1] === n.id) { v._st = 1; stops.push((n.x - v.x) * ux + (n.y - v.y) * uy - v.d.L / 2); } }
     const share = (a, lo, hi) => a.length ? +(a.filter(w => w > lo && w < hi).length / a.length).toFixed(2) : 0;
     out.car = [car.length, share(car, 9, 21)]; out.moto = [moto.length, share(moto, 27, 38)];
     out.stops = [stops.length, Math.round(Math.min(...stops))];

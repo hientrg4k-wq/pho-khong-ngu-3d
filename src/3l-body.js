@@ -180,7 +180,7 @@ function rigState(look, phase, moving, size) {   // size: a scanned person's sca
       const vv = moving ? dph / dt / 0.17 : 0;
       s.v += (vv - s.v) * Math.min(1, dt * 6);
       const j = smooth01(s.v, 45, 75), sp = smooth01(s.v, 110, 135);
-      if (size) s.u += Math.min(dph / 0.17 / gaitWay(s.v, size), dt * 3.1);
+      if (size) s.u += Math.min(dph / 0.17 / gaitWay(s.v, size, wkLen(s.W, s.v)), dt * 3.1);
       else s.u += dph / TAU * ((1 - j) + j * (1 - sp) * 0.7 + j * sp * 0.5);
     } else s.v = moving ? 34 : 0;
     s.m += ((moving ? 1 : 0) - s.m) * Math.min(1, dt * 7);
@@ -277,6 +277,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   m34(_B, x, y, z, a, pitch, roll, s);
   const st = rigState(look, phase, moving && !lie && !sit, rp >= 0 ? s : 0), RL = rp >= 0 ? (o.mu !== undefined && (st.u = o.mu), L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
   const loco = !!RL && pose === 'walk' && !o.air && !o.crouch && act !== 'cower';   // standing, walking, running: 3w2-gait.js
+  if (RL && RL.near) wkNow(st, look, o, ex, RL.dt || 0);
   if (RL) gaitWant(st, loco, loco && !o.gun && !o.blade && !o.punch, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
