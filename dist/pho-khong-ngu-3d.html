@@ -120,6 +120,8 @@ button{font:inherit;color:inherit}
 #touch:not(.foot) #bAct{width:60px;height:60px;right:200px;bottom:0}
 #bHorn{width:54px;height:54px;right:203px;bottom:72px}
 #bRadio{width:46px;height:46px;right:207px;bottom:138px}
+#bFlash{width:50px;height:50px;right:264px;bottom:138px;font-size:9px}
+#bLamp{width:46px;height:46px;right:264px;bottom:196px;font-size:9px}
 #bGas,#bRev,#steer{display:none}
 #touch:not(.foot) #bGas,#touch:not(.foot) #bRev{display:grid}
 #touch:not(.foot) #steer{display:flex}
@@ -139,7 +141,7 @@ button{font:inherit;color:inherit}
 #bNitro.down{background:rgba(95,190,255,.9);border-color:#bfe2ff;color:#06182c}
 #bAct.pulse{animation:pulse 1s ease-in-out infinite;border-color:var(--amber);color:var(--amber)}
 @keyframes pulse{50%{box-shadow:0 0 0 9px rgba(255,178,62,.22)}}
-#touch.foot #bBrake,#touch.foot #bHorn,#touch.foot #bRadio,#touch.foot #bNitro{display:none}
+#touch.foot #bBrake,#touch.foot #bHorn,#touch.foot #bRadio,#touch.foot #bNitro,#touch.foot #bFlash,#touch.foot #bLamp{display:none}
 #bFire{width:84px;height:84px;right:0;bottom:8px}
 #bWeap{width:56px;height:56px;right:22px;bottom:106px}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
@@ -159,7 +161,7 @@ button{font:inherit;color:inherit}
 #bPass{display:none;width:58px;height:58px;right:176px;bottom:6px;font-size:10px}
 #touch.passok #bPass{display:grid}
 #touch.passok:not(.foot) #bPass{right:268px;bottom:74px}
-#touch.ride #bGas,#touch.ride #bRev,#touch.ride #steer,#touch.ride #bBrake,#touch.ride #bNitro,#touch.ride #bHorn{display:none}
+#touch.ride #bGas,#touch.ride #bRev,#touch.ride #steer,#touch.ride #bBrake,#touch.ride #bNitro,#touch.ride #bHorn,#touch.ride #bFlash{display:none}
 #touch.ride.passok #bPass{right:100px;bottom:0;width:72px;height:72px;border-color:var(--amber);color:var(--amber)}
 /* big phones held sideways (6.7–6.9 inch): bigger buttons */
 @media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.1);transform-origin:right bottom}#steer{transform:scale(1.1);transform-origin:left bottom}}
@@ -372,6 +374,8 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
   <div id="btns">
     <button class="tb" id="bTalk" aria-label="Nói nhanh" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v10H10l-4.5 4v-4H4z"/></svg>NÓI</button>
     <button class="tb" id="bRadio" aria-label="Đổi đài">ĐÀI</button>
+    <button class="tb" id="bLamp" aria-label="Đổi kiểu đèn xe"><svg viewBox="0 0 24 24"><path d="M11 5c-5 0-8 3-8 7s3 7 8 7z"/><path d="M14 7h7M14 12h7M14 17h7"/></svg>ĐÈN</button>
+    <button class="tb" id="bFlash" aria-label="Nháy pha xin đường"><svg viewBox="0 0 24 24"><path d="M10 5c-5 0-7 3-7 7s2 7 7 7z"/><path d="m14 8 7-3M14 12h7M14 16l7 3"/></svg>NHÁY</button>
     <button class="tb" id="bHorn" aria-label="Bóp còi"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6l-6 4H4z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.6 7a7 7 0 0 1 0 10"/></svg>CÒI</button>
     <button class="tb" id="bAct" aria-label="Lên hoặc xuống xe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.2M9.9 11.4 3.8 9.9M14.1 11.4l6.1-1.5"/></svg>XE</button>
     <button class="tb" id="bWeap" aria-label="Đổi vũ khí" hidden><svg viewBox="0 0 24 24"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></svg>ĐỔI</button>
@@ -573,6 +577,8 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
       <div class="swatches" id="gColors"></div>
       <h3 id="gRimH">MÂM XE · 10.000₫</h3>
       <div class="swatches" id="gRims"></div>
+      <h3 id="gLampH">MÀU ĐÈN PHA · 8.000₫</h3>
+      <div class="swatches" id="gLamps"></div>
       <button class="btn ghost" id="gFix"></button>
       <button class="btn ghost" id="gEng"></button>
       <button class="btn ghost" id="gGrip"></button>
@@ -4582,7 +4588,7 @@ function reverseSafe(v) {
   if (solidAt(v.x - ca * (hl + 8), v.y - sa * (hl + 8))) return false;
   return true;
 }
-function honk(v) { if (v.honkT > 0) return; v.honkT = rr(1.6, 3.2); if (dist(v.x, v.y, cam.x, cam.y) < 650) sfxHonk(v); }
+function honk(v) { if (v.honkT > 0) return; if ((v.id + Math.floor(G.t)) % 2) lampBlink(v, 2); v.honkT = rr(1.6, 3.2); if (dist(v.x, v.y, cam.x, cam.y) < 650) sfxHonk(v); }
 function aiRoute(v, dt) {
   const ai = v.ai, vf = v.vf;
   if (!ai.route || ai.route.length < 2) routeFromHere(v);
@@ -4645,8 +4651,8 @@ function aiRoute(v, dt) {
   // a police car with its siren on coming up behind: over to the kerb and slow down
   if (ai.mode !== 'flee') {
     ai.sT = (ai.sT || 0) - dt;
-    if (ai.sT <= 0) { ai.sT = 0.3; const sv = sirenBehind(v); if (sv && !(ai.passT > 0)) { if (!(ai.pullT > 0)) { ai.offPull = ai.off; ai.off = LANE + 12; rebuildPts(v); } ai.pullT = 1.8; } }
-    if (ai.pullT > 0) { ai.pullT -= dt; want = Math.min(want, 55); v.blink = 1; if (ai.pullT <= 0) { ai.off = ai.offPull; rebuildPts(v); } }
+    if (ai.sT <= 0) { ai.sT = 0.3; const fl = flashSeen(v), sv = sirenBehind(v) || fl; if (fl && !(ai.pullT > 0)) { LAMPK.yields++; ai.flashY = true; } else if (!fl && sv) ai.flashY = false; if (sv && !(ai.passT > 0)) { if (!(ai.pullT > 0)) { ai.offPull = ai.off; ai.off = LANE + 12; rebuildPts(v); } ai.pullT = 1.8; } }
+    if (ai.pullT > 0) { ai.pullT -= dt; want = Math.min(want, ai.flashY ? 80 : 55); v.blink = 1; if (ai.pullT <= 0) { ai.off = ai.offPull; rebuildPts(v); } }
   }
   ai.queued = false;
   // nudging on after a long hold-up: only at a crawl, so nobody gets rammed
@@ -5199,7 +5205,7 @@ function playerUpdate(dt) {
       const k = (want === 0 || want * v.steer < 0 ? 9 : 5.5) * dt;
       v.steer += clamp(want - v.steer, -k, k);
     }
-    v.hb = c.hb; v.hornOn = c.horn;
+    v.hb = c.hb; v.hornOn = c.horn; LAMPK.flash = c.flash;
     if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) { v.throttle = 0; v.hb = true; }
     // nitro: hold Shift (or NITRO) with the gas on; it refills slowly, faster while drifting
     v.boost = !!c.boost && v.throttle > 0.2 && P.nitro > 0.02 && !v.dead;
@@ -6289,6 +6295,7 @@ function update(dt, rdt) {
   fpUpdate(dt);   // stumbling, sliding, walls, bodies (6zi-fightphys.js)
   elevUpdate(dt);   // tầng đường (1i-elev.js)
   doorsUpdate(dt);
+  lampUpdate(dt);   // flashing, turn signals (6t-lamps.js)
   vehiclesAfter(dt);
   if (playing) {
     updateWanted(dt); heliUpdate(dt); missionUpdate(dt);
@@ -6597,8 +6604,8 @@ void main() {
       vec3 d = vPos - uSpotP[i].xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
       float cd = dot(dn, uSpotD[i].xyz), cw = uSpotD[i].w;
       float cone = smoothstep(cw, cw + 0.07, cd) * (0.5 + 0.9 * smoothstep(cw + 0.05, 1.0, cd));
-      float cut = 1.0 - smoothstep(0.04, 0.24, dn.y);
-      float a = clamp(1.0 - dl / uSpotP[i].w, 0.0, 1.0); a *= 0.35 + 0.65 * a;
+      float cut = uSpotP[i].w < 0.0 ? 1.0 - smoothstep(0.3, 0.6, dn.y) : 1.0 - smoothstep(0.04, 0.24, dn.y);   // (a negative reach: high beam, it lights the walls and trees higher up)
+      float a = clamp(1.0 - dl / abs(uSpotP[i].w), 0.0, 1.0); a *= 0.35 + 0.65 * a;
       float face = 0.3 + 0.7 * max(dot(n, -dn), 0.0);
       L += uSpotC[i] * cone * cut * a * face;
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
@@ -11099,10 +11106,10 @@ function drawWorldDynamic() {
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
     instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
     instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
-    const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1;
+    const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1, lm = lampMode(v, night), lmK = lm.k, lmHi = lm.hi, lmC = lampCol(v), fbL = on ? (lmHi ? 3.2 : night > 0.3 || lmK > 0 ? (lmK > 0 ? 1.8 : 0.12) : v === P.car && LAMPK.mode === 'off' ? 0.12 : 0.45) : fb;   // kinds of light: 6t-lamps.js
     // broken lights: flickering when the end is hurt, dark when it is smashed
     const Dz = v.dmgZ, lfk = Dz ? (Dz[0] > 0.7 ? 0 : Dz[0] > 0.45 ? (Math.sin(G.t * 37 + v.id) > 0.2 ? 1 : 0.1) : 1) : 1, lrk = Dz && Dz[1] > 0.7 ? 0 : 1;
-    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, lfk ? 1 : 0.35, lfk ? 1 : 0.35, lfk ? 1 : 0.35, v.wreck ? 0 : fb * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk);
+    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, (lfk ? 1 : 0.35) * lmC[0], (lfk ? 1 : 0.35) * lmC[1], (lfk ? 1 : 0.35) * lmC[2], v.wreck ? 0 : fbL * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk);
     if (Dz && M.dz) {
       for (let z = 0; z < 4; z++) if (Dz[z] > 0.22) { const k = 1 - 0.3 * Dz[z]; instPush(M.dz[z], v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0] * k, col[1] * k, col[2] * k, 0); }
       if (Dz[0] > 0.3) instPush(M.crack, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
@@ -11112,9 +11119,11 @@ function drawWorldDynamic() {
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, ez + 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
-    // turn signals of the NPC drivers (2-game.js sets v.blink): amber, front and back corners on that side
-    if (v.blink && on && v.driver === 'ai' && !v.wreck && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) {
-      const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * v.blink, ry = c0 * hw * v.blink;
+    if (on && lmHi && lfk > 0.5 && !v.flip) lampGlare3(v, L, moto, night, ba);
+    // turn signals of the NPC drivers (2-game.js sets v.blink) and of the player (v.sig, 6t-lamps.js): amber, front and back corners on that side
+    const sigs = v.driver === 'ai' ? v.blink : v === P.car ? v.sig : 0;
+    if (sigs && on && !v.wreck && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) for (const sg of sigs === 2 ? [-1, 1] : [sigs]) {
+      const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * sg, ry = c0 * hw * sg;
       for (const f of moto ? [0.5] : [0.5, -0.5]) qPush(aq, v.x + c0 * (L * f - 2 * Math.sign(f)) + rx, ez + (moto ? 7 : 5.5), v.y + s0 * (L * f - 2 * Math.sign(f)) + ry, 0, 9, 9, ...atCell(AT.soft), 1, 0.55, 0.05, 0.95);
     }
     if (M.wheel) carWheels(v, M, lift, roll);
@@ -11125,8 +11134,8 @@ function drawWorldDynamic() {
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {
-      const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
-      qPush(aq, cx, ez + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, (v._spotF === R3.frame ? 0.3 : 0.55) * night);
+      const mf = lampMode(v, night).fog, len = (moto ? 150 : 215) * (lmHi ? 1.7 : mf ? 0.6 : 1), wid = (moto ? 84 : 132) * (mf ? 1.35 : 1), cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
+      if (lmK > 0.02 && Math.abs(v._ep || 0) < 0.06) qPush(aq, cx, ez + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), lmC[0], lmC[1], lmC[2], (v._spotF === R3.frame ? 0.3 : 0.55) * night);
       lampFx3(v, L, moto, night, aq, braking && lrk > 0);   // 6t-lamps.js
     }
     if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, ez + 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
@@ -12602,6 +12611,10 @@ function drawSpeedo(c, v) {
   c.fillStyle = 'rgba(220,225,235,0.7)'; c.font = '600 ' + Math.round(R * 0.12) + 'px ' + SIGNFONT; c.fillText('KM/H', cx, cy + R * 0.58);
   const gear = speedoGear(v);
   c.fillStyle = gear === 'R' ? '#ff6b6b' : '#ffd166'; c.font = '700 ' + Math.round(R * 0.2) + 'px ' + SIGNFONT; c.fillText(gear, cx, cy - R * 0.3);
+  // which lamps are on (blue: high beam or flashing), turn signals (6t-lamps.js)
+  const lm = lampMode(v, R3.night), lt = !lampsOn(v) || lm.k < 0.02 ? 'TẮT' : lm.hi ? 'PHA' : lm.fog ? 'SƯƠNG' : 'CỐT';
+  c.fillStyle = lt === 'PHA' ? '#5aa8ff' : lt === 'TẮT' ? 'rgba(200,205,215,0.45)' : lt === 'CỐT' ? '#7dffa0' : '#ffd166'; c.font = '700 ' + Math.round(R * 0.12) + 'px ' + SIGNFONT; c.fillText(lt, cx, cy + R * 0.76);
+  if (v.sig && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) for (const s of v.sig === 2 ? [-1, 1] : [v.sig]) { c.fillStyle = '#4dff7a'; c.beginPath(); c.moveTo(cx + s * R * 0.36, cy - R * 0.3); c.lineTo(cx + s * R * 0.2, cy - R * 0.4); c.lineTo(cx + s * R * 0.2, cy - R * 0.2); c.fill(); }
   // needle with a glow, centre cap
   const na = A0 + SW * SPEEDO.a, nx = Math.cos(na), ny = Math.sin(na);
   c.shadowColor = 'rgba(255,40,40,0.8)'; c.shadowBlur = 8;
@@ -16462,6 +16475,7 @@ function garageRender() {
     const moto = v.type === 'moto';
     $('gRimH').hidden = moto; $('gRims').hidden = moto;
     if (!moto) sw($('gRims'), GARAGE_RIMS, v.rim || GARAGE_RIMS[0][1], 10000, c => { v.rim = c; });
+    sw($('gLamps'), LAMP_COLORS, v.lampC || LAMP_COLORS[0][1], 8000, c => { v.lampC = c; });
     $('gFix').textContent = dmg ? 'SỬA XE · 20.000₫' : 'XE KHÔNG CẦN SỬA'; $('gFix').disabled = !dmg;
     const t = v.tune || {};
     for (const [id, k] of [['gEng', 'eng'], ['gGrip', 'grip'], ['gNitro', 'nitro']]) {
@@ -16498,7 +16512,7 @@ function garageTune(k) {
 // park the car in the garage: it is kept (and saved) with its paint and upgrades
 function garageStore() {
   const v = garageCar(); if (!v || G.garage.length >= GARAGE_MAX || v.dead) return;
-  G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, tune: v.tune || null });
+  G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
   exitCar(true);
   const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
   P.lastCar = null;
@@ -16511,7 +16525,7 @@ function garageTakeOut(i) {
   const s = { x: z.x, y: z.y };
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, s.x, s.y) < 50) removeVehicle(k); }
   const v = makeVehicle(c.type, s.x, s.y, P.a, { model: c.model, color: c.color, role: 'player' });
-  v.rim = c.rim; v.tune = c.tune; applyTune(v);
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v);
   P.x = v.x; P.y = v.y; enterCar(v);
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
@@ -16523,7 +16537,7 @@ function garageRestore(list) {
   for (const c of list.slice(0, GARAGE_MAX)) {
     if (!c || !VDEF[c.type] || typeof c.color !== 'string') continue;
     const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-    G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, tune });
+    G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune });
   }
 }
 {
@@ -21427,10 +21441,61 @@ function lampK(v) {
   const Dz = v.dmgZ; if (!Dz) return 1;
   return Dz[0] > 0.7 ? 0 : Dz[0] > 0.45 ? (Math.sin(G.t * 37 + v.id) > 0.2 ? 1 : 0.1) : 1;
 }
+// KIỂU ĐÈN (người dùng yêu cầu: đèn xe có nhiều kiểu, có cả nháy pha để xe khác né). The player's car: E goes
+// through LAMP_MODES (auto = low beam once it is dark), Q held flashes the high beam (NPC cars ahead pull over,
+// flashSeen), Z / C are the turn signals, X the hazard lights. The garage changes the bulbs' colour (v.lampC).
+const LAMP_MODES = [['auto', 'TỰ ĐỘNG'], ['low', 'ĐÈN CỐT'], ['high', 'ĐÈN PHA'], ['fog', 'ĐÈN SƯƠNG MÙ'], ['off', 'TẮT ĐÈN']];
+const LAMP_COLORS = [['Vàng halogen', '#ffe9c4'], ['Trắng LED', '#f4f8ff'], ['Xanh xenon', '#bcd4ff'], ['Vàng đậm', '#ffc94a'], ['Xanh băng', '#8fe6ff'], ['Tím', '#d0a8ff']];
+const LAMPK = { mode: 'auto', flash: false, flashT: 0, yields: 0, sigA: 0 };
+const LAMP_NPC_C = ['#ffe9c4', '#ffe9c4', '#f4f8ff', '#fff3dc', '#dbe7ff'];
+function lampCol(v) { const h = v.lampC || LAMP_NPC_C[(v.id || 0) % LAMP_NPC_C.length]; if (v._lcK !== h) { v._lcK = h; const c = rgb01(h), m = Math.max(...c) || 1; v._lc = c.map(q => q / m); } return v._lc; }
+// what the front lamps do now: k (0 off), hi (high beam), fog, flash (lit right now by a flash)
+const _lm = { k: 0, hi: false, fog: false, flash: false };
+function lampMode(v, night) {
+  const o = _lm, nk = smoothstep(0.12, 0.45, night), mine = v.driver === 'player' || (v === P.car && v.driver === 'mate');
+  o.k = nk; o.hi = false; o.fog = false; o.flash = false;
+  if (mine) {
+    const m = LAMPK.mode, dim = Math.max(nk, 0.35);
+    if (m === 'low') o.k = dim; else if (m === 'high') { o.k = dim; o.hi = true; } else if (m === 'fog') { o.k = dim; o.fog = true; } else if (m === 'off') o.k = 0;
+  }
+  if (v.flashT > 0 && (REDUCED_MOTION || (v.flashT * 3) % 1 > 0.4)) { o.k = Math.max(nk, 0.6); o.hi = true; o.fog = false; o.flash = true; }
+  return o;
+}
+function lampCycle() {
+  const i = LAMP_MODES.findIndex(m => m[0] === LAMPK.mode), m = LAMP_MODES[(i + 1) % LAMP_MODES.length];
+  LAMPK.mode = m[0]; toast('Đèn xe: ' + m[1], 1.4); sfxClick();
+}
+// Z / C / X: s = -1 left, 1 right, 2 hazard; the same key again puts it out
+function lampSignal(s) { const v = P.car; if (!v || P.pass) return; v.sig = v.sig === s ? 0 : s; LAMPK.sigA = v.a; sfxClick(); }
+// an NPC flashes at someone (n blinks)
+function lampBlink(v, n) { if (!(v.flashT > 0) && lampsOn(v)) v.flashT = n / 3; }
+function lampUpdate(dt) {
+  for (const v of vehicles) if (v.flashT > 0 && v !== P.car) v.flashT -= dt;
+  const v = P.car; if (!v || P.pass) { LAMPK.flash = false; return; }
+  // held: it blinks on and on; a quick tap still gives two blinks
+  if (LAMPK.flash) { v.flashT = v.flashT > 0.34 ? v.flashT - dt : v.flashT > 0 ? v.flashT - dt + 1 / 3 : 2 / 3; v._fl = 0.35; }
+  else if (v.flashT > 0) v.flashT -= dt;
+  if (v._fl > 0) v._fl -= dt;
+  // a turn signal goes out by itself after the corner
+  if ((v.sig === 1 || v.sig === -1) && Math.abs(wrapAng(v.a - LAMPK.sigA)) > 1.1) v.sig = 0;
+  if (LAMPK.mode === 'high' && R3.night > 0.3) {   // dazzled drivers coming the other way flash back
+    LAMPK.dazT = (LAMPK.dazT || 0) - dt; if (LAMPK.dazT <= 0) { LAMPK.dazT = 0.5; const c = Math.cos(v.a), s = Math.sin(v.a);
+      for (const o of vehicles) { if (o.driver !== 'ai' || o._daz > G.t) continue; const dx = o.x - v.x, dy = o.y - v.y, al = dx * c + dy * s; if (al > 40 && al < 300 && Math.abs(-dx * s + dy * c) < 80 && Math.cos(o.a - v.a) < -0.7) { o._daz = G.t + 12; lampBlink(o, 2); } } }
+  }
+}
+// the driver v sees the player flash from behind in the same direction (yield) or from ahead on their side of the
+// road: one in ten is stubborn and does not care. Returns the player's car.
+function flashSeen(v) {
+  const o = P.car; if (!o || o === v || !(o._fl > 0) || !sameLevel(o, v) || v.id % 10 === 7 || v.siren) return null;
+  const c = Math.cos(v.a), s = Math.sin(v.a), dx = o.x - v.x, dy = o.y - v.y, al = dx * c + dy * s, lat = -dx * s + dy * c, same = Math.cos(o.a - v.a);
+  if ((same > 0.5 && al < -10 && al > -380 && Math.abs(lat) < 75) || (same < -0.5 && al > 10 && al < 420 && Math.abs(lat) < 45)) return o;
+  return null;
+}
 function lampsOn(v) { return !!v.driver && !v.dead && !v.wreck && !v.flip && !v.upside && !v.ghost; }
 function pushLamp(S, v, off, r, cosw, k, tilt) {
+  tilt += Math.sin(v._ep || 0); const col = lampCol(v);
   const c = Math.cos(v.a), s = Math.sin(v.a), f = v.d.L / 2 + 1.5, h = Math.sqrt(1 - tilt * tilt);
-  S.push({ x: v.x + c * f - s * off, y: v.type === 'moto' ? 9 : 7, z: v.y + s * f + c * off, dx: c * h, dy: tilt, dz: s * h, cos: cosw, r, c: [k, k * 0.95, k * 0.84] });
+  S.push({ x: v.x + c * f - s * off, y: (v.type === 'moto' ? 9 : 7) + (v.ez || 0), z: v.y + s * f + c * off, dx: c * h, dy: tilt, dz: s * h, cos: cosw, r, c: [k * col[0], k * col[1], k * col[2]] });
 }
 function gatherSpots(night) {
   const S = R3.spots = []; LAMPS.npc = 0; LAMPS.player = 0;
@@ -21441,16 +21506,18 @@ function gatherSpots(night) {
     S.push({ x: P.x + c * 4, y: 15, z: P.y + s * 4, dx: c * 0.99, dy: -0.14, dz: s * 0.99, cos: 0.86, r: 340, c: [1.6, 1.6, 1.45] });
   }
   const nk = smoothstep(0.12, 0.45, night);
-  if (nk <= 0) return;
   const pv = P.active && P.car && lampsOn(P.car) ? P.car : null;
   if (pv) {
-    const k = lampK(pv) * nk;
+    const m = lampMode(pv, night), k = lampK(pv) * m.k * smoothstep(0.02, 0.2, night);   // (in daylight the beam does not show on the ground, the lamps still glow)
     if (k > 0) {
-      if (pv.type === 'moto' || LOWEND) pushLamp(S, pv, 0, 560, 0.8, 1.75 * k, -0.15);
-      else { const w = pv.d.W * 0.32; pushLamp(S, pv, -w, 580, 0.8, 1.1 * k, -0.15); pushLamp(S, pv, w, 580, 0.8, 1.1 * k, -0.15); }
+      // low: short and cut off; high: far, narrow, lights high up; fog: wide, low and close
+      const R = m.hi ? -1050 : m.fog ? 330 : 580, cw = m.hi ? 0.88 : m.fog ? 0.62 : 0.8, g = m.hi ? 1.45 : m.fog ? 0.95 : 1, tl = m.hi ? -0.07 : m.fog ? -0.24 : -0.15;
+      if (pv.type === 'moto' || LOWEND) pushLamp(S, pv, 0, R, cw, 1.75 * k * g, tl);
+      else { const w = pv.d.W * 0.32; pushLamp(S, pv, -w, R, cw, 1.1 * k * g, tl); pushLamp(S, pv, w, R, cw, 1.1 * k * g, tl); }
       pv._spotF = R3.frame; LAMPS.player = 1;
     }
   }
+  if (nk <= 0) return;
   if (LOWEND) return;   // one spot is enough for a phone's GPU
   const cand = [];
   for (const v of vehicles) {
@@ -21465,7 +21532,8 @@ function gatherSpots(night) {
     if (S.length >= 4) break;
     const v = e[1], moto = v.type === 'moto', fade = clamp((LAMP_NPC_R - Math.sqrt(e[0])) / 120, 0, 1), k = lampK(v) * nk * fade;
     if (k <= 0.02) continue;
-    pushLamp(S, v, 0, moto ? 300 : 420, moto ? 0.86 : 0.8, (moto ? 0.9 : 1.3) * k, -0.16);
+    const hi = lampMode(v, night).flash;
+    pushLamp(S, v, 0, hi ? -800 : moto ? 300 : 420, moto ? 0.86 : 0.8, (moto ? 0.9 : 1.3) * k * (hi ? 1.4 : 1), hi ? -0.07 : -0.16);
     v._spotF = R3.frame; LAMPS.npc++;
   }
 }
@@ -21474,19 +21542,28 @@ function lampFx3(v, L, moto, night, aq, braking) {
   const c = Math.cos(v.a), s = Math.sin(v.a), hw = moto ? 0 : v.d.W * 0.32, f = L / 2 - 1;
   const near = dist2(v.x, v.y, cam.x, cam.y) < 450 * 450;
   const haze = near ? clamp(0.12 + (G.fog || 0) * 1.5 + (G.rain || 0) * 0.9, 0, 1) * night : 0;
-  for (const o of hw ? [-hw, hw] : [0]) {
+  const z = v.ez || 0, C = lampCol(v), M = lampMode(v, night), hi = M.hi, lit = M.k > 0.02, up = v._ep || 0;
+  if (lit) for (const o of hw ? [-hw, hw] : [0]) {
     const x = v.x + c * f - s * o, y = v.y + s * f + c * o;
-    qPush(aq, x + c * 14, 0.66, y + s * 14, 0, 34, 34, ...atCell(AT.soft), 1, 0.95, 0.85, 0.3 * night);
+    if (Math.abs(up) < 0.06) qPush(aq, x + c * 14, 0.66 + z, y + s * 14, 0, 34, 34, ...atCell(AT.soft), C[0], C[1], C[2], 0.3 * night);
     if (haze > 0.02) for (const g of BEAM_SEG) {
       // a shaft pointing at the camera would show as a blob: fade it out (seen from behind it looks right)
-      const mx = x + c * (g[0] + g[1]) / 2, my = y + s * (g[0] + g[1]) / 2, ex = mx - R3.eye[0], ey = 6 - R3.eye[1], ez = my - R3.eye[2], el = Math.hypot(ex, ey, ez) || 1;
+      const mx = x + c * (g[0] + g[1]) / 2, my = y + s * (g[0] + g[1]) / 2, ex = mx - R3.eye[0], ey = 6 + z - R3.eye[1], ez = my - R3.eye[2], el = Math.hypot(ex, ey, ez) || 1;
       const side = 1 - smoothstep(0.55, 0.85, -(ex * c + ez * s) / el);
-      if (side > 0.01) qPush(QB.beam, x + c * g[0], 6.5 - g[0] * 0.03, y + s * g[0], g[2], x + c * g[1], 6.5 - g[1] * 0.03, y + s * g[1], AT.beam, 1, 0.95, 0.82, g[3] * haze * side);
+      const L1 = hi ? 1.7 : M.fog ? 0.6 : 1, dn = up - (hi ? 0.005 : M.fog ? 0.06 : 0.03);
+      if (side > 0.01) qPush(QB.beam, x + c * g[0] * L1, 6.5 + z + g[0] * L1 * dn, y + s * g[0] * L1, g[2] * (M.fog ? 1.5 : 1), x + c * g[1] * L1, 6.5 + z + g[1] * L1 * dn, y + s * g[1] * L1, AT.beam, C[0], C[1], C[2], g[3] * haze * side * (hi ? 1.5 : 1));
     }
   }
   const bx = v.x - c * (L / 2 + 14), by = v.y - s * (L / 2 + 14);
-  if (braking) qPush(aq, bx, 0.62, by, v.a, 46, v.d.W * 1.4, ...atCell(AT.soft), 1, 0.12, 0.08, 0.45 * night);
-  else if ((v.vf || 0) < -5 && !moto) qPush(aq, bx, 0.62, by, v.a, 40, v.d.W * 1.2, ...atCell(AT.soft), 0.9, 0.9, 0.85, 0.35 * night);
+  if (braking) qPush(aq, bx, 0.62 + z, by, v.a, 46, v.d.W * 1.4, ...atCell(AT.soft), 1, 0.12, 0.08, 0.45 * night);
+  else if ((v.vf || 0) < -5 && !moto) qPush(aq, bx, 0.62 + z, by, v.a, 40, v.d.W * 1.2, ...atCell(AT.soft), 0.9, 0.9, 0.85, 0.35 * night);
+}
+// the glare of the lamps themselves, day and night: the high beam and the flash are seen from far off
+function lampGlare3(v, L, moto, night, ba) {
+  const m = lampMode(v, night); if (!m.hi) return;
+  const c = Math.cos(v.a), s = Math.sin(v.a), hw = moto ? 0 : v.d.W * 0.32, f = L / 2 + 0.6, C = lampCol(v), h = (moto ? 9 : 6.6) + (v.ez || 0) + Math.sin(v._ep || 0) * f;
+  const ex = R3.eye[0] - v.x, ey = R3.eye[2] - v.y, face = (ex * c + ey * s) / (Math.hypot(ex, ey) || 1), k = clamp(0.35 + face, 0.25, 1);
+  for (const o of hw ? [-hw, hw] : [0]) qPush(ba, v.x + c * f - s * o, h, v.y + s * f + c * o, (m.flash ? 17 : 11) * (0.5 + 0.5 * k), ...atCell(AT.soft), 0, 1, C[0], C[1], C[2], (m.flash ? 0.95 : 0.6) * k);
 }
 /* =========================================================================================
    6u-phone.js · Băng đảng phần ba: GỌI ĐIỆN CHO BĂNG
@@ -29682,7 +29759,7 @@ const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
@@ -29694,7 +29771,7 @@ function readControls() {
   // (a toggle, see keydown), mouse left or Num0 fire, right mouse or Num Del aim, Num + handbrake,
   // Num8/5 lean forward/back, Num4/6 lean (turn the gun while aiming), Q/Num1 and E/Num3 look aside
   const C = IN.codes;
-  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, sprint: C.has('ShiftLeft'), boost: C.has('ShiftLeft') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
+  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, flash: !!P.car && (k.has('q') || IN.flash), sprint: C.has('ShiftLeft'), boost: C.has('ShiftLeft') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
     lookL: !P.car && (k.has('q') || C.has('Numpad1')), lookR: !P.car && (k.has('e') || C.has('Numpad3')), leanF: C.has('Numpad8'), leanB: C.has('Numpad5'), leanL: C.has('Numpad4'), leanR: C.has('Numpad6') };
   // touch driving: GA / PHANH pedals and the TRÁI / PHẢI pad (eased in playerUpdate like the keys)
   if (IN.gas || IN.rev) c.thr = clamp(c.thr + (IN.gas ? 1 : 0) - (IN.rev ? 1 : 0), -1, 1);
@@ -29736,6 +29813,8 @@ window.addEventListener('keydown', e => {
       else if (k === 't') passKey();
       else if (k === 'o') { setPops(!POPS.on); toast(POPS.on ? 'Pô nổ: BẬT' : 'Pô nổ: TẮT', 1.6); }
       else if (k === 'v') cycleCamera();
+      else if (k === 'e' && P.car) lampCycle();
+      else if ((k === 'z' || k === 'c' || k === 'x') && P.car) lampSignal(k === 'z' ? -1 : k === 'c' ? 1 : 2);
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
     else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
     else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
@@ -29847,6 +29926,8 @@ steerPad.addEventListener('pointerup', steerEnd); steerPad.addEventListener('poi
 steerPad.addEventListener('contextmenu', e => e.preventDefault());
 holdBtn($('bNitro'), () => { IN.nitro = true; }, () => { IN.nitro = false; });
 holdBtn($('bHorn'), () => { IN.horn = true; }, () => { IN.horn = false; });
+holdBtn($('bFlash'), () => { IN.flash = true; }, () => { IN.flash = false; });
+holdBtn($('bLamp'), () => { lampCycle(); });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
 holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });

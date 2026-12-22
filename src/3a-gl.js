@@ -291,8 +291,8 @@ void main() {
       vec3 d = vPos - uSpotP[i].xyz; float dl = length(d) + 0.001; vec3 dn = d / dl;
       float cd = dot(dn, uSpotD[i].xyz), cw = uSpotD[i].w;
       float cone = smoothstep(cw, cw + 0.07, cd) * (0.5 + 0.9 * smoothstep(cw + 0.05, 1.0, cd));
-      float cut = 1.0 - smoothstep(0.04, 0.24, dn.y);
-      float a = clamp(1.0 - dl / uSpotP[i].w, 0.0, 1.0); a *= 0.35 + 0.65 * a;
+      float cut = uSpotP[i].w < 0.0 ? 1.0 - smoothstep(0.3, 0.6, dn.y) : 1.0 - smoothstep(0.04, 0.24, dn.y);   // (a negative reach: high beam, it lights the walls and trees higher up)
+      float a = clamp(1.0 - dl / abs(uSpotP[i].w), 0.0, 1.0); a *= 0.35 + 0.65 * a;
       float face = 0.3 + 0.7 * max(dot(n, -dn), 0.0);
       L += uSpotC[i] * cone * cut * a * face;
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;

@@ -586,7 +586,7 @@ const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
@@ -598,7 +598,7 @@ function readControls() {
   // (a toggle, see keydown), mouse left or Num0 fire, right mouse or Num Del aim, Num + handbrake,
   // Num8/5 lean forward/back, Num4/6 lean (turn the gun while aiming), Q/Num1 and E/Num3 look aside
   const C = IN.codes;
-  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, sprint: C.has('ShiftLeft'), boost: C.has('ShiftLeft') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
+  const c = { thr: (up ? 1 : 0) - (dn ? 1 : 0), steer: (rt ? 1 : 0) - (lf ? 1 : 0), mx: (rt ? 1 : 0) - (lf ? 1 : 0), my: (dn ? 1 : 0) - (up ? 1 : 0), hb: k.has(' ') || C.has('NumpadAdd') || IN.brake, horn: k.has('h') || IN.horn, flash: !!P.car && (k.has('q') || IN.flash), sprint: C.has('ShiftLeft'), boost: C.has('ShiftLeft') || IN.nitro, fire: M.down || IN.fire || tap || C.has('Numpad0'), jump: (k.has(' ') && !P.car) || IN.jump, joy: false, jx: 0, jy: 0, mag: 0,
     lookL: !P.car && (k.has('q') || C.has('Numpad1')), lookR: !P.car && (k.has('e') || C.has('Numpad3')), leanF: C.has('Numpad8'), leanB: C.has('Numpad5'), leanL: C.has('Numpad4'), leanR: C.has('Numpad6') };
   // touch driving: GA / PHANH pedals and the TRÁI / PHẢI pad (eased in playerUpdate like the keys)
   if (IN.gas || IN.rev) c.thr = clamp(c.thr + (IN.gas ? 1 : 0) - (IN.rev ? 1 : 0), -1, 1);
@@ -640,6 +640,8 @@ window.addEventListener('keydown', e => {
       else if (k === 't') passKey();
       else if (k === 'o') { setPops(!POPS.on); toast(POPS.on ? 'Pô nổ: BẬT' : 'Pô nổ: TẮT', 1.6); }
       else if (k === 'v') cycleCamera();
+      else if (k === 'e' && P.car) lampCycle();
+      else if ((k === 'z' || k === 'c' || k === 'x') && P.car) lampSignal(k === 'z' ? -1 : k === 'c' ? 1 : 2);
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
     else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
     else if (G.state === 'map' && (k === '-' || k === '_')) zoomMap(1 / 1.5);
@@ -751,6 +753,8 @@ steerPad.addEventListener('pointerup', steerEnd); steerPad.addEventListener('poi
 steerPad.addEventListener('contextmenu', e => e.preventDefault());
 holdBtn($('bNitro'), () => { IN.nitro = true; }, () => { IN.nitro = false; });
 holdBtn($('bHorn'), () => { IN.horn = true; }, () => { IN.horn = false; });
+holdBtn($('bFlash'), () => { IN.flash = true; }, () => { IN.flash = false; });
+holdBtn($('bLamp'), () => { lampCycle(); });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
 holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });

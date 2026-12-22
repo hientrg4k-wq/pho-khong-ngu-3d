@@ -1292,10 +1292,10 @@ function drawWorldDynamic() {
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
     instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0], col[1], col[2], 0);
     instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
-    const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1;
+    const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1, lm = lampMode(v, night), lmK = lm.k, lmHi = lm.hi, lmC = lampCol(v), fbL = on ? (lmHi ? 3.2 : night > 0.3 || lmK > 0 ? (lmK > 0 ? 1.8 : 0.12) : v === P.car && LAMPK.mode === 'off' ? 0.12 : 0.45) : fb;   // kinds of light: 6t-lamps.js
     // broken lights: flickering when the end is hurt, dark when it is smashed
     const Dz = v.dmgZ, lfk = Dz ? (Dz[0] > 0.7 ? 0 : Dz[0] > 0.45 ? (Math.sin(G.t * 37 + v.id) > 0.2 ? 1 : 0.1) : 1) : 1, lrk = Dz && Dz[1] > 0.7 ? 0 : 1;
-    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, lfk ? 1 : 0.35, lfk ? 1 : 0.35, lfk ? 1 : 0.35, v.wreck ? 0 : fb * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk);
+    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, (lfk ? 1 : 0.35) * lmC[0], (lfk ? 1 : 0.35) * lmC[1], (lfk ? 1 : 0.35) * lmC[2], v.wreck ? 0 : fbL * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk);
     if (Dz && M.dz) {
       for (let z = 0; z < 4; z++) if (Dz[z] > 0.22) { const k = 1 - 0.3 * Dz[z]; instPush(M.dz[z], v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0] * k, col[1] * k, col[2] * k, 0); }
       if (Dz[0] > 0.3) instPush(M.crack, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
@@ -1305,9 +1305,11 @@ function drawWorldDynamic() {
       instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, ez + 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
-    // turn signals of the NPC drivers (2-game.js sets v.blink): amber, front and back corners on that side
-    if (v.blink && on && v.driver === 'ai' && !v.wreck && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) {
-      const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * v.blink, ry = c0 * hw * v.blink;
+    if (on && lmHi && lfk > 0.5 && !v.flip) lampGlare3(v, L, moto, night, ba);
+    // turn signals of the NPC drivers (2-game.js sets v.blink) and of the player (v.sig, 6t-lamps.js): amber, front and back corners on that side
+    const sigs = v.driver === 'ai' ? v.blink : v === P.car ? v.sig : 0;
+    if (sigs && on && !v.wreck && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) for (const sg of sigs === 2 ? [-1, 1] : [sigs]) {
+      const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * sg, ry = c0 * hw * sg;
       for (const f of moto ? [0.5] : [0.5, -0.5]) qPush(aq, v.x + c0 * (L * f - 2 * Math.sign(f)) + rx, ez + (moto ? 7 : 5.5), v.y + s0 * (L * f - 2 * Math.sign(f)) + ry, 0, 9, 9, ...atCell(AT.soft), 1, 0.55, 0.05, 0.95);
     }
     if (M.wheel) carWheels(v, M, lift, roll);
@@ -1318,8 +1320,8 @@ function drawWorldDynamic() {
     if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {
-      const len = moto ? 150 : 215, wid = moto ? 84 : 132, cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
-      qPush(aq, cx, ez + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), 1, 0.95, 0.82, (v._spotF === R3.frame ? 0.3 : 0.55) * night);
+      const mf = lampMode(v, night).fog, len = (moto ? 150 : 215) * (lmHi ? 1.7 : mf ? 0.6 : 1), wid = (moto ? 84 : 132) * (mf ? 1.35 : 1), cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
+      if (lmK > 0.02 && Math.abs(v._ep || 0) < 0.06) qPush(aq, cx, ez + 0.65, cy, v.a, len, wid, ...atCell(AT.cone), lmC[0], lmC[1], lmC[2], (v._spotF === R3.frame ? 0.3 : 0.55) * night);
       lampFx3(v, L, moto, night, aq, braking && lrk > 0);   // 6t-lamps.js
     }
     if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, ez + 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }

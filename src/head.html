@@ -120,6 +120,8 @@ button{font:inherit;color:inherit}
 #touch:not(.foot) #bAct{width:60px;height:60px;right:200px;bottom:0}
 #bHorn{width:54px;height:54px;right:203px;bottom:72px}
 #bRadio{width:46px;height:46px;right:207px;bottom:138px}
+#bFlash{width:50px;height:50px;right:264px;bottom:138px;font-size:9px}
+#bLamp{width:46px;height:46px;right:264px;bottom:196px;font-size:9px}
 #bGas,#bRev,#steer{display:none}
 #touch:not(.foot) #bGas,#touch:not(.foot) #bRev{display:grid}
 #touch:not(.foot) #steer{display:flex}
@@ -139,7 +141,7 @@ button{font:inherit;color:inherit}
 #bNitro.down{background:rgba(95,190,255,.9);border-color:#bfe2ff;color:#06182c}
 #bAct.pulse{animation:pulse 1s ease-in-out infinite;border-color:var(--amber);color:var(--amber)}
 @keyframes pulse{50%{box-shadow:0 0 0 9px rgba(255,178,62,.22)}}
-#touch.foot #bBrake,#touch.foot #bHorn,#touch.foot #bRadio,#touch.foot #bNitro{display:none}
+#touch.foot #bBrake,#touch.foot #bHorn,#touch.foot #bRadio,#touch.foot #bNitro,#touch.foot #bFlash,#touch.foot #bLamp{display:none}
 #bFire{width:84px;height:84px;right:0;bottom:8px}
 #bWeap{width:56px;height:56px;right:22px;bottom:106px}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
@@ -159,7 +161,7 @@ button{font:inherit;color:inherit}
 #bPass{display:none;width:58px;height:58px;right:176px;bottom:6px;font-size:10px}
 #touch.passok #bPass{display:grid}
 #touch.passok:not(.foot) #bPass{right:268px;bottom:74px}
-#touch.ride #bGas,#touch.ride #bRev,#touch.ride #steer,#touch.ride #bBrake,#touch.ride #bNitro,#touch.ride #bHorn{display:none}
+#touch.ride #bGas,#touch.ride #bRev,#touch.ride #steer,#touch.ride #bBrake,#touch.ride #bNitro,#touch.ride #bHorn,#touch.ride #bFlash{display:none}
 #touch.ride.passok #bPass{right:100px;bottom:0;width:72px;height:72px;border-color:var(--amber);color:var(--amber)}
 /* big phones held sideways (6.7–6.9 inch): bigger buttons */
 @media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.1);transform-origin:right bottom}#steer{transform:scale(1.1);transform-origin:left bottom}}

@@ -54,6 +54,9 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **SPACE** hoặc **Num +** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
 | **SHIFT trái** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
 | **H** | Bóp còi |
+| **Q** (giữ hoặc bấm nhanh) | **Nháy pha** xin đường: xe phía trước tấp vào lề cho anh vượt, xe ngược chiều cũng nép vào (thỉnh thoảng có tài xế lì không chịu né) |
+| **E** | Đổi **kiểu đèn**: tự động → cốt → pha (chiếu xa) → sương mù (rộng, gần) → tắt. Đồng hồ tốc độ hiện kiểu đèn đang bật |
+| **Z / C / X** | Xi nhan trái / xi nhan phải / đèn khẩn cấp (4 bên cùng nháy). Rẽ xong xi nhan tự tắt |
 
 **Đồng hồ tốc độ**: khi lái, góc dưới bên phải (điện thoại: giữa đáy màn hình) có đồng hồ tròn với **kim đỏ** chỉ km/h, vạch đỏ ở tốc độ cao, số ở giữa (N: đứng yên, R: lùi, 1–5: số đang chạy), vòng cam là vòng tua máy, vòng xanh dưới đáy là nitro.
 
@@ -143,6 +146,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **DRIFT** | Phanh tay khi lái xe |
 | **NITRO** | Giữ để tăng tốc |
 | **CÒI**, **ĐÀI** | Bóp còi, đổi đài radio |
+| **NHÁY**, **ĐÈN** | Giữ để nháy pha xin đường; bấm để đổi kiểu đèn |
 | **Bản đồ nhỏ** (góc trên trái) | Chạm để mở bản đồ lớn |
 | **Nút máy ảnh** | Đổi góc nhìn (có cả góc nhìn thứ nhất) |
 | **Nút ⛶** (cạnh nút máy ảnh) | Bật/tắt toàn màn hình. Trong menu tạm dừng cũng có nút **TOÀN MÀN HÌNH** |
@@ -347,7 +351,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
   - Các mẫu theo ảnh ra đường với đúng màu trong ảnh; vào gara vẫn sơn lại được. Không có tên hãng hay logo.
 - **Tài xế NPC lái khôn**: giữ khoảng cách với xe trước (theo tốc độ), bật **xi nhan** trước khi rẽ, ngã tư không đèn thì ai tới trước đi trước (bằng nhau nhường bên phải), rẽ trái nhường xe đi thẳng ngược chiều, không chen vào ngã tư khi đường ra đang tắc. Nghe **còi hú cảnh sát** phía sau thì tấp vào lề và chạy chậm. Gặp xe đỗ hay xe hỏng giữa làn thì vượt bằng làn bên kia khi trống. Hai xe chặn nhau thì một xe lùi lại nhường; lùi xe có nhìn phía sau. Xe cảnh sát đuổi và đoàn xe quân đội/công an né xe khác, giảm tốc trước khúc cua, đi bên phải đường.
 - **Xe trên phố nhường người đi bộ**: xe AI nhìn thấy người đang sang đường (cả người sắp bước xuống lòng đường) từ xa, phanh êm và dừng cách người hơn 1 m, chờ người qua rồi mới chạy tiếp. Gặp người đứng yên giữa làn thì xe bấm còi chờ; chờ lâu (khoảng 8 giây) thì xe đi chậm lấn sang làn bên kia để vòng qua, không bao giờ húc vào người. Xe tải, xe buýt, xe băng đảng đều vậy (xe đang bỏ chạy thì không).
-- **Đèn xe ban đêm**: xe anh có 2 đèn pha chiếu sáng mặt đường và tường nhà phía trước; xe khác ở gần cũng chiếu sáng. Trời sương mù hoặc mưa thấy rõ chùm sáng. Đạp phanh thì đèn phanh hắt đỏ xuống đường, lùi thì có đèn lùi trắng.
+- **Đèn xe ban đêm**: xe anh có 2 đèn pha chiếu sáng mặt đường và tường nhà phía trước; xe khác ở gần cũng chiếu sáng. Trời sương mù hoặc mưa thấy rõ chùm sáng. Đạp phanh thì đèn phanh hắt đỏ xuống đường, lùi thì có đèn lùi trắng. Bật **pha** lâu làm chói mắt, xe ngược chiều sẽ nháy đèn lại. Vào gara đổi được **màu đèn**: vàng halogen, trắng LED, xanh xenon, vàng đậm, xanh băng, tím. Xe NPC cũng nháy pha khi bị chắn đường.
 - **Cháy nổ**: xe hỏng nặng sẽ bốc cháy ở khoang máy rồi nổ (quả cầu lửa, khói đen bay theo gió, tàn lửa, mảnh vỡ cháy). Xác xe còn cháy khoảng 20 giây, ánh lửa chiếu sáng xung quanh. Tránh xa xe đang cháy!
 - **Hỏng từng phần**: đâm đầu xe thì nắp ca-pô móp, bốc hơi, đèn pha chập chờn rồi tắt, xe chạy chậm đi. Đâm đuôi thì vỡ đèn hậu. Đâm mạnh quá thì **rơi cản** xuống đường. Kính trước bị nứt.
 - **Gara** (ở các tiệm sơn, biểu tượng bình xịt trên bản đồ): lái xe chậm vào vòng hồng, hoặc đi bộ vào, để mở gara.

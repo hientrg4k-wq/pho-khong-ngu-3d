@@ -182,6 +182,10 @@ function drawSpeedo(c, v) {
   c.fillStyle = 'rgba(220,225,235,0.7)'; c.font = '600 ' + Math.round(R * 0.12) + 'px ' + SIGNFONT; c.fillText('KM/H', cx, cy + R * 0.58);
   const gear = speedoGear(v);
   c.fillStyle = gear === 'R' ? '#ff6b6b' : '#ffd166'; c.font = '700 ' + Math.round(R * 0.2) + 'px ' + SIGNFONT; c.fillText(gear, cx, cy - R * 0.3);
+  // which lamps are on (blue: high beam or flashing), turn signals (6t-lamps.js)
+  const lm = lampMode(v, R3.night), lt = !lampsOn(v) || lm.k < 0.02 ? 'TẮT' : lm.hi ? 'PHA' : lm.fog ? 'SƯƠNG' : 'CỐT';
+  c.fillStyle = lt === 'PHA' ? '#5aa8ff' : lt === 'TẮT' ? 'rgba(200,205,215,0.45)' : lt === 'CỐT' ? '#7dffa0' : '#ffd166'; c.font = '700 ' + Math.round(R * 0.12) + 'px ' + SIGNFONT; c.fillText(lt, cx, cy + R * 0.76);
+  if (v.sig && (G.t * 1.6 + v.id * 0.13) % 1 < 0.5) for (const s of v.sig === 2 ? [-1, 1] : [v.sig]) { c.fillStyle = '#4dff7a'; c.beginPath(); c.moveTo(cx + s * R * 0.36, cy - R * 0.3); c.lineTo(cx + s * R * 0.2, cy - R * 0.4); c.lineTo(cx + s * R * 0.2, cy - R * 0.2); c.fill(); }
   // needle with a glow, centre cap
   const na = A0 + SW * SPEEDO.a, nx = Math.cos(na), ny = Math.sin(na);
   c.shadowColor = 'rgba(255,40,40,0.8)'; c.shadowBlur = 8;

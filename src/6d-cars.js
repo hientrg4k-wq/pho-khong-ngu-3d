@@ -52,6 +52,7 @@ function garageRender() {
     const moto = v.type === 'moto';
     $('gRimH').hidden = moto; $('gRims').hidden = moto;
     if (!moto) sw($('gRims'), GARAGE_RIMS, v.rim || GARAGE_RIMS[0][1], 10000, c => { v.rim = c; });
+    sw($('gLamps'), LAMP_COLORS, v.lampC || LAMP_COLORS[0][1], 8000, c => { v.lampC = c; });
     $('gFix').textContent = dmg ? 'SỬA XE · 20.000₫' : 'XE KHÔNG CẦN SỬA'; $('gFix').disabled = !dmg;
     const t = v.tune || {};
     for (const [id, k] of [['gEng', 'eng'], ['gGrip', 'grip'], ['gNitro', 'nitro']]) {
@@ -88,7 +89,7 @@ function garageTune(k) {
 // park the car in the garage: it is kept (and saved) with its paint and upgrades
 function garageStore() {
   const v = garageCar(); if (!v || G.garage.length >= GARAGE_MAX || v.dead) return;
-  G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, tune: v.tune || null });
+  G.garage.push({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
   exitCar(true);
   const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k);
   P.lastCar = null;
@@ -101,7 +102,7 @@ function garageTakeOut(i) {
   const s = { x: z.x, y: z.y };
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, s.x, s.y) < 50) removeVehicle(k); }
   const v = makeVehicle(c.type, s.x, s.y, P.a, { model: c.model, color: c.color, role: 'player' });
-  v.rim = c.rim; v.tune = c.tune; applyTune(v);
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v);
   P.x = v.x; P.y = v.y; enterCar(v);
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
@@ -113,7 +114,7 @@ function garageRestore(list) {
   for (const c of list.slice(0, GARAGE_MAX)) {
     if (!c || !VDEF[c.type] || typeof c.color !== 'string') continue;
     const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-    G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, tune });
+    G.garage.push({ type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune });
   }
 }
 {

@@ -294,7 +294,7 @@ function reverseSafe(v) {
   if (solidAt(v.x - ca * (hl + 8), v.y - sa * (hl + 8))) return false;
   return true;
 }
-function honk(v) { if (v.honkT > 0) return; v.honkT = rr(1.6, 3.2); if (dist(v.x, v.y, cam.x, cam.y) < 650) sfxHonk(v); }
+function honk(v) { if (v.honkT > 0) return; if ((v.id + Math.floor(G.t)) % 2) lampBlink(v, 2); v.honkT = rr(1.6, 3.2); if (dist(v.x, v.y, cam.x, cam.y) < 650) sfxHonk(v); }
 function aiRoute(v, dt) {
   const ai = v.ai, vf = v.vf;
   if (!ai.route || ai.route.length < 2) routeFromHere(v);
@@ -357,8 +357,8 @@ function aiRoute(v, dt) {
   // a police car with its siren on coming up behind: over to the kerb and slow down
   if (ai.mode !== 'flee') {
     ai.sT = (ai.sT || 0) - dt;
-    if (ai.sT <= 0) { ai.sT = 0.3; const sv = sirenBehind(v); if (sv && !(ai.passT > 0)) { if (!(ai.pullT > 0)) { ai.offPull = ai.off; ai.off = LANE + 12; rebuildPts(v); } ai.pullT = 1.8; } }
-    if (ai.pullT > 0) { ai.pullT -= dt; want = Math.min(want, 55); v.blink = 1; if (ai.pullT <= 0) { ai.off = ai.offPull; rebuildPts(v); } }
+    if (ai.sT <= 0) { ai.sT = 0.3; const fl = flashSeen(v), sv = sirenBehind(v) || fl; if (fl && !(ai.pullT > 0)) { LAMPK.yields++; ai.flashY = true; } else if (!fl && sv) ai.flashY = false; if (sv && !(ai.passT > 0)) { if (!(ai.pullT > 0)) { ai.offPull = ai.off; ai.off = LANE + 12; rebuildPts(v); } ai.pullT = 1.8; } }
+    if (ai.pullT > 0) { ai.pullT -= dt; want = Math.min(want, ai.flashY ? 80 : 55); v.blink = 1; if (ai.pullT <= 0) { ai.off = ai.offPull; rebuildPts(v); } }
   }
   ai.queued = false;
   // nudging on after a long hold-up: only at a crawl, so nobody gets rammed
@@ -911,7 +911,7 @@ function playerUpdate(dt) {
       const k = (want === 0 || want * v.steer < 0 ? 9 : 5.5) * dt;
       v.steer += clamp(want - v.steer, -k, k);
     }
-    v.hb = c.hb; v.hornOn = c.horn;
+    v.hb = c.hb; v.hornOn = c.horn; LAMPK.flash = c.flash;
     if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) { v.throttle = 0; v.hb = true; }
     // nitro: hold Shift (or NITRO) with the gas on; it refills slowly, faster while drifting
     v.boost = !!c.boost && v.throttle > 0.2 && P.nitro > 0.02 && !v.dead;
@@ -2001,6 +2001,7 @@ function update(dt, rdt) {
   fpUpdate(dt);   // stumbling, sliding, walls, bodies (6zi-fightphys.js)
   elevUpdate(dt);   // tầng đường (1i-elev.js)
   doorsUpdate(dt);
+  lampUpdate(dt);   // flashing, turn signals (6t-lamps.js)
   vehiclesAfter(dt);
   if (playing) {
     updateWanted(dt); heliUpdate(dt); missionUpdate(dt);
