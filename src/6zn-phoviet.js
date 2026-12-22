@@ -40,6 +40,7 @@ const pvFree = (x, y, r) => !solidAt(x, y) && !circAt(x, y, r) && !pvPaved(x, y)
   // (two roads running close together, a side road joining at an angle)
   const lanes = edges.filter(e => e.land && pvHalf(e)).map(e => { const A = nodes[e.a], B = nodes[e.b], h = pvHalf(e) + 2; return [A.x, A.y, B.x, B.y, h, Math.min(A.x, B.x) - h, Math.max(A.x, B.x) + h, Math.min(A.y, B.y) - h, Math.max(A.y, B.y) + h]; });
   const onAsphalt = (x, y) => lanes.some(q => x > q[5] && x < q[6] && y > q[7] && y < q[8] && distToSeg(x, y, q[0], q[1], q[2], q[3]) < q[4]);
+  PV.asphalt = onAsphalt;   // (3y-props.js)
   for (const e of edges) {
     const h = pvHalf(e); if (!h) continue;
     const A = nodes[e.a], B = nodes[e.b], L = dist(A.x, A.y, B.x, B.y); if (L < 110) continue;

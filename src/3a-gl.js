@@ -218,7 +218,7 @@ uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd
 uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
-uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[9]; uniform float uAlpha; uniform float uLeaf;
+uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; ' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
@@ -252,6 +252,8 @@ void main() {
   if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
   else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? `
     if (uLeaf > 0.0) {
+      // leaves right in front of the camera thin out, so a tree never covers the whole view
+      float nr = distance(vPos, uCam); if (nr < 22.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(7.0, 22.0, nr)) discard;
       // smaller mip levels lose their thin leaves: lower the cut there, so far trees stay full
       vec2 fx = dFdx(vUV) * vec2(2048.0, 1024.0), fy = dFdy(vUV) * vec2(2048.0, 1024.0); float lod = max(0.0, 0.5 * log2(max(dot(fx, fx), dot(fy, fy))));
       if (t.a * (1.0 + lod * 0.28) < 0.45) discard;
@@ -267,8 +269,8 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
     if (uDetK > 0.0) {
       float m = detMat(n);
       // paint-box greens turn into the olive greens of real grass
-      if (m > 9.5 || (m > 3.5 && m < 4.5)) { float l = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, l * vec3(0.98, 1.06, 0.52), 0.62 * uDetK); }
-      if (m > 9.5) {
+      if (m > 30.5 || (m > 3.5 && m < 4.5)) { float l = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, l * vec3(0.98, 1.06, 0.52), 0.62 * uDetK); }
+      if (m > 30.5) {
         // the hills: grass on gentle slopes, bare rock where it is steep (three projections, so it never smears)
         vec3 dp = uDetP[3], rp = uDetP[7]; vec2 uv = vPos.xz * dp.x, gx = dpx.xz * dp.x, gy = dpy.xz * dp.x;
         float big = textureGrad(uDetA, vec3(uv * 0.061 + 0.13, 3.0), gx * 0.1, gy * 0.1).g * 2.0, mid = textureGrad(uDetA, vec3(uv * 0.21 + 0.5, 3.0), gx * 0.3, gy * 0.3).g * 2.0;
@@ -289,7 +291,7 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
         }
         base = mix(base, g, uDetK); n = normalize(n + bump * uDetK);
       }
-      else if (m > 0.5) {
+      else if (m > 0.5 && m < 16.5) {
         int L = int(m) - 1; vec3 dp = uDetP[L]; float lf = float(L);
         // planar mapping in world units: floors use x/z, walls run along the wall and up
         vec3 T, B;
@@ -301,9 +303,27 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
         float mac = textureGrad(uDetA, vec3(uv * 0.137 + 0.29, lf), gx * 1.1, gy * 1.1).g * 2.0;
         float k = uDetK * wm;
         base *= mix(vec3(1.0), a * mix(1.0, mac, 0.45), k * dp.z);
+        // painted walls age: rain streaks from above, damp and moss near the ground, blotches here and there
+        if (abs(n.y) < 0.4 && (L == 5 || L == 14)) {
+          vec2 w = uv / dp.x; float iq = uDetP[13].x;
+          float bl = textureGrad(uDetA, vec3(w * iq * 0.55, 13.0), gx / dp.x * iq * 0.55, gy / dp.x * iq * 0.55).g * 2.0, st = textureGrad(uDetA, vec3(w.x * iq * 1.9, w.y * iq * 0.09, 13.0), vec2(gx.x * 1.9, gx.y * 0.09) / dp.x * iq, vec2(gy.x * 1.9, gy.y * 0.09) / dp.x * iq).g * 2.0;
+          float dirt = clamp((1.02 - bl) * 0.9 + (1.0 - st) * 0.8 + 0.5 * (1.0 - smoothstep(0.0, 11.0, vPos.y)) * (1.5 - bl), 0.0, 1.0) * k;
+          base = mix(base, base * vec3(0.6, 0.585, 0.53), dirt * 0.62) * (1.0 + 0.1 * k);
+        }
         vec2 tn = textureGrad(uDetN, vec3(uv, lf), gx, gy).xy * 2.0 - 1.0;
         n = normalize(n + (T * tn.x + B * tn.y) * dp.y * k);
       }
+    }
+    // window glass: a dim room or a curtain behind it (vUV.x: a number per pane, 3n-kitmesh.js), the street and the sky on it
+    float gls = !gl_FrontFacing ? 0.0 : floor(vMat + 0.5) == 17.0 ? 1.0 : 0.0;
+    float gem = vEm;
+    if (gls > 0.0) {
+      // frame and glazing bars (vUV: 0..1 inside the pane, vCol.gb: its size in 5 m)
+      vec2 sz = vCol.gb * 5.0, q = vUV * sz, e = min(q, sz - q); float bars = max(1.0, floor(sz.x / 0.85 + 0.5)), bx = abs(fract(vUV.x * bars + 0.5) - 0.5) * sz.x / bars, aw = 0.7 * max(fwidth(q.x), fwidth(q.y));
+      float fd = min(min(e.x, e.y), bars > 1.5 ? bx + 0.015 : 9.0); if (sz.y > 1.5) fd = min(fd, abs(q.y - sz.y + 0.5) + 0.015);
+      float fk = (1.0 - smoothstep(0.045 - aw, 0.045 + aw, fd)) * clamp(1.3 - aw * 6.0, 0.25, 1.0), h = fract(vCol.r * 7.31), t = fract(vCol.r * 3.7);
+      vec3 rm = vEm > 0.0 ? (h < 0.7 ? vec3(1.0, 0.8, 0.5) : vec3(0.86, 0.93, 1.0)) * (0.65 + 0.35 * h) * (0.75 + 0.25 * vUV.y) : h < 0.4 ? mix(vec3(0.5, 0.48, 0.43), t < 0.5 ? vec3(0.36, 0.42, 0.44) : vec3(0.5, 0.36, 0.3), step(0.5, h * 2.5)) * (0.75 + 0.25 * sin(q.x * 40.0)) : vec3(0.09, 0.105, 0.12);
+      base = mix(rm, t < 0.45 ? vec3(0.8, 0.8, 0.78) : t < 0.75 ? vec3(0.17, 0.18, 0.2) : vec3(0.38, 0.24, 0.14), fk); gls = 1.0 - fk; gem = vEm * (1.0 - fk);
     }
     float sh = sunShadow(vPos, n);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
@@ -336,13 +356,19 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
       L += uSpotC[i] * cone * cut * a * face;
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
-    col = base * L + base * vEm + emi;
+    col = base * L + base * gem + emi;
     if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
     else if (uGloss > 0.0) {
       // glossy: reflects a simple sky (ground colour below the horizon, haze at it, sky above)
       float fr = 0.05 + 0.75 * pow(1.0 - max(dot(n, V), 0.0), 4.0);
       vec3 env = mix(uGnd * 0.45, mix(uFogCol, uSky * 1.15, smoothstep(0.0, 0.6, R.y)), smoothstep(-0.25, 0.05, R.y));
       col = mix(col, env, fr * uGloss) + spec * uGloss;
+    }
+    if (gls > 0.0) {
+      float fr = 0.16 + 0.7 * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
+      float line = 0.16 + 0.09 * sin(a) + 0.07 * sin(a * 2.7 + vPos.x * 0.01) + 0.05 * sign(sin(a * 5.3));   // roofs across the street
+      vec3 env = mix(uGnd * 0.5 + uSunCol * 0.1, mix(uFogCol * 1.05, uSky * 1.2, smoothstep(line, 0.8, R.y)), smoothstep(line - 0.015, line + 0.015, R.y));
+      col = mix(col, env, gls * (vEm > 0.0 ? fr * 0.35 : fr)) + gls * uSunCol * pow(max(dot(R, uSunDir), 0.0), 220.0) * sh * 2.5;
     }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
   }
@@ -638,7 +664,15 @@ const DET_MATS = [
   ['concrete', 22, 0.6, 0.8],     // 7 kerbs, roofs, concrete
   ['rock', 64, 1.0, 1.0],         // 8 mountains, karst peaks, cliffs
   ['rooftiles', 18, 1.0, 1.0],    // 9 clay roof tiles
-];   // 10: the hills, grass (4) turning to rock (8) with the slope
+  ['wood', 20, 0.8, 1.0],         // 10 upright boards: doors, slats, benches
+  ['shutter', 19, 1.3, 0.8],      // 11 roller shutters
+  ['tinroof', 22, 1.3, 0.8],      // 12 ribbed metal sheets
+  ['brick', 17, 1.2, 1.0],        // 13 bare brick with old plaster
+  ['oldwall', 44, 0.9, 1.0],      // 14 damp, mossy cement render (also the stains on painted walls)
+  ['walltiles', 14, 0.9, 0.7],    // 15 small ceramic wall tiles
+  ['granite', 24, 0.6, 0.9],      // 16 stone tiles
+];   // without a picture: 17 window glass, 18 painted metal; HILL_M: the hills, grass (4) turning to rock (8) with the slope
+const HILL_M = 31;
 const DET = { k: 0, ready: false, tA: null, tN: null, p: new Float32Array(DET_MATS.flatMap(m => [1 / m[1], m[2], m[3]])) };
 const mat = (c, m) => [c[0], c[1], c[2], m];
 function detInit() {

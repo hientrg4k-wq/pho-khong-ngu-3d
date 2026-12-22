@@ -122,12 +122,17 @@ function paintSigns() {
       g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(s.text, s.w / 2, s.h / 2 + 4);
       g.fillStyle = s.color; g.fillText(s.text, s.w / 2, s.h / 2 + 4);
     } else {
-      g.fillStyle = '#1b1726'; g.fillRect(0, 0, s.w, s.h);
-      g.strokeStyle = s.color; g.globalAlpha = 0.55; g.lineWidth = 3; g.strokeRect(5, 5, s.w - 10, s.h - 10); g.globalAlpha = 1;
-      let fs = 40; g.font = fs + 'px ' + SIGNFONT; const tw = g.measureText(s.text).width; if (tw > s.w - 30) fs = fs * (s.w - 30) / tw;
-      g.font = fs.toFixed(1) + 'px ' + SIGNFONT; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.shadowColor = s.color; g.shadowBlur = 10; g.fillStyle = s.color; g.fillText(s.text, s.w / 2, s.h / 2 + 3);
-      g.shadowBlur = 0; g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(s.text, s.w / 2, s.h / 2 + 3);
+      // a painted sheet-metal board, as over real shops: a strong colour, thick letters, a line under them
+      const c = rgb01(s.color), l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15, hs = hash3(s.text.length, s.text.charCodeAt(0), s.text.charCodeAt(1) || 7) >>> 0, pale = hs % 4 === 0;
+      const deep = '#' + c.map(v => Math.round(clamp(l > 0.5 ? v * 0.62 : v * 0.88, 0, 1) * 235).toString(16).padStart(2, '0')).join(''), ink = pale ? deep : l > 0.62 || hs % 3 ? '#f2e9d2' : '#ffe14a';
+      g.fillStyle = pale ? '#cfcabb' : deep; g.fillRect(0, 0, s.w, s.h);
+      const gr = g.createLinearGradient(0, 0, 0, s.h); gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)'); g.fillStyle = gr; g.fillRect(0, 0, s.w, s.h);
+      g.fillStyle = pale ? deep : ink; g.globalAlpha = 0.9; g.fillRect(0, s.h - 13, s.w, 11); g.globalAlpha = 1;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 9px Arial, sans-serif'; g.fillStyle = pale ? '#fff' : deep; g.fillText(['UY TÍN - CHẤT LƯỢNG - GIÁ RẺ', 'PHỤC VỤ TẬN TÌNH - MỞ CỬA CẢ TUẦN', 'BÁN BUÔN - BÁN LẺ', 'KÍNH CHÀO QUÝ KHÁCH', 'GIA TRUYỀN - LÂU ĐỜI'][hs % 5], s.w / 2, s.h - 7);
+      let fs = 38; const F = f => '900 ' + f + 'px "Arial Black", Arial, sans-serif'; g.font = F(fs); const tw = g.measureText(s.text).width; if (tw > s.w - 22) fs = fs * (s.w - 22) / tw;
+      g.font = F(fs.toFixed(1)); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = pale ? '#fff' : 'rgba(0,0,0,0.45)'; g.strokeText(s.text, s.w / 2, 27); g.fillStyle = ink; g.fillText(s.text, s.w / 2, 27);
+      // rust and dirt from the edges
+      const r = mulberry32(hs); for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(70,45,25,${0.05 + r() * 0.12})`; const x = r() * s.w; g.fillRect(x, 0, 1 + r() * 2, 6 + r() * 30); }
     }
     g.restore();
   }
@@ -237,7 +242,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); prHouses(); prStreets();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -374,7 +379,12 @@ function buildRegion(r) {
   }
 }
 function waterDisc(g, x, z, r, y) { const c = cc('water'); for (let k = 0; k < 20; k++) { const a0 = k / 20 * TAU, a1 = (k + 1) / 20 * TAU; g.tri([x, y, z], [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], c, [0, 1, 0]); } }
-function bench(g, x, z, a) { const wood = rgb01('#8a5a34'), iron = rgb01('#2b2d33'); g.rbox(x, z, a, 16, 5, 4, 5.4, wood); g.rbox(x - Math.sin(a) * 2.5, z + Math.cos(a) * 2.5, a, 16, 1, 5.4, 10, wood); g.rbox(x, z, a, 1.2, 5, 0, 4, iron); }
+function bench(g, x, z, a) {   // wooden slats on a cast-iron frame
+  const c = Math.cos(a), n = Math.sin(a), wood = [0.55, 0.36, 0.22, 10], iron = [0.16, 0.17, 0.19, 18], at = (u, v) => [x + u * c - v * n, z + u * n + v * c];
+  for (let k = 0; k < 4; k++) { const p = at(0, -2.1 + k * 1.3); g.rbox(p[0], p[1], a, 16, 1.05, 4.3, 4.75, wood); }
+  for (let k = 0; k < 3; k++) { const p = at(0, 2.7 + k * 0.25); g.rbox(p[0], p[1], a, 16, 0.4, 5.6 + k * 1.6, 6.8 + k * 1.6, wood); }
+  for (const u of [-6.6, 6.6]) { for (const v of [-2.3, 2.4]) { const p = at(u, v); g.rbox(p[0], p[1], a, 0.6, 0.6, 0, v > 0 ? 10 : 4.3, iron); } const q = at(u, 0); g.rbox(q[0], q[1], a, 0.6, 5.2, 3.8, 4.3, iron); g.rbox(q[0], q[1], a, 0.6, 5, 6.6, 7.1, iron); const p = at(u, -2.3); g.rbox(p[0], p[1], a, 0.6, 0.6, 4.3, 6.6, iron); }
+}
 
 function buildBuilding(b) {
   const ch = chunkAt((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2), S = ch.g.solid;
@@ -670,7 +680,7 @@ function buildTrees() {
 }
 const LAMPHALO = [];
 function buildLamps() {
-  const pole = rgb01('#2b2d33'), head = rgb01('#3a3c42'), bulb = rgb01('#ffe6b0');
+  const pole = [0.5, 0.53, 0.53, 18], head = [0.34, 0.36, 0.38, 18], bulb = rgb01('#ffe6b0');
   for (const Lp of lamps) {
     const ch = chunkAt(Lp.x, Lp.y), S = ch.g.solid;
     if (Lp.big) {
@@ -687,8 +697,10 @@ function buildLamps() {
     if (Lp.a !== undefined) a = Lp.a;
     else if (Math.abs(Math.abs(dx) - Math.abs(dz)) < 4) a = Math.atan2(dz, dx); else if (Math.abs(dx) < Math.abs(dz)) a = Math.atan2(0, dx || 1); else a = Math.atan2(dz || 1, 0);
     const z0 = Lp.z || 0, hh = 62 + z0, al = 13, ex = Lp.x + Math.cos(a) * al, ez = Lp.y + Math.sin(a) * al;   // Lp.z: on a raised road (1i-elev.js)
-    S.rbox(Lp.x, Lp.y, a, 2.4, 2.4, z0, hh, pole);
-    plank(S, Lp.x, hh - 1, Lp.y, a, 0.12, al + 2, 1.6, 1.6, pole);
+    // a tapered galvanised post on a concrete foot, a door for the wires, a bent arm
+    S.rbox(Lp.x, Lp.y, a, 4.4, 4.4, z0, z0 + 1, [0.6, 0.59, 0.56, 7]); S.cyl(Lp.x, Lp.y, z0 + 1, z0 + 14, 1.15, 10, pole, pole); S.cyl(Lp.x, Lp.y, z0 + 14, z0 + 38, 0.92, 10, pole, pole); S.cyl(Lp.x, Lp.y, z0 + 38, hh - 3, 0.72, 8, pole, pole);
+    S.rbox(Lp.x + Math.cos(a) * 1.1, Lp.y + Math.sin(a) * 1.1, a, 0.3, 1.1, z0 + 5, z0 + 8.4, head);
+    plank(S, Lp.x, hh - 3.6, Lp.y, a, 0.62, 5, 1, 1, pole); plank(S, Lp.x + Math.cos(a) * 3.9, hh - 0.8, Lp.y + Math.sin(a) * 3.9, a, 0.08, al - 2, 1, 1, pole);
     S.rbox(ex, ez, a, 8, 4, hh - 1, hh + 1.8, head);
     ch.g.glow.rbox(ex, ez, a, 6, 2.8, hh - 1.6, hh - 0.9, bulb);
     LAMPHALO.push({ x: ex, y: hh - 3, z: ez, s: 26 });
@@ -696,11 +708,14 @@ function buildLamps() {
 }
 const SIGLAMPS = [];
 function buildSignals() {
-  const dark = rgb01('#16171b');
+  const dark = [0.1, 0.105, 0.11, 18], post = [0.5, 0.53, 0.53, 18];
   for (const s of signals) {
-    const ch = chunkAt(s.x, s.y), S = ch.g.solid, face = s.a + Math.PI;
-    S.rbox(s.x, s.y, s.a, 2.2, 2.2, 0, 46, dark);
-    S.rbox(s.x, s.y, face, 4.2, 6.4, 30, 48, dark);
+    const ch = chunkAt(s.x, s.y), S = ch.g.solid, face = s.a + Math.PI, c = Math.cos(face), n = Math.sin(face), px = s.x - c * 1.6, pz = s.y - n * 1.6;
+    // a round post behind the lamps, a sheet-metal box with a hood over each lens
+    S.rbox(px, pz, face, 4, 4, 0, 0.8, [0.6, 0.59, 0.56, 7]); S.cyl(px, pz, 0.8, 50, 0.85, 10, post, dark);
+    for (const y of [32, 45]) S.rbox(px + c * 0.8, pz + n * 0.8, face, 2, 1, y, y + 0.8, post);
+    S.rbox(s.x + c * 0.9, s.y + n * 0.9, face, 2.6, 5, 30.6, 46.6, dark);
+    for (let k = 0; k < 3; k++) { const y = 43 - k * 4.6; plank(S, s.x + c * 2.1, y + 2.1, s.y + n * 2.1, face, -0.12, 2.6, 4.4, 0.25, dark); for (const q of [-2.1, 2.1]) plank(S, s.x + c * 2.1 - n * q, y + 1.2, s.y + n * 2.1 + c * q, face, -0.1, 1.9, 0.25, 1.9, dark); }
     const fx = s.x + Math.cos(face) * 2.3, fz = s.y + Math.sin(face) * 2.3;
     SIGLAMPS.push({ s, x: fx, z: fz, a: face });
   }

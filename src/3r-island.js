@@ -78,10 +78,10 @@ function buildIsland(gl0) {
     const m = Math.max(WG.m[k00], WG.m[k10], WG.m[k01], WG.m[k11]), D = (WG.d[k00] + WG.d[k11]) / 2, kk = hash3(i, j, 17);
     const g = chunkAt(cx, cy).g[m > 6 ? 'solid' : 'ground'];
     // soft hills: each corner has its own colour and the ground's true normal, so no facets show; the shader (material
-    // 10) puts rock on the steep parts. Beaches, snow and the sea bed keep their own material
+    // HILL_M) puts rock on the steep parts. Beaches, snow and the sea bed keep their own material
     if (DET_SOFT && m > 6) {
       const V = [k00, k10, k11, k01].map((k, q) => { const P = [a, b, c, d][q], N = nrmAt(k), h = P[1] + OFF, C = h < -7.2 ? mixRgb(bed, bed, 0) : h > 640 && N[1] > 0.55 ? snow : h < 40 ? mixRgb(GC, forest, sstep(4, 40, h)) : forest2; return [P, N, C]; });
-      const low = Math.max(a[1], b[1], c[1], d[1]) < 0.5, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = low ? (m < 4 && D > -130 ? 5 : 4) : top ? 7 : 10;
+      const low = Math.max(a[1], b[1], c[1], d[1]) < 0.5, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = low ? (m < 4 && D > -130 ? 5 : 4) : top ? 7 : HILL_M;
       const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], mat(V[v][2], t))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
       if (kk & 1) { T3(0, 1, 2); T3(0, 2, 3); } else { T3(0, 1, 3); T3(1, 2, 3); }
       return;

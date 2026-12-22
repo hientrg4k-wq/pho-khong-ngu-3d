@@ -273,6 +273,7 @@ function shadowPass() {
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
     depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
+  khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1);   // houses, street things
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); }
   for (const key in PM) { if (key === 'gun' || key === 'blade' || key === 'face' || key === 'seg' || key === 'sf') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
   for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
@@ -433,6 +434,7 @@ function render() {
     if (m.glow) drawLit(m.glow, { unlit: glowK });
     if (m.nglow && night > 0.05) drawLit(m.nglow, { unlit: night * 1.6 });   // lit windows of the kit buildings (3n-kitmesh.js)
   }
+  khDraw(); prDraw();   // houses (3n-kitmesh.js), street things (3y-props.js)
   leavesDraw();   // 3x-plants.js
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
@@ -643,7 +645,7 @@ function initRenderer() {
     TEX.tower = glTex(tw.base, true, true, true); TEX.towerE = glTex(tw.emi, true, true, true);
     TEX.atlas = glTex(makeAtlas(), false, true);
     const t0 = performance.now();
-    buildCity(); R3.cityMs = Math.round(performance.now() - t0); paintSigns();
+    buildCity(); R3.cityMs = Math.round(performance.now() - t0); paintSigns(); khInit(); prInit();
     buildVehicleModels(); buildPeopleModels(); buildItemModels(); buildBatches();
     R3.initMs = Math.round(performance.now() - t0);
     R3.ready = true;

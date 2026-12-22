@@ -739,6 +739,7 @@ Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **
 
 - Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
+- **Nhà phố và đồ vật ngoài đường dựng như thật**: tường sơn cũ có vệt nước mưa, gạch ốp, cửa cuốn, cửa sổ có khung và rèm, ban công, mái tôn, biển hiệu tôn sơn, mái che. Ngoài phố có cục nóng điều hòa, ống nước, bồn nước, thùng rác, túi rác, thùng giấy, chậu cây, ghế nhựa, trụ nước cứu hỏa, tủ điện, lốp xe, ghế đá. Đêm xuống, một số cửa sổ sáng đèn.
 - **KHUNG HÌNH** (trong menu **ESC**):
   - **CÂN BẰNG**: giữ khoảng 60 khung hình/giây với hình nét nhất.
   - **CAO NHẤT**: cố chạy bằng tần số quét của màn hình (120, 144, 165 Hz...). Khi cần, game tự giảm độ phân giải để đạt được. Góc màn hình hiện số khung hình/giây (FPS) và độ phân giải đang dùng (%).

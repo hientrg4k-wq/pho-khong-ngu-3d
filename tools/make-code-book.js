@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js']);
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js']);
+const GFX_FILES = new Set(['3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -165,7 +165,7 @@ const FILE_VN = {
   '1c-east.js': ['Khu đô thị mới phía đông', 'Lưới đường riêng, tòa tháp kính, siêu thị, cảng container, 2 cầu. Sinh sau thành phố cũ bằng bộ số ngẫu nhiên riêng để thành phố cũ không đổi.'],
   '2-game.js': ['Luật chơi chính', 'Đồng hồ ngày đêm, AI lái xe (bám xe trước, nhường đường, ngã tư, vượt, tay lái lụa, tìm đường khi kẹt), người chơi đi bộ và lái xe, truy nã, sinh xe/người, nhiệm vụ, tương tác, lưu game, thời tiết, và hàm update() chạy mỗi khung hình.'],
   '3a-gl.js': ['Engine WebGL2', 'Bộ máy vẽ 3D tự viết: toán ma trận, dựng hình học, shader (ánh sáng, bóng đổ, đường ướt, đèn rọi), vẽ hàng loạt (instancing), hậu kỳ (bloom, chỉnh màu), ảnh bề mặt thật.'],
-  '3g-texdata.js': ['Dữ liệu ảnh bề mặt', '9 ảnh texture CC0 của Poly Haven (nhựa đường, gạch, cỏ...) nhúng dạng WebP. Tự sinh bằng tools/make-textures.py, không sửa tay.'],
+  '3g-texdata.js': ['Dữ liệu ảnh bề mặt', '16 ảnh texture CC0 của Poly Haven (nhựa đường, gạch, cỏ, gỗ, cửa cuốn...) nhúng dạng WebP. Tự sinh bằng tools/make-textures.py, không sửa tay.'],
   '3b-scene.js': ['Cảnh tĩnh', 'Texture mặt tiền nhà, atlas hình nhỏ (khói, lửa, vòng...), biển hiệu, dựng toàn bộ nhà cửa đường xá thành từng khối (chunk) để chỉ vẽ phần nhìn thấy, cây cối.'],
   '3f-land.js': ['Mesh đất liền', 'Dựng hình 3D cho đất liền: địa hình, sông, đê, ruộng, đường, cầu, nhà làng, căn cứ quân đội, trụ sở công an, nhà phố thị trấn thật, bãi tranh chấp, ổ zombie.'],
   '6zb-csgt.js': ['Cảnh sát giao thông', 'CSGT đi mô tô trắng (bồ câu) thỉnh thoảng đuổi theo tốp Trẻ Trâu: còi, đèn nháy, hô dừng xe, bắt xe chạy chậm (người giơ tay, rồi bị đưa đi).'],
@@ -174,6 +174,8 @@ const FILE_VN = {
   '3w-people.js': ['Vẽ người chân thực', 'Vẽ người quét 3D với da mềm theo xương, nhuộm màu áo quần, và cho họ sống động: chuyển dáng mượt, thở, nhìn quanh, uống nước, ăn, hút thuốc, nấu bếp, ngồi chân chạm đất, tay nắm ghi-đông xe máy.'],
   '3y-toc9x.js': ['Tóc nhuộm kiểu 9X', 'Người dùng yêu cầu: băng Trẻ Trâu tạo hình kiểu nhóm nhạc 9X. Đo đúng cái đầu của từng mẫu người rồi mọc tóc nhiều tầng, mái chéo che mắt, gáy dài; thêm khăn cổ, thắt lưng đinh, dây xích.'],
   '3x-leafdata.js': ['Dữ liệu ảnh lá', 'Ảnh lá cây, cỏ, bụi (Poly Haven, CC0), sinh tự động bằng tools/make-foliage.py. Không sửa tay.'],
+  '3y-propdata.js': ['Dữ liệu đồ vật ngoài phố', 'Mô hình và ảnh quét từ đồ thật (Poly Haven, CC0), sinh tự động bằng tools/make-props.js. Không sửa tay.'],
+  '3y-props.js': ['Đồ vật ngoài phố', 'Đặt và vẽ cục nóng điều hòa, chậu cây, thùng rác, tủ điện, ghế nhựa...; mái hiên, biển hiệu, ống nước, bồn nước trên nhà.'],
   '3x-plants.js': ['Cây cỏ như thật', 'Tán cây bằng thẻ lá ảnh thật, thông, dừa, cỏ mọc quanh chỗ đứng, đung đưa theo gió, nắng xuyên qua lá.'],
   '1j-hill.js': ['Đi trên núi', 'Người dùng yêu cầu: xe leo dốc núi thật. Độ cao mặt núi đúng như đang vẽ, dốc kéo xe lại, dốc quá thì bánh trượt, qua đỉnh nhanh thì xe bay lên.'],
   '6zr-tiendo.js': ['Thanh tiến độ nhiệm vụ', 'Ô ở góc phải: hồi mấy, nhiệm vụ mấy, đang ở bước nào, được bao nhiêu phần trăm.'],

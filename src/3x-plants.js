@@ -4,8 +4,8 @@
 // coconut palms real fronds. They sway in the wind (VS_LIT: uSway, the weight is the vertex alpha), let the sun
 // through (FS_LIT: uLeaf) and cast leafy shadows (P_DEPTHA). Round the camera grass and wild plants grow on every
 // piece of grassland. LEAF.on is off on weak machines: they keep the plain crowns.
-const DET_SOFT = !LOWEND;   // hills with soft shading and material 10
-const LEAF = { on: !LOWEND, tex: null, ready: false, quads: 0, opt: { tex: 2, map: null, leaf: 1 } };
+const DET_SOFT = !LOWEND || PHONE_HI;   // hills with soft shading and material 10
+const LEAF = { on: !LOWEND || PHONE_HI, tex: null, ready: false, quads: 0, opt: { tex: 2, map: null, leaf: 1 } };
 // the squares of the picture: [column, row]
 const LEAF_T = { broad: [0, 0], heart: [1, 0], feather: [2, 0], bloom: [3, 0], fir: [0, 1], grass: [1, 1], palm: [2, 1], bush: [3, 1] };
 function leafInit() {
@@ -39,9 +39,9 @@ function leafCard(g, x, y, z, ux, uy, uz, vx, vy, vz, tile, turn, nf, cols, sw) 
   g.I[g.ic++] = b; g.I[g.ic++] = b + 1; g.I[g.ic++] = b + 2; g.I[g.ic++] = b; g.I[g.ic++] = b + 2; g.I[g.ic++] = b + 3;
 }
 const leafRnd = (s, i, k) => (hash3(s, i, k) % 1000) / 1000;
-// the leaves of one crown (radius r, squashed by sy)
+// the leaves of one crown (radius r, squashed by sy); phones get fewer, larger cards
 function leafCloud(cx, cy, cz, r, sy, col, seed, tile) {
-  const g = chunkAt(cx, cz).g.leaf, n = Math.round(clamp(8 + r * 0.75, 9, 24)), c = leafCol(col), ry = r * sy;
+  const g = chunkAt(cx, cz).g.leaf, n = Math.round(clamp(8 + r * 0.75, 9, 24) * (LOWEND ? 0.55 : 1)), big = LOWEND ? 1.28 : 1, c = leafCol(col), ry = r * sy;
   tile = tile || (seed & 1 ? 'broad' : 'heart');
   const nf = (X, Y, Z) => { const a = (X - cx) / r, b = (Y - cy) / (ry * 1.1) + 0.25, d = (Z - cz) / r, l = Math.hypot(a, b, d) || 1; return [a / l, b / l, d / l]; };
   for (let i = 0; i < n; i++) {
@@ -51,7 +51,7 @@ function leafCloud(cx, cy, cz, r, sy, col, seed, tile) {
     // the card faces outward, tipped at random
     let nx = dx + leafRnd(seed, i, 2) - 0.5, ny = h * 0.8 + 0.35 + (leafRnd(seed, i, 3) - 0.5) * 0.9, nz = dz + leafRnd(seed, i, 4) - 0.5; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     let ux = nz, uz = -nx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
-    const vx = ny * uz, vy = nz * ux - nx * uz, vz = -ny * ux, s = r * (0.5 + leafRnd(seed, i, 5) * 0.2) + 1.6, t = 0.86 + leafRnd(seed, i, 6) * 0.26;
+    const vx = ny * uz, vy = nz * ux - nx * uz, vz = -ny * ux, s = (r * (0.5 + leafRnd(seed, i, 5) * 0.2) + 1.6) * big, t = 0.86 + leafRnd(seed, i, 6) * 0.26;
     const cols = (X, Y, Z) => { const k = t * (0.52 + 0.5 * clamp(0.5 + (Y - cy) / (ry * 2.2), 0, 1)); return [Math.min(1, c[0] * k * (1 + (t - 1) * 0.5)), Math.min(1, c[1] * k), c[2] * k]; };
     leafCard(g, x, y, z, ux * s, 0, uz * s, vx * s, vy * s, vz * s, tile, hash3(seed, i, 7) & 3, nf, cols, clamp((y - 8) / 90, 0.1, 0.8));
   }
