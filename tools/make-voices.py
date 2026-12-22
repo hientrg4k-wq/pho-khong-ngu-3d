@@ -5,11 +5,13 @@ Giọng gốc: Piper vi_VN-vais1000-medium (giọng Hà Nội, CC BY 4.0, dữ l
 huggingface.co/rhasspy/piper-voices. Đổi thành nhiều giọng (nam, nữ, dân anh chị, công an, Trẻ Trâu,
 từng nhân vật) bằng bộ tách giọng WORLD (pyworld): đổi cao độ, đổi khoang miệng (formant), nói nhanh
 hơn và lên xuống mạnh hơn cho đanh, có lực; câu có "!" thì gắt hơn; Trẻ Trâu hú thì giọng vút lên.
+Câu chửi (TUC) giữ giọng đanh; các câu khác nói lơ lớ, lệch dấu (lolo), phụ đề vẫn viết đúng.
 Bộ đàm / đài / loa: lọc như qua loa nhỏ. Mã hóa MP3 22 kHz 24 kbps, nhúng base64.
 
 Cài: pip install piper-tts pyworld numpy ; cần ffmpeg (libmp3lame).
 Chạy: python3 tools/make-voices.py <đường dẫn vi_VN-vais1000-medium.onnx> [thư mục đệm]
 """
+import re, unicodedata
 import sys, os, io, json, wave, base64, hashlib, subprocess
 from multiprocessing import Pool
 import numpy as np
@@ -38,6 +40,19 @@ STORY = {
   'Sói Bạc': dict(fk=0.55, ak=0.82, ex=1.3, ls=0.85, br=2), 'Đàn em': dict(fk=0.62, ak=0.84, ex=1.35, ls=0.84, br=1),
   'Loa công an': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1), 'Đàn em Trẻ Trâu': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1),
 }
+# câu chửi tục / khích bác: giữ nguyên giọng đanh
+TUC = re.compile(r'(đéo|mẹ mày|bố mày|\bchó\b|ngu như|ở mông|tiên sư|ngứa đòn|chán sống|mày điên|gan hùm|thay cơm|chết với tao|tới số)', re.I)
+# giọng lơ lớ: đọc lệch dấu (huyền thành ngang, hỏi/ngã thành sắc, nặng thành huyền); phụ đề không đổi
+def lolo(t):
+    out = []
+    for w in t.split(' '):
+        d = unicodedata.normalize('NFD', w); core = re.sub(r'[^a-zđ]', '', unicodedata.normalize('NFD', w.lower()))
+        stop = re.search(r'(c|ch|p|t)$', core)
+        if stop: d = d.replace('\u0323', '\u0301')
+        else: d = d.replace('\u0300', '').replace('\u0323', '\u0300').replace('\u0309', '\u0301').replace('\u0303', '\u0301')
+        d = re.sub('([\u0300\u0301])([\u0302\u0306\u031b]+)', r'\2\1', d)   # dấu thanh đứng sau dấu mũ
+        out.append(unicodedata.normalize('NFC', d))
+    return ' '.join(out)
 def profile(g, text, pain=False):
     radio = False
     if g.startswith('S:'):
@@ -52,6 +67,8 @@ def profile(g, text, pain=False):
     p['radio'] = radio
     if pain:   # kêu đau: vút cao, gắt, nhanh, không ngắt
         p.update(fk=p['fk'] * 1.14, ex=p['ex'] * 1.35, ls=p['ls'] * 0.9, dan=0, fall=0, br=max(p.get('br', 0), 1))
+    if not pain and g != 'H' and not TUC.search(text):   # người dùng yêu cầu: câu chửi giữ nguyên, câu khác nói lơ lớ
+        p.update(lo=1, ls=p['ls'] * 1.07, ex=p['ex'] * 0.9)
     if 'biết bố mày là ai' in text:   # câu ruột: nói liền một mạch, gằn giọng, nhấn chữ "bố"
         p.update(dan=0, ls=p['ls'] * 0.86, br=3, grit=1, ex=p['ex'] * 0.9,
                  emph=[i for i, w in enumerate(norm(text).split()) if w.lower().strip('?!.,') == 'bố'])
@@ -146,6 +163,7 @@ def job(item):
     mp3 = os.path.join(CACHE, h + '.mp3')
     if not os.path.exists(mp3):
         tx = dan(norm(text)) if p.get('dan') else norm(text)
+        if p.get('lo'): tx = lolo(tx)
         x, sr = tts(tx, p['ls'], 0.2 if p.get('emph') else 0.8)
         y = convert(x, sr, p, spans(tx, p['ls'], p['emph'], sr) if p.get('emph') else ())
         wav = mp3[:-4] + '.wav'

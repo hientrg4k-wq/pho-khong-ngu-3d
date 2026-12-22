@@ -44,6 +44,7 @@ const SHOPS = [
 const SHOP = { open: null };
 function shopNear() {
   if (!P.active || P.car || P.downT > 0 || G.over) return null;
+  if (HOMES.inside && HOMES.inside.shop) return HOMES.inside.shop;   // inside the shop (6zm-places.js)
   for (const S of SHOPS) if (dist(P.x, P.y, S.x, S.y) < S.r) return S;
   return null;
 }

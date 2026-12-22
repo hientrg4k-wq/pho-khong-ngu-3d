@@ -1273,8 +1273,8 @@ function drawWorldDynamic() {
   STARS.length = 0; ckReset();
   drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
   const shadowA = 0.5 - night * 0.18;
-  // vehicles
-  for (const v of vehicles) {
+  // vehicles (and the cars on show in the salon, 6zm-places.js)
+  for (const v of showCars()) {
     const L = v.d.L;
     if (!inView(v.x, v.y, L + 20)) continue;
     const M = VM[v.model] || VM[v.type]; if (!M) continue;

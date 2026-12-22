@@ -66,7 +66,7 @@ const { openGame, checker } = require('./lib');
     }
   }
   c.check('không lỗi', r.err.length === 0 && g.errors.length === 0, r.err.concat(g.errors));
-  c.check('đủ chỗ: 3 quán nhậu vỉa hè + 1 bia hơi công viên, bar ngoài trời, 2 karaoke, phố đèn đỏ, chợ, 3 cà phê vỉa hè + cà phê kính', r.kinds.nhau === 4 && r.kinds.bar === 1 && r.kinds.karaoke === 2 && r.kinds.dem === 1 && r.kinds.cho >= 4 && r.kinds.cafe === 4 && r.spots, r.kinds);
+  c.check('đủ chỗ: 3 quán nhậu vỉa hè + 1 bia hơi công viên, bar công viên + bar bãi biển, 2 karaoke, phố đèn đỏ, chợ, 3 cà phê vỉa hè + cà phê kính', r.kinds.nhau === 4 && r.kinds.bar === 2 && r.kinds.karaoke === 2 && r.kinds.dem === 1 && r.kinds.cho >= 4 && r.kinds.cafe === 4 && r.spots, r.kinds);
   c.check('tối: quán nhậu có người ngồi uống + người chạy bàn', r.nhau && r.nhau.live && r.nhau.sit >= 4 && r.nhau.waiter, r.nhau);
   c.check('người chạy bàn đi lại, bàn dzô', r.waiterMoved && r.toasts > 0, [r.waiterMoved, r.toasts]);
   c.check('đêm chợ đóng cửa', r.choNight === false, r.choNight);

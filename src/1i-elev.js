@@ -74,7 +74,7 @@ function elevMove(e, r, dt) {
   if ((e._ef !== ELEV_F && e._ef !== ELEV_F - 1) || Math.abs(e.x - e._ex) + Math.abs(e.y - e._ey) > 90) { e.ez = elevTop(e.x, e.y); e.ezv = 0; }
   e._ef = ELEV_F;
   let ez = e.ez || 0, o = elevProbe(e.x, e.y, ez, r), hit = 0;
-  if (!o.near) { e.ez = 0; e.ezv = 0; e._gx = e._gy = 0; e._ex = e.x; e._ey = e.y; return 0; }
+  if (!o.near) { e.ez = beachZ(e.x, e.y); e.ezv = 0; e._gx = e._gy = 0; e._ex = e.x; e._ey = e.y; return 0; }
   const vel = e.vx !== undefined;
   if (ez > ELEV_ON && !o.inside && o.lv < 1e9) {
     e.x -= o.lnx * o.lv; e.y -= o.lny * o.lv;
@@ -86,7 +86,7 @@ function elevMove(e, r, dt) {
     if (vel) { const vn = e.vx * o.bnx + e.vy * o.bny; if (vn < 0) { e.vx -= vn * o.bnx * 1.15; e.vy -= vn * o.bny * 1.15; hit = Math.max(hit, -vn); } }
     o = elevProbe(e.x, e.y, ez, r);
   }
-  const sup = o.sup;
+  const sup = o.sup || beachZ(e.x, e.y);   // the shelving beach (6zm-places.js)
   if (sup >= ez - 3) { ez = sup; e.ezv = 0; }
   else { e.ezv = (e.ezv || 0) - 900 * dt; ez = Math.max(sup, ez + e.ezv * dt); if (ez <= sup) e.ezv = 0; }
   e.ez = ez; e._ex = e.x; e._ey = e.y;
@@ -100,6 +100,7 @@ function elevVeh(v, dt) {
   const hit = elevMove(v, v.d.W / 2 + 1, dt);
   const gx = v._gx || 0, gy = v._gy || 0;
   if (gx || gy) { v.vx -= 330 * gx * dt; v.vy -= 330 * gy * dt; }
+  beachVeh(v, dt);
   v._ep = Math.atan(gx * Math.cos(v.a) + gy * Math.sin(v.a));
   if (hit > 40) { v.w *= 0.6; if (hit > 120 && typeof onVehicleImpact === 'function') onVehicleImpact(v, hit * 0.5, v.x, v.y, null); if (typeof sparkAt === 'function') sparkAt(v.x, v.y, v.ez + 4); }
 }

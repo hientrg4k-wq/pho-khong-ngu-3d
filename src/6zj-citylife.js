@@ -126,6 +126,7 @@ function buildCityLife() {
   const rnd = mulberry32(4471);
   const blue = rgb01('#2f6fd6'), red = rgb01('#d63a2f'), dark = rgb01('#1d1b1a'), steel = rgb01('#6f7478');
   for (const V of CL.V) {
+    if (V.store || V.inner || V.beach) continue;   // 6zm-places.js
     const ch = chunkAt(V.x, V.y), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow;
     const stool = (u, w, c) => { clBox(s, V, u - 1.4, u + 1.4, w - 1.4, w + 1.4, 0, 2.2, c); clBox(s, V, u - 1.7, u + 1.7, w - 1.7, w + 1.7, 2.2, 2.7, c); };
     // a string of bulbs from (u0, w0, h0) to (u1, w1, h1), hanging down in the middle
@@ -289,6 +290,7 @@ function clStaff(V) {
   const outA = Math.atan2(V.ny, V.nx), inA = outA + Math.PI;
   if (V.home) { homeStaff(V); return; }
   if (V.big) { kcStaff(V); return; }
+  if (V.store || V.inner) { plStaff(V); return; }
   if (V.k === 'nhau' || V.k === 'cafe') {
     for (const T of V.tables) {
       if (Math.random() < (lo ? 0.4 : 0.1)) continue;
@@ -349,7 +351,7 @@ function clJob(p, dt) {
   const J = p.job; if (!J) { p.state = 'return'; return; }
   const V = J.V; J.t -= dt;
   if (!J.mv) p.phase += dt;
-  if (hmJob(p, J, dt)) return;
+  if (hmJob(p, J, dt) || plJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {
       const T = J.T;
@@ -434,6 +436,7 @@ function clTick(dt) {
     else if (!V.live && open && d < CL_NEAR) { V.live = true; clStaff(V); }
     // everyone ran off: new people come back later, when nobody is looking
     else if (V.live && !V.peds.length && (V.coolT = (V.coolT || 0) - 0.5) <= 0 && !inView(V.x, V.y, 60)) clStaff(V);
+    if (V.peds.length && V.coolT > 0) V.coolT -= 0.5;   // things calm down: guests come again
     clGuestTick(V);
     n += V.peds.length;
   }
@@ -470,13 +473,14 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
   const seen = new Set();
   for (const V of CL.V) {
+    if (V.k === 'choin') continue;
     if (V.k === 'cho') { if (seen.has(V.reg)) continue; seen.add(V.reg); }
     const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : pos(V.x, V.y);
     if (mini && (x0 < 0 || x0 > S0 || y0 < 0 || y0 > S0)) continue;

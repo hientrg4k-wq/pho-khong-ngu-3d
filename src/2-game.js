@@ -974,7 +974,7 @@ function playerFoot(dt, c) {
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
   if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
-  const spd = P.crouch ? 34 : run ? 138 : 76, k = Math.min(1, 12 * dt);
+  const spd = (P.crouch ? 34 : run ? 138 : 76) * beachSlow(P.ez), k = Math.min(1, 12 * dt);
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);

@@ -37,13 +37,14 @@ function clNearV() {
   let best = null, bd = 1e9;
   for (const V of CL.V) {
     const L = clLocal(V, P.x, P.y);
-    if (V.home || V.big) { if (L.w > (V.big ? 10 : 0.5) || L.w < -V.D || Math.abs(L.u) > V.len / 2) continue; }
+    if (V.inner) continue;
+    if (V.home || V.big || V.store) { if (L.w > (V.big ? 10 : 0.5) || L.w < -V.D || Math.abs(L.u) > V.len / 2) continue; }
     else if (V.park) { if (Math.abs(L.u) > V.len / 2 + 12 || Math.abs(L.w) > V.hw + 12) continue; }
     else if (L.w < -PW - 3 || L.w > 24 || Math.abs(L.u) > V.len / 2 + 10) continue;
     let at = null;
     if (V.k === 'dem') { for (const C of V.clubs) if (Math.abs(L.u - C.u) < 16) at = C; if (!at) continue; }
     if (V.k === 'karaoke' && Math.abs(L.u) > 26) continue;
-    const d = V.park || V.home || V.big ? 0 : Math.abs(L.w) + (at ? Math.abs(L.u - at.u) * 0.2 : 0); if (d < bd) { bd = d; best = { V, at, L }; }
+    const d = V.park || V.home || V.big || V.store ? 0 : Math.abs(L.w) + (at ? Math.abs(L.u - at.u) * 0.2 : 0); if (d < bd) { bd = d; best = { V, at, L }; }
   }
   return best;
 }
@@ -52,8 +53,10 @@ function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' +
 function clHint() {
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
   if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return 'ĐANG NGỒI CÀ PHÊ · ' + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
+  if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
+  const ph = placeHint(); if (ph) return ph;
   const N = clNearV(); if (!N) return null;
   const V = N.V;
   if (!clOpen(V)) return V.name + ' ĐÓNG CỬA · MỞ ' + clOpenStr(V);
@@ -64,6 +67,7 @@ function clHint() {
   if (V.k === 'bar') return clKey() + 'GỌI COCKTAIL, NGỒI QUẦY, RA SÀN NHẢY';
   if (V.big) return clKey() + 'GỌI CÀ PHÊ, NGỒI BÀN · CẦU THANG LÊN TẦNG 2 VÀ BAN CÔNG';
   if (V.k === 'cafe') return clKey() + 'NGỒI UỐNG CÀ PHÊ · ' + V.title;
+  if (V.store) return clKey() + V.S.hint + ' · ' + V.title;
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
   return null;
 }
@@ -94,6 +98,7 @@ function clDrink(k, why) {
 function clAction() {
   if (KARA.on) return true;
   if (CLP.sit) { clSitMenu(); return true; }
+  if (placeAction()) return true;
   const N = clNearV(); if (!N) return false;
   const V = N.V;
   if (!clOpen(V)) { toast(V.name + ' đóng cửa · mở ' + clOpenStr(V)); return true; }
@@ -117,11 +122,13 @@ function clAction() {
     storyChoice(V.title, 'Cà phê ' + fmtMoney(CL_COFFEE) + ' một cốc · tỉnh rượu, nghe khách buôn chuyện', ['Ngồi uống cà phê nâu đá (' + fmtMoney(CL_COFFEE) + ')', 'Cà phê mang đi (' + fmtMoney(CL_COFFEE) + ', tỉnh rượu)', 'Thôi'], i => {
       if (i === 0) clSitDown(V); else if (i === 1 && clPay(CL_COFFEE)) clCoffee('Cà phê mang đi!');
     });
+  } else if (V.store) {
+    storeAction(V);
   } else if (V.k === 'home') {
     homeAction(V);
   } else if (V.k === 'bar') {
     if (G.stars > 0) { clRefuse(V, 'bounce', 'Bảo vệ: "Đang bị truy nã thì đi chỗ khác!"'); return true; }
-    storyChoice('BAR NGOÀI TRỜI', 'Nhạc DJ dưới trời sao · nhảy đúng nhịp được thưởng', ['Gọi một ly cocktail (' + fmtMoney(CL_COCKTAIL) + ')', 'Ngồi quầy bar (gọi một ly ' + fmtMoney(CL_COCKTAIL) + ')', 'Ra sàn nhảy (' + fmtMoney(CL_FLOOR) + ')', 'Thôi'], i => {
+    storyChoice(V.name, (V.beach ? 'Nhìn ra vịnh, gió biển lồng lộng' : 'Nhạc DJ dưới trời sao') + ' · nhảy đúng nhịp được thưởng', ['Gọi một ly cocktail (' + fmtMoney(CL_COCKTAIL) + ')', 'Ngồi quầy bar (gọi một ly ' + fmtMoney(CL_COCKTAIL) + ')', 'Ra sàn nhảy (' + fmtMoney(CL_FLOOR) + ')', 'Thôi'], i => {
       if (i === 0 && clPay(CL_COCKTAIL)) { clDrink(0.28, 'Cocktail!'); clTend(V); }
       else if (i === 1) clSitBar(V);
       else if (i === 2) clDance(V);
@@ -207,6 +214,7 @@ function clSitDown(V, again) {
 function clSitMenu() {
   const S = CLP.sit;
   if (S.home) { homeSitMenu(S); return; }
+  if (S.pl) { placeSitMenu(S); return; }
   if (S.V.k === 'cafe') {
     storyChoice(S.V.title, 'Say: ' + Math.round(CLP.drunk * 100) + '% · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Gọi thêm cà phê đen (' + fmtMoney(CL_COFFEE) + ')', 'Gọi cốc trà đá (' + fmtMoney(CL_TEA) + ')', 'Nghe khách buôn chuyện', 'Đứng dậy'], i => {
       if (!CLP.sit) return;
@@ -240,7 +248,7 @@ function clStand() {
   const S = CLP.sit; if (!S) return;
   CLP.sit = null; CLP.beer = 0;
   // step out to the walkers' line, away from the table (in a park: a step back from the seat)
-  if (S.V.home || S.V.big) return;   // inside: just get up where the seat is
+  if (S.V.home || S.V.big || S.pl) return;   // inside: just get up where the seat is
   const L = clLocal(S.V, P.x, P.y), [x, y] = S.V.park ? clPt(S.V, L.u, L.w + 7) : clPt(S.V, L.u, 2); P.x = x; P.y = y;
 }
 // called by playerUpdate while sitting or inside: the player does not walk or fight

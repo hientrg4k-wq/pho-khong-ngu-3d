@@ -125,10 +125,29 @@ function homeKeep() { const keep = []; for (const H of GANG_HQ) keep.push(H); fo
   }
 })();
 
+// the floors above and the roof of a house open to visitors: a mesh of their own (drawHomes3)
+function homeUpper(H, b, wallC) {
+  const L = H.L, Y = HOME_H, dark = rgb01('#232326'), white = rgb01('#eeeeea');
+  const g = new Geo(), x0 = b.x0 - H.cx, x1 = b.x1 - H.cx, z0 = b.y0 - H.cy, z1 = b.y1 - H.cy, h = Math.max(Y + 14, b.z * HSCALE);
+  g.box(x0, Y, z0, x1, h, z1, wallC, rgb01(b.roof), true);
+  const roofC = rgb01(b.roof);
+  if (b.roofType === 'tile' || b.roofType === 'tin') g.gable(x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5, h, Math.min(x1 - x0, z1 - z0) * (b.roofType === 'tile' ? 0.34 : 0.2), roofC, shade(wallC, 0.85));
+  else g.box(x0, h, z0, x1, h + 2.5, z1, shade(wallC, 0.9), roofC);
+  // windows and a balcony on the front of each floor above
+  const fl = Math.max(1, Math.floor((h - Y) / 13)), lb = (u0, u1, d0, d1, y0, y1, c) => { const r = hmRect(H, u0, u1, d0, d1); g.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, c); };
+  for (let f = 0; f < fl; f++) {
+    const y = Y + f * 13;
+    lb(-L.hw + 3, L.hw - 3, -0.35, 0.05, y + 3, y + 10, rgb01('#2d3f52'));
+    lb(-L.hw + 3, L.hw - 3, -0.45, 0, y + 6.3, y + 6.8, white);
+    if (f === 0) { lb(-L.hw, L.hw, -3.5, 0, y, y + 1.2, shade(wallC, 0.85)); lb(-L.hw, L.hw, -3.5, -3.1, y + 1.2, y + 5, dark); }
+  }
+  H.im = IM['home' + H.i] = glInst(g, 1);
+}
 /* ---------- meshes: the ground floor (static), the floors above and the roof (drawn while outside) ---------- */
 function buildHome(b) {
   const H = HOMES.list.find(q => q.bs[0] === b); if (!H) return;   // the other lots of the big café: nothing
   if (H.cafe) { buildBigCafe(H); return; }
+  if (H.store) { buildStore(H); return; }
   const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H;
   const rnd = mulberry32(7300 + H.i), wallC = rgb01(b.wall), inC = rgb01(['#efe6d2', '#e3ecd8', '#f1e0d0', '#dfe6ee'][H.i % 4]);
   const wood = rgb01('#7a5232'), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096');
@@ -177,21 +196,7 @@ function buildHome(b) {
   const st = L.stairs;
   for (let k = 0; k < st.n; k++) B(s, st.u0, st.u1, st.d0 + k * st.step, st.d0 + (k + 1) * st.step, 0, (k + 1) * (Y / st.n), rgb01('#8b6a4a'), rgb01('#a88660'));
   B(s, st.u1, st.u1 + 0.4, st.d0, st.d0 + st.n * st.step, 6, 9, wood);
-  // the floors above and the roof: a mesh of their own (drawHomes3)
-  const g = new Geo(), x0 = b.x0 - H.cx, x1 = b.x1 - H.cx, z0 = b.y0 - H.cy, z1 = b.y1 - H.cy, h = Math.max(Y + 14, b.z * HSCALE);
-  g.box(x0, Y, z0, x1, h, z1, wallC, rgb01(b.roof), true);
-  const roofC = rgb01(b.roof);
-  if (b.roofType === 'tile' || b.roofType === 'tin') g.gable(x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5, h, Math.min(x1 - x0, z1 - z0) * (b.roofType === 'tile' ? 0.34 : 0.2), roofC, shade(wallC, 0.85));
-  else g.box(x0, h, z0, x1, h + 2.5, z1, shade(wallC, 0.9), roofC);
-  // windows and a balcony on the front of each floor above
-  const fl = Math.max(1, Math.floor((h - Y) / 13)), lb = (u0, u1, d0, d1, y0, y1, c) => { const r = hmRect(H, u0, u1, d0, d1); g.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, c); };
-  for (let f = 0; f < fl; f++) {
-    const y = Y + f * 13;
-    lb(-L.hw + 3, L.hw - 3, -0.35, 0.05, y + 3, y + 10, rgb01('#2d3f52'));
-    lb(-L.hw + 3, L.hw - 3, -0.45, 0, y + 6.3, y + 6.8, white);
-    if (f === 0) { lb(-L.hw, L.hw, -3.5, 0, y, y + 1.2, shade(wallC, 0.85)); lb(-L.hw, L.hw, -3.5, -3.1, y + 1.2, y + 5, dark); }
-  }
-  H.im = IM['home' + H.i] = glInst(g, 1);
+  homeUpper(H, b, wallC);
   // no hgMark: the camera grid is coarser than these thin walls and would see the rooms as solid
 }
 function drawHomes3() {
@@ -209,17 +214,18 @@ function drawHomes3() {
 /* ---------- the player inside ---------- */
 function homeAt(x, y) { for (const H of HOMES.list) { const b = H.b; if (x > b.x0 + 0.3 && x < b.x1 - 0.3 && y > b.y0 + 0.3 && y < b.y1 - 0.3) return H; } return null; }
 // the camera looks down into the house while the player is in it
-function homeCamOn() { return !!HOMES.inside && CAM.mode !== 3; }
+function homeCamOn() { return (!!HOMES.inside || MK.inside) && CAM.mode !== 3; }
 // [distance, pitch]: a narrow house between tall neighbours is seen almost from straight above
-function homeCamK() { const H = HOMES.inside; return !H.cafe ? [60, 1.35] : (P.ez || 0) > 15 ? [64, 1.1] : [54, 1.22]; }
+function homeCamK() { const H = HOMES.inside; if (!H) return [68, 0.95]; return H.cam ? H.cam : !H.cafe ? [60, 1.35] : (P.ez || 0) > 15 ? [64, 1.1] : [54, 1.22]; }
 function homeTick(dt) {
   const H = P.active && !P.car && !G.over ? homeAt(P.x, P.y) : null;
   if (H !== HOMES.inside) {
     HOMES.inside = H;
     if (H) {
       HOMES.enters++;
-      const p = H.peds.filter(q => q.job && (!H.cafe || q.job.role === 'barista')).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0];
+      const p = H.peds.filter(q => q.job && (H.cafe ? q.job.role === 'barista' : !H.store || q.job.role === 'seller')).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0];
       if (H.cafe) { if (p && !G.stars) pedSay(p, 'kcHi', true); }
+      else if (H.store) { if (p && !G.stars) { pedSay(p, H.S.hi, true); p.act = 'wave'; p.actT = 1.4; } }
       else if (p) { pedSay(p, G.stars > 0 ? 'hmOut' : 'hmHi', true); p.emo = G.stars > 0 ? 'scared' : 'happy'; p.emoT = 4; if (G.stars > 0) { p.act = 'cower'; p.actT = 4; } }
     }
   }
@@ -503,9 +509,9 @@ function hmJob(p, J, dt) {
 // what the player can do there (orders at the counter and climbs the stairs to a table or the balcony,
 // sits at a quán nhậu, a stool at the bar or dances, goes into the karaoke, visits a family and watches TV),
 // stays a while and goes home. A guest is a job ped (role 'guest') that walks a path of points: J.path, J.k
-const CL_GUEST_MAX = { big: 8, home: 2, karaoke: 3, dem: 3, bar: 5, nhau: 4, cafe: 3 };
+const CL_GUEST_MAX = { store: 3, big: 8, home: 2, karaoke: 3, dem: 3, bar: 5, nhau: 4, cafe: 3 };
 const CLG = { arrived: 0, left: 0, climbs: 0, entered: 0, out: 0 };
-function clGuestKind(V) { return V.big ? 'big' : V.home ? 'home' : V.k; }
+function clGuestKind(V) { return V.store ? 'store' : V.big ? 'big' : V.home ? 'home' : V.k; }
 function clSeatFree(V, x, y, ez) {
   if (CLP.sit && CLP.sit.V === V && dist2(CLP.sit.x, CLP.sit.y, x, y) < 9) return false;
   return !V.peds.some(p => p.job && (p.job.sit || (p.job.role === 'guest' && p.job.seat)) && Math.abs((p.ez || 0) - (ez || 0)) < 9 && dist2(p.job.seat ? p.job.seat[0] : p.x, p.job.seat ? p.job.seat[1] : p.y, x, y) < 9);
@@ -513,6 +519,7 @@ function clSeatFree(V, x, y, ez) {
 // where a guest goes in this place and how it gets there: { path, seat, a, sy, hi, dance, enter, ez, T }
 function clGuestPlan(V, p) {
   const K = clGuestKind(V), ins = (u, d) => hmPt(V, u, d);
+  if (K === 'store') return storePlan(V);
   if (K === 'big') {
     const L = V.L, c = L.counter, st = L.st;
     const free = [];
@@ -584,8 +591,8 @@ function clGuestTick(V) {
   }
   p.state = 'job'; p.role = 'job'; p.holdT = 0; p.act = null; p.ez = 0; p._ef = ELEV_F; p._ex = p.x; p._ey = p.y;
   p.job = Object.assign({ V, role: 'guest', stage: 'in', k: 0, mv: false, t: 0, sit: false }, plan);
-  p.job.back = plan.path.filter(q => q !== 'order').slice(0, -1).reverse().concat(plan.enter ? [] : [V.park ? clPt(V, rr(-20, 20), V.hw + 8) : clPt(V, rr(-10, 10), V.home || V.big ? 6 : 3)]);
-  if (V.home || V.big) p.job.back.push(hmPt(V, rr(-6, 6), -6));
+  p.job.back = plan.path.filter(q => q !== 'order').slice(0, -1).reverse().concat(plan.enter ? [] : [V.park ? clPt(V, rr(-20, 20), V.hw + 8) : clPt(V, rr(-10, 10), V.home || V.big || V.store ? 6 : 3)]);
+  if (V.home || V.big || V.store) p.job.back.push(hmPt(V, rr(-6, 6), -6));
   V.peds.push(p); CLG.arrived++;
 }
 function clGuestLeave(p) {
@@ -599,7 +606,7 @@ function clGuestJob(p, J, dt) {
     if ((J.t2 = (J.t2 || 0) - dt) <= 0) {
       J.t2 = rr(3, 8); const r = Math.random(); p.act = J.dance ? null : r < 0.5 ? 'talk' : r < 0.7 ? 'text' : r < 0.8 ? 'phone' : null; p.actT = J.t2;
       if (J.dance) { p.a += rr(-1.2, 1.2); p.emo = 'happy'; p.emoT = J.t2 + 1; }
-      else if (p.act === 'talk' && Math.random() < 0.3) pedSay(p, V.home ? 'hmTv' : V.k === 'cafe' ? 'clCafe' : V.k === 'bar' ? 'clParty' : 'clDrink');
+      else if (p.act === 'talk' && Math.random() < 0.3) pedSay(p, V.S ? V.S.talk : V.home ? 'hmTv' : V.k === 'cafe' ? 'clCafe' : V.k === 'bar' ? 'clParty' : 'clDrink');
     }
     return;
   }
@@ -607,16 +614,16 @@ function clGuestJob(p, J, dt) {
   const q = J.path[J.k];
   if (q === 'order') {   // at the counter: order, wait for the cup
     J.k++; J.wait = rr(2, 4); p.a = Math.atan2(V.ny, V.nx) + Math.PI; p.act = 'talk'; p.actT = J.wait;
-    const b = V.peds.find(o => o.job && o.job.role === 'barista'); if (b && Math.random() < 0.6) pedSay(b, 'kcBar');
+    const b = V.peds.find(o => o.job && (o.job.role === 'barista' || o.job.role === 'seller')); if (b && Math.random() < 0.6) pedSay(b, V.S ? V.S.sell : 'kcBar'); else if (V.S) pedSay(p, V.S.ask);
     return;
   }
   if (!q) {
     if (J.stage === 'out') { clGuestLeave(p); return; }
     if (J.enter) { if (!J.gone) { J.gone = true; V.inside = (V.inside || 0) + 1; CLG.entered++; } return; }   // removed by clGuestTick (not while peds is being walked)
     if (J.seat && CLP.sit && CLP.sit.V === V && dist2(CLP.sit.x, CLP.sit.y, J.seat[0], J.seat[1]) < 9) { J.stage = 'out'; J.path = J.back; J.k = 0; return; }   // the player took this seat meanwhile
-    J.stage = 'sit'; J.t = rr(25, 70); J.t2 = rr(1, 3);
+    J.stage = 'sit'; J.t = J.stand ? rr(6, 14) : rr(25, 70); J.t2 = rr(1, 3);
     if (J.dance) { J.mv = false; }
-    else { J.sit = true; if (J.seat) { p.x = J.seat[0]; p.y = J.seat[1]; } p.a = J.a; p.emo = 'happy'; p.emoT = 6; }
+    else { J.sit = !J.stand; if (J.seat) { p.x = J.seat[0]; p.y = J.seat[1]; } p.a = J.a; p.emo = 'happy'; p.emoT = 6; }
     if (V.home) { const r = V.peds.find(o => o !== p && o.job && o.job.role !== 'guest'); if (r) pedSay(r, 'hmHi'); }
     return;
   }

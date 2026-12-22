@@ -392,7 +392,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 Xe máy bị ô tô tông thì người trên xe văng ra, xe đổ nằm. Trúng đòn, gục hay bị xe tông thì NPC kêu đau. Nút **GIỌNG NÓI** trong menu tạm dừng chỉnh giọng NPC: TO / VỪA / NHỎ / TẮT.
 
 
-**Giọng nói:** mọi câu thoại trên đầu người (người đi đường, đàn em, băng đảng, công an, Trẻ Trâu) và lời nhân vật trong cốt truyện đều được đọc thành tiếng, giọng miền Bắc, nghe theo hướng và to nhỏ theo khoảng cách. Dân anh chị hay chửi bậy kiểu "Mày biết bố mày là ai không?". Bầy Trẻ Trâu đi lượn thì hú hét ầm ĩ, ban đêm càng ồn. Tắt âm thanh trong game thì tắt luôn giọng nói.
+**Giọng nói:** mọi câu thoại trên đầu người (người đi đường, đàn em, băng đảng, công an, Trẻ Trâu) và lời nhân vật trong cốt truyện đều được đọc thành tiếng (câu chửi bới đọc giọng đanh, các câu khác nói lơ lớ, lệch dấu cho vui; phụ đề vẫn viết đúng), giọng miền Bắc, nghe theo hướng và to nhỏ theo khoảng cách. Dân anh chị hay chửi bậy kiểu "Mày biết bố mày là ai không?". Bầy Trẻ Trâu đi lượn thì hú hét ầm ĩ, ban đêm càng ồn. Tắt âm thanh trong game thì tắt luôn giọng nói.
 
 Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui vẻ, điềm tĩnh) và có cảm xúc. Cảm xúc hiện trên nét mặt, dáng người và bong bóng lời nói.
 
@@ -424,6 +424,11 @@ Thành phố có thêm chỗ ăn chơi, mỗi chỗ một biểu tượng trên 
 | ☕ **Cà phê vỉa hè** (3 quán) | 6h–18h30 | Ghế nhựa thấp, khách ngồi nói chuyện phiếm |
 | ☕ **CÀ PHÊ KÍNH** | 7h–23h | Quán 2 tầng mặt kính, tường gạch: quầy pha chế, bàn ghế, **cầu thang lên tầng 2**, phòng kính và **ban công** nhìn ra phố |
 | 🏠 **Nhà mở cửa** (8 căn) | cả ngày | Đi thẳng qua cửa vào nhà: phòng khách có sofa, TV, bàn thờ, phía sau là bếp. Trong nhà có người ở |
+| 🔫 **Tiệm súng** (2), 🚗 **Salon xe** | cả ngày | Đi bộ vào trong: giá súng trên tường, tủ kính; salon có xe trưng bày để ngắm |
+| 🍜 Quán phở (3), 💈 Cắt tóc (2), 🛒 Tạp hoá (3), 💊 Nhà thuốc (2), 🖥 Quán net (2) | tuỳ chỗ, bản đồ có ghi giờ | Nhà phố mở cửa, có người bán và khách ngồi bên trong |
+| 🧺 **Chợ** | 5h–18h | **Đi vào trong được** qua 4 cổng: 96 sạp rau, quả, thịt, cá, gà, vải, đồ khô, nón lá, hoa. Người trong chợ mặc cả, buôn chuyện, gánh hàng đi qua hô tránh đường |
+| 🏖️ **Bãi biển** | 5h–20h | Bờ tây miền Cảnh Đẹp, cạnh Bến Vịnh: ghế nằm, ô che, cầu cảng, thuyền buồm, nhìn ra các đảo đá. Lội xuống nước và bơi được tới hàng phao |
+| 🍹 **BAR BÃI BIỂN** | 9h–3h sáng | Bar mái lá trên cát, quầy nhìn ra vịnh, sàn nhảy, DJ |
 | 🧺 **Chợ** | 5h–18h | Quanh chợ có sạp rau quả, người bán đội nón lá ngồi ghế thấp rao "Rau tươi đây!", người mua đứng mặc cả "Bớt cho em đi!" rồi đi sang sạp khác |
 
 Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó hay chĩa súng vào thì người ở đó bỏ chạy như người đi đường. Một lúc sau sẽ có người khác tới làm.
@@ -441,6 +446,11 @@ Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó h
 | Cà phê vỉa hè | Gọi cà phê hoặc trà đá, ngồi hóng chuyện; uống cà phê thì tỉnh bớt |
 | CÀ PHÊ KÍNH | Đi bộ qua cửa, lên cầu thang tùy ý. Nhấn G để gọi cà phê, ngồi bàn gần nhất (đứng trên tầng 2 thì ngồi bàn tầng 2) |
 | Nhà mở cửa | Vào nhà nhấn G: xin cốc nước (hồi 10% máu), ngồi xem TV, ngủ nhờ 6 tiếng, chào ra về |
+| Tiệm súng, salon xe | Vào trong nhấn G để mở bảng mua (vòng tròn ngoài cửa vẫn dùng được) |
+| Quán phở, tạp hoá, nhà thuốc | Nhấn G: ăn phở hồi 45% máu, mua nước, bánh mì; nhà thuốc hồi đầy máu, có thuốc giải rượu |
+| Cắt tóc, quán net | Nhấn G: chọn màu tóc mới; ngồi chơi một ván game |
+| Bãi biển | Đi bộ xuống nước để tắm. Gần ghế nằm nhấn G để nằm nghỉ (máu hồi dần). Quầy DỪA TƯƠI nhấn G để mua |
+| Bar bãi biển | Nhấn G: gọi cocktail, ngồi quầy, ra sàn nhảy (giống bar trong công viên) |
 | Chợ | Bánh mì, xôi xéo, hoa quả: hồi 15–40% máu |
 
 Esc (điện thoại: ✕ góc dưới trái) để thôi hát/nhảy. Đang bị truy nã thì bảo vệ và quán không cho vào.
