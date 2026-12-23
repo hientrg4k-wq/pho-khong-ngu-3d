@@ -70,7 +70,7 @@ function camLook(dx, dy) {
   const fp = fpView();
   if (vkZoomed()) { dx *= 0.22; dy *= 0.22; }
   if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
-  CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
+  sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
 }
@@ -82,7 +82,7 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
-  CAM.near = 2.5;
+  CAM.near = 2.5; sungCam(dt);
   if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
   if (G.over === 'wasted' && !title) { CAM.yaw += dt * 0.55; CAM.userT = 0; }
@@ -146,12 +146,13 @@ function updateCamera(dt) {
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
   if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
+  sungEye(eye, f, 1.6);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
   const portrait = VH > VW * 1.05;
   const baseF = (portrait ? 70 : 58) * Math.PI / 180;
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
-  CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || CAM.fovY < 0.8 ? 12 : 3)));
+  CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
 }
 const _FPm = new Float32Array(12);
 function fpCamera(dt) {
@@ -176,12 +177,13 @@ function fpCamera(dt) {
   }
   const pitch = CAM.pitch - tiltUp, cp = Math.cos(pitch);
   const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];
+  sungEye(eye, f, 0.5);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.12; eye[1] += rr(-1, 1) * cam.shake * 0.1; eye[2] += rr(-1, 1) * cam.shake * 0.12; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = [eye[0] + f[0] * 20, eye[1] + f[1] * 20, eye[2] + f[2] * 20];
   CAM.dist = 0; CAM.coll = 1; CAM.side = 0; CAM.near = 0.6;
   const portrait = VH > VW * 1.05, v = P.car;
   const baseF = (portrait ? 74 : 64) * Math.PI / 180, boostF = v && v.boost ? 0.12 : 0;
-  CAM.fovY += (vkFov(baseF) + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || CAM.fovY < 0.8 ? 12 : 3)));
+  CAM.fovY += (vkFov(baseF) + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
 }
 function setupMatrices() {
   const asp = CW / CH;
@@ -557,9 +559,9 @@ function drawOverlay() {
   if (vkScope(c)) drawHitMark(c, AIMPT.sx, AIMPT.sy); else if (gunHeld) {
     const L = P.lock && P.lock.state !== 'dead' && P.lock.state !== 'down' ? P.lock : null;
     const sx = AIMPT.sx, sy = AIMPT.sy;
-    const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;
+    const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)';
     c.globalAlpha = P.aiming || L ? 1 : 0.7;
-    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, sx, sy, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, sx, sy, r);
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; sungCross(c, sx, sy, L); c.strokeStyle = col; c.lineWidth = 1.8; sungCross(c, sx, sy, L); sungRing(c, sx, sy);
     const p = !L && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
     if (p && Math.hypot(p.x - sx, p.y - sy) > 14) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(p.x, p.y, 3.6, 0, TAU); c.fill(); c.fillStyle = '#ffb23e'; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, TAU); c.fill(); }
     c.globalAlpha = 1;
@@ -579,7 +581,7 @@ function drawHitMark(c, x, y) {
   const k = 1 - age / life, s = (m.kill ? 9 : 6) + age * 30, L = m.kill ? 9 : 6;
   c.lineCap = 'round';
   for (const pass of [0, 1]) {
-    c.strokeStyle = pass ? (m.kill ? 'rgba(255,60,70,' + k + ')' : 'rgba(255,255,255,' + k + ')') : 'rgba(0,0,0,' + 0.6 * k + ')';
+    c.strokeStyle = pass ? (m.head ? 'rgba(255,205,70,' + k + ')' : m.kill ? 'rgba(255,60,70,' + k + ')' : 'rgba(255,255,255,' + k + ')') : 'rgba(0,0,0,' + 0.6 * k + ')';
     c.lineWidth = pass ? (m.kill ? 2.6 : 2) : 4.5;
     c.beginPath();
     for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(x + sx * s, y + sy * s); c.lineTo(x + sx * (s + L), y + sy * (s + L)); }

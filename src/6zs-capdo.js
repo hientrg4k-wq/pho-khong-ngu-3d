@@ -17,7 +17,7 @@ const SKILLS = [
   { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
     { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
     { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
-    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, đau hơn', v: 0.08, u: '%' } ] },
+    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, bớt giật, nạp nhanh, đau hơn', v: 0.08, u: '%' } ] },
   { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
     { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
     { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },

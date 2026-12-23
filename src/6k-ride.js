@@ -84,6 +84,7 @@ function carCombat(dt, c) {
     return;
   }
   if (!(P.ammo[P.weapon] > 0)) { autoSwitch(); return; }
+  if (!sungCan(w, P.weapon)) return;
   if (w.throw) {
     // a bottle out of the window (or off the bike) at the nearest foe, or straight out to the side
     const t = carTarget(v, w.range * 0.9), ang = t ? Math.atan2(t.y - v.y, t.x - v.x) : CAM.yaw;
@@ -99,6 +100,7 @@ function carCombat(dt, c) {
   const spread = (w.spread || 0.03) * 1.5 + (v.type === 'moto' ? 0.015 : 0) + Math.min(0.03, Math.abs(v.vf) / 20000);
   P.ammo[P.weapon]--; P.shotT = G.t; P.carAng = ang; P.fireCD = w.rate * 1.2;
   if (w.sp) vkFire(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, w, 'player', v); else shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, Object.assign({}, w, { spread }), 'player');
+  sungShot(w, P.weapon);
   netShot(ang, WORDER.indexOf(P.weapon)); crime('gunfire');
   G.carShots = (G.carShots || 0) + 1;
   if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }

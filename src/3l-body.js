@@ -305,6 +305,8 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   // gestures: turns of the arms on top of the clip
   let nod = 0;
   const X = (b, an) => tw(b, 1, 0, 0, an), Zr = (b, an) => tw(b, 0, 0, 1, an);
+  if (o.gun && o.kb > 0.01 && !lie) { X('upper_arm.R', -0.07 * o.kb); X('upper_arm.L', -0.07 * o.kb); X('forearm.R', -0.2 * o.kb); X('forearm.L', -0.16 * o.kb); }   // the gun kicks (6zzq-dasung.js)
+  { const q = look._ht ? 1 - (G.t - look._ht) / 0.3 : 0; o.ht = q > 0 && q <= 1 ? q * (look._hs || 1) : 0; }
   if (RL) nod = rpTwist(st, RL, act, emo, lie, sit, tm, tb, o);
   else if (act === 'cower' || act === 'cover') { X('upper_arm.L', -2.3); X('upper_arm.R', -2.3); X('forearm.L', -1.4); X('forearm.R', -1.4); nod = act === 'cower' ? 0.45 : 0.15; }
   else if (act === 'hands') { Zr('upper_arm.L', 2.55 + Math.sin(tm * 3) * 0.05); Zr('upper_arm.R', -2.55 - Math.sin(tm * 3) * 0.05); nod = -0.05; }

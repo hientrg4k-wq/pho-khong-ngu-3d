@@ -111,7 +111,7 @@ function vkThud(k, x, y) {
 
 /* ---------- shooting ---------- */
 const vkZoomed = () => !!WEAP[P.weapon].scope && P.active && !P.car && P.aiming && P.gunUp > 0.6 && P.downT <= 0 && !G.over && G.state === 'play';
-const vkFov = f => vkZoomed() ? 0.2 : f;
+const vkFov = f => vkZoomed() ? 0.2 : f * sungFov();
 const vkFloor = (x, y, z) => { const g = groundZ(x, y), t = elevTop(x, y); return t > 0 && z > t - 5 ? Math.max(g, t) : g; };
 // smoke and fire at a height of the world (z)
 function vkPuff(x, y, z, vx, vy, life, r, vh) { const f = vkFloor(x, y, z); addPart('smoke', x, y, vx, vy, life, r, { g: rr(150, 205), grow: r * 2.2, z0: f, h: Math.max(1, z - f), vh: vh === undefined ? 5 : vh }); }

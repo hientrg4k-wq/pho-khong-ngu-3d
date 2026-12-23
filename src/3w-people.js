@@ -158,7 +158,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (act === 'puff' ? 5.1 : st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
   st.pf = (st.pf || 0) + ((act === 'puff' && !sit ? 1 : 0) - (st.pf || 0)) * Math.min(1, L.dt * 4);   // out of breath: bent over
   if (st.pf > 0.01) { T('spine.001', 0.62 * st.pf, 0, 0); for (const S of ['L', 'R']) { T('thigh.' + S, -0.3 * st.pf, 0, 0); T('shin.' + S, 0.34 * st.pf, 0, 0); } }
-  T('spine.002', st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
+  T('spine.002', -(o.kb || 0) * 0.06 - Math.abs(o.ht || 0) * 0.22 + st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14 + (o.ht || 0) * 0.35, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
@@ -208,7 +208,11 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
   if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk') { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, GUN_LONG[o.gun] ? lo : lo * (1 - 0.85 * gaitRun(st.v) * st.m)); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
-  else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
+  if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
+    const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
+    R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
+  }
+  if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height

@@ -110,7 +110,7 @@ function weaponRestore(d) {
   P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
   if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
-function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; }
+function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; sungReset(); }
 function cycleWeapon(dir) {
   if (!P.active || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
@@ -190,7 +190,7 @@ function aimTrace(range) {
     if (!h) break;
     const t = q + h.t, y = e[1] + k * t;
     const yr = y - (h.ent.ez || 0);
-    if (yr >= -3 && yr <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
+    if (yr >= -3 && yr <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; A.yr = h.kind === 'zombie' ? yr / zScale(h.ent) : yr; maxS = t; break; }
     if (t > maxS) break;
     q = t + 15;   // the ray passes over this one: look further on
   }
@@ -251,16 +251,16 @@ function wallDist(x, y, dx, dy, range) {
 function shoot(x, y, ang, w, owner, h) {
   const ca = Math.cos(ang), sa = Math.sin(ang), ml = Math.max(0, ciWallT(x, y, ca, sa, 12) - 1), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
-  flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
+  const gk = SUNG_N[w.name]; flashes.push({ x: mz.x, y: mz.y, life: 0.06, h, a: ang, s: gk ? gk.fl : 1, q: Math.random() });   // 6zzq-dasung.js
   // the spent case flies out to the right of the gun and bounces on the ground
   if (inView(x, y, 40)) { const s = rr(50, 80), sh = w.sfx ? w.sfx === 'shotgun' : w.name === WEAP.shotgun.name; addPart('shell', mz.x - ca * 4, mz.y - sa * 4, -sa * s + ca * rr(-15, 10), ca * s + sa * rr(-15, 10), rr(0.9, 1.3), 1, { c: sh ? '#b3262a' : '#d9a441', h: GUN_Y + h - 1, vh: rr(40, 70), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
   let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
     const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
-    tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
+    tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h, me: owner === 'player' });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
-    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
+    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (owner === 'player' && !(h > 0)) sungWall(ex, ey, dx, dy, w, AIMPT.h); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
     // a bullet passing close to the player cracks past the ear
     if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }
@@ -292,11 +292,12 @@ function deathFx(x, y, dx, dy, zomb) {
 function hitMark(h) {
   if (!h || !(h.kind === 'ped' || h.kind === 'zombie' || h.kind === 'cop' || h.kind === 'ally' || h.kind === 'remote')) return;
   const e = h.ent, kill = !!e && (e.state === 'down' || e.state === 'dead' || e.down);
-  G.hitMk = { t: G.t, kill }; sfxHitMark(kill);
+  G.hitMk = { t: G.t, kill, head: SUNG.zone === 'head' }; sfxHitMark(kill); sungMarkSfx(kill);
 }
 function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
+  if (me) dmg *= sungZone(h, dx, dy);   // head, leg (6zzq-dasung.js)
   switch (h.kind) {
     case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
@@ -315,7 +316,7 @@ function applyHit(h, dmg, dx, dy, owner) {
     case 'player': if (!MELEE_NOW && vkSmoked(P.x, P.y) && Math.random() < 0.7) break; hurtPlayer(dmg, Math.atan2(-dy, -dx)); if (FIGHTPHYS.on) fpHitPlayer(dx, dy, Math.min(400, dmg * 1.2)); else { P.vx += dx * 30; P.vy += dy * 30; } bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
-  if (me) hitMark(h);
+  if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
 }
 function panicAround(x, y, r) {
   for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
@@ -400,6 +401,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
+  sungTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
@@ -417,7 +419,7 @@ function combatUpdate(dt, c) {
   if (!aimNow && P.aiming) P.a = P.aim;
   P.aiming = aimNow;
   P.aim = computeAim(c);
-  if (fireNow && P.fireCD <= 0) {
+  if (fireNow && P.fireCD <= 0 && sungCan(w, P.weapon)) {
     P.fireQ = 0;
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
     else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
@@ -429,7 +431,7 @@ function combatUpdate(dt, c) {
     }
     else if (P.ammo[P.weapon] > 0) {
       // sitting down steadies the aim: half the spread
-      P.ammo[P.weapon]--; P.shotT = G.t; if (w.sp) vkFire(P.x, P.y, P.aim, w, 'player'); else shoot(P.x, P.y, P.aim, skGun(w, P.crouch), 'player'); P.fireCD = w.rate;
+      P.ammo[P.weapon]--; P.shotT = G.t; if (w.sp) vkFire(P.x, P.y, P.aim, w, 'player'); else shoot(P.x, P.y, P.aim, sungW(skGun(w, P.crouch)), 'player'); P.fireCD = w.rate; sungShot(w, P.weapon);
       netShot(P.aim, WORDER.indexOf(P.weapon));
       if (w.sp !== 'bolt') crime('gunfire');
       if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }

@@ -86,6 +86,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **Giữ yên chuột trái** | Bắn liên tục |
 | **Giữ chuột phải** hoặc **Num Del** | Giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí. **Giữ Tab** để mở túi, chọn theo tên |
+| **Y** | Nạp đạn (hết băng thì súng tự nạp) |
 
 **Tâm ngắm đi theo chuột**: khi đã khóa chuột (bấm vào màn hình) thì tâm ngắm nằm giữa màn hình, rê chuột xoay góc nhìn là xoay tâm ngắm; chưa khóa chuột thì tâm ngắm chính là con trỏ chuột. Đạn bay tới đúng chỗ tâm ngắm chỉ: người, xe, tường hay mặt đất. Tâm ngắm **đỏ** khi đang chỉ vào kẻ có thể bắn (zombie, công an, băng đảng). Có tường chắn giữa súng và chỗ đó thì hiện thêm **chấm cam** ở chỗ đạn sẽ dừng.
 
@@ -147,6 +148,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
 | **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |
+| **NẠP** | Nạp đạn (hết băng thì súng tự nạp) |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
 | **NÚP** | Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh). Giữ BẮN để ló ra bắn, thả ra thì núp lại. Chạm lần nữa để thôi |
@@ -366,6 +368,14 @@ MỚI (24 loại):
   - Người bị tông bay một quãng ngắn rồi trượt trên đường tới khi dừng. Trên đường có thể đập vào tường, vào người khác (làm họ ngã theo) hoặc vào xe đỗ (xe bị đẩy, móp).
 - **Áo giáp** giúp đỡ bớt sát thương. Thanh giáp hiện dưới thanh máu.
 - **Kho vũ khí** có ở căn cứ quân đội, đồn cảnh sát, công viên và khu trung tâm. Ghé vào là được nạp đầy đạn và có súng trường, kiếm nếu đang thiếu. Mỗi kho phải chờ khoảng 1 phút mới dùng lại được.
+
+### Bắn cho trúng
+
+- Ô vũ khí ghi **đạn trong băng / đạn còn lại**. Cạn băng thì súng tự nạp; muốn nạp sớm thì bấm **Y** (điện thoại: **NẠP**). Đang nạp mà đổi súng là phải nạp lại từ đầu.
+- **Súng hoa cải nạp từng viên**: đang nạp dở mà cần bắn thì cứ bấm bắn.
+- **Bắn trúng đầu** đau hơn gấp đôi (dấu trúng màu vàng). **Bắn vào chân** thì địch khựng lại.
+- Bắn liền tay thì tâm nảy lên và loe ra. Bắn từng loạt ngắn, **ngồi xuống** (Ctrl), đứng yên thì chụm hơn.
+- Kỹ năng bắn súng (phím P) làm súng bớt giật và nạp nhanh hơn.
 
 ## Cửa hàng
 

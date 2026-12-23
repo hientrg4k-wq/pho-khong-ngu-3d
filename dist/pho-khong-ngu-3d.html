@@ -219,6 +219,8 @@ button{font:inherit;color:inherit}
 #touch.foot #bBrake,#touch.foot #bHorn,#touch.foot #bRadio,#touch.foot #bNitro,#touch.foot #bFlash,#touch.foot #bLamp{display:none}
 #bFire{width:84px;height:84px;right:0;bottom:8px}
 #bWeap{width:56px;height:56px;right:22px;bottom:106px}
+#bNap{display:none;width:48px;height:48px;right:26px;bottom:170px}
+#touch.foot #bNap{display:grid}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
 #bJump{width:56px;height:56px;right:98px;bottom:146px}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
@@ -486,6 +488,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="tb" id="bHorn" aria-label="Bóp còi"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6l-6 4H4z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5M19.6 7a7 7 0 0 1 0 10"/></svg>CÒI</button>
     <button class="tb" id="bAct" aria-label="Lên hoặc xuống xe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.2M9.9 11.4 3.8 9.9M14.1 11.4l6.1-1.5"/></svg>XE</button>
     <button class="tb" id="bWeap" aria-label="Đổi vũ khí" hidden><svg viewBox="0 0 24 24"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></svg>ĐỔI</button>
+    <button class="tb" id="bNap" aria-label="Nạp đạn" hidden><svg viewBox="0 0 24 24"><path d="M8 3h8v14l-2 4h-4l-2-4z"/><path d="M8 8h8M8 12h8"/></svg>NẠP</button>
     <button class="tb" id="bCover" aria-label="Núp sau tường hoặc xe"><svg viewBox="0 0 24 24"><path d="M4 21V9h7v12"/><circle cx="16" cy="9" r="2.2"/><path d="M13 21l1.5-5 2.5-1.5 2 3.5"/></svg>NÚP</button>
     <button class="tb" id="bJump" aria-label="Nhảy"><svg viewBox="0 0 24 24"><path d="M12 20V6M6.5 11.5 12 6l5.5 5.5"/></svg>NHẢY</button>
     <button class="tb" id="bBar" aria-label="Dựng rào chắn"><svg viewBox="0 0 24 24"><path d="M4 6v13M12 6v13M20 6v13M3 9h18M3 15h18"/></svg>RÀO</button>
@@ -12730,7 +12733,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpView(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed()) person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, punch: P.punchT > 0, y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed()) person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, punch: P.punchT > 0, y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -12789,7 +12792,7 @@ function drawParticles3() {
       case 'mist': { const c = rgb01(p.c), g = 1 - R3.night * 0.45; qPush(bn, p.x, p.z0 + p.h, p.y, p.r * (1 + (1 - a) * 2.4), ...atCell(AT.smoke), p.x * 0.03, 1, c[0] * g, c[1] * g, c[2] * g, a * 0.75); break; }
       case 'hit': qPush(ba, p.x, p.z0 + p.h, p.y, p.r * (0.6 + a * 0.6), ...atCell(AT.flash), p.x, 1, 1, 0.55, 0.4, a); break;
       case 'blood': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 1.3, ...atCell(AT.disc), 0, 1, c[0], c[1], c[2], Math.min(1, a * 3)); break; }
-      case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.z0 + p.h, p.y, 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
+      case 'shell': { const c = rgb01(p.c), k = 1 - R3.night * 0.65; qPush(bn, p.x, p.z0 + p.h, p.y, p.sz || 0.8, ...atCell(AT.box), p.rot || 0, 0.4, c[0] * k, c[1] * k, c[2] * k, Math.min(1, a * 4)); break; }
       case 'glow': qPush(aq, p.x, p.z0 + 0.9, p.y, 0, p.r * (0.6 + (1 - a) * 0.6), p.r * (0.6 + (1 - a) * 0.6), ...atCell(AT.soft), 1, 0.55, 0.2, a * (0.45 + R3.night * 0.5)); break;
       case 'jet': qPush(bn, p.x, p.z0 + p.h, p.y, p.r * (1 + (1 - a) * 1.6), ...atCell(AT.smoke), p.x, 1, 0.82, 0.92, 1, 0.55 + a * 0.35); break;
       case 'conf': { const c = rgb01(p.c); qPush(bn, p.x, p.z0 + p.h, p.y, 1.1, ...atCell(AT.box), G.t * 5 + p.x, 0.25 + 0.75 * Math.abs(Math.sin(G.t * 7 + p.y)), c[0], c[1], c[2], Math.min(1, a * 4)); break; }
@@ -12862,7 +12865,7 @@ function drawBottles3() {
 function drawShots3() {
   drawBottles3(); drawVuKhi();
   const beam = QB.beam, ba = QB.billA;
-  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0) + elevLow(tr.x0, tr.y0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0) + elevLow(tr.x1, tr.y1), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
+  for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0) + elevLow(tr.x0, tr.y0), tr.y0, tr.me ? 1.7 : 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0) + elevLow(tr.x1, tr.y1), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
   // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades
   // 0.3 s after the last one; brighter on an auto-aim lock
   const lk = laserK();
@@ -12872,7 +12875,7 @@ function drawShots3() {
   }
   for (const f of flashes) {
     const fz = elevLow(f.x, f.y);
-    qPush(ba, f.x, GUN_Y + (f.h || 0) + fz, f.y, 9, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, f.life / 0.06);
+    sungFlash(f, GUN_Y + (f.h || 0) + fz);   // 6zzq-dasung.js
     // the flash lights up the ground around the shooter, most visible at night
     if (!f.h) qPush(QB.decA, f.x, 0.8 + fz, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
   }
@@ -13204,6 +13207,8 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   // gestures: turns of the arms on top of the clip
   let nod = 0;
   const X = (b, an) => tw(b, 1, 0, 0, an), Zr = (b, an) => tw(b, 0, 0, 1, an);
+  if (o.gun && o.kb > 0.01 && !lie) { X('upper_arm.R', -0.07 * o.kb); X('upper_arm.L', -0.07 * o.kb); X('forearm.R', -0.2 * o.kb); X('forearm.L', -0.16 * o.kb); }   // the gun kicks (6zzq-dasung.js)
+  { const q = look._ht ? 1 - (G.t - look._ht) / 0.3 : 0; o.ht = q > 0 && q <= 1 ? q * (look._hs || 1) : 0; }
   if (RL) nod = rpTwist(st, RL, act, emo, lie, sit, tm, tb, o);
   else if (act === 'cower' || act === 'cover') { X('upper_arm.L', -2.3); X('upper_arm.R', -2.3); X('forearm.L', -1.4); X('forearm.R', -1.4); nod = act === 'cower' ? 0.45 : 0.15; }
   else if (act === 'hands') { Zr('upper_arm.L', 2.55 + Math.sin(tm * 3) * 0.05); Zr('upper_arm.R', -2.55 - Math.sin(tm * 3) * 0.05); nod = -0.05; }
@@ -13561,7 +13566,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (act === 'puff' ? 5.1 : st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
   st.pf = (st.pf || 0) + ((act === 'puff' && !sit ? 1 : 0) - (st.pf || 0)) * Math.min(1, L.dt * 4);   // out of breath: bent over
   if (st.pf > 0.01) { T('spine.001', 0.62 * st.pf, 0, 0); for (const S of ['L', 'R']) { T('thigh.' + S, -0.3 * st.pf, 0, 0); T('shin.' + S, 0.34 * st.pf, 0, 0); } }
-  T('spine.002', st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
+  T('spine.002', -(o.kb || 0) * 0.06 - Math.abs(o.ht || 0) * 0.22 + st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14 + (o.ht || 0) * 0.35, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
@@ -13611,7 +13616,11 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
   if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk') { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, GUN_LONG[o.gun] ? lo : lo * (1 - 0.85 * gaitRun(st.v) * st.m)); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
-  else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
+  if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
+    const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
+    R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
+  }
+  if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
@@ -15581,7 +15590,7 @@ function camLook(dx, dy) {
   const fp = fpView();
   if (vkZoomed()) { dx *= 0.22; dy *= 0.22; }
   if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
-  CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
+  sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
 }
@@ -15593,7 +15602,7 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
-  CAM.near = 2.5;
+  CAM.near = 2.5; sungCam(dt);
   if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
   if (G.over === 'wasted' && !title) { CAM.yaw += dt * 0.55; CAM.userT = 0; }
@@ -15657,12 +15666,13 @@ function updateCamera(dt) {
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
   if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
+  sungEye(eye, f, 1.6);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
   const portrait = VH > VW * 1.05;
   const baseF = (portrait ? 70 : 58) * Math.PI / 180;
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
-  CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || CAM.fovY < 0.8 ? 12 : 3)));
+  CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
 }
 const _FPm = new Float32Array(12);
 function fpCamera(dt) {
@@ -15687,12 +15697,13 @@ function fpCamera(dt) {
   }
   const pitch = CAM.pitch - tiltUp, cp = Math.cos(pitch);
   const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];
+  sungEye(eye, f, 0.5);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.12; eye[1] += rr(-1, 1) * cam.shake * 0.1; eye[2] += rr(-1, 1) * cam.shake * 0.12; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = [eye[0] + f[0] * 20, eye[1] + f[1] * 20, eye[2] + f[2] * 20];
   CAM.dist = 0; CAM.coll = 1; CAM.side = 0; CAM.near = 0.6;
   const portrait = VH > VW * 1.05, v = P.car;
   const baseF = (portrait ? 74 : 64) * Math.PI / 180, boostF = v && v.boost ? 0.12 : 0;
-  CAM.fovY += (vkFov(baseF) + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || CAM.fovY < 0.8 ? 12 : 3)));
+  CAM.fovY += (vkFov(baseF) + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
 }
 function setupMatrices() {
   const asp = CW / CH;
@@ -16068,9 +16079,9 @@ function drawOverlay() {
   if (vkScope(c)) drawHitMark(c, AIMPT.sx, AIMPT.sy); else if (gunHeld) {
     const L = P.lock && P.lock.state !== 'dead' && P.lock.state !== 'down' ? P.lock : null;
     const sx = AIMPT.sx, sy = AIMPT.sy;
-    const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;
+    const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)';
     c.globalAlpha = P.aiming || L ? 1 : 0.7;
-    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; ret(c, sx, sy, r); c.strokeStyle = col; c.lineWidth = 1.8; ret(c, sx, sy, r);
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; sungCross(c, sx, sy, L); c.strokeStyle = col; c.lineWidth = 1.8; sungCross(c, sx, sy, L); sungRing(c, sx, sy);
     const p = !L && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
     if (p && Math.hypot(p.x - sx, p.y - sy) > 14) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(p.x, p.y, 3.6, 0, TAU); c.fill(); c.fillStyle = '#ffb23e'; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, TAU); c.fill(); }
     c.globalAlpha = 1;
@@ -16090,7 +16101,7 @@ function drawHitMark(c, x, y) {
   const k = 1 - age / life, s = (m.kill ? 9 : 6) + age * 30, L = m.kill ? 9 : 6;
   c.lineCap = 'round';
   for (const pass of [0, 1]) {
-    c.strokeStyle = pass ? (m.kill ? 'rgba(255,60,70,' + k + ')' : 'rgba(255,255,255,' + k + ')') : 'rgba(0,0,0,' + 0.6 * k + ')';
+    c.strokeStyle = pass ? (m.head ? 'rgba(255,205,70,' + k + ')' : m.kill ? 'rgba(255,60,70,' + k + ')' : 'rgba(255,255,255,' + k + ')') : 'rgba(0,0,0,' + 0.6 * k + ')';
     c.lineWidth = pass ? (m.kill ? 2.6 : 2) : 4.5;
     c.beginPath();
     for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { c.moveTo(x + sx * s, y + sy * s); c.lineTo(x + sx * (s + L), y + sy * (s + L)); }
@@ -17085,7 +17096,7 @@ function weaponRestore(d) {
   P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
   if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
-function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; }
+function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; sungReset(); }
 function cycleWeapon(dir) {
   if (!P.active || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
@@ -17165,7 +17176,7 @@ function aimTrace(range) {
     if (!h) break;
     const t = q + h.t, y = e[1] + k * t;
     const yr = y - (h.ent.ez || 0);
-    if (yr >= -3 && yr <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; maxS = t; break; }
+    if (yr >= -3 && yr <= (h.kind === 'veh' ? vehTop(h.ent) : 20) + 1.5) { A.ent = h.ent; A.kind = h.kind; A.yr = h.kind === 'zombie' ? yr / zScale(h.ent) : yr; maxS = t; break; }
     if (t > maxS) break;
     q = t + 15;   // the ray passes over this one: look further on
   }
@@ -17226,16 +17237,16 @@ function wallDist(x, y, dx, dy, range) {
 function shoot(x, y, ang, w, owner, h) {
   const ca = Math.cos(ang), sa = Math.sin(ang), ml = Math.max(0, ciWallT(x, y, ca, sa, 12) - 1), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
-  flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
+  const gk = SUNG_N[w.name]; flashes.push({ x: mz.x, y: mz.y, life: 0.06, h, a: ang, s: gk ? gk.fl : 1, q: Math.random() });   // 6zzq-dasung.js
   // the spent case flies out to the right of the gun and bounces on the ground
   if (inView(x, y, 40)) { const s = rr(50, 80), sh = w.sfx ? w.sfx === 'shotgun' : w.name === WEAP.shotgun.name; addPart('shell', mz.x - ca * 4, mz.y - sa * 4, -sa * s + ca * rr(-15, 10), ca * s + sa * rr(-15, 10), rr(0.9, 1.3), 1, { c: sh ? '#b3262a' : '#d9a441', h: GUN_Y + h - 1, vh: rr(40, 70), rot: Math.random() * TAU, vr: rr(-20, 20) }); }
   let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
     const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
-    tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h });
+    tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h, me: owner === 'player' });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
-    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
+    else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (owner === 'player' && !(h > 0)) sungWall(ex, ey, dx, dy, w, AIMPT.h); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
     // a bullet passing close to the player cracks past the ear
     if (!whiz && owner !== 'player' && P.active && (!hit || hit.ent !== P)) { const t = (P.x - mx) * dx + (P.y - my) * dy; if (t > 20 && t < end && Math.abs((P.x - mx) * dy - (P.y - my) * dx) < 24) { whiz = true; sfxWhiz(mx + dx * t, my + dy * t); } }
   }
@@ -17267,11 +17278,12 @@ function deathFx(x, y, dx, dy, zomb) {
 function hitMark(h) {
   if (!h || !(h.kind === 'ped' || h.kind === 'zombie' || h.kind === 'cop' || h.kind === 'ally' || h.kind === 'remote')) return;
   const e = h.ent, kill = !!e && (e.state === 'down' || e.state === 'dead' || e.down);
-  G.hitMk = { t: G.t, kill }; sfxHitMark(kill);
+  G.hitMk = { t: G.t, kill, head: SUNG.zone === 'head' }; sfxHitMark(kill); sungMarkSfx(kill);
 }
 function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
+  if (me) dmg *= sungZone(h, dx, dy);   // head, leg (6zzq-dasung.js)
   switch (h.kind) {
     case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
@@ -17290,7 +17302,7 @@ function applyHit(h, dmg, dx, dy, owner) {
     case 'player': if (!MELEE_NOW && vkSmoked(P.x, P.y) && Math.random() < 0.7) break; hurtPlayer(dmg, Math.atan2(-dy, -dx)); if (FIGHTPHYS.on) fpHitPlayer(dx, dy, Math.min(400, dmg * 1.2)); else { P.vx += dx * 30; P.vy += dy * 30; } bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
-  if (me) hitMark(h);
+  if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
 }
 function panicAround(x, y, r) {
   for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
@@ -17375,6 +17387,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
+  sungTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
@@ -17392,7 +17405,7 @@ function combatUpdate(dt, c) {
   if (!aimNow && P.aiming) P.a = P.aim;
   P.aiming = aimNow;
   P.aim = computeAim(c);
-  if (fireNow && P.fireCD <= 0) {
+  if (fireNow && P.fireCD <= 0 && sungCan(w, P.weapon)) {
     P.fireQ = 0;
     if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
     else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
@@ -17404,7 +17417,7 @@ function combatUpdate(dt, c) {
     }
     else if (P.ammo[P.weapon] > 0) {
       // sitting down steadies the aim: half the spread
-      P.ammo[P.weapon]--; P.shotT = G.t; if (w.sp) vkFire(P.x, P.y, P.aim, w, 'player'); else shoot(P.x, P.y, P.aim, skGun(w, P.crouch), 'player'); P.fireCD = w.rate;
+      P.ammo[P.weapon]--; P.shotT = G.t; if (w.sp) vkFire(P.x, P.y, P.aim, w, 'player'); else shoot(P.x, P.y, P.aim, sungW(skGun(w, P.crouch)), 'player'); P.fireCD = w.rate; sungShot(w, P.weapon);
       netShot(P.aim, WORDER.indexOf(P.weapon));
       if (w.sp !== 'bolt') crime('gunfire');
       if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
@@ -21481,6 +21494,7 @@ function carCombat(dt, c) {
     return;
   }
   if (!(P.ammo[P.weapon] > 0)) { autoSwitch(); return; }
+  if (!sungCan(w, P.weapon)) return;
   if (w.throw) {
     // a bottle out of the window (or off the bike) at the nearest foe, or straight out to the side
     const t = carTarget(v, w.range * 0.9), ang = t ? Math.atan2(t.y - v.y, t.x - v.x) : CAM.yaw;
@@ -21496,6 +21510,7 @@ function carCombat(dt, c) {
   const spread = (w.spread || 0.03) * 1.5 + (v.type === 'moto' ? 0.015 : 0) + Math.min(0.03, Math.abs(v.vf) / 20000);
   P.ammo[P.weapon]--; P.shotT = G.t; P.carAng = ang; P.fireCD = w.rate * 1.2;
   if (w.sp) vkFire(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, w, 'player', v); else shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, Object.assign({}, w, { spread }), 'player');
+  sungShot(w, P.weapon);
   netShot(ang, WORDER.indexOf(P.weapon)); crime('gunfire');
   G.carShots = (G.carShots || 0) + 1;
   if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
@@ -33419,7 +33434,7 @@ const SKILLS = [
   { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
     { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
     { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
-    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, đau hơn', v: 0.08, u: '%' } ] },
+    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, bớt giật, nạp nhanh, đau hơn', v: 0.08, u: '%' } ] },
   { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
     { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
     { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },
@@ -39488,7 +39503,7 @@ function vkThud(k, x, y) {
 
 /* ---------- shooting ---------- */
 const vkZoomed = () => !!WEAP[P.weapon].scope && P.active && !P.car && P.aiming && P.gunUp > 0.6 && P.downT <= 0 && !G.over && G.state === 'play';
-const vkFov = f => vkZoomed() ? 0.2 : f;
+const vkFov = f => vkZoomed() ? 0.2 : f * sungFov();
 const vkFloor = (x, y, z) => { const g = groundZ(x, y), t = elevTop(x, y); return t > 0 && z > t - 5 ? Math.max(g, t) : g; };
 // smoke and fire at a height of the world (z)
 function vkPuff(x, y, z, vx, vy, life, r, vh) { const f = vkFloor(x, y, z); addPart('smoke', x, y, vx, vy, life, r, { g: rr(150, 205), grow: r * 2.2, z0: f, h: Math.max(1, z - f), vh: vh === undefined ? 5 : vh }); }
@@ -39820,6 +39835,149 @@ function ghoMap(c, pos, S0, u, mini, mapHit) { if (!GHO.on) return; const [x, y]
 function ghoPaint(m) { if (!GHO.on) return; m.fillStyle = '#6d6250'; for (const [a, b, c, d] of [[4692, 5772, 4708, 5930], [4560, 5894, 4800, 5906], [4604, 5906, 4616, 6076]]) m.fillRect(a, b, c - a, d - b); m.fillStyle = '#7d4a35'; m.fillRect(4634, 5928, 132, 120); m.fillStyle = '#7e8078'; m.fillRect(GHO_CEM.x0, GHO_CEM.y0, GHO_CEM.x1 - GHO_CEM.x0, GHO_CEM.y1 - GHO_CEM.y0); }
 const ghoSaveData = () => ({ g: Object.keys(GHO.got), e: GHO.end ? 1 : 0, s: GHO.seen, b: GHO.blue ? 1 : 0, m: GHO.msg ? 1 : 0 });
 function ghoRestore(s) { GHO.got = {}; if (s && Array.isArray(s.g)) for (const q of GHO_KEY) if (s.g.includes(q.k)) GHO.got[q.k] = 1; GHO.end = !!(s && s.e) && ghoN() === 5; GHO.seen = s && s.s ? 1 : 0; GHO.blue = !(s && s.b === 0); GHO.msg = s && s.m ? 1 : 0; GHO.lit = [0, 0, 0, 0]; GHO.w = GHO.tree = GHO.ride = GHO.bus = GHO.show = GHO.fin = null; }
+'use strict';
+/* =====================================================================
+   BẮN SÚNG ĐÃ TAY (người dùng yêu cầu): súng giật thật, băng đạn và nạp đạn (phím Y / nút NẠP), trúng đầu, trúng chân,
+   chớp lửa đầu nòng, khói, tiếng súng nhiều lớp. Chỉ dành cho người chơi; người máy vẫn bắn như cũ (6-combat.js).
+   P.ammo[k] vẫn là TỔNG số đạn (bản lưu, tiệm súng, bài kiểm tra); SUNG.mag[k] là số viên đang nằm trong súng.
+   ===================================================================== */
+const SUNG = { mag: {}, re: null, vy: 0, vx: 0, by: 0, bx: 0, gk: 0, bloom: 0, heat: 0, shotT: -9, act: 0, actK: '', stop: 0, zone: null, heads: 0, legs: 0, reloads: 0, wisp: 0, ads: false, side: 1 };
+// mag rounds in the gun (0: loaded one at a time inside w.rate), re seconds to reload (one: per shell), up / sd kick of the
+// view (radians), gk kick of the arms, fl size of the flash, bl how fast the aim opens, act: a pump or a bolt between shots
+const SUNG_K = {
+  pistol: { mag: 12, re: 1.25, up: 0.012, sd: 0.004, gk: 0.6, fl: 1, bl: 0.16 }, revolver: { mag: 6, re: 2, up: 0.027, sd: 0.006, gk: 1, fl: 1.5, bl: 0.3 }, autopis: { mag: 20, re: 1.4, up: 0.006, sd: 0.005, gk: 0.35, fl: 0.8, bl: 0.08 }, sawed: { mag: 2, re: 1.5, up: 0.05, sd: 0.014, gk: 1.2, fl: 2, bl: 0.6 },
+  smg: { mag: 30, re: 1.6, up: 0.0055, sd: 0.0045, gk: 0.35, fl: 0.85, bl: 0.07 }, rifle: { mag: 10, re: 1.7, up: 0.019, sd: 0.005, gk: 0.75, fl: 1.3, bl: 0.2 }, assault: { mag: 30, re: 1.9, up: 0.0075, sd: 0.005, gk: 0.45, fl: 1.15, bl: 0.08 }, lmg: { mag: 100, re: 3.6, up: 0.007, sd: 0.0065, gk: 0.5, fl: 1.35, bl: 0.05 },
+  sniper: { mag: 5, re: 2.4, up: 0.05, sd: 0.008, gk: 1.1, fl: 1.9, bl: 0.6, act: 1 }, shotgun: { mag: 6, re: 0.42, one: true, up: 0.042, sd: 0.01, gk: 1.1, fl: 1.8, bl: 0.5, act: 1 }, phaohoa: { mag: 4, re: 1.6, up: 0.02, sd: 0.006, gk: 0.8, fl: 1.4, bl: 0.2 },
+  crossbow: { mag: 0, up: 0.008, sd: 0.002, gk: 0.5, fl: 0, bl: 0.3 }, taser: { mag: 0, up: 0.004, sd: 0.001, gk: 0.3, fl: 0, bl: 0.2 }, launcher: { mag: 0, up: 0.034, sd: 0.008, gk: 1.1, fl: 1.2, bl: 0.4 }, rocket: { mag: 0, up: 0.05, sd: 0.01, gk: 1.3, fl: 0, bl: 0.6 }, flamer: { mag: 0, up: 0.0004, sd: 0.0006, gk: 0.12, fl: 0, bl: 0 },
+};
+const SUNG_N = {}; for (const k in SUNG_K) SUNG_N[WEAP[k].name] = SUNG_K[k];
+const SUNG_CALM = REDUCED_MOTION ? 0.3 : 1;
+
+/* ---------- the magazine ---------- */
+function sungMag(k) { const K = SUNG_K[k]; if (!K || !K.mag) return P.ammo[k] || 0; const m = SUNG.mag[k]; return Math.min(m === undefined ? K.mag : m, K.mag, P.ammo[k] || 0); }
+function sungReset() { SUNG.mag = {}; SUNG.re = null; SUNG.vy = SUNG.vx = SUNG.by = SUNG.bx = SUNG.gk = SUNG.bloom = SUNG.heat = SUNG.act = 0; }
+// starts reloading; wait: a moment first (the last shot is still ringing)
+function sungReload(wait) {
+  const k = P.weapon, K = SUNG_K[k]; if (!K || !K.mag || SUNG.re && !SUNG.re.vis || !P.active || P.downT > 0 || G.over) return false;
+  const m = sungMag(k); if (m >= Math.min(K.mag, P.ammo[k])) return false;
+  SUNG.re = { k, t: -(wait || 0), T: K.re * (1 - 0.08 * skRank('sung')), n: 0, st: 0, one: !!K.one }; return true;
+}
+function sungKey() { if (P.active && !G.over && isGun(P.weapon) && !sungReload()) { if (!SUNG.re && P.ammo[P.weapon] > 0) toast(SUNG_K[P.weapon] && SUNG_K[P.weapon].mag ? 'Băng đạn đang đầy' : 'Súng này tự nạp sau mỗi phát', 1.4); } }
+// may the trigger be pulled? An empty gun reloads by itself; a new press stops loading shells one by one
+function sungCan(w, k) {
+  if (w.melee || w.throw || !(P.ammo[k] > 0)) return true; const K = SUNG_K[k]; if (!K || !K.mag) return true;
+  const R = SUNG.re; if (R && !R.vis && R.k === k) { if (R.one && sungMag(k) > 0 && P.fireQ > 0) { SUNG.re = null; return true; } return false; }
+  if (sungMag(k) <= 0) { sfxEmpty(); P.fireCD = Math.max(P.fireCD, 0.12); sungReload(); return false; }
+  return true;
+}
+const sungClick = (f, g, d) => { nz(0.03, f, g, 'bandpass', 2.5, null, now0() + (d || 0)); tone(f * 0.5, 0.02, g * 0.3, 'square', now0() + (d || 0)); };
+function sungTick(dt) {
+  SUNG.gk *= Math.exp(-dt * 13); if (SUNG.gk < 0.004) SUNG.gk = 0; const idle = G.t - SUNG.shotT; SUNG.bloom = Math.max(0, SUNG.bloom - dt * (idle > 0.2 ? 2.6 : 0.2)); SUNG.heat = Math.max(0, SUNG.heat - dt * 0.35);
+  const w = WEAP[P.weapon], K = SUNG_K[P.weapon];
+  SUNG.ads = !!K && !P.car && P.aiming && P.gunUp > 0.4 && (IN.mouse.aim || IN.codes.has('NumpadDecimal'));
+  if (SUNG.act > 0 && (SUNG.act -= dt) <= 0 && SUNG.actK === P.weapon) { sungClick(1500, 0.28); sungClick(2300, 0.26, 0.13); SUNG.gk = Math.max(SUNG.gk, 0.3); }
+  // smoke curls out of a hot barrel once the shooting stops
+  if (K && SUNG.heat > 0.45 && idle > 0.18 && idle < 1.6 && !P.car && (SUNG.wisp -= dt) < 0) { SUNG.wisp = 0.07; const m = muzzleAt(P.x, P.y, P.aiming ? P.aim : P.a, P.gunUp > 0.6 ? w.tip : w.tip * 0.7); vkPuff(m.x, m.y, (P.ez || groundZ(P.x, P.y)) + (P.gunUp > 0.6 ? GUN_Y : GUN_Y - 6), rr(-2, 2), rr(-2, 2), rr(0.5, 0.9), 0.5, rr(9, 15)); }
+  const R = SUNG.re; if (!R) return;
+  if (R.k !== P.weapon || P.downT > 0 || G.over || !P.active) { SUNG.re = null; return; }
+  R.t += dt; if (R.t < 0) return; const p = R.t / R.T;
+  if (R.vis) { if (R.st === 0 && p > 0.45) { R.st = 1; sungClick(1300, 0.16); } if (p >= 1) { sungClick(2200, 0.18); SUNG.re = null; } return; }
+  if (R.one) {   // shell after shell
+    if (p >= 1) { R.t = 0; R.n++; SUNG.mag[R.k] = sungMag(R.k) + 1; sungClick(1100 + R.n * 60, 0.24); if (sungMag(R.k) >= Math.min(SUNG_K[R.k].mag, P.ammo[R.k])) { SUNG.re = null; SUNG.reloads++; SUNG.act = 0.12; SUNG.actK = R.k; } }
+    return;
+  }
+  if (R.st === 0 && p > 0.16) { R.st = 1; sungClick(1700, 0.24); nz(0.05, 700, 0.12, 'bandpass', 1.4); const a = P.aiming ? P.aim : P.a; if (!P.car && R.k !== 'revolver' && R.k !== 'sawed') addPart('shell', P.x + Math.cos(a) * 6, P.y + Math.sin(a) * 6, rr(-8, 8), rr(-8, 8), 2.4, 1, { c: '#23252b', h: 11, vh: -10, rot: rr(0, 6), vr: rr(-5, 5), sz: 1.3 }); }   // the empty magazine drops
+  else if (R.st === 1 && p > 0.62) { R.st = 2; sungClick(1050, 0.34); tone(190, 0.05, 0.14, 'square', 0, 120); SUNG.gk = Math.max(SUNG.gk, 0.25); }
+  else if (R.st === 2 && p > 0.86) { R.st = 3; sungClick(2500, 0.28); sungClick(1800, 0.24, 0.07); }
+  if (p >= 1) { SUNG.mag[R.k] = Math.min(SUNG_K[R.k].mag, P.ammo[R.k]); SUNG.re = null; SUNG.reloads++; }
+}
+// 0..1 through the reload for the arms (3w-people.js), 0 when not reloading
+function sungRe() { const R = SUNG.re; if (!R || R.t < 0) return 0; const p = clamp(R.t / R.T, 0.001, 1); return R.one ? 0.2 + 0.45 * p : p; }
+
+/* ---------- one shot of the player ---------- */
+// how wide the shot may stray: the first is true, a long burst or walking opens it; pellets keep their pattern
+function sungSpr(w) { return (w.pellets || 1) > 1 ? 1 : 0.55 + SUNG.bloom * 1.1 + Math.min(1, Math.hypot(P.vx, P.vy) / 60) * 0.4; }
+function sungW(w) { return w.spread ? Object.assign({}, w, { spread: w.spread * sungSpr(w) }) : w; }
+function sungShot(w, k) {   // called after P.ammo[k] went down by one
+  const K = SUNG_K[k]; if (!K) return; const car = !!P.car, low = P.crouch ? 0.75 : 1, sk = 1 - 0.1 * skRank('sung');
+  let left = 1;
+  if (K.mag) { left = SUNG.mag[k] = Math.max(0, Math.min(SUNG.mag[k] === undefined ? K.mag : SUNG.mag[k], P.ammo[k] + 1) - 1); if (!(P.ammo[k] > 0)) delete SUNG.mag[k]; if (left <= 0 && P.ammo[k] > 0) { SUNG.re = null; sungReload(Math.min(0.3, w.rate * 0.8)); } }
+  else if (K.gk > 0.2 && P.ammo[k] > 0) SUNG.re = { k, t: -0.12, T: Math.max(0.2, w.rate - 0.2), n: 0, st: 0, vis: true };
+  SUNG.bloom = Math.min(1, SUNG.bloom + K.bl); SUNG.heat = Math.min(1.2, SUNG.heat + K.gk * 0.13); SUNG.shotT = G.t; SUNG.gk = Math.min(1.4, SUNG.gk * 0.4 + K.gk);
+  if (!car) { if (Math.random() < 0.28) SUNG.side = -SUNG.side; SUNG.vy += K.up * low * sk * SUNG_CALM * rr(0.85, 1.15); SUNG.vx += K.sd * low * sk * SUNG_CALM * SUNG.side * rr(0.3, 1.1); }
+  if (K.act && left > 0) { SUNG.act = w.rate * 0.42; SUNG.actK = k; }
+  // sound: a thump in the chest, a crack on top, the tail rolling away; the last rounds ring hollow
+  const t = now0(), b = Math.min(1, 0.35 + K.gk * 0.6), auto = w.rate < 0.15;
+  if (K.fl) { tone(66, 0.1 + 0.08 * b, 0.34 * b, 'sine', t, 27); nz(0.022, 6200, 0.2 * b, 'highpass', 0, null, t); if (!auto || Math.random() < 0.3) nz(0.5 + 0.6 * b, 620, 0.1 * b, 'lowpass', 0, null, t + 0.05); }
+  if (K.mag && left > 0 && left <= K.mag * 0.25) tone(1250 + 500 * (1 - left / (K.mag * 0.25)), 0.035, 0.07, 'triangle', t + 0.02);
+  if (K.fl && !car) { const m = muzzleAt(P.x, P.y, P.aim, w.tip), n = K.fl > 1.6 ? 3 : auto && Math.random() < 0.6 ? 0 : 1, z = (P.ez || groundZ(P.x, P.y)) + GUN_Y; for (let i = 0; i < n; i++) vkPuff(m.x, m.y, z, Math.cos(P.aim) * rr(12, 40) + rr(-5, 5), Math.sin(P.aim) * rr(12, 40) + rr(-5, 5), rr(0.3, 0.6), rr(0.8, 1.4) * K.fl, rr(2, 8)); }
+}
+/* ---------- the view kicks ---------- */
+function sungCam(dt) {   // called by updateCamera before it looks
+  if (P.car || !P.active || CUT.on) { SUNG.vy = SUNG.vx = SUNG.by = SUNG.bx = 0; return; }
+  if (SUNG.vy || SUNG.vx) {
+    const q = 1 - Math.exp(-dt * 30), y = SUNG.vy * q, x = SUNG.vx * q; SUNG.vy -= y; SUNG.vx -= x; if (SUNG.vy < 1e-5) SUNG.vy = 0; if (Math.abs(SUNG.vx) < 1e-5) SUNG.vx = 0;
+    const p0 = CAM.pitch, lo = Math.min(p0, fpView() ? -0.8 : -0.12); CAM.pitch = Math.max(lo, p0 - y); SUNG.by += (p0 - CAM.pitch) * 0.85; CAM.yaw += x; SUNG.bx += x * 0.7;
+  }
+  // the aim settles back by itself once the finger is off the trigger; pulling the mouse down does it sooner (sungLook)
+  if ((SUNG.by || SUNG.bx) && G.t - SUNG.shotT > 0.13) { const q = 1 - Math.exp(-dt * 7.5), y = SUNG.by * q, x = SUNG.bx * q; CAM.pitch += y; SUNG.by -= y; CAM.yaw -= x; SUNG.bx -= x; if (SUNG.by < 1e-4) SUNG.by = 0; if (Math.abs(SUNG.bx) < 1e-4) SUNG.bx = 0; }
+}
+function sungLook(dy) { if (dy > 0 && SUNG.by > 0) SUNG.by = Math.max(0, SUNG.by - dy); }
+function sungEye(eye, f, k) { if (SUNG.gk > 0.01 && !P.car) { const d = SUNG.gk * k * SUNG_CALM; eye[0] -= f[0] * d; eye[1] -= f[1] * d; eye[2] -= f[2] * d; } }
+const sungFov = () => SUNG.ads ? GUN_LONG[P.weapon] || P.weapon === 'smg' ? 0.84 : 0.92 : 1;
+// a kill holds the picture for a blink (only in loop(), never in the simulation's own steps)
+function sungSlow(rdt) { if (!(SUNG.stop > 0)) return 1; SUNG.stop -= rdt; return NET.room ? 1 : 0.15; }
+
+/* ---------- where it hit ---------- */
+// what a bullet of the player does by the part under the crosshair; sets SUNG.zone ('head' | 'leg' | null)
+function sungZone(h, dx, dy) {
+  SUNG.zone = null; const e = h.ent; if (MELEE_NOW || P.car || !e || AIMPT.ent !== e || !(h.kind === 'zombie' || h.kind === 'cop' || h.kind === 'ally' || h.kind === 'ped')) return 1;
+  const y = AIMPT.yr, w = WEAP[P.weapon]; if (Math.abs((e.x - h.x) * dy - (e.y - h.y) * dx) > (h.kind === 'zombie' ? 3.4 * zScale(e) : 3.2)) return 1;
+  if (y >= 14.6) { SUNG.zone = 'head'; SUNG.heads++; return (w.pellets || 1) > 1 ? 1.35 : e.kind === 'king' ? 1.5 : 2.4; }
+  if (y < 6) { SUNG.zone = 'leg'; SUNG.legs++; return 0.8; }
+  return 1;
+}
+function sungAfter(h, dx, dy) {   // the blow is dealt: the body's answer
+  const e = h.ent, z = SUNG.zone; if (!e) return; if (e.look && h.kind !== 'veh') { e.look._ht = G.t; e.look._hs = Math.random() < 0.5 ? -1 : 1; }
+  if (h.kind === 'veh') { if (!e.ghost) { sparks(h.x, h.y, 5); tone(rr(1500, 2600), 0.09, 0.12 * vol(h.x, h.y), 'triangle', 0, 900, spat(h.x, h.y)); } return; }
+  if (z === 'leg') { if (h.kind === 'zombie' && e.state !== 'dead' && !zHeavy(e)) { e.state = 'stun'; e.stunT = Math.max(e.stunT || 0, 0.5); } else if (e.fireCD !== undefined && e.state !== 'down') { e.fpT = Math.max(e.fpT || 0, 0.45); e.fireCD = Math.max(e.fireCD, 0.6); } }
+  const kill = e.state === 'down' || e.state === 'dead';
+  if (z === 'head') { for (let k = 0; k < (kill ? 6 : 3); k++) addPart('mist', h.x + dx * 2, h.y + dy * 2, dx * rr(20, 90) + rr(-20, 20), dy * rr(20, 90) + rr(-20, 20), rr(0.3, 0.5), rr(1.6, 2.6), { c: h.kind === 'zombie' ? '#4a2614' : '#8a0e12', h: 16, vh: rr(2, 16) }); if (kill && h.kind !== 'ped' && !(SUNG.txT > G.t)) { SUNG.txT = G.t + 0.3; floatText(e.x, e.y - 18, 'TRÚNG ĐẦU!', '#ffd34d'); } }
+  if (kill && !REDUCED_MOTION) SUNG.stop = z === 'head' ? 0.075 : 0.045;
+}
+function sungMarkSfx(kill) { if (SUNG.zone !== 'head') return; const t = now0(); tone(2900, 0.12, 0.13, 'triangle', t, 2500); tone(4300, 0.07, 0.06, 'sine', t); if (kill) nz(0.06, 1400, 0.2, 'bandpass', 1.2, null, t + 0.01); }
+// a bullet of the player on a wall or the ground: dust, chips
+let _sgN = 0, _sgT = 0;
+function sungWall(x, y, dx, dy, w, h) {
+  if (_sgT !== G.t) { _sgT = G.t; _sgN = 0; } if (++_sgN > 4 || !inView(x, y, 40)) return; const K = SUNG_N[w.name], b = K ? Math.max(0.8, K.gk + 0.3) : 1, z = clamp(h || GUN_Y, 1, 40) + elevLow(x, y);
+  vkPuff(x - dx * 2, y - dy * 2, z, -dx * rr(8, 24), -dy * rr(8, 24), rr(0.45, 0.8), 1.5 * b, rr(3, 9));
+  for (let k = 0; k < 3; k++) addPart('shell', x - dx * 2, y - dy * 2, -dx * rr(20, 70) + rr(-30, 30), -dy * rr(20, 70) + rr(-30, 30), rr(0.5, 0.9), 1, { c: pick(['#a79f90', '#8d8578', '#c2b9a8']), h: Math.max(1, z - elevLow(x, y)), vh: rr(10, 60), rot: rr(0, 6), vr: rr(-20, 20), sz: rr(0.35, 0.8) });
+}
+
+/* ---------- drawing ---------- */
+// the flash at the muzzle: a ball, a jet forward and two to the sides for the long guns (called by drawShots3)
+function sungFlash(f, z) {
+  const k = clamp(f.life / 0.06, 0, 1), s = f.s || 1, ba = QB.billA; if (s <= 0) return;
+  qPush(ba, f.x, z, f.y, 4.2 * s + 2.4, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, k); qPush(ba, f.x, z, f.y, 12 * s, ...atCell(AT.soft), 0, 1, 1, 0.62, 0.25, 0.32 * k);
+  if (f.a === undefined) return; const ca = Math.cos(f.a), sa = Math.sin(f.a), L = (4 + f.q * 4) * s;
+  qPush(QB.beam, f.x - ca, z, f.y - sa, 0.9 * s, f.x + ca * L, z, f.y + sa * L, AT.beam, 1, 0.86, 0.5, k);
+  if (s > 1.1) for (const q of [-1, 1]) qPush(QB.beam, f.x, z, f.y, 0.55 * s, f.x - sa * q * L * 0.42 + ca * L * 0.25, z + 1, f.y + ca * q * L * 0.42 + sa * L * 0.25, AT.beam, 1, 0.75, 0.35, k * 0.85);
+}
+// the crosshair: opens with the kick, a ring for shot, a filling arc while reloading
+function sungCross(c, x, y, hot) {
+  const k = P.weapon, w = WEAP[k], K = SUNG_K[k]; if (!K) { ret(c, x, y, hot ? 9 : 7); return; }
+  const pel = (w.pellets || 1) > 1 || w.sp === 'flame', sp = (w.spread || 0.02) * sungSpr(w), r = pel ? 17 + SUNG.bloom * 8 + SUNG.gk * 5 : 4 + 34 * (1 - Math.exp(-sp * 9)) + SUNG.gk * 6, L = 6;
+  c.beginPath();
+  if (pel) for (let q = 0; q < 4; q++) { const a = q * TAU / 4 + 0.35; c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.arc(x, y, r, a, a + 0.87); }
+  else { c.moveTo(x - r - L, y); c.lineTo(x - r, y); c.moveTo(x + r, y); c.lineTo(x + r + L, y); c.moveTo(x, y - r - L); c.lineTo(x, y - r); c.moveTo(x, y + r); c.lineTo(x, y + r + L); }
+  c.moveTo(x + 0.8, y); c.arc(x, y, 0.8, 0, TAU); c.stroke();
+}
+function sungRing(c, x, y) {
+  const R = SUNG.re; if (!R || R.t < 0) return; const K = SUNG_K[R.k], p = R.one ? (sungMag(R.k) + clamp(R.t / R.T, 0, 1)) / Math.min(K.mag, P.ammo[R.k]) : clamp(R.t / R.T, 0, 1);
+  c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 5.5; c.beginPath(); c.arc(x, y, 26, 0, TAU); c.stroke(); c.strokeStyle = '#ffd34d'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * p); c.stroke(); c.lineCap = 'butt';
+}
+function sungAmmoText(k) { const K = SUNG_K[k], a = P.ammo[k]; if (!K || !K.mag) return a === Infinity ? '∞' : String(a); const m = sungMag(k); return m + ' / ' + (a === Infinity ? '∞' : a - m); }
+const sungLow = (k, w) => { const K = SUNG_K[k]; return K && K.mag ? sungMag(k) <= Math.ceil(K.mag * 0.25) : P.ammo[k] <= Math.ceil(w.pick * 0.25); };
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the
@@ -40562,7 +40720,7 @@ function audioUpdate() {
 
 /* ---------------- DOM helpers ---------------- */
 const $ = id => document.getElementById(id);
-const EL = { hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), fps: $('fps'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap'), passL: $('passL') };
+const EL = { bNap: $('bNap'), hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), fps: $('fps'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap'), passL: $('passL') };
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 EL.stars.innerHTML = STAR_SVG.repeat(5);
 const starEls = Array.from(EL.stars.querySelectorAll('svg'));
@@ -40683,11 +40841,11 @@ function hudUpdate(dt) {
   netHud();
   const wv = P.active && !P.car && !G.over; setHidden(EL.weap, 'wv', !wv);
   if (wv) {
-    const w = WEAP[P.weapon]; setText(EL.weapN, 'wn', w.short); setText(EL.weapA, 'wa', w.melee ? '' : String(P.ammo[P.weapon]));
-    const low = !w.melee && P.ammo[P.weapon] <= Math.ceil(w.pick * 0.25); if (HUDC.wlow !== low) { HUDC.wlow = low; EL.weap.classList.toggle('low', low); }
+    const w = WEAP[P.weapon]; setText(EL.weapN, 'wn', w.short); setText(EL.weapA, 'wa', w.melee ? '' : sungAmmoText(P.weapon));
+    const low = !w.melee && sungLow(P.weapon, w); if (HUDC.wlow !== low) { HUDC.wlow = low; EL.weap.classList.toggle('low', low); }
   }
   { const w = WEAP[P.weapon]; setText(EL.fireL, 'fl', w.melee ? w.verb || 'ĐẤM' : 'BẮN'); }
-  setHidden(EL.bWeap, 'bw', !hasWeapons());
+  setHidden(EL.bWeap, 'bw', !hasWeapons()); setHidden(EL.bNap, 'bnap', !(isGun(P.weapon) && SUNG_K[P.weapon].mag && P.ammo[P.weapon] > 0));
   const foot = !P.car; if (HUDC.foot !== foot) { HUDC.foot = foot; EL.touch.classList.toggle('foot', foot); }
   const cf = !foot && canCarAttack(); if (HUDC.cf !== cf) { HUDC.cf = cf; EL.touch.classList.toggle('carfire', cf); }
   const tm = !foot && mates.length > 0; if (HUDC.tm !== tm) { HUDC.tm = tm; EL.touch.classList.toggle('team', tm); }
@@ -40757,6 +40915,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'n') dlyQuick();   // the tasks of the day (6zt-hangngay.js)
       else if (k === 'p') skQuick();   // levels and skills (6zs-capdo.js)
       else if (k === 'r') cycleRadio();
+      else if (k === 'y') sungKey();   // reload (6zzq-dasung.js)
       else if (k === '2' && (P.car || P.pass)) passKey();   // in a car: move over, a teammate drives (6m-doors.js)
       else if (k >= '1' && k <= '5') netEmote(+k - 1);
       else if (k === 'j') joinOnlineRace();
@@ -40969,6 +41128,7 @@ lookzone.addEventListener('pointerdown', e => { if (IN.look.id !== null) return;
 lookzone.addEventListener('pointermove', e => { if (e.pointerId !== IN.look.id) return; camLook((e.clientX - IN.look.x) * 0.0085, (e.clientY - IN.look.y) * 0.006); IN.look.x = e.clientX; IN.look.y = e.clientY; });
 const endLook = e => { if (e.pointerId === IN.look.id) IN.look.id = null; };
 lookzone.addEventListener('pointerup', endLook); lookzone.addEventListener('pointercancel', endLook);
+holdBtn($('bNap'), () => { sungKey(); }, () => {});
 holdBtn($('bWeap'), () => { vkKeyDown(); }, () => { vkKeyUp(); });
 holdBtn($('bTeam'), () => { teamAction(); });
 holdBtn($('bPass'), () => { passKey(); });
@@ -40993,8 +41153,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -41322,7 +41482,7 @@ function loop(now) {
   if (!(rdt > 0)) rdt = 0.016; rdt = Math.min(rdt, 0.1);
   if (running) {
     frozenFrames = 0;
-    try { update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() : 1), rdt); updateCamera(rdt); } catch (e) { frameErr(e, 'update'); }
+    try { update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() * sungSlow(rdt) : 1), rdt); updateCamera(rdt); } catch (e) { frameErr(e, 'update'); }
   } else frozenFrames++;
   if (frozenFrames < 3 && !GPU_LOST.on) { try { render(); if (G.state !== 'title' && P.active) drawMini(); } catch (e) { frameErr(e, 'render'); } }
   try { hudUpdate(rdt); audioUpdate(); } catch (e) { frameErr(e, 'hud'); }
