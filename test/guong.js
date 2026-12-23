@@ -21,7 +21,7 @@ const { openGame, checker } = require('./lib');
   });
   await p.waitForFunction(() => { xeTick(); for (const k of ['sport_az', 'sedan_ki', 'truck_lc', 'hatch_mi', 'pickup_lb', 'moto_su', 'noithat']) xeGet(k); return ['sport_az', 'sedan_ki', 'truck_lc', 'hatch_mi', 'pickup_lb', 'moto_su', 'noithat'].every(k => XE.M[k] && XE.M[k].ok); }, null, { timeout: 40000, polling: 100 });
   const r = await p.evaluate(() => {
-    const res = {}; const v = car('sport', 'sport_az', 0, 0); enterCar(v);
+    const res = {}; const v = car('sport', 'sport_az', 0, 0, { color: '#3a4048' }); enterCar(v);   // a colour of its own: a red car would see itself in the mirror
     CAM.mode = 0; run(20); render(); res.tp = [MIR.n, MIR.list.length];
     CAM.mode = 3; run(60); for (let i = 0; i < 8; i++) render();
     const no = { a: red(0), b: red(1) }, f0 = R3.frame; res.no = no; res.keep = [f0 % 1, R3.eye[0] === CAM.eye[0], R3.vp !== MIR.vp, R3.planes !== MIR.planes];
