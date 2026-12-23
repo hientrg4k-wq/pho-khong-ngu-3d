@@ -192,7 +192,7 @@ function rpReach(s, x, y, z, px, py, pz, w, roll) {
    table (o.job) a little routine picks: drink, eat, cheers, smoke, cook, chop, sweep, serve; standing about: hips, cross, back, pocket */
 const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', null, 'pocket', 'back', 'text', 'smoke'];
 function rpRoutine(st, act, tb, o, sit, ex) {
-  if (act || o.gun || o.blade || o.punch || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
+  if (act || o.gun || o.blade || o.vo || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
   const slot = (n, len) => { const k = Math.floor(tb / len + ex.h % 7); return hash3(ex.h % 9973, k, 17) % n; };
   if (sit) return o.job ? RP_SIT_ACTS[slot(RP_SIT_ACTS.length, 5.5)] : null;
   if (st.m > 0.3) return o.job === 'serve' || o.job === 'waiter' ? 'serve' : null;
@@ -212,7 +212,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
   }
-  if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
+  if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.vo) gl = gr = 1.15;
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
@@ -245,6 +245,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     }
     if (w > 0.5) L.act = A;
   }
+  if (o.vo && !lie && !sit) voPose(st, o.vo, o);   // boxing, the guard, kicks (6zzs-vothuat.js)
   const kf = Math.min(1, L.dt * 9); st.gL += (gl - st.gL) * kf; st.gR += (gr - st.gR) * kf;
 }
 /* ---------- the body, what is on the head and in the hands ---------- */

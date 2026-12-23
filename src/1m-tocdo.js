@@ -13,7 +13,7 @@ function moveGoal(c, mag, run) {   // the speed wanted now. On a phone the stick
   let s = run ? MOVE.run : moveHurry() ? MOVE.jog : MOVE.walk;
   if (c.joy && !run) s = mag < 0.5 ? MOVE.walk * mag / 0.5 : Math.max(s, lerp(MOVE.walk, MOVE.jog, clamp((mag - 0.5) / 0.3, 0, 1)));
   if (P.crouch) s = MOVE.crouch * mag; if (P.landT > 0 && P.landK > 0.5) s *= 0.55;
-  return s * (RU.fast > 0 ? 1.35 : 1) * beachSlow(P.ez);
+  return s * voSlow() * (RU.fast > 0 ? 1.35 : 1) * beachSlow(P.ez);
 }
 function moveStep(tx, ty, dt) {   // P.vx, P.vy towards (tx, ty) as legs can: quick to walk, a second and a half to a full run
   const dx = tx - P.vx, dy = ty - P.vy, d = Math.hypot(dx, dy); if (d < 1e-6) return;

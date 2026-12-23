@@ -71,22 +71,21 @@ function nightZombiesUpdate(dt) {
   for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.story && dist2(z.x, z.y, cam.x, cam.y) > 1600 * 1600 && !inView(z.x, z.y, 40)) z.remove = true;
   NZ.nextT -= dt;
   if (NZ.nextT > 0) return;
-  NZ.nextT = rr(60, 150);
+  NZ.nextT = rr(60, 150) * (1 - 0.35 * Math.min(1, zdK())) * (ZD.blood ? 0.45 : 1);
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
-  if (alive > 10 || GHO.near || GHO.ride || Math.random() < 0.35 || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
+  if (alive > 10 + 4 * zdK() || GHO.near || GHO.ride || !ZD.blood && Math.random() < 0.35 - 0.15 * zdK() || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
   nightOutbreak();
 }
 // a small horde shows up out of sight, 450–800 away (later at night: more runners)
 function nightOutbreak() {
-  const n = 4 + Math.floor(Math.random() * 5), late = G.clock < 4 * 60 && G.clock >= 0;
+  const zk = zdK(), st = {}, n = 4 + Math.floor(Math.random() * 5) + Math.floor(3 * zk), late = G.clock < 4 * 60 && G.clock >= 0;
   let c = null;
   for (let k = 0; k < 20 && !c; k++) { const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 800, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 800, true); if (p && dist(p.x, p.y, P.x, P.y) < 900 && !inBase(p.x, p.y, 60) && !inView(p.x, p.y, 40) && !solidAt(p.x, p.y)) c = p; }
   if (!c) return false;
   let made = 0;
   for (let i = 0; i < n; i++) {
     const s = freeSpotNear(c.x, c.y, 0, 40, false) || c;
-    const kind = Math.random() < (late ? 0.3 : 0.12) ? 'runner' : Math.random() < 0.06 ? 'tank' : 'walker';
-    const z = spawnZombie(s.x, s.y, kind); z.roam = true; z.heardT = 0; made++;
+    const z = zdBoost(spawnZombie(s.x, s.y, zdKind(late, st))); z.roam = true; z.heardT = 0; made++;
   }
   toast('Có ' + made + ' zombie xuất hiện gần đây!', 3);
   sfxGroan(c.x, c.y, true);

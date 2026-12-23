@@ -273,10 +273,10 @@ function allyFight(e, dt) {
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     // closing in on someone with a gun: weave, harder to hit
-    if (d > reach) { const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
+    if (d > reach) { e.voW = 0; const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
-      if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
+      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
     }
     return;
   }
@@ -807,7 +807,7 @@ function drawAllies3() {
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
-    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
+    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) }); if (o.blade && e.voW > 0) o.swing = 0.99;
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }

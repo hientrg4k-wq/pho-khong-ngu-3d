@@ -252,7 +252,7 @@ function weatherLighting() {
     R3.fog = [R3.fog[0] * (1 - fg * 0.95), R3.fog[1] * (1 - fg * 0.84)];
     R3.sunCol = mul3(R3.sunCol, 1 - fg * 0.35); R3.stars *= 1 - fg;
   }
-  aerFog(); ghoFog();
+  zdSky(); aerFog(); ghoFog();
   if (fl > 0) {
     const f = fl * fl, add = [0.55 * f, 0.6 * f, 0.75 * f];
     R3.sky = [R3.sky[0] + add[0], R3.sky[1] + add[1], R3.sky[2] + add[2]]; R3.zen = mix3(R3.zen, [0.55, 0.6, 0.8], f * 0.7); R3.hor = mix3(R3.hor, [0.7, 0.74, 0.9], f * 0.7);
@@ -567,6 +567,7 @@ function drawOverlay() {
     c.globalAlpha = 1;
     drawHitMark(c, sx, sy);
   } else if (!G.over) drawHitMark(c, VW / 2, VH * 0.5);
+  voHud(c);
   if (G.gpsTarget) {
     const t = G.gpsTarget, m = G.mission;
     edgeArrow(t.x, t.y, m ? (m.id === 'truy' && m.stage === 'chase' ? '#ff3b52' : '#ffb23e') : '#ff6ad5', Math.round(dist(P.x, P.y, t.x, t.y) * 0.1) + ' m');

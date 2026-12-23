@@ -221,6 +221,9 @@ button{font:inherit;color:inherit}
 #bWeap{width:56px;height:56px;right:22px;bottom:106px}
 #bNap{display:none;width:48px;height:48px;right:26px;bottom:170px}
 #touch.foot #bNap{display:grid}
+#bDo{display:none;width:52px;height:52px;right:24px;bottom:168px}
+#touch.foot #bDo{display:grid}
+#bDo.down{background:rgba(143,211,255,.9);border-color:#cfeaff;color:#06182c}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
 #bJump{width:56px;height:56px;right:98px;bottom:146px}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
@@ -489,6 +492,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="tb" id="bAct" aria-label="Lên hoặc xuống xe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 14.2v6.2M9.9 11.4 3.8 9.9M14.1 11.4l6.1-1.5"/></svg>XE</button>
     <button class="tb" id="bWeap" aria-label="Đổi vũ khí" hidden><svg viewBox="0 0 24 24"><path d="M4 9h14l-3.5-3.5M20 15H6l3.5 3.5"/></svg>ĐỔI</button>
     <button class="tb" id="bNap" aria-label="Nạp đạn" hidden><svg viewBox="0 0 24 24"><path d="M8 3h8v14l-2 4h-4l-2-4z"/><path d="M8 8h8M8 12h8"/></svg>NẠP</button>
+    <button class="tb" id="bDo" aria-label="Đỡ đòn" hidden><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>ĐỠ</button>
     <button class="tb" id="bCover" aria-label="Núp sau tường hoặc xe"><svg viewBox="0 0 24 24"><path d="M4 21V9h7v12"/><circle cx="16" cy="9" r="2.2"/><path d="M13 21l1.5-5 2.5-1.5 2 3.5"/></svg>NÚP</button>
     <button class="tb" id="bJump" aria-label="Nhảy"><svg viewBox="0 0 24 24"><path d="M12 20V6M6.5 11.5 12 6l5.5 5.5"/></svg>NHẢY</button>
     <button class="tb" id="bBar" aria-label="Dựng rào chắn"><svg viewBox="0 0 24 24"><path d="M4 6v13M12 6v13M20 6v13M3 9h18M3 15h18"/></svg>RÀO</button>
@@ -4264,7 +4268,7 @@ function moveGoal(c, mag, run) {   // the speed wanted now. On a phone the stick
   let s = run ? MOVE.run : moveHurry() ? MOVE.jog : MOVE.walk;
   if (c.joy && !run) s = mag < 0.5 ? MOVE.walk * mag / 0.5 : Math.max(s, lerp(MOVE.walk, MOVE.jog, clamp((mag - 0.5) / 0.3, 0, 1)));
   if (P.crouch) s = MOVE.crouch * mag; if (P.landT > 0 && P.landK > 0.5) s *= 0.55;
-  return s * (RU.fast > 0 ? 1.35 : 1) * beachSlow(P.ez);
+  return s * voSlow() * (RU.fast > 0 ? 1.35 : 1) * beachSlow(P.ez);
 }
 function moveStep(tx, ty, dt) {   // P.vx, P.vy towards (tx, ty) as legs can: quick to walk, a second and a half to a full run
   const dx = tx - P.vx, dy = ty - P.vy, d = Math.hypot(dx, dy); if (d < 1e-6) return;
@@ -12687,7 +12691,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpView(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed()) person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, punch: P.punchT > 0, y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed()) person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, vo: down || sit || air || dance ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -12834,7 +12838,7 @@ function drawShots3() {
     if (!f.h) qPush(QB.decA, f.x, 0.8 + fz, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
   }
   // zombie eyes glow so they read in the dark
-  if (R3.night > 0.2) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = zScale(z); qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
+  if (R3.night > 0.2 && !(RIG_ON && PM.seg && SF_ON && SFZ.length && !CHIBI.on)) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = zScale(z); qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
 }
 function drawHeli3() {
   const h = G.heli; if (!h) return;
@@ -13190,10 +13194,11 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
     const md = SFP[sfi], shC = look.sfRe ? shirt : md.sc, paC = look.sfRe ? pants : md.pc;
     for (const k in sm) {
       const q = sm[k]; rigOut(_BM, k, yo); m34mul(_O, _B, _BM);
-      if (q.b) instPushM(q.b, _O, 1, 1, 1, 0);
+      if (q.b) { const t = o.tint; if (t) instPushM(q.b, _O, t[0], t[1], t[2], 0); else instPushM(q.b, _O, 1, 1, 1, 0); }
       if (q.s) instPushM(q.s, _O, shC[0], shC[1], shC[2], 0);
       if (q.p) instPushM(q.p, _O, paC[0], paC[1], paC[2], 0);
     }
+    if (o.zdE) zdEyes(o, yo);
   }
   else {
   // colours of the pieces (the outfit)
@@ -13548,7 +13553,7 @@ function rpReach(s, x, y, z, px, py, pz, w, roll) {
    table (o.job) a little routine picks: drink, eat, cheers, smoke, cook, chop, sweep, serve; standing about: hips, cross, back, pocket */
 const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', null, 'pocket', 'back', 'text', 'smoke'];
 function rpRoutine(st, act, tb, o, sit, ex) {
-  if (act || o.gun || o.blade || o.punch || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
+  if (act || o.gun || o.blade || o.vo || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
   const slot = (n, len) => { const k = Math.floor(tb / len + ex.h % 7); return hash3(ex.h % 9973, k, 17) % n; };
   if (sit) return o.job ? RP_SIT_ACTS[slot(RP_SIT_ACTS.length, 5.5)] : null;
   if (st.m > 0.3) return o.job === 'serve' || o.job === 'waiter' ? 'serve' : null;
@@ -13568,7 +13573,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
   }
-  if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
+  if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.vo) gl = gr = 1.15;
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
@@ -13601,6 +13606,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     }
     if (w > 0.5) L.act = A;
   }
+  if (o.vo && !lie && !sit) voPose(st, o.vo, o);   // boxing, the guard, kicks (6zzs-vothuat.js)
   const kf = Math.min(1, L.dt * 9); st.gL += (gl - st.gL) * kf; st.gR += (gr - st.gR) * kf;
 }
 /* ---------- the body, what is on the head and in the hands ---------- */
@@ -15718,7 +15724,7 @@ function weatherLighting() {
     R3.fog = [R3.fog[0] * (1 - fg * 0.95), R3.fog[1] * (1 - fg * 0.84)];
     R3.sunCol = mul3(R3.sunCol, 1 - fg * 0.35); R3.stars *= 1 - fg;
   }
-  aerFog(); ghoFog();
+  zdSky(); aerFog(); ghoFog();
   if (fl > 0) {
     const f = fl * fl, add = [0.55 * f, 0.6 * f, 0.75 * f];
     R3.sky = [R3.sky[0] + add[0], R3.sky[1] + add[1], R3.sky[2] + add[2]]; R3.zen = mix3(R3.zen, [0.55, 0.6, 0.8], f * 0.7); R3.hor = mix3(R3.hor, [0.7, 0.74, 0.9], f * 0.7);
@@ -16033,6 +16039,7 @@ function drawOverlay() {
     c.globalAlpha = 1;
     drawHitMark(c, sx, sy);
   } else if (!G.over) drawHitMark(c, VW / 2, VH * 0.5);
+  voHud(c);
   if (G.gpsTarget) {
     const t = G.gpsTarget, m = G.mission;
     edgeArrow(t.x, t.y, m ? (m.id === 'truy' && m.stage === 'chase' ? '#ff3b52' : '#ffb23e') : '#ff6ad5', Math.round(dist(P.x, P.y, t.x, t.y) * 0.1) + ' m');
@@ -16477,7 +16484,7 @@ function drawBigMap() {
   if (RESPAWN.police) dot(RESPAWN.police.x, RESPAWN.police.y - 60, '#3f8cff', 7, 'ĐỒN CẢNH SÁT');
   const zmode = ZG.on;
   for (const it of ITEMS) if (it.t <= 0 && !it.drop) dot(it.x, it.y, it.kind === 'health' ? '#ff6b6b' : it.kind === 'armor' ? '#4dabf7' : '#ffd98a', 4, itemName(it.kind));
-  if (zmode) for (const z of zombies) if (z.state !== 'dead') dot(z.x, z.y, '#7ddf5a', z.kind === 'tank' ? 4.5 : 3, z.kind === 'tank' ? 'Zombie to' : z.kind === 'runner' ? 'Zombie chạy nhanh' : 'Zombie');
+  if (zmode) for (const z of zombies) if (z.state !== 'dead') dot(z.x, z.y, '#7ddf5a', z.kind === 'tank' ? 4.5 : 3, z.kind === 'tank' ? 'Zombie to' : z.kind === 'runner' ? 'Zombie chạy nhanh' : z.kind === 'hunter' ? 'Zombie săn đêm' : z.kind === 'howler' ? 'Zombie hú' : 'Zombie');
   for (const d of DROPS) dot(d.x, d.y, '#ffd34d', 5, 'THÙNG TIẾP TẾ · đạn, súng, máu, áo giáp');
   // armories: a green box with a gun mark
   for (const A of ARMORIES) { const ax = X(A.x), ay = Y(A.y), r = 6 * u; mapHit(ax, ay, r * 1.4, 'KHO VŨ KHÍ · lấy súng và đạn miễn phí'); c.fillStyle = '#4b5a32'; c.strokeStyle = '#c9f08a'; c.lineWidth = 1.6 * u; c.fillRect(ax - r, ay - r, r * 2, r * 2); c.strokeRect(ax - r, ay - r, r * 2, r * 2); c.fillStyle = '#e8f7c8'; c.fillRect(ax - r * 0.6, ay - r * 0.25, r * 1.2, r * 0.4); c.fillRect(ax - r * 0.55, ay, r * 0.3, r * 0.5); }
@@ -17254,17 +17261,6 @@ function applyHit(h, dmg, dx, dy, owner) {
 function panicAround(x, y, r) {
   for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
-function punch() {
-  const K = skK('don') * gymK(); P.punchT = 0.18; sfxPunch();
-  const ca = Math.cos(P.aim), sa = Math.sin(P.aim), hx = P.x + ca * 15, hy = P.y + sa * 15;
-  let hit = false;
-  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = true; }
-  for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, hx, hy) < 15 * 15) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = true; }
-  for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22 * K, ca, sa, true); hit = true; }
-  for (const e of gangers.concat(raiders)) if (e.state !== 'down' && dist2(e.x, e.y, hx, hy) < 15 * 15) { gangHurt(e, 22 * K, ca, sa, 'player'); hit = true; }
-  if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && dist2(r.x, r.y, hx, hy) < 15 * 15) { netHit(r.peer, 12); hit = true; }
-  if (hit) { sfxThud(hx, hy); G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
-}
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
 // MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
@@ -17334,7 +17330,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  sungTick(dt);
+  sungTick(dt); voTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
@@ -17345,17 +17341,17 @@ function combatUpdate(dt, c) {
   if (c.fire && !P.fireHeld && gunny) P.fireQ = 0.35;
   const rel = IN.touch && w.scope && P.fireHeld && !c.fire;   // a sniper rifle on a phone: hold to look through the scope, let go to shoot
   P.fireHeld = !!c.fire;
-  const aimNow = c.fire || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
+  const aimNow = c.fire || VO.on || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
   P.gunUp = clamp((P.gunUp || 0) + (aimNow && gunny ? dt / 0.18 : -dt / 0.35), 0, 1);
   const fireNow = IN.touch && w.scope ? rel && P.gunUp >= 0.7 : !gunny ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
   // aiming turns the character toward the mouse point; letting go leaves it facing where it shot
   if (!aimNow && P.aiming) P.a = P.aim;
   P.aiming = aimNow;
-  P.aim = computeAim(c);
+  if (!VO.mv) P.aim = computeAim(c); voFace();
   if (fireNow && P.fireCD <= 0 && sungCan(w, P.weapon)) {
     P.fireQ = 0;
-    if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
-    else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
+    if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
+    else if (w.melee) { const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr); if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; } P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
@@ -17617,7 +17613,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     sfxZDie(z.x, z.y);
     if (byPlayer) {
       nnZombie(z); xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
-      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
+      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { const m = zdPay(z, pay); G.money += m; floatText(z.x, z.y - 14, '+' + fmtMoney(m), '#9be36b'); } ZD.kills++;
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
     if (z.horde || z.king) hordeZombieDown(z, byPlayer);
@@ -17635,8 +17631,8 @@ function pickZombieTarget(z) {
   // hunting a while; a roamer of the night only goes for what it sees nearby. People close by
   // are a tempting detour.
   let best = null, bd = 450;
-  const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
-  if (P.active && !G.over && knows && !sheltered(P.x, P.y)) { bd = Math.min(450, dp * 0.55); best = P; }
+  const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 * zdSense(z) || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
+  if (P.active && !G.over && knows && !sheltered(P.x, P.y)) { bd = Math.min(450 * zdSense(z), dp * 0.55); best = P; }
   for (const p of peds) { if (p.state === 'down' || p.infected || p.role === 'customer') continue; const d = dist(z.x, z.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
   const a = zombieAllyTarget(z, bd); if (a) best = a.t;
   return best;
@@ -17644,11 +17640,11 @@ function pickZombieTarget(z) {
 function zombieAttack(z, t) {
   const d = ZK[z.kind];
   if (t === P) {
-    if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
+    if (P.car) { damageVehicle(P.car, zdDmg(z) * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
     else if (P.z > 2.5) { /* jumped over the bite */ }
-    else { hurtPlayer(d.dmg, Math.atan2(z.y - P.y, z.x - P.x)); bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); if (FIGHTPHYS.on) fpHitPlayer(Math.cos(a), Math.sin(a), FP_ZSTRIKE[z.kind] || 1200); else { P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; } }
+    else if (voHurt(zdDmg(z), Math.atan2(z.y - P.y, z.x - P.x), z)) { bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); if (FIGHTPHYS.on) fpHitPlayer(Math.cos(a), Math.sin(a), FP_ZSTRIKE[z.kind] || 1200); else { P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; } }
   } else if (t.ally) {
-    sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
+    sfxBite(t.x, t.y); hurtAlly(t, zdDmg(z) * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
   } else {
     sfxBite(t.x, t.y);
     knockPed(t, null, Math.cos(z.a), Math.sin(z.a), 40);
@@ -17688,10 +17684,11 @@ function zombieUpdate(z, dt) {
   }
   const tx = t === P && P.car ? P.car.x : t.x, ty = t === P && P.car ? P.car.y : t.y, d = dist(z.x, z.y, tx, ty);
   const reach = (t === P && P.car ? P.car.d.L / 2 + 4 : 10) + ZK[z.kind].r;
+  if (zdStep(z, t, tx, ty, d, dt)) return;   // leaping, howling (6zzt-zombiedem.js)
   if (d < reach) {
     z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
-    if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0; zombieAttack(z, t); }
-  } else navigate(z, tx, ty, z.march && d > 700 ? z.spd * 2.4 : z.spd, dt);
+    if (z.atkCD <= 0 && !(t === P && !P.car && voWind(z, dt))) { z.atkCD = (z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0) - (t === P && !P.car ? VO_WIND : 0); zombieAttack(z, t); }
+  } else { z.voW = 0; navigate(z, tx, ty, z.march && d > 700 ? z.spd * 2.4 : zdSpd(z), dt); }
 }
 function zombiesUpdate(dt) {
   if (!zombies.length && !ZG.on) return;
@@ -17738,7 +17735,7 @@ function spawnWaveZombie() {
     const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(480, 900, P.x, P.y, null) : freeSpotNear(P.x, P.y, 480, 900, false);
     if (!p || inBase(p.x, p.y, 40)) continue;
     if (inView(p.x, p.y, 40) || solidAt(p.x, p.y)) continue;
-    const kind = ZG.tanks > 0 && Math.random() < 0.25 ? 'tank' : Math.random() < ZG.runnerP ? 'runner' : 'walker';
+    const kind = ZG.tanks > 0 && Math.random() < 0.25 ? 'tank' : Math.random() < ZG.runnerP ? 'runner' : ZG.wave >= 3 && Math.random() < 0.1 ? 'hunter' : 'walker';
     if (kind === 'tank') ZG.tanks--;
     const z = spawnZombie(p.x, p.y, kind);
     z.tgt = P; z.tgtT = rr(3, 6);
@@ -17809,7 +17806,7 @@ function combatWorldUpdate(dt) {
   officersUpdate(dt);
   zombiesUpdate(dt);
   zombieModeUpdate(dt);
-  nightZombiesUpdate(dt);
+  nightZombiesUpdate(dt); zdTick(dt);
   nestUpdate(dt);
   hordeUpdate(dt);
   blastUpdate(dt);
@@ -17829,7 +17826,7 @@ function drawCombatBodies3() {
     const s = zScale(z);
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
     if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { ez: z.ez || 0, fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
-    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { ez: z.ez || 0, scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, zdLook(z, { ez: z.ez || 0, scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }));
     qPush(QB.decN, z.x, (z.ez || 0) + 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();
@@ -18157,10 +18154,10 @@ function allyFight(e, dt) {
   if (w.melee) {
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     // closing in on someone with a gun: weave, harder to hit
-    if (d > reach) { const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
+    if (d > reach) { e.voW = 0; const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
-      if (e.fireCD <= 0) { e.fireCD = w.rate * rr(1.05, 1.35); e.swingT = 0.24; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
+      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
     }
     return;
   }
@@ -18691,7 +18688,7 @@ function drawAllies3() {
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
-    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
+    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) }); if (o.blade && e.voW > 0) o.swing = 0.99;
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
@@ -19129,7 +19126,7 @@ function gangMelee(owner, inArc, ca, sa, w) {
     if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     // the war's gangs and the Trẻ Trâu who came to jeer: blows land both ways
     if (GANG.shooter && (GANG.shooter.brawl || GANG.shooter.brawlTaunt)) for (const e of gangers) if (e.state !== 'down' && e.crew && (GANG.shooter.brawl ? e.crew.brawlTaunt : e.crew.brawl) && (!e.inCar || e.inCar.biker) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.5, ca, sa); hit = true; }
-    if (playerTargetable() && inArc(P.x, P.y, 6)) { hurtPlayer(w.dmg * 0.3, Math.atan2(-sa, -ca)); bleed(P.x, P.y, ca, sa, 3); hit = true; }
+    if (playerTargetable() && inArc(P.x, P.y, 6)) { if (voHurt(w.dmg * 0.3, Math.atan2(-sa, -ca), HITBY)) bleed(P.x, P.y, ca, sa, 3); hit = true; }
     for (const list of [mates, soldiers, raiders]) for (const e of list) if (e.state !== 'down' && !e.inCar && !(e.z > 0) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
   }
@@ -19607,22 +19604,21 @@ function nightZombiesUpdate(dt) {
   for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.story && dist2(z.x, z.y, cam.x, cam.y) > 1600 * 1600 && !inView(z.x, z.y, 40)) z.remove = true;
   NZ.nextT -= dt;
   if (NZ.nextT > 0) return;
-  NZ.nextT = rr(60, 150);
+  NZ.nextT = rr(60, 150) * (1 - 0.35 * Math.min(1, zdK())) * (ZD.blood ? 0.45 : 1);
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
-  if (alive > 10 || GHO.near || GHO.ride || Math.random() < 0.35 || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
+  if (alive > 10 + 4 * zdK() || GHO.near || GHO.ride || !ZD.blood && Math.random() < 0.35 - 0.15 * zdK() || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
   nightOutbreak();
 }
 // a small horde shows up out of sight, 450–800 away (later at night: more runners)
 function nightOutbreak() {
-  const n = 4 + Math.floor(Math.random() * 5), late = G.clock < 4 * 60 && G.clock >= 0;
+  const zk = zdK(), st = {}, n = 4 + Math.floor(Math.random() * 5) + Math.floor(3 * zk), late = G.clock < 4 * 60 && G.clock >= 0;
   let c = null;
   for (let k = 0; k < 20 && !c; k++) { const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(450, 800, P.x, P.y, null) : freeSpotNear(P.x, P.y, 450, 800, true); if (p && dist(p.x, p.y, P.x, P.y) < 900 && !inBase(p.x, p.y, 60) && !inView(p.x, p.y, 40) && !solidAt(p.x, p.y)) c = p; }
   if (!c) return false;
   let made = 0;
   for (let i = 0; i < n; i++) {
     const s = freeSpotNear(c.x, c.y, 0, 40, false) || c;
-    const kind = Math.random() < (late ? 0.3 : 0.12) ? 'runner' : Math.random() < 0.06 ? 'tank' : 'walker';
-    const z = spawnZombie(s.x, s.y, kind); z.roam = true; z.heardT = 0; made++;
+    const z = zdBoost(spawnZombie(s.x, s.y, zdKind(late, st))); z.roam = true; z.heardT = 0; made++;
   }
   toast('Có ' + made + ' zombie xuất hiện gần đây!', 3);
   sfxGroan(c.x, c.y, true);
@@ -38382,6 +38378,268 @@ function mauTick(dt) {
     if ((M.st -= dt) <= 0) { M.st = rr(0.45, 0.8); if (!lie && Math.hypot(e.x - (M.sx || 0), e.y - (M.sy || 0)) > 7) { M.sx = e.x; M.sy = e.y; stain(e.x + rr(-2, 2), e.y + rr(-2, 2), rr(1.2, 2.6), 'blood'); } }
   }
 }
+/* =====================================================================
+   VÕ TAY KHÔNG (người dùng yêu cầu: võ tay không có đỡ và phản đòn)
+   - A chain of blows with bare hands: jab, cross, hook, kick. Each lands part-way through its movement
+     (VO_MV: T seconds long, lands at h), with its own weight behind it (st = [kg, speed], see FP_STRIKE).
+   - Holding the right mouse button (Num Del, the ĐỠ button) raises the guard: blows from the front cost
+     little health but tire the arms (VO.st). Raised just before the blow (VO_PARRY) it is turned aside:
+     the attacker staggers, and the next punch throws them to the ground.
+   - Enemies who go for the player wind up first (voWind) so the blow can be seen coming, a mark over the
+     head says when; some raise their own guard under a chain of punches: only the kick breaks it.
+   voPose moves the arms, the chest and the kicking leg on top of the walk (called at the end of rpHands).
+   ===================================================================== */
+const VO_MV = {
+  jab: { T: 0.27, h: 0.1, dmg: 0.8, st: [6, 150] }, cross: { T: 0.32, h: 0.12, dmg: 1, st: [6, 200] },
+  hook: { T: 0.38, h: 0.15, dmg: 1.2, st: [7, 220] }, kick: { T: 0.52, h: 0.2, dmg: 1.6, st: [14, 215] },
+  throw: { T: 0.68, h: 0.3, dmg: 2.6, st: [30, 165] }
+};
+const VO_CHAIN = ['jab', 'cross', 'hook', 'kick'], VO_PARRY = 0.3, VO_WIND = 0.36, VO_HIT = 0.4;   // VO_HIT: where in a pose the blow lands (0..1)
+const VO = { on: false, g: 0, t0: -9, up: -9, st: 100, brk: 0, step: 0, last: -9, mv: null, ctr: null, ctrT: -9, n: { block: 0, parry: 0, counter: 0, chain: 0 } };
+
+/* ---------- the player's blows ---------- */
+function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && !(e.knockT > 0) && !e.gone && !e.inCar; }
+function voNear(r, arc) {   // who stands in front, to turn the body to them
+  let b = null, bd = r; const t = e => { if (!voAlive(e)) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
+}
+function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
+  const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
+  if (ctr) { k = ctr.kind === 'tank' || ctr.kind === 'king' ? 'hook' : 'throw'; P.aim = Math.atan2(ctr.y - P.y, ctr.x - P.x); }
+  else { if (G.t - VO.last > 0.75) VO.step = 0; k = VO_CHAIN[VO.step]; VO.step = (VO.step + 1) % 4; const e = voNear(30, 0.9); if (e) P.aim = Math.atan2(e.y - P.y, e.x - P.x); }
+  const M = VO_MV[k]; VO.mv = { k, t: 0, M, hit: false, ctr }; VO.last = G.t + M.T; P.punchT = M.T; P.a = P.aim; VO.ctr = null;
+  if (ctr) VO.n.counter++; else if (k === 'kick') VO.n.chain++;
+  const e = ctr || voNear(30, 0.6); if (e && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
+  sfxSwing(P.x, P.y); return M.T * 0.96;
+}
+function voLand(m) {
+  const M = m.M, K = skK('don') * gymK() * M.dmg * (m.ctr && m.k === 'hook' ? 2.4 : 1), ca = Math.cos(P.aim), sa = Math.sin(P.aim), far = m.k === 'kick' ? 18 : 15, hx = P.x + ca * far, hy = P.y + sa * far, R = 15; let hit = 0;
+  MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? { w: Object.assign({}, WEAP.fist, { st: M.st }), a: P } : null;
+  try {
+    const only = m.ctr && m.k === 'throw' ? m.ctr : null, near = (e, r) => only ? e === only : dist2(e.x, e.y, hx, hy) < r * r;
+    for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
+    for (const p of peds) if (p.state !== 'down' && near(p, R)) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
+    for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
+    for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
+      if (e.voG > G.t && !m.ctr) {   // their guard is up
+        if (m.k !== 'kick') { hurtAlly(e, 2 * K, ca * 0.2, sa * 0.2); voThud(e.x, e.y, false); hit = Math.max(hit, 0.5); continue; }
+        e.voG = 0; floatText(e.x, e.y, 'VỠ THẾ ĐỠ', '#ffb23e');
+      }
+      gangHurt(e, 22 * K, ca, sa, 'player'); hit = 1;
+      if (e.state !== 'down' && !(e.knockT > 0) && WEAP[e.weapon].melee && !(e.voN > G.t) && Math.random() < (e.boss ? 0.5 : 0.28)) { e.voG = G.t + rr(0.8, 1.3); e.voN = G.t + 3; e.voW = 0; }
+    }
+    if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && near(r, R)) { netHit(r.peer, Math.round(12 * M.dmg)); hit = 1; }
+  } finally { MELEE_NOW = false; FP_SRC = null; }
+  if (!hit) return; voThud(hx, hy, m.k === 'kick' || m.k === 'throw' || m.k === 'hook' && !!m.ctr);
+  if (hit === 1) { G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); camShake(m.k === 'jab' ? 1.2 : m.k === 'cross' ? 1.8 : m.k === 'hook' ? 2.6 : 4.5); }
+}
+function voThud(x, y, big) { const v = vol(x, y); if (v < 0.02) return; if (big) { nz(0.16, 190, 0.7 * v, 'lowpass', 1); tone(74, 0.16, 0.4 * v, 'sine', 0, 40); nz(0.05, 1500, 0.22 * v, 'bandpass', 0.8); } else { nz(0.07, 420, 0.5 * v, 'lowpass', 1); nz(0.03, 1900, 0.16 * v, 'bandpass', 0.9); } }
+
+/* ---------- the guard ---------- */
+function voCan() { return P.active && !P.car && !(P.downT > 0) && !G.over && !P.vault && !(P.z > 1) && !CLP.sit && !!WEAP[P.weapon].melee && !(VO.brk > 0); }
+function voTick(dt) {
+  const want = (IN.mouse.aim || IN.codes.has('NumpadDecimal') || IN.guard) && voCan() && !VO.mv;
+  if (want && !VO.on) { VO.t0 = G.t - VO.up > 0.32 ? G.t : -9; }   // hammering the button parries nothing
+  if (!want && VO.on) VO.up = G.t;
+  VO.on = want; VO.g = clamp(VO.g + (want ? dt / 0.1 : -dt / 0.16), 0, 1);
+  if (VO.brk > 0) VO.brk -= dt; else if (VO.st < 100) VO.st = Math.min(100, VO.st + (VO.on ? 6 : 26) * dt);
+  const m = VO.mv; if (!m) return; m.t += dt;
+  if (P.downT > 0 || P.car || !P.active) { VO.mv = null; return; }
+  if (!m.hit && m.t >= m.M.h) { m.hit = true; voLand(m); }
+  if (m.t >= m.M.T) VO.mv = null;
+}
+function voSlow() { return VO.on ? 0.55 : 1; }
+function voFace() {   // on guard the body turns to whoever is about to strike
+  if (!VO.on) return; let b = null, bd = 34;
+  for (const L of [gangers, zombies, raiders]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
+  if (b) P.aim = Math.atan2(b.y - P.y, b.x - P.x);
+}
+// a blow of d points from direction `from` by src: what is left of it. -1: turned aside
+function voTake(d, from, src) {
+  if (!VO.on || Math.abs(wrapAng(from - P.aim)) > 1.25) return d;
+  const heavy = !!src && (src.kind === 'tank' || src.kind === 'king'), px = -Math.cos(from), py = -Math.sin(from);
+  if (G.t - VO.t0 < VO_PARRY && src && src.kind !== 'king') {
+    VO.ctr = src; VO.ctrT = G.t + 1.2; VO.n.parry++; VO.st = Math.min(100, VO.st + 20); src.voW = 0; src.fpx = -px * -8; src.fpy = -py * -8;
+    if (ZK[src.kind]) { src.state = 'stun'; src.stunT = heavy ? 0.7 : 1.1; } else { src.fpT = Math.max(src.fpT || 0, 1); src.fireCD = Math.max(src.fireCD || 0, 1.3); src.swingT = 0; }
+    floatText(P.x, P.y, 'ĐỠ ĐẸP · ĐÁNH LẠI!', '#7dffa8'); camShake(2);
+    nz(0.05, 2600, 0.5, 'bandpass', 1.2); tone(660, 0.12, 0.16, 'triangle', 0, 990); return -1;
+  }
+  VO.n.block++; VO.st -= 9 + d * (heavy ? 1.6 : 1.1); voThud(P.x, P.y, heavy); camShake(heavy ? 4 : 1.6); P.vx += px * (heavy ? 60 : 22); P.vy += py * (heavy ? 60 : 22); P.fpNoFall = Math.max(P.fpNoFall || 0, G.t + 0.4);
+  if (VO.st <= 0) { VO.st = 30; VO.brk = 1.4; VO.on = false; P.fpT = 0.7; floatText(P.x, P.y, 'MỎI TAY · VỠ THẾ ĐỠ', '#ff6a5a'); return d * 0.7; }
+  return d * (heavy ? 0.45 : 0.12);
+}
+// the same for a blow that calls hurtPlayer itself: true if it still lands
+function voHurt(d, from, src) {
+  const k = voTake(d, from, src); if (k < 0) return false; if (k === d) { hurtPlayer(d, from); return true; }
+  const n = FP_NOPUSH; FP_NOPUSH = true; try { hurtPlayer(k, from); } finally { FP_NOPUSH = n; } return false;
+}
+// an enemy about to strike the player: the arm goes back first. True while it does
+function voWind(e, dt) {
+  if (e.fpT > 0) { e.voW = 0; return true; }
+  if (e.voG > G.t) return true;
+  if (!(e.voW > 0)) { e.voW = VO_WIND; e.voK = VO_CHAIN[Math.random() * 4 | 0]; return true; }
+  e.voW -= dt; if (e.voW > 0) return true; e.voW = 0; return false;
+}
+
+/* ---------- how it looks ---------- */
+const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
+function voMine() {
+  const m = VO.mv; if (!m && VO.g < 0.02) return undefined;
+  _vo.k = m ? m.k : null; _vo.p = m ? m.t < m.M.h ? m.t / m.M.h * VO_HIT : VO_HIT + (m.t - m.M.h) / (m.M.T - m.M.h) * (1 - VO_HIT) : 0; _vo.g = m ? 0.6 : VO.g; _vo.b = P.weapon !== 'fist'; return _vo;
+}
+function voOf(e) {   // a fighter who is not the player (6b-allies.js)
+  const fist = e.weapon === 'fist', G1 = e.voG > G.t; if (!fist && !G1) return undefined;
+  _voE.b = !fist; _voE.g = G1 ? 1 : e.tgt && foeNear(e) && fist ? 0.75 : 0; _voE.k = null; _voE.p = 0;
+  if (!G1 && e.voW > 0) { _voE.k = e.voK; _voE.p = VO_HIT * (1 - e.voW / VO_WIND); }
+  else if (e.swingT > 0 && e.voH !== undefined && G.t - e.voH < 0.32) { _voE.k = e.voK || 'jab'; _voE.p = VO_HIT + (G.t - e.voH) / 0.32 * (1 - VO_HIT); }
+  return _voE.k || _voE.g ? _voE : undefined;
+}
+// a leg reached to a place takes its toes along
+const _vf = new Float32Array(12);
+function voLeg(q, x, y, z, px, py, pz, w) {
+  const F = RG[RB[q === 'l' ? 'foot.L' : 'foot.R']], T = RG[RB[q === 'l' ? 'toe.L' : 'toe.R']]; _vf.set(F); rpReach(q, x, y, z, px, py, pz, w);
+  let s2 = 0; for (let j = 0; j < 3; j++) s2 += _vf[j] * _vf[j]; const O = new Float32Array(T), Q = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Q.push((F[i * 4] * _vf[j * 4] + F[i * 4 + 1] * _vf[j * 4 + 1] + F[i * 4 + 2] * _vf[j * 4 + 2]) / s2);
+  for (let i = 0; i < 3; i++) for (let c = 0; c < 4; c++) { let v = 0; for (let j = 0; j < 3; j++) v += Q[i * 3 + j] * (O[j * 4 + c] - (c === 3 ? _vf[j * 4 + 3] : 0)); T[i * 4 + c] = v + (c === 3 ? F[i * 4 + 3] : 0); }
+}
+// arms, chest and leg in the body's own metres (+x its left, +z forward)
+function voPose(st, v, o) {
+  const N = RG[RB.neck], hp = RG[RB.hips], hd = RG[RB.head], B = RG[RB['spine.001']], k = v.k, p = v.p, g = v.g, hit = k ? p < VO_HIT ? smooth01(p, 0, VO_HIT) : 1 - smooth01(p, VO_HIT + 0.12, 1) : 0, back = k ? smooth01(p, 0, 0.2) * (1 - smooth01(p, 0.2, VO_HIT)) : 0;
+  const still = st.m < 0.35, w = clamp(Math.max(g, k ? 1 : 0), 0, 1), turn = (l, an) => rpTurnBones(GAIT_UP, l[3], l[7], l[11], 0, 1, 0, an), bend = an => rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, an);
+  const low = o.fp ? -0.16 : 0;
+  // a fighter's stance: left foot ahead, knees soft
+  if (still && !o.crouch && w > 0.05 && !o.fp) {
+    const L = RG[RB['foot.L']], R = RG[RB['foot.R']], lx = L[3], ly = L[7], lz = L[11], rx = R[3], ry = R[7], rz = R[11], d = 0.05 * w; for (const b of GAIT_ALL) RG[b][7] -= d;
+    voLeg('l', lx + 0.03, ly, lz + 0.17, 0.15, 0, 1, w); if (k !== 'kick') voLeg('r', rx - 0.05, ry, rz - 0.17, -0.25, 0, 1, w);
+  }
+  if (k === 'jab') turn(B, -0.35 * hit + 0.1 * back); else if (k === 'cross') turn(B, 0.6 * hit - 0.15 * back); else if (k === 'hook') turn(B, -0.75 * hit + 0.45 * back);
+  else if (k === 'kick') { turn(B, 0.35 * hit); bend(-0.38 * hit); } else if (k === 'throw') { turn(B, -0.5 + 1.5 * smooth01(p, 0.25, 0.75)); bend(0.55 * hit); }
+  else if (g > 0) bend(0.1 * g);
+  if (k === 'kick') { const q = smooth01(p, 0, 0.26) * (1 - smooth01(p, 0.72, 1)), e = smooth01(p, 0.2, VO_HIT) * (1 - smooth01(p, VO_HIT + 0.1, 0.8)); voLeg('r', -0.1 + 0.06 * e, hp[7] - 0.34 + 0.46 * e, 0.24 + 0.62 * e, -0.3, 0.6, 1, q); }
+  if (v.b) { if (g > 0 && !k) rpReach('R', -0.02, N[7] + 0.02 + low, 0.36, -1, -0.4, 0.1, g * 0.9); return; }   // a blade held across
+  const gy = hd[7] + 0.0 + low, tL = [0.1, gy, 0.3], tR = [-0.09, gy - 0.05, 0.2], y = N[7] + 0.03;   // both fists before the face
+  if (k === 'jab') { tL[0] = lerp(0.12, -0.02, hit); tL[1] = lerp(gy, y + 0.04, hit); tL[2] = 0.24 - 0.08 * back + 0.46 * hit; }
+  else if (k === 'cross') { tR[0] = lerp(-0.12, 0.02, hit); tR[1] = lerp(gy, y + 0.03, hit); tR[2] = 0.18 - 0.1 * back + 0.54 * hit; }
+  else if (k === 'hook') { tL[0] = 0.12 + 0.42 * back - 0.16 * hit; tL[1] = y + 0.02; tL[2] = 0.24 - 0.02 * back + 0.28 * hit; }
+  else if (k === 'throw') { const a = smooth01(p, 0, 0.25), b = smooth01(p, 0.3, 0.6), c = 1 - smooth01(p, 0.75, 1); tL[0] = lerp(0.1, 0.02 - 0.3 * b, a * c); tR[0] = lerp(-0.09, -0.08 - 0.3 * b, a * c); tL[1] = lerp(gy, y - 0.05 - 0.6 * b, a * c); tR[1] = lerp(gy, y + 0.05 - 0.62 * b, a * c); tL[2] = lerp(0.3, 0.5 - 0.12 * b, a * c); tR[2] = lerp(0.2, 0.5 - 0.1 * b, a * c); }
+  rpReach('L', tL[0], tL[1], tL[2], k === 'hook' ? 1 : 0.5, k === 'hook' ? 0.1 : -1, -0.2, w); rpReach('R', tR[0], tR[1], tR[2], -0.5, -1, -0.2, w);
+}
+// marks on the screen: who is about to strike, and how tired the arms are
+function voHud(c) {
+  if (P.car || G.over || !P.active) return;
+  if (WEAP[P.weapon].melee) for (const L of [gangers, raiders, zombies]) for (const e of L) if (e.voW > 0 && dist2(e.x, e.y, P.x, P.y) < (e.lp ? 140 * 140 : 60 * 60)) {
+    const q = project(e.x, 21.5 * (ZK[e.kind] ? zScale(e) : 1), e.y, _pp); if (!q) continue; const now = e.voW < VO_PARRY, r = now ? 9 : 6;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.arc(q.x, q.y, r + 2, 0, TAU); c.fill(); c.fillStyle = now ? '#ff4b3a' : '#ffd34d'; c.beginPath(); c.arc(q.x, q.y, r, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.fillRect(q.x - 1.3, q.y - 4.6, 2.6, 5.4); c.fillRect(q.x - 1.3, q.y + 2, 2.6, 2.4);
+  }
+  if (VO.st < 99 || VO.g > 0.05) {
+    const x = VW / 2, y = VH * 0.5 + 34, W = 74, k = clamp(VO.st / 100, 0, 1); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x - W / 2 - 1.5, y - 1.5, W + 3, 7); c.fillStyle = VO.brk > 0 ? '#ff5a4a' : k < 0.35 ? '#ffb23e' : '#8fd3ff'; c.fillRect(x - W / 2, y, W * k, 4);
+  }
+}
+/* =====================================================================
+   ZOMBIE ĐÊM MẠNH HƠN (người dùng yêu cầu)
+   - The later the night, the stronger the dead (zdK: 0 at dusk, 1 from 23:00 to 4:00): faster, harder
+     bites, more health, sharper ears, bigger groups, more often. Story jobs, Đêm Zombie and the big
+     attack keep their own strength.
+   - Two new kinds: the hunter (hunter, SĂN ĐÊM) crouches, then leaps from afar and throws people down;
+     the howler (howler, KẺ HÚ) screams: everything dead nearby hears it, runs, and more come.
+   - Their eyes glow in the dark. Head lamps dazzle them (high beam further): they slow down, no leaping.
+   - Every fourth night is a blood moon (ĐÊM TRĂNG MÁU): red sky, far more of them, double pay, and a
+     reward at dawn for whoever is still standing.
+   ===================================================================== */
+ZK.hunter = { hp: 110, spd: [66, 80], dmg: 11, r: 8, score: 35 }; ZK.howler = { hp: 95, spd: [44, 52], dmg: 6, r: 8, score: 30 };
+FP_MASS.hunter = 58; FP_MASS.howler = 68; FP_ZSTRIKE.hunter = 1300; FP_ZSTRIKE.howler = 900;
+const ZD = { blood: false, night: -1, kills: 0, died: false, leaps: 0, howls: 0, red: 0, LEAP_T: 0.55, PREP: 0.5 };
+const ZD_COL = { hunter: [0.5, 0.58, 0.78], howler: [1.15, 0.72, 0.66] };
+
+function zdRamp(m) { const h = m / 60; return h >= 19 ? clamp(0.15 + (h - 19) / 4 * 0.85, 0, 1) : h < 4 ? 1 : h < 5 ? lerp(1, 0.4, h - 4) : 0; }
+function zdK(z) { if (ZG.on || z && (z.story || z.horde || z.dp || z.king)) return 0; return zdRamp(G.clock) * (ZD.blood ? 1.35 : 1); }
+function zdSpd(z) { const k = zdK(z); return z.spd * (1 + 0.28 * k) * (z.rageT > 0 ? 1.35 : 1) * (z.blindT > 0 ? 0.4 : 1); }
+function zdDmg(z) { return ZK[z.kind].dmg * (1 + 0.35 * zdK(z)); }
+function zdSense(z) { return (1 + 0.5 * zdK(z)) * (P.crouch && !P.car ? 0.5 : 1); }
+function zdPay(z, pay) { return Math.round((z.kind === 'hunter' || z.kind === 'howler' ? 15000 : pay) * (ZD.blood && !z.horde ? 2 : 1)); }
+function zdKind(late, st) {   // who comes: st counts what the group already has
+  const k = zdK(); if (k > 0.45 && !st.how && Math.random() < 0.1 * k) { st.how = 1; return 'howler'; }
+  if (k > 0.35 && (st.hun || 0) < 3 && Math.random() < 0.17 * k) { st.hun = (st.hun || 0) + 1; return 'hunter'; }
+  return Math.random() < (late ? 0.3 : 0.12) + 0.1 * k ? 'runner' : Math.random() < 0.06 + 0.05 * k ? 'tank' : 'walker';
+}
+function zdBoost(z) { const k = zdK(z); z.max = Math.round(z.max * (1 + 0.5 * k)); z.hp = z.max; return z; }
+
+/* ---------- a step of one zombie. True: it is busy with its own thing ---------- */
+function zdStep(z, t, tx, ty, d, dt) {
+  if (z.rageT > 0) z.rageT -= dt; if (z.blindT > 0) z.blindT -= dt;
+  if (z.lp) return zdLeap(z, dt);
+  if (z.how > 0) { z.how -= dt; z.vx *= 0.8; z.vy *= 0.8; z.phase += dt * 2; return true; }
+  if (z.kind === 'hunter') {
+    z.leapCD = (z.leapCD === undefined ? rr(0.5, 1.6) : z.leapCD) - dt;
+    if (z.leapCD <= 0 && d > 34 && d < 105 && !(z.blindT > 0) && !(t === P && P.car) && !(t.ez > 3) && zdClear(z.x, z.y, tx, ty)) { z.lp = { p: 0, x: 0, y: 0 }; z.voW = ZD.PREP + ZD.LEAP_T; if (dist2(z.x, z.y, cam.x, cam.y) < 9e4) zdSnd('ho', z); return true; }
+  } else if (z.kind === 'howler') {
+    z.howCD = (z.howCD === undefined ? rr(0.4, 1.2) : z.howCD) - dt;
+    if (z.howCD <= 0 && t === P && d < 280) { zdHowl(z); return true; }
+  }
+  return false;
+}
+function zdClear(x0, y0, x1, y1) { const d = dist(x0, y0, x1, y1), n = Math.ceil(d / 7); for (let i = 1; i < n; i++) if (solidAt(lerp(x0, x1, i / n), lerp(y0, y1, i / n), true)) return false; return true; }
+function zdLeap(z, dt) {
+  const L = z.lp, t = z.tgt; L.p += dt;
+  if (L.p < ZD.PREP) {   // crouched, eyes on them; the place to land is chosen as it takes off
+    z.voW = ZD.PREP + ZD.LEAP_T - L.p; z.vx *= 0.7; z.vy *= 0.7; if (t) z.a = Math.atan2(t.y - z.y, t.x - z.x);
+    if (!zombieValidTarget(t)) { z.lp = null; z.voW = 0; } return true;
+  }
+  if (!L.go) { L.go = true; const q = 0.35, tx = t ? t.x + (t.vx || 0) * q : z.x, ty = t ? t.y + (t.vy || 0) * q : z.y, d = Math.min(118, dist(z.x, z.y, tx, ty)); z.a = Math.atan2(ty - z.y, tx - z.x); L.v = Math.max(0, d - 5) / ZD.LEAP_T; ZD.leaps++; }
+  const k = (L.p - ZD.PREP) / ZD.LEAP_T; z.voW = Math.max(0.001, ZD.PREP + ZD.LEAP_T - L.p); z.vx = Math.cos(z.a) * L.v; z.vy = Math.sin(z.a) * L.v; z.x += z.vx * dt; z.y += z.vy * dt; pedCollideStatic(z, 6);
+  z.z = Math.max(0, 26 * 4 * k * (1 - k) * 0.55);
+  if (k < 1) return true;
+  z.z = 0; z.lp = null; z.voW = 0; z.leapCD = rr(2.6, 4.2); z.atkCD = 0.9; z.vx *= 0.2; z.vy *= 0.2; puffLand(z.x, z.y);
+  if (t && zombieValidTarget(t) && dist(z.x, z.y, t.x, t.y) < 16) {
+    const a = Math.atan2(t.y - z.y, t.x - z.x);
+    if (t === P) { if (!P.car && !(P.z > 6)) { const n = VO.n.block + VO.n.parry; if (voHurt(zdDmg(z) * 1.3, a + Math.PI, z) || VO.n.block + VO.n.parry === n) { if (P.downT <= 0 && P.hp > 0) { knockPlayer(Math.cos(a), Math.sin(a), 70); P.downT = 1.1; } bleed(P.x, P.y, Math.cos(a), Math.sin(a), 4); } sfxBite(z.x, z.y); } }
+    else zombieAttack(z, t);
+  } else { z.state = 'stun'; z.stunT = 0.7; }   // missed: it needs a moment
+  return true;
+}
+function zdHowl(z) {
+  z.how = 1.5; z.howCD = rr(12, 17); ZD.howls++; zdSnd('hu', z); camShake(2.5); let n = 0;
+  for (const q of zombies) if (q !== z && q.state !== 'dead' && !q.story && dist2(q.x, q.y, z.x, z.y) < 900 * 900) { q.heardT = 14; q.hx = P.x; q.hy = P.y; q.rageT = 5.5; q.tgtT = 0; if (P.active) q.tgt = zombieValidTarget(P) ? P : q.tgt; n++; }
+  if (!z.called && n < 14 && zombiesAllowed()) { z.called = true; for (let i = 0; i < 3; i++) { const s = freeSpotNear(z.x, z.y, 260, 520, true); if (!s || inView(s.x, s.y, 30)) continue; const q = zdBoost(spawnZombie(s.x, s.y, Math.random() < 0.35 ? 'runner' : 'walker')); q.roam = true; q.heardT = 16; q.hx = P.x; q.hy = P.y; q.rageT = 5; } }
+  floatText(z.x, z.y, 'NÓ ĐANG GỌI BẦY!', '#ff7a5a');
+}
+function zdSnd(k, z) {
+  const v = vol(z.x, z.y); if (v < 0.03 || !AU.ctx) return;
+  if (k === 'ho') { nz(0.45, 340, 0.35 * v, 'bandpass', 2.5); tone(95, 0.45, 0.22 * v, 'sawtooth', 0, 60); } else { tone(300, 0.5, 0.2 * v, 'sawtooth', 0, 900); tone(900, 1.1, 0.2 * v, 'sawtooth', 0.45, 420); tone(907, 1.1, 0.14 * v, 'square', 0.47, 415); nz(1.4, 1300, 0.2 * v, 'bandpass', 3, undefined, 0.1); }
+}
+
+/* ---------- head lamps and the blood moon ---------- */
+function zdTick(dt) {
+  const v = P.car;
+  if (v && P.active && R3.night > 0.3 && zombies.length) {
+    const m = lampMode(v, R3.night); if (m.k > 0.3 && !m.fog) { const R = m.hi ? 260 : 120, ca = Math.cos(v.a), sa = Math.sin(v.a); for (const z of zombies) { if (z.state === 'dead' || z.king) continue; const dx = z.x - v.x, dy = z.y - v.y, f = dx * ca + dy * sa; if (f > 0 && f < R && Math.abs(-dx * sa + dy * ca) < 12 + f * 0.3) z.blindT = 0.5; } }
+  }
+  const nt = isNightClock(), id = G.clock >= 19 * 60 ? G.day || 0 : (G.day || 0) - 1;
+  if (nt && ZD.night !== id) { ZD.night = id; ZD.kills = 0; ZD.died = false; ZD.blood = NZ.enabled && id > 0 && id % 4 === 3 && !NZ.noBlood; if (ZD.blood && !ZG.on && !G.mission) { bigMsg('ĐÊM TRĂNG MÁU', 'Zombie đông và khỏe hơn hẳn · trụ tới sáng có thưởng', 'bad', 4); NZ.nextT = Math.min(NZ.nextT, 12); } }
+  if (!nt && ZD.night !== -1) {
+    if (ZD.blood && !ZD.died && ZD.kills > 0 && P.active) { const m = 60000 + Math.min(40, ZD.kills) * 3000; G.money += m; xpGain(60, 'trăng máu'); bigMsg('QUA ĐÊM TRĂNG MÁU', 'Hạ ' + ZD.kills + ' zombie · thưởng ' + fmtMoney(m), 'good', 4); save(); }
+    ZD.night = -1; ZD.blood = false;
+  }
+  if (ZD.blood && P.hp <= 0) ZD.died = true;
+  ZD.red += ((ZD.blood ? smooth01(zdRamp(G.clock), 0, 0.6) : 0) - ZD.red) * Math.min(1, dt * 0.7);
+}
+function zdSky() {
+  const k = ZD.red; if (k < 0.01) return; const mx = (a, b, q) => mix3(a, b, q * k);
+  R3.zen = mx(R3.zen, [0.13, 0.015, 0.03], 0.85); R3.hor = mx(R3.hor, [0.36, 0.05, 0.05], 0.8); R3.fogCol = mx(R3.fogCol, [0.24, 0.04, 0.045], 0.75); R3.sunCol = mx(R3.sunCol, [0.34, 0.09, 0.08], 0.8); R3.sky = mx(R3.sky, [0.26, 0.1, 0.11], 0.6);
+}
+// what the drawing of a zombie adds: the colour, the crouch and the flight of a hunter, the howler's thrown-back head
+function zdLook(z, o) {
+  o.zdE = z; if (ZD_COL[z.kind]) o.tint = ZD_COL[z.kind];
+  if (z.z > 0) o.y = z.z;
+  if (z.lp) o.lean = [z.lp.go ? 0.75 : 0.45 * smooth01(z.lp.p, 0, 0.2), 0]; else if (z.how > 0) o.lean = [-0.38, 0]; else if (z.kind === 'hunter') o.lean = [0.22, 0];
+  return o;
+}
+// glowing eyes, on the head bone (called by personRig while _B is the body's place)
+function zdEyes(o, yo) {
+  const e = o.zdE, k = R3.night * (e.blindT > 0 ? 1.6 : 1); if (k < 0.25) return; const C = e.kind === 'hunter' ? [1, 0.85, 0.2] : [1, 0.16, 0.1], w = e.rageT > 0 ? 1.5 : 1;
+  rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.head); m34mul(_HB, _B, _Bt);
+  for (const sd of [-0.4, 0.4]) { const p = m34pt(_HB, [1.25, 1.75, sd]); qPush(QB.billA, p[0], p[1], p[2], 1.1 * w, ...atCell(AT.soft), 0, 1, C[0], C[1], C[2], 0.9 * k); }
+}
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the
@@ -39124,7 +39382,7 @@ function audioUpdate() {
 
 /* ---------------- DOM helpers ---------------- */
 const $ = id => document.getElementById(id);
-const EL = { bNap: $('bNap'), hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), fps: $('fps'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap'), passL: $('passL') };
+const EL = { bNap: $('bNap'), bDo: $('bDo'), hud: $('hud'), touch: $('touch'), money: $('money'), stars: $('stars'), clock: $('clock'), hp: $('hpFill'), vehBar: $('vehBar'), veh: $('vehFill'), nitroBar: $('nitroBar'), nitro: $('nitroFill'), speed: $('speed'), fps: $('fps'), obj: $('obj'), objText: $('objText'), objSub: $('objSub'), toast: $('toast'), hint: $('hint'), big: $('big'), bigT: $('bigT'), bigS: $('bigS'), flash: $('flash'), fade: $('fade'), act: $('bAct'), arm: $('armFill'), armBar: $('armBar'), weap: $('weap'), weapN: $('weapName'), weapA: $('weapAmmo'), fireL: $('fireL'), bWeap: $('bWeap'), passL: $('passL') };
 const STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 EL.stars.innerHTML = STAR_SVG.repeat(5);
 const starEls = Array.from(EL.stars.querySelectorAll('svg'));
@@ -39250,6 +39508,7 @@ function hudUpdate(dt) {
   }
   { const w = WEAP[P.weapon]; setText(EL.fireL, 'fl', w.melee ? w.verb || 'ĐẤM' : 'BẮN'); }
   setHidden(EL.bWeap, 'bw', !hasWeapons()); setHidden(EL.bNap, 'bnap', !(isGun(P.weapon) && SUNG_K[P.weapon].mag && P.ammo[P.weapon] > 0));
+  setHidden(EL.bDo, 'bdo', !WEAP[P.weapon].melee);
   const foot = !P.car; if (HUDC.foot !== foot) { HUDC.foot = foot; EL.touch.classList.toggle('foot', foot); }
   const cf = !foot && canCarAttack(); if (HUDC.cf !== cf) { HUDC.cf = cf; EL.touch.classList.toggle('carfire', cf); }
   const tm = !foot && mates.length > 0; if (HUDC.tm !== tm) { HUDC.tm = tm; EL.touch.classList.toggle('team', tm); }
@@ -39271,7 +39530,7 @@ const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.guard = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
@@ -39533,6 +39792,7 @@ lookzone.addEventListener('pointermove', e => { if (e.pointerId !== IN.look.id) 
 const endLook = e => { if (e.pointerId === IN.look.id) IN.look.id = null; };
 lookzone.addEventListener('pointerup', endLook); lookzone.addEventListener('pointercancel', endLook);
 holdBtn($('bNap'), () => { sungKey(); }, () => {});
+holdBtn($('bDo'), () => { IN.guard = true; }, () => { IN.guard = false; });
 holdBtn($('bWeap'), () => { vkKeyDown(); }, () => { vkKeyUp(); });
 holdBtn($('bTeam'), () => { teamAction(); });
 holdBtn($('bPass'), () => { passKey(); });
@@ -39557,8 +39817,8 @@ function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên, né xe và zombie'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ (lúc ở trên cao né được xe tông và zombie cắn)'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });

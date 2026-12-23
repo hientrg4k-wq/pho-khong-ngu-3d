@@ -322,17 +322,6 @@ function applyHit(h, dmg, dx, dy, owner) {
 function panicAround(x, y, r) {
   for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
-function punch() {
-  const K = skK('don') * gymK(); P.punchT = 0.18; sfxPunch();
-  const ca = Math.cos(P.aim), sa = Math.sin(P.aim), hx = P.x + ca * 15, hy = P.y + sa * 15;
-  let hit = false;
-  for (const z of zombies) if (z.state !== 'dead' && dist2(z.x, z.y, hx, hy) < (14 + ZK[z.kind].r) ** 2) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = true; }
-  for (const p of peds) if (p.state !== 'down' && dist2(p.x, p.y, hx, hy) < 15 * 15) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = true; }
-  for (const o of cops) if (o.state !== 'down' && dist2(o.x, o.y, hx, hy) < 15 * 15) { hurtCop(o, 22 * K, ca, sa, true); hit = true; }
-  for (const e of gangers.concat(raiders)) if (e.state !== 'down' && dist2(e.x, e.y, hx, hy) < 15 * 15) { gangHurt(e, 22 * K, ca, sa, 'player'); hit = true; }
-  if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && dist2(r.x, r.y, hx, hy) < 15 * 15) { netHit(r.peer, 12); hit = true; }
-  if (hit) { sfxThud(hx, hy); G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
-}
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
 // MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
@@ -402,7 +391,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  sungTick(dt);
+  sungTick(dt); voTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
@@ -413,17 +402,17 @@ function combatUpdate(dt, c) {
   if (c.fire && !P.fireHeld && gunny) P.fireQ = 0.35;
   const rel = IN.touch && w.scope && P.fireHeld && !c.fire;   // a sniper rifle on a phone: hold to look through the scope, let go to shoot
   P.fireHeld = !!c.fire;
-  const aimNow = c.fire || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
+  const aimNow = c.fire || VO.on || ((IN.mouse.aim || IN.codes.has('NumpadDecimal')) && !w.melee) || P.fireCD > 0 || P.fireQ > 0;
   P.gunUp = clamp((P.gunUp || 0) + (aimNow && gunny ? dt / 0.18 : -dt / 0.35), 0, 1);
   const fireNow = IN.touch && w.scope ? rel && P.gunUp >= 0.7 : !gunny ? c.fire : (c.fire || P.fireQ > 0) && P.gunUp >= 0.7;
   // aiming turns the character toward the mouse point; letting go leaves it facing where it shot
   if (!aimNow && P.aiming) P.a = P.aim;
   P.aiming = aimNow;
-  P.aim = computeAim(c);
+  if (!VO.mv) P.aim = computeAim(c); voFace();
   if (fireNow && P.fireCD <= 0 && sungCan(w, P.weapon)) {
     P.fireQ = 0;
-    if (w.melee && !w.blade) { punch(); P.fireCD = w.rate; }
-    else if (w.melee) { P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, w, 'player'); }
+    if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
+    else if (w.melee) { const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr); if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; } P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
@@ -685,7 +674,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     sfxZDie(z.x, z.y);
     if (byPlayer) {
       nnZombie(z); xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
-      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { G.money += pay; floatText(z.x, z.y - 14, '+' + fmtMoney(pay), '#9be36b'); }
+      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { const m = zdPay(z, pay); G.money += m; floatText(z.x, z.y - 14, '+' + fmtMoney(m), '#9be36b'); } ZD.kills++;
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
     if (z.horde || z.king) hordeZombieDown(z, byPlayer);
@@ -703,8 +692,8 @@ function pickZombieTarget(z) {
   // hunting a while; a roamer of the night only goes for what it sees nearby. People close by
   // are a tempting detour.
   let best = null, bd = 450;
-  const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
-  if (P.active && !G.over && knows && !sheltered(P.x, P.y)) { bd = Math.min(450, dp * 0.55); best = P; }
+  const dp = dist(z.x, z.y, P.x, P.y), knows = z.roam ? dp < 520 * zdSense(z) || z.heardT > 0 : dp < 650 || z.heardT > 0 || G.t - (z.born || 0) > 25;
+  if (P.active && !G.over && knows && !sheltered(P.x, P.y)) { bd = Math.min(450 * zdSense(z), dp * 0.55); best = P; }
   for (const p of peds) { if (p.state === 'down' || p.infected || p.role === 'customer') continue; const d = dist(z.x, z.y, p.x, p.y); if (d < bd) { bd = d; best = p; } }
   const a = zombieAllyTarget(z, bd); if (a) best = a.t;
   return best;
@@ -712,11 +701,11 @@ function pickZombieTarget(z) {
 function zombieAttack(z, t) {
   const d = ZK[z.kind];
   if (t === P) {
-    if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
+    if (P.car) { damageVehicle(P.car, zdDmg(z) * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
     else if (P.z > 2.5) { /* jumped over the bite */ }
-    else { hurtPlayer(d.dmg, Math.atan2(z.y - P.y, z.x - P.x)); bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); if (FIGHTPHYS.on) fpHitPlayer(Math.cos(a), Math.sin(a), FP_ZSTRIKE[z.kind] || 1200); else { P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; } }
+    else if (voHurt(zdDmg(z), Math.atan2(z.y - P.y, z.x - P.x), z)) { bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); if (FIGHTPHYS.on) fpHitPlayer(Math.cos(a), Math.sin(a), FP_ZSTRIKE[z.kind] || 1200); else { P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; } }
   } else if (t.ally) {
-    sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
+    sfxBite(t.x, t.y); hurtAlly(t, zdDmg(z) * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
   } else {
     sfxBite(t.x, t.y);
     knockPed(t, null, Math.cos(z.a), Math.sin(z.a), 40);
@@ -756,10 +745,11 @@ function zombieUpdate(z, dt) {
   }
   const tx = t === P && P.car ? P.car.x : t.x, ty = t === P && P.car ? P.car.y : t.y, d = dist(z.x, z.y, tx, ty);
   const reach = (t === P && P.car ? P.car.d.L / 2 + 4 : 10) + ZK[z.kind].r;
+  if (zdStep(z, t, tx, ty, d, dt)) return;   // leaping, howling (6zzt-zombiedem.js)
   if (d < reach) {
     z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
-    if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0; zombieAttack(z, t); }
-  } else navigate(z, tx, ty, z.march && d > 700 ? z.spd * 2.4 : z.spd, dt);
+    if (z.atkCD <= 0 && !(t === P && !P.car && voWind(z, dt))) { z.atkCD = (z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0) - (t === P && !P.car ? VO_WIND : 0); zombieAttack(z, t); }
+  } else { z.voW = 0; navigate(z, tx, ty, z.march && d > 700 ? z.spd * 2.4 : zdSpd(z), dt); }
 }
 function zombiesUpdate(dt) {
   if (!zombies.length && !ZG.on) return;
@@ -806,7 +796,7 @@ function spawnWaveZombie() {
     const p = zoneOf(P.x) === 0 ? randomSidewalkPoint(480, 900, P.x, P.y, null) : freeSpotNear(P.x, P.y, 480, 900, false);
     if (!p || inBase(p.x, p.y, 40)) continue;
     if (inView(p.x, p.y, 40) || solidAt(p.x, p.y)) continue;
-    const kind = ZG.tanks > 0 && Math.random() < 0.25 ? 'tank' : Math.random() < ZG.runnerP ? 'runner' : 'walker';
+    const kind = ZG.tanks > 0 && Math.random() < 0.25 ? 'tank' : Math.random() < ZG.runnerP ? 'runner' : ZG.wave >= 3 && Math.random() < 0.1 ? 'hunter' : 'walker';
     if (kind === 'tank') ZG.tanks--;
     const z = spawnZombie(p.x, p.y, kind);
     z.tgt = P; z.tgtT = rr(3, 6);
@@ -877,7 +867,7 @@ function combatWorldUpdate(dt) {
   officersUpdate(dt);
   zombiesUpdate(dt);
   zombieModeUpdate(dt);
-  nightZombiesUpdate(dt);
+  nightZombiesUpdate(dt); zdTick(dt);
   nestUpdate(dt);
   hordeUpdate(dt);
   blastUpdate(dt);
@@ -897,7 +887,7 @@ function drawCombatBodies3() {
     const s = zScale(z);
     if (z.zv === undefined) z.zv = Math.floor(Math.random() * 8);   // looks only: limp side, wounds, torn sleeve
     if (z.state === 'dead') { person(z.look, z.x, z.y, z.a, 'zdead', 0, false, { ez: z.ez || 0, fall: fallOf(z, true), scale: s, sink: -Math.max(0, z.deadT - 2.2) * 9, zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }); continue; }
-    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, { ez: z.ez || 0, scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv });
+    person(z.look, z.x, z.y, z.a, 'zombie', z.phase, true, zdLook(z, { ez: z.ez || 0, scale: s, eyes: true, roll: Math.sin(z.phase * 0.45) * (zHeavy(z) ? 0.06 : 0.12), zk: z.kind === 'king' ? 'tank' : z.kind, zv: z.zv }));
     qPush(QB.decN, z.x, (z.ez || 0) + 0.5, z.y, 0, 16 * s, 16 * s, ...atCell(AT.shadow), 0, 0, 0, 0.45);
   }
   drawZombieExtras3();

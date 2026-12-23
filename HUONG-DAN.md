@@ -85,6 +85,8 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **Bấm nhanh chuột trái** | Bắn 1 viên |
 | **Giữ yên chuột trái** | Bắn liên tục |
 | **Giữ chuột phải** hoặc **Num Del** | Giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ |
+| **Bấm liên tiếp chuột trái** khi tay không | Ra chuỗi đòn: đấm thẳng → đấm chéo → móc → **đá** (đá mạnh nhất, hất ngã) |
+| **Giữ chuột phải** hoặc **Num Del** khi tay không hay cầm đao kiếm | **ĐỠ ĐÒN**. Giơ lên đúng lúc dấu **!** trên đầu địch chuyển đỏ thì hất được đòn, bấm đánh ngay sau đó là **quật ngã** |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí. **Giữ Tab** để mở túi, chọn theo tên |
 | **Y** | Nạp đạn (hết băng thì súng tự nạp) |
 
@@ -149,6 +151,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
 | **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |
 | **NẠP** | Nạp đạn (hết băng thì súng tự nạp) |
+| **ĐỠ** (hiện khi tay không hoặc cầm đao kiếm) | Giữ để đỡ đòn. Giơ đúng lúc dấu **!** đỏ thì hất đòn, chạm **ĐẤM** ngay để quật ngã |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
 | **NÚP** | Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh). Giữ BẮN để ló ra bắn, thả ra thì núp lại. Chạm lần nữa để thôi |
@@ -783,12 +786,30 @@ Mở bản đồ lớn (**M**), bên cạnh có bảng **CHÚ THÍCH** ghi tên 
 - Đang làm nhiệm vụ thì không lưu được.
 - Ngoài ra game vẫn **tự lưu** như trước (nút CHƠI TIẾP).
 
+## Võ tay không
+
+- **Chuỗi đòn**: bấm chuột trái liên tiếp (điện thoại: nút **ĐẤM**) để ra **đấm thẳng → đấm chéo → móc → đá**. Mỗi đòn một dáng, một lực; cú đá mạnh nhất, hất ngã được người. Ngừng gần một giây thì chuỗi tính lại từ đầu. Nhân vật tự xoay về người đứng gần trước mặt và bước tới nửa bước.
+- **Đỡ đòn**: giữ **chuột phải** (hoặc **Num Del**, điện thoại: nút **ĐỠ**). Đòn từ phía trước chỉ còn đau khoảng 1/8. Đang đỡ thì đi chậm. Đỡ được cả khi cầm đao, kiếm, gậy.
+- **Mỏi tay**: thanh xanh giữa màn hình là sức đỡ. Cạn thì **vỡ thế**, loạng choạng và hơn một giây sau mới đỡ lại được. Zombie to đánh mạnh nên mau mỏi, chỉ chặn được một nửa.
+- **Phản đòn**: kẻ địch vung tay lấy đà trước khi đánh, trên đầu hiện dấu **!** vàng rồi **đỏ**. Giơ tay đúng lúc **đỏ** là hất đòn: anh không mất máu, địch choáng. Bấm đánh trong khoảng 1 giây sau đó là **quật ngã** (cầm đao thì chém đau gấp đôi).
+- **Địch cũng biết đỡ**: bị đấm liên tục, người của băng có lúc giơ tay che mặt, đấm gần như không ăn. **Cú đá** phá được thế đỡ.
+- Bị đánh từ sau lưng thì không đỡ được. Đạn cũng không đỡ được.
+- Kỹ năng **đánh nhau** và tập tạ vẫn làm đòn mạnh thêm.
+
 ## Zombie ban đêm
 
 - Ban ngày (5 giờ sáng đến 7 giờ tối) **không có zombie**. Trời sáng thì zombie còn sót lại cháy rụi.
 - Ban đêm thỉnh thoảng có một nhóm 4–8 zombie xuất hiện ở xa. Hạ một con được 5.000₫ (con to được 20.000₫).
 - **Tiếng súng** làm zombie ở xa kéo tới, nên bắn ít thì đỡ bị bao vây.
 - Không muốn gặp zombie thì vào **ESC → ZOMBIE BAN ĐÊM** để tắt (bấm lại để bật).
+
+**Càng khuya zombie càng mạnh** (mạnh nhất từ 23 giờ tới 4 giờ sáng): chạy nhanh hơn, cắn đau hơn, nhiều máu hơn, thính hơn, kéo đông hơn. Mắt chúng sáng đỏ trong đêm.
+- **Zombie săn đêm** (da tối, mắt vàng): thu mình nửa giây rồi **nhảy vồ** từ xa 10 mét, trúng là anh ngã. Né sang ngang thì nó vồ hụt và đứng choáng; giữ **đỡ** đúng lúc dấu **!** đỏ thì hất nó ra. Hạ được 15.000₫.
+- **Zombie hú** (da đỏ): thấy anh là ngửa cổ hú, cả bầy trong vòng 90 mét chạy tới và gọi thêm vài con. Hạ nó trước. Cũng được 15.000₫.
+- **Đèn xe** làm zombie chói mắt, đi chậm hẳn và không nhảy vồ được. **Đèn pha** (phím **E** trong xe) chiếu xa gấp đôi.
+- **Ngồi xuống** (CTRL) thì zombie khó thấy anh hơn một nửa.
+- **Đêm trăng máu**: cứ đêm thứ tư, trời đỏ rực, zombie kéo tới liên tục và khỏe hơn nữa, tiền hạ zombie gấp đôi. Trụ tới sáng mà không gục (và hạ ít nhất 1 con) được thưởng thêm.
+- Không thích thì tắt ở **ESC → ZOMBIE BAN ĐÊM**. Nhiệm vụ cốt truyện, Đêm Zombie và Zombie tấn công giữ sức như cũ.
 
 ## Đêm Zombie
 

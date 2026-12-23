@@ -334,10 +334,11 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
     const md = SFP[sfi], shC = look.sfRe ? shirt : md.sc, paC = look.sfRe ? pants : md.pc;
     for (const k in sm) {
       const q = sm[k]; rigOut(_BM, k, yo); m34mul(_O, _B, _BM);
-      if (q.b) instPushM(q.b, _O, 1, 1, 1, 0);
+      if (q.b) { const t = o.tint; if (t) instPushM(q.b, _O, t[0], t[1], t[2], 0); else instPushM(q.b, _O, 1, 1, 1, 0); }
       if (q.s) instPushM(q.s, _O, shC[0], shC[1], shC[2], 0);
       if (q.p) instPushM(q.p, _O, paC[0], paC[1], paC[2], 0);
     }
+    if (o.zdE) zdEyes(o, yo);
   }
   else {
   // colours of the pieces (the outfit)
