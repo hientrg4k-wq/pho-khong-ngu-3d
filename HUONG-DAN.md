@@ -9,12 +9,29 @@ Thành phố ven biển về đêm: đi bộ, lái xe, nhận việc kiếm ti�
 | Nút | Ý nghĩa |
 | --- | --- |
 | **CHƠI NGAY** | Chơi tiếp từ lần lưu trước (tiền, vũ khí, đồng đội được giữ lại) |
-| **CHƠI LẠI TỪ ĐẦU** | Xóa lần lưu cũ, bắt đầu lại với 200.000₫ |
+| **CHƠI LẠI TỪ ĐẦU** | Xóa lần lưu cũ, chơi lại từ cảnh mở đầu (đã xem rồi thì được chọn bỏ qua) |
 | **ĐÊM ZOMBIE** | Vào game rồi bắt đầu ngay một Đêm Zombie (tiền, xe, băng vẫn giữ) |
 | **THÔNG TIN GAME** | Bối cảnh, nhân vật chính, cách chơi và chế độ ẩn |
 | **ÂM THANH** | Bật hoặc tắt tiếng |
 
 Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và mỗi lần nhặt lì xì. Đang có Đêm Zombie thì không lưu (tiền kiếm được sẽ lưu sau khi đêm kết thúc).
+
+## Mở đầu và Hành trình
+
+**Mở đầu (khoảng 5 phút).** Anh là Minh, đang nợ bà Tám 5.000.000₫ và tối nay là hạn chót. Đánh ba người đòi nợ, lên **chiếc xe cam**, chạy thoát hai xe đen qua 5 mốc rồi tới tiệm Chú Sáu. Đoạn này không thua được. Muốn bỏ qua: **ESC → CỐT TRUYỆN → BỎ QUA MỞ ĐẦU**.
+
+**Hành trình (phím H).** Ô nhỏ ở góc phải (điện thoại: dưới bản đồ nhỏ) luôn ghi **việc nên làm tiếp**. Bấm **H** hoặc chạm vào ô để xem cả danh sách, bấm **CHỈ ĐƯỜNG** để có mũi tên dẫn tới. Xong hết việc của một chặng thì được thưởng và **mở khóa**:
+
+| Chặng | Xong thì được |
+| --- | --- |
+| 1 · Kẻ nợ nần | 150.000₫, salon bán ô tô và mô tô lớn, tiệm súng bán súng tự động |
+| 2 · Tay lái đêm | 200.000₫, tặng một chiếc coupe độ sẵn, salon bán xe thể thao |
+| 3 · Có số có má | 500.000₫, bán biệt thự Vườn Sao, siêu xe và súng hạng nặng |
+| 4 · Ông chủ | 1.000.000₫, mua gì cũng rẻ hơn 10% |
+| 5 · Vua phố đêm | 3.000.000₫, siêu xe vàng và danh hiệu VUA PHỐ ĐÊM |
+
+- **Món nợ** chia 4 đợt: 300.000₫, 800.000₫, 1.500.000₫, 2.400.000₫. Trả trong màn HÀNH TRÌNH. Có đủ tiền mà để lâu không trả thì người của bà Tám tới tận nơi đòi: trả tiền hoặc đánh lại.
+- **Lần lưu cũ** vẫn chơi bình thường: tiền, xe, đồ giữ nguyên, cửa hàng mở hết, việc đã làm được tính vào hành trình, không ai tới đòi nợ.
 
 ## Phím trên máy tính
 
@@ -37,6 +54,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
 | **Num 4** / **Num 6** | Nghiêng sang trái / phải. Khi đang ngắm thì xoay góc nhìn (và tâm ngắm) sang trái / phải |
 | **P** | Mở **cấp độ và kỹ năng** |
+| **H** | Mở **HÀNH TRÌNH**: việc nên làm tiếp, phần thưởng, trả nợ |
 | **N** | Mở **3 việc hằng ngày** |
 | **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
 | **F** | Lên xe, xuống xe, cướp xe, **từng bước như ngoài đời**. Ô tô: nắm tay cửa, mở cửa, bước một chân vào, ngồi xuống, kéo cửa đóng. Xe máy: nắm ghi-đông, vắt chân qua yên, **cầm mũ bảo hiểm đội lên**, gài quai rồi mới đi. Xe tải thì trèo bậc, xe buýt lên bằng cửa trước. **Cướp xe**: mở cửa, túm tài xế kéo ra, quăng xuống đường rồi ngồi vào. Đang bị truy nã hay đánh nhau thì mọi thứ nhanh hơn một phần ba |
@@ -392,8 +410,8 @@ MỚI (24 loại):
 
 Trên bản đồ có **2 TIỆM SÚNG** (ô vuông viền đỏ, hình khẩu súng) và **1 SALON XE** (ô vuông viền xanh, hình ô tô). Trên phố có vòng tròn sáng và ngôi sao trước cửa. Đứng vào vòng rồi bấm **G** (điện thoại: nút **ĐỘI**). Đang bị truy nã thì cửa hàng không bán.
 
-- **Tiệm súng**: súng ngắn 6.000₫, tiểu liên 18.000₫, súng hoa cải 22.000₫, súng trường 35.000₫ (mua súng kèm sẵn đạn; súng đã có thì mua thêm đạn, rẻ hơn). Kiếm, thương, đao, dao phóng lợn (mua một lần dùng mãi), vỏ chai bia, áo giáp 12.000₫.
-- **Salon xe**: 12 mẫu, từ xe tay ga 25.000₫ tới siêu xe tím 350.000₫. Mua xong xe đậu ngay trước cửa, anh ngồi lên lái luôn. Muốn giữ xe lâu thì lái vào tiệm SƠN XE và cất vào gara.
+- **Tiệm súng**: súng ngắn 30.000₫, tiểu liên 90.000₫, súng hoa cải 110.000₫, súng trường 175.000₫ (mua súng kèm sẵn đạn; súng đã có thì mua thêm đạn, rẻ hơn). Kiếm, thương, đao, dao phóng lợn (mua một lần dùng mãi), vỏ chai bia, áo giáp 36.000₫.
+- **Salon xe**: 33 mẫu, từ xe số 140.000₫ tới siêu xe 4.200.000₫. Món có ổ khóa 🔒 thì mở khi xong chặng ghi trên nút (xem **Hành trình**). Mua xong xe đậu ngay trước cửa, anh ngồi lên lái luôn. Muốn giữ xe lâu thì lái vào tiệm SƠN XE và cất vào gara.
 
 ## Quần áo và ngoại hình
 
@@ -782,10 +800,10 @@ Trong thành phố có **4 cơ sở** (biểu tượng tròn có chữ **$** tr�
 
 | Cơ sở | Cần cấp | Giá | Mỗi phút làm ra (cấp 1) |
 | --- | --- | --- | --- |
-| Quán karaoke | Đàn em | 120.000₫ | 5.000₫ |
-| Xưởng độ xe | Tay chân | 200.000₫ | 8.000₫ |
-| Kho hàng | Đàn anh | 300.000₫ | 12.000₫ |
-| Tiệm cầm đồ | Cánh tay phải | 400.000₫ | 16.000₫ |
+| Quán karaoke | Đàn em | 960.000₫ | 25.000₫ |
+| Xưởng độ xe | Tay chân | 1.600.000₫ | 40.000₫ |
+| Kho hàng | Đàn anh | 2.400.000₫ | 60.000₫ |
+| Tiệm cầm đồ | Cánh tay phải | 3.200.000₫ | 80.000₫ |
 
 - Mua rồi thì cơ sở **tự làm ra tiền** để trong **két** (nhãn trên phố ghi số tiền trong két). Két đầy (khoảng 10 phút) thì ngừng, nên nhớ quay lại **THU TIỀN**. Mua được thêm **+5 uy tín**.
 - **Nâng cấp** lên cấp 2, cấp 3: mỗi cấp làm ra thêm một phần tiền, két cũng to hơn.
@@ -1125,7 +1143,7 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - **Khu biệt thự Vườn Sao** (ngay phía nam thành phố): 11 biệt thự có bể bơi, câu lạc bộ, 3 tòa tháp kính, công viên đài phun nước. Có thể lái xe vào từ cổng bắc hoặc hai đầu đại lộ.
   - Bấm **G** ở ghế bên hồ bơi để nằm nghỉ hồi máu, ở **quầy bar** để mua nước, hoa quả.
 - **Mua biệt thự làm nhà riêng**: 3 căn đang bán, trên bản đồ có hình ngôi nhà 🏡. Đứng ở vòng sáng trước cổng, bấm **G** để mua.
-  - Sao Hôm 400.000₫, Sao Mai 700.000₫, Bắc Đẩu 1.200.000₫ (ba tầng, to nhất).
+  - Mở bán khi xong chặng 3. Sao Hôm 4.000.000₫, Sao Mai 7.000.000₫, Bắc Đẩu 12.000.000₫ (ba tầng, to nhất).
   - Trong nhà, bấm **G** ở: giường (ngủ, hồi đầy máu, qua 6 tiếng), sofa (xem TV), tủ lạnh (hồi 30% máu), tủ súng (nạp đầy đạn, 2 phút một lần).
   - **Gara nhà mình**: lái xe vào vòng xanh trước cửa gara để cất hoặc độ xe. Mỗi căn cho cất thêm 3 xe.
   - **Đàn em gác cổng**: nếu anh đã vào băng (hoặc lập băng riêng), đàn em mặc đồ của băng đứng gác hai bên cổng, trước cửa và đi tuần trong sân. Băng khác đuổi anh về tới nhà thì họ đánh giúp. Rời băng thì họ cũng đi.

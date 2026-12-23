@@ -31,7 +31,7 @@ function mpPart(m) {
   const w3 = (w, n, left, all) => clamp((Math.max(0, w) + (w >= 0 && all ? 1 - left / all : 0)) / n, 0, 1);
   if (m.lead) return mpFar(m);
   if (m.id === 'story') {
-    const s = m.stage;
+    const s = m.stage; if (!m.nv) return s === 'danh' ? 1 - mdLeft(m) / 3 : s === 'chay' ? m.k / (m.way.length - 1) : 0;
     if (m.nv === 2) return s === 'prep' ? BARS.length / 4 : w3(m.wave, 3, storyZAlive() + (m.toSpawn ? m.toSpawn.length : 0), m.wave >= 0 ? NV2_WAVES[m.wave].length : 0);
     if (m.w && m.w.k !== undefined) return w3(m.w.k, 3, storyZAlive() + m.w.q.length, 9);
     if (m.nv === 13) return w3(m.wave, 3, 1 - mpFoes(m.foes), 1);
@@ -57,7 +57,7 @@ function mpFar(m) {
 }
 function mpState() {
   const m = G.mission; if (!m) return null;
-  const st = m.lead ? 'lead' : m.stage || '', story = m.id === 'story', N = story ? STORY_NV[m.nv - 1] : null;
+  const st = m.lead ? 'lead' : m.stage || '', story = m.id === 'story', N = story ? storyDef(m.nv) : null;
   if (MPROG.m !== m || MPROG.st !== st) { MPROG.m = m; MPROG.st = st; MPROG.d0 = 0; MPROG.f = 0; }
   MPROG.f = clamp(Math.max(MPROG.f, mpPart(m) || 0), 0, 1);
   let steps = story ? MP_STEPS[m.nv] || [['', 'Làm nhiệm vụ']] : [['', '']], i = 0;
@@ -65,7 +65,7 @@ function mpState() {
   MPROG.i = i;
   const pct = Math.round(100 * (i < 0 ? 0 : (i + MPROG.f) / steps.length));
   return { story, m, steps, i, f: MPROG.f, pct,
-    top: story ? 'HỒI ' + storyAct(m.nv) + ' · NV ' + m.nv + '/' + STORY_NV.length : 'NHIỆM VỤ',
+    top: story && !m.nv ? 'MỞ ĐẦU' : story ? 'HỒI ' + storyAct(m.nv) + ' · NV ' + m.nv + '/' + STORY_NV.length : 'NHIỆM VỤ',
     name: story ? N.name : m.name || (m.reg && m.c && m.c.name ? m.c.name.toUpperCase() : MP_NAME[m.id]) || 'ĐANG LÀM VIỆC',
     line: i < 0 ? 'Đang tới điểm bắt đầu · ' + Math.round(100 * MPROG.f) + '%' : steps.length > 1 ? 'Bước ' + (i + 1) + '/' + steps.length + ' · ' + steps[i][1] : steps[i][1] || 'Đang làm' };
 }
@@ -81,5 +81,5 @@ function mprogTick() {
   el.setAttribute('aria-valuenow', s.pct);
   const [T, A, N, B, L, S, D] = el.children; el.classList.toggle('new', fresh); A.textContent = fresh ? MPROG.act : ''; D.textContent = fresh ? MPROG.say : ''; T.firstChild.textContent = s.top; T.lastChild.textContent = s.pct + '%'; N.textContent = s.name; L.textContent = s.line;
   B.innerHTML = s.steps.map((_, i) => '<i><u style="width:' + (i < s.i ? 100 : i === s.i ? q * 2 : 0) + '%"></u></i>').join('');
-  S.innerHTML = s.story ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
+  S.innerHTML = s.story && s.m.nv ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
 }

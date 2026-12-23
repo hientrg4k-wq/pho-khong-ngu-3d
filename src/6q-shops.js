@@ -100,6 +100,7 @@ function shopRender() {
     const b = document.createElement('button'); b.className = 'btn ghost';
     if (S.kind === 'gun') { b.textContent = shopItemText(it); b.disabled = shopItemOff(it); }
     else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(skPrice(it.price));
+    const lk = htShopLock(S.kind, it), own = S.kind === 'gun' && P.ammo[it.k] > 0; if (lk && !own) { b.textContent = it.name ? it.name.toUpperCase() + ' · ' + lk : WEAP[it.k].name.toUpperCase() + ' · ' + lk; b.disabled = true; }
     if (!b.disabled && G.money < skPrice(S.kind === 'gun' && P.ammo[it.k] > 0 && !WEAP[it.k].melee && !WEAP[it.k].throw ? Math.round(it.price * AMMO_K) : it.price)) b.classList.add('poor');
     b.addEventListener('click', () => { if (S.kind === 'gun') buyGun(i); else buyCar(i); });
     list.append(b);
@@ -111,7 +112,7 @@ function pay(n) {
   G.money -= n; sfxCash(); xpSpend(n); return true;
 }
 function buyGun(i) {
-  const it = GUN_SHOP[i]; if (!it || shopItemOff(it)) return false;
+  const it = GUN_SHOP[i]; if (!it || shopItemOff(it) || !(P.ammo[it.k] > 0) && htShopLock('gun', it)) return false;
   if (it.k === 'armor') { if (!pay(it.price)) return false; P.armor = 100; toast('Đã mặc áo giáp'); }
   else {
     const w = WEAP[it.k], have = P.ammo[it.k] > 0;
@@ -125,7 +126,7 @@ function buyGun(i) {
   return true;
 }
 function buyCar(i) {
-  const it = CAR_SHOP[i], S = SHOP.open; if (!it || !S) return null;
+  const it = CAR_SHOP[i], S = SHOP.open; if (!it || !S || htShopLock('car', it)) return null;
   if (!pay(it.price)) return null;
   const L = S.lot;
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, L.x, L.y) < 60) removeVehicle(k); }

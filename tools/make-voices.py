@@ -37,6 +37,7 @@ STORY = {
   'Tùng': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1), 'Đại úy Khánh': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1, fall=1),
   'Thiếu tá Phong': dict(fk=0.46, ak=0.78, ex=1.0, ls=0.95, br=1, fall=1), 'Đài': dict(fk=1.0, ak=1.0, ex=1.2, ls=0.92),
   'Khải Râu': dict(fk=0.44, ak=0.77, ex=1.0, ls=1.0, br=2, fall=1), 'Vinh Bạc': dict(fk=0.47, ak=0.78, ex=0.9, ls=1.1, br=1, fall=1),
+  'Đạt Lùn': dict(fk=0.6, ak=0.83, ex=1.35, ls=0.86, br=2), 'Bà Tám': dict(fk=0.82, ak=0.93, ex=1.3, ls=1.0, br=1),
   'Sói Bạc': dict(fk=0.55, ak=0.82, ex=1.3, ls=0.85, br=2), 'Đàn em': dict(fk=0.62, ak=0.84, ex=1.35, ls=0.84, br=1),
   'Tên buôn lậu': dict(fk=0.56, ak=0.82, ex=1.35, ls=0.86, br=2), 'Loa công an': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1), 'Đàn em Trẻ Trâu': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1),
 }

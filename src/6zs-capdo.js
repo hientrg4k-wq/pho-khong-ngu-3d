@@ -54,7 +54,7 @@ function skGun(w, low) {
   return Object.assign({}, w, { spread: (w.spread || 0) * (low ? 0.5 : 1) * (1 - 0.2 * r), dmg: w.dmg * skK('sung') });
 }
 // a price after haggling
-function skPrice(n) { return !skRank('gia') ? n : Math.round(n * skK('gia') / 100) * 100; }
+function skPrice(n) { const k = skK('gia') * (HT.ch >= 4 ? 0.9 : 1); return k === 1 ? n : Math.round(n * k / 100) * 100; }
 // money was spent at a shop, a stall, a bar: a little experience, not for buying again and again
 function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
 

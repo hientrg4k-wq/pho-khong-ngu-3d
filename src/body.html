@@ -142,6 +142,7 @@
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
+    <button class="btn" id="pHt">HÀNH TRÌNH (H)</button>
     <button class="btn" id="pStory">CỐT TRUYỆN</button>
     <button class="btn" id="pMobile">ĐIỆN THOẠI (U)</button>
     <button class="btn" id="pDaily">VIỆC HẰNG NGÀY (N)</button>
@@ -150,6 +151,8 @@
     <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
     <button class="btn" id="pOwn" hidden>BĂNG CỦA ANH</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
+    <button class="btn ghost" id="pSet" aria-expanded="false" aria-controls="pSetBox">CÀI ĐẶT ▾</button>
+    <div class="menu" id="pSetBox" hidden>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
@@ -164,6 +167,7 @@
     <button class="btn ghost" id="pVox">GIỌNG NÓI: TO</button>
     <button class="btn ghost" id="pZombie" aria-pressed="true">ZOMBIE BAN ĐÊM: BẬT</button>
     <p class="gpu" id="pGpu"></p>
+    </div>
     <button class="btn ghost" id="pTeam" hidden>GIẢI TÁN ĐỒNG ĐỘI</button>
     <button class="btn ghost" id="pHelp">CÁCH CHƠI</button>
     <div class="help" id="pHelpBox" hidden><dl class="keys" data-keys></dl></div>
@@ -331,6 +335,16 @@
   </div>
 </section>
 
+<section id="htScreen" class="screen" hidden>
+  <div class="card menu dlCard">
+    <div class="who">HÀNH TRÌNH</div>
+    <h2>TỪ KẺ NỢ TỚI VUA PHỐ ĐÊM</h2>
+    <p id="htTop"></p>
+    <div id="htDebt"><span id="htDebtT"></span><button class="btn" id="htPay">TRẢ</button></div>
+    <div id="htList"></div>
+    <button class="btn ghost" id="htBack">QUAY LẠI</button>
+  </div>
+</section>
 <section id="skScreen" class="screen" hidden>
   <div class="card menu skCard">
     <div class="who">KỸ NĂNG</div>

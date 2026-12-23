@@ -185,7 +185,7 @@ function storyStart(k, chained) {
 }
 // the mission itself, with the player where it begins
 function storyBegin(m, chained) {
-  const k = m.nv, N = STORY_NV[k - 1];
+  const k = m.nv, N = storyDef(k);
   if (!N.start(m)) { STORY.leadAt = null; storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
   STORY.leadAt = null;
   G.mission = m; STORY.live = m;
@@ -202,7 +202,7 @@ function storyUpdate(m, dt) {
     }
     return;
   }
-  STORY_NV[m.nv - 1].update(m, dt);
+  storyDef(m.nv).update(m, dt);
 }
 function storyTarget(m) { return m.tgt; }
 function storyWin(m, text, pay) {
@@ -226,7 +226,9 @@ function storyTick(dt) {
   storySubsTick(dt);
   const bb = storyBarsOn(); if (document.body.classList.contains('sbar') !== bb) document.body.classList.toggle('sbar', bb);
   if (STORY.live && G.mission !== STORY.live) {
-    const k = STORY.live.nv; STORY.live = null; STORY.fails++;
+    const k = STORY.live.nv; STORY.live = null;
+    if (k === 0) { storyClean(false); STORY.subs.length = 0; if (HT.md === 1) mdDone(true); return; }   // the opening left (6zzx-modau.js)
+    STORY.fails++;
     storyClean(false); STORY.next = null; STORY.subs.length = 0;
     // played through from the start button: the same mission again by itself (once the player is back on their feet)
     if (STORY.auto) { STORY.retry = { nv: k, t: 2.5 }; toast('Chơi lại NV' + k + ' sau ít giây…', 4); }
@@ -569,7 +571,7 @@ const STORY_NV = [
 /* ---------- the story screen (pause menu → CỐT TRUYỆN) ---------- */
 function storyLabel() {
   const b = document.getElementById('pStory'); if (!b) return;
-  b.textContent = storyOn() ? 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
+  b.textContent = storyOn() ? mdOn() ? 'CỐT TRUYỆN · BỎ QUA MỞ ĐẦU' : 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
 }
 const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : k <= 12 ? 3 : k <= 16 ? 4 : 5;
 const STORY_ACTS = ['HỒI 1 · ĐÊM ĐẦU TIÊN', 'HỒI 2 · LUẬT RỪNG ĐƯỜNG PHỐ', 'HỒI 3 · PHÁ VÒNG VÂY'];
@@ -587,6 +589,7 @@ function storyRender() {
   const all = STORY.done >= STORY_NV.length, why = storyOn() ? '' : storyWhy(all ? 1 : STORY.done + 1);
   const th = document.createElement('h3'); th.textContent = storyOn() ? 'ĐANG CHƠI NV' + G.mission.nv + (STORY.auto ? ' · TỰ CHẠY TỚI HẾT' : '') : all ? 'ĐÃ XONG CẢ CỐT TRUYỆN ✓' : 'CỐT TRUYỆN CHÍNH · ' + STORY.done + '/' + STORY_NV.length; top.appendChild(th);
   const tp = document.createElement('p'); tp.textContent = 'Bấm một lần, cốt truyện tự chạy từ nhiệm vụ đang dở tới kết thúc: xong nhiệm vụ này thì nhiệm vụ sau tự bắt đầu, thất bại thì tự chơi lại.'; top.appendChild(tp);
+  if (mdOn()) { th.textContent = 'MỞ ĐẦU · HẠN CHÓT'; const b = document.createElement('button'); b.className = 'btn zom'; b.id = 'mdSkip'; b.textContent = 'BỎ QUA MỞ ĐẦU'; b.addEventListener('click', () => { sfxClick(); closePause(); endMission(false, '', 0, true); }); top.appendChild(b); }
   if (!storyOn()) {
     const tb = document.createElement('button'); tb.className = 'btn zom'; tb.id = 'storyAll';
     tb.textContent = all ? 'CHƠI LẠI TỪ ĐẦU (NV1 → NV' + STORY_NV.length + ')' : STORY.done ? 'CHƠI TIẾP CỐT TRUYỆN TỪ NV' + (STORY.done + 1) : 'BẮT ĐẦU CỐT TRUYỆN';

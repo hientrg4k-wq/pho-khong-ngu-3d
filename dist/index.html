@@ -70,6 +70,26 @@ button{font:inherit;color:inherit}
 #dly.new{color:var(--amber)}
 #dly.ok{color:#7bd88f}
 .touch #dly{padding:7px 0}
+#htBox{pointer-events:auto;width:clamp(158px,21vw,214px);background:var(--glass);border:1px solid var(--edge);border-left:3px solid var(--amber);border-radius:12px;padding:8px 10px 9px;margin-top:3px;text-align:left;color:#fff;cursor:pointer;display:block;font:inherit}
+#htBox[hidden]{display:none}
+#htBox span{display:flex;justify-content:space-between;gap:8px;font:400 10.5px/1.2 var(--font-sign);letter-spacing:.04em;color:var(--muted)}
+#htBox span i{font-style:normal}#htBox span b{color:var(--amber);font-weight:400}
+#htBox strong{display:block;font-weight:800;font-size:12.5px;line-height:1.25;margin:3px 0 6px}
+#htBox u{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}
+#htBox em{display:block;height:100%;background:linear-gradient(90deg,#ff9d2e,#ffd257);transform-origin:0 50%;transition:transform .35s}
+#htBox small{display:block;font-size:11.5px;line-height:1.3;margin-top:5px;color:var(--muted)}
+#htBox.new{border-color:#7bd88f;box-shadow:0 0 18px rgba(123,216,143,.45)}
+/* phones: under the small map, clear of the buttons on the right */
+.touch #mprog,.touch #htBox{position:fixed;left:var(--gl);top:calc(var(--gt) + var(--mm) + 42px);margin:0}
+.touch #htBox{width:150px;padding:6px 8px 7px}.touch #htBox small{display:none}
+#htDebt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #c2414f;border-radius:10px;background:rgba(194,65,79,.16);padding:9px 11px;font-size:13px;line-height:1.35}
+#htDebt[hidden]{display:none}#htDebt .btn{padding:10px 14px;font-size:12.5px;white-space:nowrap}
+#htList{display:grid;gap:14px}.htC{display:grid;gap:8px}.htC h3{font-size:14px;line-height:1.3;margin:0;color:var(--amber)}.htC.ok h3{color:#7bd88f}.htC.far{opacity:.6}
+.dlR.now{border-color:var(--amber);background:rgba(255,178,62,.1)}
+#mdTitle{position:fixed;inset:0;z-index:6;display:grid;place-items:center;align-content:center;text-align:center;gap:10px;pointer-events:none;color:#fff;padding:0 6vw;opacity:0;text-shadow:0 3px 22px #000}
+#mdTitle[hidden]{display:none}#mdTitle b{font:400 clamp(28px,6.4vw,74px)/1.05 var(--font-sign);letter-spacing:.03em}#mdTitle span{font-size:clamp(13px,1.7vw,19px);line-height:1.4;max-width:46ch}
+#mdTitle.go{animation:mdT 4.8s ease both}@keyframes mdT{0%{opacity:0;transform:scale(.94)}14%,78%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#mdTitle.go{animation:none;opacity:1}}
 .menu.dlCard{width:min(520px,94vw)}
 .dlCard p{font-size:13px;line-height:1.45;margin:0}
 #dlyList{display:grid;gap:8px}
@@ -304,7 +324,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#phScreen,#dlyScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#htScreen,#phScreen,#dlyScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -583,6 +603,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="btn" id="resumeBtn">CHƠI TIẾP</button>
     <button class="btn ghost" id="pSave">LƯU GAME</button>
     <button class="btn ghost" id="pLoad">TẢI GAME</button>
+    <button class="btn" id="pHt">HÀNH TRÌNH (H)</button>
     <button class="btn" id="pStory">CỐT TRUYỆN</button>
     <button class="btn" id="pMobile">ĐIỆN THOẠI (U)</button>
     <button class="btn" id="pDaily">VIỆC HẰNG NGÀY (N)</button>
@@ -591,6 +612,8 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="btn" id="pPhone" hidden>GỌI BĂNG (L)</button>
     <button class="btn" id="pOwn" hidden>BĂNG CỦA ANH</button>
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
+    <button class="btn ghost" id="pSet" aria-expanded="false" aria-controls="pSetBox">CÀI ĐẶT ▾</button>
+    <div class="menu" id="pSetBox" hidden>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
@@ -605,6 +628,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="btn ghost" id="pVox">GIỌNG NÓI: TO</button>
     <button class="btn ghost" id="pZombie" aria-pressed="true">ZOMBIE BAN ĐÊM: BẬT</button>
     <p class="gpu" id="pGpu"></p>
+    </div>
     <button class="btn ghost" id="pTeam" hidden>GIẢI TÁN ĐỒNG ĐỘI</button>
     <button class="btn ghost" id="pHelp">CÁCH CHƠI</button>
     <div class="help" id="pHelpBox" hidden><dl class="keys" data-keys></dl></div>
@@ -772,6 +796,16 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
   </div>
 </section>
 
+<section id="htScreen" class="screen" hidden>
+  <div class="card menu dlCard">
+    <div class="who">HÀNH TRÌNH</div>
+    <h2>TỪ KẺ NỢ TỚI VUA PHỐ ĐÊM</h2>
+    <p id="htTop"></p>
+    <div id="htDebt"><span id="htDebtT"></span><button class="btn" id="htPay">TRẢ</button></div>
+    <div id="htList"></div>
+    <button class="btn ghost" id="htBack">QUAY LẠI</button>
+  </div>
+</section>
 <section id="skScreen" class="screen" hidden>
   <div class="card menu skCard">
     <div class="who">KỸ NĂNG</div>
@@ -934,7 +968,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <script src="data/sfpeople-6e5aede2d0.js" onerror="BOOT.err()"></script><script>BOOT.p(0.431)</script>
 <script src="data/people-2e94a5d957.js" onerror="BOOT.err()"></script><script>BOOT.p(0.818)</script>
 <script src="data/matdata-10d801dab2.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/voicedata-5784f69eb7.js","data/texhd-e1e9e11765.js","data/aohd-80969517c5.js","data/xedata-d6c2ab08c5.js"];</script>
+<script>BOOT.late = ["data/voicedata-4f84d177be.js","data/texhd-e1e9e11765.js","data/aohd-80969517c5.js","data/xedata-d6c2ab08c5.js"];</script>
 <script>
 'use strict';
 document.body.classList.add('booting');
@@ -6820,7 +6854,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -19693,7 +19727,7 @@ function zevEnd(kind) {
   stopZombieNight();
   document.body.classList.remove('zmode');
   if (kind === 'win') {
-    G.money += ZEV_PRIZE;
+    G.money += ZEV_PRIZE; htAdd('zev', 1);
     bigMsg('SỐNG SÓT ĐÊM ZOMBIE', 'Qua ' + waves + ' đợt · thưởng ' + fmtMoney(ZEV_PRIZE), 'good', 3.6);
     sfxSuccess();
   } else if (kind === 'dead') toast('Đêm Zombie kết thúc · anh trụ được ' + waves + ' đợt', 4);
@@ -24204,6 +24238,7 @@ function shopRender() {
     const b = document.createElement('button'); b.className = 'btn ghost';
     if (S.kind === 'gun') { b.textContent = shopItemText(it); b.disabled = shopItemOff(it); }
     else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(skPrice(it.price));
+    const lk = htShopLock(S.kind, it), own = S.kind === 'gun' && P.ammo[it.k] > 0; if (lk && !own) { b.textContent = it.name ? it.name.toUpperCase() + ' · ' + lk : WEAP[it.k].name.toUpperCase() + ' · ' + lk; b.disabled = true; }
     if (!b.disabled && G.money < skPrice(S.kind === 'gun' && P.ammo[it.k] > 0 && !WEAP[it.k].melee && !WEAP[it.k].throw ? Math.round(it.price * AMMO_K) : it.price)) b.classList.add('poor');
     b.addEventListener('click', () => { if (S.kind === 'gun') buyGun(i); else buyCar(i); });
     list.append(b);
@@ -24215,7 +24250,7 @@ function pay(n) {
   G.money -= n; sfxCash(); xpSpend(n); return true;
 }
 function buyGun(i) {
-  const it = GUN_SHOP[i]; if (!it || shopItemOff(it)) return false;
+  const it = GUN_SHOP[i]; if (!it || shopItemOff(it) || !(P.ammo[it.k] > 0) && htShopLock('gun', it)) return false;
   if (it.k === 'armor') { if (!pay(it.price)) return false; P.armor = 100; toast('Đã mặc áo giáp'); }
   else {
     const w = WEAP[it.k], have = P.ammo[it.k] > 0;
@@ -24229,7 +24264,7 @@ function buyGun(i) {
   return true;
 }
 function buyCar(i) {
-  const it = CAR_SHOP[i], S = SHOP.open; if (!it || !S) return null;
+  const it = CAR_SHOP[i], S = SHOP.open; if (!it || !S || htShopLock('car', it)) return null;
   if (!pay(it.price)) return null;
   const L = S.lot;
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, L.x, L.y) < 60) removeVehicle(k); }
@@ -25525,7 +25560,7 @@ function storyStart(k, chained) {
 }
 // the mission itself, with the player where it begins
 function storyBegin(m, chained) {
-  const k = m.nv, N = STORY_NV[k - 1];
+  const k = m.nv, N = storyDef(k);
   if (!N.start(m)) { STORY.leadAt = null; storyClean(false); toast('Chưa bắt đầu được, thử lại sau', 2.5); return false; }
   STORY.leadAt = null;
   G.mission = m; STORY.live = m;
@@ -25542,7 +25577,7 @@ function storyUpdate(m, dt) {
     }
     return;
   }
-  STORY_NV[m.nv - 1].update(m, dt);
+  storyDef(m.nv).update(m, dt);
 }
 function storyTarget(m) { return m.tgt; }
 function storyWin(m, text, pay) {
@@ -25566,7 +25601,9 @@ function storyTick(dt) {
   storySubsTick(dt);
   const bb = storyBarsOn(); if (document.body.classList.contains('sbar') !== bb) document.body.classList.toggle('sbar', bb);
   if (STORY.live && G.mission !== STORY.live) {
-    const k = STORY.live.nv; STORY.live = null; STORY.fails++;
+    const k = STORY.live.nv; STORY.live = null;
+    if (k === 0) { storyClean(false); STORY.subs.length = 0; if (HT.md === 1) mdDone(true); return; }   // the opening left (6zzx-modau.js)
+    STORY.fails++;
     storyClean(false); STORY.next = null; STORY.subs.length = 0;
     // played through from the start button: the same mission again by itself (once the player is back on their feet)
     if (STORY.auto) { STORY.retry = { nv: k, t: 2.5 }; toast('Chơi lại NV' + k + ' sau ít giây…', 4); }
@@ -25909,7 +25946,7 @@ const STORY_NV = [
 /* ---------- the story screen (pause menu → CỐT TRUYỆN) ---------- */
 function storyLabel() {
   const b = document.getElementById('pStory'); if (!b) return;
-  b.textContent = storyOn() ? 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
+  b.textContent = storyOn() ? mdOn() ? 'CỐT TRUYỆN · BỎ QUA MỞ ĐẦU' : 'CỐT TRUYỆN · ĐANG CHƠI NV' + G.mission.nv : 'CỐT TRUYỆN · HỒI ' + storyAct(Math.min(STORY.done + 1, STORY_NV.length)) + ' (' + STORY.done + '/' + STORY_NV.length + ')';
 }
 const storyAct = k => k <= 4 ? 1 : k <= 9 ? 2 : k <= 12 ? 3 : k <= 16 ? 4 : 5;
 const STORY_ACTS = ['HỒI 1 · ĐÊM ĐẦU TIÊN', 'HỒI 2 · LUẬT RỪNG ĐƯỜNG PHỐ', 'HỒI 3 · PHÁ VÒNG VÂY'];
@@ -25927,6 +25964,7 @@ function storyRender() {
   const all = STORY.done >= STORY_NV.length, why = storyOn() ? '' : storyWhy(all ? 1 : STORY.done + 1);
   const th = document.createElement('h3'); th.textContent = storyOn() ? 'ĐANG CHƠI NV' + G.mission.nv + (STORY.auto ? ' · TỰ CHẠY TỚI HẾT' : '') : all ? 'ĐÃ XONG CẢ CỐT TRUYỆN ✓' : 'CỐT TRUYỆN CHÍNH · ' + STORY.done + '/' + STORY_NV.length; top.appendChild(th);
   const tp = document.createElement('p'); tp.textContent = 'Bấm một lần, cốt truyện tự chạy từ nhiệm vụ đang dở tới kết thúc: xong nhiệm vụ này thì nhiệm vụ sau tự bắt đầu, thất bại thì tự chơi lại.'; top.appendChild(tp);
+  if (mdOn()) { th.textContent = 'MỞ ĐẦU · HẠN CHÓT'; const b = document.createElement('button'); b.className = 'btn zom'; b.id = 'mdSkip'; b.textContent = 'BỎ QUA MỞ ĐẦU'; b.addEventListener('click', () => { sfxClick(); closePause(); endMission(false, '', 0, true); }); top.appendChild(b); }
   if (!storyOn()) {
     const tb = document.createElement('button'); tb.className = 'btn zom'; tb.id = 'storyAll';
     tb.textContent = all ? 'CHƠI LẠI TỪ ĐẦU (NV1 → NV' + STORY_NV.length + ')' : STORY.done ? 'CHƠI TIẾP CỐT TRUYỆN TỪ NV' + (STORY.done + 1) : 'BẮT ĐẦU CỐT TRUYỆN';
@@ -31835,7 +31873,7 @@ function mpPart(m) {
   const w3 = (w, n, left, all) => clamp((Math.max(0, w) + (w >= 0 && all ? 1 - left / all : 0)) / n, 0, 1);
   if (m.lead) return mpFar(m);
   if (m.id === 'story') {
-    const s = m.stage;
+    const s = m.stage; if (!m.nv) return s === 'danh' ? 1 - mdLeft(m) / 3 : s === 'chay' ? m.k / (m.way.length - 1) : 0;
     if (m.nv === 2) return s === 'prep' ? BARS.length / 4 : w3(m.wave, 3, storyZAlive() + (m.toSpawn ? m.toSpawn.length : 0), m.wave >= 0 ? NV2_WAVES[m.wave].length : 0);
     if (m.w && m.w.k !== undefined) return w3(m.w.k, 3, storyZAlive() + m.w.q.length, 9);
     if (m.nv === 13) return w3(m.wave, 3, 1 - mpFoes(m.foes), 1);
@@ -31861,7 +31899,7 @@ function mpFar(m) {
 }
 function mpState() {
   const m = G.mission; if (!m) return null;
-  const st = m.lead ? 'lead' : m.stage || '', story = m.id === 'story', N = story ? STORY_NV[m.nv - 1] : null;
+  const st = m.lead ? 'lead' : m.stage || '', story = m.id === 'story', N = story ? storyDef(m.nv) : null;
   if (MPROG.m !== m || MPROG.st !== st) { MPROG.m = m; MPROG.st = st; MPROG.d0 = 0; MPROG.f = 0; }
   MPROG.f = clamp(Math.max(MPROG.f, mpPart(m) || 0), 0, 1);
   let steps = story ? MP_STEPS[m.nv] || [['', 'Làm nhiệm vụ']] : [['', '']], i = 0;
@@ -31869,7 +31907,7 @@ function mpState() {
   MPROG.i = i;
   const pct = Math.round(100 * (i < 0 ? 0 : (i + MPROG.f) / steps.length));
   return { story, m, steps, i, f: MPROG.f, pct,
-    top: story ? 'HỒI ' + storyAct(m.nv) + ' · NV ' + m.nv + '/' + STORY_NV.length : 'NHIỆM VỤ',
+    top: story && !m.nv ? 'MỞ ĐẦU' : story ? 'HỒI ' + storyAct(m.nv) + ' · NV ' + m.nv + '/' + STORY_NV.length : 'NHIỆM VỤ',
     name: story ? N.name : m.name || (m.reg && m.c && m.c.name ? m.c.name.toUpperCase() : MP_NAME[m.id]) || 'ĐANG LÀM VIỆC',
     line: i < 0 ? 'Đang tới điểm bắt đầu · ' + Math.round(100 * MPROG.f) + '%' : steps.length > 1 ? 'Bước ' + (i + 1) + '/' + steps.length + ' · ' + steps[i][1] : steps[i][1] || 'Đang làm' };
 }
@@ -31885,7 +31923,7 @@ function mprogTick() {
   el.setAttribute('aria-valuenow', s.pct);
   const [T, A, N, B, L, S, D] = el.children; el.classList.toggle('new', fresh); A.textContent = fresh ? MPROG.act : ''; D.textContent = fresh ? MPROG.say : ''; T.firstChild.textContent = s.top; T.lastChild.textContent = s.pct + '%'; N.textContent = s.name; L.textContent = s.line;
   B.innerHTML = s.steps.map((_, i) => '<i><u style="width:' + (i < s.i ? 100 : i === s.i ? q * 2 : 0) + '%"></u></i>').join('');
-  S.innerHTML = s.story ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
+  S.innerHTML = s.story && s.m.nv ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
 }
 /* =========================================================================================
    6zs-capdo.js · CẤP ĐỘ VÀ KỸ NĂNG (người dùng yêu cầu: "làm gì cũng được điểm kinh nghiệm, lên cấp thì
@@ -31943,7 +31981,7 @@ function skGun(w, low) {
   return Object.assign({}, w, { spread: (w.spread || 0) * (low ? 0.5 : 1) * (1 - 0.2 * r), dmg: w.dmg * skK('sung') });
 }
 // a price after haggling
-function skPrice(n) { return !skRank('gia') ? n : Math.round(n * skK('gia') / 100) * 100; }
+function skPrice(n) { const k = skK('gia') * (HT.ch >= 4 ? 0.9 : 1); return k === 1 ? n : Math.round(n * k / 100) * 100; }
 // money was spent at a shop, a stall, a bar: a little experience, not for buying again and again
 function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
 
@@ -32067,6 +32105,7 @@ const dlyBonus = () => DLY_ALL + DLY_DAY * Math.min(6, Math.max(0, DLY.streak - 
 const dlyLeft = () => 3 - DLY.ok.reduce((a, q) => a + q, 0);
 
 function dlyAdd(k, n) {
+  if (n > 0) htAdd(k, n);   // the journey counts everything too (6zzy-hanhtrinh.js)
   if (!(n > 0) || !DLY.day || ZG.on || G.state === 'title') return;
   for (let s = 0; s < DLY.L.length; s++) { const T = DLY.L[s]; if (T.k === k && !DLY.ok[s]) { DLY.p[s] = Math.min(T.n, k === 'speed' ? Math.max(DLY.p[s], n) : DLY.p[s] + n); if (DLY.p[s] >= T.n - 1e-6) dlyDone(s); } }
 }
@@ -32858,6 +32897,7 @@ function btNear() {
 function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ', ca: 'CHO CÁ ĂN', bia: 'CHƠI BI-A' }[k] : null; }
 function btAction() {
   const k = btNear(); if (!k) return false; const V = BT.near;
+  if (k === 'buy' && htLock(3)) { toast('Khu Vườn Sao chưa mở bán · ' + htLock(3), 3); sfxFail(); return true; }
   if (k === 'buy') storyChoice(V.bt.name, V.bt.about + ' · tiền của anh: ' + fmtMoney(G.money), ['Mua luôn (' + fmtMoney(V.bt.price) + ')', 'Để suy nghĩ đã'], i => { if (i === 0) btBuy(V); });
   else if (k === 'gara') openGarage(V.gz);
   else if (k === 'bed') { homeSleep(V.H); save(); }
@@ -39225,6 +39265,358 @@ function cheRestore(d) {
   CHE.m = [0, 0, 0, 0]; CHE.bang = CHE.n = CHE.tip = CHE.mai = 0; CHE.put.length = 0; if (!d || typeof d !== 'object') return;
   if (Array.isArray(d.m)) for (let k = 0; k < 4; k++) CHE.m[k] = clamp(d.m[k] | 0, 0, CHE_CAP); CHE.bang = clamp(d.b | 0, 0, CHE_BAG); CHE.n = Math.max(0, d.n | 0); CHE.tip = clamp(d.tip | 0, 0, 3);
 }
+/* =====================================================================
+   6zzx-modau.js: MỞ ĐẦU (người dùng chọn: "10 phút đầu có dẫn dắt, mở màn bằng một cảnh gay cấn").
+   Game mới: cảnh quay, ba người đòi nợ của bà Tám (đấm, đỡ) → lên xe chạy trốn hai xe đen qua các mốc → công an
+   chặn chúng lại → tiệm Chú Sáu, sáng hôm sau bắt đầu HÀNH TRÌNH (6zzy-hanhtrinh.js).
+   Là một nhiệm vụ truyện số 0 (STORY_ZERO): dùng chung phụ đề, thanh tiến độ, dọn dẹp của 6y-story.js.
+   Không thua được: máu, xe không xuống dưới mức sàn; bỏ được ở cửa sổ CỐT TRUYỆN. Bài test tắt bằng window.NO_MODAU.
+   ===================================================================== */
+const DAT_LOOK = { shirt: '#1b1b1f', pants: '#22242b', skin: '#c99466', hair: '#101010', hat: false, fem: false, rpn: 'manuel' };
+const TAM_DEF = { name: 'bà Tám', shirt: '#1b1b1f', cap: '#8a1f2b', color: '#c2414f', hp: 70, spd: 112, sizes: [3], weap: ['fist'],
+  look: () => ({ shirt: pick(['#1b1b1f', '#3a1016', '#26282e']), pants: '#22242b', skin: pick(['#c99466', '#d8ab82', '#b98255']), hair: '#101010', hat: false, fem: false }) };
+const MD = { t: 0, el: null, at: 0, n: 0 };
+const STORY_ZERO = { clock: null, name: 'HẠN CHÓT', line: 'Người của bà Tám tới đòi nợ', act: 'MỞ ĐẦU', text: 'Đêm bà Tám đòi nợ.', start: mdBegin, update: mdUpdate };
+const storyDef = k => k ? STORY_NV[k - 1] : STORY_ZERO;
+MP_STEPS[0] = [['danh', 'Đánh ba người đòi nợ'], ['xe', 'Lên chiếc xe cam'], ['chay', 'Chạy thoát hai xe đen'], ['tiem', 'Tới tiệm Chú Sáu']];
+const mdOn = () => !!(G.mission && G.mission.id === 'story' && G.mission.nv === 0);
+
+// from the title screen: a game never begun opens with the film
+function mdBoot(fresh) {
+  const had = !!loadSave(); startGame(fresh); if (G.state !== 'play' || window.NO_MODAU) return;
+  if (!fresh && had && HT.md !== 1) return;   // (HT.md 1: left in the middle of the opening)
+  let seen = false; try { seen = localStorage.getItem('pkn-md') === '1'; } catch (e) { /* ignore */ }
+  if (!seen) return mdStart();
+  storyChoice('CHƠI TỪ ĐẦU', 'Anh đã xem cảnh mở đầu rồi.', ['Xem lại từ đầu', 'Bỏ qua, vào phố luôn'], i => { if (i) mdDone(true); else mdStart(); });
+}
+function mdStart(stage) {
+  HT.md = 1; G.tut = 3; toastQ.length = 0; mdMoney(20000);
+  if (STORY.clock === undefined) STORY.clock = null;
+  G.clockLock = 18.75 * 60; STORY.leadAt = null; STORY.next = null; STORY.retry = null;
+  const m = { id: 'story', nv: 0, c: null, stage: '', time: 0, obj: '', sub: '', earned: 0, tgt: null, from: stage };
+  return storyBegin(m, false);
+}
+function mdMoney(n) { if (G.money === ECO.start) { G.money = G.dispMoney = n; if (SKL.money !== null) SKL.money = n; } }
+function mdTitle(a, b, sec) {
+  if (!MD.el) { MD.el = document.createElement('div'); MD.el.id = 'mdTitle'; MD.el.innerHTML = '<b></b><span></span>'; document.body.appendChild(MD.el); }
+  MD.el.children[0].textContent = a; MD.el.children[1].textContent = b || ''; MD.el.hidden = false; MD.el.classList.remove('go'); void MD.el.offsetWidth; MD.el.classList.add('go'); MD.t = sec || 5;
+}
+// the player's car in the bay by the start (or one put there)
+function mdCar() {
+  let v = vehicles.find(q => q.type === 'hatch' && !q.driver && !q.dead && dist(q.x, q.y, START.x, START.y) < 90);
+  if (!v) { v = makeVehicle('hatch', START.x, START.y - 51, Math.PI / 2, { color: '#e8a33a', role: 'player' }); }
+  v.keep = true; v.owned = true; v.role = 'player'; return v;
+}
+// checkpoints of the run: crossings of the city near these points
+function mdWay() {
+  const L = []; for (const [x, y] of [[3300, 4650], [4650, 4300], [4650, 2450], [2900, 2300], [2900, 1420]]) {
+    let b = null, bd = 1e9; for (const n of nodes) { if (n.land || n.town || n.east || n.nb.length < 3 || n.x < 0 || n.x > SPAN || n.y < 0 || n.y > SPAN) continue; const d = dist(n.x, n.y, x, y); if (d < bd) { bd = d; b = n; } }
+    if (b && !L.some(q => q.x === b.x && q.y === b.y)) L.push({ x: b.x, y: b.y });
+  }
+  const S = STORY_SHOP(); L.push({ x: S.x, y: S.y, shop: true }); return L;
+}
+function mdThugs(m, x, y, n, hp) {
+  const c = s2Crew(spawnCrew(x, y, TAM_DEF, n)); c.moveT = 1e9; c.home = null; c.called = true; m.crew = c;
+  for (const e of c.members) { e.weapon = 'fist'; e.hp = e.max = hp; e.hitK = 0.35; }
+  const d = c.members[0]; d.name = 'Đạt Lùn'; d.look = Object.assign({}, DAT_LOOK); d.story = true; return c;
+}
+function mdBegin(m) {
+  const v = mdCar(); Object.assign(m, { car: v, way: mdWay(), k: 0, stage: m.from || 'phim', near: 0, cars: [], hint: 0 });
+  P.weapon = 'fist'; setStars(0);
+  if (m.from) { m.stage = m.from; return true; }
+  storyPlace(START.x + 30, START.y + 30, Math.PI * 0.3);
+  for (let k = peds.length - 1; k >= 0; k--) if (dist(peds[k].x, peds[k].y, P.x, P.y) < 160) peds.splice(k, 1);
+  const x = P.x, y = P.y;
+  cutPlay([
+    { e0: [x - 460, 300, y + 640], e1: [x - 180, 130, y + 300], t0: [x + 420, 10, y - 700], t1: [x + 40, 20, y - 160], d: 5.5, on: () => mdTitle('PHỐ KHÔNG NGỦ', '18 giờ 45, một bãi xe gần trung tâm', 5), say: () => storySay('Minh', 'Phố này không bao giờ ngủ. Tôi cũng vậy, vì nợ.', 3) },
+    { e0: [x + 26, 15, y + 36], e1: [x + 12, 16, y + 24], t0: cutAt(x, y, 14.5), d: 5, say: () => storySay('Minh', 'Xưởng xe phá sản, tôi nợ bà Tám năm triệu. Đêm nay là hạn cuối.', 3.6) },
+    { e0: [x - 34, 22, y - 34], e1: [x - 20, 18, y - 30], t0: cutAt(x + 26, y + 14, 12), d: 4,
+      on: () => { if (!m.crew) mdThugs(m, x + 52, y + 30, 3, 70); for (const q of m.crew.members) { q.a = Math.atan2(y - q.y, x - q.x); q.post = { x: q.x, y: q.y, a: q.a }; } },
+      say: () => { storySay('Đạt Lùn', 'Thằng Minh đây rồi! Tiền của bà Tám đâu?', 2.6); storySay('Minh', 'Anh nói bà cho tôi khất thêm một tuần.', 2.4); storySay('Đạt Lùn', 'Tuần cái đầu mày! Mày biết bố mày là ai không? Anh em, cho nó biết mặt!', 3.6); } },
+  ], () => { if (G.mission !== m) return; m.stage = 'danh'; gangProvoke(m.crew); CAM.yaw = P.a = P.aimYaw = Math.atan2(m.crew.members[0].y - P.y, m.crew.members[0].x - P.x); CAM.pitch = 0.2; mdHelp(IN.touch ? 'Chạm nút BẮN để đấm, giữ NGẮM để đỡ đòn' : 'CHUỘT TRÁI để đấm · giữ CHUỘT PHẢI để đỡ, đỡ đúng lúc thì phản đòn'); });
+  return true;
+}
+function mdHelp(t) { MD.help = t; MD.at = G.t; toast(t, 5); }
+const mdLeft = m => m.crew ? m.crew.members.filter(e => !gangBeaten(e)).length : 0;
+function mdUpdate(m, dt) {
+  P.hp = Math.max(P.hp, PLAYER_HP * 0.45); if (G.stars) setStars(0);
+  const v = m.car; if (m.stage === 'het') { m.tgt = m.ring = null; m.obj = m.sub = ''; return; }
+  if (m.stage === 'phim') { m.obj = ''; if (!CUT.on && !m.crew) m.stage = 'danh'; return; }
+  if (m.stage === 'danh') {
+    if (!m.crew) { mdThugs(m, P.x + 40, P.y + 20, 3, 70); gangProvoke(m.crew); }
+    m.crew.hate = Math.max(m.crew.hate, 30); const n = mdLeft(m), t = m.crew.members.filter(e => !gangBeaten(e)).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0];
+    m.obj = 'Đánh gục <b>người đòi nợ</b>'; m.sub = 'CÒN ' + n + ' NGƯỜI'; m.tgt = null; m.who = t;
+    // one at a time, as in the films: a new player always gets a blow in
+    m.crew.members.forEach((e, k) => { if (gangBeaten(e)) return; if (e !== t) e.fireCD = Math.max(e.fireCD || 0, 0.7); else if (e.voH && G.t - e.voH < 1.5) e.fireCD = Math.max(e.fireCD || 0, 1.5 - (G.t - e.voH)); });
+    if (G.t - MD.at > 14) mdHelp(MD.help || 'Đánh đi!');
+    if (n && dist(P.x, P.y, START.x, START.y) < 520 && !(P.car && dist(P.x, P.y, START.x, START.y) > 260)) return;
+    m.stage = 'xe'; storySay('Đạt Lùn', 'Gọi thêm người! Cho hai xe tới đây, đừng để nó thoát!', 2.8); storySay('Minh', 'Đông quá rồi. Phải chuồn thôi!', 2);
+    mdHelp(IN.touch ? 'Lại gần chiếc xe cam rồi chạm NÚT XE' : 'Lại gần chiếc xe cam, nhấn F để lên xe');
+    return;
+  }
+  if (!vehicles.includes(v) || v.dead) { const s = roadSpot(P.x, P.y, 20, 200, 'hatch', false); if (P.car && !P.car.dead) m.car = P.car; else if (s) { m.car = makeVehicle('hatch', s.x, s.y, s.a, { color: '#e8a33a', role: 'player' }); m.car.keep = m.car.owned = true; } return; }
+  if (m.stage === 'xe') {
+    if (P.car && !P.car.boat) m.car = P.car;
+    m.obj = 'Lên <b>chiếc xe cam</b>'; m.tgt = v; m.sub = '';
+    if (P.car && !P.board) {
+      m.stage = 'chay'; mdChasers(m); mdHelp(IN.touch ? 'Giữ GA, bẻ lái theo mũi tên, giữ DRIFT để ôm cua' : 'W tới · A D bẻ lái · SPACE drift · SHIFT nitro · chạy theo mũi tên');
+      storySay('Đạt Lùn', 'Đứng lại! Mày chạy đâu cho thoát!', 2.4);
+    }
+    return;
+  }
+  v.hp = Math.max(v.hp, v.maxHp * 0.35);
+  const p = pPos(), W = m.way[m.k], last = m.k === m.way.length - 1, d = dist(p.x, p.y, W.x, W.y);
+  if (!P.car) { m.obj = 'Lên lại <b>xe</b>'; m.tgt = v; m.sub = ''; mdChase(m, p, dt); return; }
+  if (P.car !== v) m.car = P.car;
+  m.tgt = W; m.ring = { x: W.x, y: W.y, r: last ? 70 : 110 };
+  if (m.stage === 'chay') {
+    G.clockLock = Math.min(20.6 * 60, G.clockLock + dt * 1.1);   // night falls on the way
+    mdChase(m, p, dt);
+    const g = m.cars.filter(q => vehicles.includes(q) && !q.dead).map(q => dist(q.x, q.y, p.x, p.y)).sort((a, b) => a - b)[0] || 999;
+    m.obj = 'Chạy thoát <b>hai xe đen</b>'; m.sub = 'MỐC ' + m.k + '/' + (m.way.length - 1) + ' · XE ĐEN CÁCH ' + Math.round(g / 10) + ' M';
+    if (g < 70 && P.car.speed < 60) { m.near += dt; if (m.near > 4) { m.near = 0; hintFlash('CHẠY TIẾP ĐI, ĐỪNG DỪNG!'); hurtPlayer(12, m.cars[0]); } } else m.near = 0;
+    if (d < 150) {
+      m.k++; sfxPickup(); P.nitro = 1;
+      if (m.k === 2) storySay('Minh', 'Tụi nó bám dai như đỉa. Qua mấy ngã tư nữa là tới tiệm Chú Sáu.', 3);
+      if (m.k === 4) mdPolice(m);
+      if (m.k === m.way.length - 1) { m.stage = 'tiem'; for (const q of m.cars) if (q.ai) q.ai.parked = true; }
+    }
+    return;
+  }
+  m.obj = 'Dừng trước <b>tiệm Chú Sáu</b>'; m.sub = Math.round(d / 10) + ' M';
+  if (d < 130 && P.car.speed < 90) mdShop(m);
+}
+// two black cars from the streets behind
+function mdChasers(m) {
+  for (let k = 0; k < 2; k++) {
+    const s = roadSpot(P.x, P.y, 170 + k * 90, 420 + k * 120, 'sedan', true) || s2Spot(P.x, P.y, 'sedan', 420); if (!s) continue;
+    const q = storyCar('sedan', s.x, s.y, s.a, { model: 'sedan_lux', color: '#121316' }); q.hp = q.maxHp = 9999; s2Ai(q, P.car, [], 300 + k * 25, 1 + k); q.ai.aggr = 1; m.cars.push(q);
+  }
+}
+function mdChase(m, p, dt) {
+  for (const q of m.cars) {
+    if (!q.ai || q.ai.parked || !vehicles.includes(q)) continue; const d = dist(q.x, q.y, p.x, p.y);
+    q.ai.T.x = p.x; q.ai.T.y = p.y; q.ai.vmax = d > 500 ? 430 : d > 220 ? 340 : 270;   // hard on the heels, never quite there
+    q.farT = d > 900 ? (q.farT || 0) + dt : 0;
+    if (q.farT > 2.5) { q.farT = 0; const s = roadSpot(p.x, p.y, 380, 640, 'sedan', true); if (s) { q.x = s.x; q.y = s.y; q.a = s.a; q.vx = q.vy = q.vf = 0; q.ai.cpts = null; q.ai.pathT = 0; } }
+  }
+}
+function mdPolice(m) {
+  for (const q of m.cars) if (q.ai) { q.ai.parked = true; }
+  const q = m.cars.find(o => vehicles.includes(o)); if (q) { const pv = storyCar('police', q.x - Math.cos(q.a) * 60, q.y - Math.sin(q.a) * 60, q.a, {}); pv.siren = true; }
+  storySay('Loa công an', 'Hai xe đen phía trước, tấp vào lề ngay!', 2.6); storySay('Minh', 'May quá, công an chặn tụi nó rồi.', 2.2);
+}
+function mdShop(m) {
+  if (m.stage === 'het') return; m.stage = 'het'; const S = STORY_SHOP(), v = P.car; if (v) { v.vx = v.vy = v.vf = 0; exitCar(true); }
+  const cars = [m.car, ...m.cars].filter(q => q && vehicles.includes(q)), pk = [];   // the cars out of the picture, the player's parked close by
+  for (const q of cars) { if (dist(q.x, q.y, S.x, S.y) > 110 && q !== m.car) continue; const r = roadSpot(S.x, S.y, 110, 420, q.type, false); if (r && !pk.some(o => dist(o.x, o.y, r.x, r.y) < 60)) { q.x = r.x; q.y = r.y; q.a = r.a; q.vx = q.vy = q.vf = 0; pk.push(r); } }
+  // both in front of the shop, face to face along the pavement; the camera on the street side
+  const f = S.a, cx = S.x + Math.cos(f) * 14, cy = S.y + Math.sin(f) * 14, sx = -Math.sin(f), sy = Math.cos(f), A = { x: cx + sx * 9, y: cy + sy * 9 }, B = { x: cx - sx * 9, y: cy - sy * 9 };
+  P.x = B.x; P.y = B.y; P.a = P.aimYaw = Math.atan2(A.y - B.y, A.x - B.x); P.vx = P.vy = 0; P.hp = PLAYER_HP; const w0 = P.weapon; P.weapon = 'fist';
+  const e = [cx + Math.cos(f) * 44 + sx * 12, 17, cy + Math.sin(f) * 44 + sy * 12];
+  const sau = storyActor('Chú Sáu', SAU_LOOK, A.x, A.y, { hp: 400, max: 400, inf: true, post: { x: A.x, y: A.y, a: P.a + Math.PI } }); sau.a = sau.post.a; allyGive(sau, 'pistol'); sau.inf = true;
+  cutPlay([
+    { e0: e, e1: [e[0] * 0.78 + cx * 0.22, 16, e[2] * 0.78 + cy * 0.22], t0: cutAt(cx, cy, 13), d: 6, say: () => { storySay('Chú Sáu', 'Vào đây nhanh! Mày lại nợ nần ai nữa hả con?', 2.8); storySay('Minh', 'Năm triệu, chú ơi. Con hết đường rồi.', 2.6); storySay('Chú Sáu', 'Đường thì còn, chỉ sợ mày lười. Phố này ai chịu khó cũng có tiền.', 3.4); } },
+    { e0: [cx + Math.cos(f) * 26 - sx * 24, 17, cy + Math.sin(f) * 26 - sy * 24], t0: cutAt(A.x, A.y, 14), d: 6.4, say: () => { storySay('Bà Tám (điện thoại)', 'Minh hả con. Trả dần từng đợt cũng được, nhưng quỵt thì đừng trách bà.', 3.6); storySay('Chú Sáu', 'Cầm năm chục nghìn này. Sáng mai đi làm, rồi tính tiếp.', 2.8); } },
+    { e0: [S.x - 260, 190, S.y + 420], e1: [S.x + 120, 330, S.y + 720], t0: [S.x, 10, S.y - 200], t1: [S.x + 200, 20, S.y - 700], d: 4.5, on: () => { G.clockLock = 6.6 * 60; mdTitle('CHẶNG 1 · ' + HT_CH[0].name, 'Sáng hôm sau. Món nợ: ' + fmtMoney(HT.debt), 4.5); } },
+  ], () => { if (G.mission === m) { G.mission = null; STORY.live = null; storyClean(true); STORY.clock = undefined; P.weapon = w0; const q = freeSpotNear(S.x, S.y, 70, 160, false); if (q) { P.x = q.x; P.y = q.y; } P.a = P.aimYaw = CAM.yaw = Math.atan2(S.y - P.y, S.x - P.x); mdDone(false); } });
+}
+// the opening over (played or skipped): morning, some money, the journey begins
+// the clock of the game follows the real one: move on to 6:36 as sleeping does
+function mdMorning() {
+  const now = Date.now(); let add = 0; while (add < 900000 && Math.abs(clockFromWall(now + HOMES.skip + add) - 396) > 3) add += 500;
+  HOMES.skip += add; G.clock = clockFromWall(now + HOMES.skip);
+}
+function mdDone(skip) {
+  try { localStorage.setItem('pkn-md', '1'); } catch (e) { /* ignore */ }
+  G.clockLock = null; mdMorning(); STORY.clock = undefined; G.tut = 3; HT.md = 2; HT.thug = 1; HT.c.modau = 1; MD.n++;
+  if (skip) mdMoney(20000); G.money += 50000; if (SKL.money !== null) SKL.money += 50000;
+  for (const v of vehicles) if (v.owned && v.type === 'hatch') v.mission = false;
+  xpGain(60); sfxSuccess(); htEval(true); save();
+  toast(IN.touch ? 'Ô HÀNH TRÌNH dưới bản đồ nhỏ luôn chỉ việc nên làm tiếp. Chạm vào để xem.' : 'Ô HÀNH TRÌNH ở góc phải luôn chỉ việc nên làm tiếp. Bấm H để xem.', 6);
+}
+function mdTick(dt) { if (MD.t > 0 && (MD.t -= dt) <= 0 && MD.el) MD.el.hidden = true; }
+/* =====================================================================
+   6zzy-hanhtrinh.js: HÀNH TRÌNH (người dùng chọn: "luôn hiện mục tiêu kế tiếp, có mốc mở khóa, cân lại tiền").
+   HT_CH: 5 chặng, mỗi chặng các mục tiêu { id, t: chữ, w: cách làm, n: bao nhiêu, v: () => đã được, at: () => chỗ,
+   go: [nút, việc] }. Xong hết mục tiêu của chặng → cảnh chúc mừng, thưởng, mở khóa, sang chặng sau. Mỗi chặng (trừ
+   chặng cuối) trả một đợt nợ bà Tám (HT.debt). Ô #htBox ở góc phải luôn hiện việc kế tiếp (phím H mở #htScreen).
+   HT.c: đếm việc (htAdd, gọi trong dlyAdd). ECO: giá cả của cả game nằm ở đây, chỉnh một chỗ.
+   Khóa: HT.free = true (save cũ, bài test) thì cửa hàng mở hết như trước. Save key `ht`.
+   ===================================================================== */
+/* ---------- the money of the game: one place ---------- */
+const ECO = { start: 200000, xe: 10, sung: 5, ao: 5, nha: 10, coso: 8, thu: 5, do: 3, bang: 10 };
+{
+  for (const it of CAR_SHOP) it.price *= ECO.xe;
+  for (const it of GUN_SHOP) it.price *= it.k === 'armor' ? 3 : ECO.sung;
+  for (const c in AO_CAT) for (const q of AO_CAT[c][2]) q[2] *= ECO.ao;
+  for (const V of KM.villas) if (V.bt) V.bt.price *= ECO.nha;
+  for (const K of BIZ_KINDS) { K.price *= ECO.coso; K.pay *= ECO.thu; }
+  for (const k in TUNE) TUNE[k].cost = TUNE[k].cost.map(n => n * ECO.do);
+}
+const HT = { ch: 0, ok: {}, c: {}, pin: '', debt: 5000000, md: 0, thug: 0, thugT: 0, free: true, el: null, key: '', quick: false, chk: 0, next: null, flash: 0, quiet: false, crew: null, sg: {}, gps: '' };
+const HT_DEBT = [300000, 800000, 1500000, 2400000];
+const htStore = k => () => { let b = null, bd = 1e9; for (const V of STORES) if (V.st === k) { const d = dist(V.x, V.y, P.x, P.y); if (d < bd) { bd = d; b = V; } } return b && { x: b.x, y: b.y }; };
+const htNear = f => () => { let b = null, bd = 1e9; for (const o of f()) { const d = dist(o.x, o.y, P.x, P.y); if (d < bd) { bd = d; b = o; } } return b && { x: b.x, y: b.y }; };
+const htC = k => () => HT.c[k] || 0, htStory = n => ['CHƠI TIẾP TRUYỆN', () => storyPlayNext(), () => STORY.done < n && !storyOn()];
+const storyPlayNext = () => storyPlayAll();
+const htPay = k => ({ id: 'no' + k, t: 'Trả nợ đợt ' + (k + 1) + ': ' + fmtMoney(HT_DEBT[k]), w: 'Có đủ tiền thì trả ngay trong màn này', n: 1, v: () => HT.debt <= HT_LEFT[k] ? 1 : 0, go: ['TRẢ NỢ', () => htPayDebt(), () => HT.debt > HT_LEFT[k]] });
+const HT_LEFT = HT_DEBT.map((_, i) => HT_DEBT.slice(i + 1).reduce((a, b) => a + b, 0));
+const htGang = htNear(() => GANG_HQ), htJob = htNear(() => CONTACTS.filter(c => c.id !== 'truy')), htCar = htNear(() => SHOPS.filter(s => s.kind === 'car')), htGunS = htNear(() => SHOPS.filter(s => s.kind === 'gun'));
+const HT_CH = [
+  { name: 'KẺ NỢ NẦN', gift: ['+150.000₫', 'Salon bán ô tô, mô tô lớn', 'Tiệm súng bán súng tự động', 'Áo Thợ Đêm (tiệm quần áo)'], money: 150000, L: [
+    { id: 'modau', t: 'Thoát khỏi người đòi nợ', w: 'Đêm đầu tiên ở phố', n: 1, v: htC('modau') },
+    { id: 'viec1', t: 'Làm xong việc đầu tiên', w: 'Người có vòng sáng vàng dưới chân sẽ giao việc: đứng gần rồi nhận', n: 1, v: () => G.done, at: htJob },
+    { id: 'an', t: 'Ăn uống ở một quán', w: 'Quán phở, trà đá, chợ… ăn uống thì hồi máu', n: 1, v: htC('quan'), at: htNear(() => CL.V.filter(V => V.st ? V.st === 'pho' : ['nhau', 'cafe', 'cho', 'bar'].includes(V.k))) },
+    { id: 'ao', t: 'Mua một món quần áo', w: 'Bấm một món để mặc thử, bấm lần nữa để mua', n: 1, v: () => AO.bought + Object.keys(AO.own).length, at: htStore('ao') },
+    { id: 'kn', t: 'Học một kỹ năng', w: 'Lên cấp được điểm kỹ năng', n: 1, v: () => Object.values(SKL.r).reduce((a, b) => a + b, 0), go: ['MỞ KỸ NĂNG', () => skQuick(), () => skFree() > 0] },
+    { id: 'nv1', t: 'Truyện: Cuốc xe cuối ca', w: 'Đêm có người lạ bắt taxi ở cổng cảng', n: 1, v: () => STORY.done, go: htStory(1) }, htPay(0) ] },
+  { name: 'TAY LÁI ĐÊM', gift: ['Một chiếc coupe độ sẵn', 'Salon bán xe thể thao', 'Kính Đêm Đua (tiệm quần áo)'], money: 200000, car: { type: 'sport', model: 'sport_az', color: '#20242e', tune: { eng: 2, grip: 2, nitro: 1 } }, L: [
+    { id: 'xe1', t: 'Mua chiếc xe đầu tiên', w: 'Salon xe có vòng sáng trên bản đồ', n: 1, v: () => Math.max(G.carsBought || 0, G.garage.length), at: htCar },
+    { id: 'dua', t: 'Về nhất một cuộc đua', w: 'Bé Na ở bờ sông tổ chức đua', n: 1, v: htC('race'), at: () => CONTACTS.find(c => c.id === 'dua') },
+    { id: 'duoi', t: 'Cắt đuôi công an 1 lần', w: 'Có sao truy nã thì chạy khuất tầm mắt, chờ sao tắt', n: 1, v: htC('esc') },
+    { id: 'viec5', t: 'Làm xong 5 việc', w: 'Mỗi miền trên bản đồ có người giao việc riêng', n: 5, v: () => G.done, at: htJob },
+    { id: 'che', t: 'Chế 2 món đồ', w: 'Nhặt vải, sắt vụn, cồn rồi bấm I', n: 2, v: () => CHE.n },
+    { id: 'mai', t: 'Mở 3 thùng đồ trên mái nhà', w: 'Quay mặt vào tường, bấm SPACE để leo. Cột sáng chỉ chỗ thùng', n: 3, v: () => Object.keys(LEO.got).length, at: htNear(() => (LEO.cr || []).filter(c => LEO.got[c.id] === undefined)) },
+    { id: 'h1', t: 'Truyện: xong Hồi 1', w: 'Chú Sáu, Thảo và gara căn cứ', n: 4, v: () => STORY.done, go: htStory(4) }, htPay(1) ] },
+  { name: 'CÓ SỐ CÓ MÁ', gift: ['+500.000₫', 'Khu biệt thự Vườn Sao mở bán', 'Salon bán siêu xe', 'Tiệm súng bán đồ hạng nặng'], money: 500000, L: [
+    { id: 'bang', t: 'Vào một băng (hoặc lập băng riêng)', w: 'Tới trụ sở băng, đứng ở cửa bấm G', n: 1, v: () => myGang() ? 1 : 0, at: htGang },
+    { id: 'ha', t: 'Hạ 20 người của băng khác', w: 'Địa bàn các băng có màu trên bản đồ', n: 20, v: htC('gang') },
+    { id: 'khu', t: 'Chiếm một khu phố', w: 'Vào khu của băng khác, đánh hết người giữ', n: 1, v: () => Math.max(G.zonesTaken || 0, ZONES.filter(z => z.own === SIDE_ME).length), at: htNear(() => ZONES.filter(z => z.own !== SIDE_ME).map(z => ({ x: z.cx, y: z.cy }))) },
+    { id: 'canh', t: 'Ghé 4 cảnh đẹp', w: 'Hồ Tháp Rùa, cầu vàng, ruộng bậc thang…', n: 4, v: () => Object.keys(HT.sg).length, at: htNear(() => SIGHTS.filter(S => !HT.sg[S.key]).map(S => ({ x: S.cx, y: S.cy }))) },
+    { id: 'lv8', t: 'Lên cấp 8', w: 'Làm gì cũng được kinh nghiệm', n: 8, v: () => SKL.lv },
+    { id: 'h2', t: 'Truyện: xong Hồi 2', w: 'Ba đại ca và Tùng Bốc Đầu', n: 9, v: () => STORY.done, go: htStory(9) }, htPay(2) ] },
+  { name: 'ÔNG CHỦ', gift: ['Hết nợ!', '+1.000.000₫', 'Mua gì cũng rẻ hơn 10%', 'Dây chuyền Ông Chủ (tiệm quần áo)'], money: 1000000, L: [
+    { id: 'coso', t: 'Mua một cơ sở làm ăn', w: 'Quán karaoke, xưởng độ xe… tự đẻ ra tiền', n: 1, v: () => bizMine().length, at: htNear(() => BIZ.filter(B => !B.own)) },
+    { id: 'xe3', t: 'Cất 3 xe trong gara', w: 'Lái xe vào tiệm sơn, bấm CẤT XE', n: 3, v: () => G.garage.length, at: htNear(() => paintZones) },
+    { id: 'zom', t: 'Hạ 80 zombie', w: 'Ban đêm, hoặc ở Núi Xác Sống', n: 80, v: htC('zed') },
+    { id: 'hang', t: 'Lấy báu vật trong hang Rùa Vàng', w: 'Núi đá vôi phía đông nam', n: 1, v: () => CV.found, at: () => ({ x: 8350, y: 7430 }) },
+    { id: 'lv12', t: 'Lên cấp 12', w: 'Làm gì cũng được kinh nghiệm', n: 12, v: () => SKL.lv },
+    { id: 'h3', t: 'Truyện: xong Hồi 3', w: 'Huyết thanh và chuyến xe cuối cùng', n: 12, v: () => STORY.done, go: htStory(12) }, htPay(3) ] },
+  { name: 'VUA PHỐ ĐÊM', gift: ['Siêu xe vàng độc nhất', '+3.000.000₫', 'Danh hiệu VUA PHỐ ĐÊM'], money: 3000000, car: { type: 'sport', model: 'sport_v12', color: '#e8b52e', tune: { eng: 3, grip: 3, nitro: 2 } }, L: [
+    { id: 'nha', t: 'Mua một căn biệt thự', w: 'Khu Vườn Sao, đứng ở cổng bấm G', n: 1, v: () => btOwned().length, at: htNear(() => KM.villas.filter(V => V.bt && !V.own).map(V => V.gate)) },
+    { id: 'khu5', t: 'Giữ 5 khu phố cùng lúc', w: 'Khu của anh tự nộp tiền bảo kê', n: 5, v: () => ZONES.filter(z => z.own === SIDE_ME).length },
+    { id: 'chua', t: 'Trụ 5 đợt Đêm Zombie', w: 'Menu tạm dừng → SỰ KIỆN', n: 1, v: htC('zev') },
+    { id: 'lixi', t: 'Nhặt đủ bao lì xì', w: '24 bao đỏ giấu khắp thành phố', n: 24, v: () => G.lixi.size, at: htNear(() => pickups.filter(p => !p.taken)) },
+    { id: 'lv16', t: 'Lên cấp 16', w: 'Làm gì cũng được kinh nghiệm', n: 16, v: () => SKL.lv },
+    { id: 'h5', t: 'Truyện: đi hết 5 hồi', w: 'Tới tận bình minh trên biển', n: 20, v: () => STORY.done, go: htStory(20) } ] },
+];
+const htCh = () => HT_CH[HT.ch] || null, htVal = q => { let n = 0; try { n = +q.v() || 0; } catch (e) { n = 0; } return Math.min(q.n, n); };
+const htLeftL = () => { const C = htCh(); return C ? C.L.filter(q => !HT.ok[q.id]) : []; };
+function htNow() { const L = htLeftL(); return L.find(q => q.id === HT.pin) || L.find(q => !q.go || q.go[2]()) || L[0] || null; }
+const htTitle = () => HT.ch ? HT_CH[HT.ch - 1].name : 'NGƯỜI MỚI';
+function htAdd(k, n) { if (G.state !== 'title') HT.c[k] = (HT.c[k] || 0) + n; }
+
+/* ---------- what opens when ---------- */
+// the chapter that opens it (0 = open from the start)
+const HT_BIG = ['sport_v12', 'sport_hy', 'sport_sv', 'sport_f8'], HT_BIKE2 = ['moto_cf', 'moto_ma', 'moto_ph', 'moto_pk', 'moto_rr', 'moto_r15'];
+const htCarCh = it => HT_BIG.includes(it.model) ? 3 : it.type === 'sport' ? 2 : it.type !== 'moto' || HT_BIKE2.includes(it.model) ? 1 : 0;
+const HT_GUN = { smg: 1, rifle: 1, assault: 1, autopis: 1, sniper: 2, lmg: 2, flamer: 3, launcher: 3, rocket: 3 };
+const htLock = n => !HT.free && HT.ch < n ? '🔒 XONG CHẶNG ' + n : '';
+const htShopLock = (kind, it) => htLock(kind === 'gun' ? HT_GUN[it.k] || 0 : htCarCh(it));
+Object.assign(AO_NEED, { ht1: ['Xong chặng 1 của Hành trình', () => HT.ch >= 1], ht2: ['Xong chặng 2 của Hành trình', () => HT.ch >= 2], ht4: ['Xong chặng 4 của Hành trình', () => HT.ch >= 4] });
+AO_CAT.ao[2].push(['tho', 'Áo Thợ Đêm', 20000, '#1f4e4a', 'ht1']); AO_CAT.kinh[2].push(['dua', 'Kính Đêm Đua', 30000, 'shades', [1, 0.35, 0.1], 'ht2']); AO_CAT.lung[2].push(['chu', 'Dây chuyền Ông Chủ', 250000, 'aXich', [1, 0.86, 0.5], 'ht4']);
+
+/* ---------- the debt ---------- */
+const htDue = () => { const k = HT_LEFT.findIndex(q => HT.debt > q); return k < 0 ? 0 : HT.debt - HT_LEFT[k]; };
+function htPayDebt() {
+  const n = htDue(); if (!n) return false;
+  if (G.money < n) { toast('Còn thiếu ' + fmtMoney(n - G.money) + ' mới đủ trả đợt này', 3); sfxFail(); return false; }
+  G.money -= n; HT.debt -= n; sfxCash(); HT.thugT = 0; htEval(); htRender(); save();
+  if (HT.crew) { toast('Người của bà Tám nhận tiền rồi bỏ đi', 3); for (const e of HT.crew.members) if (!gangBeaten(e)) e.gone = true; HT.crew = null; }
+  toast(HT.debt ? 'Đã trả ' + fmtMoney(n) + ' · còn nợ ' + fmtMoney(HT.debt) : 'HẾT NỢ RỒI! Từ nay làm được đồng nào là của mình đồng đó', 4.5); return true;
+}
+// money for the next part in the pocket for long and not paid: her people come round
+function htThugs(dt) {
+  const c = HT.crew;
+  if (c) {
+    if (c.members.every(e => gangBeaten(e) || e.gone) || !GANG.crews.includes(c)) { HT.crew = null; HT.thugT = -900; if (P.active && !G.over) { G.money += 30000; toast('Lục túi bọn đòi nợ được 30.000₫. Bà Tám sẽ chưa gửi người ngay đâu.', 4); } }
+    else if (dist(c.x, c.y, P.x, P.y) > 1400) { for (const e of c.members) e.gone = true; HT.crew = null; HT.thugT = -500; }
+    return;
+  }
+  if (HT.thug !== 1 || !htDue() || G.money < htDue() * 1.15 || G.mission || G.stars || P.car || G.over || HORDE.on || BRAWL.on || ZG.on || CUT.on || MGM.on || HOMES.inside || LEO.on) return;
+  HT.thugT += dt; if (HT.thugT < 480) return;
+  const s = gangSpot(P.x, P.y, 130, 240, true); if (!s) return;
+  const k = HT.crew = spawnCrew(s.x, s.y, TAM_DEF, 3); Object.assign(k, { moveT: 1e9, home: null, called: true }); for (const e of k.members) { e.weapon = 'fist'; e.hp = e.max = 90 + HT.ch * 40; } k.members[0].name = 'Đạt Lùn'; k.members[0].look = Object.assign({}, DAT_LOOK);
+  gangProvoke(k); storySay('Đạt Lùn', 'Có tiền mà không trả hả? Bà Tám nhờ tụi tao tới lấy!', 3); toast('Trả nợ trong ô HÀNH TRÌNH thì chúng bỏ đi, hoặc cho chúng một trận', 5);
+}
+
+/* ---------- progress ---------- */
+function htEval(quiet) {
+  const C = htCh(); if (!C) return; let last = null;
+  for (const q of C.L) if (!HT.ok[q.id] && htVal(q) >= q.n) { HT.ok[q.id] = 1; last = q; if (!quiet) { xpGain(20 + HT.ch * 10); HT.flash = G.t + 5; } }
+  if (last) { HT.key = ''; HT.gps = ''; if (HT.pin === last.id) HT.pin = ''; if (!quiet) { sfxSuccess(); const n = htNow(); toast('✓ ' + last.t + (n ? ' · Tiếp theo: ' + n.t.toLowerCase().replace(/^truyện/, 'truyện') : ''), 4); save(); } }
+  if (!htLeftL().length) { if (quiet === 2) { HT.ch++; htEval(2); } else HT.next = HT.next || { t: 2.5 }; }
+}
+function htWin() {
+  const C = htCh(); if (!C) return; HT.next = null; HT.ch++; HT.pin = ''; HT.key = ''; HT.gps = '';
+  G.money += C.money; if (SKL.money !== null) SKL.money += C.money; xpGain(120 + HT.ch * 60); sfxSuccess(); if (C.car) htGiveCar(C.car);
+  const N = htCh(), done = () => { if (G.mission) toast('XONG CHẶNG ' + HT.ch + '! Mở khóa: ' + C.gift.join(' · '), 6); else bigMsg('XONG CHẶNG ' + HT.ch, 'Mở khóa: ' + C.gift.join(' · '), 'good', 6); if (N) toast('Chặng ' + (HT.ch + 1) + ': ' + N.name + ' · ' + N.L.length + ' mục tiêu mới', 5); else toast('Cả phố gọi anh là VUA PHỐ ĐÊM. Phố là của anh.', 7); }; save();
+  if (!P.car && !G.stars && !LEO.on && !HOMES.inside && !G.mission && !HT.noFilm) { const a = P.a, r = 40, f = k => { const e = cutEye(P.x, P.y, r, 15 + k * 3, a + k); return e.slice(0, 3); }; P.taunt = 3; cutPlay([{ e0: f(-0.5), e1: f(0.6), t0: cutAt(P.x, P.y, 14), d: 5.5, on: () => mdTitle('XONG CHẶNG ' + HT.ch + ' · ' + C.name, C.gift.join('  ·  '), 5.4) }], done); } else done();
+}
+function htGiveCar(c) {
+  const s = roadSpot(P.x, P.y, 30, 260, c.type, false) || s2Spot(P.x, P.y, c.type, 500); if (!s) { const g = garageClean(c); if (g && G.garage.length < garageMax()) G.garage.push(g); return; }
+  const v = makeVehicle(c.type, s.x, s.y, s.a, { model: c.model, color: c.color, role: 'player' }); v.keep = v.owned = true; v.tune = c.tune; applyTune(v); HT.car = v; G.waypoint = { x: v.x, y: v.y }; G.gps = null; toast('Xe thưởng đậu gần đây, theo mũi tên mà lấy. Cất vào gara ở tiệm sơn để giữ.', 6);
+}
+// once a frame while playing
+function htTick(dt) {
+  mdTick(dt);
+  if (HT.late) { HT.late = 0; htEval(2); HT.key = ''; toast('Mới: HÀNH TRÌNH · ' + (htCh() ? 'anh đang ở chặng ' + (HT.ch + 1) + ', ' + htCh().name : 'anh đã là VUA PHỐ ĐÊM') + (IN.touch ? '' : ' · bấm H để xem'), 6); }
+  if (HT.next && !CUT.on && !G.over && (HT.next.t -= dt) <= 0) htWin();
+  if ((HT.chk -= dt) <= 0) {
+    HT.chk = 0.5; if (!mdOn()) { htEval(); htThugs(0.5); }
+    if (P.active) for (const S of SIGHTS) if (!HT.sg[S.key] && dist(P.x, P.y, S.cx, S.cy) < 150 + Math.max(S.plaza.x1 - S.plaza.x0, S.plaza.y1 - S.plaza.y0) / 2) HT.sg[S.key] = 1;
+    // the first chapter leads by the hand: the way to the next thing is always on
+    const q = htNow(); if (HT.ch === 0 && HT.md === 2 && q && q.at && !G.mission && HT.gps !== q.id && !G.waypoint) { HT.gps = q.id; htGo(q, true); }
+  }
+  htHud();
+}
+function htGo(q, quiet) { const a = q.at && q.at(); if (!a) return false; G.waypoint = { x: a.x, y: a.y, t: q.t }; G.gps = null; if (!quiet) toast('Theo mũi tên tới: ' + q.t.toLowerCase(), 2.5); return true; }
+const htNum = q => q.n > 1 ? htVal(q) + '/' + q.n : '';
+
+/* ---------- the box on the screen ---------- */
+function htHud() {
+  let el = HT.el; if (!el) { const tr = document.getElementById('tr'); if (!tr) return; el = HT.el = document.createElement('button'); el.id = 'htBox'; el.type = 'button'; el.innerHTML = '<span><i></i><b></b></span><strong></strong><u><em></em></u><small></small>'; el.addEventListener('click', () => { sfxClick(); htQuick(); }); tr.appendChild(el); }
+  const q = !G.mission && !ZG.on && G.state !== 'title' && HT.md !== 1 ? htNow() : null; if (el.hidden === !!q) el.hidden = !q; if (!q) { HT.key = ''; return; }
+  const C = htCh(), pay = q.id.startsWith('no'), f = pay ? clamp(G.money / htDue(), 0, 1) : htVal(q) / q.n, n = C.L.length - htLeftL().length, fl = HT.flash > G.t, key = [q.id, Math.round(f * 40), n, fl, HT.ch, htNum(q)].join('|'); if (key === HT.key) return; HT.key = key;
+  const [T, N, B, W] = el.children; T.children[0].textContent = 'CHẶNG ' + (HT.ch + 1) + ' · ' + C.name; T.children[1].textContent = n + '/' + C.L.length; N.textContent = q.t + (htNum(q) ? ' · ' + htNum(q) : ''); B.firstChild.style.transform = 'scaleX(' + f.toFixed(3) + ')';
+  W.textContent = pay && f >= 1 ? 'Đủ tiền rồi! ' + (IN.touch ? 'Chạm vào đây để trả' : 'Bấm H để trả') : q.w; el.classList.toggle('new', fl);
+}
+/* ---------- the screen ---------- */
+function htRender() {
+  const $ = id => document.getElementById(id), L = $('htList'); if (!L) return; L.textContent = '';
+  const due = htDue(); $('htTop').textContent = 'Danh hiệu: ' + htTitle(); $('htDebt').hidden = !HT.debt; $('htDebtT').textContent = 'Còn nợ bà Tám ' + fmtMoney(HT.debt) + ' · đợt này ' + fmtMoney(due); $('htPay').textContent = 'TRẢ ' + fmtMoney(due); $('htPay').disabled = G.money < due;
+  HT_CH.forEach((C, i) => {
+    const d = document.createElement('div'); d.className = 'htC' + (i < HT.ch ? ' ok' : i > HT.ch ? ' far' : ''); const h = document.createElement('h3'); h.textContent = (i < HT.ch ? '✓ ' : i > HT.ch ? '🔒 ' : '') + 'CHẶNG ' + (i + 1) + ' · ' + C.name; d.append(h);
+    const g = document.createElement('p'); g.className = 'htG'; g.textContent = (i < HT.ch ? 'Đã nhận: ' : 'Phần thưởng: ') + C.gift.join(' · '); d.append(g);
+    if (i === HT.ch) for (const q of C.L) {
+      const ok = !!HT.ok[q.id], r = document.createElement('div'), now = q === htNow(); r.className = 'dlR' + (ok ? ' ok' : '') + (now ? ' now' : '');
+      r.innerHTML = '<div class="dlT"><b></b><em></em></div><div class="dlW"></div><div class="dlB"><i></i></div>'; r.children[0].children[0].textContent = (ok ? '✓ ' : '') + q.t; r.children[0].children[1].textContent = ok ? 'XONG' : now ? 'ĐANG LÀM ' + htNum(q) : htNum(q); r.children[1].textContent = q.w; r.children[2].firstChild.style.transform = 'scaleX(' + (ok ? 1 : htVal(q) / q.n).toFixed(3) + ')';
+      if (!ok) {
+        const add = (t, f) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = t; b.addEventListener('click', () => { sfxClick(); f(); }); r.append(b); };
+        if (q.go && q.go[2]()) add(q.go[0], () => { if (q.id.startsWith('no')) return q.go[1](); closeHt(true); q.go[1](); }); else if (q.at) add('CHỈ ĐƯỜNG', () => { HT.pin = q.id; HT.key = ''; closeHt(true); htGo(q); }); else if (!now) add('GHIM MỤC NÀY', () => { HT.pin = q.id; HT.key = ''; htRender(); });
+      }
+      d.append(r);
+    }
+    L.append(d);
+  });
+}
+function openHt() { if (G.state !== 'pause') return; htRender(); showScreen('pause', false); showScreen('htScreen', true); }
+function closeHt(play) { showScreen('htScreen', false); if (HT.quick || play) { HT.quick = false; closePause(); } else if (G.state === 'pause') showScreen('pause', true); }
+function htQuick() { if (G.state !== 'play' || G.over || ZG.on || CUT.on || mdOn()) return; openPause(); HT.quick = true; openHt(); }
+document.getElementById('pHt').addEventListener('click', () => { sfxClick(); HT.quick = false; openHt(); });
+document.getElementById('htBack').addEventListener('click', () => { sfxClick(); closeHt(); });
+document.getElementById('htPay').addEventListener('click', () => { htPayDebt(); });
+
+/* ---------- save ---------- */
+function htSaveData() { return { ch: HT.ch, ok: HT.ok, c: Object.fromEntries(Object.entries(HT.c).map(([k, n]) => [k, Math.round(n)])), pin: HT.pin, debt: HT.debt, md: HT.md, th: HT.thug, free: HT.free ? 1 : 0, sg: HT.sg }; }
+// d: the save's `ht`; old: the save is from before the journey (its shops stay open, what was done counts); neither: a new game
+function htRestore(d, old) {
+  const o = d && typeof d === 'object' ? d : null, num = (v, a, b) => clamp(Math.round(+v || 0), a, b), obj = q => { const r = {}; if (q && typeof q === 'object') for (const k of Object.keys(q).slice(0, 80)) if (Number.isFinite(+q[k])) r[k] = +q[k]; return r; };
+  HT.ch = o ? num(o.ch, 0, HT_CH.length) : 0; HT.ok = o ? obj(o.ok) : {}; HT.c = o ? obj(o.c) : {}; HT.sg = o ? obj(o.sg) : {}; HT.pin = o && typeof o.pin === 'string' ? o.pin : ''; HT.debt = o ? num(o.debt, 0, 5000000) : 5000000;
+  HT.md = o ? num(o.md, 0, 2) : old ? 2 : 0; HT.thug = o ? num(o.th, 0, 1) : 0; HT.free = o ? !!o.free : !!old || !!window.NO_MODAU; HT.thugT = 0; HT.next = null; HT.crew = null; HT.key = ''; HT.gps = ''; HT.quick = false; HT.flash = 0; HT.chk = 1; MD.t = 0; if (MD.el) MD.el.hidden = true;
+  if (old && !o) { HT.c.modau = 1; HT.late = 1; } 
+}
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the
@@ -40064,7 +40456,7 @@ function hudUpdate(dt) {
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
   setText(EL.clock, 'clock', clock + ' · ' + season().name + ' ' + tempNow() + '°C');
-  xpTick(); if (G.state === 'play') dlyTick(dt); const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
+  xpTick(); if (G.state === 'play') { dlyTick(dt); htTick(dt); } const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
   if (zm) {
     setHidden(EL.obj, 'obj', false);
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
@@ -40081,7 +40473,7 @@ function hudUpdate(dt) {
   else if (capObjective()) { const [o, s2] = capObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (phoneObjective()) { const [o, s2] = phoneObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
-  else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
+  else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', G.waypoint.t ? '<b>' + G.waypoint.t + '</b>' : 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
   const [h, warn] = computeHint();
   setText(EL.hint, 'hint', h); setHidden(EL.hint, 'hintH', !h);
@@ -40162,6 +40554,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'escape') openPause();
       else if (k === 'u') phQuick();   // the phone (6zz2-dienthoai.js)
       else if (k === 'n') dlyQuick();   // the tasks of the day (6zt-hangngay.js)
+      else if (k === 'h') htQuick();   // the journey (6zzy-hanhtrinh.js)
       else if (k === 'p') skQuick();   // levels and skills (6zs-capdo.js)
       else if (k === 'r') cycleRadio();
       else if (k === 'i') cheOpen();   // crafting (6zzw-chedo.js)
@@ -40187,6 +40580,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'pause' && k === 'escape' && !$('evScreen').hidden) closeEvents();
     else if (G.state === 'pause' && (k === 'escape' || k === 'u') && !$('phScreen').hidden) closePhone();
     else if (G.state === 'pause' && (k === 'escape' || k === 'n') && !$('dlyScreen').hidden) closeDaily();
+    else if (G.state === 'pause' && (k === 'escape' || k === 'h') && !$('htScreen').hidden) closeHt();
     else if (G.state === 'pause' && (k === 'escape' || k === 'p') && !$('skScreen').hidden) closeSkills();
     else if (G.state === 'pause' && k === 'escape' && !$('ownScreen').hidden) closeOwn();
     else if (G.state === 'pause' && k === 'escape' && !$('storyScreen').hidden) closeStory();
@@ -40408,7 +40802,7 @@ function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
     ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên · quay mặt vào tường nhà thì LEO LÊN MÁI (NÚP ở mép mái để leo xuống)'], ['ĐỒ · BĂNG', 'Chế đồ từ những thứ nhặt được · dùng băng gạc để hồi máu'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['H', 'Mở HÀNH TRÌNH: việc nên làm tiếp, phần thưởng, trả nợ'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -40433,7 +40827,7 @@ function openPause() {
   evRefresh(); showScreen('evScreen', false); showScreen('storyScreen', false); storyLabel();
   $('pOwn').hidden = !G.own;
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; $('pSetBox').hidden = true; $('pSet').setAttribute('aria-expanded', 'false'); $('pSet').textContent = 'CÀI ĐẶT ▾'; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -40444,7 +40838,7 @@ function relock() {
   lockMouse(false);
   setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
 }
-function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
+function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('htScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
 // the name of the event that is on now, if any
 function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : DBI.on ? 'DUYỆT BINH' : CUU.on ? 'CỨU TRỢ' : DD.on ? 'ĐUA XE ĐÊM' : TC.on ? 'ĐẠI CHIẾN TOÀN THÀNH PHỐ' : DP.on ? 'ĐẠI DỊCH' : SE.on ? SE_NAME[SE.on.kind] : ''; }
@@ -40485,7 +40879,7 @@ function startGame(fresh, mode) {
   if (HORDE.on) hordeEnd(); KING.e = null; blastEnd(); NEST.sealT = 0; BLAST.smokeT = 0;
   G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
-  G.money = s ? s.money : 200000; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
+  G.money = s ? s.money : ECO.start; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
   for (const p of pickups) p.taken = G.lixi.has(p.id);
   G.tut = s && s.tut >= 3 ? 3 : zm ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
@@ -40505,6 +40899,7 @@ function startGame(fresh, mode) {
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
   if (FIT.pick !== 'none') applyFit();
+  htRestore(s && s.ht, !!s);   // the journey (6zzy-hanhtrinh.js)
   leoRestore(s && s.leo); cheRestore(s && s.che); aoRestore(s && s.ao);   // bought clothes (6zzu-quanao.js)
   nnRestore(s ? s.nn : null);   // the army (6zx-nhapngu.js): after the clothes
   if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
@@ -40541,8 +40936,9 @@ function showZBest() {
   el.hidden = !(b.score > 0);
   el.textContent = 'Kỷ lục Đêm Zombie: ' + fmtInt(b.score) + ' điểm · đợt ' + b.wave;
 }
-$('playBtn').addEventListener('click', () => startGame(false));
-$('newBtn').addEventListener('click', () => startGame(true));
+$('pSet').addEventListener('click', () => { sfxClick(); const b = $('pSetBox'); b.hidden = !b.hidden; $('pSet').setAttribute('aria-expanded', String(!b.hidden)); $('pSet').textContent = b.hidden ? 'CÀI ĐẶT ▾' : 'CÀI ĐẶT ▴'; });
+$('playBtn').addEventListener('click', () => mdBoot(false));
+$('newBtn').addEventListener('click', () => mdBoot(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
 $('pEvents').addEventListener('click', () => { sfxClick(); openEvents(); });

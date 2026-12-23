@@ -64,6 +64,26 @@ button{font:inherit;color:inherit}
 #dly.new{color:var(--amber)}
 #dly.ok{color:#7bd88f}
 .touch #dly{padding:7px 0}
+#htBox{pointer-events:auto;width:clamp(158px,21vw,214px);background:var(--glass);border:1px solid var(--edge);border-left:3px solid var(--amber);border-radius:12px;padding:8px 10px 9px;margin-top:3px;text-align:left;color:#fff;cursor:pointer;display:block;font:inherit}
+#htBox[hidden]{display:none}
+#htBox span{display:flex;justify-content:space-between;gap:8px;font:400 10.5px/1.2 var(--font-sign);letter-spacing:.04em;color:var(--muted)}
+#htBox span i{font-style:normal}#htBox span b{color:var(--amber);font-weight:400}
+#htBox strong{display:block;font-weight:800;font-size:12.5px;line-height:1.25;margin:3px 0 6px}
+#htBox u{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}
+#htBox em{display:block;height:100%;background:linear-gradient(90deg,#ff9d2e,#ffd257);transform-origin:0 50%;transition:transform .35s}
+#htBox small{display:block;font-size:11.5px;line-height:1.3;margin-top:5px;color:var(--muted)}
+#htBox.new{border-color:#7bd88f;box-shadow:0 0 18px rgba(123,216,143,.45)}
+/* phones: under the small map, clear of the buttons on the right */
+.touch #mprog,.touch #htBox{position:fixed;left:var(--gl);top:calc(var(--gt) + var(--mm) + 42px);margin:0}
+.touch #htBox{width:150px;padding:6px 8px 7px}.touch #htBox small{display:none}
+#htDebt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #c2414f;border-radius:10px;background:rgba(194,65,79,.16);padding:9px 11px;font-size:13px;line-height:1.35}
+#htDebt[hidden]{display:none}#htDebt .btn{padding:10px 14px;font-size:12.5px;white-space:nowrap}
+#htList{display:grid;gap:14px}.htC{display:grid;gap:8px}.htC h3{font-size:14px;line-height:1.3;margin:0;color:var(--amber)}.htC.ok h3{color:#7bd88f}.htC.far{opacity:.6}
+.dlR.now{border-color:var(--amber);background:rgba(255,178,62,.1)}
+#mdTitle{position:fixed;inset:0;z-index:6;display:grid;place-items:center;align-content:center;text-align:center;gap:10px;pointer-events:none;color:#fff;padding:0 6vw;opacity:0;text-shadow:0 3px 22px #000}
+#mdTitle[hidden]{display:none}#mdTitle b{font:400 clamp(28px,6.4vw,74px)/1.05 var(--font-sign);letter-spacing:.03em}#mdTitle span{font-size:clamp(13px,1.7vw,19px);line-height:1.4;max-width:46ch}
+#mdTitle.go{animation:mdT 4.8s ease both}@keyframes mdT{0%{opacity:0;transform:scale(.94)}14%,78%{opacity:1;transform:none}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#mdTitle.go{animation:none;opacity:1}}
 .menu.dlCard{width:min(520px,94vw)}
 .dlCard p{font-size:13px;line-height:1.45;margin:0}
 #dlyList{display:grid;gap:8px}
@@ -298,7 +318,7 @@ button{font:inherit;color:inherit}
   .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
   .logo{font-size:clamp(40px,13vh,70px)}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#phScreen,#dlyScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#htScreen,#phScreen,#dlyScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}

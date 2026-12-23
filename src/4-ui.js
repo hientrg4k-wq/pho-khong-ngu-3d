@@ -530,7 +530,7 @@ function hudUpdate(dt) {
   if (P.car) { const nv = P.nitro.toFixed(2); if (HUDC.nv !== nv) { HUDC.nv = nv; EL.nitro.style.transform = 'scaleX(' + nv + ')'; } }
   const hm = Math.floor(G.clock), clock = String(Math.floor(hm / 60)).padStart(2, '0') + ':' + String(hm % 60).padStart(2, '0');
   setText(EL.clock, 'clock', clock + ' · ' + season().name + ' ' + tempNow() + '°C');
-  xpTick(); if (G.state === 'play') dlyTick(dt); const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
+  xpTick(); if (G.state === 'play') { dlyTick(dt); htTick(dt); } const m = G.mission; mprogTick();   // the progress bar of the mission (6zr-tiendo.js)
   if (zm) {
     setHidden(EL.obj, 'obj', false);
     if (ZG.breakT > 0) { setHTML(EL.objText, 'objT', 'Đêm Zombie · đợt <b>' + (ZG.wave + 1) + zevGoal() + '</b> sắp tới'); setText(EL.objSub, 'objS', 'CÒN ' + Math.ceil(ZG.breakT) + ' GIÂY · NHẶT ĐẠN, HỒI MÁU'); }
@@ -547,7 +547,7 @@ function hudUpdate(dt) {
   else if (capObjective()) { const [o, s2] = capObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (phoneObjective()) { const [o, s2] = phoneObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
-  else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
+  else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', G.waypoint.t ? '<b>' + G.waypoint.t + '</b>' : 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
   const [h, warn] = computeHint();
   setText(EL.hint, 'hint', h); setHidden(EL.hint, 'hintH', !h);
@@ -628,6 +628,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'escape') openPause();
       else if (k === 'u') phQuick();   // the phone (6zz2-dienthoai.js)
       else if (k === 'n') dlyQuick();   // the tasks of the day (6zt-hangngay.js)
+      else if (k === 'h') htQuick();   // the journey (6zzy-hanhtrinh.js)
       else if (k === 'p') skQuick();   // levels and skills (6zs-capdo.js)
       else if (k === 'r') cycleRadio();
       else if (k === 'i') cheOpen();   // crafting (6zzw-chedo.js)
@@ -653,6 +654,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'pause' && k === 'escape' && !$('evScreen').hidden) closeEvents();
     else if (G.state === 'pause' && (k === 'escape' || k === 'u') && !$('phScreen').hidden) closePhone();
     else if (G.state === 'pause' && (k === 'escape' || k === 'n') && !$('dlyScreen').hidden) closeDaily();
+    else if (G.state === 'pause' && (k === 'escape' || k === 'h') && !$('htScreen').hidden) closeHt();
     else if (G.state === 'pause' && (k === 'escape' || k === 'p') && !$('skScreen').hidden) closeSkills();
     else if (G.state === 'pause' && k === 'escape' && !$('ownScreen').hidden) closeOwn();
     else if (G.state === 'pause' && k === 'escape' && !$('storyScreen').hidden) closeStory();
@@ -874,7 +876,7 @@ function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
     ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên · quay mặt vào tường nhà thì LEO LÊN MÁI (NÚP ở mép mái để leo xuống)'], ['ĐỒ · BĂNG', 'Chế đồ từ những thứ nhặt được · dùng băng gạc để hồi máu'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['H', 'Mở HÀNH TRÌNH: việc nên làm tiếp, phần thưởng, trả nợ'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -899,7 +901,7 @@ function openPause() {
   evRefresh(); showScreen('evScreen', false); showScreen('storyScreen', false); storyLabel();
   $('pOwn').hidden = !G.own;
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; $('pSetBox').hidden = true; $('pSet').setAttribute('aria-expanded', 'false'); $('pSet').textContent = 'CÀI ĐẶT ▾'; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -910,7 +912,7 @@ function relock() {
   lockMouse(false);
   setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
 }
-function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
+function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('htScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
 // the name of the event that is on now, if any
 function eventOn() { return ZG.on ? 'ĐÊM ZOMBIE' : HORDE.on ? 'ZOMBIE TẤN CÔNG' : BRAWL.on ? 'ĐẠI CHIẾN' : BLAST.on ? 'PHÁ HANG' : DBI.on ? 'DUYỆT BINH' : CUU.on ? 'CỨU TRỢ' : DD.on ? 'ĐUA XE ĐÊM' : TC.on ? 'ĐẠI CHIẾN TOÀN THÀNH PHỐ' : DP.on ? 'ĐẠI DỊCH' : SE.on ? SE_NAME[SE.on.kind] : ''; }
@@ -951,7 +953,7 @@ function startGame(fresh, mode) {
   if (HORDE.on) hordeEnd(); KING.e = null; blastEnd(); NEST.sealT = 0; BLAST.smokeT = 0;
   G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
-  G.money = s ? s.money : 200000; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
+  G.money = s ? s.money : ECO.start; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
   for (const p of pickups) p.taken = G.lixi.has(p.id);
   G.tut = s && s.tut >= 3 ? 3 : zm ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
@@ -971,6 +973,7 @@ function startGame(fresh, mode) {
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
   if (FIT.pick !== 'none') applyFit();
+  htRestore(s && s.ht, !!s);   // the journey (6zzy-hanhtrinh.js)
   leoRestore(s && s.leo); cheRestore(s && s.che); aoRestore(s && s.ao);   // bought clothes (6zzu-quanao.js)
   nnRestore(s ? s.nn : null);   // the army (6zx-nhapngu.js): after the clothes
   if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
@@ -1007,8 +1010,9 @@ function showZBest() {
   el.hidden = !(b.score > 0);
   el.textContent = 'Kỷ lục Đêm Zombie: ' + fmtInt(b.score) + ' điểm · đợt ' + b.wave;
 }
-$('playBtn').addEventListener('click', () => startGame(false));
-$('newBtn').addEventListener('click', () => startGame(true));
+$('pSet').addEventListener('click', () => { sfxClick(); const b = $('pSetBox'); b.hidden = !b.hidden; $('pSet').setAttribute('aria-expanded', String(!b.hidden)); $('pSet').textContent = b.hidden ? 'CÀI ĐẶT ▾' : 'CÀI ĐẶT ▴'; });
+$('playBtn').addEventListener('click', () => mdBoot(false));
+$('newBtn').addEventListener('click', () => mdBoot(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
 $('pEvents').addEventListener('click', () => { sfxClick(); openEvents(); });

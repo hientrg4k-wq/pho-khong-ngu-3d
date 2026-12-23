@@ -137,6 +137,7 @@ function btNear() {
 function btHint() { const k = btNear(); return k ? clKey() + { buy: 'MUA ' + BT.near.bt.name + ' · ' + fmtMoney(BT.near.bt.price), gara: 'MỞ GARA NHÀ MÌNH', bed: 'NGỦ MỘT GIẤC', tv: 'NGỒI SOFA XEM TV', fr: 'MỞ TỦ LẠNH', gun: 'TỦ SÚNG: NẠP ĐẦY ĐẠN', deco: 'TRANG TRÍ NHÀ', ca: 'CHO CÁ ĂN', bia: 'CHƠI BI-A' }[k] : null; }
 function btAction() {
   const k = btNear(); if (!k) return false; const V = BT.near;
+  if (k === 'buy' && htLock(3)) { toast('Khu Vườn Sao chưa mở bán · ' + htLock(3), 3); sfxFail(); return true; }
   if (k === 'buy') storyChoice(V.bt.name, V.bt.about + ' · tiền của anh: ' + fmtMoney(G.money), ['Mua luôn (' + fmtMoney(V.bt.price) + ')', 'Để suy nghĩ đã'], i => { if (i === 0) btBuy(V); });
   else if (k === 'gara') openGarage(V.gz);
   else if (k === 'bed') { homeSleep(V.H); save(); }

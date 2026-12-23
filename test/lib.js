@@ -8,12 +8,13 @@ const PAGE = pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).hre
 // Opens the built game, waits for the 3D renderer, starts a game and then stops the real
 // game loop: headless WebGL is software-rendered (a few frames a second), so tests step the
 // game themselves with update(dt, rdt) and updateCamera(dt) and get exact, repeatable timing.
-async function openGame({ width = 800, height = 480, mode = 'play' } = {}) {
+async function openGame({ width = 800, height = 480, mode = 'play', modau = false } = {}) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + '\n' + String(e.stack || '').split('\n').slice(1, 4).join('\n')));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+  if (!modau) await page.addInitScript(() => { window.NO_MODAU = true; });   // tests start in the street with all shops open; test/modau.js plays the opening
   await page.goto(PAGE);
   await page.waitForFunction(() => typeof R3 !== 'undefined' && (R3.ready || R3.error || !GL_OK), null, { timeout: 60000 });
   const ok = await page.evaluate(() => ({ gl: GL_OK, ready: R3.ready, err: R3.error ? String(R3.error) : null }));

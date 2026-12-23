@@ -7,7 +7,7 @@ const { openGame, checker } = require('./lib.js');
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = {};
     setStars(0); clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; BIKERS.on = false;
-    resetWeapons(); G.money = 1000000;
+    resetWeapons(); G.money = 10000000;
     res.n = SHOPS.length;
     res.placed = SHOPS.every(S => !solidAt(S.x, S.y) && !onRoadway(S.x, S.y) && onRoadway(S.lot.x, S.lot.y) && !solidAt(S.lot.x, S.lot.y));
     const GS = SHOPS.find(S => S.kind === 'gun'), CS = SHOPS.find(S => S.kind === 'car');
@@ -19,13 +19,13 @@ const { openGame, checker } = require('./lib.js');
     res.items = document.querySelectorAll('#shopList .btn').length;
     const m0 = G.money;
     const btn = k => document.querySelectorAll('#shopList .btn')[GUN_SHOP.findIndex(it => it.k === k)];
-    btn('rifle').click(); res.rifle = P.ammo.rifle === WEAP.rifle.pick * 2 && G.money === m0 - 35000 && P.weapon === 'rifle';
-    const m1 = G.money; btn('rifle').click(); res.ammo = P.ammo.rifle === WEAP.rifle.pick * 3 && G.money === m1 - Math.round(35000 * AMMO_K);
+    btn('rifle').click(); res.rifle = P.ammo.rifle === WEAP.rifle.pick * 2 && G.money === m0 - 175000 && P.weapon === 'rifle';
+    const m1 = G.money; btn('rifle').click(); res.ammo = P.ammo.rifle === WEAP.rifle.pick * 3 && G.money === m1 - Math.round(175000 * AMMO_K);
     btn('sword').click(); res.sword = P.ammo.sword === Infinity && btn('sword').disabled;
     P.armor = 0; btn('armor').click(); res.armor = P.armor === 100 && btn('armor').disabled;
     // not enough money: nothing bought
     G.money = 100; const a0 = P.ammo.smg; btn('smg').click(); res.poor = P.ammo.smg === a0 && G.money === 100;
-    G.money = 1000000;
+    G.money = 10000000;
     document.getElementById('shopLeave').click(); res.closed = G.state === 'play';
     // wanted: the shop does not sell
     setStars(1); teamAction(); res.wanted = G.state === 'play'; setStars(0);
