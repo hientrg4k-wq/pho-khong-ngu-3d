@@ -269,7 +269,7 @@ const RP_WHITE = [1, 1, 1];
 function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const civ = !look.role && look !== P.look && !F && !look.uni, h = ex.h, soft = c => { const g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] * 0.7 + g * 0.22 + 0.05, c[1] * 0.7 + g * 0.22 + 0.05, c[2] * 0.7 + g * 0.22 + 0.05]; };
   const top = F && F.jacket ? F.jacket : look.shirt;
-  const dS = civ && h % 10 > 6 ? null : civ ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
+  const dS = civ && h % 10 > 6 ? null : civ || look.ao0 && look.ao0.shirt ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d, r0 = RP3.rows;
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
   if (lod > 420) return;
@@ -283,6 +283,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
     if (F && F.shades && !helm) hp(PM.shades, WHITE3);
     if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
+  if (look.ao && !o.fp) aoDraw(look.ao, look, mi, (m, c, sc, dy, dx) => { m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, yo, o, L, !!(o.helmet || F && F.helm), lod);   // 6zzu-quanao.js
   // things in the hands
   const at = (m, s, f, u, r, yw, pt, rl) => { rigOut(_BM, RB['hand.' + s], yo); const p = m34pt(_BM, RIGC['palm' + s]); partAt(m, p[0] + f, p[1] + u, p[2] + r, yw || 0, pt || 0, rl || 0, RP_WHITE); };
   const A = L.act; if (lie) return;

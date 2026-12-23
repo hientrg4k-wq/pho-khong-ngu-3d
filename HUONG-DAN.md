@@ -388,6 +388,15 @@ Trên bản đồ có **2 TIỆM SÚNG** (ô vuông viền đỏ, hình khẩu s
 - **Tiệm súng**: súng ngắn 6.000₫, tiểu liên 18.000₫, súng hoa cải 22.000₫, súng trường 35.000₫ (mua súng kèm sẵn đạn; súng đã có thì mua thêm đạn, rẻ hơn). Kiếm, thương, đao, dao phóng lợn (mua một lần dùng mãi), vỏ chai bia, áo giáp 12.000₫.
 - **Salon xe**: 12 mẫu, từ xe tay ga 25.000₫ tới siêu xe tím 350.000₫. Mua xong xe đậu ngay trước cửa, anh ngồi lên lái luôn. Muốn giữ xe lâu thì lái vào tiệm SƠN XE và cất vào gara.
 
+## Quần áo và ngoại hình
+
+- **3 tiệm quần áo** (THỜI TRANG ĐÊM, SHOP QUẦN ÁO CÔ HẠNH, ĐỒ HIỆU PHỐ CŨ) có ghi trên bản đồ. Vào trong, bấm **G** (điện thoại: nút **ĐỘI**) để mở tủ đồ: **áo, quần, mũ, kính, khẩu trang, đồ đeo**.
+- **Tiệm cắt tóc**: đổi **kiểu tóc, màu tóc** và cả **dáng người**.
+- **Bấm một lần là mặc thử** (nhìn thấy ngay trên người), **bấm lần nữa là mua**. Không mua thì thoát ra, đồ cũ trở lại. Món đã mua giữ mãi, mặc lại không mất tiền.
+- **Món có ổ khóa** không mua được bằng tiền ngay: phải làm được việc ghi ở dưới món đó, ví dụ hạ 30 zombie ban đêm, giải 4 bí ẩn, nhập ngũ, câu 5 loại cá, đi hết cốt truyện, lên cấp 20. Làm xong thì món mở ra.
+- **Thay đồ để cắt đuôi**: công an đã mất dấu anh mà anh thay áo, mũ hoặc khẩu trang thì **bớt 2 sao** (90 giây mới dùng lại được). Đang bị nhìn thấy thì không ăn thua.
+- Đang mặc đồ của băng hoặc quân phục thì áo quần giữ màu đồng phục, mũ kính anh chọn vẫn đeo.
+
 ## Đồng đội
 
 - Đứng cạnh một người đi đường rồi bấm **G** để rủ họ vào đội. Đội có tối đa 5 người.
@@ -574,7 +583,8 @@ Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó h
 | Nhà mở cửa | Vào nhà nhấn G: xin cốc nước (hồi 10% máu), ngồi xem TV, ngủ nhờ 6 tiếng, chào ra về |
 | Tiệm súng, salon xe | Vào trong nhấn G để mở bảng mua (vòng tròn ngoài cửa vẫn dùng được) |
 | Quán phở, tạp hoá, nhà thuốc | Nhấn G: ăn phở hồi 45% máu, mua nước, bánh mì; nhà thuốc hồi đầy máu, có thuốc giải rượu |
-| Cắt tóc, quán net | Nhấn G: chọn màu tóc mới; ngồi chơi một ván game |
+| Cắt tóc | Nhấn G: đổi kiểu tóc, màu tóc, dáng người (xem mục **Quần áo và ngoại hình**) |
+| Quán net | Nhấn G: ngồi chơi một ván game |
 | Bãi biển | Đi bộ xuống nước để tắm. Gần ghế nằm nhấn G để nằm nghỉ (máu hồi dần). Quầy DỪA TƯƠI nhấn G để mua |
 | Bar bãi biển | Nhấn G: gọi cocktail, ngồi quầy, ra sàn nhảy (giống bar trong công viên) |
 | Chợ | Bánh mì, xôi xéo, hoa quả: hồi 15–40% máu |

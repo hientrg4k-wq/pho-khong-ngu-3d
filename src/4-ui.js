@@ -966,6 +966,7 @@ function startGame(fresh, mode) {
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
   if (FIT.pick !== 'none') applyFit();
+  aoRestore(s && s.ao);   // bought clothes (6zzu-quanao.js)
   nnRestore(s ? s.nn : null);   // the army (6zx-nhapngu.js): after the clothes
   if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
@@ -1198,7 +1199,7 @@ function loop(now) {
   if (running) {
     frozenFrames = 0;
     try { update(Math.min(0.05, rdt) * (G.over ? 0.35 : 1) * (G.state === 'play' ? paceK() * sungSlow(rdt) : 1), rdt); updateCamera(rdt); } catch (e) { frameErr(e, 'update'); }
-  } else frozenFrames++;
+  } else if (AO.open) { frozenFrames = 0; try { updateCamera(rdt); } catch (e) { frameErr(e, 'update'); } } else frozenFrames++;
   if (frozenFrames < 3 && !GPU_LOST.on) { try { render(); if (G.state !== 'title' && P.active) drawMini(); } catch (e) { frameErr(e, 'render'); } }
   try { hudUpdate(rdt); audioUpdate(); } catch (e) { frameErr(e, 'hud'); }
   if (running) {

@@ -256,6 +256,7 @@ const FILE_VN = {
   '6zzr-maunguoi.js': ['Máu trên người', 'Trúng đạn thì máu thấm áo, chảy thành vệt, nhỏ giọt theo đường chạy'],
   '6zzs-vothuat.js': ['Võ tay không', 'Chuỗi đấm đá, đỡ đòn, đỡ đúng nhịp thì quật ngã; địch cũng biết lấy đà và đỡ'],
   '6zzt-zombiedem.js': ['Zombie đêm', 'Càng khuya càng mạnh; loại săn đêm nhảy vồ, loại hú gọi bầy; đèn pha làm chói; đêm trăng máu'],
+  '6zzu-quanao.js': ['Quần áo và ngoại hình', 'Tiệm quần áo, tiệm tóc: mặc thử, mua, đồ khóa phải làm được việc mới mở, thay đồ để cắt đuôi công an.'],
   '6zzq-dasung.js': ['Bắn súng đã tay', 'Súng giật, băng đạn và nạp đạn, trúng đầu, trúng chân, chớp lửa, khói nòng, tiếng súng nhiều lớp'],
   '6zzp-chuyenma.js': ['Chuyện ma Xóm Cũ', 'Xóm hoang ở rìa nam: năm bí ẩn ban đêm (nến trong nhà hoang, đốm lửa nghĩa địa, cây đa gọi tên, người xin đi nhờ, chuyến xe số 0), đoạn kết ở giếng, sổ tay trong điện thoại'],
   '6zzi-trongcancu.js': ['Trong nhà căn cứ băng', 'Sảnh, quầy bar, phòng bài, kho súng, phòng đại ca; người trong nhà, phá két, đánh ba cây'],

@@ -674,7 +674,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     sfxZDie(z.x, z.y);
     if (byPlayer) {
       nnZombie(z); xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
-      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { const m = zdPay(z, pay); G.money += m; floatText(z.x, z.y - 14, '+' + fmtMoney(m), '#9be36b'); } ZD.kills++;
+      const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { AO.zom++; const m = zdPay(z, pay); G.money += m; floatText(z.x, z.y - 14, '+' + fmtMoney(m), '#9be36b'); } ZD.kills++;
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
     if (z.horde || z.king) hordeZombieDown(z, byPlayer);
@@ -867,7 +867,7 @@ function combatWorldUpdate(dt) {
   officersUpdate(dt);
   zombiesUpdate(dt);
   zombieModeUpdate(dt);
-  nightZombiesUpdate(dt); zdTick(dt);
+  nightZombiesUpdate(dt); zdTick(dt); aoTick();
   nestUpdate(dt);
   hordeUpdate(dt);
   blastUpdate(dt);

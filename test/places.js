@@ -24,7 +24,7 @@ const { openGame, checker } = require('./lib');
       if (st === 'gun') { teamAction(); out.gunOpen = G.state === 'shop'; const m = G.money; buyGun(GUN_SHOP.findIndex(q => q.k === 'rifle')); out.gunBuy = G.money < m && P.ammo.rifle > 0; closeShop(); }
       if (st === 'car') { render(); out.show = SALON.cars && SALON.cars.length; out.notTraffic = SALON.cars && !SALON.cars.some(v => vehicles.includes(v)); }
       if (st === 'pho') { P.hp = PLAYER_HP * 0.3; storeAction(H); storyChoose(0); out.pho = P.hp > PLAYER_HP * 0.6 && !!CLP.sit; step(30); out.phoSit = !!CLP.sit; clStand(); }
-      if (st === 'toc') { const h = P.look.hair; storeAction(H); storyChoose(2); out.hair = P.look.hair !== h; clStand(); }
+      if (st === 'toc') { storeAction(H); aoPick("nhuom", "vang"); aoPick("nhuom", "vang"); aoPick("toc", "vuot"); aoPick("toc", "vuot"); closeShop(); out.hair = !!P.look.ao && P.look.ao.col === "#d9b04a" && P.look.ao.toc === 12; }
       if (st === 'thu') { P.hp = 10; storeAction(H); storyChoose(0); out.heal = P.hp === PLAYER_HP; }
       if (st === 'net') { storeAction(H); storyChoose(0); out.net = !!CLP.sit; clStand(); }
     }
@@ -77,7 +77,7 @@ const { openGame, checker } = require('./lib');
     return out;
   });
   console.log(JSON.stringify(r)); console.log(JSON.stringify(b)); console.log(JSON.stringify(m));
-  c.check('có tiệm súng, salon, phở, cắt tóc, tạp hoá, nhà thuốc, quán net, phòng gym', r.shops && Object.keys(r.kinds).length === 8 && Object.values(r.kinds).reduce((a, q) => a + q, 0) >= 13, JSON.stringify(r.kinds));
+  c.check('có tiệm súng, salon, phở, cắt tóc, tạp hoá, nhà thuốc, quán net, phòng gym, quần áo', r.shops && Object.keys(r.kinds).length === 9 && Object.values(r.kinds).reduce((a, q) => a + q, 0) >= 13, JSON.stringify(r.kinds));
   c.check('đi bộ vào từng loại cửa hàng qua cửa, tường chắn, có người bán, có lời nhắc G', !r.bad.length, JSON.stringify(r.bad));
   c.check('mua súng ở trong tiệm', r.gunOpen && r.gunBuy);
   c.check('salon có xe trưng bày (không phải xe chạy ngoài đường)', r.show >= 5 && r.notTraffic, r.show);

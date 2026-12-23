@@ -78,6 +78,7 @@ function storeLay(H) {
     L.bench = F(hw - t - 4, hw - t, 8, back - 2); for (let d = 12; d < back - 4; d += 9) L.seats.push({ u: hw - t - 3, d, fu: -hw, fd: d });
   } else if (k === 'thu') { L.shelf = F(-hw + t, -hw + t + 4, 5, back); L.bench = F(hw - t - 4, hw - t, 8, back - 4); for (let d = 12; d < back - 6; d += 9) L.seats.push({ u: hw - t - 3, d, fu: -hw, fd: d }); }
   else if (k === 'tap') { L.shelf = F(-hw + t, -hw + t + 4, 5, back); L.shelf2 = F(hw - t - 4, hw - t, 5, back); if (hw > 19) L.mid = F(-2.5, 2.5, 17, back - 4); }
+  else if (k === 'ao') aoLay(L, F, back);   // 6zzu-quanao.js
   else if (k === 'gym') gymLay(L, F, back);   // 6zm2-tiem.js
   else if (k === 'gun') { L.shelf = F(-hw + t, -hw + t + 3, 6, back); L.shelf2 = F(hw - t - 3, hw - t, 6, back); if (back - 4 > 21) L.mid = F(-4, 4, 17, Math.min(back - 6, 30)); }
   return L;
@@ -195,12 +196,12 @@ function showCars0() {
 function buildStore(H) {
   const b = H.bs[0], ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H, st = H.st, hw = L.hw, t = L.t, D = L.D, c = L.counter;
   const rnd = mulberry32(8100 + H.i), wallC = rgb01(b.wall), wood = rgb01('#7a5232'), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096'), acc = rgb01(H.S.col);
-  const inC = rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8' }[st]);
+  const inC = rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2' }[st]);
   const B = (g, u0, u1, d0, d1, y0, y1, col, top) => hmBox(g, H, Math.min(u0, u1), Math.max(u0, u1), d0, d1, y0, y1, col, top), Q = (u, d) => hmPt(H, u, d);
   const cyl = (g, u, d, y0, y1, r, col, n) => { const [x, z] = Q(u, d); g.cyl(x, z, y0, y1, r, n || 8, col); }, ico = (g, u, y, d, r, col, sy) => { const [x, z] = Q(u, d); g.ico(x, y, z, r, col, sy || 1); };
   const any = a => rgb01(a[Math.floor(rnd() * a.length)]);
   // floor tiles, walls, a wide shop window either side of the door
-  const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e' }[st]);
+  const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e', ao: '#b9a58c' }[st]);
   B(s, -hw, hw, 0, D, 0, 0.3, f0);
   for (let u = -hw + t, a = 0; u < hw - t - 0.5; u += 7, a++) for (let d = t, k = 0; d < D - t - 0.5; d += 7, k++) if ((a + k) % 2) B(s, u, Math.min(u + 7, hw - t), d, Math.min(d + 7, D - t), 0.3, 0.34, shade(f0, 0.9));
   B(s, -hw, -hw + t, 0, D, 0, Y, inC); B(s, hw - t, hw, 0, D, 0, Y, inC); B(s, -hw, hw, D - t, D, 0, Y, inC);
@@ -260,7 +261,8 @@ function buildStore(H) {
       for (let k = 0; k < 4; k++) cyl(s, -hw + t + 1.4, q.d - 2.6 + k * 1.6, 7, 8.2 + rnd(), 0.42, any(['#e74c3c', '#3498db', '#f1c40f', '#9b59b6']), 6);
     }
     const [px, pz] = Q(L.door + 2.4, -1.6); s.cyl(px, pz, 6, 7, 1.3, 10, steel); s.cyl(px, pz, 16, 17, 1.3, 10, steel); for (let k = 0; k < 6; k++) gl.cyl(px, pz, 7 + k * 1.5, 8.5 + k * 1.5, 1, 10, rgb01(['#e03030', '#ffffff', '#3050d0'][k % 3]));
-  } else if (st === 'gym') gymInside(H, { B, s, gl, ng, cyl, ico, L, steel, dark, any, back });
+  } else if (st === 'ao') aoInside(H, { B, s, gl, ng, cyl, ico, L, steel, dark, any, back });
+  else if (st === 'gym') gymInside(H, { B, s, gl, ng, cyl, ico, L, steel, dark, any, back });
   else if (st === 'thu') {
     goods(L.shelf, -1, ['#ffffff', '#d8f0e4', '#8fd0b0', '#f0b0a0', '#a0c8f0']);
     // the wall of white drawers and boxes, the green cross
@@ -304,7 +306,7 @@ function plStaff(V) {
   const L = V.L, c = L.counter, lo = LOWEND, outA = Math.atan2(V.ny, V.nx);
   hmAdd(V, 'seller', (c.u0 + c.u1) / 2, c.d1 + 4.5, outA, 0, { go: null });
   if (V.st === 'car') { hmAdd(V, 'greet2', -16, 14, outA, 0, {}); for (let k = 0; k < (lo ? 1 : 3); k++) hmAdd(V, 'look', rr(-14, 14), rr(20, 36), 0, 0, { go: null }); return; }
-  if (V.st === 'tap' || V.st === 'gun') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
+  if (V.st === 'tap' || V.st === 'gun' || V.st === 'ao') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
   for (const q of L.seats) {
     if (Math.random() < (lo ? 0.7 : V.st === 'net' ? 0.3 : 0.5)) continue;
     hmAdd(V, 'seat', q.u, q.d, clFaceTo(V, q.u, -q.d, q.fu, -q.fd), 0, { sit: true, sy: CL_SIT_CH });
@@ -318,7 +320,7 @@ function storeSpot(V) {
 }
 function storePlan(V) {
   const L = V.L, ins = (u, d) => hmPt(V, u, d), c = L.counter, inA = Math.atan2(-V.ny, -V.nx), path = [ins(rr(-4, 4), -5), ins(rr(-3, 3), 6)];
-  const lane = (V.st === 'tap' || V.st === 'gun') && L.mid ? (Math.random() < 0.5 ? -1 : 1) * (L.mid.u1 + 4) : 0;
+  const lane = (V.st === 'tap' || V.st === 'gun' || V.st === 'ao') && L.mid ? (Math.random() < 0.5 ? -1 : 1) * (L.mid.u1 + 4) : 0;
   if (V.st === 'car') { const q = storeSpot(V); path.push(ins(q.u, q.d)); return { path, stand: true, a: clFaceTo(V, q.u, -q.d, q.fu, -q.fd) }; }
   if (L.seats.length) {
     const free = L.seats.filter(q => !q.cut && clSeatFree(V, ...ins(q.u, q.d), 0)); if (!free.length) return null;
@@ -357,17 +359,17 @@ function storeSeat(V, hint) {
   if (!best) { const p = V.peds.find(q => q.job && q.job.sit && q.job.role === 'seat'); if (!p) { toast('Hết chỗ ngồi rồi'); return false; } clQuit(p); V.coolT = 0; return storeSeat(V, hint); }
   const q = best.q; plSit(V, best.x, best.y, clFaceTo(V, q.u, -q.d, q.fu, -q.fd), -0.6, hint, {}); return true;
 }
-const HAIR_COLS = [['Đen', '#141011'], ['Nâu hạt dẻ', '#5a3420'], ['Vàng kim', '#d9b04a'], ['Đỏ rượu', '#8e1b2a'], ['Bạch kim', '#d8dce0'], ['Xanh khói', '#4a6a8a']];
 function storeSay(V, key) { const p = V.peds.find(q => q.job && q.job.role === 'seller'); if (p) { pedSay(p, key, true); p.act = 'wave'; p.actT = 1.3; } }
 function storeAction(V) {
-  if (G.stars > 0) { storeSay(V, 'hmOut'); toast('Đang bị truy nã: người ta không dám bán cho anh'); return; }
+  if (G.stars > 0 && !((V.st === 'ao' || V.st === 'toc') && aoHide())) { storeSay(V, 'hmOut'); toast('Đang bị truy nã: người ta không dám bán cho anh'); return; }
   const S = STORE_PRICE, f = fmtMoney, hp = 'Máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', V_ = V.st;
   const done = () => { STORES.sales = (STORES.sales || 0) + 1; storeSay(V, V.S.sell); };
   if (V.shop) { openShop(V.shop); return; }
   if (V_ === 'pho') storyChoice(V.title, hp, ['Ngồi ăn bát phở tái (' + f(S.pho) + ', hồi 45% máu)', 'Thôi'], i => { if (i === 0 && clPay(S.pho) && storeSeat(V, 'ĐANG ĂN PHỞ')) { clHeal(0.45); CLP.meals++; done(); } });
   else if (V_ === 'tap') storyChoice(V.title, hp, ['Chai nước lạnh (' + f(S.water) + ', hồi 8% máu)', 'Bánh mì (' + f(S.bread) + ', hồi 20% máu)', 'Thôi'], i => { if (i === 0 && clPay(S.water)) { clHeal(0.08); done(); } else if (i === 1 && clPay(S.bread)) { clHeal(0.2); CLP.meals++; done(); } });
   else if (V_ === 'thu') storyChoice(V.title, hp, ['Bông băng, thuốc (' + f(S.pill) + ', hồi đầy máu)', 'Thuốc giải rượu (' + f(S.water) + ')', 'Thôi'], i => { if (i === 0 && clPay(S.pill)) { P.hp = PLAYER_HP; floatText(P.x, P.y, 'Đầy máu', '#8fe08a'); done(); } else if (i === 1 && clPay(S.water)) { CLP.drunk = 0; toast('Tỉnh hẳn rượu'); done(); } });
-  else if (V_ === 'toc') storyChoice(V.title, 'Chọn màu tóc mới · ' + f(S.dye), HAIR_COLS.map(h => h[0]).concat(['Thôi']), i => { const h = HAIR_COLS[i]; if (!h || !clPay(S.dye)) return; if (storeSeat(V, 'ĐANG CẮT TÓC')) CLP.act = 'talk'; P.look = Object.assign({}, P.look, { hair: h[1], hat: false }); toast('Tóc mới: ' + h[0].toLowerCase()); done(); });
+  else if (V_ === 'toc') { aoOpen(V, 'toc'); dlyAdd('quan', 1); }   // 6zzu-quanao.js
+  else if (V_ === 'ao') aoOpen(V, 'ao');
   else if (V_ === 'gym') storyChoice(V.title, 'Một buổi ' + f(S.gym), ['Tập một buổi (đấm, chém mạnh hơn 30% trong 5 phút)', 'Thôi'], i => { if (i === 0 && clPay(S.gym)) gymTrain(V); });
   else if (V_ === 'net') storyChoice(V.title, 'Một ván ' + f(S.net), ['Ngồi chơi một ván', 'Thôi'], i => { if (i === 0 && clPay(S.net) && storeSeat(V, 'ĐANG CHƠI GAME')) { netPlay(); done(); } });
 }
