@@ -290,14 +290,16 @@ function allyFight(e, dt) {
   if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
   if (e.clear) {
     e.flankT = 0; e.blockT = 0;
-    if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
+    if (e.z <= 0 && d > 30 && ciChase(e, t)) navigate(e, t.x, t.y, e.spd, dt);   // out of the house (or in) after them, firing on the run
+    else if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
     else if (e.z <= 0 && d < keep * (st === 'ambush' ? 0.7 : 0.45)) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else if (st && atPlayer && e.z <= 0 && gangRing(e, t, keep, dt)) { /* spreading round the player, firing on the move */ }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
     if (e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
   } else if (e.z <= 0) {
-    if (d < 140) {
+    if (ciChase(e, t)) navigate(e, t.x, t.y, e.spd, dt);   // 6zzi-trongcancu.js
+    else if (d < 140) {
       // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
       // still blocked after both sides: back off for a fresh angle
       e.flankT = (e.flankT || 0) + dt; e.blockT = (e.blockT || 0) + dt;
@@ -811,7 +813,7 @@ function drawAllies3() {
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     o.vary = true; o.see = !o.gun && !e.tgt;
-    o.ez = e.ez || 0; o.hp = e.hp;
+    o.ez = e.ez || 0; o.hp = e.hp; if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, (e.ez || 0) + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (mate) qPush(aq, e.x, (e.ez || 0) + 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);

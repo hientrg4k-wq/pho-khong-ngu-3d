@@ -129,6 +129,7 @@ function hostiles() {
 }
 function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
+  if (ciWallT(x, y, ux, uy, 11) < 11) return false;   // the muzzle would be behind the wall
   const maxT = wallDist(mx, my, ux, uy, d + 4);
   if (maxT < d - 20) return false;
   const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
@@ -240,12 +241,13 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   return best;
 }
 function wallDist(x, y, dx, dy, range) {
+  range = ciWallT(x, y, dx, dy, range);   // thin walls (6zzi-trongcancu.js)
   for (let t = 10; t < range; t += 10) if (solidAt(x + dx * t, y + dy * t, true)) return t;
   return HILL.open ? hillRay(x, y, dx, dy, range) : range;
 }
 // h: how high the shooter stands (a soldier on a watchtower fires over the walls)
 function shoot(x, y, ang, w, owner, h) {
-  const ca = Math.cos(ang), sa = Math.sin(ang), mx = x + ca * 11, my = y + sa * 11, mz = muzzleAt(x, y, ang, w.tip);
+  const ca = Math.cos(ang), sa = Math.sin(ang), ml = Math.max(0, ciWallT(x, y, ca, sa, 12) - 1), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
   flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
   // the spent case flies out to the right of the gun and bounces on the ground
@@ -536,7 +538,8 @@ function navigate(e, tx, ty, spd, dt) {
   steer(e, gx, gy, spd, dt);
 }
 function steer(e, gx, gy, spd, dt) {
-  spd *= FOOT_K;   // real speeds: 1m-tocdo.js
+  spd = tire(e, spd * FOOT_K, dt);   // real speeds, out of breath: 1m-tocdo.js
+  if (e.puffT > 0) { const f = Math.exp(-5 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; e.chkT = 1.5; e.lx = undefined; pedCollideStatic(e, 6); return; }
   // no progress for a while: sidestep and plan again
   e.chkT = (e.chkT || 0) - dt;
   if (e.chkT <= 0) {
@@ -893,7 +896,7 @@ function drawCombatBodies3() {
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
-    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { ez: o.ez || 0, fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run' && !puffing(o), { act: puffing(o) ? 'puff' : null, ez: o.ez || 0, fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
     qPush(QB.decN, o.x, (o.ez || 0) + 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
     if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
   }

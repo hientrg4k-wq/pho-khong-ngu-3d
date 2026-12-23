@@ -247,7 +247,7 @@ function gangRingPoint(e, t, keep) {
   // does not turn round and round as its members move
   if (c.ringT === undefined || G.t - c.ringT > 7 || G.t < c.ringT) { c.ringT = G.t; c.ringA = Math.atan2((c.my || e.y) - t.y, (c.mx || e.x) - t.x); }
   const a = c.ringA + (e.slot - (n - 1) / 2) * wide, R = Math.max(70, keep * 0.85);
-  for (const k of [1, 0.7, 0.45]) { const x = t.x + Math.cos(a) * R * k, y = t.y + Math.sin(a) * R * k; if (!solidAt(x, y) && !circAt(x, y, 6)) return { x, y }; }
+  for (const k of [1, 0.7, 0.45]) { const x = t.x + Math.cos(a) * R * k, y = t.y + Math.sin(a) * R * k; if (!solidAt(x, y) && !circAt(x, y, 6) && !ciChase({ x, y }, t)) return { x, y }; }
   return null;
 }
 function gangRing(e, t, keep, dt) {
@@ -530,7 +530,7 @@ function gangsUpdate(dt) {
   for (let a = 0; a < all.length; a++) {
     const A = all[a];
     if (!P.car) separate(A, P, 13);
-    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (Math.abs(A.x - B.x) < 13 && Math.abs(A.y - B.y) < 13) separate(A, B, 13); }
+    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (Math.abs(A.x - B.x) < 13 && Math.abs(A.y - B.y) < 13) separate(A, B, A.squeeze && B.squeeze ? 6.5 : 13); }
   }
 }
 
@@ -538,7 +538,7 @@ function gangsUpdate(dt) {
 function drawGangs3() {
   const dq = QB.decN, shadowA = 0.5 - R3.night * 0.18;
   for (const list of [gangers, raiders]) for (const e of list) {
-    if (e.inCar || !inView(e.x, e.y, 30)) continue;
+    if (e.inCar || !inView(e.x, e.y, 30) || !ciSeen(e)) continue;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
     const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
@@ -549,6 +549,7 @@ function drawGangs3() {
     o.vary = !e.boss; o.see = !o.gun && !e.tgt;
     if (e.hopY) o.y = e.hopY;
     o.ez = e.ez || 0; o.hp = e.hp;
+    if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     const yd = down ? null : cbPose(e); if (yd) { o.act = yd.act; o.job = 'job'; o.tm = G.t + e.phase; if (yd.sit) { o.y = yd.sofa ? CL_SIT_SOFA : CL_SIT; o.fl = 0; o.vary = o.see = false; } }
     person(e.look, e.x, e.y, e.a, down ? 'down' : yd && yd.sit ? 'pass' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
@@ -561,7 +562,7 @@ function drawGangTags(c) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);
     if (!live.length) continue;
-    const e0 = live[0];
+    const e0 = live[0]; if (!ciSeen(e0)) continue;
     if (e0.boss) {
       // the boss: name and title, and a health bar always
       if (!inView(e0.x, e0.y, 20)) continue;

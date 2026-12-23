@@ -59,3 +59,35 @@ function jumpPose() {
   const L = P.landT > 0 ? P.landT / 0.34 : 0; _jp[0] = P.preT > 0 ? 1 : L ? P.landK * Math.sin(Math.PI * Math.pow(L, 1.6)) : 0;
   _jp[1] = P.z > 0.05 ? 1 : 0; _jp[2] = clamp((P.vz || 0) / 28, -1, 1); _jp[3] = P.z > 0.05 && P.jrun && !P.vault ? 1 : 0; _jp[4] = P.vault ? 1 : 0; return _jp;
 }
+/* ---------- out of breath ----------
+   e.st 1 fresh … 0 spent; e.fit how fit somebody is (0.75–1.3). A run at full speed empties it in about 20 s (soldiers 40 s),
+   walking and standing fill it again. Below a third the legs get heavy; spent, with nobody near to fear, they stop bent over
+   and pant (act 'puff', 3w-people.js) and go on. Mates keep up with the player; the walking dead never tire. */
+const TIRE = { run: 36, t: 20, rest: 22, low: 0.35, slow: 0.62, near: 170 };
+function tireFill(e) {   // the rest since the last step (steer() is not called while somebody stands)
+  if (e.st === undefined) { e.st = 1; e.fit = 0.75 + Math.random() * 0.55; if (e.mil) e.fit *= 2; }
+  const gap = G.t - (e.stT === undefined ? G.t : e.stT); e.stT = G.t; if (gap > 0.2 && gap < 1e4) e.st = Math.min(1, e.st + gap / TIRE.rest);
+}
+function tireDrain(e, v, dt) { if (v > TIRE.run) e.st = Math.max(0, e.st - dt / TIRE.t / e.fit * (v / 62) * (v / 62)); else e.st = Math.min(1, e.st + dt / TIRE.rest * (v < 25 ? 1 : 0.35)); }
+const tireK = e => e.st < TIRE.low ? lerp(TIRE.slow, 1, e.st / TIRE.low) : 1;
+const puffing = e => e.puffAt !== undefined && G.t - e.puffAt < 0.2 && G.t >= e.puffAt;
+function tire(e, spd, dt) {   // the speed somebody can still do; 0 while they pant
+  if (e.roam !== undefined) return spd;   // a zombie
+  tireFill(e);
+  const mate = e.kind === 'mate', foe = e.tgt || (e.kind ? null : P), near = !!foe && dist2(e.x, e.y, foe.x, foe.y) < TIRE.near * TIRE.near;
+  if (e.puffT > 0) { if (near || e.hp < e.puffHp) e.puffT = 0; else { e.puffT -= dt; e.puffAt = G.t; e.st = Math.min(1, e.st + dt * 0.16); puffSound(e, dt); return 0; } }
+  tireDrain(e, Math.hypot(e.vx, e.vy), dt);
+  if (e.st <= 0 && !mate && !near && !e.boss && spd > 30) { e.puffT = rr(2.6, 4); e.puffHp = e.hp; e.pfT = 0; }
+  return spd > 30 ? Math.max(Math.min(spd, 30), spd * (mate ? Math.max(0.85, tireK(e)) : tireK(e))) : spd;
+}
+// a frightened passer-by: as fast as the legs go; when the danger is over they stop to breathe
+function tirePed(p, sp, dt) { tireFill(p); tireDrain(p, sp, dt); return sp > 30 ? Math.max(30, sp * tireK(p)) : sp; }
+function tirePedStop(p) {
+  if (p.st === undefined || p.st > 0.6 || p.act || p.holdT > 0) return;
+  p.act = 'puff'; p.actT = p.holdT = rr(2.4, 4); p.lx = null; p.st = Math.min(1, p.st + 0.4); p.pfT = 0;
+}
+function puffSound(e, dt) {
+  e.pfT = (e.pfT || 0) - dt; if (e.pfT > 0) return; e.pfT = 0.62; e.pfIn = !e.pfIn;
+  if (dist2(e.x, e.y, P.x, P.y) > 130 * 130) return; const v = vol(e.x, e.y) * 0.16; if (v < 0.01) return;
+  nz(e.pfIn ? 0.32 : 0.45, e.pfIn ? 1500 : 850, v, 'bandpass', 1.4, spat(e.x, e.y));
+}

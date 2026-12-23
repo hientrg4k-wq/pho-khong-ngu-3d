@@ -41,7 +41,7 @@ const cbDrop = (a, f) => { for (let k = a.length - 1; k >= 0; k--) if (f(a[k])) 
     // the wall with its gate, the building, the garage's back wall
     C.wall = [[-W, -CB_GATE, 0, 4], [CB_GATE, W, 0, 4], [-W, -W + 4, 4, D], [W - 4, W, 4, D], [-W, W, D - 4, D]];
     for (const q of C.wall) sol(...q);
-    C.B = [-112, 112, D * 0.56, D - 16]; sol(...C.B);
+    C.B = [-112, 112, D * 0.56, D - 16]; ciSetup(C, sol);   // hollow: 6zzi-trongcancu.js
     C.G = [W - 46, W - 4, 40, 142];          // open garage along the side wall
     sol(-CB_GATE - 26, -CB_GATE - 8, 8, 24);     // the guard's hut
     // yard: card tables, the corner for lifting weights, the sofas on the porch, the fire drum
@@ -90,7 +90,8 @@ const cbIn = (C, x, y, m) => x > C.x0 - (m || 0) && x < C.x1 + (m || 0) && y > C
 // in or out of a walled base only through its gate (landRoute, 6-combat.js)
 function cbRoute(e, tx, ty) {
   for (const C of CB.list) {
-    const a = cbIn(C, e.x, e.y), b = cbIn(C, tx, ty); if (a === b) continue;
+    const a = cbIn(C, e.x, e.y), b = cbIn(C, tx, ty); if (!a && !b) continue;
+    if (a) { const r = b ? ciRoute(C, e, tx, ty) : ciRoute(C, e, C.gateIn.x, C.gateIn.y); if (r) return r; if (b) continue; }   // through the rooms
     const A = a ? C.gateIn : C.gateOut, B2 = a ? C.gateOut : C.gateIn;
     if (Math.abs(e.x - C.cx) < CB_GATE - 6 && Math.abs(e.y - C.y0) < 30) return { x: B2.x, y: B2.y };
     return a || dist(e.x, e.y, A.x, A.y) < 110 ? { x: A.x, y: A.y } : { x: A.x, y: A.y, city: true };
@@ -113,7 +114,7 @@ const cbPose = e => e.yd && e.ydOn && e.state === 'hang' && !e.tgt && !(e.knockT
 function cbSeat(c, posts) { const free = posts.filter(q => !gangers.some(e => e.yd === q && !e.gone && e.state !== 'down')); for (const e of c.members) { const q = free.splice(Math.floor(Math.random() * free.length), 1)[0]; if (!q) break; e.yd = q; e.x = q.x; e.y = q.y; e.a = q.a; e.ydOn = true; } }
 // the guards and the men in the yard of an HQ the camera is near (hqUpdate, 6f-hq.js): four at the gate, two groups inside
 function cbCrews(H) {
-  const C = H.cb, have = GANG.crews.filter(c => c.hq === H), want = LOWEND ? 2 : 3;
+  const C = H.cb, have = GANG.crews.filter(c => c.hq === H && !c.inn), want = LOWEND ? 2 : 3;
   for (let k = have.length; k < want; k++) {
     const gate = !have.some(c => c.gate) && k === 0, q = gate ? C.gateIn : C.posts[0], c = spawnCrew(q.x, q.y, H.def, gate ? 4 : LOWEND ? 6 : 8);
     c.hq = H; c.moveT = 1e9; c.gate = gate; c.x = gate ? C.gateIn.x : C.boss[0]; c.y = gate ? C.gateIn.y : C.boss[1]; cbSeat(c, gate ? C.guard : C.posts);
@@ -144,8 +145,11 @@ function buildCanCu() {
   const dark = rgb01('#1c1b1f'), glass = [0.16, 0.2, 0.26, 21], wood = mat(rgb01('#7a5233'), 10), steel = rgb01('#6f7478'), white = rgb01('#f1ede2'), warm = rgb01('#ffd79a');
   for (const C of CB.list) {
     const S = C.st, W = C.W, D = C.D, tag = rgb01(C.H.def.tag), wall = rgb01(S.wall), w2 = rgb01(S.w2), trim = rgb01(S.trim), rnd = mulberry32(5100 + C.i), face = C.s > 0 ? 'N' : 'S';
-    const at = (u, w) => chunkAt(...cbPt(C, u, w)), B = (k, u0, u1, w0, w1, y0, y1, c, top) => { const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); at((u0 + u1) / 2, (w0 + w1) / 2).g[k].box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), c, top); };
-    const cy = (k, u, w, y0, y1, r, c, n) => { const [x, z] = cbPt(C, u, w); at(u, w).g[k].cyl(x, z, y0, y1, r, n || 10, c); }, ico = (k, u, y, w, r, c, sy) => { const [x, z] = cbPt(C, u, w); at(u, w).g[k].ico(x, y, z, r, c, sy || 1); };
+    // the building (bld): what is above CI_CUT goes into the mesh hidden while the player is inside; the back wall stays whole
+    const UP = ciPen(); let bld = false; const hi = (w0, y) => bld && y >= CI_CUT - 0.5 && w0 <= C.B[3] - 6;
+    const at = (u, w) => chunkAt(...cbPt(C, u, w)), B = (k, u0, u1, w0, w1, y0, y1, c, top, bot) => { if (bld && y0 < CI_CUT - 0.5 && y1 > CI_CUT && w0 <= C.B[3] - 6) { B(k, u0, u1, w0, w1, y0, CI_CUT, c, top); y0 = CI_CUT; }
+      const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); (hi(w0, y0) ? UP[k] : at((u0 + u1) / 2, (w0 + w1) / 2).g[k]).box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), c, top, bot); };
+    const cy = (k, u, w, y0, y1, r, c, n) => { if (bld && y0 < CI_CUT - 0.5 && y1 > CI_CUT) { cy(k, u, w, y0, CI_CUT, r, c, n); y0 = CI_CUT; } const [x, z] = cbPt(C, u, w); (hi(w, y0) ? UP[k] : at(u, w).g[k]).cyl(x, z, y0, y1, r, n || 10, c, bld && y1 === CI_CUT ? c : undefined); }, ico = (k, u, y, w, r, c, sy) => { const [x, z] = cbPt(C, u, w); (hi(w, y) ? UP[k] : at(u, w).g[k]).ico(x, y, z, r, c, sy || 1); };
     const flat = (u0, u1, w0, w1, y, c) => { const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); at((u0 + u1) / 2, (w0 + w1) / 2).g.ground.flat(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), y, c); };
     const sign = (t, c, u, w, len, y) => { const [x, z] = cbPt(C, u, w); signBoard(at(u, w), t, c, 'shop', x - len / 2, x + len / 2, z, y, 0, face); };
     // paving in big slabs, the drive to the door
@@ -165,7 +169,8 @@ function buildCanCu() {
     B('solid', -CB_GATE - 26, -CB_GATE - 8, 8, 24, 0, 22, white); B('solid', -CB_GATE - 28, -CB_GATE - 6, 6, 26, 22, 24, trim); B('glow', -CB_GATE - 8.2, -CB_GATE - 7.8, 11, 21, 10, 17, glass);
     // the building: a plinth, the body, floors marked by bands, windows, pilasters
     const [b0, b1, d0, d1] = C.B, top = S.fl * CB_FH + 4, kinh = S.roof === 'kinh';
-    B('solid', b0 - 2, b1 + 2, d0 - 2, d1 + 2, 0, 4, shade(w2, 0.75)); B('solid', b0, b1, d0, d1, 4, top, wall);
+    const pl = shade(w2, 0.75); for (const s of [-1, 1]) { B('solid', s < 0 ? b0 - 2 : 14, s < 0 ? -14 : b1 + 2, d0 - 2, d0, 0, 4, pl); B('solid', s < 0 ? b0 - 2 : b1, s < 0 ? b0 : b1 + 2, d0, d1 + 2, 0, 4, pl); } B('solid', b0, b1, d1, d1 + 2, 0, 4, pl);
+    bld = true; ciBuild(C, B, cy, ico, flat, sign); B('solid', b0, b1, d0, d1, 36.2, top, wall, undefined, true);
     { const a = cbPt(C, b0, d0), b = cbPt(C, b1, d1); hgMark(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), top + 10); }
     for (let f = 1; f <= S.fl; f++) B('solid', b0 - 1.6, b1 + 1.6, d0 - 1.6, d1 + 1.6, 2 + f * CB_FH, 4.6 + f * CB_FH, f === S.fl ? trim : w2);
     const win = (u, y, w, h, side) => { const lit = rnd() < 0.55 ? 'nglow' : 0, c = lit ? shade(warm, 0.55 + rnd() * 0.4) : glass;
@@ -173,18 +178,18 @@ function buildCanCu() {
       else { const x = side < 0 ? b0 : b1; B('solid', x - 1, x + 1, u - w / 2 - 1, u + w / 2 + 1, y - 1, y + h + 1, trim); B('solid', x - 1.3, x + 1.3, u - w / 2, u + w / 2, y, y + h, glass); if (lit) { const X = x + side * 1.35; B(lit, X - 0.1, X + 0.1, u - w / 2 + 0.4, u + w / 2 - 0.4, y + 0.4, y + h - 0.4, c); } } };
     for (let f = 0; f < S.fl; f++) { const y = 12 + f * CB_FH;
       if (kinh && f) { B('solid', b0 + 8, b1 - 8, d0 - 1.4, d0, y - 5, y + 21, glass); for (let u = b0 + 8; u <= b1 - 7; u += 16) B('solid', u - 0.6, u + 0.6, d0 - 2.2, d0, y - 5, y + 21, trim); for (let k = 0; k < 6; k++) if (rnd() < 0.6) B('nglow', b0 + 9 + k * 34, b0 + 23 + k * 34, d0 - 1.6, d0 - 1.4, y - 4, y + 20, shade(warm, 0.5)); }
-      else for (const u of [-92, -62, -34, 34, 62, 92]) if (f || Math.abs(u) > 40) win(u, y, 15, 17);
+      else for (const u of [-92, -62, -34, 34, 62, 92]) if (f) win(u, y, 15, 17);
       if (f && !kinh) win(0, y - 4, 20, 21);
       for (const s of [-1, 1]) for (let w = d0 + 22; w < d1 - 12; w += 30) win(w, y, 14, 17, s); }
     for (const u of [-108, -77, -48, 48, 77, 108]) B('solid', u - 2.4, u + 2.4, d0 - 2.4, d0, 4, top, w2);
     // the porch: steps, columns, the big doors, the balcony over it with the gang's name
-    for (let k = 0; k < 3; k++) B('solid', -46 + k * 2, 46 - k * 2, d0 - 34 + k * 3, d0, 0, 1.3 * (k + 1), mat(rgb01('#c9c2b4'), 3));
-    for (const u of [-40, -20, 20, 40]) { cy('solid', u, d0 - 24, 3.9, 33, 2.6, S.roof === 'chua' ? rgb01('#a3202c') : white, 14); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 3.9, 6.4, trim); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 31, 33, trim); }
+    for (let k = 0; k < 3; k++) B('solid', -46 + k * 2, 46 - k * 2, d0 - 34 + k * 3, d0, 0, 0.16 * (k + 1), mat(rgb01('#c9c2b4'), 3));
+    for (const u of [-40, -20, 20, 40]) { cy('solid', u, d0 - 24, 0.4, 33, 2.6, S.roof === 'chua' ? rgb01('#a3202c') : white, 14); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 0.4, 3.4, trim); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 31, 33, trim); }
     B('solid', -46, 46, d0 - 30, d0, 33, 37, w2); B('solid', -46.6, 46.6, d0 - 30.6, d0, 37, 38, trim); for (let u = -45; u <= 45; u += 3) B('solid', u - 0.35, u + 0.35, d0 - 29.5, d0 - 28.8, 38, 47, dark); B('solid', -46, 46, d0 - 30, d0 - 28.4, 47, 48.4, trim);
-    B('solid', -14, 14, d0 - 1.6, d0, 4, 30, trim); for (const s of [-1, 1]) { B('solid', s * 6.2 - 5.8, s * 6.2 + 5.8, d0 - 2.2, d0 - 1.6, 4, 28, wood); cy('solid', s * 1.6, d0 - 2.8, 15, 18, 0.35, trim, 6); } for (const u of [-28, 28]) { ico('nglow', u, 24, d0 - 3, 2, warm); }
-    sign('BĂNG ' + S.name, C.H.def.tag, 0, d0 - 31, 46, 34); B('nglow', -46, 46, d0 - 31, d0 - 30.6, 32.4, 33, tag);
+    for (const u of [-28, 28]) { ico('nglow', u, 24, d0 - 3, 2, warm); }
+    for (const s of [-1, 1]) { B('solid', s * 31 - 14, s * 31 + 14, d0 - 0.8, d0, 11, 19.4, dark); sign('BĂNG ' + S.name, C.H.def.tag, s * 31, d0 - 1, 26, 12); } B('nglow', -46, 46, d0 - 31, d0 - 30.6, 32.4, 33, tag);
     // the roof
-    const z0 = Math.min(...[d0, d1].map(w => cbPt(C, 0, w)[1])), z1 = Math.max(...[d0, d1].map(w => cbPt(C, 0, w)[1])), g = at(0, (d0 + d1) / 2).g.solid, X0 = C.cx + b0, X1 = C.cx + b1, rc = mat(rgb01(S.rc), 9);
+    const z0 = Math.min(...[d0, d1].map(w => cbPt(C, 0, w)[1])), z1 = Math.max(...[d0, d1].map(w => cbPt(C, 0, w)[1])), g = UP.solid, X0 = C.cx + b0, X1 = C.cx + b1, rc = mat(rgb01(S.rc), 9);
     if (S.roof === 'chua') { g.hip(X0 - 12, z0 - 12, X1 + 12, z1 + 12, top, 16, 30, rc); g.box(X0 + 24, top + 14, z0 + 24, X1 - 24, top + 30, z1 - 24, wall); g.hip(X0 + 12, z0 + 12, X1 - 12, z1 - 12, top + 30, 20, 30, rc);
       for (const [x, z] of [[X0 - 12, z0 - 12], [X1 + 12, z0 - 12], [X0 - 12, z1 + 12], [X1 + 12, z1 + 12]]) { const sx = x < C.cx ? -1 : 1, sz = z < (z0 + z1) / 2 ? -1 : 1; for (let k = 0; k < 4; k++) g.box(x + sx * k * 2 - 1.4, top + k * k * 0.9, z + sz * k * 2 - 1.4, x + sx * k * 2 + 1.4, top + 2.6 + k * k * 0.9, z + sz * k * 2 + 1.4, trim); }
       for (const u of [-30, 30]) for (let k = 0; k < 3; k++) { ico('nglow', u + (k - 1) * 9, 27, d0 - 28, 2.2, rgb01('#ff3030'), 1.3); } }
@@ -192,6 +197,7 @@ function buildCanCu() {
     else { B('solid', b0, b1, d0, d0 + 2, top, top + 10, w2); B('solid', b0, b1, d1 - 2, d1, top, top + 10, w2); B('solid', b0, b0 + 2, d0, d1, top, top + 10, w2); B('solid', b1 - 2, b1, d0, d1, top, top + 10, w2);
       if (kinh) { for (let k = 0; k < 7; k++) ico('solid', b0 + 20 + k * 30, top + 5, d0 + 16 + (k % 2) * 14, 8, rgb01(k % 2 ? '#4a7a36' : '#5f8f3a'), 0.8); B('solid', -40, 40, d0 + 50, d1 - 10, top, top + 26, glass); B('solid', -42, 42, d0 + 48, d1 - 8, top + 26, top + 28, trim); }
       else { const [x, z] = cbPt(C, 0, (d0 + d1) / 2); g.cyl(x, z, top, top + 1.2, 34, 32, rgb01('#59636c')); g.cyl(x, z, top + 1.2, top + 1.4, 26, 32, rgb01('#e8e6dc')); g.cyl(x, z, top + 1.4, top + 1.6, 23.5, 32, rgb01('#59636c')); for (const s of [-1, 1]) g.box(x + s * 9 - 1.6, top + 1.6, z - 12, x + s * 9 + 1.6, top + 1.8, z + 12, rgb01('#e8e6dc')); g.box(x - 9, top + 1.6, z - 1.6, x + 9, top + 1.8, z + 1.6, rgb01('#e8e6dc')); B('solid', b0 + 12, b0 + 46, d1 - 40, d1 - 8, top, top + 24, w2); cy('solid', b0 + 29, d1 - 24, top + 24, top + 56, 0.8, steel, 6); ico('nglow', b0 + 29, top + 57, d1 - 24, 1.6, rgb01('#ff3030')); } }
+    bld = false; ciDone(C, UP);
     // the open garage along the side
     { const [u0, u1, w0, w1] = C.G; for (const w of [w0 + 2, (w0 + w1) / 2, w1 - 2]) B('solid', u0, u0 + 2.4, w - 1.2, w + 1.2, 0, 28, steel); B('solid', u0 - 3, u1, w0 - 2, w1 + 2, 28, 30.4, mat(rgb01(S.rc), 12)); for (let k = 0; k <= 3; k++) flat(u0, u1 - 2, w0 + 7 + k * 30 - 0.5, w0 + 7 + k * 30 + 0.5, BASEY + 0.12, white); B('nglow', u0 + 10, u1 - 8, w0 + 20, w0 + 21, 27.4, 28, white); B('nglow', u0 + 10, u1 - 8, w1 - 21, w1 - 20, 27.4, 28, white);
       for (let k = 0; k < 4; k++) cy('solid', u1 - 5, w1 + 8 + (k > 2 ? 8 : 0), (k % 3) * 2.4, (k % 3) * 2.4 + 2.2, 3.6, dark, 14); }

@@ -1128,11 +1128,13 @@ function circAt(x, y, pad) {
   return null;
 }
 function hasLOS(ax, ay, bx, by) {
+  { const d = dist(ax, ay, bx, by); if (d > 1 && ciWallT(ax, ay, (bx - ax) / d, (by - ay) / d, d) < d) return false; }
   const n = Math.ceil(dist(ax, ay, bx, by) / 24);
   for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, true)) return false; }
   return !HILL.open || hillClear(ax, ay, bx, by);
 }
 function clearPath(ax, ay, bx, by) {
+  { const d = dist(ax, ay, bx, by); if (d > 1 && ciWallT(ax, ay, (bx - ax) / d, (by - ay) / d, d) < d) return false; }
   const n = Math.ceil(dist(ax, ay, bx, by) / 22);
   for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, false)) return false; }
   return true;
@@ -2230,15 +2232,15 @@ function pedUpdate(p, dt) {
       if (pedHold(p, dt)) break;
       let tx, ty, sp;
       if (p.state === 'run') {
-        p.runT -= dt; if (p.runT <= 0) { p.state = 'return'; break; }
+        p.runT -= dt; if (p.runT <= 0) { p.state = 'return'; tirePedStop(p); break; }
         const dx = p.x - p.fx, dy = p.y - p.fy, d = Math.hypot(dx, dy) || 1;
-        tx = p.x + dx / d * 50; ty = p.y + dy / d * 50; sp = (p.flee || (p.flee = rr(48, 62))) * wkFlee(p);
+        tx = p.x + dx / d * 50; ty = p.y + dy / d * 50; sp = tirePed(p, (p.flee || (p.flee = rr(48, 62))) * wkFlee(p), dt);
       } else {
         let reg = regionAtPoint(p.x, p.y);
         if (!reg || !reg.loop) reg = p.reg;
         if (!reg || !reg.loop) { reg = nearestLandRegion(p.x, p.y); }
         p.reg = reg;
-        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = p.panicT > 0 ? 48 : 16;
+        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = tirePed(p, p.panicT > 0 ? 48 : 16, dt);
         if (p.panicT > 0) p.panicT -= dt;
         if (dist(p.x, p.y, tx, ty) < 4) { p.t = t; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; break; }
       }
@@ -2343,7 +2345,7 @@ function pedHold(p, dt) {
   if (!(p.holdT > 0)) return false;
   // nobody stops in the traffic lane to chat or shake a fist (hands up and cowering still do)
   if (p.act !== 'hands' && p.act !== 'cower' && (p.state === 'cross' || surfaceAt(p.x, p.y) === SURF.road)) { p.holdT = 0; return false; }
-  p.holdT -= dt;
+  p.holdT -= dt; if (p.act === 'puff') puffSound(p, dt);
   if (p.lx !== null && p.lx !== undefined) p.a = Math.atan2(p.ly - p.y, p.lx - p.x);
   return true;
 }
@@ -4295,6 +4297,38 @@ const _jp = [0, 0, 0, 0, 0];
 function jumpPose() {
   const L = P.landT > 0 ? P.landT / 0.34 : 0; _jp[0] = P.preT > 0 ? 1 : L ? P.landK * Math.sin(Math.PI * Math.pow(L, 1.6)) : 0;
   _jp[1] = P.z > 0.05 ? 1 : 0; _jp[2] = clamp((P.vz || 0) / 28, -1, 1); _jp[3] = P.z > 0.05 && P.jrun && !P.vault ? 1 : 0; _jp[4] = P.vault ? 1 : 0; return _jp;
+}
+/* ---------- out of breath ----------
+   e.st 1 fresh … 0 spent; e.fit how fit somebody is (0.75–1.3). A run at full speed empties it in about 20 s (soldiers 40 s),
+   walking and standing fill it again. Below a third the legs get heavy; spent, with nobody near to fear, they stop bent over
+   and pant (act 'puff', 3w-people.js) and go on. Mates keep up with the player; the walking dead never tire. */
+const TIRE = { run: 36, t: 20, rest: 22, low: 0.35, slow: 0.62, near: 170 };
+function tireFill(e) {   // the rest since the last step (steer() is not called while somebody stands)
+  if (e.st === undefined) { e.st = 1; e.fit = 0.75 + Math.random() * 0.55; if (e.mil) e.fit *= 2; }
+  const gap = G.t - (e.stT === undefined ? G.t : e.stT); e.stT = G.t; if (gap > 0.2 && gap < 1e4) e.st = Math.min(1, e.st + gap / TIRE.rest);
+}
+function tireDrain(e, v, dt) { if (v > TIRE.run) e.st = Math.max(0, e.st - dt / TIRE.t / e.fit * (v / 62) * (v / 62)); else e.st = Math.min(1, e.st + dt / TIRE.rest * (v < 25 ? 1 : 0.35)); }
+const tireK = e => e.st < TIRE.low ? lerp(TIRE.slow, 1, e.st / TIRE.low) : 1;
+const puffing = e => e.puffAt !== undefined && G.t - e.puffAt < 0.2 && G.t >= e.puffAt;
+function tire(e, spd, dt) {   // the speed somebody can still do; 0 while they pant
+  if (e.roam !== undefined) return spd;   // a zombie
+  tireFill(e);
+  const mate = e.kind === 'mate', foe = e.tgt || (e.kind ? null : P), near = !!foe && dist2(e.x, e.y, foe.x, foe.y) < TIRE.near * TIRE.near;
+  if (e.puffT > 0) { if (near || e.hp < e.puffHp) e.puffT = 0; else { e.puffT -= dt; e.puffAt = G.t; e.st = Math.min(1, e.st + dt * 0.16); puffSound(e, dt); return 0; } }
+  tireDrain(e, Math.hypot(e.vx, e.vy), dt);
+  if (e.st <= 0 && !mate && !near && !e.boss && spd > 30) { e.puffT = rr(2.6, 4); e.puffHp = e.hp; e.pfT = 0; }
+  return spd > 30 ? Math.max(Math.min(spd, 30), spd * (mate ? Math.max(0.85, tireK(e)) : tireK(e))) : spd;
+}
+// a frightened passer-by: as fast as the legs go; when the danger is over they stop to breathe
+function tirePed(p, sp, dt) { tireFill(p); tireDrain(p, sp, dt); return sp > 30 ? Math.max(30, sp * tireK(p)) : sp; }
+function tirePedStop(p) {
+  if (p.st === undefined || p.st > 0.6 || p.act || p.holdT > 0) return;
+  p.act = 'puff'; p.actT = p.holdT = rr(2.4, 4); p.lx = null; p.st = Math.min(1, p.st + 0.4); p.pfT = 0;
+}
+function puffSound(e, dt) {
+  e.pfT = (e.pfT || 0) - dt; if (e.pfT > 0) return; e.pfT = 0.62; e.pfIn = !e.pfIn;
+  if (dist2(e.x, e.y, P.x, P.y) > 130 * 130) return; const v = vol(e.x, e.y) * 0.16; if (v < 0.01) return;
+  nz(e.pfIn ? 0.32 : 0.45, e.pfIn ? 1500 : 850, v, 'bandpass', 1.4, spat(e.x, e.y));
 }
 /* ---------- tầng đường ---------- */
 // TẦNG ĐƯỜNG (người dùng yêu cầu: phân tầng đường đi, lên cầu xuống cầu, đường đèo lên núi). The physics stays
@@ -6749,7 +6783,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -13436,13 +13470,15 @@ function rpBlend(st, key, near) {
 // breathing, the head turned to what is interesting, moods in the shoulders. Returns the nod (for hats)
 function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   if (lie || !L.near) return 0;
-  let nod = act === 'cower' ? 0.5 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
+  let nod = act === 'cower' ? 0.5 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : act === 'puff' ? -0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
   if (!want && !o.gun && !act && st.still > 1) want = Math.sin(tb * 0.23) * Math.max(0, Math.sin(tb * 0.41)) * 0.6;   // looks about
   st.hy += (want - st.hy) * Math.min(1, L.dt * 5); st.nd = (st.nd || 0) + (nod - (st.nd || 0)) * Math.min(1, L.dt * 6);
-  const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
-  T('spine.002', br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
+  const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (act === 'puff' ? 5.1 : st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
+  st.pf = (st.pf || 0) + ((act === 'puff' && !sit ? 1 : 0) - (st.pf || 0)) * Math.min(1, L.dt * 4);   // out of breath: bent over
+  if (st.pf > 0.01) { T('spine.001', 0.62 * st.pf, 0, 0); for (const S of ['L', 'R']) { T('thigh.' + S, -0.3 * st.pf, 0, 0); T('shin.' + S, 0.34 * st.pf, 0, 0); } }
+  T('spine.002', st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
@@ -13488,7 +13524,7 @@ const GUN_LONG = { rifle: 1, smg: 1, shotgun: 1 };
 function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   L.act = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
   let gl = 0.26 + (ex.h % 5) * 0.03, gr = gl; if (!L.near) return;
-  let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
+  let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
   if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk') { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, GUN_LONG[o.gun] ? lo : lo * (1 - 0.85 * gaitRun(st.v) * st.m)); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
@@ -13503,6 +13539,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'wave': R(-0.34 + Math.sin(t * 7) * 0.1, hy + 0.2, 0.16, -1, -0.6, -0.2, w); gr = 0.02; break;
       case 'helm': { const k = clamp(o.hk || 0, 0, 1), g = clamp((o.hk || 0) - 1, 0, 1), a = smooth01(k, 0, 0.6), b = smooth01(k, 0.5, 0.9), e = 0.15 - g * 0.11, y = hp[7] + 0.24 + (hy + 0.24 - hp[7] - 0.24) * a - 0.12 * b - 0.17 * g, z = 0.36 + (hz + 0.24 - 0.36) * a - 0.2 * b + 0.09 * g; R(-e + hx, y, z, -1, -0.5, -0.2, w); Lh(e + hx, y, z, 1, -0.5, -0.2, w); gl = gr = 0.45; L.hk = k; break; }   // the helmet: from the lap, over the head, the strap
       case 'pray': { const q = Math.max(0, Math.sin(t * 0.55)) * 0.05; R(-0.015, N[7] - 0.2 - q, hz + 0.2, -0.8, -0.6, -0.2, w); Lh(0.015, N[7] - 0.2 - q, hz + 0.2, 0.8, -0.6, -0.2, w); gl = gr = 0.02; break; }
+      case 'puff': { const a = RG[RB['shin.R']], b = RG[RB['shin.L']]; if (!o.gun && !o.blade) R(a[3] - 0.01, a[7] + 0.08, a[11] + 0.07, -1, 0.1, -0.5, w); Lh(b[3] + 0.01, b[7] + 0.08, b[11] + 0.07, 1, 0.1, -0.5, w); gl = 0.5; if (!o.gun && !o.blade) gr = 0.5; break; }
       case 'salute': R(hx - 0.08, hy + 0.12, hz + 0.1, -1, -0.25, 0.1, w); gr = 0.02; break;
       case 'gym': { const q = (0.5 - 0.5 * Math.cos(t * 2.2)) * 3; for (const [f, s] of [[R, -1], [Lh, 1]]) f(s * (0.17 + 0.46 * Math.sin(q)), N[7] - 0.06 - 0.5 * Math.cos(q), 0.04, s, -0.4, -0.2, w); gl = gr = 0.05; break; }
       case 'flag': R(-0.04, N[7] - 0.3, 0.36, -1, -0.7, 0, w); Lh(0.02, N[7] - 0.5, 0.34, 1, -0.7, 0, w); gr = 0.95; break;
@@ -15524,7 +15561,7 @@ function updateCamera(dt) {
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
   let free = 1;
-  for (let s = 0.08; s <= 1; s += 0.06) {
+  if (!(HOMES.inside && HOMES.inside.base)) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if (heightAt(x, z) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
@@ -15786,7 +15823,7 @@ function postEnd() {
   gl.uniform1i(F.u.uScene, 3); gl.uniform1i(F.u.uBloom, 4);
   gl.uniform1f(F.u.uBloomK, (0.08 + night * 0.24) * (1 + rain * 0.4));
   gl.activeTexture(gl.TEXTURE7); if (FX.shaded) gl.bindTexture(gl.TEXTURE_2D, FX.ao.t); gl.uniform1i(F.u.uAo, 7); { const s = R3.sunCol, c = R3.hor; gl.uniform4f(F.u.uAoK, (s[0] + c[0]) * 0.26, (s[1] + c[1]) * 0.25, (s[2] + c[2]) * 0.2, FX.shaded ? 0.7 : 0); }
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2);
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
   gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
   const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
@@ -16976,6 +17013,7 @@ function hostiles() {
 }
 function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
+  if (ciWallT(x, y, ux, uy, 11) < 11) return false;   // the muzzle would be behind the wall
   const maxT = wallDist(mx, my, ux, uy, d + 4);
   if (maxT < d - 20) return false;
   const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
@@ -17087,12 +17125,13 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   return best;
 }
 function wallDist(x, y, dx, dy, range) {
+  range = ciWallT(x, y, dx, dy, range);   // thin walls (6zzi-trongcancu.js)
   for (let t = 10; t < range; t += 10) if (solidAt(x + dx * t, y + dy * t, true)) return t;
   return HILL.open ? hillRay(x, y, dx, dy, range) : range;
 }
 // h: how high the shooter stands (a soldier on a watchtower fires over the walls)
 function shoot(x, y, ang, w, owner, h) {
-  const ca = Math.cos(ang), sa = Math.sin(ang), mx = x + ca * 11, my = y + sa * 11, mz = muzzleAt(x, y, ang, w.tip);
+  const ca = Math.cos(ang), sa = Math.sin(ang), ml = Math.max(0, ciWallT(x, y, ca, sa, 12) - 1), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
   flashes.push({ x: mz.x, y: mz.y, life: 0.06, h });
   // the spent case flies out to the right of the gun and bounces on the ground
@@ -17383,7 +17422,8 @@ function navigate(e, tx, ty, spd, dt) {
   steer(e, gx, gy, spd, dt);
 }
 function steer(e, gx, gy, spd, dt) {
-  spd *= FOOT_K;   // real speeds: 1m-tocdo.js
+  spd = tire(e, spd * FOOT_K, dt);   // real speeds, out of breath: 1m-tocdo.js
+  if (e.puffT > 0) { const f = Math.exp(-5 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; e.chkT = 1.5; e.lx = undefined; pedCollideStatic(e, 6); return; }
   // no progress for a while: sidestep and plan again
   e.chkT = (e.chkT || 0) - dt;
   if (e.chkT <= 0) {
@@ -17740,7 +17780,7 @@ function drawCombatBodies3() {
   drawHQ3();
   for (const o of cops) {
     if (!inView(o.x, o.y, 30)) continue;
-    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run', { ez: o.ez || 0, fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
+    person(o.look, o.x, o.y, o.a, o.state === 'down' ? 'down' : 'walk', o.phase, o.state === 'run' && !puffing(o), { act: puffing(o) ? 'puff' : null, ez: o.ez || 0, fall: fallOf(o, o.state === 'down'), cap: true, gun: o.state === 'shoot' ? 'pistol' : null });
     qPush(QB.decN, o.x, (o.ez || 0) + 0.5, o.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, 0.45);
     if (o.state !== 'down' && R3.night > 0.2) { const ca = Math.cos(o.a), sa = Math.sin(o.a); qPush(QB.decA, o.x + ca * 64, 0.7, o.y + sa * 64, o.a, 128, 80, ...atCell(AT.cone), 0.95, 0.97, 1, 0.5 * R3.night); }
   }
@@ -18076,14 +18116,16 @@ function allyFight(e, dt) {
   if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
   if (e.clear) {
     e.flankT = 0; e.blockT = 0;
-    if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
+    if (e.z <= 0 && d > 30 && ciChase(e, t)) navigate(e, t.x, t.y, e.spd, dt);   // out of the house (or in) after them, firing on the run
+    else if (e.dodgeT > 0) { steer(e, e.x - Math.sin(ang) * 60 * e.dodgeDir, e.y + Math.cos(ang) * 60 * e.dodgeDir, e.spd * 1.3, dt); }
     else if (e.z <= 0 && d < keep * (st === 'ambush' ? 0.7 : 0.45)) { const ax = e.x - Math.cos(ang) * 60, ay = e.y - Math.sin(ang) * 60; navigate(e, ax, ay, e.spd * 0.8, dt); }
     else if (st && atPlayer && e.z <= 0 && gangRing(e, t, keep, dt)) { /* spreading round the player, firing on the move */ }
     else { e.vx *= 0.75; e.vy *= 0.75; e.x += e.vx * dt; e.y += e.vy * dt; }
     e.a = ang;
     if (e.fireCD <= 0) allyShoot(e, t, w, owner, ang, 0);
   } else if (e.z <= 0) {
-    if (d < 140) {
+    if (ciChase(e, t)) navigate(e, t.x, t.y, e.spd, dt);   // 6zzi-trongcancu.js
+    else if (d < 140) {
       // close but blocked (a tree, a post, a corner): step round it to one side, try the other side if that fails
       // still blocked after both sides: back off for a fresh angle
       e.flankT = (e.flankT || 0) + dt; e.blockT = (e.blockT || 0) + dt;
@@ -18597,7 +18639,7 @@ function drawAllies3() {
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
     o.vary = true; o.see = !o.gun && !e.tgt;
-    o.ez = e.ez || 0; o.hp = e.hp;
+    o.ez = e.ez || 0; o.hp = e.hp; if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
     if (!e.z) qPush(dq, e.x, (e.ez || 0) + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (mate) qPush(aq, e.x, (e.ez || 0) + 0.7, e.y, 0, 24, 24, ...atCell(AT.ring), 0.35, 1, 0.55, down ? 0.4 + 0.4 * Math.sin(G.t * 8) : 0.5);
@@ -18907,7 +18949,7 @@ function gangRingPoint(e, t, keep) {
   // does not turn round and round as its members move
   if (c.ringT === undefined || G.t - c.ringT > 7 || G.t < c.ringT) { c.ringT = G.t; c.ringA = Math.atan2((c.my || e.y) - t.y, (c.mx || e.x) - t.x); }
   const a = c.ringA + (e.slot - (n - 1) / 2) * wide, R = Math.max(70, keep * 0.85);
-  for (const k of [1, 0.7, 0.45]) { const x = t.x + Math.cos(a) * R * k, y = t.y + Math.sin(a) * R * k; if (!solidAt(x, y) && !circAt(x, y, 6)) return { x, y }; }
+  for (const k of [1, 0.7, 0.45]) { const x = t.x + Math.cos(a) * R * k, y = t.y + Math.sin(a) * R * k; if (!solidAt(x, y) && !circAt(x, y, 6) && !ciChase({ x, y }, t)) return { x, y }; }
   return null;
 }
 function gangRing(e, t, keep, dt) {
@@ -19190,7 +19232,7 @@ function gangsUpdate(dt) {
   for (let a = 0; a < all.length; a++) {
     const A = all[a];
     if (!P.car) separate(A, P, 13);
-    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (Math.abs(A.x - B.x) < 13 && Math.abs(A.y - B.y) < 13) separate(A, B, 13); }
+    for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (Math.abs(A.x - B.x) < 13 && Math.abs(A.y - B.y) < 13) separate(A, B, A.squeeze && B.squeeze ? 6.5 : 13); }
   }
 }
 
@@ -19198,7 +19240,7 @@ function gangsUpdate(dt) {
 function drawGangs3() {
   const dq = QB.decN, shadowA = 0.5 - R3.night * 0.18;
   for (const list of [gangers, raiders]) for (const e of list) {
-    if (e.inCar || !inView(e.x, e.y, 30)) continue;
+    if (e.inCar || !inView(e.x, e.y, 30) || !ciSeen(e)) continue;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
     const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
@@ -19209,6 +19251,7 @@ function drawGangs3() {
     o.vary = !e.boss; o.see = !o.gun && !e.tgt;
     if (e.hopY) o.y = e.hopY;
     o.ez = e.ez || 0; o.hp = e.hp;
+    if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     const yd = down ? null : cbPose(e); if (yd) { o.act = yd.act; o.job = 'job'; o.tm = G.t + e.phase; if (yd.sit) { o.y = yd.sofa ? CL_SIT_SOFA : CL_SIT; o.fl = 0; o.vary = o.see = false; } }
     person(e.look, e.x, e.y, e.a, down ? 'down' : yd && yd.sit ? 'pass' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
@@ -19221,7 +19264,7 @@ function drawGangTags(c) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);
     if (!live.length) continue;
-    const e0 = live[0];
+    const e0 = live[0]; if (!ciSeen(e0)) continue;
     if (e0.boss) {
       // the boss: name and title, and a health bar always
       if (!inView(e0.x, e0.y, 20)) continue;
@@ -19805,7 +19848,7 @@ document.getElementById('hqLeave').addEventListener('click', closeHQ);
 /* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
 function hqUpdate(dt) {
   if (ZG.on || G.state === 'title' || !P.active) return;
-  cbUpdate(dt); cbFire(dt);   // the bases and the bike yard (6zzf-cancu.js)
+  cbUpdate(dt); ciTick(dt); cbFire(dt);   // the bases and the bike yard (6zzf-cancu.js)
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750 || tcFallen(H.idx) || TC.st === 3 && TC.H === H && TC.s3) continue;
@@ -28948,9 +28991,10 @@ function clHint() {
   if (BI.on) return biHint();
   if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return (CLP.sit.V.tra ? 'ĐANG NGỒI TRÀ ĐÁ · ' : 'ĐANG NGỒI CÀ PHÊ · ') + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
+  if (CLP.sit && CLP.sit.th) return CLP.sit.th + ' · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = ciHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -28996,8 +29040,8 @@ function clDrink(k, why) {
 function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
-  if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
+  if (ciAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
@@ -29609,7 +29653,7 @@ function drawHomes3() {
       const ins = H === HOMES.inside, up = (P.ez || 0) > 15;
       if (!ins || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
       if (!ins) instPush(H.imR, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
-    } else if (H !== HOMES.inside) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
+    } else if (H !== HOMES.inside || (H.base && CAM.mode === 3)) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
   }
 }
 
@@ -30733,7 +30777,7 @@ function beachWaves() {
   const w = 0.55 + 0.45 * Math.sin(G.t * 0.75) * Math.sin(G.t * 0.31 + 1); BEACH.waves.g.gain.setTargetAtTime(near ? 0.13 * w * (1 - d / 520) * (P.car ? 0.5 : 1) : 0, c.currentTime, 0.4); BEACH.waves.f.frequency.setTargetAtTime(400 + 500 * w, c.currentTime, 0.4);
 }
 function drawPlaces3() {
-  drawQuanDoi(); drawBietThu(); drawNhapNgu();
+  drawQuanDoi(); drawCanCu3(); drawBietThu(); drawNhapNgu();
   if (IM.bhUmb) drawUmbrellas();
   if (MK.V && inView(MK.r.cx, MK.r.cy, 230)) {
     if (!MK.inside) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);
@@ -35875,7 +35919,7 @@ const cbDrop = (a, f) => { for (let k = a.length - 1; k >= 0; k--) if (f(a[k])) 
     // the wall with its gate, the building, the garage's back wall
     C.wall = [[-W, -CB_GATE, 0, 4], [CB_GATE, W, 0, 4], [-W, -W + 4, 4, D], [W - 4, W, 4, D], [-W, W, D - 4, D]];
     for (const q of C.wall) sol(...q);
-    C.B = [-112, 112, D * 0.56, D - 16]; sol(...C.B);
+    C.B = [-112, 112, D * 0.56, D - 16]; ciSetup(C, sol);   // hollow: 6zzi-trongcancu.js
     C.G = [W - 46, W - 4, 40, 142];          // open garage along the side wall
     sol(-CB_GATE - 26, -CB_GATE - 8, 8, 24);     // the guard's hut
     // yard: card tables, the corner for lifting weights, the sofas on the porch, the fire drum
@@ -35924,7 +35968,8 @@ const cbIn = (C, x, y, m) => x > C.x0 - (m || 0) && x < C.x1 + (m || 0) && y > C
 // in or out of a walled base only through its gate (landRoute, 6-combat.js)
 function cbRoute(e, tx, ty) {
   for (const C of CB.list) {
-    const a = cbIn(C, e.x, e.y), b = cbIn(C, tx, ty); if (a === b) continue;
+    const a = cbIn(C, e.x, e.y), b = cbIn(C, tx, ty); if (!a && !b) continue;
+    if (a) { const r = b ? ciRoute(C, e, tx, ty) : ciRoute(C, e, C.gateIn.x, C.gateIn.y); if (r) return r; if (b) continue; }   // through the rooms
     const A = a ? C.gateIn : C.gateOut, B2 = a ? C.gateOut : C.gateIn;
     if (Math.abs(e.x - C.cx) < CB_GATE - 6 && Math.abs(e.y - C.y0) < 30) return { x: B2.x, y: B2.y };
     return a || dist(e.x, e.y, A.x, A.y) < 110 ? { x: A.x, y: A.y } : { x: A.x, y: A.y, city: true };
@@ -35947,7 +35992,7 @@ const cbPose = e => e.yd && e.ydOn && e.state === 'hang' && !e.tgt && !(e.knockT
 function cbSeat(c, posts) { const free = posts.filter(q => !gangers.some(e => e.yd === q && !e.gone && e.state !== 'down')); for (const e of c.members) { const q = free.splice(Math.floor(Math.random() * free.length), 1)[0]; if (!q) break; e.yd = q; e.x = q.x; e.y = q.y; e.a = q.a; e.ydOn = true; } }
 // the guards and the men in the yard of an HQ the camera is near (hqUpdate, 6f-hq.js): four at the gate, two groups inside
 function cbCrews(H) {
-  const C = H.cb, have = GANG.crews.filter(c => c.hq === H), want = LOWEND ? 2 : 3;
+  const C = H.cb, have = GANG.crews.filter(c => c.hq === H && !c.inn), want = LOWEND ? 2 : 3;
   for (let k = have.length; k < want; k++) {
     const gate = !have.some(c => c.gate) && k === 0, q = gate ? C.gateIn : C.posts[0], c = spawnCrew(q.x, q.y, H.def, gate ? 4 : LOWEND ? 6 : 8);
     c.hq = H; c.moveT = 1e9; c.gate = gate; c.x = gate ? C.gateIn.x : C.boss[0]; c.y = gate ? C.gateIn.y : C.boss[1]; cbSeat(c, gate ? C.guard : C.posts);
@@ -35978,8 +36023,11 @@ function buildCanCu() {
   const dark = rgb01('#1c1b1f'), glass = [0.16, 0.2, 0.26, 21], wood = mat(rgb01('#7a5233'), 10), steel = rgb01('#6f7478'), white = rgb01('#f1ede2'), warm = rgb01('#ffd79a');
   for (const C of CB.list) {
     const S = C.st, W = C.W, D = C.D, tag = rgb01(C.H.def.tag), wall = rgb01(S.wall), w2 = rgb01(S.w2), trim = rgb01(S.trim), rnd = mulberry32(5100 + C.i), face = C.s > 0 ? 'N' : 'S';
-    const at = (u, w) => chunkAt(...cbPt(C, u, w)), B = (k, u0, u1, w0, w1, y0, y1, c, top) => { const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); at((u0 + u1) / 2, (w0 + w1) / 2).g[k].box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), c, top); };
-    const cy = (k, u, w, y0, y1, r, c, n) => { const [x, z] = cbPt(C, u, w); at(u, w).g[k].cyl(x, z, y0, y1, r, n || 10, c); }, ico = (k, u, y, w, r, c, sy) => { const [x, z] = cbPt(C, u, w); at(u, w).g[k].ico(x, y, z, r, c, sy || 1); };
+    // the building (bld): what is above CI_CUT goes into the mesh hidden while the player is inside; the back wall stays whole
+    const UP = ciPen(); let bld = false; const hi = (w0, y) => bld && y >= CI_CUT - 0.5 && w0 <= C.B[3] - 6;
+    const at = (u, w) => chunkAt(...cbPt(C, u, w)), B = (k, u0, u1, w0, w1, y0, y1, c, top, bot) => { if (bld && y0 < CI_CUT - 0.5 && y1 > CI_CUT && w0 <= C.B[3] - 6) { B(k, u0, u1, w0, w1, y0, CI_CUT, c, top); y0 = CI_CUT; }
+      const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); (hi(w0, y0) ? UP[k] : at((u0 + u1) / 2, (w0 + w1) / 2).g[k]).box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), c, top, bot); };
+    const cy = (k, u, w, y0, y1, r, c, n) => { if (bld && y0 < CI_CUT - 0.5 && y1 > CI_CUT) { cy(k, u, w, y0, CI_CUT, r, c, n); y0 = CI_CUT; } const [x, z] = cbPt(C, u, w); (hi(w, y0) ? UP[k] : at(u, w).g[k]).cyl(x, z, y0, y1, r, n || 10, c, bld && y1 === CI_CUT ? c : undefined); }, ico = (k, u, y, w, r, c, sy) => { const [x, z] = cbPt(C, u, w); (hi(w, y) ? UP[k] : at(u, w).g[k]).ico(x, y, z, r, c, sy || 1); };
     const flat = (u0, u1, w0, w1, y, c) => { const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); at((u0 + u1) / 2, (w0 + w1) / 2).g.ground.flat(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), y, c); };
     const sign = (t, c, u, w, len, y) => { const [x, z] = cbPt(C, u, w); signBoard(at(u, w), t, c, 'shop', x - len / 2, x + len / 2, z, y, 0, face); };
     // paving in big slabs, the drive to the door
@@ -35999,7 +36047,8 @@ function buildCanCu() {
     B('solid', -CB_GATE - 26, -CB_GATE - 8, 8, 24, 0, 22, white); B('solid', -CB_GATE - 28, -CB_GATE - 6, 6, 26, 22, 24, trim); B('glow', -CB_GATE - 8.2, -CB_GATE - 7.8, 11, 21, 10, 17, glass);
     // the building: a plinth, the body, floors marked by bands, windows, pilasters
     const [b0, b1, d0, d1] = C.B, top = S.fl * CB_FH + 4, kinh = S.roof === 'kinh';
-    B('solid', b0 - 2, b1 + 2, d0 - 2, d1 + 2, 0, 4, shade(w2, 0.75)); B('solid', b0, b1, d0, d1, 4, top, wall);
+    const pl = shade(w2, 0.75); for (const s of [-1, 1]) { B('solid', s < 0 ? b0 - 2 : 14, s < 0 ? -14 : b1 + 2, d0 - 2, d0, 0, 4, pl); B('solid', s < 0 ? b0 - 2 : b1, s < 0 ? b0 : b1 + 2, d0, d1 + 2, 0, 4, pl); } B('solid', b0, b1, d1, d1 + 2, 0, 4, pl);
+    bld = true; ciBuild(C, B, cy, ico, flat, sign); B('solid', b0, b1, d0, d1, 36.2, top, wall, undefined, true);
     { const a = cbPt(C, b0, d0), b = cbPt(C, b1, d1); hgMark(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), top + 10); }
     for (let f = 1; f <= S.fl; f++) B('solid', b0 - 1.6, b1 + 1.6, d0 - 1.6, d1 + 1.6, 2 + f * CB_FH, 4.6 + f * CB_FH, f === S.fl ? trim : w2);
     const win = (u, y, w, h, side) => { const lit = rnd() < 0.55 ? 'nglow' : 0, c = lit ? shade(warm, 0.55 + rnd() * 0.4) : glass;
@@ -36007,18 +36056,18 @@ function buildCanCu() {
       else { const x = side < 0 ? b0 : b1; B('solid', x - 1, x + 1, u - w / 2 - 1, u + w / 2 + 1, y - 1, y + h + 1, trim); B('solid', x - 1.3, x + 1.3, u - w / 2, u + w / 2, y, y + h, glass); if (lit) { const X = x + side * 1.35; B(lit, X - 0.1, X + 0.1, u - w / 2 + 0.4, u + w / 2 - 0.4, y + 0.4, y + h - 0.4, c); } } };
     for (let f = 0; f < S.fl; f++) { const y = 12 + f * CB_FH;
       if (kinh && f) { B('solid', b0 + 8, b1 - 8, d0 - 1.4, d0, y - 5, y + 21, glass); for (let u = b0 + 8; u <= b1 - 7; u += 16) B('solid', u - 0.6, u + 0.6, d0 - 2.2, d0, y - 5, y + 21, trim); for (let k = 0; k < 6; k++) if (rnd() < 0.6) B('nglow', b0 + 9 + k * 34, b0 + 23 + k * 34, d0 - 1.6, d0 - 1.4, y - 4, y + 20, shade(warm, 0.5)); }
-      else for (const u of [-92, -62, -34, 34, 62, 92]) if (f || Math.abs(u) > 40) win(u, y, 15, 17);
+      else for (const u of [-92, -62, -34, 34, 62, 92]) if (f) win(u, y, 15, 17);
       if (f && !kinh) win(0, y - 4, 20, 21);
       for (const s of [-1, 1]) for (let w = d0 + 22; w < d1 - 12; w += 30) win(w, y, 14, 17, s); }
     for (const u of [-108, -77, -48, 48, 77, 108]) B('solid', u - 2.4, u + 2.4, d0 - 2.4, d0, 4, top, w2);
     // the porch: steps, columns, the big doors, the balcony over it with the gang's name
-    for (let k = 0; k < 3; k++) B('solid', -46 + k * 2, 46 - k * 2, d0 - 34 + k * 3, d0, 0, 1.3 * (k + 1), mat(rgb01('#c9c2b4'), 3));
-    for (const u of [-40, -20, 20, 40]) { cy('solid', u, d0 - 24, 3.9, 33, 2.6, S.roof === 'chua' ? rgb01('#a3202c') : white, 14); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 3.9, 6.4, trim); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 31, 33, trim); }
+    for (let k = 0; k < 3; k++) B('solid', -46 + k * 2, 46 - k * 2, d0 - 34 + k * 3, d0, 0, 0.16 * (k + 1), mat(rgb01('#c9c2b4'), 3));
+    for (const u of [-40, -20, 20, 40]) { cy('solid', u, d0 - 24, 0.4, 33, 2.6, S.roof === 'chua' ? rgb01('#a3202c') : white, 14); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 0.4, 3.4, trim); B('solid', u - 3.6, u + 3.6, d0 - 27.6, d0 - 20.4, 31, 33, trim); }
     B('solid', -46, 46, d0 - 30, d0, 33, 37, w2); B('solid', -46.6, 46.6, d0 - 30.6, d0, 37, 38, trim); for (let u = -45; u <= 45; u += 3) B('solid', u - 0.35, u + 0.35, d0 - 29.5, d0 - 28.8, 38, 47, dark); B('solid', -46, 46, d0 - 30, d0 - 28.4, 47, 48.4, trim);
-    B('solid', -14, 14, d0 - 1.6, d0, 4, 30, trim); for (const s of [-1, 1]) { B('solid', s * 6.2 - 5.8, s * 6.2 + 5.8, d0 - 2.2, d0 - 1.6, 4, 28, wood); cy('solid', s * 1.6, d0 - 2.8, 15, 18, 0.35, trim, 6); } for (const u of [-28, 28]) { ico('nglow', u, 24, d0 - 3, 2, warm); }
-    sign('BĂNG ' + S.name, C.H.def.tag, 0, d0 - 31, 46, 34); B('nglow', -46, 46, d0 - 31, d0 - 30.6, 32.4, 33, tag);
+    for (const u of [-28, 28]) { ico('nglow', u, 24, d0 - 3, 2, warm); }
+    for (const s of [-1, 1]) { B('solid', s * 31 - 14, s * 31 + 14, d0 - 0.8, d0, 11, 19.4, dark); sign('BĂNG ' + S.name, C.H.def.tag, s * 31, d0 - 1, 26, 12); } B('nglow', -46, 46, d0 - 31, d0 - 30.6, 32.4, 33, tag);
     // the roof
-    const z0 = Math.min(...[d0, d1].map(w => cbPt(C, 0, w)[1])), z1 = Math.max(...[d0, d1].map(w => cbPt(C, 0, w)[1])), g = at(0, (d0 + d1) / 2).g.solid, X0 = C.cx + b0, X1 = C.cx + b1, rc = mat(rgb01(S.rc), 9);
+    const z0 = Math.min(...[d0, d1].map(w => cbPt(C, 0, w)[1])), z1 = Math.max(...[d0, d1].map(w => cbPt(C, 0, w)[1])), g = UP.solid, X0 = C.cx + b0, X1 = C.cx + b1, rc = mat(rgb01(S.rc), 9);
     if (S.roof === 'chua') { g.hip(X0 - 12, z0 - 12, X1 + 12, z1 + 12, top, 16, 30, rc); g.box(X0 + 24, top + 14, z0 + 24, X1 - 24, top + 30, z1 - 24, wall); g.hip(X0 + 12, z0 + 12, X1 - 12, z1 - 12, top + 30, 20, 30, rc);
       for (const [x, z] of [[X0 - 12, z0 - 12], [X1 + 12, z0 - 12], [X0 - 12, z1 + 12], [X1 + 12, z1 + 12]]) { const sx = x < C.cx ? -1 : 1, sz = z < (z0 + z1) / 2 ? -1 : 1; for (let k = 0; k < 4; k++) g.box(x + sx * k * 2 - 1.4, top + k * k * 0.9, z + sz * k * 2 - 1.4, x + sx * k * 2 + 1.4, top + 2.6 + k * k * 0.9, z + sz * k * 2 + 1.4, trim); }
       for (const u of [-30, 30]) for (let k = 0; k < 3; k++) { ico('nglow', u + (k - 1) * 9, 27, d0 - 28, 2.2, rgb01('#ff3030'), 1.3); } }
@@ -36026,6 +36075,7 @@ function buildCanCu() {
     else { B('solid', b0, b1, d0, d0 + 2, top, top + 10, w2); B('solid', b0, b1, d1 - 2, d1, top, top + 10, w2); B('solid', b0, b0 + 2, d0, d1, top, top + 10, w2); B('solid', b1 - 2, b1, d0, d1, top, top + 10, w2);
       if (kinh) { for (let k = 0; k < 7; k++) ico('solid', b0 + 20 + k * 30, top + 5, d0 + 16 + (k % 2) * 14, 8, rgb01(k % 2 ? '#4a7a36' : '#5f8f3a'), 0.8); B('solid', -40, 40, d0 + 50, d1 - 10, top, top + 26, glass); B('solid', -42, 42, d0 + 48, d1 - 8, top + 26, top + 28, trim); }
       else { const [x, z] = cbPt(C, 0, (d0 + d1) / 2); g.cyl(x, z, top, top + 1.2, 34, 32, rgb01('#59636c')); g.cyl(x, z, top + 1.2, top + 1.4, 26, 32, rgb01('#e8e6dc')); g.cyl(x, z, top + 1.4, top + 1.6, 23.5, 32, rgb01('#59636c')); for (const s of [-1, 1]) g.box(x + s * 9 - 1.6, top + 1.6, z - 12, x + s * 9 + 1.6, top + 1.8, z + 12, rgb01('#e8e6dc')); g.box(x - 9, top + 1.6, z - 1.6, x + 9, top + 1.8, z + 1.6, rgb01('#e8e6dc')); B('solid', b0 + 12, b0 + 46, d1 - 40, d1 - 8, top, top + 24, w2); cy('solid', b0 + 29, d1 - 24, top + 24, top + 56, 0.8, steel, 6); ico('nglow', b0 + 29, top + 57, d1 - 24, 1.6, rgb01('#ff3030')); } }
+    bld = false; ciDone(C, UP);
     // the open garage along the side
     { const [u0, u1, w0, w1] = C.G; for (const w of [w0 + 2, (w0 + w1) / 2, w1 - 2]) B('solid', u0, u0 + 2.4, w - 1.2, w + 1.2, 0, 28, steel); B('solid', u0 - 3, u1, w0 - 2, w1 + 2, 28, 30.4, mat(rgb01(S.rc), 12)); for (let k = 0; k <= 3; k++) flat(u0, u1 - 2, w0 + 7 + k * 30 - 0.5, w0 + 7 + k * 30 + 0.5, BASEY + 0.12, white); B('nglow', u0 + 10, u1 - 8, w0 + 20, w0 + 21, 27.4, 28, white); B('nglow', u0 + 10, u1 - 8, w1 - 21, w1 - 20, 27.4, 28, white);
       for (let k = 0; k < 4; k++) cy('solid', u1 - 5, w1 + 8 + (k > 2 ? 8 : 0), (k % 3) * 2.4, (k % 3) * 2.4 + 2.2, 3.6, dark, 14); }
@@ -36073,6 +36123,230 @@ function buildBaiXe() {
 }
 // the drums burn: flames and smoke near the camera (hqUpdate)
 function cbFire(dt) { if ((CB.ft = (CB.ft || 0) - dt) > 0) return; CB.ft = LOWEND ? 0.16 : 0.07; for (const [x, h, z] of FIRES3) if (inView(x, z, 40) && dist(cam.x, cam.y, x, z) < 500 && G.rain < 0.4) addPart('fire', x + rr(-1.6, 1.6), z + rr(-1.6, 1.6), rr(-2, 2), rr(-2, 2), rr(0.35, 0.7), rr(2, 3.4), { h, vh: rr(12, 22) }); }
+'use strict';
+/* =====================================================================
+   VÀO TRONG NHÀ CĂN CỨ BĂNG (người dùng yêu cầu). Tầng trệt của bốn tòa nhà CB.list (6zzf-cancu.js) rỗng, vào được:
+   sảnh có ghế đại ca, quầy bar, phòng bài, kho súng, phòng đại ca có két và giường.
+   Tọa độ trong nhà: u dọc mặt nhà, e từ cửa đi vào (ciPt). Tường trên CI_CUT và các tầng trên là một mesh riêng
+   (C.hm.im), ẩn khi người chơi ở trong và nhìn từ trên xuống; góc nhìn thứ nhất thì vẽ đủ, có trần.
+   Người trong nhà: một nhóm riêng (crew.inn) ngồi ở C.inP. Đường đi qua các cửa: ciRoute (cbRoute gọi).
+   Người ngoài băng ở trong quá CI_WARN giây thì bị đánh; phá két, lấy đạn, ngồi ghế đại ca thì bị đánh ngay.
+   ===================================================================== */
+const CI = { once: {}, eatT: 0, robs: 0, plays: 0 }, CI_CUT = 20, CI_WARN = 9;
+const CI_BET = [20000, 50000, 100000];
+function ciPt(C, u, e) { return cbPt(C, u, C.B[2] + e); }
+
+/* ---------- walls, furniture, places (called while the bases are laid out, 6zzf-cancu.js) ---------- */
+// [u0, u1, e0, e1] of the walls between the rooms; the doorways are at e 26..46 and 76..96
+function ciWalls(C) {
+  const D = C.B[3] - C.B[2], L = [[-112, -12, 0, 2], [12, 112, 0, 2], [-112, 112, D - 2, D], [-112, -110, 2, D - 2], [110, 112, 2, D - 2]];
+  for (const s of [-1, 1]) { const a = s < 0 ? -48 : 46, b = a + 2; L.push([a, b, 2, 26], [a, b, 46, 76], [a, b, 96, D - 2], s < 0 ? [-110, -48, 59, 61] : [48, 110, 59, 61]); }
+  return L;
+}
+function ciSetup(C, sol) {
+  const D = C.DD = C.B[3] - C.B[2], w = C.B[2], put = (u0, u1, a, b, sight) => sol(u0, u1, w + a, w + b, !!sight), spot = (u, e, tu, te, o) => { const [x, y] = ciPt(C, u, e); return { x, y, a: cbA(C, u, w + e, tu, w + te), ...o }; };
+  C.bx = ciWalls(C).map(q => { put(...q, true); const a = ciPt(C, q[0], q[2]), b = ciPt(C, q[1], q[3]); return [a[0], Math.min(a[1], b[1]), b[0], Math.max(a[1], b[1])]; });
+  // hall: columns, sofas with low tables, the great chair, the altar
+  C.inCol = [[-22, 18], [22, 18], [-31, 74.5], [31, 74.5]]; for (const [u, e] of C.inCol) { const [x, y] = ciPt(C, u, e); addCirc(x, y, 2.8, 'post'); }
+  for (const s of [-1, 1]) { put(s < 0 ? -45 : 37, s < 0 ? -37 : 45, 50, 72); put(s < 0 ? -31 : 27, s < 0 ? -27 : 31, 55, 67); }
+  put(-6.5, 6.5, 105, 112); put(38, 45.6, 6, 13);
+  // bar: the counter with its stools, the shelf; card room: two tables; gun room: racks and crates; the boss's room: desk, bed, safe
+  put(-92, -88, 8, 46); put(-110, -105, 6, 50); C.cards = [[70, 18], [94, 42]]; for (const [u, e] of C.cards) { const [x, y] = ciPt(C, u, e); addCirc(x, y, 6, 'post'); }
+  put(-108, -58, D - 8, D - 2); put(-110, -100, 66, 82); put(-84, -72, 74, 84);
+  put(66, 88, 86, 92); put(88, 110, 98, 114); put(50, 60, D - 11, D - 2, true); put(74, 80, 95, 100);
+  C.at = {}; for (const [k, u, e, r] of [['ghe', 0, 98, 13], ['tho', 35, 9.5, 10], ['bar', -81, 27, 14], ['bai', 70, 30, 12], ['bai2', 82, 42, 10], ['sung', -84, D - 14, 16], ['ket', 55, D - 17, 11], ['giuong', 84, 107, 9]]) { const [x, y] = ciPt(C, u, e); C.at[k] = { x, y, r }; }
+  { const [x, y] = ciPt(C, 0, 103.6); C.throne = { x, y, a: C.s > 0 ? -Math.PI / 2 : Math.PI / 2 }; }
+  // the people's places
+  const Q = C.inP = [], sit = { sit: true, sofa: true };
+  C.cards.forEach(([u, e], k) => { for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + 0.6; if (k && q === 3) continue; Q.push(spot(u + Math.cos(a) * 10.5, e + Math.sin(a) * 10.5, u, e, { ...sit, act: ['talk', 'drink', 'smoke', 'cheers'][(q + k) % 4] })); } });
+  for (const s of [-1, 1]) { Q.push(spot(s * 16, 94, s * 16, 0, { act: s > 0 ? 'cross' : 'back' })); Q.push(spot(s * 40, 56, 0, 56, { ...sit, act: s > 0 ? 'phone' : 'text' }), spot(s * 40, 66, 0, 66, { ...sit, act: s > 0 ? 'smoke' : 'talk' })); }
+  Q.push(spot(-98, 26, -70, 26, { act: 'serve' }), spot(-83, 14, -100, 14, { act: 'drink' }), spot(-83, 38, -100, 38, { act: 'cheers' }), spot(-62, 90, -46, 86, { act: 'cross' }));
+  for (const [u, e] of [[0, 58], [-76, 30], [80, 30], [-80, 92], [80, 90]]) { const [x, y] = ciPt(C, u, e); lights.push({ x, y, r: 72, warm: true }); }
+  const a = cbPt(C, C.B[0], C.B[2]), b = cbPt(C, C.B[1], C.B[3]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), f = ciPt(C, 0, 0);
+  C.hm = { k: 'base', K: { open: [[0, 24]] }, base: C, title: 'CĂN CỨ ' + C.st.name, x: f[0], y: f[1], nx: 0, ny: -C.s, b: { x0: a[0], x1: b[0], y0, y1 }, cx: C.cx, cy: (y0 + y1) / 2, peds: [], bs: [], cam: [92, 1.16], r: 230, i: 'cb' + C.i };
+  HOMES.list.push(C.hm);
+}
+
+/* ---------- the way through the rooms ---------- */
+// '' outside, H the hall, L1 the bar, L2 the gun room, R1 the card room, R2 the boss's room
+function ciZone(C, x, y) {
+  const u = x - C.cx, e = (y - C.y0) * C.s - C.B[2]; if (u < -112 || u > 112 || e < 0 || e > C.DD) return '';
+  return Math.abs(u) < 47 ? 'H' : (u < 0 ? 'L' : 'R') + (e < 60 ? 1 : 2);
+}
+function ciRoute(C, m, tx, ty) {
+  const a = ciZone(C, m.x, m.y), b = ciZone(C, tx, ty); if (a === b) return null;
+  const u = m.x - C.cx, e = (m.y - C.y0) * C.s - C.B[2], go = (p, q) => { const [x, y] = ciPt(C, p, q); return { x, y }; };
+  if (!a) return Math.abs(u) < 8 && e > -16 ? go(0, 9) : Math.abs(u) < 30 && e > -45 ? go(0, -13) : go(0, -44);
+  const door = z => [z[0] === 'L' ? -1 : 1, z[1] === '1' ? 36 : 86];
+  if (a !== 'H') { const [s, d] = door(a); return Math.abs(e - d) < 7 ? go(s * 40, d) : go(s * 54, d); }
+  if (b) { const [s, d] = door(b); return Math.abs(e - d) < 7 && Math.abs(u) > 30 ? go(s * 55, d) : Math.abs(e - d) < 9 ? go(s * 38, d) : Math.abs(u) > 21 ? go(s * 15, e) : go(clamp(u, -15, 15), d); }
+  return Math.abs(u) < 8 ? go(0, -14) : e > 24 ? go(0, Math.max(14, e - 20)) : go(0, 9);
+}
+
+// how far a shot or a look goes before it meets a wall of a house (they are thinner than the steps of wallDist)
+function ciWallT(x, y, dx, dy, max) {
+  for (const C of CB.list) {
+    if (!C.bx || Math.abs(x - C.cx) > 130 + max || Math.abs(y - C.hm.cy) > 80 + max) continue;
+    for (const b of C.bx) {
+      let t0 = 0, t1 = max;
+      if (Math.abs(dx) < 1e-6) { if (x < b[0] || x > b[2]) continue; } else { const p = (b[0] - x) / dx, q = (b[2] - x) / dx; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+      if (Math.abs(dy) < 1e-6) { if (y < b[1] || y > b[3]) continue; } else { const p = (b[1] - y) / dy, q = (b[3] - y) / dy; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+      if (t0 <= t1) max = t0;
+    }
+  }
+  return max;
+}
+// a gunman with a wall of the house between them and the enemy: goes after them through the doors (allyFight)
+function ciChase(e, t) { for (const C of CB.list) if (Math.abs(e.x - C.cx) < 420 && Math.abs(e.y - C.hm.cy) < 420) return ciZone(C, e.x, e.y) !== ciZone(C, t.x, t.y); return false; }
+
+/* ---------- meshes ---------- */
+// what is above the cut goes into a mesh of its own: { solid, nglow }, built in world places and moved to the middle
+function ciPen() { return { solid: new Geo(), glow: new Geo(), nglow: new Geo() }; }
+function ciDone(C, U) {
+  const H = C.hm; for (const [g, k] of [[U.solid, 'im'], [U.nglow, 'imN'], [U.glow, 'imG']]) {
+    if (!g.ic) continue; for (let j = 0; j < g.vc; j++) { g.P[j * 3] -= H.cx; g.P[j * 3 + 2] -= H.cy; } g.min[0] -= H.cx; g.max[0] -= H.cx; g.min[2] -= H.cy; g.max[2] -= H.cy;
+    H[k] = IM[{ im: 'home', imN: 'homeN', imG: 'homeG' }[k] + H.i] = glInst(g, 1);
+  }
+  if (!IM.ciDoor) { const g = new Geo(), wd = mat(rgb01('#6a3f22'), 10), gd = rgb01('#c9a54a'); g.box(0, 0.4, -0.6, 11.9, 27.8, 0.6, wd, wd, true); for (const y of [4, 15.5]) for (const z of [-0.9, 0.6]) g.box(1.8, y, z, 10.1, y + 9, z + 0.3, rgb01('#7f4d2b')); g.box(10, 12, -1.4, 10.8, 17, 1.4, gd, gd, true); IM.ciDoor = glInst(g, 8); }
+}
+// the inside; B(kind, u0, u1, w0, w1, y0, y1, colour, top, bottom), cy, ico, flat as in buildCanCu
+function ciBuild(C, B, cy, ico, flat, sign) {
+  const S = C.st, w = C.B[2], D = C.DD, tag = rgb01(C.H.def.tag), cloth = rgb01(C.H.def.shirt), w2 = rgb01(S.w2), trim = rgb01(S.trim), gold = rgb01('#c9a54a'), dark = rgb01('#1c1b1f'), steel = rgb01('#6f7478'), white = rgb01('#f1ede2'), wood = mat(rgb01('#7a5233'), 10), wood2 = mat(rgb01('#4f3220'), 10), red = rgb01('#a3202c'), warm = rgb01('#ffd79a'), inn = mat(rgb01(['#5a2a2a', '#d5dccb', '#ecd9ae', '#dfe4e9'][C.i]), 14);
+  const E = (u0, u1, a, b, y0, y1, c, k, top) => B(k || 'solid', u0, u1, w + a, w + b, y0, y1, c, top), c0 = (u, e, y0, y1, r, c, n, k) => cy(k || 'solid', u, w + e, y0, y1, r, c, n), F = (u0, u1, a, b, y, c) => flat(u0, u1, w + a, w + b, y, c);
+  const ceil = 36.4;
+  // floors
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) F(-46 + i * 15.33, -46 + (i + 1) * 15.33, 2 + j * 16.5, 2 + (j + 1) * 16.5, 0.4, mat(shade(rgb01(['#4a4448', '#9aa79a', '#b98f5e', '#a9b1b8'][C.i]), (i + j) % 2 ? 0.85 : 1.1), 7));
+  F(-110, -48, 2, 59, 0.4, wood2); F(48, 110, 2, 59, 0.4, mat(rgb01('#5b2730'), 2)); F(-110, -48, 61, D - 2, 0.4, mat(rgb01('#6d6a68'), 2)); F(48, 110, 61, D - 2, 0.4, wood);
+  for (const s of [-1, 1]) for (const a of [26, 76]) F(s < 0 ? -48.2 : 45.8, s < 0 ? -45.8 : 48.2, a, a + 20, 0.45, wood);
+  F(-12, 12, 0, 2, 0.5, trim); F(-10, 10, 2, 90, 0.5, red); for (const s of [-1, 1]) F(s * 10.5 - 0.5, s * 10.5 + 0.5, 2, 90, 0.52, gold);
+  // outer walls: the front with barred windows and the doorway
+  const wall = rgb01(S.wall), win = [62, 92], fr = (a, b, y0, y1) => { E(a, b, 0, 1, y0, y1, wall); E(a, b, 1, 2, y0, y1, inn); };
+  for (const s of [-1, 1]) {
+    const cut = [12, win[0] - 7.5, win[0] + 7.5, win[1] - 7.5, win[1] + 7.5, 112]; for (let k = 0; k < 6; k += 2) fr(Math.min(s * cut[k], s * cut[k + 1]), Math.max(s * cut[k], s * cut[k + 1]), 0, ceil);
+    for (const u of win) { const a = s * u - 7.5, b = s * u + 7.5; fr(a, b, 0, 12); fr(a, b, 29, ceil); E(a - 1, b + 1, -0.8, 2.4, 11, 12.2, trim); E(a - 1, b + 1, -0.8, 2.4, 29, 30, trim); for (const q of [a - 1, b]) E(q, q + 1, -0.8, 2.4, 12, 29, trim); for (let k = 1; k < 6; k++) E(a + k * 2.5 - 0.25, a + k * 2.5 + 0.25, 0.4, 0.9, 12, 29, dark); }
+    E(s < 0 ? -112 : 111, s < 0 ? -111 : 112, 0, D, 0, ceil, wall); E(s < 0 ? -111 : 110, s < 0 ? -110 : 111, 2, D - 2, 0, ceil, inn);
+    E(s * 13 - 1, s * 13 + 1, -1.6, 2.6, 0, 30, trim);
+  }
+  fr(-12, 12, 28, ceil); E(-14, 14, -1.6, 2.6, 28, 30, trim); E(-112, 112, D - 1, D, 0, ceil, wall); E(-111, 111, D - 2, D - 1, 0, ceil, inn);
+  // the walls between the rooms, a rail along them, the frames of the doorways
+  for (const [u0, u1, a, b] of ciWalls(C).slice(5)) { E(u0, u1, a, b, 0, ceil, inn); E(u0 - 0.3, u1 + 0.3, a, b, 0.4, 2.4, wood2); }
+  for (const s of [-1, 1]) for (const a of [26, 76]) { const u = s * 47; E(u - 1, u + 1, a, a + 20, 27, ceil, inn); for (const q of [a, a + 19]) E(u - 1.4, u + 1.4, q, q + 1, 0.4, 27, trim); E(u - 1.4, u + 1.4, a, a + 20, 26, 27.4, trim); }
+  // hall: columns, the dais with the great chair, banner and name behind it, lamps
+  for (const [u, e] of C.inCol) { E(u - 3.4, u + 3.4, e - 3.4, e + 3.4, 0.4, 3, trim); c0(u, e, 3, 34, 2.4, S.roof === 'chua' ? red : white, 14); E(u - 3.4, u + 3.4, e - 3.4, e + 3.4, 33.4, ceil, trim); }
+  F(-28, 28, 90, D - 2, 0.7, mat(shade(w2, 0.9), 7)); for (const s of [-1, 1]) E(s * 28 - 0.5, s * 28 + 0.5, 90, D - 2, 0.3, 1, gold); E(-28, 28, 89.5, 90.3, 0.3, 1, gold);
+  E(-6, 6, 104, 111, 0.6, 5, dark); E(-5.4, 5.4, 103.6, 110, 5, 6, red); E(-6, 6, 110, 112, 0.6, 25, dark); E(-4.6, 4.6, 109.6, 110, 8, 22, red); for (const s of [-1, 1]) { E(s * 6.4 - 0.9, s * 6.4 + 0.9, 103, 111, 0.6, 9.4, gold); ico('solid', s * 6.4, 10, w + 103.6, 1.4, gold); ico('solid', s * 5.4, 25.6, w + 111, 1.6, gold); } ico('solid', 0, 26.4, w + 111, 2.4, tag);
+  for (const s of [-1, 1]) { E(s * 21 - 5, s * 21 + 5, D - 2.8, D - 2.2, 5, 33, cloth); E(s * 21 - 5, s * 21 + 5, D - 3, D - 2.4, 16, 20, tag); E(s * 21 - 6, s * 21 + 6, D - 3.4, D - 2, 33, 34, gold);
+    c0(s * 25, 95, 0.6, 8, 2.2, gold, 12); c0(s * 25, 95, 8, 8.4, 2.9, rgb01('#ff9a3a'), 12, 'nglow'); }
+  sign('BĂNG ' + S.name, C.H.def.tag, 0, w + D - 2.4, 28, 29.2);
+  for (const s of [-1, 1]) {
+    const f = s < 0 ? (a, b) => [-b, -a] : (a, b) => [a, b], X = (a, b, e0, e1, y0, y1, c) => E(...f(a, b), e0, e1, y0, y1, c), so = rgb01(C.i === 2 ? '#7a3b22' : '#3a1c22');
+    X(37, 45, 50, 72, 0.4, 5, so); X(43, 45.4, 50, 72, 5, 11, so); X(37, 45, 49, 51, 0.4, 7.6, so); X(37, 45, 71, 73, 0.4, 7.6, so); X(27, 31, 55, 67, 3.6, 4.4, wood); X(28, 30, 56.4, 65.6, 0.4, 3.6, dark); c0(s * 29, 58, 4.4, 6.4, 0.6, rgb01('#d9a441'), 8, 'glow'); c0(s * 29, 63, 4.4, 5, 1.3, dark, 10);
+    // pictures on the walls of the hall
+    for (const e of [56, 66]) { X(45.4, 45.8, e - 4, e + 4, 14, 19.6, gold); X(45.2, 45.5, e - 3.4, e + 3.4, 14.6, 19, e > 60 ? tag : w2); } }
+  // the altar by the door
+  E(38, 45.6, 6, 13, 0.4, 7, red); E(44, 45.8, 5.4, 13.6, 7, 17, red); E(39, 45.6, 5.4, 6, 7, 16, gold); E(39, 45.6, 13, 13.6, 7, 16, gold); E(38.6, 45.8, 5, 14, 16, 17.4, gold); ico('solid', 43, 10, w + 9.5, 1.8, gold); ico('solid', 43, 12.4, w + 9.5, 1.1, rgb01('#e8b48a')); for (const e of [7.4, 11.6]) c0(40, e, 7, 9, 0.5, rgb01('#ff4030'), 8, 'nglow'); c0(40, 9.5, 7, 8.2, 0.9, gold, 10); for (const q of [-0.4, 0, 0.4]) E(40 + q - 0.06, 40 + q + 0.06, 9.4, 9.5, 8.2, 11, rgb01('#c0392b'));
+  // the bar: the counter, stools, the shelf of bottles, a barrel, a screen
+  E(-92, -88, 8, 46, 0.4, 10, wood2); E(-92.8, -86.8, 7.4, 46.6, 10, 11, mat(rgb01('#2e2a28'), 7)); E(-87.9, -87.6, 8, 46, 2, 2.6, tag, 'nglow'); for (const e of [14, 22, 30, 38]) { c0(-83, e, 0.4, 7, 0.5, steel, 8); c0(-83, e, 7, 7.8, 2.2, red, 12); } for (const [e, c] of [[12, '#d9a441'], [20, '#7bd88f'], [27, '#d9a441'], [40, '#c9302c']]) c0(-89.6, e, 11, 13.6, 0.55, rgb01(c), 8, 'glow');
+  E(-110, -106, 6, 50, 0.4, 8, wood2); for (const y of [8, 13, 18]) E(-110, -106.4, 6, 50, y, y + 0.6, wood); for (let k = 0; k < 26; k++) c0(-108, 7.4 + (k % 13) * 3.3, k < 13 ? 8.6 : 13.6, (k < 13 ? 8.6 : 13.6) + 3.2, 0.7, rgb01(['#d9a441', '#5e8f3a', '#c9302c', '#d8e8f0', '#8a4a1f'][(k * 7) % 5]), 7);
+  E(-70, -54, 57.8, 58.8, 8, 18, dark); E(-69.4, -54.6, 57.5, 57.8, 8.6, 17.4, [0.25, 0.45, 0.7], 'nglow'); c0(-54, 8, 0.4, 9, 4, wood, 14); for (const y of [2, 7]) c0(-54, 8, y, y + 0.7, 4.2, steel, 14);
+  // the card room: round tables with green cloth, chairs, cards and stacks of money, a lamp over each
+  C.cards.forEach(([u, e], k) => { c0(u, e, 0.4, 7, 1.2, dark, 10); c0(u, e, 7, 7.7, 6.6, wood2, 20); c0(u, e, 7.7, 7.9, 5.8, rgb01('#1f6b3c'), 20); for (let q = 0; q < 9; q++) { const a = q * 1.9, r = 1.4 + (q % 3) * 1.3, x = u + Math.cos(a) * r, z = e + Math.sin(a) * r; E(x - 0.5, x + 0.5, z - 0.7, z + 0.7, 7.9, q % 4 ? 8 : 8.7, q % 4 ? (q % 2 ? white : rgb01('#d04a4a')) : rgb01('#7fae7a')); }
+    for (let q = 0; q < 4; q++) { if (k && q === 3) continue; const a = q * Math.PI / 2 + 0.6, x = u + Math.cos(a) * 10.5, z = e + Math.sin(a) * 10.5, bx = Math.cos(a) * 2.6, bz = Math.sin(a) * 2.6; c0(x, z, 0.4, 4.4, 1.6, dark, 8); c0(x, z, 4.4, 5, 2.5, red, 12); E(x + bx - 0.9, x + bx + 0.9, z + bz - 0.9, z + bz + 0.9, 5, 11, wood2); }
+    c0(u, e, 30, ceil, 0.15, dark, 5); c0(u, e, 28.4, 30, 4, rgb01('#1f6b3c'), 14); c0(u, e, 27.9, 28.4, 3.4, warm, 14, 'glow'); });
+  E(104, 109.6, 6, 14, 0.4, 16, rgb01('#c9302c')); E(103.6, 104, 7, 13, 7, 14.6, [0.9, 0.75, 0.3], 'nglow'); E(104, 109.6, 18, 26, 0.4, 16, rgb01('#2a6fb0')); E(103.6, 104, 19, 25, 7, 14.6, [0.4, 0.8, 0.9], 'nglow');   // slot machines
+  // the gun room: racks on the back wall, crates, a bench
+  E(-108, -58, D - 3, D - 2, 4, 24, rgb01('#8b7355')); for (let k = 0; k < 9; k++) { const u = -104 + k * 5.2; E(u + 0.2, u + 0.7, D - 3.8, D - 3.2, 14, 21.6, rgb01('#2b2e31')); E(u - 0.2, u + 1.1, D - 4.1, D - 3, 10.6, 15, rgb01('#3a3f43')); E(u + 1.1, u + 1.9, D - 3.9, D - 3.2, 9.6, 12, rgb01('#2b2e31')); E(u - 0.1, u + 1.4, D - 4, D - 3, 6, 10.6, wood); E(u, u + 0.9, D - 4.2, D - 3.1, 15, 17.4, wood); } E(-108, -58, D - 8, D - 3, 0.4, 5, wood2); for (let k = 0; k < 7; k++) E(-106 + k * 7, -101.6 + k * 7, D - 7.4, D - 4.4, 5, 6.6, k % 2 ? rgb01('#56663a') : rgb01('#8a6a3a'));
+  for (const [u0, u1, a, b, h] of [[-110, -100, 66, 74, 7], [-110, -101, 74.6, 82, 6], [-109, -101.6, 67, 73, 13], [-84, -72, 74, 84, 7]]) { E(u0, u1, a, b, h > 9 ? 7 : 0.4, h, rgb01('#56663a')); E(u0 - 0.2, u1 + 0.2, a + 1.4, a + 2.2, h > 9 ? 7 : 0.4, h + 0.2, rgb01('#3f4c2a')); E(u0 - 0.2, u1 + 0.2, b - 2.2, b - 1.4, h > 9 ? 7 : 0.4, h + 0.2, rgb01('#3f4c2a')); }
+  for (const [q, z] of [[-80, 77], [-76, 81]]) E(q - 1.6, q + 1.6, z - 0.6, z + 0.6, 7, 8.2, steel);
+  // the boss's room: a desk, the chair, a wide bed, the safe, a rug, a wardrobe
+  F(56, 84, 66, 84, 0.5, w2); E(66, 88, 86, 92, 8, 9, wood2); E(67, 72, 86.6, 91.4, 0.4, 8, wood2); E(82, 87, 86.6, 91.4, 0.4, 8, wood2); E(74, 80, 90, 91, 9, 14, dark); E(74.4, 79.6, 91, 91.2, 9.6, 13.6, [0.4, 0.6, 0.9], 'nglow'); c0(84, 89, 9, 13, 0.4, gold, 8); c0(84, 89, 13, 15, 1.8, warm, 12, 'nglow'); E(74, 80, 95, 100, 4, 5.4, dark); E(74, 80, 99.4, 100.6, 5.4, 15, dark); c0(77, 97.5, 0.4, 4, 0.8, steel, 8);
+  E(88, 110, 98, 114, 0.4, 4.6, wood2); E(88.6, 109, 98.6, 113.4, 4.6, 7, white); E(88.6, 102, 98.4, 113.6, 5, 7.6, cloth); E(109, 110, 97, 115, 4, 15, wood2); for (const e of [101, 108]) E(103.6, 108, e - 2.4, e + 2.8, 7, 8.6, white);
+  E(50, 60, D - 11, D - 2, 0.4, 14, steel); E(50.8, 59.2, D - 11.6, D - 11, 1.4, 13, rgb01('#565b60')); c0(55, D - 11.9, 6.6, 8.8, 1.3, gold, 12); E(57, 57.8, D - 12.2, D - 11.6, 6, 9.4, gold);
+  E(98, 110, 62, 70, 0.4, 19.6, wood2); E(97.7, 98, 63, 65.8, 2, 18.6, wood); E(97.7, 98, 66.2, 69, 2, 18.6, wood);
+  // lamps under the ceiling
+  for (const [u, e] of [[0, 30], [0, 70], [-76, 28], [-78, 88], [80, 78]]) { E(u - 7, u + 7, e - 1, e + 1, 35.4, 36.2, white); E(u - 6.6, u + 6.6, e - 0.7, e + 0.7, 35, 35.4, warm, 'glow'); }
+}
+function drawCanCu3() {
+  if (!IM.ciDoor) return;
+  for (const C of CB.list) {
+    const H = C.hm; if (!inView(H.cx, H.cy, 230)) continue;
+    const [x, z] = ciPt(C, 0, 0), near = dist2(P.x, P.y, x, z) < 62 * 62 || GANG.crews.some(c => c.inn && c.hq === C.H && c.hate > 0); C.dk = lerp(C.dk || 0, near ? 1 : 0, 0.1);
+    for (const s of [-1, 1]) { const shut = s < 0 ? 0 : Math.PI; instPush(IM.ciDoor, x + s * 12, 0, z + C.s, shut + wrapAng(C.s * Math.PI / 2 - shut) * 0.94 * C.dk, 0, 0, 1, 1, 1, 1, 0); }
+    if (H.imG && (HOMES.inside !== H || CAM.mode === 3)) instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1);
+    if (HOMES.inside === H && !P.car) { const k = ciNear(); for (const q in C.at) { const A = C.at[q]; if (q === 'bai2') continue; qPush(QB.decA, A.x, 0.9, A.y, 0, 16, 16, ...atCell(AT.ring), 1, 0.8, 0.3, q === k ? 0.7 : 0.22); } }
+  }
+}
+// somebody of the group indoors is drawn (and named) only when one can see in
+function ciSeen(e) {
+  if (!e.crew || !e.crew.inn) return true; const C = e.crew.hq.cb; if (HOMES.inside === C.hm) return true;
+  if (!ciZone(C, e.x, e.y)) return true; const [x, y] = ciPt(C, 0, 0); return dist2(cam.x, cam.y, x, y) < 200 * 200;
+}
+
+// eyes get used to the light of the lamps: brighter in there by day, seen in first person under the ceiling
+function ciExpo(night) { const w = HOMES.inside && HOMES.inside.base && CAM.mode === 3 && !P.car ? 0.65 * (1 - night) + 0.55 : 0; CI.ex = (CI.ex || 0) + (w - (CI.ex || 0)) * 0.06; return CI.ex; }
+
+/* ---------- the group indoors, strangers ---------- */
+const ciCrew = C => GANG.crews.find(c => c.inn && c.hq === C.H && gangAlive(c.members).length) || null;
+function ciAnger(C, why) { let n = 0; for (const c of GANG.crews) if (c.hq === C.H && c.hate <= 0 && !friendlyCrew(c)) { gangProvoke(c); n++; } if (n && why) toast(why, 2.6); return n; }
+function ciTick(dt) {
+  if (!CB.on) return;
+  // shoulder to shoulder through the doors
+  for (const e of gangers) { e.squeeze = false; for (const C of CB.list) if (Math.abs(e.x - C.cx) < 112) { const d = (e.y - C.y0) * C.s - C.B[2]; if (d > -30 && d < C.DD) e.squeeze = true; } }
+  for (const C of CB.list) {
+    const H = C.hm, d = dist(cam.x, cam.y, H.cx, H.cy), c = ciCrew(C), gone = tcFallen(C.i); if (C.insT > 0) C.insT -= dt;
+    if (c) C.had = true; else if (C.had) { C.had = false; C.insT = d < 900 ? 150 : 0; }
+    if (!c && d < 520 && HQ.guard && !gone && !(C.insT > 0) && HOMES.inside !== H) {
+      const [x, y] = ciPt(C, 0, 60), k = spawnCrew(x, y, C.H.def, LOWEND ? 6 : 10); k.hq = C.H; k.inn = true; k.moveT = 1e9; k.x = x; k.y = y; cbSeat(k, C.inP); C.had = true;
+    }
+    if (HOMES.inside !== H) { C.outT = 0; continue; }
+    if (!c || hqMember(C.H) || friendlyCrew(c) || c.hate > 0) { C.outT = 0; continue; }
+    const t0 = C.outT || 0; C.outT = t0 + dt;
+    if (t0 === 0) toast('⚠ Người lạ vào nhà băng ' + C.H.def.name + '! Nhìn nhanh rồi ra, không là ăn đòn', 3); else if (t0 < CI_WARN && C.outT >= CI_WARN) ciAnger(C);
+  }
+}
+
+/* ---------- what one can do (G) ---------- */
+function ciNear() {
+  const H = HOMES.inside, C = H && H.base; if (!C || P.car || !P.active) return null;
+  let b = null, bd = 1; for (const k in C.at) { const A = C.at[k], d = dist(P.x, P.y, A.x, A.y) / A.r; if (d < bd) { bd = d; b = k; } } return b;
+}
+function ciHint() {
+  const k = ciNear(); if (!k) return null; const C = HOMES.inside.base, m = hqMember(C.H);
+  const T = m ? { ghe: 'NGỒI THỬ GHẾ ĐẠI CA', tho: 'THẮP HƯƠNG', bar: 'LÀM CHAI BIA', bai: 'ĐÁNH BA CÂY', bai2: 'ĐÁNH BA CÂY', sung: 'KHO SÚNG: NẠP ĐẦY ĐẠN', ket: 'NHẬN PHẦN CHIA HÔM NAY', giuong: 'NGẢ LƯNG MỘT GIẤC' } : { ghe: 'NGỒI LÊN GHẾ ĐẠI CA', tho: 'THẮP HƯƠNG', sung: 'CUỖM ĐẠN TRONG KHO', ket: 'PHÁ KÉT' };
+  return T[k] ? clKey() + T[k] : null;
+}
+function ciDay(k) { const d = 'd' + (G.day || 0); if (CI.once[k] === d) return false; CI.once[k] = d; return true; }
+function ciAction() {
+  const k = ciNear(); if (!k) return false; const C = HOMES.inside.base, m = hqMember(C.H), crew = ciCrew(C);
+  if (k === 'tho') { CLP.act = 'pray'; CLP.actT = 3; toast('Thắp nén hương, xin tổ nghề phù hộ'); return true; }
+  if (!m && !['ghe', 'sung', 'ket'].includes(k)) return false;
+  if (k === 'ghe') {
+    P.aiming = false; P.crouch = false; const T = C.throne; CLP.sit = { V: C.hm, home: true, th: m ? 'NGỒI GHẾ ĐẠI CA · OAI PHẾT' : 'ĐANG NGỒI GHẾ ĐẠI CA', T: null, x: T.x, y: T.y, a: T.a, sy: CL_SIT_SOFA }; P.x = T.x; P.y = T.y; P.vx = P.vy = 0; P.a = T.a;
+    if (!m) ciAnger(C, 'Dám ngồi ghế đại ca? Cả nhà xông vào!');
+  } else if (k === 'bar') { if (G.t < CI.eatT) toast('Vừa uống xong, lát nữa hẵng làm chai nữa'); else { CI.eatT = G.t + 60; clHeal(0.2); CLP.act = 'cheers'; CLP.actT = 2.5; toast('Dzô! Bia của băng, khỏi trả tiền'); } }
+  else if (k === 'sung') { btGuns(); if (!m) ciAnger(C, 'Bị bắt quả tang lấy trộm đạn!'); }
+  else if (k === 'giuong') { homeSleep(C.hm); save(); }
+  else if (k === 'ket') {
+    if (m) { if (!ciDay('luong')) { toast('Hôm nay nhận rồi, mai quay lại'); return true; } const n = 30000 + 25000 * Math.max(0, rank()); G.money += n; sfxCash(); toast('Phần chia hôm nay: +' + fmtMoney(n)); save(); return true; }
+    if (!ciDay('ket' + C.i)) { toast('Két rỗng, mai mới có tiền lại'); return true; }
+    const n = Math.round(rr(18, 34)) * 10000; G.money += n; CI.robs++; sfxCash(); floatText(P.x, P.y, '+' + fmtMoney(n), '#9be36b'); toast(crew ? 'Phá két được ' + fmtMoney(n) + '! Chạy ngay đi!' : 'Phá két được ' + fmtMoney(n), 3); ciAnger(C); save();
+  } else ciCards();
+  return true;
+}
+// ba cây: three cards each from one pack (ace to nine), the units of the sum count, ten is best
+function ciDeal(rnd) {
+  const D = []; for (let k = 0; k < 36; k++) D.push(k); const hand = () => { const h = []; for (let k = 0; k < 3; k++) h.push(D.splice(Math.floor(rnd() * D.length), 1)[0]); return { h, p: h.reduce((s, c) => s + c % 9 + 1, 0) % 10 || 10, t: h.map(c => (c % 9 ? c % 9 + 1 : 'A') + '♠♣♦♥'[c / 9 | 0]).join(' ') }; };
+  return [hand(), hand()];
+}
+function ciCards(msg) {
+  storyChoice('BA CÂY', (msg ? msg + ' · ' : 'Mỗi người 3 lá, cộng lại lấy số lẻ, 10 điểm là to nhất · ') + 'tiền của anh: ' + fmtMoney(G.money), CI_BET.map(b => 'Đặt ' + fmtMoney(b)).concat('Nghỉ chơi'), i => {
+    if (i >= CI_BET.length) { if (CI.plays) save(); return; } const b = CI_BET[i]; if (G.money < b) { ciCards('Không đủ tiền đặt'); return; }
+    const [a, o] = ciDeal(Math.random), s = Math.sign(a.p - o.p); G.money += s * b; CI.plays++; if (s > 0) sfxCash();
+    ciCards('Anh ' + a.t + ' = ' + a.p + ', nhà cái ' + o.t + ' = ' + o.p + (s > 0 ? ' → ĂN ' + fmtMoney(b) : s < 0 ? ' → mất ' + fmtMoney(b) : ' → hòa'));
+  });
+}
+function ciSaveData() { return CI.once; }
+function ciRestore(s) { CI.once = {}; if (s && typeof s === 'object') for (const k of ['luong', 'ket0', 'ket1', 'ket2', 'ket3']) if (typeof s[k] === 'string') CI.once[k] = s[k].slice(0, 12); CI.eatT = 0; }
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the
@@ -37333,7 +37607,7 @@ function startGame(fresh, mode) {
   // a game loaded from a save slot starts where it was saved
   if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
-  nnUndress(); btRestore(s ? s.bt : null);   // the player's villas (6zw-bietthu.js)
+  nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci);   // the player's villas (6zw-bietthu.js)
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)

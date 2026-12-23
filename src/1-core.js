@@ -222,11 +222,13 @@ function circAt(x, y, pad) {
   return null;
 }
 function hasLOS(ax, ay, bx, by) {
+  { const d = dist(ax, ay, bx, by); if (d > 1 && ciWallT(ax, ay, (bx - ax) / d, (by - ay) / d, d) < d) return false; }
   const n = Math.ceil(dist(ax, ay, bx, by) / 24);
   for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, true)) return false; }
   return !HILL.open || hillClear(ax, ay, bx, by);
 }
 function clearPath(ax, ay, bx, by) {
+  { const d = dist(ax, ay, bx, by); if (d > 1 && ciWallT(ax, ay, (bx - ax) / d, (by - ay) / d, d) < d) return false; }
   const n = Math.ceil(dist(ax, ay, bx, by) / 22);
   for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, false)) return false; }
   return true;
@@ -1324,15 +1326,15 @@ function pedUpdate(p, dt) {
       if (pedHold(p, dt)) break;
       let tx, ty, sp;
       if (p.state === 'run') {
-        p.runT -= dt; if (p.runT <= 0) { p.state = 'return'; break; }
+        p.runT -= dt; if (p.runT <= 0) { p.state = 'return'; tirePedStop(p); break; }
         const dx = p.x - p.fx, dy = p.y - p.fy, d = Math.hypot(dx, dy) || 1;
-        tx = p.x + dx / d * 50; ty = p.y + dy / d * 50; sp = (p.flee || (p.flee = rr(48, 62))) * wkFlee(p);
+        tx = p.x + dx / d * 50; ty = p.y + dy / d * 50; sp = tirePed(p, (p.flee || (p.flee = rr(48, 62))) * wkFlee(p), dt);
       } else {
         let reg = regionAtPoint(p.x, p.y);
         if (!reg || !reg.loop) reg = p.reg;
         if (!reg || !reg.loop) { reg = nearestLandRegion(p.x, p.y); }
         p.reg = reg;
-        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = p.panicT > 0 ? 48 : 16;
+        const t = loopParam(reg.loop, p.x, p.y); loopPos(reg.loop, t, _lp); tx = _lp.x; ty = _lp.y; sp = tirePed(p, p.panicT > 0 ? 48 : 16, dt);
         if (p.panicT > 0) p.panicT -= dt;
         if (dist(p.x, p.y, tx, ty) < 4) { p.t = t; p.state = 'walk'; p.dir = Math.random() < 0.5 ? 1 : -1; break; }
       }
@@ -1437,7 +1439,7 @@ function pedHold(p, dt) {
   if (!(p.holdT > 0)) return false;
   // nobody stops in the traffic lane to chat or shake a fist (hands up and cowering still do)
   if (p.act !== 'hands' && p.act !== 'cower' && (p.state === 'cross' || surfaceAt(p.x, p.y) === SURF.road)) { p.holdT = 0; return false; }
-  p.holdT -= dt;
+  p.holdT -= dt; if (p.act === 'puff') puffSound(p, dt);
   if (p.lx !== null && p.lx !== undefined) p.a = Math.atan2(p.ly - p.y, p.lx - p.x);
   return true;
 }

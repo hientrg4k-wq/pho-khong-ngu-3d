@@ -25,7 +25,7 @@ const { openGame, checker } = require('./lib');
     res.patrol = moved > 0 && outside === 0;
     // the HQ is busier: two crews of five on guard
     clearGangs(); HQ.guard = true; step(3);
-    res.guards = GANG.crews.filter(c => c.hq === H1).map(c => c.members.length);
+    res.guards = GANG.crews.filter(c => c.hq === H1 && !c.inn).map(c => c.members.length);
     HQ.guard = false; clearGangs();
     // bumping into a member: the crew fights back
     // (up to 3 tries: a member can stand where the player cannot walk straight up to them)

@@ -6,7 +6,7 @@ const { openGame, checker } = require('./lib.js');
     const o = { b: [] }, step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     G.state = 'play'; setStars(0); clearGangs(); GANG.clashT = 9999; TET.on = false; CHEAT.god = true; G.clockLock = 700; WEATHER.lock = 'clear'; if (P.car) exitCar(true); spawnerTick = () => {}; peds.length = vehicles.length = 0;
     for (const C of CB.list) {
-      const q = C.gateOut; P.x = q.x; P.y = q.y; P._ef = -9; cam.x = P.x; cam.y = P.y; step(240); const M = gangers.filter(e => !e.gone && e.state !== 'down' && cbIn(C, e.x, e.y, 20)), stuck = M.filter(e => solidAt(e.x, e.y)).length;
+      const q = C.gateOut; P.x = q.x; P.y = q.y; P._ef = -9; cam.x = P.x; cam.y = P.y; step(240); const M = gangers.filter(e => !e.gone && e.state !== 'down' && cbIn(C, e.x, e.y, 20)), stuck = M.filter(e => !(cbPose(e) || {}).sit && solidAt(e.x, e.y)).length;
       // a way in: from the gate to the boss
       let ok = true; for (let k = 0; k <= 20; k++) { const x = lerp(C.gateOut.x, C.gateIn.x, k / 20), y = lerp(C.gateOut.y, C.gateIn.y, k / 20); if (solidAt(x, y)) ok = false; }
       render(); o.b.push([C.st.name, M.length, stuck, ok, solidAt(C.boss[0], C.boss[1])]);

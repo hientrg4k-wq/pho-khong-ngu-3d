@@ -135,7 +135,7 @@ function updateCamera(dt) {
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
   let free = 1;
-  for (let s = 0.08; s <= 1; s += 0.06) {
+  if (!(HOMES.inside && HOMES.inside.base)) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if (heightAt(x, z) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
@@ -397,7 +397,7 @@ function postEnd() {
   gl.uniform1i(F.u.uScene, 3); gl.uniform1i(F.u.uBloom, 4);
   gl.uniform1f(F.u.uBloomK, (0.08 + night * 0.24) * (1 + rain * 0.4));
   gl.activeTexture(gl.TEXTURE7); if (FX.shaded) gl.bindTexture(gl.TEXTURE_2D, FX.ao.t); gl.uniform1i(F.u.uAo, 7); { const s = R3.sunCol, c = R3.hor; gl.uniform4f(F.u.uAoK, (s[0] + c[0]) * 0.26, (s[1] + c[1]) * 0.25, (s[2] + c[2]) * 0.2, FX.shaded ? 0.7 : 0); }
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2);
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
   gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
   const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
