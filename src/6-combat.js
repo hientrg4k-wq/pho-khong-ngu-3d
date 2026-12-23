@@ -65,6 +65,7 @@ const ITEMS = [];
 })();
 function fmtInt(v) { return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function takeItem(kind) {
+  if (kind === 'doche') return cheTake();   // 6zzw-chedo.js
   if (kind === 'health') { if (P.hp >= PLAYER_HP) return false; P.hp = Math.min(PLAYER_HP, P.hp + 120); toast('Hộp cứu thương · +120 máu'); sfxPickup(); return true; }
   if (kind === 'armor') { if (P.armor >= 100) return false; P.armor = 100; toast('Áo giáp · đỡ bớt sát thương'); sfxPickup(); return true; }
   if (kind === 'ammo') {
@@ -180,9 +181,9 @@ function aimTrace(range) {
   const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
   A.hx = hx; A.hy = hy;
   const pz = P.car ? P.car.ez || 0 : P.ez || 0, gS = k < -1e-4 ? (e[1] - pz) / -k : 1e9;   // the ground the player stands on (a bridge deck)
-  let maxS = Math.min(range, HILL.open ? 1e9 : gS), wall = false;
+  let maxS = Math.min(range, HILL.open || LEO.on ? 1e9 : gS), wall = false;
   const s0 = Math.max(2, (P.x - e[0]) * hx + (P.y - e[2]) * hy - 12);
-  for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < heightAt(x, z) - 0.5) { maxS = q; wall = true; break; } }
+  for (let q = s0; q < maxS; q += 5) { const x = e[0] + hx * q, z = e[2] + hy * q; if (e[1] + k * q < (LEO.on ? leoFloor(x, z) : heightAt(x, z)) - 0.5) { maxS = q; wall = true; break; } }
   // the crosshair just in front of someone's feet still means them
   const pS = wall || maxS < gS - 1 ? maxS : maxS + 10;
   for (let q = s0, n = 0; n < 6 && q < pS; n++) {
@@ -194,7 +195,7 @@ function aimTrace(range) {
     if (t > maxS) break;
     q = t + 15;   // the ray passes over this one: look further on
   }
-  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS - pz, 0, 40);
+  A.x = e[0] + hx * maxS; A.y = e[2] + hy * maxS; A.h = clamp(e[1] + k * maxS - pz, LEO.on ? -600 : 0, 40);
   return A;
 }
 function computeAim(c) {
@@ -212,7 +213,7 @@ function computeAim(c) {
   P.aimYaw = ang;
   // where a shot would land now: the laser sight points there (a wall in the way stops it short)
   const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
-  const maxT = wallDist(mx, my, ca, sa, range), h = rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
+  const LS = LEO.on ? leoShot(mx, my, ca, sa, range, 'player') : null, maxT = LS ? LS[1] : wallDist(mx, my, ca, sa, range), h = LS ? LS[0] : rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
   P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
   return ang;
 }
@@ -257,7 +258,7 @@ function shoot(x, y, ang, w, owner, h) {
   let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
-    const maxT = h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
+    const LS = LEO.on && owner === 'player' ? leoShot(mx, my, dx, dy, w.range, owner) : null, maxT = LS ? LS[1] : h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = LS ? LS[0] : rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h, me: owner === 'player' });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
     else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (owner === 'player' && !(h > 0)) sungWall(ex, ey, dx, dy, w, AIMPT.h); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
@@ -326,7 +327,7 @@ function panicAround(x, y, r) {
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
 // MELEE_NOW: set while a blade or fist lands, so cover (coverShield) only stops bullets
 let MELEE_NOW = false;
-function meleeHit(x, y, ang, w, owner) { if (owner === 'player') w = Object.assign({}, w, { dmg: w.dmg * skK('don') * gymK() }); MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
+function meleeHit(x, y, ang, w, owner) { if (owner === 'player' && leoHigh()) return; if (owner === 'player') w = Object.assign({}, w, { dmg: w.dmg * skK('don') * gymK() }); MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? fpSrc(x, y, w, owner) : null; try { return meleeHit0(x, y, ang, w, owner); } finally { MELEE_NOW = false; FP_SRC = null; } }
 function meleeHit0(x, y, ang, w, owner) {
   const me = owner === 'player', team = me || owner === 'mate', ca = Math.cos(ang), sa = Math.sin(ang), reach = w.reach;
   const inArc = (tx, ty, r) => {
@@ -421,7 +422,7 @@ function combatUpdate(dt, c) {
     }
     else if (P.ammo[P.weapon] > 0) {
       // sitting down steadies the aim: half the spread
-      P.ammo[P.weapon]--; P.shotT = G.t; if (w.sp) vkFire(P.x, P.y, P.aim, w, 'player'); else shoot(P.x, P.y, P.aim, sungW(skGun(w, P.crouch)), 'player'); P.fireCD = w.rate; sungShot(w, P.weapon);
+      P.ammo[P.weapon]--; P.shotT = G.t; if (w.sp) vkFire(P.x, P.y, P.aim, w, 'player'); else shoot(P.x, P.y, P.aim, sungW(skGun(w, P.crouch)), 'player', LEO.on ? P.ez : 0); P.fireCD = w.rate; sungShot(w, P.weapon);
       netShot(P.aim, WORDER.indexOf(P.weapon));
       if (w.sp !== 'bolt') crime('gunfire');
       if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }
@@ -593,6 +594,7 @@ function dropWeapon(e, w) {
   const put = (kind, life) => ITEMS.push({ kind, x: e.x + rr(-7, 7), y: e.y + rr(-7, 7), t: 0, drop: true, life, from: true });
   if (w && w !== 'fist' && WEAP[w] && !(ZG.on && Math.random() < 0.5)) put(w, 40);
   const r = Math.random(); if (r < 0.25) put('ammo', 30); else if (r < 0.33) put('health', 30);
+  if (!ZG.on) cheDrop(e, 0.3);
   let n = 0; for (const it of ITEMS) if (it.drop) n++;
   for (let k = 0; n > DROP_MAX && k < ITEMS.length; k++) if (ITEMS[k].drop) { ITEMS.splice(k--, 1); n--; }
   G.weapDrops = (G.weapDrops || 0) + 1;
@@ -678,6 +680,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
     if (z.horde || z.king) hordeZombieDown(z, byPlayer);
+    if (byPlayer && !ZG.on) cheDrop(z, z.kind === 'king' ? 1 : 0.35);
     if (ZG.on || (z.horde && HORDE.on)) { const r = Math.random(); if (r < (z.horde ? 0.08 : 0.2)) ITEMS.push({ kind: 'ammo', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); else if (r < 0.26) ITEMS.push({ kind: 'health', x: z.x, y: z.y, t: 0, drop: true, life: 20 }); }
   }
 }
@@ -842,7 +845,7 @@ function zombieModeUpdate(dt) {
 function zombieHelpTarget() {
   if (!ZG.on || P.car || gunAmmo() > 0) return null;
   let best = null, bd = 1e9;
-  for (const it of ITEMS) { if (it.t > 0 || it.kind === 'health' || it.kind === 'armor') continue; const d = dist2(P.x, P.y, it.x, it.y); if (d < bd) { bd = d; best = it; } }
+  for (const it of ITEMS) { if (it.t > 0 || it.kind === 'health' || it.kind === 'armor' || it.kind === 'doche') continue; const d = dist2(P.x, P.y, it.x, it.y); if (d < bd) { bd = d; best = it; } }
   return best;
 }
 function saveZBest() {
@@ -867,7 +870,7 @@ function combatWorldUpdate(dt) {
   officersUpdate(dt);
   zombiesUpdate(dt);
   zombieModeUpdate(dt);
-  nightZombiesUpdate(dt); zdTick(dt); aoTick();
+  nightZombiesUpdate(dt); zdTick(dt); aoTick(); leoTick(dt); cheTick(dt);
   nestUpdate(dt);
   hordeUpdate(dt);
   blastUpdate(dt);

@@ -33,6 +33,7 @@ function voPunch() {   // instead of the single jab: the next blow of the chain.
   sfxSwing(P.x, P.y); return M.T * 0.96;
 }
 function voLand(m) {
+  if (leoHigh()) return;
   const M = m.M, K = skK('don') * gymK() * M.dmg * (m.ctr && m.k === 'hook' ? 2.4 : 1), ca = Math.cos(P.aim), sa = Math.sin(P.aim), far = m.k === 'kick' ? 18 : 15, hx = P.x + ca * far, hy = P.y + sa * far, R = 15; let hit = 0;
   MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? { w: Object.assign({}, WEAP.fist, { st: M.st }), a: P } : null;
   try {
@@ -90,6 +91,7 @@ function voTake(d, from, src) {
 }
 // the same for a blow that calls hurtPlayer itself: true if it still lands
 function voHurt(d, from, src) {
+  if (leoHigh()) return false;   // up on a wall or a roof (6zzv-leotreo.js)
   const k = voTake(d, from, src); if (k < 0) return false; if (k === d) { hurtPlayer(d, from); return true; }
   const n = FP_NOPUSH; FP_NOPUSH = true; try { hurtPlayer(k, from); } finally { FP_NOPUSH = n; } return false;
 }

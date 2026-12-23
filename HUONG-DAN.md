@@ -28,6 +28,10 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **SHIFT trái** | Chạy nhanh (khoảng 25 km/giờ). Cần hơn một giây lấy đà, và thêm vài bước mới dừng hẳn |
 | **CTRL** (trái hoặc phải) | Ngồi xuống, bấm lại để đứng dậy. Ngồi thì đi chậm và bắn chính xác hơn. Đứng sát tường hoặc xe đỗ thì **núp** (xem dưới) |
 | **SPACE** | Nhảy cao khoảng nửa mét như người thật: chùng gối, bật lên, đáp xuống nhún gối. Đang chạy thì nhảy xa 3–5 m. Nhảy đúng lúc né được cú vồ của zombie. **Đứng sát ngang hông ô tô hay xe máy đang đỗ rồi bấm nhảy: chống tay trèo qua nắp capo** (xe van, xe buýt, xe tải cao quá thì không) |
+| **SPACE** khi quay mặt vào tường nhà | **Leo lên mái** (xem mục **Leo trèo**). Đứng sát rào thấp thì nhảy qua rào |
+| **CTRL** ở mép mái nhà | Leo xuống |
+| **I** | Mở túi **CHẾ ĐỒ** (xem mục **Chế đồ**) |
+| **X** khi đi bộ | Dùng **băng gạc**: hồi nửa cây máu |
 | **Q** hoặc **Num 1** | Giữ để nhìn sang trái |
 | **E** hoặc **Num 3** | Giữ để nhìn sang phải |
 | **Num 8** / **Num 5** | Chúi người về phía trước / ngả người về phía sau |
@@ -154,6 +158,9 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **ĐỠ** (hiện khi tay không hoặc cầm đao kiếm) | Giữ để đỡ đòn. Giơ đúng lúc dấu **!** đỏ thì hất đòn, chạm **ĐẤM** ngay để quật ngã |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
+| **NHẢY** khi quay mặt vào tường | Leo lên mái. Ở mép mái chạm **NÚP** để leo xuống |
+| **ĐỒ** | Mở túi chế đồ |
+| **BĂNG** (hiện khi máu thấp và có băng gạc) | Hồi nửa cây máu |
 | **NÚP** | Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh). Giữ BẮN để ló ra bắn, thả ra thì núp lại. Chạm lần nữa để thôi |
 | **RÀO** | Dựng rào chắn (chỉ hiện trong Đêm Zombie và khi nhiệm vụ cốt truyện cần dựng rào) |
 | **ĐỘI** | Rủ người đứng cạnh làm đồng đội, hoặc ra lệnh đội đứng giữ / đi theo. Khi lái xe (có đàn em) nút ĐỘI hiện phía trên ĐÀI: chạm để đổi lệnh xe đàn em |
@@ -795,6 +802,32 @@ Mở bản đồ lớn (**M**), bên cạnh có bảng **CHÚ THÍCH** ghi tên 
 - **TẢI GAME** (trong menu tạm dừng, hoặc nút **TẢI GAME ĐÃ LƯU** ở màn hình chính) để chơi tiếp từ một ô, đúng chỗ đã đứng lúc lưu.
 - Đang làm nhiệm vụ thì không lưu được.
 - Ngoài ra game vẫn **tự lưu** như trước (nút CHƠI TIẾP).
+
+## Leo trèo
+
+- Quay mặt vào tường nhà rồi bấm **SPACE** (điện thoại: **NHẢY**) để **leo lên mái**. Nhà quá cao thì không leo được. Có nhà phải leo hai nấc: lên ban công trước rồi lên mái.
+- Trên mái đi, chạy, nhảy bình thường. **Chạy lấy đà rồi nhảy** để qua nhà bên cạnh. Nhà bên cao hơn thì leo tiếp.
+- Tới mép mái bấm **CTRL** (điện thoại: **NÚP**) để leo xuống. Nhảy thẳng từ mái xuống đất thì **mất máu**, cao quá còn ngã choáng.
+- **Zombie không leo được**, công an dưới đất cũng khó bắn trúng: mái nhà là chỗ trốn tốt. Đứng trên mái bắn xuống đường được.
+- **26 thùng đồ trên mái nhà trong thành phố**: nhìn cột sáng vàng chiếu thẳng lên trời. Trong thùng có tiền, kinh nghiệm và đồ để chế. Mỗi ngày (ngày thật) thùng đầy lại. Tìm đủ cả 26 thùng được thưởng **60.000₫** và mở **khăn bóng đêm** ở tiệm quần áo.
+
+## Chế đồ
+
+- Zombie và kẻ địch gục có lúc rơi **túi đồ** (túi vải trên đất). Thùng trên mái nhà cho nhiều nhất. Có 4 loại: **vải, sắt vụn, cồn, linh kiện**.
+- Bấm **I** (điện thoại: nút **ĐỒ**) để mở túi đồ nghề, bấm vào món muốn chế.
+
+| Món | Cần | Từ cấp | Dùng để |
+|---|---|---|---|
+| Băng gạc | 2 vải, 1 cồn | 1 | Bấm **X** hồi nửa cây máu, mang tối đa 6 |
+| Phi tiêu ×6 | 2 sắt vụn | 1 | Phóng xa, không gây tiếng động |
+| Bom xăng ×2 | 1 vải, 2 cồn | 1 | Đốt cả đám |
+| Áo giáp vá | 4 vải, 3 sắt vụn | 2 | Thêm 50 giáp |
+| Lựu đạn khói ×2 | 1 vải, 1 sắt vụn, 1 cồn | 3 | Che mắt để chạy trốn |
+| Bẫy đinh | 4 sắt vụn | 4 | Đặt trước mặt, ai giẫm vào bị đau và khựng lại |
+| Mài dao, quấn tay | 1 vải, 2 sắt vụn | 5 | Đánh gần mạnh gấp rưỡi trong 3 phút |
+| Hộp đạn | 2 sắt vụn, 1 linh kiện | 6 | Thêm đạn cho mọi khẩu đang có |
+| Lựu đạn ×2 | 2 sắt vụn, 1 cồn, 1 linh kiện | 8 | Nổ mạnh |
+| Loa nhử | 1 sắt vụn, 1 cồn, 3 linh kiện | 10 | Kêu 10 giây dụ zombie lại gần rồi nổ |
 
 ## Võ tay không
 

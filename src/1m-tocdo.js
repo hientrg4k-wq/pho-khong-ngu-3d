@@ -27,12 +27,13 @@ function moveStep(tx, ty, dt) {   // P.vx, P.vy towards (tx, ty) as legs can: qu
 function jumpStep(dt, c) {
   if (P.landT > 0) P.landT -= dt;
   if (P.vault) { vaultStep(dt); return; }
+  if (LEO.cl) { leoClimb(dt); return; }   // on a wall (6zzv-leotreo.js)
   if (P.z > 0 || P.vz > 0) {
     P.vz -= (CHEAT.moon ? MOVE.moon : MOVE.grav) * dt; P.z += P.vz * dt;
-    if (P.z <= 0) { P.landK = clamp(-P.vz / 42, 0.2, 1) * (Math.hypot(P.vx, P.vy) > 24 ? 0.55 : 1); P.landT = 0.34; P.z = 0; P.vz = 0; puffLand(P.x, P.y); }
+    if (P.z <= 0) { P.landK = clamp(-P.vz / 42, 0.2, 1) * (Math.hypot(P.vx, P.vy) > 24 ? 0.55 : 1); P.landT = 0.34; P.z = 0; P.vz = 0; puffLand(P.x, P.y); leoLand(); }
   }
   if (P.preT > 0) { P.preT -= dt; if (P.preT <= 0 && P.downT <= 0) { const sp = Math.hypot(P.vx, P.vy); P.vz = CHEAT.moon ? MOVE.jumpMoon : sp > 24 ? MOVE.jumpRun : MOVE.jump; P.z = 0.01; P.jrun = sp > 24 ? 1 : 0; sfxJump(); } }
-  else if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { if (!vaultTry(c)) { P.preT = Math.hypot(P.vx, P.vy) > 24 ? 0.05 : 0.14; P.crouch = false; } }
+  else if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { if (!vaultTry(c) && !leoTry(c)) { P.preT = Math.hypot(P.vx, P.vy) > 24 ? 0.05 : 0.14; P.crouch = false; } }
 }
 // a car or a motorbike in the way, across: over its bonnet with a hand on it
 function vaultTry(c) {

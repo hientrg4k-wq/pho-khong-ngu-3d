@@ -71,7 +71,7 @@ function openShop(S) {
 }
 function closeShop() {
   if (G.state !== 'shop') return;
-  aoClose(); SHOP.open = null; showScreen('shopScreen', false); G.state = 'play'; sfxClick(); relock();
+  aoClose(); cheClose(); SHOP.open = null; showScreen('shopScreen', false); G.state = 'play'; sfxClick(); relock();
 }
 function shopItemText(it) {
   if (it.k === 'armor') return P.armor >= 100 ? 'ÁO GIÁP · ĐANG MẶC ĐỦ' : 'ÁO GIÁP · ' + fmtMoney(skPrice(it.price));

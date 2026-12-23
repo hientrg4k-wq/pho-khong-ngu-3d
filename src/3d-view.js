@@ -128,7 +128,7 @@ function updateCamera(dt) {
   const kS = 1 - Math.exp(-dt * 9);
   CAM.side += ((aimCam ? 9 : 0) - CAM.side) * kS;
   CAM.th += ((aimCam ? 17 : th) - CAM.th) * kS; th = CAM.th;
-  const tz = title ? 0 : P.car ? P.car.ez || 0 : P.ez || 0; th += tz + lk;   // tầng đường (1i-elev.js)
+  const tz = title ? 0 : P.car ? P.car.ez || 0 : (P.ez || 0) + (LEO.on ? P.z : 0); th += tz + lk;   // tầng đường (1i-elev.js)
   gx += -sy2 * CAM.side; gz += cy2 * CAM.side;
   const tgt = [gx, th, gz];
   let eye = [gx - f[0] * CAM.dist, th - f[1] * CAM.dist, gz - f[2] * CAM.dist];
@@ -142,7 +142,7 @@ function updateCamera(dt) {
   if (CV.k) free = cvCam(tgt, eye);
   else if (!(HOMES.inside && HOMES.inside.base) && !TR.dark) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
-    if (heightAt(x, z) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
+    if ((LEO.on ? leoFloor(x, z) : heightAt(x, z)) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];

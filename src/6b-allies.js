@@ -129,7 +129,7 @@ function recruitCandidate() {
   return best;
 }
 function teamAction() {
-  if (!P.active || G.over || G.state !== 'play') return;
+  if (!P.active || G.over || G.state !== 'play' || LEO.on) return;
   const H = hqNear(); if (H) { openHQ(H); return; }
   const S = shopNear(); if (S) { openShop(S); return; }      // a gun shop or a car salon (6q-shops.js)
   const B = bizNear(); if (B) { openBiz(B); return; }        // a gang business (6x-biz.js)

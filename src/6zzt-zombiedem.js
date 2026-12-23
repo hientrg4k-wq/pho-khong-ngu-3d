@@ -55,7 +55,7 @@ function zdLeap(z, dt) {
   z.z = 0; z.lp = null; z.voW = 0; z.leapCD = rr(2.6, 4.2); z.atkCD = 0.9; z.vx *= 0.2; z.vy *= 0.2; puffLand(z.x, z.y);
   if (t && zombieValidTarget(t) && dist(z.x, z.y, t.x, t.y) < 16) {
     const a = Math.atan2(t.y - z.y, t.x - z.x);
-    if (t === P) { if (!P.car && !(P.z > 6)) { const n = VO.n.block + VO.n.parry; if (voHurt(zdDmg(z) * 1.3, a + Math.PI, z) || VO.n.block + VO.n.parry === n) { if (P.downT <= 0 && P.hp > 0) { knockPlayer(Math.cos(a), Math.sin(a), 70); P.downT = 1.1; } bleed(P.x, P.y, Math.cos(a), Math.sin(a), 4); } sfxBite(z.x, z.y); } }
+    if (t === P) { if (!P.car && !(P.z > 6) && !leoHigh()) { const n = VO.n.block + VO.n.parry; if (voHurt(zdDmg(z) * 1.3, a + Math.PI, z) || VO.n.block + VO.n.parry === n) { if (P.downT <= 0 && P.hp > 0) { knockPlayer(Math.cos(a), Math.sin(a), 70); P.downT = 1.1; } bleed(P.x, P.y, Math.cos(a), Math.sin(a), 4); } sfxBite(z.x, z.y); } }
     else zombieAttack(z, t);
   } else { z.state = 'stun'; z.stunT = 0.7; }   // missed: it needs a moment
   return true;

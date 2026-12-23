@@ -11,7 +11,7 @@ Object.assign(PSAY, {
 STORE_K.gym = { name: 'PHÒNG GYM', open: [[5, 23]], col: '#ffb020', icon: '🏋', p: 'stGym', hint: 'TẬP TẠ', t: ['GYM ĐẦU PHỐ', 'GYM SẮT THÉP', 'GYM KHOẺ'], n: 3, k: 'gym', hi: 'stGymHi', ask: 'stGymAsk', sell: 'stGymSell', talk: 'stGymTalk' };
 const GYM_T = 300, GYM = { until: 0, day: '', n: 0 };
 STORE_PRICE.gym = 60;
-const gymK = () => G.t < GYM.until ? 1.3 : 1;
+const gymK = () => (G.t < GYM.until ? 1.3 : 1) * cheK();
 function gymTrain(V) {
   if (!storeSeat(V, 'ĐANG TẬP TẠ')) return; GYM.until = G.t + GYM_T; GYM.n++; CLP.act = 'fist'; CLP.actT = 6; STORES.sales = (STORES.sales || 0) + 1; storeSay(V, 'stGymSell');
   const d = dlyToday(); if (GYM.day !== d) { GYM.day = d; xpGain(40, 'tập gym'); } toast('Người căng cứng! Đấm, chém mạnh hơn 30% trong 5 phút', 3.5);

@@ -220,7 +220,7 @@ function homeCamOn() { return (!!HOMES.inside || MK.inside) && CAM.mode !== 3; }
 // [distance, pitch]: a narrow house between tall neighbours is seen almost from straight above
 function homeCamK() { const H = HOMES.inside; if (!H) return [68, 0.95]; return H.cam ? H.cam : !H.cafe ? [60, 1.35] : (P.ez || 0) > 15 ? [64, 1.1] : [54, 1.22]; }
 function homeTick(dt) {
-  const H = P.active && !P.car && !G.over ? homeAt(P.x, P.y) : null;
+  const H = P.active && !P.car && !G.over && !LEO.on ? homeAt(P.x, P.y) : null;
   if (H !== HOMES.inside) {
     HOMES.inside = H;
     if (H) {

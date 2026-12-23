@@ -245,6 +245,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     }
     if (w > 0.5) L.act = A;
   }
+  if (o.leo) leoPose(st, o.leo);   // on a wall (6zzv-leotreo.js)
   if (o.vo && !lie && !sit) voPose(st, o.vo, o);   // boxing, the guard, kicks (6zzs-vothuat.js)
   const kf = Math.min(1, L.dt * 9); st.gL += (gl - st.gL) * kf; st.gR += (gr - st.gR) * kf;
 }

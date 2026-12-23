@@ -996,6 +996,7 @@ function joyDrive(v, jx, jy, mag, dt) {
   if (v.joyStuck > 0.35) { v.joyRev = 0.75; v.joyStuck = 0; }
 }
 function playerFoot(dt, c) {
+  const ox = P.x, oy = P.y;
   jumpStep(dt, c);   // jumping, vaulting over a car (1m-tocdo.js)
   // leaning (Num8/5 forward/back, Num4/6 sideways) and glancing aside (Q/E): eased so they look smooth
   const kl = 1 - Math.exp(-dt * 10);
@@ -1005,13 +1006,13 @@ function playerFoot(dt, c) {
   // with the gun up, Num4/6 turn the view (and so the crosshair) like a turret
   if (P.aiming && (c.leanL || c.leanR)) camLook((c.leanR ? 1 : -1) * 1.6 * dt, 0);
   P.jumpHeld = c.jump;
-  if (P.downT > 0) { P.downT -= dt; const f = Math.exp(-4 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; footCollide(); return; }
+  if (P.downT > 0) { P.downT -= dt; const f = Math.exp(-4 * dt); P.vx *= f; P.vy *= f; P.x += P.vx * dt; P.y += P.vy * dt; if (LEO.on) leoMove(ox, oy); else footCollide(); return; }
   let mx = 0, my = 0, run = false;
   if (c.joy) { if (c.mag > 0.12) { const l = Math.hypot(c.jx, c.jy) || 1; mx = c.jx / l * c.mag; my = c.jy / l * c.mag; run = c.mag > 0.9; } }
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
   if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
-  if (P.vault) return;
+  if (P.vault || LEO.cl) return;
   const mag = Math.hypot(mx, my), spd = moveGoal(c, mag, run) / (mag || 1);
   moveStep(mx * spd, my * spd, dt);
   P.x += P.vx * dt; P.y += P.vy * dt;
@@ -1019,7 +1020,7 @@ function playerFoot(dt, c) {
   // first person (CAM.mode 3): the character faces where the view looks, even walking sideways
   if (CAM.mode === 3) P.a = CAM.yaw; else if (sp > 3 && P.z <= 0) P.a += wrapAng(Math.atan2(P.vy, P.vx) - P.a) * Math.min(1, 14 * dt);
   P.phase += sp * dt * 0.17;
-  footCollide();
+  if (LEO.on) leoMove(ox, oy); else footCollide();   // on the roofs (6zzv-leotreo.js)
 }
 function footCollide() {
   pedCollideStatic(P, 7);
@@ -1160,7 +1161,7 @@ function nearestEnterable() {
 function tryAction() {
   if (!P.active || G.over || G.state !== 'play') return;
   if (P.car) { if (G.mission && (G.mission.stage === 'count' || G.mission.stage === 'lobby')) return; if (P.pass) passOut(); else if (P.car.boat) boatLeave(); else exitCar(false); return; }
-  if (P.downT > 0) return;
+  if (P.downT > 0 || LEO.on) return;
   if (P.jack || P.board || P.alight) return;
   if (taxiBoard()) return;
   // an empty car: walk to its door, it opens, step in (6m-doors.js); a scooter: straight on
@@ -1169,7 +1170,7 @@ function tryAction() {
 // carjacking, getting in and out: 6zzg-lenxe.js
 // Ctrl: sit down / stand up (a toggle, so Ctrl is never held while W is pressed: Ctrl+W closes the tab)
 // Ctrl / NÚP: next to a wall or a parked car it is taking cover (6p-cover.js), elsewhere just crouching
-function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; if (P.cover) { coverLeave(); return; } if (!P.crouch && coverTry()) return; P.crouch = !P.crouch; }
+function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0 || leoDown() || LEO.cl) return; if (P.cover) { coverLeave(); return; } if (!P.crouch && coverTry()) return; P.crouch = !P.crouch; }
 function enterCar(v, jacked) {
   if (v.gangPatrol !== undefined) gangCarJacked(v);
   if (v.driver === 'ai') {
@@ -1894,7 +1895,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
