@@ -180,6 +180,8 @@ const FILE_VN = {
   '6zb-csgt.js': ['Cảnh sát giao thông', 'CSGT đi mô tô trắng (bồ câu) thỉnh thoảng đuổi theo tốp Trẻ Trâu: còi, đèn nháy, hô dừng xe, bắt xe chạy chậm (người giơ tay, rồi bị đưa đi).'],
   '3o-sfpeople.js': ['Dữ liệu zombie Sketchfab', 'Zombie lấy từ Sketchfab (denysalmaral), đã đặt lên khung xương của game, sinh tự động bằng tools/make-sfpeople.py. Không sửa tay.'],
   '3o-people.js': ['Dữ liệu người chân thực', '8 người quét 3D thật (Renderpeople, CC BY 4.0) đã đặt lên khung xương của game: lưới, ảnh da và áo quần, mặt nạ để nhuộm màu áo. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
+  '3o2-matdata.js': ['Dữ liệu mặt nét và vân vải', 'Mặt, tóc, tay của 8 người cắt từ ảnh quét 8192 điểm, và ba loại vân vải. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
+  '3o3-aohd.js': ['Dữ liệu quần áo nét gấp đôi', 'Ảnh quần áo 2048 điểm mỗi người, chỉ tải ở mức CAO. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
   '3w-people.js': ['Vẽ người chân thực', 'Vẽ người quét 3D với da mềm theo xương, nhuộm màu áo quần, và cho họ sống động: chuyển dáng mượt, thở, nhìn quanh, uống nước, ăn, hút thuốc, nấu bếp, ngồi chân chạm đất, tay nắm ghi-đông xe máy.'],
   '3y-toc9x.js': ['Tóc nhuộm kiểu 9X', 'Người dùng yêu cầu: băng Trẻ Trâu tạo hình kiểu nhóm nhạc 9X. Đo đúng cái đầu của từng mẫu người rồi mọc tóc nhiều tầng, mái chéo che mắt, gáy dài; thêm khăn cổ, thắt lưng đinh, dây xích.'],
   '3x-leafdata.js': ['Dữ liệu ảnh lá', 'Ảnh lá cây, cỏ, bụi (Poly Haven, CC0), sinh tự động bằng tools/make-foliage.py. Không sửa tay.'],

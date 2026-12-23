@@ -16,11 +16,11 @@ Bắn súng có giật, nạp đạn, trúng đầu; 34 vũ khí; vào được 
 | Đồ họa | Mức cao nhất hiện nay, khóa 30 hình/giây | Mức trình duyệt và điện thoại; không khóa 30 |
 | Nhân vật chính | 2 người (Jason, Lucia), có thanh quan hệ | 1 người, chưa có quan hệ tình cảm |
 | Cốt truyện | Lớn, có nhiều kết thúc | 5 hồi, 20 nhiệm vụ |
-| Công an | Nhớ hình dáng, nhân chứng, camera | 5 sao, vòng tìm, người dân báo, trực thăng, chốt chặn. Chưa nhớ quần áo, biển số |
+| Công an | Nhớ hình dáng, nhân chứng, camera | 5 sao, vòng tìm, người dân báo, trực thăng, chốt chặn. Đổi quần áo lúc mất dấu thì bớt sao. Chưa nhớ biển số |
 | Vũ khí mang theo | Bị giới hạn | 34 loại, mang hết |
 | Hồ sơ tội phạm, danh tiếng | Có, ảnh hưởng kết thúc | Chỉ có cấp bậc trong băng |
 | Mạng xã hội trong điện thoại | Có | Chưa |
-| Đổi quần áo, cơ thể | Có | Chưa có tiệm áo, tóc |
+| Đổi quần áo, cơ thể | Có | Có tiệm áo, tiệm tóc; chưa đổi được vóc dáng |
 | Băng đảng, chiếm địa bàn, lập băng riêng | Không thấy nguồn nào nhắc | Có, là điểm mạnh |
 | Zombie, lễ hội, Tết, chuyện ma, văn hóa Việt | Không thấy nguồn nào nhắc | Có, là điểm riêng |
 | Chơi mạng | Chưa có lúc ra mắt | Thấy nhau, bắn nhau, đua với nhau |
@@ -34,12 +34,12 @@ Phần này dựa trên hiểu biết chung về các game đã ra từ lâu, kh
 | --- | --- | --- |
 | GTA 5 | 3 nhân vật đổi qua lại, phi vụ cướp nhiều bước, lái máy bay | Có truyện, băng, thuyền. Chưa có phi vụ cướp, chưa lái máy bay |
 | Red Dead Redemption 2 | Người dân nhớ việc mình làm, thanh danh dự, săn bắn, trại | Người dân có lịch sinh hoạt, cảm xúc. Chưa nhớ mặt, chưa có danh dự |
-| Sleeping Dogs | Thành phố châu Á, võ tay không có đỡ và phản đòn | Gần mình nhất về không khí. Đánh tay không của mình còn đơn giản |
+| Sleeping Dogs | Thành phố châu Á, võ tay không có đỡ và phản đòn | Gần mình nhất về không khí. Đã có đỡ, phản đòn, đòn liên tiếp, quật ngã |
 | Yakuza / Like a Dragon | Khu phố nhỏ nhưng dày đặc trò chơi nhỏ, chuyện phụ hài | Có karaoke, lễ hội, việc làm thêm. Trò chơi nhỏ trong quán còn ít |
-| Saints Row | Chiếm địa bàn, đổi quần áo, ngoại hình | Chiếm địa bàn, lập băng riêng tương đương. Chưa có tiệm áo, tóc |
+| Saints Row | Chiếm địa bàn, đổi quần áo, ngoại hình | Chiếm địa bàn, lập băng riêng, tiệm áo và tóc: tương đương |
 | Cyberpunk 2077 | Cây kỹ năng sâu, lựa chọn đổi truyện | Có cấp độ, kỹ năng, 2 kết thúc; còn nông |
 | Watch Dogs | Soi được hồ sơ từng người, dùng điện thoại điều khiển phố | Chưa có |
-| Dying Light | Zombie đêm mạnh hơn, chế đồ, leo trèo | Có zombie đêm, đợt, zombie chúa. Chưa chế đồ, chưa leo trèo |
+| Dying Light | Zombie đêm mạnh hơn, chế đồ, leo trèo | Có zombie đêm mạnh hơn, đợt, zombie chúa, chế đồ, leo trèo |
 | Forza Horizon | Hàng trăm xe, cảm giác lái, sự kiện mùa | 22 mẫu xe thật, độ xe, mùa, đua đêm. Ít xe và ít giải đua hơn |
 
 **Chỗ mình riêng:** cùng lúc có băng đảng, zombie, Tết, lễ hội, xe ôm, chợ nổi trong một bản đồ Việt Nam, mở link là chơi.

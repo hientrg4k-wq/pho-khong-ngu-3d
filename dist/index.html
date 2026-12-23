@@ -925,15 +925,16 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <div class="cta"><button class="btn" id="dYes">NHẬN VIỆC</button><button class="btn" id="dOnline" hidden>ĐUA VỚI BẠN BÈ</button><button class="btn ghost" id="dNo">ĐỂ SAU</button></div>
   </div>
 </section>
-<script src="data/leafdata-0a4d3308c3.js" onerror="BOOT.err()"></script><script>BOOT.p(0.123)</script>
-<script src="data/texdata-048f65e92b.js" onerror="BOOT.err()"></script><script>BOOT.p(0.302)</script>
-<script src="data/kit-59116a580d.js" onerror="BOOT.err()"></script><script>BOOT.p(0.420)</script>
-<script src="data/vnhouse-aa086de3cc.js" onerror="BOOT.err()"></script><script>BOOT.p(0.467)</script>
-<script src="data/propdata-0f527061ca.js" onerror="BOOT.err()"></script><script>BOOT.p(0.570)</script>
-<script src="data/rig-4d8a01b039.js" onerror="BOOT.err()"></script><script>BOOT.p(0.638)</script>
-<script src="data/sfpeople-6e5aede2d0.js" onerror="BOOT.err()"></script><script>BOOT.p(0.706)</script>
-<script src="data/people-ed2586bb25.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/voicedata-5784f69eb7.js","data/texhd-e1e9e11765.js","data/xedata-d6c2ab08c5.js"];</script>
+<script src="data/leafdata-0a4d3308c3.js" onerror="BOOT.err()"></script><script>BOOT.p(0.075)</script>
+<script src="data/texdata-048f65e92b.js" onerror="BOOT.err()"></script><script>BOOT.p(0.184)</script>
+<script src="data/kit-59116a580d.js" onerror="BOOT.err()"></script><script>BOOT.p(0.257)</script>
+<script src="data/vnhouse-aa086de3cc.js" onerror="BOOT.err()"></script><script>BOOT.p(0.286)</script>
+<script src="data/propdata-0f527061ca.js" onerror="BOOT.err()"></script><script>BOOT.p(0.348)</script>
+<script src="data/rig-4d8a01b039.js" onerror="BOOT.err()"></script><script>BOOT.p(0.390)</script>
+<script src="data/sfpeople-6e5aede2d0.js" onerror="BOOT.err()"></script><script>BOOT.p(0.431)</script>
+<script src="data/people-2e94a5d957.js" onerror="BOOT.err()"></script><script>BOOT.p(0.818)</script>
+<script src="data/matdata-10d801dab2.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
+<script>BOOT.late = ["data/voicedata-5784f69eb7.js","data/texhd-e1e9e11765.js","data/aohd-80969517c5.js","data/xedata-d6c2ab08c5.js"];</script>
 <script>
 'use strict';
 document.body.classList.add('booting');
@@ -7155,7 +7156,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D 
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; uniform highp sampler2D uBones;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -7198,7 +7199,18 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
     }
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
 ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
-  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(texture(uMap, vUV).rgb, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
+  // heads and hands come from sharp pictures of their own (vHUV), near clothes show the weave of their cloth (uFab)
+  float skn = 0.0, clo = 0.0, wv = 0.0;
+  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
+    vec3 ph = vHM > 0 ? textureGrad(uHead, vHUV, hx * 0.8, hy * 0.8).rgb : uBT.z > 0.5 ? textureGrad(uMap, vUV * T4 - uBT.xy, ux * T4 * 0.8, uy * T4 * 0.8).rgb : textureGrad(uMap, vUV, ux * 0.8, uy * 0.8).rgb;
+    base = ph;
+    base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(ph, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol;
+    float sk = smoothstep(0.02, 0.14, ph.r - ph.b) * smoothstep(0.2, 0.4, ph.r) * step(ph.g, ph.r); skn = vHM == 1 || vHM == 3 ? sk : 0.0;
+    clo = vHM > 0 ? 0.0 : 1.0 - sk * (1.0 - max(m.r, m.g));
+    if (uFine > 0.0 && clo > 0.0) {
+      vec3 w = textureGrad(uFab, vUV * vec2(64.0, 32.0), ux * 64.0 * vec2(1.0, 0.5), uy * 64.0 * vec2(1.0, 0.5)).rgb * 2.0 - 1.0;
+      wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;
+    } }
   // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
     float B = 0.0, K = 0.0, nz = n3(vBP * 0.42) * 0.6 + n3(vBP * 1.3) * 0.4;
@@ -7219,7 +7231,12 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
     vec3 n = normalize(vNor);
-    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
+${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
+    if (uFine > 0.0) {   // small folds, threads, pores, lips and lids stand out: a bump from the picture itself
+      float hh = dot(base, vec3(0.3, 0.6, 0.1)); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? 0.014 : 0.026) + wv * 0.0016; vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
+      float px = length(dpx) + length(dpy); n = normalize(abs(dt) * n - sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1);
+    }
+` : ''}    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
     // the side wall of a tube house (3n-kitmesh.js): slabs, small windows with a frame and a drip stain, a vent here and there
     float side = fract(vMat) > 0.2 && fract(vMat) < 0.4 ? 1.0 : 0.0, sLit = 0.0;
     if (side > 0.0) {
@@ -7300,7 +7317,14 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
     vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
     // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
     if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
-    // walls darken towards the street (a cheap stand-in for ambient occlusion)
+${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
+      float nl = dot(n, uSunDir), nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
+      if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
+      if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
+      else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
+      else spec += clo * (uSky + uSunCol * sh * 0.25) * rim * 0.12;
+    }
+` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
     if (uAO > 0.0 && abs(n.y) < 0.5) L *= 1.0 - uAO * 0.3 * (1.0 - smoothstep(0.0, 8.0, vPos.y));
     float gs = max(wet, uGloss);   // how shiny: wet ground or glossy paint / glass
     if (gs > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(50.0, 90.0, uGloss)) * sh * mix(1.2, 2.2, uGloss);
@@ -7323,7 +7347,7 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
       L += uSpotC[i] * cone * cut * a * face;
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
-    col = base * L + base * gem + emi;
+    col = base * L + base * gem + emi${skin ? ' + spec' : ''};
     if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
     else if (uGloss > 0.0) {
       // glossy: reflects a simple sky (ground colour below the horizon, haze at it, sky above)
@@ -13385,11 +13409,13 @@ function personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a) {
 const RP3 = { on: typeof RPD !== 'undefined', ready: false, W: 96, H: 384, rows: 0, B: [], fr: -1, tall: [0.925, 0.89] };   // tall: men, women (the scans stand 1.85 m)
 const RP_KD = RK * 3 + 18;   // texel of the colours, after 23 + 6 bones
 const RP_MEN = [], RP_WOM = [];
+// cloth weave of shirt and trousers (r denim, g knit, b woven cotton; 3o2-matdata.js), how strong
+const RP_FAB = { nathan: [0, 0.9, 0.1, 1, 0, 0], manuel: [0, 1, 0, 1, 0, 0], eric: [0, 0, 0.8, 0, 0, 1], tuan: [0, 0, 0.8, 0, 0, 1], sophia: [0, 0, 0.7, 1, 0, 0], carla: [0, 0.3, 0.6, 0, 0, 0.9], claudia: [0, 0, 0.7, 0, 0, 1], lan: [0, 0, 0.7, 0, 0, 1] };
 const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
 const VS_SKIN = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
@@ -13397,7 +13423,7 @@ void main() {
   vec4 p = vec4(aPos / 150.0, 1.0);
   vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
-  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
+  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 function rpInit() {
@@ -13405,15 +13431,17 @@ function rpInit() {
   rpProps();
   RP3.P = glProgram(VS_SKIN, FS_LIT(false, true)); RP3.P.lit = true; RP3.PD = glProgram(VS_SKIN, FS_DEPTH);
   const mk = (px) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px)); return t; };
-  gl.activeTexture(gl.TEXTURE0); RP3.tex = mk([150, 125, 110, 255]); RP3.mask = mk([0, 0, 128, 255]);
-  const load = (src, t, w) => { const im = new Image(); im.onload = () => {
+  gl.activeTexture(gl.TEXTURE0); RP3.tex = mk([150, 125, 110, 255]); RP3.mask = mk([0, 0, 128, 255]); RP3.head = mk([150, 125, 110, 255]); RP3.fab = mk([128, 128, 128, 255]); RP3.hd = {};
+  RP3.af = gl.getExtension('EXT_texture_filter_anisotropic');
+  const load = RP3.load = (src, t, w, rep) => { const im = new Image(); im.onload = () => {
     let s = im; if (w && im.width > w) { s = document.createElement('canvas'); s.width = w; s.height = w / 2; s.getContext('2d').drawImage(im, 0, 0, w, w / 2); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 6);
-    RP3.ready = true;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, rep ? 9 : 6);
+    if (RP3.af && !LOWEND) gl.texParameteri(gl.TEXTURE_2D, RP3.af.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    if (rep) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); else if (t === RP3.tex) RP3.ready = true; if (rep === undefined) t.ok = true;
   }; im.src = src; };
-  load(RPD.tex, RP3.tex, LOWEND ? 2048 : 0); load(RPD.mask, RP3.mask, LOWEND ? 1024 : 0);
+  load(RPD.tex, RP3.tex, LOWEND ? 2048 : 0); load(RPD.mask, RP3.mask, LOWEND ? 1024 : gfx().hd ? 0 : 2048); load(RPH.tex, RP3.head, LOWEND ? 2048 : 0); load(RPH.fab, RP3.fab, 0, true);
   // the bone rows
   RP3.data = new Float32Array(RP3.W * RP3.H * 4); RP3.bt = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, RP3.W, RP3.H, 0, gl.RGBA, gl.FLOAT, null);
@@ -13424,11 +13452,12 @@ function rpInit() {
     const V = b64Arr(m.v, Uint8Array), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
     for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
-    const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 24, off); };
-    at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 24, 16);
+    const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
+    at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
+    at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair
     gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, rows: [[], [], []], sh: [[], [], []] });
+    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] });
     (m.fem ? RP_WOM : RP_MEN).push(i);
   });
 }
@@ -13468,29 +13497,40 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
-  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), n = LOWEND ? 0.55 : 1, l = me || d < 95 * n ? 0 : d < 260 * n ? 1 : 2;
-  M.rows[l].push(r); M.sh[Math.min(2, l + 1)].push(r);
+  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
+  M.rows[l].push(r); M.sh[Math.min(3, l + (l ? 1 : 2))].push(r);
 }
-function rpReset() { RP3.rows = 0; for (const M of RP3.B) for (let l = 0; l < 3; l++) M.rows[l].length = M.sh[l].length = 0; }
+function rpReset() { RP3.rows = 0; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
 function rpUpload() {
   if (RP3.fr === R3.frame) return; RP3.fr = R3.frame;
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
   let n = 0; for (const M of RP3.B) for (const S of [M.rows, M.sh]) for (const L of S) { L.at0 = n; for (const r of L) RP3.rowD[n++] = r; }
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RP3.rowD, 0, n);
 }
-function rpBatches(key) {
+function rpBatches(key, u) {
   gl.disable(gl.CULL_FACE);
-  for (const M of RP3.B) M[key].forEach((L, l) => {
-    if (!L.length) return; gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
+  for (const M of RP3.B) { let first = true; M[key].forEach((L, l) => {
+    if (!L.length) return;
+    if (u && first) {   // this body's weaves and, at CAO, its clothes at twice the size
+      first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
+      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, 0); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
+    } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
     gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
-  });
+  }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
 function rpDraw() {
   if (!RP3.rows) return; rpUpload(); useProg(RP3.P); const u = RP3.P.u;
   gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RP3.mask); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RP3.tex);
-  rpBatches('rows');
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RP3.mask);
+  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
+  if (gfx().hd && !RP3.hd.on) { if (typeof RPHD === 'undefined') BOOT.more('aohd'); else rpHd(); }
+  gl.activeTexture(gl.TEXTURE0); rpBatches('rows', u);
+}
+// the clothes at twice the size (3o3-aohd.js), a picture at a time
+function rpHd() {
+  const L = Object.keys(RPHD); RP3.hd.on = true; if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2048) return;
+  const next = () => { const k = L.shift(); if (k === undefined) return; const t = RP3.hd[k] = gl.createTexture(); RP3.load(RPHD[k], t, 0); setTimeout(next, 260); }; next();
 }
 function rpDepth(vp) {
   if (!RP3.rows) return; rpUpload(); gl.useProgram(RP3.PD.p); R3.prog = RP3.PD; RP3.PD.frame = -1;
@@ -13659,7 +13699,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
     rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.head); m34mul(_HB, _B, _Bt);
     const hp = (m, c, sc, dy, dx) => { if (!m) return; m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, helm = o.helmet || F && F.helm;
     if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
-    if (F && F.shades && !helm) hp(PM.shades, WHITE3);
+    if (F && F.shades && !helm) hp(pkFit(mi, 'shades'), WHITE3);
     if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
   if (look.ao && !o.fp) aoDraw(look.ao, look, mi, (m, c, sc, dy, dx) => { m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, yo, o, L, !!(o.helmet || F && F.helm), lod);   // 6zzu-quanao.js
@@ -13897,11 +13937,70 @@ function pkInit() {
   one('kPhones', q => { const n = 10, r = 1.02; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI; sBeam(q, [0, 2 + Math.sin(a) * 1.02, Math.cos(a) * r], [0, 2 + Math.sin(b) * 1.02, Math.cos(b) * r], 0.13, W); } for (const s of [-1, 1]) q.box(-0.3, 1.6, s * 0.95 - 0.13, 0.3, 2.2, s * 0.95 + 0.13, W); });
   one('kCap', q => { blob(q, -0.02, 2.3, 0, 1.12, 0.98, 0.96, 14, 6, W, 0.02, Math.PI / 2); const n = 6; for (let i = 0; i < n; i++) { const a = -0.85 + i / n * 1.7, b = -0.85 + (i + 1) / n * 1.7, p = (t, r, y) => [Math.cos(t) * r * 1.05, y, Math.sin(t) * r * 0.92]; q.quad(p(a, 1, 2.42), p(b, 1, 2.42), p(b, 1.85, 2.26), p(a, 1.85, 2.26), [0.1, 1, 0], W); q.quad(p(a, 1, 2.38), p(b, 1, 2.38), p(b, 1.85, 2.22), p(a, 1.85, 2.22), [0, -1, 0], [0.5, 0.5, 0.5]); } });
   // body frame round the top of the back: x forward
-  one('kPack', q => { q.rbox ? q.box(-1.5, -3.1, -1.25, 0, 1.1, 1.25, W) : 0; q.box(-1.95, -2.9, -1, -1.5, -0.9, 1, [0.8, 0.8, 0.8]); q.box(-1.52, -0.6, -1.05, -1.48, -0.5, 1.05, [0.2, 0.2, 0.2]); q.box(-1.3, 1.1, -0.9, -0.2, 1.35, 0.9, [0.85, 0.85, 0.85]); for (const s of [-1, 1]) { sBeam(q, [-0.1, 1, s * 0.85], [0.85, 1.42, s * 1.05], 0.3, [0.3, 0.3, 0.3]); sBeam(q, [0.85, 1.42, s * 1.05], [1.62, 0.1, s * 1.1], 0.3, [0.3, 0.3, 0.3]); sBeam(q, [1.62, 0.1, s * 1.1], [0.9, -2.2, s * 1.5], 0.22, [0.3, 0.3, 0.3]); } });
+  one('kPack', q => {
+    const dk = [0.3, 0.3, 0.3], md = [0.78, 0.78, 0.78];
+    loft(q, [[-3.1, 0.42, 0.95, -0.72], [-2.95, 0.62, 1.12, -0.74], [-2, 0.74, 1.24, -0.78], [-0.5, 0.74, 1.24, -0.76], [0.55, 0.64, 1.14, -0.68], [1.05, 0.44, 0.86, -0.6], [1.22, 0.14, 0.34, -0.55]], 18, W, true, true);
+    loft(q, [[-2.85, 0.2, 0.7, -1.4], [-2.65, 0.32, 0.84, -1.42], [-1.4, 0.34, 0.86, -1.44], [-1.05, 0.26, 0.76, -1.4], [-0.95, 0.08, 0.5, -1.34]], 14, md, true, true);
+    for (const [y, x, w] of [[-1.02, -1.62, 0.78], [0.1, -1.44, 0.98]]) for (let k = 0; k < 8; k++) { const f = t => [x + t * t * 0.42, y - t * t * 0.02, t * w]; sBeam(q, f(-1 + k / 4), f(-0.75 + k / 4), 0.045, [0.16, 0.16, 0.16]); }   // zips
+    for (const s of [-1, 1]) { pkStrap(q, [[-0.15, 1, s * 0.72], [0.35, 1.5, s * 0.92], [0.95, 1.36, s * 1.04], [1.42, 0.7, s * 1.08], [1.6, -0.2, s * 1.12], [1.35, -1.2, s * 1.3], [0.6, -1.9, s * 1.42], [-0.3, -2.3, s * 1.1]], 0.42, dk); }
+    pkStrap(q, [[-0.5, 1.2, -0.2], [-0.6, 1.5, -0.1], [-0.6, 1.5, 0.1], [-0.5, 1.2, 0.2]], 0.14, dk);
+  });
   one('kSling', q => { const d = [0.35, 0.35, 0.35]; sBeam(q, [0.9, 1.55, -1.3], [1.68, -0.5, 0], 0.26, d); sBeam(q, [1.68, -0.5, 0], [1.2, -3.6, 1.7], 0.26, d); sBeam(q, [0.9, 1.55, -1.3], [-0.35, 0.2, -0.4], 0.26, d); sBeam(q, [-0.35, 0.2, -0.4], [0.5, -3.6, 1.9], 0.26, d); q.box(-0.4, -5.2, 1.75, 1.7, -3.4, 2.4, W); q.box(-0.4, -4.1, 2.4, 1.7, -3.4, 2.5, [0.8, 0.8, 0.8]); });
   // in the hand, hanging
   one('kHand', q => { sBeam(q, [-0.6, -1, 0], [0, 0, 0], 0.12, [0.4, 0.4, 0.4]); sBeam(q, [0.6, -1, 0], [0, 0, 0], 0.12, [0.4, 0.4, 0.4]); q.box(-1.1, -2.7, -0.4, 1.1, -1, 0.4, W); q.box(-0.2, -1.5, -0.45, 0.2, -1.2, 0.45, [1.6, 1.3, 0.6]); });
   one('kNylon', q => { loft(q, [[-2.9, 0.5, 0.35], [-2.5, 0.95, 0.7], [-1.6, 0.85, 0.6], [-0.7, 0.4, 0.2], [0, 0.12, 0.08]], 9, W, true, false); });
+}
+// a flat strap along points, two-sided; it lies on the body (its normal points away from the axis of the chest)
+function pkStrap(q, P, w, col) {
+  const nor = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const E = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], t = nor(b.map((c, k) => c - a[k])), o = nor([p[0] - 0.4, p[1] > 1 ? 1.2 : 0.1, p[2] * 0.6]), s = nor(cr(t, o)), n = cr(s, t); return { a: p.map((c, k) => c + s[k] * w / 2 + n[k] * 0.05), b: p.map((c, k) => c - s[k] * w / 2 + n[k] * 0.05), n }; });
+  for (let i = 0; i < P.length - 1; i++) { const A = E[i], B = E[i + 1]; q.quad(A.a, B.a, B.b, A.b, A.n, col); q.quad(A.b, B.b, B.a, A.a, A.n.map(c => -c), col); }
+}
+/* ---------- things made to fit each head: glasses, masks, caps ---------- */
+// per model (metres/10, head frame): height of the eyes and of the nose tip, middle of the face, bridge of the nose, chin
+const PK_HD = { nathan: [1.37, 0.98, 0, 1.13, 0.3], manuel: [1.62, 1.28, -0.02, 1.11, 0.55], eric: [1.6, 1.22, 0.14, 1.2, 0.5], tuan: [1.2, 0.86, 0, 1.13, 0.2], sophia: [1.67, 1.33, 0, 1.33, 0.62], carla: [1.77, 1.42, 0, 1.18, 0.7], claudia: [1.35, 1.02, 0, 1.12, 0.36], lan: [1.42, 1.13, 0, 1.03, 0.5] };
+const PK_FIT = { kMask: 1, kGlass: 1, shades: 1, kCap: 1 }, PK_SK = [];
+// a smooth sheet: f(u, v) -> point, u and v 0..1; the normals point away from the middle of the head
+function pkSheet(q, nu, nv, f, col) {
+  q.grow((nu + 1) * (nv + 1), nu * nv * 6); const base = q.vc, C = EMO.C, I = q.I;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, v = j / nv, p = f(u, v), a = f(Math.max(0, u - 0.02), v), b = f(Math.min(1, u + 0.02), v), c = f(u, Math.max(0, v - 0.02)), d = f(u, Math.min(1, v + 0.02)), x = b.map((t, k) => t - a[k]), y = d.map((t, k) => t - c[k]);
+    let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = Math.hypot(...n) || 1, s = n[0] * (p[0] - C[0]) + n[1] * (p[1] - C[1]) + n[2] * (p[2] - C[2]) < 0 ? -1 / l : 1 / l; n = n.map(t => t * s); q.v(p[0], p[1], p[2], n, typeof col === 'function' ? col(u, v) : col);
+    if (i && j) { const A = base + j * (nu + 1) + i, D = A - nu - 1; for (const t of s > 0 ? [D - 1, D, A, D - 1, A, A - 1] : [D - 1, A, D, D - 1, A - 1, A]) I[q.ic++] = t; }
+  }
+}
+function pkFit(mi, name) {
+  const key = name + '_' + mi; if (PM[key]) return PM[key];
+  const [ey, ny, zc, bx, ch] = PK_HD[RPD.m[mi].name] || PK_HD.eric, skin = PK_SK[mi] || (PK_SK[mi] = headSkin(mi, /tuan|lan/.test(RPD.m[mi].name) ? 40 : 200)), C = EMO.C, W = [1, 1, 1], q = new Geo();
+  const at = (az, y, off) => { let el = 0, p; for (let k = 0; k < 5; k++) { p = skin(az, el, off); el = clamp(el + (y - p[1]) * 0.8, -1.5, 1.5); } return p; };   // on the skin at height y
+  if (name === 'kMask') {
+    const top = t => ey - 0.13 - 0.3 * t * t, bot = t => ch - 0.06 + 0.42 * t * t, A = 1.12;
+    pkSheet(q, 18, 12, (u, v) => { const t = u * 2 - 1, y = top(t) + (bot(t) - top(t)) * v, w = Math.sin(v * Math.PI), p = at(t * A, y, 0.035 + 0.03 * w); let m = 0; for (const s of [-0.16, 0.16]) m += at(t * A + s, y + (ny - y) * 0.12, 0.05)[0]; const k = (1 - t * t) * w * 0.5, z = p[2] + zc * (1 - Math.abs(t)); return [p[0] + Math.max(0, m / 2 + 0.05 - p[0]) * k + Math.sin(v * Math.PI * 7) * 0.012 * w, p[1], z]; }, (u, v) => { const e = Math.min(v, 1 - v) < 0.09 || Math.min(u, 1 - u) < 0.05 ? 0.84 : 1; return [e, e, e]; });
+    for (const s of [-1, 1]) for (const y of [top(1), bot(1)]) { const a = at(s * A, y, 0.04), e = at(s * 1.62, ey - 0.12 + (y > ny ? 0.1 : -0.32), 0.03), m = at(s * 1.36, (y + e[1]) / 2, 0.035); sBeam(q, a, m, 0.022, W); sBeam(q, m, e, 0.022, W); }
+  } else if (name === 'kGlass' || name === 'shades') {
+    const dark = name === 'shades', c = dark ? [0.03, 0.03, 0.035] : [0.07, 0.06, 0.06], rx = dark ? 0.29 : 0.245, ry = dark ? 0.235 : 0.2, n = 22;
+    for (const s of [-1, 1]) {
+      const m = [bx + 0.09, ey - 0.03, zc + s * 0.33], e = (t, k) => { const cs = Math.cos(t), sn = Math.sin(t), z = Math.sign(cs) * Math.pow(Math.abs(cs), 0.72) * rx * k, y = Math.sign(sn) * Math.pow(Math.abs(sn), 0.72) * ry * k * (sn < 0 ? 1.05 : 0.95); return [m[0] - Math.max(0, z / rx) * 0.12 - 0.02 * Math.abs(y / ry), m[1] + y, m[2] + z * s]; };
+      for (let i = 0; i < n; i++) sBeam(q, e(i / n * TAU, 1), e((i + 1) / n * TAU, 1), 0.034, c);
+      if (dark) for (let i = 0; i < n; i++) { const a = e(i / n * TAU, 0.97), b = e((i + 1) / n * TAU, 0.97), g = [0.05, 0.055, 0.07]; q.quad(m, a, b, m, [0.9, 0.35, s * 0.2], g); q.quad(m, b, a, m, [0.9, 0.35, s * 0.2], g); }
+      const h = e(0.35, 1), t0 = at(s * 1.2, ey + 0.02, 0.05), t1 = at(s * 1.62, ey, 0.045), t2 = at(s * 1.85, ey - 0.2, 0.05); t0[2] = s * Math.max(Math.abs(t0[2]), Math.abs(h[2] - zc) + 0.03) + zc * 0.5; sBeam(q, h, t0, 0.036, c); sBeam(q, t0, t1, 0.036, c); sBeam(q, t1, t2, 0.034, c);
+      sBeam(q, [bx + 0.05, ey - 0.12, zc + s * 0.1], [bx + 0.0, ey - 0.2, zc + s * 0.13], 0.03, [0.6, 0.58, 0.55]);   // nose pads
+    }
+    sBeam(q, [bx + 0.09, ey + 0.04, zc - 0.095], [bx + 0.12, ey + 0.06, zc], 0.034, c); sBeam(q, [bx + 0.12, ey + 0.06, zc], [bx + 0.09, ey + 0.04, zc + 0.095], 0.034, c);
+  } else {
+    // a baseball cap: six panels on the skull, a button, a curved peak
+    const y0 = ey + 0.42, lo = az => Math.atan2(y0 - 0.14 * (1 - Math.cos(az)) - C[1], 1), rr = (az, el) => { let s = 0; for (const k of [-0.24, 0, 0.24]) s += Math.hypot(...skin(az + k, el, 0).map((c, i) => c - C[i])); return Math.max(s / 3, Math.hypot(...skin(az, el, 0).map((c, i) => c - C[i])) * 0.99) + 0.075; };
+    const P = (az, v) => { const el = lo(az) + (Math.PI / 2 - lo(az)) * v, r = rr(az, el) * (1 - 0.012 * Math.pow(Math.abs(Math.cos(az * 3)), 24)), ce = Math.cos(el); return [C[0] + Math.cos(az) * ce * r, C[1] + Math.sin(el) * r, C[2] + Math.sin(az) * ce * r]; };
+    pkSheet(q, 36, 10, (u, v) => P(u * TAU, v), (u, v) => { const sm = Math.abs(((u * 6 + 0.5) % 1) - 0.5) < 0.05 ? 0.8 : 1, k = v < 0.06 ? 0.72 : sm; return [k, k, k]; });
+    const tp = P(0, 1); blob(q, tp[0], tp[1], 0, 0.07, 0.05, 0.07, 8, 4, [0.85, 0.85, 0.85]);
+    const pk = off => (u, v) => { const az = (u * 2 - 1) * 1.02, p = P(az, 0.02), l = 0.72 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 2.6))) + 0.01, t = Math.abs(u * 2 - 1); return [p[0] + l * v * (0.97 + 0 * az), p[1] - 0.02 - l * v * 0.2 - t * t * 0.16 * v + off, p[2] * (1 + 0.04 * v)]; };
+    const F = pk(0), G2 = pk(-0.035); q.grow(0, 0); pkPeak(q, F, 1, W); pkPeak(q, G2, -1, [0.55, 0.55, 0.55]);
+    for (let i = 0; i < 16; i++) { const a = F(i / 16, 1), b = F((i + 1) / 16, 1), c = G2((i + 1) / 16, 1), d = G2(i / 16, 1), n = [a[0] - 0.6, 0, a[2]], l = Math.hypot(...n) || 1; q.quad(d, c, b, a, n.map(t => t / l), [0.8, 0.8, 0.8]); q.quad(a, b, c, d, n.map(t => t / l), [0.8, 0.8, 0.8]); }
+  }
+  return (PM[key] = glInst(q, 40));
+}
+function pkPeak(q, f, up, col) {   // the peak of a cap, seen from above (up 1) or below (-1)
+  const n = 16, m = 4; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = f(i / n, j / m), b = f((i + 1) / n, j / m), c = f((i + 1) / n, (j + 1) / m), d = f(i / n, (j + 1) / m), N = [0.15 * up, 0.97 * up, a[2] * 0.25 * up]; const s = (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]); if (s * up > 0) q.quad(a, b, c, d, N, col); else q.quad(d, c, b, a, N, col); }
 }
 const PK_COL = [[0.1, 0.11, 0.13], [0.16, 0.22, 0.36], [0.42, 0.12, 0.13], [0.3, 0.33, 0.24], [0.45, 0.31, 0.2], [0.5, 0.5, 0.52], [0.72, 0.42, 0.5], [0.2, 0.4, 0.44]];
 // what this person wears, from their look (h: rpPerson's hash)
@@ -13916,7 +14015,7 @@ function pkOf(look, h, fem) {
 // called by rpPerson for ordinary people nearby; hp: puts a mesh on the head
 function pkDraw(look, h, fem, hp, yo, o, L) {
   if (!PM.kMask) pkInit(); const k = pkOf(look, h, fem), helm = !!o.helmet;
-  for (const [m, c] of k.h) if (!(helm && (m === 'kCap' || m === 'kPhones')) && !(L.act && m === 'kMask' && /drink|cheers|eat|smoke/.test(L.act))) m === 'shades' ? hp(PM[m], c, 0.98, -0.3, 0.32) : hp(PM[m], c, 1.2, -0.72, 0.1);
+  for (const [m, c] of k.h) if (!(helm && (m === 'kCap' || m === 'kPhones')) && !(L.act && m === 'kMask' && /drink|cheers|eat|smoke/.test(L.act))) PK_FIT[m] ? hp(pkFit(rpOf(look), m), c, 1) : hp(PM[m], c, 1.2, -0.72, 0.1);
   const sit = !!L.act && !/phone|text/.test(L.act);
   if (k.b && !(sit && k.b[0] === 'kPack')) { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)); partAt(PM[k.b[0]], x - 0.75, y + 1.1, z, 0, clamp(p - 0.28, -0.2, 0.6) * 0.7, 0, k.b[1]); }
   if (k.n && !L.act && !o.wave && !o.gun && !o.blade) { rigOut(_BM, RB['hand.L'], yo); const p = m34pt(_BM, RIGC.palmL); partAt(PM[k.n[0]], p[0], p[1] - 0.2, p[2], 0, 0, 0, k.n[1]); }
@@ -13927,13 +14026,13 @@ function pkDraw(look, h, fem, hp, yo, o, L) {
 // The hair is grown on the very head of each model: headSkin() measures it (radius by azimuth and height), a shell
 // covers the scan's own hair and pointed locks lie or stand on it. Built once per model and cut, on first use.
 const EMO = { m: {}, C: [0.12, 1.62, 0], AZ: 24, EL: 13 };
-function headSkin(mi) {
+function headSkin(mi, wMin = 200) {   // wMin: how much of a point must belong to the head (of 255)
   const m = RPD.m[mi], V = b64Arr(m.v, Uint8Array), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), A = RP3.B[mi].A[RB.head], H = RIGC.head, { AZ, EL, C } = EMO;
   const [a, b, c, , d, e, f, , g, h, i] = H, D = a * (e * i - f * h) + b * (f * g - d * i) + c * (d * h - e * g);
   const N = [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d].map(v => v / D), R = new Float32Array(AZ * EL);
-  for (let k = 0; k < V.length / 24; k++) {
-    let w = 0; for (let j = 0; j < 4; j++) if (V[k * 24 + 16 + j] === RB.head) w += V[k * 24 + 20 + j]; if (w < 200) continue;
-    const v = [0, 1, 2].map(j => Q[k * 12 + j] / 150), q = [0, 1, 2].map(r => A[r * 4] * v[0] + A[r * 4 + 1] * v[1] + A[r * 4 + 2] * v[2] + A[r * 4 + 3] - H[r * 4 + 3]);
+  for (let k = 0; k < V.length / 28; k++) {
+    let w = 0; for (let j = 0; j < 4; j++) if (V[k * 28 + 16 + j] === RB.head) w += V[k * 28 + 20 + j]; if (w < wMin) continue;
+    const v = [0, 1, 2].map(j => Q[k * 14 + j] / 150), q = [0, 1, 2].map(r => A[r * 4] * v[0] + A[r * 4 + 1] * v[1] + A[r * 4 + 2] * v[2] + A[r * 4 + 3] - H[r * 4 + 3]);
     const p = [0, 1, 2].map(r => N[r * 3] * q[0] + N[r * 3 + 1] * q[1] + N[r * 3 + 2] * q[2] - C[r]), l = Math.hypot(...p); if (l > 1.6) continue;
     const u = (Math.atan2(p[2], p[0]) / TAU + 1) % 1 * AZ, t = (Math.asin(p[1] / l) / Math.PI + 0.5) * (EL - 1);
     for (let y = Math.floor(t); y <= Math.floor(t) + 1; y++) for (let x = 0; x < AZ; x++) { const dx = Math.abs(((x - u) % AZ + AZ * 1.5) % AZ - AZ / 2) * Math.max(0.15, Math.cos((y / (EL - 1) - 0.5) * Math.PI)); if (y < EL && dx < 1) R[x + y * AZ] = Math.max(R[x + y * AZ], l); }
@@ -38357,8 +38456,8 @@ const MAU = { m: new Map(), V: [], life: 150 };     // look -> { w: [{x,y,z,R,L,
 // the points of model mi at rest: [x, y, z, ...] in cm, and its height
 function mauPts(mi) {
   if (MAU.V[mi]) return MAU.V[mi];
-  const V = b64Arr(RPD.m[mi].v, Uint8Array), D = new DataView(V.buffer), n = V.length / 24, p = new Float32Array(n * 3); let H = 0;
-  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = D.getInt16(i * 24 + k * 2, true) / 150; H = Math.max(H, p[i * 3 + 1]); }
+  const V = b64Arr(RPD.m[mi].v, Uint8Array), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = D.getInt16(i * 28 + k * 2, true) / 150; H = Math.max(H, p[i * 3 + 1]); }
   return MAU.V[mi] = { p, n, H };
 }
 // where a bullet flying along (bx, bz) meets the body: height y, `off` to the side; side -1: going in, 1: coming out
@@ -38748,11 +38847,11 @@ function aoProps() {
 }
 // called by rpPerson with the head frame in _HB; hp puts a mesh on the head
 function aoDraw(a, look, mi, hp, yo, o, L, helm, d) {
-  if (d > 330) return; if (!PM.aLen) aoProps(); const h = (q, s, y, x) => hp(PM[q[0]], q[1], s, y, x), full = a.mu && a.mu[0] !== 'kPhones' && a.mu[0] !== 'aTrau' && a.mu[0] !== 'aVua';
+  if (d > 330) return; if (!PM.aLen) aoProps(); const h = (q, s, y, x) => hp(PM[q[0]], q[1], s, y, x), fit = (q, s) => hp(pkFit(mi, q[0]), q[1], s || 1, s ? (1 - s) * 2 : 0, 0), full = a.mu && a.mu[0] !== 'kPhones' && a.mu[0] !== 'aTrau' && a.mu[0] !== 'aVua';
   if (a.toc && !look.emo && !helm && (!full || a.toc === 11 || a.toc === 14)) { const [m, m2] = aoHair(mi, a.toc), c = rgb01(a.col); instPushM(m, _HB, c[0], c[1], c[2], 0); if (m2) instPushM(m2, _HB, c[0] * 1.25, c[1] * 1.25, c[2] * 1.25, 0); }
-  if (a.mu && !helm && !o.cap && !look.emo) { const m = a.mu[0], big = a.toc ? 1.05 : 1; if (m === 'hat') h(['hat', rgb01('#e6d3a0')], 0.9, 0.5, 0.1); else if (m === 'cap') h(a.mu, 1.2 * big, -0.75, 0.1); else h(a.mu, 1.2 * big, (m === 'aVua' ? -0.98 : -0.72) - (big - 1) * 2, 0.1); }
-  if (a.mat && !(L.act && /drink|cheers|eat|smoke/.test(L.act))) h(a.mat, a.mat[0] === 'aQuy' ? 1.12 : 1.2, a.mat[0] === 'aQuy' ? -0.55 : -0.72, a.mat[0] === 'aQuy' ? 0.2 : 0.1);
-  if (a.kinh && !(a.mat && a.mat[0] === 'aQuy')) a.kinh[0] === 'shades' ? h(a.kinh, 0.98, -0.3, 0.32) : h(a.kinh, 1.2, -0.72, 0.1);
+  if (a.mu && !helm && !o.cap && !look.emo) { const m = a.mu[0], big = a.toc ? 1.05 : 1; if (m === 'hat') h(['hat', rgb01('#e6d3a0')], 0.9, 0.5, 0.1); else if (PK_FIT[m]) fit(a.mu, big); else if (m === 'cap') h(a.mu, 1.2 * big, -0.75, 0.1); else h(a.mu, 1.2 * big, (m === 'aVua' ? -0.98 : -0.72) - (big - 1) * 2, 0.1); }
+  if (a.mat && !(L.act && /drink|cheers|eat|smoke/.test(L.act))) if (PK_FIT[a.mat[0]]) fit(a.mat); else h(a.mat, a.mat[0] === 'aQuy' ? 1.12 : 1.2, a.mat[0] === 'aQuy' ? -0.55 : -0.72, a.mat[0] === 'aQuy' ? 0.2 : 0.1);
+  if (a.kinh && !(a.mat && a.mat[0] === 'aQuy')) PK_FIT[a.kinh[0]] ? fit(a.kinh) : h(a.kinh, 1.2, -0.72, 0.1);
   if (a.lung) {
     const m = a.lung[0]; if (m === 'eScarf') instPushM(PM.eScarf, _HB, ...a.lung[1], 0); else if (m === 'kPack' && L.act && !/phone|text/.test(L.act)) return;
     else { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)), pt = clamp(p - 0.28, -0.2, 0.6) * 0.7; if (m === 'aXich' || m === 'aXich2') partAt(PM[m], _BM[3] - 0.42, _BM[7] - 0.35, _BM[11], 0, pt * 0.5, 0, a.lung[1]); else partAt(PM[m], x - 0.75, y + 1.1, z, 0, pt, 0, a.lung[1]); }

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /* Makes src/3o-people.js: the realistic people of the game (skinned meshes + one photo atlas), from rigged 3D scans.
-   Run:  NODE_PATH=<dir with node_modules: sharp, meshoptimizer> node tools/make-people.js <dir with the .glb files>
+   Run:  NODE_PATH=<dir with node_modules: sharp, meshoptimizer> node tools/make-people.js <dir with the .glb files (1K pictures)> <dir for test pictures> <dir with the 8K pictures: name/*baseColor.jpeg>
+   Also makes src/3o2-matdata.js (heads and hands from the 8K pictures in an atlas of their own, cloth weaves) and
+   src/3o3-aohd.js (clothes at twice the size, only for the CAO graphics level).
 
    Source: free sample people by Renderpeople on Sketchfab, CC BY 4.0 (credited in the THÔNG TIN screen):
      nathan (143a2b1e…), sophia (dc448c3b…), manuel (e65e0fef…), eric (a46bc9f6…), carla (acf520f4…),
@@ -11,7 +13,9 @@
    Vertices stay in the scan's own bind pose (cm); for every bone of the game's skeleton (3k-rig.js) the file holds the
    matrix that takes them to that bone's frame in game units, so the game blends once (3w-people.js). */
 const fs = require('fs'), path = require('path'), sharp = require('sharp');
-const ROOT = path.join(__dirname, '..'), DIR = process.argv[2];
+const ROOT = path.join(__dirname, '..'), DIR = process.argv[2], OUT = process.argv[3], HD = process.argv[4];
+sharp.cache(false);
+const big = n => path.join(HD, n, fs.readdirSync(path.join(HD, n)).find(f => /baseColor/.test(f)));   // the scan's own 8192 x 8192 picture
 const RIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/3k-rig.js'), 'utf8').match(/const RIG = (\{.*?\});\n/)[1]);
 const B = RIG.bones, NB = B.length, RB = {}; B.forEach((b, i) => { RB[b] = i; });
 const EXTRA = ['f1.L', 'f2.L', 'th.L', 'f1.R', 'f2.R', 'th.R']; EXTRA.forEach((b, i) => { RB[b] = NB + i; });   // fingers: turned in the hand's frame
@@ -100,7 +104,7 @@ function bones(J) {
 /* ---------- pictures ---------- */
 const TS = 1024;
 const isSkin = (r, g, b) => r > 75 && r > g * 1.12 && g > b * 1.02 && r - b > 32 && g / r > 0.42;
-async function picture(m) { const { data, info } = await sharp(m.img).removeAlpha().resize(TS, TS).raw().toBuffer({ resolveWithObject: true }); m.px = data; m.pw = info.width; }
+async function picture(m) { const { data, info } = await sharp(big(m.name), { limitInputPixels: false }).removeAlpha().resize(TS, TS, { kernel: 'lanczos3' }).sharpen({ sigma: 0.7, m1: 0.5, m2: 1.1 }).raw().toBuffer({ resolveWithObject: true }); m.px = data; m.pw = info.width; }
 const texel = (m, u, v) => { const x = Math.min(TS - 1, Math.max(0, u * TS | 0)), y = Math.min(TS - 1, Math.max(0, v * TS | 0)), o = (y * TS + x) * 3; return [m.px[o], m.px[o + 1], m.px[o + 2]]; };
 function raster(m, fn, pad) {   // fn(o, tri) for every texel of every triangle
   const { I, U } = m;
@@ -120,7 +124,7 @@ function masks(m, opt) {
   // the usual colour of the shirt and of the trousers; every texel goes to the nearer one, or to none (hair, vest, belt)
   const C = [0, 1, 2].map(() => [0, 0, 0, 0]), at = o => [px[o * 3], px[o * 3 + 1], px[o * 3 + 2]];
   for (let o = 0; o < TS * TS; o++) { const k = lab[o]; if (k !== 1 && k !== 2) continue; const c = at(o); if (isSkin(...c) || (k === 1 && opt.shirt && !opt.shirt(...c))) continue; for (let i = 0; i < 3; i++) C[k][i] += c[i]; C[k][3]++; }
-  const mc = C.map(c => c.slice(0, 3).map(v => v / (c[3] || 1))), sum = [0, 0, 0], cnt = [0, 0, 0], on = new Uint8Array(TS * TS), lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const mc = C.map(c => c.slice(0, 3).map(v => v / (c[3] || 1))), sum = [0, 0, 0], cnt = [0, 0, 0], on = m.on = new Uint8Array(TS * TS), lum = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
   for (let o = 0; o < TS * TS; o++) {
     const k = lab[o]; if (!k || k === 3) continue; const c = at(o); if (isSkin(...c)) continue;
     const ds = len(sub(c, mc[1])), dp = k === 1 ? 1e9 : len(sub(c, mc[2])), w = k === 2 ? (opt.hang && ds < dp * 0.5 ? 1 : 2) : ds < dp ? 1 : 2; if (Math.min(ds, dp) > (opt.near || 120) && !(k === 2 && w === 2)) continue;
@@ -130,7 +134,77 @@ function masks(m, opt) {
   for (let it = 0; it < 6; it++) { const c = Uint8Array.from(on); for (let y = 1; y < TS - 1; y++) for (let x = 1; x < TS - 1; x++) { const o = y * TS + x; if (c[o] || (lab[o] && it > 1) || (lab[o] === 0 && isSkin(...at(o)))) continue; const w = c[o - 1] || c[o + 1] || c[o - TS] || c[o + TS]; if (w) on[o] = w; } }
   const mean = sum.map((v, i) => v / (cnt[i] || 1)), out = Buffer.alloc(TS * TS * 3);
   for (let o = 0; o < TS * TS; o++) { const k = on[o], L = lum(at(o)), mm = mean[k || (lab[o] === 1 ? 1 : 2)] || 128, kf = Math.min(1, mm / 90); if (k) out[o * 3 + k - 1] = 255; out[o * 3 + 2] = Math.max(20, Math.min(255, 128 * (1 + (L / mm - 1) * (0.35 + 0.65 * kf)))); }
-  m.mask = out; m.mean = mean;
+  m.mask = out; m.mean = mean; m.lab = lab;
+}
+
+/* ---------- heads and hands in an atlas of their own, cut from the 8K pictures ---------- */
+// every island of the picture that belongs to the head or a hand gets a new, bigger place: FT x FT texels per person
+const FT = 1024, HANDB = new Set(['hand.L', 'hand.R', ...EXTRA].map(b => RB[b]));
+let _raw = [];   // the last pictures, 200 MB each
+async function raw8(n) { let e = _raw.find(q => q[0] === n); if (!e) { const { data, info } = await sharp(big(n), { limitInputPixels: false }).removeAlpha().raw().toBuffer({ resolveWithObject: true }); e = [n, data, info.width]; _raw.push(e); if (_raw.length > 2) _raw.shift(); } return e; }
+async function headAtlas(m, tileOf) {
+  const nv = m.P.length / 3, par = Int32Array.from({ length: nv }, (_, i) => i), f = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }, key = new Map(), used = new Uint8Array(nv); for (const i of m.I) used[i] = 1;
+  for (let i = 0; i < nv; i++) if (used[i]) { const k = tileOf(i) + ',' + m.U[i * 2].toFixed(5) + ',' + m.U[i * 2 + 1].toFixed(5); if (key.has(k)) par[f(i)] = f(key.get(k)); else key.set(k, i); }
+  for (let t = 0; t < m.I.length; t += 3) { par[f(m.I[t])] = f(m.I[t + 1]); par[f(m.I[t + 1])] = f(m.I[t + 2]); }
+  const C = new Map();
+  for (let t = 0; t < m.I.length; t += 3) {
+    const r = f(m.I[t]); let c = C.get(r); if (!c) C.set(r, c = { r, T: [], head: 0, hand: 0, n: 0, b: [1, 1, 0, 0], a3: 0, a2: 0, fz: 0, sk: 0, L: [], tile: tileOf(m.I[t]) }); c.T.push(t); c.n++;
+    const q = [0, 1, 2].map(k => m.I[t + k]), P3 = q.map(i => [...m.P.slice(i * 3, i * 3 + 3)]), U = q.map(i => [m.U[i * 2], m.U[i * 2 + 1]]), a = len(cross(sub(P3[1], P3[0]), sub(P3[2], P3[0]))) / 2;
+    c.a3 += a; c.a2 += Math.abs((U[1][0] - U[0][0]) * (U[2][1] - U[0][1]) - (U[2][0] - U[0][0]) * (U[1][1] - U[0][1])) / 2;
+    for (const i of q) { const w = m.W[i][0][0]; if (w === RB.head || w === RB.neck) c.head++; if (HANDB.has(w)) c.hand++; c.b = [Math.min(c.b[0], m.U[i * 2]), Math.min(c.b[1], m.U[i * 2 + 1]), Math.max(c.b[2], m.U[i * 2]), Math.max(c.b[3], m.U[i * 2 + 1])]; }
+    const p = M_[c.tile], uu = (U[0][0] + U[1][0] + U[2][0]) / 3, vv = (U[0][1] + U[1][1] + U[2][1]) / 3; const tx = texel(p, uu, vv), y = (P3[0][1] + P3[1][1] + P3[2][1]) / 3; c.L.push(tx[0] + tx[1] + tx[2]);
+    if (isSkin(...tx)) { c.sk += a; if (y > m.J.head[1] - 3) c.fz += a * Math.max(0, m.N[q[0] * 3 + 2]) ** 2; }
+  }
+  const L = [...C.values()].filter(c => (m.tile2 !== undefined && c.tile === m.head) || c.head > c.n * 1.5 || (c.hand > c.n * 1.2 && c.sk > c.a3 * 0.4)), heads = L.filter(c => c.hand <= c.n);
+  const face = heads.reduce((a, c) => c.fz > a.fz ? c : a);
+  for (const c of L) {
+    const eye = c !== face && c.head > c.n * 2 && [165, 195, 225, 255, 480].includes(c.n);
+    c.mat = c === face ? 1 : c.hand > c.n ? 1 : eye ? 2 : c.sk > c.a3 * 0.6 ? 1 : 3; c.src = Math.sqrt(c.a2 / c.a3) * 8192;   // texels per cm in the 8K picture
+    const mean = c.L.reduce((a, b) => a + b) / c.L.length, sd = Math.sqrt(c.L.reduce((a, b) => a + (b - mean) ** 2, 0) / c.L.length);
+    c.want = c === face ? 1 : eye ? (sd < 12 ? 0.2 : 1.4) : c.hand > c.n ? 0.24 : [282, 522, 428, 556].includes(c.n) || c.n < 20 ? 0.22 : c.head < c.n * 2.6 ? 0.34 : c.mat === 3 ? 0.45 : 0.5;   // (282..556: teeth and tongue)
+  }
+  // the greatest density that still fits
+  const pack = d => { const R = L.map(c => { const s = Math.min(1, d * c.want / c.src); return { c, s, w: Math.ceil((c.b[2] - c.b[0]) * 8192 * s) + 8, h: Math.ceil((c.b[3] - c.b[1]) * 8192 * s) + 8 }; }).sort((a, b) => b.h - a.h), sky = [[0, 0, FT]];
+    for (const r of R) { let best = null; for (let i = 0; i < sky.length; i++) { const x = sky[i][0]; if (x + r.w > FT) continue; let y = 0; for (const [sx, sy, sw] of sky) if (sx < x + r.w && sx + sw > x) y = Math.max(y, sy); if (y + r.h <= FT && (!best || y < best[1])) best = [x, y]; } if (!best) return null; r.x = best[0]; r.y = best[1];
+      const n = []; for (const [sx, sy, sw] of sky) { const e = sx + sw, x0 = r.x, x1 = r.x + r.w; if (e <= x0 || sx >= x1) { n.push([sx, sy, sw]); continue; } if (sx < x0) n.push([sx, sy, x0 - sx]); if (e > x1) n.push([x1, sy, e - x1]); } n.push([r.x, r.y + r.h, r.w]); sky.length = 0; sky.push(...n.sort((a, b) => a[0] - b[0])); }
+    return R; };
+  let lo = 4, hi = 130; for (let i = 0; i < 14; i++) { const q = (lo + hi) / 2; if (pack(q)) lo = q; else hi = q; }
+  const R = pack(lo), px = Buffer.alloc(FT * FT * 3), on = new Uint8Array(FT * FT); m.U2 = new Float64Array(nv * 2); m.mat = new Uint8Array(nv);
+  for (const r of R) {
+    const c = r.c, [, data, W] = await raw8(M_[c.tile].name), x0 = Math.floor(c.b[0] * W), y0 = Math.floor(c.b[1] * W), pad = Math.ceil(4 / r.s), sx = Math.max(0, x0 - pad), sy = Math.max(0, y0 - pad), sw = Math.min(W - sx, Math.round(r.w / r.s)), sh = Math.min(W - sy, Math.round(r.h / r.s));
+    let im = sharp(data, { raw: { width: W, height: W, channels: 3 }, limitInputPixels: false }).extract({ left: sx, top: sy, width: sw, height: sh }).resize(r.w, r.h, { fit: 'fill', kernel: 'lanczos3' });
+    im = im.sharpen({ sigma: 0.8, m1: 0.7, m2: 1.6 }); let b = await im.raw().toBuffer();
+    if (c.mat !== 3) { const wide = await sharp(b, { raw: { width: r.w, height: r.h, channels: 3 } }).blur(c === face ? 9 : 5).raw().toBuffer(); b = Buffer.from(b); for (let i = 0; i < b.length; i++) b[i] = Math.max(0, Math.min(255, b[i] + (b[i] - wide[i]) * (c.mat === 2 ? 0.45 : 0.32))); }   // local contrast: brows, lashes, lips
+    for (let y = 0; y < r.h; y++) b.copy(px, ((r.y + y) * FT + r.x) * 3, y * r.w * 3, (y + 1) * r.w * 3);
+    const kx = r.w / sw, ky = r.h / sh;
+    for (const t of c.T) {
+      const p = [0, 1, 2].map(q => { const i = m.I[t + q], X = r.x + (m.U[i * 2] * W - sx) * kx, Y = r.y + (m.U[i * 2 + 1] * W - sy) * ky; m.U2[i * 2] = X / FT; m.U2[i * 2 + 1] = Y / FT; m.mat[i] = c.mat; return [X, Y]; });
+      const e = (i, j, x, y) => (p[j][0] - p[i][0]) * (y - p[i][1]) - (p[j][1] - p[i][1]) * (x - p[i][0]), s = Math.sign(e(0, 1, p[2][0], p[2][1])) || 1;
+      for (let y = Math.max(0, Math.floor(Math.min(p[0][1], p[1][1], p[2][1])) - 1); y <= Math.min(FT - 1, Math.max(p[0][1], p[1][1], p[2][1]) + 1); y++) for (let x = Math.max(0, Math.floor(Math.min(p[0][0], p[1][0], p[2][0])) - 1); x <= Math.min(FT - 1, Math.max(p[0][0], p[1][0], p[2][0]) + 1); x++) if (e(0, 1, x + 0.5, y + 0.5) * s >= -0.5 && e(1, 2, x + 0.5, y + 0.5) * s >= -0.5 && e(2, 0, x + 0.5, y + 0.5) * s >= -0.5) on[y * FT + x] = 1;
+    }
+  }
+  // colour grows outwards over the empty parts, so small mip levels show no dark seams
+  let sum = [0, 0, 0], cnt = 0; for (let o = 0; o < FT * FT; o++) if (on[o]) { for (let c = 0; c < 3; c++) sum[c] += px[o * 3 + c]; cnt++; }
+  for (let it = 0; it < 14; it++) { const w = Uint8Array.from(on); for (let y = 0; y < FT; y++) for (let x = 0; x < FT; x++) { const o = y * FT + x; if (w[o]) continue; let n = 0, a = [0, 0, 0]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= FT || Y >= FT || !w[Y * FT + X]) continue; const q = (Y * FT + X) * 3; a[0] += px[q]; a[1] += px[q + 1]; a[2] += px[q + 2]; n++; } if (n) { for (let c = 0; c < 3; c++) px[o * 3 + c] = a[c] / n; on[o] = 1; } } }
+  for (let o = 0; o < FT * FT; o++) if (!on[o]) for (let c = 0; c < 3; c++) px[o * 3 + c] = sum[c] / cnt;
+  console.log('  head atlas', L.length, 'islands,', lo.toFixed(0), 'px/cm on the face (was', (face.src / 8).toFixed(1) + ')', L.map(c => c.mat + ':' + c.n).join(' '));
+  return px;
+}
+let M_ = null;
+
+/* ---------- cloth weaves: a piece of the 8K picture, made to repeat ---------- */
+async function weave(n, box, amp) {
+  // the calmest of a few places in the box: no seams, no holes
+  const [, D, WW] = await raw8(n); let u = 0, v = 0, bd = 1e9;
+  for (let k = 0; k < 49; k++) { const cu = box[0] + (box[2] - box[0]) * (k % 7) / 6, cv = box[1] + (box[3] - box[1]) * (k / 7 | 0) / 6, B = []; for (let by = 0; by < 12; by++) for (let bx = 0; bx < 12; bx++) { let a = 0; for (let y = 0; y < 48; y += 3) for (let x = 0; x < 48; x += 3) a += D[((Math.round(cv * WW) + by * 50 + y) * WW + Math.round(cu * WW) + bx * 50 + x) * 3 + 1]; B.push(a / 256); } B.sort((a, b) => a - b); const w = (B[143] - B[0]) / B[72]; if (w < bd) { bd = w; u = cu; v = cv; } }
+  console.log('weave', n, u.toFixed(3), v.toFixed(3), bd.toFixed(2));
+  const N = 512, B2 = 96, [, d, W] = await raw8(n), g = await sharp(d, { raw: { width: W, height: W, channels: 3 }, limitInputPixels: false }).extract({ left: Math.round(u * W), top: Math.round(v * W), width: N + B2, height: N + B2 }).greyscale().raw().toBuffer({ resolveWithObject: true }), ch = g.info.channels, w = N + B2;
+  const a = new Float32Array(w * w); for (let i = 0; i < w * w; i++) a[i] = g.data[i * ch];
+  const bl = await sharp(Buffer.from(Uint8Array.from(a)), { raw: { width: w, height: w, channels: 1 } }).blur(9).raw().toBuffer({ resolveWithObject: true }); for (let i = 0; i < w * w; i++) a[i] -= bl.data[i * bl.info.channels];
+  const o = new Float32Array(N * N); let s2 = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {   // the last strip fades into the piece before the first
+    const at = (X, Y) => a[Y * w + X], kx = x < B2 ? x / B2 : 1, ky = y < B2 ? y / B2 : 1, row = Y => at(x, Y) * Math.sqrt(kx) + (kx < 1 ? at(x + N, Y) * Math.sqrt(1 - kx) : 0); const q = row(y) * Math.sqrt(ky) + (ky < 1 ? row(y + N) * Math.sqrt(1 - ky) : 0); o[y * N + x] = q; s2 += q * q; }
+  const sd = Math.sqrt(s2 / (N * N)) || 1; return Uint8Array.from(o, q => Math.max(0, Math.min(255, 128 + q / sd * amp)));
 }
 
 /* ---------- a head from an unrigged scan ---------- */
@@ -163,11 +237,12 @@ function graft(body, head, neckY) {   // head's triangles onto body, weighted be
   const { MeshoptSimplifier: MS } = await import(require.resolve('meshoptimizer').replace(/index\.js$/, 'meshopt_simplifier.js')); await MS.ready;
   const NAMES = ['nathan', 'sophia', 'manuel', 'eric', 'carla', 'claudia', 'mei', 'dennis'], M = {};
   for (const n of NAMES) { M[n] = load(n); await picture(M[n]); }
-  axes(M.mei, (x, y, z) => [y, z, x]); axes(M.dennis, (x, y, z) => [x, z, -y]);
+  M_ = M; axes(M.mei, (x, y, z) => [y, z, x]); axes(M.dennis, (x, y, z) => [x, z, -y]);
+  const MARKS = [[[331, 36, 356, 64], -40, 6], [[208, 222, 258, 252], -48, 4], [[193, 97, 209, 117], 28, 6]];
   const patch = (px, box, dx, dy) => { const s = TS / 500; for (let y = box[1] * s | 0; y < box[3] * s; y++) for (let x = box[0] * s | 0; x < box[2] * s; x++) { const o = (y * TS + x) * 3, q = ((y + dy * s | 0) * TS + (x + dx * s | 0)) * 3; px[o] = px[q]; px[o + 1] = px[q + 1]; px[o + 2] = px[q + 2]; } };
   masks(M.nathan, { hang: true, fix: (px, lab) => { for (let o = 0; o < TS * TS; o++) if (lab[o] === 3) { const r = px[o * 3], g = px[o * 3 + 1], b = px[o * 3 + 2]; if (Math.min(r, g, b) > 105) px[o * 3] = px[o * 3 + 1] = px[o * 3 + 2] = 34; } } });   // plain black shoes
   masks(M.sophia, { hang: true, shirt: (r, g, b) => b > 140, near: 90 });
-  masks(M.manuel, { hang: true, fix: px => { patch(px, [331, 36, 356, 64], -40, 6); patch(px, [208, 222, 258, 252], -48, 4); patch(px, [193, 97, 209, 117], 28, 6); } });
+  masks(M.manuel, { hang: true, fix: px => MARKS.forEach(a => patch(px, ...a)) });
   masks(M.eric, { shirt: (r, g, b) => b > 150, near: 62 }); masks(M.carla, {}); masks(M.claudia, { waist: 4, shirt: (r, g, b) => b > 150 });
   for (const n of ['mei', 'dennis']) { M[n].mask = Buffer.alloc(TS * TS * 3, 0); M[n].mean = [0, 0, 0]; }
   const copy = m => Object.assign({}, m, { P: m.P.slice(), N: m.N.slice(), U: m.U.slice(), I: m.I.slice(), W: m.W.slice() });
@@ -187,32 +262,35 @@ function graft(body, head, neckY) {   // head's triangles onto body, weighted be
     dropTris(b, t => { const p = triMid(b, t), c = triCol(b, t), k = b.W[b.I[t]][0][0]; if (k === RB.head) return true; return p[1] > 146 && Math.abs(p[0]) < 14 && isSkin(...c); });
     graft(b, h); b.head = 'dennis'; M.tuan = b;
   }
-  const LIST = [['nathan', 0], ['manuel', 0], ['eric', 0], ['tuan', 0], ['sophia', 1], ['carla', 1], ['claudia', 1], ['lan', 1]], out = [];
+  const LIST = [['nathan', 0], ['manuel', 0], ['eric', 0], ['tuan', 0], ['sophia', 1], ['carla', 1], ['claudia', 1], ['lan', 1]], out = [], HEADS = [];
   for (const [n, fem] of LIST) {
     const m = M[n], nv = m.P.length / 3, { A, fin, g, rt, hk } = bones(m.J), tile = i => NAMES.indexOf(m.tile2 !== undefined && i >= m.tile2 ? m.head : n === 'lan' ? 'claudia' : n === 'tuan' ? 'eric' : n);
+    const hpx = await headAtlas(m, i => NAMES[tile(i)]); HEADS.push(hpx); const hi = out.length;
     // simpler meshes; the head and hands count more, so faces keep their shape
     const Q = new Float32Array(nv * 3), AT = new Float32Array(nv * 5), H = m.J.head;
     for (let i = 0; i < nv; i++) { const wh = m.W[i].reduce((s, w) => s + (w[0] === RB.head ? w[1] : 0), 0), k = 1 + 1.3 * wh; for (let c = 0; c < 3; c++) { Q[i * 3 + c] = H[c] + (m.P[i * 3 + c] - H[c]) * k; AT[i * 5 + c] = m.N[i * 3 + c]; } AT[i * 5 + 3] = m.U[i * 2]; AT[i * 5 + 4] = m.U[i * 2 + 1]; }
     const lods = []; let src = m.I;
-    for (const [tri, w] of [[3600, 0.25], [1300, 0.2], [420, 0.1]]) { const [ix, err] = MS.simplifyWithAttributes(src, Q, 3, AT, 5, [w, w, w, 0.5, 0.5], null, tri * 3, 1, tri < 1000 ? ['Permissive'] : []); lods.push(ix); src = ix; }
+    for (const [tri, w] of [[9000, 0.3], [3600, 0.25], [1300, 0.2], [420, 0.1]]) { const [ix, err] = MS.simplifyWithAttributes(src, Q, 3, AT, 5, [w, w, w, 0.5, 0.5], null, tri * 3, 1, tri < 1000 ? ['Permissive'] : []); lods.push(ix); src = ix; }
     const used = new Map(), order = []; for (const L of lods) for (const i of L) if (!used.has(i)) { used.set(i, order.length); order.push(i); }
-    const V = Buffer.alloc(order.length * 24);
+    const V = Buffer.alloc(order.length * 28);
     order.forEach((i, o) => {
-      const q = o * 24; for (let c = 0; c < 3; c++) V.writeInt16LE(Math.round(m.P[i * 3 + c] * 150), q + c * 2);
+      const q = o * 28; for (let c = 0; c < 3; c++) V.writeInt16LE(Math.round(m.P[i * 3 + c] * 150), q + c * 2);
       const nn = norm([m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2]]); for (let c = 0; c < 3; c++) V.writeInt8(Math.round(nn[c] * 127), q + 8 + c);
+      V[q + 11] = m.mat[i]; if (m.mat[i]) { V.writeUInt16LE(Math.round((hi % 4 + m.U2[i * 2]) / 4 * 65535), q + 24); V.writeUInt16LE(Math.round(((hi >> 2) + m.U2[i * 2 + 1]) / 2 * 65535), q + 26); }   // 24: place in the atlas of heads; 11: 1 skin, 2 eye, 3 hair
       const t = tile(i), u = (t % 4 + Math.max(0.001, Math.min(0.999, m.U[i * 2]))) / 4, v = ((t >> 2) + Math.max(0.001, Math.min(0.999, m.U[i * 2 + 1]))) / 2; V.writeUInt16LE(Math.round(u * 65535), q + 12); V.writeUInt16LE(Math.round(v * 65535), q + 14);
       const w = m.W[i].slice(0, 4), s = w.reduce((a, b) => a + b[1], 0); let left = 255; w.forEach((e, c) => { const x = c === w.length - 1 ? left : Math.min(left, Math.round(e[1] / s * 255)); left -= x; V[q + 16 + c] = e[0]; V[q + 20 + c] = x; });
     });
     let y0 = 1e9, y1 = -1e9; for (const i of order) { y0 = Math.min(y0, m.P[i * 3 + 1]); y1 = Math.max(y1, m.P[i * 3 + 1]); }
-    out.push({ name: n, fem, nv: order.length, h: +(y1 * g * RIG.scale).toFixed(2), sole: +(y0 * g * RIG.scale).toFixed(2), A, fin, rt, hk, v: V.toString('base64'), l: lods.map(L => Buffer.from(Uint16Array.from([...L].map(i => used.get(i))).buffer).toString('base64')) });
+    out.push({ name: n, fem, nv: order.length, h: +(y1 * g * RIG.scale).toFixed(2), sole: +(y0 * g * RIG.scale).toFixed(2), bt: n === 'lan' ? NAMES.indexOf('claudia') : n === 'tuan' ? NAMES.indexOf('eric') : NAMES.indexOf(n), A, fin, rt, hk, v: V.toString('base64'), l: lods.map(L => Buffer.from(Uint16Array.from([...L].map(i => used.get(i))).buffer).toString('base64')) });
     console.log(n, 'verts', order.length, 'tris', lods.map(l => l.length / 3).join('/'), 'height', out[out.length - 1].h, 'sole', out[out.length - 1].sole);
   }
   // the atlas: 4 x 2 pictures
   const comp = async (get, sz, q) => { const L = []; for (let i = 0; i < 8; i++) L.push({ input: await sharp(get(M[NAMES[i]]), { raw: { width: TS, height: TS, channels: 3 } }).resize(sz, sz).png().toBuffer(), left: i % 4 * sz, top: (i >> 2) * sz }); return sharp({ create: { width: sz * 4, height: sz * 2, channels: 3, background: '#000' } }).composite(L).webp({ quality: q, effort: 6 }).toBuffer(); };
   // empty parts of the pictures (the scan's watermark pattern) get flat colour: smaller file, no bleeding
-  for (const n of NAMES) { const m = M[n], on = new Uint8Array(TS * TS); raster(m, o => { on[o] = 1; }, 5); for (let o = 0; o < TS * TS; o++) if (!on[o]) { m.px[o * 3] = 70; m.px[o * 3 + 1] = 64; m.px[o * 3 + 2] = 60; m.mask[o * 3] = m.mask[o * 3 + 1] = 0; m.mask[o * 3 + 2] = 128; } }
-  const tex = await comp(m => m.px, 1024, 78), mask = await comp(m => m.mask, 512, 70);
-  if (process.argv[3]) { await sharp(tex).png().toFile(process.argv[3] + '/tex.png'); await sharp(mask).png().toFile(process.argv[3] + '/mask.png'); }
+  for (const n of NAMES) { const m = M[n], on = m.cov = new Uint8Array(TS * TS); raster(m, o => { on[o] = 1; }, 5); for (let o = 0; o < TS * TS; o++) if (!on[o]) { m.px[o * 3] = 70; m.px[o * 3 + 1] = 64; m.px[o * 3 + 2] = 60; m.mask[o * 3] = m.mask[o * 3 + 1] = 0; m.mask[o * 3 + 2] = 128; } }
+  for (const n of ['mei', 'dennis']) for (let o = 0; o < TS * TS; o++) { M[n].px[o * 3] = 70; M[n].px[o * 3 + 1] = 64; M[n].px[o * 3 + 2] = 60; }   // only their heads are used
+  const tex = await comp(m => m.px, 1024, 78), mask = await comp(m => m.mask, 1024, 72);
+  if (OUT) { await sharp(tex).png().toFile(OUT + '/tex.png'); await sharp(mask).png().toFile(OUT + '/mask.png'); }
   const js = `/* =====================================================================
    3o-people.js: realistic people (skinned meshes and their photo atlas), made by tools/make-people.js (do not edit by hand)
    Based on free sample scans by Renderpeople (sketchfab.com/renderpeople), CC BY 4.0, changed: fewer triangles, smaller
@@ -221,4 +299,23 @@ function graft(body, head, neckY) {   // head's triangles onto body, weighted be
 const RPD = ${JSON.stringify({ tex: 'data:image/webp;base64,' + tex.toString('base64'), mask: 'data:image/webp;base64,' + mask.toString('base64'), m: out })};
 `;
   fs.writeFileSync(path.join(ROOT, 'src/3o-people.js'), js); console.log('picture', tex.length >> 10, 'KB, mask', mask.length >> 10, 'KB, file', js.length >> 10, 'KB');
+  // heads, weaves
+  const q64 = b => 'data:image/webp;base64,' + b.toString('base64'), LH = []; for (let i = 0; i < 8; i++) LH.push({ input: await sharp(HEADS[i], { raw: { width: FT, height: FT, channels: 3 } }).png().toBuffer(), left: i % 4 * FT, top: (i >> 2) * FT });
+  const headT = await sharp({ create: { width: FT * 4, height: FT * 2, channels: 3, background: '#000' } }).composite(LH).webp({ quality: 84, effort: 6 }).toBuffer();
+  const F = []; for (const [n, b, a] of [['nathan', [0.03, 0.05, 0.12, 0.4], 34], ['manuel', [0.05, 0.03, 0.2, 0.2], 34], ['claudia', [0.04, 0.06, 0.1, 0.2], 30]]) F.push(await weave(n, b, a));
+  const fb = Buffer.alloc(512 * 512 * 3); for (let i = 0; i < 512 * 512; i++) for (let c = 0; c < 3; c++) fb[i * 3 + c] = F[c][i];
+  const fab = await sharp(fb, { raw: { width: 512, height: 512, channels: 3 } }).webp({ quality: 86, effort: 6, smartSubsample: true }).toBuffer(), fabP = await sharp(fb, { raw: { width: 512, height: 512, channels: 3 } }).png().toBuffer();
+  if (OUT) { fs.writeFileSync(OUT + '/heads.webp', headT); fs.writeFileSync(OUT + '/fab.png', fabP); }
+  const note = '   Made by tools/make-people.js (do not edit by hand) from free sample scans by Renderpeople (sketchfab.com/renderpeople),\n   CC BY 4.0, changed. Drawn by 3w-people.js.\n   ===================================================================== */\n', line = '/* =====================================================================\n';
+  fs.writeFileSync(path.join(ROOT, 'src/3o2-matdata.js'), line + '   3o2-matdata.js: heads and hands of the people in sharp pictures, and cloth weaves (r denim, g knit, b woven cotton).\n' + note + `const RPH = ${JSON.stringify({ tex: q64(headT), fab: 'data:image/png;base64,' + fabP.toString('base64') })};\n`);
+  // clothes at twice the size, one picture per body (CAO only)
+  const HS = 2048, hd = {};
+  for (const n of NAMES.slice(0, 6)) {
+    const m = M[n], b = Buffer.from(await sharp(big(n), { limitInputPixels: false }).removeAlpha().resize(HS, HS, { kernel: 'lanczos3' }).sharpen({ sigma: 0.7, m1: 0.5, m2: 1.2 }).raw().toBuffer());
+    if (n === 'manuel') for (const [box, dx, dy] of MARKS) { const s = HS / 500; for (let y = box[1] * s | 0; y < box[3] * s; y++) for (let x = box[0] * s | 0; x < box[2] * s; x++) { const o = (y * HS + x) * 3, q = ((y + dy * s | 0) * HS + (x + dx * s | 0)) * 3; b[o] = b[q]; b[o + 1] = b[q + 1]; b[o + 2] = b[q + 2]; } }
+    for (let y = 0; y < HS; y++) for (let x = 0; x < HS; x++) { const o = (y * HS + x) * 3, q = (y >> 1) * TS + (x >> 1); if (n === 'nathan' && m.lab[q] === 3 && Math.min(b[o], b[o + 1], b[o + 2]) > 105) b[o] = b[o + 1] = b[o + 2] = 34; if (!m.cov[q]) { b[o] = 70; b[o + 1] = 64; b[o + 2] = 60; } }
+    const w = await sharp(b, { raw: { width: HS, height: HS, channels: 3 } }).webp({ quality: 80, effort: 6 }).toBuffer(); hd[NAMES.indexOf(n)] = q64(w); if (OUT) fs.writeFileSync(OUT + '/ao-' + n + '.webp', w); console.log('clothes', n, w.length >> 10, 'KB');
+  }
+  fs.writeFileSync(path.join(ROOT, 'src/3o3-aohd.js'), line + '   3o3-aohd.js: the clothes of the people at twice the size, loaded only at the CAO graphics level.\n' + note + `const RPHD = ${JSON.stringify(hd)};\n`);
+  console.log('heads', headT.length >> 10, 'KB, weaves', fabP.length >> 10, 'KB');
 })();

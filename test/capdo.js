@@ -41,7 +41,7 @@ const { openGame, checker } = require('./lib.js');
     const hurt = () => { P.hp = PLAYER_HP; P.armor = 0; hurtPlayer(50); const d = PLAYER_HP - P.hp; P.hp = PLAYER_HP; return +d.toFixed(1); };
     set('da', 0); const h0 = hurt(); set('da', 3); res.da = [h0, hurt()];
     const zed = f => { const z = spawnZombie(P.x + 14, P.y, 'walker'); z.hp = 1e5; P.aim = 0; f(); const d = 1e5 - z.hp; z.remove = true; zombies.splice(zombies.indexOf(z), 1); return +d.toFixed(1); };
-    set('don', 0); const f0 = zed(punch); set('don', 3); res.don = [f0, zed(punch)];
+    set('don', 0); const blow = () => voLand({ M: VO_MV.cross, k: 'cross' }), f0 = zed(blow); set('don', 3); res.don = [f0, zed(blow)];
     set('don', 0); const s0 = zed(() => meleeHit(P.x, P.y, 0, WEAP.sword, 'player')); set('don', 3); res.chem = [s0, zed(() => meleeHit(P.x, P.y, 0, WEAP.sword, 'player'))];
     set('sung', 3); const w = skGun(WEAP.rifle, false); res.sung = [w.dmg / WEAP.rifle.dmg, w.spread / WEAP.rifle.spread, WEAP.rifle.dmg]; set('sung', 0); res.sung0 = skGun(WEAP.rifle, false) === WEAP.rifle;
     const v = vehicles.find(q => q.type === 'sedan' || q.type === 'hatch') || vehicles[0], drv = v.driver; v.driver = 'player';

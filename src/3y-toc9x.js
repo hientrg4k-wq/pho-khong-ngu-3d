@@ -4,13 +4,13 @@
 // The hair is grown on the very head of each model: headSkin() measures it (radius by azimuth and height), a shell
 // covers the scan's own hair and pointed locks lie or stand on it. Built once per model and cut, on first use.
 const EMO = { m: {}, C: [0.12, 1.62, 0], AZ: 24, EL: 13 };
-function headSkin(mi) {
+function headSkin(mi, wMin = 200) {   // wMin: how much of a point must belong to the head (of 255)
   const m = RPD.m[mi], V = b64Arr(m.v, Uint8Array), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), A = RP3.B[mi].A[RB.head], H = RIGC.head, { AZ, EL, C } = EMO;
   const [a, b, c, , d, e, f, , g, h, i] = H, D = a * (e * i - f * h) + b * (f * g - d * i) + c * (d * h - e * g);
   const N = [e * i - f * h, c * h - b * i, b * f - c * e, f * g - d * i, a * i - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d].map(v => v / D), R = new Float32Array(AZ * EL);
-  for (let k = 0; k < V.length / 24; k++) {
-    let w = 0; for (let j = 0; j < 4; j++) if (V[k * 24 + 16 + j] === RB.head) w += V[k * 24 + 20 + j]; if (w < 200) continue;
-    const v = [0, 1, 2].map(j => Q[k * 12 + j] / 150), q = [0, 1, 2].map(r => A[r * 4] * v[0] + A[r * 4 + 1] * v[1] + A[r * 4 + 2] * v[2] + A[r * 4 + 3] - H[r * 4 + 3]);
+  for (let k = 0; k < V.length / 28; k++) {
+    let w = 0; for (let j = 0; j < 4; j++) if (V[k * 28 + 16 + j] === RB.head) w += V[k * 28 + 20 + j]; if (w < wMin) continue;
+    const v = [0, 1, 2].map(j => Q[k * 14 + j] / 150), q = [0, 1, 2].map(r => A[r * 4] * v[0] + A[r * 4 + 1] * v[1] + A[r * 4 + 2] * v[2] + A[r * 4 + 3] - H[r * 4 + 3]);
     const p = [0, 1, 2].map(r => N[r * 3] * q[0] + N[r * 3 + 1] * q[1] + N[r * 3 + 2] * q[2] - C[r]), l = Math.hypot(...p); if (l > 1.6) continue;
     const u = (Math.atan2(p[2], p[0]) / TAU + 1) % 1 * AZ, t = (Math.asin(p[1] / l) / Math.PI + 0.5) * (EL - 1);
     for (let y = Math.floor(t); y <= Math.floor(t) + 1; y++) for (let x = 0; x < AZ; x++) { const dx = Math.abs(((x - u) % AZ + AZ * 1.5) % AZ - AZ / 2) * Math.max(0.15, Math.cos((y / (EL - 1) - 0.5) * Math.PI)); if (y < EL && dx < 1) R[x + y * AZ] = Math.max(R[x + y * AZ], l); }

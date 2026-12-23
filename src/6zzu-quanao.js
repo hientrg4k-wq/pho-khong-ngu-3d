@@ -79,11 +79,11 @@ function aoProps() {
 }
 // called by rpPerson with the head frame in _HB; hp puts a mesh on the head
 function aoDraw(a, look, mi, hp, yo, o, L, helm, d) {
-  if (d > 330) return; if (!PM.aLen) aoProps(); const h = (q, s, y, x) => hp(PM[q[0]], q[1], s, y, x), full = a.mu && a.mu[0] !== 'kPhones' && a.mu[0] !== 'aTrau' && a.mu[0] !== 'aVua';
+  if (d > 330) return; if (!PM.aLen) aoProps(); const h = (q, s, y, x) => hp(PM[q[0]], q[1], s, y, x), fit = (q, s) => hp(pkFit(mi, q[0]), q[1], s || 1, s ? (1 - s) * 2 : 0, 0), full = a.mu && a.mu[0] !== 'kPhones' && a.mu[0] !== 'aTrau' && a.mu[0] !== 'aVua';
   if (a.toc && !look.emo && !helm && (!full || a.toc === 11 || a.toc === 14)) { const [m, m2] = aoHair(mi, a.toc), c = rgb01(a.col); instPushM(m, _HB, c[0], c[1], c[2], 0); if (m2) instPushM(m2, _HB, c[0] * 1.25, c[1] * 1.25, c[2] * 1.25, 0); }
-  if (a.mu && !helm && !o.cap && !look.emo) { const m = a.mu[0], big = a.toc ? 1.05 : 1; if (m === 'hat') h(['hat', rgb01('#e6d3a0')], 0.9, 0.5, 0.1); else if (m === 'cap') h(a.mu, 1.2 * big, -0.75, 0.1); else h(a.mu, 1.2 * big, (m === 'aVua' ? -0.98 : -0.72) - (big - 1) * 2, 0.1); }
-  if (a.mat && !(L.act && /drink|cheers|eat|smoke/.test(L.act))) h(a.mat, a.mat[0] === 'aQuy' ? 1.12 : 1.2, a.mat[0] === 'aQuy' ? -0.55 : -0.72, a.mat[0] === 'aQuy' ? 0.2 : 0.1);
-  if (a.kinh && !(a.mat && a.mat[0] === 'aQuy')) a.kinh[0] === 'shades' ? h(a.kinh, 0.98, -0.3, 0.32) : h(a.kinh, 1.2, -0.72, 0.1);
+  if (a.mu && !helm && !o.cap && !look.emo) { const m = a.mu[0], big = a.toc ? 1.05 : 1; if (m === 'hat') h(['hat', rgb01('#e6d3a0')], 0.9, 0.5, 0.1); else if (PK_FIT[m]) fit(a.mu, big); else if (m === 'cap') h(a.mu, 1.2 * big, -0.75, 0.1); else h(a.mu, 1.2 * big, (m === 'aVua' ? -0.98 : -0.72) - (big - 1) * 2, 0.1); }
+  if (a.mat && !(L.act && /drink|cheers|eat|smoke/.test(L.act))) if (PK_FIT[a.mat[0]]) fit(a.mat); else h(a.mat, a.mat[0] === 'aQuy' ? 1.12 : 1.2, a.mat[0] === 'aQuy' ? -0.55 : -0.72, a.mat[0] === 'aQuy' ? 0.2 : 0.1);
+  if (a.kinh && !(a.mat && a.mat[0] === 'aQuy')) PK_FIT[a.kinh[0]] ? fit(a.kinh) : h(a.kinh, 1.2, -0.72, 0.1);
   if (a.lung) {
     const m = a.lung[0]; if (m === 'eScarf') instPushM(PM.eScarf, _HB, ...a.lung[1], 0); else if (m === 'kPack' && L.act && !/phone|text/.test(L.act)) return;
     else { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)), pt = clamp(p - 0.28, -0.2, 0.6) * 0.7; if (m === 'aXich' || m === 'aXich2') partAt(PM[m], _BM[3] - 0.42, _BM[7] - 0.35, _BM[11], 0, pt * 0.5, 0, a.lung[1]); else partAt(PM[m], x - 0.75, y + 1.1, z, 0, pt, 0, a.lung[1]); }

@@ -7,11 +7,13 @@
 const RP3 = { on: typeof RPD !== 'undefined', ready: false, W: 96, H: 384, rows: 0, B: [], fr: -1, tall: [0.925, 0.89] };   // tall: men, women (the scans stand 1.85 m)
 const RP_KD = RK * 3 + 18;   // texel of the colours, after 23 + 6 bones
 const RP_MEN = [], RP_WOM = [];
+// cloth weave of shirt and trousers (r denim, g knit, b woven cotton; 3o2-matdata.js), how strong
+const RP_FAB = { nathan: [0, 0.9, 0.1, 1, 0, 0], manuel: [0, 1, 0, 1, 0, 0], eric: [0, 0, 0.8, 0, 0, 1], tuan: [0, 0, 0.8, 0, 0, 1], sophia: [0, 0, 0.7, 1, 0, 0], carla: [0, 0.3, 0.6, 0, 0, 0.9], claudia: [0, 0, 0.7, 0, 0, 1], lan: [0, 0, 0.7, 0, 0, 1] };
 const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
 const VS_SKIN = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
@@ -19,7 +21,7 @@ void main() {
   vec4 p = vec4(aPos / 150.0, 1.0);
   vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
-  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
+  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 function rpInit() {
@@ -27,15 +29,17 @@ function rpInit() {
   rpProps();
   RP3.P = glProgram(VS_SKIN, FS_LIT(false, true)); RP3.P.lit = true; RP3.PD = glProgram(VS_SKIN, FS_DEPTH);
   const mk = (px) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px)); return t; };
-  gl.activeTexture(gl.TEXTURE0); RP3.tex = mk([150, 125, 110, 255]); RP3.mask = mk([0, 0, 128, 255]);
-  const load = (src, t, w) => { const im = new Image(); im.onload = () => {
+  gl.activeTexture(gl.TEXTURE0); RP3.tex = mk([150, 125, 110, 255]); RP3.mask = mk([0, 0, 128, 255]); RP3.head = mk([150, 125, 110, 255]); RP3.fab = mk([128, 128, 128, 255]); RP3.hd = {};
+  RP3.af = gl.getExtension('EXT_texture_filter_anisotropic');
+  const load = RP3.load = (src, t, w, rep) => { const im = new Image(); im.onload = () => {
     let s = im; if (w && im.width > w) { s = document.createElement('canvas'); s.width = w; s.height = w / 2; s.getContext('2d').drawImage(im, 0, 0, w, w / 2); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 6);
-    RP3.ready = true;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, rep ? 9 : 6);
+    if (RP3.af && !LOWEND) gl.texParameteri(gl.TEXTURE_2D, RP3.af.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    if (rep) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); else if (t === RP3.tex) RP3.ready = true; if (rep === undefined) t.ok = true;
   }; im.src = src; };
-  load(RPD.tex, RP3.tex, LOWEND ? 2048 : 0); load(RPD.mask, RP3.mask, LOWEND ? 1024 : 0);
+  load(RPD.tex, RP3.tex, LOWEND ? 2048 : 0); load(RPD.mask, RP3.mask, LOWEND ? 1024 : gfx().hd ? 0 : 2048); load(RPH.tex, RP3.head, LOWEND ? 2048 : 0); load(RPH.fab, RP3.fab, 0, true);
   // the bone rows
   RP3.data = new Float32Array(RP3.W * RP3.H * 4); RP3.bt = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, RP3.W, RP3.H, 0, gl.RGBA, gl.FLOAT, null);
@@ -46,11 +50,12 @@ function rpInit() {
     const V = b64Arr(m.v, Uint8Array), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
     for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
-    const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 24, off); };
-    at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 24, 16);
+    const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
+    at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
+    at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair
     gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, rows: [[], [], []], sh: [[], [], []] });
+    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] });
     (m.fem ? RP_WOM : RP_MEN).push(i);
   });
 }
@@ -90,29 +95,40 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
-  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), n = LOWEND ? 0.55 : 1, l = me || d < 95 * n ? 0 : d < 260 * n ? 1 : 2;
-  M.rows[l].push(r); M.sh[Math.min(2, l + 1)].push(r);
+  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
+  M.rows[l].push(r); M.sh[Math.min(3, l + (l ? 1 : 2))].push(r);
 }
-function rpReset() { RP3.rows = 0; for (const M of RP3.B) for (let l = 0; l < 3; l++) M.rows[l].length = M.sh[l].length = 0; }
+function rpReset() { RP3.rows = 0; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
 function rpUpload() {
   if (RP3.fr === R3.frame) return; RP3.fr = R3.frame;
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
   let n = 0; for (const M of RP3.B) for (const S of [M.rows, M.sh]) for (const L of S) { L.at0 = n; for (const r of L) RP3.rowD[n++] = r; }
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RP3.rowD, 0, n);
 }
-function rpBatches(key) {
+function rpBatches(key, u) {
   gl.disable(gl.CULL_FACE);
-  for (const M of RP3.B) M[key].forEach((L, l) => {
-    if (!L.length) return; gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
+  for (const M of RP3.B) { let first = true; M[key].forEach((L, l) => {
+    if (!L.length) return;
+    if (u && first) {   // this body's weaves and, at CAO, its clothes at twice the size
+      first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
+      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, 0); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
+    } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
     gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
-  });
+  }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
 function rpDraw() {
   if (!RP3.rows) return; rpUpload(); useProg(RP3.P); const u = RP3.P.u;
   gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RP3.mask); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RP3.tex);
-  rpBatches('rows');
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RP3.mask);
+  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
+  if (gfx().hd && !RP3.hd.on) { if (typeof RPHD === 'undefined') BOOT.more('aohd'); else rpHd(); }
+  gl.activeTexture(gl.TEXTURE0); rpBatches('rows', u);
+}
+// the clothes at twice the size (3o3-aohd.js), a picture at a time
+function rpHd() {
+  const L = Object.keys(RPHD); RP3.hd.on = true; if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 2048) return;
+  const next = () => { const k = L.shift(); if (k === undefined) return; const t = RP3.hd[k] = gl.createTexture(); RP3.load(RPHD[k], t, 0); setTimeout(next, 260); }; next();
 }
 function rpDepth(vp) {
   if (!RP3.rows) return; rpUpload(); gl.useProgram(RP3.PD.p); R3.prog = RP3.PD; RP3.PD.frame = -1;
@@ -281,7 +297,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
     rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.head); m34mul(_HB, _B, _Bt);
     const hp = (m, c, sc, dy, dx) => { if (!m) return; m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, helm = o.helmet || F && F.helm;
     if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
-    if (F && F.shades && !helm) hp(PM.shades, WHITE3);
+    if (F && F.shades && !helm) hp(pkFit(mi, 'shades'), WHITE3);
     if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
   if (look.ao && !o.fp) aoDraw(look.ao, look, mi, (m, c, sc, dy, dx) => { m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, yo, o, L, !!(o.helmet || F && F.helm), lod);   // 6zzu-quanao.js

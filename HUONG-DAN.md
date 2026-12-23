@@ -968,7 +968,8 @@ Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **
 
 - Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
 - **Nước biển và sông như thật** (VỪA, CAO): có sóng, phản chiếu nhà, thuyền, bầu trời, thấy đáy ở chỗ nông, có bọt sóng ven bờ. Góc khuất có bóng tối, nhìn về phía mặt trời thấy tia nắng. Mặt trời mọc đông lặn tây nên bóng đổ dài ngắn theo giờ.
-- Mức **CAO** tải thêm ảnh bề mặt nét gấp đôi sau khi vào game (đường, tường, gạch, cỏ).
+- Mức **CAO** tải thêm ảnh bề mặt nét gấp đôi sau khi vào game (đường, tường, gạch, cỏ) và ảnh quần áo nét gấp đôi.
+- **Mặt, tóc, tay** của mọi người dùng ảnh quét nét riêng ở cả ba mức. Mức VỪA và CAO thấy thêm vân vải (bò, dệt kim, cotton), nếp gấp, ánh trên mắt và tóc khi đứng gần. Kính, khẩu trang, mũ được dựng vừa từng khuôn đầu.
 - Lần đầu mở game có thanh **ĐANG TẢI** kèm phần trăm. Mạng yếu tải dở thì bấm vào dòng chữ để tải lại.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
 - **Phố có thêm 8 kiểu nhà Việt**: nhà kính, nhà tập thể cũ có chuồng cọp, nhà kiểu Pháp, nhà cấp bốn, khách sạn mini, nhà gạch mộc, nhà tân cổ điển, nhà đang xây.
