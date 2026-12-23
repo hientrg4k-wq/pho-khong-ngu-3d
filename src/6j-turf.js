@@ -175,7 +175,7 @@ function zoneGuardsUpdate() {
   for (const z of ZONES) {
     const dc = dist(cam.x, cam.y, z.cx, z.cy);
     if (z.rest && dc > 1100) z.rest = false;
-    if (!TURF.on || zoneMine(z) || z.rest || dc > 650 || ZG.on || BRAWL.on) continue;
+    if (!TURF.on || zoneMine(z) || z.rest || dc > 650 || ZG.on || BRAWL.on || DP.on && DP.Q.includes(z)) continue;
     if (GANG.crews.some(c => c.zg === z)) continue;
     const def = GANG_DEFS[z.own];
     for (let k = 0; k < 2; k++) {
@@ -187,6 +187,7 @@ function zoneGuardsUpdate() {
 function zoneFightUpdate(dt) {
   const F = TURF.fight;
   if (!F) {
+    if (DP.on) return;
     // the player started on a rival zone's guards: the fight for the zone is on
     const c = GANG.crews.find(c => c.zg && !c.atk && c.hate > 0 && !zoneMine(c.zg));
     if (c) { TURF.fight = { z: c.zg, wave: 1, t: 0, away: 0 }; bigMsg('GIÀNH ' + c.zg.name.toUpperCase(), 'Hạ hết người canh của băng ' + c.def.name + ' để chiếm khu này', 'bad', 3.4); }

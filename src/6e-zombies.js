@@ -58,7 +58,7 @@ function nightZombiesUpdate(dt) {
   if (!night || !NZ.enabled) {
     // daylight: the ones still out burn up
     let burnt = 0;
-    for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.horde && !z.story) { z.state = 'dead'; z.deadT = 0; for (let k = 0; k < 4; k++) addPart('fire', z.x + rr(-4, 4), z.y + rr(-4, 4), rr(-10, 10), rr(-10, 10), rr(0.4, 0.8), rr(4, 7)); burnt++; }
+    for (const z of zombies) if (z.state !== 'dead' && !z.nest && !z.horde && !z.story && !z.dp) { z.state = 'dead'; z.deadT = 0; for (let k = 0; k < 4; k++) addPart('fire', z.x + rr(-4, 4), z.y + rr(-4, 4), rr(-10, 10), rr(-10, 10), rr(0.4, 0.8), rr(4, 7)); burnt++; }
     if (burnt && night === false && !NZ.dawnSaid) { NZ.dawnSaid = true; toast('Trời sáng: zombie cháy rụi dưới nắng'); }
     for (const p of peds) if (p.infected) { p.infected = 0; p.downT = 1; }
     NZ.nightSaid = false; NZ.nextT = rr(20, 60);
@@ -148,7 +148,7 @@ function pushOutOfBar(o, r, b) {
 }
 function barsUpdate(dt) {
   if (!BARS.length) return;
-  if (!ZG.on && !storyBarsOn()) { BARS.length = 0; return; }
+  if (!ZG.on && !storyBarsOn() && !DP.on) { BARS.length = 0; return; }
   for (let k = BARS.length - 1; k >= 0; k--) {
     const b = BARS[k]; b.hitT -= dt;
     for (const z of zombies) {

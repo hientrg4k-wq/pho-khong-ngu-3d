@@ -43,7 +43,7 @@ function kingThink(z, dt) {
     for (let k = 0; k < n; k++) {
       const s = freeSpotNear(z.x, z.y, 30, 80, false); if (!s) continue;
       const m = spawnZombie(s.x, s.y, Math.random() < 0.5 ? 'runner' : 'walker');
-      m.horde = z.horde; m.nest = z.nest; m.roam = z.roam; m.state = 'stun'; m.stunT = 0.6;
+      m.horde = z.horde; m.nest = z.nest; if (z.dp) { m.dp = z.dp; m.heardT = 40; m.hx = DP.S.x; m.hy = DP.S.y; } m.roam = z.roam; m.state = 'stun'; m.stunT = 0.6;
       if (z.horde) { HORDE.spawned++; HORDE.total++; }
     }
     shockwave(z.x, z.y, 110, 18, z);
@@ -76,6 +76,7 @@ function shockwave(x, y, r, dmg, from) {
 function kingDown(z, byPlayer) {
   if (KING.e === z) KING.e = null;
   if (z.horde && HORDE.on) { hordeWin(); return; }
+  if (z.dp && DP.on) { dpKing(); return; }
   KING.backT = KING_BACK;
   const near = dist(z.x, z.y, P.x, P.y) < 900;
   if (byPlayer || near) G.money += KING_PRIZE;

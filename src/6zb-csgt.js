@@ -108,11 +108,16 @@ function csgtUpdate(dt) {
       const e = bikerRiders(p)[0]; if (e) say(e, 'bkCsgt', true);
     }
   }
-  // pulled-over bikes: taken away a while later, out of sight
+  // pulled-over bikes: a police car comes, the riders are led to it and driven off (6zza-duadem.js); the bike goes later, out of sight
   for (let i = CSGT.held.length - 1; i >= 0; i--) {
     const h = CSGT.held[i], v = h.v; h.t += dt;
     if (h.t > 3 && v.shot) v.shot.say = '';
-    if (!vehicles.includes(v) || (h.t > 9 && (!inView(v.x, v.y, 60) || dist(v.x, v.y, cam.x, cam.y) > 1500)) || h.t > 40) {
+    if (h.t > 3.5 && !h.job && vehicles.includes(v) && v !== P.car && !v.dead && dist(v.x, v.y, cam.x, cam.y) < 1200 && ARR.jobs.length < 4) {
+      const L = (v.riders || []).filter(e => e.inCar === v && e.state !== 'down').map(e => e.look); for (const e of v.riders || []) e.gone = true; v.riders = [];
+      h.job = true; ddPull(v, L.length ? L : null); v.keep = true; h.J = v.pulled;
+    }
+    const far = dist(v.x, v.y, cam.x, cam.y) > 1500, out = !inView(v.x, v.y, 60);
+    if (!vehicles.includes(v) || h.t > 9 && far || h.job && (!h.J || h.J.done) && out || h.t > 130 && out) {
       for (const e of v.riders || []) e.gone = true;
       const k = vehicles.indexOf(v); if (k >= 0 && v !== P.car) removeVehicle(k);
       if (h.cop) h.cop.hold = null;

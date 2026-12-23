@@ -34,7 +34,7 @@ Object.assign(PSAY, {
   clCafe: ['Nghe nói giá vàng lại lên đấy!', 'Hôm qua đội nhà thua, tức thật!', 'Bà hàng xóm lại cãi nhau với chồng.', 'Đường này sắp mở rộng đấy.', 'Tối qua có vụ đánh nhau ở đầu phố!', 'Cho thêm cốc trà đá em ơi!', 'Dạo này Trẻ Trâu lượn suốt đêm.', 'Con bé nhà ông ấy đỗ đại học rồi!', 'Mua đất bây giờ là muộn rồi.', 'Cà phê ở đây đậm phết!'],
   clParty: ['Quẩy lên!', 'Tăng hai đi!', 'Nay tao bao!', 'Hát bài nữa đi!', 'Đi bar không?', 'Chụp cái ảnh đã!'],
 });
-const clOpen = (V) => { if (V.K.tet && !TET.on) return false; const h = G.clock / 60; return V.K.open.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b)); };
+const clOpen = (V) => { if (V.K.tet && !TET.on || tcShut(V)) return false; const h = G.clock / 60; return V.K.open.some(([a, b]) => (h >= a && h < b) || (h + 24 >= a && h + 24 < b)); };
 // a point of a venue: u along the pavement, w across (0 = the walkers' line, -PW = the house fronts, + = toward the road)
 function clPt(V, u, w) { return [V.x + V.dx * u + V.nx * w, V.y + V.dy * u + V.ny * w]; }
 const CL_FACE = (nx, ny) => ny < -0.5 ? 'N' : nx > 0.5 ? 'E' : ny > 0.5 ? 'S' : 'W';
@@ -476,12 +476,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit);
+  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;

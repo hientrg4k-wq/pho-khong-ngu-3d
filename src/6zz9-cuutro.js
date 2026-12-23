@@ -27,7 +27,7 @@ function cuuPlaces() {
 const cuuFam = (n, seed) => { const r = mulberry32(seed), F = []; for (let k = 0; k < n; k++) { const L = vnDress(['x', 'old', 'x', 'aodai'][Math.floor(r() * 3)]); L.pk = { h: [], b: null, n: null }; if (k) L.hat = false; F.push({ look: L, kid: k === 2, w: r() * 6 }); } return F; };
 function cuuStart() {
   if (CUU.on || G.mission || !cuuPlaces()) return false; cuuInit(); if (SE.on) seStop(); if (DBI.on) prStop(true); const D = CUU.D, T = CUU.T;
-  if (P.car) exitCar(true); fadeFlash(); const v = CUU.truck = makeVehicle('van', T.x, T.y, T.a || 0, { model: 'truck_mui', color: '#4b5a32', role: 'loose' }); v.keep = true; for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v && !vehicles[k].keep && dist2(vehicles[k].x, vehicles[k].y, T.x, T.y) < 90 * 90) removeVehicle(k); if (!vehicles.includes(v)) vehicles.push(v);
+  if (P.car) exitCar(true); fadeFlash(); const v = CUU.truck = makeVehicle('van', T.x, T.y, T.a || 0, { model: 'truck_mui', color: '#4b5a32', role: 'loose' }); v.keep = true; for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== v && !vehicles[k].keep && dist2(vehicles[k].x, vehicles[k].y, T.x, T.y) < 90 * 90) removeVehicle(k); 
   if (dist(P.x, P.y, T.x, T.y) > 300) { const a = v.a + Math.PI / 2; let s = null; for (const q of [34, -34, 46, -46]) { const x = T.x + Math.cos(a) * q, y = T.y + Math.sin(a) * q; if (!solidAt(x, y) && seaD(x, y) < -4) { s = { x, y }; break; } } s = s || { x: T.x, y: T.y + 30 }; P.x = s.x; P.y = s.y; P.vx = P.vy = 0; cam.x = P.x; cam.y = P.y; P.a = Math.atan2(T.y - P.y, T.x - P.x); CAM.yaw = P.a; }
   CUU.wx = WEATHER.lock; WEATHER.lock = 'storm'; CUU.on = true; CUU.aboard = []; CUU.saved = []; CUU.boat = null; CUU.hold = 0;
   CUU.stops = CUU.L.map((q, k) => { const a = (q.a || 0) + Math.PI / 2; let s = null; for (const o of [58, -58, 72, -72, 44, -44]) { const x = q.x + Math.cos(a) * o, y = q.y + Math.sin(a) * o; if (!solidAt(x, y) && seaD(x, y) < -5) { s = { x, y }; break; } } s = s || q; return { x: q.x, y: q.y, px: s.x, py: s.y, a: Math.atan2(q.y - s.y, q.x - s.x), fam: cuuFam(5, 80 + k), done: 0 }; });
@@ -43,7 +43,7 @@ function cuuUpdate(m, dt) {
   const D = CUU.D, tr = CUU.truck; if (!CUU.on) return endMission(false, '', 0, true);
   const inV = v => v && P.car === v, stop = (x, y, r, sp, T, text) => { const v = P.car; if (!v || dist(v.x, v.y, x, y) > r) { CUU.hold = 0; return false; } if (v.speed > sp) { hintFlash('GIẢM TỐC LẠI'); CUU.hold = 0; return false; } CUU.hold += dt; hintFlash(text + ' · ' + Math.min(100, Math.round(CUU.hold / T * 100)) + '%'); if (CUU.hold < T) return false; CUU.hold = 0; return true; };
   if (m.stage === 'xe' || m.stage === 'giao') {
-    if (!vehicles.includes(tr) || tr.dead) { const T = taxiSpot(P.x, P.y); if (!T) return endMission(false, 'Xe hàng hỏng rồi'); const v = CUU.truck = makeVehicle('van', T.x, T.y, T.a || 0, { model: 'truck_mui', color: '#4b5a32', role: 'loose' }); v.keep = true; if (!vehicles.includes(v)) vehicles.push(v); toast('Quân đội đưa xe khác tới cho anh'); return; }
+    if (!vehicles.includes(tr) || tr.dead) { const T = taxiSpot(P.x, P.y); if (!T) return endMission(false, 'Xe hàng hỏng rồi'); const v = CUU.truck = makeVehicle('van', T.x, T.y, T.a || 0, { model: 'truck_mui', color: '#4b5a32', role: 'loose' }); v.keep = true;  toast('Quân đội đưa xe khác tới cho anh'); return; }
     const S = CUU.stops[m.k]; m.sub = 'ĐIỂM GIAO ' + m.k + '/3'; if (!inV(tr)) { m.stage = 'xe'; m.obj = 'Lên <b>xe tải cứu trợ</b>'; m.tgt = tr; return; }
     m.stage = 'giao'; m.obj = 'Chở hàng tới <b>điểm cứu trợ ' + (m.k + 1) + '</b>'; m.tgt = S;
     if (stop(S.x, S.y, 62, 34, 2.2, 'ĐANG DỠ HÀNG')) { S.done = 1; S.t = G.t; m.k++; sfxPickup(); xpGain(12, 'giao hàng cứu trợ'); toast(pick(['Bà con: Cảm ơn cháu, may quá có cái ăn rồi!', 'Bà con: Quý hoá quá, mưa gió thế này mà vẫn tới!', 'Bà con: Có mì, có nước rồi, đội ơn các chú!']), 3); if (m.k >= 3) { m.stage = 'ben'; toast('Quân đội: Còn người kẹt trên mái nhà ngoài kia. Ra ' + D.name.toLowerCase().replace('bến', 'Bến') + ' lấy ca nô!', 4); } }
@@ -90,9 +90,10 @@ function cuuMap(c, pos, S0, u, mini, mapHit) { for (const s of cuuSpots()) { con
 function cuuIcon(c, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#f7f4ee'; c.strokeStyle = '#d21a22'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 9, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#d21a22'; c.fillRect(-1.8, -5.5, 3.6, 11); c.fillRect(-5.5, -1.8, 11, 3.6); c.restore(); }
 /* ---------- the rows of SỰ KIỆN ---------- */
 function evMore() {
-  const $i = id => document.getElementById(id), st = (id, row, on, txt) => { $i(id).textContent = on ? txt : ''; $i(row).classList.toggle('on', !!on); }, busy = !!G.mission || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on || BLAST.on;
+  const $i = id => document.getElementById(id), st = (id, row, on, txt) => { $i(id).textContent = on ? txt : ''; $i(row).classList.toggle('on', !!on); }, busy = !!G.mission || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on || BLAST.on || TC.on || DP.on;
   $i('pParade').textContent = DBI.on ? 'DỪNG LỄ DUYỆT BINH' : 'XEM LỄ DUYỆT BINH'; $i('pParade').disabled = !DBI.on && busy; st('evParadeSt', 'evParade', DBI.on, 'ĐANG DIỄN RA');
   $i('pFlood').textContent = CUU.on ? 'BỎ CỨU TRỢ' : 'ĐI CỨU TRỢ BÃO LŨ'; $i('pFlood').disabled = !CUU.on && busy; st('evFloodSt', 'evFlood', CUU.on, 'ĐANG LÀM · CÒN ' + cuuSpots().length + ' ĐIỂM');
+  evBig($i, st, busy);
   const E = SE.on; for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) $i(id).disabled = busy || DBI.on || !!E; st('evPhoSt', 'evPho', E, E ? 'ĐANG CÓ ' + SE_NAME[E.kind] : '');
 }
 function evMoreInit() {

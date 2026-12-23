@@ -760,6 +760,12 @@ Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: 
 - **PHÁ HANG XÁC SỐNG**: nút **CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ** đánh dấu trạm gác trên bản đồ (đang làm thì là nút **BỎ NHIỆM VỤ**).
 - **LỄ DUYỆT BINH**: các khối lính, đội cờ, xe bọc thép, xe tăng và trực thăng đi qua lễ đài trên ĐẠI LỘ. Bấm **G** để xem như phim. Xem hết được 100.000₫.
 - **CỨU TRỢ BÃO LŨ**: lái xe tải phát hàng ở 3 điểm, sau đó ra bến lấy ca nô đón dân trên nóc nhà ngập về lều cứu trợ.
+- **ĐUA XE ĐÊM**: buổi tối, đám đông tụ ở một đoạn phố. Lại gần nhà cái nhấn **G** để cược 100.000₫ (thắng ăn gấp 3), hoặc đỗ xe vào ô vàng để tự đua. Giữa chừng công an ập tới: ai bị bắt sẽ giơ tay, bị công an dẫn lên xe rồi xe chạy đi khuất. Nếu anh đua thì phải cắt đuôi công an mới được thưởng thêm.
+- **ĐẠI CHIẾN TOÀN THÀNH PHỐ**: đánh băng mạnh nhất, ba giai đoạn. Một: chiếm 3 khu cùng lúc (anh đánh một khu, anh em lo hai khu kia, cần ít nhất 2 khu). Hai: giữ khu khi địch phản công. Ba: đánh trụ sở và hạ đại ca. Thắng thì mọi khu của băng đó về tay anh, trụ sở của chúng bỏ trống 15 phút, thưởng 1.200.000₫. Dấu đỏ hai gạch chéo trên bản đồ là nơi đang đánh.
+- **ĐẠI DỊCH ZOMBIE**: 4 ngày 4 đêm ở một chốt giữa phố.
+  - **Ban ngày**: tới khu nhiễm (dấu tím) đón 4 người dân (chấm xanh, lại gần là họ đi theo hoặc lên xe), nhặt thùng vật tư (ô vàng), về chốt đứng vào vòng vàng nhấn **G** để dựng rào. Xong sớm thì nhấn **G** ở đống lửa để tới đêm luôn.
+  - **Ban đêm**: giữ chốt cùng lính và người của băng tới sáng. Chốt vỡ thì mất thêm một khu và làm lại ngày đó, vỡ 3 lần là thua.
+  - **Đêm cuối**: hạ zombie chúa là cả thành phố hết dịch, thưởng 1.000.000₫. Game tự nhớ anh tới ngày mấy; bấm TẠM DỪNG CHỐNG DỊCH để nghỉ.
 - **SỰ KIỆN TRÊN PHỐ**: ba nút **ĐÁM CƯỚI**, **TAN TRƯỜNG**, **CHÁY NHÀ** (chi tiết ở phần dưới).
 
 Sự kiện đang diễn ra có viền vàng và dòng **ĐANG DIỄN RA**; nút SỰ KIỆN ở menu tạm dừng cũng ghi sự kiện đang có. Bấm **QUAY LẠI** (hoặc Esc) để về menu tạm dừng.

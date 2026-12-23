@@ -57,12 +57,12 @@ function clHint() {
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint() || boatHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = placeHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
   if (V.k === 'nv') return nvHint(V);
-  if (!clOpen(V)) return V.name + ' ĐÓNG CỬA · MỞ ' + clOpenStr(V);
+  if (!clOpen(V)) return V.name + ' ĐÓNG CỬA · ' + (tcShut(V) ? 'NGOÀI PHỐ ĐANG LOẠN' : 'MỞ ' + clOpenStr(V));
   if (V.k === 'nhau') return clKey() + 'NGỒI NHẬU · ' + (V.title || V.name);
   if (V.k === 'karaoke') return clKey() + 'THUÊ PHÒNG HÁT KARAOKE';
   if (V.k === 'dem') return clKey() + 'VÀO ' + N.at.t + ' · NHẢY, GỌI ĐỒ UỐNG';
@@ -103,7 +103,7 @@ function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
   if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction() || boatAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (placeAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;

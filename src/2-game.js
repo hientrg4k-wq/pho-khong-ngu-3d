@@ -118,6 +118,7 @@ function rebuildPts(v) {
 }
 function extendRoute(v) { const r = v.ai.route; while (r.length < 4) r.push(chooseNext(r[r.length - 2], r[r.length - 1], v.ai.mode)); }
 function aiInitRoute(v, a, b, mode) {
+  v.sleep = false; v.restT = 0;   // a car that stood parked is asleep and would never move off
   v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, l4: v.type === 'moto' || v.type === 'bus' ? 0 : v.id % 2, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
   if (a === null || a === undefined) routeFromHere(v);
   else { v.ai.route = [a, b]; extendRoute(v); rebuildPts(v); }
@@ -1880,6 +1881,7 @@ function contactsUpdate() {
       if (c.inside) continue;
       if (P.car && P.car.speed > 140) continue;
       c.inside = true;
+      if (TC.on || DP.on || DD.on) continue;   // no job offers popping up in the middle of a big event
       if (G.stars > 0) toast('Cắt đuôi cảnh sát trước rồi hãy nhận việc');
       else openDialog(c);
     } else if (d > 80) c.inside = false;
@@ -1945,7 +1947,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

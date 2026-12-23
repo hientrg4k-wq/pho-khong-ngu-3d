@@ -48,7 +48,7 @@ function seInit() {
   one('seHose', g => { g.cyl(0, 0, 0, 0.35, 3.2, 14, [0.8, 0.7, 0.3], [0.7, 0.2, 0.15]); }, 4);
 }
 /* ---------- start and stop ---------- */
-function seBusy() { return ZG.on || HORDE.on || BRAWL.on || !!G.mission || G.stars > 0 || G.over || CUT.on || (typeof DBI !== 'undefined' && DBI.on) || KARA.on || !P.active; }
+function seBusy() { return TC.on || DP.on || ZG.on || HORDE.on || BRAWL.on || !!G.mission || G.stars > 0 || G.over || CUT.on || (typeof DBI !== 'undefined' && DBI.on) || KARA.on || !P.active; }
 function seStart(kind, spot) {
   if (SE.on) seStop(); const S = spot || seSpot(120, 700, kind === 'cuoi' ? 120 : 70); if (!S) return false; seInit();
   const E = SE.on = { kind, S, t: 0, st: 0, folk: [], cars: [], joined: 0, x: S.x + S.nx * 54, y: S.y + S.ny * 54 }, lk = (o) => Object.assign({ skin: pick(SKINS), hair: pick(HAIRS), hat: false }, o), A = Math.atan2(S.dy, S.dx), add = (look, u, o, x) => { const [px, py] = seAt(S, u, o), q = Object.assign({ look, x: px, y: py, a: A, ph: 0, mv: false }, x); E.folk.push(q); return q; };
@@ -58,7 +58,7 @@ function seStart(kind, spot) {
     for (let k = 0; k < 6; k++) { const L = k % 2 ? Object.assign(vnDress('aodai'), { hat: false, shirt: '#c8203a', pants: '#f6f4ee' }) : lk({ shirt: '#f2efe6', pants: '#20242e', fem: false }); add(L, -112 - Math.floor(k / 2) * 14, k % 2 ? 57 : 50, { r: 'tray', o: k % 2 ? 57 : 50 }); }
     for (let k = 0; k < 6; k++) add(vnDress(k % 3 === 0 ? 'old' : k % 3 === 1 ? 'aodai' : 'x'), 34 + k * 7, k % 2 ? 60.5 : 45.5, { r: 'guest', o: k % 2 ? 60.5 : 45.5, a: A + Math.PI });
     for (const q of E.folk) q.look.pk = { h: [], b: null, n: null };
-    for (let k = 0; k < 2; k++) { const [x, y] = seAt(S, 86 + k * 52, 38); const v = makeVehicle(k ? 'sedan' : 'sedan', x, y, A, { model: k ? undefined : 'sedan_lux', color: k ? '#c9ced6' : '#f4f1ea', role: 'parked' }); v.wed = k ? 1 : 2; v.keep = true; vehicles.push(v); E.cars.push(v); }
+    for (let k = 0; k < 2; k++) { const [x, y] = seAt(S, 86 + k * 52, 38); const v = makeVehicle(k ? 'sedan' : 'sedan', x, y, A, { model: k ? undefined : 'sedan_lux', color: k ? '#c9ced6' : '#f4f1ea', role: 'parked' }); v.wed = k ? 1 : 2; v.keep = true; E.cars.push(v); }
   } else if (kind === 'truong') {
     for (let k = 0; k < 14; k++) { const b = k % 2; add(lk({ shirt: '#f7f7f4', pants: b ? '#1f2c4d' : '#26304a', fem: !!b, pk: { h: [], b: ['kPack', PK_COL[k % 8]], n: null } }), rr(-9, 9), 74, { r: 'kid', k, t0: k * 0.9 + rr(0, 0.8), st: 0 }); }
     for (let k = 0; k < 7; k++) { const L = vnDress(['x', 'old', 'xeom', 'aodai'][k % 4]); L.hat = k % 3 === 0; add(L, (k % 2 ? 1 : -1) * (26 + Math.floor(k / 2) * 14), 46, { r: 'par', a: E.F + Math.PI }); }
@@ -69,7 +69,7 @@ function seStart(kind, spot) {
     for (let k = 0; k < 5; k++) add(vnDress(k % 2 ? 'x' : 'old'), E.u - 62 + k * 7, 48 + (k % 2) * 8, { r: 'watch', a: A });
     // the fire engine comes by road
     const R = roadSpot(S.x, S.y, 330, 800, 'van', true) || roadSpot(S.x, S.y, 250, 1100, 'van', false), T = seAt(S, E.u + 52, 24);
-    const v = makeVehicle('van', R ? R.x : T[0], R ? R.y : T[1], R ? R.a : A, { model: 'truck_fire', role: 'cuuhoa', driver: R ? 'ai' : null, color: '#c8161d' }); v.keep = true; v.siren = true; v.rider = { shirt: '#c98a1d', helmet: '#c8161d' }; if (R) v.ai = { kind: 'goto', T: { x: T[0], y: T[1], near: 60 }, via: [], aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 }; vehicles.push(v); E.cars.push(v); E.truck = v; E.T = T;
+    const v = makeVehicle('van', R ? R.x : T[0], R ? R.y : T[1], R ? R.a : A, { model: 'truck_fire', role: 'cuuhoa', driver: R ? 'ai' : null, color: '#c8161d' }); v.keep = true; v.siren = true; v.rider = { shirt: '#c98a1d', helmet: '#c8161d' }; if (R) v.ai = { kind: 'goto', T: { x: T[0], y: T[1], near: 60 }, via: [], aggr: 0.8, losT: 0, los: false, pathT: 0, cpts: null, k: 0, revT: 0, revDir: 1, stuckT: 0 }; E.cars.push(v); E.truck = v; E.T = T;
   }
   SE.last = kind; toast(kind === 'cuoi' ? '💒 Đám cưới rước dâu gần đây, ra chung vui nhé!' : kind === 'truong' ? '🏫 Tan trường rồi, đi đường nhớ nhường các cháu!' : '🔥 Cháy nhà gần đây! Xe cứu hỏa đang tới', 4); return true;
 }

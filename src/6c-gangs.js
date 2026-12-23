@@ -122,7 +122,7 @@ function spawnCrew(x, y, def, n) {
   return crew;
 }
 function clearGangs() {
-  clearBikers(); clearCsgt();
+  clearBikers(); clearCsgt(); arrClear();
   gangers.length = 0; raiders.length = 0; GANG.crews.length = 0; clearBrawl();
   if (OWNR.on) { OWNR.on = null; OWNR.t = rr(420, 720); }
   TURF.cars.length = 0; TURF.fight = null; if (TURF.atk) { TURF.atk = null; TURF.atkT = rr(200, 400); } for (const B of BOSS) B.e = null;

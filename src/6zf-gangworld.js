@@ -97,7 +97,7 @@ function gwarOdds(F) {
   return clamp(0.42 + 0.06 * (gwarHeld(F.a) - gwarHeld(F.d)) + (F.z.home === F.a ? 0.18 : 0) - (F.z.home === F.d ? 0.08 : 0), 0.15, 0.8);
 }
 function gwarUpdate(dt) {
-  if (!GWAR.on || ZG.on || BRAWL.on || HORDE.on) return;
+  if (!GWAR.on || ZG.on || BRAWL.on || HORDE.on || TC.on || DP.on) return;
   for (const F of GWAR.fights.slice()) {
     if (F.a === SIDE_ME && !gwOwn()) { GWAR.fights.splice(GWAR.fights.indexOf(F), 1); for (const c of F.A.concat(F.D)) c.war = null; continue; }   // the gang was disbanded
     F.t -= dt;

@@ -28,6 +28,9 @@ function legendRows() {
     if (CAP.pts.length) G3.push(['Bãi trông coi', 'hình thoi, màu băng đang giữ', c => { c.fillStyle = '#cfcfcf'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -8); c.lineTo(8, 0); c.lineTo(0, 8); c.lineTo(-8, 0); c.closePath(); c.fill(); c.stroke(); }, () => CAP.pts]);
     G3.push(['Chỗ hai băng đánh nhau', '', c => legDot(c, '#ff5a3c', 6), () => GANG_WARS]);
     G4.push(['Sự kiện trên phố', 'đám cưới, tan trường, cháy nhà', c => seIcon(c, 0, 0, 0.95, SE.on ? SE.on.kind : 'cuoi'), () => SE.on ? [SE.on] : []]);
+    G4.push(['Đua xe đêm', 'ban đêm, cược hoặc đua, coi chừng công an', c => ddIcon(c, 0, 0, 0.95), () => DD.on ? [DD.on.S] : []]);
+    G4.push(['Đại chiến toàn thành phố', 'khu đang giành, trụ sở địch', c => tcIcon(c, 0, 0, 0.95), () => !TC.on ? [] : TC.st === 3 ? [TC.H] : TC.T.filter(T => !zoneMine(T.z)).map(T => ({ x: T.z.cx, y: T.z.cy }))]);
+    G4.push(['Chốt chống dịch', 'giữ qua từng đêm', c => dpIcon(c, 0, 0, 0.95, 'chot'), () => DP.on ? [DP.S] : []], ['Khu nhiễm', 'chấm xanh: người cần cứu; ô vàng: vật tư', c => dpIcon(c, 0, 0, 0.95, 'zom'), () => DP.on ? DP.Q.map(z => ({ x: z.cx, y: z.cy })) : []]);
     G4.push(['Lễ duyệt binh', 'trên Đại lộ Đông Tây', c => prIcon(c, 0, 0, 0.95), () => DBI.on ? [DBI.at] : []]);
     // the places of the city's life: one row a kind
     const by = new Map();

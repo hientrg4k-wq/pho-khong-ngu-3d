@@ -25,7 +25,8 @@ const GFX_FILES = new Set(['3a2-hieuung.js', '3g-texhd.js', '3p2-nhamoi.js', '3h
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
-  honDraw: 'Vẽ lá, bướm, đom đóm, chó mèo, dấu chân, vết bánh xe và vết đạn', drawPet: 'Vẽ một con chó hoặc mèo', tagDraw: 'Vẽ chữ sơn trên các bức tường', seDraw: 'Vẽ người và đồ của đám cưới, tan trường, cháy nhà', prDraw: 'Vẽ lễ đài, các khối lính và người xem', cuuDraw: 'Vẽ nhà ngập, người trên nóc, thùng hàng và lều cứu trợ',
+  honDraw: 'Vẽ lá, bướm, đom đóm, chó mèo, dấu chân, vết bánh xe và vết đạn', drawPet: 'Vẽ một con chó hoặc mèo', tagDraw: 'Vẽ chữ sơn trên các bức tường',
+  arrDraw: 'Vẽ công an và người bị bắt, cả lúc đã ngồi trong xe', ddDraw: 'Vẽ đám đông và vạch xuất phát đua xe đêm', chaoDraw: 'Vẽ chốt chặn và lốp cháy trên phố đang loạn', dpDraw: 'Vẽ chốt chống dịch, người dân và thùng vật tư', seDraw: 'Vẽ người và đồ của đám cưới, tan trường, cháy nhà', prDraw: 'Vẽ lễ đài, các khối lính và người xem', cuuDraw: 'Vẽ nhà ngập, người trên nóc, thùng hàng và lều cứu trợ',
   drawStory5: 'Vẽ thuyền và thùng hàng của cốt truyện Hồi 5', drawBoats3: 'Vẽ thuyền của dân chài và rương trên đảo nhỏ', drawBoat3: 'Vẽ một chiếc thuyền cùng người lái',
   drawCarShotTags: 'Vẽ lời la hét của tài xế bị bắn ngay trên xe.',
   drawRemotePeds3: 'Vẽ người chơi khác khi chơi online.',
@@ -206,6 +207,9 @@ const FILE_VN = {
   '6zz7-sukien.js': ['Sự kiện trên phố', 'Đám cưới, tan trường, cháy nhà có xe cứu hỏa; người chơi tham gia bằng phím G'],
   '6zz8-duyetbinh.js': ['Lễ duyệt binh', 'Khối lính đi đều, đội cờ, xe bọc thép, xe tăng, trực thăng trên đại lộ, có chế độ xem như phim'],
   '6zz9-cuutro.js': ['Cứu trợ bão lũ', 'Lái xe tải phát hàng ở 3 điểm rồi đi ca nô đón dân trên nóc nhà ngập'],
+  '6zza-duadem.js': ['Đua xe đêm và cảnh bắt người', 'Cuộc đua trái phép, công an vây bắt, dẫn từng người lên xe rồi chạy đi khuất'],
+  '6zzb-tongchien.js': ['Đại chiến toàn thành phố', 'Ba giai đoạn: chiếm khu, giữ khu, đánh trụ sở; phố có chốt chặn và xe cháy'],
+  '6zzc-daidich.js': ['Đại dịch zombie nhiều ngày', 'Ngày cứu dân, nhặt vật tư, dựng rào; đêm giữ chốt; đêm cuối gặp zombie chúa'],
   '3k-rig.js': ['Dữ liệu người 3D', 'Mô hình người có khung xương và các động tác thật (đi, chạy, đứng, ngắm súng, chém, đấm, ngã, ngồi xe...) của bộ Quaternius (CC0), sinh tự động bằng tools/make-rig.js. Không sửa tay.'],
   '3l-body.js': ['Người 3D chuyển động thật', 'Đọc động tác từ 3k-rig.js, trộn các động tác (đi/chạy theo tốc độ, súng/đao ở nửa người trên), tính chỗ từng khúc xương rồi vẽ từng mảnh thân; gắn đầu, mặt, tóc, mũ, súng, đao vào xương.'],
   '3c-dyn.js': ['Model động', 'Dựng xe (thân cong, kính, đèn, bánh), xe hỏng, cửa xe, người (thân, tay chân, mặt, quần áo, cảm xúc), vật phẩm; mỗi khung hình gom xe, người, hạt hiệu ứng, đánh dấu để vẽ.'],
