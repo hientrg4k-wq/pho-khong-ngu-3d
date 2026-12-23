@@ -31,6 +31,7 @@ function legendRows() {
     G4.push(['Đua xe đêm', 'ban đêm, cược hoặc đua, coi chừng công an', c => ddIcon(c, 0, 0, 0.95), () => DD.on ? [DD.on.S] : []]);
     G4.push(['Đại chiến toàn thành phố', 'khu đang giành, trụ sở địch', c => tcIcon(c, 0, 0, 0.95), () => !TC.on ? [] : TC.st === 3 ? [TC.H] : TC.T.filter(T => !zoneMine(T.z)).map(T => ({ x: T.z.cx, y: T.z.cy }))]);
     G4.push(['Chốt chống dịch', 'giữ qua từng đêm', c => dpIcon(c, 0, 0, 0.95, 'chot'), () => DP.on ? [DP.S] : []], ['Khu nhiễm', 'chấm xanh: người cần cứu; ô vàng: vật tư', c => dpIcon(c, 0, 0, 0.95, 'zom'), () => DP.on ? DP.Q.map(z => ({ x: z.cx, y: z.cy })) : []]);
+    G4.push(['Sinh vật truyền thuyết', 'trong rừng nguyên sinh; dấu ? là chưa gặp', c => ruIcon(c, 0, 0, 0.95, 'rong', true), () => RU.M.filter(a => !a.hide).map(a => a.fly ? { x: a.hx, y: a.hy } : a)]);
     G4.push(['Lễ duyệt binh', 'trên Đại lộ Đông Tây', c => prIcon(c, 0, 0, 0.95), () => DBI.on ? [DBI.at] : []]);
     // the places of the city's life: one row a kind
     const by = new Map();

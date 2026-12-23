@@ -127,7 +127,7 @@ function buildCityLife() {
   const rnd = mulberry32(4471);
   const blue = rgb01('#2f6fd6'), red = rgb01('#d63a2f'), dark = rgb01('#1d1b1a'), steel = rgb01('#6f7478');
   for (const V of CL.V) {
-    if (V.store || V.inner || V.beach || V.tra || V.big) continue;   // 6zm-places.js, 6zn-phoviet.js
+    if (V.store || V.inner || V.beach || V.tra || V.big || V.wide) continue;   // 6zm-places.js, 6zn-phoviet.js
     const ch = chunkAt(V.x, V.y), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow;
     const stool = (u, w, c) => { clBox(s, V, u - 1.4, u + 1.4, w - 1.4, w + 1.4, 0, 2.2, c); clBox(s, V, u - 1.7, u + 1.7, w - 1.7, w + 1.7, 2.2, 2.7, c); };
     // a string of bulbs from (u0, w0, h0) to (u1, w1, h1), hanging down in the middle
@@ -294,6 +294,7 @@ function clStaff(V) {
   if (V.home) { homeStaff(V); return; }
   if (V.big) { kcStaff(V); return; }
   if (V.store || V.inner) { plStaff(V); return; }
+  if (V.wide) { pcStaff(V); return; }
   if (V.k === 'nhau' || V.k === 'cafe') {
     for (const T of V.tables) {
       if (Math.random() < (lo ? 0.4 : 0.1)) continue;
@@ -313,6 +314,7 @@ function clStaff(V) {
       for (let k = 0; k < n; k++) { const a = k / n * TAU + Math.random() * 0.4, pu = cu + Math.cos(a) * 4.5, pw = cw + Math.sin(a) * 3.5; clAdd(V, 'party', pu, pw, clFaceTo(V, pu, pw, cu, cw)); }
     }
   } else if (V.k === 'bar') {
+    pcBarStaff(V);
     clAdd(V, 'tend', -28, -39.5, outA);
     clAdd(V, 'dj', 40, -43, outA, { y: 2.8 });
     clAdd(V, 'bounce', -17, V.hw + 3, outA); if (!lo) clAdd(V, 'bounce', 17, V.hw + 3, outA);
@@ -409,7 +411,7 @@ function clJob(p, dt) {
 // walkers step out toward the kerb past the tables of a quán nhậu
 function clDetour(p) {
   for (const V of CL.V) {
-    if ((V.k !== 'nhau' && V.k !== 'cafe') || V.park || V.big || p.reg !== V.reg) continue;
+    if ((V.k !== 'nhau' && V.k !== 'cafe') || V.park || V.big || V.wide || p.reg !== V.reg) continue;
     const ox = p.x - V.x, oy = p.y - V.y, w = ox * V.nx + oy * V.ny; if (Math.abs(w) > 2) continue;
     const u = Math.abs(ox * V.dx + oy * V.dy) - V.len / 2, k = u < 0 ? 1 : u > 14 ? 0 : 1 - u / 14;
     if (k > 0) { p.x += V.nx * 5.2 * k; p.y += V.ny * 5.2 * k; }
@@ -435,8 +437,8 @@ function clTick(dt) {
   for (const V of CL.V) {
     for (let k = V.peds.length - 1; k >= 0; k--) { const p = V.peds[k]; if (p.state !== 'job' || peds.indexOf(p) < 0) clQuit(p); }
     const d = dist(cam.x, cam.y, V.x, V.y), open = !busy && clOpen(V);
-    if (V.live && (!open || d > CL_FAR)) clDismiss(V);
-    else if (!V.live && open && d < CL_NEAR) { V.live = true; clStaff(V); }
+    if (V.live && (!open || d > (V.near ? V.near + 110 : CL_FAR))) clDismiss(V);
+    else if (!V.live && open && d < (V.near || CL_NEAR)) { V.live = true; clStaff(V); }
     // everyone ran off: new people come back later, when nobody is looking
     else if (V.live && !V.peds.length && (V.coolT = (V.coolT || 0) - 0.5) <= 0 && !inView(V.x, V.y, 60)) clStaff(V);
     if (V.peds.length && V.coolT > 0) V.coolT -= 0.5;   // things calm down: guests come again
@@ -452,7 +454,7 @@ const CL_PENTA = [440, 493.9, 554.4, 659.3, 740, 880];
 function clMusic(dt) {
   const c = AU.ctx; if (!c || !AU.sfx) return;
   let best = null, bd = 300;
-  if (!ZG.on) for (const V of CL.V) if ((V.k === 'karaoke' || V.k === 'dem' || V.k === 'bar') && clOpen(V)) { const d = dist(cam.x, cam.y, V.x, V.y) - (V.k === 'bar' ? 80 : 0); if (d < bd) { bd = Math.max(0, d); best = V; } }
+  if (!ZG.on) for (const V of CL.V) if ((V.k === 'karaoke' || V.k === 'dem' || V.k === 'bar') && clOpen(V)) { const d = dist(cam.x, cam.y, V.x, V.y) - (V.k === 'bar' ? 80 : V.wide ? 130 : 0); if (d < bd) { bd = Math.max(0, d); best = V; } }
   if (!CL.mus) {
     if (!best) return;
     const lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8; g.gain.value = 0;
@@ -476,17 +478,18 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
+  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
+    if (V.wide && V.st.V0 !== V) continue;   // one mark for the whole street
     if (V.k === 'cho') { if (seen.has(V.reg)) continue; seen.add(V.reg); }
-    const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : pos(V.x, V.y);
+    const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : V.wide ? pos((V.st.x0 + V.st.x1) / 2, (V.st.y0 + V.st.y1) / 2) : pos(V.x, V.y);
     if (mini && (x0 < 0 || x0 > S0 || y0 < 0 || y0 > S0)) continue;
     const r = (mini ? 6 : 9) * u, open = clOpen(V);
     c.globalAlpha = open ? 1 : 0.55;

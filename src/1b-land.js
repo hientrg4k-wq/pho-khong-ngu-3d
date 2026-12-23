@@ -384,8 +384,32 @@ function hillsRaw(x, y) {
   if (west > 0) west *= sstep(0, 150, nestDist(x, y));
   const m = Math.max(west, sstep(-780, -1260, y), sstep(6480, 6960, y));
   if (m <= 0) return 0;
-  let h = m * (160 + 620 * ridged(x, y)) * (0.75 + 0.25 * m);
-  h *= sstep(10, 170, roadDist(x, y));
+  // (người dùng: địa hình rìa ngoài sai nhiều; these were bare walls 700 high: now the rolling hills of the forest)
+  return m * rungH(x, y) * sstep(14, 330, roadDist(x, y));
+}
+/* ---------- RỪNG NGUYÊN SINH (6zzd-rung.js): the ground ----------
+   RUNG_SPOTS: flat clearings (c: the flat part, r: where the hills are whole again); RUNG_PK: the high tops;
+   RUNG_TR: footpaths from the roads to the clearings; RUNG_GATE: the wooden gates where they start. */
+const RUNG_SPOTS = [
+  { k: 'ho', x: -4300, y: -2700, c: 270, r: 660, t: 'HỒ RỒNG THIÊNG' }, { k: 'cay', x: -5250, y: 5560, c: 140, r: 460, t: 'CÂY THẦN NGHÌN NĂM' },
+  { k: 'den', x: -4900, y: 560, c: 120, r: 430, t: 'ĐỀN CỔ TRONG RỪNG' }, { k: 'bai', x: -2450, y: -2900, c: 230, r: 640, t: 'BÃI VOI CHÍN NGÀ' } ];
+const RUNG_PK = [[-5650, -1700, 380, 900], [-2000, -4400, 460, 1050], [-5300, 7700, 340, 850], [-1500, -1900, 250, 700], [-5950, 330, 260, 640], [-3500, -4100, 300, 800], [-4300, 7000, 240, 640]];
+const RUNG_TR = [
+  [[LX_TQ, LY_N - 60], [-2420, -1100], [-2280, -1700], [-2440, -2300], [-2450, -2700]], [[-2650, -2950], [-3200, -3080], [-3700, -2850], [-4030, -2720]],
+  [[-4420, -2430], [-4600, -1800], [-4380, -1100], [-4720, -400], [-4880, 200], [-4900, 460]], [[-4900, 680], [-4960, 1100], [-4900, AVE_Y - 70]], [[LX_NS - 60, 5640], [-4200, 5700], [-4700, 5480], [-5130, 5560]] ];
+const RUNG_GATE = [[LX_TQ, LY_N - 130, -Math.PI / 2], [-4900, AVE_Y - 130, -Math.PI / 2], [LX_NS - 130, 5645, Math.PI]];
+const RU_PIL = [[-62, 34, 26, 0], [62, 34, 22, 0], [0, 96, 30, 0], [-40, -44, 5, 44], [40, -44, 5, 44], [-78, -20, 4, 16], [78, -24, 4, 22], [-20, -70, 4, 12], [24, -72, 4, 36]];   // dx, dy, radius, height (towers: over 12)
+// the forest floor: fallen leaves, moss, bare earth; ash and dead soil round the zombie mountain. c: the colour there before
+function rungCol(c, x, y) {
+  const w = sstep(-500, -900, x); if (w <= 0) return c; const a = vnoise(x / 95, y / 95, 631), b = vnoise(x / 330, y / 330, 632), d = vnoise(x / 34, y / 34, 633), nd = nestDist(x, y), M = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
+  let q = M([0.17, 0.235, 0.1], [0.27, 0.205, 0.12], sstep(0.4, 0.72, a * 0.6 + b * 0.4)); q = M(q, [0.2, 0.3, 0.1], sstep(0.55, 0.8, b) * 0.6); q = q.map(v => v * (0.86 + 0.28 * d));
+  if (nd < 620) q = M(q, [0.17, 0.15, 0.13], 0.85 * (1 - sstep(180, 620, nd))); return M(c, q, w * 0.86);
+}
+function rungH(x, y) {
+  let h = 26 + 190 * Math.pow(vnoise(x / 1500, y / 1500, 621), 1.25) + 74 * vnoise(x / 560, y / 560, 622) + 14 * vnoise(x / 170, y / 170, 623);
+  for (const [px, py, ph, pr] of RUNG_PK) { const d = Math.hypot(x - px, y - py) * (0.86 + 0.28 * vnoise(x / 480, y / 480, 624)); if (d < pr) h += ph * (1 - sstep(0, pr, d)); }
+  const nd = nestDist(x, y); if (nd < 760) h += 150 * sstep(0, 170, nd) * (1 - sstep(260, 760, nd));   // NÚI XÁC SỐNG: its bowl keeps a steep dark rim
+  for (const s of RUNG_SPOTS) { const d = Math.hypot(x - s.x, y - s.y); if (d < s.r) h *= sstep(s.c, s.r, d); }
   return h;
 }
 // karst peaks standing in the rice fields

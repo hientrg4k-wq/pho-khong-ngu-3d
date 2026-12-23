@@ -486,9 +486,10 @@ Thành phố có thêm chỗ ăn chơi, mỗi chỗ một biểu tượng trên 
 | --- | --- | --- |
 | 🍺 **Quán nhậu vỉa hè** (3 quán) | 10h30–13h30, 16h–0h30 | Ngồi ngoài trời, dây bóng đèn giăng từ cột ngoài mép đường vào mặt nhà, bàn thấp, ghế nhựa xanh đỏ. Dân nhậu ngồi quanh bàn nói chuyện, chốc chốc cả bàn giơ tay **"Một, hai, ba, dzô!"**. Có người chạy bàn bưng đồ, người đứng lò nướng. Người đi bộ đi vòng ra mép vỉa hè |
 | 🎤 **Karaoke** (2 quán) | 18h30–2h30 | Biển neon hồng, cửa viền đèn, thảm đỏ. Hai người đón khách: anh đi qua là vẫy "Vào hát đi anh ơi!". Đứng gần nghe tiếng nhạc dội qua tường và có người hát lạc tông |
-| 🏮 **Phố đèn đỏ** | 20h–4h | Một dãy đèn lồng đỏ, 4 quán BAR, CLUB, BIA TƯƠI, LOUNGE có cửa neon và dây chắn. Mỗi quán 2 bảo vệ áo đen ("Ở đây không gây chuyện nhé!"), các nhóm thanh niên đứng tụ tập, gọi điện, "Tăng hai đi!" |
+| 🏮 **Phố đèn đỏ** (cả con phố, phía tây thành phố) | 18h–4h | Hai ô phố liền, cả hai bên đường, có cổng PHỐ ĐÈN ĐỎ ở hai đầu. Nhà lùi sâu vào trong, vỉa hè rộng gần 7 m kê bàn ghế. 16 quán bar, club, sàn nhảy mặt tiền neon, đèn lồng đỏ treo ngang đường. Mỗi quán có bảo vệ và nhân viên mặc áo dài, sơ mi đứng cửa mời khách |
+| 🍜 **Phố ẩm thực** (cả con phố, phía tây thành phố) | 6h–2h | Hai ô phố liền, cả hai bên đường, có cổng PHỐ ẨM THỰC. 12 quán bếp mở (phở, bún chả, ốc, lẩu, hải sản, chè…), 96 bàn trên vỉa hè dưới ô che, nồi bốc khói, chảo bùng lửa, đầu bếp và người chạy bàn |
 | 🍺 **Bia hơi ngoài trời** (công viên phía tây nam) | 10h30–13h30, 16h–0h30 | Bãi sỏi trong công viên, 9 bàn nhậu dưới lưới dây bóng đèn, quầy bia hơi có thùng bia, lò nướng, 2 người chạy bàn. Vào qua cổng gỗ có biển BIA HƠI NGOÀI TRỜI |
-| 🍸 **Bar ngoài trời** (công viên phía bắc) | 18h–3h | Sàn gỗ dưới trời sao: quầy bar sáng đèn, kệ chai, ghế cao, sân khấu DJ có loa và giàn đèn, sàn nhảy lát ô đèn nhiều màu, bàn đứng, dây bóng đèn giăng chéo. Người pha chế, DJ hô "Giơ tay lên nào!", người nhảy trên sàn, bảo vệ đứng cổng |
+| 🍸 **Bar ngoài trời** (công viên phía bắc) | 18h–3h | Sàn gỗ dưới trời sao: quầy bar sáng đèn, kệ chai, ghế cao, sân khấu DJ có loa và giàn đèn, sàn nhảy lát ô đèn nhiều màu, bàn đứng, dây bóng đèn giăng chéo. Người pha chế, DJ hô "Giơ tay lên nào!", người nhảy trên sàn, bảo vệ đứng cổng. Có tường đèn nháy theo nhạc, sàn đổi màu theo nhịp, chùm đèn quét, hai luồng đèn rọi lên trời thấy từ xa, cây cọ neon, ghế sofa và **người múa lửa** |
 | ☕ **Cà phê vỉa hè** (3 quán) | 6h–18h30 | Ghế nhựa thấp, khách ngồi nói chuyện phiếm |
 | ☕ **CÀ PHÊ KÍNH** | 7h–23h | Quán 2 tầng mặt kính, tường gạch: quầy pha chế, bàn ghế, **cầu thang lên tầng 2**, phòng kính và **ban công** nhìn ra phố |
 | 🏠 **Nhà mở cửa** (8 căn) | cả ngày | Đi thẳng qua cửa vào nhà: phòng khách có sofa, TV, bàn thờ, phía sau là bếp. Trong nhà có người ở |
@@ -510,7 +511,9 @@ Ngoài giờ mở cửa thì vắng người. Nổ súng, gây nổ gần đó h
 | Quán nhậu, bia hơi | **Ngồi nhậu cùng bàn** (cốc bia 20.000 đ): anh ngồi một ghế trống, ưu tiên bàn có người. Ngồi rồi nhấn G để gọi thêm bia, gọi đồ nhắm (40.000 đ, hồi 30% máu) hay hô **dzô cả bàn**. Cả bàn dzô thì anh dzô theo. Bước đi là đứng dậy. Hoặc mua đồ nhắm mang đi |
 | Karaoke | Thuê phòng 100.000 đ, chọn 1 trong 3 bài (chữ và nhạc tự viết): **bấm đúng nhịp** khi chấm chạy vào vòng tròn (Space/Enter, điện thoại chạm màn hình). Từ 85% được chủ quán thưởng 50.000 đ, có kỷ lục từng bài |
 | Phố đèn đỏ | Vé 150.000 đ vào nhảy theo nhạc DJ (từ 80% được 80.000 đ), hoặc gọi một ly ở quầy ngoài |
-| Bar ngoài trời | **Gọi cocktail** (70.000 đ), **ngồi ghế cao ở quầy** (G để gọi thêm, ăn nhẹ, cạn ly với người bên cạnh) hoặc **ra sàn nhảy** (50.000 đ): nhân vật nhảy thật trên sàn giữa đám đông, dải nhịp chỉ chiếm giữa màn hình nên vẫn thấy cả bar. Từ 80% được thưởng 80.000 đ |
+| Bar ngoài trời | **Gọi cocktail** (70.000 đ), **ngồi ghế cao ở quầy** (G để gọi thêm, ăn nhẹ, cạn ly với người bên cạnh) hoặc **ra sàn nhảy** (50.000 đ): nhân vật nhảy thật trên sàn giữa đám đông, dải nhịp chỉ chiếm giữa màn hình nên vẫn thấy cả bar. Từ 80% được thưởng 80.000 đ. **Bao cả quán một chầu** (1.000.000 đ): cả bar nâng ly, có pháo hoa |
+| Phố ẩm thực | Bấm G trước quán: **ngồi ăn ngoài vỉa hè**, **mua mang đi** (hồi 25–100% máu tùy món, 25.000–180.000 đ) hoặc ngồi nhậu gọi bia |
+| Phố đèn đỏ | Vào nhảy, gọi một ly, **ngồi bàn ngoài vỉa hè**, hoặc **hỏi chuyện nhân viên mời khách** để nghe mách chỗ hay |
 | Cà phê vỉa hè | Gọi cà phê hoặc trà đá, ngồi hóng chuyện; uống cà phê thì tỉnh bớt |
 | CÀ PHÊ KÍNH | Đi bộ qua cửa, lên cầu thang tùy ý. Nhấn G để gọi cà phê, ngồi bàn gần nhất (đứng trên tầng 2 thì ngồi bàn tầng 2) |
 | Nhà mở cửa | Vào nhà nhấn G: xin cốc nước (hồi 10% máu), ngồi xem TV, ngủ nhờ 6 tiếng, chào ra về |
@@ -789,6 +792,17 @@ Mỗi khu có 4 bức tường sơn được (biểu tượng **Tường sơn** 
 - Chó mèo đi trong phố: tới gần bấm **G** để vuốt ve.
 - Đạn trúng tường để lại vết. Đi trên cát, tuyết, bùn để lại dấu chân và vết bánh xe.
 - Xe chạy đường đất, đường ướt sẽ bẩn dần. Lái vào **Rửa xe** (có trên bản đồ), bấm **G**, 15.000₫.
+
+## Rừng nguyên sinh
+
+Cả vùng rìa phía tây (quanh Gia Lâm, trùm lên Núi Xác Sống, chạy ra tận biển) là một khu rừng nguyên sinh rộng, đồi thoải, đi bộ và chạy xe được. Lối vào có cổng gỗ **RỪNG NGUYÊN SINH** ở đường phía bắc Gia Lâm, trên Đại lộ Đông Tây và ở quốc lộ phía tây nam; đi theo đường mòn đất đỏ.
+
+- Bốn nơi nên tới: **Hồ Rồng Thiêng**, **Cây Thần Nghìn Năm**, **Đền Cổ Trong Rừng**, **Bãi Voi Chín Ngà**.
+- Thú rừng: hươu sao, voi, hổ, lợn rừng, bò tót, đàn cò trắng. Đi chậm hoặc ngồi thì thú không bỏ chạy.
+- **Coi chừng hổ**: nó rình người đi bộ. Nổ súng hoặc lên xe là nó chạy.
+- Tám sinh vật truyền thuyết: Rồng, Phượng Hoàng, Kỳ Lân, Rùa Vàng, Cáo Chín Đuôi (chỉ ra ban đêm hoặc khi có sương mù), Voi Chín Ngà, Gà Chín Cựa, Ngựa Chín Hồng Mao. Trên bản đồ là dấu **?**, gặp rồi thì hiện hình.
+- Lại gần và bấm **G** để được ban phúc: đầy máu, tiền, kinh nghiệm, chạy nhanh, đạn, xoá truy nã (mỗi con 10 phút một lần).
+- **Sổ tay rừng**: gặp mỗi loài lần đầu được thưởng 50.000₫, sinh vật truyền thuyết 200.000₫, đủ 14 loài thưởng 3.000.000₫.
 
 ## Núi Xác Sống và Zombie chúa
 

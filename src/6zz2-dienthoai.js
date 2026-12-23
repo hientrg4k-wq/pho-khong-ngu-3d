@@ -67,7 +67,7 @@ function taxiPlaces() {
   add('Tiệm Chú Sáu, trung tâm', STORY_SHOP().x, STORY_SHOP().y); add('Gara căn cứ', STORY_GARA.x, STORY_GARA.y);
   const H = myGang && myGang() ? GANG_HQ.find(q => q.def === myGang()) : null; if (H) add('Trụ sở băng ' + H.def.name, H.x, H.y);
   add('Bãi biển vịnh', 420, 9960); add('Khu Vườn Sao', KM.L.gx, KM.L.y1 + 40); add('Khu chùa tâm linh', KM.T.x1 + 40, (KM.T.y0 + KM.T.y1) / 2);
-  for (const D of BOAT.docks) if (!D.beach) add('Bến tàu · ' + D.name.toLowerCase().replace('bến ', ''), D.land.x, D.land.y);
+  for (const D of BOAT.docks) if (!D.beach && taxiNear(D)) add('Bến tàu · ' + D.name.toLowerCase().replace('bến ', ''), D.land.x, D.land.y);
   const p = pPos(); for (const q of L) q.d = dist(p.x, p.y, q.x, q.y); return L.filter(q => q.d > 250);
 }
 const taxiFare = d => Math.round((15000 + d * 8) / 1000) * 1000;
@@ -114,6 +114,8 @@ function taxiArrive(early) {
   taxiEnd(); P.lastCar = P.lastCar === v ? null : P.lastCar;
 }
 // the nearest free place on any road, the land roads too (roadSpot knows the city's streets only)
+// a dock with a road by it (no taxi goes to the lonely ones, nor comes back from there)
+function taxiNear(D) { if (D.txN === undefined) { let m = 1e9; for (const e of edges) if (!e.bridge) { const vx = e.x1 - e.x0, vy = e.y1 - e.y0, u = clamp(((D.land.x - e.x0) * vx + (D.land.y - e.y0) * vy) / (vx * vx + vy * vy || 1), 0, 1); m = Math.min(m, dist(e.x0 + vx * u, e.y0 + vy * u, D.land.x, D.land.y)); } D.txN = m; } return D.txN < 700; }
 function taxiSpot(x, y) {
   const L = []; for (const e of edges) if (!e.bridge) { const vx = e.x1 - e.x0, vy = e.y1 - e.y0, u = clamp(((x - e.x0) * vx + (y - e.y0) * vy) / (vx * vx + vy * vy || 1), 0.15, 0.85); L.push({ e, u, d: dist(e.x0 + vx * u, e.y0 + vy * u, x, y) }); }
   L.sort((a, b) => a.d - b.d);

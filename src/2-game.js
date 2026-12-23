@@ -1010,7 +1010,7 @@ function playerFoot(dt, c) {
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
   if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
-  const spd = (P.crouch ? 34 : run ? 138 : 76) * beachSlow(P.ez), k = Math.min(1, 12 * dt);
+  const spd = (P.crouch ? 34 : run ? 138 : 76) * (RU.fast > 0 ? 1.5 : 1) * beachSlow(P.ez), k = Math.min(1, 12 * dt);
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);
@@ -1947,7 +1947,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

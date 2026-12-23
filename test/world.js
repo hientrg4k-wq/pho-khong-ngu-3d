@@ -10,7 +10,7 @@ const { openGame, checker } = require('./lib.js');
     // dấu vân tay của thành phố cũ: thêm khu mới không được làm đổi một ngôi nhà nào
     const hsh = s => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; };
     const r2 = v => Math.round(v * 100), old = buildings.filter(o => o.x0 < SPAN + SHORE);
-    out.city = { n: old.length, h: hsh(JSON.stringify(old.map(o => [o.kind, r2(o.x0), r2(o.y0), r2(o.x1), r2(o.y1), r2(o.z), o.wall, o.roof, o.seed, o.sign && o.sign.text]))), start: [Math.round(START.x), Math.round(START.y)] };
+    out.city = { n: old.length, h: hsh(JSON.stringify(old.map(o => o.sb ? Object.assign({}, o, o.sb) : o).map(o => [o.kind, r2(o.x0), r2(o.y0), r2(o.x1), r2(o.y1), r2(o.z), o.wall, o.roof, o.seed, o.sign && o.sign.text]))), start: [Math.round(START.x), Math.round(START.y)] };
     // khu đô thị mới
     const types = EREGIONS.map(r => r.type);
     out.east = { towers: buildings.filter(b => b.x0 > SPAN + SHORE && b.kind === 'tower').length, port: types.includes('port'), mall: types.includes('mall'), boxes: buildings.filter(b => b.kind === 'container').length };

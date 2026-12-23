@@ -347,6 +347,7 @@ function gatherLights() {
   let sir = null, sd = 450 * 450;
   for (const v of vehicles) if (v.siren) { const d = dist2(v.x, v.y, fx, fy); if (d < sd) { sd = d; sir = v; } }
   if (sir) { const ph = Math.floor(G.t * 7 + sir.flash) % 2; L.push({ x: sir.x, y: 22, z: sir.y, r: 150, c: mul3(ph ? [1, 0.15, 0.2] : [0.25, 0.4, 1], 0.6 + night * 0.9), p: 2 }); }
+  pcLights(L);   // the bar streets (6zze-phochoi.js)
   L.sort((a, b) => b.p - a.p);
   R3.lights = L.slice(0, 4);
   gatherSpots(night);   // headlights lighting the road and the walls (6t-lamps.js)

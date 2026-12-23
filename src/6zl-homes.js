@@ -544,7 +544,7 @@ function clGuestPlan(V, p) {
   }
   if (K === 'karaoke' || K === 'dem') {
     const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0;
-    return { path: [clPt(V, u + rr(-3, 3), 4), clPt(V, u, -PW + 1)], enter: true };
+    return { path: [clPt(V, u + rr(-3, 3), 4), clPt(V, u, (V.fw || -PW) + 1)], enter: true };
   }
   if (K === 'bar') {
     if (Math.random() < 0.5) {
@@ -571,7 +571,7 @@ function clGuestTick(V) {
   // somebody comes out of the karaoke or a club now and then
   if ((K === 'karaoke' || K === 'dem') && V.inside > 0 && Math.random() < 0.04) {
     V.inside--;
-    const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0, [x, y] = clPt(V, u, -PW + 1), p = spawnPedFree(x, y);
+    const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0, [x, y] = clPt(V, u, (V.fw || -PW) + 1), p = spawnPedFree(x, y);
     p.state = 'job'; p.role = 'job'; p.x = x; p.y = y; p.phase = Math.random() * 6;
     p.job = { V, role: 'guest', stage: 'out', path: [clPt(V, u + rr(-4, 4), 5)], k: 0, mv: false, t: 0, sit: false };
     p.emo = 'happy'; p.emoT = 8; V.peds.push(p); CLG.out++;

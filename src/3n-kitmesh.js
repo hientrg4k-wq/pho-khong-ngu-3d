@@ -127,7 +127,7 @@ function kitBuilding(b, ch, h) {
   // facing: N = toward -z, S = +z, W = -x, E = +x
   const f = b.front === 'N' ? [0, -1] : b.front === 'W' ? [-1, 0] : b.front === 'E' ? [1, 0] : [0, 1];
   return kitLot({ cx: (b.x0 + b.x1) / 2, cz: (b.y0 + b.y1) / 2, f, along: Math.abs(f[0]) ? w : d, across: Math.abs(f[0]) ? d : w, h, y: BASEY, box: [b.x0, b.y0, b.x1, b.y1],
-    name: kitPickBuilding(b, Math.sqrt(w * d), h), tower: b.kind === 'tower', seed: b.seed, wall: rgb01(b.wall), roof: rgb01(b.roof), vn: VN_ON && b.kind === 'house' }, ch);
+    name: kitPickBuilding(b, Math.sqrt(w * d), h), tower: b.kind === 'tower', seed: b.seed, wall: rgb01(b.wall), roof: rgb01(b.roof), vn: VN_ON && b.kind === 'house', quiet: b.quiet }, ch);
 }
 // a Gia Lâm town house (3f-land.js townHouse): a turned box, front 0 +u, 1 -u, 2 +v, 3 -v
 function kitTownHouse(b, ch, wall, seed) {

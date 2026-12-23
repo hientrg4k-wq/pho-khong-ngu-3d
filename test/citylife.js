@@ -66,12 +66,12 @@ const { openGame, checker } = require('./lib');
     }
   }
   c.check('không lỗi', r.err.length === 0 && g.errors.length === 0, r.err.concat(g.errors));
-  c.check('đủ chỗ: 3 quán nhậu vỉa hè + 1 bia hơi công viên, bar công viên + bar bãi biển, 2 karaoke, phố đèn đỏ, chợ, 3 cà phê vỉa hè + cà phê kính', r.kinds.nhau === 4 && r.kinds.bar === 2 && r.kinds.karaoke === 2 && r.kinds.dem === 1 && r.kinds.cho >= 4 && r.kinds.cafe === 4 && r.spots, r.kinds);
+  c.check('đủ chỗ: 3 quán nhậu vỉa hè + 1 bia hơi công viên + phố ẩm thực (4), bar công viên + bar bãi biển, 2 karaoke, phố đèn đỏ (4), chợ, 3 cà phê vỉa hè + cà phê kính', r.kinds.nhau === 8 && r.kinds.bar === 2 && r.kinds.karaoke === 2 && r.kinds.dem === 4 && r.kinds.cho >= 4 && r.kinds.cafe === 4 && r.spots, r.kinds);
   c.check('tối: quán nhậu có người ngồi uống + người chạy bàn', r.nhau && r.nhau.live && r.nhau.sit >= 4 && r.nhau.waiter, r.nhau);
   c.check('người chạy bàn đi lại, bàn dzô', r.waiterMoved && r.toasts > 0, [r.waiterMoved, r.toasts]);
   c.check('đêm chợ đóng cửa', r.choNight === false, r.choNight);
   c.check('đi xa: người làm về', r.farN === 0 || r.farN === false, r.farN);
-  c.check('phố đèn đỏ: bảo vệ + nhóm ăn chơi', r.dem && r.dem.live && r.dem.bounce === 8 && r.dem.party >= 4, r.dem);
+  c.check('phố đèn đỏ: bảo vệ + nhóm ăn chơi', r.dem && r.dem.live && r.dem.bounce === 4 && r.dem.party >= 4, r.dem);
   c.check('bar ngoài trời trong công viên: pha chế, DJ, người nhảy, bảo vệ, khách ngồi quầy; bỏ cây, quầy là vật cản', r.bar && r.bar.park && r.bar.live && r.bar.tend === 1 && r.bar.dj === 1 && r.bar.dance >= 3 && r.bar.bounce >= 1 && r.bar.stool >= 1 && r.bar.trees === 0 && r.bar.solid, r.bar);
   c.check('bia hơi ngoài trời ở công viên kia: 9 bàn, đông khách, chạy bàn, đầu bếp', r.garden && r.garden.park && r.garden.reg && r.garden.live && r.garden.tables === 9 && r.garden.sit >= 12 && r.garden.waiter >= 1 && r.garden.cook, r.garden);
   c.check('karaoke: người đón khách', r.kara && r.kara.live && r.kara.greet === 2, r.kara);

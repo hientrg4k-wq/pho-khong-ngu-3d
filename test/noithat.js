@@ -5,7 +5,7 @@ const { openGame, checker } = require('./lib.js');
   const g = await openGame({ width: 800, height: 450 });
   const r = await g.page.evaluate(() => {
     const res = {}, step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); CAM.userT = 0; updateCamera(1 / 60); } }, put = (x, y) => { P.x = x; P.y = y; P.vx = P.vy = 0; };
-    G.state = 'play'; CHEAT.god = true; TET.on = false; setStars(0); clearGangs(); GANG.spawnT = GANG.clashT = 9999; BIKERS.on = false; G.clockLock = 600; G.mission = null; resetWeapons(); if (P.car) exitCar(true); G.gang = -1; G.own = null; G.tt = false; dlyTick = () => {};   // (the day's small jobs pay for buying things: off, or the sums depend on the date)
+    G.state = 'play'; CHEAT.god = true; TET.on = false; setStars(0); clearGangs(); GANG.spawnT = GANG.clashT = 9999; BIKERS.on = false; G.clockLock = 600; G.mission = null; resetWeapons(); if (P.car) exitCar(true); G.gang = -1; G.own = null; G.tt = false; dlyAdd = () => {};   // (the day's small jobs pay for buying things: off, or the sums depend on the date)
     const V = KM.villas[6], menu = L => { const q = L.slice(); storyChoice = (t, s, o, cb) => { res.last = o; const w = q.shift(); if (w === undefined) return; const i = o.findIndex(z => z.startsWith(w)); if (i < 0) { (res.miss = res.miss || []).push(w + ' / ' + o.join('|')); return; } cb(i); }; };
     V.own = true; btDoor(V); G.money = 100; put(V.at.deco.x, V.at.deco.y); step(60);
     menu(['Mua đồ', 'Tranh', 'Vịnh']); clAction(); res.poor = [V.item.join(), G.money]; G.money = 1000000;

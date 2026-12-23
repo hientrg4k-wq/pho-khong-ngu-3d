@@ -95,8 +95,8 @@ const RSEG = [], RSG = new Map(), RSG_S = 400;
 {
   const addSeg = (ax, ay, bx, by) => {
     const s = [ax, ay, bx, by]; RSEG.push(s);
-    for (let i = Math.floor((Math.min(ax, bx) - 400) / RSG_S); i <= Math.floor((Math.max(ax, bx) + 400) / RSG_S); i++)
-      for (let j = Math.floor((Math.min(ay, by) - 400) / RSG_S); j <= Math.floor((Math.max(ay, by) + 400) / RSG_S); j++) { const k = i * 100003 + j; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(s); }
+    for (let i = Math.floor((Math.min(ax, bx) - 800) / RSG_S); i <= Math.floor((Math.max(ax, bx) + 800) / RSG_S); i++)
+      for (let j = Math.floor((Math.min(ay, by) - 800) / RSG_S); j <= Math.floor((Math.max(ay, by) + 800) / RSG_S); j++) { const k = i * 100003 + j; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(s); }
   };
   for (let i = 0; i + 1 < RPTS.length; i++) addSeg(RPTS[i][0], RPTS[i][1], RPTS[i + 1][0], RPTS[i + 1][1]);
   for (const [i, x, y] of RSPURS) addSeg(RPTS[i][0], RPTS[i][1], x, y);
@@ -117,7 +117,8 @@ function islandHills(x, y, D) {
   const k = sstep(120, 900, dF) * sstep(40, 700, -D);
   if (k <= 0) return 0;
   const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
-  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 60, HWY + 300, ringDist(x, y));
+  // (gentle banks along the ring road through the forest; the east's range is lower: no walls over the road)
+  return k * lerp(own * lerp(1, 0.42, sstep(8500, 9300, x)), w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 50, HWY + lerp(lerp(300, 620, sstep(8500, 9300, x)), 560, w), ringDist(x, y));
 }
 const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
 WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;
@@ -163,7 +164,7 @@ if (ISLAND) {
     let pines = 0, broad = 0;
     for (let t = 0; t < 30000 && (pines < 900 || broad < 140); t++) {
       const x = sr(WG.ox, X1), y = sr(WG.oy, Y1);
-      if (inContent(x, y)) continue;
+      if (inContent(x, y) || RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < (s.c + 40) ** 2)) continue;   // (the forest's clearings stay open)
       const D = islandD(x, y); if (D > -150 || ringDist(x, y) < HWY + 40) continue;
       const fx = Math.round((x - WG.ox) / S), fy = Math.round((y - WG.oy) / S), m = WG.m[clamp(fx, 0, WG.nx - 1) + clamp(fy, 0, WG.ny - 1) * WG.nx];
       if (m > 14 && m < 330 && pines < 900) {

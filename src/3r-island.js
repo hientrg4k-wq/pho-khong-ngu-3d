@@ -79,9 +79,14 @@ function buildIsland(gl0) {
     const g = chunkAt(cx, cy).g[m > 6 ? 'solid' : 'ground'];
     // soft hills: each corner has its own colour and the ground's true normal, so no facets show; the shader (material
     // HILL_M) puts rock on the steep parts. Beaches, snow and the sea bed keep their own material
-    if (DET_SOFT && m > 6) {
-      const V = [k00, k10, k11, k01].map((k, q) => { const P = [a, b, c, d][q], N = nrmAt(k), h = P[1] + OFF, C = h < -7.2 ? mixRgb(bed, bed, 0) : h > 640 && N[1] > 0.55 ? snow : h < 40 ? mixRgb(GC, forest, sstep(4, 40, h)) : forest2; return [P, N, C]; });
-      const low = Math.max(a[1], b[1], c[1], d[1]) < 0.5, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = low ? (m < 4 && D > -130 ? 5 : 4) : top ? 7 : HILL_M;
+    if (DET_SOFT) {
+      const sd = [0, 0, 0, 0], V = [k00, k10, k11, k01].map((k, q) => {
+        const P = [a, b, c, d][q], N = nrmAt(k), h = P[1] + OFF, Dk = WG.d[k], wide = nearSandy(P[0], P[2]), gc = wgCol(k), v = 0.95 + 0.1 * vnoise(P[0] / 210, P[2] / 210, 63);
+        let C = h < -7.2 ? bed : h > 640 && N[1] > 0.55 ? snow : h < 40 ? mixRgb(gc[0] + gc[1] > 0.1 ? gc : GC, forest, sstep(4, 40, h)) : forest2; if (h > 3) C = mixRgb(C, rungCol(C, P[0], P[2]), sstep(3, 24, h));
+        // the beach fades into the grass (a saw edge of sand and grass triangles before)
+        if (h >= -7.2 && h < 30) { const s = Math.max(wide ? sstep(-470, -360, Dk) : 0, sstep(-190, -95, Dk)) * (1 - sstep(6, 26, h)); sd[q] = s; if (s > 0) C = mixRgb(C, mixRgb(sand, wet, sstep(-70, -15, Dk)), s); }
+        return [P, N, [Math.min(1, C[0] * v), Math.min(1, C[1] * v), Math.min(1, C[2] * v)]]; });
+      const low = Math.max(a[1], b[1], c[1], d[1]) < 14, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = Math.max(...sd) > 0.55 || Math.min(a[1], b[1], c[1], d[1]) < -7 ? 5 : low ? 4 : top ? 7 : HILL_M;
       const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], mat(V[v][2], t))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
       if (kk & 1) { T3(0, 1, 2); T3(0, 2, 3); } else { T3(0, 1, 3); T3(1, 2, 3); }
       return;

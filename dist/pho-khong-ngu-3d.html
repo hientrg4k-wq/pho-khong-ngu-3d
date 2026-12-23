@@ -2856,8 +2856,32 @@ function hillsRaw(x, y) {
   if (west > 0) west *= sstep(0, 150, nestDist(x, y));
   const m = Math.max(west, sstep(-780, -1260, y), sstep(6480, 6960, y));
   if (m <= 0) return 0;
-  let h = m * (160 + 620 * ridged(x, y)) * (0.75 + 0.25 * m);
-  h *= sstep(10, 170, roadDist(x, y));
+  // (người dùng: địa hình rìa ngoài sai nhiều; these were bare walls 700 high: now the rolling hills of the forest)
+  return m * rungH(x, y) * sstep(14, 330, roadDist(x, y));
+}
+/* ---------- RỪNG NGUYÊN SINH (6zzd-rung.js): the ground ----------
+   RUNG_SPOTS: flat clearings (c: the flat part, r: where the hills are whole again); RUNG_PK: the high tops;
+   RUNG_TR: footpaths from the roads to the clearings; RUNG_GATE: the wooden gates where they start. */
+const RUNG_SPOTS = [
+  { k: 'ho', x: -4300, y: -2700, c: 270, r: 660, t: 'HỒ RỒNG THIÊNG' }, { k: 'cay', x: -5250, y: 5560, c: 140, r: 460, t: 'CÂY THẦN NGHÌN NĂM' },
+  { k: 'den', x: -4900, y: 560, c: 120, r: 430, t: 'ĐỀN CỔ TRONG RỪNG' }, { k: 'bai', x: -2450, y: -2900, c: 230, r: 640, t: 'BÃI VOI CHÍN NGÀ' } ];
+const RUNG_PK = [[-5650, -1700, 380, 900], [-2000, -4400, 460, 1050], [-5300, 7700, 340, 850], [-1500, -1900, 250, 700], [-5950, 330, 260, 640], [-3500, -4100, 300, 800], [-4300, 7000, 240, 640]];
+const RUNG_TR = [
+  [[LX_TQ, LY_N - 60], [-2420, -1100], [-2280, -1700], [-2440, -2300], [-2450, -2700]], [[-2650, -2950], [-3200, -3080], [-3700, -2850], [-4030, -2720]],
+  [[-4420, -2430], [-4600, -1800], [-4380, -1100], [-4720, -400], [-4880, 200], [-4900, 460]], [[-4900, 680], [-4960, 1100], [-4900, AVE_Y - 70]], [[LX_NS - 60, 5640], [-4200, 5700], [-4700, 5480], [-5130, 5560]] ];
+const RUNG_GATE = [[LX_TQ, LY_N - 130, -Math.PI / 2], [-4900, AVE_Y - 130, -Math.PI / 2], [LX_NS - 130, 5645, Math.PI]];
+const RU_PIL = [[-62, 34, 26, 0], [62, 34, 22, 0], [0, 96, 30, 0], [-40, -44, 5, 44], [40, -44, 5, 44], [-78, -20, 4, 16], [78, -24, 4, 22], [-20, -70, 4, 12], [24, -72, 4, 36]];   // dx, dy, radius, height (towers: over 12)
+// the forest floor: fallen leaves, moss, bare earth; ash and dead soil round the zombie mountain. c: the colour there before
+function rungCol(c, x, y) {
+  const w = sstep(-500, -900, x); if (w <= 0) return c; const a = vnoise(x / 95, y / 95, 631), b = vnoise(x / 330, y / 330, 632), d = vnoise(x / 34, y / 34, 633), nd = nestDist(x, y), M = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)];
+  let q = M([0.17, 0.235, 0.1], [0.27, 0.205, 0.12], sstep(0.4, 0.72, a * 0.6 + b * 0.4)); q = M(q, [0.2, 0.3, 0.1], sstep(0.55, 0.8, b) * 0.6); q = q.map(v => v * (0.86 + 0.28 * d));
+  if (nd < 620) q = M(q, [0.17, 0.15, 0.13], 0.85 * (1 - sstep(180, 620, nd))); return M(c, q, w * 0.86);
+}
+function rungH(x, y) {
+  let h = 26 + 190 * Math.pow(vnoise(x / 1500, y / 1500, 621), 1.25) + 74 * vnoise(x / 560, y / 560, 622) + 14 * vnoise(x / 170, y / 170, 623);
+  for (const [px, py, ph, pr] of RUNG_PK) { const d = Math.hypot(x - px, y - py) * (0.86 + 0.28 * vnoise(x / 480, y / 480, 624)); if (d < pr) h += ph * (1 - sstep(0, pr, d)); }
+  const nd = nestDist(x, y); if (nd < 760) h += 150 * sstep(0, 170, nd) * (1 - sstep(260, 760, nd));   // NÚI XÁC SỐNG: its bowl keeps a steep dark rim
+  for (const s of RUNG_SPOTS) { const d = Math.hypot(x - s.x, y - s.y); if (d < s.r) h *= sstep(s.c, s.r, d); }
   return h;
 }
 // karst peaks standing in the rice fields
@@ -4091,8 +4115,8 @@ const RSEG = [], RSG = new Map(), RSG_S = 400;
 {
   const addSeg = (ax, ay, bx, by) => {
     const s = [ax, ay, bx, by]; RSEG.push(s);
-    for (let i = Math.floor((Math.min(ax, bx) - 400) / RSG_S); i <= Math.floor((Math.max(ax, bx) + 400) / RSG_S); i++)
-      for (let j = Math.floor((Math.min(ay, by) - 400) / RSG_S); j <= Math.floor((Math.max(ay, by) + 400) / RSG_S); j++) { const k = i * 100003 + j; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(s); }
+    for (let i = Math.floor((Math.min(ax, bx) - 800) / RSG_S); i <= Math.floor((Math.max(ax, bx) + 800) / RSG_S); i++)
+      for (let j = Math.floor((Math.min(ay, by) - 800) / RSG_S); j <= Math.floor((Math.max(ay, by) + 800) / RSG_S); j++) { const k = i * 100003 + j; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(s); }
   };
   for (let i = 0; i + 1 < RPTS.length; i++) addSeg(RPTS[i][0], RPTS[i][1], RPTS[i + 1][0], RPTS[i + 1][1]);
   for (const [i, x, y] of RSPURS) addSeg(RPTS[i][0], RPTS[i][1], x, y);
@@ -4113,7 +4137,8 @@ function islandHills(x, y, D) {
   const k = sstep(120, 900, dF) * sstep(40, 700, -D);
   if (k <= 0) return 0;
   const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
-  return k * lerp(own, w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 60, HWY + 300, ringDist(x, y));
+  // (gentle banks along the ring road through the forest; the east's range is lower: no walls over the road)
+  return k * lerp(own * lerp(1, 0.42, sstep(8500, 9300, x)), w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 50, HWY + lerp(lerp(300, 620, sstep(8500, 9300, x)), 560, w), ringDist(x, y));
 }
 const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
 WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;
@@ -4159,7 +4184,7 @@ if (ISLAND) {
     let pines = 0, broad = 0;
     for (let t = 0; t < 30000 && (pines < 900 || broad < 140); t++) {
       const x = sr(WG.ox, X1), y = sr(WG.oy, Y1);
-      if (inContent(x, y)) continue;
+      if (inContent(x, y) || RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < (s.c + 40) ** 2)) continue;   // (the forest's clearings stay open)
       const D = islandD(x, y); if (D > -150 || ringDist(x, y) < HWY + 40) continue;
       const fx = Math.round((x - WG.ox) / S), fy = Math.round((y - WG.oy) / S), m = WG.m[clamp(fx, 0, WG.nx - 1) + clamp(fy, 0, WG.ny - 1) * WG.nx];
       if (m > 14 && m < 330 && pines < 900) {
@@ -5772,7 +5797,7 @@ function playerFoot(dt, c) {
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
   if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
-  const spd = (P.crouch ? 34 : run ? 138 : 76) * beachSlow(P.ez), k = Math.min(1, 12 * dt);
+  const spd = (P.crouch ? 34 : run ? 138 : 76) * (RU.fast > 0 ? 1.5 : 1) * beachSlow(P.ez), k = Math.min(1, 12 * dt);
   P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);
@@ -6709,7 +6734,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -8091,6 +8116,7 @@ function leavesDraw() {
   gl.disable(gl.CULL_FACE);
   let any = false;
   for (const c of VIS) if (c.m.leaf) { if (!any) { leafState(P_LITA); any = true; } gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, gl.UNSIGNED_INT, 0); R3.calls++; R3.tris += c.m.leaf.tris; }
+  ruLeaves();   // the forest (6zzd-rung.js)
   if (GFX.level !== 'low') grassDraw();   // LOW (weak phones): leaves, but no grass and no leafy shadows
   if (R3.prog === P_LITA) { gl.uniform1f(P_LITA.u.uLeaf, 0); gl.uniform2f(P_LITA.u.uSway, 0, 0); }
   gl.enable(gl.CULL_FACE);
@@ -8286,7 +8312,7 @@ function kitBuilding(b, ch, h) {
   // facing: N = toward -z, S = +z, W = -x, E = +x
   const f = b.front === 'N' ? [0, -1] : b.front === 'W' ? [-1, 0] : b.front === 'E' ? [1, 0] : [0, 1];
   return kitLot({ cx: (b.x0 + b.x1) / 2, cz: (b.y0 + b.y1) / 2, f, along: Math.abs(f[0]) ? w : d, across: Math.abs(f[0]) ? d : w, h, y: BASEY, box: [b.x0, b.y0, b.x1, b.y1],
-    name: kitPickBuilding(b, Math.sqrt(w * d), h), tower: b.kind === 'tower', seed: b.seed, wall: rgb01(b.wall), roof: rgb01(b.roof), vn: VN_ON && b.kind === 'house' }, ch);
+    name: kitPickBuilding(b, Math.sqrt(w * d), h), tower: b.kind === 'tower', seed: b.seed, wall: rgb01(b.wall), roof: rgb01(b.roof), vn: VN_ON && b.kind === 'house', quiet: b.quiet }, ch);
 }
 // a Gia Lâm town house (3f-land.js townHouse): a turned box, front 0 +u, 1 -u, 2 +v, 3 -v
 function kitTownHouse(b, ch, wall, seed) {
@@ -8796,7 +8822,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -9486,8 +9512,8 @@ function buildTerrain() {
     const a = [x0, h00, y0], b = [x1, h10, y0], c = [x1, h11, y1], d = [x0, h01, y1];
     if (DET_SOFT && Math.min(h00, h10, h01, h11) > -0.3) {   // soft hills (as in 3r-island.js)
       const N = (p, q) => { const u = (lgAt(p - 1, q) - lgAt(p + 1, q)) / (2 * S), v = (lgAt(p, q - 1) - lgAt(p, q + 1)) / (2 * S), l = Math.hypot(u, v, 1); return [u / l, 1 / l, v / l]; };
-      const V = [[a, N(i, j)], [b, N(i + 1, j)], [c, N(i + 1, j + 1)], [d, N(i, j + 1)]], col = y => mat(y < 0 ? mud : y < 40 ? mix3(grass, forest, clamp(y / 40, 0, 1)) : y < 330 ? forest : forest2, HILL_M);
-      const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], col(V[v][0][1]))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
+      const V = [[a, N(i, j)], [b, N(i + 1, j)], [c, N(i + 1, j + 1)], [d, N(i, j + 1)]], col = p => { const y = p[1], c = y < 0 ? mud : y < 40 ? mix3(grass, forest, clamp(y / 40, 0, 1)) : y < 330 ? forest : forest2, w = y > 2 ? sstep(2, 24, y) * sstep(1, 8, hillsRaw(p[0], p[2])) : 0; return mat(w > 0 ? mix3(c, rungCol(c, p[0], p[2]), w) : c, HILL_M); };
+      const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], col(V[v][0]))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
       if (k & 1) { T3(0, 1, 2); T3(0, 2, 3); } else { T3(0, 1, 3); T3(1, 2, 3); }
     } else if (k & 1) { tri(g, a, b, c, k); tri(g, a, c, d, k >> 3); } else { tri(g, a, b, d, k); tri(g, b, c, d, k >> 3); }
     // skirts where the mountains meet the edge of the world
@@ -10900,9 +10926,14 @@ function buildIsland(gl0) {
     const g = chunkAt(cx, cy).g[m > 6 ? 'solid' : 'ground'];
     // soft hills: each corner has its own colour and the ground's true normal, so no facets show; the shader (material
     // HILL_M) puts rock on the steep parts. Beaches, snow and the sea bed keep their own material
-    if (DET_SOFT && m > 6) {
-      const V = [k00, k10, k11, k01].map((k, q) => { const P = [a, b, c, d][q], N = nrmAt(k), h = P[1] + OFF, C = h < -7.2 ? mixRgb(bed, bed, 0) : h > 640 && N[1] > 0.55 ? snow : h < 40 ? mixRgb(GC, forest, sstep(4, 40, h)) : forest2; return [P, N, C]; });
-      const low = Math.max(a[1], b[1], c[1], d[1]) < 0.5, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = low ? (m < 4 && D > -130 ? 5 : 4) : top ? 7 : HILL_M;
+    if (DET_SOFT) {
+      const sd = [0, 0, 0, 0], V = [k00, k10, k11, k01].map((k, q) => {
+        const P = [a, b, c, d][q], N = nrmAt(k), h = P[1] + OFF, Dk = WG.d[k], wide = nearSandy(P[0], P[2]), gc = wgCol(k), v = 0.95 + 0.1 * vnoise(P[0] / 210, P[2] / 210, 63);
+        let C = h < -7.2 ? bed : h > 640 && N[1] > 0.55 ? snow : h < 40 ? mixRgb(gc[0] + gc[1] > 0.1 ? gc : GC, forest, sstep(4, 40, h)) : forest2; if (h > 3) C = mixRgb(C, rungCol(C, P[0], P[2]), sstep(3, 24, h));
+        // the beach fades into the grass (a saw edge of sand and grass triangles before)
+        if (h >= -7.2 && h < 30) { const s = Math.max(wide ? sstep(-470, -360, Dk) : 0, sstep(-190, -95, Dk)) * (1 - sstep(6, 26, h)); sd[q] = s; if (s > 0) C = mixRgb(C, mixRgb(sand, wet, sstep(-70, -15, Dk)), s); }
+        return [P, N, [Math.min(1, C[0] * v), Math.min(1, C[1] * v), Math.min(1, C[2] * v)]]; });
+      const low = Math.max(a[1], b[1], c[1], d[1]) < 14, top = Math.min(a[1], b[1], c[1], d[1]) > 610, t = Math.max(...sd) > 0.55 || Math.min(a[1], b[1], c[1], d[1]) < -7 ? 5 : low ? 4 : top ? 7 : HILL_M;
       const T3 = (p, q, r) => { g.grow(3, 3); const ids = [p, q, r].map(v => g.v(...V[v][0], V[v][1], mat(V[v][2], t))), A = V[p][0], B = V[q][0], E = V[r][0]; const up = (B[2] - A[2]) * (E[0] - A[0]) - (B[0] - A[0]) * (E[2] - A[2]) > 0; g.I[g.ic++] = ids[0]; g.I[g.ic++] = ids[up ? 1 : 2]; g.I[g.ic++] = ids[up ? 2 : 1]; };
       if (kk & 1) { T3(0, 1, 2); T3(0, 2, 3); } else { T3(0, 1, 3); T3(1, 2, 3); }
       return;
@@ -15299,6 +15330,7 @@ function gatherLights() {
   let sir = null, sd = 450 * 450;
   for (const v of vehicles) if (v.siren) { const d = dist2(v.x, v.y, fx, fy); if (d < sd) { sd = d; sir = v; } }
   if (sir) { const ph = Math.floor(G.t * 7 + sir.flash) % 2; L.push({ x: sir.x, y: 22, z: sir.y, r: 150, c: mul3(ph ? [1, 0.15, 0.2] : [0.25, 0.4, 1], 0.6 + night * 0.9), p: 2 }); }
+  pcLights(L);   // the bar streets (6zze-phochoi.js)
   L.sort((a, b) => b.p - a.p);
   R3.lights = L.slice(0, 4);
   gatherSpots(night);   // headlights lighting the road and the walls (6t-lamps.js)
@@ -29658,7 +29690,7 @@ function buildCityLife() {
   const rnd = mulberry32(4471);
   const blue = rgb01('#2f6fd6'), red = rgb01('#d63a2f'), dark = rgb01('#1d1b1a'), steel = rgb01('#6f7478');
   for (const V of CL.V) {
-    if (V.store || V.inner || V.beach || V.tra || V.big) continue;   // 6zm-places.js, 6zn-phoviet.js
+    if (V.store || V.inner || V.beach || V.tra || V.big || V.wide) continue;   // 6zm-places.js, 6zn-phoviet.js
     const ch = chunkAt(V.x, V.y), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow;
     const stool = (u, w, c) => { clBox(s, V, u - 1.4, u + 1.4, w - 1.4, w + 1.4, 0, 2.2, c); clBox(s, V, u - 1.7, u + 1.7, w - 1.7, w + 1.7, 2.2, 2.7, c); };
     // a string of bulbs from (u0, w0, h0) to (u1, w1, h1), hanging down in the middle
@@ -29825,6 +29857,7 @@ function clStaff(V) {
   if (V.home) { homeStaff(V); return; }
   if (V.big) { kcStaff(V); return; }
   if (V.store || V.inner) { plStaff(V); return; }
+  if (V.wide) { pcStaff(V); return; }
   if (V.k === 'nhau' || V.k === 'cafe') {
     for (const T of V.tables) {
       if (Math.random() < (lo ? 0.4 : 0.1)) continue;
@@ -29844,6 +29877,7 @@ function clStaff(V) {
       for (let k = 0; k < n; k++) { const a = k / n * TAU + Math.random() * 0.4, pu = cu + Math.cos(a) * 4.5, pw = cw + Math.sin(a) * 3.5; clAdd(V, 'party', pu, pw, clFaceTo(V, pu, pw, cu, cw)); }
     }
   } else if (V.k === 'bar') {
+    pcBarStaff(V);
     clAdd(V, 'tend', -28, -39.5, outA);
     clAdd(V, 'dj', 40, -43, outA, { y: 2.8 });
     clAdd(V, 'bounce', -17, V.hw + 3, outA); if (!lo) clAdd(V, 'bounce', 17, V.hw + 3, outA);
@@ -29940,7 +29974,7 @@ function clJob(p, dt) {
 // walkers step out toward the kerb past the tables of a quán nhậu
 function clDetour(p) {
   for (const V of CL.V) {
-    if ((V.k !== 'nhau' && V.k !== 'cafe') || V.park || V.big || p.reg !== V.reg) continue;
+    if ((V.k !== 'nhau' && V.k !== 'cafe') || V.park || V.big || V.wide || p.reg !== V.reg) continue;
     const ox = p.x - V.x, oy = p.y - V.y, w = ox * V.nx + oy * V.ny; if (Math.abs(w) > 2) continue;
     const u = Math.abs(ox * V.dx + oy * V.dy) - V.len / 2, k = u < 0 ? 1 : u > 14 ? 0 : 1 - u / 14;
     if (k > 0) { p.x += V.nx * 5.2 * k; p.y += V.ny * 5.2 * k; }
@@ -29966,8 +30000,8 @@ function clTick(dt) {
   for (const V of CL.V) {
     for (let k = V.peds.length - 1; k >= 0; k--) { const p = V.peds[k]; if (p.state !== 'job' || peds.indexOf(p) < 0) clQuit(p); }
     const d = dist(cam.x, cam.y, V.x, V.y), open = !busy && clOpen(V);
-    if (V.live && (!open || d > CL_FAR)) clDismiss(V);
-    else if (!V.live && open && d < CL_NEAR) { V.live = true; clStaff(V); }
+    if (V.live && (!open || d > (V.near ? V.near + 110 : CL_FAR))) clDismiss(V);
+    else if (!V.live && open && d < (V.near || CL_NEAR)) { V.live = true; clStaff(V); }
     // everyone ran off: new people come back later, when nobody is looking
     else if (V.live && !V.peds.length && (V.coolT = (V.coolT || 0) - 0.5) <= 0 && !inView(V.x, V.y, 60)) clStaff(V);
     if (V.peds.length && V.coolT > 0) V.coolT -= 0.5;   // things calm down: guests come again
@@ -29983,7 +30017,7 @@ const CL_PENTA = [440, 493.9, 554.4, 659.3, 740, 880];
 function clMusic(dt) {
   const c = AU.ctx; if (!c || !AU.sfx) return;
   let best = null, bd = 300;
-  if (!ZG.on) for (const V of CL.V) if ((V.k === 'karaoke' || V.k === 'dem' || V.k === 'bar') && clOpen(V)) { const d = dist(cam.x, cam.y, V.x, V.y) - (V.k === 'bar' ? 80 : 0); if (d < bd) { bd = Math.max(0, d); best = V; } }
+  if (!ZG.on) for (const V of CL.V) if ((V.k === 'karaoke' || V.k === 'dem' || V.k === 'bar') && clOpen(V)) { const d = dist(cam.x, cam.y, V.x, V.y) - (V.k === 'bar' ? 80 : V.wide ? 130 : 0); if (d < bd) { bd = Math.max(0, d); best = V; } }
   if (!CL.mus) {
     if (!best) return;
     const lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.8; g.gain.value = 0;
@@ -30007,17 +30041,18 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
+  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
+    if (V.wide && V.st.V0 !== V) continue;   // one mark for the whole street
     if (V.k === 'cho') { if (seen.has(V.reg)) continue; seen.add(V.reg); }
-    const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : pos(V.x, V.y);
+    const [x0, y0] = V.k === 'cho' ? pos(V.reg.cx, V.reg.cy) : V.wide ? pos((V.st.x0 + V.st.x1) / 2, (V.st.y0 + V.st.y1) / 2) : pos(V.x, V.y);
     if (mini && (x0 < 0 || x0 > S0 || y0 < 0 || y0 > S0)) continue;
     const r = (mini ? 6 : 9) * u, open = clOpen(V);
     c.globalAlpha = open ? 1 : 0.55;
@@ -30070,9 +30105,9 @@ function clNearV() {
     if (V.inner || (V.k === 'nv' && !clOpen(V))) continue;
     if (V.home || V.big || V.store) { if (L.w > (V.big ? 10 : 0.5) || L.w < -V.D || Math.abs(L.u) > V.len / 2) continue; }
     else if (V.park) { if (Math.abs(L.u) > V.len / 2 + 12 || Math.abs(L.w) > V.hw + 12) continue; }
-    else if (L.w < -PW - 3 || L.w > 24 || Math.abs(L.u) > V.len / 2 + 10) continue;
+    else if (L.w < (V.fw || -PW) - 3 || L.w > 24 || Math.abs(L.u) > V.len / 2 + 10) continue;
     let at = null;
-    if (V.k === 'dem') { for (const C of V.clubs) if (Math.abs(L.u - C.u) < 16) at = C; if (!at) continue; }
+    if (V.k === 'dem') { for (const C of V.clubs) if (Math.abs(L.u - C.u) < (V.wide ? 34 : 16)) at = C; if (!at) continue; }
     if (V.k === 'karaoke' && Math.abs(L.u) > 26) continue;
     const d = V.park || V.home || V.big || V.store ? 0 : Math.abs(L.w) + (at ? Math.abs(L.u - at.u) * 0.2 : 0); if (d < bd) { bd = d; best = { V, at, L }; }
   }
@@ -30087,12 +30122,13 @@ function clHint() {
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = placeHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
   if (V.k === 'nv') return nvHint(V);
   if (!clOpen(V)) return V.name + ' ĐÓNG CỬA · ' + (tcShut(V) ? 'NGOÀI PHỐ ĐANG LOẠN' : 'MỞ ' + clOpenStr(V));
+  if (V.k === 'nhau' && V.wide) return clKey() + 'GỌI MÓN · ' + pcShopAt(V, N.L.u).t;
   if (V.k === 'nhau') return clKey() + 'NGỒI NHẬU · ' + (V.title || V.name);
   if (V.k === 'karaoke') return clKey() + 'THUÊ PHÒNG HÁT KARAOKE';
   if (V.k === 'dem') return clKey() + 'VÀO ' + N.at.t + ' · NHẢY, GỌI ĐỒ UỐNG';
@@ -30133,13 +30169,14 @@ function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
   if (CLP.sit) { clSitMenu(); return true; }
-  if (placeAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
   if (V.k === 'nv') { nvAction(V); return true; }
   if (!clOpen(V)) { toast(V.name + ' đóng cửa · mở ' + clOpenStr(V)); return true; }
-  if (V.k === 'nhau') {
+  if (V.k === 'nhau' && V.wide) pcFoodAction(V, N.L);
+  else if (V.k === 'nhau') {
     storyChoice(V.title || 'QUÁN NHẬU', 'Bia hơi ' + fmtMoney(CL_BEER) + ' một cốc · đồ nhắm hồi máu', ['Ngồi nhậu cùng bàn (gọi bia ' + fmtMoney(CL_BEER) + ')', 'Mua đồ nhắm mang đi (' + fmtMoney(CL_SNACK) + ', hồi 30% máu)', 'Thôi'], i => {
       if (i === 0) clSitDown(V); else if (i === 1 && clPay(CL_SNACK)) { clHeal(0.3); CLP.meals++; }
     });
@@ -30151,9 +30188,10 @@ function clAction() {
     });
   } else if (V.k === 'dem') {
     if (G.stars > 0) { clRefuse(V, 'bounce', 'Bảo vệ: "Đang bị truy nã thì đi chỗ khác!"'); return true; }
-    storyChoice(N.at.t, 'Vé vào ' + fmtMoney(CL_TICKET) + ' · nhảy đúng nhịp nhạc DJ', ['Vào nhảy (' + fmtMoney(CL_TICKET) + ')', 'Gọi một ly ở quầy ngoài (' + fmtMoney(CL_SHOT) + ')', 'Thôi'], i => {
+    storyChoice(N.at.t, 'Vé vào ' + fmtMoney(CL_TICKET) + ' · nhảy đúng nhịp nhạc DJ', ['Vào nhảy (' + fmtMoney(CL_TICKET) + ')', 'Gọi một ly ở quầy ngoài (' + fmtMoney(CL_SHOT) + ')', 'Ngồi bàn ngoài vỉa hè (' + fmtMoney(CL_BEER) + ')', 'Hỏi chuyện nhân viên mời khách', 'Thôi'], i => {
       if (i === 0 && clPay(CL_TICKET)) karaStart(V, CL_CLUB, N.at);
       else if (i === 1 && clPay(CL_SHOT)) clDrink(0.32, 'Cạn ly!');
+      else if (i === 2) clSitDown(V); else if (i === 3) pcTip(V);
     });
   } else if (V.tra) {
     pvTraMenu(V);
@@ -30167,10 +30205,11 @@ function clAction() {
     homeAction(V);
   } else if (V.k === 'bar') {
     if (G.stars > 0) { clRefuse(V, 'bounce', 'Bảo vệ: "Đang bị truy nã thì đi chỗ khác!"'); return true; }
-    storyChoice(V.name, (V.beach ? 'Nhìn ra vịnh, gió biển lồng lộng' : 'Nhạc DJ dưới trời sao') + ' · nhảy đúng nhịp được thưởng', ['Gọi một ly cocktail (' + fmtMoney(CL_COCKTAIL) + ')', 'Ngồi quầy bar (gọi một ly ' + fmtMoney(CL_COCKTAIL) + ')', 'Ra sàn nhảy (' + fmtMoney(CL_FLOOR) + ')', 'Thôi'], i => {
+    storyChoice(V.name, (V.beach ? 'Nhìn ra vịnh, gió biển lồng lộng' : 'Nhạc DJ dưới trời sao') + ' · nhảy đúng nhịp được thưởng', ['Gọi một ly cocktail (' + fmtMoney(CL_COCKTAIL) + ')', 'Ngồi quầy bar (gọi một ly ' + fmtMoney(CL_COCKTAIL) + ')', 'Ra sàn nhảy (' + fmtMoney(CL_FLOOR) + ')', 'Bao cả quán một chầu (' + fmtMoney(PC_ROUND) + ', có pháo hoa)', 'Thôi'], i => {
       if (i === 0 && clPay(CL_COCKTAIL)) { clDrink(0.28, 'Cocktail!'); clTend(V); }
       else if (i === 1) clSitBar(V);
       else if (i === 2) clDance(V);
+      else if (i === 3) pcRound(V);
     });
   } else if (V.k === 'cho') {
     const vend = V.peds.find(p => p.job && p.job.role === 'vendor' && dist(p.x, p.y, P.x, P.y) < 60) || V.peds.find(p => p.job && p.job.role === 'vendor');
@@ -31077,7 +31116,7 @@ function clGuestPlan(V, p) {
   }
   if (K === 'karaoke' || K === 'dem') {
     const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0;
-    return { path: [clPt(V, u + rr(-3, 3), 4), clPt(V, u, -PW + 1)], enter: true };
+    return { path: [clPt(V, u + rr(-3, 3), 4), clPt(V, u, (V.fw || -PW) + 1)], enter: true };
   }
   if (K === 'bar') {
     if (Math.random() < 0.5) {
@@ -31104,7 +31143,7 @@ function clGuestTick(V) {
   // somebody comes out of the karaoke or a club now and then
   if ((K === 'karaoke' || K === 'dem') && V.inside > 0 && Math.random() < 0.04) {
     V.inside--;
-    const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0, [x, y] = clPt(V, u, -PW + 1), p = spawnPedFree(x, y);
+    const u = K === 'dem' ? V.clubs[Math.floor(Math.random() * V.clubs.length)].u : 0, [x, y] = clPt(V, u, (V.fw || -PW) + 1), p = spawnPedFree(x, y);
     p.state = 'job'; p.role = 'job'; p.x = x; p.y = y; p.phase = Math.random() * 6;
     p.job = { V, role: 'guest', stage: 'out', path: [clPt(V, u + rr(-4, 4), 5)], k: 0, mv: false, t: 0, sit: false };
     p.emo = 'happy'; p.emoT = 8; V.peds.push(p); CLG.out++;
@@ -34459,7 +34498,7 @@ function drawBoat3(v, look, npc) {
   if (night > 0.2 && !cano && (v.driver || npc)) qPush(QB.billA, v.x + ca * 10, lift + 26, v.y + sa * 10, 0, 40, 40, ...atCell(AT.soft), 1, 0.85, 0.5, 0.5 * night);
 }
 function drawBoats3() {
-  honDraw(); seDraw(); prDraw(); cuuDraw(); ddDraw(); chaoDraw(); dpDraw(); drawStory5();   // the story's boats and crates (6zz3-story5.js)
+  honDraw(); seDraw(); prDraw(); cuuDraw(); ddDraw(); chaoDraw(); dpDraw(); ruDraw(); pcDraw(); drawStory5();   // the story's boats and crates (6zz3-story5.js)
   for (const b of BOAT.npc) drawBoat3(b, b.look, true);
   BOAT.isl.forEach((c, k) => { if (inView(c.x, c.y, 20)) instPush(BOAT.got.includes(k) ? IM.btChestO : IM.btChest, c.x, groundZ(c.x, c.y), c.y, c.k * 1.3, 0, 0, 1.25, 1, 1, 1, 0); });
 }
@@ -34596,7 +34635,7 @@ function taxiPlaces() {
   add('Tiệm Chú Sáu, trung tâm', STORY_SHOP().x, STORY_SHOP().y); add('Gara căn cứ', STORY_GARA.x, STORY_GARA.y);
   const H = myGang && myGang() ? GANG_HQ.find(q => q.def === myGang()) : null; if (H) add('Trụ sở băng ' + H.def.name, H.x, H.y);
   add('Bãi biển vịnh', 420, 9960); add('Khu Vườn Sao', KM.L.gx, KM.L.y1 + 40); add('Khu chùa tâm linh', KM.T.x1 + 40, (KM.T.y0 + KM.T.y1) / 2);
-  for (const D of BOAT.docks) if (!D.beach) add('Bến tàu · ' + D.name.toLowerCase().replace('bến ', ''), D.land.x, D.land.y);
+  for (const D of BOAT.docks) if (!D.beach && taxiNear(D)) add('Bến tàu · ' + D.name.toLowerCase().replace('bến ', ''), D.land.x, D.land.y);
   const p = pPos(); for (const q of L) q.d = dist(p.x, p.y, q.x, q.y); return L.filter(q => q.d > 250);
 }
 const taxiFare = d => Math.round((15000 + d * 8) / 1000) * 1000;
@@ -34643,6 +34682,8 @@ function taxiArrive(early) {
   taxiEnd(); P.lastCar = P.lastCar === v ? null : P.lastCar;
 }
 // the nearest free place on any road, the land roads too (roadSpot knows the city's streets only)
+// a dock with a road by it (no taxi goes to the lonely ones, nor comes back from there)
+function taxiNear(D) { if (D.txN === undefined) { let m = 1e9; for (const e of edges) if (!e.bridge) { const vx = e.x1 - e.x0, vy = e.y1 - e.y0, u = clamp(((D.land.x - e.x0) * vx + (D.land.y - e.y0) * vy) / (vx * vx + vy * vy || 1), 0, 1); m = Math.min(m, dist(e.x0 + vx * u, e.y0 + vy * u, D.land.x, D.land.y)); } D.txN = m; } return D.txN < 700; }
 function taxiSpot(x, y) {
   const L = []; for (const e of edges) if (!e.bridge) { const vx = e.x1 - e.x0, vy = e.y1 - e.y0, u = clamp(((x - e.x0) * vx + (y - e.y0) * vy) / (vx * vx + vy * vy || 1), 0.15, 0.85); L.push({ e, u, d: dist(e.x0 + vx * u, e.y0 + vy * u, x, y) }); }
   L.sort((a, b) => a.d - b.d);
@@ -35024,6 +35065,7 @@ function legendRows() {
     G4.push(['Đua xe đêm', 'ban đêm, cược hoặc đua, coi chừng công an', c => ddIcon(c, 0, 0, 0.95), () => DD.on ? [DD.on.S] : []]);
     G4.push(['Đại chiến toàn thành phố', 'khu đang giành, trụ sở địch', c => tcIcon(c, 0, 0, 0.95), () => !TC.on ? [] : TC.st === 3 ? [TC.H] : TC.T.filter(T => !zoneMine(T.z)).map(T => ({ x: T.z.cx, y: T.z.cy }))]);
     G4.push(['Chốt chống dịch', 'giữ qua từng đêm', c => dpIcon(c, 0, 0, 0.95, 'chot'), () => DP.on ? [DP.S] : []], ['Khu nhiễm', 'chấm xanh: người cần cứu; ô vàng: vật tư', c => dpIcon(c, 0, 0, 0.95, 'zom'), () => DP.on ? DP.Q.map(z => ({ x: z.cx, y: z.cy })) : []]);
+    G4.push(['Sinh vật truyền thuyết', 'trong rừng nguyên sinh; dấu ? là chưa gặp', c => ruIcon(c, 0, 0, 0.95, 'rong', true), () => RU.M.filter(a => !a.hide).map(a => a.fly ? { x: a.hx, y: a.hy } : a)]);
     G4.push(['Lễ duyệt binh', 'trên Đại lộ Đông Tây', c => prIcon(c, 0, 0, 0.95), () => DBI.on ? [DBI.at] : []]);
     // the places of the city's life: one row a kind
     const by = new Map();
@@ -36337,6 +36379,629 @@ function dpRestore(s) {
   on('pWar', () => { if (TC.on) { closePause(); tcStop(false); return; } closePause(); if (!tcStart()) toast(TC.fallen ? 'Chưa có băng nào đủ mạnh để đánh lúc này' : 'Bây giờ chưa mở đại chiến được'); });
   on('pDich', () => { closePause(); if (DP.on) dpQuit(); else if (!dpStart()) toast('Quanh đây không lập chốt được. Anh vào phố trong thành phố rồi thử lại nhé!', 3.5); });
 })();
+/* ============ RỪNG NGUYÊN SINH: the primeval forest ============
+   (người dùng yêu cầu: địa hình rìa ngoài sai nhiều, làm một khu rừng nguyên thuỷ thật rộng, có động vật và
+   sinh vật thần thoại, trùm lên núi zombie) It covers every range round Gia Lâm, from the northern shore to the
+   peninsula; the zombie nest (NEST) lies deep inside it. The ground (rungH, RUNG_SPOTS, RUNG_TR) is in
+   1b-land.js: rolling hills one can walk and ride, flat clearings, trails.
+   RU.T: every tree, found once at load, in 400-unit buckets; the near ones are drawn whole (trunk, leaf cards),
+   the far ones as plain crowns, all instanced. RU.A: the animals round the player. RU.M: the eight creatures of
+   Vietnamese legend, each with its own place. SỔ TAY RỪNG: what the player has seen (RU.seen, save key ru). */
+const RU = { T: [], B: new Map(), BS: 400, A: [], M: [], seen: {}, bless: {}, on: true, t: 0, leaf: [], sayT: 0, k: 0, done: false, fast: 0, near: LOWEND ? 460 : 820 };
+const RU_SP = {
+  huou: { n: 'HƯƠU SAO', d: 260 }, voi: { n: 'VOI RỪNG', d: 330 }, ho: { n: 'HỔ', d: 260 }, lon: { n: 'LỢN RỪNG', d: 230 }, bo: { n: 'BÒ TÓT', d: 280 }, co: { n: 'CÒ TRẮNG', d: 360 },
+  rong: { n: 'RỒNG', d: 1100, m: 1 }, phuong: { n: 'PHƯỢNG HOÀNG', d: 700, m: 1 }, lan: { n: 'KỲ LÂN', d: 280, m: 1 }, rua: { n: 'RÙA VÀNG', d: 300, m: 1 }, cao: { n: 'CÁO CHÍN ĐUÔI', d: 240, m: 1 },
+  voi9: { n: 'VOI CHÍN NGÀ', d: 340, m: 1 }, ga9: { n: 'GÀ CHÍN CỰA', d: 230, m: 1 }, ngua9: { n: 'NGỰA CHÍN HỒNG MAO', d: 300, m: 1 },
+};
+const RU_N = Object.keys(RU_SP).length;
+/* ---------- where things grow ---------- */
+// is this the forest? (hills of the west, off the roads, the beaches, the nest and the base)
+function ruIn(x, y) {
+  if (!ISLAND) return false; const L = inLandBox(x, y), i = Math.round((x - WG.ox) / WG.s), j = Math.round((y - WG.oy) / WG.s); if (i < 1 || j < 1 || i >= WG.nx - 1 || j >= WG.ny - 1) return false;
+  if (!L && (WG.d[i + j * WG.nx] > -170 || inContent(x, y))) return false;
+  if (x > -640) return WG.m[i + j * WG.nx] > 14;   // the other wild ranges: trees only
+  return (L ? hillsRaw(x, y) : landHeight(x, y)) > 5 || !L && x < -3000 || RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < (s.r + 40) ** 2);
+}
+const ruWild = (x, y) => x < -640 && ruIn(x, y);   // the primeval forest itself (animals, undergrowth, the banner)
+const ruTrail = (x, y, m) => RUNG_TR.some(L => { for (let k = 0; k + 1 < L.length; k++) if (segDist(x, y, L[k][0], L[k][1], L[k + 1][0], L[k + 1][1]) < m) return true; return false; });
+function segDist(x, y, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - ax - dx * t, y - ay - dy * t); }
+if (ISLAND) (() => {
+  const S = 66, st = s => s && !s.hill;
+  for (let gx = Math.floor(ISLE.x0 / S); gx < ISLE.x1 / S; gx++) for (let gy = Math.floor(ISLE.y0 / S); gy < ISLE.y1 / S; gy++) {
+    const h = hash3(gx, gy, 611), x = (gx + 0.15 + (h % 997) / 997 * 0.7) * S, y = (gy + 0.15 + ((h >>> 10) % 991) / 991 * 0.7) * S; if (!ruIn(x, y)) continue;
+    const L = inLandBox(x, y); if (L && roadDist(x, y) < 40 || ringDist(x, y) < HWY + 26 || nestDist(x, y) < 8 || inRect(BASE, x, y, 50) || L && townIn(x, y, 40)) continue;
+    if (RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < s.c * s.c) || ruTrail(x, y, 17)) continue;
+    const z = groundZ(x, y), sl = Math.hypot(_gnd.gx, _gnd.gy); if (sl > (x > -640 ? 1.9 : nestDist(x, y) < 330 ? 1.5 : 1.05) || z < 0) continue; const wood = vnoise(x / 620, y / 620, 612); if ((wood < 0.2 || x > -640 && wood < 0.36) && h % 3) continue; if (x > -1200 && DEO.near(x, y) < DEO.w + 34) continue;
+    if (st(solidAt(x, y)) || circAt(x, y, 14) || typeof elevProbe === 'function' && elevProbe(x, y, 0, 24).near) continue;
+    const r = (h >>> 20) % 100, k = z > (x > -640 ? 60 : 300) && r < 75 ? 4 : r < 8 ? 0 : r < 40 ? 1 : r < 66 ? 2 : r < 80 ? 3 : r < 90 ? 5 : 4, s = [1.05, 0.95, 0.9, 0.8, 0.95, 0.85][k] * (0.78 + ((h >>> 5) % 100) / 210);
+    const T = { x, y, z: z - 2.5, k, s, a: h % 628 / 100, c: 0.8 + ((h >>> 13) % 100) / 260 }; RU.T.push(T); addCirc(x, y, [9, 4.5, 4, 2.2, 3, 5][k] * s, 'tree');
+    const key = Math.floor(x / RU.BS) * 1000 + Math.floor(y / RU.BS); let B = RU.B.get(key); if (!B) RU.B.set(key, B = []); B.push(T);
+  }
+  for (const s of RUNG_SPOTS) { LAND_LABELS.push({ x: s.x, y: s.y - s.r * 0.6, t: s.t }); if (s.k === 'cay') addCirc(s.x, s.y, 30, 'tree'); if (s.k === 'ho') addCirc(s.x, s.y, s.c * 0.84, 'water'); if (s.k === 'den') for (const [dx, dy, r] of RU_PIL) addCirc(s.x + dx, s.y + dy, r, 'post'); }
+  LAND_LABELS.push({ x: -5400, y: -1100, t: 'RỪNG NGUYÊN SINH', town: true }, { x: -5300, y: 6700, t: 'RỪNG NGUYÊN SINH', town: true });
+})();
+/* ---------- shapes ---------- */
+// a smooth tube along a path of [x, y, z, ry, rz]: bodies, limbs, trunks, roots, horns. col(f along, a round, ring) -> colour
+function ruTube(g, P, n, col, sub) {
+  P = P.map(p => [p[0], p[1], p[2], p[3], p[4] === undefined ? p[3] : p[4]]);
+  if (sub > 1) { const Q = []; for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < sub; k++) { const t = k / sub, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; Q.push(b.map((_, q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t))); } Q.push(P[P.length - 1]); P = Q; }
+  const N = P.length, base = g.vc; g.grow(N * (n + 1), N * n * 6 + n * 6);
+  let sx = 0, sy = 0, sz = 0;
+  for (let i = 0; i < N; i++) {
+    const p = P[i], a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)]; let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    // side: level at the start, then carried along the path (no twist where a trunk stands straight up); up: square to both
+    if (!i) { const l = Math.hypot(tx, tz); if (l < 0.05) sz = 1; else { sx = -tz / l; sz = tx / l; } }
+    const q0 = sx * tx + sy * ty + sz * tz; sx -= q0 * tx; sy -= q0 * ty; sz -= q0 * tz; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl; const ux = sy * tz - sz * ty, uy = sz * tx - sx * tz, uz = sx * ty - sy * tx;
+    const ry = Math.max(0.02, p[3]), rz = Math.max(0.02, p[4] === undefined ? p[3] : p[4]), dr = ((a[3] - b[3]) / (tl || 1)) * 0.7;
+    for (let k = 0; k <= n; k++) { const t = k / n * TAU, c = Math.cos(t), s = Math.sin(t), nx = c / rz * sx + s / ry * ux, ny = c / rz * sy + s / ry * uy, nz = c / rz * sz + s / ry * uz, nl = Math.hypot(nx, ny, nz) || 1, w = [nx / nl + tx * dr, ny / nl + ty * dr, nz / nl + tz * dr], wl = Math.hypot(...w) || 1, X = p[0] + sx * c * rz + ux * s * ry, Y = p[1] + sy * c * rz + uy * s * ry, Z = p[2] + sz * c * rz + uz * s * ry; g.v(X, Y, Z, [w[0] / wl, w[1] / wl, w[2] / wl], typeof col === 'function' ? col(i / (N - 1), t, X, Y, Z) : col); }
+  }
+  const q = (a, b, c) => { const A = a * 3, B = b * 3, C = c * 3, p = g.P, ux = p[B] - p[A], uy = p[B + 1] - p[A + 1], uz = p[B + 2] - p[A + 2], vx = p[C] - p[A], vy = p[C + 1] - p[A + 1], vz = p[C + 2] - p[A + 2], d = (uy * vz - uz * vy) * g.N[a * 4] + (uz * vx - ux * vz) * g.N[a * 4 + 1] + (ux * vy - uy * vx) * g.N[a * 4 + 2]; g.I[g.ic++] = a; g.I[g.ic++] = d >= 0 ? b : c; g.I[g.ic++] = d >= 0 ? c : b; };
+  for (let i = 0; i + 1 < N; i++) for (let k = 0; k < n; k++) { const a = base + i * (n + 1) + k, b = a + 1, c = a + n + 1, d = c + 1; q(a, b, c); q(b, d, c); }
+}
+const ruC = (h, k) => { const c = rgb01(h); return k ? [c[0] * k, c[1] * k, c[2] * k] : c; }, ruMix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const ruH = (a, b, c) => (hash3(a | 0, b | 0, c | 0) % 1000) / 1000;
+// a flat thin leaf or feather of both faces: from p to q, w wide
+function ruBlade(g, p, q, w, side, col, col2) { const m = [(p[0] + q[0]) / 2 + side[0] * w, (p[1] + q[1]) / 2 + side[1] * w, (p[2] + q[2]) / 2 + side[2] * w], o = [(p[0] + q[0]) / 2 - side[0] * w, (p[1] + q[1]) / 2 - side[1] * w, (p[2] + q[2]) / 2 - side[2] * w], ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], n = [uy * side[2] - uz * side[1], uz * side[0] - ux * side[2], ux * side[1] - uy * side[0]], l = Math.hypot(...n) || 1; for (const s of [1, -1]) { const N = n.map(v => v / l * s); g.quad(p, m, q, o, N, s > 0 ? col : col2 || col); } }
+/* the forest's plants: each a trunk mesh and a cloud of leaf cards; the same tree far off as a few plain crowns */
+const RU_TREE = [
+  { h: 150, tr: 8, cr: [[0, 150, 0, 40], [34, 128, 10, 30], [-30, 132, 18, 31], [6, 124, -36, 30], [-14, 112, -30, 22]], root: 1, vine: 1, c: '#3f6b2c', tile: 'broad', bark: '#5b4a38' },
+  { h: 98, tr: 3.6, cr: [[0, 98, 0, 27], [16, 82, 9, 19], [-15, 80, -8, 19]], root: 0.5, c: '#4a7a30', tile: 'heart', bark: '#6a5842' },
+  { h: 66, tr: 3.1, cr: [[0, 64, 0, 25], [14, 54, -10, 17], [-13, 52, 12, 18]], c: '#567f33', tile: 'broad', bark: '#594a3a' },
+  { h: 34, tr: 1.6, fern: 13, c: '#4f8a36', tile: 'palm', bark: '#4a3a2a' },
+  { h: 100, tr: 2.6, fir: 1, c: '#335f2f', tile: 'fir', bark: '#54412f' },
+  { h: 72, tr: 0.75, bamboo: 9, c: '#7c9c3f', tile: 'bush', bark: '#8ba24a' },
+];
+function ruCards(g, cx, cy, cz, r, c, seed, tile, n) {
+  const nf = (X, Y, Z) => { const a = (X - cx) / r, b = (Y - cy) / r + 0.3, d = (Z - cz) / r, l = Math.hypot(a, b, d) || 1; return [a / l, b / l, d / l]; };
+  for (let i = 0; i < n; i++) {
+    const h = 1 - (i + 0.5) / n * 1.75, a = i * 2.39996 + seed, q = Math.sqrt(Math.max(0, 1 - h * h)), d = 0.68 + leafRnd(seed, i, 1) * 0.3, dx = Math.cos(a) * q, dz = Math.sin(a) * q, x = cx + dx * r * d, y = cy + h * r * 0.72 * d, z = cz + dz * r * d;
+    let nx = dx + leafRnd(seed, i, 2) - 0.5, ny = h * 0.8 + 0.4, nz = dz + leafRnd(seed, i, 4) - 0.5; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; let ux = nz, uz = -nx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    const s = r * (0.52 + leafRnd(seed, i, 5) * 0.2), t = 0.84 + leafRnd(seed, i, 6) * 0.3, vx = ny * uz, vy = nz * ux - nx * uz, vz = -ny * ux;
+    leafCard(g, x, y, z, ux * s, 0, uz * s, vx * s, vy * s, vz * s, tile, hash3(seed, i, 7) & 3, nf, (X, Y) => { const k = t * (0.5 + 0.55 * clamp(0.5 + (Y - cy) / (r * 1.5), 0, 1)); return [Math.min(1, c[0] * k), Math.min(1, c[1] * k), Math.min(1, c[2] * k)]; }, clamp(y / 160, 0.1, 0.7));
+  }
+}
+function ruInit() {
+  if (IM.ruT0) return;
+  RU_TREE.forEach((K, k) => {
+    const g = new Geo(), L = LEAF.on ? new Geo(true) : null, f = new Geo(), bark = ruC(K.bark), moss = ruC('#4d5c31'), c0 = ruC(K.c), lc = leafCol(c0, 1.18), dark = mul3(leafCol(c0), LEAF.on ? 0.58 : 0.9), far = mul3(leafCol(c0), 0.86);
+    const bk = (t, a, X, Y) => { const v = 0.8 + 0.3 * ruH(X * 3, Y * 0.7, 5), m = clamp(0.75 - Y / 46, 0, 0.75) * (Math.cos(a) > -0.3 ? 1 : 0.3); return ruMix(bark, moss, m).map(q => q * v); };
+    if (K.cr) {
+      const H = K.h; ruTube(g, [[0, -6, 0, K.tr * 1.7], [0.3, 5, 0, K.tr * 1.15], [0.8, H * 0.35, 0.5, K.tr * 0.9], [-0.6, H * 0.7, 0, K.tr * 0.68], [0, H * 0.98, 0, K.tr * 0.3]], k ? 7 : 10, bk, 2);
+      ruTube(f, [[0, -6, 0, K.tr * 1.3], [0, H * 0.8, 0, K.tr * 0.6]], 4, bark);
+      if (K.root) for (let i = 0, n = k ? 4 : 7; i < n; i++) { const a = i / n * TAU + 0.3, l = K.tr * (2.6 + ruH(i, k, 3) * 1.4) * (k ? 0.8 : 1), c = Math.cos(a), s = Math.sin(a); ruTube(g, [[c * K.tr * 0.4, K.tr * 3.4, s * K.tr * 0.4, K.tr * 0.5, 0.8], [c * l * 0.45, K.tr * 1.15, s * l * 0.45, K.tr * 0.75, 0.9], [c * l, -1.4, s * l, 1.5, 0.8], [c * l * 1.2, -6, s * l * 1.2, 1, 0.6]], 6, bk, 2); }
+      K.cr.forEach(([x, y, z, r], i) => { if (i) ruTube(g, [[x * 0.1, y - r * 1.7, z * 0.1, K.tr * 0.42], [x * 0.55, y - r * 0.8, z * 0.55, K.tr * 0.3], [x, y, z, K.tr * 0.12]], 5, bk); crown(g, x, y, z, r * (L ? 0.7 : 1), 0.74, dark, k * 9 + i, 1, null); crown(f, x, y, z, r * 1.08, 0.78, mul3(far, 0.86 + (i % 3) * 0.13), k * 9 + i, LOWEND ? 0 : 1, null); if (L) ruCards(L, x, y, z, r, lc, k * 31 + i * 7 + 3, K.tile, k ? 17 : 20); });
+      if (K.vine) for (let i = 0; i < 9; i++) { const a = i * 2.4, R = 16 + (i % 3) * 9, x = Math.cos(a) * R, z = Math.sin(a) * R, y0 = 116, y1 = 20 + ruH(i, 4, 8) * 62; ruTube(g, [[x, y0, z, 0.45], [x * 1.05, (y0 + y1) / 2, z * 1.05 + 2, 0.4], [x * 1.02, y1, z, 0.25]], 4, ruC('#46602b')); }
+    } else if (K.fern) {
+      ruTube(g, [[0, -4, 0, K.tr * 1.4], [0.8, K.h * 0.5, 0, K.tr], [0, K.h, 0, K.tr * 0.9]], 6, bk, 2); for (let i = 0; i < K.fern; i++) { const a = i / K.fern * TAU + (i % 2) * 0.2; if (L) palmFrond(L, [0, K.h, 0], a, 25 + (i % 3) * 5, i, lc); else ruBlade(g, [0, K.h, 0], [Math.cos(a) * 24, K.h - 7 - (i % 3) * 3, Math.sin(a) * 24], 3.4, [-Math.sin(a), 0, Math.cos(a)], c0); }
+      ruTube(f, [[0, -4, 0, K.tr], [0, K.h, 0, K.tr]], 4, bark); crown(f, 0, K.h - 1, 0, 21, 0.4, far, 5, LOWEND ? 0 : 1, null);
+    } else if (K.fir) {
+      ruTube(g, [[0, -4, 0, K.tr * 1.2], [0, K.h * 0.5, 0, K.tr * 0.7], [0, K.h * 0.95, 0, 0.3]], 7, bk); g.cone(0, 0, K.h * 0.2, K.h * 0.95, 8, 7, dark); f.cone(0, 0, K.h * 0.12, K.h * 0.6, 22, 6, far); f.cone(0, 0, K.h * 0.45, K.h, 14, 6, far); ruTube(f, [[0, -4, 0, 3], [0, 14, 0, 2.4]], 4, bark);
+      for (let w = 0; w < 9; w++) { const q = w / 8, yy = K.h * (0.15 + q * 0.74), R = 25 * (1.1 - q * 0.88), m = 6; for (let i = 0; i < m; i++) { const a = i / m * TAU + w * 0.7, c = Math.cos(a), s = Math.sin(a), l = R * (0.85 + ruH(w, i, 2) * 0.3), dr = l * (0.42 - q * 0.5), wd = l * 0.5; if (L) leafCard(L, c * l * 0.5, yy - dr * 0.5, s * l * 0.5, -s * wd, 0, c * wd, c * l * 0.5, -dr * 0.5, s * l * 0.5, 'fir', 0, () => [c * 0.5, 0.8, s * 0.5], (X, Y, Z, j) => mul3(lc, (0.8 + ruH(w, i, 9) * 0.3) * (j > 1 ? 1.1 : 0.55)), j => j > 1 ? 0.3 + q * 0.3 : q * 0.2); else ruBlade(g, [0, yy, 0], [c * l, yy - dr, s * l], wd * 0.5, [-s, 0, c], c0); } }
+    } else {
+      for (let i = 0; i < K.bamboo; i++) { const a = i * 2.4, r = 2 + (i % 4) * 2.6, x = Math.cos(a) * r, z = Math.sin(a) * r, H = K.h * (0.7 + ruH(i, 3, 3) * 0.4), ox = Math.cos(a) * H * 0.2, oz = Math.sin(a) * H * 0.2; ruTube(g, [[x, -4, z, K.tr], [x + ox * 0.15, H * 0.45, z + oz * 0.15, K.tr * 0.9], [x + ox * 0.6, H * 0.82, z + oz * 0.6, K.tr * 0.6], [x + ox * 1.4, H, z + oz * 1.4, 0.12]], 5, (t, b, X, Y) => mul3(bark, Math.abs(Y % 7) < 0.8 ? 0.6 : 0.95), 2); if (L) for (let q = 0; q < 3; q++) ruCards(L, x + ox * (0.5 + q * 0.42), H * (0.68 + q * 0.14), z + oz * (0.5 + q * 0.42), 9, lc, i * 5 + q, 'bush', 5); else crown(g, x + ox, H * 0.86, z + oz, 9, 0.7, c0, i, 0, null); }
+      crown(f, 0, K.h * 0.72, 0, 21, 1.15, far, 3, LOWEND ? 0 : 1, null); ruTube(f, [[0, -4, 0, 5], [0, K.h * 0.5, 0, 6]], 5, mul3(bark, 0.7));
+    }
+    IM['ruT' + k] = glInst(g, LOWEND ? 160 : 420); IM['ruF' + k] = glInst(f, 1600); RU.leaf[k] = L ? glInst(L, LOWEND ? 160 : 420) : null;
+  });
+  // undergrowth: ferns, a mossy boulder, a fallen trunk, glowing mushrooms, wild flowers
+  const mk = (n, f, max) => { const g = new Geo(); f(g); IM[n] = glInst(g, max); };
+  { const L = LEAF.on ? new Geo(true) : null; if (L) { for (let i = 0; i < 8; i++) palmFrond(L, [0, 1.4, 0], i / 8 * TAU, 7.6 + i % 3, i, leafCol(ruC('#5b9440'), 1.2)); RU.fern = glInst(L, 700); const B = new Geo(true); ruCards(B, 0, 4.4, 0, 6.4, leafCol(ruC('#4d7a34'), 1.1), 77, 'bush', 9); ruCards(B, 4.6, 3, 2, 4.6, leafCol(ruC('#557f36'), 1.1), 78, 'broad', 6); RU.bush = glInst(B, 400); } }
+  mk('ruRock', g => { crown(g, 0, 2, 0, 7, 0.75, ruC('#77766c'), 4, 1, null); crown(g, 1, 4.6, 0.6, 5.6, 0.62, ruC('#55683a'), 6, 1, null); }, 200);
+  mk('ruLog', g => { const b = ruC('#54442f'), m = ruC('#4e6a30'); ruTube(g, [[-22, 2.4, 0, 0.3], [-21.6, 2.5, 0, 3], [0, 3, 1, 3.3], [20, 2.4, 0, 2.6], [21, 2.4, 0, 0.3]], 9, (t, a, X, Y) => Y > 4 ? mul3(m, 0.8 + ruH(X, 1, 2) * 0.4) : mul3(b, 0.7 + ruH(X * 2, Y, 2) * 0.4), 3); for (const [x, s] of [[-9, 1], [6, -1]]) ruTube(g, [[x, 4, 0, 1], [x + 4, 9, s * 5, 0.5]], 5, b); }, 90);
+  mk('ruMush', g => { for (const [x, z, s] of [[0, 0, 1], [2.6, 1, 0.7], [-1.6, 2.2, 0.55], [1, -2.4, 0.45]]) { ruTube(g, [[x, 0, z, 0.42 * s], [x, 3 * s, z, 0.34 * s]], 6, ruC('#dfe9d8')); ruTube(g, [[x, 2.6 * s, z, 1.9 * s], [x, 3.4 * s, z, 1.6 * s], [x, 4 * s, z, 0.7 * s], [x, 4.2 * s, z, 0.05]], 9, ruC('#6fe3d0')); } }, 160);
+  mk('ruFlow', g => { for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 1 + i * 0.7, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 2.6 + i % 3; ruTube(g, [[x, 0, z, 0.1], [x, h, z, 0.08]], 3, ruC('#4f7d35')); for (let q = 0; q < 5; q++) { const b = q / 5 * TAU; ruBlade(g, [x, h, z], [x + Math.cos(b) * 1.1, h + 0.5, z + Math.sin(b) * 1.1], 0.4, [-Math.sin(b), 0, Math.cos(b)], [1, 1, 1]); } } }, 200);
+  ruBeasts(mk);
+}
+/* ---------- the animals' bodies (x forward, y up, z right, feet at 0) ---------- */
+const RU_K = {};   // kind -> { legs: [x, y, z, front], l1, l2, head: [x, y], tail }
+function ruBeasts(mk) {
+  const leg = (n, r, l1, l2, c, hoof, cH) => { mk(n + 'U', g => ruTube(g, [[0, 1, 0, r[0] * 0.8, r[0] * 0.6], [0, 0, 0, r[0], r[0] * 0.75], [0, -l1 * 0.6, 0, r[1], r[1] * 0.9], [0, -l1, 0, r[2], r[2]]], 8, c, 2), 60); mk(n + 'L', g => { ruTube(g, [[0, 0.3, 0, r[2]], [0, -l2 * 0.5, 0, r[3]], [0, -l2 + hoof, 0, r[3] * 1.05], [0.1, -l2 + hoof * 0.8, 0, r[3] * 1.35]], 7, c, 2); ruTube(g, [[0.15, -l2 + hoof, 0, r[3] * 1.3], [0.4, -l2, 0, r[3] * 1.6], [0.4, -l2 - 0.02, 0, 0.05]], 7, cH); }, 60); };
+  const eye = (g, x, y, z, s, c) => { for (const k of [-1, 1]) ruTube(g, [[x, y, z * k, 0.02], [x, y, (z + s * 0.25) * k, s], [x, y, (z + s * 0.75) * k, s * 0.6], [x, y, (z + s) * k, 0.02]], 6, c || [0.03, 0.03, 0.04]); };
+  const ears = (g, x, y, z, l, w, c, sp) => { for (const k of [-1, 1]) ruTube(g, [[x, y, z * k, w * 0.5, 0.25], [x - l * 0.2, y + l * 0.6, (z + l * (sp || 0.5)) * k, w, 0.25], [x - l * 0.3, y + l, (z + l * (sp || 0.5) * 1.6) * k, 0.05]], 6, c); };
+  // HƯƠU SAO
+  { const c = (t, a, X, Y, Z) => Math.sin(a) < -0.55 ? ruC('#e9dcc4') : ruH(X * 1.1, Math.round(a * 3), 4) > 0.78 && Y > 8 && X < 6 ? ruC('#f3e6cf') : ruC('#a9683a');
+    mk('huouB', g => { ruTube(g, [[-8.2, 9.2, 0, 0.4], [-7.6, 9.4, 0, 2, 1.6], [-5.5, 9.5, 0, 2.6, 2.1], [-2, 9, 0, 2.5, 2.2], [2, 8.9, 0, 2.7, 2.2], [5, 9.4, 0, 2.7, 1.9], [7, 10.6, 0, 2, 1.4], [8.6, 12.6, 0, 1.5, 1.05], [9.6, 14.6, 0, 1.15, 0.9], [10.2, 15.8, 0, 0.9, 0.8]], 12, c, 3); ruTube(g, [[-8, 10, 0, 0.7, 0.5], [-9.3, 8.6, 0, 0.8, 0.5], [-9.8, 7.4, 0, 0.1]], 6, ruC('#efe4d2')); }, 24);
+    mk('huouH', g => { const k = ruC('#9c5f35'); ruTube(g, [[-1, 0, 0, 0.7], [0.3, 0.4, 0, 1.35, 1.1], [1.8, 0.1, 0, 1.1, 0.95], [3.4, -0.5, 0, 0.75, 0.65], [4.4, -0.8, 0, 0.55, 0.55], [4.7, -0.85, 0, 0.1]], 10, (t) => t > 0.86 ? [0.08, 0.06, 0.05] : k, 2); eye(g, 1.5, 0.6, 0.82, 0.3); ears(g, -0.3, 1.1, 0.7, 1.9, 0.65, k, 0.8); const h = ruC('#c9ad84'); for (const s of [-1, 1]) { ruTube(g, [[0.2, 1.3, 0.5 * s, 0.34], [-0.8, 4, 1.8 * s, 0.28], [0, 7.4, 3 * s, 0.2], [1, 9, 2.7 * s, 0.04]], 6, h, 2); for (const [y, x] of [[3, 2.2], [5.6, 2.4]]) ruTube(g, [[-0.6, y, (1.4 + y * 0.15) * s, 0.2], [x, y + 2, (2 + y * 0.2) * s, 0.04]], 5, h); } }, 24);
+    leg('huouF', [1.5, 0.8, 0.5, 0.36], 4.3, 4.5, ruC('#a0633a'), 0.8, [0.1, 0.08, 0.07]); leg('huouR', [2, 1, 0.52, 0.38], 4.4, 4.7, ruC('#a0633a'), 0.8, [0.1, 0.08, 0.07]); RU_K.huou = { f: 'huou', legs: [[5.2, 8.6, 1.25, 1], [-5.6, 9, 1.35, 0]], l1: [4.3, 4.4], head: [10.2, 15.8], sp: [16, 105], tail: 0 }; }
+  // VOI, VOI CHÍN NGÀ
+  for (const [n, sk, dk, nine] of [['voi', '#8a837b', '#756e67', 0], ['voi9', '#efe9dd', '#d9cfbb', 1]]) {
+    const c = (t, a, X, Y, Z) => mul3(ruC(sk), 0.86 + 0.16 * ruH(X * 1.3, Y * 1.3 + Z, 6)), gold = ruC('#e2b23c');
+    mk(n + 'B', g => { ruTube(g, [[-17.5, 15, 0, 0.6], [-16.6, 16, 0, 5.4, 4.6], [-12, 18, 0, 8.4, 7.4], [-4, 17.8, 0, 9.6, 8.6], [4, 18, 0, 9.4, 8.2], [10, 19.6, 0, 8, 6.6], [14, 21.6, 0, 6.5, 5.2], [16.6, 22.6, 0, 4.6, 4]], 16, c, 3); ruTube(g, [[-17, 19, 0, 0.7], [-18.6, 14, 0, 0.45], [-18.4, 8, 0, 0.3], [-18.4, 6.4, 0, 0.6], [-18.4, 5.6, 0, 0.05]], 6, ruC(dk)); if (nine) { ruTube(g, [[-7, 27.6, 0, 0.5, 5], [0, 27.9, 0, 0.7, 6.4], [6, 27.6, 0, 0.5, 5]], 12, ruC('#b3242b'), 2); for (const x of [-7, 0, 6]) ruTube(g, [[x, 18.2, 0, 10.1, 9.2], [x + 0.9, 18.2, 0, 10.1, 9.2]], 18, gold); } }, 12);
+    mk(n + 'H', g => { ruTube(g, [[-3, 0, 0, 3.6], [0, 1.6, 0, 6, 5.2], [3.6, 1.8, 0, 5.8, 4.8], [6.6, 0, 0, 3.8, 3.2], [8, -2.4, 0, 2.4, 2.2]], 14, c, 3); eye(g, 5, 1, 3.7, 0.55); if (nine) ruTube(g, [[2, 7.2, 0, 0.3, 3.4], [6, 5.2, 0, 0.4, 3], [8, 2.4, 0, 0.3, 1.2]], 10, gold, 2);
+      for (const s of [-1, 1]) for (let q = 0; q < 7; q++) { const a = -1.5 + q * 0.5, b = a + 0.5, p = (t, r) => [-2.4 + Math.cos(t) * -r * 0.42 - 1.2, 0.6 + Math.sin(t) * r, s * (4.6 + r * 0.42 + Math.cos(t) * r * 0.36)]; for (const f of [1, -1]) g.quad(p(a, 0.4), p(b, 0.4), p(b, 7.4), p(a, 7.4), [0.7 * f, 0, s * 0.7 * f], f > 0 ? ruC(nine ? '#eec9bb' : dk) : ruC(sk)); }
+      const iv = ruC('#f3ead2'), T = nine ? [[-1, 0], [1, 0], [-1, 1], [1, 1], [-1, 2], [1, 2], [-1, 3], [1, 3], [0, 4]] : [[-1, 0], [1, 0]]; for (const [s, q] of T) ruTube(g, [[6.4, -2.4 - q * 0.2, s * (2.1 + q * 0.35), 0.7], [9.5, -6.2 + q * 1, s * (3 + q * 1.1), 0.6], [13.6 + q * 0.4, -6.4 + q * 1.9, s * (3 + q * 1.5), 0.42], [16.6, -3.6 + q * 2.4, s * (2.6 + q * 1.7), 0.05]], 7, iv, 3); }, 12);
+    mk(n + 'T', g => ruTube(g, [[0, 0.6, 0, 1.9], [0, -2, 0, 1.75], [0, -4.4, 0, 1.45]], 9, (t, a, X, Y) => mul3(ruC(sk), Math.abs(Y * 2 % 2) < 0.7 ? 0.76 : 0.94), 4), 70);
+    leg(n + 'F', [4, 3, 2.7, 2.7], 7.4, 7.6, c, 1.4, ruC(dk)); leg(n + 'R', [4.8, 3.2, 2.6, 2.6], 7.2, 7.4, c, 1.4, ruC(dk)); RU_K[n] = { f: n, legs: [[9, 14.8, 4.2, 1], [-11.6, 14.4, 4.4, 0]], l1: [7.4, 7.2], head: [16.4, 23], sp: nine ? [10, 40] : [11, 60], trunk: 1 };
+  }
+  // HỔ, KỲ LÂN (the same build: scales, a horn, a mane of flame)
+  for (const n of ['ho', 'lan']) {
+    const L = n === 'lan', or = ruC('#d8802c'), wh = ruC('#f3ead8'), bl = [0.07, 0.05, 0.05], jade = ruC('#2f9c86'), gold = ruC('#e6b93f');
+    const c = (t, a, X, Y, Z) => { if (L) return Math.sin(a) < -0.6 ? gold : (Math.floor(X * 1.4) + Math.floor(a * 3.2)) % 2 ? jade : mul3(jade, 0.72); const s = Math.sin(a); if (s < -0.62) return wh; return Math.sin(X * 2.9 + Math.sin(a * 2 + X) * 0.9 + (s > 0 ? 0 : 0.6)) > 0.56 ? bl : ruMix(wh, or, clamp((s + 0.75) * 2, 0, 1)); };
+    mk(n + 'B', g => { ruTube(g, [[-9.6, 7.8, 0, 0.3], [-8.9, 7.8, 0, 2, 1.7], [-6.4, 7.9, 0, 2.5, 2.1], [-1, 7.3, 0, 2.4, 2.1], [4, 7.6, 0, 2.8, 2.3], [7, 8.2, 0, 2.5, 2], [9, 9, 0, 2, 1.7], [10.2, 9.6, 0, 1.5, 1.4]], 18, c, 7); if (L) for (let q = 0; q < 9; q++) { const x = 6 - q * 1.7; ruBlade(g, [x, 10, 0], [x - 2.4, 12.6, 0], 0.7, [0.9, 0.4, 0], ruC('#ff8a2a'), ruC('#ffc94a')); } }, 14);
+    mk(n + 'H', g => { ruTube(g, [[-1.2, 0, 0, 1.1], [0.4, 0.3, 0, 2, 2], [1.9, 0.1, 0, 1.75, 1.75], [3.2, -0.5, 0, 1.15, 1.2], [4.1, -0.7, 0, 0.85, 0.95], [4.4, -0.7, 0, 0.1]], 12, (t, a, X, Y, Z) => L ? (Math.sin(a) < -0.5 ? gold : jade) : t > 0.93 ? ruC('#c96f68') : Math.sin(a) < -0.35 || t > 0.78 ? wh : Math.sin(X * 5 + a * 2) > 0.6 ? bl : or, 3); eye(g, 2.6, 0.75, 1.05, 0.34, L ? [1, 0.75, 0.2] : ruC('#e0b32c')); ears(g, 0.1, 1.6, 1.2, 1.1, 0.7, L ? gold : or, 0.3);
+      if (L) { ruTube(g, [[1.6, 1.6, 0, 0.45], [2.6, 4.4, 0, 0.3], [2.4, 7, 0, 0.03]], 7, gold, 2); for (let q = 0; q < 16; q++) { const a = -0.5 + q / 15 * 4.1, y = Math.sin(a), z = Math.cos(a); ruBlade(g, [-0.4, y * 1.4, z * 1.4], [-3.4 - (q % 3) * 0.7, y * 3.6 + 0.6, z * 3.4], 0.6, [0, -z, y], ruC(q % 2 ? '#ff7a22' : '#ffd04a')); } for (const s of [-1, 1]) ruTube(g, [[4, -0.4, 0.8 * s, 0.16], [6, 0.6, 2.4 * s, 0.1], [5.4, 2.6, 3.4 * s, 0.03]], 4, gold, 2); } }, 14);
+    mk(n + 'T', g => ruTube(g, [[0.4, 0, 0, 0.5], [-1.4, 0, 0, 0.48], [-2.8, 0, 0, 0.44]], 7, (t, a, X) => L ? gold : X < -1.6 ? bl : or, 2), 80);
+    leg(n + 'F', [1.9, 1.1, 0.85, 0.75], 3.5, 3.5, L ? jade : or, 0.7, L ? gold : wh); leg(n + 'R', [2.2, 1.2, 0.8, 0.72], 3.6, 3.6, L ? jade : or, 0.7, L ? gold : wh); RU_K[n] = { f: n, legs: [[5.6, 6.8, 1.35, 1], [-6.4, 7, 1.35, 0]], l1: [3.5, 3.6], head: [10.4, 10], sp: [13, 118], tail: [5, -9.2, 8.6] };
+  }
+  // LỢN RỪNG, BÒ TÓT
+  { const c = (t, a, X, Y) => mul3(ruC('#4d3d31'), 0.75 + 0.45 * ruH(X * 4, a * 5, 3)); mk('lonB', g => { ruTube(g, [[-6.8, 5.4, 0, 0.3], [-6.2, 5.5, 0, 1.8, 1.4], [-3.6, 5.6, 0, 2.4, 1.9], [0, 5.5, 0, 2.6, 2.1], [3, 5.9, 0, 2.7, 2], [5.4, 5.7, 0, 2.1, 1.6], [6.6, 5.5, 0, 1.6, 1.3]], 12, c, 3); for (let q = 0; q < 12; q++) ruBlade(g, [5 - q, 7.9, 0], [4 - q, 9.4, 0], 0.4, [1, 0.2, 0], ruC('#2c221b')); ruTube(g, [[-6.6, 6, 0, 0.2], [-8, 4.6, 0, 0.12], [-8.2, 3.6, 0, 0.3], [-8.2, 3.2, 0, 0.02]], 4, ruC('#2c221b')); }, 24);
+    mk('lonH', g => { ruTube(g, [[-1, 0, 0, 1.2], [0.6, 0.1, 0, 1.6, 1.4], [2.6, -0.7, 0, 1.15, 1], [4.6, -1.5, 0, 0.8, 0.75], [5.4, -1.7, 0, 0.8, 0.75], [5.5, -1.7, 0, 0.05]], 10, (t, a, X, Y) => t > 0.9 ? ruC('#8f6a5c') : c(t, a, X, Y), 2); eye(g, 1.9, 0.3, 1.05, 0.24); ears(g, 0.2, 1, 0.8, 1.6, 0.6, ruC('#3f3128'), 0.3); for (const s of [-1, 1]) ruTube(g, [[4, -1.9, 0.7 * s, 0.22], [4.7, -1.6, 1.3 * s, 0.18], [4.6, -0.4, 1.4 * s, 0.02]], 5, ruC('#f0e6cd'), 2); }, 24);
+    leg('lonF', [1.2, 0.8, 0.5, 0.42], 2.4, 2.5, ruC('#43352a'), 0.6, [0.08, 0.07, 0.06]); leg('lonR', [1.6, 0.9, 0.5, 0.42], 2.4, 2.6, ruC('#43352a'), 0.6, [0.08, 0.07, 0.06]); RU_K.lon = { f: 'lon', legs: [[3.6, 4.8, 1.15, 1], [-4.2, 4.9, 1.15, 0]], l1: [2.4, 2.4], head: [6.6, 5.6], sp: [14, 88] }; }
+  { const c = (t, a, X, Y) => mul3(ruC('#3a2c24'), 0.8 + 0.3 * ruH(X * 3, a * 4, 3)); mk('boB', g => { ruTube(g, [[-13.6, 13.4, 0, 0.4], [-12.8, 13.4, 0, 3.4, 2.7], [-8, 13.4, 0, 4.4, 3.6], [-1, 13, 0, 4.8, 4.1], [4, 14.4, 0, 5.8, 4], [8, 14.2, 0, 4.6, 3], [11, 14, 0, 3, 2.1], [12.6, 14.2, 0, 2.2, 1.7]], 14, c, 3); ruTube(g, [[-13, 15, 0, 0.4], [-14.6, 10, 0, 0.3], [-14.4, 5.4, 0, 0.7], [-14.4, 4, 0, 0.05]], 5, ruC('#1d1613'), 2); }, 14);
+    mk('boH', g => { ruTube(g, [[-1, 0, 0, 1.7], [0.8, 0.3, 0, 2.2, 1.9], [3.4, -1, 0, 1.6, 1.4], [6, -2.6, 0, 1.3, 1.25], [6.8, -3, 0, 0.2]], 11, (t, a, X, Y) => t > 0.84 ? ruC('#b9a58c') : c(t, a, X, Y), 3); eye(g, 2.2, 0.6, 1.55, 0.36); ears(g, 0, 1, 1.4, 2.2, 0.8, ruC('#3a2c24'), 1); for (const s of [-1, 1]) ruTube(g, [[0.6, 1.8, 1.2 * s, 0.75], [0.4, 3, 4 * s, 0.65], [1, 6, 5.2 * s, 0.4], [1.8, 8, 4 * s, 0.04]], 7, (t) => ruMix(ruC('#d8c58c'), [0.08, 0.07, 0.06], clamp(t * 1.8 - 0.7, 0, 1)), 3); }, 14);
+    leg('boF', [2.6, 1.5, 0.95, 0.8], 6, 6.2, (t, a, X, Y) => ruC('#3a2c24'), 1, [0.08, 0.07, 0.06]); leg('boR', [3.2, 1.6, 0.95, 0.8], 6, 6.2, ruC('#3a2c24'), 1, [0.08, 0.07, 0.06]); RU_K.bo = { f: 'bo', legs: [[6.2, 12, 2.1, 1], [-9.4, 12.1, 2.1, 0]], l1: [6, 6], head: [12.8, 14.4], sp: [12, 80] }; }
+  // NGỰA CHÍN HỒNG MAO: nine red manes
+  { const w = ruC('#f4efe6'), red = '#e0202c'; mk('ngua9B', g => { ruTube(g, [[-10, 13, 0, 0.5], [-9.2, 13.3, 0, 2.9, 2.4], [-6, 13.4, 0, 3.4, 2.9], [-1, 12.7, 0, 3.2, 2.9], [3.5, 12.9, 0, 3.5, 2.8], [6.5, 14, 0, 3.1, 2.2], [8.6, 16.4, 0, 2.4, 1.5], [10.4, 19, 0, 1.85, 1.1], [11.4, 20.8, 0, 1.4, 1]], 14, w, 3); }, 6);
+    mk('ngua9M', g => { for (let q = 0; q < 9; q++) { const f = q / 8, x = 6 + f * 5, y = 17 + f * 6; for (let k = 0; k < 4; k++) ruBlade(g, [x, y, (k - 1.5) * 0.3], [x - 3.4 - k * 0.5, y + 0.8 - k * 1.3, (k - 1.5) * 1.3], 0.65, [0.3, 0.9, 0.2], ruC(k % 2 ? red : '#ff5a3a'), ruC('#ffb03a')); } }, 6);
+    mk('ngua9H', g => { ruTube(g, [[-1.2, 0, 0, 1], [0.3, 0.4, 0, 1.7, 1.25], [2.4, -0.4, 0, 1.4, 1.05], [4.6, -1.7, 0, 0.95, 0.8], [6, -2.6, 0, 0.95, 0.85], [6.6, -3, 0, 0.1]], 11, (t) => t > 0.88 ? ruC('#c9a59a') : w, 3); eye(g, 1.9, 0.5, 0.98, 0.34); ears(g, 0, 1.6, 0.6, 1.8, 0.5, w, 0.15); }, 6);
+    mk('ngua9T', g => { for (let q = 0; q < 7; q++) ruTube(g, [[0, 0, 0, 0.5], [-3, -0.6, (q - 3) * 0.3, 0.5], [-5.4, -4.6, (q - 3) * 0.6, 0.36], [-6, -8.5 + q % 3, (q - 3) * 0.7, 0.04]], 4, ruC(q % 2 ? red : '#ff5a3a'), 3); }, 6);
+    leg('ngua9F', [2, 1.1, 0.72, 0.5], 6, 6.6, w, 1.1, ruC('#d9a53a')); leg('ngua9R', [2.7, 1.3, 0.74, 0.52], 6, 6.6, w, 1.1, ruC('#d9a53a')); RU_K.ngua9 = { f: 'ngua9', legs: [[5, 12.4, 1.6, 1], [-6.6, 12.6, 1.7, 0]], l1: [6, 6], head: [11.4, 21.2], sp: [17, 150] }; }
+  // CÁO CHÍN ĐUÔI
+  { const w = ruC('#fbf7f2'); mk('caoB', g => { ruTube(g, [[-5.4, 5, 0, 0.2], [-4.8, 5, 0, 1.25, 1.05], [-2, 4.9, 0, 1.4, 1.15], [1.6, 5, 0, 1.55, 1.2], [3.6, 5.7, 0, 1.3, 1], [4.8, 6.8, 0, 0.95, 0.85]], 11, w, 3); }, 4);
+    mk('caoH', g => { ruTube(g, [[-0.8, 0, 0, 0.7], [0.3, 0.2, 0, 1.2, 1.15], [1.4, -0.1, 0, 0.8, 0.75], [2.7, -0.5, 0, 0.36, 0.34], [2.95, -0.5, 0, 0.05]], 10, (t) => t > 0.92 ? [0.1, 0.07, 0.07] : w, 3); eye(g, 1, 0.35, 0.66, 0.2, ruC('#d22b3c')); ears(g, 0, 0.9, 0.55, 1.6, 0.6, ruC('#f0b8b0'), 0.2); }, 4);
+    mk('caoT', g => ruTube(g, [[0, 0, 0, 0.35], [-2.4, 0.7, 0, 0.9], [-5, 1.6, 0, 1.15], [-7.6, 2, 0, 0.8], [-9.2, 1.9, 0, 0.04]], 8, (t) => ruMix(w, ruC('#7fd4ff'), clamp(t * 2.4 - 1.3, 0, 1)), 3), 12);
+    leg('caoF', [0.8, 0.5, 0.36, 0.32], 2.2, 2.4, w, 0.5, ruC('#b9c4cc')); leg('caoR', [1, 0.55, 0.36, 0.32], 2.2, 2.4, w, 0.5, ruC('#b9c4cc')); RU_K.cao = { f: 'cao', legs: [[2.4, 4.4, 0.7, 1], [-3.6, 4.5, 0.75, 0]], l1: [2.2, 2.2], head: [4.9, 7.3], sp: [13, 120], tails: 9, s: 1.35 }; }
+  // GÀ CHÍN CỰA
+  { const gold = ruC('#e8a92c'), red = ruC('#d5261f'); mk('ga9B', g => { ruTube(g, [[-4.6, 7.4, 0, 0.3], [-3.6, 7.1, 0, 1.5, 1.2], [-1, 6.4, 0, 2.3, 1.9], [1.6, 6.6, 0, 2.3, 1.8], [3, 8, 0, 1.7, 1.3], [3.8, 10, 0, 1.15, 0.95], [4.2, 11.4, 0, 0.8, 0.75]], 12, (t, a) => t > 0.62 ? ruMix(gold, ruC('#ffcf57'), Math.sin(a * 6) * 0.5 + 0.5) : t > 0.3 ? ruMix(ruC('#8f2a17'), gold, clamp(Math.sin(a) * 0.8, 0, 1)) : ruC('#1e5b45'), 3); const P = ['#0f6b55', '#1b4fa0', '#e8a92c', '#c3341f']; for (let q = 0; q < 12; q++) ruTube(g, [[-3.8, 7.6, (q % 4 - 1.5) * 0.4, 0.3], [-7, 11.6 + q % 3, (q % 4 - 1.5) * 1, 0.55, 0.16], [-10.6, 11 + q % 4, (q % 4 - 1.5) * 1.6, 0.5, 0.14], [-13 - q % 2, 6 + q % 5, (q % 4 - 1.5) * 2, 0.03]], 5, ruC(P[q % 4]), 3); for (const s of [-1, 1]) ruTube(g, [[2.2, 7.4, 1.7 * s, 0.6, 0.25], [-0.8, 7, 2.2 * s, 1.5, 0.35], [-4.4, 6.8, 1.6 * s, 0.1]], 7, (t) => ruMix(red, ruC('#174a7a'), t), 3); }, 4);
+    mk('ga9H', g => { ruTube(g, [[-0.6, 0, 0, 0.6], [0.4, 0.3, 0, 0.95, 0.85], [1.2, 0.1, 0, 0.5, 0.5], [2.5, -0.3, 0, 0.05]], 8, (t) => t > 0.6 ? ruC('#f0c14a') : red, 3); eye(g, 0.6, 0.5, 0.62, 0.17); for (let q = 0; q < 5; q++) ruTube(g, [[-0.8 + q * 0.45, 0.8, 0, 0.35, 0.18], [-1.1 + q * 0.5, 2.3 - Math.abs(q - 2) * 0.25, 0, 0.05]], 5, red); ruTube(g, [[1, -0.4, 0, 0.35, 0.25], [0.9, -1.6, 0, 0.4, 0.25], [0.8, -2.1, 0, 0.03]], 5, red); }, 4);
+    mk('ga9L', g => { const y = ruC('#e9b23a'); ruTube(g, [[0, 1, 0, 1], [0, -1, 0, 0.6], [0.2, -4.8, 0, 0.3]], 7, (t) => t < 0.4 ? ruC('#8f2a17') : y, 2); for (const a of [-0.6, 0, 0.6, Math.PI]) ruTube(g, [[0.2, -4.8, 0, 0.26], [0.2 + Math.cos(a) * 2, -5.2, Math.sin(a) * 2, 0.08]], 4, y); for (let q = 0; q < 5; q++) ruTube(g, [[0, -2.2 - q * 0.55, 0, 0.2], [-1.7, -1.7 - q * 0.55, 0, 0.02]], 4, ruC('#fff0c0')); }, 8); RU_K.ga9 = { f: 'ga9', bird: 1, head: [4.3, 11.8], sp: [9, 70], s: 1.5 }; }
+  // RÙA VÀNG with the sword of the lake on its back
+  { const gold = ruC('#dba92e'), dk = ruC('#8a6414'), sk = ruC('#9db04a'); mk('ruaB', g => { ruTube(g, [[-15, 5, 0, 0.4], [-13.6, 5.4, 0, 3.4, 6.6], [-8, 6.4, 0, 6, 10.4], [0, 7, 0, 7.2, 12], [8, 6.4, 0, 6, 10.4], [13.4, 5.4, 0, 3.4, 6.6], [15, 5, 0, 0.4]], 20, (t, a, X, Y) => Math.sin(a) < -0.15 ? ruC('#e6d08c') : Math.abs((X + 100) % 6 - 3) < 0.55 || Math.abs((a * 3.2) % 1 - 0.5) < 0.1 ? dk : gold, 4); const st = [0.75, 0.95, 1]; ruTube(g, [[-9, 15, 0, 0.7], [-5.4, 15.2, 0, 0.5]], 6, ruC('#7a2a22')); ruTube(g, [[-5.6, 15.2, 0, 0.5, 2.3], [-5, 15.2, 0, 0.5, 2.3]], 6, gold); ruTube(g, [[-5, 15.2, 0, 0.22, 0.8], [8, 15.4, 0, 0.2, 0.7], [11, 15.4, 0, 0.03]], 6, st); }, 3);
+    mk('ruaH', g => { ruTube(g, [[-2, -1, 0, 1.8], [2, 0, 0, 1.7], [5, 1, 0, 1.6], [7, 1.6, 0, 2.2, 2], [9.4, 1.2, 0, 1.4, 1.4], [10.4, 0.8, 0, 0.1]], 11, sk, 3); eye(g, 8.2, 2.4, 1.5, 0.4, [0.05, 0.05, 0.05]); for (let q = 0; q < 6; q++) ruBlade(g, [5.6, 2.6, (q - 2.5) * 0.4], [2.6, 4.4, (q - 2.5) * 0.9], 0.4, [0, 0, 1], ruC('#f1e6c8')); }, 3);
+    mk('ruaL', g => ruTube(g, [[0, 0, 0, 2.2], [1.6, -2.4, 3.2, 1.9], [2, -4.6, 5, 1.8, 2.4], [2.6, -4.9, 6.4, 0.1]], 8, sk, 3), 10); }
+  // CÒ TRẮNG, PHƯỢNG HOÀNG: a body and wings of two parts
+  { const w = ruC('#fbfbf8'); mk('coB', g => { ruTube(g, [[-3.4, 0, 0, 0.1], [-1.6, 0.1, 0, 0.7], [0.8, 0.1, 0, 0.75], [2, 0.6, 0, 0.35], [2.7, 1, 0, 0.28], [3.1, 0.7, 0, 0.32], [4.4, 0.4, 0, 0.03]], 7, (t) => t > 0.88 ? ruC('#e6a33a') : w, 2); for (const s of [-1, 1]) ruTube(g, [[-2, -0.3, 0.25 * s, 0.1], [-5.6, -0.5, 0.25 * s, 0.07]], 4, ruC('#3a3a3a')); }, 40);
+    const wing = (g, l, a, b, c1, c2, n) => { for (let q = 0; q < n; q++) { const z0 = q / n * l, z1 = (q + 1) / n * l, f0 = q / n, f1 = (q + 1) / n, x = f => a * (1 - f * 0.2), y = f => -b * (1 - f * 0.35); for (const s of [1, -1]) { g.quad([x(f0), 0, z0], [x(f1), 0, z1], [y(f1) * 0.35, 0.02 * s, z1], [y(f0) * 0.35, 0.02 * s, z0], [0, s, 0], c1); g.quad([y(f0) * 0.35, 0.02 * s, z0], [y(f1) * 0.35, 0.02 * s, z1], [y((f0 + f1) / 2) * (q % 2 ? 1 : 0.9), 0, z1], [y(f0) * 0.94, 0, z0 + (z1 - z0) * 0.2], [0, s, 0], c2); } } };
+    mk('coW', g => wing(g, 4.4, 0.8, 2, w, w, 3), 160); const r = ruC('#e8341c'), o = ruC('#ff9d1e'), y = ruC('#ffd95a');
+    mk('phB', g => { ruTube(g, [[-6, 0, 0, 0.6], [-3.4, 0, 0, 2.1], [0.6, 0.2, 0, 2.5, 2.2], [4, 1.4, 0, 1.5, 1.3], [6.4, 4, 0, 0.9, 0.8], [8, 5.6, 0, 0.95, 0.85], [9.2, 5.6, 0, 0.6], [11, 5.2, 0, 0.04]], 12, (t, a) => t > 0.86 ? ruC('#ffe9a0') : ruMix(r, o, clamp(0.4 - Math.sin(a) * 0.6 + Math.sin(t * 40) * 0.15, 0, 1)), 3); eye(g, 8.4, 5.9, 0.7, 0.2); for (let q = 0; q < 5; q++) ruTube(g, [[7.6, 6.4, 0, 0.18], [6.4 - q * 0.5, 8.6 - q * 0.4, (q - 2) * 0.5, 0.12], [5 - q * 0.8, 9.8 - q * 0.9, (q - 2) * 0.9, 0.35], [4.6 - q * 0.8, 9.8 - q * 0.9, (q - 2) * 0.9, 0.02]], 4, y, 2); }, 2);
+    mk('phW', g => wing(g, 13, 2.6, 8, r, o, 6), 4); mk('phV', g => wing(g, 13, 2.2, 9, o, y, 6), 4);
+    mk('phT', g => { ruTube(g, [[0.6, 0, 0, 0.2, 0.5], [-1.6, 0, 0, 0.2, 0.9], [-4, 0, 0, 0.15, 0.7]], 6, (t) => ruMix(r, y, t), 2); }, 90); mk('phE', g => { ruTube(g, [[0, 0, 0, 0.1, 0.4], [-2, 0, 0, 0.2, 1.7], [-4, 0, 0, 0.18, 1.4], [-6, 0, 0, 0.05]], 8, (t, a) => t < 0.3 ? r : t < 0.6 ? ruC('#1fa3a0') : y, 3); }, 10); }
+  // RỒNG: a scaled body of many links, the head with antlers, whiskers and a mane, four clawed legs
+  { const gr = ruC('#2f8f4e'), gd = ruC('#e7bd45'), rd = ruC('#d8301f'); mk('rgS', g => { ruTube(g, [[-3.6, 0, 0, 4.6], [0, 0, 0, 4.9], [3.6, 0, 0, 4.6]], 14, (t, a, X) => Math.sin(a) < -0.45 ? gd : (Math.floor((X + 40) * 0.8) + Math.floor(a * 3)) % 2 ? gr : mul3(gr, 0.7)); ruBlade(g, [2.6, 4.2, 0], [-3.4, 9, 0], 1.5, [0.8, 0.55, 0], rd, ruC('#ff8a3a')); }, 120);
+    mk('rgH', g => { ruTube(g, [[-4, 0, 0, 4.4], [0, 1, 0, 5.4, 5], [5, 1.4, 0, 4.6, 4.4], [9, 0.8, 0, 3, 3.2], [13, 0.4, 0, 2.5, 2.8], [15.4, 0.6, 0, 2.2, 2.4], [16.4, 0.4, 0, 0.3]], 14, (t, a) => Math.sin(a) < -0.5 ? gd : gr, 3); ruTube(g, [[4, -3.4, 0, 1.4, 3], [9, -4.6, 0, 1.1, 2.4], [13.6, -4.4, 0, 0.8, 1.8], [14.6, -4.2, 0, 0.1]], 9, gd, 2); ruTube(g, [[6, -2.4, 0, 0.5, 1.6], [14, -2.6, 0, 0.3, 1], [17, -1.6, 0, 0.05]], 6, rd, 2); eye(g, 6.6, 3.4, 3, 1.1, [1, 0.86, 0.3]); eye(g, 7.1, 3.5, 3.9, 0.45, [0.05, 0.02, 0.02]);
+      for (const s of [-1, 1]) { ruTube(g, [[1, 5, 2.4 * s, 0.9], [-4, 11, 5 * s, 0.7], [-9, 14, 6 * s, 0.4], [-12, 18, 5 * s, 0.05]], 7, gd, 3); ruTube(g, [[-4, 11, 5 * s, 0.55], [-2, 16, 7.4 * s, 0.05]], 5, gd); ruTube(g, [[14, 1.4, 2 * s, 0.4], [20, 5, 6 * s, 0.3], [16, 9, 12 * s, 0.22], [6, 7, 16 * s, 0.05]], 5, gd, 4); for (const x of [10, 12.4]) ruTube(g, [[x, -1, 2.1 * s, 0.4], [x + 0.3, -3.4, 2 * s, 0.03]], 4, [1, 1, 0.94]); } for (let q = 0; q < 22; q++) { const a = -0.7 + q / 21 * 4.5, y = Math.sin(a), z = Math.cos(a); ruBlade(g, [-2, y * 4.4, z * 4.4], [-12 - (q % 3) * 2.4, y * 9 + 1, z * 8.6], 1.3, [0, -z, y], q % 2 ? rd : ruC('#ff8a3a')); } }, 2);
+    mk('rgL', g => { ruTube(g, [[0, 1, 0, 2.6], [-3, -4, 2, 2], [1, -9, 3, 1.3], [2, -11, 3, 1.4]], 8, gr, 3); for (const a of [-0.8, 0, 0.8, 3.1]) ruTube(g, [[2, -11, 3, 0.7], [2 + Math.cos(a) * 3, -11.6, 3 + Math.sin(a) * 3, 0.45], [2 + Math.cos(a) * 4.6, -13.6, 3 + Math.sin(a) * 4.6, 0.04]], 5, gd, 2); }, 6); mk('rgT', g => { for (let q = 0; q < 9; q++) { const a = q / 9 * TAU; ruBlade(g, [0, 0, 0], [-14 - q % 3 * 2, Math.sin(a) * 6, Math.cos(a) * 6], 1.6, [0, -Math.cos(a), Math.sin(a)], q % 2 ? rd : ruC('#ffb03a')); } }, 2); }
+}
+/* ---------- drawing ---------- */
+const _rB = new Float32Array(12), _rL = new Float32Array(12), _rO = new Float32Array(12), _rJ = new Float32Array(12);
+// a four-legged one: legs of two parts, head, tail or trunk; e: how much it glows
+function ruDrawBeast(a, c, e) {
+  const K = RU_K[a.k], n = K.f, run = clamp((a.v - K.sp[0] * 1.6) / (K.sp[1] * 0.6), 0, 1), A = Math.min(1, a.v / K.sp[0]) * lerp(0.42, 0.85, run), s = a.s, bob = a.v > 2 ? Math.abs(Math.sin(a.ph)) * lerp(0.15, 1.2, run) * (K.legs ? K.legs[0][1] / 9 : 1) : 0, br = Math.sin(G.t * 1.6 + a.id) * 0.012; e = e || 0; c = c || [1, 1, 1];
+  const put = (m, x, y, z, yaw, pitch, roll, B, keep) => { m34(_rL, x, y, z, yaw, pitch, roll || 0, 1); m34mul(_rO, B || _rB, _rL); if (IM[m]) instPushM(IM[m], _rO, c[0], c[1], c[2], e); if (keep) keep.set(_rO); };
+  m34(_rB, a.x, a.z + bob * s, a.y, a.a, (a.pi || 0) + (run ? Math.sin(a.ph + 0.6) * 0.09 * run : 0), 0, s * (1 + br)); put(n + 'B', 0, 0, 0, 0, 0);
+  if (n === 'ngua9') put('ngua9M', 0, 0, 0, 0, Math.sin(G.t * 5) * 0.02);
+  const hx = K.head[0], hy = K.head[1], hp = a.eat ? -0.95 * a.eat : Math.sin(G.t * 0.7 + a.id) * 0.05 + (a.look || 0);
+  put(n + 'H', hx - (a.eat || 0) * 0.4 * hy * 0.12, hy - (a.eat || 0) * (K.trunk ? 0.4 : hy * 0.2), 0, (a.hd || 0) + Math.sin(G.t * 0.43 + a.id) * 0.14, hp, 0, null, _rJ);
+  if (K.trunk) { const H = new Float32Array(_rJ); let x = 8.4, y = -3.6; let B = H; const up = a.tr || 0; for (let q = 0; q < 5; q++) { const N = new Float32Array(12); m34(_rL, q ? 0 : x, q ? -4.1 : y, 0, 0, Math.sin(G.t * 1.1 + a.id + q * 0.6) * 0.13 + (q > 2 ? 0.2 : 0.05) + up * 0.62, Math.sin(G.t * 0.8 + a.id + q * 0.5) * 0.07, q ? 0.86 : 1); m34mul(N, B, _rL); instPushM(IM[n + 'T'], N, c[0], c[1], c[2], e); B = N; } }
+  if (K.tail) { let B = _rB; for (let q = 0; q < K.tail[0]; q++) { const N = new Float32Array(12); m34(_rL, q ? -2.6 : K.tail[1], q ? 0 : K.tail[2], 0, Math.sin(G.t * 1.9 + a.id - q * 0.7) * 0.28, q === 0 ? 0.6 : -0.26 + run * 0.1, 0, q ? 0.93 : 1); m34mul(N, B, _rL); instPushM(IM[n + 'T'], N, c[0], c[1], c[2], e); B = N; } }
+  if (n === 'ngua9') put('ngua9T', -9.6, 14.6, 0, Math.sin(G.t * 2.4) * 0.2, 0.1 - run * 0.5);
+  if (K.tails) for (let q = 0; q < 9; q++) put('caoT', -5, 5.2, 0, (q - 4) * 0.2 + Math.sin(G.t * 1.5 + q * 0.7) * 0.13, -0.5 + Math.abs(q - 4) * 0.09 + Math.sin(G.t * 1.2 + q) * 0.1, (q - 4) * 0.12);
+  if (K.bird) { for (const z of [-1, 1]) put('ga9L', 0.2, 5.4, z * 0.95, 0, Math.sin(a.ph + (z > 0 ? Math.PI : 0)) * A * 1.1); return; }
+  const o = run > 0.4 ? [0, 0.6, 2.9, 3.4] : [0, Math.PI, Math.PI * 1.5, Math.PI * 0.5]; let q = 0;
+  for (const [x, y, z, f] of K.legs) for (const sd of [-1, 1]) {
+    const p = a.ph + o[q++], u = Math.sin(p) * A, l1 = K.l1[f ? 0 : 1], b = Math.max(0, Math.cos(p)) * A * 1.25 + 0.04, N = new Float32Array(12); m34(_rL, x, y, z * sd, 0, u + (f ? 0 : 0.05), 0, 1); m34mul(N, _rB, _rL); instPushM(IM[n + (f ? 'F' : 'R') + 'U'], N, c[0], c[1], c[2], e);
+    m34(_rL, 0, -l1, 0, 0, (f ? -1 : -1) * b, 0, 1); m34mul(_rO, N, _rL); instPushM(IM[n + (f ? 'F' : 'R') + 'L'], _rO, c[0], c[1], c[2], e);
+  }
+}
+function ruBird(a, m, w, v, sc, e) {   // body, two wings of one or two parts
+  const f = Math.sin(a.ph), A = 0.75; m34(_rB, a.x, a.z, a.y, a.a, a.pi || 0, a.ro || 0, sc); if (m) instPushM(IM[m], _rB, 1, 1, 1, e || 0);
+  for (const s of [-1, 1]) { const N = new Float32Array(12); m34(_rL, 0.4, 0.4, s * 0.5, s < 0 ? Math.PI : 0, 0, -f * A - 0.1, 1); if (s < 0) { _rL[0] = -_rL[0]; _rL[4] = -_rL[4]; _rL[8] = -_rL[8]; } m34mul(N, _rB, _rL); instPushM(IM[w], N, 1, 1, 1, e || 0); if (v) { m34(_rL, 0, 0, 13, 0, 0, -Math.sin(a.ph - 0.9) * 0.7, 1); m34mul(_rO, N, _rL); instPushM(IM[v], _rO, 1, 1, 1, e || 0); } }
+}
+function ruSeeTree(dx, dz, fx, fz, d, steep) { return steep || d < 110 || dx * fx + dz * fz > d * 0.42 - 60; }
+function ruDraw() {
+  RU.k = 0; if (!RU.on || !RU.T.length) return; const ex = CAM.eye[0], ez = CAM.eye[2], ey = CAM.eye[1]; if (ex === undefined) return;
+  let fx = CAM.tgt[0] - ex, fy = CAM.tgt[1] - ey, fz = CAM.tgt[2] - ez; const l3 = Math.hypot(fx, fy, fz) || 1, fl = Math.hypot(fx, fz) || 1, steep = Math.abs(fy / l3) > 0.7; fx /= fl; fz /= fl;
+  ruInit(); const far = Math.min(R3.fog && R3.fog[1] || 2000, LOWEND ? 1500 : 2600), R1 = RU.near * (gfx().detail ? 1 : 0.6), S = RU.BS, i0 = Math.floor((ex - far) / S), i1 = Math.floor((ex + far) / S), j0 = Math.floor((ez - far) / S), j1 = Math.floor((ez + far) / S); for (const m of RU.leaf) if (m) m.count = 0; let near = 0;
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const B = RU.B.get(i * 1000 + j); if (!B) continue; const cx = (i + 0.5) * S - ex, cz = (j + 0.5) * S - ez, cd = Math.hypot(cx, cz); if (cd > far + 290 || !steep && cd > 420 && cx * fx + cz * fz < cd * 0.42 - 420) continue;
+    for (const T of B) {
+      const dx = T.x - ex, dz = T.y - ez, d = Math.hypot(dx, dz); if (d > far || !ruSeeTree(dx, dz, fx, fz, d, steep)) continue; if (d < 14 && ey < T.z + 150) { near++; }
+      const c = T.c; if (d < R1) { near++; instPush(IM['ruT' + T.k], T.x, T.z, T.y, T.a, 0, 0, T.s, 1, 1, 1, 0); if (RU.leaf[T.k]) instPush(RU.leaf[T.k], T.x, T.z, T.y, T.a, 0, 0, T.s, c, c, c, 0); } else instPush(IM['ruF' + T.k], T.x, T.z, T.y, T.a, 0, 0, T.s, c, c, c, 0);
+    }
+  }
+  RU.k = near; ruUnder(ex, ez, fx, fz); for (const a of RU.A) if (a.k === 'co') { if (inView(a.x, a.y, 200)) ruBird(a, 'coB', 'coW', null, 1.1); } else if (dist2(a.x, a.y, ex, ez) < 1e6 && (inView(a.x, a.y, 60) || dist2(a.x, a.y, ex, ez) < 9e4)) ruDrawBeast(a, a.c, 0);
+  for (const a of RU.M) ruDrawMyth(a, ex, ez);
+}
+// ferns, stones, logs, mushrooms, flowers on a jittered grid round the camera
+const RU_U = { N: LOWEND ? 26 : 38, S: 16, key: null, d: null };
+function ruUnder(ex, ez) {
+  const N = RU_U.N, S = RU_U.S, H = N >> 1, ci = Math.floor(ex / S), cj = Math.floor(ez / S), R = H * S; if (RU.fern) RU.fern.count = RU.bush.count = 0; if (!RU.k || !gfx().detail && LOWEND) return; if (!RU_U.key) { RU_U.key = new Int32Array(N * N).fill(-2147483648); RU_U.d = new Float32Array(N * N * 5); }
+  const D = RU_U.d; let bud = 260; for (let j = cj - H; j < cj + H; j++) for (let i = ci - H; i < ci + H; i++) {
+    const w = ((i % N) + N) % N + (((j % N) + N) % N) * N, key = (i * 65536 + j) | 0, o = w * 5;
+    if (RU_U.key[w] !== key) { if (bud-- < 0) continue; RU_U.key[w] = key; const h = hash3(i, j, 613), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S; let k = 0; const L = inLandBox(x, y); if (ruWild(x, y) && !(L && roadDist(x, y) < 14) && ringDist(x, y) > HWY + 14 && nestDist(x, y) > 4 && !ruTrail(x, y, 9) && !circAt(x, y, 5) && !RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < s.c * s.c * (s.k === 'ho' ? 1.1 : 0.5))) { const r = (h >>> 14) % 100; k = r < 34 ? 1 : r < 52 ? 6 : r < 56 ? 2 : r < 57 ? 3 : r < 62 ? 4 : r < 70 ? 5 : 0; } D[o] = x; D[o + 1] = k ? groundZ(x, y) : 0; D[o + 2] = y; D[o + 3] = k; D[o + 4] = h % 1000; }
+    const k = D[o + 3]; if (!k) continue; const x = D[o], z = D[o + 2], q = D[o + 4], d = Math.hypot(x - ex, z - ez); if (d > R) continue; const s = (0.75 + (q % 37) / 60) * (1 - smoothstep(R * 0.7, R, d)); if (s < 0.05) continue;
+    if (k === 6) { if (RU.bush) instPush(RU.bush, x, D[o + 1], z, q, 0, 0, s * 1.15, 0.72, 0.78, 0.7, 0); } else if (k === 1) { if (RU.fern) instPush(RU.fern, x, D[o + 1], z, q, 0, 0, s * 1.35, 0.85, 0.85, 0.85, 0); } else if (k === 2) instPush(IM.ruRock, x, D[o + 1], z, q, 0, 0, s * 0.95, 1, 1, 1, 0); else if (k === 3) instPush(IM.ruLog, x, D[o + 1], z, q, 0, 0, s, 1, 1, 1, 0); else if (k === 4) instPush(IM.ruMush, x, D[o + 1], z, q, 0, 0, s, 1, 1, 1, 0.12 + 0.75 * R3.night); else { const c = [[1, 0.5, 0.62], [1, 0.86, 0.35], [0.75, 0.6, 1], [1, 1, 1]][q % 4]; instPush(IM.ruFlow, x, D[o + 1], z, q, 0, 0, s, c[0], c[1], c[2], 0); }
+  }
+}
+function ruLeaves() { if (!RU.k) return; for (const m of RU.leaf) if (m && m.count) leafInst(m); if (RU.fern && RU.fern.count) leafInst(RU.fern); if (RU.bush && RU.bush.count) leafInst(RU.bush); }   // from leavesDraw (3x-plants.js)
+function ruDrawMyth(a, ex, ez) {
+  if (a.k === 'rong') { const p = ruFly(a, G.t); a.x = p[0]; a.z = p[1]; a.y = p[2]; }
+  const d = Math.hypot(a.x - ex, a.y - ez), nt = R3.night; if (a.hide || d > (a.fly ? 2300 : 1000)) return;
+  const pool = (r, c, k) => { QT.x = a.gx || 0; QT.y = a.gy || 0; qPush(QB.decA, a.x, a.z + 0.7, a.y, 0, r, r, ...atCell(AT.pool), c[0], c[1], c[2], k); QT.x = QT.y = 0; };
+  if (a.k === 'rong') {
+    const n = 56, hd = ruFly(a, G.t); for (let q = 0; q < n; q++) { const t = G.t - q * 0.105, p = ruFly(a, t), b = ruFly(a, t + 0.05), yaw = Math.atan2(b[2] - p[2], b[0] - p[0]), pi2 = Math.atan2(b[1] - p[1], Math.hypot(b[2] - p[2], b[0] - p[0])), f = q / n, s = a.s * (q < 6 ? 0.72 + q * 0.05 : 1.02 - Math.max(0, f - 0.35) * 1.25), e = 0.1 + nt * 0.4; if (q) instPush(IM.rgS, p[0], p[1], p[2], yaw, pi2, 0, s, 1, 1, 1, e); if (q === 0) instPush(IM.rgH, p[0], p[1], p[2], yaw, pi2, 0, a.s, 1, 1, 1, e); if (q === n - 1) instPush(IM.rgT, p[0], p[1], p[2], yaw, pi2, 0, a.s, 1, 1, 1, e); if (q === 13 || q === 33) for (const z of [-1, 1]) instPush(IM.rgL, p[0], p[1] - 2, p[2], yaw, pi2 + Math.sin(t * 2 + z) * 0.3, z * 0.5, a.s, 1, 1, 1, e); } a.x = hd[0]; a.z = hd[1]; a.y = hd[2]; return;
+  }
+  if (a.k === 'phuong') {
+    ruBird(a, 'phB', 'phW', 'phV', a.s, 0.3 + nt * 0.5); for (let k = 0; k < 7; k++) { let px = a.x - Math.cos(a.a) * 5 * a.s, py = a.z, pz = a.y - Math.sin(a.a) * 5 * a.s; for (let q = 0; q < 10; q++) { const w = Math.sin(G.t * 3 - q * 0.55 + k) * 0.28, y = a.a + (k - 3) * 0.09 + w * 0.5, pt = 0.12 + (k % 3) * 0.05 + w * 0.5; instPush(q === 9 ? IM.phE : IM.phT, px, py, pz, y, pt, 0, a.s, 1, 1, 1, 0.35 + nt * 0.5); px -= Math.cos(y) * Math.cos(pt) * 4 * a.s; pz -= Math.sin(y) * Math.cos(pt) * 4 * a.s; py -= Math.sin(pt) * 4 * a.s; } } if (Math.random() < 0.5 && d < 900) addPart('ember', a.x + rr(-8, 8), a.y + rr(-8, 8), rr(-6, 6), rr(-6, 6), rr(0.8, 1.6), rr(1, 2), { h: a.z, vh: rr(-8, 2), g: 6 }); return;
+  }
+  if (a.k === 'rua') { m34(_rB, a.x, a.z, a.y, a.a, 0, Math.sin(G.t * 0.8) * 0.02, a.s); const e = 0.1 + nt * 0.35; instPushM(IM.ruaB, _rB, 1, 1, 1, e); const put = (m, x, y, z, yaw, pi, ro) => { m34(_rL, x, y, z, yaw, pi, ro || 0, 1); m34mul(_rO, _rB, _rL); instPushM(IM[m], _rO, 1, 1, 1, e); }; put('ruaH', 13, 5, 0, Math.sin(G.t * 0.5) * 0.25, 0.25 + Math.sin(G.t * 0.7) * 0.1); for (const [x, yw] of [[8, 0.2], [-9, 0.7]]) for (const s of [-1, 1]) put('ruaL', x, 5, s * 7.6, s > 0 ? yw + Math.sin(a.ph) * 0.3 : Math.PI - yw + Math.sin(a.ph) * 0.3, 0); pool(120, [1, 0.8, 0.3], 0.22 + nt * 0.3); return; }
+  const E = { voi9: 0.06 + nt * 0.2, ngua9: 0.1 + nt * 0.3, lan: 0.1 + nt * 0.4, ga9: 0.06 + nt * 0.2, cao: 0.15 + nt * 0.45 }[a.k], C = { voi9: [1, 0.9, 0.6], ngua9: [1, 0.35, 0.2], lan: [0.4, 1, 0.8], ga9: [1, 0.75, 0.3], cao: [0.5, 0.8, 1] }[a.k]; ruDrawBeast(a, null, E); pool(70, C, 0.16 + nt * 0.34);
+  if (d < 420 && Math.random() < 0.3) addPart('spark', a.x + rr(-10, 10), a.y + rr(-10, 10), rr(-3, 3), rr(-3, 3), rr(0.8, 1.5), 1, { h: a.z + rr(2, 14), vh: rr(4, 9), c: '#fff2b8' });
+}
+// the dragon's way at a time: a wide ring over the lake and the ridge, winding and rising and falling
+function ruFly(a, t) { const w = t * 0.085, r = 520 + 130 * Math.sin(w * 2.3), m = Math.sin(t * 1.35) * 24, x = a.hx + Math.cos(w) * (r + m), y = a.hy + Math.sin(w) * (r + m) * 1.25, H = RUNG_SPOTS[0]; return [x, 190 + 290 * sstep(280, 760, Math.hypot(x - H.x, y - H.y)) + 26 * Math.sin(w * 3.1) + Math.sin(t * 1.7) * 11, y]; }   // (low over the lake, high over the hills)
+/* ---------- life ---------- */
+const ruSpot = k => RUNG_SPOTS.find(s => s.k === k);
+function ruMyths() {
+  if (RU.M.length || !RUNG_SPOTS.length) return; let id = 100; const add = (k, s, dx, dy, o) => { const x = s.x + dx, y = s.y + dy; RU.M.push(Object.assign({ k, id: id++, x, y, hx: x, hy: y, z: 0, a: 1, v: 0, ph: 0, s: 1, t: 2, r: 90, st: 'idle' }, o)); }, H = ruSpot('ho'), C = ruSpot('cay'), D = ruSpot('den'), B = ruSpot('bai');
+  add('rong', H, 0, 420, { s: 1.5, fly: 1 }); add('phuong', B, 0, 0, { s: 1.25, fly: 1, z: 150 }); add('rua', H, 60, 262, { s: 1.35, r: 34 }); add('voi9', B, 40, 30, { s: 1.12, r: 100 }); add('ga9', C, 80, 30, { s: 1.5, r: 60 }); add('ngua9', B, -120, 300, { s: 1.1, r: 330 }); add('lan', D, 30, 70, { s: 1.35, r: 70 }); add('cao', C, -70, -60, { s: 1.5, r: 110 });
+}
+function ruGo(a, x, y, sp, dt) {   // towards a point: round trunks, never onto a road, into deep water or a wall
+  const want = Math.atan2(y - a.y, x - a.x), sn = a.k === 'voi' || a.k === 'voi9' ? 1.3 : 2.8; a.a += clamp(angDiff(want + (a.av || 0), a.a), -sn * dt, sn * dt); a.v += (sp - a.v) * Math.min(1, dt * 2.5);
+  const c = Math.cos(a.a), s = Math.sin(a.a), st = a.v * dt, nx = a.x + c * st, ny = a.y + s * st, R = 6 * a.s, bad = (px, py) => circAt(px, py, R) || (q => q && !q.hill)(solidAt(px, py)) || inLandBox(px, py) && roadDist(px, py) < 12 || seaD(px, py) > -40 || a.k !== 'rua' && ruSpot('ho') && dist2(px, py, ruSpot('ho').x, ruSpot('ho').y) < ruSpot('ho').c ** 2 * 0.72;
+  if (bad(nx + c * R, ny + s * R)) { a.av = a.av || (Math.random() < 0.5 ? 1.1 : -1.1); a.avT = 0.8; a.a += Math.sign(a.av) * dt * 3; if (!bad(nx, ny)) { a.x = nx; a.y = ny; } else a.stuck = (a.stuck || 0) + dt; } else { a.x = nx; a.y = ny; a.stuck = 0; if ((a.avT = (a.avT || 0) - dt) < 0) a.av = 0; }
+  a.ph += a.v * dt / (a.s * (RU_K[a.k] && RU_K[a.k].legs ? RU_K[a.k].legs[0][1] * 0.34 : 2)); return dist2(a.x, a.y, x, y) < 900;
+}
+function ruGround(a, dt) { const g = groundZ(a.x, a.y), gx = _gnd.gx, gy = _gnd.gy; a.gx = gx; a.gy = gy; a.z += (g - a.z) * Math.min(1, dt * 14); const p = Math.atan(gx * Math.cos(a.a) + gy * Math.sin(a.a)); a.pi = (a.pi || 0) + (p - (a.pi || 0)) * Math.min(1, dt * 6); }
+function ruSpawn() {
+  const max = LOWEND ? 7 : 14; if (RU.A.filter(a => a.k !== 'co').length < max) {
+    for (let t = 0; t < 8; t++) { const an = Math.random() * TAU, d = rr(190, 620), x = P.x + Math.cos(an) * d, y = P.y + Math.sin(an) * d; if (!ruWild(x, y) || circAt(x, y, 12) || inLandBox(x, y) && roadDist(x, y) < 60 || ringDist(x, y) < HWY + 50 || nestDist(x, y) < 160 || inRect(BASE, x, y, 160) || RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < s.c * s.c) || inView(x, y, 30) && d < 420) continue;
+      const r = Math.random(), k = r < 0.4 ? 'huou' : r < 0.6 ? 'lon' : r < 0.76 ? 'voi' : r < 0.9 ? 'bo' : 'ho', n = k === 'ho' ? 1 : k === 'voi' || k === 'bo' ? 2 + (Math.random() * 2 | 0) : 3 + (Math.random() * 3 | 0), H = { x, y, t: 0 }; if (k === 'ho' && RU.A.some(a => a.k === 'ho')) return;
+      for (let q = 0; q < n; q++) { const px = x + rr(-34, 34) * (q ? 1 : 0), py = y + rr(-34, 34) * (q ? 1 : 0); if (circAt(px, py, 8) || !ruWild(px, py)) continue; const young = q > 1 && Math.random() < 0.5; RU.A.push({ k, id: Math.random() * 99, x: px, y: py, z: groundZ(px, py), a: rr(0, TAU), v: 0, ph: rr(0, 6), s: (young ? 0.62 : rr(0.92, 1.1)) * 1.08, st: 'graze', t: rr(2, 7), H, tx: px, ty: py, c: (v => [v, v, v])(rr(0.88, 1.08)) }); } return; }
+  }
+  if (!RU.A.some(a => a.k === 'co') && !isNightClock() && Math.random() < 0.5) { const an = Math.random() * TAU, x = P.x + Math.cos(an) * 700, y = P.y + Math.sin(an) * 700, da = an + Math.PI + rr(-0.5, 0.5); for (let q = 0; q < 9; q++) { const s = q % 2 ? 1 : -1, n = (q + 1) >> 1; RU.A.push({ k: 'co', id: q, x: x - Math.cos(da) * n * 11 - Math.sin(da) * n * 9 * s, y: y - Math.sin(da) * n * 11 + Math.cos(da) * n * 9 * s, z: landHeight(P.x, P.y) + 190, a: da, v: 62, ph: q * 0.7, s: 1, t: 40 }); } }
+}
+function ruTick(dt) {
+  if (!RU.on || !RU.T.length || G.state !== 'play') return; if (RU.fast > 0) RU.fast -= dt; if (P.x > 400) { if (RU.A.length) RU.A.length = 0; return; } ruMyths(); RU.t -= dt; const inF = ruWild(P.x, P.y);
+  if (inF !== RU.inF) { RU.inF = inF; if (inF && G.t > RU.sayT) { RU.sayT = G.t + 240; bigMsg('RỪNG NGUYÊN SINH', 'Sổ tay rừng: ' + Object.keys(RU.seen).length + '/' + RU_N + ' loài · đi khẽ thì thú không bỏ chạy', 'good', 3.4); } }
+  if (RU.t < 0) { RU.t = 1.1; if (ruWild(P.x, P.y) || RUNG_SPOTS.some(s => dist2(P.x, P.y, s.x, s.y) < 640000) || landHeight(P.x, P.y) > 5) ruSpawn(); }
+  const quiet = !P.car && (P.crouch || Math.hypot(P.vx, P.vy) < 48), shot = G.fightT > G.t, px = P.x, py = P.y;
+  for (let i = RU.A.length - 1; i >= 0; i--) {
+    const a = RU.A[i], d = dist(a.x, a.y, px, py); if (d > 1050 || a.stuck > 6 && !inView(a.x, a.y, 30)) { RU.A.splice(i, 1); continue; } a.t -= dt;
+    if (a.k === 'co') { a.x += Math.cos(a.a) * a.v * dt; a.y += Math.sin(a.a) * a.v * dt; a.ph += dt * 6.5; if (a.t < 0) RU.A.splice(i, 1); else if (a.id === 4) ruSee(a, d); continue; }
+    if (d < 260) ruSee(a, d); const K = RU_K[a.k] || { sp: [12, 90] }, scare = a.k === 'voi' ? 34 : a.k === 'bo' ? 50 : a.k === 'ho' ? 0 : quiet ? 62 : 165;
+    if (a.st !== 'flee' && (d < scare && P.active || shot && d < 520 || P.car && P.car.speed > 60 && d < 200)) { for (const b of RU.A) if (b.H === a.H) { b.st = 'flee'; b.t = rr(4, 7); b.eat = 0; b.fa = Math.atan2(b.y - py, b.x - px) + rr(-0.4, 0.4); } if (a.k === 'voi' && d < 500) ruSnd('voi', a); }
+    if (a.st === 'flee') { ruGo(a, a.x + Math.cos(a.fa) * 200, a.y + Math.sin(a.fa) * 200, K.sp[1], dt); if (a.t < 0) { a.st = 'graze'; a.t = 2; a.H.x = a.x; a.H.y = a.y; } }
+    else if (a.k === 'ho') ruTiger(a, d, dt);
+    else if (a.st === 'walk') { a.eat = Math.max(0, (a.eat || 0) - dt * 2); if (ruGo(a, a.tx, a.ty, K.sp[0], dt) || a.t < 0) { a.st = 'graze'; a.t = rr(4, 11); } }
+    else { a.v *= Math.exp(-dt * 4); const w = a.t % 5 > 1.4 ? 1 : 0; a.eat = (a.eat || 0) + (w - (a.eat || 0)) * Math.min(1, dt * 2); if (a.k === 'voi') { a.tr = (a.tr || 0) + ((a.t % 7 > 5 ? 1 : 0) - (a.tr || 0)) * dt; a.eat *= 0.3; } if (a.t < 0) { a.st = 'walk'; a.t = 12; if (Math.random() < 0.3) { a.H.x += rr(-120, 120); a.H.y += rr(-120, 120); } a.tx = a.H.x + rr(-46, 46); a.ty = a.H.y + rr(-46, 46); } }
+    ruGround(a, dt);
+  }
+  for (const a of RU.M) ruMythTick(a, dt, px, py);
+  if (inF && G.t > (RU.sndT || 0)) { RU.sndT = G.t + rr(3, 9); ruSnd(isNightClock() ? pick(['cu', 'de']) : pick(['chim', 'chim', 'vuon']), { x: px + rr(-260, 260), y: py + rr(-260, 260) }); }
+}
+// the tiger stalks someone on foot, leaps, and lets go when the player runs it off (a shot) or gets into a car
+function ruTiger(a, d, dt) {
+  const prey = P.active && !P.car && !G.over && P.downT <= 0 && !CHEAT.ghost;
+  if (a.rest > 0) { a.rest -= dt; if (ruGo(a, a.tx, a.ty, 13, dt) || a.t < 0) { a.t = 9; a.tx = a.x + rr(-150, 150); a.ty = a.y + rr(-150, 150); } return; }
+  if (!prey || d > 300) { a.rest = 2; a.tx = a.x + rr(-150, 150); a.ty = a.y + rr(-150, 150); return; }
+  if (a.st !== 'hunt') { a.st = 'hunt'; a.hits = 0; ruSnd('ho', a); toast('Có hổ rình! Nổ súng hoặc lên xe thì nó bỏ chạy', 3.4); }
+  ruGo(a, P.x, P.y, d > 150 ? 15 : 112, dt); a.bite = (a.bite || 0) - dt; if (d < 17 && a.bite < 0) { a.bite = 1.3; a.hits++; hurtPlayer(13, a); ruSnd('ho', a); camShake(5); if (a.hits >= 3) { a.st = 'flee'; a.t = 7; a.fa = Math.atan2(a.y - P.y, a.x - P.x); a.rest = 30; } }
+}
+function ruMythTick(a, dt, px, py) {
+  const d = dist(a.x, a.y, px, py), nt = isNightClock(); a.hide = a.k === 'cao' && !nt && G.fog < 0.5; if (a.hide || d > 2600) return; if (!a.fly || d < RU_SP[a.k].d) ruSee(a, d); if (a.k === 'rong') return;
+  if (a.k === 'phuong') { const w = G.t * 0.16, R = 260 + 60 * Math.sin(w * 1.7), x = a.hx + Math.cos(w) * R, y = a.hy + Math.sin(w) * R; a.a = Math.atan2(y - a.y, x - a.x) || a.a; a.x = x; a.y = y; a.z = landHeight(x, y) + 120 + 34 * Math.sin(w * 2.6); a.ph += dt * 3.4; a.ro = 0.28; return; }
+  if (d > 1300) return; a.t -= dt; const near = d < 46 && !P.car;
+  if (near) { a.v *= Math.exp(-dt * 5); a.a += angDiff(Math.atan2(py - a.y, px - a.x), a.a) * Math.min(1, dt * 1.6); a.eat = 0; if (a.k === 'voi9') a.tr = Math.min(1, (a.tr || 0) + dt); }
+  else if (a.st === 'go') { const sp = a.k === 'rua' ? 6 : a.k === 'ngua9' ? (a.r > 200 && a.fastT > 0 ? 130 : 18) : RU_K[a.k].sp[0]; a.fastT = (a.fastT || 0) - dt; if (ruGo(a, a.tx, a.ty, sp, dt) || a.t < 0) { a.st = 'idle'; a.t = rr(3, 8); } }
+  else { a.v *= Math.exp(-dt * 4); if (a.tr) a.tr = Math.max(0, a.tr - dt * 0.5); if (a.t < 0) { a.st = 'go'; a.t = 26; a.fastT = Math.random() < 0.5 ? 8 : 0; const an = rr(0, TAU), r = Math.sqrt(Math.random()) * a.r; a.tx = a.hx + Math.cos(an) * r; a.ty = a.hy + Math.sin(an) * r; } }
+  ruGround(a, dt);
+}
+function ruSee(a, d) {
+  if (RU.seen[a.k] || !P.active || G.over || d > RU_SP[a.k].d || !(a.fly ? CAM.tgt && ruFacing(a) : inView(a.x, a.y, 0))) return; const S = RU_SP[a.k]; RU.seen[a.k] = 1; const n = Object.keys(RU.seen).length, m = S.m ? 200000 : 50000; G.money += m; sfxSuccess(); xpGain(S.m ? 80 : 25, 'gặp ' + S.n.toLowerCase()); bigMsg((S.m ? 'SINH VẬT TRUYỀN THUYẾT: ' : 'LOÀI MỚI: ') + S.n, 'Sổ tay rừng ' + n + '/' + RU_N + ' · +' + fmtMoney(m), 'good', 3.6);
+  if (n >= RU_N && !RU.done) { RU.done = true; G.money += 3000000; xpGain(600, 'gặp đủ muôn loài'); toast('Đủ sổ tay rừng! Thưởng ' + fmtMoney(3000000), 5); } save();
+}
+function ruFacing(a) { const fx = CAM.tgt[0] - CAM.eye[0], fz = CAM.tgt[2] - CAM.eye[2], dx = a.x - CAM.eye[0], dz = a.y - CAM.eye[2], l = Math.hypot(fx, fz) * Math.hypot(dx, dz) || 1; return (fx * dx + fz * dz) / l > 0.8; }
+function ruSnd(k, a) {
+  const v = vol(a.x, a.y); if (v < 0.03 || !AU.ctx) return; const d = spat(a.x, a.y), t = AU.ctx.currentTime;
+  if (k === 'ho') { tone(92, 0.9, 0.2 * v, 'sawtooth', t, 54, d); nz(0.8, 260, 0.22 * v, 'lowpass', 0.8, d); } else if (k === 'voi') { tone(330, 0.5, 0.12 * v, 'sawtooth', t, 620, d); tone(560, 0.5, 0.1 * v, 'sawtooth', t + 0.4, 300, d); }
+  else if (k === 'chim') for (let q = 0; q < 3; q++) tone(rr(1700, 2900), 0.12, 0.035 * v, 'sine', t + q * 0.17, rr(1500, 3200), d); else if (k === 'vuon') for (let q = 0; q < 4; q++) tone(420 + q * 60, 0.22, 0.035 * v, 'sine', t + q * 0.26, 700 + q * 40, d); else if (k === 'cu') { tone(340, 0.3, 0.05 * v, 'sine', t, 320, d); tone(330, 0.5, 0.05 * v, 'sine', t + 0.45, 290, d); } else for (let q = 0; q < 6; q++) tone(3900, 0.04, 0.012 * v, 'square', t + q * 0.07, 3800, d);
+}
+/* ---------- G next to one of the legends: its blessing, once in ten minutes ---------- */
+const RU_BL = { rua: ['Chạm mai rùa thần', 'Rùa Vàng ban sức khỏe: đầy máu và giáp'], voi9: ['Vuốt ve voi chín ngà', 'Voi thần tặng anh túi vàng'], ga9: ['Chào gà chín cựa', 'Gà thần gáy vang: thêm kinh nghiệm'], ngua9: ['Vuốt bờm ngựa thần', 'Ngựa thần truyền sức: chạy nhanh gấp rưỡi trong 2 phút'], lan: ['Cúi chào kỳ lân', 'Kỳ Lân ban lộc: tiền và đạn'], cao: ['Lại gần cáo chín đuôi', 'Cáo thần làm phép: xoá dấu vết, hết truy nã'] };
+function ruNear() { if (!RU.on || P.car || P.downT > 0 || !P.active || P.x > 400) return null; let b = null, bd = 34 * 34; for (const a of RU.M) { if (a.fly || a.hide) continue; const d = dist2(a.x, a.y, P.x, P.y); if (d < bd) { bd = d; b = a; } } return b; }
+function ruHint() { const a = ruNear(); if (!a) return null; const w = (RU.bless[a.k] || 0) - G.t; return w > 0 ? RU_SP[a.k].n + ' ĐÃ BAN PHÚC · CHỜ ' + Math.ceil(w / 60) + ' PHÚT' : clKey() + RU_BL[a.k][0].toUpperCase(); }
+function ruAction() {
+  const a = ruNear(); if (!a) return false; if ((RU.bless[a.k] || 0) > G.t) return true; RU.bless[a.k] = G.t + 600; toast(RU_BL[a.k][1], 4); sfxSuccess(); a.t = 3; a.st = 'idle';
+  if (a.k === 'rua') { P.hp = PLAYER_HP; P.armor = Math.max(P.armor || 0, 100); } else if (a.k === 'voi9') { G.money += 300000; floatText(P.x, P.y, '+' + fmtMoney(300000), '#8fe08a'); a.tr = 1; ruSnd('voi', a); } else if (a.k === 'ga9') xpGain(120, 'gà thần'); else if (a.k === 'ngua9') RU.fast = 120; else if (a.k === 'lan') { G.money += 150000; for (const g of GUNS) if (P.ammo[g] > 0) P.ammo[g] += WEAP[g].pick; } else if (G.stars > 0) setStars(0); else xpGain(60, 'cáo thần');
+  for (let k = 0; k < 26; k++) addPart('conf', P.x + rr(-10, 10), P.y + rr(-10, 10), rr(-14, 14), rr(-14, 14), 2.2, 1, { h: rr(10, 26), vh: rr(-4, 6), c: pick(['#ffe27a', '#fff', '#8ff0d0']) }); save(); return true;
+}
+const ruSaveData = () => ({ s: Object.keys(RU.seen), d: RU.done ? 1 : 0 });
+function ruRestore(s) { RU.seen = {}; RU.bless = {}; RU.fast = 0; RU.done = !!(s && s.d); RU.A.length = 0; if (s && Array.isArray(s.s)) for (const k of s.s) if (RU_SP[k]) RU.seen[k] = 1; }
+/* ---------- the clearings, trails and gates (static) ---------- */
+function buildRung() {
+  if (!RU.T.length) return; const dirt = mat(ruC('#7a6242'), 5), stone = mat(ruC('#8d8a7c'), 8), moss = mat(ruC('#5d6b43'), 8), wood = ruC('#5a4128');
+  for (const L of RUNG_TR) for (let k = 0; k + 1 < L.length; k++) {
+    const [ax, ay] = L[k], [bx, by] = L[k + 1], l = Math.hypot(bx - ax, by - ay), n = Math.ceil(l / 11), px = -(by - ay) / l, py = (bx - ax) / l; let prev = null;
+    for (let q = 0; q <= n; q++) { const t = q / n, w = 5.4 + Math.sin(q * 0.9) * 0.9, off = Math.sin(t * Math.PI * 3) * 6 * Math.sin(t * Math.PI), x = lerp(ax, bx, t) + px * off, y = lerp(ay, by, t) + py * off, at = o => { const X = x + px * o, Y = y + py * o; return [X, groundZ(X, Y) + 0.5, Y]; }, c = [at(-w), at(0), at(w)]; if (prev && !(inLandBox(x, y) && roadDist(x, y) < 3)) { const g = chunkAt(x, y).g.ground; g.quad(prev[0], c[0], c[1], prev[1], [0, 1, 0], dirt); g.quad(prev[1], c[1], c[2], prev[2], [0, 1, 0], dirt); } prev = c; }
+  }
+  for (const [x, y, a] of RUNG_GATE) { const ch = chunkAt(x, y), g = ch.g.solid, c = Math.cos(a), s = Math.sin(a), z = groundZ(x, y); for (const k of [-1, 1]) { const X = x - s * 19 * k, Y = y + c * 19 * k; ruTube(g, [[X, z - 6, Y, 2.4], [X, z + 30, Y, 2]], 8, wood); addCirc(X, Y, 3, 'post'); } ruTube(g, [[x + s * 25, z + 29, y - c * 25, 1.8], [x, z + 32, y, 2.1], [x - s * 25, z + 29, y + c * 25, 1.8]], 7, wood, 3); const F = Math.abs(c) > Math.abs(s) ? ['E', 'W'] : ['N', 'S']; for (const f of F) { const o = f === 'E' || f === 'S' ? 2.4 : -2.4; if (f === 'E' || f === 'W') signBoard(ch, 'RỪNG NGUYÊN SINH', '#ffe7b0', 'label', y - 17, y + 17, x + o, z + 19, z + 27, f); else signBoard(ch, 'RỪNG NGUYÊN SINH', '#ffe7b0', 'label', x - 17, x + 17, y + o, z + 19, z + 27, f); } }
+  const H = ruSpot('ho'), C = ruSpot('cay'), D = ruSpot('den');
+  { const g = chunkAt(H.x, H.y).g.ground, K = 40, w = a => H.c * (0.86 + 0.14 * vnoise(Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9, 87)), R = (a, f, y) => [H.x + Math.cos(a) * w(a) * f, y, H.y + Math.sin(a) * w(a) * f]; for (let k = 0; k < K; k++) { const a = k / K * TAU, b = (k + 1) / K * TAU; g.quad(R(a, 0.94, 0.3), R(b, 0.94, 0.3), R(b, 1.09, 0.3), R(a, 1.09, 0.3), [0, 1, 0], mat(ruC('#a99563'), 5)); g.tri([H.x, 0.34, H.y], R(b, 0.95, 0.34), R(a, 0.95, 0.34), ruC('#1f7078'), [0, 1, 0]); }
+    for (let k = 0; k < 46; k++) { const a = k * 2.4, r = H.c * (0.3 + ruH(k, 1, 88) * 0.52), x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r, s = 3 + ruH(k, 2, 88) * 3; g.cyl ? chunkAt(x, y).g.solid.cyl(x, y, 0.4, 0.8, s, 9, ruC(k % 2 ? '#3f7d3a' : '#4c8a42'), ruC(k % 2 ? '#3f7d3a' : '#4c8a42')) : 0; if (k % 4 === 0) for (let q = 0; q < 7; q++) { const b = q / 7 * TAU; ruBlade(chunkAt(x, y).g.solid, [x, 1, y], [x + Math.cos(b) * 2.4, 3.2, y + Math.sin(b) * 2.4], 0.8, [-Math.sin(b), 0, Math.cos(b)], ruC('#f29ac0')); } }
+    for (let k = 0; k < 22; k++) { const a = k / 22 * TAU + ruH(k, 3, 88) * 0.2, r = H.c * 1.04, x = H.x + Math.cos(a) * r, y = H.y + Math.sin(a) * r, s = 5 + ruH(k, 4, 88) * 8; crown(chunkAt(x, y).g.solid, x, s * 0.3, y, s, 0.7, ruC(k % 3 ? '#7d7c70' : '#5f6f42'), k, 1, null); } }
+  { const x = C.x, y = C.y, g = chunkAt(x, y).g.solid, bk = (t, a, X, Y, Z) => mul3(ruMix(ruC('#5d4a37'), ruC('#4f6532'), clamp(0.8 - Y / 90, 0.1, 0.8)), 0.75 + 0.35 * ruH(X, Y * 0.4, Z)); ruTube(g, [[x, -8, y, 40], [x + 1, 14, y, 31], [x + 3, 70, y + 2, 25], [x - 3, 150, y, 22], [x, 230, y + 3, 15], [x, 300, y, 5]], 18, bk, 4);
+    for (let k = 0; k < 11; k++) { const a = k / 11 * TAU, c = Math.cos(a), s = Math.sin(a), l = 74 + ruH(k, 5, 89) * 40; ruTube(g, [[x + c * 16, 58, y + s * 16, 12, 5], [x + c * 40, 20, y + s * 40, 11, 5], [x + c * l, 1, y + s * l, 5, 3.6], [x + c * l * 1.3, -7, y + s * l * 1.3, 2]], 8, bk, 3); }
+    for (let k = 0; k < 15; k++) { const a = k * 2.4, h = 170 + (k % 5) * 34, r = 62 + (k % 3) * 34, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r, R = 46 + (k % 4) * 8; ruTube(g, [[x, h - 50, y, 7], [(x + X) / 2, h - 16, (y + Y) / 2, 5], [X, h, Y, 1.5]], 6, bk, 2); crown(chunkAt(X, Y).g.solid, X, h, Y, R, 0.66, ruC(k % 2 ? '#3f7030' : '#4b7d35'), k + 7, 1, 'broad'); if (k % 2) for (let q = 0; q < 4; q++) { const vx = X + (q - 1.5) * 13, vy = Y + (q % 2 ? 9 : -9); ruTube(chunkAt(vx, vy).g.solid, [[vx, h - 12, vy, 0.6], [vx + 2, h - 70, vy, 0.5], [vx, 34 + q * 12, vy, 0.2]], 4, ruC('#46602b')); } } crown(chunkAt(x, y).g.solid, x, 306, y, 62, 0.7, ruC('#4b7d35'), 3, 1, 'broad'); hgMark(x - 26, y - 26, x + 26, y + 26, 220); }
+  { const x = D.x, y = D.y; for (const [dx, dy, r, h] of RU_PIL) { const X = x + dx, Y = y + dy, g = chunkAt(X, Y).g.solid; if (r > 12) { for (let q = 0; q < 7; q++) { const w = 25 - q * 2.9, z0 = q * 13 + (q ? 6 : 0); g.box(X - w, q ? z0 : -4, Y - w, X + w, z0 + 13.2, Y + w, q % 2 ? moss : stone); g.box(X - w - 1.6, z0 + 11.4, Y - w - 1.6, X + w + 1.6, z0 + 13.6, Y + w + 1.6, stone); } g.box(X - 6, 0, Y - 26, X + 6, 17, Y - 24.6, [0.05, 0.05, 0.05]); g.cone(X, Y, 96, 112, 6, 8, stone); for (let q = 0; q < 6; q++) ruTube(g, [[X - 24 + q * 9, 84 - q * 7, Y - 27, 1.4], [X - 22 + q * 9, 34, Y - 28.4, 1], [X - 24 + q * 9.4, -2, Y - 32, 1.6]], 5, ruC('#5e5136'), 2); }
+      else { g.cyl(X, Y, -4, 3, r + 2, 8, stone, moss); g.cyl(X, Y, 3, h, r, 9, h > 30 ? stone : moss, stone); if (h > 30) g.cyl(X, Y, h, h + 3, r + 1.6, 8, moss, moss); } } chunkAt(x, y).g.ground.flat(x - 60, y - 50, x + 60, y + 60, 0.4, mat(ruC('#77745f'), 8)); }
+}
+/* ---------- the map ---------- */
+const RU_MI = { rong: '🐉', phuong: '🔥', rua: '🐢', voi9: '🐘', ga9: '🐓', ngua9: '🐎', lan: '🦄', cao: '🦊' };
+function ruIcon(c, x, y, s, k, seen) { c.save(); c.translate(x, y); c.scale(s, s); c.globalAlpha = seen ? 1 : 0.75; c.fillStyle = '#1f5a34'; c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fill(); c.strokeStyle = '#ffe27a'; c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#fff'; c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(seen ? RU_MI[k] : '?', 0, 0.8); c.restore(); }
+function ruMap(c, pos, S0, u, mini, mapHit) { if (!RU.T.length) return; for (const a of RU.M) { const q = a.fly ? [a.hx, a.hy] : [a.x, a.y], [x, y] = pos(q[0], q[1]); if (mini && (x < 0 || x > S0 || y < 0 || y > S0) || a.hide) continue; ruIcon(c, x, y, (mini ? 0.7 : 0.95) * u, a.k, RU.seen[a.k]); if (mapHit) mapHit(x, y, 12 * u, RU.seen[a.k] ? RU_SP[a.k].n : 'SINH VẬT TRUYỀN THUYẾT · CHƯA GẶP'); } }
+'use strict';
+/* =====================================================================
+   PHỐ ĐÈN ĐỎ, PHỐ ẨM THỰC, BAR NGOÀI TRỜI (người dùng yêu cầu: mỗi phố trùm lên một cung đường, nhà thụt
+   sâu vào trong, vỉa hè rộng để bày bàn ghế ra ngoài; quán bar ngoài trời đặc sắc hơn).
+   PC_ST: hai con phố, mỗi phố hai ô phố liền nhau, làm cả hai bên đường. File này chạy sau khi mọi thứ đã
+   đặt xong (không đụng thứ tự srand): lùi mặt nhà vào PC_SB rồi đặt mỗi bên của mỗi ô một CL.V (V.wide,
+   V.fw = mặt nhà mới tính theo w của clPt). Phố đèn đỏ là phố bar, sàn nhảy: nhân viên đứng cửa mời khách
+   là người lớn, ăn mặc kín đáo; không có nội dung người lớn.
+   ===================================================================== */
+const PC_SB = 40, PC_FW = -PW - PC_SB;
+const PC_ST = [
+  { k: 'dem', name: 'PHỐ ĐÈN ĐỎ', x0: 506, x1: 1254, y0: 3894, y1: 4026, col: '#ff3b3b' },
+  { k: 'nhau', name: 'PHỐ ẨM THỰC', x0: 66, x1: 814, y0: 2574, y1: 2706, col: '#ffb347' },
+];
+const PC_K = {
+  dem: Object.assign({}, CL_KINDS.dem, { open: [[18, 28]] }),
+  nhau: Object.assign({}, CL_KINDS.nhau, { name: 'PHỐ ẨM THỰC', icon: '🍜', open: [[6, 26]] }),
+};
+const PC_CLUB = [['BAR TRĂNG', '#ff3b6b'], ['CLUB 88', '#c04dff'], ['BIA TƯƠI', '#ffcc33'], ['LOUNGE', '#33d6ff'], ['VŨ TRƯỜNG', '#ff4fd8'], ['PUB PHỐ', '#7bd88f'], ['COCKTAIL', '#45e0ff'], ['DISCO', '#ff8a2a'],
+  ['BAR HẺM', '#ff3b3b'], ['NEON CLUB', '#45e0ff'], ['BAR ĐÊM', '#c04dff'], ['SÀN NHẢY', '#ffd34d'], ['RƯỢU & NHẠC', '#ff4fd8'], ['BAR MÈO ĐEN', '#33d6ff'], ['CLUB ĐỎ', '#ff2a4a'], ['TẦNG THƯỢNG', '#7bd88f']];
+// each kitchen: its sign, its dish, price, share of health given back, the colour of the front
+const PC_FOOD = [['PHỞ BÒ', 'Bát phở bò tái', 50000, 0.5, '#c9302c'], ['BÚN CHẢ', 'Suất bún chả nướng than', 55000, 0.55, '#e07b2a'], ['ỐC LUỘC', 'Đĩa ốc luộc sả ớt', 60000, 0.35, '#2a8f8a'],
+  ['LẨU THÁI', 'Nồi lẩu chua cay', 150000, 1, '#d0342c'], ['BÁNH XÈO', 'Bánh xèo giòn', 45000, 0.4, '#e0b23a'], ['CHÈ', 'Cốc chè thập cẩm', 25000, 0.25, '#b04fa0'],
+  ['NƯỚNG', 'Xiên nướng than hoa', 70000, 0.5, '#a8341f'], ['HẢI SẢN', 'Đĩa hải sản tươi', 180000, 1, '#1f6fa8'], ['BÁNH CUỐN', 'Đĩa bánh cuốn nóng', 35000, 0.35, '#5a9a4a'],
+  ['CƠM TẤM', 'Đĩa cơm tấm sườn', 45000, 0.5, '#d9822b'], ['MÌ VẰN THẮN', 'Bát mì vằn thắn', 50000, 0.5, '#c23a5a'], ['BÚN ĐẬU', 'Mẹt bún đậu', 50000, 0.45, '#7a9a3a']];
+const PC = { V: [], posts: [], t: 0, jet: 0 };
+const pcNight = () => R3.night > 0.25;
+
+/* ---------- placement: at load, after everything else has its place ---------- */
+(() => {
+  let nc = 0, nf = 0, first = CL.V.find(V => V.k === 'dem');
+  for (const S of PC_ST) {
+    // the row of houses on both sides steps back; the solid ground under them too
+    const inX = o => o.x1 > S.x0 && o.x0 < S.x1;
+    for (const b of buildings) {
+      if (!inX(b) || b.y1 - b.y0 < PC_SB + 12) continue;
+      const was = { y0: b.y0, y1: b.y1, sign: b.sign };
+      if (b.front === 'S' && b.y1 === S.y0) b.y1 -= PC_SB; else if (b.front === 'N' && b.y0 === S.y1) b.y0 += PC_SB; else continue;
+      b.sb = was; b.sign = null; b.quiet = true;   // (the new fronts carry their own boards)
+      const h = b.y1 - b.y0; for (const d of b.det || []) if (d.y !== undefined) { d.y = clamp(d.y, 4, Math.max(4, h - 8)); if (d.t === 'solar') { d.y = 3; d.h = Math.min(d.h, h - 6); } }
+    }
+    for (const o of solids) if (!o.ob && inX(o) && o.x1 - o.x0 < 330) { if (o.y1 === S.y0 && o.y1 - o.y0 > PC_SB + 6) o.y1 -= PC_SB; else if (o.y0 === S.y1 && o.y1 - o.y0 > PC_SB + 6) o.y0 += PC_SB; }
+    const regs = [...new Set(regions.filter(r => r.type === 'block' && r.in.x0 >= S.x0 - 1 && r.in.x1 <= S.x1 + 1 && (r.in.y1 === S.y0 || r.in.y0 === S.y1)))];
+    for (const r of regs) {
+      const up = r.in.y1 === S.y0, dx = up ? -1 : 1, V = { k: S.k, K: PC_K[S.k], name: S.name, title: S.name, x: (r.in.x0 + r.in.x1) / 2, y: up ? S.y0 + PW : S.y1 - PW, dx, dy: 0, nx: 0, ny: -dx, len: r.in.x1 - r.in.x0, reg: r, peds: [], live: false, wide: true, fw: PC_FW, near: 440, st: S, tables: [] };
+      V.face = CL_FACE(V.nx, V.ny);
+      if (S.k === 'dem') {
+        V.clubs = [-114, -38, 38, 114].map(u => { const c = PC_CLUB[nc++ % PC_CLUB.length]; return { u, t: c[0], c: c[1] }; });
+        for (const C of V.clubs) for (const s of [-1, 1]) V.tables.push({ u: C.u + s * 23, w: -30, toastT: 4 + C.u % 7, C });
+        V.grill = 0; V.gw = -44;
+      } else {
+        V.shops = [-102, 0, 102].map(u => { const f = PC_FOOD[nf++ % PC_FOOD.length]; return { u, t: f[0], dish: f[1], p: f[2], h: f[3], c: f[4] }; });
+        for (const F of V.shops) for (const w of [-33, -17]) for (const q of [-36, -12, 12, 36]) V.tables.push({ u: F.u + q, w, toastT: 4 + (q + 40) % 9, F });
+        V.grill = V.shops[1].u; V.gw = -46;
+      }
+      if (S.k === 'dem' && first) { for (const q of ['garden', 'park', 'hw']) delete first[q]; const o = lights.find(l => l.x === first.x && l.y === first.y); if (o) lights.splice(lights.indexOf(o), 1); Object.assign(first, V); PC.V.push(first); first = null; }
+      else { CL.V.push(V); PC.V.push(V); }
+      if (!S.V0) S.V0 = PC.V[PC.V.length - 1];
+      if (S.k !== 'dem') { const [x, y] = clPt(V, 0, -34); lights.push({ x, y, r: 70, warm: true }); }
+    }
+    // poles at the kerb that carry the strings over the road, the two gates
+    for (let x = S.x0 + 26; x < S.x1; x += 58) {
+      if (roadDist && x > S.x0 + 300 && x < S.x1 - 300) continue;   // the crossing in the middle
+      let X = x; for (let k = 0; k < 6 && [S.y0 + 20, S.y1 - 20].some(y => circAt(X, y, 5)); k++) X += 6;
+      PC.posts.push({ S, x: X }); for (const y of [S.y0 + 20, S.y1 - 20]) addCirc(X, y, 1.4, 'post');
+    }
+    for (let k = PV.banners.length - 1; k >= 0; k--) { const b = PV.banners[k]; if (b.x > S.x0 - 5 && b.x < S.x1 + 5 && b.y > S.y0 && b.y < S.y1) PV.banners.splice(k, 1); }   // the lanterns take their place
+    S.gates = [S.x0 + 6, S.x1 - 6]; for (const x of S.gates) for (const y of [S.y0 + 16, S.y1 - 16]) addCirc(x, y, 2.6, 'post');
+  }
+  // the fire dancer's ring and the sofas of the open-air bar in the park
+  const B = CL.V.find(V => V.k === 'bar' && V.park); PC.bar = B;
+})();
+
+/* ---------- meshes ---------- */
+function buildPhoChoi() {
+  const rnd = mulberry32(8123), dark = rgb01('#1a171c'), steel = rgb01('#6f7478'), wood = rgb01('#6b4228'), cream = rgb01('#f2e8d2');
+  for (const V of PC.V) {
+    const S = V.st, dem = V.k === 'dem', up = V.ny > 0, at = u => chunkAt(...clPt(V, u, -30));
+    const B = (kind, u0, u1, w0, w1, y0, y1, c, top) => clBox(at((u0 + u1) / 2).g[kind], V, u0, u1, w0, w1, y0, y1, c, top);
+    const cy = (kind, u, w, y0, y1, r, c, n) => { const [x, z] = clPt(V, u, w); at(u).g[kind].cyl(x, z, y0, y1, r, n || 8, c); }, ic = (kind, u, y, w, r, c, sy) => { const [x, z] = clPt(V, u, w); at(u).g[kind].ico(x, y, z, r, c, sy || 1); };
+    const sign = (t, c, u, len, w, y) => clSignAt(at(u), V, t, c, 'shop', u - len / 2, u + len / 2, w, y, 0, false);
+    // the wide pavement where the houses stood: slabs in two shades
+    const L = V.len / 2, a = dem ? ['#3a3640', '#45404d'] : ['#b9a58c', '#a8927a'];
+    for (let u = -L, i = 0; u < L - 1; u += 22, i++) for (let w = PC_FW, j = 0; w < -PW + 1; w += 20, j++) B('solid', u, Math.min(L, u + 22), w, Math.min(-PW + 1, w + 20), 0, 0.12, rgb01(a[(i + j) % 2]));
+    B('solid', -L, L, -13, -12.2, 0, 0.2, dem ? rgb01('#8e1b2a') : rgb01('#8a5a34'));
+    if (dem) for (const C of V.clubs) {
+      // a dark front with a lit door, a canopy, neon tubes and the sign above
+      const c = rgb01(C.c), c2 = rgb01(pickR(rnd, ['#ff4fd8', '#45e0ff', '#ffd34d', '#ff3b3b'])), H = 40 + rnd() * 16, W = 36, f = PC_FW;
+      B('solid', C.u - W, C.u + W, f - 1, f + 1.4, 0, H, rgb01(pickR(rnd, ['#1b1622', '#221a1f', '#161b24', '#241620'])));
+      B('nglow', C.u - 7, C.u + 7, f + 1.4, f + 1.6, 0.3, 20, [c[0] * 0.35, c[1] * 0.35, c[2] * 0.35]); B('solid', C.u - 0.3, C.u + 0.3, f + 1.6, f + 1.9, 0.3, 20, dark); for (const s of [-1, 1]) B('glow', C.u + s * 1.4 - 0.25, C.u + s * 1.4 + 0.25, f + 1.6, f + 2.4, 8, 12, rgb01('#e0b040'));
+      for (const s of [-1, 1]) B('nglow', C.u + s * 8.2 - 0.5, C.u + s * 8.2 + 0.5, f + 1.4, f + 2.4, 0, 21, c);
+      B('solid', C.u - 13, C.u + 13, f + 1, f + 14, 21.4, 22.8, dark); for (const [p, q, r, s] of [[-13, 13, 14, 14.4], [-13.4, -13, 1.4, 14.4], [13, 13.4, 1.4, 14.4]]) B('nglow', C.u + p, C.u + q, f + r, f + s, 21.6, 22.6, c2);
+      sign(C.t, C.c, C.u, 44, f + 1.8, 25);
+      // tubes round the front, and a pattern of its own on each side of the door
+      B('nglow', C.u - W + 1, C.u + W - 1, f + 1.4, f + 2, H - 1.4, H - 0.6, c); for (const s of [-1, 1]) B('nglow', C.u + s * (W - 1.4) - 0.4, C.u + s * (W - 1.4) + 0.4, f + 1.4, f + 2, 1, H - 1, c2);
+      const pat = Math.floor(rnd() * 3); for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
+        if (pat === 0) B('nglow', C.u + s * (13 + k * 4) - 0.35, C.u + s * (13 + k * 4) + 0.35, f + 1.4, f + 1.9, 3, 6 + k * 3.4, k % 2 ? c : c2);
+        else if (pat === 1) B('nglow', C.u + s * 22 - 8 + k, C.u + s * 22 + 8 - k, f + 1.4, f + 1.9, 3 + k * 4, 3.7 + k * 4, k % 2 ? c2 : c);
+        else ic('nglow', C.u + s * (14 + k * 4.2), 11 + Math.sin(k * 1.3) * 6, f + 1.8, 1.1, k % 2 ? c : c2);
+      }
+      // windows of a warm room upstairs, red lanterns under the canopy
+      if (H > 47) for (const s of [-1, 1]) { B('nglow', C.u + s * 28 - 4, C.u + s * 28 + 4, f + 1.4, f + 1.6, 31, 40, rgb01('#8a5a2a')); B('solid', C.u + s * 28 - 0.25, C.u + s * 28 + 0.25, f + 1.6, f + 1.9, 31, 40, dark); B('solid', C.u + s * 28 - 4.4, C.u + s * 28 + 4.4, f + 1.6, f + 1.9, 35.2, 35.8, dark); }
+      for (const s of [-1, 1]) { ic('nglow', C.u + s * 11, 18.6, f + 12, 1.7, rgb01('#ff2a2a'), 1.25); cy('solid', C.u + s * 11, f + 12, 20.6, 21.5, 0.15, dark, 4); }
+      // the carpet, the rope, the boards
+      B('solid', C.u - 5, C.u + 5, f + 1.4, -15, 0.12, 0.3, rgb01('#8e1b2a')); for (const s of [-1, 1]) { for (const w of [-46, -37, -28]) cy('solid', C.u + s * 6.4, w, 0, 9, 0.35, rgb01('#c9a54a'), 6); B('solid', C.u + s * 6.4 - 0.2, C.u + s * 6.4 + 0.2, -46, -28, 7.2, 7.8, rgb01('#9b1b2a')); }
+      // terrace: a glowing table with four stuffed chairs, a gas heater, a neon palm at the kerb side
+      for (const T of V.tables) if (T.C === C) { cy('solid', T.u, T.w, 0.1, 4.4, 0.7, dark); cy('nglow', T.u, T.w, 4.4, 5, 2.9, c2, 12); for (let q = 0; q < 4; q++) cy('glow', T.u + Math.cos(q * 1.7) * 1.7, T.w + Math.sin(q * 1.7) * 1.7, 5, 6.4, 0.36, rgb01(['#e6b23a', '#d8e8f0', '#e0503a', '#7bd88f'][q]), 6);
+        for (const [su, sw] of [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]]) { const sc = rgb01('#5a1830'); B('solid', T.u + su - 2.1, T.u + su + 2.1, T.w + sw - 2.1, T.w + sw + 2.1, 0.12, 2.6, sc); const bu = Math.sign(su) * 1.9, bw = Math.sign(sw) * 1.9; B('solid', T.u + su + (su ? bu - 0.3 : -2.1), T.u + su + (su ? bu + 0.3 : 2.1), T.w + sw + (sw ? bw - 0.3 : -2.1), T.w + sw + (sw ? bw + 0.3 : 2.1), 2.6, 6.4, sc); } }
+      pcPalm(V, C.u + 38 * (C.u > 100 ? -1 : 1), -17, 24 + rnd() * 6, c, c2);
+      { const u = C.u - 33; B('solid', u - 3, u + 3, -18.4, -17.8, 0.1, 9, dark); B('nglow', u - 2.6, u + 2.6, -17.8, -17.6, 1.6, 8.4, [c[0] * 0.5, c[1] * 0.5, c[2] * 0.5]); for (let k = 0; k < 4; k++) B('glow', u - 1.8, u + 1.8 - k * 0.5, -17.6, -17.5, 2.4 + k * 1.5, 2.9 + k * 1.5, cream); }
+    } else for (const F of V.shops) {
+      // an open kitchen across the front: tiled wall, shelves, counter with a glass case, pots, an awning, the sign
+      const c = rgb01(F.c), f = PC_FW, H = 36 + rnd() * 10, W = 50.5;
+      B('solid', F.u - W, F.u + W, f - 1, f + 1, 0, H, rgb01(pickR(rnd, ['#e9dcc0', '#dfe6df', '#efe0cf', '#e3d6c6']))); B('solid', F.u - W, F.u + W, f + 1, f + 1.2, 0, 6, c);
+      B('nglow', F.u - 22, F.u + 22, f + 1.2, f + 1.4, 7, 20, rgb01('#c98a3a')); for (const y of [10, 15]) { B('solid', F.u - 22, F.u + 22, f + 1.4, f + 3.2, y, y + 0.4, wood); for (let k = 0; k < 14; k++) cy('solid', F.u - 20 + k * 3, f + 2.3, y + 0.4, y + 2.2 + rnd() * 1.4, 0.8, rgb01(pickR(rnd, ['#d9d4c4', '#b8562f', '#5a8f5a', '#e0b23a', '#8a5a34'])), 6); }
+      B('solid', F.u + 31, F.u + 41, f + 1, f + 1.4, 0, 19, wood); B('nglow', F.u + 32, F.u + 40, f + 1.4, f + 1.5, 9, 18, rgb01('#c98a3a'));   // the door inside
+      B('solid', F.u - 24, F.u + 24, -47, -43, 0.1, 9, c); B('solid', F.u - 24.4, F.u + 24.4, -47.4, -42.6, 9, 9.7, steel);
+      B('glow', F.u - 23, F.u - 6, -46.6, -43.4, 9.7, 10, rgb01('#fff1c8')); for (let k = 0; k < 5; k++) { B('solid', F.u - 22 + k * 3.3, F.u - 20 + k * 3.3, -46, -44, 10, 11.4 + rnd(), rgb01(pickR(rnd, ['#c96a3a', '#6fae4a', '#e8d8b0', '#d0342c', '#e0b23a']))); } for (const u of [-23, -5.6]) B('solid', F.u + u - 0.2, F.u + u + 0.2, -46.8, -43.2, 9.7, 15, steel); B('solid', F.u - 23.2, F.u - 5.4, -46.8, -43.2, 15, 15.4, steel);
+      for (const [u, r] of [[4, 2.6], [11, 3], [18, 2.4]]) { cy('solid', F.u + u, -45, 9.7, 13.4, r, rgb01('#b9bec4'), 12); cy('solid', F.u + u, -45, 13.4, 13.7, r * 0.92, u === 11 ? rgb01('#a8341f') : rgb01('#c9a45a'), 12); cy('nglow', F.u + u, -45, 9.5, 9.8, r + 0.4, rgb01('#ff7a2a'), 10); }
+      { const n = 12, w0 = f + 1, w1 = f + 13; for (let k = 0; k < n; k++) { const u0 = F.u - 46 + k * 92 / n, u1 = u0 + 92 / n, [ax, az] = clPt(V, u0, w0), [bx, bz] = clPt(V, u1, w0), [cx, cz] = clPt(V, u1, w1), [ex, ez] = clPt(V, u0, w1), col = k % 2 ? cream : c, g = at(F.u).g.solid; g.quad([ax, 25, az], [bx, 25, bz], [cx, 20.6, cz], [ex, 20.6, ez], [0, 1, 0], col, null); g.quad([ex, 20.5, ez], [cx, 20.5, cz], [bx, 24.9, bz], [ax, 24.9, az], [0, -1, 0], shade(col, 0.8), null); B('solid', u0, u1, w1 - 0.2, w1, 18.8, 20.7, col); } }
+      sign(F.t, F.c, F.u, 40, f + 1.6, 26.5);
+      for (let u = -44; u <= 44; u += 11) { ic('nglow', F.u + u, 17.2, f + 12, 1.35, rgb01(Math.round(u / 11) % 2 ? '#ff5a2a' : '#ffc24a'), 1.2); }
+      // tables with red and blue stools, bowls, chopsticks; parasols over half of the outer row
+      for (const T of V.tables) if (T.F === F) {
+        const tc = rnd() < 0.5 ? steel : rgb01(pickR(rnd, ['#2f6fd6', '#d63a2f', '#3c9a5f'])); B('solid', T.u - 3.6, T.u + 3.6, T.w - 3.6, T.w + 3.6, 4, 4.5, tc); for (const [p, q] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) B('solid', T.u + p - 0.25, T.u + p + 0.25, T.w + q - 0.25, T.w + q + 0.25, 0, 4, steel);
+        const sc = rgb01(rnd() < 0.55 ? '#d63a2f' : '#2f6fd6'); for (const [su, sw] of [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]]) { B('solid', T.u + su - 1.3, T.u + su + 1.3, T.w + sw - 1.3, T.w + sw + 1.3, 0, 2.2, sc); B('solid', T.u + su - 1.7, T.u + su + 1.7, T.w + sw - 1.7, T.w + sw + 1.7, 2.2, 2.7, sc); }
+        for (const [p, q] of [[-2, -1], [2, 1], [0.2, -2.2], [-0.4, 2.2]]) { cy('solid', T.u + p, T.w + q, 4.5, 5.2, 0.95, cream, 8); cy('solid', T.u + p, T.w + q, 5.2, 5.3, 0.75, rgb01(pickR(rnd, ['#c96a3a', '#6fae4a', '#e0b23a'])), 8); } cy('solid', T.u, T.w, 4.5, 6, 0.5, rgb01('#e0503a'), 6);
+        if (T.w > -20 && Math.abs(T.u - F.u) > 20) { const [x, y] = clPt(V, T.u, T.w); cy('solid', T.u, T.w, 4.5, 21, 0.3, cream, 6); UMB.push({ x, y, z: 19, s: 1, c: Math.floor(rnd() * 5), a: T.u }); }
+      }
+      { const u = F.u + 47.5; B('solid', u - 1.2, u + 1.2, -20, -12.6, 0.1, 9, wood); for (let k = 0; k < 4; k++) for (const s of [-1, 1]) B('glow', u + s * 1.25 - 0.05, u + s * 1.25 + 0.05, -19 , -14 - k * 0.8, 2 + k * 1.6, 2.6 + k * 1.6, cream); }   // the menu board
+      { const u = F.u - 46; for (let k = 0; k < 3; k++) B('solid', u - 2, u + 2, -44 + k * 0.2, -40 + k * 0.2, k * 2.6, 2.5 + k * 2.6, rgb01(k % 2 ? '#2f6fd6' : '#c9302c')); }   // crates
+    }
+  }
+  // poles, bulbs and lanterns over the road, the gates at both ends
+  for (const p of PC.posts) {
+    const S = p.S, dem = S.k === 'dem', G0 = chunkAt(p.x, (S.y0 + S.y1) / 2).g, ya = S.y0 + 20, yb = S.y1 - 20;
+    for (const y of [ya, yb]) { G0.solid.cyl(p.x, y, 0, 47, 0.8, 8, dem ? dark : wood); G0.solid.cyl(p.x, y, 0, 3, 1.5, 8, dem ? dark : wood); }
+    for (let i = 0; i <= 16; i++) { const f = i / 16, h = 46 - Math.sin(f * Math.PI) * 3, y = ya + (yb - ya) * f; if (i % 2) G0.nglow.ico(p.x, h - 1.8, y, dem ? 1.7 : 1.9, rgb01(dem ? '#ff2a2a' : ['#ff5a2a', '#ffc24a', '#ff3b5a', '#7bd88f'][(i >> 1) % 4]), 1.25); else G0.nglow.ico(p.x, h, y, 0.4, rgb01('#ffd98a'), 1); }
+    for (const [y, s] of [[ya, -1], [yb, 1]]) for (let i = 1; i <= 9; i++) { const f = i / 9; G0.nglow.ico(p.x, 46 - f * 6 - Math.sin(f * Math.PI) * 3, y + s * f * 58, 0.42, rgb01(dem ? '#ff6a8a' : '#ffd98a'), 1); }
+  }
+  for (const S of PC_ST) for (const x of S.gates) {
+    const ch = chunkAt(x, (S.y0 + S.y1) / 2), g = ch.g.solid, ng = ch.g.nglow, dem = S.k === 'dem', c = rgb01(S.col), red = rgb01(dem ? '#4a0f1a' : '#a8281f'), ya = S.y0 + 16, yb = S.y1 - 16, m = (ya + yb) / 2;
+    for (const y of [ya, yb]) { g.cyl(x, y, 0, 60, 2.2, 10, red); g.cyl(x, y, 0, 4, 3.4, 10, steel); ng.cyl(x, y, 20, 20.8, 2.4, 10, c); ng.cyl(x, y, 40, 40.8, 2.4, 10, c); }
+    g.box(x - 1.6, 50, ya - 4, x + 1.6, 66, yb + 4, dem ? dark : red); for (const s of [-1, 1]) { ng.box(x + s * 1.6 - 0.2, 50.4, ya - 3, x + s * 1.6 + 0.2, 51.2, yb + 3, c); ng.box(x + s * 1.6 - 0.2, 64.8, ya - 3, x + s * 1.6 + 0.2, 65.6, yb + 3, c); }
+    if (!dem) for (let k = 0; k < 3; k++) g.box(x - 6 + k * 1.8, 66 + k * 1.8, ya - 9 + k * 4, x + 6 - k * 1.8, 67.8 + k * 1.8, yb + 9 - k * 4, rgb01('#7a2a1c')); else for (let k = 0; k < 9; k++) ng.ico(x, 69, ya + (yb - ya) * k / 8, 1.8, rgb01(k % 2 ? '#ff4fd8' : '#ff2a2a'), 1);
+    for (const f of ['E', 'W']) signBoard(ch, S.name, S.col, 'label', m - 30, m + 30, x + (f === 'E' ? 1.9 : -1.9), 51.4, 64.6, f);
+  }
+  buildBarPlus(rnd);
+  const u1 = new Geo(); u1.box(-0.5, 0, -0.5, 0.5, 1, 0.5, [1, 1, 1]); IM.pcBox = glInst(u1, 220);
+}
+const pickR = (rnd, a) => a[Math.floor(rnd() * a.length)];
+// a palm of neon tubes
+function pcPalm(V, u, w, h, c, c2) {
+  const [x, z] = clPt(V, u, w), g = chunkAt(x, z).g; g.solid.cyl(x, z, 0, 1.2, 2.2, 10, rgb01('#1a171c')); g.nglow.cyl(x, z, 1.2, h, 0.5, 6, c2);
+  for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; let px = x, py = h, pz = z; for (let j = 1; j <= 4; j++) { const r = j * 2.4, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r, ny = h + Math.sin(j / 4 * 2.6) * 2.6 - j * j * 0.22; ruTubeSafe(g.nglow, [px, py, pz], [nx, ny, nz], 0.34, c); px = nx; py = ny; pz = nz; } }
+}
+// a thin square bar from a to b
+function ruTubeSafe(g, a, b, r, c) {
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, sx = -d[2] / (Math.hypot(d[0], d[2]) || 1) * r, sz = d[0] / (Math.hypot(d[0], d[2]) || 1) * r, n = [0, 1, 0]; void l;
+  const q = (p, s, y) => [p[0] + sx * s, p[1] + y, p[2] + sz * s];
+  g.quad(q(a, -1, r), q(a, 1, r), q(b, 1, r), q(b, -1, r), n, c, null); g.quad(q(a, 1, -r), q(a, -1, -r), q(b, -1, -r), q(b, 1, -r), [0, -1, 0], c, null);
+  for (const s of [-1, 1]) g.quad(q(a, s, s * r), q(a, s, -s * r), q(b, s, -s * r), q(b, s, s * r), [sx * s / r, 0, sz * s / r], c, null);
+}
+// more for the open-air bar in the park: a wall of light behind the DJ, neon palms, sofas, the fire dancer's ring, a tower of glasses
+function buildBarPlus(rnd) {
+  const V = PC.bar; if (!V) return; const ch = chunkAt(V.x, V.y), s = ch.g.solid, ng = ch.g.nglow, gl = ch.g.glow, dark = rgb01('#14141a'), cyan = rgb01('#45e0ff'), pink = rgb01('#ff4fd8'), B = (g, ...q) => clBox(g, V, ...q);
+  B(s, 20, 60, -51, -49.4, 0, 47, dark); B(ng, 20, 60, -49.4, -49.2, 46, 46.8, pink); for (const u of [20, 60]) B(ng, u - 0.4, u + 0.4, -49.4, -49, 1, 46.4, cyan);
+  for (const [u, w, a, b] of [[-57, -44, pink, cyan], [-57, 40, cyan, pink], [57, 42, pink, cyan], [10, -42, cyan, pink], [-20, 43, pink, cyan], [20, 43, cyan, pink]]) pcPalm(V, u, w, 25, a, b);
+  // the sofas round low glowing tables
+  for (const T of PC_VIP) { const c = rgb01('#efe6da'); for (const q of [-1, 1]) { B(s, T.u - 6, T.u + 6, T.w + q * 7 - 2.2, T.w + q * 7 + 2.2, 0.7, 4.2, c); B(s, T.u - 6, T.u + 6, T.w + q * 9 - 0.6, T.w + q * 9 + 0.6, 0.7, 8, c); } B(ng, T.u - 4, T.u + 4, T.w - 2.4, T.w + 2.4, 0.9, 3.8, pink); B(s, T.u - 4.3, T.u + 4.3, T.w - 2.7, T.w + 2.7, 3.8, 4.3, dark); const [x, z] = clPt(V, T.u, T.w); s.cyl(x, z, 4.3, 7, 1.2, 10, rgb01('#c9d2da')); gl.cyl(x, z, 5.4, 8.6, 0.4, 6, rgb01('#e0b040')); }
+  for (const f of [CL_FACE(-V.nx, -V.ny)]) { const [x, z] = clPt(V, 40, -51.2), [x0] = clPt(V, 24, 0), [x1] = clPt(V, 56, 0); signBoard(ch, 'BAR NGOÀI TRỜI', '#ff4fd8', 'label', Math.min(x0, x1), Math.max(x0, x1), z, 20, 28, f); void x; }
+  // a ring of light round the fire dancer
+  { const [x, z] = clPt(V, PC_FIRE.u, PC_FIRE.w); s.cyl(x, z, 0.7, 1.1, 7.4, 20, dark); for (let k = 0; k < 18; k++) { const a = k / 18 * TAU; ng.ico(x + Math.cos(a) * 7.4, 1.3, z + Math.sin(a) * 7.4, 0.55, rgb01(k % 2 ? '#ff8a2a' : '#ffd34d'), 1); } }
+  // glasses stacked on the counter
+  for (let k = 0; k < 4; k++) for (let i = 0; i < 4 - k; i++) for (let j = 0; j < 4 - k; j++) { const [x, z] = clPt(V, -11.4 + i * 1.3 + k * 0.65, -34.8 + j * 1.3 + k * 0.65); gl.cyl(x, z, 11.3 + k * 1.7, 12.9 + k * 1.7, 0.5, 6, rgb01('#ffe9a8')); }
+}
+const PC_VIP = [{ u: 44, w: 27 }], PC_FIRE = { u: 20, w: 24 };
+
+/* ---------- the people ---------- */
+// the woman or man at the door who asks guests in: long áo dài or a neat suit
+function pcHostLook(k) { return k % 3 === 2 ? { shirt: '#f2f2ee', pants: '#1b1b1f', skin: pick(SKINS), hair: '#141011', hat: false } : Object.assign(fitLook('nu_ao_dai'), { shirt: pick(['#c8203a', '#b02a8f', '#2a5fb0', '#0f8f86', '#7a3ab8']), pants: '#f6f4ee', hat: false }); }
+function pcStaff(V) {
+  const lo = LOWEND, outA = Math.atan2(V.ny, V.nx), late = G.clock / 60 >= 19 || G.clock / 60 < 3;
+  const sitAt = (T, n) => { const st = [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]].slice(0, n); for (const [su, sw] of st) clAdd(V, 'drink', T.u + su, T.w + sw, clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), { sit: true, T, sy: V.k === 'dem' ? CL_SY(2.6) : undefined }); };
+  if (V.k === 'dem') {
+    V.clubs.forEach((C, i) => {
+      clAdd(V, 'bounce', C.u - 9.5, -45, outA);
+      for (let k = 0; k < (lo ? 1 : 2); k++) { const p = clAdd(V, 'greet', C.u + (k ? -11 : 11), -19 + k * 3, outA, { C }); p.look = pcHostLook(i + k); }
+      if (!lo || i % 2) sitAt(V.tables[i * 2 + (Math.random() < 0.5 ? 0 : 1)], lo ? 2 : 2 + Math.floor(Math.random() * 3));
+    });
+    for (let g = 0; g < (lo ? 1 : 2); g++) { const C = V.clubs[Math.floor(Math.random() * 4)], cu = C.u + (Math.random() < 0.5 ? -21 : 21), cw = -13; for (let k = 0; k < 3; k++) { const a = k / 3 * TAU, pu = cu + Math.cos(a) * 4.5, pw = cw + Math.sin(a) * 3.5; clAdd(V, 'party', pu, pw, clFaceTo(V, pu, pw, cu, cw)); } }
+    return;
+  }
+  for (const F of V.shops) {
+    clAdd(V, 'cook', F.u + 8, -49.5, outA);
+    const T = V.tables.filter(T => T.F === F).sort(() => Math.random() - 0.5).slice(0, lo ? 1 : late ? 2 : 1); for (const t of T) sitAt(t, 2 + Math.floor(Math.random() * 3));
+  }
+  clAdd(V, 'waiter', V.shops[0].u + 28, -41, outA, { go: null }); if (!lo) clAdd(V, 'waiter', V.shops[2].u - 28, -41, outA, { go: null });
+  const F = V.shops[Math.floor(Math.random() * 3)], h = clAdd(V, 'greet', F.u - 22, -9.5, outA, { food: true }); h.look = pcHostLook(2);
+}
+// the fire dancer and the guests on the sofas (called by clStaff for the bar in the park)
+function pcBarStaff(V) {
+  if (V !== PC.bar) return; const [x, y] = clPt(V, PC_FIRE.u, PC_FIRE.w); void x; void y;
+  clAdd(V, 'dance', PC_FIRE.u, PC_FIRE.w, 0, { dance: true, lua: true, y: 0.4 }).look = { shirt: '#b5402a', pants: '#1b1b1f', skin: pick(SKINS), hair: '#141011', hat: false };
+  for (const T of PC_VIP) for (const [u, w] of [[-3, -7], [3, -7], [0, 7]]) if (!LOWEND || u) clAdd(V, 'party', T.u + u, T.w + w, clFaceTo(V, T.u + u, T.w + w, T.u, T.w), { sit: true, sy: CL_SY(4.2) });
+}
+
+/* ---------- G: eat, drink, go in ---------- */
+function pcShopAt(V, u) { return V.shops.reduce((a, b) => Math.abs(b.u - u) < Math.abs(a.u - u) ? b : a); }
+function pcFoodAction(V, L) {
+  const F = pcShopAt(V, L.u), h = Math.round(F.h * 100);
+  storyChoice(F.t, F.dish + ' ' + fmtMoney(F.p) + ' · hồi ' + h + '% máu', ['Ngồi ăn ngoài vỉa hè (' + fmtMoney(F.p) + ', hồi ' + h + '% máu)', 'Mua mang đi (' + fmtMoney(F.p) + ')', 'Ngồi nhậu, gọi bia (' + fmtMoney(CL_BEER) + ')', 'Thôi'], i => {
+    if (i === 0) { if (G.money < F.p + CL_BEER) { toast('Không đủ tiền'); return; } clSitDown(V); if (CLP.sit && clPay(F.p)) { clHeal(F.h); CLP.meals++; } }
+    else if (i === 1 && clPay(F.p)) { clHeal(F.h); CLP.meals++; } else if (i === 2) clSitDown(V);
+  });
+}
+const PC_TIPS = ['Đi ăn thì sang PHỐ ẨM THỰC phía bắc, nhà nào cũng bày bàn ra vỉa hè.', 'Trong rừng nguyên sinh phía tây có rồng bay trên hồ, khách kể suốt.', 'Đang bị truy nã thì bảo vệ không cho vào đâu.', 'Bar ngoài trời trong công viên có người múa lửa, đêm nào cũng đông.', 'Uống say thì để đàn em lái hộ nhé.', 'Đêm có sương mù, cáo chín đuôi mới ra khỏi rừng.'];
+function pcTip(V) { const p = V.peds.filter(q => q.job && q.job.role === 'greet').sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0]; if (p) { p.a = Math.atan2(P.y - p.y, P.x - p.x); p.act = 'talk'; p.actT = 3; pedSay(p, 'clGreet', true); } PC.t++; toast('Nhân viên mời khách: "' + PC_TIPS[PC.t % PC_TIPS.length] + '"', 6); }
+// a round for the whole bar
+const PC_ROUND = 1000000;
+function pcRound(V) {
+  if (!clPay(PC_ROUND)) return; bigMsg('BAO CẢ QUÁN!', 'Cả bar nâng ly chúc anh', '', 3);
+  for (const p of V.peds) { p.act = 'wave'; p.actT = 3 + Math.random() * 2; p.emo = 'happy'; p.emoT = 12; } const p = V.peds.find(q => q.job && q.job.role === 'dj'); if (p) pedSay(p, 'clDj', true);
+  PC.jet = 5; tetFireworks(14); xpGain(40, 'Bao cả quán');
+}
+
+/* ---------- drawn every frame: steam and flames of the kitchens, chasing neon, the bar's lights ---------- */
+function pcDraw() {
+  const t = G.t, ba = QB.billA, sm = QB.billN, cell = AT.fire;
+  for (const V of PC.V) {
+    if (dist2(cam.x, cam.y, V.x, V.y) > 700 * 700 || !clOpen(V)) continue;
+    if (V.k === 'nhau') for (const F of V.shops) {
+      const [x, y] = clPt(V, F.u + 11, -45); if (!inView(x, y, 40)) continue;
+      for (let k = 0; k < 3; k++) { const q = (t * 0.45 + k / 3 + F.u * 0.01) % 1; qPush(sm, x + Math.sin(t + k * 2) * q * 3, 14 + q * 16, y, 3 + q * 7, ...atCell(AT.smoke), k, 1, 0.9, 0.9, 0.88, 0.2 * (1 - q)); }
+      // the wok flares up now and then
+      const w = Math.sin(t * 0.9 + F.u) > 0.75 ? 1 : 0.3, [fx, fy] = clPt(V, F.u + 4, -45); qPush(ba, fx, 13.6 + w * 2, fy, 3 + w * 6 + Math.sin(t * 17) * 0.8, ...atCell(cell), t, 1.3, 1, 0.55, 0.2, 0.75 * w);
+    } else if (pcNight()) for (const C of V.clubs) {
+      // a light running round the canopy, a slow pulse on the door
+      const c = rgb01(C.c); for (let k = 0; k < 6; k++) { const f = (t * 0.35 + k / 6) % 1, [x, y] = clPt(V, C.u - 13 + 26 * f, PC_FW + 14.6); if (inView(x, y, 20)) qPush(ba, x, 22.1, y, 2.4, ...atCell(AT.soft), 0, 1, 1, 0.9, 0.7, 0.8); }
+      { const [gx, gy] = clPt(V, C.u, -30); if (inView(gx, gy, 60)) qPush(QB.decA, gx, 0.5, gy, 0, 96, 96, ...atCell(AT.pool), c[0], c[1], c[2], 0.34); }
+      const [x, y] = clPt(V, C.u, PC_FW + 6); if (inView(x, y, 40)) qPush(ba, x, 13, y, 34 + 5 * Math.sin(t * 2.4 + C.u), ...atCell(AT.soft), 0, 1, c[0], c[1], c[2], 0.22);
+    }
+  }
+  for (const V of CL.V) if (V.k === 'bar' && clOpen(V) && (V === PC.bar || V.beach) && dist2(cam.x, cam.y, V.x, V.y) < 1300 * 1300) pcBarDraw(V, t);
+}
+const PC_HUE = ['#ff4fd8', '#45e0ff', '#ffd34d', '#7bd88f', '#c04dff', '#ff5a3a'];
+function pcBarDraw(V, t) {
+  const night = pcNight(), bt = t * 118 / 60, beat = 1 - bt % 1, near = dist2(cam.x, cam.y, V.x, V.y) < 700 * 700, yaw = Math.atan2(V.dy, V.dx), hue = k => rgb01(PC_HUE[((k % 6) + 6) % 6]);
+  if (night) {
+    // two search beams over the roofs, seen from far away; fans of colour from the truss
+    for (const s of [-1, 1]) { const a = t * 0.35 * s + s, [x, y] = clPt(V, 40 + s * 21, -52), c = hue(s > 0 ? 1 : 0); for (const [wd, al] of [[30, 0.3], [11, 0.5]]) qPush(QB.beam, x, 30, y, wd, x + Math.cos(a) * 170, 460, y + Math.sin(a) * 170, AT.beam, c[0], c[1], c[2], al); }
+    if (near) for (let k = 0; k < 8; k++) { const [x, y] = clPt(V, 24 + k * 4.6, -30.4), [ex, ey] = clPt(V, 38 + Math.sin(t * 1.3 + k * 0.8) * 36, -4 + Math.cos(t * 0.9 + k) * 26), c = hue(k + Math.floor(bt / 4)); qPush(QB.beam, x, 31, y, 3.4, ex, 1, ey, AT.beam, c[0], c[1], c[2], 0.5); qPush(QB.decA, ex, 1.1, ey, 0, 6, 6, ...atCell(AT.pool), c[0], c[1], c[2], 0.5); }
+  }
+  if (!near) return;
+  // the floor changes with the beat; the wall of light behind the DJ follows the music
+  for (let a = 0; a < 5; a++) for (let b = 0; b < 4; b++) { const [x, y] = clPt(V, 22 + a * 8, -21.5 + b * 9), c = hue(a * 2 + b * 3 + Math.floor(bt)), k = 0.35 + 0.65 * ((a + b + Math.floor(bt)) % 2 ? beat : 1 - beat); instPush(IM.pcBox, x, 0.86, y, yaw, 0, 0, 7.4, c[0] * k, c[1] * k, c[2] * k, night ? 0.9 : 0.35, 0.02); }
+  if (V === PC.bar) for (let k = 0; k < 16; k++) { const h = 3 + 34 * Math.pow(Math.abs(Math.sin(bt * 1.57 + k * 0.9) * Math.sin(t * 2.1 + k * 0.37)), 0.7) * (0.55 + 0.45 * beat), [x, y] = clPt(V, 21.6 + k * 2.45, -48.6), c = hue(Math.floor(k / 3) + Math.floor(bt / 8)); instPush(IM.pcBox, x, 6, y, yaw, 0, 0, 1.7, c[0], c[1], c[2], night ? 1 : 0.5, h / 1.7); }
+  // cold smoke from the stage
+  const j = (t % 11) < 1.1 || PC.jet > 0; if (j) for (const u of [24, 56]) { const [x, y] = clPt(V, u, -29); for (let k = 0; k < 5; k++) { const q = (t * 1.6 + k / 5) % 1; qPush(QB.billN, x, 4 + q * 34, y, 5 + q * 13, ...atCell(AT.smoke), k + u, 1, 0.92, 0.95, 1, 0.45 * (1 - q)); } }
+  // the fire dancer: two burning balls on chains
+  const f = V === PC.bar && V.peds.find(p => p.job && p.job.lua); if (f) for (const s of [0, 1]) for (let k = 0; k < 7; k++) {
+    const a = (t - k * 0.022) * 7 + s * Math.PI, r = 7.2, h = 12 + Math.sin(a) * r, q = Math.cos(a) * r, x = f.x + Math.cos(f.a + Math.PI / 2) * q, y = f.y + Math.sin(f.a + Math.PI / 2) * q; qPush(QB.billA, x, h, y, (k ? 3.4 : 5) * (1 - k * 0.1), ...atCell(AT.fire), a, 1, 1, 0.62 - k * 0.05, 0.2, 0.9 - k * 0.12);
+  }
+}
+// coloured lamps that light the people and the walls (gatherLights in 3d-view.js, at most 4 in all)
+function pcLights(L) {
+  if (!pcNight()) return; const c = [], add = (V, u, w, h, r, col, k) => { const [x, z] = clPt(V, u, w), d = dist2(x, z, cam.x, cam.y); if (d < 420 * 420) c.push({ x, y: h, z, r, c: mul3(rgb01(col), k), p: 1, d }); };
+  for (const V of PC.V) if (dist2(cam.x, cam.y, V.x, V.y) < 560 * 560 && clOpen(V)) { if (V.clubs) for (const C of V.clubs) add(V, C.u, -26, 26, 88, C.c, 0.85); else for (const F of V.shops) add(V, F.u, -28, 26, 100, '#ffc27a', 0.8); }
+  for (const V of CL.V) if (V.k === 'bar' && (V === PC.bar || V.beach) && clOpen(V)) { const b = Math.floor(G.t * 118 / 240); add(V, 38, -6, 28, 90, PC_HUE[b % 6], 1); add(V, -28, -10, 26, 90, '#ffb98a', 0.8); add(V, 30, 28, 24, 60, '#ff8a3a', 0.8); }
+  c.sort((a, b) => a.d - b.d); for (const l of c.slice(0, 4)) L.push(l);
+}
+function pcTick(dt) { if (PC.jet > 0) PC.jet -= dt; }
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -37305,7 +37970,7 @@ function startGame(fresh, mode) {
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
-  tagRestore(s ? s.tg : null); tcRestore(s ? s.tc : null); dpRestore(s ? s.dp : null);   // the big events (6zzb, 6zzc)
+  tagRestore(s ? s.tg : null); tcRestore(s ? s.tc : null); dpRestore(s ? s.dp : null); ruRestore(s ? s.ru : null);   // the big events (6zzb, 6zzc)
   phRestore(s ? s.ph : null);   // the phone's messages
   boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
