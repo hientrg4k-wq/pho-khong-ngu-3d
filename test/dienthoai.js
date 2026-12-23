@@ -21,7 +21,7 @@ const { openGame, checker } = require('./lib.js');
     const L = taxiPlaces(), D = L.slice().sort((x, y) => y.d - x.d)[0]; res.places = L.length; m = G.money; res.call = taxiCall(D); const v = TAXI.v; res.v = [!!v, v && Math.round(dist(v.x, v.y, P.x, P.y))];
     let n = 0; while (TAXI.v && !TAXI.here && n++ < 60 * 60) step(1); res.came = [n, TAXI.v && Math.round(dist(v.x, v.y, P.x, P.y))];
     for (let i = 0; i < 400 && v.speed > 40; i++) step(1); P.x = v.x + 28; P.y = v.y; step(2); res.hint = taxiHint(); taxiBoard(); res.in = [P.car === v, P.pass, v.driver]; render(); res.gl = gl.getError();
-    const x0 = v.x, y0 = v.y; step(60 * 12); res.rode = Math.round(dist(v.x, v.y, x0, y0)); res.goHint = taxiHint(); render();
+    const x0 = v.x, y0 = v.y; step(60 * 20); res.rode = Math.round(dist(v.x, v.y, x0, y0)); res.goHint = taxiHint(); render();
     taxiSkip(); step(20); res.out = [!P.car, !P.pass, Math.round(dist(P.x, P.y, D.x, D.y)), m - G.money, taxiFare(D.d), TAXI.v]; res.solid = solidAt(P.x, P.y);
     // out half way: less to pay
     const D2 = taxiPlaces().sort((x, y) => y.d - x.d)[0]; res.call2 = taxiCall(D2); const w = TAXI.v; if (w) { w.vx = w.vy = 0; P.x = w.x + 28; P.y = w.y; step(1); w.vx = w.vy = 0; w.vf = 0; w.speed = 0; taxiBoard(); step(60 * 8); m = G.money; PASS.stop = 'out'; let k = 0; while (P.car && k++ < 600) step(1); res.half = [!P.car, m - G.money < taxiFare(D2.d), m - G.money > 0]; }

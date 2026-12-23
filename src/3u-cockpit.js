@@ -83,6 +83,7 @@ function ckBuild(v, key) {
   B.box(E[0] - 14, roof, -W, xR - 1, roof + 0.5, W, liner, liner, true);
   // rear-view mirror (cars, van) / a wide mirror (bus)
   const mw = L.bus ? 3 : 1.5, mz = L.bus ? 0 : 0.6;
+  L.mir = [xR - 0.56, roof - 1.8, roof - 1.05, mz - mw + 0.1, mz + mw - 0.1];   // its glass (3u2-guong.js)
   tube(B, [xR - 0.4, roof - 0.1, mz], [xR - 0.2, roof - 1.0, mz], 0.12, 0.12, 5, black);
   B.box(xR - 0.5, roof - 1.9, mz - mw, xR, roof - 0.95, mz + mw, black, null, true);
   G2.quad([xR - 0.52, roof - 1.8, mz - mw + 0.1], [xR - 0.52, roof - 1.8, mz + mw - 0.1], [xR - 0.52, roof - 1.05, mz + mw - 0.1], [xR - 0.52, roof - 1.05, mz - mw + 0.1], [-1, 0, 0], [0.28, 0.32, 0.36]);

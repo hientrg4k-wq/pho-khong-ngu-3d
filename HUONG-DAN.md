@@ -65,6 +65,8 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 **Đồng hồ tốc độ**: khi lái, góc dưới bên phải (điện thoại: giữa đáy màn hình) có đồng hồ tròn với **kim đỏ** chỉ km/h, vạch đỏ ở tốc độ cao, số ở giữa (N: đứng yên, R: lùi, 1–5: số đang chạy), vòng cam là vòng tua máy, vòng xanh dưới đáy là nitro.
 
 **Buồng lái góc nhìn thứ nhất**: bấm **V** tới THỨ NHẤT khi đang lái ô tô, xe van hay xe buýt là ngồi trong xe nhìn ra: táp-lô, 2 đồng hồ có kim (vòng tua bên trái, tốc độ bên phải, sáng đèn ban đêm), vô-lăng quay theo tay lái, cột kính, trần xe, gương chiếu hậu, cửa xe, cần số, màn hình giữa. Xe buýt có vô-lăng to nằm gần ngang. Camera hơi cúi xuống để thấy đồng hồ; rê chuột để nhìn quanh, thả ra thì tự về.
+
+**Gương chiếu hậu thật**: ở góc nhìn thứ nhất, gương trong xe và hai gương ngoài chiếu đúng cảnh phía sau: xe bám đuôi, công an, người đi đường, đèn pha ban đêm. Xe máy cũng có, cúi nhìn xuống là thấy. Đồ họa THẤP chỉ có gương trong xe để máy yếu không bị giật.
 | **R** | Đổi đài radio |
 | **O** | Bật / tắt **pô nổ** (cũng có trong menu ESC → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
 | **F** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |

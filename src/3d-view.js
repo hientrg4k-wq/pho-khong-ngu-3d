@@ -21,7 +21,7 @@ function resize() {
 // is a map point (plus margin m) inside the camera view and the fog?
 // (on a raised road, 1i-elev.js, at the road's height too: up on the mountain pass the ground level is far below the picture)
 function inView(x, y, m) {
-  if (inViewAt(x, y, m, 6)) return true;
+  if (inViewAt(x, y, m, 6) || (MIR.dyn && mirSees(x, y, m, Math.max(6, P.ez || 0)))) return true;   // or seen in a mirror (3u2-guong.js)
   const h = Math.max(ELEV_SURF ? elevTop(x, y) : 0, groundZ(x, y)); if (h < 6) return false;
   return inViewAt(x, y, m, h + 6) || (P.ez > 6 && inViewAt(x, y, m, P.ez + 6));
 }
@@ -420,14 +420,21 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  updateLighting(); setupMatrices(); gatherLights();
+  updateLighting(); setupMatrices(); mirBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
-  drawWorldDynamic(); updateSignalLamps();
+  MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
   shadowPass();
-  postBegin();
   GLOSS.k = R3.ao = POST.active ? 1 : 0; DET.k = DET.ready && gfx().detail ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
+  if (MIR.cur !== null) mirRender();   // one car mirror a turn (3u2-guong.js)
+  postBegin();
   gl.viewport(0, 0, CW, CH);
+  drawScene(0);
+  postEnd();
+  drawOverlay();
+}
+// the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors (what costs much and shows little is left out)
+function drawScene(mir) {
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
   useProg(P_LIT);
@@ -446,16 +453,16 @@ function render() {
     if (m.nglow && night > 0.05) drawLit(m.nglow, { unlit: night * 1.6 });   // lit windows of the kit buildings (3n-kitmesh.js)
   }
   khDraw(); prDraw();   // houses (3n-kitmesh.js), street things (3y-props.js)
-  leavesDraw();   // 3x-plants.js
+  leavesDraw(mir);   // 3x-plants.js
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
   drawLit(CH3.glob.land, DETO);
-  const oldSea = !FX.ok || !gfx().post; if (oldSea) drawLit(CH3.glob.water, { water: true });
+  const oldSea = mir || !FX.ok || !gfx().post; if (oldSea) drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
   xeRender();   // real-looking vehicles (3z2-xethat.js)
   rpDraw(); useProg(P_LIT);   // people (3w-people.js)
-  ckDraw();   // cockpit around the driver (3u-cockpit.js)
+  if (!mir) { ckDraw(); mirDraw(); } else if (mir > 1) xeOwnDraw(true);   // cockpit around the driver (3u-cockpit.js), its mirrors; a wing mirror shows the car's own side
   for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined && k !== 'cyl') drawInst(IM[k]);
   drawInst(QB.sig);
@@ -485,16 +492,14 @@ function render() {
   honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
   if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
-  wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
+  if (!mir) wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
   drawQuads(P_BILL, QB.billN, TEX.atlas, false);
   if (night > 0.05) { cullStatic(QB.halo, false); drawQuads(P_BILL, QB.halo, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_BILL, QB.billA, TEX.atlas, true);
   drawQuads(P_BEAM, QB.beam, TEX.atlas, true);
-  drawRain();
+  if (!mir) drawRain();
   gl.bindVertexArray(null);
-  postEnd();
-  drawOverlay();
 }
 
 /* ---------- 2D overlay: labels, floating text, crosshair, arrows ---------- */

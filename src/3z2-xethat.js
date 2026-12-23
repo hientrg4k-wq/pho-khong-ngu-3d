@@ -76,7 +76,7 @@ function xeBuild(k) {
   for (const n in D.p) {
     const P = xePart(D.p[n]);
     if (n === 'lf' && !C.lf) X.lamp[0] = xeLampAt(P); if (n === 'lr' && !C.lr) X.lamp[1] = xeLampAt(P);
-    if (n === 'paint' || n === 'far') X.raw = P;   // the far shape also makes the dents
+    if (n === 'paint' || n === 'far' || k === 'noithat' && n === 'trim') X.raw = P; if (n === 'inner' && C.own) X.rawIn = P;   // the far shape also makes the dents
     X.p[n] = xeMesh(P.V, P.I, T, n === 'far' ? 90 : n.startsWith('wheel') ? mx * 4 : mx);
     if (n === 'far') X.sh = xeMesh(P.V, P.I, T, 90);
   }
@@ -209,8 +209,8 @@ const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
 function xeOwn(m, M, r, g, b, e) { if (!m) return; const n = m.count; if (n >= m.max) return; instPushM(m, M, r, g, b, e); m.count = n; XE.own.push([m, m.data.slice(n * 16, n * 16 + 16)]); }
 const _CABU = new Float32Array(16);
-function xeOwnDraw() {
-  const v = P.car, F = v && XE.own.length && xeFit(v); if (!F) { XE.own.length = 0; return; }
+function xeOwnDraw(keep) {
+  const v = P.car, F = v && XE.own.length && xeFit(v); if (!F) { if (!keep) XE.own.length = 0; return; }
   const R = m34(_XB, v.x, (v.ez || 0) + (v._el || 0), v.y, v.a, v._ep || 0, v._er || 0, 1), u = useProg(P_LITA).u;
   for (let i = 0; i < 3; i++) { const f = 1 / F[i], a = R[i], b = R[i + 4], c = R[i + 8]; _CABU[i * 4] = a * f; _CABU[i * 4 + 1] = b * f; _CABU[i * 4 + 2] = c * f; _CABU[i * 4 + 3] = -(a * R[3] + b * R[7] + c * R[11] + (i < 2 ? F[3 + i] : 0)) * f; }
   _CABU[12] = 1; _CABU[13] = -13; _CABU[14] = 12.3; _CABU[15] = 7.6; gl.uniform4fv(u.uCab, _CABU);
@@ -220,7 +220,7 @@ function xeOwnDraw() {
     gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); m.upF = -1;
     gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, 1); R3.calls++;
   }
-  gl.uniform4f(u.uCab, 0, 0, 0, 0); _CABU[12] = 0; gl.uniform4fv(u.uCab, _CABU); gl.bindVertexArray(null); XE.own.length = 0;
+  gl.uniform4f(u.uCab, 0, 0, 0, 0); _CABU[12] = 0; gl.uniform4fv(u.uCab, _CABU); gl.bindVertexArray(null); if (!keep) XE.own.length = 0;
 }
 // the ceiling, the pillars and the rails over the doors of the shared cabin (its photo model has none)
 function xeLiner() {

@@ -164,13 +164,13 @@ function leafState(P) {
   gl.uniform1f(u.uLeaf, 1); gl.uniform2f(u.uSway, R3.time, windK());
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LEAF.tex);
 }
-function leavesDraw() {
+function leavesDraw(mir) {
   if (!LEAF.on) return;
   gl.disable(gl.CULL_FACE);
   let any = false;
   for (const c of VIS) if (c.m.leaf) { if (!any) { leafState(P_LITA); any = true; } gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, gl.UNSIGNED_INT, 0); R3.calls++; R3.tris += c.m.leaf.tris; }
   ruLeaves();   // the forest (6zzd-rung.js)
-  if (GFX.level !== 'low') grassDraw();   // LOW (weak phones): leaves, but no grass and no leafy shadows
+  if (GFX.level !== 'low' && !mir) grassDraw();   // LOW (weak phones): leaves, but no grass and no leafy shadows
   if (R3.prog === P_LITA) { gl.uniform1f(P_LITA.u.uLeaf, 0); gl.uniform2f(P_LITA.u.uSway, 0, 0); }
   gl.enable(gl.CULL_FACE);
 }

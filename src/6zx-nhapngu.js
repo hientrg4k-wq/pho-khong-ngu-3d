@@ -175,7 +175,8 @@ function nnJobTick(dt) {
   nnSquad(J, d);
   if (!J.crew) { if (d < 620) { J.crew = spawnCrew(J.x, J.y, J.def, 3 + Math.min(3, nnRank())); J.crew.hq = J; J.crew.moveT = 1e9; } return; }
   if (!GANG.crews.includes(J.crew) || !gangAlive(J.crew.members).length) {
-    if (J.crew.members.some(e => e.state !== 'down' && !e.gone) || (d > 1500 && !J.met)) { J.crew = null; return; }
+    // cleared away before the player met them (too far from the camera): they come again, it is no win
+    if (J.crew.members.some(e => e.state !== 'down' && (!e.gone || !J.met)) || (d > 1500 && !J.met)) { J.crew = null; return; }
     const m = 80000 * (nnRank() >= 5 ? 2 : 1); nnJobEnd(); G.money += m; sfxCash(); bigMsg('HOÀN THÀNH NHIỆM VỤ', 'Dân cảm ơn bộ đội · thưởng ' + fmtMoney(m), 'good', 4); nnGain(40, 'Dẹp băng quậy phá'); xpGain(60, 'nhiệm vụ quân đội'); save(); return;
   }
   if (d < 170 && !J.met) { J.met = true; gangProvoke(J.crew); }
