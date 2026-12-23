@@ -429,7 +429,7 @@ function tvDraw(mir) {
     gl.uniform4f(u.uLe, TV.lunO[0], TV.lunO[1], TV.lun > 0 || TV.lunOn ? 1 : 0, R3.night); gl.bindVertexArray(TV.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); R3.calls++;
   }
   if (mir < 1) { tvRibbons(); const R = TV.rib; if (R.n) { P = useProg(P_VET); u = P.u; tvBind(P); gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, R3.time % 9000); gl.bindVertexArray(R.vao); gl.bindBuffer(gl.ARRAY_BUFFER, R.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, R.d.subarray(0, R.n * 10)); gl.drawArrays(gl.TRIANGLES, 0, R.n); R3.calls++; } }
-  gl.disable(gl.BLEND); if (mir < 1 && typeof thDraw === 'function') thDraw();   // creatures in the storm (6zzz7-thanthu.js)
+  gl.disable(gl.BLEND); if (mir < 1 && typeof thDraw === 'function') thDraw(mir);   // creatures in the storm (6zzz7-thanthu.js)
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white); gl.depthMask(true); gl.enable(gl.CULL_FACE);
 }
 // how big the moon looks (rad): a little more near the horizon, much more for a super moon
@@ -447,7 +447,7 @@ function tvStrike(az, el, o = {}) {
 }
 function tvTick(dt) {
   // the weather (2-game.js) flashes: show where it struck, mostly somewhere in view; the closer it is the sooner its thunder comes
-  const f = G.flash || 0; if (f > TV.fp + 0.3 && f > 0.5 && (R3.rain || 0) > 0.3 && !CV.in && TV.ok) { const w = R3.fwd || [1, 0, 0], a = Math.atan2(w[2], w[0]) + (Math.random() < 0.7 ? (Math.random() - 0.5) * 1.5 : Math.random() * TAU), nr = G.thunderT > 0 && G.thunderT < 1.2; tvStrike(a, 0.24 + Math.random() * 0.3, { near: nr, flat: !nr && Math.random() < 0.35 }); } TV.fp = f;
+  const f = G.flash || 0; if (f > TV.fp + 0.3 && f > 0.5 && (R3.rain || 0) > 0.3 && !CV.in && TV.ok) { const w = R3.fwd || [1, 0, 0], a = Math.atan2(w[2], w[0]) + (Math.random() < 0.7 ? (Math.random() - 0.5) * 1.5 : Math.random() * TAU), nr = G.thunderT > 0 && G.thunderT < 1.2, am = TV.aim; TV.aim = null; if (am) tvStrike(am[0], am[1], { near: true, flat: Math.random() < 0.6 }); else tvStrike(a, 0.24 + Math.random() * 0.3, { near: nr, flat: !nr && Math.random() < 0.35 }); } TV.fp = f;
   for (const b of TV.bolts) { b.t += dt; const k = b.t / 0.055 | 0; b.i = k < b.q.length ? b.q[k] : 0; b.end = k >= b.q.length; } if (TV.bolts.some(b => b.end)) TV.bolts = TV.bolts.filter(b => !b.end);
   const F = TV.flS; if (F && F.q) { F.t += dt; const x = F.t / 0.07, k = x | 0; TV.fl = k < F.q.length ? F.q[k] : 0; if (k >= F.q.length) TV.flS = null; } else TV.fl = 0;
   for (const m of TV.met) m.t += dt; if (TV.met.length) TV.met = TV.met.filter(m => m.t < Math.max(m.T * (1 + m.l), m.T * 0.35 + (m.tr || 0)));

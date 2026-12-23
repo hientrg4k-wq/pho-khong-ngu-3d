@@ -228,7 +228,7 @@ function drawBoat3(v, look, npc) {
   if (night > 0.2 && !cano && (v.driver || npc)) qPush(QB.billA, v.x + ca * 10, lift + 26, v.y + sa * 10, 0, 40, 40, ...atCell(AT.soft), 1, 0.85, 0.5, 0.5 * night);
 }
 function drawBoats3() {
-  honDraw(); leoDraw(); cheDraw(); seDraw(); dbDraw(); cuuDraw(); ddDraw(); chaoDraw(); dpDraw(); ruDraw(); pcDraw(); drawStory5();   // the story's boats and crates (6zz3-story5.js)
+  honDraw(); thuDropDraw(); leoDraw(); cheDraw(); seDraw(); dbDraw(); cuuDraw(); ddDraw(); chaoDraw(); dpDraw(); ruDraw(); pcDraw(); drawStory5();   // the story's boats and crates (6zz3-story5.js)
   for (const b of BOAT.npc) drawBoat3(b, b.look, true);
   BOAT.isl.forEach((c, k) => { if (inView(c.x, c.y, 20)) instPush(BOAT.got.includes(k) ? IM.btChestO : IM.btChest, c.x, groundZ(c.x, c.y), c.y, c.k * 1.3, 0, 0, 1.25, 1, 1, 1, 0); });
 }

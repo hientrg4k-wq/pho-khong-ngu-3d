@@ -183,8 +183,15 @@ function glShader(type, src) {
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); console.error(log); throw new Error('shader: ' + log); }
   return s;
 }
+// smoothstep(big, small, x) (falling instead of rising) is left open by the language and some phones draw nonsense: written the safe way round here
+const GL_FALL = `
+float fallstep(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }`;
+function glSafe(src) {
+  let n = 0; const s = src.replace(/\bsmoothstep\(\s*(-?\d*\.\d+)\s*,\s*(-?\d*\.\d+)\s*,/g, (m, a, b) => +a > +b ? (n++, 'fallstep(' + b + ', ' + a + ',') : m); if (!n) return src;
+  const at = /precision\s+highp\s+float\s*;/.test(s) ? /precision\s+highp\s+float\s*;/ : /#version 300 es/; return s.replace(at, m => m + GL_FALL);
+}
 function glProgram(vs, fs) {
-  const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  vs = glSafe(vs); fs = glSafe(fs); const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }

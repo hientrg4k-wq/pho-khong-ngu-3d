@@ -1209,6 +1209,14 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - **Muốn xem ngay:** Esc → **SỰ KIỆN** → **BẦU TRỜI** → chọn. Đồng hồ tự nhảy tới giờ đó.
 - Nhìn tận mắt thì được ghi vào **Sổ ngắm trời** (điện thoại **U** → SỔ TAY) và cộng kinh nghiệm. Ngắm đủ 10 thì thưởng 500.000₫.
 
+### Thần thú đêm giông
+
+- Đêm nào **mưa to sấm chớp**, giữa những tia sét có thể thấy một con thần thú bay ngang thành phố: 🐉 **Rồng** đuổi theo viên ngọc, 🔥 **Phượng hoàng**, 🐋 **Cá Ông**, 🐢 **Rùa Vàng** chở tháp ngậm gươm, 🕊️ **đàn chim Lạc**.
+- Nghe tiếng gầm lạ hay thấy dòng *"Có gì đó đang bay trong mây giông..."* thì ngẩng lên, hoặc bấm **G** để mắt tự nhìn theo nó.
+- Con nào bay qua cũng **đánh rơi một báu vật**, có cột sáng chỉ chỗ. Tới nhặt được 150.000₫. Đủ năm món được thêm **1.000.000₫** và danh hiệu Người Của Trời.
+- **Muốn gặp ngay:** Esc → **SỰ KIỆN** → **THẦN THÚ ĐÊM GIÔNG** → chọn con muốn xem, trời nổi giông liền.
+- Đã gặp con nào, có báu vật gì đều ghi trong **SỔ TAY** (điện thoại **U**).
+
 ### Bầu trời: khinh khí cầu, dù lượn, cáp treo
 
 - **Khu du lịch Bầu trời** (biểu tượng 🎈) ở bờ biển phía nam, ngay phía bắc cổng chợ nổi.

@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a2-hieuung.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -256,6 +256,7 @@ const FILE_VN = {
   '3y4-tranhnha.js': ['Tranh và hoa văn trong nhà', 'Tranh, lịch, báo cũ, thảm, sàn gỗ, nhãn hộp... tự vẽ bằng code.'],
   '6zzz4-dodac.js': ['Đồ đạc trong nhà', 'Giường, sofa, bếp, bàn thờ, quầy, kệ hàng, máy tập, dàn máy net...'],
   '6zzz6-thienvan.js': ['Hiện tượng trên trời', 'Lịch và diễn biến của 10 hiện tượng: mưa sao băng, sao chổi, nhật thực, nguyệt thực, siêu trăng, cực quang...; sổ ngắm trời, người đi đường dừng lại xem.'],
+  '3z3-thanthudata.js': ['Dữ liệu hình năm thần thú', 'Sinh tự động bằng tools/make-thanthu.js: rồng, phượng, chim Lạc nặn bằng code; cá voi, rùa từ Sketchfab (CC BY). Không sửa tay.'],
   '6zzz7-thanthu.js': ['Thần thú đêm giông', 'Rồng, Phượng Hoàng, Cá Ông, Rùa Vàng và đàn chim Lạc bay giữa sấm chớp.'],
   '6zzz5-noithatnha.js': ['Bày đồ cho từng loại nhà', 'Nhà dân, tiệm, quán cà phê, salon xe, phòng trọ, biệt thự, căn cứ băng.'],
   '3u4-camnha.js': ['Camera trong nhà', 'Camera bám sát sau lưng khi ở trong phòng, không chui qua tường, tự nhìn cao lên khi sát tường'],
