@@ -110,6 +110,8 @@ const { openGame, checker, near } = require('./lib');
   // 7. the mouse cursor (no locked pointer): a click hits the zombie under the cursor, off to one side
   r = await page.evaluate((N) => {
     P.weapon = 'pistol'; P.ammo.pistol = 30; P.fireCD = 0; P.fireQ = 0; P.aiming = false; IN.mouse.aim = false;
+    sungReset();   // the kick of the burst before is not this check's business (6zzq-dasung.js)
+    for (let i = vehicles.length; i--;) if (vehicles[i] !== P.car && Math.hypot(vehicles[i].x - START.x, vehicles[i].y - START.y) < 420) vehicles.splice(i, 1);   // passing traffic stops the bullet
     P.x = START.x; P.y = START.y; P.vx = P.vy = 0; P.a = N; CAM.yaw = N; CAM.pitch = 0.2; CAM.userT = 9;
     for (let i = 0; i < 20; i++) updateCamera(1 / 60);
     const z = spawnZombie(P.x + 70, P.y - 150, 'walker'); z.spd = 0; z.hp = 9999;
