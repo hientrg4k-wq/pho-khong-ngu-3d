@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a2-hieuung.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3a2-hieuung.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -169,6 +169,8 @@ const FILE_VN = {
   '1c-east.js': ['Khu đô thị mới phía đông', 'Lưới đường riêng, tòa tháp kính, siêu thị, cảng container, 2 cầu. Sinh sau thành phố cũ bằng bộ số ngẫu nhiên riêng để thành phố cũ không đổi.'],
   '2-game.js': ['Luật chơi chính', 'Đồng hồ ngày đêm, AI lái xe (bám xe trước, nhường đường, ngã tư, vượt, tay lái lụa, tìm đường khi kẹt), người chơi đi bộ và lái xe, truy nã, sinh xe/người, nhiệm vụ, tương tác, lưu game, thời tiết, và hàm update() chạy mỗi khung hình.'],
   '3a-gl.js': ['Engine WebGL2', 'Bộ máy vẽ 3D tự viết: toán ma trận, dựng hình học, shader (ánh sáng, bóng đổ, đường ướt, đèn rọi), vẽ hàng loạt (instancing), hậu kỳ (bloom, chỉnh màu), ảnh bề mặt thật.'],
+  '3a3-troi.js': ['Bầu trời: mây, mặt trời, trăng, sao, sét', 'Mây 3D vẽ dần vào một tấm ảnh cả vòm trời; mặt trời, trăng có ảnh thật và tuần trăng, sao thật, dải Ngân Hà, sét, sao băng, sao chổi, cực quang; bóng mây trên mặt đất.'],
+  '3a4-trangdata.js': ['Ảnh mặt trăng thật (NASA)', 'Sinh tự động bằng tools/make-trang.py.'],
   '3a2-hieuung.js': ['Nước, bóng khuất góc, tia nắng', 'Hiệu ứng lớn: nước biển có sóng, phản chiếu, bọt; bóng tối ở góc khuất; tia nắng xuyên qua cây và nhà.'],
   '3g-texhd.js': ['Dữ liệu ảnh bề mặt nét gấp đôi', 'Ảnh Poly Haven 1024 điểm cho mức CAO. Tự sinh bằng tools/make-texhd.py, không sửa tay.'],
   '3p2-nhamoi.js': ['Tám kiểu nhà phố dựng bằng code', 'Nhà kính, tập thể, kiểu Pháp, cấp bốn, khách sạn mini, gạch mộc, tân cổ điển, đang xây.'],

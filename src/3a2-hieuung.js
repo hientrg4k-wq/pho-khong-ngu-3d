@@ -12,9 +12,14 @@ const FS_WATER = `#version 300 es
 precision highp float;
 in vec3 vPos; out vec4 oCol;
 uniform vec3 uCam; uniform vec3 uFogCol; uniform vec2 uFog; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uZen; uniform vec3 uHor;
-uniform sampler2D uNor; uniform sampler2D uScene; uniform highp sampler2D uDepth; uniform mat4 uVP; uniform vec2 uPj; uniform vec3 uFwd; uniform vec2 uPx; uniform int uSteps; uniform float uWind; uniform float uNight; uniform float uRain;
+uniform sampler2D uNor; uniform sampler2D uScene; uniform highp sampler2D uDepth; uniform mat4 uVP; uniform vec2 uPj; uniform vec3 uFwd; uniform vec2 uPx; uniform int uSteps; uniform float uWind; uniform float uNight; uniform float uRain; uniform sampler2D uD0; uniform vec4 uSunD; uniform vec3 uHoB; uniform float uDm; uniform vec3 uGl; uniform vec3 uGc; uniform vec3 uFogB; uniform vec2 uFogS;
 float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }   // depth buffer to distance along the view
-vec3 sky(vec3 d) { float y = max(d.y, 0.0); vec3 c = mix(uHor, uZen, smoothstep(-0.02, 0.55, y)); return c + uSunCol * pow(max(dot(d, uSunDir), 0.0), 24.0) * 0.25 * (1.0 - uNight); }
+// the sky in the water: the same colours and clouds as FS_TROI in 3a3-troi.js, without the fine things
+vec3 sky(vec3 d) {
+  float y = max(d.y, 0.0), s = dot(normalize(d.xz + 1e-5), normalize(uSunD.xz + 1e-5)) * 0.5 + 0.5; s *= s; vec3 c = mix(mix(uHoB, uHor, s), uZen, 1.0 - exp(-y * 3.3));
+  c += (vec3(0.95, 0.30, 0.05) * exp(-y * 7.5) * s * s + vec3(0.55, 0.23, 0.2) * exp(-y * 3.2) * s * 0.5) * uSunD.w + uSunCol * pow(max(dot(d, uSunDir), 0.0), 24.0) * 0.2 * (1.0 - uNight);
+  if (uDm > 0.0) { vec4 m = texture(uD0, d.xz / ((1.0 + y) * 1.03) * 0.5 + 0.5); c = c * (1.0 - m.a) + m.rgb * m.rgb * 2.0; } return c;
+}
 void main() {
   vec3 toP = vPos - uCam; float dist = length(toP); vec3 V = -toP / dist;
   // three layers of small waves over a slow swell, each its own way
@@ -44,14 +49,14 @@ void main() {
   }
   vec3 col = mix(body, rf, fr);
   // the sun's glitter
-  vec3 H = normalize(V + uSunDir); float g = pow(max(dot(n, H), 0.0), 420.0); col += uSunCol * g * (3.2 - 1.6 * uNight) * (1.0 - far * 0.5);
+  vec3 H = normalize(V + uGl); float g = pow(max(dot(n, H), 0.0), 420.0) + pow(max(dot(n, H), 0.0), 60.0) * 0.035; col += uGc * g * 3.2 * (1.0 - far * 0.5);
   // foam: a broken line that runs up and down the shore, streaks on the crests when it blows
   float fo = 0.0, nz = texture(uNor, p * 0.021 + vec2(t * 0.02, 0.0)).x * 0.6 + texture(uNor, p * 0.06 - vec2(0.0, t * 0.03)).y * 0.4;
   if (deepH < 14.0) { float w = sin(deepH * 1.15 - t * 1.5 + a.x * 2.0) * 0.5 + 0.5; fo = smoothstep(4.4, 0.4, deepH) * smoothstep(0.42, 0.62, nz + 0.12 * w) + smoothstep(0.8, 1.0, w) * smoothstep(10.0, 3.0, deepH) * smoothstep(0.5, 0.62, nz) * 0.7; }
   fo += smoothstep(0.68, 0.8, a.x * 0.5 + 0.5) * smoothstep(0.55, 0.7, nz) * uWind * 0.6 * (1.0 - far);
   col = mix(col, lit * 0.92, clamp(fo, 0.0, 0.85));
   if (uRain > 0.0) col = mix(col, uSky * 0.4, 0.18 * uRain * smoothstep(0.55, 0.9, texture(uNor, p * 0.12 + fract(t * 3.0)).x));
-  oCol = vec4(mix(col, uFogCol, smoothstep(uFog.x, uFog.y, dist)), 1.0);
+  float fs = dot(normalize(toP.xz + 1e-5), uFogS) * 0.5 + 0.5; oCol = vec4(mix(col, mix(uFogB, uFogCol, fs * fs), smoothstep(uFog.x, uFog.y, dist)), 1.0);
 }`;
 // ambient occlusion (r) and sun shafts (g) at half size, from the depth picture
 const FS_AO = `#version 300 es
@@ -134,14 +139,14 @@ function fxWater(m) {
   gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, FX.nor); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(u.uNor, 8); gl.uniform1i(u.uScene, 3); gl.uniform1i(u.uDepth, 7); gl.uniform1f(u.uTime, R3.time % 4000); gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform2f(u.uPx, 1 / CW, 1 / CH);
-  gl.uniform1i(u.uSteps, deep ? gfx().fx > 1 ? 22 : 12 : 0); gl.uniform1f(u.uWind, clamp(0.25 + (R3.cloud || 0) * 0.35 + (R3.rain || 0) * 0.6, 0, 1.2)); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uRain, R3.rain || 0);
+  gl.uniform1i(u.uSteps, deep ? gfx().fx > 1 ? 22 : 12 : 0); gl.uniform1f(u.uWind, clamp(0.25 + (R3.cloud || 0) * 0.35 + (R3.rain || 0) * 0.6, 0, 1.2)); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uRain, R3.rain || 0); tvWater(u);
   gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); R3.calls++; useProg(P_LIT);
 }
 // shade in the corners and shafts of sun: called with the finished frame resolved (postEnd)
 function fxShade() {
   FX.shaded = false; if (!fxDeep()) return;
   FX.resolve(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(SKYVAO);
-  const hi = gfx().fx > 1, s = R3.sunDir, f = s[0] * R3.fwd[0] + s[1] * R3.fwd[1] + s[2] * R3.fwd[2], sx = (s[0] * R3.right[0] + s[1] * R3.right[1] + s[2] * R3.right[2]) / Math.max(f, 0.01) / R3.tanX * 0.5 + 0.5, sy = (s[0] * R3.up[0] + s[1] * R3.up[1] + s[2] * R3.up[2]) / Math.max(f, 0.01) / R3.tanY * 0.5 + 0.5;
+  const hi = gfx().fx > 1, s = TV.ok ? TV.sun : R3.sunDir, f = s[0] * R3.fwd[0] + s[1] * R3.fwd[1] + s[2] * R3.fwd[2], sx = (s[0] * R3.right[0] + s[1] * R3.right[1] + s[2] * R3.right[2]) / Math.max(f, 0.01) / R3.tanX * 0.5 + 0.5, sy = (s[0] * R3.up[0] + s[1] * R3.up[1] + s[2] * R3.up[2]) / Math.max(f, 0.01) / R3.tanY * 0.5 + 0.5;
   const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * (1 - R3.night) * (1 - (R3.cloud || 0) * 0.8) * (1 - (G.fog || 0) * 0.5) * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) : 0;
   let P = FX.P_AO, u = P.u; gl.useProgram(P.p); R3.prog = P; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); gl.uniform1i(u.uDepth, 7);
   gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : 8); if (HOMES.inside && nhaCam()) gl.uniform2f(u.uRS, 7.5, 1.75); else gl.uniform2f(u.uRS, 15, 2.1);

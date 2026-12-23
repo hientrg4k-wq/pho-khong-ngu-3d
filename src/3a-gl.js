@@ -190,7 +190,9 @@ function glProgram(vs, fs) {
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
   return { p, u, frame: -1 };
 }
-const FOG_GLSL = `uniform vec3 uFogCol; uniform vec2 uFog; uniform vec3 uCam;`;
+// the haze far away: uFogCol toward the sun, uFogB on the other side (they differ only at dusk and dawn)
+const FOG_GLSL = `uniform vec3 uFogCol; uniform vec3 uFogB; uniform vec2 uFogS; uniform vec2 uFog; uniform vec3 uCam;
+vec3 fogC(vec3 p) { vec2 h = p.xz - uCam.xz; float s = dot(h / (length(h) + 1e-3), uFogS) * 0.5 + 0.5; return mix(uFogB, uFogCol, s * s); }`;
 const VS_LIT = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 aCol; layout(location=3) in vec2 aUV;
 layout(location=4) in vec4 iR0; layout(location=5) in vec4 iR1; layout(location=6) in vec4 iR2; layout(location=7) in vec4 iCol;
@@ -217,10 +219,12 @@ in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vM
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; uniform float uInn; ${FOG_GLSL}
 ${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
-uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
+uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
+// the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
+float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
   vec4 sc = uShadowVP * vec4(p + n * 1.4, 1.0);
@@ -374,7 +378,7 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
       vec3 rm = vEm > 0.0 ? (h < 0.7 ? vec3(1.0, 0.8, 0.5) : vec3(0.86, 0.93, 1.0)) * (0.65 + 0.35 * h) * (0.75 + 0.25 * vUV.y) : h < 0.4 ? mix(vec3(0.5, 0.48, 0.43), t < 0.5 ? vec3(0.36, 0.42, 0.44) : vec3(0.5, 0.36, 0.3), step(0.5, h * 2.5)) * (0.75 + 0.25 * sin(q.x * 40.0)) : vec3(0.09, 0.105, 0.12);
       base = mix(rm, t < 0.45 ? vec3(0.8, 0.8, 0.78) : t < 0.75 ? vec3(0.17, 0.18, 0.2) : vec3(0.38, 0.24, 0.14), fk); gls = 1.0 - fk; gem = vEm * (1.0 - fk);
     }
-    float sh = sunShadow(vPos, n);
+    float sh = sunShadow(vPos, n); if (uCs.w > 0.0) sh *= cloudSh(vPos);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
     float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
     base *= 1.0 - wet * 0.38;
@@ -432,7 +436,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
   }
   float f = smoothstep(uFog.x, uFog.y, distance(vPos, uCam));
   // uAlpha > 0: see-through (premultiplied, blended ONE / ONE_MINUS_SRC_ALPHA); 0 = solid
-  vec3 fc = mix(col, uFogCol, f);
+  vec3 fc = mix(col, fogC(vPos), f);
   oCol = uAlpha > 0.0 ? vec4(fc * uAlpha, uAlpha) : vec4(fc, 1.0);
 }`;
 // ground decals: instanced quads lying flat
@@ -533,38 +537,13 @@ precision mediump float;
 in vec2 vUV; uniform sampler2D uMap; void main() { if (texture(uMap, vUV, -1.0).a < 0.4) discard; }`;
 const VS_SKY = `#version 300 es
 layout(location=0) in vec2 aQ; out vec2 vQ; void main() { vQ = aQ; gl_Position = vec4(aQ, 0.99999, 1.0); }`;
+// the plain sky, only for a machine where 3a3-troi.js cannot start: a gradient and the sun
 const FS_SKY = `#version 300 es
 precision highp float;
-in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars;
-uniform float uTime; uniform float uCloud; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; out vec4 oCol;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
-float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+in vec2 vQ; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; out vec4 oCol;
 void main() {
-  vec3 d = normalize(uFwd + uRight * vQ.x * uTan.x + uUpV * vQ.y * uTan.y);
-  float y = d.y;
-  vec3 c = mix(uHor, uZen, smoothstep(-0.02, 0.55, y));
-  c += uGlow * pow(1.0 - clamp(abs(y), 0.0, 1.0), 6.0) * 0.6;
-  if (uStars > 0.0 && y > 0.05) { vec2 g = vec2(atan(d.z, d.x) * 140.0, y * 220.0); vec2 cell = floor(g); float r = h(cell); if (r > 0.985) { float tw = 0.6 + 0.4 * sin(r * 900.0); c += vec3(0.9, 0.92, 1.0) * uStars * tw * smoothstep(0.5, 0.0, length(fract(g) - 0.5)); } }
-  // the sun: a bright disc with a soft halo (hidden at night and behind clouds)
-  float sd = dot(d, uSunD), day = (1.0 - uNight) * smoothstep(-0.05, 0.05, uSunD.y);
-  c += uSunC * (smoothstep(0.9994, 0.9997, sd) * 3.0 + pow(max(sd, 0.0), 220.0) * 0.5) * day * (1.0 - uCloud * 0.85);
-  // clouds: noise on a layer high above, drifting with the wind; more of them in cloudy weather
-  if (y > 0.0) {
-    vec2 p = d.xz / (y + 0.1) * 1.4 + vec2(uTime * 0.01, uTime * 0.004);
-    float n = fbm(p), cov = mix(0.63, 0.3, uCloud);
-    float a = smoothstep(cov, cov + 0.2, n) * smoothstep(0.0, 0.14, y);
-    float lt = clamp((n - fbm(p + uSunD.xz * 0.08)) * 4.0 + 0.55, 0.0, 1.0);     // lit side toward the sun
-    vec3 cc = mix(uHor * 0.72 + uZen * 0.08, uHor * 1.08 + uSunC * 0.18 * day, lt);
-    cc = mix(cc, vec3(dot(cc, vec3(0.33))) * 0.85, uCloud * 0.6);                 // overcast: flatter and greyer
-    c = mix(c, cc, a * mix(0.85, 0.97, uCloud));
-  }
-  if (uBow > 0.01) {   // a rainbow opposite the sun, its second bow faint outside it
-    vec3 bd = normalize(vec3(-uSunD.x, -0.3 * length(uSunD.xz) - 0.02, -uSunD.z)); float an = acos(clamp(dot(d, bd), -1.0, 1.0)), up = smoothstep(-0.02, 0.12, y);
-    for (int k = 0; k < 2; k++) { float t = k == 0 ? (an - 0.66) / 0.075 : 1.0 - (an - 0.86) / 0.1; if (t > 0.0 && t < 1.0) { vec3 rb = vec3(smoothstep(0.42, 0.75, t) + 0.45 * (1.0 - smoothstep(0.0, 0.22, t)), smoothstep(0.18, 0.42, t) * (1.0 - smoothstep(0.66, 0.95, t)), 1.0 - smoothstep(0.32, 0.6, t)); c = mix(c, rb, smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.8, 1.0, t)) * uBow * up * (k == 0 ? 0.55 : 0.07)); } }
-    c += vec3(0.05) * uBow * up * (1.0 - smoothstep(0.55, 0.67, an));
-  }
-  oCol = vec4(c, 1.0);
+  vec3 d = normalize(uFwd + uRight * vQ.x * uTan.x + uUpV * vQ.y * uTan.y), c = mix(uHor, uZen, smoothstep(-0.02, 0.55, d.y)); float sd = dot(d, uSunD);
+  c += uGlow * pow(1.0 - clamp(abs(d.y), 0.0, 1.0), 6.0) * 0.6 + uSunC * (smoothstep(0.9994, 0.9997, sd) * 3.0 + pow(max(sd, 0.0), 220.0) * 0.5) * (1.0 - uNight); oCol = vec4(c, 1.0);
 }`;
 
 const R3 = {
@@ -711,7 +690,7 @@ function glInit() {
   const w = document.createElement('canvas'); w.width = w.height = 2; const g2 = w.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, 2, 2);
   R3.white = glTex(w, false, false);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R3.white); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white);
-  detInit(); leafInit();
+  detInit(); leafInit(); tvInit();   // photo materials, leaves, the sky (3a3-troi.js)
 }
 
 /* ---------- photo materials ----------
@@ -892,6 +871,7 @@ function useProg(P) {
   const u = P.u;
   if (u.uVP) gl.uniformMatrix4fv(u.uVP, false, R3.vp);
   if (u.uFogCol) gl.uniform3fv(u.uFogCol, R3.fogCol);
+  if (u.uFogB) { gl.uniform3fv(u.uFogB, TV.fogB || R3.fogCol); gl.uniform2f(u.uFogS, TV.fs[0], TV.fs[1]); }
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
@@ -903,7 +883,7 @@ function useProg(P) {
     if (ns) { for (let i = 0; i < ns; i++) { const s = S[i]; _SP.set([s.x, s.y, s.z, s.r], i * 4); _SD.set([s.dx, s.dy, s.dz, s.cos], i * 4); _SC.set([s.c[0], s.c[1], s.c[2]], i * 3); } gl.uniform4fv(u.uSpotP, _SP); gl.uniform4fv(u.uSpotD, _SD); gl.uniform3fv(u.uSpotC, _SC); }
     gl.uniformMatrix4fv(u.uModel, false, R3.ident);
     gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uEmi, 1); gl.uniform1i(u.uShadow, 2); gl.uniform1i(u.uDetA, 5); gl.uniform1i(u.uDetN, 6); gl.uniform3fv(u.uDetP, DET.p);
-    gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0); gl.uniform1f(u.uAO, R3.ao || 0);
+    gl.uniformMatrix4fv(u.uShadowVP, false, SHADOW.vp); gl.uniform1f(u.uShadowK, SHADOW.k); gl.uniform1f(u.uShadowTx, 1 / SHADOW.size); gl.uniform1f(u.uWet, R3.wet || 0); gl.uniform1f(u.uAO, R3.ao || 0); gl.uniform1i(u.uCsT, 12); gl.uniform4fv(u.uCs, TV.cs);
   } else {
     if (u.uAtlas) gl.uniform1i(u.uAtlas, 0);
     if (u.uCell) gl.uniform1f(u.uCell, 1 / 8);

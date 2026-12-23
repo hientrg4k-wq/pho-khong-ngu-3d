@@ -190,44 +190,44 @@ function dayInfo() {
 }
 function updateLighting() {
   const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
-  R3.dark = di.dark; R3.night = k; R3.inn = HOMES.inside && nhaCam() && !CUT.on ? Math.min(1, (R3.inn || 0) + (R3.dt || 0.016) * 3) : Math.max(0, (R3.inn || 0) - (R3.dt || 0.016) * 4);
+  R3.dark = di.dark; R3.night = k; tvSun(di); R3.inn = HOMES.inside && nhaCam() && !CUT.on ? Math.min(1, (R3.inn || 0) + (R3.dt || 0.016) * 3) : Math.max(0, (R3.inn || 0) - (R3.dt || 0.016) * 4);
   if (di.zm) {
     R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.1, 0.17, 0.11]; R3.gnd = [0.035, 0.055, 0.035];
-    R3.sunCol = [0.1, 0.17, 0.11]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.25; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95;
+    R3.sunCol = [0.1, 0.17, 0.11]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
     return;
   }
-  const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.012, 0.02, 0.055], nHor = [0.075, 0.09, 0.17], duskHor = [1.05, 0.55, 0.28], duskZen = [0.32, 0.22, 0.45];
+  const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.021, 0.034, 0.084], nHor = [0.095, 0.118, 0.21], duskHor = [1.05, 0.55, 0.28], duskZen = [0.25, 0.25, 0.48];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
-  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.17, 0.195, 0.31], k), [0.66, 0.5, 0.5], du * 0.5);
+  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.215, 0.245, 0.37], k), [0.66, 0.5, 0.5], du * 0.5);
   R3.gnd = mix3([0.52, 0.49, 0.43], [0.06, 0.06, 0.08], k);
   R3.sunCol = mix3(mix3([0.92, 0.85, 0.71], [0.12, 0.145, 0.235], k), [1.15, 0.6, 0.28], du * 0.65);
-  // the sun goes from east to west over the day (in small steps, so the shadows do not crawl), the moon stays
-  { const t = clamp((Math.round(di.h * 40) / 40 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, 0.24 + Math.sin(t) * 0.62, 0.42] : [-0.4, 0.72, -0.45]; }
+  // the sun goes from east to west over the day (in small steps, so the shadows do not crawl), the moon follows its own way at night (3a3-troi.js)
+  { const t = clamp((Math.round(di.h * 40) / 40 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, 0.24 + Math.sin(t) * 0.62, 0.42] : tvMoonDir(); }
   { const s = R3.sunDir, l = Math.hypot(s[0], s[1], s[2]); R3.sunDir = [s[0] / l, s[1] / l, s[2] / l]; }
   const vk = gfx().view; R3.fog = [lerp(700, 420, k) * vk, lerp(2500, 1650, k) * vk];
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
-  weatherLighting();
+  tvLight(); weatherLighting(); tvHor();
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
   if (SEASON_ON) seasonLight();
-  const r = G.rain || 0, cl = Math.max(G.cloud || 0, r * 0.85), fg = G.fog || 0, fl = G.flash || 0, n = R3.night;
+  const r = G.rain || 0, cl = Math.max(G.cloud || 0, r * 0.85), fg = G.fog || 0, fl = Math.max((G.flash || 0) * (TV.bolts.length ? 0.4 : 1), TV.fl * 0.8), n = R3.night;
   R3.wet = G.wet || 0; R3.rain = r; R3.cloud = cl;
   if (cl > 0.001) {
     // clouds: a grey sky, a weak sun, softer light
     const grey = [0.3, 0.32, 0.36].map(c => c * (1 - n * 0.8));
     R3.zen = mix3(R3.zen, grey, cl * 0.7); R3.hor = mix3(R3.hor, grey, cl * 0.55); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), cl * 0.6);
-    R3.sunCol = mul3(R3.sunCol, 1 - cl * 0.62); R3.sky = mul3(R3.sky, 1 - cl * 0.12);
+    R3.sunCol = mul3(R3.sunCol, 1 - cl * 0.62); R3.sky = mul3(R3.sky, 1 - cl * 0.12 * (1 - n));
     R3.stars *= 1 - cl;
   }
   if (r > 0.001) R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
   if (fg > 0.001) {
     // fog: the view closes in and everything far fades into a pale (or, at night, dark blue) haze
-    const mist = mix3([0.74, 0.76, 0.78], [0.1, 0.11, 0.15], n);
+    const mist = mul3(mix3([0.74, 0.76, 0.78], [0.1, 0.11, 0.15], n), 1 - r * 0.38);
     R3.fogCol = mix3(R3.fogCol, mist, fg * 0.85); R3.hor = mix3(R3.hor, mist, fg * 0.9); R3.zen = mix3(R3.zen, mist, fg * 0.6);
     R3.fog = [R3.fog[0] * (1 - fg * 0.95), R3.fog[1] * (1 - fg * 0.84)];
     R3.sunCol = mul3(R3.sunCol, 1 - fg * 0.35); R3.stars *= 1 - fg;
@@ -407,7 +407,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  updateLighting(); setupMatrices(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); setupMatrices(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
@@ -456,13 +456,12 @@ function drawScene(mir) {
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
-  gl.depthMask(false); gl.disable(gl.CULL_FACE);
-  const ps = useProg(P_SKY);
-  gl.uniform3fv(ps.u.uFwd, R3.fwd); gl.uniform3fv(ps.u.uRight, R3.right); gl.uniform3fv(ps.u.uUpV, R3.up); gl.uniform2f(ps.u.uTan, R3.tanX, R3.tanY);
-  gl.uniform3fv(ps.u.uZen, R3.zen); gl.uniform3fv(ps.u.uHor, R3.hor); gl.uniform3fv(ps.u.uGlow, R3.glow); gl.uniform1f(ps.u.uStars, R3.stars);
-  gl.uniform1f(ps.u.uTime, R3.time); gl.uniform1f(ps.u.uCloud, R3.cloud || 0); gl.uniform3fv(ps.u.uSunD, R3.sunDir); gl.uniform3fv(ps.u.uSunC, R3.sunCol); gl.uniform1f(ps.u.uNight, R3.night); gl.uniform1f(ps.u.uBow, HON.bow);
-  gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  if (TV.ok) tvDraw(mir);   // 3a3-troi.js
+  else {
+    gl.depthMask(false); gl.disable(gl.CULL_FACE); const u = useProg(P_SKY).u;
+    gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform3fv(u.uRight, R3.right); gl.uniform3fv(u.uUpV, R3.up); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow);
+    gl.uniform3fv(u.uSunD, R3.sunDir); gl.uniform3fv(u.uSunC, R3.sunCol); gl.uniform1f(u.uNight, R3.night); gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true); gl.enable(gl.CULL_FACE);
+  }
   if (!oldSea) fxWater(CH3.glob.water);   // 3a2-hieuung.js
   useProg(P_LIT);
   // see-through glass (every car and the van): what is inside shows through, lightly tinted
