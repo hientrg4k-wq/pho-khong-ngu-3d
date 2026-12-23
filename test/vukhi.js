@@ -51,7 +51,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('súng bắn tỉa có kính ngắm, thả ra thì hết', r.scope.every(Boolean) && !r.unscope, r.scope);
   c.check('bắn được từ trên xe', r.car === 1, r.car);
   c.check('giữ Tab mở túi, chọn tên là cầm; bấm nhanh thì đổi món', r.bag[0] === 'shop' && r.bag[1] > 25 && r.bag[2] === 5 && r.pick[0] === 'play' && r.pick[1] === 'hammer' && r.tap[0] === 'play' && r.tap[1], [r.bag, r.pick, r.tap]);
-  c.check('mua ở tiệm súng', r.buy[0] > 0 && r.buy[1] === 120000, r.buy);
+  c.check('mua ở tiệm súng', r.buy[0] > 0 && r.buy[1] === 600000, r.buy);
   c.check('có trong bản lưu; băng đảng dùng vài loại mới', r.save && r.gang.some(n => n > 0) && r.sp && r.nan, [r.save, r.gang]);
   c.done(g.errors); await g.browser.close();
 })();

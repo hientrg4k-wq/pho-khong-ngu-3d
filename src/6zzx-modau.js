@@ -64,7 +64,7 @@ function mdBegin(m) {
     { e0: [x - 460, 300, y + 640], e1: [x - 180, 130, y + 300], t0: [x + 420, 10, y - 700], t1: [x + 40, 20, y - 160], d: 5.5, on: () => mdTitle('PHỐ KHÔNG NGỦ', '18 giờ 45, một bãi xe gần trung tâm', 5), say: () => storySay('Minh', 'Phố này không bao giờ ngủ. Tôi cũng vậy, vì nợ.', 3) },
     { e0: [x + 26, 15, y + 36], e1: [x + 12, 16, y + 24], t0: cutAt(x, y, 14.5), d: 5, say: () => storySay('Minh', 'Xưởng xe phá sản, tôi nợ bà Tám năm triệu. Đêm nay là hạn cuối.', 3.6) },
     { e0: [x - 34, 22, y - 34], e1: [x - 20, 18, y - 30], t0: cutAt(x + 26, y + 14, 12), d: 4,
-      on: () => { if (!m.crew) mdThugs(m, x + 52, y + 30, 3, 70); for (const q of m.crew.members) { q.a = Math.atan2(y - q.y, x - q.x); q.post = { x: q.x, y: q.y, a: q.a }; } },
+      on: () => { if (!m.crew) mdThugs(m, x + 52, y + 30, 3, 110); for (const q of m.crew.members) { q.a = Math.atan2(y - q.y, x - q.x); q.post = { x: q.x, y: q.y, a: q.a }; } },
       say: () => { storySay('Đạt Lùn', 'Thằng Minh đây rồi! Tiền của bà Tám đâu?', 2.6); storySay('Minh', 'Anh nói bà cho tôi khất thêm một tuần.', 2.4); storySay('Đạt Lùn', 'Tuần cái đầu mày! Mày biết bố mày là ai không? Anh em, cho nó biết mặt!', 3.6); } },
   ], () => { if (G.mission !== m) return; m.stage = 'danh'; gangProvoke(m.crew); CAM.yaw = P.a = P.aimYaw = Math.atan2(m.crew.members[0].y - P.y, m.crew.members[0].x - P.x); CAM.pitch = 0.2; mdHelp(IN.touch ? 'Chạm nút BẮN để đấm, giữ NGẮM để đỡ đòn' : 'CHUỘT TRÁI để đấm · giữ CHUỘT PHẢI để đỡ, đỡ đúng lúc thì phản đòn'); });
   return true;
@@ -76,7 +76,7 @@ function mdUpdate(m, dt) {
   const v = m.car; if (m.stage === 'het') { m.tgt = m.ring = null; m.obj = m.sub = ''; return; }
   if (m.stage === 'phim') { m.obj = ''; if (!CUT.on && !m.crew) m.stage = 'danh'; return; }
   if (m.stage === 'danh') {
-    if (!m.crew) { mdThugs(m, P.x + 40, P.y + 20, 3, 70); gangProvoke(m.crew); }
+    if (!m.crew) { mdThugs(m, P.x + 40, P.y + 20, 3, 110); gangProvoke(m.crew); }
     m.crew.hate = Math.max(m.crew.hate, 30); const n = mdLeft(m), t = m.crew.members.filter(e => !gangBeaten(e)).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0];
     m.obj = 'Đánh gục <b>người đòi nợ</b>'; m.sub = 'CÒN ' + n + ' NGƯỜI'; m.tgt = null; m.who = t;
     // one at a time, as in the films: a new player always gets a blow in

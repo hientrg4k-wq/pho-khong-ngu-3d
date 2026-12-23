@@ -77,7 +77,7 @@ const { openGame, checker } = require('./lib');
   c.check('sửa xe: hết hỏng, máy về như cũ', r.fixed);
   c.check('nâng máy 2 cấp, lốp, nitro: xe nhanh và bám hơn', r.tune.eng === 2 && r.tune.grip === 1 && r.tune.nitro === 1 && r.faster, r.tune);
   c.check('chọn màu sơn và màu mâm', r.color === '#f4a300' && r.rim === '#e0b13a', { color: r.color, rim: r.rim });
-  c.check('độ xe tốn tiền', r.money === 1000000 - 200000, { money: r.money });
+  c.check('độ xe tốn tiền', r.money === 1000000 - 510000, { money: r.money });
   c.check('cất xe vào gara và lưu lại', r.stored && r.saved);
   c.check('lấy xe ra: còn nguyên màu và đồ độ', r.out);
   c.check('rời gara thì chơi tiếp', r.closed);

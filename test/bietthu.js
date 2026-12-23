@@ -10,7 +10,7 @@ const { openGame, checker } = require('./lib.js');
     const S = KM.villas.filter(V => V.bt); res.n = S.length; const free = (V, u, d) => !solidAt(btX(V, u), btZ(V, d)) && !circAt(btX(V, u), btZ(V, d), 4);
     // shut and full price first
     const V = S.find(q => q.i === 10), e = V.e0; res.shut = S.map(q => !free(q, 110, q.e0 + 0.8)); put(V.gate.x, V.gate.y); step(2); res.h0 = clHint(); G.money = 1000; clAction(); res.poor = [V.own, G.money];
-    G.money = 500000; clAction(); res.buy = [V.own, G.money]; step(60); res.noGang = !V.crew;
+    G.money = 4100000; clAction(); res.buy = [V.own, G.money]; step(60); res.noGang = !V.crew;
     // the way in, room by room, in all three houses
     const way = [[110, -10], [110, 6], [90, 8], [70, 8], [70, 52], [52, 54], [52, 70], [50, 84]], way2 = [[92, 54], [92, 68], [74, 68], [74, 90], [107, 90]];
     res.path = S.map(q => { const o = q.own; q.own = true; btDoor(q); let bad = 0; for (const w of [way, way2]) for (let k = 0; k + 1 < w.length; k++) for (let t = 0; t <= 20; t++) if (!free(q, lerp(w[k][0], w[k + 1][0], t / 20), q.e0 + lerp(w[k][1], w[k + 1][1], t / 20))) bad++; btPosts(q); const pp = [...q.post, ...q.beat, q.gz].map((p, k) => solidAt(p.x, p.y) || circAt(p.x, p.y, 5) ? k + 1 : 0).filter(k => k).join(); q.own = o; btDoor(q); return [bad, pp]; });

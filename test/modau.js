@@ -8,7 +8,7 @@ const { openGame, checker } = require('./lib.js');
   await p.evaluate(() => cutEnd()); await step(20); s = await st(); c.check('bỏ qua phim: ba người đòi nợ đánh', s.st === 'danh' && s.left === 3 && s.money === 20000 && !s.box && s.bar, s);
   await step(600); s = await st(); c.check('đứng im bị đánh cũng không chết', s.hp > 100 && s.st === 'danh', s);
   // a real fight with the fists
-  await step(2400, i => { const m = G.mission; if (m.stage !== 'danh') return true; const t = m.crew.members.filter(e => !gangBeaten(e)).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0]; if (!t) return; P.weapon = 'fist'; P.aimYaw = CAM.yaw = P.a = Math.atan2(t.y - P.y, t.x - P.x); if (dist(t.x, t.y, P.x, P.y) > 20) { P.x += Math.cos(P.a) * 3; P.y += Math.sin(P.a) * 3; } else if (i % 14 === 0) voPunch(); });
+  await step(2400, i => { const m = G.mission; if (m.stage !== 'danh') return true; const t = m.crew.members.filter(e => !gangBeaten(e)).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y))[0]; if (!t) return; P.weapon = 'fist'; P.aimYaw = P.a = Math.atan2(t.y - P.y, t.x - P.x); if (dist(t.x, t.y, P.x, P.y) > 20) { P.x += Math.cos(P.a) * 3; P.y += Math.sin(P.a) * 3; } else if (i % 14 === 0) voPunch(); });
   s = await st(); c.check('đấm gục hết thì sang bước lên xe', s.st === 'xe', s);
   await p.evaluate(() => { const v = G.mission.car; P.x = v.x + 12; P.y = v.y + 20; tryAction(); }); await step(200, () => G.mission.stage === 'chay'); s = await st();
   const cars = await p.evaluate(() => G.mission.cars.length); c.check('lên xe: hai xe đen đuổi', s.st === 'chay' && cars === 2, { s, cars });

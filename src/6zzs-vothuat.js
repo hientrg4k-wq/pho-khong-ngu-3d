@@ -19,14 +19,15 @@ const VO = { on: false, g: 0, t0: -9, up: -9, st: 100, brk: 0, step: 0, last: -9
 
 /* ---------- the player's blows ---------- */
 function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && !(e.knockT > 0) && !e.gone && !e.inCar; }
-function voNear(r, arc) {   // who stands in front, to turn the body to them
-  let b = null, bd = r; const t = e => { if (!voAlive(e)) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
+// who stands in front, to turn the body to them; foe: only those who are after the player (all round, nobody in front)
+function voNear(r, arc, foe) {
+  let b = null, bd = r; const t = e => { if (!voAlive(e) || foe && !ZK[e.kind] && e.tgt !== P) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
   zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
 }
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
   if (ctr) { k = ctr.kind === 'tank' || ctr.kind === 'king' ? 'hook' : 'throw'; P.aim = Math.atan2(ctr.y - P.y, ctr.x - P.x); }
-  else { if (G.t - VO.last > 0.75) VO.step = 0; k = VO_CHAIN[VO.step]; VO.step = (VO.step + 1) % 4; const e = voNear(30, 0.9); if (e) P.aim = Math.atan2(e.y - P.y, e.x - P.x); }
+  else { if (G.t - VO.last > 0.75) VO.step = 0; k = VO_CHAIN[VO.step]; VO.step = (VO.step + 1) % 4; const e = voNear(30, 0.9) || voNear(24, 7, true); if (e) P.aim = Math.atan2(e.y - P.y, e.x - P.x); }
   const M = VO_MV[k]; VO.mv = { k, t: 0, M, hit: false, ctr }; VO.last = G.t + M.T; P.punchT = M.T; P.a = P.aim; VO.ctr = null;
   if (ctr) VO.n.counter++; else if (k === 'kick') VO.n.chain++;
   const e = ctr || voNear(30, 0.6); if (e && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
