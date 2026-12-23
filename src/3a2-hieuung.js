@@ -56,7 +56,7 @@ void main() {
 // ambient occlusion (r) and sun shafts (g) at half size, from the depth picture
 const FS_AO = `#version 300 es
 precision highp float;
-in vec2 vUV; out vec4 oCol; uniform highp sampler2D uDepth; uniform vec2 uPj; uniform vec2 uTan; uniform vec2 uPx; uniform vec3 uSun; uniform float uShaft; uniform int uN;
+in vec2 vUV; out vec4 oCol; uniform highp sampler2D uDepth; uniform vec2 uPj; uniform vec2 uTan; uniform vec2 uPx; uniform vec3 uSun; uniform float uShaft; uniform int uN; uniform vec2 uRS;
 float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }
 vec3 pos(vec2 u) { float d = lin(texture(uDepth, u).r); return vec3((u * 2.0 - 1.0) * uTan, 1.0) * d; }
 void main() {
@@ -66,12 +66,12 @@ void main() {
     // the surface: the flatter of the two neighbours each way
     vec3 r = pos(vUV + vec2(uPx.x, 0.0)) - P, l = P - pos(vUV - vec2(uPx.x, 0.0)), u = pos(vUV + vec2(0.0, uPx.y)) - P, d = P - pos(vUV - vec2(0.0, uPx.y));
     vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(d.z) ? u : d)); if (N.z > 0.0) N = -N;
-    float R = 15.0, o = 0.0, rs = clamp(R / P.z / uTan.y * 0.5, 0.004, 0.16);
+    float R = uRS.x, o = 0.0, rs = clamp(R / P.z / uTan.y * 0.5, 0.004, 0.16);
     for (int i = 0; i < uN; i++) {
       float f = (float(i) + 0.5 + rnd * 0.5) / float(uN), a = float(i) * 2.3999632 + rnd * 6.2831; vec2 q = vUV + vec2(cos(a) * uTan.y / uTan.x, sin(a)) * rs * f;
-      vec3 v = pos(q) - P; float dd = dot(v, v), h = dot(v, N) - 0.25 - P.z * 0.0014; o += max(h, 0.0) / (dd * 0.045 + 1.0) * smoothstep(R * R * 1.8, R * R * 0.5, dd);
+      vec3 v = pos(q) - P; float dd = dot(v, v), h = dot(v, N) - 0.25 - P.z * 0.0014; o += max(h, 0.0) / (dd * 10.125 / (R * R) + 1.0) * smoothstep(R * R * 1.8, R * R * 0.5, dd);
     }
-    ao = clamp(1.0 - o * 2.1 / float(uN), 0.0, 1.0); ao = mix(ao, 1.0, smoothstep(700.0, 1500.0, P.z));
+    ao = clamp(1.0 - o * uRS.y / float(uN), 0.0, 1.0); ao = mix(ao, 1.0, smoothstep(700.0, 1500.0, P.z));
   }
   if (uShaft > 0.0) {
     vec2 s = (uSun.xy - vUV) / 14.0, q = vUV + s * rnd; float w = 1.0; for (int i = 0; i < 14; i++) { if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) sh += step(0.99999, texture(uDepth, q).r) * w; q += s; w *= 0.95; }
@@ -144,7 +144,7 @@ function fxShade() {
   const hi = gfx().fx > 1, s = R3.sunDir, f = s[0] * R3.fwd[0] + s[1] * R3.fwd[1] + s[2] * R3.fwd[2], sx = (s[0] * R3.right[0] + s[1] * R3.right[1] + s[2] * R3.right[2]) / Math.max(f, 0.01) / R3.tanX * 0.5 + 0.5, sy = (s[0] * R3.up[0] + s[1] * R3.up[1] + s[2] * R3.up[2]) / Math.max(f, 0.01) / R3.tanY * 0.5 + 0.5;
   const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * (1 - R3.night) * (1 - (R3.cloud || 0) * 0.8) * (1 - (G.fog || 0) * 0.5) * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) : 0;
   let P = FX.P_AO, u = P.u; gl.useProgram(P.p); R3.prog = P; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); gl.uniform1i(u.uDepth, 7);
-  gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : 8);
+  gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : 8); if (HOMES.inside && nhaCam()) gl.uniform2f(u.uRS, 7.5, 1.75); else gl.uniform2f(u.uRS, 15, 2.1);
   gl.bindFramebuffer(gl.FRAMEBUFFER, FX.ao.f); gl.viewport(0, 0, FX.ao.w, FX.ao.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
   P = FX.P_BLUR; u = P.u; gl.useProgram(P.p); R3.prog = P; gl.uniform1i(u.uDepth, 7); gl.uniform1i(u.uSrc, 3); gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.activeTexture(gl.TEXTURE3);
   for (const [a, b, x, y] of [[FX.ao, FX.ao2, 1 / FX.ao.w, 0], [FX.ao2, FX.ao, 0, 1 / FX.ao.h]]) { gl.bindTexture(gl.TEXTURE_2D, a.t); gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.uniform2f(u.uDir, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3); }

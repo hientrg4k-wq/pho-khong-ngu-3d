@@ -231,7 +231,7 @@ function drawHQ3() {
   drawTurf3();
   const t = G.t;
   for (const H of hqList()) {
-    if (!inView(H.x, H.y, 80)) continue;
+    if (!inView(H.x, H.y, 80) || ringIn(H.x, H.y, H.r)) continue;
     const c = rgb01(H.def.tag), k = (t * 0.8) % 1, mine = hqMember(H);
     qPush(QB.decA, H.x, 0.8, H.y, 0, H.r * 2.2, H.r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], mine ? 0.95 : 0.75);
     qPush(QB.decA, H.x, 0.85, H.y, 0, H.r * 2.2 * (1 + k * 0.5), H.r * 2.2 * (1 + k * 0.5), ...atCell(AT.thin), c[0], c[1], c[2], 0.45 * (1 - k));

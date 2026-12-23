@@ -86,14 +86,14 @@ function ciDone(C, U) {
 }
 // the inside; B(kind, u0, u1, w0, w1, y0, y1, colour, top, bottom), cy, ico, flat as in buildCanCu
 function ciBuild(C, B, cy, ico, flat, sign) {
-  const S = C.st, w = C.B[2], D = C.DD, tag = rgb01(C.H.def.tag), cloth = rgb01(C.H.def.shirt), w2 = rgb01(S.w2), trim = rgb01(S.trim), gold = rgb01('#c9a54a'), dark = rgb01('#1c1b1f'), steel = rgb01('#6f7478'), white = rgb01('#f1ede2'), wood = mat(rgb01('#7a5233'), 10), wood2 = mat(rgb01('#4f3220'), 10), red = rgb01('#a3202c'), warm = rgb01('#ffd79a'), inn = mat(rgb01(['#5a2a2a', '#d5dccb', '#ecd9ae', '#dfe4e9'][C.i]), 14);
+  const S = C.st, w = C.B[2], D = C.DD, tag = rgb01(C.H.def.tag), cloth = rgb01(C.H.def.shirt), w2 = rgb01(S.w2), trim = mat(rgb01(S.trim), 18), gold = rgb01('#c9a54a'), dark = rgb01('#1c1b1f'), steel = rgb01('#6f7478'), white = mat(rgb01('#f1ede2'), 22), wood = mat(rgb01('#7a5233'), 10), wood2 = mat(rgb01('#4f3220'), 10), red = mat(rgb01('#a3202c'), 18), warm = rgb01('#ffd79a'), inn = mat(rgb01(['#7a3a38', '#d5dccb', '#ecd9ae', '#dfe4e9'][C.i]), 22);
   const E = (u0, u1, a, b, y0, y1, c, k, top) => B(k || 'solid', u0, u1, w + a, w + b, y0, y1, c, top), c0 = (u, e, y0, y1, r, c, n, k) => cy(k || 'solid', u, w + e, y0, y1, r, c, n), F = (u0, u1, a, b, y, c) => flat(u0, u1, w + a, w + b, y, c);
   const ceil = 36.4;
   // floors
   for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) F(-46 + i * 15.33, -46 + (i + 1) * 15.33, 2 + j * 16.5, 2 + (j + 1) * 16.5, 0.4, mat(shade(rgb01(['#4a4448', '#9aa79a', '#b98f5e', '#a9b1b8'][C.i]), (i + j) % 2 ? 0.85 : 1.1), 7));
   F(-110, -48, 2, 59, 0.4, wood2); F(48, 110, 2, 59, 0.4, mat(rgb01('#5b2730'), 2)); F(-110, -48, 61, D - 2, 0.4, mat(rgb01('#6d6a68'), 2)); F(48, 110, 61, D - 2, 0.4, wood);
   for (const s of [-1, 1]) for (const a of [26, 76]) F(s < 0 ? -48.2 : 45.8, s < 0 ? -45.8 : 48.2, a, a + 20, 0.45, wood);
-  F(-12, 12, 0, 2, 0.5, trim); F(-10, 10, 2, 90, 0.5, red); for (const s of [-1, 1]) F(s * 10.5 - 0.5, s * 10.5 + 0.5, 2, 90, 0.52, gold);
+  F(-12, 12, 0, 2, 0.5, trim);
   // outer walls: the front with barred windows and the doorway
   const wall = rgb01(S.wall), win = [62, 92], fr = (a, b, y0, y1) => { E(a, b, 0, 1, y0, y1, wall); E(a, b, 1, 2, y0, y1, inn); };
   for (const s of [-1, 1]) {
@@ -108,38 +108,9 @@ function ciBuild(C, B, cy, ico, flat, sign) {
   for (const s of [-1, 1]) for (const a of [26, 76]) { const u = s * 47; E(u - 1, u + 1, a, a + 20, 27, ceil, inn); for (const q of [a, a + 19]) E(u - 1.4, u + 1.4, q, q + 1, 0.4, 27, trim); E(u - 1.4, u + 1.4, a, a + 20, 26, 27.4, trim); }
   // hall: columns, the dais with the great chair, banner and name behind it, lamps
   for (const [u, e] of C.inCol) { E(u - 3.4, u + 3.4, e - 3.4, e + 3.4, 0.4, 3, trim); c0(u, e, 3, 34, 2.4, S.roof === 'chua' ? red : white, 14); E(u - 3.4, u + 3.4, e - 3.4, e + 3.4, 33.4, ceil, trim); }
-  F(-28, 28, 90, D - 2, 0.7, mat(shade(w2, 0.9), 7)); for (const s of [-1, 1]) E(s * 28 - 0.5, s * 28 + 0.5, 90, D - 2, 0.3, 1, gold); E(-28, 28, 89.5, 90.3, 0.3, 1, gold);
-  E(-6, 6, 104, 111, 0.6, 5, dark); E(-5.4, 5.4, 103.6, 110, 5, 6, red); E(-6, 6, 110, 112, 0.6, 25, dark); E(-4.6, 4.6, 109.6, 110, 8, 22, red); for (const s of [-1, 1]) { E(s * 6.4 - 0.9, s * 6.4 + 0.9, 103, 111, 0.6, 9.4, gold); ico('solid', s * 6.4, 10, w + 103.6, 1.4, gold); ico('solid', s * 5.4, 25.6, w + 111, 1.6, gold); } ico('solid', 0, 26.4, w + 111, 2.4, tag);
-  for (const s of [-1, 1]) { E(s * 21 - 5, s * 21 + 5, D - 2.8, D - 2.2, 5, 33, cloth); E(s * 21 - 5, s * 21 + 5, D - 3, D - 2.4, 16, 20, tag); E(s * 21 - 6, s * 21 + 6, D - 3.4, D - 2, 33, 34, gold);
-    c0(s * 25, 95, 0.6, 8, 2.2, gold, 12); c0(s * 25, 95, 8, 8.4, 2.9, rgb01('#ff9a3a'), 12, 'nglow'); }
+  for (const s of [-1, 1]) { E(s * 21 - 5, s * 21 + 5, D - 2.8, D - 2.2, 5, 33, cloth); E(s * 21 - 5, s * 21 + 5, D - 3, D - 2.4, 16, 20, tag); E(s * 21 - 6, s * 21 + 6, D - 3.4, D - 2, 33, 34, gold); }
   sign('BĂNG ' + S.name, C.H.def.tag, 0, w + D - 2.4, 28, 29.2);
-  for (const s of [-1, 1]) {
-    const f = s < 0 ? (a, b) => [-b, -a] : (a, b) => [a, b], X = (a, b, e0, e1, y0, y1, c) => E(...f(a, b), e0, e1, y0, y1, c), so = rgb01(C.i === 2 ? '#7a3b22' : '#3a1c22');
-    X(37, 45, 50, 72, 0.4, 5, so); X(43, 45.4, 50, 72, 5, 11, so); X(37, 45, 49, 51, 0.4, 7.6, so); X(37, 45, 71, 73, 0.4, 7.6, so); X(27, 31, 55, 67, 3.6, 4.4, wood); X(28, 30, 56.4, 65.6, 0.4, 3.6, dark); c0(s * 29, 58, 4.4, 6.4, 0.6, rgb01('#d9a441'), 8, 'glow'); c0(s * 29, 63, 4.4, 5, 1.3, dark, 10);
-    // pictures on the walls of the hall
-    for (const e of [56, 66]) { X(45.4, 45.8, e - 4, e + 4, 14, 19.6, gold); X(45.2, 45.5, e - 3.4, e + 3.4, 14.6, 19, e > 60 ? tag : w2); } }
-  // the altar by the door
-  E(38, 45.6, 6, 13, 0.4, 7, red); E(44, 45.8, 5.4, 13.6, 7, 17, red); E(39, 45.6, 5.4, 6, 7, 16, gold); E(39, 45.6, 13, 13.6, 7, 16, gold); E(38.6, 45.8, 5, 14, 16, 17.4, gold); ico('solid', 43, 10, w + 9.5, 1.8, gold); ico('solid', 43, 12.4, w + 9.5, 1.1, rgb01('#e8b48a')); for (const e of [7.4, 11.6]) c0(40, e, 7, 9, 0.5, rgb01('#ff4030'), 8, 'nglow'); c0(40, 9.5, 7, 8.2, 0.9, gold, 10); for (const q of [-0.4, 0, 0.4]) E(40 + q - 0.06, 40 + q + 0.06, 9.4, 9.5, 8.2, 11, rgb01('#c0392b'));
-  // the bar: the counter, stools, the shelf of bottles, a barrel, a screen
-  E(-92, -88, 8, 46, 0.4, 10, wood2); E(-92.8, -86.8, 7.4, 46.6, 10, 11, mat(rgb01('#2e2a28'), 7)); E(-87.9, -87.6, 8, 46, 2, 2.6, tag, 'nglow'); for (const e of [14, 22, 30, 38]) { c0(-83, e, 0.4, 7, 0.5, steel, 8); c0(-83, e, 7, 7.8, 2.2, red, 12); } for (const [e, c] of [[12, '#d9a441'], [20, '#7bd88f'], [27, '#d9a441'], [40, '#c9302c']]) c0(-89.6, e, 11, 13.6, 0.55, rgb01(c), 8, 'glow');
-  E(-110, -106, 6, 50, 0.4, 8, wood2); for (const y of [8, 13, 18]) E(-110, -106.4, 6, 50, y, y + 0.6, wood); for (let k = 0; k < 26; k++) c0(-108, 7.4 + (k % 13) * 3.3, k < 13 ? 8.6 : 13.6, (k < 13 ? 8.6 : 13.6) + 3.2, 0.7, rgb01(['#d9a441', '#5e8f3a', '#c9302c', '#d8e8f0', '#8a4a1f'][(k * 7) % 5]), 7);
-  E(-70, -54, 57.8, 58.8, 8, 18, dark); E(-69.4, -54.6, 57.5, 57.8, 8.6, 17.4, [0.25, 0.45, 0.7], 'nglow'); c0(-54, 8, 0.4, 9, 4, wood, 14); for (const y of [2, 7]) c0(-54, 8, y, y + 0.7, 4.2, steel, 14);
-  // the card room: round tables with green cloth, chairs, cards and stacks of money, a lamp over each
-  C.cards.forEach(([u, e], k) => { c0(u, e, 0.4, 7, 1.2, dark, 10); c0(u, e, 7, 7.7, 6.6, wood2, 20); c0(u, e, 7.7, 7.9, 5.8, rgb01('#1f6b3c'), 20); for (let q = 0; q < 9; q++) { const a = q * 1.9, r = 1.4 + (q % 3) * 1.3, x = u + Math.cos(a) * r, z = e + Math.sin(a) * r; E(x - 0.5, x + 0.5, z - 0.7, z + 0.7, 7.9, q % 4 ? 8 : 8.7, q % 4 ? (q % 2 ? white : rgb01('#d04a4a')) : rgb01('#7fae7a')); }
-    for (let q = 0; q < 4; q++) { if (k && q === 3) continue; const a = q * Math.PI / 2 + 0.6, x = u + Math.cos(a) * 10.5, z = e + Math.sin(a) * 10.5, bx = Math.cos(a) * 2.6, bz = Math.sin(a) * 2.6; c0(x, z, 0.4, 4.4, 1.6, dark, 8); c0(x, z, 4.4, 5, 2.5, red, 12); E(x + bx - 0.9, x + bx + 0.9, z + bz - 0.9, z + bz + 0.9, 5, 11, wood2); }
-    c0(u, e, 30, ceil, 0.15, dark, 5); c0(u, e, 28.4, 30, 4, rgb01('#1f6b3c'), 14); c0(u, e, 27.9, 28.4, 3.4, warm, 14, 'glow'); });
-  E(104, 109.6, 6, 14, 0.4, 16, rgb01('#c9302c')); E(103.6, 104, 7, 13, 7, 14.6, [0.9, 0.75, 0.3], 'nglow'); E(104, 109.6, 18, 26, 0.4, 16, rgb01('#2a6fb0')); E(103.6, 104, 19, 25, 7, 14.6, [0.4, 0.8, 0.9], 'nglow');   // slot machines
-  // the gun room: racks on the back wall, crates, a bench
-  E(-108, -58, D - 3, D - 2, 4, 24, rgb01('#8b7355')); for (let k = 0; k < 9; k++) { const u = -104 + k * 5.2; E(u + 0.2, u + 0.7, D - 3.8, D - 3.2, 14, 21.6, rgb01('#2b2e31')); E(u - 0.2, u + 1.1, D - 4.1, D - 3, 10.6, 15, rgb01('#3a3f43')); E(u + 1.1, u + 1.9, D - 3.9, D - 3.2, 9.6, 12, rgb01('#2b2e31')); E(u - 0.1, u + 1.4, D - 4, D - 3, 6, 10.6, wood); E(u, u + 0.9, D - 4.2, D - 3.1, 15, 17.4, wood); } E(-108, -58, D - 8, D - 3, 0.4, 5, wood2); for (let k = 0; k < 7; k++) E(-106 + k * 7, -101.6 + k * 7, D - 7.4, D - 4.4, 5, 6.6, k % 2 ? rgb01('#56663a') : rgb01('#8a6a3a'));
-  for (const [u0, u1, a, b, h] of [[-110, -100, 66, 74, 7], [-110, -101, 74.6, 82, 6], [-109, -101.6, 67, 73, 13], [-84, -72, 74, 84, 7]]) { E(u0, u1, a, b, h > 9 ? 7 : 0.4, h, rgb01('#56663a')); E(u0 - 0.2, u1 + 0.2, a + 1.4, a + 2.2, h > 9 ? 7 : 0.4, h + 0.2, rgb01('#3f4c2a')); E(u0 - 0.2, u1 + 0.2, b - 2.2, b - 1.4, h > 9 ? 7 : 0.4, h + 0.2, rgb01('#3f4c2a')); }
-  for (const [q, z] of [[-80, 77], [-76, 81]]) E(q - 1.6, q + 1.6, z - 0.6, z + 0.6, 7, 8.2, steel);
-  // the boss's room: a desk, the chair, a wide bed, the safe, a rug, a wardrobe
-  F(56, 84, 66, 84, 0.5, w2); E(66, 88, 86, 92, 8, 9, wood2); E(67, 72, 86.6, 91.4, 0.4, 8, wood2); E(82, 87, 86.6, 91.4, 0.4, 8, wood2); E(74, 80, 90, 91, 9, 14, dark); E(74.4, 79.6, 91, 91.2, 9.6, 13.6, [0.4, 0.6, 0.9], 'nglow'); c0(84, 89, 9, 13, 0.4, gold, 8); c0(84, 89, 13, 15, 1.8, warm, 12, 'nglow'); E(74, 80, 95, 100, 4, 5.4, dark); E(74, 80, 99.4, 100.6, 5.4, 15, dark); c0(77, 97.5, 0.4, 4, 0.8, steel, 8);
-  E(88, 110, 98, 114, 0.4, 4.6, wood2); E(88.6, 109, 98.6, 113.4, 4.6, 7, white); E(88.6, 102, 98.4, 113.6, 5, 7.6, cloth); E(109, 110, 97, 115, 4, 15, wood2); for (const e of [101, 108]) E(103.6, 108, e - 2.4, e + 2.8, 7, 8.6, white);
-  E(50, 60, D - 11, D - 2, 0.4, 14, steel); E(50.8, 59.2, D - 11.6, D - 11, 1.4, 13, rgb01('#565b60')); c0(55, D - 11.9, 6.6, 8.8, 1.3, gold, 12); E(57, 57.8, D - 12.2, D - 11.6, 6, 9.4, gold);
-  E(98, 110, 62, 70, 0.4, 19.6, wood2); E(97.7, 98, 63, 65.8, 2, 18.6, wood); E(97.7, 98, 66.2, 69, 2, 18.6, wood);
-  // lamps under the ceiling
-  for (const [u, e] of [[0, 30], [0, 70], [-76, 28], [-78, 88], [80, 78]]) { E(u - 7, u + 7, e - 1, e + 1, 35.4, 36.2, white); E(u - 6.6, u + 6.6, e - 0.7, e + 0.7, 35, 35.4, warm, 'glow'); }
+  // the furniture, the floors one walks on and the lamps: nnBase (6zzz5-noithatnha.js)
 }
 function drawCanCu3() {
   if (!IM.ciDoor) return;

@@ -128,10 +128,10 @@ function homeOpen(rnd, max, gap, names, k0) {
 homeOpen(mulberry32(6121), 8, 650, HOME_FAM, 0);
 
 // the floors above and the roof of a house open to visitors: a mesh of their own (drawHomes3)
-function homeUpper(H, b, wallC) {
+function homeUpper(H, b, wallC, ceil) {
   const L = H.L, Y = HOME_H, dark = rgb01('#232326'), white = rgb01('#eeeeea');
   const g = new Geo(), x0 = b.x0 - H.cx, x1 = b.x1 - H.cx, z0 = b.y0 - H.cy, z1 = b.y1 - H.cy, h = Math.max(Y + 14, b.z * HSCALE);
-  g.box(x0, Y, z0, x1, h, z1, wallC, rgb01(b.roof), true);
+  g.box(x0, Y, z0, x1, h, z1, wallC, rgb01(b.roof), true); const cc = rgb01(ceil || '#efece4'); g.box(x0 + 1, Y - 0.3, z0 + 1, x1 - 1, Y - 0.05, z1 - 1, cc, cc, true);   // the white ceiling under it
   const roofC = rgb01(b.roof);
   if (b.roofType === 'tile' || b.roofType === 'tin') g.gable(x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5, h, Math.min(x1 - x0, z1 - z0) * (b.roofType === 'tile' ? 0.34 : 0.2), roofC, shade(wallC, 0.85));
   else g.box(x0, h, z0, x1, h + 2.5, z1, shade(wallC, 0.9), roofC);
@@ -152,13 +152,12 @@ function buildHome(b) {
   if (H.store) { buildStore(H); return; }
   if (H.tro) { buildTro(H); return; }   // the player's rented room (6zzz2-phongtro.js)
   const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H;
-  const rnd = mulberry32(7300 + H.i), wallC = rgb01(b.wall), inC = rgb01(['#efe6d2', '#e3ecd8', '#f1e0d0', '#dfe6ee'][H.i % 4]);
-  const wood = rgb01('#7a5232'), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096');
+  const rnd = mulberry32(7300 + H.i), wallC = rgb01(b.wall), inC = mat(rgb01(['#efe6d2', '#e3ecd8', '#f1e0d0', '#dfe6ee'][H.i % 4]), 22);
+  const wood = mat(rgb01('#7a5232'), 10), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096');
   const B = (g, u0, u1, d0, d1, y0, y1, c, top) => hmBox(g, H, u0, u1, d0, d1, y0, y1, c, top);
   const P = (u, d) => hmPt(H, u, d);
-  // floor: checked tiles in the living room, plain in the kitchen
-  B(s, -L.hw, L.hw, 0, L.D, 0, 0.3, rgb01('#cfc2a6'));
-  for (let u = -L.hw + L.t, a = 0; u < L.hw - L.t - 0.5; u += 6, a++) for (let d = L.t, k = 0; d < L.part - 0.5; d += 6, k++) if ((a + k) % 2) B(s, u, Math.min(u + 6, L.hw - L.t), d, Math.min(d + 6, L.part), 0.3, 0.34, rgb01('#b9ab8e'));
+  // the shell only: floors, furniture and lamps are drawn by nnHome (6zzz5-noithatnha.js)
+  B(s, -L.hw, L.hw, 0, L.D, 0, 0.3, mat(rgb01('#cfc2a6'), 3));
   // walls: sides and back (inside colour), the front with a door, two barred windows and a lit lintel
   B(s, -L.hw, -L.hw + L.t, 0, L.D, 0, Y, inC); B(s, L.hw - L.t, L.hw, 0, L.D, 0, Y, inC); B(s, -L.hw, L.hw, L.D - L.t, L.D, 0, Y, inC);
   for (const sg of [-1, 1]) {
@@ -166,50 +165,23 @@ function buildHome(b) {
     B(s, Math.min(a, w0), Math.max(a, w0), 0, L.t, 0, Y, wallC); B(s, Math.min(w1, e), Math.max(w1, e), 0, L.t, 0, Y, wallC);
     B(s, Math.min(w0, w1), Math.max(w0, w1), 0, L.t, 0, 9, wallC); B(s, Math.min(w0, w1), Math.max(w0, w1), 0, L.t, 20, Y, wallC);
     for (let k = 1; k < 4; k++) { const u = w0 + (w1 - w0) * k / 4; B(s, u - 0.25, u + 0.25, 0.3, 0.9, 9, 20, dark); }
+    const lo = Math.min(a, e), hi = Math.max(a, e) - (sg > 0 ? L.t : 0), l0 = sg < 0 ? lo + L.t : lo; B(s, l0, hi, L.t, L.t + 0.12, 0, 9, inC); B(s, l0, hi, L.t, L.t + 0.12, 20, Y, inC); B(s, Math.min(a, w0), Math.max(a, w0), L.t, L.t + 0.12, 9, 20, inC); B(s, sg < 0 ? l0 : w1, sg < 0 ? w1 : hi, L.t, L.t + 0.12, 9, 20, inC);   // the inner side of the front wall
   }
-  B(s, -L.door, L.door, 0, L.t, 23, Y, wallC);
+  B(s, -L.door, L.door, 0, L.t, 23, Y, wallC); B(s, -L.door, L.door, L.t, L.t + 0.12, 23, Y, inC);
   B(ng, -L.door + 0.5, L.door - 0.5, -0.2, 0, 23.5, 24, rgb01('#ffd98a'));
   B(s, -L.door - 0.6, -L.door, -0.4, L.t, 0, 23, wood); B(s, L.door, L.door + 0.6, -0.4, L.t, 0, 23, wood);
   // partition between the living room and the kitchen, with a doorway
   B(s, -L.hw, L.pdoor[0], L.part, L.part + 1, 0, Y, inC); B(s, L.pdoor[1], L.hw, L.part, L.part + 1, 0, Y, inC); B(s, L.pdoor[0], L.pdoor[1], L.part, L.part + 1, 23, Y, inC);
-  // the living room: sofa, coffee table with a teapot, TV on a cabinet, the family altar, a plant
-  const so = L.sofa, sofaC = rgb01(['#7a4a3a', '#3f5f7a', '#6b6b3a', '#7a3a52'][H.i % 4]);
-  B(s, so.u0, so.u1, so.d0, so.d1, 0, 4.5, sofaC); B(s, so.u0, so.u0 + 2, so.d0, so.d1, 4.5, 10, sofaC);
-  B(s, so.u0, so.u1, so.d0, so.d0 + 1.5, 4.5, 7, sofaC); B(s, so.u0, so.u1, so.d1 - 1.5, so.d1, 4.5, 7, sofaC);
-  for (const d of [so.d0 + 4.5, so.d0 + 11.5]) B(s, so.u0 + 2, so.u1 - 0.4, d - 2.5, d + 2.5, 4.5, 5.4, shade(sofaC, 1.2));
-  const tb = L.table; B(s, tb.u0, tb.u1, tb.d0, tb.d1, 3.4, 4, wood); B(s, tb.u0 + 0.5, tb.u1 - 0.5, tb.d0 + 0.5, tb.d1 - 0.5, 0, 3.4, shade(wood, 0.8));
-  { const [x, z] = P((tb.u0 + tb.u1) / 2, (tb.d0 + tb.d1) / 2); s.cyl(x, z, 4, 5.6, 0.9, 8, white); for (const q of [-2.2, 2.2]) { const [cx, cz] = P((tb.u0 + tb.u1) / 2 + 1.5, (tb.d0 + tb.d1) / 2 + q); s.cyl(cx, cz, 4, 4.8, 0.45, 6, white); } }
-  const tv = L.tv; B(s, tv.u0, tv.u1, tv.d0, tv.d1, 0, 5.5, wood, shade(wood, 1.15)); B(s, tv.u1 - 1.6, tv.u1 - 1, tv.d0 + 2, tv.d1 - 2, 6, 14.5, dark); B(s, tv.u1 - 1.3, tv.u1 - 1, (tv.d0 + tv.d1) / 2 - 1, (tv.d0 + tv.d1) / 2 + 1, 5.5, 6, dark);
-  B(gl, tv.u1 - 1.75, tv.u1 - 1.6, tv.d0 + 2.4, tv.d1 - 2.4, 6.4, 14.1, rgb01('#8fc0ff'));
-  B(s, -7, 5, L.part - 3, L.part, 15, 15.8, rgb01('#8b2a1e')); B(s, -6.5, 4.5, L.part - 3, L.part, 15.8, 16.2, rgb01('#d9a640'));
-  { const [x, z] = P(-1, L.part - 1.5); s.cyl(x, z, 16.2, 17.8, 0.9, 8, rgb01('#c9a54a')); }
-  for (const u of [-5, 3]) { const [x, z] = P(u, L.part - 1.6); ng.ico(x, 17.2, z, 0.5, rgb01('#ff3b2a'), 1.6); }
-  B(s, -3, 1, L.part - 0.6, L.part, 18, 22, dark); B(gl, -2.6, 0.6, L.part - 0.7, L.part - 0.6, 18.4, 21.6, rgb01('#d8c8a8'));
-  { const [x, z] = P(L.hw - L.t - 3, 4); s.cyl(x, z, 0.3, 4, 1.8, 8, rgb01('#8a5a3a')); s.ico(x, 8, z, 3.6, rgb01('#3c8a4a'), 1.1); }
-  // the kitchen: counter with a stove and a sink, fridge, dining table and stools, the stairs going up
-  const co = L.counter; B(s, co.u0, co.u1, co.d0, co.d1, 0, 9.4, white); B(s, co.u0 - 0.2, co.u1 + 0.2, co.d0 - 0.3, co.d1, 9.4, 10, rgb01('#bdb6a8'));
-  const sc = co.u0 + 5; B(s, sc - 3, sc + 3, co.d0 + 1, co.d1 - 1, 10, 10.4, dark);
-  for (const q of [-1.5, 1.5]) { const [x, z] = P(sc + q, (co.d0 + co.d1) / 2); gl.cyl(x, z, 10.4, 10.5, 1.1, 10, rgb01('#ff6a1f')); }
-  { const [x, z] = P(sc - 1.5, (co.d0 + co.d1) / 2); s.cyl(x, z, 10.5, 13.5, 1.6, 10, steel); }
-  B(s, co.u1 - 8, co.u1 - 3, co.d0 + 1, co.d1 - 1, 9.7, 10.1, steel);
-  const fr = L.fridge; B(s, fr.u0, fr.u1, fr.d0, fr.d1, 0, 19, rgb01('#e8ecef')); B(s, fr.u0 + 0.5, fr.u0 + 0.9, fr.d0 - 0.2, fr.d0, 7, 15, steel);
-  const di = L.dine; B(s, di.u - 5, di.u + 5, di.d - 3.5, di.d + 3.5, 7, 7.6, wood); B(s, di.u - 4.4, di.u + 4.4, di.d - 2.9, di.d + 2.9, 0, 7, shade(wood, 0.75));
-  for (const [su, sd] of [[-3, -5.5], [3, -5.5], [-3, 5.5], [3, 5.5]]) B(s, di.u + su - 1.4, di.u + su + 1.4, di.d + sd - 1.4, di.d + sd + 1.4, 0, 4.4, rgb01('#d63a2f'));
-  for (let q = 0; q < 4; q++) { const [x, z] = P(di.u - 3 + q * 2, di.d + (q % 2 ? 1.2 : -1.2)); s.cyl(x, z, 7.6, 8.4, 1, 8, white); }
-  const st = L.stairs;
-  for (let k = 0; k < st.n; k++) B(s, st.u0, st.u1, st.d0 + k * st.step, st.d0 + (k + 1) * st.step, 0, (k + 1) * (Y / st.n), rgb01('#8b6a4a'), rgb01('#a88660'));
-  B(s, st.u1, st.u1 + 0.4, st.d0, st.d0 + st.n * st.step, 6, 9, wood);
   homeUpper(H, b, wallC);
   // no hgMark: the camera grid is coarser than these thin walls and would see the rooms as solid
 }
 function drawHomes3() {
-  troDraw();
   for (const H of HOMES.list) {
     if (!H.im || !inView(H.cx, H.cy, H.r || (H.cafe ? 140 : 90))) continue;
     if (H.cafe) {
       // the big café: the upper floor is hidden while the player is downstairs, the roof while inside at all
       const ins = H === HOMES.inside, up = (P.ez || 0) > 15;
-      const full = !ins || nhaCam(); if (full || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
+      const full = !ins || nhaCam(); if (full || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imG) instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
       if (full) instPush(H.imR, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
     } else if (H !== HOMES.inside || nhaCam()) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
   }
@@ -221,6 +193,10 @@ function homeAt(x, y) { for (const H of HOMES.list) { const b = H.b; if (x > b.x
 function homeCamOn() { return (!!HOMES.inside || MK.inside) && CAM.mode === 2; }
 // [distance, pitch]: a narrow house between tall neighbours is seen almost from straight above
 function homeCamK() { const H = HOMES.inside; if (!H) return [68, 0.95]; return H.cam ? H.cam : !H.cafe ? [60, 1.35] : (P.ez || 0) > 15 ? [64, 1.1] : [54, 1.22]; }
+// the ring that marks a door is not painted on the floor of the house one stands in
+function ringIn(x, y, r) { const H = HOMES.inside, b = H && H.b; return !!b && nhaCam() && x > b.x0 - r && x < b.x1 + r && y > b.y0 - r && y < b.y1 + r; }
+// a hat comes off when one goes in
+function hatOff(p) { const b = p.job && p.job.V && p.job.V.b; return !!b && p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1; }
 function homeTick(dt) {
   const H = P.active && !P.car && !G.over && !LEO.on ? homeAt(P.x, P.y) : null;
   if (H !== HOMES.inside) {
@@ -321,19 +297,17 @@ function kcSolids(H) {
 function buildBigCafe(H) {
   const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, st = L.st, c = L.counter, Y = KC_Y1;
   const rnd = mulberry32(7411);
-  const brick = rgb01('#8e4b34'), brickD = rgb01('#6c3624'), steel = rgb01('#1c1f22'), wood = rgb01('#a0744a'), woodD = rgb01('#5b3b24');
+  const brick = mat(rgb01('#b06a4c'), 13), brickD = rgb01('#6c3624'), steel = rgb01('#1c1f22'), wood = rgb01('#a0744a'), woodD = rgb01('#5b3b24');
   const white = rgb01('#f0ede6'), warm = rgb01('#ffd28a'), chrome = rgb01('#c4c8cc'), green = rgb01('#3f8a4a'), pot = rgb01('#d8d2c6');
   const B = (g, u0, u1, d0, d1, y0, y1, col, top) => hmBox(g, H, Math.min(u0, u1), Math.max(u0, u1), d0, d1, y0, y1, col, top);
   const P2 = (u, d) => hmPt(H, u, d);
-  // floor: wooden planks
-  B(s, -L.hw, L.hw, 0, L.D, 0, 0.3, wood);
-  for (let u = -L.hw + 4; u < L.hw - 1; u += 4) B(s, u, u + 0.25, 0.3, L.D - L.t, 0.3, 0.33, woodD);
+  // the shell only: floors, furniture and lamps are drawn by nnCafe (6zzz5-noithatnha.js)
+  B(s, -L.hw, L.hw, 0, L.D, 0, 0.3, mat(wood, 10));
   // brick walls, darker mortar lines on the front piers
   B(s, -L.hw, -L.hw + L.t, 0, L.D, 0, Y, brick); B(s, L.hw - L.t, L.hw, 0, L.D, 0, Y, brick); B(s, -L.hw, L.hw, L.D - L.t, L.D, 0, Y, brick);
   for (const sg of [-1, 1]) {
     const a = sg * L.hw, e = sg * (L.hw - 3.2);
     B(s, a, e, -0.6, 1.4, 0, 26.5, brick);
-    for (let y = 2; y < 26; y += 2.4) B(s, a, e, -0.7, -0.6, y, y + 0.3, brickD);
   }
   // the glass front: black steel mullions, sill, top beam, the door frame
   const n = Math.max(4, Math.round((L.hw * 2 - 6.4) / 13)), span = L.hw * 2 - 6.4;
@@ -343,69 +317,17 @@ function buildBigCafe(H) {
   B(ng, -L.hw + 4, L.hw - 4, 1.6, 2, 24.2, 24.6, warm);
   // the brick band between the floors, with the name in lights
   B(s, -L.hw, L.hw, -0.6, 1.4, 26.5, 34, brick);
-  for (let y = 27.2; y < 34; y += 2.4) B(s, -L.hw, L.hw, -0.7, -0.6, y, y + 0.3, brickD);
   clSignAt(ch, H, 'CÀ PHÊ KÍNH', '#ffe2a8', 'label', L.hw * 0.05, L.hw - 6, 0.75, 27.6, 33.2);
-  // the counter: brick front, wooden top, espresso machine, grinder, a glass case of cakes, the till
-  B(s, c.u0, c.u1, c.d0, c.d1, 0, 10, brick, brickD);
-  for (let y = 1.5; y < 10; y += 2.2) B(s, c.u0, c.u1, c.d0 - 0.1, c.d0, y, y + 0.25, brickD);
-  B(s, c.u0 - 0.5, c.u1 + 0.5, c.d0 - 0.6, c.d1, 10, 10.8, woodD);
-  const em = c.u0 + (c.u1 - c.u0) * 0.62;
-  B(s, em, em + 8, c.d0 + 1.2, c.d0 + 5, 10.8, 15.8, chrome); B(s, em - 0.2, em + 8.2, c.d0 + 1, c.d0 + 5.2, 15.8, 16.4, steel);
-  B(gl, em + 1, em + 1.8, c.d0 + 1.1, c.d0 + 1.2, 14.4, 15, rgb01('#ff4a3a')); B(gl, em + 6.2, em + 7, c.d0 + 1.1, c.d0 + 1.2, 14.4, 15, rgb01('#5aff8a'));
-  { const [x, z] = P2(em + 11, c.d0 + 3); s.cyl(x, z, 10.8, 15, 1.1, 8, steel); s.cyl(x, z, 15, 17.2, 1.5, 8, rgb01('#8a6a4a')); }
-  const ck = c.u0 + 3; B(s, ck, ck + 12, c.d0 + 0.6, c.d0 + 5, 10.8, 11.3, steel); B(gl, ck + 0.3, ck + 11.7, c.d0 + 0.8, c.d0 + 4.8, 11.3, 14.6, rgb01('#ffe9c4'));
-  for (let q = 0; q < 5; q++) { const cu = ck + 1.4 + q * 2.3; B(s, cu, cu + 1.6, c.d0 + 1.6, c.d0 + 3.4, 11.4, 12.6, rgb01(['#7a4a2a', '#f2d0e0', '#e8c070', '#5a3020', '#f4f0e0'][q])); }
-  B(s, c.u1 - 6, c.u1 - 2, c.d0 + 1.5, c.d0 + 4.5, 10.8, 13.4, rgb01('#2a2a2e'));
-  for (let q = 0; q < 6; q++) { const [x, z] = P2(em - 2 - q * 1.6, c.d0 + 3 + (q % 2)); s.cyl(x, z, 10.8, 12, 0.5, 6, white); }
-  // the back wall: shelves of jars and bags, three chalk menus
-  const back = L.D - L.t, mid = (c.u0 + c.u1) / 2;
-  for (const y of [13, 18, 23]) {
-    B(s, c.u0, mid - 2, back - 3, back, y, y + 0.6, woodD);
-    for (let u = c.u0 + 1.2; u < mid - 3; u += 2.2) { const [x, z] = P2(u, back - 1.5); s.cyl(x, z, y + 0.6, y + 2 + rnd() * 1.6, 0.6, 6, rgb01(['#7a5232', '#d9c9a0', '#3a2a1e', '#efe6d2', '#b04a2a'][Math.floor(rnd() * 5)])); }
-  }
-  for (let k = 0; k < 3; k++) {
-    const u0 = mid + 1 + k * ((c.u1 + 6 - mid) / 3), u1 = u0 + (c.u1 + 6 - mid) / 3 - 2;
-    B(s, u0, u1, back - 0.5, back, 13, 25, rgb01('#1f2422'));
-    for (let q = 0; q < 6; q++) { const y = 23.2 - q * 1.6; B(gl, u0 + 1, u0 + 1 + (u1 - u0 - 2) * (q ? 0.5 + rnd() * 0.45 : 0.8), back - 0.6, back - 0.5, y, y + 0.32, q ? white : warm); }
-  }
-  // pendant lamps over the counter and the tables
-  const pend = (g, gg, u, d, yTop, yLamp) => { const [x, z] = P2(u, d); g.cyl(x, z, yLamp + 1.6, yTop, 0.08, 4, steel); g.cyl(x, z, yLamp, yLamp + 1.6, 1.5, 8, rgb01('#2c2a28')); gg.ico(x, yLamp - 0.2, z, 0.6, warm, 1); };
-  for (let u = c.u0 + 4; u < c.u1; u += 10) pend(s, gl, u, (c.d0 + c.d1) / 2, Y, 19);
-  // tables and chairs; a table here is a small round one with up to four wooden chairs
-  const chair = (g, u, d, au, ad, y0) => {
-    B(g, u - 1.7, u + 1.7, d - 1.7, d + 1.7, y0 + 4, y0 + 4.6, woodD); B(g, u - 0.3, u + 0.3, d - 0.3, d + 0.3, y0, y0 + 4, steel);
-    const bu = u + au * 1.5, bd = d + ad * 1.5; B(g, bu - (au ? 0.25 : 1.7), bu + (au ? 0.25 : 1.7), bd - (ad ? 0.25 : 1.7), bd + (ad ? 0.25 : 1.7), y0 + 4.6, y0 + 9, woodD);
-  };
-  const table = (g, gg, T, y0) => {
-    const [x, z] = P2(T.u, T.d); g.cyl(x, z, y0, y0 + 7.2, 0.5, 6, steel); g.cyl(x, z, y0, y0 + 0.4, 1.8, 8, steel); g.cyl(x, z, y0 + 7.2, y0 + 7.7, 3.6, 12, wood);
-    for (const [su, sd] of [[-6.5, 0], [6.5, 0], [0, 6.2], [0, -6.2]]) chair(g, T.u + su, T.d + sd, Math.sign(su), Math.sign(sd), y0);
-    const [cx, cz] = P2(T.u + 1, T.d - 0.8); g.cyl(cx, cz, y0 + 7.7, y0 + 8.7, 0.5, 6, white);
-    if (gg) pend(g, gg, T.u, T.d, y0 === 0 ? Y : KC_Y2, y0 + 19);
-  };
-  for (const T of L.tables) if (!T.ez) table(s, gl, T, 0);
-  const plant = (g, u, d, y0, k) => { const [x, z] = P2(u, d); g.cyl(x, z, y0, y0 + 4.5, 1.9, 8, pot); g.ico(x, y0 + 8 * k, z, 3.6 * k, green, 1.25); };
-  plant(s, -L.door - 4, 4, 0, 1); plant(s, L.door + 4, 4, 0, 1); plant(s, L.hw - L.t - 4, c.d0 - 6, 0, 1.2);
-  // the stairs up along the side wall: wooden treads, a steel stringer and rail
-  const ns = 15, sl = (st.d1 - st.d0) / ns;
-  for (let k = 0; k < ns; k++) {
-    const d0 = st.d0 + k * sl, top = (k + 1) * Y / ns;
-    B(s, st.u0 + 1, st.u1 - 1, d0, d0 + sl, Math.max(0, top - 2.2), top, wood, rgb01('#b8885a'));
-    B(s, st.u1 - 1, st.u1 - 0.4, d0, d0 + sl, Math.max(0, top - 3), top + 0.4, steel);
-    B(s, st.u1 - 0.9, st.u1 - 0.5, d0, d0 + sl, top + 8.5, top + 9.2, steel);
-    if (k % 3 === 0) B(s, st.u1 - 0.9, st.u1 - 0.5, d0, d0 + 0.4, top, top + 8.5, steel);
-  }
   // no hgMark (see buildHome)
 
   /* the upper floor (drawn unless the player is downstairs inside) and the roof (drawn while outside) */
   const g = new Geo(), gG = new Geo(), gR = new Geo();
-  const box = (G, u0, u1, d0, d1, y0, y1, col, top) => { const r = hmRect(H, Math.min(u0, u1), Math.max(u0, u1), d0, d1); G.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, col, top); };
-  const loc = { cyl: (G) => (x, z, y0, y1, r, nn, col) => G.cyl(x - H.cx, z - H.cy, y0, y1, r, nn, col), ico: (G) => (x, y, z, r, col, sy) => G.ico(x - H.cx, y, z - H.cy, r, col, sy) };
-  const LG = { cyl: loc.cyl(g), ico: loc.ico(g) }, LGG = { cyl: loc.cyl(gG), ico: loc.ico(gG) };
-  const U = (u0, u1, d0, d1, y0, y1, col, top) => box(g, u0, u1, d0, d1, y0, y1, col, top);
+  const box = (G, u0, u1, d0, d1, y0, y1, col, top, bot) => { const r = hmRect(H, Math.min(u0, u1), Math.max(u0, u1), d0, d1); G.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, col, top, bot); };
+  const U = (u0, u1, d0, d1, y0, y1, col, top, bot) => box(g, u0, u1, d0, d1, y0, y1, col, top, bot);
   // the floor, open over the stairs
-  const flo = rgb01('#b08458'), under = rgb01('#3a3632'), hu = st.u1 + 1, hd0 = st.d0, hd1 = st.d1 - 5;
-  U(-L.hw, hu, 0, hd0, Y - 0.8, Y + 0.3, under, flo); U(-L.hw, hu, hd1, L.D, Y - 0.8, Y + 0.3, under, flo); U(hu, L.hw, 0, L.D, Y - 0.8, Y + 0.3, under, flo); U(-L.hw, st.u0, hd0, hd1, Y - 0.8, Y + 0.3, under, flo);
-  for (let u = -L.hw + 4; u < L.hw - 1; u += 4) { if (u > st.u0 && u < hu) { U(u, u + 0.25, 0.5, hd0, Y + 0.3, Y + 0.33, woodD); U(u, u + 0.25, hd1, L.D - L.t, Y + 0.3, Y + 0.33, woodD); } else U(u, u + 0.25, 0.5, L.D - L.t, Y + 0.3, Y + 0.33, woodD); }
+  const flo = rgb01('#b08458'), under = rgb01('#f2ede2'), hu = st.u1 + 1, hd0 = st.d0, hd1 = st.d1 - 5;
+  U(-L.hw, hu, 0, hd0, Y - 0.8, Y + 0.3, under, flo, true); U(-L.hw, hu, hd1, L.D, Y - 0.8, Y + 0.3, under, flo, true); U(hu, L.hw, 0, L.D, Y - 0.8, Y + 0.3, under, flo, true); U(-L.hw, st.u0, hd0, hd1, Y - 0.8, Y + 0.3, under, flo, true);
+  for (let u = hu + 6; u < L.hw - 3; u += 12) U(u, u + 1, 1.4, L.D - L.t, Y - 1.8, Y - 0.8, steel, steel, true);   // steel beams under it
   // a rail round the stairwell
   U(hu, hu + 0.5, hd0, hd1, Y + 8.4, Y + 9.2, steel); U(st.u0, hu, hd0 - 0.5, hd0, Y + 8.4, Y + 9.2, steel);
   for (let d = hd0; d <= hd1; d += 6) U(hu, hu + 0.5, d, d + 0.5, Y, Y + 8.4, steel);
@@ -414,44 +336,20 @@ function buildBigCafe(H) {
   U(-L.hw + 0.5, L.hw - 0.5, 0, 0.6, 34, 39.6, frost); U(-L.hw, L.hw, -0.2, 0.8, 39.6, 40.3, steel);
   for (let k = 0; k <= n; k++) { const u = -L.hw + 0.5 + (L.hw * 2 - 1) * k / n; U(u - 0.3, u + 0.3, -0.1, 0.7, 34, 39.6, steel); }
   for (const sg of [-1, 1]) { U(sg * L.hw, sg * (L.hw - L.t), 0, KC_TER, Y, 34, brick); U(sg * (L.hw - 0.2), sg * (L.hw - L.t + 0.2), 0, KC_TER, 34, 39.6, frost); U(sg * L.hw, sg * (L.hw - L.t), 0, KC_TER, 39.6, 40.3, steel); }
-  // the glass room: an open front of folding doors, tinted glass sides between steel posts, a brick back
-  const tint = rgb01('#3a4c57');
+  // the glass room: an open front of folding doors, glass sides (nnCafe) between steel posts, a brick back
   for (let k = 0; k <= n; k++) { const u = -L.hw + L.t + (L.hw * 2 - L.t * 2) * k / n; if (k && k < n && Math.abs(u) < L.hw * 0.55) continue; U(u - 0.5, u + 0.5, KC_TER, KC_TER + 1, Y, KC_Y2, steel); }
   U(-L.hw, L.hw, KC_TER - 0.2, KC_TER + 1, KC_Y2 - 4, KC_Y2, steel);
   for (const sg of [-1, 1]) {
-    for (let q = 0; q < 3; q++) { const u = sg * (L.hw - L.t - 1.2 - q * 2.4); U(u - 1.1, u + 1.1, KC_TER + 1 + q * 0.6, KC_TER + 1.5 + q * 0.6, Y + 0.5, KC_Y2 - 4.5, tint); }
-    U(sg * L.hw, sg * (L.hw - L.t), KC_TER, L.D, Y, KC_Y2, tint);
+    for (let q = 0; q < 3; q++) { const u = sg * (L.hw - L.t - 1.2 - q * 2.4); for (const a of [-1.1, 0.9]) U(u + a, u + a + 0.2, KC_TER + 1 + q * 0.6, KC_TER + 1.5 + q * 0.6, Y + 0.5, KC_Y2 - 4.5, steel); }
     for (let d = KC_TER; d <= L.D; d += 12) U(sg * (L.hw + 0.2), sg * (L.hw - L.t - 0.2), d, d + 0.8, Y, KC_Y2, steel);
     U(sg * (L.hw + 0.2), sg * (L.hw - L.t - 0.2), KC_TER, L.D, Y, Y + 1, steel);
   }
   U(-L.hw, L.hw, L.D - L.t, L.D, Y, KC_Y2, brick);
-  for (let y = Y + 2; y < KC_Y2; y += 2.4) U(-L.hw + L.t, L.hw - L.t, L.D - L.t - 0.1, L.D - L.t, y, y + 0.3, brickD);
-  // upstairs: tables, a long sofa with a low table, a bookshelf on the back wall, plants, pendant lamps
-  const ug = { cyl: LG.cyl, ico: LG.ico };
-  const P3 = (u, d) => { const [x, z] = P2(u, d); return [x, z]; };
-  for (const T of L.tables) if (T.ez) {
-    const [x, z] = P3(T.u, T.d); ug.cyl(x, z, Y, Y + 7.2, 0.5, 6, steel); ug.cyl(x, z, Y + 7.2, Y + 7.7, 3.6, 12, wood);
-    for (const [su, sd] of [[-6.5, 0], [6.5, 0], [0, 6.2], [0, -6.2]]) {
-      const u = T.u + su, d = T.d + sd, au = Math.sign(su), ad = Math.sign(sd);
-      U(u - 1.7, u + 1.7, d - 1.7, d + 1.7, Y + 4, Y + 4.6, woodD); U(u - 0.3, u + 0.3, d - 0.3, d + 0.3, Y, Y + 4, steel);
-      const bu = u + au * 1.5, bd = d + ad * 1.5; U(bu - (au ? 0.25 : 1.7), bu + (au ? 0.25 : 1.7), bd - (ad ? 0.25 : 1.7), bd + (ad ? 0.25 : 1.7), Y + 4.6, Y + 9, woodD);
-    }
-    const [cx, cz] = P3(T.u + 1, T.d - 0.8); ug.cyl(cx, cz, Y + 7.7, Y + 8.7, 0.5, 6, white);
-    if (!T.ter) { ug.cyl(x, z, Y + 20.6, KC_Y2, 0.08, 4, steel); ug.cyl(x, z, Y + 19, Y + 20.6, 1.5, 8, rgb01('#2c2a28')); LGG.ico(x, Y + 18.8, z, 0.6, warm, 1); }
-  }
-  const so = L.sofa, sofaC = rgb01('#6b4a36');
-  U(so.u0, so.u1, so.d0, so.d1, Y, Y + 4.5, sofaC); U(so.u1 - 2, so.u1, so.d0, so.d1, Y + 4.5, Y + 10, sofaC);
-  U(so.u0, so.u1, so.d0, so.d0 + 1.5, Y + 4.5, Y + 7, sofaC); U(so.u0, so.u1, so.d1 - 1.5, so.d1, Y + 4.5, Y + 7, sofaC);
-  for (const d of [so.d0 + 5, so.d0 + 12, so.d0 + 19]) U(so.u0 + 0.4, so.u1 - 2, d - 3, d + 3, Y + 4.5, Y + 5.4, rgb01('#8a6248'));
-  U(so.u0 - 9, so.u0 - 3, so.d0 + 6, so.d1 - 6, Y + 3.2, Y + 3.8, woodD); U(so.u0 - 8.5, so.u0 - 3.5, so.d0 + 6.5, so.d1 - 6.5, Y, Y + 3.2, steel);
-  for (let u = c.u0; u < c.u1; u += 1.6) U(u, u + 1.2, L.D - L.t - 3, L.D - L.t, Y + 4 + (Math.floor(u) % 3 === 0 ? 6 : 0), Y + 8.5 + (Math.floor(u) % 3 === 0 ? 6 : 0) + rnd() * 1.4, rgb01(['#b04a2a', '#3a6a8a', '#d9c9a0', '#4a7a4a', '#7a3a52'][Math.floor(rnd() * 5)]));
-  for (const y of [Y + 3.4, Y + 9.4, Y + 15.4]) U(c.u0 - 1, c.u1 + 1, L.D - L.t - 3.4, L.D - L.t, y, y + 0.6, woodD);
-  for (const [u, d] of [[-L.hw + L.t + 24, KC_TER + 3], [L.hw - L.t - 4, KC_TER + 3], [-L.hw + 4, 4], [L.hw - 4, 4], [L.hw - L.t - 4, L.D - L.t - 6]]) { const [x, z] = P3(u, d); ug.cyl(x, z, Y, Y + 4.5, 1.9, 8, pot); ug.ico(x, Y + 8, z, 3.6, green, 1.25); }
   // the roof: a dark slab over the glass room with a deep overhang, an air-conditioner on top
   const rr0 = rgb01('#26292c'), rr1 = rgb01('#3a3d40');
-  box(gR, -L.hw - 3, L.hw + 3, KC_TER - 3, L.D, KC_Y2, KC_Y2 + 2.6, rr0, rr1);
+  box(gR, -L.hw - 3, L.hw + 3, KC_TER - 3, L.D, KC_Y2, KC_Y2 + 2.6, rr0, rr1, true); box(gR, -L.hw + L.t, L.hw - L.t, KC_TER + 1, L.D - L.t, KC_Y2 - 0.3, KC_Y2 - 0.02, under, under, true);
   box(gR, -L.hw * 0.4, -L.hw * 0.4 + 9, L.D - 16, L.D - 8, KC_Y2 + 2.6, KC_Y2 + 8, rgb01('#c8ccd0'));
-  H.im = IM['home' + H.i] = glInst(g, 1); H.imG = IM['homeG' + H.i] = glInst(gG, 1); H.imR = IM['homeR' + H.i] = glInst(gR, 1);
+  H.im = IM['home' + H.i] = glInst(g, 1); H.imG = gG.ic ? IM['homeG' + H.i] = glInst(gG, 1) : null; H.imR = IM['homeR' + H.i] = glInst(gR, 1);
 }
 
 /* ---------- the people inside: a family in each house, the café's staff and guests ---------- */

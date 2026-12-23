@@ -214,7 +214,7 @@ void main() {
 const FS_LIT = (alphaTest, skin) => `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; uniform float uInn; ${FOG_GLSL}
 ${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
@@ -314,7 +314,8 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
       }
     }
     if (uDetK > 0.0) {
-      float m = detMat(n);
+      float m = detMat(n); bool inn = m > 21.5 && m < 22.5; if (inn) m = 6.0;   // 22: plaster indoors, no rain has run down it
+     
       // paint-box greens turn into the olive greens of real grass
       if (m > 30.5 || (m > 3.5 && m < 4.5)) { float l = dot(base, vec3(0.3, 0.6, 0.1)); base = mix(base, l * vec3(0.98, 1.06, 0.52), 0.62 * uDetK); }
       if (m > 30.5) {
@@ -348,10 +349,10 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
         vec3 a = textureGrad(uDetA, vec3(uv, lf), gx, gy).rgb * 2.0;
         // a big blurry copy breaks up the repeating tiles
         float mac = textureGrad(uDetA, vec3(uv * 0.137 + 0.29, lf), gx * 1.1, gy * 1.1).g * 2.0;
-        float k = uDetK * wm;
+        float k = uDetK * wm * (inn ? 0.3 : 1.0);
         base *= mix(vec3(1.0), a * mix(1.0, mac, 0.45), k * dp.z);
         // painted walls age: rain streaks from above, damp and moss near the ground, blotches here and there
-        if (abs(n.y) < 0.4 && (L == 5 || L == 14)) {
+        if (abs(n.y) < 0.4 && (L == 5 || L == 14) && !inn) {
           vec2 w = uv / dp.x; float iq = uDetP[13].x;
           float bl = textureGrad(uDetA, vec3(w * iq * 0.55, 13.0), gx / dp.x * iq * 0.55, gy / dp.x * iq * 0.55).g * 2.0, st = textureGrad(uDetA, vec3(w.x * iq * 1.9, w.y * iq * 0.09, 13.0), vec2(gx.x * 1.9, gx.y * 0.09) / dp.x * iq, vec2(gy.x * 1.9, gy.y * 0.09) / dp.x * iq).g * 2.0;
           float dirt = clamp((1.02 - bl) * 0.9 + (1.0 - st) * 0.8 + 0.5 * (1.0 - smoothstep(0.0, 11.0, vPos.y)) * (1.5 - bl), 0.0, 1.0) * k;
@@ -379,6 +380,7 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
+    L += (uSky + uGnd) * uInn * (0.06 + 0.3 * smoothstep(0.5, 1.0, -n.y));   // in a room the light comes back from the floor and the walls
     // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
     if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
 ${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
@@ -790,15 +792,15 @@ function detSharp() {
 // static mesh from a Geo
 function glMesh(g) {
   if (!g || !g.ic) return null;
-  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-  const buf = (data, loc, size, type, norm) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
+  const vao = gl.createVertexArray(), bufs = []; gl.bindVertexArray(vao);
+  const buf = (data, loc, size, type, norm) => { const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, type, norm, 0, 0); };
   buf(g.P.subarray(0, g.vc * 3), 0, 3, gl.FLOAT, false);
   buf(g.N.subarray(0, g.vc * 4), 1, 4, gl.BYTE, true);
   buf(g.C.subarray(0, g.vc * 4), 2, 4, gl.UNSIGNED_BYTE, true);
   if (g.uv) buf(g.U.subarray(0, g.vc * 2), 3, 2, gl.FLOAT, false); else gl.vertexAttrib2f(3, 0, 0);
-  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I.subarray(0, g.ic), gl.STATIC_DRAW);
+  const ib = gl.createBuffer(); bufs.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I.subarray(0, g.ic), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
+  return { vao, bufs, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
 }
 // instanced mesh: a Geo plus up to `max` transforms (3x4 rows + rgba)
 function glInst(g, max) {
@@ -894,7 +896,7 @@ function useProg(P) {
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
-    gl.uniform1f(u.uTime, R3.time);
+    gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
     if (n) { const lp = _LP, lc = _LC; for (let i = 0; i < n; i++) { const L = R3.lights[i]; lp.set([L.x, L.y, L.z, L.r], i * 4); lc.set([L.c[0], L.c[1], L.c[2]], i * 3); } gl.uniform4fv(u.uLP, lp); gl.uniform3fv(u.uLC, lc); }
     const S = R3.spots || [], ns = Math.min(4, S.length); gl.uniform1i(u.uNS, ns);
@@ -980,5 +982,5 @@ function project(x, y, z, out) {
   if (ELEV_SURF) y += elevLow(x, z);
   const m = R3.vp, cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
   if (cw < 0.5) return null;
-  out = out || {}; out.x = (cx / cw * 0.5 + 0.5) * VW; out.y = (0.5 - cy / cw * 0.5) * VH; out.w = cw; return out;
+  out = out || {}; out.x = (cx / cw * 0.5 + 0.5) * VW; out.y = (0.5 - cy / cw * 0.5) * VH; out.w = cw; out.wx = x; out.wz = z; return out;
 }

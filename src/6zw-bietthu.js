@@ -28,22 +28,10 @@ function btRooms(V, B, w1, C) {
   // inside: the wall across with two doorways, the wall between bedroom and kitchen
   btPen(V, 'n'); E(18, 44, 62, 63.2, 0, H, inC, 1); E(60, 84, 62, 63.2, 0, H, inC, 1); E(100, 120, 62, 63.2, 0, H, inC, 1); E(44, 60, 62, 63.2, 25, H, inC); E(84, 100, 62, 63.2, 25, H, inC); E(66, 67.2, 62, 104, 0, H, inC, 1);
   E(19.6, 19.9, 1.6, 102.4, 0.4, H, inC); E(118.1, 118.4, 1.6, 102.4, 0.4, H, inC); E(19.6, 118.4, 102.1, 102.4, 0.4, H, inC); E(103, 116, 1.6, 1.9, 25, H, inC); E(24, 100, 1.4, 1.7, 30, H, inC); btPen(V, null);
-  // the living room: a rug, the sofa facing the TV, a low table, the stairs up, plants
-  btPen(V, 'r'); E(29, 60, 14, 46, 0.45, 0.6, C.white); E(29, 43, 74.2, 93.8, 5.2, 7.1, C.white);
-  btPen(V, 's'); E(50, 58, 16, 44, 0.4, 4.6, C.white, 1); E(56, 58, 16, 44, 4.6, 10.5, C.white); E(50, 58, 16, 18, 4.6, 7.4, C.white); E(50, 58, 42, 44, 4.6, 7.4, C.white); for (const a of [18.4, 26.4, 34.4]) E(50.4, 56, a, a + 7.2, 4.6, 5.6, KC('#ffffff', 20)); btPen(V, null);
-  // the colour board on the wall by the kitchen door: decorating (btDecoMenu)
-  E(70, 82, 61.4, 62, 9, 21, C.wood); for (let k = 0; k < 6; k++) { const u = 71 + (k % 3) * 3.6, y = k < 3 ? 15.4 : 10; E(u, u + 2.8, 61.1, 61.4, y, y + 4.4, KC(BT_PAINT[k + 1][1], 20)); }
-  E(32, 38, 23, 37, 3.2, 4, C.wood, 1); E(33, 37, 24, 36, 0.5, 3.2, C.black); E(34, 36, 28, 31, 4, 4.5, C.gold);
-  E(19.6, 24, 14, 46, 0.4, 5.5, C.wood, 1); E(20.4, 21.2, 18, 42, 7, 20, C.black); if (KM.draw) { const x = btX(V, 21.4), z = [btZ(V, e0 + 18.8), btZ(V, e0 + 41.2)].sort((a, b) => a - b); chunkAt(x, z[0]).g.glow.box(x - 0.15, 7.6, z[0], x + 0.15, 19.4, z[1], rgb01('#7fb4e8'), rgb01('#7fb4e8'), true); }
-  for (let k = 0; k < 10; k++) E(108, 118.4, 30 + k * 3, 33 + k * 3, 0, 3.2 + k * 3.2, C.slab, 0, C.wood); if (!KM.draw) E(108, 118.4, 30, 60, 0, 30, C.slab, 1);
-  // the kitchen: a counter with stove and sink, the fridge, a long table with six chairs
-  E(68, 107, 96, 102.4, 0, 9.4, C.white, 1); E(67.6, 107.4, 95.6, 102.4, 9.4, 10, C.granite); E(74, 82, 97, 101, 10, 10.4, C.black); E(92, 100, 97, 101, 9.8, 10.1, C.steel); E(68, 107, 99.4, 102.4, 20, 28, C.wood); E(109, 118, 94, 102.4, 0.4, 20, C.steel, 1); E(113.3, 113.7, 93.8, 94, 3, 18, C.black);
-  E(80, 104, 76, 86, 7, 7.8, C.wood, 1); for (const u of [82, 101]) E(u, u + 1.4, 77, 85, 0.4, 7, C.black); for (const u of [83, 90, 97]) for (const [a, q] of [[71, 71], [87.4, 90.6]]) { E(u, u + 4, a, a + 4, 4, 4.6, C.sand); E(u, u + 4, q, q + 0.7, 4.6, 10.4, C.sand); E(u + 1.4, u + 2.6, a + 1.4, a + 2.6, 0.4, 4, C.black); }
-  // the bedroom: a wide bed, night tables with lamps, the gun cabinet on the back wall
-  E(19.8, 43, 74, 94, 0.4, 4.2, C.wood, 1); E(20.6, 42.6, 74.6, 93.4, 4.2, 6.6, C.white); for (const a of [76, 85]) E(21.4, 26.6, a, a + 7, 6.6, 8.2, C.sand); E(19.6, 20.6, 72, 96, 4, 14, C.dark);
-  for (const a of [68, 96.4]) { E(20, 25.4, a, a + 5, 0.4, 5, C.wood); if (KM.draw) { const x = btX(V, 22.6), z = btZ(V, e0 + a + 2.5); kCyl(x, z, 5, 8, 0.4, 6, C.gold); kGlow(x - 1.4, 8, z - 1.4, x + 1.4, 11, z + 1.4, [1, 0.8, 0.5]); } }
-  E(48, 64, 98.4, 102.4, 0.4, 22, C.dark, 1); E(49, 63, 98.1, 98.4, 2, 21, C.black); for (const u of [51, 54, 57, 60]) { E(u, u + 0.9, 97.7, 98.1, 5, 17, C.steel); E(u - 0.3, u + 1.2, 97.6, 98.1, 4, 7, C.wood); }
-  if (KM.draw) { for (const [u, a] of [[114, 6], [24, 6], [64, 58]]) prPut(u === 24 ? 'pot2' : 'pot1', btX(V, u), 0.4, btZ(V, e0 + a), u, 1.2); }
+  // the furniture is drawn by nnVilla (6zzz5-noithatnha.js); here only what one bumps into
+  if (KM.draw) return; const c = C.white, so = (u0, u1, a, b, h) => E(u0, u1, a, b, 0, h, c, 1);
+  so(50, 58, 16, 44, 4.6); so(32, 38, 23, 37, 4); so(19.6, 24, 14, 46, 5.5); so(108, 118.4, 30, 60, 30); so(68, 107, 96, 102.4, 9.4); so(109, 118, 94, 102.4, 20); so(80, 104, 76, 86, 7.8); so(19.8, 43, 74, 94, 4.2); so(48, 64, 98.4, 102.4, 22);
+  so(113.8, 118.4, 13, 27, 22); so(100, 108, 53.4, 61.6, 10); so(59.6, 66, 65.8, 79, 22);   // the glass cupboard, the armchair, the wardrobe
 }
 // the villa as a house one can walk into (HOMES.list), its door, its garage, the guards' posts
 function btSetup(V) {
@@ -84,7 +72,7 @@ function btDecoTint(V, j) {
 function btDrawDeco(V) {
   const lit = V.own && V.item[1] ? R3.night * 0.3 : 0, H = V.H,   // the lamps light the room (6zy-noithat.js)
     put = (k, j) => { const m = IM['bt_' + k + V.i], t = btDecoTint(V, j); if (m) instPush(m, H.cx, 0, H.cy, 0, 0, 0, 1, t[0], t[1], t[2], j ? lit : 0); };
-  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); put('s', 2); put('r', 3); if (V.own) drawNoiThat(V);
+  put('w', 0); if (H !== HOMES.inside) put('u', 0); put('n', 1); if (V.own) drawNoiThat(V);
 }
 function drawBietThu() {
   for (const V of KM.villas) {

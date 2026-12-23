@@ -144,7 +144,7 @@ document.getElementById('shopLeave').addEventListener('click', closeShop);
 function drawShops3() {
   const t = G.t;
   for (const S of SHOPS) {
-    if (!inView(S.x, S.y, 80)) continue;
+    if (!inView(S.x, S.y, 80) || ringIn(S.x, S.y, S.r)) continue;
     const c = rgb01(S.col), k = (t * 0.8) % 1;
     qPush(QB.decA, S.x, 0.8, S.y, 0, S.r * 2.2, S.r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], 0.8);
     qPush(QB.decA, S.x, 0.85, S.y, 0, S.r * 2.2 * (1 + k * 0.5), S.r * 2.2 * (1 + k * 0.5), ...atCell(AT.thin), c[0], c[1], c[2], 0.45 * (1 - k));

@@ -567,7 +567,7 @@ function drawGangTags(c) {
     if (e0.boss) {
       // the boss: name and title, and a health bar always
       if (!inView(e0.x, e0.y, 20)) continue;
-      const p = project(e0.x, 30, e0.y, _pp); if (!p || p.w > 1100) continue;
+      const p = project(e0.x, 30, e0.y, _pp); if (!p || p.w > 1100 || tagOut()) continue;
       tagPill('★ ' + e0.name.toUpperCase() + ' · ĐẠI CA ' + crew.def.name.toUpperCase(), p.x, p.y - 16, crew.def.tag, false);
       const w = 44; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 4, w, 5); c.fillStyle = crew.def.tag; c.fillRect(p.x - w / 2, p.y - 4, w * clamp(e0.hp / e0.max, 0, 1), 5);
       continue;
@@ -575,7 +575,7 @@ function drawGangTags(c) {
     if (!e0.kt && inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
     if (crew.hate > 0) for (const e of live) {
       if (!inView(e.x, e.y, 20)) continue;
-      const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 1100) continue;
+      const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 1100 || tagOut()) continue;
       const w = 26; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(p.x - w / 2, p.y, w, 4); c.fillStyle = '#ff4b5c'; c.fillRect(p.x - w / 2, p.y, w * clamp(e.hp / e.max, 0, 1), 4);
     }
   }

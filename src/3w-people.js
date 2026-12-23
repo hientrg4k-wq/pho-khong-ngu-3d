@@ -84,7 +84,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const D = RP3.data, o = r * RP3.W * 4;
   for (let k = 1; k < RK; k++) { rigOut(_BM, k, yo); m34mul(_RN, _B, _BM); m34mul(_RM, _RN, M.A[k]); D.set(_RM, o + k * 12); }
   if (fp) {   // through the player's own eyes: no head in the way (it shrinks into the neck)
-    const h = o + RB.head * 12, n = RB.neck; rigOut(_BM, RB.head, yo); m34mul(_RN, _B, _BM); mtGrab(_RN, x, z); rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
+    const h = o + RB.head * 12, n = RB.neck; if (me) RP3.fpH = { o: h, M: D.slice(h, h + 12) }; rigOut(_BM, RB.head, yo); m34mul(_RN, _B, _BM); mtGrab(_RN, x, z); rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
   }
   for (let s = 0; s < 2; s++) {
     const k = RB[s ? 'hand.R' : 'hand.L'], f = M.fin[s ? 'R' : 'L'], c = (s ? gR : gL), sg = s ? 1 : -1, H = D.subarray(o + k * 12, o + k * 12 + 12), at = o + (RK + s * 3) * 12;
@@ -98,7 +98,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
   M.rows[l].push(r); M.sh[Math.min(3, l + (l ? 1 : 2))].push(r);
 }
-function rpReset() { RP3.rows = 0; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
+function rpReset() { RP3.rows = 0; RP3.fpH = null; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
 function rpUpload() {
   if (RP3.fr === R3.frame) return; RP3.fr = R3.frame;
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
@@ -303,8 +303,8 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   // hats and helmets sit on the head bone, which already carries the nod and the turn
   if (!o.fp) {
     rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.head); m34mul(_HB, _B, _Bt);
-    const hp = (m, c, sc, dy, dx) => { if (!m) return; m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, helm = o.helmet || F && F.helm;
-    if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
+    const hp = (m, c, sc, dy, dx) => { if (!m) return; m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, helm = o.helmet || F && !o.bare && F.helm;
+    if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat && !o.bare) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
     if (F && F.shades && !helm) hp(pkFit(mi, 'shades'), WHITE3);
     if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }

@@ -120,14 +120,18 @@ function mirTex() {
 const MIR_K = ['view', 'proj', 'vp', 'planes', 'eye', 'fwd', 'right', 'up', 'tanX', 'tanY'], _MS = {};
 // draws the scene for the mirror of this turn (called by render between the shadows and the main picture)
 function mirRender() {
-  const k = MIR.cur; if (k === null) return;
+  const k = MIR.cur; if (k === null) return; if (k === 'n') { gnRender(); return; }   // a looking glass in a room (3u5-guongnha.js)
   if (!MIR.P) mirInit(); if (!MIR.tex[k]) MIR.tex[k] = mirTex();
+  mirPass(MIR.fbo, MIR.ms, MIR.W, MIR.H, MIR.tex[k], k + 1);
+}
+// the scene through the camera in MIR, W x H, into tex; arg: what drawScene is told
+function mirPass(fbo, ms, W, H, tex, arg) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white);   // the picture must not be read while it is drawn
   for (const q of MIR_K) { _MS[q] = R3[q]; R3[q] = MIR[q]; } const fr = R3.frame; R3.frame = fr - 0.5; frustumFromVP();   // half a frame: every program and list is sent again
-  gl.bindFramebuffer(gl.FRAMEBUFFER, MIR.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, MIR.tex[k], 0); if (MIR.ms) gl.bindFramebuffer(gl.FRAMEBUFFER, MIR.ms);
-  gl.viewport(0, 0, MIR.W, MIR.H); updateSignalLamps();
-  try { drawScene(k + 1); } finally {
-    if (MIR.ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, MIR.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, MIR.fbo); gl.blitFramebuffer(0, 0, MIR.W, MIR.H, 0, 0, MIR.W, MIR.H, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); if (ms) gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
+  gl.viewport(0, 0, W, H); updateSignalLamps();
+  try { drawScene(arg); } finally {
+    if (ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); for (const q of MIR_K) R3[q] = _MS[q]; R3.frame = fr; updateSignalLamps(); MIR.n++;
   }
 }

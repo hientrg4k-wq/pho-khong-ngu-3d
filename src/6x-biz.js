@@ -189,7 +189,7 @@ function bizObjective() {
 function drawBiz3() {
   const t = G.t;
   for (const B of BIZ) {
-    if (!inView(B.x, B.y, 80)) continue;
+    if (!inView(B.x, B.y, 80) || ringIn(B.x, B.y, B.r)) continue;
     const raid = BIZR.on && BIZR.on.B === B, c = raid && Math.floor(t * 4) % 2 ? [1, 0.23, 0.32] : rgb01(B.col), a = B.own ? 0.85 : 0.45, k = (t * 0.8) % 1;
     qPush(QB.decA, B.x, 0.8, B.y, 0, B.r * 2.2, B.r * 2.2, ...atCell(AT.ring), c[0], c[1], c[2], a);
     if (B.own) qPush(QB.decA, B.x, 0.85, B.y, 0, B.r * 2.2 * (1 + k * 0.5), B.r * 2.2 * (1 + k * 0.5), ...atCell(AT.thin), c[0], c[1], c[2], 0.45 * (1 - k));

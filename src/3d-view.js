@@ -190,7 +190,7 @@ function dayInfo() {
 }
 function updateLighting() {
   const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
-  R3.dark = di.dark; R3.night = k;
+  R3.dark = di.dark; R3.night = k; R3.inn = HOMES.inside && nhaCam() && !CUT.on ? Math.min(1, (R3.inn || 0) + (R3.dt || 0.016) * 3) : Math.max(0, (R3.inn || 0) - (R3.dt || 0.016) * 4);
   if (di.zm) {
     R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.1, 0.17, 0.11]; R3.gnd = [0.035, 0.055, 0.035];
     R3.sunCol = [0.1, 0.17, 0.11]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.25; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95;
@@ -268,7 +268,7 @@ function shadowPass() {
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
     depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
-  khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1);   // houses, street things
+  khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
   for (const key in PM) { if (key === 'gun' || key === 'blade' || key === 'face' || key === 'seg' || key === 'sf') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
   for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
@@ -407,20 +407,20 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  updateLighting(); setupMatrices(); mirBegin(); gatherLights();
+  updateLighting(); setupMatrices(); mirBegin(); gnBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
   shadowPass();
   GLOSS.k = R3.ao = POST.active ? 1 : 0; DET.k = DET.ready && gfx().detail ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
-  if (MIR.cur !== null) mirRender();   // one car mirror a turn (3u2-guong.js)
+  if (MIR.cur !== null) mirRender();   // one car mirror a turn (3u2-guong.js), or the looking glass of a room (3u5-guongnha.js)
   postBegin();
   gl.viewport(0, 0, CW, CH);
   drawScene(0);
   postEnd();
   drawOverlay();
 }
-// the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors (what costs much and shows little is left out)
+// the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors, 0.5 = a looking glass in a room (what costs much and shows little is left out)
 function drawScene(mir) {
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
@@ -439,7 +439,7 @@ function drawScene(mir) {
     if (m.glow) drawLit(m.glow, { unlit: glowK });
     if (m.nglow && night > 0.05) drawLit(m.nglow, { unlit: night * 1.6 });   // lit windows of the kit buildings (3n-kitmesh.js)
   }
-  khDraw(); prDraw();   // houses (3n-kitmesh.js), street things (3y-props.js)
+  khDraw(); prDraw(); ntDraw(mir);   // houses (3n-kitmesh.js), street things (3y-props.js), rooms (3y3-noithat.js)
   leavesDraw(mir);   // 3x-plants.js
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
@@ -493,8 +493,10 @@ function drawScene(mir) {
 const _pp = {};
 const NAMEFONT = "'Be Vietnam Pro', system-ui, sans-serif";
 function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// in a house the names and words of what is outside do not show through the walls (the place comes from project())
+function tagOut() { const H = HOMES.inside; if (!H || !nhaCam() || G.state !== 'play') return false; const b = H.b; return _pp.wx < b.x0 - 2 || _pp.wx > b.x1 + 2 || _pp.wz < b.y0 - 2 || _pp.wz > b.y1 + 2; }
 function tagPill(text, x, y, col, bubble) {
-  if (CUT.on) return;
+  if (CUT.on || tagOut()) return;
   const c = octx;
   c.font = (bubble ? '600 ' : '700 ') + '12.5px ' + NAMEFONT;
   const w = c.measureText(text).width + 14, h = 20;
@@ -654,7 +656,7 @@ function initRenderer() {
     TEX.tower = glTex(tw.base, true, true, true); TEX.towerE = glTex(tw.emi, true, true, true);
     TEX.atlas = glTex(makeAtlas(), false, true);
     const t0 = performance.now();
-    buildCity(); R3.cityMs = Math.round(performance.now() - t0); paintSigns(); khInit(); prInit();
+    buildCity(); R3.cityMs = Math.round(performance.now() - t0); paintSigns(); khInit(); prInit(); ntInit();
     buildVehicleModels(); buildPeopleModels(); buildItemModels(); buildBatches();
     R3.initMs = Math.round(performance.now() - t0);
     R3.ready = true;

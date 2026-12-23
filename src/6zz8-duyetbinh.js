@@ -8,7 +8,7 @@ const PR_BLOCKS = [
   { n: 'KHỐI PHÒNG KHÔNG, KHÔNG QUÂN', shirt: '#2f5f9e', pants: '#23416e', cap: '#26497e' }, { n: 'KHỐI NỮ QUÂN Y', shirt: '#eef2ee', pants: '#4b5a32', cap: '#4b5a32', fem: true },
   { n: 'KHỐI CÔNG AN', shirt: '#3f6b3a', pants: '#2c4a2a', cap: '#35592f' },
 ];
-function prInit() {
+function dbInit() {
   if (IM.prFlag) return; const W = [1, 1, 1], red = [0.85, 0.07, 0.09], yel = [0.98, 0.82, 0.12], wood = [0.45, 0.3, 0.16], one = (n, f, k) => { const g = new Geo(); f(g); IM[n] = glInst(g, k); };
   const flag = (g, w, h, y, n) => { const p = (u, v) => [-u * w, y + v * h, Math.sin(u * 5.5) * w * 0.07 * u]; for (let i = 0; i < n; i++) for (const s of [1, -1]) g.quad(p(i / n, 0), p((i + 1) / n, 0), p((i + 1) / n, 1), p(i / n, 1), [0, 0, s], red); const cx = w * 0.5, cy = y + h / 2, r = h * 0.3; for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * TAU / 5, q = (t, l) => { const x = cx + Math.cos(t) * l; return [-x, cy + Math.sin(t) * l, Math.sin(x / w * 5.5) * w * 0.07 * x / w + s * 0.12]; }; g.tri(q(a, r), q(a + TAU / 10, r * 0.4), q(a - TAU / 10, r * 0.4), yel, [0, 0, s]); g.tri(q(a + TAU / 10, r * 0.4), q(a - TAU / 10, r * 0.4), [-cx, cy, Math.sin(cx / w * 5.5) * w * 0.07 * cx / w + s * 0.12], yel, [0, 0, s]); } };
   one('prFlag', g => { sBeam(g, [0, 0, 0], [0, 30, 0], 0.55, [0.85, 0.72, 0.4]); flag(g, 17, 11, 18.5, 8); }, 24);
@@ -21,7 +21,7 @@ function prInit() {
 }
 const PR_L = 760;   // from the first flag to where the last truck is, at the start
 function prStart(o) {
-  o = o || {}; if (DBI.on) return false; if (SE.on) seStop(); prInit(); const few = gfx().peds < 30 || LOWEND;
+  o = o || {}; if (DBI.on) return false; if (SE.on) seStop(); dbInit(); const few = gfx().peds < 30 || LOWEND;
   // where the stand goes: the park side of the avenue
   if (!DBI.ok) { let b = null; for (let x = 2250; x < 2520 && !b; x += 10) { let ok = true; for (let u = -48; u <= 48 && ok; u += 12) for (const w of [72, 84, 98]) if (solidAt(x + u, AVE_Y - w) || circAt(x + u, AVE_Y - w, 6)) { ok = false; break; } if (ok) b = x; } DBI.at = { x: b || 2330, y: AVE_Y }; DBI.ok = true; }
   if (o.move !== false && dist(P.x, P.y, DBI.at.x, DBI.at.y) > 380) { if (P.car) exitCar(true); fadeFlash(); const x = DBI.at.x + 62; let y = AVE_Y - 54; P.x = x; P.y = solidAt(x, y) ? AVE_Y - 44 : y; P.vx = P.vy = 0; P.a = Math.PI / 2; CAM.yaw = Math.PI / 2; cam.x = P.x; cam.y = P.y; }
@@ -83,7 +83,7 @@ function prFilm() {
 function prHint() { if (!DBI.on || CUT.on || P.car || Math.abs(P.x - DBI.at.x) > 420 || Math.abs(P.y - AVE_Y) > 170) return null; return clKey() + 'XEM NHƯ PHIM'; }
 function prAction() { return DBI.on && prHint() ? (prFilm(), true) : false; }
 /* ---------- the picture ---------- */
-function prDraw() {
+function dbDraw() {
   if (!DBI.on) return; const X = d => DBI.x0 + DBI.s - d, fw = Math.sin(G.t * 2.4) * 0.12;
   for (const B of DBI.blocks) { const x = X(B.d); if (!inView(x, AVE_Y, 110)) continue; for (const q of B.M) { const px = x - q.r, py = AVE_Y + q.c; if (!inView(px, py, 20)) continue; castP(q.look, px, py, 0, DBI.s * 0.17, true, { mu: DBI.mu, ez: 0, cap: true, capCol: B.cap, act: q.flag ? 'flag' : null }); if (q.flag) instPush(IM.prFlag, px + 4.4, 5, py + 1.2, 0.25 + fw, 0, 0, 1, 1, 1, 1, 0); } }
   for (const q of DBI.crowd) { if (!inView(q.x, q.y, 15)) continue; const wv = q.f && !q.st, up = q.st ? Math.sin(G.t * 0.5 + q.w) > 0.7 : wv; castP(q.look, q.x, q.y, q.a, 0, false, { ez: q.ez || 0, act: up ? 'wave' : null, emo: 'happy', vary: true, noSh: q.st, cap: q.st && q.look.uni, capCol: '#3f4c2b' }); if (wv) { const c = Math.cos(q.a), s = Math.sin(q.a); instPush(IM.prHand, q.x + c * 2.6 - s * 3.4, 18.6, q.y + s * 2.6 + c * 3.4, q.a + Math.sin(G.t * 5 + q.w) * 0.5, 0, Math.sin(G.t * 6 + q.w) * 0.35, 1, 1, 1, 1, 0); } }

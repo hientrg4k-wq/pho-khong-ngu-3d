@@ -27,10 +27,6 @@ function closeGarage() {
   GAR.open = false; showScreen('garage', false); G.state = 'play'; sfxClick(); relock();
 }
 function garageCar() { const v = P.car; return v && !v.mission && !v.ghost ? v : null; }
-function pay(cost) {
-  if (G.money < cost) { toast('Không đủ tiền · cần ' + fmtMoney(cost)); sfxFail(); return false; }
-  G.money -= cost; G.dispMoney = G.money; sfxCash(); return true;
-}
 function garageRender() {
   const v = garageCar(), car = $('gCarBox');
   car.hidden = !v;

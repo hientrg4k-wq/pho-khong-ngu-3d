@@ -195,108 +195,44 @@ function showCars0() {
 /* ---------- store meshes ---------- */
 function buildStore(H) {
   const b = H.bs[0], ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H, st = H.st, hw = L.hw, t = L.t, D = L.D, c = L.counter;
-  const rnd = mulberry32(8100 + H.i), wallC = rgb01(b.wall), wood = rgb01('#7a5232'), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096'), acc = rgb01(H.S.col);
-  const inC = rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2' }[st]);
+  const wallC = rgb01(b.wall), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096'), acc = rgb01(H.S.col);
+  const inC = mat(rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2' }[st]), 22);
   const B = (g, u0, u1, d0, d1, y0, y1, col, top) => hmBox(g, H, Math.min(u0, u1), Math.max(u0, u1), d0, d1, y0, y1, col, top), Q = (u, d) => hmPt(H, u, d);
-  const cyl = (g, u, d, y0, y1, r, col, n) => { const [x, z] = Q(u, d); g.cyl(x, z, y0, y1, r, n || 8, col); }, ico = (g, u, y, d, r, col, sy) => { const [x, z] = Q(u, d); g.ico(x, y, z, r, col, sy || 1); };
-  const any = a => rgb01(a[Math.floor(rnd() * a.length)]);
   // floor tiles, walls, a wide shop window either side of the door
   const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e', ao: '#b9a58c' }[st]);
-  B(s, -hw, hw, 0, D, 0, 0.3, f0);
-  for (let u = -hw + t, a = 0; u < hw - t - 0.5; u += 7, a++) for (let d = t, k = 0; d < D - t - 0.5; d += 7, k++) if ((a + k) % 2) B(s, u, Math.min(u + 7, hw - t), d, Math.min(d + 7, D - t), 0.3, 0.34, shade(f0, 0.9));
+  B(s, -hw, hw, 0, D, 0, 0.3, mat(f0, 3));   // the shell only: floors, furniture, goods and lamps are drawn by nnStore (6zzz5-noithatnha.js)
   B(s, -hw, -hw + t, 0, D, 0, Y, inC); B(s, hw - t, hw, 0, D, 0, Y, inC); B(s, -hw, hw, D - t, D, 0, Y, inC);
   for (const sg of [-1, 1]) {
     B(s, sg * L.door, sg * (L.door + 0.9), -0.3, t, 0, 22, dark); B(s, sg * (hw - 2), sg * hw, 0, t, 0, Y, wallC); B(s, sg * (L.door + 0.9), sg * (hw - 2), 0, t, 0, 4.5, wallC);
     const mid = sg * (L.door + hw) / 2; B(s, mid - 0.3, mid + 0.3, 0.3, 0.9, 4.5, 22, dark);
   }
   B(s, -hw, hw, 0, t, 22, Y, wallC); B(ng, -hw + 2, hw - 2, -0.25, 0, 22.2, 22.8, acc);
+  B(s, -hw + t, hw - t, t, t + 0.12, 22, Y, inC); for (const sg of [-1, 1]) { B(s, sg * (hw - 2), sg * (hw - t), t, t + 0.12, 0, 22, inC); B(s, sg * (L.door + 0.9), sg * (hw - 2), t, t + 0.12, 0, 4.5, inC); }   // the inner side of the front wall
   // a striped awning over the pavement, the sign above it
   const n = Math.round(hw * 2 / 5); for (let k = 0; k < n; k++) B(s, -hw + k * hw * 2 / n, -hw + (k + 1) * hw * 2 / n, -6, 0, 23.2, 23.8, k % 2 ? white : acc);
   clSignAt(ch, H, H.title, H.S.col, 'shop', -12, 12, 0.9, 23.9, 0);
   // the rest of the house behind the store
   { const R = b, r = H.b; for (const q of [[R.x0, R.y0, r.x0, R.y1], [r.x1, R.y0, R.x1, R.y1], [r.x0, R.y0, r.x1, r.y0], [r.x0, r.y1, r.x1, R.y1]]) if (q[2] - q[0] > 1 && q[3] - q[1] > 1) s.box(q[0], 0, q[1], q[2], Y, q[3], wallC, shade(wallC, 0.8)); }
-  // the counter and the till
-  B(s, c.u0, c.u1, c.d0, c.d1, 0, 9.4, st === 'net' ? dark : wood); B(s, c.u0, c.u1 + 0.4, c.d0 - 0.5, c.d1, 9.4, 10.1, st === 'thu' ? white : shade(wood, 0.7)); B(ng, c.u0 + 1, c.u1 - 1, c.d0 - 0.6, c.d0 - 0.45, 7.6, 8.1, acc);
-  B(s, c.u1 - 5.5, c.u1 - 1.5, c.d0 + 1, c.d0 + 4, 10.1, 12.8, dark); B(gl, c.u1 - 5, c.u1 - 2, c.d0 + 0.85, c.d0 + 1, 11, 12.4, rgb01('#9fe0b0'));
-  const back = D - t;
-  const goods = (f, sg, cols) => {   // a wall shelf of 3 boards full of things
-    B(s, f.u0, f.u1, f.d0, f.d1, 0, 1, wood);
-    for (const y of [6, 11.5, 17]) { B(s, f.u0, f.u1, f.d0, f.d1, y - 0.5, y, wood); for (let d = f.d0 + 1; d < f.d1 - 1.4; d += 2.3) { const h = 1.8 + rnd() * 2.2; B(s, f.u0 + 0.7, f.u1 - 0.7, d, d + 1.7, y, y + h, any(cols)); } }
-    for (let d = f.d0 + 1; d < f.d1 - 1.4; d += 2.6) B(s, f.u0 + 0.5, f.u1 - 0.5, d, d + 2, 1, 1 + 2 + rnd() * 2, any(cols));
-  };
-  const gunOn = (g0, w0, y, len, sg) => {   // a long gun hung on a side wall, seen from the side
-    const u = sg * (hw - t - 0.7), p = (a, e, y0, y1, col) => B(s, u - 0.35, u + 0.35, g0 + a, g0 + e, y0, y1, col);
-    p(0, len * 0.28, y - 0.9, y + 0.3, w0); p(len * 0.28, len * 0.62, y - 0.3, y + 0.7, dark); p(len * 0.62, len, y + 0.05, y + 0.45, steel); p(len * 0.36, len * 0.42, y - 1.7, y - 0.3, dark); p(len * 0.46, len * 0.54, y - 2.2, y - 0.3, dark);
-  };
-  if (st === 'gun') {
-    for (const sg of [-1, 1]) for (let q = 0; q < 4; q++) { const y = 11 + q * 4; for (let d = 7; d + 11 < c.d0 - 7; d += 13) gunOn(d, q % 2 ? wood : dark, y, 10.5 - (q === 0 ? 4 : 0), sg); }
-    for (const f of [L.shelf, L.shelf2]) { B(s, f.u0, f.u1, f.d0, f.d1, 0, 6, rgb01('#4a4038')); for (let d = f.d0 + 1; d < f.d1 - 2.5; d += 3.2) B(s, f.u0 + 0.4, f.u1 - 0.4, d, d + 2.4, 6, 7.6, any(['#6b7a3a', '#8a6a3a', '#5a5f66'])); }
-    if (L.mid) { const m = L.mid; B(s, m.u0, m.u1, m.d0, m.d1, 0, 7, dark); B(gl, m.u0 + 0.3, m.u1 - 0.3, m.d0 + 0.3, m.d1 - 0.3, 7, 7.2, rgb01('#c8d8e0')); for (let d = m.d0 + 1.5; d < m.d1 - 2; d += 3) { B(s, -2.4, 1.6, d, d + 0.9, 7.3, 7.9, steel); B(s, -2.4, -1.4, d, d + 2, 7.3, 7.9, dark); } }
-    // targets and armour on the back wall
-    for (let q = 0; q < 3; q++) { const u = -hw + t + 6 + q * 8; B(s, u - 2.8, u + 2.8, back - 0.4, back, 12, 21, white); B(s, u - 1.6, u + 1.6, back - 0.6, back - 0.4, 13, 17.6, dark); B(s, u - 0.8, u + 0.8, back - 0.6, back - 0.4, 17.9, 19.6, dark); B(gl, u - 0.4, u + 0.4, back - 0.7, back - 0.6, 15, 15.8, rgb01('#ff4a3a')); }
-  } else if (st === 'pho') {
-    for (const T of L.tables) {
-      B(s, T.u - 3.6, T.u + 3.6, T.d - 3.2, T.d + 3.2, 6.6, 7.2, steel); for (const [a, e] of [[-3, -2.6], [3, -2.6], [-3, 2.6], [3, 2.6]]) B(s, T.u + a - 0.25, T.u + a + 0.25, T.d + e - 0.25, T.d + e + 0.25, 0, 6.6, steel);
-      for (const q of [-1.7, 1.7]) { cyl(s, T.u, T.d + q, 7.2, 8.3, 1.25, white, 10); cyl(s, T.u, T.d + q, 8.3, 8.36, 1.05, rgb01('#c98a3a'), 10); }
-      cyl(s, T.u + 2.6, T.d, 7.2, 9.2, 0.5, rgb01('#c0392b')); cyl(s, T.u - 2.6, T.d, 7.2, 9.8, 0.55, wood);
-    }
-    for (const q of L.seats) { B(s, q.u - 1.5, q.u + 1.5, q.d - 1.5, q.d + 1.5, 0, 4.2, any(['#d63a2f', '#2f6fd6'])); }
-    // the pots of broth on the counter, beef hanging over it
-    for (const [q, r] of [[5, 2.6], [12, 2.6]]) { cyl(s, c.u0 + q, c.d0 + 2.6, 10.1, 15, r, steel, 12); cyl(s, c.u0 + q, c.d0 + 2.6, 15, 15.1, r - 0.3, rgb01('#d9a860'), 12); }
-    B(s, c.u0 + 2, c.u0 + 20, c.d1 - 0.5, c.d1, 22, 22.5, steel); for (let q = 0; q < 5; q++) B(s, c.u0 + 3 + q * 3.4, c.u0 + 5 + q * 3.4, c.d1 - 0.8, c.d1 + 0.2, 17 + (q % 2), 22, any(['#a8453a', '#8f3a30', '#c98a5a']));
-    B(s, -hw * 0.5, hw * 0.4, back - 0.4, back, 14, 24, rgb01('#7a2a1e')); for (let q = 0; q < 5; q++) B(gl, -hw * 0.45, -hw * 0.45 + hw * (0.4 + rnd() * 0.35), back - 0.5, back - 0.4, 15.2 + q * 1.7, 15.7 + q * 1.7, rgb01('#ffe2a8'));
-  } else if (st === 'net') {
-    for (const f of [L.dl, L.dr]) {
-      const sg = f === L.dl ? -1 : 1; B(s, f.u0, f.u1, f.d0, f.d1, 6.4, 7, rgb01('#1c1e28')); B(s, sg < 0 ? f.u0 : f.u1 - 0.6, sg < 0 ? f.u0 + 0.6 : f.u1, f.d0, f.d1, 0, 6.4, dark);
-    }
-    for (const q of L.seats) {
-      const sg = Math.sign(q.u), e = sg * (hw - t); B(s, e - sg * 1.6, e - sg * 1, q.d - 2.9, q.d + 2.9, 8.4, 13, dark); B(gl, e - sg * 1.75, e - sg * 1.6, q.d - 2.6, q.d + 2.6, 8.7, 12.7, any(['#4a7dff', '#ff5a7a', '#48d08a', '#b06aff', '#ffb040']));
-      B(s, e - sg * 4.4, e - sg * 3.2, q.d - 1.8, q.d + 1.4, 7, 7.3, white); B(s, q.u - 1.7, q.u + 1.7, q.d - 1.7, q.d + 1.7, 3.6, 4.5, rgb01('#c0303a')); B(s, q.u - sg * 1.7 - 0.3, q.u - sg * 1.7 + 0.3, q.d - 1.7, q.d + 1.7, 4.5, 11, dark); cyl(s, q.u, q.d, 0, 3.6, 0.5, steel, 6);
-    }
-    B(ng, -hw + t + 0.1, -hw + t + 0.3, 4, c.d0 - 6, 20, 20.6, rgb01('#ff4fd8')); B(ng, hw - t - 0.3, hw - t - 0.1, 4, c.d0 - 6, 20, 20.6, rgb01('#45e0ff'));
-  } else if (st === 'toc') {
-    for (const q of L.seats) if (q.cut) {
-      cyl(s, q.u, q.d, 0, 3.4, 0.8, steel); cyl(s, q.u, q.d, 0, 0.6, 2.2, steel, 10); B(s, q.u - 2.2, q.u + 2.2, q.d - 2.3, q.d + 2.3, 3.4, 4.6, rgb01('#b03048')); B(s, q.u + 1.7, q.u + 2.4, q.d - 2.1, q.d + 2.1, 4.6, 11.5, rgb01('#b03048'));
-      B(s, -hw + t, -hw + t + 0.5, q.d - 3.6, q.d + 3.6, 7.5, 18.5, wood); B(gl, -hw + t + 0.5, -hw + t + 0.6, q.d - 3, q.d + 3, 8.2, 17.8, rgb01('#b8d4e0')); B(s, -hw + t, -hw + t + 2.6, q.d - 3.6, q.d + 3.6, 6.4, 7, white);
-      for (let k = 0; k < 4; k++) cyl(s, -hw + t + 1.4, q.d - 2.6 + k * 1.6, 7, 8.2 + rnd(), 0.42, any(['#e74c3c', '#3498db', '#f1c40f', '#9b59b6']), 6);
-    }
-    const [px, pz] = Q(L.door + 2.4, -1.6); s.cyl(px, pz, 6, 7, 1.3, 10, steel); s.cyl(px, pz, 16, 17, 1.3, 10, steel); for (let k = 0; k < 6; k++) gl.cyl(px, pz, 7 + k * 1.5, 8.5 + k * 1.5, 1, 10, rgb01(['#e03030', '#ffffff', '#3050d0'][k % 3]));
-  } else if (st === 'ao') aoInside(H, { B, s, gl, ng, cyl, ico, L, steel, dark, any, back });
-  else if (st === 'gym') gymInside(H, { B, s, gl, ng, cyl, ico, L, steel, dark, any, back });
-  else if (st === 'thu') {
-    goods(L.shelf, -1, ['#ffffff', '#d8f0e4', '#8fd0b0', '#f0b0a0', '#a0c8f0']);
-    // the wall of white drawers and boxes, the green cross
-    for (let u = -hw + t + 1; u < hw - t - 5; u += 5) for (let y = 11; y < 25; y += 4.6) { B(s, u, u + 4.4, back - 2, back, y - 0.6, y, white); for (let k = 0; k < 3; k++) B(s, u + 0.3 + k * 1.4, u + 1.4 + k * 1.4, back - 1.7, back - 0.2, y, y + 1.6 + rnd() * 1.6, any(['#ffffff', '#5fc090', '#e87060', '#60a0e0', '#f0d060'])); }
-    { const u = hw - 5; B(gl, u - 1, u + 1, -1.2, -0.6, 25, 31, rgb01('#30e080')); B(gl, u - 3, u + 3, -1.2, -0.6, 27, 29, rgb01('#30e080')); }
-    for (let k = 0; k < 5; k++) B(s, c.u0 + 2 + k * 3, c.u0 + 4 + k * 3, c.d0 + 1, c.d0 + 3, 10.1, 11.4 + rnd(), any(['#ffffff', '#5fc090', '#e87060']));
-  } else if (st === 'tap') {
-    const col = ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#e67e22', '#ecf0f1', '#9b59b6']; goods(L.shelf, -1, col); goods(L.shelf2, 1, col);
-    if (L.mid) { const m = L.mid; B(s, m.u0, m.u1, m.d0, m.d1, 0, 1, wood); for (const y of [1, 5.5, 10]) { B(s, m.u0, m.u1, m.d0, m.d1, y - 0.5, y, wood); for (let d = m.d0 + 0.6; d < m.d1 - 1.5; d += 2.2) for (const u of [-1.9, 0.5]) B(s, u, u + 1.5, d, d + 1.6, y, y + 1.6 + rnd() * 1.8, any(col)); } }
-    // a glass-door fridge of drinks behind the counter, bunches hanging over it
-    B(s, -hw + t + 1, -hw + t + 11, back - 5, back, 0, 21, rgb01('#c8303a')); B(gl, -hw + t + 1.8, -hw + t + 10.2, back - 5.2, back - 5, 2, 18.5, rgb01('#d8f0ff')); for (let y = 2.4; y < 17; y += 4) for (let u = 0; u < 5; u++) cyl(s, -hw + t + 3 + u * 1.6, back - 5.4, y, y + 2.6, 0.5, any(col), 6);
-    for (let u = c.u0 + 2; u < c.u1; u += 2.4) B(s, u, u + 1.4, c.d0 + 0.5, c.d0 + 1.2, 17.5, 21, any(col)); B(s, c.u0, c.u1, c.d0 + 0.6, c.d0 + 1, 21, 21.4, steel);
-  }
-  if (L.bench) { const e = L.bench; B(s, e.u0, e.u1, e.d0, e.d1, 3.4, 4.2, wood); B(s, e.u1 - 0.6, e.u1, e.d0, e.d1, 4.2, 9, wood); B(s, e.u0 + 0.6, e.u1 - 0.6, e.d0 + 1, e.d0 + 1.8, 0, 3.4, dark); B(s, e.u0 + 0.6, e.u1 - 0.6, e.d1 - 1.8, e.d1 - 1, 0, 3.4, dark); }
-  if (st !== 'net' && st !== 'gun') { cyl(s, hw - t - 3, D - 5, 0.3, 4, 1.7, rgb01('#8a5a3a')); ico(s, hw - t - 3, 8, D - 5, 3.4, rgb01('#3c8a4a'), 1.1); }
+  // on the front: the pole of the barber, the cross of the chemist's
+  if (st === 'toc') { const [px, pz] = Q(L.door + 2.4, -1.6); s.cyl(px, pz, 6, 7, 1.3, 14, steel); s.cyl(px, pz, 16, 17, 1.3, 14, steel); for (let k = 0; k < 6; k++) gl.cyl(px, pz, 7 + k * 1.5, 8.5 + k * 1.5, 1, 14, rgb01(['#e03030', '#ffffff', '#3050d0'][k % 3])); }
+  else if (st === 'thu') { const u = hw - 5; B(gl, u - 1, u + 1, -1.2, -0.6, 25, 31, rgb01('#30e080')); B(gl, u - 3, u + 3, -1.2, -0.6, 27, 29, rgb01('#30e080')); }
   homeUpper(H, b, wallC);
 }
 function buildSalon() {
   const H = SALON.H; if (!H) return;
   const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, hw = L.hw, D = L.D, B = (g, u0, u1, d0, d1, y0, y1, c, top) => hmBox(g, H, u0, u1, d0, d1, y0, y1, c, top);
-  const white = rgb01('#f2f4f6'), steel = rgb01('#4a525a'), tile = rgb01('#d9dde0'), blue = rgb01('#3fc1ff'), glass = rgb01('#a9c9d8');
-  B(s, -hw, hw, 0, D, 0, 0.5, tile); for (let u = -hw + 11; u < hw; u += 11) B(s, u - 0.15, u + 0.15, 1, D - 1, 0.5, 0.54, rgb01('#b4babf')); for (let d = 11; d < D; d += 11) B(s, -hw + 1, hw - 1, d - 0.15, d + 0.15, 0.5, 0.54, rgb01('#b4babf'));
-  B(s, -hw, hw, D - 1.2, D, 0, 34, white); B(ng, -hw + 6, hw - 6, D - 1.5, D - 1.2, 26, 26.8, blue);
-  // glass walls: a low sill, a tinted strip, thin posts
+  const white = rgb01('#f2f4f6'), steel = rgb01('#4a525a'), tile = rgb01('#d9dde0'), blue = rgb01('#3fc1ff');
+  B(s, -hw, hw, 0, D, 0, 0.5, mat(tile, 3));
+  B(s, -hw, hw, D - 1.2, D, 0, 34, mat(white, 22)); B(ng, -hw + 6, hw - 6, D - 1.5, D - 1.2, 26, 26.8, blue);
+  // glass walls (the panes: nnSalon): a low sill, thin posts
   for (let k = 0; k <= 10; k++) { const u = -hw + 0.6 + (hw * 2 - 1.2) * k / 10; if (Math.abs(u) > 12) B(s, u - 0.5, u + 0.5, 0, 1.2, 0, 30, steel); }
   for (const sg of [-1, 1]) {
     B(s, Math.min(sg * 12, sg * hw), Math.max(sg * 12, sg * hw), 0, 1.2, 0, 1.6, steel); B(s, Math.min(sg * 12, sg * 13), Math.max(sg * 12, sg * 13), -0.3, 1.4, 0, 30, blue);
-    const a = Math.min(sg * hw, sg * (hw - 1.2)), e = a + 1.2; B(s, a, e, 0, D, 0, 1.6, steel); B(s, a + 0.3, e - 0.3, 0, D, 21, 30, glass); for (let d = 0; d <= D; d += 11) B(s, a, e, d - 0.5, d + 0.5, 0, 30, steel);
+    const a = Math.min(sg * hw, sg * (hw - 1.2)), e = a + 1.2; B(s, a, e, 0, D, 0, 1.6, steel); for (let d = 0; d <= D; d += 11) B(s, a, e, d - 0.5, d + 0.5, 0, 30, steel);
   }
   clSignAt(ch, H, 'SALON XE', '#3fc1ff', 'shop', -23, 23, -D + 2, 47, 0); B(s, -24, 24, D - 1.9, D - 1.3, 34, 59, steel);
-  for (const q of L.cars) { const [x, z] = hmPt(H, q.u, q.d), r = q.type === 'moto' ? 11 : 25; if (q.type !== 'moto') { s.cyl(x, z, 0.5, 0.9, r, 24, rgb01('#e9edf0')); for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; ng.box(x + Math.cos(a) * r - 0.4, 0.5, z + Math.sin(a) * r - 0.4, x + Math.cos(a) * r + 0.4, 1.1, z + Math.sin(a) * r + 0.4, blue); } } }
-  const c = L.counter; B(s, c.u0, c.u1, c.d0, c.d1, 0, 9, white); B(s, c.u0 - 0.4, c.u1 + 0.4, c.d0 - 0.4, c.d1, 9, 9.7, steel); B(ng, c.u0 + 1, c.u1 - 1, c.d0 - 0.2, c.d0, 2, 2.6, blue); for (const u of [-6, 6]) { B(s, u - 2.4, u + 2.4, c.d0 + 2, c.d0 + 2.5, 10.6, 14, steel); B(gl, u - 2.1, u + 2.1, c.d0 + 2.5, c.d0 + 2.6, 10.9, 13.7, rgb01('#bfe4ff')); }
-  for (const [u, d] of [[-hw + 6, 6], [hw - 6, 6], [-hw + 6, D - 6], [hw - 6, D - 6], [-18, D - 6], [18, D - 6]]) { const [x, z] = hmPt(H, u, d); s.cyl(x, z, 0.5, 5, 2, 8, white); s.ico(x, 9.5, z, 3.8, rgb01('#3f8a4a'), 1.3); }
-  const g = new Geo(); g.box(-hw - 3, 34, -D / 2 - 3, hw + 3, 36, D / 2 + 3, white, rgb01('#c9d0d6')); g.box(-hw, 30, D / 2 - 1.4, hw, 34, D / 2 + 0.6, white); g.box(-hw, 30.2, D / 2 + 0.6, hw, 31, D / 2 + 0.9, blue); for (const k of [-hw, hw - 1.2]) g.box(k, 30, -D / 2, k + 1.2, 34, D / 2, white); for (const u of [-34, 0, 34]) for (const d of [-20, 14]) g.box(u - 12, 33.6, d - 0.8, u + 12, 34, d + 0.8, rgb01('#fff6e0')); g.box(-30, 36, -30, -14, 41, -18, rgb01('#aab2b8'));
+  for (const q of L.cars) { const [x, z] = hmPt(H, q.u, q.d), r = q.type === 'moto' ? 11 : 25; if (q.type !== 'moto') { s.cyl(x, z, 0.5, 0.9, r, 40, rgb01('#e9edf0')); for (let k = 0; k < 24; k++) { const a = k / 24 * TAU; ng.box(x + Math.cos(a) * r - 0.4, 0.5, z + Math.sin(a) * r - 0.4, x + Math.cos(a) * r + 0.4, 1.1, z + Math.sin(a) * r + 0.4, blue); } } }
+  const g = new Geo(); g.box(-hw - 3, 34, -D / 2 - 3, hw + 3, 36, D / 2 + 3, white, rgb01('#c9d0d6'), true); g.box(-hw, 30, D / 2 - 1.4, hw, 34, D / 2 + 0.6, white); g.box(-hw, 30.2, D / 2 + 0.6, hw, 31, D / 2 + 0.9, blue); for (const k of [-hw, hw - 1.2]) g.box(k, 30, -D / 2, k + 1.2, 34, D / 2, white); g.box(-30, 36, -30, -14, 41, -18, rgb01('#aab2b8'));
   H.im = IM.salonRoof = glInst(g, 1);
 }
 

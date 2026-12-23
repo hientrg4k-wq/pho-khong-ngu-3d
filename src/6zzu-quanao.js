@@ -147,19 +147,6 @@ function aoCam(dt) {
 
 /* ---------- the shop itself ---------- */
 function aoLay(L, F, back) { const { hw, t } = L; L.shelf = F(-hw + t, -hw + t + 5, 6, back); L.shelf2 = F(hw - t - 5, hw - t, 6, back); if (hw > 19) L.mid = F(-3, 3, 16, back - 5); }
-function aoInside(H, k) {
-  const { B, s, gl, ng, cyl, ico, L, steel, dark, any, back } = k, { hw, t } = L, cols = ['#16171a', '#eceae4', '#c42a26', '#235a9e', '#47553a', '#c2a77c', '#d9789c', '#3c2c5e', '#c8622a', '#9dbf3a', '#33486a'];
-  for (const [f, sg] of [[L.shelf, -1], [L.shelf2, 1]]) {   // two rails of clothes on hangers along each wall
-    const u = (f.u0 + f.u1) / 2; for (const y of [9.4, 19]) { B(s, u - 0.18, u + 0.18, f.d0, f.d1, y, y + 0.4, steel); for (let d = f.d0 + 0.8; d < f.d1 - 0.8; d += 0.95) { const c = any(cols), h = 5.6 + (d * 7 % 1) * 1.2; B(s, u - 1.9, u + 1.9, d, d + 0.6, y - h, y - 0.5, c); B(s, u - 0.2, u + 0.2, d + 0.2, d + 0.4, y - 0.5, y, dark); } }
-    for (const d of [f.d0, f.d1 - 0.4]) B(s, u - 0.25, u + 0.25, d, d + 0.4, 0, 19.4, steel); B(ng, sg * (hw - t - 0.3), sg * (hw - t - 0.1), f.d0, f.d1, 22, 22.5, rgb01('#c08bff'));
-  }
-  if (L.mid) { const m = L.mid; B(s, m.u0, m.u1, m.d0, m.d1, 0, 6.8, rgb01('#efeae2')); B(s, m.u0 - 0.3, m.u1 + 0.3, m.d0 - 0.3, m.d1 + 0.3, 6.8, 7.3, rgb01('#7a5232')); for (let d = m.d0 + 0.6; d < m.d1 - 2; d += 2.6) for (const u of [-2.6, 0.3]) for (let y = 0; y < 3; y++) B(s, u, u + 2.2, d, d + 2, 7.3 + y * 0.55, 7.8 + y * 0.55, any(cols)); }
-  for (const [u, c1, c2] of [[-hw + 6, '#c42a26', '#17181b'], [hw - 6, '#235a9e', '#a08b62']]) {   // mannequins in the window
-    const w = rgb01('#e8dccb'); cyl(s, u, 3.4, 0, 0.5, 2, steel, 12); cyl(s, u, 3.4, 0.5, 8.4, 1.15, rgb01(c2), 10); cyl(s, u, 3.4, 8.4, 13.6, 1.7, rgb01(c1), 10); cyl(s, u, 3.4, 13.6, 14.6, 0.5, w, 8); ico(s, u, 15.8, 3.4, 1.15, w, 1.25); for (const q of [-1, 1]) cyl(s, u + q * 2, 3.4, 8, 13.4, 0.5, rgb01(c1), 6);
-  }
-  B(s, -7, -1, back - 0.5, back, 3, 21, rgb01('#7a5232')); B(gl, -6.5, -1.5, back - 0.6, back - 0.5, 3.6, 20.4, rgb01('#b8d4e0'));   // the mirror
-  for (let u = 2; u < hw - t - 3; u += 3.4) { B(s, u, u + 2.8, back - 2, back, 13, 13.4, rgb01('#7a5232')); cyl(s, u + 1.4, back - 1.1, 13.4, 14.8, 1, any(cols), 9); }
-}
 function aoSaveData() { return { on: AO.on, own: Object.keys(AO.own), z: AO.zom, e: AO.esc }; }
 function aoRestore(d) {
   AO.on = {}; AO.own = {}; AO.tryOn = {}; AO.last = null; AO.open = null; AO.zom = d && d.z > 0 ? d.z | 0 : 0; AO.esc = d && d.e > 0 ? d.e | 0 : 0; AO.e0 = G.escapes || 0;

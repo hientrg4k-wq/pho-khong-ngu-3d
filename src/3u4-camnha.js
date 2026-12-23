@@ -19,15 +19,15 @@ function nhaWall(H, x, y) {
 }
 function nhaFree(H, a, b) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.ceil(L / 0.8)), top = nhaTop(H), z = P.ez || 0;
-  for (let k = 1; k <= n; k++) { const s = k / n, y = a[1] + (b[1] - a[1]) * s; if (y > top || y < z + 2 || nhaWall(H, a[0] + (b[0] - a[0]) * s, a[2] + (b[2] - a[2]) * s)) return Math.max(0.02, (k - 1) / n); }
+  for (let k = 1; k <= n; k++) { const s = k / n, y = a[1] + (b[1] - a[1]) * s; if (y > top || y < z + 2 || nhaWall(H, a[0] + (b[0] - a[0]) * s, a[2] + (b[2] - a[2]) * s) || ntIn(H, a[0] + (b[0] - a[0]) * s, y, a[2] + (b[2] - a[2]) * s)) return Math.max(0.02, (k - 1) / n); }
   return 1;
 }
 // the pitch to look from: the wanted one, or higher when the wall behind is near
 function nhaPitch(H, x, th, y, yaw, pitch, D) {
   let best = pitch, bv = -1;
   for (let p = pitch; p < 1.15 || p === pitch; p += 0.16) {
-    const cp = Math.cos(p), f = nhaFree(H, [x, th, y], [x - Math.cos(yaw) * cp * D, th + Math.sin(p) * D, y - Math.sin(yaw) * cp * D]) * D, v = Math.min(f, 19) - (p - pitch) * 4;
-    if (v > bv + 0.01) { bv = v; best = p; } if (f >= 19) break;
+    const cp = Math.cos(p), f = nhaFree(H, [x, th, y], [x - Math.cos(yaw) * cp * D, th + Math.sin(p) * D, y - Math.sin(yaw) * cp * D]) * D, v = Math.min(f, 17) - (p - pitch) * 11;
+    if (v > bv + 0.01) { bv = v; best = p; } if (f >= 17) break;
   }
   return best;
 }

@@ -79,15 +79,15 @@ function kmVilla(V) {
   const sale = BT_SALE[V.i]; if (sale && !KM.draw) btSetup(V); const up = on => { KM.up = on && sale && KM.draw ? V.up : null; }; if (sale && KM.draw) V.up = { x: V.H.cx, z: V.H.cy, g: new Geo(), n: new Geo() };   // up: what goes into the mesh of the upper floors
   const B = (u0, u1, d0, d1, y0, y1, c, s, top) => kBox(X(u0), y0, Z(d0), X(u1), y1, Z(d1), c, s, top);
   // glass across the front, a frame, and at night a warm room behind some of the panes
-  const glass = (u0, u1, d, y0, y1, n) => {
-    B(u0, u1, d, d - 0.6, y0, y1, C.glass); for (let k = 0; k <= n; k++) { const u = lerp(u0, u1, k / n); B(u - 0.45, u + 0.45, d, d - 1.2, y0, y1, C.black); }
+  const glass = (u0, u1, d, y0, y1, n, open) => {   // open: the panes are drawn with the room behind (nnVilla)
+    if (!open) B(u0, u1, d, d - 0.6, y0, y1, C.glass); for (let k = 0; k <= n; k++) { const u = lerp(u0, u1, k / n); B(u - 0.45, u + 0.45, d, d - 1.2, y0, y1, C.black); }
     for (let k = 0; k < n; k++) if (rnd() < 0.62) { const a = lerp(u0, u1, k / n) + 0.8, b = lerp(u0, u1, (k + 1) / n) - 0.8, x = [X(a), X(b)].sort((p, q) => p - q); kGlow(x[0], y0 + 1, Math.min(Z(d - 0.7), Z(d - 0.9)), x[1], y1 - 1, Math.max(Z(d - 0.7), Z(d - 0.9)), rnd() < 0.7 ? [0.95, 0.74, 0.42] : [0.86, 0.84, 0.76]); }
   };
   kFlat(Math.min(X(0), X(195)), Math.min(Z(0), Z(D)), Math.max(X(0), X(195)), Math.max(Z(0), Z(D)), 0.18, C.lawn);
   // drive and front path
   kFlat(Math.min(X(134), X(172)), Math.min(Z(-2), Z(h0 + 26)), Math.max(X(134), X(172)), Math.max(Z(-2), Z(h0 + 26)), 0.3, C.stone); for (let d = 6; d < h0 + 12; d += 9) B(108, 122, d, d + 6, 0, 0.7, C.slab);
   // ground floor, garage, upper floor pushed out over the terrace, perhaps a third
-  if (sale) { btRooms(V, B, w1, C); glass(24, 100, h0 + 16, 2, 30, 6); } else { B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel); }
+  if (sale) { btRooms(V, B, w1, C); glass(24, 100, h0 + 16, 2, 30, 6, 1); } else { B(18, 120, h0 + 16, h1, 0, 33, w1, 1); glass(24, 100, h0 + 16, 2, 30, 6); B(103, 116, h0 + 15.6, h0 + 15, 0, 25, C.wood); B(114, 114.6, h0 + 15, h0 + 14.4, 10, 15, C.steel); }
   B(120, 184, h0 + 26, h1 - 14, 0, 30, w2, 1); B(127, 178, h0 + 25.8, h0 + 25, 0, 25, C.steel); for (let y = 5; y < 25; y += 5) B(127, 178, h0 + 25, h0 + 24.8, y, y + 0.4, C.black);
   B(118, 187, h0 + 18, h1 - 12, 30, 32.4, C.slab); up(1); B(6, 128, h0 - 6, h1 + 2, 33, 36, C.slab);
   if (sale) { btPen(V, 'u'); B(10, 118, h0 + 2, h1 - 4, 36, 68, C.white); btPen(V, null); up(1); } else B(10, 118, h0 + 2, h1 - 4, 36, 68, w1, 0); if (KM.draw && !sale) hgMark(Math.min(X(6), X(187)), Math.min(Z(h0 - 6), Z(h1)), Math.max(X(6), X(187)), Math.max(Z(h0 - 6), Z(h1)), 72);
