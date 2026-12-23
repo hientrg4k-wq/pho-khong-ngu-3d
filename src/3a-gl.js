@@ -215,7 +215,7 @@ const FS_LIT = (alphaTest, skin) => `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; ${FOG_GLSL}
-uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
+${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
@@ -249,7 +249,9 @@ void main() {
   vec3 base = vCol; vec3 emi = vec3(0.0); float wm = 1.0;
   // world-space screen derivatives, taken here where every pixel runs them (the detail branch is not uniform)
   vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
-  if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
+${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(dot(uCab[0], w), dot(uCab[1], w), dot(uCab[2], w)); if (q.x > uCab[3].y && q.x < uCab[3].z && q.y > 1.0 && q.y < 13.35 && abs(q.z) < uCab[3].w) discard; }   // the body of the player's own car does not reach into the cabin (3z2-xethat.js)
+` : ''}  if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
+  else if (uTex == 3) { vec4 t = texture(uMap, vUV); base = t.rgb * mix(vec3(1.0), vCol, clamp((t.a - 0.2) * 1.25, 0.0, 1.0)); if (vEm < 0.0) base *= 1.0 + vEm; }   // real-looking vehicles: alpha = how much of the paint colour (3z2-xethat.js)
   else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? `
     if (uLeaf > 0.0) {
       // leaves right in front of the camera thin out, so a tree never covers the whole view
@@ -328,7 +330,7 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
     }
     // window glass: a dim room or a curtain behind it (vUV.x: a number per pane, 3n-kitmesh.js), the street and the sky on it
     float gls = !gl_FrontFacing ? 0.0 : floor(vMat + 0.5) == 17.0 ? 1.0 : 0.0;
-    float gem = vEm, cwall = gl_FrontFacing && floor(vMat + 0.5) == 21.0 ? 1.0 : 0.0;   // 21: tinted mirror glass (6zu-khumoi.js)
+    float gem = max(vEm, 0.0), cwall = gl_FrontFacing && floor(vMat + 0.5) == 21.0 ? 1.0 : 0.0;   // 21: tinted mirror glass (6zu-khumoi.js)
     if (side > 0.0) { gem = vEm * sLit; base = mix(base, vec3(1.0, 0.8, 0.5), sLit * step(0.05, vEm)); }
     if (gls > 0.0) {
       // frame and glazing bars (vUV: 0..1 inside the pane, vCol.gb: its size in 5 m)
@@ -889,7 +891,7 @@ function drawInst(m, opt) {
   if (!m || !m.count) return;
   if (R3.prog !== P_LIT) useProg(P_LIT);
   const u = P_LIT.u;
-  gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, opt && opt.gloss || 0); gl.uniform1f(u.uDetK, 0);
+  gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, m.tex ? 3 : 0); if (m.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex.tex); } gl.uniform1f(u.uUnlit, opt && opt.unlit ? opt.unlit : 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, opt && opt.gloss || 0); gl.uniform1f(u.uDetK, 0);
   instUpload(m);
   gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count);
   R3.calls++; R3.tris += m.tris * m.count;

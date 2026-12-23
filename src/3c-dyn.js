@@ -1301,23 +1301,25 @@ function drvLook(v) {
 }
 const SOLDIER_SEAT = ['#4b5a32', '#56653a', '#4f5d35'].map((c, k) => ({ shirt: c, pants: '#3a4428', skin: ['#d9a77f', '#c68e62', '#e2b48c'][k], hair: '#111' }));
 function drawVanRiders3(v, lift, roll) {
-  const M = VM[v.model] || VM[v.type], SEATS = M && M.seats || VAN_SEATS, sy = M && M.seats ? M.seatY : -0.3, sc = M && M.seats ? M.seatS : undefined;
+  const cb = xeOf(v) || xeInside(v) ? xeCab(v) : null, M = cb || VM[v.model] || VM[v.type], SEATS = M && M.seats || VAN_SEATS, sy = M && M.seats ? M.seatY : -0.3, sc = M && M.seats ? M.seatS : undefined;
   if (dist(v.x, v.y, cam.x, cam.y) > (M && M.seats ? (LOWEND ? 300 : 480) : 700)) return;
   const list = vanRiders(v); if (!list.length) return;
   const ca = Math.cos(v.a), sa = Math.sin(v.a), up = Math.sin(v._ep || 0), rt = Math.sin(v._er || 0), lean = up || rt ? [-(v._ep || 0), 0] : null;   // they lean with the car on a slope
   // a rider with r.seat keeps that seat (the player beside a teammate driver: the right front seat);
   // the others fill the free seats in order
   const fixed = list.filter(r => r.seat !== undefined).map(r => r.seat);
+  if (cb && cb.mr) cb.mr.sw = clamp(v.steer || 0, -1, 1) * 0.7;   // the hands turn with the wheel
   for (let k = 0, q = 0; k < list.length; k++) {
     const r = list[k];
-    let n = r.seat;
+    let n = r.seat; if (n === 2 && P.pass && v === P.car && SEATS !== VAN_SEATS) n = Math.min(PASS.seat || 1, SEATS.length - 1);
     if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
-    if (n >= SEATS.length || r.o.fp) continue;
+    if (n >= SEATS.length || (r.o.fp && !cb)) continue;
     const [sx, sz] = SEATS[n];
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy + up * sx - rt * sz, roll, scale: sc, lean }, r.o));
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy + up * sx - rt * sz, roll, scale: sc, lean, mr: cb ? cb.mr : undefined }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */
+const _XLm = { f: 0, r: 0, lfk: 1, c: W1 };
 function drawWorldDynamic() {
   const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
   for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; if (m.glass) m.glass.count = 0; if (m.doors) for (const d of m.doors) d.P.count = d.T.count = d.hole.count = 0; if (m.dz) { for (const q of m.dz) q.count = 0; m.crack.count = 0; } } else if (m.count !== undefined) m.count = 0; }
@@ -1329,7 +1331,7 @@ function drawWorldDynamic() {
   for (const k in PM.sf) PM.sf[k].count = 0;
   for (const k in PM.bk) { if (k === 'face') { for (const f in PM.bk.face) PM.bk.face[f].count = 0; } else PM.bk[k].count = 0; }
   for (const k in IM) if (IM[k] && IM[k].count !== undefined) IM[k].count = 0;
-  STARS.length = 0; ckReset(); rpReset();
+  STARS.length = 0; ckReset(); rpReset(); xeTick(); xeReset();
   drawCsgt3(aq, ba, night);   // traffic police lights (6zb-csgt.js)
   const shadowA = 0.5 - night * 0.18;
   // vehicles (and the cars on show in the salon, 6zm-places.js)
@@ -1352,20 +1354,23 @@ function drawWorldDynamic() {
     const col = v.wreck ? [0.17, 0.15, 0.14] : (v._c3 && v._c3k === v.color ? v._c3 : (v._c3k = v.color, v._c3 = rgb01(v.color)));
     const on = !!v.driver && !v.dead, tm = v.wreck ? 0.35 : 1;
     const pc = v.mud > 0.03 && !v.wreck ? mudPaint(v, col) : col;   // 6zz5-phohon.js
-    instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, pc[0], pc[1], pc[2], 0);
-    instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0);
+    const X = xeOf(v), inFit = xeInside(v) && xeFit(v);   // a real-looking body (3z2-xethat.js); from inside, the shared cabin takes the place of the plain one
+    if (!X && inFit) { m34(_XB, v.x, lift, v.y, v.a, v._pitch, roll, 1); xeOwn(M.paint, _XB, pc[0], pc[1], pc[2], 0); }
+    else if (!X) { instPush(M.paint, v.x, lift, v.y, v.a, v._pitch, roll, 1, pc[0], pc[1], pc[2], 0);
+    if (!inFit) instPush(M.trim, v.x, lift, v.y, v.a, v._pitch, roll, 1, tm, tm, tm, 0); }
     const fb = on ? (night > 0.3 ? 1.8 : 0.45) : 0.12, braking = on && v.throttle < -0.2 && vf > 5, rb = on ? (braking ? 2.2 : night > 0.3 ? 0.9 : 0.3) : 0.1, lm = lampMode(v, night), lmK = lm.k, lmHi = lm.hi, lmC = lampCol(v), fbL = on ? (lmHi ? 3.2 : night > 0.3 || lmK > 0 ? (lmK > 0 ? 1.8 : 0.12) : v === P.car && LAMPK.mode === 'off' ? 0.12 : 0.45) : fb;   // kinds of light: 6t-lamps.js
     // broken lights: flickering when the end is hurt, dark when it is smashed
     const Dz = v.dmgZ, lfk = Dz ? (Dz[0] > 0.7 ? 0 : Dz[0] > 0.45 ? (Math.sin(G.t * 37 + v.id) > 0.2 ? 1 : 0.1) : 1) : 1, lrk = Dz && Dz[1] > 0.7 ? 0 : 1;
-    instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, (lfk ? 1 : 0.35) * lmC[0], (lfk ? 1 : 0.35) * lmC[1], (lfk ? 1 : 0.35) * lmC[2], v.wreck ? 0 : fbL * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk);
-    if (Dz && M.dz) {
+    if (X) { _XLm.f = v.wreck ? 0 : fbL * lfk; _XLm.r = v.wreck ? 0 : rb * lrk; _XLm.lfk = lfk ? 1 : 0.35; _XLm.c = lmC; xeDraw(v, X, lift, roll, pc, _XLm); }
+    else { instPush(M.lf, v.x, lift, v.y, v.a, v._pitch, roll, 1, (lfk ? 1 : 0.35) * lmC[0], (lfk ? 1 : 0.35) * lmC[1], (lfk ? 1 : 0.35) * lmC[2], v.wreck ? 0 : fbL * lfk); instPush(M.lr, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, v.wreck ? 0 : rb * lrk); }
+    if (Dz && M.dz && !X) {
       for (let z = 0; z < 4; z++) if (Dz[z] > 0.22) { const k = 1 - 0.3 * Dz[z]; instPush(M.dz[z], v.x, lift, v.y, v.a, v._pitch, roll, 1, col[0] * k, col[1] * k, col[2] * k, 0); }
       if (Dz[0] > 0.3) instPush(M.crack, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     }
     if (v.model === 'truck_fire') fireLamps(v, lift);
     if (v.type === 'police' && !v.wreck) {
       const ph = Math.floor(G.t * 7 + v.flash) % 2, sl = v.siren ? (ph ? 2.6 : 0.15) : 0.1, sr2 = v.siren ? (ph ? 0.15 : 2.6) : 0.1;
-      instPush(VM.sirL, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
+      const sh = X ? lift + X.C.sir : lift; instPush(VM.sirL, v.x, sh, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sl); instPush(VM.sirR, v.x, sh, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, sr2);
       if (v.siren) { const c = ph ? [1, 0.18, 0.22] : [0.25, 0.45, 1]; qPush(aq, v.x, ez + 0.7, v.y, 0, 150, 150, ...atCell(AT.soft), c[0], c[1], c[2], 0.35 + night * 0.45); }
     }
     if (on && lmHi && lfk > 0.5 && !v.flip) lampGlare3(v, L, moto, night, ba);
@@ -1375,12 +1380,12 @@ function drawWorldDynamic() {
       const c0 = Math.cos(v.a), s0 = Math.sin(v.a), hw = v.d.W / 2 - 1, rx = -s0 * hw * sg, ry = c0 * hw * sg;
       for (const f of moto ? [0.5] : [0.5, -0.5]) qPush(aq, v.x + c0 * (L * f - 2 * Math.sign(f)) + rx, ez + (moto ? 7 : 5.5), v.y + s0 * (L * f - 2 * Math.sign(f)) + ry, 0, 9, 9, ...atCell(AT.soft), 1, 0.55, 0.05, 0.95);
     }
-    if (M.wheel) carWheels(v, M, lift, roll);
-    if (M.glass) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
-    if (v.dr && M.doors) drawDoors3(v, M, lift, roll, v.wreck ? [0.17, 0.15, 0.14] : col);
-    if (M.glass && !v.wreck) drawVanRiders3(v, lift, roll);
+    if (M.wheel && !X) carWheels(v, M, lift, roll);
+    if (M.glass && !X) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
+    if (v.dr && M.doors && !X) drawDoors3(v, M, lift, roll, v.wreck ? [0.17, 0.15, 0.14] : col);
+    if ((X ? X.seats && X.near : M.glass) && !v.wreck) drawVanRiders3(v, lift, roll);
     if (v === P.car && !moto && cockpitShown()) drawCockpit3(v);   // 3u-cockpit.js
-    if (v.amb && !v.wreck) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
+    if (v.amb && !v.wreck && !X) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
     if (on && night > 0.05 && !v.flip && lfk > 0.5) {
       const mf = lampMode(v, night).fog, len = (moto ? 150 : 215) * (lmHi ? 1.7 : mf ? 0.6 : 1), wid = (moto ? 84 : 132) * (mf ? 1.35 : 1), cx = v.x + Math.cos(v.a) * (L / 2 - 4 + len / 2), cy = v.y + Math.sin(v.a) * (L / 2 - 4 + len / 2);
@@ -1396,7 +1401,7 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, mr: MR, y: ez + MR.y + Math.sin(v._ep || 0) * MR.x + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA || v._ep ? [(MR.lean || 0) - whA * 0.9 - (v._ep || 0) * 0.8, 0] : null, helmet: v.driver === 'player' ? '#1d1d1f' : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, mr: MR, y: ez + MR.y + Math.sin(v._ep || 0) * MR.x + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA || v._ep ? [(MR.lean || 0) - whA * 0.9 - (v._ep || 0) * 0.8, 0] : null, helmet: v.driver === 'player' ? P.helmOn ? '#1d1d1f' : undefined : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
@@ -1413,6 +1418,7 @@ function drawWorldDynamic() {
     const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     const J = p.state === 'job' ? p.job : null;
+    if (p.jk && p.state === 'jacked') { const K = p.jk; person(p.look, p.x, p.y, p.a, K.pose, p.phase, K.mv, { ez: p.ez || 0, y: K.y, scale: K.s, lean: K.lean, helmet: K.helm, act: K.act, emo: 'scared', tm: G.t }); continue; }   // dragged out (6zzg-lenxe.js)
     if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, { ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job' }); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
@@ -1424,7 +1430,9 @@ function drawWorldDynamic() {
   if (P.active && !P.car && !(KARA.on && !KARA.outdoor) && !biAiming()) {
     const down = P.downT > 0;
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
-    person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), punch: P.punchT > 0 || (P.jack && P.jack.opened && !P.jack.thrown), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
+    if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpView(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
+    else person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, punch: P.punchT > 0, y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }

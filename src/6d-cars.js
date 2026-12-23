@@ -14,7 +14,7 @@ const TUNE = {
 };
 const GARAGE_MAX = 3;   // without a villa of one's own (garageMax, 6zw-bietthu.js)
 const GAR = { zone: null, open: false };
-const vehLabel = v => v.boat ? BOAT_NAME[v.boat] : v.model === 'apc' ? 'Xe chở quân bọc thép' : v.model === 'pickup' ? 'Xe bán tải' : /^truck/.test(v.model) ? 'Xe tải' : v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
+const vehLabel = v => v.boat ? BOAT_NAME[v.boat] : v.model === 'apc' ? 'Xe chở quân bọc thép' : /^pickup/.test(v.model) ? 'Xe bán tải' : v.model === 'van_amb' ? 'Xe cứu thương' : v.type === 'moto' && EN_OF[v.model] ? 'Xe máy · ' + enOf(v).vn : v.model === 'mpv_gd' ? 'Xe gia đình 7 chỗ' : /^truck/.test(v.model) ? 'Xe tải' : v.type === 'moto' ? 'Xe máy' : ({ sedan: 'Xe con', hatch: 'Xe nhỏ', taxi: 'Taxi', sport: 'Xe thể thao', van: 'Xe 16 chỗ', bus: 'Xe buýt', police: 'Xe cảnh sát' })[v.type] || 'Xe';
 
 function openGarage(z) {
   GAR.zone = z; GAR.open = true;

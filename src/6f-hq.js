@@ -181,9 +181,11 @@ document.getElementById('hqLeave').addEventListener('click', closeHQ);
 /* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
 function hqUpdate(dt) {
   if (ZG.on || G.state === 'title' || !P.active) return;
+  cbUpdate(dt); cbFire(dt);   // the bases and the bike yard (6zzf-cancu.js)
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750 || tcFallen(H.idx) || TC.st === 3 && TC.H === H && TC.s3) continue;
+    if (H.cb && CB.on) { cbCrews(H); continue; }
     // a busy HQ: two crews of five stand guard on either side
     for (let k = GANG.crews.filter(c => c.hq === H).length; k < 2; k++) {
       const s = gangSpot(H.x + (k ? 40 : -40), H.y, 10, 45, false) || { x: H.x + (k ? 30 : -30), y: H.y - 30 };

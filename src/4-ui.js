@@ -26,6 +26,7 @@ function audioInit() {
   AU.eng = { o1, o2, f: ef, g: eg };
   // tuned exhaust ("pô độ"): a growl under the player's engine, and 3 more for the nearest gang/sports cars
   AU.pipeP = makePipe(c); AU.pipes = [makePipe(c), makePipe(c), makePipe(c)];
+  { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = 200; g.gain.value = 0; o.connect(g); g.connect(AU.sfx); o.start(); AU.whine = { o, g }; }   // a motor, a belt, a turbo (6zzh-tiengpo.js)
   const ns = c.createBufferSource(), bp = c.createBiquadFilter(), sg = c.createGain();
   ns.buffer = buf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 2.5; sg.gain.value = 0;
   ns.connect(bp); bp.connect(sg); sg.connect(AU.sfx); ns.start();
@@ -110,7 +111,7 @@ function makePipe(c) {
   const cv = new Float32Array(256); for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 7); ws.curve = cv;
   am.gain.value = 0.65; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(am.gain);
   lp.type = 'lowpass'; lp.frequency.value = 500; lp.Q.value = 3; g.gain.value = 0;
-  for (const o of [o1, o2, o3]) { const og = c.createGain(); og.gain.value = o === o3 ? 0.5 : 0.25; o.connect(og); og.connect(ws); }
+  const og = []; for (const o of [o1, o2, o3]) { const q = c.createGain(); q.gain.value = o === o3 ? 0.5 : 0.25; o.connect(q); q.connect(ws); og.push(q); }
   ws.connect(am); am.connect(lp); lp.connect(g);
   // rasp: the same chopped, clipped sound through a band high up, louder as the revs climb (pipeSet)
   const rb = c.createBiquadFilter(), rg = c.createGain(), ns = c.createBufferSource(), ng = c.createGain();
@@ -119,20 +120,15 @@ function makePipe(c) {
   am.connect(rb); rb.connect(rg); rg.connect(g);
   if (pan) { g.connect(pan); pan.connect(AU.sfx); } else g.connect(AU.sfx);
   for (const o of [o1, o2, o3, lfo]) o.start();
-  return { o1, o2, o3, lfo, lp, g, pan, rb, rg };
-}
-function pipeSet(p, f, gain, cut, t) {
-  p.o1.frequency.setTargetAtTime(f, t, 0.05); p.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); p.o3.frequency.setTargetAtTime(f * 0.25, t, 0.05);
-  p.lfo.frequency.setTargetAtTime(Math.max(6, f * 0.18), t, 0.05); p.lp.frequency.setTargetAtTime(cut, t, 0.06); p.g.gain.setTargetAtTime(gain, t, 0.07);
-  p.rb.frequency.setTargetAtTime(1300 + cut * 0.9, t, 0.08); p.rg.gain.setTargetAtTime(0.08 + clamp((cut - 300) / 1400, 0, 1) * 0.5, t, 0.08);
+  return { o1, o2, o3, lfo, lp, g, pan, rb, rg, og, ng, lg, am };
 }
 // revs of a car from its speed, through the 5 gears (0.28 idle .. 1 at the top of a gear)
-function revsOf(v) { const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), g = gearOf(r); return 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1); }
+function revsOf(v) { return 0.28 + 0.72 * enRevs(v, Math.max(0, v.throttle)); }
 // getting into a car: the engine blipped twice, with pops as each blip dies away
 function startupRev(v) {
-  if (AU.ctx) AU.blip = AU.ctx.currentTime;
+  const E = enOf(v); if (AU.ctx) { AU.blip = E.el ? 0 : AU.ctx.currentTime; enStart(v); }
   // the pops come as the revs fall after each blip (the throttle let go), never while revving up
-  if (v.type !== 'bus' && !v.boat && !v.dead && POPS.on) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
+  if (!E.nopop && !v.boat && !v.dead && POPS.on) { v.pops = []; queuePops(v, 2, true, 0.46); queuePops(v, 3, true, 1.0); }
 }
 // at most this many short sounds play at once; quiet ones are dropped first when it is busy
 const VOICE_MAX = 40;
@@ -385,41 +381,34 @@ function cycleRadio() {
 function audioUpdate() {
   const c = AU.ctx; if (!c) return;
   const t = c.currentTime, play = G.state === 'play' && P.active && !G.over, v = play ? P.car : null;
-  let eg = 0, ef = 50, sk = 0, hornG = 0, boostG = 0, pipeG = 0, pipeF = 40, pipeC = 300;
+  let sk = 0, hornG = 0, boostG = 0;
   if (v && !v.dead) {
     // a 5-speed gearbox: the revs climb in each gear and drop when it shifts up
     const r = clamp(Math.abs(v.vf) / v.d.max, 0, 1.3), moto = v.type === 'moto', thr = Math.max(0, v.throttle);
     let g = 0; while (g < 4 && r >= GEARS[g + 1]) g++;
-    let rpm = 0.28 + 0.72 * clamp((r - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0, 1);
-    if (thr > 0 && Math.abs(v.vf) < 40) rpm = Math.max(rpm, 0.3 + thr * 0.45);
-    if (AU.gear !== g) { if (g > AU.gear && thr > 0) AU.shiftT = t + 0.11; AU.gear = g; }
+    const E = enOf(v); let rpm = enRevs(v, thr);
+    if (!E.el && thr > 0 && Math.abs(v.vf) < 40) rpm = Math.max(rpm, thr * 0.42);
+    if (AU.gear !== g) { if (g > AU.gear && thr > 0 && !E.cvt) AU.shiftT = t + 0.11; AU.gear = g; }
     // the double blip on getting in (startupRev)
     let blip = 0;
-    if (AU.blip) { const e = t - AU.blip; if (e > 1.4 || e < 0) AU.blip = 0; else { blip = Math.max(Math.exp(-(((e - 0.3) / 0.13) ** 2)), 0.85 * Math.exp(-(((e - 0.85) / 0.13) ** 2))); rpm = Math.max(rpm, 0.28 + blip * 0.7); } }
-    ef = (moto ? 78 : 46) * (1 + rpm * 1.9) + (v.boost ? 14 : 0);
-    eg = (0.045 + thr * 0.04 + rpm * 0.025) * (t < AU.shiftT ? 0.45 : 1) + (v.boost ? 0.03 : 0);
+    if (AU.blip) { const e = t - AU.blip; if (e > 1.4 || e < 0) AU.blip = 0; else { blip = Math.max(Math.exp(-(((e - 0.3) / 0.13) ** 2)), 0.85 * Math.exp(-(((e - 0.85) / 0.13) ** 2))); rpm = Math.max(rpm, blip * (E.die ? 0.45 : 0.75)); } }
     boostG = v.boost ? 0.09 : 0;
-    // the pipe: loudest on sports cars and bikes, a low rumble on vans
-    const pk = v.type === 'sport' || moto ? 1 : v.type === 'van' || v.type === 'bus' ? 0.35 : 0.75, gB = Math.max(thr, blip);
-    pipeG = pk * (0.026 + gB * 0.062 + rpm * 0.03) * (t < AU.shiftT ? 0.4 : 1); pipeF = ef * 0.5; pipeC = 260 + rpm * 1300 + gB * 700;
-    if (v.model === 'moto_xl') eg = pipeG = boostG = 0;   // a cyclo has no engine
+    enPlayer(v, Math.max(thr, blip), rpm, t < AU.shiftT, t);   // the voice of this kind of engine (6zzh-tiengpo.js)
     sk = clamp((v.slip - 70) / 320, 0, 0.15) + (v.hb && v.speed > 100 ? 0.05 : 0);
     if (v.hornOn) hornG = 0.08;
     const hf = moto ? [660, 880] : (v.type === 'bus' || v.type === 'van') ? [260, 330] : [392, 494];
     AU.horn.h1.frequency.setTargetAtTime(hf[0], t, 0.01); AU.horn.h2.frequency.setTargetAtTime(hf[1], t, 0.01);
   }
-  AU.eng.o1.frequency.setTargetAtTime(ef, t, 0.05); AU.eng.o2.frequency.setTargetAtTime(ef * 0.5, t, 0.05);
-  AU.eng.f.frequency.setTargetAtTime(260 + ef * 4, t, 0.06); AU.eng.g.gain.setTargetAtTime(eg, t, 0.08);
-  pipeSet(AU.pipeP, pipeF, pipeG, pipeC, t);
-  // the nearest tuned cars driven by the AI (gang cars, sports cars) growl where they are
+  if (!v || v.dead) { AU.eng.g.gain.setTargetAtTime(0, t, 0.08); AU.pipeP.g.gain.setTargetAtTime(0, t, 0.07); AU.whine.g.gain.setTargetAtTime(0, t, 0.08); }
+  // the nearest vehicles are heard where they are, each with its own engine; tuned ones (gangs, sports cars) from much further
   const near = [];
-  if (play) for (const u of vehicles) { if (u.driver !== 'ai' || u.dead || u.wreck || u.sleep || !isTuned(u)) continue; const d = dist(u.x, u.y, cam.x, cam.y); if (d < 650) near.push([d, u]); }
+  if (play) for (const u of vehicles) { if (u.driver !== 'ai' || u.dead || u.wreck || u.sleep || enOf(u).g === 0) continue; const d = dist(u.x, u.y, cam.x, cam.y), R = isTuned(u) ? 650 : enOf(u).die ? 340 : 260; if (d < R) near.push([d / R, u, d]); }
   near.sort((a, b) => a[0] - b[0]);
   for (let k = 0; k < AU.pipes.length; k++) {
     const p = AU.pipes[k], e = near[k];
     if (!e) { p.g.gain.setTargetAtTime(0, t, 0.15); continue; }
-    const [d, u] = e, rpm = revsOf(u), thr = Math.max(0, u.throttle), far = d / 650, f = (u.type === 'moto' ? 78 : 46) * (1 + rpm * 1.9) * 0.5;
-    pipeSet(p, f, (0.016 + thr * 0.045 + rpm * 0.028) * Math.pow(1 - far, 1.6) * (u.tuned ? 1.4 : 0.8), (260 + rpm * 1300 + thr * 700) * (1 - far * 0.6), t);
+    const [far, u, d] = e, thr = Math.max(0, u.throttle), q = enRevs(u, thr);
+    enPipe(p, enOf(u), q, thr, (0.018 + thr * 0.045 + q * 0.03) * Math.pow(1 - far, 1.6) * (u.tuned ? 1.4 : isTuned(u) ? 0.85 : 0.6), far, t);
     if (p.pan) { const dx = u.x - cam.x, dy = u.y - cam.y, r = R3.right; p.pan.pan.setTargetAtTime(d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0, t, 0.05); }
   }
   AU.skid.gain.setTargetAtTime(sk, t, 0.05);
@@ -574,7 +563,7 @@ function hudUpdate(dt) {
   const cf = !foot && canCarAttack(); if (HUDC.cf !== cf) { HUDC.cf = cf; EL.touch.classList.toggle('carfire', cf); }
   const tm = !foot && mates.length > 0; if (HUDC.tm !== tm) { HUDC.tm = tm; EL.touch.classList.toggle('team', tm); }
   // riding as a passenger: no pedals or steering pad; the GHẾ PHỤ / NHỜ LÁI / TỰ LÁI button when it can be used
-  const rd = !!P.pass; if (HUDC.rd !== rd) { HUDC.rd = rd; EL.touch.classList.toggle('ride', rd); }
+  const rd = !!P.pass; if (HUDC.rd !== rd) { HUDC.rd = rd; EL.touch.classList.toggle('ride', rd); const b = $('bLamp').lastChild; b.textContent = rd ? 'ĐỔI GHẾ' : 'ĐÈN'; }
   if (IN.touch) {
     const cvOn = !!P.cover; if (HUDC.cv !== cvOn) { HUDC.cv = cvOn; $('bCover').classList.toggle('on', cvOn); }
     const po = mates.length > 0 && passOk(); if (HUDC.po !== po) { HUDC.po = po; EL.touch.classList.toggle('passok', po); }
@@ -650,6 +639,7 @@ window.addEventListener('keydown', e => {
       else if (k === 'o') { setPops(!POPS.on); toast(POPS.on ? 'Pô nổ: BẬT' : 'Pô nổ: TẮT', 1.6); }
       else if (k === 'v') cycleCamera();
       else if (k === 'e' && P.car) lampCycle();
+      else if (k === 'c' && P.pass) seatNext();   // another seat (3z2-xethat.js)
       else if ((k === 'z' || k === 'c' || k === 'x') && P.car) lampSignal(k === 'z' ? -1 : k === 'c' ? 1 : 2);
     } else if (G.state === 'map' && (k === 'm' || k === 'escape')) closeMap();
     else if (G.state === 'map' && (k === '+' || k === '=')) zoomMap(1.5);
@@ -766,7 +756,7 @@ steerPad.addEventListener('contextmenu', e => e.preventDefault());
 holdBtn($('bNitro'), () => { IN.nitro = true; }, () => { IN.nitro = false; });
 holdBtn($('bHorn'), () => { IN.horn = true; }, () => { IN.horn = false; });
 holdBtn($('bFlash'), () => { IN.flash = true; }, () => { IN.flash = false; });
-holdBtn($('bLamp'), () => { lampCycle(); });
+holdBtn($('bLamp'), () => { if (P.pass) seatNext(); else lampCycle(); });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
 holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });

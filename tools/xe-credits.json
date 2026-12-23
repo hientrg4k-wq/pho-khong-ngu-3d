@@ -1,0 +1,140 @@
+{
+ "m01": {
+  "ten": "Xe số thể thao",
+  "goc": "Honda Supra x 125",
+  "tg": "iwak.rebus",
+  "uid": "6d61abb3aa3a4161bda31ef783111015"
+ },
+ "m02": {
+  "ten": "Tay ga cao cấp bánh lớn",
+  "goc": "Honda SH 125",
+  "tg": "steveconrad82",
+  "uid": "07e1bc00d26f44958c0fa8062ce94e36"
+ },
+ "m03": {
+  "ten": "Tay ga cổ điển",
+  "goc": "Vino",
+  "tg": "minghau",
+  "uid": "2205f4e69bc64df3aab03c71ab9d7492"
+ },
+ "m04": {
+  "ten": "Vespa cổ, hơi cũ",
+  "goc": "Old Scooter",
+  "tg": "ribitis",
+  "uid": "5e9b5072b2224ba982366490ad5f31d9"
+ },
+ "m05": {
+  "ten": "Xe điện",
+  "goc": "OLA Electric Scooter (White Color)",
+  "tg": "neshallads",
+  "uid": "54a28e841f494f7496468f06aa36fbcb"
+ },
+ "m06": {
+  "ten": "Côn tay 125 phân khối",
+  "goc": "125cc Naked Motorcycle",
+  "tg": "drydoctoregg",
+  "uid": "c8c2a4c00c464c99969b1fc7503b14d2"
+ },
+ "m07": {
+  "ten": "Cafe racer",
+  "goc": "Cafe Racer",
+  "tg": "milinam2002",
+  "uid": "c02dec85ac0541b8ab6dd56098706b50"
+ },
+ "m08": {
+  "ten": "Phượt đường dài, có thùng",
+  "goc": "Akt Tt Ds 200 repainted",
+  "tg": "EmanuelRestrepoVelez",
+  "uid": "c32f7b87090d4ce4b10c76e844dc86cd"
+ },
+ "m09": {
+  "ten": "Mô tô phân khối lớn",
+  "goc": "Z1000 2014",
+  "tg": "EmanuelRestrepoVelez",
+  "uid": "70cecfa5568347428c5ad72e9a156be9"
+ },
+ "m10": {
+  "ten": "Tay ga cỡ lớn",
+  "goc": "Suzuki Skywave",
+  "tg": "sassuscus",
+  "uid": "e1bcfc1ee51b4aab8417b00ab90f89fc"
+ },
+ "c01": {
+  "ten": "Sedan đời mới",
+  "goc": "Kiri '10",
+  "tg": "DanielZhabotinsky",
+  "uid": "7fd6e15785fa4aa9bfd6e31eb7c97ba6"
+ },
+ "c02": {
+  "ten": "Hatchback nhỏ",
+  "goc": "Ace '11",
+  "tg": "DanielZhabotinsky",
+  "uid": "055ff8a21b8d4d279debca089e2fafcd"
+ },
+ "c03": {
+  "ten": "Xe gia đình 7 chỗ",
+  "goc": "'09 Aznava 1.5 S",
+  "tg": "iwak.rebus",
+  "uid": "e592e92bc25c413db82597da46f9e947"
+ },
+ "c04": {
+  "ten": "Taxi 7 chỗ",
+  "goc": "xenia taxi",
+  "tg": "iwak.rebus",
+  "uid": "8ea8919757b14b978dc50cec7cc4d3cf"
+ },
+ "c05": {
+  "ten": "Coupe thể thao",
+  "goc": "Generic Coupe \"Azura\"",
+  "tg": "mk2design",
+  "uid": "2e1a3699de7e4f688d328dc005ef1aac"
+ },
+ "c06": {
+  "ten": "Siêu xe V12",
+  "goc": "Fictional supercar - V12 Goblin",
+  "tg": "ollitei",
+  "uid": "0a20e49ad5774d778567cb5c3f345786"
+ },
+ "c07": {
+  "ten": "Bán tải gầm cao",
+  "goc": "Lightbody Lifted '85",
+  "tg": "DanielZhabotinsky",
+  "uid": "67beae18c3d24be68f9c8f0ec382d8e3"
+ },
+ "c08": {
+  "ten": "SUV công an",
+  "goc": "Urban '10 Cop Enforcer",
+  "tg": "DanielZhabotinsky",
+  "uid": "745830362bb342128ef6509345606ffe"
+ },
+ "c09": {
+  "ten": "Xe tải thùng",
+  "goc": "LCT 3000 '07",
+  "tg": "DanielZhabotinsky",
+  "uid": "3be03b6a43aa41898c9ca806b8787052"
+ },
+ "c10": {
+  "ten": "Xe buýt",
+  "goc": "Generic Town Bus",
+  "tg": "own.guest",
+  "uid": "14fe03d792914d51b6c6250b393c44fd"
+ },
+ "c11": {
+  "ten": "Xe cứu thương",
+  "goc": "Shvan '92 Ambulance",
+  "tg": "DanielZhabotinsky",
+  "uid": "2856dd3c61f940909dced9a5c0379484"
+ },
+ "c12": {
+  "ten": "Xe cổ cỡ nhỏ",
+  "goc": "Lasley '67",
+  "tg": "DanielZhabotinsky",
+  "uid": "1269720ec7b84c899eac77c1d325141e"
+ },
+ "nt1": {
+  "ten": "Nội thất ô tô",
+  "goc": "2014 Toyota Corolla E180 EU (with interior)",
+  "tg": "armoredwave",
+  "uid": "36f95efb0585464cae43a25a3b3392e8"
+ }
+}

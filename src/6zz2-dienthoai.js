@@ -93,7 +93,7 @@ function taxiBoard() {
   const v = TAXI.v; if (!v || TAXI.st === 'go' || P.car || !P.active || P.jack || P.board || P.downT > 0) return false;
   if (dist(P.x, P.y, v.x, v.y) > 62) return false;
   if (v.speed > 60) { toast('Chờ taxi dừng hẳn', 1.4); return true; }
-  P.car = v; P.pass = true; PASS.m = null; PASS.stop = ''; P.vx = P.vy = 0; v.driver = 'mate'; v.role = 'chauffeur'; v.hb = false; TAXI.st = 'go'; TAXI.from = dist(v.x, v.y, TAXI.D.x, TAXI.D.y); TAXI.rides++;
+  P.car = v; P.pass = true; PASS.seat = 3; PASS.m = null; PASS.stop = ''; P.vx = P.vy = 0; v.driver = 'mate'; v.role = 'chauffeur'; v.hb = false; TAXI.st = 'go'; TAXI.from = dist(v.x, v.y, TAXI.D.x, TAXI.D.y); TAXI.rides++;
   v.story = [TAXI.look, P.look]; const D = TAXI.D; v.ai = taxiAi(D.x, D.y, 90); v.ai.aggr = 0.7; sfxDoor(); toast('Tài xế: "' + D.n + ' nhé anh!" · ' + (IN.touch ? 'chạm ĐỘI' : 'G') + ' để tới nơi ngay', 4); return true;
 }
 // called by passDrive (6m-doors.js) while the player rides

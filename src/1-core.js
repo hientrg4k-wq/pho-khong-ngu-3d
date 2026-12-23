@@ -752,7 +752,7 @@ function makeVehicle(type, x, y, a, o = {}) {
     rider: { shirt: pick(SHIRTS), helmet: pick(HELMETS) }, passenger: null, spot: o.spot || null, mission: !!o.mission,
     smokeT: 0, lastSkid: null, joyRev: 0, joyStuck: 0, amb: !!o.amb, flash: Math.random() * 10, honkT: 0, hitByPlayer: 0,
   };
-  v.model = o.model || vehModel(type, v.id);
+  v.model = o.model || (o.amb && type === 'van' ? 'van_amb' : vehModel(type, v.id));
   // the styles from the user's pictures come in the picture's paint (the scooter keeps its many colours)
   if (!o.color && v.model !== 'moto' && typeof MODEL_COLOR !== 'undefined' && MODEL_COLOR[v.model]) v.color = MODEL_COLOR[v.model];
   v.cols = vehColors(v);

@@ -960,10 +960,11 @@ function playerUpdate(dt) {
     P.boostOn = v.boost;
     exhaustFx(v, dt);
     P.x = v.x; P.y = v.y; P.a = v.a; P.vx = v.vx; P.vy = v.vy;
+    lxTick();
   } else if (P.jack) { jackUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
   else if (P.board) { boardUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
   else if (P.alight) { alightUpdate(dt); P.aiming = false; P.gunUp = 0; return; }
-  else playerFoot(dt, c);
+  else { playerFoot(dt, c); lxTick(); }
   combatUpdate(dt, c);
 }
 // 3D touch stick (tuned on a big phone held sideways):
@@ -1099,7 +1100,7 @@ function exhaustFx(v, dt) {
 const POP_PATTERNS = ['bumbum', 'single', 'triple', 'machine', 'crackle', 'lazy', 'whoosh'];
 const BANG_KINDS = ['boom', 'crack', 'thud', 'double'];
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
-function queuePops(v, n, bang, delay, pat) {
+function queuePops(v, n, bang, delay, pat) { if (enOf(v).nopop) return;
   v.pops = v.pops || []; let t = G.t + (delay || rr(0.02, 0.08));
   const add = (big, kind, gap) => { v.pops.push({ t, big, kind }); t += gap; };
   const crackle = (m, kinds) => { for (let k = 0; k < m; k++) add(false, pickOne(kinds || ['snap', 'snap', 'gurgle', 'mid']), rr(0.05, 0.17)); };
@@ -1161,68 +1162,12 @@ function tryAction() {
   if (P.jack || P.board || P.alight) return;
   if (taxiBoard()) return;
   // an empty car: walk to its door, it opens, step in (6m-doors.js); a scooter: straight on
-  const v = nearestEnterable(); if (v) { if (v.driver === 'ai') startJack(v); else if (hasDoors(v) && !v.dead && v.speed < 40) startBoard(v, !G.mission && canPass(v) && !!passMate(v)); else enterCar(v); }   // with a teammate: they drive, the player sits beside (6m-doors.js)
+  const v = nearestEnterable(); if (v) { if (v.driver === 'ai') startJack(v); else if (lxCan(v) && !v.dead && v.speed < 40) startBoard(v, !G.mission && hasDoors(v) && canPass(v) && !!passMate(v)); else enterCar(v); }   // with a teammate: they drive, the player sits beside (6m-doors.js)
 }
-// carjacking as a short scene: walk to the driver's door, open it, drag the driver out and throw
-// them to the road, then get in (a scooter rider is simply shoved off). P.jack holds the scene.
+// carjacking, getting in and out: 6zzg-lenxe.js
 // Ctrl: sit down / stand up (a toggle, so Ctrl is never held while W is pressed: Ctrl+W closes the tab)
 // Ctrl / NÚP: next to a wall or a parked car it is taking cover (6p-cover.js), elsewhere just crouching
 function toggleCrouch() { if (P.car || P.downT > 0 || P.jack || P.z > 0) return; if (P.cover) { coverLeave(); return; } if (!P.crouch && coverTry()) return; P.crouch = !P.crouch; }
-function startJack(v) {
-  const ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + 12;
-  // the driver's door is on the left (the same side ejectDriver uses), unless a wall is there
-  const side = solidAt(v.x + sa * W, v.y - ca * W) ? -1 : 1;
-  P.jack = { v, t: 0, side, ped: null, moto: v.type === 'moto', cop: v.role === 'police', x0: P.x, y0: P.y, thrown: false };
-  v.jacked = true; P.vx = P.vy = 0; P.aiming = false;
-}
-function jackDoor(J, out) {
-  const v = J.v, ca = Math.cos(v.a), sa = Math.sin(v.a), W = v.d.W / 2 + out, fx = J.moto ? 0 : v.d.L * 0.06;
-  return { x: v.x + ca * fx + sa * W * J.side, y: v.y + sa * fx - ca * W * J.side };
-}
-function jackEnd(J, ok) {
-  P.jack = null; J.v.jacked = false;
-  if (J.ped && J.ped.state === 'jacked') { J.ped.state = 'run'; J.ped.runT = 3; }
-  if (ok) enterCar(J.v, true);
-}
-function jackUpdate(dt) {
-  const J = P.jack, v = J.v;
-  if (vehicles.indexOf(v) < 0 || v.dead || v.upside || v.flip || P.downT > 0 || G.over || (!J.ped && v.driver !== 'ai')) { jackEnd(J, false); return; }
-  J.t += dt;
-  const t = J.t, T = J.moto ? [0.3, 0.3, 0.55, 0.8] : [0.42, 0.55, 1.0, 1.45];
-  const door = jackDoor(J, J.moto ? 7 : 6);
-  if (t < T[0]) {
-    // step up to the door
-    const k = t / T[0];
-    P.x = lerp(J.x0, door.x, k); P.y = lerp(J.y0, door.y, k); P.phase += dt * 12;
-    P.vx = (door.x - J.x0) / T[0]; P.vy = (door.y - J.y0) / T[0];
-  } else { P.x = door.x; P.y = door.y; P.vx = P.vy = 0; }
-  P.a = Math.atan2(v.y - P.y, v.x - P.x); P.aim = P.a;
-  if (!J.opened && t >= T[0]) { J.opened = true; if (!J.moto) sfxDoor(); }
-  if (!J.ped && t >= T[1]) {
-    const p = ejectDriver(v, true);
-    if (!p) { jackEnd(J, false); return; }
-    J.ped = p; p.state = 'jacked'; p.vx = p.vy = 0; p.act = 'hands'; p.actT = 2; p.emo = 'scared'; p.emoT = 6;
-    p.say = J.cop ? 'Này! Dừng lại!' : pick(['Ối! Xe của tôi!', 'Đừng mà!', 'Cướp! Cướp!']); p.sayT = 2.2; voxEnt(p, p.say, J.cop ? 'C' : 'M');
-    crime(J.cop ? 'stealpolice' : 'carjack');
-  }
-  if (J.ped && !J.thrown) {
-    const p = J.ped, k = clamp((t - T[1]) / (T[2] - T[1]), 0, 1), seat = jackDoor(J, J.moto ? 0 : -v.d.W * 0.3), out = jackDoor(J, J.moto ? 16 : 20);
-    // dragged out backwards past the player, still facing the car
-    p.x = lerp(seat.x, out.x, k * k); p.y = lerp(seat.y, out.y, k * k); p.a = Math.atan2(v.y - p.y, v.x - p.x);
-    if (t >= T[2]) {
-      J.thrown = true; p.act = null;
-      const ca = Math.cos(v.a), sa = Math.sin(v.a);
-      knockPed(p, null, sa * J.side, -ca * J.side, J.moto ? 120 : 90);
-      sfxThud(p.x, p.y); p.next = J.cop ? 'angry' : pick(['angry', 'scared']);
-    }
-  }
-  if (t >= T[2]) {
-    // climb in: slide toward the seat
-    const k = clamp((t - T[2]) / (T[3] - T[2]), 0, 1), seat = jackDoor(J, -v.d.W * 0.3);
-    P.x = lerp(door.x, seat.x, k); P.y = lerp(door.y, seat.y, k);
-  }
-  if (t >= T[3]) { jackEnd(J, true); toast(J.cop ? 'Cướp xe cảnh sát! Liều thật đấy.' : 'Cướp xe thành công'); }
-}
 function enterCar(v, jacked) {
   if (v.gangPatrol !== undefined) gangCarJacked(v);
   if (v.driver === 'ai') {
@@ -1234,7 +1179,7 @@ function enterCar(v, jacked) {
   if (v.spot) { v.spot.v = null; v.spot.cool = 90; v.spot = null; }
   v.driver = 'player'; v.ai = null; v.role = 'player'; v.sleep = false; v.siren = false; v.restT = 0;
   startupRev(v);   // the engine blipped twice, with pops (4-ui.js)
-  P.car = v; P.lastCar = v; P.vx = P.vy = 0; P.downT = 0;
+  P.car = v; P.lastCar = v; P.vx = P.vy = 0; P.downT = 0; P.alight = P.sc = null; P.helmOn = v.type === 'moto' && !P._bare;   // the helmet (6zzg-lenxe.js)
   sfxDoor();
   if (G.tut === 1) { G.tut = 2; G.tutT = 10; toast(IN.touch ? 'Đẩy cần lái lên để chạy, nghiêng để rẽ, giữ DRIFT để ôm cua' : 'W A S D để lái, Space để drift ôm cua, chuột để nhìn quanh', 4); toast(IN.touch ? 'Chạm bản đồ nhỏ để tìm người giao việc' : 'Nhấn M mở bản đồ, tìm người giao việc', 4); }
 }
@@ -1251,11 +1196,12 @@ function exitCar(forced) {
   let x = v.x + sa * side, y = v.y - ca * side;
   if (solidAt(x, y) || circAt(x, y, 6)) { x = v.x - sa * side; y = v.y + ca * side; }
   if (solidAt(x, y)) { x = v.x - ca * (v.d.L / 2 + 10); y = v.y - sa * (v.d.L / 2 + 10); }
+  if (lxBus(v) && !wasPass) { const q = doorSpot(v, 3, 6); if (!solidAt(q.x, q.y)) { x = q.x; y = q.y; } }
   if (v.boat) { const s = boatOut(v); x = s.x; y = s.y; v.vx *= 0.2; v.vy *= 0.2; }   // ashore (6zz-thuyen.js)
   P.x = x; P.y = y; P.a = v.a; P.vx = v.vx * 0.6; P.vy = v.vy * 0.6;
   if (sp > 140 && !forced) { P.downT = 1.1; hurtPlayer((sp - 140) * 0.1); }
-  else if (!forced && sp < 60 && hasDoors(v)) startAlight(v, x, y);   // the door opens, step out
-  if (!forced) sfxDoor();
+  else if (!forced && sp < 60 && lxCan(v)) startAlight(v, x, y);   // the door opens, step out (6zzg-lenxe.js)
+  if (!forced && v.type !== 'moto') sfxDoor();
 }
 function throwOffBike(v, impact, car) {
   if (P.car !== v) return;
@@ -1264,14 +1210,14 @@ function throwOffBike(v, impact, car) {
     let vx = Math.cos(v.a) * v.speed, vy = Math.sin(v.a) * v.speed, dmg = 0;   // into a wall: on at the bike's speed (it will hit the wall itself)
     if (car) { const T = fpMotoFly(v, car); vx = T.ux * T.F; vy = T.uy * T.F; dmg = T.dmg; }
     exitCar(true); const u = fpThrown(P, vx, vy); P.downT = clamp(0.8 + u / 110, 1.2, 3.5);
-    if (dmg) { FP_NOPUSH = true; try { hurtPlayer(dmg * 0.5); } finally { FP_NOPUSH = false; } }
+    if (dmg) { FP_NOPUSH = true; try { hurtPlayer(dmg * 0.5 * helmK()); } finally { FP_NOPUSH = false; } }
     if (car) { v.fallen = true; if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v); }
-    toast('Văng khỏi xe máy!'); return;
+    toast(P.helmOn ? 'Văng khỏi xe máy! May có mũ bảo hiểm.' : 'Văng khỏi xe máy! Không đội mũ, đau điếng.'); return;
   }
   if (car) { const T = motoFly(v, car, impact); a = Math.atan2(T.uy, T.ux); sp = Math.max(sp * 0.6, T.F); }
   exitCar(true);
   P.vx = Math.cos(a) * sp * 0.9; P.vy = Math.sin(a) * sp * 0.9; P.downT = 1.4;
-  hurtPlayer(clamp((impact - 160) * 0.12, 4, 40));
+  hurtPlayer(clamp((impact - 160) * 0.12, 4, 40) * helmK());
   if (car) { v.fallen = true; if (typeof CARSHOT !== 'undefined') CARSHOT.fallen.push(v); }
   toast('Văng khỏi xe máy!');
 }

@@ -477,6 +477,7 @@ function arenaWalk(e, tx, ty, spd, dt) {
 }
 function landRoute(e, tx, ty) {
   { const ar = (inArena(e.x, e.y, 300) || inArena(tx, ty, 300)) && arenaRoute(e, tx, ty); if (ar) return ar; }
+  { const cb = cbRoute(e, tx, ty); if (cb) return cb; }   // the gangs' walled bases (6zzf-cancu.js)
   // the police HQ in the city is walled: in or out through its gate
   { const eP = inPHQ(e.x, e.y), tP = inPHQ(tx, ty);
     if (eP !== tP) {

@@ -26,16 +26,17 @@ function hopStep(e, dt) {
 }
 const hasDoors = v => !!v && v.type !== 'moto' && v.type !== 'bus' && !v.wreck;
 function carDoor(v, i, hold) {
-  if (!hasDoors(v)) return;
-  if (i === 2 && v.type !== 'van') i = 1;
-  if (!v.dr) v.dr = { o: [0, 0, 0], t: [0, 0, 0] };
+  if (!hasDoors(v) && !(i >= 3 && v.type === 'bus' && !v.wreck)) return;
+  if (i === 2 && (v.type !== 'van' || (xeOf(v) && !xeOf(v).dr[2]))) i = 1;
+  if (!v.dr) v.dr = { o: [0, 0, 0, 0, 0], t: [0, 0, 0, 0, 0] };
   v.dr.t[i] = Math.max(v.dr.t[i], hold);
   DOOR_CARS.add(v);
 }
 // a point beside door i, `out` beyond the side of the body (negative: inside, toward the seats)
 function doorSpot(v, i, out) {
   const L = v.d.L, W = v.d.W, van = v.type === 'van';
-  const lx = van ? (i === 2 ? 2 : L / 2 - 15.2) : L * 0.03, s = i === 0 ? -1 : 1, lz = s * (W / 2 + out);
+  const X = xeOf(v), D = X && X.dr[i] && X.dr[i].x1 > 3 ? X.dr[i] : null;   // the model's own door (3z2-xethat.js)
+  const lx = D ? (D.x0 + D.x1) / 2 : van ? (i === 2 ? 2 : L / 2 - 15.2) : L * 0.03, s = i === 0 ? -1 : 1, lz = s * (W / 2 + out);
   const ca = Math.cos(v.a), sa = Math.sin(v.a);
   return { x: v.x + ca * lx - sa * lz, y: v.y + sa * lx + ca * lz };
 }
@@ -47,7 +48,7 @@ function doorsUpdate(dt) {
     if (gone || !v.dr) { DOOR_CARS.delete(v); continue; }
     const fast = v.speed > 45 || v.wreck || v.flip;
     let busy = !!v.unq;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 5; i++) {
       v.dr.t[i] -= dt;
       const o0 = v.dr.o[i], want = v.dr.t[i] > 0 && !fast;
       v.dr.o[i] = want ? Math.min(1, o0 + dt * 3.4) : Math.max(0, o0 - dt * 3.8);
@@ -99,50 +100,7 @@ function unloadStep(v, dt, gone) {
 }
 // everyone still waiting in the queue gets out at once (the car is about to vanish)
 function unloadFlush(v) { if (v.unq) unloadStep(v, 0, true); }
-/* ---------- the player getting in and out ---------- */
-function startBoard(v, pass) {
-  // the driver's door (left), or the front passenger door (right) when a teammate is to drive
-  let i = pass ? 1 : 0; const L = doorSpot(v, i, 7);
-  const post = circAt(L.x, L.y, 5);
-  if (solidAt(L.x, L.y) || (post && !post.thin)) i = 1 - i;   // (a lamp post or power pole beside the car: squeeze past it)
-  const door = doorSpot(v, i, 5);
-  P.board = { v, t: 0, i, pass: !!pass, x0: P.x, y0: P.y, T0: clamp(dist(P.x, P.y, door.x, door.y) / 95, 0.18, 0.55) };
-  P.vx = P.vy = 0; P.aiming = false; P.crouch = false; P.cover = null;
-  carDoor(v, i, P.board.T0 + 0.45);
-}
-function boardUpdate(dt) {
-  const B = P.board, v = B.v;
-  if (vehicles.indexOf(v) < 0 || v.dead || v.wreck || v.speed > 40 || v.driver || P.downT > 0 || G.over || !P.active) { P.board = null; return; }
-  B.t += dt;
-  const T0 = B.T0, T1 = T0 + 0.32, door = doorSpot(v, B.i, 5), seat = doorSpot(v, B.i, -v.d.W * 0.3);
-  if (B.t < T0) {
-    // walk up to the door while it swings open
-    const k = B.t / T0; P.x = lerp(B.x0, door.x, k); P.y = lerp(B.y0, door.y, k); P.phase += dt * 12;
-    P.a = Math.atan2(door.y - B.y0, door.x - B.x0);
-  } else {
-    // step in, sideways onto the seat
-    const k = Math.min(1, (B.t - T0) / (T1 - T0)); P.x = lerp(door.x, seat.x, k); P.y = lerp(door.y, seat.y, k); P.phase += dt * 8;
-    P.a = v.a;
-  }
-  P.vx = P.vy = 0;
-  if (B.t >= T1) { P.board = null; enterCar(v); if (B.pass) { const m = passMate(v); if (m) passStart(v, m); } }
-}
-// called by exitCar: the door opens and the player climbs out from the seat to (x, y)
-function startAlight(v, x, y) {
-  const i = dist(x, y, doorSpot(v, 0, 10).x, doorSpot(v, 0, 10).y) < dist(x, y, doorSpot(v, 1, 10).x, doorSpot(v, 1, 10).y) ? 0 : 1;
-  const seat = doorSpot(v, i, -v.d.W * 0.3), door = doorSpot(v, i, 5);
-  if (dist(x, y, door.x, door.y) > 14) return;          // not out of a side door (out the back)
-  P.alight = { v, t: 0, sx: seat.x, sy: seat.y, x, y };
-  P.x = seat.x; P.y = seat.y; P.vx = P.vy = 0;
-  carDoor(v, i, 0.5);
-}
-function alightUpdate(dt) {
-  const A = P.alight; A.t += dt;
-  const k = Math.min(1, A.t / 0.38);
-  P.x = lerp(A.sx, A.x, k); P.y = lerp(A.sy, A.y, k); P.vx = P.vy = 0; P.phase += dt * 9;
-  P.a = Math.atan2(A.y - A.sy, A.x - A.sx);
-  if (k >= 1 || P.downT > 0 || !P.active) P.alight = null;
-}
+/* ---------- the player getting in and out: 6zzg-lenxe.js ---------- */
 // troops sent by truck (gang war, zombie attack): they jump out of the doors in a fan beside it
 function troopSpot(v, k) {
   if (k === 0) { if (v.type === 'van') { carDoor(v, 0, 1.2); carDoor(v, 2, 2.2); } else { carDoor(v, 0, 1.4); carDoor(v, 1, 1.4); } }
@@ -210,7 +168,7 @@ function passKey() {
 }
 function passStart(v, m) {
   if (P.car !== v) return;
-  P.pass = true; PASS.m = m; PASS.stop = ''; PASS.key = ''; PASS.arr = false; PASS.n++;
+  P.pass = true; PASS.seat = 1; PASS.m = m; PASS.stop = ''; PASS.key = ''; PASS.arr = false; PASS.n++;
   if (m.inCar !== v) { m.inCar = v; m.hold = null; m.boardV = null; m.path = null; m.vx = m.vy = 0; if (v.type !== 'moto') carDoor(v, 0, 0.8); }
   if (v.type === 'moto') {   // the teammate in the saddle, the player on the back
     if (v.passenger && v.passenger.mate && v.passenger.mate !== m) v.passenger.mate.inCar = null;

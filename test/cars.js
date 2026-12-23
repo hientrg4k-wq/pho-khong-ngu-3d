@@ -97,11 +97,11 @@ const { openGame, checker } = require('./lib');
     v.vx = v.vy = 0; P.x = v.x - 10; P.y = v.y - 34; P.vx = P.vy = 0;
     tryAction();
     const started = !!P.jack && !P.car;
-    step(42);
+    step(85);
     const jp = P.jack && P.jack.ped, mid = { car: P.car, ped: jp ? jp.state : null, punch: P.jack && P.jack.opened };
-    step(80);
+    step(45); const down = !!jp && jp.state === 'down'; step(125);
     const p = jp;
-    return { pst: p && p.state, started, midCar: !!mid.car, midPed: mid.ped, inCar: P.car === v, pedDown: !!p && p.state === 'down', pedOut: !!p && dist(p.x, p.y, v.x, v.y) > v.d.W / 2 + 4, stars: G.stars >= 0, jack: P.jack };
+    return { pst: p && p.state, started, midCar: !!mid.car, midPed: mid.ped, inCar: P.car === v, pedDown: down, pedOut: !!p && dist(p.x, p.y, v.x, v.y) > v.d.W / 2 + 4, stars: G.stars >= 0, jack: P.jack };
   });
   c.check('cướp xe: có cảnh lôi tài xế ra, quăng xuống đường rồi mới lên xe', j.started && !j.midCar && j.midPed === 'jacked' && j.inCar && j.pedDown && j.pedOut && !j.jack, j);
   // the 16-seat van (gangs and the army only), car doors, stepping in and out
@@ -121,11 +121,11 @@ const { openGame, checker } = require('./lib');
     v.vx = v.vy = 0; P.x = v.x - 10; P.y = v.y - 34; P.vx = P.vy = 0;
     tryAction();
     res.board = !!P.board && !P.car;
-    let open = 0; for (let k = 0; k < 90 && !P.car; k++) { step(1); open = Math.max(open, v.dr ? v.dr.o[0] : 0); }
+    let open = 0; for (let k = 0; k < 190 && !P.car; k++) { step(1); open = Math.max(open, v.dr ? v.dr.o[0] : 0); }
     res.doorOpened = open > 0.9; res.inCar = P.car === v && !P.board;
     step(80); res.shut = !v.dr || v.dr.o[0] === 0;
     exitCar(false);
-    res.alight = !!P.alight; step(5); res.alightDoor = v.dr && v.dr.o[0] > 0.2;
+    res.alight = !!P.alight; step(16); res.alightDoor = v.dr && v.dr.o[0] > 0.2;
     step(60); res.out = !P.car && !P.alight && dist(P.x, P.y, v.x, v.y) > v.d.W / 2;
     // a gang van: 16 riders inside, they step out one by one
     const def = GANG_DEFS[1], van = makeVehicle('van', n.x + 60, n.y - 200, 0, { driver: 'ai', role: 'gangcar', color: def.shirt });

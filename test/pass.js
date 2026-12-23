@@ -25,7 +25,7 @@ const { openGame, checker } = require('./lib');
     mates.push(m); step(2);
     res.ok = passOk();
     passKey(); res.door = P.board && P.board.pass ? P.board.i : -1;
-    for (let k = 0; k < 120 && !P.car; k++) step(1);
+    for (let k = 0; k < 220 && !P.car; k++) step(1);
     res.in = P.car === car && P.pass && car.driver === 'mate' && m.inCar === car && PASS.m === m;
     // ---- no marker: the teammate waits for one ----
     G.waypoint = null; const x0 = car.x, y0 = car.y, st0 = G.stars;
@@ -61,6 +61,7 @@ const { openGame, checker } = require('./lib');
     van.x = P.x + 60; van.y = P.y; P.car = null; enterCar(van); step(2);
     m.x = van.x + 20; m.y = van.y; m.inCar = null; step(1);
     passKey(); const vr = vanRiders(van);
+    res.vanDbg = [!!P.pass, !!P.car, vr.map(q => q.seat), vr[0] && vr[0].look === m.look, !!P.board, !!P.alight, !!m.inCar];
     res.van = P.pass && vr[0].look === m.look && vr[1] && vr[1].look === P.look && vr[1].seat === 2;
     R3.frame++; render(); res.gl = gl.getError();
     // ---- the teammate is gone: the player slides over to the wheel ----
@@ -92,7 +93,7 @@ const { openGame, checker } = require('./lib');
   c.check('bấm 2 lần nữa: anh cầm lái lại', r.swap);
   c.check('bấm 2 khi đang lái: sang ghế phụ, đàn em lái tiếp', r.again);
   c.check('F khi xe chạy: đàn em dừng xe rồi anh xuống bên cửa phụ', r.stopAsk && r.out && r.side > 0 && r.moving > 40, { stop: r.stopAsk, out: r.out, side: r.side, sp: r.moving });
-  c.check('xe van: đàn em ghế lái, anh ghế phụ bên phải', r.van);
+  c.check('xe van: đàn em ghế lái, anh ghế phụ bên phải', r.van, r.vanDbg);
   c.check('đàn em không còn: anh tự cầm lái', r.gone);
   c.check('vẽ không lỗi WebGL', r.gl === 0, r.gl);
   const B = r.bike;

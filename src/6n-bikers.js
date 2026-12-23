@@ -19,7 +19,7 @@
 const BIKER_COLS = ['#ff2d95', '#39ff14', '#ff7a00', '#00e5ff', '#b14dff', '#ffe600', '#ff3b3b', '#00ffa3', '#ff5edb'];
 const BIKER_PANTS = ['#16161a', '#f4f1ea', '#f4f1ea', '#d62839', '#16161a', '#16161a', '#7a2cff'];
 const BIKER_HAIR = ['#e2ad2c', '#e2ad2c', '#b23a22', '#d8cdb8', '#7a3f1e', '#17120f', '#17120f'], BIKER_STREAK = ['#ffd23a', '#e8412f', '#2f8cff', '#f0e8d8', '#ff5fa8', '#8a3cff'];
-const BIKER_MODELS = ['moto_ex', 'moto_rr', 'moto_r15', 'moto_sh2', 'moto_ex', 'moto_rr'];
+const BIKER_MODELS = ['moto_ct', 'moto_ex', 'moto_pk', 'moto_rr', 'moto_su', 'moto_ct', 'moto_cf', 'moto_r15'];
 // dressed like a boy band of the 9X years (3y-toc9x.js): dyed layered hair with streaks, tight bright clothes, scarf, studs
 function emoLook(look) {
   look.emo = 1 + Math.floor(Math.random() * 3); look.hair = pick(BIKER_HAIR); look.hair2 = pick(BIKER_STREAK); look.hat = false;
@@ -539,7 +539,7 @@ function clearBikers() {
   for (const v of vehicles) if (v.bkChase) { v.bkChase = null; v.siren = false; if (v.bkSave) v.ai = v.bkSave; v.bkSave = null; }
   BIKERS.packs.length = 0; BIKERS.spawnT = 10;
   for (const v of BLOT.bikes) { const k = vehicles.indexOf(v); if (k >= 0) removeVehicle(k); }
-  BLOT.bikes.length = 0; BLOT.crew = null; BLOT.mount = null; BLOT.goT = rr(15, 30);
+  BLOT.bikes.length = 0; BLOT.crew = null; BLOT.side = []; BLOT.mount = null; BLOT.goT = rr(15, 30);
   RUMBLE.list.length = 0; RUMBLE.raid = null; RUMBLE.cd = rr(20, 40); RUMBLE.raidT = rr(150, 300);
   ESCORT.p = null; ESCORT.t = 3; BKB.packs.length = 0; BKB.t = 4;
 }
@@ -550,7 +550,7 @@ function clearBikers() {
    gets on (a pillion behind some), and the pack rides out onto the avenue (a pack
    like any other). Packs riding near the lot sometimes come home: each bike rides
    into a free slot, the riders get off and hang out at the shed again. */
-const BLOT = { on: true, bikes: [], crew: null, mount: null, goT: 20, fillT: 0, hangT: 0, max: 10, backK: 0.3, outs: 0, ins: 0 };
+const BLOT = { on: true, bikes: [], crew: null, mount: null, goT: 20, fillT: 0, hangT: 0, max: LOWEND ? 10 : 18, more: true, side: [], backK: 0.3, outs: 0, ins: 0 };
 const lotShed = () => ({ x: (BIKE_LOT.shed.x0 + BIKE_LOT.shed.x1) / 2, y: (BIKE_LOT.shed.y0 + BIKE_LOT.shed.y1) / 2 - 14 });
 // the slots with no bike (or anything else) in them
 function lotFree() {
@@ -616,7 +616,7 @@ function lotUpdate(dt) {
 function lotMountStart(c) {
   const men = gangAlive(c.members).filter(e => !e.inCar && e.state === 'hang');
   if (men.length < 2) { BLOT.goT = 10; return; }
-  const parked = BLOT.bikes.filter(v => v.driver !== 'ai' && !v.riders.length && dist(v.x, v.y, BIKE_LOT.cx, BIKE_LOT.cy) < 140);
+  const parked = BLOT.bikes.filter(v => v.driver !== 'ai' && !v.riders.length && dist(v.x, v.y, BIKE_LOT.cx, BIKE_LOT.cy) < 320);
   const front = q => q.y < BIKE_LOT.y0 + 80;
   const ok = parked.filter(v => !v.lotSlot || front(v.lotSlot) || !parked.some(o => o !== v && Math.abs(o.x - v.x) < 12 && o.y < v.y));
   ok.sort((a, b) => (a.y - b.y) || (Math.abs(a.x - BIKE_LOT.cx) - Math.abs(b.x - BIKE_LOT.cx)));

@@ -52,11 +52,13 @@ function fpView() { return CAM.mode === 3 && !CUT.on && G.state !== 'title' && P
 // the passenger seat (a teammate driving, 6m-doors.js) is the driver's seat mirrored to the right
 function fpSeat(v) {
   if (P.pass && v === P.car && v.type === 'moto') { const MR = motoRide(v); return [MR.px + 0.5, 17.6 + MR.py, 0]; }   // on the back of the bike
+  if (P.pass && v === P.car) { const e = xeEye(v, PASS.seat || 1); if (e) return e; }   // any seat (3z2-xethat.js)
   const s = fpSeat0(v); if (P.pass && v === P.car) s[2] = -s[2]; return s;
 }
 function fpSeat0(v) {
   const d = v.d, hl = d.L / 2, hw = d.W / 2, t = v.type;
   if (t === 'moto') { const MR = motoRide(v); return [MR.x + 0.5 + MR.lean * 6, 17.6 + MR.y - MR.lean * 2, 0]; }
+  const xe = xeEye(v, 0); if (xe) return xe;
   if (/^truck/.test(v.model)) return [hl - 8.5, 18.8, -hw * 0.42];
   if (t === 'van') return [hl - 16.5, 18.5, -hw * 0.38];
   if (t === 'bus') return [hl - 8, 24, -hw * 0.4];
@@ -162,9 +164,10 @@ function fpCamera(dt) {
   } else {
     CAM.look = 0;
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
+    if (P.sc && (P.board || P.alight)) CAM.yaw += wrapAng(P.a - CAM.yaw) * (1 - Math.exp(-dt * 5));   // getting in: the view turns with the body
     yaw = CAM.yaw = wrapAng(CAM.yaw);
     const sp = Math.hypot(P.vx, P.vy), bob = sp > 4 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 36) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (RP3.on ? P.crouch ? 11.6 : 15.9 : P.crouch ? 13.2 : 17.7)) + P.z + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
+    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (RP3.on ? P.crouch ? 11.6 : 15.9 : P.crouch ? 13.2 : 17.7)) + P.z + (P.sc ? P.sc.y : 0) + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }
   const pitch = CAM.pitch - tiltUp, cp = Math.cos(pitch);
@@ -279,7 +282,7 @@ function shadowPass() {
     depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1);   // houses, street things
-  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); }
+  for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
   for (const key in PM) { if (key === 'gun' || key === 'blade' || key === 'face' || key === 'seg' || key === 'sf') { for (const g in PM[key]) depthInst(PM[key][g]); } else depthInst(PM[key]); }
   for (const key in IM) if (IM[key] && IM[key].count !== undefined && key !== 'cyl') depthInst(IM[key]);
   rpDepth(vp);
@@ -450,6 +453,7 @@ function render() {
   const oldSea = !FX.ok || !gfx().post; if (oldSea) drawLit(CH3.glob.water, { water: true });
   // moving things
   for (const k in VM) { const m = VM[k]; if (m.paint) { drawInst(m.paint, GLOSS.paint); drawInst(m.trim, GLOSS.trim); if (m.wheel) drawInst(m.wheel, GLOSS.trim); drawInst(m.lf); drawInst(m.lr); if (m.doors) for (const d of m.doors) { drawInst(d.P, GLOSS.paint); drawInst(d.T, GLOSS.trim); drawInst(d.hole); } if (m.dz) { for (const q of m.dz) drawInst(q, GLOSS.trim); drawInst(m.crack); } } else drawInst(m); }
+  xeRender();   // real-looking vehicles (3z2-xethat.js)
   rpDraw(); useProg(P_LIT);   // people (3w-people.js)
   ckDraw();   // cockpit around the driver (3u-cockpit.js)
   for (const k in PM) { if (k === 'bk') { for (const g in PM.bk) { if (g === 'face') { for (const f in PM.bk.face) drawInst(PM.bk.face[f]); } else drawInst(PM.bk[g]); } } else if (k === 'gun' || k === 'blade' || k === 'face' || k === 'seg' || k === 'sf') { for (const g in PM[k]) drawInst(PM[k][g]); } else drawInst(PM[k]); }
@@ -468,11 +472,12 @@ function render() {
   if (!oldSea) fxWater(CH3.glob.water);   // 3a2-hieuung.js
   useProg(P_LIT);
   // see-through glass (every car and the van): what is inside shows through, lightly tinted
-  let anyGlass = false; for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
+  let anyGlass = xeGlassAny(); for (const k in VM) if (VM[k].glass && VM[k].glass.count) anyGlass = true;
   if (anyGlass) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     gl.uniform1f(P_LIT.u.uAlpha, 0.3);
     for (const k in VM) if (VM[k].glass) drawInst(VM[k].glass, { gloss: 0.6 });
+    xeGlass();
     gl.uniform1f(P_LIT.u.uAlpha, 0); gl.depthMask(true); gl.disable(gl.BLEND);
   }
   // see-through layers

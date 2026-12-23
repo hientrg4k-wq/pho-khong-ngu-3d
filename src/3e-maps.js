@@ -19,6 +19,8 @@ function paintMap(m) {
   for (const r of regions) { m.fillStyle = REGION_MAP[r.type] || '#3d4352'; const I = r.in; m.fillRect(I.x0, I.y0, I.x1 - I.x0, I.y1 - I.y0); }
   // the police headquarters in the inner city: its yellow wall round the station yard
   { const Q = PHQ; m.strokeStyle = '#d2a843'; m.lineWidth = 8; m.strokeRect(Q.x0 + 4, Q.y0 + 4, Q.x1 - Q.x0 - 8, Q.y1 - Q.y0 - 8); m.fillStyle = REGION_MAP.police; m.fillRect(Q.gx - Q.gw, Q.y1 - 10, Q.gw * 2, 12); }
+  // the gangs' bases: the wall in the gang's colour, the big house (6zzf-cancu.js)
+  for (const C of CB.list) { m.strokeStyle = C.H.def.tag; m.lineWidth = 10; m.strokeRect(C.x0 + 5, C.ya + 5, C.x1 - C.x0 - 10, C.yb - C.ya - 10); m.fillStyle = '#1b1f28'; const a = C.y0 + C.s * C.B[2], b = C.y0 + C.s * C.B[3]; m.fillRect(C.cx + C.B[0], Math.min(a, b), C.B[1] - C.B[0], Math.abs(b - a)); m.fillStyle = '#3d4352'; m.fillRect(C.cx - CB_GATE, C.y0 - 11, CB_GATE * 2, 22); }
   m.fillStyle = '#1a4f72'; for (const r of regions) if (r.pond) { m.beginPath(); m.arc(r.pond.x, r.pond.y, r.pond.r, 0, TAU); m.fill(); }
   m.strokeStyle = '#646a78'; m.lineWidth = 16; m.beginPath();
   for (const r of regions) if (r.alley) { const a = r.alley; if (a.h) { m.moveTo(a.x0, (a.y0 + a.y1) / 2); m.lineTo(a.x1, (a.y0 + a.y1) / 2); } else { m.moveTo((a.x0 + a.x1) / 2, a.y0); m.lineTo((a.x0 + a.x1) / 2, a.y1); } }

@@ -140,7 +140,7 @@ function fpInjure(e, dv) {
   const dmg = dv * dv / FP_CAR_HURT;
   FP_NOPUSH = true;
   try {
-    if (e === P) hurtPlayer(dmg * 0.5);
+    if (e === P) hurtPlayer(dmg * 0.5 * helmK());
     else if (e.stunT !== undefined) { if (e.state !== 'dead') hurtZombie(e, dmg, 0, 0, false); }
     else if (cops.includes(e)) { if (e.state !== 'down') hurtCop(e, dmg, 0, 0, false); }
     else if (peds.includes(e)) { if (e.state === 'down') e.downT = Math.max(e.downT, 2 + dv / 50); }

@@ -325,6 +325,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
   if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex); }
+  if (RL && o.ik) rpWorld(o.ik, yo);
   if (RL) rpPerson(look, rp, F, ex, o, yo, lie, x, z, st, RL);
   else if (CHIBI.on) personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a);
   else if (sm) {

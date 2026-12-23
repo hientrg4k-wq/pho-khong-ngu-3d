@@ -126,6 +126,8 @@ function drawCockpit3(v) {
   const L = C.L, night = R3.night || 0, g = ckGaugeK(v);
   CK.spd += (g.s - CK.spd) * 0.25; CK.rev += (g.r - CK.rev) * 0.3;
   m34(_CKb, v.x, (v.ez || 0) + (v._el || 0), v.y, v.a, v._ep || 0, v._er || 0, 1);
+  CK.drawn++; CK.lastAng = CK.A0 + (CK.A1 - CK.A0) * CK.spd;
+  const X = xeOf(v); if ((X && X.C.own && X.k !== 'bus_ph') || xeCabin(v, C, night)) return;   // a real-looking cabin (3z2-xethat.js)
   instPushM(C.base, _CKb, 1, 1, 1, 0);
   instPushM(C.glow, _CKb, 1, 1, 1, 0.55 + night * 0.9);
   // the wheel: tilted towards the driver, turned by the steering (about 1.2 turns lock to lock on a car)
@@ -135,12 +137,11 @@ function drawCockpit3(v) {
   const A = CK.A0, S = CK.A1 - CK.A0;
   m34(_CKl, L.dx, L.dy, L.E[2] - L.dz, 0, 0, A + S * CK.rev, 1); m34mul(_CKo, _CKb, _CKl); instPushM(C.needle, _CKo, 1, 1, 1, 0.6 + night);
   m34(_CKl, L.dx, L.dy, L.E[2] + L.dz, 0, 0, A + S * CK.spd, 1); m34mul(_CKo, _CKb, _CKl); instPushM(C.needle, _CKo, 1, 1, 1, 0.6 + night);
-  CK.drawn++; CK.lastAng = A + S * CK.spd;
 }
 // reset each frame (drawWorldDynamic) and drawn with the vehicles (render, shadowPass)
-function ckReset() { for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
+function ckReset() { if (XE.liner) XE.liner.count = 0; XE.own.length = 0; for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
 function ckMeshes(out) { for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) out.push(m); } return out; }
-function ckDraw() { for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } }
+function ckDraw() { if (XE.liner && XE.liner.count) drawInst(XE.liner); xeOwnDraw(); useProg(P_LIT); for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } }
 function cockpitShown() { return CK.on && fpView() && !!P.car && P.car.type !== 'moto'; }
 
 /* ---------- speedometer (2D, on the overlay) ---------- */

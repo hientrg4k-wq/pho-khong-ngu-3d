@@ -58,7 +58,7 @@ function buildTruck(C, kind) {
   return { P, T, LF, LR };
 }
 // ordinary traffic now and then gets one of these instead of a small car (spawnTraffic, 2-game.js)
-function newTraffic(type) { if (type !== 'sedan' && type !== 'hatch') return null; const r = Math.random(); return r < 0.13 ? { type: 'van', model: ['truck', 'truck_mui', 'truck_ben'][Math.floor(r / 0.0434) % 3], color: pick(TRUCK_COL) } : r < 0.19 ? { type: 'sedan', model: 'pickup' } : r < 0.205 ? { type: 'van', color: '#f4f4f0', amb: true } : null; }
+function newTraffic(type) { if (type !== 'sedan' && type !== 'hatch') return null; const r = Math.random(); return r < 0.13 ? { type: 'van', model: ['truck_lc', 'truck', 'truck_lc', 'truck_mui', 'truck_ben', 'truck_lc'][Math.floor(r / 0.0217) % 6], color: pick(TRUCK_COL) } : r < 0.19 ? { type: 'sedan', model: 'pickup' } : r < 0.205 ? { type: 'van', color: '#f4f4f0', amb: true } : null; }
 /* ---------- the fire engine and the tank (6zz7-sukien.js, 6zz8-duyetbinh.js) ---------- */
 MODEL_DEF.truck_fire = { L: 74, W: 24, max: 330, acc: 170, brake: 460, turn: 1.8, grip: 8.4, mass: 3, hp: 260, cruise: [190, 250] };
 MODEL_DEF.tank = { L: 72, W: 36, max: 150, acc: 90, brake: 300, turn: 1.4, grip: 9, mass: 9, hp: 900, cruise: [80, 120] };

@@ -232,7 +232,7 @@ function buildLandRoads() {
   { const B = BIKE_LOT, g = chunkAt(B.cx, B.cy).g, wall = rgb01('#b9b2a2'), pink = rgb01('#e04fb0'), lime = rgb01('#9be03a');
     g.ground.flat(B.x0, B.y0, B.x1, B.y1, 0.16, rgb01('#6f6a62'));
     for (const q of B.slots) g.ground.flat(q.x - 9, q.y - 14, q.x - 8, q.y + 14, 0.2, cc('line'));
-    g.solid.box(B.x0, 0, B.y1 - 3, B.x1, 9, B.y1, wall);
+    g.solid.box(B.x0, 0, B.y1 - 3, B.back[0], 9, B.y1, wall); g.solid.box(B.back[1], 0, B.y1 - 3, B.x1, 9, B.y1, wall);
     g.solid.box(B.x0, 0, B.y0 + 30, B.x0 + 3, 9, B.y1, wall); g.solid.box(B.x1 - 3, 0, B.y0 + 30, B.x1, 9, B.y1, wall);
     const S = B.shed;
     for (const x of [S.x0 + 2, S.x1 - 2]) for (const z of [S.y0 + 2, S.y1 - 2]) g.solid.box(x - 1.5, 0, z - 1.5, x + 1.5, 26, z + 1.5, rgb01('#5a5650'));

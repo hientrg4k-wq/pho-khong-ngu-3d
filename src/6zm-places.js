@@ -157,8 +157,8 @@ function storeOpen(rnd, list) {
     if (!hit) {
       const H = SALON.H = storeAdd('car', 'SALON XE', r, 0, 1, [], '#e9eef2'); H.shop = C; C.H = H; H.cam = [78, 1.12];
       const hw = 55, D = 88, L = H.L = { hw, t: 1.2, D, door: 12, F: [], seats: [], tables: [], counter: { u0: -13, u1: 13, d0: 68, d1: 73 }, cars: [
-        { u: -34, d: 25, a: 0.5, type: 'sport', model: 'sport_f8' }, { u: 34, d: 25, a: -0.5, type: 'sport', model: 'sport_sv' }, { u: -34, d: 62, a: -0.35, type: 'sedan', model: 'sedan_lux' }, { u: 34, d: 62, a: 0.35, type: 'sedan', model: 'suv_lx' },
-        { u: -8, d: 47, a: 1.2, type: 'moto', model: 'moto_r15' }, { u: 8, d: 47, a: -1.2, type: 'moto', model: 'moto_tg' }] };
+        { u: -34, d: 25, a: 0.5, type: 'sport', model: 'sport_v12' }, { u: 34, d: 25, a: -0.5, type: 'sport', model: 'sport_sv' }, { u: -34, d: 62, a: -0.35, type: 'sedan', model: 'sport_az' }, { u: 34, d: 62, a: 0.35, type: 'sedan', model: 'suv_lx' },
+        { u: -8, d: 47, a: 1.2, type: 'moto', model: 'moto_pk' }, { u: 8, d: 47, a: -1.2, type: 'moto', model: 'moto_ve' }] };
       storeSolid(H, -hw, -hw + 1.2, 0, D, false); storeSolid(H, hw - 1.2, hw, 0, D, false); storeSolid(H, -hw, hw, D - 1.2, D); storeSolid(H, -hw, -12, 0, 1.2, false); storeSolid(H, 12, hw, 0, 1.2, false);
       storeSolid(H, L.counter.u0, L.counter.u1, L.counter.d0, L.counter.d1, false);
       for (const q of L.cars) { const V = VDEF[q.type], [x, y] = hmPt(H, q.u, q.d); addSolidOB(x, y, V.L / 2, V.W / 2, q.a + Math.PI / 2, false); }

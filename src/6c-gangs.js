@@ -284,6 +284,7 @@ function gangFrisk() {
 function gangMove(e, dt) {
   // a Trẻ Trâu off to the lot's bikes (6n-bikers.js: lotMountStart)
   if (e.state === 'hang' && e.lotBike) { navigate(e, e.lotBike.x, e.lotBike.y, e.spd * 0.85, dt); return; }
+  if (e.state === 'hang' && e.yd && cbStand(e, dt)) return;   // a place of their own in the yard (6zzf-cancu.js)
   if (e.state === 'hang' && e.post) { btGuardMove(e, dt); return; }   // on guard at the player's villa (6zw-bietthu.js)
   if (e.state === 'hang') {
     const c = e.crew, n = Math.max(1, c.members.length), a = e.slot / n * TAU + 0.4, rad = c.brawl ? 70 + (e.slot % 3) * 55 : 16;
@@ -301,7 +302,7 @@ function gangMove(e, dt) {
     if (allyGoTo(e, hx, hy, dt, 6)) { e.a += wrapAng(Math.atan2(c.y - e.y, c.x - e.x) - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'boss') {
     // the boss stands in the middle of the HQ yard, facing the street
-    const H = e.crew.bossOf || e.crew; if (allyGoTo(e, H.x, H.y - 6, dt, 8)) { e.a += wrapAng(Math.PI / 2 - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
+    const H = e.crew.bossOf || e.crew, q = H.bossAt || { x: H.x, y: H.y - 6, a: Math.PI / 2 }; if (allyGoTo(e, q.x, q.y, dt, 8)) { e.a += wrapAng(q.a - e.a) * Math.min(1, dt * 2); e.vx = e.vy = 0; }
   } else if (e.state === 'surrender') {
     // hands up, facing the player, not moving
     e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; e.a = Math.atan2(P.y - e.y, P.x - e.x);
@@ -545,7 +546,8 @@ function drawGangs3() {
     o.vary = !e.boss; o.see = !o.gun && !e.tgt;
     if (e.hopY) o.y = e.hopY;
     o.ez = e.ez || 0; o.hp = e.hp;
-    person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);
+    const yd = down ? null : cbPose(e); if (yd) { o.act = yd.act; o.job = 'job'; o.tm = G.t + e.phase; if (yd.sit) { o.y = yd.sofa ? CL_SIT_SOFA : CL_SIT; o.fl = 0; o.vary = o.see = false; } }
+    person(e.look, e.x, e.y, e.a, down ? 'down' : yd && yd.sit ? 'pass' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
 }

@@ -56,8 +56,8 @@ function bossUpdate(dt) {
     if (B.e && (B.e.gone || gangers.indexOf(B.e) < 0)) B.e = null;
     if (B.e || !HQ.guard || ZG.on || BRAWL.on || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
     const b = H.def.boss, crew = { id: ++GANG.n, def: H.def, x: H.x, y: H.y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: 1e9, home: null, bossOf: H, called: true };
-    const look = Object.assign(fitLook(b.fit), { shirt: b.shirt, pants: b.pants, skin: pick(SKINS) });
-    const e = makeAlly('gang', H.x, H.y - 6, look, { hp: b.hp, max: b.hp, inf: true, spd: 118, state: 'boss', crew, a: Math.PI / 2, slot: 0, boss: true, name: b.name });
+    const look = Object.assign(fitLook(b.fit), { shirt: b.shirt, pants: b.pants, skin: pick(SKINS) }), q = H.bossAt || { x: H.x, y: H.y - 6 };
+    const e = makeAlly('gang', q.x, q.y, look, { hp: b.hp, max: b.hp, inf: true, spd: 118, state: 'boss', crew, a: Math.PI / 2, slot: 0, boss: true, name: b.name });
     allyGive(e, b.weap);
     crew.members.push(e); gangers.push(e); GANG.crews.push(crew); B.e = e;
   }
