@@ -139,7 +139,8 @@ function bjUpStart(m) {
 function bjUpUpdate(m) {
   const c = m.crew;
   // the crew went (the player drove off and they were left far behind): the job is off
-  if (!GANG.crews.includes(c)) return endMission(false, 'Băng ' + m.rival.name + ' đã rút đi');
+  // (all of them down: won, even when the crew has been cleared off the street in the same moment)
+  if (!GANG.crews.includes(c) && !(c.members.length && c.members.every(e => e.state === 'down'))) return endMission(false, 'Băng ' + m.rival.name + ' đã rút đi');
   const left = c.members.filter(e => !gangBeaten(e)).length;
   if (!left) return bossJobWin(m, 'Đánh úp gọn băng ' + m.rival.name);
   if (m.time <= 0) return endMission(false, 'Băng ' + m.rival.name + ' đã rút đi');
@@ -149,9 +150,19 @@ function bjUpUpdate(m) {
   m.sub = 'CÒN ' + left + ' TÊN · ' + (m.stage === 'go' ? Math.round(d * 0.1) + ' M · ' : '') + fmtTime(m.time);
 }
 
+// does the way from the parked spot s to the goal start off ahead of the car? (else it would shunt back and forth to turn round)
+function bjAhead(s, dest) {
+  const hx = Math.cos(s.a), hy = Math.sin(s.a), p = astar(nearestNodeClear(s.x, s.y), nearestNodeClear(dest.x, dest.y), undefined, CELL * 0.8, hx, hy);
+  if (!p || !p.length) return false;
+  const f = n => (nodes[n].x - s.x) * hx + (nodes[n].y - s.y) * hy;
+  const k = f(p[0]) > 0 || p.length < 2 ? 0 : 1;      // (the first junction may lie behind: the car is past it)
+  return f(p[k]) > 60 && (p.length < k + 2 || f(p[k + 1]) > f(p[k]) - 80);
+}
+
 /* hộ tống: the gang's car drives across town; rival cars are sent at it; keep up and keep it whole */
 function bjHoStart(m) {
-  const s = bossSpot(m.H.x, m.H.y, 'sedan'), dest = s && bossNode(s.x, s.y, 1600, 2700, s.a);
+  let s = null, dest = null;
+  for (let t = 0; t < 12; t++) { s = bossSpot(m.H.x, m.H.y, 'sedan'); dest = s && bossNode(s.x, s.y, 1600, 2700, s.a); if (dest && bjAhead(s, dest)) break; }
   if (!s || !dest) return false;
   // a parked car right at the spot would box the boss's car in: moved off
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.keep && !o.mission && !(o.riders && o.riders.length) && o.driver !== 'player' && dist(o.x, o.y, s.x, s.y) < 80) removeVehicle(k); }
@@ -217,6 +228,7 @@ function bjThuUpdate(m, dt) {
   const s = m.shops.find(o => !o.done), i = m.shops.indexOf(s), d = dist(P.x, P.y, s.x, s.y);
   // the shop the rival gang holds: their crew turns up as the player comes close
   if (i === m.held && !s.guard && !s.cleared && d < 650) { const c = spawnCrew(s.x + 20, s.y, m.rival, 4); Object.assign(c, { called: true, moveT: 1e9, home: null, bossJob: true }); s.guard = c; }
+  if (s.guard && !GANG.crews.includes(s.guard) && s.guard.members.length && s.guard.members.every(e => e.state === 'down')) s.cleared = true;
   if (s.guard && !GANG.crews.includes(s.guard)) s.guard = null;   // gone with the player far off: they turn up again
   const guards = s.guard ? s.guard.members.filter(e => !gangBeaten(e)).length : 0;
   if (guards) {
