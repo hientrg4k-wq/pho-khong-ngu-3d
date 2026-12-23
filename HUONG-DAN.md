@@ -1065,6 +1065,15 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - **Bẫy**: nhũ đá rung rồi rơi (thấy bóng đen thì tránh), phiến đá sáng bắn tên (nhảy qua), hai khúc gỗ đung đưa.
 - **Rương cổ** ở hang dơi và **8 cụm pha lê** (15.000₫ mỗi cụm, đào hết thưởng thêm 80.000₫), qua ngày mới lại có.
 
+### Chợ nổi và làng chài Vịnh Ngọc
+
+- Từ **bãi biển phía nam** đi lên phía bắc một chút là cổng **CHỢ NỔI VỊNH NGỌC** (biểu tượng 🛶), cầu gỗ dẫn thẳng ra sàn chợ giữa vịnh. Đi thuyền tới cũng được, có chỗ neo.
+- **Đông nhất lúc 4:30–10:30 sáng**: ghe treo cây bẹo bán trái cây đậu kín. Trưa vãn, tối lên đèn lồng, ngoài khơi có thuyền câu mực sáng đèn.
+- **Ghe trái cây** (được trả giá mỗi ngày một lần), **ghe bún nước**, **ghe cà phê** bán suốt đêm, **nhà hàng bè** nướng cá anh tự câu.
+- **Câu cá** ở ba đầu cầu, phím **G** (hoặc chạm): quăng khi thanh lực đầy (càng xa càng dễ có cá quý), **phao chìm hẳn mới giật**, rồi kéo từng nhịp. Cá vùng thì nghỉ tay, dây căng quá sẽ đứt.
+- Giỏ chứa 12 con, bán ở **VỰA CÁ** theo cân. Mỗi ngày vựa cần một loài, trả **gấp đôi**. Mực ống chỉ cắn ban đêm.
+- Câu đủ **8 loài** trong sổ cá được thưởng 500.000₫.
+
 ## Trụ sở Công an
 
 - Nằm **trong nội thành**, ở khu CÔNG AN giữa thành phố: tường vàng, cổng có biển đỏ và ngôi sao, chòi gác, cột cờ, xe tuần tra đỗ trong sân.

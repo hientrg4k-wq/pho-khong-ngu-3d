@@ -14,7 +14,7 @@ function mgStart(o) {
   if (o.x === undefined) { o.x = P.x; o.y = P.y; o.a = P.a; } CLP.sit = { V: MGV, mg: true, inside: o.seat === undefined, x: o.x, y: o.y, a: o.a, sy: o.seat === undefined ? 0 : CL_SY(o.seat) }; return o;
 }
 function mgCtl(dt, c) { const o = MGM.on; if (!o || G.over || P.downT > 0) { mgEnd(); return; } o.t += dt; if (o.tick) o.tick(dt, c); if (MGM.on !== o) return; P.x = o.x; P.y = o.y; P.a = o.a; P.ez = o.ez || 0; if (CLP.sit) CLP.sit.a = o.a; P._ef = -9; }
-function mgEnd() { const o = MGM.on; MGM.on = null; if (CLP.sit && CLP.sit.mg) CLP.sit = null; P.ez = 0; if (o) { if (o.back) { P.x = o.x0; P.y = o.y0; cam.x = P.x; cam.y = P.y; P._ef = -9; } if (o.end) o.end(); } }
+function mgEnd() { const o = MGM.on; MGM.on = null; if (CLP.sit && CLP.sit.mg) CLP.sit = null; P.ez = 0; if (o) { if (o.keepZ) { P.ez = o.ez; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } if (o.back) { P.x = o.x0; P.y = o.y0; cam.x = P.x; cam.y = P.y; P._ef = -9; } if (o.end) o.end(); } }
 function mgHit() { const o = MGM.on; if (o && o.hit && o.t > 0.25) o.hit(); }
 window.addEventListener('keydown', e => { if (!MGM.on || G.state !== 'play') return; const k = e.key.toLowerCase(); if (k === 'escape') mgEnd(); else if (k === ' ' || k === 'enter' || k === 'g') { if (!e.repeat) mgHit(); } else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
 window.addEventListener('pointerdown', e => { if (!MGM.on || G.state !== 'play' || MGM.on.free) return; if (e.clientX < 80 && e.clientY < 150 && e.clientY > 70) mgEnd(); else mgHit(); e.preventDefault(); e.stopImmediatePropagation(); }, true);

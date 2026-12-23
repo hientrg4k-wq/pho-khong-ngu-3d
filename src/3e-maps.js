@@ -32,7 +32,7 @@ function paintMap(m) {
   if (ISLAND) { m.lineWidth = RW * 1.7; m.lineJoin = 'round'; for (const br of [false, true]) { m.strokeStyle = br ? '#c3c8d2' : '#8d93a3'; m.beginPath(); for (const e of REDGES) { if (!!e.rb !== br || e.deo) continue; const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); } if (DEO.E) { m.strokeStyle = '#a7adbb'; m.lineWidth = DEO.w * 1.8; m.beginPath(); for (const Q of [DEO.pts, DEO.down]) Q.forEach((p, i) => i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1])); m.stroke(); m.fillStyle = '#c9c0ae'; m.beginPath(); m.arc(DEO.plaza.x, DEO.plaza.y, DEO.plaza.r, 0, TAU); m.fill(); } m.lineJoin = 'miter'; }   // the ring road (1h-island.js), the mountain road (1i-elev.js)
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
-  trPaint(m); lhPaint(m); cvPaint(m);   // the railway (6zzj-tauhoa.js)
+  trPaint(m); lhPaint(m); cvPaint(m); cnPaint(m);   // the railway (6zzj-tauhoa.js)
   kqMap(m);   // the training ground (6zv-quandoi.js)
   kmMap(m);   // the villas and the temple (6zu-khumoi.js)
 }
