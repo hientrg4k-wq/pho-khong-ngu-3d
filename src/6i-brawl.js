@@ -78,6 +78,17 @@ function lotRoute(L, k) {
   return { T: { x: L.x + q.sx * ((k % 3) * 50 - 50), y: L.y + q.sy * (Math.floor(k / 3) % 2) * 46, near: 24 },
     via: [{ x: g.out.x, y: g.out.y, near: 60 }, { x: g.inn.x, y: g.inn.y, near: 30 }, ...L.via.map(p => ({ x: p.x, y: p.y, near: 30 }))] };
 }
+// a held-up car goes on to its own lot: the first free spot near it, unseen (false: no room, or in view)
+function lotHop(v) {
+  const L = v.lot, q = ARENA.corners[L.corner] || { sx: 1, sy: L.gate ? -1 : 1 };
+  for (let k = 0; k < 12; k++) {
+    const x = L.x + q.sx * ((k % 3) * 50 - 50), y = L.y + q.sy * (Math.floor(k / 3) - 1) * 46;
+    if (inView(x, y, 60) || solidAt(x, y) || vehicles.some(o => o !== v && dist(o.x, o.y, x, y) < 46) || gangers.some(e => !e.inCar && !e.gone && dist(e.x, e.y, x, y) < 26)) continue;
+    v.x = x; v.y = y; v.a = L.gate ? -Math.PI / 2 : Math.PI / 2; v.vx = v.vy = v.w = 0; v.moved = true; v.slowT = 0; v.bestD = Infinity; v.ai.via = []; v.ai.cpts = null; v.ai.arrived = true;
+    return true;
+  }
+  return false;
+}
 function startBrawl() {
   if (!brawlCanStart()) return false;
   const A = brawlArena();
@@ -524,6 +535,8 @@ function brawlCarsUpdate(dt) {
     if (!(v.bestD < dL + 50)) { v.bestD = dL; v.slowT = 0; } else if (!(v.ai && v.ai.waitT > 0)) v.slowT = (v.slowT || 0) + dt;
     // stuck far away and nobody watching: on to the dirt road
     if (v.ai && v.slowT > 7 && dL > 700 && !inView(v.x, v.y, 60) && !v.hopped) { v.hopped = arenaHop(v, v.lot.gate); v.slowT = 0; v.bestD = Infinity; if (v.hopped) { const r = lotRoute(v.lot, 0); v.ai.via = r.via; } }
+    // held up on the lane past another gang's corner, nobody watching: on to its own corner
+    if (v.ai && v.slowT > 3 && dL > 420 && !v.moved && inArena(v.x, v.y, 40) && !inView(v.x, v.y, 60)) lotHop(v);
     // (not in a gateway, where a car let out would block the ones behind it for the other corner)
     const inGate = ARENA.gates.some(g0 => dist(v.x, v.y, g0.inn.x, g0.inn.y) < 130);
     if (!v.ai || v.ai.arrived || (!inGate && ((dL < 200 && v.slowT > 3) || (dL < 400 && v.slowT > 8) ||
