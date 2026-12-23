@@ -968,7 +968,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <script src="data/sfpeople-6e5aede2d0.js" onerror="BOOT.err()"></script><script>BOOT.p(0.431)</script>
 <script src="data/people-2e94a5d957.js" onerror="BOOT.err()"></script><script>BOOT.p(0.818)</script>
 <script src="data/matdata-10d801dab2.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/voicedata-4f84d177be.js","data/texhd-e1e9e11765.js","data/aohd-80969517c5.js","data/xedata-d6c2ab08c5.js"];</script>
+<script>BOOT.late = ["data/voicedata-b1a8efd6ed.js","data/texhd-e1e9e11765.js","data/aohd-80969517c5.js","data/xedata-d6c2ab08c5.js"];</script>
 <script>
 'use strict';
 document.body.classList.add('booting');
@@ -6152,7 +6152,7 @@ function exitCar(forced) {
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;
   P.car = null; P.z = 0; P.vz = 0; P.vault = null; P.preT = P.landT = 0;
   if (v.passenger && (v.passenger.me || v.passenger.mate)) v.passenger = null;   // the player on the back (6m-doors.js) / a teammate on the back: no stranger appears
-  if (v.passenger) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
+  if (v.passenger && !(G.mission && G.mission.bc && G.mission.bc.wait === v)) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
   // out of the driver's side (left), or the passenger's side after riding
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = (v.d.W / 2 + 10) * (wasPass ? -1 : 1);
   let x = v.x + sa * side, y = v.y - ca * side;
@@ -6537,10 +6537,11 @@ function startMission(c) {
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
   (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate })[m.id] || regJobUpdate)(m, dt);
+  bcTick(m, dt);   // something may happen on the way (6zzz1-bienco.js)
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
-  G.mission = null;
+  G.mission = null; bcDone(m, ok && !silent);
   for (const v of vehicles) {
     if (!v.mission) continue;
     v.mission = false;
@@ -6551,7 +6552,7 @@ function endMission(ok, text, reward, silent) {
   for (const p of peds) if (p.role === 'customer') { p.role = 'ped'; p.state = 'return'; }
   for (const c of CONTACTS) c.inside = true;
   if (silent) return;
-  if (ok) { reward = Math.round((reward || 0) * skK('cong')); G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
+  if (ok) { reward = Math.round(bcPay(m, reward || 0) * skK('cong')); G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
   else { bigMsg('THẤT BẠI', text, 'bad', 2.8); sfxFail(); }
 }
 function missionImpact(impact) {
@@ -6615,12 +6616,13 @@ function mXeomUpdate(m, dt) {
     return;
   }
   if (m.stage === 'drop') {
+    if (bcWait(m)) return;   // off the bike for a fight, the passenger waits on it (6zzz1-bienco.js)
     m.time -= dt;
     m.sub = 'CUỐC ' + (m.fares + 1) + '/3 · ' + '★'.repeat(m.rating) + '☆'.repeat(5 - m.rating) + ' · ' + fmtTime(m.time);
     if (!v || !v.passenger) return endMission(false, 'Khách bị bỏ lại giữa đường');
     if (m.time <= 0) { v.passenger = null; return endMission(false, 'Trễ quá, khách xuống xe bỏ đi'); }
     if (dist(v.x, v.y, m.dest.x, m.dest.y) < 60 && v.speed < 100) {
-      const fare = Math.round((25000 + m.d0 * 22) * skK('cong') / 1000) * 1000, tip = m.rating * 8000;
+      const fare = bcPay(m, Math.round((25000 + m.d0 * 22) * skK('cong') / 1000) * 1000), tip = m.rating * 8000;
       G.money += fare + tip; floatText(v.x, v.y - 20, '+' + fmtMoney(fare + tip)); sfxCash();
       const pp = spawnPedFree(v.x + Math.sin(v.a) * 16, v.y - Math.cos(v.a) * 16); pp.look = v.passenger.look || pp.look; v.passenger = null;
       m.fares++; m.earned += fare + tip;
@@ -6768,7 +6770,7 @@ function missionTarget() {
     case 'xeom':
       if (m.stage === 'bike') return m.bike && vehicles.indexOf(m.bike) >= 0 ? m.bike : null;
       if (m.stage === 'pickup') return (P.car && P.car.type === 'moto') ? m.cust : (m.bike && vehicles.indexOf(m.bike) >= 0 ? m.bike : null);
-      return m.dest;
+      return m.bc && m.bc.wait && !m.bc.crew && P.car !== m.bc.wait ? m.bc.wait : m.dest;
     case 'dua': case 'duaon': return (P.car && P.car.mission) ? m.cps[m.pcp] : (P.lastCar && P.lastCar.mission ? P.lastCar : m.cps[m.pcp]);
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
@@ -6854,7 +6856,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -13737,6 +13739,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
     if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
   if (look.ao && !o.fp) aoDraw(look.ao, look, mi, (m, c, sc, dy, dx) => { m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, yo, o, L, !!(o.helmet || F && F.helm), lod);   // 6zzu-quanao.js
+  if (look.kt && !o.fp && lod < 260) ktDraw(look, mi, (m, c) => { m34(_Lc, 0, 0, 0, 0, 0, 0, 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); });   // plaster, bandage, eye patch (6zzz-kethu.js)
   // things in the hands
   const at = (m, s, f, u, r, yw, pt, rl) => { rigOut(_BM, RB['hand.' + s], yo); const p = m34pt(_BM, RIGC['palm' + s]); partAt(m, p[0] + f, p[1] + u, p[2] + r, yw || 0, pt || 0, rl || 0, RP_WHITE); };
   const A = L.act; if (lie) return;
@@ -18582,6 +18585,7 @@ function hurtAlly(e, dmg, dx, dy) {
   if (!e.inCar && coverShield(e, dx, dy)) return;
   // shot in the open: a quick sidestep, and look for cover sooner
   if (!MELEE_NOW && !e.inCar && dmg > 0 && !(e.z > 0) && !(e.post && !e.riot) && !(e.dodgeT > 0)) { e.dodgeT = rr(0.35, 0.6); e.dodgeDir = Math.random() < 0.5 ? -1 : 1; e.cvWait = 0; }
+  if (e.kt && ktHit(e, dmg, dx, dy)) return;   // one with a name does not just die (6zzz-kethu.js)
   e.hp -= dmg / NPC_TOUGH; if (FIGHTPHYS.on) fpHit(e, dmg, dx, dy); else { e.vx += dx * 50; e.vy += dy * 50; } e.calmT = 0;   // vật lý đòn đánh (6zi-fightphys.js)
   if (dmg > 3) bleed(e.x, e.y, dx, dy, 4); else puff(e.x, e.y, '#d8d2c4');
   if (dmg > 2) voxHurt(e, e.hp <= 0 ? 'down' : 'hit');
@@ -19268,6 +19272,7 @@ function gangRayTargets(owner, test) {
 }
 function gangHurt(e, dmg, dx, dy, owner) {
   const was = e.state;
+  if (e.kt) e.ktBy = [owner === 'player' ? (!MELEE_NOW ? 'sung' : P.weapon === 'fist' ? 'dam' : 'dao') : 'dan', G.t];
   hurtAlly(e, dmg, dx, dy);
   // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
   if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
@@ -19477,7 +19482,7 @@ function drawGangs3() {
 }
 function drawGangTags(c) {
   drawHQTags(c);
-  drawTurfTags(c);
+  drawTurfTags(c); ktTag();
   for (const crew of GANG.crews) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);
@@ -19491,7 +19496,7 @@ function drawGangTags(c) {
       const w = 44; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 4, w, 5); c.fillStyle = crew.def.tag; c.fillRect(p.x - w / 2, p.y - 4, w * clamp(e0.hp / e0.max, 0, 1), 5);
       continue;
     }
-    if (inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
+    if (!e0.kt && inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
     if (crew.hate > 0) for (const e of live) {
       if (!inView(e.x, e.y, 20)) continue;
       const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 1100) continue;
@@ -29136,12 +29141,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { trTick(dt); lhTick(dt); cvTick(dt); cnTick(dt); aerTick(dt); ghoTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { ktTick(dt); bcWorld(dt); troTick(dt); trTick(dt); lhTick(dt); cvTick(dt); cnTick(dt); aerTick(dt); ghoTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  trMap(c, pos, S0, u, mini, mapHit); lhMapIcons(c, pos, S0, u, mini, mapHit); cvMap(c, pos, S0, u, mini, mapHit); cnMap(c, pos, S0, u, mini, mapHit); aerMap(c, pos, S0, u, mini, mapHit); ghoMap(c, pos, S0, u, mini, mapHit); btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
+  troMap(c, pos, S0, u, mini, mapHit); ktMap(c, pos, S0, u, mini, mapHit); trMap(c, pos, S0, u, mini, mapHit); lhMapIcons(c, pos, S0, u, mini, mapHit); cvMap(c, pos, S0, u, mini, mapHit); cnMap(c, pos, S0, u, mini, mapHit); aerMap(c, pos, S0, u, mini, mapHit); ghoMap(c, pos, S0, u, mini, mapHit); btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
@@ -29220,7 +29225,7 @@ function clHint() {
   if (CLP.sit && CLP.sit.th) return CLP.sit.th + ' · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = ciHint() || trHint() || lhHint() || cvHint() || cnHint() || aerHint() || ghoHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = troHint() || ciHint() || trHint() || lhHint() || cvHint() || cnHint() || aerHint() || ghoHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -29269,7 +29274,7 @@ function clAction() {
   if (MGM.on) { mgHit(); return true; }
   if (CLP.sit && CLP.sit.tr) { trMenu(); return true; }
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
-  if (ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (troAction() || ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
@@ -29826,6 +29831,7 @@ function buildHome(b) {
   const H = HOMES.list.find(q => q.bs[0] === b); if (!H) return;   // the other lots of the big café: nothing
   if (H.cafe) { buildBigCafe(H); return; }
   if (H.store) { buildStore(H); return; }
+  if (H.tro) { buildTro(H); return; }   // the player's rented room (6zzz2-phongtro.js)
   const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H;
   const rnd = mulberry32(7300 + H.i), wallC = rgb01(b.wall), inC = rgb01(['#efe6d2', '#e3ecd8', '#f1e0d0', '#dfe6ee'][H.i % 4]);
   const wood = rgb01('#7a5232'), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096');
@@ -29878,6 +29884,7 @@ function buildHome(b) {
   // no hgMark: the camera grid is coarser than these thin walls and would see the rooms as solid
 }
 function drawHomes3() {
+  troDraw();
   for (const H of HOMES.list) {
     if (!H.im || !inView(H.cx, H.cy, H.r || (H.cafe ? 140 : 90))) continue;
     if (H.cafe) {
@@ -31964,6 +31971,7 @@ function skFree() { let u = 0; for (const id in SKILL) u += skRank(id); return M
 
 function xpGain(n, why) {
   if (!(n > 0) || G.state === 'title') return;
+  if (TRO.rest > 0) n *= 1 + TRO.lv * 0.1;   // well rested at home (6zzz2-phongtro.js)
   SKL.xp = Math.min(lvNeed(LV_MAX), SKL.xp + n);
   if (why && n >= 1) toast('+' + Math.round(n) + ' kinh nghiệm · ' + why, 1.8);
   const lv = lvOf(SKL.xp); if (lv <= SKL.lv) return;
@@ -34188,6 +34196,7 @@ function legendRows() {
     const by = new Map();
     for (const V of CL.V) { if (V.k === 'choin' || V.K.tet && !TET.on) continue; const id = V.K.icon + '|' + V.K.name; if (!by.has(id)) by.set(id, { K: V.K, L: [] }); by.get(id).L.push(V.k === 'cho' && V.reg ? { x: V.reg.cx, y: V.reg.cy } : V); }
     for (const { K, L } of by.values()) { let n = K.name.charAt(0) + K.name.slice(1).toLowerCase(); n = n.replace('vườn sao', 'Vườn Sao').replace('chùa tĩnh tâm', 'chùa Tĩnh Tâm'); if (n === 'Tiệm súng' || n === 'Salon xe') n = 'Cửa vào ' + n.toLowerCase(); const h = K.open.map(([a, b]) => b - a >= 24 ? 'mở cả ngày' : Math.floor(a) + 'h đến ' + Math.floor(b % 24) + 'h').join(', '); G4.push([n, h, c => legEmo(c, K), () => L]); }
+    if (TRO.H) G4.unshift(['Phòng trọ của anh', 'ngủ, nấu mì, thay đồ, sửa phòng', c => trIcon(c, 0, 0, 1, '🛏', 'rgba(216,120,40,0.96)'), () => [TRO.H]]); if (KT.duel) G1.push(['Trận cuối', 'kẻ thù hẹn anh ở đây', c => trIcon(c, 0, 0, 1, '💢', 'rgba(150,26,40,0.96)'), () => KT.duel ? [KT.duel] : []]);
     const bt = KM.villas.filter(V => V.bt).map(V => ({ x: V.H.cx, y: V.H.cy })); if (bt.length) G4.push(['Biệt thự', 'mua được; nền vàng là nhà anh', c => legEmo(c, { icon: '🏡', col: '#e8b84a' }), () => bt]);
     G4.push(['Bến thuyền', 'ca nô, thuyền câu', c => { legDot(c, '#104a68', 9, '#bfe9ff'); c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('⚓', 0, 0.6); }, () => BOAT.docks.map(D => D.land)]);
     G4.push(['Đảo có rương kho báu', 'dấu ✓: đã mở', c => { legDot(c, '#ffcf3a', 8); c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#1a1410'; c.fillText('?', 0, 0.6); }, () => BOAT.isl]);
@@ -38934,12 +38943,13 @@ function aoPick(c, id) {
 function aoFitOff(c) { if ((c === 'ao' || c === 'quan' || c === 'mu' || c === 'kinh') && FIT.pick !== 'none') { FIT.pick = 'none'; applyFit(); updateFitLabel(); try { localStorage.setItem('pkn-fit', 'none'); } catch (e) { /* ignore */ } AO.last = P.look; aoPut(G.ownLook || P.look); } }
 function aoRender() {
   const el = id => document.getElementById(id), list = el('shopList'), S = AO.open, T = el('aoTabs'), w = aoWear(); if (!S) return;
-  const V = S.V, C = AO_CAT[AO.tab]; el('shopName').textContent = V ? V.title : 'TỦ ĐỒ'; el('shopName').style.color = V ? V.S.col : '#c08bff'; el('shopWho').textContent = S.grp === 'toc' ? 'LÀM TÓC, ĐỔI NGOẠI HÌNH' : 'THỬ ĐỒ, MUA ĐỒ';
+  const V = S.V, C = AO_CAT[AO.tab]; el('shopName').textContent = V ? V.title : 'TỦ ĐỒ'; el('shopName').style.color = V ? V.S.col : '#c08bff'; el('shopWho').textContent = S.grp === 'toc' ? 'LÀM TÓC, ĐỔI NGOẠI HÌNH' : V ? 'THỬ ĐỒ, MUA ĐỒ' : 'ĐỒ ANH ĐANG CÓ';
   let have = 0, all = 0; for (const k in AO_CAT) for (const q of AO_CAT[k][2]) if (q[2]) { all++; if (AO.own[k + ':' + q[0]]) have++; }
-  el('shopInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + ' · Bộ sưu tập ' + have + '/' + all + '. Bấm để thử, bấm lần nữa để mua. Kéo ngang để xoay người.';
+  el('shopInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + ' · Bộ sưu tập ' + have + '/' + all + (V ? '. Bấm để thử, bấm lần nữa để mua.' : '. Bấm một món để mặc.') + ' Kéo ngang để xoay người.';
   T.textContent = ''; for (const k in AO_CAT) { if (AO_CAT[k][1] !== S.grp) continue; const b = document.createElement('button'); b.className = 'btn ghost' + (k === AO.tab ? ' on' : ''); b.textContent = AO_CAT[k][0]; b.dataset.k = k; b.addEventListener('click', () => { AO.tab = k; sfxClick(); aoRender(); }); T.append(b); }
   const keep = list.scrollTop, same = list.dataset.t === AO.tab; list.textContent = ''; list.dataset.t = AO.tab; list.classList.add('vk'); el('shopLeave').textContent = 'XONG';
   for (const q of C[2]) {
+    if (!V && !aoHas(AO.tab, q)) continue;   // the wardrobe at home: one's own clothes only (6zzz2-phongtro.js)
     const b = document.createElement('button'), on = (w[AO.tab] || C[2][0][0]) === q[0], own = aoHas(AO.tab, q), ok = aoOk(q), tr = on && AO.tryOn[AO.tab] === q[0]; b.className = 'btn ghost' + (on ? ' on' : '') + (!own && ok && G.money < skPrice(q[2]) ? ' poor' : '');
     b.dataset.id = q[0]; if (typeof q[3] === 'string' && q[3][0] === '#') { const i = document.createElement('i'); i.style.background = q[3]; b.append(i); }
     b.append(q[1].toUpperCase() + (own ? tr || !on ? '' : ' · ĐANG DÙNG' : !ok ? ' · 🔒 ' + AO_NEED[aoNeed(q)][0] : tr ? ' · MUA ' + fmtMoney(skPrice(q[2])) : ' · ' + fmtMoney(skPrice(q[2]))));
@@ -39418,9 +39428,9 @@ function mdShop(m) {
   const sau = storyActor('Chú Sáu', SAU_LOOK, A.x, A.y, { hp: 400, max: 400, inf: true, post: { x: A.x, y: A.y, a: P.a + Math.PI } }); sau.a = sau.post.a; allyGive(sau, 'pistol'); sau.inf = true;
   cutPlay([
     { e0: e, e1: [e[0] * 0.78 + cx * 0.22, 16, e[2] * 0.78 + cy * 0.22], t0: cutAt(cx, cy, 13), d: 6, say: () => { storySay('Chú Sáu', 'Vào đây nhanh! Mày lại nợ nần ai nữa hả con?', 2.8); storySay('Minh', 'Năm triệu, chú ơi. Con hết đường rồi.', 2.6); storySay('Chú Sáu', 'Đường thì còn, chỉ sợ mày lười. Phố này ai chịu khó cũng có tiền.', 3.4); } },
-    { e0: [cx + Math.cos(f) * 26 - sx * 24, 17, cy + Math.sin(f) * 26 - sy * 24], t0: cutAt(A.x, A.y, 14), d: 6.4, say: () => { storySay('Bà Tám (điện thoại)', 'Minh hả con. Trả dần từng đợt cũng được, nhưng quỵt thì đừng trách bà.', 3.6); storySay('Chú Sáu', 'Cầm năm chục nghìn này. Sáng mai đi làm, rồi tính tiếp.', 2.8); } },
+    { e0: [cx + Math.cos(f) * 26 - sx * 24, 17, cy + Math.sin(f) * 26 - sy * 24], t0: cutAt(A.x, A.y, 14), d: 6.4, say: () => { storySay('Bà Tám (điện thoại)', 'Minh hả con. Trả dần từng đợt cũng được, nhưng quỵt thì đừng trách bà.', 3.6); storySay('Chú Sáu', 'Cầm năm chục nghìn này. Chú thuê sẵn cho mày phòng trọ gần đây, ngủ đi rồi mai đi làm.', 2.8); } },
     { e0: [S.x - 260, 190, S.y + 420], e1: [S.x + 120, 330, S.y + 720], t0: [S.x, 10, S.y - 200], t1: [S.x + 200, 20, S.y - 700], d: 4.5, on: () => { G.clockLock = 6.6 * 60; mdTitle('CHẶNG 1 · ' + HT_CH[0].name, 'Sáng hôm sau. Món nợ: ' + fmtMoney(HT.debt), 4.5); } },
-  ], () => { if (G.mission === m) { G.mission = null; STORY.live = null; storyClean(true); STORY.clock = undefined; P.weapon = w0; const q = freeSpotNear(S.x, S.y, 70, 160, false); if (q) { P.x = q.x; P.y = q.y; } P.a = P.aimYaw = CAM.yaw = Math.atan2(S.y - P.y, S.x - P.x); mdDone(false); } });
+  ], () => { if (G.mission === m) { G.mission = null; STORY.live = null; storyClean(true); STORY.clock = undefined; P.weapon = w0; if (!troWake()) { const q = freeSpotNear(S.x, S.y, 70, 160, false); if (q) { P.x = q.x; P.y = q.y; } P.a = P.aimYaw = CAM.yaw = Math.atan2(S.y - P.y, S.x - P.x); } Object.assign(KT.m.dat, { s: 1, n: 1, how: 'dam' }); mdDone(false); } });
 }
 // the opening over (played or skipped): morning, some money, the journey begins
 // the clock of the game follows the real one: move on to 6:36 as sleeping does
@@ -39524,7 +39534,7 @@ function htPayDebt() {
   const n = htDue(); if (!n) return false;
   if (G.money < n) { toast('Còn thiếu ' + fmtMoney(n - G.money) + ' mới đủ trả đợt này', 3); sfxFail(); return false; }
   G.money -= n; HT.debt -= n; sfxCash(); HT.thugT = 0; htEval(); htRender(); save();
-  if (HT.crew) { toast('Người của bà Tám nhận tiền rồi bỏ đi', 3); for (const e of HT.crew.members) if (!gangBeaten(e)) e.gone = true; HT.crew = null; }
+  if (HT.crew) { toast('Người của bà Tám nhận tiền rồi bỏ đi', 3); for (const e of HT.crew.members) if (!gangBeaten(e)) e.gone = true; if (KT.on && KT.on.crew === HT.crew) KT.on = null; HT.crew = null; }
   toast(HT.debt ? 'Đã trả ' + fmtMoney(n) + ' · còn nợ ' + fmtMoney(HT.debt) : 'HẾT NỢ RỒI! Từ nay làm được đồng nào là của mình đồng đó', 4.5); return true;
 }
 // money for the next part in the pocket for long and not paid: her people come round
@@ -39535,11 +39545,11 @@ function htThugs(dt) {
     else if (dist(c.x, c.y, P.x, P.y) > 1400) { for (const e of c.members) e.gone = true; HT.crew = null; HT.thugT = -500; }
     return;
   }
-  if (HT.thug !== 1 || !htDue() || G.money < htDue() * 1.15 || G.mission || G.stars || P.car || G.over || HORDE.on || BRAWL.on || ZG.on || CUT.on || MGM.on || HOMES.inside || LEO.on) return;
+  if (HT.thug !== 1 || KT.on || KT.duel || BC.rev || !htDue() || G.money < htDue() * 1.15 || G.mission || G.stars || P.car || G.over || HORDE.on || BRAWL.on || ZG.on || CUT.on || MGM.on || HOMES.inside || LEO.on) return;
   HT.thugT += dt; if (HT.thugT < 480) return;
   const s = gangSpot(P.x, P.y, 130, 240, true); if (!s) return;
-  const k = HT.crew = spawnCrew(s.x, s.y, TAM_DEF, 3); Object.assign(k, { moveT: 1e9, home: null, called: true }); for (const e of k.members) { e.weapon = 'fist'; e.hp = e.max = 90 + HT.ch * 40; } k.members[0].name = 'Đạt Lùn'; k.members[0].look = Object.assign({}, DAT_LOOK);
-  gangProvoke(k); storySay('Đạt Lùn', 'Có tiền mà không trả hả? Bà Tám nhờ tụi tao tới lấy!', 3); toast('Trả nợ trong ô HÀNH TRÌNH thì chúng bỏ đi, hoặc cho chúng một trận', 5);
+  const k = HT.crew = spawnCrew(s.x, s.y, TAM_DEF, 3); Object.assign(k, { moveT: 1e9, home: null, called: true }); for (const e of k.members) { e.weapon = 'fist'; e.hp = e.max = 90 + HT.ch * 40; } if (KT.m.dat.s < 2 && !KT.off) { const l = ktLine('dat'); ktLead(k, 'dat'); storySay('Đạt Lùn', l, 0); } else { k.members[0].name = KT.off ? 'Đạt Lùn' : 'Đàn em bà Tám'; k.members[0].look = Object.assign({}, KT.off ? DAT_LOOK : TAM_DEF.look()); storySay('Đàn em', 'Đạt Lùn bỏ nghề rồi, giờ tụi này đi đòi. Nôn tiền ra!', 3); }
+  gangProvoke(k); toast('Trả nợ trong ô HÀNH TRÌNH thì chúng bỏ đi, hoặc cho chúng một trận', 5);
 }
 
 /* ---------- progress ---------- */
@@ -39601,6 +39611,7 @@ function htRender() {
     }
     L.append(d);
   });
+  ktRender(L);   // the ones who remember the player's face (6zzz-kethu.js)
 }
 function openHt() { if (G.state !== 'pause') return; htRender(); showScreen('pause', false); showScreen('htScreen', true); }
 function closeHt(play) { showScreen('htScreen', false); if (HT.quick || play) { HT.quick = false; closePause(); } else if (G.state === 'pause') showScreen('pause', true); }
@@ -39618,6 +39629,517 @@ function htRestore(d, old) {
   HT.md = o ? num(o.md, 0, 2) : old ? 2 : 0; HT.thug = o ? num(o.th, 0, 1) : 0; HT.free = o ? !!o.free : !!old || !!window.NO_MODAU; HT.thugT = 0; HT.next = null; HT.crew = null; HT.key = ''; HT.gps = ''; HT.quick = false; HT.flash = 0; HT.chk = 1; MD.t = 0; if (MD.el) MD.el.hidden = true;
   if (old && !o) { HT.c.modau = 1; HT.late = 1; } 
 }
+/* =====================================================================
+   6zzz-kethu.js: KẺ THÙ NHỚ MẶT (người dùng chọn: "Đạt Lùn và vài tên có tên riêng nhớ từng lần đụng độ, thua thì
+   quay lại mạnh hơn, mang sẹo, chửi đúng chuyện cũ, cuối cùng hạ hẳn hoặc thu phục làm đàn em").
+   KT_WHO: bốn người, KT.m[id]: những gì người đó nhớ { s: 0 chưa gặp · 1 đang thù · 2 đàn em · 3 đã đuổi khỏi phố,
+   w: số lần anh thắng, l: số lần anh gục, n: số lần gặp, how: lần trước kết thúc thế nào, rob: tiền đã cướp của anh }.
+   KT.on: cuộc đụng độ đang diễn ra { id, e, crew, end }. Lần thứ ba là kèo hẹn: KT.duel { id, x, y, t }.
+   Người có e.kt không gục hẳn: ktHit (gọi trong hurtAlly) cho họ ngã rồi chạy, hoặc quỳ xuống ở trận cuối.
+   Bài test tắt bằng window.NO_MODAU (KT.off). Save key `kt`.
+   ===================================================================== */
+const KT_FEM = { shirt: '#5a1f3a', pants: '#1b1c22', skin: '#d8ab82', hair: '#15100e', hat: false, fem: true, rpn: 'sophia' };
+const KT_WHO = {
+  dat: { name: 'Đạt Lùn', job: 'đòi nợ thuê của bà Tám', def: TAM_DEF, look: DAT_LOOK, hp: 130, weap: ['fist', 'pipe', 'machete', 'pistol'], open: () => HT.md === 2 || HT.free },
+  ti: { name: 'Tí Sún', job: 'trùm cướp vặt', look: { shirt: '#c9a227', pants: '#30343c', skin: '#c08d5e', hair: '#2a1a10', hat: false, fem: false, rpn: 'nathan' }, hp: 110, weap: ['pigknife', 'nunchaku', 'machete', 'sawed'], open: () => G.done >= 3,
+    def: { name: 'Tí Sún', shirt: '#c9a227', cap: '#30343c', color: '#e0b52e', hp: 65, spd: 124, sizes: [2], weap: ['fist', 'bottle', 'pigknife'], look: () => ({ shirt: pick(['#8a7430', '#4a4f58', '#6b5a2a']), pants: '#30343c', skin: pick(['#c08d5e', '#d8ab82']), hair: '#1c1410', hat: false, fem: false }) } },
+  lieu: { name: 'Liễu Lam', job: 'chị đại chợ đêm', look: KT_FEM, hp: 150, weap: ['machete', 'sword', 'sword', 'smg'], open: () => (HT.c.gang || 0) >= 6 || G.done >= 9,
+    def: { name: 'chợ đêm', shirt: '#5a1f3a', cap: '#2a1220', color: '#d0579a', hp: 80, spd: 122, sizes: [3], weap: ['fist', 'pan', 'machete'], look: () => ({ shirt: pick(['#5a1f3a', '#3a1a2c', '#22242b']), pants: '#1b1c22', skin: pick(['#d8ab82', '#c99466']), hair: '#15100e', hat: false, fem: Math.random() < 0.4 }) } },
+  bay: { name: 'Bảy Búa', job: 'đầu nậu bến cảng', look: { shirt: '#28507a', pants: '#3a3226', skin: '#a8713f', hair: '#201a16', hat: false, fem: false, rpn: 'eric' }, hp: 230, weap: ['hammer', 'axe', 'axe', 'shotgun'], open: () => SKL.lv >= 6,
+    def: { name: 'bến cảng', shirt: '#28507a', cap: '#3a3226', color: '#4f9be0', hp: 100, spd: 114, sizes: [3], weap: ['fist', 'pipe', 'dieucay'], look: () => ({ shirt: pick(['#28507a', '#3d4a56', '#5b6a74']), pants: '#3a3226', skin: pick(['#a8713f', '#b98255']), hair: '#201a16', hat: false, fem: false }) } },
+};
+// what they say: dau first meeting; the rest by how the last clash ended; chay running off; hen the last challenge;
+// xin on their knees; theo joining; bien leaving for good
+const KT_L = {
+  dat: {
+    dau: 'Có tiền mà không trả hả? Bà Tám nhờ tụi tao tới lấy!',
+    dam: 'Răng tao còn đau vì cú đấm hôm nọ đấy. Hôm nay tao trả đủ cả lãi!', sung: 'Lần trước mày chơi súng. Vết đạn còn ngứa đây này, thằng hèn!', dao: 'Mày chém tao một nhát, tao khâu mười hai mũi. Hôm nay tính sổ!',
+    xe: 'Lái xe tông người ta rồi chạy à? Tao nhớ biển số xe mày rồi nhé!', dan: 'Lần trước mày núp sau lưng đàn em. Hôm nay ra đây tay đôi!', thua: 'Hôm nọ mày nằm bẹp như con gián. Lại đây tao đạp thêm phát nữa!', tron: 'Chạy nhanh lắm mà? Hôm nay tao đi giày mới rồi!',
+    chay: 'Mày cứ nhớ mặt tao đấy! Tao chưa xong với mày đâu!', hen: 'Tao với mày giải quyết một lần cho dứt điểm. Có gan thì ra chỗ tao hẹn!',
+    xin: 'Thôi, tao chịu. Ba lần rồi, đánh không lại thì nhận. Mày muốn sao cũng được.', theo: 'Từ nay đại ca bảo đòi ai em đòi người đó. Trừ bà Tám, em sợ bà lắm.', bien: 'Tao về quê nuôi vịt. Phố này trả cho mày đấy!' },
+  ti: {
+    dau: 'Ví, điện thoại, giày. Để hết xuống đây rồi cút!',
+    dam: 'Mày đấm rụng luôn cái răng cửa còn lại của tao! Đền răng đây!', sung: 'Cướp vặt thôi mà mày xách súng ra bắn? Đồ vô văn hóa!', dao: 'Vết sẹo này mẹ tao hỏi suốt. Tao bảo là mèo cào, nhục lắm!',
+    xe: 'Tông tao văng ba mét mà không thèm xuống xin lỗi à?', dan: 'Có đàn em đông thì giỏi lắm! Tao cũng rủ hội đây này!', thua: 'Hôm nọ móc ví mày được có mấy đồng. Hôm nay mang nhiều hơn chưa?', tron: 'Ê, con thỏ! Hôm nọ chạy rớt cả dép, quay lại lấy không?',
+    chay: 'Tao đau bụng nên tha cho mày đấy!', hen: 'Đêm nay tao với mày một trận cuối. Ai thua thì gọi người kia bằng cụ!',
+    xin: 'Cụ ơi con lạy cụ! Con hết răng để gãy rồi!', theo: 'Đi theo cụ, con hứa chỉ cướp của kẻ cướp thôi ạ!', bien: 'Con đi bán kẹo kéo đây, từ nay con làm người tử tế!' },
+  lieu: {
+    dau: 'Thằng em tao nằm viện là vì mày. Hôm nay chị tới hỏi thăm!',
+    dam: 'Đánh cả phụ nữ cơ đấy! Giỏi! Hôm nay chị cho mày biết tay!', sung: 'Mày bắn xuyên cái áo năm trăm nghìn của chị. Mày đền nổi không?', dao: 'Mày rạch tay chị một đường. Chị sẽ rạch lại cho cân!',
+    xe: 'Chị đang đi giày cao gót mà mày lao xe vào! Đồ mất dạy!', dan: 'Lần trước mày cho đàn em xông vào hội đồng chị. Hèn vừa thôi!', thua: 'Tỉnh rồi à cưng? Hôm nọ nằm ngủ giữa đường trông ngoan lắm!', tron: 'Lại định bỏ chạy như hôm trước à? Chị chặn hết ngõ rồi!',
+    chay: 'Chị nhớ mặt mày rồi. Đêm ngủ nhớ khóa cửa!', hen: 'Không lằng nhằng nữa. Ra đây, một trận cuối, chị đợi!',
+    xin: 'Được. Cả phố này chỉ có mày làm chị phục.', theo: 'Từ nay chị đứng về phía mày. Đứa nào đụng vào mày là đụng vào chị!', bien: 'Chị đóng sạp, đi nơi khác buôn bán. Coi như mày thắng.' },
+  bay: {
+    dau: 'Cả bến cảng này nghe tên Bảy Búa là tránh đường. Còn mày thì sao?',
+    dam: 'Tay không mà hạ được tao, lần trước là tao say. Hôm nay tao tỉnh!', sung: 'Đạn của mày còn nằm trong vai tao. Trời lạnh là nó nhức, tao lại nhớ mày!', dao: 'Tao vác búa ba mươi năm, chưa ai chém được tao. Trừ mày. Đứng im đó!',
+    xe: 'Xe tải còn không làm gì được tao, mày tưởng cái xe cỏ của mày là gì?', dan: 'Dắt cả lũ đánh một ông già. Hôm nay tao cũng dắt cả lũ!', thua: 'Tao tưởng mày chết rồi. Còn đứng được thì tao đóng đinh tiếp!', tron: 'Bến cảng không có chỗ cho thằng bỏ chạy. Lần này đừng hòng!',
+    chay: 'Búa tao chưa nguội đâu. Tao sẽ quay lại!', hen: 'Tao già rồi, không rảnh đánh lắt nhắt. Ra đây, một trận cho xong!',
+    xin: 'Ba mươi năm rồi, giờ mới có người bắt tao quỳ. Khá lắm, con trai.', theo: 'Cây búa này từ nay nghe lời mày. Chỉ đâu tao gõ đó!', bien: 'Tao về đi biển với thằng con. Bến cảng này giao lại cho mày.' },
+};
+const KT_HOW = { dam: 'anh đấm gục', sung: 'anh bắn trúng', dao: 'anh chém trúng', xe: 'anh lái xe tông', dan: 'bị đàn em của anh đánh', thua: 'hạ gục được anh', tron: 'để anh chạy thoát' };
+const KT = { off: !!window.NO_MODAU, m: {}, t: 240, on: null, duel: null, chk: 0, last: '', wins: 0 };
+const ktNew = () => ({ s: 0, w: 0, l: 0, n: 0, how: '', rob: 0 });
+for (const id in KT_WHO) KT.m[id] = ktNew();
+const ktPow = K => Math.min(3, K.w + (K.l > 1 ? 1 : 0));
+
+/* ---------- the look: a plaster, then a bandage round the head, then an eye patch ---------- */
+function ktFit(mi, name) {
+  const key = name + '_' + mi; if (PM[key]) return PM[key];
+  const [ey, ny, zc] = PK_HD[RPD.m[mi].name] || PK_HD.eric, skin = PK_SK[mi] || (PK_SK[mi] = headSkin(mi, /tuan|lan/.test(RPD.m[mi].name) ? 40 : 200)), q = new Geo();
+  const at = (az, y, off) => { let el = 0, p; for (let k = 0; k < 5; k++) { p = skin(az, el, off); el = clamp(el + (y - p[1]) * 0.8, -1.5, 1.5); } return p; };
+  if (name === 'ktDan') {
+    const s = (a0, a1, y0, y1, off, c) => pkSheet(q, 8, 4, (u, v) => at(a0 + (a1 - a0) * u, y0 + (y1 - y0) * v + (u - 0.5) * 0.12, off), c);
+    s(0.42, 1.0, ny - 0.08, ny + 0.1, 0.035, [0.9, 0.78, 0.62]); s(0.6, 0.82, ny - 0.07, ny + 0.09, 0.05, [0.97, 0.93, 0.86]);
+  } else if (name === 'ktBang') {
+    for (const [d, w, tilt] of [[0.3, 0.2, 0.05], [0.42, 0.17, -0.06]]) pkSheet(q, 44, 3, (u, v) => { const az = u * TAU - Math.PI; return at(az, ey + d + w * v + tilt * Math.sin(az), 0.035 + 0.012 * Math.sin(v * Math.PI)); }, [0.95, 0.94, 0.9]);
+    pkSheet(q, 6, 4, (u, v) => at(-0.75 + 0.32 * u, ey + 0.34 + 0.2 * v, 0.06), [0.62, 0.2, 0.17]);
+  } else {
+    const a = 0.4 + zc * 0.5;
+    pkSheet(q, 12, 8, (u, v) => { const t = u * 2 - 1, w = v * 2 - 1, r = Math.max(0, 1 - 0.28 * t * t); return at(a + t * 0.21, ey - 0.02 + w * 0.17 * r, 0.1 + 0.03 * (1 - t * t) * (1 - w * w)); }, [0.05, 0.05, 0.06]);
+    const n = 26; for (let i = 0; i < n; i++) { const f = j => { const az = a + j / n * TAU; return at(az, ey + 0.24 - 0.2 * Math.cos(az - a), 0.075); }; sBeam(q, f(i), f(i + 1), 0.03, [0.05, 0.05, 0.06]); }
+  }
+  return (PM[key] = glInst(q, 12));
+}
+function ktDraw(look, mi, hp) {   // from rpPerson: look.kt = how many times this one was beaten
+  hp(ktFit(mi, 'ktDan'), RP_WHITE, 1); if (look.kt > 1) hp(ktFit(mi, 'ktBang'), RP_WHITE, 1); if (look.kt > 2) hp(ktFit(mi, 'ktMat'), RP_WHITE, 1);
+}
+const ktLook = id => Object.assign({}, KT_WHO[id].look, { pk: { h: [], b: null, n: null }, kt: KT.m[id].w });
+
+/* ---------- a clash ---------- */
+// the first of the crew becomes that person, as strong as the number of defeats says
+function ktLead(crew, id) {
+  const W = KT_WHO[id], K = KT.m[id], e = crew.members[0], p = ktPow(K);
+  e.name = W.name; e.look = ktLook(id); e.kt = id; e.noCap = true; e.hp = e.max = Math.round((W.hp + HT.ch * 15) * (1 + p * 0.45)); e.spd = (W.def.spd || 118) * (1 + p * 0.04); e.yields = false; allyGive(e, W.weap[p]); e.inf = true;
+  K.s = 1; K.n++; KT.on = { id, e, crew, t: 0, far: 0, end: false }; KT.last = id; return e;
+}
+const ktLine = id => { const K = KT.m[id]; return KT_L[id][K.how && K.n > 0 ? K.how : 'dau']; };
+function ktCome(id, x, y) {
+  const W = KT_WHO[id], K = KT.m[id], line = ktLine(id), n = Math.min(5, 2 + ktPow(K)), crew = spawnCrew(x, y, W.def, n);
+  Object.assign(crew, { moveT: 1e9, home: null, called: true }); for (const e of crew.members) { e.hp = e.max = (W.def.hp || 80) + HT.ch * 14; if (ktPow(K) < 2 && !WEAP[e.weapon].melee) e.weapon = 'fist'; }
+  const first = !K.n; ktLead(crew, id); gangProvoke(crew); storySay(W.name, line, 0); sfxFail();
+  mdTitle(W.name.toUpperCase(), first ? W.job : 'Lần đụng độ thứ ' + K.n + ' · lần trước ' + KT_HOW[K.how], 4); return KT.on;
+}
+// called from hurtAlly: true when the blow is taken here
+function ktHit(e, dmg, dx, dy) {
+  if (e.ktOut) return true;
+  if (e.hp - dmg / NPC_TOUGH > 0) return false;
+  const by = e.ktBy && G.t - e.ktBy[1] < 0.5 ? e.ktBy[0] : P.car && dist(P.x, P.y, e.x, e.y) < 90 ? 'xe' : 'dam';
+  e.ktOut = true; e.hp = 1; e.knockT = 1.5; e.vx = dx * 130; e.vy = dy * 130; releaseCover(e); bleed(e.x, e.y, dx, dy, 5); voxHurt(e, 'down'); ktWin(e, by); return true;
+}
+function ktWin(e, by) {
+  const O = KT.on, K = KT.m[e.kt], W = KT_WHO[e.kt], last = K.w >= 2; K.w++; K.how = by; KT.wins++;
+  const back = K.rob, cash = 40000 + 30000 * K.w; K.rob = 0; G.money += cash + back; sfxCash(); floatText(P.x, P.y - 24, '+' + fmtMoney(cash + back)); xpGain(20 + 15 * K.w);
+  if (O) for (const q of O.crew.members) if (q !== e && !gangBeaten(q)) { q.state = 'run'; q.tgt = null; }
+  e.tgt = null; if (O) O.crew.hate = 0;
+  if (last) { e.state = 'surrender'; e.frisked = true; e.surrT = -1e9; if (O) O.end = true; toast(W.name + ' hết đường chạy rồi. Lại gần nói chuyện đi!', 5); }
+  else {
+    e.state = 'run'; storySay(W.name, KT_L[e.kt].chay, 0); bigMsg(W.name.toUpperCase() + ' BỎ CHẠY', '+' + fmtMoney(cash) + (back ? ' · lấy lại ' + fmtMoney(back) + ' bị cướp' : '') + ' · sẽ còn quay lại, mạnh hơn', 'good', 3.4);
+    KT.on = null; KT.t = rr(420, 640);
+  }
+  save();
+}
+// the player went down in the middle of it
+function ktLost() {
+  const O = KT.on; if (!O) return; KT.on = null; if (O.end) return; const K = KT.m[O.id], n = Math.min(300000, Math.round(G.money * 0.12 / 1000) * 1000);
+  K.l++; K.how = 'thua'; if (n > 0) { G.money -= n; K.rob += n; toast(KT_WHO[O.id].name + ' lục ví anh lấy mất ' + fmtMoney(n) + '. Hạ được thì lấy lại hết!', 6); }
+  KT.t = rr(360, 560); for (const q of O.crew.members) if (!gangBeaten(q)) q.gone = true;
+}
+function ktEnd(e) {
+  const id = e.kt, W = KT_WHO[id], K = KT.m[id], L = KT_L[id], full = mates.length >= MATE_MAX; storySay(W.name, L.xin, 0);
+  storyChoice(W.name.toUpperCase() + ' QUỲ XUỐNG', 'Đụng độ ' + K.n + ' lần, anh thắng ' + K.w + (K.l ? ', gục ' + K.l : '') + '. Số phận của ' + W.name + ' do anh định.', ['Thu phục, nhận làm đàn em' + (full ? ' (đội đang đủ người, gọi sau)' : ''), 'Đuổi khỏi phố, thưởng 400.000₫'], i => {
+    KT.on = null; KT.duel = null; KT.t = rr(400, 600); e.ktOut = true;
+    if (i === 0) {
+      K.s = 2; storySay(W.name, L.theo, 0); if (!full) { ktJoin(id, e.x, e.y); e.gone = true; } else e.state = 'run';
+      bigMsg('THU PHỤC ' + W.name.toUpperCase(), full ? 'Gọi về trong màn HÀNH TRÌNH khi đội còn chỗ' : 'Từ kẻ thù thành đàn em của anh', 'good', 4);
+    } else { K.s = 3; storySay(W.name, L.bien, 0); e.state = 'run'; G.money += 400000; floatText(P.x, P.y - 24, '+' + fmtMoney(400000)); bigMsg(W.name.toUpperCase() + ' RỜI KHỎI PHỐ', 'Không còn quay lại nữa · +' + fmtMoney(400000), 'good', 4); }
+    xpGain(120, 'dứt điểm ' + W.name); sfxSuccess(); save();
+  });
+}
+function ktJoin(id, x, y) {
+  const W = KT_WHO[id], m = makeAlly('mate', x, y, ktLook(id), { name: W.name, trait: 'xathu', spd: 134, hp: 190, max: 190 }); allyGive(m, W.weap[3]); m.slot = mates.length; mates.push(m); return m;
+}
+// one of them already on the player's side and not in the team: called from the journey screen
+function ktCall(id) {
+  const W = KT_WHO[id]; if (KT.m[id].s !== 2 || mates.some(m => m.name === W.name)) return false;
+  if (mates.length >= MATE_MAX) { toast('Đội đã đủ ' + MATE_MAX + ' người', 3); return false; }
+  const s = freeSpotNear(P.x, P.y, 30, 90, false) || P; ktJoin(id, s.x, s.y); toast(W.name + ' đã tới', 3); save(); return true;
+}
+
+/* ---------- when they come ---------- */
+const ktFree = () => P.active && !P.car && !G.over && G.state === 'play' && !G.mission && !G.stars && !HORDE.on && !BRAWL.on && !ZG.on && !CUT.on && !MGM.on && !HOMES.inside && !LEO.on && !TC.on && !DP.on && !NN.uni && !HT.crew && !HT.next && !CLP.sit && !AER.fly && !BC.rev;
+// who comes next: the ones with a score to settle first, new faces now and then
+function ktNext() {
+  const L = Object.keys(KT_WHO).filter(id => { const K = KT.m[id]; return K.s < 2 && (K.n > 0 || KT_WHO[id].open()); }); if (!L.length) return null;
+  const old = L.filter(id => KT.m[id].how && id !== KT.last), fresh = L.filter(id => !KT.m[id].how);
+  return fresh.length && (!old.length || Math.random() < 0.4) ? fresh[0] : old.length ? old.sort((a, b) => KT.m[b].w - KT.m[a].w)[0] : L[0];
+}
+function ktHen(id) {
+  let s = null; for (let k = 0; k < 30 && !s; k++) { const p = randomSidewalkPoint(500, 1200, P.x, P.y, DEST_TYPES); if (p && !solidAt(p.x, p.y) && !GANG_HQ.some(H => dist(H.x, H.y, p.x, p.y) < 380)) s = p; } if (!s) return false;
+  KT.duel = { id, x: s.x, y: s.y, t: 1200 }; storySay(KT_WHO[id].name, KT_L[id].hen, 0); toast('📱 ' + KT_WHO[id].name + ' hẹn anh trận cuối. Chỗ hẹn có dấu 💢 trên bản đồ, đi lúc nào cũng được.', 7); if (!G.waypoint) { G.waypoint = { x: s.x, y: s.y, t: 'Trận cuối với ' + KT_WHO[id].name }; G.gps = null; } save(); return true;
+}
+function ktTick(dt) {
+  if (KT.off || (KT.chk -= dt) > 0) return; KT.chk = 0.25; dt = 0.25; const O = KT.on;
+  if (O) {
+    if (G.over === 'wasted') { ktLost(); return; }
+    const e = O.e; O.t += dt; if (e.gone || !gangers.includes(e)) { if (!O.end && dist(e.x, e.y, P.x, P.y) > 400) KT.m[O.id].how = 'tron'; KT.on = null; KT.t = rr(300, 480); return; }
+    if (O.end) {
+      if (e.state !== 'surrender') { KT.on = null; KT.m[O.id].w = 2; KT.t = rr(240, 400); return; }
+      if (dist(e.x, e.y, P.x, P.y) < 42 && G.state === 'play' && !G.over && !CUT.on) { if (P.car) hintFlash('XUỐNG XE NÓI CHUYỆN VỚI ' + KT_WHO[O.id].name.toUpperCase()); else if (!(e.knockT > 0)) ktEnd(e); }
+      return;
+    }
+    const d = dist(e.x, e.y, P.x, P.y); if (O.crew.hate < 20 && d < 700) O.crew.hate = 45;   // they do not lose interest
+    O.far = d > 700 ? O.far + dt : 0;
+    if (O.far > 6 || d > 1200) { const K = KT.m[O.id]; K.how = 'tron'; KT.on = null; KT.t = rr(300, 480); for (const q of O.crew.members) q.gone = true; toast('Anh đã cắt đuôi ' + KT_WHO[O.id].name + '. Chuyện này chưa xong đâu.', 4); save(); }
+    return;
+  }
+  const D = KT.duel;
+  if (D) {
+    if (dist(D.x, D.y, P.x, P.y) < 300 && !G.mission && !G.over && !G.stars && !CUT.on && !ZG.on && !HORDE.on && !BRAWL.on) { if (G.waypoint && G.waypoint.x === D.x) G.waypoint = null; KT.duel = null; ktCome(D.id, D.x, D.y); }
+    else if (ktFree() && (D.t -= dt) <= 0) { KT.duel = null; const K = KT.m[D.id]; K.how = 'tron'; ktAmbush(D.id); }
+    return;
+  }
+  if (!ktFree() || (KT.t -= dt) > 0) return;
+  const id = ktNext(); if (!id) { KT.t = 60; return; }
+  if (KT.m[id].w >= 2) { if (!ktHen(id)) KT.t = 30; } else ktAmbush(id);
+}
+function ktAmbush(id) { const s = gangSpot(P.x, P.y, 130, 230, true); if (!s) { KT.t = 10; return false; } ktCome(id, s.x, s.y); return true; }
+
+/* ---------- on the screen ---------- */
+// the name and the health of the one leading, over the head
+function ktTag() {
+  const O = KT.on; if (!O || !inView(O.e.x, O.e.y, 30)) return; const e = O.e, p = project(e.x, 30, e.y, _pp); if (!p || p.w > 1200) return;
+  tagPill('💢 ' + e.name.toUpperCase(), p.x, p.y - 30, KT_WHO[O.id].def.color, false); if (e.ktOut) return;
+  const w = 48, c = octx; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 19, w, 5); c.fillStyle = KT_WHO[O.id].def.color; c.fillRect(p.x - w / 2, p.y - 19, w * clamp(e.hp / e.max, 0, 1), 5);
+}
+function ktMap(c, pos, S0, u, mini, mapHit) {
+  const D = KT.duel || (KT.on && !KT.on.e.ktOut ? { id: KT.on.id, x: KT.on.e.x, y: KT.on.e.y } : null); if (!D) return; let [x, y] = pos(D.x, D.y); if (mini) { x = clamp(x, 10 * u, S0 - 10 * u); y = clamp(y, 10 * u, S0 - 10 * u); }
+  trIcon(c, x, y, mini ? 0.7 * u : u, '💢', 'rgba(150,26,40,0.96)'); if (mapHit) mapHit(x, y, 13 * u, KT.duel ? 'Trận cuối với ' + KT_WHO[D.id].name : KT_WHO[D.id].name);
+}
+// the list at the end of the journey screen
+function ktRender(L) {
+  const ids = Object.keys(KT_WHO).filter(id => KT.m[id].n > 0); if (KT.off && !ids.length) return;
+  const d = document.createElement('div'); d.className = 'htC'; d.id = 'ktList'; const h = document.createElement('h3'); h.textContent = '💢 KẺ THÙ NHỚ MẶT'; d.append(h);
+  if (!ids.length) { const p = document.createElement('p'); p.className = 'htG'; p.textContent = 'Chưa có ai. Đánh nhau ngoài phố thì sẽ có người nhớ mặt anh.'; d.append(p); }
+  for (const id of ids) {
+    const K = KT.m[id], W = KT_WHO[id], r = document.createElement('div'); r.className = 'dlR' + (K.s > 1 ? ' ok' : '');
+    r.innerHTML = '<div class="dlT"><b></b><em></em></div><div class="dlW"></div><div class="dlB"><i></i></div>'; r.children[0].children[0].textContent = W.name + ' · ' + W.job;
+    r.children[0].children[1].textContent = K.s === 2 ? 'ĐÀN EM' : K.s === 3 ? 'ĐÃ RỜI PHỐ' : 'ANH THẮNG ' + K.w + ' · GỤC ' + K.l;
+    r.children[1].textContent = K.s === 2 ? 'Từng đánh nhau ' + K.n + ' lần, giờ theo anh' : K.s === 3 ? 'Không còn quay lại' : (K.how ? 'Còn nhớ lần trước ' + KT_HOW[K.how] : 'Mới gặp lần đầu') + (K.rob ? ' · đang giữ ' + fmtMoney(K.rob) + ' của anh' : '') + (K.w >= 2 ? ' · chỉ còn trận cuối' : '');
+    r.children[2].firstChild.style.transform = 'scaleX(' + Math.min(1, K.w / 3).toFixed(3) + ')';
+    const add = (t, f) => { const b = document.createElement('button'); b.className = 'btn ghost'; b.textContent = t; b.addEventListener('click', () => { sfxClick(); f(); }); r.append(b); };
+    if (KT.duel && KT.duel.id === id) add('CHỈ ĐƯỜNG TỚI CHỖ HẸN', () => { G.waypoint = { x: KT.duel.x, y: KT.duel.y, t: 'Trận cuối với ' + W.name }; G.gps = null; closeHt(true); });
+    if (K.s === 2 && !mates.some(m => m.name === W.name)) add('GỌI VỀ ĐỘI', () => { closeHt(true); ktCall(id); });
+    d.append(r);
+  }
+  L.append(d);
+}
+
+/* ---------- save ---------- */
+function ktSaveData() { const D = KT.duel; return { m: KT.m, t: Math.round(KT.t), d: D ? { id: D.id, x: Math.round(D.x), y: Math.round(D.y) } : null }; }
+function ktRestore(d) {
+  const o = d && typeof d === 'object' ? d : {}, M = o.m && typeof o.m === 'object' ? o.m : {}, num = (v, b) => clamp(Math.round(+v || 0), 0, b);
+  for (const id in KT_WHO) { const q = M[id] || {}, how = typeof q.how === 'string' && KT_HOW[q.how] ? q.how : ''; KT.m[id] = { s: num(q.s, 3), w: num(q.w, 3), l: num(q.l, 999), n: num(q.n, 999), how, rob: num(q.rob, 1e8) }; if (KT.m[id].s < 2) KT.m[id].w = Math.min(2, KT.m[id].w); }
+  KT.on = null; KT.last = ''; KT.t = o.t > 0 && o.t < 3600 ? +o.t : 240; const D = o.d; KT.duel = D && KT_WHO[D.id] && Number.isFinite(D.x) && Number.isFinite(D.y) && KT.m[D.id].s < 2 ? { id: D.id, x: D.x, y: D.y, t: 1200 } : null;
+}
+// lines that are not written as storySay('Ai', 'Câu'): for tools/voice-lines.js
+const voxExtra = () => Object.keys(KT_L).flatMap(id => Object.values(KT_L[id]).map(t => [KT_WHO[id].name, t]));
+/* =====================================================================
+   6zzz1-bienco.js: VIỆC LÀM CÓ BIẾN CỐ (người dùng chọn: "đang chở khách thì khách bị truy sát, đang giao phở thì bị
+   chặn xe, thùng hàng hóa ra đồ cấm; anh chọn cách xử lý").
+   Từ việc thứ hai trở đi, giữa chừng có thể xảy ra một biến cố (m.bc). BC_K[loại]: { ok(m): hợp việc nào, when: lúc nào,
+   run(m) }. Thưởng: m.bcK nhân tiền công, m.bcAdd cộng thêm (bcPay trong endMission và lúc trả cước xe ôm).
+   BC.rev: nhóm bị anh báo công an / lấy hàng sẽ tìm tới sau đó. Bài test tắt bằng window.NO_MODAU (BC.off). Save key `bc`.
+   ===================================================================== */
+const BC = { off: !!window.NO_MODAU, n: 0, last: '', dry: 0, phuc: 0, rev: null, seen: {} };
+const BC_DEF = { name: 'cướp đường', shirt: '#4a3a2a', cap: '#2a2a2a', color: '#e07a3a', hp: 70, spd: 118, sizes: [3], weap: ['fist', 'pipe', 'machete'], look: () => ({ shirt: pick(['#4a3a2a', '#2f3b33', '#4b4b52']), pants: '#26272c', skin: pick(['#c08d5e', '#b98255', '#d8ab82']), hair: '#17120f', hat: false, fem: false }) };
+const BC_DEF2 = Object.assign({}, BC_DEF, { name: 'buôn lậu', shirt: '#22242b', color: '#b44bd0', hp: 90, look: () => ({ shirt: pick(['#22242b', '#3a2030']), pants: '#1b1c22', skin: pick(['#c08d5e', '#d8ab82']), hair: '#17120f', hat: false, fem: false }) });
+const bcDest = m => m.id === 'xeom' ? (m.stage === 'drop' ? m.dest : null) : m.id === 'giao' ? m.dest : m.reg ? m.stops[m.k] : null;
+const bcAdd = (m, n) => { m.bcAdd = (m.bcAdd || 0) + n; };
+const bcCargo = m => m.id === 'giao' || m.reg && (m.c.id === 'vl_pho' || m.c.id === 'rg_pottery' || m.c.id === 'rg_veg' || m.c.id === 'rg_port');
+const bcLast = m => !m.reg || m.k === m.stops.length - 1;
+
+/* ---------- the twists ---------- */
+const BC_K = {
+  // the passenger is hunted: two motorbikes behind
+  truy: { ok: m => m.id === 'xeom', when: 'way', run(m) {
+    storySay('Khách', 'Anh ơi chạy mau! Hai thằng phía sau đang tìm em!', 0);
+    storyChoice('KHÁCH BỊ TRUY SÁT', 'Hai xe máy bám sát phía sau. Khách run lẩy bẩy sau lưng anh.', ['Bám chắc vào, tôi cắt đuôi chúng!', 'Dừng lại, để tôi xử lý', 'Mời khách xuống xe, tôi không dính vào'], i => {
+      if (i === 0) { m.time += 45; bcChase(m, 2); }
+      else if (i === 1) { m.time += 60; bcFight(m, BC_DEF, 3, 160000, 40, 110); }
+      else { if (P.car) P.car.passenger = null; endMission(false, 'Khách chạy bộ vào ngõ, ngoái lại nhìn anh trách móc'); }
+    }); } },
+  // three with sticks across the street
+  chan: { ok: m => m.id === 'xeom' || bcCargo(m), when: 'way', run(m) {
+    storySay('Cướp đường', 'Dừng xe! Đường này của tụi tao, nộp tiền rồi hẵng đi!', 0);
+    storyChoice('BỊ CHẶN ĐƯỜNG', 'Ba tên cầm gậy đứng chắn phía trước, đòi 50.000₫ tiền mãi lộ.', ['Xuống xe dạy cho chúng một bài', 'Nộp 50.000₫ cho xong chuyện', 'Rồ ga vọt qua'], i => {
+      if (i === 0) { m.time += 60; bcFight(m, BC_DEF, 3, 120000, 60, 150); }
+      else if (i === 1) { const n = Math.min(G.money, 50000); G.money -= n; toast('Mất ' + fmtMoney(n) + '. Chúng cười hô hố rồi dạt ra.', 4); }
+      else { m.time += 25; bcChase(m, 1); toast('Một tên nhảy lên xe máy đuổi theo!', 3); }
+    }); } },
+  // the crate is not what it should be
+  cam: { ok: m => m.id === 'giao', when: 'way', run(m) {
+    storySay('Minh', 'Bình gốm gì mà nặng thế này? Lắc nghe lạo xạo bên trong...', 0);
+    storyChoice('THÙNG HÀNG LẠ', 'Dưới đáy bình là hàng lậu gói kín. Người nhờ anh giao không hề nói gì.', ['Báo công an', 'Coi như không biết, giao tiếp (công gấp đôi)', 'Giữ lại đem bán chợ đen'], i => {
+      if (i === 0) { xpGain(60, 'làm việc tốt'); BC.rev = { t: 100, n: 3 }; storySay('Loa công an', 'Cảm ơn anh. Chúng tôi sẽ lo phần còn lại.', 0); endMission(true, 'Công an thu hàng lậu, thưởng nóng cho anh', 190000); toast('Bọn buôn lậu biết ai đã báo đấy. Cẩn thận!', 5); }
+      else if (i === 1) { m.bcK = 2; if (Math.random() < 0.5) m.bc.police = 5; else toast('Đi khéo vào. Đừng để ai để ý.', 3); }
+      else { BC.rev = { t: 60, n: 4 }; endMission(false, 'Anh ôm luôn cả thùng hàng', 0, true); G.money += 380000; sfxCash(); bigMsg('BÁN SẠCH THÙNG HÀNG', '+' + fmtMoney(380000) + ' · chủ hàng sẽ đi tìm anh', '', 3.4); save(); }
+    }); } },
+  // somebody else took the same order
+  doi: { ok: m => bcCargo(m) && bcLast(m), when: 'way', run(m) {
+    storySay('Shipper lạ', 'Ê, đơn này của tôi! Ai tới trước người đó lấy tiền!', 0);
+    storyChoice('SHIPPER GIÀNH ĐƠN', 'Có người nhận trùng đơn với anh, đang phóng xe tới cùng một chỗ.', ['Đua! Ai tới trước ăn cả', 'Chia đôi tiền công cho êm chuyện'], i => {
+      if (i === 1) { m.bcK = 0.5; toast('Bắt tay. Tiền công chia đôi, chạy thong thả.', 4); m.time += 30; return; }
+      const v = P.car || P, s = bcRoad(v, 40, 260), d = bcDest(m); if (!s || !d) { m.bcK = 1.5; return; }
+      const q = makeVehicle('moto', s.x, s.y, s.a, { role: 'loose', mission: true, color: '#e8892e' }); s2Ai(q, d, [], 235, 2); q.ai.aggr = 0.8; m.bc.rival = q; m.bc.to = { x: d.x, y: d.y }; m.obj = 'Tới trước <b>shipper áo cam</b>';
+    }); } },
+  // at the door: no money
+  quyt: { ok: m => m.id === 'xeom' || m.id === 'giao', when: 'near', run(m) {
+    storySay('Khách', 'Ôi chết, em quên ví ở nhà rồi. Hôm khác em trả nhé?', 0);
+    storyChoice('KHÁCH QUỴT TIỀN', 'Khách sờ hết túi này tới túi kia, mắt nhìn đi chỗ khác.', ['Nói chuyện phải trái', 'Túm cổ áo, trợn mắt', 'Thôi, coi như làm phước'], i => {
+      if (i === 0) { m.bcK = 0.85; toast('Khách gãi đầu, moi trong tất ra được gần đủ tiền.', 4); }
+      else if (i === 1) { if (Math.random() < 0.5) { m.bcK = 1.5; toast('Khách tái mặt, trả đủ còn dúi thêm.', 4); } else { m.bcK = 1; setStars(Math.max(G.stars, 1)); toast('Khách trả tiền rồi gọi công an luôn!', 4); } }
+      else { m.bcK = 0; BC.phuc++; xpGain(70, 'làm phước'); toast('Khách rối rít cảm ơn. Biết đâu có ngày gặp lại.', 4); }
+    }); } },
+  // ill on the back of the bike
+  benh: { ok: m => { const h = RESPAWN.hospital, d = h ? dist(P.x, P.y, h.x, h.y) : 0; return m.id === 'xeom' && d > 500 && d < 3600; }, when: 'way', run(m) {
+    storySay('Khách', 'Anh ơi, em đau bụng quá, chắc em không chịu nổi nữa...', 0);
+    storyChoice('KHÁCH ĐAU QUẰN QUẠI', 'Khách ôm bụng, mặt tái xanh. Phải tới bệnh viện ngay.', ['Chở thẳng tới bệnh viện!', 'Tấp vào lề, gọi cấp cứu rồi đợi'], i => {
+      if (i === 1) { if (P.car) P.car.passenger = null; endMission(true, 'Xe cấp cứu tới kịp, khách cảm ơn anh', 60000); return; }
+      const h = RESPAWN.hospital, d = dist(P.x, P.y, h.x, h.y); m.dest = { x: h.x, y: h.y }; m.d0 = d; m.time = Math.round(d / 260 + 16); m.obj = 'Chở khách tới <b>bệnh viện</b>, nhanh lên!'; bcAdd(m, 260000); m.bc.win = 'Bác sĩ bảo trễ mười phút nữa là nguy. Khách biếu anh ' + fmtMoney(260000); G.gps = null;
+    }); } },
+  // a wallet left on the seat
+  vi: { ok: m => m.id === 'xeom', when: 'after', run(m) {
+    storyChoice('CÁI VÍ BỎ QUÊN', 'Khách vừa xuống để quên cái ví dày cộp trên yên xe. Khách chưa đi xa.', ['Gọi lại trả ví', 'Nhét túi, chạy luôn'], i => {
+      if (i === 0) { storySay('Khách', 'Trời ơi, cả tháng lương của em trong đó! Em cảm ơn anh nhiều lắm!', 0); G.money += 80000; sfxCash(); xpGain(40, 'thật thà'); toast('Khách hậu tạ ' + fmtMoney(80000), 3); }
+      else { G.money += 220000; sfxCash(); if (Math.random() < 0.55) { setStars(Math.max(G.stars, 1)); toast('+' + fmtMoney(220000) + ', nhưng khách nhớ biển số xe và báo công an!', 5); } else toast('+' + fmtMoney(220000) + '. Trong ví có tấm ảnh gia đình, anh thấy hơi áy náy.', 5); }
+    }); } },
+};
+
+/* ---------- what follows a choice ---------- */
+const bcRoad = (v, r0, r1) => roadSpot(v.x, v.y, r0, r1, 'moto', false) || s2Spot(v.x, v.y, 'moto', r1);
+function bcChase(m, n) {
+  m.bc.cars = []; m.bc.far = 0; m.bc.near = 0; const v = P.car || P;
+  for (let k = 0; k < n; k++) { const s = bcRoad(v, 110 + k * 60, 380 + k * 80); if (!s) continue; const q = makeVehicle('moto', s.x, s.y, s.a, { role: 'loose', mission: true, color: '#17181c' }); s2Ai(q, v, [], 300, 1 + k * 0.6); q.ai.aggr = 1; m.bc.cars.push(q); }
+  if (!m.bc.cars.length) { m.bc.cars = null; bcAdd(m, 80000); }
+}
+function bcFight(m, def, n, prize, r0, r1) {
+  const s = gangSpot(P.x, P.y, r0, r1, false) || { x: P.x + 60, y: P.y }, c = spawnCrew(s.x, s.y, def, n); Object.assign(c, { moveT: 1e9, home: null, called: true }); for (const e of c.members) { e.hp = e.max = def.hp + HT.ch * 12; e.inf = true; }
+  gangProvoke(c); if (m && m.id === 'xeom' && P.car) m.bc.wait = P.car; if (m) { m.bc.crew = c; m.bc.prize = prize; m.bc.obj = m.obj; } return c;
+}
+// xe ôm: the bike with the passenger on it stands by while the player fights; true while it does
+function bcWait(m) {
+  const B = m.bc, w = B && B.wait; if (!w) return false; if (!vehicles.includes(w) || w.dead || !w.passenger) { B.wait = null; return false; }
+  if (P.car === w && !B.crew) { B.wait = null; m.obj = 'Chở khách tới <b>điểm đánh dấu</b>'; return false; } if (P.car === w) return false;
+  m.obj = B.crew ? 'Khách đang chờ, <b>xử lý bọn chúng</b>' : 'Quay lại <b>xe máy</b>, khách đang chờ'; m.sub = ''; return true;
+}
+// what the job pays now (called where the wage is handed over)
+function bcPay(m, n) {
+  if (!m || (m.bcK === undefined && !m.bcAdd)) return n; const r = Math.round((n * (m.bcK === undefined ? 1 : m.bcK) + (m.bcAdd || 0)) / 1000) * 1000; m.bcK = undefined; m.bcAdd = 0;
+  if (m.bc && m.bc.win) { toast(m.bc.win, 5); m.bc.win = ''; } return r;
+}
+// with the job: one twist at most, some way along
+function bcPlan(m) {
+  m.bc = { k: '', st: 0, at: rr(0.22, 0.5), f: Math.floor(Math.random() * 2), ks: 0 };
+  if (BC.off || G.done < 1 || !(m.id === 'xeom' || bcCargo(m)) || BC.dry < 1 && Math.random() < 0.35) { if (!BC.off) BC.dry++; return; }
+  const L = Object.keys(BC_K).filter(k => k !== BC.last && (k === 'doi' ? bcCargo(m) : BC_K[k].ok(m))); if (!L.length) return;
+  const nw = L.filter(k => !BC.seen[k]); m.bc.k = pick(nw.length ? nw : L); if (m.reg) m.bc.ks = m.bc.k === 'doi' ? m.stops.length - 1 : Math.floor(Math.random() * m.stops.length);
+}
+function bcTick(m, dt) {
+  if (m !== G.mission) return; if (!m.bc) bcPlan(m); const B = m.bc, v = P.car || P;
+  if (B.k && !B.st && G.state === 'play' && !G.over && !CUT.on) {
+    const K = BC_K[B.k], d = bcDest(m); let go = false;
+    if (K.when === 'after') go = m.stage === 'pickup' && m.fares === B.f + 1;
+    else if (d && (m.id !== 'xeom' || m.fares === B.f) && (!m.reg || m.k === B.ks)) {
+      const q = dist(v.x, v.y, d.x, d.y); if (B.leg !== d) { B.leg = d; B.l0 = q; }
+      go = K.when === 'near' ? q < 170 : q < B.l0 * (1 - B.at) && q > 260;
+    }
+    if (go && G.stars < 2) { if (!K.ok(m)) { B.k = ''; return; } B.st = 1; BC.n++; BC.last = B.k; BC.dry = 0; BC.seen[B.k] = 1; if (P.car) { P.car.vx *= 0.5; P.car.vy *= 0.5; } sfxPickup(); K.run(m); return; }
+  }
+  if (!B.st) return;
+  if (B.police > 0 && (B.police -= dt) <= 0) { setStars(Math.max(G.stars, 2)); toast('Chốt kiểm tra phát hiện thùng hàng! Cắt đuôi hoặc giao thật nhanh!', 4); }
+  if (B.cars) {
+    const L = B.cars.filter(q => vehicles.includes(q) && !q.dead && q.ai); let g = 9999;
+    for (const q of L) { const d = dist(q.x, q.y, v.x, v.y); g = Math.min(g, d); q.ai.T.x = v.x; q.ai.T.y = v.y; q.ai.vmax = d > 420 ? 330 : 285; }
+    B.far = g > 430 ? B.far + dt : 0; if (g < 62 && (!P.car || P.car.speed < 70)) { B.near += dt; if (B.near > 2.6) { B.near = 0; hurtPlayer(12, L[0]); hintFlash('CHẠY ĐI, ĐỪNG DỪNG!'); } } else B.near = 0;
+    if (!L.length || B.far > 2.5) { for (const q of B.cars) q.mission && q.ai && (q.ai.parked = true); B.cars = null; bcAdd(m, 150000); sfxSuccess(); toast('Cắt đuôi rồi! Thưởng thêm ' + fmtMoney(150000) + ' khi xong việc', 4); }
+    else m.sub += ' · KẺ ĐUỔI CÁCH ' + Math.round(g / 10) + ' M';
+  }
+  if (B.crew) {
+    const c = B.crew, left = c.members.filter(e => !gangBeaten(e)).length; if (!B.wait || P.car === B.wait) m.time += dt;   // (the clock of the job waits for the fight)
+    if (!left) { B.crew = null; bcAdd(m, B.prize); sfxSuccess(); toast('Dẹp xong! Thưởng thêm ' + fmtMoney(B.prize) + ' khi xong việc', 4); }
+    else if (dist(c.members[0].x, c.members[0].y, P.x, P.y) > 700) { B.crew = null; toast('Anh bỏ xa chúng rồi, đi tiếp thôi', 3); }
+    else m.sub = 'CÒN ' + left + ' TÊN';
+  }
+  if (B.rival) {
+    const q = B.rival, d = vehicles.includes(q) && !q.dead ? dist(q.x, q.y, B.to.x, B.to.y) : 99999, me = dist(v.x, v.y, B.to.x, B.to.y);
+    if (d < 120 && me > 64) { B.rival = null; m.bcK = 0.5; m.obj = 'Giao tới <b>điểm đánh dấu</b>'; if (q.ai) q.ai.parked = true; toast('Shipper kia tới trước, khách chỉ trả anh nửa tiền', 4); sfxFail(); }
+    else { m.bcK = 1.6; m.sub += d > 9e4 ? '' : me < d ? ' · ANH ĐANG DẪN' : ' · BỊ DẪN TRƯỚC'; }
+  }
+}
+// from endMission: ok or not, what was on the street for the twist goes home
+function bcDone(m, ok) {
+  const B = m.bc; if (!B) return; if (B.crew) for (const e of B.crew.members) if (!gangBeaten(e)) { e.state = 'run'; e.tgt = null; }
+  if (ok && BC.phuc > 0 && !B.st && Math.random() < 0.5) { BC.phuc--; G.money += 200000; sfxCash(); storySay('Khách', 'Anh nhớ em không? Hôm trước anh cho em đi nhờ. Hôm nay em trả gấp mấy lần!', 0); toast('Người khách cũ trả ơn: +' + fmtMoney(200000), 5); }
+}
+// the ones who lost their goods come looking
+function bcWorld(dt) {
+  const R = BC.rev; if (!R || BC.off || (R.t -= dt) > 0) return; if (KT.on || !P.active || P.car || G.mission || G.over || G.stars || G.state !== 'play' || HOMES.inside || CUT.on || LEO.on || ZG.on || HORDE.on || BRAWL.on) return;
+  const s = gangSpot(P.x, P.y, 120, 230, true); if (!s) { R.t = 5; return; } BC.rev = null; bcFight(null, BC_DEF2, R.n, 0, 120, 230); storySay('Trùm buôn lậu', 'Thằng kia! Thùng hàng của tao đâu? Tính sổ đi!', 0);
+}
+const bcSaveData = () => ({ n: BC.n, s: BC.seen, p: BC.phuc });
+function bcRestore(d) { const o = d && typeof d === 'object' ? d : {}; BC.n = o.n > 0 ? o.n | 0 : 0; BC.phuc = clamp(o.p | 0, 0, 9); BC.seen = {}; for (const k in BC_K) if (o.s && o.s[k]) BC.seen[k] = 1; BC.last = ''; BC.dry = 0; BC.rev = null; }
+/* =====================================================================
+   6zzz2-phongtro.js: PHÒNG TRỌ ĐẦU ĐỜI (người dùng chọn: "sau mở đầu có một phòng trọ ọp ẹp, sửa dần theo từng chặng,
+   nhìn là thấy mình khá lên"). Một căn nhà ống gần tiệm Chú Sáu được khoét như 6zl-homes.js; TRO.H là căn nhà đó
+   (HOMES.list, không nằm trong CL.V nên không có chủ nhà hay khách). Vỏ nhà là mesh tĩnh; đồ đạc là 5 mesh động
+   TRO_LV[TRO.lv] dựng khi cần (troMesh). G ở trong phòng: ngủ, nấu mì, thay đồ, chế đồ, sửa phòng. Save key `tro`.
+   ===================================================================== */
+const TRO = { H: null, lv: 0, rest: 0, eatT: 0, met: 0, w: 50, box: null };
+// each state of the room: name, price, the chapter of the journey that must be over, what one says about it
+const TRO_LV = [
+  { name: 'PHÒNG ỌP ẸP', cost: 0, ch: 0, about: 'Chiếu trải dưới đất, mái dột phải hứng xô' },
+  { name: 'PHÒNG SẠCH SẼ', cost: 150000, ch: 0, about: 'Quét vôi lại, giường sắt, bếp ga, quạt máy' },
+  { name: 'PHÒNG ĐÀNG HOÀNG', cost: 500000, ch: 1, about: 'Lát sàn gỗ, giường gỗ, tủ lạnh, ti vi cũ' },
+  { name: 'PHÒNG XỊN', cost: 1200000, ch: 2, about: 'Điều hòa, sofa, ti vi to, cây xanh' },
+  { name: 'CĂN HỘ MƠ ƯỚC', cost: 3000000, ch: 3, about: 'Đèn hắt, dàn loa, bể cá, tủ trưng bày' },
+];
+
+/* ---------- the house: near Chú Sáu's shop, cut out of its block ---------- */
+{
+  const S = STORY_SHOP(); let best = null, bd = 1e9;
+  for (const b of buildings) {
+    if (b.kind !== 'house' || b.open || b.z > 82 || !homeFN[b.front]) continue; const [fx, fy] = homeFN[b.front], W = fx ? b.y1 - b.y0 : b.x1 - b.x0, D = fx ? b.x1 - b.x0 : b.y1 - b.y0; if (W < 32 || W > 42 || D < 60 || D > 80) continue;
+    const Fx = fx < 0 ? b.x0 : fx > 0 ? b.x1 : (b.x0 + b.x1) / 2, Fy = fy < 0 ? b.y0 : fy > 0 ? b.y1 : (b.y0 + b.y1) / 2, d = dist(Fx, Fy, S.x, S.y); if (d < 120 || d > bd) continue;
+    if (solidAt(Fx + fx * 6, Fy + fy * 6) || onRoadway(Fx + fx * 6, Fy + fy * 6) || circAt(Fx + fx * 6, Fy + fy * 6, 4) || homeKeep().some(o => dist(o.x, o.y, Fx, Fy) < 90) || CL.V.some(V => dist(V.x, V.y, Fx, Fy) < (V.len || 0) / 2 + 50)) continue;
+    const o = solids.find(q => !q.ob && q.x0 <= b.x0 + 0.01 && q.x1 >= b.x1 - 0.01 && q.y0 <= b.y0 + 0.01 && q.y1 >= b.y1 - 0.01); if (!o) continue; bd = d; best = { b, o, fx, fy, W, D, Fx, Fy };
+  }
+  if (best) {
+    const { b, o, fx, fy, W, D, Fx, Fy } = best; homeCarve(o, b); b.open = true;
+    const H = TRO.H = { k: 'tro', K: { open: [[0, 24]] }, title: 'PHÒNG TRỌ CỦA ANH', x: Fx, y: Fy, dx: -fy, dy: fx, nx: fx, ny: fy, len: W, D, b, bs: [b], cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, reg: null, peds: [], live: false, tro: true, cam: [58, 1.24], i: 'tro' };
+    H.face = CL_FACE(fx, fy); const hw = W / 2, t = HOME_T, w = TRO.w; H.L = { hw, t, D, door: 7 };
+    const sol = (u0, u1, d0, d1) => { const r = hmRect(H, u0, u1, d0, d1); addSolid(r[0], r[1], r[2], r[3]); };
+    sol(-hw, -hw + t, 0, D); sol(hw - t, hw, 0, D); sol(-hw, hw, w, D); sol(-hw, -7, 0, t); sol(7, hw, 0, t);   // (what is behind the room belongs to the landlady)
+    H.F = { bed: [-hw + t, -hw + t + 11.5, w - 23, w - 0.5], ward: [hw - t - 6, hw - t, w - 11, w - 0.5], desk: [hw - t - 6, hw - t, 19, 33], cook: [hw - t - 5.5, hw - t, 3.5, 14], side: [-hw + t, -hw + t + 6.5, 6, 21] };
+    for (const k in H.F) sol(...H.F[k]);
+    { const [x, y] = hmPt(H, 0, w * 0.55); lights.push({ x, y, r: 58, warm: true }); }
+    H.at = hmPt(H, 0, w * 0.6); H.gate = hmPt(H, 0, -8); HOMES.list.push(H);
+  }
+}
+const troX = (u, d) => { const [x, y] = hmPt(TRO.H, u, d); return [x - TRO.H.cx, y - TRO.H.cy]; };
+// the shell: floor, walls, the front, the storeys above (called by buildHome)
+function buildTro(H) {
+  const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, { hw, t, D } = H.L, Y = HOME_H, wallC = rgb01('#c9b98f'), inC = rgb01('#b9b3a2'), iron = rgb01('#3a4a52'), w = TRO.w;
+  const B = (g, u0, u1, d0, d1, y0, y1, c, top) => hmBox(g, H, u0, u1, d0, d1, y0, y1, c, top);
+  B(s, -hw, hw, 0, D, 0, 0.3, rgb01('#8d8a82')); B(s, -hw, -hw + t, 0, D, 0, Y, inC); B(s, hw - t, hw, 0, D, 0, Y, inC); B(s, -hw, hw, D - t, D, 0, Y, inC); B(s, -hw, hw, w, w + 1, 0, Y, inC); B(s, -hw + t, hw - t, w + 1, D - t, 18, 18.6, rgb01('#6a6660'));
+  for (const g of [-1, 1]) {
+    const f = (a, b, y0, y1, c, d0, d1) => B(s, Math.min(g * a, g * b), Math.max(g * a, g * b), d0 || 0, d1 || t, y0, y1, c); f(7, 9.5, 0, Y, wallC); f(hw - 2.5, hw, 0, Y, wallC); f(9.5, hw - 2.5, 0, 10, wallC); f(9.5, hw - 2.5, 19, Y, wallC);
+    for (let k = 0; k < 4; k++) { const u = 10 + (hw - 13) * k / 3; f(u, u + 0.4, 10, 19, iron, 0.3, 0.8); }
+  }
+  B(s, -7, 7, 0, t, 22, Y, wallC); B(s, -7.6, -7, -0.3, t, 0, 22, iron); B(s, 7, 7.6, -0.3, t, 0, 22, iron);
+  for (let k = 0; k < 5; k++) B(s, -6.8 + k * 0.55, -6.5 + k * 0.55, -0.6, 0.3, 0.6, 21.6, iron);   // the folding gate, pushed aside
+  B(ch.g.nglow, -2, 2, -0.6, -0.2, 23, 24.2, rgb01('#ffe2a0')); clSignAt(ch, H, 'PHÒNG TRỌ', '#d8482f', 0, -9, 9, 0.7, 24.6, 28.6);
+  homeUpper(H, H.b, wallC);
+}
+// the things of the room at each state, in one mesh (and one that glows)
+function troMesh(lv) {
+  const key = 'troS' + lv; if (IM[key] !== undefined) return key; const H = TRO.H, { hw, t } = H.L, w = TRO.w, g = new Geo(), n = new Geo(), C = h => rgb01(h), rnd = mulberry32(880 + lv);
+  const X = (q, u0, u1, d0, d1, y0, y1, c, top) => { const r = hmRect(H, u0, u1, d0, d1); q.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, typeof c === 'string' ? C(c) : c, top && C(top)); }, B = (...a) => X(g, ...a), N = (...a) => X(n, ...a), cyl = (q, u, d, y0, y1, r, c) => { const [x, z] = troX(u, d); q.cyl(x, z, y0, y1, r, 12, C(c)); }, ball = (u, d, y, r, c) => { const [x, z] = troX(u, d); g.ico(x, y, z, r, C(c), 1); };
+  const I = -hw + t, O = hw - t, wall = ['#a8a08a', '#e9e2cf', '#dfe6e0', '#e9e4da', '#3d4654'][lv], floor = ['#8d8a82', '#c9bfa6', '#a9835a', '#8f6a45', '#5b4433'][lv];
+  // walls and floor
+  B(I, I + 0.25, t, w, 0.3, HOME_H, wall); B(O - 0.25, O, t, w, 0.3, HOME_H, wall); B(I, O, w - 0.25, w, 0.3, HOME_H, wall); B(I, O, t, w, 0.3, 0.42, floor);
+  if (lv === 0) {   // damp patches, bare bricks, cracks
+    for (let k = 0; k < 9; k++) { const d = 4 + rnd() * 40, h = 3 + rnd() * 18, a = 2 + rnd() * 5, L = rnd() < 0.5; B(L ? I + 0.25 : O - 0.32, L ? I + 0.32 : O - 0.25, d, d + a, h, h + 2 + rnd() * 5, pick(['#7f7a66', '#8a8570', '#6f6d5c'])); }
+    for (let k = 0; k < 7; k++) B(-9 + (k % 4) * 2.6 + (k >> 2), -6.8 + (k % 4) * 2.6 + (k >> 2), w - 0.4, w - 0.25, 8 + (k >> 2) * 1.6, 9.3 + (k >> 2) * 1.6, '#9c5a40'); for (let k = 0; k < 6; k++) B(-4 + k * 1.3, -2.4 + k * 1.3, 24, 24.3, 0.42, 0.45, '#5f5c55');
+  } else if (lv < 2) { for (let u = I, a = 0; u < O - 0.5; u += 4, a++) for (let d = t, k = 0; d < w - 0.5; d += 4, k++) if ((a + k) % 2) B(u, Math.min(u + 4, O), d, Math.min(d + 4, w), 0.42, 0.46, '#b3a88c'); }
+  else for (let u = I; u < O - 0.2; u += 2.4) B(u, u + 0.12, t, w, 0.42, 0.45, '#4a3524');
+  // the bed
+  const [a0, a1, b0, b1] = H.F.bed, wd = ['', '', '#7a5232', '#5e4028', '#2b2b30'][lv];
+  if (lv === 0) { B(a0 + 0.4, a1, b0, b1, 0.42, 0.7, '#c2a24e'); for (let k = 0; k < 5; k++) B(a0 + 0.4, a1, b0 + 2 + k * 4.4, b0 + 2.7 + k * 4.4, 0.7, 0.75, '#a33b32'); B(a0 + 1, a1 - 0.8, b0 + 1, b1 - 1, 0.75, 1.7, '#8f8a7c'); B(a0 + 2.5, a1 - 2.5, b1 - 5.5, b1 - 1.4, 1.7, 2.9, '#b9ae92'); B(a0 + 1.4, a1 - 1.6, b0 + 1.6, b0 + 9, 1.7, 2.3, '#4d5f4a'); }
+  else {
+    const top = lv < 2 ? 4.4 : 4.8, sheet = ['', '#7fa3c4', '#d9cdb4', '#e8e6e0', '#f0eeea'][lv], bl = ['', '#c2473a', '#3f6f8a', '#54705a', '#5a3f7a'][lv];
+    if (lv === 1) { for (const u of [a0 + 0.4, a1 - 0.8]) for (const d of [b0 + 0.3, b1 - 1]) B(u, u + 0.5, d, d + 0.5, 0.42, d > b0 + 5 ? 10 : 7, '#6a7a86'); for (const y of [5.5, 7.5, 9.5]) B(a0 + 0.4, a1 - 0.3, b1 - 0.8, b1 - 0.5, y, y + 0.4, '#6a7a86'); B(a0 + 0.4, a1 - 0.3, b0 + 0.3, b1 - 0.5, 2.6, 3, '#6a7a86'); }
+    else { B(a0 + 0.2, a1, b0, b1, 0.42, 3.2, wd); B(a0 + 0.2, a1, b1 - 1, b1, 3.2, lv > 2 ? 12 : 10, wd); }
+    B(a0 + 0.6, a1 - 0.4, b0 + 0.5, b1 - 1.1, 3, top, sheet); B(a0 + 0.5, a1 - 0.2, b0 + 0.4, b0 + 13, top, top + 0.7, bl); for (const u of lv > 2 ? [a0 + 1, a0 + 6] : [a0 + 3.4]) B(u, u + 4.6, b1 - 5, b1 - 1.6, top, top + 1.2, '#f4f1ea');
+  }
+  // the wardrobe
+  const [c0, c1, e0, e1] = H.F.ward;
+  if (lv === 0) { B(c0, c1 - 0.5, e0 + 1, e0 + 6, 0.42, 5, '#b08a58'); B(c0 + 0.6, c1, e0 + 6.2, e1, 0.42, 4, '#a27c4c'); B(c0 + 1, c1 - 1.2, e0 + 1.8, e0 + 5.4, 5, 8.4, '#b8935f'); B(c0 - 0.02, c0, e0 + 3.2, e0 + 3.8, 0.6, 5, '#d9c79a'); }
+  else if (lv === 1) { B(c0, c1, e0, e1, 0.6, 17, '#4f7fa8'); for (let k = 0; k < 5; k++) B(c0 - 0.05, c0, e0 + 0.8 + k * 2, e0 + 1.6 + k * 2, 0.8, 16.8, '#7fa8c8'); B(c0, c1, e0, e1, 17, 17.5, '#d8d8d4'); }
+  else { B(c0, c1, e0, e1, 0.42, 20, lv < 4 ? '#8a6238' : '#e4e2dc'); B(c0 - 0.1, c0, (e0 + e1) / 2 - 0.1, (e0 + e1) / 2 + 0.1, 1, 19.5, '#2a2018'); for (const s of [-1, 1]) B(c0 - 0.4, c0, (e0 + e1) / 2 + s * 0.9 - 0.15, (e0 + e1) / 2 + s * 0.9 + 0.15, 9, 11.5, '#c9a54a'); if (lv > 2) B(c0 - 0.12, c0, e0 + 0.6, e0 + 4.6, 2, 19, '#b9cdd8'); }
+  // the desk side: what one looks at
+  const [f0, f1, h0, h1] = H.F.desk;
+  if (lv === 0) { B(f0 + 1, f1, h0 + 2, h0 + 9, 0.42, 5.5, '#9a7448', '#b08a58'); cyl(g, (f0 + f1) / 2, h0 + 4, 5.5, 8, 0.6, '#3c6f52'); cyl(g, (f0 + f1) / 2 + 0.6, h0 + 7, 5.5, 6.6, 1, '#d8d4c6'); cyl(g, f0 - 2.5, h0 + 5, 0.42, 4.2, 1.6, '#c93a30'); }
+  else {
+    const dc = ['', '#a5794a', '#7a5232', '#5e4028', '#26262b'][lv]; B(f0, f1, h0, h1, 6.8, 7.4, dc); for (const [u, d] of [[f0 + 0.3, h0 + 0.3], [f0 + 0.3, h1 - 0.8], [f1 - 0.8, h0 + 0.3], [f1 - 0.8, h1 - 0.8]]) B(u, u + 0.5, d, d + 0.5, 0.42, 6.8, dc); if (lv > 1) B(f0 + 0.6, f1, h0 + 0.6, h1 - 0.6, 0.6, 4.6, dc);
+    if (lv === 1) { cyl(g, f1 - 2.5, h1 - 3, 7.4, 8, 1.3, '#d9dde0'); B(f1 - 3.4, f1 - 2.8, h1 - 5.6, h1 - 0.4, 9, 14, '#7fb7c9'); B(f1 - 2.8, f1 - 2.2, h1 - 3.6, h1 - 2.4, 8, 12.5, '#d9dde0'); B(f0 + 1, f0 + 4, h0 + 1.5, h0 + 5.5, 7.4, 8.2, '#c2473a'); cyl(g, f0 - 2.5, h0 + 5, 0.42, 4.2, 1.6, '#2f7fc1'); }
+    else { const z = lv === 2 ? [h0 + 3.5, h1 - 3.5, 8, 15] : lv === 3 ? [h0 + 0.8, h1 - 0.8, 8.4, 16.6] : [h0 - 2, h1 + 2, 9, 20]; B(f1 - (lv === 2 ? 4 : 1), f1 - 0.2, z[0], z[1], z[2], z[3], '#15161a'); N(f1 - (lv === 2 ? 4.1 : 1.1), f1 - (lv === 2 ? 4 : 1), z[0] + 0.5, z[1] - 0.5, z[2] + 0.5, z[3] - 0.5, '#7fb4ee'); if (lv > 2) for (const d of [h0 + 0.2, h1 - 1.8]) B(f0 + 0.8, f0 + 3, d, d + 1.6, 7.4, lv > 3 ? 8.6 : 10, '#1c1d22'); }
+  }
+  // cooking, by the door
+  const [k0, k1, m0, m1] = H.F.cook;
+  if (lv === 0) { B(k0 + 1, k1, m0 + 1, m0 + 8, 0.42, 3, '#8a8578'); cyl(g, k0 + 3.2, m0 + 4.4, 3, 4.6, 1.5, '#3b3b3e'); cyl(g, k0 + 3.2, m0 + 4.4, 4.6, 6.4, 1.7, '#9aa0a4'); }
+  else { const cc = ['', '#cfd3d4', '#e6e2d6', '#f0efec', '#34363c'][lv]; B(k0, k1, m0, m1, 0.42, 8.8, cc); B(k0 - 0.2, k1, m0 - 0.2, m1 + 0.2, 8.8, 9.3, lv > 3 ? '#e8e4dc' : '#6f6a62'); B(k0 + 1, k1 - 0.8, m0 + 1, m0 + 5, 9.3, 9.8, '#1d1e22'); n.cyl(...troX((k0 + k1) / 2, m0 + 3), 9.8, 9.9, 0.9, 10, C('#4f9bff')); cyl(g, (k0 + k1) / 2, m0 + 3, 9.9, 12, 1.4, '#b8bdc0'); B(k0 + 1.2, k1 - 1, m1 - 4.4, m1 - 1, 9.1, 9.4, '#9aa0a4'); if (lv > 1) { B(k1 - 2.6, k1, m0, m1, 16, 22, lv > 3 ? '#4a4d55' : '#a5794a'); } }
+  // the other side of the door: a bucket under the leak → a rack → the fridge → a sofa
+  const [p0, p1, q0, q1] = H.F.side;
+  if (lv === 0) { cyl(g, p0 + 3, q0 + 4, 0.42, 4.4, 1.9, '#2f7fc1'); cyl(g, p0 + 3, q0 + 4, 3.6, 3.7, 1.75, '#9cc6dc'); B(p0 + 1.4, p1 - 1, q0 + 8, q1 - 1, 0.42, 3, '#7d7a70'); for (const d of [q0 + 1, q0 + 13]) B(I, I + 0.5, d, d + 0.4, 21, 21.5, '#555'); for (let k = 0; k < 4; k++) B(p0 + 0.6, p0 + 0.9, q0 + 1.6 + k * 3, q0 + 3.8 + k * 3, 14.5, 21, ['#5b7fa8', '#a8483a', '#d8d2c0', '#4a5a48'][k]); B(p0 + 0.65, p0 + 0.8, q0, q1, 21, 21.2, '#8a8a86'); }
+  else if (lv === 1) { for (const d of [q0 + 0.5, q1 - 1]) B(p0 + 0.6, p1 - 0.6, d, d + 0.5, 0.42, 12, '#6a7a86'); for (const y of [1.6, 6, 10.5]) B(p0 + 0.6, p1 - 0.6, q0 + 0.5, q1 - 0.5, y, y + 0.4, '#8a98a2'); for (let k = 0; k < 4; k++) B(p0 + 1.4, p1 - 1.4, q0 + 1.4 + k * 3.2, q0 + 3.6 + k * 3.2, 2, 3.4, ['#f0efe8', '#2a2c30', '#c2473a', '#2f6fae'][k]); B(p0 + 1.4, p1 - 1.4, q0 + 2, q0 + 7, 6.4, 9, '#b08a58'); cyl(g, p0 + 3.2, q1 - 4, 6.4, 9.4, 1.3, '#3c8a5a'); }
+  else if (lv === 2) { B(p0, p1 - 0.4, q0, q0 + 6.4, 0.42, 14.5, '#d7dadb'); B(p1 - 0.4, p1 - 0.25, q0 + 0.2, q0 + 6.2, 9.6, 9.8, '#8a9096'); B(p1 - 0.4, p1, q0 + 0.7, q0 + 1.2, 4, 9, '#8a9096'); B(p0, p1 - 1, q0 + 7.5, q1, 0.42, 6, '#7a5232', '#94663e'); cyl(g, p0 + 2.6, q0 + 11, 6, 8.4, 1.2, '#c9743a'); ball(p0 + 2.6, q0 + 11, 10.6, 2.6, '#3c8a4a'); }
+  else { const sc = lv > 3 ? '#6a3f86' : '#4a6a78'; B(p0, p1, q0, q1, 0.42, 4.6, sc); B(p0, p0 + 1.8, q0, q1, 4.6, 10.4, sc); for (const d of [q0, q1 - 1.5]) B(p0, p1, d, d + 1.5, 4.6, 7, sc); for (const d of [q0 + 1.8, q0 + 7.6]) B(p0 + 1.8, p1 - 0.2, d, d + 5.4, 4.6, 5.6, lv > 3 ? '#8a5aa8' : '#658a98'); }
+  // light, rug, plants, and what hangs on the walls
+  if (lv < 2) { const [x, z] = troX(0, w * 0.5); g.box(x - 0.08, 24, z - 0.08, x + 0.08, HOME_H, z + 0.08, C('#2a2a2a')); n.ico(x, 23.4, z, 0.8, C('#ffd890'), 1); } else N(-5, 5, w * 0.5 - 0.6, w * 0.5 + 0.6, HOME_H - 0.8, HOME_H - 0.4, '#fff2d6');
+  if (lv > 1) { const r = lv === 2 ? '#8a4a3a' : lv === 3 ? '#c9b78f' : '#24262e'; B(-5.5, 6, 14, 32, 0.46, 0.62, r); B(-4.5, 5, 15, 31, 0.62, 0.66, lv === 4 ? '#7a4aa0' : '#d8c8a4'); }
+  if (lv === 1) { B(I + 0.25, I + 0.32, 24, 26.6, 14, 18.6, '#d6402f'); B(I + 0.32, I + 0.36, 24.3, 26.3, 14.4, 16.4, '#f4f0e4'); }
+  if (lv === 2) { B(I + 0.25, I + 0.4, 9, 15, 13, 19, '#3a2a1c'); B(I + 0.4, I + 0.44, 9.6, 14.4, 13.6, 18.4, '#5fa0b8'); B(I + 0.44, I + 0.46, 9.6, 14.4, 13.6, 15.4, '#3c8a4a'); }
+  if (lv > 2) { for (const [u, d, r] of [[I + 2.6, 24.5, 3], [O - 3, 16.4, 2.4]]) { cyl(g, u, d, 0.42, 4, 1.5, '#e8e4da'); ball(u, d, 8, r, '#2f7a42'); ball(u + 0.8, d - 0.6, 10.6, r * 0.7, '#3c8f4e'); } B(I + 0.25, I + 2.4, 28, 40, 21, 25, '#f2f2ee'); B(I + 2.4, I + 2.5, 28.6, 39.4, 21.4, 22, '#9aa0a4'); }
+  if (lv === 3) for (let k = 0; k < 3; k++) { B(I + 0.25, I + 0.45, 6.5 + k * 5, 10 + k * 5, 14, 19, '#22201c'); B(I + 0.45, I + 0.5, 7 + k * 5, 9.5 + k * 5, 14.5, 18.5, ['#c9743a', '#3f6f8a', '#b8a84a'][k]); }
+  if (lv === 4) {
+    for (const [u0, u1, d0, d1] of [[I + 0.25, I + 0.55, 2, w - 1], [O - 0.55, O - 0.25, 2, w - 1], [I + 0.5, O - 0.5, w - 0.6, w - 0.3]]) { N(u0, u1, d0, d1, 27.4, 27.8, '#b06aff'); N(u0, u1, d0, d1, 0.5, 0.75, '#5a7bff'); }
+    B(-4, 7, w - 4.4, w - 0.4, 0.42, 7, '#2b2b30'); B(-3.6, 6.6, w - 4, w - 0.8, 7, 13, '#7fc4dd'); N(-3.6, 6.6, w - 4.05, w - 4, 7.4, 12.6, '#3aa8d8'); for (let k = 0; k < 6; k++) N(-2.8 + k * 1.6, -2 + k * 1.6, w - 4.15, w - 4.06, 8.4 + (k * 7 % 5) * 0.7, 9 + (k * 7 % 5) * 0.7, k % 2 ? '#ff8a3a' : '#ffd34d');   // the fish tank
+    for (let k = 0; k < 3; k++) { B(I + 0.25, I + 2, 7 + k * 4.6, 10.4 + k * 4.6, 13, 13.4, '#e8e4dc'); cyl(g, I + 1.2, 8.7 + k * 4.6, 13.4, 16.4, 0.55, '#e0b53a'); }   // cups on the shelf
+  }
+  IM[key] = glInst(g, 1); IM[key + 'g'] = glInst(n, 1); return key;
+}
+function troDraw() {   // from drawHomes3
+  const H = TRO.H; if (!H || !inView(H.cx, H.cy, 90) || dist2(P.x, P.y, H.cx, H.cy) > 420 * 420) return; const k = troMesh(TRO.lv), nt = clamp(R3.night, 0, 1);
+  if (IM[k]) instPush(IM[k], H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, nt * [0.02, 0.05, 0.08, 0.1, 0.1][TRO.lv]); if (IM[k + 'g']) instPush(IM[k + 'g'], H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1);
+}
+
+/* ---------- living there ---------- */
+const troIn = () => !!TRO.H && HOMES.inside === TRO.H;
+const troFree = () => P.active && !P.car && !G.over && G.state === 'play' && !CUT.on;
+const troHint = () => troFree() && troIn() ? clKey() + 'PHÒNG CỦA ANH' : null;
+function troTick(dt) {
+  if (!TRO.H) return; if (TRO.rest > 0) TRO.rest -= dt;
+  if (troIn() && !TRO.met && troFree() && !G.mission && HT.md !== 1 && !window.NO_MODAU) { TRO.met = 1; storySay('Cô Mận', 'Phòng này rẻ nhất xóm rồi đấy. Trời mưa thì lấy xô mà hứng nhé!', 0); toast('Phòng trọ của anh! Ngủ, nấu mì, thay đồ và sửa sang dần ở đây.', 5); save(); }
+}
+const troLock = n => { const L = TRO_LV[n]; return L ? htLock(L.ch) : ''; };
+function troAction() {
+  if (!troFree() || !troIn()) return false; const n = TRO.lv + 1, U = TRO_LV[n], lk = troLock(n), L = TRO_LV[TRO.lv], a = [];
+  const add = (t, f) => a.push([t, f]);
+  add('Ngủ một giấc (qua 6 tiếng, đầy máu, ' + (TRO.lv ? 'nhận thêm ' + TRO.lv * 10 + '% kinh nghiệm)' : 'đau lưng tí)'), () => troSleep());
+  add('Nấu mì tôm (hồi ' + (25 + TRO.lv * 10) + '% máu)', () => troEat()); add('Mở tủ thay đồ', () => aoOpen(null, 'ao')); add('Ngồi chế đồ', () => cheOpen());
+  if (U) add('Sửa thành ' + U.name + (lk ? ' · ' + lk : ' (' + fmtMoney(U.cost) + ')'), () => troFix());
+  add('Thôi', () => { });
+  storyChoice(L.name, L.about + (U ? ' · tiền của anh: ' + fmtMoney(G.money) : ''), a.map(q => q[0]), i => a[i][1]()); return true;
+}
+function troSleep() {
+  if (G.stars) { toast('Công an đang lùng ngoài kia, ngủ sao nổi!', 3); return false; } const s0 = HOMES.sleeps; homeSleep(TRO.H); if (HOMES.sleeps === s0) return false;
+  TRO.rest = TRO.lv ? 420 : 0; fadeFlash(); if (TRO.lv) toast('Ngủ ngon! 7 phút tới nhận thêm ' + TRO.lv * 10 + '% kinh nghiệm', 4); else toast('Ngủ chiếu dưới đất, sáng dậy đau hết cả lưng. Kiếm tiền sửa phòng thôi!', 4); save(); return true;
+}
+function troEat() { if (G.t < TRO.eatT) { toast('Vừa ăn xong, bụng còn no căng'); return false; } TRO.eatT = G.t + 60; clHeal(0.25 + TRO.lv * 0.1); htAdd('quan', 1); toast(['Mì tôm úp, không người lái. Vẫn ngon!', 'Mì tôm trứng, thêm cọng hành.', 'Mì xào bò, có cả rau.', 'Cơm nóng, cá kho, tủ lạnh có bia.', 'Bít tết tự làm. Ai ngờ có ngày này!'][TRO.lv], 4); return true; }
+function troFix() {
+  const n = TRO.lv + 1, U = TRO_LV[n]; if (!U) return false; const lk = troLock(n); if (lk) { toast('Muốn sửa lên nữa thì ' + lk.replace('🔒 ', '').toLowerCase() + ' của Hành trình đã', 4); sfxFail(); return false; }
+  if (!clPay(U.cost)) return false; TRO.lv = n; G.dispMoney = G.money; sfxCash(); fadeFlash(); xpGain(40 * n, 'sửa phòng trọ'); sfxSuccess(); bigMsg(U.name, U.about, 'good', 4);
+  if (n === 1) storySay('Cô Mận', 'Ơ, quét vôi rồi à? Trông ra dáng cái phòng rồi đấy!', 0); else if (n === 2) storySay('Cô Mận', 'Có cả tủ lạnh cơ à? Dạo này làm ăn khá nhỉ!', 0);
+  else if (n === 3) storySay('Cô Mận', 'Điều hòa chạy vừa vừa thôi nhé, tiền điện cháu tự trả đấy!', 0); else storySay('Cô Mận', 'Trời ơi, phòng cháu đẹp hơn nhà cô rồi. Cho cô chụp ảnh khoe hàng xóm nhé!', 0);
+  save(); return true;
+}
+// where the opening leaves the player: in the room, in the morning
+function troWake() { const H = TRO.H; if (!H) return false; P.x = H.at[0]; P.y = H.at[1]; P.vx = P.vy = 0; P.a = P.aimYaw = Math.atan2(H.ny, H.nx); CAM.yaw = Math.atan2(-H.ny, -H.nx); CAM.userT = 9; cam.x = P.x; cam.y = P.y; fadeFlash(); return true; }
+function troMap(c, pos, S0, u, mini, mapHit) {
+  const H = TRO.H; if (!H) return; const [x, y] = pos(H.x, H.y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) return; trIcon(c, x, y, (mini ? 0.62 : 0.95) * u, '🛏', 'rgba(216,120,40,0.96)'); if (mapHit) mapHit(x, y, 12 * u, 'PHÒNG TRỌ CỦA ANH · ' + TRO_LV[TRO.lv].name.toLowerCase());
+}
+const troSaveData = () => ({ lv: TRO.lv, met: TRO.met });
+function troRestore(d) { const o = d && typeof d === 'object' ? d : {}; TRO.lv = clamp(o.lv | 0, 0, TRO_LV.length - 1); TRO.met = o.met ? 1 : 0; TRO.rest = 0; TRO.eatT = 0; }
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the
@@ -40900,6 +41422,7 @@ function startGame(fresh, mode) {
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
   if (FIT.pick !== 'none') applyFit();
+  ktRestore(s && s.kt); bcRestore(s && s.bc); troRestore(s && s.tro);
   htRestore(s && s.ht, !!s);   // the journey (6zzy-hanhtrinh.js)
   leoRestore(s && s.leo); cheRestore(s && s.che); aoRestore(s && s.ao);   // bought clothes (6zzu-quanao.js)
   nnRestore(s ? s.nn : null);   // the army (6zx-nhapngu.js): after the clothes

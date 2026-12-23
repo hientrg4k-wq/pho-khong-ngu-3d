@@ -85,7 +85,7 @@ function htPayDebt() {
   const n = htDue(); if (!n) return false;
   if (G.money < n) { toast('Còn thiếu ' + fmtMoney(n - G.money) + ' mới đủ trả đợt này', 3); sfxFail(); return false; }
   G.money -= n; HT.debt -= n; sfxCash(); HT.thugT = 0; htEval(); htRender(); save();
-  if (HT.crew) { toast('Người của bà Tám nhận tiền rồi bỏ đi', 3); for (const e of HT.crew.members) if (!gangBeaten(e)) e.gone = true; HT.crew = null; }
+  if (HT.crew) { toast('Người của bà Tám nhận tiền rồi bỏ đi', 3); for (const e of HT.crew.members) if (!gangBeaten(e)) e.gone = true; if (KT.on && KT.on.crew === HT.crew) KT.on = null; HT.crew = null; }
   toast(HT.debt ? 'Đã trả ' + fmtMoney(n) + ' · còn nợ ' + fmtMoney(HT.debt) : 'HẾT NỢ RỒI! Từ nay làm được đồng nào là của mình đồng đó', 4.5); return true;
 }
 // money for the next part in the pocket for long and not paid: her people come round
@@ -96,11 +96,11 @@ function htThugs(dt) {
     else if (dist(c.x, c.y, P.x, P.y) > 1400) { for (const e of c.members) e.gone = true; HT.crew = null; HT.thugT = -500; }
     return;
   }
-  if (HT.thug !== 1 || !htDue() || G.money < htDue() * 1.15 || G.mission || G.stars || P.car || G.over || HORDE.on || BRAWL.on || ZG.on || CUT.on || MGM.on || HOMES.inside || LEO.on) return;
+  if (HT.thug !== 1 || KT.on || KT.duel || BC.rev || !htDue() || G.money < htDue() * 1.15 || G.mission || G.stars || P.car || G.over || HORDE.on || BRAWL.on || ZG.on || CUT.on || MGM.on || HOMES.inside || LEO.on) return;
   HT.thugT += dt; if (HT.thugT < 480) return;
   const s = gangSpot(P.x, P.y, 130, 240, true); if (!s) return;
-  const k = HT.crew = spawnCrew(s.x, s.y, TAM_DEF, 3); Object.assign(k, { moveT: 1e9, home: null, called: true }); for (const e of k.members) { e.weapon = 'fist'; e.hp = e.max = 90 + HT.ch * 40; } k.members[0].name = 'Đạt Lùn'; k.members[0].look = Object.assign({}, DAT_LOOK);
-  gangProvoke(k); storySay('Đạt Lùn', 'Có tiền mà không trả hả? Bà Tám nhờ tụi tao tới lấy!', 3); toast('Trả nợ trong ô HÀNH TRÌNH thì chúng bỏ đi, hoặc cho chúng một trận', 5);
+  const k = HT.crew = spawnCrew(s.x, s.y, TAM_DEF, 3); Object.assign(k, { moveT: 1e9, home: null, called: true }); for (const e of k.members) { e.weapon = 'fist'; e.hp = e.max = 90 + HT.ch * 40; } if (KT.m.dat.s < 2 && !KT.off) { const l = ktLine('dat'); ktLead(k, 'dat'); storySay('Đạt Lùn', l, 0); } else { k.members[0].name = KT.off ? 'Đạt Lùn' : 'Đàn em bà Tám'; k.members[0].look = Object.assign({}, KT.off ? DAT_LOOK : TAM_DEF.look()); storySay('Đàn em', 'Đạt Lùn bỏ nghề rồi, giờ tụi này đi đòi. Nôn tiền ra!', 3); }
+  gangProvoke(k); toast('Trả nợ trong ô HÀNH TRÌNH thì chúng bỏ đi, hoặc cho chúng một trận', 5);
 }
 
 /* ---------- progress ---------- */
@@ -162,6 +162,7 @@ function htRender() {
     }
     L.append(d);
   });
+  ktRender(L);   // the ones who remember the player's face (6zzz-kethu.js)
 }
 function openHt() { if (G.state !== 'pause') return; htRender(); showScreen('pause', false); showScreen('htScreen', true); }
 function closeHt(play) { showScreen('htScreen', false); if (HT.quick || play) { HT.quick = false; closePause(); } else if (G.state === 'pause') showScreen('pause', true); }

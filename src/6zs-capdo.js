@@ -37,6 +37,7 @@ function skFree() { let u = 0; for (const id in SKILL) u += skRank(id); return M
 
 function xpGain(n, why) {
   if (!(n > 0) || G.state === 'title') return;
+  if (TRO.rest > 0) n *= 1 + TRO.lv * 0.1;   // well rested at home (6zzz2-phongtro.js)
   SKL.xp = Math.min(lvNeed(LV_MAX), SKL.xp + n);
   if (why && n >= 1) toast('+' + Math.round(n) + ' kinh nghiệm · ' + why, 1.8);
   const lv = lvOf(SKL.xp); if (lv <= SKL.lv) return;

@@ -5,7 +5,7 @@ const { openGame } = require('../test/lib');
 const SRC = path.join(__dirname, '..', 'src');
 (async () => {
   const g = await openGame({});
-  const d = await g.page.evaluate(() => ({ SAY, PSAY, CSGT: CSGT_SAY, HOWL: VOX_HOWL, PAIN: VOX_PAIN, PG: VOX_PAIN_GROUPS }));
+  const d = await g.page.evaluate(() => ({ SAY, PSAY, CSGT: CSGT_SAY, XT: voxExtra(), HOWL: VOX_HOWL, PAIN: VOX_PAIN, PG: VOX_PAIN_GROUPS }));
   await g.browser.close();
   const out = new Map(), add = (grp, t) => { t = String(t).trim(); if (t) out.set(grp + '|' + t, { g: grp, t }); };
   // nhóm giọng của từng loại câu (phải khớp voxGroup trong src/6ze-voice.js)
@@ -28,6 +28,7 @@ const SRC = path.join(__dirname, '..', 'src');
   for (const m of all.matchAll(/storySay\('([^']+)',\s*('(?:[^'\\]|\\.)*'|pick\(\[[^\]]*\]\))/g)) {
     const who = m[1]; for (const t of strs(m[2])) add('S:' + who, t);
   }
+  for (const [who, t] of d.XT) add('S:' + who, t);   // the ones with a memory (6zzz-kethu.js)
   const list = [...out.values()];
   fs.writeFileSync(path.join(__dirname, 'voice-lines.json'), JSON.stringify(list, null, 0).replace(/},{/g, '},\n{'));
   const by = {}; for (const x of list) by[x.g] = (by[x.g] || 0) + 1;

@@ -150,6 +150,7 @@ function buildHome(b) {
   const H = HOMES.list.find(q => q.bs[0] === b); if (!H) return;   // the other lots of the big café: nothing
   if (H.cafe) { buildBigCafe(H); return; }
   if (H.store) { buildStore(H); return; }
+  if (H.tro) { buildTro(H); return; }   // the player's rented room (6zzz2-phongtro.js)
   const ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H;
   const rnd = mulberry32(7300 + H.i), wallC = rgb01(b.wall), inC = rgb01(['#efe6d2', '#e3ecd8', '#f1e0d0', '#dfe6ee'][H.i % 4]);
   const wood = rgb01('#7a5232'), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096');
@@ -202,6 +203,7 @@ function buildHome(b) {
   // no hgMark: the camera grid is coarser than these thin walls and would see the rooms as solid
 }
 function drawHomes3() {
+  troDraw();
   for (const H of HOMES.list) {
     if (!H.im || !inView(H.cx, H.cy, H.r || (H.cafe ? 140 : 90))) continue;
     if (H.cafe) {

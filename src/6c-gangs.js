@@ -348,6 +348,7 @@ function gangRayTargets(owner, test) {
 }
 function gangHurt(e, dmg, dx, dy, owner) {
   const was = e.state;
+  if (e.kt) e.ktBy = [owner === 'player' ? (!MELEE_NOW ? 'sung' : P.weapon === 'fist' ? 'dam' : 'dao') : 'dan', G.t];
   hurtAlly(e, dmg, dx, dy);
   // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
   if ((owner === 'player' || owner === 'mate') && e.crew && e.crew.lotRaid) { e.crew.helpDmg = (e.crew.helpDmg || 0) + dmg; if (e.state === 'down' && was !== 'down') e.crew.helpKills = (e.crew.helpKills || 0) + 1; }
@@ -557,7 +558,7 @@ function drawGangs3() {
 }
 function drawGangTags(c) {
   drawHQTags(c);
-  drawTurfTags(c);
+  drawTurfTags(c); ktTag();
   for (const crew of GANG.crews) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);
@@ -571,7 +572,7 @@ function drawGangTags(c) {
       const w = 44; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 4, w, 5); c.fillStyle = crew.def.tag; c.fillRect(p.x - w / 2, p.y - 4, w * clamp(e0.hp / e0.max, 0, 1), 5);
       continue;
     }
-    if (inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
+    if (!e0.kt && inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
     if (crew.hate > 0) for (const e of live) {
       if (!inView(e.x, e.y, 20)) continue;
       const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 1100) continue;

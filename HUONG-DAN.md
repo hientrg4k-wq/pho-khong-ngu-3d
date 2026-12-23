@@ -31,6 +31,9 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | 5 · Vua phố đêm | 3.000.000₫, siêu xe vàng và danh hiệu VUA PHỐ ĐÊM |
 
 - **Món nợ** chia 4 đợt: 300.000₫, 800.000₫, 1.500.000₫, 2.400.000₫. Trả trong màn HÀNH TRÌNH. Có đủ tiền mà để lâu không trả thì người của bà Tám tới tận nơi đòi: trả tiền hoặc đánh lại.
+- **Phòng trọ của anh** ở gần tiệm Chú Sáu (biểu tượng 🛏 trên bản đồ). Vào phòng bấm G: ngủ, nấu mì, thay đồ, chế đồ. Có tiền thì sửa phòng dần, tất cả có 5 kiểu; phòng càng đẹp ngủ dậy càng được thêm kinh nghiệm.
+- **Kẻ thù nhớ mặt**: Đạt Lùn, Tí Sún, Liễu Lam, Bảy Búa. Bị anh đánh thì họ bỏ chạy, lần sau quay lại mạnh hơn và nhắc đúng chuyện cũ. Lần thứ ba họ hẹn trận cuối (dấu 💢 trên bản đồ): thắng thì chọn thu phục làm đàn em hoặc đuổi khỏi phố. Xem danh sách ở cuối màn HÀNH TRÌNH (H).
+- **Việc làm có biến cố**: từ việc thứ hai, giữa đường có thể gặp chuyện: khách bị truy sát, bị chặn đường, thùng hàng lậu, shipper giành đơn, khách quỵt tiền, khách đau bụng, ví bỏ quên. Chọn cách xử lý, mỗi cách được mất khác nhau.
 - **Lần lưu cũ** vẫn chơi bình thường: tiền, xe, đồ giữ nguyên, cửa hàng mở hết, việc đã làm được tính vào hành trình, không ai tới đòi nợ.
 
 ## Phím trên máy tính

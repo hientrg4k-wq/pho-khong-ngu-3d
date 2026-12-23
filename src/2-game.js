@@ -1193,7 +1193,7 @@ function exitCar(forced) {
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;
   P.car = null; P.z = 0; P.vz = 0; P.vault = null; P.preT = P.landT = 0;
   if (v.passenger && (v.passenger.me || v.passenger.mate)) v.passenger = null;   // the player on the back (6m-doors.js) / a teammate on the back: no stranger appears
-  if (v.passenger) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
+  if (v.passenger && !(G.mission && G.mission.bc && G.mission.bc.wait === v)) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
   // out of the driver's side (left), or the passenger's side after riding
   const ca = Math.cos(v.a), sa = Math.sin(v.a), side = (v.d.W / 2 + 10) * (wasPass ? -1 : 1);
   let x = v.x + sa * side, y = v.y - ca * side;
@@ -1578,10 +1578,11 @@ function startMission(c) {
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
   (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate })[m.id] || regJobUpdate)(m, dt);
+  bcTick(m, dt);   // something may happen on the way (6zzz1-bienco.js)
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
-  G.mission = null;
+  G.mission = null; bcDone(m, ok && !silent);
   for (const v of vehicles) {
     if (!v.mission) continue;
     v.mission = false;
@@ -1592,7 +1593,7 @@ function endMission(ok, text, reward, silent) {
   for (const p of peds) if (p.role === 'customer') { p.role = 'ped'; p.state = 'return'; }
   for (const c of CONTACTS) c.inside = true;
   if (silent) return;
-  if (ok) { reward = Math.round((reward || 0) * skK('cong')); G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
+  if (ok) { reward = Math.round(bcPay(m, reward || 0) * skK('cong')); G.money += reward; G.done++; bigMsg('XONG VIỆC!', text + ' · +' + fmtMoney(reward), 'good', 3.2); sfxSuccess(); floatText(P.x, P.y - 24, '+' + fmtMoney(reward)); save(); }
   else { bigMsg('THẤT BẠI', text, 'bad', 2.8); sfxFail(); }
 }
 function missionImpact(impact) {
@@ -1656,12 +1657,13 @@ function mXeomUpdate(m, dt) {
     return;
   }
   if (m.stage === 'drop') {
+    if (bcWait(m)) return;   // off the bike for a fight, the passenger waits on it (6zzz1-bienco.js)
     m.time -= dt;
     m.sub = 'CUỐC ' + (m.fares + 1) + '/3 · ' + '★'.repeat(m.rating) + '☆'.repeat(5 - m.rating) + ' · ' + fmtTime(m.time);
     if (!v || !v.passenger) return endMission(false, 'Khách bị bỏ lại giữa đường');
     if (m.time <= 0) { v.passenger = null; return endMission(false, 'Trễ quá, khách xuống xe bỏ đi'); }
     if (dist(v.x, v.y, m.dest.x, m.dest.y) < 60 && v.speed < 100) {
-      const fare = Math.round((25000 + m.d0 * 22) * skK('cong') / 1000) * 1000, tip = m.rating * 8000;
+      const fare = bcPay(m, Math.round((25000 + m.d0 * 22) * skK('cong') / 1000) * 1000), tip = m.rating * 8000;
       G.money += fare + tip; floatText(v.x, v.y - 20, '+' + fmtMoney(fare + tip)); sfxCash();
       const pp = spawnPedFree(v.x + Math.sin(v.a) * 16, v.y - Math.cos(v.a) * 16); pp.look = v.passenger.look || pp.look; v.passenger = null;
       m.fares++; m.earned += fare + tip;
@@ -1809,7 +1811,7 @@ function missionTarget() {
     case 'xeom':
       if (m.stage === 'bike') return m.bike && vehicles.indexOf(m.bike) >= 0 ? m.bike : null;
       if (m.stage === 'pickup') return (P.car && P.car.type === 'moto') ? m.cust : (m.bike && vehicles.indexOf(m.bike) >= 0 ? m.bike : null);
-      return m.dest;
+      return m.bc && m.bc.wait && !m.bc.crew && P.car !== m.bc.wait ? m.bc.wait : m.dest;
     case 'dua': case 'duaon': return (P.car && P.car.mission) ? m.cps[m.pcp] : (P.lastCar && P.lastCar.mission ? P.lastCar : m.cps[m.pcp]);
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
@@ -1895,7 +1897,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

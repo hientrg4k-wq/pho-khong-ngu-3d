@@ -118,12 +118,13 @@ function aoPick(c, id) {
 function aoFitOff(c) { if ((c === 'ao' || c === 'quan' || c === 'mu' || c === 'kinh') && FIT.pick !== 'none') { FIT.pick = 'none'; applyFit(); updateFitLabel(); try { localStorage.setItem('pkn-fit', 'none'); } catch (e) { /* ignore */ } AO.last = P.look; aoPut(G.ownLook || P.look); } }
 function aoRender() {
   const el = id => document.getElementById(id), list = el('shopList'), S = AO.open, T = el('aoTabs'), w = aoWear(); if (!S) return;
-  const V = S.V, C = AO_CAT[AO.tab]; el('shopName').textContent = V ? V.title : 'TỦ ĐỒ'; el('shopName').style.color = V ? V.S.col : '#c08bff'; el('shopWho').textContent = S.grp === 'toc' ? 'LÀM TÓC, ĐỔI NGOẠI HÌNH' : 'THỬ ĐỒ, MUA ĐỒ';
+  const V = S.V, C = AO_CAT[AO.tab]; el('shopName').textContent = V ? V.title : 'TỦ ĐỒ'; el('shopName').style.color = V ? V.S.col : '#c08bff'; el('shopWho').textContent = S.grp === 'toc' ? 'LÀM TÓC, ĐỔI NGOẠI HÌNH' : V ? 'THỬ ĐỒ, MUA ĐỒ' : 'ĐỒ ANH ĐANG CÓ';
   let have = 0, all = 0; for (const k in AO_CAT) for (const q of AO_CAT[k][2]) if (q[2]) { all++; if (AO.own[k + ':' + q[0]]) have++; }
-  el('shopInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + ' · Bộ sưu tập ' + have + '/' + all + '. Bấm để thử, bấm lần nữa để mua. Kéo ngang để xoay người.';
+  el('shopInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + ' · Bộ sưu tập ' + have + '/' + all + (V ? '. Bấm để thử, bấm lần nữa để mua.' : '. Bấm một món để mặc.') + ' Kéo ngang để xoay người.';
   T.textContent = ''; for (const k in AO_CAT) { if (AO_CAT[k][1] !== S.grp) continue; const b = document.createElement('button'); b.className = 'btn ghost' + (k === AO.tab ? ' on' : ''); b.textContent = AO_CAT[k][0]; b.dataset.k = k; b.addEventListener('click', () => { AO.tab = k; sfxClick(); aoRender(); }); T.append(b); }
   const keep = list.scrollTop, same = list.dataset.t === AO.tab; list.textContent = ''; list.dataset.t = AO.tab; list.classList.add('vk'); el('shopLeave').textContent = 'XONG';
   for (const q of C[2]) {
+    if (!V && !aoHas(AO.tab, q)) continue;   // the wardrobe at home: one's own clothes only (6zzz2-phongtro.js)
     const b = document.createElement('button'), on = (w[AO.tab] || C[2][0][0]) === q[0], own = aoHas(AO.tab, q), ok = aoOk(q), tr = on && AO.tryOn[AO.tab] === q[0]; b.className = 'btn ghost' + (on ? ' on' : '') + (!own && ok && G.money < skPrice(q[2]) ? ' poor' : '');
     b.dataset.id = q[0]; if (typeof q[3] === 'string' && q[3][0] === '#') { const i = document.createElement('i'); i.style.background = q[3]; b.append(i); }
     b.append(q[1].toUpperCase() + (own ? tr || !on ? '' : ' · ĐANG DÙNG' : !ok ? ' · 🔒 ' + AO_NEED[aoNeed(q)][0] : tr ? ' · MUA ' + fmtMoney(skPrice(q[2])) : ' · ' + fmtMoney(skPrice(q[2]))));
