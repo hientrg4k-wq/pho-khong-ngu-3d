@@ -418,7 +418,7 @@ function audioUpdate() {
   if (play) for (const p of vehicles) if (p.siren && (G.stars > 0 || p.csgt)) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
   AU.siren.gain.setTargetAtTime(play ? clamp(1 - sd / 1000, 0, 1) * 0.055 : 0, t, 0.2);
   const inCar = play && P.car && P.car.type !== 'moto';
-  AU.rain.g.gain.setTargetAtTime((G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);
+  AU.rain.g.gain.setTargetAtTime((CV.in ? 0.15 : 1) * (G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);
   AU.rain.lp.frequency.setTargetAtTime(inCar ? 1300 : 7000, t, 0.2);
   const gust = G.gust || 0;
   AU.wind.g.gain.setTargetAtTime(Math.max(0, gust - 0.12) * (inCar ? 0.05 : 0.11), t, 0.5);
@@ -951,7 +951,7 @@ function startGame(fresh, mode) {
   // a game loaded from a save slot starts where it was saved
   if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
-  nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci);   // the player's villas (6zw-bietthu.js)
+  nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci); trRestore(s && s.tr); lhRestore(s && s.lh); cvRestore(s && s.cv);   // the player's villas (6zw-bietthu.js)
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)

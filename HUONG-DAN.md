@@ -1034,6 +1034,37 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - **Đồ bày trong nhà**: ở bảng màu trong phòng khách, bấm **G** → **Mua đồ bày nhà**. Có tranh (30.000₫, 3 mẫu), bộ đèn (40.000₫, 4 màu), bể cá (60.000₫) và bàn bi-a (120.000₫). Đổi mẫu tranh, màu đèn sau đó không mất tiền. Lại gần bể cá bấm **G** để cho cá ăn.
 - **Chơi bi-a**: đứng cạnh bàn bấm **G**, chọn đấu ăn tiền, đấu cho vui hoặc tập một mình. Xoay góc nhìn để ngắm (có vạch chỉ hướng bi), bấm **G** để lấy lực, bấm **G** lần nữa để đánh. Ai được 5 bi trước thì thắng. Đánh rơi bi trắng thì mất lượt, bi vừa ăn tính cho đối thủ. Giữ phím đi khoảng một giây để thôi chơi (đang cược thì mất tiền cược).
 
+## Thế giới đặc sắc
+
+### Tàu hỏa và phố đường tàu
+
+- Có **đường ray chạy vòng quanh thành phố**, hai đoàn tàu chạy cả ngày lẫn đêm. Bốn ga (🚉 trên bản đồ): **Ga Thung Lũng** phía bắc, **Ga Đông**, **Ga Biển Nam**, **Ga Phố Cũ** phía tây. Đứng trên sân ga sẽ thấy còn bao nhiêu giây tàu tới.
+- **Đi tàu**: tàu đỗ thì lại gần toa bấm **G** (điện thoại: nút **ĐỘI**), vé **15.000₫**. Ngồi cạnh cửa sổ ngắm cảnh, tàu chui qua hầm núi đá đỏ và cầu sắt qua sông. Bấm **G** lần nữa để xuống ga, nhảy xuống hoặc **leo lên nóc tàu**. Trên nóc đi lại, chạy, nhảy từ toa này sang toa khác được.
+- Tàu đang chạy chậm vẫn **bám thành toa nhảy lên** được, khỏi mua vé. Nhảy xuống lúc tàu chạy nhanh thì đau.
+- **Lái tàu**: khi tàu đỗ, tới đầu máy bấm **G**. **W** tăng tốc, **S** phanh, **Space** kéo còi.
+- **Gác chắn**: chuông kêu, đèn đỏ nháy, thanh chắn hạ xuống, xe cộ dừng chờ. Đứng hay đỗ xe trên đường ray là bị tàu tông.
+- **Phố đường tàu** (☕ phía tây thành phố): nhà ống sát hai bên ray, bàn cà phê kê ngay cạnh đường tàu. Bấm **G** để ngồi uống (25.000₫, hồi máu). Tàu tới thì cả phố dọn bàn ghế, nép vào tường, tàu qua lại bày ra. Ban đêm có đèn lồng.
+- Đi tàu tới đủ bốn ga được thưởng **200.000₫**.
+
+### Lễ hội Việt
+
+- **Đình làng Thượng** nằm phía tây thành phố, cạnh phố đường tàu. **Mỗi ngày trong game một hội khác nhau**, có báo trên màn hình và biểu tượng hồng trên bản đồ. Muốn chơi ngay thì hỏi **ông từ** trước đình (50.000₫), hoặc vào **SỰ KIỆN → CHỌN LỄ HỘI**.
+- **Hội làng** 🏮: các liền chị hát quan họ trên thuyền giữa hồ. **Bịt mắt đập niêu**: đi theo tiếng dân làng chỉ, tới gần thì bấm **G** đập, trong niêu có tiền (hoặc nước!). **Đánh đu**: bấm **G** đúng lúc đu ở điểm thấp nhất, bay ngang ngọn được 120.000₫.
+- **Chọi trâu** 🐃: cược trâu đỏ hoặc xanh, thắng ăn gấp đôi, bấm **G** để hò reo tiếp sức. Trâu thua có khi **xổng chuồng** đuổi húc người, chạy cho nhanh!
+- **Đêm Trung thu** 🌕 (từ chiều tối): cầm đèn ông sao đi theo đoàn múa lân một vòng sân đình rồi phá cỗ (100.000₫, đầy máu). Mua đèn trời thả lên.
+- **Đấu vật** 🤼: vạch chạy vào ô xanh thì bấm **G** dồn sức. Ba đối thủ, càng về sau càng khỏe, thưởng tới 250.000₫.
+- **Đua thuyền rồng** 🐉 ở bến phía nam trên vịnh: vòng tròn khép vừa khít thì bấm **G** để cả thuyền cùng chèo. Về nhất 300.000₫, về nhì 100.000₫.
+- Thắng đủ **năm hội** được thưởng thêm **500.000₫** và danh hiệu **Vua hội làng**. Bấm **Esc** để bỏ dở một trò (điện thoại: nút ✕).
+
+### Hang Thần Kim Quy
+
+- **Núi đá vôi lớn phía đông nam** (biểu tượng 🐢), cổng hang có biển và hai ngọn đuốc, **đi bộ thẳng vào trong**. Trong hang luôn tối, nhân vật tự cầm đuốc.
+- **Đại sảnh thạch nhũ** có giếng trời, **sông ngầm** (nước đẩy trôi, đi trên các phiến đá), **hang dơi pha lê**, **đền cổ** có tượng Rùa Vàng.
+- **Câu đố**: tìm đủ **4 bia đá** (bấm **G** đọc), mỗi bia cho biết một linh vật đứng thứ mấy. Vào đền cổ xoay **RỒNG, LÂN, RÙA, PHƯỢNG** đúng thứ tự thì bàn thờ mở. Sai là bị tên bắn và phải làm lại. Mỗi ngày trong game một thứ tự khác.
+- **Lấy ấn vàng xong phải chạy**: tảng đá tròn lăn theo sau, chạy ra lối cửa đá phía bắc về đại sảnh. Thoát được: lần đầu 500.000₫, các ngày sau 150.000₫.
+- **Bẫy**: nhũ đá rung rồi rơi (thấy bóng đen thì tránh), phiến đá sáng bắn tên (nhảy qua), hai khúc gỗ đung đưa.
+- **Rương cổ** ở hang dơi và **8 cụm pha lê** (15.000₫ mỗi cụm, đào hết thưởng thêm 80.000₫), qua ngày mới lại có.
+
 ## Trụ sở Công an
 
 - Nằm **trong nội thành**, ở khu CÔNG AN giữa thành phố: tường vàng, cổng có biển đỏ và ngôi sao, chòi gác, cột cờ, xe tuần tra đỗ trong sân.

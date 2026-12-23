@@ -137,7 +137,8 @@ function elevUpdate(dt) {
   if (!ELEV.length) return;
   const lists = [peds, zombies, cops, gangers, raiders, mates, soldiers];
   for (const L of lists) for (const e of L) if (!e.inCar && e.state !== 'dead') elevMove(e, 6, dt);
-  if (P.active) { if (P.car) { P.ez = P.car.ez || 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } else elevMove(P, 7, dt); }
+  if (P.active && !TR.ride && !(MGM.on && MGM.on.ez !== undefined)) { if (P.car) { P.ez = P.car.ez || 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } else elevMove(P, 7, dt); }
+  cvLift();   // the cave (6zzl-hangdong.js)
   ELEV_F++;
   hillUpdate(dt);
 }

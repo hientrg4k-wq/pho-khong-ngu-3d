@@ -97,7 +97,7 @@ function drawGlyphShape(c, kind) {
 function glyph(c, kind, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); drawGlyphShape(c, kind); c.restore(); }
 
 /* ---------- sign atlas (shop boards and civic letters) ---------- */
-const SIGN_H = 2816, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
+const SIGN_H = 3584, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
 function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
@@ -243,7 +243,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };

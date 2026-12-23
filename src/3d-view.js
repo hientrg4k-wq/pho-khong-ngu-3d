@@ -135,13 +135,14 @@ function updateCamera(dt) {
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
   let free = 1;
-  if (!(HOMES.inside && HOMES.inside.base)) for (let s = 0.08; s <= 1; s += 0.06) {
+  if (CV.k) free = cvCam(tgt, eye);
+  else if (!(HOMES.inside && HOMES.inside.base) && !TR.dark) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if (heightAt(x, z) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
-  if (eye[1] < 3) eye[1] = 3;
+  if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
   const portrait = VH > VW * 1.05;
@@ -203,7 +204,7 @@ function dayInfo() {
   return { dark: 0.45 * (7 - h), amb: DAWN, h, dusk: 7 - h };
 }
 function updateLighting() {
-  const di = dayInfo(), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
+  const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
   R3.dark = di.dark; R3.night = k;
   if (di.zm) {
     R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.1, 0.17, 0.11]; R3.gnd = [0.035, 0.055, 0.035];
@@ -294,7 +295,7 @@ function shadowPass() {
 /* ---------- rain and wet-road reflections ---------- */
 function drawRain() {
   drawSnow();
-  const r = (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
+  const r = CV.in ? 0 : (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
   gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
@@ -544,7 +545,7 @@ function drawOverlay() {
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
   if (P.car && !P.car.dead) drawSpeedo(c, P.car);
-  drawDrunk(c); drawKara(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
+  drawDrunk(c); drawKara(c); drawMg(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.
   const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;

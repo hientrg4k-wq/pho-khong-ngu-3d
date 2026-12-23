@@ -380,6 +380,7 @@ function aiRoute(v, dt) {
     const st = signalState(n1, ey === 0 ? 'h' : 'v'), toLine = along - v.d.L / 2 - (n0.land || n1.land ? 70 : 68);
     if (st !== 'g' && toLine > (st === 'r' ? -9 : -4) && !(st === 'y' && toLine < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toLine - 8) * 2 * 240); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
   }
+  { const w2 = trCap(v); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }   // a level crossing with its barriers down (6zzj-tauhoa.js)
   // junction manners (not when fleeing): checked a few times a second
   if (ai.mode !== 'flee' && junc && ai.k === 0 && toStop > -3 && toStop < (bold ? 230 : 150) && !ai.redStop) {
     ai.jT = (ai.jT || 0) - dt;
@@ -836,6 +837,7 @@ function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
     else if (!ai.pack && dist(v.x, v.y, o.x, o.y) < 260 + o.speed * 0.6 && ai.pV === o) LIM(followSpeed(ai.pGap - 22, Math.max(0, o.speed)), 'conv');
   }
   if (T && !ai.ram && !ai.pack) LIM(T !== ai.T ? 70 + d * 0.8 : 55 + Math.sqrt(2 * D.brake * 0.5 * Math.max(0, d - (T.near || 0) * 0.6)), 'T');
+  { const w2 = trCap(v); if (w2 < 900) LIM(w2, 'tau'); }
   if (proNarrow(v.x, v.y) === 2) want = Math.min(want, 260);
   if (!direct && ai.cpts) LIM(proCornerCap(v, ai.cpts, ai.k, want), 'corner');
   // cars on the road ahead (round the corner, or on the straight line to the goal when it is in sight)
@@ -1135,7 +1137,7 @@ const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on || CUT.on) return;
-  if (CLP.sit) clStand();
+  if (CLP.sit && !CLP.sit.tr) clStand();
   d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
@@ -1892,7 +1894,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

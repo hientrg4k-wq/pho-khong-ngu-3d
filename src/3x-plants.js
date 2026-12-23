@@ -104,6 +104,7 @@ function grassInit() {
 // what grows here: 0 nothing, 2 meadow, 3 wild (tall, with bushes); its colour in _GC
 let _GC = [1, 1, 1];
 function grassKind(x, y) {
+  if (trClear(x, y) || lhClear(x, y) || cvClear(x, y)) return 0;   // the railway (6zzj-tauhoa.js)
   let kind = 0;
   if (kmIn(x, y) || kqIn(x, y, 8) || (Math.abs(x + 3230) < 52 && y > 4890 && y < 4960)) return 0;   // mown gardens (6zu-khumoi.js)
   if (x > -SHORE && x < SPAN + SHORE && y > -SHORE && y < SPAN + SHORE || (EAST_READY && x > EBOUND.x0 && x < EBOUND.x1 && y > EBOUND.y0 && y < EBOUND.y1)) {

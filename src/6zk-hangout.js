@@ -53,12 +53,14 @@ function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' +
 function clHint() {
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
   if (BI.on) return biHint();
+  if (MGM.on) return lhHint();
+  if (CLP.sit && CLP.sit.tr) return trRideHint();
   if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return (CLP.sit.V.tra ? 'ĐANG NGỒI TRÀ ĐÁ · ' : 'ĐANG NGỒI CÀ PHÊ · ') + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.th) return CLP.sit.th + ' · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = ciHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = ciHint() || trHint() || lhHint() || cvHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -104,8 +106,10 @@ function clDrink(k, why) {
 function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
+  if (MGM.on) { mgHit(); return true; }
+  if (CLP.sit && CLP.sit.tr) { trMenu(); return true; }
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
-  if (ciAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (ciAction() || trAction() || lhAction() || cvAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
@@ -261,6 +265,8 @@ function clToast() { if (!CLP.sit) return; floatText(P.x, P.y, 'DZÔ!', '#ffd34d
 function clStand() {
   const S = CLP.sit; if (!S) return;
   if (S.bi) { biQuit(); return; }
+  if (S.mg) { mgEnd(); return; }
+  if (S.tr) { trOff(true); return; }
   if (S.V.bt) { btStand(); return; }
   CLP.sit = null; CLP.beer = 0;
   // step out to the walkers' line, away from the table (in a park: a step back from the seat)
@@ -272,6 +278,8 @@ function clSitUpdate(dt, c) {
   P.vx = P.vy = 0;
   if (KARA.on) { const K = KARA.at; P.x = K.x; P.y = K.y; if (KARA.outdoor) P.a = Math.atan2(-KARA.V.ny, -KARA.V.nx) + Math.sin(KARA.clk * 0.6) * 0.5; return; }
   const S = CLP.sit;
+  if (S.mg) { mgCtl(dt, c); return; }   // a small game (6zzk-lehoi.js)
+  if (S.tr) { trRideCtl(dt, c); return; }   // on a train (6zzj-tauhoa.js)
   P.x = S.x; P.y = S.y; P.a = S.a;
   const moving = c.joy ? c.mag > 0.4 : (c.mx || c.my);
   if (S.bi) { biWalk(moving, dt); return; }

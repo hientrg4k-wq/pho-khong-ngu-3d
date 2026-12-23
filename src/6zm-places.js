@@ -688,7 +688,7 @@ function beachWaves() {
   const w = 0.55 + 0.45 * Math.sin(G.t * 0.75) * Math.sin(G.t * 0.31 + 1); BEACH.waves.g.gain.setTargetAtTime(near ? 0.13 * w * (1 - d / 520) * (P.car ? 0.5 : 1) : 0, c.currentTime, 0.4); BEACH.waves.f.frequency.setTargetAtTime(400 + 500 * w, c.currentTime, 0.4);
 }
 function drawPlaces3() {
-  drawQuanDoi(); drawCanCu3(); drawBietThu(); drawNhapNgu();
+  drawTau(); drawLeHoi(); drawHangDong(); drawQuanDoi(); drawCanCu3(); drawBietThu(); drawNhapNgu();
   if (IM.bhUmb) drawUmbrellas();
   if (MK.V && inView(MK.r.cx, MK.r.cy, 230)) {
     if (!MK.inside) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);

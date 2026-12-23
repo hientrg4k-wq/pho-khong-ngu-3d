@@ -834,6 +834,11 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
       <button class="btn ghost" id="pTruong">TAN TRƯỜNG</button>
       <button class="btn ghost" id="pChay">CHÁY NHÀ</button>
     </div>
+    <div class="evrow" id="evLeHoi">
+      <h3>LỄ HỘI VIỆT</h3>
+      <p>Mỗi ngày một hội ở đình làng Thượng và bến thuyền rồng: hội làng, chọi trâu, rước đèn Trung thu, đấu vật, đua thuyền. Thắng cả năm hội được thưởng lớn.</p>
+      <button class="btn" id="pLeHoi">CHỌN LỄ HỘI</button>
+    </div>
     <div class="evrow" id="evTet">
       <h3>TẾT</h3>
       <p>Hoa đào, quất trước cửa, đèn lồng, chợ hoa, múa lân. Lại gần người đi đường bấm G để chúc Tết, may thì được lì xì. Đúng nửa đêm bắn pháo hoa. Gần Tết thật thì tự bật.</p>
@@ -4469,7 +4474,8 @@ function elevUpdate(dt) {
   if (!ELEV.length) return;
   const lists = [peds, zombies, cops, gangers, raiders, mates, soldiers];
   for (const L of lists) for (const e of L) if (!e.inCar && e.state !== 'dead') elevMove(e, 6, dt);
-  if (P.active) { if (P.car) { P.ez = P.car.ez || 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } else elevMove(P, 7, dt); }
+  if (P.active && !TR.ride && !(MGM.on && MGM.on.ez !== undefined)) { if (P.car) { P.ez = P.car.ez || 0; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; } else elevMove(P, 7, dt); }
+  cvLift();   // the cave (6zzl-hangdong.js)
   ELEV_F++;
   hillUpdate(dt);
 }
@@ -5271,6 +5277,7 @@ function aiRoute(v, dt) {
     const st = signalState(n1, ey === 0 ? 'h' : 'v'), toLine = along - v.d.L / 2 - (n0.land || n1.land ? 70 : 68);
     if (st !== 'g' && toLine > (st === 'r' ? -9 : -4) && !(st === 'y' && toLine < 26 && vf > 110)) { const w2 = Math.sqrt(Math.max(0, toLine - 8) * 2 * 240); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }
   }
+  { const w2 = trCap(v); if (w2 < want) { want = w2; if (want < 20) ai.redStop = true; } }   // a level crossing with its barriers down (6zzj-tauhoa.js)
   // junction manners (not when fleeing): checked a few times a second
   if (ai.mode !== 'flee' && junc && ai.k === 0 && toStop > -3 && toStop < (bold ? 230 : 150) && !ai.redStop) {
     ai.jT = (ai.jT || 0) - dt;
@@ -5727,6 +5734,7 @@ function aiPro(v, dt, T, tx, ty, diff, d, direct, px, py, pvx, pvy, st0) {
     else if (!ai.pack && dist(v.x, v.y, o.x, o.y) < 260 + o.speed * 0.6 && ai.pV === o) LIM(followSpeed(ai.pGap - 22, Math.max(0, o.speed)), 'conv');
   }
   if (T && !ai.ram && !ai.pack) LIM(T !== ai.T ? 70 + d * 0.8 : 55 + Math.sqrt(2 * D.brake * 0.5 * Math.max(0, d - (T.near || 0) * 0.6)), 'T');
+  { const w2 = trCap(v); if (w2 < 900) LIM(w2, 'tau'); }
   if (proNarrow(v.x, v.y) === 2) want = Math.min(want, 260);
   if (!direct && ai.cpts) LIM(proCornerCap(v, ai.cpts, ai.k, want), 'corner');
   // cars on the road ahead (round the corner, or on the straight line to the goal when it is in sight)
@@ -6026,7 +6034,7 @@ const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on || CUT.on) return;
-  if (CLP.sit) clStand();
+  if (CLP.sit && !CLP.sit.tr) clStand();
   d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
   P.hp -= d; P.hurtT = 0.5; flashRed();
@@ -6783,7 +6791,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -8100,6 +8108,7 @@ function grassInit() {
 // what grows here: 0 nothing, 2 meadow, 3 wild (tall, with bushes); its colour in _GC
 let _GC = [1, 1, 1];
 function grassKind(x, y) {
+  if (trClear(x, y) || lhClear(x, y) || cvClear(x, y)) return 0;   // the railway (6zzj-tauhoa.js)
   let kind = 0;
   if (kmIn(x, y) || kqIn(x, y, 8) || (Math.abs(x + 3230) < 52 && y > 4890 && y < 4960)) return 0;   // mown gardens (6zu-khumoi.js)
   if (x > -SHORE && x < SPAN + SHORE && y > -SHORE && y < SPAN + SHORE || (EAST_READY && x > EBOUND.x0 && x < EBOUND.x1 && y > EBOUND.y0 && y < EBOUND.y1)) {
@@ -8670,7 +8679,7 @@ function drawGlyphShape(c, kind) {
 function glyph(c, kind, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); drawGlyphShape(c, kind); c.restore(); }
 
 /* ---------- sign atlas (shop boards and civic letters) ---------- */
-const SIGN_H = 2816, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
+const SIGN_H = 3584, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
 function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
@@ -8816,7 +8825,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
@@ -15561,13 +15570,14 @@ function updateCamera(dt) {
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
   let free = 1;
-  if (!(HOMES.inside && HOMES.inside.base)) for (let s = 0.08; s <= 1; s += 0.06) {
+  if (CV.k) free = cvCam(tgt, eye);
+  else if (!(HOMES.inside && HOMES.inside.base) && !TR.dark) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if (heightAt(x, z) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
-  if (eye[1] < 3) eye[1] = 3;
+  if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
   const portrait = VH > VW * 1.05;
@@ -15629,7 +15639,7 @@ function dayInfo() {
   return { dark: 0.45 * (7 - h), amb: DAWN, h, dusk: 7 - h };
 }
 function updateLighting() {
-  const di = dayInfo(), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
+  const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
   R3.dark = di.dark; R3.night = k;
   if (di.zm) {
     R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.1, 0.17, 0.11]; R3.gnd = [0.035, 0.055, 0.035];
@@ -15720,7 +15730,7 @@ function shadowPass() {
 /* ---------- rain and wet-road reflections ---------- */
 function drawRain() {
   drawSnow();
-  const r = (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
+  const r = CV.in ? 0 : (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
   gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
@@ -15970,7 +15980,7 @@ function drawOverlay() {
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
   if (P.car && !P.car.dead) drawSpeedo(c, P.car);
-  drawDrunk(c); drawKara(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
+  drawDrunk(c); drawKara(c); drawMg(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.
   const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;
@@ -16136,6 +16146,7 @@ function paintMap(m) {
   if (ISLAND) { m.lineWidth = RW * 1.7; m.lineJoin = 'round'; for (const br of [false, true]) { m.strokeStyle = br ? '#c3c8d2' : '#8d93a3'; m.beginPath(); for (const e of REDGES) { if (!!e.rb !== br || e.deo) continue; const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); } if (DEO.E) { m.strokeStyle = '#a7adbb'; m.lineWidth = DEO.w * 1.8; m.beginPath(); for (const Q of [DEO.pts, DEO.down]) Q.forEach((p, i) => i ? m.lineTo(p[0], p[1]) : m.moveTo(p[0], p[1])); m.stroke(); m.fillStyle = '#c9c0ae'; m.beginPath(); m.arc(DEO.plaza.x, DEO.plaza.y, DEO.plaza.r, 0, TAU); m.fill(); } m.lineJoin = 'miter'; }   // the ring road (1h-island.js), the mountain road (1i-elev.js)
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.lineWidth = RW * 1.7; m.lineJoin = 'round'; m.beginPath(); for (const e of BEDGES) { const A = nodes[e.a], B = nodes[e.b]; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); m.lineJoin = 'miter'; }
   if (MERGED) { m.strokeStyle = '#8d93a3'; m.beginPath(); for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; if (!e.land || !(inMerge(A.x, A.y) || inMerge(B.x, B.y) || inMerge((A.x + B.x) / 2, (A.y + B.y) / 2))) continue; m.moveTo(A.x, A.y); m.lineTo(B.x, B.y); } m.stroke(); }
+  trPaint(m); lhPaint(m); cvPaint(m);   // the railway (6zzj-tauhoa.js)
   kqMap(m);   // the training ground (6zv-quandoi.js)
   kmMap(m);   // the villas and the temple (6zu-khumoi.js)
 }
@@ -28912,12 +28923,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { trTick(dt); lhTick(dt); cvTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
+  trMap(c, pos, S0, u, mini, mapHit); lhMapIcons(c, pos, S0, u, mini, mapHit); cvMap(c, pos, S0, u, mini, mapHit); btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;
@@ -28989,12 +29000,14 @@ function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' +
 function clHint() {
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
   if (BI.on) return biHint();
+  if (MGM.on) return lhHint();
+  if (CLP.sit && CLP.sit.tr) return trRideHint();
   if (CLP.sit && CLP.sit.V && CLP.sit.V.k === 'cafe') return (CLP.sit.V.tra ? 'ĐANG NGỒI TRÀ ĐÁ · ' : 'ĐANG NGỒI CÀ PHÊ · ') + clKey() + 'GỌI ĐỒ, NGHE CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.pl) return CLP.sit.hint + ' · ' + clKey() + 'THÊM · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.th) return CLP.sit.th + ' · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = ciHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = ciHint() || trHint() || lhHint() || cvHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -29040,8 +29053,10 @@ function clDrink(k, why) {
 function clAction() {
   if (KARA.on) return true;
   if (BI.on) { biAct(); return true; }
+  if (MGM.on) { mgHit(); return true; }
+  if (CLP.sit && CLP.sit.tr) { trMenu(); return true; }
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
-  if (ciAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (ciAction() || trAction() || lhAction() || cvAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;
@@ -29197,6 +29212,8 @@ function clToast() { if (!CLP.sit) return; floatText(P.x, P.y, 'DZÔ!', '#ffd34d
 function clStand() {
   const S = CLP.sit; if (!S) return;
   if (S.bi) { biQuit(); return; }
+  if (S.mg) { mgEnd(); return; }
+  if (S.tr) { trOff(true); return; }
   if (S.V.bt) { btStand(); return; }
   CLP.sit = null; CLP.beer = 0;
   // step out to the walkers' line, away from the table (in a park: a step back from the seat)
@@ -29208,6 +29225,8 @@ function clSitUpdate(dt, c) {
   P.vx = P.vy = 0;
   if (KARA.on) { const K = KARA.at; P.x = K.x; P.y = K.y; if (KARA.outdoor) P.a = Math.atan2(-KARA.V.ny, -KARA.V.nx) + Math.sin(KARA.clk * 0.6) * 0.5; return; }
   const S = CLP.sit;
+  if (S.mg) { mgCtl(dt, c); return; }   // a small game (6zzk-lehoi.js)
+  if (S.tr) { trRideCtl(dt, c); return; }   // on a train (6zzj-tauhoa.js)
   P.x = S.x; P.y = S.y; P.a = S.a;
   const moving = c.joy ? c.mag > 0.4 : (c.mx || c.my);
   if (S.bi) { biWalk(moving, dt); return; }
@@ -30777,7 +30796,7 @@ function beachWaves() {
   const w = 0.55 + 0.45 * Math.sin(G.t * 0.75) * Math.sin(G.t * 0.31 + 1); BEACH.waves.g.gain.setTargetAtTime(near ? 0.13 * w * (1 - d / 520) * (P.car ? 0.5 : 1) : 0, c.currentTime, 0.4); BEACH.waves.f.frequency.setTargetAtTime(400 + 500 * w, c.currentTime, 0.4);
 }
 function drawPlaces3() {
-  drawQuanDoi(); drawCanCu3(); drawBietThu(); drawNhapNgu();
+  drawTau(); drawLeHoi(); drawHangDong(); drawQuanDoi(); drawCanCu3(); drawBietThu(); drawNhapNgu();
   if (IM.bhUmb) drawUmbrellas();
   if (MK.V && inView(MK.r.cx, MK.r.cy, 230)) {
     if (!MK.inside) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);
@@ -33935,6 +33954,9 @@ function legendRows() {
     if (CAP.pts.length) G3.push(['Bãi trông coi', 'hình thoi, màu băng đang giữ', c => { c.fillStyle = '#cfcfcf'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -8); c.lineTo(8, 0); c.lineTo(0, 8); c.lineTo(-8, 0); c.closePath(); c.fill(); c.stroke(); }, () => CAP.pts]);
     G3.push(['Chỗ hai băng đánh nhau', '', c => legDot(c, '#ff5a3c', 6), () => GANG_WARS]);
     G4.push(['Sự kiện trên phố', 'đám cưới, tan trường, cháy nhà', c => seIcon(c, 0, 0, 0.95, SE.on ? SE.on.kind : 'cuoi'), () => SE.on ? [SE.on] : []]);
+    G4.push(['Ga tàu', 'lên tàu 15.000₫, bấm G cạnh toa', c => trIcon(c, 0, 0, 1), () => TR.ST], ['Phố đường tàu', 'cà phê sát đường ray', c => trIcon(c, 0, 0, 1, '☕', 'rgba(90,52,28,0.95)'), () => [TR.street]], ['Tàu đang chạy', '', c => trIcon(c, 0, 0, 0.9, '🚂', 'rgba(20,24,32,0.95)'), () => TR.T.map(T => trAt(T.s))]);
+    if (KM_ON) G4.push(['Lễ hội Việt', 'mỗi ngày một hội: hội làng, chọi trâu, Trung thu, đấu vật, đua thuyền', c => trIcon(c, 0, 0, 1, '🏮', 'rgba(176,52,96,0.95)'), () => { const s = lhSpot(LH.k || 'hoilang'); return [{ x: s[0], y: s[1] }]; }]);
+    if (KM_ON) G4.push(['Hang Thần Kim Quy', 'hang động, sông ngầm, đền cổ, câu đố và báu vật', c => trIcon(c, 0, 0, 1, '🐢', 'rgba(52,92,84,0.95)'), () => [{ x: 8350, y: 7430 }]]);
     G4.push(['Đua xe đêm', 'ban đêm, cược hoặc đua, coi chừng công an', c => ddIcon(c, 0, 0, 0.95), () => DD.on ? [DD.on.S] : []]);
     G4.push(['Đại chiến toàn thành phố', 'khu đang giành, trụ sở địch', c => tcIcon(c, 0, 0, 0.95), () => !TC.on ? [] : TC.st === 3 ? [TC.H] : TC.T.filter(T => !zoneMine(T.z)).map(T => ({ x: T.z.cx, y: T.z.cy }))]);
     G4.push(['Chốt chống dịch', 'giữ qua từng đêm', c => dpIcon(c, 0, 0, 0.95, 'chot'), () => DP.on ? [DP.S] : []], ['Khu nhiễm', 'chấm xanh: người cần cứu; ô vàng: vật tư', c => dpIcon(c, 0, 0, 0.95, 'zom'), () => DP.on ? DP.Q.map(z => ({ x: z.cx, y: z.cy })) : []]);
@@ -36347,6 +36369,968 @@ function ciCards(msg) {
 }
 function ciSaveData() { return CI.once; }
 function ciRestore(s) { CI.once = {}; if (s && typeof s === 'object') for (const k of ['luong', 'ket0', 'ket1', 'ket2', 'ket3']) if (typeof s[k] === 'string') CI.once[k] = s[k].slice(0, 12); CI.eatT = 0; }
+/* =========================================================
+   TÀU HỎA (người dùng yêu cầu: thế giới đặc sắc hơn). A closed railway round the city, 34 600 units long,
+   run clockwise by two passenger trains; four stations, level crossings with barriers, an iron bridge over
+   the river, a tunnel through a red mountain and a "phố đường tàu": cafés with their tables beside the rails,
+   cleared away each time a train comes. One can ride (seat, roof, the driver's cab) or jump on and off.
+   - The line is a rounded rectangle (TRK). trAt(s) → {x, y, a}; trD(x, y): signed distance from it
+     (outside > 0); trS(x, y): the place along it. A side offset w is to the right of the travel = inwards.
+   - T.s is the front of a train, its cars behind it (TR_CARS). Everything is placed by code each frame.
+   ========================================================= */
+const TRK = { x0: -560, y0: -1000, x1: 8620, y1: 7130, R: 380 };
+{ const W = TRK.x1 - TRK.x0 - 2 * TRK.R, H2 = TRK.y1 - TRK.y0 - 2 * TRK.R, q = TRK.R * Math.PI / 2; TRK.W = W; TRK.H = H2; TRK.q = q; TRK.L = 2 * W + 2 * H2 + 4 * q; TRK.seg = [0, W, W + q, W + q + H2, W + 2 * q + H2, 2 * W + 2 * q + H2, 2 * W + 3 * q + H2, 2 * W + 3 * q + 2 * H2]; }
+const trMod = s => ((s % TRK.L) + TRK.L) % TRK.L;
+function trAt(s) {
+  s = trMod(s); const { x0, y0, x1, y1, R, W, H, seg: g } = TRK, arc = (cx, cy, a0, d) => { const t = a0 + d / R; return { x: cx + Math.cos(t) * R, y: cy + Math.sin(t) * R, a: t + Math.PI / 2 }; };
+  if (s < g[1]) return { x: x0 + R + s, y: y0, a: 0 };
+  if (s < g[2]) return arc(x1 - R, y0 + R, -Math.PI / 2, s - g[1]);
+  if (s < g[3]) return { x: x1, y: y0 + R + s - g[2], a: Math.PI / 2 };
+  if (s < g[4]) return arc(x1 - R, y1 - R, 0, s - g[3]);
+  if (s < g[5]) return { x: x1 - R - (s - g[4]), y: y1, a: Math.PI };
+  if (s < g[6]) return arc(x0 + R, y1 - R, Math.PI / 2, s - g[5]);
+  if (s < g[7]) return { x: x0, y: y1 - R - (s - g[6]), a: -Math.PI / 2 };
+  return arc(x0 + R, y0 + R, Math.PI, s - g[7]);
+}
+function trD(x, y) {
+  const { x0, y0, x1, y1, R } = TRK, qx = Math.abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + R, qy = Math.abs(y - (y0 + y1) / 2) - (y1 - y0) / 2 + R;
+  return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - R;
+}
+// no grass on the line, the platforms, the café street
+function trClear(x, y) {
+  const d = trD(x, y); if (d > 100 || d < -110) return false; if (Math.abs(d) < 17) return true; const s = trS(x, y);
+  for (const S of TR.ST) if (Math.abs(s - S.s) < S.len / 2 + 4 && d < 0 && d > -52 || Math.abs(s - S.s) < 174 && d < -40 && d > -100) return true;
+  for (const c of TR.X) if (Math.abs(s - c.s) < c.w + 26 && Math.abs(d) < 48) return true;
+  return s > TR.street.s0 - 8 && s < TR.street.s1 + 8 && Math.abs(d) < 26;
+}
+function trS(x, y) {
+  const { x0, y0, x1, y1, R, seg: g } = TRK, L = x < x0 + R, Rr = x > x1 - R, T = y < y0 + R, B = y > y1 - R, ang = (cx, cy, a0) => clamp(wrapAng(Math.atan2(y - cy, x - cx) - a0), 0, Math.PI / 2) * R;
+  if (T && Rr) return g[1] + ang(x1 - R, y0 + R, -Math.PI / 2); if (B && Rr) return g[3] + ang(x1 - R, y1 - R, 0); if (B && L) return g[5] + ang(x0 + R, y1 - R, Math.PI / 2); if (T && L) return g[7] + ang(x0 + R, y0 + R, Math.PI);
+  const d = [y - y0, x1 - x, y1 - y, x - x0].map(Math.abs), k = d.indexOf(Math.min(...d));
+  return k === 0 ? x - x0 - R : k === 1 ? g[2] + y - y0 - R : k === 2 ? g[4] + x1 - R - x : g[6] + y1 - R - y;
+}
+// a point beside the line: w to the right of the travel (inwards)
+const trPt = (s, w) => { const p = trAt(s); return [p.x - Math.sin(p.a) * w, p.y + Math.cos(p.a) * w, p.a]; };
+const TR_LOCO = 150, TR_COACH = 172, TR_GAP = 8, TR_N = 3, TR_LEN = TR_LOCO + TR_N * (TR_COACH + TR_GAP), TR_W = 14.5, TR_V = 230, TR_ACC = 24;
+const TR_CARS = [{ c: TR_LOCO / 2, l: TR_LOCO }]; for (let k = 0; k < TR_N; k++) TR_CARS.push({ c: TR_LOCO + TR_GAP + TR_COACH / 2 + k * (TR_COACH + TR_GAP), l: TR_COACH });
+const TR_FLOOR = 10, TR_ROOF = 38;
+const TR = { X: [], ST: [], T: [], cafe: [], street: null, tun: null, ride: null, wait: [], bells: 0, done: 0, rides: 0, seen: 0, sm: {} };
+const TR_TICKET = 15000;
+
+/* ---------- where things stand ---------- */
+(() => {
+  // the crossings: wherever the line runs over a road
+  let r = null; const L = TRK.L;
+  for (let s = 0; s < L; s += 5) {
+    const p = trAt(s), on = surfaceAt(p.x, p.y) === SURF.road;
+    if (on) { if (r && s - r[1] <= 12) r[1] = s; else { if (r && r[1] - r[0] > 30) TR.X.push(r); r = [s, s]; } }
+  }
+  if (r && r[1] - r[0] > 30) TR.X.push(r);
+  TR.X = TR.X.map(([a, b], i) => { const s = (a + b) / 2, p = trAt(s); return { i, s, x: p.x, y: p.y, a: p.a, w: (b - a) / 2 + 4, on: false, k: 0, look: null }; });
+  // the stations: [name, middle, the stop: the train's front at the platform's end]
+  const st = (name, sub, x, y) => { const s = trS(x, y), p = trAt(s); TR.ST.push({ i: TR.ST.length, name, sub, s, x: p.x, y: p.y, a: p.a, stop: s + 350, len: 720, yard: trPt(s, 32) }); };
+  st('GA THUNG LŨNG', 'cửa ngõ miền núi phía bắc', 4020, TRK.y0); st('GA ĐÔNG', 'khu cảng và quận Đông', TRK.x1, 2200); st('GA BIỂN NAM', 'xuống miền biển phía nam', 7000, TRK.y1); st('GA PHỐ CŨ', 'phố đường tàu, sang Gia Lâm', TRK.x0, 2190);
+  // phố đường tàu, on the west side
+  TR.street = { s0: trS(TRK.x0, 5760), s1: trS(TRK.x0, 5040) }; TR.street.s = (TR.street.s0 + TR.street.s1) / 2; { const p = trAt(TR.street.s); TR.street.x = p.x; TR.street.y = p.y; }
+  TR.river = { s0: trS(TRK.x0, 3470), s1: trS(TRK.x0, 3130) };
+  // the tunnel: where a mesa stands on the line
+  for (const M of MESAS) { const d = Math.abs(trD(M.x, M.y)); if (d > M.r * 0.9) continue; const s = trS(M.x, M.y), h = Math.sqrt((M.r * 1.2) ** 2 - d * d); TR.tun = { s0: s - h - 6, s1: s + h + 6, M }; }
+  // everything that grew or lay on the line makes room (the platforms, the café street too)
+  const room = (x, y, r) => {
+    const d = trD(x, y); if (Math.abs(d) > 110) return false;
+    if (Math.abs(d) < 24 + r) return true; const s = trS(x, y);
+    for (const S of TR.ST) if (Math.abs(s - S.s) < S.len / 2 + 14 + r && d < 24 && d > -100 - r) return true;
+    return s > TR.street.s0 - 20 && s < TR.street.s1 + 20 && Math.abs(d) < 86 + r;
+  };
+  const keep = new Set(MESAS);
+  for (const A of [trees, palms, PINES, ISL_TREES, NROCKS, CACTI, BAMBOO, PEAKS_N, NPOOLS, LAVA]) cbDrop(A, t => !keep.has(t) && room(t.x, t.y, A === NROCKS ? t.r : 2));
+  for (const c of circs.filter(c => c.kind !== 'water' && !(TR.tun && c.x === TR.tun.M.x && c.y === TR.tun.M.y) && room(c.x, c.y, Math.min(c.r, 30)))) rmCirc(c);
+  cbDrop(lamps, l => room(l.x, l.y, 0));
+  // solid: station houses, the café street's houses, the tunnel
+  const box = (s, u0, u1, w0, w1, sight) => { const p = trAt(s), c = Math.round(Math.cos(p.a)), n = Math.round(Math.sin(p.a)), q = (u, w) => [p.x + u * c - w * n, p.y + u * n + w * c], a = q(u0, w0), b = q(u1, w1); return addSolid(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), sight); };
+  for (const S of TR.ST) { S.box = box(S.s, -110, 110, 52, 84, true); for (const k of [-1, 1]) for (let q = 0; q < 3; q++) { const [x, y] = trPt(S.s + k * (150 + q * 70), 46); addCirc(x, y, 2, 'post'); } lights.push({ x: S.yard[0], y: S.yard[1], r: 170, warm: true }); for (const k of [-1, 1]) { const q = trPt(S.s + k * 240, 32); lights.push({ x: q[0], y: q[1], r: 150, warm: true }); } }
+  if (TR.tun) box((TR.tun.s0 + TR.tun.s1) / 2, -(TR.tun.s1 - TR.tun.s0) / 2, (TR.tun.s1 - TR.tun.s0) / 2, -26, 26, true);
+  const St = TR.street, n = Math.floor((St.s1 - St.s0) / 45); St.H = [];
+  for (let k = 0; k < n; k++) for (const e of [-1, 1]) {
+    const s = St.s0 + (k + 0.5) * (St.s1 - St.s0) / n; if (k === (n >> 1) && e > 0) continue;   // one gap: the lane in from the avenue
+    const h = hash3(k, e + 2, 771), H = { s, e, h, cafe: k % 2 === (e > 0 ? 0 : 1) && k > 0 && k < n - 1, box: box(s, -22.6, 22.6, e > 0 ? 27.5 : -76, e > 0 ? 76 : -27.5, true) }; St.H.push(H);
+    if (H.cafe) for (const u of [-11, 11]) TR.cafe.push({ s: s + u, e, H, seed: hash3(k, u + 40, 91 + e), ppl: null });
+  }
+  for (let k = 0; k < 6; k++) { const p = trAt(St.s0 + 60 + k * 120); lights.push({ x: p.x, y: p.y, r: 120, warm: true }); }
+  for (const c of TR.X) { const q = trPt(c.s + c.w + 16, 38); c.hut = { x: q[0], y: q[1] }; addSolid(q[0] - 7, q[1] - 7, q[0] + 7, q[1] + 7, false); for (const e of [-1, 1]) for (const f of [-1, 1]) { const g = trPt(c.s + f * (c.w + 4), e * 27); addCirc(g[0], g[1], 2, 'post'); } }
+  // two trains, half a lap apart
+  for (let k = 0; k < 2; k++) TR.T.push({ id: k, s: TR.ST[k * 2].stop, v: 0, st: k * 2, dwell: 8, len: TR_LEN, trip: 0, clk: 0, hornT: 0, man: false, thr: 0 });
+})();
+
+/* ---------- meshes ---------- */
+function buildTau() {
+  const L = TRK.L, bal = rgb01('#6f6a62'), bal2 = rgb01('#5f5a53'), conc = rgb01('#9a968c'), steel = rgb01('#8f8a84'), rust = rgb01('#5b4335'), up = [0, 1, 0], yel = rgb01('#e8c36a'), cream = rgb01('#f3ead2'), red = rgb01('#a63a2a'), green = rgb01('#2f5d50'), dark = rgb01('#2a2c30');
+  const Q = (g, s0, s1, w0, y0, w1, y1, col, n) => { const a = trPt(s0, w0), b = trPt(s1, w0), c = trPt(s1, w1), d = trPt(s0, w1); g.quad([a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y1, c[1]], [d[0], y1, d[1]], n || up, col); };
+  const xAt = s => TR.X.find(c => s > c.s - c.w && s < c.s + c.w), rv = s => s > TR.river.s0 && s < TR.river.s1, inSt = s => s > TR.street.s0 - 10 && s < TR.street.s1 + 10;
+  for (let s = 0; s < L; s += 30) {
+    const e = Math.min(L, s + 30), m = s + 15, p = trAt(m), g = chunkAt(p.x, p.y).g.solid, X = xAt(m), nr = [-Math.sin(p.a), 0, Math.cos(p.a)], nl = [-nr[0], 0, -nr[2]];
+    if (!X && !rv(m) && !inSt(m)) { Q(g, s, e, -9.5, 0.6, 9.5, 0.6, bal); Q(g, s, e, 9.5, 0.6, 15, 0.05, bal2); Q(g, s, e, -15, 0.05, -9.5, 0.6, bal2); }
+    if (inSt(m)) Q(g, s, e, -23, 0.45, 23, 0.45, rgb01('#8e877c'));
+    for (const w of [-5.2, 5.2]) { const h = X ? 0.95 : 1.9, b = 0.3; Q(g, s, e, w - 0.45, h, w + 0.45, h, steel); Q(g, s, e, w + 0.45, h, w + 0.45, b, rust, nr); Q(g, s, e, w - 0.45, b, w - 0.45, h, rust, nl); }
+  }
+  for (let s = 4; s < L; s += 9) { if (xAt(s)) continue; const p = trAt(s), g = chunkAt(p.x, p.y).g.solid, f = [Math.cos(p.a), 0, Math.sin(p.a)], v = hash3(s | 0, 3, 5) % 5, c = shade(conc, 0.82 + v * 0.06); Q(g, s - 1.3, s + 1.3, -9.5, 1.1, 9.5, 1.1, c); const a = trPt(s + 1.3, -9.5), b = trPt(s + 1.3, 9.5), a2 = trPt(s - 1.3, -9.5), b2 = trPt(s - 1.3, 9.5); g.quad([a[0], 0.6, a[1]], [b[0], 0.6, b[1]], [b[0], 1.1, b[1]], [a[0], 1.1, a[1]], f, shade(c, 0.7)); g.quad([a2[0], 0.6, a2[1]], [b2[0], 0.6, b2[1]], [b2[0], 1.1, b2[1]], [a2[0], 1.1, a2[1]], [-f[0], 0, -f[2]], shade(c, 0.7)); }
+  // a box in the line's own frame at s (straight pieces only)
+  const bx = (g, s, u0, u1, w0, w1, y0, y1, col, top, bot) => { const p = trAt(s), c = Math.round(Math.cos(p.a)), n = Math.round(Math.sin(p.a)), a = [p.x + u0 * c - w0 * n, p.y + u0 * n + w0 * c], b = [p.x + u1 * c - w1 * n, p.y + u1 * n + w1 * c]; g.box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), col, top, bot); };
+  const hm = (s, u0, u1, w0, w1, h) => { const a = trPt(s, 0), c = Math.round(Math.cos(a[2])), n = Math.round(Math.sin(a[2])), A = [a[0] + u0 * c - w0 * n, a[1] + u0 * n + w0 * c], B = [a[0] + u1 * c - w1 * n, a[1] + u1 * n + w1 * c]; hgMark(Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1]), h); return [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1])]; };
+  // face letter for signBoard: the side with normal (nx, ny)
+  const sign = (s, u0, u1, w, y0, y1, out, text, col, kind) => { const p = trAt(s), c = Math.round(Math.cos(p.a)), n = Math.round(Math.sin(p.a)), a = [p.x + u0 * c - w * n, p.y + u0 * n + w * c], b = [p.x + u1 * c - w * n, p.y + u1 * n + w * c], nx = -n * out, ny = c * out, ch = chunkAt(p.x, p.y); if (ny) signBoard(ch, text, col, kind, Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], y0, y1, ny < 0 ? 'N' : 'S'); else signBoard(ch, text, col, kind, Math.min(a[1], b[1]), Math.max(a[1], b[1]), a[0], y0, y1, nx < 0 ? 'W' : 'E'); };
+  // ---- crossings
+  for (const c of TR.X) {
+    const ch = chunkAt(c.x, c.y), g = ch.g.solid; bx(g, c.s, -c.w, c.w, -4.4, 4.4, 0.2, 0.85, rgb01('#6b5a48')); for (const e of [-1, 1]) bx(g, c.s, -c.w, c.w, e > 0 ? 6 : -11, e > 0 ? 11 : -6, 0.2, 0.75, rgb01('#6b5a48'));
+    for (const e of [-1, 1]) for (const f of [-1, 1]) {
+      const q = trPt(c.s + f * (c.w + 4), e * 27); g.box(q[0] - 1.7, 0, q[1] - 1.7, q[0] + 1.7, 10.4, q[1] + 1.7, rgb01('#d9d5c8'), rgb01('#c33a2c')); g.cyl(q[0], q[1], 10.4, 27, 0.5, 6, rgb01('#d9d5c8'));
+      const A = trAt(c.s).a, d = [Math.cos(A) * 5, Math.sin(A) * 5]; for (const z of [-1, 1]) sBeam(g, [q[0] - d[0], 24 - 3.4 * z, q[1] - d[1]], [q[0] + d[0], 24 + 3.4 * z, q[1] + d[1]], 1, z > 0 ? rgb01('#f2efe6') : rgb01('#c33a2c'));
+    }
+    g.box(c.hut.x - 7, 0, c.hut.y - 7, c.hut.x + 7, 22, c.hut.y + 7, yel); g.hip(c.hut.x - 9, c.hut.y - 9, c.hut.x + 9, c.hut.y + 9, 22, 6, 9, red); ch.g.nglow.box(c.hut.x - 7.2, 9, c.hut.y - 3, c.hut.x + 7.2, 16, c.hut.y + 3, rgb01('#ffdf9a')); hgMark(c.hut.x - 7, c.hut.y - 7, c.hut.x + 7, c.hut.y + 7, 24);
+  }
+  // ---- stations: a yellow colonial hall, a long platform with roofs on iron posts, benches, a clock
+  for (const S of TR.ST) {
+    const ch = chunkAt(S.x, S.y), g = ch.g.solid, h = S.len / 2;
+    Q(g, S.s - h, S.s + h, 15.6, 0.45, 50, 0.45, rgb01('#b9b2a3')); Q(g, S.s - h, S.s + h, 15.6, 0.02, 15.6, 0.45, conc, [Math.sin(S.a), 0, -Math.cos(S.a)]); Q(g, S.s - h, S.s + h, 17.4, 0.7, 19.4, 0.7, rgb01('#e6b422'));
+    Q(g, S.s - 170, S.s + 170, 50, 0.4, 98, 0.4, rgb01('#a29b8d'));
+    bx(g, S.s, -110, 110, 52, 84, 0, 30, yel, cream); bx(g, S.s, -34, 34, 49.6, 86, 0, 42, yel, cream); bx(g, S.s, -112, 112, 51, 85, 28.4, 30.6, cream); bx(g, S.s, -36, 36, 48.8, 86.8, 40, 42.6, cream); bx(g, S.s, -111, 111, 51.6, 84.4, 0, 3, rgb01('#8a7a60'));
+    { const b = hm(S.s, -110, 110, 52, 84, 40); g.hip(b[0] - 3, b[1] - 3, b[2] + 3, b[3] + 3, 30.6, 12, 14, red); const t = hm(S.s, -34, 34, 50, 86, 58); g.hip(t[0] - 3, t[1] - 3, t[2] + 3, t[3] + 3, 42.6, 14, 16, red); }
+    for (let u = -96; u <= 96; u += 24) { if (Math.abs(u) < 30) continue; for (const [w0, w1] of [[51.4, 52.2], [83.8, 84.6]]) { bx(g, S.s, u - 6, u + 6, w0, w1, 6, 23, green); bx(g, S.s, u - 7, u + 7, w0 - 0.2, w1 + 0.2, 23, 25, cream); bx(ch.g.nglow, S.s, u - 4.6, u + 4.6, w0 - 0.15, w1 + 0.15, 9, 21, rgb01('#ffd98c')); } }
+    for (const e of [-1, 1]) for (const w of [60, 76]) { const u = e * 110; bx(g, S.s, u - 0.6, u + 0.6, w - 5, w + 5, 6, 23, green); bx(g, S.s, u - 0.8, u + 0.8, w - 6, w + 6, 23, 25, cream); bx(ch.g.nglow, S.s, u - 0.8, u + 0.8, w - 3.6, w + 3.6, 9, 21, rgb01('#ffd98c')); }
+    for (const [w0, w1] of [[49, 49.8], [85.9, 86.6]]) { for (const u of [-20, 0, 20]) { bx(g, S.s, u - 6.6, u + 6.6, w0, w1, 0.6, 23, dark); bx(ch.g.nglow, S.s, u - 5.4, u + 5.4, w0 - 0.2, w1 + 0.2, 1, 21, rgb01('#ffe3a6')); } }
+    for (const [w, o] of [[48.6, -1], [87, 1]]) { sign(S.s, -30, 30, w, 27, 37, o, S.name, '#a5281c', 'label'); }
+    { const q = trPt(S.s, 68); g.box(q[0] - 7, 50, q[1] - 7, q[0] + 7, 70, q[1] + 7, yel, cream); g.hip(q[0] - 9, q[1] - 9, q[0] + 9, q[1] + 9, 70, 10, 9, red); for (const [dx, dy] of [[7.2, 0], [-7.2, 0], [0, 7.2], [0, -7.2]]) ch.g.glow.box(q[0] + dx - (dx ? 0.3 : 4.4), 56, q[1] + dy - (dy ? 0.3 : 4.4), q[0] + dx + (dx ? 0.3 : 4.4), 65, q[1] + dy + (dy ? 0.3 : 4.4), rgb01('#fff3d0')); }
+    for (const k of [-1, 1]) {
+      const u0 = k > 0 ? 130 : -310, u1 = u0 + 180, q = trAt(S.s + (u0 + u1) / 2), c2 = chunkAt(q.x, q.y), g2 = c2.g.solid; bx(g2, S.s, u0, u1, 26, 58, 31, 32.6, rgb01('#7e8c86'), rgb01('#9a4a38'), true); for (let z = 0; z < 3; z++) { const u = k * (150 + z * 70); bx(g2, S.s, u - 1.2, u + 1.2, 44.8, 47.2, 0, 31, green); bx(g2, S.s, u - 0.8, u + 0.8, 30, 46, 27, 28.4, green); bx(c2.g.nglow, S.s, u - 3, u + 3, 36, 38, 30.2, 31, rgb01('#fff0c8')); if (z < 2) { const a = u + k * 35; bx(g2, S.s, a - 14, a + 14, 42.5, 47, 4, 5, rgb01('#8b5a35')); bx(g2, S.s, a - 14, a + 14, 47, 47.8, 5, 10.5, rgb01('#8b5a35')); for (const e of [-11, 11]) bx(g2, S.s, a + e - 0.6, a + e + 0.6, 43, 47, 0, 4, dark); } }
+      sign(S.s, (u0 + u1) / 2 - 22, (u0 + u1) / 2 + 22, 25.8, 25, 31, -1, S.name, '#1f4e79', 'label');
+    }
+  }
+  // ---- the iron bridge over the river
+  { const R = TR.river, n = 6, d = (R.s1 - R.s0) / n, ir = rgb01('#8a4a36'), s = (R.s0 + R.s1) / 2, h = (R.s1 - R.s0) / 2, g = chunkAt(...trPt(s, 0)).g.solid;
+    for (const w of [-7, 7]) bx(g, s, -h, h, w - 1.6, w + 1.6, -5, 0.5, ir, ir, true); bx(g, s, -h, h, -18, 18, -1.2, 0.35, rgb01('#6b5a48'), null, true);
+    for (const w of [-18.5, 18.5]) { const P = (u, y) => { const q = trPt(R.s0 + u, w); return [q[0], y, q[1]]; }; sBeam(g, P(0, 1), P(2 * h, 1), 2.4, ir); for (let k = 0; k <= n; k++) { const top = q => 14 + 32 * Math.sin(Math.PI * (q + 0.35) / (n + 0.7)); sBeam(g, P(k * d, 0), P(k * d, top(k)), 1.8, ir); if (k < n) { sBeam(g, P(k * d, top(k)), P(k * d + d, top(k + 1)), 2.4, ir); sBeam(g, k % 2 ? P(k * d, 1) : P(k * d, top(k)), k % 2 ? P(k * d + d, top(k + 1)) : P(k * d + d, 1), 1.4, ir); } } }
+    for (let k = 1; k < n; k++) { const a = trPt(R.s0 + k * d, -18.5), b = trPt(R.s0 + k * d, 18.5), y = 14 + 32 * Math.sin(Math.PI * (k + 0.35) / (n + 0.7)); if (y > 43) sBeam(g, [a[0], y, a[1]], [b[0], y, b[1]], 1.6, ir); }
+    for (const u of [-h / 3, h / 3]) bx(g, s, u - 7, u + 7, -15, 15, -30, -5, conc); }
+  // ---- the tunnel: a stone gallery with dark mouths, lamps inside
+  if (TR.tun) { const T = TR.tun, s = (T.s0 + T.s1) / 2, h = (T.s1 - T.s0) / 2, g = chunkAt(...trPt(s, 0)).g.solid, st = rgb01('#8d8576'), inn = rgb01('#4a4640'), bk = [0.012, 0.012, 0.014];
+    for (const e of [-1, 1]) bx(g, s, -h, h, e > 0 ? 20 : -26, e > 0 ? 26 : -20, 0, 62, st); bx(g, s, -h, h, -26, 26, 54, 66, st, shade(st, 1.1), true);
+    for (const e of [-1, 1]) for (let u = -h + 20; u < h - 10; u += 40) { bx(g, s, u - 2, u + 2, e > 0 ? 18.6 : -20, e > 0 ? 20 : -18.6, 0, 54, inn); bx(chunkAt(...trPt(s, 0)).g.glow, s, u + 16, u + 24, e > 0 ? 19.2 : -20, e > 0 ? 20 : -19.2, 34, 36, rgb01('#ffd08a')); }
+    for (const f of [-1, 1]) { bx(g, s, f * h - 5, f * h + 5, -40, -20, 0, 58, st); bx(g, s, f * h - 5, f * h + 5, 20, 40, 0, 58, st); bx(g, s, f * h - 5, f * h + 5, -40, 40, 54, 74, st); bx(g, s, f * h - 7, f * h + 7, -44, 44, 74, 79, shade(st, 1.15)); sign(s, f * h - 0, f * h + 0.01, 0, 60, 70, 1, 'HẦM ĐÁ ĐỎ', '#f2efe6', 'label');
+      const a = trPt(s + f * (h - 7), -20), b = trPt(s + f * (h - 7), 20), n = trAt(s).a; g.quad([a[0], 0.3, a[1]], [b[0], 0.3, b[1]], [b[0], 54, b[1]], [a[0], 54, a[1]], [Math.cos(n) * f, 0, Math.sin(n) * f], bk); }
+    hm(s, -h, h, -26, 26, 66); }
+  // ---- phố đường tàu: tube houses right up to the line, wires of lanterns over it, pots, washing
+  { const St = TR.street, wl = ['#e8d9a8', '#cfe0d2', '#e6c0a8', '#d6d2e6', '#f0ead8', '#bcd3dc'], lc = ['#ff5a3c', '#ffd34d', '#ff8a3c', '#7dffb0'].map(rgb01);
+    for (const H of St.H) {
+      const p = trPt(H.s, H.e * 49.5), c = Math.round(Math.cos(p[2])), n = Math.round(Math.sin(p[2])), f = [n * H.e, -c * H.e], ch = chunkAt(p[0], p[1]), g = ch.g.solid, ht = 62 + H.h % 58, w = rgb01(wl[H.h % wl.length]);
+      let top = 0; if (KIT_ON) top = kitLot({ cx: p[0], cz: p[1], f, along: 53, across: 45, h: ht, y: 0, name: 'casa_media', seed: H.h, wall: w, roof: red, vn: VN_ON }, ch); if (!top) { bx(g, H.s, -22.5, 22.5, H.e > 0 ? 23 : -76, H.e > 0 ? 76 : -23, 0, ht, w, red); hm(H.s, -22, 22, H.e > 0 ? 23 : -76, H.e > 0 ? 76 : -23, ht); }
+      if (H.cafe) sign(H.s, -15, 15, H.e * 22.4, 26, 33.5, -H.e, ['CÀ PHÊ ĐƯỜNG TÀU', 'TRÀ ĐÁ ĐƯỜNG RAY', 'CÀ PHÊ SÁT RAY', 'BIA HƠI GA CŨ'][(H.h >>> 3) % 4], ['#ffd34d', '#7dffb0', '#ff8ad5', '#ffb25a'][(H.h >>> 5) % 4], 'shop');
+      for (const u of [-19, 19]) { const q = trPt(H.s + u, H.e * 21.2); g.cyl(q[0], q[1], 0.5, 3.4, 1.3, 7, rgb01('#9a5a3c')); g.ico(q[0], 5.4, q[1], 2.1, rgb01((H.h + u) % 3 ? '#3f7d3a' : '#6a9a3e'), 1.2); }
+    }
+    for (let k = 0, s = St.s0 + 30; s < St.s1; s += 42, k++) { const a = trPt(s, -22.5), b = trPt(s + (k % 2 ? 14 : -14), 22.5), ch = chunkAt(a[0], a[1]), P = t => [lerp(a[0], b[0], t), 47 - Math.sin(Math.PI * t) * 3.5, lerp(a[1], b[1], t)]; for (let i = 0; i < 8; i++) { sBeam(ch.g.solid, P(i / 8), P((i + 1) / 8), 0.18, dark); if (i) { const q = P(i / 8); if (k % 3 === 0) { ch.g.solid.ico(q[0], q[1] - 1.9, q[2], 1.5, lc[(i + k) % 4], 1.1); ch.g.nglow.ico(q[0], q[1] - 1.9, q[2], 1.56, lc[(i + k) % 4], 1.1); } else ch.g.nglow.box(q[0] - 0.35, q[1] - 1, q[2] - 0.35, q[0] + 0.35, q[1] - 0.2, q[2] + 0.35, rgb01('#ffe9a8')); } } }
+    sign(St.s0 - 12, -18, 18, -24, 0, 0.01, -1, ' ', '#fff', 'label'); }
+  trMeshes();
+}
+// the cars themselves (model space: x forward, y up, z right; white parts take the instance's colour)
+function trMeshes() {
+  const W = [1, 1, 1], cr = rgb01('#f2ecdc'), dk = rgb01('#24272c'), gr = rgb01('#6f757b'), st = rgb01('#9aa0a6'), wd = rgb01('#8a5a34'), fl = rgb01('#77736a'), blu = rgb01('#1f4e8c'), yl = rgb01('#f0c23c'), lg = rgb01('#ffe7b0');
+  const bogie = (g, x) => { g.box(x - 13, 2.4, -6.6, x + 13, 5.2, 6.6, dk, dk, true); for (const a of [-8, 8]) for (const s of [-1, 1]) { wheel(g, x + a, 4.4, s * 5.4, 3, 1.1, 12, gr, st); g.box(x + a - 1.6, 3.4, s * 7 - 0.5, x + a + 1.6, 5.6, s * 7 + 0.5, dk); } };
+  // the coach: a floor, walls with open windows, a round roof, wooden benches in twos with an aisle
+  const c = new Geo(), cT = new Geo(), G2 = new Geo(), n2 = new Geo(), hl = TR_COACH / 2, NW = 9, d = (TR_COACH - 30) / NW;
+  cT.box(-hl, 7, -TR_W, hl, TR_FLOOR, TR_W, dk, fl, true); for (const x of [-hl + 26, hl - 26]) bogie(cT, x); cT.box(-22, 2.6, -9, 22, 7, 9, dk, dk, true);
+  for (const s of [-1, 1]) {
+    const z0 = s > 0 ? TR_W - 0.9 : -TR_W, z1 = z0 + 0.9; c.box(-hl + 12, TR_FLOOR, z0, hl - 12, 18.4, z1, W); cT.box(-hl + 12, 17, z0 - 0.12, hl - 12, 18.4, z1 + 0.12, cr, cr, true); c.box(-hl + 12, 29.6, z0, hl - 12, 33.4, z1, W, W, true); cT.box(-hl + 12, 7.4, z0 - 0.15, hl - 12, 8.8, z1 + 0.15, cr);
+    for (let k = 0; k <= NW; k++) { const x = -hl + 15 + k * d; c.box(x - 2.2, 18.4, z0, x + 2.2, 29.6, z1, W); }
+    for (let k = 0; k < NW; k++) { const x = -hl + 15 + k * d; cT.box(x + 2.2, 23.8, z0 + 0.25, x + d - 2.2, 24.4, z1 - 0.25, st, st, true); }
+    for (const e of [-1, 1]) { const x0 = e > 0 ? hl - 2 : -hl, x1 = x0 + 2; c.box(x0, TR_FLOOR, z0, x1, 33.4, z1, W); cT.box(e > 0 ? hl - 12 : -hl + 2, 6, s > 0 ? TR_W - 4 : -TR_W, e > 0 ? hl - 2 : -hl + 12, 7, s > 0 ? TR_W : -TR_W + 4, gr, gr, true); cT.box(e > 0 ? hl - 12.5 : -hl + 11.6, TR_FLOOR, z0 + 0.1, e > 0 ? hl - 11.6 : -hl + 12.5, 30, z1 - 0.1, yl); }
+    // curved roof edge
+    const za = s * TR_W, zb = s * (TR_W - 4); cT.quad([-hl, 33.4, za], [hl, 33.4, za], [hl, 36.6, zb], [-hl, 36.6, zb], [0, 0.7, s * 0.7], gr); cT.quad([-hl, 33.3, za], [hl, 33.3, za], [hl, 33.3, 0], [-hl, 33.3, 0], [0, -1, 0], cr);
+  }
+  cT.quad([-hl, 36.6, -TR_W + 4], [hl, 36.6, -TR_W + 4], [hl, 38, 0], [-hl, 38, 0], [0, 1, -0.12], gr); cT.quad([-hl, 36.6, TR_W - 4], [hl, 36.6, TR_W - 4], [hl, 38, 0], [-hl, 38, 0], [0, 1, 0.12], gr);
+  for (const e of [-1, 1]) { const x = e * (hl - 0.5); for (const s of [-1, 1]) c.box(x - 0.5, TR_FLOOR, s > 0 ? 4 : -TR_W, x + 0.5, 33.4, s > 0 ? TR_W : -4, W); c.box(x - 0.5, 28, -4, x + 0.5, 33.4, 4, W); cT.tri([x, 33.4, -TR_W], [x, 33.4, TR_W], [x, 38, 0], gr, [e, 0, 0]); cT.box(e > 0 ? hl : -hl - 4, 8, -3.4, e > 0 ? hl + 4 : -hl, 30, 3.4, dk); }
+  for (let k = -3; k <= 3; k++) cT.box(k * 22 - 4, 37.4, -2.4, k * 22 + 4, 39.4, 2.4, st);
+  for (const x of trRows()) for (const s of [-1, 1]) { const a = s > 0 ? 4 : -13.4, b = s > 0 ? 13.4 : -4; cT.box(x - 4, 14.2, a, x + 4, 15.2, b, wd, wd, true); cT.box(x - 4.8, 14.6, a, x - 3.8, 23.4, b, wd); cT.box(x - 3, TR_FLOOR, a + 1, x + 3, 14.2, a + 1.8, dk); cT.box(x - 3, TR_FLOOR, b - 1.8, x + 3, 14.2, b - 1, dk); }
+  for (let k = -2; k <= 2; k++) G2.box(k * 30 - 9, 32, -2.4, k * 30 + 9, 33.2, 2.4, lg, lg, true);
+  // night: the light of the lamps on the inside walls, seen through the windows
+  for (const s of [-1, 1]) { const z = s * (TR_W - 0.95), q = (x0, x1, y0, y1) => cT.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, -s], cr); q(-hl + 12, hl - 12, TR_FLOOR, 18.4); q(-hl + 12, hl - 12, 29.6, 33.2); for (let k = 0; k <= NW; k++) { const x = -hl + 15 + k * d; q(x - 2.2, x + 2.2, 18.4, 29.6); } }
+  for (const s of [-1, 1]) { const z = s * (TR_W - 1), q = (x0, x1, y0, y1) => n2.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, -s], rgb01('#c8925a')); q(-hl + 12, hl - 12, TR_FLOOR, 18.4); q(-hl + 12, hl - 12, 29.6, 33.2); for (let k = 0; k <= NW; k++) { const x = -hl + 15 + k * d; q(x - 2.2, x + 2.2, 18.4, 29.6); }
+    n2.quad([-hl + 12, 33.1, s * 13], [hl - 12, 33.1, s * 13], [hl - 12, 33.1, 0], [-hl + 12, 33.1, 0], [0, -1, 0], rgb01('#e8b878')); }
+  // the engine: a cab at each end, a grille, a stripe
+  const l = new Geo(), lT = new Geo(), LG = new Geo(), h2 = TR_LOCO / 2;
+  lT.box(-h2 + 3, 7, -13, h2 - 3, TR_FLOOR, 13, dk, dk, true); for (const x of [-h2 + 28, h2 - 28]) bogie(lT, x); lT.box(-26, 2.4, -9, 26, 7, 9, gr, gr, true);
+  l.box(-h2 + 4, TR_FLOOR, -13.6, h2 - 26, 35, 13.6, W, gr); lT.box(-h2 + 3.8, 18, -13.8, h2 - 25.9, 21, 13.8, cr); lT.box(-h2 + 3.7, 11, -13.9, h2 - 25.8, 12.6, 13.9, yl);
+  for (let k = 0; k < 7; k++) for (const s of [-1, 1]) { const x = -50 + k * 13; lT.box(x, 23, s * 13.7 - 0.3, x + 9, 31, s * 13.7 + 0.3, dk); }
+  for (let k = 0; k < 4; k++) lT.cyl(-46 + k * 20, 0, 35, 37.6, 6, 12, st, dk); lT.box(30, 35, -3, 38, 39.4, 3, dk);
+  { const x0 = h2 - 26, x1 = h2 - 2; for (const s of [-1, 1]) { const z = s * 13; l.box(x0, TR_FLOOR, s > 0 ? 12.7 : -13.6, x1, 22, s > 0 ? 13.6 : -12.7, W); l.box(x0, 31, s > 0 ? 12.7 : -13.6, x1 - 4, 35, s > 0 ? 13.6 : -12.7, W, W, true); l.box(x1 - 3, 22, z - 0.5, x1 - 1.4, 31.4, z + 0.5, W); lT.box(x0, 18, s > 0 ? 13.6 : -13.8, x1, 21, s > 0 ? 13.8 : -13.6, cr); }
+    l.box(x1 - 1, TR_FLOOR, -13.6, x1 + 2, 22, 13.6, W, W, true); lT.box(x1 + 1.9, 13, -13.6, x1 + 2.2, 17, 13.6, cr); l.box(x1 - 4, 31, -13.6, x1, 35, 13.6, W, W, true); lT.box(x0 - 2, 34.6, -13.8, x1 + 0.6, 36, 13.8, gr, gr, true); l.box(x1 - 2.6, 22, -0.6, x1 - 1.4, 31, 0.6, W); lT.box(x1 - 8, TR_FLOOR, -12.6, x1 - 1, 20.6, 12.6, dk, gr); lT.box(x1 - 14, 14, -8, x1 - 9.4 - 3, 15.4, -2, wd, wd, true); lT.box(x1 - 15, 15, -8, x1 - 14, 23, -2, wd);
+    lT.box(x1 + 2, 4, -12, x1 + 5, 8.5, 12, yl); l.cone && 0; for (const s of [-1, 1]) { LG.cyl && LG.box(x1 + 2, 14.4, s * 9 - 1.8, x1 + 2.7, 17.6, s * 9 + 1.8, [1, 0.96, 0.84]); } LG.box(x1 - 0.2, 32, -2.4, x1 + 0.6, 34.6, 2.4, [1, 0.96, 0.84]); lT.box(-h2 + 1, 8, -3.4, -h2 + 4, 30, 3.4, dk); }
+  IM.trCar = glInst(c, 8); IM.trCarT = glInst(cT, 8); IM.trLocoT = glInst(lT, 4); IM.trCarG = glInst(G2, 8); IM.trCarN = glInst(n2, 8); IM.trLoco = glInst(l, 4); IM.trLocoG = glInst(LG, 4);
+  const arm = new Geo(); for (let k = 0; k < 7; k++) arm.box(k * 6, -0.6, -0.35, k * 6 + 6, 0.6, 0.35, k % 2 ? [0.95, 0.94, 0.9] : rgb01('#c8291c'), null, true); arm.box(-5, -1.4, -0.8, -1, 1.4, 0.8, dk, dk, true); IM.trArm = glInst(arm, 64);
+  const lp = new Geo(); lp.box(-0.5, -1.2, -1.2, 0.5, 1.2, 1.2, [1, 1, 1]); IM.trLamp = glInst(lp, 96);
+  const tb = new Geo(), rc = rgb01('#c9553a'); tb.box(-3.6, 4.2, -2.8, 3.6, 4.7, 2.8, W, W, true); for (const x of [-3, 3]) for (const z of [-2.2, 2.2]) tb.box(x - 0.25, 0, z - 0.25, x + 0.25, 4.2, z + 0.25, gr); tb.cyl(-1.4, 0.6, 4.7, 6.2, 0.5, 6, rgb01('#5a3a22')); tb.cyl(1.3, -0.7, 4.7, 6.2, 0.5, 6, rgb01('#e8e0c8')); IM.trTab = glInst(tb, 40);
+  const so = new Geo(); so.box(-1.7, 0, -1.7, 1.7, 2.1, 1.7, shade(rc, 0.8), W); IM.trStool = glInst(so, 90);
+}
+const trRows = () => { const r = []; for (let x = -58; x <= 62; x += 15) r.push(x); return r; };
+
+/* ---------- the trains' day ---------- */
+const trGap = (a, b) => trMod(b - a);   // how far b lies ahead of a
+function trCarPose(T, i, o) {
+  const C = TR_CARS[i], h = C.l * 0.36, a = trAt(T.s - C.c + h), b = trAt(T.s - C.c - h); o = o || {};
+  o.x = (a.x + b.x) / 2; o.y = (a.y + b.y) / 2; o.a = Math.atan2(a.y - b.y, a.x - b.x); return o;
+}
+// seconds until some train's front reaches s (0 while one stands or runs over it); hold: a train waiting at its platform counts from its leaving
+function trEta(s, pad) {
+  let best = 1e9;
+  for (const T of TR.T) {
+    const back = trGap(s - (pad || 0), T.s); if (back < T.len + (pad || 0) * 2) return 0;   // over it now
+    const d = trGap(T.s, s) - (pad || 0), wait = T.dwell > 0 ? T.dwell : 0, stop = trGap(T.s, TR.ST[T.st].stop);
+    const t = T.dwell > 0 ? wait + Math.sqrt(2 * d / TR_ACC) : d < stop + 5 ? d / Math.max(40, T.v) : 1e9; if (t < best) best = t;
+  }
+  return best;
+}
+function trTick(dt) {
+  if (!TR.T.length) return;
+  for (const T of TR.T) {
+    const o = TR.T[1 - T.id], S = TR.ST[T.st], v0 = T.v;
+    if (T.dwell > 0) { T.dwell -= dt; T.dwT = (T.dwT || 0) + dt; T.v = 0; if (T.man) T.dwell = 0; if (T.dwell <= 0) { T.st = (T.st + 1) % TR.ST.length; T.trip++; T.dwT = 0; trHorn(T, 0.5); } }
+    else {
+      const d = trGap(T.s, S.stop), front = trGap(T.s, o.s - o.len) - 220; let want = Math.min(TR_V, Math.sqrt(2 * TR_ACC * 0.9 * Math.max(0, front)));
+      if (T.man) { want = Math.min(want, 300); T.v = Math.max(0, T.v + (T.v > want ? -90 : T.thr > 0 ? 30 : T.thr < 0 ? -70 : -4) * dt); if (d > TRK.L - 400 && T.passed !== T.st) { T.passed = T.st; T.st = (T.st + 1) % TR.ST.length; } }
+      else { if (d < 6000) want = Math.min(want, Math.sqrt(2 * TR_ACC * 0.9 * d) + 2); T.v += clamp(want - T.v, -90 * dt, TR_ACC * dt); if (d < 2 && T.v < 40 || d > TRK.L - 60) { T.v = 0; T.dwell = 16; T.dwT = 0; trArrive(T, S); } }
+      T.s = trMod(T.s + T.v * dt);
+    }
+    T.acc = (T.v - v0) / Math.max(dt, 1e-3); trSound(T, dt);
+  }
+  // crossings
+  TR.cls = TR.cls || []; TR.cls.length = 0; let bell = 0;
+  for (const c of TR.X) { const e = trEta(c.s, c.w + 12); c.on = e < 6.5; c.k = clamp(c.k + (c.on ? dt / 2.2 : -dt / 2.6), 0, 1); if (c.on || c.k > 0.4) TR.cls.push(c); if (c.on && vol(c.x, c.y) > bell) { bell = vol(c.x, c.y); TR.bellAt = c; } }
+  if (bell > 0.05 && (TR.bells -= dt) <= 0) { TR.bells = 0.42; TR.bk = !TR.bk; tone(TR.bk ? 1175 : 988, 0.3, 0.07 * bell, 'triangle', 0, 0, spat(TR.bellAt.x, TR.bellAt.y)); }
+  trHits(dt); trCafeTick(dt); trRideTick(dt);
+  // near the café street for the first time: what this is
+  if (P.active && !(TR.seen & 1) && dist2(P.x, P.y, TR.street.x, TR.street.y) < 340 * 340 && !G.over) { TR.seen |= 1; toast('PHỐ ĐƯỜNG TÀU · nhà sát hai bên ray. Nghe chuông thì nép vào tường!', 5); }
+}
+function trArrive(T, S) {
+  const R = TR.ride; if (!R || R.T !== T) return;
+  R.st = S.i; TR.done |= 1 << S.i; toast('Tàu đến ' + S.name + ' · ' + S.sub, 4);
+  if (TR.done === 15 && !(TR.seen & 2)) { TR.seen |= 2; G.money += 200000; sfxSuccess(); bigMsg('ĐỦ BỐN GA', 'Đã đi tàu tới cả bốn ga · +' + fmtMoney(200000), '', 3.5); save(); }
+}
+/* ---------- sounds: horn, wheels over the joints, the rumble ---------- */
+function trHorn(T, k) { const p = trAt(T.s), v = vol(p.x, p.y); if (v < 0.03) return; const d = spat(p.x, p.y, true), t = now0(); for (const [q, l] of [[0, 0.5], [0.7, 1.1]]) for (const f of [311, 392, 466]) tone(f, l, 0.075 * v * (k || 1), 'sawtooth', t + q, f * 0.985, d); }
+function trSound(T, dt) {
+  const i = TR.ride && TR.ride.T === T ? null : trNearCar(T), p = i ? i : TR.ride ? { x: P.x, y: P.y } : null, v = p ? vol(p.x, p.y) : 0;
+  // the horn before a crossing or the café street
+  T.hornT -= dt; if (T.v > 60 && T.hornT <= 0) { let near = false; for (const c of TR.X) { const d = trGap(T.s, c.s); if (d > 300 && d < 520) near = true; } const d = trGap(T.s, TR.street.s0); if (d > 500 && d < 760) near = true; if (near) { T.hornT = 6; trHorn(T, 1); } }
+  if (v < 0.03 || T.v < 8) return;
+  const k = Math.min(1, T.v / 200) * v * (TR.ride && TR.ride.T === T ? 0.45 : 1); T.clk += T.v * dt;
+  if ((T.rum = (T.rum || 0) - dt) <= 0) { T.rum = 0.22; nz(0.34, 150 + T.v * 0.5, 0.3 * k, 'lowpass', 0, spat(p.x, p.y)); }
+  if (T.clk > 62) { T.clk %= 62; const t = now0(), d = spat(p.x, p.y); for (const q of [0, 0.075]) { nz(0.045, 1300, 0.17 * k, 'bandpass', 1.4, d, t + q); tone(105, 0.06, 0.13 * k, 'sine', t + q, 70, d); } }
+}
+function trNearCar(T) { let b = null, bd = 1e9; for (let i = 0; i < TR_CARS.length; i++) { const p = trAt(T.s - TR_CARS[i].c), d = dist2(p.x, p.y, cam.x, cam.y); if (d < bd) { bd = d; b = p; } } return b; }
+
+/* ---------- traffic: the speed a car may keep towards a closed crossing (2-game.js: both drivers) ---------- */
+function trCap(v) {
+  const L = TR.cls; if (!L || !L.length || v.boat) return 1e9;
+  for (const c of L) {
+    const dx = v.x - c.x, dy = v.y - c.y; if (dx * dx + dy * dy > 330 * 330) continue;
+    const ca = Math.cos(c.a), sa = Math.sin(c.a), u = dx * ca + dy * sa, w = -dx * sa + dy * ca, to = -Math.sign(w) * (-Math.cos(v.a) * sa + Math.sin(v.a) * ca), gap = Math.abs(w) - 31 - v.d.L / 2;
+    if (Math.abs(u) < c.w + 26 && to > 0.35 && gap > -14) return Math.max(0, gap < 6 ? 0 : followSpeed(gap + 4, 0));
+  }
+  return 1e9;
+}
+/* ---------- what the train hits; people keep off the line ---------- */
+function trHits(dt) {
+  for (const v of vehicles) {
+    const m = TR_W + v.d.W / 2 + 1; if (v.boat || (v.ez || 0) > 12) continue; const d = trD(v.x, v.y); if (Math.abs(d) > TR_W + v.d.L / 2 + 2) continue;
+    const s = trS(v.x, v.y);
+    for (const T of TR.T) {
+      const rel = trGap(s, T.s + v.d.L / 2), p = trAt(s), ca = Math.abs(Math.cos(v.a - p.a)), sz = v.d.L / 2 * Math.sqrt(1 - ca * ca) + v.d.W / 2 * ca + TR_W; if (rel > T.len + v.d.L || Math.abs(d) > sz) continue;
+      const out = d >= 0 ? 1 : -1, nx = Math.sin(p.a) * out, ny = -Math.cos(p.a) * out, pen = sz - Math.abs(d);
+      v.sleep = false;
+      if (rel < v.d.L + 26 && T.v > 26) {   // the front: thrown ahead and aside
+        if ((v._trT || 0) < G.t) { v._trT = G.t + 1.2; const f = T.v; v.vx = Math.cos(p.a) * f * 1.05 + nx * (90 + f * 0.6); v.vy = Math.sin(p.a) * f * 1.05 + ny * (90 + f * 0.6); v.w = rr(-7, 7); v.x += nx * 6; v.y += ny * 6; onVehicleImpact(v, f * 2.2, v.x - Math.cos(p.a) * 10, v.y - Math.sin(p.a) * 10, null); sfxCrash(420, v.x, v.y); if (P.car === v) { cam.shake = Math.max(cam.shake || 0, 16); toast('TÀU ĐÂM! Thấy gác chắn hạ thì dừng lại nhé', 3.5); } }
+        else { v.x += nx * 90 * dt; v.y += ny * 90 * dt; }
+      } else { const vn = v.vx * nx + v.vy * ny; v.x += nx * pen; v.y += ny * pen; if (vn < 0) { v.vx -= 1.25 * vn * nx; v.vy -= 1.25 * vn * ny; if (vn < -70) onVehicleImpact(v, -vn, v.x - nx * v.d.W / 2, v.y - ny * v.d.W / 2, null); } v.vx += Math.cos(p.a) * T.v * 0.6 * dt; v.vy += Math.sin(p.a) * T.v * 0.6 * dt; }
+    }
+  }
+  for (const L of [peds, zombies, cops, gangers, raiders, mates, soldiers]) for (const e of L) {
+    if (e.inCar || e.state === 'dead' || (e.ez || 0) > 8) continue; const d = trD(e.x, e.y), ad = Math.abs(d); if (ad > 21) continue;
+    const s = trS(e.x, e.y); for (const T of TR.T) {
+      const rel = trGap(s, T.s), a = trAt(s).a, o = d >= 0 ? 1 : -1, nx = Math.sin(a) * o, ny = -Math.cos(a) * o;
+      if (rel < T.len) { if (ad > TR_W + 4) continue; if (rel < 30 && T.v > 40 && e.state !== 'down') { if (L === peds) knockPed(e, null, nx, ny, 190); else if (L === zombies) hurtZombie(e, 9999, nx, ny, false); } const k = TR_W + 4 - ad; e.x += nx * k; e.y += ny * k; }
+      else if (L !== zombies && T.v > 20 && trGap(T.s, s) < T.v * 3.2 + 40) { e.x += nx * 42 * dt; e.y += ny * 42 * dt; }   // the horn: off the line
+    }
+  }
+  if (P.active && !P.car && !TR.ride && !G.over && (P.ez || 0) < 8) {
+    const d = trD(P.x, P.y), ad = Math.abs(d), St = TR.street; if (ad < TR_W + 4 && !(CLP.sit && CLP.sit.ray)) { const s = trS(P.x, P.y), a = trAt(s).a, o = d >= 0 ? 1 : -1, nx = Math.sin(a) * o, ny = -Math.cos(a) * o;
+      for (const T of TR.T) { const rel = trGap(s, T.s + 4); if (rel > T.len + 8) { if (ad > 9 && s > St.s0 && s < St.s1 && T.v > 30 && trGap(T.s, s) < T.v * 1.3 + 20) { P.x += nx * 24 * dt; P.y += ny * 24 * dt; } continue; } const k = TR_W + 4 - ad;
+        if (rel < 34 && T.v > 40 && P.downT <= 0) { if (CLP.sit) clStand(); P.x += nx * 5; P.y += ny * 5; hurtPlayer(PLAYER_HP * 0.75 * Math.min(1, T.v / 220), null); knockPlayer(nx, ny, 260); cam.shake = 14; sfxThud(P.x, P.y); toast('BỊ TÀU TÔNG! Nghe còi là phải tránh xa đường ray', 3.5); } else { P.x += nx * k; P.y += ny * k; } } }
+  }
+}
+
+/* ---------- phố đường tàu: tables beside the rails, folded away when the train comes ---------- */
+function trCafeTick(dt) {
+  const St = TR.street, near = dist2(cam.x, cam.y, St.x, St.y) < 900 * 900; St.near = near; if (!near) return;
+  for (const c of TR.cafe) {
+    const e = trEta(c.s, 30), go = e < 7.5; c.k = clamp((c.k || 0) + (go ? dt / 1.5 : -dt / 2.4), 0, 1);
+    if (!c.ppl) { const r = mulberry32(c.seed), n = 1 + Math.floor(r() * 2.99); c.ppl = []; for (let i = 0; i < n; i++) c.ppl.push({ look: makeLook(), u: [-6, 6, 0][i], w: [0, 0, -4.6][i], act: ['drink', 'talk', 'phone', 'text', 'smoke', 'cheers'][Math.floor(r() * 6)], ph: r() * 9 }); }
+  }
+  // the player at a table there is moved to the wall as well
+  const S = CLP.sit; if (S && S.ray) { const c = S.ray, w = lerp(c.w, 20.4, c.c.k) * c.c.e, q = trPt(c.c.s + c.u, w); S.x = q[0]; S.y = q[1]; if (c.c.k > 0.05 && !c.said) { c.said = true; toast('TÀU TỚI! Cả phố dọn bàn ghế, nép sát vào tường', 3.5); } if (c.c.k <= 0) c.said = false; }
+}
+function trCafeNear() { if (!TR.street.near || !P.active || P.car || P.downT > 0 || G.over || ZG.on || CLP.sit) return null; let b = null, bd = 30 * 30; for (const c of TR.cafe) { if ((c.k || 0) > 0.05) continue; const q = trPt(c.s, c.e * 15), d = dist2(q[0], q[1], P.x, P.y); if (d < bd) { bd = d; b = c; } } return b; }
+function drawTau() {
+  if (!IM.trCar) return; const N = R3.night, o = {}, P1 = TR.ride, low = LOWEND ? 2 : 5;
+  for (const T of TR.T) for (let i = 0; i < TR_CARS.length; i++) {
+    trCarPose(T, i, o); if (!inView(o.x, o.y, 110)) continue; const ro = Math.sin(T.s * 0.021 + i * 1.7) * 0.006 * Math.min(1, T.v / 120), y = Math.sin(T.s * 0.05 + i) * 0.12 * Math.min(1, T.v / 120), c = i ? (T.id ? [0.1, 0.25, 0.44] : [0.42, 0.07, 0.06]) : [0.5, 0.08, 0.06];
+    instPush(i ? IM.trCar : IM.trLoco, o.x, y, o.y, o.a, 0, ro, 1, ...c, 0); instPush(i ? IM.trCarT : IM.trLocoT, o.x, y, o.y, o.a, 0, ro, 1, 1, 1, 1, 0); if (i) { if (N > 0.15 || TR.dark) { instPush(IM.trCarG, o.x, y, o.y, o.a, 0, ro, 1, 1, 1, 1, 1); instPush(IM.trCarN, o.x, y, o.y, o.a, 0, ro, 1, 1, 1, 1, 0.55); } } else instPush(IM.trLocoG, o.x, y, o.y, o.a, 0, ro, 1, 1, 1, 1, N > 0.15 ? 1 : 0.35);
+    const ca = Math.cos(o.a), sa = Math.sin(o.a);
+    if (!i && N > 0.2) { qPush(QB.decA, o.x + ca * 250, 1.2, o.y + sa * 250, o.a, 380, 110, ...atCell(AT.cone), 1, 0.95, 0.8, 0.8 * N); }
+    if (dist2(o.x, o.y, CAM.eye[0], CAM.eye[2]) > 420 * 420) continue;
+    // passengers: other people after each station
+    if (i) { const R = trRows(); let n = 0; for (let k = 0; k < R.length && n < low + 3; k++) for (const s of [-1, 1]) { const h = hash3(T.id * 40 + i, k * 2 + s, T.trip + 5); if (h % 5 > 2 || n >= low + 3) continue; if (P1 && P1.T === T && P1.i === i && P1.mode === 'in' && Math.abs(P1.u - R[k]) < 9 && Math.sign(P1.w) === s) continue; n++; const u = R[k] + 0.6, w = s * 9.4, L = trLook(h); castP(L, o.x + u * ca - w * sa, o.y + u * sa + w * ca, o.a, 0, false, { pose: 'pass', ez: TR_FLOOR + y, y: CL_SY(5.2), noSh: true, act: ['phone', null, 'text', 'talk'][h % 4], tm: G.t + h % 9 }); } }
+    else if (!(P1 && P1.T === T && P1.mode === 'cab')) { const u = TR_LOCO / 2 - 14, w = -5; castP(TR_DRV, o.x + u * ca - w * sa, o.y + u * sa + w * ca, o.a, 0, false, { pose: 'pass', ez: TR_FLOOR + y, y: CL_SY(5.4), noSh: true }); }
+  }
+  for (const c of TR.X) {
+    if (!inView(c.x, c.y, 130) || dist2(c.x, c.y, cam.x, cam.y) > 1500 * 1500) continue; const k = c.k * c.k * (3 - 2 * c.k), bl = c.on && Math.sin(G.t * 7) > 0;
+    for (const e of [-1, 1]) for (const f of [-1, 1]) { const q = trPt(c.s + f * (c.w + 4), e * 27); instPush(IM.trArm, q[0], 9, q[1], c.a + (f > 0 ? Math.PI : 0), (1 - k) * 1.35, 0, (c.w + 2) / 42, 1, 1, 1, 0); for (const z of [-1, 1]) { const on = c.on && (bl ? z > 0 : z < 0); for (const t of [-1, 1]) instPush(IM.trLamp, q[0] + Math.cos(c.a) * z * 2.4 - Math.sin(c.a) * t * 0.7, 18.6, q[1] + Math.sin(c.a) * z * 2.4 + Math.cos(c.a) * t * 0.7, c.a + Math.PI / 2, 0, 0, 1, on ? 1 : 0.25, on ? 0.12 : 0.04, on ? 0.08 : 0.04, on ? 1 : 0); } }
+    if (dist2(c.x, c.y, cam.x, cam.y) < 500 * 500) { const q = trPt(c.s + c.w + 14, 24); castP(TR_GUARD, q[0], q[1], c.on ? c.a + Math.PI : c.a - Math.PI / 2, 0, false, { act: c.on ? 'wave' : null }); }
+  }
+  // people on the platforms: waiting, getting on, new ones coming out of the hall
+  for (const S of TR.ST) {
+    if (!inView(S.yard[0], S.yard[1], 320) || dist2(S.x, S.y, cam.x, cam.y) > 800 * 800) continue; if (!S.w) { S.w = []; for (let k = 0; k < (LOWEND ? 4 : 9); k++) S.w.push({ look: makeLook(), u: [-250, -215, -165, -60, -28, 34, 70, 170, 235][k], w: 26 + hash3(k, S.i, 7) % 16, act: ['phone', 'talk', 'text', null, 'back', 'smoke'][hash3(k, S.i, 9) % 6], a: rr(-0.7, 0.7) }); S.t0 = G.t - 99; }
+    const T = TR.T.find(T => T.dwell > 0 && T.st === S.i); if (T) S.t0 = G.t; const el = T ? T.dwT : 0, back = G.t - S.t0;
+    S.w.forEach((p, k) => { let w = p.w, mv = false, a = S.a - Math.PI / 2 + p.a; if (T) { const t = clamp((el - 3 - k * 0.5) / 2.2, 0, 1); if (t >= 1) return; w = lerp(p.w, 13, t); mv = t > 0; if (mv) a = S.a - Math.PI / 2; } else if (back < 99) { const t = clamp((back - 6 - k * 3) / 3, 0, 1); if (t <= 0) return; w = lerp(50, p.w, t); mv = t < 1; if (mv) a = S.a - Math.PI / 2; } const q = trPt(S.s + p.u, w); castP(p.look, q[0], q[1], a, G.t * 8 + k, mv, { act: mv ? null : p.act }); });
+  }
+  // the cafés
+  if (TR.street.near) for (const c of TR.cafe) {
+    const q0 = trPt(c.s, c.e * 15); if (!inView(q0[0], q0[1], 40)) continue; const k = (c.k || 0), ks = k * k * (3 - 2 * k), w = lerp(15, 21, ks) * c.e, t = trPt(c.s, w), col = c.seed % 3 ? [0.75, 0.2, 0.15] : [0.2, 0.42, 0.7];
+    instPush(IM.trTab, t[0], 0.5 + ks * 2.4, t[1], q0[2], 0, 0, 1, ...(c.seed % 2 ? [0.62, 0.42, 0.26] : [0.85, 0.86, 0.88]), 0);
+    if (c.ppl) c.ppl.forEach((p, i) => { const mv = k > 0.02 && k < 0.98, up = k > 0.02, pu = c.s + p.u * lerp(1, 1.35, ks), pw = lerp(15 - p.w * -1, 20.2, ks) * c.e, q = trPt(pu, pw), f = trPt(c.s, c.e * 15), a = up ? q0[2] - c.e * Math.PI / 2 : Math.atan2(f[1] - q[1], f[0] - q[0]);
+      const st = trPt(c.s + p.u * lerp(1, 0.7, ks), lerp(15 + p.w, 22, ks) * c.e); instPush(IM.trStool, st[0], 0.5 + (ks > 0.5 ? 4 + i * 2.2 : 0), st[1], q0[2], 0, 0, 1, ...col, 0);
+      castP(p.look, q[0], q[1], a, G.t * 9 + p.ph, mv, up ? { act: k > 0.9 ? (i % 2 ? 'phone' : null) : null, ez: 0.5 } : { pose: 'pass', y: CL_SIT_LOW, ez: 0.5, act: p.act }); });
+  }
+}
+const TR_DRV = { shirt: '#c9d6e2', pants: '#1d2a40', skin: '#c68c5f', hair: '#1a1410', hat: false }, TR_GUARD = { shirt: '#c9d6e2', pants: '#1d2a40', skin: '#b9875f', hair: '#1a1410', hat: false };
+const TR_LK = new Map(); function trLook(h) { const k = h % 40; let L = TR_LK.get(k); if (!L) TR_LK.set(k, L = makeLook()); return L; }
+
+/* ---------- riding ---------- */
+const TR_V0 = { home: true, k: 'tau', K: { open: [[0, 24]] } };
+// the car of a train beside the player (on foot): {T, i, u} or null
+function trBeside(r) {
+  if (!P.active || P.car || P.downT > 0 || G.over || ZG.on || CLP.sit || (P.ez || 0) > 8) return null; const d = trD(P.x, P.y); if (Math.abs(d) > (r || 36)) return null; const s = trS(P.x, P.y);
+  for (const T of TR.T) { const rel = trGap(s, T.s); for (let i = 0; i < TR_CARS.length; i++) if (Math.abs(rel - TR_CARS[i].c) < TR_CARS[i].l / 2 + 3) return { T, i, u: TR_CARS[i].c - rel, d }; }
+  return null;
+}
+function trBoard(T, i, u, mode, free) {
+  const R0 = trRows(); TR.ride = { T, i, u: mode === 'in' ? R0.reduce((a, b) => Math.abs(b - u) < Math.abs(a - u) ? b : a) + 0.6 : mode === 'cab' ? TR_LOCO / 2 - 14 : u, w: mode === 'in' ? (trD(P.x, P.y) > 0 ? -9.4 : 9.4) : mode === 'cab' ? -5 : 0, mode, z: 0, vz: 0, cam: CAM.mode, pa: null, st: -1 };
+  if (P.cover) coverLeave(); P.aiming = false; P.crouch = false; P.vx = P.vy = 0; P.z = 0; TR.rides++; sfxDoor(); CLP.sit = { V: TR_V0, tr: true, inside: mode === 'roof', x: P.x, y: P.y, a: 0, sy: CL_SY(mode === 'cab' ? 5.4 : 5.2) };
+  if (mode === 'cab') { T.man = true; T.thr = 0; } if (mode !== 'roof') { CAM.mode = 3; CAM.pitch = 0.03; } trRidePos(0); CAM.yaw = P.a + (mode === 'in' ? -Math.sign(TR.ride.w) * -0.9 : 0);
+  toast(mode === 'cab' ? 'LÁI TÀU · W tăng tốc · S phanh · SPACE kéo còi · ' + (IN.touch ? 'chạm ĐỘI' : 'G') + ' để thôi' : mode === 'roof' ? 'TRÊN NÓC TÀU · đi lại được, nhảy qua khe toa' : free ? 'Đã nhảy lên tàu đang chạy!' : 'Đã mua vé · ngồi bên cửa sổ ngắm cảnh', 4.5);
+}
+const _trP = {};
+function trRidePos(dt) {
+  const R = TR.ride, o = trCarPose(R.T, R.i, _trP), ca = Math.cos(o.a), sa = Math.sin(o.a); P.x = o.x + R.u * ca - R.w * sa; P.y = o.y + R.u * sa + R.w * ca; if (R.pa !== null) CAM.yaw = wrapAng(CAM.yaw + wrapAng(o.a - R.pa)); R.pa = o.a;
+  P.ez = R.mode === 'roof' ? TR_ROOF : TR_FLOOR; P._ef = ELEV_F; P._ex = P.x; P._ey = P.y; if (R.mode !== 'roof') { P.a = o.a; P.z = 0; } const S = CLP.sit; if (S) { S.x = P.x; S.y = P.y; S.a = P.a; }
+  R.dark = !!(TR.tun && trGap(TR.tun.s0, R.T.s - TR_CARS[R.i].c) < TR.tun.s1 - TR.tun.s0); TR.dark = R.dark; cam.x = P.x; cam.y = P.y;
+}
+// called for the sitting player (clSitUpdate): the roof can be walked on, the cab driven
+function trRideCtl(dt, c) {
+  const R = TR.ride; if (!R) { CLP.sit = null; return; } P.vx = P.vy = 0;
+  let mx = 0, my = 0; if (c.joy) { if (c.mag > 0.12) { const l = Math.hypot(c.jx, c.jy) || 1; mx = c.jx / l * c.mag; my = c.jy / l * c.mag; } } else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } }
+  if (R.mode === 'cab') { R.T.thr = c.thr || (IN.joy.on && Math.abs(IN.joy.y - IN.joy.oy) > 14 ? -Math.sign(IN.joy.y - IN.joy.oy) : 0); if (c.jump && R.T.hornT < 4.4) { R.T.hornT = 6; trHorn(R.T, 1.2); } return; }
+  if (R.mode !== 'roof') return;
+  const C = TR_CARS[R.i], sp = Math.hypot(mx, my) > 0.1 ? (c.sprint || c.joy && c.mag > 0.9 ? 78 : 34) : 0, a = _trP.a || 0, du = (mx * Math.cos(a) + my * Math.sin(a)) * sp * dt, dw = (-mx * Math.sin(a) + my * Math.cos(a)) * sp * dt; R.u += du; R.w += dw;
+  if (sp) { P.a += wrapAng(Math.atan2(my, mx) - P.a) * Math.min(1, 14 * dt); P.phase += sp * dt * 0.17; P.vx = mx * sp; P.vy = my * sp; } else P.vx = P.vy = 0;
+  if (c.jump && R.z <= 0) { R.vz = 62; R.z = 0.1; sfxJump(); } if (R.z > 0) { R.z += R.vz * dt; R.vz -= 190 * dt; if (R.z <= 0) { R.z = 0; sfxThud(P.x, P.y); } } P.z = R.z;
+  if (R.u > C.l / 2 + 4) { if (R.i > 0) { R.u -= C.l / 2 + TR_GAP + TR_CARS[R.i - 1].l / 2; R.i--; } else R.u = C.l / 2 + 4; } else if (R.u < -C.l / 2 - 4) { if (R.i < TR_CARS.length - 1) { R.u += C.l / 2 + TR_GAP + TR_CARS[R.i + 1].l / 2; R.i++; } else R.u = -C.l / 2 - 4; }
+  if (Math.abs(R.w) > TR_W + 1) trOff(false, Math.sign(R.w));
+}
+function trRideTick(dt) {
+  const R = TR.ride; if (!R) return; if (!P.active || P.car || G.over || !CLP.sit || !CLP.sit.tr) { trEnd(); return; } trRidePos(dt);
+}
+function trEnd() { const R = TR.ride; if (!R) return; if (R.mode === 'cab') { R.T.man = false; R.T.thr = 0; } if (CLP.sit && CLP.sit.tr) CLP.sit = null; CAM.mode = R.cam === 3 ? 3 : R.cam; TR.ride = null; TR.dark = false; P.ez = 0; P.z = 0; }
+// down from the train: onto the platform side when it stands at a station, else a jump
+function trOff(quiet, side) {
+  const R = TR.ride; if (!R) return; const T = R.T, s = T.s - TR_CARS[R.i].c + R.u, at = T.v < 6 && T.dwell > 0, w0 = side || 1; let q = null;
+  for (const w of at ? [28, 24, 34, -28] : [w0 * 26, -w0 * 26, w0 * 32, -w0 * 32]) { const p = trPt(s, w); if (!solidAt(p[0], p[1]) && !circAt(p[0], p[1], 5)) { q = p; q.w = w; break; } } if (!q) q = trPt(s, w0 * 24);
+  if (R.dark || (trGap(TR.river.s0 - 10, s) < TR.river.s1 - TR.river.s0 + 20)) { if (!quiet) { toast(R.dark ? 'Đang trong hầm, chưa xuống được' : 'Đang trên cầu, chưa xuống được', 2.5); if (R.w > TR_W) R.w = TR_W - 1; if (R.w < -TR_W) R.w = 1 - TR_W; return; } }
+  const v = T.v, a = trAt(s).a, roof = R.mode === 'roof'; trEnd(); P.x = q[0]; P.y = q[1]; P._ef = -9; P.ez = 0; cam.x = P.x; cam.y = P.y; if (quiet) return;
+  if (v > 70 || roof && v > 25) { hurtPlayer(PLAYER_HP * Math.min(0.45, (v - 25) / 420 + (roof ? 0.06 : 0)), null); const k = Math.sign(q.w || 1); knockPlayer(-Math.sin(a) * k, Math.cos(a) * k, 60); P.vx += Math.cos(a) * v * 0.8; P.vy += Math.sin(a) * v * 0.8; } else sfxStep(P.x, P.y, false, false, false);
+}
+function trRideHint() { const R = TR.ride, k = clKey(); if (!R) return ''; const S = TR.ST[R.T.st], km = R.T.dwell > 0 ? 'ĐANG ĐỖ ' + S.name : 'GA TỚI: ' + S.name; return (R.mode === 'cab' ? Math.round(R.T.v * 0.36) + ' KM/H · ' : '') + km + ' · ' + k + (R.mode === 'cab' ? 'THÔI LÁI' : 'XUỐNG TÀU, LEO NÓC'); }
+function trMenu() {
+  const R = TR.ride; if (!R) return; const T = R.T, opts = [], fn = []; const add = (t, f) => { opts.push(t); fn.push(f); };
+  add(T.dwell > 0 ? 'Xuống ' + TR.ST[T.st].name : T.v > 70 ? 'Nhảy xuống khi tàu đang chạy (đau đấy!)' : 'Nhảy xuống', () => trOff(false));
+  if (R.mode === 'roof') add('Chui vào trong toa', () => { const i = Math.max(1, R.i), u = R.i ? R.u : 40, c0 = R.cam; trEnd(); trBoard(T, i, u, 'in', true); TR.ride.cam = c0; });
+  else if (R.mode === 'in') add('Leo lên nóc tàu', () => { const i = R.i, u = R.u, c0 = R.cam; trEnd(); CAM.mode = 0; trBoard(T, i, u, 'roof'); TR.ride.cam = c0; });
+  add('Đi tiếp', () => { }); storyChoice('TRÊN TÀU', 'Ga tới: ' + TR.ST[T.st].name + ' · ' + TR.ST[T.st].sub, opts, i => fn[i] && fn[i]());
+}
+function trHint() {
+  const b = trBeside(); if (b) { if (!b.i) return b.T.v < 4 ? clKey() + 'LÊN BUỒNG LÁI TÀU' : ''; return b.T.v < 4 ? clKey() + 'LÊN TÀU · VÉ ' + fmtMoney(TR_TICKET) : b.T.v < 130 ? clKey() + 'BÁM THÀNH TOA, NHẢY LÊN TÀU' : ''; }
+  const c = trCafeNear(); if (c) return clKey() + 'NGỒI CÀ PHÊ SÁT RAY · ' + fmtMoney(25000);
+  for (const S of TR.ST) if (P.active && !P.car && !CLP.sit && !ZG.on && dist2(P.x, P.y, S.yard[0], S.yard[1]) < 330 * 330 && trD(P.x, P.y) > -48 && trD(P.x, P.y) < -14) { const e = trNext(S); return S.name + ' · ' + (e > 0 ? 'TÀU TỚI SAU ' + Math.max(1, Math.round(e)) + ' GIÂY' : 'TÀU ĐANG ĐỖ'); }
+  return '';
+}
+// seconds until a train stands at the station
+function trNext(S) { let b = 1e9; for (const T of TR.T) { if (T.dwell > 0 && T.st === S.i) return 0; const d = trGap(T.s, S.stop), n = (S.i - T.st + 4) % 4, t = d / TR_V + 5 + n * 26 + Math.max(0, T.dwell); if (t < b) b = t; } return b; }
+function trAction() {
+  const b = trBeside(); if (b) { if (!b.i) { if (b.T.v >= 4) return false; trBoard(b.T, 0, 0, 'cab'); return true; } if (b.T.v < 4) { if (!clPay(TR_TICKET)) return true; trBoard(b.T, b.i, b.u, 'in'); return true; } if (b.T.v < 130) { trBoard(b.T, b.i, b.u, 'in', true); return true; } return false; }
+  const c = trCafeNear(); if (!c) return false; if (!clPay(25000)) return true; clHeal(0.25);
+  const q = trPt(c.s, c.e * 15), used = (c.ppl || []).map(p => p.u + ',' + p.w), o = [[0, 4.6], [0, -4.6], [6, 0], [-6, 0]].find(z => !used.includes(z[0] + ',' + z[1])) || [0, 5]; const p = trPt(c.s + o[0], c.e * (15 + o[1]));
+  P.aiming = false; P.crouch = false; if (P.cover) coverLeave(); CLP.sit = { V: TR_V0, home: true, th: 'ĐANG UỐNG CÀ PHÊ SÁT RAY', T: null, x: p[0], y: p[1], a: Math.atan2(q[1] - p[1], q[0] - p[0]), sy: CL_SIT_LOW + 0.5, ray: { c, u: o[0], w: 15 + o[1] } }; P.x = p[0]; P.y = p[1]; P.vx = P.vy = 0; P.a = CLP.sit.a;
+  const e = trEta(c.s, 30); toast(e < 900 ? 'Cà phê ngon! Khoảng ' + Math.round(e) + ' giây nữa tàu chạy qua' : 'Cà phê ngon! Ngồi chờ tàu chạy qua nhé', 4); return true;
+}
+
+/* ---------- maps ---------- */
+function trPaint(m) {
+  const path = () => { const { x0, y0, x1, y1, R } = TRK; m.beginPath(); m.moveTo(x0 + R, y0); m.lineTo(x1 - R, y0); m.arc(x1 - R, y0 + R, R, -Math.PI / 2, 0); m.lineTo(x1, y1 - R); m.arc(x1 - R, y1 - R, R, 0, Math.PI / 2); m.lineTo(x0 + R, y1); m.arc(x0 + R, y1 - R, R, Math.PI / 2, Math.PI); m.lineTo(x0, y0 + R); m.arc(x0 + R, y0 + R, R, Math.PI, Math.PI * 1.5); m.closePath(); };
+  m.save(); m.lineCap = 'butt'; m.strokeStyle = '#15171c'; m.lineWidth = 34; path(); m.stroke(); m.strokeStyle = '#f2efe6'; m.lineWidth = 20; m.setLineDash([90, 90]); path(); m.stroke(); m.setLineDash([]); m.restore();
+}
+function trIcon(c, x, y, k, txt, col) { c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = col || 'rgba(140,34,26,0.95)'; c.beginPath(); c.arc(0, 0, 9.5, 0, TAU); c.fill(); c.strokeStyle = '#ffe9c0'; c.lineWidth = 1.5; c.stroke(); c.font = '12px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt || '🚉', 0, 0.8); c.restore(); }
+function trMap(c, pos, S0, u, mini, mapHit) {
+  const put = (X, Y, t, col, k, tip) => { const [x, y] = pos(X, Y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) return; trIcon(c, x, y, (mini ? 0.62 : 0.95) * k * u, t, col); if (mapHit) mapHit(x, y, 12 * u, tip); };
+  for (const S of TR.ST) put(S.x, S.y, '🚉', null, 1, S.name + ' · lên tàu ' + fmtMoney(TR_TICKET)); put(TR.street.x, TR.street.y, '☕', 'rgba(90,52,28,0.95)', 1, 'PHỐ ĐƯỜNG TÀU · cà phê sát đường ray');
+  for (const T of TR.T) { const p = trAt(T.s - T.len / 2); put(p.x, p.y, '🚂', 'rgba(20,24,32,0.95)', 0.9, 'Tàu đang chạy · ga tới: ' + TR.ST[T.st].name); }
+}
+const trSaveData = () => ({ d: TR.done, r: TR.rides, s: TR.seen });
+function trRestore(s) { trEnd(); TR.done = s && s.d & 15 || 0; TR.rides = s && Number.isInteger(s.r) ? s.r : 0; TR.seen = s && s.s & 3 || 0; if (P.active && !P.car && Math.abs(trD(P.x, P.y)) < 24) { const q = trPt(trS(P.x, P.y), 30); P.x = q[0]; P.y = q[1]; } }
+'use strict';
+/* =====================================================================
+   LỄ HỘI VIỆT THEO LỊCH (người dùng yêu cầu: thế giới đặc sắc hơn)
+   Sân đình cạnh phố đường tàu. Mỗi ngày trong game một hội khác nhau: hội làng (quan họ, đập niêu, đánh đu),
+   chọi trâu, rước đèn Trung thu, đấu vật, đua thuyền rồng ngoài vịnh. Vào chơi được, thắng có thưởng.
+   MGM (mini game) dùng chung cho các phần sau: MGM.on = { t, tick, hit, draw, quit }.
+   ===================================================================== */
+
+/* ---------- small games: one shared frame ---------- */
+const MGM = { on: null }, MGV = { home: true, k: 'mg', K: { open: [[0, 24]] } };
+// o: { x, y, a, seat (sitting height) | none = standing, tick(dt, c), hit(), draw(c, W, H), end() }
+function mgStart(o) {
+  if (MGM.on) mgEnd(); if (P.cover) coverLeave(); P.aiming = false; P.crouch = false; P.vx = P.vy = 0; o.t = 0; o.cam = CAM.mode; o.x0 = P.x; o.y0 = P.y; MGM.on = o;
+  if (o.x === undefined) { o.x = P.x; o.y = P.y; o.a = P.a; } CLP.sit = { V: MGV, mg: true, inside: o.seat === undefined, x: o.x, y: o.y, a: o.a, sy: o.seat === undefined ? 0 : CL_SY(o.seat) }; return o;
+}
+function mgCtl(dt, c) { const o = MGM.on; if (!o || G.over || P.downT > 0) { mgEnd(); return; } o.t += dt; if (o.tick) o.tick(dt, c); if (MGM.on !== o) return; P.x = o.x; P.y = o.y; P.a = o.a; P.ez = o.ez || 0; if (CLP.sit) CLP.sit.a = o.a; P._ef = -9; }
+function mgEnd() { const o = MGM.on; MGM.on = null; if (CLP.sit && CLP.sit.mg) CLP.sit = null; P.ez = 0; if (o) { if (o.back) { P.x = o.x0; P.y = o.y0; cam.x = P.x; cam.y = P.y; P._ef = -9; } if (o.end) o.end(); } }
+function mgHit() { const o = MGM.on; if (o && o.hit && o.t > 0.25) o.hit(); }
+window.addEventListener('keydown', e => { if (!MGM.on || G.state !== 'play') return; const k = e.key.toLowerCase(); if (k === 'escape') mgEnd(); else if (k === ' ' || k === 'enter' || k === 'g') { if (!e.repeat) mgHit(); } else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
+window.addEventListener('pointerdown', e => { if (!MGM.on || G.state !== 'play' || MGM.on.free) return; if (e.clientX < 80 && e.clientY < 150 && e.clientY > 70) mgEnd(); else mgHit(); e.preventDefault(); e.stopImmediatePropagation(); }, true);
+function mgText(c, t, x, y, size, col, al) { c.font = '800 ' + size + 'px ' + SIGNFONT; c.textAlign = al || 'center'; c.textBaseline = 'middle'; c.lineWidth = size / 5; c.strokeStyle = 'rgba(0,0,0,0.75)'; c.strokeText(t, x, y); c.fillStyle = col || '#fff'; c.fillText(t, x, y); }
+function mgBar(c, x, y, w, h, k, col, bg) { c.fillStyle = bg || 'rgba(0,0,0,0.55)'; c.fillRect(x - 3, y - 3, w + 6, h + 6); c.fillStyle = col; c.fillRect(x, y, w * clamp(k, 0, 1), h); }
+function drawMg(c) {
+  const o = MGM.on; if (!o || !o.draw) return; c.save(); o.draw(c, VW, VH); if (IN.touch && !o.free) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(40, 110, 22, 0, TAU); c.fill(); mgText(c, '✕', 40, 110, 20); } c.restore();
+}
+
+/* ---------- the calendar ---------- */
+const LH_X = -1000, LH_Y = 5350, LH_R = 60, LH_POND = [-1232, 5452, 62], LH_SEA = { x0: -760, x1: -2440, y: 8135, d: 34 }, LH_PIER = [-560, 8060];
+const LH_K = {
+  hoilang: { name: 'HỘI LÀNG', ic: '🏮', h: [7, 23], tip: 'quan họ trên hồ, đập niêu, đánh đu' },
+  choitrau: { name: 'HỘI CHỌI TRÂU', ic: '🐃', h: [7, 23], tip: 'đặt cược trâu đỏ hay trâu xanh' },
+  trungthu: { name: 'ĐÊM TRUNG THU', ic: '🌕', h: [17.5, 24.5], tip: 'rước đèn ông sao, múa lân, thả đèn trời' },
+  dauvat: { name: 'HỘI ĐẤU VẬT', ic: '🤼', h: [7, 23], tip: 'vật ba keo, thắng cả ba thành đô vật' },
+  duathuyen: { name: 'HỘI ĐUA THUYỀN', ic: '🐉', h: [6, 21], tip: 'chèo thuyền rồng ngoài vịnh' },
+};
+const LH_ORDER = ['hoilang', 'choitrau', 'trungthu', 'dauvat', 'duathuyen'];
+const LH = { day: 0, ck: null, on: null, k: null, force: null, fT: 0, ppl: [], win: {}, all: false, near: false, t: 0, B: null, pots: null, sky: [], lamp: false, run: null, told: null, song: 0, drum: 0 };
+const lhOf = d => LH_ORDER[((d % 5) + 5) % 5];
+const lhOpen = (k, c) => { const h = c / 60, [a, b] = LH_K[k].h; return h >= a && h < b || b > 24 && h < b - 24; };
+const lhBusy = () => TC.on || DP.on || ZG.on || HORDE.on || BRAWL.on || !!G.mission || G.stars > 0 || G.over || CUT.on || !P.active;
+const lhSpot = k => k === 'duathuyen' ? LH_PIER : [LH_X, LH_Y];
+const lhIn = (x, y) => x > -1300 && x < -756 && y > 5096 && y < 5650;
+function lhClear(x, y) { return x > -1186 && x < -814 && y > 5164 && y < 5626 || x > -1020 && x < -980 && y > 4888 && y < 5170 || dist2(x, y, LH_POND[0], LH_POND[1]) < 70 * 70; }
+
+/* ---------- the yard ---------- */
+function lhYard() {
+  const C = KMC, X = LH_X;
+  kFlat(X - 180, LH_Y - 180, X + 180, LH_Y + 172, 0.42, KC('#80604f', 3)); kFlat(X - 17, 4892, X + 17, LH_Y - 180, 0.4, C.pave);
+  // a low wall, the four pillars of the gate
+  const w = (x0, y0, x1, y1) => { kBox(x0, 0, y0, x1, 8, y1, C.och, 1); kBox(x0 - 0.8, 8, y0 - 0.8, x1 + 0.8, 9.2, y1 + 0.8, C.tile); };
+  w(-1294, 5106, X - 58, 5110); w(X + 58, 5106, -762, 5110); w(-1296, 5106, -1292, 5400); w(-1296, 5510, -1292, 5642); w(-764, 5106, -760, 5300); w(-764, 5400, -760, 5642); w(-1296, 5640, -760, 5644);
+  for (const s of [-1, 1]) for (const [d, h, r] of [[26, 50, 5], [52, 36, 4]]) { const x = X + s * d; kBox(x - r, 0, 5108 - r, x + r, h, 5108 + r, C.och, 1); kBox(x - r - 1, h - 9, 5107 - r, x + r + 1, h - 7, 5109 + r, C.granite); kBox(x - r - 1.4, h, 5106.6 - r, x + r + 1.4, h + 2, 5109.4 + r, C.granite); if (KM.draw) { const g = chunkAt(x, 5108).g.solid; kEll(g, x, h + 6, 5108, r * 0.8, 4.4, r * 0.8, C.red, 8, 6); g.box(x - r * 0.45, 8, 5107.7 - r, x + r * 0.45, h - 12, 5108 - r, C.red); } }
+  kBox(X - 24, 38, 5105, X + 24, 47, 5111, C.red); kRoof(X - 34, 5096, X + 34, 5120, 48, 11, 5, C.tile); if (KM.draw) signBoard(chunkAt(X, 5104), 'ĐÌNH LÀNG THƯỢNG', '#ffe08a', 'label', X - 21, X + 21, 5104.6, 39.4, 45.8, 'N');
+  // the communal house: a wide open hall under one great roof
+  const x0 = X - 92, x1 = X + 92, y0 = 5542, y1 = 5612; kBox(x0 - 6, 0, y0 - 8, x1 + 6, 0.7, y1 + 4, C.granite); kBox(x0, 0.7, y1 - 3, x1, 33, y1, C.och, 1); for (const s of [x0, x1 - 3]) kBox(s, 0.7, y0 + 14, s + 3, 33, y1, C.och, 1);
+  for (let k = 0; k < 7; k++) for (const y of [y0, y0 + 24, y0 + 48]) { const x = x0 + 6 + k * (x1 - x0 - 12) / 6; kCyl(x, y, 0.7, 34, y === y0 ? 1.7 : 2.1, 10, C.red, 1); kCyl(x, y, 0.7, 2.6, 2.8, 10, C.granite); }
+  kBox(x0, 30, y0 - 1, x1, 34, y0 + 1, C.red); kBox(x0, 30, y0 + 23, x1, 34, y0 + 25, C.red); kBox(x0 + 2, 32.6, y0 + 2, x1 - 2, 33.6, y1 - 3, C.wood);
+  kRoof(x0 - 18, y0 - 18, x1 + 18, y1 + 16, 33, 44, 15, C.tile); if (KM.draw) { hgMark(x0 - 18, y0 - 18, x1 + 18, y1 + 16, 76); signBoard(chunkAt(X, y0 - 2), 'HỘI LÀNG', '#ffe08a', 'label', X - 24, X + 24, y0 - 1.4, 25, 31, 'N'); }
+  // the altar, the big drum and the bell, lanterns under the eaves
+  kBox(X - 24, 0.7, y1 - 18, X + 24, 11, y1 - 6, C.red, 1); kBox(X - 18, 11, y1 - 14, X + 18, 15, y1 - 6, C.gold); kBox(X - 11, 15, y1 - 10, X + 11, 27, y1 - 7, C.gold); for (const s of [-1, 1]) { kCyl(X + s * 20, y1 - 12, 11, 17, 0.7, 6, C.gold); kGlow(X + s * 20 - 0.5, 17, y1 - 12.5, X + s * 20 + 0.5, 18.6, y1 - 11.5, [1, 0.7, 0.3]); }
+  { const d = X - 66, y = y0 + 32; if (KM.draw) { const g = chunkAt(d, y).g.solid; kEll(g, d, 13, y, 9, 8, 8, C.red, 14, 8); for (const s of [-1, 1]) { g.box(d - 7, 0.7, y + s * 8 - 0.7, d - 5.6, 13, y + s * 8 + 0.7, C.wood); g.box(d + 5.6, 0.7, y + s * 8 - 0.7, d + 7, 13, y + s * 8 + 0.7, C.wood); } } else addCirc(d, y, 9, 'post'); const b = X + 66; kCyl(b, y, 10, 22, 5, 12, C.bronze, 1); kCyl(b, y, 22, 24, 3, 10, C.bronze); for (const s of [-1, 1]) kBox(b + s * 9 - 0.8, 0.7, y - 0.8, b + s * 9 + 0.8, 28, y + 0.8, C.wood); kBox(b - 11, 27, y - 1, b + 11, 29, y + 1, C.wood); }
+  for (let k = 0; k < 6; k++) { const x = x0 + 21 + k * (x1 - x0 - 12) / 6; kGlow(x - 2, 22, y0 - 2, x + 2, 27, y0 + 2, [1, 0.42, 0.2]); }
+  // the pond
+  const [px, py, pr] = LH_POND; if (KM.draw) { const c = chunkAt(px, py).g.solid; c.cyl(px, py, 0, 1.3, pr + 5, 40, C.granite, C.granite); c.cyl(px, py, 0, 1.45, pr, 40, C.pond, C.pond); withRng(5521, () => { const r = mulberry32(5521); for (let k = 0; k < 26; k++) { const a = r() * TAU, d = pr * (0.62 + r() * 0.34), x = px + Math.cos(a) * d, y = py + Math.sin(a) * d; c.cyl(x, y, 1.4, 1.75, 2.4 + r() * 1.8, 9, KC('#3f7a3c', 4)); if (k % 3 === 0) { c.ico(x, 4, y, 1.3, KC('#e87aa8', 6), 1.1); c.cyl(x, y, 1.6, 3.4, 0.16, 4, KC('#3f7a3c', 4)); } } }); } else addCirc(px, py, pr + 4, 'water');
+  // paper lamps on poles round the yard; the landing by the bay
+  for (const [x, y] of LH_LP) { kCyl(x, y, 0, 26, 0.7, 6, C.wood, 1); kGlow(x - 1.8, 21, y - 1.8, x + 1.8, 25.4, y + 1.8, [1, 0.72, 0.36]); }
+  const [bx, by] = LH_PIER; kBox(bx - 16, 0, by + 42, bx - 13, 30, by + 45, C.wood, 1); kBox(bx + 13, 0, by + 42, bx + 16, 30, by + 45, C.wood, 1); kBox(bx - 18, 23, by + 42.6, bx + 18, 31, by + 44.4, C.red); if (KM.draw) signBoard(chunkAt(bx, by + 41), 'BẾN THUYỀN RỒNG', '#ffe08a', 'label', bx - 16, bx + 16, by + 41.6, 24.2, 30, 'N');
+}
+const LH_LP = []; for (let k = 0; k < 5; k++) for (const s of [-1, 1]) LH_LP.push([LH_X + s * 150, 5200 + k * 76]);
+if (KM_ON) { KM.draw = false; lhYard(); for (const [x, y] of LH_LP) lights.push({ x, y, r: 95, warm: true }); lights.push({ x: LH_X, y: 5530, r: 150, warm: true }, { x: LH_X, y: LH_Y, r: 150, warm: true }, { x: LH_PIER[0], y: LH_PIER[1], r: 100, warm: true });
+  withRng(5519, () => { addTree(-812, 5580, 46); addTree(-1190, 5590, 34); for (const [x, y] of [[-1240, 5160], [-1240, 5260], [-800, 5180], [-800, 5270], [-1150, 5140], [-850, 5140], [-1270, 5600]]) addTree(x, y, 20); }); LAND_LABELS.push({ x: LH_X, y: 5670, t: 'ĐÌNH LÀNG THƯỢNG' }); }
+
+/* ---------- models ---------- */
+function buildLeHoi() { KM.draw = true; lhYard(); KM.draw = false; lhMeshes(); }
+function lhMeshes() {
+  const r = rgb01, W = [1, 1, 1], red = r('#c8291c'), gold = r('#f0bd3a'), wood = r('#8a5a34'), bam = r('#c2a45a'), dk = r('#3a2a20'), mk = (k, n, f) => { const g = new Geo(); f(g); IM[k] = glInst(g, n); };
+  mk('lhTent', 40, g => { for (const [x, z] of [[-13, -8], [13, -8], [-13, 8], [13, 8]]) g.cyl(x, z, 0, 21, 0.4, 5, bam); g.hip(-15, -10, 15, 10, 21, 6, 8, W); for (let k = 0; k < 10; k++) g.box(-15 + k * 3, 19.4, -10.1, -12.4 + k * 3, 21, -9.9, k % 2 ? W : gold, null, true); });
+  mk('lhTable', 40, g => { g.box(-11, 6.6, -4, 11, 7.4, 3, wood, null, true); g.box(-11, 0, -4.1, 11, 6.6, -3.7, red); for (let k = 0; k < 9; k++) { const x = -9 + k * 2.3, c = [gold, r('#e2572b'), r('#6fae4a'), r('#f2e6cf')][k % 4]; g.ico(x, 8.3, -1.6 + (k % 2) * 1.8, 0.95, c, 0.8); g.cyl(x + 1, 1.2, 7.4, 8.2, 0.7, 6, r('#efe9dc')); } });
+  mk('lhFlag', 60, g => { g.cyl(0, 0, 0, 44, 0.45, 5, bam); ['#2c61b8', '#f0c23c', '#2f8a4a', '#e8e4da', '#c8291c'].forEach((c, k) => { const h = 8.4 - k * 1.7; g.box(0.6 + k * 1.7 * 0.9, 33 - h, -0.12 - k * 0.05, 0.6 + 16.8 - k * 1.7 * 0.9, 33 + h, 0.12 + k * 0.05, r(c), null, true); }); for (let k = 0; k < 5; k++) g.tri([17.2, 25 + k * 3.4, 0], [17.2, 28.2 + k * 3.4, 0], [20.6, 26.6 + k * 3.4, 0], red, [0, 0, 1]); for (let k = 0; k < 5; k++) g.tri([17.2, 28.2 + k * 3.4, 0], [17.2, 25 + k * 3.4, 0], [20.6, 26.6 + k * 3.4, 0], red, [0, 0, -1]); });
+  mk('lhStar', 90, g => { const P0 = k => { const a = Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? 1.25 : 3; return [0, Math.sin(a) * q, Math.cos(a) * q]; }; for (let k = 0; k < 10; k++) for (const s of [-1, 1]) g.tri(P0(k), P0(k + 1), [s * 0.9, 0, 0], k % 2 ? W : [1, 0.86, 0.8], [s, 0, 0]); for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, b = (k + 1) / 16 * TAU; sBeam(g, [0, Math.sin(a) * 3.2, Math.cos(a) * 3.2], [0, Math.sin(b) * 3.2, Math.cos(b) * 3.2], 0.22, gold); } });
+  mk('lhStick', 90, g => { g.cyl(0, 0, -10, -1, 0.18, 4, bam); });
+  mk('lhLamp', 160, g => { g.ico(0, 0, 0, 1.7, W, 0.9); g.cyl(0, 0, 1.4, 1.9, 0.7, 6, gold); g.cyl(0, 0, -3.4, -1.5, 0.16, 4, gold); });
+  mk('lhSky', 120, g => { g.cyl(0, 0, -2.4, 2.6, 2.3, 8, W, W); g.cyl(0, 0, -2.8, -2.4, 1.6, 8, [1, 0.7, 0.3]); });
+  mk('lhPost', 60, g => { for (let k = 0; k < 4; k++) g.cyl(0, 0, k * 2.4, k * 2.4 + 2.4, 0.7, 7, k % 2 ? W : red); });
+  mk('lhRope', 120, g => { g.box(0, -0.24, -0.24, 21, 0.24, 0.24, gold); });
+  mk('lhFrame', 6, g => { for (const x of [-34, 34]) g.cyl(x, 0, 0, 23, 0.7, 6, bam); g.box(-35, 22, -0.5, 35, 23, 0.5, bam, null, true); });
+  mk('lhPot', 24, g => { g.box(-0.1, 1.8, -0.1, 0.1, 5.4, 0.1, bam); g.ico(0, 0, 0, 2.2, r('#a4502e'), 0.92); g.cyl(0, 0, 1.4, 2.3, 1.2, 8, r('#8a3f22'), dk); });
+  mk('lhDu', 3, g => { for (const x of [-9, 9]) for (const z of [-1, 1]) sBeam(g, [x, 0, z * 17], [x, 62, z * 2], 1.5, bam); sBeam(g, [-12, 61, 0], [12, 61, 0], 1.7, bam); for (const x of [-9, 9]) sBeam(g, [x, 30, -9], [x, 30, 9], 0.9, bam); });
+  mk('lhDuS', 3, g => { for (const z of [-2.6, 2.6]) sBeam(g, [0, 0, z], [0, -52, z], 0.7, bam); g.box(-2.6, -53, -3.4, 2.6, -52, 3.4, wood, null, true); });
+  mk('lhRong', 10, g => {
+    const S = [[-62, 1.6, 0.8, 9, 2.4], [-50, 5, 2.6, 6.4, 0.6], [-25, 7, 4.4, 5.2, 0], [15, 7, 4.4, 5.2, 0], [46, 5.4, 3, 6, 0.4], [60, 1.8, 0.9, 8.4, 2]]; boatHull(g, S, W, wood, 2.2);
+    for (let k = 0; k < 9; k++) g.box(-42 + k * 10, 4.2, -6, -39.6 + k * 10, 4.7, 6, wood, null, true); for (const s of [-1, 1]) for (let k = 0; k < 11; k++) g.box(-46 + k * 8.4, 3.2, s * 7.02 - 0.05, -42 + k * 8.4, 4.6, s * 7.02 + 0.05, gold);
+    const nk = [[56, 7], [63, 11], [66, 17], [70, 21]]; for (let k = 0; k < 3; k++) sBeam(g, [nk[k][0], nk[k][1], 0], [nk[k + 1][0], nk[k + 1][1], 0], 3.6 - k * 0.3, W); g.ico(72, 22, 0, 3.2, W, 0.9); g.box(73, 20.6, -1.8, 79, 22.6, 1.8, W); g.box(73, 18.4, -1.5, 78, 19.4, 1.5, red); for (const s of [-1, 1]) { g.ico(73.6, 24, s * 2, 0.9, [1, 1, 1], 1); g.ico(74.3, 24.1, s * 2.2, 0.45, dk, 1); sBeam(g, [70, 24, s * 1.6], [63, 29, s * 3.4], 0.7, gold); sBeam(g, [78, 22, s * 1.4], [84, 20, s * 5], 0.35, gold); } for (let k = 0; k < 5; k++) g.tri([57 + k * 2.4, 11 + k * 3, 0], [60 + k * 2.4, 14 + k * 3, 0], [55 + k * 2, 17 + k * 3, 0], gold, [0, 0, 1]), g.tri([60 + k * 2.4, 14 + k * 3, 0], [57 + k * 2.4, 11 + k * 3, 0], [55 + k * 2, 17 + k * 3, 0], gold, [0, 0, -1]);
+    sBeam(g, [-60, 8, 0], [-70, 15, 0], 2, W); sBeam(g, [-70, 15, 0], [-68, 23, 0], 1.4, gold); g.cyl(49, 0, 4, 10, 2.6, 10, red, r('#f1e3c0'));
+  });
+  mk('lhOar', 200, g => { sBeam(g, [0, 0, 0], [0, -6.5, 7.6], 0.3, wood); g.box(-0.9, -9.4, 7.4, 0.9, -5.8, 8.2, gold); });
+  mk('lhQh', 4, g => { boatHull(g, [[-24, 1, 0.5, 5, 1.6], [-14, 4.6, 2.6, 3.4, 0.4], [10, 4.6, 2.6, 3.4, 0.4], [24, 0.8, 0.4, 6, 2]], r('#7a4326'), wood, 1.4); for (const x of [-11, 5]) for (const z of [-3.4, 3.4]) g.cyl(x, z, 2, 22, 0.3, 4, wood); g.hip(-14, -5.4, 8, 5.4, 22, 5, 5, red); });
+  mk('lhBuoy', 40, g => { g.cyl(0, 0, -1, 2.4, 1.7, 8, red, W); g.cyl(0, 0, 2, 12, 0.2, 4, wood); g.box(0.2, 8.4, -0.08, 5, 12, 0.08, gold, null, true); });
+}
+
+/* ---------- people of the day ---------- */
+function lhStart(k) {
+  LH.on = k; LH.ppl = []; LH.sky = []; LH.pots = null; LH.B = null; LH.run = null; LH.t = 0; const n = LOWEND ? 16 : 34, r = Math.random, add = (x, y, a, o) => LH.ppl.push(Object.assign({ look: makeLook(), x, y, a, ph: r() * 9 }, o)), dai = c => Object.assign(vnDress('aodai'), c ? { shirt: c } : {});
+  if (k === 'duathuyen') { const [x, y] = LH_PIER; for (let i = 0; i < n; i++) { const u = i % 2 ? 1 : -1; let X, Y, q = 0; do { X = x + u * rr(28, 190); Y = y + rr(-40, 60); } while (++q < 40 && Math.abs(seaD(X, Y) + 22) > 14); add(X, Y, -Math.PI / 2 - Math.PI * 0.18 + rr(-0.4, 0.4), { act: pick(['wave', 'phone', null, 'talk', 'cheers']) }); } LH.R = null; lhBoats(); }
+  else {
+    const ring = k === 'choitrau' || k === 'dauvat', rn = ring ? n : n * 0.35 | 0; for (let i = 0; i < rn; i++) { const a = i / rn * TAU + rr(-0.08, 0.08); if (Math.abs(wrapAng(a + Math.PI / 2)) < 0.22) continue; const d = LH_R + rr(10, 24); add(LH_X + Math.cos(a) * d, LH_Y + Math.sin(a) * d, a + Math.PI, { act: pick(['wave', 'talk', 'phone', null, 'cheers']), ex: true }); }
+    LH_ST.forEach((s, i) => { add(s[0] - Math.cos(s[2]) * 9, s[1] - Math.sin(s[2]) * 9, s[2], { act: 'serve', look: vnDress('baba') }); if (i % 2 || !LOWEND) add(s[0] + Math.cos(s[2]) * 14 + rr(-4, 4), s[1] + Math.sin(s[2]) * 14 + rr(-4, 4), s[2] + Math.PI, { act: pick(['eat', 'talk', 'text']) }); });
+    if (k === 'hoilang') { for (let i = 0; i < (LOWEND ? 5 : 10); i++) { const a = -0.9 + i * 0.2; add(LH_POND[0] + Math.cos(a) * rr(74, 90), LH_POND[1] + Math.sin(a) * rr(74, 90), a + Math.PI, { act: pick(['phone', 'talk', null]) }); } LH.pots = []; lhPots(); }
+    if (k === 'choitrau') lhBuff();
+    if (k === 'trungthu') { LH.kids = []; for (let i = 0; i < (LOWEND ? 8 : 16); i++) LH.kids.push({ look: makeLook(), c: LH_STC[i % 5], k: 0.66 + (i % 3) * 0.05 }); LH.pr = 0; }
+  }
+}
+const LH_STC = [[1, 0.25, 0.16], [1, 0.75, 0.15], [0.3, 0.85, 0.4], [0.95, 0.4, 0.75], [0.35, 0.65, 1]];
+const LH_ST = []; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) LH_ST.push([LH_X + s * 122, 5205 + k * 64, s > 0 ? Math.PI : 0]);
+function lhStop() { if (LH.on === null) return; LH.on = null; LH.ppl = []; LH.B = null; LH.run = null; LH.lamp = false; LH.R = null; LH.kids = null; }
+
+/* ---------- each frame ---------- */
+function lhTick(dt) {
+  if (!KM_ON) return; LH.t += dt; const c = G.clock; if (LH.ck !== null && c < LH.ck - 600) { LH.day++; LH.force = null; } LH.ck = c;
+  const k = LH.force || lhOf(LH.day), open = !!LH.force || lhOpen(k, c), s = lhSpot(k); LH.k = k; LH.near = dist2(P.x, P.y, s[0], s[1]) < (k === 'duathuyen' ? 2300 * 2300 : 900 * 900); if (LH.fT > 0 && (LH.fT -= dt) <= 0 && !MGM.on && !LH.run) LH.force = null;
+  if (LH.on && LH.on !== k || !open && LH.on && !MGM.on && !LH.run) lhStop();
+  if (open && !LH.on && LH.near && !ZG.on && !HORDE.on) lhStart(k);
+  if (open && LH.told !== LH.day + k && LH.t > 25 && !lhBusy() && !CLP.sit) { LH.told = LH.day + k; toast('Hôm nay có ' + LH_K[k].name + ' ' + LH_K[k].ic + ' · xem ' + (k === 'duathuyen' ? 'bến thuyền rồng' : 'đình làng Thượng') + ' trên bản đồ', 5); }
+  for (const q of LH.sky) { q.h += dt * (9 + q.s * 4); q.x += Math.sin(G.t * 0.3 + q.s * 9) * dt * 3 + dt * 4; } if (LH.sky.length) LH.sky = LH.sky.filter(q => q.h < 620);
+  if (!LH.on || !LH.near) return; const V = vol(s[0], s[1]);
+  // drums: quick for the fights and the race, slow otherwise
+  if (V > 0.02 && !KARA.on && (LH.drum -= dt) <= 0) { const f = LH.B && LH.B.st === 1 || LH.R && LH.R.st === 1 || MGM.on && MGM.on.vat; LH.beat = (LH.beat | 0) + 1; const b = LH.beat % 8; LH.drum = f ? 0.2 : LH.on === 'hoilang' ? 1.4 : 0.42; const g = V * (b % 4 === 0 ? 0.5 : b % 2 ? 0.18 : 0.3); if (AU.ctx) { tone(b % 4 === 0 ? 92 : 128, 0.28, g, 'sine', 0, -46); nz(0.05, 700, g * 0.35, 'lowpass', 0.8); if (LH.on === 'trungthu' && b % 2) nz(0.06, 5200, g * 0.35, 'bandpass', 3); } }
+  if (LH.on === 'hoilang') lhSong(dt);
+  if (LH.on === 'choitrau') lhBuffTick(dt); if (LH.on === 'trungthu') lhProcession(dt); if (LH.on === 'duathuyen') lhRaceTick(dt);
+}
+// a singing pair on the pond: long notes with ornaments, on five tones
+const LH_SONG = [[392, 1.1], [440, 0.5], [523, 1.4], [440, 0.4], [392, 0.5], [330, 1.6], [294, 0.5], [330, 0.5], [392, 1.2], [440, 0.4], [392, 0.4], [330, 0.6], [294, 1.8], [262, 0.5], [294, 0.6], [330, 1.1], [392, 0.5], [330, 0.4], [294, 0.6], [262, 2.1]];
+function lhSong(dt) {
+  if ((LH.song -= dt) > 0 || !AU.ctx || !AU.sfx) return; const v = vol(LH_POND[0], LH_POND[1]) * 0.12, n = LH_SONG[LH.sn = ((LH.sn | 0) + 1) % LH_SONG.length]; LH.song = n[1] * 0.92 + (LH.sn === 0 ? 1.6 : 0); if (v < 0.004) return;
+  const c = AU.ctx, t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(), l = c.createOscillator(), lg = c.createGain(); f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = 0.7; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.09); g.gain.linearRampToValueAtTime(v * 0.7, t + n[1] * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + n[1] + 0.08); l.frequency.value = 5.6; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(n[0] * 0.016, t + Math.min(0.5, n[1])); l.connect(lg);
+  for (const [d, ty] of [[1, 'sawtooth'], [1.004, 'triangle']]) { const o = c.createOscillator(); o.type = ty; o.frequency.setValueAtTime(n[0] * d * 0.94, t); o.frequency.exponentialRampToValueAtTime(n[0] * d, t + 0.1); lg.connect(o.frequency); o.connect(f); o.start(t); o.stop(t + n[1] + 0.12); } f.connect(g); g.connect(AU.sfx); l.start(t); l.stop(t + n[1] + 0.12);
+}
+function lhWin(k, n, xp, txt) { G.money += n; sfxCash(); floatText(P.x, P.y - 20, '+' + fmtMoney(n), '#ffd34d'); xpGain(xp, LH_K[k].name.toLowerCase()); LH.win[k] = (LH.win[k] || 0) + 1; bigMsg(txt, 'Thưởng ' + fmtMoney(n)); if (!LH.all && LH_ORDER.every(q => LH.win[q])) { LH.all = true; G.money += 500000; setTimeout(() => bigMsg('VUA HỘI LÀNG', 'Thắng cả năm lễ hội · thưởng thêm 500.000₫'), 3600); } save(); }
+
+/* ---------- 1. the village fair: pots and the swing ---------- */
+const LH_POT = [LH_X + 52, 5270], LH_DU = [LH_X - 62, 5330];
+function lhPots() { LH.pots = []; for (let k = 0; k < 6; k++) LH.pots.push({ x: LH_POT[0] - 27 + k * 11, y: LH_POT[1], k: true, g: [30000, 50000, 0, 80000, 20000, 150000][(k * 5 + LH.day) % 6] }); }
+function lhPotGame() {
+  if (!clPay(10000)) return; if (!LH.pots || LH.pots.filter(p => p.k).length < 2) lhPots(); const a0 = Math.PI / 2 * 0 - Math.PI / 2 + rr(-0.5, 0.5), o = mgStart({ x: LH_POT[0] + rr(-16, 16), y: LH_POT[1] + 78, a: a0, left: 26, say: 'Đi thẳng tới dây niêu!', sT: 2 }); CAM.mode = 3; CAM.yaw = o.a; CAM.pitch = 0.05; toast('BỊT MẮT ĐẬP NIÊU · đi theo tiếng dân làng · tới gần niêu thì ' + (IN.touch ? 'chạm màn hình' : 'bấm G') + ' đập', 6);
+  o.free = false; o.tick = (dt, c) => {
+    o.left -= dt; const m = c.joy ? c.mag : Math.hypot(c.mx || 0, c.my || 0); let mx = c.mx || 0, my = c.my || 0; if (m > 0.15) { o.x = clamp(o.x + mx * 17 * dt, LH_POT[0] - 60, LH_POT[0] + 60); o.y = clamp(o.y + my * 17 * dt, LH_POT[1] + 4, LH_POT[1] + 92); o.a = Math.atan2(my, mx); P.phase = (P.phase || 0) + dt * 6; }
+    const n = lhPotNear(o); if ((o.sT -= dt) <= 0 && n) { o.sT = 1.1; const dy = o.y - n.y, dx = n.x - o.x, rt = -Math.sin(CAM.yaw) * dx + Math.cos(CAM.yaw) * (n.y - o.y); o.say = dy > 26 ? (Math.abs(dx) < 8 ? 'Đi thẳng! Thẳng nữa!' : rt > 0 ? 'Sang phải một tí!' : 'Sang trái một tí!') : Math.abs(dx) > 4.5 ? (rt > 0 ? 'Phải, phải nữa!' : 'Trái, trái nữa!') : dy > 13 ? 'Tiến thêm bước nữa!' : 'ĐẬP ĐI! ĐẬP!'; if (AU.ctx) tone(320 + Math.random() * 160, 0.1, 0.05, 'triangle'); }
+    if (o.left <= 0) { toast('Hết giờ, niêu vẫn còn nguyên!'); CAM.mode = o.cam; mgEnd(); }
+  };
+  o.hit = () => { CLP.act = 'chop'; CLP.actT = 0.5; const n = lhPotNear(o), ok = n && Math.abs(n.x - o.x) < 5.6 && o.y - n.y < 15; CAM.mode = o.cam; mgEnd(); if (!ok) { nz(0.18, 900, 0.2, 'bandpass', 1); toast('Đập trượt! Cả làng cười ồ · thử lại 10.000₫ một lượt', 3.5); return; }
+    n.k = false; nz(0.25, 2600, 0.5, 'highpass', 0.7); for (let k = 0; k < 18; k++) addPart('debris', n.x, n.y, rr(-40, 40), rr(-40, 40), rr(0.5, 1.1), 1, { h: 17, vh: rr(-10, 40) }); if (n.g) lhWin('hoilang', n.g, 25, 'NIÊU VỠ RỒI!'); else { toast('Niêu toàn nước! Ướt hết cả người, dân làng vỗ tay ầm ầm', 4); LH.win.hoilang = LH.win.hoilang || 0; } };
+  o.draw = (c, W, H) => { const g = c.createRadialGradient(W / 2, H * 0.62, H * 0.02, W / 2, H * 0.62, H * 0.75); g.addColorStop(0, 'rgba(20,4,4,0.93)'); g.addColorStop(1, 'rgba(10,2,2,0.985)'); c.fillStyle = g; c.fillRect(0, 0, W, H); mgText(c, o.say, W / 2, H * 0.42, 30, '#ffe08a'); mgText(c, 'BỊT MẮT ĐẬP NIÊU · ' + Math.ceil(o.left) + ' giây', W / 2, 60, 20); };
+}
+function lhPotNear(o) { let b = null, bd = 1e9; for (const p of LH.pots || []) if (p.k) { const d = Math.abs(p.x - o.x); if (d < bd) { bd = d; b = p; } } return b; }
+function lhSwing() {
+  if (!clPay(10000)) return; const o = mgStart({ x: LH_DU[0], y: LH_DU[1], a: 0, back: true, th: 0.16, w: 0, best: 0, left: 40, flash: 0 }); LH.du = o; toast('ĐÁNH ĐU · ' + (IN.touch ? 'chạm' : 'bấm G') + ' đúng lúc đu ở điểm thấp nhất để nhún · đu bay ngang ngọn là có giải', 6);
+  o.tick = dt => { o.left -= dt; o.w += -Math.sin(o.th) * 5.2 * dt; o.w *= 1 - 0.03 * dt; o.th += o.w * dt; o.best = Math.max(o.best, Math.abs(o.th)); o.flash -= dt; o.x = LH_DU[0] + Math.sin(o.th) * 52; o.ez = 62 - Math.cos(o.th) * 52 - 0; o.y = LH_DU[1]; o.a = 0; if (o.best > 1.42) { const n = 120000; mgEnd(); lhWin('hoilang', n, 30, 'ĐU BAY NGANG NGỌN!'); } else if (o.left <= 0) { mgEnd(); toast('Đu cao nhất ' + Math.round(o.best * 57) + '° · cần 81° mới có giải', 4); } };
+  o.hit = () => { const k = Math.abs(o.th) < 0.24 ? 1 : Math.abs(o.th) < 0.42 ? 0.3 : -0.5; o.w += Math.sign(o.w || 1) * 0.36 * k; o.good = k; o.flash = 0.4; if (AU.ctx) tone(k > 0 ? 520 : 170, 0.09, 0.1, 'triangle'); }; o.end = () => { LH.du = null; };
+  o.draw = (c, W, H) => { mgText(c, 'ĐÁNH ĐU · ' + Math.ceil(o.left) + ' giây', W / 2, 60, 20); mgBar(c, W / 2 - 130, H - 120, 260, 12, o.best / 1.42, '#ffd34d'); mgText(c, 'Cao nhất ' + Math.round(o.best * 57) + '° / 81°', W / 2, H - 140, 16); const near = Math.abs(o.th) < 0.24; c.beginPath(); c.arc(W / 2, H - 74, 17, 0, TAU); c.fillStyle = near ? '#7bd88f' : 'rgba(255,255,255,0.25)'; c.fill(); if (o.flash > 0) mgText(c, o.good > 0.5 ? 'NHÚN ĐẸP!' : o.good > 0 ? 'Tạm được' : 'Lỡ nhịp!', W / 2, H * 0.3, 28, o.good > 0.5 ? '#7bd88f' : '#ff9a7a'); };
+}
+
+/* ---------- 2. the buffalo fight ---------- */
+function lhBuff() { LH.B = { st: 0, t: 0, bet: null, a: [0, 1].map(k => ({ k: 'bo', id: k * 3 + 1, x: LH_X + (k ? 34 : -34), y: LH_Y, z: 0.5, a: k ? Math.PI : 0, s: 1.05, v: 0, ph: k, hp: 1, c: k ? [0.85, 1, 1.35] : [1.35, 0.92, 0.85], pw: rr(0.85, 1.15) })) }; }
+function lhBet(side, n) { if (!clPay(n)) return; const B = LH.B; lhBuff(); LH.B.bet = { side, n }; LH.B.st = 1; LH.B.t = 0; toast('Vào sới! ' + (IN.touch ? 'Chạm ĐỘI' : 'Bấm G') + ' liên tục để hò reo cho ' + (side ? 'trâu XANH' : 'trâu ĐỎ'), 5); if (B) LH.B.a.forEach((q, i) => { q.pw = B.a[i].pw; }); }
+function lhBuffTick(dt) {
+  const B = LH.B; if (!B) return; B.t += dt; const [a, b] = B.a, go = (q, x, y, v) => { const d = Math.hypot(x - q.x, y - q.y) || 1; q.a += wrapAng(Math.atan2(y - q.y, x - q.x) - q.a) * Math.min(1, dt * 4); q.v = v; if (d > 1) { q.x += (x - q.x) / d * Math.min(d, v * dt); q.y += (y - q.y) / d * Math.min(d, v * dt); } q.ph += v * dt / 6; q.eat = 0; return d < 3; };
+  if (B.st === 0) { B.a.forEach((q, k) => { const s = k ? 1 : -1; go(q, LH_X + s * (36 + Math.sin(LH.t * 0.3 + k) * 6), LH_Y + Math.sin(LH.t * 0.24 + k * 2) * 18, 7); if (Math.sin(LH.t * 0.24 + k * 2) > 0.8) { q.v = 0; q.eat = 0.6; } }); if (B.t > 26) { B.st = 1; B.t = 0; } return; }
+  if (B.st === 1) {   // charge, lock horns, push, apart again
+    const p = B.t % 6.4, cx = B.cx || 0, dx = 12.6 * 1.05 + 5; if (p < 1.7) { go(a, LH_X - 40, LH_Y + (B.oy || 0), 26); go(b, LH_X + 40, LH_Y + (B.oy || 0), 26); a.a = 0; b.a = Math.PI; B.cx = 0; } else if (p < 2.35) { const q = (p - 1.7) / 0.65; a.a = 0; b.a = Math.PI; a.v = b.v = 90; a.ph += dt * 13; b.ph += dt * 13; a.x = lerp(LH_X - 40, LH_X - dx, q * q); b.x = lerp(LH_X + 40, LH_X + dx, q * q); a.y = b.y = LH_Y + (B.oy || 0); B.bang = false; }
+    else { if (!B.bang) { B.bang = true; const v = vol(LH_X, LH_Y); nz(0.16, 420, v * 0.9, 'lowpass', 0.8); tone(150, 0.12, v * 0.5, 'square', 0, -60); for (let k = 0; k < 10; k++) addPart('smoke', LH_X + rr(-6, 6), LH_Y + rr(-6, 6), rr(-14, 14), rr(-14, 14), rr(0.6, 1.2), rr(3, 6), { h: 2, c: [0.6, 0.5, 0.36] }); } const f = (a.pw * (0.6 + 0.4 * a.hp) - b.pw * (0.6 + 0.4 * b.hp)) * 9 + Math.sin(B.t * 2.7 + a.pw * 40) * 5; B.cx = clamp(cx + f * dt, -26, 26); a.v = b.v = 14; a.ph += dt * 3; b.ph -= dt * 3; const j = Math.sin(B.t * 17) * 0.4; a.x = LH_X + B.cx - dx + j; b.x = LH_X + B.cx + dx + j; a.look = b.look = -0.7; a.hd = Math.sin(B.t * 6) * 0.3; b.hd = -a.hd; a.hp -= dt * 0.042 * b.pw * (f < 0 ? 1.5 : 0.7); b.hp -= dt * 0.042 * a.pw * (f > 0 ? 1.5 : 0.7); if (B.t % 6.4 + dt >= 6.4) B.oy = rr(-14, 14); }
+    if (a.hp <= 0 || b.hp <= 0) { B.st = 2; B.t = 0; B.w = a.hp > b.hp ? 0 : 1; B.a.forEach(q => { q.look = 0; q.hd = 0; }); for (const p of LH.ppl) if (p.ex) p.act = 'wave'; const e = B.bet; if (e) { if (e.side === B.w) lhWin('choitrau', e.n * 2, 30, 'TRÂU ' + (B.w ? 'XANH' : 'ĐỎ') + ' THẮNG!'); else toast('Trâu ' + (B.w ? 'XANH' : 'ĐỎ') + ' thắng · mất ' + fmtMoney(e.n) + ' tiền cược', 4); } B.loose = !!e && LH.near && Math.random() < 0.4; if (B.loose) setTimeout(() => LH.B === B && toast('TRÂU XỔNG CHUỒNG! Chạy ngay!', 3.5), 900); }
+    return;
+  }
+  const L = B.a[1 - B.w], Wn = B.a[B.w]; Wn.v = 0; if (B.t < 1) { L.v = 30; go(L, L.x + (B.w ? -9 : 9), L.y + 4, 26); return; }
+  if (B.loose && B.t < 13 && P.active && !P.car && dist2(P.x, P.y, LH_X, LH_Y) < 420 * 420) { go(L, P.x, P.y, 56); if (dist2(L.x, L.y, P.x, P.y) < 15 * 15 && !(B.hitT > B.t)) { B.hitT = B.t + 3; B.loose = false; if (MGM.on) mgEnd(); if (CLP.sit) clStand(); hurtPlayer(PLAYER_HP * 0.16, null); knockPlayer(Math.cos(L.a), Math.sin(L.a), 90); toast('Bị trâu húc!', 2); } }
+  else { B.loose = false; if (go(L, LH_X, 5000, 60) || B.t > 20) lhBuff(); }
+}
+function lhCheer() { const B = LH.B; if (!B || !B.bet || B.st !== 1) return; const q = B.a[B.bet.side]; if (B.t - (B.chT || -9) < 0.22) return; B.chT = B.t; q.hp = Math.min(1, q.hp + 0.0035); CLP.act = 'wave'; CLP.actT = 0.6; if (AU.ctx) { tone(300 + Math.random() * 120, 0.14, 0.07, 'sawtooth', 0, 60); } }
+
+/* ---------- 3. the night of the lanterns ---------- */
+const lhLoop = s => { const L = 1160, q = ((s % L) + L) % L, x0 = LH_X - 96, x1 = LH_X + 96, y0 = 5196, y1 = 5196 + 388 - 60, w = 192, h = y1 - y0, p = q / L * 2 * (w + h); return p < w ? [x0 + p, y0, 0] : p < w + h ? [x1, y0 + p - w, Math.PI / 2] : p < 2 * w + h ? [x1 - (p - w - h), y1, Math.PI] : [x0, y1 - (p - 2 * w - h), -Math.PI / 2]; };
+function lhProcession(dt) {
+  LH.pr = (LH.pr || 0) + dt * 15; const h = lhLoop(LH.pr); if (Math.random() < dt * 0.35 && LH.sky.length < (LOWEND ? 20 : 60) && R3.night > 0.3) LH.sky.push({ x: LH_X + rr(-150, 150), y: LH_Y + rr(-150, 180), h: 12, s: Math.random() });
+  const R = LH.run; if (R && R.k === 'ruoc') { const d = dist(P.x, P.y, h[0], h[1]); if (P.car || d > 420) { LH.run = null; LH.lamp = false; toast('Anh rời đoàn rước đèn rồi'); return; } if (d < 95) R.d += dt * 15; if (R.d > R.n) { LH.run = null; clHeal(1); lhWin('trungthu', 100000, 40, 'PHÁ CỖ TRÔNG TRĂNG!'); } }
+}
+
+/* ---------- 4. wrestling ---------- */
+const LH_VAT = [['ANH CẢ LÀNG BÊN', 60000, 0.17, 1.5], ['ĐÔ VẬT LÒ GỐM', 120000, 0.23, 2], ['TRẠNG VẬT ĐẤT BẮC', 250000, 0.29, 2.5]];
+function lhVat(lv) {
+  const D = LH_VAT[lv], o = mgStart({ x: LH_X - 6, y: LH_Y, a: 0, back: false, vat: true, bal: 0.5, m: 0, md: 1, lv, g: 0.5, gw: 0.24 - lv * 0.05, foe: { shirt: ['#2c61b8', '#2f8a4a', '#1c1c20'][lv], pants: '#e9e4d6', skin: '#b9855c', hair: '#15110e', hat: false }, fl: 0 }); CAM.yaw = -Math.PI / 2; CAM.pitch = 0.22;
+  toast('Vạch chạy vào ô xanh thì ' + (IN.touch ? 'chạm' : 'bấm G') + ' để dồn sức · đẩy thanh về phía đối thủ', 5);
+  o.tick = dt => { o.m += o.md * dt * D[3] * 0.62; if (o.m > 1) { o.m = 1; o.md = -1; } if (o.m < 0) { o.m = 0; o.md = 1; } o.fl -= dt; o.bal -= D[2] * dt * 0.42 * (1 + Math.sin(o.t * 1.7) * 0.5); o.x = LH_X - 6 + (o.bal - 0.5) * 50; CLP.act = 'helm'; CLP.actT = 0.2;
+    if (o.bal >= 1) { mgEnd(); P.x = LH_X; P.y = LH_Y + 26; LH.vat = Math.max(LH.vat || 0, lv + 1); lhWin('dauvat', D[1], 30 + lv * 15, lv === 2 ? 'TRẠNG VẬT LÀ ANH!' : 'VẬT NGỬA ' + D[0] + '!'); } else if (o.bal <= 0) { mgEnd(); P.y = LH_Y + 26; hurtPlayer(PLAYER_HP * 0.05, null); toast('Bị vật ngửa lấm lưng trắng bụng · thử lại xem', 4); } };
+  o.hit = () => { const ok = Math.abs(o.m - o.g) < o.gw / 2; o.ok = ok; o.fl = 0.45; o.bal += ok ? 0.115 : -0.06; if (ok) { o.g = rr(0.2, 0.8); nz(0.1, 380, 0.3, 'lowpass', 0.8); } else if (AU.ctx) tone(150, 0.12, 0.1, 'square'); };
+  o.draw = (c, W, H) => { const w = Math.min(420, W * 0.7), x = W / 2 - w / 2, y = H - 100; mgText(c, 'KEO ' + (lv + 1) + ' · ' + D[0], W / 2, 60, 22, '#ffe08a'); mgBar(c, x, 88, w, 12, o.bal, '#e23b2e', 'rgba(44,97,184,0.9)'); mgText(c, 'ANH', x - 4, 94, 14, '#ff9a7a', 'right'); mgText(c, 'ĐỐI THỦ', x + w + 4, 94, 14, '#9ac4ff', 'left'); mgBar(c, x, y, w, 22, 1, 'rgba(255,255,255,0.18)'); c.fillStyle = '#5ecb6b'; c.fillRect(x + (o.g - o.gw / 2) * w, y, o.gw * w, 22); c.fillStyle = '#fff'; c.fillRect(x + o.m * w - 3, y - 8, 6, 38); if (o.fl > 0) mgText(c, o.ok ? 'DỒN!' : 'TRƯỢT!', W / 2, H * 0.32, 34, o.ok ? '#7bd88f' : '#ff7a5c'); };
+}
+
+/* ---------- 5. dragon boats on the bay ---------- */
+const LH_BC = [[0.85, 0.16, 0.12], [0.95, 0.72, 0.16], [0.16, 0.5, 0.3], [0.2, 0.36, 0.75]], LH_BN = ['Anh', 'Làng Vàng', 'Làng Xanh', 'Làng Lam'];
+function lhBoats() { LH.R = { st: 0, t: 0, b: LH_BC.map((c, k) => ({ c, k, s: 0, v: 0, ph: k, sp: [0, 39, 42.5, 45.5][k], look: { shirt: ['#d9281c', '#e8b830', '#2f8a4a', '#2c61b8'][k], pants: '#f2eee2', skin: '#b9855c', hair: '#17120e', hat: false } })) }; }
+const lhBoatXY = b => [lerp(LH_SEA.x0, LH_SEA.x1, b.s), LH_SEA.y + b.k * LH_SEA.d];
+function lhRace() {
+  if (!clPay(20000)) return; lhBoats(); const R = LH.R, me = R.b[0], L = LH_SEA.x0 - LH_SEA.x1, q = lhBoatXY(me), o = mgStart({ x: q[0], y: q[1], a: Math.PI, seat: 5, back: true, cd: 3.4, bt: 0, beat: 0.95, n: 0, combo: 0, fl: 0 }); R.st = 2; R.me = o; CAM.yaw = Math.PI; CAM.pitch = 0.25; me.v = 0;
+  toast('ĐUA THUYỀN RỒNG · vòng tròn khép lại vừa khít thì ' + (IN.touch ? 'chạm' : 'bấm G') + ' để cả thuyền cùng chèo', 6);
+  o.tick = dt => {
+    if (o.cd > 0) { const c0 = Math.ceil(o.cd); o.cd -= dt; if (Math.ceil(o.cd) !== c0 && AU.ctx) tone(o.cd > 0 ? 440 : 880, 0.2, 0.2, 'square'); if (o.cd <= 0) R.st = 1; }
+    else { o.bt += dt; if (o.bt > o.beat * 1.22) { o.bt -= o.beat; o.combo = 0; o.fl = 0.35; o.ok = 0; } }
+    o.fl -= dt; const p = lhBoatXY(me); o.x = p[0] + 6; o.y = p[1]; o.ez = -4.6 + Math.sin(G.t * 1.6) * 0.5; o.a = Math.PI; me.v = Math.max(0, me.v - me.v * dt * 0.34);
+    if (me.s >= 1) { const r = 1 + R.b.filter(b => b.k && b.s >= 1).length; mgEnd(); R.st = 0; R.t = 0; if (r === 1) lhWin('duathuyen', 300000, 60, 'VỀ NHẤT!'); else if (r === 2) { G.money += 100000; sfxCash(); xpGain(25, 'đua thuyền'); bigMsg('VỀ NHÌ', 'Thưởng 100.000₫'); } else toast('Về thứ ' + r + ' · tập chèo thêm rồi quay lại nhé', 4); }
+  };
+  o.hit = () => { if (o.cd > 0) return; const e = Math.abs(o.bt - o.beat), k = e < 0.09 ? 1 : e < 0.19 ? 0.6 : -0.4; o.ok = k; o.fl = 0.35; if (k > 0) { o.combo++; o.n++; o.bt = o.bt - o.beat; me.v = Math.min(66, me.v + 15 * k + Math.min(o.combo, 10) * 0.35); nz(0.22, 900, 0.22, 'bandpass', 0.8); tone(96, 0.16, 0.3, 'sine', 0, -40); } else { o.combo = 0; me.v *= 0.86; } }; o.end = () => { if (LH.R === R) { R.me = null; if (R.st) lhBoats(); } };
+  o.draw = (c, W, H) => { const f = clamp(o.bt / o.beat, 0, 1.2), y = H - 96, r = 30; if (o.cd > 0) mgText(c, String(Math.max(1, Math.ceil(o.cd))), W / 2, H * 0.36, 70, '#ffe08a'); c.lineWidth = 5; c.strokeStyle = '#ffe08a'; c.beginPath(); c.arc(W / 2, y, r, 0, TAU); c.stroke(); c.strokeStyle = Math.abs(o.bt - o.beat) < 0.19 ? '#7bd88f' : '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(W / 2, y, r + (1 - f) * 70, 0, TAU); if (f < 1.2) c.stroke(); if (o.fl > 0) mgText(c, o.ok === 1 ? 'DÔ TA!' : o.ok > 0 ? 'Tốt' : 'Lệch nhịp', W / 2, y - 64, 24, o.ok > 0.5 ? '#7bd88f' : '#ff9a7a');
+    const w = Math.min(360, W * 0.6), x = W / 2 - w / 2; R.b.forEach((b, i) => { mgBar(c, x, 56 + i * 17, w, 8, b.s, 'rgb(' + b.c.map(v => v * 255 | 0) + ')'); mgText(c, LH_BN[i], x - 8, 60 + i * 17, 12, '#fff', 'right'); }); };
+}
+function lhRaceTick(dt) {
+  const R = LH.R; if (!R) return; R.t += dt; const L = LH_SEA.x0 - LH_SEA.x1; for (const b of R.b) { if (R.st === 1 && b.k) b.v = lerp(b.v, b.sp * (1 + Math.sin(G.t * 0.5 + b.k * 2) * 0.1), Math.min(1, dt * 0.8)); else if (R.st !== 1) b.v = R.st === 0 && b.s > 0 ? b.v * (1 - dt) : 0; b.s = Math.min(1.03, b.s + b.v * dt / L); b.ph += dt * (2 + b.v * 0.1); }
+  if (R.st === 0 && R.t > 12 && R.b[0].s > 0) lhBoats();
+}
+
+/* ---------- key G ---------- */
+const LH_OLD = [LH_X, 5522];
+function lhAt() {   // what stands in front of the player
+  if (!P.active || P.car || P.downT > 0 || G.over || ZG.on || HORDE.on || CLP.sit || !KM_ON) return null; const n = (x, y, r) => dist2(P.x, P.y, x, y) < r * r;
+  if (LH.on === 'duathuyen') { if (n(LH_PIER[0], LH_PIER[1], 40)) return 'dua'; } if (n(LH_OLD[0], LH_OLD[1], 16)) return 'tu'; if (!LH.on || LH.on === 'duathuyen') return null;
+  if (LH.on === 'choitrau' && LH.B && LH.B.bet && LH.B.st === 1 && n(LH_X, LH_Y, 190)) return 'reo';
+  if (LH.on === 'hoilang') { if (n(LH_POT[0], LH_POT[1] + 20, 34)) return 'nieu'; if (n(LH_DU[0], LH_DU[1], 26)) return 'du'; }
+  if (LH.on === 'choitrau' && LH.B && LH.B.st === 0 && n(LH_X, LH_Y, LH_R + 32)) return 'cuoc'; if (LH.on === 'dauvat' && n(LH_X, LH_Y, LH_R + 6)) return 'vat';
+  if (LH.on === 'trungthu') { const h = lhLoop(LH.pr || 0); if (!LH.run && n(h[0], h[1], 46)) return 'ruoc'; }
+  for (const s of LH_ST) if (n(s[0] + Math.cos(s[2]) * 12, s[1] + Math.sin(s[2]) * 12, 13)) return 'quan'; return null;
+}
+function lhHint() {
+  if (MGM.on) return MGM.on.hint ? MGM.on.hint() : clKey() + (MGM.on.vat ? 'DỒN SỨC' : LH.R && LH.R.me === MGM.on ? 'CHÈO THEO NHỊP' : 'CHƠI') + ' · ESC: THÔI'; const k = lhAt(); if (!k) return null;
+  return clKey() + { dua: 'ĐUA THUYỀN RỒNG (20.000₫)', tu: 'HỎI ÔNG TỪ VỀ LỄ HỘI', reo: 'HÒ REO CHO TRÂU', nieu: 'BỊT MẮT ĐẬP NIÊU (10.000₫)', du: 'ĐÁNH ĐU (10.000₫)', cuoc: 'CƯỢC CHỌI TRÂU', vat: 'LÊN SỚI ĐẤU VẬT', ruoc: 'RƯỚC ĐÈN CÙNG CÁC CHÁU', quan: 'MUA ĐỒ Ở HỘI' }[k];
+}
+function lhDays() { let s = ''; for (let d = 0; d < 5; d++) s += (d ? ' · ' : '') + (d === 0 ? 'Hôm nay ' : d === 1 ? 'mai ' : 'ngày ' + (d + 1) + ' ') + LH_K[d ? lhOf(LH.day + d) : LH.k || lhOf(LH.day)].ic; return s; }
+function lhOpenNow(k) { LH.force = k; LH.fT = 460; lhStop(); LH.told = LH.day + k; if (k === 'trungthu' && !lhOpen(k, G.clock) && G.clockLock == null) { const now = Date.now(); let add = 0; while (add < 900000 && !lhOpen(k, clockFromWall(now + HOMES.skip + add) - 60)) add += 1000; HOMES.skip += add; } bigMsg(LH_K[k].name, LH_K[k].tip); if (k === 'duathuyen') { MAPGOTO(LH_PIER); } }
+function MAPGOTO(p) { G.waypoint = { x: p[0], y: p[1] }; G.gpsT = 0; }
+function lhMenu() { storyChoice('LỄ HỘI', lhDays(), LH_ORDER.map(k => 'Mở ' + LH_K[k].name.toLowerCase() + ' ' + LH_K[k].ic + ' (' + LH_K[k].tip + ')' + (LH.win[k] ? ' ✓' : '')).concat(['Thôi']), i => { if (i < 5) lhOpenNow(LH_ORDER[i]); }); }
+function lhAction() {
+  if (MGM.on) { mgHit(); return true; } const k = lhAt(); if (!k) return false;
+  if (k === 'tu') { const w = LH_ORDER.filter(q => LH.win[q]).length; storyChoice('ÔNG TỪ GIỮ ĐÌNH', lhDays() + ' · đã thắng ' + w + '/5 hội', ['Xin mở một hội ngay bây giờ (50.000₫)', 'Thắp hương thành hoàng (hồi máu)', 'Thôi'], i => { if (i === 0) setTimeout(() => storyChoice('MỞ HỘI NÀO?', 'Hội mở ngay, chơi hết ngày', LH_ORDER.map(q => LH_K[q].ic + ' ' + LH_K[q].name + (LH.win[q] ? ' ✓' : '')).concat(['Thôi']), j => { if (j < 5 && clPay(50000)) lhOpenNow(LH_ORDER[j]); }), 30); else if (i === 1) { CLP.act = 'pray'; CLP.actT = 3; clHeal(0.5); toast('Thành hoàng phù hộ · hồi máu', 3); } }); }
+  else if (k === 'dua') lhRace(); else if (k === 'nieu') lhPotGame(); else if (k === 'du') lhSwing(); else if (k === 'reo') lhCheer();
+  else if (k === 'cuoc') storyChoice('CHỌI TRÂU', 'Cược thắng ăn gấp đôi · trâu thua có khi xổng chuồng!', ['Trâu ĐỎ · 50.000₫', 'Trâu XANH · 50.000₫', 'Trâu ĐỎ · 200.000₫', 'Trâu XANH · 200.000₫', 'Đứng xem thôi'], i => { if (i < 4) lhBet(i % 2, i < 2 ? 50000 : 200000); });
+  else if (k === 'vat') storyChoice('SỚI VẬT', 'Vật ngửa đối thủ là thắng', LH_VAT.map((D, i) => (i > (LH.vat || 0) ? '🔒 ' : '') + D[0] + ' · thưởng ' + fmtMoney(D[1])).concat(['Thôi']), i => { if (i > 2) return; if (i > (LH.vat || 0)) toast('Phải thắng người trước đã'); else lhVat(i); });
+  else if (k === 'ruoc') { LH.run = { k: 'ruoc', d: 0, n: 700 }; LH.lamp = true; toast('Cầm đèn ông sao đi cùng đoàn · đi hết một vòng thì phá cỗ', 5); }
+  else { const tt = LH.on === 'trungthu'; storyChoice(tt ? 'HÀNG TRUNG THU' : 'HÀNG QUÀ HỘI', 'Quà quê ngày hội', [tt ? 'Bánh nướng, bánh dẻo (20.000₫, hồi 40% máu)' : 'Bánh rán, kẹo lạc (20.000₫, hồi 40% máu)', tt ? 'Đèn trời để thả (15.000₫)' : 'Tò he (15.000₫)', 'Thôi'], i => { if (i === 0 && clPay(20000)) { clHeal(0.4); CLP.act = 'eat'; CLP.actT = 2; } else if (i === 1 && clPay(15000)) { if (tt) { LH.sky.push({ x: P.x + Math.cos(P.a) * 8, y: P.y + Math.sin(P.a) * 8, h: 14, s: 0.2 }); toast('Đèn trời bay lên mang theo điều ước', 3); xpGain(5, 'thả đèn trời'); } else { xpGain(5, 'mua tò he'); toast('Con tò he hình con rồng, đẹp quá!', 3); } } }); }
+  return true;
+}
+
+/* ---------- drawing ---------- */
+function drawLeHoi() {
+  if (!IM.lhTent) return; for (const q of LH.sky) if (inView(q.x, q.y, 60)) { instPush(IM.lhSky, q.x, q.h, q.y, q.s * 6, 0, Math.sin(G.t + q.s * 9) * 0.08, 1.1, 1, 0.62, 0.3, 1); qPush(QB.decA, q.x, 0.8, q.y, 0, 1, 1, ...atCell(AT.pool), 1, 0.5, 0.2, 0); }
+  if (dist2(LH_OLD[0], LH_OLD[1], cam.x, cam.y) < 700 * 700) castP(LH_TU, LH_OLD[0], LH_OLD[1], -Math.PI / 2, 0, false, { act: 'talk' });
+  if (!LH.on || !LH.near) return; const k = LH.on, N = R3.night, far = LOWEND ? 500 : 900, see = (x, y, r) => inView(x, y, r) && dist2(x, y, cam.x, cam.y) < far * far;
+  for (const p of LH.ppl) if (see(p.x, p.y, 20)) castP(p.look, p.x, p.y, p.a, p.ph, false, { act: p.act, y: p.ex && (LH.B && LH.B.st === 1 || MGM.on && MGM.on.vat) ? Math.abs(Math.sin(G.t * 6 + p.ph)) * 1.1 : 0 });
+  if (k === 'duathuyen') { lhDrawRace(see); return; }
+  // stalls, flags, strings of lamps
+  LH_ST.forEach((s, i) => { if (!see(s[0], s[1], 40)) return; const a = -s[2] * 0 + s[2] + Math.PI / 2, c = [[0.85, 0.2, 0.15], [0.95, 0.72, 0.2], [0.2, 0.5, 0.75], [0.25, 0.6, 0.35]][i % 4]; instPush(IM.lhTent, s[0], 0.4, s[1], a, 0, 0, 1, ...c, 0); instPush(IM.lhTable, s[0], 0.4, s[1], a, 0, 0, 1, 1, 1, 1, 0); if (N > 0.2) instPush(IM.lhLamp, s[0], 17.5, s[1], 0, 0, 0, 1, 1, 0.7, 0.35, 1); });
+  for (let i = 0; i < 12; i++) { const s = i % 2 ? 1 : -1, x = LH_X + s * (i < 4 ? 34 : 164), y = i < 4 ? 5000 + (i >> 1) * 70 : 5150 + (i >> 1) * 62; if (see(x, y, 50)) instPush(IM.lhFlag, x, 0.3, y, Math.sin(G.t * 1.1 + i) * 0.24 + (s > 0 ? 0.3 : 2.9), 0, 0, 0.95, 1, 1, 1, 0); }
+  if (N > 0.1 || k === 'trungthu') for (let j = 0; j < 5; j++) for (let i = 1; i < 14; i++) { const y = 5200 + j * 76, u = i / 14, x = LH_X - 150 + u * 300; if (!LOWEND || i % 2) if (see(x, y, 10)) { const c = LH_STC[(i + j) % 5]; instPush(IM.lhLamp, x, 26 - Math.sin(u * Math.PI) * 5, y, 0, 0, 0, 1, c[0], c[1] * 0.85 + 0.1, c[2], 1); } }
+  if (k === 'choitrau' || k === 'dauvat') { const n = 18; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i + 0.5) / n * TAU, b = a + TAU / n, x = LH_X + Math.cos(a) * LH_R, y = LH_Y + Math.sin(a) * LH_R, X = LH_X + Math.cos(b) * LH_R, Y = LH_Y + Math.sin(b) * LH_R; instPush(IM.lhPost, x, 0.4, y, 0, 0, 0, 1, 1, 1, 1, 0); if (i < n - 1) for (const h of [4.4, 8.6]) instPush(IM.lhRope, x, h, y, Math.atan2(Y - y, X - x), 0, 0, 1, 1, 1, 1, 0); } qPush(QB.decN, LH_X, 0.7, LH_Y, 0, LH_R * 2, LH_R * 2, ...atCell(AT.disc), 0.62, 0.5, 0.33, 0.85); }
+  if (k === 'choitrau' && LH.B) { ruInit(); for (const q of LH.B.a) { ruDrawBeast(q, q.c, 0); qPush(QB.decN, q.x, 0.9, q.y, 0, 34, 24, ...atCell(AT.shadow), 0, 0, 0, 0.4); } if (LH.B.st === 1) LH.B.a.forEach((q, i) => { instPush(IM.lhLamp, q.x, 27, q.y, 0, 0, 0, 1.1, i ? 0.3 : 1, 0.35, i ? 1 : 0.2, 0.8); }); }
+  if (k === 'dauvat') { const o = MGM.on && MGM.on.vat ? MGM.on : null; if (o) castP(o.foe, o.x + 9.5, o.y, Math.PI, G.t * 5, true, { act: 'helm' }); else { const s = Math.sin(G.t * 0.7) * 9; castP(LH_V1, LH_X + s - 5, LH_Y, 0, G.t * 4, true, { act: 'helm' }); castP(LH_V2, LH_X + s + 5, LH_Y, Math.PI, G.t * 4, true, { act: 'helm' }); } }
+  if (k === 'hoilang') {
+    instPush(IM.lhFrame, LH_POT[0], 0.4, LH_POT[1], 0, 0, 0, 1, 1, 1, 1, 0); for (const p of LH.pots || []) if (p.k) instPush(IM.lhPot, p.x, 17 + Math.sin(G.t * 1.3 + p.x) * 0.2, p.y, 0, 0, Math.sin(G.t * 1.3 + p.x) * 0.06, 1, 1, 1, 1, 0);
+    const D = LH.du, th = D ? D.th : Math.sin(G.t * 1.9) * 0.55; instPush(IM.lhDu, LH_DU[0], 0.4, LH_DU[1], Math.PI / 2 * 0, 0, 0, 1, 1, 1, 1, 0); instPush(IM.lhDuS, LH_DU[0], 61.6, LH_DU[1], 0, th, 0, 1, 1, 1, 1, 0); if (!D) castP(LH_DAI[1], LH_DU[0] + Math.sin(th) * 52, LH_DU[1], 0, 0, false, { ez: 62 - Math.cos(th) * 52, noSh: true, act: 'hands' });
+    const a = G.t * 0.05, x = LH_POND[0] + Math.cos(a) * 26, y = LH_POND[1] + Math.sin(a) * 26, h = a + Math.PI / 2, z = 0.2 + Math.sin(G.t * 1.2) * 0.25; instPush(IM.lhQh, x, z, y, h, 0, Math.sin(G.t) * 0.02, 1, 1, 1, 1, 0); const at = (u, w) => [x + Math.cos(h) * u - Math.sin(h) * w, y + Math.sin(h) * u + Math.cos(h) * w]; LH_DAI.forEach((L, i) => { const p = at(-9 + i * 5.4, i % 2 ? 1.5 : -1.5); castP(L, p[0], p[1], Math.atan2(P.y - p[1], P.x - p[0]), 0, false, { ez: z + 1.4, noSh: true, act: i % 2 ? 'talk' : 'hands' }); });
+  }
+  if (k === 'trungthu') {
+    const star = (x, y, z, a, c, s) => { instPush(IM.lhStar, x, z, y, a, 0, Math.sin(G.t * 2 + x) * 0.1, s, ...c, 0.95); instPush(IM.lhStick, x, z, y, a, 0, 0, s, 1, 1, 1, 0); if (N > 0.2) qPush(QB.decA, x, 0.9, y, 0, 30, 30, ...atCell(AT.pool), c[0], c[1], c[2], 0.34 * N); };
+    (LH.kids || []).forEach((q, i) => { const p = lhLoop(LH.pr - 34 - i * 9.5), w = i % 2 ? 4 : -4, x = p[0] - Math.sin(p[2]) * w, y = p[1] + Math.cos(p[2]) * w; if (!see(x, y, 20)) return; castP(q.look, x, y, p[2], G.t * 5 + i, true, { scale: q.k, act: 'flag' }); star(x + Math.cos(p[2]) * 3.4, y + Math.sin(p[2]) * 3.4, 17.5, p[2], q.c, 0.95); });
+    const A = lhLoop(LH.pr), B = lhLoop(LH.pr - 10), d = Math.atan2(A[1] - B[1], A[0] - B[0]) + Math.sin(G.t * 2.3) * 0.2, bx = A[0] - Math.cos(d) * 10, by = A[1] - Math.sin(d) * 10, im = (k, x, y, z, a, p, r, s) => instPush(NVM[k], x, y, z, a, p, r, s, 1, 1, 1, 0); castP(LH_LAN, A[0], A[1], d, G.t * 7, true, {}); castP(LH_LAN, bx, by, d, G.t * 7 + 1.5, true, { fp: true }); im('lanminh', A[0], 0, A[1], d, 0, 0, 1); im('landau', A[0] + Math.cos(d) * 3.4, 16 + Math.sin(G.t * 5) * 1.3, A[1] + Math.sin(d) * 3.4, d + Math.sin(G.t * 3.1) * 0.3, Math.sin(G.t * 5) * 0.25, Math.sin(G.t * 2.7) * 0.2, 1.25);
+    if (LH.lamp && P.active && !P.car) star(P.x + Math.cos(P.a) * 5 - Math.sin(P.a) * 3, P.y + Math.sin(P.a) * 5 + Math.cos(P.a) * 3, 17 + (P.ez || 0), P.a, LH_STC[0], 1.05);
+    for (let i = 0; i < 6; i++) star(LH_X - 75 + i * 30, 5538, 29, Math.PI / 2 + 0.2, LH_STC[i % 5], 1.5);
+  }
+}
+const LH_TU = { shirt: '#23324a', pants: '#e9e4d6', skin: '#c79a72', hair: '#d9d6d0', hat: false }, LH_LAN = { shirt: '#d62221', pants: '#f4c542', skin: '#d9a77f', hair: '#141110', hat: false }, LH_V1 = { shirt: '#c8291c', pants: '#e9e4d6', skin: '#b9855c', hair: '#15110e', hat: false }, LH_V2 = { shirt: '#2c61b8', pants: '#e9e4d6', skin: '#c08f66', hair: '#15110e', hat: false };
+const LH_DAI = ['#d62839', '#2f8a4a', '#e0a02c'].map(c => Object.assign(fitLook('nu_ao_dai'), { shirt: c, pants: '#f6f4ee' }));
+function lhDrawRace(see) {
+  const R = LH.R; if (!R) return; for (let i = 0; i <= 14; i++) for (const w of [-0.6, 3.6]) { const x = lerp(LH_SEA.x0, LH_SEA.x1, i / 14), y = LH_SEA.y + w * LH_SEA.d; if (see(x, y, 12)) instPush(IM.lhBuoy, x, BOAT_SEA + Math.sin(G.t * 1.5 + i) * 0.5, y, G.t * 0.1 + i, 0, 0, i === 0 || i === 14 ? 1.8 : 1, 1, 1, 1, 0); }
+  for (const b of R.b) { const [x, y] = lhBoatXY(b); if (!see(x, y, 90)) continue; const z = BOAT_SEA + Math.sin(G.t * 1.6 + b.k) * 0.5, st = Math.sin(b.ph * 3), n = LOWEND ? 4 : 7; instPush(IM.lhRong, x, z, y, Math.PI, 0, Math.sin(G.t * 1.2 + b.k) * 0.03, 1, ...b.c, 0); if (b.v > 6) qPush(QB.decA, x + 66, BOAT_SEA + 0.9, y, 0, 90, 26, ...atCell(AT.soft), 0.8, 0.9, 0.95, 0.35 * Math.min(1, b.v / 40));
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const u = 36 - i * (LOWEND ? 20 : 11.5); if (R.me && !b.k && Math.abs(-u - 6) < 7) continue; const X = x - u, Y = y + s * 3.6; castP(b.look, X, Y, Math.PI, 0, false, { pose: 'pass', y: CL_SY(5), ez: z + 2.2, noSh: true, act: null }); instPush(IM.lhOar, X - 2 + st * 4, z + 9, y + s * 5.4, s > 0 ? 0 : Math.PI, 0, 0, 1, 1, 1, 1, 0); }
+    castP(LH_LAN, x - 43, y, 0, 0, false, { ez: z + 2.2, noSh: true, act: b.v > 4 && Math.sin(b.ph * 3) > 0 ? 'wave' : null }); }
+}
+
+/* ---------- map, saving ---------- */
+function lhMapIcons(c, pos, S0, u, mini, mapHit) {
+  if (!KM_ON) return; const k = LH.k || 'hoilang', s = lhSpot(k), put = (X, Y, ic, tip) => { const [x, y] = pos(X, Y); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) return; trIcon(c, x, y, (mini ? 0.62 : 0.95) * u, ic, 'rgba(176,52,96,0.95)'); if (mapHit) mapHit(x, y, 12 * u, tip); };
+  const op = !!LH.force || lhOpen(k, G.clock); put(s[0], s[1], LH_K[k].ic, LH_K[k].name + (op ? ' đang mở · ' : ' chưa tới giờ · ') + LH_K[k].tip); if (k === 'duathuyen') put(LH_X, LH_Y, '⛩️', 'ĐÌNH LÀNG THƯỢNG · hỏi ông từ để mở hội');
+}
+function lhPaint(m) {
+  if (!KM_ON) return; const C = '#b5714f'; m.fillStyle = C; m.fillRect(LH_X - 180, LH_Y - 180, 360, 352); m.fillStyle = '#c9c2b2'; m.fillRect(LH_X - 17, 4892, 34, 278); m.fillStyle = '#7d3b28'; m.fillRect(LH_X - 110, 5524, 220, 104); m.fillStyle = '#2d6478'; m.beginPath(); m.arc(LH_POND[0], LH_POND[1], LH_POND[2], 0, TAU); m.fill();
+}
+const lhSaveData = () => ({ d: LH.day, w: LH.win, a: LH.all, v: LH.vat || 0 });
+function lhRestore(s) { const n = q => Number.isFinite(+q) ? Math.max(0, +q | 0) : 0; LH.day = s ? n(s.d) : 0; LH.win = {}; if (s && s.w && typeof s.w === 'object') for (const k of LH_ORDER) if (n(s.w[k])) LH.win[k] = n(s.w[k]); LH.all = !!(s && s.a); LH.vat = s ? Math.min(3, n(s.v)) : 0; if (MGM.on) mgEnd(); lhStop(); LH.sky = []; LH.force = null; LH.ck = null; LH.told = null; }
+document.getElementById('pLeHoi').addEventListener('click', () => { sfxClick(); closePause(); if (lhBusy()) toast('Đang bận việc khác, xong rồi hãy mở hội'); else setTimeout(lhMenu, 30); });
+'use strict';
+/* =====================================================================
+   HANG THẦN KIM QUY (người dùng yêu cầu: hang động khổng lồ và di tích cổ)
+   Một núi đá vôi lớn phía đông nam, đi bộ thẳng vào trong: đại sảnh thạch nhũ có giếng trời, sông ngầm, hang dơi pha lê,
+   đền cổ bỏ hoang với câu đố bốn linh vật, bẫy nhũ đá rơi, bẫy tên, khúc gỗ đung đưa, tảng đá lăn.
+   Hang là một trường khoảng cách (cvD: + là khoảng trống); lưới đá, trần, nền và va chạm đều lấy từ đó.
+   Ánh sáng đuốc nướng sẵn vào màu đỉnh. Không dùng ở ngoài: CV.on = false thì không có gì.
+   ===================================================================== */
+const CV_C = [8650, 8020], CV_BOX = { x0: 7960, y0: 7400, x1: 9340, y1: 8640, s: 10 }, CV_F = 8;
+// rooms: ellipse [x, y, rx, ry, height] or a passage [ax, ay, bx, by, r, height]
+const CV_R = [
+  { n: 'mouth', a: [8350, 7400], b: [8350, 7610], r: 32, h: 62 }, { n: 'bend', a: [8350, 7610], b: [8470, 7710], r: 28, h: 56 },
+  { n: 'hall', c: [8550, 7840], rx: 158, ry: 132, h: 205 },
+  { n: 'west', a: [8420, 7890], b: [8255, 8025], r: 28, h: 56 }, { n: 'river', c: [8210, 8140], rx: 136, ry: 158, h: 118 },
+  { n: 'trap', a: [8310, 8230], b: [8520, 8320], r: 25, h: 60 }, { n: 'temple', c: [8690, 8340], rx: 196, ry: 158, h: 165 },
+  { n: 'run', a: [8610, 7950], b: [8660, 8210], r: 25, h: 58 }, { n: 'bats', a: [8690, 7850], b: [8800, 7880], r: 22, h: 50 }, { n: 'crystal', c: [8890, 7910], rx: 104, ry: 90, h: 92 },
+];
+const CV_RIV = [[8080, 8010], [8150, 8090], [8215, 8130], [8250, 8180], [8180, 8250], [8120, 8300]], CV_SKY = [8550, 7830, 27];
+const CV = { on: KM_ON, g: null, in: false, k: 0, day: -1, ord: null, got: 0, seq: [], open: false, tk: null, chest: null, gem: [], drop: [], dart: [], run: null, bats: 0, seen: 0, found: 0, lamps: [], hurt: 0, say: null, t: 0 };
+const cvN = (x, y) => Math.sin(x * 0.043 + Math.sin(y * 0.031) * 1.7) * 0.5 + Math.sin(y * 0.052 + x * 0.017) * 0.35 + Math.sin(x * 0.13 + y * 0.11) * 0.15;
+function cvSeg(px, py, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); }
+// exact field: + free space, and the height of the vault there
+function cvRaw(x, y, o) {
+  let W = 0, H = 0, E = 0; const n = cvN(x, y);
+  for (const R of CV_R) { const d = (R.c ? (1 - Math.hypot((x - R.c[0]) / R.rx, (y - R.c[1]) / R.ry)) * Math.min(R.rx, R.ry) : R.r - cvSeg(x, y, R.a, R.b)) + n * (R.c ? 11 : 4), w = Math.exp(clamp(d, -120, 200) / 9), q = Math.exp(clamp(d, -90, 40) / 13) * (R.c ? 1.4 : 1); E += w; W += q; H += q * R.h; }
+  o[0] = 9 * Math.log(E); o[1] = H / W; return o;
+}
+// the mountain itself: + inside its foot
+function cvFoot(x, y) { const dx = x - CV_C[0], dy = y - CV_C[1], a = Math.atan2(dy, dx), k = 1 + 0.05 * Math.sin(a * 3 + 1) + 0.035 * Math.sin(a * 7 + 2) + 0.02 * Math.sin(a * 13); return (1 - Math.hypot(dx / (640 * k), dy / (590 * k))) * 600; }
+function cvInit() {
+  const B = CV_BOX, nx = Math.round((B.x1 - B.x0) / B.s) + 1, ny = Math.round((B.y1 - B.y0) / B.s) + 1, g = { nx, ny, d: new Float32Array(nx * ny), h: new Float32Array(nx * ny), f: new Float32Array(nx * ny) }, o = [0, 0];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = B.x0 + i * B.s, y = B.y0 + j * B.s, k = i + j * nx; cvRaw(x, y, o); g.d[k] = o[0]; g.h[k] = o[1]; let f = CV_F, r = 1e9; for (let q = 0; q + 1 < CV_RIV.length; q++) r = Math.min(r, cvSeg(x, y, CV_RIV[q], CV_RIV[q + 1])); f -= 6.2 * (1 - smoothstep(17, 30, r)); f += 5 * (1 - smoothstep(74, 92, dist(x, y, 8700, 8360))); f = lerp(0.7, f, smoothstep(7432, 7500, y)); g.f[k] = f; }
+  CV.g = g;
+}
+function cvGet(A, x, y) { const B = CV_BOX, g = CV.g, fx = (x - B.x0) / B.s, fy = (y - B.y0) / B.s, i = clamp(Math.floor(fx), 0, g.nx - 2), j = clamp(Math.floor(fy), 0, g.ny - 2), u = clamp(fx - i, 0, 1), v = clamp(fy - j, 0, 1), k = i + j * g.nx; return lerp(lerp(A[k], A[k + 1], u), lerp(A[k + g.nx], A[k + g.nx + 1], u), v); }
+const cvBox = (x, y) => CV.g && x > CV_BOX.x0 && x < CV_BOX.x1 && y > CV_BOX.y0 && y < CV_BOX.y1;
+const cvD = (x, y) => cvGet(CV.g.d, x, y), cvFl = (x, y) => cvGet(CV.g.f, x, y);
+function cvIn(x, y, m) { return !!CV.g && cvBox(x, y) && y > 7428 && cvD(x, y) > (m || 0) && cvFoot(x, y) > -6; }
+// the vault: rises steeply from the wall, then rounds off
+function cvTop(x, y, d, h) { const q = clamp(d / (h * 0.62), 0, 1), n = cvN(x * 1.7 + 40, y * 1.7) * 7 + cvN(x * 4.1, y * 4.1 + 9) * 2.4; return cvFl(x, y) + h * Math.sqrt(1 - (1 - q) * (1 - q)) + n * Math.min(1, d / 22); }
+function cvClear(x, y) { return CV.on && x > 7950 && x < 9350 && y > 7340 && y < 8660 && (cvFoot(x, y) > -14 || Math.abs(x - 8350) < 24 && y < 7480); }
+
+/* ---------- layout: solids, trees out of the way ---------- */
+const CV_ST = [['long', 'RỒNG', '🐉', 8620, 8300], ['lan', 'LÂN', '🦁', 8780, 8300], ['quy', 'RÙA', '🐢', 8605, 8390], ['phung', 'PHƯỢNG', '🦚', 8795, 8390]];
+const CV_BIA = [[8480, 7790], [8170, 8235], [8936, 7950], [8415, 8262]], CV_ALT = [8700, 8372], CV_CHEST = [8930, 7880];
+const CV_GEM = [[8640, 7760], [8470, 7905], [8120, 8080], [8295, 8075], [8850, 7850], [8950, 7900], [8560, 8420], [8820, 8255]], CV_DROP = [[8350, 8240], [8385, 8268], [8425, 8276], [8455, 8300], [8490, 8302]], CV_DART = [[8545, 8322], [8572, 8338]], CV_LOG = [[8388, 7916, 0.7], [8338, 7953, 0.7]], CV_DOOR = [[8612, 7965], [8650, 8165]];
+const CV_COL = [[8478, 7850, 13], [8620, 7880, 16], [8520, 7755, 11], [8655, 7800, 10], [8590, 7930, 8], [8160, 8200, 12], [8275, 8115, 10], [8850, 7950, 8], [8560, 8260, 11], [8830, 8420, 13]];
+if (CV.on) {
+  cvInit(); const B = CV_BOX, S = 20;
+  for (let y = B.y0; y < B.y1; y += S) { let a = null; for (let x = B.x0; x <= B.x1; x += S) { const cx = x + S / 2, cy = y + S / 2, rock = x < B.x1 && cvFoot(cx, cy) > 8 && cvD(cx, cy) < -13; if (rock && a === null) a = x; if (!rock && a !== null) { addSolid(a, y, x, y + S); a = null; } } }
+  for (const c of [...circs].filter(c => cvClear(c.x, c.y))) rmCirc(c);
+  for (const [x, y, r] of CV_COL) addCirc(x, y, r * 0.8, 'post'); for (const s of CV_ST) addCirc(s[3], s[4], 6, 'post'); addCirc(CV_ALT[0], CV_ALT[1] + 22, 17, 'post'); for (const s of [-1, 1]) for (const v of [-1, 1]) addCirc(8700 + s * 52, 8360 + v * 40, 4, 'post');
+  for (const A of [trees, palms, PINES, ISL_TREES, NROCKS, CACTI, BAMBOO, BDUNES]) cbDrop(A, t => cvClear(t.x, t.y)); LAND_LABELS.push({ x: CV_C[0], y: CV_C[1] + 60, t: 'NÚI THẦN KIM QUY' });
+  
+}
+
+/* ---------- light baked into the rock ---------- */
+const CV_WARM = [0.86, 0.55, 0.3], CV_CYAN = [0.2, 0.75, 1.05], CV_PURP = [0.72, 0.32, 1.1], CV_GREEN = [0.18, 0.8, 0.42];
+CV.lamps = [[8322, 7448, 34, 90, CV_WARM], [8378, 7448, 34, 90, CV_WARM], [8326, 7560, 34, 100, CV_WARM], [8425, 7650, 34, 100, CV_WARM], [8425, 7800, 40, 170, CV_WARM], [8672, 7766, 40, 160, CV_WARM], [8650, 7905, 40, 150, CV_WARM], [8500, 7945, 40, 150, CV_WARM], [8550, 7835, 120, 230, [0.62, 0.78, 0.95]], [8350, 7965, 34, 110, CV_WARM], [8120, 8060, 30, 130, CV_CYAN], [8290, 8150, 30, 130, CV_CYAN], [8130, 8240, 26, 140, CV_GREEN], [8240, 8260, 30, 120, CV_WARM], [8420, 8255, 34, 100, CV_WARM], [8530, 8300, 34, 110, CV_WARM], [8640, 8320, 30, 150, CV_WARM], [8760, 8320, 30, 150, CV_WARM], [8640, 8400, 30, 150, CV_WARM], [8760, 8400, 30, 150, CV_WARM], [8820, 8300, 40, 130, CV_PURP], [8840, 7870, 22, 120, CV_PURP], [8920, 7960, 22, 120, CV_CYAN], [8945, 7860, 30, 110, CV_PURP], [8640, 8070, 34, 120, CV_WARM], [8760, 7865, 30, 80, CV_WARM]];
+const cvTorch = l => l[4] === CV_WARM;
+function cvShade(x, y, z, n, base) {   // y up
+  let r = 0.075, g = 0.085, b = 0.11; for (const L of CV.lamps) { const dx = L[0] - x, dy = L[2] - y, dz = L[1] - z, d = Math.hypot(dx, dy, dz) || 1; if (d > L[3] * 1.5) continue; const q = Math.max(0, (dx * n[0] + dy * n[1] + dz * n[2]) / d) * 0.8 + 0.2, a = q * Math.max(0, 1 - d / (L[3] * 1.5)) ** 2 * 0.72; r += L[4][0] * a; g += L[4][1] * a; b += L[4][2] * a; }
+  return [Math.min(1, base[0] * r * 1.5), Math.min(1, base[1] * g * 1.5), Math.min(1, base[2] * b * 1.5), 16];
+}
+// a stack of rings along a line, shaded: [x, y (up), z, r]
+function cvTube(g, P, n, base, seed) {
+  const b0 = g.vc, m = n + 1; g.grow(P.length * m, (P.length - 1) * n * 6);
+  P.forEach((p, i) => { const q = P[Math.min(i + 1, P.length - 1)], o = P[Math.max(i - 1, 0)], sl = (o[3] - q[3]) / (Math.hypot(q[1] - o[1], 0.01)); for (let k = 0; k <= n; k++) { const a = k / n * TAU, w = 1 + 0.16 * Math.sin(a * 3 + seed + i * 0.9) + 0.09 * Math.sin(a * 5 + seed * 2 - i), nr = [Math.cos(a), sl, Math.sin(a)], l = Math.hypot(nr[0], nr[1], nr[2]); nr[0] /= l; nr[1] /= l; nr[2] /= l; const x = p[0] + Math.cos(a) * p[3] * w, z = p[2] + Math.sin(a) * p[3] * w, v = 0.8 + 0.3 * ruH(i * 3.1 + seed, k, 7); g.v(x, p[1], z, nr, cvShade(x, p[1], z, nr, base.map(c => c * v))); } });
+  for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < n; k++) { const a = b0 + i * m + k, b = a + 1, c = a + m, d = c + 1; for (const q of P[i + 1][1] > P[i][1] ? [a, c, b, b, c, d] : [a, b, c, b, d, c]) g.I[g.ic++] = q; }
+}
+const CV_ROCK = [0.78, 0.7, 0.6], CV_LIME = [0.92, 0.84, 0.7];
+function buildHangDong() {
+  if (!CV.on) return; const B = CV_BOX;
+  /* the inside: floor and vault on one grid */
+  const g = new Geo(), s = 8, NX = Math.ceil((B.x1 - B.x0) / s), NY = Math.ceil((B.y1 - 7416) / s), V = new Map(), o = [0, 0];
+  const vert = (i, j) => {
+    const k = i * 1000 + j; let v = V.get(k); if (v) return v; let x = B.x0 + i * s, y = 7416 + j * s; cvRaw(x, y, o); let d = o[0];
+    if (Math.abs(d) < s * 0.75) { const e = 3, a = cvRaw(x + e, y, [0, 0])[0] - cvRaw(x - e, y, [0, 0])[0], b = cvRaw(x, y + e, [0, 0])[0] - cvRaw(x, y - e, [0, 0])[0], l = (a * a + b * b) / (4 * e * e) || 1; x -= d * a / (2 * e) / l * 0.96; y -= d * b / (2 * e) / l * 0.96; d = 0.02; }
+    const h = o[1], f = y < 7430 ? 0.5 : cvFl(x, y); v = { x, y, d, f, t: d > 0.1 ? Math.max(f + 2, cvTop(x, y, d, h)) : f - 4, h }; V.set(k, v); return v;
+  };
+  const VF = new Map(), flo = (i, j) => { const k = i * 1000 + j; let v = VF.get(k); if (!v) { const x = B.x0 + i * s, y = 7416 + j * s; cvRaw(x, y, o); v = { x, y, d: o[0], f: y < 7430 ? 0.5 : cvFl(x, y) }; VF.set(k, v); } return v; };
+  const smooth = (i, j, top) => { const V2 = top ? vert : flo, L = V2(i - 1, j), R = V2(i + 1, j), U = V2(i, j - 1), D = V2(i, j + 1), H = v => top ? v.t : v.f, ax = (H(R) - H(L)) / (R.x - L.x || 1), az = (H(D) - H(U)) / (D.y - U.y || 1), l = Math.hypot(ax, 1, az), q = top ? 1 : -1; return [ax * q / l, -q / l, az * q / l]; };
+  const emit = (i, j, top) => { const P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = P.map(q => (top ? vert : flo)(q[0], q[1])), base = g.vc; g.grow(4, 6); v.forEach((q, k) => { let n = smooth(P[k][0], P[k][1], top); const y = top ? q.t : q.f, m = 0.6 + 0.5 * ruH(q.x * 0.3, q.y * 0.3, 3) + 0.2 * Math.sin(y * 0.24 + cvN(q.x, q.y) * 3) * (top ? 1 : 0.3), wet = top ? CV_ROCK : q.f < 7 && q.y > 7600 ? [0.34, 0.42, 0.42] : [0.66, 0.58, 0.48]; g.v(q.x, y, q.y, n, cvShade(q.x, y, q.y, n, wet.map(c => c * m))); }); for (const k of top ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) g.I[g.ic++] = base + k; };
+  for (let j = 0; j < NY; j++) for (let i = 1; i < NX; i++) { const w = flo(i, j); if (w.d > -22 && cvFoot(w.x + 4, w.y + 4) > -4) emit(i, j, false); const c = [vert(i, j), vert(i + 1, j), vert(i + 1, j + 1), vert(i, j + 1)]; if (c.every(v => v.d <= 0)) continue; if (c.some(v => v.d < -s * 0.8)) { if (c.filter(v => v.d > 0).length < 3) continue; } const mx = (c[0].x + c[2].x) / 2, my = (c[0].y + c[2].y) / 2; if (cvFoot(mx, my) < -4) continue; if (dist(mx, my, CV_SKY[0], CV_SKY[1]) > CV_SKY[2]) emit(i, j, true); }
+  /* columns, stalactites, stalagmites */
+  const r = mulberry32(9041), top = (x, y) => { cvRaw(x, y, o); return cvTop(x, y, o[0], o[1]); };
+  for (const [x, y, w] of CV_COL) { const t = top(x, y) + 6, f = cvFl(x, y), P = []; for (let k = 0; k <= 12; k++) { const u = k / 12; P.push([x + Math.sin(u * 5 + x) * 1.6, f - 1 + (t - f) * u, y, w * (0.52 + 0.9 * Math.pow(Math.abs(u * 2 - 1), 2.2)) * (1 + 0.1 * Math.sin(k * 2.3))]); } cvTube(g, P, 14, CV_LIME, x); }
+  for (let k = 0, n = 0; k < 1400 && n < 230; k++) { const x = B.x0 + r() * (B.x1 - B.x0), y = 7480 + r() * (B.y1 - 7480); cvRaw(x, y, o); if (o[0] < 13 || cvFoot(x, y) < 20 || dist(x, y, CV_SKY[0], CV_SKY[1]) < 44) continue; const big = o[1] > 80, t = top(x, y) + 3, L = (big ? 14 + r() * r() * 70 : 5 + r() * 12) * Math.min(1, o[0] / 40 + 0.4), w = 1.2 + L * 0.085; if (t - L < CV_F + 26) continue; n++; cvTube(g, [[x, t - L, y, 0.12], [x, t - L * 0.75, y, w * 0.3], [x, t - L * 0.4, y, w * 0.6], [x, t - L * 0.12, y, w], [x, t, y, w * 1.7]], 8, CV_LIME, k); }
+  const busy = (x, y) => [...CV_BIA, ...CV_GEM, CV_ALT, CV_CHEST, ...CV_ST.map(q => [q[3], q[4]])].some(q => dist(x, y, q[0], q[1]) < 24); CV.smg = [];
+  for (let k = 0, n = 0; k < 1600 && n < 120; k++) { const x = B.x0 + r() * (B.x1 - B.x0), y = 7500 + r() * (B.y1 - 7500); cvRaw(x, y, o); if (o[0] < 3 || o[0] > 26 || cvFoot(x, y) < 20 || busy(x, y) || cvFl(x, y) < 7 || o[1] < 74) continue; const f = cvFl(x, y), L = 5 + r() * r() * 34, w = 1.6 + L * 0.13; n++; cvTube(g, [[x, f - 1, y, w * 1.5], [x, f + L * 0.2, y, w], [x, f + L * 0.55, y, w * 0.66], [x, f + L * 0.88, y, w * 0.34], [x, f + L, y, 0.3]], 8, CV_LIME, k); }
+  IM.cvIn = glInst(g, 1); cvShell(); cvThings();
+}
+/* the mountain from outside */
+function cvShell() {
+  const s = 24, o = [0, 0], H = (x, y) => { const f = cvFoot(x, y); if (f <= 0) return -2; const n = cvN(x * 0.45, y * 0.45); return 74 * smoothstep(0, 16, f) + 250 * Math.pow(clamp(f / 430, 0, 1), 0.7) * (1 + 0.3 * n) + 16 * cvN(x * 1.3, y * 1.3) * smoothstep(10, 60, f); };
+  const lime = KC('#a09c8e', 8), pale = KC('#b9b4a4', 8), moss = KC('#5f7440', 4), dk = KC('#7c7a70', 8), hole = (x, y) => { cvRaw(x, y, o); return y < 7520 && o[0] > -1 && H(x, y) < cvTop(x, y, Math.max(0, o[0]), o[1]) + 9 || dist(x, y, CV_SKY[0], CV_SKY[1]) < CV_SKY[2]; };
+  const P = (x, y) => { let f = cvFoot(x, y); if (Math.abs(f) < s * 0.7) { const e = 4, a = (cvFoot(x + e, y) - cvFoot(x - e, y)) / (2 * e), b = (cvFoot(x, y + e) - cvFoot(x, y - e)) / (2 * e), l = a * a + b * b || 1; x -= f * a / l; y -= f * b / l; return [x, -2, y]; } return [x, H(x, y), y]; };
+  for (let y = 7380; y < 8680; y += s) for (let x = 7930; x < 9370; x += s) {
+    const A = P(x, y), B = P(x + s, y), C = P(x + s, y + s), D = P(x, y + s); if (Math.max(A[1], B[1], C[1], D[1]) <= -1.9 || hole(x + s / 2, y + s / 2) || y < 7545 && Math.abs(x + s / 2 - 8350) < 42 && Math.min(A[1], B[1], C[1], D[1]) < 80) continue; const u = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], v = [D[0] - B[0], D[1] - B[1], D[2] - B[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (n[1] < 0) n = n.map(q => -q); const l = Math.hypot(n[0], n[1], n[2]) || 1, up = n[1] / l, h = hash3(x | 0, y | 0, 31) % 10, col = up > 0.74 ? moss : up < 0.4 ? h > 6 ? dk : lime : h > 5 ? pale : lime, g = chunkAt(x + s / 2, y + s / 2).g.solid; g.tri(A, B, C, col, n); g.tri(A, C, D, col, n);
+  }
+  for (let y = 7400; y < 8640; y += 80) for (let x = 7960; x < 9340; x += 80) { const h = Math.min(H(x + 20, y + 20), H(x + 60, y + 20), H(x + 20, y + 60), H(x + 60, y + 60)); if (h > 40) hgMark(x, y, x + 80, y + 80, h); }
+  // bushes on the slopes; the gate: a rock arch, a board, a path from the road
+  const r = mulberry32(771); for (let k = 0; k < 90; k++) { const x = 8000 + r() * 1300, y = 7450 + r() * 1150, f = cvFoot(x, y); if (f < 40 || dist(x, y, CV_SKY[0], CV_SKY[1]) < 50) continue; chunkAt(x, y).g.solid.ico(x, H(x, y) + 3, y, 7 + r() * 9, KC(['#4d6b34', '#5a7a3a', '#42602e'][k % 3], 4), 0.75); }
+  const M = chunkAt(8350, 7430).g.solid, ro = (x, h, y, q, c) => M.ico(x, h, y, q, c || lime, 0.95); for (const s2 of [-1, 1]) for (let k = 0; k < 8; k++) ro(8350 + s2 * 58, 8 + k * 13, 7446 + (k % 2) * 6, 17, k % 2 ? lime : dk); for (const s2 of [-1, 1]) for (let k = 0; k < 7; k++) ro(8350 + s2 * (45 - k * k * 0.75), 4 + k * 9.6, 7430 + (k % 2) * 5, 14 - k * 0.6, k % 2 ? pale : lime); for (let k = -2; k <= 2; k++) ro(8350 + k * 12, 70 - Math.abs(k) * 2, 7430 + (k & 1) * 4, 13, k % 2 ? dk : pale);
+  for (const s2 of [-1, 1]) for (let k = 0; k < 14; k++) ro(8350 + s2 * (60 + (k % 2) * 7), 6 + Math.floor(k / 2) * 17, 7468 + (k % 2) * 26, 19, [dk, lime, pale][k % 3]); for (let k = 0; k < 24; k++) ro(8350 + (k % 6 - 2.5) * 19, 86 + Math.floor(k / 6) * 16, 7440 + Math.floor(k / 6) * 15, 17, [lime, pale, dk][k % 3]); M.box(8318, 48, 7411, 8382, 60, 7414, KMC.wood); signBoard(chunkAt(8350, 7410), 'HANG THẦN KIM QUY', '#ffe08a', 'label', 8321, 8379, 7410.8, 49, 59, 'N'); KM.draw = true; kFlat(8332, 7350, 8368, 7432, 0.45, KMC.pave); KM.draw = false;
+}
+/* the temple, the torches, small things: shaded too */
+function cvThings() {
+  const g = new Geo(), st = [0.62, 0.6, 0.54], old = [0.5, 0.52, 0.44], gold = [1, 0.78, 0.28], red = [0.7, 0.2, 0.14];
+  const box = (x0, y0, z0, x1, y1, z1, c) => { const F = [[[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0]], [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1]], [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]], [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]], [[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [1, 0, 0]]]; for (const f of F) { const m = [0, 1, 2].map(i => (f[0][i] + f[2][i]) / 2); g.quad(f[0], f[1], f[2], f[3], f[4], cvShade(m[0], m[1], m[2], f[4], c)); } };
+  const cyl = (x, z, y0, y1, r, c, n) => cvTube(g, [[x, y0, z, r], [x, (y0 * 2 + y1) / 3, z, r], [x, (y0 + y1 * 2) / 3, z, r], [x, y1, z, r * 0.98], [x, y1 + 0.1, z, 0.1]], n || 12, c, 0.3);
+  const F = CV_F + 5, X = 8700, Y = 8360; for (const s of [-1, 1]) for (const v of [-1, 1]) { const x = X + s * 52, y = Y + v * 40, h = s < 0 && v < 0 ? 26 : 62; cyl(x, y, F, F + 4, 6.5, st); cyl(x, y, F + 4, F + h, 4.2, s < 0 && v < 0 ? old : red); if (h > 30) box(x - 6, F + h, y - 6, x + 6, F + h + 4, y + 6, st); } box(X - 58, F + 66, Y + 36, X + 58, F + 72, Y + 44, st); box(X + 48, F + 66, Y - 46, X + 56, F + 72, Y + 44, st); for (const s of [-1, 0, 1]) box(X + s * 26 - 9, F, Y - 44 + (s + 1) * 3, X + s * 26 + 6, F + 5 + s, Y - 36, old);
+  // the golden turtle on its altar, a sword held up
+  const [ax, ay] = CV_ALT; box(ax - 22, F, ay + 8, ax + 22, F + 11, ay + 38, st); box(ax - 18, F + 11, ay + 11, ax + 18, F + 14, ay + 35, old); const ell = (cx, cy, cz, rx, ry, rz, c) => { const n = 14, m = 8, b0 = g.vc; g.grow((n + 1) * (m + 1), n * m * 6); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * TAU, b = (j / m - 0.5) * Math.PI, p = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], x = cx + p[0] * rx, y = cy + p[1] * ry, z = cz + p[2] * rz, w = (i + j) % 2 ? 1 : 0.8; g.v(x, y, z, p, cvShade(x, y, z, p, c.map(q => q * w * 1.25))); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = b0 + j * (n + 1) + i, b = a + 1, c2 = a + n + 1, d = c2 + 1; for (const q of [a, c2, b, b, c2, d]) g.I[g.ic++] = q; } };
+  ell(ax, F + 19, ay + 23, 13, 8, 11, gold); ell(ax, F + 24, ay + 9, 4, 4, 5, gold); ell(ax, F + 20, ay + 13, 3, 4, 4, gold); for (const s of [-1, 1]) for (const v of [-1, 1]) ell(ax + s * 11, F + 15, ay + 23 + v * 8, 4, 2.4, 3, gold); box(ax - 0.7, F + 27, ay + 5, ax + 0.7, F + 50, ay + 6, [0.85, 0.9, 1]); box(ax - 4, F + 27, ay + 4.6, ax + 4, F + 28.4, ay + 6.4, gold); box(ax - 9, F, ay - 7, ax + 9, F + 8.6, ay + 3, st);
+  // pedestals of the four spirits, their names, the steles
+  for (const q of CV_ST) { const f = cvFl(q[3], q[4]); box(q[3] - 6, f - 1, q[4] - 6, q[3] + 6, f + 9, q[4] + 6, st); box(q[3] - 7, f + 9, q[4] - 7, q[3] + 7, f + 10.4, q[4] + 7, old); if (q[0] === 'quy') { ell(q[3], f + 14, q[4], 6, 4, 5, st); ell(q[3], f + 15, q[4] - 7, 2, 2.4, 2.8, st); } signBoard(chunkAt(q[3], q[4]), q[1], '#ffcf5a', 'label', q[3] - 6, q[3] + 6, q[4] - 6.2, f + 3.6, f + 6.6, 'N'); }
+  for (const [x, y] of CV_BIA) { const f = cvFl(x, y); box(x - 7, f - 1, y - 3, x + 7, f + 2.5, y + 3, old); box(x - 5.4, f + 2.5, y - 1.2, x + 5.4, f + 20, y + 1.2, st); box(x - 3.6, f + 20, y - 1.1, x + 3.6, f + 22, y + 1.1, st); }
+  { const [x, y] = CV_CHEST, f = cvFl(x, y); box(x - 6, f, y - 4, x + 6, f + 5, y + 4, [0.5, 0.3, 0.16]); box(x - 6.3, f + 1.8, y - 4.3, x + 6.3, f + 2.6, y + 4.3, gold); }
+  for (const l of CV.lamps) if (cvTorch(l) && cvIn(l[0], l[1])) { const f = cvFl(l[0], l[1]); cyl(l[0], l[1], f - 1, f + 17, 0.8, [0.45, 0.3, 0.18], 6); cyl(l[0], l[1], f + 16, f + 18.5, 1.8, [0.4, 0.4, 0.42], 8); }
+  IM.cvTh = glInst(g, 1);
+  const mk = (k, n, f) => { const q = new Geo(); f(q); IM[k] = glInst(q, n); }, W = [1, 1, 1, 16];
+  mk('cvCry', 90, q => { for (const [x, z, h, a] of [[0, 0, 9, 0], [2.4, 0.6, 6, 0.4], [-2, 1.2, 5, -0.45], [0.6, -2.2, 6.4, 0.3], [-1.4, -1.8, 3.6, -0.7]]) for (let k = 0; k < 6; k++) { const b = k / 6 * TAU, c = (k + 1) / 6 * TAU, r = 1.1, P = (t, y, w) => [x + Math.cos(t) * r * w + a * y * 0.5, y, z + Math.sin(t) * r * w], n = [Math.cos((b + c) / 2), 0.2, Math.sin((b + c) / 2)]; const v = 0.65 + (k % 3) * 0.17; q.quad(P(b, -1, 0.8), P(c, -1, 0.8), P(c, h * 0.75, 1), P(b, h * 0.75, 1), n, [v, v, v, 20]); q.tri(P(b, h * 0.75, 1), P(c, h * 0.75, 1), [x + a * h * 0.5, h, z], [v, v, v, 20], n); } });
+  mk('cvFire', 60, q => { q.ico(0, 0, 0, 1.6, [1, 0.62, 0.2, 0], 1.5); q.ico(0, 1.8, 0, 0.9, [1, 0.85, 0.45, 0], 1.8); });
+  mk('cvWat', 1, q => { for (let k = 0; k + 1 < CV_RIV.length; k++) { const a = CV_RIV[k], b = CV_RIV[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * 32, ny = (b[0] - a[0]) / l * 32, e = 0.16; q.quad([a[0] - nx - (b[0] - a[0]) * e, 6.1, a[1] - ny - (b[1] - a[1]) * e], [a[0] + nx - (b[0] - a[0]) * e, 6.1, a[1] + ny - (b[1] - a[1]) * e], [b[0] + nx, 6.1, b[1] + ny], [b[0] - nx, 6.1, b[1] - ny], [0, 1, 0], [0.1, 0.42, 0.46, 20]); } });
+  mk('cvStone', 14, q => { q.cyl(0, 0, -6, 3.4, 7.5, 9, W, [0.9, 0.9, 0.88, 16]); });
+  mk('cvSpike', 10, q => { q.cone(0, 0, 0, -13, 2.6, 8, W); q.cyl(0, 0, 0, 2, 2.6, 8, W); });
+  mk('cvLog', 4, q => { q.box(-0.4, -40, -9, 0.4, 0, -8.2, [0.5, 0.42, 0.3, 10]); q.box(-0.4, -40, 8.2, 0.4, 0, 9, [0.5, 0.42, 0.3, 10]); q.box(-3, -46, -17, 3, -40, 17, [0.55, 0.36, 0.2, 10]); for (const z of [-17.5, 17.5]) q.box(-3.3, -46.3, z - 1, 3.3, -39.7, z + 1, [0.35, 0.33, 0.32, 18]); });
+  mk('cvBall', 2, q => { kEll(q, 0, 0, 0, 17, 17, 17, [0.62, 0.57, 0.5, 16], 18, 12); for (let k = 0; k < 9; k++) q.ico(Math.sin(k * 2.4) * 13, Math.cos(k * 1.7) * 13, Math.cos(k * 2.4) * 9, 4.6, [0.5, 0.46, 0.4, 16], 1); });
+  mk('cvDoor', 3, q => { q.box(-3, 0, -27, 3, 50, 27, [0.55, 0.52, 0.46, 16]); q.box(-3.6, 18, -12, 3.6, 34, 12, [0.42, 0.4, 0.34, 16]); });
+  mk('cvPlate', 6, q => { q.box(-7, 0, -7, 7, 1, 7, W); });
+  mk('cvBat', 40, q => { q.ico(0, 0, 0, 0.9, [0.12, 0.09, 0.1, 0], 0.9); }); mk('cvWing', 80, q => { for (const n of [1, -1]) q.tri([0.8, 0, 0], [-1.2, 0, 0], [-0.4, 0, 4], [0.16, 0.11, 0.12, 0], [0, n, 0]); });
+  mk('cvTor', 1, q => { q.cyl(0, 0, 0, 5, 0.32, 6, [0.4, 0.26, 0.15, 10]); q.cyl(0, 0, 4.6, 5.8, 0.6, 7, [0.3, 0.3, 0.32, 18]); });
+  mk('cvSeal', 1, q => { q.box(-2.4, 0, -2.4, 2.4, 2.6, 2.4, [1, 0.78, 0.25, 18]); q.ico(0, 4, 0, 1.6, [1, 0.8, 0.3, 18], 1.2); });
+  mk('cvArrow', 12, q => { q.box(-5, -0.2, -0.2, 5, 0.2, 0.2, [0.5, 0.36, 0.2, 10]); q.box(5, -0.5, -0.5, 6.6, 0.5, 0.5, [0.7, 0.72, 0.75, 18]); });
+}
+
+/* ---------- a new day: the riddle, the treasure and the traps are set again ---------- */
+function cvReset() {
+  CV.day = LH.day; const r = mulberry32(CV.day * 7717 + 13), o = [0, 1, 2, 3]; for (let k = 3; k > 0; k--) { const q = Math.floor(r() * (k + 1)); [o[k], o[q]] = [o[q], o[k]]; } CV.ord = o; CV.seq = []; CV.open = false; CV.run = null; CV.chest = false; CV.tk = false; CV.gem = CV_GEM.map(() => true); CV.drop = CV_DROP.map(p => ({ x: p[0], y: p[1], st: 0, t: 0, h: 0, v: 0 })); CV.dart = CV_DART.map(p => ({ x: p[0], y: p[1], st: 0, t: 0 })); CV.read = [];
+}
+// keeps the player inside the walls and lifts whoever is in the cave onto its floor (after elevUpdate)
+function cvLift() {
+  if (!CV.g) return; const G1 = (x, y) => Math.max(cvD(x, y), -cvFoot(x, y));
+  if (P.active && cvBox(P.x, P.y) && !P.car && !TR.ride) {
+    const R = 7, w = G1(P.x, P.y); if (w < R && cvFoot(P.x, P.y) > -R) { const e = 4, a = G1(P.x + e, P.y) - G1(P.x - e, P.y), b = G1(P.x, P.y + e) - G1(P.x, P.y - e), l = Math.hypot(a, b) || 1, k = Math.min(R - w, 6); P.x += a / l * k; P.y += b / l * k; const vn = P.vx * a / l + P.vy * b / l; if (vn < 0) { P.vx -= vn * a / l; P.vy -= vn * b / l; } }
+    if (!CV.tk) for (const q of CV_DOOR) { const a = P.x - q[0], b = P.y - q[1], u = a * 0.189 + b * 0.982; if (Math.abs(u) < 10 && Math.abs(a * 0.982 - b * 0.189) < 44) { const k = (u < 0 ? -10 : 10) - u; P.x += k * 0.189; P.y += k * 0.982; } }
+    if (cvIn(P.x, P.y, -4)) P.ez = Math.max(cvStone(P.x, P.y) || 0, cvFl(P.x, P.y));
+  }
+  for (const L of [mates, peds, cops, gangers]) for (const m of L) if (cvBox(m.x, m.y) && cvIn(m.x, m.y, -2)) m.ez = cvFl(m.x, m.y);
+}
+// how much of the way back to the camera is open (3d-view.js)
+function cvCam(a, e) {
+  const o = [0, 0]; for (let s = 0.1; s <= 1.001; s += 0.05) { const x = lerp(a[0], e[0], s), y = lerp(a[1], e[1], s), z = lerp(a[2], e[2], s); if (z < 7424) return 1; cvRaw(x, z, o); if (o[0] < 5 || y > cvTop(x, z, o[0], o[1]) - 3 || CV_COL.some(q => dist2(x, z, q[0], q[1]) < (q[2] * 1.15 + 4) ** 2) || !CV.tk && CV_DOOR.some(q => Math.abs((x - q[0]) * 0.189 + (z - q[1]) * 0.982) < 6 && dist2(x, z, q[0], q[1]) < 1600)) return Math.max(0.12, s - 0.1); }
+  return 1;
+}
+// stepping stones over the river
+const CV_STONE = [[8222, 8082], [8207, 8101], [8199, 8121], [8186, 8140], [8178, 8159]];
+function cvStone(x, y) { for (const s of CV_STONE) if (dist2(x, y, s[0], s[1]) < 8.4 * 8.4) return 8.6; return 0; }
+function cvHurt(k, msg, nx, ny, f) { if (CV.hurt > CV.t) return; CV.hurt = CV.t + 0.8; hurtPlayer(PLAYER_HP * k, null); if (f) knockPlayer(nx, ny, f); toast(msg, 2); }
+function cvTick(dt) {
+  if (!CV.g) return; CV.t += dt; if (CV.day !== LH.day && !CV.in || CV.day < 0) cvReset();
+  const was = CV.in, inn = P.active && !P.car && cvIn(P.x, P.y, -4) && P.y > 7470; CV.in = inn; const deep = inn ? smoothstep(7480, 7620, P.y) : 0; CV.k += (deep - CV.k) * Math.min(1, dt * 3); if (CV.k < 0.004) CV.k = 0;
+  if (inn && !was) { if (!CV.seen) { CV.seen = 1; bigMsg('HANG THẦN KIM QUY', 'Đọc 4 bia đá để biết thứ tự bốn linh vật'); xpGain(40, 'khám phá hang động'); } else toast('Hang Thần Kim Quy', 2); }
+  if (!inn) { if (CV.run && !cvIn(P.x, P.y, -4)) CV.run = null; return; }
+  if (AU.ctx && Math.random() < dt * 0.7) tone(900 + Math.random() * 900, 0.09, 0.035, 'sine', 0, -300);
+  // the river pushes along and slows down
+  if (P.ez < 5 && P.z < 1) { let b = 0, bd = 1e9; for (let q = 0; q + 1 < CV_RIV.length; q++) { const d = cvSeg(P.x, P.y, CV_RIV[q], CV_RIV[q + 1]); if (d < bd) { bd = d; b = q; } } const A = CV_RIV[b], B = CV_RIV[b + 1], l = dist(A[0], A[1], B[0], B[1]); P.vx *= 1 - 2.2 * dt; P.vy *= 1 - 2.2 * dt; P.x += (B[0] - A[0]) / l * 16 * dt; P.y += (B[1] - A[1]) / l * 16 * dt; if (Math.random() < dt * 5) addPart('smoke', P.x, P.y, rr(-8, 8), rr(-8, 8), 0.5, rr(2, 4), { h: 7, c: [0.6, 0.8, 0.85] }); }
+  // stones hanging by a thread over the passage
+  for (const q of CV.drop) {
+    if (q.st === 0 && dist2(q.x, q.y, P.x, P.y) < 17 * 17) { q.st = 1; q.t = 0.5; nz(0.4, 500, 0.12, 'lowpass', 1); } else if (q.st === 1 && (q.t -= dt) <= 0) { q.st = 2; q.h = 46; q.v = 0; }
+    else if (q.st === 2) { q.v += 260 * dt; q.h -= q.v * dt; if (q.h <= 12) { q.st = 3; q.t = 25; nz(0.3, 240, 0.5, 'lowpass', 0.8); cam.shake = Math.max(cam.shake || 0, 4); for (let k = 0; k < 12; k++) addPart('debris', q.x, q.y, rr(-40, 40), rr(-40, 40), rr(0.4, 0.9), 1, { h: 10, vh: rr(10, 50) }); if (dist2(q.x, q.y, P.x, P.y) < 9 * 9) cvHurt(0.13, 'Nhũ đá rơi trúng đầu!', 0, 0, 0); } } else if (q.st === 3 && (q.t -= dt) <= 0) q.st = 0;
+  }
+  // plates in the floor, arrows out of the wall
+  for (const q of CV.dart) { const on = dist2(q.x, q.y, P.x, P.y) < 10 * 10 && P.z < 3; if (q.st === 0 && on) { q.st = 1; q.t = 0.42; tone(210, 0.08, 0.2, 'square'); } else if (q.st === 1 && (q.t -= dt) <= 0) { q.st = 2; q.t = 0; nz(0.16, 3200, 0.3, 'bandpass', 2); } else if (q.st === 2) { q.t += dt; if (q.t < 0.35 && Math.abs(P.x - q.x) < 9 && Math.abs((q.y - 34 + q.t * 200) - P.y) < 8 && P.z < 6) cvHurt(0.09, 'Trúng tên bẫy! Nhảy qua phiến đá sáng hơn', 0, 1, 0); if (q.t > 1.4 && !on) q.st = 0; } }
+  // swinging logs
+  for (let k = 0; k < 2; k++) { const q = CV_LOG[k], sw = cvSwing(k), dx = P.x - q[0], dy = P.y - q[1], al = dx * -0.79 + dy * 0.61, ac = dx * 0.61 + dy * 0.79; if (Math.abs(al - sw * 24) < 6.5 && Math.abs(ac) < 18 && Math.abs(sw) < 0.75) cvHurt(0.1, 'Bị khúc gỗ hất ngã! Đợi nó văng qua rồi hãy chạy', -0.79 * Math.sign(cvSwing(k, 0.05) - sw), 0.61 * Math.sign(cvSwing(k, 0.05) - sw), 60); }
+  // the stone ball
+  const B = CV.run; if (B) {
+    B.t += dt; if (B.t > 2.2) { const w = CV_BALL, i = Math.min(B.i, w.length - 1), q = w[i]; B.v = Math.min(74, B.v + 34 * dt); const d = dist(B.x, B.y, q[0], q[1]); if (d < 6) { if (B.i < w.length - 1) B.i++; else { cvRunEnd(true); return; } } else { B.a = Math.atan2(q[1] - B.y, q[0] - B.x); B.x += Math.cos(B.a) * B.v * dt; B.y += Math.sin(B.a) * B.v * dt; B.r += B.v * dt / 17; } cam.shake = Math.max(cam.shake || 0, 2.4 * clamp(1 - dist(B.x, B.y, P.x, P.y) / 260, 0, 1)); if (Math.random() < dt * 14) nz(0.12, 130, 0.3 * clamp(1 - dist(B.x, B.y, P.x, P.y) / 300, 0, 1), 'lowpass', 0.7); if (dist2(B.x, B.y, P.x, P.y) < 21 * 21) { cvHurt(0.4, 'Bị đá lăn đè!', Math.cos(B.a), Math.sin(B.a), 60); cvRunEnd(false); return; } }
+    if (P.y < 7925 && B.t > 1) cvRunEnd(true);
+  }
+  if (cvD(8840, 7900) > 0 && P.x > 8800 && P.y < 8010 && !CV.batT) { CV.batT = CV.t; nz(0.8, 4200, 0.18, 'bandpass', 3); toast('Đàn dơi bay túa ra!', 2); } if (CV.batT && P.x < 8650) CV.batT = 0;
+}
+const cvSwing = (k, dt) => Math.sin((G.t + (dt || 0)) * 2.1 + k * 1.9);
+const CV_BALL = [[8655, 8215], [8640, 8110], [8612, 7965], [8590, 7900], [8545, 7850]];
+function cvRunEnd(ok) { const B = CV.run; CV.run = null; if (!B) return; if (ok) { const n = CV.found ? 150000 : 500000; CV.found++; G.money += n; sfxCash(); xpGain(120, 'lấy ấn vàng Thần Kim Quy'); bigMsg('THOÁT RỒI!', 'Ấn vàng bán được ' + fmtMoney(n)); save(); } else { CV.found = CV.found || 0; G.money += 60000; toast('Ấn vàng vỡ mất một góc, bán được ' + fmtMoney(60000), 4); } }
+
+/* ---------- key G ---------- */
+function cvAt() {
+  if (!CV.in || !CV.g || P.downT > 0 || G.over || CLP.sit || P.car) return null; const n = (q, r) => dist2(P.x, P.y, q[0], q[1]) < r * r;
+  for (let k = 0; k < 4; k++) { if (n(CV_BIA[k], 17)) return { k: 'bia', i: k }; if (!CV.open && n([CV_ST[k][3], CV_ST[k][4]], 19)) return { k: 'linh', i: k }; }
+  if (CV.open && !CV.tk && n([CV_ALT[0], CV_ALT[1] - 6], 22)) return { k: 'an' }; if (!CV.chest && n(CV_CHEST, 17)) return { k: 'ruong' }; for (let k = 0; k < CV_GEM.length; k++) if (CV.gem[k] && n(CV_GEM[k], 13)) return { k: 'ngoc', i: k }; return null;
+}
+function cvHint() { const a = cvAt(); return a ? clKey() + ({ bia: 'ĐỌC BIA ĐÁ', ruong: 'MỞ RƯƠNG', ngoc: 'ĐÀO PHA LÊ', an: 'LẤY ẤN VÀNG' }[a.k] || 'XOAY TƯỢNG ' + CV_ST[a.i][1]) : CV.run ? 'CHẠY! TẢNG ĐÁ ĐANG LĂN TỚI' : null; }
+const CV_NTH = ['THỨ NHẤT', 'THỨ HAI', 'THỨ BA', 'THỨ TƯ'];
+function cvAction() {
+  const a = cvAt(); if (!a) return false;
+  if (a.k === 'bia') { const s = CV_ST[CV.ord[a.i]]; if (!CV.read.includes(a.i)) CV.read.push(a.i); bigMsg(s[2] + ' ' + s[1], 'Bia đá khắc: linh vật ' + CV_NTH[a.i] + ' · đã đọc ' + CV.read.length + '/4 bia'); }
+  else if (a.k === 'linh') { nz(0.5, 200, 0.4, 'lowpass', 0.8); const need = CV.ord[CV.seq.length]; if (need === a.i) { CV.seq.push(a.i); tone(392 + CV.seq.length * 98, 0.5, 0.2, 'triangle'); if (CV.seq.length === 4) { CV.open = true; cam.shake = 6; bigMsg('BÀN THỜ MỞ RA', 'Lấy ấn vàng rồi chạy thật nhanh!'); } else toast(CV_ST[a.i][1] + ' đúng rồi · còn ' + (4 - CV.seq.length), 2.5); } else { CV.seq = []; cvHurt(0.07, 'Sai thứ tự! Tên bắn ra từ tường · làm lại từ đầu', 0, 0, 0); } }
+  else if (a.k === 'an') { CV.tk = true; CV.run = { t: 0, x: 8690, y: 8245, a: 0, r: 0, v: 20, i: 0 }; CV.run.x = 8760; CV.run.y = 8290; cam.shake = 10; nz(1.6, 90, 0.8, 'lowpass', 0.7); bigMsg('CHẠY!', 'Cửa đá phía bắc đã mở, tảng đá đang lăn xuống'); }
+  else if (a.k === 'ruong') { CV.chest = true; const n = 60000 + (hash3(CV.day, 5, 9) % 7) * 10000; G.money += n; sfxCash(); floatText(P.x, P.y, '+' + fmtMoney(n), '#ffd34d'); toast('Rương cổ: ' + fmtMoney(n), 3); clHeal(0.3); }
+  else { CV.gem[a.i] = false; CV.gems = (CV.gems || 0) + 1; G.money += 15000; sfxCash(); floatText(P.x, P.y, '💎 +15.000₫', '#7fe0ff'); tone(1200, 0.4, 0.15, 'sine'); if (CV.gem.every(q => !q)) { G.money += 80000; toast('Đào hết pha lê hôm nay · thưởng thêm 80.000₫', 4); xpGain(40, 'đào pha lê'); } }
+  CLP.act = 'serve'; CLP.actT = 0.8; return true;
+}
+
+/* ---------- drawing ---------- */
+// night light while the player is inside (3d-view.js updateLighting)
+function cvLight(di) { if (!CV.k || di.zm) return di; const k = CV.k; return { dark: Math.max(di.dark, lerp(di.dark, 0.5, k)), amb: mixRgb(di.amb, [6, 10, 30], k), h: k > 0.5 && di.h > 5 && di.h < 20 ? 22 : di.h, dusk: di.dusk ? di.dusk * (1 - k) : 0 }; }
+function drawHangDong() {
+  if (!IM.cvIn || !CV.g) return; const d2 = dist2(cam.x, cam.y, CV_C[0], CV_C[1]); if (d2 > 1500 * 1500) return; const near = CV.in || dist2(cam.x, cam.y, 8350, 7400) < 420 * 420;
+  for (const x of [8322, 8378]) { const f = 0.9 + Math.sin(G.t * 11 + x) * 0.12; instPush(IM.cvFire, x, 19, 7448, G.t, 0, 0, f, 1, 1, 1, 1); } if (!near) return;
+  const E = 0.96; instPush(IM.cvIn, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, E); instPush(IM.cvTh, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, E);
+  const day = 1 - clamp(dayInfo().dark / 0.7, 0, 1), see = (x, y, r) => inView(x, y, r);
+  for (const l of CV.lamps) { if (!see(l[0], l[1], 60)) continue; const f = cvIn(l[0], l[1]) ? cvFl(l[0], l[1]) : 2; if (cvTorch(l)) { const fl = 0.9 + Math.sin(G.t * 11 + l[0]) * 0.1 + Math.sin(G.t * 17 + l[1]) * 0.07; instPush(IM.cvFire, l[0], f + 20, l[1], G.t * 2, 0, 0, fl, 1, 1, 1, 1); qPush(QB.decA, l[0], f + 0.9, l[1], 0, 80 * fl, 80 * fl, ...atCell(AT.pool), 1, 0.55, 0.22, 0.34); qPush(QB.billA, l[0], f + 21, l[1], 16 * fl, ...atCell(AT.soft), 0, 1, 1, 0.5, 0.18, 0.5); }
+    else if (l[2] < 40) { const c = l[4], x = l[0], y = l[1]; for (let k = 0; k < 4; k++) instPush(IM.cvCry, x + Math.cos(k * 1.9) * k * 6, cvFl(x, y) - 0.5, y + Math.sin(k * 1.9) * k * 6, k * 1.3, 0, 0, 1.5 - k * 0.22, 0.25 + c[0] * 0.75, 0.25 + c[1] * 0.75, 0.25 + c[2] * 0.7, 0.75); qPush(QB.decA, x, cvFl(x, y) + 0.9, y, 0, 90, 90, ...atCell(AT.pool), c[0], c[1], c[2], 0.3 + Math.sin(G.t + x) * 0.05); } }
+  // the light well: a bright eye of sky, the shaft, the pool on the floor
+  { const [x, y] = CV_SKY, c = day > 0.3 ? [0.75, 0.88, 1] : [0.3, 0.38, 0.6], a = 0.2 + day * 0.75; qPush(QB.decA, x, CV_F + 1, y, 0, 120, 120, ...atCell(AT.pool), ...c, 0.75 * a); for (let k = 0; k < 9; k++) qPush(QB.billA, x + k * 0.6, CV_F + 14 + k * 22, y, 40 - k * 1.2, ...atCell(AT.soft), 0, 1, ...c, 0.085 * a); }
+  instPush(IM.cvWat, 0, Math.sin(G.t * 1.3) * 0.22, 0, 0, 0, 0, 1, 1, 1, 1, 0.5); for (let k = 0; k < 16; k++) { const t = (G.t * 0.05 + k / 16) % 1 * (CV_RIV.length - 1), i = Math.floor(t), u = t - i, A = CV_RIV[i], B = CV_RIV[Math.min(i + 1, CV_RIV.length - 1)]; qPush(QB.decA, lerp(A[0], B[0], u) + Math.sin(k * 5) * 14, 6.6, lerp(A[1], B[1], u) + Math.cos(k * 7) * 14, k, 26, 9, ...atCell(AT.soft), 0.3, 0.8, 0.85, 0.22); }
+  for (const s of CV_STONE) instPush(IM.cvStone, s[0], 5.6, s[1], s[0], 0, 0, 1, 0.42, 0.44, 0.42, 0.35);
+  // spirits, gems, chest lid, seal
+  ruInit(); CV_ST.forEach((q, i) => { if (!see(q[3], q[4], 30)) return; const f = cvFl(q[3], q[4]) + 10.4, on = CV.open || CV.seq.includes(i), a = -Math.PI / 2 + (on ? 0 : 0.6), c = on ? [1.5, 1.2, 0.5] : [0.75, 0.72, 0.62], e = on ? 0.6 : 0.3; if (q[0] === 'long') instPush(IM.rgH, q[3], f + 6, q[4], a, 0.1, 0, 0.62, ...c, e); else if (q[0] === 'lan' || q[0] === 'phung') ruDrawBeast({ k: q[0] === 'lan' ? 'lan' : 'ga9', id: i, x: q[3], y: q[4], z: f, a, s: q[0] === 'lan' ? 0.62 : 0.8, v: 0, ph: 0 }, c, e); if (on) qPush(QB.billA, q[3], f + 8, q[4], 26, ...atCell(AT.soft), 0, 1, 1, 0.75, 0.25, 0.4); });
+  CV_GEM.forEach((q, k) => { if (CV.gem[k] && see(q[0], q[1], 20)) { const c = [[0.3, 0.95, 1], [1, 0.45, 0.9], [0.5, 1, 0.5]][k % 3]; instPush(IM.cvCry, q[0], cvFl(q[0], q[1]) - 0.4, q[1], k, 0, 0, 0.9, ...c, 0.9); qPush(QB.billA, q[0], cvFl(q[0], q[1]) + 6, q[1], 15 + Math.sin(G.t * 2 + k) * 3, ...atCell(AT.soft), 0, 1, ...c, 0.4); } });
+  if (!CV.chest) qPush(QB.billA, CV_CHEST[0], cvFl(...CV_CHEST) + 6, CV_CHEST[1], 18, ...atCell(AT.star), G.t * 0.5, 1, 1, 0.8, 0.3, 0.4 + Math.sin(G.t * 3) * 0.15);
+  if (CV.open && !CV.tk) { const f = CV_F + 5 + 9.4; instPush(IM.cvSeal, CV_ALT[0], f + Math.sin(G.t * 2) * 0.4, CV_ALT[1] - 2, G.t, 0, 0, 1, 1, 1, 1, 0.8); qPush(QB.billA, CV_ALT[0], f + 3, CV_ALT[1] - 2, 34, ...atCell(AT.soft), 0, 1, 1, 0.8, 0.3, 0.7); }
+  // traps
+  for (const q of CV.drop) { const f = cvFl(q.x, q.y); if (q.st < 2) instPush(IM.cvSpike, q.x + (q.st ? Math.sin(G.t * 60) * 0.5 : 0), f + 52, q.y, q.x, 0, 0, 1, 0.5, 0.42, 0.34, 0.4); else if (q.st === 2) instPush(IM.cvSpike, q.x, f + q.h, q.y, q.x, 0, 0, 1, 0.5, 0.42, 0.34, 0.4); if (q.st === 1 || q.st === 2) qPush(QB.decN, q.x, f + 0.9, q.y, 0, 18, 18, ...atCell(AT.shadow), 0, 0, 0, 0.7); }
+  for (const q of CV.dart) { const f = cvFl(q.x, q.y); instPush(IM.cvPlate, q.x, f - (q.st ? 0.7 : 0.2), q.y, 0.35, 0, 0, 1, 0.62, 0.56, 0.44, 0.5); if (q.st === 2 && q.t < 0.35) for (let k = -1; k <= 1; k++) instPush(IM.cvArrow, q.x + k * 5, f + 9 + k * 2, q.y - 34 + q.t * 200, Math.PI / 2, 0, 0, 1, 1, 1, 1, 0.3); }
+  CV_LOG.forEach((q, k) => { const w = cvSwing(k) * 0.55; instPush(IM.cvLog, q[0], cvFl(q[0], q[1]) + 53, q[1], Math.atan2(0.61, -0.79), w, 0, 1, 0.8, 0.8, 0.8, 0.25); });
+  if (!CV.tk) for (const q of CV_DOOR) instPush(IM.cvDoor, q[0], cvFl(q[0], q[1]) - 1, q[1], 1.35, 0, 0, 1, 0.55, 0.5, 0.42, 0.4);
+  const B = CV.run; if (B && B.t > 0.6) instPush(IM.cvBall, B.x, cvFl(B.x, B.y) + 16.5, B.y, B.a, -B.r, 0, 1, 1, 1, 1, 0.3);
+  // bats: hanging in circles, then out over the head
+  for (let k = 0; k < (LOWEND ? 9 : 18); k++) { const T = CV.batT ? CV.t - CV.batT : 0, out = clamp((T - k * 0.12) / 4, 0, 1), a = G.t * (1.3 + (k % 5) * 0.2) + k * 2.1, R = 30 + (k % 6) * 8, x = lerp(8890 + Math.cos(a) * R, 8690 - k * 8, out), y = lerp(7910 + Math.sin(a) * R * 0.8, 7850 + Math.sin(k + G.t * 6) * 14, out), z = CV_F + lerp(48 + (k % 4) * 7, 27 + (k % 5) * 3, out), h = out > 0 && out < 1 ? Math.PI + 0.2 : a + Math.PI / 2, f = Math.sin(G.t * 19 + k) * 0.75; if (out >= 1 || !see(x, y, 10)) continue; instPush(IM.cvBat, x, z, y, h, 0, 0, 1, 1, 1, 1, 0.1); for (const s of [0, 1]) instPush(IM.cvWing, x, z, y, h + s * Math.PI, 0, s ? -f : -f, 1, 1, 1, 1, 0.12); }
+  // the torch in the player's hand
+  if (CV.in && P.active) { const hx = P.x + Math.cos(P.a) * 3.4 - Math.sin(P.a) * 3.3, hy = P.y + Math.sin(P.a) * 3.4 + Math.cos(P.a) * 3.3, z = P.ez + P.z, f = 1 + Math.sin(G.t * 13) * 0.08; instPush(IM.cvTor, hx, z + 8.6, hy, P.a, 0, 0, 1, 1, 1, 1, 0.5); instPush(IM.cvFire, hx, z + 14.4, hy, G.t * 3, 0, 0, 0.3 * f, 1, 1, 1, 1); qPush(QB.billA, hx, z + 15, hy, 9 * f, ...atCell(AT.soft), 0, 1, 1, 0.55, 0.2, 0.6); qPush(QB.decA, P.x, z + 0.95, P.y, 0, 130 * f, 130 * f, ...atCell(AT.pool), 1, 0.62, 0.3, 0.42); }
+}
+
+/* ---------- map, saving ---------- */
+function cvMap(c, pos, S0, u, mini, mapHit) { if (!CV.on) return; const [x, y] = pos(8350, 7430); if (mini && (x < 0 || x > S0 || y < 0 || y > S0)) return; trIcon(c, x, y, (mini ? 0.62 : 0.95) * u, '🐢', 'rgba(52,92,84,0.95)'); if (mapHit) mapHit(x, y, 12 * u, 'HANG THẦN KIM QUY · thạch nhũ, sông ngầm, đền cổ, kho báu'); }
+function cvPaint(m) { if (!CV.on) return; for (const [k, c] of [[1, '#7d7a6c'], [0.72, '#6f7a55'], [0.42, '#8d8a7a']]) { m.fillStyle = c; m.beginPath(); for (let a = 0; a < TAU; a += 0.1) { const q = 1 + 0.05 * Math.sin(a * 3 + 1) + 0.035 * Math.sin(a * 7 + 2); m.lineTo(CV_C[0] + Math.cos(a) * 640 * q * k, CV_C[1] + Math.sin(a) * 590 * q * k); } m.fill(); } m.fillStyle = '#1c1a18'; m.beginPath(); m.arc(8350, 7440, 30, 0, TAU); m.fill(); }
+const cvSaveData = () => ({ s: CV.seen, f: CV.found, g: CV.gems || 0 });
+function cvRestore(s) { const n = q => Number.isFinite(+q) ? Math.max(0, +q | 0) : 0; CV.seen = s ? Math.min(1, n(s.s)) : 0; CV.found = s ? n(s.f) : 0; CV.gems = s ? n(s.g) : 0; CV.run = null; CV.day = -1; CV.in = false; CV.k = 0; CV.batT = 0; }
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the
@@ -37074,7 +38058,7 @@ function audioUpdate() {
   if (play) for (const p of vehicles) if (p.siren && (G.stars > 0 || p.csgt)) { const d = dist(p.x, p.y, P.x, P.y); if (d < sd) sd = d; }
   AU.siren.gain.setTargetAtTime(play ? clamp(1 - sd / 1000, 0, 1) * 0.055 : 0, t, 0.2);
   const inCar = play && P.car && P.car.type !== 'moto';
-  AU.rain.g.gain.setTargetAtTime((G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);
+  AU.rain.g.gain.setTargetAtTime((CV.in ? 0.15 : 1) * (G.rain || 0) * (inCar ? 0.05 : 0.085), t, 0.4);
   AU.rain.lp.frequency.setTargetAtTime(inCar ? 1300 : 7000, t, 0.2);
   const gust = G.gust || 0;
   AU.wind.g.gain.setTargetAtTime(Math.max(0, gust - 0.12) * (inCar ? 0.05 : 0.11), t, 0.5);
@@ -37607,7 +38591,7 @@ function startGame(fresh, mode) {
   // a game loaded from a save slot starts where it was saved
   if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
-  nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci);   // the player's villas (6zw-bietthu.js)
+  nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci); trRestore(s && s.tr); lhRestore(s && s.lh); cvRestore(s && s.cv);   // the player's villas (6zw-bietthu.js)
   garageRestore(s ? s.gar : null);
   hqRestore(s ? s.gang : null);
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
