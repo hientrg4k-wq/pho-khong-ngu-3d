@@ -34,7 +34,7 @@ function boatHit(x, y, r) {
   if (Math.abs(y - RING_BR.y) < 46 + r) for (const tx of BAY.towers) { const dx = x - tx; if (Math.abs(dx) < 26 + r) put(26 + r - Math.abs(dx), Math.sign(dx) || 1, 0); }
   // the bathing beach: boats stay outside the buoys, except along the pier's end
   const B = BEACH; if (y > B.y0 - r && y < B.y1 + r && x > -334 - r && Math.abs(y - B.pier.y) > 60) put(x + 334 + r, -1, 0);
-  cnHit(x, y, r, put);
+  cnHit(x, y, r, put); aerHit(x, y, r, put);
   for (const K of BOAT.piers || []) {
     const t = clamp(((x - K.x0) * K.dx + (y - K.y0) * K.dy) / K.l, 0, K.l), dx = x - K.x0 - K.dx * t, dy = y - K.y0 - K.dy * t, d = Math.hypot(dx, dy) || 1;
     if (d < 9.5 + r) put(9.5 + r - d, dx / d, dy / d);

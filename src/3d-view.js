@@ -115,6 +115,7 @@ function updateCamera(dt) {
   if (CAM.mode === 2) { dist = 290; pitch = Math.max(pitch, 1.0); }
   else if (homeCamOn()) { const k = homeCamK(); dist = Math.min(dist, k[0]); pitch = Math.max(pitch, k[1]); }   // inside a house: look down into the rooms
   if (!title && CAM.mode !== 2) pitch -= camSlope(CAM.yaw + (CAM.gl || 0), dt);   // on a slope the camera looks along it
+  if (AER.fly && !title && CAM.mode !== 2) dist *= AER.cam;   // flying (6zzn-bautroi.js)
   CAM.dist += (dist - CAM.dist) * (1 - Math.exp(-dt * 4));
   const vyaw = CAM.yaw + (CAM.gl || 0), cp = Math.cos(pitch), spn = Math.sin(pitch), cy2 = Math.cos(vyaw), sy2 = Math.sin(vyaw);
   const f = [cy2 * cp, -spn, sy2 * cp];
@@ -247,6 +248,7 @@ function weatherLighting() {
     R3.fog = [R3.fog[0] * (1 - fg * 0.95), R3.fog[1] * (1 - fg * 0.84)];
     R3.sunCol = mul3(R3.sunCol, 1 - fg * 0.35); R3.stars *= 1 - fg;
   }
+  aerFog();
   if (fl > 0) {
     const f = fl * fl, add = [0.55 * f, 0.6 * f, 0.75 * f];
     R3.sky = [R3.sky[0] + add[0], R3.sky[1] + add[1], R3.sky[2] + add[2]]; R3.zen = mix3(R3.zen, [0.55, 0.6, 0.8], f * 0.7); R3.hor = mix3(R3.hor, [0.7, 0.74, 0.9], f * 0.7);

@@ -251,6 +251,7 @@ const FILE_VN = {
   '6zzk-lehoi.js': ['Lễ hội Việt', 'Sân đình và lịch lễ hội: hội làng, chọi trâu, rước đèn Trung thu, đấu vật, đua thuyền rồng; khung trò chơi nhỏ dùng chung'],
   '6zzl-hangdong.js': ['Hang Thần Kim Quy', 'Núi đá vôi khổng lồ đi thẳng vào trong: thạch nhũ, sông ngầm, hang dơi pha lê, đền cổ, câu đố bốn linh vật, bẫy và báu vật'],
   '6zzm-chonoi.js': ['Chợ nổi và làng chài', 'Cầu gỗ ra sàn chợ trên vịnh: ghe trái cây, bún, cà phê, nhà bè, lồng cá, vựa cá, nhà hàng bè, trò câu cá và sổ cá'],
+  '6zzn-bautroi.js': ['Bầu trời', 'Khinh khí cầu, dù lượn (8 vòng mây, bia đáp), cáp treo qua vịnh lên Đỉnh Ngọc, album 10 cảnh nhìn từ trên cao, nhìn xa hơn khi bay cao'],
   '6zzi-trongcancu.js': ['Trong nhà căn cứ băng', 'Sảnh, quầy bar, phòng bài, kho súng, phòng đại ca; người trong nhà, phá két, đánh ba cây'],
   '6zzf-cancu.js': ['Căn cứ các băng', 'Bốn tòa nhà căn cứ có sân, tường, cổng, đàn em tụ tập; bãi xe Trẻ Trâu mở rộng'],
   '6zzg-lenxe.js': ['Lên xe, xuống xe, cướp xe', 'Từng bước như thật: nắm cửa, bước vào, ngồi xuống, đóng cửa; vắt chân qua yên, đội mũ bảo hiểm; kéo tài xế ra'],

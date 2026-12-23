@@ -1074,6 +1074,15 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - Giỏ chứa 12 con, bán ở **VỰA CÁ** theo cân. Mỗi ngày vựa cần một loài, trả **gấp đôi**. Mực ống chỉ cắn ban đêm.
 - Câu đủ **8 loài** trong sổ cá được thưởng 500.000₫.
 
+### Bầu trời: khinh khí cầu, dù lượn, cáp treo
+
+- **Khu du lịch Bầu trời** (biểu tượng 🎈) ở bờ biển phía nam, ngay phía bắc cổng chợ nổi.
+- **Khinh khí cầu** (100.000₫): **W** đốt lửa bay lên, **S** hạ xuống, **A/D** xoay hướng, càng cao bay càng nhanh. Hạ sát đất rồi bấm **G** để ra. Ở trên cao bấm **G** là **nhảy dù**.
+- **Cáp treo** (50.000₫): cabin chạy qua đầu chợ nổi, lên **Đỉnh Ngọc** 🚡 giữa vịnh. Trên đỉnh có đình, ống nhòm và cầu gỗ nhảy dù.
+- **Dù lượn** 🪂 (50.000₫): nhảy từ Đỉnh Ngọc hoặc từ đỉnh **Đèo Sóng Mây**. **A/D** liệng, **W** chúi, **S** hãm. Bay qua đủ **8 vòng mây** có thưởng, chỗ có chim lượn thì gió nâng lên. Sắp chạm đất thì **giữ S** để đáp êm; đáp trúng bia tròn càng gần tâm càng nhiều tiền.
+- **Album trên cao**: bay ngang 10 cảnh nổi tiếng, mỗi cảnh thưởng 30.000₫, đủ 10 thưởng 500.000₫. Xem ở quầy vé.
+- Trời bão thì nghỉ bay.
+
 ## Trụ sở Công an
 
 - Nằm **trong nội thành**, ở khu CÔNG AN giữa thành phố: tường vàng, cổng có biển đỏ và ngôi sao, chòi gác, cột cờ, xe tuần tra đỗ trong sân.

@@ -29,7 +29,7 @@ void main() {
   if (uSteps > 0) {
     vec2 uv2 = uv + n.xz * 0.045 * clamp(140.0 / dist, 0.15, 1.0); float dg = lin(texture(uDepth, uv2).r); if (dg < dw) { uv2 = uv; dg = lin(texture(uDepth, uv).r); }
     float h = (dg / dw - 1.0) * (uCam.y - vPos.y), len = (dg / dw - 1.0) * dist; deepH = dg > 1.0e5 ? 60.0 : max(h, 0.0);
-    vec3 ab = exp(-vec3(0.105, 0.036, 0.03) * min(len, 400.0)); body = mix(deep, texture(uScene, uv2).rgb * vec3(0.86, 0.97, 0.96), ab * step(0.0, h));
+    vec3 ab = exp(-vec3(0.105, 0.036, 0.03) * clamp(len, 0.0, 400.0)); body = mix(deep, texture(uScene, uv2).rgb * vec3(0.86, 0.97, 0.96), ab * step(0.0, h));
   }
   vec3 scat = vec3(0.03, 0.17, 0.15) * lit * pow(max(0.0, 0.5 + 0.5 * a.x), 2.0) * 0.35; body += scat * smoothstep(0.0, 12.0, deepH);
   // the mirror image: what stands on the shore (marched through the depth picture), else the sky

@@ -130,7 +130,7 @@ function buildSouth(gl0) {
     const lv = [[2, r], [h * 0.3, r * 0.94], [h * 0.6, r * 0.86], [h * 0.82, r * 0.72], [h * 0.95, r * 0.45]];
     for (let i = 0; i + 1 < lv.length; i++) sRing(g, k.x, k.y, lv[i][0], lv[i + 1][0], lv[i][1], lv[i + 1][1], 12, i === 3 ? moss : lime, w);
     sDisc(g, k.x, k.y, h * 0.95, 0, r * 0.45, 12, moss, w);
-    crown(g, k.x, h * 0.95, k.y, r * 0.42, 0.5, rgb01('#4f7038'), k.s % 991, 0);
+    if (!aerTop(k)) crown(g, k.x, h * 0.95, k.y, r * 0.42, 0.5, rgb01('#4f7038'), k.s % 991, 0);
     hgMark(k.x - r * 0.7, k.y - r * 0.7, k.x + r * 0.7, k.y + r * 0.7, h);
   }
   for (const b of BOATS) {
@@ -251,7 +251,7 @@ const SOUTH_BUILD = {
     for (let x = SOUTH.x0 - 230; x < p.x0; x += 30) for (const sz of [-15, 15]) s.cyl(x, T.cy + sz, -10, 8, 1.6, 5, wood);
     for (const sz of [-1, 1]) s.box(p.x0 + 20 - 4, 0, T.cy + sz * 40 - 4, p.x0 + 20 + 4, 34, T.cy + sz * 40 + 4, rgb01('#a49c8a'));
     s.box(p.x0 + 14, 34, T.cy - 48, p.x0 + 26, 40, T.cy + 48, rgb01('#7a3b2a'));
-    for (const [dz, a] of [[-40, 0.2], [44, -0.15]]) { const bx = SOUTH.x0 - 120, bz = T.cy + dz; s.rbox(bx, bz, a, 60, 16, -5, 4, rgb01('#6b4a2e')); s.cyl(bx, bz, 4, 46, 0.8, 4, rgb01('#6b4a2e')); s.quad([bx, 10, bz], [bx, 42, bz], [bx - 22, 38, bz + 2], [bx - 20, 12, bz + 2], [0, 0, 1], rgb01('#b5452f')); }
+    for (const [dz, a] of [[-40, 0.2], [44, -0.15]]) { const bx = SOUTH.x0 - 120, bz = T.cy + dz; if (aerNear(bx, bz)) continue; s.rbox(bx, bz, a, 60, 16, -5, 4, rgb01('#6b4a2e')); s.cyl(bx, bz, 4, 46, 0.8, 4, rgb01('#6b4a2e')); s.quad([bx, 10, bz], [bx, 42, bz], [bx - 22, 38, bz + 2], [bx - 20, 12, bz + 2], [0, 0, 1], rgb01('#b5452f')); }
   },
   // KIM TỰ THÁP: three pyramids of sandy stone and the lion with a man's head lying before them
   pyramid(T) {
