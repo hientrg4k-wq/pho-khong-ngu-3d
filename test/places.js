@@ -21,7 +21,7 @@ const { openGame, checker } = require('./lib');
       walk(...hmPt(H, H.len, 13), 2.5); e.hold = homeAt(P.x, P.y) === H;
       if (!e.in || !e.sell || !e.hold || !/NHẤN G/.test(e.hint)) out.bad.push([st, e]);
       put(...hmPt(H, 0, 12)); step(3);
-      if (st === 'gun') { teamAction(); out.gunOpen = G.state === 'shop'; const m = G.money; buyGun(3); out.gunBuy = G.money < m && P.ammo.rifle > 0; closeShop(); }
+      if (st === 'gun') { teamAction(); out.gunOpen = G.state === 'shop'; const m = G.money; buyGun(GUN_SHOP.findIndex(q => q.k === 'rifle')); out.gunBuy = G.money < m && P.ammo.rifle > 0; closeShop(); }
       if (st === 'car') { render(); out.show = SALON.cars && SALON.cars.length; out.notTraffic = SALON.cars && !SALON.cars.some(v => vehicles.includes(v)); }
       if (st === 'pho') { P.hp = PLAYER_HP * 0.3; storeAction(H); storyChoose(0); out.pho = P.hp > PLAYER_HP * 0.6 && !!CLP.sit; step(30); out.phoSit = !!CLP.sit; clStand(); }
       if (st === 'toc') { const h = P.look.hair; storeAction(H); storyChoose(2); out.hair = P.look.hair !== h; clStand(); }
