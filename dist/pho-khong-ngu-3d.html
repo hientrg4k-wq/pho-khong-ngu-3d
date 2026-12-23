@@ -7125,7 +7125,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D 
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; ' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; uniform highp sampler2D uBones;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -7169,6 +7169,22 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
 ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
   { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(texture(uMap, vUV).rgb, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
+  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
+  if (vR >= 0) {
+    float B = 0.0, K = 0.0, nz = n3(vBP * 0.42) * 0.6 + n3(vBP * 1.3) * 0.4;
+    for (int i = 0; i < 5; i++) {
+      vec4 w = texelFetch(uBones, ivec2(${RP_KD + 3} + i, vR), 0); if (w.w <= 0.0) break;
+      float L = floor(w.w / 100.0) * 0.1, r = mod(w.w, 100.0); vec3 d = vBP - w.xyz;
+      float q = length(d) / r + (nz - 0.5) * 1.1; B = max(B, 1.0 - smoothstep(0.72, 1.05, q)); K = max(K, 1.0 - smoothstep(0.1, 0.42, q)); 
+      vec2 no = normalize(vec2(w.x * 0.6, w.z) + vec2(0.0, 0.001)); float u = dot(d.xz, vec2(-no.y, no.x)) + sin(vBP.y * 0.45 + float(i)) * 0.35, lw = 2.3;
+      if (d.y < 0.0 && -d.y < L && abs(u) < r * 0.8 && dot(d.xz, no) > -7.0) {
+        float id = floor(u / lw), l = L * (0.35 + 0.65 * h2(vec2(id + w.x, w.y))), f = abs(fract(u / lw) - 0.5) * lw, wd = 0.62 * (1.0 - 0.45 * -d.y / max(l, 0.1));
+        if (-d.y < l) { float g = 1.0 - smoothstep(wd * 0.6, wd, f); B = max(B, g * 0.95); K = max(K, g * 0.35); }
+      }
+    }
+    vec3 bl = mix(vec3(0.36, 0.018, 0.02), vec3(0.13, 0.004, 0.006), clamp(K + (nz - 0.5) * 0.5, 0.0, 1.0));
+    base = mix(base, bl, B * 0.93);
+  }
 ` : ''}  vec3 col;
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
@@ -13419,7 +13435,7 @@ const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_ar
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
@@ -13427,7 +13443,7 @@ void main() {
   vec4 p = vec4(aPos / 150.0, 1.0);
   vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
-  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV;
+  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 function rpInit() {
@@ -13497,7 +13513,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const q = o + RP_KD * 4;
   D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
-  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0;
+  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), n = LOWEND ? 0.55 : 1, l = me || d < 95 * n ? 0 : d < 260 * n ? 1 : 2;
   M.rows[l].push(r); M.sh[Math.min(2, l + 1)].push(r);
 }
@@ -13677,8 +13693,8 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const civ = !look.role && look !== P.look && !F && !look.uni, h = ex.h, soft = c => { const g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] * 0.7 + g * 0.22 + 0.05, c[1] * 0.7 + g * 0.22 + 0.05, c[2] * 0.7 + g * 0.22 + 0.05]; };
   const top = F && F.jacket ? F.jacket : look.shirt;
   const dS = civ && h % 10 > 6 ? null : civ ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
-  const lod = L.d;
-  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni);
+  const lod = L.d, r0 = RP3.rows;
+  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
   if (lod > 420) return;
   if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }
@@ -17302,6 +17318,7 @@ function applyHit(h, dmg, dx, dy, owner) {
     case 'player': if (!MELEE_NOW && vkSmoked(P.x, P.y) && Math.random() < 0.7) break; hurtPlayer(dmg, Math.atan2(-dy, -dx)); if (FIGHTPHYS.on) fpHitPlayer(dx, dy, Math.min(400, dmg * 1.2)); else { P.vx += dx * 30; P.vy += dy * 30; } bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
+  if (!MELEE_NOW && h.ent && h.ent.look && h.kind !== 'veh' && h.kind !== 'zombie') mauHit(h.ent, h.x, h.y, dx, dy, me && !P.car && AIMPT.ent === h.ent ? AIMPT.yr + rr(-0.5, 0.5) : 0, dmg, me && SUNG.zone === 'head');   // blood on the body (6zzr-maunguoi.js)
   if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
 }
 function panicAround(x, y, r) {
@@ -39978,6 +39995,65 @@ function sungRing(c, x, y) {
 }
 function sungAmmoText(k) { const K = SUNG_K[k], a = P.ammo[k]; if (!K || !K.mag) return a === Infinity ? '∞' : String(a); const m = sungMag(k); return m + ' / ' + (a === Infinity ? '∞' : a - m); }
 const sungLow = (k, w) => { const K = SUNG_K[k]; return K && K.mag ? sungMag(k) <= Math.ceil(K.mag * 0.25) : P.ammo[k] <= Math.ceil(w.pick * 0.25); };
+/* =====================================================================
+   MÁU TRÊN NGƯỜI (người dùng yêu cầu: NPC bị bắn trúng thì đổ máu ngay trên người)
+   A bullet leaves a wound on the body itself. The place is found once, on the scan at rest (its own
+   space: cm, y up, facing +z), so it stays on the same bit of cloth through every pose. The shader
+   (FS_LIT, skin) soaks the cloth round it and lets it run down; the wounds of a person travel in the
+   last texels of their bone row (RP_KD + 3 ..). Bodies that are not scans (zombies) have none.
+   ===================================================================== */
+const MAU_N = 5;                                    // wounds shown on one person
+const MAU = { m: new Map(), V: [], life: 150 };     // look -> { w: [{x,y,z,R,L,t}], e, t, dr, st }
+
+// the points of model mi at rest: [x, y, z, ...] in cm, and its height
+function mauPts(mi) {
+  if (MAU.V[mi]) return MAU.V[mi];
+  const V = b64Arr(RPD.m[mi].v, Uint8Array), D = new DataView(V.buffer), n = V.length / 24, p = new Float32Array(n * 3); let H = 0;
+  for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = D.getInt16(i * 24 + k * 2, true) / 150; H = Math.max(H, p[i * 3 + 1]); }
+  return MAU.V[mi] = { p, n, H };
+}
+// where a bullet flying along (bx, bz) meets the body: height y, `off` to the side; side -1: going in, 1: coming out
+function mauSpot(mi, y, off, bx, bz, side) {
+  const { p, n } = mauPts(mi); let best = -1, bv = 1e9;
+  for (let i = 0; i < n; i++) {
+    const x = p[i * 3], z = p[i * 3 + 2], dy = p[i * 3 + 1] - y; if (dy > 14 || dy < -14 || x > 34 || x < -34) continue;
+    const lat = -x * bz + z * bx - off, v = Math.sqrt(lat * lat + dy * dy) * 2.2 - side * (x * bx + z * bz); if (v < bv) { bv = v; best = i; }
+  }
+  return best < 0 ? null : [p[best * 3], p[best * 3 + 1], p[best * 3 + 2]];
+}
+// a bullet (dx, dy) hits person e at (hx, hy); yr: the height it lands at in game units (0: unknown)
+function mauHit(e, hx, hy, dx, dy, yr, dmg, head) {
+  if (!RP3.on || !e || !e.look) return; const look = e.look, mi = rpOf(look), H = mauPts(mi).H, a = e === P && P.aiming ? P.aim : e.a || 0, c = Math.cos(a), s = Math.sin(a);
+  const f = dx * c + dy * s, r = -dx * s + dy * c, bx = -r, bz = f;   // the flight as the body sees it
+  if (!yr) { const q = Math.random(); yr = q < 0.68 ? rr(10.8, 14) : q < 0.85 ? rr(9, 10.8) : rr(4, 8.5); }
+  const y = clamp(yr / 17.6, 0.12, 0.97) * H, off = clamp((-(hx - e.x) * dy + (hy - e.y) * dx) * 10, -13, 13) * (head ? 0.4 : 1);
+  let M = MAU.m.get(look); if (!M) MAU.m.set(look, M = { w: [], e, t: 0, dr: 0, st: 0 }); M.e = e; M.t = G.t;
+  const R = clamp(4 + dmg * 0.09, 4.5, 8.5) * (head || yr >= 14.6 ? 0.6 : 1), add = (p, R, L) => {
+    if (!p) return; let nr = null, nd = 1e9; for (const w of M.w) { const d = Math.hypot(w.x - p[0], w.y - p[1], w.z - p[2]); if (d < nd) { nd = d; nr = w; } }
+    if (nr && (nd < 3 || M.w.length >= MAU_N)) { nr.R = Math.min(15, nr.R + R * 0.35); nr.L = Math.min(60, nr.L + 7); return; }   // the same place, or no room: that one soaks more cloth
+    M.w.push({ x: p[0], y: p[1], z: p[2], R, L, t: G.t });
+  };
+  add(mauSpot(mi, y, off, bx, bz, -1), R, rr(14, 26) + (head ? 8 : 0));
+  if (dmg >= 30 && !head && M.w.length < MAU_N - 1) add(mauSpot(mi, y - 2, off, bx, bz, 1), R * 1.25, rr(10, 20));   // a strong one goes through
+}
+// the wounds of the person in bone row `row` (rpPerson, 3w-people.js)
+function mauFill(look, row) {
+  const M = MAU.m.get(look); if (!M) return; const D = RP3.data, q = (row * RP3.W + RP_KD + 3) * 4, old = clamp((MAU.life - (G.t - M.t)) / 25, 0, 1);
+  M.w.forEach((w, k) => {
+    const t = Math.max(0, G.t - w.t), r = w.R * (0.3 + 0.7 * (1 - Math.exp(-t * 1.6)) + 0.45 * (1 - Math.exp(-t * 0.12))) * old, L = w.L * (1 - Math.exp(-Math.max(0, t - 0.25) * 0.45)) * old;
+    D[q + k * 4] = w.x; D[q + k * 4 + 1] = w.y; D[q + k * 4 + 2] = w.z; D[q + k * 4 + 3] = Math.floor(L * 10) * 100 + clamp(r, 0.2, 40);
+  });
+}
+function mauTick(dt) {
+  for (const [look, M] of MAU.m) {
+    const e = M.e, age = G.t - M.t; if (age > MAU.life || age < 0 || e === P && age > 6 && P.hp > PLAYER_HP * 0.95) { MAU.m.delete(look); continue; }
+    if (age > 9 || !inView(e.x, e.y, 60)) continue;
+    // the first seconds: drops fall from the wound, and a trail on the ground behind whoever walks away
+    const w = M.w[M.w.length - 1], lie = e.state === 'down' || e.downT > 0; if (!w) continue;
+    if ((M.dr -= dt) <= 0) { M.dr = 0.1 + age * 0.05; if (!lie) addPart('blood', e.x + rr(-1.2, 1.2), e.y + rr(-1.2, 1.2), rr(-5, 5), rr(-5, 5), 0.8, rr(0.45, 0.8), { c: '#7a0a0c', h: Math.max(3, w.y / 10.5), vh: 0 }); }
+    if ((M.st -= dt) <= 0) { M.st = rr(0.45, 0.8); if (!lie && Math.hypot(e.x - (M.sx || 0), e.y - (M.sy || 0)) > 7) { M.sx = e.x; M.sy = e.y; stain(e.x + rr(-2, 2), e.y + rr(-2, 2), rr(1.2, 2.6), 'blood'); } }
+  }
+}
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
    the seat, the other leg in, the door pulled shut; on a motorbike: hands on the bars, a leg over the

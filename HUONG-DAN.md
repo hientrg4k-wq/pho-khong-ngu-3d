@@ -374,6 +374,7 @@ MỚI (24 loại):
 - Ô vũ khí ghi **đạn trong băng / đạn còn lại**. Cạn băng thì súng tự nạp; muốn nạp sớm thì bấm **Y** (điện thoại: **NẠP**). Đang nạp mà đổi súng là phải nạp lại từ đầu.
 - **Súng hoa cải nạp từng viên**: đang nạp dở mà cần bắn thì cứ bấm bắn.
 - **Bắn trúng đầu** đau hơn gấp đôi (dấu trúng màu vàng). **Bắn vào chân** thì địch khựng lại.
+- **Người trúng đạn chảy máu ngay trên người**: máu thấm áo đúng chỗ trúng, loang ra rồi chảy thành vệt; chạy đi thì máu nhỏ giọt theo đường.
 - Bắn liền tay thì tâm nảy lên và loe ra. Bắn từng loạt ngắn, **ngồi xuống** (Ctrl), đứng yên thì chụm hơn.
 - Kỹ năng bắn súng (phím P) làm súng bớt giật và nạp nhanh hơn.
 

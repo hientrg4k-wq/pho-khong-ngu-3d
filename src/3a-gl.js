@@ -219,7 +219,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D 
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; ' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; uniform highp sampler2D uBones;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -263,6 +263,22 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
 ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
   { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; base = texture(uMap, vUV).rgb; base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(texture(uMap, vUV).rgb, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol; }
+  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
+  if (vR >= 0) {
+    float B = 0.0, K = 0.0, nz = n3(vBP * 0.42) * 0.6 + n3(vBP * 1.3) * 0.4;
+    for (int i = 0; i < 5; i++) {
+      vec4 w = texelFetch(uBones, ivec2(${RP_KD + 3} + i, vR), 0); if (w.w <= 0.0) break;
+      float L = floor(w.w / 100.0) * 0.1, r = mod(w.w, 100.0); vec3 d = vBP - w.xyz;
+      float q = length(d) / r + (nz - 0.5) * 1.1; B = max(B, 1.0 - smoothstep(0.72, 1.05, q)); K = max(K, 1.0 - smoothstep(0.1, 0.42, q)); 
+      vec2 no = normalize(vec2(w.x * 0.6, w.z) + vec2(0.0, 0.001)); float u = dot(d.xz, vec2(-no.y, no.x)) + sin(vBP.y * 0.45 + float(i)) * 0.35, lw = 2.3;
+      if (d.y < 0.0 && -d.y < L && abs(u) < r * 0.8 && dot(d.xz, no) > -7.0) {
+        float id = floor(u / lw), l = L * (0.35 + 0.65 * h2(vec2(id + w.x, w.y))), f = abs(fract(u / lw) - 0.5) * lw, wd = 0.62 * (1.0 - 0.45 * -d.y / max(l, 0.1));
+        if (-d.y < l) { float g = 1.0 - smoothstep(wd * 0.6, wd, f); B = max(B, g * 0.95); K = max(K, g * 0.35); }
+      }
+    }
+    vec3 bl = mix(vec3(0.36, 0.018, 0.02), vec3(0.13, 0.004, 0.006), clamp(K + (nz - 0.5) * 0.5, 0.0, 1.0));
+    base = mix(base, bl, B * 0.93);
+  }
 ` : ''}  vec3 col;
   if (uUnlit > 0.0) col = base * uUnlit;
   else {

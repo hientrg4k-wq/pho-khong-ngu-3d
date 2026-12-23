@@ -11,7 +11,7 @@ const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_ar
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
@@ -19,7 +19,7 @@ void main() {
   vec4 p = vec4(aPos / 150.0, 1.0);
   vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
-  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV;
+  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 function rpInit() {
@@ -89,7 +89,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const q = o + RP_KD * 4;
   D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
-  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0;
+  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), n = LOWEND ? 0.55 : 1, l = me || d < 95 * n ? 0 : d < 260 * n ? 1 : 2;
   M.rows[l].push(r); M.sh[Math.min(2, l + 1)].push(r);
 }
@@ -269,8 +269,8 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const civ = !look.role && look !== P.look && !F && !look.uni, h = ex.h, soft = c => { const g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] * 0.7 + g * 0.22 + 0.05, c[1] * 0.7 + g * 0.22 + 0.05, c[2] * 0.7 + g * 0.22 + 0.05]; };
   const top = F && F.jacket ? F.jacket : look.shirt;
   const dS = civ && h % 10 > 6 ? null : civ ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
-  const lod = L.d;
-  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni);
+  const lod = L.d, r0 = RP3.rows;
+  personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
   if (lod > 420) return;
   if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }

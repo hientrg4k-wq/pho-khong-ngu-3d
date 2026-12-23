@@ -316,6 +316,7 @@ function applyHit(h, dmg, dx, dy, owner) {
     case 'player': if (!MELEE_NOW && vkSmoked(P.x, P.y) && Math.random() < 0.7) break; hurtPlayer(dmg, Math.atan2(-dy, -dx)); if (FIGHTPHYS.on) fpHitPlayer(dx, dy, Math.min(400, dmg * 1.2)); else { P.vx += dx * 30; P.vy += dy * 30; } bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
   }
+  if (!MELEE_NOW && h.ent && h.ent.look && h.kind !== 'veh' && h.kind !== 'zombie') mauHit(h.ent, h.x, h.y, dx, dy, me && !P.car && AIMPT.ent === h.ent ? AIMPT.yr + rr(-0.5, 0.5) : 0, dmg, me && SUNG.zone === 'head');   // blood on the body (6zzr-maunguoi.js)
   if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
 }
 function panicAround(x, y, r) {
