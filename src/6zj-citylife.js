@@ -480,7 +480,7 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { ktTick(dt); bcWorld(dt); troTick(dt); xomTick(dt); trTick(dt); lhTick(dt); cvTick(dt); cnTick(dt); aerTick(dt); ghoTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { ktTick(dt); bcWorld(dt); troTick(dt); xomTick(dt); trTick(dt); lhTick(dt); cvTick(dt); cnTick(dt); aerTick(dt); ghoTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tvnTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {

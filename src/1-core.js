@@ -1398,6 +1398,10 @@ function pedVehicleCollisions() {
    (p.say). The renderer reads emo for the face, act for the pose. */
 const EMO_RANK = { calm: 0, happy: 1, sad: 2, surprised: 3, angry: 4, scared: 5 };
 const PSAY = {
+  troiDep: ['Ơ kìa, nhìn lên trời kìa!', 'Đẹp dã man luôn!', 'Cả đời mới thấy một lần đấy!', 'Quay nhanh không nó hết!', 'Giời hôm nay lạ thế nhỉ?'],
+  troiSao: ['Sao băng kìa, ước nhanh lên!', 'Ước trúng số đi!', 'Kìa, lại một cái nữa!', 'Rơi thế này thì ước mỏi mồm!', 'Ước có người yêu đi em ơi!'],
+  troiToi: ['Sao tự dưng tối om thế này?', 'Nhật thực đấy, đừng nhìn thẳng!', 'Gà lên chuồng hết rồi kìa!', 'Ban ngày mà như nửa đêm!'],
+  troiThu: ['Con gì to thế kia?', 'Lạy các cụ, con gì thế kia!', 'Ối mẹ ơi, nó bay trên mây kìa!', 'Quay lại đi, kẻo không ai tin!', 'Mày có thấy cái tao thấy không?', 'Thần linh đấy, chắp tay vào!'],
   scared: ['Cứu với!', 'Chạy mau!', 'Trời ơi!', 'Ối giời ơi!', 'Mẹ ơi!'],
   angry: ['Ơ hay!', 'Đi đứng kiểu gì thế!', 'Mắt để đâu vậy?', 'Coi chừng chứ!', 'Bực cả mình!', 'Lái cẩn thận vào!'],
   surprised: ['Ơ!', 'Hả?', 'Úi!', 'Gì vậy trời?'],

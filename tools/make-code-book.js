@@ -255,6 +255,8 @@ const FILE_VN = {
   '3y3-noithatdata.js': ['Dữ liệu đồ nội thất quét', 'Đồ quét 3D của Poly Haven (CC0) kèm ảnh. Sinh tự động bằng tools/make-noithat.js. Không sửa tay.'],
   '3y4-tranhnha.js': ['Tranh và hoa văn trong nhà', 'Tranh, lịch, báo cũ, thảm, sàn gỗ, nhãn hộp... tự vẽ bằng code.'],
   '6zzz4-dodac.js': ['Đồ đạc trong nhà', 'Giường, sofa, bếp, bàn thờ, quầy, kệ hàng, máy tập, dàn máy net...'],
+  '6zzz6-thienvan.js': ['Hiện tượng trên trời', 'Lịch và diễn biến của 10 hiện tượng: mưa sao băng, sao chổi, nhật thực, nguyệt thực, siêu trăng, cực quang...; sổ ngắm trời, người đi đường dừng lại xem.'],
+  '6zzz7-thanthu.js': ['Thần thú đêm giông', 'Rồng, Phượng Hoàng, Cá Ông, Rùa Vàng và đàn chim Lạc bay giữa sấm chớp.'],
   '6zzz5-noithatnha.js': ['Bày đồ cho từng loại nhà', 'Nhà dân, tiệm, quán cà phê, salon xe, phòng trọ, biệt thự, căn cứ băng.'],
   '3u4-camnha.js': ['Camera trong nhà', 'Camera bám sát sau lưng khi ở trong phòng, không chui qua tường, tự nhìn cao lên khi sát tường'],
   '3u3-mat.js': ['Mắt thật', 'Góc nhìn thứ nhất đặt ở đúng đầu nhân vật, tay cầm súng, vô lăng, ghi-đông thật'],

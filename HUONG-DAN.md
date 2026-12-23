@@ -1201,6 +1201,14 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - Giỏ chứa 12 con, bán ở **VỰA CÁ** theo cân. Mỗi ngày vựa cần một loài, trả **gấp đôi**. Mực ống chỉ cắn ban đêm.
 - Câu đủ **8 loài** trong sổ cá được thưởng 500.000₫.
 
+### Ngắm trời: sao băng, sao chổi, nhật thực, cực quang
+
+- **Ngẩng lên nhìn trời:** đẩy chuột lên hết cỡ (điện thoại: vuốt xuống). Ở góc nhìn thứ nhất nhìn được gần thẳng đỉnh đầu.
+- Khi trên trời có chuyện lạ, màn hình báo và hiện dòng **[G] NGẮM ...**: bấm **G** là mắt tự nhìn đúng chỗ. Người đi đường cũng dừng lại chỉ trỏ, quay phim.
+- **10 hiện tượng**, mỗi đêm mỗi khác, tự hiện theo lịch trăng (8 ngày trong game là một tháng trăng): mưa sao băng, sao chổi, nguyệt thực (trăng đỏ như máu), siêu trăng, nhật thực (giữa ban ngày tối sầm), cực quang, năm hành tinh thẳng hàng, hào quang và mặt trời giả, mây ngũ sắc, cầu lửa.
+- **Muốn xem ngay:** Esc → **SỰ KIỆN** → **BẦU TRỜI** → chọn. Đồng hồ tự nhảy tới giờ đó.
+- Nhìn tận mắt thì được ghi vào **Sổ ngắm trời** (điện thoại **U** → SỔ TAY) và cộng kinh nghiệm. Ngắm đủ 10 thì thưởng 500.000₫.
+
 ### Bầu trời: khinh khí cầu, dù lượn, cáp treo
 
 - **Khu du lịch Bầu trời** (biểu tượng 🎈) ở bờ biển phía nam, ngay phía bắc cổng chợ nổi.

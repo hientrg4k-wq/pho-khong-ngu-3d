@@ -14,7 +14,7 @@
 const TV = {
   ok: false, err: '', N: 0, tex: [null, null, null, null], fbo: null, a: 0, b: 0, w: 1, m: 1, tile: 64, first: true, at: [[0, 0], [0, 0], [0, 0], [0, 0]], off: [0, 0], noi: null, n3: null, horB: [0, 0, 0], moonT: null,
   sun: [0, 1, 0], moon: [0, -1, 0], age: 0.5, lit: 1, up: 1, mk: 1, dayN: 0, low: 0, Ld: [0, 1, 0], Lc: [1, 1, 1], cov: 0.4, wh: null, clk: null,
-  sunR: 0.0175, moonR: 0.0175,
+  near: 1, sunR: 0.0175, moonR: 0.0175,
   ec: 0, ecM: [0, 1, 0], ecK: 0, lun: 0, lunO: [9, 9], sup: 0, com: 0, comD: [0, 0.4, -1], aur: 0, halo: 0, iri: 0, pl: 0, clr: 0, red: 0, city: 1,
   fl: 0, flD: [0.6, 0.3, 0.6], flS: [], bolts: [], met: [], dots: [], star: null, rib: null, fogB: null, fs: [0, 1], cs: new Float32Array(4), fp: 0, rot: new Float32Array(9), gal: new Float32Array(9), n: 0,
 };
@@ -199,7 +199,7 @@ void main() {
     vec2 q = vQ / max(1.0, r); vec3 n = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q)))); vec2 uv = q * 0.495 + 0.5; vec2 t = texture(uMap, uv).rg; vec2 g = vec2(texture(uMap, uv + vec2(0.004, 0.0)).g, texture(uMap, uv + vec2(0.0, 0.004)).g) - t.g;
     vec3 b = normalize(n - vec3(g * 3.2, 0.0)); float ln = dot(n, uL), lb = dot(b, uL), lit = smoothstep(-0.03, 0.1, ln) * pow(clamp(mix(lb, 1.0, 0.25 + 0.5 * clamp(uL.z, 0.0, 1.0)), 0.0, 1.0), 0.55) * (0.86 + 0.14 * n.z);
     vec3 al = mix(vec3(0.50, 0.505, 0.53), vec3(1.0, 0.98, 0.93), t.r); c = al * (t.r * 0.78 + 0.22) * uC * lit + al * vec3(0.012, 0.015, 0.022) * smoothstep(0.3, 1.0, uLe.w) * (1.0 - lit);
-    if (uLe.z > 0.0) { float e = length(vQ - uLe.xy), um = smoothstep(2.72, 2.56, e), pe = smoothstep(4.6, 2.6, e) * 0.5; vec3 cu = mix(vec3(0.42, 0.085, 0.03), vec3(1.0, 0.36, 0.16), smoothstep(0.6, 2.6, e)) * 0.62 + vec3(0.06, 0.16, 0.24) * smoothstep(0.35, 0.0, abs(e - 2.62)); c = mix(c * (1.0 - pe), al * (t.r * 0.8 + 0.2) * cu * 0.62, um); }
+    if (uLe.z > 0.0) { float e = length(vQ - uLe.xy), um = smoothstep(2.72, 2.56, e), pe = smoothstep(4.6, 2.6, e) * 0.5; vec3 cu = mix(vec3(0.62, 0.13, 0.05), vec3(1.0, 0.4, 0.18), smoothstep(0.4, 2.6, e)) * 1.25 + vec3(0.06, 0.16, 0.24) * smoothstep(0.35, 0.0, abs(e - 2.62)); c = mix(c * (1.0 - pe), al * (t.r * 0.8 + 0.2) * cu * 0.62, um); }
   }
   float gl = max(r - 1.0, 0.0); vec3 hc = uC * uG * (exp(-gl * 1.7) * 0.17 + exp(-gl * 0.5) * 0.05) * smoothstep(12.0, 6.0, r);
   oCol = vec4((c * D + hc * (1.0 - D * 0.8)) * (0.05 + 0.95 * veil), 0.0);
@@ -218,11 +218,12 @@ void main() {
   else if (k < 1.5) f = exp(-u * u * 5.0) * smoothstep(0.0, 0.3, v) * smoothstep(1.0, 0.55, v);
   else if (k < 2.5) { f = exp(-u * u * 260.0) * 1.9 + exp(-u * u * 7.0) * 0.16 * smoothstep(1.0, 0.7, abs(u)); veil = 1.0; }
   else if (k < 3.5) { float r = u * u + v * v; f = exp(-r * 26.0) * 1.6 + (exp(-abs(u) * 30.0) * exp(-abs(v) * 5.0) + exp(-abs(v) * 30.0) * exp(-abs(u) * 5.0)) * 0.3 * smoothstep(1.0, 0.2, r) + exp(-r * 6.0) * 0.14 * smoothstep(1.0, 0.5, r); }
-  else {   // comet: v from the head (0) down the tail (1), u across
-    float w = v, n = textureLod(uNoi, vec2(u * 0.7 / (0.25 + w) + 0.2, w * 0.16 - uTime * 0.002), 0.0).a, n2 = textureLod(uNoi, vec2(u * 2.6 / (0.18 + w), w * 0.05), 0.0).a, bend = u - w * w * 0.42;
-    float dust = exp(-pow(bend / (0.07 + w * 0.46), 2.0)) * exp(-w * 2.3) * smoothstep(0.0, 0.05, w) * (0.62 + 0.75 * n2) * (0.7 + 0.5 * n), ion = exp(-pow((u + w * 0.1) / (0.022 + w * 0.085), 2.0)) * exp(-w * 1.5) * smoothstep(0.0, 0.03, w) * (0.45 + 1.2 * n);
-    vec2 h = vec2(u * 0.42, (w - 0.06) * 1.0) * 26.0; float r = dot(h, h), co = exp(-r * 0.55) * 0.9 + exp(-r * 9.0) * 2.6; float ed = smoothstep(1.0, 0.75, abs(u)) * smoothstep(1.0, 0.8, w);
-    oCol = vec4((vec3(1.0, 0.9, 0.74) * dust * 0.95 + vec3(0.36, 0.62, 1.0) * ion * 0.8 + vec3(0.75, 1.0, 0.92) * co) * vC.a * veil * up * ed, 0.0); return;
+  else {   // comet: v from just before the head (0) to the end of the tail (1 = 1.05 rad), u across (1 = 0.3 rad)
+    float w = (v - 0.03) / 0.97, wp = max(w, 0.0), fan = 0.035 + wp, n = textureLod(uNoi, vec2(u * 0.16 / fan + 0.2, wp * 0.21 - uTime * 0.0016), 0.0).a, n2 = textureLod(uNoi, vec2((u - wp * wp * 0.5) * 0.9 / fan, wp * 0.03 + 0.4), 0.0).a;
+    float dust = exp(-pow((u - wp * wp * 0.62) / (0.014 + wp * 0.44), 2.0)) * exp(-wp * 2.5) * smoothstep(-0.004, 0.03, w) * 1.5 / (1.0 + wp * 3.4) * (0.5 + 0.95 * n2) * (0.7 + 0.55 * n);
+    float ion = exp(-pow((u + wp * 0.13) / (0.008 + wp * 0.06), 2.0)) * exp(-wp * 1.5) * smoothstep(-0.004, 0.03, w) * (0.3 + 1.3 * n * n2 * 1.6);
+    vec2 h = vec2(u * 0.3, w * 1.02); float r = dot(h, h), co = exp(-r * 26000.0) * 3.4 + exp(-r * 3200.0) * 0.75 + exp(-r * 420.0) * 0.24, ed = smoothstep(1.0, 0.7, abs(u)) * smoothstep(1.0, 0.72, v) * smoothstep(0.0, 0.026, v);
+    oCol = vec4((vec3(1.0, 0.88, 0.7) * dust * 0.85 + vec3(0.34, 0.6, 1.0) * ion * 0.85 + vec3(0.72, 1.0, 0.9) * co) * vC.a * veil * up * ed, 0.0); return;
   }
   oCol = vec4(c * f * vC.a * veil * up, 0.0);
 }`;
@@ -233,13 +234,16 @@ in vec2 vQ; out vec4 oCol; uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 
 ${DOME_GLSL}
 void main() {
   vec3 d = normalize(uFwd + uRight * vQ.x * uTan.x + uUpV * vQ.y * uTan.y); if (d.y < 0.01) { oCol = vec4(0.0); return; }
-  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), T = uTime; vec3 c = vec3(0.0); float st = 1.0 / float(uN);
-  for (int i = 0; i < uN; i++) {
-    float h = (float(i) + j) * st; vec2 p = d.xz * layT(d.y, 1.5 + h * 1.9); vec2 q = p * 0.024; float w = textureLod(uNoi, q * 0.5 + vec2(T * 0.0011, T * 0.0007), 1.0).a, w2 = textureLod(uNoi, q * 1.7 - vec2(T * 0.0016, 0.0), 1.0).a;
-    float s = p.y * 0.16 + w * 3.1 + w2 * 0.55, l = abs(fract(s) - 0.5) * 2.0, cu = pow(l, 11.0), ray = textureLod(uNoi, vec2(p.x * 0.085 + w * 0.7 + T * 0.0035, floor(s) * 0.37 + 0.1), 0.0).a, ray2 = textureLod(uNoi, vec2(p.x * 0.31 - T * 0.006, floor(s) * 0.21), 0.0).a;
-    float I = cu * (0.2 + 1.5 * ray * ray + 0.5 * ray2 * ray2) * smoothstep(0.0, 0.06, h) * exp(-h * (4.6 - 2.6 * ray)); c += mix(mix(vec3(0.1, 1.0, 0.42), vec3(0.2, 0.75, 0.75), smoothstep(0.1, 0.35, h)), mix(vec3(0.55, 0.22, 1.0), vec3(1.0, 0.2, 0.42), smoothstep(0.55, 1.0, h)), smoothstep(0.22, 0.6, h)) * I;
+  float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), T = uTime; vec3 c = vec3(0.0), a = vec3(0.0); float st = 1.0 / float(uN);
+  for (int i = 0; i < uN; i++) {   // up through the curtains, from their lower edge (h = 0) to where they fade; a = a running mean, so few steps leave no dots
+    float g = (float(i) + j * 0.7) * st, h = g * g; vec2 p = d.xz * layT(d.y, 1.35 + h * 2.3), q = p * 0.021;
+    float w = textureLod(uNoi, q * 0.5 + vec2(T * 0.0011, T * 0.0007), 1.5).a, w2 = textureLod(uNoi, q * 1.5 - vec2(T * 0.0015, 0.0), 1.5).a, s = p.y * 0.25 + w * 2.3 + w2 * 0.5 + 0.35, k = floor(s), l = abs(fract(s) - 0.5) * 2.0;
+    float ray = textureLod(uNoi, vec2(p.x * 0.07 + w * 0.8 + T * 0.003, k * 0.37 + 0.1), 0.5).a, ray2 = textureLod(uNoi, vec2(p.x * 0.24 - T * 0.005, k * 0.21), 0.5).a, cu = pow(l, mix(13.0, 5.5, g)), I = cu * (0.12 + 1.9 * ray * ray + 0.6 * ray2 * ray2) * smoothstep(0.0, 0.012, h) * exp(-h * (6.2 - 4.4 * ray));
+    vec3 cl = mix(mix(vec3(0.06, 1.0, 0.36), vec3(0.12, 0.85, 0.62), smoothstep(0.03, 0.16, h)), mix(vec3(0.42, 0.24, 1.0), vec3(1.0, 0.16, 0.46), smoothstep(0.4, 0.95, h)), smoothstep(0.12, 0.5, h));
+    a = mix(a, cl * I, 0.55); c += a * (0.25 + g * 1.5);
   }
-  float hz = smoothstep(0.02, 0.16, d.y) * (0.35 + 0.65 * smoothstep(0.95, 0.4, d.y)); oCol = vec4(c * st * 9.5 * uK * hz * (0.75 + 0.25 * sin(T * 0.21)) * (1.0 - texture(uD0, domeUV(d)).a), 0.0);
+  vec2 sg = 1.0 - 2.0 * step(0.5, fract(gl_FragCoord.xy * 0.5)); c += 0.5 * sg.x * dFdx(c); c += 0.5 * sg.y * dFdy(c);   // the mean of four neighbours
+  float hz = smoothstep(0.015, 0.13, d.y) * (0.45 + 0.55 * smoothstep(0.97, 0.5, d.y)); oCol = vec4(c * st * 9.5 * uK * hz * (0.8 + 0.2 * sin(T * 0.21)) * (1.0 - texture(uD0, domeUV(d)).a), 0.0);
 }`;
 let P_TROI, P_NOI, P_NOI3, P_MAY, P_SAO, P_TRANG, P_VET, P_AUR;
 
@@ -294,7 +298,7 @@ function tvArc(h, z) { const x = ((h - 5.6) % 24 + 24) % 24, t = x < 13.2 ? x / 
 function tvNow() { const h = ((G.clock / 60) % 24 + 24) % 24, n = TV.dayLock != null ? TV.dayLock : dayFromWall(Date.now() + (typeof HOMES !== 'undefined' ? HOMES.skip : 0)); return n + ((h - 20 + 24) % 24) / 24; }
 const TV_MONTH = 8, TV_H = 9000;   // (TV_H: how high the clouds are, in world units)
 function tvBodies(h) {
-  const T = tvNow(), full = typeof LH !== 'undefined' && LH.k === 'trungthu' || TV.sup > 0 || TV.lun > 0; TV.dayN = Math.floor(T);
+  const T = tvNow(), full = typeof LH !== 'undefined' && LH.k === 'trungthu' || TV.full || TV.sup > 0 || TV.lun > 0; TV.dayN = Math.floor(T);
   TV.age = TV.ageLock != null ? TV.ageLock : full ? 0.5 : (T / TV_MONTH) % 1; TV.lit = (1 - Math.cos(TV.age * TAU)) / 2;
   TV.sun = tvArc(h, 0.42); TV.moon = tvArc(h - TV.age * 24, 0.3); if (TV.moonLock) TV.moon = v3n(TV.moonLock); TV.up = smoothstep(-0.05, 0.12, TV.moon[1]);
   if (TV.ec > 0) TV.moon = TV.ecM;
@@ -345,7 +349,7 @@ function tvCloudSet() {
   const h = R3.hor, z = R3.zen, st = R3.rain > 0.5 ? smoothstep(0.5, 1, R3.rain) : 0, du = TV.dusk * (1 - TV.zm), gr = mix3([0.6, 0.64, 0.7], [0.27, 0.3, 0.35], st), dn = 1 - n * 0.8, f = (a, q, c) => { let v = [h[0] * a[0] + z[0] * a[1], h[1] * a[0] + z[1] * a[1], h[2] * a[0] + z[2] * a[1]]; v = mix3(v, q, du * 0.75); return mix3(v, mul3(gr, c * dn), cl * 0.85); };
   TV.At = f([0.3, 0.5], [0.34, 0.32, 0.5], 1.05); TV.Ab = f([0.36, 0.14], [0.36, 0.25, 0.33], 0.72); { const q = n * (1 + cl * 0.6); TV.Ab = [TV.Ab[0] + 0.045 * q, TV.Ab[1] + 0.036 * q, TV.Ab[2] + 0.034 * q]; }
   // some days nearly clear, some full of heaps; at night the sky opens for the stars
-  const r = hash3(TV.dayN, 41, 7) % 1000 / 1000, base = lerp(0.3, 0.54, r) - 0.08 * n; TV.cov = lerp(Math.max(0.1, base * (1 - TV.clr * 0.8)), 1.06, smoothstep(0, 0.85, cl)); TV.wh = [TV.cov, lerp(0.95, 0.7, cl), Math.max(st, cl * 0.35), clamp(0.75 - cl + TV.halo * 0.5, 0, 1) * (1 - TV.clr * 0.75)];
+  const r = hash3(TV.dayN, 41, 7) % 1000 / 1000, base = lerp(0.3, 0.54, r) - 0.08 * n; TV.cov = lerp(Math.max(0.1, TV.covL || 0, base * (1 - TV.clr * 0.8)), 1.06, smoothstep(0, 0.85, cl)); TV.wh = [TV.cov, lerp(0.95, 0.7, cl), Math.max(st, cl * 0.35), clamp(0.75 - cl + TV.halo * 0.5, 0, 1) * (1 - TV.clr * 0.75)];
 }
 
 /* ---------- the dome of clouds ---------- */
@@ -390,7 +394,7 @@ function tvRibbons() {
       if (u < 1 + m.l) { const tl = slerpD(m.a, m.b, Math.min(1, q)); if (v3d(tl, h) < 0.9999999) tvQuad(tl, h, m.w * 0.12, m.w, 0, m.c, m.k * fade * st); if (u < 1) tvDot(h, m.w * (m.big ? 9 : 4.5), m.big ? [0.75, 1, 0.8] : [1, 1, 1], m.k * (m.big ? 2.2 : 0.7) * fade * st); }
       if (m.tr && u > 0.35) { const a = Math.max(0, 1 - (m.t - m.T * 0.35) / m.tr); if (a > 0) tvQuad(slerpD(m.a, m.b, 0.3), h, m.w * (1.4 + (1 - a) * 3), m.w * (1.4 + (1 - a) * 3), 1, m.big ? [0.5, 1, 0.7] : [0.6, 0.8, 1], a * a * m.k * 0.24 * st); }
     }
-    if (TV.com > 0) { const c = TV.comD, up = v3n([c[0] - TV.sun[0] * 0.9, c[1] + 0.9, c[2] - TV.sun[2] * 0.9]), e = v3n([c[0] + up[0] * 0.46, c[1] + up[1] * 0.46, c[2] + up[2] * 0.46]), a = v3n([c[0] - up[0] * 0.029, c[1] - up[1] * 0.029, c[2] - up[2] * 0.029]); tvQuad(a, e, 0.19, 0.19, 4, [1, 1, 1], TV.com * st * 1.15); }
+    if (TV.com > 0) { const c = TV.comD, up = v3n([c[0] - TV.sun[0] * 0.9, c[1] + 0.9, c[2] - TV.sun[2] * 0.9]), q = v3d(up, c), T = v3n([up[0] - c[0] * q, up[1] - c[1] * q, up[2] - c[2] * q]), at = k => v3n([c[0] + T[0] * k, c[1] + T[1] * k, c[2] + T[2] * k]), n = 6; for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n, w = k => Math.tan(-0.0315 + k * 1.05); tvQuad(at(w(f)), at(w(g)), 0.3, 0.3, 4, [1, 1, 1], TV.com * st * 1.15, f, g); } }
     for (const p of TV.dots) if (p.d[1] > 0) tvDot(p.d, p.r, p.c, p.k * (p.now ? 1 : st) * smoothstep(0, 0.12, p.d[1]));
   }
   for (const b of TV.bolts) if (b.i > 0.02) for (const s of b.s) tvQuad(s[0], s[1], s[2], s[2] * 0.96, 2, [0.72, 0.78, 1], b.i * s[3]);
@@ -405,14 +409,14 @@ function tvDraw(mir) {
   let P = useProg(P_TROI), u = P.u; tvBind(P, true); tvView(u);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); gl.uniform1f(u.uEdge, 0.9); gl.uniform1f(u.uSoft, TV.N < 1200 ? 0.85 / TV.N : 0);
   const lw = smoothstep(0.3, 0.0, sy), sc = mix3([1, 0.975, 0.92], [1.25, 0.42, 0.12], lw), dc = mix3([1, 0.975, 0.92], [1.3, 0.8, 0.36], lw), dk = lerp(14, 3.1, lw) * (1 - (R3.cloud || 0) * 0.7); gl.uniform3fv(u.uSunD, TV.sun); gl.uniform3fv(u.uSunC, mul3(sc, (1 - smoothstep(0.4, 1, TV.ec) * 0.95) * (1 - TV.zm)));
-  gl.uniform4f(u.uDisc, dc[0] * dk, dc[1] * dk, dc[2] * dk, TV.sunR * (1 + lw * 0.45)); gl.uniform1f(u.uDusk, TV.dusk * (1 - TV.zm)); gl.uniform4f(u.uEcM, TV.ecM[0], TV.ecM[1], TV.ecM[2], TV.ec > 0 || TV.ecOn ? 1 : 0); gl.uniform1f(u.uCor, TV.ecK);
+  gl.uniform4f(u.uDisc, dc[0] * dk, dc[1] * dk, dc[2] * dk, TV.sunR * TV.near * (1 + lw * 0.45)); gl.uniform1f(u.uDusk, TV.dusk * (1 - TV.zm)); gl.uniform4f(u.uEcM, TV.ecM[0], TV.ecM[1], TV.ecM[2], TV.ec > 0 || TV.ecOn ? 1 : 0); gl.uniform1f(u.uCor, TV.ecK);
   { const n = R3.night > 0.5, hd = n ? TV.moon : TV.sun, k = TV.halo * (n ? TV.lit * TV.up : smoothstep(0.02, 0.15, sy)); gl.uniform4f(u.uHalo, hd[0], hd[1], hd[2], k); gl.uniform3fv(u.uHaC, n ? [0.2, 0.22, 0.27] : [0.62, 0.6, 0.56]); }
   gl.uniform1f(u.uIri, TV.iri * smoothstep(0.02, 0.2, sy)); gl.uniformMatrix3fv(u.uGal, false, TV.gal); gl.uniform4f(u.uFl, TV.flD[0], TV.flD[1], TV.flD[2], TV.fl); gl.uniform1f(u.uPix, pix); gl.uniform1f(u.uMix, TV.m); gl.uniform2f(u.uOff, TV.off[0] % 512, TV.off[1] % 512);
   { const o = TV.off, a = TV.at[TV.a], b = TV.at[TV.b]; gl.uniform4f(u.uDo, o[0] - a[0], o[1] - a[1], o[0] - b[0], o[1] - b[1]); }
   gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++;
   // what adds its light: seen only through gaps in the clouds
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
-  if (TV.aur > 0.01 && R3.stars > 0.05 && mir < 1) { P = useProg(P_AUR); u = P.u; tvBind(P); tvView(u); gl.uniform1f(u.uTime, R3.time % 9000); gl.uniform1f(u.uK, TV.aur * R3.stars); gl.uniform1i(u.uN, GFX.level === 'high' && !mir ? 26 : GFX.level === 'low' ? 10 : 16); gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++; }
+  if (TV.aur > 0.01 && R3.stars > 0.05 && mir < 1) { P = useProg(P_AUR); u = P.u; tvBind(P); tvView(u); gl.uniform1f(u.uTime, R3.time % 9000); gl.uniform1f(u.uK, TV.aur * R3.stars); gl.uniform1i(u.uN, GFX.level === 'high' && !mir ? 44 : GFX.level === 'low' ? 14 : 26); gl.bindVertexArray(SKYVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++; }
   if (R3.stars > 0.01 && mir < 1) {
     P = useProg(P_SAO); u = P.u; tvBind(P); gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniformMatrix3fv(u.uRot, false, TV.rot); gl.uniform4f(u.uK, Math.max(1, CH / 900) * (R3.tanY < 0.3 ? 1.3 : 1), R3.stars * 1.05, R3.time % 3000, 0); gl.uniform4f(u.uMo, TV.moon[0], TV.moon[1], TV.moon[2], Math.cos(tvMoonR()));
     gl.bindVertexArray(TV.star.vao); gl.drawArrays(gl.POINTS, 0, Math.min(TV.star.n, tvQ()[3])); R3.calls++;
@@ -429,7 +433,7 @@ function tvDraw(mir) {
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.white); gl.depthMask(true); gl.enable(gl.CULL_FACE);
 }
 // how big the moon looks (rad): a little more near the horizon, much more for a super moon
-function tvMoonR() { return TV.moonR * (1 + smoothstep(0.35, 0.02, TV.moon[1]) * 0.4) * (1 + TV.sup * 1.15) * (TV.zm ? 1.7 : 1); }
+function tvMoonR() { return TV.moonR * (1 + smoothstep(0.35, 0.02, TV.moon[1]) * 0.4) * (1 + TV.sup * 1.3) * TV.near * (TV.zm ? 1.7 : 1); }
 
 /* ---------- lightning ---------- */
 // a strike in direction (az, el of the cloud base): a jagged line to the ground, or across the cloud, with branches

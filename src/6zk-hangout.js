@@ -62,7 +62,7 @@ function clHint() {
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
   const ph = troHint() || xomHint() || ciHint() || trHint() || lhHint() || cvHint() || cnHint() || aerHint() || ghoHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
-  const N = clNearV(); if (!N) return tetHint();
+  const N = clNearV(); if (!N) return tetHint() || tvnHint();
   const V = N.V;
   if (V.k === 'nv') return nvHint(V);
   if (!clOpen(V)) return V.name + ' ĐÓNG CỬA · ' + (tcShut(V) ? 'NGOÀI PHỐ ĐANG LOẠN' : 'MỞ ' + clOpenStr(V));
@@ -111,7 +111,7 @@ function clAction() {
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
   if (troAction() || xomAction() || ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
-  const N = clNearV(); if (!N) return tetAction();
+  const N = clNearV(); if (!N) return tetAction() || tvnGaze();
   const V = N.V;
   if (V.k === 'nv') { nvAction(V); return true; }
   if (!clOpen(V)) { toast(V.name + ' đóng cửa · mở ' + clOpenStr(V)); return true; }

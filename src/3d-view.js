@@ -72,7 +72,7 @@ function camLook(dx, dy) {
   const fp = fpView();
   if (vkZoomed()) { dx *= 0.22; dy *= 0.22; }
   if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
-  sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.35 : 1.25); CAM.userT = 0;
+  sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, camUp(), fp ? 1.35 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
 }
@@ -113,7 +113,8 @@ function updateCamera(dt) {
   CAM.yaw = wrapAng(CAM.yaw);
   const aimCam = foot && CAM.mode === 0 && gunAiming();
   let dist = title ? 70 + L * 1.2 : want !== null ? 46 + L * 0.85 + Math.min(speed, 500) * 0.035 : (aimCam ? 32 : 54);
-  let pitch = title ? 0.3 : CAM.pitch;
+  let pitch = title ? 0.3 : CAM.pitch, lookUp = 0;
+  if (pitch < -0.12) { lookUp = pitch + 0.12; pitch = -0.12; }   // looking up at the sky: the camera stays low behind the player, only the view tips back
   if (VH > VW * 1.05 && !title) dist *= 1.22;
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
   if (foot && homeCamOn()) { const k = homeCamK(); dist = k[0] * 1.25; pitch = Math.max(pitch, k[1]); }   // TRÊN CAO inside a house: look down into the rooms
@@ -158,6 +159,7 @@ function updateCamera(dt) {
   sungEye(eye, f, 1.6);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
+  if (lookUp < -0.001) { const q = tgt.map((v, i) => v - eye[i]), l = Math.hypot(...q) || 1, e = Math.asin(clamp(q[1] / l, -1, 1)) - lookUp, h = Math.hypot(q[0], q[2]) || 1, c = Math.cos(e); CAM.tgt = [eye[0] + q[0] / h * c * l, eye[1] + Math.sin(e) * l, eye[2] + q[2] / h * c * l]; }
   const portrait = VH > VW * 1.05;
   const baseF = (portrait ? 70 : 58) * Math.PI / 180;
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
