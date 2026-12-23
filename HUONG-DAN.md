@@ -1114,6 +1114,19 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 
 Xem bảng 24 vũ khí mới ở mục **Vũ khí**.
 
+### Xóm Cũ: chuyện ma ban đêm 👻
+
+Xóm hoang ở rìa nam thành phố (biểu tượng 👻 trên bản đồ). Ban ngày chỉ là xóm bỏ hoang; **từ 19h tới 5h** mới có chuyện. Tới sớm thì bấm **G** ở bến xe để ngồi chờ đến tối.
+
+**Sổ tay bí ẩn**: mở điện thoại (**U**), ngăn **SỔ TAY**. Có gợi ý cho từng bí ẩn và nút dẫn đường.
+
+- **Nhà hoang số 13**: thắp đủ 4 cây nến trước khi gió thổi tắt.
+- **Đốm lửa nghĩa địa**: đi chậm theo đốm lửa xanh, chạy là nó tắt.
+- **Cây đa gọi tên**: đứng dưới gốc đa bấm G rồi đi ra cổng xóm. Ai gọi cũng đừng quay đầu nhìn lại.
+- **Người xin đi nhờ**: đêm lái xe tới chân đèo, dừng cạnh cô gái áo trắng, bấm G rồi chở về Xóm Cũ.
+- **Chuyến xe số 0**: từ 23h tới 4h đợi ở bến. Lên xe thì trả lời đúng 3 câu hỏi của bác tài.
+- Mỗi bí ẩn thưởng 200.000₫ và một kỷ vật. Đủ 5 kỷ vật, ban đêm ra **giếng cổ** bấm G để xem đoạn kết: thưởng 2.000.000₫ và một đốm lửa xanh đi theo soi đường mỗi đêm (bật/tắt trong sổ tay).
+
 ## Trụ sở Công an
 
 - Nằm **trong nội thành**, ở khu CÔNG AN giữa thành phố: tường vàng, cổng có biển đỏ và ngôi sao, chòi gác, cột cờ, xe tuần tra đỗ trong sân.

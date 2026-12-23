@@ -33,6 +33,7 @@ function legendRows() {
     if (KM_ON) G4.push(['Hang Thần Kim Quy', 'hang động, sông ngầm, đền cổ, câu đố và báu vật', c => trIcon(c, 0, 0, 1, '🐢', 'rgba(52,92,84,0.95)'), () => [{ x: 8350, y: 7430 }]]);
     if (KM_ON) G4.push(['Chợ nổi Vịnh Ngọc', 'ghe trái cây, bún ghe, câu cá, bán cá', c => trIcon(c, 0, 0, 1, '🛶', 'rgba(24,104,128,0.95)'), () => [{ x: CN_X, y: CN_Y }]]);
     if (AER.on) G4.push(['Khu du lịch Bầu trời', 'khinh khí cầu, cáp treo, bia đáp dù', c => trIcon(c, 0, 0, 1, '🎈', 'rgba(52,120,196,0.95)'), () => [{ x: AER_PAD[0], y: AER_PAD[1] }]], ['Đỉnh Ngọc và bãi nhảy dù', 'ga cáp treo trên núi đá; chỗ nhảy dù lượn', c => trIcon(c, 0, 0, 1, '🪂', 'rgba(52,120,196,0.95)'), () => [{ x: AER_K[0], y: AER_K[1] }, { x: 3450, y: DEO.plaza.y + 60 }]]);
+    if (GHO.on) G4.push(['Xóm Cũ', 'nhà hoang, nghĩa địa, giếng cổ, bến xe số 0: bí ẩn ban đêm', c => trIcon(c, 0, 0, 1, '👻', 'rgba(52,44,84,0.95)'), () => [{ x: GHO_X, y: GHO_Y }]]);
     G4.push(['Đua xe đêm', 'ban đêm, cược hoặc đua, coi chừng công an', c => ddIcon(c, 0, 0, 0.95), () => DD.on ? [DD.on.S] : []]);
     G4.push(['Đại chiến toàn thành phố', 'khu đang giành, trụ sở địch', c => tcIcon(c, 0, 0, 0.95), () => !TC.on ? [] : TC.st === 3 ? [TC.H] : TC.T.filter(T => !zoneMine(T.z)).map(T => ({ x: T.z.cx, y: T.z.cy }))]);
     G4.push(['Chốt chống dịch', 'giữ qua từng đêm', c => dpIcon(c, 0, 0, 0.95, 'chot'), () => DP.on ? [DP.S] : []], ['Khu nhiễm', 'chấm xanh: người cần cứu; ô vàng: vật tư', c => dpIcon(c, 0, 0, 0.95, 'zom'), () => DP.on ? DP.Q.map(z => ({ x: z.cx, y: z.cy })) : []]);

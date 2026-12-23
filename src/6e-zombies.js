@@ -73,7 +73,7 @@ function nightZombiesUpdate(dt) {
   if (NZ.nextT > 0) return;
   NZ.nextT = rr(60, 150);
   let alive = 0; for (const z of zombies) if (z.state !== 'dead') alive++;
-  if (alive > 10 || Math.random() < 0.35 || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
+  if (alive > 10 || GHO.near || GHO.ride || Math.random() < 0.35 || (G.mission && (G.mission.id === 'dua' || G.mission.id === 'story'))) return;
   nightOutbreak();
 }
 // a small horde shows up out of sight, 450–800 away (later at night: more runners)

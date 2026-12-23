@@ -181,6 +181,7 @@ function phRender() {
   document.querySelector('#phTabs [data-t="tn"]').textContent = 'TIN NHẮN' + (PH.un ? ' (' + PH.un + ')' : '');
   if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
   else if (PH.tab === 'taxi') { if (TAXI.v) phRow(L, '🚕', 'Taxi đang chạy tới ' + TAXI.D.n, TAXI.st === 'come' ? 'Bấm để huỷ cuốc' : 'Anh đang ngồi trên xe', TAXI.st === 'come' ? () => { taxiEnd(); phRender(); } : null); else for (const D of taxiPlaces().sort((a, b) => a.d - b.d).slice(0, 12)) phRow(L, '📍', D.n, (D.d * 0.0001).toFixed(1).replace('.', ',') + ' km · ' + fmtMoney(taxiFare(D.d)), () => taxiCall(D)); }
+  else if (PH.tab === 'bi') ghoBook(L, phRow);   // 6zzp-chuyenma.js
   else {
     if (!PH.msg.length) { const p = document.createElement('p'); p.className = 'phNo'; p.textContent = 'Chưa có tin nhắn nào.'; L.appendChild(p); }
     for (const q of PH.msg) { const d = document.createElement('div'); d.className = 'phMsg' + (q.n ? ' new' : ''); const b = document.createElement('b'), s = document.createElement('em'), t = document.createElement('p'); b.textContent = q.w; s.textContent = String(Math.floor(q.h / 60)).padStart(2, '0') + ':' + String(q.h % 60).padStart(2, '0'); t.textContent = q.t; d.append(b, s, t); L.appendChild(d); q.n = 0; }
