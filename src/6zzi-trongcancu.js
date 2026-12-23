@@ -147,7 +147,7 @@ function drawCanCu3() {
     const H = C.hm; if (!inView(H.cx, H.cy, 230)) continue;
     const [x, z] = ciPt(C, 0, 0), near = dist2(P.x, P.y, x, z) < 62 * 62 || GANG.crews.some(c => c.inn && c.hq === C.H && c.hate > 0); C.dk = lerp(C.dk || 0, near ? 1 : 0, 0.1);
     for (const s of [-1, 1]) { const shut = s < 0 ? 0 : Math.PI; instPush(IM.ciDoor, x + s * 12, 0, z + C.s, shut + wrapAng(C.s * Math.PI / 2 - shut) * 0.94 * C.dk, 0, 0, 1, 1, 1, 1, 0); }
-    if (H.imG && (HOMES.inside !== H || CAM.mode === 3)) instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1);
+    if (H.imG && (HOMES.inside !== H || nhaCam())) instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1);
     if (HOMES.inside === H && !P.car) { const k = ciNear(); for (const q in C.at) { const A = C.at[q]; if (q === 'bai2') continue; qPush(QB.decA, A.x, 0.9, A.y, 0, 16, 16, ...atCell(AT.ring), 1, 0.8, 0.3, q === k ? 0.7 : 0.22); } }
   }
 }
@@ -158,7 +158,7 @@ function ciSeen(e) {
 }
 
 // eyes get used to the light of the lamps: brighter in there by day, seen in first person under the ceiling
-function ciExpo(night) { const w = HOMES.inside && HOMES.inside.base && CAM.mode === 3 && !P.car ? 0.65 * (1 - night) + 0.55 : 0; CI.ex = (CI.ex || 0) + (w - (CI.ex || 0)) * 0.06; return CI.ex; }
+function ciExpo(night) { const w = HOMES.inside && nhaCam() ? 0.65 * (1 - night) + 0.55 : 0; CI.ex = (CI.ex || 0) + (w - (CI.ex || 0)) * 0.06; return CI.ex; }
 
 /* ---------- the group indoors, strangers ---------- */
 const ciCrew = C => GANG.crews.find(c => c.inn && c.hq === C.H && gangAlive(c.members).length) || null;

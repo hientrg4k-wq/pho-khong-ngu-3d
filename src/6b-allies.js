@@ -216,7 +216,7 @@ function allyThink(e) {
   if (e.z > 0) next = best ? 'fight' : 'guard';                     // up on a watchtower
   else if (mate && e.boardV) next = 'board';                        // getting into the team's car (6k-ride.js)
   else if (hurt && (e.goal = allyFindHeal(e))) next = 'heal';
-  else if (!armed && (!best || dist(e.x, e.y, best.x, best.y) > 110) && (e.goal = allyFindWeapon(e))) next = 'arm';
+  else if (!armed && !e.noArm && (!best || dist(e.x, e.y, best.x, best.y) > 110) && (e.goal = allyFindWeapon(e))) next = 'arm';
   else if (best) next = 'fight';
   else if (mate) next = e.hold ? 'hold' : 'follow';
   else if (e.kind === 'leaver') next = 'leave';
@@ -812,7 +812,7 @@ function drawAllies3() {
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
-    o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
+    o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true; if (e.act && !down && !(e.actAt > G.t)) o.act = e.act;
     o.vary = true; o.see = !o.gun && !e.tgt;
     o.ez = e.ez || 0; o.hp = e.hp; if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     person(e.look, e.x, e.y, e.a, down ? 'down' : 'walk', e.phase, moving && !down, o);

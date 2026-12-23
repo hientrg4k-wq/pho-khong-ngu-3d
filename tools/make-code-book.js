@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a2-hieuung.js', '3u2-guong.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3a2-hieuung.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -248,12 +248,15 @@ const FILE_VN = {
   '1g-belt.js': ['Cung đường xuyên miền', 'Người dùng yêu cầu: mở cung đường xuyên map qua nhiều loại địa hình như video lái xe. Dải đất mới phía đông, một con đường uốn lượn từ bắc xuống nam qua đèo tuyết, rừng thông, hẻm núi đỏ, đồi xanh, sa mạc, đường ven biển; mọi đường phía đông có nhánh nối vào.'],
   '3z-xedata.js': ['Dữ liệu 22 mẫu xe thật', 'Sinh bằng tools/make-xe.py từ mẫu Sketchfab (CC BY): thân, kính, đèn, bánh, cửa, nội thất, ảnh sơn'],
   '3z2-xethat.js': ['Xe thật và khoang lái', 'Dựng 22 mẫu xe, cửa mở, bánh lăn, đèn sáng; ghế ngồi, vô-lăng, đồng hồ, trần xe, mắt nhìn theo từng ghế'],
+  '3u4-camnha.js': ['Camera trong nhà', 'Camera bám sát sau lưng khi ở trong phòng, không chui qua tường, tự nhìn cao lên khi sát tường'],
+  '3u3-mat.js': ['Mắt thật', 'Góc nhìn thứ nhất đặt ở đúng đầu nhân vật, tay cầm súng, vô lăng, ghi-đông thật'],
   '3u2-guong.js': ['Gương chiếu hậu', 'Tìm mặt gương trong từng mẫu xe, vẽ lại cảnh phía sau bằng camera thứ hai rồi dán lên gương'],
   '6zzj-tauhoa.js': ['Tàu hỏa', 'Đường ray vòng quanh thành phố, bốn ga, gác chắn, hầm, cầu sắt, phố đường tàu; ngồi tàu, leo nóc, lái tàu'],
   '6zzk-lehoi.js': ['Lễ hội Việt', 'Sân đình và lịch lễ hội: hội làng, chọi trâu, rước đèn Trung thu, đấu vật, đua thuyền rồng; khung trò chơi nhỏ dùng chung'],
   '6zzl-hangdong.js': ['Hang Thần Kim Quy', 'Núi đá vôi khổng lồ đi thẳng vào trong: thạch nhũ, sông ngầm, hang dơi pha lê, đền cổ, câu đố bốn linh vật, bẫy và báu vật'],
   '6zzm-chonoi.js': ['Chợ nổi và làng chài', 'Cầu gỗ ra sàn chợ trên vịnh: ghe trái cây, bún, cà phê, nhà bè, lồng cá, vựa cá, nhà hàng bè, trò câu cá và sổ cá'],
   '6zzn-bautroi.js': ['Bầu trời', 'Khinh khí cầu, dù lượn (8 vòng mây, bia đáp), cáp treo qua vịnh lên Đỉnh Ngọc, album 10 cảnh nhìn từ trên cao, nhìn xa hơn khi bay cao'],
+  '6zzo2-dangvukhi.js': ['Dáng vũ khí', 'Mọi vũ khí vẽ đúng cỡ đời thật, hai tay cầm đúng chỗ'],
   '6zzo-vukhi.js': ['Kho vũ khí', '24 vũ khí mới (súng, đồ cầm tay, đồ ném, hạng nặng), kính ngắm, lửa, khói, túi vũ khí'],
   '6zzr-maunguoi.js': ['Máu trên người', 'Trúng đạn thì máu thấm áo, chảy thành vệt, nhỏ giọt theo đường chạy'],
   '6zzs-vothuat.js': ['Võ tay không', 'Chuỗi đấm đá, đỡ đòn, đỡ đúng nhịp thì quật ngã; địch cũng biết lấy đà và đỡ'],
@@ -266,6 +269,7 @@ const FILE_VN = {
   '6zzz-kethu.js': ['Kẻ thù nhớ mặt', 'Bốn kẻ thù có tên nhớ từng lần đụng độ, quay lại mạnh hơn, trận cuối thì thu phục hoặc đuổi đi.'],
   '6zzz1-bienco.js': ['Việc làm có biến cố', 'Bảy chuyện bất ngờ giữa lúc làm việc, mỗi chuyện vài cách xử lý.'],
   '6zzz2-phongtro.js': ['Phòng trọ đầu đời', 'Phòng trọ của người chơi: ngủ, nấu mì, thay đồ và sửa dần qua 5 kiểu.'],
+  '6zzz3-xomlang.js': ['Tình làng nghĩa xóm', 'Hàng xóm quanh phòng trọ nhớ anh tốt hay xấu: giúp việc, được cơm, được báo tin, quậy thì bị đóng cửa.'],
   '6zzq-dasung.js': ['Bắn súng đã tay', 'Súng giật, băng đạn và nạp đạn, trúng đầu, trúng chân, chớp lửa, khói nòng, tiếng súng nhiều lớp'],
   '6zzp-chuyenma.js': ['Chuyện ma Xóm Cũ', 'Xóm hoang ở rìa nam: năm bí ẩn ban đêm (nến trong nhà hoang, đốm lửa nghĩa địa, cây đa gọi tên, người xin đi nhờ, chuyến xe số 0), đoạn kết ở giếng, sổ tay trong điện thoại'],
   '6zzi-trongcancu.js': ['Trong nhà căn cứ băng', 'Sảnh, quầy bar, phòng bài, kho súng, phòng đại ca; người trong nhà, phá két, đánh ba cây'],

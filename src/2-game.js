@@ -1284,6 +1284,7 @@ const CRIME_CD = { hitped: 2.5, rampolice: 3, gunfire: 2, punch: 2.5, shootped: 
 const CRIME_CAP = { punch: 1, gunfire: 2, carjack: 2, hitped: 3 };
 const CRIME_MIN = { stealpolice: 2, shootpolice: 2, killcop: 2, killpolice: 2 };
 function crime(kind) {
+  xomCrime(kind);   // the neighbours remember (6zzz3-xomlang.js)
   if (!P.active || G.over || ZG.on || HORDE.on) return;
   if (nnCrime(kind)) return;   // the army's task (6zx-nhapngu.js)
   if (kqCrime(kind)) return;   // at the targets of the army's range (6zv-quandoi.js)
@@ -1577,7 +1578,7 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate })[m.id] || regJobUpdate)(m, dt);
+  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate, xom: xomJobTick })[m.id] || regJobUpdate)(m, dt);
   bcTick(m, dt);   // something may happen on the way (6zzz1-bienco.js)
 }
 function endMission(ok, text, reward, silent) {
@@ -1807,7 +1808,7 @@ function mTruyUpdate(m, dt) {
 function missionTarget() {
   const m = G.mission; if (!m) return null;
   switch (m.id) {
-    case 'giao': return m.dest;
+    case 'giao': case 'xom': return m.dest;
     case 'xeom':
       if (m.stage === 'bike') return m.bike && vehicles.indexOf(m.bike) >= 0 ? m.bike : null;
       if (m.stage === 'pickup') return (P.car && P.car.type === 'moto') ? m.cust : (m.bike && vehicles.indexOf(m.bike) >= 0 ? m.bike : null);
@@ -1897,7 +1898,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

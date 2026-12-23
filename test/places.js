@@ -65,7 +65,7 @@ const { openGame, checker } = require('./lib');
     const put = (x, y) => { P.x = x; P.y = y; P.vx = P.vy = 0; P.ez = 0; P._ef = ELEV_F; P._ex = x; P._ey = y; };
     const walk = (tx, ty, s) => { IN.keys.clear(); IN.codes.clear(); IN.keys.add('w'); for (let i = 0; i < s * 60; i++) { CAM.yaw = Math.atan2(ty - P.y, tx - P.x); CAM.userT = 0; step(1); if (Math.hypot(tx - P.x, ty - P.y) < 3) break; } IN.keys.clear(); step(5); };
     const cx = MK.r.cx, I = MK.r.in; put(cx, I.y0 - 30); step(60); out.before = MK.inside;   // the north gate (Cô Ba stands at the south one)
-    walk(cx, MK.r.cy - 80, 25); out.inside = MK.inside; out.cam = homeCamOn(); out.stalls = MK.stalls.length; out.types = new Set(MK.stalls.map(S => S.type)).size;
+    walk(cx, MK.r.cy - 80, 25); out.inside = MK.inside; { const m0 = CAM.mode; CAM.mode = 2; out.cam = homeCamOn(); CAM.mode = m0; } out.stalls = MK.stalls.length; out.types = new Set(MK.stalls.map(S => S.type)).size;
     // straight through and out of the far gate
     walk(cx, MK.r.cy - 16, 15); walk(I.x0 - 20, MK.r.cy - 16, 35); out.through = !MK.inside && P.x < I.x0;
     put(cx - 60, MK.y0 + 93); let worst = 0, inSt = 0; for (let k = 0; k < 90; k++) { step(60); worst = Math.max(worst, MK.V.peds.length); for (const p of MK.V.peds) if (p.job && (p.job.role === 'ms' || p.job.role === 'porter') && solidAt(p.x, p.y)) inSt++; }

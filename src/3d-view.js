@@ -47,6 +47,8 @@ function cycleCamera() {
 }
 // first person: through the character's eyes on foot, from the driver's seat in a vehicle
 // (knocked down or in a car lying on its roof the camera steps back out for the moment)
+// fpDraw: the eye really is in the player's head this frame (a mirror, the billiard table or a film may have the camera instead)
+function fpDraw() { return CAM.fpOk && fpView(); }
 function fpView() { return (CAM.mode === 3 || vkZoomed()) && !CUT.on && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
 // where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
 // the passenger seat (a teammate driving, 6m-doors.js) is the driver's seat mirrored to the right
@@ -70,7 +72,7 @@ function camLook(dx, dy) {
   const fp = fpView();
   if (vkZoomed()) { dx *= 0.22; dy *= 0.22; }
   if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
-  sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
+  sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.35 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
 }
@@ -82,7 +84,7 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
-  CAM.near = 2.5; sungCam(dt);
+  CAM.near = 2.5; CAM.up3 = null; CAM.hide = CAM.fpOk = false; sungCam(dt);
   if (AO.open) { aoCam(dt); return; }   // before the mirror (6zzu-quanao.js)
   if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
@@ -90,7 +92,7 @@ function updateCamera(dt) {
   // looking aside (Q / E): the view turns about 80 degrees while the key is held; walking still
   // follows CAM.yaw, so W keeps going the same way
   CAM.gl = (CAM.gl || 0) + (((title || P.car || gunAiming()) ? 0 : (CAM.glance || 0) * 1.4) - (CAM.gl || 0)) * (1 - Math.exp(-dt * 8));
-  if (!title && fpView()) { fpCamera(dt); return; }
+  if (!title && fpView()) { CAM.fpOk = true; fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
   if (want !== null) {
     // vehicles: the camera swings in behind; a manual look-around springs back after a moment
@@ -114,19 +116,23 @@ function updateCamera(dt) {
   let pitch = title ? 0.3 : CAM.pitch;
   if (VH > VW * 1.05 && !title) dist *= 1.22;
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
-  if (CAM.mode === 2) { dist = 290; pitch = Math.max(pitch, 1.0); }
-  else if (homeCamOn()) { const k = homeCamK(); dist = Math.min(dist, k[0]); pitch = Math.max(pitch, k[1]); }   // inside a house: look down into the rooms
+  if (foot && homeCamOn()) { const k = homeCamK(); dist = k[0] * 1.25; pitch = Math.max(pitch, k[1]); }   // TRÊN CAO inside a house: look down into the rooms
+  else if (CAM.mode === 2) { dist = 290; pitch = Math.max(pitch, 1.0); }
   if (!title && CAM.mode !== 2) pitch -= camSlope(CAM.yaw + (CAM.gl || 0), dt);   // on a slope the camera looks along it
+  const nha = foot && nhaCam() ? HOMES.inside : null;   // indoors: close behind, inside the walls (3u4-camnha.js)
+  if (nha) { dist = aimCam ? 22 : CAM.mode === 1 ? 46 : 31; CAM.near = 1; }
   if (AER.fly && !title && CAM.mode !== 2) dist *= AER.cam;   // flying (6zzn-bautroi.js)
   if (MGM.on && MGM.on.bus) dist *= 3.6;   // on the ghost bus (6zzp-chuyenma.js)
   CAM.dist += (dist - CAM.dist) * (1 - Math.exp(-dt * 4));
+  if (nha) { const p = nhaPitch(nha, tx, 15 + (P.ez || 0), ty, CAM.yaw + (CAM.gl || 0), pitch, dist); CAM.np = (CAM.np || 0) + (p - pitch - (CAM.np || 0)) * (1 - Math.exp(-dt * 7)); pitch += CAM.np; }
+  else if (foot && !title && !CV.k && CAM.mode < 2 && !TR.dark && !AER.fly && !CUT.on) { const p = ngoaiPitch(tx, 15 + (P.ez || 0) + (LEO.on ? P.z : 0), ty, CAM.yaw + (CAM.gl || 0), pitch, CAM.dist); CAM.np = (CAM.np || 0) + (p - pitch - (CAM.np || 0)) * (1 - Math.exp(-dt * 7)); pitch += CAM.np; } else CAM.np = 0;
   const vyaw = CAM.yaw + (CAM.gl || 0), cp = Math.cos(pitch), spn = Math.sin(pitch), cy2 = Math.cos(vyaw), sy2 = Math.sin(vyaw);
   const f = [cy2 * cp, -spn, sy2 * cp];
   let gx = tx, gz = ty, lk = 0;   // lk: the look-ahead point climbs with the road
   if (want !== null && !title) { const la = Math.min(speed * 0.04, 22); gx += Math.cos(want) * la; gz += Math.sin(want) * la; if (P.car) lk = la * ((P.car._tx || 0) * Math.cos(want) + (P.car._ty || 0) * Math.sin(want)); }
   // over-the-shoulder while aiming: the player steps to the left of the crosshair
   const kS = 1 - Math.exp(-dt * 9);
-  CAM.side += ((aimCam ? 9 : 0) - CAM.side) * kS;
+  CAM.side += ((aimCam ? nha ? 5 : 9 : 0) - CAM.side) * kS;
   CAM.th += ((aimCam ? 17 : th) - CAM.th) * kS; th = CAM.th;
   const tz = title ? 0 : P.car ? P.car.ez || 0 : (P.ez || 0) + (LEO.on ? P.z : 0); th += tz + lk;   // tầng đường (1i-elev.js)
   gx += -sy2 * CAM.side; gz += cy2 * CAM.side;
@@ -139,7 +145,8 @@ function updateCamera(dt) {
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
   let free = 1;
-  if (CV.k) free = cvCam(tgt, eye);
+  if (CV.k) free = cvCam(tgt, eye); else if (nha) free = nhaFree(nha, tgt, eye);
+  else if (foot && !title && !TR.dark) free = ngoaiFree(tgt, eye, CAM.dist);
   else if (!(HOMES.inside && HOMES.inside.base) && !TR.dark) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if ((LEO.on ? leoFloor(x, z) : heightAt(x, z)) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
@@ -147,6 +154,7 @@ function updateCamera(dt) {
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
   if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
+  if (nha || foot && !title) CAM.hide = Math.hypot(eye[0] - P.x, eye[1] - 15.5 - (P.ez || 0), eye[2] - P.y) < 6.5;
   sungEye(eye, f, 1.6);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
@@ -155,42 +163,13 @@ function updateCamera(dt) {
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
   CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
 }
-const _FPm = new Float32Array(12);
-function fpCamera(dt) {
-  let eye, yaw, tiltUp = 0;
-  if (P.car) {
-    const v = P.car, s = fpSeat(v), ca = Math.cos(v.a), sa = Math.sin(v.a);
-    // looking around springs back to straight ahead; the view turns with the car at once
-    if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((cockpitShown() ? CK.pitch : 0.03) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
-    yaw = CAM.yaw = wrapAng(v.a + CAM.look);
-    // the seat leans with the body on a slope, and so does the look ahead
-    const M = m34(_FPm, v.x, (v.ez || 0) + (v._el || 0), v.y, v.a, v._ep || 0, v._er || 0, 1);
-    eye = [M[0] * s[0] + M[1] * s[1] + M[2] * s[2] + M[3], M[4] * s[0] + M[5] * s[1] + M[6] * s[2] + M[7], M[8] * s[0] + M[9] * s[1] + M[10] * s[2] + M[11]];
-    tiltUp = Math.atan((v._tx || 0) * Math.cos(yaw) + (v._ty || 0) * Math.sin(yaw));
-  } else {
-    CAM.look = 0;
-    // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
-    if (P.sc && (P.board || P.alight)) CAM.yaw += wrapAng(P.a - CAM.yaw) * (1 - Math.exp(-dt * 5));   // getting in: the view turns with the body
-    yaw = CAM.yaw = wrapAng(CAM.yaw);
-    const sp = Math.hypot(P.vx, P.vy), bob = sp > 4 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 36) : 0;
-    eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (RP3.on ? P.crouch ? 11.6 : 15.9 : P.crouch ? 13.2 : 17.7)) + P.z + (P.sc ? P.sc.y : 0) + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
-    yaw += CAM.gl || 0;
-  }
-  const pitch = CAM.pitch - tiltUp, cp = Math.cos(pitch);
-  const f = [Math.cos(yaw) * cp, -Math.sin(pitch), Math.sin(yaw) * cp];
-  sungEye(eye, f, 0.5);
-  if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.12; eye[1] += rr(-1, 1) * cam.shake * 0.1; eye[2] += rr(-1, 1) * cam.shake * 0.12; cam.shake = Math.max(0, cam.shake - dt * 30); }
-  CAM.eye = eye; CAM.tgt = [eye[0] + f[0] * 20, eye[1] + f[1] * 20, eye[2] + f[2] * 20];
-  CAM.dist = 0; CAM.coll = 1; CAM.side = 0; CAM.near = 0.6;
-  const portrait = VH > VW * 1.05, v = P.car;
-  const baseF = (portrait ? 74 : 64) * Math.PI / 180, boostF = v && v.boost ? 0.12 : 0;
-  CAM.fovY += (vkFov(baseF) + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
-}
+const _FPm = new Float32Array(12), UP3 = [0, 1, 0];
+// fpCamera(dt): 3u3-mat.js
 function setupMatrices() {
   const asp = CW / CH;
   R3.aspect = asp; R3.fovY = CAM.fovY; R3.tanY = Math.tan(CAM.fovY / 2); R3.tanX = R3.tanY * asp;
   M4.persp(R3.proj, CAM.fovY, asp, CAM.near || 2.5, R3.fog[1] + 200);
-  M4.look(R3.view, CAM.eye, CAM.tgt, [0, 1, 0]);
+  M4.look(R3.view, CAM.eye, CAM.tgt, CAM.up3 || UP3);
   M4.mul(R3.vp, R3.proj, R3.view);
   const v = R3.view;
   R3.right = [v[0], v[4], v[8]]; R3.up = [v[1], v[5], v[9]]; R3.fwd = [-v[2], -v[6], -v[10]];
@@ -551,7 +530,7 @@ function drawOverlay() {
   if (G.state !== 'play' || !P.active) { aimCursor(false); return; }
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
-  if (P.car && !P.car.dead) drawSpeedo(c, P.car);
+  mtOverlay(c); if (P.car && !P.car.dead) drawSpeedo(c, P.car);
   drawDrunk(c); drawKara(c); drawMg(c); ghoHud(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.

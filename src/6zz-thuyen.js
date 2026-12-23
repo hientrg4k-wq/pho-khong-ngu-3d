@@ -216,7 +216,7 @@ function drawBoat3(v, look, npc) {
   instPush(cano ? IM.btCanoH : IM.btCauH, v.x, lift, v.y, v.a, v._ep || 0, v._er || 0, 1, col[0], col[1], col[2], 0);
   instPush(cano ? IM.btCanoT : IM.btCauT, v.x, lift, v.y, v.a, v._ep || 0, v._er || 0, 1, 1, 1, 1, npc || v.driver ? night * (cano ? 0 : 0.25) : 0);
   const ca = Math.cos(v.a), sa = Math.sin(v.a), sit = (sx, sz, l, pose, y, o) => person(l, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, pose, 0, false, Object.assign({ ez: 0, y: lift + y + Math.sin(v._ep || 0) * sx - Math.sin(v._er || 0) * sz, roll: v._er || 0 }, o));
-  if (v.driver === 'player') { if (cano) sit(-1.2, -3.6, P.look, 'ride', -0.7, { fp: fpView() }); else sit(-6, 0, P.look, 'walk', 2, { fp: fpView() }); }
+  if (v.driver === 'player') { if (cano) sit(-1.2, -3.6, P.look, 'ride', -0.7, { fp: fpDraw() }); else sit(-6, 0, P.look, 'walk', 2, { fp: fpDraw() }); }
   else if (look) sit(-6, 0, look, 'walk', 2);
   // the wake: foam at the bow, a white trail behind, wider and fainter
   const sp = Math.abs(v.vf || 0), aq = QB.decA;

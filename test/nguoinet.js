@@ -6,8 +6,8 @@ const { openGame, checker } = require('./lib.js');
   const r = await p.evaluate(() => {
     const o = { mat: [], uv: true, lod: [], bt: [] };
     RPD.m.forEach((m, mi) => {
-      const V = b64Arr(m.v, Uint8Array), D = new DataView(V.buffer), n = [0, 0, 0, 0]; o.stride = (o.stride === undefined || o.stride) && V.length === m.nv * 28;
-      for (let i = 0; i < m.nv; i++) { const k = V[i * 28 + 11]; n[k]++; if (k) { const u = D.getUint16(i * 28 + 24, true) / 65535 * 4, v = D.getUint16(i * 28 + 26, true) / 65535 * 2; if (Math.floor(u) !== mi % 4 || Math.floor(v) !== mi >> 2) o.uv = false; } }
+      const V = b64Arr(m.v, Uint8Array), D = new DataView(V.buffer), n = [0, 0, 0, 0, 0]; o.stride = (o.stride === undefined || o.stride) && V.length === m.nv * 28;
+      for (let i = 0; i < m.nv; i++) { const k = V[i * 28 + 11]; n[k]++; if (k && k < 4) { const u = D.getUint16(i * 28 + 24, true) / 65535 * 4, v = D.getUint16(i * 28 + 26, true) / 65535 * 2; if (Math.floor(u) !== mi % 4 || Math.floor(v) !== mi >> 2) o.uv = false; } }
       o.mat.push(n); o.lod.push(RP3.B[mi].lod.map(l => l[1] / 3)); o.bt.push(m.bt);
     });
     // fitted things: the glasses in front of the eyes, the mask over nose and mouth, the cap above the brow, on every head
@@ -28,7 +28,7 @@ const { openGame, checker } = require('./lib.js');
   });
   c.check('vẽ không lỗi ở cả ba mức đồ họa, người sát máy quay dùng lưới nét nhất', Object.values(d.lv).every(e => e === 0) && d.out.high[0] + d.out.high[1] > 0, d);
   // CAO: the clothes at twice the size arrive after the game has started
-  await p.waitForFunction(() => { render(); return typeof RPHD !== 'undefined' && Object.keys(RP3.hd).filter(k => RP3.hd[k].ok).length === 6; }, null, { timeout: 30000, polling: 300 });
+  await p.waitForFunction(() => { render(); return typeof RPHD !== 'undefined' && Object.keys(RP3.hd).filter(k => RP3.hd[k].ok).length === Object.keys(RPHD).length; }, null, { timeout: 30000, polling: 300 });
   c.check('mức CAO nạp thêm ảnh quần áo nét gấp đôi', await p.evaluate(() => RPD.m.every(m => RP3.hd[m.bt] && RP3.hd[m.bt].ok) && gl.getError() === 0));
   c.done(g.errors); await g.browser.close();
 })();

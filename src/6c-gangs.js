@@ -558,7 +558,7 @@ function drawGangs3() {
 }
 function drawGangTags(c) {
   drawHQTags(c);
-  drawTurfTags(c); ktTag();
+  drawTurfTags(c); ktTag(); xomTag();
   for (const crew of GANG.crews) {
     // the gang's name over the crew, a health bar over members that are after the player
     const live = gangAlive(crew.members);

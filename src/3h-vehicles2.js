@@ -26,6 +26,8 @@ const MOTO_RIDE = {
   G0('moto_ex', [3.4, 9.9, 3.0], [-0.6, 4.1, 2.4]); for (const m of ['moto_rr', 'moto_cs', 'moto_r15']) G0(m, [3.95, 9.4, 2.9], [-3, 4.3, 2.3], [-5, 5, 2.4]);
   G0('moto_tg', [3, 11.7, 3.2], [2.2, 4, 1.4]); G0('moto_vi', [3, 10.2, 2.9], [2, 3.8, 1.3]); }
 const motoRide = v => MOTO_RIDE[v.model] || MOTO_RIDE.moto;
+// how far ahead of the seat point the hips are, so that the hands reach the grips (the driving clip alone sits too far back)
+const motoHz = R => R.bar ? clamp(R.bar[0] - R.x - 4 - (R.lean || 0) * 6, -1.4, 0.6) : -0.4;
 
 // a round lamp (or exhaust tip) facing along x (dir = ±1): a short cylinder with a cap
 function discX(g, x, y, z, r, dir, col, seg = 12, depth = 0.4) {

@@ -693,7 +693,7 @@ function drawPlaces3() {
   drawTau(); drawLeHoi(); drawHangDong(); drawChoNoi(); drawBauTroi(); drawChuyenMa(); drawQuanDoi(); drawCanCu3(); drawBietThu(); drawNhapNgu();
   if (IM.bhUmb) drawUmbrellas();
   if (MK.V && inView(MK.r.cx, MK.r.cy, 230)) {
-    if (!MK.inside) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);
+    if (!MK.inside || CAM.mode !== 2) instPush(IM.mkRoof, MK.r.cx, 0, MK.r.cy, 0, 0, 0, 1, 1, 1, 1, 0);
     for (const p of MK.V.peds) { const J = p.job; if (!J || !inView(p.x, p.y, 20)) continue; const c = Math.cos(p.a), s = Math.sin(p.a); if (J.bag) { const k = J.bc && J.bc0 === J.bag ? J.bc : (J.bc0 = J.bag, J.bc = rgb01(J.bag)); instPush(IM.mkBag, p.x - s * 4.6, 5.6, p.y + c * 4.6, p.a, 0, 0, 1, k[0], k[1], k[2], 0); } else if (J.role === 'porter') instPush(IM.mkCart, p.x + c * 16, 0, p.y + s * 16, p.a, 0, 0, 1, 1, 1, 1, 0); }
   }
   const b = BEACH.ball; if (b && b.x && BEACH.V.live) instPush(IM.bhBall, b.x, b.z, b.y, G.t * 5, 0, 0, 1, 1, 1, 1, 0);

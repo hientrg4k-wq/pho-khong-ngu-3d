@@ -411,6 +411,7 @@ function clJob(p, dt) {
 }
 // walkers step out toward the kerb past the tables of a quán nhậu
 function clDetour(p) {
+  xomDetour(p);
   for (const V of CL.V) {
     if ((V.k !== 'nhau' && V.k !== 'cafe') || V.park || V.big || V.wide || p.reg !== V.reg) continue;
     const ox = p.x - V.x, oy = p.y - V.y, w = ox * V.nx + oy * V.ny; if (Math.abs(w) > 2) continue;
@@ -479,12 +480,12 @@ function clMusic(dt) {
     M.next += spb; M.beat++;
   }
 }
-function cityLifeUpdate(dt, rdt) { ktTick(dt); bcWorld(dt); troTick(dt); trTick(dt); lhTick(dt); cvTick(dt); cnTick(dt); aerTick(dt); ghoTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
+function cityLifeUpdate(dt, rdt) { ktTick(dt); bcWorld(dt); troTick(dt); xomTick(dt); trTick(dt); lhTick(dt); cvTick(dt); cnTick(dt); aerTick(dt); ghoTick(dt); clTick(dt); placesTick(dt); kmTick(dt); btTick(dt); kqTick(dt); nnTick(dt); boatTick(dt); phTick(dt); s5Tick(dt); honTick(dt); tagTick(dt); seTick(dt); prTick(dt); cuuTick(dt); arrTick(dt); ddTick(dt); ruTick(dt); pcTick(dt); tcTick(dt); dpTick(dt); clMusic(dt); hangoutUpdate(dt, rdt); homeTick(dt); phoVietUpdate(dt); nguoiVietUpdate(dt); tetUpdate(dt); }
 
 /* ---------- map ---------- */
 function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
   if (ZG.on) return;
-  troMap(c, pos, S0, u, mini, mapHit); ktMap(c, pos, S0, u, mini, mapHit); trMap(c, pos, S0, u, mini, mapHit); lhMapIcons(c, pos, S0, u, mini, mapHit); cvMap(c, pos, S0, u, mini, mapHit); cnMap(c, pos, S0, u, mini, mapHit); aerMap(c, pos, S0, u, mini, mapHit); ghoMap(c, pos, S0, u, mini, mapHit); btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
+  troMap(c, pos, S0, u, mini, mapHit); xomMap(c, pos, S0, u, mini, mapHit); ktMap(c, pos, S0, u, mini, mapHit); trMap(c, pos, S0, u, mini, mapHit); lhMapIcons(c, pos, S0, u, mini, mapHit); cvMap(c, pos, S0, u, mini, mapHit); cnMap(c, pos, S0, u, mini, mapHit); aerMap(c, pos, S0, u, mini, mapHit); ghoMap(c, pos, S0, u, mini, mapHit); btMapIcons(c, pos, S0, u, mini, mapHit); boatMap(c, pos, S0, u, mini, mapHit); honMap(c, pos, S0, u, mini, mapHit); ruMap(c, pos, S0, u, mini, mapHit); tagMap(c, pos, S0, u, mini, mapHit); seMap(c, pos, S0, u, mini, mapHit); prMap(c, pos, S0, u, mini, mapHit); cuuMap(c, pos, S0, u, mini, mapHit); ddMap(c, pos, S0, u, mini, mapHit); tcMap(c, pos, S0, u, mini, mapHit); dpMap(c, pos, S0, u, mini, mapHit);
   const seen = new Set();
   for (const V of CL.V) {
     if (V.k === 'choin' || ((V.tra || V.k === 'nv' && !V.K.tet) && !mini && MAPV.z < 2.5) || (V.K.tet && !TET.on)) continue;

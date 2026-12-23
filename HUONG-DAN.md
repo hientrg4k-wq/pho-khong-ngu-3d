@@ -32,6 +32,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 
 - **Món nợ** chia 4 đợt: 300.000₫, 800.000₫, 1.500.000₫, 2.400.000₫. Trả trong màn HÀNH TRÌNH. Có đủ tiền mà để lâu không trả thì người của bà Tám tới tận nơi đòi: trả tiền hoặc đánh lại.
 - **Phòng trọ của anh** ở gần tiệm Chú Sáu (biểu tượng 🛏 trên bản đồ). Vào phòng bấm G: ngủ, nấu mì, thay đồ, chế đồ. Có tiền thì sửa phòng dần, tất cả có 5 kiểu; phòng càng đẹp ngủ dậy càng được thêm kinh nghiệm.
+- **Tình làng nghĩa xóm** (biểu tượng 🍵 trên bản đồ): Cô Mận ở cửa phòng trọ, Bà Nụ bán trà đá, Bác Tư sửa xe, Chú Sáu ở tiệm. Lại gần bấm **G** để nói chuyện. Chọn **Giúp một tay** để giao đồ, đuổi kẻ đòi tiền bảo kê hoặc tìm mèo lạc; số ❤ trên đầu là họ quý anh cỡ nào. Từ ❤2: Cô Mận cho ăn cơm (đầy máu), Chú Sáu cho băng gạc, Bác Tư sửa xe miễn phí, Bà Nụ gọi báo khi sắp có người chặn đường anh. Từ ❤3 (hai người trở lên): đánh nhau trong xóm thì bà con ra giúp. Cả bốn người ❤4: mời cả xóm ăn bữa cơm. Đánh người, tông người hay cướp xe trong xóm thì ai cũng bớt quý; xuống 💔3 là họ đóng cửa không tiếp, phải biếu quà xin lỗi.
 - **Kẻ thù nhớ mặt**: Đạt Lùn, Tí Sún, Liễu Lam, Bảy Búa. Bị anh đánh thì họ bỏ chạy, lần sau quay lại mạnh hơn và nhắc đúng chuyện cũ. Lần thứ ba họ hẹn trận cuối (dấu 💢 trên bản đồ): thắng thì chọn thu phục làm đàn em hoặc đuổi khỏi phố. Xem danh sách ở cuối màn HÀNH TRÌNH (H).
 - **Việc làm có biến cố**: từ việc thứ hai, giữa đường có thể gặp chuyện: khách bị truy sát, bị chặn đường, thùng hàng lậu, shipper giành đơn, khách quỵt tiền, khách đau bụng, ví bỏ quên. Chọn cách xử lý, mỗi cách được mất khác nhau.
 - **Lần lưu cũ** vẫn chơi bình thường: tiền, xe, đồ giữ nguyên, cửa hàng mở hết, việc đã làm được tính vào hành trình, không ai tới đòi nợ.
@@ -59,7 +60,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **P** | Mở **cấp độ và kỹ năng** |
 | **H** | Mở **HÀNH TRÌNH**: việc nên làm tiếp, phần thưởng, trả nợ |
 | **N** | Mở **3 việc hằng ngày** |
-| **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT |
+| **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT. Ở trong nhà cũng vậy: GẦN và XA bám sát sau lưng như ngoài đường, TRÊN CAO nhìn từ trên xuống, THỨ NHẤT nhìn bằng mắt nhân vật |
 | **F** | Lên xe, xuống xe, cướp xe, **từng bước như ngoài đời**. Ô tô: nắm tay cửa, mở cửa, bước một chân vào, ngồi xuống, kéo cửa đóng. Xe máy: nắm ghi-đông, vắt chân qua yên, **cầm mũ bảo hiểm đội lên**, gài quai rồi mới đi. Xe tải thì trèo bậc, xe buýt lên bằng cửa trước. **Cướp xe**: mở cửa, túm tài xế kéo ra, quăng xuống đường rồi ngồi vào. Đang bị truy nã hay đánh nhau thì mọi thứ nhanh hơn một phần ba |
 | **W** trong lúc đang đội mũ | Phóng xe luôn, không đội mũ. **Có mũ thì ngã xe chỉ mất chưa tới nửa số máu** so với không mũ |
 | **C** khi ngồi ghế phụ | Đổi ghế: cạnh tài xế, sau bên phải, sau lưng tài xế (điện thoại: nút **ĐỔI GHẾ**). Góc nhìn thứ nhất thấy đúng cảnh từ ghế đó |
@@ -1028,6 +1029,8 @@ Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **
 - Tiếng bước chân đổi theo mặt đất: đường cứng thì giòn, đất thì êm, đường ướt thì lép nhép. Đạn bay sát tai nghe "vút", đạn trúng tường nghe "keng".
 
 ## Góc nhìn thứ nhất
+
+**Mắt thật**: mắt nằm đúng ở đầu nhân vật, cao bằng mắt người đi đường. Đi bộ thì nhấp nhô theo bước chân, ngồi thì thấp xuống, cúi xuống thấy người và chân mình. Hai tay cầm súng, dao thật trước mặt; giơ súng ngắm thì súng vào giữa. Lái ô tô thấy tay trên vô lăng, đầu chúi khi phanh gấp, nghiêng khi vào cua; lái xe máy thấy tay trên ghi-đông, viền mũ bảo hiểm và gương.
 
 Bấm **V** (điện thoại: nút máy ảnh) đến khi hiện **"Góc nhìn: thứ nhất"**.
 

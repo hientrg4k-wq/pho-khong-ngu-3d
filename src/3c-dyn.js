@@ -843,28 +843,6 @@ function buildPeopleModels() {
   const zbulk = g(); blob(zbulk, -0.25, 5.5, 0, 1.45, 1.25, 2.45, 12, 7, W); blob(zbulk, 0.35, 2.2, 0, 1.45, 1.7, 1.85, 12, 7, W);
   const zmouth = g(); zmouth.box(0.96, 1.08, -0.3, 1.07, 1.4, 0.3, [0.07, 0.01, 0.01]); zmouth.box(0.97, 1.36, -0.26, 1.08, 1.42, 0.26, [0.85, 0.8, 0.62]);
   for (const z of [-0.33, 0.33]) zmouth.box(0.86, 1.86, z - 0.2, 0.9, 2.16, z + 0.2, [0.12, 0.06, 0.06]);
-  // weapons
-  const gp = g(); gp.box(0, -0.8, -0.55, 7, 0.8, 0.55, W); gp.box(0.2, -3, -0.5, 1.8, -0.8, 0.5, W);
-  const gs = g(); gs.box(-2, -0.9, -0.6, 9, 0.9, 0.6, W); gs.box(2, -4.2, -0.5, 3.6, -0.9, 0.5, W); gs.box(-4, -1.6, -0.5, -2, 0.6, 0.5, W);
-  const gg = g(); gg.box(0, -0.7, -0.55, 12, 0.7, 0.55, W); gg.box(-5, -1.8, -0.7, 0, 0.9, 0.7, [0.55, 0.36, 0.2]);
-  const gr = g(); gr.box(-6, -1, -0.65, 12, 1, 0.65, W); gr.box(12, -0.45, -0.4, 16.2, 0.45, 0.4, W); gr.box(-10.5, -2.4, -0.75, -6, 0.8, 0.75, [0.5, 0.33, 0.18]);
-  gr.box(2, -4.6, -0.55, 3.8, -1, 0.55, W); gr.box(-1, 1, -0.5, 5, 2.3, 0.5, W);
-  // blades live in the right arm's frame (the arm is kept straight while holding one): the arm
-  // hangs along -Y and the hand grips at y -7.3, so the blade points along +X
-  const steel = [0.8, 0.82, 0.86], wood = [0.42, 0.26, 0.14], gold = [0.86, 0.68, 0.26], darkH = [0.16, 0.15, 0.17];
-  const bs = g(); bs.box(-1.6, -7.9, -0.55, 1, -6.7, 0.55, wood); bs.box(1, -9, -1.4, 1.7, -5.6, 1.4, gold); bs.box(1.7, -7.75, -0.22, 15.5, -6.85, 0.22, steel); bs.box(15.5, -7.55, -0.18, 16.9, -7.05, 0.18, steel);
-  const bm = g(); bm.box(-1.9, -7.9, -0.6, 0.8, -6.7, 0.6, darkH); bm.box(0.8, -8.2, -0.8, 1.4, -6.4, 0.8, darkH); bm.box(1.4, -8.4, -0.3, 9.5, -6.7, 0.3, steel); bm.box(7.5, -9.9, -0.3, 13.4, -6.7, 0.3, steel);
-  // the spear is held in both hands like a long gun (body frame)
-  const sp = g(); sp.box(-14, -0.5, -0.5, 20, 0.5, 0.5, wood); sp.box(18.4, -1.9, -0.8, 20, 0.3, 0.8, [0.85, 0.15, 0.15]); sp.box(20, -1.1, -0.28, 25, 1.1, 0.28, steel); sp.box(25, -0.55, -0.2, 27.6, 0.55, 0.2, steel);
-  // dao phóng lợn: a broad butcher's knife lashed to a long bamboo pole with wire (held like the spear)
-  const bamboo = [0.72, 0.6, 0.32], wire = [0.3, 0.3, 0.32];
-  const pk = g(); pk.box(-17, -0.45, -0.45, 22, 0.45, 0.45, bamboo); for (const x of [-9, 1, 11]) pk.box(x, -0.55, -0.55, x + 0.5, 0.55, 0.55, [0.5, 0.4, 0.2]);
-  pk.box(18.5, -0.62, -0.62, 22.5, 0.62, 0.62, wire); pk.box(20, -0.35, -0.14, 23, 0.35, 0.14, darkH);
-  pk.box(23, -0.3, -0.16, 31, 2.1, 0.16, steel); pk.box(31, 0.3, -0.13, 33.5, 2.1, 0.13, steel); pk.box(33.5, 1.2, -0.1, 34.6, 2.1, 0.1, steel); pk.box(23, 2.1, -0.2, 32, 2.35, 0.2, [0.55, 0.56, 0.6]);
-  // a beer bottle held by the neck (arm frame, like the machete)
-  const glassG = [0.2, 0.5, 0.26];
-  const bt = g(); bt.box(-0.6, -7.65, -0.32, 2.6, -6.95, 0.32, glassG); bt.box(-1.1, -7.75, -0.4, -0.5, -6.85, 0.4, [0.85, 0.8, 0.55]);
-  bt.box(2.6, -8.05, -0.75, 3.6, -6.55, 0.75, glassG); bt.box(3.6, -8.4, -1.05, 9.6, -6.2, 1.05, glassG); bt.box(5, -8.45, -1.1, 7.6, -6.15, 1.1, [0.9, 0.86, 0.7]);
   // ---- clothes for the outfits (FITS) ----
   const wideLeg = gg => loft(gg, [[0.75, 1.34, 1.3, 0], [-0.4, 1.36, 1.3, 0.05], [-1.6, 1.3, 1.24, 0.07], [-2.9, 1.2, 1.16, 0.05], [-4.35, 1.12, 1.1]], 12, W, false, true);
   const thighW = g(); wideLeg(thighW);
@@ -919,9 +897,7 @@ function buildPeopleModels() {
   PM.zgA = glInst(zgA, 160); PM.zgB = glInst(zgB, 160); PM.zrag = glInst(zrag, 300); PM.zbulk = glInst(zbulk, 40); PM.zmouth = glInst(zmouth, 300);
   PM.face = {}; for (const k in faces) PM.face[k] = glInst(faces[k], k === 'calm' ? N + 60 : N);
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120); PM.lid = glInst(lid, 160);
-  PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
-  PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30), pigknife: glInst(pk, 40), bottle: glInst(bt, 40) };
-  vkModels();   // 6zzo-vukhi.js
+  PM.gun = {}; PM.blade = {}; vkModels();   // 6zzo-vukhi.js, 6zzo2-dangvukhi.js
   rigModels();   // the rigged body (3l-body.js)
   rpInit();
 }
@@ -935,7 +911,7 @@ function raiseGun(e, want) {
 }
 function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee || WEAP[k].throw ? { blade: k, swing } : { gun: k }; }
 const POLE = k => k === 'spear' || k === 'pigknife';   // long weapons held in both hands
-const WHITE3 = [1, 1, 1], GUNCOL = [0.16, 0.17, 0.2];
+const WHITE3 = [1, 1, 1];
 // guns sit in the right hand at chest height, a little to the right of the body
 // the gun meshes are drawn at GUN_S of their size, so they are real size next to the body
 const GUN_Y = 15.5, GUN_SIDE = 2.5, GUN_S = 0.5, GUN_X = { pistol: 6.4, smg: 5.3, shotgun: 6.4, rifle: 5.3 };
@@ -1112,7 +1088,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   if (o.gun && PM.gun[o.gun]) {
     // lowered: the gun sits in the hands at the belly, muzzle tipped toward the ground ahead
     const gx = GUN_X[o.gun] || 6;
-    partAt(PM.gun[o.gun], gx - gdn * (gx - 4.6), GUN_Y - gdn * 4.1, GUN_SIDE - gdn * 0.9, 0, -gdn * 0.62, 0, VK_GRIP[o.gun] ? WHITE3 : GUNCOL, 0, GUN_S);
+    partAt(PM.gun[o.gun], gx - gdn * (gx - 4.6), GUN_Y - gdn * 4.1, GUN_SIDE - gdn * 0.9, 0, -gdn * 0.62, 0, WHITE3, 0, GUN_S);
   }
   else if (POLE(o.blade)) partAt(PM.blade[o.blade], spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
   else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
@@ -1123,28 +1099,19 @@ function person(look, x, z, a, pose, phase, moving, o) {
 const IM = {};
 function buildItemModels() {
   const g = () => new Geo(), dark = rgb01('#2b2d33');
-  const p = g(); p.box(-3, 0, -0.9, 4.5, 2.2, 0.9, dark); p.box(-3, -3.4, -0.8, -1, 0, 0.8, dark);
-  const s = g(); s.box(-5, 0, -0.9, 6.5, 2.4, 0.9, dark); s.box(0, -4.5, -0.7, 1.7, 0, 0.7, dark); s.box(-7.5, -0.6, -0.7, -5, 1.8, 0.7, dark);
-  const sg = g(); sg.box(-2, 0.4, -0.7, 10, 1.8, 0.7, dark); sg.box(-9, -1.2, -0.9, -2, 2, 0.9, rgb01('#6b4426'));
   const h = g(); h.box(-4, -3, -4, 4, 3, 4, rgb01('#f4f4f0')); h.box(-1.2, -3.2, -4.2, 1.2, 3.2, 4.2, rgb01('#d62839')); h.box(-4.2, -1.2, -4.2, 4.2, 1.2, 4.2, rgb01('#d62839'));
   const ar = g(); ar.box(-1.6, -4.5, -4, 1.6, 4.5, 4, rgb01('#2f6fbf')); ar.box(-1.8, 2, -2.6, 1.8, 4.6, -1.4, rgb01('#1f4f8f')); ar.box(-1.8, 2, 1.4, 1.8, 4.6, 2.6, rgb01('#1f4f8f'));
   const am = g(); am.box(-3.5, -2.5, -2.5, 3.5, 2.5, 2.5, rgb01('#6b5a2a')); for (let k = -1; k <= 1; k++) am.box(k * 2 - 0.5, 2.5, -0.5, k * 2 + 0.5, 4, 0.5, rgb01('#e8c34a'));
   const lx = g(); lx.box(-0.5, -4.5, -3.2, 0.5, 4.5, 3.2, rgb01('#d61f2c')); lx.box(-0.6, -0.8, -3.3, 0.6, 0.8, 3.3, rgb01('#ffd34d'));
   const bx = g(); bx.box(-6, 0, -4, 6, 7, 4, rgb01('#3a3f4a')); bx.box(-1.5, 3, 4, 1.5, 5, 4.4, rgb01('#ffb23e'));
-  const rf = g(); rf.box(-6, 0, -0.8, 12, 2.2, 0.8, dark); rf.box(12, 0.6, -0.5, 16, 1.6, 0.5, dark); rf.box(-11, -1.4, -0.9, -6, 2, 0.9, rgb01('#6b4426')); rf.box(2, -4.2, -0.6, 3.8, 0, 0.6, dark);
-  const st = [0.82, 0.84, 0.88], wd = rgb01('#6b4426');
-  const sw = g(); sw.box(-9, -0.6, -0.7, -5, 0.6, 0.7, wd); sw.box(-5, -2.2, -0.9, -4.2, 2.2, 0.9, rgb01('#d9a640')); sw.box(-4.2, -0.9, -0.25, 9, 0.9, 0.25, st); sw.box(9, -0.6, -0.2, 10.5, 0.6, 0.2, st);
-  const mc = g(); mc.box(-9, -0.7, -0.7, -5.5, 0.7, 0.7, rgb01('#2b2d33')); mc.box(-5.5, -1, -0.3, 4, 1, 0.3, st); mc.box(2, -1, -0.3, 8, 3, 0.3, st);
-  const spr = g(); spr.box(-15, -0.5, -0.5, 9, 0.5, 0.5, wd); spr.box(8, -1.5, -0.8, 9.5, 0.5, 0.8, rgb01('#d62839')); spr.box(9.5, -1.1, -0.3, 14, 1.1, 0.3, st);
-  const pki = g(); pki.box(-16, -0.45, -0.45, 8, 0.45, 0.45, rgb01('#b89a52')); pki.box(6, -0.6, -0.6, 9, 0.6, 0.6, rgb01('#4d4d52')); pki.box(9, -0.3, -0.16, 15, 2, 0.16, st); pki.box(15, 0.4, -0.13, 17, 2, 0.13, st);
-  const bti = g(), gl = rgb01('#2f7a3a'); bti.box(-5, -1.1, -1.1, 1.5, 1.1, 1.1, gl); bti.box(1.5, -0.7, -0.7, 2.6, 0.7, 0.7, gl); bti.box(2.6, -0.35, -0.35, 6, 0.35, 0.35, gl); bti.box(6, -0.42, -0.42, 6.5, 0.42, 0.42, rgb01('#d9cf8a')); bti.box(-3.5, -1.15, -1.15, -0.8, 1.15, 1.15, rgb01('#e8dfc0'));
+  const wd = rgb01('#6b4426');
   // weapon rack of an armory: a green crate with guns standing in a frame
   const rk = g(), olive = rgb01('#4b5a32'), oliveD = rgb01('#38432a');
   rk.box(-14, 0, -9, 14, 9, 9, olive); rk.box(-14.4, 8.6, -9.4, 14.4, 10, 9.4, oliveD); rk.box(-4, 3, 9, 4, 6, 9.4, rgb01('#e8c34a'));
   for (const x of [-12, 12]) rk.box(x - 1, 10, -1, x + 1, 30, 1, oliveD);
   rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
   for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
-  IM.pistol = glInst(p, 60); IM.smg = glInst(s, 60); IM.shotgun = glInst(sg, 60); IM.rifle = glInst(rf, 60); IM.sword = glInst(sw, 60); IM.machete = glInst(mc, 60); IM.spear = glInst(spr, 60); IM.pigknife = glInst(pki, 60); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 50); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 50); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
   vkItemModels();
   // a fallen bumper: a curved bar with the number plate
   const bmp = new Geo(); bodyLoft(bmp, [[-1.6, 0.2, 2.0, 9.6, 0.6, 0.05, 0.1], [0, 0.2, 2.1, 10, 0.7, 0.05, 0.1], [0.8, 0.4, 1.8, 8.4, 0.5, 0.05, 0.1]], W1, 3); bmp.box(0.7, 0.6, -2.6, 0.9, 1.6, 2.6, [0.95, 0.95, 0.9]);
@@ -1280,10 +1247,10 @@ function vanRiders(v) {
   // riding as a passenger: the teammate at the wheel (seat 0), the player beside them (seat 1)
   const pd = v.driver === 'mate' && P.car === v && PASS.m && PASS.m.inCar === v ? PASS.m : null;
   if (pd) out.push(mo(pd));
-  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpView(), cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
+  if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpDraw(), cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
   if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
-  if (v.taxi && P.car === v) { return [{ look: v.story[0], o: {} }, { seat: 2, look: P.look, o: { fp: fpView() } }]; }   // the player's taxi (6zz2-dienthoai.js)
+  if (v.taxi && P.car === v) { return [{ look: v.story[0], o: {} }, { seat: 2, look: P.look, o: { fp: fpDraw() } }]; }   // the player's taxi (6zz2-dienthoai.js)
   if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
   if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
@@ -1303,7 +1270,7 @@ function drvLook(v) {
 }
 const SOLDIER_SEAT = ['#4b5a32', '#56653a', '#4f5d35'].map((c, k) => ({ shirt: c, pants: '#3a4428', skin: ['#d9a77f', '#c68e62', '#e2b48c'][k], hair: '#111' }));
 function drawVanRiders3(v, lift, roll) {
-  const cb = xeOf(v) || xeInside(v) ? xeCab(v) : null, M = cb || VM[v.model] || VM[v.type], SEATS = M && M.seats || VAN_SEATS, sy = M && M.seats ? M.seatY : -0.3, sc = M && M.seats ? M.seatS : undefined;
+  const cb0 = xeOf(v) || xeInside(v) ? xeCab(v) : null, cb = (!cb0 || !cb0.mr) && v === P.car && cockpitShown() && mtCab(v) || cb0, M = cb || VM[v.model] || VM[v.type], SEATS = M && M.seats || VAN_SEATS, sy = M && M.seats ? M.seatY : -0.3, sc = M && M.seats ? M.seatS : undefined;
   if (dist(v.x, v.y, cam.x, cam.y) > (M && M.seats ? (LOWEND ? 300 : 480) : 700)) return;
   const list = vanRiders(v); if (!list.length) return;
   const ca = Math.cos(v.a), sa = Math.sin(v.a), up = Math.sin(v._ep || 0), rt = Math.sin(v._er || 0), lean = up || rt ? [-(v._ep || 0), 0] : null;   // they lean with the car on a slope
@@ -1317,7 +1284,7 @@ function drawVanRiders3(v, lift, roll) {
     if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
     if (n >= SEATS.length || (r.o.fp && !cb)) continue;
     const [sx, sz] = SEATS[n];
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy + up * sx - rt * sz, roll, scale: sc, lean, mr: cb ? cb.mr : undefined }, r.o));
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy - (r.o.fp && n === 0 ? 0.7 : 0) + up * sx - rt * sz, roll, scale: sc, lean, mr: cb ? cb.mr : undefined, hz: cb ? (r.o.fp && n === 0 && cb.mr ? clamp(cb.mr.bar[0] - sx - 4.8, 0.4, 2.4) : 0.4) : undefined }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */
@@ -1385,7 +1352,7 @@ function drawWorldDynamic() {
     if (M.wheel && !X) carWheels(v, M, lift, roll);
     if (M.glass && !X) instPush(M.glass, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     if (v.dr && M.doors && !X) drawDoors3(v, M, lift, roll, v.wreck ? [0.17, 0.15, 0.14] : col);
-    if ((X ? X.seats && X.near : M.glass) && !v.wreck) drawVanRiders3(v, lift, roll);
+    if ((X ? X.seats && X.near : M.glass || v === P.car && cockpitShown()) && !v.wreck) drawVanRiders3(v, lift, roll);
     if (v === P.car && !moto && cockpitShown()) drawCockpit3(v);   // 3u-cockpit.js
     if (v.amb && !v.wreck && !X) instPush(VM.ambX, v.x, lift, v.y, v.a, v._pitch, roll, 1, 1, 1, 1, 0);
     qPush(dq, v.x, ez + 0.45, v.y, v.a, L * 1.12, v.d.W * 1.5, ...atCell(AT.shadow), 0, 0, 0, shadowA);
@@ -1403,12 +1370,12 @@ function drawWorldDynamic() {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)
         const re = v.driver === 'ai' && v.rider.e, ro = re && re.swingT > 0 ? heldWeapon(re.weapon, re.swingT / 0.24) : {};
-        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, mr: MR, y: ez + MR.y + Math.sin(v._ep || 0) * MR.x + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA || v._ep ? [(MR.lean || 0) - whA * 0.9 - (v._ep || 0) * 0.8, 0] : null, helmet: v.driver === 'player' ? P.helmOn ? '#1d1d1f' : undefined : v.rider.helmet, fp: v.driver === 'player' && fpView() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
+        person(look, v.x + ca * MR.x, v.y + sa * MR.x, v.a, 'ride', 0, false, Object.assign(ro, { ez: 0, mr: MR, hz: motoHz(MR), y: ez + MR.y + Math.sin(v._ep || 0) * MR.x + (whA ? Math.sin(whA) * (L * 0.42 + MR.x) : 0), roll, lean: MR.lean || whA || v._ep ? [(MR.lean || 0) - whA * 0.9 - (v._ep || 0) * 0.8, 0] : null, helmet: v.driver === 'player' ? P.helmOn ? '#1d1d1f' : undefined : v.rider.helmet, fp: v.driver === 'player' && fpDraw() }, v.shot ? { act: v.shot.act, emo: v.shot.emo, tm: v.shot.t } : null));
       }
       if (v.passenger) {
         const pe = v.passenger.e, po = pe ? heldWeapon(pe.weapon, pe.swingT > 0 ? pe.swingT / 0.24 : 0) : {};
         const me = !!v.passenger.me;   // the player on the back, a teammate driving (6m-doors.js)
-        if (me) Object.assign(po, heldWeapon(P.weapon, P.swingT / 0.24), { fp: fpView() });
+        if (me) Object.assign(po, heldWeapon(P.weapon, P.swingT / 0.24), { fp: fpDraw() });
         person(me ? P.look : v.passenger.look || { shirt: v.passenger.shirt || '#e9e4d8', pants: '#2c3e50', skin: '#e2b48c', hair: '#1a1410' }, v.x + ca * MR.px, v.y + sa * MR.px, v.a, 'pass', 0, false, Object.assign(po, { ez: 0, mr: MR, y: ez + MR.py + Math.sin(v._ep || 0) * MR.px + (whA ? Math.sin(whA) * (L * 0.42 + MR.px) : 0), roll, lean: MR.lean || whA ? [(MR.lean || 0) * 0.5 - whA * 0.9, 0] : null, helmet: v.passenger.e || v.passenger.bare ? v.passenger.helmet : v.passenger.helmet || '#e8e4da' }));
       }
     }
@@ -1425,6 +1392,7 @@ function drawWorldDynamic() {
     person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
+  xomDraw(dq, shadowA);   // the neighbours (6zzz3-xomlang.js)
   if (!ZG.on) for (const c of CONTACTS) if (inView(c.x, c.y, 30) && !(c.id === 'truy' && STORY.actors.length)) { person(c.look, c.x, c.y, c.a, 'walk', G.t * 2, false, { who: c.who, see: true, wave: Math.sin(G.t * 1.3 + c.x) > 0.6 }); qPush(dq, c.x, 0.5, c.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA); }
   drawCombatBodies3();
   drawAllies3();
@@ -1433,8 +1401,8 @@ function drawWorldDynamic() {
     const down = P.downT > 0;
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
-    if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpView(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed()) person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpDraw(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
+    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly && !LEO.cl) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -1561,7 +1529,7 @@ function laserK() {
   return (P.lock ? 0.85 : 0.6) * (1 - age / 0.3);
 }
 function drawBottles3() {
-  for (const b of BOTTLES) { if (!inView(b.x, b.y, 20)) continue; instPush(IM.bottle, b.x, b.z, b.y, Math.atan2(b.vy, b.vx), b.rot, 0, 1, 1, 1, 1, 0.05); }
+  for (const b of BOTTLES) { if (!inView(b.x, b.y, 20)) continue; instPush(IM.bottle, b.x, b.z, b.y, Math.atan2(b.vy, b.vx), b.rot, 0, 0.8, 1, 1, 1, 0.05); }
 }
 function drawShots3() {
   drawBottles3(); drawVuKhi();

@@ -60,7 +60,7 @@ function clHint() {
   if (CLP.sit && CLP.sit.th) return CLP.sit.th + ' · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit && CLP.sit.home) return 'ĐANG NGỒI XEM TV · ' + clKey() + 'NÓI CHUYỆN · ĐI ĐỂ ĐỨNG DẬY';
   if (CLP.sit) return (CLP.sit.bar ? 'ĐANG NGỒI QUẦY BAR · ' + clKey() + 'GỌI ĐỒ UỐNG' : 'ĐANG NGỒI NHẬU · ' + clKey() + 'GỌI MÓN, DZÔ') + ' · ĐI ĐỂ ĐỨNG DẬY';
-  const ph = troHint() || ciHint() || trHint() || lhHint() || cvHint() || cnHint() || aerHint() || ghoHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
+  const ph = troHint() || xomHint() || ciHint() || trHint() || lhHint() || cvHint() || cnHint() || aerHint() || ghoHint() || placeHint() || ruHint() || boatHint() || dpHint() || ddHint() || cuuHint() || prHint() || seHint() || tagHint() || honHint() || btHint() || kmHint() || nnHint() || kqHint(); if (ph) return ph;
   if (nvRongNear()) return clKey() + 'MUA HÀNG RONG';
   const N = clNearV(); if (!N) return tetHint();
   const V = N.V;
@@ -109,7 +109,7 @@ function clAction() {
   if (MGM.on) { mgHit(); return true; }
   if (CLP.sit && CLP.sit.tr) { trMenu(); return true; }
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
-  if (troAction() || ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
+  if (troAction() || xomAction() || ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction();
   const V = N.V;

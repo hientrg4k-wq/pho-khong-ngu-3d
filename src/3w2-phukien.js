@@ -10,19 +10,84 @@ function pkInit() {
     for (const s of [-1, 1]) { const f = p => [p[0], p[1], p[2] * s]; for (const [A, B] of [[P, Q], [Q, R]]) for (let i = 0; i < 2; i++) q.quad(f(A[i]), f(A[i + 1]), f(B[i + 1]), f(B[i]), [0.9 - i * 0.4, A === P ? -0.25 : 0.2, s * (0.35 + i * 0.5)], W); for (const y of [1.12, 1.62]) sBeam(q, [0.4, y, 0.75 * s], [-0.1, 1.6, 0.8 * s], 0.05, W); } });
   one('kGlass', q => { const c = [0.05, 0.05, 0.06]; for (const s of [-1, 1]) { const z0 = 0.13 * s, z1 = 0.56 * s, x = 1.02; for (const [a, b] of [[[x, 1.88, z0], [x - 0.08, 1.88, z1]], [[x, 2.2, z0], [x - 0.08, 2.2, z1]], [[x, 1.88, z0], [x, 2.2, z0]], [[x - 0.08, 1.88, z1], [x - 0.08, 2.2, z1]], [[x - 0.08, 2.14, z1], [0, 2.1, 0.7 * s]]]) sBeam(q, a, b, 0.055, c); } sBeam(q, [1.03, 2.08, -0.13], [1.03, 2.08, 0.13], 0.05, c); });
   one('kCap', q => { blob(q, -0.02, 2.3, 0, 1.12, 0.98, 0.96, 14, 6, W, 0.02, Math.PI / 2); const n = 6; for (let i = 0; i < n; i++) { const a = -0.85 + i / n * 1.7, b = -0.85 + (i + 1) / n * 1.7, p = (t, r, y) => [Math.cos(t) * r * 1.05, y, Math.sin(t) * r * 0.92]; q.quad(p(a, 1, 2.42), p(b, 1, 2.42), p(b, 1.85, 2.26), p(a, 1.85, 2.26), [0.1, 1, 0], W); q.quad(p(a, 1, 2.38), p(b, 1, 2.38), p(b, 1.85, 2.22), p(a, 1.85, 2.22), [0, -1, 0], [0.5, 0.5, 0.5]); } });
-  // body frame round the top of the back: x forward
-  one('kPack', q => {
-    const dk = [0.3, 0.3, 0.3], md = [0.78, 0.78, 0.78];
-    loft(q, [[-3.1, 0.42, 0.95, -0.72], [-2.95, 0.62, 1.12, -0.74], [-2, 0.74, 1.24, -0.78], [-0.5, 0.74, 1.24, -0.76], [0.55, 0.64, 1.14, -0.68], [1.05, 0.44, 0.86, -0.6], [1.22, 0.14, 0.34, -0.55]], 18, W, true, true);
-    loft(q, [[-2.85, 0.2, 0.7, -1.4], [-2.65, 0.32, 0.84, -1.42], [-1.4, 0.34, 0.86, -1.44], [-1.05, 0.26, 0.76, -1.4], [-0.95, 0.08, 0.5, -1.34]], 14, md, true, true);
-    for (const [y, x, w] of [[-1.02, -1.62, 0.78], [0.1, -1.44, 0.98]]) for (let k = 0; k < 8; k++) { const f = t => [x + t * t * 0.42, y - t * t * 0.02, t * w]; sBeam(q, f(-1 + k / 4), f(-0.75 + k / 4), 0.045, [0.16, 0.16, 0.16]); }   // zips
-    for (const s of [-1, 1]) { pkStrap(q, [[-0.15, 1, s * 0.72], [0.35, 1.5, s * 0.92], [0.95, 1.36, s * 1.04], [1.42, 0.7, s * 1.08], [1.6, -0.2, s * 1.12], [1.35, -1.2, s * 1.3], [0.6, -1.9, s * 1.42], [-0.3, -2.3, s * 1.1]], 0.42, dk); }
-    pkStrap(q, [[-0.5, 1.2, -0.2], [-0.6, 1.5, -0.1], [-0.6, 1.5, 0.1], [-0.5, 1.2, 0.2]], 0.14, dk);
-  });
-  one('kSling', q => { const d = [0.35, 0.35, 0.35]; sBeam(q, [0.9, 1.55, -1.3], [1.68, -0.5, 0], 0.26, d); sBeam(q, [1.68, -0.5, 0], [1.2, -3.6, 1.7], 0.26, d); sBeam(q, [0.9, 1.55, -1.3], [-0.35, 0.2, -0.4], 0.26, d); sBeam(q, [-0.35, 0.2, -0.4], [0.5, -3.6, 1.9], 0.26, d); q.box(-0.4, -5.2, 1.75, 1.7, -3.4, 2.4, W); q.box(-0.4, -4.1, 2.4, 1.7, -3.4, 2.5, [0.8, 0.8, 0.8]); });
   // in the hand, hanging
-  one('kHand', q => { sBeam(q, [-0.6, -1, 0], [0, 0, 0], 0.12, [0.4, 0.4, 0.4]); sBeam(q, [0.6, -1, 0], [0, 0, 0], 0.12, [0.4, 0.4, 0.4]); q.box(-1.1, -2.7, -0.4, 1.1, -1, 0.4, W); q.box(-0.2, -1.5, -0.45, 0.2, -1.2, 0.45, [1.6, 1.3, 0.6]); });
+  one('kHand', q => {   // a leather handbag: two arched handles, a flap with its clasp
+    const X = [1, 0, 0], Z = [0, 0, 1]; pkPill(q, [0, -2.25, 0], X, Z, 2.5, 1.7, 0.86, 0.42, 0.34, W); pkPill(q, [0, -1.92, 0.06], X, Z, 2.42, 1.06, 0.88, 0.4, 0.34, [0.86, 0.86, 0.86]); pkPill(q, [0, -2.38, 0.47], X, Z, 0.3, 0.2, 0.1, 0.5, 0.5, [1.8, 1.55, 0.9]);
+    for (const z of [-0.2, 0.2]) for (let i = 0; i < 9; i++) { const f = t => [-Math.cos(t) * 0.72, -1.45 + Math.sin(t) * 1.45, z * (1 - Math.sin(t) * 0.8)]; sBeam(q, f(i / 9 * Math.PI), f((i + 1) / 9 * Math.PI), 0.12, [0.7, 0.7, 0.7]); }
+  });
   one('kNylon', q => { loft(q, [[-2.9, 0.5, 0.35], [-2.5, 0.95, 0.7], [-1.6, 0.85, 0.6], [-0.7, 0.4, 0.2], [0, 0.12, 0.08]], 9, W, true, false); });
+}
+/* ---------- bags and chains that fit each body: made on the scan at rest (game units: x to the left, y up, z ahead), carried by the chest ---------- */
+const PK_BD = [], PK_BODY = { kPack: 1, kSling: 1, aXich: 1, aXich2: 1 };
+const pkSc = mi => { const A = RP3.B[mi].A[RB['spine.003']]; return Math.hypot(A[0], A[4], A[8]); };   // the scans are in centimetres: game units per centimetre
+function pkBody(mi) {
+  if (PK_BD[mi]) return PK_BD[mi];
+  const m = RPD.m[mi], V = b64Arr(m.v, Uint8Array), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), I = b64Arr(m.l[1], Uint16Array), ok = new Set(), T = [], sc = pkSc(mi), p = i => [Q[i * 14] / 150 * sc, Q[i * 14 + 1] / 150 * sc, Q[i * 14 + 2] / 150 * sc];
+  for (const k in RB) if (/^(hips|spine|shoulder|neck|thigh)/.test(k)) ok.add(RB[k]);
+  const at = k => { const A = RP3.B[mi].A[RB[k]], x = A[3], y = A[7], z = A[11]; return [-(A[0] * x + A[4] * y + A[8] * z) / sc, -(A[1] * x + A[5] * y + A[9] * z) / sc, -(A[2] * x + A[6] * y + A[10] * z) / sc]; };   // where a joint is at rest
+  const nk = at('neck'), L = at('upper_arm.L'), R = at('upper_arm.R'), wd = (L[0] - R[0]) / 2;
+  const mine = i => { const q = p(i); if (Math.abs(q[0]) < wd * 1.25 && q[1] > L[1] - 1.6 && q[1] < nk[1] + 0.9) return true; if (q[1] > nk[1] + 0.9 && V[i * 28 + 16] === RB.head) return false; let w = 0; for (let j = 0; j < 4; j++) if (ok.has(V[i * 28 + 16 + j])) w += V[i * 28 + 20 + j]; return w > 120 || q[1] < nk[1] && V[i * 28 + 11] === 3; };   // the caps of the shoulders and long hair on the back count
+  for (let t = 0; t < I.length; t += 3) if (mine(I[t]) && mine(I[t + 1]) && mine(I[t + 2])) T.push([p(I[t]), p(I[t + 1]), p(I[t + 2])]);
+  // how far the body reaches from o in the direction d
+  const hit = (o, d) => { let best = 0; for (const [a, b, c] of T) {
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], h = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], k = e1[0] * h[0] + e1[1] * h[1] + e1[2] * h[2]; if (Math.abs(k) < 1e-9) continue;
+    const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * h[0] + s[1] * h[1] + s[2] * h[2]) / k; if (u < 0 || u > 1) continue; const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / k; if (v < 0 || u + v > 1) continue;
+    const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / k; if (t > best) best = t; } return best; };
+  // the farthest the body reaches along n between two heights, within a strip of the width w round u0 (u across n)
+  const reach = (n, y0, y1, u0, w) => { let b = -9; for (const t of T) for (const q of t) if (q[1] > y0 && q[1] < y1 && Math.abs(q[0] * n[2] - q[2] * n[0] - u0) < w) b = Math.max(b, q[0] * n[0] + q[2] * n[2]); return b; };
+  return PK_BD[mi] = { hit, reach, sh: (L[1] + R[1]) / 2, w: wd, z: (L[2] + R[2]) / 2, hip: at('hips')[1], nk };
+}
+// a tight loop round the body: the directions f(0..1) from o; strap points with the way out of the body (pulled straight over hollows)
+function pkLoop(B, o, f, n, off) {
+  const D = [], r = []; for (let i = 0; i <= n; i++) { const d = f(i / n), l = Math.hypot(...d); D.push(d.map(v => v / l)); r.push(B.hit(o, D[i])); }
+  for (let i = 0; i <= n; i++) if (!r[i]) { let a = i, b = i; while (a > 0 && !r[a]) a--; while (b < n && !r[b]) b++; r[i] = r[a] && r[b] ? r[a] + (r[b] - r[a]) * (i - a) / (b - a) : r[a] || r[b] || 1; }
+  const P = D.map((d, i) => d.map(v => v * r[i])), R = r.slice();
+  for (let i = 0; i < n; i++) for (let j = i + 2; j <= n; j++) { const dt = D[i][0] * D[j][0] + D[i][1] * D[j][1] + D[i][2] * D[j][2]; if (dt < -0.35) break; for (let k = i + 1; k < j; k++) { let a = 0, b = 1; const q = t => P[i].map((v, c) => v + (P[j][c] - v) * t), g = t => { const v = q(t), l = Math.hypot(...v); return (v[0] * D[i][0] + v[1] * D[i][1] + v[2] * D[i][2]) / l - (D[k][0] * D[i][0] + D[k][1] * D[i][1] + D[k][2] * D[i][2]); }; for (let s = 0; s < 12; s++) { const m = (a + b) / 2; if (g(m) > 0) a = m; else b = m; } R[k] = Math.max(R[k], Math.hypot(...q((a + b) / 2))); } }
+  const S = D.map((d, i) => d.map((v, c) => o[c] + v * (R[i] + off))); return S.map((p, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(n, i + 1)], t = b.map((v, c) => v - a[c]), l = Math.hypot(...t) || 1, d = D[i], k = (d[0] * t[0] + d[1] * t[1] + d[2] * t[2]) / l / l; const N = d.map((v, c) => v - t[c] * k), m = Math.hypot(...N) || 1; return { p, n: N.map(v => v / m), t: t.map(v => v / l) }; });
+}
+function pkRib(q, S, w, col) {   // a flat ribbon on those points, a little thick
+  const E = S.map(({ p, n, t }) => { const s = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]]; return [-1, 1].map(k => [0, 0.035].map(h => p.map((c, i) => c + s[i] * k * w / 2 + n[i] * h))).concat([s]); });
+  for (let i = 0; i < S.length - 1; i++) { const [a, b, s] = E[i], [c, d] = E[i + 1], n = S[i].n, m = s.map(v => -v); q.quad(a[1], b[1], d[1], c[1], n, col); q.quad(b[0], a[0], c[0], d[0], n.map(v => -v), col); q.quad(b[0], d[0], d[1], b[1], s, col); q.quad(a[1], c[1], c[0], a[0], m, col); }
+}
+const pkSm = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+function pkBuild(name, mi) {
+  const B = pkBody(mi), q = new Geo(), W = [1, 1, 1];
+  if (name === 'kSling') {   // a messenger bag on the back of the right hip, its strap from the left shoulder across the chest
+    const yb = B.hip + 1.35, o = [-0.15, (B.sh + yb) / 2, B.z * 0.5], top = [B.w * 0.56, B.sh, 0], low = [-B.w * 1.02, yb + 0.6, 0], e = top.map((v, i) => v - low[i]), l = Math.hypot(...e); o[0] = (top[0] + low[0]) / 2;
+    pkRib(q, pkLoop(B, o, t => { const a = t * TAU; return [e[0] / l * Math.cos(a), e[1] / l * Math.cos(a), Math.sin(a)]; }, 44, 0.03), 0.34, [0.42, 0.42, 0.42]);
+    const n = [-0.62, 0, -0.78], u = [-n[2], 0, n[0]], u0 = -0.35, d = B.reach(n, yb - 0.9, yb + 1, u0, 1.1) + 0.3, at = (a, b, c) => [n[0] * (d + c) + u[0] * (a - u0), yb + b, n[2] * (d + c) + u[2] * (a - u0)];
+    pkPill(q, at(0, 0, 0), u, n, 2.7, 1.95, 0.72, 0.34, 0.32, W); pkPill(q, at(0, 0.36, 0.1), u, n, 2.78, 1.3, 0.66, 0.34, 0.3, [0.84, 0.84, 0.84]);
+    for (const s of [-0.72, 0.72]) { sBeam(q, at(s, 0.95, 0.42), at(s, -0.52, 0.44), 0.16, [0.55, 0.55, 0.55]); pkPill(q, at(s, -0.42, 0.47), u, n, 0.26, 0.2, 0.08, 0.5, 0.5, [1.7, 1.5, 1]); }
+  } else if (name === 'kPack') {
+    const n = [0, 0, -1], a = B.reach(n, B.sh - 1.9, B.sh - 0.3, 0, 0.9), b = B.reach(n, B.sh - 4.2, B.sh - 2.6, 0, 0.9), k = clamp((a - b) / 2.4, -0.22, 0.3), top = B.sh + 0.25, x0 = (y) => -(a + (y - (B.sh - 1.1)) * k) - 0.02, G = new Geo(), md = [0.78, 0.78, 0.78];
+    // the bag as drawn: x ahead, y up from the straps, z to the right; then turned onto the back
+    loft(G, [[-3.1, 0.42, 0.95, -0.72], [-2.95, 0.62, 1.12, -0.74], [-2, 0.74, 1.24, -0.78], [-0.5, 0.74, 1.24, -0.76], [0.55, 0.64, 1.14, -0.68], [1.05, 0.44, 0.86, -0.6], [1.22, 0.14, 0.34, -0.55]], 20, W, true, true);
+    loft(G, [[-2.85, 0.2, 0.7, -1.4], [-2.65, 0.32, 0.84, -1.42], [-1.4, 0.34, 0.86, -1.44], [-1.05, 0.26, 0.76, -1.4], [-0.95, 0.08, 0.5, -1.34]], 16, md, true, true);
+    for (const [y, x, w] of [[-1.02, -1.62, 0.78], [0.1, -1.44, 0.98]]) for (let i = 0; i < 8; i++) { const f = t => [x + t * t * 0.42, y - t * t * 0.02, t * w]; sBeam(G, f(-1 + i / 4), f(-0.75 + i / 4), 0.045, [0.16, 0.16, 0.16]); }   // zips
+    sBeam(G, [-0.5, 1.12, -0.22], [-0.5, 1.42, -0.12], 0.12, [0.3, 0.3, 0.3]); sBeam(G, [-0.5, 1.42, -0.12], [-0.5, 1.42, 0.12], 0.12, [0.3, 0.3, 0.3]); sBeam(G, [-0.5, 1.42, 0.12], [-0.5, 1.12, 0.22], 0.12, [0.3, 0.3, 0.3]);
+    const c = 1 / Math.hypot(1, k), sn = k * c, base = q.vc, Y = v => top + (v - 1.22) * 0.94, col = i => [G.C[i * 4] / 255, G.C[i * 4 + 1] / 255, G.C[i * 4 + 2] / 255]; q.grow(G.vc, G.ic);
+    for (let i = 0; i < G.vc; i++) { const x = G.P[i * 3], y = Y(G.P[i * 3 + 1]), z = G.P[i * 3 + 2], nx = G.N[i * 4] / 127, ny = G.N[i * 4 + 1] / 127, nz = G.N[i * 4 + 2] / 127, v = q.vc; q.v(-z, y, x0(y) + x + 0.02, [-nz, ny * c - nx * sn, nx * c + ny * sn], W); q.C.set(G.C.subarray(i * 4, i * 4 + 4), v * 4); }
+    for (let i = 0; i < G.ic; i++) q.I[q.ic++] = base + G.I[i];
+    for (const s of [-1, 1]) {   // over the shoulder, down the chest, under the arm, back to the lower corner
+      const S = pkLoop(B, [s * 0.75, B.sh - 1.5, B.z * 0.6 + 0.1], t => { const h = -0.62 + t * 4.35; return [s * (0.16 + 0.75 * pkSm(h, 1.5, 3) - 0.3 * pkSm(h, 3.1, 3.7)), Math.cos(h), Math.sin(h)]; }, 26, 0.03), y = Y(-2.6); S.unshift({ p: [s * 0.62, top - 0.3, x0(top) - 0.25], n: S[0].n, t: S[0].t }); S.push({ p: [s * 0.95, y, x0(y) - 0.3], n: S[S.length - 1].n, t: S[S.length - 1].t }); pkRib(q, S, 0.44, [0.3, 0.3, 0.3]);
+    }
+  } else {   // a gold chain round the neck, lying on the chest
+    const big = name === 'aXich2', gold = [0.95, 0.72, 0.26], o = [B.nk[0], B.nk[1] - 0.35, B.nk[2] + 0.1], low = big ? 1.75 : 1.2, S = pkLoop(B, o, t => { const a = t * TAU, c = Math.cos(a); return [Math.sin(a) * 0.5, c > 0 ? 0.62 - (0.62 + low) * Math.pow(c, 1.4) : 0.62, c * (c > 0 ? 1 : 0.5)]; }, 40, big ? 0.07 : 0.045), w = big ? 0.17 : 0.1;
+    for (let i = 0; i < 40; i++) sBeam(q, S[i].p, S[i + 1].p, w * (i % 2 ? 1 : 0.72), i % 2 ? gold : [1, 0.82, 0.4]); const c = S[0]; blob(q, c.p[0], c.p[1] - 0.18, c.p[2] + 0.03, 0.17 + big * 0.1, 0.2 + big * 0.1, 0.07, 14, 8, gold);
+  }
+  return PM[name + '_' + mi] = glInst(q, 40);
+}
+const _pkA = new Float32Array(12), _pkS = new Float32Array(12);
+function pkWear(name, mi, yo, c) {   // the chest of the scan carries it: it follows every breath, turn and bow
+  const k = 1 / pkSc(mi), A = RP3.B[mi].A[RB['spine.003']]; for (let i = 0; i < 12; i++) _pkS[i] = i % 4 === 3 ? A[i] : A[i] * k;
+  rigOut(_BM, RB['spine.003'], yo); m34mul(_Bt, _BM, _pkS); m34mul(_pkA, _B, _Bt); instPushM(PM[name + '_' + mi] || pkBuild(name, mi), _pkA, c[0], c[1], c[2], 0);
+}
+// a soft box (superellipsoid): middle c, width w along u, height h, thickness d along n; e1, e2 near 0: square, 1: round. It sags a little
+function pkPill(q, c, u, n, w, h, d, e1, e2, col) {
+  const M = 24, R = 10, base = q.vc, p = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), up = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], sg = up[1] < 0 ? -1 : 1; q.grow((R + 1) * M, R * M * 6);
+  for (let i = 0; i <= R; i++) { const t = -Math.PI / 2 + Math.PI * i / R, ct = Math.max(0, Math.cos(t)), st = Math.sin(t); for (let k = 0; k < M; k++) {
+    const f = k / M * TAU, cf = Math.cos(f), sf = Math.sin(f), y = p(ct, e1) * p(sf, e2), x = p(ct, e1) * p(cf, e2) * (1 - y * 0.05), z = p(st, e1) * (1 - y * 0.12), nx = p(ct, 2 - e1) * p(cf, 2 - e2) / w, ny = p(ct, 2 - e1) * p(sf, 2 - e2) / h, nz = p(st, 2 - e1) / d, P = [0, 1, 2].map(a => c[a] + u[a] * x * w / 2 + up[a] * sg * y * h / 2 + n[a] * z * d / 2), N = [0, 1, 2].map(a => u[a] * nx + up[a] * sg * ny + n[a] * nz), l = Math.hypot(...N) || 1;
+    q.v(P[0], P[1], P[2], N.map(v => v / l), col); if (i < R) { const a = base + i * M + k, b = base + i * M + (k + 1) % M; for (const v of sg > 0 ? [a, b, b + M, a, b + M, a + M] : [a, b + M, b, a, a + M, b + M]) q.I[q.ic++] = v; } } }
 }
 // a flat strap along points, two-sided; it lies on the body (its normal points away from the axis of the chest)
 function pkStrap(q, P, w, col) {
@@ -99,6 +164,6 @@ function pkDraw(look, h, fem, hp, yo, o, L) {
   if (!PM.kMask) pkInit(); const k = pkOf(look, h, fem), helm = !!o.helmet;
   for (const [m, c] of k.h) if (!(helm && (m === 'kCap' || m === 'kPhones')) && !(L.act && m === 'kMask' && /drink|cheers|eat|smoke/.test(L.act))) PK_FIT[m] ? hp(pkFit(rpOf(look), m), c, 1) : hp(PM[m], c, 1.2, -0.72, 0.1);
   const sit = !!L.act && !/phone|text/.test(L.act);
-  if (k.b && !(sit && k.b[0] === 'kPack')) { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)); partAt(PM[k.b[0]], x - 0.75, y + 1.1, z, 0, clamp(p - 0.28, -0.2, 0.6) * 0.7, 0, k.b[1]); }
+  if (k.b && !(sit && k.b[0] === 'kPack')) pkWear(k.b[0], rpOf(look), yo, k.b[1]);
   if (k.n && !L.act && !o.wave && !o.gun && !o.blade) { rigOut(_BM, RB['hand.L'], yo); const p = m34pt(_BM, RIGC.palmL); partAt(PM[k.n[0]], p[0], p[1] - 0.2, p[2], 0, 0, 0, k.n[1]); }
 }

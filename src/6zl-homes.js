@@ -209,16 +209,16 @@ function drawHomes3() {
     if (H.cafe) {
       // the big café: the upper floor is hidden while the player is downstairs, the roof while inside at all
       const ins = H === HOMES.inside, up = (P.ez || 0) > 15;
-      if (!ins || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
-      if (!ins) instPush(H.imR, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
-    } else if (H !== HOMES.inside || (H.base && CAM.mode === 3)) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
+      const full = !ins || nhaCam(); if (full || up) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); instPush(H.imG, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 1); }
+      if (full) instPush(H.imR, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0);
+    } else if (H !== HOMES.inside || nhaCam()) { instPush(H.im, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, 0); if (H.imN && R3.night > 0.05) instPush(H.imN, H.cx, 0, H.cy, 0, 0, 0, 1, 1, 1, 1, R3.night); }
   }
 }
 
 /* ---------- the player inside ---------- */
 function homeAt(x, y) { for (const H of HOMES.list) { const b = H.b; if (x > b.x0 + 0.3 && x < b.x1 - 0.3 && y > b.y0 + 0.3 && y < b.y1 - 0.3) return H; } return null; }
 // the camera looks down into the house while the player is in it
-function homeCamOn() { return (!!HOMES.inside || MK.inside) && CAM.mode !== 3; }
+function homeCamOn() { return (!!HOMES.inside || MK.inside) && CAM.mode === 2; }
 // [distance, pitch]: a narrow house between tall neighbours is seen almost from straight above
 function homeCamK() { const H = HOMES.inside; if (!H) return [68, 0.95]; return H.cam ? H.cam : !H.cafe ? [60, 1.35] : (P.ez || 0) > 15 ? [64, 1.1] : [54, 1.22]; }
 function homeTick(dt) {
@@ -234,7 +234,7 @@ function homeTick(dt) {
     }
   }
   // turn the camera to look in from the street side, unless the player is turning it
-  if (H && CAM.mode !== 3 && CAM.userT > 1.3 && !CLP.sit) {
+  if (H && CAM.mode === 2 && CAM.userT > 1.3 && !CLP.sit) {
     // the café is seen from the back, over the street trees
     const want = H.cafe ? Math.atan2(H.ny, H.nx) : Math.atan2(-H.ny, -H.nx);
     let d = want - CAM.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));

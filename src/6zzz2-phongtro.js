@@ -53,7 +53,7 @@ function buildTro(H) {
 // the things of the room at each state, in one mesh (and one that glows)
 function troMesh(lv) {
   const key = 'troS' + lv; if (IM[key] !== undefined) return key; const H = TRO.H, { hw, t } = H.L, w = TRO.w, g = new Geo(), n = new Geo(), C = h => rgb01(h), rnd = mulberry32(880 + lv);
-  const X = (q, u0, u1, d0, d1, y0, y1, c, top) => { const r = hmRect(H, u0, u1, d0, d1); q.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, typeof c === 'string' ? C(c) : c, top && C(top)); }, B = (...a) => X(g, ...a), N = (...a) => X(n, ...a), cyl = (q, u, d, y0, y1, r, c) => { const [x, z] = troX(u, d); q.cyl(x, z, y0, y1, r, 12, C(c)); }, ball = (u, d, y, r, c) => { const [x, z] = troX(u, d); g.ico(x, y, z, r, C(c), 1); };
+  const X = (q, u0, u1, d0, d1, y0, y1, c, top) => { const r = hmRect(H, u0, u1, d0, d1); q.box(r[0] - H.cx, y0, r[1] - H.cy, r[2] - H.cx, y1, r[3] - H.cy, typeof c === 'string' ? C(c) : c, top && C(top)); }, B = (...a) => X(g, ...a), N = (...a) => X(n, ...a), cyl = (q, u, d, y0, y1, r, c) => { const [x, z] = troX(u, d); q.cyl(x, z, y0, y1, r, 12, C(c), C(c)); }, ball = (u, d, y, r, c) => { const [x, z] = troX(u, d); g.ico(x, y, z, r, C(c), 1); };
   const I = -hw + t, O = hw - t, wall = ['#a8a08a', '#e9e2cf', '#dfe6e0', '#e9e4da', '#3d4654'][lv], floor = ['#8d8a82', '#c9bfa6', '#a9835a', '#8f6a45', '#5b4433'][lv];
   // walls and floor
   B(I, I + 0.25, t, w, 0.3, HOME_H, wall); B(O - 0.25, O, t, w, 0.3, HOME_H, wall); B(I, O, w - 0.25, w, 0.3, HOME_H, wall); B(I, O, t, w, 0.3, 0.42, floor);
@@ -121,13 +121,14 @@ function troTick(dt) {
   if (!TRO.H) return; if (TRO.rest > 0) TRO.rest -= dt;
   if (troIn() && !TRO.met && troFree() && !G.mission && HT.md !== 1 && !window.NO_MODAU) { TRO.met = 1; storySay('Cô Mận', 'Phòng này rẻ nhất xóm rồi đấy. Trời mưa thì lấy xô mà hứng nhé!', 0); toast('Phòng trọ của anh! Ngủ, nấu mì, thay đồ và sửa sang dần ở đây.', 5); save(); }
 }
+const troCost = U => Math.round(U.cost * (xomS('man') >= 4 ? 0.8 : 1) / 1000) * 1000;   // the landlady likes you: a fifth off
 const troLock = n => { const L = TRO_LV[n]; return L ? htLock(L.ch) : ''; };
 function troAction() {
   if (!troFree() || !troIn()) return false; const n = TRO.lv + 1, U = TRO_LV[n], lk = troLock(n), L = TRO_LV[TRO.lv], a = [];
   const add = (t, f) => a.push([t, f]);
   add('Ngủ một giấc (qua 6 tiếng, đầy máu, ' + (TRO.lv ? 'nhận thêm ' + TRO.lv * 10 + '% kinh nghiệm)' : 'đau lưng tí)'), () => troSleep());
   add('Nấu mì tôm (hồi ' + (25 + TRO.lv * 10) + '% máu)', () => troEat()); add('Mở tủ thay đồ', () => aoOpen(null, 'ao')); add('Ngồi chế đồ', () => cheOpen());
-  if (U) add('Sửa thành ' + U.name + (lk ? ' · ' + lk : ' (' + fmtMoney(U.cost) + ')'), () => troFix());
+  if (U) add('Sửa thành ' + U.name + (lk ? ' · ' + lk : ' (' + fmtMoney(troCost(U)) + ')'), () => troFix());
   add('Thôi', () => { });
   storyChoice(L.name, L.about + (U ? ' · tiền của anh: ' + fmtMoney(G.money) : ''), a.map(q => q[0]), i => a[i][1]()); return true;
 }
@@ -138,7 +139,7 @@ function troSleep() {
 function troEat() { if (G.t < TRO.eatT) { toast('Vừa ăn xong, bụng còn no căng'); return false; } TRO.eatT = G.t + 60; clHeal(0.25 + TRO.lv * 0.1); htAdd('quan', 1); toast(['Mì tôm úp, không người lái. Vẫn ngon!', 'Mì tôm trứng, thêm cọng hành.', 'Mì xào bò, có cả rau.', 'Cơm nóng, cá kho, tủ lạnh có bia.', 'Bít tết tự làm. Ai ngờ có ngày này!'][TRO.lv], 4); return true; }
 function troFix() {
   const n = TRO.lv + 1, U = TRO_LV[n]; if (!U) return false; const lk = troLock(n); if (lk) { toast('Muốn sửa lên nữa thì ' + lk.replace('🔒 ', '').toLowerCase() + ' của Hành trình đã', 4); sfxFail(); return false; }
-  if (!clPay(U.cost)) return false; TRO.lv = n; G.dispMoney = G.money; sfxCash(); fadeFlash(); xpGain(40 * n, 'sửa phòng trọ'); sfxSuccess(); bigMsg(U.name, U.about, 'good', 4);
+  if (!clPay(troCost(U))) return false; TRO.lv = n; G.dispMoney = G.money; sfxCash(); fadeFlash(); xpGain(40 * n, 'sửa phòng trọ'); sfxSuccess(); bigMsg(U.name, U.about, 'good', 4);
   if (n === 1) storySay('Cô Mận', 'Ơ, quét vôi rồi à? Trông ra dáng cái phòng rồi đấy!', 0); else if (n === 2) storySay('Cô Mận', 'Có cả tủ lạnh cơ à? Dạo này làm ăn khá nhỉ!', 0);
   else if (n === 3) storySay('Cô Mận', 'Điều hòa chạy vừa vừa thôi nhé, tiền điện cháu tự trả đấy!', 0); else storySay('Cô Mận', 'Trời ơi, phòng cháu đẹp hơn nhà cô rồi. Cho cô chụp ảnh khoe hàng xóm nhé!', 0);
   save(); return true;

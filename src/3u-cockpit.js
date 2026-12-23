@@ -3,7 +3,7 @@
 // User's request: a driving view from inside the car like a bus simulator: dashboard, two dials with needles,
 // steering wheel that turns with v.steer, pillars, roof liner, mirror, doors, console. The car body is culled
 // from inside (back faces), so these meshes are what you see around the windows.
-// Built once per model key (lazily, gl ready), drawn only for the player's car in fpView() (drawWorldDynamic).
+// Built once per model key (lazily, gl ready), drawn only for the player's car in fpDraw() (drawWorldDynamic).
 // Local coordinates: the car's model space (x forward, y up, z right), relative to the driver's eye fpSeat0.
 const CK = { on: true, built: {}, drawn: 0, spd: 0, rev: 0, A0: -2.36, A1: 2.36, pitch: 0.18 };
 const _CKb = new Float32Array(12), _CKl = new Float32Array(12), _CKo = new Float32Array(12);
@@ -31,7 +31,7 @@ function ckLayout(v, key) {
   // low seats (sports cars): the bonnet is close under the eyes, so the dashboard, dials and wheel sit higher
   const lo = t === 'sport' ? 1.1 : 0, yD = E[1] - (bus ? 2.9 : 3.4 - lo);       // top of the dashboard
   return { E, W, belt, roof, front, yD, bus, van, sport: t === 'sport', hl, hw,
-    wx: E[0] + (bus ? 4.2 : 4.6), wy: E[1] - (bus ? 4.6 : 4.3 - lo), wr: bus ? 2.6 : 1.9, wt: bus ? -0.9 : -0.45,   // steering wheel
+    wx: E[0] + (bus ? 4.8 : van || t === 'truck' ? 5.3 : 4.6), wy: E[1] - (bus ? 4.1 : van || t === 'truck' ? 3.9 : 4.3 - lo), wr: bus ? 2.6 : 1.9, wt: bus ? -0.9 : -0.45,   // steering wheel
     dx: E[0] + (bus ? 7.4 : 7.2), dy: E[1] - (bus ? 3.4 : 4.5 - lo), dr: bus ? 1.0 : 0.85, dz: bus ? 1.35 : 1.08 };  // dials (seen through the top of the wheel)
 }
 function ckBuild(v, key) {
@@ -114,6 +114,7 @@ function ckBuild(v, key) {
 function ckFor(v) {
   if (!CK.on || !v || v.type === 'moto') return null;
   const key = ckKey(v); let C = CK.built[key];
+  if (C) { const E = fpSeat0(v), o = C.L.E; if (Math.abs(E[0] - o[0]) + Math.abs(E[1] - o[1]) > 0.6) C = undefined; }   // the real model came in since: the driver sits elsewhere
   if (C === undefined) { C = CK.built[key] = (typeof gl !== 'undefined' && gl) ? ckBuild(v, key) : null; }
   return C;
 }
@@ -143,7 +144,7 @@ function drawCockpit3(v) {
 function ckReset() { if (XE.liner) XE.liner.count = 0; XE.own.length = 0; for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
 function ckMeshes(out) { for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) out.push(m); } return out; }
 function ckDraw() { if (XE.liner && XE.liner.count) drawInst(XE.liner); xeOwnDraw(); useProg(P_LIT); for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } }
-function cockpitShown() { return CK.on && fpView() && !!P.car && P.car.type !== 'moto'; }
+function cockpitShown() { return CK.on && fpDraw() && !!P.car && P.car.type !== 'moto'; }
 
 /* ---------- speedometer (2D, on the overlay) ---------- */
 // User's request: a round gauge with a needle when driving, like the video: km/h ticks, red needle, digital

@@ -82,7 +82,7 @@ function mirBody(v, k) {
 // called right after the main camera is set: which mirrors are in sight, whose turn it is, its camera
 function mirBegin() {
   const v = P.car; MIR.list.length = 0; MIR.cur = null;
-  if (!MIR.on || !v || v.dead || v.boat || v.flip || v.upside || CUT.on || G.state === 'title' || !fpView()) return;
+  if (!MIR.on || !v || v.dead || v.boat || v.flip || v.upside || CUT.on || G.state === 'title' || !fpDraw()) return;
   const R = mirOf(v); if (!R) return;
   for (let k = 0; k < 3; k++) {
     const m = R[k]; if (!m || (k && GFX.level === 'low') || (k && v.type !== 'moto' && v.dr && v.dr[k - 1] && v.dr[k - 1].o > 0.03)) continue;   // an open door takes its mirror along

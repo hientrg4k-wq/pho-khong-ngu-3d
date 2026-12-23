@@ -41,6 +41,7 @@ STORY = {
   'Tí Sún': dict(fk=0.72, ak=0.89, ex=1.5, ls=0.82, br=1), 'Liễu Lam': dict(fk=1.04, ak=1.0, ex=1.5, ls=0.86), 'Bảy Búa': dict(fk=0.4, ak=0.74, ex=1.05, ls=1.02, br=2, fall=1),
   'Khách': dict(fk=0.68, ak=0.88, ex=1.4, ls=0.86, br=1), 'Cướp đường': dict(fk=0.52, ak=0.8, ex=1.25, ls=0.86, br=2), 'Shipper lạ': dict(fk=0.7, ak=0.89, ex=1.45, ls=0.82, br=1),
   'Trùm buôn lậu': dict(fk=0.43, ak=0.76, ex=1.1, ls=0.96, br=2, fall=1), 'Cô Mận': dict(fk=0.95, ak=0.97, ex=1.5, ls=0.92),
+  'Bà Nụ': dict(fk=0.86, ak=0.94, ex=1.2, ls=1.1, br=2, fall=1), 'Bác Tư': dict(fk=0.46, ak=0.78, ex=1.1, ls=1.0, br=2, fall=1),
   'Sói Bạc': dict(fk=0.55, ak=0.82, ex=1.3, ls=0.85, br=2), 'Đàn em': dict(fk=0.62, ak=0.84, ex=1.35, ls=0.84, br=1),
   'Tên buôn lậu': dict(fk=0.56, ak=0.82, ex=1.35, ls=0.86, br=2), 'Loa công an': dict(fk=0.48, ak=0.79, ex=1.05, ls=0.92, br=1), 'Đàn em Trẻ Trâu': dict(fk=0.66, ak=0.86, ex=1.45, ls=0.8, br=1),
 }

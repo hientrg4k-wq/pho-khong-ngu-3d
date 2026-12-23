@@ -75,6 +75,7 @@ function storySubsTick(dt) {
 
 /* ---------- people and zombies of the story ---------- */
 function storyActor(name, look, x, y, o) {
+  if (look && !look.pk) look.pk = { h: [], b: null, n: null };   // no random bags or masks on people of the story
   const e = makeAlly('soldier', x, y, look, Object.assign({ story: true, name, hp: 200, max: 200, spd: 122, state: 'guard' }, o));
   soldiers.push(e); STORY.actors.push(e); return e;
 }

@@ -248,9 +248,9 @@ button{font:inherit;color:inherit}
 #shopList,#bizList{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow-y:auto;margin:8px 0}
 #shopList .btn,#bizList .btn{padding:10px 14px;font-size:12px}
 #shopList.vk{display:grid;grid-template-columns:1fr 1fr;max-height:min(58vh,520px)}
-#aoTabs{display:flex;flex-wrap:wrap;gap:6px}
+#aoTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #aoTabs[hidden]{display:none}
-#aoTabs .btn{padding:8px 11px;font-size:11px;width:auto;flex:1 1 auto}
+#aoTabs .btn{padding:8px 4px;font-size:11px;width:auto;white-space:nowrap}
 #aoTabs .btn.on{border-color:#c08bff;color:#c08bff}
 #shopList i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
 #shopScreen.ao{background:linear-gradient(90deg,rgba(6,8,16,0) 40%,rgba(6,8,16,.55));place-items:center end;touch-action:none}

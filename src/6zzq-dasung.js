@@ -120,6 +120,7 @@ function sungWall(x, y, dx, dy, w, h) {
 /* ---------- drawing ---------- */
 // the flash at the muzzle: a ball, a jet forward and two to the sides for the long guns (called by drawShots3)
 function sungFlash(f, z) {
+  if (R3.frame - MT.mzF < 3 && fpDraw() && !P.car && dist2(f.x, f.y, P.x, P.y) < 400) f = Object.assign({}, f, { x: MT.mz[0], y: MT.mz[2] }), z = MT.mz[1];   // at the gun as the player sees it (3u3-mat.js)
   const k = clamp(f.life / 0.06, 0, 1), s = f.s || 1, ba = QB.billA; if (s <= 0) return;
   qPush(ba, f.x, z, f.y, 4.2 * s + 2.4, ...atCell(AT.flash), Math.random() * 3, 1, 1, 0.85, 0.55, k); qPush(ba, f.x, z, f.y, 12 * s, ...atCell(AT.soft), 0, 1, 1, 0.62, 0.25, 0.32 * k);
   if (f.a === undefined) return; const ca = Math.cos(f.a), sa = Math.sin(f.a), L = (4 + f.q * 4) * s;

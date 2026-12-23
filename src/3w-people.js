@@ -29,17 +29,17 @@ function rpInit() {
   rpProps();
   RP3.P = glProgram(VS_SKIN, FS_LIT(false, true)); RP3.P.lit = true; RP3.PD = glProgram(VS_SKIN, FS_DEPTH);
   const mk = (px) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px)); return t; };
-  gl.activeTexture(gl.TEXTURE0); RP3.tex = mk([150, 125, 110, 255]); RP3.mask = mk([0, 0, 128, 255]); RP3.head = mk([150, 125, 110, 255]); RP3.fab = mk([128, 128, 128, 255]); RP3.hd = {};
+  gl.activeTexture(gl.TEXTURE0); RP3.tex = mk([150, 125, 110, 255]); RP3.mask = mk([0, 0, 0, 255]); RP3.head = mk([150, 125, 110, 255]); RP3.fab = mk([128, 128, 128, 255]); RP3.hd = {};
   RP3.af = gl.getExtension('EXT_texture_filter_anisotropic');
   const load = RP3.load = (src, t, w, rep) => { const im = new Image(); im.onload = () => {
     let s = im; if (w && im.width > w) { s = document.createElement('canvas'); s.width = w; s.height = w / 2; s.getContext('2d').drawImage(im, 0, 0, w, w / 2); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
+    if (t === RP3.mask) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, gl.RG, gl.UNSIGNED_BYTE, s); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, rep ? 9 : 6);
     if (RP3.af && !LOWEND) gl.texParameteri(gl.TEXTURE_2D, RP3.af.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     if (rep) for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.REPEAT); else if (t === RP3.tex) RP3.ready = true; if (rep === undefined) t.ok = true;
   }; im.src = src; };
-  load(RPD.tex, RP3.tex, LOWEND ? 2048 : 0); load(RPD.mask, RP3.mask, LOWEND ? 1024 : gfx().hd ? 0 : 2048); load(RPH.tex, RP3.head, LOWEND ? 2048 : 0); load(RPH.fab, RP3.fab, 0, true);
+  load(RPD.tex, RP3.tex, LOWEND ? 2048 : 0); load(RPD.mask, RP3.mask, LOWEND ? 2048 : 0); load(RPH.tex, RP3.head, LOWEND ? 2048 : 0); load(RPH.fab, RP3.fab, 0, true);
   // the bone rows
   RP3.data = new Float32Array(RP3.W * RP3.H * 4); RP3.bt = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, RP3.W, RP3.H, 0, gl.RGBA, gl.FLOAT, null);
@@ -52,10 +52,10 @@ function rpInit() {
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
     const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
     at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
-    at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair
+    at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
     gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] });
+    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] });
     (m.fem ? RP_WOM : RP_MEN).push(i);
   });
 }
@@ -84,7 +84,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const D = RP3.data, o = r * RP3.W * 4;
   for (let k = 1; k < RK; k++) { rigOut(_BM, k, yo); m34mul(_RN, _B, _BM); m34mul(_RM, _RN, M.A[k]); D.set(_RM, o + k * 12); }
   if (fp) {   // through the player's own eyes: no head in the way (it shrinks into the neck)
-    const h = o + RB.head * 12, n = RB.neck; rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
+    const h = o + RB.head * 12, n = RB.neck; rigOut(_BM, RB.head, yo); m34mul(_RN, _B, _BM); mtGrab(_RN, x, z); rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
   }
   for (let s = 0; s < 2; s++) {
     const k = RB[s ? 'hand.R' : 'hand.L'], f = M.fin[s ? 'R' : 'L'], c = (s ? gR : gL), sg = s ? 1 : -1, H = D.subarray(o + k * 12, o + k * 12 + 12), at = o + (RK + s * 3) * 12;
@@ -111,7 +111,7 @@ function rpBatches(key, u) {
     if (!L.length) return;
     if (u && first) {   // this body's weaves and, at CAO, its clothes at twice the size
       first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
-      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, 0); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
+      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, 0); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
     } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
     gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
   }); }
@@ -174,7 +174,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (act === 'puff' ? 5.1 : st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
   st.pf = (st.pf || 0) + ((act === 'puff' && !sit ? 1 : 0) - (st.pf || 0)) * Math.min(1, L.dt * 4);   // out of breath: bent over
   if (st.pf > 0.01) { T('spine.001', 0.62 * st.pf, 0, 0); for (const S of ['L', 'R']) { T('thigh.' + S, -0.3 * st.pf, 0, 0); T('shin.' + S, 0.34 * st.pf, 0, 0); } }
-  T('spine.002', -(o.kb || 0) * 0.06 - Math.abs(o.ht || 0) * 0.22 + st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14 + (o.ht || 0) * 0.35, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
+  T('spine.002', -(o.kb || 0) * 0.06 - Math.abs(o.ht || 0) * 0.22 + st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14 + (o.ht || 0) * 0.35 - (st.pk || 0) * 0.34 - (o.gun && !o.fp ? st.lg || 0 : 0) * 0.42, sit ? 0 : Math.sin(tb * 0.37) * 0.02); { const n = 0.3 * (st.pk || 0) + (o.gun && !o.fp ? st.lg || 0 : 0) * 0.36; if (n > 0.01) T('neck', 0, n, 0); }   // a spear or a long gun in both hands: side on
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
@@ -204,6 +204,11 @@ function rpReach(s, x, y, z, px, py, pz, w, roll) {
   const T = [S[3] + tx, S[7] + ty, S[11] + tz]; rpAim([f, h], f, H[3], H[7], H[11], T[0], T[1], T[2]);
   if (roll) { const dx = H[3] - E[3], dy = H[7] - E[7], dz = H[11] - E[11], l = Math.hypot(dx, dy, dz); rpTurnBones([h], H[3], H[7], H[11], dx / l, dy / l, dz / l, roll * w); rpTurnBones([f], E[3], E[7], E[11], dx / l, dy / l, dz / l, roll * w * 0.5); }
 }
+// how a hand lies: its fingers along D, its palm facing N (metres, rig frame: x to the left, y up, z ahead); the forearm follows by half
+function rpHandTo(s, dx, dy, dz, nx, ny, nz, w) {
+  const l = Math.hypot(dx, dy, dz), H = RG[RB['hand.' + s]], t = vkTw(s), g = s === 'L' ? 1 : -1; dx /= l; dy /= l; dz /= l; const d = nx * dx + ny * dy + nz * dz; nx -= dx * d; ny -= dy * d; nz -= dz * d; const m = g / (Math.hypot(nx, ny, nz) || 1); nx *= m; ny *= m; nz *= m;
+  const C = [nx, dx, ny * dz - nz * dy, ny, dy, nz * dx - nx * dz, nz, dz, nx * dy - ny * dx]; for (let i = 0; i < 9; i++) { const k = (i / 3 | 0) * 4 + i % 3; H[k] += (C[i] - H[k]) * w; } vkOrtho(H); vkTwist(s, t);
+}
 /* what the hands do. act: talk, text, phone, wave, fist, hands (up), cower, cover from the game; for people at work or at a
    table (o.job) a little routine picks: drink, eat, cheers, smoke, cook, chop, sweep, serve; standing about: hips, cross, back, pocket */
 const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', null, 'pocket', 'back', 'text', 'smoke'];
@@ -223,7 +228,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
-  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk') { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, GUN_LONG[o.gun] ? lo : lo * (1 - 0.85 * gaitRun(st.v) * st.m)); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
+  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (!sit && !lie && VK_FORE[o.gun]) vkGunHands(st, o, pose === 'walk' ? lo : 0); else if (lo > 0.02 && !sit && !lie && pose === 'walk') R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo * (1 - 0.85 * gaitRun(st.v) * st.m)); }   // not aiming: the gun comes down to the hip, muzzle to the ground
   if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
     const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
@@ -235,28 +240,30 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     switch (A) {
       case 'talk': R(-0.17 - c * 0.07, hp[7] + 0.27 + c2 * 0.08, 0.27 + c * 0.05, -0.6, -1, -0.4, w * 0.9, -0.5); if (ex.h & 1) Lh(0.2 + c2 * 0.05, hp[7] + 0.2 - c * 0.06, 0.24 - c2 * 0.04, 0.6, -1, -0.4, w * 0.8, 0.5); gl = gr = 0.12; break;
       case 'text': R(-0.05, N[7] - 0.2, hz + 0.24, -0.5, -1, -0.1, w); Lh(0.05, N[7] - 0.22, hz + 0.23, 0.5, -1, -0.1, w); gl = gr = 0.6; L.prop = 'phone'; break;
-      case 'phone': R(hx - 0.1, hy + 0.05, hz + 0.03, -1, -0.8, 0.2, w); gr = 0.6; L.prop = 'phone'; break;
-      case 'wave': R(-0.34 + Math.sin(t * 7) * 0.1, hy + 0.2, 0.16, -1, -0.6, -0.2, w); gr = 0.02; break;
+      case 'phone': R(hx - 0.125, hy - 0.02, hz + 0.07, -0.55, -1, 0.35, w); rpHandTo('R', 0.16, 0.9, -0.12, 1, 0, 0.15, w); gr = 0.6; L.prop = 'phone'; break;
+      case 'wave': { const q = Math.sin(t * 7) * 0.1; R(-0.34 + q, hy + 0.16, 0.18, -1, -0.6, -0.2, w); rpHandTo('R', q * 2.4, 1, 0.12, 0.1, 0, 1, w); gr = 0.02; break; }
       case 'helm': { const k = clamp(o.hk || 0, 0, 1), g = clamp((o.hk || 0) - 1, 0, 1), a = smooth01(k, 0, 0.6), b = smooth01(k, 0.5, 0.9), e = 0.15 - g * 0.11, y = hp[7] + 0.24 + (hy + 0.24 - hp[7] - 0.24) * a - 0.12 * b - 0.17 * g, z = 0.36 + (hz + 0.24 - 0.36) * a - 0.2 * b + 0.09 * g; R(-e + hx, y, z, -1, -0.5, -0.2, w); Lh(e + hx, y, z, 1, -0.5, -0.2, w); gl = gr = 0.45; L.hk = k; break; }   // the helmet: from the lap, over the head, the strap
-      case 'pray': { const q = Math.max(0, Math.sin(t * 0.55)) * 0.05; R(-0.015, N[7] - 0.2 - q, hz + 0.2, -0.8, -0.6, -0.2, w); Lh(0.015, N[7] - 0.2 - q, hz + 0.2, 0.8, -0.6, -0.2, w); gl = gr = 0.02; break; }
+      case 'pray': { const q = Math.max(0, Math.sin(t * 0.55)) * 0.05; R(-0.028, N[7] - 0.26 - q, hz + 0.17, -0.8, -0.6, -0.2, w); Lh(0.028, N[7] - 0.26 - q, hz + 0.17, 0.8, -0.6, -0.2, w); rpHandTo('R', 0.02, 1, 0.2, 1, 0, 0, w); rpHandTo('L', -0.02, 1, 0.2, -1, 0, 0, w); gl = gr = 0.02; break; }
       case 'puff': { const a = RG[RB['shin.R']], b = RG[RB['shin.L']]; if (!o.gun && !o.blade) R(a[3] - 0.01, a[7] + 0.08, a[11] + 0.07, -1, 0.1, -0.5, w); Lh(b[3] + 0.01, b[7] + 0.08, b[11] + 0.07, 1, 0.1, -0.5, w); gl = 0.5; if (!o.gun && !o.blade) gr = 0.5; break; }
-      case 'salute': R(hx - 0.08, hy + 0.12, hz + 0.1, -1, -0.25, 0.1, w); gr = 0.02; break;
+      case 'salute': R(hx - 0.21, hy + 0.05, hz + 0.1, -1, -0.3, 0.1, w); rpHandTo('R', 0.82, 0.55, 0.02, 0.35, -0.6, 0.7, w); gr = 0.02; break;
       case 'gym': { const q = (0.5 - 0.5 * Math.cos(t * 2.2)) * 3; for (const [f, s] of [[R, -1], [Lh, 1]]) f(s * (0.17 + 0.46 * Math.sin(q)), N[7] - 0.06 - 0.5 * Math.cos(q), 0.04, s, -0.4, -0.2, w); gl = gr = 0.05; break; }
       case 'flag': R(-0.04, N[7] - 0.3, 0.36, -1, -0.7, 0, w); Lh(0.02, N[7] - 0.5, 0.34, 1, -0.7, 0, w); gr = 0.95; break;
       case 'spray': R(-0.12 + Math.sin(t * 3.1) * 0.2, N[7] - 0.05 + Math.sin(t * 7) * 0.1, 0.52, -1, -0.7, 0, w); gr = 0.95; break;
       case 'fist': R(-0.24, hy + 0.12 + Math.sin(t * 10) * 0.1, 0.22, -1, -0.4, 0, w); gr = 1.15; break;
-      case 'hands': R(-0.3, hy + 0.24, 0.08 + Math.sin(t * 3) * 0.02, -1, -0.3, -0.1, w); Lh(0.3, hy + 0.24, 0.08, 1, -0.3, -0.1, w); gl = gr = 0.03; break;
+      case 'hands': R(-0.31, hy + 0.17, 0.1 + Math.sin(t * 3) * 0.02, -1, -0.5, -0.1, w); Lh(0.31, hy + 0.17, 0.1, 1, -0.5, -0.1, w); rpHandTo('R', 0.06, 1, 0.05, 0.1, 0, 1, w); rpHandTo('L', -0.06, 1, 0.05, -0.1, 0, 1, w); gl = gr = 0.05; break;
       case 'cower': case 'cover': R(hx - 0.09, hy + 0.17, hz + 0.0, -1, 0.2, 0.9, w); Lh(hx + 0.09, hy + 0.17, hz + 0.0, 1, 0.2, 0.9, w); gl = gr = 0.35; break;
-      case 'cross': R(0.13, N[7] - 0.27, 0.2, -0.8, -1, -0.2, w); Lh(-0.12, N[7] - 0.23, 0.17, 0.8, -1, -0.2, w); gl = gr = 0.3; break;
+      case 'cross': Lh(-0.07, N[7] - 0.29, 0.165, 0.85, -1, -0.1, w); R(0.075, N[7] - 0.25, 0.215, -0.85, -1, -0.1, w); rpHandTo('L', -0.9, 0.16, -0.42, 0.35, 0, -1, w); rpHandTo('R', 0.84, 0.3, -0.42, -0.35, 0.1, -1, w); gl = 0.25; gr = 0.42; break;   // one hand on the other arm, one tucked under
       case 'hips': R(-0.19, hp[7] + 0.1, 0.05, -1, 0, -0.7, w); Lh(0.19, hp[7] + 0.1, 0.05, 1, 0, -0.7, w); gl = gr = 0.5; break;
       case 'back': R(-0.03, hp[7] + 0.02, -0.15, -1, 0, -0.6, w); Lh(0.05, hp[7] + 0.06, -0.15, 1, 0, -0.6, w); gl = gr = 0.4; break;
-      case 'pocket': R(-0.2, hp[7] - 0.03, 0.06, -0.8, 0, -1, w); Lh(0.2, hp[7] - 0.03, 0.06, 0.8, 0, -1, w); gl = gr = 0.45; break;
-      case 'drink': case 'cheers': { const q = (G.t - st.at) % 5.5, u = A === 'cheers' ? smooth01(q, 0.4, 1) * (1 - smooth01(q, 1.8, 2.4)) : 0, v = smooth01(q, 1.7, 2.5) * (1 - smooth01(q, 3.6, 4.4)); R(-0.2 + 0.18 * u + (hx + 0.17) * v, ty + (hy - ty - 0.06) * v + 0.33 * u, 0.33 + u * 0.16 + (hz + 0.12 - 0.33) * v, -1, -0.8, 0, w); st.tip = v; gr = 0.72; L.prop = 'glass'; break; }
+      case 'pocket': R(-0.18, hp[7] + 0.035, 0.03, -0.8, 0, -1, w); Lh(0.18, hp[7] + 0.035, 0.03, 0.8, 0, -1, w); rpHandTo('R', 0.34, -1, 0.3, 1, 0.2, 0, w); rpHandTo('L', -0.34, -1, 0.3, -1, 0.2, 0, w); gl = gr = 0.3; break;
+      case 'drink': case 'cheers': { const q = (G.t - st.at) % 5.5, u = A === 'cheers' ? smooth01(q, 0.4, 1) * (1 - smooth01(q, 1.8, 2.4)) : 0, v = smooth01(q, 1.7, 2.5) * (1 - smooth01(q, 3.6, 4.4)); R(-0.2 + 0.18 * u + (hx + 0.17) * v, ty + (hy - ty - 0.06) * v + 0.33 * u, 0.33 + u * 0.16 + (hz + 0.12 - 0.33) * v, -1, -0.8, 0, w); rpHandTo('R', 0.3 + 0.4 * v, 0.1 + 0.25 * v, 1 - 0.6 * v, 1 - 0.3 * v, 0.1, -0.2 - 0.6 * v, w); st.tip = v; gr = 0.72; L.prop = 'glass'; break; }
       case 'eat': { const v = 0.5 - 0.5 * Math.cos((G.t - st.at) * 2.1), m = v * v * (3 - 2 * v); Lh(0.09, N[7] - 0.26, 0.27, 1, -1, 0, w); R(-0.06 + m * 0.02, N[7] - 0.2 + m * (hy - N[7] + 0.17), 0.29 + (hz + 0.13 - 0.29) * m, -1, -0.7, 0, w); gl = 0.5; gr = 0.8; L.prop = 'bowl'; break; }
       case 'smoke': { const q = (G.t - st.at) % 5, v = smooth01(q, 0.8, 1.6) * (1 - smooth01(q, 2.6, 3.3)); R(-0.2 + (hx + 0.17) * v, ty - 0.04 + (hy - ty + 0.03) * v, 0.24 + (hz + 0.12 - 0.24) * v, -1, -0.8, 0, w * (sit ? 1 : 0.35 + 0.65 * v)); gr = 0.35; L.prop = 'cig'; break; }
       case 'cook': R(-0.12 + Math.cos(t * 4) * 0.07, hp[7] + 0.17, 0.36 + Math.sin(t * 4) * 0.06, -1, -0.5, -0.2, w); Lh(0.16, hp[7] + 0.16, 0.33, 1, -0.6, -0.2, w); gl = gr = 0.9; L.prop = 'ladle'; break;
       case 'chop': R(-0.1 + Math.sin(t * 0.9) * 0.05, hp[7] + 0.15 + Math.abs(Math.sin(t * 7)) * 0.09, 0.32, -1, -0.4, -0.2, w); Lh(0.1, hp[7] + 0.11, 0.34, 1, -0.6, -0.2, w); gl = 0.5; gr = 0.95; L.prop = 'knife'; break;
-      case 'sweep': { const q = Math.sin(t * 2.4) * 0.16; R(-0.05 + q, hp[7] + 0.02, 0.3, -1, -0.5, -0.2, w); Lh(0.02 + q * 0.5, hp[7] + 0.36, 0.22, 1, -0.4, -0.2, w); gl = gr = 0.95; L.prop = 'broom'; break; }
+      case 'sweep': { const q = Math.sin(t * 2.4) * 0.16; R(-0.09 + q, hp[7] + 0.02, 0.25, -1, -0.5, -0.2, w); Lh(0.05 + q, hp[7] + 0.33, 0.1, 1, -0.4, -0.2, w); rpHandTo('R', 0.7, 0.1, 0.7, 0.7, 0, -0.7, w); rpHandTo('L', -0.75, 0.25, 0.65, -0.65, 0, -0.75, w); gl = gr = 0.95; L.prop = 'broom'; break; }
+      case 'give': R(-0.1, N[7] - 0.27, 0.4, -0.7, -1, -0.1, w); rpHandTo('R', 0.12, 0.16, 1, 0.5, 0.85, 0, w); gr = 0.62; L.prop = 'money'; break;   // holding money out; take: an open hand for it
+      case 'take': R(-0.1, N[7] - 0.3, 0.36, -0.7, -1, -0.1, w); rpHandTo('R', 0.12, 0.04, 1, 0.1, 1, 0, w); gr = 0.16; break;
       case 'serve': R(-0.24, N[7] - 0.17, 0.3, -1, -1, 0, w, -1.2); gr = 0.05; L.prop = 'tray'; break;
     }
     if (w > 0.5) L.act = A;
@@ -278,8 +285,9 @@ function rpProps() {
   one('pCig', q => { q.box(0, -0.04, -0.04, 0.75, 0.04, 0.04, [0.95, 0.94, 0.9], W); q.box(0.75, -0.045, -0.045, 0.85, 0.045, 0.045, [1, 0.42, 0.12], W); });
   one('pLadle', q => { rod(q, 0.07, -2.4, 0.9, [0.62, 0.64, 0.66]); loft(q, [[-2.75, 0.25, 0.25], [-2.3, 0.5, 0.5]], 10, [0.62, 0.64, 0.66], true, false); });
   one('pKnife', q => { q.box(-0.4, -0.12, -0.1, 0.5, 0.12, 0.1, [0.2, 0.14, 0.1], W); q.box(0.5, -0.45, -0.03, 2.6, 0.25, 0.03, [0.8, 0.82, 0.84], W); });
-  one('pBroom', q => { rod(q, 0.13, -7.2, 3.6, [0.72, 0.58, 0.34]); loft(q, [[-9.6, 1.5, 0.45], [-7.2, 0.3, 0.3]], 8, [0.78, 0.66, 0.36], true, true); });
+  one('pBroom', q => { rod(q, 0.13, -7.2, 5.2, [0.72, 0.58, 0.34]); loft(q, [[-9.6, 1.5, 0.45], [-7.2, 0.3, 0.3]], 8, [0.78, 0.66, 0.36], true, true); });
   one('pCane', q => { const s = RIG.scale; rod(q, 0.14, -0.86 * s, 0.1, [0.4, 0.24, 0.12]); q.box(-0.75, -0.02, -0.16, 0.45, 0.3, 0.16, [0.34, 0.2, 0.1], W); q.box(-0.2, -0.86 * s - 0.1, -0.2, 0.2, -0.86 * s + 0.35, 0.2, [0.1, 0.1, 0.1], W); });
+  one('pMoney', q => { for (const [a, y] of [[-0.24, 0], [0.02, 0.03], [0.26, 0.06]]) { const c = Math.cos(a), s = Math.sin(a), P = (x, z) => [x * c - z * s, y + x * x * 0.03, x * s + z * c]; for (const [x0, x1, z0, z1, k, h] of [[-0.2, 1.25, -0.33, 0.33, [0.86, 0.5, 0.53], 0], [0.55, 0.95, -0.2, 0.2, [0.95, 0.78, 0.76], 0.012]]) { const A = P(x0, z0), B = P(x1, z0), C = P(x1, z1), D = P(x0, z1), u = v => [v[0], v[1] + h, v[2]]; q.quad(u(A), u(D), u(C), u(B), [0, 1, 0], k); if (!h) q.quad(A, B, C, D, [0, -1, 0], k); } } });
   one('pTray', q => { loft(q, [[0, 1.7, 1.7], [0.16, 1.8, 1.8]], 16, [0.75, 0.77, 0.8], true, true); for (const [x, z] of [[0.6, 0.5], [-0.7, 0.3], [0, -0.8]]) loft(q, [[0.16, 0.26, 0.26], [1.1, 0.34, 0.34]], 8, [0.92, 0.74, 0.3], false, true); });
 }
 const RP_WHITE = [1, 1, 1];
@@ -312,7 +320,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   else if (A === 'drink' || A === 'cheers') at(PM.pGlass, 'R', 0.3, 0.25, 0, 0, (st.tip || 0) * 1.1, 0);
   else if (A === 'eat') { at(PM.pBowl, 'L', 0.35, 0.1, 0.1); at(PM.pSticks, 'R', 0.1, 0.1, -0.2, 0.25, -0.55, 0); }
   else if (A === 'smoke') at(PM.pCig, 'R', 0.6, 0.2, 0, 0, 0.1, 0); else if (A === 'cook') at(PM.pLadle, 'R', 0.2, 0, 0, 0, 0.5, 0); else if (A === 'chop') at(PM.pKnife, 'R', 0.2, 0, 0, 0, -0.1, 0);
-  else if (A === 'sweep') at(PM.pBroom, 'R', 0.2, 0, 0, 0, 0.45, 0); else if (A === 'serve') at(PM.pTray, 'R', 0.2, 0.35, 0);
+  else if (A === 'sweep') at(PM.pBroom, 'R', 0.2, 0, 0, 0, 0.45, 0); else if (A === 'give') at(PM.pMoney, 'R', 0.75, 0.22, 0, 0, 0.12, 0); else if (A === 'serve') at(PM.pTray, 'R', 0.2, 0.35, 0);
 }
 // someone on a real seat: the feet on the floor (o.fl, or the ring of a bar stool), knees up when the seat is low
 const _ft = new Float32Array(9);

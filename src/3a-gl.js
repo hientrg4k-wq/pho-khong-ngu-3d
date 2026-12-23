@@ -219,7 +219,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D 
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 float sunShadow(vec3 p, vec3 n) {
   if (uShadowK <= 0.0) return 1.0;
@@ -261,15 +261,16 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
       if (t.a * (1.0 + lod * 0.28) < 0.45) discard;
     }
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
-${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, b = their folds
+${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, their folds come from the photo (uFold: usual brightness and strength)
   // heads and hands come from sharp pictures of their own (vHUV), near clothes show the weave of their cloth (uFab)
   float skn = 0.0, clo = 0.0, wv = 0.0;
-  { vec4 m = texture(uEmi, vUV); float f = m.b * 2.0; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
-    vec3 ph = vHM > 0 ? textureGrad(uHead, vHUV, hx * 0.8, hy * 0.8).rgb : uBT.z > 0.5 ? textureGrad(uMap, vUV * T4 - uBT.xy, ux * T4 * 0.8, uy * T4 * 0.8).rgb : textureGrad(uMap, vUV, ux * 0.8, uy * 0.8).rgb;
+  { vec2 m = texture(uEmi, vUV).rg; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
+    bool hd = vHM > 0 && vHM < 4; vec3 ph = hd ? textureGrad(uHead, vHUV, hx * 0.8, hy * 0.8).rgb : uBT.z > 0.5 ? textureGrad(uMap, vUV * T4 - uBT.xy, ux * T4 * 0.8, uy * T4 * 0.8).rgb : textureGrad(uMap, vUV, ux * 0.8, uy * 0.8).rgb;
     base = ph;
-    base = mix(base, vDyeS.rgb * f, m.r * min(vDyeS.a, 1.0)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(ph, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - m.r)); base = mix(base, vDyeP.rgb * f, m.g * vDyeP.a); base *= vCol;
-    float sk = smoothstep(0.02, 0.14, ph.r - ph.b) * smoothstep(0.2, 0.4, ph.r) * step(ph.g, ph.r); skn = vHM == 1 || vHM == 3 ? sk : 0.0;
-    clo = vHM > 0 ? 0.0 : 1.0 - sk * (1.0 - max(m.r, m.g));
+    float dt = m.r + m.g; vec2 f = clamp(1.0 + (dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.xz - 1.0) * uFold.yw, 0.16, 2.0); vec3 dyS = mix(ph, vDyeS.rgb * f.x, min(vDyeS.a, 1.0)), dyP = mix(ph, vDyeP.rgb * f.y, vDyeP.a);   // where shirt and trousers meet both are half there: no light line of the photo in between
+    base = mix(base, (dyS * m.r + dyP * m.g) / max(dt, 0.001), smoothstep(0.12, 0.55, dt)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(ph, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - smoothstep(0.12, 0.55, dt))); base *= vCol;
+    float sk = smoothstep(0.02, 0.14, ph.r - ph.b) * smoothstep(0.2, 0.4, ph.r) * step(ph.g, ph.r); skn = vHM == 1 || vHM == 3 || vHM == 4 ? sk * (1.0 - min(dt, 1.0)) : 0.0;
+    clo = hd ? 0.0 : 1.0 - sk * (1.0 - max(m.r, m.g));
     if (uFine > 0.0 && clo > 0.0) {
       vec3 w = textureGrad(uFab, vUV * vec2(64.0, 32.0), ux * 64.0 * vec2(1.0, 0.5), uy * 64.0 * vec2(1.0, 0.5)).rgb * 2.0 - 1.0;
       wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;

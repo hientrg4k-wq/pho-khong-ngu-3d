@@ -75,7 +75,6 @@ function aoProps() {
   one('aVua', q => { const N = 20, p = (t, r, y) => [Math.cos(t) * r * 1.02, y, Math.sin(t) * r * 0.9]; for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU, m = (a + b) / 2, h = i % 4 === 1 ? 3.72 : i % 2 ? 3.35 : 3.05, n = [Math.cos(m), 0.1, Math.sin(m)]; q.quad(p(a, 1, 2.62), p(b, 1, 2.62), p(b, 1.05, 3.02), p(a, 1.05, 3.02), n, gold); q.quad(p(a, 1.05, 3.02), p(b, 1.05, 3.02), p(m, 1.12, h), p(m, 1.12, h), n, gold); sBeam(q, p(a, 1.02, 2.64), p(b, 1.02, 2.64), 0.1, [0.85, 0.6, 0.2]); if (i % 4 === 1) { const c = p(m, 1.12, h + 0.06); blob(q, ...c, 0.1, 0.1, 0.1, 7, 5, i % 8 === 1 ? [0.95, 0.1, 0.12] : [0.12, 0.45, 0.95]); } } });
   one('aBay', q => { const N = 8; for (const s of [-1, 1]) { const c = [0.98, 2.02, 0.37 * s], e = t => [c[0] - Math.abs(Math.cos(t)) * 0.03 - Math.max(0, Math.cos(t) * 1) * 0.06, c[1] + Math.sin(t) * 0.25, c[2] + Math.cos(t) * 0.29 * s]; for (let i = 0; i < N * 2; i++) { const a = i / N * Math.PI, b = (i + 1) / N * Math.PI; sBeam(q, e(a), e(b), 0.07, gold); q.quad(c, e(a), e(b), c, [1, 0.1, 0], [0.2, 0.14, 0.1]); } sBeam(q, [0.88, 2.1, 0.66 * s], [0, 2.1, 0.74 * s], 0.06, gold); } sBeam(q, [1.02, 2.14, -0.1], [1.02, 2.14, 0.1], 0.07, gold); });
   one('aQuy', q => { const red = [0.62, 0.06, 0.05], P3 = [[1.02, 0.85], [1.16, 1.2], [1.14, 1.62], [1.08, 2.0], [1.0, 2.4], [0.84, 2.72]], Z = [0, 0.36, 0.66, 0.84], X = [0, -0.06, -0.24, -0.58]; for (const s of [-1, 1]) for (let j = 0; j < 5; j++) for (let i = 0; i < 3; i++) { const f = (jj, ii) => [P3[jj][0] + X[ii], P3[jj][1], s * Z[ii] * (jj === 0 ? 0.6 : jj === 5 ? 0.85 : 1)]; if (j === 2 && i === 1) { q.quad(f(j, i), f(j, i + 1), f(j + 1, i + 1), f(j + 1, i), [1, 0, s * 0.3], [0.02, 0.02, 0.02]); continue; } q.quad(f(j, i), f(j, i + 1), f(j + 1, i + 1), f(j + 1, i), [1 - i * 0.3, 0.1, s * (0.15 + i * 0.35)], j === 0 ? [0.45, 0.04, 0.04] : red); } for (const s of [-1, 1]) { sBeam(q, [1.1, 2.18, 0.12 * s], [0.95, 2.42, 0.62 * s], 0.14, [0.08, 0.05, 0.05]); sBeam(q, [0.92, 2.62, 0.4 * s], [1.02, 3.3, 0.62 * s], 0.2, [0.85, 0.78, 0.6]); sBeam(q, [1.18, 1.28, 0.26 * s], [1.26, 1.62, 0.3 * s], 0.1, [0.95, 0.92, 0.82]); blob(q, 1.0, 1.82, 0.5 * s, 0.09, 0.09, 0.09, 6, 4, [1, 0.85, 0.15]); } sBeam(q, [1.18, 1.26, -0.34], [1.18, 1.26, 0.34], 0.13, [0.05, 0.02, 0.02]); sBeam(q, [1.14, 1.95, 0], [1.3, 1.62, 0], 0.2, red); });
-  for (const [n, w, big] of [['aXich', 0.12, 0], ['aXich2', 0.2, 1]]) one(n, q => { const N = 22, p = t => { const a = t * TAU; return [0.1 + Math.cos(a) * (0.6 + Math.max(0, Math.cos(a)) * 0.74), 0.32 - Math.max(0, Math.cos(a)) * (1.05 + big * 0.35) + Math.max(0, -Math.cos(a)) * 0.25, Math.sin(a) * 0.86]; }; for (let i = 0; i < N; i++) sBeam(q, p(i / N), p((i + 1) / N), w, i % 2 ? gold : [0.95, 0.7, 0.24]); const c = p(0); blob(q, c[0] + 0.05, c[1] - 0.2, 0, 0.09, 0.2 + big * 0.1, 0.18 + big * 0.1, 9, 6, gold); });
 }
 // called by rpPerson with the head frame in _HB; hp puts a mesh on the head
 function aoDraw(a, look, mi, hp, yo, o, L, helm, d) {
@@ -86,14 +85,14 @@ function aoDraw(a, look, mi, hp, yo, o, L, helm, d) {
   if (a.kinh && !(a.mat && a.mat[0] === 'aQuy')) PK_FIT[a.kinh[0]] ? fit(a.kinh) : h(a.kinh, 1.2, -0.72, 0.1);
   if (a.lung) {
     const m = a.lung[0]; if (m === 'eScarf') instPushM(PM.eScarf, _HB, ...a.lung[1], 0); else if (m === 'kPack' && L.act && !/phone|text/.test(L.act)) return;
-    else { rigOut(_BM, RB['spine.003'], yo); const x = _BM[3], y = _BM[7], z = _BM[11]; rigOut(_BM, RB.head, yo); const p = Math.atan2(_BM[3] - x, Math.max(0.5, _BM[7] - y)), pt = clamp(p - 0.28, -0.2, 0.6) * 0.7; if (m === 'aXich' || m === 'aXich2') partAt(PM[m], _BM[3] - 0.42, _BM[7] - 0.35, _BM[11], 0, pt * 0.5, 0, a.lung[1]); else partAt(PM[m], x - 0.75, y + 1.1, z, 0, pt, 0, a.lung[1]); }
+    else pkWear(m, mi, yo, a.lung[1]);
   }
 }
 
 /* ---------- the screen ---------- */
 const aoHide = () => G.stars > 0 && G.seenT > 1.2;
 function aoOpen(V, grp) {
-  if (P.car) return; AO.open = { V, grp }; AO.tryOn = {}; AO.tab = grp; AO.spin = 0.35; AO.yaw = CAM.yaw + Math.PI; AO.was = aoFace(); G.state = 'shop'; releaseInputs(); P.aiming = false; P.vx = P.vy = 0; P.a = AO.yaw;
+  if (P.car) return; AO.open = { V, grp }; AO.tryOn = {}; AO.tab = grp; AO.spin = 0.35; AO.yaw = nhaFace(CAM.yaw + Math.PI); AO.was = aoFace(); G.state = 'shop'; releaseInputs(); P.aiming = false; P.vx = P.vy = 0; P.a = AO.yaw;
   const el = document.getElementById('shopScreen'); el.classList.add('ao'); document.getElementById('aoTabs').hidden = false; showScreen('shopScreen', true); aoRender();
 }
 function aoClose() {
@@ -136,7 +135,8 @@ function aoRender() {
 function aoCam(dt) {
   P.a = AO.yaw + AO.spin; const face = AO.tab === 'toc' || AO.tab === 'nhuom' || AO.tab === 'mu' || AO.tab === 'kinh' || AO.tab === 'mat', wide = VW > VH * 1.05, r = face ? 11 : wide ? 33 : 40, z = P.ez || 0, h = face ? 15.6 : 9.5, a = AO.yaw, sx = -Math.sin(a), sy = Math.cos(a), off = wide ? -r * 0.3 : 0, dy = wide ? 0 : -r * 0.22;
   const e = [P.x + Math.cos(a) * r + sx * off, z + h + (face ? 0.6 : 3) + dy, P.y + Math.sin(a) * r + sy * off], t = [P.x + sx * off, z + h + dy, P.y + sy * off]; if (e[1] < z + 2) e[1] = z + 2;
-  cam.x = P.x; cam.y = P.y; CAM.eye = e; CAM.tgt = t; CAM.near = 1.2; CAM.fovY = 0.75; CAM.dist = r;
+  let k = 1; if (HOMES.inside) { k = nhaFree(HOMES.inside, [P.x, t[1], P.y], e); for (let i = 0; i < 3; i++) { e[i] = (i === 1 ? t[1] : i ? P.y : P.x) * (1 - k) + e[i] * k; t[i] = (i === 1 ? t[1] : i ? P.y : P.x) * (1 - k) + t[i] * k; } }   // indoors: in front of the wall, a wider lens
+  cam.x = P.x; cam.y = P.y; CAM.eye = e; CAM.tgt = t; CAM.near = 1; CAM.fovY = Math.min(1.35, 2 * Math.atan(Math.tan(0.375) / k)); CAM.dist = r;
 }
 {
   const el = document.getElementById('shopScreen'); let x0 = null;

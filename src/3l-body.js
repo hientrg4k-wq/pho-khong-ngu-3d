@@ -139,6 +139,7 @@ function rigModels() {
     PM.seg[k] = glInst(g, 360);
   });
   RIGC.palmR = palm[RB['hand.R']]; RIGC.palmL = palm[RB['hand.L']];
+  if (RP3.on) { RIGC.palmR = [-0.33, 0.95, 0.06]; RIGC.palmL = [0.33, 0.95, 0.06]; }   // the middle of a closed hand of the scanned people, measured: 9.5 cm from the wrist
   sfModels();
   const kH = RB['hand.R'], kHead = RB.head, kNeck = RB.neck, kHips = RB.hips, kChest = RB['spine.003'];
   // head frame: the game's head (built from the base of the neck) on the head bone, upright at rest
@@ -149,7 +150,7 @@ function rigModels() {
   RIGC.chest = rigAttach(kChest, [neck[3], neck[7] - 7, 0]);
   // guns: the grip in the palm while aiming straight ahead (grip point of each gun mesh)
   rigPose('Pistol_Aim_Neutral', 0);
-  const H = rigOut(new Float32Array(12), kH), pR = m34pt(H, RIGC.palmR), GRIP = { pistol: [1, -1.9], smg: [2.8, -2.5], shotgun: [0.5, -0.4], rifle: [2.9, -2.8], ...VK_GRIP };
+  const H = rigOut(new Float32Array(12), kH), pR = m34pt(H, RIGC.palmR), GRIP = VK_GRIP;
   RIGC.gun = {}; for (const g in GRIP) RIGC.gun[g] = rigAttach(kH, [pR[0] - GRIP[g][0] * GUN_S, pR[1] - GRIP[g][1] * GUN_S, pR[2]], GUN_S);
   // blades (meshes made for the arm frame: grip at y -7.3, blade forward) with the arm hanging
   rigPose('Idle_Loop', 0);
@@ -279,7 +280,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   const loco = !!RL && pose === 'walk' && (!o.air || o.jp) && act !== 'cower';   // standing, walking, running: 3w2-gait.js
   if (RL && RL.near) wkNow(st, look, o, ex, RL.dt || 0);
   // hands busy with the weapon: aiming, striking, on guard. Otherwise the arms swing and the weapon hangs in the hand
-  const armed = o.gun ? (o.up === undefined || o.up > 0.5) || (o.fp && RL) : o.blade ? POLE(o.blade) || o.swing > 0 || (o.rdy && st.m < 0.4) : false, free = !!RL && loco && !armed;
+  const armed = o.gun ? (o.up === undefined || o.up > 0.5) || (o.fp && RL) : o.blade ? POLE(o.blade) ? vkPoleUp(st, o) : o.swing > 0 || (o.rdy && st.m < 0.4) : false, free = !!RL && loco && !armed;
   if (RL) { st.jp = o.jp; st.cw = o.crouch ? 1 : 0; st.gu = o.gun ? 1 : 0; } if (RL) gaitWant(st, loco, loco && !o.punch && !armed, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
@@ -296,7 +297,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (!lie) {
     if (free && !o.punch) { /* the gait moves the arms */ }
     else if (o.gun) rigMix([C.Pistol_Idle_Loop, tb, 1 - gup, C.Pistol_Aim_Neutral, 0, gup], UPPER);
-    else if (pole) rigMix([C.Pistol_Aim_Neutral, 0, 1], UPPER);
+    else if (pole) { if (armed) rigMix([C.Pistol_Aim_Neutral, 0, 1], UPPER); }
     else if (o.blade) { const sw = clamp(o.swing || 0, 0, 1); rigMix(sw > 0 ? [C.Sword_Attack, clamp(RIGC.strike + (0.55 - sw) * 0.7, 0, C.Sword_Attack.dur), 1] : [C.Sword_Idle, tb, 1], UPPER); }
     else if (o.punch) { if (!st.pOn) st.pS = G.t; rigMix([C.Punch_Jab, clamp(RIGC.jab - 0.2 + (G.t - st.pS) * 1.6, 0, RIGC.jab + 0.15), 1], UPPER); }
     st.pOn = !!o.punch;
@@ -324,10 +325,13 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (RL) gaitModel(rp);
   rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); RST = RIG.restT; RHK = 1;
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
+  if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
+  if (RL && sit && o.hz !== undefined) { const dz = o.hz / RIG.scale - RG[RB.hips][11]; for (let k = 0; k < RK; k++) RG[k][11] += dz; }   // on a car's seat: the hips right on it, whatever the clip does
   if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex); }
   if (RL && o.ik) rpWorld(o.ik, yo);
+  if (RL && o.fp && !lie) mtArms(o, sit);   // 3u3-mat.js
   if (RL) rpPerson(look, rp, F, ex, o, yo, lie, x, z, st, RL);
   else if (CHIBI.on) personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a);
   else if (sm) {
@@ -383,11 +387,8 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (!lie) {
     if ((o.gun && PM.gun[o.gun]) || (o.blade && PM.blade[o.blade])) {
       rigOut(_BM, RB['hand.R'], yo);
-      if (o.gun) { m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt); { const gc = VK_GRIP[o.gun] ? WHITE3 : GUNCOL; instPushM(PM.gun[o.gun], _O, gc[0], gc[1], gc[2], 0); } }
-      else if (pole) {
-        const p = m34pt(_BM, RIGC.palmR), th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0;
-        partAt(PM.blade[o.blade], p[0] + th * 10 - 2, p[1], p[2], 0, 0, 0, WHITE3);
-      }
+      if (o.gun) { m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt); instPushM(PM.gun[o.gun], _O, 1, 1, 1, o.fp ? 0.05 : 0); if (o.fp) mtMuzzle(_O, o.gun); }
+      else if (pole) vkPoleDraw(st, o, yo);
       else { m34mul(_Bt, _BM, RIGC.blade); m34mul(_O, _B, _Bt); instPushM(PM.blade[o.blade], _O, 1, 1, 1, 0); }
     }
   }

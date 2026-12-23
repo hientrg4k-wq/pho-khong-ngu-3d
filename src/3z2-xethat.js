@@ -253,7 +253,7 @@ function xeSeatsOf(o, st) {
   o.seats = [[sx, e[2]], [sx, -e[2]]]; if (o.rearX !== null) o.seats.push([o.rearX - 0.9, e[2]], [o.rearX - 0.9, -e[2]]);
   o.seatS = 0.96; o.seatY = Math.min(e[1] - 15.9 * 0.96, f - 17.2 * 0.96);
   // hands at quarter to three, feet on the pedals; the others: feet on the floor
-  o.mr = st ? { x: sx, y: o.seatY, px: sx, py: o.seatY, lean: 0, sw: 0, bar: [st[0] - 0.25, st[1] + 0.2, st[2] / 2 - 0.12], ft: [st[0] + 2.1, o.floor + 1.1, 0.95], pf: [sx + 5.6, o.floor + 1, 0.9] } : null;
+  o.mr = st ? { x: sx, y: o.seatY, px: sx, py: o.seatY, lean: 0, sw: 0, bar: [st[0] - 0.25, st[1] + 0.2, st[2] / 2 - 0.34], ft: [st[0] + 2.1, o.floor + 1.1, 0.95], pf: [sx + 5.6, o.floor + 1, 0.9] } : null;
   return o;
 }
 const XE_ST = [5.53, 8.39, -3.59, 1.19, 3.75, 3.97];
