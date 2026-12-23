@@ -53,7 +53,7 @@ const { openGame, checker } = require('./lib');
       G.stars = 0;
       // footsteps: one sound per stride while walking
       let steps = 0; const keepStep = sfxStep; sfxStep = () => { steps++; };
-      P.car = null; P.downT = 0; P.z = 0; P.vx = 90; P.vy = 0;
+      P.car = null; P.downT = 0; P.z = 0; P.vx = 17; P.vy = 0;
       for (let i = 0; i < 60; i++) stepsUpdate(true, 1 / 60);
       sfxStep = keepStep;
       res.steps = steps;
@@ -142,7 +142,7 @@ const { openGame, checker } = require('./lib');
   c.check('vệt máu mờ sau 40 giây, vết cháy sau 90 giây', r.after45 === 'scorch' && r.after95 === 0, { after45: r.after45, after95: r.after95 });
   c.check('âm thanh 3D: tiếng bên phải nghe ở loa phải, bên trái ở loa trái', !r.audio || (r.panR > 0.5 && r.panL < -0.5), { audio: r.audio, panR: r.panR, panL: r.panL });
   c.check('nhạc hành động: im khi yên bình, bật khi bị truy nã', !r.audio || (r.calm === 0 && r.wanted >= 2 && r.scoreLevel >= 2), r);
-  c.check('tiếng bước chân theo nhịp bước', !r.audio || (r.steps >= 2 && r.steps <= 4), { steps: r.steps });
+  c.check('tiếng bước chân theo nhịp bước', !r.audio || (r.steps >= 1 && r.steps <= 3), { steps: r.steps });
   c.check('các tiếng động mới phát không lỗi', !r.audio || r.soundOk);
   c.check('không có hạt NaN, WebGL không lỗi', r.bad === 0 && r.gl === 0, { bad: r.bad, gl: r.gl });
   c.done(g.errors);

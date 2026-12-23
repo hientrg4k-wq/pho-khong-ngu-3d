@@ -346,6 +346,7 @@ function clDismiss(V) {
   V.peds.length = 0; V.live = false;
 }
 function clMoveTo(p, J, tx, ty, sp, dt) {
+  sp = manPace(sp);
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
   if (d < 1.2) { J.mv = false; return true; }
   const st = Math.min(d, sp * dt); p.x += dx / d * st; p.y += dy / d * st; p.a = Math.atan2(dy, dx); p.phase += sp * dt * 0.17; J.mv = true;

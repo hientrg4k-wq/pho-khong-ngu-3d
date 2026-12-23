@@ -993,9 +993,7 @@ function joyDrive(v, jx, jy, mag, dt) {
   if (v.joyStuck > 0.35) { v.joyRev = 0.75; v.joyStuck = 0; }
 }
 function playerFoot(dt, c) {
-  // jumping: a short hop (X / NHẢY); up in the air cars pass under and bites miss
-  if (P.z > 0 || P.vz > 0) { P.vz -= (CHEAT.moon ? 230 : 600) * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; puffLand(P.x, P.y); } }
-  if (c.jump && !P.jumpHeld && P.z <= 0 && P.downT <= 0) { P.vz = CHEAT.moon ? 215 : 145; P.z = 0.01; P.crouch = false; sfxJump(); }
+  jumpStep(dt, c);   // jumping, vaulting over a car (1m-tocdo.js)
   // leaning (Num8/5 forward/back, Num4/6 sideways) and glancing aside (Q/E): eased so they look smooth
   const kl = 1 - Math.exp(-dt * 10);
   P.leanP += ((c.leanF ? 0.32 : c.leanB ? -0.22 : 0) - P.leanP) * kl;
@@ -1010,12 +1008,13 @@ function playerFoot(dt, c) {
   else { mx = c.mx; my = c.my; const l = Math.hypot(mx, my); if (l > 0) { mx /= l; my /= l; } run = c.sprint; }
   if (P.cover && coverMove(dt, mx, my, run, c.jump, c.fire)) return;   // hugging a wall or a car (6p-cover.js)
   if (run && P.crouch && Math.hypot(mx, my) > 0) P.crouch = false;
-  const spd = (P.crouch ? 34 : run ? 138 : 76) * (RU.fast > 0 ? 1.5 : 1) * beachSlow(P.ez), k = Math.min(1, 12 * dt);
-  P.vx += (mx * spd - P.vx) * k; P.vy += (my * spd - P.vy) * k;
+  if (P.vault) return;
+  const mag = Math.hypot(mx, my), spd = moveGoal(c, mag, run) / (mag || 1);
+  moveStep(mx * spd, my * spd, dt);
   P.x += P.vx * dt; P.y += P.vy * dt;
   const sp = Math.hypot(P.vx, P.vy);
   // first person (CAM.mode 3): the character faces where the view looks, even walking sideways
-  if (CAM.mode === 3) P.a = CAM.yaw; else if (sp > 6) P.a = Math.atan2(P.vy, P.vx);
+  if (CAM.mode === 3) P.a = CAM.yaw; else if (sp > 3 && P.z <= 0) P.a += wrapAng(Math.atan2(P.vy, P.vx) - P.a) * Math.min(1, 14 * dt);
   P.phase += sp * dt * 0.17;
   footCollide();
 }
@@ -1029,7 +1028,7 @@ function footCollide() {
       const cx = v.x + ca * o, cy = v.y + sa * o, ddx = P.x - cx, ddy = P.y - cy, d2 = ddx * ddx + ddy * ddy;
       if (d2 >= rs * rs) continue;
       const d = Math.sqrt(d2) || 0.01, nx = ddx / d, ny = ddy / d, vn = v.vx * nx + v.vy * ny;
-      if (P.z > 9) break;
+      if (P.z > 9 || P.vault) break;
       if (vn > 110 && P.downT <= 0) {
         if (FIGHTPHYS.on) { const h = fpCarHit(P, v, nx, ny); FP_NOPUSH = true; try { hurtPlayer(h.dmg * 0.5); } finally { FP_NOPUSH = false; } knockPlayer(h.nx, h.ny, h.u); P.downT = clamp(0.8 + h.u / 110, 1.2, 3.5); P.fpSlide = true; P.fpSv = null; }
         else { hurtPlayer((vn - 90) * 0.2); knockPlayer(nx, ny, 0, v); }
@@ -1244,7 +1243,7 @@ function exitCar(forced) {
   const sp = v.speed, wasPass = P.pass;
   if (wasPass) { P.pass = false; PASS.m = null; PASS.stop = ''; v.keep = false; v.ai = null; }
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;
-  P.car = null; P.z = 0; P.vz = 0;
+  P.car = null; P.z = 0; P.vz = 0; P.vault = null; P.preT = P.landT = 0;
   if (v.passenger && (v.passenger.me || v.passenger.mate)) v.passenger = null;   // the player on the back (6m-doors.js) / a teammate on the back: no stranger appears
   if (v.passenger) { const pp = spawnPedFree(v.x - Math.sin(v.a) * 14, v.y + Math.cos(v.a) * 14); pp.look = v.passenger.look || pp.look; if (sp > 120) knockPed(pp, v, -Math.sin(v.a), Math.cos(v.a)); v.passenger = null; missionPassengerLost(); }
   // out of the driver's side (left), or the passenger's side after riding
@@ -1502,7 +1501,7 @@ function spawnPedNear(cx, cy, minD, maxD, allowView) {
     const d = dist(_lp.x, _lp.y, cx, cy); if (d < minD || d > maxD) continue;
     if (!allowView && inView(_lp.x, _lp.y, 40)) continue;
     const p = spawnPed(r, t);
-    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(13, 19) * (p.pace || 1); }   // villagers: conical hats, unhurried
+    if (r.type === 'village') { p.look.hat = Math.random() < 0.7; p.spd = rr(10.5, 14.5) * (p.pace || 1); }   // villagers: conical hats, unhurried
     return p;
   }
   return null;
@@ -1881,7 +1880,7 @@ function contactsUpdate() {
       if (c.inside) continue;
       if (P.car && P.car.speed > 140) continue;
       c.inside = true;
-      if (TC.on || DP.on || DD.on) continue;   // no job offers popping up in the middle of a big event
+      if (TC.on || DP.on || DD.on || (SE.on && dist(P.x, P.y, SE.on.x, SE.on.y) < 260)) continue;   // no job offers popping up in the middle of a big event
       if (G.stars > 0) toast('Cắt đuôi cảnh sát trước rồi hãy nhận việc');
       else openDialog(c);
     } else if (d > 80) c.inside = false;

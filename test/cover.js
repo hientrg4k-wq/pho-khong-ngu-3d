@@ -32,7 +32,7 @@ const { openGame, checker } = require('./lib.js');
     res.gap = cv ? +coverGap(cv, P.x, P.y).toFixed(1) : -1;
     // slide along the face
     const x0 = P.x, y0 = P.y, tx = -cv.ny, ty = cv.nx;
-    mv(40, tx, ty);
+    mv(75, tx, ty);
     res.slid = +(((P.x - x0) * tx + (P.y - y0) * ty)).toFixed(1);
     res.gap2 = +coverGap(cv, P.x, P.y).toFixed(1);
     // shot at from beyond the wall: most of it stopped; from the open street: all of it
@@ -47,7 +47,7 @@ const { openGame, checker } = require('./lib.js');
     P.aiming = false; mv(40, 0, 0);
     res.duck = !cv.pop && P.crouch && dist(P.x, P.y, cv.hx, cv.hy) < 4;
     // slide to the end of the wall (it stops there), then lean out of the corner to shoot
-    mv(600, tx, ty); cv.edgeT = 0; mv(2, 0, 0);
+    mv(1700, tx, ty); cv.edgeT = 0; mv(2, 0, 0);
     res.endGap = +coverGap(cv, P.x, P.y).toFixed(1); res.edge2 = cv.edge;
     P.aiming = true; mv(30, 0, 0, true); res.lean2 = +dist(P.x, P.y, cv.hx, cv.hy).toFixed(1);
     P.aiming = false; mv(40, 0, 0); res.back2 = +dist(P.x, P.y, cv.hx, cv.hy).toFixed(1);

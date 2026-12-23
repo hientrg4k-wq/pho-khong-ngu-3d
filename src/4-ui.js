@@ -353,10 +353,10 @@ function ambienceUpdate(play, inCar, dt) {
 // the player's own footsteps, one per stride
 function stepsUpdate(play, dt) {
   if (!play || P.car || P.downT > 0 || P.z > 0.5) { AMB.stepD = 0; return; }
-  const sp = Math.hypot(P.vx, P.vy); if (sp < 20) { AMB.stepD = 0; return; }
-  const run = sp > 110;
+  const sp = Math.hypot(P.vx, P.vy); if (sp < 5) { AMB.stepD = 0; return; }
+  const run = sp > 27;
   AMB.stepD += sp * dt;
-  if (AMB.stepD > (run ? 30 : 22)) { AMB.stepD = 0; sfxStep(P.x, P.y, surfaceAt(P.x, P.y) === SURF.dirt, (G.wet || 0) > 0.3, run); }
+  if (AMB.stepD > gaitWay(sp) / 2) { AMB.stepD = 0; sfxStep(P.x, P.y, surfaceAt(P.x, P.y) === SURF.dirt, (G.wet || 0) > 0.3, run); }
 }
 function musicUpdate() {
   const c = AU.ctx; if (!c) return;
@@ -504,7 +504,7 @@ function computeHint() {
     if (G.tut === 1) return ['LẠI GẦN MỘT CHIẾC XE ĐỂ LÊN XE', false];
     const down = mates.find(m => m.state === 'down' && dist(m.x, m.y, P.x, P.y) < 120);
     if (down) return [dist(down.x, down.y, P.x, P.y) < 40 ? 'ĐANG ĐỠ ' + down.name.toUpperCase() + ' DẬY…' : 'ĐỨNG SÁT ĐỂ ĐỠ ' + down.name.toUpperCase() + ' DẬY', true];
-    const rc = Math.hypot(P.vx, P.vy) < 40 && mates.length < MATE_MAX ? recruitCandidate() : null;
+    const rc = Math.hypot(P.vx, P.vy) < 24 && mates.length < MATE_MAX ? recruitCandidate() : null;
     if (rc) return [(IN.touch ? 'CHẠM ĐỘI ĐỂ ' : 'NHẤN G ĐỂ ') + (rc.ally ? 'GỌI LÍNH ĐI CÙNG' : 'RỦ LÀM ĐỒNG ĐỘI'), false];
     if (nearestArmory(P.x, P.y, 90)) return ['KHO VŨ KHÍ · BƯỚC VÀO ĐỂ NẠP ĐẠN, ĐỒNG ĐỘI TỰ LẤY SÚNG Ở ĐÂY', false];
   }

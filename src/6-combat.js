@@ -535,6 +535,7 @@ function navigate(e, tx, ty, spd, dt) {
   steer(e, gx, gy, spd, dt);
 }
 function steer(e, gx, gy, spd, dt) {
+  spd *= FOOT_K;   // real speeds: 1m-tocdo.js
   // no progress for a while: sidestep and plan again
   e.chkT = (e.chkT || 0) - dt;
   if (e.chkT <= 0) {
@@ -544,7 +545,7 @@ function steer(e, gx, gy, spd, dt) {
   }
   let ang = Math.atan2(gy - e.y, gx - e.x);
   if (e.wigT > 0) { e.wigT -= dt; ang += e.wigA; }
-  const k = Math.min(1, dt * 8);
+  const k = Math.min(1, dt * 6);
   e.vx += (Math.cos(ang) * spd - e.vx) * k; e.vy += (Math.sin(ang) * spd - e.vy) * k;
   e.x += e.vx * dt; e.y += e.vy * dt;
   if (Math.hypot(e.vx, e.vy) > 4) e.a = Math.atan2(e.vy, e.vx);
@@ -699,7 +700,7 @@ function zombieAttack(z, t) {
   const d = ZK[z.kind];
   if (t === P) {
     if (P.car) { damageVehicle(P.car, d.dmg * 0.45, null); sparks(z.x, z.y, 2); sfxThud(z.x, z.y); camShake(2); }
-    else if (P.z > 8) { /* jumped over the bite */ }
+    else if (P.z > 2.5) { /* jumped over the bite */ }
     else { hurtPlayer(d.dmg, Math.atan2(z.y - P.y, z.x - P.x)); bleed(P.x, P.y, Math.cos(Math.atan2(P.y - z.y, P.x - z.x)), Math.sin(Math.atan2(P.y - z.y, P.x - z.x)), 2); sfxBite(z.x, z.y); const a = Math.atan2(P.y - z.y, P.x - z.x); if (FIGHTPHYS.on) fpHitPlayer(Math.cos(a), Math.sin(a), FP_ZSTRIKE[z.kind] || 1200); else { P.vx += Math.cos(a) * 60; P.vy += Math.sin(a) * 60; } }
   } else if (t.ally) {
     sfxBite(t.x, t.y); hurtAlly(t, d.dmg * (t.mil ? 0.8 : 1), Math.cos(z.a), Math.sin(z.a));
@@ -745,7 +746,7 @@ function zombieUpdate(z, dt) {
   if (d < reach) {
     z.vx *= 0.5; z.vy *= 0.5; z.a = Math.atan2(ty - z.y, tx - z.x); z.phase += dt * 4;
     if (z.atkCD <= 0) { z.atkCD = z.kind === 'runner' ? 0.7 : zHeavy(z) ? 1.3 : 1.0; zombieAttack(z, t); }
-  } else navigate(z, tx, ty, z.march && d > 700 ? z.spd * 1.6 : z.spd, dt);
+  } else navigate(z, tx, ty, z.march && d > 700 ? z.spd * 2.4 : z.spd, dt);
 }
 function zombiesUpdate(dt) {
   if (!zombies.length && !ZG.on) return;

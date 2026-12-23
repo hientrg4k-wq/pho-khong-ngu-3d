@@ -87,7 +87,7 @@ function coverMove(dt, mx, my, run, jump, fire) {
     vx = (cv.hx - P.x) * 9; vy = (cv.hy - P.y) * 9;     // duck back behind it
   } else {
     // slide along the face, held at hugging distance
-    vx = tx * along * 34; vy = ty * along * 34;
+    vx = tx * along * MOVE.cover; vy = ty * along * MOVE.cover;
     const g = coverGap(cv, P.x, P.y);
     if (g >= 0) { vx -= cv.nx * (g - COVER_HUG) * 8; vy -= cv.ny * (g - COVER_HUG) * 8; }
     // never slide off its end
@@ -98,7 +98,7 @@ function coverMove(dt, mx, my, run, jump, fire) {
   P.vx = vx; P.vy = vy; P.x += vx * dt; P.y += vy * dt;
   if (!P.aiming && CAM.mode !== 3) P.a = Math.atan2(-cv.ny, -cv.nx);      // facing the cover (and whoever is beyond it)
   else if (CAM.mode === 3) P.a = CAM.yaw;
-  P.phase += Math.abs(along) * 34 * dt * 0.17;
+  P.phase += Math.abs(along) * MOVE.cover * dt * 0.17;
   footCollide();
   return true;
 }

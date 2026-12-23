@@ -58,7 +58,7 @@ function dpDayTick(dt) {
     }
   }
   DP.fol.forEach((q, i) => {
-    if (P.car) { if (q.in) { q.x = px; q.y = py; return; } if (dist(q.x, q.y, px, py) < 34 && P.car.speed < 60) { q.in = true; sfxDoor(); return; } if (dist(q.x, q.y, px, py) < 420) castGo(q, px, py, 58, dt); else { q.mv = false; q.act = 'wave'; } return; }
+    if (P.car) { if (q.in) { q.x = px; q.y = py; return; } if (dist(q.x, q.y, px, py) < 34 && P.car.speed < 60) { q.in = true; sfxDoor(); return; } if (dist(q.x, q.y, px, py) < 420) castGo(q, px, py, dist(q.x, q.y, px, py) > 60 ? 112 : 58, dt); else { q.mv = false; q.act = 'wave'; } return; }
     if (q.in) { q.in = false; const a = P.a + Math.PI / 2 + i; q.x = P.x + Math.cos(a) * 12; q.y = P.y + Math.sin(a) * 12; if (solidAt(q.x, q.y)) { q.x = P.x; q.y = P.y; } }
     q.act = null; const a = P.a + Math.PI + (i % 2 ? 0.4 : -0.4), r = 12 + i * 8, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r, k = dist(q.x, q.y, x, y); if (k > 700) { q.x = x; q.y = y; } else if (k > 7) castGo(q, x, y, k > 60 ? 78 : 40, dt); else q.mv = false;
   });

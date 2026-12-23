@@ -124,8 +124,8 @@ const { openGame, checker } = require('./lib');
     // walkers find the sea bridge between the base and the city, both ways
     const walk = (x, y, tx, ty, secs) => { const e = { x, y, a: 0, vx: 0, vy: 0, phase: 0, pathT: 0, pi: 0 }; for (let i = 0; i < 60 * secs; i++) navigate(e, tx, ty, 120, 1 / 60); return e; };
     const bx = BASE.gx, by = BASE.y1 - 120;
-    const out = walk(bx, by, CELL, CAUSE[1], 60); res.baseToCity = { x: Math.round(out.x), y: Math.round(out.y), d: Math.round(dist(out.x, out.y, CELL, CAUSE[1])) };
-    const inn = walk(400, CAUSE[1] - 300, bx, by, 65); res.cityToBase = { x: Math.round(inn.x), y: Math.round(inn.y), inBase: inBase(inn.x, inn.y) };
+    const out = walk(bx, by, CELL, CAUSE[1], 115); res.baseToCity = { x: Math.round(out.x), y: Math.round(out.y), d: Math.round(dist(out.x, out.y, CELL, CAUSE[1])) };
+    const inn = walk(400, CAUSE[1] - 300, bx, by, 125); res.cityToBase = { x: Math.round(inn.x), y: Math.round(inn.y), inBase: inBase(inn.x, inn.y) };
     // draw the base
     G.clockLock = 12 * 60; P.x = BASE.gx; P.y = BASE.y1 + 120; P.a = -Math.PI / 2; CAM.yaw = -Math.PI / 2; step(30); render(); res.glErr = gl.getError();
     return res;

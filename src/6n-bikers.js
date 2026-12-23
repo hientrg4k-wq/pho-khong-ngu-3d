@@ -984,7 +984,7 @@ function escortPack(p, dt, L, riding) {
   const pv = P.car, tg = pv || P;
   const d = dist(L.x, L.y, tg.x, tg.y);
   // the player on foot close by and not running off: everyone off the bikes
-  if (onFoot && d < 170 && Math.hypot(P.vx, P.vy) < 90) {
+  if (onFoot && d < 170 && Math.hypot(P.vx, P.vy) < 45) {
     for (const v of riding) bikerOff(v, 0);
     for (const e of crew.members) e.thinkT = 0;
     p.mode = 'escortFoot'; const e = walkers[0] || crew.members[0]; if (e) say(e, 'bkFoot', true);

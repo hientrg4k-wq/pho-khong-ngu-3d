@@ -140,7 +140,7 @@ function nvRongTick(dt) {
   if ((NV.rongT -= dt) > 0) return; NV.rongT = 3;
   const h = G.clock / 60; if (ZG.on || HORDE.on || h < 5 || h > 21.5 || NV.rong.length >= (LOWEND ? 2 : 4)) return;
   const L = peds.filter(p => p.state === 'walk' && p.role === 'ped' && !p.rong && !p.job && dist2(p.x, p.y, cam.x, cam.y) < 700 * 700 && !inView(p.x, p.y, 40)); if (!L.length) return;
-  const p = pick(L); p.look = vnDress('baba'); p.rong = { c: Math.floor(Math.random() * 3) }; p.rongT = rr(1, 5); p.spd = rr(20, 26); NV.rong.push(p);
+  const p = pick(L); p.look = vnDress('baba'); p.rong = { c: Math.floor(Math.random() * 3) }; p.rongT = rr(1, 5); p.spd = rr(12, 15); NV.rong.push(p);
 }
 function nguoiVietUpdate(dt) { if (!NV.on) return; for (const V of NV.stands) if (V.live && V.nv === 'cau') nvCauTick(V, dt); nvRongTick(dt); }
 

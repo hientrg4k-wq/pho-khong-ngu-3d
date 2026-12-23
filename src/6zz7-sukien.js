@@ -14,6 +14,7 @@ function castP(look, x, y, a, phase, moving, o) {
 // someone who walks through points: {look, x, y, a, sp, ph, mv}; true when there
 function castGo(q, x, y, sp, dt) {
   const dx = x - q.x, dy = y - q.y, d = Math.hypot(dx, dy); if (d < 1.5) { q.mv = false; return true; }
+  sp = manPace(sp);
   const s = Math.min(d, sp * dt); q.x += dx / d * s; q.y += dy / d * s; q.a += angDiff(Math.atan2(dy, dx), q.a) * Math.min(1, dt * 8); q.ph += s * 0.17; q.mv = true; return false;
 }
 function castBar(x, y, S, text, col) { floatText(x, y, text, col || '#ffe08a'); }

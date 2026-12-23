@@ -797,13 +797,16 @@ function zombieAllyTarget(z, bd) {
 }
 
 /* ---------- drawing ---------- */
+// the gun is up to shoot; running up to somebody it stays low. A blade is held on guard only close to the enemy
+const foeNear = e => !!e.tgt && dist2(e.x, e.y, e.tgt.x, e.tgt.y) < 95 * 95;
+const gunReady = e => e.fireCD > 0 || !!e.tgt && (Math.hypot(e.vx, e.vy) < 28 || foeNear(e));
 function drawAllies3() {
   const dq = QB.decN, aq = QB.decA, shadowA = 0.5 - R3.night * 0.18;
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, punch: e.weapon === 'fist' && e.swingT > 0.06 });
-    if (o.gun) o.up = raiseGun(e, !!e.tgt || e.fireCD > 0);
+    if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;

@@ -34,7 +34,7 @@ const { openGame, checker } = require('./lib');
     // ---- a street fight: spread round the player, backup by car, drive-by, giving up, running away ----
     const D = GANG_DEFS[2], s1 = freeSpotNear(P.x, P.y, 160, 200, false); P.weapon = 'pistol'; P.ammo.pistol = 99;
     const crew = spawnCrew(s1.x, s1.y, D, 5); for (const e of crew.members) allyGive(e, 'pistol');
-    gangProvoke(crew); step(60 * 3);
+    gangProvoke(crew); step(60 * 5);
     const angs = crew.members.filter(e => e.state === 'fight').map(e => Math.atan2(e.y - P.y, e.x - P.x));
     let spread = 0; for (const a of angs) for (const b of angs) spread = Math.max(spread, Math.abs(wrapAng(a - b)));
     res.spread = spread; res.ring = spread > 0.6;

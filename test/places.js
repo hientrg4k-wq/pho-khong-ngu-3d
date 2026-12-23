@@ -44,10 +44,10 @@ const { openGame, checker } = require('./lib');
     if (CLP.sit) clStand(); P.hp = PLAYER_HP;
     // from the road down the sand into the sea, out to the buoys and no further, and back
     put(300, 9960); step(60); out.people = B.V.peds.length; out.roles = [...new Set(B.V.peds.map(p => p.job && p.job.role))];
-    put(-40, 9900); step(5); const z0 = P.ez; walk(-150, 9900, 6); out.wade = +P.ez.toFixed(1); walk(-250, 9900, 9); out.swim = +P.ez.toFixed(1); out.swims = B.swims;
-    walk(-420, 9900, 8); out.out = Math.round(P.x); walk(30, 9900, 16); out.back = Math.round(P.x); out.dry = +P.ez.toFixed(1); out.z0 = +z0.toFixed(1);
+    put(-40, 9900); step(5); const z0 = P.ez; walk(-150, 9900, 20); out.wade = +P.ez.toFixed(1); walk(-250, 9900, 20); out.swim = +P.ez.toFixed(1); out.swims = B.swims;
+    walk(-420, 9900, 18); out.out = Math.round(P.x); walk(30, 9900, 60); out.back = Math.round(P.x); out.dry = +P.ez.toFixed(1); out.z0 = +z0.toFixed(1);
     // the pier: up on it, all the way to the end, the rail holds
-    const p = B.pier; put(p.x0 + 24, p.y); step(3); walk(-60, p.y, 5); out.pier = +P.ez.toFixed(1); walk(p.x1 + 6, p.y, 8); out.pierEnd = [Math.round(P.x), +P.ez.toFixed(1)]; walk(-280, p.y + 60, 3); out.rail = Math.round(Math.abs(P.y - p.y));
+    const p = B.pier; put(p.x0 + 24, p.y); step(3); walk(-60, p.y, 26); out.pier = +P.ez.toFixed(1); walk(p.x1 + 6, p.y, 26); out.pierEnd = [Math.round(P.x), +P.ez.toFixed(1)]; walk(-280, p.y + 60, 7); out.rail = Math.round(Math.abs(P.y - p.y));
     // a car driven at the sea does not get away over the water
     const v = makeVehicle('sedan', -20, 9700, Math.PI, { role: 'player' }); v.keep = true; put(v.x, v.y + 14); enterCar(v); for (let i = 0; i < 60 * 7; i++) { IN.keys.add('w'); step(1); } IN.keys.clear(); out.carX = Math.round(v.x); exitCar(true); vehicles.splice(vehicles.indexOf(v), 1);
     // a lounger: lie down, health comes back slowly
@@ -65,9 +65,9 @@ const { openGame, checker } = require('./lib');
     const put = (x, y) => { P.x = x; P.y = y; P.vx = P.vy = 0; P.ez = 0; P._ef = ELEV_F; P._ex = x; P._ey = y; };
     const walk = (tx, ty, s) => { IN.keys.clear(); IN.codes.clear(); IN.keys.add('w'); for (let i = 0; i < s * 60; i++) { CAM.yaw = Math.atan2(ty - P.y, tx - P.x); CAM.userT = 0; step(1); if (Math.hypot(tx - P.x, ty - P.y) < 3) break; } IN.keys.clear(); step(5); };
     const cx = MK.r.cx, I = MK.r.in; put(cx, I.y0 - 30); step(60); out.before = MK.inside;   // the north gate (Cô Ba stands at the south one)
-    walk(cx, MK.r.cy - 80, 6); out.inside = MK.inside; out.cam = homeCamOn(); out.stalls = MK.stalls.length; out.types = new Set(MK.stalls.map(S => S.type)).size;
+    walk(cx, MK.r.cy - 80, 25); out.inside = MK.inside; out.cam = homeCamOn(); out.stalls = MK.stalls.length; out.types = new Set(MK.stalls.map(S => S.type)).size;
     // straight through and out of the far gate
-    walk(cx, MK.r.cy - 16, 4); walk(I.x0 - 20, MK.r.cy - 16, 9); out.through = !MK.inside && P.x < I.x0;
+    walk(cx, MK.r.cy - 16, 15); walk(I.x0 - 20, MK.r.cy - 16, 35); out.through = !MK.inside && P.x < I.x0;
     put(cx - 60, MK.y0 + 93); let worst = 0, inSt = 0; for (let k = 0; k < 90; k++) { step(60); worst = Math.max(worst, MK.V.peds.length); for (const p of MK.V.peds) if (p.job && (p.job.role === 'ms' || p.job.role === 'porter') && solidAt(p.x, p.y)) inSt++; }
     out.talk = Object.assign({}, MK.n), out.done = MK.done; out.deals = MK.deals; out.bags = MK.V.peds.filter(p => p.job && p.job.bag).length; out.side = MK.side || 0; out.peds = worst; out.inSt = inSt;
     const near = MK.stalls.filter(S => dist(S.x, S.vy, P.x, P.y) < 100); out.manned = near.filter(S => S.p).length / near.length;

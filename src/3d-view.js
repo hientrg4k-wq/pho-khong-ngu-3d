@@ -97,7 +97,7 @@ function updateCamera(dt) {
     CAM.look = 0;
     const sp = Math.hypot(P.vx, P.vy);
     // gun up: the camera stays put (the character turns toward the mouse point instead)
-    if (!gunAiming() && !lock && CAM.userT > 1 && sp > 30) {
+    if (!gunAiming() && !lock && CAM.userT > 1 && sp > 9) {
       // drift back behind the character as it walks away from the camera; walking toward the
       // camera or sideways never spins it around
       const d = wrapAng(Math.atan2(P.vy, P.vx) - CAM.yaw);
@@ -163,7 +163,7 @@ function fpCamera(dt) {
     CAM.look = 0;
     // the character faces where the view looks; the gun fires at the crosshair (or the cursor)
     yaw = CAM.yaw = wrapAng(CAM.yaw);
-    const sp = Math.hypot(P.vx, P.vy), bob = sp > 8 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 80) : 0;
+    const sp = Math.hypot(P.vx, P.vy), bob = sp > 4 && P.z <= 0 && !REDUCED_MOTION ? Math.sin(P.phase * 2) * 0.3 * Math.min(1, sp / 36) : 0;
     eye = [P.x - Math.cos(yaw) * 1.2, (CHIBI.on ? (P.crouch ? 10.8 : 14.2) : (RP3.on ? P.crouch ? 11.6 : 15.9 : P.crouch ? 13.2 : 17.7)) + P.z + (P.ez || 0) + bob, P.y - Math.sin(yaw) * 1.2];
     yaw += CAM.gl || 0;
   }

@@ -89,7 +89,7 @@ function tagTick(dt) {
   for (const z of ZONES) if (z._tag !== z.own) { if (z._tag !== undefined) for (const g of TAGS.list) if (g.z === z && g.own !== z.own) { g.was = g.own; g.own = z.own; g.k = 0; } z._tag = z.own; }   // the zone changed hands in a fight
   for (const g of TAGS.list) if (g.k < 1 && !(J && J.g === g)) { g.k = Math.min(1, g.k + dt / 2.5); if (g.k >= 1) g.was = null; }
   if (J) {
-    const g = J.g; if (Math.hypot(P.vx, P.vy) < 25 && !(P.downT > 0) && dist(P.x, P.y, J.x, J.y) < 14) { P.x = J.x; P.y = J.y; }   // someone brushing past does not spoil it
+    const g = J.g; if (Math.hypot(P.vx, P.vy) < 14 && !(P.downT > 0) && dist(P.x, P.y, J.x, J.y) < 14) { P.x = J.x; P.y = J.y; }   // someone brushing past does not spoil it
     if (P.car || P.downT > 0 || P.hp <= 0 || dist(P.x, P.y, J.x, J.y) > 9) { TAGS.job = null; toast('Bỏ dở, tường chưa đổi'); return; }
     J.t += dt; P.a = g.a + Math.PI; const u = Math.sin(J.t * 3.1) * 9, tx = -Math.sin(g.a), ty = Math.cos(g.a), c = tagMe().tag; CLP.act = 'spray'; CLP.actT = 0.25;
     if (Math.random() < dt * 34) addPart('puff', g.x + tx * u + Math.cos(g.a) * 2, g.y + ty * u + Math.sin(g.a) * 2, Math.cos(g.a) * 8 + rr(-8, 8), Math.sin(g.a) * 8 + rr(-8, 8), rr(0.3, 0.6), rr(1.4, 2.8), { c, h: rr(8, 14), vh: -4 });

@@ -2,7 +2,7 @@
    From SỰ KIỆN: blocks of soldiers in step, the flag, armoured cars, tanks, trucks and helicopters pass
    a stand by the park on the ĐẠI LỘ (y = AVE_Y), people waving on both pavements. Everything is a place
    on one line (DBI.s, the way gone), so the blocks stay in line. The march is played by the game. */
-const DBI = { on: false, s: 0, t: 0, cars: [], blocks: [], crowd: [], at: { x: 2330, y: AVE_Y }, x0: 1560, V: 27, done: 0, shut: [], beat: -1, film: false, helis: [] };
+const DBI = { on: false, s: 0, t: 0, cars: [], blocks: [], crowd: [], at: { x: 2330, y: AVE_Y }, x0: 1560, V: 19, done: 0, shut: [], beat: -1, film: false, helis: [] };
 const PR_BLOCKS = [
   { n: 'KHỐI LỤC QUÂN', shirt: '#4b5a32', pants: '#3a4428', cap: '#3f4c2b' }, { n: 'KHỐI HẢI QUÂN', shirt: '#f2f4f6', pants: '#f2f4f6', cap: '#f4f6f8' },
   { n: 'KHỐI PHÒNG KHÔNG, KHÔNG QUÂN', shirt: '#2f5f9e', pants: '#23416e', cap: '#26497e' }, { n: 'KHỐI NỮ QUÂN Y', shirt: '#eef2ee', pants: '#4b5a32', cap: '#4b5a32', fem: true },

@@ -127,8 +127,8 @@ function rpLife(st, x, z, a, moving, o, ex) {
   const dt = Math.min(0.1, Math.max(0, G.t - (st.lt === undefined ? G.t : st.lt))); st.lt = G.t; _RL.dt = dt;
   if (st.la === undefined) { st.la = a; st.lv = 0; st.ln = st.lf = 0; st.gw = 0; st.hy = 0; st.still = 0; }
   if (dt > 0) {
-    const w = clamp(wrapAng(a - st.la) / dt, -6, 6), v = moving ? st.v : 0, ac = clamp((v - st.lv) / dt / 400, -1, 1), k = Math.min(1, dt * 7);
-    st.ln += ((moving ? clamp(-w * v * 0.0006, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? ac * 0.1 : 0) - st.lf) * k;
+    const w = clamp(wrapAng(a - st.la) / dt, -6, 6), v = moving ? st.v : 0, ac = clamp((v - st.lv) / dt / 90, -1, 1), k = Math.min(1, dt * 7);
+    st.ln += ((moving ? clamp(-w * v * 0.0013, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? ac * 0.1 : 0) - st.lf) * k;
     st.la = a; st.lv = v; st.still = moving ? 0 : st.still + dt;
     if (o.hp !== undefined) { if (st.hp !== undefined && o.hp < st.hp - 0.5) st.hit = 0.33; st.hp = o.hp; } if (st.hit > 0) st.hit -= dt;
   }
@@ -155,7 +155,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
   if (!want && !o.gun && !act && st.still > 1) want = Math.sin(tb * 0.23) * Math.max(0, Math.sin(tb * 0.41)) * 0.6;   // looks about
   st.hy += (want - st.hy) * Math.min(1, L.dt * 5); st.nd = (st.nd || 0) + (nod - (st.nd || 0)) * Math.min(1, L.dt * 6);
-  const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (st.v > 60 ? 4.5 : 1.7)), hy = -st.hy;
+  const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
   T('spine.002', br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14, sit ? 0 : Math.sin(tb * 0.37) * 0.02);
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
@@ -190,7 +190,7 @@ function rpReach(s, x, y, z, px, py, pz, w, roll) {
    table (o.job) a little routine picks: drink, eat, cheers, smoke, cook, chop, sweep, serve; standing about: hips, cross, back, pocket */
 const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', null, 'pocket', 'back', 'text', 'smoke'];
 function rpRoutine(st, act, tb, o, sit, ex) {
-  if (act || o.gun || o.blade || o.punch || o.air || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
+  if (act || o.gun || o.blade || o.punch || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
   const slot = (n, len) => { const k = Math.floor(tb / len + ex.h % 7); return hash3(ex.h % 9973, k, 17) % n; };
   if (sit) return o.job ? RP_SIT_ACTS[slot(RP_SIT_ACTS.length, 5.5)] : null;
   if (st.m > 0.3) return o.job === 'serve' || o.job === 'waiter' ? 'serve' : null;
@@ -205,9 +205,9 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
-  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk' && !o.crouch) { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
+  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (lo > 0.02 && !sit && !lie && pose === 'walk') { R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, GUN_LONG[o.gun] ? lo : lo * (1 - 0.85 * gaitRun(st.v) * st.m)); if (GUN_LONG[o.gun]) Lh(0.03, hp[7] + 0.05, 0.42, 1, -0.2, -0.3, lo); } }   // not aiming: the gun comes down to the hip, muzzle to the ground
   else if (o.blade) gr = 1; else if (o.punch) gl = gr = 1.15;
-  else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 90 && st.m > 0.5) gl = gr = 0.7;
+  else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
     switch (A) {

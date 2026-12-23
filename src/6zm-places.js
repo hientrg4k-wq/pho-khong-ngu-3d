@@ -672,7 +672,7 @@ function placesTick(dt) {
   if (M) { if (M.live) mkTalks(dt); else if (MK.talks.length) MK.talks.length = 0; }
   if (B.live) beachBall(dt);
   if (CLP.sit && CLP.sit.lounge && P.hp < PLAYER_HP) P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.012 * dt);
-  if ((P.ez || 0) < -10 && !P.car && P.active) { if (!BEACH.in) { BEACH.in = true; BEACH.swims++; toast('Xuống biển tắm!'); } if (Math.hypot(P.vx, P.vy) > 20 && Math.random() < dt * 5) addPart('dust', P.x + rr(-3, 3), P.y + rr(-3, 3), rr(-9, 9), rr(-9, 9), 0.5, 2.5); } else if ((P.ez || 0) > -4) BEACH.in = false;
+  if ((P.ez || 0) < -10 && !P.car && P.active) { if (!BEACH.in) { BEACH.in = true; BEACH.swims++; toast('Xuống biển tắm!'); } if (Math.hypot(P.vx, P.vy) > 6 && Math.random() < dt * 5) addPart('dust', P.x + rr(-3, 3), P.y + rr(-3, 3), rr(-9, 9), rr(-9, 9), 0.5, 2.5); } else if ((P.ez || 0) > -4) BEACH.in = false;
   beachWaves();
   if ((MK.t -= dt) > 0) return;
   MK.t = 0.5;

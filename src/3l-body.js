@@ -179,9 +179,9 @@ function rigState(look, phase, moving, size) {   // size: a scanned person's sca
     if (dt < 0.6 && dph >= 0 && dph < 8) {
       const vv = moving ? dph / dt / 0.17 : 0;
       s.v += (vv - s.v) * Math.min(1, dt * 6);
-      const j = smooth01(s.v, 45, 75), sp = smooth01(s.v, 110, 135);
+      const j = smooth01(s.v, 27, 43), sp = smooth01(s.v, 50, 74);
       if (size) s.u += Math.min(dph / 0.17 / gaitWay(s.v, size, wkLen(s.W, s.v)), dt * 3.1);
-      else s.u += dph / TAU * ((1 - j) + j * (1 - sp) * 0.7 + j * sp * 0.5);
+      else s.u += dph / 0.17 / gaitWay(s.v, 1) * 0.8;   // the pack's own clips (zombies, the old models): longer steps
     } else s.v = moving ? 34 : 0;
     s.m += ((moving ? 1 : 0) - s.m) * Math.min(1, dt * 7);
     s.t = G.t;
@@ -194,7 +194,7 @@ function locoList(s, idle, idleT, crouch) {
   const C = RIG.clips, u = s.u, m = s.m, L = _cl; L.length = 0;
   const at = c => (u + RIGC.u0[c]) * RIG.clips[c].dur;
   if (crouch) { L.push(C.Crouch_Idle_Loop, idleT, 1 - m, C.Crouch_Fwd_Loop, at('Crouch_Fwd_Loop'), m); return L; }
-  const j = smooth01(s.v, 45, 75), sp = smooth01(s.v, 110, 135);
+  const j = smooth01(s.v, 27, 43), sp = smooth01(s.v, 50, 74);
   L.push(C[idle], idleT, 1 - m, C.Walk_Loop, at('Walk_Loop'), m * (1 - j), C.Jog_Fwd_Loop, at('Jog_Fwd_Loop'), m * j * (1 - sp), C.Sprint_Loop, at('Sprint_Loop'), m * j * sp);
   return L;
 }
@@ -276,9 +276,11 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (o.lean && !lie) { pitch -= o.lean[0]; roll += o.lean[1]; }
   m34(_B, x, y, z, a, pitch, roll, s);
   const st = rigState(look, phase, moving && !lie && !sit, rp >= 0 ? s : 0), RL = rp >= 0 ? (o.mu !== undefined && (st.u = o.mu), L_FEM = RPD.m[rp].fem, rpLife(st, x, z, a, moving && !lie && !sit, o, ex)) : null;
-  const loco = !!RL && pose === 'walk' && !o.air && !o.crouch && act !== 'cower';   // standing, walking, running: 3w2-gait.js
+  const loco = !!RL && pose === 'walk' && (!o.air || o.jp) && act !== 'cower';   // standing, walking, running: 3w2-gait.js
   if (RL && RL.near) wkNow(st, look, o, ex, RL.dt || 0);
-  if (RL) gaitWant(st, loco, loco && !o.gun && !o.blade && !o.punch, RL.near, RL.dt);
+  // hands busy with the weapon: aiming, striking, on guard. Otherwise the arms swing and the weapon hangs in the hand
+  const armed = o.gun ? (o.up === undefined || o.up > 0.5) || (o.fp && RL) : o.blade ? POLE(o.blade) || o.swing > 0 || (o.rdy && st.m < 0.4) : false, free = !!RL && loco && !armed;
+  if (RL) { st.jp = o.jp; st.cw = o.crouch ? 1 : 0; st.gu = o.gun ? 1 : 0; } if (RL) gaitWant(st, loco, loco && !o.punch && !armed, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
   // the legs' clip (whole body)
@@ -292,13 +294,14 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   // what the hands hold (upper body)
   const gup = o.gun ? (o.up === undefined ? 1 : o.up) : 1, pole = POLE(o.blade);
   if (!lie) {
-    if (o.gun) rigMix([C.Pistol_Idle_Loop, tb, 1 - gup, C.Pistol_Aim_Neutral, 0, gup], UPPER);
+    if (free && !o.punch) { /* the gait moves the arms */ }
+    else if (o.gun) rigMix([C.Pistol_Idle_Loop, tb, 1 - gup, C.Pistol_Aim_Neutral, 0, gup], UPPER);
     else if (pole) rigMix([C.Pistol_Aim_Neutral, 0, 1], UPPER);
     else if (o.blade) { const sw = clamp(o.swing || 0, 0, 1); rigMix(sw > 0 ? [C.Sword_Attack, clamp(RIGC.strike + (0.55 - sw) * 0.7, 0, C.Sword_Attack.dur), 1] : [C.Sword_Idle, tb, 1], UPPER); }
     else if (o.punch) { if (!st.pOn) st.pS = G.t; rigMix([C.Punch_Jab, clamp(RIGC.jab - 0.2 + (G.t - st.pS) * 1.6, 0, RIGC.jab + 0.15), 1], UPPER); }
     st.pOn = !!o.punch;
   }
-  if (RL) rpBlend(st, lie ? 'lie' : pose + (o.gun ? gup > 0.5 ? 'aim' : 'gun' : o.blade || '') + (o.air ? 'air' : '') + (o.crouch ? 'c' : '') + (o.punch ? 'p' : ''), RL.near);
+  if (RL) rpBlend(st, lie ? 'lie' : pose + (free ? '' : o.gun ? gup > 0.5 ? 'aim' : 'gun' : o.blade || '') + (o.air && !o.jp ? 'air' : '') + (o.crouch && !loco ? 'c' : '') + (o.punch ? 'p' : ''), RL.near);
   // gestures: turns of the arms on top of the clip
   let nod = 0;
   const X = (b, an) => tw(b, 1, 0, 0, an), Zr = (b, an) => tw(b, 0, 0, 1, an);

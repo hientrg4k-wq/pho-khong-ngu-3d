@@ -233,7 +233,7 @@ function kqPlay(dt) {
   el.classList.toggle('bia', !!KQ.sh || !!(nb && NN.mar)); if (nb) { el.firstElementChild.textContent = nnText(); if (NN.mar) el.querySelector('i').style.left = 50 + nnU() * 48 + '%'; } else if (KQ.sh) { const s = KQ.sh; el.firstElementChild.textContent = 'VIÊN ' + Math.min(5, s.n + 1) + '/5 · ' + s.sum + ' ĐIỂM'; el.querySelector('i').style.left = 50 + kqU() * 48 + '%'; } else el.firstElementChild.textContent = 'VẬT CẢN ' + KQ.run.k + '/' + (KQ.way.length - 1) + ' · ' + KQ.run.t.toFixed(1) + ' GIÂY';
 }
 function kqTick(dt) {
-  const V = KQ.V; if (V.live) KQ.s += dt * 21; kqBall(dt); kqPlay(dt);
+  const V = KQ.V; if (V.live) KQ.s += dt * 16; kqBall(dt); kqPlay(dt);
   if ((KQ.t -= dt) > 0) return; KQ.t = 0.4; const ph = kqPhase(); for (const p of V.peds.slice()) if (p.job && p.job.gone) clGone(p);
   if (!V.live) V.full = false; else if (!V.full && !(V.coolT > 0) && !ARMY.hostile) { V.full = true; kqFill(V); } if (V.live && V.full && !V.peds.length) V.full = false;
   if (KQ.ph !== ph[1]) { const old = KQ.ph; KQ.ph = ph[1]; if (V.live && old) { const near = dist2(P.x, P.y, V.x, V.y) < 700 * 700; if (near && P.active) { toast('Kẻng báo: ' + ph[2], 3); kqCall([523, 659, 784, 659, 784], 0.04); }

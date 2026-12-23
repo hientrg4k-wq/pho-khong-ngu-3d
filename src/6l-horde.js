@@ -65,7 +65,7 @@ function shockwave(x, y, r, dmg, from) {
   const push = (o, k) => { const d = dist(x, y, o.x, o.y) || 1; return [(o.x - x) / d, (o.y - y) / d, 1 - d / r * k]; };
   if (P.active && !G.over && dist(x, y, P.x, P.y) < r) {
     if (P.car) { damageVehicle(P.car, dmg * 0.8, null); const [dx, dy] = push(P.car, 0); P.car.vx += dx * 120; P.car.vy += dy * 120; }
-    else if (!(P.z > 8)) { const [dx, dy] = push(P, 0); hurtPlayer(dmg * 0.7, Math.atan2(y - P.y, x - P.x)); P.vx += dx * 160; P.vy += dy * 160; }
+    else if (!(P.z > 2)) { const [dx, dy] = push(P, 0); hurtPlayer(dmg * 0.7, Math.atan2(y - P.y, x - P.x)); P.vx += dx * 160; P.vy += dy * 160; }
   }
   for (const e of mates.concat(soldiers, gangers, raiders)) {
     if (e.state === 'down' || e.inCar || dist(x, y, e.x, e.y) > r) continue;

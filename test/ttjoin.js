@@ -57,7 +57,7 @@ const { openGame, checker } = require('./lib');
     for (const e of rv.members) e.gone = true;
     // ---- back in the car: everyone back on the bikes ----
     enterCar(car);
-    n = 0; while (p.mode !== 'escort' && n < 60 * 25) { step(1); n++; }
+    n = 0; while (p.mode !== 'escort' && n < 60 * 50) { step(1); n++; }
     res.esc.remount = p.mode === 'escort' && bikerRiders(p).length >= 2;
     // ---- saved and loaded: still a member ----
     const sd = JSON.parse(JSON.stringify(hqSaveData()));

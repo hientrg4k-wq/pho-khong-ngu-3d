@@ -177,7 +177,7 @@ function honTick(dt) {
   if ((HON.petT -= dt) <= 0) { HON.petT = 2.5; if (!ZG.on && !HORDE.on && !CUT.on && HON.pets.length < (LOWEND ? 3 : 5) && !G.inside) { const s = freeSpotNear(o.x, o.y, 170, 420, false); if (s && seaD(s.x, s.y) < -20 && !inView(s.x, s.y, 12)) petSpawn(Math.random() < 0.42, s.x, s.y); } }
   for (let k = HON.pets.length - 1; k >= 0; k--) { const a = HON.pets[k]; petTick(a, dt); if (dist2(a.x, a.y, o.x, o.y) > 620 * 620 || ZG.on) HON.pets.splice(k, 1); }
   // traces
-  if (!P.car && P.active) honFoot(P, Math.hypot(P.vx, P.vy) > 100);
+  if (!P.car && P.active) honFoot(P, Math.hypot(P.vx, P.vy) > 50);
   if (!LOWEND) { let n = 0; for (const p of peds) if (p.state !== 'job' && p.state !== 'down' && dist2(p.x, p.y, cam.x, cam.y) < 230 * 230) { honFoot(p, false); if (++n > 14) break; } }
   for (const v of vehicles) if (v === P.car || v.driver && dist2(v.x, v.y, cam.x, cam.y) < 380 * 380) honWheels(v, dt);
   while (HON.foot.length && G.t - HON.foot[0].t > 50) HON.foot.shift(); while (HON.track.length && G.t - HON.track[0].t > 50) HON.track.shift(); while (HON.hole.length && G.t - HON.hole[0].t > 240) HON.hole.shift();

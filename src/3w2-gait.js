@@ -44,9 +44,9 @@ function gaitAt(u, r, sp, A) {   // the leg at u of the cycle: r = how much a ru
   for (let g = 0; g < 3; g++) { if (w[g] < 0.001) continue; const T = GAIT[g].T, a = g ? 1 : A; for (let k = 0; k < 4; k++) { let v = T[i * 4 + k] * (1 - f) + T[j * 4 + k] * f; if (!g) v = k === 0 ? v * a : k === 1 ? v * (0.4 + 0.6 * a) : k === 2 ? v * (0.3 + 0.7 * a) : 1 - (1 - v) * a * a; _gt[k] += v * w[g]; } }
   return _gt;
 }
-const gaitRun = v => smooth01(v, 27, 43), gaitSprint = v => smooth01(v, 84, 132), gaitLen = v => clamp(Math.sqrt(v / 17), 0.5, 1.28);
+const gaitRun = v => smooth01(v, 27, 43), gaitSprint = v => smooth01(v, 50, 74), gaitLen = v => clamp(Math.sqrt(v / 14.5), 0.5, 1.28);
 // how far one cycle carries a person of size s at speed v (game units)
-function gaitWay(v, s, l) { const r = gaitRun(v), sp = gaitSprint(v); return (GAIT[0].d * gaitLen(v) * (l || 1) * (1 - r) + GAIT[1].d * (1 + 0.25 * smooth01(v, 45, 90)) * r * (1 - sp) + GAIT[2].d * r * sp) * 9 * (s || 0.92); }
+function gaitWay(v, s, l) { const r = gaitRun(v), sp = gaitSprint(v); return (GAIT[0].d * gaitLen(v) * (l || 1) * (1 - r) + GAIT[1].d * (1 + 0.25 * smooth01(v, 34, 58)) * r * (1 - sp) + GAIT[2].d * r * sp) * 9 * (s || 0.92); }
 /* ---------- the body ---------- */
 const GAIT_REST = Float32Array.from(RIG.restQ.flat()), GAIT_MOD = [];
 const GB = n => RB[n], GAIT_ALL = RIG.bones.map((b, i) => i), GAIT_LEG = new Set(['root', 'hips', 'thigh.L', 'shin.L', 'foot.L', 'toe.L', 'thigh.R', 'shin.R', 'foot.R', 'toe.R'].map(GB));
@@ -83,6 +83,10 @@ function rpGait(st, mi, ex, tb, near) {
   // the person's own way (3w3-kieudi.js); it fades out when they run
   const stand = m + e * clamp((W[1] - 0.12) * 7, 0.1, 0.8), wLean = W[1] * (1 - r * 0.6) * stand, wHead = W[2] * (1 - r * 0.6) * stand, wDrop = W[3] * wk * stand, wArm = 1 + (W[4] - 1) * wk, wAb = W[5], wRoll = 1 + (W[6] - 1) * wk, wShy = 1 + (W[7] - 1) * wk, wWide = W[8] * wk, wToe = W[9], dr = W[10], bob = W[11] * wk * m, pk = W[12] * wk, cane = W[13] * wk;
   const dSw = dr * (Math.sin(tb * 1.35 + (h % 7)) * 0.6 + Math.sin(tb * 2.3) * 0.4), dFw = dr * Math.sin(tb * 0.95 + 2);
+  // the jump (jumpPose in 1m-tocdo.js), eased: J = [knees bent, in the air, going up, running jump, over a car]
+  const J = st.J || (st.J = [0, 0, 0, 0, 0]), T0 = st.jp, je = Math.min(1, (_RL.dt || 0) * 17); for (let i = 0; i < 5; i++) J[i] += ((T0 ? T0[i] : 0) - J[i]) * je;
+  st.cr = (st.cr || 0) + ((st.cw || 0) - (st.cr || 0)) * je * 0.5; const cr = st.cr, cg = cr * (1 - wa * 0.999) * (st.gu ? 1 : 0);   // crouching; cg: aiming at the same time
+  const [jc, ja, ju, jr, jv] = J, jUp = ja * Math.max(0, ju), jDn = ja * Math.max(0, -ju), jTop = ja * (1 - Math.abs(ju));
   const c = Math.cos(TAU * u), s = Math.sin(TAU * u), q1 = (h % 97) / 97, q2 = ((h >> 5) % 89) / 89, q3 = ((h >> 9) % 83) / 83;
   // standing: the weight on one leg, now and then changed
   const wt = clamp(Math.sin(tb * 0.21 + q1 * 6) * 5, -1, 1) * e, swy = Math.sin(tb * 0.63 + q2 * 6) * 0.002 * e;
@@ -90,27 +94,27 @@ function rpGait(st, mi, ex, tb, near) {
   const px = H[3], py = H[7], pz = H[11];
   rpTurnBones(GAIT_ALL, px, py, pz, 0, 1, 0, yaw); rpTurnBones(GAIT_ALL, px, py, pz, 0, 0, 1, roll);
   // the chest turns against the hips and stays level; the head looks ahead
-  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m + 0.012 * e) * wl;
+  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m + 0.012 * e + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
   rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -roll * 1.12 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
   const N = RG[GB('neck')]; rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 0, 1, -(M.side + M.nx * 0.7 - dSw * 0.1) * wl); rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -shy * 0.9); if (lean - wLean * wl > 0.03 || wHead) rpTurnBones(GAIT_HD, N[3], N[7], N[11], 1, 0, 0, -Math.max(0, lean - wLean * wl) * 0.75 - (wHead - dr * (0.14 + 0.1 * Math.sin(tb * 1.1))) * wl);
   // the height of the hips and the shift to the leg that carries
-  const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 1.0005 * e) - wDrop + bob * 0.035 * Math.max(0, Math.sin(TAU * (u * 2 - 0.12)))) - 0.004 * m, sx = (0.018 * s * (1 - r * 0.5) * m + 0.006 * wt + swy + dSw * 0.035) * wl;
-  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; }
-  const zc = (RG[GAIT_S[0].th][11] + RG[GAIT_S[1].th][11]) / 2, out = 0.09 + q1 * 0.16 - fem * 0.05;
+  const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 1.0005 * e) - wDrop + bob * 0.035 * Math.max(0, Math.sin(TAU * (u * 2 - 0.12)))) - 0.004 * m - L * (0.27 * jc + cr * (0.36 + 0.05 * e)), sx = (0.018 * s * (1 - r * 0.5) * m + 0.006 * wt + swy + dSw * 0.035) * wl;
+  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
+  const zc = (RG[GAIT_S[0].th][11] + RG[GAIT_S[1].th][11]) / 2 + (jc * 0.13 + cr * 0.1) * wl, out = 0.09 + q1 * 0.16 - fem * 0.05;
   for (let i = 0; i < 2; i++) {
     const S = GAIT_S[i], k = S.k, g = gaitAt(u + (i ? 0.5 : 0), r, sp, A), ug = ((u + (i ? 0.5 : 0)) % 1 + 1) % 1, free = clamp(-wt * k, 0, 1);   // free: the leg at rest
     const uf = u + (i ? 0.5 : 0) + i * 31, n0 = Math.floor(uf), miss = dr > 0.02 ? dr * 0.1 * m * wk * lerp(wkMiss(n0), wkMiss(n0 + 1), smooth01(ug, GAIT[0].to, 1)) : 0;
-    const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * ((wd + wWide) * m + (M.hx * (fem ? 0.74 : 0.95) + 0.01 * free + q3 * 0.02 + Math.max(0, wWide) * 0.7) * e) + miss, ay = M.ha + L * g[1] * m , az = zc + L * g[0] * m + e * (0.018 * free - 0.028 + k * 0.012 * (q2 - 0.5));
+    const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * ((wd + wWide) * m + (M.hx * (fem ? 0.74 : 0.95) + 0.01 * free + q3 * 0.02 + Math.max(0, wWide) * 0.7) * e) + miss, jb = i === 0 ? 1 : -1, ay = M.ha + L * (g[1] * m + ja * (0.03 + 0.17 * jTop + 0.05 * jDn) * (1 - jr) + jr * (jb > 0 ? 0.24 : 0.3) + jv * 0.2 + cr * e * (jb > 0 ? 0 : 0.09)), az = zc + L * (g[0] * m + jUp * -0.05 + jDn * 0.06 + jTop * 0.03 + jr * (jb > 0 ? 0.36 : -0.38) + cr * e * (jb > 0 ? 0.2 : -0.24)) + e * (0.018 * free - 0.028 + k * 0.012 * (q2 - 0.5));
     RP_STR = 0.9985 + 0.0011 * e; rpReach(S.q, ax, ay, az, k * 0.1, 0.15, 1, wl); RP_STR = 0.985;
     if (wl > 0.4) {   // the foot: its tilt over the step, the toes flat while they push
-      const tilt = g[2] * m , to = k * ((out + wToe) * (m * 0.6 + e)), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
+      const tilt = g[2] * m + jUp * -0.75 - jTop * 0.45 - jDn * 0.12 - jr * (jb > 0 ? -0.3 : 0.5) - cr * e * (jb > 0 ? 0 : 0.6), to = k * ((out + wToe) * (m * 0.6 + e)), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
       const ca = Math.cos(a), sa = Math.sin(a), O = M.off[i], y = O[1] * ca - O[2] * sa, z = O[1] * sa + O[2] * ca;
       f(S.ft, M.ft[i], ca, -sa, cy, sy); T[3] = F[3] + O[0] * cy + z * sy; T[7] = F[7] + y; T[11] = F[11] - O[0] * sy + z * cy;
       const b = a * push; f(S.toe, M.toe[i], Math.cos(b), -Math.sin(b), cy, sy);
     }
     if (wa > 0.01) {   // the arm swings against the leg of its side
-      const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), sw = (0.05 + (0.3 * A * am * wArm * cc) * (1 - r)) * m + (-0.12 + cc * (0.55 + 0.35 * sp)) * r * m + (0.05 + Math.sin(tb * 0.8 + k) * 0.012) * e;
-      const el = ((0.26 + 0.2 * Math.max(0, cc) * A) * (1 - r) + (1.5 + cc * 0.28) * r) * m + (0.13 + q1 * 0.1) * e, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5, inn = r * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.35 * (1 - r * m);
+      const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), sw = (0.05 + (0.3 * A * am * wArm * cc) * (1 - r)) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.12 + cc * (0.55 + 0.35 * sp)) * r * m + (0.05 + Math.sin(tb * 0.8 + k) * 0.012) * e;
+      const el = ((0.26 + 0.2 * Math.max(0, cc) * A) * (1 - r) + (1.5 + cc * 0.28) * r) * m + (0.13 + q1 * 0.1) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = r * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.35 * (1 - r * m);
       const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * 0.17 * wa);   // the shoulder comes down with the arm
       gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
       gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa);

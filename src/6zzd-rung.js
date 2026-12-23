@@ -274,7 +274,7 @@ function ruTick(dt) {
   if (!RU.on || !RU.T.length || G.state !== 'play') return; if (RU.fast > 0) RU.fast -= dt; if (P.x > 400) { if (RU.A.length) RU.A.length = 0; return; } ruMyths(); RU.t -= dt; const inF = ruWild(P.x, P.y);
   if (inF !== RU.inF) { RU.inF = inF; if (inF && G.t > RU.sayT) { RU.sayT = G.t + 240; bigMsg('RỪNG NGUYÊN SINH', 'Sổ tay rừng: ' + Object.keys(RU.seen).length + '/' + RU_N + ' loài · đi khẽ thì thú không bỏ chạy', 'good', 3.4); } }
   if (RU.t < 0) { RU.t = 1.1; if (ruWild(P.x, P.y) || RUNG_SPOTS.some(s => dist2(P.x, P.y, s.x, s.y) < 640000) || landHeight(P.x, P.y) > 5) ruSpawn(); }
-  const quiet = !P.car && (P.crouch || Math.hypot(P.vx, P.vy) < 48), shot = G.fightT > G.t, px = P.x, py = P.y;
+  const quiet = !P.car && (P.crouch || Math.hypot(P.vx, P.vy) < 24), shot = G.fightT > G.t, px = P.x, py = P.y;
   for (let i = RU.A.length - 1; i >= 0; i--) {
     const a = RU.A[i], d = dist(a.x, a.y, px, py); if (d > 1050 || a.stuck > 6 && !inView(a.x, a.y, 30)) { RU.A.splice(i, 1); continue; } a.t -= dt;
     if (a.k === 'co') { a.x += Math.cos(a.a) * a.v * dt; a.y += Math.sin(a.a) * a.v * dt; a.ph += dt * 6.5; if (a.t < 0) RU.A.splice(i, 1); else if (a.id === 4) ruSee(a, d); continue; }
