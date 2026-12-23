@@ -94,7 +94,7 @@ const { openGame, checker } = require('./lib');
   c.check('băng đảng tự xuất hiện trong địa bàn của băng, cỡ nhóm theo từng băng', r.crews >= 2 && r.turf && r.sizeOk, { crews: r.crews, sizes: r.sizes, turf: r.turf });
   c.check('cùng băng mặc cùng một bộ đồ, băng khác mặc khác', r.outfit && r.differ);
   c.check('nhóm đi tuần quanh địa bàn, không đi ra ngoài', r.patrol);
-  c.check('trụ sở đông người: 2 nhóm 5 người canh', r.guards.length === 2 && r.guards.every(n => n === 5), r.guards);
+  c.check('trụ sở đông người: tổ gác cổng 4 và 2 nhóm 8 người trong sân', r.guards.join() === '4,8,8', r.guards);
   c.check('va vào thành viên băng: họ đánh lại', r.bump && r.bumpSay, { bump: r.bump, say: r.bumpSay });
   c.check('vùng giáp ranh: 4 băng có các điểm giao tranh', r.wars === 4 && r.war && r.warFight, { wars: r.wars, war: r.war, fight: r.warFight });
   c.check('người chơi có 300 máu', r.hpMax === 300);

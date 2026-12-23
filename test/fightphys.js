@@ -34,6 +34,7 @@ const { openGame, checker } = require('./lib');
     const run = { x: 0, y: 0, vx: 140, vy: 0 };
     blow('spear', run, () => fpHit(B, 58, 1, 0)); res.fall = [+(B.knockT || 0).toFixed(2), +B.vx.toFixed(1)]; res.fallOk = B.knockT > 0 && B.vx > FP_FALL;
     // friction: the stagger dies away at μ·g, in about v/(μg) seconds
+    B.knockT = 0; B.vx = B.vy = B.fpx = B.fpy = 0; B.x = ox - 300;   // (not rolling into A)
     A.fpx = 20; A.fpy = 0; A.fpT = 0.3; const x0 = A.x; for (let i = 0; i < 90; i++) fpUpdate(1 / 60);
     res.fric = [+(A.x - x0).toFixed(1), A.fpx]; res.fricOk = A.fpx === 0 && A.x - x0 > 3 && A.x - x0 < 12;
     // momentum shared body to body: equal masses, e = 0.3
@@ -43,7 +44,7 @@ const { openGame, checker } = require('./lib');
     res.bump = [+B.vx.toFixed(1), +pc.toFixed(1)]; res.bumpOk = Math.abs(B.vx + pc - 100) < 0.5 && pc > B.vx && FIGHTPHYS.bumps > 0;
     // a wall: find one, throw a man at it
     let wall = null;
-    for (let k = 0; k < 4000 && !wall; k++) { const x = ox + (Math.random() - 0.5) * 1600, y = oy + (Math.random() - 0.5) * 1600; if (!solidAt(x, y) && !solidAt(x + 6, y) && solidAt(x + 9, y)) wall = { x, y }; }
+    for (let k = 0; k < 4000 && !wall; k++) { const x = ox + (Math.random() - 0.5) * 1600, y = oy + (Math.random() - 0.5) * 1600; if (!solidAt(x, y) && !solidAt(x + 6, y) && solidAt(x + 7.5, y) && solidAt(x + 9, y)) wall = { x, y }; }
     res.wallFound = !!wall;
     if (wall) {
       const s0 = FIGHTPHYS.slams; A.x = wall.x; A.y = wall.y; A.knockT = 1.5; A.vx = 90; A.vy = 0; A.fpWall = 0; A.hp = 500; A.max = 9999;

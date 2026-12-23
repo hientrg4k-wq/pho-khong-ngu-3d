@@ -59,9 +59,9 @@ const { openGame, checker } = require('./lib.js');
     out.fpCar = { inCar: P.car === car, eyeD: Math.hypot(CAM.eye[0] - car.x, CAM.eye[2] - car.y), eyeH: CAM.eye[1], err: gl.getError() };
     cycleCamera(); out.back = CAM.mode;
     // ---- mẫu xe ----
-    const seen = new Set(); for (let i = 0; i < 240; i++) { const v = makeVehicle(['moto', 'sport', 'sedan'][i % 3], P.x + 300, P.y + (i % 60) * 40, 0, { role: 'parked' }); seen.add(v.model); if (i >= 60) vehicles.splice(vehicles.indexOf(v), 1); }
+    const seen = new Set(); for (let i = 0; i < 480; i++) { const v = makeVehicle(['moto', 'sport', 'sedan'][i % 3], P.x + 300, P.y + (i % 60) * 40, 0, { role: 'parked' }); seen.add(v.model); if (i >= 60) vehicles.splice(vehicles.indexOf(v), 1); }
     render();
-    out.models = { all: Object.keys(VMODELS).every(t => VMODELS[t].every(m => VM[m] && VM[m].paint)), seen: [...seen].sort(), err: gl.getError() };
+    out.models = { all: Object.keys(VMODELS).every(t => VMODELS[t].every(m => (VM[m] && VM[m].paint) || XED[m])), seen: [...seen].sort(), err: gl.getError() };
     return out;
   });
   t.check('lưu súng trường + đạn', r.save.rifle === 45 && r.save.weapon === 'rifle', r.save);

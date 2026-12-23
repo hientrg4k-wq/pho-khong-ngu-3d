@@ -52,7 +52,7 @@ const { openGame, checker } = require('./lib.js');
     }
     res.thu.back = m.stage === 'back' && m.got === 3;
     P.x = H.x; P.y = H.y; step(5);
-    res.thu.win = !G.mission && G.rep === 44 && G.money === money + BOSSJOB.thu.pay;
+    res.thu.win = !G.mission && G.rep === 44 && G.money >= money + BOSSJOB.thu.pay;   // (a job of the day may pay on top)
     // a lost job: the van blown up
     j = take(); m = j.m; res.again = m && m.kind === 'cho';
     m.car.dead = true; step(3); res.fail = !G.mission && G.rep === 44;

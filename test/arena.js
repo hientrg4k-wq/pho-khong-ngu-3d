@@ -82,6 +82,7 @@ const { openGame, checker } = require('./lib');
         // bring the NPC to the bike's side of the yard so they can meet
         foe.x = clamp(v1.x, A.x0 + 40, A.x1 - 40); foe.y = clamp(v1.y, A.y0 + 40, A.y1 - 40);
         const pre = { rev: !!e1.bkRev, st: e1.state, hp: Math.round(e1.hp), foeSt: foe.state, war: BRAWL.on, inV: e1.inCar === v1 };
+        foe.hp = foe.max;   // (the war must not kill him first)
         HITBY = foe; hurtAlly(e1, 5, 0, 1); HITBY = null;
         const mid1 = { rev: e1.bkRev === foe, revAny: !!e1.bkRev };
         step(10);

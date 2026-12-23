@@ -240,7 +240,7 @@ function fpStep(e, dt, list) {
     if (Math.hypot(vx, vy) < 1) { e.fpSlide = false; e.fpSv = null; }
   }
   const s = Math.hypot(vx, vy);
-  if (e.fpWall > 0) e.fpWall -= dt;
+  if (e.fpWall > 0) e.fpWall = Math.max(0, e.fpWall - dt);
   if (s < 0.5) { if (!lying) { e.fpx = e.fpy = 0; } if (e.fpT > 0) e.fpT -= dt; e.fpBump = null; return; }
   // the wall ahead: slam into it
   const r = 7, ux = vx / s, uy = vy / s;

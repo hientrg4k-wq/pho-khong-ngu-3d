@@ -98,8 +98,10 @@ function offRoadNear(x, y, r, m) {
     const a = k / 12 * TAU + d * 0.07, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
     if (ok(px, py) && !solidAt(px, py) && !circAt(px, py, 8)) return { x: px, y: py };
   }
-  return m ? offRoadNear(x, y, r) : null;
+  return m ? offRoadNear(x, y, r, m > 12 ? 10 : 0) : null;   // a narrow pavement: less room around
 }
+// off the road with a step to spare (people stop within 6 of their place)
+function offKerb(x, y) { return !gangOnRoad(x, y) && !gangOnRoad(x + 7, y) && !gangOnRoad(x - 7, y) && !gangOnRoad(x, y + 7) && !gangOnRoad(x, y - 7); }
 function gangSpot(cx, cy, r0, r1, notInView) {
   let any = null;
   for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }
@@ -293,9 +295,9 @@ function gangMove(e, dt) {
     if (!c.brawl) {
       const key = c.x + ',' + c.y;
       if (e._hk !== key) {
-        e._hk = key; e._hs = !gangOnRoad(hx, hy) ? 1 : !gangOnRoad(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0;
+        e._hk = key; e._hs = offKerb(hx, hy) ? 1 : offKerb(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0;
         // neither side of the ring is off the road (the middle of a wide road): the nearest pavement
-        e._hp = e._hs ? null : offRoadNear(c.x + (hx - c.x) * 0.5, c.y + (hy - c.y) * 0.5, 160);
+        e._hp = e._hs ? null : offRoadNear(c.x + (hx - c.x) * 0.5, c.y + (hy - c.y) * 0.5, 160, 7);
       }
       if (e._hp) { hx = e._hp.x; hy = e._hp.y; } else { hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs; }
     }
@@ -482,7 +484,8 @@ function gangsUpdate(dt) {
     raidUpdate(c);
     // a crew standing about in the road: it moves to the pavement (người dùng yêu cầu: không tràn ra đường)
     if (!c.biker && !c.brawl && !c.cap && !c.capRide && !c.hq && !c.bossOf && c.hate <= 0 && !c.war && !c.clash && c._orK !== c.x + ',' + c.y) {
-      const q = offRoadNear(c.x, c.y, 260, 30);
+      // (the nearest pavement first: a wide open place further off is often a yard behind the houses, with no way in)
+      const q = offRoadNear(c.x, c.y, 120, 30) || offRoadNear(c.x, c.y, 260, 30);
       if (q) { c.x = q.x; c.y = q.y; }
       c._orK = c.x + ',' + c.y;
     }

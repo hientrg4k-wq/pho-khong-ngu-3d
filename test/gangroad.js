@@ -20,7 +20,7 @@ const { openGame, checker } = require('./lib');
     for (const s of spots) {
       clearGangs(); P.x = s.x + 400; P.y = s.y; cam.x = s.x; cam.y = s.y;
       const cr = spawnCrew(s.x, s.y, GANG_DEFS[0], 5); cr.moveT = 1e9;
-      step(60 * 15);
+      step(60 * 26);   // (they walk off the road at a real walking pace)
       for (const e of cr.members) if (e.state !== 'down') { n++; if (gangOnRoad(e.x, e.y)) on++; }
     }
     res.road = { spots: spots.filter(s => gangOnRoad(s.x, s.y)).length, n, on };

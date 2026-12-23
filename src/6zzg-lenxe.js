@@ -15,7 +15,7 @@ function lxW(v, p) { const c = Math.cos(v.a), s = Math.sin(v.a); return [v.x + c
 const lxIk = (v, j, p, w) => { const q = lxW(v, p); return { j, x: q[0], y: q[1], z: q[2], w: w === undefined ? 1 : w }; };
 const lxBus = v => v.type === 'bus' && !!(xeOf(v) && xeOf(v).dr[3]);
 // can this vehicle be boarded with a scene?
-const lxCan = v => hasDoors(v) || (!v.wreck && !v.boat && (v.type === 'moto' || lxBus(v)));
+const lxCan = v => (hasDoors(v) && !v.boat) || (!v.wreck && !v.boat && (v.type === 'moto' || lxBus(v)));
 // the frame of door i: s side (-1 left), x0..x1 along the car, z half width, back = hinged at the rear edge
 function lxDoor(v, i) {
   const X = xeOf(v), D = X && X.dr[i]; if (D) return { s: D.s, x0: D.x0, x1: D.x1, z: D.z, h: Math.min(D.y1 - 4.6, D.y0 + 6.2), back: i === 3 };

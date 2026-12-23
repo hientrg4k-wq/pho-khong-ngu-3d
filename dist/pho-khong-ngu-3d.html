@@ -18678,8 +18678,10 @@ function offRoadNear(x, y, r, m) {
     const a = k / 12 * TAU + d * 0.07, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
     if (ok(px, py) && !solidAt(px, py) && !circAt(px, py, 8)) return { x: px, y: py };
   }
-  return m ? offRoadNear(x, y, r) : null;
+  return m ? offRoadNear(x, y, r, m > 12 ? 10 : 0) : null;   // a narrow pavement: less room around
 }
+// off the road with a step to spare (people stop within 6 of their place)
+function offKerb(x, y) { return !gangOnRoad(x, y) && !gangOnRoad(x + 7, y) && !gangOnRoad(x - 7, y) && !gangOnRoad(x, y + 7) && !gangOnRoad(x, y - 7); }
 function gangSpot(cx, cy, r0, r1, notInView) {
   let any = null;
   for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }
@@ -18873,9 +18875,9 @@ function gangMove(e, dt) {
     if (!c.brawl) {
       const key = c.x + ',' + c.y;
       if (e._hk !== key) {
-        e._hk = key; e._hs = !gangOnRoad(hx, hy) ? 1 : !gangOnRoad(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0;
+        e._hk = key; e._hs = offKerb(hx, hy) ? 1 : offKerb(c.x * 2 - hx, c.y * 2 - hy) ? -1 : 0;
         // neither side of the ring is off the road (the middle of a wide road): the nearest pavement
-        e._hp = e._hs ? null : offRoadNear(c.x + (hx - c.x) * 0.5, c.y + (hy - c.y) * 0.5, 160);
+        e._hp = e._hs ? null : offRoadNear(c.x + (hx - c.x) * 0.5, c.y + (hy - c.y) * 0.5, 160, 7);
       }
       if (e._hp) { hx = e._hp.x; hy = e._hp.y; } else { hx = c.x + (hx - c.x) * e._hs; hy = c.y + (hy - c.y) * e._hs; }
     }
@@ -19062,7 +19064,8 @@ function gangsUpdate(dt) {
     raidUpdate(c);
     // a crew standing about in the road: it moves to the pavement (người dùng yêu cầu: không tràn ra đường)
     if (!c.biker && !c.brawl && !c.cap && !c.capRide && !c.hq && !c.bossOf && c.hate <= 0 && !c.war && !c.clash && c._orK !== c.x + ',' + c.y) {
-      const q = offRoadNear(c.x, c.y, 260, 30);
+      // (the nearest pavement first: a wide open place further off is often a yard behind the houses, with no way in)
+      const q = offRoadNear(c.x, c.y, 120, 30) || offRoadNear(c.x, c.y, 260, 30);
       if (q) { c.x = q.x; c.y = q.y; }
       c._orK = c.x + ',' + c.y;
     }
@@ -29818,7 +29821,7 @@ function fpStep(e, dt, list) {
     if (Math.hypot(vx, vy) < 1) { e.fpSlide = false; e.fpSv = null; }
   }
   const s = Math.hypot(vx, vy);
-  if (e.fpWall > 0) e.fpWall -= dt;
+  if (e.fpWall > 0) e.fpWall = Math.max(0, e.fpWall - dt);
   if (s < 0.5) { if (!lying) { e.fpx = e.fpy = 0; } if (e.fpT > 0) e.fpT -= dt; e.fpBump = null; return; }
   // the wall ahead: slam into it
   const r = 7, ux = vx / s, uy = vy / s;
@@ -37395,7 +37398,8 @@ const cbDrop = (a, f) => { for (let k = a.length - 1; k >= 0; k--) if (f(a[k])) 
   const B = BIKE_LOT, old = { x0: B.x0, y0: B.y0, x1: B.x1, y1: B.y1 }, N = { x0: -3070, y0: B.y0, x1: -2560, y1: 2040 }, hit = b => b.x1 > N.x0 - 4 && b.x0 < N.x1 + 4 && b.y1 > N.y0 && b.y0 < N.y1 + 2;
   for (const o of solids.filter(o => hit(o) && o.x1 - o.x0 < 260)) rmSolid(o);
   const gone = LHOUSES.filter(hit); cbDrop(LHOUSES, hit); for (const L of [VILLAGE_REGIONS, landRegions]) cbDrop(L, r => r.type === 'village' && gone.some(b => r.in.x0 === b.x0 && r.in.y0 === b.y0));
-  for (const T of TOWNS) cbDrop(T.bld, b => b.x !== undefined ? b.x > N.x0 - 14 && b.x < N.x1 + 14 && b.y > N.y0 && b.y < N.y1 + 16 : false);
+  // the town houses of Trâu Quỳ that stood there too: not drawn, and no invisible wall
+  cbDrop(TBLD, b => { const ex = Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hy, ey = Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hy; return hit({ x0: b.x - ex, x1: b.x + ex, y0: b.y - ey, y1: b.y + ey }); });
   const inN = t => t.x > N.x0 - 6 && t.x < N.x1 + 6 && t.y > N.y0 - 2 && t.y < N.y1 + 6; cbDrop(trees, inN); for (const c of circs.filter(c => c.kind === 'tree' && inN(c))) rmCirc(c);
   Object.assign(B, N); B.cx = (B.x0 + B.x1) / 2; B.cy = (B.y0 + B.y1) / 2; B.gate.x = B.cx; B.old = old;
   B.slots.length = 0; for (let r = 0; r < 2; r++) for (let k = 0; k < 12; k++) B.slots.push({ x: -2944 + k * 24, y: B.y0 + 58 + r * 54, a: -Math.PI / 2 });
@@ -37582,7 +37586,7 @@ function lxW(v, p) { const c = Math.cos(v.a), s = Math.sin(v.a); return [v.x + c
 const lxIk = (v, j, p, w) => { const q = lxW(v, p); return { j, x: q[0], y: q[1], z: q[2], w: w === undefined ? 1 : w }; };
 const lxBus = v => v.type === 'bus' && !!(xeOf(v) && xeOf(v).dr[3]);
 // can this vehicle be boarded with a scene?
-const lxCan = v => hasDoors(v) || (!v.wreck && !v.boat && (v.type === 'moto' || lxBus(v)));
+const lxCan = v => (hasDoors(v) && !v.boat) || (!v.wreck && !v.boat && (v.type === 'moto' || lxBus(v)));
 // the frame of door i: s side (-1 left), x0..x1 along the car, z half width, back = hinged at the rear edge
 function lxDoor(v, i) {
   const X = xeOf(v), D = X && X.dr[i]; if (D) return { s: D.s, x0: D.x0, x1: D.x1, z: D.z, h: Math.min(D.y1 - 4.6, D.y0 + 6.2), back: i === 3 };

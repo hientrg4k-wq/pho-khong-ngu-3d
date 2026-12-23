@@ -48,7 +48,8 @@ const { openGame, checker } = require('./lib.js');
     out.peds = { maxP, inWalls: peds.filter(q => solidAt(q.x, q.y)).length };
     return out;
   });
-  t.check('thành phố cũ giữ nguyên từng ngôi nhà', r.city.n === 3298 && r.city.h === -821414481 && r.city.start.join() === '2831,3672', r.city);
+  // 106 houses fewer than before the gang bases of 6zzf-cancu.js: all of them stood on the four base blocks
+  t.check('thành phố cũ giữ nguyên từng ngôi nhà', r.city.n === 3192 && r.city.h === 81143012 && r.city.start.join() === '2831,3672', r.city);
   t.check('khu đô thị mới có tòa tháp, cảng container, siêu thị', r.east.towers >= 20 && r.east.port && r.east.mall && r.east.boxes >= 30, r.east);
   t.check('GPS dẫn được sang khu đô thị mới', r.east.gps);
   t.check('khu mới có xe chạy, không kẹt', r.east.cars >= 6 && r.east.stuck === 0, r.east);

@@ -68,7 +68,8 @@ const cbDrop = (a, f) => { for (let k = a.length - 1; k >= 0; k--) if (f(a[k])) 
   const B = BIKE_LOT, old = { x0: B.x0, y0: B.y0, x1: B.x1, y1: B.y1 }, N = { x0: -3070, y0: B.y0, x1: -2560, y1: 2040 }, hit = b => b.x1 > N.x0 - 4 && b.x0 < N.x1 + 4 && b.y1 > N.y0 && b.y0 < N.y1 + 2;
   for (const o of solids.filter(o => hit(o) && o.x1 - o.x0 < 260)) rmSolid(o);
   const gone = LHOUSES.filter(hit); cbDrop(LHOUSES, hit); for (const L of [VILLAGE_REGIONS, landRegions]) cbDrop(L, r => r.type === 'village' && gone.some(b => r.in.x0 === b.x0 && r.in.y0 === b.y0));
-  for (const T of TOWNS) cbDrop(T.bld, b => b.x !== undefined ? b.x > N.x0 - 14 && b.x < N.x1 + 14 && b.y > N.y0 && b.y < N.y1 + 16 : false);
+  // the town houses of Trâu Quỳ that stood there too: not drawn, and no invisible wall
+  cbDrop(TBLD, b => { const ex = Math.abs(b.c) * b.hx + Math.abs(b.s) * b.hy, ey = Math.abs(b.s) * b.hx + Math.abs(b.c) * b.hy; return hit({ x0: b.x - ex, x1: b.x + ex, y0: b.y - ey, y1: b.y + ey }); });
   const inN = t => t.x > N.x0 - 6 && t.x < N.x1 + 6 && t.y > N.y0 - 2 && t.y < N.y1 + 6; cbDrop(trees, inN); for (const c of circs.filter(c => c.kind === 'tree' && inN(c))) rmCirc(c);
   Object.assign(B, N); B.cx = (B.x0 + B.x1) / 2; B.cy = (B.y0 + B.y1) / 2; B.gate.x = B.cx; B.old = old;
   B.slots.length = 0; for (let r = 0; r < 2; r++) for (let k = 0; k < 12; k++) B.slots.push({ x: -2944 + k * 24, y: B.y0 + 58 + r * 54, a: -Math.PI / 2 });

@@ -27,7 +27,7 @@ const { openGame, checker } = require('./lib');
     // ---- the boss at the HQ ----
     clearGangs(); TURF.on = false; HQ.guard = true; const H = GANG_HQ[0]; goTo(H.x, H.y + 160); step(4);
     const boss = gangers.find(e => e.boss);
-    res.boss = !!boss && boss.name === GANG_DEFS[0].boss.name && boss.max >= 400 && dist(boss.x, boss.y, H.x, H.y) < 60;
+    res.boss = !!boss && boss.name === GANG_DEFS[0].boss.name && boss.max >= 400 && dist(boss.x, boss.y, H.bossAt ? H.bossAt.x : H.x, H.bossAt ? H.bossAt.y : H.y) < 60;
     const m0 = G.money; gangHurt(boss, 9999, 1, 0, 'player');
     res.bossKill = boss.state === 'down' && G.money >= m0 + BOSS_PRIZE && BOSS[0].backT > 0 && GANG.crews.filter(c => c.hq === H).every(c => c.hate > 0);
     HQ.guard = false; clearGangs(); G.stars = 0;

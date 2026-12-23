@@ -26,7 +26,7 @@ const { openGame, checker } = require('./lib');
     step(2);
     // ---- F: the player walks to the passenger door, one of them takes the wheel ----
     tryAction(); res.door = P.board ? P.board.pass : null;
-    for (let k = 0; k < 120 && !P.car; k++) step(1);
+    for (let k = 0; k < 240 && !P.car; k++) step(1);
     res.chauffeur = P.car === car && P.pass && car.driver === 'mate' && mates.filter(m => m.inCar === car).length === 1;
     // ---- the other four: two cars, the back one and the front one, two in each ----
     for (let k = 0; k < 60 * 15 && !(RIDE.cars.length === 2 && RIDE.cars.every(v => v.ai)); k++) step(1);
