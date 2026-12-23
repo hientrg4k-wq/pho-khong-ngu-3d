@@ -74,7 +74,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
 | **L** | Đã vào băng: **gọi điện cho băng**, một xe đàn em lái tới đi cùng anh (30.000₫) · trong Đại chiến băng đảng: gọi tiếp viện cho băng của anh (50.000₫ một lần) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |
-| **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe |
+| **Tab** hoặc **cuộn chuột** | Đổi vũ khí ngay trong xe (giữ Tab: mở túi vũ khí) |
 | **G** | **Ra lệnh cho 2 xe đàn em** (bấm nhiều lần để đổi): **HỘ TỐNG** (1 xe đi trước mở đường, 1 xe chặn hậu) → **BÁM SAU** (cả 2 xe chạy sau xe anh) → **TẤN CÔNG** (lao vào chặn đầu, húc xe địch, đàn em bắn xe và người của địch; hết địch thì tự quay về sau xe anh) |
 
 ### Đánh nhau
@@ -85,7 +85,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **Bấm nhanh chuột trái** | Bắn 1 viên |
 | **Giữ yên chuột trái** | Bắn liên tục |
 | **Giữ chuột phải** hoặc **Num Del** | Giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ |
-| **Tab** hoặc **cuộn chuột** | Đổi vũ khí |
+| **Tab** hoặc **cuộn chuột** | Đổi vũ khí. **Giữ Tab** để mở túi, chọn theo tên |
 
 **Tâm ngắm đi theo chuột**: khi đã khóa chuột (bấm vào màn hình) thì tâm ngắm nằm giữa màn hình, rê chuột xoay góc nhìn là xoay tâm ngắm; chưa khóa chuột thì tâm ngắm chính là con trỏ chuột. Đạn bay tới đúng chỗ tâm ngắm chỉ: người, xe, tường hay mặt đất. Tâm ngắm **đỏ** khi đang chỉ vào kẻ có thể bắn (zombie, công an, băng đảng). Có tường chắn giữa súng và chỗ đó thì hiện thêm **chấm cam** ở chỗ đạn sẽ dừng.
 
@@ -146,7 +146,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
-| **ĐỔI** | Đổi vũ khí |
+| **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
 | **NÚP** | Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh). Giữ BẮN để ló ra bắn, thả ra thì núp lại. Chạm lần nữa để thôi |
@@ -325,6 +325,33 @@ Vũ khí nằm rải rác trong thành phố. Đi qua là tự nhặt.
 | Dao phóng lợn | Cận chiến | Dao bầu buộc vào cán tre dài: đâm xa hơn cả thương. Lấy của băng Trẻ Trâu |
 | Vỏ chai bia | Ném | Ném theo đường vòng cung, vỡ khi trúng người/xe/tường. Mỗi lần nhặt 6 chai. Ném được cả từ trên xe |
 
+MỚI (24 loại):
+
+| Vũ khí | Loại | Đặc điểm |
+| --- | --- | --- |
+| Điếu cày, chảo gang, tuýp sắt, gậy bóng chày | Cận chiến | Đồ gõ rẻ tiền, mỗi món một tiếng kêu |
+| Côn nhị khúc | Cận chiến | Quất rất nhanh, vòng rộng |
+| Rìu, búa tạ | Cận chiến | Chậm mà nặng: búa tạ mạnh nhất trong đồ cầm tay |
+| Dép tổ ong | Ném | Phang cho vui, phang xong nhặt lại được |
+| Phi tiêu | Ném | Bay thẳng, êm, nhặt lại được |
+| Lựu đạn khói | Ném | Màn khói 15 giây: đứng trong khói ít trúng đạn, cảnh sát mất dấu |
+| Bom xăng | Ném | Để lại đám lửa cháy 8 giây |
+| Lựu đạn | Ném | Nảy, lăn rồi nổ sau khoảng 2 giây |
+| Súng lục ổ quay | Súng | Bắn chậm, mỗi viên rất đau |
+| Súng điện | Súng | Tầm gần, làm đối thủ tê liệt hơn 2 giây |
+| Súng ngắn liên thanh | Súng | Xả rất nhanh, hơi vung |
+| Súng hai nòng cưa | Súng | Cực mạnh khi áp sát |
+| Nỏ | Súng | Bắn êm, không bị báo công an, tên nhặt lại được |
+| Súng trường tự động, súng máy | Súng | Bắn liên tục tầm xa; súng máy mỗi lần nhặt 150 viên |
+| Súng bắn tỉa | Súng | Ngắm là nhìn qua ống kính, bắn rất xa. Trên điện thoại: giữ BẮN để ngắm, thả tay là bắn |
+| Súng pháo hoa | Hạng nặng | Bắn pháo hoa nhiều màu nổ tung |
+| Súng phun lửa | Hạng nặng | Phun lửa tầm gần, đốt cháy đối thủ |
+| Súng phóng lựu | Hạng nặng | Quả lựu bay vòng cung, chạm là nổ |
+| Ống phóng rốc két | Hạng nặng | Bay thẳng, nổ to nhất, mỗi lần nhặt 3 quả. Đừng bắn gần chân mình |
+
+- **Tìm ở đâu**: tiệm súng bán đủ cả, xếp theo ngăn. Mỗi loại còn có một món nằm sẵn đâu đó trên bản đồ (chảo ở phố ẩm thực, nỏ gần đền trong rừng, gậy ở sân vận động...).
+- **Giữ Tab** (điện thoại giữ **ĐỔI**) để mở túi vũ khí và chọn theo tên.
+- Đang ngắm đồ ném thì có vòng tròn chỉ chỗ rơi.
 - Súng tính đạn, chai bia tính số chai. Kiếm, thương, đao, dao phóng lợn nhặt một lần là dùng mãi.
 - Anh có **300 máu** (thanh máu đỏ góc trái). **Hộp cứu thương** cho thêm 120 máu. Súng bắn không quá mạnh (bằng 70% trước đây), còn người trong game (đồng đội, lính, băng đảng, cảnh sát) chịu đòn gấp 1,5 lần, nên các trận đấu súng kéo dài hơn.
 - **Đánh nhau theo vật lý thật**:
@@ -1082,6 +1109,10 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 - **Dù lượn** 🪂 (50.000₫): nhảy từ Đỉnh Ngọc hoặc từ đỉnh **Đèo Sóng Mây**. **A/D** liệng, **W** chúi, **S** hãm. Bay qua đủ **8 vòng mây** có thưởng, chỗ có chim lượn thì gió nâng lên. Sắp chạm đất thì **giữ S** để đáp êm; đáp trúng bia tròn càng gần tâm càng nhiều tiền.
 - **Album trên cao**: bay ngang 10 cảnh nổi tiếng, mỗi cảnh thưởng 30.000₫, đủ 10 thưởng 500.000₫. Xem ở quầy vé.
 - Trời bão thì nghỉ bay.
+
+### Kho vũ khí
+
+Xem bảng 24 vũ khí mới ở mục **Vũ khí**.
 
 ## Trụ sở Công an
 

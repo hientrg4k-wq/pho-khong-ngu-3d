@@ -243,7 +243,7 @@ function allyFindHeal(e) {
 function allyFindWeapon(e) {
   // whichever is closer: a weapon lying around (not too far) or an armory
   let best = nearestArmory(e.x, e.y, e.kind === 'mate' ? 1700 : 3000), bd = best ? dist(e.x, e.y, best.x, best.y) : 1e9;
-  for (const it of ITEMS) { if (it.t > 0 || !WEAP[it.kind] || it.kind === 'fist') continue; const d = dist(e.x, e.y, it.x, it.y); if (d < Math.min(bd, 420)) { bd = d; best = it; } }
+  for (const it of ITEMS) { if (it.t > 0 || !WEAP[it.kind] || it.kind === 'fist' || WEAP[it.kind].sp) continue; const d = dist(e.x, e.y, it.x, it.y); if (d < Math.min(bd, 420)) { bd = d; best = it; } }
   return best;
 }
 function allyTake(e, g) {
@@ -447,7 +447,7 @@ function coverShield(e, dx, dy) {
 }
 
 function allyNextWeapon(e) {
-  for (const k of ['rifle', 'smg', 'shotgun', 'pistol']) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }
+  for (const k of NPC_GUNS) if ((e.ammo[k] || 0) > 0) { e.weapon = k; return; }
   e.weapon = 'fist';
   say(e, 'Hết đạn!', true);
 }
@@ -499,7 +499,7 @@ function mateDriveBy(m, dt) {
   const w = WEAP[m.weapon], bike = v.type === 'moto';
   if (w.melee && !(bike && w.blade)) {
     // a blade is no use from inside a car: the gun, if there is one
-    if (m.thinkT <= 0) { m.thinkT = 0.6; if (['rifle', 'smg', 'shotgun', 'pistol'].some(k => (m.ammo[k] || 0) > 0)) allyNextWeapon(m); }
+    if (m.thinkT <= 0) { m.thinkT = 0.6; if (NPC_GUNS.some(k => (m.ammo[k] || 0) > 0)) allyNextWeapon(m); }
     return;
   }
   if (!w.melee && !allyHasAmmo(m)) { if (m.thinkT <= 0) { m.thinkT = 0.5; allyNextWeapon(m); } return; }

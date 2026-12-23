@@ -47,7 +47,7 @@ const { openGame, checker } = require('./lib.js');
     return res;
   });
   c.check('có 2 tiệm súng và 1 salon xe trên vỉa hè, chỗ giao xe trên đường', r.n === 3 && r.placed, { n: r.n, placed: r.placed });
-  c.check('tới tiệm súng có lời nhắc, bấm G thì vào', r.near && /TIỆM SÚNG/.test(r.hint) && r.opened && r.items === 10, { near: r.near, hint: r.hint, items: r.items });
+  c.check('tới tiệm súng có lời nhắc, bấm G thì vào', r.near && /TIỆM SÚNG/.test(r.hint) && r.opened && r.items === 34, { near: r.near, hint: r.hint, items: r.items });
   c.check('mua súng trường (kèm đạn, cầm luôn), mua thêm đạn rẻ hơn', r.rifle && r.ammo, { rifle: r.rifle, ammo: r.ammo });
   c.check('mua kiếm, áo giáp (mua rồi thì nút tắt)', r.sword && r.armor);
   c.check('không đủ tiền thì không mua được', r.poor);

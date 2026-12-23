@@ -98,7 +98,7 @@ function carCombat(dt, c) {
   // a shaky hand from a moving car: more spread, more on a bike
   const spread = (w.spread || 0.03) * 1.5 + (v.type === 'moto' ? 0.015 : 0) + Math.min(0.03, Math.abs(v.vf) / 20000);
   P.ammo[P.weapon]--; P.shotT = G.t; P.carAng = ang; P.fireCD = w.rate * 1.2;
-  shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, Object.assign({}, w, { spread }), 'player');
+  if (w.sp) vkFire(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, w, 'player', v); else shoot(v.x + Math.cos(ang) * r, v.y + Math.sin(ang) * r, ang, Object.assign({}, w, { spread }), 'player');
   netShot(ang, WORDER.indexOf(P.weapon)); crime('gunfire');
   G.carShots = (G.carShots || 0) + 1;
   if (P.ammo[P.weapon] === 0) { toast('Hết đạn ' + w.name.toLowerCase()); autoSwitch(); }

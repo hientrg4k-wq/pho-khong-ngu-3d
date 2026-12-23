@@ -14,7 +14,7 @@ const { openGame, checker } = require('./lib');
     BIKERS.spawnT = 9999; G.clockLock = 23 * 60; NZ.enabled = false; G.stars = 0;
     const clearCars = () => { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); };
     // ---- weapons ----
-    res.weap = { order: WORDER.slice(-2), pk: WEAP.pigknife.reach > WEAP.spear.reach && BLADES.includes('pigknife'), bt: !!WEAP.bottle.throw && THROWN.includes('bottle') };
+    res.weap = { order: WORDER.slice(8, 10), pk: WEAP.pigknife.reach > WEAP.spear.reach && BLADES.includes('pigknife'), bt: !!WEAP.bottle.throw && THROWN.includes('bottle') };
     P.ammo.bottle = 0; takeItem('bottle'); res.weap.picked = P.ammo.bottle;
     // throw one at a gang member standing 120 ahead: it flies in an arc, smashes on them, they are hurt
     P.x = 5 * CELL + 120; P.y = 5 * CELL + 12; P.a = 0; cam.x = P.x; cam.y = P.y;   // on the road, throwing along it
@@ -218,7 +218,7 @@ const { openGame, checker } = require('./lib');
     return res;
   });
   console.log(JSON.stringify(r));
-  c.check('vũ khí mới ở cuối danh sách: dao phóng lợn (tầm xa nhất), vỏ chai bia (ném)', r.weap.order.join() === 'pigknife,bottle' && r.weap.pk && r.weap.bt && r.weap.picked === 6, r.weap);
+  c.check('thứ tự vũ khí cũ giữ nguyên: dao phóng lợn (tầm xa nhất), vỏ chai bia (ném)', r.weap.order.join() === 'pigknife,bottle' && r.weap.pk && r.weap.bt && r.weap.picked === 6, r.weap);
   c.check('chai bia bay theo đường cong, vỡ khi trúng người, người bị thương', r.weap.flying === 1 && r.weap.smashed === 1 && r.weap.on === 'ally' && r.weap.hurt > 10 && r.weap.arc >= 14, r.weap);
   c.check('người chơi ném chai bằng nút bắn (trừ 1 chai)', r.weap.thrown === 1 && r.weap.left === 2, r.weap);
   c.check('tốp 3–5 xe máy độ, người lái mặc đồ lòe loẹt, cầm phóng lợn / chai bia', r.pack.ok && r.pack.n >= 3 && r.pack.n <= 5 && r.pack.moto && r.pack.mounted && r.pack.flashy && r.pack.weap, r.pack);

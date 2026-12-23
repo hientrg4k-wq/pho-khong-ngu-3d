@@ -77,10 +77,10 @@ function shopItemText(it) {
   if (it.k === 'armor') return P.armor >= 100 ? 'ÁO GIÁP · ĐANG MẶC ĐỦ' : 'ÁO GIÁP · ' + fmtMoney(skPrice(it.price));
   const w = WEAP[it.k], have = P.ammo[it.k] > 0;
   if (w.melee) return w.name.toUpperCase() + (have ? ' · ĐÃ CÓ' : ' · ' + fmtMoney(skPrice(it.price)));
-  if (w.throw) return w.name.toUpperCase() + ' · ' + w.pick + ' CHAI · ' + fmtMoney(skPrice(it.price)) + (have ? ' (đang có ' + P.ammo[it.k] + ')' : '');
+  if (w.throw) return w.name.toUpperCase() + ' · ' + w.pick + ' ' + (w.unit || 'chai').toUpperCase() + ' · ' + fmtMoney(skPrice(it.price)) + (have ? ' (đang có ' + P.ammo[it.k] + ')' : '');
   const full = P.ammo[it.k] >= w.pick * 4;
-  return have ? 'ĐẠN ' + w.name.toUpperCase() + (full ? ' · ĐẦY' : ' · +' + w.pick + ' VIÊN · ' + fmtMoney(skPrice(Math.round(it.price * AMMO_K)))) + ' (' + P.ammo[it.k] + ')'
-    : 'MUA ' + w.name.toUpperCase() + ' · KÈM ' + w.pick * 2 + ' VIÊN · ' + fmtMoney(skPrice(it.price));
+  return have ? 'ĐẠN ' + w.name.toUpperCase() + (full ? ' · ĐẦY' : ' · +' + w.pick + ' ' + (w.unit || 'viên').toUpperCase() + ' · ' + fmtMoney(skPrice(Math.round(it.price * AMMO_K)))) + ' (' + P.ammo[it.k] + ')'
+    : 'MUA ' + w.name.toUpperCase() + ' · KÈM ' + w.pick * 2 + ' ' + (w.unit || 'viên').toUpperCase() + ' · ' + fmtMoney(skPrice(it.price));
 }
 function shopItemOff(it) {
   if (it.k === 'armor') return P.armor >= 100;
@@ -93,9 +93,10 @@ function shopRender() {
   el('shopName').textContent = S.name; el('shopName').style.color = S.col;
   el('shopWho').textContent = S.kind === 'gun' ? 'MUA VŨ KHÍ' : 'MUA XE';
   el('shopInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + (S.kind === 'car' ? ' · Xe mua xong đậu ngay trước cửa, anh lên lái luôn. Cất vào gara ở tiệm sơn để giữ lại.' : ' · Súng đã có thì mua thêm đạn.');
-  list.textContent = '';
+  list.textContent = ''; if (vkBagList(S, list)) return;   // 6zzo-vukhi.js
   const items = S.kind === 'gun' ? GUN_SHOP : CAR_SHOP;
   items.forEach((it, i) => {
+    if (S.kind === 'gun') vkShelf(list, it.k);
     const b = document.createElement('button'); b.className = 'btn ghost';
     if (S.kind === 'gun') { b.textContent = shopItemText(it); b.disabled = shopItemOff(it); }
     else b.textContent = it.name.toUpperCase() + ' · ' + fmtMoney(skPrice(it.price));

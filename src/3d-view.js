@@ -47,7 +47,7 @@ function cycleCamera() {
 }
 // first person: through the character's eyes on foot, from the driver's seat in a vehicle
 // (knocked down or in a car lying on its roof the camera steps back out for the moment)
-function fpView() { return CAM.mode === 3 && !CUT.on && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
+function fpView() { return (CAM.mode === 3 || vkZoomed()) && !CUT.on && G.state !== 'title' && P.active && P.downT <= 0 && !(P.car && (P.car.upside || P.car.dead)); }
 // where the eyes sit in each vehicle (model space: x forward, y up, z right; the driver sits on the left)
 // the passenger seat (a teammate driving, 6m-doors.js) is the driver's seat mirrored to the right
 function fpSeat(v) {
@@ -68,6 +68,7 @@ function fpSeat0(v) {
 // looking around only moves the camera (the gun aims at the mouse point, computeAim)
 function camLook(dx, dy) {
   const fp = fpView();
+  if (vkZoomed()) { dx *= 0.22; dy *= 0.22; }
   if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
   CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, fp ? -0.8 : -0.12, fp ? 1.1 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
@@ -149,7 +150,7 @@ function updateCamera(dt) {
   const portrait = VH > VW * 1.05;
   const baseF = (portrait ? 70 : 58) * Math.PI / 180;
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
-  CAM.fovY += (baseF + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
+  CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || CAM.fovY < 0.8 ? 12 : 3)));
 }
 const _FPm = new Float32Array(12);
 function fpCamera(dt) {
@@ -179,7 +180,7 @@ function fpCamera(dt) {
   CAM.dist = 0; CAM.coll = 1; CAM.side = 0; CAM.near = 0.6;
   const portrait = VH > VW * 1.05, v = P.car;
   const baseF = (portrait ? 74 : 64) * Math.PI / 180, boostF = v && v.boost ? 0.12 : 0;
-  CAM.fovY += (baseF + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : 3)));
+  CAM.fovY += (vkFov(baseF) + (v ? Math.min(v.speed, 600) / 600 * 0.12 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || CAM.fovY < 0.8 ? 12 : 3)));
 }
 function setupMatrices() {
   const asp = CW / CH;
@@ -552,7 +553,7 @@ function drawOverlay() {
   // A wall between the gun and that point: a small dot where the shot would stop.
   const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;
   aimCursor(gunHeld && !IN.touch && !CAM.locked);
-  if (gunHeld) {
+  if (vkScope(c)) drawHitMark(c, AIMPT.sx, AIMPT.sy); else if (gunHeld) {
     const L = P.lock && P.lock.state !== 'dead' && P.lock.state !== 'down' ? P.lock : null;
     const sx = AIMPT.sx, sy = AIMPT.sy;
     const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)', r = L ? 9 : 7;

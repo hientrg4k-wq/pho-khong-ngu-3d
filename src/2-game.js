@@ -1327,7 +1327,7 @@ function updateWanted(dt) {
     if (!P.car && d < 30) near = true;
   }
   const h = G.heli; if (h && !h.leave && dist(h.sx, h.sy, px, py) < 150) seen = true;
-  if (seen) wantedSeen(); else G.seenT += dt;
+  if (seen && !vkSmoked(P.x, P.y)) wantedSeen(); else G.seenT += dt;
   // out of sight: out of the search circle for a few seconds, or lying low inside it for long, and they give up
   const inR = dist(px, py, WANTED.lx, WANTED.ly) < wantedR();
   WANTED.outT = seen || inR ? 0 : (WANTED.outT || 0) + dt;

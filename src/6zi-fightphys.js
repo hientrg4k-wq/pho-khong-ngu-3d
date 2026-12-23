@@ -53,7 +53,7 @@ function fpSrc(x, y, w, owner) {
 // the momentum a blow carries along (dx, dy)
 function fpBlowJ(dx, dy) {
   const S = FP_SRC, k = S && S.w ? Object.keys(WEAP).find(n => WEAP[n] === S.w) : 'fist';
-  const st = FP_STRIKE[k] || (S && S.w && S.w.blade ? FP_STRIKE.machete : FP_STRIKE.fist);
+  const st = (S && S.w && S.w.st) || FP_STRIKE[k] || (S && S.w && S.w.blade ? FP_STRIKE.machete : FP_STRIKE.fist);
   let J = st[0] * st[1];
   const a = S && S.a;
   if (a) { const along = (a.vx || 0) * dx + (a.vy || 0) * dy; if (along > 0) J += FP_BODY * fpMass(a) * along; }

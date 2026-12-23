@@ -149,7 +149,7 @@ function rigModels() {
   RIGC.chest = rigAttach(kChest, [neck[3], neck[7] - 7, 0]);
   // guns: the grip in the palm while aiming straight ahead (grip point of each gun mesh)
   rigPose('Pistol_Aim_Neutral', 0);
-  const H = rigOut(new Float32Array(12), kH), pR = m34pt(H, RIGC.palmR), GRIP = { pistol: [1, -1.9], smg: [2.8, -2.5], shotgun: [0.5, -0.4], rifle: [2.9, -2.8] };
+  const H = rigOut(new Float32Array(12), kH), pR = m34pt(H, RIGC.palmR), GRIP = { pistol: [1, -1.9], smg: [2.8, -2.5], shotgun: [0.5, -0.4], rifle: [2.9, -2.8], ...VK_GRIP };
   RIGC.gun = {}; for (const g in GRIP) RIGC.gun[g] = rigAttach(kH, [pR[0] - GRIP[g][0] * GUN_S, pR[1] - GRIP[g][1] * GUN_S, pR[2]], GUN_S);
   // blades (meshes made for the arm frame: grip at y -7.3, blade forward) with the arm hanging
   rigPose('Idle_Loop', 0);
@@ -380,7 +380,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (!lie) {
     if ((o.gun && PM.gun[o.gun]) || (o.blade && PM.blade[o.blade])) {
       rigOut(_BM, RB['hand.R'], yo);
-      if (o.gun) { m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt); instPushM(PM.gun[o.gun], _O, GUNCOL[0], GUNCOL[1], GUNCOL[2], 0); }
+      if (o.gun) { m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt); { const gc = VK_GRIP[o.gun] ? WHITE3 : GUNCOL; instPushM(PM.gun[o.gun], _O, gc[0], gc[1], gc[2], 0); } }
       else if (pole) {
         const p = m34pt(_BM, RIGC.palmR), th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0;
         partAt(PM.blade[o.blade], p[0] + th * 10 - 2, p[1], p[2], 0, 0, 0, WHITE3);

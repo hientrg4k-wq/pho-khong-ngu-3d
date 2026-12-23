@@ -921,6 +921,7 @@ function buildPeopleModels() {
   PM.hat = glInst(hat, 60); PM.cap = glInst(cap, 40); PM.helm = glInst(helm, 80); PM.eyes = glInst(eyes, 120); PM.lid = glInst(lid, 160);
   PM.gun = { pistol: glInst(gp, 30), smg: glInst(gs, 30), shotgun: glInst(gg, 30), rifle: glInst(gr, 40) };
   PM.blade = { sword: glInst(bs, 30), machete: glInst(bm, 30), spear: glInst(sp, 30), pigknife: glInst(pk, 40), bottle: glInst(bt, 40) };
+  vkModels();   // 6zzo-vukhi.js
   rigModels();   // the rigged body (3l-body.js)
   rpInit();
 }
@@ -1111,7 +1112,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   if (o.gun && PM.gun[o.gun]) {
     // lowered: the gun sits in the hands at the belly, muzzle tipped toward the ground ahead
     const gx = GUN_X[o.gun] || 6;
-    partAt(PM.gun[o.gun], gx - gdn * (gx - 4.6), GUN_Y - gdn * 4.1, GUN_SIDE - gdn * 0.9, 0, -gdn * 0.62, 0, GUNCOL, 0, GUN_S);
+    partAt(PM.gun[o.gun], gx - gdn * (gx - 4.6), GUN_Y - gdn * 4.1, GUN_SIDE - gdn * 0.9, 0, -gdn * 0.62, 0, VK_GRIP[o.gun] ? WHITE3 : GUNCOL, 0, GUN_S);
   }
   else if (POLE(o.blade)) partAt(PM.blade[o.blade], spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
   else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
@@ -1144,6 +1145,7 @@ function buildItemModels() {
   rk.box(-13, 28, -1.2, 13, 30, 1.2, oliveD); rk.box(-13, 15, -1.2, 13, 16.5, 1.2, oliveD);
   for (let k = 0; k < 5; k++) { const x = -9 + k * 4.5; rk.box(x - 0.6, 11, -2.4, x + 0.6, 29, -1.2, dark); rk.box(x - 0.9, 11, -2.6, x + 0.9, 15, -1.2, k % 2 ? wd : dark); }
   IM.pistol = glInst(p, 60); IM.smg = glInst(s, 60); IM.shotgun = glInst(sg, 60); IM.rifle = glInst(rf, 60); IM.sword = glInst(sw, 60); IM.machete = glInst(mc, 60); IM.spear = glInst(spr, 60); IM.pigknife = glInst(pki, 60); IM.bottle = glInst(bti, 80); IM.rack = glInst(rk, 12); IM.health = glInst(h, 30); IM.armor = glInst(ar, 20); IM.ammo = glInst(am, 50); IM.lixi = glInst(lx, 30); IM.box = glInst(bx, 2);
+  vkItemModels();
   // a fallen bumper: a curved bar with the number plate
   const bmp = new Geo(); bodyLoft(bmp, [[-1.6, 0.2, 2.0, 9.6, 0.6, 0.05, 0.1], [0, 0.2, 2.1, 10, 0.7, 0.05, 0.1], [0.8, 0.4, 1.8, 8.4, 0.5, 0.05, 0.1]], W1, 3); bmp.box(0.7, 0.6, -2.6, 0.9, 1.6, 2.6, [0.95, 0.95, 0.9]);
   IM.bumper = glInst(bmp, 26);
@@ -1432,7 +1434,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpView(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, punch: P.punchT > 0, y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed()) person(P.look, P.x, P.y, P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, punch: P.punchT > 0, y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpView(), up: P.gunUp, dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -1562,7 +1564,7 @@ function drawBottles3() {
   for (const b of BOTTLES) { if (!inView(b.x, b.y, 20)) continue; instPush(IM.bottle, b.x, b.z, b.y, Math.atan2(b.vy, b.vx), b.rot, 0, 1, 1, 1, 1, 0.05); }
 }
 function drawShots3() {
-  drawBottles3();
+  drawBottles3(); drawVuKhi();
   const beam = QB.beam, ba = QB.billA;
   for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0) + elevLow(tr.x0, tr.y0), tr.y0, 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0) + elevLow(tr.x1, tr.y1), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
   // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades
