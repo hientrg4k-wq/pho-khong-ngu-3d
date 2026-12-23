@@ -13934,7 +13934,6 @@ function pkInit() {
   one('kMask', q => { const P = [[1.0, 0.98, 0], [0.86, 1.0, 0.42], [0.42, 1.08, 0.74]], Q = [[1.12, 1.62, 0], [0.92, 1.6, 0.44], [0.4, 1.56, 0.76]], R = [[1.06, 1.86, 0], [0.84, 1.74, 0.4], [0.4, 1.66, 0.75]];
     for (const s of [-1, 1]) { const f = p => [p[0], p[1], p[2] * s]; for (const [A, B] of [[P, Q], [Q, R]]) for (let i = 0; i < 2; i++) q.quad(f(A[i]), f(A[i + 1]), f(B[i + 1]), f(B[i]), [0.9 - i * 0.4, A === P ? -0.25 : 0.2, s * (0.35 + i * 0.5)], W); for (const y of [1.12, 1.62]) sBeam(q, [0.4, y, 0.75 * s], [-0.1, 1.6, 0.8 * s], 0.05, W); } });
   one('kGlass', q => { const c = [0.05, 0.05, 0.06]; for (const s of [-1, 1]) { const z0 = 0.13 * s, z1 = 0.56 * s, x = 1.02; for (const [a, b] of [[[x, 1.88, z0], [x - 0.08, 1.88, z1]], [[x, 2.2, z0], [x - 0.08, 2.2, z1]], [[x, 1.88, z0], [x, 2.2, z0]], [[x - 0.08, 1.88, z1], [x - 0.08, 2.2, z1]], [[x - 0.08, 2.14, z1], [0, 2.1, 0.7 * s]]]) sBeam(q, a, b, 0.055, c); } sBeam(q, [1.03, 2.08, -0.13], [1.03, 2.08, 0.13], 0.05, c); });
-  one('kPhones', q => { const n = 10, r = 1.02; for (let i = 0; i < n; i++) { const a = i / n * Math.PI, b = (i + 1) / n * Math.PI; sBeam(q, [0, 2 + Math.sin(a) * 1.02, Math.cos(a) * r], [0, 2 + Math.sin(b) * 1.02, Math.cos(b) * r], 0.13, W); } for (const s of [-1, 1]) q.box(-0.3, 1.6, s * 0.95 - 0.13, 0.3, 2.2, s * 0.95 + 0.13, W); });
   one('kCap', q => { blob(q, -0.02, 2.3, 0, 1.12, 0.98, 0.96, 14, 6, W, 0.02, Math.PI / 2); const n = 6; for (let i = 0; i < n; i++) { const a = -0.85 + i / n * 1.7, b = -0.85 + (i + 1) / n * 1.7, p = (t, r, y) => [Math.cos(t) * r * 1.05, y, Math.sin(t) * r * 0.92]; q.quad(p(a, 1, 2.42), p(b, 1, 2.42), p(b, 1.85, 2.26), p(a, 1.85, 2.26), [0.1, 1, 0], W); q.quad(p(a, 1, 2.38), p(b, 1, 2.38), p(b, 1.85, 2.22), p(a, 1.85, 2.22), [0, -1, 0], [0.5, 0.5, 0.5]); } });
   // body frame round the top of the back: x forward
   one('kPack', q => {
@@ -13959,7 +13958,7 @@ function pkStrap(q, P, w, col) {
 /* ---------- things made to fit each head: glasses, masks, caps ---------- */
 // per model (metres/10, head frame): height of the eyes and of the nose tip, middle of the face, bridge of the nose, chin
 const PK_HD = { nathan: [1.37, 0.98, 0, 1.13, 0.3], manuel: [1.62, 1.28, -0.02, 1.11, 0.55], eric: [1.6, 1.22, 0.14, 1.2, 0.5], tuan: [1.2, 0.86, 0, 1.13, 0.2], sophia: [1.67, 1.33, 0, 1.33, 0.62], carla: [1.77, 1.42, 0, 1.18, 0.7], claudia: [1.35, 1.02, 0, 1.12, 0.36], lan: [1.42, 1.13, 0, 1.03, 0.5] };
-const PK_FIT = { kMask: 1, kGlass: 1, shades: 1, kCap: 1 }, PK_SK = [];
+const PK_FIT = { kMask: 1, kGlass: 1, shades: 1, kCap: 1, kPhones: 1 }, PK_SK = [];
 // a smooth sheet: f(u, v) -> point, u and v 0..1; the normals point away from the middle of the head
 function pkSheet(q, nu, nv, f, col) {
   q.grow((nu + 1) * (nv + 1), nu * nv * 6); const base = q.vc, C = EMO.C, I = q.I;
@@ -13987,6 +13986,14 @@ function pkFit(mi, name) {
       sBeam(q, [bx + 0.05, ey - 0.12, zc + s * 0.1], [bx + 0.0, ey - 0.2, zc + s * 0.13], 0.03, [0.6, 0.58, 0.55]);   // nose pads
     }
     sBeam(q, [bx + 0.09, ey + 0.04, zc - 0.095], [bx + 0.12, ey + 0.06, zc], 0.034, c); sBeam(q, [bx + 0.12, ey + 0.06, zc], [bx + 0.09, ey + 0.04, zc + 0.095], 0.034, c);
+  } else if (name === 'kPhones') {
+    // a thin band over the crown, two round cups on the ears with dark cushions
+    const y = ey - 0.14, B = (el, s, off) => { const p = skin(s * Math.PI / 2, el, off); return [0.06, p[1], p[2]]; }, e0 = Math.atan2(y + 0.2 - C[1], 0.8), n = 12, P = []; for (let i = 0; i <= n; i++) P.push(B(e0 + (Math.PI / 2 - e0) * i / n, 1, 0.09)); for (let i = n - 1; i >= 0; i--) P.push(B(e0 + (Math.PI / 2 - e0) * i / n, -1, 0.09));
+    for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], nr = [0, a[1] + b[1] - 2 * C[1], a[2] + b[2]], w = 0.11, o = (p, x, k) => [p[0] + x, p[1] + nr[1] * k, p[2] + nr[2] * k]; q.quad(o(a, -w, 0.02), o(a, w, 0.02), o(b, w, 0.02), o(b, -w, 0.02), nr, W); q.quad(o(a, -w, 0), o(a, w, 0), o(b, w, 0), o(b, -w, 0), nr.map(c => -c), [0.35, 0.35, 0.35]); for (const x of [-w, w]) q.quad(o(a, x, 0), o(b, x, 0), o(b, x, 0.02), o(a, x, 0.02), [Math.sign(x), 0, 0], [0.8, 0.8, 0.8]); }
+    for (const s of [-1, 1]) {
+      const z0 = Math.abs(at(s * Math.PI / 2, y, 0)[2]) - 0.02, m = 22, ring = [[z0, 0.27, 0.16], [z0 + 0.09, 0.31, 0.2], [z0 + 0.1, 0.33, 0.95], [z0 + 0.2, 0.33, 1], [z0 + 0.25, 0.27, 0.9], [z0 + 0.255, 0.001, 0.75]], pt = (r, i) => { const t = i / m * TAU; return [0.06 + Math.cos(t) * r[1] * 0.86, y + Math.sin(t) * r[1], s * r[0]]; };
+      for (let j = 0; j < ring.length - 1; j++) for (let i = 0; i < m; i++) { const t = (i + 0.5) / m * TAU, k = j < 1 ? 0.2 : ring[j + 1][2], a = ring[j], b = ring[j + 1]; q.quad(pt(a, i), pt(a, i + 1), pt(b, i + 1), pt(b, i), j > 2 ? [Math.cos(t) * (j === 3 ? 0.7 : 0), Math.sin(t) * (j === 3 ? 0.7 : 0), s] : [Math.cos(t), Math.sin(t), 0], [k, k, k]); }
+    }
   } else {
     // a baseball cap: six panels on the skull, a button, a curved peak
     const y0 = ey + 0.42, lo = az => Math.atan2(y0 - 0.14 * (1 - Math.cos(az)) - C[1], 1), rr = (az, el) => { let s = 0; for (const k of [-0.24, 0, 0.24]) s += Math.hypot(...skin(az + k, el, 0).map((c, i) => c - C[i])); return Math.max(s / 3, Math.hypot(...skin(az, el, 0).map((c, i) => c - C[i])) * 0.99) + 0.075; };

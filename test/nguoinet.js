@@ -11,7 +11,7 @@ const { openGame, checker } = require('./lib.js');
       o.mat.push(n); o.lod.push(RP3.B[mi].lod.map(l => l[1] / 3)); o.bt.push(m.bt);
     });
     // fitted things: the glasses in front of the eyes, the mask over nose and mouth, the cap above the brow, on every head
-    o.fit = RPD.m.map((m, mi) => { const h = PK_HD[m.name], b = k => { const s = pkFit(mi, k).src; return [s.min, s.max]; }, G = b('kGlass'), M = b('kMask'), C = b('kCap'); return [m.name, G[0][1] < h[0] && G[1][1] > h[0] && G[1][0] > h[3], M[0][1] < h[1] - 0.3 && M[1][1] < h[0] + 0.05 && M[1][0] > h[3], C[0][1] > h[0] - 0.05 && C[1][1] > h[0] + 0.9 && C[1][0] > 1.5]; });
+    o.fit = RPD.m.map((m, mi) => { const h = PK_HD[m.name], b = k => { const s = pkFit(mi, k).src; return [s.min, s.max]; }, G = b('kGlass'), M = b('kMask'), C = b('kCap'), H = b('kPhones'); return [m.name, G[0][1] < h[0] && G[1][1] > h[0] && G[1][0] > h[3], M[0][1] < h[1] - 0.3 && M[1][1] < h[0] + 0.05 && M[1][0] > h[3], C[0][1] > h[0] - 0.05 && C[1][1] > h[0] + 0.9 && C[1][0] > 1.5 && H[1][2] > 0.85 && H[1][2] < 1.6 && H[0][2] < -0.85]; });
     o.same = pkFit(0, 'kCap') === pkFit(0, 'kCap');
     return o;
   });
