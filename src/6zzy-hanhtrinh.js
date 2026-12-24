@@ -138,7 +138,7 @@ const htNum = q => q.n > 1 ? htVal(q) + '/' + q.n : '';
 
 /* ---------- the box on the screen ---------- */
 function htHud() {
-  let el = HT.el; if (!el) { const tr = document.getElementById('tr'); if (!tr) return; el = HT.el = document.createElement('button'); el.id = 'htBox'; el.type = 'button'; el.innerHTML = '<span><i></i><b></b></span><strong></strong><u><em></em></u><small></small>'; el.addEventListener('click', () => { sfxClick(); htQuick(); }); tr.appendChild(el); }
+  let el = HT.el; if (!el) { const tr = document.getElementById('tr'); if (!tr) return; el = HT.el = document.createElement('button'); el.id = 'htBox'; el.type = 'button'; el.innerHTML = '<span><i></i><b></b></span><strong></strong><u><em></em></u><small></small>'; el.addEventListener('click', () => { sfxClick(); if (!gonOpen(el)) htQuick(); }); tr.appendChild(el); }
   const q = !G.mission && !ZG.on && G.state !== 'title' && HT.md !== 1 ? htNow() : null; if (el.hidden === !!q) el.hidden = !q; if (!q) { HT.key = ''; return; }
   const C = htCh(), pay = q.id.startsWith('no'), f = pay ? clamp(G.money / htDue(), 0, 1) : htVal(q) / q.n, n = C.L.length - htLeftL().length, fl = HT.flash > G.t, key = [q.id, Math.round(f * 40), n, fl, HT.ch, htNum(q)].join('|'); if (key === HT.key) return; HT.key = key;
   const [T, N, B, W] = el.children; T.children[0].textContent = 'CHẶNG ' + (HT.ch + 1) + ' · ' + C.name; T.children[1].textContent = n + '/' + C.L.length; N.textContent = q.t + (htNum(q) ? ' · ' + htNum(q) : ''); B.firstChild.style.transform = 'scaleX(' + f.toFixed(3) + ')';

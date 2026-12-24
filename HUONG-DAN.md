@@ -20,7 +20,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 
 **Mở đầu (khoảng 5 phút).** Anh là Minh, đang nợ bà Tám 5.000.000₫ và tối nay là hạn chót. Đánh ba người đòi nợ, lên **chiếc xe cam**, chạy thoát hai xe đen, theo mũi tên **thẳng tới tiệm Chú Sáu**. Đoạn này không thua được. Muốn bỏ qua: **ESC → CỐT TRUYỆN → BỎ QUA MỞ ĐẦU**.
 
-**Hành trình (phím H).** Ô nhỏ ở góc phải (điện thoại: dưới bản đồ nhỏ) luôn ghi **việc nên làm tiếp**. Bấm **H** hoặc chạm vào ô để xem cả danh sách, bấm **CHỈ ĐƯỜNG** để có mũi tên dẫn tới. Xong hết việc của một chặng thì được thưởng và **mở khóa**:
+**Hành trình (phím H).** Ô nhỏ ở góc phải (điện thoại: dưới bản đồ nhỏ) luôn ghi **việc nên làm tiếp**. Các ô nhiệm vụ **tự thu gọn sau khoảng 6 giây** cho thoáng màn hình (đồng hồ, quãng đường còn lại vẫn thấy); có bước mới, chạm vào ô, hoặc mở rồi đóng menu thì hiện lại đủ. Bấm **H** hoặc chạm vào ô để xem cả danh sách, bấm **CHỈ ĐƯỜNG** để có mũi tên dẫn tới. Xong hết việc của một chặng thì được thưởng và **mở khóa**:
 
 | Chặng | Xong thì được |
 | --- | --- |

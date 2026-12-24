@@ -516,7 +516,7 @@ function tagPill(text, x, y, col, bubble) {
 function tagHud() {   // where the parts of the HUD are, looked up four times a second
   const now = performance.now() / 1000; if (now - TAGQ.t < 0.25 && now >= TAGQ.t) return TAGQ.hud; TAGQ.t = now; const H = TAGQ.hud = [], root = $('hud'); if (!root || root.hidden) return H;
   const walk = e => { for (const k of e.children) { if (k.hidden || k.tagName === 'CANVAS' && k.width > VW) continue; const r = k.getBoundingClientRect(); if (r.width > VW * 0.55 && r.height > VH * 0.3 || !r.width || !r.height) { if (k.children.length) walk(k); continue; } H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); } }; walk(root);
-  const t = $('toast'); if (t && !t.hidden) { const r = t.getBoundingClientRect(); if (r.width) H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); }
+  for (const id of ['toast', 'mprog', 'htBox']) { const t = $(id); if (t && !t.hidden) { const r = t.getBoundingClientRect(); if (r.width) H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); } }   // on a phone the mission boxes stand outside their column
   return H;
 }
 function tagFlush(c) {

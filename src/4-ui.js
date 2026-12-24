@@ -549,6 +549,7 @@ function hudUpdate(dt) {
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', G.waypoint.t ? '<b>' + G.waypoint.t + '</b>' : 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
+  gonTick(dt);   // the mission boxes fold up after a few seconds (6zr-tiendo.js)
   const [h, warn] = computeHint();
   setText(EL.hint, 'hint', h); setHidden(EL.hint, 'hintH', !h);
   if (HUDC.warn !== warn) { HUDC.warn = warn; EL.hint.classList.toggle('warn', warn); }

@@ -82,3 +82,19 @@ function mprogTick() {
   B.innerHTML = s.steps.map((_, i) => '<i><u style="width:' + (i < s.i ? 100 : i === s.i ? q * 2 : 0) + '%"></u></i>').join('');
   S.innerHTML = s.story && s.m.nv ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
 }
+/* ---------- thu gọn ô nhiệm vụ ---------- */
+// người dùng yêu cầu: "thanh tab nhiệm vụ sẽ thu gọn sau vài giây tránh chặn mất màn hình". #obj, #mprog, #htBox fold
+// into a thin strip GON.T seconds after they last said something new (numbers do not count); a new step, a tap, or
+// coming back from a menu or the map opens them again
+const GON = { T: 6, L: [] };
+function gonOpen(el) { const q = GON.L.find(o => o.el === el); if (!q || !el.classList.contains('fold')) return false; q.t = GON.T; el.classList.remove('fold'); return true; }
+function gonTick(dt) {
+  for (const [id, part] of [['obj', '#objText'], ['mprog', '.mpN,.mpL'], ['htBox', 'strong']]) {
+    let q = GON.L.find(o => o.id === id);
+    if (!q) { const el = document.getElementById(id); if (!el) continue; q = { id, el, say: [...el.querySelectorAll(part)], key: '', t: 0 }; GON.L.push(q); if (id !== 'htBox') el.addEventListener('click', () => { if (gonOpen(el)) sfxClick(); }); }
+    if (q.el.hidden) { q.key = ''; continue; }
+    const key = q.say.map(e => e.textContent).join('|').replace(/[\d.,:%]+/g, '');
+    if (key !== q.key || G.state !== 'play' || q.el.classList.contains('new')) { q.key = key; q.t = GON.T; } else if (q.t > 0) q.t -= dt;
+    const fold = q.t <= 0; if (q.el.classList.contains('fold') !== fold) q.el.classList.toggle('fold', fold);
+  }
+}

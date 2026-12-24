@@ -161,6 +161,16 @@ button{font:inherit;color:inherit}
 #hud.zm #stars{display:none}
 #hud.zm #money{color:var(--zom);text-shadow:0 2px 0 #000,0 0 14px rgba(140,230,90,.35)}
 #hud.zm #objText b,#hud.zm #objSub{color:var(--zom)}
+#hud #obj.fold,#hud #mprog.fold,#hud #htBox.fold{pointer-events:auto;cursor:pointer;opacity:.82}
+#hud #mprog.fold,#hud #htBox.fold{width:128px;padding:3px 7px 5px;border-radius:9px}
+#hud #mprog.fold>:not(.mpT):not(.mpB),#hud #htBox.fold strong,#hud #htBox.fold small{display:none}
+#hud #mprog.fold .mpT,#hud #htBox.fold span{font-size:9.5px;letter-spacing:0;gap:5px;margin-bottom:3px}
+#hud #mprog.fold .mpT span,#hud #htBox.fold span i{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud #mprog.fold .mpB i,#hud #htBox.fold u{height:4px}
+#hud #obj.fold{padding:3px 10px;border-radius:9px;max-width:230px}
+#hud #obj.fold #objText{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud #obj.fold #objSub{margin:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud #obj.fold:has(#objSub:not(:empty)) #objText{display:none}
 #game.aim{cursor:none}
 #clock{font:400 12.5px/1 var(--font-sign);color:#fff4dc;text-shadow:0 0 3px #000,0 0 5px rgba(0,0,0,.85),0 1px 2px #000;font-variant-numeric:tabular-nums}
 .iconbtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--edge);background:var(--glass);display:grid;place-items:center;cursor:pointer;padding:0}

@@ -191,7 +191,7 @@ const FILE_VN = {
   '3y-props.js': ['Đồ vật ngoài phố', 'Đặt và vẽ cục nóng điều hòa, chậu cây, thùng rác, tủ điện, ghế nhựa...; mái hiên, biển hiệu, ống nước, bồn nước trên nhà.'],
   '3x-plants.js': ['Cây cỏ như thật', 'Tán cây bằng thẻ lá ảnh thật, thông, dừa, cỏ mọc quanh chỗ đứng, đung đưa theo gió, nắng xuyên qua lá.'],
   '1j-hill.js': ['Đi trên núi', 'Người dùng yêu cầu: xe leo dốc núi thật. Độ cao mặt núi đúng như đang vẽ, dốc kéo xe lại, dốc quá thì bánh trượt, qua đỉnh nhanh thì xe bay lên.'],
-  '6zr-tiendo.js': ['Thanh tiến độ nhiệm vụ', 'Ô ở góc phải: hồi mấy, nhiệm vụ mấy, đang ở bước nào, được bao nhiêu phần trăm.'],
+  '6zr-tiendo.js': ['Thanh tiến độ nhiệm vụ', 'Ô ở góc phải: hồi mấy, nhiệm vụ mấy, đang ở bước nào, được bao nhiêu phần trăm. Các ô nhiệm vụ tự thu gọn sau vài giây (gonTick).'],
   '6zs-capdo.js': ['Cấp độ và kỹ năng', 'Làm gì cũng được kinh nghiệm; lên cấp được điểm để học kỹ năng lái xe, đánh nhau, buôn bán.'],
   '6zt-hangngay.js': ['Việc hằng ngày', 'Mỗi ngày 3 việc nhỏ có thưởng tiền, kinh nghiệm và chuỗi ngày liền.'],
   '6zu-khumoi.js': ['Khu biệt thự và khu tâm linh', 'Khu biệt thự Vườn Sao, chùa Tĩnh Tâm: nhà cửa, người, thắp hương, thỉnh chuông, bể bơi'],
