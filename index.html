@@ -406,7 +406,10 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 .evrow.on{border-color:var(--amber)}
 .evrow .btn[disabled]{opacity:.45;cursor:default}
 #saveScreen{z-index:40}#saveScreen p{margin:0;line-height:1.4}
+#phTabs{flex-wrap:wrap}#phTabs button{flex:1 1 30%;white-space:nowrap}@media (max-height:500px){#phTabs{flex-wrap:nowrap}#phTabs button{flex:1 1 0}}.tinH{display:flex;align-items:center;gap:8px}.tinH i{font:19px/1 sans-serif}.tinH b{flex:1}.phMsg.tin p{margin:6px 0}.tinR{display:flex;flex-wrap:wrap;gap:6px}.tinR button{padding:7px 12px;border:0;border-radius:16px;background:rgba(255,255,255,.1);color:#f4efe2;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}.tinR button:hover,.tinR button:focus-visible{background:rgba(255,255,255,.2)}.tinR button.on{background:rgba(255,90,110,.28)}.phMsg.tin .tinC{padding:5px 9px;border-radius:10px;background:rgba(0,0,0,.22);font-size:13px}.phMsg.tin .tinC.me{background:rgba(255,178,62,.2)}.tinLove{grid-column:1/-1;margin:0;text-align:center}
 #slotList{display:grid;gap:8px}
+#xfBox{display:grid;gap:10px}#xfInfo.bad{color:#ff9d8a}.xfPart{display:grid;gap:8px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass)}.xfPart h3,.xfCard h3{margin:0;font-size:14px;color:var(--amber)}.xfRow{display:flex;flex-wrap:wrap;gap:8px}.xfRow .btn{flex:1 1 130px;padding:10px 12px;font-size:13px;text-align:center;text-decoration:none}
+#xfIn{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--edge);border-radius:10px;background:rgba(0,0,0,.35);color:#f4efe2;font:13px/1.4 monospace;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}.xfTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xfCard{padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);display:grid;gap:5px;align-content:start}.xfCard p{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;font-size:13px}.xfCard p span{color:#b9c3d6}
 .slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass)}
 .slotrow p{font-size:13px}
 .slotrow .btn{padding:7px 16px;font-size:12px}
@@ -616,13 +619,16 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
         const BOOT = { late: [], bad: false,
           p(k) { if (BOOT.bad) return; document.getElementById('loadBar').style.width = Math.round(k * 100) + '%'; document.getElementById('loadMsg').textContent = k < 1 ? 'ĐANG TẢI ' + Math.round(k * 100) + '%' : 'ĐANG DỰNG THÀNH PHỐ 3D…'; },
           err() { BOOT.bad = true; const m = document.getElementById('loadMsg'); m.textContent = 'MẠNG YẾU, TẢI CHƯA XONG · BẤM VÀO ĐÂY ĐỂ TẢI LẠI'; m.style.cursor = 'pointer'; m.onclick = () => location.reload(); },
-          more(want) { for (const f of BOOT.late.slice()) { if (!f.includes(want || 'voice')) continue; BOOT.late.splice(BOOT.late.indexOf(f), 1); const s = document.createElement('script'); s.src = f; s.async = true; s.onerror = () => { if (!s.again) setTimeout(() => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }, 8000); }; document.body.appendChild(s); } } };
+          more(want) { for (const f of BOOT.late.slice()) { if (!f.includes(want || 'voice')) continue; BOOT.late.splice(BOOT.late.indexOf(f), 1); const s = document.createElement('script'); s.src = f; s.async = true; s.onerror = () => { if (!s.again) setTimeout(() => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }, 8000); };
+            // 6g3-luumay.js: from the device if it is kept there, otherwise fetched once and kept. Not possible: the plain way
+            if (BOOT.kho) BOOT.kho(f).then(u => { if (u) { s.src = u; s.onerror = () => { BOOT.no(); const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }; } document.body.appendChild(s); }); else document.body.appendChild(s); } } };
       </script>
       <div class="cta">
         <button class="btn" id="playBtn">CHƠI NGAY</button>
         <button class="btn zom" id="zomBtn">ĐÊM ZOMBIE</button>
         <button class="btn ghost" id="loadBtn" hidden>TẢI GAME ĐÃ LƯU</button>
     <button class="btn ghost" id="newBtn" hidden>CHƠI LẠI TỪ ĐẦU</button>
+        <button class="btn ghost" id="xfBtn">CHUYỂN BẢN LƯU</button>
         <button class="btn ghost" id="infoBtn">THÔNG TIN GAME</button>
         <button class="btn ghost" id="sndBtn" aria-pressed="true">ÂM THANH: BẬT</button>
       </div>
@@ -665,6 +671,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pSet" aria-expanded="false" aria-controls="pSetBox">CÀI ĐẶT ▾</button>
     <div class="menu" id="pSetBox" hidden>
+    <button class="btn ghost" id="pKho" hidden>LƯU TRONG MÁY</button>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
@@ -803,7 +810,18 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <h2 id="slotTitle">LƯU GAME</h2>
     <p id="slotInfo"></p>
     <div id="slotList"></div>
+    <button class="btn ghost" id="slotXf">CHUYỂN SANG MÁY KHÁC</button>
     <button class="btn ghost" id="slotBack">QUAY LẠI</button>
+  </div>
+</section>
+
+<section id="xfScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">BẢN LƯU</div>
+    <h2>CHUYỂN SANG MÁY KHÁC</h2>
+    <p id="xfInfo" role="status"></p>
+    <div id="xfBox"></div>
+    <button class="btn ghost" id="xfBack">QUAY LẠI</button>
   </div>
 </section>
 
@@ -841,7 +859,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <section id="phScreen" class="screen" hidden>
   <div class="card phCard">
     <div class="phTop"><span id="phClock">21:00</span><b>ĐIỆN THOẠI</b></div>
-    <div id="phTabs" role="tablist"><button role="tab" data-t="db">DANH BẠ</button><button role="tab" data-t="tn">TIN NHẮN</button><button role="tab" data-t="taxi">TAXI</button><button role="tab" data-t="bi">SỔ TAY</button></div>
+    <div id="phTabs" role="tablist"><button role="tab" data-t="db">DANH BẠ</button><button role="tab" data-t="tn">TIN NHẮN</button><button role="tab" data-t="tt">BẢNG TIN</button><button role="tab" data-t="taxi">TAXI</button><button role="tab" data-t="bi">SỔ TAY</button></div>
     <div id="phList"></div>
     <button class="btn ghost" id="phBack">CẤT ĐIỆN THOẠI</button>
   </div>
@@ -1033,7 +1051,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <script src="data/zomdata-7df7004166.js" onerror="BOOT.err()"></script><script>BOOT.p(0.563)</script>
 <script src="data/people-577fe46b92.js" onerror="BOOT.err()"></script><script>BOOT.p(0.867)</script>
 <script src="data/matdata-72edc85bbd.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/voicedata-fc96577b75.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-253a51f51a.js","data/thanthudata-b455a76be5.js"];</script>
+<script>BOOT.late = ["data/voicedata-fc96577b75.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-253a51f51a.js","data/thanthudata-b455a76be5.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
 <script>
 'use strict';
 document.body.classList.add('booting');
@@ -6315,6 +6333,7 @@ const CRIME_MIN = { stealpolice: 2, shootpolice: 2, killcop: 2, killpolice: 2 };
 function crime(kind) {
   xomCrime(kind);   // the neighbours remember (6zzz3-xomlang.js)
   if (!P.active || G.over || ZG.on || HORDE.on) return;
+  tinCrime(kind);   // somebody posts it (6zz2b-bangtin.js)
   if (nnCrime(kind)) return;   // the army's task (6zx-nhapngu.js)
   if (kqCrime(kind)) return;   // at the targets of the army's range (6zv-quandoi.js)
   const px = P.car ? P.car.x : P.x, py = P.car ? P.car.y : P.y, R = CRIME_R[kind];
@@ -6607,12 +6626,12 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate, xom: xomJobTick })[m.id] || regJobUpdate)(m, dt);
+  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate, xom: xomJobTick, cuop: heiTick })[m.id] || regJobUpdate)(m, dt);
   bcTick(m, dt);   // something may happen on the way (6zzz1-bienco.js)
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
-  G.mission = null; bcDone(m, ok && !silent);
+  G.mission = null; if (m.id === 'cuop') heiEnd(m); bcDone(m, ok && !silent);
   for (const v of vehicles) {
     if (!v.mission) continue;
     v.mission = false;
@@ -6841,6 +6860,7 @@ function missionTarget() {
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
     case 'culu': return m.tgt;               // cứu trợ bão lũ (6zz9-cuutro.js)
+    case 'cuop': return m.tgt;               // phi vụ tiệm vàng (6zzz8-phivu.js)
     case 'story': return storyTarget(m);    // cốt truyện (6y-story.js)
   }
   if (m.reg) return m.stops[m.k];          // việc ở các miền (6zc-regjobs.js)
@@ -6928,8 +6948,8 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData() }; }
-function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); } catch (e) { /* storage unavailable */ } }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
+function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); localStorage.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
@@ -19694,8 +19714,8 @@ function teamAction() {
   if (c) { recruit(c); return; }
   if (!mates.length) { toast(IN.touch ? 'Đứng sát một người rồi chạm ĐỘI để rủ làm đồng đội' : 'Đứng sát một người rồi nhấn G để rủ làm đồng đội'); return; }
   // no one to recruit nearby: the button orders the team to hold here or follow again
-  const hold = !mates.some(m => m.hold);
-  for (const m of mates) { m.hold = hold ? { x: m.x, y: m.y } : null; m.thinkT = 0; if (m.state !== 'down') say(m, hold ? 'hold' : 'follow', true); }
+  const free = mates.filter(m => !(m.hei && heiWork())), hold = !free.some(m => m.hold); if (!free.length) { toast('Cả nhóm đang bận trong tiệm'); return; }
+  for (const m of free) { m.hold = hold ? { x: m.x, y: m.y } : null; m.thinkT = 0; if (m.state !== 'down') say(m, hold ? 'hold' : 'follow', true); }
   toast(hold ? 'Đồng đội đứng giữ vị trí · nhấn lại để gọi theo' : 'Đồng đội đi theo anh');
 }
 function recruit(c) {
@@ -20017,11 +20037,11 @@ function allyFollow(e, dt) {
 
 /* ---------- riding in the player's car ---------- */
 // one teammate in the player's ride (the others take the team's cars: 6k-ride.js)
-function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : v.type === 'bus' ? 0 : 1; }
+function carSeats(v) { return v.crew ? v.crew : v.type === 'moto' ? (v.passenger ? 0 : 1) : v.type === 'bus' ? 0 : 1; }
 function matesCar(dt) {
   const v = P.car;
   for (const m of mates) {
-    if (m.inCar && m.inCar !== v && !RIDE.cars.includes(m.inCar)) {
+    if (m.inCar && m.inCar !== v && !RIDE.cars.includes(m.inCar) && !(m.hei && heiWheel(m))) {
       // the player got out (or the car is gone): everyone climbs out around it
       const c = m.inCar, s = freeSpotNear(c.x, c.y, c.d.L / 2 + 10, c.d.L / 2 + 40, false) || { x: P.x, y: P.y };
       m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.inCar = null; m.path = null; m.state = 'idle'; m.thinkT = 0;
@@ -20031,7 +20051,7 @@ function matesCar(dt) {
   if (!v || v.dead) return;
   let used = mates.filter(m => m.inCar === v).length;
   for (const m of mates) {
-    if (m.inCar || m.state === 'down') continue;
+    if (m.inCar || m.state === 'down' || v.crew && !m.hei) continue;   // (the car of a robbery is for its crew: the player's own people take the next car, 6k-ride.js)
     const d = dist(m.x, m.y, v.x, v.y);
     // close enough and the car is not racing away: climb in; left far behind out of sight: catch up
     if (used < carSeats(v) && ((d < v.d.L / 2 + 22 && v.speed < 60) || (d > 700 && !inView(m.x, m.y, 30)))) {
@@ -20303,13 +20323,13 @@ function alliesUpdate(dt) {
   gangsUpdate(dt);
   for (let a = 0; a < all.length; a++) {
     const A = all[a]; if (A.inCar || A.z > 0 || A.state === 'down') continue;
-    if (!P.car) separate(A, P, 13);
+    if (!P.car) { const x = P.x, y = P.y; separate(A, P, 13); if (A.hei) { P.x = x; P.y = y; } }   // the crew of a robbery steps aside, it never shoves the player out of the shop
     for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (!B.inCar && B.z <= 0 && B.state !== 'down') separate(A, B, 13); }
   }
 }
 // the team is saved with the game and walks in again on the next visit
 function mateSaveData() {
-  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 || m.gang === 'own' ? m.gang : -1 }));
+  return mates.filter(m => !m.hei).map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 || m.gang === 'own' ? m.gang : -1 }));
 }
 function matesRestore(list) {
   if (!Array.isArray(list)) return;
@@ -21230,7 +21250,7 @@ function zevEnd(kind) {
   stopZombieNight();
   document.body.classList.remove('zmode');
   if (kind === 'win') {
-    G.money += ZEV_PRIZE; htAdd('zev', 1);
+    G.money += ZEV_PRIZE; htAdd('zev', 1); setTimeout(() => tinDo('zev', 1), 9000);
     bigMsg('SỐNG SÓT ĐÊM ZOMBIE', 'Qua ' + waves + ' đợt · thưởng ' + fmtMoney(ZEV_PRIZE), 'good', 3.6);
     sfxSuccess();
   } else if (kind === 'dead') toast('Đêm Zombie kết thúc · anh trụ được ' + waves + ' đợt', 4);
@@ -21748,6 +21768,196 @@ document.getElementById('pSave').addEventListener('click', () => { sfxClick(); o
 document.getElementById('pLoad').addEventListener('click', () => { sfxClick(); openSaves('load', 'pause'); });
 document.getElementById('loadBtn').addEventListener('click', () => { sfxClick(); openSaves('load', 'title'); });
 function hasSlots() { for (let i = 0; i < SLOT_N; i++) if (slotRead(i)) return true; return false; }
+/* =====================================================================
+   Carrying a save from one device (or one of the two play links) to another.
+   The progress is packed into a code, PKN1.<deflated JSON>.<check>, that is
+   copied, shared, kept as a small file or put after '#luu=' in a link (that
+   part of an address never leaves the browser). On the other side the code is
+   read, both saves are shown side by side, and the player takes the new one or
+   merges the two (xfMerge: the further one leads, the other adds what it has
+   more of; doing it twice changes nothing). The save that was there before is
+   kept in XF_BAK, one tap brings it back.
+   A code may come from anybody: xfClean cuts it down to plain data, and every
+   part goes through the same xxRestore checks as a save of our own.
+   ===================================================================== */
+const XF_BAK = 'pkn-bak', XF_URL = 'https://hientrg4k-wq.github.io/pho-khong-ngu-3d/', XF_MAX = 3e6;
+const XF = { from: 'pause', got: null, busy: false };
+const xfGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, xfJ = k => { try { return JSON.parse(xfGet(k) || 'null'); } catch (e) { return null; } };
+/* ---------- packing ---------- */
+// everything that makes up the progress of this device
+function xfLocal() { const s = loadSave(); return s && { v: 1, t: +xfGet('pkn-luc') || 0, s, st: STORY.done, sf: STORY.f, race: xfRace(), kara: xfJ('pkn-kara'), zb: xfJ('pkn-zbest') }; }
+// the lap records without the recorded ghost cars (long, and only for show)
+function xfRace() { const r = xfJ('pkn-race'); if (!r || !Array.isArray(r.best)) return null; return { v: 2, next: r.next | 0, best: r.best.map(b => b && { t: b.t, g: [], s: b.s }) }; }
+const xfSum = t => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+async function xfPipe(bytes, S, max) {
+  const r = new Blob([bytes]).stream().pipeThrough(S).getReader(), out = []; let n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > max) { r.cancel(); throw new Error('quá lớn'); } out.push(value); }
+  return new Uint8Array(await new Blob(out).arrayBuffer());
+}
+async function xfPack(o) {
+  let b = new TextEncoder().encode(JSON.stringify(o)), k = 'PKN0';
+  if (typeof CompressionStream !== 'undefined') try { b = await xfPipe(b, new CompressionStream('deflate-raw'), XF_MAX); k = 'PKN1'; } catch (e) { /* an older browser: plain */ }
+  let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+  const t = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return k + '.' + t + '.' + xfSum(t);
+}
+// plain data only: no markup in words, nothing too deep, long or strangely named
+function xfClean(v, d = 0) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0; if (typeof v === 'string') return v.slice(0, 7000).replace(/[<>&"`]/g, ''); if (typeof v === 'boolean') return v; if (!v || typeof v !== 'object' || d > 9) return null;
+  if (Array.isArray(v)) return v.slice(0, 7000).map(q => xfClean(q, d + 1));
+  const o = {}; for (const k of Object.keys(v).slice(0, 400)) if (/^[\w-]{1,40}$/.test(k) && k !== '__proto__' && k !== 'constructor' && k !== 'prototype') o[k] = xfClean(v[k], d + 1); return o;
+}
+// the code out of whatever was pasted (a whole message or link, broken into lines)
+async function xfRead(text) {
+  const m = /PKN([01])\.([\w-]+)\.([a-z0-9]+)/.exec(String(text || '').slice(0, 2 * XF_MAX).replace(/\s+/g, '')); if (!m) throw new Error('Không thấy mã bản lưu nào ở đây');
+  if (!m[3].startsWith(xfSum(m[2]))) throw new Error('Mã bị thiếu hoặc sai mất một đoạn, hãy sao chép lại cả mã');
+  let o; try { const s = atob(m[2].replace(/-/g, '+').replace(/_/g, '/')); let b = Uint8Array.from(s, c => c.charCodeAt(0)); if (m[1] === '1') b = await xfPipe(b, new DecompressionStream('deflate-raw'), XF_MAX); o = xfClean(JSON.parse(new TextDecoder().decode(b))); } catch (e) { throw new Error('Trình duyệt này không mở được mã'); }
+  if (!o || !o.s || typeof o.s.money !== 'number') throw new Error('Mã này không phải bản lưu của game'); if (!Array.isArray(o.s.lixi)) o.s.lixi = [];
+  o.st = clamp(Math.floor(+o.st || 0), 0, STORY_N); return o;
+}
+/* ---------- merging ---------- */
+const XF_SET = ['lixi', 'bo.g', 'bt.o', 'km.s', 'ru.s', 'gho.g', 'ao.own', 'tv.s', 'tv.r', 'tv.q', 'ph.s'], XF_LEAD = ['tg', 'cn.f', 'ph.m', 'bg', 'dp', 'tc', 'kt', 'dl', 'ao.on', 'ht.pin', 'ht.md', 'ht.th', 'ht.sg', 'kq.d', 'lh.d', 'lh.v', 'tut', 'pos', 'meta'], XF_LOW = ['bt.bi'], XF_BIT = ['tr.d', 'tr.s'];
+function xfMix(a, b, p) {
+  if (a === undefined || a === null) return b === undefined ? null : b; if (b === undefined || b === null || XF_LEAD.includes(p)) return a;
+  if (p === 'ht.debt') return Math.min(+a, +b); if (XF_BIT.includes(p)) return a | b; if (XF_LOW.includes(p)) return !a ? b : !b ? a : Math.min(a, b);
+  if (p === 'sk') return (+b.xp || 0) > (+a.xp || 0) ? b : a;              // level and the skills bought with it go together
+  if (p === 'nn') return a.on || !b.on ? a : b; if (p === 'team') return a.length ? a : b;
+  if (p === 'gang') { const q = (a.g >= 0 || a.g === 'own' || a.own) || !(b.g >= 0 || b.g === 'own' || b.own) ? a : b, r = Object.assign({}, q); for (const k of ['rep', 'bj', 'ttn']) r[k] = Math.max(+a[k] || 0, +b[k] || 0); r.tt = !!(a.tt || b.tt); r.ttf = !!(a.ttf || b.ttf); return r; }
+  if (p === 'gar') { const id = q => q ? q.type + '|' + q.model : '', have = new Set(a.map(id)); return a.concat(b.filter(q => !have.has(id(q)))); }
+  if (p === 'weap') { const A = Object.assign({}, a.a), B = b.a || {}; for (const k in B) A[k] = A[k] === -1 || B[k] === -1 ? -1 : Math.max(A[k] || 0, B[k]); return { w: a.w, a: A, armor: Math.max(+a.armor || 0, +b.armor || 0) }; }
+  if (XF_SET.includes(p)) return [...new Set([...a, ...b])];
+  if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b); if (typeof a === 'boolean' || typeof b === 'boolean') return !!(a || b);
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length ? a.map((q, i) => xfMix(q, b[i], p + '.' + i)) : a;
+  if (typeof a === 'object' && typeof b === 'object') { const r = Object.assign({}, a); for (const k in b) r[k] = xfMix(a[k], b[k], (p ? p + '.' : '') + k); return r; }
+  return a || b;
+}
+const xfFar = o => o.st * 4000 + (o.s.sk ? +o.s.sk.xp || 0 : 0) + (o.s.done || 0) * 20;
+function xfMerge(x, y) {
+  const [a, b] = xfFar(y) > xfFar(x) ? [y, x] : [x, y], r = { v: 1, t: Date.now(), s: xfMix(a.s, b.s, ''), st: Math.max(a.st, b.st), sf: (a.st >= b.st ? a.sf : b.sf) || {} };
+  const R = [a.race, b.race].filter(q => q && Array.isArray(q.best)), n = Math.max(0, ...R.map(q => q.best.length)); if (R.length) r.race = { v: 2, next: Math.max(...R.map(q => q.next | 0)), best: Array.from({ length: n }, (_, i) => R.map(q => q.best[i]).filter(q => q && q.t > 0).sort((p, q) => p.t - q.t)[0] || null) };
+  r.kara = xfMix(a.kara, b.kara, ''); r.zb = [a.zb, b.zb].filter(q => q && q.score > 0).sort((p, q) => q.score - p.score)[0] || null; return r;
+}
+/* ---------- putting a save in place ---------- */
+function xfApply(o, noBak) {
+  try {
+    const old = xfLocal(); if (old && !noBak) localStorage.setItem(XF_BAK, JSON.stringify(old));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(o.s)); localStorage.setItem('pkn-md', '1'); localStorage.setItem('pkn-luc', String(o.t || Date.now()));
+  } catch (e) { toast('Không ghi được (trình duyệt chặn bộ nhớ)'); return false; }
+  STORY.done = clamp(o.st | 0, 0, STORY_N); if (o.sf && typeof o.sf === 'object') for (const k in STORY.f) if (o.sf[k] !== undefined && typeof o.sf[k] === typeof STORY.f[k]) STORY.f[k] = o.sf[k]; storySave();
+  if (o.race && Array.isArray(o.race.best)) { RACE.next = Math.max(0, o.race.next | 0); const mine = RACE.best; RACE.best = o.race.best.map((q, i) => !q || !(q.t > 0) ? null : mine[i] && mine[i].t === q.t ? mine[i] : { t: q.t, g: [], s: Array.isArray(q.s) ? q.s : [] }); raceSave(); }
+  if (o.kara && typeof o.kara === 'object') { CLP.best = o.kara; try { localStorage.setItem('pkn-kara', JSON.stringify(o.kara)); } catch (e) { /* full */ } }
+  if (o.zb && typeof o.zb.score === 'number') { ZG.best = { score: o.zb.score, wave: o.zb.wave | 0, kills: o.zb.kills | 0 }; try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* full */ } }
+  return true;
+}
+function xfUse(o, msg, noBak) {
+  const play = XF.from === 'pause' && P.active; if (play && G.mission) endMission(false, '', 0, true); if (play && P.car) exitCar(true);
+  if (!xfApply(o, noBak)) return; XF.got = null; sfxSuccess();
+  if (play) { showScreen('xfScreen', false); showScreen('pause', false); startGame(false); toast(msg, 4); return; }
+  $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; showZBest(); xfRender(); xfSay(msg + '. Vào phố thôi!'); $('xfScreen').scrollTop = 0;   // (messages of the street are not shown over the title)
+  $('xfBox').prepend(xfBtn('CHƠI TIẾP', () => { showScreen('xfScreen', false); $('playBtn').click(); }));
+}
+/* ---------- the screen ---------- */
+function xfWhat(o) {
+  const s = o.s, t = o.t ? new Date(o.t) : null, p2 = n => String(n).padStart(2, '0'), g = s.gang && GANG_DEFS[s.gang.g];
+  return [['Tiền', fmtMoney(s.money)], ['Cấp', String(lvOf(s.sk ? +s.sk.xp || 0 : 0))], ['Cốt truyện', o.st + '/' + STORY_N], ['Việc đã xong', String(s.done || 0)], ['Xe trong gara', String(Array.isArray(s.gar) ? s.gar.length : 0)], ['Lì xì', s.lixi.length + '/24'], ['Băng', g ? g.name : 'chưa vào'], ['Lần chơi cuối', t ? p2(t.getDate()) + '/' + p2(t.getMonth() + 1) + ' ' + p2(t.getHours()) + ':' + p2(t.getMinutes()) : 'không rõ']];
+}
+function xfCard(title, o) {
+  const d = document.createElement('div'), h = document.createElement('h3'); d.className = 'xfCard'; h.textContent = title; d.append(h);
+  if (!o) { const p = document.createElement('p'); p.textContent = 'Chưa có gì'; d.append(p); return d; }
+  for (const [k, v] of xfWhat(o)) { const p = document.createElement('p'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; p.append(a, b); d.append(p); } return d;
+}
+function xfBtn(t, fn, cls) { const b = document.createElement('button'); b.className = 'btn' + (cls ? ' ' + cls : ''); b.textContent = t; b.addEventListener('click', () => { sfxClick(); fn(b); }); return b; }
+function xfSay(t, bad) { const p = $('xfInfo'); p.textContent = t; p.classList.toggle('bad', !!bad); }
+const xfEl = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+async function xfCopy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* not allowed: the old way */ }
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no */ } a.remove(); return ok;
+}
+function xfRender() {
+  const box = $('xfBox'), me = xfLocal(), hosted = window.self !== window.top; box.textContent = '';
+  if (XF.got) {
+    xfSay('So hai bản rồi chọn. Bản đang có ở máy này luôn được cất lại phòng khi đổi ý.');
+    box.append(xfEl('div', 'xfTwo', xfCard('ĐANG CÓ Ở MÁY NÀY', me), xfCard('BẢN MANG SANG', XF.got)));
+    if (me) box.append(xfBtn('GỘP HAI BẢN', () => xfUse(xfMerge(xfLocal() || me, XF.got), 'Đã gộp hai bản lưu')), xfEl('p', 'sub', 'Gộp: giữ số tiền lớn hơn, cộng đủ xe, quần áo, biệt thự, lì xì và truyện đã chơi của cả hai.'));
+    box.append(xfBtn(me ? 'CHỈ DÙNG BẢN MANG SANG' : 'DÙNG BẢN NÀY', () => xfUse(XF.got, 'Đã chuyển bản lưu sang máy này'), me ? 'ghost' : ''), xfBtn('THÔI', () => { XF.got = null; xfRender(); }, 'ghost')); return;
+  }
+  xfSay('Mang tiền, xe, truyện… từ máy này sang máy khác, hoặc từ link này sang link kia.');
+  const out = xfEl('div', 'xfPart', xfEl('h3', '', '1 · LẤY RA TỪ MÁY NÀY')), row = xfEl('div', 'xfRow');
+  if (me) {
+    const code = () => xfPack(xfLocal() || me);
+    row.append(xfBtn('SAO CHÉP MÃ', async () => { const c = await code(); if (await xfCopy(c)) xfSay('Đã sao chép mã. Gửi cho chính mình qua Zalo, email… rồi dán vào ô số 2 ở máy kia.'); else { $('xfIn').value = c; $('xfIn').select(); xfSay('Mã nằm ở ô bên dưới: chọn hết rồi sao chép.'); } }));
+    if (!hosted && navigator.share) row.append(xfBtn('GỬI MÃ', async () => { try { await navigator.share({ title: 'Bản lưu Phố Không Ngủ', text: await code() }); } catch (e) { /* closed */ } }, 'ghost'));
+    if (!hosted) row.append(xfBtn('LƯU THÀNH FILE', async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await code()], { type: 'text/plain' })); a.download = 'pho-khong-ngu-ban-luu.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); xfSay('Đã tải file bản lưu. Mở game ở máy kia, bấm CHỌN FILE.'); }, 'ghost'));
+    if (location.host !== new URL(XF_URL).host) { const a = xfEl('a', 'btn ghost', 'MỞ Ở LINK GITHUB'); a.target = '_blank'; a.rel = 'noopener'; a.href = XF_URL; row.append(a); code().then(c => { a.href = XF_URL + '#luu=' + c; }); }
+    out.append(row);
+  } else out.append(xfEl('p', 'sub', 'Máy này chưa có bản lưu nào.'));
+  const ta = document.createElement('textarea'), f = document.createElement('input'), into = xfEl('div', 'xfPart', xfEl('h3', '', '2 · ĐƯA VÀO MÁY NÀY')), r2 = xfEl('div', 'xfRow');
+  ta.id = 'xfIn'; ta.rows = 2; ta.placeholder = 'Dán mã bản lưu vào đây'; ta.spellcheck = false; ta.setAttribute('aria-label', 'Mã bản lưu'); for (const ev of ['keydown', 'keyup']) ta.addEventListener(ev, e => { if (e.key !== 'Escape') e.stopPropagation(); });
+  f.type = 'file'; f.accept = '.txt,text/plain'; f.hidden = true; f.id = 'xfFile'; f.addEventListener('change', async () => { const q = f.files[0]; f.value = ''; if (q && q.size < XF_MAX) xfTake(await q.text()); else if (q) xfSay('File này không phải bản lưu', true); });
+  r2.append(xfBtn('ĐỌC MÃ', () => xfTake(ta.value)), xfBtn('CHỌN FILE', () => f.click(), 'ghost')); into.append(ta, f, r2); box.append(out, into);
+  const bak = xfJ(XF_BAK); if (bak && bak.s) box.append(xfBtn('LẤY LẠI BẢN TRƯỚC KHI CHUYỂN · ' + fmtMoney(+bak.s.money || 0), () => xfUse(bak, 'Đã lấy lại bản lưu cũ'), 'ghost'));
+}
+async function xfTake(text) { try { XF.got = await xfRead(text); sfxPickup(); xfRender(); $('xfScreen').scrollTop = 0; } catch (e) { xfSay(e.message, true); sfxFail(); } }
+function openXfer(from) { XF.from = from; XF.got = null; if (from === 'pause' && G.state === 'saves') save(); showScreen('saveScreen', false); showScreen('xfScreen', true); xfRender(); }
+function closeXfer() { if ($('xfScreen').hidden) return; if (XF.got) { XF.got = null; xfRender(); return; } showScreen('xfScreen', false); if (XF.from === 'pause' && G.state === 'saves') { showScreen('saveScreen', true); slotsRender(); } }
+// a link that carries a save (#luu=…): shown over the title, nothing changes until the player chooses
+function xfBoot() { const m = /^#luu=(.+)$/.exec(location.hash); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* framed */ } openXfer('title'); xfTake(m[1]); }
+{ const el = id => document.getElementById(id); el('slotXf').addEventListener('click', () => { sfxClick(); openXfer(SLOTS.from); }); el('xfBtn').addEventListener('click', () => { sfxClick(); openXfer('title'); }); el('xfBack').addEventListener('click', () => { sfxClick(); closeXfer(); }); }
+/* =====================================================================
+   The game kept on the device, so that it opens fast the next time.
+   GitHub Pages: a service worker (sw.js) keeps the page and all data files;
+   the game then opens from the device and even without a network.
+   In a frame (the claude.ai link, where a service worker is not allowed): the
+   big files that come after the start (BOOT.late) are kept in IndexedDB and
+   given to BOOT.more as local addresses; the browser's own cache does the rest.
+   A file opened from the disk needs none of this.
+   ===================================================================== */
+const KHO = { mode: '', n: 0, all: 0, st: '', off: false, db: null, reg: null };
+const KHO_SW = location.protocol.startsWith('http') && window.self === window.top && 'serviceWorker' in navigator && window.isSecureContext;
+// spend no data the player did not ask for: on a phone network, with data saver on, or on a phone that does not tell (iPhone)
+const khoSaver = () => { const c = navigator.connection; return c && (c.type || c.saveData) ? !!c.saveData || c.type === 'cellular' : IN.touch; }, khoCame = () => BOOT.lazy.filter(f => !BOOT.late.includes(f));
+/* ---------- in a frame: IndexedDB ---------- */
+const khoReq = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+function khoDb() { return KHO.db || (KHO.db = new Promise((ok, no) => { const r = indexedDB.open('pkn-kho', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); })); }
+const khoDo = async (m, fn) => khoReq(fn((await khoDb()).transaction('f', m).objectStore('f')));
+// a store that never answers must not keep a file from coming: give up after 20 quarter seconds in which the page was free
+// (short steps, not one long timer: while the city is being built the page is busy, and a long timer would fire first)
+const khoWait = async () => { for (let k = 0; k < 20; k++) await new Promise(ok => setTimeout(ok, 250)); return null; };
+async function khoGet(f) { try { const b = await Promise.race([khoDo('readonly', s => s.get(f)), khoWait()]); return b instanceof Blob ? URL.createObjectURL(b) : ''; } catch (e) { return ''; } }
+async function khoFetch(f) { const r = await fetch(f); if (!r.ok) throw new Error('tải ' + r.status); return new Blob([await r.blob()], { type: 'text/javascript' }); }
+async function khoPut(f, b) { try { await khoDo('readwrite', s => s.put(b, f)); khoCount(); } catch (e) { KHO.err = e.name + ' ' + e.message; /* full or not allowed: it comes over the network next time */ } }
+async function khoKeep(f) { try { await khoPut(f, await khoFetch(f)); } catch (e) { KHO.err = e.message; } }
+// a late file: out of the store, or downloaded once, used and kept
+async function khoLate(f) { const u = await khoGet(f); if (u) return u; try { const b = await khoFetch(f); khoPut(f, b); return URL.createObjectURL(b); } catch (e) { KHO.err = e.message; return ''; } }
+// a frame that does not run scripts out of the store: never try again there, or every visit would download twice
+function khoNo() { KHO.mode = ''; BOOT.kho = null; khoShow(); try { localStorage.setItem('pkn-khono', '1'); } catch (e) { /* ignore */ } }
+async function khoCount() { try { const k = await khoDo('readonly', s => s.getAllKeys()), L = BOOT.lazy || []; KHO.all = L.length; KHO.n = k.filter(q => L.includes(q)).length; for (const q of k) if (!L.includes(q)) await khoDo('readwrite', s => s.delete(q)); khoShow(); } catch (e) { /* nothing kept */ } }
+function khoIdb() {
+  try { if (KHO.mode === 'idb' || typeof indexedDB === 'undefined' || localStorage.getItem('pkn-khono')) return; } catch (e) { return; }
+  KHO.mode = 'idb'; BOOT.kho = khoLate; BOOT.no = khoNo; khoCount();
+}
+/* ---------- on a page of our own: the service worker ---------- */
+function khoSend(full) { const w = KHO.reg && KHO.reg.active; if (w) { KHO.st = 'dang'; w.postMessage({ t: 'giu', now: BOOT.now, late: full ? BOOT.lazy : khoCame(), all: BOOT.lazy }); khoShow(); } }
+async function khoSw() {
+  KHO.mode = 'sw'; KHO.all = BOOT.now.length + BOOT.lazy.length;
+  try {
+    navigator.serviceWorker.addEventListener('message', e => { const d = e.data; if (!d || d.t !== 'kho') return; KHO.n = d.n; KHO.off = d.off; if (d.end) { KHO.st = ''; if (d.off && d.neu) toast('Đã lưu game trong máy: lần sau mở nhanh, mất mạng vẫn chơi được', 4); } khoShow(); });
+    await navigator.serviceWorker.register('sw.js'); KHO.reg = await navigator.serviceWorker.ready;
+    setTimeout(() => khoSend(!khoSaver()), 25000);   // after the start, when the network and the machine are quiet
+  } catch (e) { KHO.st = 'loi'; khoIdb(); }
+}
+/* ---------- what the player sees ---------- */
+function khoText() {
+  if (KHO.mode === 'sw') return KHO.n >= KHO.all && KHO.off ? 'ĐÃ ĐỦ, CHƠI ĐƯỢC KHI MẤT MẠNG' : KHO.st === 'dang' ? 'ĐANG LƯU ' + KHO.n + '/' + KHO.all : KHO.off ? 'RỒI · BẤM ĐỂ LƯU CẢ ẢNH NÉT' : KHO.n ? 'MỘT PHẦN ' + KHO.n + '/' + KHO.all + ' · BẤM ĐỂ LƯU ĐỦ' : 'CHƯA · BẤM ĐỂ LƯU';
+  return KHO.mode === 'idb' ? KHO.n >= KHO.all && KHO.all ? 'ĐÃ ĐỦ' : 'MỘT PHẦN ' + KHO.n + '/' + KHO.all + ' · BẤM ĐỂ LƯU ĐỦ' : '';
+}
+function khoShow() { const b = document.getElementById('pKho'); b.hidden = !KHO.mode; b.textContent = 'LƯU TRONG MÁY: ' + khoText(); }
+async function khoFull() {
+  if (KHO.n >= KHO.all) { toast('Game đã nằm sẵn trong máy, lần sau mở nhanh'); return; } if (KHO.st === 'dang') return;
+  if (KHO.mode === 'sw') khoSend(true); else { KHO.st = 'dang'; for (const f of BOOT.lazy) if (!await khoHas(f)) await khoKeep(f); KHO.st = ''; khoShow(); toast(KHO.n >= KHO.all ? 'Đã lưu xong trong máy' : 'Trình duyệt không cho lưu thêm', 3); }
+}
+async function khoHas(f) { try { return !!await khoDo('readonly', s => s.getKey(f)); } catch (e) { return false; } }
+if (typeof BOOT !== 'undefined' && BOOT.now && location.protocol.startsWith('http')) { if (KHO_SW) khoSw(); else khoIdb(); }
+document.getElementById('pKho').addEventListener('click', () => { sfxClick(); khoFull(); });
 /* =====================================================================
    THÔNG TIN GAME screen (setting, main characters, how to play, hidden modes)
    and the hidden modes themselves: secret codes typed into that screen.
@@ -23387,7 +23597,7 @@ function rideTune(v) { if (!('cvTune' in v)) { v.cvTune = v.tune; v.tune = Objec
 // the player rides and some of the team have no car yet: the next car of the column (the back one first)
 function rideForm(pv, dt) {
   if (!pv) { RIDE.waitT = 0; return; }
-  let pool = mates.filter(m => !m.inCar && m.state !== 'down' && !m.hold && !m.boardV);
+  let pool = mates.filter(m => !m.inCar && m.state !== 'down' && !m.hold && !m.boardV && !(m.hei && pv.crew));
   // the one close by still to get into the player's car is not taken for the column
   if (mates.filter(m => m.inCar === pv).length < carSeats(pv) && pool.length && pv.speed < 60) {
     let best = null, bd = 260; for (const m of pool) { const d = dist(m.x, m.y, pv.x, pv.y); if (d < bd) { bd = d; best = m; } }
@@ -30580,7 +30790,7 @@ function clTick(dt) {
   CL.t = 0.5;
   const busy = ZG.on || HORDE.on || G.over;
   // a gun pointed at them: the workers drop everything and run
-  if (typeof gunAiming === 'function' && gunAiming() && P.hp > 0) for (const V of CL.V) if (V.live && V.k !== 'qd' && dist2(P.x, P.y, V.x, V.y) < 400 * 400) for (const p of V.peds.slice()) {
+  if (typeof gunAiming === 'function' && gunAiming() && P.hp > 0) for (const V of CL.V) if (V.live && V.k !== 'qd' && !heiIn(V) && dist2(P.x, P.y, V.x, V.y) < 400 * 400) for (const p of V.peds.slice()) {
     const dx = p.x - P.x, dy = p.y - P.y, d2 = dx * dx + dy * dy; if (d2 > 200 * 200 || d2 < 1) continue;
     let da = Math.atan2(dy, dx) - P.aim; da = Math.atan2(Math.sin(da), Math.cos(da));
     if (Math.abs(da) < 0.2 + 14 / Math.sqrt(d2)) { clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = P.x; p.fy = P.y; p.panicT = 5; pedFright(p, P.x, P.y); }
@@ -30729,7 +30939,7 @@ function clHint() {
   if (V.big) return clKey() + 'GỌI CÀ PHÊ, NGỒI BÀN · CẦU THANG LÊN TẦNG 2 VÀ BAN CÔNG';
   if (V.tra) return clKey() + 'NGỒI UỐNG TRÀ ĐÁ, HÓNG CHUYỆN';
   if (V.k === 'cafe') return clKey() + 'NGỒI UỐNG CÀ PHÊ · ' + V.title;
-  if (V.store) return clKey() + V.S.hint + ' · ' + V.title;
+  if (V.store) { const h = V.st === 'vang' ? heiHint(V) : V.S.hint; return h ? clKey() + h + ' · ' + V.title : null; }
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
   return null;
 }
@@ -31550,7 +31760,7 @@ function kcStaff(V) {
 function hmJob(p, J, dt) {
   const V = J.V;
   switch (J.role) {
-    case 'guest': clGuestJob(p, J, dt); return true;
+    case 'guest': if (V.st !== 'vang' || !heiPed(p, J, dt)) clGuestJob(p, J, dt); return true;
     case 'tv': if (J.t <= 0) { J.t = rr(4, 9); const r = Math.random(); p.act = r < 0.4 ? 'talk' : r < 0.6 ? 'text' : null; p.actT = J.t; if (r < 0.25) pedSay(p, 'hmTv'); } return true;
     case 'hcook': {
       const L = V.L, co = L.counter;
@@ -31636,7 +31846,7 @@ function clGuestPlan(V, p) {
 }
 function clGuestTick(V) {
   for (let k = V.peds.length - 1; k >= 0; k--) { const p = V.peds[k]; if (p.job && p.job.gone) { V.peds.splice(k, 1); const i = peds.indexOf(p); if (i >= 0) peds.splice(i, 1); } }
-  if (!V.live || !clOpen(V) || (V.coolT || 0) > 0) return;
+  if (!V.live || !clOpen(V) || (V.coolT || 0) > 0 || V.st === 'vang' && heiQuiet(V)) return;
   const K = clGuestKind(V), max = CL_GUEST_MAX[K]; if (!max) return;
   // somebody comes out of the karaoke or a club now and then
   if ((K === 'karaoke' || K === 'dem') && V.inside > 0 && Math.random() < 0.04) {
@@ -31794,6 +32004,7 @@ function storeLay(H) {
   } else if (k === 'thu') { L.shelf = F(-hw + t, -hw + t + 4, 5, back); L.bench = F(hw - t - 4, hw - t, 8, back - 4); for (let d = 12; d < back - 6; d += 9) L.seats.push({ u: hw - t - 3, d, fu: -hw, fd: d }); }
   else if (k === 'tap') { L.shelf = F(-hw + t, -hw + t + 4, 5, back); L.shelf2 = F(hw - t - 4, hw - t, 5, back); if (hw > 19) L.mid = F(-2.5, 2.5, 17, back - 4); }
   else if (k === 'ao') aoLay(L, F, back);   // 6zzu-quanao.js
+  else if (k === 'vang') heiLay(L, F, back);   // 6zzz8-phivu.js
   else if (k === 'gym') gymLay(L, F, back);   // 6zm2-tiem.js
   else if (k === 'gun') { L.shelf = F(-hw + t, -hw + t + 3, 6, back); L.shelf2 = F(hw - t - 3, hw - t, 6, back); if (back - 4 > 21) L.mid = F(-4, 4, 17, Math.min(back - 6, 30)); }
   return L;
@@ -31911,10 +32122,10 @@ function showCars0() {
 function buildStore(H) {
   const b = H.bs[0], ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H, st = H.st, hw = L.hw, t = L.t, D = L.D, c = L.counter;
   const wallC = rgb01(b.wall), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096'), acc = rgb01(H.S.col);
-  const inC = mat(rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2' }[st]), 22);
+  const inC = mat(rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2', vang: '#f3e6c4' }[st]), 22);
   const B = (g, u0, u1, d0, d1, y0, y1, col, top) => hmBox(g, H, Math.min(u0, u1), Math.max(u0, u1), d0, d1, y0, y1, col, top), Q = (u, d) => hmPt(H, u, d);
   // floor tiles, walls, a wide shop window either side of the door
-  const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e', ao: '#b9a58c' }[st]);
+  const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e', ao: '#b9a58c', vang: '#e4d6b4' }[st]);
   B(s, -hw, hw, 0, D, 0, 0.3, mat(f0, 3));   // the shell only: floors, furniture, goods and lamps are drawn by nnStore (6zzz5-noithatnha.js)
   B(s, -hw, -hw + t, 0, D, 0, Y, inC); B(s, hw - t, hw, 0, D, 0, Y, inC); B(s, -hw, hw, D - t, D, 0, Y, inC);
   for (const sg of [-1, 1]) {
@@ -31957,7 +32168,8 @@ function plStaff(V) {
   const L = V.L, c = L.counter, lo = LOWEND, outA = Math.atan2(V.ny, V.nx);
   hmAdd(V, 'seller', (c.u0 + c.u1) / 2, c.d1 + 4.5, outA, 0, { go: null });
   if (V.st === 'car') { hmAdd(V, 'greet2', -16, 14, outA, 0, {}); for (let k = 0; k < (lo ? 1 : 3); k++) hmAdd(V, 'look', rr(-14, 14), rr(20, 36), 0, 0, { go: null }); return; }
-  if (V.st === 'tap' || V.st === 'gun' || V.st === 'ao') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
+  if (V.st === 'vang') heiStaff(V);
+  if (V.st === 'tap' || V.st === 'gun' || V.st === 'ao' || V.st === 'vang') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
   for (const q of L.seats) {
     if (Math.random() < (lo ? 0.7 : V.st === 'net' ? 0.3 : 0.5)) continue;
     hmAdd(V, 'seat', q.u, q.d, clFaceTo(V, q.u, -q.d, q.fu, -q.fd), 0, { sit: true, sy: CL_SIT_CH });
@@ -31981,7 +32193,7 @@ function storePlan(V) {
   const u = lane || rr(-3, 3); path.push(ins(u, 13), ins(u, c.d0 - 5), 'order'); return { path, stand: true, a: inA };
 }
 function plJob(p, J, dt) {
-  const V = J.V;
+  const V = J.V; if (V.st === 'vang' && heiPed(p, J, dt)) return true;   // 6zzz8-phivu.js
   switch (J.role) {
     case 'seller': {
       const c = V.L.counter;
@@ -32012,6 +32224,7 @@ function storeSeat(V, hint) {
 }
 function storeSay(V, key) { const p = V.peds.find(q => q.job && q.job.role === 'seller'); if (p) { pedSay(p, key, true); p.act = 'wave'; p.actT = 1.3; } }
 function storeAction(V) {
+  if (V.st === 'vang' && heiAction(V)) return;   // the gold shops (6zzz8-phivu.js)
   if (G.stars > 0 && !((V.st === 'ao' || V.st === 'toc') && aoHide())) { storeSay(V, 'hmOut'); toast('Đang bị truy nã: người ta không dám bán cho anh'); return; }
   const S = STORE_PRICE, f = fmtMoney, hp = 'Máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', V_ = V.st;
   const done = () => { STORES.sales = (STORES.sales || 0) + 1; storeSay(V, V.S.sell); };
@@ -33215,7 +33428,7 @@ function mpState() {
   const st = m.lead ? 'lead' : m.stage || '', story = m.id === 'story', N = story ? storyDef(m.nv) : null;
   if (MPROG.m !== m || MPROG.st !== st) { MPROG.m = m; MPROG.st = st; MPROG.d0 = 0; MPROG.f = 0; }
   MPROG.f = clamp(Math.max(MPROG.f, mpPart(m) || 0), 0, 1);
-  let steps = story ? MP_STEPS[m.nv] || [['', 'Làm nhiệm vụ']] : [['', '']], i = 0;
+  let steps = story ? MP_STEPS[m.nv] || [['', 'Làm nhiệm vụ']] : m.mpS || [['', '']], i = 0;
   if (story && m.lead) i = -1; else if (steps.length > 1) { i = steps.findIndex(q => q[0] === st); if (i < 0) i = MPROG.i > 0 ? Math.min(MPROG.i, steps.length - 1) : 0; }
   MPROG.i = i;
   const pct = Math.round(100 * (i < 0 ? 0 : (i + MPROG.f) / steps.length));
@@ -33435,6 +33648,7 @@ const dlyBonus = () => DLY_ALL + DLY_DAY * Math.min(6, Math.max(0, DLY.streak - 
 const dlyLeft = () => 3 - DLY.ok.reduce((a, q) => a + q, 0);
 
 function dlyAdd(k, n) {
+  if (n > 0) tinDo(k, n);   // the town talks (6zz2b-bangtin.js)
   if (n > 0) htAdd(k, n);   // the journey counts everything too (6zzy-hanhtrinh.js)
   if (!(n > 0) || !DLY.day || ZG.on || G.state === 'title') return;
   for (let s = 0; s < DLY.L.length; s++) { const T = DLY.L[s]; if (T.k === k && !DLY.ok[s]) { DLY.p[s] = Math.min(T.n, k === 'speed' ? Math.max(DLY.p[s], n) : DLY.p[s] + n); if (DLY.p[s] >= T.n - 1e-6) dlyDone(s); } }
@@ -35033,6 +35247,7 @@ function phRoadCar(v) {
 }
 function phCall(k) {
   const close = () => { if (G.state === 'pause') closePhone(true); };
+  if (k === 'pv') { close(); heiCall(); return; }   // 6zzz8-phivu.js
   if (k === 'bang') { close(); gangPhone(); return; }
   if (k === 'sau') { close(); if (storyOn()) { toast('Chú Sáu: "Lo cho xong việc đang làm đi con!"', 3); return; } const n = STORY.done + 1; if (n > STORY_NV.length) { toast('Chú Sáu: "Hết chuyện lớn rồi. Rảnh thì ghé uống trà."', 3); return; }
     storyChoice('CHÚ SÁU', 'NV' + n + ' · ' + STORY_NV[n - 1].name + '. ' + STORY_NV[n - 1].line, ['Con đi làm liền', 'Để sau chú ơi'], i => { if (i === 0) storyPlayAll(); }); return; }
@@ -35152,9 +35367,10 @@ function phTick(dt) {
     }
   }
   if (!v) TAXI.here = false;
+  tinTick(dt);
   if ((PH.t -= dt) > 0 || G.state !== 'play' || !P.active || ZG.on) return; PH.t = 2;
   if (PH.el === null) PH.el = document.getElementById('phBtn');
-  if (PH.el && PH.shown !== PH.un) { PH.shown = PH.un; PH.el.classList.toggle('new', PH.un > 0); PH.el.setAttribute('data-n', PH.un || ''); }
+  const un = PH.un + TIN.un; if (PH.el && PH.shown !== un) { PH.shown = un; PH.el.classList.toggle('new', un > 0); PH.el.setAttribute('data-n', un || ''); }
   if (G.t > 40 && G.mission === null) phAdd('Chú Sáu', 'Máy mới hả con? Danh bạ chú lưu sẵn rồi: gọi băng, taxi, cứu hộ, cơm, cả luật sư. Cần gì cứ bấm.', 'hi');
   if (PH.sd === null) PH.sd = STORY.done;
   if (STORY.done > PH.sd) { PH.sd = STORY.done; const m = PH_STORY[PH.sd]; if (m) phAdd(m[0], m[1], 'nv' + PH.sd); }
@@ -35165,7 +35381,7 @@ function phTick(dt) {
 const PH_BOOK = [
   ['sau', '🧓', 'Chú Sáu', () => 'Hỏi việc trong cốt truyện'], ['bang', '🧢', 'Đàn em trong băng', () => myGang() ? 'Gọi băng ' + myGang().name + ' tới giúp · ' + fmtMoney(rankCost(PHONE_COST)) : 'Phải vào băng trước đã'],
   ['xe', '🛻', 'Cứu hộ xe', () => 'Kéo xe của anh tới gần đây · ' + fmtMoney(PH_COST.xe)], ['com', '🍱', 'Cơm giao tận nơi', () => 'Hồi 40% máu · ' + fmtMoney(PH_COST.com)],
-  ['bs', '🩺', 'Bác sĩ Hùng', () => 'Tới băng bó, đầy máu · ' + fmtMoney(PH_COST.bs)], ['luat', '⚖️', 'Luật sư Hà', () => G.stars ? 'Xoá ' + G.stars + ' sao truy nã · ' + fmtMoney(PH_COST.luat * G.stars) : 'Xoá sao truy nã (đến 3 sao)'],
+  ['pv', '🕵️', 'Tư Kính, dân buôn tin', () => heiPhone()], ['bs', '🩺', 'Bác sĩ Hùng', () => 'Tới băng bó, đầy máu · ' + fmtMoney(PH_COST.bs)], ['luat', '⚖️', 'Luật sư Hà', () => G.stars ? 'Xoá ' + G.stars + ' sao truy nã · ' + fmtMoney(PH_COST.luat * G.stars) : 'Xoá sao truy nã (đến 3 sao)'],
 ];
 function phRow(L, icon, name, sub, fn, cls) {
   const b = document.createElement('button'); b.className = 'phRow' + (cls ? ' ' + cls : ''); const i = document.createElement('i'); i.textContent = icon; const d = document.createElement('span'), n = document.createElement('b'), s = document.createElement('em'); n.textContent = name; s.textContent = sub; d.append(n, s); b.append(i, d);
@@ -35175,7 +35391,9 @@ function phRender() {
   const L = document.getElementById('phList'), m = Math.floor(G.clock) % 1440; document.getElementById('phClock').textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); L.innerHTML = ''; L.scrollTop = 0;
   for (const b of document.querySelectorAll('#phTabs button')) { const on = b.dataset.t === PH.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
   document.querySelector('#phTabs [data-t="tn"]').textContent = 'TIN NHẮN' + (PH.un ? ' (' + PH.un + ')' : '');
-  if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
+  document.querySelector('#phTabs [data-t="tt"]').textContent = 'BẢNG TIN' + (TIN.un ? ' (' + TIN.un + ')' : '');
+  if (PH.tab === 'tt') tinRender(L);   // 6zz2b-bangtin.js
+  else if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
   else if (PH.tab === 'taxi') { if (TAXI.v) phRow(L, '🚕', 'Taxi đang chạy tới ' + TAXI.D.n, TAXI.st === 'come' ? 'Bấm để huỷ cuốc' : 'Anh đang ngồi trên xe', TAXI.st === 'come' ? () => { taxiEnd(); phRender(); } : null); else for (const D of taxiPlaces().sort((a, b) => a.d - b.d).slice(0, 12)) phRow(L, '📍', D.n, (D.d * 0.0001).toFixed(1).replace('.', ',') + ' km · ' + fmtMoney(taxiFare(D.d)), () => taxiCall(D)); }
   else if (PH.tab === 'bi') { ghoBook(L, phRow); tvnBook(L, phRow); }   // 6zzp-chuyenma.js
   else {
@@ -35186,7 +35404,7 @@ function phRender() {
 }
 function openPhone() { if (G.state !== 'pause') return; phRender(); showScreen('pause', false); showScreen('phScreen', true); }
 function closePhone(all) { showScreen('phScreen', false); if (all || PH.quick) { PH.quick = false; closePause(); } else if (G.state === 'pause') showScreen('pause', true); }
-function phQuick() { if (G.state !== 'play' || G.over || !P.active || ZG.on) return; openPause(); PH.quick = true; if (PH.un) PH.tab = 'tn'; openPhone(); }
+function phQuick() { if (G.state !== 'play' || G.over || !P.active || ZG.on) return; openPause(); PH.quick = true; if (PH.un) PH.tab = 'tn'; else if (TIN.un) PH.tab = 'tt'; openPhone(); }
 document.getElementById('phBtn').addEventListener('click', () => { sfxClick(); phQuick(); });
 document.getElementById('pMobile').addEventListener('click', () => { sfxClick(); PH.quick = false; openPhone(); });
 document.getElementById('phBack').addEventListener('click', () => { sfxClick(); closePhone(); });
@@ -35195,6 +35413,112 @@ const phSaveData = () => ({ m: PH.msg.slice(0, 25), s: Object.keys(PH.seen) });
 function phRestore(s) {
   PH.msg = s && Array.isArray(s.m) ? s.m.filter(q => q && typeof q.w === 'string' && typeof q.t === 'string').slice(0, PH_MAX).map(q => ({ w: q.w.slice(0, 40), t: q.t.slice(0, 300), h: +q.h || 0, n: q.n ? 1 : 0 })) : [];
   PH.seen = {}; if (s && Array.isArray(s.s)) for (const k of s.s.slice(0, 99)) PH.seen[String(k)] = 1; PH.un = PH.msg.filter(m => m.n).length; PH.sd = null; PH.food = PH.doc = 0; TAXI.v = null; TAXI.st = '';
+}
+/* =====================================================================
+   BẢNG TIN: a tab of the phone (6zz2-dienthoai.js) where the people of the town post about what the player has
+   just done (người dùng chọn 24/12/2026). tinPost(kind, vars, by) writes one: the words come from TIN_K, the writer
+   from TIN_WHO, comments and likes keep coming for a few minutes. What happened is noticed in three ways: crime()
+   (tinCrime, only when somebody was near enough to see), dlyAdd() (tinDo) and a look at the game once a second
+   (tinLook: stars, gang, territory, story, level, villas, weather). In between people talk about themselves.
+   TIN.love (-100…100): what the town thinks of the player, moved by the kinds' mood and by the player's answers.
+   Saved as 'bg'. Nothing here changes money or stars.
+   ===================================================================== */
+const TIN = { L: [], un: 0, love: 0, cd: {}, gap: 0, t: 1, idle: 150, was: null, open: -1, n: 0, told: 0, wait: [] }, TIN_MAX = 24, TIN_ONCE = ['story', 'villa', 'gang', 'zone', 'level', 'zev', 'race', 'heistx'];
+const TIN_WHO = [['🍜', 'Cô Ba phở gia truyền'], ['🛵', 'Shipper Tuấn'], ['👵', 'Bà Tư tổ 5'], ['📸', 'Tèo Vlog'], ['🧋', 'Trân trà sữa'], ['👴', 'Bác Năm cờ tướng'], ['🎧', 'DJ Kem'], ['🚕', 'Tài xế Dũng'], ['💇', 'Tiệm tóc Hương'], ['🏍️', 'Hội Mê Xe Phố'], ['🏘️', 'Cư dân Phố Không Ngủ'], ['🐶', 'Mẹ của Bơ'], ['🧑‍🎓', 'Sinh viên năm nhất'], ['🔧', 'Thợ máy Lực'], ['🥖', 'Bánh mì Sáu Ngon']];
+// mood: +1 the town likes it, -1 it does not, 0 neither. t: the post ({cho} the place, {n} a number, {ten} a name), cd: seconds before another of this kind
+const TIN_K = {
+  gunfire: { m: -1, cd: 420, t: ['Vừa nghe tiếng súng ở {cho}!! Ai ở gần đóng cửa lại đi mọi người.', 'Tưởng pháo Tết, hoá ra súng thật. {cho} dạo này ghê quá.', 'Đang ăn phở thì nghe đoàng đoàng, bỏ cả tô chạy. Ở {cho} nha.'] },
+  shootped: { m: -1.6, cd: 500, t: ['Có người bị bắn ở {cho}. Người đi đường có làm gì đâu trời ơi.', 'Tôi tận mắt thấy ở {cho}. Tay vẫn còn run khi gõ mấy dòng này.'] },
+  carjack: { m: -1, cd: 420, t: ['XE TÔI ĐÂU??? Đang chờ đèn đỏ ở {cho} thì có người mở cửa kéo tôi ra!', 'Cảnh báo: {cho} có người cướp xe giữa ban ngày. Nhớ khoá cửa nha cả nhà.', 'Ai thấy xe tôi chạy ngang thì nhắn giùm. Mất ở {cho}. Còn hộp cơm trên xe nữa.'] },
+  hitped: { m: -1.2, cd: 420, t: ['Chạy xe kiểu gì tông cả người đi bộ ở {cho} vậy? Bằng lái mua ở chợ hả?', 'Xin chia buồn với cái chân của tôi. {cho}, chiều nay, một ông lái xe như phim.'] },
+  punch: { m: -0.4, cd: 600, t: ['Đánh nhau ở {cho}, đông người xem hơn cả đá banh.', 'Có gì từ từ nói, sao cứ phải đấm nhau ở {cho}?'] },
+  police: { m: -0.8, cd: 500, t: ['Có người dám đụng cả công an ở {cho}. Gan to hơn trời.', 'Còi hụ inh ỏi ở {cho}, xe công an móp cả đầu. Chuyện gì vậy mọi người?'] },
+  stars: { m: -0.5, cd: 600, t: ['Cả đoàn xe công an vừa phóng qua {cho}! Đang rượt ai mà ghê vậy?', 'Trực thăng quét đèn khắp {cho}, con tôi tưởng người ngoài hành tinh.', 'Kẹt cứng ở {cho} vì công an chặn đường bắt người.'] },
+  esc: { m: 0.3, cd: 500, t: ['Nghe nói người bị rượt lúc nãy thoát rồi. Chạy kiểu gì hay vậy trời?', 'Mất dấu luôn! Công an quay về tay không, tôi đứng ở {cho} thấy hết.', 'Đua với công an mà thắng, ai quay lại clip không cho xin với.'] },
+  busted: { m: 0.2, cd: 300, t: ['Bắt được rồi nha mọi người, vừa thấy còng tay ở {cho}.', 'Lưới trời lồng lộng. {cho} tối nay ngủ ngon.'] },
+  wasted: { m: 0.5, cd: 300, t: ['Xe cấp cứu vừa chở một người từ {cho} đi. Mong là không sao.', 'Có người gục ở {cho}. Ai rành sơ cứu thì chỉ mọi người với.'] },
+  race: { m: 0.8, cd: 300, t: ['CÓ VÔ ĐỊCH MỚI! Đua đêm nay xem mà nổi da gà.', 'Vừa coi đua xe về, người thắng ôm cua sát sạt luôn. Đỉnh!', 'Ai chụp được xe về nhất đêm nay không? Xin làm hình nền.'] },
+  zev: { m: 2.5, cd: 200, t: ['Đêm qua có người đứng chặn zombie cho cả khu phố. Cảm ơn anh, người lạ!', 'Con tôi hỏi siêu nhân có thật không. Tôi bảo: có, đêm qua ảnh đứng ở {cho}.', 'Còn sống để đăng bài này là nhờ một người. Ly trà đá của anh, quán tôi mời suốt đời.'] },
+  sight: { m: 0.4, cd: 900, t: ['Hôm nay thấy có người đứng ngắm cảnh ở {cho} cả buổi. Phố mình đẹp mà ha.', 'Đi {cho} chưa cả nhà? Cuối tuần này rủ nhau đi.'] },
+  job: { m: 0.7, cd: 700, t: ['Mới gặp anh kia làm việc nhanh gọn lẹ, dễ thương nữa. Phố cần thêm người như vậy.', 'Chấm 5 sao cho anh chạy việc hôm nay. Không lấy thêm đồng nào luôn.', 'Ai cần người làm việc uy tín thì tôi giới thiệu một anh, làm {n} việc rồi chưa hỏng việc nào to.'] },
+  quan: { m: 0.5, cd: 1200, t: ['Hôm nay có khách quen ghé, ăn sạch tô còn khen ngon. Vui cả ngày!', 'Quán đông mà ai cũng vui vẻ. {cho} lúc này là đẹp nhất.'] },
+  gang: { m: -0.3, cd: 60, t: ['Nghe đồn băng {ten} vừa có thêm người, mà người này không phải dạng vừa.', 'Băng {ten} dạo này đi đâu cũng thấy. Tôi né trước cho lành.'] },
+  zone: { m: 0, cd: 400, t: ['Tường khu này sáng nay đổi màu sơn hết. Giờ nơi đây là của băng {ten} à?', '{cho} đổi chủ rồi. Được cái chủ mới giữ trật tự, xe để ngoài không mất.'] },
+  story: { m: 0.9, cd: 60, t: ['Chuyện ở phố mình ngày càng giống phim. Có một anh tài xế cứ xuất hiện đúng lúc.', 'Ai biết anh Minh taxi không? Nghe kể mà tôi không tin nổi.', 'Tôi nợ anh tài xế đó một lời cảm ơn. Nếu anh đọc được: cảm ơn anh nhiều lắm.'] },
+  level: { m: 0.4, cd: 60, t: ['Hồi mới tới phố ảnh còn đi bộ, giờ ai cũng nhớ mặt. Lên cấp {n} rồi đó!', 'Bảng xếp hạng dân chơi phố: có một cái tên leo nhanh thấy sợ.'] },
+  villa: { m: 0.3, cd: 60, t: ['Biệt thự ở {cho} có chủ mới rồi! Dọn vô bằng xe gì mà êm ru.', 'Hàng xóm mới giàu quá, tôi mang bánh qua làm quen được không ta?'] },
+  car: { m: 0.5, cd: 1500, t: ['Vừa thấy một chiếc xe thể thao xé gió qua {cho}, tiếng máy nghe mà nổi da gà.', 'Xe đẹp quá trời ở {cho}! Chủ xe là ai cho xin chụp ké một tấm.'] },
+  heist: { m: -0.7, cd: 60, t: ['NÓNG: {ten} vừa bị cướp! Nghe nói mất tới {n}.', 'Tiệm vàng mà bị dọn sạch trong mấy phút, đúng như phim luôn. Mất {n} lận!', 'Sáng nay tính ghé {ten} mua nhẫn cưới, tới nơi thấy căng dây kín mít.'] },
+  heistx: { m: 0.1, cd: 60, t: ['Có nhóm định cướp {ten} mà hụt. Bảo vệ kể lại tay còn run.', 'Cướp tiệm vàng thất bại, chạy trối chết. {ten} mai vẫn mở cửa nha.'] },
+  // about nobody in particular
+  bao: { m: 0, own: 1, cd: 900, t: ['Giông to quá, mái tôn nhà tôi vừa bay qua nhà hàng xóm. Ai thấy cho xin lại.', 'Trời này chỉ có nằm nhà ăn mì gói. Ai ngoài đường chạy chậm thôi nha.'] },
+  mua: { m: 0, own: 1, cd: 1200, t: ['Mưa rồi, quần áo tôi đang phơi ở sân thượng…', 'Mưa ở {cho}, trú tạm mái hiên với năm người lạ. Tự nhiên thấy phố ấm.'] },
+  dem: { m: 0, own: 1, cd: 1500, t: ['Hai giờ sáng rồi mà phố vẫn sáng đèn. Đúng là phố không ngủ.', 'Ai còn thức điểm danh. Tôi đang ăn bánh mì ở {cho}.'] },
+  sang: { m: 0, own: 1, cd: 1500, t: ['Sáng nay nồi nước dùng ninh từ ba giờ, ghé quán sớm kẻo hết nha cả nhà.', 'Chào buổi sáng từ {cho}. Cà phê chưa mọi người?'] },
+  doi: { m: 0, own: 1, cd: 500, t: ['Bơ nhà mình lại trốn đi chơi, lông vàng, hay cười. Ai gặp nhắn mình với.', 'Kẹt xe ở {cho}, tôi đã nghe hết ba tập truyện ma.', 'Bán lại nồi chiên không dầu, dùng đúng một lần rồi lên cân quá nên sợ.', 'Bác Năm vừa thắng 6 ván cờ liên tiếp. Mời cao thủ tới sạp báo.', 'Hôm nay được khách tip gấp đôi, đời đẹp ghê!', 'Có ai thấy đèn đường ở {cho} cứ chớp chớp không? Hay tại tôi thiếu ngủ.'] },
+};
+const TIN_CM = {
+  up: ['Quá đỉnh!', 'Xin chữ ký với!', 'Phố mình có người tốt vậy mừng ghê.', 'Tôi cũng thấy nè, xác nhận là thật.', 'Người như vậy mới đáng nể.', 'Thả tim cho anh.', 'Ước gì gặp được ảnh ngoài đời.'],
+  down: ['Sợ quá, tối nay khỏi ra đường.', 'Công an đâu hết rồi?', 'Biết mặt người này nha, né trước.', 'Hết nói nổi luôn.', 'Mẹ tôi dặn ở nhà là đúng.', 'Làm vậy mà coi được hả?', 'Phố mình trước giờ yên bình lắm mà…'],
+  mid: ['Hóng.', 'Có clip không bạn?', 'Chấm một cái hóng tiếp.', 'Thiệt hay giỡn vậy?', 'Đọc mà cười xỉu.', 'Tôi ở gần đó mà không biết gì luôn.', 'Ai kể rõ hơn đi.'],
+};
+// the player's two answers and what the writer says to them
+const TIN_RE = { up: [['Cảm ơn mọi người nha!', 3, ['Khiêm tốn dễ thương ghê!', 'Lần sau ghé quán tôi mời nước.']], ['Chuyện nhỏ thôi mà.', 1, ['Ngầu dữ vậy trời.', 'Nói câu này là tôi mê luôn.']]], down: [['Xin lỗi mọi người, là tôi…', 5, ['Biết nhận lỗi là tốt rồi, lần sau nhớ nhẹ tay.', 'Thôi bỏ qua, mà đừng có lần nữa nha.']], ['Rồi sao?', -5, ['Trời đất, gặp thứ dữ rồi.', 'Tôi chụp màn hình gửi công an nha.']]], mid: [['Hay quá, kể tiếp đi!', 1, ['Để tối tôi kể tiếp nha.', 'Haha có dịp trà đá kể cho nghe.']], ['Thả nhẹ cái like.', 1, ['Cảm ơn bạn hiền!', 'Like lại liền.']]] };
+const tinMood = q => q.m > 0.25 ? 'up' : q.m < -0.25 ? 'down' : 'mid';
+function tinCho() { const o = P.car || P; return placeName(o.x, o.y).toLowerCase().split(' ').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' '); }
+function tinPost(kind, vars, by) {
+  const K = TIN_K[kind]; if (!K || ZG.on || G.state === 'title' || TIN.cd[kind] > G.t) return false;
+  if (!K.own && kind !== 'heist' && G.t < TIN.gap) { if (TIN_ONCE.includes(kind) && TIN.wait.length < 3) TIN.wait.push([kind, Object.assign({ cho: tinCho() }, vars), by]); return false; }
+  TIN.cd[kind] = G.t + K.cd; TIN.gap = G.t + 22; const v = Object.assign({ cho: tinCho(), n: '', ten: '' }, vars), used = TIN.L.slice(0, 5).map(q => q.w), old = new Set(TIN.L.map(q => q.k)), T = K.t.map((_, i) => i).filter(i => !old.has(kind + i));
+  const i = pick(T.length ? T : K.t.map((_, j) => j)), W = by || pick(TIN_WHO.filter(q => !used.includes(q[1]))), love = K.own ? 0 : K.m;
+  TIN.L.unshift({ k: kind + i, a: W[0], w: W[1], t: K.t[i].replace(/\{(\w+)\}/g, (_, k) => v[k]), h: Math.floor(G.clock) % 1440, m: K.m, me: K.own ? 0 : 1, l: 1, to: Math.round(K.own ? rr(4, 60) : rr(40, 260) * (1 + Math.abs(K.m))), c: [], cn: 2 + Math.floor(Math.random() * 3), ct: rr(6, 16), lk: 0, re: 0, n: 1 }); if (TIN.L.length > TIN_MAX) TIN.L.length = TIN_MAX;
+  if (TIN.open >= 0) TIN.open++; TIN.love = clamp(TIN.love + love * 4, -100, 100); TIN.n++; tinCount();
+  if (!K.own && TIN.told < 3) { TIN.told++; toast('📰 ' + W[1] + ' vừa đăng bài về anh · ' + (IN.touch ? 'chạm nút điện thoại' : 'bấm U') + ', mục BẢNG TIN', 3.5); }
+  return true;
+}
+function tinCount() { TIN.un = TIN.L.filter(q => q.n && q.me).length; }
+/* ---------- noticing ---------- */
+const TIN_CRIME = { gunfire: 'gunfire', shootped: 'shootped', shootgang: 'gunfire', carjack: 'carjack', hitped: 'hitped', punch: 'punch', stealpolice: 'police', rampolice: 'police', killpolice: 'police', shootpolice: 'police', killcop: 'police' };
+function tinCrime(kind) { const k = TIN_CRIME[kind]; if (!k || TIN.cd[k] > G.t || G.t < TIN.gap) return; const o = P.car || P; let n = 0; for (const p of peds) if (dist2(p.x, p.y, o.x, o.y) < 90000 && ++n >= 2) break; if (n >= 2) tinPost(k); }
+function tinDo(k, n) { if (k === 'race' || k === 'esc' || k === 'sight' || k === 'zev') tinPost(k); else if (k === 'quan' && Math.random() < 0.4) tinPost('quan'); else if (k === 'job' && Math.random() < 0.6) tinPost('job', { n: G.done }); }
+function tinState() { return { st: G.stars, over: G.over, g: G.gang, z: ZONES.filter(zoneMine).length, s: STORY.done, lv: SKL.lv, v: btOwned().length }; }
+function tinLook() {
+  const a = TIN.was, b = TIN.was = tinState(); if (!a) return; const g = myGang(), ten = g ? g.name : 'mới';
+  if (b.over && b.over !== a.over) tinPost(b.over); if (b.st >= 3 && a.st < 3) tinPost('stars');
+  if (b.g !== a.g && g) tinPost('gang', { ten }); else if (b.z > a.z && g) tinPost('zone', { ten });
+  if (b.s > a.s) tinPost('story'); if (b.v > a.v) tinPost('villa'); if (b.lv > a.lv && b.lv % 4 === 0) tinPost('level', { n: b.lv });
+  if (P.car && P.car.type === 'sport' && P.car.speed > 380) tinPost('car');
+}
+function tinTick(dt) {
+  if (G.state !== 'play' || !P.active || ZG.on) return;
+  for (const q of TIN.L) { if (q.l < q.to) q.l = Math.min(q.to, q.l + dt * q.to / 200); if (q.cn > 0 && (q.ct -= dt) <= 0) { q.cn--; q.ct = rr(14, 50); tinSays(q, pick(TIN_CM[tinMood(q)])); } }
+  if ((TIN.t -= dt) > 0) return; TIN.t = 1; tinLook(); if (TIN.wait.length && G.t >= TIN.gap) tinPost(...TIN.wait.shift());
+  if ((TIN.idle -= 1) <= 0) { TIN.idle = rr(200, 380); const h = G.clock / 60 % 24, w = weatherKind(); tinPost(w === 'storm' ? 'bao' : w === 'rain' && Math.random() < 0.6 ? 'mua' : h < 4 && Math.random() < 0.6 ? 'dem' : h > 5 && h < 9 && Math.random() < 0.6 ? 'sang' : 'doi'); }
+}
+function tinSays(q, t, w) { if (q.c.some(c => c[1] === t)) return; q.c.push([w || pick(TIN_WHO.filter(x => x[1] !== q.w))[1], t]); if (q.c.length > 8) q.c.shift(); }
+/* ---------- the tab ---------- */
+const tinLove = () => TIN.love > 45 ? '🥰 Cả phố quý anh' : TIN.love > 12 ? '🙂 Phố có thiện cảm với anh' : TIN.love > -12 ? '😶 Phố chưa biết nghĩ gì về anh' : TIN.love > -45 ? '😠 Phố bắt đầu ngại anh' : '😱 Cả phố sợ anh';
+function tinRender(L) {
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  L.append(el('p', 'phNo tinLove', tinLove())); if (!TIN.L.length) L.append(el('p', 'phNo', 'Chưa có bài nào. Ra phố làm gì đó đi, thế nào cũng có người kể.'));
+  TIN.L.forEach((q, i) => {
+    const d = el('div', 'phMsg tin' + (q.n ? ' new' : '')), h = el('div', 'tinH'), b = el('b', '', q.w), t = el('em', '', String(Math.floor(q.h / 60)).padStart(2, '0') + ':' + String(q.h % 60).padStart(2, '0')); h.append(el('i', '', q.a), b, t);
+    const row = el('div', 'tinR'), like = el('button', q.lk ? 'on' : '', (q.lk ? '❤️ ' : '🤍 ') + fmtInt(Math.floor(q.l) + q.lk)), cm = el('button', '', '💬 ' + q.c.length + (TIN.open === i ? ' ▴' : ' ▾'));
+    like.setAttribute('aria-label', 'Thích bài này'); like.addEventListener('click', () => { sfxClick(); q.lk ^= 1; tinAgain(); }); cm.addEventListener('click', () => { sfxClick(); TIN.open = TIN.open === i ? -1 : i; tinAgain(); }); cm.setAttribute('aria-expanded', String(TIN.open === i)); row.append(like, cm); d.append(h, el('p', '', q.t), row);
+    if (TIN.open === i) {
+      for (const c of q.c) { const p = el('p', 'tinC' + (c[0] === 'Anh' ? ' me' : '')); p.append(el('b', '', c[0]), ' ' + c[1]); d.append(p); }
+      if (!q.re) { const r = el('div', 'tinR'); TIN_RE[tinMood(q)].forEach(R => { const x = el('button', '', R[0]); x.addEventListener('click', () => { sfxClick(); q.re = 1; q.c.push(['Anh', R[0]]); tinSays(q, pick(R[2]), q.w); if (q.me) TIN.love = clamp(TIN.love + R[1], -100, 100); tinAgain(); }); r.append(x); }); d.append(r); }
+    }
+    q.n = 0; L.append(d);
+  });
+  tinCount();
+}
+function tinAgain() { const L = document.getElementById('phList'), y = L.scrollTop; phRender(); L.scrollTop = y; }
+/* ---------- save ---------- */
+const tinSaveData = () => ({ v: Math.round(TIN.love), t: TIN.told, l: TIN.L.slice(0, 12).map(q => [q.k, q.a, q.w, q.t, q.h, q.m, q.me, Math.floor(q.l), q.to, q.c.slice(-4), q.lk, q.re, q.n]) });
+function tinRestore(s) {
+  const n = (v, a, b) => Number.isFinite(+v) ? clamp(+v, a, b) : a, t = (v, m) => typeof v === 'string' ? v.slice(0, m) : ''; TIN.love = s ? n(s.v, -100, 100) : 0; TIN.told = s ? n(s.t, 0, 3) : 0; TIN.cd = {}; TIN.wait = []; TIN.gap = 0; TIN.was = null; TIN.open = -1; TIN.idle = 150;
+  TIN.L = s && Array.isArray(s.l) ? s.l.filter(q => Array.isArray(q) && t(q[3], 9)).slice(0, TIN_MAX).map(q => ({ k: t(q[0], 20), a: t(q[1], 8), w: t(q[2], 40), t: t(q[3], 240), h: n(q[4], 0, 1439) | 0, m: n(q[5], -3, 3), me: q[6] ? 1 : 0, l: n(q[7], 0, 9999), to: n(q[8], 0, 9999), c: Array.isArray(q[9]) ? q[9].filter(c => Array.isArray(c)).slice(0, 8).map(c => [t(c[0], 40), t(c[1], 120)]) : [], cn: 0, ct: 9, lk: q[10] ? 1 : 0, re: q[11] ? 1 : 0, n: q[12] ? 1 : 0 })) : []; tinCount();
 }
 'use strict';
 /* =====================================================================
@@ -41939,11 +42263,12 @@ const nnBoard = (p, art, u, back, y, w, h, fr) => p.frame(art, '-d', back, u - w
 function nnStore(p) {
   const H = p.H, { W, dk } = NDO, L = H.L, st = H.st, { hw, t, D } = L, c = L.counter, Y = HOME_H, back = D - t, I = -hw + t, O = hw - t, mid = (c.u0 + c.u1) / 2, r = p.rnd;
   for (const g of [-1, 1]) nnKinh(p, 0.6, g * (H.L.door + 0.9), g * (H.L.hw - 2), 4.5, 22);   // the shop windows
-  const fl = { gun: ['gachmen', '#a7a196', 6], pho: ['bongB', '#ffffff', 4], toc: ['gachmen', '#f2eee8', 6], tap: ['gachmen', '#d9d0bb', 5], thu: ['gachmen', '#eef4f1', 6], net: ['gachmen', '#5d6274', 6], gym: ['caosu', '#54575c', 8], ao: ['san', '#c9a67c', 20] }[st];
-  p.tile(fl[0], I, O, t, back, 0.36, fl[2], { col: fl[1] }); const sk = { gun: '#4a4640', pho: '#7a2a1e', toc: '#d9a3b2', tap: '#7a8a58', thu: '#7ab89a', net: '#20222c', gym: '#c8302a', ao: '#8a6a4a' }[st]; for (const a of [I, O - 0.14]) p.box(a, a + 0.14, t, back, 0.36, 1.6, sk, { r: 0.05 }); p.box(I, O, back - 0.14, back, 0.36, 1.6, sk, { r: 0.05 });
+  const fl = { gun: ['gachmen', '#a7a196', 6], pho: ['bongB', '#ffffff', 4], toc: ['gachmen', '#f2eee8', 6], tap: ['gachmen', '#d9d0bb', 5], thu: ['gachmen', '#eef4f1', 6], net: ['gachmen', '#5d6274', 6], gym: ['caosu', '#54575c', 8], ao: ['san', '#c9a67c', 20], vang: ['gachmen', '#efe3c8', 6] }[st];
+  p.tile(fl[0], I, O, t, back, 0.36, fl[2], { col: fl[1] }); const sk = { gun: '#4a4640', pho: '#7a2a1e', toc: '#d9a3b2', tap: '#7a8a58', thu: '#7ab89a', net: '#20222c', gym: '#c8302a', ao: '#8a6a4a', vang: '#7a5a1e' }[st]; for (const a of [I, O - 0.14]) p.box(a, a + 0.14, t, back, 0.36, 1.6, sk, { r: 0.05 }); p.box(I, O, back - 0.14, back, 0.36, 1.6, sk, { r: 0.05 });
   // lamps under the ceiling
-  for (let d = 12; d < D - 6; d += 17) for (const u of hw > 21 ? [-hw * 0.5, hw * 0.5] : [-7, 7]) if (st === 'ao' || st === 'toc') NDO.panel(p, u, d, Y, 6, 6); else if (st !== 'net') NDO.tube(p, u, d, Y, 11, 1);
-  if (st === 'gun') {
+  for (let d = 12; d < D - 6; d += 17) for (const u of hw > 21 ? [-hw * 0.5, hw * 0.5] : [-7, 7]) if (st === 'ao' || st === 'toc' || st === 'vang') NDO.panel(p, u, d, Y, 6, 6); else if (st !== 'net') NDO.tube(p, u, d, Y, 11, 1);
+  if (st === 'vang') heiFurnish(p);   // 6zzz8-phivu.js
+  else if (st === 'gun') {
     const hq = NDO.quay(p, c, '#5c4630/go', '#26272b/granit'), all = Object.keys(PM.gun || {}).filter(n => PM.gun[n] && PM.gun[n].src), len = n => PM.gun[n].src.max[0] - PM.gun[n].src.min[0], big = all.filter(n => len(n) > 9), sm = all.filter(n => len(n) <= 9);
     for (const f of [L.shelf, L.shelf2]) {
       const s = f === L.shelf ? 1 : -1, w = f.d1 - f.d0, q = p.sub(s > 0 ? I : O, (f.d0 + f.d1) / 2, s > 0 ? '+u' : '-u'); q.box(-w / 2, w / 2, 0, 0.3, 7.4, 24.6, '#8d8371', { r: 0.05, b: 1 }); q.wtile('luoi', '+d', 0.32, -w / 2 + 0.3, w / 2 - 0.3, 7.6, 24.4, 5.4, { col: '#a59a86' }); q.box(-w / 2, w / 2, 0, 0.8, 24.6, 25.2, W.goD); q.box(-w / 2 + 1, w / 2 - 1, 0.75, 1, 24.2, 24.5, '#ffe9c0', { g: 'glow', r: 0, b: 1 });
@@ -42780,6 +43105,203 @@ function thuMenu() {
 function thuBook(L, row) {
   const n = THU_O.filter(k => THU.seen[k]).length, m = THU_O.filter(k => THU.rel[k]).length; row(L, '⛈️', 'SỔ THẦN THÚ · ' + n + '/' + THU_O.length + ' · BÁU VẬT ' + m + '/' + THU_O.length, 'Đêm giông bão chúng bay ngang trời, có khi cả đàn · muốn gặp ngay: SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG', null);
   for (const k of THU_O) { const K = THU_K[k], s = THU.seen[k], r = THU.rel[k]; row(L, s ? K.ic : '❔', s ? K.n + ' · ĐÃ GẶP' : '???', (s ? K.tip : 'Chỉ hiện trong đêm mưa to sấm chớp') + (r ? ' · có ' + K.rel : ''), null); }
+}
+/* =====================================================================
+   PHI VỤ TIỆM VÀNG (người dùng chọn 24/12/2026): one robbery in steps, as G.mission { id: 'cuop' }.
+     xem   do thám: walk round the shop as a customer and look at the camera, the safe and the guard (each makes
+           the robbery easier); a gun in the hand or running about makes the guard suspicious (m.ngo → thrown out)
+     ban   outside: choose the driver, the gunner, the safe-breaker (skill against share) and the way in
+     gap   meet them at their car; from here on they are teammates (mates, e.hei) and ride together (v.crew)
+     toi   back to the shop, G inside starts it
+     cuop  the glass cases (stand still at one), the breaker works at the safe, the guard may shoot, the police come
+           when m.t runs out; walking out ends it
+     chay  to the hideout, straight there; it opens only without stars; the driver shakes one star off now and then
+     chia  the split: as agreed, a bonus, or keep everything (HEI.loy, HEI.off)
+   Two gold shops (store kind 'vang', its own dice, after all other stores). A robbed shop stays shut HEI_CD ms of
+   real time. Saved as 'pv'. heiEnd() clears up whichever way the mission stops (called from endMission).
+   ===================================================================== */
+const HEI = { n: 0, best: 0, loy: 0, off: {}, cd: {}, seen: 0 }, HEI_CD = 45 * 60000, HEI_LV = 4, HEI_CASE = 250000;
+const HEI_SAFE = { 0: 2000000, 1: 3200000 };
+// id, name, skill 1–3, share %, what they say of themselves
+const HEI_ROLE = [
+  { k: 'lai', t: 'CHỌN TÀI XẾ', s: 'Tài xế giỏi: xe nhanh hơn, cắt đuôi công an sớm hơn', L: [['ticon', 'Tí Côn', 1, 8, 'mới có bằng'], ['baga', 'Cô Ba Ga', 2, 12, 'chạy taxi hai mươi năm'], ['drift', 'Lâm Drift', 3, 17, 'vua đua đêm đã giải nghệ']] },
+  { k: 'sung', t: 'CHỌN NGƯỜI CANH CỬA', s: 'Người canh giỏi: khống chế bảo vệ nhanh, bắn trúng hơn', L: [['bayli', 'Bảy Lì', 1, 8, 'gan có thừa, ngắm thì hên xui'], ['hungseo', 'Hùng Sẹo', 2, 12, 'từng làm vệ sĩ'], ['diem', 'Chị Diễm', 3, 17, 'nói một câu cả tiệm im phăng phắc']] },
+  { k: 'mo', t: 'CHỌN NGƯỜI MỞ KÉT', s: 'Người mở giỏi: két bung nhanh hơn', L: [['ut', 'Út Tua Vít', 1, 9, 'thợ sửa khoá dạo'], ['giao', 'Ông Giáo', 2, 13, 'về hưu mà tay còn nghề'], ['kim', 'Kim Tay Vàng', 3, 19, 'chưa có két nào chê']] },
+];
+const HEI_STEP = [['xem', 'Do thám tiệm vàng'], ['ban', 'Chọn người'], ['gap', 'Gặp nhóm ở xe'], ['toi', 'Quay lại tiệm'], ['cuop', 'Vơ vàng, mở két'], ['chay', 'Chạy về chỗ trú'], ['chia', 'Chia tiền']];
+/* ---------- the shops ---------- */
+Object.assign(PSAY, { stVangHi: ['Mua gì cứ tự nhiên nhé!'], stVangAsk: ['Lại tăng giá rồi à?'], stVangSell: ['Đủ rồi, cảm ơn nhé!'], stVangTalk: ['Đẹp thật đấy!', 'Giá này mua được cái nhà.', 'Màu này chất quá!'] });   // (lines that have a voice already)
+STORE_K.vang = { name: 'TIỆM VÀNG', open: [[0, 24]], col: '#ffcf3a', icon: '💍', p: 'stVang', hint: 'XEM VÀNG', t: ['TIỆM VÀNG SAO ĐÊM', 'VÀNG BẠC GÓC PHỐ'], n: 2, k: 'vang', hi: 'stVangHi', ask: 'stVangAsk', sell: 'stVangSell', talk: 'stVangTalk' };
+function heiLay(L, F, back) {
+  const { hw, t } = L; L.shelf = F(-hw + t, -hw + t + 4, 7, back - 5); L.shelf2 = F(hw - t - 4, hw - t, 7, back - 5);
+  L.cases = []; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) L.cases.push({ u: s * (hw - t - 8.5), d: 7 + (back - 12) * (k + 0.5) / 3 });
+  L.safe = { u: L.counter.u0 + 7, d: L.D - t - 3 }; L.eye = [{ k: 'cam', t: 'CAMERA', u: -hw + t + 9, d: back - 4 }, { k: 'ket', t: 'KÉT SẮT', u: L.counter.u1 - 3, d: back + 2 }, { k: 'bv', t: 'BẢO VỆ', u: -2, d: 13 }];
+}
+storeOpen(mulberry32(7723), [['vang', STORE_K.vang.t, 1500]]);
+if (NT.on) for (const H of STORES) if (H.st === 'vang') ntRoom(H, (u, d) => hmPt(H, u, d), nnStore);
+const heiShops = () => STORES.filter(V => V.st === 'vang'), heiIx = V => heiShops().indexOf(V), heiShut = V => Math.max(0, (HEI.cd[heiIx(V)] || 0) - Date.now()), heiMin = V => Math.ceil(heiShut(V) / 60000);
+function heiNext() { const o = P.car || P; return heiShops().filter(V => !heiShut(V)).sort((a, b) => dist2(a.x, a.y, o.x, o.y) - dist2(b.x, b.y, o.x, o.y))[0] || null; }
+function heiFurnish(p) {
+  const { W } = NDO, H = p.H, L = H.L, { hw, t, D } = L, c = L.counter, back = D - t, gold = '#f2c230', wood = '#5a1a1e/go', velvet = '#7a1f24/vai';
+  for (const f of [L.shelf, L.shelf2]) {
+    const s = f === L.shelf ? 1 : -1, w = f.d1 - f.d0, q = p.sub(s > 0 ? -hw + t : hw - t, (f.d0 + f.d1) / 2, s > 0 ? '+u' : '-u');
+    q.box(-w / 2, w / 2, 0, 3.9, 0.36, 5.6, wood, { r: 0.14 }); q.box(-w / 2 + 0.2, w / 2 - 0.2, 0.2, 3.7, 5.6, 5.75, velvet, { r: 0 }); for (const a of [-w / 2, -w / 6, w / 6, w / 2 - 0.16]) for (const b of [0.05, 3.7]) q.box(a, a + 0.16, b, b + 0.16, 5.6, 8, gold, { r: 0 }); for (const b of [0.05, 3.7]) q.box(-w / 2, w / 2, b, b + 0.16, 7.86, 8.02, gold, { r: 0, b: 1 }); q.box(-w / 2 + 0.4, w / 2 - 0.4, 0.3, 0.5, 7.7, 7.84, '#fff0c8', { g: 'glow', r: 0, b: 1 });
+    for (let a = -w / 2 + 1, k = 0; a < w / 2 - 0.7; a += 1.5, k++) { q.lathe(a, 1.1, 5.75, [[0, 0], [0.34, 0], [0.28, 0.9], [0, 1]], '#2a1418', { n: 10 }); q.ell(a, 6.6, 1.1, 0.3, 0.12, 0.3, k % 4 === 3 ? '#e6edf2' : gold, { n: 10 }); q.box(a - 0.45, a + 0.45, 2.1, 3.1, 5.75, 6 + (k % 3) * 0.12, k % 3 ? '#f7efe0' : '#24303a', { r: 0.08 }); q.ell(a, 6.2, 2.6, 0.24, 0.1, 0.24, gold, { n: 8 }); }
+    q.box(-w / 2 + 0.6, w / 2 - 0.6, 0, 0.35, 10.4, 20.4, wood, { r: 0.12, b: 1 }); q.box(-w / 2 + 1.1, w / 2 - 1.1, 0.3, 0.45, 10.9, 19.9, velvet, { r: 0, b: 1 }); q.box(-w / 2 + 1.2, w / 2 - 1.2, 0.5, 0.75, 20.5, 20.75, '#ffe9b0', { g: 'glow', r: 0, b: 1 });
+    for (let a = -w / 2 + 2.4, k = 0; a < w / 2 - 1.6; a += 2.7, k++) for (const y of [18.6, 14.4]) { const r = 0.75 + (k % 3) * 0.14, T = []; for (let j = 0; j <= 10; j++) { const g = Math.PI * j / 10; T.push([a - Math.cos(g) * r, y - Math.sin(g) * r * 1.9, 0.62]); } q.tube(T, 0.09 + (k % 2) * 0.04, gold, { n: 6 }); q.ell(a, y - r * 1.9 - 0.2, 0.64, 0.24, 0.3, 0.1, k % 2 ? '#c8303a' : '#3fbf8a', { n: 8 }); }
+  }
+  const y = NDO.quay(p, c, wood, gold, { flat: 1 }); NDO.pos(p.sub(c.u1 - 3.4, c.d1 - 0.4, '-d'), y); p.box(c.u0 + 10, c.u0 + 13, c.d0 + 1.4, c.d0 + 3.6, y, y + 0.5, W.kim, { r: 0.1 }); p.box(c.u0 + 10.3, c.u0 + 12.7, c.d0 + 1.2, c.d0 + 1.4, y + 0.1, y + 0.4, '#ff5040', { g: 'glow', r: 0 });
+  // the safe, the price board, the camera
+  const S = p.sub(L.safe.u, back, '-d'); S.box(-3.4, 3.4, 0, 5, 0.36, 8.6, '#343a42', { r: 0.25 }); S.box(-2.9, 2.9, 5, 5.25, 0.9, 8.1, '#454d57', { r: 0.12 }); S.cyl(0.9, 5.5, 4.5, 4.9, 0.95, gold, { n: 18 }); S.beam([-1.6, 3.4, 5.5], [-1.6, 5.6, 5.5], 0.2, W.kim, { n: 8 }); S.beam([0.9, 4.7, 5.2], [0.9, 4.7, 5.9], 0.5, gold, { n: 14 });
+  const B = p.sub(Math.min(6, hw - t - 9), back, '-d'); B.box(-6, 6, 0, 0.4, 12, 20, '#17191f', { r: 0.12, b: 1 }); for (let k = 0; k < 4; k++) { B.box(-5.2, -1.2, 0.4, 0.5, 18.2 - k * 1.8, 18.9 - k * 1.8, gold, { g: 'glow', r: 0, b: 1 }); for (const a of [0.2, 3]) B.box(a, a + 2.1, 0.4, 0.5, 18.2 - k * 1.8, 18.9 - k * 1.8, a < 1 ? '#ff5040' : '#4fe08a', { g: 'glow', r: 0, b: 1 }); }
+  p.put('camera', -hw + t + 1.6, back - 1.5, -3.9, { y: 25, k: 1.3 }); p.box(-L.door + 1, L.door - 1, 3, 8, 0.36, 0.46, '#8a1f26/vai', { r: 0, b: 1 });
+}
+/* ---------- the people inside ---------- */
+const heiOn = () => G.mission && G.mission.id === 'cuop' ? G.mission : null;
+function heiStaff(V) { const c = hmAdd(V, 'baove', V.L.door + 3.5, 6.5, Math.atan2(V.ny, V.nx) + Math.PI, 0, {}); c.look = Object.assign({}, c.look, { shirt: '#27406e', pants: '#1c2230', hat: null, pk: { h: [], b: null, n: null } }); }
+function heiShot(p, a, L) { const c = Math.cos(a), s = Math.sin(a); flashes.push({ x: p.x + c * 12, y: p.y + s * 12, life: 0.06, h: 0 }); tracers.push({ x0: p.x + c * 12, y0: p.y + s * 12, x1: p.x + c * L, y1: p.y + s * L, life: 0.06, h: 0 }); sfxGun('pistol', p.x, p.y); }
+const heiIn = V => { const m = heiOn(); return !!m && m.V === V && m.stage === 'cuop'; };   // the robbery is on in here: nobody runs off when a gun points at them
+// true: this person is taken care of here
+function heiPed(p, J, dt) {
+  const m = heiOn(), V = J.V;
+  if (m && m.V === V && m.stage === 'cuop') {
+    if (J.role === 'baove' && m.fight > 0) {
+      p.act = 'fist'; p.actT = 1; p.a = Math.atan2(P.y - p.y, P.x - p.x); J.sh = (J.sh === undefined ? 1.4 : J.sh) - dt;
+      if (J.sh <= 0 && HOMES.inside === V) { J.sh = rr(1.1, 1.9); heiShot(p, p.a + rr(-0.05, 0.05), dist(p.x, p.y, P.x, P.y)); if (Math.random() < 0.5) hurtPlayer(9, p); }
+    } else { p.act = J.role === 'look' || J.role === 'guest' ? 'cower' : 'hands'; p.actT = 1; p.emo = 'scared'; p.emoT = 2; p.a = Math.atan2(P.y - p.y, P.x - p.x); J.go = null; }
+    return true;
+  }
+  if (J.role === 'baove') { p.a = clNearPlayer(p, 70) ? Math.atan2(P.y - p.y, P.x - p.x) : J.a; return true; }
+  return false;
+}
+/* ---------- starting ---------- */
+const heiQuiet = V => heiShut(V) > 0 || !!heiOn() && heiOn().V === V && heiOn().stage === 'cuop';   // no new customers
+function heiWhy(V) { return SKL.lv < HEI_LV ? 'Chưa đủ tiếng tăm: lên cấp ' + HEI_LV + ' đã' : G.mission ? 'Đang có việc khác, làm xong đã' : HORDE.on || ZG.on || DP.on || TC.on || NN.duty ? 'Để lúc khác, phố đang loạn' : V && heiShut(V) ? 'Tiệm này mới bị cướp, còn đóng cửa ' + heiMin(V) + ' phút' : ''; }
+function heiStart(V) {
+  const w = heiWhy(V) || (V ? '' : 'Tiệm nào cũng đang căng, chờ vài chục phút nữa'); if (w) { toast(w, 3); sfxFail(); return false; }
+  G.mission = { id: 'cuop', c: {}, time: 0, earned: 0, stage: 'xem', V, ix: heiIx(V), name: 'PHI VỤ ' + V.title, eye: {}, look: 0, ngo: 0, crew: {}, pick: 0, bag: 0, cases: {}, safe: 0, obj: '', sub: '', mpS: HEI_STEP, tgt: { x: V.x, y: V.y } }; sfxStart(); return true;
+}
+// in the shop: true when the heist takes the key
+function heiAction(V) {
+  const m = heiOn();
+  if (m && m.V === V) { if (m.stage === 'toi') { if (G.stars) toast('Công an đang bám, cắt đuôi trước đã', 3); else heiGo(m); return true; } if (m.stage !== 'xem') return true; storeSay(V, 'stVangHi'); toast('Đi quanh tiệm như khách: nhìn camera, két sắt, bảo vệ', 3); return true; }
+  if (heiShut(V)) { toast('Tiệm vừa bị cướp, còn kiểm kê, ' + heiMin(V) + ' phút nữa mới bán', 3); return true; }
+  if (G.stars > 0) return false;
+  storyChoice(V.title, 'Vàng hôm nay lại lên giá', ['Mua một chỉ vàng làm kỷ niệm (' + fmtMoney(80000) + ')', 'Để ý chỗ này… tính chuyện lớn', 'Thôi'], i => { if (i === 0 && clPay(80000)) { storeSay(V, 'stVangSell'); toast('Đeo nhẫn vàng, nhìn sang hẳn'); } else if (i === 1) heiStart(V); }); return true;
+}
+const heiHint = V => { const m = heiOn(); return m && m.V === V && m.stage === 'toi' ? 'RA TAY' : m && m.V === V && m.stage === 'cuop' ? '' : heiShut(V) ? 'TIỆM ĐANG ĐÓNG' : V.S.hint; };
+const HEI_NO = 'Thôi, bỏ vụ này', heiDrop = () => { const m = heiOn(); if (m) endMission(false, m.bag ? 'Bỏ cả túi vàng, ai chạy đường nấy' : 'Anh đổi ý, cả nhóm giải tán'); };
+const heiPhone = () => { if (heiOn()) return 'Đang làm phi vụ · bấm nếu muốn bỏ'; const w = heiWhy(null); return w || (heiNext() ? 'Có một tiệm vàng đang ngon ăn' : 'Đang im ắng, vài chục phút nữa gọi lại'); };
+function heiCall() {
+  if (heiOn()) { storyChoice('BỎ PHI VỤ?', heiOn().bag ? 'Túi vàng cũng mất luôn' : 'Cả nhóm sẽ giải tán', ['Làm tiếp', 'Bỏ'], i => { if (i === 1) heiDrop(); }); return; }
+  const V = heiNext(); if (heiStart(V)) toast('Tư Kính: "' + V.title + ' đó. Vào xem như khách trước đã, đừng cầm súng."', 5); }
+/* ---------- the crew ---------- */
+const heiShare = m => clamp(HEI_ROLE.reduce((s, R) => s + (m.crew[R.k] ? m.crew[R.k][3] : 0), 0) - (HEI.loy >= 2 ? 3 : 0) + (HEI.loy <= -2 ? 6 : 0), 5, 70), heiOut = q => (HEI.off[q[0]] || 0) > HEI.n;
+function heiPick(m) {
+  if (m.pick < 3) {
+    const R = HEI_ROLE[m.pick], L = R.L.filter(q => !heiOut(q)), use = L.length ? L : R.L.slice(0, 1);
+    storyChoice(R.t, R.s, use.map(q => q[1] + ' · ' + '★'.repeat(q[2]) + ' · lấy ' + q[3] + '% · ' + q[4]).concat(HEI_NO), i => { if (m !== G.mission) return; if (i >= use.length) { heiDrop(); return; } m.crew[R.k] = use[i]; m.pick++; });
+  } else storyChoice('VÀO KIỂU GÌ?', 'Ba người lấy tổng cộng ' + heiShare(m) + '% số tiền', ['Giả làm khách: êm, công an tới muộn hơn 20 giây', 'Xông thẳng: ai cũng khiếp, vơ mỗi tủ nhanh gấp rưỡi', HEI_NO], i => { if (m !== G.mission) return; if (i === 2) { heiDrop(); return; } m.loud = i === 1; m.pick++; heiMeet(m); });
+}
+function heiMeet(m) {
+  const V = m.V, k = m.crew.lai[2], model = ['sedan', 'suv', 'sedan_rs'][k - 1], s = roadSpot(V.x, V.y, 300, 900, 'sedan', false) || s2Spot(V.x, V.y, 'sedan', 900) || { x: V.x, y: V.y, a: 0 };
+  const v = m.car = makeVehicle('sedan', s.x, s.y, s.a, { role: 'loose', color: '#22242b', mission: true, model }); v.keep = true; v.crew = 3; v.tune = { eng: k, grip: k, nitro: k - 1 };
+  m.gang = []; m.stage = 'gap'; m.obj = 'Ra <b>xe của nhóm</b>, họ đang đợi'; m.sub = ''; m.tgt = v;
+}
+function heiSpawn(m) {
+  const v = m.car; let i = 0;
+  for (const R of HEI_ROLE) {
+    const q = m.crew[R.k], a = v.a + Math.PI / 2 + (i - 1) * 0.5, x = v.x + Math.cos(a) * (v.d.W / 2 + 12), y = v.y + Math.sin(a) * (v.d.W / 2 + 12), s = solidAt(x, y) ? freeSpotNear(v.x, v.y, 24, 60, false) || { x, y } : { x, y }, h = hashStr(q[0]), look = { shirt: '#23262e', pants: '#1c1f27', skin: SKINS[h % SKINS.length], hair: HAIRS[(h >>> 6) % HAIRS.length], hat: false, who: q[1], fem: /^(Cô|Chị|Kim)/.test(q[1]) }; look.pk = { h: [['kMask', [0.12, 0.12, 0.13]]], b: R.k === 'mo' ? ['kPack', [0.12, 0.13, 0.15]] : null, n: null };
+    const e = makeAlly('mate', s.x, s.y, look, { a: a + Math.PI, name: q[1], trait: 'xathu', spd: 138, hp: 120 + q[2] * 40, max: 120 + q[2] * 40 }); e.hei = R.k; e.slot = mates.length; allyGive(e, R.k === 'sung' && q[2] > 1 ? 'smg' : 'pistol'); e.inf = true; e.hold = { x: s.x, y: s.y }; mates.push(e); m.gang.push(e); i++;
+  }
+  heiSay(m.gang[0], 'Lên xe đi anh, chỗ kia mình thuộc rồi.');
+}
+function heiSay(e, t) { if (e && mates.includes(e)) { e.say = t; e.sayT = 3; e.sayCD = 5; voxEnt(e, t, 'M'); } }
+const heiBy = (m, k) => (m.gang || []).find(e => e.hei === k && mates.includes(e) && e.state !== 'down') || null;
+// while they rob, an order to the team (G) is not for them
+const heiWork = () => !!heiOn() && heiOn().stage === 'cuop';
+// the driver stays at the wheel while the others go in
+const heiWheel = e => { const m = heiOn(); return !!m && e.hei === 'lai' && (m.stage === 'toi' || m.stage === 'cuop') && e.inCar === m.car && vehicles.includes(m.car) && !m.car.dead; };
+/* ---------- the robbery ---------- */
+function heiGo(m) {
+  const V = m.V, L = V.L, g = m.crew.sung[2]; m.stage = 'cuop'; m.t = 42 + (m.eye.cam ? 20 : 0) + (m.loud ? 0 : 20); m.out = 0; m.late = 0; m.tgt = { x: V.x, y: V.y };
+  m.fight = Math.random() < 0.75 - g * 0.15 - (m.eye.bv ? 0.2 : 0) ? 7.5 - g * 1.7 : 0; if (P.weapon === 'fist') { const k = WORDER.find(q => q !== 'fist' && isGun(q) && P.ammo[q] > 0); if (k) P.weapon = k; }
+  const at = (e, u, d) => { if (e) { const [x, y] = hmPt(V, u, d); e.hold = { x, y }; e.thinkT = 0; e.path = null; } };
+  at(heiBy(m, 'sung'), -L.door + 2, 9); at(heiBy(m, 'mo'), L.safe.u + 1, L.safe.d - 5.5); { const e = heiBy(m, 'lai'); if (e && !e.inCar) at(e, 4, -22); }
+  heiBell(); bigMsg('GIƠ TAY LÊN!', m.fight ? 'Bảo vệ rút súng, coi chừng!' : 'Vơ vàng trong tủ, chờ mở két', '', 2.4); heiSay(heiBy(m, 'sung'), 'Ai đứng yên đó! Nằm xuống hết!'); G.shake = Math.max(G.shake || 0, 2);
+}
+function heiBell() { const t = now0(); for (let k = 0; k < 6; k++) tone(k % 2 ? 940 : 760, 0.16, 0.09, 'square', t + k * 0.17); }
+function heiMoney(m, n, x, y) { m.bag += n; floatText(x, y, '+' + fmtMoney(n), '#ffd34d'); sfxCash(); }
+function heiTick(m, dt) {
+  const V = m.V, L = V.L, inn = HOMES.inside === V, o = P.car || P;
+  if (m.stage === 'xem') {
+    const left = L.eye.filter(e => !m.eye[e.k]); m.sub = L.eye.map(e => e.t + (m.eye[e.k] ? ' ✓' : ' ○')).join(' · ');
+    if (!inn) { m.obj = left.length < 3 ? 'Vào lại xem nốt, hoặc <b>đi xa ra</b> để chọn người' : 'Vào <b>' + V.title + '</b> xem trước như khách'; m.tgt = { x: V.x, y: V.y }; m.look = 0; if (left.length < 3 && (dist(o.x, o.y, V.x, V.y) > V.len / 2 + 60)) { m.stage = 'ban'; m.obj = 'Chọn người cho phi vụ'; m.sub = ''; } return; }
+    if (!left.length) { m.obj = 'Xem đủ rồi, <b>ra ngoài</b> thôi'; const [x, y] = hmPt(V, 0, -70); m.tgt = { x, y }; } else {
+      const q = left.map(e => { const [x, y] = hmPt(V, e.u, e.d); return { e, x, y, d: dist(x, y, P.x, P.y) }; }).sort((a, b) => a.d - b.d)[0]; m.tgt = { x: q.x, y: q.y }; m.obj = 'Lại gần nhìn <b>' + q.e.t.toLowerCase() + '</b>, làm như khách';
+      m.look = q.d < 9 ? m.look + dt : 0; if (m.look > 1.6) { m.look = 0; m.eye[q.e.k] = 1; sfxPickup(); toast({ cam: 'Camera quay chậm, có góc khuất: công an tới muộn hơn 20 giây', ket: 'Két đời cũ, biết hiệu rồi: mở nhanh hơn', bv: 'Bảo vệ hay ngáp: ít dám chống cự hơn' }[q.e.k], 3.5); }
+    }
+    m.ngo = Math.max(0, m.ngo + (isGun(P.weapon) ? 0.22 : Math.hypot(P.vx, P.vy) > 150 ? 0.12 : -0.1) * dt); if (m.ngo > 0.25) m.sub = 'BẢO VỆ ĐỂ Ý ' + Math.round(m.ngo * 100) + '%' + (isGun(P.weapon) ? ' · CẤT SÚNG ĐI' : '');
+    if (m.ngo >= 1 || G.stars > 0) { const [x, y] = hmPt(V, 0, -14); P.x = x; P.y = y; P.vx = P.vy = 0; HEI.cd[m.ix] = Date.now() + 5 * 60000; endMission(false, 'Bảo vệ nghi ngờ, mời anh ra ngoài'); } return;
+  }
+  if (m.stage === 'ban') { if (G.state === 'play' && G.stars === 0) heiPick(m); else if (G.stars) m.obj = 'Cắt đuôi công an rồi mới bàn được'; return; }
+  const v = m.car; if (m.stage !== 'chia' && (!vehicles.includes(v) || v.dead)) { if (!m.noCar) { m.noCar = true; toast('Xe của nhóm hỏng rồi, kiếm xe khác', 3); if (m.stage === 'gap') { endMission(false, 'Xe của nhóm bị phá'); return; } } }
+  if (m.stage === 'gap') { const d = dist(o.x, o.y, v.x, v.y); if (!m.gang.length && d < 520) heiSpawn(m); m.sub = m.crew.lai[1] + ' · ' + m.crew.sung[1] + ' · ' + m.crew.mo[1]; if (d < 70 && m.gang.length) { m.stage = 'toi'; for (const e of m.gang) e.hold = null; m.obj = 'Đưa nhóm tới <b>' + V.title + '</b>'; m.tgt = { x: V.x, y: V.y }; toast((IN.touch ? 'Chạm XE' : 'Bấm F') + ' để cầm lái, cả nhóm lên cùng', 3.5); } return; }
+  if (m.stage === 'toi') { m.sub = inn ? (IN.touch ? 'CHẠM ĐỘI' : 'BẤM G') + ' ĐỂ RA TAY' : ''; m.obj = inn ? 'Vào vị trí, <b>ra tay</b>' : 'Đưa nhóm tới <b>' + V.title + '</b>, rồi vào trong'; if (G.stars > 0) m.sub = 'ĐANG BỊ TRUY NÃ, CẮT ĐUÔI TRƯỚC'; if (inn && G.stars === 0 && P.aiming && isGun(P.weapon)) heiGo(m); return; }
+  if (m.stage === 'cuop') { heiRob(m, dt, inn); return; }
+  if (m.stage === 'chia') { if (G.state === 'play' && (m.ask = (m.ask || 0) + dt) > 1) { m.ask = 0; heiSplit(m); } return; }   // the question was swept away by something else: ask again
+  if (m.stage === 'chay') {
+    const d = dist(o.x, o.y, m.tgt.x, m.tgt.y); m.obj = G.stars && d < 260 ? 'Đừng dắt công an về! <b>Cắt đuôi</b> rồi quay lại' : 'Chạy về <b>chỗ trú</b>'; m.sub = 'TÚI ' + fmtMoney(m.bag) + (G.stars ? ' · ' + G.stars + ' SAO' : ' · ĐÃ CẮT ĐUÔI');
+    if (P.car === v && G.stars > 0 && heiBy(m, 'lai') && v.speed > 90 && (m.cut -= dt) <= 0) { m.cut = 34 - m.crew.lai[2] * 7; setStars(G.stars - 1); toast(m.crew.lai[1] + ' chỉ đường tắt: bớt một tốp bám đuôi', 2.6); }
+    if (d < 90 && !G.stars && G.state === 'play') { m.stage = 'chia'; m.obj = 'Chia tiền'; m.sub = ''; heiSplit(m); }
+  }
+}
+function heiRob(m, dt, inn) {
+  const V = m.V, L = V.L, mo = heiBy(m, 'mo'), sg = heiBy(m, 'sung'), k = m.crew.mo[2];
+  if (m.fight > 0) { m.fight -= dt * (sg ? 1 : 0.3); const g = V.peds.find(p => p.job && p.job.role === 'baove'); if (!g || g.state === 'down') m.fight = 0; if (m.fight <= 0) { m.fight = 0; if (sg && g) heiSay(sg, 'Bỏ súng xuống! Ngoan, vậy có phải hơn không.'); } }
+  if (m.t > 0) { m.t -= dt; if (m.t <= 0) { setStars(Math.max(3, G.stars)); toast('Công an tới! Ra ngay!', 3); heiBell(); m.late = 0; } } else if ((m.late += dt) > 25) { m.late = 0; setStars(Math.min(5, G.stars + 1)); }
+  // the safe: the breaker needs to get to it first
+  if (m.safe < 1) {
+    const [sx, sy] = hmPt(V, L.safe.u + 1, L.safe.d - 5.5), at = mo && dist(mo.x, mo.y, sx, sy) < 15; if (mo && !at && (m.stuck = (m.stuck || 0) + dt) > 9) { mo.x = sx; mo.y = sy; mo.vx = mo.vy = 0; mo.inCar = null; m.stuck = 0; }
+    const me = !mo && dist(P.x, P.y, sx, sy) < 15; if (at || me) { m.safe = Math.min(1, m.safe + dt / ((at ? 64 - k * 10 : 75) * (m.eye.ket ? 0.75 : 1))); if (m.safe >= 1) { heiMoney(m, HEI_SAFE[m.ix] || 2000000, sx, sy); toast('Két bung rồi! Lấy hết, đi thôi!', 3); heiSay(mo, 'Mở rồi! Bỏ hết vào túi, đi!'); } }
+  }
+  // the cases: stand still at one
+  let near = -1; if (inn && Math.hypot(P.vx, P.vy) < 40) L.cases.forEach((q, i) => { if (m.cases[i]) return; const [x, y] = hmPt(V, q.u, q.d); if (dist(x, y, P.x, P.y) < 8.5) near = i; });
+  if (near >= 0) { if (m.at !== near) { m.at = near; m.hot = 0; sfxGlass(P.x, P.y); } m.hot += dt * (m.loud ? 1.5 : 1); if (m.hot >= 2.4) { m.cases[near] = 1; m.at = -1; heiMoney(m, HEI_CASE, P.x, P.y - 12); } } else m.at = -1;
+  const left = L.cases.map((q, i) => ({ q, i })).filter(q => !m.cases[q.i]); if (inn && left.length) { const n = left.map(({ q }) => { const [x, y] = hmPt(V, q.u, q.d); return { x, y, d: dist(x, y, P.x, P.y) }; }).sort((a, b) => a.d - b.d)[0]; m.tgt = n; } else m.tgt = { x: V.x, y: V.y };
+  m.obj = near >= 0 ? 'Đang vơ… <b>' + Math.round(m.hot / 2.4 * 100) + '%</b>' : left.length ? 'Đứng yên cạnh <b>tủ kính</b> để vơ vàng' : m.safe < 1 ? 'Hết tủ rồi, <b>canh người mở két</b> hoặc đi luôn' : '<b>Ra xe!</b>';
+  m.sub = (m.t > 0 ? 'CÔNG AN ' + Math.ceil(m.t) + ' GIÂY' : 'CÔNG AN TỚI RỒI') + ' · KÉT ' + Math.round(m.safe * 100) + '% · TÚI ' + fmtMoney(m.bag);   // the clock first: the folded box cuts the end off
+  m.out = inn ? 0 : m.out + dt; if (!inn && !m.bag) m.obj = '<b>Quay vào ngay</b>, đã lấy được gì đâu'; if (m.out > (m.bag ? 2.2 : 9)) heiRun(m);
+}
+function heiRun(m) {
+  const V = m.V; for (const e of m.gang) if (e.hold) { e.hold = null; e.thinkT = 0; } HEI.cd[m.ix] = Date.now() + HEI_CD;
+  if (!m.bag) { setStars(Math.max(1, G.stars)); tinPost('heistx', { ten: heiName(V) }); endMission(false, 'Ra tay không, chẳng lấy được gì'); return; }
+  setStars(Math.max(m.t > 0 ? 2 : 3, G.stars)); m.stage = 'chay'; m.cut = 34 - m.crew.lai[2] * 7; const s = roadSpot(V.x, V.y, 1500, 2700, 'sedan', true) || s2Spot(V.x + 1800, V.y, 'sedan', 900) || roadSpot(V.x, V.y, 700, 4000, 'sedan', false) || START; m.tgt = { x: s.x, y: s.y }; bigMsg('CHUỒN THÔI!', 'Trong túi có ' + fmtMoney(m.bag), 'good', 2.4);
+}
+const heiName = V => V.title.toLowerCase().split(' ').map((w, i) => i < 2 && w !== 'góc' ? (i ? w : w[0].toUpperCase() + w.slice(1)) : w[0].toUpperCase() + w.slice(1)).join(' ');
+/* ---------- the split ---------- */
+function heiSplit(m) {
+  const here = m.gang.filter(e => mates.includes(e) && e.state !== 'down'), lost = m.gang.length - here.length, sum = here.reduce((s, e) => s + m.crew[e.hei][3], 0), pc = here.length ? clamp(sum + heiShare(m) - HEI_ROLE.reduce((s, R) => s + m.crew[R.k][3], 0), 0, 70) : 0, cut = Math.round(m.bag * pc / 100), mine = m.bag - cut, tip = Math.round(m.bag * 0.08);
+  if (P.car) { P.car.vx *= 0.1; P.car.vy *= 0.1; }
+  const end = (n, text, loy) => { HEI.n++; HEI.best = Math.max(HEI.best, m.bag); HEI.loy = clamp(HEI.loy + loy - (lost ? 1 : 0), -3, 3); xpGain(160, 'phi vụ'); htAdd('phivu', 1); const V = m.V, bag = m.bag; endMission(true, text, n); setTimeout(() => tinPost('heist', { ten: heiName(V), n: fmtMoney(bag) }), 6000); };
+  storyChoice('CHIA TIỀN', 'Được ' + fmtMoney(m.bag) + (lost ? ' · ' + lost + ' người không về kịp' : '') + ' · anh em lấy ' + pc + '%', ['Chia đúng lời: anh nhận ' + fmtMoney(mine)].concat(here.length ? ['Thưởng thêm cho anh em: anh nhận ' + fmtMoney(mine - tip) + ' (lần sau họ lấy ít hơn)', 'Ôm hết ' + fmtMoney(m.bag) + ' rồi chuồn (họ sẽ nhớ)'] : []), i => {
+    if (i === 1) end(mine - tip, 'Anh em quý anh ra mặt', 2);
+    else if (i === 2) { for (const e of here) HEI.off[m.crew[e.hei][0]] = HEI.n + 3; heiTurn(m, here); end(m.bag, 'Ôm trọn, nhưng phố này nhỏ lắm', -3); }
+    else end(mine, 'Chia đều, ai về nhà nấy', 1);
+  });
+}
+// left without their share: they come after the player
+function heiTurn(m, L) { const s = freeSpotNear(P.x, P.y, 200, 420, true); if (!s) return; const c = spawnCrew(s.x, s.y, GANG_DEFS[(G.gang + 1 + GANG_DEFS.length) % GANG_DEFS.length], L.length); if (c && c.members) { c.members.forEach((e, i) => { if (L[i]) { e.name = L[i].name; e.look = L[i].look; } }); m.foe = c; Object.assign(c, { moveT: 1e9, home: null, called: true }); gangProvoke(c); toast(L[0].name + ': "Tính chơi bẩn hả? Đứng lại!"', 4); } }
+function heiEnd(m) {
+  const L = (m.gang || []).filter(e => mates.includes(e)); if (L.length) { fadeFlash(); for (const e of L) { if (e.inCar && e.inCar.passenger && e.inCar.passenger.mate === e) e.inCar.passenger = null; mates.splice(mates.indexOf(e), 1); } mates.forEach((e, i) => { e.slot = i; }); }
+  if (m.car) { m.car.crew = 0; if (P.car !== m.car) m.car.keep = false; else { const v = m.car; setTimeout(() => { v.keep = false; }, 60000); } }
+  if (m.stage === 'cuop' || m.stage === 'chay') HEI.cd[m.ix] = Date.now() + HEI_CD;
+}
+/* ---------- save ---------- */
+const heiSaveData = () => ({ n: HEI.n, b: HEI.best, l: HEI.loy, o: HEI.off, c: HEI.cd });
+function heiRestore(s) {
+  const n = (v, a, b) => Number.isFinite(+v) ? clamp(Math.round(+v), a, b) : a; s = s && typeof s === 'object' ? s : {}; HEI.n = n(s.n || 0, 0, 9999); HEI.best = n(s.b || 0, 0, 1e8); HEI.loy = n(s.l || 0, -3, 3); HEI.off = {}; HEI.cd = {};
+  if (s.o && typeof s.o === 'object') for (const R of HEI_ROLE) for (const q of R.L) if (s.o[q[0]]) HEI.off[q[0]] = n(s.o[q[0]], 0, HEI.n + 3); if (s.c && typeof s.c === 'object') for (const k of [0, 1]) if (s.c[k]) HEI.cd[k] = Math.min(Date.now() + HEI_CD, +s.c[k] || 0);
 }
 /* ---------- getting in, getting out and taking a vehicle, step by step as in life ----------
    The user asked for every move: to the handle, the door opens, hand on the door, one leg in, down onto
@@ -43755,6 +44277,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
     else if (G.state === 'shop' && (k === 'escape' || k === 'g' || (k === 'i' && CHE.open))) closeShop();
     else if (G.state === 'biz' && (k === 'escape' || k === 'g')) closeBiz();
+    else if (k === 'escape' && !$('xfScreen').hidden) closeXfer();
     else if (k === 'escape' && !$('saveScreen').hidden) closeSaves();
     else if (k === 'escape' && !$('info').hidden) closeInfo();
   }
@@ -44070,7 +44593,7 @@ function startGame(fresh, mode) {
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
   tagRestore(s ? s.tg : null); tcRestore(s ? s.tc : null); dpRestore(s ? s.dp : null); ruRestore(s ? s.ru : null);   // the big events (6zzb, 6zzc)
-  phRestore(s ? s.ph : null);   // the phone's messages
+  heiRestore(s && s.pv); tinRestore(s && s.bg); phRestore(s ? s.ph : null);   // the phone's messages
   boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
@@ -44374,7 +44897,7 @@ function boot(data) {
   if (!initRenderer()) { $('nogl').hidden = false; $('title').hidden = true; return; }
   const s = loadSave();
   if (s) { $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; }
-  $('loadBtn').hidden = !hasSlots();
+  $('loadBtn').hidden = !hasSlots(); xfBoot();
   showZBest();
   cam.x = START.x + 260; cam.y = START.y - 420;
   for (let k = 0; k < 70; k++) spawnerTick(true);
