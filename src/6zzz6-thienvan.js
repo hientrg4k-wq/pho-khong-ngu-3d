@@ -143,7 +143,7 @@ function tvnMenu() {
 function tvnDir(k) { const K = TVN_K[k]; if (K) return K.dir(); return thuDir(); }
 const tvnNow = () => THU.on ? THU.on.k : TVN.live.length ? TVN.live[TVN.live.length - 1].k : null;
 function tvnCan() { const k = tvnNow(); if (!k || P.car || TVN.gz || TVN.gzN > 0 || !tvnOut() || gunAiming() || G.stars > 0) return null; const d = tvnDir(k); return d && d[1] > 0.05 ? k : null; }
-function tvnHint() { const k = tvnCan(); return k ? clKey() + 'NGẮM ' + (TVN_K[k] || THU_K[k]).n.toUpperCase() : null; }
+function tvnHint() { const k = tvnCan(); return k ? clKey() + 'NGẮM ' + (THU.hoi ? 'HỘI THẦN THÚ' : (TVN_K[k] || THU_K[k]).n.toUpperCase()) : null; }
 function tvnGaze() { const k = tvnCan(); if (!k) return false; TVN.gz = { k, t: 7 }; TVN.gzN = 1; return true; }
 function tvnGazing(dt) {
   const g = TVN.gz; if (!g) return; const d = tvnDir(g.k); g.t -= dt; if (!d || g.t <= 0 || P.car || !P.active) { TVN.gz = null; return; }

@@ -22,7 +22,7 @@ const { openGame, checker } = require('./lib.js');
     res.walk = earn(() => { for (let i = 0; i < 60; i++) { P.x += (i < 30 ? 20 : -20); hud(1); } });
     // level up
     skRestore({ xp: lvNeed(3) - 2, r: {} }); hud(1); const lv0 = SKL.lv; xpGain(5);
-    res.up = [lv0, SKL.lv, skFree(), !$('big') || !$('big').hidden]; hud(1); res.chip = $('lv').textContent.replace(/\s+/g, ' ').trim();
+    res.up = [lv0, SKL.lv, skFree(), toastCur.concat(toastQ.map(t => t.msg).join()).includes('Lên cấp')]; hud(1); res.chip = $('lv').textContent.replace(/\s+/g, ' ').trim();
     // the screen: P opens it, a tap learns, Escape goes straight back to the game
     const key = k => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k })); };
     key('p'); res.open = [G.state, $('skScreen').hidden, $('skList').querySelectorAll('button').length];

@@ -90,16 +90,19 @@ function palmFrond(g, top, a, len, k, col) {
 }
 
 /* ---------- cỏ quanh người chơi ---------- */
-const GRASS = { S: 10, N: 48, key: null, d: null, mesh: null, bush: null, fill: 0 };   // N x N cells of S units round the camera, kept as it moves
+/* Two carpets of N x N cells of S units round the camera, kept as it moves (người dùng báo: "đi đến đâu cỏ mọc đến đấy"): one thick underfoot and one of
+   wide tufts far out, up to 90 m. A tuft appears far away, where it is a few dots high, and each at its own distance, so nothing sprouts before one's feet. */
+const GRASS = { mesh: null, far: null, bush: null, R: [] };
+const grassRing = (S, N, seed) => ({ S, N, seed, fill: 0, key: new Int32Array(N * N).fill(-2147483648), d: new Float32Array(N * N * 8) });
 function grassInit() {
   if (!LEAF.on) return;
-  const mk = (tile, w, h, n) => {
+  const mk = (tile, w, h, n, max) => {
     const g = new Geo(true);
     for (let k = 0; k < n; k++) { const a = k * Math.PI / n + 0.3, c = Math.cos(a), s = Math.sin(a), o = (k - (n - 1) / 2) * 1.3; leafCard(g, -s * o, h / 2 - 0.35, c * o, c * w, 0, s * w, 0, h / 2, 0, tile, 0, () => [0, 1, 0], (X, Y, Z, q) => { const t = q > 1 ? 1 : 0.55; return [t, t, t]; }, q => q > 1 ? 0.12 : 0); }
-    return glInst(g, 2400);
+    return glInst(g, max);
   };
-  GRASS.mesh = mk('grass', 6.2, 7.2, 3); GRASS.bush = mk('bush', 8, 8.5, 3);
-  GRASS.key = new Int32Array(GRASS.N * GRASS.N).fill(-2147483648); GRASS.d = new Float32Array(GRASS.N * GRASS.N * 8);
+  GRASS.mesh = mk('grass', 6.2, 7.2, 3, 3600); GRASS.far = mk('grass', 15, 7.6, 2, 5200); GRASS.bush = mk('bush', 8, 8.5, 3, 900);
+  GRASS.R = [grassRing(10, 64, 91), LOWEND ? grassRing(20, 72, 57) : grassRing(18, 100, 57)];
 }
 // what grows here: 0 nothing, 2 meadow, 3 wild (tall, with bushes); its colour in _GC
 let _GC = [1, 1, 1];
@@ -128,28 +131,32 @@ function grassKind(x, y) {
 // (a road a few steps away: tufts are wide, keep them off the tarmac)
 function surfaceFar(x, y) { return surfaceAt(x + 7, y) !== SURF.road && surfaceAt(x - 7, y) !== SURF.road && surfaceAt(x, y + 7) !== SURF.road && surfaceAt(x, y - 7) !== SURF.road; }
 function grassDraw() {
-  if (!LEAF.ready || !GRASS.mesh || !gfx().detail) return;
-  const G0 = GRASS, S = G0.S, N = G0.N, ex = R3.eye[0] + R3.fwd[0] * 60, ez = R3.eye[2] + R3.fwd[2] * 60, ci = Math.floor(ex / S), cj = Math.floor(ez / S), H = N >> 1, R = H * S - S, D = G0.d;
-  if (R3.eye[1] > 900) return;
-  let budget = G0.fill < 3 ? 1e9 : 240; G0.fill++;
-  G0.mesh.count = G0.bush.count = 0;
-  const fl = Math.hypot(R3.fwd[0], R3.fwd[2]) || 1, fx = R3.fwd[0] / fl, fz = R3.fwd[2] / fl, steep = Math.abs(R3.fwd[1]) > 0.75;
+  if (!LEAF.ready || !GRASS.mesh || !gfx().detail || R3.eye[1] > 900) return;
+  GRASS.mesh.count = GRASS.far.count = GRASS.bush.count = 0; grassRun(GRASS.R[0], 60, 0); grassRun(GRASS.R[1], 0, GRASS.R[0].S * GRASS.R[0].N / 2);
+  leafInst(GRASS.mesh); leafInst(GRASS.far); leafInst(GRASS.bush);
+}
+// one carpet: ahead = how far its middle lies before the camera; hole = the thick one's reach (0: this is the thick one)
+function grassRun(G0, ahead, hole) {
+  const S = G0.S, N = G0.N, ex0 = R3.eye[0], ez0 = R3.eye[2], ex = ex0 + R3.fwd[0] * ahead, ez = ez0 + R3.fwd[2] * ahead, ci = Math.floor(ex / S), cj = Math.floor(ez / S), H = N >> 1, R = H * S - S, D = G0.d, far = hole > 0;
+  let budget = G0.fill < 3 ? 1e9 : far ? 420 : 300; G0.fill++;
+  const fl = Math.hypot(R3.fwd[0], R3.fwd[2]) || 1, fx = R3.fwd[0] / fl, fz = R3.fwd[2] / fl, steep = Math.abs(R3.fwd[1]) > 0.75, side = R3.tanX * 1.15 / Math.max(0.35, fl);
   for (let j = cj - H; j < cj + H; j++) for (let i = ci - H; i < ci + H; i++) {
     const w = ((i % N) + N) % N + (((j % N) + N) % N) * N, key = i * 65536 + j, o = w * 8;
     if (G0.key[w] !== (key | 0)) {
       if (budget-- <= 0) continue;
-      const h = hash3(i, j, 91), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S, kind = grassKind(x, y), t = 0.8 + ((h >>> 14) % 50) / 120;
+      const h = hash3(i, j, G0.seed), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S, kind = grassKind(x, y), t = 0.8 + ((h >>> 14) % 50) / 120;
       G0.key[w] = key | 0; D[o] = x; D[o + 1] = y; D[o + 2] = kind; D[o + 3] = kind ? groundZ(x, y) || landHeight(x, y) : 0;
       const c = leafCol(_GC, 1.25 * t), dry = ((h >>> 20) % 10) / 34; D[o + 4] = Math.min(1, c[0] * (1 + dry)); D[o + 5] = c[1]; D[o + 6] = c[2]; D[o + 7] = (h >>> 9) % 1000;
     }
     const kind = D[o + 2]; if (!kind) continue;
-    const dx = D[o] - R3.eye[0], dz = D[o + 1] - R3.eye[2]; if (!steep && dx * fx + dz * fz < -14) continue;
+    const dx = D[o] - ex0, dz = D[o + 1] - ez0; if (!steep) { const f = dx * fx + dz * fz; if (f < -14 || Math.abs(dz * fx - dx * fz) > f * side + 40) continue; }
     const dd = Math.hypot(D[o] - ex, D[o + 1] - ez); if (dd > R) continue;
-    const q = D[o + 7], grow = 1 - smoothstep(R * 0.62, R, dd), s = (kind === 2 ? 0.8 : 1) * (0.75 + (q % 31) / 60) * grow; if (s < 0.06) continue;
-    if (kind === 3 && q % 23 === 0 || kind === 2 && q % 41 === 0) instPush(G0.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
-    else instPush(G0.mesh, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.8 + (q % 17) / 40);
+    // each tuft comes in at a distance of its own, over a long stretch
+    const q = D[o + 7], e = R * (far ? 0.72 + (q % 29) / 104 : 0.6 + (q % 29) / 73), grow = 1 - smoothstep(e * 0.62, e, dd), s = (kind === 2 ? 0.8 : 1) * (0.75 + (q % 31) / 60) * grow; if (s < 0.06) continue;
+    if (far) { instPush(GRASS.far, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.75 + (q % 17) / 45); continue; }
+    if (kind === 3 && q % 23 === 0 || kind === 2 && q % 41 === 0) instPush(GRASS.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
+    else instPush(GRASS.mesh, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.8 + (q % 17) / 40);
   }
-  leafInst(G0.mesh); leafInst(G0.bush);
 }
 function leafInst(m) {
   if (!m.count) return;

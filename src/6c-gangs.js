@@ -168,7 +168,7 @@ function warUpdate(dt) {
     const a = spawnCrew(sa.x, sa.y, w.A.def), b = spawnCrew(sb.x, sb.y, w.B.def);
     a.war = b; b.war = a; a.moveT = b.moveT = 1e9; w.a = a; w.b = b;
     gsay(a.members[0], 'gangWar', true); gsay(b.members[0], 'gangWar', true);
-    if (d < 700) toast('Băng ' + w.A.def.name + ' và ' + w.B.def.name + ' đang giao tranh gần đây!', 3);
+    if (d < 350) toast('Băng ' + w.A.def.name + ' và ' + w.B.def.name + ' đang giao tranh gần đây!', 3);
   }
 }
 // the player hurt one of them, rammed one or kept a gun on them: the whole crew turns on the player
@@ -394,7 +394,7 @@ function startRaid(crew) {
   // the patrol car they came in, lights flashing
   const s = freeSpotNear(units[0].x, units[0].y, 30, 70, false);
   if (s) { const v = makeVehicle('police', s.x, s.y, units[0].a, { role: 'parked', sleep: true }); v.siren = true; crew.clash.car = v; }
-  if (dist(crew.x, crew.y, P.x, P.y) < 1200) toast('Cảnh sát đột kích băng ' + crew.def.name + '!', 3);
+  if (dist(crew.x, crew.y, P.x, P.y) < 400) toast('Cảnh sát đột kích băng ' + crew.def.name + '!', 3);
   return true;
 }
 function raidUpdate(crew) {
@@ -566,22 +566,20 @@ function drawGangTags(c) {
     const e0 = live[0]; if (!ciSeen(e0)) continue;
     if (e0.boss) {
       // the boss: name and title, and a health bar always
-      if (!inView(e0.x, e0.y, 20)) continue;
-      const p = project(e0.x, 30, e0.y, _pp); if (!p || p.w > 1100 || tagOut()) continue;
-      tagPill('★ ' + e0.name.toUpperCase() + ' · ĐẠI CA ' + crew.def.name.toUpperCase(), p.x, p.y - 16, crew.def.tag, false);
+      const p = tagAt(e0, e0.x, e0.y, 30, '★ ' + e0.name.toUpperCase() + ' · ĐẠI CA ' + crew.def.name.toUpperCase(), crew.def.tag, 400, 16); if (!p) continue;
       const w = 44; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 4, w, 5); c.fillStyle = crew.def.tag; c.fillRect(p.x - w / 2, p.y - 4, w * clamp(e0.hp / e0.max, 0, 1), 5);
       continue;
     }
-    if (!e0.kt && inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
+    if (!e0.kt) tagAt(crew, e0.x, e0.y, 34, (crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, crew.def.tag, 260, 14);
     if (crew.hate > 0) for (const e of live) {
       if (!inView(e.x, e.y, 20)) continue;
-      const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 1100 || tagOut()) continue;
+      const p = project(e.x, 27, e.y, _pp); if (!p || tagOut() || tagAlpha(e, e.x, e.y, 27, 450) < 0.5) continue;
       const w = 26; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(p.x - w / 2, p.y, w, 4); c.fillStyle = '#ff4b5c'; c.fillRect(p.x - w / 2, p.y, w * clamp(e.hp / e.max, 0, 1), 4);
     }
   }
   for (const list of [gangers, raiders]) for (const e of list) {
     if (!(e.sayT > 0) || !e.say || e.inCar || !inView(e.x, e.y, 20)) continue;
-    const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 900) continue;
-    c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, p.x, p.y - 24, e.crew ? e.crew.def.tag : '#4dabf7', true); c.globalAlpha = 1;
+    const p = project(e.x, 27, e.y, _pp), a = p ? tagAlpha(e, e.x, e.y, 27, 450) : 0; if (a < 0.03) continue;
+    c.globalAlpha = Math.min(1, e.sayT * 2) * a; tagPill(e.say, p.x, p.y - 24, e.crew ? e.crew.def.tag : '#4dabf7', true); c.globalAlpha = 1;
   }
 }

@@ -92,3 +92,4 @@ File này dài: tra bằng `grep -i "từ khóa"`, đừng đọc hết. Mỗi c
 - Hiệu năng trên máy yếu chưa đo. Độ phân giải tự giảm khi máy chậm (`QUAL`, chỉnh trong vòng lặp ở `4-ui.js`); `LOWEND` bật cho máy cảm ứng.
 
 Army troop carrier: `armyCar(x, y, a, o)` (1-core.js) makes a `type: 'van'`, `model: 'apc'` vehicle (`MODEL_DEF.apc`, `HD.apc`, mesh `buildApc` in 3c-dyn.js). `noflip` in its definition stops `flipCar`. Used by the gang war convoy, the zombie attack, the soldiers' gang task (`nnSquad`) and soldiers coming at high wanted stars or on call.
+- **Thông báo (người dùng chốt)**: chỉ báo điều người chơi cần biết (nhiệm vụ, công an truy đuổi, nguy hiểm, được mất tiền hay địa bàn, vì sao bấm không được). Không báo điều nhìn thấy được hoặc vừa tự làm. Mẹo phím dùng `tipToast`, chỉ vài lần đầu. Tin nhắn điện thoại chỉ hiện số đỏ. Tên nơi chốn trên phố dùng `tagAt`, không gọi thẳng `tagPill`.

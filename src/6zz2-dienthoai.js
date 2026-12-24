@@ -10,7 +10,7 @@ const PH_MAX = 40, PH_COST = { xe: 60000, com: 35000, luat: 150000, bs: 90000 };
 function phAdd(who, text, key) {
   if (key) { if (PH.seen[key]) return false; PH.seen[key] = 1; }
   PH.msg.unshift({ w: who, t: text, h: Math.floor(G.clock), n: 1 }); if (PH.msg.length > PH_MAX) PH.msg.length = PH_MAX;
-  PH.un = PH.msg.filter(m => m.n).length; toast('✉ ' + who + ' vừa nhắn tin · ' + (IN.touch ? 'chạm nút điện thoại' : 'bấm U') + ' để đọc', 3); sfxPhone(); return true;
+  PH.un = PH.msg.filter(m => m.n).length; sfxPhone(); return true;   // the number on the phone button says it
 }
 // what the people of the story write after each mission
 const PH_STORY = {

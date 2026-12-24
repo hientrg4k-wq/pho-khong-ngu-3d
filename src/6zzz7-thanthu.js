@@ -6,15 +6,18 @@
    Voi Chín Ngà, đàn Cá Chép. Their models are in 3z3-thanthudata.js (TTD, made by tools/make-thanthu.js, loaded late).
    Người dùng yêu cầu: "hiện ngẫu nhiên, có thể xen kẽ các loại và có thêm số lượng, cả số lượng lẫn chủng loại". So several fly at once
    (THU.fly; THU.on = the one to look at) and they come in waves drawn by lot (thuWave, THU_W): one alone, a pair twisting round one
-   another, two to four different ones, a mother with her young, or HỘI THẦN THÚ, nearly all of them. Each one has its own
+   another, two to four different ones, a mother with her young, or HỘI THẦN THÚ. Each one has its own
    colours (K.pals), size, way (thuRoute) and number in a flock.
    thuStart lays its way (O.Q, a line every TH_ST units: from far off, past the player, away), thuMove moves it, thuSpine puts TH_N
    points of its body on that way, one behind the other, and the shader bends the model along them (VS_THU). thDraw is called by
    tvDraw (3a3-troi.js) right after the sky: real depth, so houses hide it. They come in any storm at night (tvnPlan 'giong' = nights
-   that surely bring one), or at once from SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG (thuOpen: THU.show).
+   that surely bring one), or at once from SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG (thuCall → thuOpen: THU.show).
+   HỘI THẦN THÚ (người dùng yêu cầu: "tất cả xuất hiện đồng loạt và có tương tác với nhau trên bầu trời, bỏ cách chọn từng con
+   riêng lẻ"): all ten at the same moment, on one stage in the sky before the player (THU.hoi). They do not follow a way over the
+   player but a dance written down as places at a time (THH: gather, play in pairs, fight and court, one great whirl, fly apart).
    Whoever sees one for the first time gets it into the notebook; it drops a keepsake (THU.drop) to be picked up.
    ===================================================================== */
-const THU = { on: null, fly: [], q: [], seen: {}, rel: {}, all: 0, wait: 26, drop: null, n: 0, show: null, bt: 1.2, say: 0, w: '', last: '', lastW: '' };
+const THU = { on: null, fly: [], q: [], seen: {}, rel: {}, all: 0, wait: 26, drop: null, n: 0, show: null, bt: 1.2, say: 0, w: '', last: '', lastW: '', hoi: null, ask: null };
 /* sc: units of the world per unit of the model; v: speed; wa, wb, wl: how far it weaves sideways and up, over what length; bank: leaning in turns;
    beat: the tail (whale); flap: [swing, times a second, lag towards the tip, resting angle]; hin: the wing's hinge x, y and its reach; way: [ahead, aside, up];
    pals: the colours one of them may have (6: body, back or shade, belly or cloth, then three of the mane, from root to tip; flocks: one for each) with `rim`, `sp` = sparks;
@@ -269,6 +272,7 @@ function thDraw(mir) {
 const M0 = O => thuMesh(O.k).D;
 // the keepsake that falls, turning, under a beam of light (from honDraw's row of small things in 6zz-thuyen.js)
 function thuDropDraw() {
+  thuHoiDraw();
   const d = THU.drop; if (!d || dist2(d.x, d.y, P.x, P.y) > 1600 * 1600) return; if (!PM.thuRel) { const g = new Geo(), c = [1, 1, 1]; for (const s of [1, -1]) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, b = (i + 1) / 10 * TAU, q = w => [Math.sin(w) * 1.5, Math.cos(w) * (Math.cos(w) < 0 ? 2.5 : 1.7), 0]; g.tri(...(s > 0 ? [[0, 0, 0.6], q(b), q(a)] : [[0, 0, -0.6], q(a), q(b)]), c); } PM.thuRel = glInst(g, 2); }
   const c = THU_K[d.k].col, f = 0.75 + 0.25 * Math.sin(G.t * 3); instPush(PM.thuRel, d.x, d.z + 5 + Math.sin(G.t * 1.6) * 0.8, d.y, G.t * 1.5, 0, 0, 1.5, c[0], c[1], c[2], 1.1); qPush(QB.beam, d.x, d.z, d.y, 9, d.x, d.z + 420, d.y, AT.beam, c[0], c[1], c[2], 0.75 * f); qPush(QB.beam, d.x, d.z, d.y, 26, d.x, d.z + 420, d.y, AT.beam, c[0], c[1], c[2], 0.2 * f);
 }
@@ -294,6 +298,7 @@ function thuWay(O, way) {
 }
 // where the head is after d units of it, weaving; O.lat, O.up: its place beside a leader, O.hx: [radius, length, turn] twisting round the line
 function thuPos(O, d, o) {
+  if (O.act) return thuAct(O, d / O.K.v, o);
   const Q = O.Q, K = O.K, i = clamp(Math.floor(d / TH_ST), 0, Q.length - 2), t = d / TH_ST - i, a = Q[i], b = Q[i + 1], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z) || 1, w = d / K.wl * TAU + O.wp, h = O.hx, q = h ? d / h[1] * TAU + h[2] : 0, k = h ? 0.4 : O.z, s = K.wa * k * (Math.sin(w) + 0.3 * Math.sin(w * 1.7 + 1)) + O.lat + (h ? h[0] * Math.cos(q) : 0);
   o[0] = a[0] + x * t - z / l * s + O.ox; o[1] = a[1] + (b[1] - a[1]) * t + K.wb * k * Math.sin(w * 1.27 + 0.8) + O.up + (h ? h[0] * Math.sin(q) : 0); o[2] = a[2] + z * t + x / l * s + O.oy; return o;
 }
@@ -311,17 +316,88 @@ function thuSpine(O) {
   if (K.beat) for (let i = 0; i < N; i++) { const u = i / (N - 1); S[i * 4 + 1] += sc * K.beat[0] * (u * u - 0.12) * Math.sin(T * K.beat[1] * O.fq * TAU - u * 2.7); }
 }
 
+/* ---------- HỘI THẦN THÚ: all ten together ---------- */
+/* Places on the stage at the time t (seconds since it began): [right, up, away], 10 units = 1 m; i: number in the ring. The stage is THH_F ahead of the player.
+   Each part goes over into the next within 7 seconds (thuAct), so nobody ever jumps. */
+const THH_F = 1350, THH_T = [0, 17, 42, 66], THH_X = 86, THH_O = ['rong', 'rua', 'kylan', 'ngua', 'caong', 'phuong', 'voi', 'ho', 'chep', 'lac'], THH_W = 0.28;
+const thhC = (x, y, z, r, a, h = 0) => [x + r * Math.cos(a), y + h, z + r * Math.sin(a)];
+// Cá Ông's great round in the third part; the carp swim round it
+const thhWh = t => [1000 * Math.cos(0.16 * t), 960 + 60 * Math.sin(0.3 * t), 800 * Math.sin(0.16 * t)];
+const THH = [
+  // 1. from all sides at once onto one ring
+  (k, i, t) => thhC(0, 420 + (i * 3 % 10) * 58, 0, lerp(1750, 620 + (i % 3) * 190, smoothstep(0, 13, t)), i / 10 * TAU + t * 0.17),
+  // 2. two by two: Rồng and Phượng twist round one another, Kỳ Lân and Ngựa Sắt race, Ngũ Hổ hunt the carp, Cá Ông swims round Rùa Vàng, the Lạc birds round Voi Chín Ngà
+  (k, i, t) => {
+    switch (k) {
+      case 'rong': return thhC(0, 640, 0, 330, 0.55 * t, 130 * Math.sin(0.4 * t)); case 'phuong': return thhC(0, 640, 0, 330, 0.55 * t + Math.PI, -130 * Math.sin(0.4 * t));
+      case 'kylan': { const b = 0.14 * t + 0.13 * Math.sin(0.4 * t); return [1300 * Math.cos(b), 330, 830 * Math.sin(b)]; } case 'ngua': { const b = 0.14 * t - 0.13 * Math.sin(0.4 * t); return [1480 * Math.cos(b), 345, 990 * Math.sin(b)]; }
+      case 'chep': { const b = -0.2 * t; return [860 * Math.cos(b), 950 + 100 * Math.sin(1.1 * t), 700 * Math.sin(b)]; } case 'ho': { const b = -0.2 * t + 0.42 - 0.2 * Math.sin(0.35 * t); return [860 * Math.cos(b), 950 + 100 * Math.sin(1.1 * t - 0.6), 700 * Math.sin(b)]; }
+      case 'rua': return thhC(-760, 470, 100, 230, 0.28 * t); case 'caong': return thhC(-760, 560, 100, 460, -0.32 * t, 230 * Math.sin(1 - 0.32 * t));
+      case 'voi': return thhC(760, 440, 100, 220, 0.3 * t); default: return thhC(760, 660, 100, 400, -0.5 * t, 70 * Math.sin(0.8 * t));
+    }
+  },
+  // 3. Rồng and Ngũ Hổ charge at one another (lightning when they meet), Phượng and Kỳ Lân dance, Ngựa Sắt gallops round Voi, the carp swirl round Cá Ông, the birds make a crown over Rùa Vàng
+  (k, i, t) => {
+    const w = THH_W * t;
+    switch (k) {
+      case 'rong': return [640 * Math.sin(w), 620 + 50 * Math.cos(w), 300 * Math.sin(2 * w)]; case 'ho': return [-640 * Math.sin(w), 790 - 50 * Math.cos(w), 300 * Math.sin(2 * w)];
+      case 'phuong': return thhC(-980, 760, 250, 250, 0.8 * t, 90 * Math.sin(0.5 * t)); case 'kylan': return thhC(-980, 760, 250, 250, 0.8 * t + Math.PI, -90 * Math.sin(0.5 * t));
+      case 'voi': return thhC(1080, 450, 50, 200, 0.42 * t); case 'ngua': return thhC(1080, 520, 50, 470, -0.48 * t, 60 * Math.sin(0.9 * t));
+      case 'caong': return thhWh(t); case 'chep': { const p = thhWh(t - 1.5), a = 0.16 * t, h = 1.2 * t; return [p[0] + 230 * Math.cos(h) * Math.cos(a), p[1] + 230 * Math.sin(h), p[2] + 230 * Math.cos(h) * Math.sin(a)]; }
+      case 'rua': return thhC(0, 420, -480, 250, 0.3 * t); default: return thhC(0, 690, -480, 400, -0.5 * t, 50 * Math.sin(0.9 * t));
+    }
+  },
+  // 4. one great whirl, closer and closer, Rồng climbing in the middle; at THH_X they fly apart
+  (k, i, t) => {
+    const u = Math.max(0, t - THH_X), v = t - u, q = 0.3 * (v - THH_T[3]) + 0.6 * (1 - Math.exp(-u * 0.5)), out = u < 5 ? 30 * u * u : 750 + 300 * (u - 5), up = Math.min(500, 14 * u * u);
+    if (k === 'rong') return thhC(0, 660 + 230 * Math.sin(0.28 * v) + up, 0, 270 + out, 0.7 * (v - THH_T[3]) + 1.4 * (1 - Math.exp(-u * 0.5)));
+    return thhC(0, 360 + (i * 4 % 9) * 74 + 40 * Math.sin(0.6 * v + i * 2) + up, 0, lerp(980, 600, smoothstep(THH_T[3], THH_X, v)) + (i % 2) * 210 + out, i / 9 * TAU + q);
+  },
+];
+function thuAct(O, t, o) {
+  const H = O.act, i = THH_O.indexOf(O.k); let j = 0; while (j < 3 && t >= THH_T[j + 1]) j++; let p = THH[j](O.k, i, t); const w = j ? smoothstep(THH_T[j], THH_T[j] + 7, t) : 1; if (w < 1) { const q = THH[j - 1](O.k, i, t); p = [0, 1, 2].map(n => lerp(q[n], p[n], w)); }
+  const f = THH_F + p[2], r = p[0] * H.s; o[0] = H.x + f * H.ca - r * H.sa; o[1] = H.g + H.up + p[1]; o[2] = H.y + f * H.sa + r * H.ca; return o;
+}
+// how much the whole stage has to be lifted so that nobody touches a roof or a hill
+function thuHoiTop(H) {
+  let top = 0; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const f = THH_F + a * 340, r = b * 400, x = H.x + f * H.ca - r * H.sa, y = H.y + f * H.sa + r * H.ca; top = Math.max(top, heightAt(x, y), groundZ(x, y)); } return clamp(top + 90 - 200 - H.g, 0, 900);
+}
+function thuHoiOn() {
+  const w = R3.fwd || [1, 0, 0], a = P.car ? P.a : Math.atan2(w[2], w[0]), H = THU.hoi = { t: 0, x: P.x, y: P.y, g: groundZ(P.x, P.y) + (P.ez || 0), ca: Math.cos(a), sa: Math.sin(a), s: Math.random() < 0.5 ? -1 : 1, up: 0, to: 0, tT: 1, hit: 0, gl: null, got: [], end: false }; H.up = H.to = thuHoiTop(H); return H;
+}
+function thuHoiTick(dt) {
+  const H = THU.hoi; if (!H) return; if (!THU.fly.some(O => O.act)) { thuHoiEnd(); return; } H.t += dt;
+  // the stage goes along with whoever walks or drives away, and over higher roofs
+  H.x += clamp((P.x - H.x) * dt * 0.5, -300 * dt, 300 * dt); H.y += clamp((P.y - H.y) * dt * 0.5, -300 * dt, 300 * dt); H.tT -= dt; if (H.tT <= 0) { H.tT = 1; H.to = thuHoiTop(H); } H.up += clamp(H.to - H.up, -40 * dt, 90 * dt);
+  const boom = (O, Q) => { const a = O.S, b = Q ? Q.S : a; H.gl = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, y: (a[2] + b[2]) / 2, t: 0 }; G.flash = 1; G.boltT = Math.max(G.boltT || 0, 5); G.thunderT = 0.35; };
+  // Rồng and Ngũ Hổ meet; the whirl bursts
+  const R = THU.fly.find(O => O.k === 'rong'), T = THU.fly.find(O => O.k === 'ho'); if (H.t > THH_T[2] + 5 && H.t < THH_T[3] + 2) { const n = Math.floor(THH_W * H.t / Math.PI); if (H.hit && n !== H.hit && R && T) { boom(R, T); if (THU.say > 0.6) THU.say = 0.6; R.say = 0; T.say = 1.2; } H.hit = n; }
+  if (H.t > THH_X && !H.end) { H.end = true; if (R) boom(R); thuHoiEnd(true); } if (H.gl && (H.gl.t += dt) > 1.1) H.gl = null;
+}
+// those met for the first time are told in one line, not one by one, and only when it is over (no LÊN CẤP across the sky)
+function thuHoiEnd(keep) {
+  const H = THU.hoi; if (!H) return; const n = H.got.length, xp = H.got.reduce((q, k) => q + THU_K[k].xp, 0); H.got = []; if (xp) xpGain(xp, 'dự hội thần thú'); if (!keep) THU.hoi = null; if (n) toast('📖 Ghi thêm ' + n + ' loài vào Sổ thần thú (' + THU_O.filter(k => THU.seen[k]).length + '/' + THU_O.length + ')', 4);
+}
+// the light where they clash, and the pillar the whirl turns round
+function thuHoiDraw() {
+  const H = THU.hoi; if (!H) return; const x = H.x + THH_F * H.ca, y = H.y + THH_F * H.sa, k = smoothstep(THH_T[3], THH_T[3] + 9, H.t) * smoothstep(THH_X + 2.5, THH_X, H.t); if (k > 0.01) { const f = k * (0.85 + 0.15 * Math.sin(H.t * 7)); qPush(QB.beam, x, H.g, y, 70, x, H.g + H.up + 1500, y, AT.beam, 0.55, 0.85, 1, 0.5 * f); qPush(QB.beam, x, H.g, y, 260, x, H.g + H.up + 1500, y, AT.beam, 0.35, 0.6, 1, 0.16 * f); }
+  const g = H.gl; if (g) { const u = g.t / 1.1, a = (1 - u) * (1 - u); qPush(QB.billA, g.x, g.z, g.y, 260 + 700 * u, ...atCell(AT.soft), 0, 1, 1, 0.92, 0.7, 0.75 * a); qPush(QB.billA, g.x, g.z, g.y, 120 + 220 * u, ...atCell(AT.star), u * 1.5, 1, 1, 1, 1, a); }
+}
+
 /* ---------- running ---------- */
 // one of them: o {z size, pal which colours, n how many in the flock, L whom it follows (then back, lat, up: its place), hx twisting, route, calm, lift, up0 room below}
 function thuStart(k, o = {}) {
   const K = THU_K[k]; if (!K || !thuData()) return null; const w = R3.fwd || [1, 0, 0], a = P.car ? P.a : Math.atan2(w[2], w[0]), pal = K.pals[o.pal !== undefined ? o.pal % K.pals.length : Math.random() < 0.4 ? 0 : Math.random() * K.pals.length | 0], f = K.flock, z = o.z || rr(0.88, 1.16);
-  const O = { k, K, L: o.L || null, back: o.back || 0, lat: o.lat || 0, up: o.up || 0, up0: o.up0 || 0, hx: o.hx || null, z, fq: 1 / Math.sqrt(z) * rr(0.94, 1.06), wp: o.calm ? 0 : rr(0, 6), n: f ? o.n || Math.round(rr(f[0], f[1])) : 0, wide: !!f || !!o.wide, pal: new Float32Array(pal.c.flat()), rim: pal.rim || K.rim, spc: pal.sp || K.spark.slice(2), S: new Float32Array(TH_N * 4), t: 0, T0: Math.random() * 60, d: o.d || 60, a: a + (o.calm ? rr(-0.12, 0.12) : rr(-0.55, 0.55)), s: Math.random() < 0.5 ? -1 : 1, px: P.x, py: P.y, ox: 0, oy: 0, vis: 0, dist: 9999, best: 1e9, say: rr(1.5, 5), seeT: 0, fw: [1, 0, 0], ds: 1, sp: false };
-  if (O.L) { O.Q = O.L.Q; O.len = O.L.len; O.px = O.L.px; O.py = O.L.py; O.ox = O.L.ox; O.oy = O.L.oy; } else thuWay(O, thuRoute(K, o));
+  const O = { k, K, L: o.L || null, back: o.back || 0, lat: o.lat || 0, up: o.up || 0, up0: o.up0 || 0, hx: o.hx || null, z, fq: 1 / Math.sqrt(z) * rr(0.94, 1.06), wp: o.calm ? 0 : rr(0, 6), n: f ? o.n || Math.round(rr(f[0], f[1])) : 0, wide: !!f || !!o.wide, pal: new Float32Array(pal.c.flat()), rim: pal.rim || K.rim, spc: pal.sp || K.spark.slice(2), S: new Float32Array(TH_N * 4), t: 0, T0: Math.random() * 60, d: o.d || 60, act: o.act ? THU.hoi || thuHoiOn() : null, a: a + (o.calm ? rr(-0.12, 0.12) : rr(-0.55, 0.55)), s: Math.random() < 0.5 ? -1 : 1, px: P.x, py: P.y, ox: 0, oy: 0, vis: 0, dist: 9999, best: 1e9, say: rr(1.5, 5), seeT: 0, fw: [1, 0, 0], ds: 1, sp: false };
+  if (O.act) { O.d = 0; O.z = o.z || rr(0.9, 1.08); O.len = 1e9; O.gave = 1; } else if (O.L) { O.Q = O.L.Q; O.len = O.L.len; O.px = O.L.px; O.py = O.L.py; O.ox = O.L.ox; O.oy = O.L.oy; } else thuWay(O, thuRoute(K, o));
   THU.fly.push(O); if (!THU.on) THU.on = O; THU.n++; TVN.gzN = 0; thuMesh(k); thuInit(); return O;
 }
-function thuStop() { THU.on = null; THU.fly.length = THU.q.length = 0; THU.show = null; TV.aim = null; if (TVN.gz && THU_K[TVN.gz.k]) TVN.gz = null; }
+function thuStop() { THU.on = THU.hoi = THU.ask = null; THU.fly.length = THU.q.length = 0; THU.show = null; TV.aim = null; if (TVN.gz && THU_K[TVN.gz.k]) TVN.gz = null; }
 // where to look for it: its head, a little towards the middle of its body
-function thuDir(O = THU.on) { if (!O || !O.sp) return null; const S = O.S, e = R3.eye || [P.x, 15, P.y], m = O.K.stiff ? 0 : 20, x = S[0] * 0.7 + S[m] * 0.3 - e[0], y = S[1] * 0.7 + S[m + 1] * 0.3 - e[1], z = S[2] * 0.7 + S[m + 2] * 0.3 - e[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }
+function thuDir(O) {
+  const e = R3.eye || [P.x, 15, P.y]; if (!O && THU.hoi) { const H = THU.hoi; return v3n([H.x + THH_F * H.ca - e[0], H.g + H.up + 600 - e[1], H.y + THH_F * H.sa - e[2]]); }   // all together: the middle of the stage
+  O = O || THU.on; if (!O || !O.sp) return null; const S = O.S, m = O.K.stiff ? 0 : 20, x = S[0] * 0.7 + S[m] * 0.3 - e[0], y = S[1] * 0.7 + S[m + 1] * 0.3 - e[1], z = S[2] * 0.7 + S[m + 2] * 0.3 - e[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l];
+}
 
 /* ---------- which come, how many: by lot ---------- */
 const THU_W = { don: 24, doi: 20, dan: 34, me: 12, hoi: 10 }, thuCap = () => LOWEND ? 3 : GFX.level === 'low' ? 5 : GFX.level === 'mid' ? 7 : 10;
@@ -337,27 +413,28 @@ function thuWave(w, first) {
     const k = first || thuOne([], K => K.duo), K = THU_K[k], x = K.duo === 'xoan', r = K.sc * (k === 'rong' ? 0.95 : 1.9), p = Math.random() * K.pals.length | 0, L = K.sc * (k === 'rong' ? 9 : 14); q.push([k, 0, { pal: p, wide: 1, up0: x ? r : 0, lift: x ? r * 0.6 : 0, hx: x ? [r, L, 0] : null, lat: x ? 0 : -K.sc * 1.5 }], [k, 0, { pal: p + 1 + (Math.random() * (K.pals.length - 1) | 0), hx: x ? [r, L, Math.PI] : null, lat: x ? 0 : K.sc * 1.5, up: x ? 0 : K.sc * 0.4, back: x ? 0 : K.sc * 0.9 }, 0]);
   } else if (w === 'me') {   // a mother and her young
     const k = first || thuOne([], K => K.me), K = THU_K[k], l = (typeof TTD !== 'undefined' ? TTD[k].len : 4) * K.sc, n = LOWEND ? 2 : 2 + (Math.random() * 2 | 0); q.push([k, 0, { pal: 0, wide: 1, up0: K.sc * 0.5, lat: 0 }]); for (let i = 0; i < n; i++) q.push([k, 0, { z: rr(0.32, 0.46), pal: Math.random() * K.pals.length | 0, back: l * (k === 'rong' ? 0.35 : 0.5) + i * l * 0.16, lat: (i & 1 ? 1 : -1) * K.sc * rr(1.1, 1.5), up: rr(0, 0.7) * K.sc }, 0]);
-  } else {   // different ones, one after another from all sides; the feast: nearly all there are
-    const n = w === 'hoi' ? (LOWEND ? 5 : THU_O.length) : 2 + (Math.random() * (LOWEND ? 2 : 3) | 0), no = []; for (let i = 0; i < n; i++) { const k = !i && first || thuOne(no); no.push(k); q.push([k, t, {}]); t += w === 'hoi' ? rr(1.2, 4) : rr(1.5, 8); }
+  } else if (w === 'hoi') for (const k of THH_O) q.push([k, 0, { act: 1 }]);   // every one of them, at the same moment
+  else {   // different ones, one after another from all sides
+    const n = 2 + (Math.random() * (LOWEND ? 2 : 3) | 0), no = []; for (let i = 0; i < n; i++) { const k = !i && first || thuOne(no); no.push(k); q.push([k, t, {}]); t += rr(1.5, 8); }
   }
   THU.q = q; THU.w = THU.lastW = w; THU.qt = 0; THU.last = q[q.length - 1][0]; THU.told = 0; return w;
 }
-// the next ones of the wave, as long as there is room in the sky
+// the next ones of the wave, as long as there is room in the sky (the feast: always all ten)
 function thuNext(dt, calm) {
-  THU.qt += dt; while (THU.q.length && THU.q[0][1] <= THU.qt && THU.fly.length < thuCap()) { const [k, , o, L] = THU.q.shift(); if (L === 0) { if (!THU.lead || !THU.fly.includes(THU.lead)) continue; o.L = THU.lead; } if (calm) { o.calm = 1; o.route = 'own'; o.d = 700; } const O = thuStart(k, o); if (!O) { THU.q.length = 0; return; } if (L !== 0) THU.lead = O; }
+  THU.qt += dt; while (THU.q.length && THU.q[0][1] <= THU.qt && (THU.q[0][2].act || THU.fly.length < thuCap())) { const [k, , o, L] = THU.q.shift(); if (L === 0) { if (!THU.lead || !THU.fly.includes(THU.lead)) continue; o.L = THU.lead; } if (calm) { o.calm = 1; o.route = 'own'; o.d = 700; } const O = thuStart(k, o); if (!O) { THU.q.length = 0; return; } if (L !== 0) THU.lead = O; }
 }
 function thuTell() {
-  const O = THU.fly[0], n = O && O.K.n; THU.told = 1; if (!O) return; if (THU.w === 'hoi') { bigMsg('HỘI THẦN THÚ', 'Cả bầu trời mở hội giữa mây giông, ngẩng lên mà xem!', '', 5); return; }
+  const O = THU.fly[0], n = O && O.K.n; THU.told = 1; if (!O) return; if (THU.w === 'hoi') { bigMsg('HỘI THẦN THÚ', 'Cả mười loài cùng tụ về giữa mây giông, ngẩng lên mà xem!', '', 4); return; }
   toast(O.K.ic + ' ' + (THU.w === 'doi' ? 'Có hai ' + n + ' đang bay ' + (O.hx ? 'quấn lấy nhau' : 'cùng nhau') + ' trên trời kìa!' : THU.w === 'me' ? n + ' mẹ đang dẫn đàn con bay qua...' : THU.w === 'dan' ? 'Không phải một, mà nhiều bóng lạ đang bay trong mây giông...' : 'Có gì đó đang bay trong mây giông...'), 4);
 }
 const thuStorm = () => G.rain > 0.5 && G.wind > 0.5 && R3.night > 0.55;
 function thuTick(dt, calm, plan, n, h) {
-  thuDropTick(dt); const W = THU.show; if (!W && THU.fly.length && !calm) thuStop(); if (W && !calm) { W.t = 0; THU.q.length = 0; }
+  thuDropTick(dt); if (THU.ask) thuAskTick(dt); const W = THU.show; if (W) calm = !thuWhy(); if (!W && THU.fly.length && !calm) thuStop(); if (W && !calm) { W.t = 0; THU.q.length = 0; }
   if (W) { W.t -= dt; TVN.hard = true; TVN.wx = 'storm'; G.rain = Math.max(G.rain, 0.8); if (W.t <= 0 && !THU.fly.length && !THU.q.length) THU.show = null; }
   // the next wave: a few to thirty seconds after the last one began, so there may still be some in the sky
-  if (!THU.q.length && (W ? W.t > 0 : calm && !TVN.live.length && tvnOut() && thuStorm())) { THU.wait -= dt; if (THU.wait < 8) thuData(); if (THU.wait <= 0) { if (thuData()) { thuWave(W && W.first ? W.w : '', W && W.first); if (W) W.first = null; } THU.wait = W ? rr(5, 16) : rr(8, 32); } } else if (!W && !THU.fly.length && !THU.q.length) THU.wait = Math.max(THU.wait, 14);
-  if (THU.q.length && thuData()) thuNext(dt); if (!THU.fly.length) { THU.on = null; return; } TVN.wx = 'storm'; if (!thuData()) return; if (G.clockLock == null) HOMES.skip -= dt * 500;   // the night waits a little
-  for (let i = THU.fly.length - 1; i >= 0; i--) if (!thuMove(THU.fly[i], dt)) THU.fly.splice(i, 1); let O = THU.on; if (O && !THU.fly.includes(O)) O = null;
+  if (!THU.q.length && !THU.hoi && (W ? W.t > 0 : calm && !TVN.live.length && tvnOut() && thuStorm())) { THU.wait -= dt; if (THU.wait < 8 && thuData()) { const k = THU_O.find(k => !THQ.M[k]); if (k) thuMesh(k); } if (THU.wait <= 0) { if (thuData()) { thuWave(W && W.first ? W.w : '', W && W.first); if (W) W.first = null; } THU.wait = W ? rr(5, 16) : rr(8, 32); } } else if (!W && !THU.fly.length && !THU.q.length) THU.wait = Math.max(THU.wait, 7);
+  if (THU.q.length && thuData()) thuNext(dt); if (!THU.fly.length) { THU.on = null; thuHoiEnd(); return; } TVN.wx = 'storm'; if (!thuData()) return; if (G.clockLock == null) HOMES.skip -= dt * 500;   // the night waits a little
+  thuHoiTick(dt); for (let i = THU.fly.length - 1; i >= 0; i--) if (!thuMove(THU.fly[i], dt)) THU.fly.splice(i, 1); let O = THU.on; if (O && !THU.fly.includes(O)) O = null;
   // the one to look at: the nearest, kept while the player gazes at it
   if (!O || !TVN.gz) for (const q of THU.fly) if (!O || q.dist < O.dist * 0.72) O = q; THU.on = O; if (!O) { TV.aim = null; return; }
   if (!THU.told && THU.fly[0].t > 3) thuTell();
@@ -368,15 +445,15 @@ function thuTick(dt, calm, plan, n, h) {
 function thuMove(O, dt) {
   const K = O.K, S = O.S, sc = K.sc * O.z, L = TTD[O.k].len * sc; O.t += dt;
   // it keeps up a little with whoever drives; slower as it passes close by
-  if (O.L && THU.fly.includes(O.L)) { O.ox = O.L.ox; O.oy = O.L.oy; O.d = O.L.d - O.back; } else { O.ox += clamp((P.x - O.px - O.ox) * dt * 0.5, -260 * dt, 260 * dt); O.oy += clamp((P.y - O.py - O.oy) * dt * 0.5, -260 * dt, 260 * dt); O.d += K.v * dt * lerp(1.35, 0.8, smoothstep(2600, 900, O.dist)); } thuSpine(O); O.sp = true;
+  if (O.act) O.d = O.t * K.v; else if (O.L && THU.fly.includes(O.L)) { O.ox = O.L.ox; O.oy = O.L.oy; O.d = O.L.d - O.back; } else { O.ox += clamp((P.x - O.px - O.ox) * dt * 0.5, -260 * dt, 260 * dt); O.oy += clamp((P.y - O.py - O.oy) * dt * 0.5, -260 * dt, 260 * dt); O.d += K.v * dt * lerp(1.35, 0.8, smoothstep(2600, 900, O.dist)); } thuSpine(O); O.sp = true;
   const e = R3.eye || [P.x, 15, P.y]; let nr = 1e9; for (let i = 0; i < (O.n || TH_N); i += O.n ? 1 : 3) nr = Math.min(nr, Math.hypot(S[i * 4] - e[0], S[i * 4 + 1] - e[1], S[i * 4 + 2] - e[2])); O.dist = nr; O.vis = smoothstep(4400, 2300, nr) * smoothstep(0, 2.5, O.t);
-  O.say -= dt; if (O.say <= 0) { if (THU.say > 0) O.say = rr(0.5, 3); else { O.say = rr(11, 17); THU.say = 3.6; const x = S[0], z = S[2]; K.say(spat(x, z, true), clamp(1.25 - nr / 3600, 0.25, 1) * lerp(0.55, 1, clamp(O.z, 0, 1))); if (nr < 1100 && !O.n) cam.shake = Math.max(cam.shake || 0, O.k === 'rong' || O.k === 'voi' ? 2.2 : 1); } }
+  O.say -= dt; if (O.say <= 0) { if (THU.say > 0) O.say = rr(0.5, 3); else { O.say = rr(11, 17); THU.say = O.act ? 2.2 : 3.6; const x = S[0], z = S[2]; K.say(spat(x, z, true), clamp(1.25 - nr / 3600, 0.25, 1) * lerp(0.55, 1, clamp(O.z, 0, 1))); if (nr < 1100 && !O.n) cam.shake = Math.max(cam.shake || 0, O.k === 'rong' || O.k === 'voi' ? 2.2 : 1); } }
   if (O.dist < O.best) O.best = O.dist; else if (!O.gave && !O.L && !THU.rel[O.k] && O.dist > O.best + 60 && O.best < 1700 && O.dist < 3200 && !THU.drop) { O.gave = 1; thuDropStart(O.k); }
-  thuLook(O, dt); return !(O.d - L > O.len || O.t > 20 && O.dist > 4600 && O.d > O.len * 0.5);
+  thuLook(O, dt); if (O.act) { if (O.gave && O.t > 24 && !THU.drop && !THU.rel[O.k] && Math.random() < dt * 0.05) thuDropStart(O.k); return !(O.t > THH_X + 5 && (O.dist > 4500 || O.t > THH_X + 22)); } return !(O.d - L > O.len || O.t > 20 && O.dist > 4600 && O.d > O.len * 0.5);
 }
 function thuLook(O, dt) {
   if (THU.seen[O.k] || !tvnOut() || O.dist > 2700 || O.vis < 0.3) return; const d = thuDir(O), w = R3.fwd; if (!d || !w || v3d(d, w) < 0.76) return; O.seeT += dt; if (O.seeT < 1.5) return;
-  THU.seen[O.k] = 1; const n = THU_O.filter(k => THU.seen[k]).length; xpGain(O.K.xp, 'thấy ' + O.K.n.toLowerCase()); bigMsg(O.K.n.toUpperCase(), O.K.tip, '', 4.5); toast(O.K.ic + ' Ghi vào Sổ thần thú (' + n + '/' + THU_O.length + ')', 4);
+  THU.seen[O.k] = 1; const n = THU_O.filter(k => THU.seen[k]).length; if (O.act && THU.hoi) { THU.hoi.got.push(O.k); return; } xpGain(O.K.xp, 'thấy ' + O.K.n.toLowerCase()); bigMsg(O.K.n.toUpperCase(), O.K.tip, '', 4.5); toast(O.K.ic + ' Ghi vào Sổ thần thú (' + n + '/' + THU_O.length + ')', 4);
 }
 
 /* ---------- what it leaves ---------- */
@@ -393,15 +470,32 @@ function thuGive(k) {
 }
 
 /* ---------- opened by hand, notebook ---------- */
-// k: a kind (it comes first, others join in), 'rand' or 'hoi'; w: which wave to begin with
-function thuOpen(k, w) {
-  const no = tvnFree(); if (no) { toast(no, 3.5); return false; } if (!thuData()) { toast('Đang tải thần thú, đợi vài giây rồi bấm lại nhé', 3.5); return false; } tvnStopAll(); thuStop(); fadeFlash(); const h = tvnHour(); if (h > 5 && h < 20.4) tvnSkip(21.5); G.rain = 1; G.cloud = 1; G.wind = 1; G.wet = Math.max(G.wet, 0.8); G.fog = 0.1; TV.first = true;
-  const one = THU_K[k] ? k : null; THU.show = { t: k === 'hoi' ? 45 : 90, first: null }; THU.last = ''; thuWave(w || (k === 'hoi' ? 'hoi' : one ? thuLot({ don: 2, doi: 2, me: 2, dan: 3 }) : ''), one); THU.wait = rr(9, 18); thuNext(0, true); if (!THU.fly.length) { THU.show = null; return false; } TVN.wx = G.skyWx = 'storm'; TVN.hard = G.skyHard = true; TVN.gz = P.car ? null : { k: THU.on.k, t: 8 }; return true;
+// why they cannot come just now ('' = they can). Story missions do not stop them any more, only a clock held at daytime does
+function thuWhy() { const h = tvnHour(); return ZG.on || HORDE.on ? 'Zombie đang tới' : HT.md === 1 ? 'Đang ở đoạn mở màn' : G.clockLock != null && h > 5 && h < 19.5 ? 'Đang làm nhiệm vụ ban ngày' : CUT.on || MGM.on || G.over || !P.active ? 'Đang bận' : ''; }
+/* The buttons in SỰ KIỆN (người dùng báo: bấm mà không thấy hiện). One press is enough: what is not loaded yet is waited for, and if
+   they cannot come now they come as soon as they can (THU.ask {k, t waited, n loading, f it is already night}). */
+function thuCall(k) {
+  thuStop(); const w = thuWhy(), out = tvnOut(); THU.ask = { k, t: 0, n: 0, f: false }; thuData();
+  if (w) toast('⛈️ ' + w + ', xong là thần thú tới ngay', 4); else if (!out) toast('⛈️ Ra ngoài trời đi, thần thú đang chờ', 4); else thuAskTick(0); return !!THU.on;
 }
-function thuMenu() {
-  const n = THU_O.filter(k => THU.seen[k]).length; thuData(); storyChoice('THẦN THÚ ĐÊM GIÔNG', 'Đã gặp ' + n + '/' + THU_O.length + ' · chọn là trời nổi giông ngay, nhớ ngẩng lên nhìn', ['🎲 Ngẫu nhiên', '🎉 Hội thần thú'].concat(THU_O.map(k => THU_K[k].ic + ' ' + THU_K[k].n + (THU.seen[k] ? ' ✓' : '')), ['Thôi']), i => { const k = ['rand', 'hoi'].concat(THU_O)[i]; if (k) thuOpen(k); });
+function thuNight(quiet) {
+  tvnStopAll(); if (!quiet) fadeFlash(); const h = tvnHour(); if (h > 5 && h < 20.4) tvnSkip(21.5); G.rain = 1; G.cloud = 1; G.wind = 1; G.wet = Math.max(G.wet, 0.8); G.fog = 0.1; TV.first = true; TVN.wx = G.skyWx = 'storm'; TVN.hard = G.skyHard = true;
+}
+function thuAskTick(dt) {
+  const A = THU.ask; if (!A) return; A.t += dt; if (thuWhy() || !tvnOut()) { if (A.t > 900) THU.ask = null; return; }
+  const all = thuData() && THU_O.every(thuReady); if (!A.f && !all) { A.f = true; thuNight(); } if (A.f) { TVN.wx = 'storm'; TVN.hard = true; G.rain = Math.max(G.rain, 0.8); }   // the storm begins at once
+  if (!all) {
+    A.n += dt; if (thuData()) { const k = THU_O.find(k => !THQ.M[k]); if (k) { thuMesh(k); A.n = 0; return; } if (A.n < 5) return; }
+    else { if (A.n > 3 && !A.told) { A.told = 1; toast('⛈️ Mây giông đang kéo tới, đợi chút nhé', 4); } if (A.n > 25 && !A.re) { A.re = 1; const f = (BOOT.lazy || []).find(q => q.includes('thanthudata')); if (f) { const s = document.createElement('script'); s.src = f; document.body.appendChild(s); } } if (A.n > 90) { THU.ask = null; toast('Mạng yếu quá, chưa tải được thần thú. Anh thử lại sau nhé', 4); } return; }
+  }
+  const f = A.f; THU.ask = null; thuOpen(A.k, '', f);
+}
+// at once, with everything loaded. k: 'hoi' (all together), 'rand', or a kind that comes first (tests); w: which wave to begin with; quiet: it is already night
+function thuOpen(k, w, quiet) {
+  if (thuWhy() || !thuData()) return false; thuStop(); thuNight(quiet);
+  const one = THU_K[k] ? k : null; THU.show = { t: k === 'hoi' ? 6 : 90, first: null }; THU.last = ''; thuWave(w || (k === 'hoi' ? 'hoi' : one ? thuLot({ don: 2, doi: 2, me: 2, dan: 3 }) : thuLot({ don: 2, doi: 3, me: 2, dan: 5 })), one); THU.wait = rr(9, 18); thuNext(0, true); if (!THU.fly.length) { THU.show = null; return false; } TVN.gz = P.car ? null : { k: THU.on.k, t: THU.hoi ? 6 : 8 }; return true;
 }
 function thuBook(L, row) {
-  const n = THU_O.filter(k => THU.seen[k]).length, m = THU_O.filter(k => THU.rel[k]).length; row(L, '⛈️', 'SỔ THẦN THÚ · ' + n + '/' + THU_O.length + ' · BÁU VẬT ' + m + '/' + THU_O.length, 'Đêm giông bão chúng bay ngang trời, có khi cả đàn · muốn gặp ngay: SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG', null);
+  const n = THU_O.filter(k => THU.seen[k]).length, m = THU_O.filter(k => THU.rel[k]).length; row(L, '⛈️', 'SỔ THẦN THÚ · ' + n + '/' + THU_O.length + ' · BÁU VẬT ' + m + '/' + THU_O.length, 'Đêm giông bão chúng bay ngang trời, có khi cả đàn · muốn gặp cả mười: SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG', null);
   for (const k of THU_O) { const K = THU_K[k], s = THU.seen[k], r = THU.rel[k]; row(L, s ? K.ic : '❔', s ? K.n + ' · ĐÃ GẶP' : '???', (s ? K.tip : 'Chỉ hiện trong đêm mưa to sấm chớp') + (r ? ' · có ' + K.rel : ''), null); }
 }

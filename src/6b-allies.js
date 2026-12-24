@@ -169,7 +169,7 @@ function recruit(c) {
   sfxPickup();
   const T = TRAITS[m.trait];
   toast(m.name + ' (' + (m.mil ? 'Lính' : T.name) + ') vào đội · ' + mates.length + '/' + MATE_MAX + (allyArmed(m) ? '' : ' · sẽ tự đi lấy vũ khí'));
-  if (!G.teamTip) { G.teamTip = true; toast((IN.touch ? 'Chạm ĐỘI' : 'Nhấn G') + ' khi không đứng cạnh ai: đồng đội đứng giữ chỗ hoặc đi theo', 4.5); }
+  if (!G.teamTip) { G.teamTip = true; tipToast('team', (IN.touch ? 'Chạm ĐỘI' : 'Nhấn G') + ' khi không đứng cạnh ai: đồng đội đứng giữ chỗ hoặc đi theo', 4.5); }
 }
 function dismissMates() {
   for (const m of mates) if (m.state !== 'down' && !m.inCar) { m.state = 'leave'; m.kind = 'leaver'; }
@@ -842,7 +842,7 @@ function drawAllyTags(c) {
       const R = e.inCar;
       if (mate && RIDE.cars.includes(R) && R.ai && mates.find(m => m.inCar === R) === e && !(e.sayT > 0)) {
         const q = project(e.x, 24, e.y, _pp), C = RIDE_MODES[R.mode] || RIDE_MODES.rear;
-        if (q && q.w < 1100) tagPill('ĐÀN EM · ' + C[0], q.x, q.y - 10, C[1], false);
+        if (q && tagAlpha(R, e.x, e.y, 24, 350) > 0.5) tagPill('ĐÀN EM · ' + C[0], q.x, q.y - 10, C[1], false);
       }
       // riding: only what they shout, over the car
       const bk = !!e.inCar.biker;

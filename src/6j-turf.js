@@ -313,9 +313,7 @@ function drawTurf3() {
 function drawTurfTags(c) {
   if (ZG.on) return;
   for (const z of ZONES) {
-    if (!inView(z.cx, z.cy, 30)) continue;
-    const p = project(z.cx, 30, z.cy, _pp); if (!p || p.w > 650) continue;
-    tagPill((zoneMine(z) ? '★ ' : '') + z.name.toUpperCase() + ' · ' + (z.own === SIDE_ME ? 'CỦA ANH' + (z.gd ? ' · ' + z.gd + ' ĐÀN EM GIỮ' : '') : 'BĂNG ' + GANG_DEFS[z.own].name.toUpperCase()), p.x, p.y, zoneColor(z), false);
+    tagAt(z, z.cx, z.cy, 30, (zoneMine(z) ? '★ ' : '') + z.name.toUpperCase() + ' · ' + (z.own === SIDE_ME ? 'CỦA ANH' + (z.gd ? ' · ' + z.gd + ' ĐÀN EM GIỮ' : '') : 'BĂNG ' + GANG_DEFS[z.own].name.toUpperCase()), zoneColor(z));
   }
 }
 // the big map: each zone a slice of the turf ring in its owner's colour

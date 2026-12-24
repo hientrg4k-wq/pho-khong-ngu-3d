@@ -176,8 +176,7 @@ function ktAmbush(id) { const s = gangSpot(P.x, P.y, 130, 230, true); if (!s) { 
 /* ---------- on the screen ---------- */
 // the name and the health of the one leading, over the head
 function ktTag() {
-  const O = KT.on; if (!O || !inView(O.e.x, O.e.y, 30)) return; const e = O.e, p = project(e.x, 30, e.y, _pp); if (!p || p.w > 1200) return;
-  tagPill('💢 ' + e.name.toUpperCase(), p.x, p.y - 30, KT_WHO[O.id].def.color, false); if (e.ktOut) return;
+  const O = KT.on; if (!O) return; const e = O.e, p = tagAt(e, e.x, e.y, 30, '💢 ' + e.name.toUpperCase(), KT_WHO[O.id].def.color, 450, 30); if (!p || e.ktOut) return;
   const w = 48, c = octx; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 19, w, 5); c.fillStyle = KT_WHO[O.id].def.color; c.fillRect(p.x - w / 2, p.y - 19, w * clamp(e.hp / e.max, 0, 1), 5);
 }
 function ktMap(c, pos, S0, u, mini, mapHit) {

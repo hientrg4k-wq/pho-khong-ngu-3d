@@ -969,9 +969,10 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     </div>
     <div class="evrow" id="evThu">
       <h3>THẦN THÚ ĐÊM GIÔNG</h3>
-      <p>Đêm mưa to sấm chớp, giữa những tia sét có thể thấy 10 loài thần thú: Rồng, Phượng Hoàng, Kỳ Lân, Ngựa Sắt Thánh Gióng, Ngũ Hổ, Voi Chín Ngà... Hiện ngẫu nhiên: khi thì một con, khi thì cả đôi, cả đàn, có lúc mở hội kín trời. Nhặt đủ 10 báu vật chúng đánh rơi thì được thưởng lớn.</p>
+      <p>Đêm mưa to sấm chớp, giữa những tia sét có thể thấy 10 loài thần thú: Rồng, Phượng Hoàng, Kỳ Lân, Ngựa Sắt Thánh Gióng, Ngũ Hổ, Voi Chín Ngà... Bấm một cái là trời nổi giông: cả mười loài cùng xuất hiện, quấn nhau, đua nhau, đấu nhau trên trời; hoặc để ngẫu nhiên từng đợt. Nhặt đủ 10 báu vật chúng đánh rơi thì được thưởng lớn.</p>
       <p class="evst" id="evThuSt"></p>
-      <button class="btn" id="pThu">GỌI ĐÊM GIÔNG</button>
+      <button class="btn" id="pThu">TẤT CẢ CÙNG XUẤT HIỆN</button>
+      <button class="btn ghost" id="pThu2">NGẪU NHIÊN</button>
     </div>
     <div class="evrow" id="evLeHoi">
       <h3>LỄ HỘI VIỆT</h3>
@@ -6218,7 +6219,8 @@ function enterCar(v, jacked) {
   startupRev(v);   // the engine blipped twice, with pops (4-ui.js)
   P.car = v; P.lastCar = v; P.vx = P.vy = 0; P.downT = 0; P.alight = P.sc = null; P.helmOn = v.type === 'moto' && !P._bare;   // the helmet (6zzg-lenxe.js)
   sfxDoor();
-  if (G.tut === 1) { G.tut = 2; G.tutT = 10; toast(IN.touch ? 'Đẩy cần lái lên để chạy, nghiêng để rẽ, giữ DRIFT để ôm cua' : 'W A S D để lái, Space để drift ôm cua, chuột để nhìn quanh', 4); toast(IN.touch ? 'Chạm bản đồ nhỏ để tìm người giao việc' : 'Nhấn M mở bản đồ, tìm người giao việc', 4); }
+  if (!v.boat && tipLeft('car', 5)) tipUse('car');   // after a few cars the player knows how to get in
+  if (G.tut === 1) { G.tut = 2; G.tutT = 10; tipToast('drive', IN.touch ? 'Đẩy cần lái lên để chạy, nghiêng để rẽ, giữ DRIFT để ôm cua' : 'W A S D để lái, Space để drift ôm cua, chuột để nhìn quanh', 4); tipToast('map', IN.touch ? 'Chạm bản đồ nhỏ để tìm người giao việc' : 'Nhấn M mở bản đồ, tìm người giao việc', 4); }
 }
 function exitCar(forced) {
   const v = P.car; if (!v) return;
@@ -6987,8 +6989,7 @@ function rainTarget() { return G.rainLock != null ? G.rainLock : WX[weatherKind(
 function weatherUpdate(dt) {
   const kind = weatherKind(), W = WX[kind];
   if (kind !== WEATHER.kind) {
-    // tell the player when the sky changes by itself (not when they pick it in the menu)
-    if (G.state === 'play' && WEATHER.pick === 'auto' && !WEATHER.lock && typeof toast === 'function') toast(W.say, 3);
+    // the sky changes without a word: it can be seen (người dùng yêu cầu bớt thông báo)
     WEATHER.kind = kind;
   }
   const ease = (v, to, r) => v + clamp(to - v, -dt * r, dt * r);
@@ -8743,16 +8744,19 @@ function palmFrond(g, top, a, len, k, col) {
 }
 
 /* ---------- cỏ quanh người chơi ---------- */
-const GRASS = { S: 10, N: 48, key: null, d: null, mesh: null, bush: null, fill: 0 };   // N x N cells of S units round the camera, kept as it moves
+/* Two carpets of N x N cells of S units round the camera, kept as it moves (người dùng báo: "đi đến đâu cỏ mọc đến đấy"): one thick underfoot and one of
+   wide tufts far out, up to 90 m. A tuft appears far away, where it is a few dots high, and each at its own distance, so nothing sprouts before one's feet. */
+const GRASS = { mesh: null, far: null, bush: null, R: [] };
+const grassRing = (S, N, seed) => ({ S, N, seed, fill: 0, key: new Int32Array(N * N).fill(-2147483648), d: new Float32Array(N * N * 8) });
 function grassInit() {
   if (!LEAF.on) return;
-  const mk = (tile, w, h, n) => {
+  const mk = (tile, w, h, n, max) => {
     const g = new Geo(true);
     for (let k = 0; k < n; k++) { const a = k * Math.PI / n + 0.3, c = Math.cos(a), s = Math.sin(a), o = (k - (n - 1) / 2) * 1.3; leafCard(g, -s * o, h / 2 - 0.35, c * o, c * w, 0, s * w, 0, h / 2, 0, tile, 0, () => [0, 1, 0], (X, Y, Z, q) => { const t = q > 1 ? 1 : 0.55; return [t, t, t]; }, q => q > 1 ? 0.12 : 0); }
-    return glInst(g, 2400);
+    return glInst(g, max);
   };
-  GRASS.mesh = mk('grass', 6.2, 7.2, 3); GRASS.bush = mk('bush', 8, 8.5, 3);
-  GRASS.key = new Int32Array(GRASS.N * GRASS.N).fill(-2147483648); GRASS.d = new Float32Array(GRASS.N * GRASS.N * 8);
+  GRASS.mesh = mk('grass', 6.2, 7.2, 3, 3600); GRASS.far = mk('grass', 15, 7.6, 2, 5200); GRASS.bush = mk('bush', 8, 8.5, 3, 900);
+  GRASS.R = [grassRing(10, 64, 91), LOWEND ? grassRing(20, 72, 57) : grassRing(18, 100, 57)];
 }
 // what grows here: 0 nothing, 2 meadow, 3 wild (tall, with bushes); its colour in _GC
 let _GC = [1, 1, 1];
@@ -8781,28 +8785,32 @@ function grassKind(x, y) {
 // (a road a few steps away: tufts are wide, keep them off the tarmac)
 function surfaceFar(x, y) { return surfaceAt(x + 7, y) !== SURF.road && surfaceAt(x - 7, y) !== SURF.road && surfaceAt(x, y + 7) !== SURF.road && surfaceAt(x, y - 7) !== SURF.road; }
 function grassDraw() {
-  if (!LEAF.ready || !GRASS.mesh || !gfx().detail) return;
-  const G0 = GRASS, S = G0.S, N = G0.N, ex = R3.eye[0] + R3.fwd[0] * 60, ez = R3.eye[2] + R3.fwd[2] * 60, ci = Math.floor(ex / S), cj = Math.floor(ez / S), H = N >> 1, R = H * S - S, D = G0.d;
-  if (R3.eye[1] > 900) return;
-  let budget = G0.fill < 3 ? 1e9 : 240; G0.fill++;
-  G0.mesh.count = G0.bush.count = 0;
-  const fl = Math.hypot(R3.fwd[0], R3.fwd[2]) || 1, fx = R3.fwd[0] / fl, fz = R3.fwd[2] / fl, steep = Math.abs(R3.fwd[1]) > 0.75;
+  if (!LEAF.ready || !GRASS.mesh || !gfx().detail || R3.eye[1] > 900) return;
+  GRASS.mesh.count = GRASS.far.count = GRASS.bush.count = 0; grassRun(GRASS.R[0], 60, 0); grassRun(GRASS.R[1], 0, GRASS.R[0].S * GRASS.R[0].N / 2);
+  leafInst(GRASS.mesh); leafInst(GRASS.far); leafInst(GRASS.bush);
+}
+// one carpet: ahead = how far its middle lies before the camera; hole = the thick one's reach (0: this is the thick one)
+function grassRun(G0, ahead, hole) {
+  const S = G0.S, N = G0.N, ex0 = R3.eye[0], ez0 = R3.eye[2], ex = ex0 + R3.fwd[0] * ahead, ez = ez0 + R3.fwd[2] * ahead, ci = Math.floor(ex / S), cj = Math.floor(ez / S), H = N >> 1, R = H * S - S, D = G0.d, far = hole > 0;
+  let budget = G0.fill < 3 ? 1e9 : far ? 420 : 300; G0.fill++;
+  const fl = Math.hypot(R3.fwd[0], R3.fwd[2]) || 1, fx = R3.fwd[0] / fl, fz = R3.fwd[2] / fl, steep = Math.abs(R3.fwd[1]) > 0.75, side = R3.tanX * 1.15 / Math.max(0.35, fl);
   for (let j = cj - H; j < cj + H; j++) for (let i = ci - H; i < ci + H; i++) {
     const w = ((i % N) + N) % N + (((j % N) + N) % N) * N, key = i * 65536 + j, o = w * 8;
     if (G0.key[w] !== (key | 0)) {
       if (budget-- <= 0) continue;
-      const h = hash3(i, j, 91), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S, kind = grassKind(x, y), t = 0.8 + ((h >>> 14) % 50) / 120;
+      const h = hash3(i, j, G0.seed), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S, kind = grassKind(x, y), t = 0.8 + ((h >>> 14) % 50) / 120;
       G0.key[w] = key | 0; D[o] = x; D[o + 1] = y; D[o + 2] = kind; D[o + 3] = kind ? groundZ(x, y) || landHeight(x, y) : 0;
       const c = leafCol(_GC, 1.25 * t), dry = ((h >>> 20) % 10) / 34; D[o + 4] = Math.min(1, c[0] * (1 + dry)); D[o + 5] = c[1]; D[o + 6] = c[2]; D[o + 7] = (h >>> 9) % 1000;
     }
     const kind = D[o + 2]; if (!kind) continue;
-    const dx = D[o] - R3.eye[0], dz = D[o + 1] - R3.eye[2]; if (!steep && dx * fx + dz * fz < -14) continue;
+    const dx = D[o] - ex0, dz = D[o + 1] - ez0; if (!steep) { const f = dx * fx + dz * fz; if (f < -14 || Math.abs(dz * fx - dx * fz) > f * side + 40) continue; }
     const dd = Math.hypot(D[o] - ex, D[o + 1] - ez); if (dd > R) continue;
-    const q = D[o + 7], grow = 1 - smoothstep(R * 0.62, R, dd), s = (kind === 2 ? 0.8 : 1) * (0.75 + (q % 31) / 60) * grow; if (s < 0.06) continue;
-    if (kind === 3 && q % 23 === 0 || kind === 2 && q % 41 === 0) instPush(G0.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
-    else instPush(G0.mesh, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.8 + (q % 17) / 40);
+    // each tuft comes in at a distance of its own, over a long stretch
+    const q = D[o + 7], e = R * (far ? 0.72 + (q % 29) / 104 : 0.6 + (q % 29) / 73), grow = 1 - smoothstep(e * 0.62, e, dd), s = (kind === 2 ? 0.8 : 1) * (0.75 + (q % 31) / 60) * grow; if (s < 0.06) continue;
+    if (far) { instPush(GRASS.far, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.75 + (q % 17) / 45); continue; }
+    if (kind === 3 && q % 23 === 0 || kind === 2 && q % 41 === 0) instPush(GRASS.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
+    else instPush(GRASS.mesh, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.8 + (q % 17) / 40);
   }
-  leafInst(G0.mesh); leafInst(G0.bush);
 }
 function leafInst(m) {
   if (!m.count) return;
@@ -17720,6 +17728,23 @@ function tagOut() { const H = HOMES.inside; if (!H || !nhaCam() || G.state !== '
 /* names, places and speech bubbles over the street: tagPill() only notes them down, tagFlush() (end of drawOverlay) finds them a place:
    speech and near ones first, a step up or down when the place is taken, left out when there is none. The HUD keeps its room (tagHud) */
 const TAGQ = { L: [], hud: [], t: -9, dy: new Map(), put: [] };
+/* Names of gangs, places and shops (người dùng yêu cầu: "chỉ hiện khi đứng gần và không có vật cản chắn"): tagAlpha says how much of a
+   name shows, 0..1: only near the player (TAG_R units, 10 = 1 m; half as far again from a car) and with nothing between: no wall between it
+   and the player, no roof between it and the camera. It fades in and out. tagAt does it all for a name over the spot (x, y), h up. */
+const TAG_R = 300, TAGV = new WeakMap();
+function tagClear(x, y, h) {
+  if (!hasLOS(P.x, P.y, x, y)) return false; const e = R3.eye, z = h + elevLow(x, y), L = Math.hypot(x - e[0], y - e[2]), n = Math.ceil(L / 12);
+  for (let i = 1; i < n; i++) { const t = i / n; if (L * (1 - t) < 30) break; if (heightAt(e[0] + (x - e[0]) * t, e[2] + (y - e[2]) * t) > e[1] + (z - e[1]) * t + 1) return false; } return true;
+}
+function tagAlpha(key, x, y, h, far = TAG_R) {
+  let V = TAGV.get(key); const now = G.t; if (!V || now < V.l || now - V.l > 0.6) TAGV.set(key, V = { a: 0, l: now, t: -1, ok: false }); const r = far * (P.car ? 1.5 : 1);
+  if (now >= V.t) { V.t = now + 0.2; V.ok = dist2(x, y, P.x, P.y) < r * r && tagClear(x, y, h); }
+  V.a = clamp(V.a + (V.ok ? 5 : -5) * (now - V.l), 0, 1); V.l = now; return V.a;
+}
+function tagAt(key, x, y, h, text, col, far, up = 0) {
+  const a = tagAlpha(key, x, y, h, far); if (a < 0.03 || !inView(x, y, 40)) return null; const p = project(x, h, y, _pp); if (!p || tagOut()) return null;
+  const g = octx.globalAlpha; octx.globalAlpha = g * a; tagPill(text, p.x, p.y - up, col, false); octx.globalAlpha = g; p.a = a; return p;
+}
 function tagPill(text, x, y, col, bubble) {
   if (CUT.on || tagOut() || x < -60 || x > VW + 60 || y < -40 || y > VH + 40) return;
   TAGQ.L.push({ text, x, y, col, bubble, al: octx.globalAlpha, w: bubble ? _pp.w * 0.4 : _pp.w });
@@ -19824,7 +19849,7 @@ function recruit(c) {
   sfxPickup();
   const T = TRAITS[m.trait];
   toast(m.name + ' (' + (m.mil ? 'Lính' : T.name) + ') vào đội · ' + mates.length + '/' + MATE_MAX + (allyArmed(m) ? '' : ' · sẽ tự đi lấy vũ khí'));
-  if (!G.teamTip) { G.teamTip = true; toast((IN.touch ? 'Chạm ĐỘI' : 'Nhấn G') + ' khi không đứng cạnh ai: đồng đội đứng giữ chỗ hoặc đi theo', 4.5); }
+  if (!G.teamTip) { G.teamTip = true; tipToast('team', (IN.touch ? 'Chạm ĐỘI' : 'Nhấn G') + ' khi không đứng cạnh ai: đồng đội đứng giữ chỗ hoặc đi theo', 4.5); }
 }
 function dismissMates() {
   for (const m of mates) if (m.state !== 'down' && !m.inCar) { m.state = 'leave'; m.kind = 'leaver'; }
@@ -20497,7 +20522,7 @@ function drawAllyTags(c) {
       const R = e.inCar;
       if (mate && RIDE.cars.includes(R) && R.ai && mates.find(m => m.inCar === R) === e && !(e.sayT > 0)) {
         const q = project(e.x, 24, e.y, _pp), C = RIDE_MODES[R.mode] || RIDE_MODES.rear;
-        if (q && q.w < 1100) tagPill('ĐÀN EM · ' + C[0], q.x, q.y - 10, C[1], false);
+        if (q && tagAlpha(R, e.x, e.y, 24, 350) > 0.5) tagPill('ĐÀN EM · ' + C[0], q.x, q.y - 10, C[1], false);
       }
       // riding: only what they shout, over the car
       const bk = !!e.inCar.biker;
@@ -20700,7 +20725,7 @@ function warUpdate(dt) {
     const a = spawnCrew(sa.x, sa.y, w.A.def), b = spawnCrew(sb.x, sb.y, w.B.def);
     a.war = b; b.war = a; a.moveT = b.moveT = 1e9; w.a = a; w.b = b;
     gsay(a.members[0], 'gangWar', true); gsay(b.members[0], 'gangWar', true);
-    if (d < 700) toast('Băng ' + w.A.def.name + ' và ' + w.B.def.name + ' đang giao tranh gần đây!', 3);
+    if (d < 350) toast('Băng ' + w.A.def.name + ' và ' + w.B.def.name + ' đang giao tranh gần đây!', 3);
   }
 }
 // the player hurt one of them, rammed one or kept a gun on them: the whole crew turns on the player
@@ -20926,7 +20951,7 @@ function startRaid(crew) {
   // the patrol car they came in, lights flashing
   const s = freeSpotNear(units[0].x, units[0].y, 30, 70, false);
   if (s) { const v = makeVehicle('police', s.x, s.y, units[0].a, { role: 'parked', sleep: true }); v.siren = true; crew.clash.car = v; }
-  if (dist(crew.x, crew.y, P.x, P.y) < 1200) toast('Cảnh sát đột kích băng ' + crew.def.name + '!', 3);
+  if (dist(crew.x, crew.y, P.x, P.y) < 400) toast('Cảnh sát đột kích băng ' + crew.def.name + '!', 3);
   return true;
 }
 function raidUpdate(crew) {
@@ -21098,23 +21123,21 @@ function drawGangTags(c) {
     const e0 = live[0]; if (!ciSeen(e0)) continue;
     if (e0.boss) {
       // the boss: name and title, and a health bar always
-      if (!inView(e0.x, e0.y, 20)) continue;
-      const p = project(e0.x, 30, e0.y, _pp); if (!p || p.w > 1100 || tagOut()) continue;
-      tagPill('★ ' + e0.name.toUpperCase() + ' · ĐẠI CA ' + crew.def.name.toUpperCase(), p.x, p.y - 16, crew.def.tag, false);
+      const p = tagAt(e0, e0.x, e0.y, 30, '★ ' + e0.name.toUpperCase() + ' · ĐẠI CA ' + crew.def.name.toUpperCase(), crew.def.tag, 400, 16); if (!p) continue;
       const w = 44; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 4, w, 5); c.fillStyle = crew.def.tag; c.fillRect(p.x - w / 2, p.y - 4, w * clamp(e0.hp / e0.max, 0, 1), 5);
       continue;
     }
-    if (!e0.kt && inView(e0.x, e0.y, 20)) { const p = project(e0.x, 34, e0.y, _pp); if (p && p.w < 900) tagPill((crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, p.x, p.y - 14, crew.def.tag, false); }
+    if (!e0.kt) tagAt(crew, e0.x, e0.y, 34, (crew.hate > 0 ? '⚠ ' : crew.war ? '⚔ ' : '') + 'Băng ' + crew.def.name, crew.def.tag, 260, 14);
     if (crew.hate > 0) for (const e of live) {
       if (!inView(e.x, e.y, 20)) continue;
-      const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 1100 || tagOut()) continue;
+      const p = project(e.x, 27, e.y, _pp); if (!p || tagOut() || tagAlpha(e, e.x, e.y, 27, 450) < 0.5) continue;
       const w = 26; c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(p.x - w / 2, p.y, w, 4); c.fillStyle = '#ff4b5c'; c.fillRect(p.x - w / 2, p.y, w * clamp(e.hp / e.max, 0, 1), 4);
     }
   }
   for (const list of [gangers, raiders]) for (const e of list) {
     if (!(e.sayT > 0) || !e.say || e.inCar || !inView(e.x, e.y, 20)) continue;
-    const p = project(e.x, 27, e.y, _pp); if (!p || p.w > 900) continue;
-    c.globalAlpha = Math.min(1, e.sayT * 2); tagPill(e.say, p.x, p.y - 24, e.crew ? e.crew.def.tag : '#4dabf7', true); c.globalAlpha = 1;
+    const p = project(e.x, 27, e.y, _pp), a = p ? tagAlpha(e, e.x, e.y, 27, 450) : 0; if (a < 0.03) continue;
+    c.globalAlpha = Math.min(1, e.sayT * 2) * a; tagPill(e.say, p.x, p.y - 24, e.crew ? e.crew.def.tag : '#4dabf7', true); c.globalAlpha = 1;
   }
 }
 /* =====================================================================
@@ -21738,9 +21761,7 @@ function drawHQTags(c) {
   drawCapTags(c);
   if (ZG.on) return;
   for (const H of hqList()) {
-    if (!inView(H.x, H.y, 40)) continue;
-    const p = project(H.x, 48, H.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill((hqMember(H) ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), p.x, p.y, H.def.tag, false);
+    tagAt(H, H.x, H.y, 48, (hqMember(H) ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), H.def.tag);
   }
 }
 // map icon: a shield in the gang's colour (a star inside when it is the player's gang)
@@ -23280,9 +23301,7 @@ function drawTurf3() {
 function drawTurfTags(c) {
   if (ZG.on) return;
   for (const z of ZONES) {
-    if (!inView(z.cx, z.cy, 30)) continue;
-    const p = project(z.cx, 30, z.cy, _pp); if (!p || p.w > 650) continue;
-    tagPill((zoneMine(z) ? '★ ' : '') + z.name.toUpperCase() + ' · ' + (z.own === SIDE_ME ? 'CỦA ANH' + (z.gd ? ' · ' + z.gd + ' ĐÀN EM GIỮ' : '') : 'BĂNG ' + GANG_DEFS[z.own].name.toUpperCase()), p.x, p.y, zoneColor(z), false);
+    tagAt(z, z.cx, z.cy, 30, (zoneMine(z) ? '★ ' : '') + z.name.toUpperCase() + ' · ' + (z.own === SIDE_ME ? 'CỦA ANH' + (z.gd ? ' · ' + z.gd + ' ĐÀN EM GIỮ' : '') : 'BĂNG ' + GANG_DEFS[z.own].name.toUpperCase()), zoneColor(z));
   }
 }
 // the big map: each zone a slice of the turf ring in its owner's colour
@@ -26095,9 +26114,7 @@ function drawShops3() {
 }
 function drawShopTags(c) {
   for (const S of SHOPS) {
-    if (!inView(S.x, S.y, 40)) continue;
-    const p = project(S.x, 46, S.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill(S.name, p.x, p.y, S.col, false);
+    tagAt(S, S.x, S.y, 46, S.name, S.col);
   }
 }
 function shopIcon(c, x, y, s, S) {
@@ -26181,7 +26198,7 @@ function seasonLook() {
 let SEASON_SAID = null;
 function seasonTick() {
   const k = seasonKey();
-  if (SEASON_SAID !== k) { if (SEASON_SAID !== null && G.state === 'play') toast(SEASONS[k].say, 3); SEASON_SAID = k; }
+  SEASON_SAID = k;   // said nowhere any more: the season stands beside the clock
 }
 
 /* ---------- the day's rhythm (the user asked: a daily schedule) ----------
@@ -27154,9 +27171,7 @@ function drawBiz3() {
 }
 function drawBizTags(c) {
   for (const B of BIZ) {
-    if (!inView(B.x, B.y, 40)) continue;
-    const p = project(B.x, 46, B.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill(B.name + (B.own ? (B.shutT > 0 ? ' · ĐÓNG CỬA' : ' · ' + fmtMoney(B.cash)) : ''), p.x, p.y, B.col, false);
+    tagAt(B, B.x, B.y, 46, B.name + (B.own ? (B.shutT > 0 ? ' · ĐÓNG CỬA' : ' · ' + fmtMoney(B.cash)) : ''), B.col);
   }
 }
 function bizIcon(c, x, y, s, B) {
@@ -27826,9 +27841,7 @@ function drawStory3() {
 }
 function drawStoryTags(c) {
   const g = STORY_GARA;
-  if (!storyBase() || ZG.on || !inView(g.x, g.y, 40)) return;
-  const p = project(g.x, 48, g.y, _pp); if (!p || p.w > 1400) return;
-  tagPill('CĂN CỨ · ' + g.name, p.x, p.y, '#7ddf5a', false);
+  if (!storyBase() || ZG.on) return; tagAt(g, g.x, g.y, 48, 'CĂN CỨ · ' + g.name, '#7ddf5a');
 }
 function storyIcon(c, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s);
@@ -28016,7 +28029,7 @@ function capLaunch(def, p, force) {
   CAP.convoys.push(C); p.atk = C; CAP.n++;
   const mine = capIsMine(p);
   if (mine) { p.siegeT = CAP_SIEGE; bigMsg('BĂNG ' + def.name.toUpperCase() + ' KÉO XE ĐI CHIẾM', p.name + ' của băng anh · tới giữ điểm trong ' + CAP_SIEGE + ' giây', 'bad', 3.6); }
-  else toast('Băng ' + def.name + ' kéo ' + cars.length + ' xe đi chiếm ' + p.name, 3.2);
+  else if (dist(P.x, P.y, p.x, p.y) < 600) toast('Băng ' + def.name + ' kéo ' + cars.length + ' xe đi chiếm ' + p.name, 3.2);
   return C;
 }
 // which gang goes next, and where: a gang picks a point it does not hold (the player's gang more
@@ -28042,14 +28055,14 @@ function capTake(p, def, byPlayer) {
   // the old guards leave; the winners stay on as the new guards
   if (p.guard && GANG.crews.includes(p.guard) && p.guard.def !== def) { p.guard.capGuard = null; for (const e of p.guard.members) if (e.state !== 'down') { e.state = 'hang'; } p.guard.moveT = 2; }
   p.guard = null; p.gT = 20;
-  const near = dist(cam.x, cam.y, p.x, p.y) < 2200;
+  const near = dist(P.x, P.y, p.x, p.y) < 600;
   if (byPlayer) {
     const prize = CAP_PRIZE; G.money += prize; sfxCash(); CAP.mine++;
     bigMsg('ĐÃ CHIẾM ' + p.name, '+' + fmtMoney(prize) + ' · điểm của băng ' + def.name + ' · mỗi ' + (CAP_DAY / 60) + ' phút có tiền', 'good', 3.6);
     repGain(12, true);
   } else if (mineBefore) { CAP.lost++; bigMsg('MẤT ' + p.name, 'Băng ' + (def ? def.name : '?') + ' đã chiếm điểm của băng anh', 'bad', 3.2); }
   else if (def && capMineIdx() === def.idx) toast('Đàn em băng anh đã chiếm ' + p.name, 3);
-  else if (near || was) toast('Băng ' + (def ? def.name : '?') + ' đã chiếm ' + p.name + (was ? ' từ tay băng ' + was.name : ''), 3);
+  else if (near) toast('Băng ' + (def ? def.name : '?') + ' đã chiếm ' + p.name + (was ? ' từ tay băng ' + was.name : ''), 3);
 }
 
 /* ---------- the guards on a held point (only near the camera) ---------- */
@@ -28236,10 +28249,7 @@ function drawCap3() {
 function drawCapTags(c) {
   if (ZG.on) return;
   for (const p of CAP.pts) {
-    if (!inView(p.x, p.y, 40)) continue;
-    const pr = project(p.x, 52, p.y, _pp); if (!pr || pr.w > 1600) continue;
-    const def = capDef(p.own);
-    tagPill(p.name + ' · ' + (def ? 'BĂNG ' + def.name.toUpperCase() : 'CHƯA AI GIỮ'), pr.x, pr.y, def ? def.tag : '#d8d8d8', false);
+    const def = capDef(p.own); tagAt(p, p.x, p.y, 52, p.name + ' · ' + (def ? 'BĂNG ' + def.name.toUpperCase() : 'CHƯA AI GIỮ'), def ? def.tag : '#d8d8d8');
   }
 }
 function drawCapMini(blip) {
@@ -31267,9 +31277,9 @@ const gwDef = i => i === SIDE_ME ? OWN.def : GANG_DEFS[i];
 const gwHQ = i => i === SIDE_ME ? OWN.hq : GANG_HQ.find(H => H.idx === i);
 const gwMine = i => i === SIDE_ME ? gwOwn() : G.gang === i;
 const gwName = i => i === SIDE_ME ? OWN.def.name + ' (băng anh)' : GANG_DEFS[i].name;
-function gwarNews(text, big) {
+function gwarNews(text, big, far) {   // far: other gangs' business, away from the player: only into the list of news
   GWAR.news.unshift(text); if (GWAR.news.length > 8) GWAR.news.length = 8;
-  toast('📰 ' + text, big ? 4.5 : 3.5);
+  if (big || !far) toast('📰 ' + text, big ? 4.5 : 3.5);
 }
 // who moves on whom: weighted by zones held; a gang wants its own home zones back most
 function gwarStart(force) {
@@ -31295,7 +31305,7 @@ function gwarStart(force) {
   if (G.gang === F.d) gwarNews('Băng ' + A.name + ' đang đánh ' + F.z.name + ' của băng mình! Tới giúp anh em giữ khu', true);
   else if (F.a === SIDE_ME) gwarNews('Đàn em ' + A.name + ' tự kéo quân đi chiếm ' + F.z.name + ' của băng ' + D.name + '. Tới góp sức, đại ca!', true);
   else if (G.gang === F.a) gwarNews('Anh em băng mình đang đánh chiếm ' + F.z.name + ' của băng ' + D.name + '. Tới góp sức!', true);
-  else if (force || dist(cam.x, cam.y, F.z.cx, F.z.cy) < GWAR_LIVE_R * 1.6) gwarNews('Băng ' + A.name + ' kéo quân tới ' + F.z.name + ' (băng ' + D.name + ')');
+  else if (force || dist(cam.x, cam.y, F.z.cx, F.z.cy) < GWAR_LIVE_R * 1.6) gwarNews('Băng ' + A.name + ' kéo quân tới ' + F.z.name + ' (băng ' + D.name + ')', false, dist(P.x, P.y, F.z.cx, F.z.cy) > 450);
   return F;
 }
 // near the camera: both gangs turn up in the zone, two crews a side, each crew paired with one of the other side
@@ -31315,7 +31325,7 @@ function gwarSpawn(F) {
   F.live = true; F.t = Math.max(F.t, 120);
   gwarPair(F);
   gsay(F.A[0].members[0], 'gangWar', true); gsay(F.D[0].members[0], 'gangWar', true);
-  if (!F.told) { F.told = true; toast('Băng ' + gwDef(F.a).name + ' và băng ' + GANG_DEFS[F.d].name + ' đang đánh nhau ở ' + z.name + '!', 3.2); }
+  if (!F.told && dist(P.x, P.y, z.cx, z.cy) < 450) { F.told = true; toast('Băng ' + gwDef(F.a).name + ' và băng ' + GANG_DEFS[F.d].name + ' đang đánh nhau ở ' + z.name + '!', 3.2); }
   return true;
 }
 const gwarLive = c => c && GANG.crews.includes(c) && gangAlive(c.members).length > 0;
@@ -31335,13 +31345,13 @@ function gwarEnd(F, won) {
     z.own = F.a; z.rest = true;
     for (const c of F.D) if (GANG.crews.includes(c) && c.zg === z) c.zg = null;
     for (const c of F.A) if (GANG.crews.includes(c)) { c.zg = z; const e = gangAlive(c.members)[0]; if (e) say(e, 'gangWin', true); }
-    gwarNews('Băng ' + gwName(F.a) + ' đã chiếm ' + z.name + ' từ tay băng ' + D.name + (gwarHeld(F.d) === 0 ? '. Băng ' + D.name + ' mất sạch địa bàn!' : ''), gwMine(F.a) || G.gang === F.d);
+    gwarNews('Băng ' + gwName(F.a) + ' đã chiếm ' + z.name + ' từ tay băng ' + D.name + (gwarHeld(F.d) === 0 ? '. Băng ' + D.name + ' mất sạch địa bàn!' : ''), gwMine(F.a) || G.gang === F.d, dist(P.x, P.y, z.cx, z.cy) > 450);
     if (gwMine(F.a) && near) { G.money += ZONE_KEEP; sfxCash(); repGain(8, true); }
     if (F.a === SIDE_ME) G.ownZones = (G.ownZones || 0) + 1;
     if (G.gang === F.d) sfxFail();
   } else {
     for (const c of F.D) if (GANG.crews.includes(c)) { const e = gangAlive(c.members)[0]; if (e) say(e, 'gangWin', true); }
-    gwarNews('Băng ' + D.name + ' đẩy lui băng ' + gwName(F.a) + ' ở ' + z.name, gwMine(F.a) || G.gang === F.d);
+    gwarNews('Băng ' + D.name + ' đẩy lui băng ' + gwName(F.a) + ' ở ' + z.name, gwMine(F.a) || G.gang === F.d, dist(P.x, P.y, z.cx, z.cy) > 450);
     if (G.gang === F.d && near) { G.money += ZONE_KEEP; sfxCash(); repGain(8, true); }
   }
   save();
@@ -35380,11 +35390,10 @@ function xpGain(n, why) {
   if (!(n > 0) || G.state === 'title') return;
   if (TRO.rest > 0) n *= 1 + TRO.lv * 0.1;   // well rested at home (6zzz2-phongtro.js)
   SKL.xp = Math.min(lvNeed(LV_MAX), SKL.xp + n);
-  if (why && n >= 1) toast('+' + Math.round(n) + ' kinh nghiệm · ' + why, 1.8);
   const lv = lvOf(SKL.xp); if (lv <= SKL.lv) return;
   SKL.lv = lv; SKL.upT = G.t + 6; sfxSuccess();
   const s = 'Có ' + skFree() + ' điểm kỹ năng · ' + (IN.touch ? 'chạm ô CẤP ở góc phải' : 'bấm P') + ' để học';
-  if (G.mission) toast('Lên cấp ' + lv + '! ' + s, 4); else bigMsg('LÊN CẤP ' + lv, s, 'good', 3);
+  toast('Lên cấp ' + lv + '! ' + s, 3);   // one line below, not across the middle of the screen
   floatText(P.x, P.y - 26, 'LÊN CẤP ' + lv + '!', '#ffd34d');
   save();
 }
@@ -35918,7 +35927,7 @@ function kmTick(dt) {
   for (const V of [KM.VL, KM.VT]) { if (!V.live) V.full = false; else if (!V.full && !(V.coolT > 0)) { V.full = true; kmFill(V); } }
   const x = kmX(330), y = kmY(0); if (GFX.level !== 'low' && dist2(cam.x, cam.y, x, y) < 520 * 520) addPart('smoke', x + rr(-4, 4), y + rr(-4, 4), rr(-3, 5), rr(-3, 3), 3.2, 2.2, { g: 205, h: 19, vh: 9, grow: 3 });
   // the first time in each place
-  if (P.active && G.state === 'play') for (const [k, i, V] of [['v', kmInV(P.x, P.y, -10), KM.VL], ['t', kmInT(P.x, P.y, -10), KM.VT]]) { if (i && KM.at !== k) { KM.at = k; toast(V.name, 3); if (!KM.seen[k]) { KM.seen[k] = 1; xpGain(60, 'lần đầu ghé khu mới'); } } else if (!i && KM.at === k) KM.at = null; }
+  if (P.active && G.state === 'play') for (const [k, i, V] of [['v', kmInV(P.x, P.y, -10), KM.VL], ['t', kmInT(P.x, P.y, -10), KM.VT]]) { if (i && KM.at !== k) { KM.at = k; /* the name is on the gate */ if (!KM.seen[k]) { KM.seen[k] = 1; xpGain(60, 'lần đầu ghé khu mới'); } } else if (!i && KM.at === k) KM.at = null; }
 }
 function kmSaveData() { return { s: Object.keys(KM.seen), d: KM.day }; }
 function kmRestore(s) { KM.seen = {}; KM.at = null; KM.day = s && Number.isFinite(+s.d) ? +s.d : 0; for (const k of s && Array.isArray(s.s) ? s.s : []) if (k === 'v' || k === 't') KM.seen[k] = 1; }
@@ -36165,7 +36174,7 @@ function kqTick(dt) {
     if (old === 'ngu' && V.full) { const have = new Set(V.peds.map(p => p.job && p.job.i)); for (let i = 0; i < (LOWEND ? 9 : 17); i++) if (!have.has(i)) { const p = kqAdd(V, i, -3351 + (i % 3) * 88, 5386, kqPlan(ph[1], i)); p.job.z = 'nha'; p.job.w = []; p.job.o = {}; } } } }
   // the troop goes back to its work when it is over
   if (KQ.troop.length && !ARMY.hostile) for (let k = KQ.troop.length - 1; k >= 0; k--) { const e = KQ.troop[k]; if (soldiers.indexOf(e) < 0) KQ.troop.splice(k, 1); else if (!inView(e.x, e.y, 60)) { soldiers.splice(soldiers.indexOf(e), 1); KQ.troop.splice(k, 1); } }
-  if (P.active && G.state === 'play') { const i = kqIn(P.x, P.y, -8); if (i && !KQ.inn) { KQ.inn = true; toast(V.name + ' · ' + ph[2], 3); if (!KQ.seen) { KQ.seen = 1; xpGain(60, 'lần đầu ghé thao trường'); } } else if (!i) KQ.inn = false;
+  if (P.active && G.state === 'play') { const i = kqIn(P.x, P.y, -8); if (i && !KQ.inn) { KQ.inn = true; /* the name is on the gate */ if (!KQ.seen) { KQ.seen = 1; xpGain(60, 'lần đầu ghé thao trường'); } } else if (!i) KQ.inn = false;
     if (i && !KQ.sh && V.live && !baseSafe() && !kqShed(P.x, P.y) && gunAiming() && P.hp > 0 && V.peds.some(p => { const dx = p.x - P.x, dy = p.y - P.y, d = Math.hypot(dx, dy); let a = Math.atan2(dy, dx) - P.aim; a = Math.atan2(Math.sin(a), Math.cos(a)); return d < 160 && Math.abs(a) < 0.12 + 8 / Math.max(8, d); })) kqAlarm(); }
 }
 function drawQuanDoi() {
@@ -37092,7 +37101,7 @@ const PH_MAX = 40, PH_COST = { xe: 60000, com: 35000, luat: 150000, bs: 90000 };
 function phAdd(who, text, key) {
   if (key) { if (PH.seen[key]) return false; PH.seen[key] = 1; }
   PH.msg.unshift({ w: who, t: text, h: Math.floor(G.clock), n: 1 }); if (PH.msg.length > PH_MAX) PH.msg.length = PH_MAX;
-  PH.un = PH.msg.filter(m => m.n).length; toast('✉ ' + who + ' vừa nhắn tin · ' + (IN.touch ? 'chạm nút điện thoại' : 'bấm U') + ' để đọc', 3); sfxPhone(); return true;
+  PH.un = PH.msg.filter(m => m.n).length; sfxPhone(); return true;   // the number on the phone button says it
 }
 // what the people of the story write after each mission
 const PH_STORY = {
@@ -38463,12 +38472,12 @@ function evMore() {
   const $i = id => document.getElementById(id), st = (id, row, on, txt) => { $i(id).textContent = on ? txt : ''; $i(row).classList.toggle('on', !!on); }, busy = !!G.mission || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on || BLAST.on || TC.on || DP.on;
   $i('pParade').textContent = DBI.on ? 'DỪNG LỄ DUYỆT BINH' : 'XEM LỄ DUYỆT BINH'; $i('pParade').disabled = !DBI.on && busy; st('evParadeSt', 'evParade', DBI.on, 'ĐANG DIỄN RA');
   $i('pFlood').textContent = CUU.on ? 'BỎ CỨU TRỢ' : 'ĐI CỨU TRỢ BÃO LŨ'; $i('pFlood').disabled = !CUU.on && busy; st('evFloodSt', 'evFlood', CUU.on, 'ĐANG LÀM · CÒN ' + cuuSpots().length + ' ĐIỂM');
-  evBig($i, st, busy); { const k = TVN.live.length && TVN.live[TVN.live.length - 1].k; st('evTroiSt', 'evTroi', !!k, k ? 'ĐANG CÓ ' + TVN_K[k].n.toUpperCase() : ''); st('evThuSt', 'evThu', !!THU.on, THU.on ? (THU.fly.length > 1 ? THU.fly.length + ' THẦN THÚ' : THU_K[THU.on.k].n.toUpperCase()) + ' ĐANG BAY QUA' : ''); }
+  evBig($i, st, busy); { const k = TVN.live.length && TVN.live[TVN.live.length - 1].k; st('evTroiSt', 'evTroi', !!k, k ? 'ĐANG CÓ ' + TVN_K[k].n.toUpperCase() : ''); thuData(); st('evThuSt', 'evThu', !!THU.on || !!THU.ask, THU.ask ? (thuWhy() ? thuWhy().toUpperCase() + ' · XONG LÀ TỚI NGAY' : 'ĐANG KÉO TỚI') : THU.on ? (THU.fly.length > 1 ? THU.fly.length + ' THẦN THÚ' : THU_K[THU.on.k].n.toUpperCase()) + ' ĐANG BAY QUA' : ''); }
   const E = SE.on; for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) $i(id).disabled = busy || DBI.on || !!E; st('evPhoSt', 'evPho', E, E ? 'ĐANG CÓ ' + SE_NAME[E.kind] : '');
 }
 function evMoreInit() {
   const on = (id, f) => document.getElementById(id).addEventListener('click', () => { sfxClick(); f(); });
-  on('pTroi', () => { closePause(); tvnMenu(); }); on('pThu', () => { closePause(); thuMenu(); });
+  on('pTroi', () => { closePause(); tvnMenu(); }); on('pThu', () => { closePause(); thuCall('hoi'); }); on('pThu2', () => { closePause(); thuCall('rand'); });
   on('pParade', () => { if (DBI.on) { prStop(true); evRefresh(); return; } closePause(); prStart(); });
   on('pFlood', () => { if (CUU.on) { closePause(); endMission(false, 'Cứu trợ dở dang'); return; } closePause(); if (!cuuStart()) toast('Bây giờ chưa đi cứu trợ được'); });
   for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) on(id, () => { closePause(); if (!seStart(k)) toast('Quanh đây không có chỗ. Anh vào phố trong thành phố rồi thử lại nhé!', 3.5); });
@@ -43448,8 +43457,7 @@ function ktAmbush(id) { const s = gangSpot(P.x, P.y, 130, 230, true); if (!s) { 
 /* ---------- on the screen ---------- */
 // the name and the health of the one leading, over the head
 function ktTag() {
-  const O = KT.on; if (!O || !inView(O.e.x, O.e.y, 30)) return; const e = O.e, p = project(e.x, 30, e.y, _pp); if (!p || p.w > 1200) return;
-  tagPill('💢 ' + e.name.toUpperCase(), p.x, p.y - 30, KT_WHO[O.id].def.color, false); if (e.ktOut) return;
+  const O = KT.on; if (!O) return; const e = O.e, p = tagAt(e, e.x, e.y, 30, '💢 ' + e.name.toUpperCase(), KT_WHO[O.id].def.color, 450, 30); if (!p || e.ktOut) return;
   const w = 48, c = octx; c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(p.x - w / 2, p.y - 19, w, 5); c.fillStyle = KT_WHO[O.id].def.color; c.fillRect(p.x - w / 2, p.y - 19, w * clamp(e.hp / e.max, 0, 1), 5);
 }
 function ktMap(c, pos, S0, u, mini, mapHit) {
@@ -44544,7 +44552,7 @@ function tvnMenu() {
 function tvnDir(k) { const K = TVN_K[k]; if (K) return K.dir(); return thuDir(); }
 const tvnNow = () => THU.on ? THU.on.k : TVN.live.length ? TVN.live[TVN.live.length - 1].k : null;
 function tvnCan() { const k = tvnNow(); if (!k || P.car || TVN.gz || TVN.gzN > 0 || !tvnOut() || gunAiming() || G.stars > 0) return null; const d = tvnDir(k); return d && d[1] > 0.05 ? k : null; }
-function tvnHint() { const k = tvnCan(); return k ? clKey() + 'NGẮM ' + (TVN_K[k] || THU_K[k]).n.toUpperCase() : null; }
+function tvnHint() { const k = tvnCan(); return k ? clKey() + 'NGẮM ' + (THU.hoi ? 'HỘI THẦN THÚ' : (TVN_K[k] || THU_K[k]).n.toUpperCase()) : null; }
 function tvnGaze() { const k = tvnCan(); if (!k) return false; TVN.gz = { k, t: 7 }; TVN.gzN = 1; return true; }
 function tvnGazing(dt) {
   const g = TVN.gz; if (!g) return; const d = tvnDir(g.k); g.t -= dt; if (!d || g.t <= 0 || P.car || !P.active) { TVN.gz = null; return; }
@@ -44579,15 +44587,18 @@ function tvnRestore(s) {
    Voi Chín Ngà, đàn Cá Chép. Their models are in 3z3-thanthudata.js (TTD, made by tools/make-thanthu.js, loaded late).
    Người dùng yêu cầu: "hiện ngẫu nhiên, có thể xen kẽ các loại và có thêm số lượng, cả số lượng lẫn chủng loại". So several fly at once
    (THU.fly; THU.on = the one to look at) and they come in waves drawn by lot (thuWave, THU_W): one alone, a pair twisting round one
-   another, two to four different ones, a mother with her young, or HỘI THẦN THÚ, nearly all of them. Each one has its own
+   another, two to four different ones, a mother with her young, or HỘI THẦN THÚ. Each one has its own
    colours (K.pals), size, way (thuRoute) and number in a flock.
    thuStart lays its way (O.Q, a line every TH_ST units: from far off, past the player, away), thuMove moves it, thuSpine puts TH_N
    points of its body on that way, one behind the other, and the shader bends the model along them (VS_THU). thDraw is called by
    tvDraw (3a3-troi.js) right after the sky: real depth, so houses hide it. They come in any storm at night (tvnPlan 'giong' = nights
-   that surely bring one), or at once from SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG (thuOpen: THU.show).
+   that surely bring one), or at once from SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG (thuCall → thuOpen: THU.show).
+   HỘI THẦN THÚ (người dùng yêu cầu: "tất cả xuất hiện đồng loạt và có tương tác với nhau trên bầu trời, bỏ cách chọn từng con
+   riêng lẻ"): all ten at the same moment, on one stage in the sky before the player (THU.hoi). They do not follow a way over the
+   player but a dance written down as places at a time (THH: gather, play in pairs, fight and court, one great whirl, fly apart).
    Whoever sees one for the first time gets it into the notebook; it drops a keepsake (THU.drop) to be picked up.
    ===================================================================== */
-const THU = { on: null, fly: [], q: [], seen: {}, rel: {}, all: 0, wait: 26, drop: null, n: 0, show: null, bt: 1.2, say: 0, w: '', last: '', lastW: '' };
+const THU = { on: null, fly: [], q: [], seen: {}, rel: {}, all: 0, wait: 26, drop: null, n: 0, show: null, bt: 1.2, say: 0, w: '', last: '', lastW: '', hoi: null, ask: null };
 /* sc: units of the world per unit of the model; v: speed; wa, wb, wl: how far it weaves sideways and up, over what length; bank: leaning in turns;
    beat: the tail (whale); flap: [swing, times a second, lag towards the tip, resting angle]; hin: the wing's hinge x, y and its reach; way: [ahead, aside, up];
    pals: the colours one of them may have (6: body, back or shade, belly or cloth, then three of the mane, from root to tip; flocks: one for each) with `rim`, `sp` = sparks;
@@ -44842,6 +44853,7 @@ function thDraw(mir) {
 const M0 = O => thuMesh(O.k).D;
 // the keepsake that falls, turning, under a beam of light (from honDraw's row of small things in 6zz-thuyen.js)
 function thuDropDraw() {
+  thuHoiDraw();
   const d = THU.drop; if (!d || dist2(d.x, d.y, P.x, P.y) > 1600 * 1600) return; if (!PM.thuRel) { const g = new Geo(), c = [1, 1, 1]; for (const s of [1, -1]) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, b = (i + 1) / 10 * TAU, q = w => [Math.sin(w) * 1.5, Math.cos(w) * (Math.cos(w) < 0 ? 2.5 : 1.7), 0]; g.tri(...(s > 0 ? [[0, 0, 0.6], q(b), q(a)] : [[0, 0, -0.6], q(a), q(b)]), c); } PM.thuRel = glInst(g, 2); }
   const c = THU_K[d.k].col, f = 0.75 + 0.25 * Math.sin(G.t * 3); instPush(PM.thuRel, d.x, d.z + 5 + Math.sin(G.t * 1.6) * 0.8, d.y, G.t * 1.5, 0, 0, 1.5, c[0], c[1], c[2], 1.1); qPush(QB.beam, d.x, d.z, d.y, 9, d.x, d.z + 420, d.y, AT.beam, c[0], c[1], c[2], 0.75 * f); qPush(QB.beam, d.x, d.z, d.y, 26, d.x, d.z + 420, d.y, AT.beam, c[0], c[1], c[2], 0.2 * f);
 }
@@ -44867,6 +44879,7 @@ function thuWay(O, way) {
 }
 // where the head is after d units of it, weaving; O.lat, O.up: its place beside a leader, O.hx: [radius, length, turn] twisting round the line
 function thuPos(O, d, o) {
+  if (O.act) return thuAct(O, d / O.K.v, o);
   const Q = O.Q, K = O.K, i = clamp(Math.floor(d / TH_ST), 0, Q.length - 2), t = d / TH_ST - i, a = Q[i], b = Q[i + 1], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z) || 1, w = d / K.wl * TAU + O.wp, h = O.hx, q = h ? d / h[1] * TAU + h[2] : 0, k = h ? 0.4 : O.z, s = K.wa * k * (Math.sin(w) + 0.3 * Math.sin(w * 1.7 + 1)) + O.lat + (h ? h[0] * Math.cos(q) : 0);
   o[0] = a[0] + x * t - z / l * s + O.ox; o[1] = a[1] + (b[1] - a[1]) * t + K.wb * k * Math.sin(w * 1.27 + 0.8) + O.up + (h ? h[0] * Math.sin(q) : 0); o[2] = a[2] + z * t + x / l * s + O.oy; return o;
 }
@@ -44884,17 +44897,88 @@ function thuSpine(O) {
   if (K.beat) for (let i = 0; i < N; i++) { const u = i / (N - 1); S[i * 4 + 1] += sc * K.beat[0] * (u * u - 0.12) * Math.sin(T * K.beat[1] * O.fq * TAU - u * 2.7); }
 }
 
+/* ---------- HỘI THẦN THÚ: all ten together ---------- */
+/* Places on the stage at the time t (seconds since it began): [right, up, away], 10 units = 1 m; i: number in the ring. The stage is THH_F ahead of the player.
+   Each part goes over into the next within 7 seconds (thuAct), so nobody ever jumps. */
+const THH_F = 1350, THH_T = [0, 17, 42, 66], THH_X = 86, THH_O = ['rong', 'rua', 'kylan', 'ngua', 'caong', 'phuong', 'voi', 'ho', 'chep', 'lac'], THH_W = 0.28;
+const thhC = (x, y, z, r, a, h = 0) => [x + r * Math.cos(a), y + h, z + r * Math.sin(a)];
+// Cá Ông's great round in the third part; the carp swim round it
+const thhWh = t => [1000 * Math.cos(0.16 * t), 960 + 60 * Math.sin(0.3 * t), 800 * Math.sin(0.16 * t)];
+const THH = [
+  // 1. from all sides at once onto one ring
+  (k, i, t) => thhC(0, 420 + (i * 3 % 10) * 58, 0, lerp(1750, 620 + (i % 3) * 190, smoothstep(0, 13, t)), i / 10 * TAU + t * 0.17),
+  // 2. two by two: Rồng and Phượng twist round one another, Kỳ Lân and Ngựa Sắt race, Ngũ Hổ hunt the carp, Cá Ông swims round Rùa Vàng, the Lạc birds round Voi Chín Ngà
+  (k, i, t) => {
+    switch (k) {
+      case 'rong': return thhC(0, 640, 0, 330, 0.55 * t, 130 * Math.sin(0.4 * t)); case 'phuong': return thhC(0, 640, 0, 330, 0.55 * t + Math.PI, -130 * Math.sin(0.4 * t));
+      case 'kylan': { const b = 0.14 * t + 0.13 * Math.sin(0.4 * t); return [1300 * Math.cos(b), 330, 830 * Math.sin(b)]; } case 'ngua': { const b = 0.14 * t - 0.13 * Math.sin(0.4 * t); return [1480 * Math.cos(b), 345, 990 * Math.sin(b)]; }
+      case 'chep': { const b = -0.2 * t; return [860 * Math.cos(b), 950 + 100 * Math.sin(1.1 * t), 700 * Math.sin(b)]; } case 'ho': { const b = -0.2 * t + 0.42 - 0.2 * Math.sin(0.35 * t); return [860 * Math.cos(b), 950 + 100 * Math.sin(1.1 * t - 0.6), 700 * Math.sin(b)]; }
+      case 'rua': return thhC(-760, 470, 100, 230, 0.28 * t); case 'caong': return thhC(-760, 560, 100, 460, -0.32 * t, 230 * Math.sin(1 - 0.32 * t));
+      case 'voi': return thhC(760, 440, 100, 220, 0.3 * t); default: return thhC(760, 660, 100, 400, -0.5 * t, 70 * Math.sin(0.8 * t));
+    }
+  },
+  // 3. Rồng and Ngũ Hổ charge at one another (lightning when they meet), Phượng and Kỳ Lân dance, Ngựa Sắt gallops round Voi, the carp swirl round Cá Ông, the birds make a crown over Rùa Vàng
+  (k, i, t) => {
+    const w = THH_W * t;
+    switch (k) {
+      case 'rong': return [640 * Math.sin(w), 620 + 50 * Math.cos(w), 300 * Math.sin(2 * w)]; case 'ho': return [-640 * Math.sin(w), 790 - 50 * Math.cos(w), 300 * Math.sin(2 * w)];
+      case 'phuong': return thhC(-980, 760, 250, 250, 0.8 * t, 90 * Math.sin(0.5 * t)); case 'kylan': return thhC(-980, 760, 250, 250, 0.8 * t + Math.PI, -90 * Math.sin(0.5 * t));
+      case 'voi': return thhC(1080, 450, 50, 200, 0.42 * t); case 'ngua': return thhC(1080, 520, 50, 470, -0.48 * t, 60 * Math.sin(0.9 * t));
+      case 'caong': return thhWh(t); case 'chep': { const p = thhWh(t - 1.5), a = 0.16 * t, h = 1.2 * t; return [p[0] + 230 * Math.cos(h) * Math.cos(a), p[1] + 230 * Math.sin(h), p[2] + 230 * Math.cos(h) * Math.sin(a)]; }
+      case 'rua': return thhC(0, 420, -480, 250, 0.3 * t); default: return thhC(0, 690, -480, 400, -0.5 * t, 50 * Math.sin(0.9 * t));
+    }
+  },
+  // 4. one great whirl, closer and closer, Rồng climbing in the middle; at THH_X they fly apart
+  (k, i, t) => {
+    const u = Math.max(0, t - THH_X), v = t - u, q = 0.3 * (v - THH_T[3]) + 0.6 * (1 - Math.exp(-u * 0.5)), out = u < 5 ? 30 * u * u : 750 + 300 * (u - 5), up = Math.min(500, 14 * u * u);
+    if (k === 'rong') return thhC(0, 660 + 230 * Math.sin(0.28 * v) + up, 0, 270 + out, 0.7 * (v - THH_T[3]) + 1.4 * (1 - Math.exp(-u * 0.5)));
+    return thhC(0, 360 + (i * 4 % 9) * 74 + 40 * Math.sin(0.6 * v + i * 2) + up, 0, lerp(980, 600, smoothstep(THH_T[3], THH_X, v)) + (i % 2) * 210 + out, i / 9 * TAU + q);
+  },
+];
+function thuAct(O, t, o) {
+  const H = O.act, i = THH_O.indexOf(O.k); let j = 0; while (j < 3 && t >= THH_T[j + 1]) j++; let p = THH[j](O.k, i, t); const w = j ? smoothstep(THH_T[j], THH_T[j] + 7, t) : 1; if (w < 1) { const q = THH[j - 1](O.k, i, t); p = [0, 1, 2].map(n => lerp(q[n], p[n], w)); }
+  const f = THH_F + p[2], r = p[0] * H.s; o[0] = H.x + f * H.ca - r * H.sa; o[1] = H.g + H.up + p[1]; o[2] = H.y + f * H.sa + r * H.ca; return o;
+}
+// how much the whole stage has to be lifted so that nobody touches a roof or a hill
+function thuHoiTop(H) {
+  let top = 0; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const f = THH_F + a * 340, r = b * 400, x = H.x + f * H.ca - r * H.sa, y = H.y + f * H.sa + r * H.ca; top = Math.max(top, heightAt(x, y), groundZ(x, y)); } return clamp(top + 90 - 200 - H.g, 0, 900);
+}
+function thuHoiOn() {
+  const w = R3.fwd || [1, 0, 0], a = P.car ? P.a : Math.atan2(w[2], w[0]), H = THU.hoi = { t: 0, x: P.x, y: P.y, g: groundZ(P.x, P.y) + (P.ez || 0), ca: Math.cos(a), sa: Math.sin(a), s: Math.random() < 0.5 ? -1 : 1, up: 0, to: 0, tT: 1, hit: 0, gl: null, got: [], end: false }; H.up = H.to = thuHoiTop(H); return H;
+}
+function thuHoiTick(dt) {
+  const H = THU.hoi; if (!H) return; if (!THU.fly.some(O => O.act)) { thuHoiEnd(); return; } H.t += dt;
+  // the stage goes along with whoever walks or drives away, and over higher roofs
+  H.x += clamp((P.x - H.x) * dt * 0.5, -300 * dt, 300 * dt); H.y += clamp((P.y - H.y) * dt * 0.5, -300 * dt, 300 * dt); H.tT -= dt; if (H.tT <= 0) { H.tT = 1; H.to = thuHoiTop(H); } H.up += clamp(H.to - H.up, -40 * dt, 90 * dt);
+  const boom = (O, Q) => { const a = O.S, b = Q ? Q.S : a; H.gl = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, y: (a[2] + b[2]) / 2, t: 0 }; G.flash = 1; G.boltT = Math.max(G.boltT || 0, 5); G.thunderT = 0.35; };
+  // Rồng and Ngũ Hổ meet; the whirl bursts
+  const R = THU.fly.find(O => O.k === 'rong'), T = THU.fly.find(O => O.k === 'ho'); if (H.t > THH_T[2] + 5 && H.t < THH_T[3] + 2) { const n = Math.floor(THH_W * H.t / Math.PI); if (H.hit && n !== H.hit && R && T) { boom(R, T); if (THU.say > 0.6) THU.say = 0.6; R.say = 0; T.say = 1.2; } H.hit = n; }
+  if (H.t > THH_X && !H.end) { H.end = true; if (R) boom(R); thuHoiEnd(true); } if (H.gl && (H.gl.t += dt) > 1.1) H.gl = null;
+}
+// those met for the first time are told in one line, not one by one, and only when it is over (no LÊN CẤP across the sky)
+function thuHoiEnd(keep) {
+  const H = THU.hoi; if (!H) return; const n = H.got.length, xp = H.got.reduce((q, k) => q + THU_K[k].xp, 0); H.got = []; if (xp) xpGain(xp, 'dự hội thần thú'); if (!keep) THU.hoi = null; if (n) toast('📖 Ghi thêm ' + n + ' loài vào Sổ thần thú (' + THU_O.filter(k => THU.seen[k]).length + '/' + THU_O.length + ')', 4);
+}
+// the light where they clash, and the pillar the whirl turns round
+function thuHoiDraw() {
+  const H = THU.hoi; if (!H) return; const x = H.x + THH_F * H.ca, y = H.y + THH_F * H.sa, k = smoothstep(THH_T[3], THH_T[3] + 9, H.t) * smoothstep(THH_X + 2.5, THH_X, H.t); if (k > 0.01) { const f = k * (0.85 + 0.15 * Math.sin(H.t * 7)); qPush(QB.beam, x, H.g, y, 70, x, H.g + H.up + 1500, y, AT.beam, 0.55, 0.85, 1, 0.5 * f); qPush(QB.beam, x, H.g, y, 260, x, H.g + H.up + 1500, y, AT.beam, 0.35, 0.6, 1, 0.16 * f); }
+  const g = H.gl; if (g) { const u = g.t / 1.1, a = (1 - u) * (1 - u); qPush(QB.billA, g.x, g.z, g.y, 260 + 700 * u, ...atCell(AT.soft), 0, 1, 1, 0.92, 0.7, 0.75 * a); qPush(QB.billA, g.x, g.z, g.y, 120 + 220 * u, ...atCell(AT.star), u * 1.5, 1, 1, 1, 1, a); }
+}
+
 /* ---------- running ---------- */
 // one of them: o {z size, pal which colours, n how many in the flock, L whom it follows (then back, lat, up: its place), hx twisting, route, calm, lift, up0 room below}
 function thuStart(k, o = {}) {
   const K = THU_K[k]; if (!K || !thuData()) return null; const w = R3.fwd || [1, 0, 0], a = P.car ? P.a : Math.atan2(w[2], w[0]), pal = K.pals[o.pal !== undefined ? o.pal % K.pals.length : Math.random() < 0.4 ? 0 : Math.random() * K.pals.length | 0], f = K.flock, z = o.z || rr(0.88, 1.16);
-  const O = { k, K, L: o.L || null, back: o.back || 0, lat: o.lat || 0, up: o.up || 0, up0: o.up0 || 0, hx: o.hx || null, z, fq: 1 / Math.sqrt(z) * rr(0.94, 1.06), wp: o.calm ? 0 : rr(0, 6), n: f ? o.n || Math.round(rr(f[0], f[1])) : 0, wide: !!f || !!o.wide, pal: new Float32Array(pal.c.flat()), rim: pal.rim || K.rim, spc: pal.sp || K.spark.slice(2), S: new Float32Array(TH_N * 4), t: 0, T0: Math.random() * 60, d: o.d || 60, a: a + (o.calm ? rr(-0.12, 0.12) : rr(-0.55, 0.55)), s: Math.random() < 0.5 ? -1 : 1, px: P.x, py: P.y, ox: 0, oy: 0, vis: 0, dist: 9999, best: 1e9, say: rr(1.5, 5), seeT: 0, fw: [1, 0, 0], ds: 1, sp: false };
-  if (O.L) { O.Q = O.L.Q; O.len = O.L.len; O.px = O.L.px; O.py = O.L.py; O.ox = O.L.ox; O.oy = O.L.oy; } else thuWay(O, thuRoute(K, o));
+  const O = { k, K, L: o.L || null, back: o.back || 0, lat: o.lat || 0, up: o.up || 0, up0: o.up0 || 0, hx: o.hx || null, z, fq: 1 / Math.sqrt(z) * rr(0.94, 1.06), wp: o.calm ? 0 : rr(0, 6), n: f ? o.n || Math.round(rr(f[0], f[1])) : 0, wide: !!f || !!o.wide, pal: new Float32Array(pal.c.flat()), rim: pal.rim || K.rim, spc: pal.sp || K.spark.slice(2), S: new Float32Array(TH_N * 4), t: 0, T0: Math.random() * 60, d: o.d || 60, act: o.act ? THU.hoi || thuHoiOn() : null, a: a + (o.calm ? rr(-0.12, 0.12) : rr(-0.55, 0.55)), s: Math.random() < 0.5 ? -1 : 1, px: P.x, py: P.y, ox: 0, oy: 0, vis: 0, dist: 9999, best: 1e9, say: rr(1.5, 5), seeT: 0, fw: [1, 0, 0], ds: 1, sp: false };
+  if (O.act) { O.d = 0; O.z = o.z || rr(0.9, 1.08); O.len = 1e9; O.gave = 1; } else if (O.L) { O.Q = O.L.Q; O.len = O.L.len; O.px = O.L.px; O.py = O.L.py; O.ox = O.L.ox; O.oy = O.L.oy; } else thuWay(O, thuRoute(K, o));
   THU.fly.push(O); if (!THU.on) THU.on = O; THU.n++; TVN.gzN = 0; thuMesh(k); thuInit(); return O;
 }
-function thuStop() { THU.on = null; THU.fly.length = THU.q.length = 0; THU.show = null; TV.aim = null; if (TVN.gz && THU_K[TVN.gz.k]) TVN.gz = null; }
+function thuStop() { THU.on = THU.hoi = THU.ask = null; THU.fly.length = THU.q.length = 0; THU.show = null; TV.aim = null; if (TVN.gz && THU_K[TVN.gz.k]) TVN.gz = null; }
 // where to look for it: its head, a little towards the middle of its body
-function thuDir(O = THU.on) { if (!O || !O.sp) return null; const S = O.S, e = R3.eye || [P.x, 15, P.y], m = O.K.stiff ? 0 : 20, x = S[0] * 0.7 + S[m] * 0.3 - e[0], y = S[1] * 0.7 + S[m + 1] * 0.3 - e[1], z = S[2] * 0.7 + S[m + 2] * 0.3 - e[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }
+function thuDir(O) {
+  const e = R3.eye || [P.x, 15, P.y]; if (!O && THU.hoi) { const H = THU.hoi; return v3n([H.x + THH_F * H.ca - e[0], H.g + H.up + 600 - e[1], H.y + THH_F * H.sa - e[2]]); }   // all together: the middle of the stage
+  O = O || THU.on; if (!O || !O.sp) return null; const S = O.S, m = O.K.stiff ? 0 : 20, x = S[0] * 0.7 + S[m] * 0.3 - e[0], y = S[1] * 0.7 + S[m + 1] * 0.3 - e[1], z = S[2] * 0.7 + S[m + 2] * 0.3 - e[2], l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l];
+}
 
 /* ---------- which come, how many: by lot ---------- */
 const THU_W = { don: 24, doi: 20, dan: 34, me: 12, hoi: 10 }, thuCap = () => LOWEND ? 3 : GFX.level === 'low' ? 5 : GFX.level === 'mid' ? 7 : 10;
@@ -44910,27 +44994,28 @@ function thuWave(w, first) {
     const k = first || thuOne([], K => K.duo), K = THU_K[k], x = K.duo === 'xoan', r = K.sc * (k === 'rong' ? 0.95 : 1.9), p = Math.random() * K.pals.length | 0, L = K.sc * (k === 'rong' ? 9 : 14); q.push([k, 0, { pal: p, wide: 1, up0: x ? r : 0, lift: x ? r * 0.6 : 0, hx: x ? [r, L, 0] : null, lat: x ? 0 : -K.sc * 1.5 }], [k, 0, { pal: p + 1 + (Math.random() * (K.pals.length - 1) | 0), hx: x ? [r, L, Math.PI] : null, lat: x ? 0 : K.sc * 1.5, up: x ? 0 : K.sc * 0.4, back: x ? 0 : K.sc * 0.9 }, 0]);
   } else if (w === 'me') {   // a mother and her young
     const k = first || thuOne([], K => K.me), K = THU_K[k], l = (typeof TTD !== 'undefined' ? TTD[k].len : 4) * K.sc, n = LOWEND ? 2 : 2 + (Math.random() * 2 | 0); q.push([k, 0, { pal: 0, wide: 1, up0: K.sc * 0.5, lat: 0 }]); for (let i = 0; i < n; i++) q.push([k, 0, { z: rr(0.32, 0.46), pal: Math.random() * K.pals.length | 0, back: l * (k === 'rong' ? 0.35 : 0.5) + i * l * 0.16, lat: (i & 1 ? 1 : -1) * K.sc * rr(1.1, 1.5), up: rr(0, 0.7) * K.sc }, 0]);
-  } else {   // different ones, one after another from all sides; the feast: nearly all there are
-    const n = w === 'hoi' ? (LOWEND ? 5 : THU_O.length) : 2 + (Math.random() * (LOWEND ? 2 : 3) | 0), no = []; for (let i = 0; i < n; i++) { const k = !i && first || thuOne(no); no.push(k); q.push([k, t, {}]); t += w === 'hoi' ? rr(1.2, 4) : rr(1.5, 8); }
+  } else if (w === 'hoi') for (const k of THH_O) q.push([k, 0, { act: 1 }]);   // every one of them, at the same moment
+  else {   // different ones, one after another from all sides
+    const n = 2 + (Math.random() * (LOWEND ? 2 : 3) | 0), no = []; for (let i = 0; i < n; i++) { const k = !i && first || thuOne(no); no.push(k); q.push([k, t, {}]); t += rr(1.5, 8); }
   }
   THU.q = q; THU.w = THU.lastW = w; THU.qt = 0; THU.last = q[q.length - 1][0]; THU.told = 0; return w;
 }
-// the next ones of the wave, as long as there is room in the sky
+// the next ones of the wave, as long as there is room in the sky (the feast: always all ten)
 function thuNext(dt, calm) {
-  THU.qt += dt; while (THU.q.length && THU.q[0][1] <= THU.qt && THU.fly.length < thuCap()) { const [k, , o, L] = THU.q.shift(); if (L === 0) { if (!THU.lead || !THU.fly.includes(THU.lead)) continue; o.L = THU.lead; } if (calm) { o.calm = 1; o.route = 'own'; o.d = 700; } const O = thuStart(k, o); if (!O) { THU.q.length = 0; return; } if (L !== 0) THU.lead = O; }
+  THU.qt += dt; while (THU.q.length && THU.q[0][1] <= THU.qt && (THU.q[0][2].act || THU.fly.length < thuCap())) { const [k, , o, L] = THU.q.shift(); if (L === 0) { if (!THU.lead || !THU.fly.includes(THU.lead)) continue; o.L = THU.lead; } if (calm) { o.calm = 1; o.route = 'own'; o.d = 700; } const O = thuStart(k, o); if (!O) { THU.q.length = 0; return; } if (L !== 0) THU.lead = O; }
 }
 function thuTell() {
-  const O = THU.fly[0], n = O && O.K.n; THU.told = 1; if (!O) return; if (THU.w === 'hoi') { bigMsg('HỘI THẦN THÚ', 'Cả bầu trời mở hội giữa mây giông, ngẩng lên mà xem!', '', 5); return; }
+  const O = THU.fly[0], n = O && O.K.n; THU.told = 1; if (!O) return; if (THU.w === 'hoi') { bigMsg('HỘI THẦN THÚ', 'Cả mười loài cùng tụ về giữa mây giông, ngẩng lên mà xem!', '', 4); return; }
   toast(O.K.ic + ' ' + (THU.w === 'doi' ? 'Có hai ' + n + ' đang bay ' + (O.hx ? 'quấn lấy nhau' : 'cùng nhau') + ' trên trời kìa!' : THU.w === 'me' ? n + ' mẹ đang dẫn đàn con bay qua...' : THU.w === 'dan' ? 'Không phải một, mà nhiều bóng lạ đang bay trong mây giông...' : 'Có gì đó đang bay trong mây giông...'), 4);
 }
 const thuStorm = () => G.rain > 0.5 && G.wind > 0.5 && R3.night > 0.55;
 function thuTick(dt, calm, plan, n, h) {
-  thuDropTick(dt); const W = THU.show; if (!W && THU.fly.length && !calm) thuStop(); if (W && !calm) { W.t = 0; THU.q.length = 0; }
+  thuDropTick(dt); if (THU.ask) thuAskTick(dt); const W = THU.show; if (W) calm = !thuWhy(); if (!W && THU.fly.length && !calm) thuStop(); if (W && !calm) { W.t = 0; THU.q.length = 0; }
   if (W) { W.t -= dt; TVN.hard = true; TVN.wx = 'storm'; G.rain = Math.max(G.rain, 0.8); if (W.t <= 0 && !THU.fly.length && !THU.q.length) THU.show = null; }
   // the next wave: a few to thirty seconds after the last one began, so there may still be some in the sky
-  if (!THU.q.length && (W ? W.t > 0 : calm && !TVN.live.length && tvnOut() && thuStorm())) { THU.wait -= dt; if (THU.wait < 8) thuData(); if (THU.wait <= 0) { if (thuData()) { thuWave(W && W.first ? W.w : '', W && W.first); if (W) W.first = null; } THU.wait = W ? rr(5, 16) : rr(8, 32); } } else if (!W && !THU.fly.length && !THU.q.length) THU.wait = Math.max(THU.wait, 14);
-  if (THU.q.length && thuData()) thuNext(dt); if (!THU.fly.length) { THU.on = null; return; } TVN.wx = 'storm'; if (!thuData()) return; if (G.clockLock == null) HOMES.skip -= dt * 500;   // the night waits a little
-  for (let i = THU.fly.length - 1; i >= 0; i--) if (!thuMove(THU.fly[i], dt)) THU.fly.splice(i, 1); let O = THU.on; if (O && !THU.fly.includes(O)) O = null;
+  if (!THU.q.length && !THU.hoi && (W ? W.t > 0 : calm && !TVN.live.length && tvnOut() && thuStorm())) { THU.wait -= dt; if (THU.wait < 8 && thuData()) { const k = THU_O.find(k => !THQ.M[k]); if (k) thuMesh(k); } if (THU.wait <= 0) { if (thuData()) { thuWave(W && W.first ? W.w : '', W && W.first); if (W) W.first = null; } THU.wait = W ? rr(5, 16) : rr(8, 32); } } else if (!W && !THU.fly.length && !THU.q.length) THU.wait = Math.max(THU.wait, 7);
+  if (THU.q.length && thuData()) thuNext(dt); if (!THU.fly.length) { THU.on = null; thuHoiEnd(); return; } TVN.wx = 'storm'; if (!thuData()) return; if (G.clockLock == null) HOMES.skip -= dt * 500;   // the night waits a little
+  thuHoiTick(dt); for (let i = THU.fly.length - 1; i >= 0; i--) if (!thuMove(THU.fly[i], dt)) THU.fly.splice(i, 1); let O = THU.on; if (O && !THU.fly.includes(O)) O = null;
   // the one to look at: the nearest, kept while the player gazes at it
   if (!O || !TVN.gz) for (const q of THU.fly) if (!O || q.dist < O.dist * 0.72) O = q; THU.on = O; if (!O) { TV.aim = null; return; }
   if (!THU.told && THU.fly[0].t > 3) thuTell();
@@ -44941,15 +45026,15 @@ function thuTick(dt, calm, plan, n, h) {
 function thuMove(O, dt) {
   const K = O.K, S = O.S, sc = K.sc * O.z, L = TTD[O.k].len * sc; O.t += dt;
   // it keeps up a little with whoever drives; slower as it passes close by
-  if (O.L && THU.fly.includes(O.L)) { O.ox = O.L.ox; O.oy = O.L.oy; O.d = O.L.d - O.back; } else { O.ox += clamp((P.x - O.px - O.ox) * dt * 0.5, -260 * dt, 260 * dt); O.oy += clamp((P.y - O.py - O.oy) * dt * 0.5, -260 * dt, 260 * dt); O.d += K.v * dt * lerp(1.35, 0.8, smoothstep(2600, 900, O.dist)); } thuSpine(O); O.sp = true;
+  if (O.act) O.d = O.t * K.v; else if (O.L && THU.fly.includes(O.L)) { O.ox = O.L.ox; O.oy = O.L.oy; O.d = O.L.d - O.back; } else { O.ox += clamp((P.x - O.px - O.ox) * dt * 0.5, -260 * dt, 260 * dt); O.oy += clamp((P.y - O.py - O.oy) * dt * 0.5, -260 * dt, 260 * dt); O.d += K.v * dt * lerp(1.35, 0.8, smoothstep(2600, 900, O.dist)); } thuSpine(O); O.sp = true;
   const e = R3.eye || [P.x, 15, P.y]; let nr = 1e9; for (let i = 0; i < (O.n || TH_N); i += O.n ? 1 : 3) nr = Math.min(nr, Math.hypot(S[i * 4] - e[0], S[i * 4 + 1] - e[1], S[i * 4 + 2] - e[2])); O.dist = nr; O.vis = smoothstep(4400, 2300, nr) * smoothstep(0, 2.5, O.t);
-  O.say -= dt; if (O.say <= 0) { if (THU.say > 0) O.say = rr(0.5, 3); else { O.say = rr(11, 17); THU.say = 3.6; const x = S[0], z = S[2]; K.say(spat(x, z, true), clamp(1.25 - nr / 3600, 0.25, 1) * lerp(0.55, 1, clamp(O.z, 0, 1))); if (nr < 1100 && !O.n) cam.shake = Math.max(cam.shake || 0, O.k === 'rong' || O.k === 'voi' ? 2.2 : 1); } }
+  O.say -= dt; if (O.say <= 0) { if (THU.say > 0) O.say = rr(0.5, 3); else { O.say = rr(11, 17); THU.say = O.act ? 2.2 : 3.6; const x = S[0], z = S[2]; K.say(spat(x, z, true), clamp(1.25 - nr / 3600, 0.25, 1) * lerp(0.55, 1, clamp(O.z, 0, 1))); if (nr < 1100 && !O.n) cam.shake = Math.max(cam.shake || 0, O.k === 'rong' || O.k === 'voi' ? 2.2 : 1); } }
   if (O.dist < O.best) O.best = O.dist; else if (!O.gave && !O.L && !THU.rel[O.k] && O.dist > O.best + 60 && O.best < 1700 && O.dist < 3200 && !THU.drop) { O.gave = 1; thuDropStart(O.k); }
-  thuLook(O, dt); return !(O.d - L > O.len || O.t > 20 && O.dist > 4600 && O.d > O.len * 0.5);
+  thuLook(O, dt); if (O.act) { if (O.gave && O.t > 24 && !THU.drop && !THU.rel[O.k] && Math.random() < dt * 0.05) thuDropStart(O.k); return !(O.t > THH_X + 5 && (O.dist > 4500 || O.t > THH_X + 22)); } return !(O.d - L > O.len || O.t > 20 && O.dist > 4600 && O.d > O.len * 0.5);
 }
 function thuLook(O, dt) {
   if (THU.seen[O.k] || !tvnOut() || O.dist > 2700 || O.vis < 0.3) return; const d = thuDir(O), w = R3.fwd; if (!d || !w || v3d(d, w) < 0.76) return; O.seeT += dt; if (O.seeT < 1.5) return;
-  THU.seen[O.k] = 1; const n = THU_O.filter(k => THU.seen[k]).length; xpGain(O.K.xp, 'thấy ' + O.K.n.toLowerCase()); bigMsg(O.K.n.toUpperCase(), O.K.tip, '', 4.5); toast(O.K.ic + ' Ghi vào Sổ thần thú (' + n + '/' + THU_O.length + ')', 4);
+  THU.seen[O.k] = 1; const n = THU_O.filter(k => THU.seen[k]).length; if (O.act && THU.hoi) { THU.hoi.got.push(O.k); return; } xpGain(O.K.xp, 'thấy ' + O.K.n.toLowerCase()); bigMsg(O.K.n.toUpperCase(), O.K.tip, '', 4.5); toast(O.K.ic + ' Ghi vào Sổ thần thú (' + n + '/' + THU_O.length + ')', 4);
 }
 
 /* ---------- what it leaves ---------- */
@@ -44966,16 +45051,33 @@ function thuGive(k) {
 }
 
 /* ---------- opened by hand, notebook ---------- */
-// k: a kind (it comes first, others join in), 'rand' or 'hoi'; w: which wave to begin with
-function thuOpen(k, w) {
-  const no = tvnFree(); if (no) { toast(no, 3.5); return false; } if (!thuData()) { toast('Đang tải thần thú, đợi vài giây rồi bấm lại nhé', 3.5); return false; } tvnStopAll(); thuStop(); fadeFlash(); const h = tvnHour(); if (h > 5 && h < 20.4) tvnSkip(21.5); G.rain = 1; G.cloud = 1; G.wind = 1; G.wet = Math.max(G.wet, 0.8); G.fog = 0.1; TV.first = true;
-  const one = THU_K[k] ? k : null; THU.show = { t: k === 'hoi' ? 45 : 90, first: null }; THU.last = ''; thuWave(w || (k === 'hoi' ? 'hoi' : one ? thuLot({ don: 2, doi: 2, me: 2, dan: 3 }) : ''), one); THU.wait = rr(9, 18); thuNext(0, true); if (!THU.fly.length) { THU.show = null; return false; } TVN.wx = G.skyWx = 'storm'; TVN.hard = G.skyHard = true; TVN.gz = P.car ? null : { k: THU.on.k, t: 8 }; return true;
+// why they cannot come just now ('' = they can). Story missions do not stop them any more, only a clock held at daytime does
+function thuWhy() { const h = tvnHour(); return ZG.on || HORDE.on ? 'Zombie đang tới' : HT.md === 1 ? 'Đang ở đoạn mở màn' : G.clockLock != null && h > 5 && h < 19.5 ? 'Đang làm nhiệm vụ ban ngày' : CUT.on || MGM.on || G.over || !P.active ? 'Đang bận' : ''; }
+/* The buttons in SỰ KIỆN (người dùng báo: bấm mà không thấy hiện). One press is enough: what is not loaded yet is waited for, and if
+   they cannot come now they come as soon as they can (THU.ask {k, t waited, n loading, f it is already night}). */
+function thuCall(k) {
+  thuStop(); const w = thuWhy(), out = tvnOut(); THU.ask = { k, t: 0, n: 0, f: false }; thuData();
+  if (w) toast('⛈️ ' + w + ', xong là thần thú tới ngay', 4); else if (!out) toast('⛈️ Ra ngoài trời đi, thần thú đang chờ', 4); else thuAskTick(0); return !!THU.on;
 }
-function thuMenu() {
-  const n = THU_O.filter(k => THU.seen[k]).length; thuData(); storyChoice('THẦN THÚ ĐÊM GIÔNG', 'Đã gặp ' + n + '/' + THU_O.length + ' · chọn là trời nổi giông ngay, nhớ ngẩng lên nhìn', ['🎲 Ngẫu nhiên', '🎉 Hội thần thú'].concat(THU_O.map(k => THU_K[k].ic + ' ' + THU_K[k].n + (THU.seen[k] ? ' ✓' : '')), ['Thôi']), i => { const k = ['rand', 'hoi'].concat(THU_O)[i]; if (k) thuOpen(k); });
+function thuNight(quiet) {
+  tvnStopAll(); if (!quiet) fadeFlash(); const h = tvnHour(); if (h > 5 && h < 20.4) tvnSkip(21.5); G.rain = 1; G.cloud = 1; G.wind = 1; G.wet = Math.max(G.wet, 0.8); G.fog = 0.1; TV.first = true; TVN.wx = G.skyWx = 'storm'; TVN.hard = G.skyHard = true;
+}
+function thuAskTick(dt) {
+  const A = THU.ask; if (!A) return; A.t += dt; if (thuWhy() || !tvnOut()) { if (A.t > 900) THU.ask = null; return; }
+  const all = thuData() && THU_O.every(thuReady); if (!A.f && !all) { A.f = true; thuNight(); } if (A.f) { TVN.wx = 'storm'; TVN.hard = true; G.rain = Math.max(G.rain, 0.8); }   // the storm begins at once
+  if (!all) {
+    A.n += dt; if (thuData()) { const k = THU_O.find(k => !THQ.M[k]); if (k) { thuMesh(k); A.n = 0; return; } if (A.n < 5) return; }
+    else { if (A.n > 3 && !A.told) { A.told = 1; toast('⛈️ Mây giông đang kéo tới, đợi chút nhé', 4); } if (A.n > 25 && !A.re) { A.re = 1; const f = (BOOT.lazy || []).find(q => q.includes('thanthudata')); if (f) { const s = document.createElement('script'); s.src = f; document.body.appendChild(s); } } if (A.n > 90) { THU.ask = null; toast('Mạng yếu quá, chưa tải được thần thú. Anh thử lại sau nhé', 4); } return; }
+  }
+  const f = A.f; THU.ask = null; thuOpen(A.k, '', f);
+}
+// at once, with everything loaded. k: 'hoi' (all together), 'rand', or a kind that comes first (tests); w: which wave to begin with; quiet: it is already night
+function thuOpen(k, w, quiet) {
+  if (thuWhy() || !thuData()) return false; thuStop(); thuNight(quiet);
+  const one = THU_K[k] ? k : null; THU.show = { t: k === 'hoi' ? 6 : 90, first: null }; THU.last = ''; thuWave(w || (k === 'hoi' ? 'hoi' : one ? thuLot({ don: 2, doi: 2, me: 2, dan: 3 }) : thuLot({ don: 2, doi: 3, me: 2, dan: 5 })), one); THU.wait = rr(9, 18); thuNext(0, true); if (!THU.fly.length) { THU.show = null; return false; } TVN.gz = P.car ? null : { k: THU.on.k, t: THU.hoi ? 6 : 8 }; return true;
 }
 function thuBook(L, row) {
-  const n = THU_O.filter(k => THU.seen[k]).length, m = THU_O.filter(k => THU.rel[k]).length; row(L, '⛈️', 'SỔ THẦN THÚ · ' + n + '/' + THU_O.length + ' · BÁU VẬT ' + m + '/' + THU_O.length, 'Đêm giông bão chúng bay ngang trời, có khi cả đàn · muốn gặp ngay: SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG', null);
+  const n = THU_O.filter(k => THU.seen[k]).length, m = THU_O.filter(k => THU.rel[k]).length; row(L, '⛈️', 'SỔ THẦN THÚ · ' + n + '/' + THU_O.length + ' · BÁU VẬT ' + m + '/' + THU_O.length, 'Đêm giông bão chúng bay ngang trời, có khi cả đàn · muốn gặp cả mười: SỰ KIỆN → THẦN THÚ ĐÊM GIÔNG', null);
   for (const k of THU_O) { const K = THU_K[k], s = THU.seen[k], r = THU.rel[k]; row(L, s ? K.ic : '❔', s ? K.n + ' · ĐÃ GẶP' : '???', (s ? K.tip : 'Chỉ hiện trong đêm mưa to sấm chớp') + (r ? ' · có ' + K.rel : ''), null); }
 }
 /* =====================================================================
@@ -45926,9 +46028,27 @@ function setText(el, key, val) { if (HUDC[key] !== val) { HUDC[key] = val; el.te
 function setHTML(el, key, val) { if (HUDC[key] !== val) { HUDC[key] = val; el.innerHTML = val; } }
 function setHidden(el, key, h) { if (HUDC[key] !== h) { HUDC[key] = h; el.hidden = h; } }
 const toastQ = []; let toastT = 0, toastCur = '', toastMenu = false, MENU_ON = false;   // toastMenu: the message on the screen was raised in a menu
-function toast(msg, dur) { if (msg === toastCur || toastQ.some(t => t.msg === msg)) return; toastQ.push({ msg, dur: dur || 2.6, menu: MENU_ON }); }
+/* (người dùng yêu cầu: "hạn chế hết những thông báo linh tinh ảnh hưởng trải nghiệm cả trên máy tính và điện thoại") What is not worth a line on
+   the screen: things the player sees or has just done, chatter, other people's business. In a menu everything is said, it answers a button. Kept:
+   missions, the police after the player, danger, money and places won or lost, and why a key did nothing. At most two wait their turn, and
+   one that has waited TOAST_OLD seconds is out of date and dropped. New messages: only if the player has to know. */
+const TOAST_OFF = new RegExp('^(?:' + ['Xe xoay vòng', 'Xe lộn', 'Xe bị lật', 'Xe nằm ngửa', 'Rơi cản', 'Đầu xe hỏng', 'Văng khỏi xe máy', 'Cướp xe', 'Khách:', 'Đã tới điểm đánh dấu', 'Đồng đội đã tìm tới',
+  'Hộp cứu thương', 'Áo giáp ·', 'Hộp đạn', 'Thêm ', 'Hết (?!giờ|chỗ|rào|băng|khách|xe)', 'Băng .+ (?:gọi thêm người tới|đang giao tranh|nhận ra anh|gọi tiếp viện|đang tháo chạy|đã tới bãi)', 'Anh vừa cướp xe', 'Cảnh sát đột kích', 'Cảnh sát giao thông đang',
+  'Trời sáng: zombie', 'Trời tối rồi', 'Có \\d+ zombie', 'Zombie chúa gầm', 'Sang ngày mới', 'Kẻng báo', '📢', '📺', 'Boong', 'Lòng nhẹ', 'Đàn cá', 'Tiền bảo kê', 'Tiền từ', 'Anh cầm lái', 'Xem đoàn xe', 'Đoàn xe đã rời',
+  'Trẻ Trâu (?:giữ được|thắng)', 'Tốp đàn em', 'Băng khác gặp anh', 'Lấy xe ở bãi', 'Xe độ của', 'Lính quân đội đã thôi', 'Bác xe ôm:', 'Uống cà phê', 'Tỉnh hẳn', 'Quán kín chỗ'].join('|') + ')');
+const TOAST_OLD = 5;
+function toast(msg, dur) {
+  if (!MENU_ON && TOAST_OFF.test(msg) || msg === toastCur || toastQ.some(t => t.msg === msg)) return; toastQ.push({ msg, dur: Math.min(dur || 2.4, IN.touch ? 3 : 3.5), menu: MENU_ON, at: G.t });
+  if (!MENU_ON) while (toastQ.filter(t => !t.menu).length > 2) toastQ.splice(toastQ.findIndex(t => !t.menu), 1);
+}
 let bigT = 0;
-function bigMsg(t, s, cls, dur) { EL.bigT.textContent = t; EL.bigS.textContent = s || ''; EL.bigT.className = cls || ''; EL.big.hidden = false; bigT = dur || 2.6; }
+function bigMsg(t, s, cls, dur) { EL.bigT.textContent = t; EL.bigS.textContent = s || ''; EL.bigT.className = cls || ''; EL.big.hidden = false; bigT = Math.min(dur || 2.6, 3.2); }
+/* Basic tips (người dùng yêu cầu: "hạn chế các thông báo cơ bản"): each one is shown only the first n times on this device, then never again.
+   tipLeft: may it still be shown; tipUse: it was shown (or the player has just done it) once more. */
+const TIPS = (() => { try { return JSON.parse(localStorage.getItem('pkn-tips')) || {}; } catch (e) { return {}; } })();
+const tipLeft = (k, n = 1) => !((TIPS[k] || 0) >= n);
+function tipUse(k) { TIPS[k] = (TIPS[k] || 0) + 1; try { localStorage.setItem('pkn-tips', JSON.stringify(TIPS)); } catch (e) { /* ignore */ } }
+function tipToast(k, text, dur, n) { if (tipLeft(k, n)) { tipUse(k); toast(text, dur); } }
 let hintFlashT = 0, hintFlashMsg = '';
 function hintFlash(msg) { hintFlashMsg = msg; hintFlashT = 0.6; }
 let flashT = 0;
@@ -45974,20 +46094,19 @@ function computeHint() {
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {
     const v = nearestEnterable();
-    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : v.boat ? 'LÊN THUYỀN' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
-    if (G.tut === 1) return ['LẠI GẦN MỘT CHIẾC XE ĐỂ LÊN XE', false];
+    if (v && (v.driver === 'ai' || v.boat || tipLeft('car', 5))) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : v.boat ? 'LÊN THUYỀN' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
     const down = mates.find(m => m.state === 'down' && dist(m.x, m.y, P.x, P.y) < 120);
     if (down) return [dist(down.x, down.y, P.x, P.y) < 40 ? 'ĐANG ĐỠ ' + down.name.toUpperCase() + ' DẬY…' : 'ĐỨNG SÁT ĐỂ ĐỠ ' + down.name.toUpperCase() + ' DẬY', true];
     const rc = Math.hypot(P.vx, P.vy) < 24 && mates.length < MATE_MAX ? recruitCandidate() : null;
     if (rc) return [(IN.touch ? 'CHẠM ĐỘI ĐỂ ' : 'NHẤN G ĐỂ ') + (rc.ally ? 'GỌI LÍNH ĐI CÙNG' : 'RỦ LÀM ĐỒNG ĐỘI'), false];
-    if (nearestArmory(P.x, P.y, 90)) return ['KHO VŨ KHÍ · BƯỚC VÀO ĐỂ NẠP ĐẠN, ĐỒNG ĐỘI TỰ LẤY SÚNG Ở ĐÂY', false];
+    if (tipLeft('kho', 3) && nearestArmory(P.x, P.y, 90)) return ['KHO VŨ KHÍ · BƯỚC VÀO ĐỂ NẠP ĐẠN, ĐỒNG ĐỘI TỰ LẤY SÚNG Ở ĐÂY', false];
   }
   return ['', false];
 }
 function hudUpdate(dt) {
   hurtUpdate(dt);
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) { EL.toast.hidden = true; toastCur = ''; } }
-  else if (toastQ.length) { const k = MENU_ON ? toastQ.findIndex(t => t.menu) : 0; if (k >= 0) { const t = toastQ.splice(k, 1)[0]; EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; toastMenu = !!t.menu; } }   // in a menu: only what the menu says
+  else if (toastQ.length) { for (let i = toastQ.length - 1; i >= 0; i--) if (!toastQ[i].menu && G.t - toastQ[i].at > TOAST_OLD) toastQ.splice(i, 1); const k = MENU_ON ? toastQ.findIndex(t => t.menu) : 0; if (toastQ[k]) { const t = toastQ.splice(k, 1)[0]; EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; toastMenu = !!t.menu; } }   // in a menu: only what the menu says
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) EL.big.hidden = true; }
   if (hintFlashT > 0) hintFlashT -= dt;
   if (flashT > 0) { flashT -= dt; EL.flash.style.opacity = flashT > 0 ? '1' : '0'; }
@@ -46367,7 +46486,7 @@ const MENUS = Array.from(document.querySelectorAll('.screen')).filter(e => e.id 
 function menuState() {
   const on = MENUS.some(e => !e.hidden); if (on === MENU_ON) return;
   MENU_ON = on; document.body.classList.toggle('menuon', on);
-  if (on && toastT > 0 && !toastMenu) { toastQ.unshift({ msg: toastCur, dur: Math.max(1.4, toastT) }); toastT = 0; toastCur = ''; EL.toast.hidden = true; }
+  if (on && toastT > 0 && !toastMenu) { toastQ.unshift({ msg: toastCur, dur: Math.max(1.4, toastT), at: G.t }); toastT = 0; toastCur = ''; EL.toast.hidden = true; }
 }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
@@ -46407,7 +46526,7 @@ function openPause() {
 function relock() {
   if (!CAM.wantLock || IN.touch || CAM.locked) return;
   lockMouse(false);
-  setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
+  setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) tipToast('lock', 'Bấm vào màn hình để điều khiển bằng chuột', 2.5, 2); }, 400);
 }
 function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('htScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
@@ -46474,7 +46593,7 @@ function startGame(fresh, mode) {
   htRestore(s && s.ht, !!s);   // the journey (6zzy-hanhtrinh.js)
   leoRestore(s && s.leo); cheRestore(s && s.che); aoRestore(s && s.ao);   // bought clothes (6zzu-quanao.js)
   nnRestore(s ? s.nn : null);   // the army (6zx-nhapngu.js): after the clothes
-  if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
+  if (s) { weaponRestore(s.weap); matesRestore(s.team); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
   for (const c of CONTACTS) c.inside = false;
@@ -46484,10 +46603,9 @@ function startGame(fresh, mode) {
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
-  if (!IN.touch) toast(LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4.5);
+  if (!IN.touch) tipToast('look', LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4);
   if (fresh || !s) save();
   if (zm) { zevStart(); return; }
-  if (G.tut === 1) toast('Phố đêm đang chờ. Kiếm một chiếc xe trước đã!', 3);
 }
 function quitToTitle() {
   if (G.mission) endMission(false, '', 0, true);

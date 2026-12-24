@@ -1228,10 +1228,13 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 ### Thần thú đêm giông
 
 - Đêm nào **mưa to sấm chớp**, giữa những tia sét có thể thấy **10 loài thần thú** bay ngang thành phố: 🐉 **Rồng** đuổi theo viên ngọc, 🔥 **Phượng hoàng**, 🐋 **Cá Ông**, 🐢 **Rùa Vàng** chở tháp ngậm gươm, 🕊️ **đàn chim Lạc**, 🦄 **Kỳ Lân** bờm lửa, 🐎 **Ngựa Sắt Thánh Gióng** phun lửa, 🐅 **Ngũ Hổ** năm màu, 🐘 **Voi Chín Ngà**, 🎏 **đàn Cá Chép**.
-- **Hiện hoàn toàn ngẫu nhiên**, từng đợt nối nhau, mỗi đợt một kiểu: một con đi riêng, **hai con quấn lấy nhau**, 2–4 loài khác nhau bay xen kẽ, **mẹ dẫn đàn con**, hoặc hiếm hơn là **HỘI THẦN THÚ** với gần đủ mặt các loài. Mỗi con một màu, một cỡ, một đường bay khác nhau (rồng có 5 màu). Đồ họa càng cao thì càng nhiều con cùng lúc (tới 10).
+- **Hiện hoàn toàn ngẫu nhiên**, từng đợt nối nhau, mỗi đợt một kiểu: một con đi riêng, **hai con quấn lấy nhau**, 2–4 loài khác nhau bay xen kẽ, **mẹ dẫn đàn con**, hoặc hiếm hơn là **HỘI THẦN THÚ**: cả mười loài ra cùng một lúc. Mỗi con một màu, một cỡ, một đường bay khác nhau (rồng có 5 màu). Đồ họa càng cao thì càng nhiều con cùng lúc (tới 10).
 - Nghe tiếng gầm lạ hay thấy dòng *"Có gì đó đang bay trong mây giông..."* thì ngẩng lên, hoặc bấm **G** để mắt tự nhìn theo nó.
 - Con nào bay qua cũng **đánh rơi một báu vật**, có cột sáng chỉ chỗ. Tới nhặt được 150.000₫. Đủ mười món được thêm **1.000.000₫** và danh hiệu Người Của Trời.
-- **Muốn gặp ngay:** Esc → **SỰ KIỆN** → **THẦN THÚ ĐÊM GIÔNG** → chọn **Ngẫu nhiên**, **Hội thần thú** hoặc con muốn xem (các con khác bay theo sau), trời nổi giông liền.
+- **Muốn gặp ngay:** Esc → **SỰ KIỆN** → **THẦN THÚ ĐÊM GIÔNG** → bấm một lần là trời nổi giông:
+  - **TẤT CẢ CÙNG XUẤT HIỆN**: mười loài tụ về cùng lúc và chơi với nhau trên trời khoảng một phút rưỡi: Rồng quấn Phượng, Kỳ Lân đua Ngựa Sắt, Ngũ Hổ rượt đàn Cá Chép, Cá Ông lượn quanh Rùa Vàng, rồi Rồng đấu Ngũ Hổ có sấm sét, cuối cùng cả hội xoáy thành một vòng lớn và bay tỏa đi.
+  - **NGẪU NHIÊN**: từng đợt, mỗi đợt một kiểu.
+  - Đang vướng việc (zombie, đoạn mở màn...) thì game nhớ lại, xong việc là chúng tới.
 - Đã gặp con nào, có báu vật gì đều ghi trong **SỔ TAY** (điện thoại **U**).
 
 ### Bầu trời: khinh khí cầu, dù lượn, cáp treo
@@ -1299,3 +1302,9 @@ Tiệm bị cướp đóng cửa 45 phút. Bị bắt hoặc gục giữa chừn
 - **Truy đuổi tới cùng**: lính và công an đuổi theo tên băng đảng gần nhất, chạy tới đâu đuổi tới đó. Sự kiện chỉ thành công khi **hạ hết** người tham gia đại chiến (dòng nhiệm vụ hiện "còn N tên"). Lính gục gần hết mà còn băng đảng thì gửi thêm **đợt tăng viện** (tối đa 4 đợt). Hết 4 đợt mà lính, công an gục hết thì **DẸP LOẠN THẤT BẠI**, băng đảng rút đi.
 - Chưa gọi quân đội: băng nào còn dưới 10 người sẽ chạy về xe riêng của băng (ô tô và xe máy cùng màu băng) rồi lái đi.
 - Hạ mỗi thành viên được 10.000₫. Dẹp xong (đã gọi quân, hạ hết) thưởng **300.000₫**. Muốn dừng thì **ESC → SỰ KIỆN → DỪNG ĐẠI CHIẾN BĂNG ĐẢNG**.
+
+### Thông báo trên màn hình
+
+- Mẹo cơ bản (cách nhìn quanh, phím lên xe...) chỉ hiện vài lần đầu rồi thôi. Quên phím thì xem Esc → bảng phím.
+- Chuyện vặt (nhặt đạn, đổi thời tiết, tin các băng ở xa, kinh nghiệm cộng thêm...) không hiện chữ nữa. Tin nhắn mới xem số đỏ ở nút điện thoại.
+- Tên trụ sở, địa bàn, bãi, cơ sở, tiệm và tên băng chỉ hiện khi đứng gần (khoảng 30 m) và không có nhà chắn.

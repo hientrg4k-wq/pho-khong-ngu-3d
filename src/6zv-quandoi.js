@@ -241,7 +241,7 @@ function kqTick(dt) {
     if (old === 'ngu' && V.full) { const have = new Set(V.peds.map(p => p.job && p.job.i)); for (let i = 0; i < (LOWEND ? 9 : 17); i++) if (!have.has(i)) { const p = kqAdd(V, i, -3351 + (i % 3) * 88, 5386, kqPlan(ph[1], i)); p.job.z = 'nha'; p.job.w = []; p.job.o = {}; } } } }
   // the troop goes back to its work when it is over
   if (KQ.troop.length && !ARMY.hostile) for (let k = KQ.troop.length - 1; k >= 0; k--) { const e = KQ.troop[k]; if (soldiers.indexOf(e) < 0) KQ.troop.splice(k, 1); else if (!inView(e.x, e.y, 60)) { soldiers.splice(soldiers.indexOf(e), 1); KQ.troop.splice(k, 1); } }
-  if (P.active && G.state === 'play') { const i = kqIn(P.x, P.y, -8); if (i && !KQ.inn) { KQ.inn = true; toast(V.name + ' · ' + ph[2], 3); if (!KQ.seen) { KQ.seen = 1; xpGain(60, 'lần đầu ghé thao trường'); } } else if (!i) KQ.inn = false;
+  if (P.active && G.state === 'play') { const i = kqIn(P.x, P.y, -8); if (i && !KQ.inn) { KQ.inn = true; /* the name is on the gate */ if (!KQ.seen) { KQ.seen = 1; xpGain(60, 'lần đầu ghé thao trường'); } } else if (!i) KQ.inn = false;
     if (i && !KQ.sh && V.live && !baseSafe() && !kqShed(P.x, P.y) && gunAiming() && P.hp > 0 && V.peds.some(p => { const dx = p.x - P.x, dy = p.y - P.y, d = Math.hypot(dx, dy); let a = Math.atan2(dy, dx) - P.aim; a = Math.atan2(Math.sin(a), Math.cos(a)); return d < 160 && Math.abs(a) < 0.12 + 8 / Math.max(8, d); })) kqAlarm(); }
 }
 function drawQuanDoi() {

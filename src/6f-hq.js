@@ -245,9 +245,7 @@ function drawHQTags(c) {
   drawCapTags(c);
   if (ZG.on) return;
   for (const H of hqList()) {
-    if (!inView(H.x, H.y, 40)) continue;
-    const p = project(H.x, 48, H.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill((hqMember(H) ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), p.x, p.y, H.def.tag, false);
+    tagAt(H, H.x, H.y, 48, (hqMember(H) ? '★ ' : '') + 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase(), H.def.tag);
   }
 }
 // map icon: a shield in the gang's colour (a star inside when it is the player's gang)

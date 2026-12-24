@@ -509,6 +509,23 @@ function tagOut() { const H = HOMES.inside; if (!H || !nhaCam() || G.state !== '
 /* names, places and speech bubbles over the street: tagPill() only notes them down, tagFlush() (end of drawOverlay) finds them a place:
    speech and near ones first, a step up or down when the place is taken, left out when there is none. The HUD keeps its room (tagHud) */
 const TAGQ = { L: [], hud: [], t: -9, dy: new Map(), put: [] };
+/* Names of gangs, places and shops (người dùng yêu cầu: "chỉ hiện khi đứng gần và không có vật cản chắn"): tagAlpha says how much of a
+   name shows, 0..1: only near the player (TAG_R units, 10 = 1 m; half as far again from a car) and with nothing between: no wall between it
+   and the player, no roof between it and the camera. It fades in and out. tagAt does it all for a name over the spot (x, y), h up. */
+const TAG_R = 300, TAGV = new WeakMap();
+function tagClear(x, y, h) {
+  if (!hasLOS(P.x, P.y, x, y)) return false; const e = R3.eye, z = h + elevLow(x, y), L = Math.hypot(x - e[0], y - e[2]), n = Math.ceil(L / 12);
+  for (let i = 1; i < n; i++) { const t = i / n; if (L * (1 - t) < 30) break; if (heightAt(e[0] + (x - e[0]) * t, e[2] + (y - e[2]) * t) > e[1] + (z - e[1]) * t + 1) return false; } return true;
+}
+function tagAlpha(key, x, y, h, far = TAG_R) {
+  let V = TAGV.get(key); const now = G.t; if (!V || now < V.l || now - V.l > 0.6) TAGV.set(key, V = { a: 0, l: now, t: -1, ok: false }); const r = far * (P.car ? 1.5 : 1);
+  if (now >= V.t) { V.t = now + 0.2; V.ok = dist2(x, y, P.x, P.y) < r * r && tagClear(x, y, h); }
+  V.a = clamp(V.a + (V.ok ? 5 : -5) * (now - V.l), 0, 1); V.l = now; return V.a;
+}
+function tagAt(key, x, y, h, text, col, far, up = 0) {
+  const a = tagAlpha(key, x, y, h, far); if (a < 0.03 || !inView(x, y, 40)) return null; const p = project(x, h, y, _pp); if (!p || tagOut()) return null;
+  const g = octx.globalAlpha; octx.globalAlpha = g * a; tagPill(text, p.x, p.y - up, col, false); octx.globalAlpha = g; p.a = a; return p;
+}
 function tagPill(text, x, y, col, bubble) {
   if (CUT.on || tagOut() || x < -60 || x > VW + 60 || y < -40 || y > VH + 40) return;
   TAGQ.L.push({ text, x, y, col, bubble, al: octx.globalAlpha, w: bubble ? _pp.w * 0.4 : _pp.w });

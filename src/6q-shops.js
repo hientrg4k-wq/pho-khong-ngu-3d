@@ -153,9 +153,7 @@ function drawShops3() {
 }
 function drawShopTags(c) {
   for (const S of SHOPS) {
-    if (!inView(S.x, S.y, 40)) continue;
-    const p = project(S.x, 46, S.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill(S.name, p.x, p.y, S.col, false);
+    tagAt(S, S.x, S.y, 46, S.name, S.col);
   }
 }
 function shopIcon(c, x, y, s, S) {

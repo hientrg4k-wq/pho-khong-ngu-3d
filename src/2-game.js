@@ -1184,7 +1184,8 @@ function enterCar(v, jacked) {
   startupRev(v);   // the engine blipped twice, with pops (4-ui.js)
   P.car = v; P.lastCar = v; P.vx = P.vy = 0; P.downT = 0; P.alight = P.sc = null; P.helmOn = v.type === 'moto' && !P._bare;   // the helmet (6zzg-lenxe.js)
   sfxDoor();
-  if (G.tut === 1) { G.tut = 2; G.tutT = 10; toast(IN.touch ? 'Đẩy cần lái lên để chạy, nghiêng để rẽ, giữ DRIFT để ôm cua' : 'W A S D để lái, Space để drift ôm cua, chuột để nhìn quanh', 4); toast(IN.touch ? 'Chạm bản đồ nhỏ để tìm người giao việc' : 'Nhấn M mở bản đồ, tìm người giao việc', 4); }
+  if (!v.boat && tipLeft('car', 5)) tipUse('car');   // after a few cars the player knows how to get in
+  if (G.tut === 1) { G.tut = 2; G.tutT = 10; tipToast('drive', IN.touch ? 'Đẩy cần lái lên để chạy, nghiêng để rẽ, giữ DRIFT để ôm cua' : 'W A S D để lái, Space để drift ôm cua, chuột để nhìn quanh', 4); tipToast('map', IN.touch ? 'Chạm bản đồ nhỏ để tìm người giao việc' : 'Nhấn M mở bản đồ, tìm người giao việc', 4); }
 }
 function exitCar(forced) {
   const v = P.car; if (!v) return;
@@ -1953,8 +1954,7 @@ function rainTarget() { return G.rainLock != null ? G.rainLock : WX[weatherKind(
 function weatherUpdate(dt) {
   const kind = weatherKind(), W = WX[kind];
   if (kind !== WEATHER.kind) {
-    // tell the player when the sky changes by itself (not when they pick it in the menu)
-    if (G.state === 'play' && WEATHER.pick === 'auto' && !WEATHER.lock && typeof toast === 'function') toast(W.say, 3);
+    // the sky changes without a word: it can be seen (người dùng yêu cầu bớt thông báo)
     WEATHER.kind = kind;
   }
   const ease = (v, to, r) => v + clamp(to - v, -dt * r, dt * r);

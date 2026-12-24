@@ -263,7 +263,7 @@ const FILE_VN = {
   '6zzz6-thienvan.js': ['Hiện tượng trên trời', 'Lịch và diễn biến của 10 hiện tượng: mưa sao băng, sao chổi, nhật thực, nguyệt thực, siêu trăng, cực quang...; sổ ngắm trời, người đi đường dừng lại xem.'],
   '3z3-thanthudata.js': ['Dữ liệu hình mười loài thần thú', 'Sinh tự động bằng tools/make-thanthu.js: rồng, phượng, chim Lạc, kỳ lân, ngựa sắt, hổ, voi, cá chép nặn bằng code; cá voi, rùa từ Sketchfab (CC BY). Không sửa tay.'],
   '6zzz8-phivu.js': ['Phi vụ tiệm vàng', 'Do thám, chọn người, cướp, chạy trốn, chia tiền'],
-  '6zzz7-thanthu.js': ['Thần thú đêm giông', 'Mười loài bay giữa sấm chớp, hiện ngẫu nhiên từng đợt: một con, một đôi quấn nhau, mẹ dẫn con, nhiều loài xen kẽ, hội thần thú.'],
+  '6zzz7-thanthu.js': ['Thần thú đêm giông', 'Mười loài bay giữa sấm chớp, hiện ngẫu nhiên từng đợt, hoặc cả mười loài cùng ra một lúc và chơi với nhau trên trời.'],
   '6zzz5-noithatnha.js': ['Bày đồ cho từng loại nhà', 'Nhà dân, tiệm, quán cà phê, salon xe, phòng trọ, biệt thự, căn cứ băng.'],
   '3u4-camnha.js': ['Camera trong nhà', 'Camera bám sát sau lưng khi ở trong phòng, không chui qua tường, tự nhìn cao lên khi sát tường'],
   '3u3-mat.js': ['Mắt thật', 'Góc nhìn thứ nhất đặt ở đúng đầu nhân vật, tay cầm súng, vô lăng, ghi-đông thật'],

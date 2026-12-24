@@ -163,7 +163,7 @@ function capLaunch(def, p, force) {
   CAP.convoys.push(C); p.atk = C; CAP.n++;
   const mine = capIsMine(p);
   if (mine) { p.siegeT = CAP_SIEGE; bigMsg('BĂNG ' + def.name.toUpperCase() + ' KÉO XE ĐI CHIẾM', p.name + ' của băng anh · tới giữ điểm trong ' + CAP_SIEGE + ' giây', 'bad', 3.6); }
-  else toast('Băng ' + def.name + ' kéo ' + cars.length + ' xe đi chiếm ' + p.name, 3.2);
+  else if (dist(P.x, P.y, p.x, p.y) < 600) toast('Băng ' + def.name + ' kéo ' + cars.length + ' xe đi chiếm ' + p.name, 3.2);
   return C;
 }
 // which gang goes next, and where: a gang picks a point it does not hold (the player's gang more
@@ -189,14 +189,14 @@ function capTake(p, def, byPlayer) {
   // the old guards leave; the winners stay on as the new guards
   if (p.guard && GANG.crews.includes(p.guard) && p.guard.def !== def) { p.guard.capGuard = null; for (const e of p.guard.members) if (e.state !== 'down') { e.state = 'hang'; } p.guard.moveT = 2; }
   p.guard = null; p.gT = 20;
-  const near = dist(cam.x, cam.y, p.x, p.y) < 2200;
+  const near = dist(P.x, P.y, p.x, p.y) < 600;
   if (byPlayer) {
     const prize = CAP_PRIZE; G.money += prize; sfxCash(); CAP.mine++;
     bigMsg('ĐÃ CHIẾM ' + p.name, '+' + fmtMoney(prize) + ' · điểm của băng ' + def.name + ' · mỗi ' + (CAP_DAY / 60) + ' phút có tiền', 'good', 3.6);
     repGain(12, true);
   } else if (mineBefore) { CAP.lost++; bigMsg('MẤT ' + p.name, 'Băng ' + (def ? def.name : '?') + ' đã chiếm điểm của băng anh', 'bad', 3.2); }
   else if (def && capMineIdx() === def.idx) toast('Đàn em băng anh đã chiếm ' + p.name, 3);
-  else if (near || was) toast('Băng ' + (def ? def.name : '?') + ' đã chiếm ' + p.name + (was ? ' từ tay băng ' + was.name : ''), 3);
+  else if (near) toast('Băng ' + (def ? def.name : '?') + ' đã chiếm ' + p.name + (was ? ' từ tay băng ' + was.name : ''), 3);
 }
 
 /* ---------- the guards on a held point (only near the camera) ---------- */
@@ -383,10 +383,7 @@ function drawCap3() {
 function drawCapTags(c) {
   if (ZG.on) return;
   for (const p of CAP.pts) {
-    if (!inView(p.x, p.y, 40)) continue;
-    const pr = project(p.x, 52, p.y, _pp); if (!pr || pr.w > 1600) continue;
-    const def = capDef(p.own);
-    tagPill(p.name + ' · ' + (def ? 'BĂNG ' + def.name.toUpperCase() : 'CHƯA AI GIỮ'), pr.x, pr.y, def ? def.tag : '#d8d8d8', false);
+    const def = capDef(p.own); tagAt(p, p.x, p.y, 52, p.name + ' · ' + (def ? 'BĂNG ' + def.name.toUpperCase() : 'CHƯA AI GIỮ'), def ? def.tag : '#d8d8d8');
   }
 }
 function drawCapMini(blip) {

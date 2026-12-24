@@ -442,9 +442,27 @@ function setText(el, key, val) { if (HUDC[key] !== val) { HUDC[key] = val; el.te
 function setHTML(el, key, val) { if (HUDC[key] !== val) { HUDC[key] = val; el.innerHTML = val; } }
 function setHidden(el, key, h) { if (HUDC[key] !== h) { HUDC[key] = h; el.hidden = h; } }
 const toastQ = []; let toastT = 0, toastCur = '', toastMenu = false, MENU_ON = false;   // toastMenu: the message on the screen was raised in a menu
-function toast(msg, dur) { if (msg === toastCur || toastQ.some(t => t.msg === msg)) return; toastQ.push({ msg, dur: dur || 2.6, menu: MENU_ON }); }
+/* (người dùng yêu cầu: "hạn chế hết những thông báo linh tinh ảnh hưởng trải nghiệm cả trên máy tính và điện thoại") What is not worth a line on
+   the screen: things the player sees or has just done, chatter, other people's business. In a menu everything is said, it answers a button. Kept:
+   missions, the police after the player, danger, money and places won or lost, and why a key did nothing. At most two wait their turn, and
+   one that has waited TOAST_OLD seconds is out of date and dropped. New messages: only if the player has to know. */
+const TOAST_OFF = new RegExp('^(?:' + ['Xe xoay vòng', 'Xe lộn', 'Xe bị lật', 'Xe nằm ngửa', 'Rơi cản', 'Đầu xe hỏng', 'Văng khỏi xe máy', 'Cướp xe', 'Khách:', 'Đã tới điểm đánh dấu', 'Đồng đội đã tìm tới',
+  'Hộp cứu thương', 'Áo giáp ·', 'Hộp đạn', 'Thêm ', 'Hết (?!giờ|chỗ|rào|băng|khách|xe)', 'Băng .+ (?:gọi thêm người tới|đang giao tranh|nhận ra anh|gọi tiếp viện|đang tháo chạy|đã tới bãi)', 'Anh vừa cướp xe', 'Cảnh sát đột kích', 'Cảnh sát giao thông đang',
+  'Trời sáng: zombie', 'Trời tối rồi', 'Có \\d+ zombie', 'Zombie chúa gầm', 'Sang ngày mới', 'Kẻng báo', '📢', '📺', 'Boong', 'Lòng nhẹ', 'Đàn cá', 'Tiền bảo kê', 'Tiền từ', 'Anh cầm lái', 'Xem đoàn xe', 'Đoàn xe đã rời',
+  'Trẻ Trâu (?:giữ được|thắng)', 'Tốp đàn em', 'Băng khác gặp anh', 'Lấy xe ở bãi', 'Xe độ của', 'Lính quân đội đã thôi', 'Bác xe ôm:', 'Uống cà phê', 'Tỉnh hẳn', 'Quán kín chỗ'].join('|') + ')');
+const TOAST_OLD = 5;
+function toast(msg, dur) {
+  if (!MENU_ON && TOAST_OFF.test(msg) || msg === toastCur || toastQ.some(t => t.msg === msg)) return; toastQ.push({ msg, dur: Math.min(dur || 2.4, IN.touch ? 3 : 3.5), menu: MENU_ON, at: G.t });
+  if (!MENU_ON) while (toastQ.filter(t => !t.menu).length > 2) toastQ.splice(toastQ.findIndex(t => !t.menu), 1);
+}
 let bigT = 0;
-function bigMsg(t, s, cls, dur) { EL.bigT.textContent = t; EL.bigS.textContent = s || ''; EL.bigT.className = cls || ''; EL.big.hidden = false; bigT = dur || 2.6; }
+function bigMsg(t, s, cls, dur) { EL.bigT.textContent = t; EL.bigS.textContent = s || ''; EL.bigT.className = cls || ''; EL.big.hidden = false; bigT = Math.min(dur || 2.6, 3.2); }
+/* Basic tips (người dùng yêu cầu: "hạn chế các thông báo cơ bản"): each one is shown only the first n times on this device, then never again.
+   tipLeft: may it still be shown; tipUse: it was shown (or the player has just done it) once more. */
+const TIPS = (() => { try { return JSON.parse(localStorage.getItem('pkn-tips')) || {}; } catch (e) { return {}; } })();
+const tipLeft = (k, n = 1) => !((TIPS[k] || 0) >= n);
+function tipUse(k) { TIPS[k] = (TIPS[k] || 0) + 1; try { localStorage.setItem('pkn-tips', JSON.stringify(TIPS)); } catch (e) { /* ignore */ } }
+function tipToast(k, text, dur, n) { if (tipLeft(k, n)) { tipUse(k); toast(text, dur); } }
 let hintFlashT = 0, hintFlashMsg = '';
 function hintFlash(msg) { hintFlashMsg = msg; hintFlashT = 0.6; }
 let flashT = 0;
@@ -490,20 +508,19 @@ function computeHint() {
   if (P.jack) return [P.jack.moto ? 'ĐẨY NGƯỜI LÁI XUỐNG...' : 'LÔI TÀI XẾ RA KHỎI XE...', false];
   if (!P.car && P.downT <= 0) {
     const v = nearestEnterable();
-    if (v) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : v.boat ? 'LÊN THUYỀN' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
-    if (G.tut === 1) return ['LẠI GẦN MỘT CHIẾC XE ĐỂ LÊN XE', false];
+    if (v && (v.driver === 'ai' || v.boat || tipLeft('car', 5))) return [(IN.touch ? 'CHẠM NÚT XE ĐỂ ' : 'NHẤN F ĐỂ ') + (v.driver === 'ai' ? 'CƯỚP XE' : v.boat ? 'LÊN THUYỀN' : 'LÊN XE') + (!v.driver && mates.length && canPass(v) ? (v.type === 'moto' ? (IN.touch ? ' · GHẾ PHỤ: NGỒI SAU, ĐÀN EM LÁI' : ' · T: NGỒI SAU, ĐÀN EM LÁI') : IN.touch ? ' · GHẾ PHỤ: ĐÀN EM LÁI' : ' · T: GHẾ PHỤ, ĐÀN EM LÁI') : ''), false];
     const down = mates.find(m => m.state === 'down' && dist(m.x, m.y, P.x, P.y) < 120);
     if (down) return [dist(down.x, down.y, P.x, P.y) < 40 ? 'ĐANG ĐỠ ' + down.name.toUpperCase() + ' DẬY…' : 'ĐỨNG SÁT ĐỂ ĐỠ ' + down.name.toUpperCase() + ' DẬY', true];
     const rc = Math.hypot(P.vx, P.vy) < 24 && mates.length < MATE_MAX ? recruitCandidate() : null;
     if (rc) return [(IN.touch ? 'CHẠM ĐỘI ĐỂ ' : 'NHẤN G ĐỂ ') + (rc.ally ? 'GỌI LÍNH ĐI CÙNG' : 'RỦ LÀM ĐỒNG ĐỘI'), false];
-    if (nearestArmory(P.x, P.y, 90)) return ['KHO VŨ KHÍ · BƯỚC VÀO ĐỂ NẠP ĐẠN, ĐỒNG ĐỘI TỰ LẤY SÚNG Ở ĐÂY', false];
+    if (tipLeft('kho', 3) && nearestArmory(P.x, P.y, 90)) return ['KHO VŨ KHÍ · BƯỚC VÀO ĐỂ NẠP ĐẠN, ĐỒNG ĐỘI TỰ LẤY SÚNG Ở ĐÂY', false];
   }
   return ['', false];
 }
 function hudUpdate(dt) {
   hurtUpdate(dt);
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) { EL.toast.hidden = true; toastCur = ''; } }
-  else if (toastQ.length) { const k = MENU_ON ? toastQ.findIndex(t => t.menu) : 0; if (k >= 0) { const t = toastQ.splice(k, 1)[0]; EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; toastMenu = !!t.menu; } }   // in a menu: only what the menu says
+  else if (toastQ.length) { for (let i = toastQ.length - 1; i >= 0; i--) if (!toastQ[i].menu && G.t - toastQ[i].at > TOAST_OLD) toastQ.splice(i, 1); const k = MENU_ON ? toastQ.findIndex(t => t.menu) : 0; if (toastQ[k]) { const t = toastQ.splice(k, 1)[0]; EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; toastMenu = !!t.menu; } }   // in a menu: only what the menu says
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) EL.big.hidden = true; }
   if (hintFlashT > 0) hintFlashT -= dt;
   if (flashT > 0) { flashT -= dt; EL.flash.style.opacity = flashT > 0 ? '1' : '0'; }
@@ -883,7 +900,7 @@ const MENUS = Array.from(document.querySelectorAll('.screen')).filter(e => e.id 
 function menuState() {
   const on = MENUS.some(e => !e.hidden); if (on === MENU_ON) return;
   MENU_ON = on; document.body.classList.toggle('menuon', on);
-  if (on && toastT > 0 && !toastMenu) { toastQ.unshift({ msg: toastCur, dur: Math.max(1.4, toastT) }); toastT = 0; toastCur = ''; EL.toast.hidden = true; }
+  if (on && toastT > 0 && !toastMenu) { toastQ.unshift({ msg: toastCur, dur: Math.max(1.4, toastT), at: G.t }); toastT = 0; toastCur = ''; EL.toast.hidden = true; }
 }
 function fillKeys() {
   const touch = IN.touch || LOWEND;
@@ -923,7 +940,7 @@ function openPause() {
 function relock() {
   if (!CAM.wantLock || IN.touch || CAM.locked) return;
   lockMouse(false);
-  setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) toast('Bấm vào màn hình để điều khiển bằng chuột', 2.5); }, 400);
+  setTimeout(() => { if (G.state === 'play' && !CAM.locked && LOCK_OK && !IN.touch) tipToast('lock', 'Bấm vào màn hình để điều khiển bằng chuột', 2.5, 2); }, 400);
 }
 function closePause() { if (G.state !== 'pause') return; showScreen('evScreen', false); showScreen('ownScreen', false); showScreen('htScreen', false); showScreen('skScreen', false); showScreen('dlyScreen', false); showScreen('phScreen', false); showScreen('storyScreen', false); showScreen('pause', false); G.state = 'play'; relock(); }
 /* ---------- SỰ KIỆN: every event in one screen (pause menu → SỰ KIỆN) ---------- */
@@ -990,7 +1007,7 @@ function startGame(fresh, mode) {
   htRestore(s && s.ht, !!s);   // the journey (6zzy-hanhtrinh.js)
   leoRestore(s && s.leo); cheRestore(s && s.che); aoRestore(s && s.ao);   // bought clothes (6zzu-quanao.js)
   nnRestore(s ? s.nn : null);   // the army (6zx-nhapngu.js): after the clothes
-  if (s) { weaponRestore(s.weap); matesRestore(s.team); if (mates.length) toast('Đồng đội của anh đã có mặt: ' + mates.map(m => m.name).join(', ')); }
+  if (s) { weaponRestore(s.weap); matesRestore(s.team); }
   for (let k = ITEMS.length - 1; k >= 0; k--) { if (ITEMS[k].drop) ITEMS.splice(k, 1); else ITEMS[k].t = 0; }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (!v.spot && dist(v.x, v.y, P.x, P.y) < 60) removeVehicle(k); }
   for (const c of CONTACTS) c.inside = false;
@@ -1000,10 +1017,9 @@ function startGame(fresh, mode) {
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
-  if (!IN.touch) toast(LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4.5);
+  if (!IN.touch) tipToast('look', LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4);
   if (fresh || !s) save();
   if (zm) { zevStart(); return; }
-  if (G.tut === 1) toast('Phố đêm đang chờ. Kiếm một chiếc xe trước đã!', 3);
 }
 function quitToTitle() {
   if (G.mission) endMission(false, '', 0, true);

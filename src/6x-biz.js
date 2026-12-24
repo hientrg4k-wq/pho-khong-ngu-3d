@@ -198,9 +198,7 @@ function drawBiz3() {
 }
 function drawBizTags(c) {
   for (const B of BIZ) {
-    if (!inView(B.x, B.y, 40)) continue;
-    const p = project(B.x, 46, B.y, _pp); if (!p || p.w > 1400) continue;
-    tagPill(B.name + (B.own ? (B.shutT > 0 ? ' · ĐÓNG CỬA' : ' · ' + fmtMoney(B.cash)) : ''), p.x, p.y, B.col, false);
+    tagAt(B, B.x, B.y, 46, B.name + (B.own ? (B.shutT > 0 ? ' · ĐÓNG CỬA' : ' · ' + fmtMoney(B.cash)) : ''), B.col);
   }
 }
 function bizIcon(c, x, y, s, B) {

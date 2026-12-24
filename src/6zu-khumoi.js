@@ -325,7 +325,7 @@ function kmTick(dt) {
   for (const V of [KM.VL, KM.VT]) { if (!V.live) V.full = false; else if (!V.full && !(V.coolT > 0)) { V.full = true; kmFill(V); } }
   const x = kmX(330), y = kmY(0); if (GFX.level !== 'low' && dist2(cam.x, cam.y, x, y) < 520 * 520) addPart('smoke', x + rr(-4, 4), y + rr(-4, 4), rr(-3, 5), rr(-3, 3), 3.2, 2.2, { g: 205, h: 19, vh: 9, grow: 3 });
   // the first time in each place
-  if (P.active && G.state === 'play') for (const [k, i, V] of [['v', kmInV(P.x, P.y, -10), KM.VL], ['t', kmInT(P.x, P.y, -10), KM.VT]]) { if (i && KM.at !== k) { KM.at = k; toast(V.name, 3); if (!KM.seen[k]) { KM.seen[k] = 1; xpGain(60, 'lần đầu ghé khu mới'); } } else if (!i && KM.at === k) KM.at = null; }
+  if (P.active && G.state === 'play') for (const [k, i, V] of [['v', kmInV(P.x, P.y, -10), KM.VL], ['t', kmInT(P.x, P.y, -10), KM.VT]]) { if (i && KM.at !== k) { KM.at = k; /* the name is on the gate */ if (!KM.seen[k]) { KM.seen[k] = 1; xpGain(60, 'lần đầu ghé khu mới'); } } else if (!i && KM.at === k) KM.at = null; }
 }
 function kmSaveData() { return { s: Object.keys(KM.seen), d: KM.day }; }
 function kmRestore(s) { KM.seen = {}; KM.at = null; KM.day = s && Number.isFinite(+s.d) ? +s.d : 0; for (const k of s && Array.isArray(s.s) ? s.s : []) if (k === 'v' || k === 't') KM.seen[k] = 1; }

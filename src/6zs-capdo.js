@@ -39,11 +39,10 @@ function xpGain(n, why) {
   if (!(n > 0) || G.state === 'title') return;
   if (TRO.rest > 0) n *= 1 + TRO.lv * 0.1;   // well rested at home (6zzz2-phongtro.js)
   SKL.xp = Math.min(lvNeed(LV_MAX), SKL.xp + n);
-  if (why && n >= 1) toast('+' + Math.round(n) + ' kinh nghiệm · ' + why, 1.8);
   const lv = lvOf(SKL.xp); if (lv <= SKL.lv) return;
   SKL.lv = lv; SKL.upT = G.t + 6; sfxSuccess();
   const s = 'Có ' + skFree() + ' điểm kỹ năng · ' + (IN.touch ? 'chạm ô CẤP ở góc phải' : 'bấm P') + ' để học';
-  if (G.mission) toast('Lên cấp ' + lv + '! ' + s, 4); else bigMsg('LÊN CẤP ' + lv, s, 'good', 3);
+  toast('Lên cấp ' + lv + '! ' + s, 3);   // one line below, not across the middle of the screen
   floatText(P.x, P.y - 26, 'LÊN CẤP ' + lv + '!', '#ffd34d');
   save();
 }

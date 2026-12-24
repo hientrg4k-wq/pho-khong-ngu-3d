@@ -62,7 +62,7 @@ function seasonLook() {
 let SEASON_SAID = null;
 function seasonTick() {
   const k = seasonKey();
-  if (SEASON_SAID !== k) { if (SEASON_SAID !== null && G.state === 'play') toast(SEASONS[k].say, 3); SEASON_SAID = k; }
+  SEASON_SAID = k;   // said nowhere any more: the season stands beside the clock
 }
 
 /* ---------- the day's rhythm (the user asked: a daily schedule) ----------

@@ -647,9 +647,7 @@ function drawStory3() {
 }
 function drawStoryTags(c) {
   const g = STORY_GARA;
-  if (!storyBase() || ZG.on || !inView(g.x, g.y, 40)) return;
-  const p = project(g.x, 48, g.y, _pp); if (!p || p.w > 1400) return;
-  tagPill('CĂN CỨ · ' + g.name, p.x, p.y, '#7ddf5a', false);
+  if (!storyBase() || ZG.on) return; tagAt(g, g.x, g.y, 48, 'CĂN CỨ · ' + g.name, '#7ddf5a');
 }
 function storyIcon(c, x, y, s) {
   c.save(); c.translate(x, y); c.scale(s, s);
