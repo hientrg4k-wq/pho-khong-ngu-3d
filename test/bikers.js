@@ -31,12 +31,12 @@ const { openGame, checker } = require('./lib');
     combatUpdate(1 / 60, { fire: true, mx: 0, my: 0 }); res.weap.thrown = (G.bottles || 0) - b0; res.weap.left = P.ammo.bottle;
     P.weapon = 'fist';
     // ---- a pack ----
-    clearCars(); peds.length = 0;
+    clearCars(); peds.length = 0; GANG.spawnT = 9999; RUMBLE.on = false;   // clearGangs lets gangs come again: no chance fight in the middle of the ride
     P.x = 4 * CELL + 30; P.y = 4 * CELL + 200; cam.x = P.x; cam.y = P.y;
     let p = null; for (let k = 0; k < 20 && !p; k++) p = spawnPack(P.x, P.y, 300, 900, true);
     res.pack = { ok: !!p };
     if (!p) return res;
-    p.harassCD = 9999;
+    p.harassCD = p.copCD = 9999;   // (the police have their own part below)
     const riders = p.crew.members;
     res.pack.n = p.bikes.length; res.pack.moto = p.bikes.every(v => v.type === 'moto' && v.tuned && v.biker === p);
     res.pack.riders = riders.length; res.pack.mounted = riders.every(e => e.inCar && e.inCar.riders.includes(e));
@@ -70,6 +70,7 @@ const { openGame, checker } = require('./lib');
       if (t % 20 === 0 && p.mode === 'harass') for (const v of p.bikes) { near += dist(v.x, v.y, P.x, P.y) < 260 ? 1 : 0; nn++; }
     }
     res.harass = { saw: sawHarass, near: Math.round(near / Math.max(1, nn) * 100) / 100, bottles: (G.bottles || 0) - th0, hurt: Math.round(hp0 - P.hp), hate: p.crew.hate > 0, said: riders.some(e => e.say) };
+    RUMBLE.on = true;
     // ---- police: a patrol car comes by: jeer, then run, and the car gives chase ----
     p.mode = 'cruise'; p.harassCD = 9999; p.copCD = 0;
     if (!p.bikes.some(v => v.riders.length && !v.dead)) {   // a bottle hit made them get off and fight: back on the bikes
