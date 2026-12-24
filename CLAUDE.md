@@ -4,7 +4,7 @@ Game thế giới mở 3D góc nhìn thứ ba chạy trong trình duyệt: đi b
 
 Người dùng là người mới học lập trình. Trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu. Mọi chữ hiện trong game cũng viết bằng tiếng Việt.
 
-**Làm nhanh, ít token (người dùng yêu cầu):** đọc đúng đoạn cần (grep/sed, không đọc cả file), gộp nhiều lệnh độc lập vào một lần gọi, sửa bằng script khi nhiều chỗ, chạy test liên quan trước rồi chạy cả bộ ở nền trong lúc commit/viết tài liệu, không hỏi lại khi việc đã rõ, báo cáo ngắn.
+**Làm nhanh, ít token (người dùng yêu cầu):** đọc đúng đoạn cần (grep/sed, không đọc cả file), gộp nhiều lệnh độc lập vào một lần gọi, sửa bằng script khi nhiều chỗ, sửa nhỏ thì **chỉ chạy các bài test liên quan** (khoảng 10–15 bài, có `smoke`), cả bộ chỉ khi sửa lớn (lái xe, đánh nhau, bản đồ) hoặc trước khi gộp vào `main`, không hỏi lại khi việc đã rõ, báo cáo ngắn.
 
 **Sau mỗi phần làm xong (người dùng yêu cầu):** cuối câu trả lời đề xuất 2–3 việc nâng cấp tiếp theo, mỗi việc một dòng kèm độ khó (Dễ/Vừa/Khó). Ưu tiên việc nối tiếp phần vừa làm, rồi đến `SO-SANH.md`. Chỉ đề xuất, chờ anh chọn rồi mới làm.
 
