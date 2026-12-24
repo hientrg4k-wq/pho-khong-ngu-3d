@@ -52,6 +52,8 @@ const { openGame, checker } = require('./lib.js');
     const m3 = G.mission, v3 = m3 && m3.car;
     res.dbg3 = [STORY.done, G.mission && G.mission.nv, STORY.next, G.over, G.stars, P.hp, document.getElementById('toast').textContent, document.getElementById('bigT').textContent, document.getElementById('bigS').textContent];
     if (!m3) return res;
+    // a wave must come even when every junction is in sight (the long view of the HIGH level kept NV2 waiting for ever)
+    { const iv = inView, S = STORY_SHOP(); inView = () => true; const n = storyZNode(S.x, S.y, 380, 700, 0); inView = iv; res.seenNode = !!n && dist(n.x, n.y, S.x, S.y) <= 700; }
     res.nv3 = !!m3 && m3.nv === 3 && v3 && v3.story.includes(SAU_LOOK);
     enterCar(v3); step(2);
     park(v3, STORY_GARA.x + Math.cos(STORY_GARA.a) * 40, STORY_GARA.y + Math.sin(STORY_GARA.a) * 40); step(3);
@@ -128,6 +130,7 @@ const { openGame, checker } = require('./lib.js');
   c.check('NV2: dựng rào chắn được (nút RÀO hiện)', r.sbar && r.bar);
   c.check('NV2: zombie đợt đi vào, không bị xóa ban ngày', r.wave && r.zStory);
   c.check('NV2: qua 3 đợt là xong', r.win2);
+  c.check('mọi ngã tư đều trong tầm nhìn thì đợt zombie vẫn tới', r.seenNode);
   c.check('NV3: xe Chú Sáu chở Chú Sáu và Thảo', r.nv3);
   c.check('NV3: tới gara có zombie, Chú Sáu xuống đánh', r.clear);
   c.check('NV3: dọn xong thì dựng rào 4 chỗ', r.bars && r.win3);

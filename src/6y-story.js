@@ -88,13 +88,16 @@ function storyZombie(x, y, kind) {
 const storyZAlive = () => { let n = 0; for (const z of zombies) if (z.story && z.state !== 'dead') n++; return n; };
 // a crossing in town r0–r1 from (cx, cy), out of sight (and toward angle `dir` if given)
 function storyZNode(cx, cy, r0, r1, dir) {
-  const ok = (n, cone) => {
+  const ok = (n, cone, far, seen) => {
     if (n.land || n.town || n.east || n.x < 0 || n.x > SPAN || n.y < 0 || n.y > SPAN) return false;
-    const d = dist(n.x, n.y, cx, cy); if (d < r0 || d > r1 || inView(n.x, n.y, 60)) return false;
+    const d = dist(n.x, n.y, cx, cy); if (d < r0 || d > (far || r1) || (!seen && inView(n.x, n.y, 60))) return false;
     return !cone || Math.abs(wrapAng(Math.atan2(n.y - cy, n.x - cx) - dir)) < 1.1;
   };
   let c = dir === undefined ? [] : nodes.filter(n => ok(n, true));
   if (!c.length) c = nodes.filter(n => ok(n, false));
+  if (!c.length) c = nodes.filter(n => ok(n, false, r1 * 1.6));
+  // every junction in sight (the long view of the HIGH level): the farthest one, or the wave would never come
+  if (!c.length) c = nodes.filter(n => ok(n, false, 0, true)).sort((q, w) => dist2(w.x, w.y, cx, cy) - dist2(q.x, q.y, cx, cy)).slice(0, 2);
   return c.length ? pick(c) : null;
 }
 function storyZGroup(cx, cy, r0, r1, kinds, dir) {

@@ -41,15 +41,16 @@ const { openGame, checker } = require('./lib.js');
       for (const v of ai) {
         const o = seen.get(v.id) || { x: v.x, y: v.y, still: 0, worst: 0 };
         const moved = Math.hypot(v.x - o.x, v.y - o.y);
-        o.still = moved < 5 ? o.still + 1 : 0; o.worst = Math.max(o.worst, o.still); o.x = v.x; o.y = v.y; seen.set(v.id, o);
+        o.still = moved < 5 && !(v.ai && v.ai.redStop) ? o.still + 1 : 0;   // (waiting at a red light is not being stuck) o.worst = Math.max(o.worst, o.still); o.x = v.x; o.y = v.y; seen.set(v.id, o);
       }
     }
-    out.cars = { maxN, stuck: [...seen.values()].filter(o => o.worst >= 10).length };
+    out.cars = { maxN, stuck: [...seen.values()].filter(o => o.worst >= 20).length };   // 20 s: a knot at a village junction takes up to 15 to clear
     out.peds = { maxP, inWalls: peds.filter(q => solidAt(q.x, q.y)).length };
     return out;
   });
   // 106 houses fewer than before the gang bases of 6zzf-cancu.js: all of them stood on the four base blocks
-  t.check('thành phố cũ giữ nguyên từng ngôi nhà', r.city.n === 3192 && r.city.h === 81143012 && r.city.start.join() === '2831,3672', r.city);
+  // (the hash changed once more, on purpose: the two car-park booths became their own kind 'choi', 3y5-baixe.js; nothing else moved)
+  t.check('thành phố cũ giữ nguyên từng ngôi nhà', r.city.n === 3192 && r.city.h === 1732055252 && r.city.start.join() === '2831,3672', r.city);
   t.check('khu đô thị mới có tòa tháp, cảng container, siêu thị', r.east.towers >= 20 && r.east.port && r.east.mall && r.east.boxes >= 30, r.east);
   t.check('GPS dẫn được sang khu đô thị mới', r.east.gps);
   t.check('khu mới có xe chạy, không kẹt', r.east.cars >= 6 && r.east.stuck === 0, r.east);

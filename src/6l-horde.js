@@ -346,8 +346,8 @@ function drawHordeTags(c) {
 }
 function drawHordeMap(c, X, Y, u) {
   drawBlastMap(c, X, Y, u);
-  // the nest: a red ring; the King: a big red dot
-  c.strokeStyle = 'rgba(255,75,92,0.8)'; c.lineWidth = 2; c.beginPath(); c.arc(X(NEST.x), Y(NEST.y), Math.max(5, NEST.r * u), 0, TAU); c.stroke();
+  // the nest: a small red mark, the same size at every zoom; the King: a big red dot
+  c.fillStyle = 'rgba(255,75,92,0.28)'; c.strokeStyle = 'rgba(255,75,92,0.9)'; c.lineWidth = 2; c.beginPath(); c.arc(X(NEST.x), Y(NEST.y), 9, 0, TAU); c.fill(); c.stroke(); mapHit(X(NEST.x), Y(NEST.y), 14, 'NÚI XÁC SỐNG · ổ zombie, hang của zombie chúa');
   const K = KING.e;
   if (K && K.state !== 'dead') { c.fillStyle = '#ff4b5c'; c.beginPath(); c.arc(X(K.x), Y(K.y), 7, 0, TAU); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
   // the horde's side: a red band on that edge of the city and arrows pointing in

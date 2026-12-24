@@ -19,6 +19,11 @@ const { openGame, checker } = require('./lib.js');
   c.check('ô ở góc màn hình, bấm vào mở HÀNH TRÌNH', ui.vis && ui.st === 'pause' && ui.scr && ui.rows === 7 && ui.ch === 5, ui);
   await p.evaluate(() => closeHt()); await p.keyboard.press('h'); const k1 = await p.evaluate(() => !document.getElementById('htScreen').hidden); await p.keyboard.press('h'); const k2 = await p.evaluate(() => [document.getElementById('htScreen').hidden, G.state]);
   c.check('phím H mở và đóng', k1 && k2[0] && k2[1] === 'play', { k1, k2 });
+  // the horn: B held while driving; on foot B does not honk
+  const horn = await p.evaluate(() => { const v = makeVehicle('sedan', P.x + 20, P.y, 0, { role: 'player' }); IN.keys.clear(); IN.keys.add('b'); const foot = readControls().horn; enterCar(v); const car = readControls().horn; update(1 / 30, 1 / 30); const on = v.hornOn; IN.keys.clear(); update(1 / 30, 1 / 30); const off = v.hornOn; exitCar(true); removeVehicle(vehicles.indexOf(v)); return { foot, car, on, off }; });
+  c.check('phím B khi lái là bóp còi', !horn.foot && horn.car && horn.on && !horn.off, horn);
+  // prices are in đồng, not in thousands
+  const low = await p.evaluate(() => Math.min(...Object.values(STORE_PRICE))); c.check('giá ở cửa hàng tính bằng đồng', low >= 5000, low);
   // a chapter ends
   const w = await p.evaluate(() => { HT.ch = 0; HT.noFilm = true; G.stars = 0; for (const q of HT_CH[0].L) HT.ok[q.id] = 1; const m0 = G.money; for (let i = 0; i < 120 && HT.ch === 0; i++) { update(1 / 30, 1 / 30); hudUpdate(1 / 30); } return { ch: HT.ch, d: G.money - m0, id: htNow().id, t: htTitle(), aut: htLock(1) }; });
   c.check('xong hết mục tiêu: sang chặng 2, có thưởng, mở khóa', w.ch === 1 && w.d >= 150000 && w.t === 'KẺ NỢ NẦN' && w.aut === '', w);

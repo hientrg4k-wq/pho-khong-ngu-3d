@@ -1455,14 +1455,15 @@ function drawParticles3() {
   for (const p of parts) {
     if (!inView(p.x, p.y, 60)) continue;
     const a = p.life / p.max;
-    if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4; }
+    if (p.h === undefined) { if (p.k === 'blood') { p.h = 10 + Math.random() * 3; p.vh = 10 + Math.random() * 35; } else p.h = p.k === 'smoke' ? 6 + Math.random() * 6 : p.k === 'debris' ? 4 : p.k === 'spark' ? 5 + Math.random() * 8 : p.k === 'puff' ? 11 : 3; }
+    if (p.vh === undefined) p.vh = p.k === 'smoke' ? 12 + Math.random() * 10 : p.k === 'debris' ? 60 + Math.random() * 80 : p.k === 'spark' ? 20 + Math.random() * 40 : p.k === 'fire' ? 12 + Math.random() * 12 : 4;
     if (p.k === 'mist') { p.vx *= 1 - Math.min(1, dt * 5); p.vy *= 1 - Math.min(1, dt * 5); p.vh -= 12 * dt; }
     if (p.k === 'jet') p.vh -= 60 * dt; else if (p.k === 'conf') { p.vh += (-9 - p.vh) * Math.min(1, dt * 3); if (p.h < 0.4) { p.h = 0.4; p.vx = p.vy = 0; } }
     p.h += p.vh * dt; if (p.k === 'debris' || p.k === 'spark') { p.vh -= 260 * dt; if (p.h < 0.6) { p.h = 0.6; p.vh = 0; } }
     else if (p.k === 'blood') { p.vh -= 300 * dt; if (p.h < 0.3) { p.life = 0; continue; } }
     else if (p.k === 'shell') { p.vh -= 320 * dt; if (p.h < 0.4) { p.h = 0.4; p.vh = Math.abs(p.vh) > 18 ? -p.vh * 0.35 : 0; p.vx *= 0.5; p.vy *= 0.5; p.vr = (p.vr || 0) * 0.5; } }
     switch (p.k) {
-      case 'smoke': { const g = p.g / 255 * (1 - R3.night * 0.55); qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, g, g, g * 1.02, a * 0.5); break; }
+      case 'smoke': { const n = 1 - R3.night * 0.55, g = (p.g === undefined ? 165 : p.g) / 255 * n, c = p.c; qPush(bn, p.x, p.z0 + p.h, p.y, p.r * 2.6, ...atCell(AT.smoke), p.x * 0.01, 1, c ? c[0] * n : g, c ? c[1] * n : g, c ? c[2] * n : g * 1.02, a * 0.5); break; }
       case 'fire': { const c = a > 0.6 ? [1, 0.88, 0.55] : a > 0.3 ? [1, 0.6, 0.24] : [0.8, 0.25, 0.12]; qPush(ba, p.x, p.z0 + p.h + 2, p.y, p.r * 2.2 * (0.6 + a * 0.6), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a); break; }
       case 'flame': { const c = a > 0.55 ? [0.75, 0.88, 1] : [0.3, 0.45, 1]; qPush(ba, p.x, p.z0 + p.h, p.y, p.r * 2 * (0.45 + a * 0.75), ...atCell(AT.fire), 0, 1, c[0], c[1], c[2], a * 0.8); break; }
       case 'spark': { const s = (p.sz || 2.4) * (p.sz ? 0.5 + a * 0.6 : 1), w = a > 0.55; qPush(ba, p.x, p.z0 + p.h, p.y, s, ...atCell(AT.spark), 0, 1, 1, w ? 0.95 : 0.7, w ? 0.7 : 0.3, Math.min(1, a * 1.4)); break; }

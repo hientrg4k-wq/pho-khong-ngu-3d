@@ -1093,6 +1093,11 @@ function bkTauntPack(p, dt, L, riding) {
   if (!(p.bestD < dT + 25)) { p.bestD = dT; p.slowT = 0; } else p.slowT = (p.slowT || 0) + dt;
   if (dT < 75 || p.slowT > 6) { p.bestD = Infinity; p.ringK = (p.ringK + p.ringDir + R.length) % R.length; T = R[p.ringK]; p.slowT = 0; if (L.ai) L.ai.cpts = null; }
   const tt = p.ringT || (p.ringT = { x: T.x, y: T.y, near: 40 }); tt.x = T.x; tt.y = T.y;
+  // pushed or turned into the yard: out over the nearest edge first, the war is not theirs
+  if (inArena(L.x, L.y, -6)) {
+    const A = ARENA, e = [[L.x - A.x0, A.x0 - 50, L.y], [A.x1 - L.x, A.x1 + 26, L.y], [L.y - A.y0, L.x, A.y0 - 50], [A.y1 - L.y, L.x, A.y1 + 50]].sort((q, w) => q[0] - w[0])[0];
+    tt.x = e[1]; tt.y = e[2]; if (!p.inYard && L.ai) L.ai.cpts = null; p.inYard = true;
+  } else p.inYard = false;
   L.ai.T = tt; L.ai.pack = null; L.ai.arrived = false; L.ai.vmax = L.d.max * 0.5;
   for (const v of riding) if (v !== L && v.ai && !v.ai.pack) v.ai.pack = L;
   // pipes, jeers and bottles at the war's people near the edge

@@ -85,7 +85,10 @@ function csgtUpdate(dt) {
     for (const v of u.bikes) if (!csgtLive(v) && vehicles.includes(v) && v !== P.car && !CSGT.gone.includes(v)) { v.siren = false; CSGT.gone.push(v); }
     u.bikes = u.bikes.filter(csgtLive);
     const left = BIKERS.packs.includes(p) ? p.bikes.filter(b => b.riders.length && csgtLive(b)) : [];
-    const near = left.filter(b => u.bikes.some(v => dist(v.x, v.y, b.x, b.y) < 1100));
+    // (they may come out up to 1300 away: until they have been close once, further off is not yet lost)
+    const seen = left.filter(b => u.bikes.some(v => dist(v.x, v.y, b.x, b.y) < (u.met ? 1100 : 1700))); u.lostT = seen.length ? 0 : (u.lostT || 0) + dt;
+    if (!u.met && left.some(b => u.bikes.some(v => dist(v.x, v.y, b.x, b.y) < 900))) u.met = true;
+    const near = seen.length || u.lostT > 5 ? seen : left;   // out of reach for a moment only: keep after them
     if (u.t <= 0 || !u.bikes.length || !near.length || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on) { csgtEnd(u); CSGT.units.splice(i, 1); continue; }
     for (const v of u.bikes) {
       v.siren = true; v.sayT -= dt;

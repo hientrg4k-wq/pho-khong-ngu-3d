@@ -83,7 +83,8 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **A / D** | Rẽ trái / phải |
 | **SPACE** hoặc **Num +** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
 | **SHIFT trái** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
-| **H** | Mở **HÀNH TRÌNH** như khi đi bộ (bóp còi hiện chỉ có nút **CÒI** trên điện thoại) |
+| **B** (giữ) | **Bóp còi** (điện thoại: nút **CÒI**) |
+| **H** | Mở **HÀNH TRÌNH** như khi đi bộ |
 | **Q** (giữ hoặc bấm nhanh) | **Nháy pha** xin đường: xe phía trước tấp vào lề cho anh vượt, xe ngược chiều cũng nép vào (thỉnh thoảng có tài xế lì không chịu né) |
 | **E** | Đổi **kiểu đèn**: tự động → cốt → pha (chiếu xa) → sương mù (rộng, gần) → tắt. Đồng hồ tốc độ hiện kiểu đèn đang bật |
 | **Z / C / X** | Xi nhan trái / xi nhan phải / đèn khẩn cấp (4 bên cùng nháy). Rẽ xong xi nhan tự tắt |
@@ -96,7 +97,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **R** | Đổi đài radio |
 | **O** | Bật / tắt **pô nổ** (cũng có trong menu ESC → PÔ NỔ). Bật thì nhả ga là pô nổ lụp bụp, phun lửa tới khi xe dừng hẳn |
 | **F** | Xuống xe. Xe bị lật ngửa thì chui ra ngay trước khi xe cháy |
-| **B** | Dựng rào chắn (trong Đêm Zombie và nhiệm vụ cốt truyện NV2, NV3) |
+| **B** (khi đi bộ) | Dựng rào chắn (trong Đêm Zombie và nhiệm vụ cốt truyện NV2, NV3) |
 | **K** | Gọi quân đội + công an dẹp loạn (trong Đại chiến băng đảng) |
 | **L** | Đã vào băng: **gọi điện cho băng**, một xe đàn em lái tới đi cùng anh (30.000₫) · trong Đại chiến băng đảng: gọi tiếp viện cho băng của anh (50.000₫ một lần) |
 | **Chuột trái** hoặc **Num 0** | **Bắn từ trên xe** (cần súng). Game tự nhắm kẻ địch gần hướng nhìn nhất; không có ai thì bắn theo hướng camera. Trên **xe máy** cầm đao/kiếm/thương thì **chém** người ở sát bên |

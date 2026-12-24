@@ -59,7 +59,7 @@ const STORE_K = {
   thu: { name: 'NHÀ THUỐC', open: [[6, 23]], col: '#5fe0a0', icon: '💊', p: 'stThu', hint: 'MUA THUỐC', t: ['NHÀ THUỐC', 'NHÀ THUỐC SỐ 2'], n: 2 },
   net: { name: 'QUÁN NET', open: [[0, 24]], col: '#8fa8ff', icon: '🖥', p: 'stNet', hint: 'CHƠI GAME', t: ['NET CAO THỦ', 'NET ĐÊM'], n: 2 },
 };
-const STORES = [], STORE_PRICE = { pho: 40, water: 10, bread: 25, hair: 150, dye: 300, pill: 200, net: 20 };
+const STORES = [], STORE_PRICE = { pho: 40000, water: 10000, bread: 25000, hair: 150000, dye: 300000, pill: 200000, net: 20000 };
 const SALON = { H: null, cars: null };
 for (const k in STORE_K) { const S = STORE_K[k]; S.k = k; for (const q of ['hi', 'ask', 'sell', 'talk']) S[q] = S.p + q[0].toUpperCase() + q.slice(1); }
 // u across the front, d inward: the counter stands across the back, a gap on the right to walk behind it
