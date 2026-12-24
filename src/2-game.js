@@ -1141,7 +1141,7 @@ function hurtPlayer(d, from) {
   if (CLP.sit && !CLP.sit.tr) clStand();
   d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
-  P.hp -= d; P.hurtT = 0.5; flashRed();
+  P.hp -= d; P.hurtT = 0.5; P.hitAt = G.t; flashRed();
   if (d > 4) voxHurt(P, P.hp <= 0 ? 'down' : 'hit', 'M');
   hurtFx(d, from);
   if (MELEE_NOW && from !== undefined && P.hp > 0) fpHitPlayer(-Math.cos(from), -Math.sin(from));   // the blow pushes (6zi-fightphys.js)
