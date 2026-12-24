@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Phố Không Ngủ">
 <style>:root{color-scheme:light}html,body{margin:0;padding:0}[hidden]{display:none!important}</style>
 <title>Phố Không Ngủ 3D</title>
 <meta name="claude:search" content="Game hành động thế giới mở 3D chơi ngay trong trình duyệt, lấy bối cảnh một thành phố ven biển Việt Nam về đêm. Người chơi đi bộ, lái ô tô và xe máy, drift, chạy xe ôm, đua đêm, đấu súng với cảnh sát, rủ đồng đội và sống sót qua chế độ Đêm Zombie. Đồ họa 3D tự viết bằng WebGL có ngày đêm, mưa, bóng đổ; có chơi online.">
@@ -467,6 +468,32 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 #kq { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 6; text-align: center; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; pointer-events: none; }
 @media (max-height: 480px) { #kq { top: 4px; } }
 #kq[hidden] { display: none; } #kq div { display: none; } #kq.bia div { display: block; position: relative; margin-top: 8px; width: min(320px, 70vw); height: 18px; border-radius: 9px; background: linear-gradient(90deg, #a3261c, #d9912a 30%, #58a94a 45%, #58a94a 55%, #d9912a 70%, #a3261c); box-shadow: 0 0 0 2px #0008; } #kq.luc div { background: linear-gradient(90deg, #4c9a52, #d9c22a 50%, #c8281e); } #kq.luc s { display: none; } #kq s { position: absolute; left: 46.5%; width: 7%; top: 0; bottom: 0; background: #ffe66b; } #kq i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 4px #000; }
+/* a low frame: a phone held sideways inside the bars of a web page (claude.ai on an iPhone leaves about 741 x 316).
+   Top: the map, what to do, money and the small buttons. Below: smaller thumb buttons, words only between them (test/manthap.js) */
+.touch:not(.cut) #subs{bottom:max(24%,calc(27.3vh + 14px))}
+@media (orientation:landscape) and (max-height:400px){
+.touch{--mm:88px;--gt:max(6px,env(safe-area-inset-top,0px));--gb:max(8px,env(safe-area-inset-bottom,0px))}
+.touch #btns{transform:scale(.78);transform-origin:right bottom}.touch #steer{transform:scale(.8);transform-origin:left bottom}
+.touch #tr{display:grid;grid-template-columns:auto auto;justify-items:end;align-items:center;gap:2px 8px}
+.touch #stars{grid-area:1/1}.touch #money{grid-area:1/2;font-size:18px}.touch #stars svg{width:15px}
+.touch .lvRow{grid-area:2/1/auto/span 2}.touch #dly,.touch #lv{padding:4px 0}
+.touch #weap{grid-area:3/1;padding:7px 10px;max-width:128px;overflow:hidden;white-space:nowrap}.touch #tr>.row{grid-area:3/2;gap:6px}.touch .iconbtn{width:32px;height:32px}
+.touch #clock{position:absolute;right:0;top:calc(100% + 4px);font-size:11.5px;white-space:nowrap}
+.touch #tl{gap:4px}.touch .bars{gap:3px}.touch .bar{height:5px}.touch #speed{display:none}.touch #fps{position:absolute;left:7px;top:7px}
+.touch #mprog,.touch #htBox{top:calc(var(--gt) + var(--mm) + 34px);width:132px;padding:4px 7px 6px}
+.touch #mprog .mpA,.touch #mprog .mpD,.touch #mprog .mpL{display:none}
+.touch #mprog .mpN,.touch #mprog.new .mpN,.touch #htBox strong{font-size:11.5px;margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.touch #obj,.touch #toast,.touch #hint,.touch:not(.cut) #subs{left:calc(var(--gl) + var(--mm) + 10px);right:calc(var(--gr) + 240px);transform:none;width:fit-content;max-width:none;margin:0 auto}
+.touch #obj{top:var(--gt);padding:5px 12px}.touch #objText{font-size:13px;line-height:1.3}.touch #objSub{font-size:11px;margin-top:2px}
+.touch:has(#fsBtn:not([hidden])) #obj{right:calc(var(--gr) + 282px)}
+.touch #toast{top:calc(var(--gt) + 73px);bottom:auto;padding:5px 13px;border-radius:14px;font-size:12.5px;line-height:1.35}
+.touch #hint,.touch:not(.cut) #subs{left:calc(var(--gl) + 140px);right:calc(var(--gr) + 252px)}
+.touch #hint{top:calc(var(--gt) + 121px);bottom:auto;font-size:12px}
+.touch:not(.cut) #subs{bottom:max(calc(var(--gb) + 92px),calc(27.3vh + 14px));padding:4px 11px;font-size:13px;line-height:1.35}
+.touch #joyzone{height:auto;top:calc(var(--gt) + var(--mm) + 86px)}.touch #lookzone{top:calc(var(--gt) + 100px)}
+.touch #joy{width:114px;height:114px;margin:-57px 0 0 -57px;top:calc(100% - var(--gb) - 62px)}
+#cutBar i{height:8vh}#cutBar button{bottom:0;font-size:13px;padding:4px 8px}body.cut #subs{bottom:1px;padding:2px 8px;font-size:13.5px;line-height:1.35;max-width:calc(100vw - 2*var(--gr) - 200px)}
+}
 </style>
 </head>
 <body class="booting">
@@ -45616,7 +45643,8 @@ for (const ev of ['mousedown', 'keydown']) window.addEventListener(ev, fsComeBac
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function fsLabel() { const on = !!fsEl(); $('pFull').textContent = 'TOÀN MÀN HÌNH: ' + (on ? 'BẬT' : 'TẮT'); $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
-function fsFail() { if (FS.warned) return; FS.warned = true; toast('Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
+const isIPhone = /iPhone|iPod/.test(navigator.userAgent);   // Safari there lets only films fill the screen, never a page
+function fsFail() { if (FS.warned) return; FS.warned = true; toast(isIPhone ? 'iPhone không cho trang web chạy toàn màn hình' : 'Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
 function fsEnter(quiet) {
   const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!rq || !fsOk()) { if (!quiet) fsFail(); return; }

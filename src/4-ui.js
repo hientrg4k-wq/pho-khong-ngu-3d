@@ -815,7 +815,8 @@ for (const ev of ['mousedown', 'keydown']) window.addEventListener(ev, fsComeBac
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function fsLabel() { const on = !!fsEl(); $('pFull').textContent = 'TOÀN MÀN HÌNH: ' + (on ? 'BẬT' : 'TẮT'); $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
-function fsFail() { if (FS.warned) return; FS.warned = true; toast('Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
+const isIPhone = /iPhone|iPod/.test(navigator.userAgent);   // Safari there lets only films fill the screen, never a page
+function fsFail() { if (FS.warned) return; FS.warned = true; toast(isIPhone ? 'iPhone không cho trang web chạy toàn màn hình' : 'Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
 function fsEnter(quiet) {
   const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!rq || !fsOk()) { if (!quiet) fsFail(); return; }
