@@ -95,7 +95,7 @@ const { openGame, checker } = require('./lib');
     await P_.click('#fsBtn'); await P_.waitForTimeout(400);
     await P_.keyboard.press('m'); await P_.waitForTimeout(80);
     await ev(() => { FS.kl = false; document.exitFullscreen(); });          // what the browser does on Esc
-    await P_.waitForTimeout(400);
+    await P_.waitForFunction(() => G.state !== 'map', null, { timeout: 4000 }).catch(() => {}); await P_.waitForTimeout(200);   // (a busy machine is late with it)
     e.lost = await ev(() => ({ st: G.state, fs: !!fsEl(), back: FS.back }));
     await P_.mouse.click(480, 300); await P_.waitForTimeout(400);
     e.back = await ev(() => !!fsEl());

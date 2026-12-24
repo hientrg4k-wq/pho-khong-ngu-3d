@@ -4,6 +4,9 @@ const { openGame, checker } = require('./lib.js');
 (async () => {
   const { browser, page, errors } = await openGame();
   const t = checker('physics');
+  // the real car bodies (XED) load after the game has started
+  await page.evaluate(() => { if (typeof XED === 'undefined' && !XE.asked) { XE.asked = true; BOOT.more('xedata'); } });
+  await page.waitForFunction(() => typeof XED !== 'undefined', null, { timeout: 60000 });
   const r = await page.evaluate(() => {
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const out = {};
