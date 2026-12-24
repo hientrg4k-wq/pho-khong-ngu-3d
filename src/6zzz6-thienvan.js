@@ -70,7 +70,7 @@ function tvnPlan(n) {
   if (p === 4 && full < 2) L.push(full ? 'sieutrang' : 'nguyetthuc');
   if (com) L.push('saochoi'); if (p === 7 || p === 1 && R(73, 2)) L.push('saobang');
   if (p === (R(74, 2) ? 6 : 2)) L.push('cucquang'); if (p === (R(76, 2) ? 3 : 6)) L.push('hanhtinh');
-  if (p === 5 || p === 0 && !com) L.push('giong');   // a night of thunder: the creatures come (6zzz7-thanthu.js)
+  if (p === 5 || p === 0 && !com || !L.length && hash3(n, 77, 9) % 3 === 0) L.push('giong');   // a night of thunder: the creatures come (6zzz7-thanthu.js); some more of them by chance
   if (p === 7 && R(78, 2)) L.push('nhatthuc'); if (p === 1) L.push('haoquang'); if (p === 3) L.push('ngusac');
   if (p !== 5 && hash3(n, 79, 7) % 3 === 0) L.push('caulua'); return L;
 }
@@ -167,6 +167,6 @@ function tvnBook(L, row) {
 const tvnTime = w => Math.floor(w[0]) + 'h–' + Math.floor(w[1] % 24) + 'h';
 const tvnSaveData = () => ({ s: Object.keys(TVN.seen), a: TVN.all, r: Object.keys(THU.rel), q: Object.keys(THU.seen), b: THU.all });
 function tvnRestore(s) {
-  tvnStopAll(); thuStop(); TVN.seen = {}; THU.rel = {}; THU.seen = {}; TVN.past = {}; TVN.all = s && s.a ? 1 : 0; THU.all = s && s.b ? 1 : 0; if (!s) return;
+  tvnStopAll(); thuStop(); TVN.seen = {}; THU.rel = {}; THU.seen = {}; TVN.past = {}; TVN.all = s && s.a ? 1 : 0; THU.all = s && s.b ? +s.b : 0; if (!s) return;
   for (const k of TVN_O) if (Array.isArray(s.s) && s.s.includes(k)) TVN.seen[k] = 1; for (const k of THU_O) { if (Array.isArray(s.q) && s.q.includes(k)) THU.seen[k] = 1; if (Array.isArray(s.r) && s.r.includes(k)) THU.rel[k] = 1; }
 }

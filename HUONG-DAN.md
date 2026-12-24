@@ -1212,10 +1212,11 @@ Nhiệm vụ dẹp băng có một tiểu đội ngồi sẵn trên **xe chở q
 
 ### Thần thú đêm giông
 
-- Đêm nào **mưa to sấm chớp**, giữa những tia sét có thể thấy một con thần thú bay ngang thành phố: 🐉 **Rồng** đuổi theo viên ngọc, 🔥 **Phượng hoàng**, 🐋 **Cá Ông**, 🐢 **Rùa Vàng** chở tháp ngậm gươm, 🕊️ **đàn chim Lạc**.
+- Đêm nào **mưa to sấm chớp**, giữa những tia sét có thể thấy **10 loài thần thú** bay ngang thành phố: 🐉 **Rồng** đuổi theo viên ngọc, 🔥 **Phượng hoàng**, 🐋 **Cá Ông**, 🐢 **Rùa Vàng** chở tháp ngậm gươm, 🕊️ **đàn chim Lạc**, 🦄 **Kỳ Lân** bờm lửa, 🐎 **Ngựa Sắt Thánh Gióng** phun lửa, 🐅 **Ngũ Hổ** năm màu, 🐘 **Voi Chín Ngà**, 🎏 **đàn Cá Chép**.
+- **Hiện hoàn toàn ngẫu nhiên**, từng đợt nối nhau, mỗi đợt một kiểu: một con đi riêng, **hai con quấn lấy nhau**, 2–4 loài khác nhau bay xen kẽ, **mẹ dẫn đàn con**, hoặc hiếm hơn là **HỘI THẦN THÚ** với gần đủ mặt các loài. Mỗi con một màu, một cỡ, một đường bay khác nhau (rồng có 5 màu). Đồ họa càng cao thì càng nhiều con cùng lúc (tới 10).
 - Nghe tiếng gầm lạ hay thấy dòng *"Có gì đó đang bay trong mây giông..."* thì ngẩng lên, hoặc bấm **G** để mắt tự nhìn theo nó.
-- Con nào bay qua cũng **đánh rơi một báu vật**, có cột sáng chỉ chỗ. Tới nhặt được 150.000₫. Đủ năm món được thêm **1.000.000₫** và danh hiệu Người Của Trời.
-- **Muốn gặp ngay:** Esc → **SỰ KIỆN** → **THẦN THÚ ĐÊM GIÔNG** → chọn con muốn xem, trời nổi giông liền.
+- Con nào bay qua cũng **đánh rơi một báu vật**, có cột sáng chỉ chỗ. Tới nhặt được 150.000₫. Đủ mười món được thêm **1.000.000₫** và danh hiệu Người Của Trời.
+- **Muốn gặp ngay:** Esc → **SỰ KIỆN** → **THẦN THÚ ĐÊM GIÔNG** → chọn **Ngẫu nhiên**, **Hội thần thú** hoặc con muốn xem (các con khác bay theo sau), trời nổi giông liền.
 - Đã gặp con nào, có báu vật gì đều ghi trong **SỔ TAY** (điện thoại **U**).
 
 ### Bầu trời: khinh khí cầu, dù lượn, cáp treo

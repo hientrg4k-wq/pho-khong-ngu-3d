@@ -364,6 +364,8 @@ body:not(.zmode):not(.sbar) #bBar{display:none}
 #storyList .actH{margin:14px 0 4px;font-size:15px;letter-spacing:.08em;color:#ffd34d}
 #choiceScreen .sub{margin:0 0 10px;font-size:14px;line-height:1.45;color:#e2ddd0;max-width:540px}
 #choiceList{display:grid;gap:8px}
+#choiceList.two{grid-template-columns:1fr 1fr;gap:6px}
+#choiceList.two .btn{padding:9px 10px;font-size:13px;line-height:1.25}
 #storyList{display:grid;gap:10px}
 #cutBar{display:none}body.cut #cutBar{display:block;position:fixed;inset:0;z-index:4;pointer-events:none}#cutBar i{position:absolute;left:0;right:0;height:11.5vh;background:#000;animation:cutIn .6s ease-out}#cutBar i:first-child{top:0}#cutBar i:nth-child(2){bottom:0}@keyframes cutIn{from{height:0}}
 #cutBar button{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:3vh;pointer-events:auto;border:0;background:none;color:#e9e2cf;font:600 14px/1.6 system-ui,sans-serif;opacity:.8;padding:6px 10px;cursor:pointer}

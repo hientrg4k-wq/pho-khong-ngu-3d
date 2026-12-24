@@ -93,7 +93,7 @@ function evMore() {
   const $i = id => document.getElementById(id), st = (id, row, on, txt) => { $i(id).textContent = on ? txt : ''; $i(row).classList.toggle('on', !!on); }, busy = !!G.mission || G.stars > 0 || ZG.on || HORDE.on || BRAWL.on || BLAST.on || TC.on || DP.on;
   $i('pParade').textContent = DBI.on ? 'DỪNG LỄ DUYỆT BINH' : 'XEM LỄ DUYỆT BINH'; $i('pParade').disabled = !DBI.on && busy; st('evParadeSt', 'evParade', DBI.on, 'ĐANG DIỄN RA');
   $i('pFlood').textContent = CUU.on ? 'BỎ CỨU TRỢ' : 'ĐI CỨU TRỢ BÃO LŨ'; $i('pFlood').disabled = !CUU.on && busy; st('evFloodSt', 'evFlood', CUU.on, 'ĐANG LÀM · CÒN ' + cuuSpots().length + ' ĐIỂM');
-  evBig($i, st, busy); { const k = TVN.live.length && TVN.live[TVN.live.length - 1].k; st('evTroiSt', 'evTroi', !!k, k ? 'ĐANG CÓ ' + TVN_K[k].n.toUpperCase() : ''); st('evThuSt', 'evThu', !!THU.on, THU.on ? THU_K[THU.on.k].n.toUpperCase() + ' ĐANG BAY QUA' : ''); }
+  evBig($i, st, busy); { const k = TVN.live.length && TVN.live[TVN.live.length - 1].k; st('evTroiSt', 'evTroi', !!k, k ? 'ĐANG CÓ ' + TVN_K[k].n.toUpperCase() : ''); st('evThuSt', 'evThu', !!THU.on, THU.on ? (THU.fly.length > 1 ? THU.fly.length + ' THẦN THÚ' : THU_K[THU.on.k].n.toUpperCase()) + ' ĐANG BAY QUA' : ''); }
   const E = SE.on; for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) $i(id).disabled = busy || DBI.on || !!E; st('evPhoSt', 'evPho', E, E ? 'ĐANG CÓ ' + SE_NAME[E.kind] : '');
 }
 function evMoreInit() {

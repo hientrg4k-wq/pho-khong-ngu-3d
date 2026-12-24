@@ -81,7 +81,7 @@ const SCHOICE = { cb: null };
 function storyChoice(title, sub, opts, cb) {
   SCHOICE.cb = cb; G.state = 'choice'; releaseInputs();
   document.getElementById('choiceT').textContent = title; document.getElementById('choiceS').textContent = sub;
-  const L = document.getElementById('choiceList'); L.innerHTML = '';
+  const L = document.getElementById('choiceList'); L.innerHTML = ''; L.classList.toggle('two', opts.length > 8);
   opts.forEach((o, i) => {
     const b = document.createElement('button'); b.className = 'btn' + (i ? '' : ' zom'); b.textContent = (i + 1) + ' · ' + o;
     b.addEventListener('click', () => storyChoose(i)); L.appendChild(b);
