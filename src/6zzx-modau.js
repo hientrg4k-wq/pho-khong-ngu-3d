@@ -66,7 +66,7 @@ function mdBegin(m) {
     { e0: [x - 34, 22, y - 34], e1: [x - 20, 18, y - 30], t0: cutAt(x + 26, y + 14, 12), d: 4,
       on: () => { if (!m.crew) mdThugs(m, x + 52, y + 30, 3, 110); for (const q of m.crew.members) { q.a = Math.atan2(y - q.y, x - q.x); q.post = { x: q.x, y: q.y, a: q.a }; } },
       say: () => { storySay('Đạt Lùn', 'Thằng Minh đây rồi! Tiền của bà Tám đâu?', 2.6); storySay('Minh', 'Anh nói bà cho tôi khất thêm một tuần.', 2.4); storySay('Đạt Lùn', 'Tuần cái đầu mày! Mày biết bố mày là ai không? Anh em, cho nó biết mặt!', 3.6); } },
-  ], () => { if (G.mission !== m) return; m.stage = 'danh'; gangProvoke(m.crew); CAM.yaw = P.a = P.aimYaw = Math.atan2(m.crew.members[0].y - P.y, m.crew.members[0].x - P.x); CAM.pitch = 0.2; mdHelp(IN.touch ? 'Chạm nút BẮN để đấm, giữ NGẮM để đỡ đòn' : 'CHUỘT TRÁI để đấm · giữ CHUỘT PHẢI để đỡ, đỡ đúng lúc thì phản đòn'); });
+  ], () => { if (G.mission !== m) return; m.stage = 'danh'; gangProvoke(m.crew); CAM.yaw = P.a = P.aimYaw = Math.atan2(m.crew.members[0].y - P.y, m.crew.members[0].x - P.x); CAM.pitch = 0.2; mdHelp(IN.touch ? 'Chạm nút ĐẤM để đấm · giữ nút ĐỠ để đỡ, đỡ đúng lúc thì phản đòn' : 'CHUỘT TRÁI để đấm · giữ CHUỘT PHẢI để đỡ, đỡ đúng lúc thì phản đòn'); });
   return true;
 }
 function mdHelp(t) { MD.help = t; MD.at = G.t; toast(t, 5); }

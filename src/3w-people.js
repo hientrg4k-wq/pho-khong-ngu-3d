@@ -11,15 +11,23 @@ const RP_MEN = [], RP_WOM = [];
 const RP_FAB = { nathan: [0, 0.9, 0.1, 1, 0, 0], manuel: [0, 1, 0, 1, 0, 0], eric: [0, 0, 0.8, 0, 0, 1], tuan: [0, 0, 0.8, 0, 0, 1], sophia: [0, 0, 0.7, 1, 0, 0], carla: [0, 0.3, 0.6, 0, 0, 0.9], claudia: [0, 0, 0.7, 0, 0, 1], lan: [0, 0, 0.7, 0, 0, 1] };
 const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
 const VS_SKIN = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr;
 uniform mat4 uVP; uniform highp sampler2D uBones;
 out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
 void main() {
-  int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
-  for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
+  int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0); float sz = 0.0;
+  for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; vec4 a1 = texelFetch(uBones, ivec2(k, r), 0), b1 = texelFetch(uBones, ivec2(k + 1, r), 0), c1 = texelFetch(uBones, ivec2(k + 2, r), 0); a += w * a1; b += w * b1; c += w * c1; sz += w * sqrt((dot(a1.xyz, a1.xyz) + dot(b1.xyz, b1.xyz) + dot(c1.xyz, c1.xyz)) / 3.0); }
   vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
-  vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
+  mat3 m = mat3(a.xyz, b.xyz, c.xyz); vec4 j = vec4(0.0, 0.0, 0.0, 1.0);
+  // the mean of two turns is smaller than a turn: shoulders, elbows, knees and hips sank in. Its turning part is made whole
+  // again (Newton's way to the nearest rotation) and goes round the joint the two bones share (aCtr, rpJoints below)
+  if (aCtr.w > 0.004) {
+    mat3 q = m / sz; bool ok = true;
+    for (int i = 0; i < 3; i++) { mat3 k = mat3(cross(q[1], q[2]), cross(q[2], q[0]), cross(q[0], q[1])); float d = dot(q[0], k[0]); if (d < 0.03) { ok = false; break; } q = 0.5 * (q + k / d); }
+    if (ok) { m += (q * sz - m) * aCtr.w; j.xyz = aCtr.xyz * (32767.0 / 150.0); }
+  }
+  vPos = vec3(dot(a, j), dot(b, j), dot(c, j)) + (p.xyz - j.xyz) * m; vNor = aNor * m;
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
   vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
@@ -49,17 +57,52 @@ function rpInit() {
   RPD.m.forEach((m, i) => { RP3.B.push(rpBody(m)); (m.fem ? RP_WOM : RP_MEN).push(i); });
   zmInit();   // 3w3-zombie.js
 }
+/* Where a vertex hangs on bones that turn against each other: the joint they share (at rest, 1/150 cm) and how much it counts
+   (0..1); VS_SKIN turns the vertex round it. Four numbers for every vertex */
+const rpJoint = A => { if (!A) return null; const [a, b, c, x, d, e, f, y, g, h, i, z] = A, D = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g); return [-((e * i - f * h) * x + (c * h - b * i) * y + (b * f - c * e) * z) / D, -((f * g - d * i) * x + (a * i - c * g) * y + (c * d - a * f) * z) / D, -((d * h - e * g) * x + (b * g - a * h) * y + (a * e - b * d) * z) / D]; };   // where a joint is on the scan at rest
+const RP_PAR = RIG.par.concat([RB['hand.L'], RK, RB['hand.L'], RB['hand.R'], RK + 3, RB['hand.R']]);
+function rpJoints(m, V) {
+  const J = m.A.map(rpJoint);
+  for (const [s, k] of [['L', RK], ['R', RK + 3]]) for (let i = 0; i < 3; i++) J[k + i] = m.fin[s][i + 1];
+  const above = (a, b) => { for (let i = RP_PAR[b]; i >= 0; i = RP_PAR[i]) if (i === a) return true; return false; }, limb = new Set(['thigh.L', 'thigh.R', 'upper_arm.L', 'upper_arm.R'].map(n => RB[n])), T = new Map();
+  const share = (a, b) => { const k = a * 64 + b; let j = T.get(k); if (!j) { const x = above(a, b) ? b : above(b, a) ? a : limb.has(a) === limb.has(b) ? -1 : limb.has(a) ? a : b; T.set(k, j = x < 0 ? J[a].map((v, i) => (v + J[b][i]) / 2) : J[x]); } return j; };
+  const n = V.length / 28, out = new Int16Array(n * 4);
+  for (let i = 0, o = 0; i < n; i++, o += 28) {
+    let x = 0, y = 0, z = 0, s = 0;
+    for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) { const w = V[o + 20 + p] * V[o + 20 + q] / 65025, a = V[o + 16 + p], b = V[o + 16 + q]; if (!w || a === b) continue; const j = share(a, b); x += j[0] * w; y += j[1] * w; z += j[2] * w; s += w; }
+    if (s > 0) { out[i * 4] = Math.round(x / s * 150); out[i * 4 + 1] = Math.round(y / s * 150); out[i * 4 + 2] = Math.round(z / s * 150); out[i * 4 + 3] = Math.round(smooth01(s, 0, 0.12) * 32767); }
+  }
+  const a = J[RB['upper_arm.L']], b = J[RB['forearm.L']]; return { out, neck: J[RB.neck][1] + 5, flat: clamp(1 + (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 1.4, 0, 1) };   // flat: 1 = scanned with the arms straight out, 0 = with the arms hanging
+}
+/* The figure of a body, changed a little: [height in cm, how wide, how deep] round the middle [x, z], for the trunk only.
+   manuel wore a shirt two sizes too big: a block without a waist. sl: how far down the arm (0 shoulder, 1 elbow) it is
+   surely the sleeve: in the armpit the photo is brown, so the clothes mask took it for skin */
+const RP_SHAPE = { nathan: { sl: 0.2 }, sophia: {}, manuel: { sl: 0.68, c: [-8.4, 1.2], k: [[76, 1, 1], [88, 0.93, 0.9], [100, 0.905, 0.87], [111, 0.9, 0.88], [122, 0.93, 0.92], [134, 0.985, 0.98], [141, 1, 1]] } };
+function rpVerts(m) {   // the vertices of a body (28 bytes each, see tools/make-people.js)
+  const V = b64Arr(m.v, Uint8Array), S = RP_SHAPE[m.name]; if (!S) return V;
+  const D = new DataView(V.buffer), arm = new Set(Object.keys(RB).filter(n => /arm|hand/.test(n)).map(n => RB[n])), K = S.k, up = ['L', 'R'].map(s => { const a = rpJoint(m.A[RB['upper_arm.' + s]]), b = rpJoint(m.A[RB['forearm.' + s]]), d = b.map((v, i) => v - a[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2; return [RB['upper_arm.' + s], a, d.map(v => v / l)]; });
+  if (S.sl) for (let o = 0; o < V.length; o += 28) for (const [k, a, d] of up) { let w = 0; for (let j = 0; j < 4; j++) if (V[o + 16 + j] === k) w += V[o + 20 + j]; if (V[o + 11] !== 0 && V[o + 11] !== 4) continue; const p = [0, 1, 2].map(i => D.getInt16(o + i * 2, true) / 150 - a[i]), t = p[0] * d[0] + p[1] * d[1] + p[2] * d[2]; if (w > 6 && t < S.sl || t < 0.1 && p[1] < -1 && Math.hypot(...p) < 13) V[o + 11] = 5; }
+  if (K) for (let o = 0; o < V.length; o += 28) {
+    let w = 0; for (let j = 0; j < 4; j++) if (V[o + 16 + j] >= RK || arm.has(V[o + 16 + j])) w += V[o + 20 + j] / 255;
+    const y = D.getInt16(o + 2, true) / 150, t = 1 - smooth01(w, 0.15, 0.75); if (t <= 0 || y <= K[0][0] || y >= K[K.length - 1][0]) continue;
+    let i = 0; while (K[i + 1][0] < y) i++; const u = smooth01(y, K[i][0], K[i + 1][0]), fx = 1 + (lerp(K[i][1], K[i + 1][1], u) - 1) * t, fz = 1 + (lerp(K[i][2], K[i + 1][2], u) - 1) * t;
+    for (const [c, m0, f] of [[0, S.c[0], fx], [4, S.c[1], fz]]) D.setInt16(o + c, Math.round((m0 + (D.getInt16(o + c, true) / 150 - m0) * f) * 150), true);
+    const nx = D.getInt8(o + 8) / fx, ny = D.getInt8(o + 9), nz = D.getInt8(o + 10) / fz, l = 127 / (Math.hypot(nx, ny, nz) || 1); D.setInt8(o + 8, Math.round(nx * l)); D.setInt8(o + 9, Math.round(ny * l)); D.setInt8(o + 10, Math.round(nz * l));
+  }
+  return V;
+}
 // one body into the graphics card
 function rpBody(m) {
-  const V = b64Arr(m.v, Uint8Array), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
+  const V = rpVerts(m), jt = rpJoints(m, V), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
   for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
   const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
   at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
   at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, jt.out, gl.STATIC_DRAW); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.SHORT, true, 8, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
+  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, flat: jt.flat, neck: RP_SHAPE[m.name] ? jt.neck : 0, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
 }
 /* ---------- who looks like whom ---------- */
 // look.rp: the model, chosen once from the look's colours, so the same person stays the same. role: 'gang' / 'cop' (mostly
@@ -89,7 +132,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
     const h = o + RB.head * 12, n = RB.neck; if (me) RP3.fpH = { o: h, M: D.slice(h, h + 12) }; rigOut(_BM, RB.head, yo); m34mul(_RN, _B, _BM); mtGrab(_RN, x, z); rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
   }
   for (let s = 0; s < 2; s++) {
-    const k = RB[s ? 'hand.R' : 'hand.L'], f = M.fin[s ? 'R' : 'L'], c = (s ? gR : gL), sg = s ? 1 : -1, H = D.subarray(o + k * 12, o + k * 12 + 12), at = o + (RK + s * 3) * 12;
+    const k = RB[s ? 'hand.R' : 'hand.L'], f = M.fin[s ? 'R' : 'L'], c0 = s ? gR : gL, c = c0 + M.flat * 0.24 * smooth01(c0, 0.1, 0.26) * Math.max(0, 1 - c0), sg = s ? 1 : -1, H = D.subarray(o + k * 12, o + k * 12 + 12), at = o + (RK + s * 3) * 12;
     m34mul(_RN, H, rpRot(_RO, f[0], f[1], sg * c * 1.35)); D.set(_RN, at); m34mul(_RM, _RN, rpRot(_RO, f[0], f[2], sg * c * 1.7)); D.set(_RM, at + 12);
     m34mul(_RN, H, rpRot(_RO, f[0], f[3], sg * c * 0.7)); D.set(_RN, at + 24);
   }
@@ -113,7 +156,7 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
     if (!L.length) return;
     if (u && first) {   // this body's weaves and, at CAO, its clothes at twice the size
       first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
-      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, 0); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
+      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, M.neck); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
     } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
     gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
   }); }
@@ -168,7 +211,7 @@ function rpBlend(st, key, near) {
 }
 // breathing, the head turned to what is interesting, moods in the shoulders. Returns the nod (for hats)
 function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
-  if (lie || !L.near) return 0;
+  if (lie || !L.near) return 0; if (!act && st.gw > 0.2 && st.act === 'text') act = 'text';
   let nod = act === 'cower' ? 0.5 : act === 'sky' ? -0.52 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : act === 'puff' ? -0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
@@ -214,20 +257,22 @@ function rpHandTo(s, dx, dy, dz, nx, ny, nz, w) {
 }
 /* what the hands do. act: talk, text, phone, wave, fist, hands (up), cower, cover from the game; for people at work or at a
    table (o.job) a little routine picks: drink, eat, cheers, smoke, cook, chop, sweep, serve; standing about: hips, cross, back, pocket */
-const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', null, 'pocket', 'back', 'text', 'smoke'];
+const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', 'pocket1', 'pocket', 'back', 'text', 'smoke'], RP_MINE = [null, 'pocket1', null, 'hips', 'pocket1', null, 'cross', 'text'];
 function rpRoutine(st, act, tb, o, sit, ex) {
   if (act || o.gun || o.blade || o.vo || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
   const slot = (n, len) => { const k = Math.floor(tb / len + ex.h % 7); return hash3(ex.h % 9973, k, 17) % n; };
   if (sit) return o.job ? RP_SIT_ACTS[slot(RP_SIT_ACTS.length, 5.5)] : null;
   if (st.m > 0.3) return o.job === 'serve' || o.job === 'waiter' ? 'serve' : null;
   if (o.job === 'cook' || o.job === 'kitchen') return slot(3, 4) ? 'cook' : 'chop';
-  if (st.still > 1.6 && o.see !== undefined) return RP_IDLE[slot(RP_IDLE.length, 9)];
+  if (st.still > 1.6 && o.see) return RP_IDLE[slot(RP_IDLE.length, 9)];   // see = false: in a fight, nobody looks at a phone
+  if (st.still > 7 && o.me && !o.rdy) return RP_MINE[Math.floor(st.still / 9) % RP_MINE.length];   // the player, left standing
   return null;
 }
+const rpPocket = (s, k, hp, w) => { rpReach(s, hp[3] + k * 0.17, hp[7] + 0.005, hp[11] + 0.035, k * 0.8, 0, -1, w); rpHandTo(s, -k * 0.36, -1, 0.02, -k, 0.36, 0.1, w); };
 const GUN_LONG = { rifle: 1, smg: 1, shotgun: 1 };
 function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   L.act = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
-  let gl = 0.26 + (ex.h % 5) * 0.03, gr = gl; if (!L.near) return;
+  let gl = 0.32 + (ex.h % 5) * 0.03, gr = 0.32 + ((ex.h >> 4) % 5) * 0.03; if (!L.near) return;
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
@@ -237,7 +282,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
   }
   if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.vo) gl = gr = 1.15;
-  else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
+  else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 24 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
     switch (A) {
@@ -259,7 +304,8 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'cross': Lh(-0.07, N[7] - 0.29, 0.165, 0.85, -1, -0.1, w); R(0.075, N[7] - 0.25, 0.215, -0.85, -1, -0.1, w); rpHandTo('L', -0.9, 0.16, -0.42, 0.35, 0, -1, w); rpHandTo('R', 0.84, 0.3, -0.42, -0.35, 0.1, -1, w); gl = 0.25; gr = 0.42; break;   // one hand on the other arm, one tucked under
       case 'hips': R(-0.19, hp[7] + 0.1, 0.05, -1, 0, -0.7, w); Lh(0.19, hp[7] + 0.1, 0.05, 1, 0, -0.7, w); gl = gr = 0.5; break;
       case 'back': R(-0.03, hp[7] + 0.02, -0.15, -1, 0, -0.6, w); Lh(0.05, hp[7] + 0.06, -0.15, 1, 0, -0.6, w); gl = gr = 0.4; break;
-      case 'pocket': R(-0.18, hp[7] + 0.035, 0.03, -0.8, 0, -1, w); Lh(0.18, hp[7] + 0.035, 0.03, 0.8, 0, -1, w); rpHandTo('R', 0.34, -1, 0.3, 1, 0.2, 0, w); rpHandTo('L', -0.34, -1, 0.3, -1, 0.2, 0, w); gl = gr = 0.3; break;
+      case 'pocket': for (const [s, k] of [['L', 1], ['R', -1]]) rpPocket(s, k, hp, w); gl = gr = 0.2; break;
+      case 'pocket1': { const s = ex.h & 1 ? 'R' : 'L', k = s === 'L' ? 1 : -1; rpPocket(s, k, hp, w); if (k > 0) gl = 0.2; else gr = 0.2; break; }   // one hand in the pocket
       case 'drink': case 'cheers': { const q = (G.t - st.at) % 5.5, u = A === 'cheers' ? smooth01(q, 0.4, 1) * (1 - smooth01(q, 1.8, 2.4)) : 0, v = smooth01(q, 1.7, 2.5) * (1 - smooth01(q, 3.6, 4.4)); R(-0.2 + 0.18 * u + (hx + 0.17) * v, ty + (hy - ty - 0.06) * v + 0.33 * u, 0.33 + u * 0.16 + (hz + 0.12 - 0.33) * v, -1, -0.8, 0, w); rpHandTo('R', 0.3 + 0.4 * v, 0.1 + 0.25 * v, 1 - 0.6 * v, 1 - 0.3 * v, 0.1, -0.2 - 0.6 * v, w); st.tip = v; gr = 0.72; L.prop = 'glass'; break; }
       case 'eat': { const v = 0.5 - 0.5 * Math.cos((G.t - st.at) * 2.1), m = v * v * (3 - 2 * v); Lh(0.09, N[7] - 0.26, 0.27, 1, -1, 0, w); R(-0.06 + m * 0.02, N[7] - 0.2 + m * (hy - N[7] + 0.17), 0.29 + (hz + 0.13 - 0.29) * m, -1, -0.7, 0, w); gl = 0.5; gr = 0.8; L.prop = 'bowl'; break; }
       case 'smoke': { const q = (G.t - st.at) % 5, v = smooth01(q, 0.8, 1.6) * (1 - smooth01(q, 2.6, 3.3)); R(-0.2 + (hx + 0.17) * v, ty - 0.04 + (hy - ty + 0.03) * v, 0.24 + (hz + 0.12 - 0.24) * v, -1, -0.8, 0, w * (sit ? 1 : 0.35 + 0.65 * v)); gr = 0.35; L.prop = 'cig'; break; }
@@ -320,7 +366,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   if (o.act === 'helm' && !o.helmet) { const q = s => { rigOut(_BM, RB['hand.' + s], yo); return m34pt(_BM, RIGC['palm' + s]); }, a = q('R').slice(), b = q('L'); m34(_Lc, (a[0] + b[0]) / 2 - 0.1, (a[1] + b[1]) / 2 - 2.1, (a[2] + b[2]) / 2, 0, 0, 0, 1.2); m34mul(_O, _B, _Lc); const c = rgb01('#1d1d1f'); instPushM(PM.helm, _O, c[0], c[1], c[2], 0); }
   if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
   if (!A) return;
-  if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.15, 0.45, -0.55, 0, -0.75, 0);
+  if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.2, 0.5, 0.3, 0, -0.75, 0);
   else if (A === 'drink' || A === 'cheers') at(PM.pGlass, 'R', 0.3, 0.25, 0, 0, (st.tip || 0) * 1.1, 0);
   else if (A === 'eat') { at(PM.pBowl, 'L', 0.35, 0.1, 0.1); at(PM.pSticks, 'R', 0.1, 0.1, -0.2, 0.25, -0.55, 0); }
   else if (A === 'smoke') at(PM.pCig, 'R', 0.6, 0.2, 0, 0, 0.1, 0); else if (A === 'cook') at(PM.pLadle, 'R', 0.2, 0, 0, 0, 0.5, 0); else if (A === 'chop') at(PM.pKnife, 'R', 0.2, 0, 0, 0, -0.1, 0);
@@ -328,12 +374,18 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
 }
 // someone on a real seat: the feet on the floor (o.fl, or the ring of a bar stool), knees up when the seat is low
 const _ft = new Float32Array(9);
-function rpSitLegs(o, yo, s, ex) {
+function rpSitLegs(o, yo, s, ex, st) {
   const H = RG[RB.hips], fy = ((o.fl - (o.y || 0)) / s - yo) / RIG.scale, wide = 0.11 + (ex.h % 5) * 0.018, low = clamp((0.5 - (H[7] - fy)) / 0.3, 0, 1);
   for (const [c, k, S] of [['l', 1, 'L'], ['r', -1, 'R']]) {
-    const F = RG[RB['foot.' + S]]; for (let i = 0; i < 9; i++) _ft[i] = F[(i / 3 | 0) * 4 + i % 3];
+    const F = RG[RB['foot.' + S]], O = RG[RB['toe.' + S]], ox = O[3] - F[3], oy = O[7] - F[7], oz = O[11] - F[11]; for (let i = 0; i < 9; i++) _ft[i] = F[(i / 3 | 0) * 4 + i % 3];
     const fz = H[11] + (H[7] - fy < 0.2 ? 0.74 : o.fl ? 0.3 : 0.36 + low * 0.04) + ((ex.h >> 3) % 3 - 1) * 0.05 * k; rpReach(c, k * wide, fy + 0.095, fz, k * (0.1 + low * 0.25), 1, 0.7, 1);
-    for (let i = 0; i < 9; i++) F[(i / 3 | 0) * 4 + i % 3] = _ft[i];
+    for (let i = 0; i < 9; i++) F[(i / 3 | 0) * 4 + i % 3] = _ft[i]; O[3] = F[3] + ox; O[7] = F[7] + oy; O[11] = F[11] + oz;   // the toes stay on the foot
+  }
+  // hands with nothing to do lie on the thighs, wherever the seat has put these
+  const w = 1 - (st.act ? smooth01(st.gw, 0, 1) : 0); if (w < 0.02 || o.gun || o.blade || o.fp || o.held || o.wave) return;
+  for (const [S, k] of [['L', 1], ['R', -1]]) {
+    const T = RG[RB['thigh.' + S]], N = RG[RB['shin.' + S]], f = 0.5 + ((ex.h >> (k > 0 ? 6 : 9)) % 4) * 0.06, dx = N[3] - T[3], dy = N[7] - T[7], dz = N[11] - T[11], l = Math.hypot(dx, dy, dz) || 1, uy = dz / l, uz = -dy / l;
+    rpReach(S, T[3] + dx * f + k * 0.012, T[7] + dy * f + uy * 0.1, T[11] + dz * f + uz * 0.1, k, -0.35, -0.9, w); rpHandTo(S, -k * 0.38 + dx / l, dy / l - uy * 0.12, dz / l - uz * 0.12, k * 0.12, -uy, -uz, w);
   }
 }
 // hands and feet to places in the world (o.ik: { j: 'R' 'L' 'r' 'l', x, y, z, w }; 6zzg-lenxe.js)

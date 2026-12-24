@@ -285,6 +285,36 @@ MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS, ...NORTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 if (MERGED) for (let k = MAP_LABELS.length - 1; k >= 0; k--) if (inMerge(MAP_LABELS[k].x, MAP_LABELS[k].y)) MAP_LABELS.splice(k, 1);   // no straits or sea bridges any more
+/* the names on the big map are drawn last, over the icons, and never on each other ("chữ chồng chữ"): the most important first, each at
+   its own place or a little beside it; where nothing is free the name waits until the map is zoomed in. MN.used: what is taken (names,
+   the buttons, the key of the map, the player's arrow), MN.ico: the icons; boxes in pixels of the canvas */
+const MN = { used: [], ico: [], n: 0, len: 0 }, MN_UI = '"Be Vietnam Pro", system-ui, sans-serif';
+const MN_AREA = [[0, 0], [0, -2], [0, 2], [1, 0], [-1, 0], [0, -4], [0, 4], [1, -2], [-1, -2], [1, 2], [-1, 2]], MN_ICON = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+const mnRank = l => l.town ? 0 : l.ave ? 2 : l.sight ? 3 : l.water ? 4 : l.poi ? 5 : 1;
+function mnFree(b, L) { for (const q of L) if (q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]) return false; return true; }
+// a name t for the place (x, y): F = size, font = weight and family, at = the places to try (half widths and half heights away), g = how far from the middle of its icon; over: better on icons than nowhere
+function mapName(c, t, x, y, F, font, col, at, g, over) {
+  const W = bigmap.width, H = bigmap.height, d = BM.dpr; if (x < 0 || y < 0 || x > W || y > H) return false;
+  c.font = font[0] + F.toFixed(1) + 'px ' + font[1]; const m = c.measureText(t), w = m.width / 2 + 2 * d, up = m.actualBoundingBoxAscent + d, dn = m.actualBoundingBoxDescent + d, h = (up + dn) / 2;
+  for (let k = 0; k < (over ? 2 : 1); k++) for (const [dx, dy] of at) {
+    const px = clamp(x + dx * (w + g), w, W - w), my = clamp(y + dy * (h + g), h, H - h), b = [px - w, my - h, px + w, my + h];
+    if (!mnFree(b, MN.used) || !k && !mnFree(b, MN.ico)) continue;
+    const py = my - h + up; MN.used.push(b); MN.n++; c.lineJoin = 'round'; c.lineWidth = F * 0.28; c.strokeStyle = 'rgba(4,10,18,0.82)'; c.strokeText(t, px, py); c.fillStyle = col; c.fillText(t, px, py); return true;
+  }
+  return false;
+}
+function mapNames(c, X, Y, u) {
+  const d = BM.dpr, r = bigmap.getBoundingClientRect(), S = (q, k) => Math.max(q, k * u / d) * d, a = 11 * u; MN.used = [[X(P.x) - a, Y(P.y) - a, X(P.x) + a, Y(P.y) + a]]; MN.ico = []; MN.n = 0;
+  for (const id of ['mapZoom', 'mapLeg']) { const q = document.getElementById(id).getBoundingClientRect(); if (q.width) MN.used.push([(q.left - r.left - 4) * d, (q.top - r.top - 4) * d, (q.right - r.left + 4) * d, (q.bottom - r.top + 4) * d]); }
+  for (const h of BM.hits) if (h.r < 40 * u) { const k = h.r * 0.7; MN.ico.push([h.px - k, h.py - k, h.px + k, h.py + k]); }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (NET.room) for (const q of NET.remotes.values()) if (q.mode === 'c' || q.mode === 'f') mapName(c, q.nick, X(q.x), Y(q.y), S(11, 11), ['600 ', MN_UI], q.col, MN_ICON, 8 * u, true);
+  if (MN.len !== MAP_LABELS.length) { MN.len = MAP_LABELS.length; MAP_LABELS.sort((p, q) => mnRank(p) - mnRank(q)); }
+  const area = l => { const k = mnRank(l); if (!l.minZ || MAPV.z >= l.minZ) mapName(c, l.t, X(l.x), Y(l.y), [S(12, 11), S(10.5, 10), S(10.5, 10), S(10.5, 9.5), S(10.5, 10), S(9.5, 8)][k], ['', SIGNFONT], ['#ffe296', '#dfe3ea', '#ffd678', '#ffd98a', '#9fd0ea', '#c8f5c8'][k], MN_AREA, 0, !k); };
+  for (const l of MAP_LABELS) if (!mnRank(l)) area(l);
+  if (!ZG.on) for (const ct of CONTACTS) mapName(c, ct.who, X(ct.x), Y(ct.y), S(11, 11), ['600 ', MN_UI], '#fff', MN_ICON, 10 * u);
+  for (const l of MAP_LABELS) if (mnRank(l)) area(l);
+}
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = Math.max(1, Math.round(r.width * dpr)), Hh = Math.max(1, Math.round(r.height * dpr));
@@ -312,13 +342,6 @@ function drawBigMap() {
   } else c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
   const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
-  for (const l of MAP_LABELS) {
-    if (l.minZ && MAPV.z < l.minZ) continue;
-    if (l.sight) { c.font = (9.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,217,138,0.95)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
-    if (l.poi || l.town) { c.font = ((l.town ? 11 : 8) * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = l.town ? 'rgba(255,226,150,0.85)' : 'rgba(200,255,200,0.7)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
-    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : l.ave ? 'rgba(255,214,120,0.8)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
-  }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
   drawRaceTrack(c, (x, y) => [X(x), Y(y)], u * 1.25, 0, mapHit);
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
@@ -380,17 +403,14 @@ function drawBigMap() {
   drawBizMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit); drawCityLifeMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit); drawStoryMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
   if (!zmode) for (const H of hqList()) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (hqMember(H) ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
-  c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
-  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.g || ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }
+  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.g || ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); }
   if (G.gpsTarget && G.mission) dot(G.gpsTarget.x, G.gpsTarget.y, '#ffb23e', 7, 'Điểm đến của nhiệm vụ');
   if (NET.room) for (const r of NET.remotes.values()) {
     if (r.mode !== 'c' && r.mode !== 'f') continue;
     dot(r.x, r.y, r.col, 6.5, 'Người chơi: ' + r.nick);
-    c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.fillStyle = r.col; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u;
-    c.strokeText(r.nick, X(r.x), Y(r.y) - 15 * u); c.fillText(r.nick, X(r.x), Y(r.y) - 15 * u);
   }
   if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); mapHit(wx, wy - 12 * u, 10 * u, 'Điểm đến anh đặt · chạm lại để xoá'); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
-  legendMap(c, X, Y, u);
+  mapNames(c, X, Y, u); legendMap(c, X, Y, u);
   const pa = P.car ? P.car.a : P.a;
   mapHit(X(P.x), Y(P.y), 10 * u, 'Anh đang ở đây');
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;

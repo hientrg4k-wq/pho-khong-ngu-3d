@@ -84,7 +84,7 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
-  CAM.near = 2.5; CAM.up3 = null; CAM.hide = CAM.fpOk = false; sungCam(dt);
+  CAM.near = 2.5; CAM.up3 = null; CAM.hide = CAM.fpOk = false; PEEK.v[3] = 0; sungCam(dt);
   if (AO.open) { aoCam(dt); return; }   // before the mirror (6zzu-quanao.js)
   if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
@@ -145,17 +145,20 @@ function updateCamera(dt) {
   CAM.up = (CAM.up || 0) + (Math.min(up, CAM.dist * 0.9) - (CAM.up || 0)) * (1 - Math.exp(-dt * (up > (CAM.up || 0) ? 9 : 2.5)));
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
-  let free = 1;
+  // (on foot in the street never nearer than NG.min, so never in the head: a wall closer than that is cut away by the near plane)
+  let free = 1; const D3 = Math.hypot(eye[0] - gx, eye[1] - th, eye[2] - gz) || 1; NG.s = 1;
   if (CV.k) free = cvCam(tgt, eye); else if (nha) free = nhaFree(nha, tgt, eye);
-  else if (foot && !title && !TR.dark) free = ngoaiFree(tgt, eye, CAM.dist);
+  else if (foot && !title && !TR.dark) free = Math.max(ngoaiFree(tgt, eye, D3), Math.min(1, NG.min / D3));
   else if (!(HOMES.inside && HOMES.inside.base) && !TR.dark) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if ((LEO.on ? leoFloor(x, z) : heightAt(x, z)) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
+  if (NG.s < CAM.coll) CAM.near = clamp((CAM.coll - NG.s) * D3 + 0.4, 2.5, Math.max(2.5, CAM.coll * D3 - 5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
   if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
   if (nha || foot && !title) CAM.hide = Math.hypot(eye[0] - P.x, eye[1] - 15.5 - (P.ez || 0), eye[2] - P.y) < 6.5;
+  if (!nha && !CV.k) camPeek(tx, tz + 10, ty, foot ? aimCam ? 10 : 7 : clamp(L * 0.3, 10, 22));
   sungEye(eye, f, 1.6);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
@@ -268,7 +271,7 @@ function shadowPass() {
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -409,7 +412,7 @@ const VIS = [];
 // glossy materials (only with post-processing on: VỪA / CAO)
 const GLOSS = { k: 0, paint: { gloss: 0 }, trim: { gloss: 0 } };
 // static city meshes that get the photo materials (DET in 3a-gl.js)
-const DETO = { det: true }, HOUSEO = { tex: 1, map: null, emi: null, emiK: 0, det: true };
+const DETO = { det: true }, THINO = { det: true, cut: true }, HOUSEO = { tex: 1, map: null, emi: null, emiK: 0, det: true };
 function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
@@ -431,6 +434,7 @@ function render() {
 function drawScene(mir) {
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
+  const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
   for (const c of CH3.list) if (boxVisible(c.min, c.max)) { c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
@@ -440,7 +444,7 @@ function drawScene(mir) {
   // rejected by the depth test before it is shaded, instead of being painted and then covered
   for (const c of VIS) {
     const m = c.m;
-    drawLit(m.solid, DETO);
+    drawLit(m.solid, DETO); if (m.thin) drawLit(m.thin, pk[3] && peekAt(c) ? THINO : DETO);
     if (m.house) { HOUSEO.emiK = R3.emiK; drawLit(m.house, HOUSEO); }
     if (m.tower) drawLit(m.tower, { tex: 1, map: TEX.tower, emi: TEX.towerE, emiK: R3.emiK * 1.1, gloss: GLOSS.k * 0.45 });
     if (m.glow) drawLit(m.glow, { unlit: glowK });
@@ -502,9 +506,29 @@ const NAMEFONT = "'Be Vietnam Pro', system-ui, sans-serif";
 function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 // in a house the names and words of what is outside do not show through the walls (the place comes from project())
 function tagOut() { const H = HOMES.inside; if (!H || !nhaCam() || G.state !== 'play') return false; const b = H.b; return _pp.wx < b.x0 - 2 || _pp.wx > b.x1 + 2 || _pp.wz < b.y0 - 2 || _pp.wz > b.y1 + 2; }
+/* names, places and speech bubbles over the street: tagPill() only notes them down, tagFlush() (end of drawOverlay) finds them a place:
+   speech and near ones first, a step up or down when the place is taken, left out when there is none. The HUD keeps its room (tagHud) */
+const TAGQ = { L: [], hud: [], t: -9, dy: new Map(), put: [] };
 function tagPill(text, x, y, col, bubble) {
-  if (CUT.on || tagOut()) return;
-  const c = octx;
+  if (CUT.on || tagOut() || x < -60 || x > VW + 60 || y < -40 || y > VH + 40) return;
+  TAGQ.L.push({ text, x, y, col, bubble, al: octx.globalAlpha, w: bubble ? _pp.w * 0.4 : _pp.w });
+}
+function tagHud() {   // where the parts of the HUD are, looked up four times a second
+  const now = performance.now() / 1000; if (now - TAGQ.t < 0.25 && now >= TAGQ.t) return TAGQ.hud; TAGQ.t = now; const H = TAGQ.hud = [], root = $('hud'); if (!root || root.hidden) return H;
+  const walk = e => { for (const k of e.children) { if (k.hidden || k.tagName === 'CANVAS' && k.width > VW) continue; const r = k.getBoundingClientRect(); if (r.width > VW * 0.55 && r.height > VH * 0.3 || !r.width || !r.height) { if (k.children.length) walk(k); continue; } H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); } }; walk(root);
+  const t = $('toast'); if (t && !t.hidden) { const r = t.getBoundingClientRect(); if (r.width) H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); }
+  return H;
+}
+function tagFlush(c) {
+  const L = TAGQ.L, hud = L.length ? tagHud() : [], put = TAGQ.put = []; if (!L.length) { TAGQ.dy.clear(); return; } L.sort((a, b) => a.w - b.w); const seen = new Map();
+  for (const q of L) {
+    c.font = (q.bubble ? '600 ' : '700 ') + '12.5px ' + NAMEFONT; const hw = c.measureText(q.text).width / 2 + 8, x = clamp(q.x, Math.min(hw + 2, VW / 2), Math.max(VW - hw - 2, VW / 2)), free = d => { const y = q.y + d; return y > 10 && y < VH - 10 && ![...hud, ...put].some(r => x + hw > r[0] && x - hw < r[2] && y + (q.bubble ? 17 : 11) > r[1] && y - 11 < r[3]); };
+    const k = q.text + (q.bubble ? '·' : ''), was = TAGQ.dy.get(k), d = (was === undefined ? [] : [was]).concat([0, -22, 22, -44, 44, -66]).find(free); if (d === undefined) continue;   // where it was before first: names do not hop about
+    seen.set(k, d); put.push([x - hw, q.y + d - 10, x + hw, q.y + d + (q.bubble ? 16 : 10), q.text]); c.globalAlpha = q.al; tagDrawPill(c, q.text, x, q.y + d, q.col, q.bubble);
+  }
+  c.globalAlpha = 1; TAGQ.dy = seen; L.length = 0;
+}
+function tagDrawPill(c, text, x, y, col, bubble) {
   c.font = (bubble ? '600 ' : '700 ') + '12.5px ' + NAMEFONT;
   const w = c.measureText(text).width + 14, h = 20;
   c.fillStyle = bubble ? 'rgba(250,247,240,0.96)' : 'rgba(10,12,24,0.82)';
@@ -514,7 +538,8 @@ function tagPill(text, x, y, col, bubble) {
   c.fillStyle = bubble ? '#1b1a22' : '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(text, x, y + 0.5);
 }
-function drawOverlay() {
+function drawOverlay() { TAGQ.L.length = 0; overlayParts(); if (G.state !== 'title') tagFlush(octx); }
+function overlayParts() {
   const c = octx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, ovl.width, ovl.height);
   c.setTransform(OVDPR, 0, 0, OVDPR, 0, 0);

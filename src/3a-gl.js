@@ -224,7 +224,7 @@ const FS_LIT = (alphaTest, skin, zom) => `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; uniform float uInn; ${FOG_GLSL}
-${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
+${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
@@ -250,7 +250,7 @@ float puddle(vec2 p) { return smoothstep(0.15, 0.75, 0.5 + 0.3 * sin(p.x * 0.031
 // photo material: from the vertex alpha, or guessed from the colour and which way the face points
 float detMat(vec3 n) {
   float m = floor(vMat + 0.5);
-  if (m < 254.5) return m;
+  if (m < 249.5) return m;   // (250: the dark heart of a tree)
   if (vCol.g > vCol.r * 1.12 && vCol.g > vCol.b * 1.12) return 4.0;   // greenery
   if (abs(n.y) < 0.35) return 6.0;                                     // walls: plaster
   if (n.y < 0.0) return 0.0;
@@ -261,12 +261,19 @@ void main() {
   // world-space screen derivatives, taken here where every pixel runs them (the detail branch is not uniform)
   vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
 ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(dot(uCab[0], w), dot(uCab[1], w), dot(uCab[2], w)); if (q.x > uCab[3].y && q.x < uCab[3].z && q.y > 1.0 && q.y < 13.35 && abs(q.z) < uCab[3].w) discard; }   // the body of the player's own car does not reach into the cabin (3z2-xethat.js)
+  // what stands between the eye and the player opens up: a lane to the whole body, uPeek.w to each side; leaves close to the eye are left out (uPeek: a point on the player and the width, 0 = off; camPeek in 3u4-camnha.js)
+  if (uPeek.w > 0.0) {
+    float lf = uLeaf > 0.0 || abs(vMat - 250.0) < 0.5 ? 1.0 : 0.0, w = uPeek.w * (1.0 + 0.6 * lf), y = vPos.y; vec2 a = uPeek.xz - uCam.xz, d = vPos.xz - uCam.xz; float L = max(length(a), 0.01), t = dot(d, a) / L;
+    float up = max(max(y - mix(uCam.y, uPeek.y + 6.0, t / L), (mix(uCam.y, uPeek.y - 8.0, t / L) - y) * 2.5), 0.0);
+    float k = t > 0.0 && t < L - 2.6 && y > uPeek.y - 8.0 ? smoothstep(w * 0.8, w, length(vec2((d.y * a.x - d.x * a.y) / L, up))) : 1.0; if (lf > 0.0) k = min(k, smoothstep(20.0, 24.0, distance(vPos, uCam)));
+    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= k) discard;
+  }
 ` : ''}  if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
   else if (uTex == 3) { vec4 t = texture(uMap, vUV); base = t.rgb * mix(vec3(1.0), vCol, clamp((t.a - 0.2) * 1.25, 0.0, 1.0)); if (vEm < 0.0) base *= 1.0 + vEm; }   // real-looking vehicles: alpha = how much of the paint colour (3z2-xethat.js)
   else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? `
     if (uLeaf > 0.0) {
       // leaves right in front of the camera thin out, so a tree never covers the whole view
-      float nr = distance(vPos, uCam); if (nr < 22.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(7.0, 22.0, nr)) discard;
+      float nr = distance(vPos, uCam); if (uPeek.w <= 0.0 && nr < 22.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(7.0, 22.0, nr)) discard;
       // smaller mip levels lose their thin leaves: lower the cut there, so far trees stay full
       vec2 fx = dFdx(vUV) * vec2(2048.0, 1024.0), fy = dFdy(vUV) * vec2(2048.0, 1024.0); float lod = max(0.0, 0.5 * log2(max(dot(fx, fx), dot(fy, fy))));
       if (t.a * (1.0 + lod * 0.28) < 0.45) discard;
@@ -275,10 +282,12 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
 ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, their folds come from the photo (uFold: usual brightness and strength)
   // heads and hands come from sharp pictures of their own (vHUV), near clothes show the weave of their cloth (uFab)
   float skn = 0.0, clo = 0.0, wv = 0.0;
-  { vec2 m = texture(uEmi, vUV).rg; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
+  { vec2 m = texture(uEmi, vUV).rg; float m0 = m.r; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
     bool hd = vHM > 0 && vHM < 4; vec3 ph = hd ? textureGrad(uHead, vHUV, hx * 0.8, hy * 0.8).rgb : uBT.z > 0.5 ? textureGrad(uMap, vUV * T4 - uBT.xy, ux * T4 * 0.8, uy * T4 * 0.8).rgb : textureGrad(uMap, vUV, ux * 0.8, uy * 0.8).rgb;
     base = ph;
-    float dt = m.r + m.g; vec2 f = clamp(1.0 + (dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.xz - 1.0) * uFold.yw, 0.16, 2.0); vec3 dyS = mix(ph, vDyeS.rgb * f.x, min(vDyeS.a, 1.0)), dyP = mix(ph, vDyeP.rgb * f.y, vDyeP.a);   // where shirt and trousers meet both are half there: no light line of the photo in between
+    if (vHM == 5) m = vec2(1.0, 0.0);   // surely the shirt: sleeves, armpits (rpVerts)
+    if (vDyeS.a > 0.0 && (hd ? vHM != 2 && vBP.y < uBT.w && dot(vBP.xz, vBP.xz) < 480.0 : vBP.y > 70.0)) { float hi = max(ph.r, max(ph.g, ph.b)), lo = min(ph.r, min(ph.g, ph.b)); m.r = max(m.r, (hd ? 1.0 : smoothstep(0.03, 0.3, texture(uEmi, vUV, 3.0).r)) * (1.0 - smoothstep(0.05, 0.13, hi - lo)) * (1.0 - smoothstep(0.3, 0.5, abs(dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.x - 1.0))) * (1.0 - m.g)); }   // hem and collar: pale threads of the photo just outside the mask are cloth too (a light line ran along them)
+    float dt = m.r + m.g; vec2 f = clamp(1.0 + (dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.xz - 1.0) * uFold.yw, 0.16, 2.0); if (vHM == 5) f.x = mix(min(f.x, 0.88), f.x, m0); vec3 dyS = mix(ph, vDyeS.rgb * f.x, min(vDyeS.a, 1.0)), dyP = mix(ph, vDyeP.rgb * f.y, vDyeP.a);   // where shirt and trousers meet both are half there: no light line of the photo in between
     base = mix(base, (dyS * m.r + dyP * m.g) / max(dt, 0.001), smoothstep(0.12, 0.55, dt)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(ph, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - smoothstep(0.12, 0.55, dt))); base *= vCol;
     float sk = smoothstep(0.02, 0.14, ph.r - ph.b) * smoothstep(0.2, 0.4, ph.r) * step(ph.g, ph.r); skn = vHM == 1 || vHM == 3 || vHM == 4 ? sk * (1.0 - min(dt, 1.0)) : 0.0;
     clo = hd ? 0.0 : 1.0 - sk * (1.0 - max(m.r, m.g));
@@ -306,10 +315,10 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
     vec3 n = normalize(vNor);
-${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
+${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
     if (uFine > 0.0) {   // small folds, threads, pores, lips and lids stand out: a bump from the picture itself
-      float hh = dot(base, vec3(0.3, 0.6, 0.1)); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? 0.014 : 0.026) + wv * 0.0016; vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
-      float px = length(dpx) + length(dpy); n = normalize(abs(dt) * n - sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1);
+      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
+      vec3 bg = (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1; bg *= min(1.0, 0.3 * abs(dt) / max(length(bg), 1e-12)); n = normalize(abs(dt) * n - sign(dt) * bg);
     }
 ` : ''}    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
     // the side wall of a tube house (3n-kitmesh.js): slabs, small windows with a frame and a drip stain, a vent here and there
@@ -385,17 +394,18 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
       vec3 rm = vEm > 0.0 ? (h < 0.7 ? vec3(1.0, 0.8, 0.5) : vec3(0.86, 0.93, 1.0)) * (0.65 + 0.35 * h) * (0.75 + 0.25 * vUV.y) : h < 0.4 ? mix(vec3(0.5, 0.48, 0.43), t < 0.5 ? vec3(0.36, 0.42, 0.44) : vec3(0.5, 0.36, 0.3), step(0.5, h * 2.5)) * (0.75 + 0.25 * sin(q.x * 40.0)) : vec3(0.09, 0.105, 0.12);
       base = mix(rm, t < 0.45 ? vec3(0.8, 0.8, 0.78) : t < 0.75 ? vec3(0.17, 0.18, 0.2) : vec3(0.38, 0.24, 0.14), fk); gls = 1.0 - fk; gem = vEm * (1.0 - fk);
     }
-    float sh = sunShadow(vPos, n); if (uCs.w > 0.0) sh *= cloudSh(vPos);
+    float sh = sunShadow(vPos, ${skin ? 'ng' : 'n'}); if (uCs.w > 0.0) sh *= cloudSh(vPos);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
     float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
-    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
+    float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
+    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(nls, 0.0) * sh;
     L += (uSky + uGnd) * uInn * (0.06 + 0.3 * smoothstep(0.5, 1.0, -n.y));   // in a room the light comes back from the floor and the walls
     // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
     if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
 ${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
-      float nl = dot(n, uSunDir), nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
+      float nl = nls, nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
       if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
       if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
       else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
@@ -902,7 +912,7 @@ function useProg(P) {
 // draw a static mesh with the lit program
 function drawLit(m, opt) {
   if (!m) return;
-  const P = opt && opt.tex === 2 ? P_LITA : P_LIT;
+  const P = opt && (opt.tex === 2 || opt.cut) ? P_LITA : P_LIT;
   if (R3.prog !== P) useProg(P);
   const u = P.u;
   gl.uniform1i(u.uInst, 0);

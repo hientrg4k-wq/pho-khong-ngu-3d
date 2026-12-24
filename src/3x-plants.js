@@ -58,7 +58,7 @@ function leafCloud(cx, cy, cz, r, sy, col, seed, tile) {
 }
 // a pine or fir from height z0: whorls of drooping boughs, shorter toward the tip; snow 0..1 whitens them
 function firTree(x, y, z0, h, r, col, seed, snow) {
-  const g = chunkAt(x, y).g.leaf, S = chunkAt(x, y).g.solid, bark = rgb01('#54412f'), base = leafCol(col, 1.15), W = Math.round(clamp(h / 9, 5, 9));
+  const g = chunkAt(x, y).g.leaf, S = chunkAt(x, y).g.thin, bark = rgb01('#54412f'), base = leafCol(col, 1.15), W = Math.round(clamp(h / 9, 5, 9));
   S.cyl(x, y, z0, z0 + h * 0.4, 1.9, 6, bark); S.cyl(x, y, z0 + h * 0.4, z0 + h * 0.93, 0.9, 5, bark);
   S.cone(x, y, z0 + h * 0.2, z0 + h * 0.92, r * 0.42, 6, mul3(base, 0.4));   // the dark heart
   for (let w = 0; w < W; w++) {

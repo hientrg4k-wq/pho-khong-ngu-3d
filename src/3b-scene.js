@@ -146,7 +146,7 @@ const CH3 = { size: 880, o: -1000, map: new Map(), list: [], glob: null };
 function chunkAt(x, z) {
   const i = Math.floor((x - CH3.o) / CH3.size), j = Math.floor((z - CH3.o) / CH3.size), key = i * 1000 + j;
   let c = CH3.map.get(key);
-  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), leaf: new Geo(true), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
+  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), thin: new Geo(), leaf: new Geo(true), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
   return c;
 }
 // palette colour; ground colours carry their photo material (DET_MATS in 3a-gl.js)
@@ -584,13 +584,14 @@ const ICO = (() => {
 })();
 // a lumpy crown: radius r, squashed vertically by sy, bumps from the seed
 // leaf: the leaf picture round it (LEAF_T in 3x-plants.js), null: a bare lump (fruit, flowers)
+// trunks, crowns, lamps, poles go into the chunk's `thin` mesh: between the eye and the player it opens up (uPeek in 3a-gl.js)
 function crown(g, cx, cy, cz, r, sy, col, seed, sub, leaf) {
   if (LEAF.on && leaf !== null) { leafCloud(cx, cy, cz, r, sy, col, seed, leaf); r *= 0.74; col = mul3(leafCol(col), 0.4); sub = 0; }
-  const L = ICO[sub === undefined ? TREE_SUB : sub], base = g.vc;
+  const L = ICO[sub === undefined ? TREE_SUB : sub], base = g.vc, mk = leaf === null ? 255 : 250;
   g.grow(L.V.length, L.F.length * 3);
   L.V.forEach((v, i) => {
     const d = 1 + ((hash3(seed, i, 7) % 1000) / 1000 - 0.5) * 0.36, sh = 0.62 + 0.38 * (v[1] * 0.5 + 0.5), tint = 0.92 + (hash3(seed, i, 11) % 100) / 600;
-    g.v(cx + v[0] * r * d, cy + v[1] * r * sy * d, cz + v[2] * r * d, v, [col[0] * sh * tint, col[1] * sh * tint, col[2] * sh * tint]);
+    g.v(cx + v[0] * r * d, cy + v[1] * r * sy * d, cz + v[2] * r * d, v, [col[0] * sh * tint, col[1] * sh * tint, col[2] * sh * tint, mk]);
   });
   const I = g.I;
   for (const [a, b, c] of L.F) {
@@ -615,7 +616,7 @@ function tube(g, p0, p1, r0, r1, seg, col) {
 const TREE_BARK = ['#5b4330', '#6a5240', '#4d3b2c'], FLOWER = ['#e0472a', '#f05a2a', '#d93a2b'];
 function buildTrees() {
   for (const t of trees) {
-    const ch = chunkAt(t.x, t.y), S = ch.g.solid, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
+    const ch = chunkAt(t.x, t.y), S = ch.g.thin, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
     const bark = rgb01(TREE_BARK[hs % 3]), seed = hs >>> 4;
     // every tree its own shade (yellower or bluer green), and a lighter, sunlit cap on each leaf cluster
     const dv = ((hs >>> 8) % 100) / 100 - 0.5, tc = c => { const k = rgb01(c); return [k[0] * (1 + dv * 0.22), k[1] * (1 + dv * 0.06), k[2] * (1 - dv * 0.2)]; };
@@ -658,7 +659,7 @@ function buildTrees() {
   // coconut palms: a curved ringed trunk, drooping fronds with leaflets, a bunch of coconuts
   const ptrunk = rgb01('#8a6a42'), ring = rgb01('#6e5233'), frond = rgb01('#4a8f3c'), frond2 = rgb01('#3a7a30'), nut = rgb01('#5d7a2a');
   for (const p of palms) {
-    const ch = chunkAt(p.x, p.y), S = ch.g.solid, h = 70 + (p.r - 16) * 3, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hs = hash3(p.x | 0, p.y | 0, 17);
+    const ch = chunkAt(p.x, p.y), S = ch.g.thin, h = 70 + (p.r - 16) * 3, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hs = hash3(p.x | 0, p.y | 0, 17);
     const pts = []; for (let k = 0; k <= 6; k++) { const f = k / 6, bend = f * f * h * 0.16; pts.push([p.x + ca * bend, f * h, p.y + sa * bend]); }
     for (let k = 0; k < 6; k++) tube(S, pts[k], pts[k + 1], 2.3 - k * 0.12, 2.18 - k * 0.12, 7, k % 2 ? ptrunk : ring);
     const top = pts[6];
@@ -685,7 +686,7 @@ const LAMPHALO = [];
 function buildLamps() {
   const pole = [0.5, 0.53, 0.53, 18], head = [0.34, 0.36, 0.38, 18], bulb = rgb01('#ffe6b0');
   for (const Lp of lamps) {
-    const ch = chunkAt(Lp.x, Lp.y), S = ch.g.solid;
+    const ch = chunkAt(Lp.x, Lp.y), S = ch.g.thin;
     if (Lp.big) {
       S.rbox(Lp.x, Lp.y, 0, 4, 4, 0, 150, pole);
       const a = Math.atan2(SPAN / 2 - Lp.y, SPAN / 2 - Lp.x);
@@ -713,7 +714,7 @@ const SIGLAMPS = [];
 function buildSignals() {
   const dark = [0.1, 0.105, 0.11, 18], post = [0.5, 0.53, 0.53, 18];
   for (const s of signals) {
-    const ch = chunkAt(s.x, s.y), S = ch.g.solid, face = s.a + Math.PI, c = Math.cos(face), n = Math.sin(face), px = s.x - c * 1.6, pz = s.y - n * 1.6;
+    const ch = chunkAt(s.x, s.y), S = ch.g.thin, face = s.a + Math.PI, c = Math.cos(face), n = Math.sin(face), px = s.x - c * 1.6, pz = s.y - n * 1.6;
     // a round post behind the lamps, a sheet-metal box with a hood over each lens
     S.rbox(px, pz, face, 4, 4, 0, 0.8, [0.6, 0.59, 0.56, 7]); S.cyl(px, pz, 0.8, 50, 0.85, 10, post, dark);
     for (const y of [32, 45]) S.rbox(px + c * 0.8, pz + n * 0.8, face, 2, 1, y, y + 0.8, post);

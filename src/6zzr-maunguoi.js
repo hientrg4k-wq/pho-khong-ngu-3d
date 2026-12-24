@@ -11,7 +11,7 @@ const MAU = { m: new Map(), V: [], life: 150 };     // look -> { w: [{x,y,z,R,L,
 // the points of model mi at rest: [x, y, z, ...] in cm, and its height
 function mauPts(mi) {
   if (MAU.V[mi]) return MAU.V[mi];
-  const V = b64Arr((RPD.m[mi] || ZMD.m[mi - RPD.m.length]).v, Uint8Array), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
+  const V = rpVerts(RPD.m[mi] || ZMD.m[mi - RPD.m.length]), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = D.getInt16(i * 28 + k * 2, true) / 150; H = Math.max(H, p[i * 3 + 1]); }
   return MAU.V[mi] = { p, n, H };
 }

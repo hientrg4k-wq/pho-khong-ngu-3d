@@ -21,7 +21,7 @@ const BRAWL_SAY = {
   riotWin: ['Đã dẹp yên!', 'Khu vực đã an toàn!'],
   brawlBack: ['Lùi lại! Về chỗ xe!', 'Rút về núp đã!', 'Đông quá, lùi lại!'],
   brawlCharge: ['Xông lên! Chém hết!', 'Anh em, lao vào!', 'Bọc sườn xong rồi, lên!'],
-  brawlUnite: ['Công an tới! Thôi đánh nhau, cùng chống!', 'Tạm hòa! Đánh bọn lính trước!', 'Ba băng hợp lại, vừa đánh vừa rút!'],
+  brawlUnite: ['Công an tới! Thôi đánh nhau, cùng chống!', 'Tạm hòa! Đánh bọn lính trước!'],
 };
 Object.assign(SAY, BRAWL_SAY);
 // the fight is at the disputed ground (ARENA in 1b-land.js)

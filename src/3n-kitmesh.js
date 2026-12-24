@@ -244,7 +244,7 @@ function khLeaves() {
   if (!LEAF.on) return; const col = ['#4c7a37', '#5a8440', '#426d38', '#6a8a42'].map(rgb01);
   for (const h of KH.all) for (const [x, y, z, rx, ry] of khBalls(h.name).list) {
     const M = h.M, X = M[0] * x + M[2] * z + M[3], Y = M[5] * y + M[7], Z = M[8] * x + M[10] * z + M[11], r = rx * (h.sR + h.sF) / 2, sd = hash3(X | 0, Z | 0, 41) >>> 0, bush = ry < rx * 1.05;
-    crown(chunkAt(X, Z).g.solid, X, Y + (bush ? 0 : r * 0.1), Z, r * (bush ? 1.1 : 1.16), clamp(ry * h.sY / r, 0.6, 1.3), col[sd % 4], sd % 9973, undefined, bush ? 'bush' : sd & 1 ? 'broad' : 'heart');
+    crown(chunkAt(X, Z).g.thin, X, Y + (bush ? 0 : r * 0.1), Z, r * (bush ? 1.1 : 1.16), clamp(ry * h.sY / r, 0.6, 1.3), col[sd % 4], sd % 9973, undefined, bush ? 'bush' : sd & 1 ? 'broad' : 'heart');
   }
 }
 // one Geo per house model used on the map (metres, flat normals). far: without the pieces too small to see from afar

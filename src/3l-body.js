@@ -262,7 +262,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
   if (RL && sit && o.hz !== undefined) { const dz = o.hz / RIG.scale - RG[RB.hips][11]; for (let k = 0; k < RK; k++) RG[k][11] += dz; }   // on a car's seat: the hips right on it, whatever the clip does
-  if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s, st); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex); }
+  if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s, st); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex, st); }
   if (RL && o.ik) rpWorld(o.ik, yo);
   if (RL && o.fp && !lie) mtArms(o, sit);   // 3u3-mat.js
   if (RL) rpPerson(look, rp, F, ex, o, yo, lie, x, z, st, RL);

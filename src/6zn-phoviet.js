@@ -148,7 +148,7 @@ function buildPhoViet() {
   const rnd = mulberry32(5512), conc = mat(rgb01('#a8a498'), 7), steel = rgb01('#6d7278'), wire = rgb01('#1c1d20'), wire2 = rgb01('#2c2a2c'), box = rgb01('#8d958f'), paper = ['#f0ead8', '#f5e27a', '#dfe9f2'].map(rgb01), porc = rgb01('#7a4a34'), horn = rgb01('#d3d6d0'), hd = rgb01('#55585a');
   const seg = LOWEND ? 3 : 4, few = LOWEND ? 0.5 : 1;
   for (const p of PV.poles) {
-    const ch = chunkAt(p.x, p.y), g = ch.g.solid, c = Math.cos(p.a), s = Math.sin(p.a), h = p.h, in_ = [s * -p.sd, c * p.sd];   // in_: away from the road (toward the houses)
+    const ch = chunkAt(p.x, p.y), g = ch.g.thin, c = Math.cos(p.a), s = Math.sin(p.a), h = p.h, in_ = [s * -p.sd, c * p.sd];   // in_: away from the road (toward the houses)
     const P = (u, w) => [p.x + c * u + in_[0] * w, p.y + s * u + in_[1] * w];
     // the pole: concrete, thinner at the top
     const r0 = 1.55, r1 = 0.95, K = (k, r, y) => { const t = k * Math.PI / 2 + Math.PI / 4 + p.a; return [p.x + Math.cos(t) * r * 1.35, y, p.y + Math.sin(t) * r * 1.35]; };
@@ -183,7 +183,7 @@ function buildPhoViet() {
   }
   // the wires themselves: a tangle in town, three neat lines in the country
   for (const [p, q] of PV.spans) {
-    const d = dist(p.x, p.y, q.x, q.y), g = chunkAt((p.x + q.x) / 2, (p.y + q.y) / 2).g.solid, town = p.k < 2 && q.k < 2, n = town ? Math.round((6 + rnd() * 5) * few) : 3;
+    const d = dist(p.x, p.y, q.x, q.y), g = chunkAt((p.x + q.x) / 2, (p.y + q.y) / 2).g.thin, town = p.k < 2 && q.k < 2, n = town ? Math.round((6 + rnd() * 5) * few) : 3;
     for (let k = 0; k < n; k++) {
       const w = town ? (rnd() - 0.5) * 11 : (k - 1) * 5.4, y = town ? (k < 4 ? -0.6 - (k % 2) * 7 : -9 - rnd() * 9) : -0.6, sag = town ? 1.5 + rnd() * rnd() * 11 : 7;
       const A = [p.x - Math.sin(p.a) * w * 0.9, p.h + y, p.y + Math.cos(p.a) * w * 0.9], B = [q.x - Math.sin(q.a) * w * 0.9, q.h + y, q.y + Math.cos(q.a) * w * 0.9];
@@ -193,7 +193,7 @@ function buildPhoViet() {
   // flags on the houses: a slanting pole, the cloth hanging from it
   const pole = rgb01('#c9a45a');
   for (const f of PV.flags) {
-    const ch = chunkAt(f.x, f.y), g = ch.g.solid, a = Math.atan2(f.ny, f.nx);
+    const ch = chunkAt(f.x, f.y), g = ch.g.thin, a = Math.atan2(f.ny, f.nx);
     plank(g, f.x, f.z, f.y, a, 0.62, 13.5, 0.4, 0.4, pole);
     const cp = Math.cos(0.62), sp = Math.sin(0.62), P = (d, dn, o) => [f.x + f.nx * cp * d - f.ny * o, f.z + sp * d - dn, f.y + f.ny * cp * d + f.nx * o], n = [-f.ny, 0, f.nx], H = 6.6, w = (rnd() - 0.5) * 1.2;
     for (const [d0, d1, o0, o1] of [[3.6, 8.4, 0, w], [8.4, 13.3, w, 0]]) for (const sg of [-1, 1]) g.quad(P(d0, 0, 0), P(d1, 0, 0), P(d1, H, o1), P(d0, H, o0), [n[0] * sg, 0, n[2] * sg], PV_RED);
@@ -201,13 +201,13 @@ function buildPhoViet() {
     if (f.tem) { const m = PV_TEM[f.tem[2]]; pvText(ch, m[0] + '|' + m[1], m[2], 'tem', f.tem[0] + f.nx * 1.25, 12, f.tem[1] + f.ny * 1.25, f.ny, -f.nx, 9, 3.4); }
   }
   for (const m of PV.masts) {
-    const g = chunkAt(m.x, m.y).g.solid, c = Math.cos(m.a), s = Math.sin(m.a), W = m.h * 0.4, H = W / 1.5, y1 = m.h - 0.6, n = [-s, 0, c];
+    const g = chunkAt(m.x, m.y).g.thin, c = Math.cos(m.a), s = Math.sin(m.a), W = m.h * 0.4, H = W / 1.5, y1 = m.h - 0.6, n = [-s, 0, c];
     g.cyl(m.x, m.y, 0, 1.6, 2.4, 8, conc, conc); g.cyl(m.x, m.y, 1.6, m.h, 0.45, 6, rgb01('#d9d6cc')); g.ico(m.x, m.h + 0.5, m.y, 0.8, PV_YEL);
     const P = (t, y) => { const o = Math.sin(t * 5.2) * W * 0.07 * t; return [m.x + c * t * W - s * o, y - t * t * 1.4, m.y + s * t * W + c * o]; };
     for (let k = 0; k < 6; k++) for (const sg of [-1, 1]) g.quad(P(k / 6, y1 - H), P((k + 1) / 6, y1 - H), P((k + 1) / 6, y1), P(k / 6, y1), [n[0] * sg, 0, n[2] * sg], PV_RED);
     const o = P(0.5, y1 - H / 2); pvStar(g, o, [c, 0, s], n, H * 0.3, PV_YEL);
   }
-  for (const l of PV.loa) { const g = chunkAt(l.x, l.y).g.solid, y = l.h - (l.k === undefined ? 14 : 20), a0 = rnd() * TAU; for (let k = 0; k < 3; k++) { const a = a0 + k * 2.1; pvHorn(g, l.x + Math.cos(a) * 1.4, y - k * 0.8, l.y + Math.sin(a) * 1.4, a, horn, hd); } g.rbox(l.x, l.y, 0, 2, 2, y - 6, y - 3.4, box); }
+  for (const l of PV.loa) { const g = chunkAt(l.x, l.y).g.thin, y = l.h - (l.k === undefined ? 14 : 20), a0 = rnd() * TAU; for (let k = 0; k < 3; k++) { const a = a0 + k * 2.1; pvHorn(g, l.x + Math.cos(a) * 1.4, y - k * 0.8, l.y + Math.sin(a) * 1.4, a, horn, hd); } g.rbox(l.x, l.y, 0, 2, 2, y - 6, y - 3.4, box); }
   // red banners
   for (const b of PV.banners) {
     const ch = chunkAt(b.x, b.y), g = ch.g.solid, ex = -Math.sin(b.a), ez = Math.cos(b.a), W = 30, y = 45, H = 7;

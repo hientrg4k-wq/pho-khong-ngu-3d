@@ -6,6 +6,8 @@
    nhaCam(): the close view is on. nhaFree(H, from, to): how far (0..1) a camera may go from `from` toward `to` before a
    wall, the ceiling or the floor. nhaPitch(): with a wall right behind, look from higher up instead of from inside the
    head. CAM.hide: too close to the head, the player is not drawn. The wardrobe (aoCam) uses nhaFace/nhaFree too.
+   In the street (ngoai...): the camera stops in front of walls, but never closer to the head than NG.min ("sát tường không chui
+   vào đầu, lá cây không che kín màn hình").
    ===================================================================== */
 const nhaCam = () => !!HOMES.inside && CAM.mode !== 2 && !P.car && !CUT.on;
 const nhaTop = H => ((P.ez || 0) > 15 && !H.base ? P.ez : 0) + (H.base ? 34 : H.top || HOME_H - 1.2);
@@ -31,21 +33,33 @@ function nhaPitch(H, x, th, y, yaw, pitch, D) {
   }
   return best;
 }
-// out in the street: how far (0..1) from a toward b before a house, a wall or the ground
+// out in the street: is there a wall, a hillside or the edge of a roof at (x, z), at the height y? By the walls themselves (the height
+// grid is 8 units coarse: next to a house it says "house" already). Trunks and posts do not count: they open up (camPeek)
+function ngoaiWall(x, z, y) {
+  if (LEO.on) return leoFloor(x, z) > y; const h = heightAt(x, z); if (h <= y) return false;
+  return !!solidAt(x, z) || groundZ(x, z) > y || x < LAND.x1 && peakH(x, z) > y || y > h - 6.5 && !circAt(x, z, 9);
+}
+// how far (0..1) from a toward b before that. NG.s: where exactly the wall begins (1: none); NG.min: the camera stays this far from the head
+const NG = { s: 1, min: 22 };
 function ngoaiFree(a, b, D) {
-  const n = Math.max(8, Math.ceil(D / 2.2));
-  for (let k = 1; k <= n; k++) { const s = k / n, x = a[0] + (b[0] - a[0]) * s, y = a[1] + (b[1] - a[1]) * s, z = a[2] + (b[2] - a[2]) * s; if ((LEO.on ? leoFloor(x, z) : heightAt(x, z)) > y - 1.5) return Math.max(0.03, (k - 1.6) / n); }
+  const n = Math.max(8, Math.ceil(D / 2.2)), at = s => ngoaiWall(a[0] + (b[0] - a[0]) * s, a[2] + (b[2] - a[2]) * s, a[1] + (b[1] - a[1]) * s - 1.5); NG.s = 1;
+  for (let k = 1; k <= n; k++) if (at(k / n)) { let lo = (k - 1) / n, hi = k / n; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; if (at(m)) hi = m; else lo = m; } NG.s = lo; return Math.max(0.03, lo - 1.4 / D); }
   return 1;
 }
-// on foot with a wall behind: from a little higher, over the shoulder; `least`: the room that is enough
+// on foot with a low wall or a fence behind: from a little higher, over it
 function ngoaiPitch(x, th, y, yaw, pitch, D) {
-  let best = pitch, bv = -1;
-  for (let p = pitch; p < 1.1 || p === pitch; p += 0.15) {
-    const cp = Math.cos(p), f = ngoaiFree([x, th, y], [x - Math.cos(yaw) * cp * D, th + Math.sin(p) * D, y - Math.sin(yaw) * cp * D], D) * D, v = Math.min(f, 24) - (p - pitch) * 5;
+  let best = pitch, bv = -1e9;
+  for (let p = pitch; p < Math.min(1.1, pitch + 0.5) || p === pitch; p += 0.12) {
+    const cp = Math.cos(p), f = ngoaiFree([x, th, y], [x - Math.cos(yaw) * cp * D, th + Math.sin(p) * D, y - Math.sin(yaw) * cp * D], D) * D, v = Math.min(f, 24) - (p - pitch) * 14;
     if (v > bv + 0.01) { bv = v; best = p; } if (f >= 24) break;
   }
   return best;
 }
+// leaves, trunks, posts, flags and awnings between the eye and the player open up (uPeek in FS_LIT, 3a-gl.js): v = a point on the player and
+// how wide, 0 = off. peekAt: the way to the player passes this part of the city, its `thin` mesh is drawn with the program that can leave out
+const PEEK = { v: new Float32Array(4), off: new Float32Array(4) };
+function camPeek(x, y, z, w) { PEEK.v[0] = x; PEEK.v[1] = y; PEEK.v[2] = z; PEEK.v[3] = w; }
+function peekAt(c) { const v = PEEK.v, e = R3.eye, m = 34; return Math.min(e[0], v[0]) - m < c.max[0] && Math.max(e[0], v[0]) + m > c.min[0] && Math.min(e[2], v[2]) - m < c.max[2] && Math.max(e[2], v[2]) + m > c.min[2]; }
 // the direction with the most room in front of the player, close to `a` if that is good enough
 function nhaFace(a) {
   const H = HOMES.inside; if (!H) return a; let best = a, bv = -1;

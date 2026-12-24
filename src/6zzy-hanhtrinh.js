@@ -33,7 +33,7 @@ const HT_CH = [
     { id: 'ao', t: 'Mua một món quần áo', w: 'Bấm một món để mặc thử, bấm lần nữa để mua', n: 1, v: () => AO.bought + Object.keys(AO.own).length, at: htStore('ao') },
     { id: 'kn', t: 'Học một kỹ năng', w: 'Lên cấp được điểm kỹ năng', n: 1, v: () => Object.values(SKL.r).reduce((a, b) => a + b, 0), go: ['MỞ KỸ NĂNG', () => skQuick(), () => skFree() > 0] },
     { id: 'nv1', t: 'Truyện: Cuốc xe cuối ca', w: 'Đêm có người lạ bắt taxi ở cổng cảng', n: 1, v: () => STORY.done, go: htStory(1) }, htPay(0) ] },
-  { name: 'TAY LÁI ĐÊM', gift: ['Một chiếc coupe độ sẵn', 'Salon bán xe thể thao', 'Kính Đêm Đua (tiệm quần áo)'], money: 200000, car: { type: 'sport', model: 'sport_az', color: '#20242e', tune: { eng: 2, grip: 2, nitro: 1 } }, L: [
+  { name: 'TAY LÁI ĐÊM', gift: ['+200.000₫', 'Một chiếc coupe độ sẵn', 'Salon bán xe thể thao', 'Kính Đêm Đua (tiệm quần áo)'], money: 200000, car: { type: 'sport', model: 'sport_az', color: '#20242e', tune: { eng: 2, grip: 2, nitro: 1 } }, L: [
     { id: 'xe1', t: 'Mua chiếc xe đầu tiên', w: 'Salon xe có vòng sáng trên bản đồ', n: 1, v: () => Math.max(G.carsBought || 0, G.garage.length), at: htCar },
     { id: 'dua', t: 'Về nhất một cuộc đua', w: 'Bé Na ở bờ sông tổ chức đua', n: 1, v: htC('race'), at: () => CONTACTS.find(c => c.id === 'dua') },
     { id: 'duoi', t: 'Cắt đuôi công an 1 lần', w: 'Có sao truy nã thì chạy khuất tầm mắt, chờ sao tắt', n: 1, v: htC('esc') },

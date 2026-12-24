@@ -83,7 +83,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **A / D** | Rẽ trái / phải |
 | **SPACE** hoặc **Num +** | Phanh tay. Đang chạy nhanh mà vừa bẻ lái vừa giữ SPACE thì xe vào **drift** |
 | **SHIFT trái** | Nitro tăng tốc. Drift thì nạp lại nitro nhanh hơn |
-| **H** | Bóp còi |
+| **H** | Mở **HÀNH TRÌNH** như khi đi bộ (bóp còi hiện chỉ có nút **CÒI** trên điện thoại) |
 | **Q** (giữ hoặc bấm nhanh) | **Nháy pha** xin đường: xe phía trước tấp vào lề cho anh vượt, xe ngược chiều cũng nép vào (thỉnh thoảng có tài xế lì không chịu né) |
 | **E** | Đổi **kiểu đèn**: tự động → cốt → pha (chiếu xa) → sương mù (rộng, gần) → tắt. Đồng hồ tốc độ hiện kiểu đèn đang bật |
 | **Z / C / X** | Xi nhan trái / xi nhan phải / đèn khẩn cấp (4 bên cùng nháy). Rẽ xong xi nhan tự tắt |
@@ -468,7 +468,7 @@ Khi phạm tội trước mặt cảnh sát thì bị truy nã. Số sao ở gó
 Cách thoát:
 - **Ra khỏi tầm nhìn** của cảnh sát: sao bắt đầu **nhấp nháy**, trên bản đồ hiện **vòng tìm kiếm** (vòng xanh viền đỏ) quanh chỗ cảnh sát thấy anh lần cuối. Xe cảnh sát, cảnh sát đi bộ và đèn trực thăng lùng sục trong vòng đó.
 - **Ra khỏi vòng tìm kiếm** và đừng để ai thấy vài giây (càng nhiều sao càng lâu) là cắt đuôi. Núp trong vòng cũng được nhưng phải rất lâu. Bị thấy lại thì vòng dời theo anh.
-- **Lái xe vào tiệm SƠN XE** (mất 40.000₫). Xe đổi màu, cảnh sát mất dấu, xe được sửa như mới.
+- **Lái xe vào tiệm SƠN XE**, chọn màu mới (15.000₫). Xe đổi màu là cảnh sát mất dấu. Sửa xe là món riêng, 20.000₫.
 
 Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và **tay không** (hoặc đang trong xe) họ mới áp sát để còng tay (**BỊ TÓM**, nộp phạt). Cầm súng, cầm đao hoặc từ 2 sao trở lên thì họ nổ súng ngay. Hết máu thì **TOANG** và mất viện phí.
 
@@ -667,7 +667,7 @@ Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để
 | **Hổ Vàng** | Áo vàng, mũ xám | Ba Hổ (súng săn) | Nhóm đông 5–6 người, tản ra bao vây. Đi xe máy |
 | **Bạch Ưng** | Áo trắng, quần xanh đậm | Vinh Bạc (tiểu liên) | Phục kích tầm trung, di chuyển nhanh, tản rộng vây quanh. Đi sedan, siêu xe, van |
 
-- Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m, chia thành 4 khu (xem phần **Chiếm địa bàn**). Các nhóm (cỡ nhóm tùy băng) đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
+- Mỗi băng có **địa bàn** rộng quanh trụ sở, bán kính khoảng 130 m, chia thành 3 đến 4 khu (xem phần **Chiếm địa bàn**). Các nhóm (cỡ nhóm tùy băng) đi tuần rải rác trong địa bàn (đi trong địa bàn thì gặp tới 6 nhóm quanh mình), có súng hoặc đao. Họ đứng tụ tập trên vỉa hè, không đứng chắn giữa đường. Tên băng hiện trên đầu nhóm, trên bản đồ nhỏ họ là các chấm màu của băng.
 - **Trụ sở** luôn đông: 2 nhóm 5 người canh cửa, và **đại ca** đứng giữa sân (tên và thanh máu trên đầu, nhiều máu, đánh rất đau). Đánh đại ca thì cả trụ sở xông vào. Hạ được đại ca: thưởng **40.000₫**, băng đó khoảng 10 phút sau mới có đại ca mới.
 - **Các băng ít đánh nhau**: giao tranh ở vùng giáp ranh 2 địa bàn chỉ xảy ra 5–10 phút một lần, và các băng hiếm khi đi chiếm bãi trông coi của băng khác (thường chỉ chiếm bãi bỏ trống hoặc bãi của băng anh). Riêng **Trẻ Trâu** vẫn hay gây sự như cũ.
 - **Không đứng tràn ra đường**: các nhóm băng đứng trên vỉa hè, bãi cỏ ven đường; nhóm nào đứng giữa lòng đường sẽ tự dạt vào lề.
@@ -705,7 +705,7 @@ Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để
 
 ## Chiếm địa bàn
 
-- Mỗi băng có **4 khu** quanh trụ sở (tổng 12 khu, mỗi khu một tên: Chợ Cũ, Bến Xe, Phố Đèn...). Trên bản đồ lớn mỗi khu là một miếng tô màu băng đang giữ; khu của anh màu trắng có dấu ★ (nếu anh ở trong băng thì màu băng của anh). Rê chuột lên chấm giữa khu để xem tên và chủ.
+- Mỗi băng có **3 đến 4 khu** quanh trụ sở (tổng 15 khu, mỗi khu có tên: Chợ Cũ, Bến Xe, Phố Đèn...). Trên bản đồ lớn mỗi khu là một miếng tô màu băng đang giữ; khu của anh màu trắng có dấu ★ (nếu anh ở trong băng thì màu băng của anh). Rê chuột lên chấm giữa khu để xem tên và chủ.
 - Giữa mỗi khu của băng khác có **vòng tròn màu** trên mặt đất và **2 nhóm canh**.
 - **Giành khu**: đánh nhóm canh là trận bắt đầu (dòng mục tiêu trên cùng màn hình đếm số người còn lại). Hạ hết thì băng gọi **một xe chở người tới giữ khu**, hạ nốt là khu thành **của anh**: thưởng **15.000₫**. Bỏ đi xa quá 15 giây là bỏ dở.
 - **Tiền bảo kê**: mỗi ngày trong game (khoảng 7 phút) mỗi khu của anh nộp **12.000₫**.

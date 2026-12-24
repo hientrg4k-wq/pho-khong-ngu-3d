@@ -22,7 +22,7 @@ const PK_BD = [], PK_BODY = { kPack: 1, kSling: 1, aXich: 1, aXich2: 1 };
 const pkSc = mi => { const A = RP3.B[mi].A[RB['spine.003']]; return Math.hypot(A[0], A[4], A[8]); };   // the scans are in centimetres: game units per centimetre
 function pkBody(mi) {
   if (PK_BD[mi]) return PK_BD[mi];
-  const m = RPD.m[mi], V = b64Arr(m.v, Uint8Array), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), I = b64Arr(m.l[1], Uint16Array), ok = new Set(), T = [], sc = pkSc(mi), p = i => [Q[i * 14] / 150 * sc, Q[i * 14 + 1] / 150 * sc, Q[i * 14 + 2] / 150 * sc];
+  const m = RPD.m[mi], V = rpVerts(m), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), I = b64Arr(m.l[1], Uint16Array), ok = new Set(), T = [], sc = pkSc(mi), p = i => [Q[i * 14] / 150 * sc, Q[i * 14 + 1] / 150 * sc, Q[i * 14 + 2] / 150 * sc];
   for (const k in RB) if (/^(hips|spine|shoulder|neck|thigh)/.test(k)) ok.add(RB[k]);
   const at = k => { const A = RP3.B[mi].A[RB[k]], x = A[3], y = A[7], z = A[11]; return [-(A[0] * x + A[4] * y + A[8] * z) / sc, -(A[1] * x + A[5] * y + A[9] * z) / sc, -(A[2] * x + A[6] * y + A[10] * z) / sc]; };   // where a joint is at rest
   const nk = at('neck'), L = at('upper_arm.L'), R = at('upper_arm.R'), wd = (L[0] - R[0]) / 2;
@@ -54,7 +54,7 @@ function pkBuild(name, mi) {
   const B = pkBody(mi), q = new Geo(), W = [1, 1, 1];
   if (name === 'kSling') {   // a messenger bag on the back of the right hip, its strap from the left shoulder across the chest
     const yb = B.hip + 1.35, o = [-0.15, (B.sh + yb) / 2, B.z * 0.5], top = [B.w * 0.56, B.sh, 0], low = [-B.w * 1.02, yb + 0.6, 0], e = top.map((v, i) => v - low[i]), l = Math.hypot(...e); o[0] = (top[0] + low[0]) / 2;
-    pkRib(q, pkLoop(B, o, t => { const a = t * TAU; return [e[0] / l * Math.cos(a), e[1] / l * Math.cos(a), Math.sin(a)]; }, 44, 0.03), 0.34, [0.42, 0.42, 0.42]);
+    pkRib(q, pkLoop(B, o, t => { const a = t * TAU; return [e[0] / l * Math.cos(a), e[1] / l * Math.cos(a), Math.sin(a)]; }, 44, 0.13), 0.34, [0.42, 0.42, 0.42]);
     const n = [-0.62, 0, -0.78], u = [-n[2], 0, n[0]], u0 = -0.35, d = B.reach(n, yb - 0.9, yb + 1, u0, 1.1) + 0.3, at = (a, b, c) => [n[0] * (d + c) + u[0] * (a - u0), yb + b, n[2] * (d + c) + u[2] * (a - u0)];
     pkPill(q, at(0, 0, 0), u, n, 2.7, 1.95, 0.72, 0.34, 0.32, W); pkPill(q, at(0, 0.36, 0.1), u, n, 2.78, 1.3, 0.66, 0.34, 0.3, [0.84, 0.84, 0.84]);
     for (const s of [-0.72, 0.72]) { sBeam(q, at(s, 0.95, 0.42), at(s, -0.52, 0.44), 0.16, [0.55, 0.55, 0.55]); pkPill(q, at(s, -0.42, 0.47), u, n, 0.26, 0.2, 0.08, 0.5, 0.5, [1.7, 1.5, 1]); }

@@ -88,7 +88,7 @@ function prHouses() {
   const white = rgb01('#d8d8d2'), grey = rgb01('#8d9194'), dark = rgb01('#3b3e42'), steel = [0.78, 0.8, 0.82, 18], blue = [0.15, 0.36, 0.62, 18];
   for (const h of KH.all) {
     const o = h.o; if (!o.vn) continue;
-    const F = prFront(h.name), rnd = mulberry32((hash3(h.x | 0, h.z | 0, 77) >>> 0) + 1), S = chunkAt(h.x, h.z).g.solid, SG = chunkAt(h.x, h.z).g;
+    const F = prFront(h.name), rnd = mulberry32((hash3(h.x | 0, h.z | 0, 77) >>> 0) + 1), S = chunkAt(h.x, h.z).g.solid, SG = chunkAt(h.x, h.z).g, T = SG.thin;   // T: opens up between the camera and the player
     const W = (x, y, z) => [h.M[0] * x + h.M[2] * z + h.M[3], h.M[5] * y + h.M[7], h.M[8] * x + h.M[10] * z + h.M[11]], out = Math.atan2(h.f[1], h.f[0]), hw = h.D.size[0] / 2, r = h.ux, f = h.f;
     // air conditioners
     const na = F.spots.length ? (rnd() < 0.72 ? 1 : 0) + (rnd() < 0.35 ? 1 : 0) : 0;
@@ -104,10 +104,10 @@ function prHouses() {
       const Q = (u, w, yy) => [p[0] + r[0] * u + f[0] * w, yy, p[2] + r[1] * u + f[1] * w];
       for (let k = 0; k < n; k++) {
         const a = -wd + 2 * wd * k / n, b = -wd + 2 * wd * (k + 1) / n, cc2 = tin ? [c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.1, c[2] * 0.8 + 0.1, 12] : k % 2 ? [0.86, 0.85, 0.8, 20] : [c[0], c[1], c[2], 20];
-        S.quad(Q(a, 0, y), Q(b, 0, y), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), nn, cc2); S.quad(Q(a, 0, y - 0.15), Q(b, 0, y - 0.15), Q(b, ln, y - 3.55), Q(a, ln, y - 3.55), dn, cc2.map((v, i) => i < 3 ? v * 0.6 : v));
-        if (!tin) S.quad(Q(a, ln, y - 5), Q(b, ln, y - 5), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), [f[0], 0, f[1]], cc2);
+        T.quad(Q(a, 0, y), Q(b, 0, y), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), nn, cc2); T.quad(Q(a, 0, y - 0.15), Q(b, 0, y - 0.15), Q(b, ln, y - 3.55), Q(a, ln, y - 3.55), dn, cc2.map((v, i) => i < 3 ? v * 0.6 : v));
+        if (!tin) T.quad(Q(a, ln, y - 5), Q(b, ln, y - 5), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), [f[0], 0, f[1]], cc2);
       }
-      for (const s of [-1, 1]) { const q = Q(s * wd * 0.94, 0.3, y - 6); plank(S, q[0], q[1], q[2], out, 0.24, ln, 0.4, 0.4, grey); }
+      for (const s of [-1, 1]) { const q = Q(s * wd * 0.94, 0.3, y - 6); plank(T, q[0], q[1], q[2], out, 0.24, ln, 0.4, 0.4, grey); }
       // the shop's board over it
       if (!o.sign && rnd() < 0.85) { const [t, col] = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)]; prBoard(SG, t, col, Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40)); }
     }

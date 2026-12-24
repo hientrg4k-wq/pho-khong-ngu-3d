@@ -72,7 +72,7 @@ button{font:inherit;color:inherit}
 .touch #dly{padding:7px 0}
 #htBox{pointer-events:auto;width:clamp(158px,21vw,214px);background:var(--glass);border:1px solid var(--edge);border-left:3px solid var(--amber);border-radius:12px;padding:8px 10px 9px;margin-top:3px;text-align:left;color:#fff;cursor:pointer;display:block;font:inherit}
 #htBox[hidden]{display:none}
-#htBox span{display:flex;justify-content:space-between;gap:8px;font:400 10.5px/1.2 var(--font-sign);letter-spacing:.04em;color:var(--muted)}
+#htBox span{display:flex;justify-content:space-between;gap:8px;font:400 10.5px/1.4 var(--font-sign);letter-spacing:.04em;color:var(--muted)}
 #htBox span i{font-style:normal}#htBox span b{color:var(--amber);font-weight:400}
 #htBox strong{display:block;font-weight:800;font-size:12.5px;line-height:1.25;margin:3px 0 6px}
 #htBox u{display:block;height:6px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden;text-decoration:none}
@@ -83,11 +83,11 @@ button{font:inherit;color:inherit}
 .touch #mprog,.touch #htBox{position:fixed;left:var(--gl);top:calc(var(--gt) + var(--mm) + 42px);margin:0}
 .touch #htBox{width:150px;padding:6px 8px 7px}.touch #htBox small{display:none}
 #htDebt{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #c2414f;border-radius:10px;background:rgba(194,65,79,.16);padding:9px 11px;font-size:13px;line-height:1.35}
-#htDebt[hidden]{display:none}#htDebt .btn{padding:10px 14px;font-size:12.5px;white-space:nowrap}
+#htDebt[hidden]{display:none}#htDebt .btn{padding:7px 14px;font-size:12.5px;white-space:nowrap}
 #htList{display:grid;gap:14px}.htC{display:grid;gap:8px}.htC h3{font-size:14px;line-height:1.3;margin:0;color:var(--amber)}.htC.ok h3{color:#7bd88f}.htC.far{opacity:.6}
 .dlR.now{border-color:var(--amber);background:rgba(255,178,62,.1)}
 #mdTitle{position:fixed;inset:0;z-index:6;display:grid;place-items:center;align-content:center;text-align:center;gap:10px;pointer-events:none;color:#fff;padding:0 6vw;opacity:0;text-shadow:0 3px 22px #000}
-#mdTitle[hidden]{display:none}#mdTitle b{font:400 clamp(28px,6.4vw,74px)/1.05 var(--font-sign);letter-spacing:.03em}#mdTitle span{font-size:clamp(13px,1.7vw,19px);line-height:1.4;max-width:46ch}
+#mdTitle[hidden]{display:none}#mdTitle b{font:400 clamp(28px,6.4vw,74px)/1.3 var(--font-sign);letter-spacing:.03em}#mdTitle span{font-size:clamp(13px,1.7vw,19px);line-height:1.4;max-width:46ch}
 #mdTitle.go{animation:mdT 4.8s ease both}@keyframes mdT{0%{opacity:0;transform:scale(.94)}14%,78%{opacity:1;transform:none}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#mdTitle.go{animation:none;opacity:1}}
 .menu.dlCard{width:min(520px,94vw)}
@@ -95,7 +95,7 @@ button{font:inherit;color:inherit}
 #dlyList{display:grid;gap:8px}
 .dlR{border:1px solid var(--edge);border-left:3px solid var(--amber);border-radius:10px;background:rgba(255,255,255,.05);padding:9px 11px;display:grid;gap:5px}
 .dlR.ok{border-left-color:#7bd88f}
-.dlR .btn{padding:9px 12px;font-size:12px}
+.dlR .btn{padding:6px 12px;font-size:12px}
 .dlT{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .dlT b{font-size:14.5px;line-height:1.25}
 .dlR.ok .dlT b{color:#7bd88f}
@@ -143,7 +143,7 @@ button{font:inherit;color:inherit}
 #mprog.new{border-color:var(--zom);box-shadow:0 0 18px rgba(140,230,90,.45)}
 #mprog.new .mpN{color:var(--zom);font-size:14.5px}
 #mprog{width:clamp(158px,21vw,214px);background:var(--glass);border:1px solid var(--edge);border-radius:12px;padding:8px 10px 9px;margin-top:3px;text-align:left}
-#mprog .mpT{display:flex;justify-content:space-between;gap:8px;font:400 10.5px/1.2 var(--font-sign);letter-spacing:.04em;color:var(--muted)}
+#mprog .mpT{display:flex;justify-content:space-between;gap:8px;font:400 10.5px/1.4 var(--font-sign);letter-spacing:.04em;color:var(--muted)}
 #mprog .mpT b{color:var(--amber);font-weight:400;font-variant-numeric:tabular-nums}
 #mprog .mpN{font-weight:800;font-size:12.5px;line-height:1.25;margin:3px 0 6px}
 #mprog .mpB{display:flex;gap:3px}
@@ -168,20 +168,20 @@ button{font:inherit;color:inherit}
 #hud.zm #money{color:var(--zom);text-shadow:0 2px 0 #000,0 0 14px rgba(140,230,90,.35)}
 #hud.zm #objText b,#hud.zm #objSub{color:var(--zom)}
 #game.aim{cursor:none}
-#clock{font:400 12px/1 var(--font-sign);color:var(--muted);text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums}
+#clock{font:400 12.5px/1 var(--font-sign);color:#fff4dc;text-shadow:0 0 3px #000,0 0 5px rgba(0,0,0,.85),0 1px 2px #000;font-variant-numeric:tabular-nums}
 .iconbtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--edge);background:var(--glass);display:grid;place-items:center;cursor:pointer;padding:0}
 .iconbtn svg{width:15px;height:15px;fill:var(--text)}
 .iconbtn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #obj{position:absolute;left:50%;transform:translateX(-50%);top:var(--gt);width:max-content;max-width:min(520px,calc(100vw - 2*var(--mm) - 150px));background:var(--glass);border:1px solid var(--edge);border-radius:12px;padding:8px 14px;text-align:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #objText{font-weight:600;font-size:14px;line-height:1.35;text-wrap:balance}
 #objText b{color:var(--amber);font-weight:800}
-#objSub{font:400 12px/1.3 var(--font-sign);color:var(--amber);margin-top:3px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+#objSub{font:400 12px/1.45 var(--font-sign);color:var(--amber);margin-top:3px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
 #objSub:empty{display:none}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--gb) + 30px);width:max-content;background:var(--glass-2);border:1px solid var(--edge);padding:9px 16px;border-radius:999px;max-width:min(480px,calc(100vw - 2*var(--gl)));font-weight:600;font-size:13.5px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--gb) + 78px);width:max-content;max-width:calc(100vw - 2*var(--gl));font:400 13px/1.2 var(--font-sign);letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #000,0 0 10px #000;text-align:center}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--gb) + 78px);width:max-content;max-width:calc(100vw - 2*var(--gl));font:400 13px/1.45 var(--font-sign);letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #000,0 0 10px #000;text-align:center;text-wrap:balance}
 #hint.warn{color:var(--cop-red)}
 #big{position:absolute;inset:0;display:grid;place-items:center;align-content:center;text-align:center;gap:8px;pointer-events:none;padding:0 var(--gr) 0 var(--gl)}
-#bigT{font:400 clamp(42px,12vmin,118px)/1 var(--font-sign);color:#fff;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.6)}
+#bigT{font:400 clamp(42px,12vmin,118px)/1.25 var(--font-sign);color:#fff;text-shadow:0 4px 0 #000,0 0 30px rgba(0,0,0,.6)}
 #bigT.bad{color:var(--cop-red)}
 #bigT.good{color:var(--amber)}
 #bigT.zom{color:var(--zom);text-shadow:0 4px 0 #000,0 0 34px rgba(120,230,80,.45)}
@@ -227,7 +227,7 @@ button{font:inherit;color:inherit}
 #steer .half.down{background:rgba(255,178,62,.88);color:var(--amber-ink);border-color:var(--amber)}
 #rotate{display:none;position:fixed;inset:0;z-index:90;background:rgba(6,8,16,.94);color:var(--text);flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
 #rotate svg{width:84px;height:84px;fill:none;stroke:var(--amber);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:tilt 2.2s ease-in-out infinite}
-#rotate b{font:400 20px/1.1 var(--font-sign);letter-spacing:.06em}
+#rotate b{font:400 20px/1.4 var(--font-sign);letter-spacing:.06em}
 #rotate span{max-width:300px;color:#e2ddd0;line-height:1.4}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait){body.touch:not(.rotok) #rotate{display:flex}}
@@ -251,18 +251,21 @@ button{font:inherit;color:inherit}
 #bTeam{width:46px;height:46px;right:100px;bottom:90px}
 #bJump{width:56px;height:56px;right:98px;bottom:146px}
 #bTeam.pulse{border-color:#5be38a;color:#5be38a}
+/* the list gives way on a low screen, so the way out stays in sight */
+#shopScreen .card,#bizScreen .card{display:flex;flex-direction:column;max-height:calc(100vh - var(--gt) - var(--gb))}
+#shopScreen .card>*,#bizScreen .card>*{flex:none}#shopScreen #shopList,#bizScreen #bizList{flex:0 1 auto;min-height:92px}
 #shopList,#bizList{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow-y:auto;margin:8px 0}
-#shopList .btn,#bizList .btn{padding:10px 14px;font-size:12px}
+#shopList .btn,#bizList .btn{padding:7px 14px;font-size:12px}
 #shopList.vk{display:grid;grid-template-columns:1fr 1fr;max-height:min(58vh,520px)}
 #aoTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #aoTabs[hidden]{display:none}
-#aoTabs .btn{padding:8px 4px;font-size:11px;width:auto;white-space:nowrap}
+#aoTabs .btn{padding:6px 4px;font-size:11px;width:auto;white-space:nowrap}
 #aoTabs .btn.on{border-color:#c08bff;color:#c08bff}
 #shopList i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:7px;vertical-align:-2px;border:1px solid rgba(255,255,255,.35)}
 #shopScreen.ao{background:linear-gradient(90deg,rgba(6,8,16,0) 40%,rgba(6,8,16,.55));place-items:center end;touch-action:none}
 #shopScreen.ao .card{margin-right:3vw;width:min(420px,46vw)}
 @media (orientation:portrait){#shopScreen.ao{background:linear-gradient(180deg,rgba(6,8,16,0) 40%,rgba(6,8,16,.6));place-items:end center}#shopScreen.ao .card{margin:0 0 1vh;width:94vw}#shopScreen.ao #shopList{max-height:30vh}}
-#shopList.vk .btn{white-space:normal;line-height:1.25}
+#shopList.vk .btn{white-space:normal}
 #shopList .btn.on{border-color:#ffd34d;color:#ffd34d}
 .vkh{grid-column:1/-1;font-weight:800;font-size:12px;letter-spacing:.08em;color:#ffd34d;margin-top:6px;text-align:left}
 #shopList .btn.poor,#bizList .btn.poor{opacity:.55}
@@ -287,18 +290,23 @@ button{font:inherit;color:inherit}
 @media (min-width:761px){.touch #toast{top:calc(var(--gt) + 74px)}}
 
 /* screens */
+/* a menu is open: the street's HUD is hidden behind it, what the menu says shows above it (menuState in 4-ui.js) */
+body.menuon #hud,body.menuon #touch,body.menuon #ovl,body.menuon #kq,body.menuon #mdTitle{visibility:hidden}
+body.menuon #hud{z-index:70}body.menuon #toast{visibility:visible;top:calc(var(--gt) + 2px);bottom:auto}
+body.menuon:has(#mapScreen:not([hidden])) #toast{top:auto;bottom:calc(var(--gb) + 16px)}
 .screen{position:fixed;inset:0;z-index:10;display:grid;padding-block:var(--gt) var(--gb);padding-left:var(--gl);padding-right:var(--gr)}
 #title{background:linear-gradient(180deg,rgba(10,12,22,0) 25%,rgba(10,12,22,.86) 80%),linear-gradient(90deg,rgba(10,12,22,.7),rgba(10,12,22,0) 65%);align-content:end;justify-items:start;overflow-y:auto;touch-action:pan-y}
+#title .help{max-height:min(620px,calc(100vh - var(--gt) - var(--gb) - 12px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,178,62,.45) transparent}
 .t-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,370px);gap:22px 32px;align-items:end;max-width:1120px;width:100%;padding-bottom:10px}
-.logo{font:400 clamp(46px,10.5vmin,124px)/.9 var(--font-sign);color:#fff3d8;margin:0;text-shadow:0 0 6px rgba(255,190,90,.95),0 0 22px rgba(255,150,40,.55),0 0 52px rgba(255,120,30,.35);letter-spacing:.01em}
+.logo{font:400 clamp(46px,10.5vmin,124px)/1.14 var(--font-sign);color:#fff3d8;margin:.3em 0 0;text-shadow:0 0 6px rgba(255,190,90,.95),0 0 22px rgba(255,150,40,.55),0 0 52px rgba(255,120,30,.35);letter-spacing:.01em}
 .logo>span{display:block}
 .logo .n2{color:#ffd6e4;text-shadow:0 0 6px rgba(255,90,150,.95),0 0 24px rgba(255,60,120,.6),0 0 56px rgba(255,40,110,.35)}
 .flick{animation:flick 7s infinite}
 @keyframes flick{0%,90%,100%{opacity:1}91%{opacity:.2}92%{opacity:1}94%{opacity:.35}95%{opacity:1}}
-.kicker{font:400 12px/1 var(--font-sign);letter-spacing:.14em;color:var(--amber);margin:0 0 12px}
+.kicker{font:400 12px/1.4 var(--font-sign);letter-spacing:.14em;color:var(--amber);margin:0}
 .tag{max-width:44ch;color:#e8e2d4;font-size:clamp(14px,2.1vmin,17px);margin:16px 0 20px;text-wrap:pretty}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
-.btn{pointer-events:auto;border:0;border-radius:10px;padding:13px 20px;font:400 14px/1 var(--font-sign);letter-spacing:.05em;cursor:pointer;background:var(--amber);color:var(--amber-ink);box-shadow:inset 0 0 0 1px rgba(255,214,150,.7),0 8px 26px rgba(255,150,30,.28)}
+.btn{pointer-events:auto;border:0;border-radius:10px;padding:10px 20px;font:400 14px/1.45 var(--font-sign);letter-spacing:.05em;cursor:pointer;background:var(--amber);color:var(--amber-ink);box-shadow:inset 0 0 0 1px rgba(255,214,150,.7),0 8px 26px rgba(255,150,30,.28)}
 .btn.ghost{background:rgba(255,255,255,.06);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
 .btn.zom{background:var(--zom);color:var(--zom-ink);box-shadow:inset 0 0 0 1px rgba(214,255,190,.7),0 8px 26px rgba(120,220,80,.26)}
 .loadmsg{display:none;margin:0 0 14px;font:400 12px/1.2 var(--font-sign);letter-spacing:.1em;color:var(--amber)}.loadmsg p{margin:0 0 8px}.loadbar{width:min(320px,70vw);height:8px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}.loadbar i{display:block;width:3%;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--amber),var(--neon));transition:width .25s}
@@ -309,8 +317,8 @@ button{font:inherit;color:inherit}
 .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .help{background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:14px 16px 16px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);min-width:0}
 .help h3{font:400 12px/1 var(--font-sign);color:var(--amber);margin:0 0 12px;letter-spacing:.1em}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0;font-size:13px;align-items:baseline}
-.keys dt{font:400 10.5px/1.7 var(--font-sign);color:var(--text);background:rgba(255,255,255,.09);border-radius:5px;padding:0 7px;white-space:nowrap;justify-self:start;letter-spacing:.04em}
+.keys{display:grid;grid-template-columns:fit-content(36%) minmax(0,1fr);gap:7px 12px;margin:0;font-size:13px;align-items:baseline}
+.keys dt{font:400 10.5px/1.7 var(--font-sign);color:var(--text);background:rgba(255,255,255,.09);border-radius:5px;padding:0 7px;justify-self:start;letter-spacing:.04em}
 .keys dd{margin:0;color:#ddd8cb}
 .tips{margin:14px 0 0;padding:12px 0 0;list-style:none;display:grid;gap:7px;font-size:12.5px;color:var(--muted);border-top:1px dashed rgba(255,255,255,.14)}
 .tips li{padding-left:14px;position:relative;text-wrap:pretty}
@@ -321,10 +329,13 @@ button{font:inherit;color:inherit}
 }
 @media (max-height:520px) and (min-width:600px){
   #title{align-content:start;padding-top:calc(var(--gt) + 14px)}
-  .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,340px);align-items:start}
-  .logo{font-size:clamp(40px,13vh,70px)}
+  .t-wrap{grid-template-columns:minmax(0,1fr) minmax(0,min(340px,40vw));gap:0 20px;align-items:start;padding-bottom:0}
+  .logo{font-size:clamp(30px,min(13vh,5.5vw),70px)}
+  .tag{margin:8px 0 12px;line-height:1.35}
+  .cta{gap:8px}.cta .btn{padding:8px 14px;font-size:12.5px}
+  .online{margin:-2px 0 10px}.zbest{margin-top:8px}
 }
-#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#htScreen,#phScreen,#dlyScreen,#storyScreen,#choiceScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
+#dialog,#pause,#info,#nogl,#garage,#hqScreen,#saveScreen,#evScreen,#ownScreen,#skScreen,#htScreen,#phScreen,#dlyScreen,#storyScreen,#choiceScreen,#shopScreen,#bizScreen{background:rgba(6,8,16,.62);place-items:center;overflow-y:auto;touch-action:pan-y}
 #info{z-index:40}
 .card.info{width:min(560px,100%)}
 .itabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -346,11 +357,11 @@ button{font:inherit;color:inherit}
 .ccode{display:flex;gap:8px;margin:0 0 12px}
 .ccode input{flex:1;min-width:0;border-radius:10px;border:1px solid var(--edge);background:rgba(0,0,0,.35);color:var(--text);padding:10px 12px;font:400 14px/1 var(--font-sign);letter-spacing:.1em;text-transform:uppercase}
 .card{width:min(440px,100%);background:var(--glass-2);border:1px solid var(--edge);border-radius:16px;padding:18px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.who{font:400 11.5px/1 var(--font-sign);color:var(--amber);letter-spacing:.1em}
-.card h2{font:400 clamp(22px,4vmin,30px)/1.05 var(--font-sign);margin:8px 0 10px;text-wrap:balance}
+.who{font:400 11.5px/1.45 var(--font-sign);color:var(--amber);letter-spacing:.1em}
+.card h2{font:400 clamp(22px,4vmin,30px)/1.35 var(--font-sign);margin:4px 0 5px;text-wrap:balance}
 .card p{margin:0 0 14px;color:#e2ddd0;text-wrap:pretty}
 .pay{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px dashed rgba(255,255,255,.16);padding-top:10px;margin-bottom:16px;font-size:13px;color:var(--muted)}
-.pay b{font:400 14px/1.2 var(--font-sign);color:var(--amber);text-align:right}
+.pay b{font:400 14px/1.4 var(--font-sign);color:var(--amber);text-align:right}
 .menu{display:grid;gap:10px}
 body:not(.zmode):not(.sbar) #bBar{display:none}
 #garage{background:rgba(6,8,16,.55)}
@@ -369,13 +380,13 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 #phList{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;touch-action:pan-y;padding-right:2px}
 .phRow{display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.07);color:#f4efe2;text-align:left;font-family:inherit;cursor:pointer;flex:none}.phRow:hover,.phRow:focus-visible{background:rgba(255,255,255,.15)}.phRow i{font:24px/1 sans-serif}.phRow b{display:block;font-size:15px}.phRow em{display:block;margin-top:2px;font-style:normal;font-size:12.5px;line-height:1.35;color:#b9c3d6}
 .phMsg{padding:9px 12px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.08);text-align:left;flex:none}.phMsg b{color:#ffd34d;font-size:13.5px}.phMsg em{float:right;font-style:normal;font-size:12px;color:#b9c3d6}.phMsg p{margin:4px 0 0;font-size:14px;line-height:1.42;color:#f4efe2}.phMsg.new{background:rgba(90,170,255,.2)}.phNo{color:#b9c3d6;font-size:14px}
-@media (max-height:500px){.phCard{width:min(94vw,680px);height:95vh;padding:7px 12px 9px;gap:7px;border-width:4px;border-radius:22px}#phList{display:grid;grid-template-columns:1fr 1fr;align-content:start}.phRow{padding:8px 10px}#phBack{padding:8px;min-height:0}}
+@media (max-height:500px){.phCard{width:min(94vw,680px);height:95vh;padding:7px 12px 9px;gap:7px;border-width:4px;border-radius:22px}#phList{display:grid;grid-template-columns:1fr 1fr;align-content:start}.phRow{padding:8px 10px}#phBack{padding:5px;min-height:0}}
 #phBtn{position:relative}#phBtn.new::after{content:attr(data-n);position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:#e8402f;color:#fff;font:700 11px/17px system-ui,sans-serif;text-align:center}
 #storyScreen .sub{margin:0 0 6px;font-size:13px;line-height:1.45;color:#e2ddd0;max-width:540px}
 #subs{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);max-width:min(88vw,720px);padding:8px 16px;border-radius:9px;background:rgba(6,8,16,.7);color:#f4efe2;font:600 15px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:7;text-shadow:0 1px 2px #000}
 #subs b{color:#ffd34d}
 .evrow{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--glass);text-align:left}
-.evrow h3{margin:0;font:400 16px/1.1 var(--font-sign);letter-spacing:.04em}
+.evrow h3{margin:0;font:400 16px/1.4 var(--font-sign);letter-spacing:.04em}
 .evrow p{margin:0;font-size:13px;line-height:1.4;color:#e2ddd0}
 .evrow .evst{color:var(--amber);font-weight:700}.evrow .evst:empty{display:none}
 .evrow.on{border-color:var(--amber)}
@@ -384,12 +395,12 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 #slotList{display:grid;gap:8px}
 .slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass)}
 .slotrow p{font-size:13px}
-.slotrow .btn{padding:10px 16px;font-size:12px}
+.slotrow .btn{padding:7px 16px;font-size:12px}
 .slotrow .btn[disabled]{opacity:.4;cursor:default}
 #hqScreen button[disabled]{opacity:.45;cursor:default}
 #garage p{margin:0}
 .gsec{display:grid;gap:8px}
-.gsec h3{font:400 12px/1.2 var(--font-sign);color:var(--amber);letter-spacing:.06em;margin:6px 0 0}
+.gsec h3{font:400 12px/1.4 var(--font-sign);color:var(--amber);letter-spacing:.06em;margin:6px 0 0}
 .gsec h3 small{font:400 11px/1.2 var(--font-ui);color:var(--muted);letter-spacing:0}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
 .sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
@@ -406,9 +417,9 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 .map-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px 14px}
 .map-head h2{font:400 18px/1 var(--font-sign);margin:0;color:var(--amber);letter-spacing:.06em}
 .map-tip{color:var(--muted);font-size:12.5px;min-width:0}
-.map-head .btn{padding:10px 16px}
+.map-head .btn{padding:7px 16px}
 @media (max-width:600px){.map-head{grid-template-columns:minmax(0,1fr) auto auto}.map-tip{grid-column:1/-1;grid-row:2}}
-#mapHover{position:fixed;left:0;top:0;pointer-events:none;z-index:60;background:rgba(10,12,24,.94);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font:600 13px/1.25 var(--font-ui);color:#fff;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px));box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#mapHover{position:fixed;left:0;top:0;pointer-events:none;z-index:60;background:rgba(10,12,24,.94);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font:600 13px/1.25 var(--font-ui);color:#fff;width:max-content;max-width:min(420px,calc(100vw - 16px));transform:translate(-50%,calc(-100% - 14px));box-shadow:0 6px 18px rgba(0,0,0,.5)}
 #bigmap{width:100%;height:100%;min-height:0;display:block;touch-action:none;cursor:crosshair;border-radius:12px}
 #mapWrap{position:relative;min-height:0}
 #mapZoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;background:rgba(10,12,24,.78);border:1px solid var(--edge);border-radius:12px;padding:6px}
@@ -440,7 +451,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 .pill{width:auto;padding:0 10px;font:400 11px/1 var(--font-sign);letter-spacing:.06em;color:var(--ok)}
 #invite{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--gt) + 60px);display:flex;align-items:center;gap:12px;pointer-events:auto;background:var(--glass-2);border:1px solid var(--edge);border-radius:999px;padding:6px 6px 6px 16px;max-width:calc(100vw - 2*var(--gl));font-weight:600;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #invite span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#invite .btn{padding:9px 14px;font-size:12px;flex:none}
+#invite .btn{padding:6px 14px;font-size:12px;flex:none}
 @media (max-width:760px){#invite{top:calc(var(--gt) + var(--mm) + 38px)}}
 #bTalk{width:46px;height:46px;right:34px;bottom:170px}
 #emoteMenu{position:absolute;right:calc(var(--gr) + 88px);bottom:calc(var(--gb) + 150px);display:grid;gap:6px;justify-items:end;pointer-events:auto}
@@ -581,10 +592,10 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
       <h3>CÁCH CHƠI</h3>
       <dl class="keys" data-keys></dl>
       <ul class="tips">
-        <li>Bốn người có biểu tượng trên bản đồ sẽ giao việc kiếm tiền.</li>
+        <li>Có 13 người giao việc kiếm tiền ở khắp các miền. Tìm biểu tượng của họ trên bản đồ.</li>
         <li>Súng, đạn, áo giáp nằm trong hẻm và công viên. Nổ súng trước mặt cảnh sát là bị truy nã.</li>
         <li>Đêm Zombie: menu tạm dừng → SỰ KIỆN, giữ nguyên tiền, xe và băng. Hạ zombie được tiền, trụ đủ 5 đợt thưởng lớn.</li>
-        <li>Tiệm Sơn Xe xoá truy nã và sửa xe với giá 40.000₫.</li>
+        <li>Tiệm Sơn Xe: sơn xe 15.000₫ thì xoá hết truy nã, sửa xe 20.000₫.</li>
         <li>Có 24 bao lì xì đỏ giấu khắp thành phố.</li>
       </ul>
     </div>
@@ -673,7 +684,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <div class="ipanel" data-panel="story">
       <h2>Phố Không Ngủ</h2>
       <p>Một thành phố ven sông không bao giờ tắt đèn: chợ đêm, quán nhậu vỉa hè, xe máy chạy ngược xuôi tới sáng. Phía đông là khu đô thị mới với tháp kính, siêu thị và cảng container, nối vào phố cũ bằng hai cây CẦU ĐÔNG. Phía tây, qua hai cầu Sông Hồng, là Gia Lâm: đồng bằng, làng quê, ruộng lúa, Sông Đuống với đê và bãi bồi, thị trấn Trâu Quỳ và làng gốm Bát Tràng dựng theo bản đồ thật (dữ liệu © OpenStreetMap contributors). Xa nữa, ở rìa ngoại thành, là căn cứ quân đội và dãy núi có Núi Xác Sống.</p>
-      <p>Anh là người mới tới phố, trong túi chỉ có 200.000₫. Bốn băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
+      <p>Anh là Minh, chủ xưởng xe vừa phá sản. Qua đêm đầu tiên bị đòi nợ, trong túi anh chỉ còn 70.000₫, mà vẫn nợ bà Tám 5.000.000₫. Bốn băng đảng chia nhau các khu phố, cảnh sát tuần tra khắp nơi. Và từ một đêm nọ, khi trời tối, người chết bắt đầu đứng dậy đi lang thang…</p>
       <p>Kiếm tiền, sắm xe, độ xe, vào băng, gây dựng thế lực, hay chỉ chạy xe dạo phố ngắm đèn. Mọi lựa chọn là của anh.</p>
       <p class="credits">Mô hình 3D: người và zombie từ Sketchfab: người quét 3D thật của Renderpeople (Nathan, Manuel, Eric, Dennis, Sophia, Carla, Claudia, Mei; CC BY 4.0, đã chỉnh sửa), zombie: "Zombie (Male 1)", "Zombie (Female 1)", "Zombie (Type Female 2)" của martinezequielgorno trên Sketchfab (CC BY 4.0, đã chỉnh sửa); khung xương và động tác: Universal Animation Library của Quaternius (CC0); nhà phố: "Low Poly Vietnamese Urban House / Tube House [Game Ready]" của rimichama trên Sketchfab (CC BY 4.0); nhà khác: Low Poly City Kit (CC0); ảnh bề mặt: Poly Haven (CC0); ảnh mặt trăng: NASA, Scientific Visualization Studio (tàu Lunar Reconnaissance Orbiter); cá voi lưng gù của Bohdan Lvov và rùa biển của DigitalLife3D trên Sketchfab (CC BY 4.0, đã chỉnh sửa). Mẫu xe từ Sketchfab (CC BY 4.0, đã chỉnh sửa, bỏ logo): iwak.rebus, steveconrad82, minghau, ribitis, neshallads, drydoctoregg, milinam2002, EmanuelRestrepoVelez, sassuscus, DanielZhabotinsky, mk2design, ollitei, own.guest, armoredwave, rhcreations. Giọng nói: đọc bằng Piper, giọng vi_VN-vais1000-medium (dữ liệu VAIS-1000, CC BY 4.0), đổi giọng bằng WORLD.</p>
     </div>
@@ -689,19 +700,19 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
         <li><b style="color:#8fd3ff">Băng Bạch Ưng</b>Áo trắng, quần xanh đậm. Đại ca Vinh Bạc. Đánh phục kích tầm trung, di chuyển nhanh và phối hợp bao vây.</li>
         <li><b>Cảnh sát</b>Tuần tra và đột kích băng đảng. Truy nã càng nhiều sao càng dữ; có vũ khí trong tay là họ bắn chứ không còng.</li>
         <li><b>Lính căn cứ</b>Canh căn cứ quân đội ở đất liền, kéo tới tiếp viện mỗi đợt Đêm Zombie.</li>
-        <li><b>Đồng đội</b>Người đi đường anh rủ theo bằng phím G (tối đa 4). Tự lấy vũ khí, đánh cùng anh, hồi máu cho nhau.</li>
-        <li><b class="zz">Zombie</b>Ba loại: thường, chạy nhanh và zombie to. Người bị cắn sẽ hóa zombie. Nghe tiếng súng là kéo tới.</li>
+        <li><b>Đồng đội</b>Người đi đường anh rủ theo bằng phím G (tối đa 5). Tự lấy vũ khí, đánh cùng anh, hồi máu cho nhau.</li>
+        <li><b class="zz">Zombie</b>Năm loại: thường, chạy nhanh, zombie to, và hai loại chỉ có ban đêm: săn đêm (nhảy vồ từ xa) và zombie hú (gọi cả bầy tới). Trùm của chúng là Zombie chúa. Người bị cắn sẽ hóa zombie. Nghe tiếng súng là kéo tới.</li>
       </ul>
     </div>
     <div class="ipanel" data-panel="howto" hidden>
       <dl class="keys" data-keys></dl>
       <ul class="tips">
-        <li>Bốn người có biểu tượng trên bản đồ (phím M) sẽ giao việc kiếm tiền.</li>
+        <li>Có 13 người giao việc kiếm tiền ở khắp các miền. Tìm biểu tượng của họ trên bản đồ (phím M).</li>
         <li>Kiếm tiền: làm việc, nhặt 24 bao lì xì đỏ, hạ zombie (5.000₫, zombie to 20.000₫).</li>
-        <li>Tiệm Sơn Xe: xóa truy nã, sửa xe, sơn, độ máy, cất xe vào gara.</li>
+        <li>Tiệm Sơn Xe: sơn xe (15.000₫, xóa hết truy nã), sửa xe (20.000₫), độ máy, cất xe vào gara.</li>
         <li>Trụ sở băng: gia nhập, thuê đàn em, hồi máu. Va hay bắn người của băng là họ đánh lại.</li>
-        <li>Chiếm địa bàn: mỗi băng có 4 khu. Hạ người canh giữa khu và xe chở người tới cứu là khu thành của anh, mỗi ngày thu tiền bảo kê. Băng khác sẽ kéo quân tới chiếm lại.</li>
-        <li>Mọi sự kiện (Đêm Zombie, Zombie tấn công thành phố, Đại chiến băng đảng, Phá hang) nằm trong menu tạm dừng → SỰ KIỆN.</li>
+        <li>Chiếm địa bàn: phố chia thành 15 khu, mỗi băng giữ 3 đến 4 khu. Hạ người canh giữa khu và xe chở người tới cứu là khu thành của anh, mỗi ngày thu tiền bảo kê. Băng khác sẽ kéo quân tới chiếm lại.</li>
+        <li>Mọi sự kiện (Đêm Zombie, Zombie tấn công thành phố, Đại chiến băng đảng, Phá hang, đua xe đêm, duyệt binh, cứu trợ lũ…) nằm trong menu tạm dừng → SỰ KIỆN.</li>
         <li>Đêm Zombie: SỰ KIỆN → BẮT ĐẦU ĐÊM ZOMBIE. Trụ đủ 5 đợt nhận 200.000₫, mỗi đợt còn thưởng thêm. Phím B đặt rào chắn.</li>
         <li>Núi Xác Sống: thung lũng giữa dãy núi phía tây (rẽ xuống hẻm núi từ đường đèo). Zombie bò ra cả ngày, Zombie chúa canh cửa hang: hạ nó được 150.000₫.</li>
         <li>Phá hang: lấy thùng thuốc nổ ở trạm gác cửa hẻm núi, đặt 3 khối ở cửa hang rồi chạy xa. Hang sập 15 phút, thưởng 100.000₫. Tổ lính trạm gác đi cùng, G để ra lệnh (đi theo, giữ chỗ, chiếm cửa hang).</li>
@@ -760,7 +771,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
   <div class="card menu">
     <div class="who">CỐT TRUYỆN</div>
     <h2>VÀNH ĐAI ĐỎ · 5 HỒI, 20 NHIỆM VỤ</h2>
-    <p class="sub">Minh, tài xế taxi ca đêm. Đêm nay thành phố bắt đầu thay đổi. Cốt truyện đi khắp đảo: thành phố, khu đông, núi tuyết, cung đường xuyên miền, Gia Lâm, cảng, đường ven biển tây, cầu vịnh và những hòn đảo ngoài khơi.</p>
+    <p class="sub">Minh, chủ xưởng xe phá sản, giờ chạy taxi ca đêm để trả nợ. Đêm nay thành phố bắt đầu thay đổi. Cốt truyện đi khắp đảo: thành phố, khu đông, núi tuyết, cung đường xuyên miền, Gia Lâm, cảng, đường ven biển tây, cầu vịnh và những hòn đảo ngoài khơi.</p>
     <div id="storyList"></div>
     <button class="btn ghost" id="storyBack">QUAY LẠI</button>
   </div>
@@ -843,7 +854,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     </div>
     <div class="evrow" id="evBrawl">
       <h3>ĐẠI CHIẾN BĂNG ĐẢNG</h3>
-      <p>Ba trong bốn băng luân phiên lái xe tới bãi tranh chấp đánh nhau. Băng nào mất người sẽ gọi tiếp viện đông lái xe tới; anh đã vào băng thì tự gọi tiếp viện cho băng mình được. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
+      <p>Cả bốn băng lái xe tới bãi tranh chấp đánh nhau. Băng nào mất người sẽ gọi tiếp viện đông lái xe tới; anh đã vào băng thì tự gọi tiếp viện cho băng mình được. Anh vào phe nào cũng được, hạ người được tiền. Gọi quân đội và công an tới dẹp loạn.</p>
       <p class="evst" id="evBrawlSt"></p>
       <button class="btn" id="pBrawl">ĐẠI CHIẾN BĂNG ĐẢNG</button>
       <button class="btn ghost" id="pTroops" hidden>GỌI QUÂN ĐỘI DẸP LOẠN</button>
@@ -7218,7 +7229,7 @@ const FS_LIT = (alphaTest, skin, zom) => `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; uniform float uInn; ${FOG_GLSL}
-${alphaTest ? 'uniform vec4 uCab[4]; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
+${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex; uniform sampler2D uMap; uniform sampler2D uEmi; uniform float uEmiK; uniform float uUnlit; uniform float uWater; uniform float uTime;
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
@@ -7244,7 +7255,7 @@ float puddle(vec2 p) { return smoothstep(0.15, 0.75, 0.5 + 0.3 * sin(p.x * 0.031
 // photo material: from the vertex alpha, or guessed from the colour and which way the face points
 float detMat(vec3 n) {
   float m = floor(vMat + 0.5);
-  if (m < 254.5) return m;
+  if (m < 249.5) return m;   // (250: the dark heart of a tree)
   if (vCol.g > vCol.r * 1.12 && vCol.g > vCol.b * 1.12) return 4.0;   // greenery
   if (abs(n.y) < 0.35) return 6.0;                                     // walls: plaster
   if (n.y < 0.0) return 0.0;
@@ -7255,12 +7266,19 @@ void main() {
   // world-space screen derivatives, taken here where every pixel runs them (the detail branch is not uniform)
   vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
 ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(dot(uCab[0], w), dot(uCab[1], w), dot(uCab[2], w)); if (q.x > uCab[3].y && q.x < uCab[3].z && q.y > 1.0 && q.y < 13.35 && abs(q.z) < uCab[3].w) discard; }   // the body of the player's own car does not reach into the cabin (3z2-xethat.js)
+  // what stands between the eye and the player opens up: a lane to the whole body, uPeek.w to each side; leaves close to the eye are left out (uPeek: a point on the player and the width, 0 = off; camPeek in 3u4-camnha.js)
+  if (uPeek.w > 0.0) {
+    float lf = uLeaf > 0.0 || abs(vMat - 250.0) < 0.5 ? 1.0 : 0.0, w = uPeek.w * (1.0 + 0.6 * lf), y = vPos.y; vec2 a = uPeek.xz - uCam.xz, d = vPos.xz - uCam.xz; float L = max(length(a), 0.01), t = dot(d, a) / L;
+    float up = max(max(y - mix(uCam.y, uPeek.y + 6.0, t / L), (mix(uCam.y, uPeek.y - 8.0, t / L) - y) * 2.5), 0.0);
+    float k = t > 0.0 && t < L - 2.6 && y > uPeek.y - 8.0 ? smoothstep(w * 0.8, w, length(vec2((d.y * a.x - d.x * a.y) / L, up))) : 1.0; if (lf > 0.0) k = min(k, smoothstep(20.0, 24.0, distance(vPos, uCam)));
+    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= k) discard;
+  }
 ` : ''}  if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
   else if (uTex == 3) { vec4 t = texture(uMap, vUV); base = t.rgb * mix(vec3(1.0), vCol, clamp((t.a - 0.2) * 1.25, 0.0, 1.0)); if (vEm < 0.0) base *= 1.0 + vEm; }   // real-looking vehicles: alpha = how much of the paint colour (3z2-xethat.js)
   else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? `
     if (uLeaf > 0.0) {
       // leaves right in front of the camera thin out, so a tree never covers the whole view
-      float nr = distance(vPos, uCam); if (nr < 22.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(7.0, 22.0, nr)) discard;
+      float nr = distance(vPos, uCam); if (uPeek.w <= 0.0 && nr < 22.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(7.0, 22.0, nr)) discard;
       // smaller mip levels lose their thin leaves: lower the cut there, so far trees stay full
       vec2 fx = dFdx(vUV) * vec2(2048.0, 1024.0), fy = dFdy(vUV) * vec2(2048.0, 1024.0); float lod = max(0.0, 0.5 * log2(max(dot(fx, fx), dot(fy, fy))));
       if (t.a * (1.0 + lod * 0.28) < 0.45) discard;
@@ -7269,10 +7287,12 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
 ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, their folds come from the photo (uFold: usual brightness and strength)
   // heads and hands come from sharp pictures of their own (vHUV), near clothes show the weave of their cloth (uFab)
   float skn = 0.0, clo = 0.0, wv = 0.0;
-  { vec2 m = texture(uEmi, vUV).rg; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
+  { vec2 m = texture(uEmi, vUV).rg; float m0 = m.r; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
     bool hd = vHM > 0 && vHM < 4; vec3 ph = hd ? textureGrad(uHead, vHUV, hx * 0.8, hy * 0.8).rgb : uBT.z > 0.5 ? textureGrad(uMap, vUV * T4 - uBT.xy, ux * T4 * 0.8, uy * T4 * 0.8).rgb : textureGrad(uMap, vUV, ux * 0.8, uy * 0.8).rgb;
     base = ph;
-    float dt = m.r + m.g; vec2 f = clamp(1.0 + (dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.xz - 1.0) * uFold.yw, 0.16, 2.0); vec3 dyS = mix(ph, vDyeS.rgb * f.x, min(vDyeS.a, 1.0)), dyP = mix(ph, vDyeP.rgb * f.y, vDyeP.a);   // where shirt and trousers meet both are half there: no light line of the photo in between
+    if (vHM == 5) m = vec2(1.0, 0.0);   // surely the shirt: sleeves, armpits (rpVerts)
+    if (vDyeS.a > 0.0 && (hd ? vHM != 2 && vBP.y < uBT.w && dot(vBP.xz, vBP.xz) < 480.0 : vBP.y > 70.0)) { float hi = max(ph.r, max(ph.g, ph.b)), lo = min(ph.r, min(ph.g, ph.b)); m.r = max(m.r, (hd ? 1.0 : smoothstep(0.03, 0.3, texture(uEmi, vUV, 3.0).r)) * (1.0 - smoothstep(0.05, 0.13, hi - lo)) * (1.0 - smoothstep(0.3, 0.5, abs(dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.x - 1.0))) * (1.0 - m.g)); }   // hem and collar: pale threads of the photo just outside the mask are cloth too (a light line ran along them)
+    float dt = m.r + m.g; vec2 f = clamp(1.0 + (dot(ph, vec3(0.3, 0.59, 0.11)) / uFold.xz - 1.0) * uFold.yw, 0.16, 2.0); if (vHM == 5) f.x = mix(min(f.x, 0.88), f.x, m0); vec3 dyS = mix(ph, vDyeS.rgb * f.x, min(vDyeS.a, 1.0)), dyP = mix(ph, vDyeP.rgb * f.y, vDyeP.a);   // where shirt and trousers meet both are half there: no light line of the photo in between
     base = mix(base, (dyS * m.r + dyP * m.g) / max(dt, 0.001), smoothstep(0.12, 0.55, dt)); if (vDyeS.a > 1.5) base = mix(base, vDyeS.rgb * clamp(dot(ph, vec3(0.35, 0.5, 0.15)) * 1.9, 0.4, 1.15), vSl * (1.0 - smoothstep(0.12, 0.55, dt))); base *= vCol;
     float sk = smoothstep(0.02, 0.14, ph.r - ph.b) * smoothstep(0.2, 0.4, ph.r) * step(ph.g, ph.r); skn = vHM == 1 || vHM == 3 || vHM == 4 ? sk * (1.0 - min(dt, 1.0)) : 0.0;
     clo = hd ? 0.0 : 1.0 - sk * (1.0 - max(m.r, m.g));
@@ -7300,10 +7320,10 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
   if (uUnlit > 0.0) col = base * uUnlit;
   else {
     vec3 n = normalize(vNor);
-${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
+${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
     if (uFine > 0.0) {   // small folds, threads, pores, lips and lids stand out: a bump from the picture itself
-      float hh = dot(base, vec3(0.3, 0.6, 0.1)); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? 0.014 : 0.026) + wv * 0.0016; vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
-      float px = length(dpx) + length(dpy); n = normalize(abs(dt) * n - sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1);
+      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
+      vec3 bg = (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1; bg *= min(1.0, 0.3 * abs(dt) / max(length(bg), 1e-12)); n = normalize(abs(dt) * n - sign(dt) * bg);
     }
 ` : ''}    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
     // the side wall of a tube house (3n-kitmesh.js): slabs, small windows with a frame and a drip stain, a vent here and there
@@ -7379,17 +7399,18 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
       vec3 rm = vEm > 0.0 ? (h < 0.7 ? vec3(1.0, 0.8, 0.5) : vec3(0.86, 0.93, 1.0)) * (0.65 + 0.35 * h) * (0.75 + 0.25 * vUV.y) : h < 0.4 ? mix(vec3(0.5, 0.48, 0.43), t < 0.5 ? vec3(0.36, 0.42, 0.44) : vec3(0.5, 0.36, 0.3), step(0.5, h * 2.5)) * (0.75 + 0.25 * sin(q.x * 40.0)) : vec3(0.09, 0.105, 0.12);
       base = mix(rm, t < 0.45 ? vec3(0.8, 0.8, 0.78) : t < 0.75 ? vec3(0.17, 0.18, 0.2) : vec3(0.38, 0.24, 0.14), fk); gls = 1.0 - fk; gem = vEm * (1.0 - fk);
     }
-    float sh = sunShadow(vPos, n); if (uCs.w > 0.0) sh *= cloudSh(vPos);
+    float sh = sunShadow(vPos, ${skin ? 'ng' : 'n'}); if (uCs.w > 0.0) sh *= cloudSh(vPos);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
     float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
-    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(dot(n, uSunDir), 0.0) * sh;
+    float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
+    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(nls, 0.0) * sh;
     L += (uSky + uGnd) * uInn * (0.06 + 0.3 * smoothstep(0.5, 1.0, -n.y));   // in a room the light comes back from the floor and the walls
     // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
     if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
 ${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
-      float nl = dot(n, uSunDir), nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
+      float nl = nls, nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
       if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
       if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
       else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
@@ -7896,7 +7917,7 @@ function useProg(P) {
 // draw a static mesh with the lit program
 function drawLit(m, opt) {
   if (!m) return;
-  const P = opt && opt.tex === 2 ? P_LITA : P_LIT;
+  const P = opt && (opt.tex === 2 || opt.cut) ? P_LITA : P_LIT;
   if (R3.prog !== P) useProg(P);
   const u = P.u;
   gl.uniform1i(u.uInst, 0);
@@ -8637,7 +8658,7 @@ function leafCloud(cx, cy, cz, r, sy, col, seed, tile) {
 }
 // a pine or fir from height z0: whorls of drooping boughs, shorter toward the tip; snow 0..1 whitens them
 function firTree(x, y, z0, h, r, col, seed, snow) {
-  const g = chunkAt(x, y).g.leaf, S = chunkAt(x, y).g.solid, bark = rgb01('#54412f'), base = leafCol(col, 1.15), W = Math.round(clamp(h / 9, 5, 9));
+  const g = chunkAt(x, y).g.leaf, S = chunkAt(x, y).g.thin, bark = rgb01('#54412f'), base = leafCol(col, 1.15), W = Math.round(clamp(h / 9, 5, 9));
   S.cyl(x, y, z0, z0 + h * 0.4, 1.9, 6, bark); S.cyl(x, y, z0 + h * 0.4, z0 + h * 0.93, 0.9, 5, bark);
   S.cone(x, y, z0 + h * 0.2, z0 + h * 0.92, r * 0.42, 6, mul3(base, 0.4));   // the dark heart
   for (let w = 0; w < W; w++) {
@@ -9009,7 +9030,7 @@ function khLeaves() {
   if (!LEAF.on) return; const col = ['#4c7a37', '#5a8440', '#426d38', '#6a8a42'].map(rgb01);
   for (const h of KH.all) for (const [x, y, z, rx, ry] of khBalls(h.name).list) {
     const M = h.M, X = M[0] * x + M[2] * z + M[3], Y = M[5] * y + M[7], Z = M[8] * x + M[10] * z + M[11], r = rx * (h.sR + h.sF) / 2, sd = hash3(X | 0, Z | 0, 41) >>> 0, bush = ry < rx * 1.05;
-    crown(chunkAt(X, Z).g.solid, X, Y + (bush ? 0 : r * 0.1), Z, r * (bush ? 1.1 : 1.16), clamp(ry * h.sY / r, 0.6, 1.3), col[sd % 4], sd % 9973, undefined, bush ? 'bush' : sd & 1 ? 'broad' : 'heart');
+    crown(chunkAt(X, Z).g.thin, X, Y + (bush ? 0 : r * 0.1), Z, r * (bush ? 1.1 : 1.16), clamp(ry * h.sY / r, 0.6, 1.3), col[sd % 4], sd % 9973, undefined, bush ? 'bush' : sd & 1 ? 'broad' : 'heart');
   }
 }
 // one Geo per house model used on the map (metres, flat normals). far: without the pieces too small to see from afar
@@ -9320,7 +9341,7 @@ const CH3 = { size: 880, o: -1000, map: new Map(), list: [], glob: null };
 function chunkAt(x, z) {
   const i = Math.floor((x - CH3.o) / CH3.size), j = Math.floor((z - CH3.o) / CH3.size), key = i * 1000 + j;
   let c = CH3.map.get(key);
-  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), leaf: new Geo(true), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
+  if (!c) { c = { i, j, g: { ground: new Geo(), solid: new Geo(), thin: new Geo(), leaf: new Geo(true), house: new Geo(true), tower: new Geo(true), sign: new Geo(true), glow: new Geo(), nglow: new Geo() }, m: {} }; CH3.map.set(key, c); CH3.list.push(c); }
   return c;
 }
 // palette colour; ground colours carry their photo material (DET_MATS in 3a-gl.js)
@@ -9758,13 +9779,14 @@ const ICO = (() => {
 })();
 // a lumpy crown: radius r, squashed vertically by sy, bumps from the seed
 // leaf: the leaf picture round it (LEAF_T in 3x-plants.js), null: a bare lump (fruit, flowers)
+// trunks, crowns, lamps, poles go into the chunk's `thin` mesh: between the eye and the player it opens up (uPeek in 3a-gl.js)
 function crown(g, cx, cy, cz, r, sy, col, seed, sub, leaf) {
   if (LEAF.on && leaf !== null) { leafCloud(cx, cy, cz, r, sy, col, seed, leaf); r *= 0.74; col = mul3(leafCol(col), 0.4); sub = 0; }
-  const L = ICO[sub === undefined ? TREE_SUB : sub], base = g.vc;
+  const L = ICO[sub === undefined ? TREE_SUB : sub], base = g.vc, mk = leaf === null ? 255 : 250;
   g.grow(L.V.length, L.F.length * 3);
   L.V.forEach((v, i) => {
     const d = 1 + ((hash3(seed, i, 7) % 1000) / 1000 - 0.5) * 0.36, sh = 0.62 + 0.38 * (v[1] * 0.5 + 0.5), tint = 0.92 + (hash3(seed, i, 11) % 100) / 600;
-    g.v(cx + v[0] * r * d, cy + v[1] * r * sy * d, cz + v[2] * r * d, v, [col[0] * sh * tint, col[1] * sh * tint, col[2] * sh * tint]);
+    g.v(cx + v[0] * r * d, cy + v[1] * r * sy * d, cz + v[2] * r * d, v, [col[0] * sh * tint, col[1] * sh * tint, col[2] * sh * tint, mk]);
   });
   const I = g.I;
   for (const [a, b, c] of L.F) {
@@ -9789,7 +9811,7 @@ function tube(g, p0, p1, r0, r1, seg, col) {
 const TREE_BARK = ['#5b4330', '#6a5240', '#4d3b2c'], FLOWER = ['#e0472a', '#f05a2a', '#d93a2b'];
 function buildTrees() {
   for (const t of trees) {
-    const ch = chunkAt(t.x, t.y), S = ch.g.solid, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
+    const ch = chunkAt(t.x, t.y), S = ch.g.thin, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
     const bark = rgb01(TREE_BARK[hs % 3]), seed = hs >>> 4;
     // every tree its own shade (yellower or bluer green), and a lighter, sunlit cap on each leaf cluster
     const dv = ((hs >>> 8) % 100) / 100 - 0.5, tc = c => { const k = rgb01(c); return [k[0] * (1 + dv * 0.22), k[1] * (1 + dv * 0.06), k[2] * (1 - dv * 0.2)]; };
@@ -9832,7 +9854,7 @@ function buildTrees() {
   // coconut palms: a curved ringed trunk, drooping fronds with leaflets, a bunch of coconuts
   const ptrunk = rgb01('#8a6a42'), ring = rgb01('#6e5233'), frond = rgb01('#4a8f3c'), frond2 = rgb01('#3a7a30'), nut = rgb01('#5d7a2a');
   for (const p of palms) {
-    const ch = chunkAt(p.x, p.y), S = ch.g.solid, h = 70 + (p.r - 16) * 3, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hs = hash3(p.x | 0, p.y | 0, 17);
+    const ch = chunkAt(p.x, p.y), S = ch.g.thin, h = 70 + (p.r - 16) * 3, ca = Math.cos(p.rot), sa = Math.sin(p.rot), hs = hash3(p.x | 0, p.y | 0, 17);
     const pts = []; for (let k = 0; k <= 6; k++) { const f = k / 6, bend = f * f * h * 0.16; pts.push([p.x + ca * bend, f * h, p.y + sa * bend]); }
     for (let k = 0; k < 6; k++) tube(S, pts[k], pts[k + 1], 2.3 - k * 0.12, 2.18 - k * 0.12, 7, k % 2 ? ptrunk : ring);
     const top = pts[6];
@@ -9859,7 +9881,7 @@ const LAMPHALO = [];
 function buildLamps() {
   const pole = [0.5, 0.53, 0.53, 18], head = [0.34, 0.36, 0.38, 18], bulb = rgb01('#ffe6b0');
   for (const Lp of lamps) {
-    const ch = chunkAt(Lp.x, Lp.y), S = ch.g.solid;
+    const ch = chunkAt(Lp.x, Lp.y), S = ch.g.thin;
     if (Lp.big) {
       S.rbox(Lp.x, Lp.y, 0, 4, 4, 0, 150, pole);
       const a = Math.atan2(SPAN / 2 - Lp.y, SPAN / 2 - Lp.x);
@@ -9887,7 +9909,7 @@ const SIGLAMPS = [];
 function buildSignals() {
   const dark = [0.1, 0.105, 0.11, 18], post = [0.5, 0.53, 0.53, 18];
   for (const s of signals) {
-    const ch = chunkAt(s.x, s.y), S = ch.g.solid, face = s.a + Math.PI, c = Math.cos(face), n = Math.sin(face), px = s.x - c * 1.6, pz = s.y - n * 1.6;
+    const ch = chunkAt(s.x, s.y), S = ch.g.thin, face = s.a + Math.PI, c = Math.cos(face), n = Math.sin(face), px = s.x - c * 1.6, pz = s.y - n * 1.6;
     // a round post behind the lamps, a sheet-metal box with a hood over each lens
     S.rbox(px, pz, face, 4, 4, 0, 0.8, [0.6, 0.59, 0.56, 7]); S.cyl(px, pz, 0.8, 50, 0.85, 10, post, dark);
     for (const y of [32, 45]) S.rbox(px + c * 0.8, pz + n * 0.8, face, 2, 1, y, y + 0.8, post);
@@ -9987,7 +10009,7 @@ function prHouses() {
   const white = rgb01('#d8d8d2'), grey = rgb01('#8d9194'), dark = rgb01('#3b3e42'), steel = [0.78, 0.8, 0.82, 18], blue = [0.15, 0.36, 0.62, 18];
   for (const h of KH.all) {
     const o = h.o; if (!o.vn) continue;
-    const F = prFront(h.name), rnd = mulberry32((hash3(h.x | 0, h.z | 0, 77) >>> 0) + 1), S = chunkAt(h.x, h.z).g.solid, SG = chunkAt(h.x, h.z).g;
+    const F = prFront(h.name), rnd = mulberry32((hash3(h.x | 0, h.z | 0, 77) >>> 0) + 1), S = chunkAt(h.x, h.z).g.solid, SG = chunkAt(h.x, h.z).g, T = SG.thin;   // T: opens up between the camera and the player
     const W = (x, y, z) => [h.M[0] * x + h.M[2] * z + h.M[3], h.M[5] * y + h.M[7], h.M[8] * x + h.M[10] * z + h.M[11]], out = Math.atan2(h.f[1], h.f[0]), hw = h.D.size[0] / 2, r = h.ux, f = h.f;
     // air conditioners
     const na = F.spots.length ? (rnd() < 0.72 ? 1 : 0) + (rnd() < 0.35 ? 1 : 0) : 0;
@@ -10003,10 +10025,10 @@ function prHouses() {
       const Q = (u, w, yy) => [p[0] + r[0] * u + f[0] * w, yy, p[2] + r[1] * u + f[1] * w];
       for (let k = 0; k < n; k++) {
         const a = -wd + 2 * wd * k / n, b = -wd + 2 * wd * (k + 1) / n, cc2 = tin ? [c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.1, c[2] * 0.8 + 0.1, 12] : k % 2 ? [0.86, 0.85, 0.8, 20] : [c[0], c[1], c[2], 20];
-        S.quad(Q(a, 0, y), Q(b, 0, y), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), nn, cc2); S.quad(Q(a, 0, y - 0.15), Q(b, 0, y - 0.15), Q(b, ln, y - 3.55), Q(a, ln, y - 3.55), dn, cc2.map((v, i) => i < 3 ? v * 0.6 : v));
-        if (!tin) S.quad(Q(a, ln, y - 5), Q(b, ln, y - 5), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), [f[0], 0, f[1]], cc2);
+        T.quad(Q(a, 0, y), Q(b, 0, y), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), nn, cc2); T.quad(Q(a, 0, y - 0.15), Q(b, 0, y - 0.15), Q(b, ln, y - 3.55), Q(a, ln, y - 3.55), dn, cc2.map((v, i) => i < 3 ? v * 0.6 : v));
+        if (!tin) T.quad(Q(a, ln, y - 5), Q(b, ln, y - 5), Q(b, ln, y - 3.4), Q(a, ln, y - 3.4), [f[0], 0, f[1]], cc2);
       }
-      for (const s of [-1, 1]) { const q = Q(s * wd * 0.94, 0.3, y - 6); plank(S, q[0], q[1], q[2], out, 0.24, ln, 0.4, 0.4, grey); }
+      for (const s of [-1, 1]) { const q = Q(s * wd * 0.94, 0.3, y - 6); plank(T, q[0], q[1], q[2], out, 0.24, ln, 0.4, 0.4, grey); }
       // the shop's board over it
       if (!o.sign && rnd() < 0.85) { const [t, col] = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)]; prBoard(SG, t, col, Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40)); }
     }
@@ -13696,7 +13718,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpDraw(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { me: true, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly && !LEO.cl) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -14127,7 +14149,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
   if (RL && sit && o.hz !== undefined) { const dz = o.hz / RIG.scale - RG[RB.hips][11]; for (let k = 0; k < RK; k++) RG[k][11] += dz; }   // on a car's seat: the hips right on it, whatever the clip does
-  if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s, st); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex); }
+  if (RL && sit && RL.near) { if (o.mr) rpOnBike(o, pose === 'ride', yo, s, st); else if (o.fl !== undefined) rpSitLegs(o, yo, s, ex, st); }
   if (RL && o.ik) rpWorld(o.ik, yo);
   if (RL && o.fp && !lie) mtArms(o, sit);   // 3u3-mat.js
   if (RL) rpPerson(look, rp, F, ex, o, yo, lie, x, z, st, RL);
@@ -14302,15 +14324,23 @@ const RP_MEN = [], RP_WOM = [];
 const RP_FAB = { nathan: [0, 0.9, 0.1, 1, 0, 0], manuel: [0, 1, 0, 1, 0, 0], eric: [0, 0, 0.8, 0, 0, 1], tuan: [0, 0, 0.8, 0, 0, 1], sophia: [0, 0, 0.7, 1, 0, 0], carla: [0, 0.3, 0.6, 0, 0, 0.9], claudia: [0, 0, 0.7, 0, 0, 1], lan: [0, 0, 0.7, 0, 0, 1] };
 const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
 const VS_SKIN = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr;
 uniform mat4 uVP; uniform highp sampler2D uBones;
 out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
 void main() {
-  int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
-  for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; a += w * texelFetch(uBones, ivec2(k, r), 0); b += w * texelFetch(uBones, ivec2(k + 1, r), 0); c += w * texelFetch(uBones, ivec2(k + 2, r), 0); }
+  int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0); float sz = 0.0;
+  for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; vec4 a1 = texelFetch(uBones, ivec2(k, r), 0), b1 = texelFetch(uBones, ivec2(k + 1, r), 0), c1 = texelFetch(uBones, ivec2(k + 2, r), 0); a += w * a1; b += w * b1; c += w * c1; sz += w * sqrt((dot(a1.xyz, a1.xyz) + dot(b1.xyz, b1.xyz) + dot(c1.xyz, c1.xyz)) / 3.0); }
   vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
-  vPos = vec3(dot(a, p), dot(b, p), dot(c, p)); vNor = vec3(dot(a.xyz, aNor), dot(b.xyz, aNor), dot(c.xyz, aNor));
+  mat3 m = mat3(a.xyz, b.xyz, c.xyz); vec4 j = vec4(0.0, 0.0, 0.0, 1.0);
+  // the mean of two turns is smaller than a turn: shoulders, elbows, knees and hips sank in. Its turning part is made whole
+  // again (Newton's way to the nearest rotation) and goes round the joint the two bones share (aCtr, rpJoints below)
+  if (aCtr.w > 0.004) {
+    mat3 q = m / sz; bool ok = true;
+    for (int i = 0; i < 3; i++) { mat3 k = mat3(cross(q[1], q[2]), cross(q[2], q[0]), cross(q[0], q[1])); float d = dot(q[0], k[0]); if (d < 0.03) { ok = false; break; } q = 0.5 * (q + k / d); }
+    if (ok) { m += (q * sz - m) * aCtr.w; j.xyz = aCtr.xyz * (32767.0 / 150.0); }
+  }
+  vPos = vec3(dot(a, j), dot(b, j), dot(c, j)) + (p.xyz - j.xyz) * m; vNor = aNor * m;
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
   vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
@@ -14340,17 +14370,52 @@ function rpInit() {
   RPD.m.forEach((m, i) => { RP3.B.push(rpBody(m)); (m.fem ? RP_WOM : RP_MEN).push(i); });
   zmInit();   // 3w3-zombie.js
 }
+/* Where a vertex hangs on bones that turn against each other: the joint they share (at rest, 1/150 cm) and how much it counts
+   (0..1); VS_SKIN turns the vertex round it. Four numbers for every vertex */
+const rpJoint = A => { if (!A) return null; const [a, b, c, x, d, e, f, y, g, h, i, z] = A, D = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g); return [-((e * i - f * h) * x + (c * h - b * i) * y + (b * f - c * e) * z) / D, -((f * g - d * i) * x + (a * i - c * g) * y + (c * d - a * f) * z) / D, -((d * h - e * g) * x + (b * g - a * h) * y + (a * e - b * d) * z) / D]; };   // where a joint is on the scan at rest
+const RP_PAR = RIG.par.concat([RB['hand.L'], RK, RB['hand.L'], RB['hand.R'], RK + 3, RB['hand.R']]);
+function rpJoints(m, V) {
+  const J = m.A.map(rpJoint);
+  for (const [s, k] of [['L', RK], ['R', RK + 3]]) for (let i = 0; i < 3; i++) J[k + i] = m.fin[s][i + 1];
+  const above = (a, b) => { for (let i = RP_PAR[b]; i >= 0; i = RP_PAR[i]) if (i === a) return true; return false; }, limb = new Set(['thigh.L', 'thigh.R', 'upper_arm.L', 'upper_arm.R'].map(n => RB[n])), T = new Map();
+  const share = (a, b) => { const k = a * 64 + b; let j = T.get(k); if (!j) { const x = above(a, b) ? b : above(b, a) ? a : limb.has(a) === limb.has(b) ? -1 : limb.has(a) ? a : b; T.set(k, j = x < 0 ? J[a].map((v, i) => (v + J[b][i]) / 2) : J[x]); } return j; };
+  const n = V.length / 28, out = new Int16Array(n * 4);
+  for (let i = 0, o = 0; i < n; i++, o += 28) {
+    let x = 0, y = 0, z = 0, s = 0;
+    for (let p = 0; p < 4; p++) for (let q = p + 1; q < 4; q++) { const w = V[o + 20 + p] * V[o + 20 + q] / 65025, a = V[o + 16 + p], b = V[o + 16 + q]; if (!w || a === b) continue; const j = share(a, b); x += j[0] * w; y += j[1] * w; z += j[2] * w; s += w; }
+    if (s > 0) { out[i * 4] = Math.round(x / s * 150); out[i * 4 + 1] = Math.round(y / s * 150); out[i * 4 + 2] = Math.round(z / s * 150); out[i * 4 + 3] = Math.round(smooth01(s, 0, 0.12) * 32767); }
+  }
+  const a = J[RB['upper_arm.L']], b = J[RB['forearm.L']]; return { out, neck: J[RB.neck][1] + 5, flat: clamp(1 + (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) * 1.4, 0, 1) };   // flat: 1 = scanned with the arms straight out, 0 = with the arms hanging
+}
+/* The figure of a body, changed a little: [height in cm, how wide, how deep] round the middle [x, z], for the trunk only.
+   manuel wore a shirt two sizes too big: a block without a waist. sl: how far down the arm (0 shoulder, 1 elbow) it is
+   surely the sleeve: in the armpit the photo is brown, so the clothes mask took it for skin */
+const RP_SHAPE = { nathan: { sl: 0.2 }, sophia: {}, manuel: { sl: 0.68, c: [-8.4, 1.2], k: [[76, 1, 1], [88, 0.93, 0.9], [100, 0.905, 0.87], [111, 0.9, 0.88], [122, 0.93, 0.92], [134, 0.985, 0.98], [141, 1, 1]] } };
+function rpVerts(m) {   // the vertices of a body (28 bytes each, see tools/make-people.js)
+  const V = b64Arr(m.v, Uint8Array), S = RP_SHAPE[m.name]; if (!S) return V;
+  const D = new DataView(V.buffer), arm = new Set(Object.keys(RB).filter(n => /arm|hand/.test(n)).map(n => RB[n])), K = S.k, up = ['L', 'R'].map(s => { const a = rpJoint(m.A[RB['upper_arm.' + s]]), b = rpJoint(m.A[RB['forearm.' + s]]), d = b.map((v, i) => v - a[i]), l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2; return [RB['upper_arm.' + s], a, d.map(v => v / l)]; });
+  if (S.sl) for (let o = 0; o < V.length; o += 28) for (const [k, a, d] of up) { let w = 0; for (let j = 0; j < 4; j++) if (V[o + 16 + j] === k) w += V[o + 20 + j]; if (V[o + 11] !== 0 && V[o + 11] !== 4) continue; const p = [0, 1, 2].map(i => D.getInt16(o + i * 2, true) / 150 - a[i]), t = p[0] * d[0] + p[1] * d[1] + p[2] * d[2]; if (w > 6 && t < S.sl || t < 0.1 && p[1] < -1 && Math.hypot(...p) < 13) V[o + 11] = 5; }
+  if (K) for (let o = 0; o < V.length; o += 28) {
+    let w = 0; for (let j = 0; j < 4; j++) if (V[o + 16 + j] >= RK || arm.has(V[o + 16 + j])) w += V[o + 20 + j] / 255;
+    const y = D.getInt16(o + 2, true) / 150, t = 1 - smooth01(w, 0.15, 0.75); if (t <= 0 || y <= K[0][0] || y >= K[K.length - 1][0]) continue;
+    let i = 0; while (K[i + 1][0] < y) i++; const u = smooth01(y, K[i][0], K[i + 1][0]), fx = 1 + (lerp(K[i][1], K[i + 1][1], u) - 1) * t, fz = 1 + (lerp(K[i][2], K[i + 1][2], u) - 1) * t;
+    for (const [c, m0, f] of [[0, S.c[0], fx], [4, S.c[1], fz]]) D.setInt16(o + c, Math.round((m0 + (D.getInt16(o + c, true) / 150 - m0) * f) * 150), true);
+    const nx = D.getInt8(o + 8) / fx, ny = D.getInt8(o + 9), nz = D.getInt8(o + 10) / fz, l = 127 / (Math.hypot(nx, ny, nz) || 1); D.setInt8(o + 8, Math.round(nx * l)); D.setInt8(o + 9, Math.round(ny * l)); D.setInt8(o + 10, Math.round(nz * l));
+  }
+  return V;
+}
 // one body into the graphics card
 function rpBody(m) {
-  const V = b64Arr(m.v, Uint8Array), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
+  const V = rpVerts(m), jt = rpJoints(m, V), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
   for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
   const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
   at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
   at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, jt.out, gl.STATIC_DRAW); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.SHORT, true, 8, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
+  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, flat: jt.flat, neck: RP_SHAPE[m.name] ? jt.neck : 0, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
 }
 /* ---------- who looks like whom ---------- */
 // look.rp: the model, chosen once from the look's colours, so the same person stays the same. role: 'gang' / 'cop' (mostly
@@ -14380,7 +14445,7 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
     const h = o + RB.head * 12, n = RB.neck; if (me) RP3.fpH = { o: h, M: D.slice(h, h + 12) }; rigOut(_BM, RB.head, yo); m34mul(_RN, _B, _BM); mtGrab(_RN, x, z); rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
   }
   for (let s = 0; s < 2; s++) {
-    const k = RB[s ? 'hand.R' : 'hand.L'], f = M.fin[s ? 'R' : 'L'], c = (s ? gR : gL), sg = s ? 1 : -1, H = D.subarray(o + k * 12, o + k * 12 + 12), at = o + (RK + s * 3) * 12;
+    const k = RB[s ? 'hand.R' : 'hand.L'], f = M.fin[s ? 'R' : 'L'], c0 = s ? gR : gL, c = c0 + M.flat * 0.24 * smooth01(c0, 0.1, 0.26) * Math.max(0, 1 - c0), sg = s ? 1 : -1, H = D.subarray(o + k * 12, o + k * 12 + 12), at = o + (RK + s * 3) * 12;
     m34mul(_RN, H, rpRot(_RO, f[0], f[1], sg * c * 1.35)); D.set(_RN, at); m34mul(_RM, _RN, rpRot(_RO, f[0], f[2], sg * c * 1.7)); D.set(_RM, at + 12);
     m34mul(_RN, H, rpRot(_RO, f[0], f[3], sg * c * 0.7)); D.set(_RN, at + 24);
   }
@@ -14404,7 +14469,7 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
     if (!L.length) return;
     if (u && first) {   // this body's weaves and, at CAO, its clothes at twice the size
       first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
-      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, 0); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
+      gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, M.neck); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
     } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
     gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
   }); }
@@ -14459,7 +14524,7 @@ function rpBlend(st, key, near) {
 }
 // breathing, the head turned to what is interesting, moods in the shoulders. Returns the nod (for hats)
 function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
-  if (lie || !L.near) return 0;
+  if (lie || !L.near) return 0; if (!act && st.gw > 0.2 && st.act === 'text') act = 'text';
   let nod = act === 'cower' ? 0.5 : act === 'sky' ? -0.52 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : act === 'puff' ? -0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
@@ -14505,20 +14570,22 @@ function rpHandTo(s, dx, dy, dz, nx, ny, nz, w) {
 }
 /* what the hands do. act: talk, text, phone, wave, fist, hands (up), cower, cover from the game; for people at work or at a
    table (o.job) a little routine picks: drink, eat, cheers, smoke, cook, chop, sweep, serve; standing about: hips, cross, back, pocket */
-const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', null, 'pocket', 'back', 'text', 'smoke'];
+const RP_SIT_ACTS = ['drink', 'talk', 'eat', 'drink', 'text', 'eat', 'talk', 'cheers', 'smoke', 'eat'], RP_IDLE = [null, 'cross', 'hips', 'pocket1', 'pocket', 'back', 'text', 'smoke'], RP_MINE = [null, 'pocket1', null, 'hips', 'pocket1', null, 'cross', 'text'];
 function rpRoutine(st, act, tb, o, sit, ex) {
   if (act || o.gun || o.blade || o.vo || o.air && !o.jp || o.wave || o.crouch || o.fp) return o.wave ? 'wave' : act;
   const slot = (n, len) => { const k = Math.floor(tb / len + ex.h % 7); return hash3(ex.h % 9973, k, 17) % n; };
   if (sit) return o.job ? RP_SIT_ACTS[slot(RP_SIT_ACTS.length, 5.5)] : null;
   if (st.m > 0.3) return o.job === 'serve' || o.job === 'waiter' ? 'serve' : null;
   if (o.job === 'cook' || o.job === 'kitchen') return slot(3, 4) ? 'cook' : 'chop';
-  if (st.still > 1.6 && o.see !== undefined) return RP_IDLE[slot(RP_IDLE.length, 9)];
+  if (st.still > 1.6 && o.see) return RP_IDLE[slot(RP_IDLE.length, 9)];   // see = false: in a fight, nobody looks at a phone
+  if (st.still > 7 && o.me && !o.rdy) return RP_MINE[Math.floor(st.still / 9) % RP_MINE.length];   // the player, left standing
   return null;
 }
+const rpPocket = (s, k, hp, w) => { rpReach(s, hp[3] + k * 0.17, hp[7] + 0.005, hp[11] + 0.035, k * 0.8, 0, -1, w); rpHandTo(s, -k * 0.36, -1, 0.02, -k, 0.36, 0.1, w); };
 const GUN_LONG = { rifle: 1, smg: 1, shotgun: 1 };
 function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   L.act = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
-  let gl = 0.26 + (ex.h % 5) * 0.03, gr = gl; if (!L.near) return;
+  let gl = 0.32 + (ex.h % 5) * 0.03, gr = 0.32 + ((ex.h >> 4) % 5) * 0.03; if (!L.near) return;
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
@@ -14528,7 +14595,7 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
   }
   if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.vo) gl = gr = 1.15;
-  else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 48 && st.m > 0.5) gl = gr = 0.7;
+  else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 24 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
     switch (A) {
@@ -14550,7 +14617,8 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'cross': Lh(-0.07, N[7] - 0.29, 0.165, 0.85, -1, -0.1, w); R(0.075, N[7] - 0.25, 0.215, -0.85, -1, -0.1, w); rpHandTo('L', -0.9, 0.16, -0.42, 0.35, 0, -1, w); rpHandTo('R', 0.84, 0.3, -0.42, -0.35, 0.1, -1, w); gl = 0.25; gr = 0.42; break;   // one hand on the other arm, one tucked under
       case 'hips': R(-0.19, hp[7] + 0.1, 0.05, -1, 0, -0.7, w); Lh(0.19, hp[7] + 0.1, 0.05, 1, 0, -0.7, w); gl = gr = 0.5; break;
       case 'back': R(-0.03, hp[7] + 0.02, -0.15, -1, 0, -0.6, w); Lh(0.05, hp[7] + 0.06, -0.15, 1, 0, -0.6, w); gl = gr = 0.4; break;
-      case 'pocket': R(-0.18, hp[7] + 0.035, 0.03, -0.8, 0, -1, w); Lh(0.18, hp[7] + 0.035, 0.03, 0.8, 0, -1, w); rpHandTo('R', 0.34, -1, 0.3, 1, 0.2, 0, w); rpHandTo('L', -0.34, -1, 0.3, -1, 0.2, 0, w); gl = gr = 0.3; break;
+      case 'pocket': for (const [s, k] of [['L', 1], ['R', -1]]) rpPocket(s, k, hp, w); gl = gr = 0.2; break;
+      case 'pocket1': { const s = ex.h & 1 ? 'R' : 'L', k = s === 'L' ? 1 : -1; rpPocket(s, k, hp, w); if (k > 0) gl = 0.2; else gr = 0.2; break; }   // one hand in the pocket
       case 'drink': case 'cheers': { const q = (G.t - st.at) % 5.5, u = A === 'cheers' ? smooth01(q, 0.4, 1) * (1 - smooth01(q, 1.8, 2.4)) : 0, v = smooth01(q, 1.7, 2.5) * (1 - smooth01(q, 3.6, 4.4)); R(-0.2 + 0.18 * u + (hx + 0.17) * v, ty + (hy - ty - 0.06) * v + 0.33 * u, 0.33 + u * 0.16 + (hz + 0.12 - 0.33) * v, -1, -0.8, 0, w); rpHandTo('R', 0.3 + 0.4 * v, 0.1 + 0.25 * v, 1 - 0.6 * v, 1 - 0.3 * v, 0.1, -0.2 - 0.6 * v, w); st.tip = v; gr = 0.72; L.prop = 'glass'; break; }
       case 'eat': { const v = 0.5 - 0.5 * Math.cos((G.t - st.at) * 2.1), m = v * v * (3 - 2 * v); Lh(0.09, N[7] - 0.26, 0.27, 1, -1, 0, w); R(-0.06 + m * 0.02, N[7] - 0.2 + m * (hy - N[7] + 0.17), 0.29 + (hz + 0.13 - 0.29) * m, -1, -0.7, 0, w); gl = 0.5; gr = 0.8; L.prop = 'bowl'; break; }
       case 'smoke': { const q = (G.t - st.at) % 5, v = smooth01(q, 0.8, 1.6) * (1 - smooth01(q, 2.6, 3.3)); R(-0.2 + (hx + 0.17) * v, ty - 0.04 + (hy - ty + 0.03) * v, 0.24 + (hz + 0.12 - 0.24) * v, -1, -0.8, 0, w * (sit ? 1 : 0.35 + 0.65 * v)); gr = 0.35; L.prop = 'cig'; break; }
@@ -14611,7 +14679,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   if (o.act === 'helm' && !o.helmet) { const q = s => { rigOut(_BM, RB['hand.' + s], yo); return m34pt(_BM, RIGC['palm' + s]); }, a = q('R').slice(), b = q('L'); m34(_Lc, (a[0] + b[0]) / 2 - 0.1, (a[1] + b[1]) / 2 - 2.1, (a[2] + b[2]) / 2, 0, 0, 0, 1.2); m34mul(_O, _B, _Lc); const c = rgb01('#1d1d1f'); instPushM(PM.helm, _O, c[0], c[1], c[2], 0); }
   if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
   if (!A) return;
-  if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.15, 0.45, -0.55, 0, -0.75, 0);
+  if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.2, 0.5, 0.3, 0, -0.75, 0);
   else if (A === 'drink' || A === 'cheers') at(PM.pGlass, 'R', 0.3, 0.25, 0, 0, (st.tip || 0) * 1.1, 0);
   else if (A === 'eat') { at(PM.pBowl, 'L', 0.35, 0.1, 0.1); at(PM.pSticks, 'R', 0.1, 0.1, -0.2, 0.25, -0.55, 0); }
   else if (A === 'smoke') at(PM.pCig, 'R', 0.6, 0.2, 0, 0, 0.1, 0); else if (A === 'cook') at(PM.pLadle, 'R', 0.2, 0, 0, 0, 0.5, 0); else if (A === 'chop') at(PM.pKnife, 'R', 0.2, 0, 0, 0, -0.1, 0);
@@ -14619,12 +14687,18 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
 }
 // someone on a real seat: the feet on the floor (o.fl, or the ring of a bar stool), knees up when the seat is low
 const _ft = new Float32Array(9);
-function rpSitLegs(o, yo, s, ex) {
+function rpSitLegs(o, yo, s, ex, st) {
   const H = RG[RB.hips], fy = ((o.fl - (o.y || 0)) / s - yo) / RIG.scale, wide = 0.11 + (ex.h % 5) * 0.018, low = clamp((0.5 - (H[7] - fy)) / 0.3, 0, 1);
   for (const [c, k, S] of [['l', 1, 'L'], ['r', -1, 'R']]) {
-    const F = RG[RB['foot.' + S]]; for (let i = 0; i < 9; i++) _ft[i] = F[(i / 3 | 0) * 4 + i % 3];
+    const F = RG[RB['foot.' + S]], O = RG[RB['toe.' + S]], ox = O[3] - F[3], oy = O[7] - F[7], oz = O[11] - F[11]; for (let i = 0; i < 9; i++) _ft[i] = F[(i / 3 | 0) * 4 + i % 3];
     const fz = H[11] + (H[7] - fy < 0.2 ? 0.74 : o.fl ? 0.3 : 0.36 + low * 0.04) + ((ex.h >> 3) % 3 - 1) * 0.05 * k; rpReach(c, k * wide, fy + 0.095, fz, k * (0.1 + low * 0.25), 1, 0.7, 1);
-    for (let i = 0; i < 9; i++) F[(i / 3 | 0) * 4 + i % 3] = _ft[i];
+    for (let i = 0; i < 9; i++) F[(i / 3 | 0) * 4 + i % 3] = _ft[i]; O[3] = F[3] + ox; O[7] = F[7] + oy; O[11] = F[11] + oz;   // the toes stay on the foot
+  }
+  // hands with nothing to do lie on the thighs, wherever the seat has put these
+  const w = 1 - (st.act ? smooth01(st.gw, 0, 1) : 0); if (w < 0.02 || o.gun || o.blade || o.fp || o.held || o.wave) return;
+  for (const [S, k] of [['L', 1], ['R', -1]]) {
+    const T = RG[RB['thigh.' + S]], N = RG[RB['shin.' + S]], f = 0.5 + ((ex.h >> (k > 0 ? 6 : 9)) % 4) * 0.06, dx = N[3] - T[3], dy = N[7] - T[7], dz = N[11] - T[11], l = Math.hypot(dx, dy, dz) || 1, uy = dz / l, uz = -dy / l;
+    rpReach(S, T[3] + dx * f + k * 0.012, T[7] + dy * f + uy * 0.1, T[11] + dz * f + uz * 0.1, k, -0.35, -0.9, w); rpHandTo(S, -k * 0.38 + dx / l, dy / l - uy * 0.12, dz / l - uz * 0.12, k * 0.12, -uy, -uz, w);
   }
 }
 // hands and feet to places in the world (o.ik: { j: 'R' 'L' 'r' 'l', x, y, z, w }; 6zzg-lenxe.js)
@@ -14711,7 +14785,7 @@ function gaitWay(v, s, l) { const r = gaitRun(v), sp = gaitSprint(v); return (GA
 /* ---------- the body ---------- */
 const GAIT_REST = Float32Array.from(RIG.restQ.flat()), GAIT_MOD = [];
 const GB = n => RB[n], GAIT_ALL = RIG.bones.map((b, i) => i), GAIT_LEG = new Set(['root', 'hips', 'thigh.L', 'shin.L', 'foot.L', 'toe.L', 'thigh.R', 'shin.R', 'foot.R', 'toe.R'].map(GB));
-const GAIT_UP = GAIT_ALL.filter(k => !GAIT_LEG.has(k)), GAIT_HD = [GB('neck'), GB('head')];
+const GAIT_UP = GAIT_ALL.filter(k => !GAIT_LEG.has(k)), GAIT_HD = [GB('neck'), GB('head')], GAIT_S2 = GAIT_UP.filter(k => k !== GB('spine.001')), GAIT_S3 = GAIT_S2.filter(k => k !== GB('spine.002'));
 const GAIT_S = [[1, 'l', 'L'], [-1, 'r', 'R']].map(([k, q, S]) => ({ k, q, S, th: GB('thigh.' + S), sh: GB('shin.' + S), ft: GB('foot.' + S), toe: GB('toe.' + S), cl: GB('shoulder.' + S), sho: [GB('shoulder.' + S), GB('upper_arm.' + S), GB('forearm.' + S), GB('hand.' + S)], arm: [GB('upper_arm.' + S), GB('forearm.' + S), GB('hand.' + S)], fore: [GB('forearm.' + S), GB('hand.' + S)] }));
 function gaitRest() { RP.q.set(GAIT_REST); for (let m = 0; m < 2; m++) for (let j = 0; j < 3; j++) RP.t[m * 3 + j] = RIG.restT[RP.mv[m]][j]; }
 // a model's own measures: leg length, height of the ankle, the feet at rest
@@ -14721,6 +14795,7 @@ function gaitModel(mi) {
   gaitRest(); rigSolve();
   const D = (a, b) => Math.hypot(RG[a][3] - RG[b][3], RG[a][7] - RG[b][7], RG[a][11] - RG[b][11]), M = { L: 0, ha: 0, hx: 0, ft: [], toe: [], off: [] };
   for (const S of GAIT_S) { M.L += (D(S.th, S.sh) + D(S.sh, S.ft)) / 2; M.ha += RG[S.ft][7] / 2; M.hx += Math.abs(RG[S.th][3]) / 2; const R = k => { const g = RG[k]; return [g[0], g[1], g[2], g[4], g[5], g[6], g[8], g[9], g[10]]; }; M.ft.push(R(S.ft)); M.toe.push(R(S.toe)); M.off.push([RG[S.toe][3] - RG[S.ft][3], RG[S.toe][7] - RG[S.ft][7], RG[S.toe][11] - RG[S.ft][11]]); }
+  M.drop = 0.07 + 0.1 * RP3.B[mi].flat;   // how far the shoulders come down with the arms: scanned with the arms straight out they are drawn up
   { const b = RG[GB('spine.001')], k = RG[GB('neck')]; M.side = Math.atan2(k[3] - b[3], k[7] - b[7]); M.nx = k[3] - Math.sin(M.side) * (k[7] - b[7]) - (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2; }   // some of the scanned people leaned to a side
   RP.q.set(q); RP.t.set(t); for (let k = 0; k < RK; k++) TWN[k] = n[k];
   return GAIT_MOD[mi] = M;
@@ -14728,6 +14803,10 @@ function gaitModel(mi) {
 function gaitAim(list, k, e, dx, dy, dz, w) {   // turn `list` about bone k so that bone e lies in the direction d
   const g = RG[k], E = RG[e], ax = E[3] - g[3], ay = E[7] - g[7], az = E[11] - g[11], cx = ay * dz - az * dy, cy = az * dx - ax * dz, cz = ax * dy - ay * dx, l = Math.hypot(cx, cy, cz);
   if (l > 1e-7) rpTurnBones(list, g[3], g[7], g[11], cx / l, cy / l, cz / l, Math.atan2(l, ax * dx + ay * dy + az * dz) * w);
+}
+function gaitRoll(S, an) {   // the hand turned about the forearm, the forearm half as much
+  const E = RG[S.arm[1]], H = RG[S.arm[2]], x = H[3] - E[3], y = H[7] - E[7], z = H[11] - E[11], l = Math.hypot(x, y, z) || 1;
+  rpTurnBones([S.arm[2]], H[3], H[7], H[11], x / l, y / l, z / l, an); rpTurnBones([S.arm[1]], E[3], E[7], E[11], x / l, y / l, z / l, an * 0.5);
 }
 function gaitFoot(k, M, c, s, cy, sy) {   // bone k = turn by yaw × tilt × the matrix at rest
   const g = RG[k];
@@ -14749,36 +14828,42 @@ function rpGait(st, mi, ex, tb, near) {
   st.cr = (st.cr || 0) + ((st.cw || 0) - (st.cr || 0)) * je * 0.5; const cr = st.cr, cg = cr * (1 - wa * 0.999) * (st.gu ? 1 : 0);   // crouching; cg: aiming at the same time
   const [jc, ja, ju, jr, jv] = J, jUp = ja * Math.max(0, ju), jDn = ja * Math.max(0, -ju), jTop = ja * (1 - Math.abs(ju));
   const c = Math.cos(TAU * u), s = Math.sin(TAU * u), q1 = (h % 97) / 97, q2 = ((h >> 5) % 89) / 89, q3 = ((h >> 9) % 83) / 83;
-  // standing: the weight on one leg, now and then changed
-  const wt = clamp(Math.sin(tb * 0.21 + q1 * 6) * 5, -1, 1) * e, swy = Math.sin(tb * 0.63 + q2 * 6) * 0.002 * e;
-  const roll = ((fem ? 0.075 : 0.042) * wRoll * s * (1 - r * 0.35) * m + 0.008 * wt) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl;
+  /* standing: the weight on one leg (wt 1: the left, -1: the right), its hip out and up, the other knee soft and that foot a
+     little ahead; the shoulders tip the other way. Now and then the legs change over. ct: how much (soldiers little) */
+  const w0 = clamp(Math.sin(tb * (0.17 + q3 * 0.08) + q1 * 6) * 5, -1, 1), wt = w0 * (1.5 - 0.5 * w0 * w0) * e, ct = (0.72 + 0.28 * q2) * clamp(0.3 + 0.7 * W[6], 0.45, 1.2) * (1 - cr) * (1 - ja) * (1 - jc) * (st.gu ? 0.5 : 1), wc = wt * ct, swy = Math.sin(tb * 0.63 + q2 * 6) * 0.003 * e, rs = (fem ? 0.1 : 0.084) * wc * wl, sl = e * (1 - cr) * (fem ? 0.03 : 0.05) * wl;
+  const roll = ((fem ? 0.075 : 0.042) * wRoll * s * (1 - r * 0.35) * m) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl + 0.08 * wc * wl;
   const px = H[3], py = H[7], pz = H[11];
-  rpTurnBones(GAIT_ALL, px, py, pz, 0, 1, 0, yaw); rpTurnBones(GAIT_ALL, px, py, pz, 0, 0, 1, roll);
+  rpTurnBones(GAIT_ALL, px, py, pz, 0, 1, 0, yaw); rpTurnBones(GAIT_ALL, px, py, pz, 0, 0, 1, roll + rs);
   // the chest turns against the hips and stays level; the head looks ahead
-  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m + 0.012 * e + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -roll * 1.12 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
+  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m - sl * 0.7 + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -roll * 1.12 - rs * 0.55 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
+  if (e > 0.01) {   // the back is a curve, not a ruler: hollow at the loins, round at the shoulders, bent to the side over the leg that carries
+    const C = RG[GB('spine.002')], D = RG[GB('spine.003')]; rpTurnBones(GAIT_S2, C[3], C[7], C[11], 0, 0, 1, -rs * 0.4); rpTurnBones(GAIT_S3, D[3], D[7], D[11], 0, 0, 1, -rs * 0.5); rpTurnBones(GAIT_S3, D[3], D[7], D[11], 1, 0, 0, sl * 0.9);
+    const K = RG[GB('neck')], Q = RG[GB('head')]; rpTurnBones(GAIT_HD, K[3], K[7], K[11], 0, 0, 1, rs * 0.45); rpTurnBones(GAIT_HD, K[3], K[7], K[11], 1, 0, 0, sl * 0.9); rpTurnBones([GB('head')], Q[3], Q[7], Q[11], 1, 0, 0, -sl * 1.2);
+  }
   const N = RG[GB('neck')]; rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 0, 1, -(M.side + M.nx * 0.7 - dSw * 0.1) * wl); rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -shy * 0.9); if (lean - wLean * wl > 0.03 || wHead) rpTurnBones(GAIT_HD, N[3], N[7], N[11], 1, 0, 0, -Math.max(0, lean - wLean * wl) * 0.75 - (wHead - dr * (0.14 + 0.1 * Math.sin(tb * 1.1))) * wl);
   // the height of the hips and the shift to the leg that carries
-  const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 1.0005 * e) - wDrop + bob * 0.035 * Math.max(0, Math.sin(TAU * (u * 2 - 0.12)))) - 0.004 * m - L * (0.27 * jc + cr * (0.36 + 0.05 * e)), sx = (0.018 * s * (1 - r * 0.5) * m + 0.006 * wt + swy + dSw * 0.035) * wl;
-  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
+  const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 0.9995 * e) - wDrop + bob * 0.035 * Math.max(0, Math.sin(TAU * (u * 2 - 0.12)))) - 0.004 * m - L * (0.27 * jc + cr * (0.36 + 0.05 * e)), sx = (0.018 * s * (1 - r * 0.5) * m + 0.034 * wc + swy + dSw * 0.035) * wl;
+  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - Math.abs(wc) * (M.hx * 0.09 + 0.004) - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
   const zc = (RG[GAIT_S[0].th][11] + RG[GAIT_S[1].th][11]) / 2 + (jc * 0.13 + cr * 0.1) * wl, out = 0.09 + q1 * 0.16 - fem * 0.05;
   for (let i = 0; i < 2; i++) {
-    const S = GAIT_S[i], k = S.k, g = gaitAt(u + (i ? 0.5 : 0), r, sp, A), ug = ((u + (i ? 0.5 : 0)) % 1 + 1) % 1, free = clamp(-wt * k, 0, 1);   // free: the leg at rest
+    const S = GAIT_S[i], k = S.k, g = gaitAt(u + (i ? 0.5 : 0), r, sp, A), ug = ((u + (i ? 0.5 : 0)) % 1 + 1) % 1, free = clamp(-wt * k, 0, 1) * ct, step = 4 * clamp(-w0 * k, 0, 1) * (1 - clamp(-w0 * k, 0, 1)) * e * ct;   // free: the leg at rest; step: it is just being moved
     const uf = u + (i ? 0.5 : 0) + i * 31, n0 = Math.floor(uf), miss = dr > 0.02 ? dr * 0.1 * m * wk * lerp(wkMiss(n0), wkMiss(n0 + 1), smooth01(ug, GAIT[0].to, 1)) : 0;
-    const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * ((wd + wWide) * m + (M.hx * (fem ? 0.74 : 0.95) + 0.01 * free + q3 * 0.02 + Math.max(0, wWide) * 0.7) * e) + miss, jb = i === 0 ? 1 : -1, ay = M.ha + L * (g[1] * m + ja * (0.03 + 0.17 * jTop + 0.05 * jDn) * (1 - jr) + jr * (jb > 0 ? 0.24 : 0.3) + jv * 0.2 + cr * e * (jb > 0 ? 0 : 0.09)), az = zc + L * (g[0] * m + jUp * -0.05 + jDn * 0.06 + jTop * 0.03 + jr * (jb > 0 ? 0.36 : -0.38) + cr * e * (jb > 0 ? 0.2 : -0.24)) + e * (0.018 * free - 0.028 + k * 0.012 * (q2 - 0.5));
-    RP_STR = 0.9985 + 0.0011 * e; rpReach(S.q, ax, ay, az, k * 0.1, 0.15, 1, wl); RP_STR = 0.985;
+    const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * ((wd + wWide) * m + (M.hx * (fem ? 0.74 : 0.95) + 0.034 * free + q3 * 0.02 + Math.max(0, wWide) * 0.7) * e) + miss, jb = i === 0 ? 1 : -1, ay = M.ha + L * (g[1] * m + ja * (0.03 + 0.17 * jTop + 0.05 * jDn) * (1 - jr) + jr * (jb > 0 ? 0.24 : 0.3) + jv * 0.2 + cr * e * (jb > 0 ? 0 : 0.09)) + 0.014 * step, az = zc + L * (g[0] * m + jUp * -0.05 + jDn * 0.06 + jTop * 0.03 + jr * (jb > 0 ? 0.36 : -0.38) + cr * e * (jb > 0 ? 0.2 : -0.24)) + e * ((0.05 + q3 * 0.05) * free - 0.028 + k * 0.012 * (q2 - 0.5));
+    RP_STR = 0.9985 + 0.0011 * e; rpReach(S.q, ax, ay, az, k * (0.1 + 0.26 * free), 0.15, 1, wl); RP_STR = 0.985;
     if (wl > 0.4) {   // the foot: its tilt over the step, the toes flat while they push
-      const tilt = g[2] * m + jUp * -0.75 - jTop * 0.45 - jDn * 0.12 - jr * (jb > 0 ? -0.3 : 0.5) - cr * e * (jb > 0 ? 0 : 0.6), to = k * ((out + wToe) * (m * 0.6 + e)), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
+      const tilt = g[2] * m + jUp * -0.75 - jTop * 0.45 - jDn * 0.12 - jr * (jb > 0 ? -0.3 : 0.5) - cr * e * (jb > 0 ? 0 : 0.6), to = k * ((out + wToe) * (m * 0.6 + e) + 0.2 * free), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
       const ca = Math.cos(a), sa = Math.sin(a), O = M.off[i], y = O[1] * ca - O[2] * sa, z = O[1] * sa + O[2] * ca;
       f(S.ft, M.ft[i], ca, -sa, cy, sy); T[3] = F[3] + O[0] * cy + z * sy; T[7] = F[7] + y; T[11] = F[11] - O[0] * sy + z * cy;
       const b = a * push; f(S.toe, M.toe[i], Math.cos(b), -Math.sin(b), cy, sy);
     }
     if (wa > 0.01) {   // the arm swings against the leg of its side
-      const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), sw = (0.05 + (0.3 * A * am * wArm * cc) * (1 - r)) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.12 + cc * (0.55 + 0.35 * sp)) * r * m + (0.05 + Math.sin(tb * 0.8 + k) * 0.012) * e;
-      const el = ((0.26 + 0.2 * Math.max(0, cc) * A) * (1 - r) + (1.5 + cc * 0.28) * r) * m + (0.13 + q1 * 0.1) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = r * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.35 * (1 - r * m);
-      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * 0.17 * wa);   // the shoulder comes down with the arm
+      const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), ra = smooth01(v, 20, 34), qa = 0.5 + 0.5 * Math.sin(h % 101 + k * 2.1), qb = 0.5 + 0.5 * Math.sin(h % 67 * 1.7 + k * 1.3);   // ra: how much the arms run (elbows bent); qa, qb: the two arms of a person do not hang alike
+      const sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
+      const el = ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * M.drop * wa);   // the shoulder comes down with the arm
       gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
-      gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa);
+      gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa); gaitRoll(S, k * (0.5 * e + 0.38 * m * (1 - ra)) * wa);   // hanging, the backs of the hands look half ahead
       if (pk > 0.02) { const p = RG[RB.hips]; rpReach(S.S, p[3] + k * 0.2, p[7] - 0.03, p[11] + 0.06, k * 0.8, 0, -1, wa * pk); }
       if (cane > 0.02 && k < 0) {   // the stick goes with the left foot: planted, then swung forward
         const g = gaitAt(u, r, sp, A), z1 = zc + 0.3 * e + (L * g[0] * 0.8 + 0.16) * m, z0 = zc + 0.24 + L * g[0] * 0.22 * m, a = Math.atan2(z1 - z0, 0.8); rpReach('R', -0.23, 0.86 * Math.cos(a) + 0.02 + g[1] * L * 0.25 * m, z0, -0.7, -0.5, -0.8, wa * cane); st.cane = a;
@@ -14935,7 +15020,7 @@ const PK_BD = [], PK_BODY = { kPack: 1, kSling: 1, aXich: 1, aXich2: 1 };
 const pkSc = mi => { const A = RP3.B[mi].A[RB['spine.003']]; return Math.hypot(A[0], A[4], A[8]); };   // the scans are in centimetres: game units per centimetre
 function pkBody(mi) {
   if (PK_BD[mi]) return PK_BD[mi];
-  const m = RPD.m[mi], V = b64Arr(m.v, Uint8Array), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), I = b64Arr(m.l[1], Uint16Array), ok = new Set(), T = [], sc = pkSc(mi), p = i => [Q[i * 14] / 150 * sc, Q[i * 14 + 1] / 150 * sc, Q[i * 14 + 2] / 150 * sc];
+  const m = RPD.m[mi], V = rpVerts(m), Q = new Int16Array(V.buffer, V.byteOffset, V.length >> 1), I = b64Arr(m.l[1], Uint16Array), ok = new Set(), T = [], sc = pkSc(mi), p = i => [Q[i * 14] / 150 * sc, Q[i * 14 + 1] / 150 * sc, Q[i * 14 + 2] / 150 * sc];
   for (const k in RB) if (/^(hips|spine|shoulder|neck|thigh)/.test(k)) ok.add(RB[k]);
   const at = k => { const A = RP3.B[mi].A[RB[k]], x = A[3], y = A[7], z = A[11]; return [-(A[0] * x + A[4] * y + A[8] * z) / sc, -(A[1] * x + A[5] * y + A[9] * z) / sc, -(A[2] * x + A[6] * y + A[10] * z) / sc]; };   // where a joint is at rest
   const nk = at('neck'), L = at('upper_arm.L'), R = at('upper_arm.R'), wd = (L[0] - R[0]) / 2;
@@ -14967,7 +15052,7 @@ function pkBuild(name, mi) {
   const B = pkBody(mi), q = new Geo(), W = [1, 1, 1];
   if (name === 'kSling') {   // a messenger bag on the back of the right hip, its strap from the left shoulder across the chest
     const yb = B.hip + 1.35, o = [-0.15, (B.sh + yb) / 2, B.z * 0.5], top = [B.w * 0.56, B.sh, 0], low = [-B.w * 1.02, yb + 0.6, 0], e = top.map((v, i) => v - low[i]), l = Math.hypot(...e); o[0] = (top[0] + low[0]) / 2;
-    pkRib(q, pkLoop(B, o, t => { const a = t * TAU; return [e[0] / l * Math.cos(a), e[1] / l * Math.cos(a), Math.sin(a)]; }, 44, 0.03), 0.34, [0.42, 0.42, 0.42]);
+    pkRib(q, pkLoop(B, o, t => { const a = t * TAU; return [e[0] / l * Math.cos(a), e[1] / l * Math.cos(a), Math.sin(a)]; }, 44, 0.13), 0.34, [0.42, 0.42, 0.42]);
     const n = [-0.62, 0, -0.78], u = [-n[2], 0, n[0]], u0 = -0.35, d = B.reach(n, yb - 0.9, yb + 1, u0, 1.1) + 0.3, at = (a, b, c) => [n[0] * (d + c) + u[0] * (a - u0), yb + b, n[2] * (d + c) + u[2] * (a - u0)];
     pkPill(q, at(0, 0, 0), u, n, 2.7, 1.95, 0.72, 0.34, 0.32, W); pkPill(q, at(0, 0.36, 0.1), u, n, 2.78, 1.3, 0.66, 0.34, 0.3, [0.84, 0.84, 0.84]);
     for (const s of [-0.72, 0.72]) { sBeam(q, at(s, 0.95, 0.42), at(s, -0.52, 0.44), 0.16, [0.55, 0.55, 0.55]); pkPill(q, at(s, -0.42, 0.47), u, n, 0.26, 0.2, 0.08, 0.5, 0.5, [1.7, 1.5, 1]); }
@@ -16403,6 +16488,8 @@ function mtOverlay(c) {
    nhaCam(): the close view is on. nhaFree(H, from, to): how far (0..1) a camera may go from `from` toward `to` before a
    wall, the ceiling or the floor. nhaPitch(): with a wall right behind, look from higher up instead of from inside the
    head. CAM.hide: too close to the head, the player is not drawn. The wardrobe (aoCam) uses nhaFace/nhaFree too.
+   In the street (ngoai...): the camera stops in front of walls, but never closer to the head than NG.min ("sát tường không chui
+   vào đầu, lá cây không che kín màn hình").
    ===================================================================== */
 const nhaCam = () => !!HOMES.inside && CAM.mode !== 2 && !P.car && !CUT.on;
 const nhaTop = H => ((P.ez || 0) > 15 && !H.base ? P.ez : 0) + (H.base ? 34 : H.top || HOME_H - 1.2);
@@ -16428,21 +16515,33 @@ function nhaPitch(H, x, th, y, yaw, pitch, D) {
   }
   return best;
 }
-// out in the street: how far (0..1) from a toward b before a house, a wall or the ground
+// out in the street: is there a wall, a hillside or the edge of a roof at (x, z), at the height y? By the walls themselves (the height
+// grid is 8 units coarse: next to a house it says "house" already). Trunks and posts do not count: they open up (camPeek)
+function ngoaiWall(x, z, y) {
+  if (LEO.on) return leoFloor(x, z) > y; const h = heightAt(x, z); if (h <= y) return false;
+  return !!solidAt(x, z) || groundZ(x, z) > y || x < LAND.x1 && peakH(x, z) > y || y > h - 6.5 && !circAt(x, z, 9);
+}
+// how far (0..1) from a toward b before that. NG.s: where exactly the wall begins (1: none); NG.min: the camera stays this far from the head
+const NG = { s: 1, min: 22 };
 function ngoaiFree(a, b, D) {
-  const n = Math.max(8, Math.ceil(D / 2.2));
-  for (let k = 1; k <= n; k++) { const s = k / n, x = a[0] + (b[0] - a[0]) * s, y = a[1] + (b[1] - a[1]) * s, z = a[2] + (b[2] - a[2]) * s; if ((LEO.on ? leoFloor(x, z) : heightAt(x, z)) > y - 1.5) return Math.max(0.03, (k - 1.6) / n); }
+  const n = Math.max(8, Math.ceil(D / 2.2)), at = s => ngoaiWall(a[0] + (b[0] - a[0]) * s, a[2] + (b[2] - a[2]) * s, a[1] + (b[1] - a[1]) * s - 1.5); NG.s = 1;
+  for (let k = 1; k <= n; k++) if (at(k / n)) { let lo = (k - 1) / n, hi = k / n; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; if (at(m)) hi = m; else lo = m; } NG.s = lo; return Math.max(0.03, lo - 1.4 / D); }
   return 1;
 }
-// on foot with a wall behind: from a little higher, over the shoulder; `least`: the room that is enough
+// on foot with a low wall or a fence behind: from a little higher, over it
 function ngoaiPitch(x, th, y, yaw, pitch, D) {
-  let best = pitch, bv = -1;
-  for (let p = pitch; p < 1.1 || p === pitch; p += 0.15) {
-    const cp = Math.cos(p), f = ngoaiFree([x, th, y], [x - Math.cos(yaw) * cp * D, th + Math.sin(p) * D, y - Math.sin(yaw) * cp * D], D) * D, v = Math.min(f, 24) - (p - pitch) * 5;
+  let best = pitch, bv = -1e9;
+  for (let p = pitch; p < Math.min(1.1, pitch + 0.5) || p === pitch; p += 0.12) {
+    const cp = Math.cos(p), f = ngoaiFree([x, th, y], [x - Math.cos(yaw) * cp * D, th + Math.sin(p) * D, y - Math.sin(yaw) * cp * D], D) * D, v = Math.min(f, 24) - (p - pitch) * 14;
     if (v > bv + 0.01) { bv = v; best = p; } if (f >= 24) break;
   }
   return best;
 }
+// leaves, trunks, posts, flags and awnings between the eye and the player open up (uPeek in FS_LIT, 3a-gl.js): v = a point on the player and
+// how wide, 0 = off. peekAt: the way to the player passes this part of the city, its `thin` mesh is drawn with the program that can leave out
+const PEEK = { v: new Float32Array(4), off: new Float32Array(4) };
+function camPeek(x, y, z, w) { PEEK.v[0] = x; PEEK.v[1] = y; PEEK.v[2] = z; PEEK.v[3] = w; }
+function peekAt(c) { const v = PEEK.v, e = R3.eye, m = 34; return Math.min(e[0], v[0]) - m < c.max[0] && Math.max(e[0], v[0]) + m > c.min[0] && Math.min(e[2], v[2]) - m < c.max[2] && Math.max(e[2], v[2]) + m > c.min[2]; }
 // the direction with the most room in front of the player, close to `a` if that is good enough
 function nhaFace(a) {
   const H = HOMES.inside; if (!H) return a; let best = a, bv = -1;
@@ -17048,7 +17147,7 @@ function updateCamera(dt) {
   else if (P.car) { const v = P.car; tx = v.x; ty = v.y; L = v.d.L; speed = v.speed; want = v.a; }
   else { tx = P.x; ty = P.y; foot = true; th = 15; }
   cam.x = tx; cam.y = ty;
-  CAM.near = 2.5; CAM.up3 = null; CAM.hide = CAM.fpOk = false; sungCam(dt);
+  CAM.near = 2.5; CAM.up3 = null; CAM.hide = CAM.fpOk = false; PEEK.v[3] = 0; sungCam(dt);
   if (AO.open) { aoCam(dt); return; }   // before the mirror (6zzu-quanao.js)
   if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
@@ -17109,17 +17208,20 @@ function updateCamera(dt) {
   CAM.up = (CAM.up || 0) + (Math.min(up, CAM.dist * 0.9) - (CAM.up || 0)) * (1 - Math.exp(-dt * (up > (CAM.up || 0) ? 9 : 2.5)));
   if (CAM.up > 0.05) eye[1] += CAM.up;
   // keep buildings from blocking the view: pull the camera in front of them
-  let free = 1;
+  // (on foot in the street never nearer than NG.min, so never in the head: a wall closer than that is cut away by the near plane)
+  let free = 1; const D3 = Math.hypot(eye[0] - gx, eye[1] - th, eye[2] - gz) || 1; NG.s = 1;
   if (CV.k) free = cvCam(tgt, eye); else if (nha) free = nhaFree(nha, tgt, eye);
-  else if (foot && !title && !TR.dark) free = ngoaiFree(tgt, eye, CAM.dist);
+  else if (foot && !title && !TR.dark) free = Math.max(ngoaiFree(tgt, eye, D3), Math.min(1, NG.min / D3));
   else if (!(HOMES.inside && HOMES.inside.base) && !TR.dark) for (let s = 0.08; s <= 1; s += 0.06) {
     const x = gx + (eye[0] - gx) * s, y = th + (eye[1] - th) * s, z = gz + (eye[2] - gz) * s;
     if ((LEO.on ? leoFloor(x, z) : heightAt(x, z)) > y - 3) { free = Math.max(0.12, s - 0.08); break; }
   }
   CAM.coll = free < CAM.coll ? free : CAM.coll + (free - CAM.coll) * (1 - Math.exp(-dt * 2.5));
+  if (NG.s < CAM.coll) CAM.near = clamp((CAM.coll - NG.s) * D3 + 0.4, 2.5, Math.max(2.5, CAM.coll * D3 - 5));
   eye = [gx + (eye[0] - gx) * CAM.coll, th + (eye[1] - th) * CAM.coll, gz + (eye[2] - gz) * CAM.coll];
   if (eye[1] < 3 + (CV.k ? 8 : 0)) eye[1] = 3 + (CV.k ? 8 : 0);
   if (nha || foot && !title) CAM.hide = Math.hypot(eye[0] - P.x, eye[1] - 15.5 - (P.ez || 0), eye[2] - P.y) < 6.5;
+  if (!nha && !CV.k) camPeek(tx, tz + 10, ty, foot ? aimCam ? 10 : 7 : clamp(L * 0.3, 10, 22));
   sungEye(eye, f, 1.6);
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
@@ -17232,7 +17334,7 @@ function shadowPass() {
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    depthMesh(c.m.solid); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -17373,7 +17475,7 @@ const VIS = [];
 // glossy materials (only with post-processing on: VỪA / CAO)
 const GLOSS = { k: 0, paint: { gloss: 0 }, trim: { gloss: 0 } };
 // static city meshes that get the photo materials (DET in 3a-gl.js)
-const DETO = { det: true }, HOUSEO = { tex: 1, map: null, emi: null, emiK: 0, det: true };
+const DETO = { det: true }, THINO = { det: true, cut: true }, HOUSEO = { tex: 1, map: null, emi: null, emiK: 0, det: true };
 function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
@@ -17395,6 +17497,7 @@ function render() {
 function drawScene(mir) {
   gl.clearColor(R3.fogCol[0], R3.fogCol[1], R3.fogCol[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   // static city, nearest chunks first
+  const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
   for (const c of CH3.list) if (boxVisible(c.min, c.max)) { c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
@@ -17404,7 +17507,7 @@ function drawScene(mir) {
   // rejected by the depth test before it is shaded, instead of being painted and then covered
   for (const c of VIS) {
     const m = c.m;
-    drawLit(m.solid, DETO);
+    drawLit(m.solid, DETO); if (m.thin) drawLit(m.thin, pk[3] && peekAt(c) ? THINO : DETO);
     if (m.house) { HOUSEO.emiK = R3.emiK; drawLit(m.house, HOUSEO); }
     if (m.tower) drawLit(m.tower, { tex: 1, map: TEX.tower, emi: TEX.towerE, emiK: R3.emiK * 1.1, gloss: GLOSS.k * 0.45 });
     if (m.glow) drawLit(m.glow, { unlit: glowK });
@@ -17466,9 +17569,29 @@ const NAMEFONT = "'Be Vietnam Pro', system-ui, sans-serif";
 function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 // in a house the names and words of what is outside do not show through the walls (the place comes from project())
 function tagOut() { const H = HOMES.inside; if (!H || !nhaCam() || G.state !== 'play') return false; const b = H.b; return _pp.wx < b.x0 - 2 || _pp.wx > b.x1 + 2 || _pp.wz < b.y0 - 2 || _pp.wz > b.y1 + 2; }
+/* names, places and speech bubbles over the street: tagPill() only notes them down, tagFlush() (end of drawOverlay) finds them a place:
+   speech and near ones first, a step up or down when the place is taken, left out when there is none. The HUD keeps its room (tagHud) */
+const TAGQ = { L: [], hud: [], t: -9, dy: new Map(), put: [] };
 function tagPill(text, x, y, col, bubble) {
-  if (CUT.on || tagOut()) return;
-  const c = octx;
+  if (CUT.on || tagOut() || x < -60 || x > VW + 60 || y < -40 || y > VH + 40) return;
+  TAGQ.L.push({ text, x, y, col, bubble, al: octx.globalAlpha, w: bubble ? _pp.w * 0.4 : _pp.w });
+}
+function tagHud() {   // where the parts of the HUD are, looked up four times a second
+  const now = performance.now() / 1000; if (now - TAGQ.t < 0.25 && now >= TAGQ.t) return TAGQ.hud; TAGQ.t = now; const H = TAGQ.hud = [], root = $('hud'); if (!root || root.hidden) return H;
+  const walk = e => { for (const k of e.children) { if (k.hidden || k.tagName === 'CANVAS' && k.width > VW) continue; const r = k.getBoundingClientRect(); if (r.width > VW * 0.55 && r.height > VH * 0.3 || !r.width || !r.height) { if (k.children.length) walk(k); continue; } H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); } }; walk(root);
+  const t = $('toast'); if (t && !t.hidden) { const r = t.getBoundingClientRect(); if (r.width) H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); }
+  return H;
+}
+function tagFlush(c) {
+  const L = TAGQ.L, hud = L.length ? tagHud() : [], put = TAGQ.put = []; if (!L.length) { TAGQ.dy.clear(); return; } L.sort((a, b) => a.w - b.w); const seen = new Map();
+  for (const q of L) {
+    c.font = (q.bubble ? '600 ' : '700 ') + '12.5px ' + NAMEFONT; const hw = c.measureText(q.text).width / 2 + 8, x = clamp(q.x, Math.min(hw + 2, VW / 2), Math.max(VW - hw - 2, VW / 2)), free = d => { const y = q.y + d; return y > 10 && y < VH - 10 && ![...hud, ...put].some(r => x + hw > r[0] && x - hw < r[2] && y + (q.bubble ? 17 : 11) > r[1] && y - 11 < r[3]); };
+    const k = q.text + (q.bubble ? '·' : ''), was = TAGQ.dy.get(k), d = (was === undefined ? [] : [was]).concat([0, -22, 22, -44, 44, -66]).find(free); if (d === undefined) continue;   // where it was before first: names do not hop about
+    seen.set(k, d); put.push([x - hw, q.y + d - 10, x + hw, q.y + d + (q.bubble ? 16 : 10), q.text]); c.globalAlpha = q.al; tagDrawPill(c, q.text, x, q.y + d, q.col, q.bubble);
+  }
+  c.globalAlpha = 1; TAGQ.dy = seen; L.length = 0;
+}
+function tagDrawPill(c, text, x, y, col, bubble) {
   c.font = (bubble ? '600 ' : '700 ') + '12.5px ' + NAMEFONT;
   const w = c.measureText(text).width + 14, h = 20;
   c.fillStyle = bubble ? 'rgba(250,247,240,0.96)' : 'rgba(10,12,24,0.82)';
@@ -17478,7 +17601,8 @@ function tagPill(text, x, y, col, bubble) {
   c.fillStyle = bubble ? '#1b1a22' : '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(text, x, y + 0.5);
 }
-function drawOverlay() {
+function drawOverlay() { TAGQ.L.length = 0; overlayParts(); if (G.state !== 'title') tagFlush(octx); }
+function overlayParts() {
   const c = octx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, ovl.width, ovl.height);
   c.setTransform(OVDPR, 0, 0, OVDPR, 0, 0);
@@ -17924,6 +18048,36 @@ MAP_LABELS.push(...LAND_LABELS, ...SOUTH_LABELS, ...NORTH_LABELS);
 MAP_LABELS.push({ x: (EAST.x0 + EAST.x1) / 2, y: EBOUND.y0 - 90, t: 'KHU ĐÔ THỊ MỚI' }, { x: (SPAN + EAST.x0) / 2, y: CAUSE[0] - 110, t: 'CẦU ĐÔNG' }, { x: (SPAN + EAST.x0) / 2, y: AVE_Y + 110, t: 'CẦU ĐẠI LỘ' }, { x: SPAN / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (EAST.x0 + EAST.x1) / 2, y: AVE_Y - 60, t: 'ĐẠI LỘ ĐÔNG TÂY', ave: true }, { x: (SPAN + EAST.x0) / 2, y: (CAUSE[0] + CAUSE[1]) / 2, t: 'EO BIỂN', water: true });
 MAP_LABELS.push({ x: SPAN * 0.3, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true }, { x: SPAN * 0.78, y: (RIVER + 0.5) * CELL, t: 'SÔNG ĐÊM', water: true });
 if (MERGED) for (let k = MAP_LABELS.length - 1; k >= 0; k--) if (inMerge(MAP_LABELS[k].x, MAP_LABELS[k].y)) MAP_LABELS.splice(k, 1);   // no straits or sea bridges any more
+/* the names on the big map are drawn last, over the icons, and never on each other ("chữ chồng chữ"): the most important first, each at
+   its own place or a little beside it; where nothing is free the name waits until the map is zoomed in. MN.used: what is taken (names,
+   the buttons, the key of the map, the player's arrow), MN.ico: the icons; boxes in pixels of the canvas */
+const MN = { used: [], ico: [], n: 0, len: 0 }, MN_UI = '"Be Vietnam Pro", system-ui, sans-serif';
+const MN_AREA = [[0, 0], [0, -2], [0, 2], [1, 0], [-1, 0], [0, -4], [0, 4], [1, -2], [-1, -2], [1, 2], [-1, 2]], MN_ICON = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+const mnRank = l => l.town ? 0 : l.ave ? 2 : l.sight ? 3 : l.water ? 4 : l.poi ? 5 : 1;
+function mnFree(b, L) { for (const q of L) if (q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]) return false; return true; }
+// a name t for the place (x, y): F = size, font = weight and family, at = the places to try (half widths and half heights away), g = how far from the middle of its icon; over: better on icons than nowhere
+function mapName(c, t, x, y, F, font, col, at, g, over) {
+  const W = bigmap.width, H = bigmap.height, d = BM.dpr; if (x < 0 || y < 0 || x > W || y > H) return false;
+  c.font = font[0] + F.toFixed(1) + 'px ' + font[1]; const m = c.measureText(t), w = m.width / 2 + 2 * d, up = m.actualBoundingBoxAscent + d, dn = m.actualBoundingBoxDescent + d, h = (up + dn) / 2;
+  for (let k = 0; k < (over ? 2 : 1); k++) for (const [dx, dy] of at) {
+    const px = clamp(x + dx * (w + g), w, W - w), my = clamp(y + dy * (h + g), h, H - h), b = [px - w, my - h, px + w, my + h];
+    if (!mnFree(b, MN.used) || !k && !mnFree(b, MN.ico)) continue;
+    const py = my - h + up; MN.used.push(b); MN.n++; c.lineJoin = 'round'; c.lineWidth = F * 0.28; c.strokeStyle = 'rgba(4,10,18,0.82)'; c.strokeText(t, px, py); c.fillStyle = col; c.fillText(t, px, py); return true;
+  }
+  return false;
+}
+function mapNames(c, X, Y, u) {
+  const d = BM.dpr, r = bigmap.getBoundingClientRect(), S = (q, k) => Math.max(q, k * u / d) * d, a = 11 * u; MN.used = [[X(P.x) - a, Y(P.y) - a, X(P.x) + a, Y(P.y) + a]]; MN.ico = []; MN.n = 0;
+  for (const id of ['mapZoom', 'mapLeg']) { const q = document.getElementById(id).getBoundingClientRect(); if (q.width) MN.used.push([(q.left - r.left - 4) * d, (q.top - r.top - 4) * d, (q.right - r.left + 4) * d, (q.bottom - r.top + 4) * d]); }
+  for (const h of BM.hits) if (h.r < 40 * u) { const k = h.r * 0.7; MN.ico.push([h.px - k, h.py - k, h.px + k, h.py + k]); }
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  if (NET.room) for (const q of NET.remotes.values()) if (q.mode === 'c' || q.mode === 'f') mapName(c, q.nick, X(q.x), Y(q.y), S(11, 11), ['600 ', MN_UI], q.col, MN_ICON, 8 * u, true);
+  if (MN.len !== MAP_LABELS.length) { MN.len = MAP_LABELS.length; MAP_LABELS.sort((p, q) => mnRank(p) - mnRank(q)); }
+  const area = l => { const k = mnRank(l); if (!l.minZ || MAPV.z >= l.minZ) mapName(c, l.t, X(l.x), Y(l.y), [S(12, 11), S(10.5, 10), S(10.5, 10), S(10.5, 9.5), S(10.5, 10), S(9.5, 8)][k], ['', SIGNFONT], ['#ffe296', '#dfe3ea', '#ffd678', '#ffd98a', '#9fd0ea', '#c8f5c8'][k], MN_AREA, 0, !k); };
+  for (const l of MAP_LABELS) if (!mnRank(l)) area(l);
+  if (!ZG.on) for (const ct of CONTACTS) mapName(c, ct.who, X(ct.x), Y(ct.y), S(11, 11), ['600 ', MN_UI], '#fff', MN_ICON, 10 * u);
+  for (const l of MAP_LABELS) if (mnRank(l)) area(l);
+}
 function drawBigMap() {
   const r = bigmap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
   const W = Math.max(1, Math.round(r.width * dpr)), Hh = Math.max(1, Math.round(r.height * dpr));
@@ -17951,13 +18105,6 @@ function drawBigMap() {
   } else c.drawImage(mapCv, (wx0 - MX0) * MAPS, (wy0 - MX0) * MAPS, wsx * MAPS, wsy * MAPS, ox + wx0 * s, oy + wy0 * s, wsx * s, wsy * s);
   const X = x => ox + x * s, Y = y => oy + y * s, u = Math.max(0.8, Math.min(W, Hh) / 700) * dpr / 1.5;
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT;
-  for (const l of MAP_LABELS) {
-    if (l.minZ && MAPV.z < l.minZ) continue;
-    if (l.sight) { c.font = (9.5 * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = 'rgba(255,217,138,0.95)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
-    if (l.poi || l.town) { c.font = ((l.town ? 11 : 8) * u).toFixed(1) + 'px ' + SIGNFONT; c.fillStyle = l.town ? 'rgba(255,226,150,0.85)' : 'rgba(200,255,200,0.7)'; c.fillText(l.t, X(l.x), Y(l.y)); c.font = (10 * u).toFixed(1) + 'px ' + SIGNFONT; continue; }
-    c.fillStyle = l.water ? 'rgba(170,215,240,0.55)' : l.ave ? 'rgba(255,214,120,0.8)' : 'rgba(255,255,255,0.42)'; c.fillText(l.t, X(l.x), Y(l.y));
-  }
   if (G.gps) { c.strokeStyle = G.mission ? '#ffb23e' : '#ff6ad5'; c.lineWidth = 3 * u; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X(G.gps[0]), Y(G.gps[1])); for (let k = 2; k < G.gps.length; k += 2) c.lineTo(X(G.gps[k]), Y(G.gps[k + 1])); c.stroke(); }
   drawRaceTrack(c, (x, y) => [X(x), Y(y)], u * 1.25, 0, mapHit);
   const dot = (x, y, col, rad, name) => { if (name) mapHit(X(x), Y(y), (rad + 3) * u, name); c.fillStyle = col; c.beginPath(); c.arc(X(x), Y(y), rad * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.stroke(); };
@@ -18019,17 +18166,14 @@ function drawBigMap() {
   drawBizMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit); drawCityLifeMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit); drawStoryMap(c, (x, y) => [X(x), Y(y)], 0, u, false, mapHit);
   if (!zmode) for (const H of hqList()) { hqIcon(c, X(H.x), Y(H.y), 0.95 * u, H); mapHit(X(H.x), Y(H.y), 12 * u, 'TRỤ SỞ BĂNG ' + H.def.name.toUpperCase() + (hqMember(H) ? ' · băng của anh (G để vào)' : ' · đến đây bấm G để gia nhập (' + fmtMoney(HQ_JOIN) + ')')); }
   if (!zmode) for (const z of paintZones) { glyph(c, 'paint', X(z.x), Y(z.y), 0.75 * u); mapHit(X(z.x), Y(z.y), 10 * u, 'TIỆM SƠN · GARA ĐỘ XE (sơn, sửa, nâng cấp, cất xe)'); }
-  c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif';
-  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.g || ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u; c.strokeText(ct.who, X(ct.x), Y(ct.y) + 19 * u); c.fillText(ct.who, X(ct.x), Y(ct.y) + 19 * u); }
+  if (!zmode) for (const ct of CONTACTS) { glyph(c, ct.g || ct.id, X(ct.x), Y(ct.y), 0.95 * u); mapHit(X(ct.x), Y(ct.y), 13 * u, MINFO[ct.id].who + ' · việc: ' + MINFO[ct.id].title + ' (' + MINFO[ct.id].pay + ')'); }
   if (G.gpsTarget && G.mission) dot(G.gpsTarget.x, G.gpsTarget.y, '#ffb23e', 7, 'Điểm đến của nhiệm vụ');
   if (NET.room) for (const r of NET.remotes.values()) {
     if (r.mode !== 'c' && r.mode !== 'f') continue;
     dot(r.x, r.y, r.col, 6.5, 'Người chơi: ' + r.nick);
-    c.font = '600 ' + (11 * u).toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.fillStyle = r.col; c.strokeStyle = 'rgba(0,0,0,0.85)'; c.lineWidth = 3 * u;
-    c.strokeText(r.nick, X(r.x), Y(r.y) - 15 * u); c.fillText(r.nick, X(r.x), Y(r.y) - 15 * u);
   }
   if (G.waypoint) { const wx = X(G.waypoint.x), wy = Y(G.waypoint.y); mapHit(wx, wy - 12 * u, 10 * u, 'Điểm đến anh đặt · chạm lại để xoá'); c.fillStyle = '#ff6ad5'; c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx - 7 * u, wy - 14 * u); c.arc(wx, wy - 16 * u, 7.3 * u, Math.PI * 0.82, Math.PI * 0.18); c.closePath(); c.fill(); c.stroke(); }
-  legendMap(c, X, Y, u);
+  mapNames(c, X, Y, u); legendMap(c, X, Y, u);
   const pa = P.car ? P.car.a : P.a;
   mapHit(X(P.x), Y(P.y), 10 * u, 'Anh đang ở đây');
   c.save(); c.translate(X(P.x), Y(P.y)); c.rotate(pa); c.fillStyle = '#fff'; c.strokeStyle = '#241400'; c.lineWidth = 2 * u;
@@ -21675,7 +21819,7 @@ const BRAWL_SAY = {
   riotWin: ['Đã dẹp yên!', 'Khu vực đã an toàn!'],
   brawlBack: ['Lùi lại! Về chỗ xe!', 'Rút về núp đã!', 'Đông quá, lùi lại!'],
   brawlCharge: ['Xông lên! Chém hết!', 'Anh em, lao vào!', 'Bọc sườn xong rồi, lên!'],
-  brawlUnite: ['Công an tới! Thôi đánh nhau, cùng chống!', 'Tạm hòa! Đánh bọn lính trước!', 'Ba băng hợp lại, vừa đánh vừa rút!'],
+  brawlUnite: ['Công an tới! Thôi đánh nhau, cùng chống!', 'Tạm hòa! Đánh bọn lính trước!'],
 };
 Object.assign(SAY, BRAWL_SAY);
 // the fight is at the disputed ground (ARENA in 1b-land.js)
@@ -32352,7 +32496,7 @@ function buildPhoViet() {
   const rnd = mulberry32(5512), conc = mat(rgb01('#a8a498'), 7), steel = rgb01('#6d7278'), wire = rgb01('#1c1d20'), wire2 = rgb01('#2c2a2c'), box = rgb01('#8d958f'), paper = ['#f0ead8', '#f5e27a', '#dfe9f2'].map(rgb01), porc = rgb01('#7a4a34'), horn = rgb01('#d3d6d0'), hd = rgb01('#55585a');
   const seg = LOWEND ? 3 : 4, few = LOWEND ? 0.5 : 1;
   for (const p of PV.poles) {
-    const ch = chunkAt(p.x, p.y), g = ch.g.solid, c = Math.cos(p.a), s = Math.sin(p.a), h = p.h, in_ = [s * -p.sd, c * p.sd];   // in_: away from the road (toward the houses)
+    const ch = chunkAt(p.x, p.y), g = ch.g.thin, c = Math.cos(p.a), s = Math.sin(p.a), h = p.h, in_ = [s * -p.sd, c * p.sd];   // in_: away from the road (toward the houses)
     const P = (u, w) => [p.x + c * u + in_[0] * w, p.y + s * u + in_[1] * w];
     // the pole: concrete, thinner at the top
     const r0 = 1.55, r1 = 0.95, K = (k, r, y) => { const t = k * Math.PI / 2 + Math.PI / 4 + p.a; return [p.x + Math.cos(t) * r * 1.35, y, p.y + Math.sin(t) * r * 1.35]; };
@@ -32387,7 +32531,7 @@ function buildPhoViet() {
   }
   // the wires themselves: a tangle in town, three neat lines in the country
   for (const [p, q] of PV.spans) {
-    const d = dist(p.x, p.y, q.x, q.y), g = chunkAt((p.x + q.x) / 2, (p.y + q.y) / 2).g.solid, town = p.k < 2 && q.k < 2, n = town ? Math.round((6 + rnd() * 5) * few) : 3;
+    const d = dist(p.x, p.y, q.x, q.y), g = chunkAt((p.x + q.x) / 2, (p.y + q.y) / 2).g.thin, town = p.k < 2 && q.k < 2, n = town ? Math.round((6 + rnd() * 5) * few) : 3;
     for (let k = 0; k < n; k++) {
       const w = town ? (rnd() - 0.5) * 11 : (k - 1) * 5.4, y = town ? (k < 4 ? -0.6 - (k % 2) * 7 : -9 - rnd() * 9) : -0.6, sag = town ? 1.5 + rnd() * rnd() * 11 : 7;
       const A = [p.x - Math.sin(p.a) * w * 0.9, p.h + y, p.y + Math.cos(p.a) * w * 0.9], B = [q.x - Math.sin(q.a) * w * 0.9, q.h + y, q.y + Math.cos(q.a) * w * 0.9];
@@ -32397,7 +32541,7 @@ function buildPhoViet() {
   // flags on the houses: a slanting pole, the cloth hanging from it
   const pole = rgb01('#c9a45a');
   for (const f of PV.flags) {
-    const ch = chunkAt(f.x, f.y), g = ch.g.solid, a = Math.atan2(f.ny, f.nx);
+    const ch = chunkAt(f.x, f.y), g = ch.g.thin, a = Math.atan2(f.ny, f.nx);
     plank(g, f.x, f.z, f.y, a, 0.62, 13.5, 0.4, 0.4, pole);
     const cp = Math.cos(0.62), sp = Math.sin(0.62), P = (d, dn, o) => [f.x + f.nx * cp * d - f.ny * o, f.z + sp * d - dn, f.y + f.ny * cp * d + f.nx * o], n = [-f.ny, 0, f.nx], H = 6.6, w = (rnd() - 0.5) * 1.2;
     for (const [d0, d1, o0, o1] of [[3.6, 8.4, 0, w], [8.4, 13.3, w, 0]]) for (const sg of [-1, 1]) g.quad(P(d0, 0, 0), P(d1, 0, 0), P(d1, H, o1), P(d0, H, o0), [n[0] * sg, 0, n[2] * sg], PV_RED);
@@ -32405,13 +32549,13 @@ function buildPhoViet() {
     if (f.tem) { const m = PV_TEM[f.tem[2]]; pvText(ch, m[0] + '|' + m[1], m[2], 'tem', f.tem[0] + f.nx * 1.25, 12, f.tem[1] + f.ny * 1.25, f.ny, -f.nx, 9, 3.4); }
   }
   for (const m of PV.masts) {
-    const g = chunkAt(m.x, m.y).g.solid, c = Math.cos(m.a), s = Math.sin(m.a), W = m.h * 0.4, H = W / 1.5, y1 = m.h - 0.6, n = [-s, 0, c];
+    const g = chunkAt(m.x, m.y).g.thin, c = Math.cos(m.a), s = Math.sin(m.a), W = m.h * 0.4, H = W / 1.5, y1 = m.h - 0.6, n = [-s, 0, c];
     g.cyl(m.x, m.y, 0, 1.6, 2.4, 8, conc, conc); g.cyl(m.x, m.y, 1.6, m.h, 0.45, 6, rgb01('#d9d6cc')); g.ico(m.x, m.h + 0.5, m.y, 0.8, PV_YEL);
     const P = (t, y) => { const o = Math.sin(t * 5.2) * W * 0.07 * t; return [m.x + c * t * W - s * o, y - t * t * 1.4, m.y + s * t * W + c * o]; };
     for (let k = 0; k < 6; k++) for (const sg of [-1, 1]) g.quad(P(k / 6, y1 - H), P((k + 1) / 6, y1 - H), P((k + 1) / 6, y1), P(k / 6, y1), [n[0] * sg, 0, n[2] * sg], PV_RED);
     const o = P(0.5, y1 - H / 2); pvStar(g, o, [c, 0, s], n, H * 0.3, PV_YEL);
   }
-  for (const l of PV.loa) { const g = chunkAt(l.x, l.y).g.solid, y = l.h - (l.k === undefined ? 14 : 20), a0 = rnd() * TAU; for (let k = 0; k < 3; k++) { const a = a0 + k * 2.1; pvHorn(g, l.x + Math.cos(a) * 1.4, y - k * 0.8, l.y + Math.sin(a) * 1.4, a, horn, hd); } g.rbox(l.x, l.y, 0, 2, 2, y - 6, y - 3.4, box); }
+  for (const l of PV.loa) { const g = chunkAt(l.x, l.y).g.thin, y = l.h - (l.k === undefined ? 14 : 20), a0 = rnd() * TAU; for (let k = 0; k < 3; k++) { const a = a0 + k * 2.1; pvHorn(g, l.x + Math.cos(a) * 1.4, y - k * 0.8, l.y + Math.sin(a) * 1.4, a, horn, hd); } g.rbox(l.x, l.y, 0, 2, 2, y - 6, y - 3.4, box); }
   // red banners
   for (const b of PV.banners) {
     const ch = chunkAt(b.x, b.y), g = ch.g.solid, ex = -Math.sin(b.a), ez = Math.cos(b.a), W = 30, y = 45, H = 7;
@@ -35359,15 +35503,12 @@ function legendOpen() { if (LEG.open === null) LEG.open = window.innerWidth > 90
 function legendMap(c, X, Y, u) {
   if (LEG.ring) { const k = ((performance.now() - LEG.ring.t) / 800) % 1; c.strokeStyle = '#ffe08a'; c.lineWidth = 3 * u; c.globalAlpha = 1 - k * 0.8; c.beginPath(); c.arc(X(LEG.ring.x), Y(LEG.ring.y), (10 + k * 26) * u, 0, TAU); c.stroke(); c.globalAlpha = 1; }
   if (MAPV.z < 2.6) return;
-  const F = Math.max(10.5, 9 * u / BM.dpr) * BM.dpr, used = []; c.font = '600 ' + F.toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineJoin = 'round';
-  for (const h of BM.hits) used.push([h.px - h.r * 0.7, h.py - h.r * 0.7, h.px + h.r * 0.7, h.py + h.r * 0.7]);
+  const F = Math.max(10.5, 9 * u / BM.dpr) * BM.dpr;
   let n = 0;
   for (const h of BM.hits) {
     if (h.px < 0 || h.py < 0 || h.px > bigmap.width || h.py > bigmap.height || h.r > 40 * u) continue;
     let t = h.name.split(' · ')[0].replace(/ \(.*$/, ''); if (/^(Anh đang|Hộp cứu|Áo giáp|Hộp đạn|Zombie)/.test(t) || CONTACTS.some(q => h.name.startsWith(MINFO[q.id].who))) continue; if (t.length > 24) t = t.slice(0, 23) + '…';
-    const w = c.measureText(t).width / 2, x = h.px, y = h.py + h.r * 0.85, b = [x - w, y, x + w, y + F * 1.15];
-    if (used.some((q, i) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) continue;
-    used.push(b); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 3 * BM.dpr; c.strokeText(t, x, y); c.fillStyle = '#fff'; c.fillText(t, x, y); if (++n > 90) break;
+    if (mapName(c, t, h.px, h.py, F, ['600 ', MN_UI], '#fff', MN_ICON, h.r * 0.7 + BM.dpr) && ++n > 90) break;   // (3e-maps.js: on nothing else)
   }
   LEG.names = n;
 }
@@ -39798,7 +39939,7 @@ const MAU = { m: new Map(), V: [], life: 150 };     // look -> { w: [{x,y,z,R,L,
 // the points of model mi at rest: [x, y, z, ...] in cm, and its height
 function mauPts(mi) {
   if (MAU.V[mi]) return MAU.V[mi];
-  const V = b64Arr((RPD.m[mi] || ZMD.m[mi - RPD.m.length]).v, Uint8Array), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
+  const V = rpVerts(RPD.m[mi] || ZMD.m[mi - RPD.m.length]), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = D.getInt16(i * 28 + k * 2, true) / 150; H = Math.max(H, p[i * 3 + 1]); }
   return MAU.V[mi] = { p, n, H };
 }
@@ -40611,7 +40752,7 @@ function mdBegin(m) {
     { e0: [x - 34, 22, y - 34], e1: [x - 20, 18, y - 30], t0: cutAt(x + 26, y + 14, 12), d: 4,
       on: () => { if (!m.crew) mdThugs(m, x + 52, y + 30, 3, 110); for (const q of m.crew.members) { q.a = Math.atan2(y - q.y, x - q.x); q.post = { x: q.x, y: q.y, a: q.a }; } },
       say: () => { storySay('Đạt Lùn', 'Thằng Minh đây rồi! Tiền của bà Tám đâu?', 2.6); storySay('Minh', 'Anh nói bà cho tôi khất thêm một tuần.', 2.4); storySay('Đạt Lùn', 'Tuần cái đầu mày! Mày biết bố mày là ai không? Anh em, cho nó biết mặt!', 3.6); } },
-  ], () => { if (G.mission !== m) return; m.stage = 'danh'; gangProvoke(m.crew); CAM.yaw = P.a = P.aimYaw = Math.atan2(m.crew.members[0].y - P.y, m.crew.members[0].x - P.x); CAM.pitch = 0.2; mdHelp(IN.touch ? 'Chạm nút BẮN để đấm, giữ NGẮM để đỡ đòn' : 'CHUỘT TRÁI để đấm · giữ CHUỘT PHẢI để đỡ, đỡ đúng lúc thì phản đòn'); });
+  ], () => { if (G.mission !== m) return; m.stage = 'danh'; gangProvoke(m.crew); CAM.yaw = P.a = P.aimYaw = Math.atan2(m.crew.members[0].y - P.y, m.crew.members[0].x - P.x); CAM.pitch = 0.2; mdHelp(IN.touch ? 'Chạm nút ĐẤM để đấm · giữ nút ĐỠ để đỡ, đỡ đúng lúc thì phản đòn' : 'CHUỘT TRÁI để đấm · giữ CHUỘT PHẢI để đỡ, đỡ đúng lúc thì phản đòn'); });
   return true;
 }
 function mdHelp(t) { MD.help = t; MD.at = G.t; toast(t, 5); }
@@ -40749,7 +40890,7 @@ const HT_CH = [
     { id: 'ao', t: 'Mua một món quần áo', w: 'Bấm một món để mặc thử, bấm lần nữa để mua', n: 1, v: () => AO.bought + Object.keys(AO.own).length, at: htStore('ao') },
     { id: 'kn', t: 'Học một kỹ năng', w: 'Lên cấp được điểm kỹ năng', n: 1, v: () => Object.values(SKL.r).reduce((a, b) => a + b, 0), go: ['MỞ KỸ NĂNG', () => skQuick(), () => skFree() > 0] },
     { id: 'nv1', t: 'Truyện: Cuốc xe cuối ca', w: 'Đêm có người lạ bắt taxi ở cổng cảng', n: 1, v: () => STORY.done, go: htStory(1) }, htPay(0) ] },
-  { name: 'TAY LÁI ĐÊM', gift: ['Một chiếc coupe độ sẵn', 'Salon bán xe thể thao', 'Kính Đêm Đua (tiệm quần áo)'], money: 200000, car: { type: 'sport', model: 'sport_az', color: '#20242e', tune: { eng: 2, grip: 2, nitro: 1 } }, L: [
+  { name: 'TAY LÁI ĐÊM', gift: ['+200.000₫', 'Một chiếc coupe độ sẵn', 'Salon bán xe thể thao', 'Kính Đêm Đua (tiệm quần áo)'], money: 200000, car: { type: 'sport', model: 'sport_az', color: '#20242e', tune: { eng: 2, grip: 2, nitro: 1 } }, L: [
     { id: 'xe1', t: 'Mua chiếc xe đầu tiên', w: 'Salon xe có vòng sáng trên bản đồ', n: 1, v: () => Math.max(G.carsBought || 0, G.garage.length), at: htCar },
     { id: 'dua', t: 'Về nhất một cuộc đua', w: 'Bé Na ở bờ sông tổ chức đua', n: 1, v: htC('race'), at: () => CONTACTS.find(c => c.id === 'dua') },
     { id: 'duoi', t: 'Cắt đuôi công an 1 lần', w: 'Có sao truy nã thì chạy khuất tầm mắt, chờ sao tắt', n: 1, v: htC('esc') },
@@ -43215,8 +43356,8 @@ const HUDC = {};
 function setText(el, key, val) { if (HUDC[key] !== val) { HUDC[key] = val; el.textContent = val; } }
 function setHTML(el, key, val) { if (HUDC[key] !== val) { HUDC[key] = val; el.innerHTML = val; } }
 function setHidden(el, key, h) { if (HUDC[key] !== h) { HUDC[key] = h; el.hidden = h; } }
-const toastQ = []; let toastT = 0, toastCur = '';
-function toast(msg, dur) { if (msg === toastCur || toastQ.some(t => t.msg === msg)) return; toastQ.push({ msg, dur: dur || 2.6 }); }
+const toastQ = []; let toastT = 0, toastCur = '', toastMenu = false, MENU_ON = false;   // toastMenu: the message on the screen was raised in a menu
+function toast(msg, dur) { if (msg === toastCur || toastQ.some(t => t.msg === msg)) return; toastQ.push({ msg, dur: dur || 2.6, menu: MENU_ON }); }
 let bigT = 0;
 function bigMsg(t, s, cls, dur) { EL.bigT.textContent = t; EL.bigS.textContent = s || ''; EL.bigT.className = cls || ''; EL.big.hidden = false; bigT = dur || 2.6; }
 let hintFlashT = 0, hintFlashMsg = '';
@@ -43277,7 +43418,7 @@ function computeHint() {
 function hudUpdate(dt) {
   hurtUpdate(dt);
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) { EL.toast.hidden = true; toastCur = ''; } }
-  else if (toastQ.length) { const t = toastQ.shift(); EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; }
+  else if (toastQ.length) { const k = MENU_ON ? toastQ.findIndex(t => t.menu) : 0; if (k >= 0) { const t = toastQ.splice(k, 1)[0]; EL.toast.textContent = t.msg; EL.toast.hidden = false; toastT = t.dur; toastCur = t.msg; toastMenu = !!t.menu; } }   // in a menu: only what the menu says
   if (bigT > 0) { bigT -= dt; if (bigT <= 0) EL.big.hidden = true; }
   if (hintFlashT > 0) hintFlashT -= dt;
   if (flashT > 0) { flashT -= dt; EL.flash.style.opacity = flashT > 0 ? '1' : '0'; }
@@ -43645,12 +43786,20 @@ window.addEventListener('touchstart', () => { if (!document.body.classList.conta
 
 /* ---------------- screens ---------------- */
 // a closed menu must not keep the keyboard focus (Space or Enter would press its hidden buttons)
-function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.activeElement)) document.activeElement.blur(); el.hidden = !on; }
+function showScreen(id, on) { const el = $(id); if (!on && el.contains(document.activeElement)) document.activeElement.blur(); el.hidden = !on; menuState(); }
+// any menu over the street hides the HUD (body.menuon in head.html); a message of the street that was on the
+// screen goes back to the head of the line until the menu closes
+const MENUS = Array.from(document.querySelectorAll('.screen')).filter(e => e.id !== 'title' && e.id !== 'nogl');
+function menuState() {
+  const on = MENUS.some(e => !e.hidden); if (on === MENU_ON) return;
+  MENU_ON = on; document.body.classList.toggle('menuon', on);
+  if (on && toastT > 0 && !toastMenu) { toastQ.unshift({ msg: toastCur, dur: Math.max(1.4, toastT) }); toastT = 0; toastCur = ''; EL.toast.hidden = true; }
+}
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên · quay mặt vào tường nhà thì LEO LÊN MÁI (NÚP ở mép mái để leo xuống)'], ['ĐỒ · BĂNG', 'Chế đồ từ những thứ nhặt được · dùng băng gạc để hồi máu'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['H', 'Mở HÀNH TRÌNH: việc nên làm tiếp, phần thưởng, trả nợ'], ['N', 'Mở 3 việc hằng ngày'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['H · R', 'Bóp còi · đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['HÀNH TRÌNH', 'Chạm ô dưới bản đồ nhỏ để xem việc nên làm tiếp, phần thưởng, trả nợ'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên · quay mặt vào tường nhà thì LEO LÊN MÁI (NÚP ở mép mái để leo xuống)'], ['ĐỒ · BĂNG', 'Chế đồ từ những thứ nhặt được · dùng băng gạc để hồi máu'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['ĐÈN · NHÁY', 'ĐÈN: đổi kiểu đèn xe (ngồi ghế phụ thì thành nút ĐỔI GHẾ) · NHÁY: giữ để nháy pha xin đường'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X khi đi bộ: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['H', 'Mở HÀNH TRÌNH: việc nên làm tiếp, phần thưởng, trả nợ'], ['N', 'Mở 3 việc hằng ngày'], ['U', 'Mở ĐIỆN THOẠI: danh bạ, tin nhắn, gọi taxi, sổ tay'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Khi đi bộ: giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp) · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['E · Q (KHI LÁI)', 'E: đổi kiểu đèn (tự động, cốt, pha, sương mù, tắt) · Q: giữ để nháy pha xin đường'], ['Z · C · X (KHI LÁI)', 'Xi nhan trái · xi nhan phải · đèn khẩn cấp'], ['C (NGỒI GHẾ PHỤ)', 'Đổi sang ghế khác trong xe'], ['R', 'Đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến · phím + và − hoặc cuộn chuột để phóng to, thu nhỏ'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -43910,7 +44059,8 @@ function mapHover(e) {
   bigmap.style.cursor = h ? 'pointer' : '';
   if (!h) { tip.hidden = true; return; }
   tip.textContent = h.name; tip.hidden = false;
-  tip.style.left = (r.left + h.px / BM.dpr) + 'px'; tip.style.top = (r.top + h.py / BM.dpr) + 'px';
+  const w = tip.offsetWidth / 2 + 8, y = r.top + h.py / BM.dpr, th = tip.offsetHeight + 18;   // near the edge of the screen: moved in, at the top under the icon
+  tip.style.left = clamp(r.left + h.px / BM.dpr, w, Math.max(w, VW - w)) + 'px'; tip.style.top = (y < th ? y + th + 14 : y) + 'px';
 }
 $('bigmap').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mapHover(e); });
 $('bigmap').addEventListener('pointerleave', () => { $('mapHover').hidden = true; });

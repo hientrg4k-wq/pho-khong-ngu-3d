@@ -87,15 +87,12 @@ function legendOpen() { if (LEG.open === null) LEG.open = window.innerWidth > 90
 function legendMap(c, X, Y, u) {
   if (LEG.ring) { const k = ((performance.now() - LEG.ring.t) / 800) % 1; c.strokeStyle = '#ffe08a'; c.lineWidth = 3 * u; c.globalAlpha = 1 - k * 0.8; c.beginPath(); c.arc(X(LEG.ring.x), Y(LEG.ring.y), (10 + k * 26) * u, 0, TAU); c.stroke(); c.globalAlpha = 1; }
   if (MAPV.z < 2.6) return;
-  const F = Math.max(10.5, 9 * u / BM.dpr) * BM.dpr, used = []; c.font = '600 ' + F.toFixed(1) + 'px "Be Vietnam Pro", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineJoin = 'round';
-  for (const h of BM.hits) used.push([h.px - h.r * 0.7, h.py - h.r * 0.7, h.px + h.r * 0.7, h.py + h.r * 0.7]);
+  const F = Math.max(10.5, 9 * u / BM.dpr) * BM.dpr;
   let n = 0;
   for (const h of BM.hits) {
     if (h.px < 0 || h.py < 0 || h.px > bigmap.width || h.py > bigmap.height || h.r > 40 * u) continue;
     let t = h.name.split(' · ')[0].replace(/ \(.*$/, ''); if (/^(Anh đang|Hộp cứu|Áo giáp|Hộp đạn|Zombie)/.test(t) || CONTACTS.some(q => h.name.startsWith(MINFO[q.id].who))) continue; if (t.length > 24) t = t.slice(0, 23) + '…';
-    const w = c.measureText(t).width / 2, x = h.px, y = h.py + h.r * 0.85, b = [x - w, y, x + w, y + F * 1.15];
-    if (used.some((q, i) => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) continue;
-    used.push(b); c.strokeStyle = 'rgba(0,0,0,0.8)'; c.lineWidth = 3 * BM.dpr; c.strokeText(t, x, y); c.fillStyle = '#fff'; c.fillText(t, x, y); if (++n > 90) break;
+    if (mapName(c, t, h.px, h.py, F, ['600 ', MN_UI], '#fff', MN_ICON, h.r * 0.7 + BM.dpr) && ++n > 90) break;   // (3e-maps.js: on nothing else)
   }
   LEG.names = n;
 }
