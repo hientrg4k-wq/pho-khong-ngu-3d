@@ -77,7 +77,7 @@ const { openGame, checker } = require('./lib');
     return out;
   });
   console.log(JSON.stringify(r)); console.log(JSON.stringify(b)); console.log(JSON.stringify(m));
-  c.check('có tiệm súng, salon, phở, cắt tóc, tạp hoá, nhà thuốc, quán net, phòng gym, quần áo', r.shops && Object.keys(r.kinds).length === 9 && Object.values(r.kinds).reduce((a, q) => a + q, 0) >= 13, JSON.stringify(r.kinds));
+  c.check('có tiệm súng, salon, phở, cắt tóc, tạp hoá, nhà thuốc, quán net, phòng gym, quần áo, tiệm vàng', r.shops && Object.keys(r.kinds).length === 10 && Object.values(r.kinds).reduce((a, q) => a + q, 0) >= 13, JSON.stringify(r.kinds));
   c.check('đi bộ vào từng loại cửa hàng qua cửa, tường chắn, có người bán, có lời nhắc G', !r.bad.length, JSON.stringify(r.bad));
   c.check('mua súng ở trong tiệm', r.gunOpen && r.gunBuy);
   c.check('salon có xe trưng bày (không phải xe chạy ngoài đường)', r.show >= 5 && r.notTraffic, r.show);

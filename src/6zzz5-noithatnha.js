@@ -43,11 +43,12 @@ const nnBoard = (p, art, u, back, y, w, h, fr) => p.frame(art, '-d', back, u - w
 function nnStore(p) {
   const H = p.H, { W, dk } = NDO, L = H.L, st = H.st, { hw, t, D } = L, c = L.counter, Y = HOME_H, back = D - t, I = -hw + t, O = hw - t, mid = (c.u0 + c.u1) / 2, r = p.rnd;
   for (const g of [-1, 1]) nnKinh(p, 0.6, g * (H.L.door + 0.9), g * (H.L.hw - 2), 4.5, 22);   // the shop windows
-  const fl = { gun: ['gachmen', '#a7a196', 6], pho: ['bongB', '#ffffff', 4], toc: ['gachmen', '#f2eee8', 6], tap: ['gachmen', '#d9d0bb', 5], thu: ['gachmen', '#eef4f1', 6], net: ['gachmen', '#5d6274', 6], gym: ['caosu', '#54575c', 8], ao: ['san', '#c9a67c', 20] }[st];
-  p.tile(fl[0], I, O, t, back, 0.36, fl[2], { col: fl[1] }); const sk = { gun: '#4a4640', pho: '#7a2a1e', toc: '#d9a3b2', tap: '#7a8a58', thu: '#7ab89a', net: '#20222c', gym: '#c8302a', ao: '#8a6a4a' }[st]; for (const a of [I, O - 0.14]) p.box(a, a + 0.14, t, back, 0.36, 1.6, sk, { r: 0.05 }); p.box(I, O, back - 0.14, back, 0.36, 1.6, sk, { r: 0.05 });
+  const fl = { gun: ['gachmen', '#a7a196', 6], pho: ['bongB', '#ffffff', 4], toc: ['gachmen', '#f2eee8', 6], tap: ['gachmen', '#d9d0bb', 5], thu: ['gachmen', '#eef4f1', 6], net: ['gachmen', '#5d6274', 6], gym: ['caosu', '#54575c', 8], ao: ['san', '#c9a67c', 20], vang: ['gachmen', '#efe3c8', 6] }[st];
+  p.tile(fl[0], I, O, t, back, 0.36, fl[2], { col: fl[1] }); const sk = { gun: '#4a4640', pho: '#7a2a1e', toc: '#d9a3b2', tap: '#7a8a58', thu: '#7ab89a', net: '#20222c', gym: '#c8302a', ao: '#8a6a4a', vang: '#7a5a1e' }[st]; for (const a of [I, O - 0.14]) p.box(a, a + 0.14, t, back, 0.36, 1.6, sk, { r: 0.05 }); p.box(I, O, back - 0.14, back, 0.36, 1.6, sk, { r: 0.05 });
   // lamps under the ceiling
-  for (let d = 12; d < D - 6; d += 17) for (const u of hw > 21 ? [-hw * 0.5, hw * 0.5] : [-7, 7]) if (st === 'ao' || st === 'toc') NDO.panel(p, u, d, Y, 6, 6); else if (st !== 'net') NDO.tube(p, u, d, Y, 11, 1);
-  if (st === 'gun') {
+  for (let d = 12; d < D - 6; d += 17) for (const u of hw > 21 ? [-hw * 0.5, hw * 0.5] : [-7, 7]) if (st === 'ao' || st === 'toc' || st === 'vang') NDO.panel(p, u, d, Y, 6, 6); else if (st !== 'net') NDO.tube(p, u, d, Y, 11, 1);
+  if (st === 'vang') heiFurnish(p);   // 6zzz8-phivu.js
+  else if (st === 'gun') {
     const hq = NDO.quay(p, c, '#5c4630/go', '#26272b/granit'), all = Object.keys(PM.gun || {}).filter(n => PM.gun[n] && PM.gun[n].src), len = n => PM.gun[n].src.max[0] - PM.gun[n].src.min[0], big = all.filter(n => len(n) > 9), sm = all.filter(n => len(n) <= 9);
     for (const f of [L.shelf, L.shelf2]) {
       const s = f === L.shelf ? 1 : -1, w = f.d1 - f.d0, q = p.sub(s > 0 ? I : O, (f.d0 + f.d1) / 2, s > 0 ? '+u' : '-u'); q.box(-w / 2, w / 2, 0, 0.3, 7.4, 24.6, '#8d8371', { r: 0.05, b: 1 }); q.wtile('luoi', '+d', 0.32, -w / 2 + 0.3, w / 2 - 0.3, 7.6, 24.4, 5.4, { col: '#a59a86' }); q.box(-w / 2, w / 2, 0, 0.8, 24.6, 25.2, W.goD); q.box(-w / 2 + 1, w / 2 - 1, 0.75, 1, 24.2, 24.5, '#ffe9c0', { g: 'glow', r: 0, b: 1 });

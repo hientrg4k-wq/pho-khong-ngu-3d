@@ -7,7 +7,7 @@
    TIN.love (-100…100): what the town thinks of the player, moved by the kinds' mood and by the player's answers.
    Saved as 'bg'. Nothing here changes money or stars.
    ===================================================================== */
-const TIN = { L: [], un: 0, love: 0, cd: {}, gap: 0, t: 1, idle: 150, was: null, open: -1, n: 0, told: 0 }, TIN_MAX = 24;
+const TIN = { L: [], un: 0, love: 0, cd: {}, gap: 0, t: 1, idle: 150, was: null, open: -1, n: 0, told: 0, wait: [] }, TIN_MAX = 24, TIN_ONCE = ['story', 'villa', 'gang', 'zone', 'level', 'zev', 'race', 'heistx'];
 const TIN_WHO = [['🍜', 'Cô Ba phở gia truyền'], ['🛵', 'Shipper Tuấn'], ['👵', 'Bà Tư tổ 5'], ['📸', 'Tèo Vlog'], ['🧋', 'Trân trà sữa'], ['👴', 'Bác Năm cờ tướng'], ['🎧', 'DJ Kem'], ['🚕', 'Tài xế Dũng'], ['💇', 'Tiệm tóc Hương'], ['🏍️', 'Hội Mê Xe Phố'], ['🏘️', 'Cư dân Phố Không Ngủ'], ['🐶', 'Mẹ của Bơ'], ['🧑‍🎓', 'Sinh viên năm nhất'], ['🔧', 'Thợ máy Lực'], ['🥖', 'Bánh mì Sáu Ngon']];
 // mood: +1 the town likes it, -1 it does not, 0 neither. t: the post ({cho} the place, {n} a number, {ten} a name), cd: seconds before another of this kind
 const TIN_K = {
@@ -51,7 +51,8 @@ const TIN_RE = { up: [['Cảm ơn mọi người nha!', 3, ['Khiêm tốn dễ t
 const tinMood = q => q.m > 0.25 ? 'up' : q.m < -0.25 ? 'down' : 'mid';
 function tinCho() { const o = P.car || P; return placeName(o.x, o.y).toLowerCase().split(' ').map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join(' '); }
 function tinPost(kind, vars, by) {
-  const K = TIN_K[kind]; if (!K || ZG.on || G.state === 'title' || TIN.cd[kind] > G.t || !K.own && kind !== 'heist' && G.t < TIN.gap) return false;
+  const K = TIN_K[kind]; if (!K || ZG.on || G.state === 'title' || TIN.cd[kind] > G.t) return false;
+  if (!K.own && kind !== 'heist' && G.t < TIN.gap) { if (TIN_ONCE.includes(kind) && TIN.wait.length < 3) TIN.wait.push([kind, Object.assign({ cho: tinCho() }, vars), by]); return false; }
   TIN.cd[kind] = G.t + K.cd; TIN.gap = G.t + 22; const v = Object.assign({ cho: tinCho(), n: '', ten: '' }, vars), used = TIN.L.slice(0, 5).map(q => q.w), old = new Set(TIN.L.map(q => q.k)), T = K.t.map((_, i) => i).filter(i => !old.has(kind + i));
   const i = pick(T.length ? T : K.t.map((_, j) => j)), W = by || pick(TIN_WHO.filter(q => !used.includes(q[1]))), love = K.own ? 0 : K.m;
   TIN.L.unshift({ k: kind + i, a: W[0], w: W[1], t: K.t[i].replace(/\{(\w+)\}/g, (_, k) => v[k]), h: Math.floor(G.clock) % 1440, m: K.m, me: K.own ? 0 : 1, l: 1, to: Math.round(K.own ? rr(4, 60) : rr(40, 260) * (1 + Math.abs(K.m))), c: [], cn: 2 + Math.floor(Math.random() * 3), ct: rr(6, 16), lk: 0, re: 0, n: 1 }); if (TIN.L.length > TIN_MAX) TIN.L.length = TIN_MAX;
@@ -75,7 +76,7 @@ function tinLook() {
 function tinTick(dt) {
   if (G.state !== 'play' || !P.active || ZG.on) return;
   for (const q of TIN.L) { if (q.l < q.to) q.l = Math.min(q.to, q.l + dt * q.to / 200); if (q.cn > 0 && (q.ct -= dt) <= 0) { q.cn--; q.ct = rr(14, 50); tinSays(q, pick(TIN_CM[tinMood(q)])); } }
-  if ((TIN.t -= dt) > 0) return; TIN.t = 1; tinLook();
+  if ((TIN.t -= dt) > 0) return; TIN.t = 1; tinLook(); if (TIN.wait.length && G.t >= TIN.gap) tinPost(...TIN.wait.shift());
   if ((TIN.idle -= 1) <= 0) { TIN.idle = rr(200, 380); const h = G.clock / 60 % 24, w = weatherKind(); tinPost(w === 'storm' ? 'bao' : w === 'rain' && Math.random() < 0.6 ? 'mua' : h < 4 && Math.random() < 0.6 ? 'dem' : h > 5 && h < 9 && Math.random() < 0.6 ? 'sang' : 'doi'); }
 }
 function tinSays(q, t, w) { if (q.c.some(c => c[1] === t)) return; q.c.push([w || pick(TIN_WHO.filter(x => x[1] !== q.w))[1], t]); if (q.c.length > 8) q.c.shift(); }
@@ -100,6 +101,6 @@ function tinAgain() { const L = document.getElementById('phList'), y = L.scrollT
 /* ---------- save ---------- */
 const tinSaveData = () => ({ v: Math.round(TIN.love), t: TIN.told, l: TIN.L.slice(0, 12).map(q => [q.k, q.a, q.w, q.t, q.h, q.m, q.me, Math.floor(q.l), q.to, q.c.slice(-4), q.lk, q.re, q.n]) });
 function tinRestore(s) {
-  const n = (v, a, b) => Number.isFinite(+v) ? clamp(+v, a, b) : a, t = (v, m) => typeof v === 'string' ? v.slice(0, m) : ''; TIN.love = s ? n(s.v, -100, 100) : 0; TIN.told = s ? n(s.t, 0, 3) : 0; TIN.cd = {}; TIN.gap = 0; TIN.was = null; TIN.open = -1; TIN.idle = 150;
+  const n = (v, a, b) => Number.isFinite(+v) ? clamp(+v, a, b) : a, t = (v, m) => typeof v === 'string' ? v.slice(0, m) : ''; TIN.love = s ? n(s.v, -100, 100) : 0; TIN.told = s ? n(s.t, 0, 3) : 0; TIN.cd = {}; TIN.wait = []; TIN.gap = 0; TIN.was = null; TIN.open = -1; TIN.idle = 150;
   TIN.L = s && Array.isArray(s.l) ? s.l.filter(q => Array.isArray(q) && t(q[3], 9)).slice(0, TIN_MAX).map(q => ({ k: t(q[0], 20), a: t(q[1], 8), w: t(q[2], 40), t: t(q[3], 240), h: n(q[4], 0, 1439) | 0, m: n(q[5], -3, 3), me: q[6] ? 1 : 0, l: n(q[7], 0, 9999), to: n(q[8], 0, 9999), c: Array.isArray(q[9]) ? q[9].filter(c => Array.isArray(c)).slice(0, 8).map(c => [t(c[0], 40), t(c[1], 120)]) : [], cn: 0, ct: 9, lk: q[10] ? 1 : 0, re: q[11] ? 1 : 0, n: q[12] ? 1 : 0 })) : []; tinCount();
 }

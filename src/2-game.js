@@ -1579,12 +1579,12 @@ function startMission(c) {
 }
 function missionUpdate(dt) {
   const m = G.mission; if (!m || G.over) return;
-  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate, xom: xomJobTick })[m.id] || regJobUpdate)(m, dt);
+  (({ giao: mGiaoUpdate, xeom: mXeomUpdate, dua: mDuaUpdate, truy: mTruyUpdate, duaon: mDuaOnUpdate, boss: bossJobUpdate, story: storyUpdate, culu: cuuUpdate, xom: xomJobTick, cuop: heiTick })[m.id] || regJobUpdate)(m, dt);
   bcTick(m, dt);   // something may happen on the way (6zzz1-bienco.js)
 }
 function endMission(ok, text, reward, silent) {
   const m = G.mission; if (!m) return;
-  G.mission = null; bcDone(m, ok && !silent);
+  G.mission = null; if (m.id === 'cuop') heiEnd(m); bcDone(m, ok && !silent);
   for (const v of vehicles) {
     if (!v.mission) continue;
     v.mission = false;
@@ -1813,6 +1813,7 @@ function missionTarget() {
     case 'truy': return m.stage === 'chase' ? m.target : m.box;
     case 'boss': return bossJobTarget(m);   // việc từ đại ca (6v-bossjobs.js)
     case 'culu': return m.tgt;               // cứu trợ bão lũ (6zz9-cuutro.js)
+    case 'cuop': return m.tgt;               // phi vụ tiệm vàng (6zzz8-phivu.js)
     case 'story': return storyTarget(m);    // cốt truyện (6y-story.js)
   }
   if (m.reg) return m.stops[m.k];          // việc ở các miền (6zc-regjobs.js)
@@ -1900,7 +1901,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); localStorage.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

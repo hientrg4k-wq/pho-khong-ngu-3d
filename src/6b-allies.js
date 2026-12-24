@@ -145,8 +145,8 @@ function teamAction() {
   if (c) { recruit(c); return; }
   if (!mates.length) { toast(IN.touch ? 'Đứng sát một người rồi chạm ĐỘI để rủ làm đồng đội' : 'Đứng sát một người rồi nhấn G để rủ làm đồng đội'); return; }
   // no one to recruit nearby: the button orders the team to hold here or follow again
-  const hold = !mates.some(m => m.hold);
-  for (const m of mates) { m.hold = hold ? { x: m.x, y: m.y } : null; m.thinkT = 0; if (m.state !== 'down') say(m, hold ? 'hold' : 'follow', true); }
+  const free = mates.filter(m => !(m.hei && heiWork())), hold = !free.some(m => m.hold); if (!free.length) { toast('Cả nhóm đang bận trong tiệm'); return; }
+  for (const m of free) { m.hold = hold ? { x: m.x, y: m.y } : null; m.thinkT = 0; if (m.state !== 'down') say(m, hold ? 'hold' : 'follow', true); }
   toast(hold ? 'Đồng đội đứng giữ vị trí · nhấn lại để gọi theo' : 'Đồng đội đi theo anh');
 }
 function recruit(c) {
@@ -468,11 +468,11 @@ function allyFollow(e, dt) {
 
 /* ---------- riding in the player's car ---------- */
 // one teammate in the player's ride (the others take the team's cars: 6k-ride.js)
-function carSeats(v) { return v.type === 'moto' ? (v.passenger ? 0 : 1) : v.type === 'bus' ? 0 : 1; }
+function carSeats(v) { return v.crew ? v.crew : v.type === 'moto' ? (v.passenger ? 0 : 1) : v.type === 'bus' ? 0 : 1; }
 function matesCar(dt) {
   const v = P.car;
   for (const m of mates) {
-    if (m.inCar && m.inCar !== v && !RIDE.cars.includes(m.inCar)) {
+    if (m.inCar && m.inCar !== v && !RIDE.cars.includes(m.inCar) && !(m.hei && heiWheel(m))) {
       // the player got out (or the car is gone): everyone climbs out around it
       const c = m.inCar, s = freeSpotNear(c.x, c.y, c.d.L / 2 + 10, c.d.L / 2 + 40, false) || { x: P.x, y: P.y };
       m.x = s.x; m.y = s.y; m.vx = m.vy = 0; m.inCar = null; m.path = null; m.state = 'idle'; m.thinkT = 0;
@@ -482,7 +482,7 @@ function matesCar(dt) {
   if (!v || v.dead) return;
   let used = mates.filter(m => m.inCar === v).length;
   for (const m of mates) {
-    if (m.inCar || m.state === 'down') continue;
+    if (m.inCar || m.state === 'down' || v.crew && !m.hei) continue;   // (the car of a robbery is for its crew: the player's own people take the next car, 6k-ride.js)
     const d = dist(m.x, m.y, v.x, v.y);
     // close enough and the car is not racing away: climb in; left far behind out of sight: catch up
     if (used < carSeats(v) && ((d < v.d.L / 2 + 22 && v.speed < 60) || (d > 700 && !inView(m.x, m.y, 30)))) {
@@ -754,13 +754,13 @@ function alliesUpdate(dt) {
   gangsUpdate(dt);
   for (let a = 0; a < all.length; a++) {
     const A = all[a]; if (A.inCar || A.z > 0 || A.state === 'down') continue;
-    if (!P.car) separate(A, P, 13);
+    if (!P.car) { const x = P.x, y = P.y; separate(A, P, 13); if (A.hei) { P.x = x; P.y = y; } }   // the crew of a robbery steps aside, it never shoves the player out of the shop
     for (let b = a + 1; b < all.length; b++) { const B = all[b]; if (!B.inCar && B.z <= 0 && B.state !== 'down') separate(A, B, 13); }
   }
 }
 // the team is saved with the game and walks in again on the next visit
 function mateSaveData() {
-  return mates.map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 || m.gang === 'own' ? m.gang : -1 }));
+  return mates.filter(m => !m.hei).map(m => ({ name: m.name, trait: m.trait, mil: !!m.mil, look: m.look, weapon: m.weapon, ammo: m.ammo, hp: Math.round(m.hp), max: m.max, cap: m.capCol || null, gang: m.gang >= 0 || m.gang === 'own' ? m.gang : -1 }));
 }
 function matesRestore(list) {
   if (!Array.isArray(list)) return;

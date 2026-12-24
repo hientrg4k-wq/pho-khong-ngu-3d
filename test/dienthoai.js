@@ -28,7 +28,7 @@ const { openGame, checker } = require('./lib.js');
     G.state = 'play'; setStars(3); res.wanted = taxiCall(D); setStars(0); res.gl2 = gl.getError(); return res;
   });
   console.log(JSON.stringify(r));
-  c.check('opens with contacts, closes back to the game', r.open[0] && r.open[1] === 'pause' && r.open[2] === 6 && !r.shut[0] && r.shut[1] === 'play', JSON.stringify([r.open, r.shut]));
+  c.check('opens with contacts, closes back to the game', r.open[0] && r.open[1] === 'pause' && r.open[2] === 7 && !r.shut[0] && r.shut[1] === 'play', JSON.stringify([r.open, r.shut]));
   c.check('messages: once each, unread, read; saved; junk refused', r.msg.join() === 'true,true,false,1' && r.read.join() === 'true,0' && r.save.join() === '0,0,true,false', JSON.stringify([r.msg, r.read, r.save]));
   c.check('food, doctor, lawyer, the towed car', r.food[0] && r.food[1] === 35000 && r.doc && r.law[0] === 0 && r.law[1] === 300000 && r.tow[0] === 0 && r.tow[1] && r.tow[2] && r.tow[3] === 60000, JSON.stringify([r.food, r.doc, r.law, r.tow]));
   c.check('a taxi with many places to go, comes to the player', r.places >= 6 && r.call && r.v[0] && r.came[1] !== null && r.came[1] < 130, JSON.stringify([r.places, r.v, r.came]));

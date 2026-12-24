@@ -14,6 +14,8 @@ const { openGame, checker } = require('./lib.js');
     openPause(); $('pSave').click(); $('slotXf').click(); R.open = !$('xfScreen').hidden && $('saveScreen').hidden; $('xfIn').value = await xfPack(B); $('xfBox').querySelectorAll('.xfPart')[1].querySelector('.btn').click(); await new Promise(q => setTimeout(q, 200)); R.cards = $('xfBox').querySelectorAll('.xfCard').length;
     const btn = t => [...$('xfBox').querySelectorAll('.btn')].find(b => b.textContent.startsWith(t)); btn('GỘP').click(); R.play = G.state; R.money = G.money; R.li = G.lixi.size; R.cars = G.garage.length; R.st = STORY.done;
     openPause(); $('pLoad').click(); $('slotXf').click(); btn('LẤY LẠI').click(); R.undo = G.money; R.cars2 = G.garage.length; R.state2 = G.state;
+    // from the title, by a link that carries the save
+    openPause(); $('pQuit').click(); location.hash = '#luu=' + await xfPack(B); xfBoot(); await new Promise(q => setTimeout(q, 200)); R.link = !$('xfScreen').hidden && !!XF.got && !location.hash; btn('CHỈ DÙNG').click(); R.told = $('xfInfo').textContent; btn('CHƠI TIẾP').click(); R.go = G.state; R.gold = G.money;
     return R;
   });
   check('mã đọc lại được dù bị ngắt dòng, kèm chữ thừa', r.back === '[1,5]', { len: r.len });
@@ -22,5 +24,6 @@ const { openGame, checker } = require('./lib.js');
   const m = r.m; check('gộp: lấy phần hơn của cả hai', m.money === 5e6 && m.lixi.join() === '1,5,7' && m.done === 9 && m.xp === 900 && m.gar === 2 && m.st === 3 && m.debt === 1e6 && m.bo[0] === 2 && m.ak === 50 && m.race === 44, m);
   check('gộp lần nữa không thêm gì', r.same); check('màn hình mở từ LƯU GAME', r.open); check('hai thẻ để so', r.cards === 2);
   check('gộp xong chơi tiếp ngay', r.play === 'play' && r.money === 5e6 && r.li === 3 && r.cars === 2 && r.st === 3, r); check('lấy lại được bản cũ', r.undo === 777000 && r.cars2 === 1 && r.state2 === 'play');
+  check('mở bằng link mang bản lưu, chơi ngay từ màn hình chính', r.link && /Đã chuyển/.test(r.told) && r.go === 'play' && r.gold === 5e6, { link: r.link, told: r.told, go: r.go, gold: r.gold });
   await browser.close(); done(errors);
 })();

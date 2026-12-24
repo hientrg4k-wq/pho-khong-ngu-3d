@@ -37,6 +37,7 @@ function phRoadCar(v) {
 }
 function phCall(k) {
   const close = () => { if (G.state === 'pause') closePhone(true); };
+  if (k === 'pv') { close(); heiCall(); return; }   // 6zzz8-phivu.js
   if (k === 'bang') { close(); gangPhone(); return; }
   if (k === 'sau') { close(); if (storyOn()) { toast('Chú Sáu: "Lo cho xong việc đang làm đi con!"', 3); return; } const n = STORY.done + 1; if (n > STORY_NV.length) { toast('Chú Sáu: "Hết chuyện lớn rồi. Rảnh thì ghé uống trà."', 3); return; }
     storyChoice('CHÚ SÁU', 'NV' + n + ' · ' + STORY_NV[n - 1].name + '. ' + STORY_NV[n - 1].line, ['Con đi làm liền', 'Để sau chú ơi'], i => { if (i === 0) storyPlayAll(); }); return; }
@@ -170,7 +171,7 @@ function phTick(dt) {
 const PH_BOOK = [
   ['sau', '🧓', 'Chú Sáu', () => 'Hỏi việc trong cốt truyện'], ['bang', '🧢', 'Đàn em trong băng', () => myGang() ? 'Gọi băng ' + myGang().name + ' tới giúp · ' + fmtMoney(rankCost(PHONE_COST)) : 'Phải vào băng trước đã'],
   ['xe', '🛻', 'Cứu hộ xe', () => 'Kéo xe của anh tới gần đây · ' + fmtMoney(PH_COST.xe)], ['com', '🍱', 'Cơm giao tận nơi', () => 'Hồi 40% máu · ' + fmtMoney(PH_COST.com)],
-  ['bs', '🩺', 'Bác sĩ Hùng', () => 'Tới băng bó, đầy máu · ' + fmtMoney(PH_COST.bs)], ['luat', '⚖️', 'Luật sư Hà', () => G.stars ? 'Xoá ' + G.stars + ' sao truy nã · ' + fmtMoney(PH_COST.luat * G.stars) : 'Xoá sao truy nã (đến 3 sao)'],
+  ['pv', '🕵️', 'Tư Kính, dân buôn tin', () => heiPhone()], ['bs', '🩺', 'Bác sĩ Hùng', () => 'Tới băng bó, đầy máu · ' + fmtMoney(PH_COST.bs)], ['luat', '⚖️', 'Luật sư Hà', () => G.stars ? 'Xoá ' + G.stars + ' sao truy nã · ' + fmtMoney(PH_COST.luat * G.stars) : 'Xoá sao truy nã (đến 3 sao)'],
 ];
 function phRow(L, icon, name, sub, fn, cls) {
   const b = document.createElement('button'); b.className = 'phRow' + (cls ? ' ' + cls : ''); const i = document.createElement('i'); i.textContent = icon; const d = document.createElement('span'), n = document.createElement('b'), s = document.createElement('em'); n.textContent = name; s.textContent = sub; d.append(n, s); b.append(i, d);

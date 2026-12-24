@@ -105,8 +105,8 @@
           p(k) { if (BOOT.bad) return; document.getElementById('loadBar').style.width = Math.round(k * 100) + '%'; document.getElementById('loadMsg').textContent = k < 1 ? 'ĐANG TẢI ' + Math.round(k * 100) + '%' : 'ĐANG DỰNG THÀNH PHỐ 3D…'; },
           err() { BOOT.bad = true; const m = document.getElementById('loadMsg'); m.textContent = 'MẠNG YẾU, TẢI CHƯA XONG · BẤM VÀO ĐÂY ĐỂ TẢI LẠI'; m.style.cursor = 'pointer'; m.onclick = () => location.reload(); },
           more(want) { for (const f of BOOT.late.slice()) { if (!f.includes(want || 'voice')) continue; BOOT.late.splice(BOOT.late.indexOf(f), 1); const s = document.createElement('script'); s.src = f; s.async = true; s.onerror = () => { if (!s.again) setTimeout(() => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }, 8000); };
-            // kept on the device already (6g3-luumay.js)? then from there, otherwise over the network, and kept
-            if (BOOT.kho) BOOT.kho(f).then(u => { if (u) { s.src = u; s.again = false; s.onerror = () => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }; } else if (BOOT.came) s.onload = () => BOOT.came(f); document.body.appendChild(s); }); else document.body.appendChild(s); } } };
+            // 6g3-luumay.js: from the device if it is kept there, otherwise fetched once and kept. Not possible: the plain way
+            if (BOOT.kho) BOOT.kho(f).then(u => { if (u) { s.src = u; s.onerror = () => { BOOT.no(); const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }; } document.body.appendChild(s); }); else document.body.appendChild(s); } } };
       </script>
       <div class="cta">
         <button class="btn" id="playBtn">CHƠI NGAY</button>

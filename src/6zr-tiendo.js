@@ -59,7 +59,7 @@ function mpState() {
   const st = m.lead ? 'lead' : m.stage || '', story = m.id === 'story', N = story ? storyDef(m.nv) : null;
   if (MPROG.m !== m || MPROG.st !== st) { MPROG.m = m; MPROG.st = st; MPROG.d0 = 0; MPROG.f = 0; }
   MPROG.f = clamp(Math.max(MPROG.f, mpPart(m) || 0), 0, 1);
-  let steps = story ? MP_STEPS[m.nv] || [['', 'Làm nhiệm vụ']] : [['', '']], i = 0;
+  let steps = story ? MP_STEPS[m.nv] || [['', 'Làm nhiệm vụ']] : m.mpS || [['', '']], i = 0;
   if (story && m.lead) i = -1; else if (steps.length > 1) { i = steps.findIndex(q => q[0] === st); if (i < 0) i = MPROG.i > 0 ? Math.min(MPROG.i, steps.length - 1) : 0; }
   MPROG.i = i;
   const pct = Math.round(100 * (i < 0 ? 0 : (i + MPROG.f) / steps.length));

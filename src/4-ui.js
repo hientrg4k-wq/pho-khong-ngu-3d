@@ -981,7 +981,7 @@ function startGame(fresh, mode) {
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
   tagRestore(s ? s.tg : null); tcRestore(s ? s.tc : null); dpRestore(s ? s.dp : null); ruRestore(s ? s.ru : null);   // the big events (6zzb, 6zzc)
-  tinRestore(s && s.bg); phRestore(s ? s.ph : null);   // the phone's messages
+  heiRestore(s && s.pv); tinRestore(s && s.bg); phRestore(s ? s.ph : null);   // the phone's messages
   boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)

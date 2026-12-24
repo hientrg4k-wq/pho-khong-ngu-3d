@@ -380,7 +380,7 @@ function kcStaff(V) {
 function hmJob(p, J, dt) {
   const V = J.V;
   switch (J.role) {
-    case 'guest': clGuestJob(p, J, dt); return true;
+    case 'guest': if (V.st !== 'vang' || !heiPed(p, J, dt)) clGuestJob(p, J, dt); return true;
     case 'tv': if (J.t <= 0) { J.t = rr(4, 9); const r = Math.random(); p.act = r < 0.4 ? 'talk' : r < 0.6 ? 'text' : null; p.actT = J.t; if (r < 0.25) pedSay(p, 'hmTv'); } return true;
     case 'hcook': {
       const L = V.L, co = L.counter;
@@ -466,7 +466,7 @@ function clGuestPlan(V, p) {
 }
 function clGuestTick(V) {
   for (let k = V.peds.length - 1; k >= 0; k--) { const p = V.peds[k]; if (p.job && p.job.gone) { V.peds.splice(k, 1); const i = peds.indexOf(p); if (i >= 0) peds.splice(i, 1); } }
-  if (!V.live || !clOpen(V) || (V.coolT || 0) > 0) return;
+  if (!V.live || !clOpen(V) || (V.coolT || 0) > 0 || V.st === 'vang' && heiQuiet(V)) return;
   const K = clGuestKind(V), max = CL_GUEST_MAX[K]; if (!max) return;
   // somebody comes out of the karaoke or a club now and then
   if ((K === 'karaoke' || K === 'dem') && V.inside > 0 && Math.random() < 0.04) {

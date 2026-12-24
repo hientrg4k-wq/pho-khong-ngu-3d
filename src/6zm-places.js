@@ -79,6 +79,7 @@ function storeLay(H) {
   } else if (k === 'thu') { L.shelf = F(-hw + t, -hw + t + 4, 5, back); L.bench = F(hw - t - 4, hw - t, 8, back - 4); for (let d = 12; d < back - 6; d += 9) L.seats.push({ u: hw - t - 3, d, fu: -hw, fd: d }); }
   else if (k === 'tap') { L.shelf = F(-hw + t, -hw + t + 4, 5, back); L.shelf2 = F(hw - t - 4, hw - t, 5, back); if (hw > 19) L.mid = F(-2.5, 2.5, 17, back - 4); }
   else if (k === 'ao') aoLay(L, F, back);   // 6zzu-quanao.js
+  else if (k === 'vang') heiLay(L, F, back);   // 6zzz8-phivu.js
   else if (k === 'gym') gymLay(L, F, back);   // 6zm2-tiem.js
   else if (k === 'gun') { L.shelf = F(-hw + t, -hw + t + 3, 6, back); L.shelf2 = F(hw - t - 3, hw - t, 6, back); if (back - 4 > 21) L.mid = F(-4, 4, 17, Math.min(back - 6, 30)); }
   return L;
@@ -196,10 +197,10 @@ function showCars0() {
 function buildStore(H) {
   const b = H.bs[0], ch = chunkAt(H.cx, H.cy), s = ch.g.solid, gl = ch.g.glow, ng = ch.g.nglow, L = H.L, Y = HOME_H, st = H.st, hw = L.hw, t = L.t, D = L.D, c = L.counter;
   const wallC = rgb01(b.wall), dark = rgb01('#232326'), white = rgb01('#eeeeea'), steel = rgb01('#8a9096'), acc = rgb01(H.S.col);
-  const inC = mat(rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2' }[st]), 22);
+  const inC = mat(rgb01({ gun: '#8b8f86', pho: '#f1e3c4', toc: '#f3dfe6', tap: '#e6ecd8', thu: '#eaf4ef', net: '#3a3f55', gym: '#d9d4c8', ao: '#efe6f2', vang: '#f3e6c4' }[st]), 22);
   const B = (g, u0, u1, d0, d1, y0, y1, col, top) => hmBox(g, H, Math.min(u0, u1), Math.max(u0, u1), d0, d1, y0, y1, col, top), Q = (u, d) => hmPt(H, u, d);
   // floor tiles, walls, a wide shop window either side of the door
-  const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e', ao: '#b9a58c' }[st]);
+  const f0 = rgb01({ gun: '#6d6a62', pho: '#c9b48e', toc: '#e8e4e0', tap: '#cfc7b4', thu: '#e4ece8', net: '#2b2e3c', gym: '#55585e', ao: '#b9a58c', vang: '#e4d6b4' }[st]);
   B(s, -hw, hw, 0, D, 0, 0.3, mat(f0, 3));   // the shell only: floors, furniture, goods and lamps are drawn by nnStore (6zzz5-noithatnha.js)
   B(s, -hw, -hw + t, 0, D, 0, Y, inC); B(s, hw - t, hw, 0, D, 0, Y, inC); B(s, -hw, hw, D - t, D, 0, Y, inC);
   for (const sg of [-1, 1]) {
@@ -242,7 +243,8 @@ function plStaff(V) {
   const L = V.L, c = L.counter, lo = LOWEND, outA = Math.atan2(V.ny, V.nx);
   hmAdd(V, 'seller', (c.u0 + c.u1) / 2, c.d1 + 4.5, outA, 0, { go: null });
   if (V.st === 'car') { hmAdd(V, 'greet2', -16, 14, outA, 0, {}); for (let k = 0; k < (lo ? 1 : 3); k++) hmAdd(V, 'look', rr(-14, 14), rr(20, 36), 0, 0, { go: null }); return; }
-  if (V.st === 'tap' || V.st === 'gun' || V.st === 'ao') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
+  if (V.st === 'vang') heiStaff(V);
+  if (V.st === 'tap' || V.st === 'gun' || V.st === 'ao' || V.st === 'vang') for (let k = 0; k < (lo ? 1 : 2); k++) hmAdd(V, 'look', rr(-6, 6), rr(8, 14), 0, 0, { go: null });
   for (const q of L.seats) {
     if (Math.random() < (lo ? 0.7 : V.st === 'net' ? 0.3 : 0.5)) continue;
     hmAdd(V, 'seat', q.u, q.d, clFaceTo(V, q.u, -q.d, q.fu, -q.fd), 0, { sit: true, sy: CL_SIT_CH });
@@ -266,7 +268,7 @@ function storePlan(V) {
   const u = lane || rr(-3, 3); path.push(ins(u, 13), ins(u, c.d0 - 5), 'order'); return { path, stand: true, a: inA };
 }
 function plJob(p, J, dt) {
-  const V = J.V;
+  const V = J.V; if (V.st === 'vang' && heiPed(p, J, dt)) return true;   // 6zzz8-phivu.js
   switch (J.role) {
     case 'seller': {
       const c = V.L.counter;
@@ -297,6 +299,7 @@ function storeSeat(V, hint) {
 }
 function storeSay(V, key) { const p = V.peds.find(q => q.job && q.job.role === 'seller'); if (p) { pedSay(p, key, true); p.act = 'wave'; p.actT = 1.3; } }
 function storeAction(V) {
+  if (V.st === 'vang' && heiAction(V)) return;   // the gold shops (6zzz8-phivu.js)
   if (G.stars > 0 && !((V.st === 'ao' || V.st === 'toc') && aoHide())) { storeSay(V, 'hmOut'); toast('Đang bị truy nã: người ta không dám bán cho anh'); return; }
   const S = STORE_PRICE, f = fmtMoney, hp = 'Máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', V_ = V.st;
   const done = () => { STORES.sales = (STORES.sales || 0) + 1; storeSay(V, V.S.sell); };

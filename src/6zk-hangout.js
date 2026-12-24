@@ -75,7 +75,7 @@ function clHint() {
   if (V.big) return clKey() + 'GỌI CÀ PHÊ, NGỒI BÀN · CẦU THANG LÊN TẦNG 2 VÀ BAN CÔNG';
   if (V.tra) return clKey() + 'NGỒI UỐNG TRÀ ĐÁ, HÓNG CHUYỆN';
   if (V.k === 'cafe') return clKey() + 'NGỒI UỐNG CÀ PHÊ · ' + V.title;
-  if (V.store) return clKey() + V.S.hint + ' · ' + V.title;
+  if (V.store) { const h = V.st === 'vang' ? heiHint(V) : V.S.hint; return h ? clKey() + h + ' · ' + V.title : null; }
   if (V.k === 'home') return clKey() + 'CHÀO CHỦ NHÀ · ' + V.title;
   return null;
 }

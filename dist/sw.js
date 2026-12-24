@@ -23,15 +23,15 @@ self.addEventListener('fetch', e => {
   if (p.startsWith('data/') || p === 'icon.png') e.respondWith(data(e.request)); else if (e.request.mode === 'navigate' && (p === '' || p === 'index.html')) e.respondWith(page(e));
 });
 async function keep(m, from) {
-  const c = await caches.open(C), all = [...m.now, ...m.late], have = new Set((await c.keys()).map(q => q.url)), url = f => new URL(f, self.registration.scope).href; let neu = false;
-  const n = () => [...m.now, ...m.all].filter(f => have.has(url(f))).length, tell = end => from && from.postMessage({ t: 'kho', n: n(), end, neu });
+  const c = await caches.open(C), all = [...m.now, ...m.late], have = new Set((await c.keys()).map(q => q.url)), url = f => new URL(f, self.registration.scope).href; let neu = false, off = !!await c.match(key(PAGE));   // off: opens without a network
+  const n = () => [...m.now, ...m.all].filter(f => have.has(url(f))).length, tell = end => from && from.postMessage({ t: 'kho', n: n(), end, neu, off: off && m.now.every(f => have.has(url(f))) });
   tell(false);
   for (const f of all) if (!have.has(url(f))) { try { const r = await fetch(url(f)); if (r.ok) { await c.put(url(f), r); have.add(url(f)); neu = true; } } catch (e) { /* later */ } tell(false); }
   // the page that goes with these files
   if (m.now.every(f => have.has(url(f)))) {
     let r = await c.match(key(NEW)); const fits = async q => { const t = await q.clone().text(); return m.now.every(f => t.includes(f)); };
     if (!r || !await fits(r)) { try { r = await fetch(self.registration.scope, { cache: 'no-cache' }); } catch (e) { r = null; } }
-    if (r && r.ok && await fits(r)) { await c.put(key(PAGE), r.clone()); const good = new Set([...m.now, ...m.all].map(url)); for (const q of await c.keys()) if (q.url.includes('/data/') && !good.has(q.url)) await c.delete(q); }
+    if (r && r.ok && await fits(r)) { await c.put(key(PAGE), r.clone()); off = true; const good = new Set([...m.now, ...m.all].map(url)); for (const q of await c.keys()) if (q.url.includes('/data/') && !good.has(q.url)) await c.delete(q); }
   }
   tell(true);
 }

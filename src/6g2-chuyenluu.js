@@ -80,9 +80,10 @@ function xfApply(o, noBak) {
 }
 function xfUse(o, msg, noBak) {
   const play = XF.from === 'pause' && P.active; if (play && G.mission) endMission(false, '', 0, true); if (play && P.car) exitCar(true);
-  if (!xfApply(o, noBak)) return; XF.got = null; sfxSuccess(); showScreen('xfScreen', false);
-  if (play) { showScreen('pause', false); startGame(false); } else { showScreen('title', true); $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; showZBest(); }
-  toast(msg, 4);
+  if (!xfApply(o, noBak)) return; XF.got = null; sfxSuccess();
+  if (play) { showScreen('xfScreen', false); showScreen('pause', false); startGame(false); toast(msg, 4); return; }
+  $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; showZBest(); xfRender(); xfSay(msg + '. Vào phố thôi!'); $('xfScreen').scrollTop = 0;   // (messages of the street are not shown over the title)
+  $('xfBox').prepend(xfBtn('CHƠI TIẾP', () => { showScreen('xfScreen', false); $('playBtn').click(); }));
 }
 /* ---------- the screen ---------- */
 function xfWhat(o) {
@@ -113,7 +114,7 @@ function xfRender() {
   const out = xfEl('div', 'xfPart', xfEl('h3', '', '1 · LẤY RA TỪ MÁY NÀY')), row = xfEl('div', 'xfRow');
   if (me) {
     const code = () => xfPack(xfLocal() || me);
-    row.append(xfBtn('SAO CHÉP MÃ', async () => { const c = await code(); XF.code = c; if (await xfCopy(c)) xfSay('Đã sao chép mã. Gửi cho chính mình qua Zalo, email… rồi dán vào ô số 2 ở máy kia.'); else { $('xfIn').value = c; $('xfIn').select(); xfSay('Mã nằm ở ô bên dưới: chọn hết rồi sao chép.'); } }));
+    row.append(xfBtn('SAO CHÉP MÃ', async () => { const c = await code(); if (await xfCopy(c)) xfSay('Đã sao chép mã. Gửi cho chính mình qua Zalo, email… rồi dán vào ô số 2 ở máy kia.'); else { $('xfIn').value = c; $('xfIn').select(); xfSay('Mã nằm ở ô bên dưới: chọn hết rồi sao chép.'); } }));
     if (!hosted && navigator.share) row.append(xfBtn('GỬI MÃ', async () => { try { await navigator.share({ title: 'Bản lưu Phố Không Ngủ', text: await code() }); } catch (e) { /* closed */ } }, 'ghost'));
     if (!hosted) row.append(xfBtn('LƯU THÀNH FILE', async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([await code()], { type: 'text/plain' })); a.download = 'pho-khong-ngu-ban-luu.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); xfSay('Đã tải file bản lưu. Mở game ở máy kia, bấm CHỌN FILE.'); }, 'ghost'));
     if (location.host !== new URL(XF_URL).host) { const a = xfEl('a', 'btn ghost', 'MỞ Ở LINK GITHUB'); a.target = '_blank'; a.rel = 'noopener'; a.href = XF_URL; row.append(a); code().then(c => { a.href = XF_URL + '#luu=' + c; }); }

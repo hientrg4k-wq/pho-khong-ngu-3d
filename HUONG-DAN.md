@@ -279,6 +279,7 @@ Bấm **U** (hoặc nút hình điện thoại ở góc phải, hoặc Esc → �
 
 - **DANH BẠ**: Chú Sáu (việc trong cốt truyện), đàn em trong băng, cứu hộ kéo xe tới gần, cơm giao tận nơi (hồi 40% máu), bác sĩ (đầy máu), luật sư (xoá tới 3 sao truy nã).
 - **TIN NHẮN**: mọi người nhắn cho anh sau mỗi nhiệm vụ. Số đỏ trên nút là số tin chưa đọc.
+- **BẢNG TIN**: người dân đăng bài về việc anh vừa làm (nổ súng, thắng đua, chặn zombie, vào băng, mua biệt thự…), người khác vào bình luận. Bấm ❤ để thích, bấm 💬 để đọc và trả lời. Dòng trên cùng cho biết cả phố đang quý hay sợ anh. Làm ở chỗ vắng không ai thấy thì không ai đăng.
 - **TAXI**: chọn nơi muốn tới, xe chạy tới đón. Bấm **F** để lên. Ngồi ngắm phố tới nơi, hoặc bấm **G** để tới ngay. Bấm **F** giữa đường thì xuống sớm, trả ít tiền hơn. Bị truy nã từ 2 sao thì không tài xế nào nhận.
 
 ## Cấp độ và kỹ năng
@@ -826,6 +827,20 @@ Mở bản đồ lớn (**M**), bên cạnh có bảng **CHÚ THÍCH** ghi tên 
 - Đang làm nhiệm vụ thì không lưu được.
 - Ngoài ra game vẫn **tự lưu** như trước (nút CHƠI TIẾP).
 
+### Chuyển bản lưu sang máy khác
+
+Máy tính, điện thoại và mỗi link chơi giữ bản lưu riêng. Muốn mang đi: màn hình chính → **CHUYỂN BẢN LƯU** (hoặc Esc → LƯU GAME → CHUYỂN SANG MÁY KHÁC).
+
+1. Ở máy đang có bản lưu: bấm **SAO CHÉP MÃ** rồi gửi cho chính mình (Zalo, email…). Có thể bấm GỬI MÃ, LƯU THÀNH FILE, hoặc **MỞ Ở LINK GITHUB** để sang link kia ngay trên máy này.
+2. Ở máy kia: dán mã vào ô, bấm **ĐỌC MÃ** (hoặc CHỌN FILE).
+3. Game cho xem hai bản cạnh nhau. **GỘP HAI BẢN** giữ phần hơn của cả hai: số tiền lớn hơn, đủ xe, quần áo, biệt thự, lì xì, truyện đã chơi. Hoặc chỉ dùng bản mang sang.
+
+Đổi ý thì mở lại màn hình này, bấm **LẤY LẠI BẢN TRƯỚC KHI CHUYỂN**. Mã chỉ mang bản đang chơi, không mang 5 ô lưu.
+
+### Lưu game trong máy
+
+Lần đầu mở game phải tải khoảng 65 MB. Vào chơi một lúc, game tự cất vào máy để lần sau mở nhanh; ở link GitHub thì **mất mạng vẫn chơi được**. Xem ở Esc → CÀI ĐẶT → **LƯU TRONG MÁY**. Đang dùng 4G thì game chỉ cất phần đã tải, bấm nút đó nếu muốn cất đủ.
+
 ## Leo trèo
 
 - Quay mặt vào tường nhà rồi bấm **SPACE** (điện thoại: **NHẢY**) để **leo lên mái**. Nhà quá cao thì không leo được. Có nhà phải leo hai nấc: lên ban công trước rồi lên mái.
@@ -1244,6 +1259,19 @@ Xóm hoang ở rìa nam thành phố (biểu tượng 👻 trên bản đồ). B
 - **Người xin đi nhờ**: đêm lái xe tới chân đèo, dừng cạnh cô gái áo trắng, bấm G rồi chở về Xóm Cũ.
 - **Chuyến xe số 0**: từ 23h tới 4h đợi ở bến. Lên xe thì trả lời đúng 3 câu hỏi của bác tài.
 - Mỗi bí ẩn thưởng 200.000₫ và một kỷ vật. Đủ 5 kỷ vật, ban đêm ra **giếng cổ** bấm G để xem đoạn kết: thưởng 2.000.000₫ và một đốm lửa xanh đi theo soi đường mỗi đêm (bật/tắt trong sổ tay).
+
+## Phi vụ tiệm vàng
+
+Có hai **tiệm vàng** 💍 trong thành phố. Từ **cấp 4**, vào tiệm bấm **G** → *Để ý chỗ này…*, hoặc gọi **Tư Kính** trong danh bạ điện thoại.
+
+1. **Do thám**: đi quanh tiệm như khách, lại gần nhìn camera, két sắt, bảo vệ. Mỗi thứ nhìn được làm vụ cướp dễ hơn. Cầm súng hay chạy lung tung thì bị mời ra.
+2. **Chọn người**: ra khỏi tiệm, chọn tài xế, người canh cửa, người mở két. Người giỏi hơn thì lấy phần nhiều hơn. Rồi chọn giả làm khách (công an tới muộn) hay xông thẳng (vơ nhanh hơn).
+3. **Gặp nhóm** ở xe, cả nhóm lên cùng, chạy tới tiệm. Tài xế ngồi lại giữ xe, hai người kia vào với anh. Vào trong bấm **G** (hoặc giơ súng ngắm).
+4. **Cướp**: đứng yên cạnh tủ kính để vơ vàng, người mở két làm việc của mình. Để ý đồng hồ *CÔNG AN*. Muốn đi lúc nào thì bước ra khỏi tiệm. Muốn bỏ giữa chừng thì gọi lại Tư Kính.
+5. **Chạy** về chỗ trú. Còn sao truy nã thì chưa được vào; tài xế ngồi cùng xe sẽ chỉ đường tắt để bớt sao.
+6. **Chia tiền**: chia đúng lời, thưởng thêm (lần sau họ lấy ít hơn), hoặc ôm hết (họ quay lại đòi, hai vụ sau không ai nghe máy).
+
+Tiệm bị cướp đóng cửa 45 phút. Bị bắt hoặc gục giữa chừng thì mất cả túi.
 
 ## Trụ sở Công an
 

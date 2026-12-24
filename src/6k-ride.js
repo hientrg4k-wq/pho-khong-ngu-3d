@@ -368,7 +368,7 @@ function rideTune(v) { if (!('cvTune' in v)) { v.cvTune = v.tune; v.tune = Objec
 // the player rides and some of the team have no car yet: the next car of the column (the back one first)
 function rideForm(pv, dt) {
   if (!pv) { RIDE.waitT = 0; return; }
-  let pool = mates.filter(m => !m.inCar && m.state !== 'down' && !m.hold && !m.boardV);
+  let pool = mates.filter(m => !m.inCar && m.state !== 'down' && !m.hold && !m.boardV && !(m.hei && pv.crew));
   // the one close by still to get into the player's car is not taken for the column
   if (mates.filter(m => m.inCar === pv).length < carSeats(pv) && pool.length && pv.speed < 60) {
     let best = null, bd = 260; for (const m of pool) { const d = dist(m.x, m.y, pv.x, pv.y); if (d < bd) { bd = d; best = m; } }

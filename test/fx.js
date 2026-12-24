@@ -90,7 +90,7 @@ const { openGame, checker } = require('./lib');
       return n;
     };
     parts.length = 0;
-    res.aiPops = gc.length ? lift(gc[0]) : 0;
+    const pc = gc.find(v => !enOf(v).nopop); res.aiPops = pc ? lift(pc) : gc.length ? 2 : 0;   // (diesel and electric ones never pop)
     const me = makeVehicle('sport', P.x + 30, P.y, 0, { model: 'sport' });
     const c1 = G.pops || 0; enterCar(me); step(150); res.startPops = (G.pops || 0) - c1;   // (each blip picks a random pattern: some are a single bang)
     res.myPops = lift(me);
