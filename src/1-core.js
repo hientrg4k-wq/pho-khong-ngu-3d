@@ -408,7 +408,9 @@ function genParking(r, isStart) {
   }
   for (let y = I.y0 + 80; y < I.y1 - 80; y += 14) spots.push({ x: I.x0 + 22, y, a: 0, type: 'moto' });
   const bx = I.x1 - 46, by = (I.y0 + I.y1) / 2 - 15;
-  newB({ kind: 'civic', x0: bx, y0: by, x1: bx + 30, y1: by + 30, z: 26, roof: '#c9a54a', wall: '#e8e2d0', roofType: 'flat' }); addSolid(bx, by, bx + 30, by + 30);
+  newB({ kind: 'choi', x0: bx, y0: by, x1: bx + 30, y1: by + 30, z: 26, roof: '#c9a54a', wall: '#e8e2d0', roofType: 'flat' }); addSolid(bx, by, bx + 30, by + 30);
+  // three islands down the middle: twin street lamps, a tree at both outer ones (drawn by 3y5-baixe.js)
+  r.isl = []; const cy = (I.y0 + I.y1) / 2; for (const q of [0.2, 0.5, 0.8]) { const x = Math.round(lerp(I.x0, I.x1, q)); r.isl.push(x); for (const a of [Math.PI / 2, -Math.PI / 2]) lamps.push({ x, y: cy, a, tw: a < 0 }); if (q !== 0.5) withRng(9100 + x, () => addTree(x + (q < 0.5 ? -11 : 11), cy, 13)); }
   if (isStart) START = { x: startBay.x + bw / 2, y: I.y0 + 86, a: -Math.PI / 2 };
 }
 function makeCivic(x0, y0, x1, y1, z, o) {
@@ -559,6 +561,7 @@ const lights = [];
 for (const n of nodes) if (n.nb.length) lights.push({ x: n.x, y: n.y, r: n.lit ? 190 : 160 });
 for (const L of lamps) {
   if (L.big) { lights.push({ x: L.x, y: L.y, r: 260 }); continue; }
+  if (L.tw !== undefined) { if (L.tw) lights.push({ x: L.x, y: L.y, r: 120 }); continue; }   // a post with two arms: one pool of light
   const nn = nodes[nearestNode(L.x, L.y)];
   if (nn && dist(L.x, L.y, nn.x, nn.y) < RW * 2) continue;
   lights.push({ x: L.x, y: L.y, r: 120 });
@@ -1248,14 +1251,12 @@ let SEASON_ON = false; // set once 6r-seasons.js has defined SEASONS
 function makeLook() { if (SEASON_ON) return seasonLook(); if (FITS_ON && Math.random() < 0.2) return fitLook(pick(FIT_KEYS)); return { shirt: pick(SHIRTS), pants: pick(PANTS), skin: pick(SKINS), hair: pick(HAIRS), hat: Math.random() < 0.14 }; }
 function spawnPed(reg, t) {
   const p = { x: 0, y: 0, a: 0, vx: 0, vy: 0, state: 'walk', reg, t, dir: Math.random() < 0.5 ? 1 : -1, spd: rr(11.5, 16), look: makeLook(), phase: Math.random() * 6, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: 0, fy: 0, spin: 0, chk: Math.random() * 0.2 };
-  sfPick(p.look);
   loopPos(reg.loop, t, _lp); p.x = _lp.x; p.y = _lp.y; p.a = Math.atan2(_lp.dy * p.dir, _lp.dx * p.dir);
   moodInit(p); wkPed(p); peds.push(p); return p;
 }
 function spawnPedFree(x, y) {
   const reg = regionAtPoint(x, y);
   const p = { x, y, a: Math.random() * TAU, vx: 0, vy: 0, state: 'return', reg: reg && reg.loop ? reg : null, t: 0, dir: 1, spd: rr(11.5, 16), look: makeLook(), phase: 0, downT: 0, panicT: 0, cross: null, role: 'ped', runT: 0, fx: x, fy: y, spin: 0, chk: 0 };
-  sfPick(p.look);
   moodInit(p); wkPed(p); peds.push(p); return p;
 }
 function crossedCorner(t0, t1, ct, Pm) {

@@ -194,17 +194,17 @@ function updateLighting() {
   const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
   R3.dark = di.dark; R3.night = k; tvSun(di); R3.inn = HOMES.inside && nhaCam() && !CUT.on ? Math.min(1, (R3.inn || 0) + (R3.dt || 0.016) * 3) : Math.max(0, (R3.inn || 0) - (R3.dt || 0.016) * 4);
   if (di.zm) {
-    R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.1, 0.17, 0.11]; R3.gnd = [0.035, 0.055, 0.035];
-    R3.sunCol = [0.1, 0.17, 0.11]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
+    R3.zen = [0.008, 0.02, 0.01]; R3.hor = [0.05, 0.1, 0.06]; R3.fogCol = [0.045, 0.085, 0.05]; R3.sky = [0.16, 0.24, 0.17]; R3.gnd = [0.07, 0.1, 0.07];
+    R3.sunCol = [0.17, 0.27, 0.18]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
     return;
   }
   const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.021, 0.034, 0.084], nHor = [0.095, 0.118, 0.21], duskHor = [1.05, 0.55, 0.28], duskZen = [0.25, 0.25, 0.48];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
-  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.215, 0.245, 0.37], k), [0.66, 0.5, 0.5], du * 0.5);
-  R3.gnd = mix3([0.52, 0.49, 0.43], [0.06, 0.06, 0.08], k);
-  R3.sunCol = mix3(mix3([0.92, 0.85, 0.71], [0.12, 0.145, 0.235], k), [1.15, 0.6, 0.28], du * 0.65);
+  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.265, 0.295, 0.42], k), [0.66, 0.5, 0.5], du * 0.5);
+  R3.gnd = mix3([0.52, 0.49, 0.43], [0.125, 0.12, 0.13], k);
+  R3.sunCol = mix3(mix3([0.92, 0.85, 0.71], [0.16, 0.19, 0.29], k), [1.15, 0.6, 0.28], du * 0.65);
   // the sun goes from east to west over the day (in small steps, so the shadows do not crawl), the moon follows its own way at night (3a3-troi.js)
   { const t = clamp((Math.round(di.h * 40) / 40 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, 0.24 + Math.sin(t) * 0.62, 0.42] : tvMoonDir(); }
   { const s = R3.sunDir, l = Math.hypot(s[0], s[1], s[2]); R3.sunDir = [s[0] / l, s[1] / l, s[2] / l]; }
@@ -340,6 +340,11 @@ function gatherLights() {
   for (const v of vehicles) if (v.siren) { const d = dist2(v.x, v.y, fx, fy); if (d < sd) { sd = d; sir = v; } }
   if (sir) { const ph = Math.floor(G.t * 7 + sir.flash) % 2; L.push({ x: sir.x, y: 22, z: sir.y, r: 150, c: mul3(ph ? [1, 0.15, 0.2] : [0.25, 0.4, 1], 0.6 + night * 0.9), p: 2 }); }
   pcLights(L);   // the bar streets (6zze-phochoi.js)
+  // the street lamps nearest to the player light people, cars and walls as well as the road (they fade in and out with the distance, so nothing pops)
+  if (night > 0.12) {
+    let a = null, b = null, da = 170 * 170, db = da; for (const h of LAMPHALO) { const d = dist2(h.x, h.z, fx, fy); if (d < da) { b = a; db = da; a = h; da = d; } else if (d < db) { b = h; db = d; } }
+    const g = groundZ(fx, fy); for (const [h, d] of [[a, da], [b, db]]) if (h && Math.abs(h.y - g) < 190) { const big = h.s > 40; L.push({ x: h.x, y: h.y - 2, z: h.z, r: big ? 330 : 150, c: mul3([1, 0.76, 0.46], (big ? 1.5 : 1.35) * night * smoothstep(170, 95, Math.sqrt(d))), p: h === a ? 0.6 : 0.5 }); }
+  }
   L.sort((a, b) => b.p - a.p);
   R3.lights = L.slice(0, 4);
   gatherSpots(night);   // headlights lighting the road and the walls (6t-lamps.js)
@@ -445,6 +450,7 @@ function drawScene(mir) {
   leavesDraw(mir);   // 3x-plants.js
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
+  if (TTG.m) drawLit(TTG.m, { tex: 2, map: TTG.tex });   // painted walls (3y5-baixe.js)
   drawLit(CH3.glob.land, DETO);
   const oldSea = mir || !FX.ok || !gfx().post; if (oldSea) drawLit(CH3.glob.water, { water: true });
   // moving things

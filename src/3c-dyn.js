@@ -949,7 +949,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   { const ez = o.ez !== undefined ? o.ez : elevLow(x, z); if (ez) o = Object.assign({}, o, { y: (o.y || 0) + ez, ez: 0, _ez: ez }); }   // tầng đường (1i-elev.js)
   if (RIG_ON && PM.seg && pose !== 'zombie' && pose !== 'zdead') return personRig(look, x, z, a, pose, phase, moving, o);   // 3l-body.js
   if (RIG_ON && PM.seg && CHIBI.on) { o.zb = true; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // box zombies
-  if (RIG_ON && PM.seg && SF_ON && SFZ.length) { o.sfz = SFZ[((o.zv || 0) + hashStr(look.shirt || '')) % SFZ.length]; if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // Sketchfab zombies
+  if (RIG_ON && PM.seg && ZM3.on) { o.sfz = zmPick(look, o.zv); if (o.sink) o.y = (o.y || 0) + o.sink; return personRig(look, x, z, a, pose === 'zdead' ? 'down' : 'zwalk', phase, pose === 'zombie', o); }   // 3w3-zombie.js
   const lie = pose === 'down' || pose === 'zdead';
   const F = look.fit ? FITS[look.fit] : null;
   const ex0 = lookExtra(look);
@@ -1092,7 +1092,7 @@ function person(look, x, z, a, pose, phase, moving, o) {
   }
   else if (POLE(o.blade)) partAt(PM.blade[o.blade], spearX - 2, 13.6, GUN_SIDE, 0, 0, 0, WHITE3);
   else if (o.blade && PM.blade[o.blade]) partAt(PM.blade[o.blade], 0, 15, 2.45, -yawR, armR, 0, WHITE3);
-  if (pose === 'down') STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
+  if (pose === 'down' && !RP3.on) STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
 }
 
 /* ---------- small pickups ---------- */
@@ -1102,7 +1102,17 @@ function buildItemModels() {
   const h = g(); h.box(-4, -3, -4, 4, 3, 4, rgb01('#f4f4f0')); h.box(-1.2, -3.2, -4.2, 1.2, 3.2, 4.2, rgb01('#d62839')); h.box(-4.2, -1.2, -4.2, 4.2, 1.2, 4.2, rgb01('#d62839'));
   const ar = g(); ar.box(-1.6, -4.5, -4, 1.6, 4.5, 4, rgb01('#2f6fbf')); ar.box(-1.8, 2, -2.6, 1.8, 4.6, -1.4, rgb01('#1f4f8f')); ar.box(-1.8, 2, 1.4, 1.8, 4.6, 2.6, rgb01('#1f4f8f'));
   const am = g(); am.box(-3.5, -2.5, -2.5, 3.5, 2.5, 2.5, rgb01('#6b5a2a')); for (let k = -1; k <= 1; k++) am.box(k * 2 - 0.5, 2.5, -0.5, k * 2 + 0.5, 4, 0.5, rgb01('#e8c34a'));
-  const lx = g(); lx.box(-0.5, -4.5, -3.2, 0.5, 4.5, 3.2, rgb01('#d61f2c')); lx.box(-0.6, -0.8, -3.3, 0.6, 0.8, 3.3, rgb01('#ffd34d'));
+  // a red envelope of lucky money, twice its real size: gold border, a blossom in a ring on the front, the flap on the back
+  const lx = g(), LR = rgb01('#c4161c'), LD = rgb01('#9c0f14'), LG = rgb01('#f0c04a').concat(18); lx.box(-0.07, -1.62, -0.88, 0.07, 1.62, 0.88, LR);
+  for (const s of [-1, 1]) {
+    const f = (z0, y0, z1, y1, col, e) => lx.quad([s * e, y0, z0], [s * e, y0, z1], [s * e, y1, z1], [s * e, y1, z0], [s, 0, 0], col), n = [s, 0, 0];
+    f(-0.78, -1.52, 0.78, -1.47, LG, 0.085); f(-0.78, 1.47, 0.78, 1.52, LG, 0.085); f(-0.78, -1.52, -0.73, 1.52, LG, 0.085); f(0.73, -1.52, 0.78, 1.52, LG, 0.085);
+    if (s > 0) {
+      const at = (r, a, x) => [x, 0.12 + Math.sin(a) * r, Math.cos(a) * r]; for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, b = (k + 1) / 24 * TAU; lx.quad(at(0.5, a, 0.085), at(0.5, b, 0.085), at(0.57, b, 0.085), at(0.57, a, 0.085), n, LG); }
+      for (let k = 0; k < 5; k++) { const a = Math.PI / 2 + k * TAU / 5, c = at(0.24, a, 0); for (let i = 0; i < 8; i++) { const u = i / 8 * TAU, v = (i + 1) / 8 * TAU; lx.tri([0.088, c[1], c[2]], [0.088, c[1] + Math.sin(u) * 0.15, c[2] + Math.cos(u) * 0.15], [0.088, c[1] + Math.sin(v) * 0.15, c[2] + Math.cos(v) * 0.15], LG, n); } }
+      f(-0.42, -0.86, 0.42, -0.8, LG, 0.085); f(-0.3, -1.02, 0.3, -0.97, LG, 0.085); f(-0.36, 1.12, 0.36, 1.18, LG, 0.085);
+    } else { lx.tri([-0.09, 1.62, -0.88], [-0.09, 1.62, 0.88], [-0.09, 0.62, 0], LD, n); for (const q of [-1, 1]) lx.quad([-0.095, 1.62, 0.88 * q], [-0.095, 1.54, 0.88 * q], [-0.095, 0.56, 0], [-0.095, 0.64, 0], n, LG); for (let i = 0; i < 12; i++) { const u = i / 12 * TAU, v = (i + 1) / 12 * TAU; lx.tri([-0.1, 0.62, 0], [-0.1, 0.62 + Math.sin(u) * 0.16, Math.cos(u) * 0.16], [-0.1, 0.62 + Math.sin(v) * 0.16, Math.cos(v) * 0.16], LG, n); } }
+  }
   const bx = g(); bx.box(-6, 0, -4, 6, 7, 4, rgb01('#3a3f4a')); bx.box(-1.5, 3, 4, 1.5, 5, 4.4, rgb01('#ffb23e'));
   const wd = rgb01('#6b4426');
   // weapon rack of an armory: a green crate with guns standing in a frame
@@ -1478,7 +1488,7 @@ function drawMarkers3() {
   if (!ZG.on) {
     if (!G.mission) for (const c of CONTACTS) if (inView(c.x, c.y, 80)) { ringAt(c.x, c.y, 24, amber, 1); qPush(bn, c.x, 38 + Math.sin(t * 3) * 1.5, c.y, 9, ...atCell(AT['g_' + (c.g || c.id)]), 0, 1, 1, 1, 1, 1); qPush(QB.decA, c.x, 0.7, c.y, 0, 130, 130, ...atCell(AT.pool), 1, 0.65, 0.3, 0.35 + R3.night * 0.25); }
     for (const z of paintZones) if (inView(z.x, z.y, 80)) { ringAt(z.x, z.y, z.r, pink, 0.85); qPush(bn, z.x, 34, z.y, 9, ...atCell(AT.g_paint), 0, 1, 1, 1, 1, 1); }
-    for (const p of pickups) if (!p.taken && inView(p.x, p.y, 30)) { instPush(IM.lixi, p.x, 8 + Math.sin(t * 3 + p.x) * 1.5, p.y, t * 1.6 + p.y, 0, 0, 1.3, 1, 1, 1, 0.35); qPush(QB.decA, p.x, 0.7, p.y, 0, 40, 40, ...atCell(AT.pool), 1, 0.2, 0.25, 0.6); }
+    for (const p of pickups) if (!p.taken && inView(p.x, p.y, 30)) { const y = 9.4 + Math.sin(t * 2.2 + p.x) * 0.5; instPush(IM.lixi, p.x, y, p.y, t * 1.1 + p.y, 0, 0.12, 1.15, 1, 1, 1, 0.22); qPush(QB.decA, p.x, 0.7, p.y, 0, 15, 15, ...atCell(AT.pool), 1, 0.42, 0.22, 0.4); qPush(QB.billA, p.x, y, p.y, 7.5, ...atCell(AT.soft), 0, 1, 1, 0.62, 0.25, 0.16 + 0.06 * Math.sin(t * 2.2 + p.x)); }
   }
   const m = G.mission;
   if (m && m.cps) {
@@ -1549,7 +1559,7 @@ function drawShots3() {
     if (!f.h) qPush(QB.decA, f.x, 0.8 + fz, f.y, 0, 90, 90, ...atCell(AT.soft), 1, 0.7, 0.35, (f.life / 0.06) * (0.15 + R3.night * 0.55));
   }
   // zombie eyes glow so they read in the dark
-  if (R3.night > 0.2 && !(RIG_ON && PM.seg && SF_ON && SFZ.length && !CHIBI.on)) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = zScale(z); qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
+  if (R3.night > 0.2 && !(RIG_ON && PM.seg && ZM3.on && !CHIBI.on)) for (const z of zombies) { if (z.state === 'dead' || !inView(z.x, z.y, 20)) continue; const s = zScale(z); qPush(ba, z.x + Math.cos(z.a) * 3 * s, 18 * s, z.y + Math.sin(z.a) * 3 * s, 4 * s, ...atCell(AT.spark), 0, 1, 1, 0.15, 0.1, 0.9); }
 }
 function drawHeli3() {
   const h = G.heli; if (!h) return;

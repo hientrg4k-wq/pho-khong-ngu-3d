@@ -35,18 +35,15 @@ function voxKeyGroup(k) {
   if (/^(gang|brawl|hq)/.test(k)) return 'G';
   return 'M';
 }
-function voxModel(e) { const L = e && e.look; return L && L.sf !== undefined && typeof SFP !== 'undefined' ? SFP[L.sf] : null; }
 function voxFem(e) {
   if (!e) return false; if (e.vFem !== undefined) return e.vFem;
   if (RP3.on && e.look) return e.vFem = !!rpFem(e.look);
-  const m = voxModel(e), L = e.look;
-  return e.vFem = m ? !!m.fem : !!(L && L.fit && typeof FITS !== 'undefined' && FITS[L.fit] && FITS[L.fit].fem);
+  const L = e.look; return e.vFem = !!(L && L.fit && typeof FITS !== 'undefined' && FITS[L.fit] && FITS[L.fit].fem);
 }
 // tốc độ phát riêng từng người: trẻ con cao giọng, bà cụ chậm, còn lại xê dịch nhẹ cho đỡ giống nhau
 function voxRate(e) {
   if (!e) return 1; if (e.vRate) return e.vRate;
-  const m = voxModel(e);
-  return e.vRate = m && m.cat === 'kid' ? 1.22 : m && m.name === 'ba_cu' ? 0.88 : rr(0.95, 1.07);
+  return e.vRate = rr(0.95, 1.07);
 }
 function voxBuf(key) {
   let b = VOX.buf.get(key); if (b) return b;

@@ -396,7 +396,8 @@ const OPT = {
   eric: { shirt: (r, g, b) => b > 150, near: 84, nearArm: 150, cuff: 6 }, carla: { band: 111.5, calm: 2, near: 95, top: 150.5, cuff: 4 }, claudia: { waist: 4, shirt: (r, g, b) => b > 150, cuff: 6, sure: 1 },
 };
 
-(async () => {
+if (require.main !== module) module.exports = { ROOT, RIG, RB, NB, bones, bleed, sub, add, mulS, dot, cross, len, norm, avg };   // tools/make-zombie.js works with the same skeleton
+else (async () => {
   const { MeshoptSimplifier: MS } = await import(require.resolve('meshoptimizer').replace(/index\.js$/, 'meshopt_simplifier.js')); await MS.ready;
   const NAMES = ['nathan', 'sophia', 'manuel', 'eric', 'carla', 'claudia', 'mei', 'dennis'], M = {};
   for (const n of NAMES) { M[n] = load(n); await picture(M[n]); }

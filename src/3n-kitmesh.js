@@ -230,11 +230,28 @@ void main() {
   if (uHalf.x > 0.0 && abs(aNor.x) > 0.7 && abs(aPos.x) > uHalf.x * 0.95 && m > 5.5 && m < 16.5) { vUV = vec2(aPos.z, aPos.y); vEm = uNite; m += 0.3; }
   vMat = m; gl_Position = uVP * vec4(vPos, 1.0);
 }`;
+// the kit's trees and bushes are balls of twenty flat triangles: they are left out and real leaves grow in their place
+const KH_LV = {};
+function khBalls(name) {
+  if (KH_LV[name]) return KH_LV[name]; const D = kitData(name), R = { list: [], skip: new Set() }; if (/^vn_/.test(name) || !LEAF.on) return (KH_LV[name] = R);
+  const { P, M, I } = D, up = new Map(), f = a => { while (up.get(a) !== a) a = up.get(a); return a; }, T = [], ok = KIT.mats.map(m => /^(folha|verde|verde_escuro)$/.test(m[0]));
+  for (let t = 0; t < I.length; t += 3) { if (!ok[M[I[t]]]) continue; const k = [0, 1, 2].map(j => { const i = I[t + j] * 3; return [P[i], P[i + 1], P[i + 2]].map(v => Math.round(v * 200)).join() + '/' + M[I[t]]; }); for (const q of k) if (!up.has(q)) up.set(q, q); up.set(f(k[1]), f(k[0])); up.set(f(k[2]), f(k[0])); T.push([k[0], t]); }
+  const C = new Map(); for (const [k, t] of T) { const r = f(k); if (!C.has(r)) C.set(r, []); C.get(r).push(t); }
+  for (const ts of C.values()) { if (ts.length !== 20) continue; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const t of ts) for (let j = 0; j < 3; j++) for (let a = 0; a < 3; a++) { const v = P[I[t + j] * 3 + a]; lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } if (hi[0] - lo[0] < 0.08) continue; ts.forEach(t => R.skip.add(t)); R.list.push([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2]); }
+  return (KH_LV[name] = R);
+}
+function khLeaves() {
+  if (!LEAF.on) return; const col = ['#4c7a37', '#5a8440', '#426d38', '#6a8a42'].map(rgb01);
+  for (const h of KH.all) for (const [x, y, z, rx, ry] of khBalls(h.name).list) {
+    const M = h.M, X = M[0] * x + M[2] * z + M[3], Y = M[5] * y + M[7], Z = M[8] * x + M[10] * z + M[11], r = rx * (h.sR + h.sF) / 2, sd = hash3(X | 0, Z | 0, 41) >>> 0, bush = ry < rx * 1.05;
+    crown(chunkAt(X, Z).g.solid, X, Y + (bush ? 0 : r * 0.1), Z, r * (bush ? 1.1 : 1.16), clamp(ry * h.sY / r, 0.6, 1.3), col[sd % 4], sd % 9973, undefined, bush ? 'bush' : sd & 1 ? 'broad' : 'heart');
+  }
+}
 // one Geo per house model used on the map (metres, flat normals). far: without the pieces too small to see from afar
 function khGeo(name, far) {
-  const D = kitData(name), g = new Geo(true), half = Math.max(-D.mn[0], D.mx[0]);
+  const D = kitData(name), g = new Geo(true), skip = khBalls(name).skip;
   kitAdd(name, (x, y, z, out) => { out[0] = x; out[1] = y; out[2] = z; }, (mi, t) => {
-    const nm = kitMatName(mi), m = khMat(nm), c = kitMatCol(mi), k = m === 9 && KIT_ROOF[nm] ? 128 : KH_WALL[nm] ? 64 : 0;
+    if (skip.has(t)) return null; const nm = kitMatName(mi), m = khMat(nm), c = kitMatCol(mi), k = m === 9 && KIT_ROOF[nm] ? 128 : KH_WALL[nm] ? 64 : 0;
     return [g, [c[0], c[1], c[2], nm === 'vn_dark_metal' ? 63 : m + k]];
   });
   // windows: the box of each pane (both its triangles share it) gives the place inside it (uv), its size and a number per window.

@@ -97,9 +97,3 @@ function zdLook(z, o) {
   if (z.lp) o.lean = [z.lp.go ? 0.75 : 0.45 * smooth01(z.lp.p, 0, 0.2), 0]; else if (z.how > 0) o.lean = [-0.38, 0]; else if (z.kind === 'hunter') o.lean = [0.22, 0];
   return o;
 }
-// glowing eyes, on the head bone (called by personRig while _B is the body's place)
-function zdEyes(o, yo) {
-  const e = o.zdE, k = R3.night * (e.blindT > 0 ? 1.6 : 1); if (k < 0.25) return; const C = e.kind === 'hunter' ? [1, 0.85, 0.2] : [1, 0.16, 0.1], w = e.rageT > 0 ? 1.5 : 1;
-  rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.head); m34mul(_HB, _B, _Bt);
-  for (const sd of [-0.4, 0.4]) { const p = m34pt(_HB, [1.25, 1.75, sd]); qPush(QB.billA, p[0], p[1], p[2], 1.1 * w, ...atCell(AT.soft), 0, 1, C[0], C[1], C[2], 0.9 * k); }
-}

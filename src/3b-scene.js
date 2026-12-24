@@ -244,7 +244,8 @@ function buildCity() {
   buildCapLots();
   buildLandmarks();
   buildCityLife(); buildPlaces(); buildPhoViet(); buildXom(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong(); buildChoNoi(); buildBauTroi(); buildChuyenMa();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
-  buildTrees(); buildLamps(); buildSignals();
+  buildDoXe(); buildTranhTuong();   // car parks, painted walls (3y5-baixe.js)
+  khLeaves(); buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
   let tris = 0;
@@ -395,6 +396,7 @@ function buildBuilding(b) {
   if (b.open) { buildHome(b); return; }   // a house you can walk into (6zl-homes.js)
   if (b.kind === 'stadium') { buildStadium(b, ch); return; }
   if (b.kind === 'pagoda') { buildPagoda(b, ch); return; }
+  if (b.kind === 'choi') { bxBooth(b, S, ch); return; }   // the booth of a car park (3y5-baixe.js)
   if (b.kind === 'canopy') {
     const h = 46;
     for (const [px, pz] of [[x0 + 10, z0 + 10], [x1 - 10, z0 + 10], [x0 + 10, z1 - 10], [x1 - 10, z1 - 10]]) S.box(px - 2.5, Y, pz - 2.5, px + 2.5, h, pz + 2.5, rgb01('#d8d8d2'));

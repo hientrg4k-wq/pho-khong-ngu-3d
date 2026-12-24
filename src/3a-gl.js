@@ -220,7 +220,7 @@ void main() {
 }`;
 // alphaTest: only the sign program has `discard`. A shader that can discard stops many GPUs
 // (most phones) from skipping hidden pixels early, so everything else uses the plain one.
-const FS_LIT = (alphaTest, skin) => `#version 300 es
+const FS_LIT = (alphaTest, skin, zom) => `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vNor; in vec3 vCol; in vec2 vUV; in float vEm; in float vMat;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uGnd; uniform float uInn; ${FOG_GLSL}
@@ -272,7 +272,7 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
       if (t.a * (1.0 + lod * 0.28) < 0.45) discard;
     }
     else if (t.a < 0.45) discard;` : ''} base *= t.rgb${alphaTest ? ' * (uLeaf > 0.0 ? 2.16 : 1.0)' : ''}; }
-${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, their folds come from the photo (uFold: usual brightness and strength)
+${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask says where the shirt (r) and the trousers (g) are, their folds come from the photo (uFold: usual brightness and strength)
   // heads and hands come from sharp pictures of their own (vHUV), near clothes show the weave of their cloth (uFab)
   float skn = 0.0, clo = 0.0, wv = 0.0;
   { vec2 m = texture(uEmi, vUV).rg; vec2 ux = dFdx(vUV), uy = dFdy(vUV), hx = dFdx(vHUV), hy = dFdy(vHUV), T4 = vec2(4.0, 2.0);
@@ -286,7 +286,7 @@ ${skin ? `  // people (3w-people.js): photo clothes; the mask says where the shi
       vec3 w = textureGrad(uFab, vUV * vec2(64.0, 32.0), ux * 64.0 * vec2(1.0, 0.5), uy * 64.0 * vec2(1.0, 0.5)).rgb * 2.0 - 1.0;
       wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;
     } }
-  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
+` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
     float B = 0.0, K = 0.0, nz = n3(vBP * 0.42) * 0.6 + n3(vBP * 1.3) * 0.4;
     for (int i = 0; i < 5; i++) {
@@ -375,7 +375,7 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n;
     }
     // window glass: a dim room or a curtain behind it (vUV.x: a number per pane, 3n-kitmesh.js), the street and the sky on it
     float gls = !gl_FrontFacing ? 0.0 : floor(vMat + 0.5) == 17.0 ? 1.0 : 0.0;
-    float gem = max(vEm, 0.0), cwall = gl_FrontFacing && floor(vMat + 0.5) == 21.0 ? 1.0 : 0.0;   // 21: tinted mirror glass (6zu-khumoi.js)
+    float gem = ${zom ? '0.0' : 'max(vEm, 0.0)'}, cwall = gl_FrontFacing && floor(vMat + 0.5) == 21.0 ? 1.0 : 0.0;   // 21: tinted mirror glass (6zu-khumoi.js)
     if (side > 0.0) { gem = vEm * sLit; base = mix(base, vec3(1.0, 0.8, 0.5), sLit * step(0.05, vEm)); }
     if (gls > 0.0) {
       // frame and glazing bars (vUV: 0..1 inside the pane, vCol.gb: its size in 5 m)
@@ -399,11 +399,11 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
       if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
       else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
-      else spec += clo * (uSky + uSunCol * sh * 0.25) * rim * 0.12;
+      else spec += clo * (uSky + uSunCol * sh * 0.25) * rim * 0.12;${zom ? '\n      spec += gor * (uSunCol * sh * pow(nh, 60.0) * 0.4 + uSky * (rim * 0.3 + 0.04));   // open wounds are wet' : ''}
     }
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
     if (uAO > 0.0 && abs(n.y) < 0.5) L *= 1.0 - uAO * 0.3 * (1.0 - smoothstep(0.0, 8.0, vPos.y));
-    float gs = max(wet, uGloss);   // how shiny: wet ground or glossy paint / glass
+    float gs = ${zom ? 'step(0.45, gor)' : 'max(wet, uGloss)'};   // how shiny: wet ground or glossy paint / glass
     if (gs > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(50.0, 90.0, uGloss)) * sh * mix(1.2, 2.2, uGloss);
     for (int i = 0; i < 4; i++) {
       if (i >= uNL) break;
@@ -424,7 +424,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       L += uSpotC[i] * cone * cut * a * face;
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
-    col = base * L + base * gem + emi${skin ? ' + spec' : ''};
+    col = base * L + base * gem + emi${zom ? ' + min(spec, 0.5)' : skin ? ' + spec' : ''};
     if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
     else if (uGloss > 0.0) {
       // glossy: reflects a simple sky (ground colour below the horizon, haze at it, sky above)

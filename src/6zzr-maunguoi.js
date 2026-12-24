@@ -3,7 +3,7 @@
    A bullet leaves a wound on the body itself. The place is found once, on the scan at rest (its own
    space: cm, y up, facing +z), so it stays on the same bit of cloth through every pose. The shader
    (FS_LIT, skin) soaks the cloth round it and lets it run down; the wounds of a person travel in the
-   last texels of their bone row (RP_KD + 3 ..). Bodies that are not scans (zombies) have none.
+   last texels of their bone row (RP_KD + 3 ..). Zombies have a body of their own (3w3-zombie.js).
    ===================================================================== */
 const MAU_N = 5;                                    // wounds shown on one person
 const MAU = { m: new Map(), V: [], life: 150 };     // look -> { w: [{x,y,z,R,L,t}], e, t, dr, st }
@@ -11,7 +11,7 @@ const MAU = { m: new Map(), V: [], life: 150 };     // look -> { w: [{x,y,z,R,L,
 // the points of model mi at rest: [x, y, z, ...] in cm, and its height
 function mauPts(mi) {
   if (MAU.V[mi]) return MAU.V[mi];
-  const V = b64Arr(RPD.m[mi].v, Uint8Array), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
+  const V = b64Arr((RPD.m[mi] || ZMD.m[mi - RPD.m.length]).v, Uint8Array), D = new DataView(V.buffer), n = V.length / 28, p = new Float32Array(n * 3); let H = 0;
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) p[i * 3 + k] = D.getInt16(i * 28 + k * 2, true) / 150; H = Math.max(H, p[i * 3 + 1]); }
   return MAU.V[mi] = { p, n, H };
 }
@@ -26,7 +26,7 @@ function mauSpot(mi, y, off, bx, bz, side) {
 }
 // a bullet (dx, dy) hits person e at (hx, hy); yr: the height it lands at in game units (0: unknown)
 function mauHit(e, hx, hy, dx, dy, yr, dmg, head) {
-  if (!RP3.on || !e || !e.look) return; const look = e.look, mi = rpOf(look), H = mauPts(mi).H, a = e === P && P.aiming ? P.aim : e.a || 0, c = Math.cos(a), s = Math.sin(a);
+  if (!RP3.on || !e || !e.look) return; const look = e.look, mi = e.kind && ZK[e.kind] && ZM3.on ? ZM3.i0 + zmPick(look, e.zv) : rpOf(look), H = mauPts(mi).H, a = e === P && P.aiming ? P.aim : e.a || 0, c = Math.cos(a), s = Math.sin(a);
   const f = dx * c + dy * s, r = -dx * s + dy * c, bx = -r, bz = f;   // the flight as the body sees it
   if (!yr) { const q = Math.random(); yr = q < 0.68 ? rr(10.8, 14) : q < 0.85 ? rr(9, 10.8) : rr(4, 8.5); }
   const y = clamp(yr / 17.6, 0.12, 0.97) * H, off = clamp((-(hx - e.x) * dy + (hy - e.y) * dx) * 10, -13, 13) * (head ? 0.4 : 1);

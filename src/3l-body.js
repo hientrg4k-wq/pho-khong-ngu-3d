@@ -140,7 +140,6 @@ function rigModels() {
   });
   RIGC.palmR = palm[RB['hand.R']]; RIGC.palmL = palm[RB['hand.L']];
   if (RP3.on) { RIGC.palmR = [-0.33, 0.95, 0.06]; RIGC.palmL = [0.33, 0.95, 0.06]; }   // the middle of a closed hand of the scanned people, measured: 9.5 cm from the wrist
-  sfModels();
   const kH = RB['hand.R'], kHead = RB.head, kNeck = RB.neck, kHips = RB.hips, kChest = RB['spine.003'];
   // head frame: the game's head (built from the base of the neck) on the head bone, upright at rest
   rigRest(); for (let k = 0; k < RK; k++) TWN[k] = 0; rigSolve();
@@ -199,78 +198,12 @@ function locoList(s, idle, idleT, crouch) {
   L.push(C[idle], idleT, 1 - m, C.Walk_Loop, at('Walk_Loop'), m * (1 - j), C.Jog_Fwd_Loop, at('Jog_Fwd_Loop'), m * j * (1 - sp), C.Sprint_Loop, at('Sprint_Loop'), m * j * sp);
   return L;
 }
-/* ---------- people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton ---------- */
-var SFM = [], SFZ = [], SF_ON = true;          // SFM[m][bone] = instanced piece; var: read by sfPick before this file runs
-const SF_PED = 0.75;                 // share of passers-by drawn with a Sketchfab model
-// clothes that can be dyed: the commonest colour on the chest (shirt) and on the thighs (trousers);
-// those triangles go to their own white meshes, tinted per person (gang colours, police uniform)
-const SF_SHIRT = ['spine.001', 'spine.002', 'spine.003', 'shoulder.L', 'shoulder.R', 'upper_arm.L', 'upper_arm.R', 'forearm.L', 'forearm.R', 'hips'];
-const SF_PANTS = ['hips', 'thigh.L', 'thigh.R', 'shin.L', 'shin.R'];
-function sfDominant(D, bones) {
-  const bins = new Map();
-  for (const b of bones) { const d = D[RB[b]]; if (!d) continue;
-    for (let t = 0; t < d.I.length; t += 3) { const c = d.tc(t), key = (c[0] * 15 | 0) * 256 + (c[1] * 15 | 0) * 16 + (c[2] * 15 | 0), w = d.ta(t), e = bins.get(key) || [0, 0, 0, 0]; e[0] += w; e[1] += c[0] * w; e[2] += c[1] * w; e[3] += c[2] * w; bins.set(key, e); } }
-  let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e;
-  return best && best[0] > 0 ? [best[1] / best[0], best[2] / best[0], best[3] / best[0]] : null;
-}
-const sfNear = (a, b, r) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < r;
-function sfModels() {
-  PM.sf = {}; SFM = []; SFZ = [];
-  if (typeof SFP === 'undefined' || CHIBI.on) return;   // the box people need no Sketchfab meshes
-  SFP.forEach((md, m) => {
-    const D = {};
-    for (const k in md.seg) {
-      const q = md.seg[k], V = b64Arr(q.v, Int16Array), C = b64Arr(q.c, Uint8Array), I = b64Arr(q.i, Uint16Array);
-      D[k] = { V, C, I,
-        tc: t => { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3; return [(C[a] + C[b] + C[c]) / 765, (C[a + 1] + C[b + 1] + C[c + 1]) / 765, (C[a + 2] + C[b + 2] + C[c + 2]) / 765]; },
-        ta: t => { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2]; return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); } };
-    }
-    const skin = sfDominant(D, ['neck']);
-    let sc = md.cat === 'zom' ? null : sfDominant(D, ['spine.002', 'spine.003']), pc = md.cat === 'zom' ? null : sfDominant(D, ['thigh.L', 'thigh.R']);
-    if (sfNear(sc, skin, 0.12)) sc = null;   // bare chest: nothing to dye
-    if (sfNear(pc, skin, 0.12)) pc = null;   // bare legs
-    if (sfNear(sc, pc, 0.08)) pc = null;     // a dress: one colour
-    md.sc = sc; md.pc = pc;
-    const segs = {};
-    for (const k in D) {
-      const { V, C, I, tc } = D[k], bn = RIG.bones[k], gs = [new Geo(), new Geo(), new Geo()];
-      for (const g of gs) g.grow(I.length, I.length);
-      for (let t = 0; t < I.length; t += 3) {   // flat facets: each triangle its own corners and normal
-        const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
-        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, N = [nx / l, ny / l, nz / l];
-        const col = tc(t), w = sc && SF_SHIRT.includes(bn) && sfNear(col, sc, 0.1) ? 1 : pc && SF_PANTS.includes(bn) && sfNear(col, pc, 0.1) ? 2 : 0, g = gs[w];
-        for (const j of [a, b, c]) { g.I[g.ic++] = g.vc; g.v(V[j] / 1000, V[j + 1] / 1000, V[j + 2] / 1000, N, w ? [1, 1, 1] : [C[j] / 255, C[j + 1] / 255, C[j + 2] / 255]); }
-      }
-      const n = LOWEND ? 40 : 90, inst = (g, tag) => g.ic ? (PM.sf[m + '_' + k + tag] = glInst(g, n)) : null;
-      segs[k] = { b: inst(gs[0], ''), s: inst(gs[1], 's'), p: inst(gs[2], 'p') };
-    }
-    SFM.push(segs);
-    if (md.cat === 'zom') SFZ.push(m);
-  });
-}
-// a uniform on a Sketchfab body: gang colours or police; cop: now and then the policewoman model as she is
-const SF_NODRESS = ['ba_cu', 'bac_si'];   // the old lady and the doctor do not join gangs or the police
-function sfDress(look, cop) {
-  look.role = cop ? 'cop' : 'gang'; if (RP3.on || !SF_ON || !SFM.length) return look;
-  const cops = SFP.map((md, m) => md.cat === 'cop' ? m : -1).filter(m => m >= 0);
-  if (cop && cops.length && Math.random() < 0.35) { look.sf = pick(cops); return look; }
-  const L = SFP.map((md, m) => md.cat === 'civ' && md.sc && md.pc && !SF_NODRESS.includes(md.name) ? m : -1).filter(m => m >= 0);
-  if (L.length) { look.sf = pick(L); look.sfRe = true; }
-  return look;
-}
-// give a passer-by's look a Sketchfab model (civ, now and then a kid)
-function sfPick(look) {
-  if (RP3.on || !SF_ON || !SFM.length || Math.random() > SF_PED) return look;
-  const L = [];
-  SFP.forEach((md, m) => { if (md.cat === 'civ' || (md.cat === 'kid' && Math.random() < 0.4)) L.push(m); });
-  if (L.length) look.sf = pick(L);
-  return look;
-}
+function sfDress(look, cop) { look.role = cop ? 'cop' : 'gang'; return look; }   // a uniform: the body is chosen by rpOf (3w-people.js)
 function personRig(look, x, z, a, pose, phase, moving, o) {
   const F = look.fit ? FITS[look.fit] : null, ex = lookExtra(look), C = RIG.clips;
-  const sfi = o.sfz !== undefined ? o.sfz : look.sf, sm = sfi !== undefined && SF_ON ? SFM[sfi] : null, kid = sm && SFP[sfi].cat === 'kid';
-  const rp = RP3.on && o.sfz === undefined && !o.zb ? rpOf(look, o.who) : -1, tl = rp >= 0 ? RP3.tall[RPD.m[rp].fem] : 1;
-  const s = (o.scale || (rp < 0 && F && F.fem ? 0.94 : 1)) * (o.vary ? ex.tall : 1) * (kid ? 0.7 : 1) * tl, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
+  const zi = o.sfz !== undefined ? o.sfz : -1;   // which zombie (3w3-zombie.js)
+  const rp = RP3.on && zi < 0 && !o.zb ? rpOf(look, o.who) : -1, tl = rp >= 0 ? RP3.tall[RPD.m[rp].fem] : zi >= 0 ? 0.93 : 1;
+  const s = (o.scale || (rp < 0 && F && F.fem ? 0.94 : 1)) * (o.vary ? ex.tall : 1) * tl, skin = rgb01(look.skin), shirt = rgb01(look.shirt), pants = rgb01(look.pants);
   const lie = pose === 'down', sit = pose === 'ride' || pose === 'pass';
   const act = lie ? null : o.act, emo = o.emo || 'calm', tm = o.tm || 0, tb = G.t + ex.bo;
   let y = (o.y || 0) + (F && F.lift && !sit && rp < 0 ? F.lift * s : 0), pitch = 0, roll = o.roll || 0;
@@ -319,11 +252,11 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   else if (act === 'text') { X('upper_arm.L', -0.3); X('upper_arm.R', -0.3); X('forearm.L', -1.3); X('forearm.R', -1.3); nod = 0.4; }
   else if (act === 'talk') nod = Math.sin(tm * 1.7) * 0.08;
   else if (!lie && !sit) { if (emo === 'sad') nod = 0.3; else if (emo === 'happy') nod = -0.08; }
-  if ((o.sfz !== undefined || o.zb) && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
+  if (o.zb && !lie) { const sw = Math.sin(tb * 1.3) * 0.12; X('upper_arm.L', -1.35 + sw); X('upper_arm.R', -1.5 - sw); X('forearm.L', -0.25); X('forearm.R', -0.15); nod = 0.2; }   // a zombie reaching out
   if ((o.wave || act === 'wave') && !o.gun && !RL) { Zr('upper_arm.R', -2.6 - Math.sin((o.tm || phase) * 6) * 0.25); Zr('forearm.R', -0.3); }
-  if (rp >= 0) { RST = RPD.m[rp].rt; RHK = RPD.m[rp].hk; }
+  if (rp >= 0 || zi >= 0) { const M = rp >= 0 ? RPD.m[rp] : ZMD.m[zi]; RST = M.rt; RHK = M.hk; }
   if (RL) gaitModel(rp);
-  rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); RST = RIG.restT; RHK = 1;
+  rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); if (zi >= 0 && !lie) zmPose(st, o, tb); RST = RIG.restT; RHK = 1;
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
@@ -334,16 +267,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (RL && o.fp && !lie) mtArms(o, sit);   // 3u3-mat.js
   if (RL) rpPerson(look, rp, F, ex, o, yo, lie, x, z, st, RL);
   else if (CHIBI.on) personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a);
-  else if (sm) {
-    const md = SFP[sfi], shC = look.sfRe ? shirt : md.sc, paC = look.sfRe ? pants : md.pc;
-    for (const k in sm) {
-      const q = sm[k]; rigOut(_BM, k, yo); m34mul(_O, _B, _BM);
-      if (q.b) { const t = o.tint; if (t) instPushM(q.b, _O, t[0], t[1], t[2], 0); else instPushM(q.b, _O, 1, 1, 1, 0); }
-      if (q.s) instPushM(q.s, _O, shC[0], shC[1], shC[2], 0);
-      if (q.p) instPushM(q.p, _O, paC[0], paC[1], paC[2], 0);
-    }
-    if (o.zdE) zdEyes(o, yo);
-  }
+  else if (zi >= 0) zmPerson(zi, look, st, o, yo, x, z, lie);
   else {
   // colours of the pieces (the outfit)
   const lg = F && F.legs, top = F && F.top, bareLeg = lg === 'shorts' || lg === 'skirt' || lg === 'dress', bareArm = top === 'tank' || top === 'crop' || top === 'dress';
@@ -392,7 +316,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
       else { m34mul(_Bt, _BM, RIGC.blade); m34mul(_O, _B, _Bt); instPushM(PM.blade[o.blade], _O, 1, 1, 1, 0); }
     }
   }
-  if (lie) STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);
+  if (lie && !RP3.on) STARS.push([x + Math.cos(a) * 17 * s, z + Math.sin(a) * 17 * s]);   // comic stars: only over the plain figures of weak machines
 }
 
 /* ---------- box people (khối vuông) ---------- */

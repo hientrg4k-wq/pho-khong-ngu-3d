@@ -21,7 +21,7 @@ const DATA = new Set(['1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3o-sfpeople.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -180,7 +180,7 @@ const FILE_VN = {
   '3b-scene.js': ['Cảnh tĩnh', 'Texture mặt tiền nhà, atlas hình nhỏ (khói, lửa, vòng...), biển hiệu, dựng toàn bộ nhà cửa đường xá thành từng khối (chunk) để chỉ vẽ phần nhìn thấy, cây cối.'],
   '3f-land.js': ['Mesh đất liền', 'Dựng hình 3D cho đất liền: địa hình, sông, đê, ruộng, đường, cầu, nhà làng, căn cứ quân đội, trụ sở công an, nhà phố thị trấn thật, bãi tranh chấp, ổ zombie.'],
   '6zb-csgt.js': ['Cảnh sát giao thông', 'CSGT đi mô tô trắng (bồ câu) thỉnh thoảng đuổi theo tốp Trẻ Trâu: còi, đèn nháy, hô dừng xe, bắt xe chạy chậm (người giơ tay, rồi bị đưa đi).'],
-  '3o-sfpeople.js': ['Dữ liệu zombie Sketchfab', 'Zombie lấy từ Sketchfab (denysalmaral), đã đặt lên khung xương của game, sinh tự động bằng tools/make-sfpeople.py. Không sửa tay.'],
+  '3o4-zomdata.js': ['Dữ liệu zombie chân thực', 'Ba mẫu zombie có da, quần áo và khuôn mặt chi tiết (martinezequielgorno trên Sketchfab, CC BY 4.0) đã đặt lên khung xương của game; sinh tự động bằng tools/make-zombie.js, không sửa tay.'],
   '3o-people.js': ['Dữ liệu người chân thực', '8 người quét 3D thật (Renderpeople, CC BY 4.0) đã đặt lên khung xương của game: lưới, ảnh da và áo quần, mặt nạ để nhuộm màu áo. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
   '3o2-matdata.js': ['Dữ liệu mặt nét và vân vải', 'Mặt, tóc, tay của 8 người cắt từ ảnh quét 8192 điểm, và ba loại vân vải. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
   '3o3-aohd.js': ['Dữ liệu quần áo nét gấp đôi', 'Ảnh quần áo 2048 điểm mỗi người, chỉ tải ở mức CAO. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
@@ -204,6 +204,7 @@ const FILE_VN = {
   '6zz2-dienthoai.js': ['Điện thoại', 'Danh bạ, tin nhắn, gọi taxi: xe tới đón, chở đi, trả tiền'],
   '6zz3-story5.js': ['Cảnh quay và cốt truyện Hồi 5', 'Hệ thống cảnh quay như phim; NV17–NV20: đảo nhỏ, đuổi ca nô, sổ hàng ở cảng, trận cuối'],
   '3w2-gait.js': ['Dáng đứng, đi, chạy', 'Đứng thẳng hai chân, bước đi, chạy và chạy nhanh theo góc khớp đo từ người thật, bàn chân không trượt'],
+  '3w3-zombie.js': ['Vẽ zombie', 'Mỗi con một dáng đi: giơ tay, buông thõng một tay, kéo lê chân; vết thương ướt, mắt đỏ phát sáng ban đêm'],
   '3w3-kieudi.js': ['Kiểu đi riêng', 'Người già còng lưng chống gậy, dân anh chị nghênh ngang, lính đi thẳng, người say loạng choạng, trẻ con nhảy chân sáo'],
   '6zz4-chuthich.js': ['Chú thích bản đồ', 'Bảng ghi tên từng biểu tượng nhỏ trên bản đồ lớn, bấm vào để tới chỗ gần nhất'],
   '6zz5-phohon.js': ['Phố có hồn và dấu vết', 'Lá rơi, bướm, đom đóm, chó mèo, cầu vồng; vết đạn, dấu chân, vết bánh xe, xe dính bùn và rửa xe'],
@@ -254,6 +255,7 @@ const FILE_VN = {
   '3y3-noithat.js': ['Bút vẽ nội thất', 'Vẽ đồ đạc bo tròn, tranh, vải, đồ quét từ đồ thật; dựng phòng khi người chơi tới gần.'],
   '3y3-noithatdata.js': ['Dữ liệu đồ nội thất quét', 'Đồ quét 3D của Poly Haven (CC0) kèm ảnh. Sinh tự động bằng tools/make-noithat.js. Không sửa tay.'],
   '3y4-tranhnha.js': ['Tranh và hoa văn trong nhà', 'Tranh, lịch, báo cũ, thảm, sàn gỗ, nhãn hộp... tự vẽ bằng code.'],
+  '3y5-baixe.js': ['Bãi đỗ xe và tranh tường', 'Bãi xe có bồn cây, đèn hai nhánh, mái tôn, chòi vé, rào chắn; tường hông nhà ngoài phố có quảng cáo sơn tay và tranh tường'],
   '6zzz4-dodac.js': ['Đồ đạc trong nhà', 'Giường, sofa, bếp, bàn thờ, quầy, kệ hàng, máy tập, dàn máy net...'],
   '6zzz6-thienvan.js': ['Hiện tượng trên trời', 'Lịch và diễn biến của 10 hiện tượng: mưa sao băng, sao chổi, nhật thực, nguyệt thực, siêu trăng, cực quang...; sổ ngắm trời, người đi đường dừng lại xem.'],
   '3z3-thanthudata.js': ['Dữ liệu hình năm thần thú', 'Sinh tự động bằng tools/make-thanthu.js: rồng, phượng, chim Lạc nặn bằng code; cá voi, rùa từ Sketchfab (CC BY). Không sửa tay.'],
@@ -316,7 +318,6 @@ const SEC_VN = [
   ['3l-body.js', 'bones in place', 'Tính chỗ và hướng từng xương từ xương cha xuống, rồi đổi sang trục của game.'],
   ['6zb-csgt.js', 'drawing: flashing lights, what they shout', 'Vẽ đèn nháy đỏ/xanh của xe CSGT và câu hô "Dừng xe!" trên đầu xe.'],
   ['6zc-regjobs.js', 'landmarks spread over the map', 'Cảnh đẹp mới rải khắp bản đồ: tháp chuông 7 tầng, đình làng có cây đa ở Gia Lâm, vòng quay ở khu đông; tìm chỗ trống bên đường, đặt vật cản, dựng mesh.'],
-  ['3l-body.js', 'people from Sketchfab (3o-sfpeople.js): own meshes and colours on the same skeleton', 'Dựng mảnh thân của từng mẫu Sketchfab (màu sẵn trong mẫu), chọn mẫu cho người đi đường (sfPick). Nay chỉ còn dùng cho zombie.'],
   ['1h-island.js', 'the ring road', 'Đường vành đai quanh đảo: điểm khống chế nối thành đường cong mượt, từ đầu bắc đường xuyên miền qua chân núi phía bắc, đèo tây bắc, hẻm núi bờ tây, bán đảo, cầu vượt vịnh Hạ Long sang miền nam; nhánh tới cuối đại lộ và các cột đường miền bắc; đo khoảng cách tới đường để gọt núi, dựng nút và cạnh cho xe chạy, đèn đường.'],
   ['1i-elev.js', 'tầng đường', 'Lõi tầng đường: thêm đường trên cao (elevAdd), dò quanh một điểm (elevProbe), độ cao cao nhất/thấp nhất ở một chỗ, di chuyển theo đường (elevMove: lan can, tường dưới dốc, đứng hoặc rơi), xe trên dốc (elevVeh: dốc kéo lại, thân chúi theo đường), mọi người đi bộ mỗi khung hình (elevUpdate).'],
   ['1i-elev.js', 'cầu vượt thành phố', 'Hai cầu vượt bắc–nam đè lên Đại lộ Đông Tây ở 2 ngã tư lớn: đường ngang nối thẳng qua cầu (bỏ ngã tư và đèn giao thông bên dưới), đại lộ chui dưới gầm.'],

@@ -46,18 +46,20 @@ function rpInit() {
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   gl.activeTexture(gl.TEXTURE0);
   RP3.rowB = gl.createBuffer(); RP3.rowD = new Uint32Array(RP3.H * 2); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.bufferData(gl.ARRAY_BUFFER, RP3.rowD.byteLength, gl.DYNAMIC_DRAW);
-  RPD.m.forEach((m, i) => {
-    const V = b64Arr(m.v, Uint8Array), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
-    for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
-    const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
-    at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
-    at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
-    gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
-    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-    RP3.B.push({ vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] });
-    (m.fem ? RP_WOM : RP_MEN).push(i);
-  });
+  RPD.m.forEach((m, i) => { RP3.B.push(rpBody(m)); (m.fem ? RP_WOM : RP_MEN).push(i); });
+  zmInit();   // 3w3-zombie.js
+}
+// one body into the graphics card
+function rpBody(m) {
+  const V = b64Arr(m.v, Uint8Array), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
+  for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
+  const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
+  at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
+  at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
+  gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
+  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
 }
 /* ---------- who looks like whom ---------- */
 // look.rp: the model, chosen once from the look's colours, so the same person stays the same. role: 'gang' / 'cop' (mostly
@@ -105,9 +107,9 @@ function rpUpload() {
   let n = 0; for (const M of RP3.B) for (const S of [M.rows, M.sh]) for (const L of S) { L.at0 = n; for (const r of L) RP3.rowD[n++] = r; }
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RP3.rowD, 0, n);
 }
-function rpBatches(key, u) {
+function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture and a program of their own); without u both
   gl.disable(gl.CULL_FACE);
-  for (const M of RP3.B) { let first = true; M[key].forEach((L, l) => {
+  for (const M of RP3.B) { if (u && !!M.zom !== !!zm) continue; let first = !zm; M[key].forEach((L, l) => {
     if (!L.length) return;
     if (u && first) {   // this body's weaves and, at CAO, its clothes at twice the size
       first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
@@ -124,6 +126,7 @@ function rpDraw() {
   gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
   if (gfx().hd && !RP3.hd.on) { if (typeof RPHD === 'undefined') BOOT.more('aohd'); else rpHd(); }
   gl.activeTexture(gl.TEXTURE0); rpBatches('rows', u);
+  zmDraw();   // 3w3-zombie.js
 }
 // the clothes at twice the size (3o3-aohd.js), a picture at a time
 function rpHd() {
