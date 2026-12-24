@@ -156,9 +156,10 @@ function phTick(dt) {
     }
   }
   if (!v) TAXI.here = false;
+  tinTick(dt);
   if ((PH.t -= dt) > 0 || G.state !== 'play' || !P.active || ZG.on) return; PH.t = 2;
   if (PH.el === null) PH.el = document.getElementById('phBtn');
-  if (PH.el && PH.shown !== PH.un) { PH.shown = PH.un; PH.el.classList.toggle('new', PH.un > 0); PH.el.setAttribute('data-n', PH.un || ''); }
+  const un = PH.un + TIN.un; if (PH.el && PH.shown !== un) { PH.shown = un; PH.el.classList.toggle('new', un > 0); PH.el.setAttribute('data-n', un || ''); }
   if (G.t > 40 && G.mission === null) phAdd('Chú Sáu', 'Máy mới hả con? Danh bạ chú lưu sẵn rồi: gọi băng, taxi, cứu hộ, cơm, cả luật sư. Cần gì cứ bấm.', 'hi');
   if (PH.sd === null) PH.sd = STORY.done;
   if (STORY.done > PH.sd) { PH.sd = STORY.done; const m = PH_STORY[PH.sd]; if (m) phAdd(m[0], m[1], 'nv' + PH.sd); }
@@ -179,7 +180,9 @@ function phRender() {
   const L = document.getElementById('phList'), m = Math.floor(G.clock) % 1440; document.getElementById('phClock').textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); L.innerHTML = ''; L.scrollTop = 0;
   for (const b of document.querySelectorAll('#phTabs button')) { const on = b.dataset.t === PH.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
   document.querySelector('#phTabs [data-t="tn"]').textContent = 'TIN NHẮN' + (PH.un ? ' (' + PH.un + ')' : '');
-  if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
+  document.querySelector('#phTabs [data-t="tt"]').textContent = 'BẢNG TIN' + (TIN.un ? ' (' + TIN.un + ')' : '');
+  if (PH.tab === 'tt') tinRender(L);   // 6zz2b-bangtin.js
+  else if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
   else if (PH.tab === 'taxi') { if (TAXI.v) phRow(L, '🚕', 'Taxi đang chạy tới ' + TAXI.D.n, TAXI.st === 'come' ? 'Bấm để huỷ cuốc' : 'Anh đang ngồi trên xe', TAXI.st === 'come' ? () => { taxiEnd(); phRender(); } : null); else for (const D of taxiPlaces().sort((a, b) => a.d - b.d).slice(0, 12)) phRow(L, '📍', D.n, (D.d * 0.0001).toFixed(1).replace('.', ',') + ' km · ' + fmtMoney(taxiFare(D.d)), () => taxiCall(D)); }
   else if (PH.tab === 'bi') { ghoBook(L, phRow); tvnBook(L, phRow); }   // 6zzp-chuyenma.js
   else {
@@ -190,7 +193,7 @@ function phRender() {
 }
 function openPhone() { if (G.state !== 'pause') return; phRender(); showScreen('pause', false); showScreen('phScreen', true); }
 function closePhone(all) { showScreen('phScreen', false); if (all || PH.quick) { PH.quick = false; closePause(); } else if (G.state === 'pause') showScreen('pause', true); }
-function phQuick() { if (G.state !== 'play' || G.over || !P.active || ZG.on) return; openPause(); PH.quick = true; if (PH.un) PH.tab = 'tn'; openPhone(); }
+function phQuick() { if (G.state !== 'play' || G.over || !P.active || ZG.on) return; openPause(); PH.quick = true; if (PH.un) PH.tab = 'tn'; else if (TIN.un) PH.tab = 'tt'; openPhone(); }
 document.getElementById('phBtn').addEventListener('click', () => { sfxClick(); phQuick(); });
 document.getElementById('pMobile').addEventListener('click', () => { sfxClick(); PH.quick = false; openPhone(); });
 document.getElementById('phBack').addEventListener('click', () => { sfxClick(); closePhone(); });

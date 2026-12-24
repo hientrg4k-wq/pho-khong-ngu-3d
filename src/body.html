@@ -104,13 +104,16 @@
         const BOOT = { late: [], bad: false,
           p(k) { if (BOOT.bad) return; document.getElementById('loadBar').style.width = Math.round(k * 100) + '%'; document.getElementById('loadMsg').textContent = k < 1 ? 'ĐANG TẢI ' + Math.round(k * 100) + '%' : 'ĐANG DỰNG THÀNH PHỐ 3D…'; },
           err() { BOOT.bad = true; const m = document.getElementById('loadMsg'); m.textContent = 'MẠNG YẾU, TẢI CHƯA XONG · BẤM VÀO ĐÂY ĐỂ TẢI LẠI'; m.style.cursor = 'pointer'; m.onclick = () => location.reload(); },
-          more(want) { for (const f of BOOT.late.slice()) { if (!f.includes(want || 'voice')) continue; BOOT.late.splice(BOOT.late.indexOf(f), 1); const s = document.createElement('script'); s.src = f; s.async = true; s.onerror = () => { if (!s.again) setTimeout(() => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }, 8000); }; document.body.appendChild(s); } } };
+          more(want) { for (const f of BOOT.late.slice()) { if (!f.includes(want || 'voice')) continue; BOOT.late.splice(BOOT.late.indexOf(f), 1); const s = document.createElement('script'); s.src = f; s.async = true; s.onerror = () => { if (!s.again) setTimeout(() => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }, 8000); };
+            // kept on the device already (6g3-luumay.js)? then from there, otherwise over the network, and kept
+            if (BOOT.kho) BOOT.kho(f).then(u => { if (u) { s.src = u; s.again = false; s.onerror = () => { const r = document.createElement('script'); r.src = f; document.body.appendChild(r); }; } else if (BOOT.came) s.onload = () => BOOT.came(f); document.body.appendChild(s); }); else document.body.appendChild(s); } } };
       </script>
       <div class="cta">
         <button class="btn" id="playBtn">CHƠI NGAY</button>
         <button class="btn zom" id="zomBtn">ĐÊM ZOMBIE</button>
         <button class="btn ghost" id="loadBtn" hidden>TẢI GAME ĐÃ LƯU</button>
     <button class="btn ghost" id="newBtn" hidden>CHƠI LẠI TỪ ĐẦU</button>
+        <button class="btn ghost" id="xfBtn">CHUYỂN BẢN LƯU</button>
         <button class="btn ghost" id="infoBtn">THÔNG TIN GAME</button>
         <button class="btn ghost" id="sndBtn" aria-pressed="true">ÂM THANH: BẬT</button>
       </div>
@@ -153,6 +156,7 @@
     <button class="btn ghost" id="pInfo">THÔNG TIN GAME</button>
     <button class="btn ghost" id="pSet" aria-expanded="false" aria-controls="pSetBox">CÀI ĐẶT ▾</button>
     <div class="menu" id="pSetBox" hidden>
+    <button class="btn ghost" id="pKho" hidden>LƯU TRONG MÁY</button>
     <button class="btn ghost" id="pFull">TOÀN MÀN HÌNH</button>
     <button class="btn ghost" id="pSnd">ÂM THANH: BẬT</button>
     <button class="btn ghost" id="pRadio">ĐÀI: TẮT</button>
@@ -291,7 +295,18 @@
     <h2 id="slotTitle">LƯU GAME</h2>
     <p id="slotInfo"></p>
     <div id="slotList"></div>
+    <button class="btn ghost" id="slotXf">CHUYỂN SANG MÁY KHÁC</button>
     <button class="btn ghost" id="slotBack">QUAY LẠI</button>
+  </div>
+</section>
+
+<section id="xfScreen" class="screen" hidden>
+  <div class="card menu">
+    <div class="who">BẢN LƯU</div>
+    <h2>CHUYỂN SANG MÁY KHÁC</h2>
+    <p id="xfInfo" role="status"></p>
+    <div id="xfBox"></div>
+    <button class="btn ghost" id="xfBack">QUAY LẠI</button>
   </div>
 </section>
 
@@ -329,7 +344,7 @@
 <section id="phScreen" class="screen" hidden>
   <div class="card phCard">
     <div class="phTop"><span id="phClock">21:00</span><b>ĐIỆN THOẠI</b></div>
-    <div id="phTabs" role="tablist"><button role="tab" data-t="db">DANH BẠ</button><button role="tab" data-t="tn">TIN NHẮN</button><button role="tab" data-t="taxi">TAXI</button><button role="tab" data-t="bi">SỔ TAY</button></div>
+    <div id="phTabs" role="tablist"><button role="tab" data-t="db">DANH BẠ</button><button role="tab" data-t="tn">TIN NHẮN</button><button role="tab" data-t="tt">BẢNG TIN</button><button role="tab" data-t="taxi">TAXI</button><button role="tab" data-t="bi">SỔ TAY</button></div>
     <div id="phList"></div>
     <button class="btn ghost" id="phBack">CẤT ĐIỆN THOẠI</button>
   </div>

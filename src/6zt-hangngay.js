@@ -45,6 +45,7 @@ const dlyBonus = () => DLY_ALL + DLY_DAY * Math.min(6, Math.max(0, DLY.streak - 
 const dlyLeft = () => 3 - DLY.ok.reduce((a, q) => a + q, 0);
 
 function dlyAdd(k, n) {
+  if (n > 0) tinDo(k, n);   // the town talks (6zz2b-bangtin.js)
   if (n > 0) htAdd(k, n);   // the journey counts everything too (6zzy-hanhtrinh.js)
   if (!(n > 0) || !DLY.day || ZG.on || G.state === 'title') return;
   for (let s = 0; s < DLY.L.length; s++) { const T = DLY.L[s]; if (T.k === k && !DLY.ok[s]) { DLY.p[s] = Math.min(T.n, k === 'speed' ? Math.max(DLY.p[s], n) : DLY.p[s] + n); if (DLY.p[s] >= T.n - 1e-6) dlyDone(s); } }

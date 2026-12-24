@@ -8,7 +8,7 @@ const maybe = args => { try { return git(args, { stdio: ['ignore', 'pipe', 'igno
 try {
   const put = (as, file) => { const h = git(['hash-object', '-w', '--no-filters', file]); git(['update-index', '--add', '--cacheinfo', '100644,' + h + ',' + as]); };
   const D = path.join(ROOT, 'dist'); git(['read-tree', '--empty']);
-  put('index.html', path.join(D, 'index.html')); put('icon.png', path.join(D, 'icon.png'));
+  put('index.html', path.join(D, 'index.html')); put('icon.png', path.join(D, 'icon.png')); put('sw.js', path.join(D, 'sw.js'));
   for (const f of fs.readdirSync(path.join(D, 'data'))) put('data/' + f, path.join(D, 'data', f));
   const none = git(['hash-object', '-w', '--stdin'], { input: '' }); git(['update-index', '--add', '--cacheinfo', '100644,' + none + ',.nojekyll']);   // serve the files as they are
   const tree = git(['write-tree']), old = maybe(['rev-parse', '-q', '--verify', 'refs/remotes/origin/gh-pages']) || maybe(['rev-parse', '-q', '--verify', 'refs/heads/gh-pages']);

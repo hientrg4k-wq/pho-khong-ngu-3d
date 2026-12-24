@@ -665,6 +665,7 @@ window.addEventListener('keydown', e => {
     else if (G.state === 'hq' && (k === 'escape' || k === 'g')) closeHQ();
     else if (G.state === 'shop' && (k === 'escape' || k === 'g' || (k === 'i' && CHE.open))) closeShop();
     else if (G.state === 'biz' && (k === 'escape' || k === 'g')) closeBiz();
+    else if (k === 'escape' && !$('xfScreen').hidden) closeXfer();
     else if (k === 'escape' && !$('saveScreen').hidden) closeSaves();
     else if (k === 'escape' && !$('info').hidden) closeInfo();
   }
@@ -980,7 +981,7 @@ function startGame(fresh, mode) {
   skRestore(s ? s.sk : null, G.done);   // level and skills (6zs-capdo.js)
   kqRestore(s ? s.kq : null);   // the training ground (6zv-quandoi.js)
   tagRestore(s ? s.tg : null); tcRestore(s ? s.tc : null); dpRestore(s ? s.dp : null); ruRestore(s ? s.ru : null);   // the big events (6zzb, 6zzc)
-  phRestore(s ? s.ph : null);   // the phone's messages
+  tinRestore(s && s.bg); phRestore(s ? s.ph : null);   // the phone's messages
   boatRestore(s ? s.bo : null);   // boats, chests (6zz-thuyen.js)
   kmRestore(s ? s.km : null);   // the new districts (6zu-khumoi.js)
   dlyRestore(s ? s.dl : null);   // the tasks of the day (6zt-hangngay.js)
@@ -1284,7 +1285,7 @@ function boot(data) {
   if (!initRenderer()) { $('nogl').hidden = false; $('title').hidden = true; return; }
   const s = loadSave();
   if (s) { $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; }
-  $('loadBtn').hidden = !hasSlots();
+  $('loadBtn').hidden = !hasSlots(); xfBoot();
   showZBest();
   cam.x = START.x + 260; cam.y = START.y - 420;
   for (let k = 0; k < 70; k++) spawnerTick(true);

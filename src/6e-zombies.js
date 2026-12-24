@@ -31,7 +31,7 @@ function zevEnd(kind) {
   stopZombieNight();
   document.body.classList.remove('zmode');
   if (kind === 'win') {
-    G.money += ZEV_PRIZE; htAdd('zev', 1);
+    G.money += ZEV_PRIZE; htAdd('zev', 1); setTimeout(() => tinDo('zev', 1), 9000);
     bigMsg('SỐNG SÓT ĐÊM ZOMBIE', 'Qua ' + waves + ' đợt · thưởng ' + fmtMoney(ZEV_PRIZE), 'good', 3.6);
     sfxSuccess();
   } else if (kind === 'dead') toast('Đêm Zombie kết thúc · anh trụ được ' + waves + ' đợt', 4);
