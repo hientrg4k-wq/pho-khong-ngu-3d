@@ -11,7 +11,7 @@ Trả lời bằng tiếng Việt, gọi người dùng là "anh", viết ngắn
 
 ## 1. Kiểm kê game đang có gì (đọc code, không đoán)
 
-- Đọc `CLAUDE.md`, `HUONG-DAN.md` và `SO-SANH.md` (kết quả lần trước, nếu có).
+- Đọc `CLAUDE.md` (chi tiết từng file: grep trong `docs/ghi-chu/`), `HUONG-DAN.md` và `SO-SANH.md` (kết quả lần trước, nếu có).
 - Kiểm tra trong `src/` bằng tìm kiếm cho từng hạng mục bên dưới. Mỗi tính năng ghi là "đã có" chỉ khi thấy trong code. Ghi kèm tên hàm hoặc tên file làm bằng chứng.
 - Xem `git log --oneline` kể từ lần so sánh trước để biết đã làm thêm những gì.
 

@@ -11,7 +11,7 @@ Game thế giới mở 3D trong trình duyệt: lái xe, chạy xe ôm, đua đ�
 2. Mở bằng Claude Code:
    - Ứng dụng Claude trên máy tính: vào tab **Code**, chọn thư mục `pho-khong-ngu-3d`.
    - Hoặc trong terminal: `cd` vào thư mục `pho-khong-ngu-3d` rồi gõ `claude`.
-3. Claude Code tự đọc `CLAUDE.md` (cấu trúc code, cách build, cách test, các quy ước), nên bạn chỉ cần nói muốn sửa gì, ví dụ: "thêm một loại xe mới", "cho zombie chạy nhanh hơn".
+3. Claude Code tự đọc `CLAUDE.md` (cấu trúc code, cách build, cách test, các luật chính; chi tiết ở `docs/ghi-chu/`), nên bạn chỉ cần nói muốn sửa gì, ví dụ: "thêm một loại xe mới", "cho zombie chạy nhanh hơn".
 
 ## Lệnh
 
