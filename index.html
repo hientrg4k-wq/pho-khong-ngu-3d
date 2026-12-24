@@ -169,6 +169,16 @@ button{font:inherit;color:inherit}
 #hud.zm #stars{display:none}
 #hud.zm #money{color:var(--zom);text-shadow:0 2px 0 #000,0 0 14px rgba(140,230,90,.35)}
 #hud.zm #objText b,#hud.zm #objSub{color:var(--zom)}
+#hud #obj.fold,#hud #mprog.fold,#hud #htBox.fold{pointer-events:auto;cursor:pointer;opacity:.82}
+#hud #mprog.fold,#hud #htBox.fold{width:128px;padding:3px 7px 5px;border-radius:9px}
+#hud #mprog.fold>:not(.mpT):not(.mpB),#hud #htBox.fold strong,#hud #htBox.fold small{display:none}
+#hud #mprog.fold .mpT,#hud #htBox.fold span{font-size:9.5px;letter-spacing:0;gap:5px;margin-bottom:3px}
+#hud #mprog.fold .mpT span,#hud #htBox.fold span i{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud #mprog.fold .mpB i,#hud #htBox.fold u{height:4px}
+#hud #obj.fold{padding:3px 10px;border-radius:9px;max-width:230px}
+#hud #obj.fold #objText{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud #obj.fold #objSub{margin:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud #obj.fold:has(#objSub:not(:empty)) #objText{display:none}
 #game.aim{cursor:none}
 #clock{font:400 12.5px/1 var(--font-sign);color:#fff4dc;text-shadow:0 0 3px #000,0 0 5px rgba(0,0,0,.85),0 1px 2px #000;font-variant-numeric:tabular-nums}
 .iconbtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--edge);background:var(--glass);display:grid;place-items:center;cursor:pointer;padding:0}
@@ -17611,7 +17621,7 @@ function tagPill(text, x, y, col, bubble) {
 function tagHud() {   // where the parts of the HUD are, looked up four times a second
   const now = performance.now() / 1000; if (now - TAGQ.t < 0.25 && now >= TAGQ.t) return TAGQ.hud; TAGQ.t = now; const H = TAGQ.hud = [], root = $('hud'); if (!root || root.hidden) return H;
   const walk = e => { for (const k of e.children) { if (k.hidden || k.tagName === 'CANVAS' && k.width > VW) continue; const r = k.getBoundingClientRect(); if (r.width > VW * 0.55 && r.height > VH * 0.3 || !r.width || !r.height) { if (k.children.length) walk(k); continue; } H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); } }; walk(root);
-  const t = $('toast'); if (t && !t.hidden) { const r = t.getBoundingClientRect(); if (r.width) H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); }
+  for (const id of ['toast', 'mprog', 'htBox']) { const t = $(id); if (t && !t.hidden) { const r = t.getBoundingClientRect(); if (r.width) H.push([r.left - 4, r.top - 3, r.right + 4, r.bottom + 3]); } }   // on a phone the mission boxes stand outside their column
   return H;
 }
 function tagFlush(c) {
@@ -33228,6 +33238,22 @@ function mprogTick() {
   B.innerHTML = s.steps.map((_, i) => '<i><u style="width:' + (i < s.i ? 100 : i === s.i ? q * 2 : 0) + '%"></u></i>').join('');
   S.innerHTML = s.story && s.m.nv ? STORY_NV.map((_, i) => '<i class="' + (i + 1 === s.m.nv ? 'now' : i < STORY.done ? 'ok' : '') + '"></i>').join('') : '';
 }
+/* ---------- thu gọn ô nhiệm vụ ---------- */
+// người dùng yêu cầu: "thanh tab nhiệm vụ sẽ thu gọn sau vài giây tránh chặn mất màn hình". #obj, #mprog, #htBox fold
+// into a thin strip GON.T seconds after they last said something new (numbers do not count); a new step, a tap, or
+// coming back from a menu or the map opens them again
+const GON = { T: 6, L: [] };
+function gonOpen(el) { const q = GON.L.find(o => o.el === el); if (!q || !el.classList.contains('fold')) return false; q.t = GON.T; el.classList.remove('fold'); return true; }
+function gonTick(dt) {
+  for (const [id, part] of [['obj', '#objText'], ['mprog', '.mpN,.mpL'], ['htBox', 'strong']]) {
+    let q = GON.L.find(o => o.id === id);
+    if (!q) { const el = document.getElementById(id); if (!el) continue; q = { id, el, say: [...el.querySelectorAll(part)], key: '', t: 0 }; GON.L.push(q); if (id !== 'htBox') el.addEventListener('click', () => { if (gonOpen(el)) sfxClick(); }); }
+    if (q.el.hidden) { q.key = ''; continue; }
+    const key = q.say.map(e => e.textContent).join('|').replace(/[\d.,:%]+/g, '');
+    if (key !== q.key || G.state !== 'play' || q.el.classList.contains('new')) { q.key = key; q.t = GON.T; } else if (q.t > 0) q.t -= dt;
+    const fold = q.t <= 0; if (q.el.classList.contains('fold') !== fold) q.el.classList.toggle('fold', fold);
+  }
+}
 /* =========================================================================================
    6zs-capdo.js · CẤP ĐỘ VÀ KỸ NĂNG (người dùng yêu cầu: "làm gì cũng được điểm kinh nghiệm, lên cấp thì
    mở kỹ năng lái xe, đánh nhau, buôn bán").
@@ -41006,7 +41032,7 @@ const htNum = q => q.n > 1 ? htVal(q) + '/' + q.n : '';
 
 /* ---------- the box on the screen ---------- */
 function htHud() {
-  let el = HT.el; if (!el) { const tr = document.getElementById('tr'); if (!tr) return; el = HT.el = document.createElement('button'); el.id = 'htBox'; el.type = 'button'; el.innerHTML = '<span><i></i><b></b></span><strong></strong><u><em></em></u><small></small>'; el.addEventListener('click', () => { sfxClick(); htQuick(); }); tr.appendChild(el); }
+  let el = HT.el; if (!el) { const tr = document.getElementById('tr'); if (!tr) return; el = HT.el = document.createElement('button'); el.id = 'htBox'; el.type = 'button'; el.innerHTML = '<span><i></i><b></b></span><strong></strong><u><em></em></u><small></small>'; el.addEventListener('click', () => { sfxClick(); if (!gonOpen(el)) htQuick(); }); tr.appendChild(el); }
   const q = !G.mission && !ZG.on && G.state !== 'title' && HT.md !== 1 ? htNow() : null; if (el.hidden === !!q) el.hidden = !q; if (!q) { HT.key = ''; return; }
   const C = htCh(), pay = q.id.startsWith('no'), f = pay ? clamp(G.money / htDue(), 0, 1) : htVal(q) / q.n, n = C.L.length - htLeftL().length, fl = HT.flash > G.t, key = [q.id, Math.round(f * 40), n, fl, HT.ch, htNum(q)].join('|'); if (key === HT.key) return; HT.key = key;
   const [T, N, B, W] = el.children; T.children[0].textContent = 'CHẶNG ' + (HT.ch + 1) + ' · ' + C.name; T.children[1].textContent = n + '/' + C.L.length; N.textContent = q.t + (htNum(q) ? ' · ' + htNum(q) : ''); B.firstChild.style.transform = 'scaleX(' + f.toFixed(3) + ')';
@@ -43613,6 +43639,7 @@ function hudUpdate(dt) {
   else if (BRAWL.on) { const [o, s2] = brawlObjective(); setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', o); setText(EL.objSub, 'objS', s2); }
   else if (G.waypoint) { setHidden(EL.obj, 'obj', false); setHTML(EL.objText, 'objT', G.waypoint.t ? '<b>' + G.waypoint.t + '</b>' : 'Đi tới <b>điểm đánh dấu</b>'); setText(EL.objSub, 'objS', Math.round(dist(P.x, P.y, G.waypoint.x, G.waypoint.y) * 0.1) + ' M'); }
   else setHidden(EL.obj, 'obj', true);
+  gonTick(dt);   // the mission boxes fold up after a few seconds (6zr-tiendo.js)
   const [h, warn] = computeHint();
   setText(EL.hint, 'hint', h); setHidden(EL.hint, 'hintH', !h);
   if (HUDC.warn !== warn) { HUDC.warn = warn; EL.hint.classList.toggle('warn', warn); }
