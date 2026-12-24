@@ -95,21 +95,22 @@ function arrClear() { for (const J of ARR.jobs) { const k = vehicles.indexOf(J.v
 const DD = { on: null, wait: 260, n: 0, BET: 100000, PRIZE: 300000, OUT: 150000 };
 const ddNight = () => G.clock >= 21 * 60 || G.clock < 3 * 60;
 const DD_R = [['XE ĐỎ', '#d62828', 'sport', 0.9], ['XE XANH', '#1d6fe0', 'sport', 0.87], ['BA CÀNG TÍM', '#8d3df0', 'moto', 0.97], ['BA CÀNG VÀNG', '#f2b21d', 'moto', 0.93]];
-// a loop round some blocks: from the line on, and back to it from behind
+// from the line straight to one finish some streets away, any way there counts
 function ddRoute(S) {
-  const A = nodes[S.e.a], B = nodes[S.e.b], fwd = (B.x - A.x) * S.dx + (B.y - A.y) * S.dy > 0, a = fwd ? S.e.a : S.e.b, b = fwd ? S.e.b : S.e.a, nb = nodes[b], na = nodes[a];
-  for (const sd of [1, -1]) for (const [f, w] of [[2, 2], [1, 2], [2, 1], [1, 1]]) {
-    const W = [[nb.x + S.dx * CELL * f, nb.y + S.dy * CELL * f], [nb.x + S.dx * CELL * f - S.dy * CELL * w * sd, nb.y + S.dy * CELL * f + S.dx * CELL * w * sd], [na.x - S.dx * CELL * f - S.dy * CELL * w * sd, na.y - S.dy * CELL * f + S.dx * CELL * w * sd], [na.x - S.dx * CELL * f, na.y - S.dy * CELL * f]].map(p => nearestNode(p[0], p[1]));
-    const L = [a, b]; let ok = true; for (const t of W.concat([a])) { if (t === L[L.length - 1]) continue; const p = astar(L[L.length - 1], t, L[L.length - 2]); if (!p || p.length < 2) { ok = false; break; } for (let q = 1; q < p.length; q++) L.push(p[q]); }
-    if (!ok || L[L.length - 1] !== a) continue; let len = 0; for (let k = 1; k < L.length; k++) { len += dist(nodes[L[k]].x, nodes[L[k]].y, nodes[L[k - 1]].x, nodes[L[k - 1]].y); if (nodes[L[k]].land) len = 1e9; }
-    if (len > 3000 && len < 8200 && L.slice(1, -1).filter(n => n === a).length === 0) { L.push(b); return { L, len }; }
+  const A = nodes[S.e.a], B = nodes[S.e.b], fwd = (B.x - A.x) * S.dx + (B.y - A.y) * S.dy > 0, a = fwd ? S.e.a : S.e.b, b = fwd ? S.e.b : S.e.a;
+  for (let k = 0; k < 40; k++) {
+    const F = nodes[Math.floor(Math.random() * N * N)], d = dist(F.x, F.y, S.x, S.y); if (!F.nb.length || F.land || d < 1900 || d > 2900) continue; const p = astar(b, F.id, a); if (!p || p.length < 3) continue;
+    const L = [a].concat(p); let len = 0; for (let q = 1; q < L.length; q++) { len += dist(nodes[L[q]].x, nodes[L[q]].y, nodes[L[q - 1]].x, nodes[L[q - 1]].y); if (nodes[L[q]].land) len = 1e9; }
+    if (len < 6000) return { L, len, F: { x: F.x, y: F.y }, d0: d };
   }
   return null;
 }
+// where the player in the race is led to
+function ddTarget() { const E = DD.on; return E && E.me && !E.me.won && E.st >= 2 && P.car === E.me.v ? E.F : null; }
 function ddStart(spot) {
   if (DD.on) return false; if (SE.on) seStop();
   let S = null, R = null; for (let k = 0; k < 8 && !R; k++) { S = spot || seSpot(k < 4 ? 150 : 100, k < 4 ? 900 : 1700, 105); if (!S) break; R = ddRoute(S); } if (!R) return false;
-  const E = DD.on = { S, L: R.L, len: R.len, t: 0, st: 0, T: 26, folk: [], racers: [], own: [], cars: [], x: S.x + S.nx * 54, y: S.y + S.ny * 54, A: Math.atan2(S.dy, S.dx), caught: 0, bet: null, me: null, clock: null };
+  const E = DD.on = { S, L: R.L, len: R.len, F: R.F, d0: R.d0, t: 0, st: 0, T: 26, folk: [], racers: [], own: [], cars: [], x: S.x + S.nx * 54, y: S.y + S.ny * 54, A: Math.atan2(S.dy, S.dx), caught: 0, bet: null, me: null, clock: null };
   if (!ddNight()) { E.clock = [G.clockLock]; G.clockLock = 22 * 60 + 30; fadeFlash(); }
   for (let k = vehicles.length - 1; k >= 0; k--) { const v = vehicles[k]; if (v !== P.car && !v.keep && !v.mission && ddOn(E, v, 230, 70) && !inView(v.x, v.y, 40)) removeVehicle(k); }
   // the racers on the line, two and two
@@ -124,18 +125,18 @@ function ddStart(spot) {
   for (let k = 0; k < (few ? 2 : 4); k++) { const [x, y] = seAt(S, -112 - (k % 2) * 13, k < 2 ? 46 : -46); const v = makeVehicle('moto', x, y, E.A + 0.9 * (k < 2 ? 1 : -1), { role: 'parked', model: nvMoto(), color: pick(['#d9d9de', '#c42a30', '#22262c', '#2d6cc0']) }); v.keep = true; E.own.push(v); }
   DD.n++; bigMsg('ĐUA XE ĐÊM', 'Dân chơi tụ tập gần đây · bấm G cạnh xe để cược, hoặc đỗ xe vào ô vàng để đua', 'good', 4); G.waypoint = { x: S.x, y: S.y }; G.gps = null; return true;
 }
-const ddPts = (E, x, y, lat) => { const p = racePolyline({ x, y }, E.L, lat); const [a, b] = seAt(E.S, 60, lat); p[p.length - 2] = a; p[p.length - 1] = b; return p; };
+const ddPts = (E, x, y, lat) => racePolyline({ x, y }, E.L, lat);
 const ddOn = (E, v, lu, lo) => { const S = E.S, dx = v.x - S.x, dy = v.y - S.y; return Math.abs(dx * S.dx + dy * S.dy) < lu && Math.abs(dx * S.nx + dy * S.ny) < lo; };
 function ddStop(quiet) {
   const E = DD.on; if (!E) return; DD.on = null; DD.wait = rr(480, 800);
   if (E.clock) G.clockLock = E.clock[0]; if (G.waypoint && dist(G.waypoint.x, G.waypoint.y, E.S.x, E.S.y) < 5) G.waypoint = null;
   for (const v of [...E.racers.map(r => r.v), ...E.own]) { v.keep = false; if (vehicles.includes(v) && v !== P.car && !v.dead && v.driver === 'ai' && !v.shot) { v.role = 'traffic'; if (!v.ai || v.ai.kind === 'racer') aiInitRoute(v, null, null, 'traffic'); } }
   for (const q of E.folk) if (!q.job && !q.gone && inView(q.x, q.y, 20)) arrFlee(q);
-  if (E.me && !E.me.won && G.stars > 0) DD.fled = { t: 0 };   // still to shake the police off
+  if (E.me && G.stars > 0) DD.fled = { t: 0 };   // still to shake the police off
   if (!quiet) { toast('Công an giải tán đám đua xe: ' + E.caught + ' người bị đưa về đồn', 4); if (dist(P.x, P.y, E.S.x, E.S.y) < 1200) xpGain(30, 'đêm đua xe'); save(); }
 }
-// how far round: whole points of the line, minus what is left to the next one
-function ddProg(E, q, x, y) { const p = E.pts || (E.pts = ddPts(E, ...seAt(E.S, -8, 0), 0)), n = p.length >> 1; while (q.i < n - 1 && dist(x, y, p[2 * q.i], p[2 * q.i + 1]) < 130) q.i++; return q.i * 1e4 - dist(x, y, p[2 * q.i], p[2 * q.i + 1]); }
+// how much of the way is behind, 0..1
+const ddProg = (E, x, y) => 1 - dist(x, y, E.F.x, E.F.y) / E.d0;
 function ddTick(dt) {
   if (G.state !== 'play') return; const E = DD.on;
   if (DD.fled) { DD.fled.t += dt; if (G.over) DD.fled = null; else if (G.stars === 0) { DD.fled = null; G.money += DD.OUT; sfxSuccess(); bigMsg('THOÁT VÒNG VÂY', 'Cắt đuôi được công an · +' + fmtMoney(DD.OUT), 'good', 3.4); xpGain(60, 'thoát vòng vây'); save(); } }
@@ -164,13 +165,13 @@ function ddCount(E, S, dt) {
   if (n !== E.last) { E.last = n; if (n > 0) { if (dist(P.x, P.y, S.x, S.y) < 600) bigMsg(String(n), '', 'good', 0.8); sfxBeep(false); } else { bigMsg('ĐUA!', '', 'good', 0.9); sfxBeep(true); } }
   if (E.cd > 0.6) return; E.st = 2; E.r0 = E.t; for (const r of E.racers) r.v.ai.hold = false;
 }
-function ddOrder(E) { const L = E.racers.filter(r => !r.out).map(r => ({ r, p: ddProg(E, r, r.v.x, r.v.y) })); if (E.me && P.car === E.me.v) L.push({ me: true, p: ddProg(E, E.me, P.car.x, P.car.y) }); L.sort((a, b) => b.p - a.p); return L; }
+function ddOrder(E) { const L = E.racers.filter(r => !r.out).map(r => ({ r, p: ddProg(E, r.v.x, r.v.y) })); if (E.me && P.car === E.me.v) L.push({ me: true, p: ddProg(E, P.car.x, P.car.y) }); L.sort((a, b) => b.p - a.p); return L; }
 function ddRace(E, S, dt) {
   { const [x, y] = seAt(S, 26, -46); castGo(E.fg, x, y, 30, dt); }
-  const L = ddOrder(E), n = (E.pts.length >> 1) - 1; E.ord = L; E.rank = 1 + L.findIndex(q => q.me); E.pct = L[0] ? Math.min(1, L[0].p / 1e4 / n) : 1;
-  if (E.me && E.me.i >= n && P.car && dist(P.car.x, P.car.y, ...seAt(S, 60, 0)) < 90) ddFinish(E);
+  const L = ddOrder(E); E.ord = L; E.rank = 1 + L.findIndex(q => q.me); E.pct = L[0] ? L[0].p : 1; ddHome(E);
   if (E.pct > 0.52 || E.t - E.r0 > 45 || !L.length) ddBust(E, S);
 }
+const ddHome = E => { if (E.me && P.car === E.me.v && dist(P.car.x, P.car.y, E.F.x, E.F.y) < 90) ddFinish(E); };   // over the line, the police on one's heels or not
 function ddFinish(E) { if (E.me.won) return; E.me.won = E.rank; const pay = E.rank === 1 ? DD.PRIZE : E.rank === 2 ? DD.PRIZE / 3 : 0; if (pay) { G.money += pay; sfxCash(); bigMsg(E.rank === 1 ? 'VỀ NHẤT GIỮA VÒNG VÂY' : 'VỀ NHÌ', '+' + fmtMoney(pay), 'good', 3); xpGain(80, 'đua xe đêm'); save(); } }
 /* ---------- the police ---------- */
 function ddBust(E, S) {
@@ -178,14 +179,14 @@ function ddBust(E, S) {
   // the cars come from both ends of the street
   E.slots = [[-92, 24, 0], [92, -24, Math.PI], [-8, 26, 0]].slice(0, few ? 2 : 3).map(([u, o, a]) => { const [x, y] = seAt(S, u, o); return { T: [x, y, E.A + a], u, J: null }; });
   for (const q of E.slots) { const R = roadSpot(q.T[0], q.T[1], 330, 800, 'police', true) || roadSpot(q.T[0], q.T[1], 260, 1100, 'police', false); q.at = R; const v = R && makeVehicle('police', R.x, R.y, R.a, { driver: 'ai', role: 'arrest' }); if (!v) continue; v.keep = true; v.siren = true; v.ai = arrAi(q.T[0], q.T[1], 46); q.v = v; E.cars.push(v); }
-  bigMsg('CÔNG AN ẬP TỚI!', E.me ? 'Bỏ chạy, cắt đuôi rồi về đích nhận tiền' : 'Đám đông bỏ chạy tán loạn', 'bad', 3.4); sfxWanted();
+  bigMsg('CÔNG AN ẬP TỚI!', E.me ? 'Chạy thẳng về đích nhận tiền, rồi cắt đuôi công an' : 'Đám đông bỏ chạy tán loạn', 'bad', 3.4); sfxWanted();
   if (E.me && P.car === E.me.v) { setStars(Math.max(G.stars, 2)); }
   // the racers scatter; the one at the back is pulled over
   const run = E.racers.filter(r => !r.out); for (const r of run) aiInitRoute(r.v, null, null, 'flee'); E.vic = run.slice().sort((a, b) => dist2(a.v.x, a.v.y, P.x, P.y) - dist2(b.v.x, b.v.y, P.x, P.y))[0] || null; E.vicT = 5;
   if (E.bet) { E.win = E.lead && E.lead.r === E.bet; toast(E.win ? 'Xe anh cược đang dẫn đầu! Nhà cái ôm tiền chạy, đuổi theo bấm G lấy tiền' : 'Xe anh cược không dẫn đầu, mất tiền cược', 4.5); if (!E.win) { E.bet = null; E.betN = ''; } }
 }
 function ddRaid(E, S, dt, d) {
-  E.t3 += dt; const near = Math.min(1e9, ...E.cars.map(v => dist(v.x, v.y, S.x, S.y)));
+  E.t3 += dt; ddHome(E); const near = Math.min(1e9, ...E.cars.map(v => dist(v.x, v.y, S.x, S.y)));
   if (!E.go && (near < 420 || E.t3 > 5)) { E.go = E.t3 || 0.01; const C = E.folk.filter(q => q.r === 'crowd'), n = Math.min(E.slots.length * 2 + 1, Math.floor(C.length * 0.5)); C.sort(() => Math.random() - 0.5).forEach((q, i) => { q.w = rr(0, 1.1); q.bad = i < n; }); for (const q of E.folk) { if (q.w === undefined) q.w = 0.2; q.act = null; q.emo = 'scared'; q.sp = q.r === 'bk' ? 47 : rr(48, 60); q.ra = Math.atan2(S.dy, S.dx) + (q.k % 2 || q.r === 'bk' ? 0 : Math.PI) + rr(-0.25, 0.25); q.t = 0; } if (d < 700) for (const q of C.slice(0, 2)) { q.say = pick(SAY.bkFlee); q.sayT = 2.5; voxEnt(q, q.say, 'Y'); } }
   if (E.go) for (const q of E.folk) {
     if (q.sayT > 0) q.sayT -= dt; if (q.job || q.gone || q.held || (q.w -= dt) > 0) continue; q.t += dt;
@@ -228,8 +229,8 @@ function ddObjective() {
   const E = DD.on; if (!E) return DD.fled && G.stars > 0 ? ['Cắt đuôi <b>công an</b>', 'TRỐN KỸ TỚI KHI HẾT SAO · THƯỞNG ' + fmtMoney(DD.OUT)] : null; const d = dist(P.x, P.y, E.S.x, E.S.y), b = E.betN ? ' · CƯỢC ' + E.betN : '';
   if (E.st === 0) return ['<b>Đua xe đêm</b>', (d > 420 ? Math.round(d * 0.1) + ' M · TỚI XEM' : 'XUẤT PHÁT SAU ' + Math.ceil(E.T) + ' GIÂY') + b];
   if (E.st === 1) return ['<b>Đua xe đêm</b>', 'CHUẨN BỊ' + b];
-  if (E.st === 2) return ['<b>Đua xe đêm</b>' + (E.me ? ' · hạng <b>' + (E.rank || 1) + '</b>' : ''), (E.ord && E.ord[0] ? 'DẪN ĐẦU: ' + (E.ord[0].me ? 'ANH' : E.ord[0].r.n) : '') + b];
-  return ['<b>Công an vây bắt</b>', E.me && !E.me.won ? 'CHẠY VỀ ĐÍCH, CẮT ĐUÔI CÔNG AN' : 'ĐÃ BẮT ' + E.caught + ' NGƯỜI' + (E.win && E.bet ? ' · ĐUỔI THEO NHÀ CÁI' : '')];
+  if (E.st === 2) return ['<b>Đua xe đêm</b>' + (E.me ? ' · hạng <b>' + (E.rank || 1) + '</b>' : ''), (E.ord && E.ord[0] ? 'DẪN ĐẦU: ' + (E.ord[0].me ? 'ANH' : E.ord[0].r.n) : '') + (E.me ? ' · ĐÍCH ' + Math.round(dist(P.x, P.y, E.F.x, E.F.y) * 0.1) + ' M' : '') + b];
+  return ['<b>Công an vây bắt</b>', E.me && !E.me.won ? 'CHẠY VỀ ĐÍCH ' + Math.round(dist(P.x, P.y, E.F.x, E.F.y) * 0.1) + ' M, CẮT ĐUÔI CÔNG AN' : 'ĐÃ BẮT ' + E.caught + ' NGƯỜI' + (E.win && E.bet ? ' · ĐUỔI THEO NHÀ CÁI' : '')];
 }
 function ddDraw() {
   const E = DD.on; arrDraw(); if (!E) return; const S = E.S;

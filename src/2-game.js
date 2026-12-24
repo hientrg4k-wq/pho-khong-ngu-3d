@@ -1565,7 +1565,7 @@ function pedPanicCheck(dt) {
 const MINFO = {
   giao: { who: 'CÔ BA · CHỢ ĐÊM', title: 'Giao Gốm Gấp', text: 'Khách bên kia thành phố đặt một bình gốm Bát Tràng. Chạy cho kịp giờ nhưng đừng đâm đụng, bình mẻ là bị trừ tiền.', pay: '150.000 – 450.000₫' },
   xeom: { who: 'ANH TƯ · XE ÔM', title: 'Chạy Xe Ôm', text: 'Anh Tư bận nhậu, nhờ bạn chạy giùm 3 cuốc. Khách chỉ lên xe máy, chạy êm thì được thêm tiền boa.', pay: '3 cuốc + thưởng 80.000₫' },
-  dua: { who: 'BÉ NA · BỜ SÔNG', title: 'Đua Đêm Qua Cầu', text: 'Bé Na rủ ba tay đua khác chạy một vòng qua thành phố. Qua đủ các cột mốc, về nhất ăn trọn tiền cược.', pay: 'Nhất 450.000₫ · Nhì 150.000₫' },
+  dua: { who: 'BÉ NA · BỜ SÔNG', title: 'Đua Đêm Qua Cầu', text: 'Bé Na rủ ba tay đua khác chạy thẳng một mạch qua thành phố. Đi đường nào cũng được, về đích trước ăn trọn tiền cược.', pay: 'Nhất 450.000₫ · Nhì 150.000₫' },
   truy: { who: 'CHÚ SÁU · KHU TRUNG TÂM', title: 'Truy Đuổi Tên Trộm', text: 'Một tên trộm vừa cuỗm két tiền của chú Sáu rồi phóng xe bỏ chạy. Đâm hỏng xe hắn, nhặt lại két tiền.', pay: '380.000₫' },
 };
 const DEST_TYPES = ['block', 'market', 'park', 'downtown', 'pagoda', 'gas', 'hospital', 'parking', 'stadium'];
@@ -1674,19 +1674,15 @@ function mXeomUpdate(m, dt) {
     }
   }
 }
+// from the start straight to one finish on the far side of the city; any way there counts, there is nothing to pass
+// on the way (người dùng yêu cầu: dẫn thẳng tới điểm cuối, không phải đi qua từng cột mốc)
 function raceRoute(n0, n1, rnd) {
-  rnd = rnd || Math.random;
-  const list = [n0, n1];
-  let cur = n1, prev = n0, last = nodes[n1];
-  for (let k = 0; k < 4; k++) {
-    let cand = null;
-    for (let tries = 0; tries < 60; tries++) { const n = nodes[Math.floor(rnd() * N * N)]; if (!n.nb.length) continue; const d = dist(n.x, n.y, last.x, last.y); if (d > 1300 && d < 2500) { cand = n; break; } }
-    if (!cand) continue;
-    const path = astar(cur, cand.id, prev); if (!path || path.length < 2) continue;
-    for (let q = 1; q < path.length; q++) list.push(path[q]);
-    prev = path[path.length - 2]; cur = cand.id; last = cand;
+  rnd = rnd || Math.random; const A = nodes[n0]; let best = [n0, n1], bd = 0;
+  for (let t = 0; t < 80 && bd < 3300; t++) {
+    const n = nodes[Math.floor(rnd() * N * N)], d = n.nb.length ? dist(n.x, n.y, A.x, A.y) : 0; if (d <= bd) continue;
+    const path = astar(n1, n.id, n0); if (path && path.length > 2) { best = [n0].concat(path); bd = d; }
   }
-  return list;
+  return best;
 }
 function racePolyline(s, route, lat) {
   const pts = [s.x, s.y];
@@ -1717,9 +1713,7 @@ function mDuaStart(m) {
   cam.x = pc.x; cam.y = pc.y;
   const route = raceRoute(n0, nb, raceRand());
   raceBegin(m);
-  m.cps = [];
-  for (let k = 4; k < route.length - 1; k += 4) m.cps.push({ x: nodes[route[k]].x, y: nodes[route[k]].y });
-  const fin = nodes[route[route.length - 1]]; m.cps.push({ x: fin.x, y: fin.y });
+  const fin = nodes[route[route.length - 1]]; m.cps = [{ x: fin.x, y: fin.y }];   // the finish, nothing else
   raceLineSet(m, A, route);
   m.racers = [];
   const slots = [[250, -22], [180, 22], [180, -22]], skills = [0.96, 0.91, 0.86], cols = ['#d62828', '#1d4ed8', '#e5e5e5'];
@@ -1731,14 +1725,15 @@ function mDuaStart(m) {
     m.racers.push(v);
   }
   m.pcp = 0; m.stage = 'count'; m.cd = 3.6; m.finishers = 0; m.finishT = -1; m.lastN = 99;
-  m.obj = 'Về nhất qua <b>' + m.cps.length + ' cột mốc</b>';
+  m.obj = 'Về <b>đích</b> trước ba tay đua kia';
 }
+const raceLeft = m => { const f = m.cps[m.cps.length - 1]; return ' · ĐÍCH ' + Math.round(dist(P.x, P.y, f.x, f.y) * 0.1) + ' M'; };
 function mDuaUpdate(m, dt) {
   if (m.stage === 'count') {
     m.cd -= dt; const n = Math.ceil(m.cd - 0.6);
     if (n !== m.lastN) { m.lastN = n; if (n > 0) { bigMsg(String(n), '', 'good', 0.8); sfxBeep(false); } else { bigMsg('ĐUA!', '', 'good', 0.9); sfxBeep(true); } }
     if (m.cd <= 0.6) { m.stage = 'race'; for (const r of m.racers) r.ai.hold = false; }
-    m.sub = RACE_TRACKS[m.track].name.toUpperCase() + ' · MỐC 0/' + m.cps.length + raceSub(m);
+    m.sub = RACE_TRACKS[m.track].name.toUpperCase() + raceLeft(m) + raceSub(m);
     return;
   }
   for (const r of m.racers) {
@@ -1761,9 +1756,9 @@ function mDuaUpdate(m, dt) {
   const prog = (i, x, y) => i * 1e5 - (m.cps[i] ? dist(x, y, m.cps[i].x, m.cps[i].y) : 0);
   const me = prog(m.pcp, P.x, P.y);
   let rank = 1; for (const r of m.racers) { if (!r.ai) continue; if (r.ai.done || prog(r.ai.cp, r.x, r.y) > me) rank++; }
-  m.sub = 'MỐC ' + m.pcp + '/' + m.cps.length + ' · HẠNG ' + rank + '/4' + raceSub(m);
+  m.sub = 'HẠNG ' + rank + '/4' + raceLeft(m) + raceSub(m);
   if (!v || !v.mission) { m.offT = (m.offT || 0) + dt; m.obj = 'Quay lại <b>xe đua</b>!'; if (m.offT > 12) return endMission(false, 'Bỏ cuộc giữa đường đua'); }
-  else { m.offT = 0; m.obj = 'Về nhất qua <b>' + m.cps.length + ' cột mốc</b>'; if (v.dead) return endMission(false, 'Xe đua hỏng nặng'); }
+  else { m.offT = 0; m.obj = 'Về <b>đích</b> trước ba tay đua kia'; if (v.dead) return endMission(false, 'Xe đua hỏng nặng'); }
   if (m.finishT > 0 && G.t - m.finishT > 45) endMission(false, 'Đối thủ về đích từ lâu rồi');
 }
 function mTruyStart(m) {
@@ -1866,7 +1861,7 @@ function pickupsUpdate() {
   }
 }
 function gpsUpdate(dt) {
-  const tgt = missionTarget() || G.waypoint || zombieHelpTarget();
+  const tgt = missionTarget() || ddTarget() || G.waypoint || zombieHelpTarget();
   G.gpsTarget = tgt;
   if (!tgt) { G.gps = null; return; }
   if (!G.mission && G.waypoint && dist(P.x, P.y, tgt.x, tgt.y) < 70) { G.waypoint = null; G.gps = null; toast('Đã tới điểm đánh dấu'); return; }
@@ -1885,6 +1880,12 @@ function gpsUpdate(dt) {
   if (!path) { G.gps = null; return; }
   const pts = [P.x, P.y]; for (const id of path) pts.push(nodes[id].x, nodes[id].y); pts.push(tgt.x, tgt.y);
   G.gps = pts;
+}
+// the place d units ahead on the way the GPS shows
+function gpsAhead(d) {
+  const g = G.gps; if (!g || g.length < 4) return null;
+  for (let i = 2; i < g.length; i += 2) { const l = Math.hypot(g[i] - g[i - 2], g[i + 1] - g[i - 1]); if (l >= d && l > 0) return { x: lerp(g[i - 2], g[i], d / l), y: lerp(g[i - 1], g[i + 1], d / l) }; d -= l; }
+  return { x: g[g.length - 2], y: g[g.length - 1] };
 }
 function attractUpdate(dt) {
   G.attractT -= dt;

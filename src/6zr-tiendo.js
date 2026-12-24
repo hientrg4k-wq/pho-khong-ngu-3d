@@ -31,7 +31,7 @@ function mpPart(m) {
   const w3 = (w, n, left, all) => clamp((Math.max(0, w) + (w >= 0 && all ? 1 - left / all : 0)) / n, 0, 1);
   if (m.lead) return mpFar(m);
   if (m.id === 'story') {
-    const s = m.stage; if (!m.nv) return s === 'danh' ? 1 - mdLeft(m) / 3 : s === 'chay' ? m.k / (m.way.length - 1) : 0;
+    const s = m.stage; if (!m.nv) return s === 'danh' ? 1 - mdLeft(m) / 3 : s === 'chay' ? mpFar(m) : 0;
     if (m.nv === 2) return s === 'prep' ? BARS.length / 4 : w3(m.wave, 3, storyZAlive() + (m.toSpawn ? m.toSpawn.length : 0), m.wave >= 0 ? NV2_WAVES[m.wave].length : 0);
     if (m.w && m.w.k !== undefined) return w3(m.w.k, 3, storyZAlive() + m.w.q.length, 9);
     if (m.nv === 13) return w3(m.wave, 3, 1 - mpFoes(m.foes), 1);
@@ -45,7 +45,6 @@ function mpPart(m) {
     if (s === 'board' && m.surv) return m.surv.length ? (m.saved || 0) / m.surv.length : 0;
     if (s === 'choose' || s === 'meet' || s === 'cd') return 0.5;
   }
-  if (m.cps && m.cps.length) { const k = m.k !== undefined ? m.k : m.pcp || 0; return k / (m.cps.length * (m.laps || 1)); }
   return mpFar(m);
 }
 // how much of the way to the target is behind

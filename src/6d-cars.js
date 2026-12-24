@@ -127,10 +127,10 @@ function garageRestore(list) {
 }
 
 /* ---------- night race records and the ghost of the best run ---------- */
-const RACE_TRACKS = [{ name: 'Vòng Bờ Sông', seed: 11 }, { name: 'Vòng Phố Đêm', seed: 23 }, { name: 'Vòng Xuyên Thành', seed: 37 }];
+const RACE_TRACKS = [{ name: 'Chặng Bờ Sông', seed: 11 }, { name: 'Chặng Phố Đêm', seed: 23 }, { name: 'Chặng Xuyên Thành', seed: 37 }];
 const RACE = { next: 0, best: [] };
-try { const r = JSON.parse(localStorage.getItem('pkn-race') || 'null'); if (r && Array.isArray(r.best)) { RACE.next = r.next | 0; RACE.best = r.best; } } catch (e) { /* storage unavailable */ }
-function raceSave() { try { localStorage.setItem('pkn-race', JSON.stringify({ next: RACE.next, best: RACE.best })); } catch (e) { /* full or unavailable */ } }
+try { const r = JSON.parse(localStorage.getItem('pkn-race') || 'null'); if (r && r.v === 2 && Array.isArray(r.best)) { RACE.next = r.next | 0; RACE.best = r.best; } } catch (e) { /* storage unavailable */ }
+function raceSave() { try { localStorage.setItem('pkn-race', JSON.stringify({ v: 2, next: RACE.next, best: RACE.best })); } catch (e) { /* full or unavailable */ } }
 const fmtRace = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
 function raceTrackInfo() {
   const i = RACE.next % RACE_TRACKS.length, b = RACE.best[i];

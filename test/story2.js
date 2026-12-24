@@ -30,11 +30,13 @@ const { openGame, checker } = require('./lib.js');
 
     // NV6: Bé Na's race on the cross-island road
     const m6 = next();
-    res.nv6 = !!m6 && m6.nv === 6 && P.car === m6.car && m6.na.story.includes(NA_LOOK) && m6.cps.length >= 6 && m6.cps.every(q => q.x > 7700);
+    res.nv6 = !!m6 && m6.nv === 6 && P.car === m6.car && m6.na.story.includes(NA_LOOK) && m6.end.x > 7700 && m6.d0 > 5000;
     step(60 * 5); res.go = m6.stage === 'race';
     const n0 = { x: m6.na.x, y: m6.na.y }; step(60 * 3); res.naMoves = dist(n0.x, n0.y, m6.na.x, m6.na.y) > 40;
-    for (let k = 0; k < 20 && G.mission === m6; k++) { const q = m6.cps[m6.k]; park(P.car, q.x, q.y); step(2); }
-    res.win6 = STORY.done === 6 && STORY.f.na;
+    // one finish: the GPS leads there, zombies come on the way, and driving straight up to it wins
+    const zs = []; for (const f of [0.3, 0.65]) { park(P.car, lerp(m6.start.x, m6.end.x, f), lerp(m6.start.y, m6.end.y, f)); G.gpsT = 0; step(4); zs.push(m6.herds); } res.dir6 = [zs, missionTarget() === m6.end, G.mission === m6];
+    park(P.car, m6.end.x, m6.end.y); step(2);
+    res.win6 = STORY.done === 6 && STORY.f.na && zs[0] === 1 && zs[1] === 2 && res.dir6[1] && res.dir6[2];
 
     // NV7: medicine from the snow station in the north, the thief, back to base
     const m7 = next();
@@ -98,13 +100,14 @@ const { openGame, checker } = require('./lib.js');
     enterCar(m11.van); const p11 = gara(); park(m11.van, p11.x, p11.y); step(3);
     res.win11 = STORY.done === 11;
 
-    // NV12: the bus across the island: avenue, Gia Lâm, the west coast ring road, the bay bridge, the beach
+    // NV12: the bus straight to the beach in the south; what happens on the way comes by the way covered
     const m12 = next();
-    res.nv12 = !!m12 && m12.nv === 12 && m12.bus.type === 'bus' && m12.cps.length >= 7 && m12.cps[m12.cps.length - 1].end;
-    res.route = m12.cps.map(q => [Math.round(q.x), Math.round(q.y), q.name]);
+    res.nv12 = !!m12 && m12.nv === 12 && m12.bus.type === 'bus' && m12.end.y > 8500;
+    res.route = [Math.round(m12.end.x), Math.round(m12.end.y), Math.round(m12.d0)]; const b0 = { x: m12.bus.x, y: m12.bus.y };
     enterCar(m12.bus); step(2);
-    for (let k = 0; k < 20 && G.mission === m12; k++) { const q = m12.cps[m12.k]; park(m12.bus, q.x, q.y); step(2); }
-    res.kingB = !!m12.king;
+    res.dir12 = missionTarget() === m12.end; const evs = [];
+    for (let k = 1; k < 19 && G.mission === m12; k++) { const f = k / 20, n = nodes[nearestNodeClear(lerp(b0.x, m12.end.x, f), lerp(b0.y, m12.end.y, f))]; m12.bus.hp = 2600; park(m12.bus, n.x, n.y); G.gpsT = 0; step(2); evs.push(m12.k); }
+    res.kingB = !!m12.king && res.dir12 && m12.k === 5; res.evs = evs; park(m12.bus, m12.end.x, m12.end.y); step(2);
     res.win12 = STORY.done === 12 && !G.mission;  STORY.noLead = false;
     res.end = STORY.subs.concat(STORY.sub || []).some(q => /KẾT THÚC/.test(q.text)); step(60 * 2); res.end13 = [res.end, G.mission && G.mission.nv, STORY.next, G.state, G.over]; res.end = res.end && !!G.mission && G.mission.nv === 13;
     STORY.noLead = true;

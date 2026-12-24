@@ -242,9 +242,7 @@ function startOnlineRace(R) {
   NET.keep = null;
   const m = { id: 'duaon', c: CONTACTS.find(c => c.id === 'dua'), stage: 'lobby', R, obj: '', sub: '', earned: 0, pcp: 0, fin: 0, slot: -1, car: null, lastN: 99, racers: null };
   const route = raceRoute(R.n0, R.n1, mulberry32(R.s));
-  m.cps = [];
-  for (let k = 4; k < route.length - 1; k += 4) m.cps.push({ x: nodes[route[k]].x, y: nodes[route[k]].y });
-  const fin = nodes[route[route.length - 1]]; m.cps.push({ x: fin.x, y: fin.y });
+  const fin = nodes[route[route.length - 1]]; m.cps = [{ x: fin.x, y: fin.y }];
   raceLineSet(m, nodes[R.n0], route);
   G.mission = m;
   raceSeat(m);
@@ -298,9 +296,9 @@ function mDuaOnUpdate(m, dt) {
   const me = prog(m.pcp, P.x, P.y);
   let rank = 1;
   for (const p of list) { if (p.me || !p.r.rc) continue; if (p.r.rc[1] > 0 || prog(p.r.rc[0], p.r.x, p.r.y) > me) rank++; }
-  m.sub = 'MỐC ' + m.pcp + '/' + m.cps.length + ' · HẠNG ' + rank + '/' + list.length;
+  m.sub = 'HẠNG ' + rank + '/' + list.length + raceLeft(m);
   if (!v || !v.mission) { m.offT = (m.offT || 0) + dt; m.obj = 'Quay lại <b>xe đua</b>!'; if (m.offT > 12) return endMission(false, 'Bỏ cuộc giữa đường đua'); }
-  else { m.offT = 0; m.obj = 'Về nhất qua <b>' + m.cps.length + ' cột mốc</b>'; if (v.dead) return endMission(false, 'Xe đua hỏng nặng'); }
+  else { m.offT = 0; m.obj = 'Về <b>đích</b> trước mọi người'; if (v.dead) return endMission(false, 'Xe đua hỏng nặng'); }
 }
 
 /* ---------- drawing other players (3D) ---------- */

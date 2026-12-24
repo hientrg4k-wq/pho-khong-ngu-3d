@@ -155,8 +155,8 @@ function snv6Start(m) {
   enterCar(v); n.story.push(NA_LOOK); n.hp = n.maxHp = 900;
   const cps = []; for (let k = i0 + 5; k <= i1; k += 5) cps.push({ x: BROAD[k].x, y: BROAD[k].y });
   s2Ai(n, cps[cps.length - 1], cps.slice(), n.d.max * 0.78, 1e9);
-  Object.assign(m, { car: v, na: n, cps, k: 0, cd: 4, stage: 'cd', herds: 0, start: { x: A.x, y: A.y, a } });
-  m.obj = 'Đua với <b>Bé Na</b> qua cung đường xuyên miền'; m.tgt = cps[0];
+  const end = cps[cps.length - 1]; Object.assign(m, { car: v, na: n, end, d0: dist(A.x, A.y, end.x, end.y), cd: 4, stage: 'cd', herds: 0, start: { x: A.x, y: A.y, a } });
+  m.obj = 'Đua với <b>Bé Na</b> qua cung đường xuyên miền'; m.tgt = end;
   storySay('', 'Đèo tuyết, cung đường xuyên miền. Bé Na, tay đua đêm, hẹn anh ở đây.', 3.6);
   storySay('Bé Na', 'Nghe nói anh lái giỏi? Thắng em thì em theo anh. Thua thì giao xe đây!', 3.6);
   storySay('Bé Na', 'Từ đèo tuyết xuống tới cồn cát. Coi chừng zombie trên đường nha!', 3.2);
@@ -171,22 +171,18 @@ function snv6Update(m, dt) {
     if (m.cd <= 0) { m.stage = 'race'; n.ai.waitT = 0; bigMsg('XUẤT PHÁT!', '', 'good', 1.2); sfxStart(); }
     return;
   }
-  const c = P.car;
-  if (!c) { m.obj = 'Lên <b>xe</b>, cuộc đua đang chạy'; m.tgt = s2Lost(v) ? m.cps[m.k] : v; } else { m.obj = 'Qua mốc <b>' + (m.k + 1) + '/' + m.cps.length + '</b> trước Bé Na'; m.tgt = m.cps[m.k]; }
-  if (c && dist(c.x, c.y, m.cps[m.k].x, m.cps[m.k].y) < 120) {
-    m.k++; sfxPickup();
-    if (m.k >= m.cps.length) {
-      STORY.f.na = true; storySave();
-      storySay('Bé Na', 'Được! Em chịu anh. Từ giờ em theo đội anh, lái xe cho cả nhóm.', 3.4);
-      return storyWin(m, 'Thắng Bé Na · cô ấy vào đội', 300000);
-    }
-    if ((m.k === 2 || m.k === 5) && m.cps[m.k + 1]) { const q = m.cps[m.k + 1]; s2Herd(q.x, q.y, 6, m.k === 5 ? 1 : 0); storySay('Bé Na', m.k === 2 ? 'Zombie trên đường kìa! Lách đi!' : 'Con to quá! Đừng đâm thẳng!', 2.2); }
+  // one finish at the end of the road; zombies wait on whatever way the player takes there
+  const c = P.car, E = m.end, d = dist(P.x, P.y, E.x, E.y), nd = dist(n.x, n.y, E.x, E.y);
+  if (!c) { m.obj = 'Lên <b>xe</b>, cuộc đua đang chạy'; m.tgt = s2Lost(v) ? E : v; } else { m.obj = 'Về <b>đích</b> trước Bé Na'; m.tgt = E; }
+  if (c && d < 120) {
+    STORY.f.na = true; storySave();
+    storySay('Bé Na', 'Được! Em chịu anh. Từ giờ em theo đội anh, lái xe cho cả nhóm.', 3.4);
+    return storyWin(m, 'Thắng Bé Na · cô ấy vào đội', 300000);
   }
-  const naK = m.cps.length - n.ai.via.length;
-  if (n.ai.arrived && !n.ai.via.length && dist(n.x, n.y, m.cps[m.cps.length - 1].x, m.cps[m.cps.length - 1].y) < 160) return storyFail(m, 'Bé Na về đích trước');
-  const lead = m.k > naK || (m.k === naK && c && dist(c.x, c.y, m.cps[m.k].x, m.cps[m.k].y) < dist(n.x, n.y, m.cps[m.k].x, m.cps[m.k].y));
-  m.sub = 'MỐC ' + m.k + '/' + m.cps.length + ' · ' + (lead ? 'ANH DẪN ĐẦU' : 'BÉ NA DẪN ĐẦU');
-  m.ring = { x: m.cps[m.k].x, y: m.cps[m.k].y, r: 110 };
+  if (c && m.herds < 2 && 1 - d / m.d0 > [0.2, 0.55][m.herds]) { const q = gpsAhead(850) || E; s2Herd(q.x, q.y, 6, m.herds); storySay('Bé Na', m.herds ? 'Con to quá! Đừng đâm thẳng!' : 'Zombie trên đường kìa! Lách đi!', 2.2); m.herds++; }
+  if (n.ai.arrived && !n.ai.via.length && nd < 160) return storyFail(m, 'Bé Na về đích trước');
+  m.sub = 'ĐÍCH ' + s2M(P, E) + ' · ' + (d < nd ? 'ANH DẪN ĐẦU' : 'BÉ NA DẪN ĐẦU');
+  m.ring = { x: E.x, y: E.y, r: 110 };
 }
 
 /* ---------- NV7 · Đoàn xe thuốc (from the snow station in the north) ---------- */
@@ -462,28 +458,15 @@ function snv11Update(m, dt) {
 }
 
 /* ---------- NV12 · Chuyến xe cuối cùng (the bus across the whole island) ---------- */
-function s2Route() {
-  const near = (x, y, list) => { let b = null, bd = 1e18; for (const n of (list || nodes)) { if (!n.nb.length) continue; const d = dist2(n.x, n.y, x, y); if (d < bd) { bd = d; b = n; } } return b; };
-  const out = [], add = (n, name) => { if (n && !out.some(q => dist(q.x, q.y, n.x, n.y) < 300)) out.push({ x: n.x, y: n.y, name }); };
-  add(near(-250, AVE_Y), 'RA KHỎI THÀNH PHỐ');
-  add(near(-3000, AVE_Y), 'ĐẠI LỘ QUA GIA LÂM');
-  add(near(AVE_X0, AVE_Y), 'CỘT MỐC CUỐI ĐẠI LỘ');
-  if (ISLAND && RCHAIN.length > 10) {
-    const iOf = (x, y) => { let b = 0, bd = 1e18; RCHAIN.forEach((n, k) => { const d = dist2(n.x, n.y, x, y); if (d < bd) { bd = d; b = k; } }); return b; };
-    const ia = iOf(AVE_X0, AVE_Y), ib = iOf(RING_BR.x0, RING_BR.y), lo = Math.min(ia, ib), hi = Math.max(ia, ib), up = ib >= ia;
-    for (const f of [0.33, 0.66]) add(RCHAIN[Math.round(up ? lo + (hi - lo) * f : hi - (hi - lo) * f)], 'ĐƯỜNG VEN BIỂN TÂY');
-    add(RCHAIN[ib], 'CẦU VỊNH HẠ LONG');
-    add(near(RING_BR.x1 + 200, RING_BR.y), 'CUỐI CẦU');
-  }
-  const b = SIGHTS.find(s => s.key === 'bay') || SIGHTS[0];
-  out.push({ x: b.cx, y: b.cy, name: 'BÃI BIỂN SƠ TÁN', end: true });
-  return out;
-}
+// one target from the start: the beach; what happens on the way comes by how much of the way is behind (NV12_AT)
+const NV12_AT = [0.08, 0.26, 0.44, 0.6, 0.76];
+const s2Beach = () => { const b = SIGHTS.find(s => s.key === 'bay') || SIGHTS[0]; return { x: b.cx, y: b.cy }; };
 function snv12Start(m) {
   s2Base();
   const g = STORY_GARA, v = s2Car('bus', g.x, g.y, { color: '#c9b37a' }, 300); if (!v) return false;
   v.hp = v.maxHp = 2600; v.story.push(SAU_LOOK, THAO_LOOK, HUNG_LOOK, TU_LOOK, KHANH_LOOK); if (STORY.f.na) v.story.push(NA_LOOK);
-  Object.assign(m, { bus: v, cps: s2Route(), k: 0, stage: 'board', ev: {}, outT: 0, air: 46 * 3600 });
+  Object.assign(m, { bus: v, end: s2Beach(), k: 0, stage: 'board', ev: {}, outT: 0, air: 46 * 3600 });
+  m.d0 = dist(v.x, v.y, m.end.x, m.end.y);
   m.obj = 'Lên <b>xe buýt gia cố</b>'; m.tgt = v;
   storySay('Thiếu tá Phong (đài)', 'Không kích bắt đầu lúc 6 giờ sáng. Còn sống thì ra khỏi thành phố ngay.', 3.8);
   storySay('Chú Sáu', 'Mọi người lên xe hết rồi. Minh, lái đi. Chuyến xe cuối cùng.', 3);
@@ -493,7 +476,7 @@ function snv12Event(m, k) {
   const v = m.bus, ally = STORY.f.ally;
   if (m.ev[k]) return; m.ev[k] = true;
   if (k === 0) {
-    storySay('Thiếu tá Phong (đài)', 'Căn cứ quân đội đã thất thủ! Không về căn cứ! Đi đường ven biển tây, qua cầu vịnh ra bãi biển phía nam, tàu sẽ đón!', 4.6);
+    storySay('Thiếu tá Phong (đài)', 'Căn cứ quân đội đã thất thủ! Không về căn cứ! Ra bãi biển phía nam, tàu sẽ đón!', 4);
     const foes = GANG_DEFS.filter((d, i) => i !== ally && i < 3);
     if (foes.length) { s2Crew(callBackup(pick(foes), v.x, v.y, { hostile: true, chase: true, force: true })); storySay('Bé Na', 'Xe băng chặn đầu! Tụi nó muốn cướp xe buýt!', 2.6); }
     if (ally >= 0 && GANG_DEFS[ally]) { s2Crew(callBackup(GANG_DEFS[ally], v.x, v.y, { force: true, chase: true })); toast('Băng ' + GANG_DEFS[ally].name + ' hộ tống đoàn xe', 3); }
@@ -502,11 +485,10 @@ function snv12Event(m, k) {
     if (STORY.f.spared) { storySay('Tùng (bộ đàm)', 'Thằng taxi! Tao trả ơn đây. Anh em Trẻ Trâu chặn hậu cho xe buýt!', 3.4); }
     else { if (pk && pk.crew) gangProvoke(pk.crew); storySay('Đàn em Trẻ Trâu', 'Nó giết anh Tùng! Phục kích nó!', 2.6); }
   } else if (k === 2 || k === 3) {
-    const q = m.cps[k + 1]; if (q) s2Herd(q.x, q.y, 9, k === 3 ? 2 : 1);
+    const q = gpsAhead(1000) || m.end; s2Herd(q.x, q.y, 9, k === 3 ? 2 : 1);
     storySay('Bác sĩ Hùng', k === 2 ? 'Cả đàn ở phía trước! Đừng dừng xe!' : 'Thêm một đàn nữa! Tông qua đi Minh!', 2.4);
   } else if (k === 4) {
-    m.king = s2King((RING_BR.x0 + RING_BR.x1) / 2, RING_BR.y, 1800);
-    storySay('Thảo', 'Anh Minh… trên cầu… nó đứng đó!', 2.4);
+    const q = gpsAhead(1100) || m.end; m.king = s2King(q.x, q.y, 1800);
     storySay('Đại úy Khánh', 'Zombie chúa! Lách qua nó, bắn từ cửa sổ!', 2.4);
   }
 }
@@ -518,17 +500,16 @@ function snv12Update(m, dt) {
   if (m.stage === 'board') { m.sub = air; if (P.car === v) { m.stage = 'go'; snv12Event(m, -1); } return; }
   m.outT = P.car === v ? 0 : m.outT + dt;
   if (m.outT > 40) return storyFail(m, 'Anh bỏ mọi người lại trên xe buýt');
-  const q = m.cps[m.k];
-  m.obj = P.car === v ? 'Lái xe buýt · <b>' + q.name + '</b> (' + (m.k + 1) + '/' + m.cps.length + ')' : 'Quay lại <b>xe buýt</b>';
-  m.tgt = P.car === v ? q : v; m.ring = { x: q.x, y: q.y, r: q.end ? 140 : 170 };
+  const q = m.end;
+  m.obj = P.car === v ? 'Lái xe buýt tới <b>bãi biển sơ tán</b>' : 'Quay lại <b>xe buýt</b>';
+  m.tgt = P.car === v ? q : v; m.ring = { x: q.x, y: q.y, r: 140 };
   m.sub = air + ' · XE ' + Math.round(100 * v.hp / v.maxHp) + '% · ' + s2M(v, q);
-  if (P.car === v && dist(v.x, v.y, q.x, q.y) < m.ring.r) {
-    if (q.end) {
-      if (Math.abs(v.vf || 0) > 60) return hintFlash('DỪNG XE Ở BÃI BIỂN');
-      return storyWin(m, 'Cả đoàn thoát ra bãi biển sơ tán', 1000000);
-    }
-    snv12Event(m, m.k); m.k++; sfxPickup();
+  if (P.car !== v) return;
+  if (dist(v.x, v.y, q.x, q.y) < 140) {
+    if (Math.abs(v.vf || 0) > 60) return hintFlash('DỪNG XE Ở BÃI BIỂN');
+    return storyWin(m, 'Cả đoàn thoát ra bãi biển sơ tán', 1000000);
   }
+  if (m.k < NV12_AT.length && 1 - dist(v.x, v.y, q.x, q.y) / m.d0 > NV12_AT[m.k]) snv12Event(m, m.k++);
 }
 
 /* ---------- the endings ---------- */
@@ -550,5 +531,5 @@ STORY_NV.push(
   { name: 'BÃI XE TRẺ TRÂU', line: 'Đánh chiếm bãi xe Trẻ Trâu ở Gia Lâm. Tha hay hạ Tùng Bốc Đầu?', text: 'Cùng băng đồng minh đánh vào bãi xe Trẻ Trâu ở Gia Lâm. Tùng Bốc Đầu thua sẽ đầu hàng: tha hay hạ, lựa chọn đi theo tới chuyến xe cuối.', start: snv9Start, update: snv9Update, clock: 23, rain: 0.3 },
   { name: 'BẮT TAY KẺ THÙ', line: 'Tới trụ sở công an, cùng Đại úy Khánh giữ qua 3 đợt zombie.', text: 'Hồi 3, còn 48 giờ. Tới trụ sở công an khi không bị truy nã, giữ trụ sở qua 3 đợt zombie cùng Đại úy Khánh để ông mở Cầu Đông.', start: snv10Start, update: snv10Update, clock: 23, rain: 0.8, act: 'HỒI 3 · PHÁ VÒNG VÂY' },
   { name: 'CẢM TỬ QUA CẢNG', line: 'Siêu xe tới cảng, giữ vòng 12 giây quanh xe thép, zombie chúa kéo tới.', text: 'Lái siêu xe tới bãi container ở cảng, giữ vòng quanh xe thép 12 giây để mở khóa trong khi zombie chúa kéo tới, rồi chở huyết thanh về gara.', start: snv11Start, update: snv11Update, clock: 0, rain: 0.85 },
-  { name: 'CHUYẾN XE CUỐI CÙNG', line: 'Xe buýt chở cả đoàn: đại lộ, Gia Lâm, đường ven biển tây, cầu vịnh, bãi biển.', text: 'Lái xe buýt gia cố chở mọi người qua đại lộ Đông Tây, Gia Lâm, đường vành đai ven biển tây, cầu vượt vịnh Hạ Long ra bãi biển sơ tán phía nam. Lựa chọn trước đây quyết định ai giúp, ai phục kích.', start: snv12Start, update: snv12Update, clock: 4, rain: 0.9 },
+  { name: 'CHUYẾN XE CUỐI CÙNG', line: 'Xe buýt chở cả đoàn ra thẳng bãi biển sơ tán phía nam.', text: 'Lái xe buýt gia cố chở mọi người ra thẳng bãi biển sơ tán phía nam, đi đường nào cũng được. Dọc đường có zombie, băng đảng và zombie chúa chặn xe. Lựa chọn trước đây quyết định ai giúp, ai phục kích.', start: snv12Start, update: snv12Update, clock: 4, rain: 0.9 },
 );

@@ -57,9 +57,9 @@ const { openGame, checker } = require('./lib');
     let m = G.mission; m.stage = 'race'; m.cd = 0; for (const rc of m.racers) rc.ai.hold = false;
     for (let i = 0; i < 120; i++) step(1);
     res.recording = m.rec.length >= 30;
-    // the whole track shows on the map and the GPS follows it; the checkpoints are on it, in order
+    // one finish far away and nothing to pass before it: the GPS ends there, driving straight up to it wins
     G.gpsT = 0; gpsUpdate(0.01);
-    res.track = m.line.length > 20 && m.cpLine.length === m.cps.length && m.cpLine.every((v, i) => i === 0 || v > m.cpLine[i - 1]) && !!G.gps && G.gps[G.gps.length - 2] === m.line[m.line.length - 2];
+    res.track = m.line.length > 8 && m.cps.length === 1 && dist(m.cps[0].x, m.cps[0].y, P.x, P.y) > 2500 && missionTarget() === m.cps[0] && !!G.gps && G.gps[G.gps.length - 2] === m.line[m.line.length - 2];
     drawMini(); openMap(); drawBigMap(); closeMap();
     m.raceT = 95.3; res.finish = raceFinish(m); res.best = RACE.best[0] && RACE.best[0].t;
     endMission(false, '', 0, true); if (P.car) exitCar(true);

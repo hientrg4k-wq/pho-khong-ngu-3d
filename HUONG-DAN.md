@@ -18,7 +18,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 
 ## Mở đầu và Hành trình
 
-**Mở đầu (khoảng 5 phút).** Anh là Minh, đang nợ bà Tám 5.000.000₫ và tối nay là hạn chót. Đánh ba người đòi nợ, lên **chiếc xe cam**, chạy thoát hai xe đen qua 5 mốc rồi tới tiệm Chú Sáu. Đoạn này không thua được. Muốn bỏ qua: **ESC → CỐT TRUYỆN → BỎ QUA MỞ ĐẦU**.
+**Mở đầu (khoảng 5 phút).** Anh là Minh, đang nợ bà Tám 5.000.000₫ và tối nay là hạn chót. Đánh ba người đòi nợ, lên **chiếc xe cam**, chạy thoát hai xe đen, theo mũi tên **thẳng tới tiệm Chú Sáu**. Đoạn này không thua được. Muốn bỏ qua: **ESC → CỐT TRUYỆN → BỎ QUA MỞ ĐẦU**.
 
 **Hành trình (phím H).** Ô nhỏ ở góc phải (điện thoại: dưới bản đồ nhỏ) luôn ghi **việc nên làm tiếp**. Bấm **H** hoặc chạm vào ô để xem cả danh sách, bấm **CHỈ ĐƯỜNG** để có mũi tên dẫn tới. Xong hết việc của một chặng thì được thưởng và **mở khóa**:
 
@@ -226,7 +226,7 @@ Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc 
 | Nhiệm vụ | Làm gì | Thưởng |
 | --- | --- | --- |
 | **NV5 · Nghĩa địa xe** | Ban ngày. Tới **bãi xe siêu thị khu đông**, vào chiếc **SUV**, ngồi yên **8 giây nối dây** (xe chưa chạy được) trong khi zombie đập cửa, rồi lái về gara: SUV được **gia cố** (máu gấp đôi) và thành xe của anh | 250.000₫ |
-| **NV6 · Bé Na** | Đèo tuyết, **cung đường xuyên miền** phía đông. Đua siêu xe với **Bé Na** qua các **vòng vàng** từ đèo tuyết xuống cồn cát, có đàn zombie trên đường. Về trước thì Bé Na vào đội; Bé Na về trước là thất bại | 300.000₫ |
+| **NV6 · Bé Na** | Đèo tuyết, **cung đường xuyên miền** phía đông. Đua siêu xe với **Bé Na** từ đèo tuyết xuống cồn cát: mũi tên chỉ thẳng tới **vòng vàng ở đích**, đi đường nào cũng được, có đàn zombie trên đường. Về trước thì Bé Na vào đội; Bé Na về trước là thất bại | 300.000₫ |
 | **NV7 · Đoàn xe thuốc** | Lên **trạm y tế trên núi tuyết phía bắc**, lái **xe van chở thuốc** (Anh Tư ngồi trong) về gara, Trẻ Trâu đuổi đánh. Giữa đường một tên **xe máy giật thùng thuốc**: đuổi theo, bắn hoặc tông ngã nó, nhặt lại thùng thuốc (vòng vàng) rồi mang về gara | 350.000₫ |
 | **NV8 · Bàn thương lượng** | Gặp đại ca ở trụ sở **Hắc Long, Rắn Lục, Hổ Vàng** (đứng trong vòng vàng vài giây, không bị truy nã), rồi **chọn một băng** làm đồng minh (bấm nút hoặc phím 1–3). Một băng bị từ chối kéo tới gara: về giữ gara, băng đồng minh tới giúp | 300.000₫ |
 | **NV9 · Bãi xe Trẻ Trâu** | Đánh vào **bãi xe Trẻ Trâu ở Gia Lâm** cùng băng đồng minh. **Tùng Bốc Đầu** yếu sẽ đầu hàng: dọn hết đàn em rồi chọn **THA** hay **HẠ** Tùng | 400.000₫ |
@@ -239,7 +239,7 @@ Bấm **ESC → CỐT TRUYỆN**, rồi **BẮT ĐẦU CỐT TRUYỆN** (hoặc 
 | --- | --- | --- |
 | **NV10 · Bắt tay kẻ thù** | Tới **trụ sở công an** khi **không bị truy nã**. Cùng **Đại úy Khánh** và 4 công an giữ trụ sở qua **3 đợt** zombie (có con to). Khánh gục là thất bại | 400.000₫ |
 | **NV11 · Cảm tử qua cảng** | Lái **siêu xe** (có Bé Na nếu đã thắng cô ấy) tới **bãi container ở cảng**. Tới **xe thép**, đứng trong vòng vàng **12 giây** để mở khóa, **zombie chúa** và zombie kéo tới; rồi lái xe thép chở huyết thanh về gara | 500.000₫ |
-| **NV12 · Chuyến xe cuối cùng** | Lái **xe buýt gia cố** chở mọi người qua **cả đảo**: ra khỏi thành phố theo **đại lộ Đông Tây**, qua Gia Lâm, tới cột mốc cuối đại lộ, xuống **đường vành đai ven biển tây**, qua **cầu vượt vịnh Hạ Long** (zombie chúa đứng chặn trên cầu), tới **bãi biển sơ tán** phía nam. Băng không chọn phục kích, băng đồng minh hộ tống; tha Tùng thì Trẻ Trâu chặn hậu, hạ Tùng thì Trẻ Trâu phục kích | 1.000.000₫ |
+| **NV12 · Chuyến xe cuối cùng** | Lái **xe buýt gia cố** chở mọi người **thẳng tới bãi biển sơ tán** phía nam (mũi tên chỉ đường ngắn nhất, không phải qua điểm nào). Dọc đường có đàn zombie và **zombie chúa** đứng chặn. Băng không chọn phục kích, băng đồng minh hộ tống; tha Tùng thì Trẻ Trâu chặn hậu, hạ Tùng thì Trẻ Trâu phục kích | 1.000.000₫ |
 
 - **Kết thúc trọn vẹn**: cứu ít nhất 8 người ở NV4, thắng Bé Na ở NV6 và tha Tùng ở NV9. Thiếu một trong ba thì là kết thúc thường.
 
@@ -322,7 +322,7 @@ Trong thành phố có 4 người giao việc, các miền khác có thêm 7 ng�
 | --- | --- | --- | --- |
 | **Giao Gốm Gấp** | Cô Ba, chợ đêm | Chở bình gốm kịp giờ. Đâm đụng làm bình mẻ thì bị trừ tiền | 150.000 – 450.000₫ |
 | **Chạy Xe Ôm** | Anh Tư | Chở 3 khách bằng xe máy. Chạy êm được thêm tiền boa | 3 cuốc + thưởng 80.000₫ |
-| **Đua Đêm Qua Cầu** | Bé Na, bờ sông | Đua với 3 tay đua, đi qua đủ các cột mốc. Cả đường đua hiện trên bản đồ (đường xanh, cột mốc đánh số, Đ là đích), mũi tên trên mặt đường chạy theo đường đua | Nhất 450.000₫ · Nhì 150.000₫ |
+| **Đua Đêm Qua Cầu** | Bé Na, bờ sông | Đua với 3 tay đua **thẳng tới một đích** ở xa, không phải qua cột mốc nào. Bản đồ hiện đường tới đích (Đ là đích); biết đường tắt thì cứ đi | Nhất 450.000₫ · Nhì 150.000₫ |
 | **Truy Đuổi Tên Trộm** | Chú Sáu, trung tâm | Đâm hỏng xe tên trộm rồi nhặt lại két tiền | 380.000₫ |
 
 Người giao việc ở các miền: mỗi việc là vài **điểm dừng** có GPS chỉ đường; tới nơi thì dừng xe lại vài giây (dòng chữ báo đang làm gì), xong điểm này thì sang điểm sau, hết giờ là thất bại.
@@ -506,7 +506,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
   - **Sửa xe** như mới (20.000₫).
   - **Nâng cấp**: động cơ (3 cấp, nhanh hơn), lốp (3 cấp, bám đường hơn), nitro (2 cấp, đầy và nạp nhanh hơn).
   - **Cất xe**: giữ tối đa 3 xe, lần sau ghé gara nào cũng lấy ra được. Xe cất được lưu cùng game.
-- **Đua xe đêm**: có 3 đường đua (Vòng Bờ Sông, Vòng Phố Đêm, Vòng Xuyên Thành), mỗi lần nhận việc là một đường khác. Game nhớ **kỷ lục** của từng đường. Lần sau đua lại sẽ có **xe bóng mờ** chạy theo đúng đường kỷ lục của anh, và mỗi điểm kiểm tra hiện anh nhanh (−) hay chậm (+) hơn kỷ lục bao nhiêu giây.
+- **Đua xe đêm**: có 3 đường đua (Chặng Bờ Sông, Chặng Phố Đêm, Chặng Xuyên Thành), mỗi lần nhận việc là một đường khác. Game nhớ **kỷ lục** của từng đường. Lần sau đua lại sẽ có **xe bóng mờ** chạy theo đúng đường kỷ lục của anh.
 
 ## Thế giới
 
@@ -902,7 +902,7 @@ Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: 
 - **PHÁ HANG XÁC SỐNG**: nút **CHỈ ĐƯỜNG TỚI THÙNG THUỐC NỔ** đánh dấu trạm gác trên bản đồ (đang làm thì là nút **BỎ NHIỆM VỤ**).
 - **LỄ DUYỆT BINH**: các khối lính, đội cờ, xe bọc thép, xe tăng và trực thăng đi qua lễ đài trên ĐẠI LỘ. Bấm **G** để xem như phim. Xem hết được 100.000₫.
 - **CỨU TRỢ BÃO LŨ**: lái xe tải phát hàng ở 3 điểm, sau đó ra bến lấy ca nô đón dân trên nóc nhà ngập về lều cứu trợ.
-- **ĐUA XE ĐÊM**: buổi tối, đám đông tụ ở một đoạn phố. Lại gần nhà cái nhấn **G** để cược 100.000₫ (thắng ăn gấp 3), hoặc đỗ xe vào ô vàng để tự đua. Giữa chừng công an ập tới: ai bị bắt sẽ giơ tay, bị công an dẫn lên xe rồi xe chạy đi khuất. Nếu anh đua thì phải cắt đuôi công an mới được thưởng thêm.
+- **ĐUA XE ĐÊM**: buổi tối, đám đông tụ ở một đoạn phố. Lại gần nhà cái nhấn **G** để cược 100.000₫ (thắng ăn gấp 3), hoặc đỗ xe vào ô vàng để tự đua thẳng tới đích cách đó vài khu phố. Giữa chừng công an ập tới: ai bị bắt sẽ giơ tay, bị công an dẫn lên xe rồi xe chạy đi khuất. Nếu anh đua thì phải cắt đuôi công an mới được thưởng thêm.
 - **ĐẠI CHIẾN TOÀN THÀNH PHỐ**: đánh băng mạnh nhất, ba giai đoạn. Một: chiếm 3 khu cùng lúc (anh đánh một khu, anh em lo hai khu kia, cần ít nhất 2 khu). Hai: giữ khu khi địch phản công. Ba: đánh trụ sở và hạ đại ca. Thắng thì mọi khu của băng đó về tay anh, trụ sở của chúng bỏ trống 15 phút, thưởng 1.200.000₫. Dấu đỏ hai gạch chéo trên bản đồ là nơi đang đánh.
 - **ĐẠI DỊCH ZOMBIE**: 4 ngày 4 đêm ở một chốt giữa phố.
   - **Ban ngày**: tới khu nhiễm (dấu tím) đón 4 người dân (chấm xanh, lại gần là họ đi theo hoặc lên xe), nhặt thùng vật tư (ô vàng), về chốt đứng vào vòng vàng nhấn **G** để dựng rào. Xong sớm thì nhấn **G** ở đống lửa để tới đêm luôn.

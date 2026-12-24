@@ -12,9 +12,10 @@ const { openGame, checker } = require('./lib.js');
   s = await st(); c.check('đấm gục hết thì sang bước lên xe', s.st === 'xe', s);
   await p.evaluate(() => { const v = G.mission.car; P.x = v.x + 12; P.y = v.y + 20; tryAction(); }); await step(200, () => G.mission.stage === 'chay'); s = await st();
   const cars = await p.evaluate(() => G.mission.cars.length); c.check('lên xe: hai xe đen đuổi', s.st === 'chay' && cars === 2, { s, cars });
-  const way = await p.evaluate(() => { const m = G.mission, out = []; for (let k = 0; k < m.way.length - 1; k++) { const v = P.car, W = m.way[m.k]; v.x = W.x; v.y = W.y; v.vx = v.vy = 0; for (let i = 0; i < 12; i++) { update(1 / 30, 1 / 30); hudUpdate(1 / 30); } out.push(m.k + m.stage); } return out; });
-  s = await st(); c.check('qua đủ mốc thì tới tiệm Chú Sáu', s.st === 'tiem', { way, st: s.st });
-  await p.evaluate(() => { const m = G.mission, W = m.way[m.way.length - 1], v = P.car; v.x = W.x + 30; v.y = W.y; v.vx = v.vy = v.vf = v.speed = 0; }); await step(60, () => CUT.on);
+  // led straight to the shop from the first moment; the police stop the black cars once most of the way is behind
+  const way = await p.evaluate(() => { for (let i = 0; i < 3; i++) update(1 / 30, 1 / 30); const m = G.mission, S = STORY_SHOP(), v = P.car, a = { x: v.x, y: v.y }, out = [], T = missionTarget(), to = Math.round(dist(T.x, T.y, S.x, S.y)); for (const f of [0.35, 0.7]) { const n = nodes[nearestNodeClear(lerp(a.x, S.x, f), lerp(a.y, S.y, f))]; v.x = n.x; v.y = n.y; v.vx = v.vy = 0; for (let i = 0; i < 12; i++) { update(1 / 30, 1 / 30); hudUpdate(1 / 30); } out.push(m.k + m.stage); } return { out, to, d0: Math.round(m.d0) }; });
+  s = await st(); c.check('dẫn thẳng tới tiệm Chú Sáu, không qua mốc nào', s.st === 'tiem' && way.to === 0 && way.out[0] === '1chay', { way, st: s.st });
+  await p.evaluate(() => { const m = G.mission, W = STORY_SHOP(), v = P.car; v.x = W.x + 30; v.y = W.y; v.vx = v.vy = v.vf = v.speed = 0; }); await step(60, () => CUT.on);
   const sau = await p.evaluate(() => ({ on: CUT.on, sau: STORY.actors.map(e => [e.name, dist(e.x, e.y, P.x, P.y) | 0, e.state]) })); c.check('cảnh gặp Chú Sáu, Chú Sáu đứng cạnh', sau.on && sau.sau.length === 1 && sau.sau[0][1] < 40, sau);
   await step(1600, () => !CUT.on); await p.evaluate(() => { window.saved = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => (localStorage.getItem(k) || '').includes('"ht"'))) || 'null'); }); s = await st();
   const e = await p.evaluate(() => ({ clk: G.clock | 0, lock: G.clockLock, own: vehicles.filter(v => v.owned).length, ok: HT.ok.modau, now: htNow() && htNow().id, w: P.weapon, sv: window.saved && window.saved.ht && window.saved.ht.md, mis: !!G.mission }));

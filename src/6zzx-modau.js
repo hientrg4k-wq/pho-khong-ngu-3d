@@ -1,6 +1,6 @@
 /* =====================================================================
    6zzx-modau.js: MỞ ĐẦU (người dùng chọn: "10 phút đầu có dẫn dắt, mở màn bằng một cảnh gay cấn").
-   Game mới: cảnh quay, ba người đòi nợ của bà Tám (đấm, đỡ) → lên xe chạy trốn hai xe đen qua các mốc → công an
+   Game mới: cảnh quay, ba người đòi nợ của bà Tám (đấm, đỡ) → lên xe chạy trốn hai xe đen → công an
    chặn chúng lại → tiệm Chú Sáu, sáng hôm sau bắt đầu HÀNH TRÌNH (6zzy-hanhtrinh.js).
    Là một nhiệm vụ truyện số 0 (STORY_ZERO): dùng chung phụ đề, thanh tiến độ, dọn dẹp của 6y-story.js.
    Không thua được: máu, xe không xuống dưới mức sàn; bỏ được ở cửa sổ CỐT TRUYỆN. Bài test tắt bằng window.NO_MODAU.
@@ -40,21 +40,13 @@ function mdCar() {
   if (!v) { v = makeVehicle('hatch', START.x, START.y - 51, Math.PI / 2, { color: '#e8a33a', role: 'player' }); }
   v.keep = true; v.owned = true; v.role = 'player'; return v;
 }
-// checkpoints of the run: crossings of the city near these points
-function mdWay() {
-  const L = []; for (const [x, y] of [[3300, 4650], [4650, 4300], [4650, 2450], [2900, 2300], [2900, 1420]]) {
-    let b = null, bd = 1e9; for (const n of nodes) { if (n.land || n.town || n.east || n.nb.length < 3 || n.x < 0 || n.x > SPAN || n.y < 0 || n.y > SPAN) continue; const d = dist(n.x, n.y, x, y); if (d < bd) { bd = d; b = n; } }
-    if (b && !L.some(q => q.x === b.x && q.y === b.y)) L.push({ x: b.x, y: b.y });
-  }
-  const S = STORY_SHOP(); L.push({ x: S.x, y: S.y, shop: true }); return L;
-}
 function mdThugs(m, x, y, n, hp) {
   const c = s2Crew(spawnCrew(x, y, TAM_DEF, n)); c.moveT = 1e9; c.home = null; c.called = true; m.crew = c;
   for (const e of c.members) { e.weapon = 'fist'; e.hp = e.max = hp; e.hitK = 0.35; }
   const d = c.members[0]; d.name = 'Đạt Lùn'; d.look = Object.assign({}, DAT_LOOK); d.story = true; return c;
 }
 function mdBegin(m) {
-  const v = mdCar(); Object.assign(m, { car: v, way: mdWay(), k: 0, stage: m.from || 'phim', near: 0, cars: [], hint: 0 });
+  const v = mdCar(); Object.assign(m, { car: v, k: 0, d0: 0, stage: m.from || 'phim', near: 0, cars: [], hint: 0 });
   P.weapon = 'fist'; setStars(0);
   if (m.from) { m.stage = m.from; return true; }
   storyPlace(START.x + 30, START.y + 30, Math.PI * 0.3);
@@ -98,22 +90,19 @@ function mdUpdate(m, dt) {
     return;
   }
   v.hp = Math.max(v.hp, v.maxHp * 0.35);
-  const p = pPos(), W = m.way[m.k], last = m.k === m.way.length - 1, d = dist(p.x, p.y, W.x, W.y);
+  const p = pPos(), W = STORY_SHOP(), d = dist(p.x, p.y, W.x, W.y);   // straight to the shop, any way there
   if (!P.car) { m.obj = 'Lên lại <b>xe</b>'; m.tgt = v; m.sub = ''; mdChase(m, p, dt); return; }
   if (P.car !== v) m.car = P.car;
-  m.tgt = W; m.ring = { x: W.x, y: W.y, r: last ? 70 : 110 };
+  m.tgt = W; m.ring = { x: W.x, y: W.y, r: 70 };
   if (m.stage === 'chay') {
-    G.clockLock = Math.min(20.6 * 60, G.clockLock + dt * 1.1);   // night falls on the way
+    G.clockLock = Math.min(20.6 * 60, G.clockLock + dt * 3.5);   // night falls on the way
     mdChase(m, p, dt);
     const g = m.cars.filter(q => vehicles.includes(q) && !q.dead).map(q => dist(q.x, q.y, p.x, p.y)).sort((a, b) => a - b)[0] || 999;
-    m.obj = 'Chạy thoát <b>hai xe đen</b>'; m.sub = 'MỐC ' + m.k + '/' + (m.way.length - 1) + ' · XE ĐEN CÁCH ' + Math.round(g / 10) + ' M';
+    m.obj = 'Chạy thoát <b>hai xe đen</b>'; m.sub = 'TIỆM CHÚ SÁU ' + Math.round(d / 10) + ' M · XE ĐEN CÁCH ' + Math.round(g / 10) + ' M';
     if (g < 70 && P.car.speed < 60) { m.near += dt; if (m.near > 4) { m.near = 0; hintFlash('CHẠY TIẾP ĐI, ĐỪNG DỪNG!'); hurtPlayer(12, m.cars[0]); } } else m.near = 0;
-    if (d < 150) {
-      m.k++; sfxPickup(); P.nitro = 1;
-      if (m.k === 2) storySay('Minh', 'Tụi nó bám dai như đỉa. Qua mấy ngã tư nữa là tới tiệm Chú Sáu.', 3);
-      if (m.k === 4) mdPolice(m);
-      if (m.k === m.way.length - 1) { m.stage = 'tiem'; for (const q of m.cars) if (q.ai) q.ai.parked = true; }
-    }
+    m.d0 = Math.max(m.d0, d); const f = 1 - d / m.d0;   // how much of the way is behind
+    if (m.k === 0 && f > 0.25) { m.k = 1; P.nitro = 1; storySay('Minh', 'Tụi nó bám dai như đỉa. Qua mấy ngã tư nữa là tới tiệm Chú Sáu.', 3); }
+    if (m.k === 1 && f > 0.6) { m.k = 2; P.nitro = 1; mdPolice(m); m.stage = 'tiem'; }
     return;
   }
   m.obj = 'Dừng trước <b>tiệm Chú Sáu</b>'; m.sub = Math.round(d / 10) + ' M';
