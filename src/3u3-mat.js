@@ -24,7 +24,7 @@ function fpCamera(dt) {
     if (MT.car !== v) { MT.car = v; MT.vf = v.vf || 0; MT.va = v.a; MT.ax = MT.lat = MT.turn = MT.ex = MT.ez = MT.dx = MT.dz = 0; }
     // on a bike the eyes are where the rider's head really is; in a car a hand below the ceiling
     if (moto) { if (MT.locC === v && MT.loc) { if (MT.seatC !== v) { MT.seatC = v; MT.seat = MT.loc.slice(); } for (let i = 0; i < 3; i++) MT.seat[i] += (MT.loc[i] - MT.seat[i]) * mtK(dt, 8); s[0] = MT.seat[0] + 0.2; s[1] = MT.seat[1] + MT.eyeU; s[2] = MT.seat[2]; } }
-    else { const C = xeCab(v); if (C) { s[1] -= 0.5; if (C.mr && !P.pass) s[0] += clamp(C.mr.bar[0] - s[0] - 5.3, -0.4, 0.8); } }
+    else { const C = xeCab(v); if (C) { s[1] -= 0.5; if (C.mr && !P.pass) s[0] += clamp((C.mrF || C.mr).bar[0] - s[0] - 5.3, -0.4, 0.8); } }
     // looking around springs back to straight ahead; the view turns with the car at once
     if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((moto ? 0.34 : cockpitShown() ? CK.pitch + (v.type === 'van' || v.type === 'bus' || v.type === 'truck' ? 0.05 : 0) : 0.03) - CAM.pitch) * mtK(dt, 1.5); }
     // the head: what the car does to it, one spring each way

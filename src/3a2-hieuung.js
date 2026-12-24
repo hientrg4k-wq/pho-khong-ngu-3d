@@ -18,7 +18,7 @@ float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }   // depth buffer
 vec3 sky(vec3 d) {
   float y = max(d.y, 0.0), s = dot(normalize(d.xz + 1e-5), normalize(uSunD.xz + 1e-5)) * 0.5 + 0.5; s *= s; vec3 c = mix(mix(uHoB, uHor, s), uZen, 1.0 - exp(-y * 3.3));
   c += (vec3(0.95, 0.30, 0.05) * exp(-y * 7.5) * s * s + vec3(0.55, 0.23, 0.2) * exp(-y * 3.2) * s * 0.5) * uSunD.w + uSunCol * pow(max(dot(d, uSunDir), 0.0), 24.0) * 0.2 * (1.0 - uNight);
-  if (uDm > 0.0) { vec4 m = texture(uD0, d.xz / ((1.0 + y) * 1.03) * 0.5 + 0.5); c = c * (1.0 - m.a) + m.rgb * m.rgb * 2.0; } return c;
+  if (uDm > 0.0) { vec4 m = texture(uD0, d.xz / ((1.0 + y) * 1.03) * 0.5 + 0.5); vec3 k = m.rgb / max(m.a, 0.004); c = c * (1.0 - m.a) + min(k * k * 2.0, vec3(4.0)) * m.a; } return c;
 }
 void main() {
   vec3 toP = vPos - uCam; float dist = length(toP); vec3 V = -toP / dist;

@@ -26,7 +26,8 @@ const DOME_GLSL = `
 const float DR = 60.0, DH = 1.0, DK = 1.03;
 float layT(float y, float h) { return sqrt(DR * DR * y * y + 2.0 * DR * h + h * h) - DR * y; }   // how far a ray goes to a layer at height h over a round earth
 vec2 domeUV(vec3 d) { return d.xz / ((1.0 + max(d.y, -0.05)) * DK) * 0.5 + 0.5; }
-vec4 domeC(vec4 t) { return vec4(t.rgb * t.rgb * 2.0, t.a); }`;
+// (the colour is kept as root(colour) x cover, so that reading between a cloud and the clear air makes no dark rim)
+vec4 domeC(vec4 t) { vec3 c = t.rgb / max(t.a, 0.004); return vec4(min(c * c * 2.0, vec3(4.0)) * t.a, t.a); }`;
 // a tile of noise: r billows (clouds), g their fine edge, b streaks (cirrus), a plain noise
 const FS_NOI = `#version 300 es
 precision highp float; precision highp int;
@@ -97,7 +98,7 @@ void main() {
     vec2 p = d.xz * layT(y, 3.2) + uOff.xy * 0.7; p = vec2(p.x * 0.83 - p.y * 0.55, p.x * 0.55 + p.y * 0.83); float l = max(0.0, log2(layT(y, 3.2) / (y + 0.18) * uPx * 26.0)), n = textureLod(uNoi, p * vec2(0.017, 0.05), l).b, n2 = textureLod(uNoi, p * vec2(0.045, 0.16) + 0.21, l + 1.0).b, m = textureLod(uNoi, p * 0.013 + 0.5, 0.0).a;
     float a = smoothstep(0.4, 0.85, n * 0.72 + n2 * 0.3) * smoothstep(0.38, 0.75, m) * uW.w * 0.6 * smoothstep(0.02, 0.25, y); col += T * a * (uLc * 0.66 * p1 + uAt * 0.75); T *= 1.0 - a;
   }
-  float f = smoothstep(-0.015, 0.05, d.y); oCol = vec4(sqrt(clamp(col * f, 0.0, 2.0) * 0.5), (1.0 - T) * f);
+  float f = smoothstep(-0.015, 0.05, d.y); float al = 1.0 - T; oCol = vec4(sqrt(clamp(col / max(al, 0.002), 0.0, 2.0) * 0.5) * al * f, al * f);
 }`;
 // the sky itself
 const FS_TROI = `#version 300 es
@@ -407,7 +408,7 @@ function tvDraw(mir) {
   if (!TV.ok) return; const H = mir ? 192 : CH, pix = 2 * R3.tanY / H, sy = TV.sun[1];
   gl.depthMask(false); gl.disable(gl.CULL_FACE);
   let P = useProg(P_TROI), u = P.u; tvBind(P, true); tvView(u);
-  gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); gl.uniform1f(u.uEdge, 0.9); gl.uniform1f(u.uSoft, TV.N < 1200 ? 0.85 / TV.N : 0);
+  gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); { const q3 = TV.b === 3 ? 1 : TV.a === 3 ? 1 - TV.m : 0; gl.uniform1f(u.uEdge, 0.9 * (1 - q3)); gl.uniform1f(u.uSoft, q3 > 0.02 ? 1.35 / (TV.N < 600 ? 256 : 384) * q3 + (TV.N < 1200 ? 0.85 / TV.N : 0) * (1 - q3) : TV.N < 1200 ? 0.85 / TV.N : 0); }   // (the quick first picture is coarse: smoothed, no cut edges)
   const lw = smoothstep(0.3, 0.0, sy), sc = mix3([1, 0.975, 0.92], [1.25, 0.42, 0.12], lw), dc = mix3([1, 0.975, 0.92], [1.3, 0.8, 0.36], lw), dk = lerp(14, 3.1, lw) * (1 - (R3.cloud || 0) * 0.7); gl.uniform3fv(u.uSunD, TV.sun); gl.uniform3fv(u.uSunC, mul3(sc, (1 - smoothstep(0.4, 1, TV.ec) * 0.95) * (1 - TV.zm)));
   gl.uniform4f(u.uDisc, dc[0] * dk, dc[1] * dk, dc[2] * dk, TV.sunR * TV.near * (1 + lw * 0.45)); gl.uniform1f(u.uDusk, TV.dusk * (1 - TV.zm)); gl.uniform4f(u.uEcM, TV.ecM[0], TV.ecM[1], TV.ecM[2], TV.ec > 0 || TV.ecOn ? 1 : 0); gl.uniform1f(u.uCor, TV.ecK);
   { const n = R3.night > 0.5, hd = n ? TV.moon : TV.sun, k = TV.halo * (n ? TV.lit * TV.up : smoothstep(0.02, 0.15, sy)); gl.uniform4f(u.uHalo, hd[0], hd[1], hd[2], k); gl.uniform3fv(u.uHaC, n ? [0.2, 0.22, 0.27] : [0.62, 0.6, 0.56]); }

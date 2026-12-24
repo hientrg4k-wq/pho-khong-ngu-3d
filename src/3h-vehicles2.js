@@ -25,7 +25,9 @@ const MOTO_RIDE = {
   for (const m of ['moto', 'moto_sh2']) G0(m, [3.5, 11.2, 3.95], [2.2, 3.9, 1.5]);
   G0('moto_ex', [3.4, 9.9, 3.0], [-0.6, 4.1, 2.4]); for (const m of ['moto_rr', 'moto_cs', 'moto_r15']) G0(m, [3.95, 9.4, 2.9], [-3, 4.3, 2.3], [-5, 5, 2.4]);
   G0('moto_tg', [3, 11.7, 3.2], [2.2, 4, 1.4]); G0('moto_vi', [3, 10.2, 2.9], [2, 3.8, 1.3]); }
-const motoRide = v => MOTO_RIDE[v.model] || MOTO_RIDE.moto;
+const motoRide = v => MOTO_RIDE[xeOf(v) && XE.alias[v.model] || v.model] || MOTO_RIDE.moto;   // on the real-looking body once it is there
+// looking out of the rider's own eyes: on a racing bike they sit up, or the bike is out of sight below the chin
+const motoFp = R => R.lean > 0.1 ? R.fpr || (R.fpr = Object.assign({}, R, { lean: R.lean * 0.25, x: R.x - 1.1 })) : R;
 // how far ahead of the seat point the hips are, so that the hands reach the grips (the driving clip alone sits too far back)
 const motoHz = R => R.bar ? clamp(R.bar[0] - R.x - 4 - (R.lean || 0) * 6, -1.4, 0.6) : -0.4;
 

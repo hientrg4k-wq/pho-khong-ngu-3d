@@ -1,4 +1,4 @@
-// The 22 real vehicle models: built, drawn, sold, seats and eyes of every place (3z2-xethat.js)
+// The 36 real vehicle models: built, drawn, sold, seats and eyes of every place (3z2-xethat.js)
 const { openGame, checker } = require('./lib.js');
 (async () => {
   const c = checker('xemoi22'), g = await openGame({ width: 480, height: 320 });
@@ -20,7 +20,7 @@ const { openGame, checker } = require('./lib.js');
     o.sold = CAR_SHOP.filter(q => XED[q.model]).length; o.street = {}; for (let i = 0; i < 1500; i++) for (const t of ['moto', 'sedan', 'hatch', 'sport']) { const m = vehModel(t, i); if (XED[m]) o.street[m] = 1; } o.street = Object.keys(o.street).length;
     return o;
   });
-  c.check('all 22 are built', r.n === 22 && r.bad.length === 0, [r.n, r.bad]);
+  c.check('all 36 are built', r.n === 36 && r.bad.length === 0, [r.n, r.bad]);
   c.check('drawn from the driver\'s seat without errors', r.draw.length === 0, r.draw);
   c.check('eyes of every seat inside the cabin', r.cab.length === 0, r.cab);
   c.check('in the shop and in the streets', r.shop.length === 0 && r.sold >= 16 && r.street >= 14, [r.shop, r.sold, r.street]);

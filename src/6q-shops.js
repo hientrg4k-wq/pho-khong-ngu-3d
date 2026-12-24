@@ -14,7 +14,7 @@ const CAR_SHOP = [
   { type: 'moto', model: 'moto', name: 'Xe tay ga trắng', price: 25000 },
   { type: 'moto', model: 'moto_tg', name: 'Xe tay ga bánh lớn', price: 50000 },
   { type: 'moto', model: 'moto_sh2', name: 'Xe tay ga cao cấp', price: 40000 },
-  { type: 'moto', model: 'moto_ex', name: 'Xe côn tay đen xanh', price: 45000 },
+  { type: 'moto', model: 'moto_ex', name: 'Xe côn tay đen', price: 45000 },
   { type: 'moto', model: 'moto_r15', name: 'Mô tô thể thao xanh', price: 70000 },
   { type: 'moto', model: 'moto_rr', name: 'Mô tô thể thao đen', price: 90000 },
   { type: 'moto', model: 'moto_su', name: 'Xe số phổ thông', price: 14000 },

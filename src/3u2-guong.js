@@ -53,6 +53,11 @@ function mirPatch(pos, I, n, reg, k, back) {
   return best;
 }
 const mirRect = (x, y0, y1, z0, z1) => ({ c: [x, (y0 + y1) / 2, (z0 + z1) / 2], w: z1 - z0, h: y1 - y0, p: [[x, y0, z0, -1, -1], [x, y0, z1, 1, -1], [x, y1, z1, 1, 1], [x, y1, z0, -1, 1]] });
+// the round glass of a bike's mirror: [x, y, z, width, height, dx per unit outwards] (XE_CAR, 3z2-xethat.js)
+function mirRound(m, s) {
+  const z = m[2] * s, p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, u = Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 0.8), v = Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.8), d = u * m[3] / 2; p.push([m[0] - 0.03 + d * Math.sign(z) * m[5], m[1] + v * m[4] / 2, z + d, u, v]); }
+  return { c: [m[0] - 0.03, m[1], z], w: m[3], h: m[4], p };
+}
 // the mirrors of this vehicle: [inside, left, right], each a patch or null (in the car's space)
 function mirOf(v) {
   const X = xeOf(v), M = X || VM[v.model] || VM[v.type]; if (!M) return null; const F = xeFit(v), moto = v.type === 'moto';
@@ -60,7 +65,9 @@ function mirOf(v) {
   const R = [null, null, null], raw = X && X.raw, src = !raw && M.trim && M.trim.src, src2 = src && M.paint && M.paint.src; if (!raw && !src) return null;
   const Q = raw ? raw.F : src.P, st = raw ? 5 : 3, I = raw ? raw.I : src.I, n = raw ? I.length : src.ic, pos = i => [Q[i * st], Q[i * st + 1], Q[i * st + 2]];
   const top = raw ? X.bb[4] : src.max[1], hw = raw ? X.bb[5] : src.max[2], E = moto ? null : fpSeat0(v);
-  for (const s of [-1, 1]) {
+  const kn = moto && X ? X.C.mir : undefined;
+  if (kn !== undefined) { if (kn) { R[1] = kn[0] && (kn.length > 1 ? mirRound(kn[0], 1) : mirRound(kn[0], -1)); const r = kn.length > 1 ? kn[1] : kn[0]; R[2] = r ? mirRound(r, 1) : null; } }
+  else for (const s of [-1, 1]) {
     const reg = moto ? c => c[1] > top * 0.72 && c[2] * s > 1.1 && c[0] > 0.5 : c => c[2] * s > hw * 0.76 && c[0] > E[0] + 1.5 && c[0] < E[0] + 12 && c[1] > E[1] - 4.6 && c[1] < E[1] + 6;
     R[s < 0 ? 1 : 2] = mirPatch(pos, I, n, reg) || mirPatch(pos, I, n, c => reg(c) && (moto || c[1] > E[1] - 2.9), 0.9, 0.5) || (src2 ? mirPatch(i => [src2.P[i * 3], src2.P[i * 3 + 1], src2.P[i * 3 + 2]], src2.I, src2.ic, reg) : null);   // (older bodies: the back of the housing)
   }

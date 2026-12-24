@@ -1277,14 +1277,14 @@ function drawVanRiders3(v, lift, roll) {
   // a rider with r.seat keeps that seat (the player beside a teammate driver: the right front seat);
   // the others fill the free seats in order
   const fixed = list.filter(r => r.seat !== undefined).map(r => r.seat);
-  if (cb && cb.mr) cb.mr.sw = clamp(v.steer || 0, -1, 1) * 0.7;   // the hands turn with the wheel
+  if (cb && cb.mr) { cb.mr.sw = clamp(v.steer || 0, -1, 1) * 0.7; if (cb.mrF) cb.mrF.sw = cb.mr.sw; }   // the hands turn with the wheel
   for (let k = 0, q = 0; k < list.length; k++) {
     const r = list[k];
     let n = r.seat; if (n === 2 && P.pass && v === P.car && SEATS !== VAN_SEATS) n = Math.min(PASS.seat || 1, SEATS.length - 1);
     if (n === undefined) { while (fixed.indexOf(q) >= 0) q++; n = q++; }
     if (n >= SEATS.length || (r.o.fp && !cb)) continue;
     const [sx, sz] = SEATS[n];
-    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy - (r.o.fp && n === 0 ? 0.7 : 0) + up * sx - rt * sz, roll, scale: sc, lean, mr: cb ? cb.mr : undefined, hz: cb ? (r.o.fp && n === 0 && cb.mr ? clamp(cb.mr.bar[0] - sx - 4.8, 0.4, 2.4) : 0.4) : undefined }, r.o));
+    person(r.look, v.x + ca * sx - sa * sz, v.y + sa * sx + ca * sz, v.a, n === 0 ? 'ride' : 'pass', 0, false, Object.assign({ ez: 0, y: lift + sy - (r.o.fp && n === 0 ? 0.7 : 0) + up * sx - rt * sz, roll, scale: sc, lean, mr: cb ? r.o.fp && cb.mrF || cb.mr : undefined, hz: cb ? (r.o.fp && n === 0 && cb.mr ? clamp((cb.mrF || cb.mr).bar[0] - sx - 4.8, 0.4, 2.4) : 0.4) : undefined }, r.o));
   }
 }
 /* ---------- per-frame gathering ---------- */
@@ -1365,7 +1365,7 @@ function drawWorldDynamic() {
     if (v.dead && !v.wreck) { const fl = 0.7 + Math.random() * 0.3; qPush(aq, v.x, ez + 0.7, v.y, 0, 170, 170, ...atCell(AT.pool), 1, 0.55, 0.2, 0.5 * fl); }
     // riders
     if (moto && !v.wreck) {
-      const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = motoRide(v);
+      const ca = Math.cos(v.a), sa = Math.sin(v.a), MR = v.driver === 'player' && fpDraw() ? motoFp(motoRide(v)) : motoRide(v);
       if (v.driver === 'player' || v.driver === 'ai' || v.driver === 'remote' || v.driver === 'mate') {
         const look = v.driver === 'player' ? P.look : v.rider.look || { shirt: v.rider.shirt, pants: '#2c3e50', skin: '#d9a77f', hair: '#1a1410' };
         // a Trẻ Trâu rider swinging or throwing from the saddle shows the weapon (v.rider.e: the gang member)

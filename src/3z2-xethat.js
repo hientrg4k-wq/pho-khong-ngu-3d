@@ -1,11 +1,11 @@
 'use strict';
-/* ---------- real-looking vehicles (the user's request: the 22 models) ----------
+/* ---------- real-looking vehicles (the user's request: 36 models; `XE.alias` gives a real body to an old name) ----------
    3z-xedata.js holds them (XED, loaded after the game has started). XE.M[key] is one model ready to draw:
    the parts with one photo (atlas) for all of them, wheels, doors cut out of the body, and `far`, the light
    version for a distance. Until the data is here, the game draws the older hand-built body of the same type.
    XE.alias: vehicle models of the game drawn with a real-looking one. The cabin seen from inside (nt1 in the
    tool, XE.M.noithat) is fitted into every ordinary car (xeFit). */
-const XE = { on: true, M: {}, wait: [], ready: false, n: 0, alias: { bus: 'bus_ph', police: 'police_su', taxi: 'taxi_gd', hatch: 'hatch_ac' }, farD: LOWEND ? 110 : 270, drawn: 0, far: 0, own: [], liner: null };
+const XE = { on: true, M: {}, wait: [], ready: false, n: 0, alias: { bus: 'bus_ph', police: 'police_su', taxi: 'taxi_gd', hatch: 'hatch_ac', moto_rr: 'moto_sb', moto_r15: 'moto_yz', moto_cs: 'moto_yz', moto: 'moto_di', moto_sh2: 'moto_ma', moto_tg: 'moto_ga', moto_vi: 'moto_co', moto_ex: 'moto_ct' }, farD: LOWEND ? 110 : 270, drawn: 0, far: 0, own: [], liner: null };
 /* per car: fit = [windscreen foot x, floor, roof, inner half width] for the shared cabin; own = the model's own cabin
    is used from inside; eye = the driver's eyes; rear = the eyes' x on the back seat (none: two seats); lf/lr = lamps */
 const XE_CAR = {
@@ -21,6 +21,24 @@ const XE_CAR = {
   bus_ph: { own: 1, eye: [38.6, 19.4, -6.4], roof: 25.6, lf: [45.3, 6.2, 9.6], lr: [-45.6, 8, 10.5] },
   van_amb: { own: 1, eye: [9.6, 16.4, -4.5], roof: 19.9 },
   hatch_mi: { own: 1, eye: [-1.5, 11.7, -3.1], roof: 13.6, rear: 1 },
+  // the bodies that took the place of the first, code-built ones (same names: shops, stories and saves know them)
+  sport: { fit: [11.0, 2.0, 11.3, 7.4] },
+  sport_gt: { fit: [8.8, 2.4, 12.8, 7.8] },
+  sport_r35: { fit: [9.0, 2.3, 12.6, 7.5] },
+  sport_f8: { fit: [10.0, 2.4, 11.3, 7.2] },
+  sport_sv: { fit: [12.6, 2.4, 12.8, 8.2] },
+  sport_hy: { fit: [11.6, 1.4, 9.9, 8.0], lf: [19.4, 4.9, 6.6] },
+  sedan: { fit: [10.4, 2.6, 13.3, 7.1], rear: 1 },
+  sedan_rs: { fit: [10.1, 1.9, 12.9, 7.2], rear: 1 },
+  sedan_lux: { fit: [11.4, 2.1, 13.8, 8.0], rear: 1 },
+  suv: { fit: [11.7, 2.7, 15.2, 7.5], rear: 1 },
+  suv_lx: { fit: [10.7, 3.4, 16.4, 8.3], rear: 1, lf: [21.8, 8.6, 7.4], lr: [-22.4, 10.4, 7.6] },
+  pickup: { fit: [11.4, 4.2, 16.3, 7.1] },
+  // bikes: where the lamps are (z not 0: a pair); the glass of the mirrors: [x, y, z, width, height, how much nearer the outer edge is] left and right, 0 none, one entry: both sides
+  moto_su: { mir: [[2.46, 11.55, 2.55, 1.05, 0.8, 0]], lf: [4.7, 10.3, 0], lr: [-8.7, 7.5, 0] }, moto_ga: { mir: [[2.0, 11.45, -3.2, 1.15, 0.8, -0.1], [2.72, 12.15, 2.8, 1.15, 0.95, 0]], lf: [6.0, 10.1, 0], lr: [-8.7, 7.7, 0] }, moto_co: { mir: [[2.12, 12.05, 3.15, 1.0, 1.0, 0]], lf: [5.9, 8.7, 0], lr: [-7.5, 5.6, 0] },
+  moto_ve: { mir: [[2.14, 13.15, -3.2, 1.15, 1.2, 0], [2.06, 12.3, 4.05, 1.1, 1.1, 0]], lf: [5.1, 11.0, 0], lr: [-8.6, 5.6, 0] }, moto_di: { mir: [[3.2, 12.6, 3.66, 1.66, 0.86, -0.1]], lf: [4.9, 11, 0], lr: [-8.8, 4.6, 0] }, moto_ct: { mir: [[2.4, 11.95, 2.78, 1.55, 0.8, 0]], lf: [6.0, 9.0, 0], lr: [-9.1, 7.9, 0] },
+  moto_cf: { mir: 0, lf: [6.7, 9.9, 0], lr: [-8.7, 6.7, 0] }, moto_ph: { mir: [[2.48, 13.45, 3.5, 1.2, 0.76, -0.39]], lf: [7.2, 9.9, 0], lr: [-9.8, 7.5, 0] }, moto_pk: { mir: [[2.66, 9.84, -3.18, 0.92, 0.92, -0.09], 0], lf: [7.2, 8, 0.7], lr: [-9.5, 9.3, 0] },
+  moto_ma: { mir: [[3.18, 11.05, 3.28, 1.2, 0.7, -0.31]], lf: [8.4, 7.9, 1.5], lr: [-10.3, 7.9, 1.8] }, moto_yz: { mir: [[5.8, 10.6, 2.9, 1.16, 0.74, -0.42]], lf: [8.2, 7.7, 1], lr: [-8.6, 9.3, 0] }, moto_sb: { mir: 0, lf: [8.4, 7.5, 1.1], lr: [-9.2, 8.5, 0] },
 };
 { // into the traffic, the shops, the garage (VMODELS is also the list a save may name)
   VMODELS.sedan.push('sedan_ki', 'sedan_ki', 'sedan_ki', 'mpv_gd', 'mpv_gd', 'mpv_gd', 'pickup_lb');
@@ -30,19 +48,21 @@ const XE_CAR = {
   VMODELS.moto.push(...B, ...B);
   MODEL_DEF.truck_lc = Object.assign({}, MODEL_DEF.truck);
   Object.assign(MODEL_COLOR, { van_amb: '#f3f3f0', moto_pk: '#22304e', moto_ph: '#2b3a40' });
-  Object.assign(TWO_SEATS, { sport_az: 1, sport_v12: 1, pickup_lb: 1 });
+  Object.assign(TWO_SEATS, { sport_az: 1, sport_v12: 1, pickup_lb: 1, pickup: 1 });
   Object.assign(HD, { sport_v12: Object.assign({}, HD.sport_sv), hatch_mi: { cg: 5.3, wf: 0.63, drv: 'F', g: 2.15, hz: 2, z: 0.45, drift: 0.9 }, mpv_gd: { cg: 7.4, wf: 0.56, drv: 'F', g: 2, hz: 1.35, z: 0.38, drift: 0.75 }, pickup_lb: { cg: 7.6, wf: 0.57, drv: 'R', g: 1.95, hz: 1.4, z: 0.36, drift: 0.8 } });
   // seat height over the ground → the hips; bars, foot rests as in MOTO_RIDE
   const G1 = (m, x, h, px, ph, lean, bar, ft, pf) => { MOTO_RIDE[m] = { x, y: h - 8.25, px, py: ph - 8.25, lean, bar, ft, pf: pf || [-4.6, 4.0, 2.6] }; };
   G1('moto_su', -1.6, 7.5, -5.8, 8.2, 0, [2.6, 10.2, 3.3], [0.4, 3.4, 2.2], [-4, 4, 2.3]);
-  G1('moto_ga', -1.3, 8.3, -5.7, 9.0, 0, [3.0, 10.2, 2.9], [2.4, 4.2, 1.5]);
+  G1('moto_ga', -1.3, 8.1, -5.4, 8.8, 0, [3.7, 9.9, 2.8], [2.4, 4.2, 1.5]);
   G1('moto_co', -1.2, 7.5, -4.6, 7.9, 0, [2.5, 10.1, 2.9], [2.2, 3.7, 1.5], [-3.6, 3.8, 2.6]);
-  G1('moto_ve', -1.6, 8.5, -5.2, 8.6, 0, [1.4, 9.9, 3.3], [2.4, 4.2, 1.7]);
+  G1('moto_ve', -1.6, 8.7, -4.9, 8.8, 0, [2.75, 10.5, 3.15], [2.4, 4.2, 1.7]);
   G1('moto_di', -1.3, 8.1, -5.2, 8.6, 0, [2.7, 10.8, 3.3], [2.0, 4.1, 1.5]);
   G1('moto_ct', -2.4, 7.5, -6.0, 8.3, 0.08, [2.4, 10.7, 2.8], [-1.3, 3.8, 2.4], [-4.2, 4.2, 2.4]);
   G1('moto_cf', -2.6, 8.4, -5.6, 8.5, 0.16, [3.6, 11.2, 2.9], [-1.4, 3.7, 2.5], [-3.8, 4.4, 2.5]);
   G1('moto_ph', -2.4, 8.9, -6.4, 9.7, 0.04, [4.2, 11.4, 3.0], [-1.6, 4.2, 2.6], [-4.2, 5, 2.7]);
   G1('moto_pk', -2.8, 8.2, -6.2, 9.7, 0.3, [3.1, 10.2, 3.0], [-2.8, 4.4, 2.4], [-4.8, 5.4, 2.4]);
+  G1('moto_yz', -2.6, 8.0, -5.8, 9.2, 0.36, [3.4, 9.4, 2.9], [-2.6, 4.4, 2.4], [-4.6, 5.4, 2.4]);
+  G1('moto_sb', -2.8, 8.4, -6.4, 9.8, 0.42, [4.2, 9.1, 2.6], [-3, 4.6, 2.3], [-5, 5.6, 2.3]);
   G1('moto_ma', -1.8, 7.3, -6.0, 8.7, 0, [3.6, 9.8, 3.0], [2.6, 4.0, 2.3], [-3.6, 4.2, 3]);
 }
 /* ---------- the data into the graphics card, one model a frame ---------- */
@@ -84,7 +104,8 @@ function xeBuild(k) {
   if (moto && !X.lamp[0]) X.lamp[0] = [D.bb[3] - 2.4, D.bb[4] * 0.7, 0]; if (moto && !X.lamp[1]) X.lamp[1] = [D.bb[0] + 1, 7.4, 0];
   if (!moto && k !== 'noithat') {
     if (C.fit) { const F = X.fit = xeFitOf(C.fit); X.eye = xeAt(F, [-0.2, 11.7, -3.6]); X.rearX = C.rear ? xeAt(F, [-8.5, 0, 0])[0] : null; X.roof = C.fit[2]; } else { X.eye = C.eye; X.roof = C.roof; X.rearX = C.rear ? C.eye[0] - 8.2 : null; }
-    const s = D.st, F = X.fit; X.floor = C.fit ? C.fit[1] : X.eye[1] - 9; xeSeatsOf(X, s ? [s[0], s[1], s[5]] : F ? [...xeAt(F, XE_ST).slice(0, 2), XE_ST[5] * F[2]] : [X.eye[0] + 5.4, X.eye[1] - 3.6, 4]);
+    const s = D.st, F = X.fit, sh = F && [...xeAt(F, XE_ST).slice(0, 2), XE_ST[5] * F[2]]; X.floor = C.fit ? C.fit[1] : X.eye[1] - 9; if (sh) { xeSeatsOf(X, sh); X.mrF = X.mr; }   // looked out of: the hands on the wheel of the shared cabin
+    xeSeatsOf(X, s ? [s[0], s[1], s[5]] : sh || [X.eye[0] + 5.4, X.eye[1] - 3.6, 4]);
   }
   const im = new Image(); im.onload = () => {
     let src = im; if (LOWEND && im.width > 512 && k !== 'noithat') { src = document.createElement('canvas'); src.width = im.width >> 1; src.height = im.height >> 1; src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
@@ -184,8 +205,8 @@ function xeLamps(v, X, L) {
   const ca = Math.cos(v.a), sa = Math.sin(v.a), ex = CAM.eye[0] - v.x, ey = CAM.eye[2] - v.y, d = Math.hypot(ex, ey) || 1, f = (ex * ca + ey * sa) / d, night = R3.night;
   for (const k of [0, 1]) {
     const q = X.lamp[k]; if (!q) continue; const face = k ? -f : f; if (face < 0.05) continue;
-    const e = (k ? L.r * 0.34 : L.f * 0.42) * Math.min(1, face * 1.6) * (0.35 + night * 0.65); if (e < 0.03) continue;
-    for (const s of Math.abs(q[2]) > 0.5 ? [-1, 1] : [0]) { const x = q[0] + (k ? -0.4 : 0.4), z = q[2] * s, y = q[1]; qPush(QB.billA, _XB[0] * x + _XB[1] * y + _XB[2] * z + _XB[3], _XB[4] * x + _XB[5] * y + _XB[6] * z + _XB[7], _XB[8] * x + _XB[9] * y + _XB[10] * z + _XB[11], k ? 5 + L.r * 1.6 : 7 + L.f * 2, ...atCell(AT.soft), 0, 1, k ? 1 : L.c[0], k ? 0.1 : L.c[1] * 0.96, k ? 0.06 : L.c[2] * 0.85, Math.min(0.9, e)); }
+    const e = (k ? L.r * 0.34 : L.f * 0.42) * Math.min(1, face * 1.6) * (0.35 + night * 0.65), sz = X.moto ? 0.68 : 1; if (e < 0.03) continue;
+    for (const s of Math.abs(q[2]) > 0.5 ? [-1, 1] : [0]) { const x = q[0] + (k ? -0.4 : 0.4), z = q[2] * s, y = q[1]; qPush(QB.billA, _XB[0] * x + _XB[1] * y + _XB[2] * z + _XB[3], _XB[4] * x + _XB[5] * y + _XB[6] * z + _XB[7], _XB[8] * x + _XB[9] * y + _XB[10] * z + _XB[11], (k ? 5 + L.r * 1.6 : 7 + L.f * 2) * (X.moto && Math.abs(q[2]) > 0.5 ? 0.5 : sz), ...atCell(AT.soft), 0, 1, k ? 1 : L.c[0], k ? 0.1 : L.c[1] * 0.96, k ? 0.06 : L.c[2] * 0.85, Math.min(0.9, e)); }
   }
 }
 // dents: the crushed skin of one zone (0 front, 1 back, 2 left, 3 right) with its photo, a little outside the body
@@ -253,7 +274,7 @@ function xeSeatsOf(o, st) {
   o.seats = [[sx, e[2]], [sx, -e[2]]]; if (o.rearX !== null) o.seats.push([o.rearX - 0.9, e[2]], [o.rearX - 0.9, -e[2]]);
   o.seatS = 0.96; o.seatY = Math.min(e[1] - 15.9 * 0.96, f - 17.2 * 0.96);
   // hands at quarter to three, feet on the pedals; the others: feet on the floor
-  o.mr = st ? { x: sx, y: o.seatY, px: sx, py: o.seatY, lean: 0, sw: 0, bar: [st[0] - 0.25, st[1] + 0.2, st[2] / 2 - 0.34], ft: [st[0] + 2.1, o.floor + 1.1, 0.95], pf: [sx + 5.6, o.floor + 1, 0.9] } : null;
+  o.mr = st ? { x: sx, y: o.seatY, px: sx, py: o.seatY, lean: 0, sw: 0, bar: [st[0] - 0.25, st[1] + 0.2, st[2] / 2 - 0.34], rim: [st[0], st[1], st[2] / 2 - 0.17], ft: [st[0] + 2.1, o.floor + 1.1, 0.95], pf: [sx + 5.6, o.floor + 1, 0.9] } : null;
   return o;
 }
 const XE_ST = [5.53, 8.39, -3.59, 1.19, 3.75, 3.97];

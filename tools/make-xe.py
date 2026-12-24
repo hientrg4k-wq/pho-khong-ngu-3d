@@ -75,7 +75,7 @@ def sample(chain, uv, lod):
 # ---------- the models ----------
 # fwd: the source axis that points forward. L: length in game units. The regular expressions look at "material|mesh".
 # paint: the material that takes the vehicle's colour ('*' = all of it, 'near:r,g,b,d' = only pixels near this colour, 'pale:v' = light grey ones)
-UCB = dict(glass='Transperent', drop='badges|Badges', lf='Headlights_UCB_Lights_and_Glass_0', lr='Brakelights|Reverse', wheel='Wheel(Stock|Lifted)', steer='Steering_Wheel', paint='odymat', pm='*', inner='nterior')
+UCB = dict(glass='Transperent', drop='badges|Badges', lf='Headlights_UCB_Lights_and_Glass_0', lr='Brakelights|Backlights|Reverse', wheel='Wheels?(Stock|Lifted|Sport)', steer='Steering_Wheel|_SW_', paint='odymat', pm='*', inner='nterior')
 def U(**k): d = dict(UCB); d.update(k); return d
 CFG = {
   'c01': U(n='sedan_ki', fwd='+x', L=44, tri=11000, base='sedan'),
@@ -85,21 +85,35 @@ CFG = {
   'c08': U(n='police_su', fwd='+x', L=46, tri=12500, base='police', drop='badges|Badges|Lightbar', pm='none'),
   'c09': U(n='truck_lc', fwd='+x', L=61, tri=11500, base='truck'),
   'c11': U(n='van_amb', fwd='+x', L=54, tri=12500, base='van', pm='none'),
+  'c13': U(n='sport_r35', fwd='+x', L=45, tri=11500, base='sport'),
+  'c14': U(n='sport_f8', fwd='+x', L=44.8, tri=11500, base='sport', lf='Headlights_Secondary_UCB_Lights_and_Glass_0'),
+  'c15': U(n='sport_sv', fwd='+x', L=44.6, tri=11500, base='sport'),
+  'c17': U(n='sport_gt', fwd='+x', L=46.5, tri=11000, base='sport', paint=r'^Exterminator00_Body(\||$)'),
+  'c18': U(n='sport', fwd='+x', L=44.2, tri=11000, base='sport'),
+  'c19': U(n='sedan', fwd='+x', L=43.6, tri=10500, base='sedan'),
+  'c20': U(n='sedan_rs', fwd='+x', L=44.4, tri=11500, base='sedan', drop='badges|Badges|TrimStock'),
+  'c21': U(n='sedan_lux', fwd='+x', L=48.2, tri=11500, base='sedan'),
+  'c22': U(n='suv', fwd='+x', L=43.4, tri=11000, base='suv'),
+  'c24': U(n='pickup', fwd='+x', L=48, tri=12000, base='pickup'),
+  'c16': dict(n='sport_hy', fwd='-z', L=42.5, tri=14000, base='sport', paint='Cheetah_Body', pm='*', glass=r'^Cheetah_Glass\|', lr='Glass_Red', wheel='Wh_', drop='Shadow', inner='Interior'),
+  'c23': dict(n='suv_lx', fwd='+z', L=48.2, tri=9000, base='suv', paint=r'^Body(\||$)', pm='near:0.62,0.0,0.0,0.6,0.55', glass=r'^Glass\|', wheel='Wheel_', drop='Shadow', inner='Interior', lf='', lr=''),
   'c03': dict(n='mpv_gd', fwd='-z', L=42.5, tri=10500, base='sedan', paint=r'Warna', pm='*', glass=r'Kaca|KACA_2', lf='lampu', lr=r'Material\.001|Material\.004', wheel=r'Ban|VLEG', drop='shadow', base_col=(0.5, 0.5, 0.5)),
   'c04': dict(n='taxi_gd', fwd='-z', L=42.5, tri=10500, base='taxi', paint=r'Warna', pm='*', glass=r'Kaca|KACA_2', lf='lampu', lr=r'Material\.001|Material\.004', wheel=r'Ban|VLEG', drop='shadow'),
   'c05': dict(n='sport_az', fwd='+z', L=45.5, tri=15000, base='sport', paint='Azura_Body', pm='*', glass=r'^Azura_Glass\|', lr='Glass_Red', wheel='WH_', drop='Shadow', inner='Interior'),
   'c06': dict(n='sport_v12', fwd='-z', L=47, tri=17000, base='sport', paint='car_body', pm='dark', glass='car_glass', drop='car_shadow|clearcoat', wheel='car_wheel_'),
   'c10': dict(n='bus_ph', fwd='+x', L=92, W=26.5, tri=26000, base='bus', paint=r'^standard21\|', pm='*', glass=r'^glass\|', wheel=r'^material(_4)?\|', lf='', lr='', steer='', drop=''),
   'm01': dict(n='moto_su', fwd='-z', L=19.6, tri=9000, wheel='wheel_', paint='chassis.002', pm='none', drop=''),
-  'm02': dict(n='moto_ga', fwd='pca', L=20.3, tri=13000, paint='material_0', pm='none', drop=''),
+  'm02': dict(n='moto_ga', fwd='pca', L=20.3, tri=13000, paint='material_0', pm='none', drop='', roll=(7.6, -1.95, 1.5), stand=(-3.3, -1.1, 1.75, 'tri')),
   'm03': dict(n='moto_co', fwd='+z', L=17.6, tri=15000, paint='Main_Body', pm='near:0.35,0.72,0.78,0.3', wheel='comp', drop='Sticker'),
-  'm04': dict(n='moto_ve', fwd='+z', L=18.6, tri=3600, paint='Vespa', pm='near:0.6,0.08,0.08,0.45', wheel='', drop='Socle'),
+  'm04': dict(n='moto_ve', fwd='+z', L=18.6, tri=3600, paint='Vespa', pm='near:0.6,0.08,0.08,0.45', wheel='comp', drop='Socle', stand=(0.8, 2.5, 3.4), steer0=dict(rake=22.5, ang=-32.6, at=(5.995, 2.02, -0.6), boxes=[(4.4, 10, -1, 5.6), (0, 5.6, 9.7, 15, -0.65)])),
   'm05': dict(n='moto_di', fwd='+z', L=19.1, tri=16000, paint='Base', pm='pale:0.6', wheel='Wheel', drop=''),
-  'm06': dict(n='moto_ct', fwd='+z', pitch=-4.1, L=20.2, tri=16000, paint='material', pm='near:0.2,0.25,0.75,0.4', wheel='comp', drop='ground'),
+  'm06': dict(n='moto_ct', fwd='+z', pitch=-4.1, L=20.2, tri=16000, paint='material', pm='near:0.2,0.25,0.75,0.4', wheel='comp', drop='ground', stand=(-1.75, -0.2, 2.35, 'tri')),
   'm07': dict(n='moto_cf', fwd='+x', L=21.5, tri=16000, paint='Material', pm='near:0.8,0.66,0.2,0.4', wheel='comp', drop=''),
   'm08': dict(n='moto_ph', fwd='+z', L=21.6, tri=19000, paint='plastic', pm='none', wheel='comp', drop='', glass='GLASS'),
   'm09': dict(n='moto_pk', fwd='-z', L=20.6, tri=19000, paint='negrobrillante', pm='none', wheel='comp', drop=''),
-  'm10': dict(n='moto_ma', fwd='-z', L=22.6, tri=13000, paint='LPoly', pm='pale:0.62', wheel='comp', drop=''),
+  'm10': dict(n='moto_ma', fwd='-z', L=22.6, tri=20000, paint='LPoly', pm='pale:0.62', wheel='comp', drop='', screen=1),
+  'm11': dict(n='moto_yz', fwd='-z', L=20.4, tri=15000, paint=r'plastico_negro\.001', pm='*', wheel='comp', drop='', glass='vidrio', cut=[(r'^aluminio_blanco\|', 3.6, 5.3, 5.7, 6.6, 0.6)], recol={'ALUMINIO_negro': (0.1, 0.1, 0.105)}),
+  'm14': dict(n='moto_sb', fwd='-z', L=20.4, tri=16000, paint='Fairing_Material|Fuel_Tank|Front_Mud|Rear_Mud', pm='near:0.85,0.8,0.05,0.5', wheel='comp', drop='', glass='Glass_Material', recol={'Wheel_Mateial|Rim_Material': (0.13, 0.13, 0.14), 'Engine_Material': (0.2, 0.2, 0.21)}),
   'nt1': dict(n='noithat', fwd='+z', L=43.4, tri=46000, tex=2048, keep='interior|dashboard|furniture|steering', drop=r'invisible|zzz', steer='steering', paint='', pm='none', glass=''),
 }
 # paint over texts and badges in the source pictures: [texture, x0, y0, x1, y1 (in 1024ths), fill colour or None = colour beside it, text, text colour, turn]
@@ -195,6 +209,22 @@ def load(key, c):
         k = np.array([c['L'] / (mx[0] - mn[0])] * 3); o = np.array([(mn[0] + mx[0]) / 2, mn[1], 0 if abs(mn[2] + mx[2]) < 0.3 * (mx[2] - mn[2]) and key[0] == 'c' else (mn[2] + mx[2]) / 2])
         if 'W' in c: k[1] = k[2] = c['W'] / (mx[2] - mn[2])
     s.P = (s.P - o) * k; s.scale = k
+    if 'roll' in c or 'stand' in c or 'steer0' in c:   # a parked bike made ready to ride: upright, wheels straight, the stand gone
+        if 'roll' in c:   # [roll, pitch in degrees, how far the middle of the bike is off to the side]
+            r, p, dz = c['roll']; t = math.radians(r); a = np.array([[1, 0, 0], [0, math.cos(t), -math.sin(t)], [0, math.sin(t), math.cos(t)]]); t = math.radians(p); a = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]]) @ a
+            s.P = s.P @ a.T; s.N = s.N @ a.T; s.P[..., 1] -= s.P[..., 1].min(); s.P[..., 2] -= dz
+        co = comps(s.P.reshape(-1, 3), np.arange(len(s) * 3).reshape(-1, 3), 0.02); nc = co.max() + 1; lo = np.full((nc, 3), 1e9); hi = -lo
+        for a in range(3): np.minimum.at(lo[:, a], np.repeat(co, 3), s.P.reshape(-1, 3)[:, a]); np.maximum.at(hi[:, a], np.repeat(co, 3), s.P.reshape(-1, 3)[:, a])
+        if 'steer0' in c:   # {rake, angle, a point of the steering axis, boxes [x0, x1, y0, y1, (then moved sideways)] around the middles of the parts that turn}
+            q = c['steer0']; r = math.radians(q['rake']); A = np.array([-math.sin(r), math.cos(r), 0]); t = math.radians(q['ang']); X = np.array([[0, -A[2], A[1]], [A[2], 0, -A[0]], [-A[1], A[0], 0]]); R1 = np.eye(3) + math.sin(t) * X + (1 - math.cos(t)) * X @ X; m = (lo + hi) / 2; f = np.zeros(nc, bool); off = np.zeros(nc)
+            for x0, x1, y0, y1, *dz in q['boxes']: b = (m[:, 0] > x0) & (m[:, 0] < x1) & (m[:, 1] > y0) & (m[:, 1] < y1); f |= b; off[b] = dz[0] if dz else 0
+            f = f[co]; O = np.array(q['at']); s.P[f] = (s.P[f] - O) @ R1.T + O; s.N[f] = s.N[f] @ R1.T; s.P[..., 2] += (off[co] - O[2])[:, None]; print('   turned', int(f.sum()))
+        if 'stand' in c:
+            x0, x1, y1 = c['stand'][:3]; whole = len(c['stand']) < 4; q = s.P.mean(1); bad = ((lo[:, 0] > x0) & (hi[:, 0] < x1) & (hi[:, 1] < y1))[co] if whole else (q[:, 0] > x0) & (q[:, 0] < x1) & (q[:, 1] < y1); print('   stand', int(bad.sum())); s2 = s.pick(~bad); s2.names = s.names; s2.scale = k; s = s2
+        s.P[..., 1] -= s.P[..., 1].min()
+    for r, x0, x1, y0, y1, e in c.get('cut', []):   # a maker's lettering, cut out of the body: small triangles of one material in a box
+        q = s.P.mean(1); l = np.linalg.norm(s.P - np.roll(s.P, 1, 1), axis=2).max(1); bad = np.array([bool(re.search(r, names[i])) for i in s.K]) & (q[:, 0] > x0) & (q[:, 0] < x1) & (q[:, 1] > y0) & (q[:, 1] < y1) & (l < e); print('   cut', int(bad.sum()))
+        s2 = s.pick(~bad); s2.names = s.names; s2.scale = k; s = s2
     if key == 'nt1':   # no maker's badge on the wheel, no printed needles (the game turns its own)
         c0 = s.P.mean(1); mm = np.array([mats[m].get('name', '') for m in s.M]); bad = (mm == 'main_paint') & (np.abs(c0[:, 1] - 8.47) < 0.3) & (np.abs(c0[:, 2] + 3.59) < 0.42) & (c0[:, 0] < 5.4); sc0 = s.scale
         nb = np.nonzero((np.abs(c0[:, 0] - 8.17) < 0.1) & (np.abs(c0[:, 1] - 8.85) < 0.6) & (c0[:, 2] > -5.2) & (c0[:, 2] < -2))[0]; q = s.pick(nb); co = comps(q.P.reshape(-1, 3), np.arange(len(q) * 3).reshape(-1, 3), 0.01)
@@ -254,18 +284,21 @@ def shade(g, c, mi, uv, lod, nrm, mask_on):
         x = I['t'].get('extensions', {}).get('KHR_texture_transform', {}); q = uv * np.array(x.get('scale', [1, 1])) + np.array(x.get('offset', [0, 0])); t = sample(g.tex(I['t']['index']), q, lod); col = col * t[:, :3]
         if 'Numberplates' in m.get('name', ''):
             v = q[:, 1] % 1; dark = ((v > 0.25) & (v < 0.5)) | ((v > 0.74) & (q[:, 0] % 1 > 0.5)); bg = np.where(dark[:, None], 0.06, 0.88); a = t[:, 3:4] * (v > 0.25)[:, None]; col = col * a + bg * (1 - a)
+    for r, v in c.get('recol', {}).items():   # another colour for a material, its light and dark kept
+        if re.search(r, m.get('name', '')): l = col @ np.array([.3, .59, .11]); col = np.array(v)[None] * np.clip(l / max(float(l.mean()), 0.01), 0.6, 1.4)[:, None]
     met = np.full(n, I['met']); rgh = np.full(n, I['r'])
     if 'index' in I['mr']: t = sample(g.tex(I['mr']['index']), uv, lod); met = met * t[:, 2]; rgh = rgh * t[:, 1]
     pm = c.get('pm', 'none'); mask = np.zeros(n); name = m.get('name', '')
     if mask_on and pm != 'none':
         if pm == '*': mask[:] = 1; ref = np.maximum(l2s(np.array(I['f'][:3])), 0.02)
         elif pm.startswith('near'):
-            r, gg, b, d = map(float, pm[5:].split(',')); ref = np.array([r, gg, b]); v = np.maximum(col.max(1, keepdims=True), 0.05); mask = np.clip(1.6 - np.linalg.norm(col / v - ref / ref.max(), axis=1) / d * 1.6, 0, 1) * np.clip((col.max(1) - 0.16) * 8, 0, 1)
+            r, gg, b, d, *ge = map(float, pm[5:].split(',')); ref = np.array([r, gg, b]); v = np.maximum(col.max(1, keepdims=True), 0.05); mask = np.clip(1.6 - np.linalg.norm(col / v - ref / ref.max(), axis=1) / d * 1.6, 0, 1) * np.clip((col.max(1) - 0.16) * 8, 0, 1)
         elif pm == 'dark': mask = np.clip((0.045 - col.max(1)) * 60, 0, 1); ref = np.array([1.] * 3); col = np.where(mask[:, None] > 0, col * (1 - mask[:, None]) + mask[:, None] * 0.98, col)
         else:
             v0 = float(pm[5:]); lo = col.min(1); hi = col.max(1); mask = np.clip(1.5 - (hi - lo) / 0.12, 0, 1) * np.clip((lo - v0 * 0.72) / (v0 * 0.18), 0, 1); ref = np.array([v0 * 1.18] * 3)
         L = np.clip((col @ np.array([.3, .59, .11])) / max(float(np.dot(ref, [.3, .59, .11])), 0.02), 0, 1.06)
         if pm == '*' and 'index' not in I['t']: L[:] = 1.0
+        if pm.startswith('near') and ge: L = L ** ge[0]   # a flatter paint: less of the light painted into the picture
         col = col * (1 - mask[:, None]) + np.stack([L] * 3, 1) * mask[:, None]
     # bare metal in a flat-lit game: a little sky above, dark ground below
     k = np.clip((met - 0.55) * 3, 0, 1) * np.clip(1.15 - rgh, 0, 1) * (1 - mask); ny = nrm[:, 1]; env = 0.34 + 0.62 * np.clip((ny + 0.25) * 1.3, 0, 1) - 0.2 * np.exp(-(ny / 0.12) ** 2)
@@ -299,11 +332,17 @@ def run(key):
             wm |= ins[co]
         take('wheel', wm)
     else: take('wheel', rx(c.get('wheel'), names, K))
-    take('steer', rx(c.get('steer'), names, K)); take('glass', rx(c.get('glass'), names, K)); take('lf', rx(c.get('lf'), names, K)); take('lr', rx(c.get('lr'), names, K))
+    take('steer', rx(c.get('steer'), names, K)); take('glass', rx(c.get('glass'), names, K))
+    if c.get('screen'):   # the wind screen of the big scooter is part of its body: the dark sheet above the nose
+        dk = np.zeros(len(s), bool)
+        for mi in np.unique(s.M): q = s.M == mi; dk[q] = sample(g.tex(matinfo(g.j['materials'][mi])['t']['index']), s.UV[q].mean(1), 2)[:, :3].max(1) < 0.2
+        cs = comps(s.P.reshape(-1, 3), np.arange(len(s) * 3).reshape(-1, 3), 0.02); dk &= cs == np.bincount(cs).argmax()   # (only the body itself, not the handle bars behind it)
+        x, y, z = C.T; take('glass', dk & (np.abs(z) < (y - 8.2) * 1.25 + 0.15) & (np.abs(z) < 2.2) & (x > 4.3) & (((y > 9.65) & (x + 1.05 * y > 15.9)) | ((y > 8.3) & (x + 1.05 * y > 16.9)))); print('   screen', int(sel['glass'].sum()))
+    take('lf', rx(c.get('lf'), names, K)); take('lr', rx(c.get('lr'), names, K))
     if key in ('c10',):   # the painted lamps of the bus: the chrome boxes at its nose keep their place
         pass
     if key[0] == 'c' and key not in ('c05', 'c06', 'c10', 'c03', 'c04'):   # lamp covers are lenses, not windows: they go away, the lamp shines bare
-        lens = rx('lights_Glass|light_Glass', names, K); sel['glass'] &= ~lens
+        lens = rx('lights_Glass|light_Glass|Secondary_Glass|Taillights_UCB', names, K); sel['glass'] &= ~lens
     paint = rx(c.get('paint'), names, K); sel['paint'] = paint & ~used; used |= paint
     if c.get('inner'): sel['inner'] = rx(c['inner'], names, K) & ~used; used |= sel['inner']
     else: sel['inner'] = np.zeros(len(s), bool)
@@ -473,6 +512,18 @@ DOORS = {
   'c10': [([(31.2, 3.2), (35.4, 3.2), (35.4, 21.4), (31.2, 21.4)], (3,)), ([(35.4, 3.2), (39.6, 3.2), (39.6, 21.4), (35.4, 21.4)], (4,))],
   'c11': [([(8.4, 5.3), (14.5, 5.3), (18.2, 9), (18.2, 14.2), (14.6, 19.5), (8.4, 19.6)], (0, 1)), ([(-6.1, 5.3), (8.1, 5.3), (8.1, 19.6), (-6.1, 19.6)], (2,))],
   'c12': [([(-2.8, 2.9), (6.3, 2.9), (6.6, 8.3), (5.3, 10.8), (4.0, 12.3), (-2.6, 12.4)], (0, 1))],
+  'c13': [([(-4.2, 2.85), (5.9, 2.85), (7.1, 3.8), (7.35, 6.2), (6.9, 8.7), (1.4, 12.1), (0, 12.45), (-4.5, 12.5), (-5.9, 7.2), (-5.3, 4.4)], (0, 1))],
+  'c14': [([(-3.9, 2.6), (7.1, 2.5), (7.1, 5.3), (6.5, 7.4), (6, 7.9), (2, 10.4), (0, 11), (-3.9, 11.2), (-4.3, 7)], (0, 1))],
+  'c15': [([(-2.5, 2.9), (7, 1.95), (7.8, 2.4), (8.4, 4.2), (8.6, 8.9), (3.3, 11.6), (1, 12.2), (-3.2, 12.6), (-4.25, 8.6), (-3.6, 5.5)], (0, 1))],
+  'c16': [([(-0.3, 3.65), (7, 3.65), (8.9, 6.4), (9.3, 7.3), (3, 9.7), (-2.8, 9.75), (-2.9, 7)], (0, 1))],
+  'c17': [([(-6.9, 2.9), (7, 2.9), (7, 7), (6.5, 8.6), (3.2, 10.7), (1, 11.9), (-1, 12.35), (-6.9, 12.4)], (0, 1))],
+  'c18': [([(-2.6, 2.3), (8.3, 2.3), (8.8, 4.5), (8.75, 6.4), (8, 7.5), (3, 10.75), (2, 11.1), (-4.7, 11.2), (-5.35, 8), (-5.2, 6.2), (-4.5, 4.4), (-3.6, 2.9)], (0, 1))],
+  'c19': [([(-1.85, 2.6), (7.9, 2.6), (8.2, 4.8), (8.2, 6.9), (7.5, 8.9), (3, 12.2), (1, 13), (-2.8, 13.15)], (0, 1))],
+  'c20': [([(-1.95, 2.6), (8.4, 2.6), (8.8, 3.6), (8.85, 6.8), (8.1, 8.7), (3.6, 12.2), (2, 13), (-2.9, 13.15)], (0, 1))],
+  'c21': [([(-1.4, 2.8), (9.3, 2.65), (9.35, 6.3), (9.05, 8.9), (8.4, 10.1), (4.2, 12.8), (2.4, 13.6), (-2.4, 13.75)], (0, 1))],
+  'c22': [([(-1.15, 3.6), (8.6, 3.55), (9, 4.6), (9.45, 7), (9, 10.9), (4.2, 13.6), (2, 14.7), (-2, 14.9)], (0, 1))],
+  'c23': [([(-2.1, 3.35), (8.3, 3.3), (8.45, 7.5), (8.15, 11.4), (3, 15), (1, 15.8), (-3.5, 15.95)], (0, 1))],
+  'c24': [([(-0.85, 4.1), (9.7, 4.1), (9.8, 10.9), (5.6, 15.65), (-0.85, 15.65)], (0, 1))],
 }
 # cut a door out of the skin: every triangle is split along the outline
 def cut_door(q, poly, side, zin):

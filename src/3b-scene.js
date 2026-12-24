@@ -46,8 +46,8 @@ function makeAtlas() {
   const S = 1024, cs = 128, c = cnv(S, S), g = c.getContext('2d');
   const cell = (i, fn) => { const [u, v] = atCell(i); g.save(); g.translate(u * cs, v * cs); g.beginPath(); g.rect(0, 0, cs, cs); g.clip(); fn(g); g.restore(); };
   const radial = (stops) => g2 => { const gr = g2.createRadialGradient(64, 64, 0, 64, 64, 62); for (const [o, col] of stops) gr.addColorStop(o, col); g2.fillStyle = gr; g2.fillRect(0, 0, cs, cs); };
-  cell(AT.soft, radial([[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]));
-  cell(AT.pool, radial([[0, 'rgba(255,255,255,0.95)'], [0.45, 'rgba(255,255,255,0.42)'], [1, 'rgba(255,255,255,0)']]));
+  cell(AT.soft, radial(Array.from({ length: 17 }, (_, i) => { const r = i / 16, k = 1 - r * r * (3 - 2 * r); return [r, `rgba(255,255,255,${(k ** 1.35).toFixed(3)})`]; })));   // fades out with no edge: a light in the night, not a disc
+  cell(AT.pool, radial(Array.from({ length: 17 }, (_, i) => { const r = i / 16, k = 1 - r * r * (3 - 2 * r); return [r, `rgba(255,255,255,${(0.95 * k ** 1.6).toFixed(3)})`]; })));
   cell(AT.cone, g2 => { const gr = g2.createRadialGradient(0, 64, 0, 0, 64, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g2.fillStyle = gr; g2.beginPath(); g2.moveTo(0, 54); g2.quadraticCurveTo(70, 4, 128, 0); g2.lineTo(128, 128); g2.quadraticCurveTo(70, 124, 0, 74); g2.closePath(); g2.fill(); });
   cell(AT.ring, g2 => { g2.strokeStyle = '#fff'; g2.lineWidth = 9; g2.beginPath(); g2.arc(64, 64, 54, 0, TAU); g2.stroke(); g2.fillStyle = 'rgba(255,255,255,0.18)'; g2.beginPath(); g2.arc(64, 64, 50, 0, TAU); g2.fill(); });
   cell(AT.shadow, radial([[0, 'rgba(0,0,0,0.9)'], [0.55, 'rgba(0,0,0,0.6)'], [1, 'rgba(0,0,0,0)']]));

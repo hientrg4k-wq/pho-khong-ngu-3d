@@ -136,5 +136,89 @@
   "goc": "2014 Toyota Corolla E180 EU (with interior)",
   "tg": "armoredwave",
   "uid": "36f95efb0585464cae43a25a3b3392e8"
+ },
+ "c13": {
+  "ten": "Xe thể thao GT đen",
+  "goc": "JDM Sport '99",
+  "tg": "DanielZhabotinsky",
+  "uid": "6dd4ae19c454414d9eed2bc524515d78"
+ },
+ "c14": {
+  "ten": "Siêu xe đỏ",
+  "goc": "Cheetah '84",
+  "tg": "DanielZhabotinsky",
+  "uid": "c967ab4abbc54ae4b7933fd81a86c99c"
+ },
+ "c15": {
+  "ten": "Siêu xe tím",
+  "goc": "Saba V12 '95",
+  "tg": "DanielZhabotinsky",
+  "uid": "3ab977050c334c13b6abb5de078b4957"
+ },
+ "c16": {
+  "ten": "Siêu xe cam đồng cánh gió lớn",
+  "goc": "Generic Supercar \"Cheetah\"",
+  "tg": "mk2design",
+  "uid": "f5420af7b30c4e8c874be33cc58724f2"
+ },
+ "c17": {
+  "ten": "Xe thể thao cơ bắp",
+  "goc": "Exterminator '00",
+  "tg": "DanielZhabotinsky",
+  "uid": "857f048c4bbb40b4be4fb0b765a52116"
+ },
+ "c18": {
+  "ten": "Xe thể thao hai chỗ",
+  "goc": "NFR '90",
+  "tg": "DanielZhabotinsky",
+  "uid": "776078e51fbe4ec9addbe45ba13e1aad"
+ },
+ "c19": {
+  "ten": "Xe con 4 cửa",
+  "goc": "Kiri '94",
+  "tg": "DanielZhabotinsky",
+  "uid": "b92072c8cd9d4ee6b3c0be45de48223c"
+ },
+ "c20": {
+  "ten": "Sedan trắng bản độ",
+  "goc": "Tozzo '98 Tuned",
+  "tg": "DanielZhabotinsky",
+  "uid": "766fd3dd48a949a4817a918bed05604d"
+ },
+ "c21": {
+  "ten": "Sedan hạng sang",
+  "goc": "Trinity '03",
+  "tg": "DanielZhabotinsky",
+  "uid": "32ac065960334899afc8ff6fbb2d79ee"
+ },
+ "c22": {
+  "ten": "Xe gầm cao",
+  "goc": "Urban '10",
+  "tg": "DanielZhabotinsky",
+  "uid": "2866efdfa943484391ef8313768e074d"
+ },
+ "c23": {
+  "ten": "SUV gầm cao cỡ lớn",
+  "goc": "Lowpoly Generic SUV",
+  "tg": "mk2design",
+  "uid": "edc994ad28ed438cb365c0e0389ac177"
+ },
+ "c24": {
+  "ten": "Bán tải",
+  "goc": "Conquer '89 Pickup",
+  "tg": "DanielZhabotinsky",
+  "uid": "6c48c94be8974dc7a5932f697c0ba68f"
+ },
+ "m11": {
+  "ten": "Mô tô thể thao nhỏ",
+  "goc": "yzf-r3 2017",
+  "tg": "EmanuelRestrepoVelez",
+  "uid": "e346487f74504cc780a4aa6b92c5ee24"
+ },
+ "m14": {
+  "ten": "Mô tô thể thao",
+  "goc": "Superbike v1.1",
+  "tg": "rhcreations",
+  "uid": "82b69feb0d314d2f8d4dfab29046a58f"
  }
 }

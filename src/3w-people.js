@@ -343,13 +343,25 @@ function rpWorld(ik, yo) {
   }
 }
 // on a motorbike: hands on the grips, feet on the board or the pegs (MOTO_RIDE: bar, ft, pf in the bike's frame)
-function rpOnBike(o, ride, yo, s) {
+function rpOnBike(o, ride, yo, s, st) {
   const R = o.mr, x0 = ride ? R.x : R.px, y0 = ride ? R.y : R.py, L = ride ? R.lean || 0 : (R.lean || 0) * 0.5, c = Math.cos(L), n = Math.sin(L), k = 1 / RIG.scale;
   const to = (p, sd, f) => { const X = p[0] - x0, Y = p[1] - y0; return f(sd * p[2] / s * k, ((X * n + Y * c) / s - yo) * k, (X * c - Y * n) / s * k); };
   const F = ride ? R.ft : R.pf; if (F) for (const [q, sd, S] of [['l', 1, 'L'], ['r', -1, 'R']]) {
-    const B = RG[RB['foot.' + S]]; for (let i = 0; i < 9; i++) _ft[i] = B[(i / 3 | 0) * 4 + i % 3];
+    // the ankle over the rest, the foot flat on it, the toes a little outwards (the toes go with the foot)
+    const B = RG[RB['foot.' + S]], O = RG[RB['toe.' + S]], ox = O[3] - B[3], oy = O[7] - B[7], oz = O[11] - B[11], l = Math.hypot(ox, oy, oz); for (let i = 0; i < 9; i++) _ft[i] = B[(i / 3 | 0) * 4 + i % 3];
     to(F, sd, (x, y, z) => rpReach(q, x, y, z, sd * 0.45, 0.5, 1, 1)); for (let i = 0; i < 9; i++) B[(i / 3 | 0) * 4 + i % 3] = _ft[i];
+    O[3] = B[3] + ox; O[7] = B[7] + oy; O[11] = B[11] + oz; const ty = n - 0.42 * c, tz = c + 0.42 * n; rpAim([RB['foot.' + S], RB['toe.' + S]], RB['foot.' + S], O[3], O[7], O[11], B[3] + sd * 0.16 * l, B[7] + ty * l, B[11] + tz * l);
   }
-  if (ride && R.sw !== undefined) { const c = Math.cos(R.sw) * R.bar[2], h = Math.sin(R.sw) * R.bar[2]; for (const sd of [1, -1]) if (sd > 0 || (!o.gun && !o.blade && !o.act && !o.wave)) to([R.bar[0], R.bar[1] + sd * h, c], sd, (x, y, z) => rpReach(sd > 0 ? 'L' : 'R', x, y, z - 0.05, sd * 0.6, -1, -0.2, 1)); }   // a steering wheel
-  else if (ride && R.bar) { to(R.bar, 1, (x, y, z) => rpReach('L', x, y, z - 0.05, 0.7, -0.6, -0.4, 1)); if (!o.gun && !o.blade && !o.act && !o.wave) to(R.bar, -1, (x, y, z) => rpReach('R', x, y, z - 0.05, -0.7, -0.6, -0.4, 1)); }
+  if (!ride || !R.bar && R.sw === undefined) return;
+  const one = !!(o.gun || o.blade || o.act || o.wave), dir = (a, b) => [a * n + b * c, a * c - b * n];   // (ahead, up) of the vehicle in the leaning rider's frame
+  for (const sd of one ? [1] : [1, -1]) {
+    const S = sd > 0 ? 'L' : 'R';
+    if (R.sw !== undefined) {   // a steering wheel: the wrist outside and behind the rim, the palm on it, the fingers round it
+      const G = R.rim || R.bar, cw = Math.cos(R.sw), sw = Math.sin(R.sw) * sd, h = sw * G[2], D = dir(0.96, 0.05), N = dir(-0.15, -sw);
+      to([G[0] + h * 0.4 + 0.14, G[1] + h * 0.92 + 0.32, cw * G[2]], sd, (x, y, z) => { rpReach(S, x + sd * (cw * 0.03 + 0.016), y - D[0] * 0.082 - N[0] * 0.03, z - D[1] * 0.082, sd * 0.6, -1, -0.2, 1); rpHandTo(S, -sd * 0.2, D[0], D[1], -sd * cw, N[0], N[1], 1); });
+    } else to(R.bar, sd, (x, y, z) => {   // the grips of a motorbike: the palm on top, the fingers over it
+      const D = dir(1, 0.06), N = dir(0.12, -1); rpReach(S, x + sd * 0.006, y - D[0] * 0.08 - N[0] * 0.03, z - D[1] * 0.08 - N[1] * 0.03, sd * 0.7, -0.6, -0.4, 1); rpHandTo(S, -sd * 0.12, D[0], D[1], 0, N[0], N[1], 1);
+    });
+    if (st) st['g' + S] = 0.92;
+  }
 }

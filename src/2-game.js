@@ -1467,7 +1467,7 @@ function spawnerTick(boot) {
   const cx = cam.x, cy = cam.y;
   for (let k = vehicles.length - 1; k >= 0; k--) {
     const v = vehicles[k];
-    if (v === P.car || v.mission || v.ghost || v.keep) continue;
+    if (v === P.car || v.mission || v.ghost || v.keep || (P.jack && P.jack.v === v)) continue;   // (nor the car whose driver is being pulled out)
     const d = dist(v.x, v.y, cx, cy);
     let lim = 1500;
     if (v === P.lastCar) lim = 2600; else if (v.role === 'police' && v.ai && v.ai.chase && G.stars > 0) lim = 2200;

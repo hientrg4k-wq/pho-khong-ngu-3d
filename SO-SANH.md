@@ -40,7 +40,7 @@ Phần này dựa trên hiểu biết chung về các game đã ra từ lâu, kh
 | Cyberpunk 2077 | Cây kỹ năng sâu, lựa chọn đổi truyện | Có cấp độ, kỹ năng, 2 kết thúc; còn nông |
 | Watch Dogs | Soi được hồ sơ từng người, dùng điện thoại điều khiển phố | Chưa có |
 | Dying Light | Zombie đêm mạnh hơn, chế đồ, leo trèo | Có zombie đêm mạnh hơn, đợt, zombie chúa, chế đồ, leo trèo |
-| Forza Horizon | Hàng trăm xe, cảm giác lái, sự kiện mùa | 22 mẫu xe thật, độ xe, mùa, đua đêm. Ít xe và ít giải đua hơn |
+| Forza Horizon | Hàng trăm xe, cảm giác lái, sự kiện mùa | 36 mẫu xe thật, độ xe, mùa, đua đêm. Ít xe và ít giải đua hơn |
 
 **Chỗ mình riêng:** cùng lúc có băng đảng, zombie, Tết, lễ hội, xe ôm, chợ nổi trong một bản đồ Việt Nam, mở link là chơi.
 **Chỗ mình thiếu so với hầu hết:** phi vụ cướp nhiều bước, tiệm áo và tóc, người dân nhớ mặt, võ tay không có đỡ đòn, trò chơi nhỏ, thành tích.
