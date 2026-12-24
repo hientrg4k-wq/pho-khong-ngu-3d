@@ -69,15 +69,16 @@ const now = DATA.filter(f => !LAZY.includes(f)), size = f => Buffer.byteLength(p
 let done = 0;
 const tags = now.map(f => { done += size(f); return `<script src="${files.get(f)}" onerror="BOOT.err()"></script><script>BOOT.p(${(done / total).toFixed(3)})</script>\n`; }).join('');
 const code = parts.filter(p => !DATA.includes(p.f)).map(p => p.text).join('');
-const wrap = main => '<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n'
+const wrap = (links, main) => '<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n'
   + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
   // put on the home screen of a phone, the page opens without the browser's bars (the only full screen an iPhone has)
   + '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Phố Không Ngủ">\n'
   // the artifact host adds these base rules; the game relies on [hidden] beating its own display rules
   + '<style>:root{color-scheme:light}html,body{margin:0;padding:0}[hidden]{display:none!important}</style>\n'
-  + head + '</head>\n<body class="booting">\n' + body + main + '</body>\n</html>\n';
-const page = wrap(tags + `<script>BOOT.late = ${JSON.stringify(LAZY.map(f => files.get(f)))};</script>\n<script>\n` + code + '</script>\n');
-const one = wrap('<script>\n' + js + '</script>\n');
+  + links + head + '</head>\n<body class="booting">\n' + body + main + '</body>\n</html>\n';
+fs.copyFileSync(path.join(__dirname, 'assets', 'icon.png'), path.join(DIST, 'icon.png'));   // for the home screen of a phone
+const page = wrap('<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">\n', tags + `<script>BOOT.late = ${JSON.stringify(LAZY.map(f => files.get(f)))};</script>\n<script>\n` + code + '</script>\n');
+const one = wrap('', '<script>\n' + js + '</script>\n');
 fs.writeFileSync(path.join(DIST, 'index.html'), page);
 fs.writeFileSync(path.join(DIST, 'pho-khong-ngu-3d.html'), one);
 

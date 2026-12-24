@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Phố Không Ngủ">
 <style>:root{color-scheme:light}html,body{margin:0;padding:0}[hidden]{display:none!important}</style>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <title>Phố Không Ngủ 3D</title>
 <meta name="claude:search" content="Game hành động thế giới mở 3D chơi ngay trong trình duyệt, lấy bối cảnh một thành phố ven biển Việt Nam về đêm. Người chơi đi bộ, lái ô tô và xe máy, drift, chạy xe ôm, đua đêm, đấu súng với cảnh sát, rủ đồng đội và sống sót qua chế độ Đêm Zombie. Đồ họa 3D tự viết bằng WebGL có ngày đêm, mưa, bóng đổ; có chơi online.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -43770,6 +43771,8 @@ const fsEl = () => document.fullscreenElement || document.webkitFullscreenElemen
 const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function fsLabel() { const on = !!fsEl(); $('pFull').textContent = 'TOÀN MÀN HÌNH: ' + (on ? 'BẬT' : 'TẮT'); $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
 const isIPhone = /iPhone|iPod/.test(navigator.userAgent);   // Safari there lets only films fill the screen, never a page
+// opened in Safari at an address of its own: the first line of the title tells the one way to a full screen (inside claude.ai it would not help)
+if (isIPhone && window.top === window && !navigator.standalone) document.querySelector('#title .kicker').textContent = 'TOÀN MÀN HÌNH: BẤM CHIA SẺ → THÊM VÀO MÀN HÌNH CHÍNH';
 function fsFail() { if (FS.warned) return; FS.warned = true; toast(isIPhone ? 'iPhone không cho trang web chạy toàn màn hình' : 'Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
 function fsEnter(quiet) {
   const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;

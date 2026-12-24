@@ -299,6 +299,8 @@ Người dùng muốn Claude **tự cập nhật link chơi** sau mỗi thay đ�
 
 Quyền `room` (chơi online) được giữ nguyên khi đăng lại.
 
+**Địa chỉ riêng** (người dùng yêu cầu: chơi toàn màn hình trên iPhone): https://hientrg4k-wq.github.io/pho-khong-ngu-3d/ , GitHub Pages phục vụ nhánh `gh-pages` (chỉ có `index.html`, `icon.png`, `data/`). Build và commit xong thì chạy `node tools/pages.js --push` để cập nhật. Ở đây không có chơi online, bản lưu riêng với link claude.ai. Biểu tượng: `assets/icon.png`.
+
 ## Việc còn để ngỏ
 
 - Đất liền chưa có nhiệm vụ.

@@ -816,6 +816,8 @@ const fsEl = () => document.fullscreenElement || document.webkitFullscreenElemen
 const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 function fsLabel() { const on = !!fsEl(); $('pFull').textContent = 'TOÀN MÀN HÌNH: ' + (on ? 'BẬT' : 'TẮT'); $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false'); }
 const isIPhone = /iPhone|iPod/.test(navigator.userAgent);   // Safari there lets only films fill the screen, never a page
+// opened in Safari at an address of its own: the first line of the title tells the one way to a full screen (inside claude.ai it would not help)
+if (isIPhone && window.top === window && !navigator.standalone) document.querySelector('#title .kicker').textContent = 'TOÀN MÀN HÌNH: BẤM CHIA SẺ → THÊM VÀO MÀN HÌNH CHÍNH';
 function fsFail() { if (FS.warned) return; FS.warned = true; toast(isIPhone ? 'iPhone không cho trang web chạy toàn màn hình' : 'Trình duyệt này không cho chạy toàn màn hình · hãy xoay ngang máy và ẩn thanh địa chỉ', 4); }
 function fsEnter(quiet) {
   const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
