@@ -732,7 +732,7 @@ document.addEventListener('pointerlockchange', () => {
 });
 document.addEventListener('pointerlockerror', () => { LOCK_INTENT = false; });
 let wheelT = 0;
-cv.addEventListener('wheel', e => { if (G.state !== 'play') return; e.preventDefault(); const t = performance.now(); if (t - wheelT < 160 || Math.abs(e.deltaY) < 4) return; wheelT = t; cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+cv.addEventListener('wheel', e => { if (G.state !== 'play') return; e.preventDefault(); const t = performance.now(), d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX; if (t - wheelT < 160 || Math.abs(d) < 4) return; wheelT = t; cycleWeapon(d > 0 ? 1 : -1); }, { passive: false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const joyzone = $('joyzone'), joy = $('joy'), knob = $('knob');
 // stick radius in CSS px: grows with the phone (about 66 on a 6.9-inch phone held sideways), so the
@@ -887,6 +887,29 @@ $('nickIn').value = NET.nick;
 $('nickIn').addEventListener('input', () => { const v = cleanNick($('nickIn').value); if (v) { NET.nick = v; try { localStorage.setItem('pkn-nick', v); } catch (e) { /* ignore */ } } });
 $('nickIn').addEventListener('change', () => { $('nickIn').value = NET.nick; });
 $('touch').addEventListener('contextmenu', e => e.preventDefault());
+/* no zooming of the page on phones: touch-action in head.html does most of it; here what iPhones still do by themselves.
+   ZOOM.reset(): already zoomed in (a tap before the page was ready, the keyboard) → the viewport is written anew, which puts it back to 1 */
+const ZOOM = { reset() { const m = document.querySelector('meta[name=viewport]'), v = window.visualViewport; if (!m || !v || v.scale < 1.02) return false; const c = m.content; m.content = c + ',minimum-scale=1'; setTimeout(() => { m.content = c; window.scrollTo(0, 0); }, 60); return true; } };
+for (const k of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(k, e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName || '')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });   // two fingers: the map and the sticks work with pointer events, not with this
+// the sticks, the pedals, the fighting buttons and the street itself: the finger belongs to the game (they listen to pointerdown, which still comes),
+// so the phone never gets to make a double tap out of quick presses
+for (const el of [$('touch'), cv]) for (const k of ['touchstart', 'touchend']) el.addEventListener(k, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+// everywhere else (menus, corner buttons): the second of two quick taps is taken away from the phone and handed on as a plain press;
+// so is a tap by a second finger while the other thumb holds the stick (phones send no click for that one: the weapon could not be changed while running)
+ZOOM.f = new Map(); ZOOM.t1 = -9e9;
+document.addEventListener('touchstart', e => { for (const t of e.changedTouches) ZOOM.f.set(t.identifier, [t.clientX, t.clientY, e.timeStamp]); }, { passive: true, capture: true });
+document.addEventListener('touchcancel', e => { for (const t of e.changedTouches) ZOOM.f.delete(t.identifier); }, { passive: true, capture: true });
+document.addEventListener('touchend', e => {
+  const L = [...e.changedTouches].map(t => [t, ZOOM.f.get(t.identifier)]); for (const [t] of L) ZOOM.f.delete(t.identifier);
+  if (e.defaultPrevented || !e.cancelable) return;
+  for (const [t, s] of L) {
+    const el = t.target; if (!s || !el.closest || !el.isConnected || el.closest('input,textarea,select,label') || Math.hypot(t.clientX - s[0], t.clientY - s[1]) > 12 || e.timeStamp - s[2] > 450) continue;
+    const quick = e.timeStamp - ZOOM.t1 < 600, two = e.touches.length > 0; ZOOM.t1 = e.timeStamp; if (!quick && !two) continue;
+    e.preventDefault(); el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: t.clientX, clientY: t.clientY }));
+  }
+}, { passive: false });
+document.addEventListener('focusout', () => setTimeout(ZOOM.reset, 250)); if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) ZOOM.reset(); });
 function setTouchMode() { IN.touch = true; document.body.classList.add('touch'); }
 if (LOWEND) document.body.classList.add('touch');
 window.addEventListener('touchstart', () => { if (!document.body.classList.contains('touch') || !IN.touch) { setTouchMode(); if (G.state !== 'title') EL.touch.hidden = false; fillKeys(); } }, { passive: true });

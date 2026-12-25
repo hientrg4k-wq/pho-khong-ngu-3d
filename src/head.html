@@ -32,6 +32,9 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+/* phones: two quick taps on a button, or two fingers, must not zoom the page (người dùng yêu cầu). Lists still scroll; what has its own touch-action keeps it */
+*,*::before,*::after{touch-action:manipulation;touch-action:pan-x pan-y}
+@media (pointer:coarse){input,textarea,#xfIn{font-size:16px!important}} /* iPhone zooms into any box with smaller letters */
 html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--text);overscroll-behavior:none}
 body{font:14px/1.45 var(--font-ui);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit}
@@ -401,7 +404,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 #phTabs{flex-wrap:wrap}#phTabs button{flex:1 1 30%;white-space:nowrap}@media (max-height:500px){#phTabs{flex-wrap:nowrap}#phTabs button{flex:1 1 0}}.tinH{display:flex;align-items:center;gap:8px}.tinH i{font:19px/1 sans-serif}.tinH b{flex:1}.phMsg.tin p{margin:6px 0}.tinR{display:flex;flex-wrap:wrap;gap:6px}.tinR button{padding:7px 12px;border:0;border-radius:16px;background:rgba(255,255,255,.1);color:#f4efe2;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}.tinR button:hover,.tinR button:focus-visible{background:rgba(255,255,255,.2)}.tinR button.on{background:rgba(255,90,110,.28)}.phMsg.tin .tinC{padding:5px 9px;border-radius:10px;background:rgba(0,0,0,.22);font-size:13px}.phMsg.tin .tinC.me{background:rgba(255,178,62,.2)}.tinLove{grid-column:1/-1;margin:0;text-align:center}
 #slotList{display:grid;gap:8px}
 #xfBox{display:grid;gap:10px}#xfInfo.bad{color:#ff9d8a}.xfPart{display:grid;gap:8px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass)}.xfPart h3,.xfCard h3{margin:0;font-size:14px;color:var(--amber)}.xfRow{display:flex;flex-wrap:wrap;gap:8px}.xfRow .btn{flex:1 1 130px;padding:10px 12px;font-size:13px;text-align:center;text-decoration:none}
-#xfIn{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--edge);border-radius:10px;background:rgba(0,0,0,.35);color:#f4efe2;font:13px/1.4 monospace;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}.xfTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xfCard{padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);display:grid;gap:5px;align-content:start}.xfCard p{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;font-size:13px}.xfCard p span{color:#b9c3d6}
+#xfIn{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--edge);border-radius:10px;background:rgba(0,0,0,.35);color:#f4efe2;font:13px/1.4 monospace;resize:none;user-select:text;-webkit-user-select:text;touch-action:pan-y}.xfTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.xfCard{padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);display:grid;gap:5px;align-content:start}.xfCard p{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;font-size:13px}.xfCard p span{color:#b9c3d6}
 .slotrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--glass)}
 .slotrow p{font-size:13px}
 .slotrow .btn{padding:7px 16px;font-size:12px}
@@ -464,7 +467,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 @media (max-width:760px){#invite{top:calc(var(--gt) + var(--mm) + 38px)}}
 #bTalk{width:46px;height:46px;right:34px;bottom:170px}
 #emoteMenu{position:absolute;right:calc(var(--gr) + 88px);bottom:calc(var(--gb) + 150px);display:grid;gap:6px;justify-items:end;pointer-events:auto}
-#emoteMenu button{border:1px solid var(--edge);background:var(--glass-2);color:var(--text);border-radius:999px;padding:10px 16px;font:600 14px/1 var(--font-ui);white-space:nowrap;cursor:pointer;touch-action:manipulation}
+#emoteMenu button{border:1px solid var(--edge);background:var(--glass-2);color:var(--text);border-radius:999px;padding:10px 16px;font:600 14px/1 var(--font-ui);white-space:nowrap;cursor:pointer;touch-action:none}
 #emoteMenu button:active{background:var(--amber);color:var(--amber-ink)}
 .plist{list-style:none;margin:0;padding:0;display:grid;gap:9px;max-height:40vh;overflow-y:auto}
 .plist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px}
