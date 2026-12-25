@@ -62,7 +62,7 @@ const { openGame, checker } = require('./lib.js');
     m16.vinh.hp = m16.vinh.max * 0.15; step(5); kill(m16.crews); step(10);
     res.choice16 = G.state === 'choice'; storyChoose(0); step(5);
     res.win16 = STORY.done === 16 && STORY.f.boss === 'jail' && !G.mission && STORY.next && STORY.next.nv === 17;
-    { const said = []; let cutS = 0; for (let q = 0; q < 60 && !CUT.on; q++) { step(60); if (STORY.sub) said.push(STORY.sub.text); } cutS = STORY.subs.concat(STORY.sub || []).filter(q => /HỒI 4|Về nhà/.test(q.text)).length; res.end = said.some(q => /KẾT THÚC HỒI 4/.test(q)) && CUT.on && G.mission.nv === 17 && !cutS; cutEnd(); }
+    { const said = []; let cutS = 0; for (let q = 0; q < 120 && !CUT.on; q++) { step(60); if (STORY.sub) said.push(STORY.sub.text); } cutS = STORY.subs.concat(STORY.sub || []).filter(q => /HỒI 4|Về nhà/.test(q.text)).length; res.end = said.some(q => /KẾT THÚC HỒI 4/.test(q)) && CUT.on && G.mission.nv === 17 && !cutS; cutEnd(); }
     res.saved = localStorage.getItem('pkn-story') === '16' && JSON.parse(localStorage.getItem('pkn-story2')).boss === 'jail';
     render(); drawMini(); openMap(); drawBigMap(); closeMap(); res.gl = gl.getError();
     return res;

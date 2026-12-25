@@ -35,7 +35,7 @@ const { openGame, checker } = require('./lib');
     mates.length = 0; setStars(0); G.money = 0; for (let i = 0; i < 30; i++) { P.x = 2470; P.y = 2253; const p = spawnPedFree(P.x + 6, P.y); p.state = 'walk'; p.x = P.x + 6; p.y = P.y; tetAction(); removePedSafe(p); } out.wish = [TET.wish, G.money];
     TET_FW.prev = 23.9; G.clockLock = 0.1 * 60; step(240); render(); out.fw = [TET_FW.t > 0, TET_FW.shells.length, TET_FW.n]; out.gl = gl.getError(); out.draw = [R3.calls, Math.round(R3.tris / 1000)];
     out.real = [tetReal(new Date(2027, 1, 5)), tetReal(new Date(2026, 6, 1))]; tetSet('off');
-    const all = ['nvRong', 'nvCo', 'nvCau', 'nvXeom', 'nvMi', 'nvThanks', 'tetWish', 'tetLixi', 'tetNo', 'tetHoa', 'tetLan'].flatMap(k => PSAY[k]); out.mute = all.filter(t => !VOX_DATA['F|' + t] || !VOX_DATA['M|' + t]).slice(0, 3);
+    const all = ['nvRong', 'nvCo', 'nvCau', 'nvXeom', 'nvMi', 'nvThanks', 'tetWish', 'tetLixi', 'tetNo', 'tetHoa', 'tetLan'].flatMap(k => PSAY[k]); out.mute = all.filter(t => [...'MNOFDB'].some(k => !VOX_DATA[voxKey(k, t)])).slice(0, 3);
     return out;
   });
   const n = r.n;
