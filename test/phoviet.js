@@ -17,7 +17,7 @@ const { openGame, checker } = require('./lib');
     // loa phường: trưa im, 6 giờ sáng kêu
     const l = PV.loa.find(q => zone(q) === 'tp'); P.x = l.x + 12; P.y = l.y + 12; step(60 * 3); out.noon = PV.played;
     G.clockLock = 6 * 60 + 5; step(60 * 14); out.morning = PV.played; out.heard = PV.heard;
-    out.voices = PSAY.pvLoa.every(t => VOX_DATA['F|' + t]) && PSAY.pvTra.every(t => VOX_DATA['F|' + t] || VOX_DATA['M|' + t]);
+    out.voices = PSAY.pvLoa.every(t => VOX_DATA['T|' + t]) && PSAY.pvTra.every(t => voxKey('F', t) || voxKey('M', t));
     G.clockLock = 12 * 60; P.x = 6 * CELL; P.y = CELL; step(30); render(); out.draw = [R3.calls, Math.round(R3.tris / 1000)]; out.gl = gl.getError(); return out;
   });
   const all = o => ['tp', 'dong', 'gialam', 'nam', 'bac'].every(k => o[k] > 0);

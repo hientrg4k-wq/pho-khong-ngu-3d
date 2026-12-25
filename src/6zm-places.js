@@ -555,8 +555,8 @@ function mkTalks(dt) {
     T.a.a = Math.atan2(T.b.y - T.a.y, T.b.x - T.a.x); T.b.a = T.a.a + Math.PI;
     if ((T.t -= dt) > 0) continue;
     if (T.i >= T.L.length) { MK.talks.splice(k, 1); mkTalkEnd(T, true); continue; }
-    const s = T.i % 2 ? T.b : T.a, o = T.i % 2 ? T.a : T.b, l = T.L[T.i++]; T.t = 1.5 + l.length * 0.055;
-    pedSay(s, l, true); s.sayT = T.t; s.act = 'talk'; s.actT = T.t; o.act = T.i > 1 && Math.random() < 0.2 ? 'wave' : null; o.actT = 1; s.emo = T.kind === 'gossip' && /!$/.test(l) ? 'surprised' : 'happy'; s.emoT = T.t;
+    const s = T.i % 2 ? T.b : T.a, o = T.i % 2 ? T.a : T.b, l = T.L[T.i++], d = pedSay(s, l, T.i > 1 ? 2 : true); T.t = d ? d + rr(0.25, 0.5) : 1.5 + l.length * 0.055;
+    s.sayT = T.t; s.act = 'talk'; s.actT = T.t; o.act = T.i > 1 && Math.random() < 0.2 ? 'wave' : null; o.actT = 1; s.emo = T.kind === 'gossip' && /!$/.test(l) ? 'surprised' : 'happy'; s.emoT = T.t;
   }
 }
 function mkAdd(role, x, y, a, o) { return clAdd(MK.V, role, x - MK.V.x, y - MK.V.y, a, o); }

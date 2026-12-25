@@ -1423,11 +1423,10 @@ function moodInit(p) {
   p.emo = 'calm'; p.emoT = 0; p.act = null; p.actT = 0; p.holdT = 0; p.lx = null; p.ly = 0;
   p.say = ''; p.sayT = 0; p.sayCD = rr(0, 3); p.next = null; p.later = null; p.idleT = rr(2, 10);
 }
-function pedSay(p, key, force) {
-  if (!force && p.sayCD > 0) return;
-  const l = PSAY[key] || [key];
-  p.say = l[Math.floor(Math.random() * l.length)]; p.sayT = 2.3; p.sayCD = rr(3, 6);
-  voxEnt(p, p.say, 'M');
+function pedSay(p, key, force) {   // force: 1 says it whatever was said before, 2 an answer (its turn to speak); returns the length of the voice
+  if (!force && p.sayCD > 0) return 0;
+  p.say = voxPick(PSAY[key] || [key]); p.sayCD = rr(3, 6);
+  const d = voxEnt(p, p.say, 'M', { gan: !!force, tra: force === 2 }); p.sayT = Math.max(2.3, d + 0.4); return d;
 }
 // set an emotion for t seconds unless a stronger one is still going; act/actT for the body
 function pedFeel(p, emo, t, key, act, actT) {
@@ -1489,7 +1488,7 @@ function pedMind(p, dt) {
   moodInit(p);
   if (p.sayT > 0) p.sayT -= dt;
   p.sayCD -= dt;
-  if (p.later && (p.later.t -= dt) <= 0) { pedSay(p, p.later.key, true); p.later = null; }
+  if (p.later && (p.later.t -= dt) <= 0) { pedSay(p, p.later.key, 2); p.later = null; }
   if (p.actT > 0) {
     p.actT -= dt;
     if (p.actT <= 0) {
@@ -1514,7 +1513,7 @@ function pedMind(p, dt) {
       moodInit(o);
       const t = rr(3.5, 6);
       for (const [a, b] of [[p, o], [o, p]]) { a.act = 'talk'; a.actT = t; a.holdT = t; a.lx = b.x; a.ly = b.y; a.idleT = rr(10, 20); if (a.pers !== 'grumpy') { a.emo = 'happy'; a.emoT = t; } }
-      pedSay(p, 'chatA', true); o.later = { key: 'chatB', t: 1.6 }; o.sayCD = 0;
+      const d = pedSay(p, 'chatA', true); o.later = { key: 'chatB', t: d ? d + rr(0.2, 0.5) : 1.6 }; o.sayCD = 0;
       return;
     }
   }

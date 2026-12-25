@@ -555,7 +555,9 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 Xe máy bị ô tô tông thì người trên xe văng ra, xe đổ nằm. Trúng đòn, gục hay bị xe tông thì NPC kêu đau. Nút **GIỌNG NÓI** trong menu tạm dừng chỉnh giọng NPC: TO / VỪA / NHỎ / TẮT.
 
 
-**Giọng nói:** mọi câu thoại trên đầu người (người đi đường, đàn em, băng đảng, công an, Trẻ Trâu) và lời nhân vật trong cốt truyện đều được đọc thành tiếng (câu chửi bới đọc giọng đanh, các câu khác nói lơ lớ, lệch dấu cho vui; phụ đề vẫn viết đúng), giọng miền Bắc, nghe theo hướng và to nhỏ theo khoảng cách. Dân anh chị hay chửi bậy kiểu "Mày biết bố mày là ai không?". Bầy Trẻ Trâu đi lượn thì hú hét ầm ĩ, ban đêm càng ồn. Tắt âm thanh trong game thì tắt luôn giọng nói.
+**Giọng nói:** mọi câu thoại trên đầu người và lời nhân vật trong cốt truyện đều được đọc thành tiếng, giọng miền Bắc, rõ chữ, nghỉ đúng chỗ. Mỗi loại người một chất giọng: thanh niên, người đứng tuổi, ông cụ, bà cụ, trẻ con, dân anh chị, công an, Trẻ Trâu; mỗi nhân vật truyện có giọng riêng. Tiếng nghe theo hướng và to nhỏ theo khoảng cách.
+
+**Chỗ đông người** thì mọi người nói theo lượt: ai đứng gần mình thì nghe rõ, người ở xa chỉ hiện chữ. Đánh nhau thì chỉ một tiếng quát rõ, tiếng thứ hai nghe vọng. Khi nhân vật truyện hoặc đàn em nói với mình, nhạc và tiếng xe tự nhỏ lại. Tắt âm thanh trong game thì tắt luôn giọng nói.
 
 Mỗi người có tính cách riêng (gan dạ, nhút nhát, nóng tính, vui vẻ, điềm tĩnh) và có cảm xúc. Cảm xúc hiện trên nét mặt, dáng người và bong bóng lời nói.
 

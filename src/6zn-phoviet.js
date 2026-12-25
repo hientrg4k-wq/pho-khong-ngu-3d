@@ -271,7 +271,7 @@ function pvLoaTick(dt) {
   if (!best) { S.t = 1.5; return; }
   if (!S.L) { const L = PSAY.pvLoa, m = L.slice(1, -1); for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; } S.L = [L[0], ...m.slice(0, 4), L[L.length - 1]]; pvLoaChime(best.x, best.y); S.t = 2.2; return; }
   if (S.k >= S.L.length) { S.t = 1e9; return; }
-  const text = S.L[S.k++], len = voxPlay('F|' + text, best.x, best.y, { force: true, range: 560, gain: 1.5, rate: 0.96, horn: true });
+  const text = S.L[S.k++], len = voxPlay('T|' + text, best.x, best.y, { lop: 'loa', force: true, range: 560, gain: 1.5, horn: true });
   if (bd < 300) { toast('📢 Loa phường: ' + text, 5); PV.heard++; }
   PV.played++; S.t = Math.max(4.5, len + 1.4);
 }

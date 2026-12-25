@@ -63,7 +63,7 @@ Biến hay dùng: `G` (trạng thái), `P` (người chơi), `vehicles`, `peds`,
 - `WORDER` gửi qua mạng theo chỉ số: vũ khí mới luôn thêm vào **cuối**.
 - Thêm nhiệm vụ truyện hay `stage` thì thêm vào `MP_STEPS` (`6zr-tiendo`); biểu tượng bản đồ mới thì thêm vào `LEG.rows`; sự kiện mới thì thêm một ô vào màn hình SỰ KIỆN; giá tiền chỉnh ở `ECO`.
 - Tên, lời nói trên phố chỉ vẽ qua `tagPill()`. Menu mở thì HUD ẩn. Thêm nút hay ô chữ thì chạy `test/chumenu.js` và `test/manthap.js`.
-- Câu thoại mới có tiếng nói: xem dòng `6ze-voice` trong `cau-truc.md`; câu `storySay` phải là một chuỗi liền.
+- Câu thoại mới có tiếng nói: xem dòng `3t-voicedata` trong `cau-truc.md`; câu `storySay` phải là một chuỗi liền.
 - Nội dung quán bar, phố đèn đỏ: không có gì nhạy cảm, nhân vật là người lớn.
 
 ## Lệnh "so sánh"

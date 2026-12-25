@@ -2,3 +2,4 @@ node_modules/
 test/out/
 .voice-cache/
 __pycache__/
+.giong/

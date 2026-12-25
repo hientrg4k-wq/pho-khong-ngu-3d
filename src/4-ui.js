@@ -15,7 +15,7 @@ function audioInit() {
   if (c.createDynamicsCompressor) { const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.knee.value = 8; k.ratio.value = 12; k.attack.value = 0.003; k.release.value = 0.2; k.connect(c.destination); out = k; }
   // the muffle on dying: everything goes through a low-pass that closes down (audioMuffle)
   AU.muffle = c.createBiquadFilter(); AU.muffle.type = 'lowpass'; AU.muffle.frequency.value = 20000; AU.muffle.connect(out); out = AU.muffle;
-  AU.master = gain(AU.on ? 0.75 : 0, out); AU.sfx = gain(0.9, AU.master); AU.mus = gain(0, AU.master);
+  AU.master = gain(AU.on ? 0.75 : 0, out); AU.vox = gain(0.9, AU.master); AU.duck = gain(1, AU.master); AU.sfx = gain(0.9, AU.duck); AU.mus = gain(0, AU.duck);   // voices have their own way; the rest gets quieter under them (6ze-voice.js)
   AU.voices = 0;
   const len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -60,7 +60,7 @@ function audioInit() {
   ein.connect(dl); dl.connect(elp); elp.connect(fb); fb.connect(dl); elp.connect(eout);
   AU.echo = ein;
   // action score (its own bus so the radio can duck under it)
-  AU.score = gain(0, AU.master);
+  AU.score = gain(0, AU.duck);
   // city ambience: a low traffic rumble and a murmur of voices that swells with the crowd
   const loop = (type, f, q, off) => { const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); src.buffer = buf; src.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; src.connect(fl); fl.connect(g); g.connect(AU.sfx); src.start(0, off); return { g, f: fl }; };
   AU.hum = loop('lowpass', 170, 0.7, 0.3);

@@ -108,7 +108,7 @@ function heiSpawn(m) {
   }
   heiSay(m.gang[0], 'Lên xe đi anh, chỗ kia mình thuộc rồi.');
 }
-function heiSay(e, t) { if (e && mates.includes(e)) { e.say = t; e.sayT = 3; e.sayCD = 5; voxEnt(e, t, 'M'); } }
+function heiSay(e, t) { if (e && mates.includes(e)) { e.say = t; e.sayCD = 5; e.sayT = Math.max(3, voxEnt(e, t, 'M', { lop: 'gan', tra: true }) + 0.4); } }
 const heiBy = (m, k) => (m.gang || []).find(e => e.hei === k && mates.includes(e) && e.state !== 'down') || null;
 // while they rob, an order to the team (G) is not for them
 const heiWork = () => !!heiOn() && heiOn().stage === 'cuop';
