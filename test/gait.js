@@ -13,6 +13,9 @@ G.state = "play"; setStars(0); clearGangs(); GANG.spawnT = GANG.clashT = 9999; B
     // the way of a foot on the ground equals the way of the body
     res.slip = [14, 17, 21, 45, 80].map(v => { const r = gaitRun(v), sp = gaitSprint(v), A = gaitLen(v), L = 9, to = GAIT[r > 0.5 ? (sp > 0.5 ? 2 : 1) : 0].to, way = gaitWay(v, 1); let d = 0; const n = 40, a = to * 0.15, b = to * 0.7; for (let i = 0; i < n; i++) { const u0 = a + (b - a) * i / n, u1 = a + (b - a) * (i + 1) / n, z0 = gaitAt(u0, r, sp, A)[0], z1 = gaitAt(u1, r, sp, A)[0]; d += (z0 - z1) * L; } return +(d / ((b - a) * way)).toFixed(2); });
     window._r = res;`); return window._r; }, PRE);
+  // người dùng: "nhìn hơi lùn": how tall they stand, how long the legs are, how low the camera is on foot
+  const h = await g.page.evaluate(() => { const o = RPD.m.map((m, i) => { const M = gaitModel(i), t = RP3.tall[m.fem] * 1; return { fem: m.fem, leg: +(M.L * RIG.scale * t).toFixed(2) }; }); CAM.mode = 3; cycleCamera(); return { o, pitch: CAM.pitch }; }).catch(e => ({ err: String(e) }));
+  c.check('long legs (8.1 to 9.2 units from hip to ankle), the camera at the height of the eyes', !h.err && h.pitch === 0.1 && h.o.every(q => q.leg > 8.1 && q.leg < 9.2), h);
   const M = Object.values(r.S); c.check('all eight people measured', M.length === 8, M.length);
   c.check('standing: the neck is between the feet (1 = over one of them), not ahead or behind', M.every(q => q.x < 0.75 && q.z < 0.05), M.map(q => [+q.x.toFixed(3), +q.z.toFixed(3)]));
   c.check('standing: one leg carries and is straight, the other knee is soft, the hips a little aslant (both knees give a little while the weight changes sides)', M.every(q => q.k1 < 0.075 && q.k < 0.13 && q.tilt < 0.03), M.map(q => [+q.k1.toFixed(3), +q.k.toFixed(3), +q.tilt.toFixed(3)]));

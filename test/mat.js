@@ -29,7 +29,7 @@ const { openGame, checker } = require('./lib.js');
   }).catch(e => ({ fail: String(e.stack || e).slice(0, 900) }));
   if (r.fail) { c.check('chạy được', false, r.fail); c.done(g.errors); await g.browser.close(); return; }
   const J = JSON.stringify;
-  c.check('mắt ngang tầm người thật và ở đúng cái đầu đang vẽ', r.eye > 15.2 && r.eye < 16.6 && r.head > 0.4 && r.head < 1.6 && r.fr <= 2 && r.fwd > 0 && r.fwd < 2.5, J([r.eye, r.head, r.fr, r.fwd]));
+  c.check('mắt ngang tầm người thật và ở đúng cái đầu đang vẽ', r.eye > 15.6 && r.eye < 17.2 && r.head > 0.4 && r.head < 1.6 && r.fr <= 2 && r.fwd > 0 && r.fwd < 2.5, J([r.eye, r.head, r.fr, r.fwd]));
   c.check('cúi nhìn xuống thấy người mình', r.down && Math.abs(r.down[0]) < 0.2 && r.down[1] > 0.1 && r.down[1] < 0.75, J(r.down));
   c.check('ngồi xuống thì mắt thấp xuống, đứng lên thì về chỗ cũ', r.low < r.eye - 2.5 && Math.abs(r.back - r.eye) < 0.5, J([r.low, r.back]));
   for (const k of ['pistol', 'smg', 'rifle']) { const [a, b] = r[k]; c.check('súng ' + k + ': thường ở góc dưới bên phải, ngắm thì vào giữa', a && b && a[0] > 0.02 && a[0] < 0.4 && a[1] > 0.02 && a[1] < 0.5 && Math.abs(b[0]) < 0.04 && b[1] > -0.02 && b[1] < 0.15, J(r[k])); }

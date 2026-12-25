@@ -1016,7 +1016,7 @@ function startGame(fresh, mode) {
   showScreen('title', false); showScreen('info', false); showScreen('saveScreen', false); showScreen('evScreen', false); showScreen('pause', false); EL.hud.hidden = false; EL.touch.hidden = !(IN.touch || LOWEND);
   for (const k in HUDC) delete HUDC[k];
   fillKeys();
-  CAM.yaw = P.a; CAM.pitch = 0.2; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
+  CAM.yaw = P.a; CAM.pitch = P.car ? 0.2 : PITCH_FOOT; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) tipToast('look', LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4);
   if (fresh || !s) save();
   if (zm) { zevStart(); return; }

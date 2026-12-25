@@ -4,7 +4,7 @@
    person into a float texture, and rpDraw() draws everybody of one model with one call (VS_SKIN blends up to 4 bones).
    Shirts and trousers can be dyed (gangs, police, passers-by) through a mask picture. Far people use lighter meshes.
    ===================================================================== */
-const RP3 = { on: typeof RPD !== 'undefined', ready: false, W: 96, H: 384, rows: 0, B: [], fr: -1, tall: [0.925, 0.89] };   // tall: men, women (the scans stand 1.85 m)
+const RP3 = { on: typeof RPD !== 'undefined', ready: false, W: 96, H: 384, rows: 0, B: [], fr: -1, tall: [0.94, 0.895], chan: 1.07, dau: 0.95 };   // tall: men, women (the scans stand 1.85 m); chan: legs longer, dau: head smaller (rpDang)
 const RP_KD = RK * 3 + 18;   // texel of the colours, after 23 + 6 bones
 const RP_MEN = [], RP_WOM = [];
 // cloth weave of shirt and trousers (r denim, g knit, b woven cotton; 3o2-matdata.js), how strong
@@ -32,8 +32,20 @@ void main() {
   vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
+/* The proportions of the scanned people (người dùng: "nhìn hơi lùn"): thighs and shins longer along the bone, the head a
+   little smaller round its joint. Done on the bones (m.A, m.rt), so walk, clothes, hats and blood all follow */
+function rpDang(m) {
+  if (m.dang) return; m.dang = 1; const kL = RP3.chan, len = v => Math.hypot(v[0], v[1], v[2]); let L = 0;
+  for (const s of ['L', 'R']) for (const [a, b] of [['thigh.', 'shin.'], ['shin.', 'foot.']]) {
+    const k = RB[a + s], c = RB[b + s], t = m.rt[c], l = len(t), n = [t[0] / l, t[1] / l, t[2] / l], A = m.A[k], B = A.slice(); L += l / 2;
+    for (let j = 0; j < 4; j++) { const d = n[0] * A[j] + n[1] * A[4 + j] + n[2] * A[8 + j]; for (let i = 0; i < 3; i++) B[i * 4 + j] = A[i * 4 + j] + (kL - 1) * n[i] * d; }
+    m.A[k] = B; m.rt[c] = [t[0] * kL, t[1] * kL, t[2] * kL];
+  }
+  m.hk *= 1 + (kL - 1) * 0.92; m.A[RB.head] = m.A[RB.head].map(v => v * RP3.dau);   // hips up with the legs (the foot itself, 8 % of the height of the hips, stays)
+}
 function rpInit() {
   if (!RP3.on) return;
+  RPD.m.forEach(rpDang);
   rpProps();
   RP3.P = glProgram(VS_SKIN, FS_LIT(false, true)); RP3.P.lit = true; RP3.PD = glProgram(VS_SKIN, FS_DEPTH);
   const mk = (px) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px)); return t; };

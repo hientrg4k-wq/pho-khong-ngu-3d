@@ -60,7 +60,7 @@ Game tự lưu khoảng 20 giây một lần, sau mỗi việc làm xong và m�
 | **P** | Mở **cấp độ và kỹ năng** |
 | **H** | Mở **HÀNH TRÌNH**: việc nên làm tiếp, phần thưởng, trả nợ |
 | **N** | Mở **3 việc hằng ngày** |
-| **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT. Ở trong nhà cũng vậy: GẦN và XA bám sát sau lưng như ngoài đường, TRÊN CAO nhìn từ trên xuống, THỨ NHẤT nhìn bằng mắt nhân vật |
+| **V** | Đổi góc nhìn: GẦN / XA / TRÊN CAO / THỨ NHẤT. GẦN đứng ngay sau lưng, ngang tầm mắt; muốn thấy rộng hơn thì chọn XA. Ở trong nhà cũng vậy: GẦN và XA bám sát sau lưng như ngoài đường, TRÊN CAO nhìn từ trên xuống, THỨ NHẤT nhìn bằng mắt nhân vật |
 | **F** | Lên xe, xuống xe, cướp xe, **từng bước như ngoài đời**. Ô tô: nắm tay cửa, mở cửa, bước một chân vào, ngồi xuống, kéo cửa đóng. Xe máy: nắm ghi-đông, vắt chân qua yên, **cầm mũ bảo hiểm đội lên**, gài quai rồi mới đi. Xe tải thì trèo bậc, xe buýt lên bằng cửa trước. **Cướp xe**: mở cửa, túm tài xế kéo ra, quăng xuống đường rồi ngồi vào. Đang bị truy nã hay đánh nhau thì mọi thứ nhanh hơn một phần ba |
 | **W** trong lúc đang đội mũ | Phóng xe luôn, không đội mũ. **Có mũ thì ngã xe chỉ mất chưa tới nửa số máu** so với không mũ |
 | **C** khi ngồi ghế phụ | Đổi ghế: cạnh tài xế, sau bên phải, sau lưng tài xế (điện thoại: nút **ĐỔI GHẾ**). Góc nhìn thứ nhất thấy đúng cảnh từ ghế đó |
