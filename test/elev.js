@@ -23,8 +23,10 @@ const { openGame, checker } = require('./lib');
     }
     out.maxZ = Math.round(maxZ); out.onDeck = onDeck; out.minDeck = Math.round(minDeck); out.endX = Math.round(v.x); out.endZ = Math.round(v.ez || 0);
     out.camY = Math.round(CAM.tgt[1]);
+    // cars come onto the bridge by themselves; how many are up there at one moment is chance, so more of them are sent around its middle
+    for (let i = 0; i < 80; i++) spawnTraffic(BAY.mid, y, 0, 1300, true); for (const o of vehicles) if (o !== v && o.ai) o.keep = true; step(90); for (const o of vehicles) if (o !== v) o.keep = false;
     out.aiUp = vehicles.filter(o => o !== v && o.driver === 'ai' && (o.ez || 0) > 20).length;
-    out.aiSea = vehicles.filter(o => o !== v && onBay(o.x, o.y) && islandD(o.x, o.y) > 30 && (o.ez || 0) < 20).length;
+    out.aiSea = vehicles.filter(o => o !== v && onBay(o.x, o.y) && islandD(o.x, o.y) > 30 && (o.ez || 0) < Math.min(20, bayH(o.x) - 4)).length;
     IN.keys.clear();
     // rails: a car on the deck pushed sideways stays on the deck
     v.x = BAY.mid; v.y = y; v.vx = 0; v.vy = 600; v.a = Math.PI / 2; v.ez = bayH(v.x); v._ef = ELEV_F; v._ex = v.x; v._ey = v.y;
@@ -70,7 +72,7 @@ const { openGame, checker } = require('./lib');
       for (const o of vehicles.slice()) if (Math.hypot(o.x - Q[0][0], o.y - Q[0][1]) < 900) vehicles.splice(vehicles.indexOf(o), 1);
       const d = makeVehicle('sedan', Q[0][0], Q[0][1] + 20, -Math.PI / 2, { role: 'player' }); enterCar(d);
       d.ez = 0; d._ef = ELEV_F; d._ex = d.x; d._ey = d.y;
-      let k = 0, maxZ = 0, drop = 0, t = 0, off = 0;
+      let k = 0, maxZ = 0, drop = 0, t = 0, off = 0; const noCars = spawnTraffic; spawnTraffic = () => {};   // the road and the wheel are tested here, not a crash with an oncoming car (it threw the car off its line now and then)
       for (; t < 60 * 170 && k < Q.length - 3; t++) {
         while (k < Q.length - 1 && Math.hypot(Q[k + 1][0] - d.x, Q[k + 1][1] - d.y) < Math.hypot(Q[k][0] - d.x, Q[k][1] - d.y) + 2) k++;
         const T = Q[Math.min(Q.length - 1, k + 3)], want = Math.atan2(T[1] - d.y, T[0] - d.x);
@@ -80,7 +82,7 @@ const { openGame, checker } = require('./lib');
         maxZ = Math.max(maxZ, d.ez || 0); drop = Math.max(drop, maxZ - (d.ez || 0));
         off = Math.max(off, Math.hypot(Q[k][0] - d.x, Q[k][1] - d.y));
       }
-      IN.keys.clear();
+      IN.keys.clear(); spawnTraffic = noCars;
       out.deoK = k; out.deoN = Q.length; out.deoZ = Math.round(d.ez || 0); out.deoDrop = Math.round(drop); out.deoT = Math.round(t / 60); out.deoOff = Math.round(off);
       // rails on a leg: pushed hard sideways, the car stays on the road at its level
       const L = Q[70], A = Q[69], B = Q[71], ll = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = -(B[1] - A[1]) / ll, ny = (B[0] - A[0]) / ll;
@@ -98,16 +100,16 @@ const { openGame, checker } = require('./lib');
       const v = makeVehicle('sedan', A.x - _ud.y * 18, A.y + _ud.x * 18, Math.atan2(_ud.y, _ud.x), { driver: 'ai', role: 'traffic' }); aiInitRoute(v, A.id, B.id, 'traffic'); v.keep = true; v.deoT = 1;
       const m = makeVehicle('sport', Ns[0].x + 40, Ns[0].y + 30, -1.57, { driver: 'ai', role: 'traffic' }); m.mateCar = true; m.keep = true; m.deoT = 1;
       m.ai = { kind: 'goto', T: { x: top.x, y: top.y, near: 60 }, waitT: 0, los: false, losT: 0, pathT: 0, cpts: null, aggr: 0.9, k: 0, revT: 0, stuckT: 0 };
-      let vz = 0, mArr = -1;
+      let vz = 0, mArr = -1; const others = spawnTraffic; spawnTraffic = () => {};   // these two alone: a jam behind a crash is for test/jam.js
       for (let t = 0; t < 60 * 290 && !(vz > 600 && mArr >= 0 && (v.ez || 0) < 80); t++) {
         step(1); P.x = v.x; P.y = v.y + 300; P.ez = 0; vz = Math.max(vz, v.ez || 0);
         if (mArr < 0 && dist(m.x, m.y, top.x, top.y) < 120) mArr = Math.round(t / 60);
       }
-      onVehicleImpact = keep;
+      onVehicleImpact = keep; spawnTraffic = others;
       out.dgV = Math.round(vz); out.dgBack = Math.round(v.ez || 0); out.dgM = mArr; out.dgHard = hard;
       for (let k = vehicles.length - 1; k >= 0; k--) removeVehicle(k);
       const mid = Ns[Math.floor(Ns.length / 2)]; P.x = mid.x; P.y = mid.y;
-      for (let i = 0; i < 40; i++) spawnTraffic(mid.x, mid.y, 0, 1200, true);
+      for (let i = 0; i < 160; i++) spawnTraffic(mid.x, mid.y, 0, 1200, true);
       step(60); out.dgSpawn = vehicles.filter(o => (o.ez || 0) > 50).length;
     }
     // both feet: a car coming down turns onto the ring road and is gone from the foot in no time

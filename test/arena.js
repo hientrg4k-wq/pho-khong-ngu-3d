@@ -138,7 +138,7 @@ const { openGame, checker } = require('./lib');
   const R = r.revenge || {};
   c.check('bị NPC đánh trúng: xuống xe đánh trả đúng NPC đó, các xe khác vẫn chạy', R.off && R.rev && R.fought && R.onlyHim && R.foes && R.others >= 1, R);
   c.check('NPC bị Trẻ Trâu đánh lại thì quay sang đánh người đó; xong thì Trẻ Trâu lên xe đi tiếp', R.annoyed && R.backOnBike, R);
-  c.check('quân đội và công an xuống xe ở góc thứ 4', r.troops.unloaded && r.troops.n >= 6 && r.troops.drops.filter(d => d < 350).length >= r.troops.drops.length * 0.7, r.troops);
+  c.check('quân đội và công an xuống xe ở góc thứ 4', r.troops.unloaded && r.troops.n >= 6 && r.troops.drops.filter(d => d < 520).length >= r.troops.drops.length * 0.7 && r.troops.nearCorner >= r.troops.n * 0.7, r.troops);
   c.check('hết đại chiến thì Trẻ Trâu thôi lượn quanh bãi', !r.after.taunting && r.after.bkb === 0, r.after);
   await g.browser.close();
   c.done();

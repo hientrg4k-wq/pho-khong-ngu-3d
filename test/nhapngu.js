@@ -29,7 +29,7 @@ const { openGame, checker } = require('./lib.js');
     // the days go on; the save; leaving
     G.clockLock = 1430; step(2); const d0 = G.day || 0; G.clockLock = 10; step(2); res.days = G.day - d0; const sv = JSON.parse(JSON.stringify(saveData().nn)), pt = NN.p; nnRestore(null); res.lost = [NN.on, NN.uni, P.look.shirt === shirt]; nnRestore(sv); res.back = [NN.on, NN.uni, NN.p === pt]; nnRestore({ on: 1, p: 'x' }); res.junk = NN.p; nnRestore(sv);
     // a gang's clothes over the uniform and back
-    P.look = Object.assign({}, P.look, { shirt: '#ff0000' }); step(1); res.over = NN.uni; nnRestore(sv); let k = 0; storyChoice = (t, s, o, cb) => { const w = k++ ? 'Xuất' : 'Xuất'; cb(o.findIndex(q => q.startsWith(w))); }; put(NN.at.x, NN.at.y); step(1); ARMY.hostile = false; nnAction(); res.quit = [NN.on, NN.p];
+    P.look = Object.assign({}, P.look, { shirt: '#ff0000' }); step(1); res.over = NN.uni; nnRestore(sv); let k = 0; storyChoice = (t, s, o, cb) => { const w = k++ ? 'Xuất' : 'Xuất'; cb(o.findIndex(q => q.startsWith(w))); }; put(NN.at.x, NN.at.y); step(1); ARMY.hostile = false; P.downT = 0; nnAction(); res.quit = [NN.on, NN.p];
     render(); res.gl = gl.getError(); return res;
   });
   console.log(JSON.stringify(r));

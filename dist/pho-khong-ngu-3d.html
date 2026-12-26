@@ -1764,14 +1764,24 @@ const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-
 function armyCar(x, y, a, o) { return makeVehicle('van', x, y, a, Object.assign({ model: 'apc', color: '#4b5a32' }, o)); }
 const VDEF = {
   moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
-  hatch: { L: 38, W: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
-  sedan: { L: 44, W: 21, max: 450, acc: 280, brake: 600, turn: 2.6, grip: 9, mass: 1, hp: 100, cruise: [220, 270] },
-  taxi: { L: 44, W: 21, max: 460, acc: 290, brake: 600, turn: 2.65, grip: 9, mass: 1, hp: 100, cruise: [240, 290] },
-  sport: { L: 46, W: 22, max: 620, acc: 430, brake: 720, turn: 2.75, grip: 10.5, mass: 1, hp: 85, cruise: [250, 310] },
-  van: { L: 58, W: 25, max: 340, acc: 190, brake: 480, turn: 2.1, grip: 8, mass: 2, hp: 150, cruise: [180, 230] },
-  bus: { L: 86, W: 28, max: 300, acc: 140, brake: 420, turn: 1.6, grip: 8, mass: 3.6, hp: 220, cruise: [160, 200] },
-  police: { L: 46, W: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
+  hatch: { L: 38, W: 17, tw: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
+  sedan: { L: 44, W: 17.5, tw: 21, max: 450, acc: 280, brake: 600, turn: 2.6, grip: 9, mass: 1, hp: 100, cruise: [220, 270] },
+  taxi: { L: 44, W: 17, tw: 21, max: 460, acc: 290, brake: 600, turn: 2.65, grip: 9, mass: 1, hp: 100, cruise: [240, 290] },
+  sport: { L: 46, W: 19.5, tw: 22, max: 620, acc: 430, brake: 720, turn: 2.75, grip: 10.5, mass: 1, hp: 85, cruise: [250, 310] },
+  van: { L: 58, W: 21.5, tw: 25, max: 340, acc: 190, brake: 480, turn: 2.1, grip: 8, mass: 2, hp: 150, cruise: [180, 230] },
+  bus: { L: 86, W: 24.5, tw: 28, max: 300, acc: 140, brake: 420, turn: 1.6, grip: 8, mass: 3.6, hp: 220, cruise: [160, 200] },
+  police: { L: 46, W: 18.6, tw: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
 };
+// the length and width of the body that is drawn, mirrors left out (measured on the models of 3z-xedata.js; 1 = 10 cm): what cars, people and
+// bullets bump into is the car itself, not a wider box around it (người dùng chọn: "thu bề ngang ô tô về đúng cỡ xe thật").
+// tw: the track the steering and rolling over were tuned with, left as it was
+const VSIZE = { sedan: [43.6, 16.8], sedan_ki: [44, 16.8], sedan_rs: [44.4, 18.4], sedan_lux: [48.2, 18.6], suv: [43.4, 17.8], suv_lx: [48.2, 19.6], pickup: [48, 17], pickup_lb: [49, 19], mpv_gd: [42.5, 17], taxi: [42.5, 17], hatch: [38.6, 17], hatch_mi: [33, 15.6],
+  sport: [44.2, 19.6], sport_gt: [46.5, 19.3], sport_r35: [45, 18], sport_f8: [44.8, 19], sport_sv: [44.6, 19.8], sport_hy: [42.5, 20], sport_az: [45.5, 18.4], sport_v12: [47, 22.4], police: [46, 18.6] }, _carDef = {};
+function carDef(type, model) {
+  if (model && MODEL_DEF[model]) return MODEL_DEF[model];
+  const q = VSIZE[model]; if (!q || type === 'moto') return VDEF[type];
+  const k = type + '/' + model; return _carDef[k] || (_carDef[k] = Object.assign({}, VDEF[type], { L: q[0], W: q[1] }));
+}
 const CAR_COLORS = ['#d8d4cc', '#2c2f38', '#b3262e', '#2457a6', '#e3e0d6', '#7b8794', '#1f6b5c', '#c98a2b', '#5a3d7a', '#9c9a95', '#f2f0ea', '#3b4a5e', '#8c2f39', '#41689c'];
 const MOTO_COLORS = ['#202124', '#7d8a8f', '#2a2338', '#e9e6de', '#a3161c', '#1d3f73', '#b9bcc0', '#3a3d42', '#5b4a3a', '#c8b27a'];
 const SKINS = ['#e8c4a0', '#d9a77f', '#c68c5f', '#f0d0b0', '#b9875f'];
@@ -1795,15 +1805,15 @@ function defaultColor(type) {
 }
 function vehColors(v) { return { body: v.color, roof: shadeHex(v.color, 0.16), dark: shadeHex(v.color, -0.3) }; }
 function makeVehicle(type, x, y, a, o = {}) {
-  const d = o.model && MODEL_DEF[o.model] || VDEF[type];
+  const id = VID++, model = o.model || (o.amb && type === 'van' ? 'van_amb' : vehModel(type, id)), d = carDef(type, model);
   const v = {
-    id: VID++, type, d, x, y, a, vx: 0, vy: 0, w: 0, vf: 0, speed: 0, slip: 0, throttle: 0, steer: 0, hb: false,
+    id, type, d, x, y, a, vx: 0, vy: 0, w: 0, vf: 0, speed: 0, slip: 0, throttle: 0, steer: 0, hb: false,
     hp: d.hp, maxHp: d.hp, color: o.color || defaultColor(type), driver: o.driver || null, role: o.role || 'traffic', ai: null,
     dead: false, wreck: false, fireT: 0, sleep: !!o.sleep, siren: false, hornOn: false, spinT: 0, circles: makeCircles(d),
     rider: { shirt: pick(SHIRTS), helmet: pick(HELMETS) }, passenger: null, spot: o.spot || null, mission: !!o.mission,
     smokeT: 0, lastSkid: null, joyRev: 0, joyStuck: 0, amb: !!o.amb, flash: Math.random() * 10, honkT: 0, hitByPlayer: 0,
   };
-  v.model = o.model || (o.amb && type === 'van' ? 'van_amb' : vehModel(type, v.id));
+  v.model = model;
   // the styles from the user's pictures come in the picture's paint (the scooter keeps its many colours)
   if (!o.color && v.model !== 'moto' && typeof MODEL_COLOR !== 'undefined' && MODEL_COLOR[v.model]) v.color = MODEL_COLOR[v.model];
   v.cols = vehColors(v);
@@ -1934,7 +1944,7 @@ function playerVehStep(v, dt) {
   const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
   // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
   const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
-  const tipA = moto ? 1e9 : d.W * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
+  const tipA = moto ? 1e9 : (d.tw || d.W) * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
   const sp = Math.hypot(v.vx, v.vy);
   // the slide starts: handbrake, a short brake tap while steering, or power in a rear-drive car
   if (st.s === 'grip' && v.spinT <= 0) {
@@ -2057,7 +2067,7 @@ function suspStep(v, dt) {
   s.yv += (w * w * (0 - s.y) - 2 * z * w * s.yv) * dt; s.y += s.yv * dt;
   s.p = clamp(s.p, -0.15, 0.15); s.y = clamp(s.y, -1.5, 1.5);
 }
-function inertia(v) { return v.d.mass * (v.d.L * v.d.L + v.d.W * v.d.W) / 12; }
+function inertia(v) { return v.d.mass * (v.d.L * v.d.L + (v.d.tw || v.d.W) ** 2) / 12; }
 function impulseStatic(v, px, py, nx, ny) {
   const rx = px - v.x, ry = py - v.y;
   const vcx = v.vx - v.w * ry, vcy = v.vy + v.w * rx;
@@ -2177,7 +2187,7 @@ function partDamage(v, px, py, dmg) {
 }
 // tuning (garage) and damage decide the car's engine and grip: v.d becomes the car's own copy
 function applyTune(v) {
-  const base = VDEF[v.type], t = v.tune || {}, f = v.dmgZ ? v.dmgZ[0] : 0;
+  const base = carDef(v.type, v.model), t = v.tune || {}, f = v.dmgZ ? v.dmgZ[0] : 0;
   const eng = 1 + 0.08 * (t.eng || 0), acc = 1 + 0.12 * (t.eng || 0), loss = 1 - 0.22 * Math.max(0, f - 0.3);
   if (!v.tune && !f) { v.d = base; v.gripK = 1; return; }
   if (v.d === base) v.d = Object.assign({}, base);
@@ -20859,6 +20869,7 @@ function gangFrisk() {
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
 function gangMove(e, dt) {
   // a Trẻ Trâu off to the lot's bikes (6n-bikers.js: lotMountStart)
+  if (e.state === 'hang' && e.goBike && G.t - e.goT < 0.2) { navigate(e, e.goBike.x, e.goBike.y, e.spd * 1.1, dt); return; }   // back to the bike (6n-bikers.js): the only way the feet go, or the ring around the crew pulls back and they stay behind
   if (e.state === 'hang' && e.lotBike) { navigate(e, e.lotBike.x, e.lotBike.y, e.spd * 0.85, dt); return; }
   if (e.state === 'hang' && e.yd && cbStand(e, dt)) return;   // a place of their own in the yard (6zzf-cancu.js)
   if (e.state === 'hang' && e.post) { btGuardMove(e, dt); return; }   // on guard at the player's villa (6zw-bietthu.js)
@@ -25014,7 +25025,7 @@ function packUpdate(p, dt) {
       if (!b) for (const v of free) { const d = dist(e.x, e.y, v.x, v.y); if (d < bd) { bd = d; b = v; } }
       if (!b) continue;
       if (bd < 18) { bikerMount(e, b); if (Math.random() < 0.3) say(e, 'bkMount', true); continue; }
-      if (e.state === 'hang') { navigate(e, b.x, b.y, e.spd, dt); e._regroup = true; }
+      e.goBike = b; e.goT = G.t;   // gangMove walks there
     }
     if (!walkers.length || p.modeT <= 0) {
       for (const e of walkers) if (!inView(e.x, e.y, 40)) e.gone = true;   // left behind
@@ -25570,7 +25581,7 @@ function escortPack(p, dt, L, riding) {
       if (!b) for (const v of free) { const d = dist(e.x, e.y, v.x, v.y); if (d < bd) { bd = d; b = v; } }
       if (!b) continue;
       if (bd < 18) { bikerMount(e, b); continue; }
-      if (e.state === 'hang') navigate(e, b.x, b.y, e.spd * 1.1, dt);
+      e.goBike = b; e.goT = G.t;   // gangMove walks there
     }
     const left = crew.members.filter(e => !e.inCar && !e.gone && e.state !== 'down');
     if (!left.length || p.modeT <= 0) {

@@ -407,7 +407,7 @@ function packUpdate(p, dt) {
       if (!b) for (const v of free) { const d = dist(e.x, e.y, v.x, v.y); if (d < bd) { bd = d; b = v; } }
       if (!b) continue;
       if (bd < 18) { bikerMount(e, b); if (Math.random() < 0.3) say(e, 'bkMount', true); continue; }
-      if (e.state === 'hang') { navigate(e, b.x, b.y, e.spd, dt); e._regroup = true; }
+      e.goBike = b; e.goT = G.t;   // gangMove walks there
     }
     if (!walkers.length || p.modeT <= 0) {
       for (const e of walkers) if (!inView(e.x, e.y, 40)) e.gone = true;   // left behind
@@ -963,7 +963,7 @@ function escortPack(p, dt, L, riding) {
       if (!b) for (const v of free) { const d = dist(e.x, e.y, v.x, v.y); if (d < bd) { bd = d; b = v; } }
       if (!b) continue;
       if (bd < 18) { bikerMount(e, b); continue; }
-      if (e.state === 'hang') navigate(e, b.x, b.y, e.spd * 1.1, dt);
+      e.goBike = b; e.goT = G.t;   // gangMove walks there
     }
     const left = crew.members.filter(e => !e.inCar && !e.gone && e.state !== 'down');
     if (!left.length || p.modeT <= 0) {

@@ -23,6 +23,8 @@ const { openGame, checker } = require('./lib.js');
   c.check('all 36 are built', r.n === 36 && r.bad.length === 0, [r.n, r.bad]);
   c.check('drawn from the driver\'s seat without errors', r.draw.length === 0, r.draw);
   c.check('eyes of every seat inside the cabin', r.cab.length === 0, r.cab);
+  const w = await g.page.evaluate(() => { const o = []; for (const t of ['hatch', 'sedan', 'taxi', 'sport', 'police']) for (const m of VMODELS[t] || [t]) { const X = xeGet(XE.alias[m] || m), v = makeVehicle(t, 0, 0, 0, { model: m }); removeVehicle(vehicles.indexOf(v)); if (X) o.push([m, v.d.W, +(X.bb[5] - X.bb[2]).toFixed(1), v.d.L, +(X.bb[3] - X.bb[0]).toFixed(1), v.d.tw]); } return o; });
+  c.check('what is bumped into is the car that is seen (mirrors stick out a little), not a wider box', w.length > 12 && w.every(q => q[2] - q[1] > -0.8 && q[2] - q[1] < 2.6 && Math.abs(q[4] - q[3]) < 0.6 && q[5] >= 20), w.filter(q => !(q[2] - q[1] > -0.8 && q[2] - q[1] < 2.6 && Math.abs(q[4] - q[3]) < 0.6)));
   c.check('in the shop and in the streets', r.shop.length === 0 && r.sold >= 16 && r.street >= 14, [r.shop, r.sold, r.street]);
   await g.browser.close(); c.done(g.errors);
 })();

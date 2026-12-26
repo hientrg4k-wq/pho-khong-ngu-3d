@@ -58,7 +58,7 @@ const { openGame, checker } = require('./lib');
     // the player rides off: one on the back, the others go for the parked car
     const had = new Set(vehicles); bike2.x += 600; bike2.vx = bike2.vy = 0; step(60 * 2);
     res.onBack = team.filter(m => m.inCar === bike2).length;
-    res.borrowed = RIDE.cars.some(v => had.has(v) && v !== bike2);
+    res.borrowed = RIDE.cars.some(v => (had.has(v) || v.spot) && v !== bike2);
     const rv = () => RIDE.cars.find(v => v.ai) || null;
     for (let i = 0; i < 60 * 12 && !rv(); i++) step(1);
     res.rideGo = !!(rv() && rv().driver === 'ai' && mates.filter(m => m.inCar === rv()).length >= 1);

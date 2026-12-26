@@ -10,7 +10,7 @@ const { openGame, checker } = require('./lib');
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const res = { err: [] };
     const tryR = (k, f) => { try { f(); } catch (e) { res.err.push(k + ': ' + e.message); } };
-    G.stars = 0; CHEAT.god = true;
+    G.stars = 0; CHEAT.god = true; const xe = XE.on; XE.on = false;   // the drawn cockpit of the older bodies, seen until the real cars have come (theirs: test/xemoi22.js)
     const v = makeVehicle('sedan', P.x, P.y, 0, { role: 'player' }); v.keep = true; enterCar(v);
     step(10);
     // third person: speedometer yes, cockpit no

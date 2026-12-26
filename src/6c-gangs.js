@@ -285,6 +285,7 @@ function gangFrisk() {
 // the moves that are not fighting: hang about the turf (in a loose ring, facing in), go after the player, close in on a raid
 function gangMove(e, dt) {
   // a Trẻ Trâu off to the lot's bikes (6n-bikers.js: lotMountStart)
+  if (e.state === 'hang' && e.goBike && G.t - e.goT < 0.2) { navigate(e, e.goBike.x, e.goBike.y, e.spd * 1.1, dt); return; }   // back to the bike (6n-bikers.js): the only way the feet go, or the ring around the crew pulls back and they stay behind
   if (e.state === 'hang' && e.lotBike) { navigate(e, e.lotBike.x, e.lotBike.y, e.spd * 0.85, dt); return; }
   if (e.state === 'hang' && e.yd && cbStand(e, dt)) return;   // a place of their own in the yard (6zzf-cancu.js)
   if (e.state === 'hang' && e.post) { btGuardMove(e, dt); return; }   // on guard at the player's villa (6zw-bietthu.js)

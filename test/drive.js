@@ -105,7 +105,7 @@ const { openGame, checker } = require('./lib');
     out.fps = { gap: +Math.hypot(p60[0] - p144[0], p60[1] - p144[1]).toFixed(1), da: +Math.abs(wrapAng(p60[2] - p144[2])).toFixed(3) };
     querySolids = qs; queryCircs = qc;
     // wheels are drawn as their own meshes
-    IN.keys.clear(); IN.codes.clear(); render(); out.wheels = VM[P.car.model].wheel ? VM[P.car.model].wheel.count : -1;
+    IN.keys.clear(); IN.codes.clear(); render(); { const X = xeOf(P.car); out.wheels = X && X.p.wheel0 ? X.p.wheel0.count + (X.p.wheel1 ? X.p.wheel1.count : 0) : VM[P.car.model].wheel ? VM[P.car.model].wheel.count : -1; }
     return out;
   });
   c.check('bám đường: ở tốc độ cao cua bị giới hạn bởi lốp (DỄ > CÂN BẰNG > THỰC TẾ)', h.turn.easy > h.turn.mid && h.turn.mid > h.turn.real && h.turn.easy < 1.2, h.turn);
