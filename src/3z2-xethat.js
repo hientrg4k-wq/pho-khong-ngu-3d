@@ -80,7 +80,18 @@ function xeMesh(V, I, tex, max) {
   gl.bindVertexArray(null);
   return m;
 }
+// packed by tools/nen-xe.js without loss: columns of differences, zigzag, 7 bits a byte; triangles count back from the newest vertex
+function xeUnpack(q) {
+  const n = q.N, V = new ArrayBuffer(n * 20), F = new Float32Array(V), B = new Uint8Array(V), U = new Uint16Array(V), I = new Uint32Array(q.M); let b = xeBytes(q.v), p = 0;
+  const get = () => { let v = 0, s = 0, c; do { c = b[p++]; v |= (c & 127) << s; s += 7; } while (c > 127); return v; }, dif = () => { const v = get(); return v & 1 ? -(v + 1 >> 1) : v >> 1; };
+  for (let k = 0; k < 3; k++) for (let i = 0, a = 0; i < n; i++) F[i * 5 + k] = (a += dif()) * q.k;
+  for (let k = 12; k < 15; k++) for (let i = 0, a = 0; i < n; i++) B[i * 20 + k] = a += dif();
+  for (let k = 8; k < 10; k++) for (let i = 0, a = 0; i < n; i++) U[i * 10 + k] = a += dif();
+  b = xeBytes(q.i); p = 0; for (let i = 0, top = 0; i < I.length; i++) { const d = get(); I[i] = top - d; if (!d) top++; }
+  return { V, F, n, I };
+}
 function xePart(q) {
+  if (q.z) return xeUnpack(q);
   const b = xeBytes(q.v), dv = new DataView(b.buffer), n = b.length / 14 | 0, V = new ArrayBuffer(n * 20), F = new Float32Array(V), B = new Uint8Array(V), U = new Uint16Array(V);
   for (let i = 0; i < n; i++) {
     const o = i * 14, f = i * 5; F[f] = dv.getInt16(o, true) * q.k; F[f + 1] = dv.getInt16(o + 2, true) * q.k; F[f + 2] = dv.getInt16(o + 4, true) * q.k;

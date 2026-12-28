@@ -345,6 +345,7 @@ function gatherLights() {
   let sir = null, sd = 450 * 450;
   for (const v of vehicles) if (v.siren) { const d = dist2(v.x, v.y, fx, fy); if (d < sd) { sd = d; sir = v; } }
   if (sir) { const ph = Math.floor(G.t * 7 + sir.flash) % 2; L.push({ x: sir.x, y: 22, z: sir.y, r: 150, c: mul3(ph ? [1, 0.15, 0.2] : [0.25, 0.4, 1], 0.6 + night * 0.9), p: 2 }); }
+  chvTick(); chvLights(L);   // 3z5-chieu.js
   pcLights(L);   // the bar streets (6zze-phochoi.js)
   // the street lamps nearest to the player light people, cars and walls as well as the road (they fade in and out with the distance, so nothing pops)
   if (night > 0.12) {
@@ -499,7 +500,7 @@ function drawScene(mir) {
   if (night > 0.05) { cullStatic(QB.halo, false); drawQuads(P_BILL, QB.halo, TEX.atlas, true, [night, night, night, 1]); }
   drawQuads(P_BILL, QB.billA, TEX.atlas, true);
   drawQuads(P_BEAM, QB.beam, TEX.atlas, true);
-  if (!mir) drawRain();
+  if (!mir) { chvDraw(); drawRain(); }   // spells and effects (3z5-chieu.js)
   gl.bindVertexArray(null);
 }
 
