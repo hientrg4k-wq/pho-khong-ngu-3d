@@ -51,6 +51,7 @@ if (MERGED) withRng(7741, () => {
   for (const n of ENODES) if (Math.abs(n.x - EAST.x1) < 1 && n.nb.length && (Math.round((n.y - EAST.y0) / CELL) % 2 === 0)) ends.push(n);
   // the main road: a node every ~170 along y, plus one at each branch's y
   const ys = []; for (let y = BELT.y0 + 160; y <= BELT.y1 - 160; y += 170) ys.push(y);
+  { let b = 0; ys.forEach((y, i) => { if (Math.abs(y - TIEN_Y) < Math.abs(ys[b] - TIEN_Y)) b = i; }); ys[b] = TIEN_Y; }   // the avenue to the immortals' land leaves here
   for (const n of ends) { for (let k = ys.length - 1; k >= 0; k--) if (Math.abs(ys[k] - n.y) < 70) ys.splice(k, 1); ys.push(n.y); }
   ys.sort((a, b) => a - b);
   let prev = null;
@@ -62,7 +63,7 @@ if (MERGED) withRng(7741, () => {
   for (let k = 2; k < BROAD.length - 2; k += 3) { const A = BROAD[k - 1], B = BROAD[k + 1], n = BROAD[k], dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1, side = n.x > beltParams(n.y).cx ? 1 : -1; lamps.push({ x: n.x - dy / L * (RW + 12) * side, y: n.y + dx / L * (RW + 12) * side }); }
   for (const n of BROAD) if (n.box === undefined) lights.push({ x: n.x, y: n.y, r: 150 });
   // the landscapes: things kept clear of the road (and the branches), mountains further back
-  const R = sr, clearOf = (x, y, r) => inBelt(x, y) && mergeRoadDist(x, y) > r && !circAt(x, y, r * 0.5) && x > beltX0(y) + r * 0.6 && x < BELT.x1 - 80 - r * 0.6 && y > BELT.y0 + 60 + r * 0.6 && y < BELT.y1 - 60 - r * 0.6;
+  const R = sr, clearOf = (x, y, r) => inBelt(x, y) && !(Math.abs(y - TIEN_Y) < 190 + r && x > 9200) && mergeRoadDist(x, y) > r && !circAt(x, y, r * 0.5) && x > beltX0(y) + r * 0.6 && x < BELT.x1 - 80 - r * 0.6 && y > BELT.y0 + 60 + r * 0.6 && y < BELT.y1 - 60 - r * 0.6;
   const scatter = (z, y0, y1, n, fn) => { for (let t = 0; t < n * 12 && n > 0; t++) { const x = R(beltX0((y0 + y1) / 2), BELT.x1), y = R(y0, y1); if (fn(x, y)) n--; } };
   let y0 = BELT.y0;
   for (const z of BZONES) {

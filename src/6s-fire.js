@@ -21,6 +21,7 @@ function ember(x, y, h, s) {
 }
 function explodeFx(x, y) {
   const k = fxK(); FIRE.booms++;
+  if (TNC_FX.warm) phoFx('no', 402, x, y, { s: 1.9, light: 0.5 }, 0.4);   // the library's fireball on top (6zzz9-tutien.js)
   addPart('flash', x, y, 0, 0, 0.18, 80);
   addPart('ring', x, y, 0, 0, 0.5, 10);
   addPart('glow', x, y, 0, 0, 0.9, 300);

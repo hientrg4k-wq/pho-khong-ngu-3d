@@ -25,7 +25,7 @@ function sungReload(wait) {
   const m = sungMag(k); if (m >= Math.min(K.mag, P.ammo[k])) return false;
   SUNG.re = { k, t: -(wait || 0), T: K.re * (1 - 0.08 * skRank('sung')), n: 0, st: 0, one: !!K.one }; return true;
 }
-function sungKey() { if (P.active && !G.over && isGun(P.weapon) && !sungReload()) { if (!SUNG.re && P.ammo[P.weapon] > 0) toast(SUNG_K[P.weapon] && SUNG_K[P.weapon].mag ? 'Băng đạn đang đầy' : 'Súng này tự nạp sau mỗi phát', 1.4); } }
+function sungKey() { if (P.weapon === 'phep') { tnNext(); return; } if (P.active && !G.over && isGun(P.weapon) && !sungReload()) { if (!SUNG.re && P.ammo[P.weapon] > 0) toast(SUNG_K[P.weapon] && SUNG_K[P.weapon].mag ? 'Băng đạn đang đầy' : 'Súng này tự nạp sau mỗi phát', 1.4); } }
 // may the trigger be pulled? An empty gun reloads by itself; a new press stops loading shells one by one
 function sungCan(w, k) {
   if (w.melee || w.throw || !(P.ammo[k] > 0)) return true; const K = SUNG_K[k]; if (!K || !K.mag) return true;
@@ -140,5 +140,5 @@ function sungRing(c, x, y) {
   const R = SUNG.re; if (!R || R.t < 0) return; const K = SUNG_K[R.k], p = R.one ? (sungMag(R.k) + clamp(R.t / R.T, 0, 1)) / Math.min(K.mag, P.ammo[R.k]) : clamp(R.t / R.T, 0, 1);
   c.lineCap = 'round'; c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 5.5; c.beginPath(); c.arc(x, y, 26, 0, TAU); c.stroke(); c.strokeStyle = '#ffd34d'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 26, -Math.PI / 2, -Math.PI / 2 + TAU * p); c.stroke(); c.lineCap = 'butt';
 }
-function sungAmmoText(k) { const K = SUNG_K[k], a = P.ammo[k]; if (!K || !K.mag) return a === Infinity ? '∞' : String(a); const m = sungMag(k); return m + ' / ' + (a === Infinity ? '∞' : a - m); }
+function sungAmmoText(k) { if (k === 'phep') return tnHud(); const K = SUNG_K[k], a = P.ammo[k]; if (!K || !K.mag) return a === Infinity ? '∞' : String(a); const m = sungMag(k); return m + ' / ' + (a === Infinity ? '∞' : a - m); }
 const sungLow = (k, w) => { const K = SUNG_K[k]; return K && K.mag ? sungMag(k) <= Math.ceil(K.mag * 0.25) : P.ammo[k] <= Math.ceil(w.pick * 0.25); };

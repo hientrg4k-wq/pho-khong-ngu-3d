@@ -356,19 +356,21 @@ const RP_WHITE = [1, 1, 1];
 function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const civ = !look.role && look !== P.look && !F && !look.uni, h = ex.h, soft = c => { const g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] * 0.7 + g * 0.22 + 0.05, c[1] * 0.7 + g * 0.22 + 0.05, c[2] * 0.7 + g * 0.22 + 0.05]; };
   const top = F && F.jacket ? F.jacket : look.shirt;
-  const dS = civ && h % 10 > 6 ? null : civ || look.ao0 && look.ao0.shirt ? soft(rgb01(top)) : rgb01(top), dP = civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
+  const TN = look.tien, dS = TN ? TN.c : civ && h % 10 > 6 ? null : civ || look.ao0 && look.ao0.shirt ? soft(rgb01(top)) : rgb01(top), dP = TN ? TN.t : civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d, r0 = RP3.rows;
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
   if (lod > 420) return;
   if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
+  if (look.tien) tnWear(look, mi, o, yo, L, st.m > 0.3);   // robes (3z6-tutien.js)
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }
   // hats and helmets sit on the head bone, which already carries the nod and the turn
   if (!o.fp) {
     rigOut(_BM, RB.head, yo); m34mul(_Bt, _BM, RIGC.head); m34mul(_HB, _B, _Bt);
     const hp = (m, c, sc, dy, dx) => { if (!m) return; m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, helm = o.helmet || F && !o.bare && F.helm;
-    if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat && !o.bare) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
+    if (TN && lod < 330) tnHead(look, mi, _HB);
+    if (look.emo) emoDraw(look, mi, lod); else if (helm) hp(PM.helm, rgb01(helm), 1.2, -0.6, 0.05); else if (o.cap) hp(PM.cap, rgb01(o.capCol || '#1b2742'), 1.2, -0.75, 0.1); else if (look.hat && !o.bare && !TN) hp(PM.hat, rgb01('#e6d3a0'), 0.9, 0.5, 0.1);
     if (F && F.shades && !helm) hp(pkFit(mi, 'shades'), WHITE3);
-    if (PK.on && civ && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
+    if (PK.on && civ && !TN && !look.emo && lod < 230 && !lie && !(x === P.x && z === P.y)) pkDraw(look, h, RPD.m[mi].fem, hp, yo, o, L);   // 3w2-phukien.js
   }
   if (look.ao && !o.fp) aoDraw(look.ao, look, mi, (m, c, sc, dy, dx) => { m34(_Lc, dx || 0, dy || 0, 0, 0, 0, 0, sc || 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); }, yo, o, L, !!(o.helmet || F && F.helm), lod);   // 6zzu-quanao.js
   if (look.kt && !o.fp && lod < 260) ktDraw(look, mi, (m, c) => { m34(_Lc, 0, 0, 0, 0, 0, 0, 1); m34mul(_O, _HB, _Lc); instPushM(m, _O, c[0], c[1], c[2], 0); });   // plaster, bandage, eye patch (6zzz-kethu.js)

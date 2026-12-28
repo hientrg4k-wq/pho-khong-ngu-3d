@@ -118,7 +118,7 @@ function islandHills(x, y, D) {
   if (k <= 0) return 0;
   const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
   // (gentle banks along the ring road through the forest; the east's range is lower: no walls over the road)
-  return k * lerp(own * lerp(1, 0.42, sstep(8500, 9300, x)), w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 50, HWY + lerp(lerp(300, 620, sstep(8500, 9300, x)), 560, w), ringDist(x, y));
+  return k * lerp(own * lerp(1, 0.42, sstep(8500, 9300, x)), w > 0 ? hillsRaw(x, y) : 0, w) * sstep(HWY + 50, HWY + lerp(lerp(300, 620, sstep(8500, 9300, x)), 560, w), ringDist(x, y)) * (x > 10000 ? sstep(TIEN.hw + 60, TIEN.hw + 520, tienRoadD(x, y)) : 1);
 }
 const WG = { s: 40, ox: LAND.x0 - 40 * Math.ceil((LAND.x0 - ISLE.x0) / 40), oy: LAND.y0 - 40 * Math.ceil((LAND.y0 - ISLE.y0) / 40) };
 WG.nx = Math.ceil((ISLE.x1 - WG.ox) / WG.s) + 1; WG.ny = Math.ceil((ISLE.y1 - WG.oy) / WG.s) + 1;
@@ -137,6 +137,7 @@ if (ISLAND) {
 }
 const wgAt = (i, j) => WG.h[clamp(i, 0, WG.nx - 1) + clamp(j, 0, WG.ny - 1) * WG.nx];
 function wildAt(x, y) {
+  if (tienFlat(x, y)) return 0;
   const fx = (x - WG.ox) / WG.s, fy = (y - WG.oy) / WG.s, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
   return lerp(lerp(wgAt(i, j), wgAt(i + 1, j), u), lerp(wgAt(i, j + 1), wgAt(i + 1, j + 1), u), v);
 }
@@ -150,7 +151,7 @@ if (ISLAND) {
     for (let i = 0; i <= WG.nx - 1; i++) {
       const x = WG.ox + i * S, cx = x + S / 2, cy = y + S / 2, k = i + j * WG.nx, last = i === WG.nx - 1;
       const mine = !last && !inContent(cx, cy);
-      const isSea = mine && islandD(cx, cy) > 0 && !onRingBridge(cx, cy);
+      const isSea = mine && islandD(cx, cy) > 0 && !onRingBridge(cx, cy) && !tienRoad(cx, cy);
       const isHill = mine && !isSea && (WG.m[k] + WG.m[k + 1] + WG.m[k + WG.nx] + WG.m[k + WG.nx + 1]) / 4 > 6 && !(cx < LAND.x1 && roadDist(cx, cy) < 21);
       if (isSea && sea === null) sea = x; else if (!isSea && sea !== null) { addSolid(sea, y, x, y + S, false); sea = null; }
       if (isHill && hill === null) hill = x; else if (!isHill && hill !== null) { addHill(hill, y, x, y + S); hill = null; }
@@ -158,14 +159,14 @@ if (ISLAND) {
   }
   const B = 4000, X0 = WG.ox, Y0 = WG.oy, X1 = WG.ox + (WG.nx - 1) * S, Y1 = WG.oy + (WG.ny - 1) * S;
   addSolid(X0 - B, Y0 - B, X1 + B, Y0, false); addSolid(X0 - B, Y1, X1 + B, Y1 + B, false);
-  addSolid(X0 - B, Y0, X0, Y1, false); addSolid(X1, Y0, X1 + B, Y1, false);
+  addSolid(X0 - B, Y0, X0, Y1, false); tienWalls(X1, Y0, Y1, B);
   // pines on the lower slopes, a few broad trees on the flat wild ground
   withRng(6151, () => {
     let pines = 0, broad = 0;
     for (let t = 0; t < 30000 && (pines < 900 || broad < 140); t++) {
       const x = sr(WG.ox, X1), y = sr(WG.oy, Y1);
       if (inContent(x, y) || RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < (s.c + 40) ** 2)) continue;   // (the forest's clearings stay open)
-      const D = islandD(x, y); if (D > -150 || ringDist(x, y) < HWY + 40) continue;
+      const D = islandD(x, y); if (D > -150 || ringDist(x, y) < HWY + 40 || tienRoadD(x, y) < TIEN.hw + 50) continue;
       const fx = Math.round((x - WG.ox) / S), fy = Math.round((y - WG.oy) / S), m = WG.m[clamp(fx, 0, WG.nx - 1) + clamp(fy, 0, WG.ny - 1) * WG.nx];
       if (m > 14 && m < 330 && pines < 900) {
         if (vnoise(x / 900, y / 900, 77) < 0.42) continue;   // forest in patches

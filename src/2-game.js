@@ -69,7 +69,7 @@ function landLaneMax(A, B) {
 const ROAD4 = new Map();
 function road4(a, b) {
   const A = nodes[a], B = nodes[b]; if (!A.land || !B.land) return 0;
-  const key = Math.min(a, b) * 65536 + Math.max(a, b); let w = ROAD4.get(key); if (w !== undefined) return w;
+  const key = Math.min(a, b) * 65536 + Math.max(a, b); let w = TIEN.W.get(key) || ROAD4.get(key); if (w !== undefined) return w;
   w = 0;
   if (A.town && B.town) { const e = edges.find(q => (q.a === a && q.b === b) || (q.a === b && q.b === a)); if (e && e.w >= GT) w = e.w; }
   else { const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2, h = Math.abs(A.y - B.y) < 1; for (const r of LROADS) if (r.w >= GT && r.h === h && mx >= r.x0 - 2 && mx <= r.x1 + 2 && my >= r.y0 - 2 && my <= r.y1 + 2) w = r.w; }
@@ -85,12 +85,15 @@ function laneOff(a, b, off, l4) {
     const m = Math.abs(off);
     return Math.sign(off) * (off === LANE + 12 ? 30 : m > 26 ? clamp(CITY_MOTO + (m - 32) * 0.5, 30, 35.5) : m > 20 ? CITY_CAR : m);
   }
+  if (w === TIEN.hw) {   // five lanes a side: motorbikes outside, buses and slow cars next, the inner three by l4 (1, 1.1, 1.2); passing = the lane beside
+    if (off === LANE + 12) return w - 9; const k = l4 ? Math.round((l4 - 1) * 10) : Math.abs(off) > 26 ? 4 : 3; return tienLane(off < 0 ? (k ? k - 1 : 1) : k);
+  }
   if (off === LANE + 12) return w - 13;   // pulled over for a siren or a flash
   const inner = off < 0 ? !l4 : l4; return inner ? w * 0.25 : w * 0.72 + clamp(off > 26 ? (off - 32) * 0.8 : 0, -4, 4);
 }
 // the sideways step to the lane used for passing
 function passStep(v) {
-  const ai = v.ai, w = road4(ai.route[0], ai.route[1]); return w ? (ai.l4 ? 1 : -1) * w * 0.47 : cityRoad(ai.route[0], ai.route[1]) ? -laneOff(ai.route[0], ai.route[1], ai.off) - CITY_CAR : -2 * ai.off;
+  const ai = v.ai, w = road4(ai.route[0], ai.route[1]); return w === TIEN.hw ? laneOff(ai.route[0], ai.route[1], -Math.abs(ai.off), ai.l4) - laneOff(ai.route[0], ai.route[1], Math.abs(ai.off), ai.l4) : w ? (ai.l4 ? 1 : -1) * w * 0.47 : cityRoad(ai.route[0], ai.route[1]) ? -laneOff(ai.route[0], ai.route[1], ai.off) - CITY_CAR : -2 * ai.off;
 }
 function edgeLane(a, b, off, out, l4) {
   off = laneOff(a, b, off, l4);
@@ -119,7 +122,7 @@ function rebuildPts(v) {
 function extendRoute(v) { const r = v.ai.route; while (r.length < 4) r.push(chooseNext(r[r.length - 2], r[r.length - 1], v.ai.mode)); }
 function aiInitRoute(v, a, b, mode) {
   v.sleep = false; v.restT = 0;   // a car that stood parked is asleep and would never move off
-  v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, l4: v.type === 'moto' || v.type === 'bus' ? 0 : v.id % 2, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
+  v.ai = { kind: 'route', mode: mode || 'traffic', route: null, pts: [], k: 0, off: v.type === 'moto' ? rr(27, 37) : LANE, l4: v.type === 'moto' || v.type === 'bus' ? 0 : v.id % 2 && 1 + (v.id >> 1) % 3 / 10, cruise: rr(v.d.cruise[0], v.d.cruise[1]), lights: mode !== 'flee', blockT: 0, revT: 0, revDir: 1, stuckT: 0, ignoreT: 0, annoyT: 0, redStop: false, queued: false };
   if (a === null || a === undefined) routeFromHere(v);
   else { v.ai.route = [a, b]; extendRoute(v); rebuildPts(v); }
 }
@@ -1138,6 +1141,7 @@ const PLAYER_HP = 300;
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on || CUT.on) return;
+  if (G.t < TNP.sh) { floatText(P.x, P.y - 14, 'KIM LIÊN HỘ THỂ', '#ffe08a'); return; } if (TNP.on && TNP.bao.includes('kinh')) d *= 0.67;
   if (CLP.sit && !CLP.sit.tr) clStand();
   d = coverDamage(d, from) * skK('da');   // behind cover (6p-cover.js)
   if (P.armor > 0) { const a = Math.min(P.armor, d * 0.7); P.armor -= a; d -= a; }
@@ -1403,7 +1407,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
   const land = onMainland(cx);
   for (let tries = 0; tries < (o ? 40 : 16); tries++) {
     // out on the mainland most cars come from its own (long) roads; a spot along the road is checked, not its middle
-    const pool = ISLAND && REDGES.length && ringDist(cx, cy) < 900 && !inContent(cx, cy) && Math.random() < 0.85 ? REDGES : land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : MERGED && inMerge(cx, cy) && Math.random() < 0.7 ? MEDGES : MERGED && inBelt(cx, cy) && Math.random() < 0.85 ? BEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
+    const pool = cx > 10600 && tienFlat(cx, cy) && Math.random() < 0.95 ? TIEN.EDGES : ISLAND && REDGES.length && ringDist(cx, cy) < 900 && !inContent(cx, cy) && Math.random() < 0.85 ? REDGES : land && Math.random() < 0.85 ? LEDGES : inSouth(cx, cy, 700) && Math.random() < 0.85 ? SEDGES : inNorth(cx, cy, 700) && Math.random() < 0.85 ? NEDGES : MERGED && inMerge(cx, cy) && Math.random() < 0.7 ? MEDGES : MERGED && inBelt(cx, cy) && Math.random() < 0.85 ? BEDGES : edges, e = pool[Math.floor(Math.random() * pool.length)];
     if (e.noTraffic) continue;
     const u = e.land ? rr(0.06, 0.94) : rr(0.25, 0.7);
     const d = e.land ? dist(lerp(e.x0, e.x1, u), lerp(e.y0, e.y1, u), cx, cy) : dist((e.x0 + e.x1) / 2, (e.y0 + e.y1) / 2, cx, cy);
@@ -1413,7 +1417,7 @@ function spawnTraffic(cx, cy, minD, maxD, allowView, o) {
     let type = o && o.type || (e.land ? landTrafficType() : randTrafficType()); if (type === 'bus' && e.bridge) type = 'sedan'; const nt = o ? null : newTraffic(type); if (nt) type = nt.type;
     let off = type === 'moto' ? rr(27, 37) : LANE; const ua = fwd ? u : 1 - u;
     if (e.town) off = Math.min(off, e.w - 12);
-    const l4 = type === 'moto' || type === 'bus' ? 0 : Math.random() < 0.5 ? 1 : 0, lo = laneOff(a, b, off, l4);
+    const l4 = type === 'moto' || type === 'bus' ? 0 : Math.random() < 0.5 ? 1 + (VID >> 1) % 3 / 10 : 0, lo = laneOff(a, b, off, l4);
     const x = lerp(A.x, B.x, ua) - dy * lo, y = lerp(A.y, B.y, ua) + dx * lo;
     if (!allowView && inView(x, y, 90)) continue;
     if (anyVehicleNear(x, y, 75)) continue;
@@ -1902,7 +1906,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); localStorage.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
@@ -1975,7 +1979,7 @@ function weatherUpdate(dt) {
   const storm = G.rain > 0.6 && G.wind > 0.6, shower = G.rain > 0.75;
   if (storm || shower) {
     G.boltT -= dt;
-    if (G.boltT <= 0) { G.boltT = storm ? rr(5, 16) : rr(20, 50); G.flash = 1; G.thunderT = rr(0.6, 2.6); }
+    if (G.boltT <= 0) { G.boltT = storm ? rr(5, 16) : rr(20, 50); G.flash = 1; phoBolt(); G.thunderT = rr(0.6, 2.6); }
   } else G.boltT = rr(5, 20);
 }
 function update(dt, rdt) {

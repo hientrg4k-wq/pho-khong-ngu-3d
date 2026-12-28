@@ -18,6 +18,7 @@ const RU_N = Object.keys(RU_SP).length;
 function ruIn(x, y) {
   if (!ISLAND) return false; const L = inLandBox(x, y), i = Math.round((x - WG.ox) / WG.s), j = Math.round((y - WG.oy) / WG.s); if (i < 1 || j < 1 || i >= WG.nx - 1 || j >= WG.ny - 1) return false;
   if (!L && (WG.d[i + j * WG.nx] > -170 || inContent(x, y))) return false;
+  if (tienRoadD(x, y) < TIEN.hw + 46) return false;   // the avenue to the immortals' land
   if (x > -640) return WG.m[i + j * WG.nx] > 14;   // the other wild ranges: trees only
   return (L ? hillsRaw(x, y) : landHeight(x, y)) > 5 || !L && x < -3000 || RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < (s.r + 40) ** 2);
 }

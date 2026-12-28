@@ -66,7 +66,8 @@ const BELT = { x0: NORTH.x1, x1: 10700, y0: NORTH.y0, y1: SOUTH.y1 };
 // the island's box (1h-island.js): the coast wanders out up to ~1200 past the parts of the map, the sea beyond
 const ISLE = { x0: LAND.x0 - 2300, y0: NORTH.y0 - 3700, x1: BELT.x1 + 2300, y1: SOUTH.y1 + 2000 };
 // the whole playable world (mainland + city + east district + the south + the belt)
-const WORLD = ISLAND ? { x0: ISLE.x0, y0: ISLE.y0, x1: ISLE.x1, y1: ISLE.y1 } : { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
+const TIEN_Y = 3500;   // the immortals' island lies in the sea to the east, on this row (1g2-tutien.js)
+const WORLD = ISLAND ? { x0: ISLE.x0, y0: ISLE.y0, x1: 18700, y1: ISLE.y1 } : { x0: LAND.x0, y0: Math.min(LAND.y0, -SHORE, NORTH.y0 - SHORE), x1: BELT.x1 + SHORE, y1: Math.max(LAND.y1, SPAN + SHORE, SOUTH.y1 + SHORE) };
 
 const H = new Uint8Array(N * N), V = new Uint8Array(N * N);
 for (let j = 0; j < N; j++) for (let i = 0; i < N - 1; i++) H[i + j * N] = 1;
@@ -871,6 +872,7 @@ let ELEV_SURF = false;   // set by 1i-elev.js: a raised road (bridge, overpass, 
 function surfaceAt(x, y) {
   if (kmRoad(x, y)) return SURF.road;   // the avenue of the villas (6zu-khumoi.js)
   if (ELEV_SURF && elevTop(x, y) > 0.5) return SURF.road;
+  if (x > 10300 && tienFlat(x, y)) return mergeRoadDist(x, y) < 0 || x < TIEN.x0 ? SURF.road : tienPave(x, y) ? SURF.walk : SURF.dirt;   // the immortals' land (1g2-tutien.js)
   if (x < LAND.x1) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;

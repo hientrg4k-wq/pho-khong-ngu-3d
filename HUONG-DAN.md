@@ -177,7 +177,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
 | **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
 | **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |
-| **NẠP** | Nạp đạn (hết băng thì súng tự nạp) |
+| **NẠP** | Nạp đạn (hết băng thì súng tự nạp); đang cầm pháp thuật thì là **đổi chiêu** |
 | **ĐỠ** (hiện khi tay không hoặc cầm đao kiếm) | Giữ để đỡ đòn. Giơ đúng lúc dấu **!** đỏ thì hất đòn, chạm **ĐẤM** ngay để quật ngã |
 | **BẮN** (khi lái xe có súng, hoặc xe máy có đao) | Bắn/chém từ trên xe, tự nhắm kẻ địch gần nhất |
 | **NHẢY** | Nhảy lên |
@@ -879,6 +879,47 @@ Lần đầu mở game phải tải khoảng 65 MB. Vào chơi một lúc, game 
 - Bị đánh từ sau lưng thì không đỡ được. Đạn cũng không đỡ được.
 - Kỹ năng **đánh nhau** và tập tạ vẫn làm đòn mạnh thêm.
 
+## Cõi Tu Tiên
+
+Một hòn đảo riêng ở ngoài biển phía đông: tháp chín tầng, núi đá, đảo bay có thác đổ, rừng đào, hồ sen, thang đá lên chính điện. Tới đó bằng **Đại lộ Thông Thiên**, mỗi chiều **5 làn xe**, hoặc bấm **SỰ KIỆN → CÕI TU TIÊN → NGỰ KIẾM TỚI ĐÓ**. Đặt chân lên đảo là nhân vật tự khoác áo tu tiên, về phố thì mặc lại đồ cũ.
+
+### Pháp thuật
+
+Lần đầu tới, anh được tặng ba chiêu. Pháp thuật là một ô vũ khí như súng, mang về thành phố dùng được luôn (nhưng thi pháp giữa phố thì bị truy nã).
+
+- **Chuột trái** (điện thoại: nút **BẮN**): thi pháp vào đúng chỗ chuột chỉ.
+- **Y** (điện thoại: **NẠP**): đổi chiêu.
+- Mỗi chiêu tốn **linh lực** (số ở ô vũ khí), linh lực tự hồi.
+
+| Chiêu | Tác dụng |
+|---|---|
+| Vạn Kiếm Quy Tông (tặng) | mưa kiếm rơi xuống chỗ chỉ |
+| Hàn Băng Phách (tặng) | đóng băng cả đám 3 giây |
+| Hồi Xuân Thuật (tặng) | hồi nửa cây máu |
+| Kim Liên Hộ Thể | không mất máu trong 6 giây |
+| Hỏa Long, Song Long, Phượng Hoàng, Thiên Lôi, Thiên Thạch, Cuồng Phong… | học ở Tàng Kinh Các |
+
+### Sáu nhà trên phố đảo
+
+Đứng trước cửa, bấm **G** (điện thoại: nút **ĐỘI**):
+
+- **Tàng Kinh Các**: kho **5.064 chiêu**, chia theo hệ. Bấm một lần để xem thử, bấm lần nữa để học. Mang được 8 chiêu.
+- **Nghê Thường Các**: 8 bộ áo tu tiên; có nút mặc cả ở thành phố.
+- **Luyện Đan Phòng**: đan đầy máu, đầy linh lực, đầy giáp.
+- **Ngự Kiếm Đường**: kiếm, thương, phi tiêu.
+- **Túy Tiên Lâu**: ngồi nghỉ, xem phe nào đang giữ linh mạch nào.
+- **Vạn Bảo Các**: bảo vật dùng mãi (thêm linh lực, chiêu mạnh hơn, mang 12 chiêu, giảm sát thương).
+
+### Ba tông môn tranh đấu
+
+| Tông môn | Ở đâu | Tính cách |
+|---|---|---|
+| **Thanh Vân Kiếm Tông** (xanh) | Luyện Kiếm Đài | chính phái, dùng kiếm |
+| **Huyết Ma Giáo** (đỏ) | cạnh tháp chín tầng | ma đạo, dùng lửa và máu |
+| **Bách Hoa Cung** (hồng) | Bách Thảo Viên | dùng hoa làm trận |
+
+Ba phái giành nhau **4 linh mạch** (cột sáng, màu là màu của phe đang giữ). Cứ một lúc lại có phái kéo quân sang đánh. Đứng trước chưởng môn bấm **G** để xin gia nhập, rồi cùng tông môn chiếm và giữ linh mạch để lấy **công trạng**: Ngoại môn → Nội môn → Chân truyền → Hộ pháp → Trưởng lão → Phó chưởng môn. Cấp càng cao thì linh lực càng nhiều, chiêu càng mạnh, bí kíp càng rẻ. Chưa theo phái nào thì không ai đánh anh, trừ khi anh đánh trước.
+
 ## Zombie ban đêm
 
 - Ban ngày (5 giờ sáng đến 7 giờ tối) **không có zombie**. Trời sáng thì zombie còn sót lại cháy rụi.
@@ -913,6 +954,7 @@ Lần đầu mở game phải tải khoảng 65 MB. Vào chơi một lúc, game 
 
 Mọi sự kiện nằm chung trong một nút: bấm **ESC** (điện thoại: nút tạm dừng) rồi chọn **SỰ KIỆN**. Màn hình hiện từng sự kiện kèm lời giới thiệu ngắn và nút bắt đầu/dừng:
 
+- **CÕI TU TIÊN**: nút **NGỰ KIẾM TỚI ĐÓ** đưa anh thẳng tới cổng đảo tu tiên (xem mục [Cõi Tu Tiên](#cõi-tu-tiên)).
 - **ĐÊM ZOMBIE**: 5 đợt zombie quanh anh.
 - **ZOMBIE TẤN CÔNG THÀNH PHỐ**: bầy zombie siêu đông, mọi phe cùng đánh.
 - **ĐẠI CHIẾN BĂNG ĐẢNG**: cả 4 băng (có Bạch Ưng) đánh nhau ở bãi tranh chấp; khi đang đánh có thêm nút **GỌI QUÂN ĐỘI DẸP LOẠN**.

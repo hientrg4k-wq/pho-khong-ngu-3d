@@ -69,7 +69,7 @@ function chvPose(q) {
 }
 /* ---------- every frame: before the picture (time, places) and in it ---------- */
 function chvTick() {
-  if (CHV.off) return; const dt = R3.dt; CHV.t += dt;
+  if (CHV.off) return; let dt = R3.dt; if (TNP.pv) { const n = performance.now(); if (G.state === 'shop') dt = clamp((n - (CHV.rt0 || n)) / 1000, 0, 0.1); CHV.rt0 = n; } CHV.t += dt;   // the library of spells: the game's clock stands still, the spell goes on
   if (CHV.wait.length && !CHV.ok && typeof ETERU !== 'undefined') chvInit();
   if (CHV.ok) { while (CHV.wait.length) { const q = CHV.wait.shift(); if (G.t - q.at < 8 || q.loop) chvStart(q); } }
   for (let i = CHV.L.length - 1; i >= 0; i--) {

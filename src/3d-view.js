@@ -87,6 +87,7 @@ function updateCamera(dt) {
   const gan = foot && CAM.mode === 0 && !AER.fly && !MGM.on && !TR.dark;   // on foot, close: a lower, nearer camera with a longer lens, so people look tall (người dùng: "nhìn hơi lùn")
   cam.x = tx; cam.y = ty;
   CAM.near = 2.5; CAM.up3 = null; CAM.hide = CAM.fpOk = false; PEEK.v[3] = 0; sungCam(dt);
+  if (TNP.open && TNP.open.kind === 'phap') { tnCam(dt); return; }   // the library of spells (6zzz9-tutien.js)
   if (AO.open) { aoCam(dt); return; }   // before the mirror (6zzu-quanao.js)
   if (CUT.on && !title) { cutCam(dt); return; }   // a film scene (6zz3-story5.js)
   if (BI.on && !title) { biCam(dt); return; }
@@ -458,6 +459,7 @@ function drawScene(mir) {
   leavesDraw(mir);   // 3x-plants.js
   for (const c of VIS) drawLit(c.m.ground, DETO);
   for (const c of VIS) if (c.m.sign) drawLit(c.m.sign, { tex: 2, map: TEX.signs, unlit: signK });
+  if (TNS.m && R3.eye[0] > 8600) drawLit(TNS.m, { tex: 2, map: TNS.tex, unlit: signK });   // names in the immortals' land (3z6-tutien.js)
   if (TTG.m) drawLit(TTG.m, { tex: 2, map: TTG.tex });   // painted walls (3y5-baixe.js)
   drawLit(CH3.glob.land, DETO);
   const oldSea = mir || !FX.ok || !gfx().post; if (oldSea) drawLit(CH3.glob.water, { water: true });
@@ -586,7 +588,7 @@ function overlayParts() {
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
   mtOverlay(c); if (P.car && !P.car.dead) drawSpeedo(c, P.car);
-  drawDrunk(c); drawKara(c); drawMg(c); ghoHud(c);   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
+  drawDrunk(c); drawKara(c); drawMg(c); ghoHud(c); tnTags();   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.
   const gunHeld = !P.car && !WEAP[P.weapon].melee && !G.over && P.downT <= 0;

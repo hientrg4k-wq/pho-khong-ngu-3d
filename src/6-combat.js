@@ -107,7 +107,7 @@ function itemsUpdate(dt) {
 function weaponSaveData() { const a = {}; for (const k of WORDER) if (k !== 'fist' && P.ammo[k] > 0) a[k] = P.ammo[k] === Infinity ? -1 : P.ammo[k]; return { w: P.weapon, a, armor: Math.round(P.armor) }; }
 function weaponRestore(d) {
   if (!d || typeof d !== 'object' || !d.a) return;
-  for (const k of WORDER) { const v = d.a[k]; if (k === 'fist' || typeof v !== 'number') continue; P.ammo[k] = WEAP[k].melee ? (v ? Infinity : 0) : clamp(Math.round(v), 0, WEAP[k].pick * 4); }
+  for (const k of WORDER) { const v = d.a[k]; if (k === 'fist' || typeof v !== 'number') continue; P.ammo[k] = WEAP[k].melee || WEAP[k].phep ? (v ? Infinity : 0) : clamp(Math.round(v), 0, WEAP[k].pick * 4); }
   P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
   if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
@@ -231,7 +231,7 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   for (const p of peds) if (p.state !== 'down') test('ped', p, p.x, p.y, 7);
   for (const z of zombies) if (z.state !== 'dead') test('zombie', z, z.x, z.y, ZK[z.kind].r);
   if (owner !== 'cop') for (const o of cops) if (o.state !== 'down') test('cop', o, o.x, o.y, 7);
-  gangRayTargets(owner, test);
+  gangRayTargets(owner, test); for (const f of TNF.L) if (f.st !== 'down') test('tien', f, f.x, f.y, 7);
   for (const v of vehicles) {
     if ((owner === 'player' || owner === 'mate') && v === P.car) continue;
     if (owner === 'player' && P.cover && P.cover.v === v) continue;     // shooting over the car the player hides behind
@@ -303,6 +303,7 @@ function applyHit(h, dmg, dx, dy, owner) {
     case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
+    case 'tien': tnHurt(h.ent, dmg, dx, dy, owner); deathFx(h.x, h.y, dx, dy); break;
     case 'ally': gangHurt(h.ent, dmg, dx, dy, owner); break;
     case 'veh': {
       const v = h.ent; sparks(h.x, h.y, 4);
@@ -343,7 +344,7 @@ function meleeHit0(x, y, ang, w, owner) {
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
-  if (gangMelee(owner, inArc, ca, sa, w)) hit = true;
+  if (gangMelee(owner, inArc, ca, sa, w)) hit = true; if (me) for (const f of TNF.L) if (f.st !== 'down' && inArc(f.x, f.y, 6)) { tnHurt(f, w.dmg, ca, sa, 'player'); hit = true; }
   if (hit) { if (w.snd) vkThud(w.snd, x, y); else sfxSlash(x, y); } else sfxSwing(x, y);
   if (hit && me && w.kick) camShake(w.kick);
   if (hit && me) { G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); }
@@ -399,7 +400,7 @@ function combatUpdate(dt, c) {
   const w = WEAP[P.weapon];
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
-  const gunny = !w.melee && !w.throw;   // a bottle is thrown at once, no gun to raise
+  const gunny = !w.melee && !w.throw && !w.phep;   // a bottle is thrown at once, no gun to raise
   if (c.fire && !P.fireHeld && gunny) P.fireQ = 0.35;
   const rel = IN.touch && w.scope && P.fireHeld && !c.fire;   // a sniper rifle on a phone: hold to look through the scope, let go to shoot
   P.fireHeld = !!c.fire;
@@ -412,7 +413,8 @@ function combatUpdate(dt, c) {
   if (!VO.mv) P.aim = computeAim(c); voFace();
   if (fireNow && P.fireCD <= 0 && sungCan(w, P.weapon)) {
     P.fireQ = 0;
-    if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
+    if (w.phep) tnFire();   // a spell (6zzz9-tutien.js)
+    else if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
     else if (w.melee) { const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr); if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; } P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)

@@ -113,14 +113,14 @@ function vkThrow(x, y, ang, w, owner, d, h, from) {
 // everybody within R: f(who, kind, dx, dy, d)
 function vkEach(x, y, R, f) {
   const go = (L, kind, ok) => { for (const e of L.slice()) { if (!ok(e)) continue; const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy); if (d < R) f(e, kind, dx, dy, d); } };
-  go(zombies, 'zombie', e => e.state !== 'dead'); go(cops, 'cop', e => e.state !== 'down'); go(gangers, 'ally', e => e.state !== 'down' && !friendlyCrew(e.crew) && (!e.inCar || e.inCar.biker)); go(raiders, 'ally', e => e.state !== 'down' && !e.inCar); go(peds, 'ped', e => e.state !== 'down'); if (NET.room) go([...NET.remotes.values()], 'remote', e => e.mode === 'f' && !e.down);
+  go(zombies, 'zombie', e => e.state !== 'dead'); go(cops, 'cop', e => e.state !== 'down'); go(gangers, 'ally', e => e.state !== 'down' && !friendlyCrew(e.crew) && (!e.inCar || e.inCar.biker)); go(raiders, 'ally', e => e.state !== 'down' && !e.inCar); go(peds, 'ped', e => e.state !== 'down'); go(TNF.L, 'tien', e => e.st !== 'down'); if (NET.room) go([...NET.remotes.values()], 'remote', e => e.mode === 'f' && !e.down);
 }
 function vkHurt(e, kind, dmg, dx, dy, owner) {
   const me = owner === 'player'; MELEE_NOW = true; try {
-    if (kind === 'zombie') hurtZombie(e, dmg, dx, dy, me); else if (kind === 'cop') hurtCop(e, dmg, dx, dy, me); else if (kind === 'ally') gangHurt(e, dmg, dx, dy, owner); else if (kind === 'ped') { knockPed(e, null, dx, dy, Math.min(240, 60 + dmg)); e.downT = rr(6, 9); if (me) crime('shootped'); } else if (kind === 'remote' && me) netHit(e.peer, Math.min(60, dmg * 0.4));
+    if (kind === 'tien') tnHurt(e, dmg, dx, dy, owner); else if (kind === 'zombie') hurtZombie(e, dmg, dx, dy, me); else if (kind === 'cop') hurtCop(e, dmg, dx, dy, me); else if (kind === 'ally') gangHurt(e, dmg, dx, dy, owner); else if (kind === 'ped') { knockPed(e, null, dx, dy, Math.min(240, 60 + dmg)); e.downT = rr(6, 9); if (me) crime('shootped'); } else if (kind === 'remote' && me) netHit(e.peer, Math.min(60, dmg * 0.4));
   } finally { MELEE_NOW = false; }
 }
-function vkIgnite(e, kind, owner) { if (kind === 'remote' || e.burnT > G.t + 1.5) return; if (!(e.burnT > G.t)) { e.burnN = G.t + 0.4; VK.burnt++; if (!VK.burn) VK.burn = []; VK.burn.push([e, kind, owner]); } e.burnT = G.t + 3; }
+function vkIgnite(e, kind, owner) { if (kind === 'remote' || kind === 'tien' || e.burnT > G.t + 1.5) return; if (!(e.burnT > G.t)) { e.burnN = G.t + 0.4; VK.burnt++; if (!VK.burn) VK.burn = []; VK.burn.push([e, kind, owner]); } e.burnT = G.t + 3; }
 function vkBoom(x, y, dmg, R, owner) {
   VK.booms++; const me = owner === 'player'; vkEach(x, y, R, (e, kind, dx, dy, d) => vkHurt(e, kind, dmg * (1 - d / R * 0.7), dx / (d || 1), dy / (d || 1), owner)); blastAt(x, y); if (me) { crime('gunfire'); netExplosion(x, y); } panicAround(x, y, 700); zombieHear(x, y, 1300); G.fightT = G.t + 6;
 }
@@ -188,7 +188,7 @@ function vkBag() { if (G.state !== 'play' || !P.active || G.over || CUT.on) retu
 function vkBagList(S, list) {
   const el = id => document.getElementById(id), lv = el('shopLeave'); lv.textContent = S.kind === 'bag' ? 'ĐÓNG' : 'RA KHỎI CỬA HÀNG'; list.classList.toggle('vk', S.kind !== 'car'); if (S.kind !== 'bag') return false;
   el('shopWho').textContent = 'CHỌN VŨ KHÍ'; el('shopInfo').textContent = 'Bấm vào món muốn cầm.';
-  for (const [t, L] of VK_SHELF) { const own = L.filter(k => k === 'fist' || P.ammo[k] > 0); if (!own.length) continue; vkHead(list, t); for (const k of own) { const b = document.createElement('button'), w = WEAP[k]; b.className = 'btn ghost' + (k === P.weapon ? ' on' : ''); b.textContent = w.name.toUpperCase() + (w.melee ? '' : ' · ' + P.ammo[k]); b.addEventListener('click', () => { P.weapon = k; sfxCock(); closeShop(); }); list.append(b); } } return true;
+  for (const [t, L] of VK_SHELF) { const own = L.filter(k => k === 'fist' || P.ammo[k] > 0); if (!own.length) continue; vkHead(list, t); for (const k of own) { const b = document.createElement('button'), w = WEAP[k]; b.className = 'btn ghost' + (k === P.weapon ? ' on' : ''); b.textContent = w.name.toUpperCase() + (w.melee || w.phep ? '' : ' · ' + P.ammo[k]); b.addEventListener('click', () => { P.weapon = k; sfxCock(); closeShop(); }); list.append(b); } } return true;
 }
 function vkHead(list, t) { const h = document.createElement('div'); h.className = 'vkh'; h.textContent = t; list.append(h); }
 function vkShelf(list, k) { const s = k === 'armor' ? ['ĐỒ MẶC'] : VK_SHELF.find(q => q[1].find(j => j !== 'fist') === k); if (s) vkHead(list, s[0]); }

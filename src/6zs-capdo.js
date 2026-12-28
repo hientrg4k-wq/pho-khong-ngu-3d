@@ -40,7 +40,7 @@ function xpGain(n, why) {
   if (TRO.rest > 0) n *= 1 + TRO.lv * 0.1;   // well rested at home (6zzz2-phongtro.js)
   SKL.xp = Math.min(lvNeed(LV_MAX), SKL.xp + n);
   const lv = lvOf(SKL.xp); if (lv <= SKL.lv) return;
-  SKL.lv = lv; SKL.upT = G.t + 6; sfxSuccess();
+  SKL.lv = lv; SKL.upT = G.t + 6; sfxSuccess(); phoHeal(2581);
   const s = 'Có ' + skFree() + ' điểm kỹ năng · ' + (IN.touch ? 'chạm ô CẤP ở góc phải' : 'bấm P') + ' để học';
   toast('Lên cấp ' + lv + '! ' + s, 3);   // one line below, not across the middle of the screen
   floatText(P.x, P.y - 26, 'LÊN CẤP ' + lv + '!', '#ffd34d');

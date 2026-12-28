@@ -240,6 +240,7 @@ function buildCity() {
   buildMerge(gl0);
   buildBelt(gl0);
   buildIsland(gl0);   // the wild land round everything, beaches, the new ranges (3r-island.js)
+  buildTuTien(gl0);   // the immortals' land and its avenue (3z6-tutien.js)
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();

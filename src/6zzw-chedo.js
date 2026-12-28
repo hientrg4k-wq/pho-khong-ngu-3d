@@ -49,7 +49,7 @@ function cheRender() {
 }
 function cheHeal() {
   if (!P.active || G.over || P.car) return false; if (CHE.bang <= 0) { toast('Hết băng gạc · mở CHẾ ĐỒ (' + (IN.touch ? 'nút ĐỒ' : 'phím I') + ') để làm'); return false; } if (P.hp >= PLAYER_HP - 5) { toast('Máu còn đầy'); return false; } if (G.t < CHE.useT) return false;
-  CHE.useT = G.t + 2.5; CHE.bang--; P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.5); nz(0.35, 2400, 0.12, 'bandpass', 0.8); toast('Băng bó xong · còn ' + CHE.bang + ' cuộn'); return true;
+  CHE.useT = G.t + 2.5; CHE.bang--; P.hp = Math.min(PLAYER_HP, P.hp + PLAYER_HP * 0.5); phoHeal(705); nz(0.35, 2400, 0.12, 'bandpass', 0.8); toast('Băng bó xong · còn ' + CHE.bang + ' cuộn'); return true;
 }
 /* ---------- picking things up ---------- */
 function cheSack(n) { const a = [0, 0, 0, 0]; for (let i = 0; i < n; i++) { const r = Math.random(); a[r < 0.32 ? 0 : r < 0.64 ? 1 : r < 0.86 ? 2 : 3]++; } return a; }

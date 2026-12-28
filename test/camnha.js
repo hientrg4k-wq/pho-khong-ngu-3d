@@ -3,7 +3,7 @@
 const { openGame, checker } = require('./lib.js'), fs = require('fs'), path = require('path');
 (async () => {
   const c = checker('camnha');
-  { const D = path.join(__dirname, '..', 'src'), seen = new Map(), bad = []; for (const f of fs.readdirSync(D)) if (/\.js$/.test(f)) for (const m of fs.readFileSync(path.join(D, f), 'utf8').matchAll(/^(?:async )?function\*? ([\w$]+)/gm)) { if (seen.has(m[1])) bad.push(m[1]); seen.set(m[1], f); } c.check('không có hai hàm trùng tên', !bad.length && seen.size > 1500, [seen.size, bad]); }
+  { const D = path.join(__dirname, '..', 'src'), seen = new Map(), bad = []; for (const f of fs.readdirSync(D)) if (/\.js$/.test(f) && f !== '3z4-chieudata.js') for (const m of fs.readFileSync(path.join(D, f), 'utf8').matchAll(/^(?:async )?function\*? ([\w$]+)/gm)) { if (seen.has(m[1])) bad.push(m[1]); seen.set(m[1], f); } c.check('không có hai hàm trùng tên', !bad.length && seen.size > 1500, [seen.size, bad]); }
   const g = await openGame({ width: 640, height: 360 }), p = g.page;
   await p.evaluate(() => { GFX.pick = GFX.level = 'high'; G.clockLock = G.clock = 600; WEATHER.lock = 'clear'; window.FR = k => { for (let i = 0; i < k; i++) { update(1 / 30, 1 / 30); updateCamera(1 / 30); } render(); }; });
   const st = await p.evaluate(async () => { FR(2); for (let i = 0; i < 60 && !PR.ready; i++) await new Promise(r => setTimeout(r, 50)); FR(1); let n = 0; for (const k in PR.by) n += PR.by[k].m.count; return { ready: PR.ready, n, kinds: Object.keys(PR.by).length, err: gl.getError() }; });

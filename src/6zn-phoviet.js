@@ -25,7 +25,7 @@ Object.assign(PSAY, {
 /* ---------- placement ---------- */
 // half the asphalt of an edge, 0 where no power line should follow it
 function pvHalf(e) {
-  if (e.fly || e.deck || e.bridge || e.rb || e.deo || e.ridge) return 0;
+  if (e.tien || e.fly || e.deck || e.bridge || e.rb || e.deo || e.ridge) return 0;
   if (!e.land) return e.flyOld ? 0 : CRW;
   return e.town ? e.w || GT : road4(e.a, e.b) || (landLaneMax(nodes[e.a], nodes[e.b]) < 99 ? landLaneMax(nodes[e.a], nodes[e.b]) + 14 : RW);
 }

@@ -909,7 +909,7 @@ function raiseGun(e, want) {
   e._gu = clamp(e._gu + (want ? d : -d) / (want ? 0.18 : 0.35), 0, 1);
   return e._gu;
 }
-function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : WEAP[k].melee || WEAP[k].throw ? { blade: k, swing } : { gun: k }; }
+function heldWeapon(k, swing) { return !k || k === 'fist' ? {} : k === 'phep' ? { act: G.t < TNP.castT ? 'give' : undefined } : WEAP[k].melee || WEAP[k].throw ? { blade: k, swing } : { gun: k }; }
 const POLE = k => k === 'spear' || k === 'pigknife';   // long weapons held in both hands
 const WHITE3 = [1, 1, 1];
 // guns sit in the right hand at chest height, a little to the right of the body
@@ -1543,7 +1543,7 @@ function drawBottles3() {
   for (const b of BOTTLES) { if (!inView(b.x, b.y, 20)) continue; instPush(IM.bottle, b.x, b.z, b.y, Math.atan2(b.vy, b.vx), b.rot, 0, 0.8, 1, 1, 1, 0.05); }
 }
 function drawShots3() {
-  drawBottles3(); drawVuKhi();
+  drawBottles3(); drawVuKhi(); tnDraw(); tnFalls();   // the immortals' land (3z6-tutien.js)
   const beam = QB.beam, ba = QB.billA;
   for (const tr of tracers) qPush(beam, tr.x0, GUN_Y + (tr.h || 0) + elevLow(tr.x0, tr.y0), tr.y0, tr.me ? 1.7 : 1.1, tr.x1, GUN_Y - 1 + (tr.h ? 4 : 0) + elevLow(tr.x1, tr.y1), tr.y1, AT.beam, 1, 0.9, 0.62, tr.life / 0.07);
   // laser sight: only while shooting (the user asked for it): it flashes on with each shot and fades

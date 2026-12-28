@@ -8,7 +8,7 @@ const _gnd = { gx: 0, gy: 0 };
 // the drawn ground of the hills at a point (0: flat land, water, the streets) and its slope in _gnd
 function groundZ(x, y) {
   _gnd.gx = _gnd.gy = 0;
-  if (!HILL.on || !ISL_READY) return 0;
+  if (!HILL.on || !ISL_READY || tienFlat(x, y)) return 0;
   let H, nx, ny, s, i, j, u, v, odd, n = 1;
   if (x >= LAND.x0 && x < LAND.x1 && y >= LAND.y0 && y < LAND.y1) {
     H = LG.h; nx = LG.nx; ny = LG.ny; s = LG.s; const fx = (x - LAND.x0) / s, fy = (y - LAND.y0) / s; i = Math.floor(fx); j = Math.floor(fy); u = fx - i; v = fy - j; odd = 5;
