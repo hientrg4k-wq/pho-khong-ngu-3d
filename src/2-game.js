@@ -1289,6 +1289,7 @@ const CRIME_CD = { hitped: 2.5, rampolice: 3, gunfire: 2, punch: 2.5, shootped: 
 const CRIME_CAP = { punch: 1, gunfire: 2, carjack: 2, hitped: 3 };
 const CRIME_MIN = { stealpolice: 2, shootpolice: 2, killcop: 2, killpolice: 2 };
 function crime(kind) {
+  if (GTH.R && (kind === 'gunfire' || kind === 'shootgang') && dist2(P.x, P.y, GTH.R.x, GTH.R.y) < 700 * 700) return;   // in the middle of a raid of the two worlds nobody counts his shots
   xomCrime(kind);   // the neighbours remember (6zzz3-xomlang.js)
   if (!P.active || G.over || ZG.on || HORDE.on) return;
   tinCrime(kind);   // somebody posts it (6zz2b-bangtin.js)
@@ -1906,7 +1907,7 @@ function attractUpdate(dt) {
 
 /* ---------------- save ---------------- */
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
 function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); localStorage.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 

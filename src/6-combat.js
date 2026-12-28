@@ -511,6 +511,7 @@ function landRoute(e, tx, ty) {
   return { x: 20, y: c, city: true };
 }
 function navigate(e, tx, ty, spd, dt) {
+  if (e.x > 13600 && tx > 13600) { steer(e, tx, ty, spd, dt); return; }   // the immortals' island: open ground, no street graph
   if (inArena(e.x, e.y) && inArena(tx, ty)) { arenaWalk(e, tx, ty, spd, dt); return; }
   const rt = landRoute(e, tx, ty);
   if (rt) { if (!rt.city) { steer(e, rt.x, rt.y, spd, dt); return; } tx = rt.x; ty = rt.y; }

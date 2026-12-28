@@ -102,40 +102,42 @@ const tnFoes = (a, b) => a !== b;
 function tnFighter(k, x, y, lead) {
   const S = TTM[k], fem = S.fem ? Math.random() < 0.8 : Math.random() < 0.3, hp = lead ? 1500 : 210;
   const look = { shirt: S.c, pants: S.t, skin: pick(SKINS), hair: k === 1 && Math.random() < 0.35 ? '#e8e8ea' : '#15110f', fem: lead ? S.fem : fem, hat: false, tien: { c: rgb01(S.c), t: rgb01(S.t), h: 1 } };
-  const f = { sect: k, lead: !!lead, look, x, y, vx: 0, vy: 0, a: rr(0, TAU), hp, max: hp, st: 'go', cd: rr(0.5, 2), ph: Math.random() * 6, sp: rr(46, 58), tx: x, ty: y, downT: 0, th: 0, id: ++TNW.n, swing: 0, hitT: -9, big: rr(5, 12), side: Math.random() < 0.5 ? 1 : -1 }; TNF.L.push(f); return f;
+  const f = { sect: k, lead: !!lead, look, x, y, vx: 0, vy: 0, a: rr(0, TAU), hp, max: hp, st: 'go', cd: rr(0.5, 2), ph: Math.random() * 6, sp: rr(46, 58), tx: x, ty: y, downT: 0, th: 0, id: ++TNW.n, swing: 0, hitT: -9, big: rr(5, 12), side: Math.random() < 0.5 ? 1 : -1, pathT: 0, get state() { return this.st === 'down' ? 'down' : 'walk'; } }; TNF.L.push(f); return f;
 }
 // a free place near the hall of a sect
 function tnSpot(S) { for (let i = 0; i < 30; i++) { const x = S.x + rr(-60, 60), y = S.y + rr(-40, 40); if (!solidAt(x, y) && !circAt(x, y, 6)) return [x, y]; } return [S.x, S.y]; }
 function tnHurt(f, dmg, dx, dy, owner) {
-  if (f.st === 'down') return; f.hp -= dmg; f.hitT = G.t; f.x += dx * 2; f.y += dy * 2; if (owner === 'player') { f.mad = G.t + 30; for (const o of TNF.L) if (o.sect === f.sect && dist2(o.x, o.y, f.x, f.y) < 260 * 260) o.mad = G.t + 20; }
+  if (f.st === 'down') return; f.hp -= dmg; f.hitT = G.t; if (owner === 'player') gtHelp(f.R, 0, dmg); f.x += dx * 2; f.y += dy * 2; if (owner === 'player') { f.mad = G.t + 30; for (const o of TNF.L) if (o.sect === f.sect && dist2(o.x, o.y, f.x, f.y) < 260 * 260) o.mad = G.t + 20; }
   if (f.hp > 0) return; f.st = 'down'; f.downT = f.lead ? 40 : rr(9, 14); f.fa = Math.atan2(dy, dx); tnSpark(f.x, f.y, 'quang', 10, 0.7);
-  if (owner === 'player') { TNP.n.kill++; tnMerit(f.lead ? 80 : f.sect === TNP.me ? -30 : 10, f.lead ? 'Hạ ' + TTM[f.sect].lead : ''); xpGain(f.lead ? 60 : 8, 'Tỉ thí'); if (f.lead) { earn(60000); toast('Hạ được ' + TTM[f.sect].lead + ' · +' + fmtMoney(60000), 3); } }
+  if (owner === 'player') { gtStones(f.lead ? 15 : 1); TNP.n.kill++; tnMerit(f.lead ? 80 : f.sect === TNP.me ? -30 : 10, f.lead ? 'Hạ ' + TTM[f.sect].lead : ''); xpGain(f.lead ? 60 : 8, 'Tỉ thí'); if (f.lead) { earn(60000); toast('Hạ được ' + TTM[f.sect].lead + ' · +' + fmtMoney(60000), 3); } }
 }
 function tnMerit(n, why) {
   if (TNP.me < 0) return; const r = tnRank(); TNP.pt = Math.max(0, TNP.pt + n); const q = tnRank(); if (n > 0) floatText(P.x, P.y - 14, '+' + n + ' công trạng', TTM[TNP.me].col);
   if (q > r) { bigMsg(TN_RANK[q][0].toUpperCase(), TTM[TNP.me].n + ' phong chức cho anh', '', 3); sfxSuccess(); const g = 20000 * q; earn(g); toast('Quà tông môn · +' + fmtMoney(g), 3); chvPlay(2645, P.x, P.y, { s: 1.6, follow: P, k: 1 }); save(); }
 }
 const earn = n => { G.money += n; sfxCash(); };
-const tnEnemyOfP = f => TNP.on && P.active && P.downT <= 0 && !G.over && (TNP.me >= 0 ? f.sect !== TNP.me && (f.mad > G.t || TNW.on && (f.sect === TNW.a || TNW.V && f.sect === TNW.V.own) || dist2(P.x, P.y, f.x, f.y) < 110 * 110) : f.mad > G.t);
+const tnEnemyOfP = f => (TNP.on || f.gt && f.mad > G.t) && P.active && P.downT <= 0 && !G.over && (TNP.me >= 0 ? f.sect !== TNP.me && (f.mad > G.t || TNW.on && (f.sect === TNW.a || TNW.V && f.sect === TNW.V.own) || dist2(P.x, P.y, f.x, f.y) < 110 * 110) : f.mad > G.t);
 function tnStepTo(f, tx, ty, sp, dt) {
+  if (f.x < 13600) { const d = dist(f.x, f.y, tx, ty); if (d < 5) { f.vx = f.vy = 0; f.mv = false; return true; } const x = f.x, y = f.y; navigate(f, tx, ty, sp > 60 ? 128 : 85, dt); const s = Math.hypot(f.x - x, f.y - y); f.ph += s * 0.17; f.mv = s > dt * 6; return false; }   // in the city: round the houses like everybody
   const dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy); if (d < 4) { f.mv = false; return true; } let a = Math.atan2(dy, dx) + (f.turnT > G.t ? f.turn : 0); const ok = b => { const x = f.x + Math.cos(b) * 9, y = f.y + Math.sin(b) * 9; return !solidAt(x, y) && !circAt(x, y, 4) && tienD(x, y) < -30; };
   if (!ok(a)) { let g = null; for (const o of [0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) { const b = a + o * f.side; if (ok(b)) { g = b; f.turn = o * f.side; f.turnT = G.t + 0.7; break; } } if (g === null) { f.mv = false; return false; } a = g; }
   const s = Math.min(d, sp * dt); f.x += Math.cos(a) * s; f.y += Math.sin(a) * s; f.vx = Math.cos(a) * sp; f.vy = Math.sin(a) * sp; f.a += wrapAng(a - f.a) * Math.min(1, dt * 9); f.ph += s * 0.17; f.mv = true; return false;
 }
 function tnFoeBlow(h) {
   const k = h.who.sect; for (const f of TNF.L) if (f.st !== 'down' && f.sect !== k && dist2(f.x, f.y, h.x, h.y) < h.R * h.R) { const d = dist(f.x, f.y, h.x, h.y) || 1; tnHurt(f, h.dmg * (1 - d / h.R * 0.5), (f.x - h.x) / d, (f.y - h.y) / d, 'tien'); if (h.el === 'bang') f.zapT = G.t + 2; }
+  if (h.who.R) for (const e of gtFoes(h.who.R)) { const d = dist(e.x, e.y, h.x, h.y); if (d < h.R) gtHit(e, h.dmg * (1 - d / h.R * 0.5), (e.x - h.x) / (d || 1), (e.y - h.y) / (d || 1)); }
   if (tnEnemyOfP(h.who) && !P.car && dist2(P.x, P.y, h.x, h.y) < h.R * h.R) tnHurtP(Math.min(26, h.dmg * 0.2), h);
 }
 function tnHurtP(d, from) { hurtPlayer(d, from); }   // the golden lotus stops it (hurtPlayer in 2-game.js)
 function tnFightTick(f, dt) {
-  f.swing = Math.max(0, f.swing - dt * 2.4); if (f.st === 'down') { f.downT -= dt; f.mv = false; if (f.downT <= 0) { const S = TTM[f.sect]; [f.x, f.y] = tnSpot(S); f.hp = f.max; f.st = 'go'; f.mad = 0; } return; }
+  f.swing = Math.max(0, f.swing - dt * 2.4); if (f.goneT && G.t > f.goneT && (f.st === 'down' || !inView(f.x, f.y, 20) || G.t > f.goneT + 30)) { f.gone = true; return; } if (f.st === 'down') { f.downT -= dt; f.mv = false; if (f.downT <= 0 && !f.R && !f.gt) { const S = TTM[f.sect]; [f.x, f.y] = tnSpot(S); f.hp = f.max; f.st = 'go'; f.mad = 0; } return; }
   if (f.zapT > G.t) { f.mv = false; return; } if (f.hp < f.max && G.t - f.hitT > 6) f.hp = Math.min(f.max, f.hp + dt * 14);
   if ((f.th -= dt) <= 0) {   // whom to fight, where to go
-    f.th = rr(0.3, 0.6); let b = null, bd = 230 * 230; for (const o of TNF.L) if (o.st !== 'down' && o.sect !== f.sect) { const war = TNW.on && (f.sect === TNW.a || TNW.V && f.sect === TNW.V.own), d = dist2(o.x, o.y, f.x, f.y); if (d < (war ? bd : Math.min(bd, 120 * 120))) { bd = d; b = o; } }
-    if (tnEnemyOfP(f)) { const d = dist2(P.x, P.y, f.x, f.y); if (d < bd * 1.2) b = P; } f.foe = b;
-    const S = TTM[f.sect]; let gx = S.x, gy = S.y; if (f.V) { gx = f.V.x; gy = f.V.y; } if (dist2(gx, gy, f.gx || 0, f.gy || 0) > 100 || Math.random() < 0.08) { f.gx = gx; f.gy = gy; const a = rr(0, TAU), r = rr(20, f.V ? 95 : 60); f.tx = gx + Math.cos(a) * r; f.ty = gy + Math.sin(a) * r; }
+    f.th = rr(0.3, 0.6); let b = null, bd = f.R ? 430 * 430 : 230 * 230; for (const o of TNF.L) if (o.st !== 'down' && o.sect !== f.sect) { const war = TNW.on && (f.sect === TNW.a || TNW.V && f.sect === TNW.V.own), d = dist2(o.x, o.y, f.x, f.y); if (d < (war ? bd : Math.min(bd, 120 * 120))) { bd = d; b = o; } }
+    if (f.R) for (const o of gtFoes(f.R)) { const d = dist2(o.x, o.y, f.x, f.y); if (d < bd) { bd = d; b = o; } } if (tnEnemyOfP(f)) { const d = dist2(P.x, P.y, f.x, f.y); if (d < bd * 1.2) b = P; } f.foe = b;
+    const S = TTM[f.sect]; let gx = S.x, gy = S.y; if (f.R || f.guard) { gx = (f.R || f.guard).x; gy = (f.R || f.guard).y; } else if (f.leave) { gx = f.x + 200; gy = f.y; } if (f.V) { gx = f.V.x; gy = f.V.y; } if (dist2(gx, gy, f.gx || 0, f.gy || 0) > 100 || Math.random() < 0.08) { f.gx = gx; f.gy = gy; const a = rr(0, TAU), r = rr(20, f.V ? 95 : 60); f.tx = gx + Math.cos(a) * r; f.ty = gy + Math.sin(a) * r; }
   }
-  const e = f.foe; if (e && (e === P ? !tnEnemyOfP(f) : e.st === 'down')) f.foe = null;
+  const e = f.foe; if (e && (e === P ? !tnEnemyOfP(f) : e.state === 'down' || e.gone)) f.foe = null;
   if (!f.foe) { tnStepTo(f, f.tx, f.ty, f.V ? f.sp * 1.35 : f.sp * 0.55, dt); return; }
   const dx = e.x - f.x, dy = e.y - f.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), w = f.lead ? 130 : 95 + f.id % 4 * 14;
   if (d > w + 25) tnStepTo(f, e.x, e.y, f.sp * 1.35, dt); else { const s = f.side * (Math.sin(G.t * 0.7 + f.id) > 0 ? 1 : -1); tnStepTo(f, f.x - dy / d * 40 * s - dx / d * (d < w - 30 ? 40 : 0), f.y + dx / d * 40 * s - dy / d * (d < w - 30 ? 40 : 0), f.sp * 0.6, dt); f.a += wrapAng(a - f.a) * Math.min(1, dt * 14); }
@@ -149,6 +151,7 @@ function tnBoltTick(dt) {
     const b = TNF.bolts[i]; b.t += dt; b.x += Math.cos(b.a) * b.v * dt; b.y += Math.sin(b.a) * b.v * dt; let end = b.t > b.life || solidAt(b.x, b.y);
     if (!end) for (const o of TNF.L) if (o.st !== 'down' && o.sect !== b.f.sect && dist2(o.x, o.y, b.x, b.y) < 81) { tnHurt(o, b.dmg, Math.cos(b.a), Math.sin(b.a), 'tien'); end = true; break; }
     if (!end && !P.car && tnEnemyOfP(b.f) && dist2(P.x, P.y, b.x, b.y) < 81) { tnHurtP(b.f.lead ? 12 : 6, b.f); end = true; }
+    if (!end && b.f.R) for (const o of gtFoes(b.f.R)) if (dist2(o.x, o.y, b.x, b.y) < 90) { gtHit(o, b.dmg, Math.cos(b.a), Math.sin(b.a)); end = true; break; }
     if (end) { for (let k = 0; k < 4; k++) addPart('spark', b.x, b.y, rr(-60, 60), rr(-60, 60), rr(0.15, 0.35), rr(1.5, 3), { h: b.z, vh: rr(-10, 40) }); TNF.bolts.splice(i, 1); }
   }
 }
@@ -160,18 +163,19 @@ function tnWarStart(a, V) {
 }
 function tnWarEnd() { const V = TNW.V; TNW.on = false; TNW.V = null; TNW.pin = false; TNW.t = rr(40, 80); for (const f of TNF.L) f.V = null; if (V) V.q = -1; }
 function tnVeinTick(dt) {
+  if (GTH.R && GTH.R.kind === 'dao') return;   // a gang is here: the sects leave each other alone (6zzza-giaothoa.js)
   if (!TNW.on) { if ((TNW.t -= dt) <= 0) { const L = TNV.slice().sort(() => Math.random() - 0.5), V = L[0], c = [0, 1, 2].filter(k => k !== V.own), a = TNP.me >= 0 && c.includes(TNP.me) && Math.random() < 0.55 ? TNP.me : pick(c); tnWarStart(a, V); } return; }
   const V = TNW.V, n = [0, 0, 0]; for (const f of TNF.L) if (f.st !== 'down' && dist2(f.x, f.y, V.x, V.y) < 135 * 135) n[f.sect] += f.lead ? 3 : 1; const here = TNP.me >= 0 && TNP.on && !P.car && P.downT <= 0 && dist2(P.x, P.y, V.x, V.y) < 135 * 135; if (here) n[TNP.me] += 3;
   const d = n[TNW.a] - n[V.own]; if (d) V.p = clamp(V.p - Math.sign(d) * Math.min(3, Math.abs(d)) * dt * 0.022, 0, 1);
-  if (V.p <= 0) { const old = V.own; V.own = TNW.a; V.p = 1; V.fl = G.t; if (TNP.on) { chvPlay(4945, V.x, V.y, { s: 3, light: 1 }); if (TNP.me >= 0) toast(TTM[V.own].s + ' chiếm ' + V.n + (TNP.me === old ? ' của tông môn ta' : ''), 3); } if (here && TNP.me === V.own) { TNP.n.cap++; tnMerit(40); earn(15000); toast('Chiếm được ' + V.n + ' · +' + fmtMoney(15000), 3); } tnWarEnd(); save(); }
-  else if (G.t > TNW.end) { if (here && TNP.me === V.own) { tnMerit(25); earn(8000); toast('Giữ vững ' + V.n + ' · +' + fmtMoney(8000), 3); } V.p = 1; tnWarEnd(); }
+  if (V.p <= 0) { const old = V.own; V.own = TNW.a; V.p = 1; V.fl = G.t; if (TNP.on) { chvPlay(4945, V.x, V.y, { s: 3, light: 1 }); if (TNP.me >= 0) toast(TTM[V.own].s + ' chiếm ' + V.n + (TNP.me === old ? ' của tông môn ta' : ''), 3); } if (here && TNP.me === V.own) { TNP.n.cap++; tnMerit(40); earn(15000); gtStones(10); toast('Chiếm được ' + V.n + ' · +' + fmtMoney(15000), 3); } tnWarEnd(); save(); }
+  else if (G.t > TNW.end) { if (here && TNP.me === V.own) { tnMerit(25); earn(8000); gtStones(6); toast('Giữ vững ' + V.n + ' · +' + fmtMoney(8000), 3); } V.p = 1; tnWarEnd(); }
 }
 /* ============ the folk of the island: only drawn ============ */
 const TNA = { L: null };
 function tnFolk() {
   const Y = TIEN.y, rnd = mulberry32(4471), L = TNA.L = [], R = a => a[Math.floor(rnd() * a.length)], add = (r, x, y, a, o) => { const i = Math.floor(rnd() * TNR.length), fem = rnd() < 0.45, q = Object.assign({ r, x, y, a, ph: rnd() * 6, look: { shirt: TNR[i][1], pants: TNR[i][2], skin: R(SKINS), hair: rnd() < 0.12 ? '#e4e4e6' : '#15110f', fem, hat: false, tien: Object.assign(tnLook(i), { h: 1 }) } }, o); L.push(q); return q; };
   for (const b of TIEN_B) if (b.t === 'shop') add('chu', b.x + 22, Y + b.s * 142, b.face, { b, act: R(['back', 'cross', 'hips']) });
-  const n = LOWEND ? 6 : 14; for (let k = 0; k < n; k++) { const x = lerp(TIEN.path.x0 + 80, TIEN.path.x1 - 60, rnd()); add('di', x, Y + (rnd() - 0.5) * 110, 0, { sp: 12 + rnd() * 5, tx: x, ty: Y, w: rnd() * 5 }); }
+  const n = LOWEND ? 6 : 14; for (let k = 0; k < n; k++) { const x = lerp(TIEN.path.x0 + 80, TIEN.path.x1 - 60, rnd()); const o = { sp: 12 + rnd() * 5, tx: x, ty: Y, w: rnd() * 5 }; if (k % 4 === 1) o.look = makeLook(); add('di', x, Y + (rnd() - 0.5) * 110, 0, o); }   // one in four: a visitor from the city
   for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; add('thien', TIEN.tran.x + Math.cos(a) * 128, Y + Math.sin(a) * 128, a + Math.PI, { act: 'pray', z: 3 + k % 3 * 2 }); }
   for (let k = 0; k < 3; k++) add('thien', TIEN.ho.x + Math.cos(k * 2.1 + 1) * 24, TIEN.ho.y + Math.sin(k * 2.1 + 1) * 24, k * 2.1 + 1, { act: k ? 'talk' : 'back' });
   for (let k = 0; k < (LOWEND ? 4 : 9); k++) add('bay', 0, 0, 0, { d: 260 + rnd() * 900, h: 130 + rnd() * 230, w: (rnd() < 0.5 ? -1 : 1) * (0.05 + rnd() * 0.05), p0: rnd() * TAU, ox: (rnd() - 0.5) * 700, oy: (rnd() - 0.5) * 700 });
@@ -190,15 +194,17 @@ if (TIEN.sx) { const S = TIEN.the, Y = TIEN.y; TIEN.E = elevAdd([[S.x0, Y, 0], [
   for (const s of [-1, 1]) { const y = (a, b) => [Math.min(Y + s * a, Y + s * b), Math.max(Y + s * a, Y + s * b)], [a, b] = y(S.w - 3, S.w + 9), [c, d] = y(S.w + 9, 232), [e, f] = y(226, 400); addSolid(S.x0 + 26, a, S.x1, b, false); addSolid(S.x1 - 8, c, S.x1 + 4, d, false); addSolid(S.x1 - 120, e, S.x2 + 330, f, false); addCirc(S.x2 - 60, Y + s * 175, 16, 'pole'); }
   addSolid(S.x2 + 22, Y - 230, S.x2 + 330, Y + 230, false); }
 function tnTick(dt) {
-  phoTick(dt);
-  const near = P.active && P.x > 13600, on = near && inTien(P.x, P.y, 30); TNP.max = 100 + tnRank() * 12 + (TNP.bao.includes('ngoc') ? 40 : 0);
-  if (TNP.mana < TNP.max) { let v = 0; if (TNP.me >= 0) for (const q of TNV) if (q.own === TNP.me) v++; TNP.mana = Math.min(TNP.max, TNP.mana + dt * (TNP.reg > G.t ? 18 : 5 + v * 0.9 + (TNP.bao.includes('ngoc') ? 3 : 0) + (on ? 2 : 0))); }
+  phoTick(dt); gtTick(dt);
+  const near = P.active && P.x > 13600, on = near && inTien(P.x, P.y, 30); TNP.max = 100 + tnRank() * 12 + GTH.dp * 10 + (TNP.bao.includes('ngoc') ? 40 : 0);
+  if (TNP.mana < TNP.max) { let v = 0; if (TNP.me >= 0) for (const q of TNV) if (q.own === TNP.me && !(q.rob > G.t)) v++; TNP.mana = Math.min(TNP.max, TNP.mana + dt * (TNP.reg > G.t ? 18 : 5 + v * 0.9 + (TNP.bao.includes('ngoc') ? 3 : 0) + (on ? 2 : 0))); }
   if (TNP.hits.length) tnHitTick(); if (G.t < TNP.sh && TNP.sh - G.t > 6.5) TNP.sh = 0;
   const robe = TNP.al || on; if (robe !== !!(P.look && P.look.tien) || TNP.rl !== TNP.robe) { TNP.rl = TNP.robe; if (robe) P.look.tien = tnLook(TNP.robe); else if (P.look) delete P.look.tien; }
   if (P.x > 11800 && !TNP.warm && P.active) { TNP.warm = true; chvWarm([953]); }
   if (on !== TNP.on) { TNP.on = on; if (on) tnArrive(); else if (TNW.pin) TNW.pin = false; }
-  if (!near) { if (TNF.L.length) { TNF.L.length = 0; TNF.bolts.length = 0; tnWarEnd(); } return; }
-  tnFolkTick(dt); if (!TNF.L.length) { for (let k = 0; k < TNF.N; k++) { const S = TTM[k % 3]; tnFighter(k % 3, ...tnSpot(S)); } for (let k = 0; k < 3; k++) { const f = tnFighter(k, TTM[k].x, TTM[k].y, true); f.a = Math.atan2(TIEN.y - f.y, TIEN.tran.x - f.x); } }
+  if (!near) {   // away from the island: only those who came to the city for a raid
+    if (TNF.L.some(f => !f.gt)) { TNF.L = TNF.L.filter(f => f.gt && f.x < 13600); TNF.bolts.length = 0; tnWarEnd(); } if (TNF.L.length) { for (const f of TNF.L) tnFightTick(f, dt); for (let i = 0; i < TNF.L.length; i++) for (let j = i + 1; j < TNF.L.length; j++) separate(TNF.L[i], TNF.L[j], 12); tnBoltTick(dt); } return;
+  }
+  tnFolkTick(dt); if (!TNF.L.some(f => !f.gt)) { for (let k = 0; k < TNF.N; k++) { const S = TTM[k % 3]; tnFighter(k % 3, ...tnSpot(S)); } for (let k = 0; k < 3; k++) { const f = tnFighter(k, TTM[k].x, TTM[k].y, true); f.a = Math.atan2(TIEN.y - f.y, TIEN.tran.x - f.x); } }
   for (const f of TNF.L) tnFightTick(f, dt); for (let i = 0; i < TNF.L.length; i++) for (let j = i + 1; j < TNF.L.length; j++) separate(TNF.L[i], TNF.L[j], 12);
   for (const f of TNF.L) if (solidAt(f.x, f.y) || tienD(f.x, f.y) > -20) { if (f.ox !== undefined && !solidAt(f.ox, f.oy)) { f.x = f.ox; f.y = f.oy; } else [f.x, f.y] = tnSpot(TTM[f.sect]); } else { f.ox = f.x; f.oy = f.y; }   // pushed into a wall: back to where he stood
   tnBoltTick(dt); tnVeinTick(dt); tnShow(dt);
@@ -219,13 +225,13 @@ function tnHint() { const b = tnShopNear(); if (b) return clKey() + 'VÀO ' + b.
 function tnAction() { const b = tnShopNear(), f = b ? null : tnLeadNear(); if (!b && !f) return false; tnOpen(b ? b.k : 'mon', f); return true; }
 const TN_BAO = [['ngoc', 'Tụ Linh Ngọc', 'linh lực nhiều thêm 40, hồi nhanh hơn', 80000], ['chau', 'Hỏa Thần Châu', 'chiêu đánh mạnh thêm một phần tư', 120000], ['tui', 'Túi Càn Khôn', 'mang được 12 chiêu thay vì 8', 60000], ['kinh', 'Hộ Tâm Kính', 'giảm một phần ba sát thương phải chịu ở Cõi Tu Tiên', 100000]];
 function tnOpen(kind, f) {
-  if (G.state !== 'play') return; TNP.open = { kind, f, tab: 'ten', n: 40, sel: null }; G.state = 'shop'; releaseInputs(); P.aiming = false; P.vx = P.vy = 0; showScreen('shopScreen', true); const el = document.getElementById('shopScreen'); el.classList.toggle('ao', kind === 'phap'); chvAsk(); tnRender();
+  if (G.state !== 'play' && !TNP.open) return; TNP.open = { kind, f, tab: 'ten', n: 40, sel: null }; G.state = 'shop'; releaseInputs(); P.aiming = false; P.vx = P.vy = 0; showScreen('shopScreen', true); const el = document.getElementById('shopScreen'); el.classList.toggle('ao', kind === 'phap'); chvAsk(); tnRender();
 }
 function tnClose() { if (!TNP.open) return; if (TNP.pv) chvStop(TNP.pv); TNP.pv = null; TNP.open = null; document.getElementById('shopScreen').classList.remove('ao'); document.getElementById('aoTabs').hidden = true; save(); }
 function tnRender() {
   const S = TNP.open; if (!S) return; const $ = id => document.getElementById(id), L = $('shopList'), T = $('aoTabs'), top = L.dataset.t === 'tn' + S.kind + S.tab ? L.scrollTop : 0; L.dataset.t = 'tn' + S.kind + S.tab; L.textContent = ''; L.classList.add('vk'); T.hidden = S.kind !== 'phap'; T.textContent = '';
   const b = TIEN_B.find(q => q.k === S.kind), row = (t, sub, f, on, poor) => { const e = document.createElement('button'); e.className = 'btn ghost' + (on ? ' on' : '') + (poor ? ' poor' : ''); e.textContent = t; if (sub) { const s = document.createElement('small'); s.style.cssText = 'display:block;opacity:.75;text-transform:none;letter-spacing:0;margin-top:3px'; s.textContent = sub; e.append(s); } e.addEventListener('click', f); L.append(e); return e; };
-  $('shopName').textContent = b ? b.name : TTM[S.f.sect].n; $('shopName').style.color = b ? '#f7d77c' : TTM[S.f.sect].col; $('shopLeave').textContent = 'XONG'; const info = t => { $('shopInfo').textContent = t; }, buy = (n, f) => { if (!pay(n)) return; f(); sfxSuccess(); tnRender(); }, fm = n => fmtMoney(skPrice(n));
+  $('shopName').textContent = b ? b.name : S.kind === 'cho' ? 'CHỢ HAI CÕI' : TTM[S.f.sect].n; $('shopName').style.color = b || S.kind === 'cho' ? '#f7d77c' : TTM[S.f.sect].col; $('shopLeave').textContent = 'XONG'; const info = t => { $('shopInfo').textContent = t; }, buy = (n, f) => { if (!pay(n)) return; f(); sfxSuccess(); tnRender(); }, fm = n => fmtMoney(skPrice(n));
   if (S.kind === 'phap') {
     $('shopWho').textContent = 'KHO BÍ KÍP · 5.064 CHIÊU'; const tabs = [['ten', 'Bí kíp'], ['co', 'Đang mang'], ...Object.entries(TN_EL).map(([k, v]) => [k, v[0]])]; for (const [k, n] of tabs) { const e = document.createElement('button'); e.className = 'btn ghost' + (S.tab === k ? ' on' : ''); e.textContent = n; e.dataset.k = k; e.addEventListener('click', () => { S.tab = k; S.n = 40; sfxClick(); tnRender(); }); T.append(e); }
     info('Tiền: ' + fmtMoney(G.money) + ' · mang ' + TNP.eq.length + '/' + tnMax() + ' chiêu. Bấm để xem thử, bấm lần nữa để học.');
@@ -237,12 +243,13 @@ function tnRender() {
     $('shopWho').textContent = 'MAY Y PHỤC TU TIÊN'; info('Tiền: ' + fmtMoney(G.money) + '. Vào Cõi Tu Tiên là tự khoác áo này.'); TNR.forEach((q, i) => { const own = TNP.robes.includes(i); const e = row(q[0].toUpperCase() + (own ? TNP.robe === i ? ' · ĐANG MẶC' : '' : ' · ' + fm(q[3])), '', () => own ? (TNP.robe = i, sfxClick(), tnRender()) : buy(q[3], () => { TNP.robes.push(i); TNP.robe = i; }), TNP.robe === i, !own && G.money < q[3]); const c = document.createElement('i'); c.style.background = `linear-gradient(90deg,${q[1]} 60%,${q[2]} 60%)`; e.prepend(c); });
     row(TNP.al ? 'MẶC CẢ Ở THÀNH PHỐ: CÓ' : 'MẶC CẢ Ở THÀNH PHỐ: KHÔNG', 'bấm để đổi', () => { TNP.al = !TNP.al; sfxClick(); tnRender(); }, TNP.al);
   } else if (S.kind === 'dan') {
-    $('shopWho').textContent = 'ĐAN DƯỢC'; info('Tiền: ' + fmtMoney(G.money)); row('HỒI XUÂN ĐAN · ' + fm(5000), 'đầy máu', () => buy(5000, () => { P.hp = PLAYER_HP; chvPlay(2584, P.x, P.y, { s: 1.5, follow: P, k: 1 }); })); row('TỤ LINH ĐAN · ' + fm(3000), 'đầy linh lực', () => buy(3000, () => { TNP.mana = TNP.max; })); row('KIM CANG ĐAN · ' + fm(8000), 'mình đồng da sắt: đầy giáp', () => buy(8000, () => { P.armor = 100; }));
+    $('shopWho').textContent = 'ĐAN DƯỢC'; info('Tiền: ' + fmtMoney(G.money)); row('HỒI XUÂN ĐAN · ' + fm(5000), 'đầy máu', () => buy(5000, () => { P.hp = PLAYER_HP; chvPlay(2584, P.x, P.y, { s: 1.5, follow: P, k: 1 }); })); row('TỤ LINH ĐAN · ' + fm(3000), 'đầy linh lực', () => buy(3000, () => { TNP.mana = TNP.max; })); row('KIM CANG ĐAN · ' + fm(8000), 'mình đồng da sắt: đầy giáp', () => buy(8000, () => { P.armor = 100; })); gtBreak(row);
   } else if (S.kind === 'kiem') {
     $('shopWho').textContent = 'BINH KHÍ'; info('Tiền: ' + fmtMoney(G.money)); for (const [k, p] of [['sword', 9000], ['spear', 11000], ['machete', 12000], ['dart', 4000]]) { const w = WEAP[k], own = w.melee && P.ammo[k] > 0; row(w.name.toUpperCase() + (own ? ' · ĐÃ CÓ' : ' · ' + fm(p)), w.melee ? 'sức mạnh ' + w.dmg : '12 chiếc', () => { if (own) { P.weapon = k; closeShop(); return; } buy(p, () => { P.ammo[k] = w.melee ? Infinity : Math.min(w.pick * 4, (P.ammo[k] || 0) + 12); P.weapon = k; }); }, own, !own && G.money < p); }
   } else if (S.kind === 'tuu') {
     $('shopWho').textContent = 'TỬU LÂU'; info('Ngồi nghỉ chân, nghe chuyện giang hồ.'); row('NGỒI UỐNG TRÀ TIÊN · ' + fm(2000), 'đầy máu, đầy linh lực', () => buy(2000, () => { P.hp = PLAYER_HP; TNP.mana = TNP.max; })); for (const V of TNV) row(V.n.toUpperCase(), 'linh mạch do ' + TTM[V.own].n + ' giữ' + (TNW.V === V ? ' · ' + TTM[TNW.a].s + ' đang đánh' : ''), () => { G.waypoint = { x: V.x, y: V.y }; toast('Đã chỉ đường tới ' + V.n, 2); closeShop(); });
-  } else if (S.kind === 'bao') {
+  } else if (S.kind === 'cho') { $('shopWho').textContent = TNP.on ? 'BUÔN VỚI THÀNH PHỐ' : 'BUÔN VỚI CÕI TU TIÊN'; gtRender(row, buy, info, fm);
+  } else if (S.kind === 'bao') { row('CHỢ HAI CÕI · BUÔN HÀNG, ĐỔI LINH THẠCH', 'đang có ' + GTH.lt + ' linh thạch', () => tnOpen('cho'));
     $('shopWho').textContent = 'BÁU VẬT'; info('Tiền: ' + fmtMoney(G.money) + '. Mua một lần, dùng mãi.'); for (const [k, n, t, p] of TN_BAO) { const own = TNP.bao.includes(k); row(n.toUpperCase() + (own ? ' · ĐÃ CÓ' : ' · ' + fm(p)), t, () => { if (!own) buy(p, () => TNP.bao.push(k)); }, own, !own && G.money < p); }
   } else {
     const M = TTM[S.f.sect], me = TNP.me === S.f.sect; $('shopWho').textContent = M.lead.toUpperCase() + ' · CHƯỞNG MÔN'; info(M.tip.replace(/^./, c => c.toUpperCase()) + '. ' + (me ? 'Anh là ' + TN_RANK[tnRank()][0].toLowerCase() + ', công trạng ' + TNP.pt + (TN_RANK[tnRank() + 1] ? '/' + TN_RANK[tnRank() + 1][1] : '') + '.' : TNP.me >= 0 ? 'Anh đang là người của ' + TTM[TNP.me].s + '.' : 'Anh chưa theo tông môn nào.'));
@@ -271,7 +278,7 @@ function tnPaint(m) {
 }
 MAP_LABELS.push({ x: TIEN.x, y: TIEN.y - 1200, t: 'CÕI TU TIÊN', town: true }, { x: 12600, y: TIEN.y - 260, t: 'ĐẠI LỘ THÔNG THIÊN' });
 // at once from SỰ KIỆN: a flash of the sword and he stands at the gate
-function tnGo() { if (G.mission || G.stars > 0 || G.over || P.downT > 0) { toast('Xong việc đang làm đã rồi mới đi được', 3); return false; } if (P.car) exitCar(true); P.car = null; P.x = TIEN.gate.x + 46; P.y = TIEN.y; P.ez = 0; P.z = 0; P.vx = P.vy = 0; P.a = 0; cam.x = P.x; cam.y = P.y; CAM.yaw = 0; CAM.pitch = CAM.pitch || 0; fadeFlash(); chvPlay(710, P.x, P.y, { s: 1.4, k: 1 }); return true; }
+function tnGo() { if (G.mission || G.stars > 0 || G.over || P.downT > 0) { toast('Xong việc đang làm đã rồi mới đi được', 3); return false; } if (gtHas()) { toast('Đang xách hàng, kiếm không chở nổi · đi theo Đại lộ Thông Thiên', 3); return false; } if (P.car) exitCar(true); P.car = null; P.x = TIEN.gate.x + 46; P.y = TIEN.y; P.ez = 0; P.z = 0; P.vx = P.vy = 0; P.a = 0; cam.x = P.x; cam.y = P.y; CAM.yaw = 0; CAM.pitch = CAM.pitch || 0; fadeFlash(); chvPlay(710, P.x, P.y, { s: 1.4, k: 1 }); return true; }
 function tnSaveData() { return { e: TNP.eq, o: TNP.own, k: TNP.k, r: TNP.robe, rs: TNP.robes, al: TNP.al ? 1 : 0, me: TNP.me, pt: TNP.pt, n: TNP.n, b: TNP.bao, g: TNP.gift ? 1 : 0, v: TNV.map(q => q.own) }; }
 function tnRestore(d) {
   Object.assign(TNP, { eq: [], own: [], k: 0, mana: 100, cd: 0, castT: 0, hits: [], sh: 0, robe: 0, robes: [0], al: false, me: -1, pt: 0, n: { cast: 0, kill: 0, cap: 0, win: 0 }, bao: [], gift: false, seen: false }); TNF.L.length = 0; TNF.bolts.length = 0; TNW.on = false; TNW.V = null; TNW.t = 45; [2, 0, 2, 1].forEach((k, i) => { TNV[i].own = k; TNV[i].p = 1; }); P.ammo.phep = 0;

@@ -76,7 +76,8 @@ if (MERGED) withRng(7741, () => {
       scatter(z, y0, y1, 420, (x, y) => { if (!clearOf(x, y, 28) || BLAKES.some(l => dist(l.x, l.y, x, y) < l.r + 20)) return false; PINES.push({ x, y, h: R(50, 85), r: R(12, 19), snow: false }); addCirc(x, y, 5, 'tree'); return true; });
       scatter(z, y0, y1, 30, (x, y) => { const r = R(8, 20); if (!clearOf(x, y, r + 20)) return false; NROCKS.push({ x, y, r, c: 'grey' }); addCirc(x, y, r * 0.8, 'rock'); return true; });
     } else if (z.k === 'canyon') {
-      scatter(z, y0, y1, 30, (x, y) => { const r = R(90, 190), h = R(80, 170); if (!clearOf(x, y, r + 55) || MESAS.some(m => dist(m.x, m.y, x, y) < m.r + r + 20)) return false; MESAS.push({ x, y, r, h, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.96, 'rock'); return true; });
+      for (const y of [460, 700, 1000, 1500, 200, 1900]) if (clearOf(8699, y, 173 + 30)) { MESAS.push({ x: 8699, y, r: 173, h: 158, s: 41277 }); addCirc(8699, y, 166, 'rock'); break; }   // the one the railway's tunnel goes through (6zzj-tauhoa.js); the others stay off the line
+      scatter(z, y0, y1, 30, (x, y) => { const r = R(90, 190), h = R(80, 170); if (!clearOf(x, y, r + 55) || Math.abs(x - 8620) < r + 30 || MESAS.some(m => dist(m.x, m.y, x, y) < m.r + r + 20)) return false; MESAS.push({ x, y, r, h, s: Math.floor(srand() * 1e6) }); addCirc(x, y, r * 0.96, 'rock'); return true; });
       scatter(z, y0, y1, 60, (x, y) => { if (!clearOf(x, y, 30)) return false; CACTI.push({ x, y, h: R(18, 34), a: srand() * TAU }); addCirc(x, y, 3, 'post'); return true; });
       scatter(z, y0, y1, 50, (x, y) => { const r = R(8, 22); if (!clearOf(x, y, r + 20)) return false; NROCKS.push({ x, y, r, c: 'red' }); addCirc(x, y, r * 0.8, 'rock'); return true; });
     } else if (z.k === 'hills') {

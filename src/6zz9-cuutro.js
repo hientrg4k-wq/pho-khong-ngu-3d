@@ -100,6 +100,8 @@ function evMoreInit() {
   const on = (id, f) => document.getElementById(id).addEventListener('click', () => { sfxClick(); f(); });
   on('pTroi', () => { closePause(); tvnMenu(); }); on('pThu', () => { closePause(); thuCall('hoi'); }); on('pThu2', () => { closePause(); thuCall('rand'); });
   on('pTien', () => { closePause(); tnGo(); });
+  on('pGt1', () => { closePause(); gtCall('pho'); });
+  on('pGt2', () => { closePause(); gtCall('dao'); });
   on('pParade', () => { if (DBI.on) { prStop(true); evRefresh(); return; } closePause(); prStart(); });
   on('pFlood', () => { if (CUU.on) { closePause(); endMission(false, 'Cứu trợ dở dang'); return; } closePause(); if (!cuuStart()) toast('Bây giờ chưa đi cứu trợ được'); });
   for (const [k, id] of [['cuoi', 'pCuoi'], ['truong', 'pTruong'], ['chay', 'pChay']]) on(id, () => { closePause(); if (!seStart(k)) toast('Quanh đây không có chỗ. Anh vào phố trong thành phố rồi thử lại nhé!', 3.5); });

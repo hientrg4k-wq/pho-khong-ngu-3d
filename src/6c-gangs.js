@@ -38,6 +38,7 @@ const GANG_SAY = {
   gangWarn: ['Chĩa súng vào ai đấy?', 'Bỏ súng xuống!', 'Mày muốn gì?'],
   gangYou: ['Mày chán sống à?', 'Dám đụng vào băng tao!', 'Xử nó!'],
   gangBump: ['Đi đứng kiểu gì đấy?!', 'Mắt để đâu hả?', 'Dám va vào tao à?', 'Muốn ăn đòn à?'],
+  gangTien: ['Bọn mặc áo chùng kìa, bắn!', 'Phép với chả thuật, có súng đây!', 'Kiếm bay à? Đạn bay nhanh hơn!'],
   gangWar: ['Khu này của bọn tao!', 'Xử hết bọn nó!', 'Dám mò sang đây à?', 'Anh em, lên!'],
   gangCop: ['Cớm tới! Bắn!', 'Anh em, chơi tụi nó!', 'Không ai bị bắt hết!'],
   gangZ: ['Quái vật! Bắn đi!', 'Cái quái gì thế kia?', 'Giữ khu này!'],
@@ -348,7 +349,7 @@ function gangRayTargets(owner, test) {
   if (ARMY.hostile && (owner === 'player' || owner === 'mate')) for (const e of soldiers) if (e.post && !e.riot && !e.nestSq && e.state !== 'down') test('ally', e, e.x, e.y, 7);
 }
 function gangHurt(e, dmg, dx, dy, owner) {
-  const was = e.state;
+  const was = e.state; if (owner === 'player' && e.crew && e.crew.gtR) gtHelp(e.crew.gtR, 1, dmg);
   if (e.kt) e.ktBy = [owner === 'player' ? (!MELEE_NOW ? 'sung' : P.weapon === 'fist' ? 'dam' : 'dao') : 'dan', G.t];
   hurtAlly(e, dmg, dx, dy);
   // the player's side against a crew raiding the Trẻ Trâu bike lot: counted for the reward (lotHelpReward)
@@ -367,7 +368,7 @@ function gangMelee(owner, inArc, ca, sa, w) {
   if (me) for (const e of raiders) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { gangHurt(e, w.dmg * 0.6, ca, sa, owner); hit = true; }
   if (owner === 'gang') {
     const war = GANG.shooter && GANG.shooter.war;
-    if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * (rumbleCrew(GANG.shooter) ? 0.3 : 0.6), ca, sa); hit = true; }
+    if (war) for (const e of war.members) if (e.state !== 'down' && inArc(e.x, e.y, 6)) if (war.gt) { tnHurt(e, w.dmg * 0.6, ca, sa, 'gang'); hit = true; } else { hurtAlly(e, w.dmg * (rumbleCrew(GANG.shooter) ? 0.3 : 0.6), ca, sa); hit = true; }
     if (GANG.shooter && GANG.shooter.brawl) for (const e of gangers) if (e.state !== 'down' && !e.inCar && brawlHits(GANG.shooter, e.crew) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.6, ca, sa); hit = true; }
     // the war's gangs and the Trẻ Trâu who came to jeer: blows land both ways
     if (GANG.shooter && (GANG.shooter.brawl || GANG.shooter.brawlTaunt)) for (const e of gangers) if (e.state !== 'down' && e.crew && (GANG.shooter.brawl ? e.crew.brawlTaunt : e.crew.brawl) && (!e.inCar || e.inCar.biker) && inArc(e.x, e.y, 6)) { hurtAlly(e, w.dmg * 0.5, ca, sa); hit = true; }
@@ -512,7 +513,7 @@ function gangsUpdate(dt) {
       if (aimed) { if (c.warn <= 0) say(near, 'gangWarn', true); c.warn += dt; if (c.warn > 1.3) gangProvoke(c); } else c.warn = Math.max(0, c.warn - dt);
     }
     // gone: everyone down, or the whole crew far away and out of sight
-    const far = !c.brawl && !c.cap && c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
+    const far = !c.brawl && !c.cap && !c.gtR && c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
     if ((!live.length && !c.members.some(e => e.state === 'down')) || far) {
       for (const e of c.members) e.gone = true;
       if (c.clash) { for (const u of c.clash.units) u.clash = null; c.clash = null; }

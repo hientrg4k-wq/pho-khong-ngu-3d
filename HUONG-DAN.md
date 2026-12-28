@@ -920,6 +920,23 @@ Lần đầu tới, anh được tặng ba chiêu. Pháp thuật là một ô v�
 
 Ba phái giành nhau **4 linh mạch** (cột sáng, màu là màu của phe đang giữ). Cứ một lúc lại có phái kéo quân sang đánh. Đứng trước chưởng môn bấm **G** để xin gia nhập, rồi cùng tông môn chiếm và giữ linh mạch để lấy **công trạng**: Ngoại môn → Nội môn → Chân truyền → Hộ pháp → Trưởng lão → Phó chưởng môn. Cấp càng cao thì linh lực càng nhiều, chiêu càng mạnh, bí kíp càng rẻ. Chưa theo phái nào thì không ai đánh anh, trừ khi anh đánh trước.
 
+### Hai cõi gặp nhau
+
+**Đối đầu.** Sau lần đầu anh tới đảo, thỉnh thoảng một bên kéo quân sang bên kia (bản đồ hiện ⚔️):
+
+- **Tông môn đánh vào phố**: môn đồ tung phép giành khu của một băng, băng nổ súng chống lại, một lúc sau công an cũng tới.
+- **Băng đảng đánh ra đảo**: băng chạy xe theo đại lộ sang cướp một linh mạch. Linh mạch bị cướp thì tắt sáng một lúc.
+
+Anh đánh phe nào thì phe kia coi anh là bạn: giúp băng thì được trả tiền, giúp tông môn thì được **linh thạch**. Nổ súng giữa trận này không bị truy nã. Muốn xem ngay thì vào **SỰ KIỆN → HAI CÕI GIAO TRANH**.
+
+**Giao thương.** Trong thành phố có quầy **CHỢ HAI CÕI** (biểu tượng 🏮 trên bản đồ), trên đảo thì vào **Vạn Bảo Các**. Đứng gần bấm **G**:
+
+- Cà phê, điện thoại, súng đạn mua ở phố bán ra đảo; linh thảo, đan dược, pháp khí mua ở đảo bán về phố. Giá đổi theo ngày, đang giao tranh thì súng, pháp khí, đan dược tăng giá.
+- Đi bộ xách được **6 món**, đỗ ô tô gần đó thì chở được **14 món**. Đang có hàng thì không ngự kiếm được, phải đi Đại lộ Thông Thiên.
+- **Linh thạch** đổi ra tiền được, hoặc để **đột phá**: mỗi tầng thêm 10 linh lực mãi mãi (tối đa 10 tầng).
+
+Trong phố thỉnh thoảng có môn đồ đi dạo, trên đảo cũng có người thành phố sang chơi.
+
 ## Zombie ban đêm
 
 - Ban ngày (5 giờ sáng đến 7 giờ tối) **không có zombie**. Trời sáng thì zombie còn sót lại cháy rụi.

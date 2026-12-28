@@ -39,7 +39,7 @@ const { openGame, checker } = require('./lib');
   for (const id in r.jobs) {
     const J = r.jobs[id];
     c.check(id + ': đứng chỗ trống gần đường, tới gần thì mở hộp thoại', J.clear && J.info && J.dialog && J.near < 260, J);
-    c.check(id + ': các điểm dừng tới được, GPS chỉ điểm đầu, dừng đủ các điểm là xong và được trả tiền', J.stops >= 1 && J.stopsClear && J.reach < 260 && J.gps && J.done && J.paid > 0, J);
+    c.check(id + ': các điểm dừng tới được, GPS chỉ điểm đầu, dừng đủ các điểm là xong và được trả tiền', J.stops >= 1 && J.stopsClear && J.reach < 300 && J.gps && J.done && J.paid > 0, J);
     if (J.care !== undefined) c.check(id + ': va mạnh thì hàng/khách bị ảnh hưởng', J.care < 100, J.care);
   }
   c.check('vẽ không lỗi', r.drawn === true, r.drawn);

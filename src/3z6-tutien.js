@@ -199,17 +199,27 @@ function tnWear(look, mi, o, yo, L, mv) {
 function tnHead(look, mi, h) { if (!look.tien || !look.tien.h || !PM.tnToc) return; const c = rgb01(look.hair); instPushM(PM.tnToc, h, c[0], c[1], c[2], 0); instPushM(PM.tnTram, h, look.tien.t[0], look.tien.t[1], look.tien.t[2], 0); const m = aoHair(mi, look.fem ? 14 : 13)[0]; instPushM(m, h, c[0], c[1], c[2], 0); }
 /* ---------- the people of the island, flying swords, bolts of light, the pillars of the spirit veins ---------- */
 function tnDraw() {
-  if (P.x < 13600 && cam.x < 13600) return; const near = (x, y, r) => dist2(x, y, cam.x, cam.y) < r * r;
+  const city = P.x < 13600 && cam.x < 13600; if (city && !TNF.L.length && !GTH.R && !GTH.hold && !(GTH.spot && dist2(GTH.spot.x, GTH.spot.y, cam.x, cam.y) < 700 * 700)) return; const near = (x, y, r) => dist2(x, y, cam.x, cam.y) < r * r;
   if (!IM.tnKiem) { const g = new Geo(), s = [0.82, 0.9, 0.96]; for (const e of [-1, 1]) for (const f of [-1, 1]) { g.quad([-6, 0, 0], [-6, f * 0.5, 0], [8, f * 0.35, 0], [8, 0, 0], [0, f, 0.1], s); g.quad([-7, f * 0.35, 0], [-7, 0, e * 1.35], [9, 0, e * 1.15], [9, f * 0.35, 0], [0, f, e * 0.3], s); } g.cone(0, 0, 0, 0.01, 0.01, 3, s); for (const f of [-1, 1]) g.tri([9, f * 0.35, -1.15], [9, f * 0.35, 1.15], [13.5, 0, 0], s, [0, f, 0]); g.box(-7.8, -0.6, -2.4, -6.8, 0.6, 2.4, [0.9, 0.7, 0.25]); g.box(-11.5, -0.45, -0.45, -7.8, 0.45, 0.45, [0.35, 0.2, 0.12]); IM.tnKiem = glInst(g, 24); }
-  if (TNA.L) for (const q of TNA.L) {
+  if (GTH.spot && !GTH.spot.none) gtDraw(GTH.spot);
+  if (TNA.L && !city) for (const q of TNA.L) {
     if (!near(q.x, q.y, q.r === 'bay' ? 1500 : 620)) continue; if (q.r === 'bay') { castP(q.look, q.x, q.y, q.a, 0, false, { ez: q.z, act: 'back', noSh: true }); instPush(IM.tnKiem, q.x, q.z - 0.6, q.y, q.a, 0, 0, 1.15, 1, 1, 1, 0.25); qPush(QB.billA, q.x - Math.cos(q.a) * 14, q.z, q.y - Math.sin(q.a) * 14, 26, ...atCell(AT.soft), 0, 1, 0.35, 0.6, 0.7, 0.5); }
     else castP(q.look, q.x, q.y, q.a, q.ph, q.mv, { act: q.mv ? undefined : q.act, ez: q.z !== undefined ? q.z + Math.sin(G.t * 1.2 + q.ph) * 1.2 : undefined });
   }
   for (const f of TNF.L) { if (!near(f.x, f.y, 760)) continue; const dn = f.st === 'down', S = TTM[f.sect]; castP(f.look, f.x, f.y, dn ? f.fa : f.a, f.ph, f.mv && !dn, { pose: dn ? 'down' : 'walk', scale: f.lead ? 1.12 : 1, blade: f.sect === 0 || f.lead ? 'sword' : undefined, swing: f.swing, rdy: !!f.foe, hp: f.hp }); if (!dn) qPush(QB.decA, f.x, 0.8, f.y, 0, f.lead ? 46 : 26, f.lead ? 46 : 26, ...atCell(AT.soft), S.bolt[0], S.bolt[1], S.bolt[2], f.lead ? 0.5 : 0.28); }
   for (const b of TNF.bolts) { const c = b.c; for (let k = 0; k < 4; k++) qPush(QB.billA, b.x - Math.cos(b.a) * k * 5, b.z, b.y - Math.sin(b.a) * k * 5, 13 - k * 2.6, ...atCell(AT.soft), 0, 1, c[0], c[1], c[2], 0.95 - k * 0.2); }
-  for (const V of TNV) { if (!near(V.x, V.y, 1700)) continue; const c = TTM[V.own].bolt, war = TNW.V === V, a = war ? 0.55 + 0.35 * Math.sin(G.t * 7) : 0.6, c2 = war && V.p < 0.99 ? mix3(TTM[TNW.a].bolt, c, V.p) : c; for (let k = 0; k < 7; k++) qPush(QB.billA, V.x, 14 + k * 26, V.y, 46 - k * 3, ...atCell(AT.soft), 0, 0.42, c2[0], c2[1], c2[2], (0.42 - k * 0.05) * a); qPush(QB.decA, V.x, 0.9, V.y, G.t * 0.2, 270, 270, ...atCell(AT.ring), c2[0], c2[1], c2[2], war ? 0.6 : 0.24); }
+  const H = GTH.R && GTH.R.kind === 'pho' ? GTH.R : GTH.hold; for (const V of H ? TNV.concat([{ x: H.x, y: H.y, own: H.k, p: 1, live: !!GTH.R, nho: true }]) : TNV) { if (!near(V.x, V.y, 1700)) continue; const c = V.rob > G.t ? [0.25, 0.25, 0.28] : TTM[V.own].bolt, war = TNW.V === V || V.live || GTH.R && GTH.R.V === V, a = war ? 0.55 + 0.35 * Math.sin(G.t * 7) : 0.6, c2 = TNW.V === V && V.p < 0.99 ? mix3(TTM[TNW.a].bolt, c, V.p) : c; for (let k = 0; k < 7; k++) qPush(QB.billA, V.x, 14 + k * 26, V.y, 46 - k * 3, ...atCell(AT.soft), 0, 0.42, c2[0], c2[1], c2[2], (0.42 - k * 0.05) * a); qPush(QB.decA, V.x, 0.9, V.y, G.t * 0.2, V.nho ? 120 : 270, V.nho ? 120 : 270, ...atCell(AT.ring), c2[0], c2[1], c2[2], V.nho ? 0.3 : war ? 0.6 : 0.24); }
 }
 // names of the sects' people: only near and in sight (tagAt)
 function tnTags() {
+  { const S = GTH.spot; if (S && !S.none) tagAt(S, S.x, S.y, 38, 'CHỢ HAI CÕI', '#c9a0ff', 200); const R = GTH.R; if (R) tagAt(R, R.x, R.y, 44, TTM[R.k].s + ' đấu ' + GANG_DEFS[R.g].name, TTM[R.k].col, 260); }
   if (!TNP.on) return; for (const f of TNF.L) if (f.lead && f.st !== 'down') tagAt(f, f.x, f.y, 24, TTM[f.sect].lead + ' · ' + TTM[f.sect].s, TTM[f.sect].col, 130); for (const V of TNV) tagAt(V, V.x, V.y, 40, V.n + ' · ' + TTM[V.own].s + (TNW.V === V ? ' ' + Math.round(V.p * 100) + '%' : ''), TTM[V.own].col, 220);
+}
+/* ---------- the stall of CHỢ HAI CÕI in the city (6zzza-giaothoa.js) ---------- */
+function gtDraw(S) {
+  if (dist2(S.x, S.y, cam.x, cam.y) > 700 * 700) return;
+  if (!IM.gtCho) { const g = new Geo(), go = rgb01('#5b3625'), do_ = rgb01('#a3302a'), xanh = rgb01('#2c7f78'), v = rgb01('#e0b04a'); g.box(-7, 0, -13, 5, 8.5, 13, go); g.box(-8, 8.5, -14, 6, 9.6, 14, do_); for (const [x, z] of [[-7, -13], [-7, 13], [5, -13], [5, 13]]) g.box(x - 0.6, 0, z - 0.6, x + 0.6, 24, z + 0.6, do_);
+    for (const s of [-1, 1]) { g.quad([-1, 30, -13], [-1, 30, 13], [-1 + s * 11, 23, 17], [-1 + s * 11, 23, -17], [s * 0.5, 0.86, 0], xanh); g.quad([-1, 29.6, -13], [-1, 29.6, 13], [-1 + s * 11, 22.6, 17], [-1 + s * 11, 22.6, -17], [-s * 0.5, -0.86, 0], shade(xanh, 0.6)); } g.box(-1.7, 29.4, -14.5, -0.3, 31, 14.5, v);
+    for (let k = 0; k < 5; k++) { g.ico(-3 + k % 2 * 4, 11, -10 + k * 5, 1.5, [v, rgb01('#7fd0c0'), rgb01('#d8707a'), rgb01('#b9a0e8'), rgb01('#7fb59a')][k], 1); } for (const z of [-13, 13]) g.ico(6, 20, z, 2, rgb01('#e8543a'), 1.25); IM.gtCho = glInst(g, 2); }
+  instPush(IM.gtCho, S.x, groundZ(S.x, S.y), S.y, S.a, 0, 0, 1, 1, 1, 1, 0.12); castP(S.look, S.x - Math.cos(S.a) * 13, S.y - Math.sin(S.a) * 13, S.a, 0, false, { act: 'cross' }); for (const s of [-1, 1]) qPush(QB.billA, S.x + Math.cos(S.a) * 6 - Math.sin(S.a) * 13 * s, 20, S.y + Math.sin(S.a) * 6 + Math.cos(S.a) * 13 * s, 16, ...atCell(AT.soft), 0, 1, 1, 0.45, 0.2, 0.4);
 }
