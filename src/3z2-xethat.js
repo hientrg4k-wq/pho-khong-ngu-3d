@@ -109,6 +109,10 @@ function xeBuild(k) {
     if (n === 'lf' && !C.lf) X.lamp[0] = xeLampAt(P); if (n === 'lr' && !C.lr) X.lamp[1] = xeLampAt(P);
     if (n === 'paint' || n === 'far' || k === 'noithat' && n === 'trim') X.raw = P; if (n === 'inner' && C.own) X.rawIn = P;   // the far shape also makes the dents
     X.p[n] = xeMesh(P.V, P.I, T, n === 'far' ? 90 : n.startsWith('wheel') ? mx * 4 : mx);
+    if (!moto && n.startsWith('wheel') && X.wl) {
+      const axle = X.wl.find(q => 'wheel' + (q[5] || 0) === n);
+      if (axle && axle[3] > 0) X.p[n].face = xeRimFace(P, axle[3]);
+    }
     if (n === 'far') X.sh = xeMesh(P.V, P.I, T, 90);
   }
   for (const d of D.dr || []) X.dr[d[0]] = { s: d[1], x1: d[2], z: d[3], x0: d[4], y0: d[5], y1: d[6] };
@@ -193,14 +197,69 @@ function xeSteer(m, st, v, B, li, em) {
   m34mul(_XI, B, o); instPushM(m, _XI, li, li, li, em);
 }
 function xeFitM(F) { const o = _XI, B = _XB; for (let i = 0; i < 12; i += 4) { o[i] = B[i] * F[0]; o[i + 1] = B[i + 1] * F[1]; o[i + 2] = B[i + 2] * F[2]; o[i + 3] = B[i] * F[3] + B[i + 1] * F[4] + B[i + 3]; } return o; }
+// Wheels in the atlas use different offsets along their axle. Find the outer faces while
+// the vertex data is still on the CPU. This also handles different front and rear wheels.
+function xeRimFace(P, radius) {
+  let outer = -Infinity, hub = -Infinity, lip = -Infinity;
+  for (let i = 0; i < P.n; i++) {
+    const o = i * 5, x = P.F[o], y = P.F[o + 1], z = P.F[o + 2], r = (x * x + y * y) / (radius * radius);
+    outer = Math.max(outer, z);
+    if (r < 0.09) hub = Math.max(hub, z);
+    if (r > 0.35 && r < 0.62) lip = Math.max(lip, z);
+  }
+  return { hub: isFinite(hub) ? hub : outer * 0.92, lip: isFinite(lip) ? lip : outer * 0.95 };
+}
+// Two instanced batches for all nearby cars. Flat spoke caps, a bevel with alternating
+// facets, five recessed bolts and a turned rim lip follow both steering and wheel spin.
+function xeRimBuild() {
+  const hub = new Geo(), lip = new Geo(), dark = [0.105, 0.117, 0.146], black = [0.042, 0.045, 0.053];
+  const silver = [0.75, 0.78, 0.83], steel = [0.4, 0.42, 0.49], front = [0, 0, 1];
+  function ring(g, cx, cy, r0, z0, r1, z1, count, color) {
+    const pos = (a, r, z) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z];
+    for (let i = 0; i < count; i++) {
+      const a = TAU * i / count, b = TAU * (i + 1) / count, t = (a + b) * 0.5;
+      if (!r0) g.tri([cx, cy, z0], pos(a, r1, z1), pos(b, r1, z1), color, front);
+      else g.quad(pos(a, r0, z0), pos(a, r1, z1), pos(b, r1, z1), pos(b, r0, z0),
+        [(z0 - z1) * Math.cos(t), (z0 - z1) * Math.sin(t), r1 - r0], color);
+    }
+  }
+  ring(hub, 0, 0, 0, 0.014, 0.214, 0.014, 20, dark);
+  ring(hub, 0, 0, 0.214, 0.014, 0.234, -0.064, 20, steel);
+  ring(hub, 0, 0, 0, 0.044, 0.076, 0.044, 12, black);
+  ring(hub, 0, 0, 0.076, 0.044, 0.096, 0.014, 12, silver);
+  for (let i = 0; i < 5; i++) {
+    const a = i * TAU / 5, x = Math.cos(a) * 0.158, y = Math.sin(a) * 0.158;
+    ring(hub, x, y, 0, 0.018, 0.043, 0.018, 8, black);
+    ring(hub, x, y, 0, 0.031, 0.026, 0.031, 6, silver);
+  }
+  ring(lip, 0, 0, 0.642, -0.055, 0.657, 0.015, 36, steel);
+  ring(lip, 0, 0, 0.657, 0.015, 0.68, 0.012, 36, silver);
+  ring(lip, 0, 0, 0.68, 0.012, 0.697, -0.044, 36, dark);
+  XE.rimHub = glInst(hub, 64); XE.rimLip = glInst(lip, 64);
+}
+function xeRimDraw(face, radius, rim) {
+  if (!XE.rimHub) xeRimBuild();
+  // _XO maps wheel-local space to the rolling tyre. Both sides use outward-facing +Z.
+  m34(_XL, 0, 0, face.hub, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
+  instPushM(XE.rimHub, _XI, 1, 1, 1, 0);
+  m34(_XL, 0, 0, face.lip, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
+  instPushM(XE.rimLip, _XI, rim[0], rim[1], rim[2], 0);
+}
 function xeWheels(v, X, lift, roll, w) {
   const free = v.flip || v.upside || w || X.moto;
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w || X.moto ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
+  const near = !free && !v.fallen && GFX.level !== 'low' && !xeInside(v) &&
+    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : 78);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
     m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
     if (X.D.mask) instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); else instPushM(m, _XO, rim[0], rim[1], rim[2], w ? -0.6 : 0);
+    if (near) {
+      const x = _XO[3], y = _XO[11], r = q[3];
+      qPush(QB.decN, x, slopeZ(v, x, y) + 0.31, y, v.a + (q[0] > 0 ? st : 0), 2.4 * r, 1.65 * r, ...atCell(AT.soft), 0.01, 0.008, 0.01, 0.79);
+      if (m.face && GFX.level === 'high' && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
+    }
   }
 }
 // the bus came without wheels: it rolls on the truck's
@@ -214,6 +273,18 @@ function xeBusWheels(v, X, lift, roll, w) {
 function xeLamps(v, X, L) {
   if (v.wreck || !v.driver) return;
   const ca = Math.cos(v.a), sa = Math.sin(v.a), ex = CAM.eye[0] - v.x, ey = CAM.eye[2] - v.y, d = Math.hypot(ex, ey) || 1, f = (ex * ca + ey * sa) / d, night = R3.night;
+  // Two thin pools from the actual taillights on wet asphalt. Use the road plane so
+  // they stay under the tyres on bridges and follow pitch, without inheriting body roll.
+  const rear = X.lamp[1], wet = G.wet || 0;
+  if (rear && GFX.level !== 'low' && d < 240 && wet > 0.1 && night > 0.1 && L.r > 0 && !v.flip && !v.fallen && !xeInside(v)) {
+    const len = (10 + 18 * wet) * (X.moto ? 0.65 : 1);
+    const strength = Math.min(0.58, L.r * 0.33) * wet * night * (1 - smooth01(d, 165, 240));
+    for (const side of Math.abs(rear[2]) > 0.5 ? [-1, 1] : [0]) {
+      const dx = rear[0] - len * 0.33, dz = rear[2] * side;
+      const x = v.x + ca * dx - sa * dz, y = v.y + sa * dx + ca * dz;
+      qPush(QB.decA, x, slopeZ(v, x, y) + 0.43, y, v.a, len, X.moto ? 3.6 : 6.5, ...atCell(AT.soft), 1, 0.045, 0.022, strength);
+    }
+  }
   for (const k of [0, 1]) {
     const q = X.lamp[k]; if (!q) continue; const face = k ? -f : f; if (face < 0.05) continue;
     const e = (k ? L.r * 0.34 : L.f * 0.42) * Math.min(1, face * 1.6) * (0.35 + night * 0.65), sz = X.moto ? 0.68 : 1; if (e < 0.03) continue;
@@ -236,8 +307,8 @@ function xeDent(X, z) {
   return (X.dz[z] = xeMesh(V, I, X.p.paint.tex, 16));
 }
 /* ---------- drawing them all ---------- */
-function xeReset() { XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
-const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 };
+function xeReset() { if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
+const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
 function xeOwn(m, M, r, g, b, e) { if (!m) return; const n = m.count; if (n >= m.max) return; instPushM(m, M, r, g, b, e); m.count = n; XE.own.push([m, m.data.slice(n * 16, n * 16 + 16)]); }
 const _CABU = new Float32Array(16);
@@ -273,10 +344,23 @@ function xeLiner() {
   }
   return (XE.liner = glInst(g, 2));
 }
-function xeRender() { const on = GLOSS.paint.gloss > 0; for (const k in XE.M) { const X = XE.M[k]; if (!X.ok) continue; for (const n in X.p) if (n !== 'glass' && n[0] !== 'g') { const m = X.p[n]; if (m.count) drawInst(m, !on ? null : n === 'paint' || n === 'far' || n[0] === 'd' ? _XG : _XG2); } if (X.dz) for (const q of X.dz) if (q) drawInst(q); } }
+function xeRender() {
+  const on = GLOSS.paint.gloss > 0, hd = GFX.level === 'high';
+  for (const k in XE.M) {
+    const X = XE.M[k]; if (!X.ok) continue;
+    for (const n in X.p) {
+      const m = X.p[n]; if (!m.count || n[0] === 'g') continue;
+      const paint = n === 'paint' || n === 'far' || n[0] === 'd';
+      const finish = paint ? (hd ? _XCoat : _XG) : hd && n.startsWith('wheel') ? _XAlloy : _XG2;
+      drawInst(m, on ? finish : null);
+    }
+    if (X.dz) for (const q of X.dz) if (q) drawInst(q);
+  }
+  if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
+}
 function xeDepth() { for (const k in XE.M) if (XE.M[k].ok && XE.M[k].sh) depthInst(XE.M[k].sh); }
 const xeGlassAny = () => { for (const k in XE.M) { const g = XE.M[k].p.glass; if (g && g.count) return true; } return false; };
-function xeGlass() { for (const k in XE.M) { const X = XE.M[k]; if (X.ok) for (const n in X.p) if (n[0] === 'g') drawInst(X.p[n], { gloss: 0.6 }); } }
+function xeGlass() { for (const k in XE.M) { const X = XE.M[k]; if (X.ok) for (const n in X.p) if (n[0] === 'g') drawInst(X.p[n], GFX.level === 'high' ? _XGlass : _XGlassBase); } }
 /* ---------- the cabin: who sits where, and what the eyes see (first person) ----------
    Seats: 0 driver, 1 beside, 2 behind the driver, 3 behind on the right (PASS.seat while someone else drives;
    seatNext moves over). The eyes, the bodies and the hands on the wheel all come from the same place. */
@@ -319,6 +403,7 @@ function xeCabin(v, C, night) {
   instPushM(N.p.trim, _XC, L, L, L, em); xeSteer(N.p.steer, XE_ST, v, _XC, L, em);
   const A = CK.A0, S = CK.A1 - CK.A0, k = 0.62 / C.L.dr;
   for (const [z, q] of [[-4.54, CK.rev], [-2.64, CK.spd]]) { m34(_CKl, 7.98, 8.95, z, 0, -0.12, A + S * q, k); m34mul(_XN, _XC, _CKl); instPushM(C.needle, _XN, 1, 1, 1, 0.5 + night); }
+  ckPanel(v, _XC, night);
   instPushM(xeLiner(), _XC, 1, 1, 1, em); XE.liner.on = 1;
   return true;
 }

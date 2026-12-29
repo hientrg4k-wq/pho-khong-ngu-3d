@@ -6,35 +6,69 @@ function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.
 
 /* ---------- facade textures (ground floor = bottom row, uploaded flipped) ---------- */
 function makeWindowTex(tower) {
-  const S = 256, n = 8, cs = S / n;
-  const base = cnv(S, S), emi = cnv(S, S), b = base.getContext('2d'), e = emi.getContext('2d');
-  b.fillStyle = '#fff'; b.fillRect(0, 0, S, S); e.fillStyle = '#000'; e.fillRect(0, 0, S, S);
-  const rnd = mulberry32(tower ? 991 : 773);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = i * cs, y = j * cs, ground = j === n - 1;
-    if (tower) {
-      b.fillStyle = '#c9d3dc'; b.fillRect(x, y, cs, cs);
-      b.fillStyle = ground ? '#33424f' : '#3c4c5e'; b.fillRect(x + 2, y + (ground ? 2 : 3), cs - 4, cs - (ground ? 2 : 6));
-      b.fillStyle = 'rgba(255,255,255,0.12)'; b.fillRect(x + 2, y + 3, cs - 4, 5);
-      if (rnd() < (ground ? 0.85 : 0.45)) { e.globalAlpha = 0.5 + rnd() * 0.5; e.fillStyle = rnd() < 0.7 ? '#cfe2ff' : '#ffe2a6'; e.fillRect(x + 3, y + 4, cs - 6, cs - 8); }
-    } else if (ground) {
-      b.fillStyle = '#efe9df'; b.fillRect(x, y, cs, cs);
-      const open = rnd() < 0.6;
-      b.fillStyle = open ? '#2b2620' : '#8d8f94'; b.fillRect(x + 3, y + 8, cs - 6, cs - 8);
-      if (!open) { b.fillStyle = 'rgba(0,0,0,0.18)'; for (let k = y + 10; k < y + cs; k += 3) b.fillRect(x + 3, k, cs - 6, 1); }
-      b.fillStyle = ['#c0392b', '#2f73c9', '#e8b52f', '#3c9a5f', '#e2672f', '#8e44ad'][Math.floor(rnd() * 6)]; b.globalAlpha = 0.85; b.fillRect(x + 1, y + 4, cs - 2, 4); b.globalAlpha = 1;
-      if (open && rnd() < 0.85) { e.globalAlpha = 0.65 + rnd() * 0.35; e.fillStyle = rnd() < 0.8 ? '#ffcf86' : '#e6f0ff'; e.fillRect(x + 4, y + 9, cs - 8, cs - 10); }
+  // Each cell maps to one storey. Paint at the same logical scale on every
+  // device, with half-sized targets for phones. Day and night share silhouettes.
+  const S = LOWEND ? 512 : 1024, base = cnv(S, S), emi = cnv(S, S);
+  const b = base.getContext('2d'), e = emi.getContext('2d'), rnd = mulberry32(tower ? 991 : 773);
+  for (const g of [b, e]) g.scale(S / 1024, S / 1024);
+  const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const grad = (g, top, mid, bottom, y, h) => {
+    const v = g.createLinearGradient(0, y, 0, y + h);
+    v.addColorStop(0, top); v.addColorStop(0.46, mid); v.addColorStop(1, bottom);
+    return v;
+  };
+  r(e, '#000', 0, 0, 1024, 1024);
+  const stock = ['#d69a40', '#ab4436', '#afced0', '#ece2bc', '#547461', '#b8713b', '#527692'];
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+    const shop = j === 7 && !tower, wide = tower || shop || rnd() < 0.46;
+    const x = tower ? 4 : shop ? 6 : wide ? 14 : 27, y = tower ? 7 : shop ? 17 : 25;
+    const w = 128 - x * 2, h = tower ? 106 : shop ? 108 : 73;
+    for (const g of [b, e]) { g.save(); g.translate(i * 128, j * 128); }
+    const wall = tower ? '#c5d0d7' : '#faf8f4';
+    r(b, grad(b, '#a6a39d', wall, '#e1ddd6', 0, 128), 0, 0, 128, 128);
+    // Recess, sill and lintel
+    r(b, '#737879', x - 3, y - 3, w + 6, h + 6);
+    r(b, '#e9ebe8', x - 4, y + h + 1, w + 8, 2);
+    r(b, '#93918c', x - 4, y + h + 3, w + 8, 2);
+    r(b, grad(b, '#24313d', tower ? '#7597aa' : '#556575', '#1c2731', y, h), x, y, w, h);
+    const lit = shop || rnd() < (tower ? 0.47 : 0.37), warm = rnd() < (tower ? 0.28 : 0.8);
+    if (lit) r(e, warm ? grad(e, '#985732', '#f9d590', '#784326', y, h) :
+      grad(e, '#4b6174', '#bad5dd', '#516277', y, h), x, y, w, h);
+    if (shop) {
+      // Recessed display cases. Each product obscures the backlight to a different degree.
+      r(b, '#382d29', x, y, w, h);
+      r(e, '#937050', x, y, w, h);
+      for (let k = 0; k < 4; k++) {
+        const v = 49 + k * 22;
+        for (let u = x + 2; u < 114;) {
+          const ht = 7 + Math.floor(rnd() * 11), wd = 5 + Math.floor(rnd() * 6);
+          r(b, stock[Math.floor(rnd() * stock.length)], u, v - ht, wd, ht);
+          r(b, '#e2d7b9', u + 1, v - ht * 0.65, wd - 2, 3);
+          r(e, '#443121', u, v - ht, wd, ht);
+          u += wd + 1;
+        }
+        r(b, '#ae8d6c', x, v, w, 3); r(e, '#211912', x, v, w, 3);
+        r(e, '#ffd69b', x + 3, v + 3, w - 6, 2);
+      }
+      r(b, '#f1d6a0', 19, y + 4, 90, 3); r(e, '#ffebae', 19, y + 4, 90, 3);
     } else {
-      b.fillStyle = '#fff'; b.fillRect(x, y, cs, cs);
-      b.fillStyle = 'rgba(0,0,0,0.05)'; b.fillRect(x, y + cs - 2, cs, 2);
-      const wide = rnd() < 0.35, wx = wide ? 4 : 8, ww = wide ? cs - 8 : cs - 16;
-      b.fillStyle = '#e9e4da'; b.fillRect(x + wx - 1, y + 6, ww + 2, 19);
-      b.fillStyle = '#28323c'; b.fillRect(x + wx, y + 7, ww, 17);
-      b.fillStyle = 'rgba(255,255,255,0.14)'; b.fillRect(x + wx, y + 7, ww, 4);
-      if (rnd() < 0.4) { b.fillStyle = '#4a4d52'; b.fillRect(x + wx - 2, y + 22, ww + 4, 2); b.fillRect(x + wx - 2, y + 24, 2, 5); b.fillRect(x + wx + ww, y + 24, 2, 5); }
-      if (rnd() < 0.36) { e.globalAlpha = 0.55 + rnd() * 0.45; e.fillStyle = rnd() < 0.75 ? '#ffd27a' : '#cfe6ff'; e.fillRect(x + wx, y + 7, ww, 17); }
+      // Blinds at different heights, furniture and reflected skyline.
+      const drop = rnd() * h * 0.63;
+      for (let v = y; v < y + drop; v += 4) {
+        r(b, 'rgba(190,195,180,.38)', x, v, w, 2);
+        r(e, 'rgba(0,0,0,.56)', x, v, w, 2);
+      }
+      for (let u = x; u < x + w - 9; u += 9) {
+        const ht = (0.12 + rnd() * 0.3) * h;
+        r(b, 'rgba(15,26,34,.33)', u, y + h - ht, 9, ht);
+        r(e, 'rgba(0,0,0,.46)', u, y + h - ht * 0.55, 9, ht * 0.55);
+      }
     }
-    e.globalAlpha = 1;
+    for (const g of [b, e]) {
+      const c = g === b ? '#28333c' : '#030303';
+      r(g, c, 62, y, 4, h); r(g, c, x, y + h * 0.21, w, 3);
+      g.restore();
+    }
   }
   return { base, emi };
 }
@@ -168,7 +202,7 @@ function heightAt(x, z) {
 
 // a facade wall with window UVs (cell width cw, floor height fh), from (ax,az) to (bx,bz)
 function facade(g, ax, az, bx, bz, y0, y1, n, col, cw, fh, ou) {
-  const len = Math.hypot(bx - ax, bz - az), cols = Math.max(1, Math.round(len / cw)), v1 = (y1 - y0) / fh / 8, u0 = ou / 8, u1 = (ou + cols) / 8;
+  const len = Math.hypot(bx - ax, bz - az), cols = Math.max(1, Math.round(len / cw)), v1 = Math.max(1, Math.round((y1 - y0) / fh)) / 8, u0 = ou / 8, u1 = (ou + cols) / 8;
   g.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], n, col, [u0, 0, u1, 0, u1, v1, u0, v1]);
 }
 function plank(g, x, y, z, yaw, pitch, len, wid, th, col) {
@@ -252,7 +286,7 @@ function buildCity() {
   let tris = 0;
   for (const c of CH3.list) {
     const min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
-    for (const k in c.g) { const g = c.g[k]; if (!g.ic) continue; for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], g.min[a]); max[a] = Math.max(max[a], g.max[a]); } c.m[k] = glMesh(g); tris += g.ic / 3; }
+    for (const k in c.g) { const g = c.g[k]; if (!g.ic) continue; for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], g.min[a]); max[a] = Math.max(max[a], g.max[a]); } (c.packed ||= {})[k] = cityPack(g); tris += g.ic / 3; }
     c.min = min; c.max = max; c.g = null;
   }
   R3.cityTris = tris;
@@ -618,7 +652,14 @@ const TREE_BARK = ['#5b4330', '#6a5240', '#4d3b2c'], FLOWER = ['#e0472a', '#f05a
 function buildTrees() {
   for (const t of trees) {
     const ch = chunkAt(t.x, t.y), S = ch.g.thin, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
-    const bark = rgb01(TREE_BARK[hs % 3]), seed = hs >>> 4;
+    const bark = mat(rgb01(TREE_BARK[hs % 3]), 10), seed = hs >>> 4;
+    // A raised root collar and uneven exposed roots on unpaved ground.
+    if (LEAF.on && !LOWEND && stWhite(t) > 60 && hs % 3 === 0) {
+      for (let k = 0; k < 4; k++) {
+        const a = hs % 31 + k * 1.57 + leafRnd(seed, k, 8) * 0.46, l = 4 + leafRnd(seed, k, 9) * 3;
+        tube(S, [t.x, 3.6, t.y], [t.x + l * Math.cos(a), 0.05, t.y + l * Math.sin(a)], 1.56, 0.38, 4, bark);
+      }
+    }
     // every tree its own shade (yellower or bluer green), and a lighter, sunlit cap on each leaf cluster
     const dv = ((hs >>> 8) % 100) / 100 - 0.5, tc = c => { const k = rgb01(c); return [k[0] * (1 + dv * 0.22), k[1] * (1 + dv * 0.06), k[2] * (1 - dv * 0.2)]; };
     const lit = c => { const k = tc(c); return [Math.min(1, k[0] * 1.2 + 0.03), Math.min(1, k[1] * 1.18 + 0.04), Math.min(1, k[2] * 1.08)]; };
@@ -647,7 +688,7 @@ function buildTrees() {
       const top = h * 0.58;
       loft(S, [[0, 2.8, 2.8, t.x, t.y], [1.8, 2.0, 2.0, t.x, t.y], [top, 1.35, 1.35, t.x, t.y]], 7, bark, false, false);
       t.blobs.forEach((b, i) => {
-        const bx = t.x + b.dx, bz = t.y + b.dy, by = h * 0.82 + b.r * 0.15;
+        const bx = t.x + b.dx, bz = t.y + b.dy, by = h * (0.76 + leafRnd(seed, i, 52) * 0.12) + b.r * 0.15;
         tube(S, [t.x, top - 3, t.y], [bx, by - b.r * 0.4, bz], 1.3, 0.6, 5, bark);
         crown(S, bx, by, bz, b.r * 1.05, 0.86, tc(b.c), seed + i, undefined, seed & 1 ? 'broad' : 'heart');
         if (LEAF.on) return;

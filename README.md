@@ -2,8 +2,16 @@
 
 Game thế giới mở 3D trong trình duyệt: lái xe, chạy xe ôm, đua đêm, đấu súng với cảnh sát, Đêm Zombie và chơi online cùng bạn bè.
 
-- Chơi online (bản đang đăng): https://claude.ai/artifact/73g9HHBV8Bf5DPRyJpaH3J
-- Chơi ở máy: mở `dist/index.html` bằng Chrome, Edge, Firefox hoặc Safari bản mới (cần WebGL2). Ở máy thì chỉ chơi một người; online chỉ chạy trên link claude.ai.
+**[Chơi ngay trên GitHub Pages](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/)** · [Hướng dẫn chơi](HUONG-DAN.md)
+
+Chơi một người trên GitHub Pages hoặc mở `dist/index.html` bằng trình duyệt hỗ trợ WebGL2. Để chơi cùng bạn bè, mở [bản Claude có phòng chơi chung](https://claude.ai/artifact/73g9HHBV8Bf5DPRyJpaH3J).
+
+## Chơi trên iPhone 17 Pro Max
+
+Mở liên kết GitHub Pages trong Safari, xoay ngang máy và chạm **CHƠI NGAY**. Để có thêm chỗ cho các nút lái xe, chọn **Chia sẻ → Thêm vào Màn hình chính** rồi mở game từ biểu tượng mới.
+
+- **Chơi lâu** — Chạm **Ⅱ**, chọn **ĐỒ HỌA → TỰ ĐỘNG** và **KHUNG HÌNH → CÂN BẰNG**. Game bắt đầu ở mức **VỪA** trên iPhone 17 Pro Max và điều chỉnh độ nét theo tốc độ khung hình.
+- **Ngắm phố** — Thử **CAO** hoặc **ULTRA**. Đi sát cửa hàng để nhìn quầy hàng và đèn treo, rồi lái xe dưới mưa để thấy ánh đèn hậu trên mặt đường. Nếu máy nóng hoặc giật, chuyển về **TỰ ĐỘNG** hoặc **THẤP**.
 
 ## Làm tiếp với Claude Code
 
@@ -27,12 +35,15 @@ Code nằm trong `src/`. Sửa xong thì chạy `npm run build` rồi mở lại
 
 | | Máy tính | Điện thoại |
 | --- | --- | --- |
-| Đi / lái | W A S D | Cần gạt bên trái |
-| Nhìn xung quanh | Bấm vào màn hình rồi rê chuột, hoặc giữ chuột trái và kéo | Vuốt nửa phải màn hình |
-| Bắn | Chuột trái hoặc Space (bắn theo hướng nhân vật) | Nút BẮN (tự ngắm mục tiêu gần) |
-| Ngắm sát vai | Giữ chuột phải, rê chuột để xoay nhân vật | Giữ BẮN và vuốt |
-| Lên/xuống xe | E | Nút XE |
-| Đổi súng | Q hoặc cuộn chuột | Nút ĐỔI |
-| Bản đồ | M | Chạm vào bản đồ nhỏ |
-| Đổi góc nhìn | V | Nút camera |
-| Chạy nhanh · tạm dừng | Shift · P | |
+| Đi bộ | W A S D hoặc phím mũi tên | Kéo cần bên trái |
+| Chạy nhanh | Giữ Shift trái khi di chuyển | Kéo cần hết cỡ |
+| Lái xe | W A S D hoặc phím mũi tên | TRÁI / PHẢI và GA / PHANH |
+| Nhìn xung quanh | Rê chuột khi đã khóa chuột hoặc giữ chuột trái và kéo | Vuốt vùng trống bên phải |
+| Tấn công | Chuột trái hoặc Num 0 | BẮN / ĐẤM / CHÉM |
+| Ngắm súng khi đi bộ | Giữ chuột phải hoặc Num Del | Vuốt để đặt tâm ngắm giữa màn hình lên mục tiêu |
+| Đổi vũ khí · nạp đạn | Tab hoặc cuộn chuột · Y | ĐỔI · NẠP |
+| Lên hoặc xuống xe | F | XE |
+| Nhảy · phanh tay khi lái xe | Space | NHẢY · DRIFT |
+| Bản đồ | M | Chạm bản đồ nhỏ |
+| Đổi góc nhìn | V | Nút máy ảnh |
+| Tạm dừng | Esc | Nút Ⅱ |

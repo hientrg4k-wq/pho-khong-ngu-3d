@@ -292,7 +292,7 @@ function khSee(h) {
 }
 function khDraw() {
   if (!KH.P) return;
-  khFill(khSee, R3.eye[0], R3.eye[2], GFX.level === 'low' ? 240 : GFX.level === 'mid' ? 420 : 620); useProg(KH.P);
+  khFill(khSee, R3.eye[0], R3.eye[2], GFX.level === 'low' ? 240 : GFX.level === 'mid' ? 420 : GFX.ultra && !LOWEND ? 825 : 620); useProg(KH.P);
   const u = KH.P.u; gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, DET.k); gl.uniform1f(u.uNite, R3.night);
   for (const n in KH.by) for (const m of [KH.by[n].m, KH.by[n].f]) { if (!m.count) continue; gl.uniform2f(u.uHalf, KH.by[n].half[0], KH.by[n].half[1]); instUpload(m); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); R3.calls++; R3.tris += m.tris * m.count; }
 }

@@ -19,8 +19,8 @@ const TV = {
   fl: 0, flD: [0.6, 0.3, 0.6], flS: [], bolts: [], met: [], dots: [], star: null, rib: null, fogB: null, fs: [0, 1], cs: new Float32Array(4), fp: 0, rot: new Float32Array(9), gal: new Float32Array(9), n: 0,
 };
 // per graphics level: size of the dome, steps through the clouds, steps toward the light, stars, seconds a picture takes
-const TVQ = { low: [512, 26, 2, 1800, 3.2], mid: [1024, 34, 4, 4200, 1.9], high: [1536, 46, 5, 7000, 1.5] };
-const tvQ = () => { const q = TVQ[GFX.level] || TVQ.mid; return LOWEND && q[0] > 768 ? [768, 24, 3, 2600, 2.4] : q; };
+const TVQ = { low: [512, 26, 2, 1800, 3.2], mid: [1024, 34, 4, 4200, 1.9], high: [1536, 46, 5, 7000, 1.5], ultra: [1792, 54, 6, 7000, 1.6] };
+const tvQ = () => { const q = GFX.ultra ? TVQ.ultra : TVQ[GFX.level] || TVQ.mid; return LOWEND && q[0] > 768 ? [768, 24, 3, 2600, 2.4] : q; };
 
 const DOME_GLSL = `
 const float DR = 60.0, DH = 1.0, DK = 1.03;
@@ -84,13 +84,22 @@ void main() {
   // long steps through clear air; at the first touch of a cloud one step back, then short ones
   vec3 col = vec3(0.0); float T = 1.0, ta = 0.0, L = t1 - t0, big = L / (float(uN) * 0.42), fin = big * 0.3, t = t0 + big * j * 0.5; int idle = 99;
   for (int i = 0; i < uN; i++) {
-    if (t > t1) break; float h = (t - t0) / L; vec3 w = vec3(d.x * t + uOff.x, h * uW.y, d.z * t + uOff.y), p = w + vec3(0.0, uOff.z, 0.0); float c = plan(w.xz, l2), b = c > 0.0 ? body(p, h, c, l0) : -1.0;
+    if (t > t1) break; float h = (t - t0) / L;
+    // The tops travel downwind of the base. Keep the displacement bounded so
+    // that a long drive doesn't stretch the clouds into parallel lines.
+    vec2 xz = d.xz * t + uOff.xy - vec2(0.22, 0.095) * h * h * (1.0 + uW.z);
+    vec3 w = vec3(xz.x, h * uW.y, xz.y), p = w + vec3(0.0, uOff.z, 0.0); float c = plan(w.xz, l2), b = c > 0.0 ? body(p, h, c, l0) : -1.0;
     if (b <= 0.0) { idle++; t += idle > 5 ? big : fin; continue; }
     if (idle > 5) { idle = 0; t = max(t0, t - big + fin * (0.4 + j)); continue; } idle = 0;
     vec4 wq = textureLod(uN3, p * 0.71 + 0.3, l0); vec4 fq = textureLod(uN3, p * 1.7 + (wq.rab - 0.5) * 0.5 + vec3(uOff.z * 3.0, 0.0, 0.0), l1); float e = fq.g, ed = mix(1.0 - fq.a, 1.0 - e, smoothstep(0.06, 0.3, h)), den = clamp((b - ed * (0.29 - 0.12 * uW.z) * (1.0 - 0.6 * soft)) * 4.2, 0.0, 1.0); if (den < 0.004) { t += fin; continue; }
     float od = 0.0, s0 = 0.0; for (int k = 0; k < uNl; k++) { float s = 0.045 * pow(2.0, float(k)); vec3 v = p + uLd * (s0 + s) * 0.5; float lh = h + uLd.y * (s0 + s) * 0.5 / uW.y; if (lh > 1.0) break; float cc = k > 1 ? plan(v.xz, l2 + 1.0) : c; if (cc > 0.0) od += clamp((body(v, lh, cc, l0 + float(k) * 0.5) - 0.07) * 4.2, 0.0, 1.0) * (s - s0); s0 = s; }
     float x = od * 25.0, li = exp(-x) * p0 + 0.5 * exp(-x * 0.28) * p1 + 0.36 * exp(-x * 0.055); li *= 1.0 - 0.35 * exp(-den * 5.0) * (1.0 - max(cs, 0.0));
-    vec3 S = uLc * li * 0.86 + mix(uAb, uAt, clamp(h * 1.15, 0.0, 1.0)) * (0.8 + 0.42 * e * e); float a = 1.0 - exp(-den * 24.0 * fin);
+    // Separate the cool, shaded underside from sunlight diffusing through
+    // the higher billows. Rain clouds absorb more near their thick bases.
+    float rim = (1.0 - den) * max(cs, 0.0) * exp(-x * 0.47);
+    vec3 bounce = mix(uAb, uAt, smoothstep(0.03, 0.92, h)) * (0.74 + 0.43 * e * e);
+    vec3 S = uLc * (li * 0.84 + rim * 0.36) + bounce * (1.0 - uW.z * (1.0 - h) * 0.17);
+    float a = 1.0 - exp(-den * 24.0 * fin);
     col += T * a * S; ta += T * a * t; T *= 1.0 - a; if (T < 0.012) { T = 0.0; break; } t += fin;
   }
   float A = 1.0 - T; if (A > 0.001) { float hz = 1.0 - exp(-pow(ta / A / uHz, 2.7)); col = mix(col, hor * A * 0.99, hz * 0.94); }
@@ -107,6 +116,7 @@ in vec2 vQ; out vec4 oCol;
 uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars; uniform float uCloud;
 uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; uniform sampler2D uD0; uniform sampler2D uD1; uniform sampler2D uNoi; uniform float uMix; uniform vec4 uDo; uniform vec2 uOff; uniform float uPix;
 uniform vec4 uDisc; uniform float uDusk; uniform vec4 uEcM; uniform float uCor; uniform vec4 uHalo; uniform vec3 uHaC; uniform vec3 uHoB; uniform float uIri; uniform mat3 uGal; uniform vec4 uFl; uniform float uZm; uniform float uEdge; uniform float uSoft;
+uniform vec3 uCityAir;
 ${DOME_GLSL}
 // (a small picture of the sky is read four times, that smooths its grain)
 vec4 dm(sampler2D s, vec2 u) { if (uSoft <= 0.0) return texture(s, u); vec2 e = vec2(uSoft, uSoft * 0.4), f = vec2(-e.y, e.x); return (texture(s, u + e) + texture(s, u - e) + texture(s, u + f) + texture(s, u - f)) * 0.25; }
@@ -115,6 +125,13 @@ void main() {
   float side = dot(normalize(d.xz + 1e-5), normalize(uSunD.xz + 1e-5)) * 0.5 + 0.5; side *= side; vec3 c = mix(mix(uHoB, uHor, side), uZen, 1.0 - exp(-yy * 3.3)); c *= 1.0 - 0.2 * smoothstep(0.3, 1.0, y);
   c += uGlow * pow(1.0 - clamp(abs(y), 0.0, 1.0), 6.0) * 0.6;
   float clr = 1.0 - uCloud * 0.86, sd = dot(d, uSunD), up = smoothstep(-0.16, 0.03, uSunD.y) * (1.0 - uZm);
+  // Blue scattered light is brightest at right angles to the sun. A long
+  // path through the lower atmosphere bleaches it towards the horizon.
+  float air = up * clr * (1.0 - uCor) * (1.0 - uDusk * 0.68);
+  float path = 1.0 / max(0.08, yy + 0.075);
+  vec3 trans = exp(-vec3(0.022, 0.053, 0.105) * path);
+  vec3 blue = (1.0 - trans) * vec3(0.54, 0.72, 1.0) * (1.0 - sd * sd);
+  c += air * (blue * 0.48 - vec3(0.085, 0.069, 0.014) * smoothstep(0.08, 0.55, yy)) * smoothstep(0.0, 0.16, yy);
   // dusk and dawn: the fire on the sun's side, the pink belt over the blue shadow of the earth on the other
   if (uDusk > 0.0) {
     float s = side;
@@ -155,10 +172,20 @@ void main() {
     vec4 m = mix(domeC(dm(uD0, domeUV(q0))), domeC(dm(uD1, domeUV(q1))), uMix); A = m.a;
     float lod = max(0.0, log2(length(p) / (yy + 0.18) * uPix * 340.0)), n = textureLod(uNoi, (p.xz + uOff) * 0.66, lod).g, n3 = textureLod(uNoi, (p.xz + uOff) * 1.9 + 0.3, lod + 1.5).g, e = (n * 0.55 + n3 * 0.45 - 0.42) * smoothstep(0.02, 0.2, y);
     float a2 = clamp(A + e * uEdge * A * (1.0 - A) * 4.0, 0.0, 1.0); m.rgb *= a2 / max(A, 0.002); A = a2;
+    // A warm fringe on the thin edges of clouds crossing the sun.
+    float back = max(sd, 0.0);
+    m.rgb += uSunC * day * clr * A * (1.0 - A) * (1.22 * pow(back, 22.0) + 3.1 * pow(back, 185.0));
     if (uIri > 0.0) { float t = A * 1.7 + a1 * 5.0 + n * 0.5; m.rgb += (0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67)))) * smoothstep(0.62, 0.12, a1) * step(0.0, sd) * smoothstep(0.03, 0.3, A) * smoothstep(1.02, 0.45, A) * uIri * 0.55; }
     if (uFl.w > 0.0) { float fa = max(dot(d, uFl.xyz), 0.0), nn = textureLod(uNoi, (p.xz + uOff) * 0.31, 0.0).a; m.rgb += vec3(0.62, 0.68, 1.0) * uFl.w * A * (0.05 + 0.24 * pow(fa, 5.0) + 0.85 * pow(fa, 70.0)) * (0.2 + 1.7 * nn * nn) * (0.3 + n * 1.15); }
     c = c * (1.0 - A) + m.rgb;
     c += uDisc.rgb * D * up * 0.1 * A * (1.0 - A) * clr;   // the disc seen through a thin veil
+  }
+  // Street light reflected off a low cloud base. Out of town the glow is
+  // localised above the city instead of following the player's gaze.
+  if (uCityAir.z > 0.001) {
+    float downtown = dot(d.xz, uCityAir.xy);
+    float glow = (1.0 + downtown * 0.88) * uCityAir.z * exp(-abs(y - 0.055) * (7.5 - A * 3.0));
+    c += vec3(0.119, 0.066, 0.047) * glow * (0.67 + A * 0.85);
   }
   if (uBow > 0.01) {   // a rainbow opposite the sun, its second bow faint outside it
     vec3 bd = normalize(vec3(-uSunD.x, -0.3 * length(uSunD.xz) - 0.02, -uSunD.z)); float an = acos(clamp(dot(d, bd), -1.0, 1.0)), u2 = smoothstep(-0.02, 0.12, y);
@@ -359,7 +386,15 @@ function tvDome() {
   if (TV.N !== N) { gl.activeTexture(gl.TEXTURE12); for (let i = 0; i < 4; i++) { if (TV.tex[i]) gl.deleteTexture(TV.tex[i]); const n = i < 3 ? N : NQ; TV.tex[i] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, TV.tex[i]); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); TV.par(0, gl.CLAMP_TO_EDGE, gl.LINEAR); } gl.bindTexture(gl.TEXTURE_2D, null); if (N > 600 && TV.M < 128 && !LOWEND) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(SKYVAO); gl.bindFramebuffer(gl.FRAMEBUFFER, TV.fbo); tvNoi3(128); } gl.activeTexture(gl.TEXTURE0); TV.N = N; TV.first = true; }
   // the clock or the weather jumped: a quick small picture (number 3) at once, the good ones follow
   const now = G.clock + TV.dayN * 1440, jump = TV.clk !== null && Math.abs(now - TV.clk) > 25, wj = TV.wl && Math.abs(TV.wl[0] - TV.wh[0]) + Math.abs(TV.wl[2] - TV.wh[2]) > 0.3; TV.clk = now; if (jump || wj) TV.first = true;
-  { const w = R3.dt * (0.006 + (G.wind || 0) * 0.02), e = R3.eye, o = TV.off; TV.wx = ((TV.wx || 0) - w) % 4096; TV.wy = ((TV.wy || 0) - w * 0.42) % 4096; const x = TV.wx + e[0] / TV_H, y = TV.wy + e[2] / TV_H; if (Math.abs(x - o[0]) + Math.abs(y - o[1]) > 0.12) TV.first = true; TV.off = [x, y]; } TV.evo = ((TV.evo || 0) + R3.dt * 0.0035) % 64;
+  {
+    const wind = (G.wind || 0) * 0.65 + (G.gust || 0) * 0.35;
+    const w = R3.dt * (0.009 + wind * 0.029), e = R3.eye, o = TV.off;
+    TV.wx = ((TV.wx || 0) - w) % 4096; TV.wy = ((TV.wy || 0) - w * 0.42) % 4096;
+    const x = TV.wx + e[0] / TV_H, y = TV.wy + e[2] / TV_H;
+    if (Math.abs(x - o[0]) + Math.abs(y - o[1]) > 0.12) TV.first = true;
+    TV.off = [x, y];
+    TV.evo = ((TV.evo || 0) + R3.dt * (0.004 + wind * 0.006)) % 64;
+  }
   const draw = (i, n, steps, nl, x, y, ww, hh) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, TV.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, TV.tex[i], 0); gl.viewport(0, 0, n, n); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, ww, hh);
     const u = P_MAY.u, W = TV.sn; gl.useProgram(P_MAY.p); R3.prog = P_MAY; gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, TV.noi); gl.uniform1i(u.uNoi, 11); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_3D, TV.n3); gl.uniform1i(u.uN3, 14);
@@ -408,6 +443,9 @@ function tvDraw(mir) {
   if (!TV.ok) return; const H = mir ? 192 : CH, pix = 2 * R3.tanY / H, sy = TV.sun[1];
   gl.depthMask(false); gl.disable(gl.CULL_FACE);
   let P = useProg(P_TROI), u = P.u; tvBind(P, true); tvView(u);
+  const cx = SPAN * 0.5 - R3.eye[0], cz = SPAN * 0.5 - R3.eye[2], urban = Math.hypot(cx, cz);
+  const glow = smoothstep(0.48, 0.95, R3.night) * (1 - TV.zm) * (1 - TV.ecK) * (1 - smoothstep(2500, 10200, urban));
+  gl.uniform3f(u.uCityAir, cx / (urban + 1400), cz / (urban + 1400), glow);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); { const q3 = TV.b === 3 ? 1 : TV.a === 3 ? 1 - TV.m : 0; gl.uniform1f(u.uEdge, 0.9 * (1 - q3)); gl.uniform1f(u.uSoft, q3 > 0.02 ? 1.35 / (TV.N < 600 ? 256 : 384) * q3 + (TV.N < 1200 ? 0.85 / TV.N : 0) * (1 - q3) : TV.N < 1200 ? 0.85 / TV.N : 0); }   // (the quick first picture is coarse: smoothed, no cut edges)
   const lw = smoothstep(0.3, 0.0, sy), sc = mix3([1, 0.975, 0.92], [1.25, 0.42, 0.12], lw), dc = mix3([1, 0.975, 0.92], [1.3, 0.8, 0.36], lw), dk = lerp(14, 3.1, lw) * (1 - (R3.cloud || 0) * 0.7); gl.uniform3fv(u.uSunD, TV.sun); gl.uniform3fv(u.uSunC, mul3(sc, (1 - smoothstep(0.4, 1, TV.ec) * 0.95) * (1 - TV.zm)));
   gl.uniform4f(u.uDisc, dc[0] * dk, dc[1] * dk, dc[2] * dk, TV.sunR * TV.near * (1 + lw * 0.45)); gl.uniform1f(u.uDusk, TV.dusk * (1 - TV.zm)); gl.uniform4f(u.uEcM, TV.ecM[0], TV.ecM[1], TV.ecM[2], TV.ec > 0 || TV.ecOn ? 1 : 0); gl.uniform1f(u.uCor, TV.ecK);

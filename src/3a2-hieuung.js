@@ -62,8 +62,31 @@ void main() {
 const FS_AO = `#version 300 es
 precision highp float;
 in vec2 vUV; out vec4 oCol; uniform highp sampler2D uDepth; uniform vec2 uPj; uniform vec2 uTan; uniform vec2 uPx; uniform vec3 uSun; uniform float uShaft; uniform int uN; uniform vec2 uRS;
+uniform highp sampler2DShadow uLightDepth;
+uniform mat4 uLightVP; uniform vec3 uEye, uFront, uSide, uTop, uLight;
+uniform int uFogSteps; uniform vec2 uHaze;
+uniform sampler2D uDome; uniform vec3 uCover;
 float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }
 vec3 pos(vec2 u) { float d = lin(texture(uDepth, u).r); return vec3((u * 2.0 - 1.0) * uTan, 1.0) * d; }
+// Integrate only the air between the eye and the first surface. The shadow
+// camera is orthographic, so a single transform gives the whole ray.
+float lightInAir(float z, float jitter) {
+  vec2 xy = (vUV * 2.0 - 1.0) * uTan;
+  vec3 ray = uFront + uSide * xy.x + uTop * xy.y;
+  float reach = min(z * length(ray), uHaze.x), mu = max(dot(normalize(ray), uLight), 0.0);
+  vec3 a = (uLightVP * vec4(uEye, 1.0)).xyz * 0.5 + 0.5;
+  vec3 b = (uLightVP * vec4(normalize(ray) * reach, 0.0)).xyz * 0.5;
+  float sum = 0.0;
+  for (int i = 0; i < uFogSteps; ++i) {
+    float t = (float(i) + jitter) / float(uFogSteps);
+    vec3 p = a + b * t;
+    vec2 edge = min(p.xy, 1.0 - p.xy);
+    float vis = textureLod(uLightDepth, p, 0.0);
+    sum += vis * smoothstep(0.0, 0.055, min(edge.x, edge.y)) * (1.0 - 0.6 * t);
+  }
+  float phase = 0.17 + mu * mu * (0.46 + 0.68 * pow(mu, 9.0));
+  return sum / float(uFogSteps) * phase * (1.0 - exp(-reach * 0.0065)) * uHaze.y;
+}
 void main() {
   float z0 = texture(uDepth, vUV).r, rnd = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), ao = 1.0, sh = 0.0;
   if (z0 < 0.99999) {
@@ -78,10 +101,20 @@ void main() {
     }
     ao = clamp(1.0 - o * uRS.y / float(uN), 0.0, 1.0); ao = mix(ao, 1.0, smoothstep(700.0, 1500.0, P.z));
   }
+  if (uFogSteps > 0) sh = lightInAir(lin(z0), rnd);
   if (uShaft > 0.0) {
-    vec2 s = (uSun.xy - vUV) / 14.0, q = vUV + s * rnd; float w = 1.0; for (int i = 0; i < 14; i++) { if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) sh += step(0.99999, texture(uDepth, q).r) * w; q += s; w *= 0.95; }
-    float r = length((uSun.xy - vUV) * vec2(uTan.x / uTan.y, 1.0)); sh = sh / 14.0 * uShaft * pow(max(0.0, 1.0 - r * 0.9), 2.0);
+    // The disc and the thin gaps between leaves are sharper than the light map.
+    int n = uFogSteps > 0 ? 7 : 14;
+    vec2 s = (uSun.xy - vUV) / float(n), q = vUV + s * rnd;
+    float w = 1.0, rays = 0.0;
+    for (int i = 0; i < n; i++) {
+      if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) rays += step(0.99999, textureLod(uDepth, q, 0.0).r) * w;
+      q += s; w *= 0.95;
+    }
+    float r = length((uSun.xy - vUV) * vec2(uTan.x / uTan.y, 1.0));
+    sh += rays / float(n) * uShaft * pow(max(0.0, 1.0 - r * 0.9), 2.0);
   }
+  if (uCover.z > 0.0 && sh > 0.0) sh *= 1.0 - textureLod(uDome, uCover.xy, 0.0).a * uCover.z;
   oCol = vec4(ao, sh, 0.0, 1.0);
 }`;
 const FS_BLUR = `#version 300 es
@@ -106,7 +139,7 @@ function fxInit() {
 }
 // the depth picture and the half size buffers, made with the post-processing buffers (postSize); false: this card cannot
 function fxSize(w, h) {
-  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || !POST.ms) return false;
+  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || (!POST.ms && !PHONE_HI)) return false;
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
@@ -122,10 +155,13 @@ function fxTex(w, h) {
 function fxFree() { for (const o of [FX.depth, FX.ao, FX.ao2]) if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } FX.depth = FX.ao = FX.ao2 = null; }
 // copies the frame so far (many samples) into plain pictures
 FX.resolve = bits => {
-  const w = POST.w, h = POST.h; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, POST.fboMS);
+  // On phones the scene has no MSAA. Copy depth separately and reuse the first
+  // half-size bloom buffer for refraction, never sample the active render target.
+  const w = POST.w, h = POST.h, src = POST.ms ? POST.fboMS : POST.tex.f;
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src);
   if (bits & gl.DEPTH_BUFFER_BIT) { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, FX.depth.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); }
-  if (bits & gl.COLOR_BUFFER_BIT) { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, POST.tex.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, POST.fboMS);
+  if (bits & gl.COLOR_BUFFER_BIT) { const dst = POST.ms ? POST.tex : POST.lv[0]; gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, src);
 };
 const fxDeep = () => FX.on && FX.ok && POST.active && !!FX.depth && !!gfx().fx;
 // the sea, after everything solid and the sky
@@ -135,11 +171,12 @@ function fxWater(m) {
   { const y = R3.fwd[1] - Math.abs(R3.up[1]) * R3.tanY - Math.abs(R3.right[1]) * R3.tanX; near = y < 0; } if (!near) return;
   if (deep) { FX.resolve(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); FX.ran = true; }
   const P = FX.P_WATER, u = P.u; useProg(P);
-  if (deep) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, POST.tex.t); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); }
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, deep ? (POST.ms ? POST.tex.t : POST.lv[0].t) : R3.white);
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, deep ? FX.depth.t : R3.white);
   gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, FX.nor); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(u.uNor, 8); gl.uniform1i(u.uScene, 3); gl.uniform1i(u.uDepth, 7); gl.uniform1f(u.uTime, R3.time % 4000); gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform2f(u.uPx, 1 / CW, 1 / CH);
-  gl.uniform1i(u.uSteps, deep ? gfx().fx > 1 ? 22 : 12 : 0); gl.uniform1f(u.uWind, clamp(0.25 + (R3.cloud || 0) * 0.35 + (R3.rain || 0) * 0.6, 0, 1.2)); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uRain, R3.rain || 0); tvWater(u);
+  gl.uniform1i(u.uSteps, deep ? gfx().fx > 1 ? 22 : LOWEND ? 8 : 12 : 0); gl.uniform1f(u.uWind, clamp(0.25 + (R3.cloud || 0) * 0.35 + (R3.rain || 0) * 0.6, 0, 1.2)); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uRain, R3.rain || 0); tvWater(u);
   gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); R3.calls++; useProg(P_LIT);
 }
 // shade in the corners and shafts of sun: called with the finished frame resolved (postEnd)
@@ -147,9 +184,19 @@ function fxShade() {
   FX.shaded = false; if (!fxDeep()) return;
   FX.resolve(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(SKYVAO);
   const hi = gfx().fx > 1, s = TV.ok ? TV.sun : R3.sunDir, f = s[0] * R3.fwd[0] + s[1] * R3.fwd[1] + s[2] * R3.fwd[2], sx = (s[0] * R3.right[0] + s[1] * R3.right[1] + s[2] * R3.right[2]) / Math.max(f, 0.01) / R3.tanX * 0.5 + 0.5, sy = (s[0] * R3.up[0] + s[1] * R3.up[1] + s[2] * R3.up[2]) / Math.max(f, 0.01) / R3.tanY * 0.5 + 0.5;
-  const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * (1 - R3.night) * (1 - (R3.cloud || 0) * 0.8) * (1 - (G.fog || 0) * 0.5) * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) : 0;
+  const daylight = CV.in || TV.zm ? 0 : smoothstep(0.005, 0.13, s[1]) * (1 - R3.night) * (1 - (R3.cloud || 0) * 0.84) * (1 - (G.fog || 0) * 0.5) * (1 - TV.ec);
+  const volume = hi && daylight > 0.05 && SHADOW.k > 0.05 && f > -0.5 ? (GFX.ultra ? 20 : 11) : 0;
+  const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * daylight * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) * (volume ? 0.43 : 1) : 0;
   let P = FX.P_AO, u = P.u; gl.useProgram(P.p); R3.prog = P; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); gl.uniform1i(u.uDepth, 7);
-  gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : 8); if (HOMES.inside && nhaCam()) gl.uniform2f(u.uRS, 7.5, 1.75); else gl.uniform2f(u.uRS, 15, 2.1);
+  gl.uniform1i(u.uLightDepth, 2); gl.uniform1i(u.uDome, 12); gl.uniform1i(u.uFogSteps, volume);
+  if (volume) {
+    gl.uniformMatrix4fv(u.uLightVP, false, SHADOW.vp); gl.uniform3fv(u.uEye, R3.eye); gl.uniform3fv(u.uFront, R3.fwd);
+    gl.uniform3fv(u.uSide, R3.right); gl.uniform3fv(u.uTop, R3.up); gl.uniform3fv(u.uLight, R3.sunDir);
+    gl.uniform2f(u.uHaze, Math.min(390, R3.fog[1] * 0.4), daylight * (0.55 + 0.25 * TV.dusk + 0.18 * (R3.wet || 0)) * smoothstep(-0.5, 0.05, f));
+  }
+  const d = 0.5 / ((1 + Math.max(0, s[1])) * 1.03);
+  gl.uniform3f(u.uCover, 0.5 + s[0] * d, 0.5 + s[2] * d, TV.ok ? 0.83 : 0);
+  gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : LOWEND ? 5 : 8); if (HOMES.inside && nhaCam()) gl.uniform2f(u.uRS, 7.5, 1.75); else gl.uniform2f(u.uRS, 15, 2.1);
   gl.bindFramebuffer(gl.FRAMEBUFFER, FX.ao.f); gl.viewport(0, 0, FX.ao.w, FX.ao.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
   P = FX.P_BLUR; u = P.u; gl.useProgram(P.p); R3.prog = P; gl.uniform1i(u.uDepth, 7); gl.uniform1i(u.uSrc, 3); gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.activeTexture(gl.TEXTURE3);
   for (const [a, b, x, y] of [[FX.ao, FX.ao2, 1 / FX.ao.w, 0], [FX.ao2, FX.ao, 0, 1 / FX.ao.h]]) { gl.bindTexture(gl.TEXTURE_2D, a.t); gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.uniform2f(u.uDir, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3); }

@@ -8,10 +8,12 @@ function buildDoXe() {
   for (const r of regions) {
     if (r.type !== 'parking' || !r.isl) continue; const I = r.in, cy = (I.y0 + I.y1) / 2, Y = BASEY, C = BX_C, at = (x, y) => chunkAt(x, y).g;
     const near = (x, y, m) => HON.wash.some(w => Math.abs(w.x - x) < 17 + m && Math.abs(w.y - y) < 35 + m);
+    bxNumberedBays(r, C);
     // islands: a kerb, earth, low plants
     for (const x of r.isl) {
       const g = at(x, cy).solid, k = [0.8, 0.79, 0.75, 7]; g.box(x - 18, Y, cy - 5, x + 18, Y + 1.5, cy + 5, k); g.flat(x - 16.8, cy - 3.8, x + 16.8, cy + 3.8, Y + 1.56, C.soil);
-      const rnd = mulberry32(x * 7 | 0); for (let i = 0; i < 9; i++) { const u = x - 15 + rnd() * 30; if (Math.abs(u - x) < 3) continue; prPut(rnd() < 0.5 ? 'pot1' : 'pot2', u, Y + 0.2, cy + (rnd() - 0.5) * 5, rnd() * TAU, 0.75 + rnd() * 0.3); }
+      bxGarden(x, cy, Y, hash3(x, cy | 0, 129));
+      const rnd = mulberry32(x * 7 | 0); for (let i = 0; i < 9; i++) { const u = x - 15 + rnd() * 30; if (Math.abs(u - x) < 3) continue; prPut(rnd() < 0.5 ? 'pot1' : 'pot2', u, Y + 1.55, cy + (rnd() - 0.5) * 5, rnd() * TAU, 0.75 + rnd() * 0.3); }
       for (const s of [-1, 1]) { g.box(x + s * 17.4 - 0.5, Y, cy - 5.1, x + s * 17.4 + 0.65, Y + 1.55, cy + 5.1, [0.85, 0.66, 0.1, 7]); }
     }
     // painted lines: a middle row on both sides of the islands' line, arrows in the lanes
@@ -28,6 +30,75 @@ function buildDoXe() {
     }
   }
 }
+// Marks worn into the lot, stamped directly into the chunk rather than a
+// screen layer. The two rows face opposite directions for drivers entering.
+function bxNumberedBays(r, C) {
+  const { x0, x1, y0, y1 } = r.in, Y = BASEY, rnd = mulberry32(hash3(x0 | 0, y0 | 0, 63));
+  const masks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+  const segments = [[0,0,3,0.54],[2.5,0.54,3,2.7],[2.5,3.24,3,5.4],[0,5.4,3,5.94],[0,3.24,0.5,5.4],[0,0.54,0.5,2.7],[0,2.7,3,3.24]];
+  const charcoal = [0.12, 0.13, 0.14, 1], amber = [0.93, 0.68, 0.16, 1];
+  r.bays.forEach((b, i) => {
+    const x = b.x + b.w / 2, s = b.top ? 1 : -1, z = b.top ? b.y + b.h : b.y;
+    const { ground: g, solid } = chunkAt(x, z).g, c = mat(shade(C.line, 0.68 + rnd() * 0.22), 1);
+    const mark = (u, v, w, h, col) => g.flat(x + s * u, z + s * v, x + s * w, z + s * h, Y + 0.08, col);
+    const digit = (u, k) => segments.forEach(([a, d, w, h], q) => {
+      if (masks[k] & (1 << q)) mark(u + a, d - 8, u + w, h - 8, c);
+    });
+    digit(-3.6, Math.floor((i + 1) / 10) % 10); digit(0.6, (i + 1) % 10);
+    for (const u of [-15, 10]) mark(u, -0.75, u + 5, 0.75, c);
+    // Cast rubber on concrete stops with reflective stripes.
+    const zz = z + s * (3 - b.h);
+    for (const u of [-5.4, 0, 5.4]) {
+      solid.box(x + u - 1.3, Y + 0.18, zz - 0.83, x + u + 1.3, Y + 1.16, zz + 0.83, charcoal, amber);
+    }
+    // Old engine oil stains, soft edges interpolated in the vertex colours.
+    if (rnd() < 0.74) {
+      const cx = x + rnd() * 5 - 2.5, cz = z - s * (b.h - 12 - rnd() * 10);
+      const n = 9, edge = cc('lot'), stain = mat(shade(edge, 0.56 + rnd() * 0.25), 1);
+      const ring = Array.from({ length: n }, (_, k) => {
+        const a = k * TAU / n, r0 = 3 + rnd() * 5;
+        return [Math.cos(a) * r0, Math.sin(a) * r0 * 0.76];
+      });
+      const point = (k, f) => [cx + ring[k % n][0] * f, Y + 0.046, cz + ring[k % n][1] * f];
+      for (let k = 0; k < n; k++) {
+        g.quadC(point(k, 1), point(k + 1, 1), point(k + 1, 0.38), point(k, 0.38), [0, 1, 0], edge, edge, stain, stain);
+        g.tri(point(k, 0.38), point(k + 1, 0.38), point(k, 0), stain, [0, 1, 0]);
+      }
+    }
+  });
+  // Modular surface drains and narrow safety hatching at the ends of the aisles.
+  for (const [z, s] of [[y0 + 67, 1], [y1 - 67, -1]]) {
+    for (let u = x0 + 12; u < x1 - 24; u += 12) {
+      const g = chunkAt(u, z).g.ground;
+      g.flat(u, z - 0.85, u + 11.9, z + 0.85, Y + 0.052, charcoal);
+      for (let v = 0; v < 8; v++) g.flat(u + v * 1.5, z - 0.78, u + v * 1.5 + 0.5, z + 0.78, Y + 0.086, C.steel);
+    }
+    for (let v = 4; v <= 50; v += 6) {
+      const g = chunkAt(x1 - 7, z).g.ground;
+      const q = (a, b) => [x1 - a, Y + 0.06, z - s * (b + a * 0.65)];
+      g.quad(q(2, v), q(12, v), q(12, v + 2.1), q(2, v + 2.1), [0, 1, 0], amber);
+    }
+  }
+}
+
+// Long leaves spill out of the bed; put the existing plant scans on the soil,
+// with a broken low layer between their pots and a bronze edge on the kerb.
+function bxGarden(x, z, Y, seed) {
+  const g = chunkAt(x, z).g, rnd = mulberry32(seed);
+  for (const s of [-1, 1]) {
+    g.solid.box(x - 16.8, Y + 0.19, z + s * 5 - 0.1, x + 16.8, Y + 1.15, z + s * 5 + 0.1, [0.41, 0.35, 0.27, 18]);
+    g.glow.box(x - 15.5, Y + 1.05, z + s * 5 - 0.14, x + 15.5, Y + 1.24, z + s * 5 + 0.14, [1, 0.73, 0.38]);
+    if (!LEAF.on) continue;
+    for (let k = 0; k < 8; k++) {
+      const xx = x - 14 + 4 * k + rnd(), zz = z + s * (1.6 + rnd()), h = 2.7 + rnd() * 2.5;
+      const a = (rnd() - 0.5) * 1.1, l = 2 + rnd() * 1.8;
+      const c = k % 3 ? [0.49, 0.67, 0.27] : [0.69, 0.71, 0.29];
+      leafCard(g.leaf, xx, Y + 1.5 + h / 2, zz, l * Math.cos(a), 0, l * Math.sin(a), 0, h / 2, s * 0.82,
+        'bush', 0, () => [0, 0.88, s * 0.47], (X, V, Z, p) => p > 1 ? c : shade(c, 0.47), p => p > 1 ? 0.06 : 0);
+    }
+  }
+}
+
 // the ticket booth: a low wall, windows all round, a roof with eaves, the board, a barrier on the way in, a stool and a fan
 function bxBooth(b, S, ch) {
   const x0 = b.x0 + 3, x1 = b.x1 - 3, z0 = b.y0 + 3, z1 = b.y1 - 3, Y = BASEY, C = BX_C, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = [0.86, 0.83, 0.72, 6], fr = [0.2, 0.4, 0.62, 18], gl = [0.32, 0.45, 0.52, 21];

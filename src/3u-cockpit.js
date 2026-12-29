@@ -140,10 +140,53 @@ function drawCockpit3(v) {
   m34(_CKl, L.dx, L.dy, L.E[2] - L.dz, 0, 0, A + S * CK.rev, 1); m34mul(_CKo, _CKb, _CKl); instPushM(C.needle, _CKo, 1, 1, 1, 0.6 + night);
   m34(_CKl, L.dx, L.dy, L.E[2] + L.dz, 0, 0, A + S * CK.spd, 1); m34mul(_CKo, _CKb, _CKl); instPushM(C.needle, _CKo, 1, 1, 1, 0.6 + night);
 }
+// A small centre-console display in the shared cabin, in cabin coordinates, alongside
+// the existing analogue dials. The canvas stays resident and uploads only changed readings.
+function ckPanel(v, frame, night) {
+  if (GFX.level === 'low') return;
+  if (!CK.panel) {
+    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext('2d', { alpha: false }); if (!ctx) return;
+    const g = new Geo(true), c = [1, 1, 1];
+    g.quad([6.77, 9.45, -1.36], [6.77, 9.45, 1.36], [6.56, 8.09, 1.36], [6.56, 8.09, -1.36],
+      [-1, 0.155, 0], c, [0, 0, 1, 0, 1, 1, 0, 1]);
+    const m = glInst(g, 1); gl.activeTexture(gl.TEXTURE0);
+    m.tex = { tex: glTex(canvas, false, false) };
+    CK.panel = { m, canvas, ctx, key: '', t: -1, opt: { unlit: 1 } };
+  }
+  const D = CK.panel, c = D.ctx;
+  if (G.t < D.t || G.t - D.t >= 0.1 || D.car !== v) {
+    const kmh = Math.round(Math.abs(v.vf || 0) * 0.36), gear = speedoGear(v);
+    const power = Math.round(CK.rev * 20), minute = Math.floor(G.clock || 0) % 1440;
+    const key = kmh + ':' + gear + ':' + power + ':' + minute;
+    D.t = G.t; D.car = v;
+    if (key !== D.key) {
+      D.key = key;
+      c.fillStyle = '#0d1117'; c.fillRect(0, 0, 256, 128);
+      c.strokeStyle = '#516072'; c.lineWidth = 3; c.strokeRect(3, 3, 250, 122);
+      c.fillStyle = '#152636'; c.fillRect(8, 8, 240, 28);
+      c.fillStyle = '#74deff'; c.font = 'bold 18px sans-serif'; c.textAlign = 'left';
+      c.fillText('PHỐ ĐÊM', 15, 29);
+      c.textAlign = 'right'; c.fillStyle = '#d0dae9';
+      c.fillText(String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0'), 238, 29);
+      c.fillStyle = '#effafa'; c.font = 'bold 61px sans-serif'; c.fillText(String(kmh), 135, 91);
+      c.textAlign = 'left'; c.font = 'bold 18px sans-serif'; c.fillStyle = '#93aabd'; c.fillText('km/h', 140, 89);
+      c.font = 'bold 38px sans-serif'; c.fillStyle = '#ffb05a'; c.fillText(gear, 207, 82);
+      for (let i = 0; i < 20; i++) {
+        c.fillStyle = i >= power ? '#23394b' : i > 16 ? '#ff5b54' : '#40d6ff'; c.fillRect(13 + i * 11.6, 105, 9.4, 9);
+      }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, D.m.tex.tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, D.canvas);
+    }
+  }
+  D.opt.unlit = 1 - night * 0.22;
+  instPushM(D.m, frame, 1, 1, 1, 0);
+}
 // reset each frame (drawWorldDynamic) and drawn with the vehicles (render, shadowPass)
-function ckReset() { if (XE.liner) XE.liner.count = 0; XE.own.length = 0; for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
+function ckReset() { if (CK.panel) CK.panel.m.count = 0; if (XE.liner) XE.liner.count = 0; XE.own.length = 0; for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
 function ckMeshes(out) { for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) out.push(m); } return out; }
-function ckDraw() { if (XE.liner && XE.liner.count) drawInst(XE.liner); xeOwnDraw(); useProg(P_LIT); for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } }
+function ckDraw() { if (XE.liner && XE.liner.count) drawInst(XE.liner); xeOwnDraw(); useProg(P_LIT); for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } if (CK.panel && CK.panel.m.count) drawInst(CK.panel.m, CK.panel.opt); }
 function cockpitShown() { return CK.on && fpDraw() && !!P.car && P.car.type !== 'moto'; }
 
 /* ---------- speedometer (2D, on the overlay) ---------- */
@@ -156,7 +199,7 @@ function drawSpeedo(c, v) {
   if (CUT.on) return;
   if (!SPEEDO.on || !v) return;
   const touch = IN.touch, R = touch ? clamp(Math.min(VW, VH) * 0.15, 46, 64) : clamp(Math.min(VW, VH) * 0.11, 62, 86);
-  const cx = touch ? VW / 2 : VW - R - 26, cy = touch ? VH - R * 0.82 - 10 : VH - R - 30;
+  const cx = touch ? VW / 2 : VW - R - 26, cy = touch ? VH - R * 0.82 - (PHONE_HI && VW >= 880 && VW > VH ? 24 : 10) : VH - R - 30;
   const max = speedoMax(v), kmh = Math.abs(v.vf || 0) * 0.36, A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
   SPEEDO.a += (clamp(kmh / max, 0, 1.03) - SPEEDO.a) * 0.22; SPEEDO.r += (revsOf(v) - SPEEDO.r) * 0.3;
   c.save();

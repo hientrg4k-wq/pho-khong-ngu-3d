@@ -1084,10 +1084,11 @@ $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 // graphics: TỰ ĐỘNG -> CAO -> VỪA -> THẤP
 function updateGfxLabel() {
   $('pGfx').textContent = 'ĐỒ HỌA: ' + (GFX.pick === 'auto' ? 'TỰ ĐỘNG (' + gfx().name + ')' : gfx().name);
-  const n = gpuName(); $('pGpu').textContent = n ? 'Card đồ họa đang dùng: ' + n : '';
+  const n = gpuName();
+  $('pGpu').textContent = [LOWEND ? 'Di động' : n, CW + ' × ' + CH, CITY_ENV.api ? 'Phản chiếu Three.js · ' + CITY_ENV.api : 'WebGL2'].filter(Boolean).join(' · ');
 }
 $('pGfx').addEventListener('click', () => {
-  const order = ['auto', 'high', 'mid', 'low'];
+  const order = ['auto', 'high', 'ultra', 'mid', 'low'];
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
   FX.on = true; QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
@@ -1275,8 +1276,15 @@ function loop(now) {
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (perfCD > 0) perfCD--;
-      else if (avg > slow && QUAL < 0.9 && FX.on && GFX.pick !== 'high') { FX.on = false; perfCD = 2; }   // too slow: first the costly effects go (3a2-hieuung.js)
-      else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - 0.15); resize(); perfCD = 2; }
+      else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {
+        GFX.auto = 'low'; gfxApply(); QUAL = 0.55; resize(); perfCD = 4;
+      } else if (PHONE_HI && GFX.pick === 'auto' && avg < 0.018 && GFX.level === 'low' && QUAL >= 0.6) {
+        GFX.auto = 'mid'; gfxApply(); QUAL = 0.63; FX.on = true; resize(); perfCD = 5;
+      } else if (PHONE_HI && GFX.pick === 'auto' && avg < 0.018 && QUAL >= 0.72 && !FX.on) {
+        FX.on = true; perfCD = 4;
+      }
+      else if (avg > slow && QUAL < (LOWEND ? 0.64 : 0.9) && FX.on && GFX.level !== 'high') { FX.on = false; perfCD = 2; }   // too slow: first the costly effects go (3a2-hieuung.js)
+      else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - (LOWEND ? 0.08 : 0.15)); resize(); perfCD = 2; }
       else if (avg < fast && QUAL < qualMax() && QUAL + 0.1 < FPSM.cap - 0.01) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
     }
   }

@@ -33,15 +33,34 @@ function prInit() {
     for (let i = 0; i < nv; i++) { g.v(P[i * 8] / 1000, P[i * 8 + 1] / 1000, P[i * 8 + 2] / 1000, [N[i * 16 + 8] / 127, N[i * 16 + 9] / 127, N[i * 16 + 10] / 127], [1, 1, 1, 0]); g.U[i * 2] = U[i * 8 + 6] / 65535; g.U[i * 2 + 1] = U[i * 8 + 7] / 65535; }
     for (const i of I) g.I[g.ic++] = i;
     B.m = glInst(g, Math.min(B.list.length, 700));
+    // The objects are static. Index once for the main view, mirrors and shadows.
+    B.cells = new Map();
+    for (const h of B.list) {
+      const id = Math.floor(h.x / 360) * 65536 + Math.floor(h.z / 360);
+      if (!B.cells.has(id)) B.cells.set(id, []);
+      B.cells.get(id).push(h);
+    }
   }
 }
-function prFill(see) {
-  for (const n in PR.by) { const B = PR.by[n], m = B.m; m.count = 0; m.upF = -1; for (const h of B.list) { if (m.count >= m.max) break; if (see(h)) m.data.set(h.M, m.count++ * 16); } }
+function prFill(see, x, z, range) {
+  const i0 = Math.floor((x - range) / 360), i1 = Math.floor((x + range) / 360);
+  const j0 = Math.floor((z - range) / 360), j1 = Math.floor((z + range) / 360);
+  for (const n in PR.by) {
+    const B = PR.by[n], m = B.m; m.count = 0; m.upF = -1;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const cell = B.cells.get(i * 65536 + j);
+      if (!cell) continue;
+      for (const h of cell) {
+        if (m.count >= m.max) break;
+        if (see(h)) m.data.set(h.M, m.count++ * 16);
+      }
+    }
+  }
 }
 function prDraw() {
   if (!PR.tex) return;
-  const far = GFX.level === 'low' ? 260 : GFX.level === 'mid' ? 460 : 700, ex = R3.eye[0], ez = R3.eye[2], pl = R3.planes;
-  prFill(h => { const dx = h.x - ex, dz = h.z - ez; if (dx * dx + dz * dz > far * far) return false; for (const p of pl) if (p[0] * h.x + p[1] * h.M[7] + p[2] * h.z + p[3] < -h.r * 2) return false; return true; });
+  const far = GFX.level === 'low' ? 260 : GFX.level === 'mid' ? 460 : GFX.ultra ? 890 : 700, ex = R3.eye[0], ez = R3.eye[2], pl = R3.planes;
+  prFill(h => { const dx = h.x - ex, dz = h.z - ez; if (dx * dx + dz * dz > far * far) return false; for (const p of pl) if (p[0] * h.x + p[1] * h.M[7] + p[2] * h.z + p[3] < -h.r * 2) return false; return true; }, ex, ez, far);
   useProg(P_LITA);
   const u = P_LITA.u; gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 2); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0); gl.uniform1f(u.uLeaf, 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PR.tex); gl.disable(gl.CULL_FACE);
@@ -51,7 +70,7 @@ function prDraw() {
 function prDepth(cx, cz, reach) {
   if (!PR.tex || GFX.level === 'low') return;
   reach = Math.min(reach, 420);
-  prFill(h => Math.abs(h.x - cx) < reach && Math.abs(h.z - cz) < reach); for (const n in PR.by) depthInst(PR.by[n].m);
+  prFill(h => Math.abs(h.x - cx) < reach && Math.abs(h.z - cz) < reach, cx, cz, reach); for (const n in PR.by) depthInst(PR.by[n].m);
 }
 
 /* ---------- on the houses ---------- */
@@ -83,6 +102,46 @@ function prFront(name) {
 }
 const PR_AWN = ['#b8352c', '#1f6b3a', '#24518f', '#c9782a', '#7d8a90', '#a3a9ac', '#8a3a2a'];
 const PR_TRADE = [['TẠP HÓA', '#d23b2f'], ['CẮT TÓC NAM', '#1f5fb0'], ['SỬA XE MÁY', '#c98a14'], ['CƠM BÌNH DÂN', '#d2552a'], ['PHỞ BÒ', '#c23030'], ['BÚN CHẢ', '#1d7a44'], ['ĐIỆN NƯỚC', '#1f5fb0'], ['MAY ĐO', '#7a3f9a'], ['PHOTOCOPY', '#1f5fb0'], ['NHÀ NGHỈ', '#1d7a44'], ['BIA HƠI', '#c98a14'], ['TRÀ ĐÁ', '#1d7a44'], ['CẦM ĐỒ', '#c23030'], ['KHÓA - CHÌA', '#1f5fb0'], ['RỬA XE', '#1f5fb0'], ['GIẶT LÀ', '#2d7fa8'], ['HOA TƯƠI', '#b83c7a'], ['BÁNH MÌ', '#c98a14'], ['THUỐC TÂY', '#1d7a44'], ['KIM KHÍ', '#4a5058']];
+// Project a shallow, lit display case beside a real shop entrance. Unlike a
+// flat wall decal its side panels, projecting sill and lamps cast shadows.
+// Use the stock painted into the first row of makeWindowTex, no new texture.
+function prDisplay(g, h, Q, wd, ln, board) {
+  const seed = h.o.sd >>> 0, f = h.f, r = h.ux, a = Math.atan2(r[1], r[0]);
+  if (wd < 14 || ['vn_dangxay', 'vn_kinh', 'vn_gachmoc'].includes(h.name) || h.off) return;
+  const width = Math.min(wd * 0.65, 14), x = (wd - width / 2 - 1) * (seed & 16 ? 1 : -1);
+  const dark = [0.13, 0.16, 0.17, 18], timber = [0.47, 0.29, 0.17, 10], copper = [0.70, 0.47, 0.24, 18];
+  const box = (u, d, l, w, y0, y1, c) => {
+    const p = Q(u, d, 0);
+    g.thin.rbox(p[0], p[2], a, l, w, y0, y1, c);
+  };
+  // Only the recess directly behind the display case needs to be covered.
+  const lo = x - width / 2, hi = x + width / 2;
+  box(x, -0.55, width + 1, 6.9, 0.25, 4.6, timber);
+  box(x, -0.8, width + 0.65, 6.5, 4.6, 22, dark);
+  for (const u of [lo, hi]) box(u, 2.7, 0.44, 0.74, 4.5, 22.3, copper);
+  for (const v of [4.5, 22]) box(x, 2.8, width + 1.2, 1.1, v, v + 0.45, timber);
+  const u0 = ((seed >> 6 & 7) + 0.06) / 8, u1 = u0 + 0.11;
+  const n = [f[0], 0, f[1]];
+  g.house.quad(Q(hi, 2.6, 4.8), Q(lo, 2.6, 4.8), Q(lo, 2.6, 22), Q(hi, 2.6, 22),
+    n, [0.95, 0.93, 0.86, 20], [u0, 0.003, u1, 0.003, u1, 0.107, u0, 0.107]);
+  const lamp = seed & 32 ? [1, 0.76, 0.42] : [0.73, 0.87, 0.91];
+  // A continuous strip set just behind the front lip of the awning.
+  g.glow.quad(Q(-wd, ln - 0.3, 22.3), Q(wd, ln - 0.3, 22.3),
+    Q(wd, ln - 0.3, 22.72), Q(-wd, ln - 0.3, 22.72), n, lamp);
+  if (!board || !(seed & 2)) return;
+  // Double-sided blade readable while walking along the street.
+  const pos = Q(x, 7.4, 37.2), side = [r[0], 0, r[1]], s = signSlot(board[0], board[1], 'shop');
+  box(x, 7.4, 1.25, 14.8, 34.4, 39.8, dark);
+  box(x, 0.3, 1.5, 2.1, 33.8, 40.4, copper);
+  for (const dir of [-1, 1]) {
+    const q = (d, y) => Q(x + dir * 0.68, 7.4 + d * dir, y);
+    g.sign.quad(q(-6.9, 35), q(6.9, 35), q(6.9, 39.2), q(-6.9, 39.2),
+      [side[0] * dir, 0, side[2] * dir], [1, 1, 1],
+      [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0]);
+  }
+  SIGNGLOW.push({ x: pos[0], y: pos[1], z: pos[2], s: 12, c: rgb01(board[1]) });
+}
+
 function prHouses() {
   if (!PR.on) return;
   const white = rgb01('#d8d8d2'), grey = rgb01('#8d9194'), dark = rgb01('#3b3e42'), steel = [0.78, 0.8, 0.82, 18], blue = [0.15, 0.36, 0.62, 18];
@@ -98,6 +157,11 @@ function prHouses() {
     // on the roof: a steel or a blue plastic water tank on a stand
     if (rnd() < 0.75 && hw * h.sR > 13) { const p = W((rnd() - 0.5) * hw, 0, h.D.mx[2] * (0.35 + rnd() * 0.3)), y = roofAt(h, p[0], p[2]); if (y > 20) { const c = rnd() < 0.7 ? steel : blue, t = 5 + rnd() * 1.6; for (const [dx, dz] of [[-3.6, -3.6], [3.6, -3.6], [3.6, 3.6], [-3.6, 3.6]]) S.box(p[0] + dx - 0.35, y - 3, p[2] + dz - 0.35, p[0] + dx + 0.35, y + 5, p[2] + dz + 0.35, dark); S.box(p[0] - 4.2, y + 4.6, p[2] - 4.2, p[0] + 4.2, y + 5.2, p[2] + 4.2, dark); S.cyl(p[0], p[2], y + 5.2, y + 5.2 + t * 2.3, t, 14, c, c); S.cyl(p[0], p[2], y + 5.2 + t * 2.3, y + 6.8 + t * 2.3, t * 0.45, 10, c, c); } }
     const shop = !o.quiet && (rnd() < 0.55), aw = F.aw;
+    const cafe = h.name === 'vn_gachmoc' || h.name === 'vn_kinh';
+    if (cafe && !o.sign && !o.quiet) {
+      const v = W(0, 3.09, h.name === 'vn_kinh' ? -5.5 : -5.03);
+      prBoard(SG, h.name === 'vn_kinh' ? 'TRÀ SỮA' : 'CÀ PHÊ PHIN', h.name === 'vn_kinh' ? '#096853' : '#82462c', v, r, f, Math.min(29, hw * h.sR * 1.6));
+    }
     if (aw !== null && shop) {
       // awning: striped canvas or a sheet of tin, held by two arms
       const p = W(0, 0, aw), y = 27.5, wd = hw * h.sR * 0.92, ln = 9 + rnd() * 5, c = rgb01(PR_AWN[Math.floor(rnd() * PR_AWN.length)]), tin = rnd() < 0.45, n = tin ? 1 : 8, nn = [f[0] * 0.3, 0.95, f[1] * 0.3], dn = [-nn[0], -0.95, -nn[2]];
@@ -109,7 +173,13 @@ function prHouses() {
       }
       for (const s of [-1, 1]) { const q = Q(s * wd * 0.94, 0.3, y - 6); plank(T, q[0], q[1], q[2], out, 0.24, ln, 0.4, 0.4, grey); }
       // the shop's board over it
-      if (!o.sign && rnd() < 0.85) { const [t, col] = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)]; prBoard(SG, t, col, Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40)); }
+      let board;
+      if (!o.sign && rnd() < 0.85) {
+        board = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)];
+        if (!cafe) prBoard(SG, board[0], board[1], Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40));
+      }
+      if (Math.abs(F.ground - aw) * h.sF <= 3.75 && ((o.sd & 12) === 4 || dist2(h.x, h.z, START.x, START.y) < 640 * 640))
+        prDisplay(SG, h, Q, wd, ln, board);
     }
     // in front of the door: pots, a chair, boxes
     const g = W(0, 0, Math.min(F.ground, aw === null ? 1e6 : F.ground)), at = (u, w) => [g[0] + r[0] * u * h.sR * hw + f[0] * w, g[2] + r[1] * u * h.sR * hw + f[1] * w];

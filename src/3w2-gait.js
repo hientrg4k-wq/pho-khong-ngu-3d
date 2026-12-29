@@ -124,9 +124,14 @@ function rpGait(st, mi, ex, tb, near) {
     }
     if (wa > 0.01) {   // the arm swings against the leg of its side
       const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), ra = smooth01(v, 20, 34), qa = 0.5 + 0.5 * Math.sin(h % 101 + k * 2.1), qb = 0.5 + 0.5 * Math.sin(h % 67 * 1.7 + k * 1.3);   // ra: how much the arms run (elbows bent); qa, qb: the two arms of a person do not hang alike
+      // The forearm lags the shoulder by a small fraction of a stride. At heel strike the
+      // clavicle cushions the impact, then relaxes as the arm swings through.
+      const swing = near ? m * (1 - jc) * (1 - ja) * (1 - cr) * (1 - pk) * (1 - cane) : 0;
+      const lag = k * s * swing * (0.064 + 0.092 * ra);
+      const settle = swing * (0.014 + 0.023 * ra) * (c * c - 0.5);
       const sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
-      const el = ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
-      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * M.drop * wa);   // the shoulder comes down with the arm
+      const el = lag + ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * (M.drop + settle) * wa);   // the shoulder comes down with the arm
       gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
       gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa); gaitRoll(S, k * (0.5 * e + 0.38 * m * (1 - ra)) * wa);   // hanging, the backs of the hands look half ahead
       if (pk > 0.02) { const p = RG[RB.hips]; rpReach(S.S, p[3] + k * 0.2, p[7] - 0.03, p[11] + 0.06, k * 0.8, 0, -1, wa * pk); }

@@ -4,7 +4,7 @@ Thành phố ven biển về đêm: đi bộ, lái xe, nhận việc kiếm ti�
 
 ## Bắt đầu
 
-Ở màn hình chính có các nút sau.
+Mở [Phố Không Ngủ 3D trên GitHub Pages](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/) để chơi một người. Trên iPhone, mở bằng Safari và xoay ngang máy.
 
 | Nút | Ý nghĩa |
 | --- | --- |
@@ -168,14 +168,14 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 
 | Nút | Tác dụng |
 | --- | --- |
-| **Cần đi bộ** (đặt ngón cái ở đâu trên nửa trái màn hình thì cần hiện ở đó) | Đi bộ, chạy |
+| **Cần đi bộ** | Kéo trong vùng trống phía dưới bên trái để đi bộ. Kéo hết cỡ để chạy nhanh |
 | **TRÁI · PHẢI** (tấm lái góc dưới bên trái, chỉ hiện khi lái xe) | Giữ bên trái để rẽ trái, bên phải để rẽ phải. Trượt ngón qua lại để đổi hướng, không cần nhấc tay. Thả tay thì tay lái tự về giữa |
 | **GA** (nút xanh cao ở góc dưới bên phải, khi lái xe) | Giữ để chạy |
 | **PHANH** (nút đỏ cạnh GA) | Giữ để phanh; xe dừng rồi mà vẫn giữ thì lùi |
 | **Vuốt nửa phải màn hình** | Nhìn xung quanh |
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
-| **BẮN / ĐẤM / CHÉM** | Tấn công. Súng bắn vào **tâm ngắm giữa màn hình** (không tự ngắm), nhân vật quay theo. Vừa giữ vừa vuốt để xoay tâm ngắm. Đao/kiếm chém theo hướng nhân vật |
+| **BẮN / ĐẤM / CHÉM** | Khi đi bộ, vuốt vùng trống bên phải để đưa **tâm ngắm giữa màn hình** lên mục tiêu rồi chạm **BẮN**. Đao và kiếm chém theo hướng nhân vật |
 | **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |
 | **NẠP** | Nạp đạn (hết băng thì súng tự nạp); đang cầm pháp thuật thì là **đổi chiêu** |
 | **ĐỠ** (hiện khi tay không hoặc cầm đao kiếm) | Giữ để đỡ đòn. Giơ đúng lúc dấu **!** đỏ thì hất đòn, chạm **ĐẤM** ngay để quật ngã |
@@ -196,12 +196,14 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **Nút ⛶** (cạnh nút máy ảnh) | Bật/tắt toàn màn hình. Trong menu tạm dừng cũng có nút **TOÀN MÀN HÌNH** |
 | **Nút II** | Tạm dừng |
 
-**Mẹo chơi trên điện thoại** (đã chỉnh cho máy màn hình lớn như iPhone 17 Pro Max cầm ngang):
-- **Cầm ngang máy.** Cầm dọc thì game hiện lời nhắc xoay ngang; muốn vẫn chơi dọc thì bấm **VẪN CHƠI DỌC**.
-- **Toàn màn hình** tự bật khi bấm **CHƠI** (ẩn thanh địa chỉ, trên Android còn tự khóa màn hình ngang). Safari trên iPhone và một số trang nhúng không cho toàn màn hình: khi đó nút ⛶ không hiện, game báo một dòng và vẫn chơi bình thường.
-- **Lái xe hai tay:** ngón cái trái giữ tấm **TRÁI · PHẢI**, ngón cái phải giữ **GA** hoặc **PHANH**. **DRIFT** và **NITRO** nằm ngay trên GA, ngón phải lăn lên là bấm được. **XE**, **CÒI**, **ĐÀI** ở phía trong.
-- Tay lái bẻ dần chứ không giật, và chạy càng nhanh thì bẻ càng ít, nên giữ lâu cũng không văng xe.
-- Máy mạnh (iPhone Pro Max hoặc điện thoại 8 nhân, 8 GB RAM) tự chọn đồ họa **VỪA** (có bóng đổ, hậu kỳ). Nếu giật thì vào menu tạm dừng chọn **ĐỒ HỌA: THẤP**. Muốn 120 khung hình/giây thì chọn **KHUNG HÌNH: CAO NHẤT** (trên iPhone, Safari có thể tự giới hạn 60 khung hình/giây).
+### iPhone 17 Pro Max
+
+1. Trong Safari, chọn **Chia sẻ → Thêm vào Màn hình chính** rồi mở game từ biểu tượng mới để chơi với thanh địa chỉ ẩn. Nếu Safari ẩn nút ⛶, anh vẫn chơi được ngay trong trình duyệt.
+2. Xoay ngang máy. Bản đồ, thanh máu và các nút điều khiển chừa khoảng trống quanh camera và thanh vuốt ở đáy màn hình. Khi lái xe, dùng ngón cái trái để rẽ và ngón cái phải để giữ **GA** hoặc **PHANH**.
+3. Chạm **Ⅱ** rồi chọn **ĐỒ HỌA → TỰ ĐỘNG** và **KHUNG HÌNH → CÂN BẰNG** để chơi lâu. Trên iPhone 17 Pro Max, chế độ tự động bắt đầu ở **VỪA**, có thể giảm xuống **THẤP** khi máy quá tải và trở lại **VỪA** khi tốc độ khung hình ổn định.
+4. Để ngắm phố, thử **CAO** rồi **ULTRA**. Nếu máy nóng hoặc hình giật, quay về **TỰ ĐỘNG** hoặc chọn **THẤP**. Game nhớ lựa chọn của anh trên trình duyệt này.
+
+Trên thiết bị hỗ trợ toàn màn hình, game thử bật chế độ này khi anh chạm **CHƠI NGAY**. Nếu muốn cầm dọc, chạm **VẪN CHƠI DỌC** khi thấy lời nhắc xoay máy.
 
 ## Cốt truyện chính · "Vành Đai Đỏ" (5 hồi, 20 nhiệm vụ)
 
@@ -1063,22 +1065,30 @@ Chỉ có khi mở game qua link Claude artifact.
 
 ## Đồ họa
 
-Vào **ESC** → **ĐỒ HỌA** để chọn **THẤP / VỪA / CAO** hoặc **TỰ ĐỘNG**. Máy yếu hoặc thấy giật thì chọn THẤP: hình kém đẹp hơn nhưng chạy mượt hơn.
+Bấm **Esc** hoặc chạm **Ⅱ** để tạm dừng. Mỗi lần bấm **ĐỒ HỌA**, game chuyển sang mức kế tiếp theo thứ tự **TỰ ĐỘNG → CAO → ULTRA → VỪA → THẤP** rồi quay về **TỰ ĐỘNG**.
 
-- Mức **VỪA** và **CAO** có bóng đổ của nhà, cây, xe, người dưới nắng (ban đêm không có bóng), đèn và biển neon tỏa sáng (bloom), màu sắc được chỉnh theo giờ trong ngày, xe và kính tòa nhà bóng loáng, cạnh hình mịn (khử răng cưa). Mức THẤP tắt các hiệu ứng này để chạy nhẹ hơn.
-- **Nước biển và sông như thật** (VỪA, CAO): có sóng, phản chiếu nhà, thuyền, bầu trời, thấy đáy ở chỗ nông, có bọt sóng ven bờ. Góc khuất có bóng tối, nhìn về phía mặt trời thấy tia nắng. Mặt trời mọc đông lặn tây nên bóng đổ dài ngắn theo giờ.
-- Mức **CAO** tải thêm ảnh bề mặt nét gấp đôi sau khi vào game (đường, tường, gạch, cỏ) và ảnh quần áo nét gấp đôi.
-- **Mặt, tóc, tay** của mọi người dùng ảnh quét nét riêng ở cả ba mức. Mức VỪA và CAO thấy thêm vân vải (bò, dệt kim, cotton), nếp gấp, ánh trên mắt và tóc khi đứng gần. Kính, khẩu trang, mũ được dựng vừa từng khuôn đầu.
+| Mức | Hiệu ứng và độ chi tiết |
+| --- | --- |
+| **TỰ ĐỘNG** | Game chọn mức phù hợp với thiết bị và hiện mức đang dùng trong ngoặc. |
+| **THẤP** | Giảm mật độ xe và người, tắt bóng đổ và hiệu ứng phản chiếu trên đường ướt. |
+| **VỪA** | Có bóng đổ dưới nắng, ánh đèn tỏa sáng, sóng nước và phản chiếu trên đường ướt. |
+| **CAO** | Tầm nhìn xa hơn, phố đông hơn, bóng đổ rõ hơn. Trên máy tính, game tải thêm ảnh bề mặt độ nét cao và có thể mô phỏng nhà cửa, cây ven đường phản chiếu trên xe. |
+| **ULTRA** | Tầm nhìn xa nhất và bóng đổ chi tiết nhất. Trên điện thoại, chọn mức này để thấy nhà cửa và cây ven đường phản chiếu trên xe nếu trình duyệt hỗ trợ. |
+
+Trên điện thoại, game giới hạn độ phân giải cảnh 3D và số xe, người đi đường theo từng mức. Các mức **CAO** và **ULTRA** trên điện thoại dùng ảnh bề mặt tiêu chuẩn để tiết kiệm bộ nhớ.
+
+Để xem chi tiết mới, đi bộ sát các quầy hàng có đèn treo và tủ trưng bày. Nhìn gần sẽ thấy đường may và nếp gấp trên quần áo, vành xe và vết vá trên mặt đường. Khi trời mưa, đèn hậu hắt ánh đỏ xuống nhựa đường ướt. Khi anh ôm cua, góc nhìn sau xe nghiêng nhẹ theo chuyển động của xe.
+
+- Ở mức **VỪA** trở lên, mặt nước có sóng, phản chiếu bầu trời, nhà cửa và thuyền. Ở chỗ nông, anh có thể thấy đáy và bọt sóng ven bờ.
+- Ở cự ly gần, anh có thể thấy vân vải, ánh sáng trên mắt và tóc. Kính, khẩu trang và mũ được dựng theo từng khuôn mặt.
+
 - Lần đầu mở game có thanh **ĐANG TẢI** kèm phần trăm. Mạng yếu tải dở thì bấm vào dòng chữ để tải lại.
 - Mưa nhiều hay ít, có vòng gợn nước trên mặt đường hay không cũng tùy mức đồ họa.
 - **Phố có thêm 8 kiểu nhà Việt**: nhà kính, nhà tập thể cũ có chuồng cọp, nhà kiểu Pháp, nhà cấp bốn, khách sạn mini, nhà gạch mộc, nhà tân cổ điển, nhà đang xây.
 - **Xe mới ngoài phố**: xe bán tải, xe tải thùng kín, xe tải mui bạt, xe ben chở cát, xe cứu thương. Cướp lái được như xe khác.
 - **Người đi phố mỗi người một kiểu**: khẩu trang, kính, mũ lưỡi trai, tai nghe, ba lô, túi đeo chéo, túi ni lông.
 - **Nhà phố và đồ vật ngoài đường dựng như thật**: tường sơn cũ có vệt nước mưa, gạch ốp, cửa cuốn, cửa sổ có khung và rèm, ban công, mái tôn, biển hiệu tôn sơn, mái che. Ngoài phố có cục nóng điều hòa, ống nước, bồn nước, thùng rác, túi rác, thùng giấy, chậu cây, ghế nhựa, trụ nước cứu hỏa, tủ điện, lốp xe, ghế đá. Đêm xuống, một số cửa sổ sáng đèn.
-- **KHUNG HÌNH** (trong menu **ESC**):
-  - **CÂN BẰNG**: giữ khoảng 60 khung hình/giây với hình nét nhất.
-  - **CAO NHẤT**: cố chạy bằng tần số quét của màn hình (120, 144, 165 Hz...). Khi cần, game tự giảm độ phân giải để đạt được. Góc màn hình hiện số khung hình/giây (FPS) và độ phân giải đang dùng (%).
-  - Dù màn hình nhanh hay chậm, xe vẫn chạy giống hệt nhau, vì vật lý luôn tính 120 lần mỗi giây.
+- Trong phần **KHUNG HÌNH**, chọn **CÂN BẰNG** để giới hạn ở 60 khung hình/giây hoặc **CAO NHẤT** để chạy theo tốc độ trình duyệt cho phép. Ở mức **CAO NHẤT**, góc màn hình hiện tốc độ khung hình (FPS) và tỷ lệ độ phân giải đang dùng. Safari có thể giới hạn tốc độ ngay cả trên màn hình 120 Hz.
 - **Để game chạy nhanh nhất trên laptop Windows có card rời** (ví dụ RTX 3050):
   - Cắm sạc. Chọn chế độ nguồn **Best performance**.
   - Vào **Settings → System → Display → Graphics**, chọn trình duyệt (Chrome hoặc Edge), chọn **High performance**, rồi tắt hẳn trình duyệt và mở lại.

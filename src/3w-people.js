@@ -10,6 +10,46 @@ const RP_MEN = [], RP_WOM = [];
 // cloth weave of shirt and trousers (r denim, g knit, b woven cotton; 3o2-matdata.js), how strong
 const RP_FAB = { nathan: [0, 0.9, 0.1, 1, 0, 0], manuel: [0, 1, 0, 1, 0, 0], eric: [0, 0, 0.8, 0, 0, 1], tuan: [0, 0, 0.8, 0, 0, 1], sophia: [0, 0, 0.7, 1, 0, 0], carla: [0, 0.3, 0.6, 0, 0, 0.9], claudia: [0, 0, 0.7, 0, 0, 1], lan: [0, 0, 0.7, 0, 0, 1] };
 const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
+// The rest position vBP is measured in centimetres. The stitches, wear and print therefore
+// follow the bones, including in the mirror. Use the pixel footprint to fade out narrow stripes.
+const RP_SURFACE_GLSL = `
+    if (uFine > 0.0 && distance(vPos, uCam) < 180.0) {
+      float pxCM = max(0.045, 5.0 * (length(dpx) + length(dpy)));
+      float fine = 1.0 - smoothstep(0.42, 1.8, pxCM);
+      float nearBody = 1.0 - smoothstep(90.0, 180.0, distance(vPos, uCam));
+      float ax = abs(vBP.x);
+      if (vHM == 3 && skn < 0.85 && fine > 0.0) {
+        // Clumps follow the crown and separate near the temples. Preserve the original hair colour.
+        float grain = dot(vBP, vec3(0.82, 0.2, 0.34)) + sin(vBP.y * 0.38 - vBP.z * 0.25);
+        float strand = sin(grain * 4.1) * (1.0 - smoothstep(0.18, 0.78, pxCM));
+        base *= 1.0 + (strand * 0.145 + 0.09 * sin(grain * 2.3 + 1.7)) * fine * (1.0 - skn);
+      }
+      if (!hd && dt > 0.2 && clo > 0.0) {
+        float den = uFabP.r * m.g, shirt = m.r * (1.0 - vSl);
+        // Faded knee panels, twill on the outseam and small compression folds above the waist.
+        float knee = (1.0 - smoothstep(2.0, 16.0, abs(vBP.y - 50.0))) * smoothstep(1.0, 7.0, vBP.z);
+        float seam = (1.0 - smoothstep(0.15, 0.7 + pxCM, abs(vBP.z + 1.0))) * smoothstep(11.0, 16.0, ax);
+        float crease = sin(vBP.y * 1.04 + ax * 0.52 + sin(ax * 0.29 - vBP.y * 0.19) * 2.2);
+        float fold = (1.0 - smoothstep(1.0, 17.0, abs(vBP.y - 107.0))) * (0.4 + 0.6 * smoothstep(4.0, 14.0, ax));
+        base *= 1.0 + nearBody * (den * (0.15 * knee + 0.3 * fine * seam) + 0.078 * shirt * crease * fold * (1.0 - smoothstep(1.1, 3.0, pxCM)));
+        base += vec3(0.018, 0.023, 0.033) * den * knee * nearBody;
+        // Minh's original tee only: a screen-printed sunset over the high rises, skyline reflected in water.
+        if (vDyeS.a > 1.1 && vDyeS.a < 1.4 && shirt > 0.4 && vBP.z < -5.0) {
+          vec2 p = vBP.xy - vec2(0.0, 129.0);
+          float aa = clamp(pxCM * 0.58, 0.11, 2.0);
+          float disc = 1.0 - smoothstep(10.4 - aa, 10.4 + aa, length(p));
+          float tower = max(5.2 - 6.0 * step(1.43, abs(p.x + 1.8)), 2.8 - 4.0 * step(1.52, abs(p.x - 3.5)));
+          float roof = max(tower, -1.4 - 2.3 * step(0.74, fract((p.x + 0.7) * 0.27)));
+          float city = 1.0 - smoothstep(roof - aa, roof + aa, p.y);
+          vec3 ink = mix(vec3(1.0, 0.53, 0.17), vec3(1.0, 0.91, 0.66), smoothstep(-3.0, 8.0, p.y));
+          ink = mix(ink, vec3(0.12, 0.085, 0.137), city);
+          float waves = smoothstep(0.15, 0.75, cos(p.y * 3.0 + sin(p.x * 0.6) * 0.22));
+          ink = mix(ink, vec3(0.98, 0.63, 0.27), (1.0 - smoothstep(-6.1, -5.5, p.y)) * waves * fine);
+          base = mix(base, ink * f.x * (1.0 + 0.2 * wv), 0.88 * disc * nearBody * shirt);
+        }
+      }
+    }
+`;
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr;
 uniform mat4 uVP; uniform highp sampler2D uBones;
@@ -150,6 +190,8 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   }
   const q = o + RP_KD * 4;
   D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
+  // Dye strength is clamped to 1 in the fragment shader, 2 is reserved for uniforms.
+  if (me && dyeS && !sl && mi === RP_IDX.manuel && !P.look.fit && !P.look.tien && P.look.shirt === '#d7263d') D[q + 3] = 1.25;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
@@ -203,6 +245,11 @@ function rpLife(st, x, z, a, moving, o, ex) {
   if (dt > 0) {
     const w = clamp(wrapAng(a - st.la) / dt, -6, 6), v = moving ? st.v : 0, ac = clamp((v - st.lv) / dt / 90, -1, 1), k = Math.min(1, dt * 7);
     st.ln += ((moving ? clamp(-w * v * 0.0013, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? ac * 0.1 : 0) - st.lf) * k;
+    // Eyes lead the turn and settle before the shoulders. Suppress isolated heading jumps
+    // (spawning, warps) and keep the view through the player's eyes stable.
+    const lead = !o.fp && moving && !o.gun && !o.blade && !o.punch && Math.abs(wrapAng(a - st.la)) < 0.72
+      ? clamp(w * 0.088, -0.27, 0.27) * smooth01(v, 2, 17) : 0;
+    st.lead = lerp(st.lead || 0, lead, 1 - Math.exp(-dt * (lead ? 11 : 6)));
     st.la = a; st.lv = v; st.still = moving ? 0 : st.still + dt;
     if (o.hp !== undefined) { if (st.hp !== undefined && o.hp < st.hp - 0.5) st.hit = 0.33; st.hp = o.hp; } if (st.hit > 0) st.hit -= dt;
   }
@@ -227,6 +274,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   let nod = act === 'cower' ? 0.5 : act === 'sky' ? -0.52 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : act === 'puff' ? -0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
+  if (!want && !o.fp && !o.see && !act && !sit && !o.gun && o.look === undefined) want = st.lead || 0;
   if (!want && !o.gun && !act && st.still > 1) want = Math.sin(tb * 0.23) * Math.max(0, Math.sin(tb * 0.41)) * 0.6;   // looks about
   st.hy += (want - st.hy) * Math.min(1, L.dt * 5); st.nd = (st.nd || 0) + (nod - (st.nd || 0)) * Math.min(1, L.dt * 6);
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (act === 'puff' ? 5.1 : st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;

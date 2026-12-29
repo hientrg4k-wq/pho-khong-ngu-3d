@@ -44,10 +44,47 @@ class NMB {
   done(name) { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < this.P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], this.P[i]); mx[i % 3] = Math.max(mx[i % 3], this.P[i]); }
     KIT.models[name] = { nm: 1 }; KITD[name] = { P: new Float32Array(this.P), M: new Uint8Array(this.M), I: new Uint16Array(this.I), mn, mx, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]] }; }
 }
+// A recessed shop, seen from the pavement through an open serving window.
+// The solid counter stays on the collision boundary of the existing lot.
+// Interior, pendant lamps and shelves are part of the instanced house mesh.
+function nmCounter(b, z, width, coffee) {
+  const W = NM_W, x = -1.95, end = x + width, back = z + 1.94;
+  const wood = coffee ? 'wood' : 'green_wood', body = coffee ? 'tijolo' : 'wall';
+  b.box(-W, 0, z, x, 2.9, back, body, 'bkt');
+  b.box(end, 0, z, W, 2.9, back, body, 'bkt');
+  b.box(-W, 2.9, z, W, 3.05, back, body, 'kt');
+  b.box(x, 0, z, end, 0.94, z + 0.61, wood);
+  b.box(x - 0.06, 0.94, z - 0.16, end + 0.06, 1.02, z + 0.72, 'stone', '');
+  for (let u = x + 0.07; u < end - 0.07; u += 0.19)
+    b.box(u, 0.1, z - 0.055, u + 0.045, 0.92, z, 'gold_metal', 'bkt');
+  b.pane(x, 0.1, end, 2.89, back - 0.015, coffee ? 'green_wood' : 'wood');
+  b.box(x, 0.9, back - 0.52, end, 1.01, back, 'wood');
+  for (const y of [1.44, 1.94]) {
+    b.box(x + 0.05, y, back - 0.27, end - 0.05, y + 0.06, back, 'wood', '');
+    b.box(x + 0.08, y - 0.035, back - 0.23, end - 0.08, y, back - 0.15, 'light', 't');
+    for (let i = 0; i < 9; i++) {
+      const u = x + 0.13 + (width - 0.26) * i / 9, v = y + 0.22 + (i % 3) * 0.07;
+      b.box(u, y + 0.06, back - 0.2, u + 0.14, v, back - 0.06, ['white_frame', 'amarelo', 'tijolo', 'gold_metal'][i % 4], 'bk');
+    }
+  }
+  for (const u of [x + 0.57, end - 0.57]) {
+    b.box(u - 0.012, 2.4, z + 0.57, u + 0.012, 2.9, z + 0.6, 'metal', 'bt');
+    b.box(u - 0.15, 2.25, z + 0.43, u + 0.15, 2.42, z + 0.74, 'gold_metal', '');
+    b.box(u - 0.13, 2.19, z + 0.45, u + 0.13, 2.25, z + 0.72, 'light', 't');
+    b.box(u - 0.06, 1.02, z + 0.14, u + 0.06, 1.17, z + 0.26, 'mail');
+  }
+  b.box(x + 0.95, 1.02, z + 0.16, x + 1.53, 1.4, z + 0.58, 'steel');
+  b.pane(x + 0.97, 1.06, x + 1.51, 1.26, z + 0.15, 'metal');
+  b.pane(x + 1.03, 1.29, x + 1.2, 1.33, z + 0.15, 'light');
+}
+
 const NM_MAKE = {
   // four floors of glass, slats of wood beside it, glass balconies with plants
   vn_kinh(b) {
-    const W = NM_W, z = -NM_D + 0.5, H = 13; b.box(-W, 0, z, W, H, NM_D, 'wall', 'b'); b.shutter(-1.95, 1.2, 2.9, z - 0.01); b.pane(1.4, 0.05, 2.1, 2.7, z - 0.02, 'wood');
+    const W = NM_W, z = -NM_D + 0.5, H = 13;
+    b.box(-W, 0, z + 1.94, W, 3.05, NM_D, 'wall', 'bt');
+    b.box(-W, 3.05, z, W, H, NM_D, 'wall', 'b');
+    nmCounter(b, z, 3.15, false); b.pane(1.4, 0.05, 2.1, 2.7, z - 0.02, 'wood');
     for (let f = 1; f < 4; f++) { const y = 0.3 + f * 3.3; b.box(-W, y - 0.3, z - 0.95, W, y, z, 'white_frame', ''); b.win(-1.1, y + 0.05, 2.05, y + 2.6, z, 'metal'); for (let i = 0; i < 6; i++) b.box(-2.15 + i * 0.16, y, z - 0.16, -2.09 + i * 0.16, y + 2.95, z, 'wood'); b.pane(-W, y, W, y + 0.95, z - 0.92, 'glass'); b.box(-W, y + 0.95, z - 0.95, W, y + 1, z - 0.89, 'steel', ''); if (f & 1) b.plant(-1.7, y, z - 0.6, 0.34); else b.plant(1.75, y, z - 0.6, 0.38); }
     b.box(-W, H, z - 0.95, W, H + 0.35, z + 0.2, 'white_frame', ''); b.box(-W, H, z + 0.2, W, H + 0.9, z + 0.35, 'wall'); b.box(-1.2, H, 1, 1.2, H + 2.4, 3.8, 'wall'); b.tank(1.2, H, -1.6); for (let i = 0; i < 4; i++) b.plant(-1.8 + i * 1.1, H + 0.35, z - 0.4, 0.4);
   },
@@ -85,7 +122,10 @@ const NM_MAKE = {
   },
   // bare brick and breeze blocks, a tree in the front bay: the kind of house cafes like
   vn_gachmoc(b) {
-    const W = NM_W, z = -NM_D + 0.9, H = 10; b.box(-W, 0, z, W, H, NM_D, 'tijolo', 'b'); b.box(-W, 0, z - 0.1, W, 0.3, z, 'concreto'); b.pane(-1.9, 0.3, 0.7, 2.8, z - 0.02, 'glass'); b.box(-0.65, 0.3, z - 0.1, -0.57, 2.8, z, 'metal'); b.pane(0.95, 0.05, 1.9, 2.6, z - 0.03, 'wood'); b.box(-W, 2.95, z - 0.9, W, 3.2, z, 'concreto', '');
+    const W = NM_W, z = -NM_D + 0.9, H = 10;
+    b.box(-W, 0, z + 1.94, W, 3.05, NM_D, 'tijolo', 'bt');
+    b.box(-W, 3.05, z, W, H, NM_D, 'tijolo', 'b');
+    nmCounter(b, z, 2.65, true); b.pane(0.95, 0.05, 1.9, 2.6, z - 0.03, 'wood'); b.box(-W, 2.95, z - 0.9, W, 3.2, z, 'concreto', '');
     const y0 = 3.5; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const x = -2.05 + c * 0.32, y = y0 + r * 0.32; b.box(x, y, z - 0.75, x + 0.32, y + 0.05, z - 0.6, 'telha', ''); b.box(x, y + 0.05, z - 0.75, x + 0.05, y + 0.32, z - 0.6, 'telha', 'bt'); } b.pane(-2, y0, 0.5, y0 + 2.6, z - 0.02, 'glass'); b.win(1, 3.6, 1.95, 5.8, z, 'metal');
     b.box(-W, 6.5, z - 0.9, W, 6.72, z, 'concreto', ''); b.win(-1.9, 7, 1.9, 9.3, z, 'metal'); b.rail(-W, W, 6.72, z - 0.86, 'metal', 0.2); for (const x of [-1.9, -1, 1.8]) b.plant(x, 6.72, z - 0.5, 0.4); b.plant(1.5, 3.2, z - 0.5, 0.42);
     b.box(-W, H, z - 0.2, W, H + 0.25, z + 0.3, 'concreto', ''); for (let i = 0; i < 5; i++) b.plant(-1.8 + i * 0.9, H + 0.25, z + 0.2, 0.5); b.box(-W, H + 2.3, z + 1, W, H + 2.4, 1, 'wood', ''); for (const x of [-2.1, 2.1]) for (const q of [z + 1.1, 0.9]) b.box(x - 0.05, H, q - 0.05, x + 0.05, H + 2.3, q + 0.05, 'metal', 'bt');

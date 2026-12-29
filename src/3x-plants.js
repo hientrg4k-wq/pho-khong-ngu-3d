@@ -41,19 +41,28 @@ function leafCard(g, x, y, z, ux, uy, uz, vx, vy, vz, tile, turn, nf, cols, sw) 
 const leafRnd = (s, i, k) => (hash3(s, i, k) % 1000) / 1000;
 // the leaves of one crown (radius r, squashed by sy); phones get fewer, larger cards
 function leafCloud(cx, cy, cz, r, sy, col, seed, tile) {
-  const g = chunkAt(cx, cz).g.leaf, n = Math.round(clamp(8 + r * 0.75, 9, 24) * (LOWEND ? 0.55 : 1)), big = LOWEND ? 1.28 : 1, c = leafCol(col), ry = r * sy;
+  const g = chunkAt(cx, cz).g.leaf, n = Math.round(clamp(8 + r * 0.75, 9, 24) * (PHONE_HI ? 0.72 : LOWEND ? 0.55 : 1)), big = PHONE_HI ? 1.13 : LOWEND ? 1.28 : 1, c = leafCol(col), ry = r * sy;
+  // Cooler, denser heart underneath and younger, warmer growth on the rim.
+  const gold = (hash3(seed, 120, 3) % 100) * 0.002, tall = Math.max(1, ry * 2.2);
   tile = tile || (seed & 1 ? 'broad' : 'heart');
   const nf = (X, Y, Z) => { const a = (X - cx) / r, b = (Y - cy) / (ry * 1.1) + 0.25, d = (Z - cz) / r, l = Math.hypot(a, b, d) || 1; return [a / l, b / l, d / l]; };
   for (let i = 0; i < n; i++) {
     // points spread evenly over the ball (golden angle), a few of them deeper inside
-    const h = 1 - (i + 0.5) / n * 1.8, a = i * 2.39996 + seed % 63, q = Math.sqrt(Math.max(0, 1 - h * h)), d = 0.62 + leafRnd(seed, i, 1) * 0.3;
+    const h = 1 - (i + 0.5) / n * 1.8, a = i * 2.39996 + seed % 63, q = Math.sqrt(Math.max(0, 1 - h * h)), d = 0.59 + leafRnd(seed, i, 1) * 0.43;
     const dx = Math.cos(a) * q, dz = Math.sin(a) * q, x = cx + dx * r * d, y = cy + h * ry * d, z = cz + dz * r * d;
     // the card faces outward, tipped at random
     let nx = dx + leafRnd(seed, i, 2) - 0.5, ny = h * 0.8 + 0.35 + (leafRnd(seed, i, 3) - 0.5) * 0.9, nz = dz + leafRnd(seed, i, 4) - 0.5; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     let ux = nz, uz = -nx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
     const vx = ny * uz, vy = nz * ux - nx * uz, vz = -ny * ux, s = (r * (0.5 + leafRnd(seed, i, 5) * 0.2) + 1.6) * big, t = 0.86 + leafRnd(seed, i, 6) * 0.26;
-    const cols = (X, Y, Z) => { const k = t * (0.52 + 0.5 * clamp(0.5 + (Y - cy) / (ry * 2.2), 0, 1)); return [Math.min(1, c[0] * k * (1 + (t - 1) * 0.5)), Math.min(1, c[1] * k), c[2] * k]; };
-    leafCard(g, x, y, z, ux * s, 0, uz * s, vx * s, vy * s, vz * s, tile, hash3(seed, i, 7) & 3, nf, cols, clamp((y - 8) / 90, 0.1, 0.8));
+    const cols = (X, Y, Z) => {
+      const top = clamp(0.5 + (Y - cy) / tall, 0, 1), k = t * (0.46 + 0.66 * top);
+      return [Math.min(1, c[0] * k * (0.84 + gold + top * 0.36)),
+        Math.min(1, c[1] * k), Math.min(1, c[2] * k * (1.22 - top * 0.34))];
+    };
+    // The root of a twig follows the branch, its free end flutters farther.
+    const bend = clamp((y - 8) / 90, 0.09, 0.78), w = s * (0.72 + d * 0.28);
+    leafCard(g, x, y, z, ux * w, 0, uz * w, vx * s, vy * s, vz * s, tile,
+      hash3(seed, i, 7) & 3, nf, cols, q => bend * (q > 1 ? 1.12 : 0.56));
   }
 }
 // a pine or fir from height z0: whorls of drooping boughs, shorter toward the tip; snow 0..1 whitens them
@@ -154,7 +163,7 @@ function grassRun(G0, ahead, hole) {
     // each tuft comes in at a distance of its own, over a long stretch
     const q = D[o + 7], e = R * (far ? 0.72 + (q % 29) / 104 : 0.6 + (q % 29) / 73), grow = 1 - smoothstep(e * 0.62, e, dd), s = (kind === 2 ? 0.8 : 1) * (0.75 + (q % 31) / 60) * grow; if (s < 0.06) continue;
     if (far) { instPush(GRASS.far, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.75 + (q % 17) / 45); continue; }
-    if (kind === 3 && q % 23 === 0 || kind === 2 && q % 41 === 0) instPush(GRASS.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
+    if (kind === 3 && q % (GFX.ultra ? 12 : 23) === 0 || kind === 2 && q % (GFX.ultra ? 24 : 41) === 0) instPush(GRASS.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
     else instPush(GRASS.mesh, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.8 + (q % 17) / 40);
   }
 }
@@ -176,7 +185,7 @@ function leavesDraw(mir) {
   if (!LEAF.on) return;
   gl.disable(gl.CULL_FACE);
   let any = false;
-  for (const c of VIS) if (c.m.leaf) { if (!any) { leafState(P_LITA); any = true; } gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, gl.UNSIGNED_INT, 0); R3.calls++; R3.tris += c.m.leaf.tris; }
+  for (const c of VIS) if (c.m.leaf) { if (!any) { leafState(P_LITA); any = true; } gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, c.m.leaf.type, 0); R3.calls++; R3.tris += c.m.leaf.tris; }
   ruLeaves();   // the forest (6zzd-rung.js)
   if (GFX.level !== 'low' && !mir) grassDraw();   // LOW (weak phones): leaves, but no grass and no leafy shadows
   if (R3.prog === P_LITA) { gl.uniform1f(P_LITA.u.uLeaf, 0); gl.uniform2f(P_LITA.u.uSway, 0, 0); }
@@ -188,6 +197,6 @@ function leavesDepth(vp, list) {
   gl.useProgram(P_DEPTHA.p); R3.prog = P_DEPTHA; P_DEPTHA.frame = -1;
   gl.uniformMatrix4fv(P_DEPTHA.u.uVP, false, vp); gl.uniformMatrix4fv(P_DEPTHA.u.uModel, false, R3.ident); gl.uniform1i(P_DEPTHA.u.uInst, 0); gl.uniform1i(P_DEPTHA.u.uMap, 0); gl.uniform2f(P_DEPTHA.u.uSway, R3.time, windK());
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LEAF.tex); gl.disable(gl.CULL_FACE);
-  for (const c of list) { gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, gl.UNSIGNED_INT, 0); R3.calls++; }
+  for (const c of list) { gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, c.m.leaf.type, 0); R3.calls++; }
   gl.enable(gl.CULL_FACE);
 }

@@ -12,10 +12,13 @@ let OVDPR = 1;
 function resize() {
   VW = Math.max(1, window.innerWidth); VH = Math.max(1, window.innerHeight);
   DPR = Math.min(2, Math.min(2, window.devicePixelRatio || 1) * QUAL);
+  // Keep DOM and HUD at native CSS resolution, cap only the expensive 3-D layer.
+  if (LOWEND) DPR = Math.min(DPR, Math.sqrt(gfx().pixels / (VW * VH)));
   CW = Math.max(1, Math.round(VW * DPR)); CH = Math.max(1, Math.round(VH * DPR));
-  cv.width = CW; cv.height = CH;
+  if (cv.width !== CW) cv.width = CW; if (cv.height !== CH) cv.height = CH;
   OVDPR = Math.min(2, window.devicePixelRatio || 1);
-  ovl.width = Math.round(VW * OVDPR); ovl.height = Math.round(VH * OVDPR);
+  if (ovl.width !== Math.round(VW * OVDPR)) ovl.width = Math.round(VW * OVDPR);
+  if (ovl.height !== Math.round(VH * OVDPR)) ovl.height = Math.round(VH * OVDPR);
   sizeMini();
   if (G.state === 'map') drawBigMap();
 }
@@ -77,6 +80,23 @@ function camLook(dx, dy) {
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
 }
+// A damped chase mount. Steering inertia follows measured lateral acceleration,
+// while road chatter follows distance travelled, even when the game slows down.
+const chaseMount = { car: null, pace: 0, lean: 0, pitch: 0, lift: 0, shift: 0 };
+function chaseMotion(v, dt) {
+  const m = chaseMount;
+  if (m.car !== v) { m.car = v; m.pace = m.lean = m.pitch = m.lift = m.shift = 0; }
+  if (!v) return null;
+  const speed = Math.max(0, v.vf || 0), amount = smoothstep(48, 390, speed) * (1 - smoothstep(0.13, 0.75, Math.abs(CAM.look)));
+  const k = 1 - Math.exp(-dt * 5.4), sus = v.sus;
+  m.pace += (amount - m.pace) * k;
+  m.lean += (amount * clamp((v.ay || 0) / 185, -1, 1) - m.lean) * k;
+  m.pitch += (amount * clamp((sus && sus.p || 0) * 0.24, -0.015, 0.015) - m.pitch) * k;
+  const track = sus ? sus.odo : 0, texture = (v._air ? 0 : m.pace) * (v.boost ? 1.16 : 0.85);
+  m.lift = texture * (Math.sin(track * 0.062) * 0.063 + Math.sin(track * 0.109) * 0.037 + clamp(sus && sus.y || 0, -0.8, 0.8) * 0.43);
+  m.shift = texture * (Math.sin(track * 0.046) * 0.049 + Math.sin(track * 0.083) * 0.022);
+  return m;
+}
 function updateCamera(dt) {
   const title = G.state === 'title' || !P.active;
   let tx = cam.x, ty = cam.y, th = 14, want = null, L = 44, speed = 0, foot = false;
@@ -97,6 +117,7 @@ function updateCamera(dt) {
   CAM.gl = (CAM.gl || 0) + (((title || P.car || gunAiming()) ? 0 : (CAM.glance || 0) * 1.4) - (CAM.gl || 0)) * (1 - Math.exp(-dt * 8));
   if (!title && fpView()) { CAM.fpOk = true; fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
+  const mount = chaseMotion(!REDUCED_MOTION && !title && CAM.mode < 2 && P.car && !P.car.dead && !P.car.flip && !P.car.upside ? P.car : null, dt);
   if (want !== null) {
     // vehicles: the camera swings in behind; a manual look-around springs back after a moment
     if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((CAM.mode === 2 ? 1.05 : CAM.mode === 1 ? 0.42 : 0.2) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
@@ -118,6 +139,7 @@ function updateCamera(dt) {
   const aimCam = foot && CAM.mode === 0 && gunAiming();
   let dist = title ? 70 + L * 1.2 : want !== null ? 46 + L * 0.85 + Math.min(speed, 500) * 0.035 : (aimCam ? 32 : gan ? 44 + Math.min(Math.hypot(P.vx, P.vy), 72) * 0.07 : 54);
   let pitch = title ? 0.3 : CAM.pitch, lookUp = 0;
+  if (mount && CAM.mode === 0) pitch -= 0.053 * mount.pace + mount.pitch;
   if (pitch < -0.12) { lookUp = pitch + 0.12; pitch = -0.12; }   // looking up at the sky: the camera stays low behind the player, only the view tips back
   if (VH > VW * 1.05 && !title) dist *= 1.22;
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
@@ -164,6 +186,13 @@ function updateCamera(dt) {
   if (nha || foot && !title) CAM.hide = Math.hypot(eye[0] - P.x, eye[1] - 15.5 - (P.ez || 0), eye[2] - P.y) < 6.5;
   if (!nha && !CV.k) camPeek(tx, tz + 10, ty, foot ? aimCam ? 10 : 7 : clamp(L * 0.3, 10, 22));
   sungEye(eye, f, 1.6);
+  if (mount && mount.pace > 0.001) {
+    // Keep the centre of the road in view. Fade the mount out at walls and on turns of the free camera.
+    const k = smoothstep(0.45, 0.95, CAM.coll) * (CAM.mode === 1 ? 0.5 : 1);
+    const roll = mount.lean * 0.021 * k;
+    CAM.up3 = [-sy2 * roll, 1, cy2 * roll];
+    eye[0] -= sy2 * mount.shift * k; eye[2] += cy2 * mount.shift * k; eye[1] += mount.lift * k;
+  }
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
   if (lookUp < -0.001) { const q = tgt.map((v, i) => v - eye[i]), l = Math.hypot(...q) || 1, e = Math.asin(clamp(q[1] / l, -1, 1)) - lookUp, h = Math.hypot(q[0], q[2]) || 1, c = Math.cos(e); CAM.tgt = [eye[0] + q[0] / h * c * l, eye[1] + Math.sin(e) * l, eye[2] + q[2] / h * c * l]; }
@@ -205,15 +234,16 @@ function updateLighting() {
     R3.sunCol = [0.17, 0.27, 0.18]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
     return;
   }
-  const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.021, 0.034, 0.084], nHor = [0.095, 0.118, 0.21], duskHor = [1.05, 0.55, 0.28], duskZen = [0.25, 0.25, 0.48];
+  const dayZen = [0.225, 0.515, 0.86], dayHor = [0.78, 0.87, 0.95], nZen = [0.015, 0.026, 0.071], nHor = [0.078, 0.106, 0.19], duskHor = [1.02, 0.555, 0.295], duskZen = [0.205, 0.215, 0.45];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
-  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.265, 0.295, 0.42], k), [0.66, 0.5, 0.5], du * 0.5);
-  R3.gnd = mix3([0.52, 0.49, 0.43], [0.125, 0.12, 0.13], k);
-  R3.sunCol = mix3(mix3([0.92, 0.85, 0.71], [0.16, 0.19, 0.29], k), [1.15, 0.6, 0.28], du * 0.65);
+  R3.sky = mix3(mix3([0.61, 0.705, 0.845], [0.265, 0.295, 0.42], k), [0.61, 0.5, 0.555], du * 0.5);
+  R3.gnd = mix3([0.50, 0.465, 0.425], [0.125, 0.12, 0.13], k);
+  const gold = Math.max(du * 0.65, smoothstep(0.41, 0.08, TV.sun[1]) * smoothstep(-0.05, 0.08, TV.sun[1]) * 0.8);
+  R3.sunCol = mix3(mix3([1.0, 0.918, 0.815], [0.16, 0.19, 0.29], k), [1.16, 0.67, 0.32], gold);
   // the sun goes from east to west over the day (in small steps, so the shadows do not crawl), the moon follows its own way at night (3a3-troi.js)
-  { const t = clamp((Math.round(di.h * 40) / 40 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, 0.24 + Math.sin(t) * 0.62, 0.42] : tvMoonDir(); }
+  { const t = clamp((Math.round(di.h * 60) / 60 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, Math.max(0.17, Math.sin(t) * 0.86), 0.42] : tvMoonDir(); }
   { const s = R3.sunDir, l = Math.hypot(s[0], s[1], s[2]); R3.sunDir = [s[0] / l, s[1] / l, s[2] / l]; }
   const vk = gfx().view; R3.fog = [lerp(700, 420, k) * vk, lerp(2500, 1650, k) * vk];
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
@@ -228,12 +258,17 @@ function weatherLighting() {
   R3.wet = G.wet || 0; R3.rain = r; R3.cloud = cl;
   if (cl > 0.001) {
     // clouds: a grey sky, a weak sun, softer light
-    const grey = [0.3, 0.32, 0.36].map(c => c * (1 - n * 0.8));
+    const grey = mul3(mix3([0.345, 0.398, 0.48], [0.145, 0.202, 0.285], smoothstep(0.32, 1, r)), 1 - n * 0.78);
     R3.zen = mix3(R3.zen, grey, cl * 0.7); R3.hor = mix3(R3.hor, grey, cl * 0.55); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), cl * 0.6);
     R3.sunCol = mul3(R3.sunCol, 1 - cl * 0.62); R3.sky = mul3(R3.sky, 1 - cl * 0.12 * (1 - n));
     R3.stars *= 1 - cl;
   }
-  if (r > 0.001) R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+  if (r > 0.001) {
+    R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+    R3.sky = mix3(R3.sky, mul3([0.515, 0.612, 0.73], 1 - n * 0.5), r * 0.65);
+    R3.gnd = mul3(R3.gnd, 1 - r * 0.14);
+    R3.emiK = Math.max(R3.emiK, r * r * 0.36);
+  }
   if (fg > 0.001) {
     // fog: the view closes in and everything far fades into a pale (or, at night, dark blue) haze
     const mist = mul3(mix3([0.74, 0.76, 0.78], [0.1, 0.11, 0.15], n), 1 - r * 0.38);
@@ -275,7 +310,7 @@ function shadowPass() {
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    cityUse(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -289,11 +324,15 @@ function shadowPass() {
 }
 /* ---------- rain and wet-road reflections ---------- */
 function drawRain() {
+  if (HOMES.inside && nhaCam()) return;
   drawSnow();
   const r = CV.in ? 0 : (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
-  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t);
+  const gw = G.gust || 0, car = P.active && !CUT.on && P.car;
+  const dx = 40 + gw * 300 - (car ? car.vx : 0), dz = 22 + gw * 130 - (car ? car.vy : 0);
+  gl.uniform2f(u.uWind, dx, dz); gl.uniform1f(u.uLen, (2.2 + 3.4 * r) * Math.min(1.5, Math.hypot(dx, dz, 340) / 340));
   gl.uniform3f(u.uCol, lit * 0.8 + R3.fogCol[0] * 0.3, lit * 0.86 + R3.fogCol[1] * 0.3, lit + R3.fogCol[2] * 0.3);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(SKYVAO);
@@ -315,23 +354,67 @@ function drawSnow() {
   gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   R3.calls++;
 }
-// lamps and car lights mirrored on the wet road: long soft streaks running toward the camera
+// Spray flies off the rear tyres, following the actual track of the car in a slide.
+// Reuse the scene billboards, never put cosmetic particles in the game simulation.
+function wetSpray() {
+  const w = R3.wet || 0;
+  if (!gfx().wetRefl || w < 0.16 || CV.in || NFX.snow > 0.5 || HOMES.inside && nhaCam()) return;
+  const smoke = atCell(AT.smoke), lit = 0.91 - R3.night * 0.55;
+  for (const v of vehicles) {
+    if (!v.driver || v.dead || v.flip || v._air || v.speed < 65 || !sphereVisible(v.x, v.ez || 0, v.y, 75)) continue;
+    const d = dist2(v.x, v.y, R3.eye[0], R3.eye[2]);
+    if (d > 380 * 380) continue;
+    const k = smoothstep(60, 310, v.speed) * w * (1 - smoothstep(180 * 180, 380 * 380, d));
+    const c = Math.cos(v.a), s = Math.sin(v.a), rear = v.d.L * (v.vf < 0 ? 0.32 : -0.32);
+    const hw = v.type === 'moto' ? 0 : v.d.W * 0.39, count = v === P.car || d < 150 * 150 ? (GFX.ultra ? 7 : 5) : 2;
+    for (let side = -1; side <= (hw ? 1 : -1); side += 2) for (let i = 0; i < count; i++) {
+      const phase = (i + (G.t * 6 + (v.id || 0) * 0.17 + side * 0.24 + 1) % 1) / count;
+      const t = phase * 0.115, off = side * (hw + t * 27), h = 0.65 + k * phase * (10 - 5 * phase);
+      const x = v.x + c * rear - s * off - v.vx * t, y = v.y + s * rear + c * off - v.vy * t;
+      qPush(QB.billN, x, slopeZ(v, x, y) + h, y, 4 + phase * 16, smoke[0], smoke[1], side * phase * 2, 1.25,
+        lit, lit * 1.04, lit * 1.12, Math.sin(phase * Math.PI) * k * 0.25 * Math.min(1, 5 / count));
+    }
+  }
+}
+// The reflection of a light on a horizontal surface lies on the ray to its
+// virtual image under the road. Rough asphalt spreads this highlight along the ray.
 function wetReflections() {
   const q = QB.wet; q.count = 0;
-  const w = R3.wet || 0; if (w < 0.05 || !gfx().wetRefl || R3.night < 0.25) return;
+  const w = R3.wet || 0; if (w < 0.05 || !gfx().wetRefl || CV.in || HOMES.inside && nhaCam()) return;
   const ex = R3.eye[0], ez = R3.eye[2], k = w * R3.night, soft = atCell(AT.soft);
-  const streak = (x, z, len, wd, c, a) => {
+  const streak = (x, z, h, wd, c, a, v) => {
+    if (a < 0.02) return;
     const dx = ex - x, dz = ez - z, d = Math.hypot(dx, dz) || 1;
-    if (d > 900 || !sphereVisible(x, 1, z, len)) return;
-    qPush(q, x + dx / d * len * 0.45, 0.5, z + dz / d * len * 0.45, Math.atan2(dz, dx), len, wd, soft[0], soft[1], c[0] * a, c[1] * a, c[2] * a, a);
+    const y = R3.eye[1] - (v ? slopeZ(v, ex, ez) : 0);
+    if (y <= 0 || d < 5 || d > 820) return;
+    const t = h / (y + h), mx = x + dx * t, mz = z + dz * t, my = 0.49 + (v ? slopeZ(v, mx, mz) : 0);
+    const len = Math.min(v ? 85 : 180, d * 0.82, (v ? 18 : 40) + d * 0.24);
+    if (!sphereVisible(mx, my, mz, len)) return;
+    const alpha = a * smoothstep(0.3, 1.55, d / (y + h)) * (1 - smoothstep(350, 820, d));
+    if (alpha < 0.01) return;
+    const ang = Math.atan2(dz, dx);
+    qPush(q, mx, my, mz, ang, len, wd, soft[0], soft[1], c[0], c[1], c[2], alpha * 0.64);
+    if (d < 340 && GFX.level === 'high') qPush(q, mx, my, mz, ang, len * 0.55, wd * 0.35, soft[0], soft[1], c[0], c[1], c[2], alpha * 0.42);
   };
-  for (const h of LAMPHALO) if (dist2(h.x, h.z, ex, ez) < 800 * 800) streak(h.x, h.z, 70 + h.y * 1.2, 9, [1, 0.78, 0.48], 0.55 * k);
-  for (const v of vehicles) {
-    if (v.dead || dist2(v.x, v.y, ex, ez) > 600 * 600) continue;
-    const c = Math.cos(v.a), s = Math.sin(v.a), hl = v.d.L / 2;
-    if (v.driver) streak(v.x + c * hl, v.y + s * hl, 55, 7, [1, 0.95, 0.8], 0.5 * k);
-    streak(v.x - c * hl, v.y - s * hl, 38, 6, [1, 0.12, 0.1], 0.45 * k);
+  if (k > 0.05) {
+    for (const h of LAMPHALO) if (dist2(h.x, h.z, ex, ez) < 800 * 800) streak(h.x, h.z, h.y, 12, [1, 0.78, 0.48], 0.36 * k);
+    if (GFX.level === 'high') for (const h of SIGNGLOW) if (dist2(h.x, h.z, ex, ez) < 440 * 440) streak(h.x, h.z, h.y, clamp(h.s * 0.35, 10, 38), h.c, 0.25 * k);
   }
+  for (const v of vehicles) {
+    if (!v.driver || v.dead || v.flip || v._air || dist2(v.x, v.y, ex, ez) > 600 * 600) continue;
+    const c = Math.cos(v.a), s = Math.sin(v.a), hl = v.d.L / 2, hw = v.type === 'moto' ? 0 : v.d.W * 0.32;
+    const face = ((ex - v.x) * c + (ez - v.y) * s) / (Math.hypot(ex - v.x, ez - v.y) || 1);
+    const lm = lampMode(v, R3.night), head = lampK(v) * lm.k * (lm.hi ? 0.7 : 0.44) * w * smoothstep(-0.16, 0.6, face);
+    const brake = v.throttle < -0.2 && v.vf > 5;
+    const tail = v.dmgZ && v.dmgZ[1] > 0.7 ? 0 : smoothstep(-0.2, 0.5, -face) * (brake ? 0.68 * w : 0.29 * k);
+    QT.x = v._tx || 0; QT.y = v._ty || 0;
+    for (let side = -1; side <= (hw ? 1 : -1); side += 2) {
+      const x = v.x - s * hw * side, z = v.y + c * hw * side;
+      if (head > 0.02) streak(x + c * hl, z + s * hl, 6.6, 8, lampCol(v), head, v);
+      if (tail > 0.02) streak(x - c * hl, z - s * hl, 6.4, 7, [1, 0.085, 0.045], tail, v);
+    }
+  }
+  QT.x = QT.y = 0;
   q.dirty = true;
 }
 function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -399,6 +482,14 @@ function postEnd() {
   gl.uniform1i(F.u.uScene, 3); gl.uniform1i(F.u.uBloom, 4);
   gl.uniform1f(F.u.uBloomK, (0.08 + night * 0.24) * (1 + rain * 0.4));
   gl.activeTexture(gl.TEXTURE7); if (FX.shaded) gl.bindTexture(gl.TEXTURE_2D, FX.ao.t); gl.uniform1i(F.u.uAo, 7); { const s = R3.sunCol, c = R3.hor; gl.uniform4f(F.u.uAoK, (s[0] + c[0]) * 0.26, (s[1] + c[1]) * 0.25, (s[2] + c[2]) * 0.2, FX.shaded ? 0.7 : 0); }
+  // Depth is resolved above on both paths, including phones without MSAA.
+  const wet = R3.wet || 0, rays = FX.shaded && wet > 0.08 && !HOMES.inside && !CV.in
+    ? (LOWEND ? (GFX.ultra ? 12 : 8) : GFX.ultra ? 24 : GFX.level === 'high' ? 16 : 9) : 0;
+  gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, rays ? FX.depth.t : R3.white);
+  gl.uniform1i(F.u.uZ, 8); gl.uniform1i(F.u.uRays, rays); gl.uniform1f(F.u.uWetness, wet);
+  gl.uniform4f(F.u.uStreet,R3.proj[10],R3.proj[14],R3.tanX,R3.tanY);
+  gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
+  gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
   gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
   gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
   const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
@@ -422,10 +513,11 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); setupMatrices(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
+  wetSpray();
   shadowPass();
   GLOSS.k = R3.ao = POST.active ? 1 : 0; DET.k = DET.ready && gfx().detail ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
   if (MIR.cur !== null) mirRender();   // one car mirror a turn (3u2-guong.js), or the looking glass of a room (3u5-guongnha.js)
@@ -442,7 +534,7 @@ function drawScene(mir) {
   const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
-  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
+  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { cityUse(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
   VIS.sort((a, b) => a.d - b.d);
   const night = R3.night, glowK = 0.85 + night * 0.9, signK = 0.78 + night * 0.55;
   // tall things first (front to back), then the ground: ground hidden behind buildings is

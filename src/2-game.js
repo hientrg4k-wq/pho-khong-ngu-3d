@@ -29,9 +29,21 @@ const GFX_LV = {
   mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.45, fx: 1 },
   high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.6, fx: 2, hd: 1 },
 };
-try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || GFX_LV[g]) GFX.pick = g; } catch (e) { /* storage unavailable */ }
-function gfx() { return GFX_LV[GFX.level]; }
-function gfxApply() { GFX.level = GFX.pick === 'auto' ? GFX.auto : GFX.pick; }
+// Ultra shares high-detail models. The optional renderer works on local assets only.
+// The touch budget is independent of the screen's hardware DPR (3 on Pro Max).
+GFX_LV.ultra = { ...GFX_LV.high, name: 'ULTRA', view: 1.48, shadow: 3072, shadowR: 760, qmax: 1.35, sharp: 0.52, ripples: 420 };
+const MOBILE_GFX = {
+  low: { ...GFX_LV.low, pixels: 650000, q0: 0.61, qmax: 0.64, view: 0.83 },
+  mid: { ...GFX_LV.mid, pixels: 965000, q0: 0.72, qmax: 0.78, traffic: 30, peds: 36, rain: 780, view: 0.96, sharp: 0.54 },
+  high: { ...GFX_LV.high, pixels: 1180000, q0: 0.8, qmax: 0.86, traffic: 38, peds: 46, view: 1.08, shadow: 1536, shadowR: 520, hd: 0, rain: 1150, fx: 1 },
+  ultra: { ...GFX_LV.ultra, pixels: 1350000, q0: 0.88, qmax: 0.92, traffic: 42, peds: 52, view: 1.15, shadow: 2048, shadowR: 610, hd: 0, rain: 1350 }
+};
+try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || Object.hasOwn(GFX_LV, g)) GFX.pick = g; } catch (e) { /* storage unavailable */ }
+function gfx() { return (LOWEND ? MOBILE_GFX : GFX_LV)[GFX.ultra ? 'ultra' : GFX.level]; }
+function gfxApply() {
+  GFX.ultra = GFX.pick === 'ultra';
+  GFX.level = GFX.ultra ? 'high' : GFX.pick === 'auto' ? GFX.auto : GFX.pick;
+}
 gfxApply();
 
 /* ---------------- route-following drivers ---------------- */

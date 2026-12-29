@@ -10,11 +10,11 @@ const walkTint = r => mat(rgb01(WALK_TINTS[hash3(r.id === undefined ? r.cx | 0 :
 const stWhite = t => Math.min(Math.abs(t.x - Math.round(t.x / CELL) * CELL), Math.abs(t.y - Math.round(t.y / CELL) * CELL));
 
 function buildStreets() {
-  const rnd = mulberry32(60217), asph = cc('asphalt'), line = cc('line'), yel = rgb01('#d9b13b');
-  const A = k => mat(shade(asph, k), 1), track = A(0.86), moto = A(1.07), patch = [A(0.74), A(0.82), A(1.2)], gut = mat(rgb01('#77756e'), 7);
+  const rnd = mulberry32(60217), asph = cc('asphalt'), line = mat(cc('line'), 1), yel = mat(rgb01('#d9b13b'), 1);
+  const A = k => mat(shade(asph, k), 1), moto = A(1.07), patch = [A(0.74), A(0.82), A(1.2)], gut = mat(rgb01('#77756e'), 7);
   const kerb = mat(rgb01('#c9c4b6'), 7), kside = mat(rgb01('#a8a497'), 7), band = mat(rgb01('#a4614c'), 2), iron = rgb01('#26272a'), iron2 = rgb01('#4b4d50'), soil = mat(rgb01('#5a4632'), 5), lime = rgb01('#ece9df');
-  // the profile of half a street: [from, to, colour]
-  const PROF = [[0, 6, asph], [6, 11, track], [11, 19, asph], [19, 24, track], [24, ST_MOTO, asph], [ST_MOTO, 37, moto], [37, CRW, gut]];
+  // Distances across half a street in the city.
+  const PROF = [0, 9, 15, 21, 24.5, ST_MOTO, 37];
   // which ways a street leaves each node (0 E, 1 S, 2 W, 3 N): from the edges, so the streets under the overpasses count
   const ways = new Map(), way = (id, d) => { const w = ways.get(id) || [0, 0, 0, 0]; w[d] = 1; ways.set(id, w); };
   for (const e of edges) {
@@ -28,8 +28,40 @@ function buildStreets() {
     const R = (s0, s1, w0, w1, y, c, G) => e.h ? (G || g).flat(ox + s0, oy + Math.min(w0, w1), ox + s1, oy + Math.max(w0, w1), y, c) : (G || g).flat(ox + Math.min(w0, w1), oy + s0, ox + Math.max(w0, w1), oy + s1, y, c);
     const P = (s, w, y) => e.h ? [ox + s, y, oy + w] : [ox + w, y, oy + s];
     const n3 = (w, y) => e.h ? [0, y, w] : [w, y, 0];
-    for (const sd of [-1, 1]) for (const [a, b, c] of PROF) R(CRW, L - CRW, sd * a, sd * b, 0.2, c);
+    // The road is laid in batches. Blend wheel wear across the whole lane,
+    // keeping the same vertex count as strips with a hard colour boundary.
+    const seed = hash3(ox | 0, oy | 0, 182), wear = mulberry32(seed);
+    const edge = A(0.91 + wear() * 0.16), wheel = A(0.79 + wear() * 0.13);
+    const profile = [edge, wheel, asph, wheel, asph, edge, moto];
+    for (const sd of [-1, 1]) {
+      for (let k = 0; k + 1 < profile.length; k++) {
+        const a = sd * PROF[k], b = sd * PROF[k + 1], c = profile[k], d = profile[k + 1];
+        g.quadC(P(CRW, a, 0.2), P(L - CRW, a, 0.2), P(L - CRW, b, 0.2), P(CRW, b, 0.2),
+          [0, 1, 0], c, c, d, d);
+      }
+      R(CRW, L - CRW, sd * 37, sd * CRW, 0.2, gut);
+    }
     if (e.flyOld) continue;   // the ramp of an overpass stands on it (3s-elev.js)
+    // Irregular tar repairs. Separate seed keeps drains and patch locations
+    // stable. End before crossings and keep the manholes above the seam.
+    if ((!LOWEND || PHONE_HI) && seed % 3 !== 0) {
+      const start = 116 + wear() * (L - 275), dir = seed & 1 ? 1 : -1;
+      const tar = A(0.58);
+      let a = start, w = 5 + wear() * 4;
+      for (let j = 0; j < 8; j++) {
+        const b = a + wear() * 8 - 3, q = w + 1.7 + wear() * 1.55;
+        g.quad(P(a, dir * w, 0.218), P(a + 0.38, dir * w, 0.218),
+          P(b + 0.38, dir * q, 0.218), P(b, dir * q, 0.218), [0, 1, 0], tar);
+        a = b; w = q;
+      }
+    }
+    // Retroreflectors are small enough for a single raised cap and a lens.
+    if (!LOWEND || PHONE_HI) {
+      for (let k = 80; k + 10 < L / 2; k += 32) for (const d of [k, L - k]) {
+        R(d - 0.66, d + 0.66, -0.63, 0.63, 0.34, iron2, S);
+        R(d - 0.44, d + 0.44, -0.48, 0.48, 0.39, yel, ch.g.glow);
+      }
+    }
     // centre line: yellow, dashed; two solid lines coming up to the junction
     const s0 = CRW + 26, s1 = L - s0, solid = 56;
     for (const [a, b] of [[s0, s0 + solid], [s1 - solid, s1]]) for (const w of [-1.7, 0.7]) R(a, b, w, w + 1, 0.25, yel);
@@ -56,7 +88,8 @@ function buildStreets() {
       for (const [mx, my] of alleyMouths) { const s = e.h ? mx - ox : my - oy, w = e.h ? my - oy : mx - ox; if (s > 30 && s < L - 30 && Math.abs(w - sd * 52) < 6) cuts.push(s); }
       for (let a = CRW + ST_R; a < L - CRW - ST_R - 0.1;) {
         const b = Math.min(a + 21, L - CRW - ST_R), low = cuts.some(c => c > a - 9 && c < b + 9), h = low ? 0.32 : 1.15, k = 0.93 + rnd() * 0.12, w0 = sd * CRW, w1 = sd * (CRW + ST_KERB), w2 = sd * (CRW + 6.5);
-        S.quad(P(a, w0, 0.1), P(b, w0, 0.1), P(b, w0, h), P(a, w0, h), n3(-sd, 0), mat(shade(kside, k), 7));
+        const lower = mat(shade(kside, k * 0.53), 7), upper = mat(shade(kside, k), 7);
+        S.quadC(P(a, w0, 0.1), P(b, w0, 0.1), P(b, w0, h), P(a, w0, h), n3(-sd, 0), lower, lower, upper, upper);
         S.quad(P(a + 0.15, w0, h), P(b - 0.15, w0, h), P(b - 0.15, w1, h), P(a + 0.15, w1, h), [0, 1, 0], mat(shade(kerb, k), 7));
         g.quad(P(a, w1, h), P(b, w1, h), P(b, w2, 0.16), P(a, w2, 0.16), n3(sd * 0.2, 1), low ? kerb : band);
         a = b;
@@ -112,5 +145,11 @@ function buildStreets() {
     const g = chunkAt(t.x, t.y).g, s = 3.6;
     g.solid.box(t.x - s, 0.1, t.y - s, t.x + s, 1.1, t.y + s, kside, kerb); g.solid.flat(t.x - s + 0.7, t.y - s + 0.7, t.x + s - 0.7, t.y + s - 0.7, 1.16, soil);
     g.solid.cyl(t.x, t.y, 1.1, 9.5, 2.65, 7, lime);
+    // A few shoots catch light along the sunny edge of each tree pit.
+    if (LEAF.on) for (let k = 0; k < 2; k++) {
+      const side = k ? 1 : -1, x = t.x + side * 2.18, z = t.y + 2.24, h = 1.6 + leafRnd(t.x | 0, t.y | 0, k) * 1.75;
+      leafCard(g.leaf, x, 1.12 + h / 2, z, side * 1.8, 0, -1.03, side * 0.42, h / 2, 0.37,
+        'grass', 0, () => [0, 1, 0], (_, Y, Z, q) => q > 1 ? [0.58, 0.76, 0.34] : [0.2, 0.33, 0.09], q => q > 1 ? 0.08 : 0);
+    }
   }
 }

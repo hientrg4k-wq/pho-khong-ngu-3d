@@ -52,7 +52,7 @@ const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 /* ---------- geometry builder (typed arrays that grow) ---------- */
 class Geo {
-  constructor(uv) { this.cap = 1024; this.vc = 0; this.ic = 0; this.uv = !!uv; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.U = uv ? new Float32Array(this.cap * 2) : null; this.I = new Uint32Array(this.cap * 2); this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9]; }
+  constructor(uv) { this.cap = 128; this.vc = 0; this.ic = 0; this.uv = !!uv; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.U = uv ? new Float32Array(this.cap * 2) : null; this.I = new Uint32Array(this.cap * 2); this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9]; }
   grow(nv, ni) {
     if (this.vc + nv > this.cap) {
       let c = this.cap; while (this.vc + nv > c) c *= 2;
@@ -229,6 +229,48 @@ uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; unif
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+uniform sampler2D uCityAtlas;
+uniform float uLocal, uFinish;
+// Four horizontal 90 degree views in +X,+Z,-X,-Z order. Transparent background
+// shows the live sky, including moving clouds. Blur only the rougher surfaces.
+vec3 cityLight(vec3 r, vec3 sky, float rough) {
+  if (uCs.w > 0.0 && r.y > 0.0) {
+    vec4 cl = textureLod(uCsT, r.xz / ((1.0+r.y)*1.03)*0.5+0.5, 0.0);
+    vec3 c = cl.rgb/max(cl.a,0.004);
+    sky = mix(sky, min(c*c*2.0, vec3(1.5)), cl.a*0.72);
+  }
+  if (uLocal < 0.5) return sky;
+  float d = max(abs(r.x), abs(r.z));
+  if (d < 0.001 || abs(r.y) >= d) return sky;
+  vec2 uv = abs(r.x)>abs(r.z) ? vec2(r.x>0.0 ? 0.0:2.0, r.z*sign(r.x)) :
+                                   vec2(r.z>0.0 ? 1.0:3.0, -r.x*sign(r.z));
+  float v = r.y/d;
+  vec2 st = vec2((uv.x+clamp(uv.y/d*0.5+0.5,0.022,0.978))*0.25,v*0.5+0.5);
+  vec4 c = textureLod(uCityAtlas, st, rough*3.2);
+  return mix(sky, c.rgb, c.a*(1.0-smoothstep(0.72,1.0,abs(v))));
+}
+// GGX normal distribution, Schlick Fresnel and Smith masking, in linear light.
+// The rest of the scene uses display colours, so only this term is converted.
+vec3 cityBRDF(vec3 N, vec3 V, vec3 L, vec3 f0, float rough) {
+  vec3 H = normalize(V + L + vec3(0.00001));
+  float nv = clamp(dot(N,V),0.01,1.0), nl = clamp(dot(N,L),0.0,1.0);
+  float nh = clamp(dot(N,H),0.0,1.0), vh = clamp(dot(V,H),0.0,1.0);
+  float a2 = rough*rough*rough*rough;
+  float d = nh*nh*(a2-1.0)+1.0, k = (1.0+rough)*(1.0+rough)*0.125;
+  float vis = 0.25 / (mix(nv,1.0,k)*mix(nl,1.0,k));
+  vec3 f = mix(f0,vec3(1.0),pow(1.0-vh,5.0));
+  return sqrt(min(vec3(6.0),f*(nl*vis*a2)/(3.141593*d*d)));
+}
+float cityHash(vec2 p) {
+  vec3 a = fract(p.xyx * vec3(0.1031,0.1030,0.0973));
+  a += dot(a,a.yzx+33.33);
+  return fract((a.x+a.y)*a.z);
+}
+float cityNoise(vec2 p) {
+  vec2 a=floor(p), b=fract(p); b=b*b*(3.0-2.0*b);
+  return mix(mix(cityHash(a),cityHash(a+vec2(1,0)),b.x),
+             mix(cityHash(a+vec2(0,1)),cityHash(a+1.0),b.x),b.y);
+}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -243,6 +285,12 @@ float sunShadow(vec3 p, vec3 n) {
   t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(0.6, 0.6) * uShadowTx, z));
+  if (uFinish >= 2.0) {
+    vec2 stride = vec2(uShadowTx*1.65,0.0);
+    t += texture(uShadow,vec3(s.xy+stride,z)) + texture(uShadow,vec3(s.xy-stride,z));
+    t += texture(uShadow,vec3(s.xy+stride.yx,z)) + texture(uShadow,vec3(s.xy-stride.yx,z));
+    t *= 0.5;
+  }
   return mix(1.0, t * 0.25, uShadowK * smoothstep(0.0, 0.06, edge));
 }
 // wet ground: puddles come and go with a cheap pattern
@@ -294,7 +342,9 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     if (uFine > 0.0 && clo > 0.0) {
       vec3 w = textureGrad(uFab, vUV * vec2(64.0, 32.0), ux * 64.0 * vec2(1.0, 0.5), uy * 64.0 * vec2(1.0, 0.5)).rgb * 2.0 - 1.0;
       wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;
-    } }
+    }
+    ${RP_SURFACE_GLSL}
+  }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
     float B = 0.0, K = 0.0, nz = n3(vBP * 0.42) * 0.6 + n3(vBP * 1.3) * 0.4;
@@ -397,6 +447,21 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
     float sh = sunShadow(vPos, ${skin ? 'ng' : 'n'}); if (uCs.w > 0.0) sh *= cloudSh(vPos);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
     float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
+    float rough = mix(0.46,0.2,clamp(uGloss,0.0,1.0));
+    bool street = uDetK>0.0 && abs(vMat-1.0)<0.5 && vNor.y>0.82;
+    if (street && uFinish>0.0) {
+      // Broad resurfacing patches, fine aggregate and tar seams in world space.
+      vec2 p = vPos.xz;
+      float fresh=cityNoise(p*0.024), fine=1.0-smoothstep(0.32,1.7,length(dpx)+length(dpy));
+      float edge=abs(fract((p.x+0.7* sin(p.y*0.16)+1.5*fresh)/107.0)-0.5)*107.0;
+      float joint=(1.0-smoothstep(0.04,0.24,edge))*fine;
+      base *= (0.81+0.38*fresh)*(1.0-0.42*joint);
+      if (uFinish>1.5 && fine>0.0) base *= 1.0+fine*0.19*(cityNoise(p*2.9)-0.5);
+      float pool=smoothstep(0.3,0.67,0.56*fresh+0.44*puddle(p));
+      wet = uWet*(0.36+pool*0.64);
+      n=normalize(mix(n,vec3(0.0,1.0,0.0),0.18+wet*0.72));
+      rough=mix(0.83,0.23,wet);
+    }
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
@@ -414,7 +479,10 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
     if (uAO > 0.0 && abs(n.y) < 0.5) L *= 1.0 - uAO * 0.3 * (1.0 - smoothstep(0.0, 8.0, vPos.y));
     float gs = ${zom ? 'step(0.45, gor)' : 'max(wet, uGloss)'};   // how shiny: wet ground or glossy paint / glass
-    if (gs > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(50.0, 90.0, uGloss)) * sh * mix(1.2, 2.2, uGloss);
+    if (gs>0.0 && uFinish>0.0) {
+      vec3 f0=mix(vec3(0.04),base*base,0.28*uGloss);
+      spec += sh*uSunCol*cityBRDF(n,V,uSunDir,f0,rough);
+    } else if (gs > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(50.0, 90.0, uGloss)) * sh * mix(1.2, 2.2, uGloss);
     for (int i = 0; i < 4; i++) {
       if (i >= uNL) break;
       vec3 d = uLP[i].xyz - vPos; float dl = length(d) + 0.001; float att = clamp(1.0 - dl / uLP[i].w, 0.0, 1.0);
@@ -435,18 +503,26 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
     col = base * L + base * gem + emi${zom ? ' + min(spec, 0.5)' : skin ? ' + spec' : ''};
-    if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
+    if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); vec3 env = uFogCol*0.55+uSky*0.1;
+      if (uFinish>0.0 && street) env=cityLight(R,env,rough);
+      col=mix(col,env,fr*wet)+spec*wet; }
     else if (uGloss > 0.0) {
       // glossy: reflects a simple sky (ground colour below the horizon, haze at it, sky above)
       float fr = 0.05 + 0.75 * pow(1.0 - max(dot(n, V), 0.0), 4.0);
       vec3 env = mix(uGnd * 0.45, mix(uFogCol, uSky * 1.15, smoothstep(0.0, 0.6, R.y)), smoothstep(-0.25, 0.05, R.y));
-      col = mix(col, env, fr * uGloss) + spec * uGloss;
+      if (uFinish>0.0) {
+        env=cityLight(R,env,rough);
+        fr+=0.19*uGloss;
+        col*=1.0-0.08*uGloss;
+      }
+      col = mix(col, env, min(0.9,fr * uGloss)) + spec * uGloss;
     }
     if (cwall > 0.0) gls = 1.0;
     if (gls > 0.0) {
       float fr = 0.16 + 0.34 * cwall + (0.7 - 0.25 * cwall) * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
       float line = 0.16 + 0.09 * sin(a) + 0.07 * sin(a * 2.7 + vPos.x * 0.01) + 0.05 * sign(sin(a * 5.3));   // roofs across the street
       vec3 env = mix(uGnd * 0.5 + uSunCol * 0.1, mix(uFogCol * 1.05, uSky * 1.2, smoothstep(line, 0.8, R.y)), smoothstep(line - 0.015, line + 0.015, R.y));
+      if (uFinish>0.0) env=cityLight(R,env,0.12);
       col = mix(col, env, gls * (vEm > 0.0 ? fr * 0.35 : fr)) + gls * uSunCol * pow(max(dot(R, uSunDir), 0.0), 220.0) * sh * 2.5;
     }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
@@ -619,6 +695,48 @@ void main() {
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
+uniform highp sampler2D uZ;
+uniform vec4 uStreet; // projection Z terms and tan half angles
+uniform vec3 uRight, uUp, uForward, uEye;
+uniform int uRays;
+uniform float uWetness;
+float cityDepth(vec2 p) {
+  return uStreet.y/(textureLod(uZ,p,0.0).r*2.0-1.0+uStreet.x);
+}
+vec3 streetReflection(vec3 src) {
+  vec2 slope=(vUV*2.0-1.0)*uStreet.zw;
+  vec3 ray=uForward+uRight*slope.x+uUp*slope.y;
+  float z=cityDepth(vUV);
+  vec3 pos=uEye+ray*z;
+  vec3 normal=cross(dFdx(pos),dFdy(pos));
+  if (abs(pos.y-0.4)>1.6 || ray.y>=-0.035 || z>600.0 ||
+      abs(normal.y)<0.96*length(normal) || src.g>max(src.r,src.b)*1.2) return src;
+  vec3 dir=normalize(ray);
+  float ripple=sin(pos.x*0.73+pos.z*0.86)*sin(pos.x*1.31+pos.z*0.36);
+  vec3 r=reflect(dir,normalize(vec3(0.009*ripple,1.0,0.008*ripple)));
+  vec3 stepV=vec3(dot(r,uRight),dot(r,uUp),dot(r,uForward));
+  float travel=2.8, stride=max(2.5,z*0.04);
+  for (int i=0;i<24;i++) {
+    if (i>=uRays) break;
+    travel+=stride;
+    vec3 p=vec3(slope*z,z)+stepV*travel;
+    if (p.z<=1.0) break;
+    vec2 q=0.5+0.5*p.xy/(p.z*uStreet.zw);
+    vec2 edge=min(q,1.0-q);
+    if (min(edge.x,edge.y)<0.001) break;
+    float dz=p.z-cityDepth(q);
+    if (dz>0.1 && dz<stride*1.8+1.0) {
+      float k=smoothstep(0.0,0.09,min(edge.x,edge.y))*(1.0-smoothstep(290.0,600.0,z));
+      vec2 blur=vec2(0.0,uPx.y*(1.0+abs(ripple)*2.4));
+      vec3 hit=textureLod(uScene,q,0.0).rgb*0.5+
+        (textureLod(uScene,q-blur,0.0).rgb+textureLod(uScene,q+blur,0.0).rgb)*0.25;
+      float pool=0.72+0.28*sin(pos.x*0.13+sin(pos.z*0.21))*sin(pos.z*0.07);
+      return mix(src,hit,k*pool*uWetness*(0.18+0.32*pow(1.0+dir.y,3.0)));
+    }
+    stride*=uRays<12?1.64:1.27;
+  }
+  return src;
+}
 // highlights roll off smoothly instead of clipping (keeps the hue: works on the brightest channel)
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
@@ -628,6 +746,7 @@ void main() {
     vec3 nb = texture(uScene, vUV + vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV - vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV + vec2(0.0, uPx.y)).rgb + texture(uScene, vUV - vec2(0.0, uPx.y)).rgb;
     c = max(c + clamp(c - nb * 0.25, -0.08, 0.08) * uSharp, 0.0);
   }
+  if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
   if (uAoK.a > 0.0) { vec2 o = texture(uAo, vUV).rg; float b = max(max(c.r, c.g), c.b); c *= mix(1.0, o.r, uAoK.a * (1.0 - smoothstep(0.85, 1.5, b))); c += uAoK.rgb * o.g; }
   c += texture(uBloom, vUV).rgb * uBloomK;
@@ -796,7 +915,7 @@ function glMesh(g) {
   if (g.uv) buf(g.U.subarray(0, g.vc * 2), 3, 2, gl.FLOAT, false); else gl.vertexAttrib2f(3, 0, 0);
   const ib = gl.createBuffer(); bufs.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I.subarray(0, g.ic), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, bufs, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
+  return { vao, bufs, type: g.I.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
 }
 // instanced mesh: a Geo plus up to `max` transforms (3x4 rows + rgba)
 function glInst(g, max) {
@@ -892,6 +1011,9 @@ function useProg(P) {
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
+    gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, CITY_ENV.tex ? 1 : 0);
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
     gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
@@ -922,7 +1044,7 @@ function drawLit(m, opt) {
   if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, opt.model);
   if (opt && opt.tex === 1) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, opt.emi); gl.uniform1f(u.uEmiK, opt.emiK || 0); }
   else if (opt && opt.tex === 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); }
-  gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+  gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type || gl.UNSIGNED_INT, 0);
   if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, R3.ident);
   R3.calls++; R3.tris += m.tris;
 }
@@ -938,7 +1060,7 @@ function drawInst(m, opt) {
 // instance data goes to the GPU once a frame (the shadow pass and the main pass share it)
 function instUpload(m) { if (m.upF === R3.frame && m.upN === m.count) return; m.upF = R3.frame; m.upN = m.count; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16); }
 // depth-only draws for the shadow map (P_DEPTH must be in use)
-function depthMesh(m) { if (!m) return; gl.uniform1i(P_DEPTH.u.uInst, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); R3.calls++; }
+function depthMesh(m) { if (!m) return; gl.uniform1i(P_DEPTH.u.uInst, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type || gl.UNSIGNED_INT, 0); R3.calls++; }
 function depthInst(m) { if (!m || !m.count) return; instUpload(m); gl.uniform1i(P_DEPTH.u.uInst, 1); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); R3.calls++; }
 function drawQuads(P, q, tex, additive, mul) {
   if (!q.count) return;
