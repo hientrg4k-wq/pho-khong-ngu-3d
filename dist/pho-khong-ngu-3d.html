@@ -17169,8 +17169,13 @@ function speedoGear(v) { const vf = v.vf || 0; if (vf < -5) return 'R'; if (Math
 function drawSpeedo(c, v) {
   if (CUT.on) return;
   if (!SPEEDO.on || !v) return;
-  const touch = IN.touch, R = touch ? clamp(Math.min(VW, VH) * 0.15, 46, 64) : clamp(Math.min(VW, VH) * 0.11, 62, 86);
-  const cx = touch ? VW / 2 : VW - R - 26, cy = touch ? VH - R * 0.82 - (PHONE_HI && VW >= 880 && VW > VH ? 24 : 10) : VH - R - 30;
+  // On a wide phone, use the space between the steering pad and the car.
+  // Reserve 236px for steering, up to 72px for the safe area and 6px of gap.
+  const touch = IN.touch, wide = touch && VW >= 920 && VH <= 520;
+  const R = wide ? Math.min(clamp(VH * 0.12, 40, 54), (VW * 0.43 - 314) / 2)
+    : touch ? clamp(Math.min(VW, VH) * 0.15, 46, 64) : clamp(Math.min(VW, VH) * 0.11, 62, 86);
+  const cx = wide ? VW * 0.43 - R : touch ? VW / 2 : VW - R - 26;
+  const cy = wide ? VH - R - 24 : touch ? VH - R * 0.82 - (PHONE_HI && VW >= 880 && VW > VH ? 24 : 10) : VH - R - 30;
   const max = speedoMax(v), kmh = Math.abs(v.vf || 0) * 0.36, A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
   SPEEDO.a += (clamp(kmh / max, 0, 1.03) - SPEEDO.a) * 0.22; SPEEDO.r += (revsOf(v) - SPEEDO.r) * 0.3;
   c.save();

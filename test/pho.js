@@ -29,7 +29,8 @@ const out = require('node:path').join(__dirname,'out');
     console.log('boot',boot); assert.ok(boot[0]); assert.equal(boot[2],phone);
     if(phone){ assert.equal(boot[3],'mid'); assert.ok(boot[4]*boot[5]<=970000); }
     await page.waitForFunction(()=>DET.ready && typeof VOX_DATA!=='undefined');
-    await page.locator('#playBtn').click();
+    if (phone) await page.locator('#playBtn').tap();
+    else await page.locator('#playBtn').click();
     const shot=async(name,ticks,wet=false)=>{
       const status=await page.evaluate(({ticks,wet})=>{
         for(let i=0;i<ticks;i++){update(1/30,1/30);updateCamera(1/30);hudUpdate(1/30)}
@@ -73,6 +74,10 @@ const out = require('node:path').join(__dirname,'out');
       await touch('touchStart',points.slice(0,1));
       assert.ok(await page.evaluate(()=>IN.gas && !!P.car));
       await shot('iphone-drive',22);
+      assert.ok(await page.evaluate(()=>{
+        const pad=document.getElementById('steer').getBoundingClientRect();
+        return SPEEDO.cx-SPEEDO.R>pad.right && SPEEDO.cx+SPEEDO.R<VW*0.44 && SPEEDO.cy+SPEEDO.R<VH-20;
+      }));
       await touch('touchStart',points);
       assert.ok(await page.evaluate(()=>IN.gas && IN.steerL && P.car.speed>0));
       await touch('touchEnd',[]);
