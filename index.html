@@ -297,8 +297,6 @@ button{font:inherit;color:inherit}
 #touch.passok:not(.foot) #bPass{right:268px;bottom:74px}
 #touch.ride #bGas,#touch.ride #bRev,#touch.ride #steer,#touch.ride #bBrake,#touch.ride #bNitro,#touch.ride #bHorn,#touch.ride #bFlash{display:none}
 #touch.ride.passok #bPass{right:100px;bottom:0;width:72px;height:72px;border-color:var(--amber);color:var(--amber)}
-/* big phones held sideways (6.7–6.9 inch): bigger buttons */
-@media (pointer:coarse) and (min-width:880px) and (max-height:520px){#btns{transform:scale(1.1);transform-origin:right bottom}#steer{transform:scale(1.1);transform-origin:left bottom}}
 #bFire.down{background:rgba(255,79,90,.9);border-color:#ff8a92;color:#fff}
 .touch #hint{bottom:calc(var(--gb) + 200px)}
 .touch #toast{bottom:auto;top:calc(var(--gt) + var(--mm) + 96px)}
@@ -490,7 +488,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 /* a low frame: a phone held sideways inside the bars of a web page (claude.ai on an iPhone leaves about 741 x 316).
    Top: the map, what to do, money and the small buttons. Below: smaller thumb buttons, words only between them (test/manthap.js) */
 .touch:not(.cut) #subs{bottom:max(24%,calc(27.3vh + 14px))}
-@media (orientation:landscape) and (max-height:400px){
+@media (orientation:landscape) and (max-height:400px), (pointer:coarse) and (orientation:landscape) and (min-width:880px) and (max-height:520px){
 .touch{--mm:88px;--gt:max(6px,env(safe-area-inset-top,0px));--gb:max(8px,env(safe-area-inset-bottom,0px))}
 .touch #btns{transform:scale(.78);transform-origin:right bottom}.touch #steer{transform:scale(.8);transform-origin:left bottom}
 .touch #tr{display:grid;grid-template-columns:auto auto;justify-items:end;align-items:center;gap:2px 8px}
@@ -512,6 +510,52 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 .touch #joyzone{height:auto;top:calc(var(--gt) + var(--mm) + 86px)}.touch #lookzone{top:calc(var(--gt) + 100px)}
 .touch #joy{width:114px;height:114px;margin:-57px 0 0 -57px;top:calc(100% - var(--gb) - 62px)}
 #cutBar i{height:8vh}#cutBar button{bottom:0;font-size:13px;padding:4px 8px}body.cut #subs{bottom:1px;padding:2px 8px;font-size:13.5px;line-height:1.35;max-width:calc(100vw - 2*var(--gr) - 200px)}
+}
+/* Large landscape phones. Keep the control rows separate when the browser
+   toolbar appears. The translucent system bar is outside the usable area. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:880px) and (max-height:520px){
+  .touch{
+    --pad-scale:1;
+    --mm:clamp(88px,24vh,116px);
+    --gl:max(18px,calc(env(safe-area-inset-left,0px) + 4px));
+    --gr:max(18px,calc(env(safe-area-inset-right,0px) + 4px));
+    --gb:max(12px,calc(env(safe-area-inset-bottom,0px) + 4px));
+    --pad-width:calc(330px * var(--pad-scale));
+  }
+  .touch #btns,.touch #steer{transform:scale(var(--pad-scale))}
+  .touch #steer{transform-origin:left bottom}
+  .touch #btns{transform-origin:right bottom}
+  .touch #bBar{width:48px;height:48px;right:270px;bottom:6px}
+  .touch #bTalk{width:48px;height:48px;right:calc((100vw - var(--gl) - var(--gr) - var(--mm) - 58px)/var(--pad-scale));bottom:calc((100vh - var(--gt) - var(--gb) - 50px)/var(--pad-scale))}
+  .touch #emoteMenu{z-index:1;left:calc(var(--gl) + var(--mm) + 8px);right:auto;top:calc(var(--gt) + 58px);bottom:auto;justify-items:start;max-height:calc(100vh - var(--gt) - var(--gb) - 58px);overflow:auto}
+  .touch #tr>.row{gap:5px}
+  .touch #tr .iconbtn{width:38px;height:38px}
+  .touch #tr .pill{width:auto;max-width:100px;white-space:nowrap;overflow:hidden}
+  .touch #clock{top:26px}
+  .touch .lvRow{margin-right:55px}
+  .touch #weap{max-width:138px}
+  .touch #weap b{overflow:hidden;text-overflow:ellipsis}
+  .touch #mprog,.touch #htBox{top:calc(var(--gt) + var(--mm) + 38px)}
+  .touch #joyzone{top:calc(var(--gt) + var(--mm) + 98px)}
+  .touch #lookzone{top:calc(var(--gt) + 98px)}
+  .touch #obj,.touch:has(#fsBtn:not([hidden])) #obj,.touch #toast,.touch #hint,.touch:not(.cut) #subs{
+    left:calc(var(--gl) + var(--mm) + 65px);
+    right:calc(var(--gr) + var(--pad-width));
+    width:fit-content;max-width:none;transform:none;margin:0 auto;
+  }
+  .touch #obj,.touch:has(#fsBtn:not([hidden])) #obj,.touch #toast{right:calc(var(--gr) + 332px)}
+  .touch:has(#onPill:not([hidden])) #toast{left:calc(var(--gl) + 142px);right:calc(var(--gr) + 422px)}
+  .touch #toast{top:calc(var(--gt) + 66px)}
+  .touch #hint{top:calc(var(--gt) + 117px)}
+  .touch:not(.cut) #subs{bottom:calc(27.3vh + 31px)}
+  body.touch.cut #subs{bottom:var(--gb);max-width:calc(100vw - 2*max(var(--gl),var(--gr)) - 236px);padding:4px 8px;font-size:14px}
+  body.touch.cut #cutBar i{height:max(10vh,calc(var(--gb) + 32px))}
+  body.touch.cut #cutBar button{bottom:var(--gb);right:var(--gr);min-height:36px;padding:4px 8px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:880px) and (max-height:390px){.touch{--pad-scale:.85}}
+@media (pointer:coarse) and (orientation:landscape) and (min-width:880px) and (max-height:338px){
+  .touch{--pad-scale:.78;--mm:80px}
+  .touch #mprog,.touch #htBox{top:calc(var(--gt) + var(--mm) + 34px)}
 }
 </style>
 </head>
@@ -1066,7 +1110,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <script src="data/zomdata-7df7004166.js" onerror="BOOT.err()"></script><script>BOOT.p(0.563)</script>
 <script src="data/people-577fe46b92.js" onerror="BOOT.err()"></script><script>BOOT.p(0.867)</script>
 <script src="data/matdata-72edc85bbd.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/voicedata-3e161600ba.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-fde572056d.js","data/thanthudata-b455a76be5.js","data/chieudata-f2fa005c23.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
+<script>BOOT.late = ["data/probedata-bd8f24bc46.js","data/voicedata-3e161600ba.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-fde572056d.js","data/thanthudata-b455a76be5.js","data/chieudata-f2fa005c23.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
 <script>
 'use strict';
 document.body.classList.add('booting');
@@ -5202,9 +5246,21 @@ const GFX_LV = {
   mid: { name: 'VỪA', traffic: 32, peds: 42, view: 1, q0: 1, qmax: 1, shadow: 1024, shadowR: 480, rain: 1100, ripples: 140, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.45, fx: 1 },
   high: { name: 'CAO', traffic: 54, peds: 66, view: 1.3, q0: 1, qmax: 1.25, shadow: 2048, shadowR: 720, rain: 1800, ripples: 320, wetRefl: 1, post: 1, msaa: 4, detail: 1, sharp: 0.6, fx: 2, hd: 1 },
 };
-try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || GFX_LV[g]) GFX.pick = g; } catch (e) { /* storage unavailable */ }
-function gfx() { return GFX_LV[GFX.level]; }
-function gfxApply() { GFX.level = GFX.pick === 'auto' ? GFX.auto : GFX.pick; }
+// Ultra shares high-detail models. The optional renderer works on local assets only.
+// The touch budget is independent of the screen's hardware DPR (3 on Pro Max).
+GFX_LV.ultra = { ...GFX_LV.high, name: 'ULTRA', view: 1.48, shadow: 3072, shadowR: 760, qmax: 1.35, sharp: 0.52, ripples: 420 };
+const MOBILE_GFX = {
+  low: { ...GFX_LV.low, pixels: 650000, q0: 0.61, qmax: 0.64, view: 0.83 },
+  mid: { ...GFX_LV.mid, pixels: 965000, q0: 0.72, qmax: 0.78, traffic: 30, peds: 36, rain: 780, view: 0.96, sharp: 0.54 },
+  high: { ...GFX_LV.high, pixels: 1180000, q0: 0.8, qmax: 0.86, traffic: 38, peds: 46, view: 1.08, shadow: 1536, shadowR: 520, hd: 0, rain: 1150, fx: 1 },
+  ultra: { ...GFX_LV.ultra, pixels: 1350000, q0: 0.88, qmax: 0.92, traffic: 42, peds: 52, view: 1.15, shadow: 2048, shadowR: 610, hd: 0, rain: 1350 }
+};
+try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || Object.hasOwn(GFX_LV, g)) GFX.pick = g; } catch (e) { /* storage unavailable */ }
+function gfx() { return (LOWEND ? MOBILE_GFX : GFX_LV)[GFX.ultra ? 'ultra' : GFX.level]; }
+function gfxApply() {
+  GFX.ultra = GFX.pick === 'ultra';
+  GFX.level = GFX.ultra ? 'high' : GFX.pick === 'auto' ? GFX.auto : GFX.pick;
+}
 gfxApply();
 
 /* ---------------- route-following drivers ---------------- */
@@ -7195,6 +7251,124 @@ function update(dt, rdt) {
   northFx(dt);
   if (G.state === 'title') attractUpdate(dt);
 }
+/* ---------- Chi tiết gần và phản chiếu môi trường ----------
+   Only create the second renderer when explicitly needed. On mobile auto the
+   main pass uses the current sky and short screen-space reflection rays. */
+const CITY_ENV = { api: '', probe: null, tex: null, busy: false, failed: false, stamp: -10, cells: null, x: Infinity, z: Infinity };
+function cityEnvWanted() {
+  return GFX.ultra || (!LOWEND && GFX.level === 'high' && GFX.pick === 'high');
+}
+async function cityEnvOpen() {
+  const e = CITY_ENV;
+  e.busy = true;
+  let url;
+  try {
+    // Keep one module instance across preset switches and device recovery.
+    if (!e.kit) {
+      const packed = Uint8Array.from(atob(CITY_PROBE_DATA), ch => ch.charCodeAt(0));
+      const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+      url = URL.createObjectURL(new Blob([await new Response(stream).arrayBuffer()], { type: 'text/javascript' }));
+      e.kit = await import(url);
+    }
+    const p = await e.kit.createProbe(LOWEND ? 64 : 128, e.forceGL);
+    if (!cityEnvWanted()) { p.close(); return; }
+    e.probe = p; e.api = p.api; e.error = undefined; e.stamp = -10;
+  } catch (err) { e.failed = true; e.error = String(err); }
+  finally { if (url) URL.revokeObjectURL(url); e.busy = false; }
+}
+function cityEnvClose() {
+  const e = CITY_ENV;
+  if (e.tex) gl.deleteTexture(e.tex);
+  e.tex = null; e.cells = null; e.api = ''; e.x = Infinity;
+  const p = e.probe; e.probe = null;
+  if (p) p.close();
+}
+function cityBlocks(e, x, z) {
+  if (!e.cells) {
+    e.cells = new Map();
+    const add = o => {
+      const key = Math.floor(o.x / 512) * 65536 + Math.floor(o.z / 512);
+      if (!e.cells.has(key)) e.cells.set(key, []);
+      e.cells.get(key).push(o);
+    };
+    for (const b of buildings) add({x:(b.x0+b.x1)/2,z:(b.y0+b.y1)/2,w:b.x1-b.x0,d:b.y1-b.y0,
+      h:b.z*(b.kind==='tower'?TSCALE:HSCALE),color:b.wall||'#888888',sign:b.sign && b.sign.color});
+    for (const t of trees) add({tree:true,x:t.x,z:t.y,h:t.z*0.9,r:Math.max(6,t.r||t.z*0.37)});
+  }
+  const out = [], i = Math.floor(x/512), j = Math.floor(z/512);
+  for (let a=i-3;a<=i+3;a++) for (let b=j-3;b<=j+3;b++) {
+    const chunk = e.cells.get(a*65536+b); if (!chunk) continue;
+    for (const o of chunk) {
+      const d = dist2(x,z,o.x,o.z);
+      if (d > (o.tree ? 450*450 : 1400*1400)) continue;
+      if (!o.tree && Math.abs(o.x-x)<o.w/2 && Math.abs(o.z-z)<o.d/2) continue;
+      o.range=d; out.push(o);
+    }
+  }
+  return out.sort((a,b)=>a.range-b.range);
+}
+function cityEnvTick() {
+  const e = CITY_ENV;
+  if (!cityEnvWanted()) { if (e.probe) cityEnvClose(); return; }
+  if (e.failed || e.busy || document.hidden || !FX.on) return;
+  if (e.probe && e.probe.lost) {
+    e.forceGL = e.api === 'WebGPU';
+    e.failed = !e.forceGL;
+    cityEnvClose();
+    return;
+  }
+  if (!e.probe) {
+    if (typeof DecompressionStream === 'undefined') { e.failed=true; return; }
+    if (typeof CITY_PROBE_DATA === 'undefined') { if (typeof BOOT !== 'undefined') BOOT.more('probedata'); return; }
+    cityEnvOpen(); return;
+  }
+  const x=R3.eye[0], z=R3.eye[2], n=R3.night;
+  if (R3.time-e.stamp < (LOWEND?1.1:0.45) || (dist2(x,z,e.x,e.z)<48*48 && Math.abs(n-e.n)<0.07)) return;
+  e.stamp=R3.time;
+  try {
+    const img=e.probe.draw(x,Math.max(12,Math.min(R3.eye[1],32)),z,n,cityBlocks(e,x,z));
+    gl.activeTexture(gl.TEXTURE15);
+    if (!e.tex) {
+      e.tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,e.tex);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    }
+    gl.bindTexture(gl.TEXTURE_2D,e.tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    e.x=x; e.z=z; e.n=n;
+  } catch (err) { e.forceGL=e.api==='WebGPU'; e.failed=!e.forceGL; e.error=String(err); cityEnvClose(); }
+  finally { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false); gl.activeTexture(gl.TEXTURE0); }
+}
+
+// Keep compact CPU arrays for distant districts. Upload on visibility, including
+// mirrors and shadow casters. Release GPU buffers once well outside the fog.
+// The collision grid and path finding are independent of the cache.
+const CITY_CACHE = { live:new Set(), uploads:0, evicted:0 };
+function cityPack(g) {
+  const n=g.vc, small=n<65536;
+  return {P:g.P.slice(0,n*3),N:g.N.slice(0,n*4),C:g.C.slice(0,n*4),U:g.U && g.U.slice(0,n*2),
+    I:small?new Uint16Array(g.I.subarray(0,g.ic)):g.I.slice(0,g.ic),vc:n,ic:g.ic,uv:g.uv,min:g.min,max:g.max};
+}
+function cityUse(c) {
+  if (!c.packed) return;
+  c.seen=R3.frame;
+  if (CITY_CACHE.live.has(c)) return;
+  for (const k in c.packed) c.m[k]=glMesh(c.packed[k]);
+  CITY_CACHE.live.add(c); CITY_CACHE.uploads++;
+}
+function cityTrim() {
+  if (R3.frame % 30) return;
+  const x=R3.eye[0], z=R3.eye[2], r=R3.fog[1]+650;
+  for (const c of CITY_CACHE.live) {
+    if (R3.frame-c.seen<120 || (x>=c.min[0]-r && x<=c.max[0]+r && z>=c.min[2]-r && z<=c.max[2]+r)) continue;
+    for (const k in c.packed) {
+      const m=c.m[k]; gl.deleteVertexArray(m.vao); for (const b of m.bufs) gl.deleteBuffer(b); delete c.m[k];
+    }
+    CITY_CACHE.live.delete(c); CITY_CACHE.evicted++;
+  }
+}
 /* =========================================================
    3D renderer, part 1: a tiny WebGL2 engine (no libraries)
    World (x, y) maps to 3D (x, z); height is +Y.
@@ -7249,7 +7423,7 @@ const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
 /* ---------- geometry builder (typed arrays that grow) ---------- */
 class Geo {
-  constructor(uv) { this.cap = 1024; this.vc = 0; this.ic = 0; this.uv = !!uv; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.U = uv ? new Float32Array(this.cap * 2) : null; this.I = new Uint32Array(this.cap * 2); this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9]; }
+  constructor(uv) { this.cap = 128; this.vc = 0; this.ic = 0; this.uv = !!uv; this.P = new Float32Array(this.cap * 3); this.N = new Int8Array(this.cap * 4); this.C = new Uint8Array(this.cap * 4); this.U = uv ? new Float32Array(this.cap * 2) : null; this.I = new Uint32Array(this.cap * 2); this.min = [1e9, 1e9, 1e9]; this.max = [-1e9, -1e9, -1e9]; }
   grow(nv, ni) {
     if (this.vc + nv > this.cap) {
       let c = this.cap; while (this.vc + nv > c) c *= 2;
@@ -7426,6 +7600,48 @@ uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; unif
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+uniform sampler2D uCityAtlas;
+uniform float uLocal, uFinish;
+// Four horizontal 90 degree views in +X,+Z,-X,-Z order. Transparent background
+// shows the live sky, including moving clouds. Blur only the rougher surfaces.
+vec3 cityLight(vec3 r, vec3 sky, float rough) {
+  if (uCs.w > 0.0 && r.y > 0.0) {
+    vec4 cl = textureLod(uCsT, r.xz / ((1.0+r.y)*1.03)*0.5+0.5, 0.0);
+    vec3 c = cl.rgb/max(cl.a,0.004);
+    sky = mix(sky, min(c*c*2.0, vec3(1.5)), cl.a*0.72);
+  }
+  if (uLocal < 0.5) return sky;
+  float d = max(abs(r.x), abs(r.z));
+  if (d < 0.001 || abs(r.y) >= d) return sky;
+  vec2 uv = abs(r.x)>abs(r.z) ? vec2(r.x>0.0 ? 0.0:2.0, r.z*sign(r.x)) :
+                                   vec2(r.z>0.0 ? 1.0:3.0, -r.x*sign(r.z));
+  float v = r.y/d;
+  vec2 st = vec2((uv.x+clamp(uv.y/d*0.5+0.5,0.022,0.978))*0.25,v*0.5+0.5);
+  vec4 c = textureLod(uCityAtlas, st, rough*3.2);
+  return mix(sky, c.rgb, c.a*(1.0-smoothstep(0.72,1.0,abs(v))));
+}
+// GGX normal distribution, Schlick Fresnel and Smith masking, in linear light.
+// The rest of the scene uses display colours, so only this term is converted.
+vec3 cityBRDF(vec3 N, vec3 V, vec3 L, vec3 f0, float rough) {
+  vec3 H = normalize(V + L + vec3(0.00001));
+  float nv = clamp(dot(N,V),0.01,1.0), nl = clamp(dot(N,L),0.0,1.0);
+  float nh = clamp(dot(N,H),0.0,1.0), vh = clamp(dot(V,H),0.0,1.0);
+  float a2 = rough*rough*rough*rough;
+  float d = nh*nh*(a2-1.0)+1.0, k = (1.0+rough)*(1.0+rough)*0.125;
+  float vis = 0.25 / (mix(nv,1.0,k)*mix(nl,1.0,k));
+  vec3 f = mix(f0,vec3(1.0),pow(1.0-vh,5.0));
+  return sqrt(min(vec3(6.0),f*(nl*vis*a2)/(3.141593*d*d)));
+}
+float cityHash(vec2 p) {
+  vec3 a = fract(p.xyx * vec3(0.1031,0.1030,0.0973));
+  a += dot(a,a.yzx+33.33);
+  return fract((a.x+a.y)*a.z);
+}
+float cityNoise(vec2 p) {
+  vec2 a=floor(p), b=fract(p); b=b*b*(3.0-2.0*b);
+  return mix(mix(cityHash(a),cityHash(a+vec2(1,0)),b.x),
+             mix(cityHash(a+vec2(0,1)),cityHash(a+1.0),b.x),b.y);
+}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -7440,6 +7656,12 @@ float sunShadow(vec3 p, vec3 n) {
   t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(0.6, 0.6) * uShadowTx, z));
+  if (uFinish >= 2.0) {
+    vec2 stride = vec2(uShadowTx*1.65,0.0);
+    t += texture(uShadow,vec3(s.xy+stride,z)) + texture(uShadow,vec3(s.xy-stride,z));
+    t += texture(uShadow,vec3(s.xy+stride.yx,z)) + texture(uShadow,vec3(s.xy-stride.yx,z));
+    t *= 0.5;
+  }
   return mix(1.0, t * 0.25, uShadowK * smoothstep(0.0, 0.06, edge));
 }
 // wet ground: puddles come and go with a cheap pattern
@@ -7491,7 +7713,9 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     if (uFine > 0.0 && clo > 0.0) {
       vec3 w = textureGrad(uFab, vUV * vec2(64.0, 32.0), ux * 64.0 * vec2(1.0, 0.5), uy * 64.0 * vec2(1.0, 0.5)).rgb * 2.0 - 1.0;
       wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;
-    } }
+    }
+    ${RP_SURFACE_GLSL}
+  }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
     float B = 0.0, K = 0.0, nz = n3(vBP * 0.42) * 0.6 + n3(vBP * 1.3) * 0.4;
@@ -7594,6 +7818,21 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
     float sh = sunShadow(vPos, ${skin ? 'ng' : 'n'}); if (uCs.w > 0.0) sh *= cloudSh(vPos);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)
     float wet = uWet > 0.0 && n.y > 0.9 && vPos.y < 2.5 && uWater <= 0.0 ? uWet * (0.55 + 0.45 * puddle(vPos.xz)) : 0.0;
+    float rough = mix(0.46,0.2,clamp(uGloss,0.0,1.0));
+    bool street = uDetK>0.0 && abs(vMat-1.0)<0.5 && vNor.y>0.82;
+    if (street && uFinish>0.0) {
+      // Broad resurfacing patches, fine aggregate and tar seams in world space.
+      vec2 p = vPos.xz;
+      float fresh=cityNoise(p*0.024), fine=1.0-smoothstep(0.32,1.7,length(dpx)+length(dpy));
+      float edge=abs(fract((p.x+0.7* sin(p.y*0.16)+1.5*fresh)/107.0)-0.5)*107.0;
+      float joint=(1.0-smoothstep(0.04,0.24,edge))*fine;
+      base *= (0.81+0.38*fresh)*(1.0-0.42*joint);
+      if (uFinish>1.5 && fine>0.0) base *= 1.0+fine*0.19*(cityNoise(p*2.9)-0.5);
+      float pool=smoothstep(0.3,0.67,0.56*fresh+0.44*puddle(p));
+      wet = uWet*(0.36+pool*0.64);
+      n=normalize(mix(n,vec3(0.0,1.0,0.0),0.18+wet*0.72));
+      rough=mix(0.83,0.23,wet);
+    }
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
@@ -7611,7 +7850,10 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
     if (uAO > 0.0 && abs(n.y) < 0.5) L *= 1.0 - uAO * 0.3 * (1.0 - smoothstep(0.0, 8.0, vPos.y));
     float gs = ${zom ? 'step(0.45, gor)' : 'max(wet, uGloss)'};   // how shiny: wet ground or glossy paint / glass
-    if (gs > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(50.0, 90.0, uGloss)) * sh * mix(1.2, 2.2, uGloss);
+    if (gs>0.0 && uFinish>0.0) {
+      vec3 f0=mix(vec3(0.04),base*base,0.28*uGloss);
+      spec += sh*uSunCol*cityBRDF(n,V,uSunDir,f0,rough);
+    } else if (gs > 0.0) spec += uSunCol * pow(max(dot(R, uSunDir), 0.0), mix(50.0, 90.0, uGloss)) * sh * mix(1.2, 2.2, uGloss);
     for (int i = 0; i < 4; i++) {
       if (i >= uNL) break;
       vec3 d = uLP[i].xyz - vPos; float dl = length(d) + 0.001; float att = clamp(1.0 - dl / uLP[i].w, 0.0, 1.0);
@@ -7632,18 +7874,26 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       if (gs > 0.0) spec += uSpotC[i] * a * cut * smoothstep(cw - 0.25, cw + 0.1, cd) * pow(max(dot(R, -dn), 0.0), 18.0) * 1.4;
     }
     col = base * L + base * gem + emi${zom ? ' + min(spec, 0.5)' : skin ? ' + spec' : ''};
-    if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); col = mix(col, uFogCol * 0.55 + uSky * 0.1, fr * wet) + spec * wet; }
+    if (wet > 0.0) { float fr = 0.03 + 0.4 * pow(1.0 - max(dot(n, V), 0.0), 5.0); vec3 env = uFogCol*0.55+uSky*0.1;
+      if (uFinish>0.0 && street) env=cityLight(R,env,rough);
+      col=mix(col,env,fr*wet)+spec*wet; }
     else if (uGloss > 0.0) {
       // glossy: reflects a simple sky (ground colour below the horizon, haze at it, sky above)
       float fr = 0.05 + 0.75 * pow(1.0 - max(dot(n, V), 0.0), 4.0);
       vec3 env = mix(uGnd * 0.45, mix(uFogCol, uSky * 1.15, smoothstep(0.0, 0.6, R.y)), smoothstep(-0.25, 0.05, R.y));
-      col = mix(col, env, fr * uGloss) + spec * uGloss;
+      if (uFinish>0.0) {
+        env=cityLight(R,env,rough);
+        fr+=0.19*uGloss;
+        col*=1.0-0.08*uGloss;
+      }
+      col = mix(col, env, min(0.9,fr * uGloss)) + spec * uGloss;
     }
     if (cwall > 0.0) gls = 1.0;
     if (gls > 0.0) {
       float fr = 0.16 + 0.34 * cwall + (0.7 - 0.25 * cwall) * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
       float line = 0.16 + 0.09 * sin(a) + 0.07 * sin(a * 2.7 + vPos.x * 0.01) + 0.05 * sign(sin(a * 5.3));   // roofs across the street
       vec3 env = mix(uGnd * 0.5 + uSunCol * 0.1, mix(uFogCol * 1.05, uSky * 1.2, smoothstep(line, 0.8, R.y)), smoothstep(line - 0.015, line + 0.015, R.y));
+      if (uFinish>0.0) env=cityLight(R,env,0.12);
       col = mix(col, env, gls * (vEm > 0.0 ? fr * 0.35 : fr)) + gls * uSunCol * pow(max(dot(R, uSunDir), 0.0), 220.0) * sh * 2.5;
     }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
@@ -7816,6 +8066,48 @@ void main() {
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
+uniform highp sampler2D uZ;
+uniform vec4 uStreet; // projection Z terms and tan half angles
+uniform vec3 uRight, uUp, uForward, uEye;
+uniform int uRays;
+uniform float uWetness;
+float cityDepth(vec2 p) {
+  return uStreet.y/(textureLod(uZ,p,0.0).r*2.0-1.0+uStreet.x);
+}
+vec3 streetReflection(vec3 src) {
+  vec2 slope=(vUV*2.0-1.0)*uStreet.zw;
+  vec3 ray=uForward+uRight*slope.x+uUp*slope.y;
+  float z=cityDepth(vUV);
+  vec3 pos=uEye+ray*z;
+  vec3 normal=cross(dFdx(pos),dFdy(pos));
+  if (abs(pos.y-0.4)>1.6 || ray.y>=-0.035 || z>600.0 ||
+      abs(normal.y)<0.96*length(normal) || src.g>max(src.r,src.b)*1.2) return src;
+  vec3 dir=normalize(ray);
+  float ripple=sin(pos.x*0.73+pos.z*0.86)*sin(pos.x*1.31+pos.z*0.36);
+  vec3 r=reflect(dir,normalize(vec3(0.009*ripple,1.0,0.008*ripple)));
+  vec3 stepV=vec3(dot(r,uRight),dot(r,uUp),dot(r,uForward));
+  float travel=2.8, stride=max(2.5,z*0.04);
+  for (int i=0;i<24;i++) {
+    if (i>=uRays) break;
+    travel+=stride;
+    vec3 p=vec3(slope*z,z)+stepV*travel;
+    if (p.z<=1.0) break;
+    vec2 q=0.5+0.5*p.xy/(p.z*uStreet.zw);
+    vec2 edge=min(q,1.0-q);
+    if (min(edge.x,edge.y)<0.001) break;
+    float dz=p.z-cityDepth(q);
+    if (dz>0.1 && dz<stride*1.8+1.0) {
+      float k=smoothstep(0.0,0.09,min(edge.x,edge.y))*(1.0-smoothstep(290.0,600.0,z));
+      vec2 blur=vec2(0.0,uPx.y*(1.0+abs(ripple)*2.4));
+      vec3 hit=textureLod(uScene,q,0.0).rgb*0.5+
+        (textureLod(uScene,q-blur,0.0).rgb+textureLod(uScene,q+blur,0.0).rgb)*0.25;
+      float pool=0.72+0.28*sin(pos.x*0.13+sin(pos.z*0.21))*sin(pos.z*0.07);
+      return mix(src,hit,k*pool*uWetness*(0.18+0.32*pow(1.0+dir.y,3.0)));
+    }
+    stride*=uRays<12?1.64:1.27;
+  }
+  return src;
+}
 // highlights roll off smoothly instead of clipping (keeps the hue: works on the brightest channel)
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
@@ -7825,6 +8117,7 @@ void main() {
     vec3 nb = texture(uScene, vUV + vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV - vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV + vec2(0.0, uPx.y)).rgb + texture(uScene, vUV - vec2(0.0, uPx.y)).rgb;
     c = max(c + clamp(c - nb * 0.25, -0.08, 0.08) * uSharp, 0.0);
   }
+  if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
   if (uAoK.a > 0.0) { vec2 o = texture(uAo, vUV).rg; float b = max(max(c.r, c.g), c.b); c *= mix(1.0, o.r, uAoK.a * (1.0 - smoothstep(0.85, 1.5, b))); c += uAoK.rgb * o.g; }
   c += texture(uBloom, vUV).rgb * uBloomK;
@@ -7993,7 +8286,7 @@ function glMesh(g) {
   if (g.uv) buf(g.U.subarray(0, g.vc * 2), 3, 2, gl.FLOAT, false); else gl.vertexAttrib2f(3, 0, 0);
   const ib = gl.createBuffer(); bufs.push(ib); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.I.subarray(0, g.ic), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, bufs, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
+  return { vao, bufs, type: g.I.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, n: g.ic, min: g.min.slice(), max: g.max.slice(), tris: g.ic / 3 };
 }
 // instanced mesh: a Geo plus up to `max` transforms (3x4 rows + rgba)
 function glInst(g, max) {
@@ -8089,6 +8382,9 @@ function useProg(P) {
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
+    gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, CITY_ENV.tex ? 1 : 0);
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
     gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
@@ -8119,7 +8415,7 @@ function drawLit(m, opt) {
   if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, opt.model);
   if (opt && opt.tex === 1) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, opt.emi); gl.uniform1f(u.uEmiK, opt.emiK || 0); }
   else if (opt && opt.tex === 2) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, opt.map); }
-  gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
+  gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type || gl.UNSIGNED_INT, 0);
   if (opt && opt.model) gl.uniformMatrix4fv(u.uModel, false, R3.ident);
   R3.calls++; R3.tris += m.tris;
 }
@@ -8135,7 +8431,7 @@ function drawInst(m, opt) {
 // instance data goes to the GPU once a frame (the shadow pass and the main pass share it)
 function instUpload(m) { if (m.upF === R3.frame && m.upN === m.count) return; m.upF = R3.frame; m.upN = m.count; gl.bindBuffer(gl.ARRAY_BUFFER, m.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, m.count * 16); }
 // depth-only draws for the shadow map (P_DEPTH must be in use)
-function depthMesh(m) { if (!m) return; gl.uniform1i(P_DEPTH.u.uInst, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); R3.calls++; }
+function depthMesh(m) { if (!m) return; gl.uniform1i(P_DEPTH.u.uInst, 0); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type || gl.UNSIGNED_INT, 0); R3.calls++; }
 function depthInst(m) { if (!m || !m.count) return; instUpload(m); gl.uniform1i(P_DEPTH.u.uInst, 1); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); R3.calls++; }
 function drawQuads(P, q, tex, additive, mul) {
   if (!q.count) return;
@@ -8242,8 +8538,31 @@ void main() {
 const FS_AO = `#version 300 es
 precision highp float;
 in vec2 vUV; out vec4 oCol; uniform highp sampler2D uDepth; uniform vec2 uPj; uniform vec2 uTan; uniform vec2 uPx; uniform vec3 uSun; uniform float uShaft; uniform int uN; uniform vec2 uRS;
+uniform highp sampler2DShadow uLightDepth;
+uniform mat4 uLightVP; uniform vec3 uEye, uFront, uSide, uTop, uLight;
+uniform int uFogSteps; uniform vec2 uHaze;
+uniform sampler2D uDome; uniform vec3 uCover;
 float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }
 vec3 pos(vec2 u) { float d = lin(texture(uDepth, u).r); return vec3((u * 2.0 - 1.0) * uTan, 1.0) * d; }
+// Integrate only the air between the eye and the first surface. The shadow
+// camera is orthographic, so a single transform gives the whole ray.
+float lightInAir(float z, float jitter) {
+  vec2 xy = (vUV * 2.0 - 1.0) * uTan;
+  vec3 ray = uFront + uSide * xy.x + uTop * xy.y;
+  float reach = min(z * length(ray), uHaze.x), mu = max(dot(normalize(ray), uLight), 0.0);
+  vec3 a = (uLightVP * vec4(uEye, 1.0)).xyz * 0.5 + 0.5;
+  vec3 b = (uLightVP * vec4(normalize(ray) * reach, 0.0)).xyz * 0.5;
+  float sum = 0.0;
+  for (int i = 0; i < uFogSteps; ++i) {
+    float t = (float(i) + jitter) / float(uFogSteps);
+    vec3 p = a + b * t;
+    vec2 edge = min(p.xy, 1.0 - p.xy);
+    float vis = textureLod(uLightDepth, p, 0.0);
+    sum += vis * smoothstep(0.0, 0.055, min(edge.x, edge.y)) * (1.0 - 0.6 * t);
+  }
+  float phase = 0.17 + mu * mu * (0.46 + 0.68 * pow(mu, 9.0));
+  return sum / float(uFogSteps) * phase * (1.0 - exp(-reach * 0.0065)) * uHaze.y;
+}
 void main() {
   float z0 = texture(uDepth, vUV).r, rnd = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), ao = 1.0, sh = 0.0;
   if (z0 < 0.99999) {
@@ -8258,10 +8577,20 @@ void main() {
     }
     ao = clamp(1.0 - o * uRS.y / float(uN), 0.0, 1.0); ao = mix(ao, 1.0, smoothstep(700.0, 1500.0, P.z));
   }
+  if (uFogSteps > 0) sh = lightInAir(lin(z0), rnd);
   if (uShaft > 0.0) {
-    vec2 s = (uSun.xy - vUV) / 14.0, q = vUV + s * rnd; float w = 1.0; for (int i = 0; i < 14; i++) { if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) sh += step(0.99999, texture(uDepth, q).r) * w; q += s; w *= 0.95; }
-    float r = length((uSun.xy - vUV) * vec2(uTan.x / uTan.y, 1.0)); sh = sh / 14.0 * uShaft * pow(max(0.0, 1.0 - r * 0.9), 2.0);
+    // The disc and the thin gaps between leaves are sharper than the light map.
+    int n = uFogSteps > 0 ? 7 : 14;
+    vec2 s = (uSun.xy - vUV) / float(n), q = vUV + s * rnd;
+    float w = 1.0, rays = 0.0;
+    for (int i = 0; i < n; i++) {
+      if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) rays += step(0.99999, textureLod(uDepth, q, 0.0).r) * w;
+      q += s; w *= 0.95;
+    }
+    float r = length((uSun.xy - vUV) * vec2(uTan.x / uTan.y, 1.0));
+    sh += rays / float(n) * uShaft * pow(max(0.0, 1.0 - r * 0.9), 2.0);
   }
+  if (uCover.z > 0.0 && sh > 0.0) sh *= 1.0 - textureLod(uDome, uCover.xy, 0.0).a * uCover.z;
   oCol = vec4(ao, sh, 0.0, 1.0);
 }`;
 const FS_BLUR = `#version 300 es
@@ -8286,7 +8615,7 @@ function fxInit() {
 }
 // the depth picture and the half size buffers, made with the post-processing buffers (postSize); false: this card cannot
 function fxSize(w, h) {
-  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || !POST.ms) return false;
+  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || (!POST.ms && !PHONE_HI)) return false;
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
@@ -8302,10 +8631,13 @@ function fxTex(w, h) {
 function fxFree() { for (const o of [FX.depth, FX.ao, FX.ao2]) if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } FX.depth = FX.ao = FX.ao2 = null; }
 // copies the frame so far (many samples) into plain pictures
 FX.resolve = bits => {
-  const w = POST.w, h = POST.h; gl.bindFramebuffer(gl.READ_FRAMEBUFFER, POST.fboMS);
+  // On phones the scene has no MSAA. Copy depth separately and reuse the first
+  // half-size bloom buffer for refraction, never sample the active render target.
+  const w = POST.w, h = POST.h, src = POST.ms ? POST.fboMS : POST.tex.f;
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src);
   if (bits & gl.DEPTH_BUFFER_BIT) { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, FX.depth.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); }
-  if (bits & gl.COLOR_BUFFER_BIT) { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, POST.tex.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, POST.fboMS);
+  if (bits & gl.COLOR_BUFFER_BIT) { const dst = POST.ms ? POST.tex : POST.lv[0]; gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, dst.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, dst.w, dst.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, src);
 };
 const fxDeep = () => FX.on && FX.ok && POST.active && !!FX.depth && !!gfx().fx;
 // the sea, after everything solid and the sky
@@ -8315,11 +8647,12 @@ function fxWater(m) {
   { const y = R3.fwd[1] - Math.abs(R3.up[1]) * R3.tanY - Math.abs(R3.right[1]) * R3.tanX; near = y < 0; } if (!near) return;
   if (deep) { FX.resolve(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); FX.ran = true; }
   const P = FX.P_WATER, u = P.u; useProg(P);
-  if (deep) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, POST.tex.t); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); }
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, deep ? (POST.ms ? POST.tex.t : POST.lv[0].t) : R3.white);
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, deep ? FX.depth.t : R3.white);
   gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, FX.nor); gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(u.uNor, 8); gl.uniform1i(u.uScene, 3); gl.uniform1i(u.uDepth, 7); gl.uniform1f(u.uTime, R3.time % 4000); gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform2f(u.uPx, 1 / CW, 1 / CH);
-  gl.uniform1i(u.uSteps, deep ? gfx().fx > 1 ? 22 : 12 : 0); gl.uniform1f(u.uWind, clamp(0.25 + (R3.cloud || 0) * 0.35 + (R3.rain || 0) * 0.6, 0, 1.2)); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uRain, R3.rain || 0); tvWater(u);
+  gl.uniform1i(u.uSteps, deep ? gfx().fx > 1 ? 22 : LOWEND ? 8 : 12 : 0); gl.uniform1f(u.uWind, clamp(0.25 + (R3.cloud || 0) * 0.35 + (R3.rain || 0) * 0.6, 0, 1.2)); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uRain, R3.rain || 0); tvWater(u);
   gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0); gl.bindVertexArray(null); R3.calls++; useProg(P_LIT);
 }
 // shade in the corners and shafts of sun: called with the finished frame resolved (postEnd)
@@ -8327,9 +8660,19 @@ function fxShade() {
   FX.shaded = false; if (!fxDeep()) return;
   FX.resolve(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(false); gl.bindVertexArray(SKYVAO);
   const hi = gfx().fx > 1, s = TV.ok ? TV.sun : R3.sunDir, f = s[0] * R3.fwd[0] + s[1] * R3.fwd[1] + s[2] * R3.fwd[2], sx = (s[0] * R3.right[0] + s[1] * R3.right[1] + s[2] * R3.right[2]) / Math.max(f, 0.01) / R3.tanX * 0.5 + 0.5, sy = (s[0] * R3.up[0] + s[1] * R3.up[1] + s[2] * R3.up[2]) / Math.max(f, 0.01) / R3.tanY * 0.5 + 0.5;
-  const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * (1 - R3.night) * (1 - (R3.cloud || 0) * 0.8) * (1 - (G.fog || 0) * 0.5) * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) : 0;
+  const daylight = CV.in || TV.zm ? 0 : smoothstep(0.005, 0.13, s[1]) * (1 - R3.night) * (1 - (R3.cloud || 0) * 0.84) * (1 - (G.fog || 0) * 0.5) * (1 - TV.ec);
+  const volume = hi && daylight > 0.05 && SHADOW.k > 0.05 && f > -0.5 ? (GFX.ultra ? 20 : 11) : 0;
+  const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * daylight * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) * (volume ? 0.43 : 1) : 0;
   let P = FX.P_AO, u = P.u; gl.useProgram(P.p); R3.prog = P; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); gl.uniform1i(u.uDepth, 7);
-  gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : 8); if (HOMES.inside && nhaCam()) gl.uniform2f(u.uRS, 7.5, 1.75); else gl.uniform2f(u.uRS, 15, 2.1);
+  gl.uniform1i(u.uLightDepth, 2); gl.uniform1i(u.uDome, 12); gl.uniform1i(u.uFogSteps, volume);
+  if (volume) {
+    gl.uniformMatrix4fv(u.uLightVP, false, SHADOW.vp); gl.uniform3fv(u.uEye, R3.eye); gl.uniform3fv(u.uFront, R3.fwd);
+    gl.uniform3fv(u.uSide, R3.right); gl.uniform3fv(u.uTop, R3.up); gl.uniform3fv(u.uLight, R3.sunDir);
+    gl.uniform2f(u.uHaze, Math.min(390, R3.fog[1] * 0.4), daylight * (0.55 + 0.25 * TV.dusk + 0.18 * (R3.wet || 0)) * smoothstep(-0.5, 0.05, f));
+  }
+  const d = 0.5 / ((1 + Math.max(0, s[1])) * 1.03);
+  gl.uniform3f(u.uCover, 0.5 + s[0] * d, 0.5 + s[2] * d, TV.ok ? 0.83 : 0);
+  gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform2f(u.uPx, 1 / FX.w, 1 / FX.h); gl.uniform3f(u.uSun, sx, sy, 0); gl.uniform1f(u.uShaft, shaft); gl.uniform1i(u.uN, hi ? 14 : LOWEND ? 5 : 8); if (HOMES.inside && nhaCam()) gl.uniform2f(u.uRS, 7.5, 1.75); else gl.uniform2f(u.uRS, 15, 2.1);
   gl.bindFramebuffer(gl.FRAMEBUFFER, FX.ao.f); gl.viewport(0, 0, FX.ao.w, FX.ao.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
   P = FX.P_BLUR; u = P.u; gl.useProgram(P.p); R3.prog = P; gl.uniform1i(u.uDepth, 7); gl.uniform1i(u.uSrc, 3); gl.uniform2f(u.uPj, R3.proj[10], R3.proj[14]); gl.activeTexture(gl.TEXTURE3);
   for (const [a, b, x, y] of [[FX.ao, FX.ao2, 1 / FX.ao.w, 0], [FX.ao2, FX.ao, 0, 1 / FX.ao.h]]) { gl.bindTexture(gl.TEXTURE_2D, a.t); gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.uniform2f(u.uDir, x, y); gl.drawArrays(gl.TRIANGLES, 0, 3); }
@@ -8356,8 +8699,8 @@ const TV = {
   fl: 0, flD: [0.6, 0.3, 0.6], flS: [], bolts: [], met: [], dots: [], star: null, rib: null, fogB: null, fs: [0, 1], cs: new Float32Array(4), fp: 0, rot: new Float32Array(9), gal: new Float32Array(9), n: 0,
 };
 // per graphics level: size of the dome, steps through the clouds, steps toward the light, stars, seconds a picture takes
-const TVQ = { low: [512, 26, 2, 1800, 3.2], mid: [1024, 34, 4, 4200, 1.9], high: [1536, 46, 5, 7000, 1.5] };
-const tvQ = () => { const q = TVQ[GFX.level] || TVQ.mid; return LOWEND && q[0] > 768 ? [768, 24, 3, 2600, 2.4] : q; };
+const TVQ = { low: [512, 26, 2, 1800, 3.2], mid: [1024, 34, 4, 4200, 1.9], high: [1536, 46, 5, 7000, 1.5], ultra: [1792, 54, 6, 7000, 1.6] };
+const tvQ = () => { const q = GFX.ultra ? TVQ.ultra : TVQ[GFX.level] || TVQ.mid; return LOWEND && q[0] > 768 ? [768, 24, 3, 2600, 2.4] : q; };
 
 const DOME_GLSL = `
 const float DR = 60.0, DH = 1.0, DK = 1.03;
@@ -8421,13 +8764,22 @@ void main() {
   // long steps through clear air; at the first touch of a cloud one step back, then short ones
   vec3 col = vec3(0.0); float T = 1.0, ta = 0.0, L = t1 - t0, big = L / (float(uN) * 0.42), fin = big * 0.3, t = t0 + big * j * 0.5; int idle = 99;
   for (int i = 0; i < uN; i++) {
-    if (t > t1) break; float h = (t - t0) / L; vec3 w = vec3(d.x * t + uOff.x, h * uW.y, d.z * t + uOff.y), p = w + vec3(0.0, uOff.z, 0.0); float c = plan(w.xz, l2), b = c > 0.0 ? body(p, h, c, l0) : -1.0;
+    if (t > t1) break; float h = (t - t0) / L;
+    // The tops travel downwind of the base. Keep the displacement bounded so
+    // that a long drive doesn't stretch the clouds into parallel lines.
+    vec2 xz = d.xz * t + uOff.xy - vec2(0.22, 0.095) * h * h * (1.0 + uW.z);
+    vec3 w = vec3(xz.x, h * uW.y, xz.y), p = w + vec3(0.0, uOff.z, 0.0); float c = plan(w.xz, l2), b = c > 0.0 ? body(p, h, c, l0) : -1.0;
     if (b <= 0.0) { idle++; t += idle > 5 ? big : fin; continue; }
     if (idle > 5) { idle = 0; t = max(t0, t - big + fin * (0.4 + j)); continue; } idle = 0;
     vec4 wq = textureLod(uN3, p * 0.71 + 0.3, l0); vec4 fq = textureLod(uN3, p * 1.7 + (wq.rab - 0.5) * 0.5 + vec3(uOff.z * 3.0, 0.0, 0.0), l1); float e = fq.g, ed = mix(1.0 - fq.a, 1.0 - e, smoothstep(0.06, 0.3, h)), den = clamp((b - ed * (0.29 - 0.12 * uW.z) * (1.0 - 0.6 * soft)) * 4.2, 0.0, 1.0); if (den < 0.004) { t += fin; continue; }
     float od = 0.0, s0 = 0.0; for (int k = 0; k < uNl; k++) { float s = 0.045 * pow(2.0, float(k)); vec3 v = p + uLd * (s0 + s) * 0.5; float lh = h + uLd.y * (s0 + s) * 0.5 / uW.y; if (lh > 1.0) break; float cc = k > 1 ? plan(v.xz, l2 + 1.0) : c; if (cc > 0.0) od += clamp((body(v, lh, cc, l0 + float(k) * 0.5) - 0.07) * 4.2, 0.0, 1.0) * (s - s0); s0 = s; }
     float x = od * 25.0, li = exp(-x) * p0 + 0.5 * exp(-x * 0.28) * p1 + 0.36 * exp(-x * 0.055); li *= 1.0 - 0.35 * exp(-den * 5.0) * (1.0 - max(cs, 0.0));
-    vec3 S = uLc * li * 0.86 + mix(uAb, uAt, clamp(h * 1.15, 0.0, 1.0)) * (0.8 + 0.42 * e * e); float a = 1.0 - exp(-den * 24.0 * fin);
+    // Separate the cool, shaded underside from sunlight diffusing through
+    // the higher billows. Rain clouds absorb more near their thick bases.
+    float rim = (1.0 - den) * max(cs, 0.0) * exp(-x * 0.47);
+    vec3 bounce = mix(uAb, uAt, smoothstep(0.03, 0.92, h)) * (0.74 + 0.43 * e * e);
+    vec3 S = uLc * (li * 0.84 + rim * 0.36) + bounce * (1.0 - uW.z * (1.0 - h) * 0.17);
+    float a = 1.0 - exp(-den * 24.0 * fin);
     col += T * a * S; ta += T * a * t; T *= 1.0 - a; if (T < 0.012) { T = 0.0; break; } t += fin;
   }
   float A = 1.0 - T; if (A > 0.001) { float hz = 1.0 - exp(-pow(ta / A / uHz, 2.7)); col = mix(col, hor * A * 0.99, hz * 0.94); }
@@ -8444,6 +8796,7 @@ in vec2 vQ; out vec4 oCol;
 uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; uniform vec3 uZen; uniform vec3 uHor; uniform vec3 uGlow; uniform float uStars; uniform float uCloud;
 uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; uniform sampler2D uD0; uniform sampler2D uD1; uniform sampler2D uNoi; uniform float uMix; uniform vec4 uDo; uniform vec2 uOff; uniform float uPix;
 uniform vec4 uDisc; uniform float uDusk; uniform vec4 uEcM; uniform float uCor; uniform vec4 uHalo; uniform vec3 uHaC; uniform vec3 uHoB; uniform float uIri; uniform mat3 uGal; uniform vec4 uFl; uniform float uZm; uniform float uEdge; uniform float uSoft;
+uniform vec3 uCityAir;
 ${DOME_GLSL}
 // (a small picture of the sky is read four times, that smooths its grain)
 vec4 dm(sampler2D s, vec2 u) { if (uSoft <= 0.0) return texture(s, u); vec2 e = vec2(uSoft, uSoft * 0.4), f = vec2(-e.y, e.x); return (texture(s, u + e) + texture(s, u - e) + texture(s, u + f) + texture(s, u - f)) * 0.25; }
@@ -8452,6 +8805,13 @@ void main() {
   float side = dot(normalize(d.xz + 1e-5), normalize(uSunD.xz + 1e-5)) * 0.5 + 0.5; side *= side; vec3 c = mix(mix(uHoB, uHor, side), uZen, 1.0 - exp(-yy * 3.3)); c *= 1.0 - 0.2 * smoothstep(0.3, 1.0, y);
   c += uGlow * pow(1.0 - clamp(abs(y), 0.0, 1.0), 6.0) * 0.6;
   float clr = 1.0 - uCloud * 0.86, sd = dot(d, uSunD), up = smoothstep(-0.16, 0.03, uSunD.y) * (1.0 - uZm);
+  // Blue scattered light is brightest at right angles to the sun. A long
+  // path through the lower atmosphere bleaches it towards the horizon.
+  float air = up * clr * (1.0 - uCor) * (1.0 - uDusk * 0.68);
+  float path = 1.0 / max(0.08, yy + 0.075);
+  vec3 trans = exp(-vec3(0.022, 0.053, 0.105) * path);
+  vec3 blue = (1.0 - trans) * vec3(0.54, 0.72, 1.0) * (1.0 - sd * sd);
+  c += air * (blue * 0.48 - vec3(0.085, 0.069, 0.014) * smoothstep(0.08, 0.55, yy)) * smoothstep(0.0, 0.16, yy);
   // dusk and dawn: the fire on the sun's side, the pink belt over the blue shadow of the earth on the other
   if (uDusk > 0.0) {
     float s = side;
@@ -8492,10 +8852,20 @@ void main() {
     vec4 m = mix(domeC(dm(uD0, domeUV(q0))), domeC(dm(uD1, domeUV(q1))), uMix); A = m.a;
     float lod = max(0.0, log2(length(p) / (yy + 0.18) * uPix * 340.0)), n = textureLod(uNoi, (p.xz + uOff) * 0.66, lod).g, n3 = textureLod(uNoi, (p.xz + uOff) * 1.9 + 0.3, lod + 1.5).g, e = (n * 0.55 + n3 * 0.45 - 0.42) * smoothstep(0.02, 0.2, y);
     float a2 = clamp(A + e * uEdge * A * (1.0 - A) * 4.0, 0.0, 1.0); m.rgb *= a2 / max(A, 0.002); A = a2;
+    // A warm fringe on the thin edges of clouds crossing the sun.
+    float back = max(sd, 0.0);
+    m.rgb += uSunC * day * clr * A * (1.0 - A) * (1.22 * pow(back, 22.0) + 3.1 * pow(back, 185.0));
     if (uIri > 0.0) { float t = A * 1.7 + a1 * 5.0 + n * 0.5; m.rgb += (0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67)))) * smoothstep(0.62, 0.12, a1) * step(0.0, sd) * smoothstep(0.03, 0.3, A) * smoothstep(1.02, 0.45, A) * uIri * 0.55; }
     if (uFl.w > 0.0) { float fa = max(dot(d, uFl.xyz), 0.0), nn = textureLod(uNoi, (p.xz + uOff) * 0.31, 0.0).a; m.rgb += vec3(0.62, 0.68, 1.0) * uFl.w * A * (0.05 + 0.24 * pow(fa, 5.0) + 0.85 * pow(fa, 70.0)) * (0.2 + 1.7 * nn * nn) * (0.3 + n * 1.15); }
     c = c * (1.0 - A) + m.rgb;
     c += uDisc.rgb * D * up * 0.1 * A * (1.0 - A) * clr;   // the disc seen through a thin veil
+  }
+  // Street light reflected off a low cloud base. Out of town the glow is
+  // localised above the city instead of following the player's gaze.
+  if (uCityAir.z > 0.001) {
+    float downtown = dot(d.xz, uCityAir.xy);
+    float glow = (1.0 + downtown * 0.88) * uCityAir.z * exp(-abs(y - 0.055) * (7.5 - A * 3.0));
+    c += vec3(0.119, 0.066, 0.047) * glow * (0.67 + A * 0.85);
   }
   if (uBow > 0.01) {   // a rainbow opposite the sun, its second bow faint outside it
     vec3 bd = normalize(vec3(-uSunD.x, -0.3 * length(uSunD.xz) - 0.02, -uSunD.z)); float an = acos(clamp(dot(d, bd), -1.0, 1.0)), u2 = smoothstep(-0.02, 0.12, y);
@@ -8696,7 +9066,15 @@ function tvDome() {
   if (TV.N !== N) { gl.activeTexture(gl.TEXTURE12); for (let i = 0; i < 4; i++) { if (TV.tex[i]) gl.deleteTexture(TV.tex[i]); const n = i < 3 ? N : NQ; TV.tex[i] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, TV.tex[i]); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n, n); TV.par(0, gl.CLAMP_TO_EDGE, gl.LINEAR); } gl.bindTexture(gl.TEXTURE_2D, null); if (N > 600 && TV.M < 128 && !LOWEND) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.bindVertexArray(SKYVAO); gl.bindFramebuffer(gl.FRAMEBUFFER, TV.fbo); tvNoi3(128); } gl.activeTexture(gl.TEXTURE0); TV.N = N; TV.first = true; }
   // the clock or the weather jumped: a quick small picture (number 3) at once, the good ones follow
   const now = G.clock + TV.dayN * 1440, jump = TV.clk !== null && Math.abs(now - TV.clk) > 25, wj = TV.wl && Math.abs(TV.wl[0] - TV.wh[0]) + Math.abs(TV.wl[2] - TV.wh[2]) > 0.3; TV.clk = now; if (jump || wj) TV.first = true;
-  { const w = R3.dt * (0.006 + (G.wind || 0) * 0.02), e = R3.eye, o = TV.off; TV.wx = ((TV.wx || 0) - w) % 4096; TV.wy = ((TV.wy || 0) - w * 0.42) % 4096; const x = TV.wx + e[0] / TV_H, y = TV.wy + e[2] / TV_H; if (Math.abs(x - o[0]) + Math.abs(y - o[1]) > 0.12) TV.first = true; TV.off = [x, y]; } TV.evo = ((TV.evo || 0) + R3.dt * 0.0035) % 64;
+  {
+    const wind = (G.wind || 0) * 0.65 + (G.gust || 0) * 0.35;
+    const w = R3.dt * (0.009 + wind * 0.029), e = R3.eye, o = TV.off;
+    TV.wx = ((TV.wx || 0) - w) % 4096; TV.wy = ((TV.wy || 0) - w * 0.42) % 4096;
+    const x = TV.wx + e[0] / TV_H, y = TV.wy + e[2] / TV_H;
+    if (Math.abs(x - o[0]) + Math.abs(y - o[1]) > 0.12) TV.first = true;
+    TV.off = [x, y];
+    TV.evo = ((TV.evo || 0) + R3.dt * (0.004 + wind * 0.006)) % 64;
+  }
   const draw = (i, n, steps, nl, x, y, ww, hh) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, TV.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, TV.tex[i], 0); gl.viewport(0, 0, n, n); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, ww, hh);
     const u = P_MAY.u, W = TV.sn; gl.useProgram(P_MAY.p); R3.prog = P_MAY; gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, TV.noi); gl.uniform1i(u.uNoi, 11); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_3D, TV.n3); gl.uniform1i(u.uN3, 14);
@@ -8745,6 +9123,9 @@ function tvDraw(mir) {
   if (!TV.ok) return; const H = mir ? 192 : CH, pix = 2 * R3.tanY / H, sy = TV.sun[1];
   gl.depthMask(false); gl.disable(gl.CULL_FACE);
   let P = useProg(P_TROI), u = P.u; tvBind(P, true); tvView(u);
+  const cx = SPAN * 0.5 - R3.eye[0], cz = SPAN * 0.5 - R3.eye[2], urban = Math.hypot(cx, cz);
+  const glow = smoothstep(0.48, 0.95, R3.night) * (1 - TV.zm) * (1 - TV.ecK) * (1 - smoothstep(2500, 10200, urban));
+  gl.uniform3f(u.uCityAir, cx / (urban + 1400), cz / (urban + 1400), glow);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); { const q3 = TV.b === 3 ? 1 : TV.a === 3 ? 1 - TV.m : 0; gl.uniform1f(u.uEdge, 0.9 * (1 - q3)); gl.uniform1f(u.uSoft, q3 > 0.02 ? 1.35 / (TV.N < 600 ? 256 : 384) * q3 + (TV.N < 1200 ? 0.85 / TV.N : 0) * (1 - q3) : TV.N < 1200 ? 0.85 / TV.N : 0); }   // (the quick first picture is coarse: smoothed, no cut edges)
   const lw = smoothstep(0.3, 0.0, sy), sc = mix3([1, 0.975, 0.92], [1.25, 0.42, 0.12], lw), dc = mix3([1, 0.975, 0.92], [1.3, 0.8, 0.36], lw), dk = lerp(14, 3.1, lw) * (1 - (R3.cloud || 0) * 0.7); gl.uniform3fv(u.uSunD, TV.sun); gl.uniform3fv(u.uSunC, mul3(sc, (1 - smoothstep(0.4, 1, TV.ec) * 0.95) * (1 - TV.zm)));
   gl.uniform4f(u.uDisc, dc[0] * dk, dc[1] * dk, dc[2] * dk, TV.sunR * TV.near * (1 + lw * 0.45)); gl.uniform1f(u.uDusk, TV.dusk * (1 - TV.zm)); gl.uniform4f(u.uEcM, TV.ecM[0], TV.ecM[1], TV.ecM[2], TV.ec > 0 || TV.ecOn ? 1 : 0); gl.uniform1f(u.uCor, TV.ecK);
@@ -8833,19 +9214,28 @@ function leafCard(g, x, y, z, ux, uy, uz, vx, vy, vz, tile, turn, nf, cols, sw) 
 const leafRnd = (s, i, k) => (hash3(s, i, k) % 1000) / 1000;
 // the leaves of one crown (radius r, squashed by sy); phones get fewer, larger cards
 function leafCloud(cx, cy, cz, r, sy, col, seed, tile) {
-  const g = chunkAt(cx, cz).g.leaf, n = Math.round(clamp(8 + r * 0.75, 9, 24) * (LOWEND ? 0.55 : 1)), big = LOWEND ? 1.28 : 1, c = leafCol(col), ry = r * sy;
+  const g = chunkAt(cx, cz).g.leaf, n = Math.round(clamp(8 + r * 0.75, 9, 24) * (PHONE_HI ? 0.72 : LOWEND ? 0.55 : 1)), big = PHONE_HI ? 1.13 : LOWEND ? 1.28 : 1, c = leafCol(col), ry = r * sy;
+  // Cooler, denser heart underneath and younger, warmer growth on the rim.
+  const gold = (hash3(seed, 120, 3) % 100) * 0.002, tall = Math.max(1, ry * 2.2);
   tile = tile || (seed & 1 ? 'broad' : 'heart');
   const nf = (X, Y, Z) => { const a = (X - cx) / r, b = (Y - cy) / (ry * 1.1) + 0.25, d = (Z - cz) / r, l = Math.hypot(a, b, d) || 1; return [a / l, b / l, d / l]; };
   for (let i = 0; i < n; i++) {
     // points spread evenly over the ball (golden angle), a few of them deeper inside
-    const h = 1 - (i + 0.5) / n * 1.8, a = i * 2.39996 + seed % 63, q = Math.sqrt(Math.max(0, 1 - h * h)), d = 0.62 + leafRnd(seed, i, 1) * 0.3;
+    const h = 1 - (i + 0.5) / n * 1.8, a = i * 2.39996 + seed % 63, q = Math.sqrt(Math.max(0, 1 - h * h)), d = 0.59 + leafRnd(seed, i, 1) * 0.43;
     const dx = Math.cos(a) * q, dz = Math.sin(a) * q, x = cx + dx * r * d, y = cy + h * ry * d, z = cz + dz * r * d;
     // the card faces outward, tipped at random
     let nx = dx + leafRnd(seed, i, 2) - 0.5, ny = h * 0.8 + 0.35 + (leafRnd(seed, i, 3) - 0.5) * 0.9, nz = dz + leafRnd(seed, i, 4) - 0.5; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     let ux = nz, uz = -nx; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
     const vx = ny * uz, vy = nz * ux - nx * uz, vz = -ny * ux, s = (r * (0.5 + leafRnd(seed, i, 5) * 0.2) + 1.6) * big, t = 0.86 + leafRnd(seed, i, 6) * 0.26;
-    const cols = (X, Y, Z) => { const k = t * (0.52 + 0.5 * clamp(0.5 + (Y - cy) / (ry * 2.2), 0, 1)); return [Math.min(1, c[0] * k * (1 + (t - 1) * 0.5)), Math.min(1, c[1] * k), c[2] * k]; };
-    leafCard(g, x, y, z, ux * s, 0, uz * s, vx * s, vy * s, vz * s, tile, hash3(seed, i, 7) & 3, nf, cols, clamp((y - 8) / 90, 0.1, 0.8));
+    const cols = (X, Y, Z) => {
+      const top = clamp(0.5 + (Y - cy) / tall, 0, 1), k = t * (0.46 + 0.66 * top);
+      return [Math.min(1, c[0] * k * (0.84 + gold + top * 0.36)),
+        Math.min(1, c[1] * k), Math.min(1, c[2] * k * (1.22 - top * 0.34))];
+    };
+    // The root of a twig follows the branch, its free end flutters farther.
+    const bend = clamp((y - 8) / 90, 0.09, 0.78), w = s * (0.72 + d * 0.28);
+    leafCard(g, x, y, z, ux * w, 0, uz * w, vx * s, vy * s, vz * s, tile,
+      hash3(seed, i, 7) & 3, nf, cols, q => bend * (q > 1 ? 1.12 : 0.56));
   }
 }
 // a pine or fir from height z0: whorls of drooping boughs, shorter toward the tip; snow 0..1 whitens them
@@ -8946,7 +9336,7 @@ function grassRun(G0, ahead, hole) {
     // each tuft comes in at a distance of its own, over a long stretch
     const q = D[o + 7], e = R * (far ? 0.72 + (q % 29) / 104 : 0.6 + (q % 29) / 73), grow = 1 - smoothstep(e * 0.62, e, dd), s = (kind === 2 ? 0.8 : 1) * (0.75 + (q % 31) / 60) * grow; if (s < 0.06) continue;
     if (far) { instPush(GRASS.far, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.75 + (q % 17) / 45); continue; }
-    if (kind === 3 && q % 23 === 0 || kind === 2 && q % 41 === 0) instPush(GRASS.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
+    if (kind === 3 && q % (GFX.ultra ? 12 : 23) === 0 || kind === 2 && q % (GFX.ultra ? 24 : 41) === 0) instPush(GRASS.bush, D[o], D[o + 3], D[o + 1], q, 0, 0, s * 1.35, D[o + 4] * 0.9, D[o + 5] * 0.95, D[o + 6], 0);
     else instPush(GRASS.mesh, D[o], D[o + 3], D[o + 1], q, 0, 0, s, D[o + 4], D[o + 5], D[o + 6], 0, 0.8 + (q % 17) / 40);
   }
 }
@@ -8968,7 +9358,7 @@ function leavesDraw(mir) {
   if (!LEAF.on) return;
   gl.disable(gl.CULL_FACE);
   let any = false;
-  for (const c of VIS) if (c.m.leaf) { if (!any) { leafState(P_LITA); any = true; } gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, gl.UNSIGNED_INT, 0); R3.calls++; R3.tris += c.m.leaf.tris; }
+  for (const c of VIS) if (c.m.leaf) { if (!any) { leafState(P_LITA); any = true; } gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, c.m.leaf.type, 0); R3.calls++; R3.tris += c.m.leaf.tris; }
   ruLeaves();   // the forest (6zzd-rung.js)
   if (GFX.level !== 'low' && !mir) grassDraw();   // LOW (weak phones): leaves, but no grass and no leafy shadows
   if (R3.prog === P_LITA) { gl.uniform1f(P_LITA.u.uLeaf, 0); gl.uniform2f(P_LITA.u.uSway, 0, 0); }
@@ -8980,7 +9370,7 @@ function leavesDepth(vp, list) {
   gl.useProgram(P_DEPTHA.p); R3.prog = P_DEPTHA; P_DEPTHA.frame = -1;
   gl.uniformMatrix4fv(P_DEPTHA.u.uVP, false, vp); gl.uniformMatrix4fv(P_DEPTHA.u.uModel, false, R3.ident); gl.uniform1i(P_DEPTHA.u.uInst, 0); gl.uniform1i(P_DEPTHA.u.uMap, 0); gl.uniform2f(P_DEPTHA.u.uSway, R3.time, windK());
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, LEAF.tex); gl.disable(gl.CULL_FACE);
-  for (const c of list) { gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, gl.UNSIGNED_INT, 0); R3.calls++; }
+  for (const c of list) { gl.bindVertexArray(c.m.leaf.vao); gl.drawElements(gl.TRIANGLES, c.m.leaf.n, c.m.leaf.type, 0); R3.calls++; }
   gl.enable(gl.CULL_FACE);
 }
 'use strict';
@@ -9277,7 +9667,7 @@ function khSee(h) {
 }
 function khDraw() {
   if (!KH.P) return;
-  khFill(khSee, R3.eye[0], R3.eye[2], GFX.level === 'low' ? 240 : GFX.level === 'mid' ? 420 : 620); useProg(KH.P);
+  khFill(khSee, R3.eye[0], R3.eye[2], GFX.level === 'low' ? 240 : GFX.level === 'mid' ? 420 : GFX.ultra && !LOWEND ? 825 : 620); useProg(KH.P);
   const u = KH.P.u; gl.uniform1i(u.uTex, 0); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, DET.k); gl.uniform1f(u.uNite, R3.night);
   for (const n in KH.by) for (const m of [KH.by[n].m, KH.by[n].f]) { if (!m.count) continue; gl.uniform2f(u.uHalf, KH.by[n].half[0], KH.by[n].half[1]); instUpload(m); gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.count); R3.calls++; R3.tris += m.tris * m.count; }
 }
@@ -9328,10 +9718,47 @@ class NMB {
   done(name) { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < this.P.length; i++) { mn[i % 3] = Math.min(mn[i % 3], this.P[i]); mx[i % 3] = Math.max(mx[i % 3], this.P[i]); }
     KIT.models[name] = { nm: 1 }; KITD[name] = { P: new Float32Array(this.P), M: new Uint8Array(this.M), I: new Uint16Array(this.I), mn, mx, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]] }; }
 }
+// A recessed shop, seen from the pavement through an open serving window.
+// The solid counter stays on the collision boundary of the existing lot.
+// Interior, pendant lamps and shelves are part of the instanced house mesh.
+function nmCounter(b, z, width, coffee) {
+  const W = NM_W, x = -1.95, end = x + width, back = z + 1.94;
+  const wood = coffee ? 'wood' : 'green_wood', body = coffee ? 'tijolo' : 'wall';
+  b.box(-W, 0, z, x, 2.9, back, body, 'bkt');
+  b.box(end, 0, z, W, 2.9, back, body, 'bkt');
+  b.box(-W, 2.9, z, W, 3.05, back, body, 'kt');
+  b.box(x, 0, z, end, 0.94, z + 0.61, wood);
+  b.box(x - 0.06, 0.94, z - 0.16, end + 0.06, 1.02, z + 0.72, 'stone', '');
+  for (let u = x + 0.07; u < end - 0.07; u += 0.19)
+    b.box(u, 0.1, z - 0.055, u + 0.045, 0.92, z, 'gold_metal', 'bkt');
+  b.pane(x, 0.1, end, 2.89, back - 0.015, coffee ? 'green_wood' : 'wood');
+  b.box(x, 0.9, back - 0.52, end, 1.01, back, 'wood');
+  for (const y of [1.44, 1.94]) {
+    b.box(x + 0.05, y, back - 0.27, end - 0.05, y + 0.06, back, 'wood', '');
+    b.box(x + 0.08, y - 0.035, back - 0.23, end - 0.08, y, back - 0.15, 'light', 't');
+    for (let i = 0; i < 9; i++) {
+      const u = x + 0.13 + (width - 0.26) * i / 9, v = y + 0.22 + (i % 3) * 0.07;
+      b.box(u, y + 0.06, back - 0.2, u + 0.14, v, back - 0.06, ['white_frame', 'amarelo', 'tijolo', 'gold_metal'][i % 4], 'bk');
+    }
+  }
+  for (const u of [x + 0.57, end - 0.57]) {
+    b.box(u - 0.012, 2.4, z + 0.57, u + 0.012, 2.9, z + 0.6, 'metal', 'bt');
+    b.box(u - 0.15, 2.25, z + 0.43, u + 0.15, 2.42, z + 0.74, 'gold_metal', '');
+    b.box(u - 0.13, 2.19, z + 0.45, u + 0.13, 2.25, z + 0.72, 'light', 't');
+    b.box(u - 0.06, 1.02, z + 0.14, u + 0.06, 1.17, z + 0.26, 'mail');
+  }
+  b.box(x + 0.95, 1.02, z + 0.16, x + 1.53, 1.4, z + 0.58, 'steel');
+  b.pane(x + 0.97, 1.06, x + 1.51, 1.26, z + 0.15, 'metal');
+  b.pane(x + 1.03, 1.29, x + 1.2, 1.33, z + 0.15, 'light');
+}
+
 const NM_MAKE = {
   // four floors of glass, slats of wood beside it, glass balconies with plants
   vn_kinh(b) {
-    const W = NM_W, z = -NM_D + 0.5, H = 13; b.box(-W, 0, z, W, H, NM_D, 'wall', 'b'); b.shutter(-1.95, 1.2, 2.9, z - 0.01); b.pane(1.4, 0.05, 2.1, 2.7, z - 0.02, 'wood');
+    const W = NM_W, z = -NM_D + 0.5, H = 13;
+    b.box(-W, 0, z + 1.94, W, 3.05, NM_D, 'wall', 'bt');
+    b.box(-W, 3.05, z, W, H, NM_D, 'wall', 'b');
+    nmCounter(b, z, 3.15, false); b.pane(1.4, 0.05, 2.1, 2.7, z - 0.02, 'wood');
     for (let f = 1; f < 4; f++) { const y = 0.3 + f * 3.3; b.box(-W, y - 0.3, z - 0.95, W, y, z, 'white_frame', ''); b.win(-1.1, y + 0.05, 2.05, y + 2.6, z, 'metal'); for (let i = 0; i < 6; i++) b.box(-2.15 + i * 0.16, y, z - 0.16, -2.09 + i * 0.16, y + 2.95, z, 'wood'); b.pane(-W, y, W, y + 0.95, z - 0.92, 'glass'); b.box(-W, y + 0.95, z - 0.95, W, y + 1, z - 0.89, 'steel', ''); if (f & 1) b.plant(-1.7, y, z - 0.6, 0.34); else b.plant(1.75, y, z - 0.6, 0.38); }
     b.box(-W, H, z - 0.95, W, H + 0.35, z + 0.2, 'white_frame', ''); b.box(-W, H, z + 0.2, W, H + 0.9, z + 0.35, 'wall'); b.box(-1.2, H, 1, 1.2, H + 2.4, 3.8, 'wall'); b.tank(1.2, H, -1.6); for (let i = 0; i < 4; i++) b.plant(-1.8 + i * 1.1, H + 0.35, z - 0.4, 0.4);
   },
@@ -9369,7 +9796,10 @@ const NM_MAKE = {
   },
   // bare brick and breeze blocks, a tree in the front bay: the kind of house cafes like
   vn_gachmoc(b) {
-    const W = NM_W, z = -NM_D + 0.9, H = 10; b.box(-W, 0, z, W, H, NM_D, 'tijolo', 'b'); b.box(-W, 0, z - 0.1, W, 0.3, z, 'concreto'); b.pane(-1.9, 0.3, 0.7, 2.8, z - 0.02, 'glass'); b.box(-0.65, 0.3, z - 0.1, -0.57, 2.8, z, 'metal'); b.pane(0.95, 0.05, 1.9, 2.6, z - 0.03, 'wood'); b.box(-W, 2.95, z - 0.9, W, 3.2, z, 'concreto', '');
+    const W = NM_W, z = -NM_D + 0.9, H = 10;
+    b.box(-W, 0, z + 1.94, W, 3.05, NM_D, 'tijolo', 'bt');
+    b.box(-W, 3.05, z, W, H, NM_D, 'tijolo', 'b');
+    nmCounter(b, z, 2.65, true); b.pane(0.95, 0.05, 1.9, 2.6, z - 0.03, 'wood'); b.box(-W, 2.95, z - 0.9, W, 3.2, z, 'concreto', '');
     const y0 = 3.5; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const x = -2.05 + c * 0.32, y = y0 + r * 0.32; b.box(x, y, z - 0.75, x + 0.32, y + 0.05, z - 0.6, 'telha', ''); b.box(x, y + 0.05, z - 0.75, x + 0.05, y + 0.32, z - 0.6, 'telha', 'bt'); } b.pane(-2, y0, 0.5, y0 + 2.6, z - 0.02, 'glass'); b.win(1, 3.6, 1.95, 5.8, z, 'metal');
     b.box(-W, 6.5, z - 0.9, W, 6.72, z, 'concreto', ''); b.win(-1.9, 7, 1.9, 9.3, z, 'metal'); b.rail(-W, W, 6.72, z - 0.86, 'metal', 0.2); for (const x of [-1.9, -1, 1.8]) b.plant(x, 6.72, z - 0.5, 0.4); b.plant(1.5, 3.2, z - 0.5, 0.42);
     b.box(-W, H, z - 0.2, W, H + 0.25, z + 0.3, 'concreto', ''); for (let i = 0; i < 5; i++) b.plant(-1.8 + i * 0.9, H + 0.25, z + 0.2, 0.5); b.box(-W, H + 2.3, z + 1, W, H + 2.4, 1, 'wood', ''); for (const x of [-2.1, 2.1]) for (const q of [z + 1.1, 0.9]) b.box(x - 0.05, H, q - 0.05, x + 0.05, H + 2.3, q + 0.05, 'metal', 'bt');
@@ -9400,35 +9830,69 @@ function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.
 
 /* ---------- facade textures (ground floor = bottom row, uploaded flipped) ---------- */
 function makeWindowTex(tower) {
-  const S = 256, n = 8, cs = S / n;
-  const base = cnv(S, S), emi = cnv(S, S), b = base.getContext('2d'), e = emi.getContext('2d');
-  b.fillStyle = '#fff'; b.fillRect(0, 0, S, S); e.fillStyle = '#000'; e.fillRect(0, 0, S, S);
-  const rnd = mulberry32(tower ? 991 : 773);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const x = i * cs, y = j * cs, ground = j === n - 1;
-    if (tower) {
-      b.fillStyle = '#c9d3dc'; b.fillRect(x, y, cs, cs);
-      b.fillStyle = ground ? '#33424f' : '#3c4c5e'; b.fillRect(x + 2, y + (ground ? 2 : 3), cs - 4, cs - (ground ? 2 : 6));
-      b.fillStyle = 'rgba(255,255,255,0.12)'; b.fillRect(x + 2, y + 3, cs - 4, 5);
-      if (rnd() < (ground ? 0.85 : 0.45)) { e.globalAlpha = 0.5 + rnd() * 0.5; e.fillStyle = rnd() < 0.7 ? '#cfe2ff' : '#ffe2a6'; e.fillRect(x + 3, y + 4, cs - 6, cs - 8); }
-    } else if (ground) {
-      b.fillStyle = '#efe9df'; b.fillRect(x, y, cs, cs);
-      const open = rnd() < 0.6;
-      b.fillStyle = open ? '#2b2620' : '#8d8f94'; b.fillRect(x + 3, y + 8, cs - 6, cs - 8);
-      if (!open) { b.fillStyle = 'rgba(0,0,0,0.18)'; for (let k = y + 10; k < y + cs; k += 3) b.fillRect(x + 3, k, cs - 6, 1); }
-      b.fillStyle = ['#c0392b', '#2f73c9', '#e8b52f', '#3c9a5f', '#e2672f', '#8e44ad'][Math.floor(rnd() * 6)]; b.globalAlpha = 0.85; b.fillRect(x + 1, y + 4, cs - 2, 4); b.globalAlpha = 1;
-      if (open && rnd() < 0.85) { e.globalAlpha = 0.65 + rnd() * 0.35; e.fillStyle = rnd() < 0.8 ? '#ffcf86' : '#e6f0ff'; e.fillRect(x + 4, y + 9, cs - 8, cs - 10); }
+  // Each cell maps to one storey. Paint at the same logical scale on every
+  // device, with half-sized targets for phones. Day and night share silhouettes.
+  const S = LOWEND ? 512 : 1024, base = cnv(S, S), emi = cnv(S, S);
+  const b = base.getContext('2d'), e = emi.getContext('2d'), rnd = mulberry32(tower ? 991 : 773);
+  for (const g of [b, e]) g.scale(S / 1024, S / 1024);
+  const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const grad = (g, top, mid, bottom, y, h) => {
+    const v = g.createLinearGradient(0, y, 0, y + h);
+    v.addColorStop(0, top); v.addColorStop(0.46, mid); v.addColorStop(1, bottom);
+    return v;
+  };
+  r(e, '#000', 0, 0, 1024, 1024);
+  const stock = ['#d69a40', '#ab4436', '#afced0', '#ece2bc', '#547461', '#b8713b', '#527692'];
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+    const shop = j === 7 && !tower, wide = tower || shop || rnd() < 0.46;
+    const x = tower ? 4 : shop ? 6 : wide ? 14 : 27, y = tower ? 7 : shop ? 17 : 25;
+    const w = 128 - x * 2, h = tower ? 106 : shop ? 108 : 73;
+    for (const g of [b, e]) { g.save(); g.translate(i * 128, j * 128); }
+    const wall = tower ? '#c5d0d7' : '#faf8f4';
+    r(b, grad(b, '#a6a39d', wall, '#e1ddd6', 0, 128), 0, 0, 128, 128);
+    // Recess, sill and lintel
+    r(b, '#737879', x - 3, y - 3, w + 6, h + 6);
+    r(b, '#e9ebe8', x - 4, y + h + 1, w + 8, 2);
+    r(b, '#93918c', x - 4, y + h + 3, w + 8, 2);
+    r(b, grad(b, '#24313d', tower ? '#7597aa' : '#556575', '#1c2731', y, h), x, y, w, h);
+    const lit = shop || rnd() < (tower ? 0.47 : 0.37), warm = rnd() < (tower ? 0.28 : 0.8);
+    if (lit) r(e, warm ? grad(e, '#985732', '#f9d590', '#784326', y, h) :
+      grad(e, '#4b6174', '#bad5dd', '#516277', y, h), x, y, w, h);
+    if (shop) {
+      // Recessed display cases. Each product obscures the backlight to a different degree.
+      r(b, '#382d29', x, y, w, h);
+      r(e, '#937050', x, y, w, h);
+      for (let k = 0; k < 4; k++) {
+        const v = 49 + k * 22;
+        for (let u = x + 2; u < 114;) {
+          const ht = 7 + Math.floor(rnd() * 11), wd = 5 + Math.floor(rnd() * 6);
+          r(b, stock[Math.floor(rnd() * stock.length)], u, v - ht, wd, ht);
+          r(b, '#e2d7b9', u + 1, v - ht * 0.65, wd - 2, 3);
+          r(e, '#443121', u, v - ht, wd, ht);
+          u += wd + 1;
+        }
+        r(b, '#ae8d6c', x, v, w, 3); r(e, '#211912', x, v, w, 3);
+        r(e, '#ffd69b', x + 3, v + 3, w - 6, 2);
+      }
+      r(b, '#f1d6a0', 19, y + 4, 90, 3); r(e, '#ffebae', 19, y + 4, 90, 3);
     } else {
-      b.fillStyle = '#fff'; b.fillRect(x, y, cs, cs);
-      b.fillStyle = 'rgba(0,0,0,0.05)'; b.fillRect(x, y + cs - 2, cs, 2);
-      const wide = rnd() < 0.35, wx = wide ? 4 : 8, ww = wide ? cs - 8 : cs - 16;
-      b.fillStyle = '#e9e4da'; b.fillRect(x + wx - 1, y + 6, ww + 2, 19);
-      b.fillStyle = '#28323c'; b.fillRect(x + wx, y + 7, ww, 17);
-      b.fillStyle = 'rgba(255,255,255,0.14)'; b.fillRect(x + wx, y + 7, ww, 4);
-      if (rnd() < 0.4) { b.fillStyle = '#4a4d52'; b.fillRect(x + wx - 2, y + 22, ww + 4, 2); b.fillRect(x + wx - 2, y + 24, 2, 5); b.fillRect(x + wx + ww, y + 24, 2, 5); }
-      if (rnd() < 0.36) { e.globalAlpha = 0.55 + rnd() * 0.45; e.fillStyle = rnd() < 0.75 ? '#ffd27a' : '#cfe6ff'; e.fillRect(x + wx, y + 7, ww, 17); }
+      // Blinds at different heights, furniture and reflected skyline.
+      const drop = rnd() * h * 0.63;
+      for (let v = y; v < y + drop; v += 4) {
+        r(b, 'rgba(190,195,180,.38)', x, v, w, 2);
+        r(e, 'rgba(0,0,0,.56)', x, v, w, 2);
+      }
+      for (let u = x; u < x + w - 9; u += 9) {
+        const ht = (0.12 + rnd() * 0.3) * h;
+        r(b, 'rgba(15,26,34,.33)', u, y + h - ht, 9, ht);
+        r(e, 'rgba(0,0,0,.46)', u, y + h - ht * 0.55, 9, ht * 0.55);
+      }
     }
-    e.globalAlpha = 1;
+    for (const g of [b, e]) {
+      const c = g === b ? '#28333c' : '#030303';
+      r(g, c, 62, y, 4, h); r(g, c, x, y + h * 0.21, w, 3);
+      g.restore();
+    }
   }
   return { base, emi };
 }
@@ -9562,7 +10026,7 @@ function heightAt(x, z) {
 
 // a facade wall with window UVs (cell width cw, floor height fh), from (ax,az) to (bx,bz)
 function facade(g, ax, az, bx, bz, y0, y1, n, col, cw, fh, ou) {
-  const len = Math.hypot(bx - ax, bz - az), cols = Math.max(1, Math.round(len / cw)), v1 = (y1 - y0) / fh / 8, u0 = ou / 8, u1 = (ou + cols) / 8;
+  const len = Math.hypot(bx - ax, bz - az), cols = Math.max(1, Math.round(len / cw)), v1 = Math.max(1, Math.round((y1 - y0) / fh)) / 8, u0 = ou / 8, u1 = (ou + cols) / 8;
   g.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], n, col, [u0, 0, u1, 0, u1, v1, u0, v1]);
 }
 function plank(g, x, y, z, yaw, pitch, len, wid, th, col) {
@@ -9646,7 +10110,7 @@ function buildCity() {
   let tris = 0;
   for (const c of CH3.list) {
     const min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
-    for (const k in c.g) { const g = c.g[k]; if (!g.ic) continue; for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], g.min[a]); max[a] = Math.max(max[a], g.max[a]); } c.m[k] = glMesh(g); tris += g.ic / 3; }
+    for (const k in c.g) { const g = c.g[k]; if (!g.ic) continue; for (let a = 0; a < 3; a++) { min[a] = Math.min(min[a], g.min[a]); max[a] = Math.max(max[a], g.max[a]); } (c.packed ||= {})[k] = cityPack(g); tris += g.ic / 3; }
     c.min = min; c.max = max; c.g = null;
   }
   R3.cityTris = tris;
@@ -10012,7 +10476,14 @@ const TREE_BARK = ['#5b4330', '#6a5240', '#4d3b2c'], FLOWER = ['#e0472a', '#f05a
 function buildTrees() {
   for (const t of trees) {
     const ch = chunkAt(t.x, t.y), S = ch.g.thin, h = t.z * 1.15, hs = hash3(t.x | 0, t.y | 0, 31), kind = hs % 10 < 6 ? 0 : hs % 10 < 8 ? 1 : 2;
-    const bark = rgb01(TREE_BARK[hs % 3]), seed = hs >>> 4;
+    const bark = mat(rgb01(TREE_BARK[hs % 3]), 10), seed = hs >>> 4;
+    // A raised root collar and uneven exposed roots on unpaved ground.
+    if (LEAF.on && !LOWEND && stWhite(t) > 60 && hs % 3 === 0) {
+      for (let k = 0; k < 4; k++) {
+        const a = hs % 31 + k * 1.57 + leafRnd(seed, k, 8) * 0.46, l = 4 + leafRnd(seed, k, 9) * 3;
+        tube(S, [t.x, 3.6, t.y], [t.x + l * Math.cos(a), 0.05, t.y + l * Math.sin(a)], 1.56, 0.38, 4, bark);
+      }
+    }
     // every tree its own shade (yellower or bluer green), and a lighter, sunlit cap on each leaf cluster
     const dv = ((hs >>> 8) % 100) / 100 - 0.5, tc = c => { const k = rgb01(c); return [k[0] * (1 + dv * 0.22), k[1] * (1 + dv * 0.06), k[2] * (1 - dv * 0.2)]; };
     const lit = c => { const k = tc(c); return [Math.min(1, k[0] * 1.2 + 0.03), Math.min(1, k[1] * 1.18 + 0.04), Math.min(1, k[2] * 1.08)]; };
@@ -10041,7 +10512,7 @@ function buildTrees() {
       const top = h * 0.58;
       loft(S, [[0, 2.8, 2.8, t.x, t.y], [1.8, 2.0, 2.0, t.x, t.y], [top, 1.35, 1.35, t.x, t.y]], 7, bark, false, false);
       t.blobs.forEach((b, i) => {
-        const bx = t.x + b.dx, bz = t.y + b.dy, by = h * 0.82 + b.r * 0.15;
+        const bx = t.x + b.dx, bz = t.y + b.dy, by = h * (0.76 + leafRnd(seed, i, 52) * 0.12) + b.r * 0.15;
         tube(S, [t.x, top - 3, t.y], [bx, by - b.r * 0.4, bz], 1.3, 0.6, 5, bark);
         crown(S, bx, by, bz, b.r * 1.05, 0.86, tc(b.c), seed + i, undefined, seed & 1 ? 'broad' : 'heart');
         if (LEAF.on) return;
@@ -10154,15 +10625,34 @@ function prInit() {
     for (let i = 0; i < nv; i++) { g.v(P[i * 8] / 1000, P[i * 8 + 1] / 1000, P[i * 8 + 2] / 1000, [N[i * 16 + 8] / 127, N[i * 16 + 9] / 127, N[i * 16 + 10] / 127], [1, 1, 1, 0]); g.U[i * 2] = U[i * 8 + 6] / 65535; g.U[i * 2 + 1] = U[i * 8 + 7] / 65535; }
     for (const i of I) g.I[g.ic++] = i;
     B.m = glInst(g, Math.min(B.list.length, 700));
+    // The objects are static. Index once for the main view, mirrors and shadows.
+    B.cells = new Map();
+    for (const h of B.list) {
+      const id = Math.floor(h.x / 360) * 65536 + Math.floor(h.z / 360);
+      if (!B.cells.has(id)) B.cells.set(id, []);
+      B.cells.get(id).push(h);
+    }
   }
 }
-function prFill(see) {
-  for (const n in PR.by) { const B = PR.by[n], m = B.m; m.count = 0; m.upF = -1; for (const h of B.list) { if (m.count >= m.max) break; if (see(h)) m.data.set(h.M, m.count++ * 16); } }
+function prFill(see, x, z, range) {
+  const i0 = Math.floor((x - range) / 360), i1 = Math.floor((x + range) / 360);
+  const j0 = Math.floor((z - range) / 360), j1 = Math.floor((z + range) / 360);
+  for (const n in PR.by) {
+    const B = PR.by[n], m = B.m; m.count = 0; m.upF = -1;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const cell = B.cells.get(i * 65536 + j);
+      if (!cell) continue;
+      for (const h of cell) {
+        if (m.count >= m.max) break;
+        if (see(h)) m.data.set(h.M, m.count++ * 16);
+      }
+    }
+  }
 }
 function prDraw() {
   if (!PR.tex) return;
-  const far = GFX.level === 'low' ? 260 : GFX.level === 'mid' ? 460 : 700, ex = R3.eye[0], ez = R3.eye[2], pl = R3.planes;
-  prFill(h => { const dx = h.x - ex, dz = h.z - ez; if (dx * dx + dz * dz > far * far) return false; for (const p of pl) if (p[0] * h.x + p[1] * h.M[7] + p[2] * h.z + p[3] < -h.r * 2) return false; return true; });
+  const far = GFX.level === 'low' ? 260 : GFX.level === 'mid' ? 460 : GFX.ultra ? 890 : 700, ex = R3.eye[0], ez = R3.eye[2], pl = R3.planes;
+  prFill(h => { const dx = h.x - ex, dz = h.z - ez; if (dx * dx + dz * dz > far * far) return false; for (const p of pl) if (p[0] * h.x + p[1] * h.M[7] + p[2] * h.z + p[3] < -h.r * 2) return false; return true; }, ex, ez, far);
   useProg(P_LITA);
   const u = P_LITA.u; gl.uniform1i(u.uInst, 1); gl.uniform1i(u.uTex, 2); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0); gl.uniform1f(u.uLeaf, 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PR.tex); gl.disable(gl.CULL_FACE);
@@ -10172,7 +10662,7 @@ function prDraw() {
 function prDepth(cx, cz, reach) {
   if (!PR.tex || GFX.level === 'low') return;
   reach = Math.min(reach, 420);
-  prFill(h => Math.abs(h.x - cx) < reach && Math.abs(h.z - cz) < reach); for (const n in PR.by) depthInst(PR.by[n].m);
+  prFill(h => Math.abs(h.x - cx) < reach && Math.abs(h.z - cz) < reach, cx, cz, reach); for (const n in PR.by) depthInst(PR.by[n].m);
 }
 
 /* ---------- on the houses ---------- */
@@ -10204,6 +10694,46 @@ function prFront(name) {
 }
 const PR_AWN = ['#b8352c', '#1f6b3a', '#24518f', '#c9782a', '#7d8a90', '#a3a9ac', '#8a3a2a'];
 const PR_TRADE = [['TẠP HÓA', '#d23b2f'], ['CẮT TÓC NAM', '#1f5fb0'], ['SỬA XE MÁY', '#c98a14'], ['CƠM BÌNH DÂN', '#d2552a'], ['PHỞ BÒ', '#c23030'], ['BÚN CHẢ', '#1d7a44'], ['ĐIỆN NƯỚC', '#1f5fb0'], ['MAY ĐO', '#7a3f9a'], ['PHOTOCOPY', '#1f5fb0'], ['NHÀ NGHỈ', '#1d7a44'], ['BIA HƠI', '#c98a14'], ['TRÀ ĐÁ', '#1d7a44'], ['CẦM ĐỒ', '#c23030'], ['KHÓA - CHÌA', '#1f5fb0'], ['RỬA XE', '#1f5fb0'], ['GIẶT LÀ', '#2d7fa8'], ['HOA TƯƠI', '#b83c7a'], ['BÁNH MÌ', '#c98a14'], ['THUỐC TÂY', '#1d7a44'], ['KIM KHÍ', '#4a5058']];
+// Project a shallow, lit display case beside a real shop entrance. Unlike a
+// flat wall decal its side panels, projecting sill and lamps cast shadows.
+// Use the stock painted into the first row of makeWindowTex, no new texture.
+function prDisplay(g, h, Q, wd, ln, board) {
+  const seed = h.o.sd >>> 0, f = h.f, r = h.ux, a = Math.atan2(r[1], r[0]);
+  if (wd < 14 || ['vn_dangxay', 'vn_kinh', 'vn_gachmoc'].includes(h.name) || h.off) return;
+  const width = Math.min(wd * 0.65, 14), x = (wd - width / 2 - 1) * (seed & 16 ? 1 : -1);
+  const dark = [0.13, 0.16, 0.17, 18], timber = [0.47, 0.29, 0.17, 10], copper = [0.70, 0.47, 0.24, 18];
+  const box = (u, d, l, w, y0, y1, c) => {
+    const p = Q(u, d, 0);
+    g.thin.rbox(p[0], p[2], a, l, w, y0, y1, c);
+  };
+  // Only the recess directly behind the display case needs to be covered.
+  const lo = x - width / 2, hi = x + width / 2;
+  box(x, -0.55, width + 1, 6.9, 0.25, 4.6, timber);
+  box(x, -0.8, width + 0.65, 6.5, 4.6, 22, dark);
+  for (const u of [lo, hi]) box(u, 2.7, 0.44, 0.74, 4.5, 22.3, copper);
+  for (const v of [4.5, 22]) box(x, 2.8, width + 1.2, 1.1, v, v + 0.45, timber);
+  const u0 = ((seed >> 6 & 7) + 0.06) / 8, u1 = u0 + 0.11;
+  const n = [f[0], 0, f[1]];
+  g.house.quad(Q(hi, 2.6, 4.8), Q(lo, 2.6, 4.8), Q(lo, 2.6, 22), Q(hi, 2.6, 22),
+    n, [0.95, 0.93, 0.86, 20], [u0, 0.003, u1, 0.003, u1, 0.107, u0, 0.107]);
+  const lamp = seed & 32 ? [1, 0.76, 0.42] : [0.73, 0.87, 0.91];
+  // A continuous strip set just behind the front lip of the awning.
+  g.glow.quad(Q(-wd, ln - 0.3, 22.3), Q(wd, ln - 0.3, 22.3),
+    Q(wd, ln - 0.3, 22.72), Q(-wd, ln - 0.3, 22.72), n, lamp);
+  if (!board || !(seed & 2)) return;
+  // Double-sided blade readable while walking along the street.
+  const pos = Q(x, 7.4, 37.2), side = [r[0], 0, r[1]], s = signSlot(board[0], board[1], 'shop');
+  box(x, 7.4, 1.25, 14.8, 34.4, 39.8, dark);
+  box(x, 0.3, 1.5, 2.1, 33.8, 40.4, copper);
+  for (const dir of [-1, 1]) {
+    const q = (d, y) => Q(x + dir * 0.68, 7.4 + d * dir, y);
+    g.sign.quad(q(-6.9, 35), q(6.9, 35), q(6.9, 39.2), q(-6.9, 39.2),
+      [side[0] * dir, 0, side[2] * dir], [1, 1, 1],
+      [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0]);
+  }
+  SIGNGLOW.push({ x: pos[0], y: pos[1], z: pos[2], s: 12, c: rgb01(board[1]) });
+}
+
 function prHouses() {
   if (!PR.on) return;
   const white = rgb01('#d8d8d2'), grey = rgb01('#8d9194'), dark = rgb01('#3b3e42'), steel = [0.78, 0.8, 0.82, 18], blue = [0.15, 0.36, 0.62, 18];
@@ -10219,6 +10749,11 @@ function prHouses() {
     // on the roof: a steel or a blue plastic water tank on a stand
     if (rnd() < 0.75 && hw * h.sR > 13) { const p = W((rnd() - 0.5) * hw, 0, h.D.mx[2] * (0.35 + rnd() * 0.3)), y = roofAt(h, p[0], p[2]); if (y > 20) { const c = rnd() < 0.7 ? steel : blue, t = 5 + rnd() * 1.6; for (const [dx, dz] of [[-3.6, -3.6], [3.6, -3.6], [3.6, 3.6], [-3.6, 3.6]]) S.box(p[0] + dx - 0.35, y - 3, p[2] + dz - 0.35, p[0] + dx + 0.35, y + 5, p[2] + dz + 0.35, dark); S.box(p[0] - 4.2, y + 4.6, p[2] - 4.2, p[0] + 4.2, y + 5.2, p[2] + 4.2, dark); S.cyl(p[0], p[2], y + 5.2, y + 5.2 + t * 2.3, t, 14, c, c); S.cyl(p[0], p[2], y + 5.2 + t * 2.3, y + 6.8 + t * 2.3, t * 0.45, 10, c, c); } }
     const shop = !o.quiet && (rnd() < 0.55), aw = F.aw;
+    const cafe = h.name === 'vn_gachmoc' || h.name === 'vn_kinh';
+    if (cafe && !o.sign && !o.quiet) {
+      const v = W(0, 3.09, h.name === 'vn_kinh' ? -5.5 : -5.03);
+      prBoard(SG, h.name === 'vn_kinh' ? 'TRÀ SỮA' : 'CÀ PHÊ PHIN', h.name === 'vn_kinh' ? '#096853' : '#82462c', v, r, f, Math.min(29, hw * h.sR * 1.6));
+    }
     if (aw !== null && shop) {
       // awning: striped canvas or a sheet of tin, held by two arms
       const p = W(0, 0, aw), y = 27.5, wd = hw * h.sR * 0.92, ln = 9 + rnd() * 5, c = rgb01(PR_AWN[Math.floor(rnd() * PR_AWN.length)]), tin = rnd() < 0.45, n = tin ? 1 : 8, nn = [f[0] * 0.3, 0.95, f[1] * 0.3], dn = [-nn[0], -0.95, -nn[2]];
@@ -10230,7 +10765,13 @@ function prHouses() {
       }
       for (const s of [-1, 1]) { const q = Q(s * wd * 0.94, 0.3, y - 6); plank(T, q[0], q[1], q[2], out, 0.24, ln, 0.4, 0.4, grey); }
       // the shop's board over it
-      if (!o.sign && rnd() < 0.85) { const [t, col] = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)]; prBoard(SG, t, col, Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40)); }
+      let board;
+      if (!o.sign && rnd() < 0.85) {
+        board = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)];
+        if (!cafe) prBoard(SG, board[0], board[1], Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40));
+      }
+      if (Math.abs(F.ground - aw) * h.sF <= 3.75 && ((o.sd & 12) === 4 || dist2(h.x, h.z, START.x, START.y) < 640 * 640))
+        prDisplay(SG, h, Q, wd, ln, board);
     }
     // in front of the door: pots, a chair, boxes
     const g = W(0, 0, Math.min(F.ground, aw === null ? 1e6 : F.ground)), at = (u, w) => [g[0] + r[0] * u * h.sR * hw + f[0] * w, g[2] + r[1] * u * h.sR * hw + f[1] * w];
@@ -10632,10 +11173,12 @@ function buildDoXe() {
   for (const r of regions) {
     if (r.type !== 'parking' || !r.isl) continue; const I = r.in, cy = (I.y0 + I.y1) / 2, Y = BASEY, C = BX_C, at = (x, y) => chunkAt(x, y).g;
     const near = (x, y, m) => HON.wash.some(w => Math.abs(w.x - x) < 17 + m && Math.abs(w.y - y) < 35 + m);
+    bxNumberedBays(r, C);
     // islands: a kerb, earth, low plants
     for (const x of r.isl) {
       const g = at(x, cy).solid, k = [0.8, 0.79, 0.75, 7]; g.box(x - 18, Y, cy - 5, x + 18, Y + 1.5, cy + 5, k); g.flat(x - 16.8, cy - 3.8, x + 16.8, cy + 3.8, Y + 1.56, C.soil);
-      const rnd = mulberry32(x * 7 | 0); for (let i = 0; i < 9; i++) { const u = x - 15 + rnd() * 30; if (Math.abs(u - x) < 3) continue; prPut(rnd() < 0.5 ? 'pot1' : 'pot2', u, Y + 0.2, cy + (rnd() - 0.5) * 5, rnd() * TAU, 0.75 + rnd() * 0.3); }
+      bxGarden(x, cy, Y, hash3(x, cy | 0, 129));
+      const rnd = mulberry32(x * 7 | 0); for (let i = 0; i < 9; i++) { const u = x - 15 + rnd() * 30; if (Math.abs(u - x) < 3) continue; prPut(rnd() < 0.5 ? 'pot1' : 'pot2', u, Y + 1.55, cy + (rnd() - 0.5) * 5, rnd() * TAU, 0.75 + rnd() * 0.3); }
       for (const s of [-1, 1]) { g.box(x + s * 17.4 - 0.5, Y, cy - 5.1, x + s * 17.4 + 0.65, Y + 1.55, cy + 5.1, [0.85, 0.66, 0.1, 7]); }
     }
     // painted lines: a middle row on both sides of the islands' line, arrows in the lanes
@@ -10652,6 +11195,75 @@ function buildDoXe() {
     }
   }
 }
+// Marks worn into the lot, stamped directly into the chunk rather than a
+// screen layer. The two rows face opposite directions for drivers entering.
+function bxNumberedBays(r, C) {
+  const { x0, x1, y0, y1 } = r.in, Y = BASEY, rnd = mulberry32(hash3(x0 | 0, y0 | 0, 63));
+  const masks = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+  const segments = [[0,0,3,0.54],[2.5,0.54,3,2.7],[2.5,3.24,3,5.4],[0,5.4,3,5.94],[0,3.24,0.5,5.4],[0,0.54,0.5,2.7],[0,2.7,3,3.24]];
+  const charcoal = [0.12, 0.13, 0.14, 1], amber = [0.93, 0.68, 0.16, 1];
+  r.bays.forEach((b, i) => {
+    const x = b.x + b.w / 2, s = b.top ? 1 : -1, z = b.top ? b.y + b.h : b.y;
+    const { ground: g, solid } = chunkAt(x, z).g, c = mat(shade(C.line, 0.68 + rnd() * 0.22), 1);
+    const mark = (u, v, w, h, col) => g.flat(x + s * u, z + s * v, x + s * w, z + s * h, Y + 0.08, col);
+    const digit = (u, k) => segments.forEach(([a, d, w, h], q) => {
+      if (masks[k] & (1 << q)) mark(u + a, d - 8, u + w, h - 8, c);
+    });
+    digit(-3.6, Math.floor((i + 1) / 10) % 10); digit(0.6, (i + 1) % 10);
+    for (const u of [-15, 10]) mark(u, -0.75, u + 5, 0.75, c);
+    // Cast rubber on concrete stops with reflective stripes.
+    const zz = z + s * (3 - b.h);
+    for (const u of [-5.4, 0, 5.4]) {
+      solid.box(x + u - 1.3, Y + 0.18, zz - 0.83, x + u + 1.3, Y + 1.16, zz + 0.83, charcoal, amber);
+    }
+    // Old engine oil stains, soft edges interpolated in the vertex colours.
+    if (rnd() < 0.74) {
+      const cx = x + rnd() * 5 - 2.5, cz = z - s * (b.h - 12 - rnd() * 10);
+      const n = 9, edge = cc('lot'), stain = mat(shade(edge, 0.56 + rnd() * 0.25), 1);
+      const ring = Array.from({ length: n }, (_, k) => {
+        const a = k * TAU / n, r0 = 3 + rnd() * 5;
+        return [Math.cos(a) * r0, Math.sin(a) * r0 * 0.76];
+      });
+      const point = (k, f) => [cx + ring[k % n][0] * f, Y + 0.046, cz + ring[k % n][1] * f];
+      for (let k = 0; k < n; k++) {
+        g.quadC(point(k, 1), point(k + 1, 1), point(k + 1, 0.38), point(k, 0.38), [0, 1, 0], edge, edge, stain, stain);
+        g.tri(point(k, 0.38), point(k + 1, 0.38), point(k, 0), stain, [0, 1, 0]);
+      }
+    }
+  });
+  // Modular surface drains and narrow safety hatching at the ends of the aisles.
+  for (const [z, s] of [[y0 + 67, 1], [y1 - 67, -1]]) {
+    for (let u = x0 + 12; u < x1 - 24; u += 12) {
+      const g = chunkAt(u, z).g.ground;
+      g.flat(u, z - 0.85, u + 11.9, z + 0.85, Y + 0.052, charcoal);
+      for (let v = 0; v < 8; v++) g.flat(u + v * 1.5, z - 0.78, u + v * 1.5 + 0.5, z + 0.78, Y + 0.086, C.steel);
+    }
+    for (let v = 4; v <= 50; v += 6) {
+      const g = chunkAt(x1 - 7, z).g.ground;
+      const q = (a, b) => [x1 - a, Y + 0.06, z - s * (b + a * 0.65)];
+      g.quad(q(2, v), q(12, v), q(12, v + 2.1), q(2, v + 2.1), [0, 1, 0], amber);
+    }
+  }
+}
+
+// Long leaves spill out of the bed; put the existing plant scans on the soil,
+// with a broken low layer between their pots and a bronze edge on the kerb.
+function bxGarden(x, z, Y, seed) {
+  const g = chunkAt(x, z).g, rnd = mulberry32(seed);
+  for (const s of [-1, 1]) {
+    g.solid.box(x - 16.8, Y + 0.19, z + s * 5 - 0.1, x + 16.8, Y + 1.15, z + s * 5 + 0.1, [0.41, 0.35, 0.27, 18]);
+    g.glow.box(x - 15.5, Y + 1.05, z + s * 5 - 0.14, x + 15.5, Y + 1.24, z + s * 5 + 0.14, [1, 0.73, 0.38]);
+    if (!LEAF.on) continue;
+    for (let k = 0; k < 8; k++) {
+      const xx = x - 14 + 4 * k + rnd(), zz = z + s * (1.6 + rnd()), h = 2.7 + rnd() * 2.5;
+      const a = (rnd() - 0.5) * 1.1, l = 2 + rnd() * 1.8;
+      const c = k % 3 ? [0.49, 0.67, 0.27] : [0.69, 0.71, 0.29];
+      leafCard(g.leaf, xx, Y + 1.5 + h / 2, zz, l * Math.cos(a), 0, l * Math.sin(a), 0, h / 2, s * 0.82,
+        'bush', 0, () => [0, 0.88, s * 0.47], (X, V, Z, p) => p > 1 ? c : shade(c, 0.47), p => p > 1 ? 0.06 : 0);
+    }
+  }
+}
+
 // the ticket booth: a low wall, windows all round, a roof with eaves, the board, a barrier on the way in, a stool and a fan
 function bxBooth(b, S, ch) {
   const x0 = b.x0 + 3, x1 = b.x1 - 3, z0 = b.y0 + 3, z1 = b.y1 - 3, Y = BASEY, C = BX_C, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = [0.86, 0.83, 0.72, 6], fr = [0.2, 0.4, 0.62, 18], gl = [0.32, 0.45, 0.52, 21];
@@ -14524,6 +15136,46 @@ const RP_MEN = [], RP_WOM = [];
 // cloth weave of shirt and trousers (r denim, g knit, b woven cotton; 3o2-matdata.js), how strong
 const RP_FAB = { nathan: [0, 0.9, 0.1, 1, 0, 0], manuel: [0, 1, 0, 1, 0, 0], eric: [0, 0, 0.8, 0, 0, 1], tuan: [0, 0, 0.8, 0, 0, 1], sophia: [0, 0, 0.7, 1, 0, 0], carla: [0, 0.3, 0.6, 0, 0, 0.9], claudia: [0, 0, 0.7, 0, 0, 1], lan: [0, 0, 0.7, 0, 0, 1] };
 const RP_SL = ['shoulder.L', 'upper_arm.L', 'forearm.L', 'shoulder.R', 'upper_arm.R', 'forearm.R'].map(n => 'k == ' + RB[n]).join(' || ');
+// The rest position vBP is measured in centimetres. The stitches, wear and print therefore
+// follow the bones, including in the mirror. Use the pixel footprint to fade out narrow stripes.
+const RP_SURFACE_GLSL = `
+    if (uFine > 0.0 && distance(vPos, uCam) < 180.0) {
+      float pxCM = max(0.045, 5.0 * (length(dpx) + length(dpy)));
+      float fine = 1.0 - smoothstep(0.42, 1.8, pxCM);
+      float nearBody = 1.0 - smoothstep(90.0, 180.0, distance(vPos, uCam));
+      float ax = abs(vBP.x);
+      if (vHM == 3 && skn < 0.85 && fine > 0.0) {
+        // Clumps follow the crown and separate near the temples. Preserve the original hair colour.
+        float grain = dot(vBP, vec3(0.82, 0.2, 0.34)) + sin(vBP.y * 0.38 - vBP.z * 0.25);
+        float strand = sin(grain * 4.1) * (1.0 - smoothstep(0.18, 0.78, pxCM));
+        base *= 1.0 + (strand * 0.145 + 0.09 * sin(grain * 2.3 + 1.7)) * fine * (1.0 - skn);
+      }
+      if (!hd && dt > 0.2 && clo > 0.0) {
+        float den = uFabP.r * m.g, shirt = m.r * (1.0 - vSl);
+        // Faded knee panels, twill on the outseam and small compression folds above the waist.
+        float knee = (1.0 - smoothstep(2.0, 16.0, abs(vBP.y - 50.0))) * smoothstep(1.0, 7.0, vBP.z);
+        float seam = (1.0 - smoothstep(0.15, 0.7 + pxCM, abs(vBP.z + 1.0))) * smoothstep(11.0, 16.0, ax);
+        float crease = sin(vBP.y * 1.04 + ax * 0.52 + sin(ax * 0.29 - vBP.y * 0.19) * 2.2);
+        float fold = (1.0 - smoothstep(1.0, 17.0, abs(vBP.y - 107.0))) * (0.4 + 0.6 * smoothstep(4.0, 14.0, ax));
+        base *= 1.0 + nearBody * (den * (0.15 * knee + 0.3 * fine * seam) + 0.078 * shirt * crease * fold * (1.0 - smoothstep(1.1, 3.0, pxCM)));
+        base += vec3(0.018, 0.023, 0.033) * den * knee * nearBody;
+        // Minh's original tee only: a screen-printed sunset over the high rises, skyline reflected in water.
+        if (vDyeS.a > 1.1 && vDyeS.a < 1.4 && shirt > 0.4 && vBP.z < -5.0) {
+          vec2 p = vBP.xy - vec2(0.0, 129.0);
+          float aa = clamp(pxCM * 0.58, 0.11, 2.0);
+          float disc = 1.0 - smoothstep(10.4 - aa, 10.4 + aa, length(p));
+          float tower = max(5.2 - 6.0 * step(1.43, abs(p.x + 1.8)), 2.8 - 4.0 * step(1.52, abs(p.x - 3.5)));
+          float roof = max(tower, -1.4 - 2.3 * step(0.74, fract((p.x + 0.7) * 0.27)));
+          float city = 1.0 - smoothstep(roof - aa, roof + aa, p.y);
+          vec3 ink = mix(vec3(1.0, 0.53, 0.17), vec3(1.0, 0.91, 0.66), smoothstep(-3.0, 8.0, p.y));
+          ink = mix(ink, vec3(0.12, 0.085, 0.137), city);
+          float waves = smoothstep(0.15, 0.75, cos(p.y * 3.0 + sin(p.x * 0.6) * 0.22));
+          ink = mix(ink, vec3(0.98, 0.63, 0.27), (1.0 - smoothstep(-6.1, -5.5, p.y)) * waves * fine);
+          base = mix(base, ink * f.x * (1.0 + 0.2 * wv), 0.88 * disc * nearBody * shirt);
+        }
+      }
+    }
+`;
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr;
 uniform mat4 uVP; uniform highp sampler2D uBones;
@@ -14664,6 +15316,8 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   }
   const q = o + RP_KD * 4;
   D[q] = dyeS ? dyeS[0] : 0; D[q + 1] = dyeS ? dyeS[1] : 0; D[q + 2] = dyeS ? dyeS[2] : 0; D[q + 3] = dyeS ? sl ? 2 : 1 : 0;
+  // Dye strength is clamped to 1 in the fragment shader, 2 is reserved for uniforms.
+  if (me && dyeS && !sl && mi === RP_IDX.manuel && !P.look.fit && !P.look.tien && P.look.shirt === '#d7263d') D[q + 3] = 1.25;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
   const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
@@ -14717,6 +15371,11 @@ function rpLife(st, x, z, a, moving, o, ex) {
   if (dt > 0) {
     const w = clamp(wrapAng(a - st.la) / dt, -6, 6), v = moving ? st.v : 0, ac = clamp((v - st.lv) / dt / 90, -1, 1), k = Math.min(1, dt * 7);
     st.ln += ((moving ? clamp(-w * v * 0.0013, -0.2, 0.2) : 0) - st.ln) * k; st.lf += ((moving ? ac * 0.1 : 0) - st.lf) * k;
+    // Eyes lead the turn and settle before the shoulders. Suppress isolated heading jumps
+    // (spawning, warps) and keep the view through the player's eyes stable.
+    const lead = !o.fp && moving && !o.gun && !o.blade && !o.punch && Math.abs(wrapAng(a - st.la)) < 0.72
+      ? clamp(w * 0.088, -0.27, 0.27) * smooth01(v, 2, 17) : 0;
+    st.lead = lerp(st.lead || 0, lead, 1 - Math.exp(-dt * (lead ? 11 : 6)));
     st.la = a; st.lv = v; st.still = moving ? 0 : st.still + dt;
     if (o.hp !== undefined) { if (st.hp !== undefined && o.hp < st.hp - 0.5) st.hit = 0.33; st.hp = o.hp; } if (st.hit > 0) st.hit -= dt;
   }
@@ -14741,6 +15400,7 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   let nod = act === 'cower' ? 0.5 : act === 'sky' ? -0.52 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : act === 'puff' ? -0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
+  if (!want && !o.fp && !o.see && !act && !sit && !o.gun && o.look === undefined) want = st.lead || 0;
   if (!want && !o.gun && !act && st.still > 1) want = Math.sin(tb * 0.23) * Math.max(0, Math.sin(tb * 0.41)) * 0.6;   // looks about
   st.hy += (want - st.hy) * Math.min(1, L.dt * 5); st.nd = (st.nd || 0) + (nod - (st.nd || 0)) * Math.min(1, L.dt * 6);
   const T = (b, x, y, z) => { const l = Math.hypot(x, y, z); if (l > 1e-4) tw(b, x / l, y / l, z / l, l); }, br = Math.sin(tb * (act === 'puff' ? 5.1 : st.v > 45 ? 4.5 : 1.7)), hy = -st.hy;
@@ -15074,9 +15734,14 @@ function rpGait(st, mi, ex, tb, near) {
     }
     if (wa > 0.01) {   // the arm swings against the leg of its side
       const am = (0.75 + q3 * 0.55) * (fem ? 0.9 : 1), cc = -(i ? -c : c), ra = smooth01(v, 20, 34), qa = 0.5 + 0.5 * Math.sin(h % 101 + k * 2.1), qb = 0.5 + 0.5 * Math.sin(h % 67 * 1.7 + k * 1.3);   // ra: how much the arms run (elbows bent); qa, qb: the two arms of a person do not hang alike
+      // The forearm lags the shoulder by a small fraction of a stride. At heel strike the
+      // clavicle cushions the impact, then relaxes as the arm swings through.
+      const swing = near ? m * (1 - jc) * (1 - ja) * (1 - cr) * (1 - pk) * (1 - cane) : 0;
+      const lag = k * s * swing * (0.064 + 0.092 * ra);
+      const settle = swing * (0.014 + 0.023 * ra) * (c * c - 0.5);
       const sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
-      const el = ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
-      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * M.drop * wa);   // the shoulder comes down with the arm
+      const el = lag + ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * (M.drop + settle) * wa);   // the shoulder comes down with the arm
       gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
       gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa); gaitRoll(S, k * (0.5 * e + 0.38 * m * (1 - ra)) * wa);   // hanging, the backs of the hands look half ahead
       if (pk > 0.02) { const p = RG[RB.hips]; rpReach(S.S, p[3] + k * 0.2, p[7] - 0.03, p[11] + 0.06, k * 0.8, 0, -1, wa * pk); }
@@ -16341,10 +17006,53 @@ function drawCockpit3(v) {
   m34(_CKl, L.dx, L.dy, L.E[2] - L.dz, 0, 0, A + S * CK.rev, 1); m34mul(_CKo, _CKb, _CKl); instPushM(C.needle, _CKo, 1, 1, 1, 0.6 + night);
   m34(_CKl, L.dx, L.dy, L.E[2] + L.dz, 0, 0, A + S * CK.spd, 1); m34mul(_CKo, _CKb, _CKl); instPushM(C.needle, _CKo, 1, 1, 1, 0.6 + night);
 }
+// A small centre-console display in the shared cabin, in cabin coordinates, alongside
+// the existing analogue dials. The canvas stays resident and uploads only changed readings.
+function ckPanel(v, frame, night) {
+  if (GFX.level === 'low') return;
+  if (!CK.panel) {
+    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext('2d', { alpha: false }); if (!ctx) return;
+    const g = new Geo(true), c = [1, 1, 1];
+    g.quad([6.77, 9.45, -1.36], [6.77, 9.45, 1.36], [6.56, 8.09, 1.36], [6.56, 8.09, -1.36],
+      [-1, 0.155, 0], c, [0, 0, 1, 0, 1, 1, 0, 1]);
+    const m = glInst(g, 1); gl.activeTexture(gl.TEXTURE0);
+    m.tex = { tex: glTex(canvas, false, false) };
+    CK.panel = { m, canvas, ctx, key: '', t: -1, opt: { unlit: 1 } };
+  }
+  const D = CK.panel, c = D.ctx;
+  if (G.t < D.t || G.t - D.t >= 0.1 || D.car !== v) {
+    const kmh = Math.round(Math.abs(v.vf || 0) * 0.36), gear = speedoGear(v);
+    const power = Math.round(CK.rev * 20), minute = Math.floor(G.clock || 0) % 1440;
+    const key = kmh + ':' + gear + ':' + power + ':' + minute;
+    D.t = G.t; D.car = v;
+    if (key !== D.key) {
+      D.key = key;
+      c.fillStyle = '#0d1117'; c.fillRect(0, 0, 256, 128);
+      c.strokeStyle = '#516072'; c.lineWidth = 3; c.strokeRect(3, 3, 250, 122);
+      c.fillStyle = '#152636'; c.fillRect(8, 8, 240, 28);
+      c.fillStyle = '#74deff'; c.font = 'bold 18px sans-serif'; c.textAlign = 'left';
+      c.fillText('PHỐ ĐÊM', 15, 29);
+      c.textAlign = 'right'; c.fillStyle = '#d0dae9';
+      c.fillText(String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0'), 238, 29);
+      c.fillStyle = '#effafa'; c.font = 'bold 61px sans-serif'; c.fillText(String(kmh), 135, 91);
+      c.textAlign = 'left'; c.font = 'bold 18px sans-serif'; c.fillStyle = '#93aabd'; c.fillText('km/h', 140, 89);
+      c.font = 'bold 38px sans-serif'; c.fillStyle = '#ffb05a'; c.fillText(gear, 207, 82);
+      for (let i = 0; i < 20; i++) {
+        c.fillStyle = i >= power ? '#23394b' : i > 16 ? '#ff5b54' : '#40d6ff'; c.fillRect(13 + i * 11.6, 105, 9.4, 9);
+      }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, D.m.tex.tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, D.canvas);
+    }
+  }
+  D.opt.unlit = 1 - night * 0.22;
+  instPushM(D.m, frame, 1, 1, 1, 0);
+}
 // reset each frame (drawWorldDynamic) and drawn with the vehicles (render, shadowPass)
-function ckReset() { if (XE.liner) XE.liner.count = 0; XE.own.length = 0; for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
+function ckReset() { if (CK.panel) CK.panel.m.count = 0; if (XE.liner) XE.liner.count = 0; XE.own.length = 0; for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m) m.count = 0; } }
 function ckMeshes(out) { for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) out.push(m); } return out; }
-function ckDraw() { if (XE.liner && XE.liner.count) drawInst(XE.liner); xeOwnDraw(); useProg(P_LIT); for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } }
+function ckDraw() { if (XE.liner && XE.liner.count) drawInst(XE.liner); xeOwnDraw(); useProg(P_LIT); for (const k in CK.built) { const C = CK.built[k]; if (C) for (const m of [C.base, C.glow, C.wheel, C.needle]) if (m && m.count) drawInst(m); } if (CK.panel && CK.panel.m.count) drawInst(CK.panel.m, CK.panel.opt); }
 function cockpitShown() { return CK.on && fpDraw() && !!P.car && P.car.type !== 'moto'; }
 
 /* ---------- speedometer (2D, on the overlay) ---------- */
@@ -16356,8 +17064,13 @@ function speedoGear(v) { const vf = v.vf || 0; if (vf < -5) return 'R'; if (Math
 function drawSpeedo(c, v) {
   if (CUT.on) return;
   if (!SPEEDO.on || !v) return;
-  const touch = IN.touch, R = touch ? clamp(Math.min(VW, VH) * 0.15, 46, 64) : clamp(Math.min(VW, VH) * 0.11, 62, 86);
-  const cx = touch ? VW / 2 : VW - R - 26, cy = touch ? VH - R * 0.82 - 10 : VH - R - 30;
+  // On a wide phone, use the space between the steering pad and the car.
+  // Reserve 236px for steering, up to 72px for the safe area and 6px of gap.
+  const touch = IN.touch, wide = touch && VW >= 920 && VH <= 520;
+  const R = wide ? Math.min(clamp(VH * 0.12, 40, 54), (VW * 0.43 - 314) / 2)
+    : touch ? clamp(Math.min(VW, VH) * 0.15, 46, 64) : clamp(Math.min(VW, VH) * 0.11, 62, 86);
+  const cx = wide ? VW * 0.43 - R : touch ? VW / 2 : VW - R - 26;
+  const cy = wide ? VH - R - 24 : touch ? VH - R * 0.82 - (PHONE_HI && VW >= 880 && VW > VH ? 24 : 10) : VH - R - 30;
   const max = speedoMax(v), kmh = Math.abs(v.vf || 0) * 0.36, A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
   SPEEDO.a += (clamp(kmh / max, 0, 1.03) - SPEEDO.a) * 0.22; SPEEDO.r += (revsOf(v) - SPEEDO.r) * 0.3;
   c.save();
@@ -16958,6 +17671,10 @@ function xeBuild(k) {
     if (n === 'lf' && !C.lf) X.lamp[0] = xeLampAt(P); if (n === 'lr' && !C.lr) X.lamp[1] = xeLampAt(P);
     if (n === 'paint' || n === 'far' || k === 'noithat' && n === 'trim') X.raw = P; if (n === 'inner' && C.own) X.rawIn = P;   // the far shape also makes the dents
     X.p[n] = xeMesh(P.V, P.I, T, n === 'far' ? 90 : n.startsWith('wheel') ? mx * 4 : mx);
+    if (!moto && n.startsWith('wheel') && X.wl) {
+      const axle = X.wl.find(q => 'wheel' + (q[5] || 0) === n);
+      if (axle && axle[3] > 0) X.p[n].face = xeRimFace(P, axle[3]);
+    }
     if (n === 'far') X.sh = xeMesh(P.V, P.I, T, 90);
   }
   for (const d of D.dr || []) X.dr[d[0]] = { s: d[1], x1: d[2], z: d[3], x0: d[4], y0: d[5], y1: d[6] };
@@ -17042,14 +17759,69 @@ function xeSteer(m, st, v, B, li, em) {
   m34mul(_XI, B, o); instPushM(m, _XI, li, li, li, em);
 }
 function xeFitM(F) { const o = _XI, B = _XB; for (let i = 0; i < 12; i += 4) { o[i] = B[i] * F[0]; o[i + 1] = B[i + 1] * F[1]; o[i + 2] = B[i + 2] * F[2]; o[i + 3] = B[i] * F[3] + B[i + 1] * F[4] + B[i + 3]; } return o; }
+// Wheels in the atlas use different offsets along their axle. Find the outer faces while
+// the vertex data is still on the CPU. This also handles different front and rear wheels.
+function xeRimFace(P, radius) {
+  let outer = -Infinity, hub = -Infinity, lip = -Infinity;
+  for (let i = 0; i < P.n; i++) {
+    const o = i * 5, x = P.F[o], y = P.F[o + 1], z = P.F[o + 2], r = (x * x + y * y) / (radius * radius);
+    outer = Math.max(outer, z);
+    if (r < 0.09) hub = Math.max(hub, z);
+    if (r > 0.35 && r < 0.62) lip = Math.max(lip, z);
+  }
+  return { hub: isFinite(hub) ? hub : outer * 0.92, lip: isFinite(lip) ? lip : outer * 0.95 };
+}
+// Two instanced batches for all nearby cars. Flat spoke caps, a bevel with alternating
+// facets, five recessed bolts and a turned rim lip follow both steering and wheel spin.
+function xeRimBuild() {
+  const hub = new Geo(), lip = new Geo(), dark = [0.105, 0.117, 0.146], black = [0.042, 0.045, 0.053];
+  const silver = [0.75, 0.78, 0.83], steel = [0.4, 0.42, 0.49], front = [0, 0, 1];
+  function ring(g, cx, cy, r0, z0, r1, z1, count, color) {
+    const pos = (a, r, z) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z];
+    for (let i = 0; i < count; i++) {
+      const a = TAU * i / count, b = TAU * (i + 1) / count, t = (a + b) * 0.5;
+      if (!r0) g.tri([cx, cy, z0], pos(a, r1, z1), pos(b, r1, z1), color, front);
+      else g.quad(pos(a, r0, z0), pos(a, r1, z1), pos(b, r1, z1), pos(b, r0, z0),
+        [(z0 - z1) * Math.cos(t), (z0 - z1) * Math.sin(t), r1 - r0], color);
+    }
+  }
+  ring(hub, 0, 0, 0, 0.014, 0.214, 0.014, 20, dark);
+  ring(hub, 0, 0, 0.214, 0.014, 0.234, -0.064, 20, steel);
+  ring(hub, 0, 0, 0, 0.044, 0.076, 0.044, 12, black);
+  ring(hub, 0, 0, 0.076, 0.044, 0.096, 0.014, 12, silver);
+  for (let i = 0; i < 5; i++) {
+    const a = i * TAU / 5, x = Math.cos(a) * 0.158, y = Math.sin(a) * 0.158;
+    ring(hub, x, y, 0, 0.018, 0.043, 0.018, 8, black);
+    ring(hub, x, y, 0, 0.031, 0.026, 0.031, 6, silver);
+  }
+  ring(lip, 0, 0, 0.642, -0.055, 0.657, 0.015, 36, steel);
+  ring(lip, 0, 0, 0.657, 0.015, 0.68, 0.012, 36, silver);
+  ring(lip, 0, 0, 0.68, 0.012, 0.697, -0.044, 36, dark);
+  XE.rimHub = glInst(hub, 64); XE.rimLip = glInst(lip, 64);
+}
+function xeRimDraw(face, radius, rim) {
+  if (!XE.rimHub) xeRimBuild();
+  // _XO maps wheel-local space to the rolling tyre. Both sides use outward-facing +Z.
+  m34(_XL, 0, 0, face.hub, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
+  instPushM(XE.rimHub, _XI, 1, 1, 1, 0);
+  m34(_XL, 0, 0, face.lip, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
+  instPushM(XE.rimLip, _XI, rim[0], rim[1], rim[2], 0);
+}
 function xeWheels(v, X, lift, roll, w) {
   const free = v.flip || v.upside || w || X.moto;
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w || X.moto ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
+  const near = !free && !v.fallen && GFX.level !== 'low' && !xeInside(v) &&
+    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : 78);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
     m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
     if (X.D.mask) instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); else instPushM(m, _XO, rim[0], rim[1], rim[2], w ? -0.6 : 0);
+    if (near) {
+      const x = _XO[3], y = _XO[11], r = q[3];
+      qPush(QB.decN, x, slopeZ(v, x, y) + 0.31, y, v.a + (q[0] > 0 ? st : 0), 2.4 * r, 1.65 * r, ...atCell(AT.soft), 0.01, 0.008, 0.01, 0.79);
+      if (m.face && GFX.level === 'high' && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
+    }
   }
 }
 // the bus came without wheels: it rolls on the truck's
@@ -17063,6 +17835,18 @@ function xeBusWheels(v, X, lift, roll, w) {
 function xeLamps(v, X, L) {
   if (v.wreck || !v.driver) return;
   const ca = Math.cos(v.a), sa = Math.sin(v.a), ex = CAM.eye[0] - v.x, ey = CAM.eye[2] - v.y, d = Math.hypot(ex, ey) || 1, f = (ex * ca + ey * sa) / d, night = R3.night;
+  // Two thin pools from the actual taillights on wet asphalt. Use the road plane so
+  // they stay under the tyres on bridges and follow pitch, without inheriting body roll.
+  const rear = X.lamp[1], wet = G.wet || 0;
+  if (rear && GFX.level !== 'low' && d < 240 && wet > 0.1 && night > 0.1 && L.r > 0 && !v.flip && !v.fallen && !xeInside(v)) {
+    const len = (10 + 18 * wet) * (X.moto ? 0.65 : 1);
+    const strength = Math.min(0.58, L.r * 0.33) * wet * night * (1 - smooth01(d, 165, 240));
+    for (const side of Math.abs(rear[2]) > 0.5 ? [-1, 1] : [0]) {
+      const dx = rear[0] - len * 0.33, dz = rear[2] * side;
+      const x = v.x + ca * dx - sa * dz, y = v.y + sa * dx + ca * dz;
+      qPush(QB.decA, x, slopeZ(v, x, y) + 0.43, y, v.a, len, X.moto ? 3.6 : 6.5, ...atCell(AT.soft), 1, 0.045, 0.022, strength);
+    }
+  }
   for (const k of [0, 1]) {
     const q = X.lamp[k]; if (!q) continue; const face = k ? -f : f; if (face < 0.05) continue;
     const e = (k ? L.r * 0.34 : L.f * 0.42) * Math.min(1, face * 1.6) * (0.35 + night * 0.65), sz = X.moto ? 0.68 : 1; if (e < 0.03) continue;
@@ -17085,8 +17869,8 @@ function xeDent(X, z) {
   return (X.dz[z] = xeMesh(V, I, X.p.paint.tex, 16));
 }
 /* ---------- drawing them all ---------- */
-function xeReset() { XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
-const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 };
+function xeReset() { if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
+const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
 function xeOwn(m, M, r, g, b, e) { if (!m) return; const n = m.count; if (n >= m.max) return; instPushM(m, M, r, g, b, e); m.count = n; XE.own.push([m, m.data.slice(n * 16, n * 16 + 16)]); }
 const _CABU = new Float32Array(16);
@@ -17122,10 +17906,23 @@ function xeLiner() {
   }
   return (XE.liner = glInst(g, 2));
 }
-function xeRender() { const on = GLOSS.paint.gloss > 0; for (const k in XE.M) { const X = XE.M[k]; if (!X.ok) continue; for (const n in X.p) if (n !== 'glass' && n[0] !== 'g') { const m = X.p[n]; if (m.count) drawInst(m, !on ? null : n === 'paint' || n === 'far' || n[0] === 'd' ? _XG : _XG2); } if (X.dz) for (const q of X.dz) if (q) drawInst(q); } }
+function xeRender() {
+  const on = GLOSS.paint.gloss > 0, hd = GFX.level === 'high';
+  for (const k in XE.M) {
+    const X = XE.M[k]; if (!X.ok) continue;
+    for (const n in X.p) {
+      const m = X.p[n]; if (!m.count || n[0] === 'g') continue;
+      const paint = n === 'paint' || n === 'far' || n[0] === 'd';
+      const finish = paint ? (hd ? _XCoat : _XG) : hd && n.startsWith('wheel') ? _XAlloy : _XG2;
+      drawInst(m, on ? finish : null);
+    }
+    if (X.dz) for (const q of X.dz) if (q) drawInst(q);
+  }
+  if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
+}
 function xeDepth() { for (const k in XE.M) if (XE.M[k].ok && XE.M[k].sh) depthInst(XE.M[k].sh); }
 const xeGlassAny = () => { for (const k in XE.M) { const g = XE.M[k].p.glass; if (g && g.count) return true; } return false; };
-function xeGlass() { for (const k in XE.M) { const X = XE.M[k]; if (X.ok) for (const n in X.p) if (n[0] === 'g') drawInst(X.p[n], { gloss: 0.6 }); } }
+function xeGlass() { for (const k in XE.M) { const X = XE.M[k]; if (X.ok) for (const n in X.p) if (n[0] === 'g') drawInst(X.p[n], GFX.level === 'high' ? _XGlass : _XGlassBase); } }
 /* ---------- the cabin: who sits where, and what the eyes see (first person) ----------
    Seats: 0 driver, 1 beside, 2 behind the driver, 3 behind on the right (PASS.seat while someone else drives;
    seatNext moves over). The eyes, the bodies and the hands on the wheel all come from the same place. */
@@ -17168,6 +17965,7 @@ function xeCabin(v, C, night) {
   instPushM(N.p.trim, _XC, L, L, L, em); xeSteer(N.p.steer, XE_ST, v, _XC, L, em);
   const A = CK.A0, S = CK.A1 - CK.A0, k = 0.62 / C.L.dr;
   for (const [z, q] of [[-4.54, CK.rev], [-2.64, CK.spd]]) { m34(_CKl, 7.98, 8.95, z, 0, -0.12, A + S * q, k); m34mul(_XN, _XC, _CKl); instPushM(C.needle, _XN, 1, 1, 1, 0.5 + night); }
+  ckPanel(v, _XC, night);
   instPushM(xeLiner(), _XC, 1, 1, 1, em); XE.liner.on = 1;
   return true;
 }
@@ -17514,11 +18312,11 @@ const walkTint = r => mat(rgb01(WALK_TINTS[hash3(r.id === undefined ? r.cx | 0 :
 const stWhite = t => Math.min(Math.abs(t.x - Math.round(t.x / CELL) * CELL), Math.abs(t.y - Math.round(t.y / CELL) * CELL));
 
 function buildStreets() {
-  const rnd = mulberry32(60217), asph = cc('asphalt'), line = cc('line'), yel = rgb01('#d9b13b');
-  const A = k => mat(shade(asph, k), 1), track = A(0.86), moto = A(1.07), patch = [A(0.74), A(0.82), A(1.2)], gut = mat(rgb01('#77756e'), 7);
+  const rnd = mulberry32(60217), asph = cc('asphalt'), line = mat(cc('line'), 1), yel = mat(rgb01('#d9b13b'), 1);
+  const A = k => mat(shade(asph, k), 1), moto = A(1.07), patch = [A(0.74), A(0.82), A(1.2)], gut = mat(rgb01('#77756e'), 7);
   const kerb = mat(rgb01('#c9c4b6'), 7), kside = mat(rgb01('#a8a497'), 7), band = mat(rgb01('#a4614c'), 2), iron = rgb01('#26272a'), iron2 = rgb01('#4b4d50'), soil = mat(rgb01('#5a4632'), 5), lime = rgb01('#ece9df');
-  // the profile of half a street: [from, to, colour]
-  const PROF = [[0, 6, asph], [6, 11, track], [11, 19, asph], [19, 24, track], [24, ST_MOTO, asph], [ST_MOTO, 37, moto], [37, CRW, gut]];
+  // Distances across half a street in the city.
+  const PROF = [0, 9, 15, 21, 24.5, ST_MOTO, 37];
   // which ways a street leaves each node (0 E, 1 S, 2 W, 3 N): from the edges, so the streets under the overpasses count
   const ways = new Map(), way = (id, d) => { const w = ways.get(id) || [0, 0, 0, 0]; w[d] = 1; ways.set(id, w); };
   for (const e of edges) {
@@ -17532,8 +18330,40 @@ function buildStreets() {
     const R = (s0, s1, w0, w1, y, c, G) => e.h ? (G || g).flat(ox + s0, oy + Math.min(w0, w1), ox + s1, oy + Math.max(w0, w1), y, c) : (G || g).flat(ox + Math.min(w0, w1), oy + s0, ox + Math.max(w0, w1), oy + s1, y, c);
     const P = (s, w, y) => e.h ? [ox + s, y, oy + w] : [ox + w, y, oy + s];
     const n3 = (w, y) => e.h ? [0, y, w] : [w, y, 0];
-    for (const sd of [-1, 1]) for (const [a, b, c] of PROF) R(CRW, L - CRW, sd * a, sd * b, 0.2, c);
+    // The road is laid in batches. Blend wheel wear across the whole lane,
+    // keeping the same vertex count as strips with a hard colour boundary.
+    const seed = hash3(ox | 0, oy | 0, 182), wear = mulberry32(seed);
+    const edge = A(0.91 + wear() * 0.16), wheel = A(0.79 + wear() * 0.13);
+    const profile = [edge, wheel, asph, wheel, asph, edge, moto];
+    for (const sd of [-1, 1]) {
+      for (let k = 0; k + 1 < profile.length; k++) {
+        const a = sd * PROF[k], b = sd * PROF[k + 1], c = profile[k], d = profile[k + 1];
+        g.quadC(P(CRW, a, 0.2), P(L - CRW, a, 0.2), P(L - CRW, b, 0.2), P(CRW, b, 0.2),
+          [0, 1, 0], c, c, d, d);
+      }
+      R(CRW, L - CRW, sd * 37, sd * CRW, 0.2, gut);
+    }
     if (e.flyOld) continue;   // the ramp of an overpass stands on it (3s-elev.js)
+    // Irregular tar repairs. Separate seed keeps drains and patch locations
+    // stable. End before crossings and keep the manholes above the seam.
+    if ((!LOWEND || PHONE_HI) && seed % 3 !== 0) {
+      const start = 116 + wear() * (L - 275), dir = seed & 1 ? 1 : -1;
+      const tar = A(0.58);
+      let a = start, w = 5 + wear() * 4;
+      for (let j = 0; j < 8; j++) {
+        const b = a + wear() * 8 - 3, q = w + 1.7 + wear() * 1.55;
+        g.quad(P(a, dir * w, 0.218), P(a + 0.38, dir * w, 0.218),
+          P(b + 0.38, dir * q, 0.218), P(b, dir * q, 0.218), [0, 1, 0], tar);
+        a = b; w = q;
+      }
+    }
+    // Retroreflectors are small enough for a single raised cap and a lens.
+    if (!LOWEND || PHONE_HI) {
+      for (let k = 80; k + 10 < L / 2; k += 32) for (const d of [k, L - k]) {
+        R(d - 0.66, d + 0.66, -0.63, 0.63, 0.34, iron2, S);
+        R(d - 0.44, d + 0.44, -0.48, 0.48, 0.39, yel, ch.g.glow);
+      }
+    }
     // centre line: yellow, dashed; two solid lines coming up to the junction
     const s0 = CRW + 26, s1 = L - s0, solid = 56;
     for (const [a, b] of [[s0, s0 + solid], [s1 - solid, s1]]) for (const w of [-1.7, 0.7]) R(a, b, w, w + 1, 0.25, yel);
@@ -17560,7 +18390,8 @@ function buildStreets() {
       for (const [mx, my] of alleyMouths) { const s = e.h ? mx - ox : my - oy, w = e.h ? my - oy : mx - ox; if (s > 30 && s < L - 30 && Math.abs(w - sd * 52) < 6) cuts.push(s); }
       for (let a = CRW + ST_R; a < L - CRW - ST_R - 0.1;) {
         const b = Math.min(a + 21, L - CRW - ST_R), low = cuts.some(c => c > a - 9 && c < b + 9), h = low ? 0.32 : 1.15, k = 0.93 + rnd() * 0.12, w0 = sd * CRW, w1 = sd * (CRW + ST_KERB), w2 = sd * (CRW + 6.5);
-        S.quad(P(a, w0, 0.1), P(b, w0, 0.1), P(b, w0, h), P(a, w0, h), n3(-sd, 0), mat(shade(kside, k), 7));
+        const lower = mat(shade(kside, k * 0.53), 7), upper = mat(shade(kside, k), 7);
+        S.quadC(P(a, w0, 0.1), P(b, w0, 0.1), P(b, w0, h), P(a, w0, h), n3(-sd, 0), lower, lower, upper, upper);
         S.quad(P(a + 0.15, w0, h), P(b - 0.15, w0, h), P(b - 0.15, w1, h), P(a + 0.15, w1, h), [0, 1, 0], mat(shade(kerb, k), 7));
         g.quad(P(a, w1, h), P(b, w1, h), P(b, w2, 0.16), P(a, w2, 0.16), n3(sd * 0.2, 1), low ? kerb : band);
         a = b;
@@ -17616,6 +18447,12 @@ function buildStreets() {
     const g = chunkAt(t.x, t.y).g, s = 3.6;
     g.solid.box(t.x - s, 0.1, t.y - s, t.x + s, 1.1, t.y + s, kside, kerb); g.solid.flat(t.x - s + 0.7, t.y - s + 0.7, t.x + s - 0.7, t.y + s - 0.7, 1.16, soil);
     g.solid.cyl(t.x, t.y, 1.1, 9.5, 2.65, 7, lime);
+    // A few shoots catch light along the sunny edge of each tree pit.
+    if (LEAF.on) for (let k = 0; k < 2; k++) {
+      const side = k ? 1 : -1, x = t.x + side * 2.18, z = t.y + 2.24, h = 1.6 + leafRnd(t.x | 0, t.y | 0, k) * 1.75;
+      leafCard(g.leaf, x, 1.12 + h / 2, z, side * 1.8, 0, -1.03, side * 0.42, h / 2, 0.37,
+        'grass', 0, () => [0, 1, 0], (_, Y, Z, q) => q > 1 ? [0.58, 0.76, 0.34] : [0.2, 0.33, 0.09], q => q > 1 ? 0.08 : 0);
+    }
   }
 }
 /* =========================================================
@@ -17632,10 +18469,13 @@ let OVDPR = 1;
 function resize() {
   VW = Math.max(1, window.innerWidth); VH = Math.max(1, window.innerHeight);
   DPR = Math.min(2, Math.min(2, window.devicePixelRatio || 1) * QUAL);
+  // Keep DOM and HUD at native CSS resolution, cap only the expensive 3-D layer.
+  if (LOWEND) DPR = Math.min(DPR, Math.sqrt(gfx().pixels / (VW * VH)));
   CW = Math.max(1, Math.round(VW * DPR)); CH = Math.max(1, Math.round(VH * DPR));
-  cv.width = CW; cv.height = CH;
+  if (cv.width !== CW) cv.width = CW; if (cv.height !== CH) cv.height = CH;
   OVDPR = Math.min(2, window.devicePixelRatio || 1);
-  ovl.width = Math.round(VW * OVDPR); ovl.height = Math.round(VH * OVDPR);
+  if (ovl.width !== Math.round(VW * OVDPR)) ovl.width = Math.round(VW * OVDPR);
+  if (ovl.height !== Math.round(VH * OVDPR)) ovl.height = Math.round(VH * OVDPR);
   sizeMini();
   if (G.state === 'map') drawBigMap();
 }
@@ -17697,6 +18537,23 @@ function camLook(dx, dy) {
   if (G.state !== 'play') return;
   if (P.car) CAM.look = wrapAng(CAM.look + dx);
 }
+// A damped chase mount. Steering inertia follows measured lateral acceleration,
+// while road chatter follows distance travelled, even when the game slows down.
+const chaseMount = { car: null, pace: 0, lean: 0, pitch: 0, lift: 0, shift: 0 };
+function chaseMotion(v, dt) {
+  const m = chaseMount;
+  if (m.car !== v) { m.car = v; m.pace = m.lean = m.pitch = m.lift = m.shift = 0; }
+  if (!v) return null;
+  const speed = Math.max(0, v.vf || 0), amount = smoothstep(48, 390, speed) * (1 - smoothstep(0.13, 0.75, Math.abs(CAM.look)));
+  const k = 1 - Math.exp(-dt * 5.4), sus = v.sus;
+  m.pace += (amount - m.pace) * k;
+  m.lean += (amount * clamp((v.ay || 0) / 185, -1, 1) - m.lean) * k;
+  m.pitch += (amount * clamp((sus && sus.p || 0) * 0.24, -0.015, 0.015) - m.pitch) * k;
+  const track = sus ? sus.odo : 0, texture = (v._air ? 0 : m.pace) * (v.boost ? 1.16 : 0.85);
+  m.lift = texture * (Math.sin(track * 0.062) * 0.063 + Math.sin(track * 0.109) * 0.037 + clamp(sus && sus.y || 0, -0.8, 0.8) * 0.43);
+  m.shift = texture * (Math.sin(track * 0.046) * 0.049 + Math.sin(track * 0.083) * 0.022);
+  return m;
+}
 function updateCamera(dt) {
   const title = G.state === 'title' || !P.active;
   let tx = cam.x, ty = cam.y, th = 14, want = null, L = 44, speed = 0, foot = false;
@@ -17717,6 +18574,7 @@ function updateCamera(dt) {
   CAM.gl = (CAM.gl || 0) + (((title || P.car || gunAiming()) ? 0 : (CAM.glance || 0) * 1.4) - (CAM.gl || 0)) * (1 - Math.exp(-dt * 8));
   if (!title && fpView()) { CAM.fpOk = true; fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
+  const mount = chaseMotion(!REDUCED_MOTION && !title && CAM.mode < 2 && P.car && !P.car.dead && !P.car.flip && !P.car.upside ? P.car : null, dt);
   if (want !== null) {
     // vehicles: the camera swings in behind; a manual look-around springs back after a moment
     if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((CAM.mode === 2 ? 1.05 : CAM.mode === 1 ? 0.42 : 0.2) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
@@ -17738,6 +18596,7 @@ function updateCamera(dt) {
   const aimCam = foot && CAM.mode === 0 && gunAiming();
   let dist = title ? 70 + L * 1.2 : want !== null ? 46 + L * 0.85 + Math.min(speed, 500) * 0.035 : (aimCam ? 32 : gan ? 44 + Math.min(Math.hypot(P.vx, P.vy), 72) * 0.07 : 54);
   let pitch = title ? 0.3 : CAM.pitch, lookUp = 0;
+  if (mount && CAM.mode === 0) pitch -= 0.053 * mount.pace + mount.pitch;
   if (pitch < -0.12) { lookUp = pitch + 0.12; pitch = -0.12; }   // looking up at the sky: the camera stays low behind the player, only the view tips back
   if (VH > VW * 1.05 && !title) dist *= 1.22;
   if (CAM.mode === 1) { dist *= 1.75; pitch = Math.max(pitch, 0.42); }
@@ -17784,6 +18643,13 @@ function updateCamera(dt) {
   if (nha || foot && !title) CAM.hide = Math.hypot(eye[0] - P.x, eye[1] - 15.5 - (P.ez || 0), eye[2] - P.y) < 6.5;
   if (!nha && !CV.k) camPeek(tx, tz + 10, ty, foot ? aimCam ? 10 : 7 : clamp(L * 0.3, 10, 22));
   sungEye(eye, f, 1.6);
+  if (mount && mount.pace > 0.001) {
+    // Keep the centre of the road in view. Fade the mount out at walls and on turns of the free camera.
+    const k = smoothstep(0.45, 0.95, CAM.coll) * (CAM.mode === 1 ? 0.5 : 1);
+    const roll = mount.lean * 0.021 * k;
+    CAM.up3 = [-sy2 * roll, 1, cy2 * roll];
+    eye[0] -= sy2 * mount.shift * k; eye[2] += cy2 * mount.shift * k; eye[1] += mount.lift * k;
+  }
   if (cam.shake > 0.05) { eye[0] += rr(-1, 1) * cam.shake * 0.25; eye[1] += rr(-1, 1) * cam.shake * 0.2; eye[2] += rr(-1, 1) * cam.shake * 0.25; cam.shake = Math.max(0, cam.shake - dt * 30); }
   CAM.eye = eye; CAM.tgt = tgt;
   if (lookUp < -0.001) { const q = tgt.map((v, i) => v - eye[i]), l = Math.hypot(...q) || 1, e = Math.asin(clamp(q[1] / l, -1, 1)) - lookUp, h = Math.hypot(q[0], q[2]) || 1, c = Math.cos(e); CAM.tgt = [eye[0] + q[0] / h * c * l, eye[1] + Math.sin(e) * l, eye[2] + q[2] / h * c * l]; }
@@ -17825,15 +18691,16 @@ function updateLighting() {
     R3.sunCol = [0.17, 0.27, 0.18]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
     return;
   }
-  const dayZen = [0.33, 0.6, 0.9], dayHor = [0.76, 0.85, 0.93], nZen = [0.021, 0.034, 0.084], nHor = [0.095, 0.118, 0.21], duskHor = [1.05, 0.55, 0.28], duskZen = [0.25, 0.25, 0.48];
+  const dayZen = [0.225, 0.515, 0.86], dayHor = [0.78, 0.87, 0.95], nZen = [0.015, 0.026, 0.071], nHor = [0.078, 0.106, 0.19], duskHor = [1.02, 0.555, 0.295], duskZen = [0.205, 0.215, 0.45];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
-  R3.sky = mix3(mix3([0.68, 0.73, 0.82], [0.265, 0.295, 0.42], k), [0.66, 0.5, 0.5], du * 0.5);
-  R3.gnd = mix3([0.52, 0.49, 0.43], [0.125, 0.12, 0.13], k);
-  R3.sunCol = mix3(mix3([0.92, 0.85, 0.71], [0.16, 0.19, 0.29], k), [1.15, 0.6, 0.28], du * 0.65);
+  R3.sky = mix3(mix3([0.61, 0.705, 0.845], [0.265, 0.295, 0.42], k), [0.61, 0.5, 0.555], du * 0.5);
+  R3.gnd = mix3([0.50, 0.465, 0.425], [0.125, 0.12, 0.13], k);
+  const gold = Math.max(du * 0.65, smoothstep(0.41, 0.08, TV.sun[1]) * smoothstep(-0.05, 0.08, TV.sun[1]) * 0.8);
+  R3.sunCol = mix3(mix3([1.0, 0.918, 0.815], [0.16, 0.19, 0.29], k), [1.16, 0.67, 0.32], gold);
   // the sun goes from east to west over the day (in small steps, so the shadows do not crawl), the moon follows its own way at night (3a3-troi.js)
-  { const t = clamp((Math.round(di.h * 40) / 40 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, 0.24 + Math.sin(t) * 0.62, 0.42] : tvMoonDir(); }
+  { const t = clamp((Math.round(di.h * 60) / 60 - 5.6) / 13.2, 0, 1) * Math.PI; R3.sunDir = k < 0.55 ? [Math.cos(t) * 0.95, Math.max(0.17, Math.sin(t) * 0.86), 0.42] : tvMoonDir(); }
   { const s = R3.sunDir, l = Math.hypot(s[0], s[1], s[2]); R3.sunDir = [s[0] / l, s[1] / l, s[2] / l]; }
   const vk = gfx().view; R3.fog = [lerp(700, 420, k) * vk, lerp(2500, 1650, k) * vk];
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
@@ -17848,12 +18715,17 @@ function weatherLighting() {
   R3.wet = G.wet || 0; R3.rain = r; R3.cloud = cl;
   if (cl > 0.001) {
     // clouds: a grey sky, a weak sun, softer light
-    const grey = [0.3, 0.32, 0.36].map(c => c * (1 - n * 0.8));
+    const grey = mul3(mix3([0.345, 0.398, 0.48], [0.145, 0.202, 0.285], smoothstep(0.32, 1, r)), 1 - n * 0.78);
     R3.zen = mix3(R3.zen, grey, cl * 0.7); R3.hor = mix3(R3.hor, grey, cl * 0.55); R3.fogCol = mix3(R3.fogCol, mix3(R3.hor, R3.zen, 0.2), cl * 0.6);
     R3.sunCol = mul3(R3.sunCol, 1 - cl * 0.62); R3.sky = mul3(R3.sky, 1 - cl * 0.12 * (1 - n));
     R3.stars *= 1 - cl;
   }
-  if (r > 0.001) R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+  if (r > 0.001) {
+    R3.fog = [R3.fog[0] * (1 - r * 0.45), R3.fog[1] * (1 - r * 0.35)];
+    R3.sky = mix3(R3.sky, mul3([0.515, 0.612, 0.73], 1 - n * 0.5), r * 0.65);
+    R3.gnd = mul3(R3.gnd, 1 - r * 0.14);
+    R3.emiK = Math.max(R3.emiK, r * r * 0.36);
+  }
   if (fg > 0.001) {
     // fog: the view closes in and everything far fades into a pale (or, at night, dark blue) haze
     const mist = mul3(mix3([0.74, 0.76, 0.78], [0.1, 0.11, 0.15], n), 1 - r * 0.38);
@@ -17895,7 +18767,7 @@ function shadowPass() {
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
     if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    cityUse(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -17909,11 +18781,15 @@ function shadowPass() {
 }
 /* ---------- rain and wet-road reflections ---------- */
 function drawRain() {
+  if (HOMES.inside && nhaCam()) return;
   drawSnow();
   const r = CV.in ? 0 : (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
-  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t); const gw = G.gust || 0; gl.uniform2f(u.uWind, 40 + gw * 300, 22 + gw * 130); gl.uniform1f(u.uLen, r < 0.45 ? 3.2 : 7);
+  gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t);
+  const gw = G.gust || 0, car = P.active && !CUT.on && P.car;
+  const dx = 40 + gw * 300 - (car ? car.vx : 0), dz = 22 + gw * 130 - (car ? car.vy : 0);
+  gl.uniform2f(u.uWind, dx, dz); gl.uniform1f(u.uLen, (2.2 + 3.4 * r) * Math.min(1.5, Math.hypot(dx, dz, 340) / 340));
   gl.uniform3f(u.uCol, lit * 0.8 + R3.fogCol[0] * 0.3, lit * 0.86 + R3.fogCol[1] * 0.3, lit + R3.fogCol[2] * 0.3);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE);
   gl.bindVertexArray(SKYVAO);
@@ -17935,23 +18811,67 @@ function drawSnow() {
   gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   R3.calls++;
 }
-// lamps and car lights mirrored on the wet road: long soft streaks running toward the camera
+// Spray flies off the rear tyres, following the actual track of the car in a slide.
+// Reuse the scene billboards, never put cosmetic particles in the game simulation.
+function wetSpray() {
+  const w = R3.wet || 0;
+  if (!gfx().wetRefl || w < 0.16 || CV.in || NFX.snow > 0.5 || HOMES.inside && nhaCam()) return;
+  const smoke = atCell(AT.smoke), lit = 0.91 - R3.night * 0.55;
+  for (const v of vehicles) {
+    if (!v.driver || v.dead || v.flip || v._air || v.speed < 65 || !sphereVisible(v.x, v.ez || 0, v.y, 75)) continue;
+    const d = dist2(v.x, v.y, R3.eye[0], R3.eye[2]);
+    if (d > 380 * 380) continue;
+    const k = smoothstep(60, 310, v.speed) * w * (1 - smoothstep(180 * 180, 380 * 380, d));
+    const c = Math.cos(v.a), s = Math.sin(v.a), rear = v.d.L * (v.vf < 0 ? 0.32 : -0.32);
+    const hw = v.type === 'moto' ? 0 : v.d.W * 0.39, count = v === P.car || d < 150 * 150 ? (GFX.ultra ? 7 : 5) : 2;
+    for (let side = -1; side <= (hw ? 1 : -1); side += 2) for (let i = 0; i < count; i++) {
+      const phase = (i + (G.t * 6 + (v.id || 0) * 0.17 + side * 0.24 + 1) % 1) / count;
+      const t = phase * 0.115, off = side * (hw + t * 27), h = 0.65 + k * phase * (10 - 5 * phase);
+      const x = v.x + c * rear - s * off - v.vx * t, y = v.y + s * rear + c * off - v.vy * t;
+      qPush(QB.billN, x, slopeZ(v, x, y) + h, y, 4 + phase * 16, smoke[0], smoke[1], side * phase * 2, 1.25,
+        lit, lit * 1.04, lit * 1.12, Math.sin(phase * Math.PI) * k * 0.25 * Math.min(1, 5 / count));
+    }
+  }
+}
+// The reflection of a light on a horizontal surface lies on the ray to its
+// virtual image under the road. Rough asphalt spreads this highlight along the ray.
 function wetReflections() {
   const q = QB.wet; q.count = 0;
-  const w = R3.wet || 0; if (w < 0.05 || !gfx().wetRefl || R3.night < 0.25) return;
+  const w = R3.wet || 0; if (w < 0.05 || !gfx().wetRefl || CV.in || HOMES.inside && nhaCam()) return;
   const ex = R3.eye[0], ez = R3.eye[2], k = w * R3.night, soft = atCell(AT.soft);
-  const streak = (x, z, len, wd, c, a) => {
+  const streak = (x, z, h, wd, c, a, v) => {
+    if (a < 0.02) return;
     const dx = ex - x, dz = ez - z, d = Math.hypot(dx, dz) || 1;
-    if (d > 900 || !sphereVisible(x, 1, z, len)) return;
-    qPush(q, x + dx / d * len * 0.45, 0.5, z + dz / d * len * 0.45, Math.atan2(dz, dx), len, wd, soft[0], soft[1], c[0] * a, c[1] * a, c[2] * a, a);
+    const y = R3.eye[1] - (v ? slopeZ(v, ex, ez) : 0);
+    if (y <= 0 || d < 5 || d > 820) return;
+    const t = h / (y + h), mx = x + dx * t, mz = z + dz * t, my = 0.49 + (v ? slopeZ(v, mx, mz) : 0);
+    const len = Math.min(v ? 85 : 180, d * 0.82, (v ? 18 : 40) + d * 0.24);
+    if (!sphereVisible(mx, my, mz, len)) return;
+    const alpha = a * smoothstep(0.3, 1.55, d / (y + h)) * (1 - smoothstep(350, 820, d));
+    if (alpha < 0.01) return;
+    const ang = Math.atan2(dz, dx);
+    qPush(q, mx, my, mz, ang, len, wd, soft[0], soft[1], c[0], c[1], c[2], alpha * 0.64);
+    if (d < 340 && GFX.level === 'high') qPush(q, mx, my, mz, ang, len * 0.55, wd * 0.35, soft[0], soft[1], c[0], c[1], c[2], alpha * 0.42);
   };
-  for (const h of LAMPHALO) if (dist2(h.x, h.z, ex, ez) < 800 * 800) streak(h.x, h.z, 70 + h.y * 1.2, 9, [1, 0.78, 0.48], 0.55 * k);
-  for (const v of vehicles) {
-    if (v.dead || dist2(v.x, v.y, ex, ez) > 600 * 600) continue;
-    const c = Math.cos(v.a), s = Math.sin(v.a), hl = v.d.L / 2;
-    if (v.driver) streak(v.x + c * hl, v.y + s * hl, 55, 7, [1, 0.95, 0.8], 0.5 * k);
-    streak(v.x - c * hl, v.y - s * hl, 38, 6, [1, 0.12, 0.1], 0.45 * k);
+  if (k > 0.05) {
+    for (const h of LAMPHALO) if (dist2(h.x, h.z, ex, ez) < 800 * 800) streak(h.x, h.z, h.y, 12, [1, 0.78, 0.48], 0.36 * k);
+    if (GFX.level === 'high') for (const h of SIGNGLOW) if (dist2(h.x, h.z, ex, ez) < 440 * 440) streak(h.x, h.z, h.y, clamp(h.s * 0.35, 10, 38), h.c, 0.25 * k);
   }
+  for (const v of vehicles) {
+    if (!v.driver || v.dead || v.flip || v._air || dist2(v.x, v.y, ex, ez) > 600 * 600) continue;
+    const c = Math.cos(v.a), s = Math.sin(v.a), hl = v.d.L / 2, hw = v.type === 'moto' ? 0 : v.d.W * 0.32;
+    const face = ((ex - v.x) * c + (ez - v.y) * s) / (Math.hypot(ex - v.x, ez - v.y) || 1);
+    const lm = lampMode(v, R3.night), head = lampK(v) * lm.k * (lm.hi ? 0.7 : 0.44) * w * smoothstep(-0.16, 0.6, face);
+    const brake = v.throttle < -0.2 && v.vf > 5;
+    const tail = v.dmgZ && v.dmgZ[1] > 0.7 ? 0 : smoothstep(-0.2, 0.5, -face) * (brake ? 0.68 * w : 0.29 * k);
+    QT.x = v._tx || 0; QT.y = v._ty || 0;
+    for (let side = -1; side <= (hw ? 1 : -1); side += 2) {
+      const x = v.x - s * hw * side, z = v.y + c * hw * side;
+      if (head > 0.02) streak(x + c * hl, z + s * hl, 6.6, 8, lampCol(v), head, v);
+      if (tail > 0.02) streak(x - c * hl, z - s * hl, 6.4, 7, [1, 0.085, 0.045], tail, v);
+    }
+  }
+  QT.x = QT.y = 0;
   q.dirty = true;
 }
 function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -18019,6 +18939,14 @@ function postEnd() {
   gl.uniform1i(F.u.uScene, 3); gl.uniform1i(F.u.uBloom, 4);
   gl.uniform1f(F.u.uBloomK, (0.08 + night * 0.24) * (1 + rain * 0.4));
   gl.activeTexture(gl.TEXTURE7); if (FX.shaded) gl.bindTexture(gl.TEXTURE_2D, FX.ao.t); gl.uniform1i(F.u.uAo, 7); { const s = R3.sunCol, c = R3.hor; gl.uniform4f(F.u.uAoK, (s[0] + c[0]) * 0.26, (s[1] + c[1]) * 0.25, (s[2] + c[2]) * 0.2, FX.shaded ? 0.7 : 0); }
+  // Depth is resolved above on both paths, including phones without MSAA.
+  const wet = R3.wet || 0, rays = FX.shaded && wet > 0.08 && !HOMES.inside && !CV.in
+    ? (LOWEND ? (GFX.ultra ? 12 : 8) : GFX.ultra ? 24 : GFX.level === 'high' ? 16 : 9) : 0;
+  gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, rays ? FX.depth.t : R3.white);
+  gl.uniform1i(F.u.uZ, 8); gl.uniform1i(F.u.uRays, rays); gl.uniform1f(F.u.uWetness, wet);
+  gl.uniform4f(F.u.uStreet,R3.proj[10],R3.proj[14],R3.tanX,R3.tanY);
+  gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
+  gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
   gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
   gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
   const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
@@ -18042,10 +18970,11 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); setupMatrices(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
+  wetSpray();
   shadowPass();
   GLOSS.k = R3.ao = POST.active ? 1 : 0; DET.k = DET.ready && gfx().detail ? 1 : 0; GLOSS.paint.gloss = 0.55 * GLOSS.k; GLOSS.trim.gloss = 0.3 * GLOSS.k;
   if (MIR.cur !== null) mirRender();   // one car mirror a turn (3u2-guong.js), or the looking glass of a room (3u5-guongnha.js)
@@ -18062,7 +18991,7 @@ function drawScene(mir) {
   const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
-  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
+  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { cityUse(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
   VIS.sort((a, b) => a.d - b.d);
   const night = R3.night, glowK = 0.85 + night * 0.9, signK = 0.78 + night * 0.55;
   // tall things first (front to back), then the ground: ground hidden behind buildings is
@@ -45821,10 +46750,11 @@ $('pSnd').addEventListener('click', () => { audioInit(); setSound(!AU.on); });
 // graphics: TỰ ĐỘNG -> CAO -> VỪA -> THẤP
 function updateGfxLabel() {
   $('pGfx').textContent = 'ĐỒ HỌA: ' + (GFX.pick === 'auto' ? 'TỰ ĐỘNG (' + gfx().name + ')' : gfx().name);
-  const n = gpuName(); $('pGpu').textContent = n ? 'Card đồ họa đang dùng: ' + n : '';
+  const n = gpuName();
+  $('pGpu').textContent = [LOWEND ? 'Di động' : n, CW + ' × ' + CH, CITY_ENV.api ? 'Phản chiếu Three.js · ' + CITY_ENV.api : 'WebGL2'].filter(Boolean).join(' · ');
 }
 $('pGfx').addEventListener('click', () => {
-  const order = ['auto', 'high', 'mid', 'low'];
+  const order = ['auto', 'high', 'ultra', 'mid', 'low'];
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
   FX.on = true; QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
@@ -46012,8 +46942,15 @@ function loop(now) {
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (perfCD > 0) perfCD--;
-      else if (avg > slow && QUAL < 0.9 && FX.on && GFX.pick !== 'high') { FX.on = false; perfCD = 2; }   // too slow: first the costly effects go (3a2-hieuung.js)
-      else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - 0.15); resize(); perfCD = 2; }
+      else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {
+        GFX.auto = 'low'; gfxApply(); QUAL = 0.55; resize(); perfCD = 4;
+      } else if (PHONE_HI && GFX.pick === 'auto' && avg < 0.018 && GFX.level === 'low' && QUAL >= 0.6) {
+        GFX.auto = 'mid'; gfxApply(); QUAL = 0.63; FX.on = true; resize(); perfCD = 5;
+      } else if (PHONE_HI && GFX.pick === 'auto' && avg < 0.018 && QUAL >= 0.72 && !FX.on) {
+        FX.on = true; perfCD = 4;
+      }
+      else if (avg > slow && QUAL < (LOWEND ? 0.64 : 0.9) && FX.on && GFX.level !== 'high') { FX.on = false; perfCD = 2; }   // too slow: first the costly effects go (3a2-hieuung.js)
+      else if (avg > slow && QUAL > 0.5) { if (max) { FPSM.cap = QUAL; FPSM.capT = 30; } QUAL = Math.max(0.5, QUAL - (LOWEND ? 0.08 : 0.15)); resize(); perfCD = 2; }
       else if (avg < fast && QUAL < qualMax() && QUAL + 0.1 < FPSM.cap - 0.01) { QUAL = Math.min(qualMax(), QUAL + 0.1); resize(); perfCD = 3; }
     }
   }
