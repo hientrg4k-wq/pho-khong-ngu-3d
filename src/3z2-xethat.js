@@ -209,6 +209,10 @@ const XE_PLATE = {
   hatch_ac:[-18.52,7.12],hatch_mi:[-15.86,5.16],suv:[-21.23,8.42],suv_lx:[-23.61,7.8],
   mpv_gd:[-20.84,8.19],taxi_gd:[-20.99,8.19],pickup:[-23.15,8.13],pickup_lb:[-23.45,9.25]
 };
+// The lens contours and front mounting point fit this body only.
+function xeDetailedSedan(v,X) {
+  return X.k==='sedan_lux' && GFX.level!=='low' && (v===P.car || v.benSedan);
+}
 function xePlates(v,X,L) {
   const anchor=XE_PLATE[X.k];
   if (!anchor || v.wreck) return;
@@ -216,14 +220,14 @@ function xePlates(v,X,L) {
   if (x*x+z*z>(LOWEND?110*110:180*180)) return;
   if (LOWEND && v!==P.car) return;
   const forward=x*_XB[0]+z*_XB[8], front=forward>=0;
-  if (v.benSedan && X.k==='sedan_lux') {
+  if (xeDetailedSedan(v,X)) {
     // At oblique angles the wraparound tips of both lenses can be visible.
     if (forward>-35 && !(v.dmgZ && v.dmgZ[0]>.5)) {
-      if (!XE.daylight) XE.daylight=glInst(xeBenLens(true),1);
+      if (!XE.daylight) XE.daylight=glInst(xeBenLens(true),2);
       instPushM(XE.daylight,_XB,L.c[0],L.c[1],L.c[2],v.driver ? L.f : 0);
     }
     if (forward<35 && !(v.dmgZ && v.dmgZ[1]>.5)) {
-      if (!XE.stoplight) XE.stoplight=glInst(xeBenLens(false),1);
+      if (!XE.stoplight) XE.stoplight=glInst(xeBenLens(false),2);
       instPushM(XE.stoplight,_XB,1,1,1,v.driver ? L.r : 0);
     }
   } else if (front) return;
@@ -376,7 +380,7 @@ function xeRimDraw(face, radius, rim, ben) {
   m34(_XL, 0, 0, face.lip, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
   instPushM(XE.rimLip, _XI, rim[0], rim[1], rim[2], 0);
   if (ben) {
-    if (!XE.spokes) XE.spokes=glInst(xeBenSpokes(),4);
+    if (!XE.spokes) XE.spokes=glInst(xeBenSpokes(),8);
     instPushM(XE.spokes,_XO,rim[0],rim[1],rim[2],0);
   }
 }
@@ -384,7 +388,7 @@ function xeWheels(v, X, lift, roll, w) {
   const free = v.flip || v.upside || w || X.moto;
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w || X.moto ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
-  const ben = v.benSedan && X.k==='sedan_lux';
+  const ben = xeDetailedSedan(v,X);
   const near = !free && !v.fallen && GFX.level !== 'low' && !xeInside(v) &&
     dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND && !ben ? 78 : 102);
   for (const q of X.wl) {

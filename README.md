@@ -16,6 +16,8 @@ Giữ **Tab** hoặc **ĐỔI** để chọn vũ khí đã có. Thử rút súng
 
 Mở **Ⅱ → ĐỒ HỌA** và chọn **CAO** để xem quần áo ở gần, bóng đổ và phản chiếu khi trời mưa. Nếu máy bị giật, chọn **TỰ ĐỘNG**. Khi tốc độ khung hình giảm, game giảm khử răng cưa trước để giữ chi tiết khuôn mặt, biển hiệu và mặt đường.
 
+Từ mức **VỪA**, mặt đường nhựa có vết vá và vết nứt. Trên đường phố trung tâm và khu Đông, vệt bánh xe chạy dọc từng làn và mờ đi ở giao lộ. Khi trời sáng, dãy nhà ở xa nhạt màu dần. Lớp sơn và kính xe phản sáng theo góc nhìn. Đèn và nan mâm cận cảnh của mẫu xe ở Bến 07 cũng hiện khi lái cùng mẫu xe trong bản chính.
+
 ## Chơi trên iPhone 17 Pro Max
 
 Mở liên kết GitHub Pages trong Safari, xoay ngang máy và chạm **CHƠI NGAY**. Để có thêm chỗ cho các nút lái xe, chọn **Chia sẻ → Thêm vào Màn hình chính** rồi mở game từ biểu tượng mới.

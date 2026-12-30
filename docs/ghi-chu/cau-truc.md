@@ -213,6 +213,13 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - `6zzs-vothuat.js` nhận một lần bấm đón đòn, kiểm tra mục tiêu lúc chạm và chuyển trọng tâm. `6zzo2-dangvukhi.js` điều khiển hai cổ tay. `sungPump()` trong `6zzq-dasung.js` cho biết độ dịch tay đỡ và ốp trượt. `3l-body.js` vẽ hai bộ phận của shotgun theo cùng một ma trận.
 - Chạy `node test/vo-dongtac.js` và `node test/adaptive.js` để thử logic. Sau `node build.js`, chạy `node test/vo-camung.js` bằng Playwright để thử nút cảm ứng và kiểm tra WebGL. Biến `GAME_URL` cho phép chọn trang thử nghiệm.
 
+## Vật liệu và ánh sáng trên toàn bản đồ
+
+- Trong `3a-gl.js`, `FS_LIT` nhận thông số lưới đường từ `CELL`, `CRW`, `MARG`, `SPAN` và `EAST`. Mặt nhựa dùng vật liệu số 1. Trên các tuyến phố do `buildStreets` dựng, vệt bánh, rãnh thoát nước và mép đường bám theo hướng từng phố. Vết vá và hạt nhựa trên dốc, cầu và đường ngoài đô thị dùng tọa độ thế giới. Chi tiết mờ dần ở xa. Mức Thấp bỏ qua lớp này.
+- `3d-view.js` tính độ mờ ban ngày và lượng mưa sau khi trừ tuyết. Chế độ giảm chuyển động tắt gợn mưa và vệt nước chuyển động trên kính. `3a2-hieuung.js` dùng lại bước đổ bóng sẵn có để tăng bóng tiếp xúc ở gần trên máy đủ mạnh.
+- Xe có lớp sơn và kính dùng ánh sáng môi trường theo chế độ đồ họa. `xeDetailedSedan` chỉ gắn đèn, biển trước và nan mâm theo mẫu `sedan_lux` của người lái hoặc chiếc xe thử ở bờ kè. Ảnh chụp bến và đèn của cửa hàng được giới hạn theo vị trí.
+- Đặt biến môi trường `PHO_SHOTS` trỏ vào một thư mục có sẵn rồi chạy `node test/pho-regression.js` để kiểm tra và lưu hai góc trong bản chính. Một góc nhìn dọc phố trung tâm ban ngày, góc còn lại nhìn từ xe ở khu Đông khi trời mưa tối. Bài thử đọc trực tiếp các thông số lưới đường, thời tiết và phản chiếu trong WebGL.
+
 ## Phố ven kênh Bến 07
 
 `src/0-config.js` tập trung các thông số. `GAME_CONFIG.quay` định vị xe, đặt giờ và điều khiển góc quay ban đầu. `benOrbitTick` trong `3d-view.js` nhường điều khiển khi tăng ga, xoay máy, đổi góc hoặc xuống xe. Trong chế độ giảm chuyển động, máy đứng yên khi xe dừng. Các đèn, biển số và nan mâm của xe dùng tọa độ đo trên mẫu sedan_lux trong `3z2-xethat.js`.

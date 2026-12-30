@@ -803,7 +803,7 @@ renderBook({ path: OUT_CAST, key: 'c', tagGfx: false, fnNotes: true }, 'Code d�
       ['3a-gl.js', 'sec', 'geometry builder', 'Bộ dựng hình học (Geo): hộp, tam giác, tứ giác, ống, mặt phẳng, ghi vào mảng đỉnh tự lớn dần.'],
     ]) },
    { name: 'Phần 2 · Dựng xe', note: 'Thông số xe, các hàm dựng từng loại xe, xe theo ảnh anh gửi, móp méo, cửa, kính trong, và phần vẽ xe mỗi khung hình.', files: pickItems([
-      ['1-core.js', 'decl', 'VDEF', 'Thông số từng loại xe: dài L, rộng W, tốc độ tối đa, tăng tốc, phanh, bẻ lái, độ bám, nặng, máu, tốc độ chạy thường.'],
+      ['0-config.js', 'decl', 'VDEF', 'Thông số từng loại xe: dài L, rộng W, tốc độ tối đa, tăng tốc, phanh, bẻ lái, độ bám, nặng, máu, tốc độ chạy thường.'],
       ['1-core.js', 'decl', 'CAR_COLORS', 'Bảng màu ô tô ngẫu nhiên.'],
       ['1-core.js', 'decl', 'MOTO_COLORS', 'Bảng màu xe máy.'],
       ['1-core.js', 'decl', 'makeVehicle'],

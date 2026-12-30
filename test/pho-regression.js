@@ -58,21 +58,57 @@ url.searchParams.delete('ben');
       ZG.score===0 && P.hp===PLAYER_HP && ZG.best.score===10);
     assert.ok(restart,'new round has full health and retains best score');
     if(process.env.PHO_SHOTS) {
-      // Inspect a different section of the road grid in a regular game.
-      await page.evaluate(()=>{
-        zevEnd('quit');
-        storyPlace(1745,2199,-Math.PI/2);
-        G.clockLock=14*60+30; WEATHER.pick='clear';
-        tickGame(50);
-      });
-      await page.waitForFunction(()=>!EL.fade.classList.contains('on') && +getComputedStyle(EL.fade).opacity===0);
-      await page.evaluate(()=>{
-        render();drawMini();
-        const px=new Uint8Array(4);
-        gl.readPixels(CW>>1,CH>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
-        if (!px[3] || BEN_IR.weight) throw Error('Expected game frame outside Bến 07');
-      });
-      await page.screenshot({path:path.join(process.env.PHO_SHOTS,'pho-main.png')});
+      // Two ordinary streets with perpendicular axes and different weather.
+      for (const east of [false,true]) {
+        await page.evaluate(east=>{
+          if (!east) zevEnd('quit');
+          const weather=east?'rain':'clear';
+          WEATHER.pick=WEATHER.kind=weather;
+          G.clock=G.clockLock=east?20*60+35:14*60+30;
+          const w=WX[weather];
+          G.rain=w.rain; G.cloud=w.cloud; G.fog=w.fog; G.wet=east?0.88:0;
+          if (east) {
+            storyPlace(EAST.x0+CELL*1.5,EAST.y0+CELL*6+15,0);
+            enterCar(makeVehicle('sedan',P.x,P.y,0,{model:'sedan_lux',role:'player',color:'#526076'}),false);
+          } else storyPlace(1745,2199,-Math.PI/2);
+          tickGame(170);
+        },east);
+        await page.waitForFunction(()=>!EL.fade.classList.contains('on') && +getComputedStyle(EL.fade).opacity===0);
+        if (east) {
+          // The normal render loop is paused. Request the driver's mesh before
+          // waiting for the texture decode, as drawWorldDynamic would do.
+          await page.waitForFunction(()=>typeof XED!=='undefined');
+          await page.evaluate(()=>{
+            if (P.car?.model!=='sedan_lux') throw Error('Missing test driver');
+            xeTick();
+            if (!XE.M.sedan_lux) throw Error('Driver model was not queued');
+          });
+          await page.waitForFunction(()=>XE.M.sedan_lux.ok);
+        }
+        const frame=await page.evaluate(east=>{
+          if (east) {
+            CAM.userT=0; CAM.look=-0.73; CAM.pitch=0.14; CAM.yaw=P.car.a+CAM.look;
+            updateCamera(1/30);
+          }
+          render(); drawMini();
+          const row=new Uint8Array(CW*4);
+          gl.readPixels(0,CH>>1,CW,1,gl.RGBA,gl.UNSIGNED_BYTE,row);
+          const read=name=>gl.getUniform(P_LIT.p,P_LIT.u[name]);
+          const grid=Array.from(read('uGrid')), bounds=Array.from(read('uEast'));
+          return {
+            scene:new Set(row).size>12,
+            location:east ? P.x>EAST.x0 && P.x<EAST.x1 && !!P.car && !P.car.benSedan : P.x<SPAN && !P.car,
+            roads:grid.every((v,i)=>v===[CELL,CRW,MARG,SPAN][i]) &&
+              bounds.every((v,i)=>v===[EAST.x0,EAST.y0,EAST.x1,EAST.y1][i]),
+            lighting:!BEN_IR.weight && !BEN_IR.reflection && read('uLocal')>=0 && read('uBen')[0]===0,
+            weather:east ? read('uBen')[3]>0.5 && read('uStreetAir')===0 : read('uStreetAir')>0 && read('uBen')[3]===0
+          };
+        },east);
+        const name=east?'pho-east':'pho-main';
+        console.log(name,frame);
+        assert.ok(Object.values(frame).every(Boolean),name);
+        await page.screenshot({path:path.join(process.env.PHO_SHOTS,name+'.png')});
+      }
     }
     assert.deepEqual(await page.evaluate(()=>[gl.getError(),ERRS.n]),[0,0]);
     assert.deepEqual(errors,[]);

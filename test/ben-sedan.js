@@ -9,7 +9,7 @@ function part(s,a,b) {
   return s.slice(start,end);
 }
 function check() {
-  const GFX={level:'mid'}, GLOSS={paint:{gloss:.5}}, R3={night:0}, LOWEND=false;
+  const P={car:null}, GFX={level:'mid'}, GLOSS={paint:{gloss:.5}}, R3={night:0}, LOWEND=false;
   const CAM={eye:[70,20,45]}, XE={M:{}}, X={k:'sedan_lux'}, calls=[];
   const v={id:4,x:0,y:0,driver:'player'}, L={f:.45,r:2.2,c:[1,1,1]};
   const glInst=(src,max)=>({src,max,count:0,data:new Float32Array(max*16)});
@@ -17,6 +17,12 @@ function check() {
   m34(_XB,0,0,0,0,0,0,1);
   xePlates(v,X,L);
   assert.equal(XE.plates,undefined,'other cars have no front batch');
+  P.car=v;
+  xePlates(v,{k:'sedan'},L);
+  assert.equal(XE.plates,undefined,'anchors must match the car');
+  xePlates(v,X,L);
+  assert.equal(XE.daylight.count,1,'player car outside the demo');
+  xeReset(); P.car=null;
   v.benSedan=true;
   xePlates(v,X,L);
   const plate=XE.plates[0];

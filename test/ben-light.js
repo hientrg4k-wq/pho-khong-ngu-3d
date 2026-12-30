@@ -8,6 +8,13 @@ function between(file,start,stop) {
   assert.ok(i>=0 && j>i, file+' '+start);
   return s.slice(i,j);
 }
+const precipitation=Function('CV','HOMES','nhaCam','R3','NFX',
+  between('3d-view','function rainOutside','function drawRain')+';return rainOutside();');
+for (const [snow,inside,cave,amount] of [[0,false,false,1],[0.75,false,false,0.25],
+    [1,false,false,0],[0,true,false,0],[0,false,true,0]]) {
+  assert.equal(precipitation({in:cave},{inside},()=>true,{rain:1},{snow}),amount);
+}
+console.log('PASS open road, sleet, snow, house and cave precipitation');
 const bake=Function('rgb01',between('3d-view','function benBakeIrradiance','function benLightingState')+'; return benBakeIrradiance;')(()=>[1,0.1,0.02]);
 const pixels=bake([{x0:2360,x1:2400,y0:3600,y1:3630,z:80,wall:'#f81703'}],[],[],[],
   [{x:2850,y:3690,r:50,h:12,c:[0.4,0.65,1]}],(x,y)=>Number(x>2300 && x<3050 && y>3510 && y<3930));

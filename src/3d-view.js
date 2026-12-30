@@ -324,7 +324,10 @@ function benBakeIrradiance(walls, canopy, street, signs, lamps, weight) {
 }
 function benLightingState() {
   const B=BEN_IR, eye=CAM.eye;
-  B.weight = (TV.zm||CV.in||HOMES.inside||G.state==='title'||GFX.level==='low') ? 0 : benWeight(eye[0],eye[2]);
+  const outdoors=!(TV.zm || CV.in || HOMES.inside || G.state==='title' || GFX.level==='low');
+  R3.streetAir=outdoors ? (1-R3.night)*(1-TV.dusk)*(1-TV.ec)*(1-R3.rain)*(1-(G.fog||0)) : 0;
+  R3.streetRain=outdoors && !REDUCED_MOTION ? rainOutside() : 0;
+  B.weight=outdoors ? benWeight(eye[0],eye[2]) : 0;
   B.reflection=0;
   if (!(B.weight>0)) { B.weight=B.light=B.sunset=0; return; }
   B.light=Math.max(smoothstep(0.12,0.88,R3.night),R3.rain*0.35);
@@ -439,10 +442,14 @@ function shadowPass() {
   SHADOW.k = k;
 }
 /* ---------- rain and wet-road reflections ---------- */
+// In northern mountains a share of the precipitation falls as snow.
+function rainOutside() {
+  return CV.in || (HOMES.inside && nhaCam()) ? 0 : (R3.rain || 0)*(1-(NFX.snow || 0));
+}
 function drawRain() {
   if (HOMES.inside && nhaCam()) return;
   drawSnow();
-  const r = CV.in ? 0 : (R3.rain || 0) * (1 - (NFX.snow || 0)), lv = gfx();   // in the snow mountains rain falls as snow
+  const r = rainOutside(), lv = gfx();
   if (r < 0.02 || !P_RAIN) return;
   const p = useProg(P_RAIN), u = p.u, lit = 0.34 + (1 - R3.night) * 0.3 + (G.flash || 0) * 0.6;
   gl.uniformMatrix4fv(u.uVP, false, R3.vp); gl.uniform3fv(u.uCam, R3.eye); gl.uniform1f(u.uTime, G.t);
