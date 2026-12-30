@@ -211,3 +211,7 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 - `3w1-tailor.js` tách bề mặt thân, áo và quần, khâu mép theo các đỉnh trùng vị trí, giữ xương và tọa độ ảnh gốc. Máy tính tách hai mức gần, điện thoại chỉ tách mức thứ hai và vẽ chung một lượt. Từ xa dùng lưới gốc. Độ rủ, nếp gấp và gió là hiệu ứng xấp xỉ, chưa có mô phỏng va chạm vải.
 - `6zzs-vothuat.js` nhận một lần bấm đón đòn, kiểm tra mục tiêu lúc chạm và chuyển trọng tâm. `6zzo2-dangvukhi.js` điều khiển hai cổ tay. `sungPump()` trong `6zzq-dasung.js` cho biết độ dịch tay đỡ và ốp trượt. `3l-body.js` vẽ hai bộ phận của shotgun theo cùng một ma trận.
 - Chạy `node test/vo-dongtac.js` và `node test/adaptive.js` để thử logic. Sau `node build.js`, chạy `node test/vo-camung.js` bằng Playwright để thử nút cảm ứng và kiểm tra WebGL. Biến `GAME_URL` cho phép chọn trang thử nghiệm.
+
+## Phố ven kênh Bến 07
+
+`3y6-ben.js` đặt quầy cà phê, mái che, tủ kính, cống và vết nứt trong hai ô 5,8 và 6,8. Đồ vật dùng lưới sẵn có của từng khu. Lối thoát của nhân viên nằm ở phía nam quầy. Chạy `node test/ben-pho.js` để kiểm tra va chạm, lối đi và chỉ số lưới trên ba cấu hình.

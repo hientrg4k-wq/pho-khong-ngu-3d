@@ -21,7 +21,7 @@ const DATA = new Set(['3w0-patterns.js', '3a6-probedata.js', '1a-gialam.js', '1a
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3y6-ben.js', '3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -160,6 +160,7 @@ function fnEnd(lines, k) {
 
 /* ---------- chú thích tiếng Việt cho từng file ---------- */
 const FILE_VN = {
+  '3y6-ben.js': ['Khu phố Bến 07', 'Bãi xe, quầy cà phê, tủ trưng bày, mặt đường cũ và biên khu phố mẫu.'],
   'head.html': ['Phần đầu trang', 'Tiêu đề trang, font chữ và toàn bộ CSS: kiểu chữ HUD, menu, các màn hình (gara, cửa hàng, lưu game...), nút cảm ứng trên điện thoại và cách chúng ẩn/hiện theo lúc đi bộ hay lái xe.'],
   'body.html': ['Khung trang (DOM)', 'Các phần tử HTML của game: canvas 3D #game, lớp vẽ 2D #ovl phía trên, HUD (tiền, sao truy nã, đồng hồ, bản đồ nhỏ), màn hình chính, menu tạm dừng, gara, cửa hàng, ô lưu game, thông tin game, và các nút bấm cảm ứng.'],
   '1-core.js': ['Lõi thế giới', 'Hàm tiện ích chung, sinh thành phố (đường, khu, nhà) bằng số ngẫu nhiên cố định, lưới va chạm, đồ thị đường cho xe và GPS, tạo xe và vật lý lái xe, hỏng xe từng phần, lật xe, người đi đường và cảm xúc của họ, hạt hiệu ứng (khói, lửa, máu), vết trên đất.'],

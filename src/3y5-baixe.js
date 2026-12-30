@@ -103,11 +103,16 @@ function bxGarden(x, z, Y, seed) {
 function bxBooth(b, S, ch) {
   const x0 = b.x0 + 3, x1 = b.x1 - 3, z0 = b.y0 + 3, z1 = b.y1 - 3, Y = BASEY, C = BX_C, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = [0.86, 0.83, 0.72, 6], fr = [0.2, 0.4, 0.62, 18], gl = [0.32, 0.45, 0.52, 21];
   S.box(b.x0, Y, b.y0, b.x1, Y + 1.3, b.y1, C.conc); S.box(x0, Y + 1.3, z0, x1, 10, z1, w); S.box(x0 - 0.3, 9.6, z0 - 0.3, x1 + 0.3, 10.4, z1 + 0.3, C.conc);
-  S.box(x0 + 0.6, 10.4, z0 + 0.6, x1 - 0.6, 21, z1 - 0.6, gl); for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [cx, z0], [cx, z1], [x0, cz], [x1, cz]]) S.box(x - 0.8, 10.4, z - 0.8, x + 0.8, 21, z + 0.8, fr);
+  if (benWeight(cx,cz) > 0) {
+    S.box(x0+4,10.4,z0+.6,x1-.6,21,z1-.6,gl);
+    S.box(x0+.6,10.4,cz,x0+4,21,z1-.6,gl);
+    for(let i=0;i<4;i++) S.box(x0+.44,18+i*.68,z0+.5,x0+1.2,18.4+i*.68,cz,C.steel);
+  } else S.box(x0 + 0.6, 10.4, z0 + 0.6, x1 - 0.6, 21, z1 - 0.6, gl);
+  for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [cx, z0], [cx, z1], [x0, cz], [x1, cz]]) S.box(x - 0.8, 10.4, z - 0.8, x + 0.8, 21, z + 0.8, fr);
   S.box(x0 - 0.2, 20.4, z0 - 0.2, x1 + 0.2, 23.4, z1 + 0.2, w); S.box(b.x0 - 2.5, 23.4, b.y0 - 2.5, b.x1 + 2.5, 24.6, b.y1 + 2.5, [0.7, 0.24, 0.17, 12]); S.box(b.x0 - 1, 24.6, b.y0 - 1, b.x1 + 1, 25.4, b.y1 + 1, [0.62, 0.2, 0.15, 12]);
   S.box(cx - 3.4, Y + 1.3, z0 - 0.35, cx + 3.4, 20, z0 + 0.2, [0.3, 0.42, 0.5, 18]); S.box(cx + 2.2, 10, z0 - 0.7, cx + 2.7, 11.4, z0 - 0.3, C.steel);   // the door
   for (const s of [-1, 1]) { const x = s < 0 ? b.x0 - 2.7 : b.x1 + 2.7; S.box(x - 0.25, 25.2, cz - 14, x + 0.25, 31.4, cz + 14, C.white); pvText(ch, 'BÃI ĐỖ XE 24/24', '#c23030', 'shop', x + s * 0.4, 28.3, cz, 0, -s, 27, 5.6); }
-  prPut('ac', x1 - 6, 13.5, z1 + 0.4, Math.PI / 2, 0.9); prPut('chair', x0 - 5, Y, cz + 6, 2.6, 1); prPut('bin', x0 - 4, Y, z0 - 3, 0.4, 1); prPut('planter', b.x0 - 6, Y, b.y1 + 2, 0, 1);
+  prPut('ac', x1 - 6, 13.5, z1 + 0.4, Math.PI / 2, 0.9); prPut('chair', x0 - 5, Y, cz + (benWeight(cx,cz)>0 ? 6.75 : 6), 2.6, 1); prPut('bin', x0 - 4, Y, z0 - 3, 0.4, 1); prPut('planter', b.x0 - 6, Y, b.y1 + 2, 0, 1);
   // a barrier, raised: nothing here ever stops the traffic
   const bx = b.x0 - 3, bz = b.y0 - 12; S.box(bx - 1.6, Y, bz - 1.6, bx + 1.6, 9.6, bz + 1.6, [0.86, 0.5, 0.08, 18]); const n = 9, a = 1.18, L = 40; for (let k = 0; k < n; k++) { const u = (k + 0.5) * L / n; plank(S, bx, 9 + u * Math.sin(a), bz - 1.9 - u * Math.cos(a), -Math.PI / 2, a, L / n, 0.7, 1.1, k % 2 ? C.white : C.red); }
   prPut('barrier', b.x0 - 14, Y, b.y1 + 16, 0.2, 1); hgMark(b.x0, b.y0, b.x1, b.y1, 26);

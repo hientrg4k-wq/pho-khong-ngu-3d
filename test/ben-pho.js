@@ -1,0 +1,36 @@
+// Real map, parking geometry, shelf transforms, sight lines and collision grid.
+'use strict';
+const fs=require('node:fs'), path=require('node:path'),assert=require('node:assert/strict');
+const read=n=>fs.readFileSync(path.join(__dirname,'..','src',n+'.js'),'utf8');
+const gl=read('3a-gl'), pv=read('6zn-phoviet');
+const sources=[read('1-core'),gl.slice(gl.indexOf('const COL ='),gl.indexOf('/* ---------- GL plumbing')),
+  gl.split('\n').find(l=>l.startsWith('const mat =')),read('3x-plants'),read('3b-scene'),
+  read('3y-props'),read('3y5-baixe'),read('3y6-ben'),
+  pv.slice(pv.indexOf('function pvText'),pv.indexOf('function buildPhoViet'))];
+function verify() {
+  assert.equal(benWeight(START.x,START.y),1);
+  assert.equal(benWeight(2450,3543),1);
+  assert.equal(benWeight(5000,3520),0);
+  assert.equal(benWeight(NaN,NaN),0);
+  assert.ok(benWeight(2260,3586)>.1 && benWeight(2260,3586)<1);
+  assert.equal(regAt(6,8).type,'parking');
+  assert.ok(solidAt(2985,3664)); assert.ok(!solidAt(2985,3664,true));
+  for(let y=3667;y<=3703;y++) {
+    for(let x=2988;x<=2999;x++) assert.ok(!solidAt(x,y),'Blocked staff exit '+[x,y]);
+  }
+  for(const [x,y] of [[2976,3666],[2976,3640],[2976,3700],[2936,3666],[2938,3692],[2966,3746.75],[2861,3702]])
+    assert.ok(!solidAt(x,y)&&!circAt(x,y,2.1),'Blocked actor position '+[x,y]);
+  for(const b of regAt(6,8).bays) assert.ok(!solidAt(b.x+15,b.y+27));
+  benStreet(); benWindow(chunkAt(2445,3586).g,(u,d,h)=>[2445+u,h,3586-d],16,836);
+  assert.ok(SIGN3.list.length>=6 && SIGN3.y+SIGN3.row<SIGN_H);
+  let total=0;
+  for(const ch of CH3.list)for(const m of Object.values(ch.g)){
+    assert.ok(m.P.every(Number.isFinite)); assert.ok(m.I.subarray(0,m.ic).every(n=>n<m.vc));
+    if(m.U)assert.ok(m.U.every(Number.isFinite)); total+=m.ic/3;
+  }
+  assert.ok(total>1500 && total<12000);
+  console.log('PASS Bến 07, triangles',total,'phone',LOWEND,'detailed',PHONE_HI);
+}
+const run=Function('assert','LOWEND','PHONE_HI','document','window','PRD',sources.join('\n')+'\n('+verify.toString()+')()');
+for(const [mobile,hi] of [[false,false],[true,true],[true,false]])
+  run(assert,mobile,hi,{body:{classList:{add(){}}}},{},{});

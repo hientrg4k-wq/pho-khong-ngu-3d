@@ -180,6 +180,8 @@ function prHouses() {
       }
       if (Math.abs(F.ground - aw) * h.sF <= 3.75 && ((o.sd & 12) === 4 || dist2(h.x, h.z, START.x, START.y) < 640 * 640))
         prDisplay(SG, h, Q, wd, ln, board);
+      if (benWeight(h.x,h.z) > .72 && !o.quiet && Math.abs(F.ground-aw)*h.sF <= 2.4)
+        benWindow(SG,Q,wd,o.sd>>>0);
     }
     // in front of the door: pots, a chair, boxes
     const g = W(0, 0, Math.min(F.ground, aw === null ? 1e6 : F.ground)), at = (u, w) => [g[0] + r[0] * u * h.sR * hw + f[0] * w, g[2] + r[1] * u * h.sR * hw + f[1] * w];

@@ -57,3 +57,7 @@ Code nằm trong `src/`. Sửa xong thì chạy `npm run build` rồi mở lại
 | Bản đồ | M | Chạm bản đồ nhỏ |
 | Đổi góc nhìn | V | Nút máy ảnh |
 | Tạm dừng | Esc | Nút Ⅱ |
+
+## Khu phố mẫu Bến 07
+
+Từ bãi xe mở đầu, nhìn về phía chòi vé và tìm biển xanh **CÀ PHÊ BẾN 07**. Dãy cửa hàng nằm dọc bờ kênh phía tây. Mái hiên, tủ bánh, bàn đứng và hàng cây trong bãi được dựng ngay trong game.

@@ -103,3 +103,5 @@ Army troop carrier: `armyCar(x, y, a, o)` (1-core.js) makes a `type: 'van'`, `mo
 
 - Khi thay lưới nhân vật, giữ nguyên thứ tự mặt giữa dữ liệu mẫu và rập trang phục. Hai byte 6 và 7 trong đỉnh 28 byte lưu loại trang phục và dấu mép. Xương gốc số 0 phải có trọng số bằng 0 vì hai ô đầu của hàng xương chứa thông số vải. Kiểm tra cả khung hình đầu và lúc thay độ phân giải.
 - Khi thay hiệu ứng nước, chạy thử cả hai đường dựng hình có và không có MSAA. Kiểm tra `FX.ok`, `FX.shaded` và lỗi trình duyệt vì game vẫn có thể hoạt động sau khi bộ biên dịch shader từ chối một hiệu ứng.
+
+- Các tính năng thử ở Bến 07 giới hạn theo `benWeight(x,y)` và chỉ nhân rộng sau khi chủ game duyệt. Luôn giữ lối ra cho xe vàng và sân đấu của phần mở đầu. Dùng nguồn số ngẫu nhiên riêng cho chi tiết đường phố.

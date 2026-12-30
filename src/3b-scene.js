@@ -131,7 +131,7 @@ function drawGlyphShape(c, kind) {
 function glyph(c, kind, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); drawGlyphShape(c, kind); c.restore(); }
 
 /* ---------- sign atlas (shop boards and civic letters) ---------- */
-const SIGN_H = 3584, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
+const SIGN_H = 4096, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
 function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
@@ -210,7 +210,8 @@ function paintSigns() {
   const g = SIGN3.g; g.clearRect(0, 0, 2048, SIGN_H);
   for (const s of SIGN3.list) {
     g.save(); g.translate(s.x, s.y);
-    if (s.kind === 'tem') {   // stencil on paper: two lines split at | (6zn-phoviet.js)
+    if (s.kind === 'ben') benEnamel(g,s);
+    else if (s.kind === 'tem') {   // stencil on paper: two lines split at | (6zn-phoviet.js)
       g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle';
       s.text.split('|').forEach((t, k) => { let fs = k ? 34 : 40; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const tw = g.measureText(t).width; if (tw > s.w - 10) fs = fs * (s.w - 10) / tw; g.font = 'bold ' + fs.toFixed(1) + 'px Arial, sans-serif'; g.fillText(t, s.w / 2, k ? 70 : 28); });
     } else if (s.kind === 'label') {
@@ -344,6 +345,7 @@ function buildCity() {
   buildLandmarks();
   buildCityLife(); buildPlaces(); buildPhoViet(); buildXom(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong(); buildChoNoi(); buildBauTroi(); buildChuyenMa();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildDoXe(); buildTranhTuong();   // car parks, painted walls (3y5-baixe.js)
+  benStreet();
   khLeaves(); buildTrees(); buildLamps(); buildSignals();
   // finish meshes
   CH3.glob = { land: glMesh(gl0.land), water: glMesh(gl0.water) };
