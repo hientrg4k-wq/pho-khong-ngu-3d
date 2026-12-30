@@ -46,9 +46,16 @@ const phone = process.env.BEN_PHONE === '1';
     const visit = async (id,name,n) => {
       const b = page.locator('#'+id);
       if (phone) await b.tap(); else await b.click();
+      // CSS transitions run on the compositor's clock, separately from update().
+      if (shots) await page.waitForFunction(()=>!EL.fade.classList.contains('on') && +getComputedStyle(EL.fade).opacity === 0);
       const frame = await page.evaluate(({n,draw}) => {
         advanceBen(n);
-        if (draw) { render(); drawMini(); }
+        if (draw) {
+          render(); drawMini();
+          const data=new Uint8Array(4);
+          gl.readPixels(CW>>1, CH>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,data);
+          if (!data[3]) throw Error('Empty WebGL frame');
+        }
         return {state:G.state, errors:ERRS.n, gl:gl.getError(), mode:BEN_DEMO, phone:PHONE_HI,
           clock:G.clock, rain:G.rain, pos:[P.x,P.y], crew:BEN_CREWS[0].peds.map(p=>p.job.stage),
           enemies:mdOn() ? mdLeft(G.mission) : 0, ammo:P.ammo.pistol, shells:P.ammo.shotgun,
