@@ -127,10 +127,11 @@ const NTA = (() => {
   // where each picture lies: rows, tallest first
   { let x = 0, y = 0, rh = 0; for (const q of D.slice().sort((a, b) => b.h - a.h || b.w - a.w)) { if (x + q.w + 4 > S) { x = 0; y += rh; rh = 0; } q.x = x + 2; q.y = y + 2; x += q.w + 4; rh = Math.max(rh, q.h + 4); const e = q.n === 'trang' ? 8 : 0.75; A.by[q.n] = [(q.x + e) / S, (q.y + e) / S, (q.x + q.w - e) / S, (q.y + q.h - e) / S]; } A.used = (y + rh) / S; }
   A.make = () => {
-    if (A.tex) return; const lo = LOWEND && !PHONE_HI, k = lo ? 0.5 : 1, m = cnv(S * k, S * k), c = m.getContext('2d'); c.scale(k, k);
+    if (A.tex) return; const lo = LOWEND, k = lo ? 0.5 : 1, m = cnv(S * k, S * k), c = m.getContext('2d'); c.scale(k, k);
     for (const q of D) { c.save(); c.translate(q.x, q.y); c.beginPath(); c.rect(-0.5, -0.5, q.w + 1, q.h + 1); c.clip(); try { q.f(c, q.w, q.h); } catch (e) { console.error('tranh ' + q.n, e); } c.restore(); }
     A.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && !lo) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); A.cv = window.NT_KEEP ? m : null;
+    if (lo && !A.cv) m.width = m.height = 1;
   };
   return A;
 })();

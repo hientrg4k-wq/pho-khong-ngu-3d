@@ -1,6 +1,8 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
+  mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
   service: Object.freeze({
     walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
     pay:1.8, meal:7.2, rest:4, repeat:22

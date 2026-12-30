@@ -17,3 +17,8 @@ Ghi cách tái hiện, kết quả quan sát, phạm vi và tình trạng kiểm
 - **PHO-01 · Mái nhà bờ bắc** — Từ làn phía nam kênh, nhìn qua lan can ở đoạn gần giao lộ phía tây Bến 07, có một mặt phẳng nâu trông như mái rời khỏi nhà. Ảnh thử mức Vừa cho thấy hiện tượng từ một số góc. Chưa xác định là do hình học hay do ẩn chi tiết ở xa. Chưa sửa.
 
 - **PHO-02 · Phông chữ ngoài** — Khi thử bản chính trên máy chủ cục bộ, một lượt Chromium báo thiếu tiêu đề CORS cho hai tệp Be Vietnam Pro từ fonts.gstatic.com. Truy vấn lại cả hai địa chỉ trả HTTP 200 kèm quyền cho phép mọi nguồn. Lần chạy lại cùng bài thử không gặp lỗi console. Ghi nhận sự phụ thuộc mạng, chưa thay phông chữ.
+
+## Điện thoại · Đang theo dõi
+
+- **PHO-03 · Đen màn hình, đứng hình hoặc thoát về màn hình chính** — Người chơi gặp trên iPhone 17 Pro Max. Đã giảm bộ nhớ đồ họa cho bản đồ, nội thất và các vùng phố khuất. Khi hạ xuống mức Thấp, game giải phóng bộ đệm hậu kỳ. Chưa có nhật ký hệ thống của iPhone để kết luận nguyên nhân thoát ứng dụng.
+- **PHO-04 · Khôi phục khi bị gián đoạn** — Bản trước ghi tiến trình sau 20 giây mô phỏng và thiếu vị trí ngoài ô lưu thủ công. Đã thử tự lưu mỗi 8 giây, ẩn trang, rời trang, tạm dừng và mô phỏng mất WebGL bằng Chromium cảm ứng 956 × 440. Tải lại khôi phục được tiền và vị trí, hạ đồ họa và giữ nguyên ô lưu. Chưa kiểm tra khi iOS buộc đóng tiến trình thật.

@@ -39,3 +39,34 @@ const blocked = init({search:''},null,()=>({money:0}));
 blocked.save();
 assert.equal(blocked.loadSave(),null);
 console.log('PASS normal saves, isolated visit, slots, blocked storage');
+// Continuation keeps the last safe point across temporary scenes, and only
+// checkpoints the main playthrough. A failed write is retried on the next tick.
+const simulate=Function('localStorage','assert','location',[
+  read('0-config'),slice(game,'const BEN_DEMO =','function saveData()'),
+  slice(game,'function save()','/* ---------------- main simulation step'),
+  `const G={state:'play',saveT:0,saveAt:performance.now()}, P={x:5,y:6,a:1,active:true},
+    ZG={on:false}, WORLD={x0:0,x1:100,y0:0,y1:100}, solidAt=(x,y)=>x===30, circAt=()=>false,
+    HOMES={},MK={},CV={},TR={},AER={},KARA={},CLP={},LEO={},MGM={},CUT={};
+    let money=400;function saveData(){return {money};}
+    autoSaveTick(GAME_CONFIG.autoSave.interval);
+    const pos=loadSave().pos;
+    assert.deepEqual(pos,{x:5,y:6,a:1});
+    for (const [o,key] of [[G,'mission'],[HOMES,'inside'],[LEO,'on'],[CUT,'on'],[AER,'fly']]) {
+      P.x++; o[key]=true; money++; assert.ok(saveCheckpoint());
+      assert.equal(loadSave().money,money); assert.deepEqual(loadSave().pos,pos); o[key]=false;
+    }
+    for (const x of [30,-1,NaN,Infinity]) {P.x=x; saveCheckpoint(); assert.deepEqual(loadSave().pos,pos);}
+    P.x=21; P.car={boat:true}; saveCheckpoint(); assert.deepEqual(loadSave().pos,pos);
+    P.car={}; saveCheckpoint(); assert.equal(loadSave().pos.x,21);
+    const before=loadSave();money++;
+    G.over='wasted'; assert.equal(saveCheckpoint(),false); G.over=null;
+    ZG.on=true; autoSaveTick(30); assert.equal(saveCheckpoint(),false); ZG.on=false;
+    G.state='title'; assert.equal(saveCheckpoint(),false);
+    assert.deepEqual(loadSave(),before);
+    G.state='play'; const store=localStorage.setItem; let attempts=0;
+    localStorage.setItem=()=>{attempts++;throw Error('quota');};
+    autoSaveTick(30); autoSaveTick(0.1); assert.equal(attempts,1);
+    localStorage.setItem=store; autoSaveTick(30); assert.equal(loadSave().money,money);`
+].join('\n'));
+simulate(storage,assert,{search:''});
+console.log('PASS safe position, missions, game over, zombie, title, quota and retry');

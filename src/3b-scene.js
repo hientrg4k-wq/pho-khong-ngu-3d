@@ -237,6 +237,8 @@ function paintSigns() {
     g.restore();
   }
   if (TEX.signs) glUpdateTex(TEX.signs, SIGN3.c, true); else TEX.signs = glTex(SIGN3.c, false, true);
+  // Keep the full-resolution GL texture. A font change recreates the source canvas.
+  if (LOWEND) { SIGN3.c.width = SIGN3.c.height = 1; SIGN3.c = SIGN3.g = null; }
 }
 
 /* ---------- city geometry, grouped in chunks for culling ---------- */

@@ -123,8 +123,9 @@ function xeBuild(k) {
     xeSeatsOf(X, s ? [s[0], s[1], s[5]] : sh || [X.eye[0] + 5.4, X.eye[1] - 3.6, 4]);
   }
   const im = new Image(); im.onload = () => {
-    let src = im; if (LOWEND && im.width > 512 && k !== 'noithat') { src = document.createElement('canvas'); src.width = im.width >> 1; src.height = im.height >> 1; src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
+    let src = im; if (LOWEND && im.width > (k === 'noithat' ? 1024 : 512)) { src = document.createElement('canvas'); src.width = im.width >> 1; src.height = im.height >> 1; src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
     T.tex = X.tex = glTex(src, false, true); X.ok = true; XE.n++;
+    if (src !== im) src.width = src.height = 1;
   }; im.src = D.tex.startsWith('data:') ? D.tex : 'data:image/webp;base64,' + D.tex;
   D.p = D.tex = null;   // the text is no longer needed
   return X;

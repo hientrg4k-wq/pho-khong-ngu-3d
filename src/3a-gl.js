@@ -1065,8 +1065,9 @@ function detInit() {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(size) + 1, gl.RGBA8, size, size, n);
     // until the pictures are decoded every layer is flat mid grey with a flat normal
-    const px = new Uint8Array(size * size * 4 * n); for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = 128; px[i + 2] = unit === 6 ? 255 : 128; px[i + 3] = 255; }
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, size, size, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const px = new Uint8Array(size * size * 4); for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = 128; px[i + 2] = unit === 6 ? 255 : 128; px[i + 3] = 255; }
+    // Reuse one staging layer while building the array, especially during mobile startup.
+    for (let i=0; i<n; i++) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
     if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));

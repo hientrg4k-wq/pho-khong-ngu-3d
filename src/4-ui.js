@@ -966,6 +966,7 @@ function acceptOnlineRace() { if (G.state !== 'dialog') return; showScreen('dial
 function declineDialog() { if (G.state !== 'dialog') return; showScreen('dialog', false); G.state = 'play'; sfxClick(); relock(); }
 function openPause() {
   if (G.state !== 'play') return;
+  saveCheckpoint();
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
   evRefresh(); showScreen('evScreen', false); showScreen('storyScreen', false); storyLabel();
@@ -1029,8 +1030,11 @@ function startGame(fresh, mode) {
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
   P.active = true; P.hp = PLAYER_HP; P.car = null; P.pass = false; P.jack = null; P.board = P.alight = null; P.x = START.x; P.y = START.y; P.a = START.a;
-  // a game loaded from a save slot starts where it was saved
-  if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
+  // Manual slots and automatic saves share the same position format.
+  G.savePos = s && validSavePosition(s.pos) ? s.pos : null;
+  G.saveT = 0; G.saveAt = performance.now();
+  if (G.savePos) { P.x = s.pos.x; P.y = s.pos.y; P.a = Number.isFinite(s.pos.a) ? s.pos.a : 0; }
+  P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
   nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci); trRestore(s && s.tr); lhRestore(s && s.lh); cvRestore(s && s.cv); cnRestore(s && s.cn); aerRestore(s && s.aer); ghoRestore(s && s.gho); tnRestore(s && s.tn); gtRestore(s && s.gt); tvnRestore(s && s.tv);   // the player's villas (6zw-bietthu.js)
   garageRestore(s ? s.gar : null);
@@ -1064,8 +1068,8 @@ function startGame(fresh, mode) {
 function quitToTitle() {
   if (G.mission) endMission(false, '', 0, true);
   if (P.car) exitCar(true);
+  saveCheckpoint();
   P.active = false; setStars(0); G.heli = null; G.over = null;
-  save();
   if (ZG.on) { saveZBest(); stopZombieNight(); }
   updateZevLabel();
   G.mode = null; document.body.classList.remove('zmode'); clearCops(); clearAllies(); resetWeapons(); releaseInputs();
@@ -1253,8 +1257,12 @@ $('mapZout').addEventListener('click', () => { sfxClick(); zoomMap(1 / 1.5); });
 $('mapZme').addEventListener('click', () => { sfxClick(); if (MAPV.z < 2.5) MAPV.z = 3; const o = P.car || P; mapCenterOn(o.x, o.y); drawBigMap(); updateZoomLabel(); });
 $('mapZall').addEventListener('click', () => { sfxClick(); MAPV.z = 1; drawBigMap(); updateZoomLabel(); });
 window.addEventListener('resize', resize);
+window.addEventListener('pagehide', saveCheckpoint);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (G.state === 'play') openPause(); if (AU.ctx) AU.ctx.suspend(); }
+  if (document.hidden) {
+    if (G.state === 'play') openPause(); else saveCheckpoint();
+    if (AU.ctx) AU.ctx.suspend();
+  }
   else if (AU.ctx) AU.ctx.resume();
 });
 setSound(AU.on);
@@ -1357,15 +1365,18 @@ const GPU_LOST = { on: false };
 function gpuLost(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (GPU_LOST.on) return; GPU_LOST.on = true;
+  const saved = saveCheckpoint();
   try {
-    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); gameProgress.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
+    if (saved && G.state==='play') gameProgress.setItem('pkn-resume', JSON.stringify({t:Date.now()}));
     localStorage.setItem('pkn-gfx', GFX.level === 'high' ? 'mid' : 'low');
   } catch (e) { /* storage unavailable */ }
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.88);color:#fff;font:600 17px system-ui,sans-serif;text-align:center;padding:24px';
-  d.textContent = BEN_DEMO ? 'Đang tải lại Bến 07 với đồ họa nhẹ hơn…' : 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
+  d.textContent = BEN_DEMO ? 'Đang tải lại Bến 07 với đồ họa nhẹ hơn…' : saved
+    ? 'Đã lưu tiến trình. Đang tải lại với đồ họa nhẹ hơn…'
+    : 'Đang khôi phục đồ họa ở mức nhẹ hơn…';
   document.body.appendChild(d);
-  setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, 1500);
+  setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, GAME_CONFIG.autoSave.reloadDelay*1000);
 }
 cv.addEventListener('webglcontextlost', gpuLost, false);
 cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } catch (e) { /* ignore */ } }, false);
@@ -1373,9 +1384,9 @@ cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } c
 function resumeData(data) {
   let r = null;
   try { r = JSON.parse(gameProgress.getItem('pkn-resume') || 'null'); gameProgress.removeItem('pkn-resume'); } catch (e) { r = null; }
-  if (!r || !(Date.now() - r.t < 120000) || (data && data.inGame) || !loadSave()) return data;
+  if (!r || !(Date.now() - r.t < GAME_CONFIG.autoSave.resumeWindow*1000) || (data && data.inGame) || !loadSave()) return data;
   GPU_LOST.resumed = true;
-  return Object.assign({}, data, { inGame: true, px: r.px, py: r.py });
+  return Object.assign({}, data, { inGame: true, px: undefined, py: undefined });
 }
 function boot(data) {
   if (booted) return; booted = true;

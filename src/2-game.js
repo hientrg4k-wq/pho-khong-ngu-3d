@@ -1943,7 +1943,41 @@ const gameProgress = {
 };
 const SAVE_KEY = 'pho-khong-ngu-v1';
 function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
-function save() { if (BEN_DEMO || ZG.on) return; try { gameProgress.setItem(SAVE_KEY, JSON.stringify(saveData())); gameProgress.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
+function save() {
+  if (BEN_DEMO || ZG.on) return false;
+  try {
+    const data = saveData();
+    // Restore on foot. Scenes, rides and missions have their own temporary state.
+    // Keep the last safe street position while their lasting rewards still save.
+    if (P.active && !G.over && !G.mission && !P.jack && !P.board && !P.alight && !P.car?.boat &&
+        !HOMES.inside && !MK.inside && !CV.k && !TR.ride && !AER.fly && !KARA.on && !CLP.sit &&
+        !LEO.on && !MGM.on && !CUT.on && validSavePosition(P) && !circAt(P.x,P.y,0)) {
+      G.savePos = {x:P.x, y:P.y, a:P.a};
+    }
+    if (G.savePos) data.pos = G.savePos;
+    gameProgress.setItem(SAVE_KEY, JSON.stringify(data));
+    G.saveT = 0; G.saveAt = performance.now();
+    try { gameProgress.setItem('pkn-luc', String(Date.now())); } catch (e) { /* optional timestamp */ }
+    return true;
+  } catch (e) { return false; }
+}
+function validSavePosition(pos) {
+  return pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) &&
+    pos.x > WORLD.x0 && pos.x < WORLD.x1 && pos.y > WORLD.y0 && pos.y < WORLD.y1 && !solidAt(pos.x,pos.y);
+}
+function saveCheckpoint() {
+  if (!P.active || G.state==='title' || G.over || ZG.on || BEN_DEMO) return false;
+  return save();
+}
+function autoSaveTick(rdt) {
+  if (BEN_DEMO || ZG.on || G.over) return;
+  G.saveT += rdt;
+  const now=performance.now(), every=GAME_CONFIG.autoSave.interval;
+  if (G.saveT<every && now-G.saveAt<every*1000) return;
+  // A failing storage write must not trigger another attempt every frame.
+  G.saveT=0; G.saveAt=now;
+  saveCheckpoint();
+}
 function loadSave() { try { const s = JSON.parse(gameProgress.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
@@ -2048,7 +2082,7 @@ function update(dt, rdt) {
     if (!G.over && !ZG.on) { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
     gpsUpdate(dt);
     if (G.tut === 2) { G.tutT -= dt; if (G.tutT <= 0) { G.tut = 3; save(); } }
-    G.saveT += dt; if (G.saveT > 20) { G.saveT = 0; save(); }
+    autoSaveTick(rdt);
   }
   if (G.over && G.state === 'play') { G.overT -= rdt; if (G.overT <= 0) respawn(); }
   netUpdate(dt);

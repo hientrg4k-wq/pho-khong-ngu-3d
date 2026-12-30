@@ -92,7 +92,7 @@ function cityEnvTick() {
 // Keep compact CPU arrays for distant districts. Upload on visibility, including
 // mirrors and shadow casters. Release GPU buffers once well outside the fog.
 // The collision grid and path finding are independent of the cache.
-const CITY_CACHE = { live:new Set(), uploads:0, evicted:0 };
+const CITY_CACHE = { live:new Set(), uploads:0, evicted:0, bytes:0 };
 function cityPack(g) {
   const n=g.vc, small=n<65536;
   return {P:g.P.slice(0,n*3),N:g.N.slice(0,n*4),C:g.C.slice(0,n*4),U:g.U && g.U.slice(0,n*2),
@@ -102,17 +102,31 @@ function cityUse(c) {
   if (!c.packed) return;
   c.seen=R3.frame;
   if (CITY_CACHE.live.has(c)) return;
-  for (const k in c.packed) c.m[k]=glMesh(c.packed[k]);
+  c.gpuBytes=0;
+  for (const k in c.packed) {
+    const g=c.packed[k];
+    c.m[k]=glMesh(g);
+    c.gpuBytes+=g.P.byteLength+g.N.byteLength+g.C.byteLength+g.I.byteLength+(g.uv?g.U.byteLength:0);
+  }
+  CITY_CACHE.bytes+=c.gpuBytes;
   CITY_CACHE.live.add(c); CITY_CACHE.uploads++;
 }
 function cityTrim() {
-  if (R3.frame % 30) return;
+  const cfg=GAME_CONFIG.mobile;
+  if (R3.frame % (LOWEND ? cfg.trimFrames : 30)) return;
+  // Prefer cold chunks. The limit is soft so fast camera turns cannot evict visible geometry.
+  const budget=LOWEND ? cfg.cityMiB*1024*1024 : Infinity;
+  const candidates=CITY_CACHE.bytes>budget
+    ? [...CITY_CACHE.live].sort((a,b)=>a.seen-b.seen) : CITY_CACHE.live;
   const x=R3.eye[0], z=R3.eye[2], r=R3.fog[1]+650;
-  for (const c of CITY_CACHE.live) {
-    if (R3.frame-c.seen<120 || (x>=c.min[0]-r && x<=c.max[0]+r && z>=c.min[2]-r && z<=c.max[2]+r)) continue;
+  for (const c of candidates) {
+    const age=R3.frame-c.seen;
+    const cold=age>=120 && (x<c.min[0]-r || x>c.max[0]+r || z<c.min[2]-r || z>c.max[2]+r);
+    if (!cold && (CITY_CACHE.bytes<=budget || age<cfg.holdFrames)) continue;
     for (const k in c.packed) {
       const m=c.m[k]; gl.deleteVertexArray(m.vao); for (const b of m.bufs) gl.deleteBuffer(b); delete c.m[k];
     }
+    CITY_CACHE.bytes-=c.gpuBytes;
     CITY_CACHE.live.delete(c); CITY_CACHE.evicted++;
   }
 }

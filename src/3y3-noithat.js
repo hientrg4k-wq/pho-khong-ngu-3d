@@ -167,8 +167,9 @@ function ntInit() {
   if (!NT.on || NT.tex) return; NTA.make(); NT.P = glProgram(VS_KINH, FS_KINH); NT.F.map = NT.G.map = NTA.tex; gl.activeTexture(gl.TEXTURE0);
   NT.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, NT.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([120, 104, 88, 255]));
   const im = new Image(); im.onload = () => {
-    let s = im; if (LOWEND && !PHONE_HI) { s = cnv(2048, 1024); s.getContext('2d').drawImage(im, 0, 0, 2048, 1024); }
+    let s = im; if (LOWEND) { s = cnv(2048, 1024); s.getContext('2d').drawImage(im, 0, 0, 2048, 1024); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, NT.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
+    if (s !== im) s.width = s.height = 1;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5); NT.ok = true;
   }; im.src = NTD.tex;
 }

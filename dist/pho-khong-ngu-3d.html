@@ -1115,6 +1115,8 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
+  mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
   service: Object.freeze({
     walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
     pay:1.8, meal:7.2, rest:4, repeat:22
@@ -7255,7 +7257,41 @@ const gameProgress = {
 };
 const SAVE_KEY = 'pho-khong-ngu-v1';
 function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
-function save() { if (BEN_DEMO || ZG.on) return; try { gameProgress.setItem(SAVE_KEY, JSON.stringify(saveData())); gameProgress.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
+function save() {
+  if (BEN_DEMO || ZG.on) return false;
+  try {
+    const data = saveData();
+    // Restore on foot. Scenes, rides and missions have their own temporary state.
+    // Keep the last safe street position while their lasting rewards still save.
+    if (P.active && !G.over && !G.mission && !P.jack && !P.board && !P.alight && !P.car?.boat &&
+        !HOMES.inside && !MK.inside && !CV.k && !TR.ride && !AER.fly && !KARA.on && !CLP.sit &&
+        !LEO.on && !MGM.on && !CUT.on && validSavePosition(P) && !circAt(P.x,P.y,0)) {
+      G.savePos = {x:P.x, y:P.y, a:P.a};
+    }
+    if (G.savePos) data.pos = G.savePos;
+    gameProgress.setItem(SAVE_KEY, JSON.stringify(data));
+    G.saveT = 0; G.saveAt = performance.now();
+    try { gameProgress.setItem('pkn-luc', String(Date.now())); } catch (e) { /* optional timestamp */ }
+    return true;
+  } catch (e) { return false; }
+}
+function validSavePosition(pos) {
+  return pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) &&
+    pos.x > WORLD.x0 && pos.x < WORLD.x1 && pos.y > WORLD.y0 && pos.y < WORLD.y1 && !solidAt(pos.x,pos.y);
+}
+function saveCheckpoint() {
+  if (!P.active || G.state==='title' || G.over || ZG.on || BEN_DEMO) return false;
+  return save();
+}
+function autoSaveTick(rdt) {
+  if (BEN_DEMO || ZG.on || G.over) return;
+  G.saveT += rdt;
+  const now=performance.now(), every=GAME_CONFIG.autoSave.interval;
+  if (G.saveT<every && now-G.saveAt<every*1000) return;
+  // A failing storage write must not trigger another attempt every frame.
+  G.saveT=0; G.saveAt=now;
+  saveCheckpoint();
+}
 function loadSave() { try { const s = JSON.parse(gameProgress.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
@@ -7360,7 +7396,7 @@ function update(dt, rdt) {
     if (!G.over && !ZG.on) { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
     gpsUpdate(dt);
     if (G.tut === 2) { G.tutT -= dt; if (G.tutT <= 0) { G.tut = 3; save(); } }
-    G.saveT += dt; if (G.saveT > 20) { G.saveT = 0; save(); }
+    autoSaveTick(rdt);
   }
   if (G.over && G.state === 'play') { G.overT -= rdt; if (G.overT <= 0) respawn(); }
   netUpdate(dt);
@@ -7463,7 +7499,7 @@ function cityEnvTick() {
 // Keep compact CPU arrays for distant districts. Upload on visibility, including
 // mirrors and shadow casters. Release GPU buffers once well outside the fog.
 // The collision grid and path finding are independent of the cache.
-const CITY_CACHE = { live:new Set(), uploads:0, evicted:0 };
+const CITY_CACHE = { live:new Set(), uploads:0, evicted:0, bytes:0 };
 function cityPack(g) {
   const n=g.vc, small=n<65536;
   return {P:g.P.slice(0,n*3),N:g.N.slice(0,n*4),C:g.C.slice(0,n*4),U:g.U && g.U.slice(0,n*2),
@@ -7473,17 +7509,31 @@ function cityUse(c) {
   if (!c.packed) return;
   c.seen=R3.frame;
   if (CITY_CACHE.live.has(c)) return;
-  for (const k in c.packed) c.m[k]=glMesh(c.packed[k]);
+  c.gpuBytes=0;
+  for (const k in c.packed) {
+    const g=c.packed[k];
+    c.m[k]=glMesh(g);
+    c.gpuBytes+=g.P.byteLength+g.N.byteLength+g.C.byteLength+g.I.byteLength+(g.uv?g.U.byteLength:0);
+  }
+  CITY_CACHE.bytes+=c.gpuBytes;
   CITY_CACHE.live.add(c); CITY_CACHE.uploads++;
 }
 function cityTrim() {
-  if (R3.frame % 30) return;
+  const cfg=GAME_CONFIG.mobile;
+  if (R3.frame % (LOWEND ? cfg.trimFrames : 30)) return;
+  // Prefer cold chunks. The limit is soft so fast camera turns cannot evict visible geometry.
+  const budget=LOWEND ? cfg.cityMiB*1024*1024 : Infinity;
+  const candidates=CITY_CACHE.bytes>budget
+    ? [...CITY_CACHE.live].sort((a,b)=>a.seen-b.seen) : CITY_CACHE.live;
   const x=R3.eye[0], z=R3.eye[2], r=R3.fog[1]+650;
-  for (const c of CITY_CACHE.live) {
-    if (R3.frame-c.seen<120 || (x>=c.min[0]-r && x<=c.max[0]+r && z>=c.min[2]-r && z<=c.max[2]+r)) continue;
+  for (const c of candidates) {
+    const age=R3.frame-c.seen;
+    const cold=age>=120 && (x<c.min[0]-r || x>c.max[0]+r || z<c.min[2]-r || z>c.max[2]+r);
+    if (!cold && (CITY_CACHE.bytes<=budget || age<cfg.holdFrames)) continue;
     for (const k in c.packed) {
       const m=c.m[k]; gl.deleteVertexArray(m.vao); for (const b of m.bufs) gl.deleteBuffer(b); delete c.m[k];
     }
+    CITY_CACHE.bytes-=c.gpuBytes;
     CITY_CACHE.live.delete(c); CITY_CACHE.evicted++;
   }
 }
@@ -8578,8 +8628,9 @@ function detInit() {
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
     gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(size) + 1, gl.RGBA8, size, size, n);
     // until the pictures are decoded every layer is flat mid grey with a flat normal
-    const px = new Uint8Array(size * size * 4 * n); for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = 128; px[i + 2] = unit === 6 ? 255 : 128; px[i + 3] = 255; }
-    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, size, size, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const px = new Uint8Array(size * size * 4); for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = 128; px[i + 2] = unit === 6 ? 255 : 128; px[i + 3] = 255; }
+    // Reuse one staging layer while building the array, especially during mobile startup.
+    for (let i=0; i<n; i++) gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
     if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
@@ -10557,6 +10608,8 @@ function paintSigns() {
     g.restore();
   }
   if (TEX.signs) glUpdateTex(TEX.signs, SIGN3.c, true); else TEX.signs = glTex(SIGN3.c, false, true);
+  // Keep the full-resolution GL texture. A font change recreates the source canvas.
+  if (LOWEND) { SIGN3.c.width = SIGN3.c.height = 1; SIGN3.c = SIGN3.g = null; }
 }
 
 /* ---------- city geometry, grouped in chunks for culling ---------- */
@@ -11186,9 +11239,10 @@ function prInit() {
   gl.activeTexture(gl.TEXTURE0);
   PR.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, PR.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([120, 118, 112, 255]));
   const im = new Image(); im.onload = () => {
-    let s = im; if (LOWEND && !PHONE_HI) { s = cnv(1024, 1024); s.getContext('2d').drawImage(im, 0, 0, 1024, 1024); }
+    let s = im; if (LOWEND) { s = cnv(1024, 1024); s.getContext('2d').drawImage(im, 0, 0, 1024, 1024); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, PR.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
+    if (s !== im) s.width = s.height = 1;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5);
     PR.ready = true;
   }; im.src = PRD.tex;
@@ -11565,8 +11619,9 @@ function ntInit() {
   if (!NT.on || NT.tex) return; NTA.make(); NT.P = glProgram(VS_KINH, FS_KINH); NT.F.map = NT.G.map = NTA.tex; gl.activeTexture(gl.TEXTURE0);
   NT.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, NT.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([120, 104, 88, 255]));
   const im = new Image(); im.onload = () => {
-    let s = im; if (LOWEND && !PHONE_HI) { s = cnv(2048, 1024); s.getContext('2d').drawImage(im, 0, 0, 2048, 1024); }
+    let s = im; if (LOWEND) { s = cnv(2048, 1024); s.getContext('2d').drawImage(im, 0, 0, 2048, 1024); }
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, NT.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); gl.generateMipmap(gl.TEXTURE_2D);
+    if (s !== im) s.width = s.height = 1;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5); NT.ok = true;
   }; im.src = NTD.tex;
 }
@@ -11735,10 +11790,11 @@ const NTA = (() => {
   // where each picture lies: rows, tallest first
   { let x = 0, y = 0, rh = 0; for (const q of D.slice().sort((a, b) => b.h - a.h || b.w - a.w)) { if (x + q.w + 4 > S) { x = 0; y += rh; rh = 0; } q.x = x + 2; q.y = y + 2; x += q.w + 4; rh = Math.max(rh, q.h + 4); const e = q.n === 'trang' ? 8 : 0.75; A.by[q.n] = [(q.x + e) / S, (q.y + e) / S, (q.x + q.w - e) / S, (q.y + q.h - e) / S]; } A.used = (y + rh) / S; }
   A.make = () => {
-    if (A.tex) return; const lo = LOWEND && !PHONE_HI, k = lo ? 0.5 : 1, m = cnv(S * k, S * k), c = m.getContext('2d'); c.scale(k, k);
+    if (A.tex) return; const lo = LOWEND, k = lo ? 0.5 : 1, m = cnv(S * k, S * k), c = m.getContext('2d'); c.scale(k, k);
     for (const q of D) { c.save(); c.translate(q.x, q.y); c.beginPath(); c.rect(-0.5, -0.5, q.w + 1, q.h + 1); c.clip(); try { q.f(c, q.w, q.h); } catch (e) { console.error('tranh ' + q.n, e); } c.restore(); }
     A.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an && !lo) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); A.cv = window.NT_KEEP ? m : null;
+    if (lo && !A.cv) m.width = m.height = 1;
   };
   return A;
 })();
@@ -19252,8 +19308,9 @@ function xeBuild(k) {
     xeSeatsOf(X, s ? [s[0], s[1], s[5]] : sh || [X.eye[0] + 5.4, X.eye[1] - 3.6, 4]);
   }
   const im = new Image(); im.onload = () => {
-    let src = im; if (LOWEND && im.width > 512 && k !== 'noithat') { src = document.createElement('canvas'); src.width = im.width >> 1; src.height = im.height >> 1; src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
+    let src = im; if (LOWEND && im.width > (k === 'noithat' ? 1024 : 512)) { src = document.createElement('canvas'); src.width = im.width >> 1; src.height = im.height >> 1; src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
     T.tex = X.tex = glTex(src, false, true); X.ok = true; XE.n++;
+    if (src !== im) src.width = src.height = 1;
   }; im.src = D.tex.startsWith('data:') ? D.tex : 'data:image/webp;base64,' + D.tex;
   D.p = D.tex = null;   // the text is no longer needed
   return X;
@@ -131912,6 +131969,8 @@ function gatherLights() {
 /* ---------- post-processing (see POST in 3a-gl.js) ---------- */
 function postBegin() {
   const lv = gfx();
+  // The adaptive mobile preset can step down while a full HDR chain is resident.
+  if (LOWEND && !lv.post && POST.tex) postFree();
   POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND || desktopSkipAA ? 0 : lv.msaa || 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, POST.active ? (POST.ms ? POST.fboMS : POST.tex.f) : null);
 }
@@ -132279,7 +132338,7 @@ function initRenderer() {
 }
 /* ---------- maps (2D canvases) ---------- */
 // the map canvas is a square covering the whole world (city + mainland) plus some sea
-const MAPS = 0.12, MX0 = Math.min(WORLD.x0, WORLD.y0) - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
+const MAPS = LOWEND ? GAME_CONFIG.mobile.mapScale : 0.12, MX0 = Math.min(WORLD.x0, WORLD.y0) - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
 const mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = Math.ceil(MW * MAPS);
 const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434', tower: '#4c5363', port: '#3a4048', mall: '#4a3f5e' };
 function buildMap() {
@@ -163207,6 +163266,7 @@ function acceptOnlineRace() { if (G.state !== 'dialog') return; showScreen('dial
 function declineDialog() { if (G.state !== 'dialog') return; showScreen('dialog', false); G.state = 'play'; sfxClick(); relock(); }
 function openPause() {
   if (G.state !== 'play') return;
+  saveCheckpoint();
   G.state = 'pause'; releaseInputs();
   $('stMoney').textContent = fmtMoney(G.money); $('stJobs').textContent = String(G.done); $('stLixi').textContent = G.lixi.size + '/' + pickups.length;
   evRefresh(); showScreen('evScreen', false); showScreen('storyScreen', false); storyLabel();
@@ -163270,8 +163330,11 @@ function startGame(fresh, mode) {
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
   P.active = true; P.hp = PLAYER_HP; P.car = null; P.pass = false; P.jack = null; P.board = P.alight = null; P.x = START.x; P.y = START.y; P.a = START.a;
-  // a game loaded from a save slot starts where it was saved
-  if (s && s.pos && Number.isFinite(s.pos.x) && Number.isFinite(s.pos.y) && !solidAt(s.pos.x, s.pos.y) && s.pos.x > WORLD.x0 && s.pos.x < WORLD.x1 && s.pos.y > WORLD.y0 && s.pos.y < WORLD.y1) { P.x = s.pos.x; P.y = s.pos.y; P.a = +s.pos.a || 0; } P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
+  // Manual slots and automatic saves share the same position format.
+  G.savePos = s && validSavePosition(s.pos) ? s.pos : null;
+  G.saveT = 0; G.saveAt = performance.now();
+  if (G.savePos) { P.x = s.pos.x; P.y = s.pos.y; P.a = Number.isFinite(s.pos.a) ? s.pos.a : 0; }
+  P.vx = P.vy = 0; P.downT = 0; P.lastCar = null;
   resetWeapons(); clearCops(); clearAllies(); zombies.length = 0; zombieExtrasClear(); tracers.length = 0; BOTTLES.length = 0; flashes.length = 0;
   nnUndress(); btRestore(s ? s.bt : null); ciRestore(s && s.ci); trRestore(s && s.tr); lhRestore(s && s.lh); cvRestore(s && s.cv); cnRestore(s && s.cn); aerRestore(s && s.aer); ghoRestore(s && s.gho); tnRestore(s && s.tn); gtRestore(s && s.gt); tvnRestore(s && s.tv);   // the player's villas (6zw-bietthu.js)
   garageRestore(s ? s.gar : null);
@@ -163305,8 +163368,8 @@ function startGame(fresh, mode) {
 function quitToTitle() {
   if (G.mission) endMission(false, '', 0, true);
   if (P.car) exitCar(true);
+  saveCheckpoint();
   P.active = false; setStars(0); G.heli = null; G.over = null;
-  save();
   if (ZG.on) { saveZBest(); stopZombieNight(); }
   updateZevLabel();
   G.mode = null; document.body.classList.remove('zmode'); clearCops(); clearAllies(); resetWeapons(); releaseInputs();
@@ -163494,8 +163557,12 @@ $('mapZout').addEventListener('click', () => { sfxClick(); zoomMap(1 / 1.5); });
 $('mapZme').addEventListener('click', () => { sfxClick(); if (MAPV.z < 2.5) MAPV.z = 3; const o = P.car || P; mapCenterOn(o.x, o.y); drawBigMap(); updateZoomLabel(); });
 $('mapZall').addEventListener('click', () => { sfxClick(); MAPV.z = 1; drawBigMap(); updateZoomLabel(); });
 window.addEventListener('resize', resize);
+window.addEventListener('pagehide', saveCheckpoint);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (G.state === 'play') openPause(); if (AU.ctx) AU.ctx.suspend(); }
+  if (document.hidden) {
+    if (G.state === 'play') openPause(); else saveCheckpoint();
+    if (AU.ctx) AU.ctx.suspend();
+  }
   else if (AU.ctx) AU.ctx.resume();
 });
 setSound(AU.on);
@@ -163598,15 +163665,18 @@ const GPU_LOST = { on: false };
 function gpuLost(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (GPU_LOST.on) return; GPU_LOST.on = true;
+  const saved = saveCheckpoint();
   try {
-    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); gameProgress.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
+    if (saved && G.state==='play') gameProgress.setItem('pkn-resume', JSON.stringify({t:Date.now()}));
     localStorage.setItem('pkn-gfx', GFX.level === 'high' ? 'mid' : 'low');
   } catch (e) { /* storage unavailable */ }
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.88);color:#fff;font:600 17px system-ui,sans-serif;text-align:center;padding:24px';
-  d.textContent = BEN_DEMO ? 'Đang tải lại Bến 07 với đồ họa nhẹ hơn…' : 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
+  d.textContent = BEN_DEMO ? 'Đang tải lại Bến 07 với đồ họa nhẹ hơn…' : saved
+    ? 'Đã lưu tiến trình. Đang tải lại với đồ họa nhẹ hơn…'
+    : 'Đang khôi phục đồ họa ở mức nhẹ hơn…';
   document.body.appendChild(d);
-  setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, 1500);
+  setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, GAME_CONFIG.autoSave.reloadDelay*1000);
 }
 cv.addEventListener('webglcontextlost', gpuLost, false);
 cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } catch (e) { /* ignore */ } }, false);
@@ -163614,9 +163684,9 @@ cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } c
 function resumeData(data) {
   let r = null;
   try { r = JSON.parse(gameProgress.getItem('pkn-resume') || 'null'); gameProgress.removeItem('pkn-resume'); } catch (e) { r = null; }
-  if (!r || !(Date.now() - r.t < 120000) || (data && data.inGame) || !loadSave()) return data;
+  if (!r || !(Date.now() - r.t < GAME_CONFIG.autoSave.resumeWindow*1000) || (data && data.inGame) || !loadSave()) return data;
   GPU_LOST.resumed = true;
-  return Object.assign({}, data, { inGame: true, px: r.px, py: r.py });
+  return Object.assign({}, data, { inGame: true, px: undefined, py: undefined });
 }
 function boot(data) {
   if (booted) return; booted = true;

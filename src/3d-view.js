@@ -568,6 +568,8 @@ function gatherLights() {
 /* ---------- post-processing (see POST in 3a-gl.js) ---------- */
 function postBegin() {
   const lv = gfx();
+  // The adaptive mobile preset can step down while a full HDR chain is resident.
+  if (LOWEND && !lv.post && POST.tex) postFree();
   POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND || desktopSkipAA ? 0 : lv.msaa || 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, POST.active ? (POST.ms ? POST.fboMS : POST.tex.f) : null);
 }
@@ -935,4 +937,4 @@ function initRenderer() {
 }
 /* ---------- maps (2D canvases) ---------- */
 // the map canvas is a square covering the whole world (city + mainland) plus some sea
-const MAPS = 0.12, MX0 = Math.min(WORLD.x0, WORLD.y0) - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;
+const MAPS = LOWEND ? GAME_CONFIG.mobile.mapScale : 0.12, MX0 = Math.min(WORLD.x0, WORLD.y0) - 300, MW = Math.max(WORLD.x1, WORLD.y1) + 1300 - MX0;

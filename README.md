@@ -22,6 +22,8 @@ Từ mức **VỪA**, mặt đường nhựa có vết vá và vết nứt. Trê
 
 Mở liên kết GitHub Pages trong Safari, xoay ngang máy và chạm **CHƠI NGAY**. Để có thêm chỗ cho các nút lái xe, chọn **Chia sẻ → Thêm vào Màn hình chính** rồi mở game từ biểu tượng mới.
 
+- **Tự lưu** — Bản chính lưu tiến trình trên thiết bị mỗi 8 giây khi đang chơi, khi tạm dừng và khi trình duyệt báo chuyển ứng dụng hoặc rời trang. Nếu game đóng bất ngờ, mở lại bằng đúng trình duyệt hoặc biểu tượng đã dùng, rồi chọn **CHƠI TIẾP**. Nhân vật trở lại trên bộ ở vị trí an toàn đã lưu. Game giữ tiền, kinh nghiệm, đồ đã mua và nhiệm vụ đã hoàn thành. Nhiệm vụ dở dang, xe đang lái và vòng Đêm Zombie không được phục dựng.
+- **Giữ bản lưu** — Các ô lưu thủ công vẫn riêng biệt. Bản thử Bến 07 không ghi vào tiến trình chính. Nếu iOS đóng game ngay, anh có thể mất phần chơi sau lần lưu gần nhất. Xóa dữ liệu trang hoặc dùng chế độ riêng tư có thể làm mất bản lưu.
 - **Chơi lâu** — Chạm **Ⅱ**, chọn **ĐỒ HỌA → TỰ ĐỘNG** và **KHUNG HÌNH → CÂN BẰNG**. Game bắt đầu ở mức **VỪA** trên iPhone 17 Pro Max và điều chỉnh độ nét theo tốc độ khung hình.
 - **Ngắm phố** — Thử **CAO** hoặc **ULTRA**. Đi sát cửa hàng để nhìn quầy hàng và đèn treo, rồi lái xe dưới mưa để thấy ánh đèn hậu trên mặt đường. Nếu máy nóng hoặc giật, chuyển về **TỰ ĐỘNG** hoặc **THẤP**.
 
