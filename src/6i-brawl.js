@@ -8,7 +8,6 @@
    motorbikes (in the gang's colours) and drives off home.
    ===================================================================== */
 const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, round: 0, roster: [] };
-const BRAWL_HP = 500, BRAWL_FLEE = 10;
 // per gang: all four gangs now (người dùng yêu cầu: thêm Bạch Ưng vào đại chiến), about as many in all as
 // three gangs of 30 were
 const brawlN = () => (LOWEND ? 14 : 24);

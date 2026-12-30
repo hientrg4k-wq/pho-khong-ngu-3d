@@ -2,21 +2,6 @@
    Combat on foot, police officers, pickups, zombie night
    Cartoon violence: people get knocked down, zombies fade away.
    ========================================================= */
-const WEAP = {
-  fist: { name: 'Tay không', short: 'ĐẤM', rate: 0.36, dmg: 34, range: 60, melee: true },
-  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 10.6 },
-  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 10.7 },
-  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
-  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
-  // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
-  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
-  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
-  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
-  // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
-  // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
-  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
-  bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
-};
 // new kinds go at the end: online play sends a weapon as its index here
 const WORDER = ['fist', 'pistol', 'smg', 'shotgun', 'rifle', 'sword', 'spear', 'machete', 'pigknife', 'bottle'];
 const GUNS = ['pistol', 'smg', 'shotgun', 'rifle'], BLADES = ['sword', 'spear', 'machete', 'pigknife'], THROWN = ['bottle'];
@@ -25,19 +10,10 @@ function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; 
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0) || THROWN.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS.concat(BLADES, THROWN)) a[k] = 0; return a; }
 // guns hit softer (the user asked): every gun, whoever holds it, does GUN_K of its listed damage
-const GUN_K = 0.7;
 for (const k of GUNS) WEAP[k].dmg = Math.round(WEAP[k].dmg * GUN_K);
 // people (teammates, soldiers, gangs, police) take NPC_TOUGH times as many hits as before (hurtAlly, hurtCop)
-const NPC_TOUGH = 1.5;
-const WEAP_COP = { dmg: 6, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
 Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0, crouch: false, leanP: 0, leanR: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
-const ZK = {
-  walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
-  runner: { hp: 70, spd: [92, 112], dmg: 7, r: 8, score: 15 },
-  tank: { hp: 420, spd: [30, 36], dmg: 22, r: 12, score: 60 },
-  king: { hp: 6000, spd: [38, 44], dmg: 40, r: 22, score: 1000 },
-};
 // drawn size: the big ones bigger (the King three times a man)
 const ZSCALE = { tank: 1.55, king: 3 };
 const zScale = z => ZSCALE[z.kind] || 1;
@@ -679,7 +655,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
-      nnZombie(z); xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
+      nnZombie(z); xpKill(z.king ? XP_RULES.king : z.kind === 'tank' ? XP_RULES.tank : XP_RULES.zombie, true);
       const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { AO.zom++; const m = zdPay(z, pay); G.money += m; floatText(z.x, z.y - 14, '+' + fmtMoney(m), '#9be36b'); } ZD.kills++;
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
@@ -834,14 +810,14 @@ function zombieModeUpdate(dt) {
   if (ZG.breakT > 0) { ZG.breakT -= dt; if (ZG.breakT <= 0) startWave(); }
   else if (ZG.toSpawn > 0) { ZG.spawnT -= dt; if (ZG.spawnT <= 0) { ZG.spawnT = 0.35; if (spawnWaveZombie()) ZG.toSpawn--; } }
   else if (alive === 0) {
-    const bonus = 100 * ZG.wave, cash = 20000 * ZG.wave; ZG.score += bonus; G.money += cash;
+    const bonus = WAVE_REWARD.score * ZG.wave, cash = WAVE_REWARD.cash * ZG.wave; ZG.score += bonus; G.money += cash;
     if (ZG.wave >= ZEV_WAVES && !CHEAT.endless) { zevEnd('win'); return; }
     bigMsg('QUA ĐỢT ' + ZG.wave + zevGoal(), 'Thưởng ' + fmtMoney(cash) + ' · đợt sau đông hơn', 'zom', 2.6);
     sfxSuccess();
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
     if (!isGun(P.weapon)) equipBest();
-    P.hp = Math.min(PLAYER_HP, P.hp + 75);
+    P.hp = Math.min(PLAYER_HP, P.hp + WAVE_REWARD.heal);
     ZG.breakT = 7;
   }
   ZG.alive = alive;

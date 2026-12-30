@@ -3,7 +3,7 @@
 const fs=require('node:fs'), path=require('node:path'),assert=require('node:assert/strict');
 const read=n=>fs.readFileSync(path.join(__dirname,'..','src',n+'.js'),'utf8');
 const game=read('2-game'), gl=read('3a-gl'), pv=read('6zn-phoviet');
-const sources=[read('1-core'),'const P={};',game.slice(game.indexOf('function canEnter('),game.indexOf('function tryAction(')),gl.slice(gl.indexOf('const COL ='),gl.indexOf('/* ---------- GL plumbing')),
+const sources=[read('0-config'), read('1-core'),'const P={};',game.slice(game.indexOf('function canEnter('),game.indexOf('function tryAction(')),gl.slice(gl.indexOf('const COL ='),gl.indexOf('/* ---------- GL plumbing')),
   gl.split('\n').find(l=>l.startsWith('const mat =')),read('3x-plants'),read('3b-scene'),
   read('3y-props'),read('3y5-baixe'),read('3y6-ben'),
   pv.slice(pv.indexOf('const PV_STAR'),pv.indexOf('function buildPhoViet'))];

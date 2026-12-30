@@ -1148,8 +1148,7 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
   if (big) { sfxBackfire(bx, by, kind); if (v === P.car) camShake(kind === 'thud' || kind === 'flame' ? 2.8 : 2.2); } else sfxPop(bx, by, kind);
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
-// the player's full health (the user asked for more: twice the old 100)
-const PLAYER_HP = 300;
+// Full health and core balance values live in 0-config.js.
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on || CUT.on) return;

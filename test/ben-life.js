@@ -4,7 +4,7 @@
 const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
 const read=n=>fs.readFileSync(path.join(__dirname,'..','src',n+'.js'),'utf8');
 const life=read('6zj-citylife'),combat=read('6-combat');
-const sources=[read('1-core'), read('1m-tocdo'), read('3y6-ben'),
+const sources=[read('0-config'), read('1-core'), read('1m-tocdo'), read('3y6-ben'),
   life.slice(0,life.indexOf('/* ---------- placement')),
   life.slice(life.indexOf('function clDress')),
   combat.slice(combat.indexOf('function panicAround'),combat.indexOf('// a cut or thrust'))];

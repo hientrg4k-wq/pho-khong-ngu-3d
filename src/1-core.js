@@ -711,22 +711,8 @@ function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces
 }
 
 /* ---------------- vehicles ---------------- */
-const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
-  // the army's troop carrier (a van to the rest of the game: its doors, seats, unloading); noflip: it never rolls over
-  apc: { L: 62, W: 27, max: 370, acc: 235, brake: 540, turn: 2.05, grip: 9.5, mass: 3.4, hp: 480, cruise: [190, 240], noflip: true },
-};
 // an army vehicle that carries soldiers: gang war, zombie attacks, the soldiers' tasks
 function armyCar(x, y, a, o) { return makeVehicle('van', x, y, a, Object.assign({ model: 'apc', color: '#4b5a32' }, o)); }
-const VDEF = {
-  moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
-  hatch: { L: 38, W: 17, tw: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
-  sedan: { L: 44, W: 17.5, tw: 21, max: 450, acc: 280, brake: 600, turn: 2.6, grip: 9, mass: 1, hp: 100, cruise: [220, 270] },
-  taxi: { L: 44, W: 17, tw: 21, max: 460, acc: 290, brake: 600, turn: 2.65, grip: 9, mass: 1, hp: 100, cruise: [240, 290] },
-  sport: { L: 46, W: 19.5, tw: 22, max: 620, acc: 430, brake: 720, turn: 2.75, grip: 10.5, mass: 1, hp: 85, cruise: [250, 310] },
-  van: { L: 58, W: 21.5, tw: 25, max: 340, acc: 190, brake: 480, turn: 2.1, grip: 8, mass: 2, hp: 150, cruise: [180, 230] },
-  bus: { L: 86, W: 24.5, tw: 28, max: 300, acc: 140, brake: 420, turn: 1.6, grip: 8, mass: 3.6, hp: 220, cruise: [160, 200] },
-  police: { L: 46, W: 18.6, tw: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
-};
 // the length and width of the body that is drawn, mirrors left out (measured on the models of 3z-xedata.js; 1 = 10 cm): what cars, people and
 // bullets bump into is the car itself, not a wider box around it (người dùng chọn: "thu bề ngang ô tô về đúng cỡ xe thật").
 // tw: the track the steering and rolling over were tuned with, left as it was

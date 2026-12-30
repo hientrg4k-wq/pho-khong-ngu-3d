@@ -8,3 +8,77 @@ const GAME_CONFIG = Object.freeze({
     stopSpeed:3, throttle:.02, steering:.06, cruiseSpeed:165, fov:60
   })
 });
+
+// Nhân vật và cách di chuyển
+const PLAYER_HP = 300;
+const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
+const FOOT_K = 0.52;
+
+// Vận tốc, gia tốc, phanh và độ bền xe cơ bản
+const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
+  // the army's troop carrier (a van to the rest of the game: its doors, seats, unloading); noflip: it never rolls over
+  apc: { L: 62, W: 27, max: 370, acc: 235, brake: 540, turn: 2.05, grip: 9.5, mass: 3.4, hp: 480, cruise: [190, 240], noflip: true },
+};
+const VDEF = {
+  moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
+  hatch: { L: 38, W: 17, tw: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
+  sedan: { L: 44, W: 17.5, tw: 21, max: 450, acc: 280, brake: 600, turn: 2.6, grip: 9, mass: 1, hp: 100, cruise: [220, 270] },
+  taxi: { L: 44, W: 17, tw: 21, max: 460, acc: 290, brake: 600, turn: 2.65, grip: 9, mass: 1, hp: 100, cruise: [240, 290] },
+  sport: { L: 46, W: 19.5, tw: 22, max: 620, acc: 430, brake: 720, turn: 2.75, grip: 10.5, mass: 1, hp: 85, cruise: [250, 310] },
+  van: { L: 58, W: 21.5, tw: 25, max: 340, acc: 190, brake: 480, turn: 2.1, grip: 8, mass: 2, hp: 150, cruise: [180, 230] },
+  bus: { L: 86, W: 24.5, tw: 28, max: 300, acc: 140, brake: 420, turn: 1.6, grip: 8, mass: 3.6, hp: 220, cruise: [160, 200] },
+  police: { L: 46, W: 18.6, tw: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
+};
+
+// Vũ khí, sức chịu đòn và điểm Đêm Zombie
+const WEAP = {
+  fist: { name: 'Tay không', short: 'ĐẤM', rate: 0.36, dmg: 34, range: 60, melee: true },
+  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 10.6 },
+  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 10.7 },
+  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
+  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
+  // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
+  // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
+};
+const GUN_K = 0.7;
+const NPC_TOUGH = 1.5;
+const WEAP_COP = { dmg: 6, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
+const ZK = {
+  walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
+  runner: { hp: 70, spd: [92, 112], dmg: 7, r: 8, score: 15 },
+  tank: { hp: 420, spd: [30, 36], dmg: 22, r: 12, score: 60 },
+  king: { hp: 6000, spd: [38, 44], dmg: 40, r: 22, score: 1000 },
+};
+const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
+const BRAWL_HP = 500, BRAWL_FLEE = 10;
+
+// Kinh tế, điểm kinh nghiệm và giới hạn kỹ năng
+const ECO = { start: 200000, xe: 10, sung: 5, ao: 5, nha: 10, coso: 8, thu: 5, do: 3, bang: 10 };
+const LV_MAX = 28;
+const SKILLS = [
+  { k: 'lai', name: 'LÁI XE', c: '#5fc8ff', L: [
+    { id: 'lop', name: 'Tay lái lụa', what: 'xe bám đường hơn', v: 0.05, u: '%' },
+    { id: 'nitro', name: 'Bơm nitro', what: 'nitro tốn ít, nạp nhanh hơn', v: 0.2, u: '%' },
+    { id: 'giuxe', name: 'Giữ xe', what: 'va chạm ít hư xe hơn', v: -0.15, u: '%' } ] },
+  { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
+    { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
+    { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
+    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, bớt giật, nạp nhanh, đau hơn', v: 0.08, u: '%' } ] },
+  { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
+    { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
+    { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },
+    { id: 'loc', name: 'Có lộc', what: 'cơ sở, bảo kê thu nhiều hơn', v: 0.15, u: '%' } ] },
+];
+const SK_MAX = 3;
+
+const XP_RULES = Object.freeze({
+  base:60, perLevel:40, incomeLimit:120, incomeUnit:1500, spend:4, job:25, story:150, escape:30,
+  driveDistance:1200, walkDistance:500, travel:1, zombie:4, tank:12, king:60
+});
+const WAVE_REWARD = Object.freeze({score:100, cash:20000, heal:75});

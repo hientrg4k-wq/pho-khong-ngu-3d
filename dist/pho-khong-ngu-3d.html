@@ -1122,6 +1122,80 @@ const GAME_CONFIG = Object.freeze({
     stopSpeed:3, throttle:.02, steering:.06, cruiseSpeed:165, fov:60
   })
 });
+
+// Nhân vật và cách di chuyển
+const PLAYER_HP = 300;
+const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
+const FOOT_K = 0.52;
+
+// Vận tốc, gia tốc, phanh và độ bền xe cơ bản
+const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
+  // the army's troop carrier (a van to the rest of the game: its doors, seats, unloading); noflip: it never rolls over
+  apc: { L: 62, W: 27, max: 370, acc: 235, brake: 540, turn: 2.05, grip: 9.5, mass: 3.4, hp: 480, cruise: [190, 240], noflip: true },
+};
+const VDEF = {
+  moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
+  hatch: { L: 38, W: 17, tw: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
+  sedan: { L: 44, W: 17.5, tw: 21, max: 450, acc: 280, brake: 600, turn: 2.6, grip: 9, mass: 1, hp: 100, cruise: [220, 270] },
+  taxi: { L: 44, W: 17, tw: 21, max: 460, acc: 290, brake: 600, turn: 2.65, grip: 9, mass: 1, hp: 100, cruise: [240, 290] },
+  sport: { L: 46, W: 19.5, tw: 22, max: 620, acc: 430, brake: 720, turn: 2.75, grip: 10.5, mass: 1, hp: 85, cruise: [250, 310] },
+  van: { L: 58, W: 21.5, tw: 25, max: 340, acc: 190, brake: 480, turn: 2.1, grip: 8, mass: 2, hp: 150, cruise: [180, 230] },
+  bus: { L: 86, W: 24.5, tw: 28, max: 300, acc: 140, brake: 420, turn: 1.6, grip: 8, mass: 3.6, hp: 220, cruise: [160, 200] },
+  police: { L: 46, W: 18.6, tw: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
+};
+
+// Vũ khí, sức chịu đòn và điểm Đêm Zombie
+const WEAP = {
+  fist: { name: 'Tay không', short: 'ĐẤM', rate: 0.36, dmg: 34, range: 60, melee: true },
+  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 10.6 },
+  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 10.7 },
+  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
+  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
+  // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
+  // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
+};
+const GUN_K = 0.7;
+const NPC_TOUGH = 1.5;
+const WEAP_COP = { dmg: 6, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
+const ZK = {
+  walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
+  runner: { hp: 70, spd: [92, 112], dmg: 7, r: 8, score: 15 },
+  tank: { hp: 420, spd: [30, 36], dmg: 22, r: 12, score: 60 },
+  king: { hp: 6000, spd: [38, 44], dmg: 40, r: 22, score: 1000 },
+};
+const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
+const BRAWL_HP = 500, BRAWL_FLEE = 10;
+
+// Kinh tế, điểm kinh nghiệm và giới hạn kỹ năng
+const ECO = { start: 200000, xe: 10, sung: 5, ao: 5, nha: 10, coso: 8, thu: 5, do: 3, bang: 10 };
+const LV_MAX = 28;
+const SKILLS = [
+  { k: 'lai', name: 'LÁI XE', c: '#5fc8ff', L: [
+    { id: 'lop', name: 'Tay lái lụa', what: 'xe bám đường hơn', v: 0.05, u: '%' },
+    { id: 'nitro', name: 'Bơm nitro', what: 'nitro tốn ít, nạp nhanh hơn', v: 0.2, u: '%' },
+    { id: 'giuxe', name: 'Giữ xe', what: 'va chạm ít hư xe hơn', v: -0.15, u: '%' } ] },
+  { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
+    { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
+    { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
+    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, bớt giật, nạp nhanh, đau hơn', v: 0.08, u: '%' } ] },
+  { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
+    { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
+    { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },
+    { id: 'loc', name: 'Có lộc', what: 'cơ sở, bảo kê thu nhiều hơn', v: 0.15, u: '%' } ] },
+];
+const SK_MAX = 3;
+
+const XP_RULES = Object.freeze({
+  base:60, perLevel:40, incomeLimit:120, incomeUnit:1500, spend:4, job:25, story:150, escape:30,
+  driveDistance:1200, walkDistance:500, travel:1, zombie:4, tank:12, king:60
+});
+const WAVE_REWARD = Object.freeze({score:100, cash:20000, heal:75});
 'use strict';
 document.body.classList.add('booting');
 /* =========================================================
@@ -1835,22 +1909,8 @@ function astar(s, g, ban, turnCost, hx, hy) {   // hx, hy: the way the car faces
 }
 
 /* ---------------- vehicles ---------------- */
-const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
-  // the army's troop carrier (a van to the rest of the game: its doors, seats, unloading); noflip: it never rolls over
-  apc: { L: 62, W: 27, max: 370, acc: 235, brake: 540, turn: 2.05, grip: 9.5, mass: 3.4, hp: 480, cruise: [190, 240], noflip: true },
-};
 // an army vehicle that carries soldiers: gang war, zombie attacks, the soldiers' tasks
 function armyCar(x, y, a, o) { return makeVehicle('van', x, y, a, Object.assign({ model: 'apc', color: '#4b5a32' }, o)); }
-const VDEF = {
-  moto: { L: 26, W: 10, max: 400, acc: 340, brake: 640, turn: 3.4, grip: 11, mass: 0.35, hp: 45, cruise: [190, 250] },
-  hatch: { L: 38, W: 17, tw: 20, max: 410, acc: 270, brake: 560, turn: 2.8, grip: 9.5, mass: 0.85, hp: 90, cruise: [210, 260] },
-  sedan: { L: 44, W: 17.5, tw: 21, max: 450, acc: 280, brake: 600, turn: 2.6, grip: 9, mass: 1, hp: 100, cruise: [220, 270] },
-  taxi: { L: 44, W: 17, tw: 21, max: 460, acc: 290, brake: 600, turn: 2.65, grip: 9, mass: 1, hp: 100, cruise: [240, 290] },
-  sport: { L: 46, W: 19.5, tw: 22, max: 620, acc: 430, brake: 720, turn: 2.75, grip: 10.5, mass: 1, hp: 85, cruise: [250, 310] },
-  van: { L: 58, W: 21.5, tw: 25, max: 340, acc: 190, brake: 480, turn: 2.1, grip: 8, mass: 2, hp: 150, cruise: [180, 230] },
-  bus: { L: 86, W: 24.5, tw: 28, max: 300, acc: 140, brake: 420, turn: 1.6, grip: 8, mass: 3.6, hp: 220, cruise: [160, 200] },
-  police: { L: 46, W: 18.6, tw: 22, max: 560, acc: 380, brake: 700, turn: 2.8, grip: 10.5, mass: 1.2, hp: 140, cruise: [220, 270] },
-};
 // the length and width of the body that is drawn, mirrors left out (measured on the models of 3z-xedata.js; 1 = 10 cm): what cars, people and
 // bullets bump into is the car itself, not a wider box around it (người dùng chọn: "thu bề ngang ô tô về đúng cỡ xe thật").
 // tw: the track the steering and rolling over were tuned with, left as it was
@@ -4574,10 +4634,8 @@ if (ISLAND) {
 /* ============ how fast people are ============
    10 game units = 1 metre, so 10 units a second = 1 m/s. People walk at 1.2–1.7 m/s, jog at 3.6, run at 6–7;
    they need a moment to get going and to stop, hardly steer in the air, and jump half a metre high under the
-   real pull of the earth. The numbers of the player are all here; the others: FOOT_K (everybody who goes
+   real pull of the earth. The player values are in 0-config.js; the others: FOOT_K (everybody who goes
    through steer(): gangs, police, soldiers, mates, zombies) and manPace() (people at work, in events). */
-const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
-const FOOT_K = 0.52;
 // the speeds written in the old jobs and events → real ones: an errand is a walk, 46 and more a jog or a run
 const manPace = sp => sp < 24 ? sp * 0.62 + 3.6 : sp < 44 ? 18.5 + (sp - 24) * 0.15 : sp * 0.67;
 // in danger one does not stroll: without Shift the player jogs
@@ -6375,8 +6433,7 @@ function popFx(v, bx, by, ca, sa, big, see, kind) {
   if (big) { sfxBackfire(bx, by, kind); if (v === P.car) camShake(kind === 'thud' || kind === 'flame' ? 2.8 : 2.2); } else sfxPop(bx, by, kind);
   G.pops = (G.pops || 0) + 1;   // counted for the tests
 }
-// the player's full health (the user asked for more: twice the old 100)
-const PLAYER_HP = 300;
+// Full health and core balance values live in 0-config.js.
 // from: the world angle the hit came from (for the red marker on the screen edge), if known
 function hurtPlayer(d, from) {
   if (G.over || !P.active || CHEAT.god || KARA.on || CUT.on) return;
@@ -132824,21 +132881,6 @@ function fillPlayerList() {
    Combat on foot, police officers, pickups, zombie night
    Cartoon violence: people get knocked down, zombies fade away.
    ========================================================= */
-const WEAP = {
-  fist: { name: 'Tay không', short: 'ĐẤM', rate: 0.36, dmg: 34, range: 60, melee: true },
-  pistol: { name: 'Súng ngắn', short: 'SÚNG NGẮN', rate: 0.3, dmg: 38, range: 440, spread: 0.03, pellets: 1, pick: 24, len: 8, tip: 10.6 },
-  smg: { name: 'Tiểu liên', short: 'TIỂU LIÊN', rate: 0.085, dmg: 20, range: 380, spread: 0.075, pellets: 1, pick: 90, len: 11, tip: 10.7 },
-  shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
-  rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
-  // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
-  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
-  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
-  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
-  // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
-  // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
-  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
-  bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
-};
 // new kinds go at the end: online play sends a weapon as its index here
 const WORDER = ['fist', 'pistol', 'smg', 'shotgun', 'rifle', 'sword', 'spear', 'machete', 'pigknife', 'bottle'];
 const GUNS = ['pistol', 'smg', 'shotgun', 'rifle'], BLADES = ['sword', 'spear', 'machete', 'pigknife'], THROWN = ['bottle'];
@@ -132847,19 +132889,10 @@ function gunAmmo() { let n = 0; for (const k of GUNS) n += P.ammo[k]; return n; 
 function hasWeapons() { return gunAmmo() > 0 || BLADES.some(k => P.ammo[k] > 0) || THROWN.some(k => P.ammo[k] > 0); }
 function noWeapons() { const a = { fist: Infinity }; for (const k of GUNS.concat(BLADES, THROWN)) a[k] = 0; return a; }
 // guns hit softer (the user asked): every gun, whoever holds it, does GUN_K of its listed damage
-const GUN_K = 0.7;
 for (const k of GUNS) WEAP[k].dmg = Math.round(WEAP[k].dmg * GUN_K);
 // people (teammates, soldiers, gangs, police) take NPC_TOUGH times as many hits as before (hurtAlly, hurtCop)
-const NPC_TOUGH = 1.5;
-const WEAP_COP = { dmg: 6, range: 340, spread: 0.12, pellets: 1, len: 8, tip: 10.6 };
 Object.assign(P, { ammo: noWeapons(), swingT: 0, z: 0, vz: 0, jumpHeld: false, weapon: 'fist', fireCD: 0, aim: 0, aimYaw: 0, aimX: 0, aimY: 0, aimH: 13, aiming: false, armor: 0, punchT: 0, gunUp: 0, fireQ: 0, crouch: false, leanP: 0, leanR: 0 });
 const tracers = [], flashes = [], cops = [], zombies = [];
-const ZK = {
-  walker: { hp: 100, spd: [42, 56], dmg: 9, r: 8, score: 10 },
-  runner: { hp: 70, spd: [92, 112], dmg: 7, r: 8, score: 15 },
-  tank: { hp: 420, spd: [30, 36], dmg: 22, r: 12, score: 60 },
-  king: { hp: 6000, spd: [38, 44], dmg: 40, r: 22, score: 1000 },
-};
 // drawn size: the big ones bigger (the King three times a man)
 const ZSCALE = { tank: 1.55, king: 3 };
 const zScale = z => ZSCALE[z.kind] || 1;
@@ -133501,7 +133534,7 @@ function hurtZombie(z, dmg, dx, dy, byPlayer) {
     z.state = 'dead'; z.deadT = 0; z.a = Math.atan2(dy, dx) + rr(-0.4, 0.4); z.vx = dx * 60; z.vy = dy * 60; deathFx(z.x, z.y, dx, dy, true);
     sfxZDie(z.x, z.y);
     if (byPlayer) {
-      nnZombie(z); xpKill(z.king ? 60 : z.kind === 'tank' ? 12 : 4, true);
+      nnZombie(z); xpKill(z.king ? XP_RULES.king : z.kind === 'tank' ? XP_RULES.tank : XP_RULES.zombie, true);
       const pay = z.king ? 0 : z.kind === 'tank' ? 20000 : z.horde ? 2000 : 5000; if (pay) { AO.zom++; const m = zdPay(z, pay); G.money += m; floatText(z.x, z.y - 14, '+' + fmtMoney(m), '#9be36b'); } ZD.kills++;
       if (ZG.on) { ZG.kills++; ZG.score += ZK[z.kind].score; }
     }
@@ -133656,14 +133689,14 @@ function zombieModeUpdate(dt) {
   if (ZG.breakT > 0) { ZG.breakT -= dt; if (ZG.breakT <= 0) startWave(); }
   else if (ZG.toSpawn > 0) { ZG.spawnT -= dt; if (ZG.spawnT <= 0) { ZG.spawnT = 0.35; if (spawnWaveZombie()) ZG.toSpawn--; } }
   else if (alive === 0) {
-    const bonus = 100 * ZG.wave, cash = 20000 * ZG.wave; ZG.score += bonus; G.money += cash;
+    const bonus = WAVE_REWARD.score * ZG.wave, cash = WAVE_REWARD.cash * ZG.wave; ZG.score += bonus; G.money += cash;
     if (ZG.wave >= ZEV_WAVES && !CHEAT.endless) { zevEnd('win'); return; }
     bigMsg('QUA ĐỢT ' + ZG.wave + zevGoal(), 'Thưởng ' + fmtMoney(cash) + ' · đợt sau đông hơn', 'zom', 2.6);
     sfxSuccess();
     for (const k of GUNS) if (P.ammo[k] > 0) P.ammo[k] = Math.min(P.ammo[k] + Math.ceil(WEAP[k].pick * 0.5), WEAP[k].pick * 4);
     if (P.ammo.pistol === 0) P.ammo.pistol = 24;
     if (!isGun(P.weapon)) equipBest();
-    P.hp = Math.min(PLAYER_HP, P.hp + 75);
+    P.hp = Math.min(PLAYER_HP, P.hp + WAVE_REWARD.heal);
     ZG.breakT = 7;
   }
   ZG.alive = alive;
@@ -135433,7 +135466,6 @@ const isNightClock = () => G.clock >= 19 * 60 || G.clock < 5 * 60;
 function zombiesAllowed() { return ZG.on || HORDE.on || (NZ.enabled && isNightClock()); }
 /* Zombie Night is an event inside the normal game: money, gang, garage and weapons are kept.
    Survive ZEV_WAVES waves for a big reward; dying or stopping just ends the event. */
-const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
 function zevStart() {
   if (ZG.on || !P.active) return;
   if (HORDE.on) hordeEnd('quit');
@@ -136259,7 +136291,6 @@ document.getElementById('cheatForm').addEventListener('submit', e => {
    motorbikes (in the gang's colours) and drives off home.
    ===================================================================== */
 const BRAWL = { on: false, x: 0, y: 0, crews: [], cars: [], convoy: [], called: false, kills: 0, t: 0, round: 0, roster: [] };
-const BRAWL_HP = 500, BRAWL_FLEE = 10;
 // per gang: all four gangs now (người dùng yêu cầu: thêm Bạch Ưng vào đại chiến), about as many in all as
 // three gangs of 30 were
 const brawlN = () => (LOWEND ? 14 : 24);
@@ -150937,28 +150968,12 @@ function gonTick(dt) {
    Tác dụng: skK(id) = hệ số nhân (chưa học = 1), gọi ở đúng chỗ tính toán: lốp và hư xe 1-core.js, nitro
    2-game.js, máu mất hurtPlayer, đòn tay và súng 6-combat.js, giá mua pay()/clPay, tiền công và thu nhập.
    ========================================================================================= */
-const LV_MAX = 28;
-const SKILLS = [
-  { k: 'lai', name: 'LÁI XE', c: '#5fc8ff', L: [
-    { id: 'lop', name: 'Tay lái lụa', what: 'xe bám đường hơn', v: 0.05, u: '%' },
-    { id: 'nitro', name: 'Bơm nitro', what: 'nitro tốn ít, nạp nhanh hơn', v: 0.2, u: '%' },
-    { id: 'giuxe', name: 'Giữ xe', what: 'va chạm ít hư xe hơn', v: -0.15, u: '%' } ] },
-  { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
-    { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
-    { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
-    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, bớt giật, nạp nhanh, đau hơn', v: 0.08, u: '%' } ] },
-  { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
-    { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
-    { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },
-    { id: 'loc', name: 'Có lộc', what: 'cơ sở, bảo kê thu nhiều hơn', v: 0.15, u: '%' } ] },
-];
 const SKILL = {}; for (const B of SKILLS) for (const q of B.L) SKILL[q.id] = q;
-const SK_MAX = 3;
 const SKL = { xp: 0, r: {}, lv: 1, money: null, lx: 0, ly: 0, dist: 0, walk: 0, done: null, story: null, esc: null, spendT: 0, upT: 0, el: null, key: '' };
 
 // experience needed to go from level n to n + 1, and the total to have reached level n
-const lvStep = n => 60 + 40 * n;
-const lvNeed = n => (n - 1) * 60 + 20 * n * (n - 1);
+const lvStep = n => XP_RULES.base + XP_RULES.perLevel * n;
+const lvNeed = n => (n - 1) * XP_RULES.base + XP_RULES.perLevel / 2 * n * (n - 1);
 function lvOf(xp) { let n = 1; while (n < LV_MAX && xp >= lvNeed(n + 1)) n++; return n; }
 const skRank = id => SKL.r[id] || 0;
 const skK = id => 1 + SKILL[id].v * skRank(id);
@@ -150985,25 +151000,25 @@ function skGun(w, low) {
 // a price after haggling
 function skPrice(n) { const k = skK('gia') * (HT.ch >= 4 ? 0.9 : 1); return k === 1 ? n : Math.round(n * k / 100) * 100; }
 // money was spent at a shop, a stall, a bar: a little experience, not for buying again and again
-function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
+function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(XP_RULES.spend); }
 
 // once a frame from hudUpdate: what changed since the last look earns experience
 function xpTick() {
   if (G.state !== 'play') return;
-  if (SKL.money !== null && G.money > SKL.money) { const n = G.money - SKL.money; SKL.money = G.money; dlyAdd('earn', Math.min(n, 500000)); xpGain(Math.min(120, n / 1500)); }
+  if (SKL.money !== null && G.money > SKL.money) { const n = G.money - SKL.money; SKL.money = G.money; dlyAdd('earn', Math.min(n, 500000)); xpGain(Math.min(XP_RULES.incomeLimit, n / XP_RULES.incomeUnit)); }
   SKL.money = G.money;
-  if (SKL.done !== null && G.done > SKL.done) { dlyAdd('job', G.done - SKL.done); xpGain(25, 'xong việc'); }
+  if (SKL.done !== null && G.done > SKL.done) { dlyAdd('job', G.done - SKL.done); xpGain(XP_RULES.job, 'xong việc'); }
   SKL.done = G.done;
-  if (SKL.story !== null && STORY.done > SKL.story) xpGain(150, 'xong nhiệm vụ truyện');
+  if (SKL.story !== null && STORY.done > SKL.story) xpGain(XP_RULES.story, 'xong nhiệm vụ truyện');
   SKL.story = STORY.done;
-  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) { dlyAdd('esc', e - SKL.esc); xpGain(30, 'cắt đuôi cảnh sát'); }
+  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) { dlyAdd('esc', e - SKL.esc); xpGain(XP_RULES.escape, 'cắt đuôi cảnh sát'); }
   SKL.esc = e;
   // the way driven and walked (a jump further than 200 units is a teleport)
   const o = P.car || P, d = dist(o.x, o.y, SKL.lx, SKL.ly); SKL.lx = o.x; SKL.ly = o.y;
   if (P.active && !G.over && d < 200) {
     if (P.car && !P.pass && P.car.driver === 'player') { SKL.dist += d; dlyAdd('drive', d); } else if (!P.car) { SKL.walk += d; dlyAdd('walk', d); }
-    if (SKL.dist > 1200) { SKL.dist -= 1200; xpGain(1); }
-    if (SKL.walk > 500) { SKL.walk -= 500; xpGain(1); }
+    if (SKL.dist > XP_RULES.driveDistance) { SKL.dist -= XP_RULES.driveDistance; xpGain(XP_RULES.travel); }
+    if (SKL.walk > XP_RULES.walkDistance) { SKL.walk -= XP_RULES.walkDistance; xpGain(XP_RULES.travel); }
   }
   xpHud();
 }
@@ -158974,11 +158989,10 @@ function benVisit(mode) {
    HT_CH: 5 chặng, mỗi chặng các mục tiêu { id, t: chữ, w: cách làm, n: bao nhiêu, v: () => đã được, at: () => chỗ,
    go: [nút, việc] }. Xong hết mục tiêu của chặng → cảnh chúc mừng, thưởng, mở khóa, sang chặng sau. Mỗi chặng (trừ
    chặng cuối) trả một đợt nợ bà Tám (HT.debt). Ô #htBox ở góc phải luôn hiện việc kế tiếp (phím H mở #htScreen).
-   HT.c: đếm việc (htAdd, gọi trong dlyAdd). ECO: giá cả của cả game nằm ở đây, chỉnh một chỗ.
+   HT.c: đếm việc (htAdd, gọi trong dlyAdd). Giá cơ bản nằm trong ECO ở 0-config.js.
    Khóa: HT.free = true (save cũ, bài test) thì cửa hàng mở hết như trước. Save key `ht`.
    ===================================================================== */
 /* ---------- the money of the game: one place ---------- */
-const ECO = { start: 200000, xe: 10, sung: 5, ao: 5, nha: 10, coso: 8, thu: 5, do: 3, bang: 10 };
 {
   for (const it of CAR_SHOP) it.price *= ECO.xe;
   for (const it of GUN_SHOP) it.price *= it.k === 'armor' ? 3 : ECO.sung;

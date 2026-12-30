@@ -3,11 +3,10 @@
    HT_CH: 5 chặng, mỗi chặng các mục tiêu { id, t: chữ, w: cách làm, n: bao nhiêu, v: () => đã được, at: () => chỗ,
    go: [nút, việc] }. Xong hết mục tiêu của chặng → cảnh chúc mừng, thưởng, mở khóa, sang chặng sau. Mỗi chặng (trừ
    chặng cuối) trả một đợt nợ bà Tám (HT.debt). Ô #htBox ở góc phải luôn hiện việc kế tiếp (phím H mở #htScreen).
-   HT.c: đếm việc (htAdd, gọi trong dlyAdd). ECO: giá cả của cả game nằm ở đây, chỉnh một chỗ.
+   HT.c: đếm việc (htAdd, gọi trong dlyAdd). Giá cơ bản nằm trong ECO ở 0-config.js.
    Khóa: HT.free = true (save cũ, bài test) thì cửa hàng mở hết như trước. Save key `ht`.
    ===================================================================== */
 /* ---------- the money of the game: one place ---------- */
-const ECO = { start: 200000, xe: 10, sung: 5, ao: 5, nha: 10, coso: 8, thu: 5, do: 3, bang: 10 };
 {
   for (const it of CAR_SHOP) it.price *= ECO.xe;
   for (const it of GUN_SHOP) it.price *= it.k === 'armor' ? 3 : ECO.sung;

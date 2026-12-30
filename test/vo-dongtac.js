@@ -22,7 +22,7 @@ const sources = [
   section('3w2-gait', 'const gaitRun =', 'function gaitWay'),
   section('3w2-gait', 'const GB =', 'const GAIT_S ='),
   section('3w-people', 'const _ik =', 'const RP_SIT_ACTS'),
-  section('6-combat', 'const WEAP =', 'const WORDER'),
+  section('0-config', 'const WEAP =', 'const GUN_K'),
   section('6-combat', 'function combatUpdate', 'function zoneOf'),
   section('6zzq-dasung', 'const SUNG =', 'const SUNG_N ='),
   section('6zzq-dasung', 'function sungMag', 'function sungSpr'),

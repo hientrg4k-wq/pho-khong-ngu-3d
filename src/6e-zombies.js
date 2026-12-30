@@ -12,7 +12,6 @@ const isNightClock = () => G.clock >= 19 * 60 || G.clock < 5 * 60;
 function zombiesAllowed() { return ZG.on || HORDE.on || (NZ.enabled && isNightClock()); }
 /* Zombie Night is an event inside the normal game: money, gang, garage and weapons are kept.
    Survive ZEV_WAVES waves for a big reward; dying or stopping just ends the event. */
-const ZEV_WAVES = 5, ZEV_PRIZE = 200000;
 function zevStart() {
   if (ZG.on || !P.active) return;
   if (HORDE.on) hordeEnd('quit');

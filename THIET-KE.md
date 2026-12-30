@@ -9,6 +9,12 @@ Minh đi bộ hoặc lái xe trong thành phố, gặp người dân, làm nhi�
 - Bản chính dùng tiến trình và các ô lưu. Đường dẫn `?ben=1` mở Bến 07 để thử cảnh. Các lượt thử không được ghi vào tiến trình chính.
 - Nâng cấp hình ảnh giữ nguyên luật chơi, hướng điều khiển, kích thước va chạm và cách lưu. Khi chưa rõ thay đổi nào ảnh hưởng đến luật chơi, hỏi chủ dự án.
 
+## Cấu hình dùng chung
+
+`src/0-config.js` nạp trước mã mô phỏng. Các bảng `MOVE`, `FOOT_K` và `PLAYER_HP` quy định vận tốc và máu nhân vật. `VDEF` và `MODEL_DEF` quy định xe cơ bản. `WEAP`, `ZK` và `WAVE_REWARD` quản lý vũ khí, chỉ số zombie và thưởng theo đợt. `ECO`, `SKILLS` và `XP_RULES` quản lý kinh tế, kỹ năng và kinh nghiệm.
+
+Khi thêm thông số cân bằng, đặt giá trị vào tệp này. Giữ logic tính toán trong mô-đun sử dụng. Các giá trị riêng của nhiệm vụ và chế độ cũ còn ở mô-đun tương ứng.
+
 ## Kỹ thuật
 
 - Trên bản đồ, tọa độ là x, y. Trong cảnh 3D, mặt đất dùng x, z và trục đứng là Y. Mười đơn vị trong game tương ứng một mét.

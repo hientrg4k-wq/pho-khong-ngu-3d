@@ -15,3 +15,5 @@ Ghi cách tái hiện, kết quả quan sát, phạm vi và tình trạng kiểm
 ## Cần xác minh riêng
 
 - **PHO-01 · Mái nhà bờ bắc** — Từ làn phía nam kênh, nhìn qua lan can ở đoạn gần giao lộ phía tây Bến 07, có một mặt phẳng nâu trông như mái rời khỏi nhà. Ảnh thử mức Vừa cho thấy hiện tượng từ một số góc. Chưa xác định là do hình học hay do ẩn chi tiết ở xa. Chưa sửa.
+
+- **PHO-02 · Phông chữ ngoài** — Khi thử bản chính trên máy chủ cục bộ, một lượt Chromium báo thiếu tiêu đề CORS cho hai tệp Be Vietnam Pro từ fonts.gstatic.com. Truy vấn lại cả hai địa chỉ trả HTTP 200 kèm quyền cho phép mọi nguồn. Lần chạy lại cùng bài thử không gặp lỗi console. Ghi nhận sự phụ thuộc mạng, chưa thay phông chữ.

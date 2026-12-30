@@ -8,28 +8,12 @@
    Tác dụng: skK(id) = hệ số nhân (chưa học = 1), gọi ở đúng chỗ tính toán: lốp và hư xe 1-core.js, nitro
    2-game.js, máu mất hurtPlayer, đòn tay và súng 6-combat.js, giá mua pay()/clPay, tiền công và thu nhập.
    ========================================================================================= */
-const LV_MAX = 28;
-const SKILLS = [
-  { k: 'lai', name: 'LÁI XE', c: '#5fc8ff', L: [
-    { id: 'lop', name: 'Tay lái lụa', what: 'xe bám đường hơn', v: 0.05, u: '%' },
-    { id: 'nitro', name: 'Bơm nitro', what: 'nitro tốn ít, nạp nhanh hơn', v: 0.2, u: '%' },
-    { id: 'giuxe', name: 'Giữ xe', what: 'va chạm ít hư xe hơn', v: -0.15, u: '%' } ] },
-  { k: 'danh', name: 'ĐÁNH NHAU', c: '#ff7a5c', L: [
-    { id: 'don', name: 'Đòn nặng', what: 'đấm, chém mạnh hơn', v: 0.15, u: '%' },
-    { id: 'da', name: 'Da dày', what: 'trúng đòn mất ít máu hơn', v: -0.1, u: '%' },
-    { id: 'sung', name: 'Tay súng vững', what: 'súng đỡ tản, bớt giật, nạp nhanh, đau hơn', v: 0.08, u: '%' } ] },
-  { k: 'buon', name: 'BUÔN BÁN', c: '#7bd88f', L: [
-    { id: 'gia', name: 'Mặc cả', what: 'mua gì cũng rẻ hơn', v: -0.06, u: '%' },
-    { id: 'cong', name: 'Khéo miệng', what: 'tiền công việc nhiều hơn', v: 0.1, u: '%' },
-    { id: 'loc', name: 'Có lộc', what: 'cơ sở, bảo kê thu nhiều hơn', v: 0.15, u: '%' } ] },
-];
 const SKILL = {}; for (const B of SKILLS) for (const q of B.L) SKILL[q.id] = q;
-const SK_MAX = 3;
 const SKL = { xp: 0, r: {}, lv: 1, money: null, lx: 0, ly: 0, dist: 0, walk: 0, done: null, story: null, esc: null, spendT: 0, upT: 0, el: null, key: '' };
 
 // experience needed to go from level n to n + 1, and the total to have reached level n
-const lvStep = n => 60 + 40 * n;
-const lvNeed = n => (n - 1) * 60 + 20 * n * (n - 1);
+const lvStep = n => XP_RULES.base + XP_RULES.perLevel * n;
+const lvNeed = n => (n - 1) * XP_RULES.base + XP_RULES.perLevel / 2 * n * (n - 1);
 function lvOf(xp) { let n = 1; while (n < LV_MAX && xp >= lvNeed(n + 1)) n++; return n; }
 const skRank = id => SKL.r[id] || 0;
 const skK = id => 1 + SKILL[id].v * skRank(id);
@@ -56,25 +40,25 @@ function skGun(w, low) {
 // a price after haggling
 function skPrice(n) { const k = skK('gia') * (HT.ch >= 4 ? 0.9 : 1); return k === 1 ? n : Math.round(n * k / 100) * 100; }
 // money was spent at a shop, a stall, a bar: a little experience, not for buying again and again
-function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(4); }
+function xpSpend(n) { dlyAdd('spend', n); if (G.t < SKL.spendT) return; SKL.spendT = G.t + 20; xpGain(XP_RULES.spend); }
 
 // once a frame from hudUpdate: what changed since the last look earns experience
 function xpTick() {
   if (G.state !== 'play') return;
-  if (SKL.money !== null && G.money > SKL.money) { const n = G.money - SKL.money; SKL.money = G.money; dlyAdd('earn', Math.min(n, 500000)); xpGain(Math.min(120, n / 1500)); }
+  if (SKL.money !== null && G.money > SKL.money) { const n = G.money - SKL.money; SKL.money = G.money; dlyAdd('earn', Math.min(n, 500000)); xpGain(Math.min(XP_RULES.incomeLimit, n / XP_RULES.incomeUnit)); }
   SKL.money = G.money;
-  if (SKL.done !== null && G.done > SKL.done) { dlyAdd('job', G.done - SKL.done); xpGain(25, 'xong việc'); }
+  if (SKL.done !== null && G.done > SKL.done) { dlyAdd('job', G.done - SKL.done); xpGain(XP_RULES.job, 'xong việc'); }
   SKL.done = G.done;
-  if (SKL.story !== null && STORY.done > SKL.story) xpGain(150, 'xong nhiệm vụ truyện');
+  if (SKL.story !== null && STORY.done > SKL.story) xpGain(XP_RULES.story, 'xong nhiệm vụ truyện');
   SKL.story = STORY.done;
-  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) { dlyAdd('esc', e - SKL.esc); xpGain(30, 'cắt đuôi cảnh sát'); }
+  const e = G.escapes || 0; if (SKL.esc !== null && e > SKL.esc) { dlyAdd('esc', e - SKL.esc); xpGain(XP_RULES.escape, 'cắt đuôi cảnh sát'); }
   SKL.esc = e;
   // the way driven and walked (a jump further than 200 units is a teleport)
   const o = P.car || P, d = dist(o.x, o.y, SKL.lx, SKL.ly); SKL.lx = o.x; SKL.ly = o.y;
   if (P.active && !G.over && d < 200) {
     if (P.car && !P.pass && P.car.driver === 'player') { SKL.dist += d; dlyAdd('drive', d); } else if (!P.car) { SKL.walk += d; dlyAdd('walk', d); }
-    if (SKL.dist > 1200) { SKL.dist -= 1200; xpGain(1); }
-    if (SKL.walk > 500) { SKL.walk -= 500; xpGain(1); }
+    if (SKL.dist > XP_RULES.driveDistance) { SKL.dist -= XP_RULES.driveDistance; xpGain(XP_RULES.travel); }
+    if (SKL.walk > XP_RULES.walkDistance) { SKL.walk -= XP_RULES.walkDistance; xpGain(XP_RULES.travel); }
   }
   xpHud();
 }

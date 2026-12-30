@@ -1,10 +1,8 @@
 /* ============ how fast people are ============
    10 game units = 1 metre, so 10 units a second = 1 m/s. People walk at 1.2–1.7 m/s, jog at 3.6, run at 6–7;
    they need a moment to get going and to stop, hardly steer in the air, and jump half a metre high under the
-   real pull of the earth. The numbers of the player are all here; the others: FOOT_K (everybody who goes
+   real pull of the earth. The player values are in 0-config.js; the others: FOOT_K (everybody who goes
    through steer(): gangs, police, soldiers, mates, zombies) and manPace() (people at work, in events). */
-const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
-const FOOT_K = 0.52;
 // the speeds written in the old jobs and events → real ones: an errand is a walk, 46 and more a jog or a run
 const manPace = sp => sp < 24 ? sp * 0.62 + 3.6 : sp < 44 ? 18.5 + (sp - 24) * 0.15 : sp * 0.67;
 // in danger one does not stroll: without Shift the player jogs
