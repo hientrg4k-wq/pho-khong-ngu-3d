@@ -18,7 +18,7 @@ const mdOn = () => !!(G.mission && G.mission.id === 'story' && G.mission.nv === 
 function mdBoot(fresh) {
   const had = !!loadSave(); startGame(fresh); if (G.state !== 'play' || window.NO_MODAU) return;
   if (!fresh && had && HT.md !== 1) return;   // (HT.md 1: left in the middle of the opening)
-  let seen = false; try { seen = localStorage.getItem('pkn-md') === '1'; } catch (e) { /* ignore */ }
+  let seen = false; try { seen = gameProgress.getItem('pkn-md') === '1'; } catch (e) { /* ignore */ }
   if (!seen) return mdStart();
   storyChoice('CHƠI TỪ ĐẦU', 'Anh đã xem cảnh mở đầu rồi.', ['Xem lại từ đầu', 'Bỏ qua, vào phố luôn'], i => { if (i) mdDone(true); else mdStart(); });
 }
@@ -150,7 +150,7 @@ function mdMorning() {
   HOMES.skip += add; G.clock = clockFromWall(now + HOMES.skip);
 }
 function mdDone(skip) {
-  try { localStorage.setItem('pkn-md', '1'); } catch (e) { /* ignore */ }
+  try { gameProgress.setItem('pkn-md', '1'); } catch (e) { /* ignore */ }
   G.clockLock = null; mdMorning(); STORY.clock = undefined; G.tut = 3; HT.md = 2; HT.thug = 1; HT.c.modau = 1; MD.n++;
   if (skip) mdMoney(20000); G.money += 50000; if (SKL.money !== null) SKL.money += 50000;
   for (const v of vehicles) if (v.owned && v.type === 'hatch') v.mission = false;
@@ -158,3 +158,57 @@ function mdDone(skip) {
   toast(IN.touch ? 'Ô HÀNH TRÌNH dưới bản đồ nhỏ luôn chỉ việc nên làm tiếp. Chạm vào để xem.' : 'Ô HÀNH TRÌNH ở góc phải luôn chỉ việc nên làm tiếp. Bấm H để xem.', 6);
 }
 function mdTick(dt) { if (MD.t > 0 && (MD.t -= dt) <= 0 && MD.el) MD.el.hidden = true; }
+
+// A separate launch link for the two blocks at Bến 07. The ordinary title
+// and the opening mission stay available at the original address.
+function benMenu() {
+  if (!BEN_DEMO) return;
+  const play = $('playBtn');
+  play.textContent = 'DẠO PHỐ LÚC CHIỀU';
+  for (const id of ['loadBtn','newBtn','xfBtn','zomBtn','pSave','pLoad','zBest']) $(id).hidden = true;
+  if ($('benRain')) return;
+  document.querySelector('#title .kicker').textContent = 'BẾN 07 · KHU PHỐ MẪU';
+  document.querySelector('#title .tag').textContent = 'Gọi cà phê, lái xe dọc bờ kênh hoặc thử sức với ba người đòi nợ. Chơi thử ở đây không ghi vào bản lưu chính.';
+  const buttons = document.createDocumentFragment();
+  for (const [id, label, mode] of [['benRain','ĐÊM MƯA','rain'],['benFight','ĐÁNH Ở BÃI XE','fight']]) {
+    const b = document.createElement('button');
+    b.id = id; b.className = 'btn ghost'; b.textContent = label;
+    b.addEventListener('click', () => benVisit(mode));
+    buttons.appendChild(b);
+  }
+  play.after(buttons);
+}
+function benVisit(mode) {
+  startGame(true);
+  if (G.state !== 'play') return;
+  // Transient staff state and alarms must not survive a trip to the title.
+  G.fightT = 0;
+  for (const V of BEN_CREWS) {
+    clDismiss(V); V.order = null; V.alarm = V.coolT = 0;
+  }
+  CL.t = 0;
+  G.tut = 3;
+  toastQ.length = 0;
+  const rain = mode === 'rain';
+  WEATHER.pick = WEATHER.kind = rain ? 'rain' : 'clear';
+  const w = WX[WEATHER.kind];
+  G.clock = G.clockLock = rain ? 19*60+35 : 17*60+35;
+  G.rain = w.rain; G.wet = rain ? 0.88 : 0; G.cloud = w.cloud; G.fog = w.fog; G.wind = w.wind;
+  G.flash = G.thunderT = 0;
+  weaponRestore({ w:'fist', a:{ pistol:48, shotgun:16 }, armor:50 });
+  CAM.mode = 0;
+  if (mode === 'fight') {
+    // Reuse the opening encounter so it can continue into the chase.
+    storyPlace(START.x+30, START.y+30, Math.atan2(20,40));
+    mdStart('danh');
+    G.clock = G.clockLock;
+    mdHelp(IN.touch ? 'ĐẤM để tấn công · giữ ĐỠ · giữ ĐỔI để lấy súng' : 'Chuột trái để đấm · chuột phải để đỡ · giữ Tab để chọn súng');
+    return;
+  }
+  storyPlace(2930,3681,0.025);
+  const car = mdCar();
+  car.color = '#e8a33a';
+  P.lastCar = car;
+  toast(IN.touch ? 'Đến quầy và chạm ĐỘI để gọi món · chạm XE để lên xe' :
+    'Đến quầy và nhấn G để gọi món · nhấn F cạnh xe để lái', 5);
+}

@@ -2,8 +2,8 @@
 'use strict';
 const fs=require('node:fs'), path=require('node:path'),assert=require('node:assert/strict');
 const read=n=>fs.readFileSync(path.join(__dirname,'..','src',n+'.js'),'utf8');
-const gl=read('3a-gl'), pv=read('6zn-phoviet');
-const sources=[read('1-core'),gl.slice(gl.indexOf('const COL ='),gl.indexOf('/* ---------- GL plumbing')),
+const game=read('2-game'), gl=read('3a-gl'), pv=read('6zn-phoviet');
+const sources=[read('1-core'),'const P={};',game.slice(game.indexOf('function canEnter('),game.indexOf('function tryAction(')),gl.slice(gl.indexOf('const COL ='),gl.indexOf('/* ---------- GL plumbing')),
   gl.split('\n').find(l=>l.startsWith('const mat =')),read('3x-plants'),read('3b-scene'),
   read('3y-props'),read('3y5-baixe'),read('3y6-ben'),
   pv.slice(pv.indexOf('function pvText'),pv.indexOf('function buildPhoViet'))];
@@ -14,6 +14,16 @@ function verify() {
   assert.equal(benWeight(NaN,NaN),0);
   assert.ok(benWeight(2260,3586)>.1 && benWeight(2260,3586)<1);
   assert.equal(regAt(6,8).type,'parking');
+  const hatch={x:2831,y:3621,a:Math.PI/2,d:{L:33,W:15.6},speed:0};
+  const suv={x:2863,y:3621,a:Math.PI/2,d:{L:48.2,W:19.6},speed:0};
+  vehicles.push(suv,hatch);
+  P.x=hatch.x+14; P.y=hatch.y;
+  assert.equal(nearestEnterable(),hatch);
+  P.x=suv.x-12;
+  assert.equal(nearestEnterable(),suv);
+  suv.wreck=true;
+  assert.equal(nearestEnterable(),hatch);
+  vehicles.length=0;
   assert.ok(solidAt(2985,3664)); assert.ok(!solidAt(2985,3664,true));
   for(let y=3667;y<=3703;y++) {
     for(let x=2988;x<=2999;x++) assert.ok(!solidAt(x,y),'Blocked staff exit '+[x,y]);

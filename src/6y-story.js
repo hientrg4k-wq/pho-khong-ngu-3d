@@ -17,8 +17,8 @@ const STORY_KEY = 'pkn-story';
 const STORY = { done: 0, live: null, next: null, endT: 0, endBig: null, actors: [], cars: [], crews: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, rain: undefined, blot: undefined, fails: 0, auto: false, retry: null,
   f: { ally: -1, spared: false, na: false, saved: 0 } };   // f: the choices of the story (6zd-story2.js), kept in 'pkn-story2'
 const STORY_N = 20, STORY_GAP = 0.6;   // seconds between two story missions
-try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(localStorage.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
-function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); localStorage.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
+try { STORY.done = clamp(parseInt(gameProgress.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(gameProgress.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
+function storySave() { try { gameProgress.setItem(STORY_KEY, String(STORY.done)); gameProgress.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
 const STORY_SHOP = () => CONTACTS.find(c => c.id === 'truy');            // Chú Sáu's shop in the centre
 const THAO_LOOK = { shirt: '#e88fb0', pants: '#2b2b33', skin: '#efcfae', hair: '#2a1a12', hat: false, fem: true };
 for (const c of CONTACTS) if (c.who && !c.look.who) c.look.who = c.who;   // the body goes by the name (rpOf)

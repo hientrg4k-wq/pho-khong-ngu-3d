@@ -43,7 +43,7 @@ const ZSCALE = { tank: 1.55, king: 3 };
 const zScale = z => ZSCALE[z.kind] || 1;
 const zHeavy = z => z.kind === 'tank' || z.kind === 'king';
 const ZG = { on: false, wave: 0, kills: 0, score: 0, turned: 0, breakT: 0, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, groanT: 0, panicT: 0, best: { score: 0, wave: 0, kills: 0 } };
-try { const b = JSON.parse(localStorage.getItem('pkn-zbest') || 'null'); if (b && typeof b.score === 'number') ZG.best = b; } catch (e) { /* storage unavailable */ }
+try { const b = JSON.parse(gameProgress.getItem('pkn-zbest') || 'null'); if (b && typeof b.score === 'number') ZG.best = b; } catch (e) { /* storage unavailable */ }
 
 /* ---------- pickups: guns, health, armor ---------- */
 const ITEMS = [];
@@ -855,7 +855,7 @@ function zombieHelpTarget() {
 function saveZBest() {
   ZG.newBest = ZG.score > 0 && ZG.score > ZG.best.score;
   if (ZG.newBest) ZG.best = { score: ZG.score, wave: ZG.wave, kills: ZG.kills };
-  try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
+  try { gameProgress.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
 }
 function blastCombat(x, y, v) {
   for (const z of zombies) {

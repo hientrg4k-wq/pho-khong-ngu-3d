@@ -221,3 +221,9 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 `benBakeIrradiance` trong `src/3d-view.js` tạo bản đồ ánh sáng 256 × 320 RGBA8 một lần khi vào Bến 07, gồm hai lớp lưu màu tường, bóng cây, đèn và đường biên. `3a-gl.js`, `3a2-hieuung.js` và `3a3-troi.js` xử lý vật liệu, bóng gần và bầu trời. Chạy `node test/ben-light.js` với Playwright và Chromium để kiểm tra sáu chương trình WebGL2.
 
 Trong `src/6zj-citylife.js`, `BEN_CREWS` quản lý năm nhóm dân cư theo ca. `benCrash` và `panicAround` gọi `benAlarm` để ngắt lượt giao dịch và cho người trong khu tìm chỗ tránh. Chạy `node test/ben-life.js` để kiểm tra cả hai cấu hình với đủ xe trong bãi.
+
+`?ben=1` bật chế độ tham quan. `benMenu` và `benVisit` trong `6zzx-modau.js` mở ba cảnh. Trận ở bãi xe sử dụng lại nhiệm vụ mở đầu từ giai đoạn đánh nhau. `benOrder` trong `6zk-hangout.js` dùng giá, tiền và hồi máu của hệ thống quán. Dùng `gameProgress` trong `2-game.js` cho dữ liệu tiến trình để chế độ tham quan không đọc hoặc ghi các ô lưu. Thiết lập âm thanh và đồ họa của trình duyệt vẫn có hiệu lực.
+
+Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Chromium. Có thể truyền URL bản dựng cục bộ làm đối số đầu, đặt `BEN_PHONE=1` để mô phỏng màn hình cảm ứng và `BEN_SHOTS` là thư mục có sẵn để lưu ảnh.
+
+`node test/ben-save.js` kiểm tra riêng tiến trình chính, ô lưu thủ công, chế độ tham quan và trường hợp trình duyệt chặn bộ nhớ. Trong bãi xe Bến 07, `nearestEnterable` dùng khoảng cách đến thân xe theo hướng thực để phân biệt hai xe đỗ gần nhau. `node test/ben-pho.js` kiểm tra vị trí giữa một hatchback và một SUV.

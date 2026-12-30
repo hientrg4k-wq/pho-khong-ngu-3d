@@ -1064,7 +1064,7 @@ function quitToTitle() {
   showScreen('pause', false); showScreen('mapScreen', false); EL.hud.hidden = true; EL.touch.hidden = true;
   G.state = 'title'; G.attract = null; showScreen('title', true);
   const s = loadSave(); $('playBtn').textContent = s ? 'CHƠI TIẾP' : 'CHƠI NGAY'; $('newBtn').hidden = !s; $('loadBtn').hidden = !hasSlots();
-  showZBest();
+  showZBest(); benMenu();
 }
 function showZBest() {
   const b = ZG.best, el = $('zBest');
@@ -1072,7 +1072,7 @@ function showZBest() {
   el.textContent = 'Kỷ lục Đêm Zombie: ' + fmtInt(b.score) + ' điểm · đợt ' + b.wave;
 }
 $('pSet').addEventListener('click', () => { sfxClick(); const b = $('pSetBox'); b.hidden = !b.hidden; $('pSet').setAttribute('aria-expanded', String(!b.hidden)); $('pSet').textContent = b.hidden ? 'CÀI ĐẶT ▾' : 'CÀI ĐẶT ▴'; });
-$('playBtn').addEventListener('click', () => mdBoot(false));
+$('playBtn').addEventListener('click', () => BEN_DEMO ? benVisit('walk') : mdBoot(false));
 $('newBtn').addEventListener('click', () => mdBoot(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
@@ -1349,12 +1349,12 @@ function gpuLost(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (GPU_LOST.on) return; GPU_LOST.on = true;
   try {
-    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); localStorage.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
+    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); gameProgress.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
     localStorage.setItem('pkn-gfx', GFX.level === 'high' ? 'mid' : 'low');
   } catch (e) { /* storage unavailable */ }
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.88);color:#fff;font:600 17px system-ui,sans-serif;text-align:center;padding:24px';
-  d.textContent = 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
+  d.textContent = BEN_DEMO ? 'Đang tải lại Bến 07 với đồ họa nhẹ hơn…' : 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
   document.body.appendChild(d);
   setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, 1500);
 }
@@ -1363,20 +1363,20 @@ cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } c
 // after a reload for a lost card: back into the game where the player stood (two minutes at most)
 function resumeData(data) {
   let r = null;
-  try { r = JSON.parse(localStorage.getItem('pkn-resume') || 'null'); localStorage.removeItem('pkn-resume'); } catch (e) { r = null; }
+  try { r = JSON.parse(gameProgress.getItem('pkn-resume') || 'null'); gameProgress.removeItem('pkn-resume'); } catch (e) { r = null; }
   if (!r || !(Date.now() - r.t < 120000) || (data && data.inGame) || !loadSave()) return data;
   GPU_LOST.resumed = true;
   return Object.assign({}, data, { inGame: true, px: r.px, py: r.py });
 }
 function boot(data) {
   if (booted) return; booted = true;
-  data = resumeData(data);
+  data = BEN_DEMO ? null : resumeData(data);
   resize(); buildMap(); fillKeys();
   if (!initRenderer()) { $('nogl').hidden = false; $('title').hidden = true; return; }
   const s = loadSave();
   if (s) { $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; }
-  $('loadBtn').hidden = !hasSlots(); xfBoot();
-  showZBest();
+  $('loadBtn').hidden = !hasSlots(); if (!BEN_DEMO) xfBoot();
+  showZBest(); benMenu();
   cam.x = START.x + 260; cam.y = START.y - 420;
   for (let k = 0; k < 70; k++) spawnerTick(true);
   G.attractT = 0; attractUpdate(0);

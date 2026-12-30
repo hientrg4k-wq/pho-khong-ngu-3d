@@ -2,7 +2,7 @@
 
 Game thế giới mở 3D trong trình duyệt: lái xe, chạy xe ôm, đua đêm, đấu súng với cảnh sát, Đêm Zombie và chơi online cùng bạn bè.
 
-**[Chơi ngay trên GitHub Pages](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/)** · [Hướng dẫn chơi](HUONG-DAN.md)
+**[Chơi ngay trên GitHub Pages](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/)** · [Thử Bến 07](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/?ben=1) · [Hướng dẫn chơi](HUONG-DAN.md)
 
 Chơi một người trên GitHub Pages hoặc mở `dist/index.html` bằng trình duyệt hỗ trợ WebGL2. Để chơi cùng bạn bè, mở [bản Claude có phòng chơi chung](https://claude.ai/artifact/73g9HHBV8Bf5DPRyJpaH3J).
 
@@ -59,6 +59,14 @@ Code nằm trong `src/`. Sửa xong thì chạy `npm run build` rồi mở lại
 | Tạm dừng | Esc | Nút Ⅱ |
 
 ## Khu phố mẫu Bến 07
+
+**[Vào Bến 07](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/?ben=1)** để chơi thử. Chế độ này tách riêng tiến trình, không ghi đè bản lưu. Về màn hình chính để đổi cảnh.
+
+- **Dạo phố lúc chiều** đưa bạn đến trước quầy. Đứng sát mặt trước, nhấn **G** hoặc chạm **ĐỘI** để mua cà phê đen hay cà phê sữa đá. Lại gần xe, nhấn **F** hoặc chạm **XE** để lái.
+- **Đêm mưa** đưa bạn về cùng vị trí lúc 19 giờ 35 để xem đèn trên kính và mặt đường ướt.
+- **Đánh ở bãi xe** bắt đầu ngay trận gặp ba người đòi nợ. Giữ **Tab** hoặc **ĐỔI** để chọn súng ngắn hay shotgun. Sau trận đánh, lên xe để chạy thoát.
+
+Trong [game chính](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/), giờ và thời tiết thay đổi theo game, các ô lưu hoạt động bình thường.
 
 Từ bãi xe mở đầu, nhìn về phía chòi vé và tìm biển xanh **CÀ PHÊ BẾN 07**. Dãy cửa hàng nằm dọc bờ kênh phía tây. Mái hiên, tủ bánh, bàn đứng và hàng cây trong bãi được dựng ngay trong game.
 

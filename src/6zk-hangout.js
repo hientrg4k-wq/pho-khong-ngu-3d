@@ -7,7 +7,7 @@
    với nhạc tự tổng hợp, chữ bài hát tự viết.
    ===================================================================== */
 const CLP = { sit: null, drunk: 0, act: null, actT: 0, beer: 0, drinks: 0, meals: 0, fell: 0, best: {} };
-try { CLP.best = JSON.parse(localStorage.getItem('pkn-kara') || '{}') || {}; } catch (e) { /* storage unavailable */ }
+try { CLP.best = JSON.parse(gameProgress.getItem('pkn-kara') || '{}') || {}; } catch (e) { /* storage unavailable */ }
 const CL_BEER = 20000, CL_SNACK = 40000, CL_ROOM = 100000, CL_TICKET = 150000, CL_SHOT = 50000, CL_COCKTAIL = 70000, CL_FLOOR = 50000, CL_COFFEE = 25000, CL_TEA = 5000;
 // what people at the café talk about: tips about the city (some filled in from the venues)
 const CL_GOSSIP = [
@@ -51,6 +51,7 @@ function clNearV() {
 const clKey = () => (IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ');
 function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', '); }
 function clHint() {
+  if (benAtCounter() && !KARA.on && !BI.on && !MGM.on) return benCounterStatus() || clKey() + 'GỌI CÀ PHÊ BẾN 07';
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
   if (BI.on) return biHint();
   if (MGM.on) return lhHint();
@@ -109,6 +110,7 @@ function clAction() {
   if (MGM.on) { mgHit(); return true; }
   if (CLP.sit && CLP.sit.tr) { trMenu(); return true; }
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
+  if (benAtCounter()) { benOrder(); return true; }
   if (troAction() || xomAction() || ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || tnAction() || gtAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction() || tvnGaze();
@@ -379,7 +381,7 @@ function karaFinish() {
   if (!S.club && pct >= 85) prize = 50000; else if (S.club && pct >= 80) prize = 80000;
   if (prize) { G.money += prize; sfxCash(); }
   const rec = !CLP.best[S.key] || pct > CLP.best[S.key];
-  if (rec) { CLP.best[S.key] = pct; try { localStorage.setItem('pkn-kara', JSON.stringify(CLP.best)); } catch (e) { /* storage unavailable */ } }
+  if (rec) { CLP.best[S.key] = pct; try { gameProgress.setItem('pkn-kara', JSON.stringify(CLP.best)); } catch (e) { /* storage unavailable */ } }
   if (S.club) CLP.drunk = Math.min(1.2, CLP.drunk + 0.15);
   KARA.res = { pct, rank, prize, rec, t: 3.6 }; KARA.played++;
 }
@@ -514,3 +516,35 @@ function drawKaraOut(c, W, H, t, beatP) {
   }
 }
 function hangoutUpdate(dt, rdt) { clDrunkTick(dt); karaTick(rdt === undefined ? dt : rdt); karaMusic(); }
+
+// Side of the counter facing the parking lot. Keep the existing shop input
+// and price/health rules, and never sell through the rear wall or in a panic.
+function benAtCounter() {
+  return P.active && !P.car && !P.board && !P.alight && !P.jack && !(P.downT>0) &&
+    !G.over && !ZG.on && !HORDE.on && !CLP.sit && P.x >= 2960 && P.x <= 2983 &&
+    P.y >= 3651 && P.y <= 3689 && !(P.z > 3);
+}
+function benCounterStatus() {
+  const V = BEN_CREWS[0];
+  if (!benShift(V.k,G.clock/60)) return 'Quán mở từ 5 giờ 30 đến 23 giờ';
+  if (G.stars || gunAiming() || V.alarm > G.t) return 'Đợi khu phố yên rồi quay lại nhé';
+  const worker = V.peds.find(p => p.state === 'job' && p.job && !p.job.slot);
+  if (worker && ['listen','receive','pour','serve'].includes(worker.job.stage)) return 'Chờ một chút, quầy đang bận';
+  if (!worker || worker.job.stage !== 'prep') return 'Đợi người bán quay lại quầy nhé';
+  return '';
+}
+function benOrder() {
+  const status = benCounterStatus();
+  if (status) { toast(status); return; }
+  const drinks = [['Cà phê đen',15000],['Cà phê sữa đá',20000]];
+  storyChoice('CÀ PHÊ BẾN 07','Một ly hồi 5% máu và giúp tỉnh rượu.',
+    [...drinks.map(([name,price]) => name + ' · ' + fmtMoney(skPrice(price))), 'Để lần sau'], i => {
+      if (!drinks[i] || !benAtCounter() || benCounterStatus()) return;
+      const [name,price] = drinks[i];
+      if (!clPay(price)) return;
+      const worker = BEN_CREWS[0].peds.find(p => p.job && !p.job.slot);
+      benPhase(worker,'serve',1.5,'serve');
+      benLine(worker,'Cà phê của anh đây!');
+      clCoffee(name); CLP.act = 'drink'; CLP.actT = 2.2;
+    });
+}

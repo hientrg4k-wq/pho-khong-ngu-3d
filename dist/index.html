@@ -6388,7 +6388,21 @@ function canEnter(v) {
 }
 function nearestEnterable() {
   let best = null, bd = 1e9;
-  for (const v of vehicles) { if (!canEnter(v)) continue; const d = dist(P.x, P.y, v.x, v.y) - v.d.L * 0.5; if (d < 34 && d < bd) { bd = d; best = v; } }
+  const atBen = P.x>=2706 && P.x<=3014 && P.y>=3586 && P.y<=3894;
+  for (const v of vehicles) {
+    if (!canEnter(v)) continue;
+    let d = dist(P.x,P.y,v.x,v.y)-v.d.L*0.5;
+    if (!(d<34)) continue;
+    if (atBen) {
+      // Parallel bays: the next SUV's nose can be longer than our hatch.
+      // Rank by the nearest point on each oriented body, keeping the reach.
+      const c=Math.cos(v.a), s=Math.sin(v.a), dx=P.x-v.x, dy=P.y-v.y;
+      const u=Math.max(0,Math.abs(dx*c+dy*s)-v.d.L*0.5);
+      const w=Math.max(0,Math.abs(dy*c-dx*s)-v.d.W*0.5);
+      d=u*u+w*w;
+    }
+    if (d<bd) { bd=d; best=v; }
+  }
   return best;
 }
 function tryAction() {
@@ -7135,10 +7149,19 @@ function attractUpdate(dt) {
 }
 
 /* ---------------- save ---------------- */
+// A visit to Bến 07 runs independently of regular progression and records.
+// Settings such as the player's chosen quality level are still available.
+// Access localStorage inside the callers' try/catch (private browsing).
+const BEN_DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ben') === '1';
+const gameProgress = {
+  getItem(k) { return BEN_DEMO ? null : localStorage.getItem(k); },
+  setItem(k,v) { if (!BEN_DEMO) localStorage.setItem(k,v); },
+  removeItem(k) { if (!BEN_DEMO) localStorage.removeItem(k); }
+};
 const SAVE_KEY = 'pho-khong-ngu-v1';
 function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
-function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); localStorage.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
-function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
+function save() { if (BEN_DEMO || ZG.on) return; try { gameProgress.setItem(SAVE_KEY, JSON.stringify(saveData())); gameProgress.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
+function loadSave() { try { const s = JSON.parse(gameProgress.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
 /* ---------------- weather: rain at night ----------------
@@ -21212,7 +21235,7 @@ const ZSCALE = { tank: 1.55, king: 3 };
 const zScale = z => ZSCALE[z.kind] || 1;
 const zHeavy = z => z.kind === 'tank' || z.kind === 'king';
 const ZG = { on: false, wave: 0, kills: 0, score: 0, turned: 0, breakT: 0, toSpawn: 0, spawnT: 0, runnerP: 0, tanks: 0, groanT: 0, panicT: 0, best: { score: 0, wave: 0, kills: 0 } };
-try { const b = JSON.parse(localStorage.getItem('pkn-zbest') || 'null'); if (b && typeof b.score === 'number') ZG.best = b; } catch (e) { /* storage unavailable */ }
+try { const b = JSON.parse(gameProgress.getItem('pkn-zbest') || 'null'); if (b && typeof b.score === 'number') ZG.best = b; } catch (e) { /* storage unavailable */ }
 
 /* ---------- pickups: guns, health, armor ---------- */
 const ITEMS = [];
@@ -22024,7 +22047,7 @@ function zombieHelpTarget() {
 function saveZBest() {
   ZG.newBest = ZG.score > 0 && ZG.score > ZG.best.score;
   if (ZG.newBest) ZG.best = { score: ZG.score, wave: ZG.wave, kills: ZG.kills };
-  try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
+  try { gameProgress.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* ignore */ }
 }
 function blastCombat(x, y, v) {
   for (const z of zombies) {
@@ -23711,8 +23734,8 @@ function garageRestore(list) {
 /* ---------- night race records and the ghost of the best run ---------- */
 const RACE_TRACKS = [{ name: 'Chặng Bờ Sông', seed: 11 }, { name: 'Chặng Phố Đêm', seed: 23 }, { name: 'Chặng Xuyên Thành', seed: 37 }];
 const RACE = { next: 0, best: [] };
-try { const r = JSON.parse(localStorage.getItem('pkn-race') || 'null'); if (r && r.v === 2 && Array.isArray(r.best)) { RACE.next = r.next | 0; RACE.best = r.best; } } catch (e) { /* storage unavailable */ }
-function raceSave() { try { localStorage.setItem('pkn-race', JSON.stringify({ v: 2, next: RACE.next, best: RACE.best })); } catch (e) { /* full or unavailable */ } }
+try { const r = JSON.parse(gameProgress.getItem('pkn-race') || 'null'); if (r && r.v === 2 && Array.isArray(r.best)) { RACE.next = r.next | 0; RACE.best = r.best; } } catch (e) { /* storage unavailable */ }
+function raceSave() { try { gameProgress.setItem('pkn-race', JSON.stringify({ v: 2, next: RACE.next, best: RACE.best })); } catch (e) { /* full or unavailable */ } }
 const fmtRace = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
 function raceTrackInfo() {
   const i = RACE.next % RACE_TRACKS.length, b = RACE.best[i];
@@ -24249,7 +24272,7 @@ function hqRestore(d) {
 const SLOT_N = 5, SLOT_KEY = 'pkn-slot-';
 const SLOTS = { mode: 'save', from: 'pause' };
 function slotRead(i) {
-  try { const s = JSON.parse(localStorage.getItem(SLOT_KEY + i) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; }
+  try { const s = JSON.parse(gameProgress.getItem(SLOT_KEY + i) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; }
 }
 // the name of the place on the big map nearest to a point
 function placeName(x, y) {
@@ -24258,10 +24281,11 @@ function placeName(x, y) {
   return best ? best.t : 'THÀNH PHỐ';
 }
 function slotWrite(i) {
+  if (BEN_DEMO) return false;
   const d = saveData(), v = P.car;
   d.pos = v ? { x: v.x, y: v.y, a: v.a } : { x: P.x, y: P.y, a: P.a };
   d.meta = { t: Date.now(), place: placeName(d.pos.x, d.pos.y), gang: G.gang };
-  try { localStorage.setItem(SLOT_KEY + i, JSON.stringify(d)); return true; } catch (e) { return false; }
+  try { gameProgress.setItem(SLOT_KEY + i, JSON.stringify(d)); return true; } catch (e) { return false; }
 }
 function slotText(i, s) {
   if (!s) return 'Ô ' + (i + 1) + ' · trống';
@@ -24271,6 +24295,7 @@ function slotText(i, s) {
   return 'Ô ' + (i + 1) + ' · ' + when + ' · ' + (m.place || '') + ' · ' + fmtMoney(s.money) + ' · ' + (s.done || 0) + ' việc' + gang;
 }
 function openSaves(mode, from) {
+  if (BEN_DEMO) return;
   SLOTS.mode = mode; SLOTS.from = from;
   if (from === 'pause') { showScreen('pause', false); G.state = 'saves'; }
   showScreen('saveScreen', true); slotsRender();
@@ -24303,7 +24328,7 @@ function slotSave(i) {
 }
 function slotLoad(i) {
   const s = slotRead(i); if (!s) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { toast('Không tải được (trình duyệt chặn bộ nhớ)'); return; }
+  try { gameProgress.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { toast('Không tải được (trình duyệt chặn bộ nhớ)'); return; }
   showScreen('saveScreen', false); showScreen('pause', false);
   if (G.mission) endMission(false, '', 0, true);
   if (P.car) exitCar(true);
@@ -24329,7 +24354,7 @@ function hasSlots() { for (let i = 0; i < SLOT_N; i++) if (slotRead(i)) return t
    ===================================================================== */
 const XF_BAK = 'pkn-bak', XF_URL = 'https://hientrg4k-wq.github.io/pho-khong-ngu-3d/', XF_MAX = 3e6;
 const XF = { from: 'pause', got: null, busy: false };
-const xfGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, xfJ = k => { try { return JSON.parse(xfGet(k) || 'null'); } catch (e) { return null; } };
+const xfGet = k => { try { return gameProgress.getItem(k); } catch (e) { return null; } }, xfJ = k => { try { return JSON.parse(xfGet(k) || 'null'); } catch (e) { return null; } };
 /* ---------- packing ---------- */
 // everything that makes up the progress of this device
 function xfLocal() { const s = loadSave(); return s && { v: 1, t: +xfGet('pkn-luc') || 0, s, st: STORY.done, sf: STORY.f, race: xfRace(), kara: xfJ('pkn-kara'), zb: xfJ('pkn-zbest') }; }
@@ -24385,14 +24410,15 @@ function xfMerge(x, y) {
 }
 /* ---------- putting a save in place ---------- */
 function xfApply(o, noBak) {
+  if (BEN_DEMO) return false;
   try {
-    const old = xfLocal(); if (old && !noBak) localStorage.setItem(XF_BAK, JSON.stringify(old));
-    localStorage.setItem(SAVE_KEY, JSON.stringify(o.s)); localStorage.setItem('pkn-md', '1'); localStorage.setItem('pkn-luc', String(o.t || Date.now()));
+    const old = xfLocal(); if (old && !noBak) gameProgress.setItem(XF_BAK, JSON.stringify(old));
+    gameProgress.setItem(SAVE_KEY, JSON.stringify(o.s)); gameProgress.setItem('pkn-md', '1'); gameProgress.setItem('pkn-luc', String(o.t || Date.now()));
   } catch (e) { toast('Không ghi được (trình duyệt chặn bộ nhớ)'); return false; }
   STORY.done = clamp(o.st | 0, 0, STORY_N); if (o.sf && typeof o.sf === 'object') for (const k in STORY.f) if (o.sf[k] !== undefined && typeof o.sf[k] === typeof STORY.f[k]) STORY.f[k] = o.sf[k]; storySave();
   if (o.race && Array.isArray(o.race.best)) { RACE.next = Math.max(0, o.race.next | 0); const mine = RACE.best; RACE.best = o.race.best.map((q, i) => !q || !(q.t > 0) ? null : mine[i] && mine[i].t === q.t ? mine[i] : { t: q.t, g: [], s: Array.isArray(q.s) ? q.s : [] }); raceSave(); }
-  if (o.kara && typeof o.kara === 'object') { CLP.best = o.kara; try { localStorage.setItem('pkn-kara', JSON.stringify(o.kara)); } catch (e) { /* full */ } }
-  if (o.zb && typeof o.zb.score === 'number') { ZG.best = { score: o.zb.score, wave: o.zb.wave | 0, kills: o.zb.kills | 0 }; try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* full */ } }
+  if (o.kara && typeof o.kara === 'object') { CLP.best = o.kara; try { gameProgress.setItem('pkn-kara', JSON.stringify(o.kara)); } catch (e) { /* full */ } }
+  if (o.zb && typeof o.zb.score === 'number') { ZG.best = { score: o.zb.score, wave: o.zb.wave | 0, kills: o.zb.kills | 0 }; try { gameProgress.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* full */ } }
   return true;
 }
 function xfUse(o, msg, noBak) {
@@ -29652,8 +29678,8 @@ const STORY_KEY = 'pkn-story';
 const STORY = { done: 0, live: null, next: null, endT: 0, endBig: null, actors: [], cars: [], crews: [], bars: 0, barsOn: false, subs: [], sub: null, subT: 0, clock: undefined, rain: undefined, blot: undefined, fails: 0, auto: false, retry: null,
   f: { ally: -1, spared: false, na: false, saved: 0 } };   // f: the choices of the story (6zd-story2.js), kept in 'pkn-story2'
 const STORY_N = 20, STORY_GAP = 0.6;   // seconds between two story missions
-try { STORY.done = clamp(parseInt(localStorage.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(localStorage.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
-function storySave() { try { localStorage.setItem(STORY_KEY, String(STORY.done)); localStorage.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
+try { STORY.done = clamp(parseInt(gameProgress.getItem(STORY_KEY), 10) || 0, 0, STORY_N); Object.assign(STORY.f, JSON.parse(gameProgress.getItem('pkn-story2') || '{}')); } catch (e) { /* ignore */ }
+function storySave() { try { gameProgress.setItem(STORY_KEY, String(STORY.done)); gameProgress.setItem('pkn-story2', JSON.stringify(STORY.f)); } catch (e) { /* ignore */ } }
 const STORY_SHOP = () => CONTACTS.find(c => c.id === 'truy');            // Chú Sáu's shop in the centre
 const THAO_LOOK = { shirt: '#e88fb0', pants: '#2b2b33', skin: '#efcfae', hair: '#2a1a12', hat: false, fem: true };
 for (const c of CONTACTS) if (c.who && !c.look.who) c.look.who = c.who;   // the body goes by the name (rpOf)
@@ -33725,7 +33751,7 @@ function benJob(p,J,dt) {
    với nhạc tự tổng hợp, chữ bài hát tự viết.
    ===================================================================== */
 const CLP = { sit: null, drunk: 0, act: null, actT: 0, beer: 0, drinks: 0, meals: 0, fell: 0, best: {} };
-try { CLP.best = JSON.parse(localStorage.getItem('pkn-kara') || '{}') || {}; } catch (e) { /* storage unavailable */ }
+try { CLP.best = JSON.parse(gameProgress.getItem('pkn-kara') || '{}') || {}; } catch (e) { /* storage unavailable */ }
 const CL_BEER = 20000, CL_SNACK = 40000, CL_ROOM = 100000, CL_TICKET = 150000, CL_SHOT = 50000, CL_COCKTAIL = 70000, CL_FLOOR = 50000, CL_COFFEE = 25000, CL_TEA = 5000;
 // what people at the café talk about: tips about the city (some filled in from the venues)
 const CL_GOSSIP = [
@@ -33769,6 +33795,7 @@ function clNearV() {
 const clKey = () => (IN.touch ? 'CHẠM ĐỘI: ' : 'NHẤN G: ');
 function clOpenStr(V) { return V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', '); }
 function clHint() {
+  if (benAtCounter() && !KARA.on && !BI.on && !MGM.on) return benCounterStatus() || clKey() + 'GỌI CÀ PHÊ BẾN 07';
   if (KARA.on) return 'ĐANG ' + (KARA.club ? 'NHẢY' : 'HÁT') + ' · ' + (IN.touch ? 'CHẠM' : 'SPACE') + ' ĐÚNG NHỊP · ' + (IN.touch ? 'CHẠM ✕' : 'ESC') + (KARA.outdoor ? ' THÔI NHẢY' : ' RA VỀ');
   if (BI.on) return biHint();
   if (MGM.on) return lhHint();
@@ -33827,6 +33854,7 @@ function clAction() {
   if (MGM.on) { mgHit(); return true; }
   if (CLP.sit && CLP.sit.tr) { trMenu(); return true; }
   if (CLP.sit) { if (CLP.sit.th) clStand(); else clSitMenu(); return true; }
+  if (benAtCounter()) { benOrder(); return true; }
   if (troAction() || xomAction() || ciAction() || trAction() || lhAction() || cvAction() || cnAction() || aerAction() || ghoAction() || tnAction() || gtAction() || placeAction() || ruAction() || boatAction() || dpAction() || ddAction() || cuuAction() || prAction() || seAction() || tagAction() || honAction() || btAction() || kmAction() || nnAction() || kqAction()) return true;
   { const p = nvRongNear(); if (p) { nvRongMenu(p); return true; } }
   const N = clNearV(); if (!N) return tetAction() || tvnGaze();
@@ -34097,7 +34125,7 @@ function karaFinish() {
   if (!S.club && pct >= 85) prize = 50000; else if (S.club && pct >= 80) prize = 80000;
   if (prize) { G.money += prize; sfxCash(); }
   const rec = !CLP.best[S.key] || pct > CLP.best[S.key];
-  if (rec) { CLP.best[S.key] = pct; try { localStorage.setItem('pkn-kara', JSON.stringify(CLP.best)); } catch (e) { /* storage unavailable */ } }
+  if (rec) { CLP.best[S.key] = pct; try { gameProgress.setItem('pkn-kara', JSON.stringify(CLP.best)); } catch (e) { /* storage unavailable */ } }
   if (S.club) CLP.drunk = Math.min(1.2, CLP.drunk + 0.15);
   KARA.res = { pct, rank, prize, rec, t: 3.6 }; KARA.played++;
 }
@@ -34232,6 +34260,38 @@ function drawKaraOut(c, W, H, t, beatP) {
   }
 }
 function hangoutUpdate(dt, rdt) { clDrunkTick(dt); karaTick(rdt === undefined ? dt : rdt); karaMusic(); }
+
+// Side of the counter facing the parking lot. Keep the existing shop input
+// and price/health rules, and never sell through the rear wall or in a panic.
+function benAtCounter() {
+  return P.active && !P.car && !P.board && !P.alight && !P.jack && !(P.downT>0) &&
+    !G.over && !ZG.on && !HORDE.on && !CLP.sit && P.x >= 2960 && P.x <= 2983 &&
+    P.y >= 3651 && P.y <= 3689 && !(P.z > 3);
+}
+function benCounterStatus() {
+  const V = BEN_CREWS[0];
+  if (!benShift(V.k,G.clock/60)) return 'Quán mở từ 5 giờ 30 đến 23 giờ';
+  if (G.stars || gunAiming() || V.alarm > G.t) return 'Đợi khu phố yên rồi quay lại nhé';
+  const worker = V.peds.find(p => p.state === 'job' && p.job && !p.job.slot);
+  if (worker && ['listen','receive','pour','serve'].includes(worker.job.stage)) return 'Chờ một chút, quầy đang bận';
+  if (!worker || worker.job.stage !== 'prep') return 'Đợi người bán quay lại quầy nhé';
+  return '';
+}
+function benOrder() {
+  const status = benCounterStatus();
+  if (status) { toast(status); return; }
+  const drinks = [['Cà phê đen',15000],['Cà phê sữa đá',20000]];
+  storyChoice('CÀ PHÊ BẾN 07','Một ly hồi 5% máu và giúp tỉnh rượu.',
+    [...drinks.map(([name,price]) => name + ' · ' + fmtMoney(skPrice(price))), 'Để lần sau'], i => {
+      if (!drinks[i] || !benAtCounter() || benCounterStatus()) return;
+      const [name,price] = drinks[i];
+      if (!clPay(price)) return;
+      const worker = BEN_CREWS[0].peds.find(p => p.job && !p.job.slot);
+      benPhase(worker,'serve',1.5,'serve');
+      benLine(worker,'Cà phê của anh đây!');
+      clCoffee(name); CLP.act = 'drink'; CLP.actT = 2.2;
+    });
+}
 'use strict';
 /* =====================================================================
    Nhà mở cửa (người dùng yêu cầu: mở một số căn nhà, đi vào trong được, làm ngay trên bản đồ chính).
@@ -44132,7 +44192,7 @@ const mdOn = () => !!(G.mission && G.mission.id === 'story' && G.mission.nv === 
 function mdBoot(fresh) {
   const had = !!loadSave(); startGame(fresh); if (G.state !== 'play' || window.NO_MODAU) return;
   if (!fresh && had && HT.md !== 1) return;   // (HT.md 1: left in the middle of the opening)
-  let seen = false; try { seen = localStorage.getItem('pkn-md') === '1'; } catch (e) { /* ignore */ }
+  let seen = false; try { seen = gameProgress.getItem('pkn-md') === '1'; } catch (e) { /* ignore */ }
   if (!seen) return mdStart();
   storyChoice('CHƠI TỪ ĐẦU', 'Anh đã xem cảnh mở đầu rồi.', ['Xem lại từ đầu', 'Bỏ qua, vào phố luôn'], i => { if (i) mdDone(true); else mdStart(); });
 }
@@ -44264,7 +44324,7 @@ function mdMorning() {
   HOMES.skip += add; G.clock = clockFromWall(now + HOMES.skip);
 }
 function mdDone(skip) {
-  try { localStorage.setItem('pkn-md', '1'); } catch (e) { /* ignore */ }
+  try { gameProgress.setItem('pkn-md', '1'); } catch (e) { /* ignore */ }
   G.clockLock = null; mdMorning(); STORY.clock = undefined; G.tut = 3; HT.md = 2; HT.thug = 1; HT.c.modau = 1; MD.n++;
   if (skip) mdMoney(20000); G.money += 50000; if (SKL.money !== null) SKL.money += 50000;
   for (const v of vehicles) if (v.owned && v.type === 'hatch') v.mission = false;
@@ -44272,6 +44332,60 @@ function mdDone(skip) {
   toast(IN.touch ? 'Ô HÀNH TRÌNH dưới bản đồ nhỏ luôn chỉ việc nên làm tiếp. Chạm vào để xem.' : 'Ô HÀNH TRÌNH ở góc phải luôn chỉ việc nên làm tiếp. Bấm H để xem.', 6);
 }
 function mdTick(dt) { if (MD.t > 0 && (MD.t -= dt) <= 0 && MD.el) MD.el.hidden = true; }
+
+// A separate launch link for the two blocks at Bến 07. The ordinary title
+// and the opening mission stay available at the original address.
+function benMenu() {
+  if (!BEN_DEMO) return;
+  const play = $('playBtn');
+  play.textContent = 'DẠO PHỐ LÚC CHIỀU';
+  for (const id of ['loadBtn','newBtn','xfBtn','zomBtn','pSave','pLoad','zBest']) $(id).hidden = true;
+  if ($('benRain')) return;
+  document.querySelector('#title .kicker').textContent = 'BẾN 07 · KHU PHỐ MẪU';
+  document.querySelector('#title .tag').textContent = 'Gọi cà phê, lái xe dọc bờ kênh hoặc thử sức với ba người đòi nợ. Chơi thử ở đây không ghi vào bản lưu chính.';
+  const buttons = document.createDocumentFragment();
+  for (const [id, label, mode] of [['benRain','ĐÊM MƯA','rain'],['benFight','ĐÁNH Ở BÃI XE','fight']]) {
+    const b = document.createElement('button');
+    b.id = id; b.className = 'btn ghost'; b.textContent = label;
+    b.addEventListener('click', () => benVisit(mode));
+    buttons.appendChild(b);
+  }
+  play.after(buttons);
+}
+function benVisit(mode) {
+  startGame(true);
+  if (G.state !== 'play') return;
+  // Transient staff state and alarms must not survive a trip to the title.
+  G.fightT = 0;
+  for (const V of BEN_CREWS) {
+    clDismiss(V); V.order = null; V.alarm = V.coolT = 0;
+  }
+  CL.t = 0;
+  G.tut = 3;
+  toastQ.length = 0;
+  const rain = mode === 'rain';
+  WEATHER.pick = WEATHER.kind = rain ? 'rain' : 'clear';
+  const w = WX[WEATHER.kind];
+  G.clock = G.clockLock = rain ? 19*60+35 : 17*60+35;
+  G.rain = w.rain; G.wet = rain ? 0.88 : 0; G.cloud = w.cloud; G.fog = w.fog; G.wind = w.wind;
+  G.flash = G.thunderT = 0;
+  weaponRestore({ w:'fist', a:{ pistol:48, shotgun:16 }, armor:50 });
+  CAM.mode = 0;
+  if (mode === 'fight') {
+    // Reuse the opening encounter so it can continue into the chase.
+    storyPlace(START.x+30, START.y+30, Math.atan2(20,40));
+    mdStart('danh');
+    G.clock = G.clockLock;
+    mdHelp(IN.touch ? 'ĐẤM để tấn công · giữ ĐỠ · giữ ĐỔI để lấy súng' : 'Chuột trái để đấm · chuột phải để đỡ · giữ Tab để chọn súng');
+    return;
+  }
+  storyPlace(2930,3681,0.025);
+  const car = mdCar();
+  car.color = '#e8a33a';
+  P.lastCar = car;
+  toast(IN.touch ? 'Đến quầy và chạm ĐỘI để gọi món · chạm XE để lên xe' :
+    'Đến quầy và nhấn G để gọi món · nhấn F cạnh xe để lái', 5);
+}
 /* =====================================================================
    6zzy-hanhtrinh.js: HÀNH TRÌNH (người dùng chọn: "luôn hiện mục tiêu kế tiếp, có mốc mở khóa, cân lại tiền").
    HT_CH: 5 chặng, mỗi chặng các mục tiêu { id, t: chữ, w: cách làm, n: bao nhiêu, v: () => đã được, at: () => chỗ,
@@ -44413,7 +44527,7 @@ const htNum = q => q.n > 1 ? htVal(q) + '/' + q.n : '';
 /* ---------- the box on the screen ---------- */
 function htHud() {
   let el = HT.el; if (!el) { const tr = document.getElementById('tr'); if (!tr) return; el = HT.el = document.createElement('button'); el.id = 'htBox'; el.type = 'button'; el.innerHTML = '<span><i></i><b></b></span><strong></strong><u><em></em></u><small></small>'; el.addEventListener('click', () => { sfxClick(); if (!gonOpen(el)) htQuick(); }); tr.appendChild(el); }
-  const q = !G.mission && !ZG.on && G.state !== 'title' && HT.md !== 1 ? htNow() : null; if (el.hidden === !!q) el.hidden = !q; if (!q) { HT.key = ''; return; }
+  const q = !BEN_DEMO && !G.mission && !ZG.on && G.state !== 'title' && HT.md !== 1 ? htNow() : null; if (el.hidden === !!q) el.hidden = !q; if (!q) { HT.key = ''; return; }
   const C = htCh(), pay = q.id.startsWith('no'), f = pay ? clamp(G.money / htDue(), 0, 1) : htVal(q) / q.n, n = C.L.length - htLeftL().length, fl = HT.flash > G.t, key = [q.id, Math.round(f * 40), n, fl, HT.ch, htNum(q)].join('|'); if (key === HT.key) return; HT.key = key;
   const [T, N, B, W] = el.children; T.children[0].textContent = 'CHẶNG ' + (HT.ch + 1) + ' · ' + C.name; T.children[1].textContent = n + '/' + C.L.length; N.textContent = q.t + (htNum(q) ? ' · ' + htNum(q) : ''); B.firstChild.style.transform = 'scaleX(' + f.toFixed(3) + ')';
   W.textContent = pay && f >= 1 ? 'Đủ tiền rồi! ' + (IN.touch ? 'Chạm vào đây để trả' : 'Bấm H để trả') : q.w; el.classList.toggle('new', fl);
@@ -48239,7 +48353,7 @@ function quitToTitle() {
   showScreen('pause', false); showScreen('mapScreen', false); EL.hud.hidden = true; EL.touch.hidden = true;
   G.state = 'title'; G.attract = null; showScreen('title', true);
   const s = loadSave(); $('playBtn').textContent = s ? 'CHƠI TIẾP' : 'CHƠI NGAY'; $('newBtn').hidden = !s; $('loadBtn').hidden = !hasSlots();
-  showZBest();
+  showZBest(); benMenu();
 }
 function showZBest() {
   const b = ZG.best, el = $('zBest');
@@ -48247,7 +48361,7 @@ function showZBest() {
   el.textContent = 'Kỷ lục Đêm Zombie: ' + fmtInt(b.score) + ' điểm · đợt ' + b.wave;
 }
 $('pSet').addEventListener('click', () => { sfxClick(); const b = $('pSetBox'); b.hidden = !b.hidden; $('pSet').setAttribute('aria-expanded', String(!b.hidden)); $('pSet').textContent = b.hidden ? 'CÀI ĐẶT ▾' : 'CÀI ĐẶT ▴'; });
-$('playBtn').addEventListener('click', () => mdBoot(false));
+$('playBtn').addEventListener('click', () => BEN_DEMO ? benVisit('walk') : mdBoot(false));
 $('newBtn').addEventListener('click', () => mdBoot(true));
 $('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
@@ -48524,12 +48638,12 @@ function gpuLost(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (GPU_LOST.on) return; GPU_LOST.on = true;
   try {
-    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); localStorage.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
+    if (G.state === 'play' && P.active && !ZG.on && !G.over) { save(); gameProgress.setItem('pkn-resume', JSON.stringify({ px: P.x, py: P.y, t: Date.now() })); }
     localStorage.setItem('pkn-gfx', GFX.level === 'high' ? 'mid' : 'low');
   } catch (e) { /* storage unavailable */ }
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(8,10,16,.88);color:#fff;font:600 17px system-ui,sans-serif;text-align:center;padding:24px';
-  d.textContent = 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
+  d.textContent = BEN_DEMO ? 'Đang tải lại Bến 07 với đồ họa nhẹ hơn…' : 'Card đồ họa bị quá tải. Đã lưu game, đang tải lại với đồ họa nhẹ hơn…';
   document.body.appendChild(d);
   setTimeout(() => { try { location.reload(); } catch (e) { /* stays on the message */ } }, 1500);
 }
@@ -48538,20 +48652,20 @@ cv.addEventListener('webglcontextrestored', () => { try { location.reload(); } c
 // after a reload for a lost card: back into the game where the player stood (two minutes at most)
 function resumeData(data) {
   let r = null;
-  try { r = JSON.parse(localStorage.getItem('pkn-resume') || 'null'); localStorage.removeItem('pkn-resume'); } catch (e) { r = null; }
+  try { r = JSON.parse(gameProgress.getItem('pkn-resume') || 'null'); gameProgress.removeItem('pkn-resume'); } catch (e) { r = null; }
   if (!r || !(Date.now() - r.t < 120000) || (data && data.inGame) || !loadSave()) return data;
   GPU_LOST.resumed = true;
   return Object.assign({}, data, { inGame: true, px: r.px, py: r.py });
 }
 function boot(data) {
   if (booted) return; booted = true;
-  data = resumeData(data);
+  data = BEN_DEMO ? null : resumeData(data);
   resize(); buildMap(); fillKeys();
   if (!initRenderer()) { $('nogl').hidden = false; $('title').hidden = true; return; }
   const s = loadSave();
   if (s) { $('playBtn').textContent = 'CHƠI TIẾP'; $('newBtn').hidden = false; }
-  $('loadBtn').hidden = !hasSlots(); xfBoot();
-  showZBest();
+  $('loadBtn').hidden = !hasSlots(); if (!BEN_DEMO) xfBoot();
+  showZBest(); benMenu();
   cam.x = START.x + 260; cam.y = START.y - 420;
   for (let k = 0; k < 70; k++) spawnerTick(true);
   G.attractT = 0; attractUpdate(0);

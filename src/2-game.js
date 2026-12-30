@@ -1171,7 +1171,21 @@ function canEnter(v) {
 }
 function nearestEnterable() {
   let best = null, bd = 1e9;
-  for (const v of vehicles) { if (!canEnter(v)) continue; const d = dist(P.x, P.y, v.x, v.y) - v.d.L * 0.5; if (d < 34 && d < bd) { bd = d; best = v; } }
+  const atBen = P.x>=2706 && P.x<=3014 && P.y>=3586 && P.y<=3894;
+  for (const v of vehicles) {
+    if (!canEnter(v)) continue;
+    let d = dist(P.x,P.y,v.x,v.y)-v.d.L*0.5;
+    if (!(d<34)) continue;
+    if (atBen) {
+      // Parallel bays: the next SUV's nose can be longer than our hatch.
+      // Rank by the nearest point on each oriented body, keeping the reach.
+      const c=Math.cos(v.a), s=Math.sin(v.a), dx=P.x-v.x, dy=P.y-v.y;
+      const u=Math.max(0,Math.abs(dx*c+dy*s)-v.d.L*0.5);
+      const w=Math.max(0,Math.abs(dy*c-dx*s)-v.d.W*0.5);
+      d=u*u+w*w;
+    }
+    if (d<bd) { bd=d; best=v; }
+  }
   return best;
 }
 function tryAction() {
@@ -1918,10 +1932,19 @@ function attractUpdate(dt) {
 }
 
 /* ---------------- save ---------------- */
+// A visit to Bến 07 runs independently of regular progression and records.
+// Settings such as the player's chosen quality level are still available.
+// Access localStorage inside the callers' try/catch (private browsing).
+const BEN_DEMO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ben') === '1';
+const gameProgress = {
+  getItem(k) { return BEN_DEMO ? null : localStorage.getItem(k); },
+  setItem(k,v) { if (!BEN_DEMO) localStorage.setItem(k,v); },
+  removeItem(k) { if (!BEN_DEMO) localStorage.removeItem(k); }
+};
 const SAVE_KEY = 'pho-khong-ngu-v1';
 function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
-function save() { if (ZG.on) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData())); localStorage.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
-function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
+function save() { if (BEN_DEMO || ZG.on) return; try { gameProgress.setItem(SAVE_KEY, JSON.stringify(saveData())); gameProgress.setItem('pkn-luc', String(Date.now())); } catch (e) { /* storage unavailable */ } }
+function loadSave() { try { const s = JSON.parse(gameProgress.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
 /* ---------------- weather: rain at night ----------------

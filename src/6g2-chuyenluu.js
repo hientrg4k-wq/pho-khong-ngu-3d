@@ -12,7 +12,7 @@
    ===================================================================== */
 const XF_BAK = 'pkn-bak', XF_URL = 'https://hientrg4k-wq.github.io/pho-khong-ngu-3d/', XF_MAX = 3e6;
 const XF = { from: 'pause', got: null, busy: false };
-const xfGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, xfJ = k => { try { return JSON.parse(xfGet(k) || 'null'); } catch (e) { return null; } };
+const xfGet = k => { try { return gameProgress.getItem(k); } catch (e) { return null; } }, xfJ = k => { try { return JSON.parse(xfGet(k) || 'null'); } catch (e) { return null; } };
 /* ---------- packing ---------- */
 // everything that makes up the progress of this device
 function xfLocal() { const s = loadSave(); return s && { v: 1, t: +xfGet('pkn-luc') || 0, s, st: STORY.done, sf: STORY.f, race: xfRace(), kara: xfJ('pkn-kara'), zb: xfJ('pkn-zbest') }; }
@@ -68,14 +68,15 @@ function xfMerge(x, y) {
 }
 /* ---------- putting a save in place ---------- */
 function xfApply(o, noBak) {
+  if (BEN_DEMO) return false;
   try {
-    const old = xfLocal(); if (old && !noBak) localStorage.setItem(XF_BAK, JSON.stringify(old));
-    localStorage.setItem(SAVE_KEY, JSON.stringify(o.s)); localStorage.setItem('pkn-md', '1'); localStorage.setItem('pkn-luc', String(o.t || Date.now()));
+    const old = xfLocal(); if (old && !noBak) gameProgress.setItem(XF_BAK, JSON.stringify(old));
+    gameProgress.setItem(SAVE_KEY, JSON.stringify(o.s)); gameProgress.setItem('pkn-md', '1'); gameProgress.setItem('pkn-luc', String(o.t || Date.now()));
   } catch (e) { toast('Không ghi được (trình duyệt chặn bộ nhớ)'); return false; }
   STORY.done = clamp(o.st | 0, 0, STORY_N); if (o.sf && typeof o.sf === 'object') for (const k in STORY.f) if (o.sf[k] !== undefined && typeof o.sf[k] === typeof STORY.f[k]) STORY.f[k] = o.sf[k]; storySave();
   if (o.race && Array.isArray(o.race.best)) { RACE.next = Math.max(0, o.race.next | 0); const mine = RACE.best; RACE.best = o.race.best.map((q, i) => !q || !(q.t > 0) ? null : mine[i] && mine[i].t === q.t ? mine[i] : { t: q.t, g: [], s: Array.isArray(q.s) ? q.s : [] }); raceSave(); }
-  if (o.kara && typeof o.kara === 'object') { CLP.best = o.kara; try { localStorage.setItem('pkn-kara', JSON.stringify(o.kara)); } catch (e) { /* full */ } }
-  if (o.zb && typeof o.zb.score === 'number') { ZG.best = { score: o.zb.score, wave: o.zb.wave | 0, kills: o.zb.kills | 0 }; try { localStorage.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* full */ } }
+  if (o.kara && typeof o.kara === 'object') { CLP.best = o.kara; try { gameProgress.setItem('pkn-kara', JSON.stringify(o.kara)); } catch (e) { /* full */ } }
+  if (o.zb && typeof o.zb.score === 'number') { ZG.best = { score: o.zb.score, wave: o.zb.wave | 0, kills: o.zb.kills | 0 }; try { gameProgress.setItem('pkn-zbest', JSON.stringify(ZG.best)); } catch (e) { /* full */ } }
   return true;
 }
 function xfUse(o, msg, noBak) {

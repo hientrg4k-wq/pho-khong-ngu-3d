@@ -8,7 +8,7 @@
 const SLOT_N = 5, SLOT_KEY = 'pkn-slot-';
 const SLOTS = { mode: 'save', from: 'pause' };
 function slotRead(i) {
-  try { const s = JSON.parse(localStorage.getItem(SLOT_KEY + i) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; }
+  try { const s = JSON.parse(gameProgress.getItem(SLOT_KEY + i) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; }
 }
 // the name of the place on the big map nearest to a point
 function placeName(x, y) {
@@ -17,10 +17,11 @@ function placeName(x, y) {
   return best ? best.t : 'THÀNH PHỐ';
 }
 function slotWrite(i) {
+  if (BEN_DEMO) return false;
   const d = saveData(), v = P.car;
   d.pos = v ? { x: v.x, y: v.y, a: v.a } : { x: P.x, y: P.y, a: P.a };
   d.meta = { t: Date.now(), place: placeName(d.pos.x, d.pos.y), gang: G.gang };
-  try { localStorage.setItem(SLOT_KEY + i, JSON.stringify(d)); return true; } catch (e) { return false; }
+  try { gameProgress.setItem(SLOT_KEY + i, JSON.stringify(d)); return true; } catch (e) { return false; }
 }
 function slotText(i, s) {
   if (!s) return 'Ô ' + (i + 1) + ' · trống';
@@ -30,6 +31,7 @@ function slotText(i, s) {
   return 'Ô ' + (i + 1) + ' · ' + when + ' · ' + (m.place || '') + ' · ' + fmtMoney(s.money) + ' · ' + (s.done || 0) + ' việc' + gang;
 }
 function openSaves(mode, from) {
+  if (BEN_DEMO) return;
   SLOTS.mode = mode; SLOTS.from = from;
   if (from === 'pause') { showScreen('pause', false); G.state = 'saves'; }
   showScreen('saveScreen', true); slotsRender();
@@ -62,7 +64,7 @@ function slotSave(i) {
 }
 function slotLoad(i) {
   const s = slotRead(i); if (!s) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { toast('Không tải được (trình duyệt chặn bộ nhớ)'); return; }
+  try { gameProgress.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { toast('Không tải được (trình duyệt chặn bộ nhớ)'); return; }
   showScreen('saveScreen', false); showScreen('pause', false);
   if (G.mission) endMission(false, '', 0, true);
   if (P.car) exitCar(true);
