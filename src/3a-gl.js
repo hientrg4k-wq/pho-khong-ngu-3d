@@ -231,6 +231,11 @@ uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform 
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
 uniform float uLocal, uFinish, uDayAir;
+uniform sampler2D uBenMap;
+uniform vec4 uBen; // camera blend, lamp level, sunset, rain
+vec2 benUV(vec2 p) {
+  return clamp((p-vec2(2160.0,3400.0))/vec2(1024.0,1280.0),vec2(0.002),vec2(0.998,0.498));
+}
 // Four horizontal 90 degree views in +X,+Z,-X,-Z order. Transparent background
 // shows the live sky, including moving clouds. Blur only the rougher surfaces.
 vec3 cityLight(vec3 r, vec3 sky, float rough) {
@@ -363,7 +368,17 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     base = mix(base, bl, B * 0.93);
   }
 ` : ''}  vec3 col;
-  if (uUnlit > 0.0) col = base * uUnlit;
+  vec2 buv=vec2(0.0); vec4 pools=vec4(0.0);
+  if (uBen.x>0.0) {
+    buv=benUV(vPos.xz);
+    pools=textureLod(uBenMap,buv+vec2(0.0,0.5),0.0);
+  }
+  float district=uBen.x*pools.a;
+  if (uUnlit > 0.0) {
+    // Keep lettering readable under additive lamp halos and the night exposure.
+    float signDim=uTex==2 ? district*(0.045+0.31*uBen.y) : 0.0;
+    col=base*uUnlit*(1.0-signDim);
+  }
   else {
     vec3 n = normalize(vNor);
 ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
@@ -463,6 +478,18 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
       n=normalize(mix(n,vec3(0.0,1.0,0.0),0.18+wet*0.72));
       rough=mix(0.83,0.23,wet);
     }
+    if (district>0.0 && uBen.w>0.02 && wet>0.05 && uDayAir>0.0) {
+      // Raindrop rings have independent birth times. Fade before the rings
+      // become sub-pixel. Avoid this per-pixel animation on phones.
+      vec2 cell=vPos.xz*0.155;
+      float seed=cityHash(floor(cell)), age=fract(seed+uTime*1.64);
+      vec2 q=fract(cell)-0.5+0.13*vec2(seed-0.5,fract(seed*18.1)-0.5);
+      float r=length(q), wave=r-0.40*age;
+      float foot=length(dpx)+length(dpy);
+      float ring=sin(wave*67.0)*(1.0-smoothstep(0.005,0.095,abs(wave)))*(1.0-age);
+      n.xz+=q/max(0.02,r)*ring*0.092*district*uBen.w*wet*(1.0-smoothstep(0.3,1.4,foot));
+      n=normalize(n);
+    }
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
@@ -500,6 +527,26 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
       if (gs > 0.0) spec += uLC[i] * att * pow(max(dot(R, d / dl), 0.0), 24.0) * 1.6;
     }
+    if (district>0.0) {
+      // Near masonry and under a canopy, remove a little skylight and return
+      // a diffuse contribution tinted by the surrounding walls or foliage.
+      vec4 b=textureLod(uBenMap,buv,0.0);
+      float floorK=district*(1.0-smoothstep(6.0,49.0,vPos.y));
+      float openSky=0.46+0.54*max(n.y,0.0);
+      L*=1.0-0.38*floorK*b.a*openSky;
+      L+=floorK*b.rgb*(uSky+uSunCol*0.36)*(0.065+0.15*max(0.0,1.0-n.y));
+      L+=floorK*pools.rgb*uBen.y*(0.52+0.32*openSky);
+      // Cool shadow lift and warm rim on surfaces facing the low sun.
+      float rim=1.0-max(dot(n,V),0.0);
+      L+=district*uBen.z*(vec3(0.036,0.053,0.095)*(1.0-sh)
+         +vec3(0.29,0.126,0.035)*rim*rim*max(nls,0.0)*sh);
+      if (uBen.y>0.01 && (wet>0.03 || gls>0.0 || cwall>0.0 || uGloss>0.0)) {
+        // Project the reflected direction into the layer of shop lights.
+        float plane=clamp((23.0-vPos.y)/max(0.16,abs(R.y)),0.0,110.0);
+        vec3 neon=textureLod(uBenMap,benUV(vPos.xz+R.xz*plane)+vec2(0.0,0.5),0.0).rgb;
+        spec+=neon*district*uBen.y*(0.14+0.49*rim*rim);
+      }
+    }
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -533,6 +580,16 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       float fr = 0.16 + 0.34 * cwall + (0.7 - 0.25 * cwall) * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
       float line = 0.16 + 0.09 * sin(a) + 0.07 * sin(a * 2.7 + vPos.x * 0.01) + 0.05 * sign(sin(a * 5.3));   // roofs across the street
       vec3 env = mix(uGnd * 0.5 + uSunCol * 0.1, mix(uFogCol * 1.05, uSky * 1.2, smoothstep(line, 0.8, R.y)), smoothstep(line - 0.015, line + 0.015, R.y));
+      if (district>0.0) {
+        // Slightly warped glass. Water moves vertically on a rainy pane.
+        vec2 pane=vec2(dot(vPos.xz,vec2(n.z,-n.x)),vPos.y);
+        float flow=cityNoise(pane*vec2(0.56,0.058)+vec2(0.0,uTime*0.68));
+        float warp=0.013*sin(pane.x*0.78)+0.083*uBen.w*(flow-0.5);
+        R=normalize(R+district*vec3(n.z*warp,0.43*warp,-n.x*warp));
+        float horizon=1.0-smoothstep(0.0,0.42,abs(R.y));
+        env+=district*(uBen.z*vec3(0.37,0.139,0.045)*horizon+spec*uBen.y*0.7);
+        fr=min(0.92,fr+0.17*district*(1.0-0.6*float(vEm>0.0)));
+      }
       if (uFinish>0.0) env=cityLight(R,env,0.12);
       col = mix(col, env, gls * (vEm > 0.0 ? fr * 0.35 : fr)) + gls * uSunCol * pow(max(dot(R, uSunDir), 0.0), 220.0) * sh * 2.5;
     }
@@ -1038,6 +1095,9 @@ function useProg(P) {
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
+    gl.uniform4f(u.uBen,BEN_IR.weight,BEN_IR.light,BEN_IR.sunset,REDUCED_MOTION?0:R3.rain||0);
+    gl.uniform1i(u.uBenMap,4); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,BEN_IR.tex||R3.white);
+    gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);

@@ -71,6 +71,7 @@ in vec2 vUV; out vec4 oCol; uniform highp sampler2D uDepth; uniform vec2 uPj; un
 uniform highp sampler2DShadow uLightDepth;
 uniform mat4 uLightVP; uniform vec3 uEye, uFront, uSide, uTop, uLight;
 uniform int uFogSteps; uniform vec2 uHaze;
+uniform float uBenContact;
 uniform sampler2D uDome; uniform vec3 uCover;
 float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }
 vec3 pos(vec2 u) { float d = lin(texture(uDepth, u).r); return vec3((u * 2.0 - 1.0) * uTan, 1.0) * d; }
@@ -104,6 +105,19 @@ void main() {
     for (int i = 0; i < uN; i++) {
       float f = (float(i) + 0.5 + rnd * 0.5) / float(uN), a = float(i) * 2.3999632 + rnd * 6.2831; vec2 q = vUV + vec2(cos(a) * uTan.y / uTan.x, sin(a)) * rs * f;
       vec3 v = pos(q) - P; float dd = dot(v, v), h = dot(v, N) - 0.25 - P.z * 0.0014; o += max(h, 0.0) / (dd * 10.125 / (R * R) + 1.0) * smoothstep(R * R * 1.8, R * R * 0.5, dd);
+    }
+    // A second, much smaller radius under shoes, tires and furniture. The
+    // existing bilateral blur removes sampling noise but respects depth edges.
+    if (uBenContact>0.0 && P.z<205.0) {
+      float contact=0.0;
+      vec2 radius=clamp(1.15/(P.z*uTan),uPx*1.5,uPx*14.0);
+      for(int i=0;i<4;i++) {
+        float a=float(i)*1.570796+1.570796*rnd;
+        vec3 d=pos(vUV+radius*vec2(cos(a),sin(a)))-P;
+        float dd=dot(d,d);
+        contact+=max(dot(d,N)-0.085,0.0)*(1.0-smoothstep(1.0,24.0,dd))*inversesqrt(0.1+dd);
+      }
+      o+=contact*uBenContact*(1.0-smoothstep(92.0,205.0,P.z))*float(uN)*0.098;
     }
     ao = clamp(1.0 - o * uRS.y / float(uN), 0.0, 1.0); ao = mix(ao, 1.0, smoothstep(700.0, 1500.0, P.z));
   }
@@ -194,6 +208,7 @@ function fxShade() {
   const volume = hi && daylight > 0.05 && SHADOW.k > 0.05 && f > -0.5 ? (GFX.ultra ? 20 : 11) : 0;
   const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * daylight * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) * (volume ? 0.43 : 1) : 0;
   let P = FX.P_AO, u = P.u; gl.useProgram(P.p); R3.prog = P; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); gl.uniform1i(u.uDepth, 7);
+  gl.uniform1f(u.uBenContact,LOWEND ? 0 : BEN_IR.weight);
   gl.uniform1i(u.uLightDepth, 2); gl.uniform1i(u.uDome, 12); gl.uniform1i(u.uFogSteps, volume);
   if (volume) {
     gl.uniformMatrix4fv(u.uLightVP, false, SHADOW.vp); gl.uniform3fv(u.uEye, R3.eye); gl.uniform3fv(u.uFront, R3.fwd);

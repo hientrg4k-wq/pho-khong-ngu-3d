@@ -226,6 +226,59 @@ function dayInfo() {
   if (h < 6) return { dark: 0.7 - (h - 5) * 0.25, amb: mixRgb(NIGHT, DAWN, h - 5), h, dusk: h - 5 };
   return { dark: 0.45 * (7 - h), amb: DAWN, h, dusk: 7 - h };
 }
+// Bến ven kênh. The lower half of this local map stores indirect daylight
+// and occlusion. The upper half stores the pools of lamplight and a mask.
+// Four world units per texel. Static geometry, no extra camera or render pass.
+const BEN_IR = { tex:null, weight:0, light:0, sunset:0 };
+function benBakeIrradiance(walls, canopy, street, signs, lamps, weight) {
+  const W=256, H=160, half=W*H*4, field=new Float32Array(half*2);
+  function stamp(x0,y0,x1,y1,r,c,power,shadow) {
+    const l=Math.max(0,Math.floor((x0-r-2160)*0.25)), t=Math.max(0,Math.floor((y0-r-3400)*0.25));
+    const b=Math.min(H,Math.ceil((y1+r-3400)*0.25)), end=Math.min(W,Math.ceil((x1+r-2160)*0.25));
+    for(let j=t;j<b;j++) for(let i=l;i<end;i++) {
+      const x=2162+i*4, y=3402+j*4, dx=Math.max(x0-x,0,x-x1), dy=Math.max(y0-y,0,y-y1);
+      const f=Math.max(0,1-Math.sqrt(dx*dx+dy*dy)/r), a=f*f*power;
+      const k=(j*W+i)*4+(shadow ? 0 : half);
+      field[k]+=a*c[0]; field[k+1]+=a*c[1]; field[k+2]+=a*c[2];
+      if(shadow) field[k+3]+=f*f*(0.44+0.56*f*f)*shadow;
+    }
+  }
+  for(const b of walls) {
+    if(b.x1<2080||b.x0>3264||b.y1<3320||b.y0>4120) continue;
+    const c=typeof b.wall==='string'?rgb01(b.wall):[0.61,0.59,0.52];
+    stamp(b.x0,b.y0,b.x1,b.y1,Math.min(76,23+b.z*0.45),c,0.78,0.88);
+  }
+  for(const a of canopy) {
+    if(a.x<2120||a.x>3224||a.y<3360||a.y>4080) continue;
+    stamp(a.x,a.y,a.x,a.y,Math.min(40,(a.r||14)*1.65),[0.32,0.50,0.16],0.54,0.54);
+  }
+  // SIGNGLOW comes from the actual shop signs, including any custom facades.
+  for(const p of street) if(p.y<80) stamp(p.x,p.z,p.x,p.z,81,[1,0.68,0.39],0.42,0);
+  for(const p of signs) stamp(p.x,p.z,p.x,p.z,Math.min(88,p.s+28),p.c,0.63,0);
+  for(const p of lamps) {
+    const gain=0.93/(1+Math.pow(p.h/p.r,2));
+    stamp(p.x,p.y,p.x,p.y,p.r,p.c,gain,0);
+  }
+  const pixels=new Uint8Array(half*2);
+  for(let k=0;k<field.length;k++) pixels[k]=Math.min(255,field[k]*255+0.5);
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++) pixels[half+4*(j*W+i)+3]=Math.round(weight(2162+i*4,3402+j*4)*255);
+  return pixels;
+}
+function benLightingState() {
+  const B=BEN_IR, eye=CAM.eye;
+  B.weight = (TV.zm||CV.in||HOMES.inside||G.state==='title'||GFX.level==='low') ? 0 : benWeight(eye[0],eye[2]);
+  if (!(B.weight>0)) { B.weight=B.light=B.sunset=0; return; }
+  B.light=Math.max(smoothstep(0.12,0.88,R3.night),R3.rain*0.35);
+  B.sunset=TV.dusk*(1-R3.cloud*0.83)*(1-TV.ec)*(1-(G.fog||0)*0.8);
+  if (!B.tex) {
+    const data=benBakeIrradiance(buildings,trees,LAMPHALO,SIGNGLOW,benLamps,benWeight);
+    gl.activeTexture(gl.TEXTURE4); B.tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,B.tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,320,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+}
 function updateLighting() {
   const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
   R3.dark = di.dark; R3.night = k; tvSun(di); R3.inn = HOMES.inside && nhaCam() && !CUT.on ? Math.min(1, (R3.inn || 0) + (R3.dt || 0.016) * 3) : Math.max(0, (R3.inn || 0) - (R3.dt || 0.016) * 4);
@@ -513,7 +566,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();

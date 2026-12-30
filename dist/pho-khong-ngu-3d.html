@@ -7613,6 +7613,11 @@ uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform 
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
 uniform float uLocal, uFinish, uDayAir;
+uniform sampler2D uBenMap;
+uniform vec4 uBen; // camera blend, lamp level, sunset, rain
+vec2 benUV(vec2 p) {
+  return clamp((p-vec2(2160.0,3400.0))/vec2(1024.0,1280.0),vec2(0.002),vec2(0.998,0.498));
+}
 // Four horizontal 90 degree views in +X,+Z,-X,-Z order. Transparent background
 // shows the live sky, including moving clouds. Blur only the rougher surfaces.
 vec3 cityLight(vec3 r, vec3 sky, float rough) {
@@ -7745,7 +7750,17 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     base = mix(base, bl, B * 0.93);
   }
 ` : ''}  vec3 col;
-  if (uUnlit > 0.0) col = base * uUnlit;
+  vec2 buv=vec2(0.0); vec4 pools=vec4(0.0);
+  if (uBen.x>0.0) {
+    buv=benUV(vPos.xz);
+    pools=textureLod(uBenMap,buv+vec2(0.0,0.5),0.0);
+  }
+  float district=uBen.x*pools.a;
+  if (uUnlit > 0.0) {
+    // Keep lettering readable under additive lamp halos and the night exposure.
+    float signDim=uTex==2 ? district*(0.045+0.31*uBen.y) : 0.0;
+    col=base*uUnlit*(1.0-signDim);
+  }
   else {
     vec3 n = normalize(vNor);
 ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
@@ -7845,6 +7860,18 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
       n=normalize(mix(n,vec3(0.0,1.0,0.0),0.18+wet*0.72));
       rough=mix(0.83,0.23,wet);
     }
+    if (district>0.0 && uBen.w>0.02 && wet>0.05 && uDayAir>0.0) {
+      // Raindrop rings have independent birth times. Fade before the rings
+      // become sub-pixel. Avoid this per-pixel animation on phones.
+      vec2 cell=vPos.xz*0.155;
+      float seed=cityHash(floor(cell)), age=fract(seed+uTime*1.64);
+      vec2 q=fract(cell)-0.5+0.13*vec2(seed-0.5,fract(seed*18.1)-0.5);
+      float r=length(q), wave=r-0.40*age;
+      float foot=length(dpx)+length(dpy);
+      float ring=sin(wave*67.0)*(1.0-smoothstep(0.005,0.095,abs(wave)))*(1.0-age);
+      n.xz+=q/max(0.02,r)*ring*0.092*district*uBen.w*wet*(1.0-smoothstep(0.3,1.4,foot));
+      n=normalize(n);
+    }
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
@@ -7882,6 +7909,26 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       L += uLC[i] * att * att * (0.35 + 0.65 * max(dot(n, d / dl), 0.0));
       if (gs > 0.0) spec += uLC[i] * att * pow(max(dot(R, d / dl), 0.0), 24.0) * 1.6;
     }
+    if (district>0.0) {
+      // Near masonry and under a canopy, remove a little skylight and return
+      // a diffuse contribution tinted by the surrounding walls or foliage.
+      vec4 b=textureLod(uBenMap,buv,0.0);
+      float floorK=district*(1.0-smoothstep(6.0,49.0,vPos.y));
+      float openSky=0.46+0.54*max(n.y,0.0);
+      L*=1.0-0.38*floorK*b.a*openSky;
+      L+=floorK*b.rgb*(uSky+uSunCol*0.36)*(0.065+0.15*max(0.0,1.0-n.y));
+      L+=floorK*pools.rgb*uBen.y*(0.52+0.32*openSky);
+      // Cool shadow lift and warm rim on surfaces facing the low sun.
+      float rim=1.0-max(dot(n,V),0.0);
+      L+=district*uBen.z*(vec3(0.036,0.053,0.095)*(1.0-sh)
+         +vec3(0.29,0.126,0.035)*rim*rim*max(nls,0.0)*sh);
+      if (uBen.y>0.01 && (wet>0.03 || gls>0.0 || cwall>0.0 || uGloss>0.0)) {
+        // Project the reflected direction into the layer of shop lights.
+        float plane=clamp((23.0-vPos.y)/max(0.16,abs(R.y)),0.0,110.0);
+        vec3 neon=textureLod(uBenMap,benUV(vPos.xz+R.xz*plane)+vec2(0.0,0.5),0.0).rgb;
+        spec+=neon*district*uBen.y*(0.14+0.49*rim*rim);
+      }
+    }
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -7915,6 +7962,16 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       float fr = 0.16 + 0.34 * cwall + (0.7 - 0.25 * cwall) * pow(1.0 - max(dot(n, V), 0.0), 4.0), a = atan(R.z, R.x) * 9.0;
       float line = 0.16 + 0.09 * sin(a) + 0.07 * sin(a * 2.7 + vPos.x * 0.01) + 0.05 * sign(sin(a * 5.3));   // roofs across the street
       vec3 env = mix(uGnd * 0.5 + uSunCol * 0.1, mix(uFogCol * 1.05, uSky * 1.2, smoothstep(line, 0.8, R.y)), smoothstep(line - 0.015, line + 0.015, R.y));
+      if (district>0.0) {
+        // Slightly warped glass. Water moves vertically on a rainy pane.
+        vec2 pane=vec2(dot(vPos.xz,vec2(n.z,-n.x)),vPos.y);
+        float flow=cityNoise(pane*vec2(0.56,0.058)+vec2(0.0,uTime*0.68));
+        float warp=0.013*sin(pane.x*0.78)+0.083*uBen.w*(flow-0.5);
+        R=normalize(R+district*vec3(n.z*warp,0.43*warp,-n.x*warp));
+        float horizon=1.0-smoothstep(0.0,0.42,abs(R.y));
+        env+=district*(uBen.z*vec3(0.37,0.139,0.045)*horizon+spec*uBen.y*0.7);
+        fr=min(0.92,fr+0.17*district*(1.0-0.6*float(vEm>0.0)));
+      }
       if (uFinish>0.0) env=cityLight(R,env,0.12);
       col = mix(col, env, gls * (vEm > 0.0 ? fr * 0.35 : fr)) + gls * uSunCol * pow(max(dot(R, uSunDir), 0.0), 220.0) * sh * 2.5;
     }
@@ -8420,6 +8477,9 @@ function useProg(P) {
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
+    gl.uniform4f(u.uBen,BEN_IR.weight,BEN_IR.light,BEN_IR.sunset,REDUCED_MOTION?0:R3.rain||0);
+    gl.uniform1i(u.uBenMap,4); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D,BEN_IR.tex||R3.white);
+    gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
@@ -8586,6 +8646,7 @@ in vec2 vUV; out vec4 oCol; uniform highp sampler2D uDepth; uniform vec2 uPj; un
 uniform highp sampler2DShadow uLightDepth;
 uniform mat4 uLightVP; uniform vec3 uEye, uFront, uSide, uTop, uLight;
 uniform int uFogSteps; uniform vec2 uHaze;
+uniform float uBenContact;
 uniform sampler2D uDome; uniform vec3 uCover;
 float lin(float z) { return uPj.y / (z * 2.0 - 1.0 + uPj.x); }
 vec3 pos(vec2 u) { float d = lin(texture(uDepth, u).r); return vec3((u * 2.0 - 1.0) * uTan, 1.0) * d; }
@@ -8619,6 +8680,19 @@ void main() {
     for (int i = 0; i < uN; i++) {
       float f = (float(i) + 0.5 + rnd * 0.5) / float(uN), a = float(i) * 2.3999632 + rnd * 6.2831; vec2 q = vUV + vec2(cos(a) * uTan.y / uTan.x, sin(a)) * rs * f;
       vec3 v = pos(q) - P; float dd = dot(v, v), h = dot(v, N) - 0.25 - P.z * 0.0014; o += max(h, 0.0) / (dd * 10.125 / (R * R) + 1.0) * smoothstep(R * R * 1.8, R * R * 0.5, dd);
+    }
+    // A second, much smaller radius under shoes, tires and furniture. The
+    // existing bilateral blur removes sampling noise but respects depth edges.
+    if (uBenContact>0.0 && P.z<205.0) {
+      float contact=0.0;
+      vec2 radius=clamp(1.15/(P.z*uTan),uPx*1.5,uPx*14.0);
+      for(int i=0;i<4;i++) {
+        float a=float(i)*1.570796+1.570796*rnd;
+        vec3 d=pos(vUV+radius*vec2(cos(a),sin(a)))-P;
+        float dd=dot(d,d);
+        contact+=max(dot(d,N)-0.085,0.0)*(1.0-smoothstep(1.0,24.0,dd))*inversesqrt(0.1+dd);
+      }
+      o+=contact*uBenContact*(1.0-smoothstep(92.0,205.0,P.z))*float(uN)*0.098;
     }
     ao = clamp(1.0 - o * uRS.y / float(uN), 0.0, 1.0); ao = mix(ao, 1.0, smoothstep(700.0, 1500.0, P.z));
   }
@@ -8709,6 +8783,7 @@ function fxShade() {
   const volume = hi && daylight > 0.05 && SHADOW.k > 0.05 && f > -0.5 ? (GFX.ultra ? 20 : 11) : 0;
   const shaft = f > 0.15 ? clamp((f - 0.15) * 2.5, 0, 1) * daylight * clamp(1.5 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 1.1, 0, 1) * (volume ? 0.43 : 1) : 0;
   let P = FX.P_AO, u = P.u; gl.useProgram(P.p); R3.prog = P; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FX.depth.t); gl.uniform1i(u.uDepth, 7);
+  gl.uniform1f(u.uBenContact,LOWEND ? 0 : BEN_IR.weight);
   gl.uniform1i(u.uLightDepth, 2); gl.uniform1i(u.uDome, 12); gl.uniform1i(u.uFogSteps, volume);
   if (volume) {
     gl.uniformMatrix4fv(u.uLightVP, false, SHADOW.vp); gl.uniform3fv(u.uEye, R3.eye); gl.uniform3fv(u.uFront, R3.fwd);
@@ -8845,6 +8920,7 @@ uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; un
 uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; uniform sampler2D uD0; uniform sampler2D uD1; uniform sampler2D uNoi; uniform float uMix; uniform vec4 uDo; uniform vec2 uOff; uniform float uPix;
 uniform vec4 uDisc; uniform float uDusk; uniform vec4 uEcM; uniform float uCor; uniform vec4 uHalo; uniform vec3 uHaC; uniform vec3 uHoB; uniform float uIri; uniform mat3 uGal; uniform vec4 uFl; uniform float uZm; uniform float uEdge; uniform float uSoft;
 uniform vec3 uCityAir;
+uniform vec2 uBenAir;
 ${DOME_GLSL}
 // (a small picture of the sky is read four times, that smooths its grain)
 vec4 dm(sampler2D s, vec2 u) { if (uSoft <= 0.0) return texture(s, u); vec2 e = vec2(uSoft, uSoft * 0.4), f = vec2(-e.y, e.x); return (texture(s, u + e) + texture(s, u - e) + texture(s, u + f) + texture(s, u - f)) * 0.25; }
@@ -8911,6 +8987,14 @@ void main() {
     c = c * (1.0 - A) + m.rgb;
     c += uDisc.rgb * D * up * 0.1 * A * (1.0 - A) * clr;   // the disc seen through a thin veil
   }
+  if (uBenAir.x>0.0) {
+    // Leave the zenith blue and catch the setting sun along the cloud base.
+    float band=exp(-abs(y-0.11)*6.4), bank=smoothstep(0.02,0.74,A);
+    c+=uBenAir.x*band*(0.45+0.55*bank)*
+       mix(vec3(0.075,0.034,0.093),vec3(0.43,0.161,0.038),side);
+    c*=1.0-uBenAir.x*vec3(0.085,0.057,0.015)*smoothstep(0.12,0.67,yy);
+  }
+  c+=vec3(0.105,0.059,0.043)*uBenAir.y*A*exp(-abs(y-0.10)*4.5);
   // Street light reflected off a low cloud base. Out of town the glow is
   // localised above the city instead of following the player's gaze.
   if (uCityAir.z > 0.001) {
@@ -9176,6 +9260,7 @@ function tvDraw(mir) {
   let P = useProg(P_TROI), u = P.u; tvBind(P, true); tvView(u);
   const cx = SPAN * 0.5 - R3.eye[0], cz = SPAN * 0.5 - R3.eye[2], urban = Math.hypot(cx, cz);
   const glow = smoothstep(0.48, 0.95, R3.night) * (1 - TV.zm) * (1 - TV.ecK) * (1 - smoothstep(2500, 10200, urban));
+  gl.uniform2f(u.uBenAir,BEN_IR.weight*BEN_IR.sunset,BEN_IR.weight*BEN_IR.light*(0.45+R3.rain));
   gl.uniform3f(u.uCityAir, cx / (urban + 1400), cz / (urban + 1400), glow);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); { const q3 = TV.b === 3 ? 1 : TV.a === 3 ? 1 - TV.m : 0; gl.uniform1f(u.uEdge, 0.9 * (1 - q3)); gl.uniform1f(u.uSoft, q3 > 0.02 ? 1.35 / (TV.N < 600 ? 256 : 384) * q3 + (TV.N < 1200 ? 0.85 / TV.N : 0) * (1 - q3) : TV.N < 1200 ? 0.85 / TV.N : 0); }   // (the quick first picture is coarse: smoothed, no cut edges)
   const lw = smoothstep(0.3, 0.0, sy), sc = mix3([1, 0.975, 0.92], [1.25, 0.42, 0.12], lw), dc = mix3([1, 0.975, 0.92], [1.3, 0.8, 0.36], lw), dk = lerp(14, 3.1, lw) * (1 - (R3.cloud || 0) * 0.7); gl.uniform3fv(u.uSunD, TV.sun); gl.uniform3fv(u.uSunC, mul3(sc, (1 - smoothstep(0.4, 1, TV.ec) * 0.95) * (1 - TV.zm)));
@@ -130907,6 +130992,59 @@ function dayInfo() {
   if (h < 6) return { dark: 0.7 - (h - 5) * 0.25, amb: mixRgb(NIGHT, DAWN, h - 5), h, dusk: h - 5 };
   return { dark: 0.45 * (7 - h), amb: DAWN, h, dusk: 7 - h };
 }
+// Bến ven kênh. The lower half of this local map stores indirect daylight
+// and occlusion. The upper half stores the pools of lamplight and a mask.
+// Four world units per texel. Static geometry, no extra camera or render pass.
+const BEN_IR = { tex:null, weight:0, light:0, sunset:0 };
+function benBakeIrradiance(walls, canopy, street, signs, lamps, weight) {
+  const W=256, H=160, half=W*H*4, field=new Float32Array(half*2);
+  function stamp(x0,y0,x1,y1,r,c,power,shadow) {
+    const l=Math.max(0,Math.floor((x0-r-2160)*0.25)), t=Math.max(0,Math.floor((y0-r-3400)*0.25));
+    const b=Math.min(H,Math.ceil((y1+r-3400)*0.25)), end=Math.min(W,Math.ceil((x1+r-2160)*0.25));
+    for(let j=t;j<b;j++) for(let i=l;i<end;i++) {
+      const x=2162+i*4, y=3402+j*4, dx=Math.max(x0-x,0,x-x1), dy=Math.max(y0-y,0,y-y1);
+      const f=Math.max(0,1-Math.sqrt(dx*dx+dy*dy)/r), a=f*f*power;
+      const k=(j*W+i)*4+(shadow ? 0 : half);
+      field[k]+=a*c[0]; field[k+1]+=a*c[1]; field[k+2]+=a*c[2];
+      if(shadow) field[k+3]+=f*f*(0.44+0.56*f*f)*shadow;
+    }
+  }
+  for(const b of walls) {
+    if(b.x1<2080||b.x0>3264||b.y1<3320||b.y0>4120) continue;
+    const c=typeof b.wall==='string'?rgb01(b.wall):[0.61,0.59,0.52];
+    stamp(b.x0,b.y0,b.x1,b.y1,Math.min(76,23+b.z*0.45),c,0.78,0.88);
+  }
+  for(const a of canopy) {
+    if(a.x<2120||a.x>3224||a.y<3360||a.y>4080) continue;
+    stamp(a.x,a.y,a.x,a.y,Math.min(40,(a.r||14)*1.65),[0.32,0.50,0.16],0.54,0.54);
+  }
+  // SIGNGLOW comes from the actual shop signs, including any custom facades.
+  for(const p of street) if(p.y<80) stamp(p.x,p.z,p.x,p.z,81,[1,0.68,0.39],0.42,0);
+  for(const p of signs) stamp(p.x,p.z,p.x,p.z,Math.min(88,p.s+28),p.c,0.63,0);
+  for(const p of lamps) {
+    const gain=0.93/(1+Math.pow(p.h/p.r,2));
+    stamp(p.x,p.y,p.x,p.y,p.r,p.c,gain,0);
+  }
+  const pixels=new Uint8Array(half*2);
+  for(let k=0;k<field.length;k++) pixels[k]=Math.min(255,field[k]*255+0.5);
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++) pixels[half+4*(j*W+i)+3]=Math.round(weight(2162+i*4,3402+j*4)*255);
+  return pixels;
+}
+function benLightingState() {
+  const B=BEN_IR, eye=CAM.eye;
+  B.weight = (TV.zm||CV.in||HOMES.inside||G.state==='title'||GFX.level==='low') ? 0 : benWeight(eye[0],eye[2]);
+  if (!(B.weight>0)) { B.weight=B.light=B.sunset=0; return; }
+  B.light=Math.max(smoothstep(0.12,0.88,R3.night),R3.rain*0.35);
+  B.sunset=TV.dusk*(1-R3.cloud*0.83)*(1-TV.ec)*(1-(G.fog||0)*0.8);
+  if (!B.tex) {
+    const data=benBakeIrradiance(buildings,trees,LAMPHALO,SIGNGLOW,benLamps,benWeight);
+    gl.activeTexture(gl.TEXTURE4); B.tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,B.tex);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,256,320,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+    for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+}
 function updateLighting() {
   const di = cvLight(dayInfo()), k = clamp(di.dark / 0.7, 0, 1), du = di.dusk ? clamp(di.dusk * 1.7, 0, 1) * Math.sqrt(1 - Math.abs(2 * k - 1)) : 0;
   R3.dark = di.dark; R3.night = k; tvSun(di); R3.inn = HOMES.inside && nhaCam() && !CUT.on ? Math.min(1, (R3.inn || 0) + (R3.dt || 0.016) * 3) : Math.max(0, (R3.inn || 0) - (R3.dt || 0.016) * 4);
@@ -131194,7 +131332,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
