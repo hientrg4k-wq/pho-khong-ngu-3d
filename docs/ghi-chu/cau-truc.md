@@ -215,3 +215,5 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 ## Phố ven kênh Bến 07
 
 `3y6-ben.js` đặt quầy cà phê, mái che, tủ kính, cống và vết nứt trong hai ô 5,8 và 6,8. Đồ vật dùng lưới sẵn có của từng khu. Lối thoát của nhân viên nằm ở phía nam quầy. Chạy `node test/ben-pho.js` để kiểm tra va chạm, lối đi và chỉ số lưới trên ba cấu hình.
+
+`src/3w1-mocap.js` chứa mẫu DeepMimic (Xue Bin Peng, MIT, ghi rõ nguồn và giấy phép trong tệp). Tạo lại bằng `python3 tools/make-mocap.py` với NumPy và SciPy. `3w2-gait.js` trộn dáng đi, chạy chậm và chạy nhanh cho người ở gần. `6zzs-vothuat.js` dùng đường cong đấm và đá, giữ nguyên thời điểm trúng đòn. Tay cầm súng vẫn dùng động học nghịch. Kiểm tra bằng `node test/ben-mocap.js` và `node test/vo-dongtac.js`.

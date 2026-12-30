@@ -214,6 +214,11 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (RL && RL.near) wkNow(st, look, o, ex, RL.dt || 0);
   // hands busy with the weapon: aiming, striking, on guard. Otherwise the arms swing and the weapon hangs in the hand
   const armed = o.gun ? (o.up === undefined || o.up > 0.5) || (o.fp && RL) : o.blade ? POLE(o.blade) ? vkPoleUp(st, o) : o.swing > 0 || (o.rdy && st.m < 0.4) : false, free = !!RL && loco && !armed;
+  // Local preview. Fade the capture at both the block limit and the near-IK
+  // limit. Poses are only visual, so replay, physics and hit timing stay intact.
+  st.ben = RL && RL.near && loco && !o.fp
+    ? benWeight(x, z) * (1 - smooth01(RL.d, LOWEND ? 108 : 214, LOWEND ? 160 : 300)) : 0;
+  st.benBrace = st.ben && o.gun ? st.ben * (o.up === undefined ? 1 : o.up) : 0;
   if (RL) { st.jp = o.jp; st.cw = o.crouch ? 1 : 0; st.gu = o.gun ? 1 : 0; } if (RL) gaitWant(st, loco, loco && !o.punch && !armed, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;

@@ -61,3 +61,5 @@ Code nằm trong `src/`. Sửa xong thì chạy `npm run build` rồi mở lại
 ## Khu phố mẫu Bến 07
 
 Từ bãi xe mở đầu, nhìn về phía chòi vé và tìm biển xanh **CÀ PHÊ BẾN 07**. Dãy cửa hàng nằm dọc bờ kênh phía tây. Mái hiên, tủ bánh, bàn đứng và hàng cây trong bãi được dựng ngay trong game.
+
+Ở góc nhìn thứ ba trong khu mẫu, thử đi chậm, chạy nước rút rồi đấm, đá và ngắm súng. Vai và hông chuyển theo nhịp chân. Khi ngắm, nhân vật hạ trọng tâm và đưa một chân lên trước.

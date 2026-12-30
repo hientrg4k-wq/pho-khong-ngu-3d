@@ -15291,6 +15291,11 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (RL && RL.near) wkNow(st, look, o, ex, RL.dt || 0);
   // hands busy with the weapon: aiming, striking, on guard. Otherwise the arms swing and the weapon hangs in the hand
   const armed = o.gun ? (o.up === undefined || o.up > 0.5) || (o.fp && RL) : o.blade ? POLE(o.blade) ? vkPoleUp(st, o) : o.swing > 0 || (o.rdy && st.m < 0.4) : false, free = !!RL && loco && !armed;
+  // Local preview. Fade the capture at both the block limit and the near-IK
+  // limit. Poses are only visual, so replay, physics and hit timing stay intact.
+  st.ben = RL && RL.near && loco && !o.fp
+    ? benWeight(x, z) * (1 - smooth01(RL.d, LOWEND ? 108 : 214, LOWEND ? 160 : 300)) : 0;
+  st.benBrace = st.ben && o.gun ? st.ben * (o.up === undefined ? 1 : o.up) : 0;
   if (RL) { st.jp = o.jp; st.cw = o.crouch ? 1 : 0; st.gu = o.gun ? 1 : 0; } if (RL) gaitWant(st, loco, loco && !o.punch && !armed, RL.near, RL.dt);
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
@@ -16226,6 +16231,173 @@ function rpOnBike(o, ride, yo, s, st) {
     if (st) st['g' + S] = 0.92;
   }
 }
+/* Generated with tools/make-mocap.py from DeepMimic motion capture.
+   https://github.com/xbpeng/DeepMimic/tree/1f915c52fcd4b95b5f5f15b759ae91bd81e9a801/data/motions
+   humanoid3d_walk, jog, run, punch and kick. Adapted to the local rig.
+
+MIT License
+
+Copyright (c) 2018 Xue Bin Peng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+const BEN_CAPTURE = {
+  walk: new Int16Array([
+    -124,-47,-143,-9,23,-1,-5,-415,158,200,-227,249,584,358,-83,22,30,
+    -94,-41,-85,-20,24,2,-9,-405,164,173,-190,231,586,355,-76,13,41,
+    -35,-23,32,-36,22,2,-13,-374,172,117,-111,205,580,346,-69,4,59,
+    -8,10,85,-39,16,5,-15,-350,177,98,-80,173,563,324,-66,0,81,
+    -5,45,83,-33,7,10,-14,-321,176,115,-94,137,538,296,-70,0,110,
+    -4,68,80,-29,-1,13,-11,-274,174,133,-106,97,508,272,-84,0,143,
+    -11,78,71,-24,-6,16,-7,-220,185,151,-115,57,468,252,-103,0,172,
+    -18,79,58,-20,-9,17,-2,-168,212,168,-121,22,417,237,-122,0,191,
+    -17,74,51,-14,-14,18,3,-117,252,188,-124,-12,364,226,-138,0,201,
+    -7,64,52,-8,-18,18,7,-65,301,210,-123,-49,318,218,-153,0,200,
+    7,55,57,-3,-20,17,10,-11,352,236,-118,-93,282,213,-168,1,188,
+    24,46,66,0,-21,17,11,44,401,261,-111,-140,253,210,-182,2,165,
+    41,38,77,2,-20,16,12,98,443,285,-103,-186,226,207,-194,2,133,
+    55,32,87,3,-16,15,11,149,476,305,-97,-232,202,205,-203,4,98,
+    65,30,96,5,-9,14,10,192,502,321,-93,-275,178,201,-207,5,66,
+    74,34,104,7,0,13,7,224,526,334,-93,-312,158,197,-209,8,42,
+    85,41,113,8,7,11,5,246,545,345,-92,-347,149,195,-211,11,29,
+    99,46,124,7,14,9,2,257,561,352,-91,-378,148,194,-215,15,25,
+    115,48,136,7,20,5,-1,257,575,357,-88,-402,152,196,-221,22,25,
+    124,47,143,9,23,1,-5,249,584,358,-83,-415,158,200,-227,30,22,
+    94,41,85,20,24,-2,-9,231,586,355,-76,-405,164,173,-190,41,13,
+    35,23,-32,36,22,-2,-13,205,580,346,-69,-374,172,117,-111,59,4,
+    8,-10,-85,39,16,-5,-15,173,563,324,-66,-350,177,98,-80,81,0,
+    5,-45,-83,33,7,-10,-14,137,538,296,-70,-321,176,115,-94,110,0,
+    4,-68,-80,29,-1,-13,-11,97,508,272,-84,-274,174,133,-106,143,0,
+    11,-78,-71,24,-6,-16,-7,57,468,252,-103,-220,185,151,-115,172,0,
+    18,-79,-58,20,-9,-17,-2,22,417,237,-122,-168,212,168,-121,191,0,
+    17,-74,-51,14,-14,-18,3,-12,364,226,-138,-117,252,188,-124,201,0,
+    7,-64,-52,8,-18,-18,7,-49,318,218,-153,-65,301,210,-123,200,0,
+    -7,-55,-57,3,-20,-17,10,-93,282,213,-168,-11,352,236,-118,188,1,
+    -24,-46,-66,0,-21,-17,11,-140,253,210,-182,44,401,261,-111,165,2,
+    -41,-38,-77,-2,-20,-16,12,-186,226,207,-194,98,443,285,-103,133,2,
+    -55,-32,-87,-3,-16,-15,11,-232,202,205,-203,149,476,305,-97,98,4,
+    -65,-30,-96,-5,-9,-14,10,-275,178,201,-207,192,502,321,-93,66,5,
+    -74,-34,-104,-7,0,-13,7,-312,158,197,-209,224,526,334,-93,42,8,
+    -85,-41,-113,-8,7,-11,5,-347,149,195,-211,246,545,345,-92,29,11,
+    -99,-46,-124,-7,14,-9,2,-378,148,194,-215,257,561,352,-91,25,15,
+    -115,-48,-136,-7,20,-5,-1,-402,152,196,-221,257,575,357,-88,25,22,
+  ]),
+  jog: new Int16Array([
+    -39,39,-37,-19,-9,-5,20,-760,1482,448,159,121,1998,530,541,16,275,
+    -36,27,-34,-33,-5,-5,-5,-678,1465,440,178,52,1935,518,537,4,310,
+    -23,28,-22,-46,8,-4,-34,-591,1456,429,188,-41,1852,511,527,0,334,
+    -6,31,-8,-55,24,-2,-55,-481,1451,425,199,-172,1764,505,493,0,343,
+    9,16,6,-57,33,-1,-61,-360,1475,427,217,-335,1701,499,440,1,332,
+    26,-27,25,-53,32,0,-48,-261,1544,431,232,-507,1686,494,390,9,301,
+    45,-79,46,-43,22,1,-22,-190,1638,436,248,-668,1709,482,339,31,253,
+    57,-124,60,-33,6,1,11,-138,1735,442,277,-811,1750,455,271,65,196,
+    68,-150,70,-22,-9,2,40,-99,1823,451,319,-936,1801,416,192,104,140,
+    85,-140,86,-12,-19,3,58,-79,1889,468,359,-1029,1854,389,134,144,97,
+    110,-97,110,-5,-25,6,64,-83,1926,486,380,-1073,1894,392,114,188,69,
+    131,-53,131,0,-30,9,59,-105,1926,491,379,-1060,1908,422,127,231,54,
+    104,-31,102,8,-29,11,44,-123,1882,482,387,-1010,1899,431,113,264,39,
+    30,-35,25,21,-22,10,20,-132,1799,468,411,-941,1883,408,56,284,19,
+    -20,-48,-25,35,-14,6,-7,-164,1692,454,410,-830,1858,412,46,305,4,
+    -37,-60,-38,48,-3,2,-36,-228,1581,444,377,-667,1824,446,90,323,0,
+    -49,-58,-46,57,10,-2,-57,-324,1495,437,325,-464,1798,478,153,325,0,
+    -59,-26,-54,59,17,-4,-63,-453,1461,433,268,-258,1804,508,226,309,1,
+    -69,32,-66,55,18,-5,-52,-589,1471,433,224,-94,1847,536,292,273,9,
+    -73,100,-72,44,13,-4,-28,-710,1493,437,187,16,1904,560,347,222,32,
+    -70,153,-70,31,5,-3,2,-807,1515,440,153,91,1957,572,398,166,68,
+    -59,172,-60,18,-2,-3,27,-874,1533,438,127,150,1999,571,451,114,109,
+    -47,152,-48,8,-5,-4,42,-904,1543,439,115,190,2030,566,499,74,150,
+    -40,110,-41,0,-7,-4,45,-890,1535,444,119,198,2045,557,530,48,193,
+    -38,68,-38,-8,-9,-5,37,-836,1510,449,136,172,2036,545,542,32,235,
+  ]),
+  run: new Int16Array([
+    30,-43,91,-121,-76,0,16,-1475,1296,367,-273,67,1509,527,535,47,458,
+    36,0,89,-108,-90,0,-21,-1201,1316,380,-173,-114,1383,524,412,10,456,
+    39,87,80,-71,-60,0,-45,-785,1349,422,8,-281,1283,551,276,0,385,
+    85,130,103,-48,-20,0,-56,-397,1395,446,169,-454,1062,568,130,0,327,
+    128,120,130,-39,20,0,-55,-72,1462,447,310,-666,844,588,9,1,285,
+    120,97,114,-8,58,0,-40,217,1562,452,455,-944,823,621,-49,5,226,
+    74,69,57,44,71,0,-15,427,1686,475,568,-1242,913,624,-86,24,172,
+    16,45,-18,92,62,0,14,564,1797,513,647,-1480,1001,589,-147,65,139,
+    -23,31,-72,116,47,0,38,630,1849,545,697,-1633,1078,530,-217,123,129,
+    -34,24,-94,122,28,0,54,599,1834,561,716,-1704,1152,465,-275,200,131,
+    -27,26,-92,119,-2,0,60,464,1772,563,694,-1695,1220,413,-306,296,126,
+    -18,37,-86,117,-37,0,49,269,1665,552,632,-1613,1270,384,-302,390,97,
+    -30,43,-91,121,-76,0,16,67,1509,527,535,-1475,1296,367,-273,458,47,
+    -36,0,-89,108,-90,0,-21,-114,1383,524,412,-1201,1316,380,-173,456,10,
+    -39,-87,-80,71,-60,0,-45,-281,1283,551,276,-785,1349,422,8,385,0,
+    -85,-130,-103,48,-20,0,-56,-454,1062,568,130,-397,1395,446,169,327,0,
+    -128,-120,-130,39,20,0,-55,-666,844,588,9,-72,1462,447,310,285,1,
+    -120,-97,-114,8,58,0,-40,-944,823,621,-49,217,1562,452,455,226,5,
+    -74,-69,-57,-44,71,0,-15,-1242,913,624,-86,427,1686,475,568,172,24,
+    -16,-45,18,-92,62,0,14,-1480,1001,589,-147,564,1797,513,647,139,65,
+    23,-31,72,-116,47,0,38,-1633,1078,530,-217,630,1849,545,697,129,123,
+    34,-24,94,-122,28,0,54,-1704,1152,465,-275,599,1834,561,716,131,200,
+    27,-26,92,-119,-2,0,60,-1695,1220,413,-306,464,1772,563,694,126,296,
+    18,-37,86,-117,-37,0,49,-1613,1270,384,-302,269,1665,552,632,97,390,
+  ]),
+  punch: new Int16Array([
+    0,0,0,
+    -8,79,73,
+    -18,180,148,
+    -122,276,188,
+    -300,403,283,
+    -231,588,394,
+    829,880,539,
+    908,993,835,
+    1000,1000,1000,
+    1027,964,952,
+    979,909,825,
+    732,836,681,
+    302,730,547,
+    -33,582,434,
+    -177,467,277,
+    -191,370,147,
+    -153,259,71,
+    -108,151,28,
+    -73,99,4,
+    -36,49,-3,
+    0,0,0,
+  ]),
+  kick: new Int16Array([
+    0,0,0,
+    -88,4,-12,
+    -205,38,51,
+    -160,101,186,
+    138,204,436,
+    427,386,643,
+    728,605,787,
+    954,769,870,
+    1000,1000,1000,
+    955,1051,972,
+    858,961,983,
+    778,796,909,
+    680,691,818,
+    565,597,823,
+    484,538,702,
+    452,454,695,
+    433,318,663,
+    376,184,610,
+    294,84,479,
+    107,-1,180,
+    0,0,0,
+  ]),
+};
 /* ============ how people stand, walk and run (the scanned people of 3w-people.js) ============
    The pack's clips walk like someone sneaking: back bent, knees never straight, and the feet slide.
    Here the body stands upright (the rest pose) and the legs follow the measured joint angles of real
@@ -16310,6 +16482,25 @@ function gaitWant(st, legs, arms, near, dt) {
   if (st.pl === undefined || !near) { st.pl = legs ? 1 : 0; st.pa = arms ? 1 : 0; }
   const k = dt * 4.5; st.pl = legs ? Math.min(1, st.pl + k) : Math.max(0, st.pl - k); st.pa = arms ? Math.min(1, st.pa + k) : Math.max(0, st.pa - k);
 }
+// Curves of left and right limbs are distinct. Each sample carries the
+// pelvis (yaw/roll), chest (yaw/roll/lean), horizontal/vertical root travel,
+// two sets of upper arm pitch, elbow flex and lateral arm/forearm direction,
+// followed by two ankle heights. Angles in radians, distances in metres.
+const BEN_STRIDE = new Float32Array(17);
+function benAccumulate(table, phase, weight) {
+  if (weight <= 0) return;
+  const n = table.length / 17, t = (phase - Math.floor(phase)) * n;
+  const i = Math.floor(t), a = i*17, b = ((i+1)%n)*17;
+  const right = (t-i)*weight*0.001, left = weight*0.001-right;
+  for (let j=0; j<17; ++j) BEN_STRIDE[j] += table[a+j]*left + table[b+j]*right;
+}
+function benStride(phase, run, sprint) {
+  BEN_STRIDE.fill(0);
+  benAccumulate(BEN_CAPTURE.walk, phase, 1-run);
+  benAccumulate(BEN_CAPTURE.jog, phase, run*(1-sprint));
+  benAccumulate(BEN_CAPTURE.run, phase, run*sprint);
+  return BEN_STRIDE;
+}
 function rpGait(st, mi, ex, tb, near) {
   const wl = st.pl, wa = st.pa; if (!(wl > 0.01)) return;
   const M = gaitModel(mi), h = ex.h, fem = st.fem ? 1 : 0, m = st.m, e = 1 - m, v = st.v, r = gaitRun(v), sp = gaitSprint(v), W = st.W || WK_BASE, wk = 1 - r, A = gaitLen(v) * wkLen(W, v), u = st.u, L = M.L, H = RG[RB.hips];
@@ -16324,12 +16515,31 @@ function rpGait(st, mi, ex, tb, near) {
   /* standing: the weight on one leg (wt 1: the left, -1: the right), its hip out and up, the other knee soft and that foot a
      little ahead; the shoulders tip the other way. Now and then the legs change over. ct: how much (soldiers little) */
   const w0 = clamp(Math.sin(tb * (0.17 + q3 * 0.08) + q1 * 6) * 5, -1, 1), wt = w0 * (1.5 - 0.5 * w0 * w0) * e, ct = (0.72 + 0.28 * q2) * clamp(0.3 + 0.7 * W[6], 0.45, 1.2) * (1 - cr) * (1 - ja) * (1 - jc) * (st.gu ? 0.5 : 1), wc = wt * ct, swy = Math.sin(tb * 0.63 + q2 * 6) * 0.003 * e, rs = (fem ? 0.1 : 0.084) * wc * wl, sl = e * (1 - cr) * (fem ? 0.03 : 0.05) * wl;
-  const roll = ((fem ? 0.075 : 0.042) * wRoll * s * (1 - r * 0.35) * m) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl + 0.08 * wc * wl;
+  // Match phase to the existing stride clock. Keep ground contact and all
+  // horizontal foot placement on its original solver to avoid skating.
+  const preview = (st.ben || 0) * (1-ja) * (1-jc) * (1-cr);
+  const mix = preview * m * (1 - 0.8 * Math.max(cane,pk)) * (1-0.62*dr);
+  const mocap = mix > 0.001 ? benStride(u,r,sp) : null;
+  const brace = (st.benBrace || 0) * (1-ja) * (1-jc) * (1-cr) * wl;
+  let roll = ((fem ? 0.075 : 0.042) * wRoll * s * (1 - r * 0.35) * m) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl + 0.08 * wc * wl;
+  if (mocap) {
+    roll += (mocap[1]*wRoll*m*wl - roll) * mix * 0.52;
+    yaw += (mocap[0]*m*wl - yaw) * mix * 0.62;
+  }
   const px = H[3], py = H[7], pz = H[11];
   rpTurnBones(GAIT_ALL, px, py, pz, 0, 1, 0, yaw); rpTurnBones(GAIT_ALL, px, py, pz, 0, 0, 1, roll + rs);
   // the chest turns against the hips and stays level; the head looks ahead
-  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m - sl * 0.7 + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -roll * 1.12 - rs * 0.55 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
+  const B = RG[GB('spine.001')];
+  let shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m - sl * 0.7 + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
+  if (mocap) {
+    shy = lerp(shy, mocap[2]*wa*wl*m*wShy, mix*0.46);
+    lean += mocap[4]*mix*wl*(0.26+0.37*wa);
+  }
+  // The shooter leads with the left foot and sinks into both knees. Hands
+  // are solved afterwards against the weapon, including the shotgun pump.
+  lean += brace * (0.085*e + 0.03*m);
+  const bank = mocap ? mocap[3]*mix*wl*(0.16+0.44*wa) : 0;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, bank - roll * 1.12 - rs * 0.55 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
   if (e > 0.01) {   // the back is a curve, not a ruler: hollow at the loins, round at the shoulders, bent to the side over the leg that carries
     const C = RG[GB('spine.002')], D = RG[GB('spine.003')]; rpTurnBones(GAIT_S2, C[3], C[7], C[11], 0, 0, 1, -rs * 0.4); rpTurnBones(GAIT_S3, D[3], D[7], D[11], 0, 0, 1, -rs * 0.5); rpTurnBones(GAIT_S3, D[3], D[7], D[11], 1, 0, 0, sl * 0.9);
     const K = RG[GB('neck')], Q = RG[GB('head')]; rpTurnBones(GAIT_HD, K[3], K[7], K[11], 0, 0, 1, rs * 0.45); rpTurnBones(GAIT_HD, K[3], K[7], K[11], 1, 0, 0, sl * 0.9); rpTurnBones([GB('head')], Q[3], Q[7], Q[11], 1, 0, 0, -sl * 1.2);
@@ -16337,13 +16547,24 @@ function rpGait(st, mi, ex, tb, near) {
   const N = RG[GB('neck')]; rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 0, 1, -(M.side + M.nx * 0.7 - dSw * 0.1) * wl); rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -shy * 0.9); if (lean - wLean * wl > 0.03 || wHead) rpTurnBones(GAIT_HD, N[3], N[7], N[11], 1, 0, 0, -Math.max(0, lean - wLean * wl) * 0.75 - (wHead - dr * (0.14 + 0.1 * Math.sin(tb * 1.1))) * wl);
   // the height of the hips and the shift to the leg that carries
   const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 0.9995 * e) - wDrop + bob * 0.035 * Math.max(0, Math.sin(TAU * (u * 2 - 0.12)))) - 0.004 * m - L * (0.27 * jc + cr * (0.36 + 0.05 * e)), sx = (0.018 * s * (1 - r * 0.5) * m + 0.034 * wc + swy + dSw * 0.035) * wl;
-  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - Math.abs(wc) * (M.hx * 0.09 + 0.004) - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
+  const drop = brace * e * 0.049;
+  const bounce = mocap ? clamp(mocap[6],-0.06,0.06) * mix * 0.24 : 0;
+  const sway = mocap ? (mocap[5] - 0.018*s*(1-r*0.5))*mix*wl*0.74 : 0;
+  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - Math.abs(wc) * (M.hx * 0.09 + 0.004) - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy + (bounce-drop)*wl; RG[k][3] += sx + sway - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
   const zc = (RG[GAIT_S[0].th][11] + RG[GAIT_S[1].th][11]) / 2 + (jc * 0.13 + cr * 0.1) * wl, out = 0.09 + q1 * 0.16 - fem * 0.05;
   for (let i = 0; i < 2; i++) {
     const S = GAIT_S[i], k = S.k, g = gaitAt(u + (i ? 0.5 : 0), r, sp, A), ug = ((u + (i ? 0.5 : 0)) % 1 + 1) % 1, free = clamp(-wt * k, 0, 1) * ct, step = 4 * clamp(-w0 * k, 0, 1) * (1 - clamp(-w0 * k, 0, 1)) * e * ct;   // free: the leg at rest; step: it is just being moved
     const uf = u + (i ? 0.5 : 0) + i * 31, n0 = Math.floor(uf), miss = dr > 0.02 ? dr * 0.1 * m * wk * lerp(wkMiss(n0), wkMiss(n0 + 1), smooth01(ug, GAIT[0].to, 1)) : 0;
     const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * ((wd + wWide) * m + (M.hx * (fem ? 0.74 : 0.95) + 0.034 * free + q3 * 0.02 + Math.max(0, wWide) * 0.7) * e) + miss, jb = i === 0 ? 1 : -1, ay = M.ha + L * (g[1] * m + ja * (0.03 + 0.17 * jTop + 0.05 * jDn) * (1 - jr) + jr * (jb > 0 ? 0.24 : 0.3) + jv * 0.2 + cr * e * (jb > 0 ? 0 : 0.09)) + 0.014 * step, az = zc + L * (g[0] * m + jUp * -0.05 + jDn * 0.06 + jTop * 0.03 + jr * (jb > 0 ? 0.36 : -0.38) + cr * e * (jb > 0 ? 0.2 : -0.24)) + e * ((0.05 + q3 * 0.05) * free - 0.028 + k * 0.012 * (q2 - 0.5));
-    RP_STR = 0.9985 + 0.0011 * e; rpReach(S.q, ax, ay, az, k * (0.1 + 0.26 * free), 0.15, 1, wl); RP_STR = 0.985;
+    // Follow the recorded lift only during swing. The planted ankle stays
+    // on the ground even if the performer and game character differ in size.
+    const lift = mocap ? mix * smooth01(g[1],0.018,0.104) * 0.42 *
+      clamp(mocap[15+i] * L/0.831416 - g[1]*L, -0.093, 0.11) : 0;
+    const stepOut = brace * e;
+    RP_STR = 0.9985 + 0.0011 * e;
+    rpReach(S.q, ax + k*stepOut*0.065, ay + lift, az + k*stepOut*0.137,
+      k * (0.1 + 0.26 * free), 0.15, 1, wl);
+    RP_STR = 0.985;
     if (wl > 0.4) {   // the foot: its tilt over the step, the toes flat while they push
       const tilt = g[2] * m + jUp * -0.75 - jTop * 0.45 - jDn * 0.12 - jr * (jb > 0 ? -0.3 : 0.5) - cr * e * (jb > 0 ? 0 : 0.6), to = k * ((out + wToe) * (m * 0.6 + e) + 0.2 * free), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
       const ca = Math.cos(a), sa = Math.sin(a), O = M.off[i], y = O[1] * ca - O[2] * sa, z = O[1] * sa + O[2] * ca;
@@ -16357,8 +16578,15 @@ function rpGait(st, mi, ex, tb, near) {
       const swing = near ? m * (1 - jc) * (1 - ja) * (1 - cr) * (1 - pk) * (1 - cane) : 0;
       const lag = k * s * swing * (0.064 + 0.092 * ra);
       const settle = swing * (0.014 + 0.023 * ra) * (c * c - 0.5);
-      const sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
-      const el = lag + ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      let sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
+      let el = lag + ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      if (mocap) {
+        const j = 7+i*4, kArm = mix*0.74;
+        sw = lerp(sw, mocap[j] * (0.78 + 0.22*wArm), kArm);
+        el = lerp(el, mocap[j+1], kArm);
+        ab = lerp(ab, clamp(mocap[j+2],0.09,0.52), kArm*0.71);
+        inn = lerp(inn, clamp(mocap[j+3],-0.15,0.65), kArm*0.87);
+      }
       const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * (M.drop + settle) * wa);   // the shoulder comes down with the arm
       gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
       gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa); gaitRoll(S, k * (0.5 * e + 0.38 * m * (1 - ra)) * wa);   // hanging, the backs of the hands look half ahead
@@ -42914,11 +43142,22 @@ function voLeg(q, x, y, z, px, py, pz, w) {
   for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Q[i * 3 + j] = (F[i * 4] * _vf[j * 4] + F[i * 4 + 1] * _vf[j * 4 + 1] + F[i * 4 + 2] * _vf[j * 4 + 2]) / s2;
   for (let i = 0; i < 3; i++) for (let c = 0; c < 4; c++) { let v = 0; for (let j = 0; j < 3; j++) v += Q[i * 3 + j] * (O[j * 4 + c] - (c === 3 ? _vf[j * 4 + 3] : 0)); T[i * 4 + c] = v + (c === 3 ? F[i * 4 + 3] : 0); }
 }
+// Recorded extension, trunk rotation and lean for strikes. The original
+// contact instant corresponds to key 8, so the retiming never moves a hit.
+function benStrike(table, phase, track) {
+  const t = clamp(phase,0,1)*20, i = Math.min(19,Math.floor(t)), j = i*3+track;
+  return lerp(table[j], table[j+3], t-i)*0.001;
+}
 // arms, chest and leg in the body's own metres (+x its left, +z forward)
 function voPose(st, v, o) {
   const N = RG[RB.neck], hp = RG[RB.hips], hd = RG[RB.head], B = RG[RB['spine.001']], k = v.k, p = v.p, g = v.g, hit = k ? p < VO_HIT ? smooth01(p, 0, VO_HIT) : 1 - smooth01(p, VO_HIT + 0.12, 1) : 0, back = k ? smooth01(p, 0, 0.2) * (1 - smooth01(p, 0.2, VO_HIT)) : 0;
   const still = st.m < 0.35, w = clamp(Math.max(g, k ? 1 - 0.3 * smooth01(p, 0.80, 1) : 0), 0, 1), turn = (l, an) => rpTurnBones(GAIT_UP, l[3], l[7], l[11], 0, 1, 0, an), bend = an => rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, an);
   const low = o.fp ? -0.16 : 0;
+  const weight = st.ben || 0;
+  const arm = weight && (k === 'jab' || k === 'cross' || k === 'hook') ? BEN_CAPTURE.punch : null;
+  const leg = weight && k === 'kick' ? BEN_CAPTURE.kick : null;
+  const twist = arm ? lerp(hit,benStrike(arm,p,1),0.6*weight) : hit;
+  const reach = arm ? lerp(hit,benStrike(arm,p,0),0.47*weight) : hit;
   // The hips lead the fist. On contact the weight recoils briefly, while
   // a missed strike travels farther before returning to guard.
   const bounce = v.contact ? Math.sin(Math.PI * smooth01(p, VO_HIT, 0.68)) * v.contact : 0;
@@ -42938,15 +43177,22 @@ function voPose(st, v, o) {
     turn(B, 0.29 * hit - 0.09 * back); bend(-0.18 * hit + 0.13 * back);
     voLeg('r', -0.10, hp[7] - 0.39, hp[11] + 0.18, 0.05, 0.8, 1, lift);
   }
-  else if (k === 'jab') turn(B, -0.35 * hit + 0.1 * back); else if (k === 'cross') turn(B, 0.6 * hit - 0.15 * back); else if (k === 'hook') turn(B, -0.75 * hit + 0.45 * back);
+  else if (k === 'jab') turn(B, -0.35 * twist + 0.1 * back); else if (k === 'cross') turn(B, 0.6 * twist - 0.15 * back); else if (k === 'hook') turn(B, -0.75 * twist + 0.45 * back);
   else if (k === 'kick') { turn(B, 0.35 * hit); bend(-0.38 * hit); } else if (k === 'throw') { turn(B, -0.5 + 1.5 * smooth01(p, 0.25, 0.75)); bend(0.55 * hit); }
   else if (g > 0) bend(0.1 * g);
+  if (arm) bend(0.097 * weight * benStrike(arm,p,2));
   if (!o.fp && k && k !== 'throw') {
     const follow = (right ? -1 : 1) * (0.26 * hit - 0.10 * back);
     rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, follow);
     bend(-0.069 * bounce);
   }
-  if (k === 'kick') { const q = smooth01(p, 0, 0.26) * (1 - smooth01(p, 0.72, 1)), e = smooth01(p, 0.2, VO_HIT) * (1 - smooth01(p, VO_HIT + 0.1, 0.8)); voLeg('r', -0.1 + 0.06 * e, hp[7] - 0.34 + 0.46 * e, 0.24 + 0.62 * e, -0.3, 0.6, 1, q); }
+  if (k === 'kick') {
+    const q = smooth01(p, 0, 0.26) * (1 - smooth01(p, 0.72, 1));
+    const e = smooth01(p, 0.2, VO_HIT) * (1 - smooth01(p, VO_HIT + 0.1, 0.8));
+    const up = leg ? lerp(e,benStrike(leg,p,1),0.62*weight) : e;
+    const out = leg ? lerp(e,benStrike(leg,p,0),0.62*weight) : e;
+    voLeg('r', -0.1 + 0.06 * e, hp[7] - 0.34 + 0.46 * up, 0.24 + 0.62 * out, -0.3, 0.6, 1, q);
+  }
   if (v.b) { if (g > 0 && !k) rpReach('R', -0.02, N[7] + 0.02 + low, 0.36, -1, -0.4, 0.1, g * 0.9); return; }   // a blade held across
   const gy = hd[7] + 0.0 + low, tL = [0.1, gy, 0.3], tR = [-0.09, gy - 0.05, 0.2], y = N[7] + 0.03;   // both fists before the face
   if (k === 'upper') {
@@ -42961,9 +43207,9 @@ function voPose(st, v, o) {
     tL[2] += 0.14 * back - 0.085 * hit; tR[0] -= 0.15 * hit;
     tR[1] -= 0.32 * hit; tR[2] -= 0.29 * hit;
   }
-  else if (k === 'jab') { tL[0] = lerp(0.12, -0.02, hit); tL[1] = lerp(gy, y + 0.04, hit); tL[2] = 0.24 - 0.08 * back + 0.46 * hit; }
-  else if (k === 'cross') { tR[0] = lerp(-0.12, 0.02, hit); tR[1] = lerp(gy, y + 0.03, hit); tR[2] = 0.18 - 0.1 * back + 0.54 * hit; }
-  else if (k === 'hook') { tL[0] = 0.12 + 0.42 * back - 0.16 * hit; tL[1] = y + 0.02; tL[2] = 0.24 - 0.02 * back + 0.28 * hit; }
+  else if (k === 'jab') { tL[0] = lerp(0.12, -0.02, hit); tL[1] = lerp(gy, y + 0.04, hit); tL[2] = 0.24 - 0.08 * back + 0.46 * reach; }
+  else if (k === 'cross') { tR[0] = lerp(-0.12, 0.02, hit); tR[1] = lerp(gy, y + 0.03, hit); tR[2] = 0.18 - 0.1 * back + 0.54 * reach; }
+  else if (k === 'hook') { tL[0] = 0.12 + 0.42 * back - 0.16 * hit; tL[1] = y + 0.02; tL[2] = 0.24 - 0.02 * back + 0.28 * reach; }
   else if (k === 'throw') { const a = smooth01(p, 0, 0.25), b = smooth01(p, 0.3, 0.6), c = 1 - smooth01(p, 0.75, 1); tL[0] = lerp(0.1, 0.02 - 0.3 * b, a * c); tR[0] = lerp(-0.09, -0.08 - 0.3 * b, a * c); tL[1] = lerp(gy, y - 0.05 - 0.6 * b, a * c); tR[1] = lerp(gy, y + 0.05 - 0.62 * b, a * c); tL[2] = lerp(0.3, 0.5 - 0.12 * b, a * c); tR[2] = lerp(0.2, 0.5 - 0.1 * b, a * c); }
   if (right) tR[2] -= bounce * 0.07; else tL[2] -= bounce * 0.07;
   rpReach('L', tL[0], tL[1], tL[2], k === 'hook' ? 1 : 0.5, k === 'hook' ? 0.1 : -1, -0.2, w); rpReach('R', tR[0], tR[1], tR[2], -0.5, -1, -0.2, w);

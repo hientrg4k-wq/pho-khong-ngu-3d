@@ -16,12 +16,12 @@ const buildSrc = fs.readFileSync(path.join(ROOT, 'build.js'), 'utf8');
 const ORDER = JSON.parse(buildSrc.match(/const ORDER = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const FILES = ['head.html', 'body.html', ...ORDER];
 // file dữ liệu tự sinh: chỉ hiện vài trăm ký tự đầu mỗi dòng
-const DATA = new Set(['3w0-patterns.js', '3a6-probedata.js', '1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.js']);
+const DATA = new Set(['3w1-mocap.js', '3w0-patterns.js', '3a6-probedata.js', '1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.js']);
 
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3y6-ben.js', '3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3w1-mocap.js', '3y6-ben.js', '3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -209,6 +209,7 @@ const FILE_VN = {
   '6zz2b-bangtin.js': ['Bảng tin', 'Người dân đăng bài về việc người chơi vừa làm, bình luận, thả tim, trả lời'],
   '6zz2-dienthoai.js': ['Điện thoại', 'Danh bạ, tin nhắn, gọi taxi: xe tới đón, chở đi, trả tiền'],
   '6zz3-story5.js': ['Cảnh quay và cốt truyện Hồi 5', 'Hệ thống cảnh quay như phim; NV17–NV20: đảo nhỏ, đuổi ca nô, sổ hàng ở cảng, trận cuối'],
+  '3w1-mocap.js': ['Chuyển động Bến 07', 'Dữ liệu khớp từ năm đoạn ghi hình chuyển động DeepMimic, dùng để đi, chạy và ra đòn.'],
   '3w2-gait.js': ['Dáng đứng, đi, chạy', 'Đứng thẳng hai chân, bước đi, chạy và chạy nhanh theo góc khớp đo từ người thật, bàn chân không trượt'],
   '3w3-zombie.js': ['Vẽ zombie', 'Mỗi con một dáng đi: giơ tay, buông thõng một tay, kéo lê chân; vết thương ướt, mắt đỏ phát sáng ban đêm'],
   '3w3-kieudi.js': ['Kiểu đi riêng', 'Người già còng lưng chống gậy, dân anh chị nghênh ngang, lính đi thẳng, người say loạng choạng, trẻ con nhảy chân sáo'],

@@ -82,6 +82,25 @@ function gaitWant(st, legs, arms, near, dt) {
   if (st.pl === undefined || !near) { st.pl = legs ? 1 : 0; st.pa = arms ? 1 : 0; }
   const k = dt * 4.5; st.pl = legs ? Math.min(1, st.pl + k) : Math.max(0, st.pl - k); st.pa = arms ? Math.min(1, st.pa + k) : Math.max(0, st.pa - k);
 }
+// Curves of left and right limbs are distinct. Each sample carries the
+// pelvis (yaw/roll), chest (yaw/roll/lean), horizontal/vertical root travel,
+// two sets of upper arm pitch, elbow flex and lateral arm/forearm direction,
+// followed by two ankle heights. Angles in radians, distances in metres.
+const BEN_STRIDE = new Float32Array(17);
+function benAccumulate(table, phase, weight) {
+  if (weight <= 0) return;
+  const n = table.length / 17, t = (phase - Math.floor(phase)) * n;
+  const i = Math.floor(t), a = i*17, b = ((i+1)%n)*17;
+  const right = (t-i)*weight*0.001, left = weight*0.001-right;
+  for (let j=0; j<17; ++j) BEN_STRIDE[j] += table[a+j]*left + table[b+j]*right;
+}
+function benStride(phase, run, sprint) {
+  BEN_STRIDE.fill(0);
+  benAccumulate(BEN_CAPTURE.walk, phase, 1-run);
+  benAccumulate(BEN_CAPTURE.jog, phase, run*(1-sprint));
+  benAccumulate(BEN_CAPTURE.run, phase, run*sprint);
+  return BEN_STRIDE;
+}
 function rpGait(st, mi, ex, tb, near) {
   const wl = st.pl, wa = st.pa; if (!(wl > 0.01)) return;
   const M = gaitModel(mi), h = ex.h, fem = st.fem ? 1 : 0, m = st.m, e = 1 - m, v = st.v, r = gaitRun(v), sp = gaitSprint(v), W = st.W || WK_BASE, wk = 1 - r, A = gaitLen(v) * wkLen(W, v), u = st.u, L = M.L, H = RG[RB.hips];
@@ -96,12 +115,31 @@ function rpGait(st, mi, ex, tb, near) {
   /* standing: the weight on one leg (wt 1: the left, -1: the right), its hip out and up, the other knee soft and that foot a
      little ahead; the shoulders tip the other way. Now and then the legs change over. ct: how much (soldiers little) */
   const w0 = clamp(Math.sin(tb * (0.17 + q3 * 0.08) + q1 * 6) * 5, -1, 1), wt = w0 * (1.5 - 0.5 * w0 * w0) * e, ct = (0.72 + 0.28 * q2) * clamp(0.3 + 0.7 * W[6], 0.45, 1.2) * (1 - cr) * (1 - ja) * (1 - jc) * (st.gu ? 0.5 : 1), wc = wt * ct, swy = Math.sin(tb * 0.63 + q2 * 6) * 0.003 * e, rs = (fem ? 0.1 : 0.084) * wc * wl, sl = e * (1 - cr) * (fem ? 0.03 : 0.05) * wl;
-  const roll = ((fem ? 0.075 : 0.042) * wRoll * s * (1 - r * 0.35) * m) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl + 0.08 * wc * wl;
+  // Match phase to the existing stride clock. Keep ground contact and all
+  // horizontal foot placement on its original solver to avoid skating.
+  const preview = (st.ben || 0) * (1-ja) * (1-jc) * (1-cr);
+  const mix = preview * m * (1 - 0.8 * Math.max(cane,pk)) * (1-0.62*dr);
+  const mocap = mix > 0.001 ? benStride(u,r,sp) : null;
+  const brace = (st.benBrace || 0) * (1-ja) * (1-jc) * (1-cr) * wl;
+  let roll = ((fem ? 0.075 : 0.042) * wRoll * s * (1 - r * 0.35) * m) * wl, yaw = -(0.075 + 0.05 * r) * A * c * m * wl + 0.08 * wc * wl;
+  if (mocap) {
+    roll += (mocap[1]*wRoll*m*wl - roll) * mix * 0.52;
+    yaw += (mocap[0]*m*wl - yaw) * mix * 0.62;
+  }
   const px = H[3], py = H[7], pz = H[11];
   rpTurnBones(GAIT_ALL, px, py, pz, 0, 1, 0, yaw); rpTurnBones(GAIT_ALL, px, py, pz, 0, 0, 1, roll + rs);
   // the chest turns against the hips and stays level; the head looks ahead
-  const B = RG[GB('spine.001')], shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m - sl * 0.7 + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -roll * 1.12 - rs * 0.55 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
+  const B = RG[GB('spine.001')];
+  let shy = (0.07 + 0.13 * r + 0.05 * sp) * c * m * (0.75 + q3 * 0.5) * wShy * wa * wl, lean = (wLean + dFw * 0.1 + (0.02 + 0.12 * r + 0.13 * sp) * m + (q2 - 0.35) * 0.05 * m - sl * 0.7 + jc * 0.62 + cr * 0.52 - cg * 0.4 + ja * 0.1 + jDn * 0.14 + jv * 0.5) * wl;
+  if (mocap) {
+    shy = lerp(shy, mocap[2]*wa*wl*m*wShy, mix*0.46);
+    lean += mocap[4]*mix*wl*(0.26+0.37*wa);
+  }
+  // The shooter leads with the left foot and sinks into both knees. Hands
+  // are solved afterwards against the weapon, including the shotgun pump.
+  lean += brace * (0.085*e + 0.03*m);
+  const bank = mocap ? mocap[3]*mix*wl*(0.16+0.44*wa) : 0;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, bank - roll * 1.12 - rs * 0.55 + (M.side + M.nx * 0.7 + dSw * 0.18) * wl); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, shy - yaw); if (lean) rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, lean);
   if (e > 0.01) {   // the back is a curve, not a ruler: hollow at the loins, round at the shoulders, bent to the side over the leg that carries
     const C = RG[GB('spine.002')], D = RG[GB('spine.003')]; rpTurnBones(GAIT_S2, C[3], C[7], C[11], 0, 0, 1, -rs * 0.4); rpTurnBones(GAIT_S3, D[3], D[7], D[11], 0, 0, 1, -rs * 0.5); rpTurnBones(GAIT_S3, D[3], D[7], D[11], 1, 0, 0, sl * 0.9);
     const K = RG[GB('neck')], Q = RG[GB('head')]; rpTurnBones(GAIT_HD, K[3], K[7], K[11], 0, 0, 1, rs * 0.45); rpTurnBones(GAIT_HD, K[3], K[7], K[11], 1, 0, 0, sl * 0.9); rpTurnBones([GB('head')], Q[3], Q[7], Q[11], 1, 0, 0, -sl * 1.2);
@@ -109,13 +147,24 @@ function rpGait(st, mi, ex, tb, near) {
   const N = RG[GB('neck')]; rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 0, 1, -(M.side + M.nx * 0.7 - dSw * 0.1) * wl); rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -shy * 0.9); if (lean - wLean * wl > 0.03 || wHead) rpTurnBones(GAIT_HD, N[3], N[7], N[11], 1, 0, 0, -Math.max(0, lean - wLean * wl) * 0.75 - (wHead - dr * (0.14 + 0.1 * Math.sin(tb * 1.1))) * wl);
   // the height of the hips and the shift to the leg that carries
   const g0 = gaitAt(u, r, sp, A), hip = M.ha + L * ((g0[3] * m + 0.9995 * e) - wDrop + bob * 0.035 * Math.max(0, Math.sin(TAU * (u * 2 - 0.12)))) - 0.004 * m - L * (0.27 * jc + cr * (0.36 + 0.05 * e)), sx = (0.018 * s * (1 - r * 0.5) * m + 0.034 * wc + swy + dSw * 0.035) * wl;
-  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - Math.abs(wc) * (M.hx * 0.09 + 0.004) - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy; RG[k][3] += sx - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
+  const drop = brace * e * 0.049;
+  const bounce = mocap ? clamp(mocap[6],-0.06,0.06) * mix * 0.24 : 0;
+  const sway = mocap ? (mocap[5] - 0.018*s*(1-r*0.5))*mix*wl*0.74 : 0;
+  const hj = (RG[GAIT_S[0].th][7] + RG[GAIT_S[1].th][7]) / 2, dy = (hip - Math.abs(wc) * (M.hx * 0.09 + 0.004) - hj) * wl, xc = (RG[GAIT_S[0].th][3] + RG[GAIT_S[1].th][3]) / 2 * wl; for (const k of GAIT_ALL) { RG[k][7] += dy + (bounce-drop)*wl; RG[k][3] += sx + sway - xc - M.nx * 0.45 * wl; RG[k][11] -= (jc * 0.13 + cr * 0.1) * wl; }
   const zc = (RG[GAIT_S[0].th][11] + RG[GAIT_S[1].th][11]) / 2 + (jc * 0.13 + cr * 0.1) * wl, out = 0.09 + q1 * 0.16 - fem * 0.05;
   for (let i = 0; i < 2; i++) {
     const S = GAIT_S[i], k = S.k, g = gaitAt(u + (i ? 0.5 : 0), r, sp, A), ug = ((u + (i ? 0.5 : 0)) % 1 + 1) % 1, free = clamp(-wt * k, 0, 1) * ct, step = 4 * clamp(-w0 * k, 0, 1) * (1 - clamp(-w0 * k, 0, 1)) * e * ct;   // free: the leg at rest; step: it is just being moved
     const uf = u + (i ? 0.5 : 0) + i * 31, n0 = Math.floor(uf), miss = dr > 0.02 ? dr * 0.1 * m * wk * lerp(wkMiss(n0), wkMiss(n0 + 1), smooth01(ug, GAIT[0].to, 1)) : 0;
     const wd = (fem ? 0.034 : 0.052) * (1 - r * 0.45), ax = k * ((wd + wWide) * m + (M.hx * (fem ? 0.74 : 0.95) + 0.034 * free + q3 * 0.02 + Math.max(0, wWide) * 0.7) * e) + miss, jb = i === 0 ? 1 : -1, ay = M.ha + L * (g[1] * m + ja * (0.03 + 0.17 * jTop + 0.05 * jDn) * (1 - jr) + jr * (jb > 0 ? 0.24 : 0.3) + jv * 0.2 + cr * e * (jb > 0 ? 0 : 0.09)) + 0.014 * step, az = zc + L * (g[0] * m + jUp * -0.05 + jDn * 0.06 + jTop * 0.03 + jr * (jb > 0 ? 0.36 : -0.38) + cr * e * (jb > 0 ? 0.2 : -0.24)) + e * ((0.05 + q3 * 0.05) * free - 0.028 + k * 0.012 * (q2 - 0.5));
-    RP_STR = 0.9985 + 0.0011 * e; rpReach(S.q, ax, ay, az, k * (0.1 + 0.26 * free), 0.15, 1, wl); RP_STR = 0.985;
+    // Follow the recorded lift only during swing. The planted ankle stays
+    // on the ground even if the performer and game character differ in size.
+    const lift = mocap ? mix * smooth01(g[1],0.018,0.104) * 0.42 *
+      clamp(mocap[15+i] * L/0.831416 - g[1]*L, -0.093, 0.11) : 0;
+    const stepOut = brace * e;
+    RP_STR = 0.9985 + 0.0011 * e;
+    rpReach(S.q, ax + k*stepOut*0.065, ay + lift, az + k*stepOut*0.137,
+      k * (0.1 + 0.26 * free), 0.15, 1, wl);
+    RP_STR = 0.985;
     if (wl > 0.4) {   // the foot: its tilt over the step, the toes flat while they push
       const tilt = g[2] * m + jUp * -0.75 - jTop * 0.45 - jDn * 0.12 - jr * (jb > 0 ? -0.3 : 0.5) - cr * e * (jb > 0 ? 0 : 0.6), to = k * ((out + wToe) * (m * 0.6 + e) + 0.2 * free), F = RG[S.ft], T = RG[S.toe], f = gaitFoot, a = -tilt, push = ug < GAIT[r > 0.5 ? 1 : 0].to + 0.03 && tilt < 0 ? 0.25 : 1, cy = Math.cos(to), sy = Math.sin(to);
       const ca = Math.cos(a), sa = Math.sin(a), O = M.off[i], y = O[1] * ca - O[2] * sa, z = O[1] * sa + O[2] * ca;
@@ -129,8 +178,15 @@ function rpGait(st, mi, ex, tb, near) {
       const swing = near ? m * (1 - jc) * (1 - ja) * (1 - cr) * (1 - pk) * (1 - cane) : 0;
       const lag = k * s * swing * (0.064 + 0.092 * ra);
       const settle = swing * (0.014 + 0.023 * ra) * (c * c - 0.5);
-      const sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
-      const el = lag + ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      let sw = (-0.06 + 0.4 * A * am * wArm * cc) * (1 - ra) * m + (-0.75 * jc * (1 - ja) + 1.75 * jUp + 1.0 * jTop + 0.45 * jDn) * (1 - jr * 0.5) + jr * (i ? 0.7 : -0.8) - jv * 0.7 + cr * 0.3 + (-0.26 + cc * (0.5 + 0.4 * sp)) * ra * m + (-0.1 + 0.07 * qa + Math.sin(tb * 0.8 + k) * 0.012) * e;
+      let el = lag + ((0.17 + 0.2 * Math.max(0, cc) * A) * (1 - ra) + (1.5 + cc * 0.28) * ra) * m + (0.26 + qb * 0.16 + q1 * 0.08) * e + jc * 0.3 + cr * 0.85 + ja * 0.55 + jr * 0.6, ab = (fem ? 0.1 : 0.13) + q2 * 0.05 + r * 0.05 * m + wAb * (1 - r * 0.7) + dr * 0.12 * (1 + Math.sin(tb * 1.7 + k * 1.3)) * 0.5 + ja * 0.28 + jDn * 0.2, inn = ra * m * (0.3 + 0.22 * Math.max(0, cc)) - ab * 0.3 * (1 - ra) * m + (0.03 + 0.05 * qa) * e;
+      if (mocap) {
+        const j = 7+i*4, kArm = mix*0.74;
+        sw = lerp(sw, mocap[j] * (0.78 + 0.22*wArm), kArm);
+        el = lerp(el, mocap[j+1], kArm);
+        ab = lerp(ab, clamp(mocap[j+2],0.09,0.52), kArm*0.71);
+        inn = lerp(inn, clamp(mocap[j+3],-0.15,0.65), kArm*0.87);
+      }
       const U = RG[S.cl]; rpTurnBones(S.sho, U[3], U[7], U[11], 0, 0, 1, -k * (M.drop + settle) * wa);   // the shoulder comes down with the arm
       gaitAim(S.arm, S.arm[0], S.arm[1], k * Math.sin(ab), -Math.cos(sw), Math.sin(sw), wa);
       gaitAim(S.fore, S.arm[1], S.arm[2], -k * inn, -Math.cos(sw + el), Math.sin(sw + el), wa); gaitRoll(S, k * (0.5 * e + 0.38 * m * (1 - ra)) * wa);   // hanging, the backs of the hands look half ahead
