@@ -59,6 +59,10 @@ const VK_SHAPE = {};   // k -> f(geometry): 6zzo2-dangvukhi.js
 function vkModels() {
   const at = (f, dx, dy) => { const g = new Geo(); f(g); for (let k = 0; k < g.vc; k++) { g.P[k * 3] += dx; g.P[k * 3 + 1] += dy; } g.min[0] += dx; g.max[0] += dx; g.min[1] += dy; g.max[1] += dy; return g; };
   for (const k in VK_SHAPE) { const w = WEAP[k], f = VK_SHAPE[k]; if (!w.melee && !w.throw) PM.gun[k] = glInst(at(f, 0, 0), 40); else PM.blade[k] = glInst(POLE(k) ? at(f, 0, 0) : at(f, 0.2, -7.3), 40); }
+  // The player cycles the wooden fore-end. Keep the combined mesh for pickups and crowds.
+  const tube = new Geo(), sleeve = new Geo();
+  VK_SHAPE.shotgun(tube, sleeve);
+  PM.pumpBody = glInst(tube, 1); PM.pumpGrip = glInst(sleeve, 1);
   // the flash and the bullets start where the drawn muzzle is: a short gun at arm's length, a long one from the shoulder
   for (const k in PM.gun) { const G = PM.gun[k].src; if (G) WEAP[k].tip = +((VK_FORE[k] ? 3.2 : 5.6) + (G.max[0] - VK_GRIP[k][0]) * GUN_S).toFixed(1); }
 }

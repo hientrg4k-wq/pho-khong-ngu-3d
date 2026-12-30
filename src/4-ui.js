@@ -600,12 +600,20 @@ const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.guard = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+// A press and release can both arrive between two frames on a busy phone.
+// Consume the edge once, and discard it if the player switched weapons.
+let fistTapAt = -Infinity;
+function rememberPunch() {
+  if (G.state === 'play' && !P.car && P.weapon === 'fist') fistTapAt = performance.now();
+}
+function releaseInputs() { fistTapAt = -Infinity; IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.guard = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
   if (M.pend && now - M.t > 220) { M.pend = false; M.down = true; }
-  const tap = M.tap && now - M.tapT < 600; M.tap = false;
+  const tappedFist = now - fistTapAt < 250 && !P.car && P.weapon === 'fist';
+  fistTapAt = -Infinity;
+  const tap = tappedFist || (M.tap && now - M.tapT < 600); M.tap = false;
   const up = k.has('w') || k.has('arrowup'), dn = k.has('s') || k.has('arrowdown'), lf = k.has('a') || k.has('arrowleft'), rt = k.has('d') || k.has('arrowright');
   // on-foot keys (the player's own layout; one key per job, the user chose V, Esc, F, Space, Left Shift
   // over the old second keys C, P, Enter/E, X, Left Alt): Space jump, Left Shift run, Ctrl crouch
@@ -706,7 +714,7 @@ cv.addEventListener('mousedown', e => {
   if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(true); if (e.button === 2) M.aim = true; return; }
   if (e.button === 2) M.aim = true;   // the gun aims at the cursor: holding it up never drags the view
   else if (e.button === 0) {
-    if (CAM.locked || M.aim) M.down = true;
+    if (CAM.locked || M.aim) { M.down = true; rememberPunch(); }
     else { M.pend = true; M.drag = true; } // no locked pointer: a click shoots, a drag only looks around
   }
 });
@@ -786,7 +794,7 @@ holdBtn($('bLamp'), () => { if (P.pass) seatNext(); else lampCycle(); });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
 holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });
-holdBtn($('bFire'), () => { IN.fire = true; }, () => { IN.fire = false; });
+holdBtn($('bFire'), () => { IN.fire = true; rememberPunch(); }, () => { IN.fire = false; });
 $('camBtn').addEventListener('click', () => { cycleCamera(); });
 /* ---------------- full screen ---------------- */
 // the browser full-screen mode (hides the address bar and the system bars); on phones it also tries to
@@ -1091,6 +1099,7 @@ $('pGfx').addEventListener('click', () => {
   const order = ['auto', 'high', 'ultra', 'mid', 'low'];
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
+  desktopSkipAA = false; desktopSmooth = 0; FPSM.cap = 9; FPSM.capT = 0;
   FX.on = true; QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
 });
 // weather: TỰ NHIÊN (changes by itself) -> each kind in WX (2-game.js)
@@ -1137,6 +1146,7 @@ function updateFpsLabel() { $('pFps').textContent = 'KHUNG HÌNH: ' + (FPSM.pick
 $('pFps').addEventListener('click', () => {
   FPSM.pick = FPSM.pick === 'max' ? 'bal' : 'max'; FPSM.cap = 9; FPSM.capT = 0;
   try { localStorage.setItem('pkn-fps', FPSM.pick); } catch (e) { /* ignore */ }
+  desktopSmooth = 0;
   QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateFpsLabel(); sfxClick();
 });
 // game pace: the whole world runs a little slower than real time (the clock and the sound do not)
@@ -1242,6 +1252,37 @@ setSound(AU.on);
 
 /* ---------------- loop ---------------- */
 let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
+let desktopSkipAA = false;
+let desktopSmooth = 0;
+// On desktop release the multisample buffers before reducing the pixel count.
+// Keep manual detail presets legible, even on a GPU that misses the FPS target.
+function adaptDesktop(avg, slow, fast, max) {
+  if (avg > slow) {
+    const floor = GFX.pick === 'auto' ? (avg > 0.05 ? 0.55 : 0.68) :
+      GFX.ultra ? 0.92 : GFX.level === 'high' ? 0.84 : 0.75;
+    if (!desktopSkipAA && gfx().msaa) desktopSkipAA = true;
+    else if (QUAL > floor) {
+      if (max) { FPSM.cap = QUAL; FPSM.capT = 30; }
+      QUAL = Math.max(floor, QUAL - 0.1); resize();
+    } else if (FX.on && (GFX.pick === 'auto' || GFX.level === 'mid')) FX.on = false;
+    else return;
+    perfCD = 2;
+  } else if (avg < fast) {
+    // Wait for three uninterrupted smooth windows before restoring an effect.
+    // Restore native resolution first, then effects, MSAA and supersampling.
+    desktopSmooth++;
+    const native = Math.min(1, qualMax());
+    if (QUAL >= native && (!FX.on || desktopSkipAA)) {
+      if (desktopSmooth < 3 || avg > 0.0175) return;
+      if (!FX.on) FX.on = true;
+      else desktopSkipAA = false;
+      desktopSmooth = 0; perfCD = 3;
+    } else {
+      const next = Math.min(QUAL < native ? native : qualMax(), QUAL + 0.1);
+      if (next > QUAL && next < FPSM.cap - 0.01) { QUAL = next; resize(); perfCD = 3; desktopSmooth = 0; }
+    }
+  }
+}
 // frame-rate mode; best = the shortest frame time seen (the screen's refresh), cap = a resolution
 // that was too slow, not tried again for a while (so it does not see-saw)
 const FPSM = { pick: 'bal', best: 1 / 60, fps: 0, cap: 9, capT: 0, n: 0, acc: 0 };
@@ -1275,7 +1316,9 @@ function loop(now) {
       FPSM.best = Math.max(1 / 360, Math.min(FPSM.best * 1.01, avg));
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
+      if (avg >= fast) desktopSmooth = 0;
       if (perfCD > 0) perfCD--;
+      else if (!LOWEND && GFX.level !== 'low') adaptDesktop(avg, slow, fast, max);
       else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {
         GFX.auto = 'low'; gfxApply(); QUAL = 0.55; resize(); perfCD = 4;
       } else if (PHONE_HI && GFX.pick === 'auto' && avg < 0.018 && GFX.level === 'low' && QUAL >= 0.6) {

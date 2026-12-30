@@ -51,7 +51,7 @@ const RP_SURFACE_GLSL = `
     }
 `;
 const VS_SKIN = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr; layout(location=9) in vec2 aCloth; out vec4 vTail;
 uniform mat4 uVP; uniform highp sampler2D uBones;
 out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
 void main() {
@@ -59,6 +59,7 @@ void main() {
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; vec4 a1 = texelFetch(uBones, ivec2(k, r), 0), b1 = texelFetch(uBones, ivec2(k + 1, r), 0), c1 = texelFetch(uBones, ivec2(k + 2, r), 0); a += w * a1; b += w * b1; c += w * c1; sz += w * sqrt((dot(a1.xyz, a1.xyz) + dot(b1.xyz, b1.xyz) + dot(c1.xyz, c1.xyz)) / 3.0); }
   vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
+  ${RP_CLOTH_VS}
   mat3 m = mat3(a.xyz, b.xyz, c.xyz); vec4 j = vec4(0.0, 0.0, 0.0, 1.0);
   // the mean of two turns is smaller than a turn: shoulders, elbows, knees and hips sank in. Its turning part is made whole
   // again (Newton's way to the nearest rotation) and goes round the joint the two bones share (aCtr, rpJoints below)
@@ -145,16 +146,17 @@ function rpVerts(m) {   // the vertices of a body (28 bytes each, see tools/make
 }
 // one body into the graphics card
 function rpBody(m) {
-  const V = rpVerts(m), jt = rpJoints(m, V), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
+  const { V, L, parts } = rpTailor(m, rpVerts(m), m.l.map(s => b64Arr(s, Uint16Array)));
+  const jt = rpJoints(m, V), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
   for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
   const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
-  at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
+  at(9, 2, gl.UNSIGNED_BYTE, false, 6); at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
   at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, jt.out, gl.STATIC_DRAW); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.SHORT, true, 8, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, flat: jt.flat, neck: RP_SHAPE[m.name] ? jt.neck : 0, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
+  return { vao, lod, parts, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, flat: jt.flat, neck: RP_SHAPE[m.name] ? jt.neck : 0, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
 }
 /* ---------- who looks like whom ---------- */
 // look.rp: the model, chosen once from the look's colours, so the same person stays the same. role: 'gang' / 'cop' (mostly
@@ -194,13 +196,17 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   if (me && dyeS && !sl && mi === RP_IDX.manuel && !P.look.fit && !P.look.tien && P.look.shirt === '#d7263d') D[q + 3] = 1.25;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
-  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
-  M.rows[l].push(r); M.sh[Math.min(3, l + (l ? 1 : 2))].push(r);
+  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 78 ? 0 : d < 158 ? 1 : d < 310 ? 2 : 3;
+  M.rows[l].push(r); M.sh[!LOWEND && !l && d<78 ? 1 : Math.min(3, l + (l ? 1 : 2))].push(r);
 }
 function rpReset() { RP3.rows = 0; RP3.fpH = null; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
 function rpUpload() {
-  if (RP3.fr === R3.frame) return; RP3.fr = R3.frame;
-  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
+  // The shadow pass uploads once, but creating / resizing the depth buffer
+  // may reassign unit 7 between that pass and the colour pass.
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt);
+  if (RP3.fr === R3.frame) { gl.activeTexture(gl.TEXTURE0); return; }
+  RP3.fr = R3.frame;
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
   let n = 0; for (const M of RP3.B) for (const S of [M.rows, M.sh]) for (const L of S) { L.at0 = n; for (const r of L) RP3.rowD[n++] = r; }
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RP3.rowD, 0, n);
 }
@@ -212,7 +218,19 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
       first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
       gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, M.neck); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
     } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
-    gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
+    // One buffer per scan. Submit the three disjoint ranges together on
+    // phones, in shadow passes and at distance to avoid extra draw calls.
+    const layers = !LOWEND && u && !l && M.parts && M.parts[l];
+    if (layers) {
+      for (const part of layers) {
+        gl.drawElementsInstanced(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, M.lod[l][0]+part.start, L.length);
+        R3.calls++;
+      }
+    } else {
+      gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length);
+      R3.calls++;
+    }
+    R3.tris += M.lod[l][1] / 3 * L.length;
   }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
@@ -336,8 +354,17 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
-  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (!sit && !lie && VK_FORE[o.gun]) vkGunHands(st, o, pose === 'walk' ? lo : 0); else if (lo > 0.02 && !sit && !lie && pose === 'walk') R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo * (1 - 0.85 * gaitRun(st.v) * st.m)); }   // not aiming: the gun comes down to the hip, muzzle to the ground
-  if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
+  if (st.drawGun !== o.gun) { st.drawGun = o.gun; st.drawAt = G.t; }
+  if (o.gun) {
+    const lo = 1 - (o.up === undefined ? 1 : o.up);
+    gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6;
+    if (!sit && !lie && VK_FORE[o.gun]) vkGunHands(st, o, pose === 'walk' ? lo : 0);
+    else if (!sit && !lie && pose === 'walk' && o.kb !== undefined && !o.fp && RIGC.gun[o.gun]) vkSidearm(st, o, lo);
+    else if (lo > 0.02 && !sit && !lie && pose === 'walk') R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo * (1 - 0.85 * gaitRun(st.v) * st.m));
+  }
+  if (o.gun === 'shotgun' && o.re > 0 && !lie && !sit) {
+    vkShell(o); gl = 0.78;
+  } else if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
     const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
   }
@@ -386,8 +413,39 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
 function rpProps() {
   const g = () => new Geo(), one = (n, build, max) => { const q = g(); build(q); PM[n] = glInst(q, max || 60); }, W = [1, 1, 1];
   const rod = (q, r, y0, y1, col, n) => loft(q, [[y0, r, r], [y1, r, r]], n || 8, col, true, true);
-  // the two long panels of an áo dài (hip frame, y from the hip joint), open at the sides
-  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35) + (f > 0 ? 0.8 : 0.4), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
+  // Independent front and back panels. The waist curves around the hips,
+  // then the open sides fall into loose folds with a narrow stitched hem.
+  for (const f of [1, -1]) one(f > 0 ? 'aoPanel' : 'aoBack', q => {
+    const rows = [[1.45, 1.23, 1.52], [1.1, 1.47, 1.73], [0.4, 1.69, 1.93],
+      [-0.65, 1.78, 2], [-2.4, 1.8, 2.03], [-4, 1.86, 2.08], [-5.9, 1.9, 2.15],
+      [-6.63, 1.95, 2.22], [-6.7, 1.95, 2.22]];
+    const steps = 24, stride = steps + 1;
+    q.grow(rows.length * stride, (rows.length - 1) * steps * 6);
+    for (let j = 0; j < rows.length; j++) {
+      const [y, depth, width] = rows[j], drop = (1.45 - y) / 8.15;
+      for (let i = 0; i <= steps; i++) {
+        const u = i * 2 / steps - 1, t = 11 * u + 0.6 * Math.sin(3 * drop + 4 * u);
+        const fold = drop * (0.105 * Math.sin(t) + 0.035 * Math.sin(2 * t));
+        const arc = 1.03 - drop * 0.65, dx = (-2 * arc * u + drop * (1.15 * Math.cos(t) + 0.77 * Math.cos(2 * t))) / width;
+        const shade = (j === rows.length - 1 || !i || i === steps ? 0.77 : 0.92) + fold * 0.48;
+        const v = q.v(0.52 + f * (depth - arc * u * u + fold), y + drop * drop * (0.16 * u * u + fold * 0.55),
+          width * u, [f / Math.hypot(1, dx), 0.05, -dx / Math.hypot(1, dx)], [shade, shade, shade]);
+        if (i && j) {
+          const a = v - stride - 1, b = f > 0 ? v - stride : v - 1, d = f > 0 ? v - 1 : v - stride;
+          q.I.set([a, b, v, a, v, d], q.ic); q.ic += 6;
+        }
+      }
+    }
+  }, 40);
+  one('pMag', q => {
+    q.box(-0.20,-0.64,-0.12,0.2,0.65,0.12,[0.145,0.15,0.16],W);
+    q.box(-0.23,-0.71,-0.15,0.23,-0.58,0.15,[0.074,0.08,0.09],W);
+    q.box(-0.18,0.64,-0.08,0.18,0.74,0.08,[0.73,0.55,0.27],W);
+  }, 2);
+  one('pShell', q => {
+    rod(q,0.105,-0.35,0.3,[0.65,0.09,0.045],10);
+    rod(q,0.12,-0.4,-0.24,[0.8,0.59,0.28],10);
+  }, 2);
   one('pPhone', q => { q.box(-0.05, -0.75, -0.38, 0.05, 0.75, 0.38, [0.06, 0.06, 0.07], W); q.box(-0.065, -0.68, -0.33, -0.05, 0.68, 0.33, [0.5, 0.72, 0.95], W); });
   one('pGlass', q => { loft(q, [[-0.55, 0.3, 0.3], [0.7, 0.4, 0.4]], 10, [0.9, 0.72, 0.28], true, false); loft(q, [[0.55, 0.385, 0.385], [0.72, 0.4, 0.4]], 10, [0.98, 0.97, 0.92], false, true); });
   one('pBowl', q => { loft(q, [[-0.1, 0.35, 0.35], [0.18, 0.62, 0.62], [0.45, 0.78, 0.78]], 12, [0.95, 0.95, 0.97], true, false); loft(q, [[0.3, 0.7, 0.7], [0.36, 0.68, 0.68]], 12, [0.93, 0.86, 0.66], false, true); });
@@ -407,8 +465,25 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const TN = look.tien, dS = TN ? TN.c : civ && h % 10 > 6 ? null : civ || look.ao0 && look.ao0.shirt ? soft(rgb01(top)) : rgb01(top), dP = TN ? TN.t : civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d, r0 = RP3.rows;
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
+  if (RP3.rows > r0) rpDress(r0,look,ex,st,lod,L.dt);
   if (lod > 420) return;
-  if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
+  // nu_ao_dai is cut for the female scans. A forced character model can
+  // retain the outfit of the passer-by it replaced (including a man's suit).
+  if (F && F.legs === 'aodai' && RPD.m[mi].fem) {
+    rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips);
+    const c = rgb01(look.shirt), hip = RG[RB.hips];
+    // Swing each half clear of the corresponding leading or trailing knee.
+    const reach = k => {
+      const n = RG[k], x = n[11] - hip[11], y = n[7] - hip[7], z = hip[3] - n[3];
+      return Math.atan2(x * _Bt[0] + y * _Bt[4] + z * _Bt[8], -(x * _Bt[1] + y * _Bt[5] + z * _Bt[9]));
+    };
+    const l = reach(RB['shin.L']), r = reach(RB['shin.R']);
+    for (const f of [1, -1]) {
+      const pitch = f * clamp(Math.max(f * l, f * r) - 0.07, 0, 1.35);
+      m34(_Lc, 0, 0, 0, 0, pitch, 0, 1); m34mul(_BM, _Bt, _Lc); m34mul(_O, _B, _BM);
+      instPushM(f > 0 ? PM.aoPanel : PM.aoBack, _O, c[0], c[1], c[2], 0);
+    }
+  }
   if (look.tien) tnWear(look, mi, o, yo, L, st.m > 0.3);   // robes (3z6-tutien.js)
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }
   // hats and helmets sit on the head bone, which already carries the nod and the turn
@@ -425,6 +500,11 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   // things in the hands
   const at = (m, s, f, u, r, yw, pt, rl) => { rigOut(_BM, RB['hand.' + s], yo); const p = m34pt(_BM, RIGC['palm' + s]); partAt(m, p[0] + f, p[1] + u, p[2] + r, yw || 0, pt || 0, rl || 0, RP_WHITE); };
   const A = L.act; if (lie) return;
+  if (o.gun && o.re > 0) {
+    if (o.gun === 'shotgun' && o.re > 0.35 && o.re < 0.61) at(PM.pShell, 'L', 0.07, 0.12, 0, 0, 1.24, 0);
+    if (o.re > 0.33 && o.re < 0.62 && ['pistol','autopis','rifle','assault','smg','sniper'].includes(o.gun))
+      at(PM.pMag, 'L', 0.06, 0.22, 0, 0, 0.17, -0.15);
+  }
   if (o.act === 'helm' && !o.helmet) { const q = s => { rigOut(_BM, RB['hand.' + s], yo); return m34pt(_BM, RIGC['palm' + s]); }, a = q('R').slice(), b = q('L'); m34(_Lc, (a[0] + b[0]) / 2 - 0.1, (a[1] + b[1]) / 2 - 2.1, (a[2] + b[2]) / 2, 0, 0, 0, 1.2); m34mul(_O, _B, _Lc); const c = rgb01('#1d1d1f'); instPushM(PM.helm, _O, c[0], c[1], c[2], 0); }
   if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
   if (!A) return;

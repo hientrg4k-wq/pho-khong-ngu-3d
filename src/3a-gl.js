@@ -228,9 +228,9 @@ ${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
-uniform float uLocal, uFinish;
+uniform float uLocal, uFinish, uDayAir;
 // Four horizontal 90 degree views in +X,+Z,-X,-Z order. Transparent background
 // shows the live sky, including moving clouds. Blur only the rougher surfaces.
 vec3 cityLight(vec3 r, vec3 sky, float rough) {
@@ -344,6 +344,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
       wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;
     }
     ${RP_SURFACE_GLSL}
+    ${RP_CLOTH_FS}
   }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
@@ -465,7 +466,17 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
-    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(nls, 0.0) * sh;
+    vec3 bounce = mix(uGnd, uSky, n.y * 0.5 + 0.5);
+    vec3 L = bounce * mix(0.8, 1.0, sh) + uSunCol * max(nls, 0.0) * sh;
+    if (uDayAir>0.0) {
+      // Broad sky fill, warm pavement bounce. Smoothing the sun terminator
+      // avoids a hard line on faces and the curved panels of cars.
+      float wrap = clamp((nls+0.115)/1.115,0.0,1.0);
+      vec3 skyLight = bounce * mix(0.91,0.99,sh) * vec3(0.955,0.99,1.025);
+      vec3 groundLight = uSunCol * (0.047-0.045*n.y);
+      vec3 daylight = skyLight + groundLight + uSunCol * sh * wrap * 0.82;
+      L = mix(L, daylight, uDayAir);
+    }
     L += (uSky + uGnd) * uInn * (0.06 + 0.3 * smoothstep(0.5, 1.0, -n.y));   // in a room the light comes back from the floor and the walls
     // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
     if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
@@ -527,7 +538,11 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
     }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
   }
-  float f = smoothstep(uFog.x, uFog.y, distance(vPos, uCam));
+  float viewDepth = distance(vPos,uCam);
+  float f = smoothstep(uFog.x,uFog.y,viewDepth);
+  // Aerial perspective also within the first block, clear up close.
+  float air = clamp((viewDepth-60.0)/max(300.0,uFog.x),0.0,1.8);
+  f += (1.0-f)*uDayAir*air*(0.16+0.07*max(dot(normalize(vPos-uCam),uSunDir),0.0));
   // uAlpha > 0: see-through (premultiplied, blended ONE / ONE_MINUS_SRC_ALPHA); 0 = solid
   vec3 fc = mix(col, fogC(vPos), f);
   oCol = uAlpha > 0.0 ? vec4(fc * uAlpha, uAlpha) : vec4(fc, 1.0);
@@ -743,8 +758,20 @@ void main() {
   vec3 c = texture(uScene, vUV).rgb;
   if (uSharp > 0.0) {
     // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
-    vec3 nb = texture(uScene, vUV + vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV - vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV + vec2(0.0, uPx.y)).rgb + texture(uScene, vUV - vec2(0.0, uPx.y)).rgb;
-    c = max(c + clamp(c - nb * 0.25, -0.08, 0.08) * uSharp, 0.0);
+    vec2 dx = vec2(uPx.x,0.0), dy = vec2(0.0,uPx.y);
+    vec3 e = texture(uScene,vUV+dx).rgb, w = texture(uScene,vUV-dx).rgb;
+    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb;
+    vec3 hp = c - (n+s+e+w)*0.25;
+    // Reuse the sharpen taps for a small edge-directed filter when MSAA
+    // has been released under load. Never sharpen a hard silhouette.
+    vec2 grad=vec2(dot(e-w,vec3(0.24,0.65,0.11)),dot(n-s,vec3(0.24,0.65,0.11)));
+    float edge = smoothstep(0.10,0.46,length(grad));
+    if (uGrade.w>0.5 && edge>0.0) {
+      vec2 along = normalize(vec2(-grad.y,grad.x))*uPx*0.64;
+      vec3 aa = (textureLod(uScene,vUV-along,0.0).rgb + textureLod(uScene,vUV+along,0.0).rgb)*0.5;
+      c = mix(c,aa,edge*0.68);
+    }
+    c = max(c + clamp(hp,-0.065,0.065)*uSharp*(1.0-edge),0.0);
   }
   if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
@@ -1011,6 +1038,7 @@ function useProg(P) {
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
+    gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, CITY_ENV.tex ? 1 : 0);

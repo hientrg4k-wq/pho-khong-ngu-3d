@@ -172,6 +172,9 @@ void main() {
     vec4 m = mix(domeC(dm(uD0, domeUV(q0))), domeC(dm(uD1, domeUV(q1))), uMix); A = m.a;
     float lod = max(0.0, log2(length(p) / (yy + 0.18) * uPix * 340.0)), n = textureLod(uNoi, (p.xz + uOff) * 0.66, lod).g, n3 = textureLod(uNoi, (p.xz + uOff) * 1.9 + 0.3, lod + 1.5).g, e = (n * 0.55 + n3 * 0.45 - 0.42) * smoothstep(0.02, 0.2, y);
     float a2 = clamp(A + e * uEdge * A * (1.0 - A) * 4.0, 0.0, 1.0); m.rgb *= a2 / max(A, 0.002); A = a2;
+    // Feather distant cloud bases into the same haze as the skyline.
+    float fade = mix(0.50,1.0,smoothstep(-0.03,0.22,y));
+    m.rgb *= fade * (1.0 + 0.22*day*e*A); A *= fade;
     // A warm fringe on the thin edges of clouds crossing the sun.
     float back = max(sd, 0.0);
     m.rgb += uSunC * day * clr * A * (1.0 - A) * (1.22 * pow(back, 22.0) + 3.1 * pow(back, 185.0));

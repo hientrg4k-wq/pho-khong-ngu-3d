@@ -204,3 +204,10 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 ## Xuất FBX
 
 `node tools/export-fbx.js` (cần Playwright như test) mở game, dựng lại các model trong `PICTURE_MODELS` bằng đúng hàm game dùng rồi ghi FBX nhị phân 7.4 vào `assets/fbx/` (`tools/fbx-writer.js`, không thư viện). Đơn vị cm, trục Y lên, đầu xe hướng +Z. Mỗi màu là một vật liệu (`son` = sơn, `kinh`, `den_truoc`, `den_sau`, `chi_tiet_xx`), có cả màu đỉnh. Ô tô có thân và 4 bánh là 4 vật thể riêng (tâm ở trục bánh). Nhân vật (`nhan_vat_<khóa FITS>.fbx`): gọi `person()` thật với `instPushM` tạm thay bằng hàm bắt từng phần (`glInst` giữ lưới gốc ở `m.src`), nhân với ma trận của phần đó, vật liệu theo màu (`da`, `ao`, `quan`, `toc`, `giay`...; màu có sẵn trong lưới thành `chi_tiet`, cờ `bakedDetail` của `gameToMesh`). Sửa model trong game thì chạy lại lệnh này.
+
+## Nhân vật và chuyển động khi chiến đấu
+
+- `tools/make-tailoring.js` dùng `sharp` đọc mặt nạ của tám mẫu quét có sẵn, ghi nhãn mỗi tam giác vào `src/3w0-patterns.js`. Sau khi thay mẫu hoặc mặt nạ, chạy `node tools/make-tailoring.js` rồi `node test/tailor.js`.
+- `3w1-tailor.js` tách bề mặt thân, áo và quần, khâu mép theo các đỉnh trùng vị trí, giữ xương và tọa độ ảnh gốc. Máy tính tách hai mức gần, điện thoại chỉ tách mức thứ hai và vẽ chung một lượt. Từ xa dùng lưới gốc. Độ rủ, nếp gấp và gió là hiệu ứng xấp xỉ, chưa có mô phỏng va chạm vải.
+- `6zzs-vothuat.js` nhận một lần bấm đón đòn, kiểm tra mục tiêu lúc chạm và chuyển trọng tâm. `6zzo2-dangvukhi.js` điều khiển hai cổ tay. `sungPump()` trong `6zzq-dasung.js` cho biết độ dịch tay đỡ và ốp trượt. `3l-body.js` vẽ hai bộ phận của shotgun theo cùng một ma trận.
+- Chạy `node test/vo-dongtac.js` và `node test/adaptive.js` để thử logic. Sau `node build.js`, chạy `node test/vo-camung.js` bằng Playwright để thử nút cảm ứng và kiểm tra WebGL. Biến `GAME_URL` cho phép chọn trang thử nghiệm.

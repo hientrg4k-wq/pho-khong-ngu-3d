@@ -234,7 +234,7 @@ function updateLighting() {
     R3.sunCol = [0.17, 0.27, 0.18]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
     return;
   }
-  const dayZen = [0.225, 0.515, 0.86], dayHor = [0.78, 0.87, 0.95], nZen = [0.015, 0.026, 0.071], nHor = [0.078, 0.106, 0.19], duskHor = [1.02, 0.555, 0.295], duskZen = [0.205, 0.215, 0.45];
+  const dayZen = [0.22, 0.475, 0.765], dayHor = [0.78, 0.87, 0.95], nZen = [0.015, 0.026, 0.071], nHor = [0.078, 0.106, 0.19], duskHor = [1.02, 0.636, 0.39], duskZen = [0.16, 0.272, 0.50];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
@@ -445,7 +445,7 @@ function gatherLights() {
 /* ---------- post-processing (see POST in 3a-gl.js) ---------- */
 function postBegin() {
   const lv = gfx();
-  POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND ? 0 : lv.msaa || 0);
+  POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND || desktopSkipAA ? 0 : lv.msaa || 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, POST.active ? (POST.ms ? POST.fboMS : POST.tex.f) : null);
 }
 function postPass(P, dst, src, tx, ty) {
@@ -491,10 +491,10 @@ function postEnd() {
   gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
   gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
   gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
-  gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
-  const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
+  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, !LOWEND && !POST.ms ? 1 : 0);
+  const day = [1.014, 1.0, 0.988], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
-  gl.uniform1f(F.u.uVig, 0.32 + night * 0.12);
+  gl.uniform1f(F.u.uVig, 0.205 + night * 0.155);
   gl.uniform1f(F.u.uSeed, R3.frame % 64);
   gl.uniform2f(F.u.uPx, 1 / w, 1 / h); gl.uniform1f(F.u.uSharp, gfx().sharp || 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++;

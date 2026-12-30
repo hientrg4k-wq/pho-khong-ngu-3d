@@ -98,6 +98,7 @@ function fpHit(e, dmg, dx, dy) {
   if (!FIGHTPHYS.on || FP_NOPUSH) return;
   if (MELEE_NOW) {
     const J = fpBlowJ(dx, dy);
+    voImpact(e, dx, dy, clamp(J / 1800, 0.26, 1.13), false);
     fpPush(e, dx * J, dy * J);
     // Newton 3: the attacker feels it, more so against someone heavier
     const a = FP_SRC && FP_SRC.a;
@@ -112,6 +113,7 @@ function fpHit(e, dmg, dx, dy) {
 function fpHitPlayer(dx, dy, J) {
   if (!FIGHTPHYS.on || FP_NOPUSH) return;
   if (J === undefined) J = fpBlowJ(dx, dy);
+  if (J > 450) voImpact(P, dx, dy, clamp(J / 1800, 0.26, 1.13), false);
   fpPush(P, dx * J, dy * J);
 }
 // an explosion at (x, y): everyone near is pushed away

@@ -398,6 +398,7 @@ function combatUpdate(dt, c) {
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
   const w = WEAP[P.weapon];
+  if (P.weapon === 'fist') c.fire = voInput(c.fire);
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
   const gunny = !w.melee && !w.throw && !w.phep;   // a bottle is thrown at once, no gun to raise

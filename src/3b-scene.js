@@ -143,6 +143,68 @@ function signSlot(text, color, kind) {
   SIGN3.map.set(key, s); SIGN3.list.push(s);
   return s;
 }
+// Three local sign makers: enamel on steel, raised letters on timber,
+// cream paint on deep-coloured shop fascia. Keep the existing shared atlas.
+function paintShopFascia(g,s) {
+  const t = s.text, W = s.w, H = s.h;
+  let id=17;
+  for (const c of t) id=(Math.imul(id,31)+c.charCodeAt(0))>>>0;
+  const rnd=mulberry32(id), c=rgb01(s.color);
+  const tea=/CÀ PHÊ|TRÀ|BÁNH|PHỞ|BÚN|CƠM|BIA/.test(t);
+  const garage=/SỬA XE|RỬA XE|PHỤ TÙNG/.test(t);
+  const enamel=!tea && (garage || id%4===0);
+  const wood=tea && id%3!==0;
+  const trim=wood?'#ceab6b':enamel?'#943b2b':'#e3caa2';
+  const ink=enamel?'#173239':wood?'#ffedbf':'#f7f0db';
+  const tone=n=>'rgb('+c.map(v=>Math.round((.1+.68*v)*n)).join(',')+')';
+  const base=g.createLinearGradient(0,0,0,H);
+  base.addColorStop(0,enamel?'#cec6ae':wood?'#34241d':tone(125));
+  base.addColorStop(.22,enamel?'#fff7df':wood?'#66422c':tone(207));
+  base.addColorStop(1,enamel?'#d2cbb6':wood?'#442b24':tone(148));
+  g.fillStyle=base; g.fillRect(0,0,W,H);
+  if (wood) for(let x=3;x<W;x+=9) {
+    g.fillStyle='#261b1877';g.fillRect(x,0,1,H);
+    g.fillStyle='#f9d59725';g.fillRect(x+1,0,1,H);
+  }
+  g.strokeStyle=trim;g.lineWidth=1.2;g.strokeRect(3,3,W-6,H-6);
+  const cx = garage || tea ? 24 : 0;
+  if (cx) {
+    // A trade mark engraved in a disc: a wheel hub or a steaming bowl.
+    g.strokeStyle=ink; g.lineWidth=1.6;
+    g.beginPath(); g.arc(cx,31,15,0,TAU); g.stroke();
+    if(tea) {
+      g.beginPath();g.arc(cx,31,9,0,Math.PI);g.lineTo(cx+9,31);g.stroke();
+      for(let j=-1;j<=1;j++){
+        g.beginPath();g.moveTo(cx+j*4,28);g.bezierCurveTo(cx+3+j*4,25,cx-2+j*4,23,cx+j*4,21);g.stroke();
+      }
+    } else {
+      g.beginPath();g.arc(cx,31,9,0,TAU);g.stroke();
+      for(let k=0;k<6;k++){
+        g.beginPath();g.moveTo(cx,31);g.lineTo(cx+9*Math.cos(k*TAU/6),31+9*Math.sin(k*TAU/6));g.stroke();
+      }
+    }
+  }
+  g.textAlign='center';g.textBaseline='middle';
+  const center=W*.5+cx*.78, max=W-22-cx*1.58;
+  const font=wood?'Georgia,serif':enamel?'Arial,sans-serif':'"Arial Black",Arial,sans-serif';
+  g.font='bold 34px '+font;
+  const size=Math.min(34,34*max/Math.max(1,g.measureText(t).width));
+  g.font='bold '+size.toFixed(1)+'px '+font;
+  if(!enamel) {g.fillStyle='#0b0b0ad9';g.fillText(t,center+1.3,28.6);}
+  g.fillStyle=ink;g.fillText(t,center,27);
+  g.font='bold 8px Arial,sans-serif';g.fillStyle=trim;
+  const caption=garage?'DỊCH VỤ  •  PHỤ TÙNG':tea?'MỞ CỬA MỖI NGÀY':'KÍNH CHÀO QUÝ KHÁCH';
+  g.fillText(caption,center,50,max);
+  for(const x of [7,W-7]) for(const y of [7,H-7]){
+    g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y,2.6,2.6);
+    g.fillStyle='#e4dbbc';g.fillRect(x-1,y-1,1.8,1.8);
+  }
+  for(let k=0;k<110;k++) {
+    g.fillStyle=k%3?'rgba(28,17,9,.135)':'rgba(249,232,205,.115)';
+    g.fillRect(rnd()*W,rnd()*H,.6+rnd()*2, .5+rnd()*1.2);
+  }
+}
+
 function paintSigns() {
   if (!SIGN3.c) { SIGN3.c = cnv(2048, SIGN_H); SIGN3.g = SIGN3.c.getContext('2d'); }
   const g = SIGN3.g; g.clearRect(0, 0, 2048, SIGN_H);
@@ -156,6 +218,8 @@ function paintSigns() {
       g.font = fs.toFixed(1) + 'px ' + SIGNFONT; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(s.text, s.w / 2, s.h / 2 + 4);
       g.fillStyle = s.color; g.fillText(s.text, s.w / 2, s.h / 2 + 4);
+    } else if (!LOWEND && s.kind === 'shop') {
+      paintShopFascia(g,s);
     } else {
       // a painted sheet-metal board, as over real shops: a strong colour, thick letters, a line under them
       const c = rgb01(s.color), l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15, hs = hash3(s.text.length, s.text.charCodeAt(0), s.text.charCodeAt(1) || 7) >>> 0, pale = hs % 4 === 0;
@@ -540,6 +604,14 @@ function signBoard(ch, text, color, kind, a, b, c, y0, y1, face) {
   else if (face === 'W') { P = [[c, y0, a], [c, y0, b], [c, y1, b], [c, y1, a]]; n = [-1, 0, 0]; }
   else { P = [[c, y0, b], [c, y0, a], [c, y1, a], [c, y1, b]]; n = [1, 0, 0]; }
   g.quad(P[0], P[1], P[2], P[3], n, col, [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0]);
+  if (!LOWEND && kind === 'shop') {
+    const x=(P[0][0]+P[2][0])/2, z=(P[0][2]+P[2][2])/2, yaw=Math.atan2(-n[0],n[2]);
+    const trim=[0.28,0.28,0.25,18], metal=[0.51,0.49,0.41,18];
+    ch.g.solid.rbox(x-n[0]*.67,z-n[2]*.67,yaw,len+.68,1.20,y0-.34,y1+.27,trim,metal);
+    ch.g.solid.rbox(x,z,yaw,len+.96,1.85,y1+.27,y1+.62,metal);
+    // LED rail under the overhang. The night pass draws only the light strip.
+    ch.g.glow.rbox(x+n[0]*.61,z+n[2]*.61,yaw,len*.87,.24,y1-.12,y1+.11,[1,.84,.62]);
+  }
   if (kind === 'shop') { const mx = (P[0][0] + P[2][0]) / 2, mz = (P[0][2] + P[2][2]) / 2; SIGNGLOW.push({ x: mx + n[0] * 3, y: (y0 + y1) / 2, z: mz + n[2] * 3, s: len * 1.25, c: rgb01(color) }); }
 }
 function civicDeco(b, ch, h) {

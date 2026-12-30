@@ -26,7 +26,11 @@ void main() {
   vec2 p = vPos.xz; float t = uTime;
   vec3 a = texture(uNor, p * 0.0052 + vec2(t * 0.013, t * 0.009)).xyz * 2.0 - 1.0, b = texture(uNor, p * 0.0131 + vec2(-t * 0.021, t * 0.017)).xyz * 2.0 - 1.0, c = texture(uNor, p * 0.039 + vec2(t * 0.045, -t * 0.038)).xyz * 2.0 - 1.0;
   float far = smoothstep(200.0, 1500.0, dist), k = (0.55 + uWind * 0.6) * (1.0 - far * 0.62);
-  vec3 n = normalize(vec3((a.xy * 0.42 + b.xy * 0.36 + c.xy * 0.3) * k, 1.0).xzy);
+  // At grazing angles a pixel spans several ripples. Attenuate the short
+  // wavelengths first to keep the skyline reflection stable while driving.
+  float spread = smoothstep(0.8,6.0,length(fwidth(p)));
+  vec2 slope = a.xy*0.39 + b.xy*(0.32-0.16*spread) + c.xy*(0.235-0.22*spread);
+  vec3 n = normalize(vec3(slope*k*(1.0-0.3*spread),1.0).xzy);
   float NV = max(dot(n, V), 0.02), fr = 0.02 + 0.98 * pow(1.0 - NV, 5.0); fr = min(fr, 0.82);
   // what is under it: the scene behind the water, bent by the waves, fading into blue-green with the depth
   vec3 lit = uSky * 0.75 + uSunCol * max(uSunDir.y, 0.0) * 0.8, deep = vec3(0.02, 0.17, 0.2) * lit * 1.3, body = deep; float deepH = 60.0;
@@ -40,12 +44,14 @@ void main() {
   // the mirror image: what stands on the shore (marched through the depth picture), else the sky
   vec3 R = reflect(-V, n); R.y = abs(R.y) + 0.015; R = normalize(R); vec3 rf = sky(R);
   if (uSteps > 0 && fr > 0.03) {
-    vec3 q = vPos; float st = 5.0 + dist * 0.02, hit = 0.0; vec2 hu = vec2(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); q += R * st * j;
+    vec3 q = vPos; float st = 5.0 + dist * 0.02, hit = 0.0; vec2 hu = vec2(0.0); float j = 0.45 + 0.23*a.x; q += R * st * j;
     for (int i = 0; i < uSteps; i++) {
       q += R * st; vec4 s = uVP * vec4(q, 1.0); if (s.w <= 0.0) break; vec2 u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break;
       float d = lin(texture(uDepth, u).r), e = s.w - d; if (e > 0.0 && e < st * 1.9 + 4.0) { hit = 1.0; hu = u; break; } st *= 1.23;
     }
-    if (hit > 0.0) { vec2 e = smoothstep(vec2(0.0), vec2(0.1), hu) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - hu); rf = mix(rf, texture(uScene, hu).rgb, e.x * e.y * 0.85); }
+    if (hit > 0.0) { vec2 e = smoothstep(vec2(0.0), vec2(0.1), hu) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - hu); vec2 blur = uPx * vec2(0.65,1.1+spread);
+      vec3 bank = textureLod(uScene,hu,0.0).rgb*0.5+(textureLod(uScene,hu-blur,0.0).rgb+textureLod(uScene,hu+blur,0.0).rgb)*0.25;
+      rf = mix(rf, bank, e.x * e.y * (0.77-0.24*spread)); }
   }
   vec3 col = mix(body, rf, fr);
   // the sun's glitter
@@ -139,7 +145,7 @@ function fxInit() {
 }
 // the depth picture and the half size buffers, made with the post-processing buffers (postSize); false: this card cannot
 function fxSize(w, h) {
-  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || (!POST.ms && !PHONE_HI)) return false;
+  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || (!POST.ms && LOWEND && !PHONE_HI)) return false;
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
@@ -155,7 +161,7 @@ function fxTex(w, h) {
 function fxFree() { for (const o of [FX.depth, FX.ao, FX.ao2]) if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } FX.depth = FX.ao = FX.ao2 = null; }
 // copies the frame so far (many samples) into plain pictures
 FX.resolve = bits => {
-  // On phones the scene has no MSAA. Copy depth separately and reuse the first
+  // Without MSAA, the scene uses a single sample. Copy depth separately and reuse the first
   // half-size bloom buffer for refraction, never sample the active render target.
   const w = POST.w, h = POST.h, src = POST.ms ? POST.fboMS : POST.tex.f;
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src);

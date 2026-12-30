@@ -140,11 +140,29 @@ function xeGet(k) {
   if (XE.wait.indexOf(k) < 0) XE.wait.push(k); return null;
 }
 function xeOf(v) { return typeof XED === 'undefined' || v.boat ? null : xeGet(XE.alias[v.model] || v.model); }
+// Limit work to one upload per frame. Get the car we just entered first,
+// the cockpit next and then the closest requested mesh. This avoids assigning
+// expensive decodes to distant, off-screen traffic at a busy intersection.
+function xeNext() {
+  const own=P.car && !P.car.boat ? xeKey(P.car) : null;
+  const take=k=>{const i=XE.wait.indexOf(k);if(i>=0) XE.wait.splice(i,1);return k};
+  if (own && XED[own] && !XE.M[own]) return take(own);
+  if (own && XED.noithat && !XE.M.noithat && CAM.mode===3) return take('noithat');
+  if (XE.wait.length<2) return XE.wait.shift();
+  let nearest=320*320, next=null;
+  for(const v of vehicles) {
+    const dx=v.x-CAM.eye[0], dz=v.y-CAM.eye[2], d=dx*dx+dz*dz;
+    if (v.boat || !(d<nearest)) continue;
+    const k=xeKey(v); if(XE.M[k] || !XE.wait.includes(k)) continue;
+    nearest=d; next=k;
+  }
+  return next ? take(next) : XE.wait.shift();
+}
 function xeTick() {
   if (!XE.on || typeof gl === 'undefined' || !gl) return;
   if (typeof XED === 'undefined') { if (!XE.asked && typeof BOOT !== 'undefined' && G.state !== 'title') { XE.asked = true; BOOT.more('xedata'); } return; }
   if (!XE.ready) { XE.ready = true; for (const k of ['sedan_ki', 'mpv_gd', 'hatch_ac', 'taxi_gd', 'moto_su', 'moto_ga', 'noithat']) if (XE.wait.indexOf(k) < 0) XE.wait.push(k); }
-  const k = XE.wait.shift(); if (k && !XE.M[k]) XE.M[k] = xeBuild(k);
+  const k = xeNext(); if (k && !XE.M[k]) XE.M[k] = xeBuild(k);
 }
 /* ---------- one vehicle ---------- */
 const _XB = new Float32Array(12), _XL = new Float32Array(12), _XO = new Float32Array(12), _XI = new Float32Array(12);
@@ -162,13 +180,40 @@ function xeDoorM(o, D, e, slide) {
   const hx = D.back ? D.x0 : D.x1, hz = D.s * D.z, a = (D.back ? 1 : -1) * D.s * 1.12 * e, c = Math.cos(a), s = Math.sin(a);
   return m34(o, hx - (hx * c - hz * s), 0, hz - (hx * s + hz * c), a, 0, 0, 1);
 }
+// Rear panel anchors in scan coordinates. Measured at the centre and at
+// both edges of the plate, so it clears the curved body without floating.
+const XE_PLATE = {
+  sport:[-21.61,5.83],sport_gt:[-23.3,5.42],sport_r35:[-22.52,5.65],sport_f8:[-21.68,7.21],
+  sport_sv:[-22.3,6.23],sport_hy:[-20.02,5.15],sport_az:[-22.73,6.02],sport_v12:[-22.67,5.42],
+  sedan:[-20.85,7.25],sedan_ki:[-21.21,8.27],sedan_rs:[-21.09,7.38],sedan_lux:[-23.15,8.45],
+  hatch_ac:[-18.52,7.12],hatch_mi:[-15.86,5.16],suv:[-21.23,8.42],suv_lx:[-23.61,7.8],
+  mpv_gd:[-20.84,8.19],taxi_gd:[-20.99,8.19],pickup:[-23.15,8.13],pickup_lb:[-23.45,9.25]
+};
+function xeRear(v,X) {
+  const anchor=XE_PLATE[X.k];
+  if (!anchor || v.wreck || (v.dmgZ && v.dmgZ[1]>.5)) return;
+  const x=CAM.eye[0]-v.x,z=CAM.eye[2]-v.y;
+  if (x*_XB[0]+z*_XB[8]>=0 || x*x+z*z>(LOWEND?110*110:180*180)) return;
+  if (LOWEND && v!==P.car) return;
+  const slot=((v.id || 0)>>>0)%4, plates=XE.plates || (XE.plates=[]);
+  if (!plates[slot]) {
+    const mesh=new Geo();
+    xePlateGeometry(mesh,0,0,['30A26791','29A40732','30A15926','29A30587'][slot]);
+    plates[slot]=glInst(mesh,20);
+  }
+  m34(_XL,anchor[0],anchor[1],0,0,0,0,1);
+  m34mul(_XO,_XB,_XL);
+  instPushM(plates[slot],_XO,1,1,1,v.driver?R3.night*.37:0);
+}
 function xeDraw(v, X, lift, roll, col, L) {
   m34(_XB, v.x, lift, v.y, v.a, v._pitch, roll, 1);
   const p = X.p, w = v.wreck, r = X.D.mask && !(X.D.keep) ? col : w ? [0.3, 0.29, 0.28] : W1, em = w ? -0.68 : 0, r0 = r[0], r1 = r[1], r2 = r[2];
   const inside = xeInside(v), open = v.dr && (v.dr.o[0] > 0.01 || v.dr.o[1] > 0.01 || v.dr.o[2] > 0.01 || v.dr.o[3] > 0.01);
-  const near = inside || open || (dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < XE.farD && p.trim !== null && p.paint.count < p.paint.max);
+  const range = LOWEND ? XE.farD : GFX.ultra ? 445 : GFX.level === 'high' ? 355 : XE.farD;
+  const near = inside || open || ((v===P.car || dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < range) && p.trim !== null && p.paint.count < p.paint.max);
   X.near = near; XE.drawn++; instPushM(X.sh, _XB, 1, 1, 1, 0);
   if (!near) { XE.far++; instPushM(p.far, _XB, r0, r1, r2, em); xeLamps(v, X, L); if (X.k === 'bus_ph') xeBusWheels(v, X, lift, roll, w); return; }
+  if (!inside && !X.moto && GFX.level !== 'low') xeRear(v,X);
   const put = inside && X.fit ? xeOwn : instPushM;   // looked out of: cut away where the cabin is
   put(p.paint, _XB, r0, r1, r2, em); if (p.trim) put(p.trim, _XB, r0, r1, r2, em);
   if (p.pan) instPushM(p.pan, _XB, 0, 0, 0, -0.95);
@@ -250,7 +295,7 @@ function xeWheels(v, X, lift, roll, w) {
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w || X.moto ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
   const near = !free && !v.fallen && GFX.level !== 'low' && !xeInside(v) &&
-    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : 78);
+    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND ? 78 : 102);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
     m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
@@ -258,7 +303,7 @@ function xeWheels(v, X, lift, roll, w) {
     if (near) {
       const x = _XO[3], y = _XO[11], r = q[3];
       qPush(QB.decN, x, slopeZ(v, x, y) + 0.31, y, v.a + (q[0] > 0 ? st : 0), 2.4 * r, 1.65 * r, ...atCell(AT.soft), 0.01, 0.008, 0.01, 0.79);
-      if (m.face && GFX.level === 'high' && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
+      if (m.face && (GFX.level === 'high' || (!LOWEND && v===P.car)) && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
     }
   }
 }
@@ -307,7 +352,9 @@ function xeDent(X, z) {
   return (X.dz[z] = xeMesh(V, I, X.p.paint.tex, 16));
 }
 /* ---------- drawing them all ---------- */
-function xeReset() { if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
+function xeReset() {
+  if(XE.plates) for(const plate of XE.plates) if(plate) plate.count=0;
+  if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
 const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
 function xeOwn(m, M, r, g, b, e) { if (!m) return; const n = m.count; if (n >= m.max) return; instPushM(m, M, r, g, b, e); m.count = n; XE.own.push([m, m.data.slice(n * 16, n * 16 + 16)]); }
@@ -356,6 +403,7 @@ function xeRender() {
     }
     if (X.dz) for (const q of X.dz) if (q) drawInst(q);
   }
+  if (XE.plates) for (const plate of XE.plates) if (plate && plate.count) drawInst(plate);
   if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
 }
 function xeDepth() { for (const k in XE.M) if (XE.M[k].ok && XE.M[k].sh) depthInst(XE.M[k].sh); }

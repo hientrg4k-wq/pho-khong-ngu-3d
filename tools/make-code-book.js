@@ -16,12 +16,12 @@ const buildSrc = fs.readFileSync(path.join(ROOT, 'build.js'), 'utf8');
 const ORDER = JSON.parse(buildSrc.match(/const ORDER = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const FILES = ['head.html', 'body.html', ...ORDER];
 // file dữ liệu tự sinh: chỉ hiện vài trăm ký tự đầu mỗi dòng
-const DATA = new Set(['3a6-probedata.js', '1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.js']);
+const DATA = new Set(['3w0-patterns.js', '3a6-probedata.js', '1a-gialam.js', '1a-towns.js', '3g-texdata.js', '3g-texhd.js']);
 
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -186,6 +186,8 @@ const FILE_VN = {
   '3o-people.js': ['Dữ liệu người chân thực', '8 người quét 3D thật (Renderpeople, CC BY 4.0) đã đặt lên khung xương của game: lưới, ảnh da và áo quần, mặt nạ để nhuộm màu áo. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
   '3o2-matdata.js': ['Dữ liệu mặt nét và vân vải', 'Mặt, tóc, tay của 8 người cắt từ ảnh quét 8192 điểm, và ba loại vân vải. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
   '3o3-aohd.js': ['Dữ liệu quần áo nét gấp đôi', 'Ảnh quần áo 2048 điểm mỗi người, chỉ tải ở mức CAO. Sinh tự động bằng tools/make-people.js. Không sửa tay.'],
+  '3w0-patterns.js': ['Rập quần áo', 'Các mặt vải lấy từ từng mẫu quét, tạo bằng tools/make-tailoring.js.'],
+  '3w1-tailor.js': ['Lớp trang phục', 'Tách trang phục thân trên và dưới, khâu mép và tính độ rủ theo hoạt động.'],
   '3w-people.js': ['Vẽ người chân thực', 'Vẽ người quét 3D với da mềm theo xương, nhuộm màu áo quần, và cho họ sống động: chuyển dáng mượt, thở, nhìn quanh, uống nước, ăn, hút thuốc, nấu bếp, ngồi chân chạm đất, tay nắm ghi-đông xe máy.'],
   '3y-toc9x.js': ['Tóc nhuộm kiểu 9X', 'Người dùng yêu cầu: băng Trẻ Trâu tạo hình kiểu nhóm nhạc 9X. Đo đúng cái đầu của từng mẫu người rồi mọc tóc nhiều tầng, mái chéo che mắt, gáy dài; thêm khăn cổ, thắt lưng đinh, dây xích.'],
   '3x-leafdata.js': ['Dữ liệu ảnh lá', 'Ảnh lá cây, cỏ, bụi (Poly Haven, CC0), sinh tự động bằng tools/make-foliage.py. Không sửa tay.'],
@@ -325,6 +327,7 @@ const FILE_VN = {
 
 /* ---------- chú thích tiếng Việt cho từng mục: [file, một đoạn chữ trong dòng tiêu đề mục, chú thích] ---------- */
 const SEC_VN = [
+  ['3w1-tailor.js','Separate skinned tops and bottoms','Áo và quần có lưới riêng cùng bám theo bộ xương.'],
   ['3a5-pho.js', 'Chi tiết gần và phản chiếu môi trường', 'Giữ trên GPU những khu phố đang hiện trong cảnh, bóng và gương. Vẽ ảnh phản chiếu từ bốn hướng khi bật tùy chọn tương ứng.'],
   ['6g2-chuyenluu.js', 'packing', 'Đóng gói: gom bản lưu thành một đoạn mã ngắn, và đọc mã trở lại (lọc bỏ dữ liệu lạ).'],
   ['6g2-chuyenluu.js', 'merging', 'Gộp hai bản: mỗi phần giữ cái hơn: tiền lớn hơn, đủ xe, đủ truyện đã chơi.'],

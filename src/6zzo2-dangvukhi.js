@@ -67,9 +67,9 @@ Object.assign(VK_SHAPE, (() => {
       grip(g, po, 0, -0.4); guard(g, 0.58, -0.42, po, 1.1); vkTube(g, -4.7, -2.1, 0.36, 0, 0.14, st); vkWire(g, [[-4.6, -0.95], [-2.2, -0.2]], 0.15, st); vkPlate(g, [[-4.95, 0.66], [-4.6, 0.62], [-4.55, -1.35], [-4.95, -1.45]], 0.2, po, 0.07);
       vkBar(g, -1.7, 3.4, 0.72, 0.84, 0.13, st, 0.02); for (let k = 0; k < 9; k++) g.box(-1.5 + k * 0.52, 0.84, -0.13, -1.25 + k * 0.52, 0.92, 0.13, st); g.box(5.85, 0.62, -0.05, 6, 1.12, 0.05, bl); for (const s of [-1, 1]) g.box(-1.5, 0.9, s * 0.12 - 0.04, -1.3, 1.14, s * 0.12 + 0.04, bl); g.box(0.4, 0.18, 0.2, 1.6, 0.52, 0.36, br); sBeam(g, [2.6, 0.4, -0.34], [2.6, 0.4, -0.66], 0.13, st);
     },
-    shotgun: g => {
+    shotgun: (g, sleeve = g) => {
       vkPlate(g, [[-1.6, 0.62], [2.6, 0.68], [2.6, -0.48], [-0.9, -0.5], [-1.9, -0.18]], 0.33, bl, 0.1); vkBarrel(g, 2.5, 13.4, 0.42, 0, 0.21, bl, 10); g.ico(13.2, 0.68, 0, 0.07, gold); vkTurn(g, [[2.5, 0.2], [11.4, 0.2], [11.4, 0.25], [11.8, 0.25], [11.95, 0.12], [11.95, 0]], -0.08, 0, st, 10); vkBar(g, 11, 11.25, -0.32, 0.68, 0.1, bl, 0.02);
-      { const P = [[5, 0], [5, 0.3], [5.15, 0.38]]; for (let k = 0; k < 7; k++) P.push([5.5 + k * 0.42, 0.38], [5.54 + k * 0.42, 0.33, wd.map(v => v * 0.55)], [5.66 + k * 0.42, 0.33], [5.7 + k * 0.42, 0.38]); P.push([8.7, 0.38], [8.85, 0.3], [8.85, 0]); vkTurn(g, P, -0.08, 0, wd, 12); }
+      { const P = [[5, 0], [5, 0.3], [5.15, 0.38]]; for (let k = 0; k < 7; k++) P.push([5.5 + k * 0.42, 0.38], [5.54 + k * 0.42, 0.33, wd.map(v => v * 0.55)], [5.66 + k * 0.42, 0.33], [5.7 + k * 0.42, 0.38]); P.push([8.7, 0.38], [8.85, 0.3], [8.85, 0]); vkTurn(sleeve, P, -0.08, 0, wd, 12); }
       vkPlate(g, [[-1.45, 0.55], [-1.7, -0.42], [-2.6, -0.98], [-3.6, -1], [-6.4, -1.9], [-6.45, 0.06], [-3.2, 0.46]], 0.29, wd, 0.12); vkPlate(g, [[-6.4, -1.9], [-6.45, 0.06], [-6.74, 0.05], [-6.72, -1.95]], 0.29, po, 0.08); g.box(0.3, 0.05, 0.2, 1.6, 0.42, 0.34, br); guard(g, -0.95, -0.49, bl, 1.4);
     },
     rifle: g => {
@@ -175,6 +175,42 @@ function vkTw(s) {
   const p = G => { const d = G[0] * x + G[4] * y + G[8] * z; return [G[0] - x * d, G[4] - y * d, G[8] - z * d]; }, e = p(E), h = p(H); return Math.atan2((e[1] * h[2] - e[2] * h[1]) * x + (e[2] * h[0] - e[0] * h[2]) * y + (e[0] * h[1] - e[1] * h[0]) * z, e[0] * h[0] + e[1] * h[1] + e[2] * h[2]);
 }
 function vkTwist(s, t0) { const k = RB['forearm.' + s], E = RG[k], H = RG[RB['hand.' + s]], x = H[3] - E[3], y = H[7] - E[7], z = H[11] - E[11], l = Math.hypot(x, y, z) || 1; rpTurnBones([k], E[3], E[7], E[11], x / l, y / l, z / l, clamp(wrapAng(vkTw(s) - t0), -1.8, 1.8) * 0.5); }
+function vkSupport(o) {
+  const f = VK_FORE[o.gun];
+  return o.pump > 0 && o.gun === 'shotgun' ? [f[0]-o.pump, f[1]] : f;
+}
+// Bring a sidearm out of its low carry. Solve the support hand from the actual
+// right wrist after kickback, so the palms stay together while moving.
+function vkSidearm(st, o, lo) {
+  const h = RG[RB.hips], r = RG[RB['hand.R']], g = o.gun;
+  const t = vkTw('R'), up = 1-lo, run = gaitRun(st.v)*st.m;
+  const draw = (1-smooth01(G.t-st.drawAt, 0.03, 0.28))*lo;
+  const elbow = Math.sin(Math.PI*draw), sway = Math.sin(st.gp||0)*st.m;
+  const carry = lo*(1-0.6*run*(1-draw));
+  if (carry>0.01) {
+    rpReach('R', h[3]-0.19-0.065*elbow, h[7]+0.115+0.075*run-0.15*draw+0.018*sway,
+      h[11]+0.20-0.19*draw, -1, -0.2, -0.75, carry);
+    vkTurnTo(g, -0.11, -1.1-2.2*draw, 0.84+0.18*sway, carry);
+  }
+  const brace = smooth01(up,0.16,0.96);
+  if (brace>0 && !o.re) {
+    vkTurnTo(g, 0, (o.kb||0)*0.135, 1, brace);
+    rpReach('L', r[3]+0.073, r[7]-0.031, r[11]-0.012, 0.7, -1, -0.22, brace);
+    rpHandTo('L', -0.46, 0.23, 0.9, -0.92, 0.35, -0.42, brace*0.72);
+  }
+  vkTwist('R', t);
+}
+// Repeated short stroke for each shell. The hand returns to the same place
+// at both ends of the cycle, including a partially filled tube.
+function vkShell(o) {
+  const p = clamp((o.re-0.2)/0.45,0,1), h = RG[RB.hips];
+  const out = smooth01(p,0,0.37)*(1-smooth01(p,0.39,0.94));
+  rpReach('R', -0.14, h[7]+0.28, 0.215, -1,-0.3,-0.65,1);
+  vkTurnTo(o.gun,0.52,0.22,0.83,1);
+  const at = vkGunPt(o.gun,[0.9,-0.64]);
+  rpReach('L', at[0]+0.07+0.19*out, at[1]-0.06-0.23*out, at[2]-0.05-0.2*out, 0.72,-1,-0.25,1);
+  rpHandTo('L',-0.5,0.43,0.7,0.2,1,0,0.86);
+}
 // both hands on a long gun. lo: 0 at the shoulder .. 1 carried low across the body (running: high across the chest)
 function vkGunHands(st, o, lo) {
   const g = o.gun, F = VK_FORE[g]; if (!F) return; const up = 1 - lo, hp = RG[RB.hips], U = RG[RB['upper_arm.R']], H = RG[RB['hand.R']], t = vkTw('R'); st.lg = o.fp ? 0 : up;
@@ -187,7 +223,7 @@ function vkGunHands(st, o, lo) {
     const run = gaitRun(st.v) * st.m, sw = Math.sin(st.gp || st.ph || 0) * 0.02 * st.m, far = clamp((F[0] - VK_GRIP[g][0]) * 0.25 - 1.2, 0, 1) * (1 - run);   // the further off the fore-end, the higher and closer the gun, or the left hand would not reach
     rpReach('R', -0.155 - far * 0.02, hp[7] + 0.17 + run * 0.06 + sw + far * 0.14, 0.17 + run * 0.03 - far * 0.06, -1, -0.2, -0.75, lo); vkTurnTo(g, 0.5 + run * 0.35 + far * 0.2, -0.62 + run * 1.05 + far * 0.16, 0.62 - run * 0.2 + far * 0.04, lo);
   }
-  vkTwist('R', t); if (!(o.re > 0)) { rigOut(_vkA, RB['hand.R'], 0); vkLeftHand(m34mul(_vkB, _vkA, RIGC.gun[g]), F, 1); }
+  vkTwist('R', t); if (!(o.re > 0)) { rigOut(_vkA, RB['hand.R'], 0); vkLeftHand(m34mul(_vkB, _vkA, RIGC.gun[g]), vkSupport(o), 1); }
 }
 // the left hand under the fore-end (or round its upright grip: F[2]). M: the gun's matrix (ahead, up, right); far: seen through the player's
 // own eyes the shoulder may come along a little, so that the arm is long enough

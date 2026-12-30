@@ -6,6 +6,16 @@ Game thế giới mở 3D trong trình duyệt: lái xe, chạy xe ôm, đua đ�
 
 Chơi một người trên GitHub Pages hoặc mở `dist/index.html` bằng trình duyệt hỗ trợ WebGL2. Để chơi cùng bạn bè, mở [bản Claude có phòng chơi chung](https://claude.ai/artifact/73g9HHBV8Bf5DPRyJpaH3J).
 
+## Thử các đòn mới
+
+Khi tay không, giữ chuột trái để đấm liên hoàn. Giữ chuột phải rồi bấm chuột trái để **đấm móc lên**. Chạy thẳng về phía đối thủ bằng **Shift trái + W** rồi bấm đánh khi áp sát để **lên gối**. Trên điện thoại, giữ **ĐỠ** rồi chạm **ĐẤM** bằng ngón khác, hoặc đẩy hết cần về phía đối thủ rồi chạm **ĐẤM**.
+
+Giữ **Tab** hoặc **ĐỔI** để chọn vũ khí đã có. Thử rút súng ngắn, ngắm bằng hai tay, bắn và nạp lại bằng **Y** hoặc **NẠP**. Với shotgun, có thể ngắt lúc nạp để bắn ngay khi đã có đạn.
+
+## Đồ họa trên laptop
+
+Mở **Ⅱ → ĐỒ HỌA** và chọn **CAO** để xem quần áo ở gần, bóng đổ và phản chiếu khi trời mưa. Nếu máy bị giật, chọn **TỰ ĐỘNG**. Khi tốc độ khung hình giảm, game giảm khử răng cưa trước để giữ chi tiết khuôn mặt, biển hiệu và mặt đường.
+
 ## Chơi trên iPhone 17 Pro Max
 
 Mở liên kết GitHub Pages trong Safari, xoay ngang máy và chạm **CHƠI NGAY**. Để có thêm chỗ cho các nút lái xe, chọn **Chia sẻ → Thêm vào Màn hình chính** rồi mở game từ biểu tượng mới.

@@ -115,7 +115,7 @@ function mtArms(o, sit) {
   // the arms reach after them from the shoulders; what is out of reach comes back by as much
   const hold = o.gun ? 0 : 1, tR = vkTw('R'), tL = vkTw('L'); rpReach('R', hr[3], hr[7], hr[11], -0.8, -1, -0.3, 1); const ax = (R[3] - hr[3]) * hold, ay = (R[7] - hr[7]) * hold, az = (R[11] - hr[11]) * hold;
   hr[3] += ax; hr[7] += ay; hr[11] += az; R.set(hr); vkTwist('R', tR);
-  if (o.gun && VK_FORE[o.gun] && !(o.re > 0)) { rigOut(_mtI, RB['hand.R'], 0); vkLeftHand(m34mul(_mtR, _mtI, RIGC.gun[o.gun]), VK_FORE[o.gun], 1, 1); return; }
+  if (o.gun && VK_FORE[o.gun] && !(o.re > 0)) { rigOut(_mtI, RB['hand.R'], 0); vkLeftHand(m34mul(_mtR, _mtI, RIGC.gun[o.gun]), vkSupport(o), 1, 1); return; }
   if (o.vo || o.gun || POLE(o.blade)) { if (!o.vo) { hl[3] += ax; hl[7] += ay; hl[11] += az; } rpReach('L', hl[3], hl[7], hl[11], 0.8, -1, -0.3, 1); hl[3] = L[3]; hl[7] = L[7]; hl[11] = L[11]; L.set(hl); vkTwist('L', tL); }
 }
 const _mtI = new Float32Array(12), _mtB = {};

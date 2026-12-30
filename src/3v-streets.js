@@ -10,7 +10,7 @@ const walkTint = r => mat(rgb01(WALK_TINTS[hash3(r.id === undefined ? r.cx | 0 :
 const stWhite = t => Math.min(Math.abs(t.x - Math.round(t.x / CELL) * CELL), Math.abs(t.y - Math.round(t.y / CELL) * CELL));
 
 function buildStreets() {
-  const rnd = mulberry32(60217), asph = cc('asphalt'), line = mat(cc('line'), 1), yel = mat(rgb01('#d9b13b'), 1);
+  const rnd = mulberry32(60217), asph = cc('asphalt'), line = mat(LOWEND ? cc('line') : rgb01('#c8c6b8'), 1), yel = mat(rgb01(LOWEND ? '#d9b13b' : '#c1994a'), 1);
   const A = k => mat(shade(asph, k), 1), moto = A(1.07), patch = [A(0.74), A(0.82), A(1.2)], gut = mat(rgb01('#77756e'), 7);
   const kerb = mat(rgb01('#c9c4b6'), 7), kside = mat(rgb01('#a8a497'), 7), band = mat(rgb01('#a4614c'), 2), iron = rgb01('#26272a'), iron2 = rgb01('#4b4d50'), soil = mat(rgb01('#5a4632'), 5), lime = rgb01('#ece9df');
   // Distances across half a street in the city.
@@ -95,7 +95,21 @@ function buildStreets() {
         a = b;
       }
       // guide paving for the blind along the pavement, where the houses' steps end
-      R(CRW + ST_R, L - CRW - ST_R, sd * 60.2, sd * 61.8, 0.16, mat(rgb01('#c7a53f'), 2));
+      if (LOWEND) R(CRW + ST_R, L - CRW - ST_R, sd * 60.2, sd * 61.8, 0.16, mat(rgb01('#c7a53f'), 2));
+      else {
+        // Cast ochre guidance tiles with two raised ribs. Dark recesses catch
+        // grit at the edges of the concrete gutter. No extra render pass.
+        const a=CRW+ST_R, b=L-a, ochre=mat(rgb01('#b48a3d'),7), rib=mat(rgb01('#dab864'),7);
+        R(a,b,sd*59.8,sd*62.2,.165,ochre);
+        for (const u of [60.24,61.42]) R(a,b,sd*u,sd*(u+.34),.207,rib);
+        const slime=mat(rgb01('#484539'),7), stone=mat(rgb01('#716f65'),7);
+        g.quadC(P(a,sd*38.6,.212),P(b,sd*38.6,.212),P(b,sd*40,.212),P(a,sd*40,.212),[0,1,0],stone,stone,slime,slime);
+        // Warning blocks where the guide path meets the curb ramp.
+        for (const u of [a,b-4]) {
+          R(u,u+4,sd*57,sd*65,.22,ochre);
+          for(let j=0;j<5;j++) R(u+.3,u+3.7,sd*(57.4+1.5*j),sd*(58+1.5*j),.26,rib);
+        }
+      }
       // drains in the gutter, manholes, patches where the street was dug up
       for (let s = 92 + rnd() * 20; s < L - 90; s += 84) { R(s, s + 7, sd * 37.3, sd * 39.7, 0.23, iron); for (let q = 0; q < 4; q++) R(s + 0.7 + q * 1.6, s + 1.3 + q * 1.6, sd * 37.3, sd * 39.7, 0.25, iron2); }
       if (rnd() < 0.7) { const s = 90 + rnd() * (L - 180), w = sd * (8 + rnd() * 14), [x, , z] = P(s, w, 0); disc(g, x, z, 3.4, 0.22, iron2); disc(g, x, z, 2.7, 0.24, iron); disc(g, x, z, 0.8, 0.26, iron2); }

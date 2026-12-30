@@ -7599,9 +7599,9 @@ ${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
-uniform float uLocal, uFinish;
+uniform float uLocal, uFinish, uDayAir;
 // Four horizontal 90 degree views in +X,+Z,-X,-Z order. Transparent background
 // shows the live sky, including moving clouds. Blur only the rougher surfaces.
 vec3 cityLight(vec3 r, vec3 sky, float rough) {
@@ -7715,6 +7715,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
       wv = dot(w, m.r + m.g > 0.2 ? uFabS * m.r + uFabP * m.g : vec3(0.0, 0.0, 0.5)) * clo; base *= 1.0 + wv * 0.3;
     }
     ${RP_SURFACE_GLSL}
+    ${RP_CLOTH_FS}
   }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
@@ -7836,7 +7837,17 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
     base *= 1.0 - wet * 0.38;
     vec3 V = normalize(uCam - vPos), R = reflect(-V, n); vec3 spec = vec3(0.0);
     float nls = dot(n, uSunDir);${skin ? ' { float g = dot(ng, uSunDir); nls = mix(g, nls, smoothstep(0.12, 0.8, g)); }   // where the sun only grazes the body every thread and every grain of the photo threw a spark' : ''}
-    vec3 L = mix(uGnd, uSky, n.y * 0.5 + 0.5) * mix(0.8, 1.0, sh) + uSunCol * max(nls, 0.0) * sh;
+    vec3 bounce = mix(uGnd, uSky, n.y * 0.5 + 0.5);
+    vec3 L = bounce * mix(0.8, 1.0, sh) + uSunCol * max(nls, 0.0) * sh;
+    if (uDayAir>0.0) {
+      // Broad sky fill, warm pavement bounce. Smoothing the sun terminator
+      // avoids a hard line on faces and the curved panels of cars.
+      float wrap = clamp((nls+0.115)/1.115,0.0,1.0);
+      vec3 skyLight = bounce * mix(0.91,0.99,sh) * vec3(0.955,0.99,1.025);
+      vec3 groundLight = uSunCol * (0.047-0.045*n.y);
+      vec3 daylight = skyLight + groundLight + uSunCol * sh * wrap * 0.82;
+      L = mix(L, daylight, uDayAir);
+    }
     L += (uSky + uGnd) * uInn * (0.06 + 0.3 * smoothstep(0.5, 1.0, -n.y));   // in a room the light comes back from the floor and the walls
     // leaves let the sun through: the side turned away from it glows too, most when looking toward the sun
     if (uLeaf > 0.0) L = mix(uGnd, uSky, n.y * 0.35 + 0.65) * mix(0.75, 1.0, sh) + uSunCol * sh * (0.25 + 0.6 * max(dot(n, uSunDir), 0.0) + vec3(0.55, 0.62, 0.2) * pow(max(dot(-V, uSunDir), 0.0), 3.0) + vec3(0.16, 0.2, 0.05) * max(dot(-n, uSunDir), 0.0));
@@ -7898,7 +7909,11 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
     }
     if (uWater > 0.0) { vec3 v = normalize(uCam - vPos); float fr = pow(1.0 - max(dot(n, v), 0.0), 4.0); col = mix(col, uFogCol * 1.15, fr * 0.6) + uSunCol * pow(max(dot(reflect(-v, n), uSunDir), 0.0), 60.0) * 0.8; }
   }
-  float f = smoothstep(uFog.x, uFog.y, distance(vPos, uCam));
+  float viewDepth = distance(vPos,uCam);
+  float f = smoothstep(uFog.x,uFog.y,viewDepth);
+  // Aerial perspective also within the first block, clear up close.
+  float air = clamp((viewDepth-60.0)/max(300.0,uFog.x),0.0,1.8);
+  f += (1.0-f)*uDayAir*air*(0.16+0.07*max(dot(normalize(vPos-uCam),uSunDir),0.0));
   // uAlpha > 0: see-through (premultiplied, blended ONE / ONE_MINUS_SRC_ALPHA); 0 = solid
   vec3 fc = mix(col, fogC(vPos), f);
   oCol = uAlpha > 0.0 ? vec4(fc * uAlpha, uAlpha) : vec4(fc, 1.0);
@@ -8114,8 +8129,20 @@ void main() {
   vec3 c = texture(uScene, vUV).rgb;
   if (uSharp > 0.0) {
     // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
-    vec3 nb = texture(uScene, vUV + vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV - vec2(uPx.x, 0.0)).rgb + texture(uScene, vUV + vec2(0.0, uPx.y)).rgb + texture(uScene, vUV - vec2(0.0, uPx.y)).rgb;
-    c = max(c + clamp(c - nb * 0.25, -0.08, 0.08) * uSharp, 0.0);
+    vec2 dx = vec2(uPx.x,0.0), dy = vec2(0.0,uPx.y);
+    vec3 e = texture(uScene,vUV+dx).rgb, w = texture(uScene,vUV-dx).rgb;
+    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb;
+    vec3 hp = c - (n+s+e+w)*0.25;
+    // Reuse the sharpen taps for a small edge-directed filter when MSAA
+    // has been released under load. Never sharpen a hard silhouette.
+    vec2 grad=vec2(dot(e-w,vec3(0.24,0.65,0.11)),dot(n-s,vec3(0.24,0.65,0.11)));
+    float edge = smoothstep(0.10,0.46,length(grad));
+    if (uGrade.w>0.5 && edge>0.0) {
+      vec2 along = normalize(vec2(-grad.y,grad.x))*uPx*0.64;
+      vec3 aa = (textureLod(uScene,vUV-along,0.0).rgb + textureLod(uScene,vUV+along,0.0).rgb)*0.5;
+      c = mix(c,aa,edge*0.68);
+    }
+    c = max(c + clamp(hp,-0.065,0.065)*uSharp*(1.0-edge),0.0);
   }
   if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
@@ -8382,6 +8409,7 @@ function useProg(P) {
   if (u.uFog) gl.uniform2f(u.uFog, R3.fog[0], R3.fog[1]);
   if (u.uCam) gl.uniform3fv(u.uCam, R3.eye);
   if (P.lit) {
+    gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, CITY_ENV.tex ? 1 : 0);
@@ -8502,7 +8530,11 @@ void main() {
   vec2 p = vPos.xz; float t = uTime;
   vec3 a = texture(uNor, p * 0.0052 + vec2(t * 0.013, t * 0.009)).xyz * 2.0 - 1.0, b = texture(uNor, p * 0.0131 + vec2(-t * 0.021, t * 0.017)).xyz * 2.0 - 1.0, c = texture(uNor, p * 0.039 + vec2(t * 0.045, -t * 0.038)).xyz * 2.0 - 1.0;
   float far = smoothstep(200.0, 1500.0, dist), k = (0.55 + uWind * 0.6) * (1.0 - far * 0.62);
-  vec3 n = normalize(vec3((a.xy * 0.42 + b.xy * 0.36 + c.xy * 0.3) * k, 1.0).xzy);
+  // At grazing angles a pixel spans several ripples. Attenuate the short
+  // wavelengths first to keep the skyline reflection stable while driving.
+  float spread = smoothstep(0.8,6.0,length(fwidth(p)));
+  vec2 slope = a.xy*0.39 + b.xy*(0.32-0.16*spread) + c.xy*(0.235-0.22*spread);
+  vec3 n = normalize(vec3(slope*k*(1.0-0.3*spread),1.0).xzy);
   float NV = max(dot(n, V), 0.02), fr = 0.02 + 0.98 * pow(1.0 - NV, 5.0); fr = min(fr, 0.82);
   // what is under it: the scene behind the water, bent by the waves, fading into blue-green with the depth
   vec3 lit = uSky * 0.75 + uSunCol * max(uSunDir.y, 0.0) * 0.8, deep = vec3(0.02, 0.17, 0.2) * lit * 1.3, body = deep; float deepH = 60.0;
@@ -8516,12 +8548,14 @@ void main() {
   // the mirror image: what stands on the shore (marched through the depth picture), else the sky
   vec3 R = reflect(-V, n); R.y = abs(R.y) + 0.015; R = normalize(R); vec3 rf = sky(R);
   if (uSteps > 0 && fr > 0.03) {
-    vec3 q = vPos; float st = 5.0 + dist * 0.02, hit = 0.0; vec2 hu = vec2(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); q += R * st * j;
+    vec3 q = vPos; float st = 5.0 + dist * 0.02, hit = 0.0; vec2 hu = vec2(0.0); float j = 0.45 + 0.23*a.x; q += R * st * j;
     for (int i = 0; i < uSteps; i++) {
       q += R * st; vec4 s = uVP * vec4(q, 1.0); if (s.w <= 0.0) break; vec2 u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break;
       float d = lin(texture(uDepth, u).r), e = s.w - d; if (e > 0.0 && e < st * 1.9 + 4.0) { hit = 1.0; hu = u; break; } st *= 1.23;
     }
-    if (hit > 0.0) { vec2 e = smoothstep(vec2(0.0), vec2(0.1), hu) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - hu); rf = mix(rf, texture(uScene, hu).rgb, e.x * e.y * 0.85); }
+    if (hit > 0.0) { vec2 e = smoothstep(vec2(0.0), vec2(0.1), hu) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - hu); vec2 blur = uPx * vec2(0.65,1.1+spread);
+      vec3 bank = textureLod(uScene,hu,0.0).rgb*0.5+(textureLod(uScene,hu-blur,0.0).rgb+textureLod(uScene,hu+blur,0.0).rgb)*0.25;
+      rf = mix(rf, bank, e.x * e.y * (0.77-0.24*spread)); }
   }
   vec3 col = mix(body, rf, fr);
   // the sun's glitter
@@ -8615,7 +8649,7 @@ function fxInit() {
 }
 // the depth picture and the half size buffers, made with the post-processing buffers (postSize); false: this card cannot
 function fxSize(w, h) {
-  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || (!POST.ms && !PHONE_HI)) return false;
+  fxFree(); FX.w = w; FX.h = h; if (!FX.ok || (!POST.ms && LOWEND && !PHONE_HI)) return false;
   const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, w, h);
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
@@ -8631,7 +8665,7 @@ function fxTex(w, h) {
 function fxFree() { for (const o of [FX.depth, FX.ao, FX.ao2]) if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); } FX.depth = FX.ao = FX.ao2 = null; }
 // copies the frame so far (many samples) into plain pictures
 FX.resolve = bits => {
-  // On phones the scene has no MSAA. Copy depth separately and reuse the first
+  // Without MSAA, the scene uses a single sample. Copy depth separately and reuse the first
   // half-size bloom buffer for refraction, never sample the active render target.
   const w = POST.w, h = POST.h, src = POST.ms ? POST.fboMS : POST.tex.f;
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, src);
@@ -8852,6 +8886,9 @@ void main() {
     vec4 m = mix(domeC(dm(uD0, domeUV(q0))), domeC(dm(uD1, domeUV(q1))), uMix); A = m.a;
     float lod = max(0.0, log2(length(p) / (yy + 0.18) * uPix * 340.0)), n = textureLod(uNoi, (p.xz + uOff) * 0.66, lod).g, n3 = textureLod(uNoi, (p.xz + uOff) * 1.9 + 0.3, lod + 1.5).g, e = (n * 0.55 + n3 * 0.45 - 0.42) * smoothstep(0.02, 0.2, y);
     float a2 = clamp(A + e * uEdge * A * (1.0 - A) * 4.0, 0.0, 1.0); m.rgb *= a2 / max(A, 0.002); A = a2;
+    // Feather distant cloud bases into the same haze as the skyline.
+    float fade = mix(0.50,1.0,smoothstep(-0.03,0.22,y));
+    m.rgb *= fade * (1.0 + 0.22*day*e*A); A *= fade;
     // A warm fringe on the thin edges of clouds crossing the sun.
     float back = max(sd, 0.0);
     m.rgb += uSunC * day * clr * A * (1.0 - A) * (1.22 * pow(back, 22.0) + 3.1 * pow(back, 185.0));
@@ -9623,22 +9660,66 @@ function khLeaves() {
   }
 }
 // one Geo per house model used on the map (metres, flat normals). far: without the pieces too small to see from afar
+// Reuse the geometry of the aperture, not the whole house's bounding box.
+// Hardware is in the shared near mesh. It casts shadows, without extra draws.
+function khJoinery(g, panels) {
+  const steel = [0.24,0.26,0.26,18], chrome = [0.68,0.66,0.57,18], black = [0.105,0.119,0.136,18];
+  for (const [lo, hi, shutter] of panels.values()) {
+    const [x,y,z] = lo, w = hi[0]-x, h = hi[1]-y, mid = x+w/2;
+    const q = Math.abs(Math.sin(x*17.36+y*7.39+z*3.14));
+    const frame = q > .75 ? [0.36,0.25,0.17,10] : steel;
+    const bar = (a,b,c,d,depth,k) => g.box(a,b,z-depth,c,d,z-.008,k,undefined,true);
+    // Recess the pane behind a projecting drip edge and two slim aluminium jambs.
+    for (const u of [x,hi[0]]) bar(u-.023,y,u+.023,hi[1],.087,frame);
+    bar(x-.045,hi[1]-.01,hi[0]+.045,hi[1]+.056,.144,frame);
+    bar(x-.04,y-.012,hi[0]+.04,y+.047,.125,chrome);
+    if (shutter) {
+      // Bottom rail, cast shadows between folded sections, two locking clasps.
+      bar(x,y+.048,hi[0],y+.145,.059,steel);
+      for (const u of [x+.24,hi[0]-.24]) bar(u-.057,y+.085,u+.057,y+.17,.084,chrome);
+      for (let j=y+.36;j<hi[1];j+=.33)
+        g.quad([x,j,z-.024],[hi[0],j,z-.024],[hi[0],j+.019,z-.009],[x,j+.019,z-.009],[0,-.62,-.78],frame);
+    } else if (y<.7 && h>1.65) {
+      // Shop doors with a glazed transom and paired handles.
+      bar(mid-.023,y,mid+.023,hi[1],.075,black);
+      bar(x,hi[1]-.35,hi[0],hi[1]-.31,.092,black);
+      for (const u of [mid-.102,mid+.102]) {
+        bar(u-.018,y+.79,u+.018,y+1.24,.135,chrome);
+      }
+      bar(x,y+.02,hi[0],y+.102,.19,steel);
+    } else if (h>1 && w>1.2 && q<.6) {
+      // Sun screens high on the glass. Each strip has an angled outer face.
+      for(let j=0;j<4;j++){
+        const a=hi[1]-.13-j*.093;
+        g.quad([x,a,z-.12],[hi[0],a,z-.12],[hi[0],a+.062,z-.05],[x,a+.062,z-.05],[0,.75,-.66],chrome);
+      }
+    }
+  }
+}
+
 function khGeo(name, far) {
   const D = kitData(name), g = new Geo(true), skip = khBalls(name).skip;
   kitAdd(name, (x, y, z, out) => { out[0] = x; out[1] = y; out[2] = z; }, (mi, t) => {
     if (skip.has(t)) return null; const nm = kitMatName(mi), m = khMat(nm), c = kitMatCol(mi), k = m === 9 && KIT_ROOF[nm] ? 128 : KH_WALL[nm] ? 64 : 0;
     return [g, [c[0], c[1], c[2], nm === 'vn_dark_metal' ? 63 : m + k]];
   });
+  const panels = !LOWEND && !far && /^vn_/.test(name) ? new Map() : null;
   // windows: the box of each pane (both its triangles share it) gives the place inside it (uv), its size and a number per window.
   // The Vietnamese houses' wide dark metal panels are windows upstairs and roller shutters at street level
   for (let v = 0; v < g.vc; v += 3) {
-    let mt = g.C[v * 4 + 3]; if (mt !== 17 && mt !== 63) continue;
+    let mt = g.C[v * 4 + 3]; if (mt !== 17 && mt !== 63 && !(panels && mt === 11)) continue;
     const lo = [0, 0, 0], hi = [0, 0, 0]; for (let a = 0; a < 3; a++) { const p = [0, 1, 2].map(k => g.P[(v + k) * 3 + a]); lo[a] = Math.min(...p); hi[a] = Math.max(...p); }
     const X = hi[0] - lo[0] > hi[2] - lo[2] ? 0 : 2, w = hi[X] - lo[X], h = hi[1] - lo[1];
+    if (panels && X===0 && w>.68 && h>.65 && hi[2]-lo[2]<.01 && g.N[v*4+2]<-115 && lo[2]<0) {
+      const key=[...lo,...hi].map(v=>Math.round(v*100)).join('/');
+      if (panels.size<14) panels.set(key,[lo,hi,mt===11 || (mt===63 && lo[1]<=2.3)]);
+    }
+    if(mt===11) continue;
     if (mt === 63) { mt = w > 0.45 && h > 0.45 && Math.abs(g.N[v * 4 + 1]) < 40 ? (lo[1] > 2.3 ? 17 : g.N[v * 4 + 2] < -90 ? 11 : 18) : 18; for (let k = 0; k < 3; k++) g.C[(v + k) * 4 + 3] = mt; if (mt !== 17) continue; }
     const q = Math.abs(Math.sin((lo[0] + hi[0]) * 12.9 + (lo[1] + hi[1]) * 78.2 + (lo[2] + hi[2]) * 37.7) * 4375.5) % 1;
     for (let k = 0; k < 3; k++) { const i = v + k; g.U[i * 2] = w > 0.01 ? (g.P[i * 3 + X] - lo[X]) / w : 0; g.U[i * 2 + 1] = h > 0.01 ? (g.P[i * 3 + 1] - lo[1]) / h : 0; g.C[i * 4] = q * 255; g.C[i * 4 + 1] = clamp(w / 5, 0, 1) * 255; g.C[i * 4 + 2] = clamp(h / 5, 0, 1) * 255; }
   }
+  if (panels) khJoinery(g,panels);
   if (far) {
     let k = 0; const p = g.P;
     for (let t = 0; t < g.ic; t += 3) { const a = g.I[t] * 3, b = g.I[t + 1] * 3, c = g.I[t + 2] * 3, e = i => [p[i] - p[a], p[i + 1] - p[a + 1], p[i + 2] - p[a + 2]], [u, v] = [e(b), e(c)]; if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 0.32) continue; g.I[k++] = g.I[t]; g.I[k++] = g.I[t + 1]; g.I[k++] = g.I[t + 2]; }
@@ -9967,6 +10048,68 @@ function signSlot(text, color, kind) {
   SIGN3.map.set(key, s); SIGN3.list.push(s);
   return s;
 }
+// Three local sign makers: enamel on steel, raised letters on timber,
+// cream paint on deep-coloured shop fascia. Keep the existing shared atlas.
+function paintShopFascia(g,s) {
+  const t = s.text, W = s.w, H = s.h;
+  let id=17;
+  for (const c of t) id=(Math.imul(id,31)+c.charCodeAt(0))>>>0;
+  const rnd=mulberry32(id), c=rgb01(s.color);
+  const tea=/CÀ PHÊ|TRÀ|BÁNH|PHỞ|BÚN|CƠM|BIA/.test(t);
+  const garage=/SỬA XE|RỬA XE|PHỤ TÙNG/.test(t);
+  const enamel=!tea && (garage || id%4===0);
+  const wood=tea && id%3!==0;
+  const trim=wood?'#ceab6b':enamel?'#943b2b':'#e3caa2';
+  const ink=enamel?'#173239':wood?'#ffedbf':'#f7f0db';
+  const tone=n=>'rgb('+c.map(v=>Math.round((.1+.68*v)*n)).join(',')+')';
+  const base=g.createLinearGradient(0,0,0,H);
+  base.addColorStop(0,enamel?'#cec6ae':wood?'#34241d':tone(125));
+  base.addColorStop(.22,enamel?'#fff7df':wood?'#66422c':tone(207));
+  base.addColorStop(1,enamel?'#d2cbb6':wood?'#442b24':tone(148));
+  g.fillStyle=base; g.fillRect(0,0,W,H);
+  if (wood) for(let x=3;x<W;x+=9) {
+    g.fillStyle='#261b1877';g.fillRect(x,0,1,H);
+    g.fillStyle='#f9d59725';g.fillRect(x+1,0,1,H);
+  }
+  g.strokeStyle=trim;g.lineWidth=1.2;g.strokeRect(3,3,W-6,H-6);
+  const cx = garage || tea ? 24 : 0;
+  if (cx) {
+    // A trade mark engraved in a disc: a wheel hub or a steaming bowl.
+    g.strokeStyle=ink; g.lineWidth=1.6;
+    g.beginPath(); g.arc(cx,31,15,0,TAU); g.stroke();
+    if(tea) {
+      g.beginPath();g.arc(cx,31,9,0,Math.PI);g.lineTo(cx+9,31);g.stroke();
+      for(let j=-1;j<=1;j++){
+        g.beginPath();g.moveTo(cx+j*4,28);g.bezierCurveTo(cx+3+j*4,25,cx-2+j*4,23,cx+j*4,21);g.stroke();
+      }
+    } else {
+      g.beginPath();g.arc(cx,31,9,0,TAU);g.stroke();
+      for(let k=0;k<6;k++){
+        g.beginPath();g.moveTo(cx,31);g.lineTo(cx+9*Math.cos(k*TAU/6),31+9*Math.sin(k*TAU/6));g.stroke();
+      }
+    }
+  }
+  g.textAlign='center';g.textBaseline='middle';
+  const center=W*.5+cx*.78, max=W-22-cx*1.58;
+  const font=wood?'Georgia,serif':enamel?'Arial,sans-serif':'"Arial Black",Arial,sans-serif';
+  g.font='bold 34px '+font;
+  const size=Math.min(34,34*max/Math.max(1,g.measureText(t).width));
+  g.font='bold '+size.toFixed(1)+'px '+font;
+  if(!enamel) {g.fillStyle='#0b0b0ad9';g.fillText(t,center+1.3,28.6);}
+  g.fillStyle=ink;g.fillText(t,center,27);
+  g.font='bold 8px Arial,sans-serif';g.fillStyle=trim;
+  const caption=garage?'DỊCH VỤ  •  PHỤ TÙNG':tea?'MỞ CỬA MỖI NGÀY':'KÍNH CHÀO QUÝ KHÁCH';
+  g.fillText(caption,center,50,max);
+  for(const x of [7,W-7]) for(const y of [7,H-7]){
+    g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y,2.6,2.6);
+    g.fillStyle='#e4dbbc';g.fillRect(x-1,y-1,1.8,1.8);
+  }
+  for(let k=0;k<110;k++) {
+    g.fillStyle=k%3?'rgba(28,17,9,.135)':'rgba(249,232,205,.115)';
+    g.fillRect(rnd()*W,rnd()*H,.6+rnd()*2, .5+rnd()*1.2);
+  }
+}
+
 function paintSigns() {
   if (!SIGN3.c) { SIGN3.c = cnv(2048, SIGN_H); SIGN3.g = SIGN3.c.getContext('2d'); }
   const g = SIGN3.g; g.clearRect(0, 0, 2048, SIGN_H);
@@ -9980,6 +10123,8 @@ function paintSigns() {
       g.font = fs.toFixed(1) + 'px ' + SIGNFONT; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.strokeText(s.text, s.w / 2, s.h / 2 + 4);
       g.fillStyle = s.color; g.fillText(s.text, s.w / 2, s.h / 2 + 4);
+    } else if (!LOWEND && s.kind === 'shop') {
+      paintShopFascia(g,s);
     } else {
       // a painted sheet-metal board, as over real shops: a strong colour, thick letters, a line under them
       const c = rgb01(s.color), l = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15, hs = hash3(s.text.length, s.text.charCodeAt(0), s.text.charCodeAt(1) || 7) >>> 0, pale = hs % 4 === 0;
@@ -10364,6 +10509,14 @@ function signBoard(ch, text, color, kind, a, b, c, y0, y1, face) {
   else if (face === 'W') { P = [[c, y0, a], [c, y0, b], [c, y1, b], [c, y1, a]]; n = [-1, 0, 0]; }
   else { P = [[c, y0, b], [c, y0, a], [c, y1, a], [c, y1, b]]; n = [1, 0, 0]; }
   g.quad(P[0], P[1], P[2], P[3], n, col, [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0]);
+  if (!LOWEND && kind === 'shop') {
+    const x=(P[0][0]+P[2][0])/2, z=(P[0][2]+P[2][2])/2, yaw=Math.atan2(-n[0],n[2]);
+    const trim=[0.28,0.28,0.25,18], metal=[0.51,0.49,0.41,18];
+    ch.g.solid.rbox(x-n[0]*.67,z-n[2]*.67,yaw,len+.68,1.20,y0-.34,y1+.27,trim,metal);
+    ch.g.solid.rbox(x,z,yaw,len+.96,1.85,y1+.27,y1+.62,metal);
+    // LED rail under the overhang. The night pass draws only the light strip.
+    ch.g.glow.rbox(x+n[0]*.61,z+n[2]*.61,yaw,len*.87,.24,y1-.12,y1+.11,[1,.84,.62]);
+  }
   if (kind === 'shop') { const mx = (P[0][0] + P[2][0]) / 2, mz = (P[0][2] + P[2][2]) / 2; SIGNGLOW.push({ x: mx + n[0] * 3, y: (y0 + y1) / 2, z: mz + n[2] * 3, s: len * 1.25, c: rgb01(color) }); }
 }
 function civicDeco(b, ch, h) {
@@ -14530,7 +14683,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpDraw(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { me: G.t - (P.hitAt || -99) > 10, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { me: G.t - (P.hitAt || -99) > 10, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), pump: sungPump(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly && !LEO.cl) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -14957,7 +15110,9 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (rp >= 0 || zi >= 0) { const M = rp >= 0 ? RPD.m[rp] : ZMD.m[zi]; RST = M.rt; RHK = M.hk; }
   if (RL) gaitModel(rp);
   rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); if (zi >= 0 && !lie) zmPose(st, o, tb); RST = RIG.restT; RHK = 1;
+  if (RL && RL.near && !lie && !sit) voRecoil(look, o);
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
+  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) voBlade(o, pole);
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
@@ -15011,7 +15166,16 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (!lie) {
     if ((o.gun && PM.gun[o.gun]) || (o.blade && PM.blade[o.blade])) {
       rigOut(_BM, RB['hand.R'], yo);
-      if (o.gun) { m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt); instPushM(PM.gun[o.gun], _O, 1, 1, 1, o.fp ? 0.05 : 0); if (o.fp) mtMuzzle(_O, o.gun); }
+      if (o.gun) {
+        m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt);
+        const pump = o.gun === 'shotgun' && o.pump !== undefined;
+        instPushM(pump ? PM.pumpBody : PM.gun[o.gun], _O, 1, 1, 1, o.fp ? 0.05 : 0);
+        if (o.fp) mtMuzzle(_O, o.gun);
+        if (pump) {
+          for (const i of [0,4,8]) _O[i+3] -= _O[i]*o.pump;
+          instPushM(PM.pumpGrip, _O, 1, 1, 1, o.fp ? 0.05 : 0);
+        }
+      }
       else if (pole) vkPoleDraw(st, o, yo);
       else { m34mul(_Bt, _BM, RIGC.blade); m34mul(_O, _B, _Bt); instPushM(PM.blade[o.blade], _O, 1, 1, 1, 0); }
     }
@@ -15124,6 +15288,156 @@ function personBlocky(look, F, ex, o, yo, lie, nod, emo, tb, x, z, a) {
   if (F && F.shades && !o.helmet) hp(K.shades, -nod, WHITE3);
   if (o.eyes) hp(K.eyes, -nod, [1, 0.12, 0.1], 2.2);
 }
+// Generated by tools/make-tailoring.js from the game’s licensed Renderpeople scans. Two bits per face.
+const RP_PATTERNS = {"nathan":["AAAAAAAAAIGqAgCAKgAApAoAVgUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAVVUVAEBVVQQAQFVVFVVVVVVVVQAAAFVVVVVVEUBBVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVVVVVVVVVVVVVUVAUVVVVVVVBQAAAAAAAAAAAAAAAAAAAAAAAAAAAIACAACoKoAAAAAAAICiqqoAAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAAAqqpWVaWqqlqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpVmVpaqqpaVVVZlaqqqqqqqqqqqqqqqqqqpaaWVpWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQFVVVVVVVQFUVVVVRVRFVVVVBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABACAqgKqqgKgCAAAgKqqqqqqqqoCAAAAAACAoqoKAAAAAAAAAAAAAAAAAKqqqqqqAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgqqqqqqqqVVpVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpWVVVVVVmlpWpVVVVVpaqqqmpVVlaqqqqqqqqqqlplpaqqqqqqqqqqqmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFBVVVVVVVVVVVUAAAAEUFVVVVUAAABQVVVVVVVVVVAFAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFVBVVVUFVQQAABQAQAEAAUBVVVVVVRVVVVVVVVVVVWmlqqqqqqpaVaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVlVVVVWZqqqqqqqqZlWlqmpVVVVVVVVVZaWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgoIAAAAAAAAAAAAAAAAAACAqqqqgAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAChqqqqAqiqKgBAAAAAAACqqoCqqqqqKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgKqqqqqqqmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpaVVWpqqqqqqqqqqqqqqqqqlpVVVWVqpZVVVVVVVVVqaqqqqqqqqqqWpWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpWVVVVVVVVAVRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUFAFVVVVVVVVVUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFVVVVVVVVVVQUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAAKiBAQgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFAVUFUBUFVUVVUFAFUVUAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVVVVFVVFVBEAAAAAAAAAAAAAAAqAAgIAAKoCAAAAAAACAAAAAACoVaVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpqVaaqalWpqqqqqmqqqqqqqqqqqqqqqqqqqqqqqqqqqgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVVVVVVFVAAAAAAAAAAAAAKigIgKqqgAAqAIAAAAAAICqKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKpaqaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpVVWVVpapWlaqqqpWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQFVVVVUQABBVVQBUVVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBVQEQAFVUVVVVlaaqVaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpVqqpqlVZVVVWpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqiIAAAAAAoCIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKiqggIAACqqqgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKiqqqqqqqqqqqqqqqqqqlWpqqqqqlpVWlVVqqqqaqmqqqqqqqqqqqqqqqqqqqqqqqpVFVRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAVVVRVVVVVVVVVVVVVVVVVFVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"manuel":["FQAAAFVBBRUKqgKQilZVqCoAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVRUAAAAAAAAAAAAAAABUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQUEBQUEQAUAAFBVVVVVVVVVVVVVBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBVVVVBQAVQFAAAFVVVVVVVVVVAAUAAAAAAAAAAAAAAAAAAABAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVVUVAEAAAEBBVVVVVVVVVVVVVVVRVVVVVVUFVVVVVVVVVVVVVVVVVVVVBQAAAAAAAAAAAAAAAAAAAAAAAFQBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFWlqpWqqqqqqqqqqqqqqlWVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVlVVVVWVqlVVVVVVVVWqqqqqqqqqqqqqqqqqqqqqqlVVVVVVVamqqqqqqqZalVVVZaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmlZZaVZaZVmqWqqqqqqqqqgIAAAAAAAAAAACgCoKqqqqqAgAAqKqqoqoiAACAqqoCoIqqqqoKAAAAAAAAAAAAAAAAAACqqqqqqqqqqqqqqqqqqqpaVVVVVVWlqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpVVVVVVZqqqlVVVVVVVZWmVZWqqqqqqlVVVVVVVVVVVZWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqWqqqqqqqqqqqqqoqAKCqqioAAAAAgIqqqqqqqgoAgKqIqqqqqqoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCqqlapqmpVlaqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqWlVVVVVVVVVVlWlVVVVVVVVWZVWVqqqqqqqqqqqqqqqqqqqqmqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpqqqqqqpVaValqlZqqqqqqqqqqqqqqqqqqqqqqqqqqqqoAAAAAAAAAAAAAAACAAgAAAAAAAAAAAAAAAAAAgKoqoqqqqgIAAAAAqKoKAKqqCKKqqqqqqqqqqqqqZqqqWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpVmWpVVVVlqaqqqqpaVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVpamqWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpalqpalaqqqqqqqqqqqhYVFUVVVVVVVVVVVRUARFVVVVVVFUBVVVVVVVVVVRUVVVVVVVVVVVVVVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIACAACAoCoKAACoiqqqCAAAgCqqAAAAAAAAAAgAqKqqoCoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","ABBFCCQqQFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVRUAAAAAAFBVVVVVVVVVVVURRVEAAFRVVVVVBQAAAAAAAAAAQFVVVVVVVVVVVVVVVRVUFQAEAQBUVVVVAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAVVUBAABVVVVVVVUVVVVVVVVVAQAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAABApaqqqpaqqqqqqqqqqmpVVaVVVVWqqqqqqqqqqmpVVaqqalmmqqqqqqqqqqqVaWapqgAAAAAAoioAqqqqAqoCqqqqAAAAAACoqqqqqlVVlaqqqqqqqqqqqqqqqlpVlWpVVWapalVVVVWlqqqqqqqqqqqqqqqqZqqqCoCqCgCAqKqqAKqqAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKhWaqlWqqqqqqqqqqqqqqqqVVWVVlVVpaqqqqqqaqqqqqqqqqqqqqqqqmlZpqqqqqqqAAAAAAAAAAAAAACgCqoCAKAKKKqqqqqqqaqqqqqqqqqqqqqqqqqqqlalVlWZqqpqVVVVVVVVVVWpaqmqqqqqqqqqqqqqqqqqaqmWqqqqFUVVVVVVFQBVVVVQVVVVVVVVVQUAAAAAAAAAAAAAggKoqgCACgAAAACqqgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"eric":["AAAAAAAAAAAAAAAAAAAAAAAARVVVFQoFJIAAaUUFAAAAAKAKFQAAQAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAVBVVVVVUVVVAFUFUAGqqqqqqlWlhqqqWgFAFQBQVYCaqkBVVamqqqqqaqlWAJBapapVqgIAamUBQJWqKqCqqlqVqqpqqqoKoKoqgACoalWVggAAqKpqAQBUpQIAgKoqqIIAoAIAQKWqVqkAqqqlqkCFqqoqUFWlAAAAKKqqqqqqqqqqCqqqVaWqqqqqqqVWVRUAoKKqqiqRKlClqqpVVVWBalWVqqpVVVWVqqpWVVmpqlZBVaVaVVVAVQWVKoCqAKgCUKWqVmipCgCgqqqqqpWqqqqKAlpVlaqqmqqAqiqgqqpaqqqqAlAVUFVVVVVVVVWVqgIAAAAAAAAAAIKqqqqqoKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAqqqqqqoqAAAAAAAAAAAAAAAgqqoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgoAAAAAAAAAAAAAAAAAAEABAAAAAABQVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQUFUFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBQAAAAAAAAAAABBVVVUVVAAAUFBVVVVVVVVVVVURAAAAAAAAVAEUFAAAAAAAAAAAAQAAAAAAAAAAAAAAABAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVUUBBQQAAAAAAEFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQEAAABUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFVEFVUAAAAAAAAAAAAAAAoKCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqioAAAAAAACAggoCqKqqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAKCgqqoqAAAAAAAAAAAAAAAAoAoIAKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAACAoKqqqgAAKIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqCkRVVVVBAQBUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAABVFKiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqKqgCgAKoqlZVlaqpqqqqCqpWqqqqqqqqqqqqAlBVVVVVVVVVVVVVVVVVVVVVVZWVahUkqaqqqqqqqqqqqqqqloKWKqAqgKGqqlVValWlVVBVVVUFWgCFAlBRUIFaQBUgAiBAQVGBalVVEBQAAAAAFQCoAAAAAABUVRWoAFBUVAEAAFRVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAAAECFAgEBgBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQVVVAAYWqVqqqAkCBUFWpqqpakKmVCqBAiqqWqiooABUAqGoBQAmgqqgAAqUpqKYgVQCAqqoqaqqqalUBqKqSCqoVWqlaVZVWqlVaVVWRqgKqKaCqqqJAVZVqqqqpSlVVKQAAAKCqoqqqqqqqqqqqqqqqqqqqqqqqqgAAAAAAAAAAAACAqgIAAAAoIgAAAAAAAAAAAKCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgoAAAAAAAAAAFBVVVVVVVVVVVVVVVVVVVVVVVVVBUBVVVVVVVVVVVUVAABAVVURUFVVVRUAAAUQBQAAUAAAAAAARAAAAAAAAAAAAAAAAAAAAAAAAABAVQEAAEBVVVVVVVVVVVVVVRUAVFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQRAAAAAACoqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoAAAAAqKCqqgIAAAAAAAAAAIqqAgAAAIAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqCgAAAAAAAAAAAAAAqCqgKAAAAAAAAAAAAAAAAAAAqqqqqqqqqqqqqqqqqqqqqqpKVVEAVFVVVVVVVVVVVVUVQFGqqqqqqqqqqgoCiFppqqpgqqqqUlVVVVVVVVVVValVqqqqqqpqSSpqlaUVVVUEAlVhVYAABKEWBAAQCgBQClAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"tuan":["AAAAAAAAAAAAAAAAABRVVRUKBSSAAFpRAQAAAACoQgUAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABRQVVVVVVFVVQBVAFSAqqqqqlpVSqCqqhYAVAUAVAWmKlBVVaqqqqqqlmoFAGmVqlapCgColQVAlaoqoKqqWpWqqmqqqgqgqiogAKpWVSIAAKqqCgBQlaoAAKCqCqogAKgAAFSqalUKoKqWqkCFqqoKVZUCAACgoKqqqqqqqqqgqlqVqqqqqmpqVVUAgIqqqiqRKlCpqlpVVRWoVlWpqlpVVVWlqmpVlZWqqlVQlWpVVQFVFZWqgqoACkCpqhWaqgAAqqqqqpaqqqqKAlpVlaqqmqqAqiqgqqqWqqoqUAFVVVVVVVVVlaoCAAAAAAAAAIKqqqoqqKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgIAAAAAAAAAAAAAAAAAAAAAAAAAAACgqqqqqqqKAAAAAAAAAAAAAKoqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoAAAAAAAAAAAAAAAAAFAAAAAAAUFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBAVRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAAAAAAAAAAABAVFVVVVABAEBBVVVVVVVVVVUVAQAAAAAAUAVQUAAAAAAAAABAAAAAAAAAAAAAAABRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQVVVRQEAAAAAAEARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUBAAAAUFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBVVQFRQAAAAAAAAAAAAAACCoqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAAAAAAAAoKCCgKqqqqqqAAAAAAAAAAAAAAAAAAAAAAAAAKCgqqoqAAAAAAAAAAAAAAAAqAICoKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAACAoKqqKgAACAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqEFVVVQUFAFBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFQBUUaCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoIqAAqoqlVVpWqqqqqqgqqVqqqqqqqqqqoCUFVVVVVVVVVVVVVVVVVVVVVVlZVqFUmqqqqqqqqqqqqqqqolWKqAqgCGqqpWlVZVWkVVVVUVaAFQqABUFFSgBVWAJAACFBQVqFZVBQUVAAAAABUAqAAAAAAAVVWBCkARVQAAAFUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAAAFAoBAEAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUVRUEkKqlqkpAhVCVqqoakGkpgEEqqGqpqoICYAGgBhAqoCoKCFAKqgmoVAkAqKqipqqqVaCqqKChVqpVVWqVapVVVaUqpGoJqKqqQlWlpppKVVUpAACAqqKqqqqqqqqqqqqqqqqqqqqqqioAAAAAAAAAAACqKgAAAACAiAAAAAAAAAAAAICqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqAAAAAAAAAAAAUFVVVVVVVVVVVVVVVVVVVVVVFUBVVVVVVVVVVVVVBQAAVFUVAVVVVRUAAAUQFAAAUAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAUAUAAFFVVVVVVVVVVVUVAFRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFRUEAAAAoKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqCgAAAAAqqKoKAAAAAAAAAIqqAAAAACCgqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqioAAAAAAAAIgKAqgAIAAAAAAAAAAAAAAAAAgKqqqqqqqqqqqqqqqqqqWlUFQFVVVVVVVVVVVVUVFKWqqqqqqqqqqgoAqpWmqgqmqqpKVVVVVVVVVZVKpaqqqqqWpIKqZWlVVSBUBRUIAAShFUQAhAIAUApEAFAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"sophia":["AAAAAAAAAAAAAFAAoABAAgAAAKiqAAAAVFVVZQoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAoqqqKgAAAAAAAKiqqqqqCqiqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoqqoqAAAAAKCqqqqqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCqqqoqVAEAVBUAAABQVQAAAEUAQFEBFAAAQFVVAFBVVVUFAFQBBEBVAAAAEFQVVVVVVVVVVVVVVVVVVVVVVVVVVUUBAAAAAAAQAAAAAAAAAAAAAAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVRUFQFVVVVVVVVVVVQFUVVVVVUUFVFUAAAAAQFVVVVUVUAUAAAAUAAAAABAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFVVpWpVValqWVWlVVVVVZWqVlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVpaVVVVVVVVVVWpqqqqqqqqqqqqqqqqqqqqqqpaVaqqqqqqqqqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVaWqVVVVVVVVVVVVVVVVVVVVVVVVlWVpaVVVVVUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACoqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAAAAAAAAAAAAAKqKAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqqqqqqqqoAIAoAqqqqqqCqCqqqqqqgAAAAAAAAAAAKCqqqqqqqqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqqqqAgAAAAAAAAAAAAAAAAAAAAAAAFBVVVVVVVVVVVVVVVVVVVVVVVVVVVWqVlWpqmpVVVVVVVWlqlqqWlVaVVWqVVVVVVVVVVWpqqqqalVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVqlVVVVWlpaqqqqqqqqqqqqqqqmalqqqqqqqqqqpaWlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVqqVVVqqmlqlVVVVVVWZaaqlVVVVVaVVWqWQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAVVUAAAAAAAAAAABEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","AAAAQKAggAJQZQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKoAAKCqqAoAAAAAAAAAAAAAAKoCAKiqqgAAAAAAAAAAAAAAAAAAAKCqKgUEUAEAFQAVQFUFAFABAVVVVVVVVVUFAAAAAAAAAFRVVVVVVVVVVVRVVVUFVVUVVQABVFUVABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlWqlZVWlVlVVVVVVVVVVVVVVVZZVVVWVqqqqqqqqqqpqpaqqqqqqqqqqqlpVVZVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgIAAIAIAAAAAAAAAAAAAAAAAAAAAAAAAACoqqoAqqqqCgAAgKoKAAAAAAAAAAAAAACAKgAAAAAAAFBVVVVVVVVVVVVVVVWllapaVVVVqapaVVVWVVWlqlpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVWpVVaWqqqqqqpqqqqqqplVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVmVaVqlZVVZWmVZVaVVoBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAUAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"carla":["CgCgAAAQQAAAAAAAAACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKClqpWpqQoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAalWpqmpVqqqqqlZVVZmaqqqqqqqqqqqlZVVVVZVWVVVVVVVVVVVVVVVVVVVVVVUVVUWlqlYBAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAABEFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVRUAAEBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVaqqqqqqqqqqqqqppqqVpaaqqqqqqqqqqqqqqqqqqqqqlqqqqqqqWqqqqlZVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVaqVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","CAAAAACgqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoAAAAAAAAAAAAAAACgqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACYaqkJAAAAAAAAAAAAAAAAAABVVVVVVVVVVVUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUJWWqpamqapaVlVVVVVVVVVVVUUVagUAAAAAAAAAAAAAAEABAAAAAAAAAAAAAAAAAAAAAKiqqqqqqqqqqqqqqqqqqqqqqqqqalVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFVVVVVVVVVVVVVVAFVVVVVVVVVVVVVVVVVVVVVVAQAAAAAAAAAAAAAAAFRVVVVVVVVVVVVVVaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVlVVVVVVVVVVVVVVVVVVVVVVVVVVVamqqqqqqqqqaqmqqqqqqqqqaqmqqVZVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVlVVVVVVVVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],"claudia":["AAAAAFQAAAAAEKCaKgAARAAAVaWqqmpVVVVVVVUBAIAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpaVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVZWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqioAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQFVVAQEAAAAQVVVVAQAAAAAAAEBVVVVVVVVRAVVVFQEAAAAAAAAAAEBVVVVVVVVVVVVVVVVVVVVVVQAAFVVVAAAAAAAAAAAAAEABAAAAAEBVBAAQQEFVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFRVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVpaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpWVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFRVVVVVVVVVVVVVVVVVVVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpqVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAAAAAAAAAAAA","AABAAQCoAoRqVVVVVQEoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVVVVVVWlqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqioAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAURUAAAFQVVUAAAAAVVVFQFVRAAAAAEBVVVVVVVUBVAEAAAAAAEAAAFQFABAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAVFVVVVVVVVVVVVVVVVVVVVVVFQAAAAAAAAAAAAAAAAAAAAAAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUFVVVVVVVVVVVVVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUVAAAA"],"lan":["FaCmUqmqqlVVVVVVVVlVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqoKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAAAAAAABAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVFQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVWpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVRVVVVVVVVVVVVVVVVVVVVWVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqlpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","pVZVVZVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFRVVVVVVVVVVVVVVVVVVVVVVVUVAAAAAAAAAAAAAAAAAAAAAAAAAKiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVlaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVVVVVVVVVVVVVVVVVVVVAQAAVFVVVVVVVVVVVVVVVQAAAAAAAAAAAAAAAAAAUFVVVVVVVVVVVVVVVVVVVZWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVqaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVVVVVVVVVVVVVVVVVVVVVVUFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]};
+/* ---------- Separate skinned tops and bottoms ----------
+   The original scan has a single surface, with separate UV charts. Give each
+   garment its own vertices and index range, retaining original joints and UVs.
+   Join exposed hems back to the body. No second opaque torso under the cloth.
+   Bytes 6 and 7 of each 28-byte vertex were unused. They store the garment
+   (0 body, 1 top, 2 bottom) and distance to its rim (0 inside, 1 at rim).
+   The two far levels stay single-surface and use the same dye and weave. */
+function rpTailor(m, V, L) {
+  const cuts = RP_PATTERNS[m.name];
+  if (!cuts || !RPD.m.includes(m)) return { V, L, parts: null };
+  const n = V.length / 28, src = new DataView(V.buffer, V.byteOffset, V.byteLength);
+  const raw = new Uint8Array(V.length * 3), dst = new DataView(raw.buffer);
+  raw.set(V);
+  const welded = new Uint16Array(n), byPosition = new Map(), normal = new Float32Array(n * 3);
+  const vertex = [null, new Uint16Array(n), new Uint16Array(n)];
+  let count = n;
+  for (let j=0; j<n; j++) {
+    const off = j*28;
+    const key = src.getUint32(off,true)*65536 + src.getUint16(off+4,true);
+    if (!byPosition.has(key)) byPosition.set(key,j);
+    const w = welded[j] = byPosition.get(key);
+    for (let k=0;k<3;k++) normal[3*w+k] += src.getInt8(off+8+k);
+  }
+  function cloth(j, kind) {
+    if (vertex[kind][j]) return vertex[kind][j];
+    const index = count++, off=index*28, k=3*welded[j];
+    raw.set(V.subarray(j*28,j*28+28),off);
+    raw[off+6]=kind;
+    const mag = Math.hypot(normal[k],normal[k+1],normal[k+2]);
+    // UV seams with distinct normals must open by exactly the same amount.
+    if (mag>1) for (let a=0;a<3;a++) dst.setInt8(off+8+a,Math.round(normal[k+a]*127/mag));
+    return vertex[kind][j]=index;
+  }
+  const parts=[];
+  // Use the same deformation for duplicated vertices on a pattern boundary.
+  const border=[null,new Uint8Array(n),new Uint8Array(n)];
+  for (let l=LOWEND?1:0; l<2; l++) {
+    const labels=b64Arr(cuts[l],Uint8Array), groups=[[],[],[]], edges=[null,new Map(),new Map()];
+    const I=L[l];
+    if (labels.length!==Math.ceil(I.length/12)) throw Error('Pattern mismatch '+m.name);
+    for(let t=0;t<I.length;t+=3) {
+      const tri=t/3, kind=(labels[tri>>2]>>((tri&3)*2))&3;
+      if (!kind) { groups[0].push(I[t],I[t+1],I[t+2]); continue; }
+      const E=edges[kind];
+      for(let a=0;a<3;a++) {
+        const i=I[t+a], j=I[t+(a+1)%3], u=welded[i], v=welded[j];
+        groups[kind].push(cloth(i,kind));
+        if (u===v) continue;
+        const key = Math.min(u,v)*65536+Math.max(u,v);
+        if(!E.delete(key)) E.set(key,i*65536+j);
+      }
+    }
+    const panel = groups.map(g=>g.length);
+    for (let k=1;k<=2;k++) for (const e of edges[k].values()) {
+      const a=e>>>16,b=e&65535;
+      border[k][welded[a]]=border[k][welded[b]]=1;
+      const u=cloth(a,k),v=cloth(b,k);
+      groups[k].push(v,u,a,v,a,b);
+    }
+    const total=groups.reduce((sum,g)=>sum+g.length,0), packed=new Uint16Array(total);
+    let offset=0;
+    parts[l]=groups.map((g,i)=>{
+      packed.set(g,offset);
+      const section={start:offset*2,count:g.length,surface:panel[i]};
+      offset+=g.length;
+      return section;
+    });
+    L[l]=packed;
+  }
+  for(let j=0;j<n;j++) for(let k=1;k<=2;k++){
+    const idx=vertex[k][j];
+    if(idx && border[k][welded[j]])raw[idx*28+7]=1;
+  }
+  return { V:raw.slice(0,count*28), L, parts };
+}
+
+// Per person, not per draw. The scan's root is never weighted. The first two
+// texels in its bone slot can therefore hold the drape and the wearer palette.
+function rpDress(r, look, ex, st, d, dt) {
+  const h=ex.h>>>0, o=r*RP3.W*4, D=RP3.data;
+  const simple=look.uni || look.role || look.fit || look.tien || look===P.look;
+  const pattern=simple ? 0 : (h>>>12)%7;
+  const active=d<(LOWEND?62:152);
+  const walk=active ? Math.min(1,(st.v||0)/54)*(st.m||0) : 0;
+  const phase=st.clothPhase=((st.clothPhase ?? (h%71))+(1.7+walk*4.5)*Math.min(dt||0,0.1))%TAU;
+  const turn=clamp((st.ln||0)*4,-1,1);
+  const goal=walk*0.72 + turn*0.24 + (G.gust||0)*0.08;
+  // An underdamped spring lets the shirt settle after running or a turn.
+  let trail=st.drape||0, speed=st.drapeV||0;
+  for(let rest=Math.min(dt||0,0.08);rest>0;rest-=1/60){
+    const step=Math.min(rest,1/60);
+    speed+=((goal-trail)*105-14*speed)*step;
+    trail+=speed*step;
+  }
+  st.drape=trail; st.drapeV=speed;
+  D[o]=clamp(trail,-0.45,1); D[o+1]=phase%TAU;
+  D[o+2]=simple?0.78:0.58+((h>>>5)%11)*0.069; D[o+3]=pattern;
+  D[o+4]=simple?0:((h>>>18)%15-7)/7; D[o+5]=turn;
+  D[o+6]=walk; D[o+7]=REDUCED_MOTION?0:1;
+}
+const RP_CLOTH_VS = `
+  vec4 wear=texelFetch(uBones,ivec2(0,r),0), person=texelFetch(uBones,ivec2(1,r),0);
+  vTail=vec4(aCloth,wear.w,person.x);
+  if(aCloth.x>0.5){
+    vec3 bp=p.xyz;
+    float shirt=1.0-step(1.5,aCloth.x);
+    float waist=1.0-smoothstep(0.0,30.0,abs(bp.y-103.0));
+    float knee=1.0-smoothstep(1.0,15.0,abs(bp.y-52.0));
+    float ease=mix(0.48+0.42*knee,0.86+0.51*waist,shirt)*wear.z;
+    float fold=sin(bp.x*0.58+bp.z*0.27+sin(bp.y*0.22)*0.8);
+    float crumple=sin(bp.y*0.96+bp.x*0.28+sin(bp.z*0.37))*(waist+knee);
+    float freeEnd=shirt*waist*(1.0-vSl);
+    float drift=wear.x*(0.8+0.24*sin(wear.y+bp.x*0.17));
+    float gust=freeEnd*drift*person.w;
+    float lift=0.24+ease*(0.72+0.23*fold+0.13*crumple)+0.11*aCloth.y;
+    p.xyz+=aNor*lift;
+    p.z-=gust*1.12; p.y+=abs(gust)*0.76;
+    p.x+=person.w*person.y*freeEnd*0.65;
+  }
+`;
+const RP_CLOTH_FS = `
+    if (vTail.x>0.02 && dt>0.25 && !hd) {
+      // A turned edge and thread just inside the cuff. Filter threads and
+      // yarn-dyed checks using the projected centimetres per screen pixel.
+      float cm=clamp(length(dpx)*5.0+length(dpy)*5.0,0.02,3.0);
+      float focus=1.0-smoothstep(0.45,1.9,cm);
+      float rim=smoothstep(0.68,0.99,vTail.y);
+      float thread=1.0-smoothstep(0.02,0.07+0.11*cm,abs(vTail.y-0.76));
+      base*=1.0-focus*(0.26*rim-0.14*thread);
+      if (m.r>0.5 && vTail.z>=0.5 && vTail.z<4.5) {
+        vec2 st=vec2(vBP.x+0.66*vBP.z,vBP.y);
+        st+=0.27*sin(st.yx*0.43+vBP.z*.25);
+        float scale=vTail.z<1.5?5.3:3.8;
+        vec2 q=abs(fract(st/scale+0.5)-0.5)*scale;
+        vec2 threads=1.0-smoothstep(vec2(0.065),vec2(0.28+cm*.52),q);
+        float ln=vTail.z<2.5?max(threads.x,threads.y):vTail.z<3.5?threads.y:threads.x;
+        float k=focus*clamp(m.r,0.0,1.0)*smoothstep(0.12,0.96,vTail.x);
+        base*=1.0-k*(0.065+0.14*ln);
+        base+=vec3(0.108,0.10,0.088)*ln*k;
+      }
+    }
+    if (skn>0.0) {
+      float warmth=vTail.w*skn;
+      base*=1.0+warmth*vec3(0.102,0.15,0.19);
+      float zone=smoothstep(133.0,155.0,vBP.y);
+      base=mix(base,base*vec3(1.034,1.002,0.98),skn*zone);
+    }
+`;
 /* =====================================================================
    3w-people.js: realistic people (người dùng chọn "mẫu 2"): skinned meshes with photo clothes (3o-people.js) on the
    game's skeleton. personRig (3l-body.js) works out the bones; personReal() here writes one row of bone matrices per
@@ -15177,7 +15491,7 @@ const RP_SURFACE_GLSL = `
     }
 `;
 const VS_SKIN = `#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr; layout(location=9) in vec2 aCloth; out vec4 vTail;
 uniform mat4 uVP; uniform highp sampler2D uBones;
 out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
 void main() {
@@ -15185,6 +15499,7 @@ void main() {
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; vec4 a1 = texelFetch(uBones, ivec2(k, r), 0), b1 = texelFetch(uBones, ivec2(k + 1, r), 0), c1 = texelFetch(uBones, ivec2(k + 2, r), 0); a += w * a1; b += w * b1; c += w * c1; sz += w * sqrt((dot(a1.xyz, a1.xyz) + dot(b1.xyz, b1.xyz) + dot(c1.xyz, c1.xyz)) / 3.0); }
   vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
+  ${RP_CLOTH_VS}
   mat3 m = mat3(a.xyz, b.xyz, c.xyz); vec4 j = vec4(0.0, 0.0, 0.0, 1.0);
   // the mean of two turns is smaller than a turn: shoulders, elbows, knees and hips sank in. Its turning part is made whole
   // again (Newton's way to the nearest rotation) and goes round the joint the two bones share (aCtr, rpJoints below)
@@ -15271,16 +15586,17 @@ function rpVerts(m) {   // the vertices of a body (28 bytes each, see tools/make
 }
 // one body into the graphics card
 function rpBody(m) {
-  const V = rpVerts(m), jt = rpJoints(m, V), L = m.l.map(s => b64Arr(s, Uint16Array)), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
+  const { V, L, parts } = rpTailor(m, rpVerts(m), m.l.map(s => b64Arr(s, Uint16Array)));
+  const jt = rpJoints(m, V), vb = gl.createBuffer(), all = new Uint16Array(L.reduce((n, l) => n + l.length, 0)), lod = []; let o = 0;
   for (const l of L) { all.set(l, o); lod.push([o * 2, l.length]); o += l.length; }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW);
   const at = (k, n, t, nz, off) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, t, nz, 28, off); };
-  at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
+  at(9, 2, gl.UNSIGNED_BYTE, false, 6); at(0, 3, gl.SHORT, false, 0); at(1, 3, gl.BYTE, true, 8); at(3, 2, gl.UNSIGNED_SHORT, true, 12); at(4, 4, gl.UNSIGNED_BYTE, true, 20); gl.enableVertexAttribArray(2); gl.vertexAttribIPointer(2, 4, gl.UNSIGNED_BYTE, 28, 16);
   at(6, 2, gl.UNSIGNED_SHORT, true, 24); gl.enableVertexAttribArray(7); gl.vertexAttribIPointer(7, 1, gl.UNSIGNED_BYTE, 28, 11);   // the place in the atlas of heads and hands; 1 skin, 2 eye, 3 hair, 4 skin in the picture of the clothes
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, jt.out, gl.STATIC_DRAW); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.SHORT, true, 8, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.enableVertexAttribArray(5); gl.vertexAttribDivisor(5, 1); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, 0);
   const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, all, gl.STATIC_DRAW); gl.bindVertexArray(null);
-  return { vao, lod, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, flat: jt.flat, neck: RP_SHAPE[m.name] ? jt.neck : 0, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
+  return { vao, lod, parts, A: m.A.map(a => a && Float32Array.from(a)), fin: m.fin, flat: jt.flat, neck: RP_SHAPE[m.name] ? jt.neck : 0, bt: m.bt, fold: m.fold, fab: RP_FAB[m.name] || RP_FAB.eric, rows: [[], [], [], []], sh: [[], [], [], []] };
 }
 /* ---------- who looks like whom ---------- */
 // look.rp: the model, chosen once from the look's colours, so the same person stays the same. role: 'gang' / 'cop' (mostly
@@ -15320,13 +15636,17 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   if (me && dyeS && !sl && mi === RP_IDX.manuel && !P.look.fit && !P.look.tien && P.look.shirt === '#d7263d') D[q + 3] = 1.25;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
   D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
-  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 48 ? 0 : d < 120 ? 1 : d < 260 ? 2 : 3;
-  M.rows[l].push(r); M.sh[Math.min(3, l + (l ? 1 : 2))].push(r);
+  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 78 ? 0 : d < 158 ? 1 : d < 310 ? 2 : 3;
+  M.rows[l].push(r); M.sh[!LOWEND && !l && d<78 ? 1 : Math.min(3, l + (l ? 1 : 2))].push(r);
 }
 function rpReset() { RP3.rows = 0; RP3.fpH = null; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
 function rpUpload() {
-  if (RP3.fr === R3.frame) return; RP3.fr = R3.frame;
-  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
+  // The shadow pass uploads once, but creating / resizing the depth buffer
+  // may reassign unit 7 between that pass and the colour pass.
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, RP3.bt);
+  if (RP3.fr === R3.frame) { gl.activeTexture(gl.TEXTURE0); return; }
+  RP3.fr = R3.frame;
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, RP3.W, RP3.rows, gl.RGBA, gl.FLOAT, RP3.data); gl.activeTexture(gl.TEXTURE0);
   let n = 0; for (const M of RP3.B) for (const S of [M.rows, M.sh]) for (const L of S) { L.at0 = n; for (const r of L) RP3.rowD[n++] = r; }
   gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, RP3.rowD, 0, n);
 }
@@ -15338,7 +15658,19 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
       first = false; const h = gfx().hd && RP3.hd[M.bt], ok = h && h.ok; gl.uniform3f(u.uFabS, M.fab[0], M.fab[1], M.fab[2]); gl.uniform3f(u.uFabP, M.fab[3], M.fab[4], M.fab[5]);
       gl.uniform4f(u.uBT, M.bt % 4, M.bt >> 2, ok ? 1 : 0, M.neck); gl.uniform4f(u.uFold, ...M.fold); gl.bindTexture(gl.TEXTURE_2D, ok ? h : RP3.tex);
     } gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, RP3.rowB); gl.vertexAttribIPointer(5, 1, gl.UNSIGNED_INT, 4, L.at0 * 4);
-    gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length); R3.calls++; R3.tris += M.lod[l][1] / 3 * L.length;
+    // One buffer per scan. Submit the three disjoint ranges together on
+    // phones, in shadow passes and at distance to avoid extra draw calls.
+    const layers = !LOWEND && u && !l && M.parts && M.parts[l];
+    if (layers) {
+      for (const part of layers) {
+        gl.drawElementsInstanced(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, M.lod[l][0]+part.start, L.length);
+        R3.calls++;
+      }
+    } else {
+      gl.drawElementsInstanced(gl.TRIANGLES, M.lod[l][1], gl.UNSIGNED_SHORT, M.lod[l][0], L.length);
+      R3.calls++;
+    }
+    R3.tris += M.lod[l][1] / 3 * L.length;
   }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
@@ -15462,8 +15794,17 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
-  if (o.gun) { const lo = 1 - (o.up === undefined ? 1 : o.up); gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6; if (!sit && !lie && VK_FORE[o.gun]) vkGunHands(st, o, pose === 'walk' ? lo : 0); else if (lo > 0.02 && !sit && !lie && pose === 'walk') R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo * (1 - 0.85 * gaitRun(st.v) * st.m)); }   // not aiming: the gun comes down to the hip, muzzle to the ground
-  if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
+  if (st.drawGun !== o.gun) { st.drawGun = o.gun; st.drawAt = G.t; }
+  if (o.gun) {
+    const lo = 1 - (o.up === undefined ? 1 : o.up);
+    gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6;
+    if (!sit && !lie && VK_FORE[o.gun]) vkGunHands(st, o, pose === 'walk' ? lo : 0);
+    else if (!sit && !lie && pose === 'walk' && o.kb !== undefined && !o.fp && RIGC.gun[o.gun]) vkSidearm(st, o, lo);
+    else if (lo > 0.02 && !sit && !lie && pose === 'walk') R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo * (1 - 0.85 * gaitRun(st.v) * st.m));
+  }
+  if (o.gun === 'shotgun' && o.re > 0 && !lie && !sit) {
+    vkShell(o); gl = 0.78;
+  } else if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
     const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
     R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
   }
@@ -15512,8 +15853,39 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
 function rpProps() {
   const g = () => new Geo(), one = (n, build, max) => { const q = g(); build(q); PM[n] = glInst(q, max || 60); }, W = [1, 1, 1];
   const rod = (q, r, y0, y1, col, n) => loft(q, [[y0, r, r], [y1, r, r]], n || 8, col, true, true);
-  // the two long panels of an áo dài (hip frame, y from the hip joint), open at the sides
-  one('aoPanel', q => { const V = [[1.0, 1.05, 1.5], [-0.6, 1.2, 1.75], [-3, 1.25, 1.75], [-6, 1.5, 1.85]]; for (const f of [1, -1]) for (let i = 0; i < 3; i++) for (const k of [-1, 0]) { const [y0, d0, w0] = V[i], [y1, d1, w1] = V[i + 1], P4 = [[y0, d0, w0, k], [y0, d0, w0, k + 1], [y1, d1, w1, k + 1], [y1, d1, w1, k]].map(([y, d, w, e]) => [f * (d - Math.abs(e) * 0.35) + (f > 0 ? 0.8 : 0.4), y, e * w]); q.tri(P4[0], P4[1], P4[2], W, [f, 0.1, 0]); q.tri(P4[0], P4[2], P4[3], W, [f, 0.1, 0]); } }, 40);
+  // Independent front and back panels. The waist curves around the hips,
+  // then the open sides fall into loose folds with a narrow stitched hem.
+  for (const f of [1, -1]) one(f > 0 ? 'aoPanel' : 'aoBack', q => {
+    const rows = [[1.45, 1.23, 1.52], [1.1, 1.47, 1.73], [0.4, 1.69, 1.93],
+      [-0.65, 1.78, 2], [-2.4, 1.8, 2.03], [-4, 1.86, 2.08], [-5.9, 1.9, 2.15],
+      [-6.63, 1.95, 2.22], [-6.7, 1.95, 2.22]];
+    const steps = 24, stride = steps + 1;
+    q.grow(rows.length * stride, (rows.length - 1) * steps * 6);
+    for (let j = 0; j < rows.length; j++) {
+      const [y, depth, width] = rows[j], drop = (1.45 - y) / 8.15;
+      for (let i = 0; i <= steps; i++) {
+        const u = i * 2 / steps - 1, t = 11 * u + 0.6 * Math.sin(3 * drop + 4 * u);
+        const fold = drop * (0.105 * Math.sin(t) + 0.035 * Math.sin(2 * t));
+        const arc = 1.03 - drop * 0.65, dx = (-2 * arc * u + drop * (1.15 * Math.cos(t) + 0.77 * Math.cos(2 * t))) / width;
+        const shade = (j === rows.length - 1 || !i || i === steps ? 0.77 : 0.92) + fold * 0.48;
+        const v = q.v(0.52 + f * (depth - arc * u * u + fold), y + drop * drop * (0.16 * u * u + fold * 0.55),
+          width * u, [f / Math.hypot(1, dx), 0.05, -dx / Math.hypot(1, dx)], [shade, shade, shade]);
+        if (i && j) {
+          const a = v - stride - 1, b = f > 0 ? v - stride : v - 1, d = f > 0 ? v - 1 : v - stride;
+          q.I.set([a, b, v, a, v, d], q.ic); q.ic += 6;
+        }
+      }
+    }
+  }, 40);
+  one('pMag', q => {
+    q.box(-0.20,-0.64,-0.12,0.2,0.65,0.12,[0.145,0.15,0.16],W);
+    q.box(-0.23,-0.71,-0.15,0.23,-0.58,0.15,[0.074,0.08,0.09],W);
+    q.box(-0.18,0.64,-0.08,0.18,0.74,0.08,[0.73,0.55,0.27],W);
+  }, 2);
+  one('pShell', q => {
+    rod(q,0.105,-0.35,0.3,[0.65,0.09,0.045],10);
+    rod(q,0.12,-0.4,-0.24,[0.8,0.59,0.28],10);
+  }, 2);
   one('pPhone', q => { q.box(-0.05, -0.75, -0.38, 0.05, 0.75, 0.38, [0.06, 0.06, 0.07], W); q.box(-0.065, -0.68, -0.33, -0.05, 0.68, 0.33, [0.5, 0.72, 0.95], W); });
   one('pGlass', q => { loft(q, [[-0.55, 0.3, 0.3], [0.7, 0.4, 0.4]], 10, [0.9, 0.72, 0.28], true, false); loft(q, [[0.55, 0.385, 0.385], [0.72, 0.4, 0.4]], 10, [0.98, 0.97, 0.92], false, true); });
   one('pBowl', q => { loft(q, [[-0.1, 0.35, 0.35], [0.18, 0.62, 0.62], [0.45, 0.78, 0.78]], 12, [0.95, 0.95, 0.97], true, false); loft(q, [[0.3, 0.7, 0.7], [0.36, 0.68, 0.68]], 12, [0.93, 0.86, 0.66], false, true); });
@@ -15533,8 +15905,25 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const TN = look.tien, dS = TN ? TN.c : civ && h % 10 > 6 ? null : civ || look.ao0 && look.ao0.shirt ? soft(rgb01(top)) : rgb01(top), dP = TN ? TN.t : civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d, r0 = RP3.rows;
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
+  if (RP3.rows > r0) rpDress(r0,look,ex,st,lod,L.dt);
   if (lod > 420) return;
-  if (F && F.legs === 'aodai') { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); const c = rgb01(look.shirt); instPushM(PM.aoPanel, _O, c[0], c[1], c[2], 0); }
+  // nu_ao_dai is cut for the female scans. A forced character model can
+  // retain the outfit of the passer-by it replaced (including a man's suit).
+  if (F && F.legs === 'aodai' && RPD.m[mi].fem) {
+    rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips);
+    const c = rgb01(look.shirt), hip = RG[RB.hips];
+    // Swing each half clear of the corresponding leading or trailing knee.
+    const reach = k => {
+      const n = RG[k], x = n[11] - hip[11], y = n[7] - hip[7], z = hip[3] - n[3];
+      return Math.atan2(x * _Bt[0] + y * _Bt[4] + z * _Bt[8], -(x * _Bt[1] + y * _Bt[5] + z * _Bt[9]));
+    };
+    const l = reach(RB['shin.L']), r = reach(RB['shin.R']);
+    for (const f of [1, -1]) {
+      const pitch = f * clamp(Math.max(f * l, f * r) - 0.07, 0, 1.35);
+      m34(_Lc, 0, 0, 0, 0, pitch, 0, 1); m34mul(_BM, _Bt, _Lc); m34mul(_O, _B, _BM);
+      instPushM(f > 0 ? PM.aoPanel : PM.aoBack, _O, c[0], c[1], c[2], 0);
+    }
+  }
   if (look.tien) tnWear(look, mi, o, yo, L, st.m > 0.3);   // robes (3z6-tutien.js)
   if (look.emo && lod < 160) { rigOut(_BM, RB.hips, yo); m34mul(_Bt, _BM, RIGC.hips); m34mul(_O, _B, _Bt); if (!PM.eBelt) emoProps(); instPushM(PM.eBelt, _O, 1, 1, 1, 0); }
   // hats and helmets sit on the head bone, which already carries the nod and the turn
@@ -15551,6 +15940,11 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   // things in the hands
   const at = (m, s, f, u, r, yw, pt, rl) => { rigOut(_BM, RB['hand.' + s], yo); const p = m34pt(_BM, RIGC['palm' + s]); partAt(m, p[0] + f, p[1] + u, p[2] + r, yw || 0, pt || 0, rl || 0, RP_WHITE); };
   const A = L.act; if (lie) return;
+  if (o.gun && o.re > 0) {
+    if (o.gun === 'shotgun' && o.re > 0.35 && o.re < 0.61) at(PM.pShell, 'L', 0.07, 0.12, 0, 0, 1.24, 0);
+    if (o.re > 0.33 && o.re < 0.62 && ['pistol','autopis','rifle','assault','smg','sniper'].includes(o.gun))
+      at(PM.pMag, 'L', 0.06, 0.22, 0, 0, 0.17, -0.15);
+  }
   if (o.act === 'helm' && !o.helmet) { const q = s => { rigOut(_BM, RB['hand.' + s], yo); return m34pt(_BM, RIGC['palm' + s]); }, a = q('R').slice(), b = q('L'); m34(_Lc, (a[0] + b[0]) / 2 - 0.1, (a[1] + b[1]) / 2 - 2.1, (a[2] + b[2]) / 2, 0, 0, 0, 1.2); m34mul(_O, _B, _Lc); const c = rgb01('#1d1d1f'); instPushM(PM.helm, _O, c[0], c[1], c[2], 0); }
   if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
   if (!A) return;
@@ -16700,10 +17094,25 @@ function buildTayGa(C, big) {
   return { P, T, LF, LR };
 }
 
-// every vehicle model by key: buildVehicleModels() and the FBX export (tools/export-fbx.js) use it
-// hypercar like the user's driving video (no make, no badge): low and wide, rear haunches, a big
-// wing on two struts, a full-width LED tail bar, twin centre exhausts over a finned diffuser
-function buildHyperCar(C) {
+// Reflective enamel lettering, stamped on the plate rather than facing the camera.
+function xePlateGeometry(g,x,y,text) {
+  const face=[-1,0,0], ink=[.055,.059,.068];
+  const mark=(z,h,w,d,depth,c)=>g.quad([x-depth,y+h,z],[x-depth,y+h+d,z],[x-depth,y+h+d,z+w],[x-depth,y+h,z+w],face,c);
+  g.box(x+.01,y-.66,-2.32,x+.25,y+.66,2.32,ink);
+  mark(-2.23,-.56,4.46,1.12,.01,PLATE);
+  const strokes=[[0,.77,.31,.08],[.25,.39,.075,.43],[.25,0,.075,.41],[0,0,.31,.08],[0,0,.075,.41],[0,.39,.075,.43],[0,.38,.31,.08]];
+  for(let i=0;i<text.length;i++) {
+    const bits=[63,6,91,79,102,109,125,7,127,111,119][parseInt(text[i],11)], left=-2+i*.46+(i>=3?.23:0);
+    for(let j=0;j<7;j++) if(bits&(1<<j)){
+      const [z,h,w,d]=strokes[j]; mark(left+z,h-.42,w,d,.034,ink);
+    }
+  }
+  mark(-.69,-.02,.2,.075,.034,ink);
+  for(const s of [-1,1]) mark(s*2.12-.045,-.04,.09,.09,.04,[.31,.33,.37]);
+}
+
+// Rounded road and track variants, while the detailed car is loading.
+function buildHyperCar(C, track = true) {
   const hl = 23, hw = 10.2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
   const dark = [0.035, 0.035, 0.04], carbon = [0.07, 0.07, 0.08], head = [1, 0.97, 0.9], led = [0.9, 0.95, 1], tail = [1, 0.06, 0.08], metal = [0.5, 0.5, 0.53];
   const wr = 3.55, ww = 3.0, wz = hw - 1.6, wx = [13.4, -13.6];
@@ -16714,22 +17123,58 @@ function buildHyperCar(C) {
   for (const s of [-1, 1]) { shiftMark(P); bodyLoft(P, [[8.5, 6.9, 7.5, 2.3, 0.5, 0.3, 0.1], [13.4, 7.2, 8.15, 2.6, 0.6, 0.3, 0.1], [18.2, 6.2, 7.0, 2.2, 0.5, 0.3, 0.1]], W1, 3); shiftZ(P, s * (hw - 2.8)); }
   // rear haunches over the wheels
   for (const s of [-1, 1]) { shiftMark(P); bodyLoft(P, [[-19.5, 8.6, 9.2, 2.4, 0.5, 0.3, 0.1], [-13.6, 9.0, 9.95, 2.8, 0.6, 0.3, 0.1], [-8.5, 8.4, 9.0, 2.4, 0.5, 0.3, 0.1]], W1, 3); shiftZ(P, s * (hw - 2.6)); }
-  // engine on show under louvred dark glass, the louvres in carbon
-  T.box(-20.2, 8.4, -3.0, -12, 9.4, 3.0, dark);
-  for (const s of [-1, 1]) tube(T, [-19.5, 9.2, s * 1.8], [-12.5, 9.2, s * 1.8], 0.35, 0.35, 8, metal);
-  bodyLoft(T, [[-21, 9.2, 9.7, 4.2, 0.3, 0.1, 0], [-16, 9.4, 9.9, 4.6, 0.3, 0.1, 0], [-11.2, 9.25, 9.6, 4.0, 0.3, 0.1, 0]], C.glass, 3);
-  for (let k = 0; k < 6; k++) T.box(-20.6 + k * 1.55, 9.78, -4.0, -20.1 + k * 1.55, 10.0, 4.0, carbon);
-  // the wing: two swan-neck struts, a wide blade with end plates
-  for (const s of [-1, 1]) { T.box(-22.4, 8.8, s * 4.2 - 0.25, -21.4, 12.4, s * 4.2 + 0.25, carbon); sideBox(T, s, -23.9, 10.6, -20.4, 13.4, 9.05, 9.45, carbon); }
-  T.box(-23.8, 12.3, -9.1, -20.6, 12.8, 9.1, carbon); T.box(-21.0, 12.8, -9.1, -20.3, 13.3, 9.1, carbon);
-  // tail: full-width LED bar over a black grille, plate, twin exhausts, finned diffuser
-  T.box(-hl - 0.2, 3.4, -7.9, -21.6, 7.0, 7.9, dark);
-  LR.box(-hl - 0.35, 7.2, -8.3, -hl + 0.2, 7.75, 8.3, tail);
-  for (const s of [-1, 1]) sideBox(LR, s, -hl + 0.1, 7.15, -20.8, 7.8, 8.2, 9.3, tail);
-  T.box(-hl - 0.3, 5.2, -2.0, -hl - 0.15, 6.2, 2.0, PLATE);
-  for (const s of [-1, 1]) { tube(T, [-hl - 0.7, 4.15, s * 3.3], [-20.5, 4.15, s * 3.3], 0.8, 0.8, 12, metal); discX(T, -hl - 0.72, 4.15, s * 3.3, 0.6, -1, dark, 12, 0.15); }
-  T.box(-hl - 0.8, 0.9, -7.8, -19, 3.1, 7.8, carbon);
-  for (let k = -2; k <= 2; k++) T.box(-hl - 1.0, 0.9, k * 3 - 0.12, -20.5, 3.0, k * 3 + 0.12, carbon);
+  // Rear deck, rising glasshouse buttresses and the fluted engine cover.
+  const mesh = [0.125,0.135,0.15], satin = [0.28,0.32,0.36];
+  bodyLoft(T, [[-21,9.2,9.65,4.6,.25],[-16,9.4,9.85,4.8,.38],[-11,9.2,9.64,4.15,.2]], [0.075,0.107,0.129], 3);
+  for (const s of [-1,1]) {
+    const rib = (x0,y0,z0,x1,y1,z1,r,c,g=T) => tube(g,[x0,y0,s*z0],[x1,y1,s*z1],r,r,6,c);
+    rib(-20.5,9.6,4.6,-12.4,9.7,4.8,.16,satin);
+    rib(-12.4,9.7,4.8,-4.1,11.32,4.95,.26,W1,P);
+    for (let i=0;i<6;i++) {
+      const x=-20.2+i*1.49, y=9.83+.26*Math.sin(i*.63);
+      T.quad([x,y,0],[x+.42,y+.09,0],[x+1,y-.05,4.2*s],[x+.58,y-.11,4.2*s],[0,1,0],i%2?mesh:carbon);
+    }
+    // Narrow profiled spoiler, raised on two forged supports on the track car.
+    if (track) {
+      rib(-21.8,8.8,4.7,-20.6,10.85,4.1,.26,mesh);
+      rib(-20.6,10.85,4.1,-21.8,11.54,4.1,.23,carbon);
+      T.quad([-23.66,11.96,s*8.88],[-20.7,11.42,s*8.88],[-20.52,10.99,s*8.88],[-23.82,11.15,s*8.88],[0,0,s],carbon);
+    }
+    for(let i=0;i<5;i++) {
+      const wing=(j,d)=>{const t=j/5;return [-22.9+1.18*t*t+d*(track?2.1:1.4),(track?11.63:9.38)-.36*d-.43*t*t,(track?8.9:8.1)*t*s]};
+      T.quad(wing(i,0),wing(i+1,0),wing(i+1,1),wing(i,1),[.17,1,s*i*.02],carbon);
+      tube(T,wing(i,0),wing(i+1,0),.095,.095,5,mesh);
+    }
+    // Narrow red light ribbons under a smoke lens. Segments recede around the shoulders.
+    for (let i=0;i<9;i++) {
+      const p=(i,h)=>{const t=i/9;return [-23.53+.79*Math.pow(t,5),7.5-.26*t+.62*t*t*t+h,s*(.47+8.28*t)]};
+      const N=[-1,.2,s*i*.061];
+      const ribbon=(g,lo,hi,col,x,gap=0)=>{
+        const q=(j,h)=>{const a=p(j,h);a[0]+=x;return a};
+        g.quad(q(i+gap,lo),q(i+1-gap,lo),q(i+1-gap,hi),q(i+gap,hi),N,col);
+      };
+      ribbon(T,-.47,.39,dark,.14);
+      ribbon(LR,-.07,.18,tail,0);
+      if(i>3) ribbon(LR,-.31,-.16,[.77,.038,.02],.02,.08);
+      ribbon(T,.19,.27,[.65,.22,.16],.04);
+    }
+    rib(-22.75,7.87,8.71,-20.1,7.7,9.32,.14,tail,LR);
+    // Spun finish exhausts with dark recessed bores.
+    const z=track?3.5:5.8;
+    tube(T,[-23.85,4.2,s*z],[-20.5,4.2,s*z],.82,.78,16,metal);
+    discX(T,-23.88,4.2,s*z,.63,-1,[.022,.021,.023],16,.24);
+    rib(-23.44,3.29,6.8,-23.31,3.32,7.91,.087,[.51,.034,.024]);
+  }
+  T.box(-23.16,3.33,-7.87,-21.5,7.15,7.87,dark);
+  for(let i=0;i<5;i++) T.box(-23.27,5.02+i*.39,-7.64,-23.14,5.11+i*.39,7.64,i%2?mesh:satin);
+  T.box(-23.46,4.94,-2.49,-23.1,6.45,2.49,carbon);
+  xePlateGeometry(T,-23.51,5.68,track?'30A38142':'29A79052');
+  bodyLoft(T,[[-23.8,1.38,2.06,7.7,.38],[-22.7,1.23,2.82,8.3,.4],[-19,1.02,3.2,8.9,.6]],carbon,3);
+  for(let k=-3;k<=3;k++){
+    const z=k*2.3;
+    T.quad([-23.98,1.09,z],[-23.86,2.68,z],[-20.8,2.81,z],[-20.19,.95,z],[0,0,1],mesh);
+    tube(T,[-23.98,1.09,z],[-23.86,2.68,z],.068,.068,5,satin);
+  }
   // front: splitter, central intake, slim headlights swept back
   T.box(20.6, 0.7, -9.2, hl + 0.6, 1.1, 9.2, carbon);
   T.box(21.0, 1.1, -4.6, hl + 0.3, 3.3, 4.6, dark);
@@ -16747,13 +17192,14 @@ function buildHyperCar(C) {
   calipers(T, wx, wr, wz, ww, [0.85, 0.1, 0.1]);
   return { P, T, LF, LR, wheel: W => wheelCar(W, wr, ww, { rim: [0.05, 0.05, 0.055], spokes: 10, split: false }) };
 }
+// All vehicle models by key for buildVehicleModels() and the FBX export.
 function vehicleBuilders(C) {
   return {
     // the everyday cars and the bus: CC0 kit models (3n-kitmesh.js); KIT_ON = false brings back the hand-built ones
     sedan: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'sedan') : buildCar(C, VDEF.sedan, 'sedan'), taxi: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.taxi, 'taxi') : buildCar(C, VDEF.taxi, 'taxi'),
     police: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police'), hatch: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.hatch, 'hatch') : buildCar(C, VDEF.hatch, 'hatch'),
     suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), apc: () => buildApc(C, MODEL_DEF.apc), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
-    sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
+    sport: () => buildHyperCar(C, false), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
     pickup: () => buildPickup(C), truck: () => buildTruck(C, 'kin'), truck_mui: () => buildTruck(C, 'mui'), truck_ben: () => buildTruck(C, 'ben'), truck_fire: () => buildFireTruck(C), tank: () => buildTank(C),   // 3h2-xemoi.js
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),
@@ -17386,7 +17832,7 @@ function mtArms(o, sit) {
   // the arms reach after them from the shoulders; what is out of reach comes back by as much
   const hold = o.gun ? 0 : 1, tR = vkTw('R'), tL = vkTw('L'); rpReach('R', hr[3], hr[7], hr[11], -0.8, -1, -0.3, 1); const ax = (R[3] - hr[3]) * hold, ay = (R[7] - hr[7]) * hold, az = (R[11] - hr[11]) * hold;
   hr[3] += ax; hr[7] += ay; hr[11] += az; R.set(hr); vkTwist('R', tR);
-  if (o.gun && VK_FORE[o.gun] && !(o.re > 0)) { rigOut(_mtI, RB['hand.R'], 0); vkLeftHand(m34mul(_mtR, _mtI, RIGC.gun[o.gun]), VK_FORE[o.gun], 1, 1); return; }
+  if (o.gun && VK_FORE[o.gun] && !(o.re > 0)) { rigOut(_mtI, RB['hand.R'], 0); vkLeftHand(m34mul(_mtR, _mtI, RIGC.gun[o.gun]), vkSupport(o), 1, 1); return; }
   if (o.vo || o.gun || POLE(o.blade)) { if (!o.vo) { hl[3] += ax; hl[7] += ay; hl[11] += az; } rpReach('L', hl[3], hl[7], hl[11], 0.8, -1, -0.3, 1); hl[3] = L[3]; hl[7] = L[7]; hl[11] = L[11]; L.set(hl); vkTwist('L', tL); }
 }
 const _mtI = new Float32Array(12), _mtB = {};
@@ -17702,11 +18148,29 @@ function xeGet(k) {
   if (XE.wait.indexOf(k) < 0) XE.wait.push(k); return null;
 }
 function xeOf(v) { return typeof XED === 'undefined' || v.boat ? null : xeGet(XE.alias[v.model] || v.model); }
+// Limit work to one upload per frame. Get the car we just entered first,
+// the cockpit next and then the closest requested mesh. This avoids assigning
+// expensive decodes to distant, off-screen traffic at a busy intersection.
+function xeNext() {
+  const own=P.car && !P.car.boat ? xeKey(P.car) : null;
+  const take=k=>{const i=XE.wait.indexOf(k);if(i>=0) XE.wait.splice(i,1);return k};
+  if (own && XED[own] && !XE.M[own]) return take(own);
+  if (own && XED.noithat && !XE.M.noithat && CAM.mode===3) return take('noithat');
+  if (XE.wait.length<2) return XE.wait.shift();
+  let nearest=320*320, next=null;
+  for(const v of vehicles) {
+    const dx=v.x-CAM.eye[0], dz=v.y-CAM.eye[2], d=dx*dx+dz*dz;
+    if (v.boat || !(d<nearest)) continue;
+    const k=xeKey(v); if(XE.M[k] || !XE.wait.includes(k)) continue;
+    nearest=d; next=k;
+  }
+  return next ? take(next) : XE.wait.shift();
+}
 function xeTick() {
   if (!XE.on || typeof gl === 'undefined' || !gl) return;
   if (typeof XED === 'undefined') { if (!XE.asked && typeof BOOT !== 'undefined' && G.state !== 'title') { XE.asked = true; BOOT.more('xedata'); } return; }
   if (!XE.ready) { XE.ready = true; for (const k of ['sedan_ki', 'mpv_gd', 'hatch_ac', 'taxi_gd', 'moto_su', 'moto_ga', 'noithat']) if (XE.wait.indexOf(k) < 0) XE.wait.push(k); }
-  const k = XE.wait.shift(); if (k && !XE.M[k]) XE.M[k] = xeBuild(k);
+  const k = xeNext(); if (k && !XE.M[k]) XE.M[k] = xeBuild(k);
 }
 /* ---------- one vehicle ---------- */
 const _XB = new Float32Array(12), _XL = new Float32Array(12), _XO = new Float32Array(12), _XI = new Float32Array(12);
@@ -17724,13 +18188,40 @@ function xeDoorM(o, D, e, slide) {
   const hx = D.back ? D.x0 : D.x1, hz = D.s * D.z, a = (D.back ? 1 : -1) * D.s * 1.12 * e, c = Math.cos(a), s = Math.sin(a);
   return m34(o, hx - (hx * c - hz * s), 0, hz - (hx * s + hz * c), a, 0, 0, 1);
 }
+// Rear panel anchors in scan coordinates. Measured at the centre and at
+// both edges of the plate, so it clears the curved body without floating.
+const XE_PLATE = {
+  sport:[-21.61,5.83],sport_gt:[-23.3,5.42],sport_r35:[-22.52,5.65],sport_f8:[-21.68,7.21],
+  sport_sv:[-22.3,6.23],sport_hy:[-20.02,5.15],sport_az:[-22.73,6.02],sport_v12:[-22.67,5.42],
+  sedan:[-20.85,7.25],sedan_ki:[-21.21,8.27],sedan_rs:[-21.09,7.38],sedan_lux:[-23.15,8.45],
+  hatch_ac:[-18.52,7.12],hatch_mi:[-15.86,5.16],suv:[-21.23,8.42],suv_lx:[-23.61,7.8],
+  mpv_gd:[-20.84,8.19],taxi_gd:[-20.99,8.19],pickup:[-23.15,8.13],pickup_lb:[-23.45,9.25]
+};
+function xeRear(v,X) {
+  const anchor=XE_PLATE[X.k];
+  if (!anchor || v.wreck || (v.dmgZ && v.dmgZ[1]>.5)) return;
+  const x=CAM.eye[0]-v.x,z=CAM.eye[2]-v.y;
+  if (x*_XB[0]+z*_XB[8]>=0 || x*x+z*z>(LOWEND?110*110:180*180)) return;
+  if (LOWEND && v!==P.car) return;
+  const slot=((v.id || 0)>>>0)%4, plates=XE.plates || (XE.plates=[]);
+  if (!plates[slot]) {
+    const mesh=new Geo();
+    xePlateGeometry(mesh,0,0,['30A26791','29A40732','30A15926','29A30587'][slot]);
+    plates[slot]=glInst(mesh,20);
+  }
+  m34(_XL,anchor[0],anchor[1],0,0,0,0,1);
+  m34mul(_XO,_XB,_XL);
+  instPushM(plates[slot],_XO,1,1,1,v.driver?R3.night*.37:0);
+}
 function xeDraw(v, X, lift, roll, col, L) {
   m34(_XB, v.x, lift, v.y, v.a, v._pitch, roll, 1);
   const p = X.p, w = v.wreck, r = X.D.mask && !(X.D.keep) ? col : w ? [0.3, 0.29, 0.28] : W1, em = w ? -0.68 : 0, r0 = r[0], r1 = r[1], r2 = r[2];
   const inside = xeInside(v), open = v.dr && (v.dr.o[0] > 0.01 || v.dr.o[1] > 0.01 || v.dr.o[2] > 0.01 || v.dr.o[3] > 0.01);
-  const near = inside || open || (dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < XE.farD && p.trim !== null && p.paint.count < p.paint.max);
+  const range = LOWEND ? XE.farD : GFX.ultra ? 445 : GFX.level === 'high' ? 355 : XE.farD;
+  const near = inside || open || ((v===P.car || dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < range) && p.trim !== null && p.paint.count < p.paint.max);
   X.near = near; XE.drawn++; instPushM(X.sh, _XB, 1, 1, 1, 0);
   if (!near) { XE.far++; instPushM(p.far, _XB, r0, r1, r2, em); xeLamps(v, X, L); if (X.k === 'bus_ph') xeBusWheels(v, X, lift, roll, w); return; }
+  if (!inside && !X.moto && GFX.level !== 'low') xeRear(v,X);
   const put = inside && X.fit ? xeOwn : instPushM;   // looked out of: cut away where the cabin is
   put(p.paint, _XB, r0, r1, r2, em); if (p.trim) put(p.trim, _XB, r0, r1, r2, em);
   if (p.pan) instPushM(p.pan, _XB, 0, 0, 0, -0.95);
@@ -17812,7 +18303,7 @@ function xeWheels(v, X, lift, roll, w) {
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w || X.moto ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
   const near = !free && !v.fallen && GFX.level !== 'low' && !xeInside(v) &&
-    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : 78);
+    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND ? 78 : 102);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
     m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
@@ -17820,7 +18311,7 @@ function xeWheels(v, X, lift, roll, w) {
     if (near) {
       const x = _XO[3], y = _XO[11], r = q[3];
       qPush(QB.decN, x, slopeZ(v, x, y) + 0.31, y, v.a + (q[0] > 0 ? st : 0), 2.4 * r, 1.65 * r, ...atCell(AT.soft), 0.01, 0.008, 0.01, 0.79);
-      if (m.face && GFX.level === 'high' && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
+      if (m.face && (GFX.level === 'high' || (!LOWEND && v===P.car)) && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
     }
   }
 }
@@ -17869,7 +18360,9 @@ function xeDent(X, z) {
   return (X.dz[z] = xeMesh(V, I, X.p.paint.tex, 16));
 }
 /* ---------- drawing them all ---------- */
-function xeReset() { if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
+function xeReset() {
+  if(XE.plates) for(const plate of XE.plates) if(plate) plate.count=0;
+  if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
 const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
 function xeOwn(m, M, r, g, b, e) { if (!m) return; const n = m.count; if (n >= m.max) return; instPushM(m, M, r, g, b, e); m.count = n; XE.own.push([m, m.data.slice(n * 16, n * 16 + 16)]); }
@@ -17918,6 +18411,7 @@ function xeRender() {
     }
     if (X.dz) for (const q of X.dz) if (q) drawInst(q);
   }
+  if (XE.plates) for (const plate of XE.plates) if (plate && plate.count) drawInst(plate);
   if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
 }
 function xeDepth() { for (const k in XE.M) if (XE.M[k].ok && XE.M[k].sh) depthInst(XE.M[k].sh); }
@@ -18312,7 +18806,7 @@ const walkTint = r => mat(rgb01(WALK_TINTS[hash3(r.id === undefined ? r.cx | 0 :
 const stWhite = t => Math.min(Math.abs(t.x - Math.round(t.x / CELL) * CELL), Math.abs(t.y - Math.round(t.y / CELL) * CELL));
 
 function buildStreets() {
-  const rnd = mulberry32(60217), asph = cc('asphalt'), line = mat(cc('line'), 1), yel = mat(rgb01('#d9b13b'), 1);
+  const rnd = mulberry32(60217), asph = cc('asphalt'), line = mat(LOWEND ? cc('line') : rgb01('#c8c6b8'), 1), yel = mat(rgb01(LOWEND ? '#d9b13b' : '#c1994a'), 1);
   const A = k => mat(shade(asph, k), 1), moto = A(1.07), patch = [A(0.74), A(0.82), A(1.2)], gut = mat(rgb01('#77756e'), 7);
   const kerb = mat(rgb01('#c9c4b6'), 7), kside = mat(rgb01('#a8a497'), 7), band = mat(rgb01('#a4614c'), 2), iron = rgb01('#26272a'), iron2 = rgb01('#4b4d50'), soil = mat(rgb01('#5a4632'), 5), lime = rgb01('#ece9df');
   // Distances across half a street in the city.
@@ -18397,7 +18891,21 @@ function buildStreets() {
         a = b;
       }
       // guide paving for the blind along the pavement, where the houses' steps end
-      R(CRW + ST_R, L - CRW - ST_R, sd * 60.2, sd * 61.8, 0.16, mat(rgb01('#c7a53f'), 2));
+      if (LOWEND) R(CRW + ST_R, L - CRW - ST_R, sd * 60.2, sd * 61.8, 0.16, mat(rgb01('#c7a53f'), 2));
+      else {
+        // Cast ochre guidance tiles with two raised ribs. Dark recesses catch
+        // grit at the edges of the concrete gutter. No extra render pass.
+        const a=CRW+ST_R, b=L-a, ochre=mat(rgb01('#b48a3d'),7), rib=mat(rgb01('#dab864'),7);
+        R(a,b,sd*59.8,sd*62.2,.165,ochre);
+        for (const u of [60.24,61.42]) R(a,b,sd*u,sd*(u+.34),.207,rib);
+        const slime=mat(rgb01('#484539'),7), stone=mat(rgb01('#716f65'),7);
+        g.quadC(P(a,sd*38.6,.212),P(b,sd*38.6,.212),P(b,sd*40,.212),P(a,sd*40,.212),[0,1,0],stone,stone,slime,slime);
+        // Warning blocks where the guide path meets the curb ramp.
+        for (const u of [a,b-4]) {
+          R(u,u+4,sd*57,sd*65,.22,ochre);
+          for(let j=0;j<5;j++) R(u+.3,u+3.7,sd*(57.4+1.5*j),sd*(58+1.5*j),.26,rib);
+        }
+      }
       // drains in the gutter, manholes, patches where the street was dug up
       for (let s = 92 + rnd() * 20; s < L - 90; s += 84) { R(s, s + 7, sd * 37.3, sd * 39.7, 0.23, iron); for (let q = 0; q < 4; q++) R(s + 0.7 + q * 1.6, s + 1.3 + q * 1.6, sd * 37.3, sd * 39.7, 0.25, iron2); }
       if (rnd() < 0.7) { const s = 90 + rnd() * (L - 180), w = sd * (8 + rnd() * 14), [x, , z] = P(s, w, 0); disc(g, x, z, 3.4, 0.22, iron2); disc(g, x, z, 2.7, 0.24, iron); disc(g, x, z, 0.8, 0.26, iron2); }
@@ -18691,7 +19199,7 @@ function updateLighting() {
     R3.sunCol = [0.17, 0.27, 0.18]; R3.sunDir = [-0.42, 0.72, -0.5]; R3.fog = [140, 780]; R3.stars = 0.35; R3.cloud = 0.3; R3.rain = 0; R3.glow = [0.02, 0.06, 0.02]; R3.emiK = 0.95; tvHor();
     return;
   }
-  const dayZen = [0.225, 0.515, 0.86], dayHor = [0.78, 0.87, 0.95], nZen = [0.015, 0.026, 0.071], nHor = [0.078, 0.106, 0.19], duskHor = [1.02, 0.555, 0.295], duskZen = [0.205, 0.215, 0.45];
+  const dayZen = [0.22, 0.475, 0.765], dayHor = [0.78, 0.87, 0.95], nZen = [0.015, 0.026, 0.071], nHor = [0.078, 0.106, 0.19], duskHor = [1.02, 0.636, 0.39], duskZen = [0.16, 0.272, 0.50];
   R3.zen = mix3(mix3(dayZen, nZen, k), duskZen, du * 0.7);
   R3.hor = mix3(mix3(dayHor, nHor, k), duskHor, du * 0.75);
   R3.fogCol = mix3(R3.hor, R3.zen, 0.12);
@@ -18902,7 +19410,7 @@ function gatherLights() {
 /* ---------- post-processing (see POST in 3a-gl.js) ---------- */
 function postBegin() {
   const lv = gfx();
-  POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND ? 0 : lv.msaa || 0);
+  POST.active = !!lv.post && GL_OK && postSize(CW, CH, LOWEND || desktopSkipAA ? 0 : lv.msaa || 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, POST.active ? (POST.ms ? POST.fboMS : POST.tex.f) : null);
 }
 function postPass(P, dst, src, tx, ty) {
@@ -18948,10 +19456,10 @@ function postEnd() {
   gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
   gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
   gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
-  gl.uniform4f(F.u.uGrade, 0.14 - rain * 0.06, 1.1 - rain * 0.14 + night * 0.04, 1, 0);
-  const day = [1.03, 1.0, 0.95], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
+  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, !LOWEND && !POST.ms ? 1 : 0);
+  const day = [1.014, 1.0, 0.988], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
-  gl.uniform1f(F.u.uVig, 0.32 + night * 0.12);
+  gl.uniform1f(F.u.uVig, 0.205 + night * 0.155);
   gl.uniform1f(F.u.uSeed, R3.frame % 64);
   gl.uniform2f(F.u.uPx, 1 / w, 1 / h); gl.uniform1f(F.u.uSharp, gfx().sharp || 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3); R3.calls++;
@@ -20469,6 +20977,7 @@ function combatUpdate(dt, c) {
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
   const w = WEAP[P.weapon];
+  if (P.weapon === 'fist') c.fire = voInput(c.fire);
   // a gun is carried low and raised to the shoulder only to aim or shoot: a shot asked for while
   // it is still low waits (P.fireQ) until it is up
   const gunny = !w.melee && !w.throw && !w.phep;   // a bottle is thrown at once, no gun to raise
@@ -31695,6 +32204,7 @@ function fpHit(e, dmg, dx, dy) {
   if (!FIGHTPHYS.on || FP_NOPUSH) return;
   if (MELEE_NOW) {
     const J = fpBlowJ(dx, dy);
+    voImpact(e, dx, dy, clamp(J / 1800, 0.26, 1.13), false);
     fpPush(e, dx * J, dy * J);
     // Newton 3: the attacker feels it, more so against someone heavier
     const a = FP_SRC && FP_SRC.a;
@@ -31709,6 +32219,7 @@ function fpHit(e, dmg, dx, dy) {
 function fpHitPlayer(dx, dy, J) {
   if (!FIGHTPHYS.on || FP_NOPUSH) return;
   if (J === undefined) J = fpBlowJ(dx, dy);
+  if (J > 450) voImpact(P, dx, dy, clamp(J / 1800, 0.26, 1.13), false);
   fpPush(P, dx * J, dy * J);
 }
 // an explosion at (x, y): everyone near is pushed away
@@ -41123,6 +41634,10 @@ const VK_SHAPE = {};   // k -> f(geometry): 6zzo2-dangvukhi.js
 function vkModels() {
   const at = (f, dx, dy) => { const g = new Geo(); f(g); for (let k = 0; k < g.vc; k++) { g.P[k * 3] += dx; g.P[k * 3 + 1] += dy; } g.min[0] += dx; g.max[0] += dx; g.min[1] += dy; g.max[1] += dy; return g; };
   for (const k in VK_SHAPE) { const w = WEAP[k], f = VK_SHAPE[k]; if (!w.melee && !w.throw) PM.gun[k] = glInst(at(f, 0, 0), 40); else PM.blade[k] = glInst(POLE(k) ? at(f, 0, 0) : at(f, 0.2, -7.3), 40); }
+  // The player cycles the wooden fore-end. Keep the combined mesh for pickups and crowds.
+  const tube = new Geo(), sleeve = new Geo();
+  VK_SHAPE.shotgun(tube, sleeve);
+  PM.pumpBody = glInst(tube, 1); PM.pumpGrip = glInst(sleeve, 1);
   // the flash and the bullets start where the drawn muzzle is: a short gun at arm's length, a long one from the shoulder
   for (const k in PM.gun) { const G = PM.gun[k].src; if (G) WEAP[k].tip = +((VK_FORE[k] ? 3.2 : 5.6) + (G.max[0] - VK_GRIP[k][0]) * GUN_S).toFixed(1); }
 }
@@ -41325,9 +41840,9 @@ Object.assign(VK_SHAPE, (() => {
       grip(g, po, 0, -0.4); guard(g, 0.58, -0.42, po, 1.1); vkTube(g, -4.7, -2.1, 0.36, 0, 0.14, st); vkWire(g, [[-4.6, -0.95], [-2.2, -0.2]], 0.15, st); vkPlate(g, [[-4.95, 0.66], [-4.6, 0.62], [-4.55, -1.35], [-4.95, -1.45]], 0.2, po, 0.07);
       vkBar(g, -1.7, 3.4, 0.72, 0.84, 0.13, st, 0.02); for (let k = 0; k < 9; k++) g.box(-1.5 + k * 0.52, 0.84, -0.13, -1.25 + k * 0.52, 0.92, 0.13, st); g.box(5.85, 0.62, -0.05, 6, 1.12, 0.05, bl); for (const s of [-1, 1]) g.box(-1.5, 0.9, s * 0.12 - 0.04, -1.3, 1.14, s * 0.12 + 0.04, bl); g.box(0.4, 0.18, 0.2, 1.6, 0.52, 0.36, br); sBeam(g, [2.6, 0.4, -0.34], [2.6, 0.4, -0.66], 0.13, st);
     },
-    shotgun: g => {
+    shotgun: (g, sleeve = g) => {
       vkPlate(g, [[-1.6, 0.62], [2.6, 0.68], [2.6, -0.48], [-0.9, -0.5], [-1.9, -0.18]], 0.33, bl, 0.1); vkBarrel(g, 2.5, 13.4, 0.42, 0, 0.21, bl, 10); g.ico(13.2, 0.68, 0, 0.07, gold); vkTurn(g, [[2.5, 0.2], [11.4, 0.2], [11.4, 0.25], [11.8, 0.25], [11.95, 0.12], [11.95, 0]], -0.08, 0, st, 10); vkBar(g, 11, 11.25, -0.32, 0.68, 0.1, bl, 0.02);
-      { const P = [[5, 0], [5, 0.3], [5.15, 0.38]]; for (let k = 0; k < 7; k++) P.push([5.5 + k * 0.42, 0.38], [5.54 + k * 0.42, 0.33, wd.map(v => v * 0.55)], [5.66 + k * 0.42, 0.33], [5.7 + k * 0.42, 0.38]); P.push([8.7, 0.38], [8.85, 0.3], [8.85, 0]); vkTurn(g, P, -0.08, 0, wd, 12); }
+      { const P = [[5, 0], [5, 0.3], [5.15, 0.38]]; for (let k = 0; k < 7; k++) P.push([5.5 + k * 0.42, 0.38], [5.54 + k * 0.42, 0.33, wd.map(v => v * 0.55)], [5.66 + k * 0.42, 0.33], [5.7 + k * 0.42, 0.38]); P.push([8.7, 0.38], [8.85, 0.3], [8.85, 0]); vkTurn(sleeve, P, -0.08, 0, wd, 12); }
       vkPlate(g, [[-1.45, 0.55], [-1.7, -0.42], [-2.6, -0.98], [-3.6, -1], [-6.4, -1.9], [-6.45, 0.06], [-3.2, 0.46]], 0.29, wd, 0.12); vkPlate(g, [[-6.4, -1.9], [-6.45, 0.06], [-6.74, 0.05], [-6.72, -1.95]], 0.29, po, 0.08); g.box(0.3, 0.05, 0.2, 1.6, 0.42, 0.34, br); guard(g, -0.95, -0.49, bl, 1.4);
     },
     rifle: g => {
@@ -41433,6 +41948,42 @@ function vkTw(s) {
   const p = G => { const d = G[0] * x + G[4] * y + G[8] * z; return [G[0] - x * d, G[4] - y * d, G[8] - z * d]; }, e = p(E), h = p(H); return Math.atan2((e[1] * h[2] - e[2] * h[1]) * x + (e[2] * h[0] - e[0] * h[2]) * y + (e[0] * h[1] - e[1] * h[0]) * z, e[0] * h[0] + e[1] * h[1] + e[2] * h[2]);
 }
 function vkTwist(s, t0) { const k = RB['forearm.' + s], E = RG[k], H = RG[RB['hand.' + s]], x = H[3] - E[3], y = H[7] - E[7], z = H[11] - E[11], l = Math.hypot(x, y, z) || 1; rpTurnBones([k], E[3], E[7], E[11], x / l, y / l, z / l, clamp(wrapAng(vkTw(s) - t0), -1.8, 1.8) * 0.5); }
+function vkSupport(o) {
+  const f = VK_FORE[o.gun];
+  return o.pump > 0 && o.gun === 'shotgun' ? [f[0]-o.pump, f[1]] : f;
+}
+// Bring a sidearm out of its low carry. Solve the support hand from the actual
+// right wrist after kickback, so the palms stay together while moving.
+function vkSidearm(st, o, lo) {
+  const h = RG[RB.hips], r = RG[RB['hand.R']], g = o.gun;
+  const t = vkTw('R'), up = 1-lo, run = gaitRun(st.v)*st.m;
+  const draw = (1-smooth01(G.t-st.drawAt, 0.03, 0.28))*lo;
+  const elbow = Math.sin(Math.PI*draw), sway = Math.sin(st.gp||0)*st.m;
+  const carry = lo*(1-0.6*run*(1-draw));
+  if (carry>0.01) {
+    rpReach('R', h[3]-0.19-0.065*elbow, h[7]+0.115+0.075*run-0.15*draw+0.018*sway,
+      h[11]+0.20-0.19*draw, -1, -0.2, -0.75, carry);
+    vkTurnTo(g, -0.11, -1.1-2.2*draw, 0.84+0.18*sway, carry);
+  }
+  const brace = smooth01(up,0.16,0.96);
+  if (brace>0 && !o.re) {
+    vkTurnTo(g, 0, (o.kb||0)*0.135, 1, brace);
+    rpReach('L', r[3]+0.073, r[7]-0.031, r[11]-0.012, 0.7, -1, -0.22, brace);
+    rpHandTo('L', -0.46, 0.23, 0.9, -0.92, 0.35, -0.42, brace*0.72);
+  }
+  vkTwist('R', t);
+}
+// Repeated short stroke for each shell. The hand returns to the same place
+// at both ends of the cycle, including a partially filled tube.
+function vkShell(o) {
+  const p = clamp((o.re-0.2)/0.45,0,1), h = RG[RB.hips];
+  const out = smooth01(p,0,0.37)*(1-smooth01(p,0.39,0.94));
+  rpReach('R', -0.14, h[7]+0.28, 0.215, -1,-0.3,-0.65,1);
+  vkTurnTo(o.gun,0.52,0.22,0.83,1);
+  const at = vkGunPt(o.gun,[0.9,-0.64]);
+  rpReach('L', at[0]+0.07+0.19*out, at[1]-0.06-0.23*out, at[2]-0.05-0.2*out, 0.72,-1,-0.25,1);
+  rpHandTo('L',-0.5,0.43,0.7,0.2,1,0,0.86);
+}
 // both hands on a long gun. lo: 0 at the shoulder .. 1 carried low across the body (running: high across the chest)
 function vkGunHands(st, o, lo) {
   const g = o.gun, F = VK_FORE[g]; if (!F) return; const up = 1 - lo, hp = RG[RB.hips], U = RG[RB['upper_arm.R']], H = RG[RB['hand.R']], t = vkTw('R'); st.lg = o.fp ? 0 : up;
@@ -41445,7 +41996,7 @@ function vkGunHands(st, o, lo) {
     const run = gaitRun(st.v) * st.m, sw = Math.sin(st.gp || st.ph || 0) * 0.02 * st.m, far = clamp((F[0] - VK_GRIP[g][0]) * 0.25 - 1.2, 0, 1) * (1 - run);   // the further off the fore-end, the higher and closer the gun, or the left hand would not reach
     rpReach('R', -0.155 - far * 0.02, hp[7] + 0.17 + run * 0.06 + sw + far * 0.14, 0.17 + run * 0.03 - far * 0.06, -1, -0.2, -0.75, lo); vkTurnTo(g, 0.5 + run * 0.35 + far * 0.2, -0.62 + run * 1.05 + far * 0.16, 0.62 - run * 0.2 + far * 0.04, lo);
   }
-  vkTwist('R', t); if (!(o.re > 0)) { rigOut(_vkA, RB['hand.R'], 0); vkLeftHand(m34mul(_vkB, _vkA, RIGC.gun[g]), F, 1); }
+  vkTwist('R', t); if (!(o.re > 0)) { rigOut(_vkA, RB['hand.R'], 0); vkLeftHand(m34mul(_vkB, _vkA, RIGC.gun[g]), vkSupport(o), 1); }
 }
 // the left hand under the fore-end (or round its upright grip: F[2]). M: the gun's matrix (ahead, up, right); far: seen through the player's
 // own eyes the shoulder may come along a little, so that the arm is long enough
@@ -41721,7 +42272,7 @@ const SUNG_CALM = REDUCED_MOTION ? 0.3 : 1;
 
 /* ---------- the magazine ---------- */
 function sungMag(k) { const K = SUNG_K[k]; if (!K || !K.mag) return P.ammo[k] || 0; const m = SUNG.mag[k]; return Math.min(m === undefined ? K.mag : m, K.mag, P.ammo[k] || 0); }
-function sungReset() { SUNG.mag = {}; SUNG.re = null; SUNG.vy = SUNG.vx = SUNG.by = SUNG.bx = SUNG.gk = SUNG.bloom = SUNG.heat = SUNG.act = 0; }
+function sungReset() { SUNG.actK = ''; SUNG.shotT = -9; SUNG.mag = {}; SUNG.re = null; SUNG.vy = SUNG.vx = SUNG.by = SUNG.bx = SUNG.gk = SUNG.bloom = SUNG.heat = SUNG.act = 0; }
 // starts reloading; wait: a moment first (the last shot is still ringing)
 function sungReload(wait) {
   const k = P.weapon, K = SUNG_K[k]; if (!K || !K.mag || SUNG.re && !SUNG.re.vis || !P.active || P.downT > 0 || G.over) return false;
@@ -41758,6 +42309,13 @@ function sungTick(dt) {
   if (p >= 1) { SUNG.mag[R.k] = Math.min(SUNG_K[R.k].mag, P.ammo[R.k]); SUNG.re = null; SUNG.reloads++; }
 }
 // 0..1 through the reload for the arms (3w-people.js), 0 when not reloading
+// Distance along the weapon's own axis, shared by the wrist and the sliding grip.
+// Use the animation clock only. It never changes firing rate, ammo or hit tests.
+function sungPump() {
+  if (P.weapon !== 'shotgun' || SUNG.actK !== 'shotgun' || SUNG.re || sungMag('shotgun') <= 0) return 0;
+  const t = (G.t - SUNG.shotT) / WEAP.shotgun.rate;
+  return 1.82 * smooth01(t, 0.19, 0.42) * (1 - smooth01(t, 0.46, 0.68));
+}
 function sungRe() { const R = SUNG.re; if (!R || R.t < 0) return 0; const p = clamp(R.t / R.T, 0.001, 1); return R.one ? 0.2 + 0.45 * p : p; }
 
 /* ---------- one shot of the player ---------- */
@@ -41771,6 +42329,8 @@ function sungShot(w, k) {   // called after P.ammo[k] went down by one
   else if (K.gk > 0.2 && P.ammo[k] > 0) SUNG.re = { k, t: -0.12, T: Math.max(0.2, w.rate - 0.2), n: 0, st: 0, vis: true };
   SUNG.bloom = Math.min(1, SUNG.bloom + K.bl); SUNG.heat = Math.min(1.2, SUNG.heat + K.gk * 0.13); SUNG.shotT = G.t; SUNG.gk = Math.min(1.4, SUNG.gk * 0.4 + K.gk);
   if (!car) { if (Math.random() < 0.28) SUNG.side = -SUNG.side; SUNG.vy += K.up * low * sk * SUNG_CALM * rr(0.85, 1.15); SUNG.vx += K.sd * low * sk * SUNG_CALM * SUNG.side * rr(0.3, 1.1); }
+  // A rapid weapon switch must not reuse the previous gun's cycle.
+  SUNG.act = 0; SUNG.actK = '';
   if (K.act && left > 0) { SUNG.act = w.rate * 0.42; SUNG.actK = k; }
   // sound: a thump in the chest, a crack on top, the tail rolling away; the last rounds ring hollow
   const t = now0(), b = Math.min(1, 0.35 + K.gk * 0.6), auto = w.rate < 0.15;
@@ -41908,6 +42468,8 @@ function mauTick(dt) {
    VÕ TAY KHÔNG (người dùng yêu cầu: võ tay không có đỡ và phản đòn)
    - A chain of blows with bare hands: jab, cross, hook, kick. Each lands part-way through its movement
      (VO_MV: T seconds long, lands at h), with its own weight behind it (st = [kg, speed], see FP_STRIKE).
+   - Guard + a new attack is an uppercut. A new attack while closing at speed
+     is a knee strike. Both spend guard stamina and can miss at contact.
    - Holding the right mouse button (Num Del, the ĐỠ button) raises the guard: blows from the front cost
      little health but tire the arms (VO.st). Raised just before the blow (VO_PARRY) it is turned aside:
      the attacker staggers, and the next punch throws them to the ground.
@@ -41918,12 +42480,32 @@ function mauTick(dt) {
 const VO_MV = {
   jab: { T: 0.27, h: 0.1, dmg: 0.8, st: [6, 150] }, cross: { T: 0.32, h: 0.12, dmg: 1, st: [6, 200] },
   hook: { T: 0.38, h: 0.15, dmg: 1.2, st: [7, 220] }, kick: { T: 0.52, h: 0.2, dmg: 1.6, st: [14, 215] },
+  upper: { T: 0.47, h: 0.19, dmg: 1.42, st: [9, 205], cost: 16, reach: 11 },
+  knee: { T: 0.54, h: 0.21, dmg: 1.55, st: [13, 170], cost: 20, reach: 12 },
   throw: { T: 0.68, h: 0.3, dmg: 2.6, st: [30, 165] }
 };
 const VO_CHAIN = ['jab', 'cross', 'hook', 'kick'], VO_PARRY = 0.3, VO_WIND = 0.36, VO_HIT = 0.4;   // VO_HIT: where in a pose the blow lands (0..1)
 const VO = { on: false, g: 0, t0: -9, up: -9, st: 100, brk: 0, step: 0, last: -9, mv: null, ctr: null, ctrT: -9, n: { block: 0, parry: 0, counter: 0, chain: 0 } };
 
 /* ---------- the player's blows ---------- */
+// Buffer a single press during the final 140 ms of recovery. Holding attack
+// keeps the basic four-beat combination. A parry takes priority over a special.
+function voInput(fire) {
+  const fresh = fire && !P.fireHeld, m = VO.mv;
+  if (fresh && m && m.hit && P.fireCD > 0 && P.fireCD <= 0.14) m.queued = true;
+  const queued = VO.ready || (m && m.queued && P.fireCD <= 0);
+  VO.ready = false;
+  VO.tap = !!(fresh || queued);
+  if (queued && m) m.queued = false;
+  return !!(fire || queued);
+}
+function voSpecial() {
+  if (!VO.tap || !voCan() || P.crouch || P.cover || P.fpT > 0) return null;
+  if (VO.on && VO.st >= VO_MV.upper.cost) return 'upper'; // ĐỠ + ĐẤM
+  const toward = P.vx * Math.cos(P.aim) + P.vy * Math.sin(P.aim);
+  if (toward > 41 && VO.st >= VO_MV.knee.cost && voNear(33, 0.72)) return 'knee';
+  return null;
+}
 function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && !(e.knockT > 0) && !e.gone && !e.inCar; }
 // who stands in front, to turn the body to them; foe: only those who are after the player (all round, nobody in front)
 function voNear(r, arc, foe) {
@@ -41932,19 +42514,38 @@ function voNear(r, arc, foe) {
 }
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
+  const special = !ctr && voSpecial(); VO.tap = false;
   if (ctr) { k = ctr.kind === 'tank' || ctr.kind === 'king' ? 'hook' : 'throw'; P.aim = Math.atan2(ctr.y - P.y, ctr.x - P.x); }
+  else if (special) {
+    k = special; VO.st -= VO_MV[k].cost; VO.step = 0;
+    const e = voNear(k === 'knee' ? 33 : 23, 0.72);
+    if (e) P.aim = Math.atan2(e.y - P.y, e.x - P.x);
+    VO.on = false; VO.up = G.t;
+  }
   else { if (G.t - VO.last > 0.75) VO.step = 0; k = VO_CHAIN[VO.step]; VO.step = (VO.step + 1) % 4; const e = voNear(30, 0.9) || voNear(24, 7, true); if (e) P.aim = Math.atan2(e.y - P.y, e.x - P.x); }
   const M = VO_MV[k]; VO.mv = { k, t: 0, M, hit: false, ctr }; VO.last = G.t + M.T; P.punchT = M.T; P.a = P.aim; VO.ctr = null;
   if (ctr) VO.n.counter++; else if (k === 'kick') VO.n.chain++;
-  const e = ctr || voNear(30, 0.6); if (e && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
+  const e = ctr || voNear(30, 0.6); if (e && k !== 'knee' && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
   sfxSwing(P.x, P.y); return M.T * 0.96;
 }
 function voLand(m) {
   if (leoHigh()) return;
-  const M = m.M, K = skK('don') * gymK() * M.dmg * (m.ctr && m.k === 'hook' ? 2.4 : 1), ca = Math.cos(P.aim), sa = Math.sin(P.aim), far = m.k === 'kick' ? 18 : 15, hx = P.x + ca * far, hy = P.y + sa * far, R = 15; let hit = 0;
+  const M = m.M, K = skK('don') * gymK() * M.dmg * (m.ctr && m.k === 'hook' ? 2.4 : 1), ca = Math.cos(P.aim), sa = Math.sin(P.aim), far = M.reach || (m.k === 'kick' ? 18 : 15), hx = P.x + ca * far, hy = P.y + sa * far, R = M.reach ? 11 : 15; let hit = 0;
   MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? { w: Object.assign({}, WEAP.fist, { st: M.st }), a: P } : null;
   try {
-    const only = m.ctr && m.k === 'throw' ? m.ctr : null, near = (e, r) => only ? e === only : dist2(e.x, e.y, hx, hy) < r * r;
+    const only = m.ctr && m.k === 'throw' ? m.ctr : null;
+    const near = (e, r) => {
+      if (only) return e === only;
+      if (M.reach && !ZK[e.kind]) r = R;
+      if (M.reach && ZK[e.kind]) r = 6 + ZK[e.kind].r;
+      if (dist2(e.x, e.y, hx, hy) >= r * r) return false;
+      if (!M.reach) return true;
+      // A lifted knee and an uppercut are close, directional strikes. Resolve
+      // against current positions so sidestepping can avoid the contact.
+      const x = e.x - P.x, y = e.y - P.y;
+      return x * ca + y * sa > 0 && Math.abs(x * sa - y * ca) < r * 0.84 &&
+        !solidAt(P.x + x * 0.5, P.y + y * 0.5, true);
+    };
     for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
     for (const p of peds) if (p.state !== 'down' && near(p, R)) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
@@ -41958,7 +42559,7 @@ function voLand(m) {
     }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && near(r, R)) { netHit(r.peer, Math.round(12 * M.dmg)); hit = 1; }
   } finally { MELEE_NOW = false; FP_SRC = null; }
-  if (!hit) return; voThud(hx, hy, m.k === 'kick' || m.k === 'throw' || m.k === 'hook' && !!m.ctr);
+  if (!hit) return; m.contact = hit; voThud(hx, hy, !!M.reach || m.k === 'kick' || m.k === 'throw' || m.k === 'hook' && !!m.ctr);
   if (hit === 1) { G.hitMk = { t: G.t, kill: false }; sfxHitMark(false); camShake(m.k === 'jab' ? 1.2 : m.k === 'cross' ? 1.8 : m.k === 'hook' ? 2.6 : 4.5); }
 }
 function voThud(x, y, big) { const v = vol(x, y); if (v < 0.02) return; if (big) { nz(0.16, 190, 0.7 * v, 'lowpass', 1); tone(74, 0.16, 0.4 * v, 'sine', 0, 40); nz(0.05, 1500, 0.22 * v, 'bandpass', 0.8); } else { nz(0.07, 420, 0.5 * v, 'lowpass', 1); nz(0.03, 1900, 0.16 * v, 'bandpass', 0.9); } }
@@ -41971,12 +42572,21 @@ function voTick(dt) {
   if (!want && VO.on) VO.up = G.t;
   VO.on = want; VO.g = clamp(VO.g + (want ? dt / 0.1 : -dt / 0.16), 0, 1);
   if (VO.brk > 0) VO.brk -= dt; else if (VO.st < 100) VO.st = Math.min(100, VO.st + (VO.on ? 6 : 26) * dt);
+  VO.ready = false;
   const m = VO.mv; if (!m) return; m.t += dt;
-  if (P.downT > 0 || P.car || !P.active) { VO.mv = null; return; }
+  if (P.downT > 0 || P.car || !P.active || G.over || P.weapon !== 'fist') { VO.mv = null; return; }
   if (!m.hit && m.t >= m.M.h) { m.hit = true; voLand(m); }
-  if (m.t >= m.M.T) VO.mv = null;
+  if (m.t >= m.M.T) {
+    VO.ready = !!m.queued; VO.mv = null;
+    VO.recover = G.t + 0.24;
+  }
 }
-function voSlow() { return VO.on ? 0.55 : 1; }
+function voSlow() {
+  if (VO.on) return 0.55;
+  // A running knee travels on the existing velocity. Braking is handled
+  // by moveStep, including collision with curbs, cars and walls.
+  return VO.mv && VO.mv.k === 'knee' ? 0.32 : 1;
+}
 function voFace() {   // on guard the body turns to whoever is about to strike
   if (!VO.on) return; let b = null, bd = 34;
   for (const L of [gangers, zombies, raiders]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
@@ -41987,11 +42597,13 @@ function voTake(d, from, src) {
   if (!VO.on || Math.abs(wrapAng(from - P.aim)) > 1.25) return d;
   const heavy = !!src && (src.kind === 'tank' || src.kind === 'king'), px = -Math.cos(from), py = -Math.sin(from);
   if (G.t - VO.t0 < VO_PARRY && src && src.kind !== 'king') {
+    voImpact(P, px, py, 0.65, true); voImpact(src, -px, -py, 0.82, false);
     VO.ctr = src; VO.ctrT = G.t + 1.2; VO.n.parry++; VO.st = Math.min(100, VO.st + 20); src.voW = 0; src.fpx = -px * -8; src.fpy = -py * -8;
     if (ZK[src.kind]) { src.state = 'stun'; src.stunT = heavy ? 0.7 : 1.1; } else { src.fpT = Math.max(src.fpT || 0, 1); src.fireCD = Math.max(src.fireCD || 0, 1.3); src.swingT = 0; }
     floatText(P.x, P.y, 'ĐỠ ĐẸP · ĐÁNH LẠI!', '#7dffa8'); camShake(2);
     nz(0.05, 2600, 0.5, 'bandpass', 1.2); tone(660, 0.12, 0.16, 'triangle', 0, 990); return -1;
   }
+  voImpact(P, px, py, heavy ? 1 : 0.5, false);
   VO.n.block++; VO.st -= 9 + d * (heavy ? 1.6 : 1.1); voThud(P.x, P.y, heavy); camShake(heavy ? 4 : 1.6); P.vx += px * (heavy ? 60 : 22); P.vy += py * (heavy ? 60 : 22); P.fpNoFall = Math.max(P.fpNoFall || 0, G.t + 0.4);
   if (VO.st <= 0) { VO.st = 30; VO.brk = 1.4; VO.on = false; P.fpT = 0.7; floatText(P.x, P.y, 'MỎI TAY · VỠ THẾ ĐỠ', '#ff6a5a'); return d * 0.7; }
   return d * (heavy ? 0.45 : 0.12);
@@ -42006,51 +42618,130 @@ function voHurt(d, from, src) {
 function voWind(e, dt) {
   if (e.fpT > 0) { e.voW = 0; return true; }
   if (e.voG > G.t) return true;
-  if (!(e.voW > 0)) { e.voW = VO_WIND; e.voK = VO_CHAIN[Math.random() * 4 | 0]; return true; }
+  if (!(e.voW > 0)) {
+    e.voW = VO_WIND;
+    const pick = Math.random();
+    e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
+      ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
+    return true;
+  }
   e.voW -= dt; if (e.voW > 0) return true; e.voW = 0; return false;
 }
 
 /* ---------- how it looks ---------- */
+// Transient reactions stay off the saved outfit. Direction is transformed
+// into the receiver's frame so a glancing hit rolls the correct shoulder.
+const VO_IMPACT = new WeakMap();
+function voImpact(e, dx, dy, strength, slip) {
+  if (!e || !e.look || typeof e.look !== 'object' || e.inCar || e.car) return;
+  const a = e === P && P.aiming ? P.aim : e.a || 0;
+  VO_IMPACT.set(e.look, { t:G.t, strength, slip,
+    forward: dx * Math.cos(a) + dy * Math.sin(a),
+    side: dx * Math.sin(a) - dy * Math.cos(a) });
+}
+function voRecoil(look, o) {
+  const q = VO_IMPACT.get(look);
+  if (!q || o.fp || o.air) return;
+  const t = G.t - q.t;
+  if (t < 0 || t > 0.34) { VO_IMPACT.delete(look); return; }
+  const r = q.strength * smooth01(t, 0, 0.052) * (1 - smooth01(t, 0.052, 0.34));
+  const s = q.slip ? (q.side < 0 ? -1 : 1) : q.side;
+  const B = RG[RB['spine.001']], N = RG[RB.neck];
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, r * (q.slip ? 0.12 : q.forward * 0.24));
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -s * r * 0.28);
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, s * r * 0.20);
+}
+// Rotation of the shoulder girdle and a braking motion of the free arm
+// complement the existing attack clip. Pole grips are fitted afterwards.
+function voBlade(o, pole) {
+  const p = 1 - clamp(o.swing, 0, 1);
+  const load = Math.sin(Math.PI * smooth01(p, 0, 0.43));
+  const cut = Math.sin(Math.PI * smooth01(p, 0.18, 1));
+  const B = RG[RB['spine.001']], N = RG[RB.neck];
+  const yaw = (pole ? 0.16 : 0.28) * cut - 0.16 * load;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, yaw);
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, (pole ? 0.19 : 0.10) * cut);
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -yaw * 0.75);
+  if (!pole) rpReach('L', 0.29, N[7] - 0.27, 0.33 - 0.42 * cut, 1, -1, 0, cut * 0.63);
+}
 const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
 function voMine() {
-  const m = VO.mv; if (!m && VO.g < 0.02) return undefined;
-  _vo.k = m ? m.k : null; _vo.p = m ? m.t < m.M.h ? m.t / m.M.h * VO_HIT : VO_HIT + (m.t - m.M.h) / (m.M.T - m.M.h) * (1 - VO_HIT) : 0; _vo.g = m ? 0.6 : VO.g; _vo.b = P.weapon !== 'fist'; return _vo;
+  // A fading guard must not pull the support wrist off a newly equipped gun.
+  if (!WEAP[P.weapon]?.melee) return undefined;
+  const m = VO.mv, rem = (VO.recover || 0) - G.t;
+  const settle = P.weapon === 'fist' && rem > 0 && rem <= 0.24 ? 0.7 * smooth01(rem, 0, 0.24) : 0;
+  if (!m && VO.g < 0.02 && settle < 0.02) return undefined;
+  _vo.contact = m && m.contact || 0;
+  _vo.k = m ? m.k : null; _vo.p = m ? m.t < m.M.h ? m.t / m.M.h * VO_HIT : VO_HIT + (m.t - m.M.h) / (m.M.T - m.M.h) * (1 - VO_HIT) : 0; _vo.g = m ? 0.6 : Math.max(VO.g, settle); _vo.b = P.weapon !== 'fist'; return _vo;
 }
 function voOf(e) {   // a fighter who is not the player (6b-allies.js)
   const fist = e.weapon === 'fist', G1 = e.voG > G.t; if (!fist && !G1) return undefined;
   _voE.b = !fist; _voE.g = G1 ? 1 : e.tgt && foeNear(e) && fist ? 0.75 : 0; _voE.k = null; _voE.p = 0;
   if (!G1 && e.voW > 0) { _voE.k = e.voK; _voE.p = VO_HIT * (1 - e.voW / VO_WIND); }
-  else if (e.swingT > 0 && e.voH !== undefined && G.t - e.voH < 0.32) { _voE.k = e.voK || 'jab'; _voE.p = VO_HIT + (G.t - e.voH) / 0.32 * (1 - VO_HIT); }
+  else if (e.voH !== undefined && G.t >= e.voH && G.t - e.voH < 0.32) { _voE.k = e.voK || 'jab'; _voE.p = VO_HIT + (G.t - e.voH) / 0.32 * (1 - VO_HIT); }
   return _voE.k || _voE.g ? _voE : undefined;
 }
 // a leg reached to a place takes its toes along
-const _vf = new Float32Array(12);
+const _vf = new Float32Array(12), _voToe = new Float32Array(12), _voRot = new Float32Array(9);
 function voLeg(q, x, y, z, px, py, pz, w) {
+  if (w < 0.01) return;
   const F = RG[RB[q === 'l' ? 'foot.L' : 'foot.R']], T = RG[RB[q === 'l' ? 'toe.L' : 'toe.R']]; _vf.set(F); rpReach(q, x, y, z, px, py, pz, w);
-  let s2 = 0; for (let j = 0; j < 3; j++) s2 += _vf[j] * _vf[j]; const O = new Float32Array(T), Q = [];
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Q.push((F[i * 4] * _vf[j * 4] + F[i * 4 + 1] * _vf[j * 4 + 1] + F[i * 4 + 2] * _vf[j * 4 + 2]) / s2);
+  let s2 = 0; for (let j = 0; j < 3; j++) s2 += _vf[j] * _vf[j]; const O = _voToe, Q = _voRot; O.set(T);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) Q[i * 3 + j] = (F[i * 4] * _vf[j * 4] + F[i * 4 + 1] * _vf[j * 4 + 1] + F[i * 4 + 2] * _vf[j * 4 + 2]) / s2;
   for (let i = 0; i < 3; i++) for (let c = 0; c < 4; c++) { let v = 0; for (let j = 0; j < 3; j++) v += Q[i * 3 + j] * (O[j * 4 + c] - (c === 3 ? _vf[j * 4 + 3] : 0)); T[i * 4 + c] = v + (c === 3 ? F[i * 4 + 3] : 0); }
 }
 // arms, chest and leg in the body's own metres (+x its left, +z forward)
 function voPose(st, v, o) {
   const N = RG[RB.neck], hp = RG[RB.hips], hd = RG[RB.head], B = RG[RB['spine.001']], k = v.k, p = v.p, g = v.g, hit = k ? p < VO_HIT ? smooth01(p, 0, VO_HIT) : 1 - smooth01(p, VO_HIT + 0.12, 1) : 0, back = k ? smooth01(p, 0, 0.2) * (1 - smooth01(p, 0.2, VO_HIT)) : 0;
-  const still = st.m < 0.35, w = clamp(Math.max(g, k ? 1 : 0), 0, 1), turn = (l, an) => rpTurnBones(GAIT_UP, l[3], l[7], l[11], 0, 1, 0, an), bend = an => rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, an);
+  const still = st.m < 0.35, w = clamp(Math.max(g, k ? 1 - 0.3 * smooth01(p, 0.80, 1) : 0), 0, 1), turn = (l, an) => rpTurnBones(GAIT_UP, l[3], l[7], l[11], 0, 1, 0, an), bend = an => rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, an);
   const low = o.fp ? -0.16 : 0;
+  // The hips lead the fist. On contact the weight recoils briefly, while
+  // a missed strike travels farther before returning to guard.
+  const bounce = v.contact ? Math.sin(Math.PI * smooth01(p, VO_HIT, 0.68)) * v.contact : 0;
+  const advancing = k === 'knee' || k === 'kick', right = k === 'cross' || k === 'upper' || advancing;
+  const shift = (right ? 1 : -1) * (0.043 * hit - 0.027 * back);
+  const drive = (k === 'jab' ? 0.075 : 0.10) * hit - 0.04 * back - 0.033 * bounce;
   // a fighter's stance: left foot ahead, knees soft
   if (still && !o.crouch && w > 0.05 && !o.fp) {
-    const L = RG[RB['foot.L']], R = RG[RB['foot.R']], lx = L[3], ly = L[7], lz = L[11], rx = R[3], ry = R[7], rz = R[11], d = 0.05 * w; for (const b of GAIT_ALL) RG[b][7] -= d;
-    voLeg('l', lx + 0.03, ly, lz + 0.17, 0.15, 0, 1, w); if (k !== 'kick') voLeg('r', rx - 0.05, ry, rz - 0.17, -0.25, 0, 1, w);
+    const L = RG[RB['foot.L']], R = RG[RB['foot.R']], lx = L[3], ly = L[7], lz = L[11], rx = R[3], ry = R[7], rz = R[11];
+    const d = 0.054 * w + (k === 'upper' ? 0.102 : 0.028) * back - (k === 'upper' ? 0.038 * hit : 0);
+    for (const b of GAIT_ALL) { RG[b][3] += shift; RG[b][7] -= d; RG[b][11] += drive; }
+    voLeg('l', lx + 0.03, ly, lz + 0.17, 0.15, 0, 1, w); voLeg('r', rx - 0.05, ry + (right ? 0.038 * hit : 0), rz - 0.17, -0.25, 0, 1, w);
   }
-  if (k === 'jab') turn(B, -0.35 * hit + 0.1 * back); else if (k === 'cross') turn(B, 0.6 * hit - 0.15 * back); else if (k === 'hook') turn(B, -0.75 * hit + 0.45 * back);
+  if (k === 'upper') { turn(B, 0.53 * hit - 0.34 * back); bend(0.29 * back - 0.11 * hit); }
+  else if (k === 'knee') {
+    const lift = smooth01(p, 0.05, VO_HIT) * (1 - smooth01(p, 0.51, 0.97));
+    turn(B, 0.29 * hit - 0.09 * back); bend(-0.18 * hit + 0.13 * back);
+    voLeg('r', -0.10, hp[7] - 0.39, hp[11] + 0.18, 0.05, 0.8, 1, lift);
+  }
+  else if (k === 'jab') turn(B, -0.35 * hit + 0.1 * back); else if (k === 'cross') turn(B, 0.6 * hit - 0.15 * back); else if (k === 'hook') turn(B, -0.75 * hit + 0.45 * back);
   else if (k === 'kick') { turn(B, 0.35 * hit); bend(-0.38 * hit); } else if (k === 'throw') { turn(B, -0.5 + 1.5 * smooth01(p, 0.25, 0.75)); bend(0.55 * hit); }
   else if (g > 0) bend(0.1 * g);
+  if (!o.fp && k && k !== 'throw') {
+    const follow = (right ? -1 : 1) * (0.26 * hit - 0.10 * back);
+    rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, follow);
+    bend(-0.069 * bounce);
+  }
   if (k === 'kick') { const q = smooth01(p, 0, 0.26) * (1 - smooth01(p, 0.72, 1)), e = smooth01(p, 0.2, VO_HIT) * (1 - smooth01(p, VO_HIT + 0.1, 0.8)); voLeg('r', -0.1 + 0.06 * e, hp[7] - 0.34 + 0.46 * e, 0.24 + 0.62 * e, -0.3, 0.6, 1, q); }
   if (v.b) { if (g > 0 && !k) rpReach('R', -0.02, N[7] + 0.02 + low, 0.36, -1, -0.4, 0.1, g * 0.9); return; }   // a blade held across
   const gy = hd[7] + 0.0 + low, tL = [0.1, gy, 0.3], tR = [-0.09, gy - 0.05, 0.2], y = N[7] + 0.03;   // both fists before the face
-  if (k === 'jab') { tL[0] = lerp(0.12, -0.02, hit); tL[1] = lerp(gy, y + 0.04, hit); tL[2] = 0.24 - 0.08 * back + 0.46 * hit; }
+  if (k === 'upper') {
+    // Drop the rear hand with the knees, rise under the guard, then tuck.
+    const load = smooth01(p, 0, 0.19) * (1 - smooth01(p, 0.19, VO_HIT));
+    tR[0] -= 0.14 * load - 0.10 * hit;
+    tR[1] += 0.09 * hit - 0.42 * load;
+    tR[2] += 0.32 * hit - 0.11 * load;
+    tL[0] += 0.035 * hit; tL[2] -= 0.055 * hit;
+  }
+  else if (k === 'knee') {
+    tL[2] += 0.14 * back - 0.085 * hit; tR[0] -= 0.15 * hit;
+    tR[1] -= 0.32 * hit; tR[2] -= 0.29 * hit;
+  }
+  else if (k === 'jab') { tL[0] = lerp(0.12, -0.02, hit); tL[1] = lerp(gy, y + 0.04, hit); tL[2] = 0.24 - 0.08 * back + 0.46 * hit; }
   else if (k === 'cross') { tR[0] = lerp(-0.12, 0.02, hit); tR[1] = lerp(gy, y + 0.03, hit); tR[2] = 0.18 - 0.1 * back + 0.54 * hit; }
   else if (k === 'hook') { tL[0] = 0.12 + 0.42 * back - 0.16 * hit; tL[1] = y + 0.02; tL[2] = 0.24 - 0.02 * back + 0.28 * hit; }
   else if (k === 'throw') { const a = smooth01(p, 0, 0.25), b = smooth01(p, 0.3, 0.6), c = 1 - smooth01(p, 0.75, 1); tL[0] = lerp(0.1, 0.02 - 0.3 * b, a * c); tR[0] = lerp(-0.09, -0.08 - 0.3 * b, a * c); tL[1] = lerp(gy, y - 0.05 - 0.6 * b, a * c); tR[1] = lerp(gy, y + 0.05 - 0.62 * b, a * c); tL[2] = lerp(0.3, 0.5 - 0.12 * b, a * c); tR[2] = lerp(0.2, 0.5 - 0.1 * b, a * c); }
+  if (right) tR[2] -= bounce * 0.07; else tL[2] -= bounce * 0.07;
   rpReach('L', tL[0], tL[1], tL[2], k === 'hook' ? 1 : 0.5, k === 'hook' ? 0.1 : -1, -0.2, w); rpReach('R', tR[0], tR[1], tR[2], -0.5, -1, -0.2, w);
 }
 // marks on the screen: who is about to strike, and how tired the arms are
@@ -46266,12 +46957,20 @@ const IN = { keys: new Set(), codes: new Set(), joy: { on: false, id: null, ox: 
 // cannot lock the mouse at all); a refused re-lock after closing a menu just waits for the next click
 let LOCK_OK = true, LOCK_INTENT = false, LOCK_FAILS = 0, PAUSE_AT = 0;
 const SENS = 0.0024;
-function releaseInputs() { IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.guard = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
+// A press and release can both arrive between two frames on a busy phone.
+// Consume the edge once, and discard it if the player switched weapons.
+let fistTapAt = -Infinity;
+function rememberPunch() {
+  if (G.state === 'play' && !P.car && P.weapon === 'fist') fistTapAt = performance.now();
+}
+function releaseInputs() { fistTapAt = -Infinity; IN.keys.clear(); IN.codes.clear(); IN.brake = IN.horn = IN.flash = IN.fire = IN.guard = IN.nitro = IN.jump = false; IN.mouse.down = IN.mouse.aim = IN.mouse.drag = IN.mouse.pend = IN.mouse.tap = false; IN.look.id = null; if (document.pointerLockElement) { LOCK_INTENT = false; try { document.exitPointerLock(); } catch (e) { /* ignore */ } } }
 function readControls() {
   const k = IN.keys, M = IN.mouse, now = performance.now();
   // left button held still: it was not a drag after all, so keep shooting
   if (M.pend && now - M.t > 220) { M.pend = false; M.down = true; }
-  const tap = M.tap && now - M.tapT < 600; M.tap = false;
+  const tappedFist = now - fistTapAt < 250 && !P.car && P.weapon === 'fist';
+  fistTapAt = -Infinity;
+  const tap = tappedFist || (M.tap && now - M.tapT < 600); M.tap = false;
   const up = k.has('w') || k.has('arrowup'), dn = k.has('s') || k.has('arrowdown'), lf = k.has('a') || k.has('arrowleft'), rt = k.has('d') || k.has('arrowright');
   // on-foot keys (the player's own layout; one key per job, the user chose V, Esc, F, Space, Left Shift
   // over the old second keys C, P, Enter/E, X, Left Alt): Space jump, Left Shift run, Ctrl crouch
@@ -46372,7 +47071,7 @@ cv.addEventListener('mousedown', e => {
   if (!CAM.locked && LOCK_OK && cv.requestPointerLock) { lockMouse(true); if (e.button === 2) M.aim = true; return; }
   if (e.button === 2) M.aim = true;   // the gun aims at the cursor: holding it up never drags the view
   else if (e.button === 0) {
-    if (CAM.locked || M.aim) M.down = true;
+    if (CAM.locked || M.aim) { M.down = true; rememberPunch(); }
     else { M.pend = true; M.drag = true; } // no locked pointer: a click shoots, a drag only looks around
   }
 });
@@ -46452,7 +47151,7 @@ holdBtn($('bLamp'), () => { if (P.pass) seatNext(); else lampCycle(); });
 holdBtn($('bAct'), () => { if (G.state === 'play' && !G.over) tryAction(); });
 holdBtn($('bRadio'), () => { cycleRadio(); });
 holdBtn($('bTalk'), () => { const m = $('emoteMenu'); showEmoteMenu(m.hidden); });
-holdBtn($('bFire'), () => { IN.fire = true; }, () => { IN.fire = false; });
+holdBtn($('bFire'), () => { IN.fire = true; rememberPunch(); }, () => { IN.fire = false; });
 $('camBtn').addEventListener('click', () => { cycleCamera(); });
 /* ---------------- full screen ---------------- */
 // the browser full-screen mode (hides the address bar and the system bars); on phones it also tries to
@@ -46757,6 +47456,7 @@ $('pGfx').addEventListener('click', () => {
   const order = ['auto', 'high', 'ultra', 'mid', 'low'];
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
+  desktopSkipAA = false; desktopSmooth = 0; FPSM.cap = 9; FPSM.capT = 0;
   FX.on = true; QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateGfxLabel(); sfxClick();
 });
 // weather: TỰ NHIÊN (changes by itself) -> each kind in WX (2-game.js)
@@ -46803,6 +47503,7 @@ function updateFpsLabel() { $('pFps').textContent = 'KHUNG HÌNH: ' + (FPSM.pick
 $('pFps').addEventListener('click', () => {
   FPSM.pick = FPSM.pick === 'max' ? 'bal' : 'max'; FPSM.cap = 9; FPSM.capT = 0;
   try { localStorage.setItem('pkn-fps', FPSM.pick); } catch (e) { /* ignore */ }
+  desktopSmooth = 0;
   QUAL = Math.min(gfx().q0, qualMax()); resize(); perfCD = 2; updateFpsLabel(); sfxClick();
 });
 // game pace: the whole world runs a little slower than real time (the clock and the sound do not)
@@ -46908,6 +47609,37 @@ setSound(AU.on);
 
 /* ---------------- loop ---------------- */
 let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
+let desktopSkipAA = false;
+let desktopSmooth = 0;
+// On desktop release the multisample buffers before reducing the pixel count.
+// Keep manual detail presets legible, even on a GPU that misses the FPS target.
+function adaptDesktop(avg, slow, fast, max) {
+  if (avg > slow) {
+    const floor = GFX.pick === 'auto' ? (avg > 0.05 ? 0.55 : 0.68) :
+      GFX.ultra ? 0.92 : GFX.level === 'high' ? 0.84 : 0.75;
+    if (!desktopSkipAA && gfx().msaa) desktopSkipAA = true;
+    else if (QUAL > floor) {
+      if (max) { FPSM.cap = QUAL; FPSM.capT = 30; }
+      QUAL = Math.max(floor, QUAL - 0.1); resize();
+    } else if (FX.on && (GFX.pick === 'auto' || GFX.level === 'mid')) FX.on = false;
+    else return;
+    perfCD = 2;
+  } else if (avg < fast) {
+    // Wait for three uninterrupted smooth windows before restoring an effect.
+    // Restore native resolution first, then effects, MSAA and supersampling.
+    desktopSmooth++;
+    const native = Math.min(1, qualMax());
+    if (QUAL >= native && (!FX.on || desktopSkipAA)) {
+      if (desktopSmooth < 3 || avg > 0.0175) return;
+      if (!FX.on) FX.on = true;
+      else desktopSkipAA = false;
+      desktopSmooth = 0; perfCD = 3;
+    } else {
+      const next = Math.min(QUAL < native ? native : qualMax(), QUAL + 0.1);
+      if (next > QUAL && next < FPSM.cap - 0.01) { QUAL = next; resize(); perfCD = 3; desktopSmooth = 0; }
+    }
+  }
+}
 // frame-rate mode; best = the shortest frame time seen (the screen's refresh), cap = a resolution
 // that was too slow, not tried again for a while (so it does not see-saw)
 const FPSM = { pick: 'bal', best: 1 / 60, fps: 0, cap: 9, capT: 0, n: 0, acc: 0 };
@@ -46941,7 +47673,9 @@ function loop(now) {
       FPSM.best = Math.max(1 / 360, Math.min(FPSM.best * 1.01, avg));
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
+      if (avg >= fast) desktopSmooth = 0;
       if (perfCD > 0) perfCD--;
+      else if (!LOWEND && GFX.level !== 'low') adaptDesktop(avg, slow, fast, max);
       else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {
         GFX.auto = 'low'; gfxApply(); QUAL = 0.55; resize(); perfCD = 4;
       } else if (PHONE_HI && GFX.pick === 'auto' && avg < 0.018 && GFX.level === 'low' && QUAL >= 0.6) {

@@ -18,7 +18,7 @@ const SUNG_CALM = REDUCED_MOTION ? 0.3 : 1;
 
 /* ---------- the magazine ---------- */
 function sungMag(k) { const K = SUNG_K[k]; if (!K || !K.mag) return P.ammo[k] || 0; const m = SUNG.mag[k]; return Math.min(m === undefined ? K.mag : m, K.mag, P.ammo[k] || 0); }
-function sungReset() { SUNG.mag = {}; SUNG.re = null; SUNG.vy = SUNG.vx = SUNG.by = SUNG.bx = SUNG.gk = SUNG.bloom = SUNG.heat = SUNG.act = 0; }
+function sungReset() { SUNG.actK = ''; SUNG.shotT = -9; SUNG.mag = {}; SUNG.re = null; SUNG.vy = SUNG.vx = SUNG.by = SUNG.bx = SUNG.gk = SUNG.bloom = SUNG.heat = SUNG.act = 0; }
 // starts reloading; wait: a moment first (the last shot is still ringing)
 function sungReload(wait) {
   const k = P.weapon, K = SUNG_K[k]; if (!K || !K.mag || SUNG.re && !SUNG.re.vis || !P.active || P.downT > 0 || G.over) return false;
@@ -55,6 +55,13 @@ function sungTick(dt) {
   if (p >= 1) { SUNG.mag[R.k] = Math.min(SUNG_K[R.k].mag, P.ammo[R.k]); SUNG.re = null; SUNG.reloads++; }
 }
 // 0..1 through the reload for the arms (3w-people.js), 0 when not reloading
+// Distance along the weapon's own axis, shared by the wrist and the sliding grip.
+// Use the animation clock only. It never changes firing rate, ammo or hit tests.
+function sungPump() {
+  if (P.weapon !== 'shotgun' || SUNG.actK !== 'shotgun' || SUNG.re || sungMag('shotgun') <= 0) return 0;
+  const t = (G.t - SUNG.shotT) / WEAP.shotgun.rate;
+  return 1.82 * smooth01(t, 0.19, 0.42) * (1 - smooth01(t, 0.46, 0.68));
+}
 function sungRe() { const R = SUNG.re; if (!R || R.t < 0) return 0; const p = clamp(R.t / R.T, 0.001, 1); return R.one ? 0.2 + 0.45 * p : p; }
 
 /* ---------- one shot of the player ---------- */
@@ -68,6 +75,8 @@ function sungShot(w, k) {   // called after P.ammo[k] went down by one
   else if (K.gk > 0.2 && P.ammo[k] > 0) SUNG.re = { k, t: -0.12, T: Math.max(0.2, w.rate - 0.2), n: 0, st: 0, vis: true };
   SUNG.bloom = Math.min(1, SUNG.bloom + K.bl); SUNG.heat = Math.min(1.2, SUNG.heat + K.gk * 0.13); SUNG.shotT = G.t; SUNG.gk = Math.min(1.4, SUNG.gk * 0.4 + K.gk);
   if (!car) { if (Math.random() < 0.28) SUNG.side = -SUNG.side; SUNG.vy += K.up * low * sk * SUNG_CALM * rr(0.85, 1.15); SUNG.vx += K.sd * low * sk * SUNG_CALM * SUNG.side * rr(0.3, 1.1); }
+  // A rapid weapon switch must not reuse the previous gun's cycle.
+  SUNG.act = 0; SUNG.actK = '';
   if (K.act && left > 0) { SUNG.act = w.rate * 0.42; SUNG.actK = k; }
   // sound: a thump in the chest, a crack on top, the tail rolling away; the last rounds ring hollow
   const t = now0(), b = Math.min(1, 0.35 + K.gk * 0.6), auto = w.rate < 0.15;

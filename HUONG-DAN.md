@@ -112,7 +112,9 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **Bấm nhanh chuột trái** | Bắn 1 viên |
 | **Giữ yên chuột trái** | Bắn liên tục |
 | **Giữ chuột phải** hoặc **Num Del** | Giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ |
-| **Bấm liên tiếp chuột trái** khi tay không | Ra chuỗi đòn: đấm thẳng → đấm chéo → móc → **đá** (đá mạnh nhất, hất ngã) |
+| **Giữ chuột trái** hoặc **Num 0** khi tay không | Đấm thẳng → đấm chéo → móc → đá. Cũng có thể bấm đón đòn tiếp theo trong 0,14 giây cuối khi thu tay |
+| **Giữ chuột phải + bấm trái** hoặc **giữ Num Del + bấm Num 0** | Tay không sẽ đấm móc lên, tốn 16 điểm thể lực. Nếu vừa đỡ hoàn hảo, nhân vật ưu tiên phản đòn |
+| **Shift trái + W** rồi **bấm chuột trái** | Chạy thẳng về phía đối thủ, bấm khi áp sát để lên gối. Tốn 20 điểm thể lực và có thể đánh hụt nếu đối thủ lùi kịp |
 | **Giữ chuột phải** hoặc **Num Del** khi tay không hay cầm đao kiếm | **ĐỠ ĐÒN**. Giơ lên đúng lúc dấu **!** trên đầu địch chuyển đỏ thì hất được đòn, bấm đánh ngay sau đó là **quật ngã** |
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí. **Giữ Tab** để mở túi, chọn theo tên |
 | **Y** | Nạp đạn (hết băng thì súng tự nạp) |
@@ -120,6 +122,8 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 **Tâm ngắm đi theo chuột**: khi đã khóa chuột (bấm vào màn hình) thì tâm ngắm nằm giữa màn hình, rê chuột xoay góc nhìn là xoay tâm ngắm; chưa khóa chuột thì tâm ngắm chính là con trỏ chuột. Đạn bay tới đúng chỗ tâm ngắm chỉ: người, xe, tường hay mặt đất. Tâm ngắm **đỏ** khi đang chỉ vào kẻ có thể bắn (zombie, công an, băng đảng). Có tường chắn giữa súng và chỗ đó thì hiện thêm **chấm cam** ở chỗ đạn sẽ dừng.
 
 Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ lóe lên **lúc bắn** rồi tắt sau khoảng 0,3 giây.
+
+Khi nạp súng ngắn, tay trái lấy băng đạn ở thắt lưng. Shotgun nạp từng viên. Nếu còn đạn, anh có thể bấm bắn để ngừng nạp. Ốp trượt và bàn tay di chuyển cùng nhau sau phát bắn.
 
 **Trúng đòn và tử vong:**
 - Bắn/đánh trúng người: máu văng, bụi máu, chớp sáng chỗ trúng; tâm ngắm hiện dấu **X trắng** (hạ gục thì **X đỏ to** và có tiếng riêng).
@@ -176,6 +180,8 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
 | **BẮN / ĐẤM / CHÉM** | Khi đi bộ, vuốt vùng trống bên phải để đưa **tâm ngắm giữa màn hình** lên mục tiêu rồi chạm **BẮN**. Đao và kiếm chém theo hướng nhân vật |
+| **Giữ ĐỠ + chạm ĐẤM** | Dùng hai ngón để đấm móc lên khi tay không |
+| **Đẩy hết cần + chạm ĐẤM** | Chạy hướng vào đối thủ ở gần để lên gối |
 | **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |
 | **NẠP** | Nạp đạn (hết băng thì súng tự nạp); đang cầm pháp thuật thì là **đổi chiêu** |
 | **ĐỠ** (hiện khi tay không hoặc cầm đao kiếm) | Giữ để đỡ đòn. Giơ đúng lúc dấu **!** đỏ thì hất đòn, chạm **ĐẤM** ngay để quật ngã |

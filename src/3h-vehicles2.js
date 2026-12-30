@@ -561,10 +561,25 @@ function buildTayGa(C, big) {
   return { P, T, LF, LR };
 }
 
-// every vehicle model by key: buildVehicleModels() and the FBX export (tools/export-fbx.js) use it
-// hypercar like the user's driving video (no make, no badge): low and wide, rear haunches, a big
-// wing on two struts, a full-width LED tail bar, twin centre exhausts over a finned diffuser
-function buildHyperCar(C) {
+// Reflective enamel lettering, stamped on the plate rather than facing the camera.
+function xePlateGeometry(g,x,y,text) {
+  const face=[-1,0,0], ink=[.055,.059,.068];
+  const mark=(z,h,w,d,depth,c)=>g.quad([x-depth,y+h,z],[x-depth,y+h+d,z],[x-depth,y+h+d,z+w],[x-depth,y+h,z+w],face,c);
+  g.box(x+.01,y-.66,-2.32,x+.25,y+.66,2.32,ink);
+  mark(-2.23,-.56,4.46,1.12,.01,PLATE);
+  const strokes=[[0,.77,.31,.08],[.25,.39,.075,.43],[.25,0,.075,.41],[0,0,.31,.08],[0,0,.075,.41],[0,.39,.075,.43],[0,.38,.31,.08]];
+  for(let i=0;i<text.length;i++) {
+    const bits=[63,6,91,79,102,109,125,7,127,111,119][parseInt(text[i],11)], left=-2+i*.46+(i>=3?.23:0);
+    for(let j=0;j<7;j++) if(bits&(1<<j)){
+      const [z,h,w,d]=strokes[j]; mark(left+z,h-.42,w,d,.034,ink);
+    }
+  }
+  mark(-.69,-.02,.2,.075,.034,ink);
+  for(const s of [-1,1]) mark(s*2.12-.045,-.04,.09,.09,.04,[.31,.33,.37]);
+}
+
+// Rounded road and track variants, while the detailed car is loading.
+function buildHyperCar(C, track = true) {
   const hl = 23, hw = 10.2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
   const dark = [0.035, 0.035, 0.04], carbon = [0.07, 0.07, 0.08], head = [1, 0.97, 0.9], led = [0.9, 0.95, 1], tail = [1, 0.06, 0.08], metal = [0.5, 0.5, 0.53];
   const wr = 3.55, ww = 3.0, wz = hw - 1.6, wx = [13.4, -13.6];
@@ -575,22 +590,58 @@ function buildHyperCar(C) {
   for (const s of [-1, 1]) { shiftMark(P); bodyLoft(P, [[8.5, 6.9, 7.5, 2.3, 0.5, 0.3, 0.1], [13.4, 7.2, 8.15, 2.6, 0.6, 0.3, 0.1], [18.2, 6.2, 7.0, 2.2, 0.5, 0.3, 0.1]], W1, 3); shiftZ(P, s * (hw - 2.8)); }
   // rear haunches over the wheels
   for (const s of [-1, 1]) { shiftMark(P); bodyLoft(P, [[-19.5, 8.6, 9.2, 2.4, 0.5, 0.3, 0.1], [-13.6, 9.0, 9.95, 2.8, 0.6, 0.3, 0.1], [-8.5, 8.4, 9.0, 2.4, 0.5, 0.3, 0.1]], W1, 3); shiftZ(P, s * (hw - 2.6)); }
-  // engine on show under louvred dark glass, the louvres in carbon
-  T.box(-20.2, 8.4, -3.0, -12, 9.4, 3.0, dark);
-  for (const s of [-1, 1]) tube(T, [-19.5, 9.2, s * 1.8], [-12.5, 9.2, s * 1.8], 0.35, 0.35, 8, metal);
-  bodyLoft(T, [[-21, 9.2, 9.7, 4.2, 0.3, 0.1, 0], [-16, 9.4, 9.9, 4.6, 0.3, 0.1, 0], [-11.2, 9.25, 9.6, 4.0, 0.3, 0.1, 0]], C.glass, 3);
-  for (let k = 0; k < 6; k++) T.box(-20.6 + k * 1.55, 9.78, -4.0, -20.1 + k * 1.55, 10.0, 4.0, carbon);
-  // the wing: two swan-neck struts, a wide blade with end plates
-  for (const s of [-1, 1]) { T.box(-22.4, 8.8, s * 4.2 - 0.25, -21.4, 12.4, s * 4.2 + 0.25, carbon); sideBox(T, s, -23.9, 10.6, -20.4, 13.4, 9.05, 9.45, carbon); }
-  T.box(-23.8, 12.3, -9.1, -20.6, 12.8, 9.1, carbon); T.box(-21.0, 12.8, -9.1, -20.3, 13.3, 9.1, carbon);
-  // tail: full-width LED bar over a black grille, plate, twin exhausts, finned diffuser
-  T.box(-hl - 0.2, 3.4, -7.9, -21.6, 7.0, 7.9, dark);
-  LR.box(-hl - 0.35, 7.2, -8.3, -hl + 0.2, 7.75, 8.3, tail);
-  for (const s of [-1, 1]) sideBox(LR, s, -hl + 0.1, 7.15, -20.8, 7.8, 8.2, 9.3, tail);
-  T.box(-hl - 0.3, 5.2, -2.0, -hl - 0.15, 6.2, 2.0, PLATE);
-  for (const s of [-1, 1]) { tube(T, [-hl - 0.7, 4.15, s * 3.3], [-20.5, 4.15, s * 3.3], 0.8, 0.8, 12, metal); discX(T, -hl - 0.72, 4.15, s * 3.3, 0.6, -1, dark, 12, 0.15); }
-  T.box(-hl - 0.8, 0.9, -7.8, -19, 3.1, 7.8, carbon);
-  for (let k = -2; k <= 2; k++) T.box(-hl - 1.0, 0.9, k * 3 - 0.12, -20.5, 3.0, k * 3 + 0.12, carbon);
+  // Rear deck, rising glasshouse buttresses and the fluted engine cover.
+  const mesh = [0.125,0.135,0.15], satin = [0.28,0.32,0.36];
+  bodyLoft(T, [[-21,9.2,9.65,4.6,.25],[-16,9.4,9.85,4.8,.38],[-11,9.2,9.64,4.15,.2]], [0.075,0.107,0.129], 3);
+  for (const s of [-1,1]) {
+    const rib = (x0,y0,z0,x1,y1,z1,r,c,g=T) => tube(g,[x0,y0,s*z0],[x1,y1,s*z1],r,r,6,c);
+    rib(-20.5,9.6,4.6,-12.4,9.7,4.8,.16,satin);
+    rib(-12.4,9.7,4.8,-4.1,11.32,4.95,.26,W1,P);
+    for (let i=0;i<6;i++) {
+      const x=-20.2+i*1.49, y=9.83+.26*Math.sin(i*.63);
+      T.quad([x,y,0],[x+.42,y+.09,0],[x+1,y-.05,4.2*s],[x+.58,y-.11,4.2*s],[0,1,0],i%2?mesh:carbon);
+    }
+    // Narrow profiled spoiler, raised on two forged supports on the track car.
+    if (track) {
+      rib(-21.8,8.8,4.7,-20.6,10.85,4.1,.26,mesh);
+      rib(-20.6,10.85,4.1,-21.8,11.54,4.1,.23,carbon);
+      T.quad([-23.66,11.96,s*8.88],[-20.7,11.42,s*8.88],[-20.52,10.99,s*8.88],[-23.82,11.15,s*8.88],[0,0,s],carbon);
+    }
+    for(let i=0;i<5;i++) {
+      const wing=(j,d)=>{const t=j/5;return [-22.9+1.18*t*t+d*(track?2.1:1.4),(track?11.63:9.38)-.36*d-.43*t*t,(track?8.9:8.1)*t*s]};
+      T.quad(wing(i,0),wing(i+1,0),wing(i+1,1),wing(i,1),[.17,1,s*i*.02],carbon);
+      tube(T,wing(i,0),wing(i+1,0),.095,.095,5,mesh);
+    }
+    // Narrow red light ribbons under a smoke lens. Segments recede around the shoulders.
+    for (let i=0;i<9;i++) {
+      const p=(i,h)=>{const t=i/9;return [-23.53+.79*Math.pow(t,5),7.5-.26*t+.62*t*t*t+h,s*(.47+8.28*t)]};
+      const N=[-1,.2,s*i*.061];
+      const ribbon=(g,lo,hi,col,x,gap=0)=>{
+        const q=(j,h)=>{const a=p(j,h);a[0]+=x;return a};
+        g.quad(q(i+gap,lo),q(i+1-gap,lo),q(i+1-gap,hi),q(i+gap,hi),N,col);
+      };
+      ribbon(T,-.47,.39,dark,.14);
+      ribbon(LR,-.07,.18,tail,0);
+      if(i>3) ribbon(LR,-.31,-.16,[.77,.038,.02],.02,.08);
+      ribbon(T,.19,.27,[.65,.22,.16],.04);
+    }
+    rib(-22.75,7.87,8.71,-20.1,7.7,9.32,.14,tail,LR);
+    // Spun finish exhausts with dark recessed bores.
+    const z=track?3.5:5.8;
+    tube(T,[-23.85,4.2,s*z],[-20.5,4.2,s*z],.82,.78,16,metal);
+    discX(T,-23.88,4.2,s*z,.63,-1,[.022,.021,.023],16,.24);
+    rib(-23.44,3.29,6.8,-23.31,3.32,7.91,.087,[.51,.034,.024]);
+  }
+  T.box(-23.16,3.33,-7.87,-21.5,7.15,7.87,dark);
+  for(let i=0;i<5;i++) T.box(-23.27,5.02+i*.39,-7.64,-23.14,5.11+i*.39,7.64,i%2?mesh:satin);
+  T.box(-23.46,4.94,-2.49,-23.1,6.45,2.49,carbon);
+  xePlateGeometry(T,-23.51,5.68,track?'30A38142':'29A79052');
+  bodyLoft(T,[[-23.8,1.38,2.06,7.7,.38],[-22.7,1.23,2.82,8.3,.4],[-19,1.02,3.2,8.9,.6]],carbon,3);
+  for(let k=-3;k<=3;k++){
+    const z=k*2.3;
+    T.quad([-23.98,1.09,z],[-23.86,2.68,z],[-20.8,2.81,z],[-20.19,.95,z],[0,0,1],mesh);
+    tube(T,[-23.98,1.09,z],[-23.86,2.68,z],.068,.068,5,satin);
+  }
   // front: splitter, central intake, slim headlights swept back
   T.box(20.6, 0.7, -9.2, hl + 0.6, 1.1, 9.2, carbon);
   T.box(21.0, 1.1, -4.6, hl + 0.3, 3.3, 4.6, dark);
@@ -608,13 +659,14 @@ function buildHyperCar(C) {
   calipers(T, wx, wr, wz, ww, [0.85, 0.1, 0.1]);
   return { P, T, LF, LR, wheel: W => wheelCar(W, wr, ww, { rim: [0.05, 0.05, 0.055], spokes: 10, split: false }) };
 }
+// All vehicle models by key for buildVehicleModels() and the FBX export.
 function vehicleBuilders(C) {
   return {
     // the everyday cars and the bus: CC0 kit models (3n-kitmesh.js); KIT_ON = false brings back the hand-built ones
     sedan: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'sedan') : buildCar(C, VDEF.sedan, 'sedan'), taxi: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.taxi, 'taxi') : buildCar(C, VDEF.taxi, 'taxi'),
     police: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.police, 'police') : buildCar(C, VDEF.police, 'police'), hatch: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.hatch, 'hatch') : buildCar(C, VDEF.hatch, 'hatch'),
     suv: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.sedan, 'suv') : buildCar(C, VDEF.sedan, 'suv'), van: () => buildMinibus(C, VDEF.van), apc: () => buildApc(C, MODEL_DEF.apc), bus: () => KIT_ON && KIT_CAR_ON ? kitCar(C, VDEF.bus, 'bus') : buildBus(C, VDEF.bus),
-    sport: () => buildSuperCar(C), sport_gt: () => buildGTCar(C),
+    sport: () => buildHyperCar(C, false), sport_gt: () => buildGTCar(C),
     sport_r35: () => buildGTWide(C), sport_f8: () => buildMidEngine(C), sport_hy: () => buildHyperCar(C), sport_sv: () => buildWedge(C), sedan_rs: () => buildSedanRS(C),
     pickup: () => buildPickup(C), truck: () => buildTruck(C, 'kin'), truck_mui: () => buildTruck(C, 'mui'), truck_ben: () => buildTruck(C, 'ben'), truck_fire: () => buildFireTruck(C), tank: () => buildTank(C),   // 3h2-xemoi.js
     sedan_lux: () => buildLuxSedan(C), suv_lx: () => buildBigSUV(C), moto_tg: () => buildTayGa(C, true), moto_vi: () => buildTayGa(C, false),

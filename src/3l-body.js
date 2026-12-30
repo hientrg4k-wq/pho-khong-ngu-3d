@@ -257,7 +257,9 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (rp >= 0 || zi >= 0) { const M = rp >= 0 ? RPD.m[rp] : ZMD.m[zi]; RST = M.rt; RHK = M.hk; }
   if (RL) gaitModel(rp);
   rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); if (zi >= 0 && !lie) zmPose(st, o, tb); RST = RIG.restT; RHK = 1;
+  if (RL && RL.near && !lie && !sit) voRecoil(look, o);
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
+  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) voBlade(o, pole);
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
@@ -311,7 +313,16 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (!lie) {
     if ((o.gun && PM.gun[o.gun]) || (o.blade && PM.blade[o.blade])) {
       rigOut(_BM, RB['hand.R'], yo);
-      if (o.gun) { m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt); instPushM(PM.gun[o.gun], _O, 1, 1, 1, o.fp ? 0.05 : 0); if (o.fp) mtMuzzle(_O, o.gun); }
+      if (o.gun) {
+        m34mul(_Bt, _BM, RIGC.gun[o.gun] || RIGC.gun.pistol); m34mul(_O, _B, _Bt);
+        const pump = o.gun === 'shotgun' && o.pump !== undefined;
+        instPushM(pump ? PM.pumpBody : PM.gun[o.gun], _O, 1, 1, 1, o.fp ? 0.05 : 0);
+        if (o.fp) mtMuzzle(_O, o.gun);
+        if (pump) {
+          for (const i of [0,4,8]) _O[i+3] -= _O[i]*o.pump;
+          instPushM(PM.pumpGrip, _O, 1, 1, 1, o.fp ? 0.05 : 0);
+        }
+      }
       else if (pole) vkPoleDraw(st, o, yo);
       else { m34mul(_Bt, _BM, RIGC.blade); m34mul(_O, _B, _Bt); instPushM(PM.blade[o.blade], _O, 1, 1, 1, 0); }
     }

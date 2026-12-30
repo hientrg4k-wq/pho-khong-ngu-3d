@@ -248,22 +248,66 @@ function khLeaves() {
   }
 }
 // one Geo per house model used on the map (metres, flat normals). far: without the pieces too small to see from afar
+// Reuse the geometry of the aperture, not the whole house's bounding box.
+// Hardware is in the shared near mesh. It casts shadows, without extra draws.
+function khJoinery(g, panels) {
+  const steel = [0.24,0.26,0.26,18], chrome = [0.68,0.66,0.57,18], black = [0.105,0.119,0.136,18];
+  for (const [lo, hi, shutter] of panels.values()) {
+    const [x,y,z] = lo, w = hi[0]-x, h = hi[1]-y, mid = x+w/2;
+    const q = Math.abs(Math.sin(x*17.36+y*7.39+z*3.14));
+    const frame = q > .75 ? [0.36,0.25,0.17,10] : steel;
+    const bar = (a,b,c,d,depth,k) => g.box(a,b,z-depth,c,d,z-.008,k,undefined,true);
+    // Recess the pane behind a projecting drip edge and two slim aluminium jambs.
+    for (const u of [x,hi[0]]) bar(u-.023,y,u+.023,hi[1],.087,frame);
+    bar(x-.045,hi[1]-.01,hi[0]+.045,hi[1]+.056,.144,frame);
+    bar(x-.04,y-.012,hi[0]+.04,y+.047,.125,chrome);
+    if (shutter) {
+      // Bottom rail, cast shadows between folded sections, two locking clasps.
+      bar(x,y+.048,hi[0],y+.145,.059,steel);
+      for (const u of [x+.24,hi[0]-.24]) bar(u-.057,y+.085,u+.057,y+.17,.084,chrome);
+      for (let j=y+.36;j<hi[1];j+=.33)
+        g.quad([x,j,z-.024],[hi[0],j,z-.024],[hi[0],j+.019,z-.009],[x,j+.019,z-.009],[0,-.62,-.78],frame);
+    } else if (y<.7 && h>1.65) {
+      // Shop doors with a glazed transom and paired handles.
+      bar(mid-.023,y,mid+.023,hi[1],.075,black);
+      bar(x,hi[1]-.35,hi[0],hi[1]-.31,.092,black);
+      for (const u of [mid-.102,mid+.102]) {
+        bar(u-.018,y+.79,u+.018,y+1.24,.135,chrome);
+      }
+      bar(x,y+.02,hi[0],y+.102,.19,steel);
+    } else if (h>1 && w>1.2 && q<.6) {
+      // Sun screens high on the glass. Each strip has an angled outer face.
+      for(let j=0;j<4;j++){
+        const a=hi[1]-.13-j*.093;
+        g.quad([x,a,z-.12],[hi[0],a,z-.12],[hi[0],a+.062,z-.05],[x,a+.062,z-.05],[0,.75,-.66],chrome);
+      }
+    }
+  }
+}
+
 function khGeo(name, far) {
   const D = kitData(name), g = new Geo(true), skip = khBalls(name).skip;
   kitAdd(name, (x, y, z, out) => { out[0] = x; out[1] = y; out[2] = z; }, (mi, t) => {
     if (skip.has(t)) return null; const nm = kitMatName(mi), m = khMat(nm), c = kitMatCol(mi), k = m === 9 && KIT_ROOF[nm] ? 128 : KH_WALL[nm] ? 64 : 0;
     return [g, [c[0], c[1], c[2], nm === 'vn_dark_metal' ? 63 : m + k]];
   });
+  const panels = !LOWEND && !far && /^vn_/.test(name) ? new Map() : null;
   // windows: the box of each pane (both its triangles share it) gives the place inside it (uv), its size and a number per window.
   // The Vietnamese houses' wide dark metal panels are windows upstairs and roller shutters at street level
   for (let v = 0; v < g.vc; v += 3) {
-    let mt = g.C[v * 4 + 3]; if (mt !== 17 && mt !== 63) continue;
+    let mt = g.C[v * 4 + 3]; if (mt !== 17 && mt !== 63 && !(panels && mt === 11)) continue;
     const lo = [0, 0, 0], hi = [0, 0, 0]; for (let a = 0; a < 3; a++) { const p = [0, 1, 2].map(k => g.P[(v + k) * 3 + a]); lo[a] = Math.min(...p); hi[a] = Math.max(...p); }
     const X = hi[0] - lo[0] > hi[2] - lo[2] ? 0 : 2, w = hi[X] - lo[X], h = hi[1] - lo[1];
+    if (panels && X===0 && w>.68 && h>.65 && hi[2]-lo[2]<.01 && g.N[v*4+2]<-115 && lo[2]<0) {
+      const key=[...lo,...hi].map(v=>Math.round(v*100)).join('/');
+      if (panels.size<14) panels.set(key,[lo,hi,mt===11 || (mt===63 && lo[1]<=2.3)]);
+    }
+    if(mt===11) continue;
     if (mt === 63) { mt = w > 0.45 && h > 0.45 && Math.abs(g.N[v * 4 + 1]) < 40 ? (lo[1] > 2.3 ? 17 : g.N[v * 4 + 2] < -90 ? 11 : 18) : 18; for (let k = 0; k < 3; k++) g.C[(v + k) * 4 + 3] = mt; if (mt !== 17) continue; }
     const q = Math.abs(Math.sin((lo[0] + hi[0]) * 12.9 + (lo[1] + hi[1]) * 78.2 + (lo[2] + hi[2]) * 37.7) * 4375.5) % 1;
     for (let k = 0; k < 3; k++) { const i = v + k; g.U[i * 2] = w > 0.01 ? (g.P[i * 3 + X] - lo[X]) / w : 0; g.U[i * 2 + 1] = h > 0.01 ? (g.P[i * 3 + 1] - lo[1]) / h : 0; g.C[i * 4] = q * 255; g.C[i * 4 + 1] = clamp(w / 5, 0, 1) * 255; g.C[i * 4 + 2] = clamp(h / 5, 0, 1) * 255; }
   }
+  if (panels) khJoinery(g,panels);
   if (far) {
     let k = 0; const p = g.P;
     for (let t = 0; t < g.ic; t += 3) { const a = g.I[t] * 3, b = g.I[t + 1] * 3, c = g.I[t + 2] * 3, e = i => [p[i] - p[a], p[i + 1] - p[a + 1], p[i + 2] - p[a + 2]], [u, v] = [e(b), e(c)]; if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 0.32) continue; g.I[k++] = g.I[t]; g.I[k++] = g.I[t + 1]; g.I[k++] = g.I[t + 2]; }
