@@ -301,7 +301,7 @@ function clStaff(V) {
       const seats = [[-6.5, 0], [6.5, 0], [0, -6.2], [0, 6.2]].filter((q, i) => i < 2 || Math.random() < (late ? 0.8 : 0.55));
       for (const [su, sw] of seats) clAdd(V, 'drink', T.u + su, T.w + sw, clFaceTo(V, T.u + su, T.w + sw, T.u, T.w), { sit: true, T, sy: V.k === 'cafe' ? CL_SIT_LOW : undefined });
     }
-    clAdd(V, 'waiter', V.grill + 8, V.gw + 5, outA, { go: null });
+    clAdd(V, 'waiter', V.grill + 4, V.gw + 7, outA, { go: null });
     clAdd(V, 'cook', V.grill, V.gw - 4.2, outA);
     if (V.garden && !lo) clAdd(V, 'waiter', -10, -36, outA, { go: null });
   } else if (V.k === 'karaoke') {
@@ -338,12 +338,14 @@ function clStaff(V) {
 function clQuit(p) {
   if (!p.job) return;
   const V = p.job.V;
+  if (p.job.service) clServiceEnd(p.job.service);
   if (p.job.ben && V.order === p) V.order = null;
   p.job = null; V.coolT = 45; if (p.role === 'job') p.role = 'ped'; if (p.state === 'job') { p.state = 'return'; p.fx = p.x; p.fy = p.y; }
   const i = V.peds.indexOf(p); if (i >= 0) V.peds.splice(i, 1);
   CL.quit++;
 }
 function clDismiss(V) {
+  for (const p of V.peds) if (p.job && p.job.service) clServiceEnd(p.job.service);
   for (const p of V.peds) { const i = peds.indexOf(p); if (i >= 0 && p.state === 'job') peds.splice(i, 1); else if (p.job) { p.job = null; if (p.role === 'job') p.role = 'ped'; } }
   V.peds.length = 0; V.live = false;
 }
@@ -355,11 +357,148 @@ function clMoveTo(p, J, tx, ty, sp, dt) {
   return false;
 }
 function clNearPlayer(p, r) { return P.active && !P.car && P.hp > 0 && dist2(p.x, p.y, P.x, P.y) < r * r; }
+// One shared order per group. Only the waiter (or shopper) advances it.
+// Stay on the original pedestrian jobs so closing, panic and seat requests
+// interrupt the interaction without affecting purchases by the player.
+function clServiceEnd(S) {
+  for (const p of S.people) {
+    const J=p.job;
+    if (!J || J.service!==S) continue;
+    J.service=J.attend=null;
+    if (J.role==='guest') continue; // yielded a seat to the player
+    J.mv=false; J.t=GAME_CONFIG.service.rest;
+    if (p.act===J.serviceAct) { p.act=null; p.actT=0; }
+    J.serviceAct=null;
+  }
+}
+function clServicePose(p,act,target=null) {
+  const J=p.job;
+  J.attend=target; J.serviceAct=p.act=act;
+  // pedMind clears short gestures. These belong to the order until its next step.
+  p.actT=0;
+  if (target && !J.sit) p.a=Math.atan2(target.y-p.y,target.x-p.x);
+}
+function clServiceStart(p,J) {
+  const V=J.V, cfg=GAME_CONFIG.service;
+  let guest, cook, path;
+  if (J.role==='shop') {
+    // Pick the vendor in front of the shopper, never a stall across the market.
+    guest=V.peds.find(q=>q.state==='job' && q.job && q.job.role==='vendor' && !q.job.service &&
+      dist2(q.x,q.y,p.x,p.y)<11*11);
+    if (!guest) return false;
+  } else {
+    // Serve occupied tables in rotation. No extra patrons on mobile.
+    const n=V.tables.length;
+    for (let i=0;i<n;i++) {
+      const index=((V.nextTable||0)+i)%n,T=V.tables[index];
+      const seat=V.peds.find(q=>q.state==='job' && q.job && q.job.T===T && q.job.role==='drink' &&
+        q.job.sit && q.job.u>T.u && !q.job.service && !(q.job.servedUntil>G.t));
+      if (!seat) continue;
+      cook=V.peds.find(q=>q.state==='job' && q.job && q.job.role==='cook' && !q.job.service &&
+        (!T.F || Math.abs(q.job.u-T.F.u)<24));
+      if (!cook) continue;
+      guest=seat; V.nextTable=(index+1)%n;
+      const u=cook.job.u, w=cook.job.w, aisle=V.wide || V.garden;
+      // Follow the empty lane between rows, then turn in beside the stool.
+      const lane=aisle ? w+9 : T.w+12.5;
+      path=[clPt(V,u+(aisle?0:4),w+10),clPt(V,u+(aisle?0:4),lane),
+            clPt(V,T.u+12,lane),clPt(V,T.u+12,T.w+6),clPt(V,T.u+6,T.w+6)];
+      break;
+    }
+    if (!guest) return false;
+  }
+  const S={leader:p,guest,cook,people:cook?[p,guest,cook]:[p,guest],path,stage:cook?'approach':'ask',t:0};
+  for (const q of S.people) q.job.service=S;
+  if (cook) {
+    S.index=1;
+    clServicePose(p,'listen'); clServicePose(guest,'wave',p); clServicePose(cook,'cook');
+  } else {
+    S.t=cfg.order;
+    clServicePose(p,'talk',guest); clServicePose(guest,'listen',p); pedSay(p,'clShop');
+  }
+  return true;
+}
+function clServiceTick(p,J,dt) {
+  const S=J.service, V=J.V, cfg=GAME_CONFIG.service;
+  if (S.people.some(q=>q.state!=='job' || !q.job || q.job.service!==S || q.job.go || q.job.role==='guest')) {
+    clServiceEnd(S);
+    return false;
+  }
+  if (p!==S.leader) return true;
+  const g=S.guest, c=S.cook, cafe=V.k==='cafe';
+  if ((S.t-=dt)>0) return true;
+  const phase=(stage,time,a,b)=>{
+    S.stage=stage; S.t=time;
+    clServicePose(p,a,g); clServicePose(g,b,p);
+  };
+  if (!c) {
+    if (S.stage==='ask') {
+      phase('reply',cfg.confirm,'listen','talk'); pedSay(g,'clVendor');
+    } else if (S.stage==='reply') phase('pay',cfg.pay,'give','take');
+    else if (S.stage==='pay') phase('collect',cfg.handoff,'take','serve');
+    else clServiceEnd(S);
+    return true;
+  }
+  const walk=(back,loaded)=>{
+    const q=S.path[S.index];
+    if (!clMoveTo(p,J,q[0],q[1],loaded?cfg.carry:cfg.walk,dt)) return false;
+    S.index+=back?-1:1;
+    return S.index<0 || S.index>=S.path.length;
+  };
+  switch (S.stage) {
+    case 'approach':
+      if (walk(false,false)) {
+        phase('order',cfg.order,'listen','talk');
+        benLine(g,cafe?'Cho em một ly cà phê sữa đá.':'Gọi thêm đĩa nữa đi!');
+      }
+      break;
+    case 'order':
+      phase('confirm',cfg.confirm,'talk','listen'); benLine(p,'Có ngay ạ!'); break;
+    case 'confirm':
+      S.stage='pickup'; S.index=S.path.length-2;
+      clServicePose(g,'text'); clServicePose(p,'listen'); clServicePose(c,cafe?'pour':'chop');
+      break;
+    case 'pickup':
+      if (walk(true,false)) {
+        S.stage='prep'; S.t=cfg.prep;
+        clServicePose(p,'listen',c); clServicePose(c,cafe?'pour':'cook');
+      }
+      break;
+    case 'prep':
+      S.stage='load'; S.t=cfg.handoff;
+      clServicePose(p,'take',c); clServicePose(c,cafe?'carryCup':'serve',p);
+      break;
+    case 'load':
+      S.stage='deliver'; S.index=1;
+      clServicePose(p,cafe?'carryCup':'serve'); clServicePose(g,'listen',p);
+      clServicePose(c,'cook'); c.a=c.job.a;
+      break;
+    case 'deliver':
+      if (walk(false,true)) phase('serve',cfg.handoff,cafe?'carryCup':'serve',cafe?'collectCup':'take');
+      break;
+    case 'serve':
+      phase('pay',cfg.pay,'take','give'); break;
+    case 'pay':
+      S.stage='return'; S.index=S.path.length-2;
+      clServicePose(p,'listen'); clServicePose(g,cafe?'drink':'eat');
+      break;
+    case 'return':
+      if (walk(true,false)) {
+        clServiceEnd(S);
+        g.job.servedUntil=G.t+cfg.repeat;
+        g.job.t=g.actT=cfg.meal; g.act=cafe?'drink':'eat';
+        p.a=J.a;
+      }
+      break;
+  }
+  return true;
+}
 function clJob(p, dt) {
   const J = p.job; if (!J) { p.state = 'return'; return; }
   const V = J.V; J.t -= dt;
   if (!J.mv) p.phase += dt;
   if (J.ben) return benJob(p,J,dt);
+  if (J.service && clServiceTick(p,J,dt)) return;
   if (hmJob(p, J, dt) || plJob(p, J, dt) || pvJob(p, J, dt) || nvJob(p, J, dt) || kmJob(p, J, dt) || kqJob(p, J, dt) || nnJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {
@@ -371,6 +510,10 @@ function clJob(p, dt) {
     case 'waiter': {
       if (!J.go) {
         if (J.t > 0) break;
+        if (V.k==='nhau' || V.k==='cafe') {
+          if (!clServiceStart(p,J)) J.t=GAME_CONFIG.service.rest;
+          break;
+        }
         const T = V.tables[Math.floor(Math.random() * V.tables.length)];
         J.go = Math.random() < 0.3 ? clPt(V, V.grill + 7, V.gw + 5) : clPt(V, T.u + rr(-3, 3), T.w + 8.5);
       }
@@ -395,7 +538,7 @@ function clJob(p, dt) {
       break;
     }
     case 'shop': {
-      if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 28, dt)) { J.go = null; J.t = rr(5, 12); p.a = Math.atan2(V.ny, V.nx) + Math.PI; } break; }
+      if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 28, dt)) { J.go = null; J.t = rr(5, 12); p.a = Math.atan2(V.ny, V.nx) + Math.PI; clServiceStart(p,J); } break; }
       if (J.t <= 0) { const u = V.stalls[Math.floor(Math.random() * V.stalls.length)] + rr(-5, 5); J.go = clPt(V, u, -3.2); break; }
       if (Math.random() < dt * 0.12) { p.act = 'talk'; p.actT = 2.5; pedSay(p, 'clShop'); }
       break;

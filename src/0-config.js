@@ -1,6 +1,14 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  service: Object.freeze({
+    walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
+    pay:1.8, meal:7.2, rest:4, repeat:22
+  }),
+  streetLife: Object.freeze({
+    impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
+    quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
+  }),
   quay: Object.freeze({
     x:2926, y:3504, hour:15*60+40, color:'#353b43',
     orbitDelay:.9, orbitEnd:10.8, yaw:2.21, sweep:1.47,

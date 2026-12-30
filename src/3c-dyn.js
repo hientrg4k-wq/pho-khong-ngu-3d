@@ -1299,6 +1299,49 @@ function drawVanRiders3(v, lift, roll) {
 }
 /* ---------- per-frame gathering ---------- */
 const _XLm = { f: 0, r: 0, lfk: 1, c: W1 };
+// Select the body language for this frame without overwriting simulation
+// actions (in particular hands-up, cowering and the job state machine).
+function streetPose(p,o) {
+  if (p.state==='down' || o.gun || o.blade || o.held || o.vo || o.wave || o.act==='hands' || o.act==='cower') return o;
+  const J=p.state==='job' && p.job, cfg=GAME_CONFIG.streetLife;
+  const face=(x,y)=>{o.see=false; o.look=wrapAng(Math.atan2(y-p.y,x-p.x)-p.a);};
+  const event=p.notice, elapsed=event ? G.t-event.t : -1;
+  if (elapsed>=0 && elapsed<cfg.glance) {
+    face(event.x,event.y);
+    o.look*=1-smooth01(elapsed,cfg.recoil,cfg.glance);
+    o.flinch=event.k*(1-smooth01(elapsed,cfg.recoil*0.33,cfg.recoil));
+    o.act=o.flinch>0.01 ? 'flinch' : p.act==='run' ? 'run' : 'watch';
+    return o;
+  }
+  if (o.emo==='surprised' && p.next && p.panicT>0) {
+    face(p.nx,p.ny); o.act='flinch'; o.flinch=0.62; return o;
+  }
+  if (J) {
+    if (J.ben && J.V.k==='coffee') {
+      if (J.stage==='listen') o.act='listen';
+      if (J.stage==='pour') o.act='pour';
+      if (J.stage==='carry') o.act='carryCup';
+      if (J.stage==='collect') o.act='collectCup';
+      if (J.stage==='break') o.act='sipCoffee';
+    }
+    if (J.V && J.V.k==='cafe') {
+      if (o.act==='drink') o.act='sipCoffee';
+      const order=J.service;
+      if (order && order.stage==='serve') {
+        o.handoff=true;
+        // The cup only changes hands once, near the midpoint of the reach.
+        o.hasCup=(o.act==='collectCup')===(order.t<=GAME_CONFIG.service.handoff*0.5);
+      }
+    }
+    if (J.attend) face(J.attend.x,J.attend.y);
+    else if (o.act && (J.ben || o.act==='serve' || o.act==='pour' || o.act==='cook')) o.see=false;
+  } else if (p.exchange && p.holdT>0 && o.act==='talk') {
+    face(p.lx,p.ly);
+    if (p.exchange.stopped || (G.t>=p.exchange.switchAt)!==p.answers) o.act='listen';
+  }
+  if (o.act==='text' || o.act==='phone') o.see=false;
+  return o;
+}
 function drawWorldDynamic() {
   const night = R3.night, dq = QB.decN, aq = QB.decA, bn = QB.billN, ba = QB.billA, beam = QB.beam;
   for (const k in VM) { const m = VM[k]; if (m.paint) { m.paint.count = m.trim.count = m.lf.count = m.lr.count = 0; if (m.wheel) m.wheel.count = 0; if (m.glass) m.glass.count = 0; if (m.doors) for (const d of m.doors) d.P.count = d.T.count = d.hole.count = 0; if (m.dz) { for (const q of m.dz) q.count = 0; m.crack.count = 0; } } else if (m.count !== undefined) m.count = 0; }
@@ -1398,8 +1441,8 @@ function drawWorldDynamic() {
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     const J = p.state === 'job' ? p.job : null;
     if (p.jk && p.state === 'jacked') { const K = p.jk; person(p.look, p.x, p.y, p.a, K.pose, p.phase, K.mv, { ez: p.ez || 0, y: K.y, scale: K.s, lean: K.lean, helmet: K.helm, act: K.act, emo: 'scared', tm: G.t }); continue; }   // dragged out (6zzg-lenxe.js)
-    if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, { ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job', bare: hatOff(p) }); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, { ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true });
+    if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, streetPose(p,{ ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job', bare: hatOff(p) })); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true }));
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
   xomDraw(dq, shadowA);   // the neighbours (6zzz3-xomlang.js)

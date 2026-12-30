@@ -1350,7 +1350,20 @@ function nearestLandRegion(x, y) {
   for (const r of landRegions) { const d = dist2(x, y, clamp(x, r.loop.x0, r.loop.x1), clamp(y, r.loop.y0, r.loop.y1)); if (d < bd) { bd = d; best = r; } }
   return best;
 }
+// A witnessed impact affects the pose only. Never change the route, collision
+// state, attack timing or random stream from this notification.
+function noticeImpact(x,y,r) {
+  const cfg=GAME_CONFIG.streetLife;
+  for(const p of peds) {
+    if(p.state==='down' || p.state==='jacked' || (p.job && p.job.role==='qd')) continue;
+    const d2=dist2(p.x,p.y,x,y);
+    if(d2>=r*r || (p.notice && G.t>=p.notice.t && G.t-p.notice.t<cfg.quiet)) continue;
+    p.notice={x,y,t:G.t,k:1-0.64*d2/(r*r)};
+    if (p.exchange) p.exchange.stopped=true;
+  }
+}
 function knockPed(p, v, nx, ny, force) {
+  noticeImpact(p.x,p.y,GAME_CONFIG.streetLife.witness);
   p.state = 'down'; p.downT = rr(3.5, 5); p.cross = null;
   if (v) { p.vx = v.vx * 0.85 + nx * 70; p.vy = v.vy * 0.85 + ny * 70; }
   else { p.vx = nx * force; p.vy = ny * force; }
@@ -1486,6 +1499,9 @@ function pedMind(p, dt) {
   moodInit(p);
   if (p.sayT > 0) p.sayT -= dt;
   p.sayCD -= dt;
+  if (p.exchange && (p.state!=='walk' || p.act!=='talk' || p.panicT>0 || p.exchange.stopped || G.t>=p.exchange.until)) {
+    p.exchange.stopped=true; p.later=null; p.exchange=null;
+  }
   if (p.later && (p.later.t -= dt) <= 0) { pedSay(p, p.later.key, 2); p.later = null; }
   if (p.actT > 0) {
     p.actT -= dt;
@@ -1511,7 +1527,10 @@ function pedMind(p, dt) {
       moodInit(o);
       const t = rr(3.5, 6);
       for (const [a, b] of [[p, o], [o, p]]) { a.act = 'talk'; a.actT = t; a.holdT = t; a.lx = b.x; a.ly = b.y; a.idleT = rr(10, 20); if (a.pers !== 'grumpy') { a.emo = 'happy'; a.emoT = t; } }
-      const d = pedSay(p, 'chatA', true); o.later = { key: 'chatB', t: d ? d + rr(0.2, 0.5) : 1.6 }; o.sayCD = 0;
+      const d = pedSay(p, 'chatA', true); o.later = { key: 'chatB', t: d ? d + rr(0.2, 0.5) : GAME_CONFIG.streetLife.answerDelay }; o.sayCD = 0;
+      // Keep the same meeting time, make the hand gestures follow the voice.
+      p.exchange=o.exchange={switchAt:G.t+o.later.t,until:G.t+t,stopped:false};
+      p.answers=false; o.answers=true;
       return;
     }
   }

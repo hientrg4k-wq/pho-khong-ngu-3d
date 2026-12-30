@@ -150,7 +150,9 @@ function tone(freq, dur, gain, type, when, slide, dest) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   o.connect(g); g.connect(dest || AU.sfx); o.start(t); o.stop(t + dur + 0.05);
 }
-function sfxCrash(impact, x, y) { benCrash(impact,x,y); const v = vol(x, y) * Math.min(1, impact / 400); if (v < 0.01) return; const d = spat(x, y); nz(0.28, 900, 0.5 * v, 0, 0, d); tone(80, 0.18, 0.4 * v, 'sine', 0, 40, d); if (impact > 250) { const t = now0(); for (let k = 0; k < 3; k++) tone(rr(1800, 3200), 0.25, 0.05 * v, 'triangle', t + 0.04 + k * 0.05, 0, d); } }
+function sfxCrash(impact, x, y) {
+  if (impact>=GAME_CONFIG.streetLife.impact) noticeImpact(x,y,GAME_CONFIG.streetLife.impactRadius);
+  benCrash(impact,x,y); const v = vol(x, y) * Math.min(1, impact / 400); if (v < 0.01) return; const d = spat(x, y); nz(0.28, 900, 0.5 * v, 0, 0, d); tone(80, 0.18, 0.4 * v, 'sine', 0, 40, d); if (impact > 250) { const t = now0(); for (let k = 0; k < 3; k++) tone(rr(1800, 3200), 0.25, 0.05 * v, 'triangle', t + 0.04 + k * 0.05, 0, d); } }
 function sfxJump() { tone(220, 0.12, 0.08, 'sine', 0, 330); nz(0.08, 900, 0.06); }
 function sfxThud(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y); nz(0.12, 500, 0.35 * v, 0, 0, d); tone(120, 0.1, 0.25 * v, 'sine', 0, 60, d); }
 function sfxExplosion(x, y) { const v = Math.max(0.15, vol(x, y)), d = spat(x, y, true), t = now0(); nz(1.3, 600, 0.8 * v, 0, 0, d); tone(60, 0.8, 0.6 * v, 'sine', 0, 30, d); nz(2.4, 220, 0.35 * v, 'lowpass', 0, d, t + 0.1); for (let k = 0; k < 5; k++) nz(0.08, rr(2000, 4500), 0.08 * v, 'bandpass', 2, d, t + 0.3 + Math.random() * 1.2); }

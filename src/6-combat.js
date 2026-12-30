@@ -298,6 +298,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
 }
 function panicAround(x, y, r) {
+  noticeImpact(x,y,r);
   for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job && p.job.ben) { benAlarm(p.job.V,x,y,true); continue; } if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit

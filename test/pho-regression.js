@@ -57,6 +57,36 @@ url.searchParams.delete('ben');
     const restart=await page.evaluate(()=>G.state==='play' && P.active && ZG.on && ZG.kills===0 &&
       ZG.score===0 && P.hp===PLAYER_HP && ZG.best.score===10);
     assert.ok(restart,'new round has full health and retains best score');
+    if(process.env.NPC_SHOTS) {
+      // Observe the real coffee order sequence from a fixed street-side camera.
+      const shot=await page.evaluate(()=>{
+        zevEnd('quit');
+        WEATHER.pick=WEATHER.kind='clear'; G.clock=G.clockLock=15*60;
+        G.cloud=G.rain=G.wet=G.fog=0;
+        storyPlace(2899,3667,0);
+        const camera=()=>{CAM.eye=[2979,16,3640]; CAM.tgt=[2985,12,3667]; CAM.fovY=0.76;};
+        const cafe=BEN_CREWS[0];
+        for(let i=0;i<900;i++){
+          tickGame(1);
+          const staff=cafe.peds.find(p=>p.job && p.job.slot===0);
+          if(staff?.job.stage!=='pour') continue;
+          camera(); updateLighting(); setupMatrices(); R3.frame++; R3.dt=1/30;
+          QB.decN.count=QB.decA.count=QB.billN.count=QB.billA.count=QB.beam.count=0;
+          drawWorldDynamic();
+          if(staff.job.t<0.7) {
+            render(); drawMini();
+            return {stage:staff.job.stage,client:cafe.order?.job.stage,pitcher:PM.pPitcher.count,coffee:PM.pCoffee.count};
+          }
+        }
+        throw Error('No coffee order observed');
+      });
+      console.log('coffee',shot);
+      await page.waitForFunction(()=>!EL.fade.classList.contains('on') && +getComputedStyle(EL.fade).opacity===0);
+      await page.screenshot({path:path.join(process.env.NPC_SHOTS,'npc-cafe.png')});
+      assert.equal(shot.client,'collect');
+      assert.equal(shot.pitcher,1);
+      assert.ok(shot.coffee>=1);
+    }
     if(process.env.PHO_SHOTS) {
       // Two ordinary streets with perpendicular axes and different weather.
       for (const east of [false,true]) {

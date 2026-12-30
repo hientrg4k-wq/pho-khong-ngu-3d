@@ -290,6 +290,15 @@ function rpBlend(st, key, near) {
 function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   if (lie || !L.near) return 0; if (!act && st.gw > 0.2 && st.act === 'text') act = 'text';
   let nod = act === 'cower' ? 0.5 : act === 'sky' ? -0.52 : act === 'text' ? 0.42 : act === 'phone' ? 0.08 : act === 'talk' ? Math.sin(tm * 1.7) * 0.07 : act === 'cook' || act === 'chop' || act === 'sweep' ? 0.35 : act === 'pray' ? 0.22 + Math.max(0, Math.sin(tm * 0.55)) * 0.25 : act === 'puff' ? -0.25 : emo === 'sad' ? 0.3 : emo === 'happy' ? -0.05 : 0, want = 0;
+  // Look down to pick up objects, then raise the chin for the other person's turn.
+  const beat=G.t-(st.at===undefined?G.t:st.at);
+  if (act==='listen') nod=0.025+0.13*Math.pow(Math.max(0,Math.sin(beat*4.7)),5);
+  if (act==='text') nod=0.38+0.045*Math.sin(beat*2.4);
+  if (act==='pour' || act==='collectCup' || act==='take' || act==='give') nod=0.25;
+  if (act==='carryCup' || act==='serve') nod=0.08+0.16*Math.max(0,Math.cos(beat*2.2));
+  if (act==='sipCoffee' || act==='drink' || act==='cheers') nod=0.12-0.24*(st.tip||0);
+  if (act==='eat') nod=0.15+0.09*Math.cos(beat*2.1);
+  if (o.flinch) nod=0.39*o.flinch;
   if (o.see && P.active && act !== 'text') { const px = P.x - _B[3], pz = P.y - _B[11], d = Math.hypot(px, pz); if (d > 6 && d < 130) { const rel = wrapAng(Math.atan2(pz, px) - st.la); if (Math.abs(rel) < 1.9) want = clamp(rel, -1.05, 1.05) * clamp((130 - d) / 40, 0, 1); } }
   else if (o.look !== undefined) want = clamp(o.look, -1.2, 1.2);
   if (!want && !o.fp && !o.see && !act && !sit && !o.gun && o.look === undefined) want = st.lead || 0;
@@ -299,6 +308,15 @@ function rpTwist(st, L, act, emo, lie, sit, tm, tb, o) {
   st.pf = (st.pf || 0) + ((act === 'puff' && !sit ? 1 : 0) - (st.pf || 0)) * Math.min(1, L.dt * 4);   // out of breath: bent over
   if (st.pf > 0.01) { T('spine.001', 0.62 * st.pf, 0, 0); for (const S of ['L', 'R']) { T('thigh.' + S, -0.3 * st.pf, 0, 0); T('shin.' + S, 0.34 * st.pf, 0, 0); } }
   T('spine.002', -(o.kb || 0) * 0.06 - Math.abs(o.ht || 0) * 0.22 + st.pf * (0.5 + br * 0.055) + br * 0.012 + (emo === 'sad' ? 0.1 : 0) + (act === 'cook' || act === 'sweep' || act === 'chop' ? 0.18 : act === 'pray' ? 0.04 + Math.max(0, Math.sin(tb * 0.55)) * 0.3 : 0), hy * 0.14 + (o.ht || 0) * 0.35 - (st.pk || 0) * 0.34 - (o.gun && !o.fp ? st.lg || 0 : 0) * 0.42, sit ? 0 : Math.sin(tb * 0.37) * 0.02); { const n = 0.3 * (st.pk || 0) + (o.gun && !o.fp ? st.lg || 0 : 0) * 0.36; if (n > 0.01) T('neck', 0, n, 0); }   // a spear or a long gun in both hands: side on
+  if (o.flinch) {
+    T('spine.001',0.24*o.flinch,0,-0.075*o.flinch);
+    for (const side of ['L','R']) T('shoulder.'+side,0,0,(side==='L'?1:-1)*0.22*o.flinch);
+  }
+  if (act==='listen' || act==='talk') {
+    const sign=st.ex.h&1?1:-1;
+    T('spine.001',act==='listen'?0.055:0.02,0.035*Math.sin(beat*3),0.025*sign);
+    T('head',0,0,0.045*sign);
+  }
   // standing at ease: the clips stand like a fighter, feet wide and arms out; bring them in
   const ez = st.pl > 0.5 || sit || o.gun || o.crouch || act === 'cower' ? 0 : 1 - st.m;
   if (ez > 0.02) { const fem = st.fem, l = (fem ? 0.2 : 0.15) * ez; for (const [s, k] of [['L', 1], ['R', -1]]) { T('thigh.' + s, 0.1 * ez, 0, -k * l); T('shin.' + s, -0.12 * ez, 0, 0); T('foot.' + s, 0.02 * ez, 0, k * l); if (!o.blade && !o.punch) T('upper_arm.' + s, 0, 0, -k * (fem ? 0.2 : 0.14) * ez); } }
@@ -349,9 +367,13 @@ function rpRoutine(st, act, tb, o, sit, ex) {
 const rpPocket = (s, k, hp, w) => { rpReach(s, hp[3] + k * 0.17, hp[7] + 0.005, hp[11] + 0.035, k * 0.8, 0, -1, w); rpHandTo(s, -k * 0.36, -1, 0.02, -k, 0.36, 0.1, w); };
 const GUN_LONG = { rifle: 1, smg: 1, shotgun: 1 };
 function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
-  L.act = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
+  L.act = L.prop = null; st.gL = st.gL === undefined ? 0.28 : st.gL; st.gR = st.gR === undefined ? 0.28 : st.gR;
   let gl = 0.32 + (ex.h % 5) * 0.03, gr = 0.32 + ((ex.h >> 4) % 5) * 0.03; if (!L.near) return;
   let act = lie || pose === 'dance' || o.held ? null : rpRoutine(st, act0, tb, o, sit, ex); if ((o.gun || o.blade) && act !== 'talk' && act !== 'puff') act = null; if (o.gun || o.blade || (!act0 && st.W && st.W[13] > 0.5)) act = null;
+  // Don't blend an old cup or phone into a startled or defensive pose.
+  if ((act==='flinch' || act==='cower' || act==='hands' || act==='watch' || lie) && st.act!==act) {
+    st.act=act; st.gw=act==='flinch'?0.78:0; st.at=G.t;
+  }
   if (act !== st.act) { st.gw -= L.dt * 5; if (st.gw <= 0 || !st.act) { st.gw = 0; st.act = act; st.at = G.t; } } else st.gw = Math.min(1, st.gw + L.dt * 3.6);
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
   if (st.drawGun !== o.gun) { st.drawGun = o.gun; st.drawAt = G.t; }
@@ -372,10 +394,43 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 24 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {
     const hx = H[3], hy = H[7], hz = H[11], c = Math.sin(t * 1.9), c2 = Math.sin(t * 2.7 + 1), ty = sit ? hp[7] + 0.27 : hp[7] + 0.12;   // ty: table height
+    const age=G.t-st.at, cfg=GAME_CONFIG.streetLife;
+    const reach=smooth01(age,0.12,0.65)*(1-smooth01(age,1.22,1.72));
     switch (A) {
-      case 'talk': R(-0.17 - c * 0.07, hp[7] + 0.27 + c2 * 0.08, 0.27 + c * 0.05, -0.6, -1, -0.4, w * 0.9, -0.5); if (ex.h & 1) Lh(0.2 + c2 * 0.05, hp[7] + 0.2 - c * 0.06, 0.24 - c2 * 0.04, 0.6, -1, -0.4, w * 0.8, 0.5); gl = gr = 0.12; break;
-      case 'text': R(-0.05, N[7] - 0.2, hz + 0.24, -0.5, -1, -0.1, w); Lh(0.05, N[7] - 0.22, hz + 0.23, 0.5, -1, -0.1, w); gl = gr = 0.6; L.prop = 'phone'; break;
-      case 'phone': R(hx - 0.125, hy - 0.02, hz + 0.07, -0.55, -1, 0.35, w); rpHandTo('R', 0.16, 0.9, -0.12, 1, 0, 0.15, w); gr = 0.6; L.prop = 'phone'; break;
+      case 'talk': {
+        // Emphasise a syllable, pause, then open the other hand to invite an answer.
+        const q=(age%cfg.gestureCycle)/cfg.gestureCycle;
+        const first=smooth01(q,0,0.17)*(1-smooth01(q,0.26,0.49));
+        const second=smooth01(q,0.44,0.61)*(1-smooth01(q,0.69,0.95));
+        const hand=ex.h&1?'R':'L', side=hand==='R'?-1:1;
+        rpReach(hand,side*(0.18+0.07*first),hp[7]+0.16+0.22*first,0.21+0.14*first,side,-1,-0.4,w);
+        rpHandTo(hand,-side*0.3,0.14+first*0.44,1,-side*0.5,0.94,0,w);
+        rpReach(hand==='R'?'L':'R',-side*0.18,hp[7]+0.21+0.14*second,0.29+0.12*second,-side,-1,-0.4,w*second);
+        gl=gr=0.14; break;
+      }
+      case 'listen':
+        if (sit) { R(-0.18,ty,0.32,-1,-0.5,-0.2,w*0.82); Lh(0.15,ty,0.3,1,-0.6,-0.3,w*0.75); }
+        break;
+      case 'flinch': {
+        const k=w*(o.flinch||0);
+        R(hx-0.21,hy-0.055,hz+0.22,-1,-0.5,0.4,k);
+        Lh(hx+0.18,hy+0.03,hz+0.19,1,-0.32,0.4,k);
+        rpHandTo('R',0,1,0.15,0,0,1,k); rpHandTo('L',-0.2,1,0,0,0,1,k);
+        gl=gr=0.1; break;
+      }
+      case 'text': {
+        const q=age%cfg.phoneCycle, scroll=smooth01(q,0.15,0.63)*(1-smooth01(q,0.66,0.96));
+        const tap=Math.max(0,Math.sin(q*17))*(1-smooth01(q,1.85,2.35));
+        R(-0.048,N[7]-0.18,hz+0.25,-0.5,-1,-0.1,w);
+        Lh(0.056,N[7]-0.21+0.061*scroll,hz+0.23+0.014*tap,0.5,-1,-0.15,w);
+        rpHandTo('L',-0.6,0.58,0.3,-0.75,0,0.76,w);
+        gl=0.4+0.22*tap; gr=0.66; break;
+      }
+      case 'phone':
+        R(hx-0.125,hy-0.02,hz+0.07,-0.55,-1,0.35,w);
+        rpHandTo('R',0.16,0.9,-0.12,1,0,0.15,w);
+        Lh(0.23,N[7]-0.3+c*0.05,0.3,0.7,-1,0,w*Math.max(0,Math.sin(2.1*age)));
+        gr=0.6; break;
       case 'wave': { const q = Math.sin(t * 7) * 0.1; R(-0.34 + q, hy + 0.16, 0.18, -1, -0.6, -0.2, w); rpHandTo('R', q * 2.4, 1, 0.12, 0.1, 0, 1, w); gr = 0.02; break; }
       case 'helm': { const k = clamp(o.hk || 0, 0, 1), g = clamp((o.hk || 0) - 1, 0, 1), a = smooth01(k, 0, 0.6), b = smooth01(k, 0.5, 0.9), e = 0.15 - g * 0.11, y = hp[7] + 0.24 + (hy + 0.24 - hp[7] - 0.24) * a - 0.12 * b - 0.17 * g, z = 0.36 + (hz + 0.24 - 0.36) * a - 0.2 * b + 0.09 * g; R(-e + hx, y, z, -1, -0.5, -0.2, w); Lh(e + hx, y, z, 1, -0.5, -0.2, w); gl = gr = 0.45; L.hk = k; break; }   // the helmet: from the lap, over the head, the strap
       case 'sky': { const k = ex.h % 5; if (k === 0) { R(-0.2, hy + 0.3, 0.42, -1, -0.5, 0, w); rpHandTo('R', -0.12, 0.75, 0.7, 1, 0, 0, w); gr = 0.7; } else if (k < 3) { R(-0.075, hy + 0.13, hz + 0.3, -1, -0.8, 0, w); Lh(0.075, hy + 0.13, hz + 0.3, 1, -0.8, 0, w); gl = gr = 0.55; L.prop = 'phone'; } else if (k === 3) { R(hx - 0.13, hy + 0.07, hz + 0.12, -1, -0.2, 0, w); rpHandTo('R', 0.85, 0.2, 0.3, 0, 0.7, 0.7, w); gr = 0.05; } break; }   // looking up: pointing, filming, a hand over the eyes, just staring
@@ -399,9 +454,32 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
       case 'cook': R(-0.12 + Math.cos(t * 4) * 0.07, hp[7] + 0.17, 0.36 + Math.sin(t * 4) * 0.06, -1, -0.5, -0.2, w); Lh(0.16, hp[7] + 0.16, 0.33, 1, -0.6, -0.2, w); gl = gr = 0.9; L.prop = 'ladle'; break;
       case 'chop': R(-0.1 + Math.sin(t * 0.9) * 0.05, hp[7] + 0.15 + Math.abs(Math.sin(t * 7)) * 0.09, 0.32, -1, -0.4, -0.2, w); Lh(0.1, hp[7] + 0.11, 0.34, 1, -0.6, -0.2, w); gl = 0.5; gr = 0.95; L.prop = 'knife'; break;
       case 'sweep': { const q = Math.sin(t * 2.4) * 0.16; R(-0.09 + q, hp[7] + 0.02, 0.25, -1, -0.5, -0.2, w); Lh(0.05 + q, hp[7] + 0.33, 0.1, 1, -0.4, -0.2, w); rpHandTo('R', 0.7, 0.1, 0.7, 0.7, 0, -0.7, w); rpHandTo('L', -0.75, 0.25, 0.65, -0.65, 0, -0.75, w); gl = gr = 0.95; L.prop = 'broom'; break; }
-      case 'give': R(-0.1, N[7] - 0.27, 0.4, -0.7, -1, -0.1, w); rpHandTo('R', 0.12, 0.16, 1, 0.5, 0.85, 0, w); gr = 0.62; L.prop = 'money'; break;   // holding money out; take: an open hand for it
-      case 'take': R(-0.1, N[7] - 0.3, 0.36, -0.7, -1, -0.1, w); rpHandTo('R', 0.12, 0.04, 1, 0.1, 1, 0, w); gr = 0.16; break;
-      case 'serve': R(-0.24, N[7] - 0.17, 0.3, -1, -1, 0, w, -1.2); gr = 0.05; L.prop = 'tray'; break;
+      case 'give': case 'take': {
+        const give=A==='give';
+        R(-0.14+0.075*reach,N[7]-0.38+0.12*reach,0.18+0.27*reach,-0.7,-1,-0.1,w);
+        rpHandTo('R',0.12,0.12,1,0.3,0.92,0,w);
+        gr=give?0.65:0.1+0.55*smooth01(age,0.8,1.2); break;
+      }
+      case 'serve':
+        R(-0.17,N[7]-0.22+0.06*reach,0.31+0.08*reach,-1,-1,0,w,-1.2);
+        Lh(0.11,N[7]-0.21,0.34,1,-1,0,w*0.87);
+        gr=gl=0.09; break;
+      case 'carryCup': case 'collectCup': case 'sipCoffee': {
+        const q=age%cfg.sipCycle;
+        const sip=A==='sipCoffee'?smooth01(q,0.65,1.62)*(1-smooth01(q,2.42,3.25)):0;
+        const out=A==='collectCup' ? reach : o.handoff ? reach : 0;
+        R(-0.13+0.095*sip, N[7]-0.31+0.06*out+(hy-N[7]+0.22)*sip,
+          0.3+0.17*out+(hz+0.11-0.3)*sip,-1,-0.8,0,w);
+        rpHandTo('R',0.28,0.2,0.96,1,0.05,-0.25,w);
+        gr=0.77; st.tip=sip; break;
+      }
+      case 'pour': {
+        const q=age%2.8, k=smooth01(q,0.09,0.53)*(1-smooth01(q,1.03,1.44));
+        Lh(0.07,hp[7]+0.16,0.33,1,-0.7,-0.28,w);
+        R(-0.22+k*0.16,hp[7]+0.26+0.15*k,0.33,-1,-0.35,-0.04,w);
+        rpHandTo('R',0.2,0.1,1,0.86,0.58*k,-0.2,w);
+        st.pour=k; gr=gl=0.75; break;
+      }
     }
     if (w > 0.5) L.act = A;
   }
@@ -446,7 +524,23 @@ function rpProps() {
     rod(q,0.105,-0.35,0.3,[0.65,0.09,0.045],10);
     rod(q,0.12,-0.4,-0.24,[0.8,0.59,0.28],10);
   }, 2);
-  one('pPhone', q => { q.box(-0.05, -0.75, -0.38, 0.05, 0.75, 0.38, [0.06, 0.06, 0.07], W); q.box(-0.065, -0.68, -0.33, -0.05, 0.68, 0.33, [0.5, 0.72, 0.95], W); });
+  one('pPhone',q=>{
+    q.box(-0.055,-0.76,-0.37,0.055,0.76,0.37,[0.055,0.061,0.068],W);
+    q.box(-0.063,-0.67,-0.32,-0.055,0.68,0.32,[0.27,0.46,0.59],W);
+    for(let i=0;i<4;i++) q.box(-0.068,0.36-i*0.23,-0.26,-0.064,0.49-i*0.23,i%2?0.04:0.24,i%2?[0.32,0.7,0.58]:[0.87,0.91,0.93],W);
+    q.box(0.055,0.42,-0.31,0.08,0.69,-0.08,[0.16,0.17,0.2],W);
+  });
+  one('pCoffee',q=>{
+    loft(q,[[-0.6,0.28,0.28],[-0.53,0.31,0.31],[0.58,0.39,0.39]],12,[0.49,0.24,0.091],true,true);
+    loft(q,[[-0.29,0.34,0.34],[0.2,0.376,0.376]],12,[0.96,0.79,0.5]);
+    loft(q,[[0.56,0.4,0.4],[0.63,0.41,0.41],[0.7,0.36,0.36]],12,[0.97,0.92,0.79],false,true);
+    rod(q,0.035,0.68,1.18,[0.095,0.23,0.17],6);
+  });
+  one('pPitcher',q=>{
+    loft(q,[[-0.55,0.44,0.44],[0.3,0.38,0.38],[0.63,0.47,0.43]],12,[0.59,0.65,0.7],true,false);
+    loft(q,[[0.56,0.43,0.39],[0.6,0.44,0.4]],12,[0.27,0.12,0.05],false,true);
+    q.box(-0.095,-0.28,0.36,0.095,0.33,0.64,[0.13,0.12,0.1],W);
+  });
   one('pGlass', q => { loft(q, [[-0.55, 0.3, 0.3], [0.7, 0.4, 0.4]], 10, [0.9, 0.72, 0.28], true, false); loft(q, [[0.55, 0.385, 0.385], [0.72, 0.4, 0.4]], 10, [0.98, 0.97, 0.92], false, true); });
   one('pBowl', q => { loft(q, [[-0.1, 0.35, 0.35], [0.18, 0.62, 0.62], [0.45, 0.78, 0.78]], 12, [0.95, 0.95, 0.97], true, false); loft(q, [[0.3, 0.7, 0.7], [0.36, 0.68, 0.68]], 12, [0.93, 0.86, 0.66], false, true); });
   one('pSticks', q => { for (const z of [-0.09, 0.09]) q.box(-0.5, -0.05, z - 0.035, 1.7, 0.03, z + 0.035, [0.55, 0.32, 0.16], W); });
@@ -456,7 +550,7 @@ function rpProps() {
   one('pBroom', q => { rod(q, 0.13, -7.2, 5.2, [0.72, 0.58, 0.34]); loft(q, [[-9.6, 1.5, 0.45], [-7.2, 0.3, 0.3]], 8, [0.78, 0.66, 0.36], true, true); });
   one('pCane', q => { const s = RIG.scale; rod(q, 0.14, -0.86 * s, 0.1, [0.4, 0.24, 0.12]); q.box(-0.75, -0.02, -0.16, 0.45, 0.3, 0.16, [0.34, 0.2, 0.1], W); q.box(-0.2, -0.86 * s - 0.1, -0.2, 0.2, -0.86 * s + 0.35, 0.2, [0.1, 0.1, 0.1], W); });
   one('pMoney', q => { for (const [a, y] of [[-0.24, 0], [0.02, 0.03], [0.26, 0.06]]) { const c = Math.cos(a), s = Math.sin(a), P = (x, z) => [x * c - z * s, y + x * x * 0.03, x * s + z * c]; for (const [x0, x1, z0, z1, k, h] of [[-0.2, 1.25, -0.33, 0.33, [0.86, 0.5, 0.53], 0], [0.55, 0.95, -0.2, 0.2, [0.95, 0.78, 0.76], 0.012]]) { const A = P(x0, z0), B = P(x1, z0), C = P(x1, z1), D = P(x0, z1), u = v => [v[0], v[1] + h, v[2]]; q.quad(u(A), u(D), u(C), u(B), [0, 1, 0], k); if (!h) q.quad(A, B, C, D, [0, -1, 0], k); } } });
-  one('pTray', q => { loft(q, [[0, 1.7, 1.7], [0.16, 1.8, 1.8]], 16, [0.75, 0.77, 0.8], true, true); for (const [x, z] of [[0.6, 0.5], [-0.7, 0.3], [0, -0.8]]) loft(q, [[0.16, 0.26, 0.26], [1.1, 0.34, 0.34]], 8, [0.92, 0.74, 0.3], false, true); });
+  one('pTray', q => { loft(q, [[0, 1.7, 1.7], [0.16, 1.8, 1.8]], 16, [0.75, 0.77, 0.8], true, true); for (const [x, z] of [[0.6, 0.5], [-0.7, 0.3], [0, -0.8]]) loft(q, [[0.16, 0.26, 0.26,x,z], [1.1, 0.34, 0.34,x,z]], 8, [0.92, 0.74, 0.3], false, true); });
 }
 const RP_WHITE = [1, 1, 1];
 function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
@@ -508,7 +602,12 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   if (o.act === 'helm' && !o.helmet) { const q = s => { rigOut(_BM, RB['hand.' + s], yo); return m34pt(_BM, RIGC['palm' + s]); }, a = q('R').slice(), b = q('L'); m34(_Lc, (a[0] + b[0]) / 2 - 0.1, (a[1] + b[1]) / 2 - 2.1, (a[2] + b[2]) / 2, 0, 0, 0, 1.2); m34mul(_O, _B, _Lc); const c = rgb01('#1d1d1f'); instPushM(PM.helm, _O, c[0], c[1], c[2], 0); }
   if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
   if (!A) return;
-  if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.2, 0.5, 0.3, 0, -0.75, 0);
+  if (A==='pour') {
+    at(PM.pCoffee,'L',0.22,0.08,0);
+    at(PM.pPitcher,'R',0.24,0.12,0,0,0,1.15*(st.pour||0));
+  }
+  else if ((A==='carryCup' && o.hasCup!==false) || A==='sipCoffee' || (A==='collectCup' && o.hasCup)) at(PM.pCoffee,'R',0.2,0.08,0,0,(st.tip||0)*0.38,0);
+  else if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.2, 0.5, 0.3, 0, -0.75, 0);
   else if (A === 'drink' || A === 'cheers') at(PM.pGlass, 'R', 0.3, 0.25, 0, 0, (st.tip || 0) * 1.1, 0);
   else if (A === 'eat') { at(PM.pBowl, 'L', 0.35, 0.1, 0.1); at(PM.pSticks, 'R', 0.1, 0.1, -0.2, 0.25, -0.55, 0); }
   else if (A === 'smoke') at(PM.pCig, 'R', 0.6, 0.2, 0, 0, 0.1, 0); else if (A === 'cook') at(PM.pLadle, 'R', 0.2, 0, 0, 0, 0.5, 0); else if (A === 'chop') at(PM.pKnife, 'R', 0.2, 0, 0, 0, -0.1, 0);
