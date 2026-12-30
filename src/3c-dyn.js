@@ -1303,6 +1303,7 @@ const _XLm = { f: 0, r: 0, lfk: 1, c: W1 };
 // actions (in particular hands-up, cowering and the job state machine).
 function streetPose(p,o) {
   if (p.state==='down' || o.gun || o.blade || o.held || o.vo || o.wave || o.act==='hands' || o.act==='cower') return o;
+  o.pedestrian=true;
   const J=p.state==='job' && p.job, cfg=GAME_CONFIG.streetLife;
   const face=(x,y)=>{o.see=false; o.look=wrapAng(Math.atan2(y-p.y,x-p.x)-p.a);};
   const event=p.notice, elapsed=event ? G.t-event.t : -1;

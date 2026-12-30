@@ -76,6 +76,13 @@ function rpTailor(m, V, L) {
 
 // Per person, not per draw. The scan's root is never weighted. The first two
 // texels in its bone slot can therefore hold the drape and the wearer palette.
+// Read the final solved arm, including interactions at counters and tables.
+function rpSleeve(upper,elbow,hand) {
+  const x=elbow[3]-upper[3], y=elbow[7]-upper[7], z=elbow[11]-upper[11];
+  const a=hand[3]-elbow[3], b=hand[7]-elbow[7], c=hand[11]-elbow[11];
+  const length=Math.sqrt((x*x+y*y+z*z)*(a*a+b*b+c*c));
+  return length>0 ? clamp(1-(x*a+y*b+z*c)/length,0,1) : 0;
+}
 function rpDress(r, look, ex, st, d, dt) {
   const h=ex.h>>>0, o=r*RP3.W*4, D=RP3.data;
   const simple=look.uni || look.role || look.fit || look.tien || look===P.look;
@@ -96,7 +103,10 @@ function rpDress(r, look, ex, st, d, dt) {
   D[o]=clamp(trail,-0.45,1); D[o+1]=phase%TAU;
   D[o+2]=simple?0.78:0.58+((h>>>5)%11)*0.069; D[o+3]=pattern;
   D[o+4]=simple?0:((h>>>18)%15-7)/7; D[o+5]=turn;
-  D[o+6]=walk; D[o+7]=REDUCED_MOTION?0:1;
+  // Left and right compression. A negative right channel disables motion.
+  const near=active && !REDUCED_MOTION ? 1-smooth01(d,LOWEND?45:110,LOWEND?62:152) : 0;
+  D[o+6]=near ? near*rpSleeve(RG[RB['upper_arm.L']],RG[RB['forearm.L']],RG[RB['hand.L']]) : 0;
+  D[o+7]=REDUCED_MOTION ? -1 : near ? near*rpSleeve(RG[RB['upper_arm.R']],RG[RB['forearm.R']],RG[RB['hand.R']]) : 0;
 }
 const RP_CLOTH_VS = `
   vec4 wear=texelFetch(uBones,ivec2(0,r),0), person=texelFetch(uBones,ivec2(1,r),0);
@@ -107,15 +117,25 @@ const RP_CLOTH_VS = `
     float waist=1.0-smoothstep(0.0,30.0,abs(bp.y-103.0));
     float knee=1.0-smoothstep(1.0,15.0,abs(bp.y-52.0));
     float ease=mix(0.48+0.42*knee,0.86+0.51*waist,shirt)*wear.z;
-    float fold=sin(bp.x*0.58+bp.z*0.27+sin(bp.y*0.22)*0.8);
+    float bias=wear.z*4.5+person.x;
+    float fold=sin(bp.x*0.58+bp.z*0.27+sin(bp.y*0.22+bias)*0.8);
     float crumple=sin(bp.y*0.96+bp.x*0.28+sin(bp.z*0.37))*(waist+knee);
     float freeEnd=shirt*waist*(1.0-vSl);
     float drift=wear.x*(0.8+0.24*sin(wear.y+bp.x*0.17));
-    float gust=freeEnd*drift*person.w;
+    float motion=step(0.0,person.w);
+    float gust=freeEnd*drift*motion;
+    float bend=mix(max(0.0,person.w),person.z,step(0.0,bp.x));
+    float arm=abs(bp.x);
+    float elbow=vSl*smoothstep(24.0,36.0,arm)*(1.0-smoothstep(47.0,63.0,arm));
+    float pull=shirt*motion*(elbow*bend+0.65*freeEnd*min(1.0,abs(drift)+abs(person.y)+bend));
+    float ridge=sin(mix(bp.y+0.36*arm,arm-0.44*bp.y,vSl)+bp.z*0.32+bias+fold);
     float lift=0.24+ease*(0.72+0.23*fold+0.13*crumple)+0.11*aCloth.y;
+    // A bent sleeve bunches on the inside and draws the side panel upward.
+    lift+=pull*(0.11+0.18*ridge);
     p.xyz+=aNor*lift;
     p.z-=gust*1.12; p.y+=abs(gust)*0.76;
-    p.x+=person.w*person.y*freeEnd*0.65;
+    p.x+=motion*person.y*freeEnd*0.65;
+    p.y+=freeEnd*bend*smoothstep(2.0,17.0,arm)*0.54;
   }
 `;
 const RP_CLOTH_FS = `
@@ -127,6 +147,10 @@ const RP_CLOTH_FS = `
       float rim=smoothstep(0.68,0.99,vTail.y);
       float thread=1.0-smoothstep(0.02,0.07+0.11*cm,abs(vTail.y-0.76));
       base*=1.0-focus*(0.26*rim-0.14*thread);
+      if (m.r>0.5 && vSl>0.05 && focus>0.0) {
+        float cuff=sin(abs(vBP.x)*1.37-vBP.y*0.57+vBP.z*0.46+vTail.w+1.7*sin(vBP.y*0.76+vBP.z));
+        base*=1.0+0.016*focus*vSl*m.r*cuff*(1.0-rim);
+      }
       if (m.r>0.5 && vTail.z>=0.5 && vTail.z<4.5) {
         vec2 st=vec2(vBP.x+0.66*vBP.z,vBP.y);
         st+=0.27*sin(st.yx*0.43+vBP.z*.25);

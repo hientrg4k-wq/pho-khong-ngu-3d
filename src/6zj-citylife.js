@@ -691,6 +691,13 @@ function benHire(V,i) {
   const gate=V.k==='gate', cafe=V.k==='coffee', staff=gate || !i && (cafe || V.k==='rice' || V.k==='garage');
   const p=clAdd(V,'ben',x-V.x,y-V.y,gate || staff ? Math.PI : 0,
     {ben:true,slot:i,stage:'start',t:0,sit:gate,sy:CL_SIT_CH,rx,ry});
+  if (cafe) {
+    // Regulars share a counter at arm's length. Keep their scans and outfits distinct.
+    p.look.rpn=['lan','manuel','claudia'][i];
+    p.look.rp=undefined;
+    if (i) p.look.shirt=i===1?'#2d5767':'#a35a38';
+    else p.look.uni=true;
+  }
   if (staff) {
     p.look.hat=false;
     p.look.shirt=gate?'#425e73':cafe?'#f4e2be':V.k==='rice'?'#bd6f41':'#35475f';

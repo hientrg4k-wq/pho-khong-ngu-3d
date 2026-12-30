@@ -18,11 +18,17 @@ const RP_SURFACE_GLSL = `
       float fine = 1.0 - smoothstep(0.42, 1.8, pxCM);
       float nearBody = 1.0 - smoothstep(90.0, 180.0, distance(vPos, uCam));
       float ax = abs(vBP.x);
+      if (vHM == 1 && skn > 0.0) {
+        base *= 1.0 + skn * nearBody * (vec3(0.046,-0.011,-0.019)*vTail.x-vec3(0.25,0.31,0.31)*vTail.y);
+      }
       if (vHM == 3 && skn < 0.85 && fine > 0.0) {
         // Clumps follow the crown and separate near the temples. Preserve the original hair colour.
         float grain = dot(vBP, vec3(0.82, 0.2, 0.34)) + sin(vBP.y * 0.38 - vBP.z * 0.25);
+        // Break up parallel bands at partings without a new texture map.
+        float tufts=sin(vBP.x*0.71+vBP.z*0.52+sin(vBP.y*0.64));
+        grain+=0.46*tufts+0.16*sin(vBP.z*1.5-grain);
         float strand = sin(grain * 4.1) * (1.0 - smoothstep(0.18, 0.78, pxCM));
-        base *= 1.0 + (strand * 0.145 + 0.09 * sin(grain * 2.3 + 1.7)) * fine * (1.0 - skn);
+        base *= 1.0 + (strand * 0.145 + 0.09 * sin(grain * 2.3 + 1.7) + 0.045*tufts) * fine * (1.0 - skn);
       }
       if (!hd && dt > 0.2 && clo > 0.0) {
         float den = uFabP.r * m.g, shirt = m.r * (1.0 - vSl);
@@ -60,6 +66,39 @@ void main() {
   vSl = 0.0; for (int i = 0; i < 4; i++) { int k = int(aBone[i]); if (${RP_SL}) vSl += aWt[i]; } vSl = smoothstep(0.3, 0.6, vSl);   // on the arm: long sleeves for uniforms
   vec4 p = vec4(aPos / 150.0, 1.0);
   ${RP_CLOTH_VS}
+  // Head space is still in centimetres here. Move the lids toward each
+  // other and recess the eyeball. The two painted-eye scans use skin only.
+  if (aMat==1u || aMat==2u) {
+    vec4 moveFace=texelFetch(uBones,ivec2(2,r),0);
+    vTail.xy=vec2(0.0);
+    if (any(notEqual(moveFace,vec4(0.0)))) {
+      vec4 mark=texelFetch(uBones,ivec2(${RP_KD + 8},r),0);
+      vec2 eye=p.xy-mark.xy;
+      float side=abs(eye.x), lidX=abs(side-3.0), lipY=p.y-mark.w;
+      float front=smoothstep(mark.z-1.65,mark.z-0.38,p.z);
+      float socket=(1.0-smoothstep(0.72,2.08,lidX))*front;
+      float closeEye=moveFace.x*socket;
+      if (aMat==2u) {
+        p.y-=clamp(eye.y,-0.95,0.95)*0.83*closeEye;
+        p.z-=0.44*closeEye;
+      } else {
+        float lid=(1.0-smoothstep(0.52,1.32,abs(eye.y)))*closeEye;
+        p.y-=(smoothstep(-0.42,0.45,eye.y)-0.31)*0.87*lid;
+        p.z+=0.09*lid;
+        float brow=socket*(1.0-smoothstep(0.35,1.72,abs(eye.y-1.71)));
+        p.y+=moveFace.w*0.31*brow;
+        // Ease open at the jaw hinge, with both lip corners and cheeks lifted independently.
+        float jaw=front*(1.0-smoothstep(1.7,5.2,side))*(1.0-smoothstep(-0.63,0.15,lipY));
+        float grin=front*moveFace.z*(1.0-smoothstep(0.32,2.8,abs(side-2.45)));
+        float cheek=grin*(1.0-smoothstep(0.7,3.7,abs(lipY-1.12)));
+        p.y+=0.32*cheek-0.66*moveFace.y*jaw;
+        p.x+=sign(eye.x)*0.22*cheek;
+        p.z+=0.105*cheek-0.14*moveFace.y*jaw;
+        // Face vertices don't use garment coverage. Carry cheek and lip masks instead.
+        vTail.xy=vec2(cheek,moveFace.y*front*(1.0-smoothstep(0.08,0.52,abs(lipY)))*(1.0-smoothstep(1.3,2.46,side)));
+      }
+    }
+  }
   mat3 m = mat3(a.xyz, b.xyz, c.xyz); vec4 j = vec4(0.0, 0.0, 0.0, 1.0);
   // the mean of two turns is smaller than a turn: shoulders, elbows, knees and hips sank in. Its turning part is made whole
   // again (Newton's way to the nearest rotation) and goes round the joint the two bones share (aCtr, rpJoints below)
@@ -181,6 +220,7 @@ const rpRot = (o, ax, p, t) => {   // turn about axis ax through point p
 function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const M = RP3.B[mi], r = RP3.rows; if (!M || r >= RP3.H) return; RP3.rows++;
   const D = RP3.data, o = r * RP3.W * 4;
+  D[o+8]=D[o+9]=D[o+10]=D[o+11]=0; // Rows are reused for different characters every frame.
   for (let k = 1; k < RK; k++) { rigOut(_BM, k, yo); m34mul(_RN, _B, _BM); m34mul(_RM, _RN, M.A[k]); D.set(_RM, o + k * 12); }
   if (fp) {   // through the player's own eyes: no head in the way (it shrinks into the neck)
     const h = o + RB.head * 12, n = RB.neck; if (me) RP3.fpH = { o: h, M: D.slice(h, h + 12) }; rigOut(_BM, RB.head, yo); m34mul(_RN, _B, _BM); mtGrab(_RN, x, z); rigOut(_BM, n, yo); m34mul(_RN, _B, _BM); for (let i = 0; i < 12; i++) D[h + i] = i % 4 === 3 ? _RN[i] : 0;
@@ -530,9 +570,18 @@ function rpProps() {
     for(let i=0;i<4;i++) q.box(-0.068,0.36-i*0.23,-0.26,-0.064,0.49-i*0.23,i%2?0.04:0.24,i%2?[0.32,0.7,0.58]:[0.87,0.91,0.93],W);
     q.box(0.055,0.42,-0.31,0.08,0.69,-0.08,[0.16,0.17,0.2],W);
   });
-  one('pCoffee',q=>{
+  const coffeeCup=q=>{
     loft(q,[[-0.6,0.28,0.28],[-0.53,0.31,0.31],[0.58,0.39,0.39]],12,[0.49,0.24,0.091],true,true);
     loft(q,[[-0.29,0.34,0.34],[0.2,0.376,0.376]],12,[0.96,0.79,0.5]);
+  };
+  one('pOpenCoffee',q=>{
+    coffeeCup(q);
+    loft(q,[[0.56,0.4,0.4],[0.61,0.395,0.395],[0.62,0.36,0.36]],12,[0.94,0.79,0.61]);
+    rod(q,0.36,0.58,0.6,[0.25,0.108,0.046],12);
+  });
+  one('pCoffeeStream',q=>rod(q,0.057,0,1,[0.41,0.195,0.074],6));
+  one('pCoffee',q=>{
+    coffeeCup(q);
     loft(q,[[0.56,0.4,0.4],[0.63,0.41,0.41],[0.7,0.36,0.36]],12,[0.97,0.92,0.79],false,true);
     rod(q,0.035,0.68,1.18,[0.095,0.23,0.17],6);
   });
@@ -553,13 +602,49 @@ function rpProps() {
   one('pTray', q => { loft(q, [[0, 1.7, 1.7], [0.16, 1.8, 1.8]], 16, [0.75, 0.77, 0.8], true, true); for (const [x, z] of [[0.6, 0.5], [-0.7, 0.3], [0, -0.8]]) loft(q, [[0.16, 0.26, 0.26,x,z], [1.1, 0.34, 0.34,x,z]], 8, [0.92, 0.74, 0.3], false, true); });
 }
 const RP_WHITE = [1, 1, 1];
+// Scan-space landmarks, centimetres before skinning. Centre X, eye line,
+// front of the eye sockets and the line where the lips meet. The eight scans
+// have different origins. This is independent of body scale, pose and hats.
+const RP_LANDMARKS = {
+  nathan:[0.15,172.05,10.50,165.45], manuel:[-7.95,175.40,10.00,168.26],
+  eric:[-1.68,172.57,10.65,165.65], tuan:[0.24,168.95,10.49,162.35],
+  sophia:[-3.48,157.67,3.96,151.02], carla:[0,161.58,10.07,154.89],
+  claudia:[0,170.79,11.12,164.42], lan:[0.04,171.48,11.39,164.68]
+};
+function rpExpression(row,name,ex,o,st,d,dt) {
+  const cfg=GAME_CONFIG.expression, far=LOWEND ? cfg.phone : cfg.range;
+  const mark=RP_LANDMARKS[name];
+  if (!mark || d>=far || REDUCED_MOTION || o.fp) return;
+  const weight=1-smooth01(d,far*0.62,far), act=o.act, t=G.t+ex.bo;
+  const phase=t%ex.blink;
+  const blink=smooth01(phase,0,cfg.close)*(1-smooth01(phase,cfg.close,cfg.close+cfg.open));
+  const talking=act==='talk' || act==='phone';
+  const beat=G.t-(st.at===undefined?G.t:st.at);
+  const pulse=0.5+0.5*Math.sin(beat*cfg.syllable+0.65*Math.sin(t*8));
+  const voice=talking ? (0.16+0.84*pulse)*(0.6+0.4*Math.sin(t*4.3))
+    : act==='eat' ? 0.2+0.16*Math.cos(beat*8) : 0;
+  const alarm=o.emo==='surprised' || act==='flinch';
+  const smile=alarm ? 0 : o.emo==='happy' ? 1 : talking ? 0.32 : act==='listen' ? 0.21 : 0;
+  const brow=alarm ? 1 : o.emo==='angry' ? -0.7 : talking ? 0.15+0.24*Math.sin(t*4.3) : act==='listen' ? 0.24 : 0;
+  const k=1-Math.exp(-dt*cfg.response);
+  st.jaw=lerp(st.jaw||0,voice,k); st.smile=lerp(st.smile||0,smile,k);
+  st.brow=lerp(st.brow||0,brow,k);
+  // Third root texel after rpDress. Last texel after five wound positions.
+  const D=RP3.data, i=row*RP3.W*4;
+  D[i+8]=weight*Math.max(blink,0.68*(o.flinch||0));
+  D[i+9]=weight*st.jaw; D[i+10]=weight*st.smile; D[i+11]=weight*st.brow;
+  D.set(mark,i+(RP_KD+8)*4);
+}
 function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   const civ = !look.role && look !== P.look && !F && !look.uni, h = ex.h, soft = c => { const g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [c[0] * 0.7 + g * 0.22 + 0.05, c[1] * 0.7 + g * 0.22 + 0.05, c[2] * 0.7 + g * 0.22 + 0.05]; };
   const top = F && F.jacket ? F.jacket : look.shirt;
   const TN = look.tien, dS = TN ? TN.c : civ && h % 10 > 6 ? null : civ || look.ao0 && look.ao0.shirt ? soft(rgb01(top)) : rgb01(top), dP = TN ? TN.t : civ && h % 7 > 3 ? null : civ ? soft(rgb01(look.pants)) : rgb01(look.pants);
   const lod = L.d, r0 = RP3.rows;
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
-  if (RP3.rows > r0) rpDress(r0,look,ex,st,lod,L.dt);
+  if (RP3.rows > r0) {
+    rpDress(r0,look,ex,st,lod,L.dt);
+    if (!lie && look!==P.look) rpExpression(r0,RPD.m[mi].name,ex,o,st,lod,L.dt);
+  }
   if (lod > 420) return;
   // nu_ao_dai is cut for the female scans. A forced character model can
   // retain the outfit of the passer-by it replaced (including a man's suit).
@@ -603,8 +688,19 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   if (!A && st.W && st.W[13] > 0.5 && st.pa > 0.5) at(PM.pCane, 'R', 0, 0, 0, 0, -(st.cane || 0), 0);
   if (!A) return;
   if (A==='pour') {
-    at(PM.pCoffee,'L',0.22,0.08,0);
-    at(PM.pPitcher,'R',0.24,0.12,0,0,0,1.15*(st.pour||0));
+    const pour=st.pour||0;
+    at(PM.pOpenCoffee,'L',0.22,0.08,0);
+    // Follow the final world transforms of both palms, even when the torso leans.
+    const cx=_O[3]+0.59*_O[1], cy=_O[7]+0.59*_O[5], cz=_O[11]+0.59*_O[9];
+    at(PM.pPitcher,'R',0.24,0.12,0,0,0,1.15*pour);
+    if (pour>0.65) {
+      const x=_O[3]+0.61*_O[1]+0.41*_O[2], y=_O[7]+0.61*_O[5]+0.41*_O[6], z=_O[11]+0.61*_O[9]+0.41*_O[10];
+      if (y>cy) {
+        m34(_Lc,cx,cy,cz,0,0,0,smooth01(pour,0.63,0.91));
+        _Lc[1]=x-cx; _Lc[5]=y-cy; _Lc[9]=z-cz;
+        instPushM(PM.pCoffeeStream,_Lc,1,1,1,0);
+      }
+    }
   }
   else if ((A==='carryCup' && o.hasCup!==false) || A==='sipCoffee' || (A==='collectCup' && o.hasCup)) at(PM.pCoffee,'R',0.2,0.08,0,0,(st.tip||0)*0.38,0);
   else if (A === 'phone') at(PM.pPhone, 'R', 0, 0.35, 0, Math.PI / 2, 0.25, 0); else if (A === 'text') at(PM.pPhone, 'R', 0.2, 0.5, 0.3, 0, -0.75, 0);

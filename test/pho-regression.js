@@ -64,7 +64,7 @@ url.searchParams.delete('ben');
         WEATHER.pick=WEATHER.kind='clear'; G.clock=G.clockLock=15*60;
         G.cloud=G.rain=G.wet=G.fog=0;
         storyPlace(2899,3667,0);
-        const camera=()=>{CAM.eye=[2979,16,3640]; CAM.tgt=[2985,12,3667]; CAM.fovY=0.76;};
+        const camera=()=>{CAM.eye=[2983.2,17.6,3653.7]; CAM.tgt=[2985,13.1,3667]; CAM.fovY=1.04;};
         const cafe=BEN_CREWS[0];
         for(let i=0;i<900;i++){
           tickGame(1);
@@ -74,8 +74,9 @@ url.searchParams.delete('ben');
           QB.decN.count=QB.decA.count=QB.billN.count=QB.billA.count=QB.beam.count=0;
           drawWorldDynamic();
           if(staff.job.t<0.7) {
+            EL.hud.hidden=true; // hide the HUD for a clean capture of both workers' hands
             render(); drawMini();
-            return {stage:staff.job.stage,client:cafe.order?.job.stage,pitcher:PM.pPitcher.count,coffee:PM.pCoffee.count};
+            return {stage:staff.job.stage,client:cafe.order?.job.stage,pitcher:PM.pPitcher.count,coffee:PM.pOpenCoffee.count,stream:PM.pCoffeeStream.count,distinct:rpOf(staff.look)!==rpOf(cafe.order.look)};
           }
         }
         throw Error('No coffee order observed');
@@ -83,9 +84,12 @@ url.searchParams.delete('ben');
       console.log('coffee',shot);
       await page.waitForFunction(()=>!EL.fade.classList.contains('on') && +getComputedStyle(EL.fade).opacity===0);
       await page.screenshot({path:path.join(process.env.NPC_SHOTS,'npc-cafe.png')});
+      await page.evaluate(()=>{EL.hud.hidden=false;});
       assert.equal(shot.client,'collect');
       assert.equal(shot.pitcher,1);
-      assert.ok(shot.coffee>=1);
+      assert.equal(shot.coffee,1);
+      assert.equal(shot.stream,1);
+      assert.equal(shot.distinct,true);
     }
     if(process.env.PHO_SHOTS) {
       // Two ordinary streets with perpendicular axes and different weather.
