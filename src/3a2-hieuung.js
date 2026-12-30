@@ -29,6 +29,9 @@ void main() {
   // At grazing angles a pixel spans several ripples. Attenuate the short
   // wavelengths first to keep the skyline reflection stable while driving.
   float spread = smoothstep(0.8,6.0,length(fwidth(p)));
+  // The sheltered canal has short ripples, not the offshore swell.
+  float canal=(1.0-smoothstep(380.0,490.0,abs(p.x-2665.0)))*(1.0-smoothstep(140.0,192.0,abs(p.y-3300.0)));
+  k*=1.0-canal*(0.73-0.41*uRain);
   vec2 slope = a.xy*0.39 + b.xy*(0.32-0.16*spread) + c.xy*(0.235-0.22*spread);
   vec3 n = normalize(vec3(slope*k*(1.0-0.3*spread),1.0).xzy);
   float NV = max(dot(n, V), 0.02), fr = 0.02 + 0.98 * pow(1.0 - NV, 5.0); fr = min(fr, 0.82);
@@ -53,7 +56,8 @@ void main() {
       vec3 bank = textureLod(uScene,hu,0.0).rgb*0.5+(textureLod(uScene,hu-blur,0.0).rgb+textureLod(uScene,hu+blur,0.0).rgb)*0.25;
       rf = mix(rf, bank, e.x * e.y * (0.77-0.24*spread)); }
   }
-  vec3 col = mix(body, rf, fr);
+  body=mix(body,lit*vec3(0.16,0.255,0.228),canal*0.65);
+  vec3 col = mix(body, rf, fr*(1.0-0.24*canal));
   // the sun's glitter
   vec3 H = normalize(V + uGl); float g = pow(max(dot(n, H), 0.0), 420.0) + pow(max(dot(n, H), 0.0), 60.0) * 0.035; col += uGc * g * 3.2 * (1.0 - far * 0.5);
   // foam: a broken line that runs up and down the shore, streaks on the crests when it blows

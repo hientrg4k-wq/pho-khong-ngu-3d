@@ -140,6 +140,26 @@ function xeGet(k) {
   if (XE.wait.indexOf(k) < 0) XE.wait.push(k); return null;
 }
 function xeOf(v) { return typeof XED === 'undefined' || v.boat ? null : xeGet(XE.alias[v.model] || v.model); }
+// The Bến 07 menu offers the car immediately. Start its existing lazy bundle
+// here, even when the title render is paused. A cached script can be a blob
+// URL, so look for the data itself on load. xeTick can win this race safely.
+function xeBenWarmup() {
+  if (!BEN_DEMO || !gl || !XE.on || XE.warming || XE.M.sedan_lux) return;
+  const stop = () => {
+    document.removeEventListener('load', prime, true);
+    clearTimeout(XE.warming); XE.warming = 0;
+  };
+  function prime() {
+    if (typeof XED === 'undefined') return;
+    stop();
+    if (XE.on && XED.sedan_lux && !XE.M.sedan_lux && !gl.isContextLost())
+      XE.M.sedan_lux = xeBuild('sedan_lux');
+  }
+  if (typeof XED !== 'undefined') { prime(); return; }
+  document.addEventListener('load', prime, true);
+  XE.warming = setTimeout(stop, 30000);
+  if (!XE.asked) { XE.asked = true; BOOT.more('xedata'); }
+}
 // Limit work to one upload per frame. Get the car we just entered first,
 // the cockpit next and then the closest requested mesh. This avoids assigning
 // expensive decodes to distant, off-screen traffic at a busy intersection.
@@ -189,21 +209,70 @@ const XE_PLATE = {
   hatch_ac:[-18.52,7.12],hatch_mi:[-15.86,5.16],suv:[-21.23,8.42],suv_lx:[-23.61,7.8],
   mpv_gd:[-20.84,8.19],taxi_gd:[-20.99,8.19],pickup:[-23.15,8.13],pickup_lb:[-23.45,9.25]
 };
-function xeRear(v,X) {
+function xePlates(v,X,L) {
   const anchor=XE_PLATE[X.k];
-  if (!anchor || v.wreck || (v.dmgZ && v.dmgZ[1]>.5)) return;
+  if (!anchor || v.wreck) return;
   const x=CAM.eye[0]-v.x,z=CAM.eye[2]-v.y;
-  if (x*_XB[0]+z*_XB[8]>=0 || x*x+z*z>(LOWEND?110*110:180*180)) return;
+  if (x*x+z*z>(LOWEND?110*110:180*180)) return;
   if (LOWEND && v!==P.car) return;
+  const forward=x*_XB[0]+z*_XB[8], front=forward>=0;
+  if (v.benSedan && X.k==='sedan_lux') {
+    // At oblique angles the wraparound tips of both lenses can be visible.
+    if (forward>-35 && !(v.dmgZ && v.dmgZ[0]>.5)) {
+      if (!XE.daylight) XE.daylight=glInst(xeBenLens(true),1);
+      instPushM(XE.daylight,_XB,L.c[0],L.c[1],L.c[2],v.driver ? L.f : 0);
+    }
+    if (forward<35 && !(v.dmgZ && v.dmgZ[1]>.5)) {
+      if (!XE.stoplight) XE.stoplight=glInst(xeBenLens(false),1);
+      instPushM(XE.stoplight,_XB,1,1,1,v.driver ? L.r : 0);
+    }
+  } else if (front) return;
+  if (v.dmgZ && v.dmgZ[front?0:1]>.5) return;
   const slot=((v.id || 0)>>>0)%4, plates=XE.plates || (XE.plates=[]);
   if (!plates[slot]) {
     const mesh=new Geo();
     xePlateGeometry(mesh,0,0,['30A26791','29A40732','30A15926','29A30587'][slot]);
     plates[slot]=glInst(mesh,20);
   }
-  m34(_XL,anchor[0],anchor[1],0,0,0,0,1);
+  // Rotate the whole stamping so the front number reads left to right.
+  if (front) m34(_XL,24.16,4.25,0,Math.PI,0,0,1);
+  else m34(_XL,anchor[0],anchor[1],0,0,0,0,1);
   m34mul(_XO,_XB,_XL);
-  instPushM(plates[slot],_XO,1,1,1,v.driver?R3.night*.37:0);
+  instPushM(plates[slot],_XO,1,1,1,!front && v.driver?R3.night*.37:0);
+}
+// Profiles sampled along the sedan_lux lamp housings in model space.
+// The two sides share the same cross sections, including the curved tail.
+function xeBenLens(front) {
+  const g=new Geo(), white=[.84,.93,1], red=[1,.065,.038];
+  for (const s of [-1,1]) {
+    let a,b;
+    function strip(p,q,n,c) {
+      if (a) g.quad(a,b,q,p,n,c);
+      a=p; b=q;
+    }
+    if (front) {
+      for (let i=0;i<=20;i++) {
+        const t=i*TAU/20,u=Math.cos(t),v=Math.sin(t);
+        const at=r=>[20.68-.08*r*u-.18*r*v,7.43+r*v,s*(6.97+r*u)];
+        strip(at(.21),at(.334),[1,.18,.08*s],white);
+      }
+      a=null;
+      for (const [z,x] of [[6.08,22.5],[6.3,22.31],[6.65,22.09],[7,21.98],[7.22,22.05]])
+        strip([x,3.81,s*z],[x,4.02,s*z],[1,0,.4*s],white);
+    } else {
+      // Outer and inner edges of a single continuous light guide.
+      for (const [x,y,z,dy,dz] of [
+        [22.73,9.27,3.06,.105,0],[22.43,9.24,4.5,.105,0],[22.15,9.25,5.6,.105,0],
+        [22.02,9.24,6,.105,0],[21.76,9.19,6.5,.105,0],[21.58,9.05,6.92,.095,.04],
+        [21.49,8.75,7.15,.05,.085],[21.55,8.26,7.23,0,.095],[21.63,7.84,7.22,-.055,.08],
+        [21.75,7.6,7,-.08,.035],[22.15,7.57,6.2,-.075,0],[22.26,7.57,5.95,-.05,0]
+      ]) {
+        const dx=.2*dy+.64*dz;
+        strip([-x+dx,y+dy,s*(z+dz)],[-x-dx,y-dy,s*(z-dz)],[-1,.2,s*(z<6?.24:.6)],red);
+      }
+    }
+  }
+  return g;
 }
 function xeDraw(v, X, lift, roll, col, L) {
   m34(_XB, v.x, lift, v.y, v.a, v._pitch, roll, 1);
@@ -213,7 +282,7 @@ function xeDraw(v, X, lift, roll, col, L) {
   const near = inside || open || ((v===P.car || dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < range) && p.trim !== null && p.paint.count < p.paint.max);
   X.near = near; XE.drawn++; instPushM(X.sh, _XB, 1, 1, 1, 0);
   if (!near) { XE.far++; instPushM(p.far, _XB, r0, r1, r2, em); xeLamps(v, X, L); if (X.k === 'bus_ph') xeBusWheels(v, X, lift, roll, w); return; }
-  if (!inside && !X.moto && GFX.level !== 'low') xeRear(v,X);
+  if (!inside && !X.moto && GFX.level !== 'low') xePlates(v,X,L);
   const put = inside && X.fit ? xeOwn : instPushM;   // looked out of: cut away where the cabin is
   put(p.paint, _XB, r0, r1, r2, em); if (p.trim) put(p.trim, _XB, r0, r1, r2, em);
   if (p.pan) instPushM(p.pan, _XB, 0, 0, 0, -0.95);
@@ -282,20 +351,42 @@ function xeRimBuild() {
   ring(lip, 0, 0, 0.68, 0.012, 0.697, -0.044, 36, dark);
   XE.rimHub = glInst(hub, 64); XE.rimLip = glInst(lip, 64);
 }
-function xeRimDraw(face, radius, rim) {
+// A thin turned edge on each fork of sedan_lux's ten spokes. Coordinates
+// follow the original wheel0 mesh in axle space so the caps spin with it.
+function xeBenSpokes() {
+  const g=new Geo(), metal=[.60,.63,.66];
+  for (let i=0;i<10;i++) for (const side of [-1,1]) {
+    const angle=i*TAU/10, tilt=side*.32;
+    const normal=[-Math.sin(angle)*tilt,Math.cos(angle)*tilt,1];
+    let a,b;
+    for (const [r,offset,width,z] of [[.88,.084,.047,.841],[1.06,.092,.04,.855],[1.60,.138,.032,.944],[2.04,.189,.028,1.035]]) {
+      const point=d=>[r*Math.cos(angle+side*d),r*Math.sin(angle+side*d),z];
+      const p=point(offset-width),q=point(offset+width);
+      if (a) g.quad(a,b,q,p,normal,metal);
+      a=p; b=q;
+    }
+  }
+  return g;
+}
+function xeRimDraw(face, radius, rim, ben) {
   if (!XE.rimHub) xeRimBuild();
   // _XO maps wheel-local space to the rolling tyre. Both sides use outward-facing +Z.
   m34(_XL, 0, 0, face.hub, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
   instPushM(XE.rimHub, _XI, 1, 1, 1, 0);
   m34(_XL, 0, 0, face.lip, 0, 0, 0, radius); m34mul(_XI, _XO, _XL);
   instPushM(XE.rimLip, _XI, rim[0], rim[1], rim[2], 0);
+  if (ben) {
+    if (!XE.spokes) XE.spokes=glInst(xeBenSpokes(),4);
+    instPushM(XE.spokes,_XO,rim[0],rim[1],rim[2],0);
+  }
 }
 function xeWheels(v, X, lift, roll, w) {
   const free = v.flip || v.upside || w || X.moto;
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w || X.moto ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0, rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
+  const ben = v.benSedan && X.k==='sedan_lux';
   const near = !free && !v.fallen && GFX.level !== 'low' && !xeInside(v) &&
-    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND ? 78 : 102);
+    dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND && !ben ? 78 : 102);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
     m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
@@ -303,7 +394,7 @@ function xeWheels(v, X, lift, roll, w) {
     if (near) {
       const x = _XO[3], y = _XO[11], r = q[3];
       qPush(QB.decN, x, slopeZ(v, x, y) + 0.31, y, v.a + (q[0] > 0 ? st : 0), 2.4 * r, 1.65 * r, ...atCell(AT.soft), 0.01, 0.008, 0.01, 0.79);
-      if (m.face && (GFX.level === 'high' || (!LOWEND && v===P.car)) && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim);
+      if (m.face && (GFX.level === 'high' || ((!LOWEND || ben) && v===P.car)) && (_XO[2] * (CAM.eye[0] - x) + _XO[10] * (CAM.eye[2] - y)) > -r) xeRimDraw(m.face, r, rim, ben);
     }
   }
 }
@@ -353,6 +444,9 @@ function xeDent(X, z) {
 }
 /* ---------- drawing them all ---------- */
 function xeReset() {
+  if (XE.spokes) XE.spokes.count=0;
+  if (XE.daylight) XE.daylight.count=0;
+  if (XE.stoplight) XE.stoplight.count=0;
   if(XE.plates) for(const plate of XE.plates) if(plate) plate.count=0;
   if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
 const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
@@ -403,6 +497,9 @@ function xeRender() {
     }
     if (X.dz) for (const q of X.dz) if (q) drawInst(q);
   }
+  if (XE.spokes && XE.spokes.count) drawInst(XE.spokes, _XAlloy);
+  if (XE.daylight && XE.daylight.count) drawInst(XE.daylight, _XG2);
+  if (XE.stoplight && XE.stoplight.count) drawInst(XE.stoplight, _XG2);
   if (XE.plates) for (const plate of XE.plates) if (plate && plate.count) drawInst(plate);
   if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
 }

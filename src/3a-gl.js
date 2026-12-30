@@ -244,7 +244,16 @@ vec3 cityLight(vec3 r, vec3 sky, float rough) {
     vec3 c = cl.rgb/max(cl.a,0.004);
     sky = mix(sky, min(c*c*2.0, vec3(1.5)), cl.a*0.72);
   }
-  if (uLocal < 0.5) return sky;
+  // Negative weights select the bank panorama. Reproject from the surface
+  // to a proxy around the capture, so the reflected curb slides with the car.
+  bool bank = uLocal<0.0;
+  if (bank) {
+    if (uTex!=3) return sky;
+    vec3 offset=vPos-vec3(2926.0,10.0,3504.0);
+    float range=mix(115.0,65.0,smoothstep(0.0,0.9,abs(r.z)));
+    float travel=r.y < -0.01 ? min(range, max(0.0,vPos.y)/(-r.y)) : range;
+    r=normalize(r*travel + vec3(clamp(offset.xz,vec2(-46.0),vec2(46.0)),offset.y).xzy);
+  } else if (uLocal<0.5) return sky;
   float d = max(abs(r.x), abs(r.z));
   if (d < 0.001 || abs(r.y) >= d) return sky;
   vec2 uv = abs(r.x)>abs(r.z) ? vec2(r.x>0.0 ? 0.0:2.0, r.z*sign(r.x)) :
@@ -252,7 +261,8 @@ vec3 cityLight(vec3 r, vec3 sky, float rough) {
   float v = r.y/d;
   vec2 st = vec2((uv.x+clamp(uv.y/d*0.5+0.5,0.022,0.978))*0.25,v*0.5+0.5);
   vec4 c = textureLod(uCityAtlas, st, rough*3.2);
-  return mix(sky, c.rgb, c.a*(1.0-smoothstep(0.72,1.0,abs(v))));
+  float k=bank ? -uLocal*(1.0-smoothstep(36.0,136.0,length(vPos.xz-vec2(2926.0,3504.0)))) : c.a;
+  return mix(sky, c.rgb, k*(1.0-smoothstep(0.72,1.0,abs(v))));
 }
 // GGX normal distribution, Schlick Fresnel and Smith masking, in linear light.
 // The rest of the scene uses display colours, so only this term is converted.
@@ -276,6 +286,28 @@ float cityNoise(vec2 p) {
   return mix(mix(cityHash(a),cityHash(a+vec2(1,0)),b.x),
              mix(cityHash(a+vec2(0,1)),cityHash(a+1.0),b.x),b.y);
 }
+${!alphaTest && !skin ? `// Canal road. Piecewise-linear displacement leaves sharp turns in the tar.
+// World units are decimetres. Fade thin branches before they become subpixel.
+float benZig(float t, float seed) {
+  vec2 a=vec2(floor(t),seed);
+  return mix(cityHash(a),cityHash(a+vec2(1.0,0.0)),fract(t))-0.5;
+}
+float benCrack(vec2 p, float px) {
+  float id=floor((p.x-2240.0)/96.0), h=cityHash(vec2(id,13.0));
+  float y=p.y-(h-0.5)*43.0;
+  float x=p.x-(2288.0+96.0*id)+(h-0.5)*23.0;
+  float extent=1.0-smoothstep(13.0,32.0,abs(y));
+  if (extent<=0.0 || abs(x)>32.0 || px>1.3) return 0.0;
+  float split=x+y*(0.4-fract(h*65.0)*0.8)+6.5*benZig(y*0.16,id)
+            +1.9*benZig(y*0.53,id+9.0)+0.51*benZig(y*1.92,id+25.0);
+  float fork=abs(split-y*(h>0.5 ? 0.85 : -0.85));
+  float branch=(1.0-smoothstep(0.025,0.09+px*0.56,fork))
+             *(1.0-smoothstep(3.0,12.0,y))*smoothstep(-0.4,0.0,y);
+  float width=0.09+0.12*extent;
+  float seal=1.0-smoothstep(width*0.48,width+px*0.60,abs(split));
+  return max(seal,branch*0.70)*extent*(1.0-smoothstep(0.13,1.3,px));
+}
+` : ''}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -310,7 +342,7 @@ float detMat(vec3 n) {
   return vCol.r > vCol.g * 1.25 && vCol.r > vCol.b * 1.4 ? 9.0 : 7.0;  // red roofs: tiles, else concrete
 }
 void main() {
-  vec3 base = vCol; vec3 emi = vec3(0.0); float wm = 1.0;
+  float paintMask=0.0; vec3 base = vCol; vec3 emi = vec3(0.0); float wm = 1.0;
   // world-space screen derivatives, taken here where every pixel runs them (the detail branch is not uniform)
   vec3 dpx = dFdx(vPos), dpy = dFdy(vPos);
 ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(dot(uCab[0], w), dot(uCab[1], w), dot(uCab[2], w)); if (q.x > uCab[3].y && q.x < uCab[3].z && q.y > 1.0 && q.y < 13.35 && abs(q.z) < uCab[3].w) discard; }   // the body of the player's own car does not reach into the cabin (3z2-xethat.js)
@@ -322,7 +354,7 @@ ${alphaTest ? `  if (uCab[3].x > 0.0) { vec4 w = vec4(vPos, 1.0); vec3 q = vec3(
     if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= k) discard;
   }
 ` : ''}  if (uTex == 1) { vec3 t = texture(uMap, vUV).rgb; base *= t; emi = texture(uEmi, vUV).rgb * uEmiK; wm = smoothstep(0.8, 0.95, dot(t, vec3(0.3333))); }
-  else if (uTex == 3) { vec4 t = texture(uMap, vUV); base = t.rgb * mix(vec3(1.0), vCol, clamp((t.a - 0.2) * 1.25, 0.0, 1.0)); if (vEm < 0.0) base *= 1.0 + vEm; }   // real-looking vehicles: alpha = how much of the paint colour (3z2-xethat.js)
+  else if (uTex == 3) { vec4 t = texture(uMap, vUV); paintMask=clamp((t.a-0.2)*1.25,0.0,1.0); base=t.rgb*mix(vec3(1.0),vCol,paintMask); if (vEm < 0.0) base *= 1.0 + vEm; }   // real-looking vehicles: alpha = how much of the paint colour (3z2-xethat.js)
   else if (uTex == 2) { vec4 t = texture(uMap, vUV); ${alphaTest ? `
     if (uLeaf > 0.0) {
       // leaves right in front of the camera thin out, so a tree never covers the whole view
@@ -478,6 +510,53 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
       n=normalize(mix(n,vec3(0.0,1.0,0.0),0.18+wet*0.72));
       rough=mix(0.83,0.23,wet);
     }
+${!alphaTest && !skin ? `    // Cross section follows buildStreets: 37 asphalt, 3 gutter, raised
+    // kerb and a paved promenade. Stop at the car park and keep the guide tiles.
+    if (district>0.0 && uFinish>0.0 && uDetK>0.0 && vNor.y>0.82 &&
+        vPos.y>0.0 && vPos.y<1.2 && abs(vPos.z-3520.0)<66.0) {
+      vec2 p=vPos.xz-vec2(0.0,3520.0);
+      float w=abs(p.y), px=max(length(dpx.xz),length(dpy.xz));
+      float k=district*uDetK, detail=1.0-smoothstep(0.33,2.4,px);
+      float block=smoothstep(38.0,61.0,abs(mod(p.x+220.0,440.0)-220.0));
+      if (street && w<40.0) {
+        // Warm aged aggregate, polished tracks and occasional darker repairs.
+        // Use the existing asphalt photo to vary wear along the painted lines.
+        float grit=clamp(base.g/max(vCol.g,0.01)-1.0,-0.55,0.55);
+        float age=cityNoise(p*vec2(0.046,0.23));
+        float lane=abs(abs(w-15.0)-6.5+(age-0.5)*1.3);
+        float wheel=(1.0-smoothstep(0.6,2.6+px,lane))*block*detail;
+        float chips=clamp(-grit*1.85+0.28*(age-0.5),0.0,1.0);
+        if (vCol.r>0.5) {
+          base*=1.0-k*(0.08+chips*0.55+wheel*0.16);
+        } else {
+          float edge=block*smoothstep(31.0,37.0,w);
+          float oil=smoothstep(0.68,0.96,age+grit*0.16)*detail;
+          float tar=benCrack(p,px);
+          float tone=dot(base,vec3(0.3,0.6,0.1));
+          vec3 road=tone*vec3(1.29,1.25,1.20)*(1.0-0.10*wheel-0.21*oil-0.23*edge);
+          road*=1.0-tar*(0.53+grit*0.14);
+          base=mix(base,road,k);
+          n=normalize(mix(n,vec3(0.0,1.0,0.0),k*(0.17*wheel+0.32*oil+0.36*tar)));
+          rough*=1.0-k*(0.09*wheel+0.21*oil+0.17*tar);
+        }
+      } else if (abs(vMat-2.0)<0.5 && w>42.0 && vCol.b>0.35) {
+        // 60 cm slabs. The four-by-four photograph and its normal map already
+        // share the material array. Footprints filter the recessed joints.
+        vec2 uv=vec2(p.x,-p.y)/24.0;
+        vec2 gx=dpx.xz*vec2(1.0,-1.0)/24.0, gy=dpy.xz*vec2(1.0,-1.0)/24.0;
+        vec3 slab=textureGrad(uDetA,vec3(uv,2.0),gx,gy).rgb*2.0;
+        vec2 bump=textureGrad(uDetN,vec3(uv,2.0),gx,gy).xy*2.0-1.0;
+        vec2 dist=abs(fract(uv*4.0+0.5)-0.5)*6.0;
+        float gap=(1.0-smoothstep(0.018,0.09+px*0.48,min(dist.x,dist.y)))*detail;
+        float tint=1.0+0.11*(cityHash(floor(uv*4.0))-0.5)*detail;
+        base=mix(base,slab*vec3(0.70,0.67,0.62)*tint*(1.0-0.31*gap),k);
+        n=normalize(mix(n,vec3(bump.x,1.0,-bump.y),k));
+      } else if (w>36.8 && w<42.3 && abs(vMat-7.0)<0.5) {
+        float stain=cityNoise(p*vec2(0.19,0.55));
+        base*=1.0-k*block*(0.06+0.32*stain*(1.0-smoothstep(0.0,2.5,abs(w-39.6))));
+      }
+    }
+` : ''}
     if (district>0.0 && uBen.w>0.02 && wet>0.05 && uDayAir>0.0) {
       // Raindrop rings have independent birth times. Fade before the rings
       // become sub-pixel. Avoid this per-pixel animation on phones.
@@ -573,7 +652,16 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
         fr+=0.19*uGloss;
         col*=1.0-0.08*uGloss;
       }
-      col = mix(col, env, min(0.9,fr * uGloss)) + spec * uGloss;
+      vec3 finish = mix(col, env, min(0.9,fr * uGloss)) + spec * uGloss;
+      if (district>0.0 && uTex==3 && uGloss>=0.48 && vEm>=0.0) {
+        // Transparent lacquer over coloured paint. Reflect in linear light.
+        float glint=pow(clamp(1.0-dot(n,V),0.0,1.0),5.0);
+        float pane=step(0.001,uAlpha);
+        float clear=mix(0.155+0.61*glint,0.66+0.32*glint,pane);
+        vec3 reflected=sqrt(mix(col*col,env*env,clear))+min(spec,vec3(1.9))*0.66;
+        finish=mix(finish,reflected,district*max(paintMask,pane));
+      }
+      col=finish;
     }
     if (cwall > 0.0) gls = 1.0;
     if (gls > 0.0) {
@@ -601,7 +689,11 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
   float air = clamp((viewDepth-60.0)/max(300.0,uFog.x),0.0,1.8);
   f += (1.0-f)*uDayAir*air*(0.16+0.07*max(dot(normalize(vPos-uCam),uSunDir),0.0));
   // uAlpha > 0: see-through (premultiplied, blended ONE / ONE_MINUS_SRC_ALPHA); 0 = solid
-  vec3 fc = mix(col, fogC(vPos), f);
+  // Bright humid air softens the far bank without washing out the car.
+  float riverAir=uBen.x*(1.0-uBen.y)*(1.0-uBen.z)*(1.0-uBen.w);
+  float mist=riverAir*smoothstep(112.0,610.0,viewDepth);
+  vec3 fc = mix(col, fogC(vPos), f+(1.0-f)*mist*0.29);
+  fc+=riverAir*vec3(0.035,0.029,0.019)*(1.0-smoothstep(0.0,0.38,dot(fc,vec3(0.3,0.6,0.1))));
   oCol = uAlpha > 0.0 ? vec4(fc * uAlpha, uAlpha) : vec4(fc, 1.0);
 }`;
 // ground decals: instanced quads lying flat
@@ -1100,8 +1192,9 @@ function useProg(P) {
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
-    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, CITY_ENV.tex ? 1 : 0);
+    const photo=BEN_IR.reflection>0.001;
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex ? 1 : 0);
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
     gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);

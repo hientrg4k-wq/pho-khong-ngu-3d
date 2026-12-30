@@ -215,9 +215,18 @@ function drawMini() {
   c.setTransform(1, 0, 0, 1, 0, 0);
   const pos = (x, y) => { const dx = (x - cx) * sc, dy = (y - cy) * sc; return [S / 2 + dx * ct - dy * st, S / 2 + dx * st + dy * ct]; };
   drawRaceTrack(c, pos, u, S);
+  const circular = P.car && P.car.benSedan && !P.car.dead;
   const blip = (x, y, col, r, edge) => {
     let [bx, by] = pos(x, y); const m = 7 * u, out = bx < m || bx > S - m || by < m || by > S - m;
-    if (out && !edge) return; bx = clamp(bx, m, S - m); by = clamp(by, m, S - m);
+    if (circular) {
+      const dx=bx-S/2, dy=by-S/2, len=Math.hypot(dx,dy);
+      if (len>S/2-m) {
+        if (!edge) return;
+        const k=(S/2-m)/len; bx=S/2+k*dx; by=S/2+k*dy;
+      }
+    } else {
+      if (out && !edge) return; bx = clamp(bx, m, S - m); by = clamp(by, m, S - m);
+    }
     c.fillStyle = col; c.beginPath(); c.arc(bx, by, r * u, 0, TAU); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 1.2 * u; c.stroke();
   };
   const zm = ZG.on;

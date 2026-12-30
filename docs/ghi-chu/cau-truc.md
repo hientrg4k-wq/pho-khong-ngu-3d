@@ -214,6 +214,12 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 
 ## Phố ven kênh Bến 07
 
+`src/0-config.js` tập trung các thông số. `GAME_CONFIG.quay` định vị xe, đặt giờ và điều khiển góc quay ban đầu. `benOrbitTick` trong `3d-view.js` nhường điều khiển khi tăng ga, xoay máy, đổi góc hoặc xuống xe. Trong chế độ giảm chuyển động, máy đứng yên khi xe dừng. Các đèn, biển số và nan mâm của xe dùng tọa độ đo trên mẫu sedan_lux trong `3z2-xethat.js`.
+
+`benQuay` dùng phần va chạm sẵn có dọc 77 mét bờ kênh. Ảnh phản chiếu tĩnh gồm bốn góc nhìn 90 độ, chỉ dùng gần điểm xuất phát khi trời sáng. Để cập nhật sau khi sửa cảnh, chạy `node tools/ben-reflection.js > /tmp/ben-reflection.webp` trên bản dựng cục bộ, kiểm tra ảnh, thay `assets/ben-reflection.webp` rồi dựng lại. `build.js` nhúng ảnh vào cả hai trang. Bộ vẽ dùng lại bộ lấy mẫu của ảnh phản chiếu thành phố.
+
+`node test/ben-drive.js` kiểm tra thoát trận đánh, thử xe hai lần, góc tự xoay, lái, xuống và lên lại. Có thể đặt `BEN_VIEWS=1` và `BEN_SHOTS` để lưu thêm góc ngang và góc sau, `BEN_PHONE=1` để mô phỏng cảm ứng. `node test/pho-regression.js` kiểm tra bản chính bằng một hồ sơ trình duyệt mới với di chuyển, kinh nghiệm, điểm, gục, hồi sinh và chơi lại.
+
 `3y6-ben.js` đặt quầy cà phê, mái che, tủ kính, cống và vết nứt trong hai ô 5,8 và 6,8. Đồ vật dùng lưới sẵn có của từng khu. Lối thoát của nhân viên nằm ở phía nam quầy. Chạy `node test/ben-pho.js` để kiểm tra va chạm, lối đi và chỉ số lưới trên ba cấu hình.
 
 `src/3w1-mocap.js` chứa mẫu DeepMimic (Xue Bin Peng, MIT, ghi rõ nguồn và giấy phép trong tệp). Tạo lại bằng `python3 tools/make-mocap.py` với NumPy và SciPy. `3w2-gait.js` trộn dáng đi, chạy chậm và chạy nhanh cho người ở gần. `6zzs-vothuat.js` dùng đường cong đấm và đá, giữ nguyên thời điểm trúng đòn. Tay cầm súng vẫn dùng động học nghịch. Kiểm tra bằng `node test/ben-mocap.js` và `node test/vo-dongtac.js`.
@@ -222,7 +228,7 @@ Biến toàn cục hay dùng: `G` (trạng thái game), `P` (người chơi), `v
 
 Trong `src/6zj-citylife.js`, `BEN_CREWS` quản lý năm nhóm dân cư theo ca. `benCrash` và `panicAround` gọi `benAlarm` để ngắt lượt giao dịch và cho người trong khu tìm chỗ tránh. Chạy `node test/ben-life.js` để kiểm tra cả hai cấu hình với đủ xe trong bãi.
 
-`?ben=1` bật chế độ tham quan. `benMenu` và `benVisit` trong `6zzx-modau.js` mở ba cảnh. Trận ở bãi xe sử dụng lại nhiệm vụ mở đầu từ giai đoạn đánh nhau. `benOrder` trong `6zk-hangout.js` dùng giá, tiền và hồi máu của hệ thống quán. Dùng `gameProgress` trong `2-game.js` cho dữ liệu tiến trình để chế độ tham quan không đọc hoặc ghi các ô lưu. Thiết lập âm thanh và đồ họa của trình duyệt vẫn có hiệu lực.
+`?ben=1` bật chế độ tham quan. `benMenu` và `benVisit` trong `6zzx-modau.js` mở bốn cảnh. Trận ở bãi xe sử dụng lại nhiệm vụ mở đầu từ giai đoạn đánh nhau. `benOrder` trong `6zk-hangout.js` dùng giá, tiền và hồi máu của hệ thống quán. Dùng `gameProgress` trong `2-game.js` cho dữ liệu tiến trình để chế độ tham quan không đọc hoặc ghi các ô lưu. Thiết lập âm thanh và đồ họa của trình duyệt vẫn có hiệu lực.
 
 Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Chromium. Có thể truyền URL bản dựng cục bộ làm đối số đầu, đặt `BEN_PHONE=1` để mô phỏng màn hình cảm ứng và `BEN_SHOTS` là thư mục có sẵn để lưu ảnh.
 

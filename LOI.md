@@ -2,10 +2,16 @@
 
 Ghi cách tái hiện, kết quả quan sát, phạm vi và tình trạng kiểm tra. Lỗi nằm ngoài việc đang làm chỉ được ghi nhận tại đây.
 
-## Bến 07 · Bản lái xe đang phát triển
+## Bến 07 · Đã kiểm tra
 
-Các lỗi sau được phát hiện khi rà soát mã trước khi phát hành. Cần xác nhận lại bằng bản chơi.
+Đã kiểm tra bằng Chromium với `test/ben-drive.js`. Môi trường cảm ứng mô phỏng màn hình 956 × 440, chưa chạy trên iPhone vật lý.
 
-- **B07-01 · Giao diện cảm ứng** — Vào lái xe trên màn hình ngang 956 × 440. Quy tắc ẩn tốc độ cũ trùng với việc ẩn đồng hồ tròn. Giờ có thể che các nút góc phải.
-- **B07-02 · Chuyển cảnh** — Thoát trận đánh rồi chọn lái xe. Trạng thái nhiệm vụ cũ có thể đổi lại giờ hoặc giữ xe của lượt trước.
-- **B07-03 · Góc máy** — Xuống xe trong lúc máy quay đang xoay rồi lên lại. Góc tự động có thể tiếp tục từ lượt trước.
+- **B07-01 · Giao diện cảm ứng** — Vào lái xe trên màn hình ngang 956 × 440. Quy tắc ẩn tốc độ cũ trùng với việc ẩn đồng hồ tròn. Đã khôi phục chỉ báo tốc độ và tách đồng hồ khỏi các nút góc phải.
+- **B07-02 · Chuyển cảnh** — Thoát trận đánh rồi chọn lái xe. Đã dọn nhiệm vụ trước khi đặt giờ mới. Thử hai lượt chỉ có một sedan, giờ vẫn là 15 giờ 40.
+- **B07-03 · Góc máy** — Xuống xe trong lúc máy quay đang xoay rồi lên lại. Đã dừng góc quay cũ khi rời ghế lái.
+
+- **B07-04 · Hiệu ứng trúng đòn** — Khi chuyển ngay từ trận đánh sang lái xe, vệt đỏ của lượt cũ còn ở góc màn hình. Đã xóa hiệu ứng khi mở cảnh mới và kiểm tra số vệt còn lại bằng 0 trên bản máy tính.
+
+## Cần xác minh riêng
+
+- **PHO-01 · Mái nhà bờ bắc** — Từ làn phía nam kênh, nhìn qua lan can ở đoạn gần giao lộ phía tây Bến 07, có một mặt phẳng nâu trông như mái rời khỏi nhà. Ảnh thử mức Vừa cho thấy hiện tượng từ một số góc. Chưa xác định là do hình học hay do ẩn chi tiết ở xa. Chưa sửa.

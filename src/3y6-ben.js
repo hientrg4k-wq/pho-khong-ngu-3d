@@ -1,8 +1,8 @@
 /* Bến 07. One contiguous pilot district, parking lot 94 and its western
    neighbours. Geometry is built once in the existing street batches. */
 function benWeight(x,y) {
-  if (!(x>2230 && x<3120 && y>3470 && y<3980)) return 0;
-  const a = Math.min(1,(x-2230)/60,(3120-x)/60,(y-3470)/40,(3980-y)/50);
+  if (!(x>2230 && x<3120 && y>3400 && y<3980)) return 0;
+  const a = Math.min(1,(x-2230)/60,(3120-x)/60,(y-3400)/50,(3980-y)/50);
   return a*a*(3-2*a);
 }
 const benLamps = [
@@ -18,6 +18,77 @@ const BEN_WALLS = [
   [2980,3637,2986,3643,false], [2980,3697,2986,3703,false]
 ];
 for (const dims of BEN_WALLS) addSolid(...dims);
+
+// The 77 m waterfront section between the concrete parapets. Everything
+// sits on the existing river collider, leaving the tactile paving clear.
+function benQuay(S,x0,x1,z,rail) {
+  const first=2280, last=3050, bank=z+1.5;
+  const iron=[.125,.18,.167,18], trim=[.33,.35,.31,18], brass=[.75,.54,.26,18];
+  const stone=[.54,.52,.47,7], cap=[.74,.715,.65,7], dark=[.1,.135,.13,18];
+  // The beam reaches below water level. Both ends meet the old walls.
+  S.box(x0,.1,z-1.2,first,6,z+1.2,rail);
+  S.box(last,.1,z-1.2,x1,6,z+1.2,rail);
+  S.box(first,-8,bank-3,last,1.14,bank,stone,cap);
+  const h=bank-.72;
+  for(const y of [2.1,8.75,10.52]) {
+    const r=y===10.52?.37:.19;
+    S.box(first,y-r,h-r,last,y+r,h+r,iron,trim,true);
+  }
+  for(let x=first;x<=last;x+=35) {
+    S.box(x-.85,1.14,h-.8,x+.85,2.5,h+.8,trim);
+    S.box(x-.53,2.5,h-.5,x+.53,11.1,h+.5,iron);
+    S.box(x-.7,11.1,h-.67,x+.7,11.54,h+.67,dark,brass);
+    if(x===last) break;
+    const steps=LOWEND && !PHONE_HI ? 8 : 12;
+    for(let j=1;j<steps;j++) {
+      const u=x+j*35/steps;
+      tube(S,[u,2.18,h],[u,10.28,h],.24,.24,3,dark);
+    }
+    if((x-first)/35%4===2) {
+      // Planters cantilevered over the water, below the handrail.
+      const p=x+17.5;
+      S.box(p-8.6,4.4,h-4.7,p+8.6,7,h-.1,iron,[.22,.17,.09,5],true);
+      for(let k=-1;k<=1;k++) {
+        if(LEAF.on) leafCloud(p+k*5,8.5,h-2.5,3,.75,[.44,.59,.19],p*2+k,k?'bush':'bloom');
+        else S.ico(p+k*5,8,h-2.5,3.2,[.25,.37,.14],.63);
+      }
+    }
+  }
+  // Cast posts carry three opal globes. Use one light per fixture for the
+  // existing halo, night bounce and nearby moving light selection.
+  for(const x of [2315,2560,2805,2980]) {
+    const {thin:t,glow:l}=chunkAt(x,h).g, warm=[1,.943,.814];
+    S.box(x-2,1.14,bank-3,x+2,5.8,bank,stone,cap);
+    tube(t,[x,5.8,h],[x,50,h],1.06,.49,8,iron);
+    for(const y of [6,12,41,45.7]) {
+      const r=y<13?1.29:.86;
+      t.cyl(x,h,y,y+.61,r,8,brass,brass);
+    }
+    for(const d of [-1,1]) {
+      tube(t,[x,42.2,h],[x+d*5.55,46.5,h],.51,.28,6,iron);
+      t.cyl(x+d*5.55,h,46.4,47.3,1.24,7,iron);
+      l.ico(x+d*5.55,49,h,2.48,warm);
+    }
+    t.cyl(x,h,49.5,50.5,1.47,8,iron);
+    l.ico(x,52.6,h,3.1,warm);
+    LAMPHALO.push({x,y:52,z:h,s:20});
+    // Cant the banners toward westbound traffic. The unfixed hem curls
+    // gently along its lower edge, the upper cloth lies flat under the star.
+    const a=-.58, c=Math.cos(a), s=Math.sin(a);
+    const at=(u,y,w=0)=>[x+c*u-s*w,y,h+s*u+c*w];
+    t.rbox(x,h,a,20,.38,39.83,40.25,brass);
+    for(const d of [-1,1]) {
+      const u=d*5.42, left=u-3.93, right=u+3.93;
+      for(const face of [-1,1]) {
+        const n=[-s*face,0,c*face];
+        t.quad(at(left,30),at(right,30),at(right,40),at(left,40),n,[.79,.076,.075,20]);
+        t.quad(at(left,30),at(right,30),at(right,21.8,.23),at(left,21.8,.23),n,[.74,.061,.056,20]);
+        t.quad(at(left,21.8,.23),at(right,21.8,.23),at(right,21.42,.26),at(left,21.42,.26),n,brass);
+      }
+      pvStar(t,at(u,34.4),[c,0,s],[-s,0,c],2.5,PV_YEL);
+    }
+  }
+}
 
 function benEnamel(g,s) {
   const w=s.w,h=s.h, bg=s.color;

@@ -529,6 +529,13 @@ function hudUpdate(dt) {
   if (G.state === 'title') return;
   if (G.dispMoney !== G.money) { G.dispMoney += (G.money - G.dispMoney) * Math.min(1, dt * 7); if (Math.abs(G.money - G.dispMoney) < 600) G.dispMoney = G.money; }
   const zm = ZG.on;
+  if (BEN_DEMO) {
+    const touring = !!(P.car && P.car.benSedan && !P.car.dead);
+    if (HUDC.touring !== touring) {
+      EL.hud.classList.toggle('quay', touring); HUDC.touring=touring; sizeMini();
+    }
+    EL.hud.classList.toggle('quiet',touring && !G.stars && !G.mission);
+  }
   if (HUDC.zm !== zm) { HUDC.zm = zm; EL.hud.classList.toggle('zm', zm); }
   setText(EL.money, 'money', fmtMoney(Math.round(G.dispMoney / 1000) * 1000));
   if (HUDC.stars !== G.stars) { HUDC.stars = G.stars; starEls.forEach((s, i) => s.classList.toggle('on', i < G.stars)); EL.stars.setAttribute('aria-label', 'Mức truy nã ' + G.stars + ' trên 5'); }

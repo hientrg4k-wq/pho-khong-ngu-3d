@@ -160,6 +160,7 @@ function fnEnd(lines, k) {
 
 /* ---------- chú thích tiếng Việt cho từng file ---------- */
 const FILE_VN = {
+  '0-config.js': ['Cấu hình chung', 'Các thông số của trò chơi và máy quay.'],
   '3y6-ben.js': ['Khu phố Bến 07', 'Bãi xe, quầy cà phê, tủ trưng bày, mặt đường cũ và biên khu phố mẫu.'],
   'head.html': ['Phần đầu trang', 'Tiêu đề trang, font chữ và toàn bộ CSS: kiểu chữ HUD, menu, các màn hình (gara, cửa hàng, lưu game...), nút cảm ứng trên điện thoại và cách chúng ẩn/hiện theo lúc đi bộ hay lái xe.'],
   'body.html': ['Khung trang (DOM)', 'Các phần tử HTML của game: canvas 3D #game, lớp vẽ 2D #ovl phía trên, HUD (tiền, sao truy nã, đồng hồ, bản đồ nhỏ), màn hình chính, menu tạm dừng, gara, cửa hàng, ô lưu game, thông tin game, và các nút bấm cảm ứng.'],

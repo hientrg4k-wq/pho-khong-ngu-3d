@@ -408,7 +408,12 @@ function buildRegion(r) {
     const [a0, , a1] = clip(gg.x0, 0, gg.x1, 0);
     g.flat(a0, gg.y0, a1, I.y0, 0.1, cc('walk')); g.flat(a0, I.y1, a1, gg.y1, 0.1, cc('walk'));
     const rail = rgb01('#e6e0d2');
-    for (const z of [I.y0 + 1.5, I.y1 - 1.5]) { const x0 = Math.max(I.x0, -SHORE), x1 = Math.min(I.x1, SPAN + SHORE); if (x1 > x0) S.box(x0, 0.1, z - 1.2, x1, 6, z + 1.2, rail); }
+    for (const z of [I.y0 + 1.5, I.y1 - 1.5]) {
+      const x0 = Math.max(I.x0, -SHORE), x1 = Math.min(I.x1, SPAN + SHORE);
+      if (x1 <= x0) continue;
+      if (z === 3452.5 && x0 <= 2280 && x1 >= 3050) benQuay(S, x0, x1, z, rail);
+      else S.box(x0, 0.1, z - 1.2, x1, 6, z + 1.2, rail);
+    }
     return;
   }
   const [gx0, gz0, gx1, gz1] = clip(gg.x0, gg.y0, gg.x1, gg.y1);

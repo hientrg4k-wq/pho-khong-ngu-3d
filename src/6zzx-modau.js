@@ -165,10 +165,11 @@ function benMenu() {
   if (!BEN_DEMO) return;
   const play = $('playBtn');
   play.textContent = 'DẠO PHỐ LÚC CHIỀU';
+  xeBenWarmup();
   for (const id of ['loadBtn','newBtn','xfBtn','zomBtn','pSave','pLoad','zBest']) $(id).hidden = true;
   if ($('benRain')) return;
   document.querySelector('#title .kicker').textContent = 'BẾN 07 · KHU PHỐ MẪU';
-  document.querySelector('#title .tag').textContent = 'Gọi cà phê, lái xe dọc bờ kênh hoặc thử sức với ba người đòi nợ. Chơi thử ở đây không ghi vào bản lưu chính.';
+  document.querySelector('#title .tag').textContent = 'Lái xe ven kênh, ghé quán cà phê hoặc đối đầu ba người đòi nợ. Chơi thử ở đây không ghi vào bản lưu chính.';
   const buttons = document.createDocumentFragment();
   for (const [id, label, mode] of [['benRain','ĐÊM MƯA','rain'],['benFight','ĐÁNH Ở BÃI XE','fight']]) {
     const b = document.createElement('button');
@@ -176,27 +177,63 @@ function benMenu() {
     b.addEventListener('click', () => benVisit(mode));
     buttons.appendChild(b);
   }
+  const drive = document.createElement('button');
+  drive.id = 'benDrive'; drive.className = 'btn'; drive.textContent = 'LÁI XE VEN KÊNH';
+  drive.addEventListener('click', () => benVisit('drive'));
+  play.classList.add('ghost');
+  play.before(drive);
   play.after(buttons);
 }
 function benVisit(mode) {
   startGame(true);
   if (G.state !== 'play') return;
+  // Discard an abandoned encounter before its deferred cleanup can restore
+  // the old clock or trigger a retry during the next visit.
+  storyClean(false);
+  STORY.live=STORY.next=STORY.retry=STORY.ck=STORY.sub=null;
+  STORY.subs.length=STORY.subT=0;
+  MD.t=0;
+  if (MD.el) MD.el.hidden=true;
   // Transient staff state and alarms must not survive a trip to the title.
   G.fightT = 0;
+  HURT.dirs.length=HURT.splats.length=0;
+  HURT.beatT=P.hurtT=flashT=cam.shake=0;
+  EL.flash.style.opacity='0';
   for (const V of BEN_CREWS) {
     clDismiss(V); V.order = null; V.alarm = V.coolT = 0;
   }
   CL.t = 0;
   G.tut = 3;
-  toastQ.length = 0;
-  const rain = mode === 'rain';
+  toastQ.length = toastT = 0; toastCur = ''; EL.toast.hidden = true;
+  // Returning to the menu can leave a retired test car in the traffic pool.
+  for (let i=vehicles.length-1;i>=0;i--) if (vehicles[i].benSedan) removeVehicle(i);
+  const rain = mode === 'rain', driving = mode === 'drive';
   WEATHER.pick = WEATHER.kind = rain ? 'rain' : 'clear';
   const w = WX[WEATHER.kind];
-  G.clock = G.clockLock = rain ? 19*60+35 : 17*60+35;
+  G.clock = G.clockLock = rain ? 19*60+35 : driving ? GAME_CONFIG.quay.hour : 17*60+35;
   G.rain = w.rain; G.wet = rain ? 0.88 : 0; G.cloud = w.cloud; G.fog = w.fog; G.wind = w.wind;
   G.flash = G.thunderT = 0;
   weaponRestore({ w:'fist', a:{ pistol:48, shotgun:16 }, armor:50 });
   CAM.mode = 0;
+  if (driving) {
+    // Westbound lane on the south bank. Leave the cycle lane free.
+    storyPlace(GAME_CONFIG.quay.x,GAME_CONFIG.quay.y,Math.PI);
+    // Retire loose traffic and a previously driven hatch in this lane.
+    // The demo car is independent of the mission vehicle list.
+    for (let i=vehicles.length-1;i>=0;i--) {
+      const q=vehicles[i];
+      if (dist(q.x,q.y,P.x,P.y)<70 && (!q.keep || q.owned) && !q.mission && !q.riders?.length) removeVehicle(i);
+    }
+    const v = makeVehicle('sedan',P.x,P.y,P.a,{model:'sedan_lux',role:'player',color:GAME_CONFIG.quay.color});
+    v.keep = true;
+    v.benSedan = true;
+    v.owned = true;
+    enterCar(v,false);
+    // Begin at idle. Keep normal exhaust effects when actually driving.
+    v.pops=null;
+    benOrbitStart(v);
+    return;
+  }
   if (mode === 'fight') {
     // Reuse the opening encounter so it can continue into the chase.
     storyPlace(START.x+30, START.y+30, Math.atan2(20,40));
@@ -207,7 +244,7 @@ function benVisit(mode) {
   }
   storyPlace(2930,3681,0.025);
   const car = mdCar();
-  car.color = '#e8a33a';
+  car.color = '#e8a33a'; car.cols = vehColors(car);
   P.lastCar = car;
   toast(IN.touch ? 'Đến quầy và chạm ĐỘI để gọi món · chạm XE để lên xe' :
     'Đến quầy và nhấn G để gọi món · nhấn F cạnh xe để lái', 5);

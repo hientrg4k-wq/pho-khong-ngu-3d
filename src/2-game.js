@@ -1219,6 +1219,7 @@ function enterCar(v, jacked) {
 }
 function exitCar(forced) {
   const v = P.car; if (!v) return;
+  if (v.benOrbit) v.benOrbit=null;
   const sp = v.speed, wasPass = P.pass;
   if (wasPass) { P.pass = false; PASS.m = null; PASS.stop = ''; v.keep = false; v.ai = null; }
   v.driver = null; v.throttle = 0; v.steer = 0; v.hb = false; v.hornOn = false; v.boost = false; v.role = 'loose'; P.boostOn = false;

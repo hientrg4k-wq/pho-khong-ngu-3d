@@ -294,6 +294,18 @@ button{font:inherit;color:inherit}
 .touch #toast{bottom:auto;top:calc(var(--gt) + var(--mm) + 96px)}
 @media (min-width:761px){.touch #toast{top:calc(var(--gt) + 74px)}}
 
+/* Waterfront driving view. Leave both thumb zones and all actions available. */
+#hud.quay #tl{width:clamp(82px,15vmin,132px);gap:5px}
+#hud.quay #mini{width:100%;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #fff6,0 2px 10px #0008}
+#hud.quay .bars{gap:2px}
+#hud.quay .bars .bar{height:3px}
+#hud.quay #speed{display:block;font:700 13px/1.1 Arial,sans-serif;text-shadow:0 1px 3px #000,0 0 5px #000}
+#hud.quay.quiet :is(#stars,#money,.lvRow){display:none}
+#hud.quay.quiet #tr .row{gap:5px}
+#hud.quay #clock{font:600 12px/1.1 Arial,sans-serif;text-shadow:0 1px 3px #000,0 0 5px #000}
+body:not(.touch) #hud.quay #tl{top:auto;bottom:calc(var(--gb) + 8px);left:calc(var(--gl) + 8px)}
+body:not(.touch) #hud.quay #speed{position:absolute;bottom:18px;left:calc(100% + 16px);white-space:nowrap;font-size:16px}
+.touch #hud.quay #tl{width:clamp(68px,16vmin,104px)}
 /* screens */
 /* a menu is open: the street's HUD is hidden behind it, what the menu says shows above it (menuState in 4-ui.js) */
 body.menuon #hud,body.menuon #touch,body.menuon #ovl,body.menuon #kq,body.menuon #mdTitle{visibility:hidden}
@@ -524,6 +536,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
   .touch #tr .iconbtn{width:38px;height:38px}
   .touch #tr .pill{width:auto;max-width:100px;white-space:nowrap;overflow:hidden}
   .touch #clock{top:26px}
+  .touch #hud.quay.quiet #clock{top:calc(100% + 4px)}
   .touch .lvRow{margin-right:55px}
   .touch #weap{max-width:138px}
   .touch #weap b{overflow:hidden;text-overflow:ellipsis}

@@ -44,6 +44,7 @@ const rectInView = (x0, y0, x1, y1, m) => inView((x0 + x1) / 2, (y0 + y1) / 2, m
 /* ---------- camera ---------- */
 const CAM_MODES = ['GẦN', 'XA', 'TRÊN CAO', 'THỨ NHẤT'];
 function cycleCamera() {
+  if (P.car) P.car.benOrbit = null;
   CAM.mode = (CAM.mode + 1) % CAM_MODES.length;
   if (CAM.mode === 3) { CAM.pitch = 0.08; CAM.look = 0; if (P.active && !P.car) CAM.yaw = P.a; }
   else if (CAM.mode === 0) CAM.pitch = P.car ? 0.2 : PITCH_FOOT;
@@ -78,7 +79,10 @@ function camLook(dx, dy) {
   if (BI.on) { dx *= 0.35; dy *= 0.5; }   // aiming at billiards (6zy-noithat.js)
   sungLook(dy); CAM.yaw += dx; CAM.pitch = clamp(CAM.pitch + dy, camUp(), fp ? 1.35 : 1.25); CAM.userT = 0;
   if (G.state !== 'play') return;
-  if (P.car) CAM.look = wrapAng(CAM.look + dx);
+  if (P.car) {
+    if (P.car.benOrbit && (dx || dy)) P.car.benOrbit = null;
+    CAM.look = wrapAng(CAM.look + dx);
+  }
 }
 // A damped chase mount. Steering inertia follows measured lateral acceleration,
 // while road chatter follows distance travelled, even when the game slows down.
@@ -96,6 +100,34 @@ function chaseMotion(v, dt) {
   m.lift = texture * (Math.sin(track * 0.062) * 0.063 + Math.sin(track * 0.109) * 0.037 + clamp(sus && sus.y || 0, -0.8, 0.8) * 0.43);
   m.shift = texture * (Math.sin(track * 0.046) * 0.049 + Math.sin(track * 0.083) * 0.022);
   return m;
+}
+// The car stays under player control throughout the waterfront introduction.
+// Keep the view on the open side of the street. A drag takes over from the
+// exact current angle, driving immediately hands the view back to the chase.
+function benOrbitStart(v) {
+  const q=GAME_CONFIG.quay;
+  benReflectionLoad();
+  v.benOrbit = { t:0 };
+  CAM.look = q.yaw; CAM.pitch = q.pitch;
+  CAM.yaw = wrapAng(v.a + CAM.look); CAM.dist = q.distance; CAM.th = q.targetHeight;
+  CAM.side = CAM.gl = CAM.up = CAM.pf = 0;
+  CAM.fovY = (VH>VW ? 70 : q.fov)*Math.PI/180;
+}
+function benOrbitTick(v,dt) {
+  const orbit = v.benOrbit, q=GAME_CONFIG.quay;
+  if (!orbit) return;
+  if (CAM.mode!==0 || v.dead || v.speed>q.stopSpeed || Math.abs(v.throttle)>q.throttle || Math.abs(v.steer)>q.steering || v.hb) {
+    v.benOrbit=null;
+    CAM.userT=2;
+    if (REDUCED_MOTION) { CAM.look=0; CAM.yaw=v.a; CAM.pitch=0.2; }
+    return;
+  }
+  if (!REDUCED_MOTION && G.state==='play') orbit.t += dt;
+  const k = smoothstep(q.orbitDelay,q.orbitEnd,orbit.t);
+  CAM.look = q.yaw-q.sweep*k;
+  CAM.pitch = q.pitch-q.dip*Math.sin(k*Math.PI)+q.lift*k;
+  CAM.yaw = wrapAng(v.a+CAM.look);
+  CAM.userT = 0;
 }
 function updateCamera(dt) {
   const title = G.state === 'title' || !P.active;
@@ -118,9 +150,11 @@ function updateCamera(dt) {
   if (!title && fpView()) { CAM.fpOk = true; fpCamera(dt); return; }
   const lock = CAM.locked || IN.mouse.drag;
   const mount = chaseMotion(!REDUCED_MOTION && !title && CAM.mode < 2 && P.car && !P.car.dead && !P.car.flip && !P.car.upside ? P.car : null, dt);
+  const quay = !title && P.car && P.car.benSedan && CAM.mode===0;
+  if (quay && P.car.benOrbit) benOrbitTick(P.car,dt);
   if (want !== null) {
     // vehicles: the camera swings in behind; a manual look-around springs back after a moment
-    if (CAM.userT > 1.3) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((CAM.mode === 2 ? 1.05 : CAM.mode === 1 ? 0.42 : 0.2) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
+    if (CAM.userT > 1.3 && !(quay && speed < GAME_CONFIG.quay.stopSpeed && Math.abs(P.car.throttle)<GAME_CONFIG.quay.throttle)) { CAM.look *= Math.exp(-dt * 2.5); CAM.pitch += ((CAM.mode === 2 ? 1.05 : CAM.mode === 1 ? 0.42 : 0.2) - CAM.pitch) * (1 - Math.exp(-dt * 1.5)); }
     const goal = want + (title ? 0 : CAM.look); CAM.pf = 1;
     CAM.yaw += wrapAng(goal - CAM.yaw) * (1 - Math.exp(-dt * (title ? 0.8 : 3.2)));
   } else if (foot) {
@@ -138,6 +172,13 @@ function updateCamera(dt) {
   CAM.yaw = wrapAng(CAM.yaw);
   const aimCam = foot && CAM.mode === 0 && gunAiming();
   let dist = title ? 70 + L * 1.2 : want !== null ? 46 + L * 0.85 + Math.min(speed, 500) * 0.035 : (aimCam ? 32 : gan ? 44 + Math.min(Math.hypot(P.vx, P.vy), 72) * 0.07 : 54);
+  if (quay) {
+    // The standard chase boom crosses a line of utility poles on the opposite
+    // pavement. Keep a parked car's orbit inside the carriageway.
+    const k=smoothstep(0,GAME_CONFIG.quay.cruiseSpeed,speed);
+    if (VW>=VH) dist=lerp(GAME_CONFIG.quay.distance,dist,k);
+    th=lerp(GAME_CONFIG.quay.targetHeight,th,k);
+  }
   let pitch = title ? 0.3 : CAM.pitch, lookUp = 0;
   if (mount && CAM.mode === 0) pitch -= 0.053 * mount.pace + mount.pitch;
   if (pitch < -0.12) { lookUp = pitch + 0.12; pitch = -0.12; }   // looking up at the sky: the camera stays low behind the player, only the view tips back
@@ -197,7 +238,7 @@ function updateCamera(dt) {
   CAM.eye = eye; CAM.tgt = tgt;
   if (lookUp < -0.001) { const q = tgt.map((v, i) => v - eye[i]), l = Math.hypot(...q) || 1, e = Math.asin(clamp(q[1] / l, -1, 1)) - lookUp, h = Math.hypot(q[0], q[2]) || 1, c = Math.cos(e); CAM.tgt = [eye[0] + q[0] / h * c * l, eye[1] + Math.sin(e) * l, eye[2] + q[2] / h * c * l]; }
   const portrait = VH > VW * 1.05;
-  const baseF = (portrait ? gan ? 64 : 70 : gan ? 53 : 58) * Math.PI / 180;
+  const baseF = (portrait ? gan ? 64 : 70 : gan ? 53 : quay ? lerp(GAME_CONFIG.quay.fov,56,smoothstep(0,GAME_CONFIG.quay.cruiseSpeed,speed)) : 58) * Math.PI / 180;
   const boostF = !title && P.car && P.car.boost ? 0.14 : 0;
   CAM.fovY += (vkFov(baseF) + (want !== null && !title ? Math.min(speed, 600) / 600 * 0.16 : 0) + boostF - CAM.fovY) * (1 - Math.exp(-dt * (boostF ? 5 : vkZoomed() || SUNG.ads || CAM.fovY < 0.8 ? 12 : 3)));
 }
@@ -229,7 +270,24 @@ function dayInfo() {
 // Bến ven kênh. The lower half of this local map stores indirect daylight
 // and occlusion. The upper half stores the pools of lamplight and a mask.
 // Four world units per texel. Static geometry, no extra camera or render pass.
-const BEN_IR = { tex:null, weight:0, light:0, sunset:0 };
+const BEN_IR = { tex:null, weight:0, light:0, sunset:0, photo:null, loading:false, reflection:0 };
+// Four 90° images rendered by tools/ben-reflection.js. The main view and
+// the cockpit mirrors share the existing city sampler. No extra render pass.
+function benReflectionLoad() {
+  const b=BEN_IR;
+  if (b.photo || b.loading || GFX.level==='low') return;
+  b.loading=true;
+  const im=new Image();
+  im.onload=()=>{
+    if (!gl.isContextLost()) {
+      gl.activeTexture(gl.TEXTURE0);
+      b.photo=glTex(im,false,true,true);
+    }
+    b.loading=false;
+  };
+  im.onerror=()=>{ b.loading=false; };
+  im.src='data:image/webp;base64,__BEN_REFLECTION_WEBP__';
+}
 function benBakeIrradiance(walls, canopy, street, signs, lamps, weight) {
   const W=256, H=160, half=W*H*4, field=new Float32Array(half*2);
   function stamp(x0,y0,x1,y1,r,c,power,shadow) {
@@ -267,9 +325,14 @@ function benBakeIrradiance(walls, canopy, street, signs, lamps, weight) {
 function benLightingState() {
   const B=BEN_IR, eye=CAM.eye;
   B.weight = (TV.zm||CV.in||HOMES.inside||G.state==='title'||GFX.level==='low') ? 0 : benWeight(eye[0],eye[2]);
+  B.reflection=0;
   if (!(B.weight>0)) { B.weight=B.light=B.sunset=0; return; }
   B.light=Math.max(smoothstep(0.12,0.88,R3.night),R3.rain*0.35);
   B.sunset=TV.dusk*(1-R3.cloud*0.83)*(1-TV.ec)*(1-(G.fog||0)*0.8);
+  const q=GAME_CONFIG.quay;
+  const near=(1-smoothstep(92,189,dist(eye[0],eye[2],q.x,q.y))) * (1-B.light)*(1-B.sunset)*(1-R3.rain);
+  if (near>0 && P.car && !B.photo) benReflectionLoad();
+  if (B.photo) B.reflection=near;
   if (!B.tex) {
     const data=benBakeIrradiance(buildings,trees,LAMPHALO,SIGNGLOW,benLamps,benWeight);
     gl.activeTexture(gl.TEXTURE4); B.tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,B.tex);
@@ -732,7 +795,7 @@ function overlayParts() {
   if (G.state !== 'play' || !P.active) { aimCursor(false); return; }
   drawHurt(c);
   if (P.car && !P.car.dead && !REDUCED_MOTION) speedLines(c, P.car);
-  mtOverlay(c); if (P.car && !P.car.dead) drawSpeedo(c, P.car);
+  mtOverlay(c); if (P.car && !P.car.dead && !P.car.benSedan) drawSpeedo(c, P.car);
   drawDrunk(c); drawKara(c); drawMg(c); ghoHud(c); tnTags();   // 6zk-hangout.js   // round gauge with a needle (3u-cockpit.js)
   // crosshair: on the mouse cursor (the centre with a locked pointer); red over someone to shoot.
   // A wall between the gun and that point: a small dot where the shot would stop.

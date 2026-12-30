@@ -62,6 +62,7 @@ Code nằm trong `src/`. Sửa xong thì chạy `npm run build` rồi mở lại
 
 **[Vào Bến 07](https://hientrg4k-wq.github.io/pho-khong-ngu-3d/?ben=1)** để chơi thử. Chế độ này tách riêng tiến trình, không ghi đè bản lưu. Về màn hình chính để đổi cảnh.
 
+- **Lái xe ven kênh** đưa bạn vào ghế lái lúc 15 giờ 40. Đợi vài giây để xem hai bên thân xe, kéo chuột hoặc vuốt màn hình để tự chọn góc nhìn. Nhấn **W** hoặc giữ **GA** để chạy. Nhấn **V** hoặc chạm biểu tượng máy ảnh để đổi góc nhìn.
 - **Dạo phố lúc chiều** đưa bạn đến trước quầy. Đứng sát mặt trước, nhấn **G** hoặc chạm **ĐỘI** để mua cà phê đen hay cà phê sữa đá. Lại gần xe, nhấn **F** hoặc chạm **XE** để lái.
 - **Đêm mưa** đưa bạn về cùng vị trí lúc 19 giờ 35 để xem đèn trên kính và mặt đường ướt.
 - **Đánh ở bãi xe** bắt đầu ngay trận gặp ba người đòi nợ. Giữ **Tab** hoặc **ĐỔI** để chọn súng ngắn hay shotgun. Sau trận đánh, lên xe để chạy thoát.
