@@ -64,4 +64,6 @@ Từ bãi xe mở đầu, nhìn về phía chòi vé và tìm biển xanh **CÀ 
 
 Ở góc nhìn thứ ba trong khu mẫu, thử đi chậm, chạy nước rút rồi đấm, đá và ngắm súng. Vai và hông chuyển theo nhịp chân. Khi ngắm, nhân vật hạ trọng tâm và đưa một chân lên trước.
 
-Chọn mức đồ họa Trung bình trở lên để xem ánh sáng hắt lên mặt tiền, phản chiếu biển hiệu và ánh chiều tà. Bóng sát chân và gợn mưa được giảm trên điện thoại.
+Chọn mức đồ họa **Vừa** hoặc **Cao** để xem ánh sáng hắt lên mặt tiền, phản chiếu biển hiệu và ánh chiều tà. Bóng sát chân và gợn mưa được giảm trên điện thoại.
+
+Quán cà phê có khách từ 5 giờ 30 đến trước 23 giờ. Xem khách gọi món, trả tiền, nhận ly rồi ra bàn. Bảo vệ trực cả ngày. Dọc bờ kênh có người ăn sáng, quán cơm và thợ ở gara. Người gần va chạm mạnh hoặc trận đánh sẽ tìm chỗ tránh, chờ yên rồi quay lại.

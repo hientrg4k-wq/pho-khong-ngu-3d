@@ -21491,7 +21491,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
 }
 function panicAround(x, y, r) {
-  for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
+  for (const p of peds) if (!(p.job && p.job.role === 'qd') && (p.state === 'walk' || p.state === 'cross' || p.state === 'return' || p.state === 'run' || p.state === 'job') && dist2(p.x, p.y, x, y) < r * r) { if (p.job && p.job.ben) { benAlarm(p.job.V,x,y,true); continue; } if (p.job) clQuit(p); p.state = 'run'; p.runT = rr(3, 5); p.fx = x; p.fy = y; p.panicT = 5; p.cross = null; if (p.act === 'hands') p.act = null; p.holdT = 0; pedFright(p, x, y); }
 }
 // a cut or thrust with a blade: everything inside the arc in front of the attacker is hit
 // owner: 'player' | 'mate' (the player's team: counts as the player's kill) | 'ally' (soldiers)
@@ -33341,7 +33341,9 @@ function clStaff(V) {
 // leave work: an ordinary passer-by from now on
 function clQuit(p) {
   if (!p.job) return;
-  const V = p.job.V; p.job = null; V.coolT = 45; if (p.role === 'job') p.role = 'ped'; if (p.state === 'job') { p.state = 'return'; p.fx = p.x; p.fy = p.y; }
+  const V = p.job.V;
+  if (p.job.ben && V.order === p) V.order = null;
+  p.job = null; V.coolT = 45; if (p.role === 'job') p.role = 'ped'; if (p.state === 'job') { p.state = 'return'; p.fx = p.x; p.fy = p.y; }
   const i = V.peds.indexOf(p); if (i >= 0) V.peds.splice(i, 1);
   CL.quit++;
 }
@@ -33361,6 +33363,7 @@ function clJob(p, dt) {
   const J = p.job; if (!J) { p.state = 'return'; return; }
   const V = J.V; J.t -= dt;
   if (!J.mv) p.phase += dt;
+  if (J.ben) return benJob(p,J,dt);
   if (hmJob(p, J, dt) || plJob(p, J, dt) || pvJob(p, J, dt) || nvJob(p, J, dt) || kmJob(p, J, dt) || kqJob(p, J, dt) || nnJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {
@@ -33424,7 +33427,7 @@ function clDetour(p) {
   }
 }
 function clTick(dt) {
-  if (!CL.on) { for (const V of CL.V) if (V.live) clDismiss(V); return; }
+  if (!CL.on) { benLifeTick(true); CL.n=0; for (const V of CL.V) if (V.live) clDismiss(V); return; }
   // toasts at each table of drinkers
   for (const V of CL.V) if (V.live && V.tables && V.k !== 'cafe') for (const T of V.tables) {
     if ((T.toastT -= dt) < -1.4) { T.toastT = rr(9, 22); T.lead = null; }
@@ -33451,7 +33454,7 @@ function clTick(dt) {
     clGuestTick(V);
     n += V.peds.length;
   }
-  CL.n = n;
+  CL.n = n + benLifeTick(busy);
 }
 
 /* ---------- music through the walls (karaoke, clubs): made up here, no recordings ---------- */
@@ -33506,6 +33509,213 @@ function drawCityLifeMap(c, pos, S0, u, mini, mapHit) {
     if (mapHit) mapHit(x0, y0, 12 * u, V.name + (V.title && V.title !== V.name ? ' · ' + V.title : '') + ' · ' + (V.home ? 'vào chơi được' : (open ? 'đang mở cửa' : 'đóng cửa') + ' (' + V.K.open.map(([a, b]) => Math.floor(a) + 'h–' + Math.floor(b % 24) + 'h').join(', ') + ')'));
   }
 }
+
+// ----- Sinh hoạt quanh bãi xe Bến. The small groups use existing pedestrian
+// physics, outfits, visible hand props and dialogue. They are deliberately
+// separate from CL.V: no extra shop actions, payments or quest targets.
+const BEN_CREWS = [
+  ['coffee',2985,3667], ['gate',2966,3746], ['rice',2581,3705],
+  ['garage',2581,3732], ['noodles',2562,3578]
+].map(([k,x,y]) => ({ k,x,y,dx:1,dy:0,nx:0,ny:1,peds:[],alarm:0,coolT:0 }));
+let benLastTick = 0;
+function benShift(k,h) {
+  if (k === 'gate') return 1;
+  if (k === 'coffee') return h < 5.5 || h >= 23 ? 0 :
+    (h < 9 || h >= 16 && h < 21) && !LOWEND ? 3 : 2;
+  if (k === 'garage') return +(h >= 7 && h < 19);
+  if (k === 'noodles') return +(h >= 5 && h < 11);
+  return h >= 10 && h < 22 ? (h < 14 || h >= 17) && !LOWEND ? 2 : 1 : 0;
+}
+function benStand(V,i) {
+  // Spawn, first refuge and a private walking lane for each shift.
+  if (V.k === 'coffee') return [
+    [2993,3667,2993,3703], [2936,3666,2921,3664], [2938,3692,2921,3698]
+  ][i];
+  if (V.k === 'gate') return [2966,3746.75,2965,3769];
+  if (V.k === 'rice') return i ? [2587,3680,2585,3650] : [2580,3707,2581,3663];
+  if (V.k === 'garage') return [2581,3728,2581,3782];
+  return [2541,3575,2499,3575];
+}
+function benVacant(x,y,self) {
+  if (solidAt(x,y) || circAt(x,y,2.1) || dist2(P.x,P.y,x,y)<7*7) return false;
+  for (const v of vehicles) {
+    if (v.ghost || v.boat || dist2(x,y,v.x,v.y)>10000) continue;
+    const c=Math.cos(v.a),s=Math.sin(v.a),dx=x-v.x,dy=y-v.y;
+    if (Math.abs(dx*c+dy*s)<v.d.L*0.5+4 && Math.abs(dy*c-dx*s)<v.d.W*0.5+4) return false;
+  }
+  for (const p of peds) if (p!==self && p.state!=='down' && dist2(p.x,p.y,x,y)<5.8*5.8) return false;
+  return true;
+}
+function benHire(V,i) {
+  const [x,y,rx,ry]=benStand(V,i);
+  if (!benVacant(x,y)) return;
+  const gate=V.k==='gate', cafe=V.k==='coffee', staff=gate || !i && (cafe || V.k==='rice' || V.k==='garage');
+  const p=clAdd(V,'ben',x-V.x,y-V.y,gate || staff ? Math.PI : 0,
+    {ben:true,slot:i,stage:'start',t:0,sit:gate,sy:CL_SIT_CH,rx,ry});
+  if (staff) {
+    p.look.hat=false;
+    p.look.shirt=gate?'#425e73':cafe?'#f4e2be':V.k==='rice'?'#bd6f41':'#35475f';
+    p.look.pants='#263443';
+  }
+}
+function benPhase(p,stage,seconds,act) {
+  const J=p.job;
+  J.stage=stage; J.t=seconds; J.mv=false;
+  p.act=act; p.actT=seconds+0.12;
+}
+function benLine(p,key) {
+  if (dist2(p.x,p.y,P.x,P.y)<115*115 && !CUT.on) pedSay(p,key);
+}
+function benAlarm(V,x,y,hard) {
+  // A fresh disturbance extends the wait. Do not rewind people to the counter.
+  V.ax=x; V.ay=y;
+  V.alarm=Math.max(V.alarm,G.t+(hard?10:5));
+  V.order=null;
+  for (const p of V.peds) {
+    if (p.state!=='job' || !p.job) continue;
+    const J=p.job;
+    J.sit=false;
+    if (J.stage==='flee' || J.stage==='hide' || J.stage==='startle') continue;
+    benPhase(p,'startle',0.22+0.12*J.slot,hard?'cower':'cover');
+    p.emo=hard?'scared':'surprised'; p.emoT=hard?7:3;
+    if (V.peds[0]===p) benLine(p,hard?'scared':'surprised');
+  }
+}
+function benCrash(impact,x,y) {
+  if (impact<105 || !benWeight(x,y)) return;
+  for (const V of BEN_CREWS) if (V.peds.length && dist2(x,y,V.x,V.y)<155*155) benAlarm(V,x,y,impact>225);
+}
+function benLifeTick(busy) {
+  const clear=busy || !CL.on || !P.active || G.state!=='play' || !benWeight(P.x,P.y);
+  const reset=G.t<benLastTick; benLastTick=G.t;
+  let count=0;
+  for (const V of BEN_CREWS) {
+    if (reset) { clDismiss(V); V.alarm=0; V.coolT=0; }
+    if (V.order && !V.peds.includes(V.order)) V.order=null;
+    if (V.coolT>0) V.coolT-=0.5;
+    for (const p of V.peds.slice()) {
+      if (!peds.includes(p) || p.state!=='job' || !p.job) {
+        if (V.order===p) V.order=null;
+        if (p.state==='down') benAlarm(V,p.x,p.y,true);
+        if (p.job) clQuit(p); else V.peds.splice(V.peds.indexOf(p),1);
+      }
+    }
+    const cap=clear || dist2(cam.x,cam.y,V.x,V.y)>600*600 ? 0 : benShift(V.k,G.clock/60);
+    if (!cap) {
+      if (V.peds.length) clDismiss(V);
+      V.order=null;
+      continue;
+    }
+    const close=dist2(P.x,P.y,V.x,V.y)<135*135;
+    if (close && (VO.mv || P.swingT>0)) benAlarm(V,P.x,P.y,true);
+    if (P.hp>0 && gunAiming() && dist2(P.x,P.y,V.x,V.y)<200*200 &&
+        Math.abs(wrapAng(Math.atan2(V.y-P.y,V.x-P.x)-P.aim))<0.3) benAlarm(V,P.x,P.y,true);
+    for (const p of V.peds.slice()) {
+      if (p.job.slot>=cap && !inView(p.x,p.y,24)) {
+        if (V.order===p) V.order=null;
+        V.peds.splice(V.peds.indexOf(p),1);
+        peds.splice(peds.indexOf(p),1);
+      }
+    }
+    if (G.t>V.alarm && V.coolT<=0 && !(G.fightT>G.t && close)) {
+      for (let i=0;i<cap;i++) if (!V.peds.some(p=>p.job.slot===i)) benHire(V,i);
+    }
+    count+=V.peds.length;
+  }
+  return count;
+}
+// A blocked pedestrian waits for the vehicle or passer-by instead of phasing
+// through it. Curated lanes stay away from parking bays and the opening fight.
+function benGo(p,x,y,dt,fast=false) {
+  const J=p.job, dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy);
+  if (d<1.1) { J.mv=false; return true; }
+  const sp=fast?67:G.rain>0.45?26:17;
+  const step=Math.min(1,manPace(sp)*dt/d);
+  if (!benVacant(p.x+dx*step,p.y+dy*step,p)) { J.mv=false; return false; }
+  return clMoveTo(p,J,x,y,sp,dt);
+}
+function benJob(p,J,dt) {
+  const V=J.V, s=J.stage, i=J.slot;
+  const look=(x,y)=>{p.a=wrapAng(p.a+clamp(wrapAng(Math.atan2(y-p.y,x-p.x)-p.a),-dt*5,dt*5));};
+  if (s==='startle') {
+    look(V.ax,V.ay);
+    if (J.t<=0) benPhase(p,'flee',12,null);
+    return;
+  }
+  if (s==='flee') {
+    if (benGo(p,J.rx,J.ry,dt,true) || J.t<=0) benPhase(p,'hide',4,i?'cower':'phone');
+    return;
+  }
+  if (s==='hide') {
+    look(V.ax,V.ay);
+    if (G.t>=V.alarm && J.t<=0) benPhase(p,'return',10,null);
+    return;
+  }
+  if (s==='return') {
+    if (benGo(p,J.hx,J.hy,dt)) benPhase(p,'start',0,null);
+    return;
+  }
+  if (V.k==='gate') {
+    J.sit=true; look(P.x,P.y);
+    if (J.t<=0) benPhase(p,'watch',6,dist2(P.x,P.y,p.x,p.y)<80*80?'wave':G.clock>=1320 || G.clock<330?'phone':'text');
+    return;
+  }
+  if (V.k==='coffee') {
+    if (!i) {
+      if (V.order) look(V.order.x,V.order.y); else look(2977,3666);
+      if (!V.order && J.t<=0) benPhase(p,'prep',4,s==='prep' && p.act==='cook'?'text':'cook');
+      return;
+    }
+    const worker=V.peds.find(q=>q.state==='job' && q.job && !q.job.slot);
+    const table=i===1?3640:3700;
+    if (!worker) { if (V.order===p) V.order=null; benPhase(p,'return',1,null); return; }
+    if (s==='start') benPhase(p,'browse',i===1?1.5:5,'text');
+    else if (s==='browse') {
+      look(worker.x,worker.y);
+      if (J.t<=0 && !V.order) { V.order=p; benPhase(p,'approach',8,null); }
+    } else if (s==='approach') {
+      if (benGo(p,2976,3667,dt)) {
+        benPhase(p,'order',2.2,'talk'); benPhase(worker,'listen',2.2,'talk');
+        look(worker.x,worker.y); benLine(p,'Cho em một ly cà phê sữa đá.');
+      } else if (J.t<=0) { V.order=null; benPhase(p,'return',4,null); }
+    } else if (s==='order' && J.t<=0) {
+      benPhase(p,'pay',1.65,'give'); benPhase(worker,'receive',1.65,'take');
+    } else if (s==='pay' && J.t<=0) {
+      benPhase(p,'collect',1.55,'take'); benPhase(worker,'pour',1.55,'serve');
+      benLine(worker,'Cà phê của em đây!');
+    } else if (s==='collect' && J.t<=0) benPhase(p,'carry',10,'serve');
+    else if (s==='carry') {
+      if (benGo(p,2976,table,dt) || J.t<=0) {
+        V.order=null; benPhase(p,'break',9,'drink');
+      }
+    } else if (s==='break') {
+      look(2983,table);
+      if (J.t<=0) benPhase(p,'leave',8,null);
+    } else if (s==='leave' && benGo(p,J.hx,J.hy,dt)) benPhase(p,'browse',7,'phone');
+    return;
+  }
+  if (V.k==='rice' && !i) {
+    look(2574,3707);
+    if (J.t<=0) benPhase(p,'kitchen',4,p.act==='chop'?'cook':'chop');
+    return;
+  }
+  if (V.k==='garage') {
+    look(2574,p.y);
+    if (s==='start' || s==='sweep' && J.t<=0) { J.goal=p.y<3734?3743:3728; benPhase(p,'walk',5,null); }
+    if (s==='walk' && benGo(p,2581,J.goal,dt)) {
+      J.goal=p.y<3734?3743:3728; benPhase(p,'sweep',5,'sweep');
+    }
+    return;
+  }
+  const noodles=V.k==='noodles', x=noodles?2562:2581, y=noodles?3578:3698;
+  if (s==='start') benPhase(p,'visit',8,null);
+  else if (s==='visit' && benGo(p,x,y,dt)) benPhase(p,'pay',2,'give');
+  else if (s==='pay') {
+    look(noodles?x:2574,noodles?3586:y);
+    if (J.t<=0) benPhase(p,'meal',10,'eat');
+  } else if (s==='meal' && J.t<=0) benPhase(p,'return',6,null);
+}
+// ----- End of Bến routines
 'use strict';
 /* =====================================================================
    Vào quán (người dùng yêu cầu: vào trong quán: ngồi nhậu cùng bàn, hát karaoke, mua đồ ở chợ
@@ -47115,7 +47325,7 @@ function tone(freq, dur, gain, type, when, slide, dest) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
   o.connect(g); g.connect(dest || AU.sfx); o.start(t); o.stop(t + dur + 0.05);
 }
-function sfxCrash(impact, x, y) { const v = vol(x, y) * Math.min(1, impact / 400); if (v < 0.01) return; const d = spat(x, y); nz(0.28, 900, 0.5 * v, 0, 0, d); tone(80, 0.18, 0.4 * v, 'sine', 0, 40, d); if (impact > 250) { const t = now0(); for (let k = 0; k < 3; k++) tone(rr(1800, 3200), 0.25, 0.05 * v, 'triangle', t + 0.04 + k * 0.05, 0, d); } }
+function sfxCrash(impact, x, y) { benCrash(impact,x,y); const v = vol(x, y) * Math.min(1, impact / 400); if (v < 0.01) return; const d = spat(x, y); nz(0.28, 900, 0.5 * v, 0, 0, d); tone(80, 0.18, 0.4 * v, 'sine', 0, 40, d); if (impact > 250) { const t = now0(); for (let k = 0; k < 3; k++) tone(rr(1800, 3200), 0.25, 0.05 * v, 'triangle', t + 0.04 + k * 0.05, 0, d); } }
 function sfxJump() { tone(220, 0.12, 0.08, 'sine', 0, 330); nz(0.08, 900, 0.06); }
 function sfxThud(x, y) { const v = vol(x, y); if (v < 0.01) return; const d = spat(x, y); nz(0.12, 500, 0.35 * v, 0, 0, d); tone(120, 0.1, 0.25 * v, 'sine', 0, 60, d); }
 function sfxExplosion(x, y) { const v = Math.max(0.15, vol(x, y)), d = spat(x, y, true), t = now0(); nz(1.3, 600, 0.8 * v, 0, 0, d); tone(60, 0.8, 0.6 * v, 'sine', 0, 30, d); nz(2.4, 220, 0.35 * v, 'lowpass', 0, d, t + 0.1); for (let k = 0; k < 5; k++) nz(0.08, rr(2000, 4500), 0.08 * v, 'bandpass', 2, d, t + 0.3 + Math.random() * 1.2); }
