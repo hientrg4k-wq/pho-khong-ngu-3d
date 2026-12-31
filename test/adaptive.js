@@ -10,6 +10,7 @@ function section(file, start, end) {
   assert.ok(a >= 0 && b > a, file + ' section not found');
   return text.slice(a, b);
 }
+const config = section('0-config', 'const GAME_CONFIG =', 'const PLAYER_HP =');
 const game = section('2-game', 'const G = { state:', '/* ---------------- route-following');
 const scale = section('3a-gl', 'function qualMax()', 'const SIGNFONT');
 const loop = section('4-ui', 'let lastT = 0,', 'function frameErr(');
@@ -24,6 +25,7 @@ const session = Function('pick', 'mode', 'mobile', `
   const frameErr = e => {throw e};
   let change, time = 100;
   const $ = () => ({addEventListener: (type, fn) => {change = fn}});
+  ${config}
   ${game}
   ${scale}
   ${loop}
@@ -34,9 +36,9 @@ const session = Function('pick', 'mode', 'mobile', `
   }};
 `);
 const smooth = 1000 / 60;
-for (const [pick, min, max] of [['auto', .68, 1], ['mid', .75, 1], ['high', .84, 1.25], ['ultra', .92, 1.35]]) {
+for (const [pick, min, max] of [['auto', .68, 1], ['mid', .75, 1], ['high', .84, 1.25], ['laptop', .84, 1], ['ultra', .92, 1.35]]) {
   const {run} = session(pick, 'bal', false);
-  const level = pick === 'auto' ? 'mid' : pick === 'ultra' ? 'high' : pick;
+  const level = pick === 'auto' ? 'mid' : pick === 'ultra' || pick === 'laptop' ? 'high' : pick;
   assert.deepEqual(run(40), [level, 1, true, true], pick + ' should drop MSAA before scale');
   assert.deepEqual(run(40, 22), [level, min, level === 'high', true]);
   assert.equal(run(55, 20)[1], pick === 'auto' ? .55 : min);
