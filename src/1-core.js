@@ -1285,6 +1285,7 @@ function pedCollideStatic(p, r) {
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; const dx = p.x - o.x, dy = p.y - o.y, rs = r + o.r, d2 = dx * dx + dy * dy; if (d2 < rs * rs) { const d = Math.sqrt(d2) || 0.01; p.x += dx / d * (rs - d); p.y += dy / d * (rs - d); } }
 }
 function pedUpdate(p, dt) {
+  if (p.foe && pedFightStep(p, dt)) return;   // hitting back (6zzs2-danhlai.js)
   switch (p.state) {
     case 'job': clJob(p, dt); break;   // working at a quán nhậu, karaoke, the market (6zj-citylife.js)
     case 'walk': {
@@ -1424,6 +1425,7 @@ const PSAY = {
   chatA: ['Lâu quá không gặp!', 'Dạo này sao rồi?', 'Đi đâu đấy?', 'Giá xăng lại lên rồi!'],
   chatB: ['Vẫn khỏe, còn anh?', 'Đi chợ thôi!', 'Ừ, bận quá!', 'Thật à? Khổ ghê!'],
   rain: ['Mưa to quá!', 'Ướt hết rồi!', 'Quên mang áo mưa!'],
+  pedHit: ['Ơ hay!', 'Bực cả mình!', 'Coi chừng chứ!'],
   horn: ['Bấm còi gì mà ghê!', 'Từ từ thôi!', 'Ồn quá!'],
 };
 // brave: few frights, phones for help; timid: frightened easily, cowers; grumpy: quick to anger; cheerful: smiles, greets

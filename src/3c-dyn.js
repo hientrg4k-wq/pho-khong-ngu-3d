@@ -1455,12 +1455,12 @@ function drawWorldDynamic() {
   // people
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
-    const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
+    const moving = p.foe ? p.foe.mv : p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     const J = p.state === 'job' ? p.job : null;
     if (p.jk && p.state === 'jacked') { const K = p.jk; person(p.look, p.x, p.y, p.a, K.pose, p.phase, K.mv, { ez: p.ez || 0, y: K.y, scale: K.s, lean: K.lean, helmet: K.helm, act: K.act, emo: 'scared', tm: G.t }); continue; }   // dragged out (6zzg-lenxe.js)
     if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, streetPose(p,{ ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job', bare: hatOff(p) })); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true }));
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true, vo: p.foe ? voOf(p) : undefined }));
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
   xomDraw(dq, shadowA);   // the neighbours (6zzz3-xomlang.js)

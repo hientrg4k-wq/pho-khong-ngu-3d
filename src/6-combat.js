@@ -368,7 +368,7 @@ function meleeHit0(x, y, ang, w, owner) {
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
   if (me) {
-    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); knockPed(p, null, ca, sa, 140); p.downT = rr(4, 6); crime('punch'); hit = true; }
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, false); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }

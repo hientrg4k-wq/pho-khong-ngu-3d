@@ -1206,6 +1206,16 @@ const GAME_CONFIG = Object.freeze({
     impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
     quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
   }),
+  // Người đi đường bị đánh: chịu được vài đòn rồi mới ngã, và biết đánh lại (6zzs2-danhlai.js).
+  pedFight: Object.freeze({
+    hp:90, rest:12, getUp:0.5,        // sức chịu đòn (đấm thẳng trừ 18, đá trừ 35), nghỉ rest giây thì hồi lại
+    tough:Object.freeze({timid:0.7, calm:0.9, cheerful:0.9, grumpy:1.1, brave:1.3}),
+    dare:Object.freeze({timid:0, calm:0.6, cheerful:0.6, grumpy:1, brave:1}),   // khả năng đánh lại
+    armed:0.4,                        // người chơi cầm đao thì khả năng đánh lại nhân số này
+    max:4, time:14, lose:170,         // số người đánh cùng lúc, đánh tối đa bao lâu, bỏ cuộc ở khoảng cách nào
+    speed:52, reach:15, rateMin:0.8, rateMax:1.5, dmg:8,
+    push:22, stagger:0.24, fall:120
+  }),
   quay: Object.freeze({
     x:2926, y:3504, hour:15*60+40, color:'#353b43',
     orbitDelay:.9, orbitEnd:10.8, yaw:2.21, sweep:1.47,
@@ -2574,6 +2584,7 @@ function pedCollideStatic(p, r) {
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; const dx = p.x - o.x, dy = p.y - o.y, rs = r + o.r, d2 = dx * dx + dy * dy; if (d2 < rs * rs) { const d = Math.sqrt(d2) || 0.01; p.x += dx / d * (rs - d); p.y += dy / d * (rs - d); } }
 }
 function pedUpdate(p, dt) {
+  if (p.foe && pedFightStep(p, dt)) return;   // hitting back (6zzs2-danhlai.js)
   switch (p.state) {
     case 'job': clJob(p, dt); break;   // working at a quán nhậu, karaoke, the market (6zj-citylife.js)
     case 'walk': {
@@ -2713,6 +2724,7 @@ const PSAY = {
   chatA: ['Lâu quá không gặp!', 'Dạo này sao rồi?', 'Đi đâu đấy?', 'Giá xăng lại lên rồi!'],
   chatB: ['Vẫn khỏe, còn anh?', 'Đi chợ thôi!', 'Ừ, bận quá!', 'Thật à? Khổ ghê!'],
   rain: ['Mưa to quá!', 'Ướt hết rồi!', 'Quên mang áo mưa!'],
+  pedHit: ['Ơ hay!', 'Bực cả mình!', 'Coi chừng chứ!'],
   horn: ['Bấm còi gì mà ghê!', 'Từ từ thôi!', 'Ồn quá!'],
 };
 // brave: few frights, phones for help; timid: frightened easily, cowers; grumpy: quick to anger; cheerful: smiles, greets
@@ -15832,12 +15844,12 @@ function drawWorldDynamic() {
   // people
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
-    const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
+    const moving = p.foe ? p.foe.mv : p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     const J = p.state === 'job' ? p.job : null;
     if (p.jk && p.state === 'jacked') { const K = p.jk; person(p.look, p.x, p.y, p.a, K.pose, p.phase, K.mv, { ez: p.ez || 0, y: K.y, scale: K.s, lean: K.lean, helmet: K.helm, act: K.act, emo: 'scared', tm: G.t }); continue; }   // dragged out (6zzg-lenxe.js)
     if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, streetPose(p,{ ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job', bare: hatOff(p) })); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true }));
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true, vo: p.foe ? voOf(p) : undefined }));
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
   xomDraw(dq, shadowA);   // the neighbours (6zzz3-xomlang.js)
@@ -22911,7 +22923,7 @@ function meleeHit0(x, y, ang, w, owner) {
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
   if (me) {
-    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); knockPed(p, null, ca, sa, 140); p.downT = rr(4, 6); crime('punch'); hit = true; }
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, false); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
@@ -44954,7 +44966,7 @@ function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && 
 // who stands in front, to turn the body to them; foe: only those who are after the player (all round, nobody in front)
 function voNear(r, arc, foe) {
   let b = null, bd = r; const t = e => { if (!voAlive(e) || foe && !ZK[e.kind] && e.tgt !== P) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
-  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); for (const p of peds) if (p.foe) t(p); return b;
 }
 // Resolve the pose once at wind-up, so a moving opponent cannot change
 // the gesture in mid-air. VO_MV still owns damage, impact frame and recovery.
@@ -45034,7 +45046,7 @@ function voLand(m) {
         !solidAt(P.x + x * 0.5, P.y + y * 0.5, true);
     };
     for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
-    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
+    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); pedStruck(p, 22 * K, ca, sa, m.k === 'throw'); hit = 1; }
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
     for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
       if (e.voG > G.t && !m.ctr) {   // their guard is up
@@ -45076,7 +45088,7 @@ function voSlow() {
 }
 function voFace() {   // on guard the body turns to whoever is about to strike
   if (!VO.on) return; let b = null, bd = 34;
-  for (const L of [gangers, zombies, raiders]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
+  for (const L of [gangers, zombies, raiders, peds]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
   if (b) P.aim = Math.atan2(b.y - P.y, b.x - P.x);
 }
 // a blow of d points from direction `from` by src: what is left of it. -1: turned aside
@@ -45401,6 +45413,65 @@ function voHud(c) {
   if (VO.st < 99 || VO.g > 0.05) {
     const x = VW / 2, y = VH * 0.5 + 34, W = 74, k = clamp(VO.st / 100, 0, 1); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x - W / 2 - 1.5, y - 1.5, W + 3, 7); c.fillStyle = VO.brk > 0 ? '#ff5a4a' : k < 0.35 ? '#ffb23e' : '#8fd3ff'; c.fillRect(x - W / 2, y, W * k, 4);
   }
+}
+/* =====================================================================
+   NGƯỜI ĐI ĐƯỜNG BIẾT ĐÁNH LẠI (người dùng yêu cầu: bị đấm không ngã luôn, biết phản kháng)
+   - Mỗi đòn chỉ làm họ loạng choạng và trừ sức (p.fhp). Hết sức mới ngã.
+   - Người gan và người cáu thì đánh lại, người nhát thì chạy, còn lại tùy lúc (pedFight.dare).
+   - Họ vung tay trước khi đấm (voWind) nên người chơi đỡ và phản đòn được như với băng đảng.
+   - Người chơi ngã, lên xe, chạy xa hoặc chĩa súng thì họ thôi.
+   Thông số: GAME_CONFIG.pedFight trong 0-config.js.
+   ===================================================================== */
+// one blow of the player on a passer-by; floor: a throw, down whatever is left
+function pedStruck(p, dmg, dx, dy, floor) {
+  moodInit(p);
+  const cfg = GAME_CONFIG.pedFight, first = p.hitT === undefined || G.t - p.hitT > cfg.rest;
+  if (first && !(p.fhp > 0 && p.foe)) p.fhp = cfg.hp * cfg.tough[p.pers];
+  p.hitT = G.t; p.fhp -= dmg;
+  if (p.fhp <= 0 || floor || p.state === 'jacked') {
+    pedCalm(p); p.fhp = cfg.hp * cfg.tough[p.pers] * cfg.getUp;
+    knockPed(p, null, dx, dy, cfg.fall); crime('punch'); return;
+  }
+  p.fpx = (p.fpx || 0) + dx * cfg.push; p.fpy = (p.fpy || 0) + dy * cfg.push; p.fpT = Math.max(p.fpT || 0, cfg.stagger); p.voW = 0;
+  if (first) {
+    crime('punch'); noticeImpact(p.x, p.y, GAME_CONFIG.streetLife.witness);
+    for (const o of peds) if (o !== p && !o.foe && (o.state === 'walk' || o.state === 'cross') && dist2(o.x, o.y, p.x, p.y) < 160 * 160) pedWitness(o, p.x, p.y);
+  }
+  if (p.role !== 'ped') { pedFeel(p, 'angry', 3, 'pedHit'); return; }   // a passenger waiting for the taxi stays where they are
+  if (p.foe) { p.foe.until = G.t + cfg.time; return; }
+  let n = 0; for (const o of peds) if (o.foe) n++;
+  if (first) p.dares = fpMass(p) > 50 && Math.random() < cfg.dare[p.pers] * (P.weapon === 'fist' ? 1 : cfg.armed);
+  const dare = p.dares && n < cfg.max;
+  p.next = null; p.act = null; p.actT = 0; p.holdT = 0; p.cross = null; p.emoT = 0;
+  if (dare) {
+    p.foe = { until: G.t + cfg.time, cd: rr(0.25, 0.6), mv: false };
+    p.state = 'return'; p.tgt = P; p.weapon = 'fist'; pedFeel(p, 'angry', cfg.time, 'pedHit');
+  } else {
+    p.state = 'run'; p.runT = rr(4, 7); p.fx = P.x; p.fy = P.y; pedFeel(p, 'scared', 5, 'scared', 'run', 1.4);
+  }
+}
+function pedCalm(p) { p.foe = null; p.tgt = null; p.voW = 0; p.voH = undefined; p.voG = 0; }
+// a passer-by after the player: true while the fight is on (instead of the walk, from pedUpdate)
+function pedFightStep(p, dt) {
+  const f = p.foe, cfg = GAME_CONFIG.pedFight;
+  if (p.state !== 'return' || p.act === 'hands' || p.act === 'cower' || ZG.on) { pedCalm(p); return false; }   // frightened by something worse
+  const dx = P.x - p.x, dy = P.y - p.y, d = Math.hypot(dx, dy) || 1;
+  if (G.t > f.until || !playerTargetable() || d > cfg.lose || Math.abs((P.ez || 0) - (p.ez || 0)) > 12) { pedCalm(p); p.emoT = 0; pedFeel(p, 'angry', 3, 'pedHit'); return false; }
+  p.act = null; p.actT = 0; p.holdT = 0; p.panicT = 0; p.next = null; p.emo = 'angry'; p.emoT = 1; f.mv = false;
+  p.a = Math.atan2(dy, dx); f.cd -= dt;
+  if (p.fpT > 0) { if (!p.fpx && !p.fpy) p.fpT -= dt; p.voW = 0; return true; }   // still staggering
+  if (d > cfg.reach && !(p.voW > 0)) {
+    const sp = tirePed(p, cfg.speed, dt), st = Math.min(d - cfg.reach + 1, sp * dt);
+    p.x += dx / d * st; p.y += dy / d * st; p.phase += sp * dt * 0.17; f.mv = true; pedCollideStatic(p, 6); return true;
+  }
+  separate(p, P, 12);
+  if (f.cd > 0 || voWind(p, dt)) return true;
+  f.cd = rr(cfg.rateMin, cfg.rateMax); p.voH = G.t; sfxSwing(p.x, p.y);
+  if (d < cfg.reach + 6 && P.z < 9 && !leoHigh()) {
+    MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? { w: WEAP.fist, a: p } : null;
+    try { if (voHurt(cfg.dmg, Math.atan2(-dy, -dx), p)) voThud(P.x, P.y, false); } finally { MELEE_NOW = false; FP_SRC = null; }
+  }
+  return true;
 }
 /* =====================================================================
    ZOMBIE ĐÊM MẠNH HƠN (người dùng yêu cầu)

@@ -79,6 +79,16 @@ const GAME_CONFIG = Object.freeze({
     impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
     quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
   }),
+  // Người đi đường bị đánh: chịu được vài đòn rồi mới ngã, và biết đánh lại (6zzs2-danhlai.js).
+  pedFight: Object.freeze({
+    hp:90, rest:12, getUp:0.5,        // sức chịu đòn (đấm thẳng trừ 18, đá trừ 35), nghỉ rest giây thì hồi lại
+    tough:Object.freeze({timid:0.7, calm:0.9, cheerful:0.9, grumpy:1.1, brave:1.3}),
+    dare:Object.freeze({timid:0, calm:0.6, cheerful:0.6, grumpy:1, brave:1}),   // khả năng đánh lại
+    armed:0.4,                        // người chơi cầm đao thì khả năng đánh lại nhân số này
+    max:4, time:14, lose:170,         // số người đánh cùng lúc, đánh tối đa bao lâu, bỏ cuộc ở khoảng cách nào
+    speed:52, reach:15, rateMin:0.8, rateMax:1.5, dmg:8,
+    push:22, stagger:0.24, fall:120
+  }),
   quay: Object.freeze({
     x:2926, y:3504, hour:15*60+40, color:'#353b43',
     orbitDelay:.9, orbitEnd:10.8, yaw:2.21, sweep:1.47,

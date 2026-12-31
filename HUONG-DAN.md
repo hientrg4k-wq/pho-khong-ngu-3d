@@ -895,6 +895,7 @@ Lần đầu mở game phải tải khoảng 65 MB. Vào chơi một lúc, game 
 - **Mỏi tay**: thanh xanh giữa màn hình là sức đỡ. Cạn thì **vỡ thế**, loạng choạng và hơn một giây sau mới đỡ lại được. Zombie to đánh mạnh nên mau mỏi, chỉ chặn được một nửa.
 - **Phản đòn**: kẻ địch vung tay lấy đà trước khi đánh, trên đầu hiện dấu **!** vàng rồi **đỏ**. Giơ tay đúng lúc **đỏ** là hất đòn: anh không mất máu, địch choáng. Bấm đánh trong khoảng 1 giây sau đó là **quật ngã** (cầm đao thì chém đau gấp đôi).
 - **Địch cũng biết đỡ**: bị đấm liên tục, người của băng có lúc giơ tay che mặt, đấm gần như không ăn. **Cú đá** phá được thế đỡ.
+- **Người đi đường biết đánh lại**: đấm một cú họ chỉ loạng choạng, ba tới năm đòn mới ngã. Người gan và người cáu thì đánh trả, người nhát thì bỏ chạy. Đỡ và phản đòn họ được như với băng đảng. Anh chạy xa, lên xe hoặc chĩa súng thì họ thôi.
 - Bị đánh từ sau lưng thì không đỡ được. Đạn cũng không đỡ được.
 - Kỹ năng **đánh nhau** và tập tạ vẫn làm đòn mạnh thêm.
 

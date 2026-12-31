@@ -44,7 +44,7 @@ function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && 
 // who stands in front, to turn the body to them; foe: only those who are after the player (all round, nobody in front)
 function voNear(r, arc, foe) {
   let b = null, bd = r; const t = e => { if (!voAlive(e) || foe && !ZK[e.kind] && e.tgt !== P) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
-  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); for (const p of peds) if (p.foe) t(p); return b;
 }
 // Resolve the pose once at wind-up, so a moving opponent cannot change
 // the gesture in mid-air. VO_MV still owns damage, impact frame and recovery.
@@ -124,7 +124,7 @@ function voLand(m) {
         !solidAt(P.x + x * 0.5, P.y + y * 0.5, true);
     };
     for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
-    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
+    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); pedStruck(p, 22 * K, ca, sa, m.k === 'throw'); hit = 1; }
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
     for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
       if (e.voG > G.t && !m.ctr) {   // their guard is up
@@ -166,7 +166,7 @@ function voSlow() {
 }
 function voFace() {   // on guard the body turns to whoever is about to strike
   if (!VO.on) return; let b = null, bd = 34;
-  for (const L of [gangers, zombies, raiders]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
+  for (const L of [gangers, zombies, raiders, peds]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
   if (b) P.aim = Math.atan2(b.y - P.y, b.x - P.x);
 }
 // a blow of d points from direction `from` by src: what is left of it. -1: turned aside
