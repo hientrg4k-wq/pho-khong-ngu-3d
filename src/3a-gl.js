@@ -191,9 +191,26 @@ function glSafe(src) {
   let n = 0; const s = src.replace(/\bsmoothstep\(\s*(-?\d*\.\d+)\s*,\s*(-?\d*\.\d+)\s*,/g, (m, a, b) => +a > +b ? (n++, 'fallstep(' + b + ', ' + a + ',') : m); if (!n) return src;
   const at = /precision\s+highp\s+float\s*;/.test(s) ? /precision\s+highp\s+float\s*;/ : /#version 300 es/; return s.replace(at, m => m + GL_FALL);
 }
+// The five programs with the full light code take seconds each. glWarm hands them to the driver together at the start, without
+// asking for the result, so they are made side by side while the city is built. glProgram picks them up by their text.
+// Computers only: on phones several at once would need more memory (PHO-03 in LOI.md).
+const GL_WARM = new Map();
+function glWarm() {
+  GL_WARM.clear(); if (LOWEND) return;
+  for (const [v, f] of [[VS_LIT, FS_LIT(false)], [VS_LIT, FS_LIT(true)], [VS_HOUSE, FS_LIT(false)], [VS_SKIN, FS_LIT(false, true)], [VS_SKIN, FS_LIT(false, true, true)]]) {
+    const vs = glSafe(v), fs = glSafe(f), p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(type); gl.shaderSource(h, src); gl.compileShader(h); gl.attachShader(p, h); }
+    gl.linkProgram(p); GL_WARM.set(vs + fs, p);
+  }
+}
 function glProgram(vs, fs) {
-  vs = glSafe(vs); fs = glSafe(fs); const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  vs = glSafe(vs); fs = glSafe(fs); const w = GL_WARM.get(vs + fs); GL_WARM.delete(vs + fs);
+  if (w && gl.getProgramParameter(w, gl.LINK_STATUS)) return glUniforms(w);   // failed: made again below, which says what is wrong
+  const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+  return glUniforms(p);
+}
+function glUniforms(p) {
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
   return { p, u, frame: -1 };
@@ -229,7 +246,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine; uniform vec4 uPeople; flat in vec4 vMark; float rpHair = 0.5, rpHr = 0.0, rpPore = 0.0, rpFold = 0.0, rpOil = 0.0, rpLip = 0.0;   // RP_DETAIL_GLSL\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
 uniform float uLocal, uFinish, uDayAir, uStreetAir, uLaptop;
 uniform vec4 uGrid; // spacing, half road, pavement edge, main grid span
@@ -311,6 +328,7 @@ float roadCrack(vec2 p, float px) {
   return max(seal,branch*0.70)*extent*(1.0-smoothstep(0.13,1.3,px));
 }
 ` : ''}
+${LAMP_GLSL}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -320,7 +338,7 @@ float sunShadow(vec3 p, vec3 n) {
   vec3 s = sc.xyz * 0.5 + 0.5;
   float edge = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y));
   if (edge <= 0.0 || s.z >= 1.0) return 1.0;
-  float z = s.z - 0.00035, t = 0.0;
+  float z = s.z - 0.00035, t = 0.0;${SOFT_GLSL}
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
@@ -386,6 +404,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     }
     ${RP_SURFACE_GLSL}
     ${RP_CLOTH_FS}
+    ${RP_DETAIL_GLSL}
   }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
@@ -419,7 +438,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     vec3 n = normalize(vNor);
 ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
     if (uFine > 0.0) {   // small folds, threads, pores, lips and lids stand out: a bump from the picture itself
-      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
+      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)) + rpFold * 0.05 * uPeople.z + rpPore * 0.003 * uPeople.y; vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
       vec3 bg = (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1; bg *= min(1.0, 0.3 * abs(dt) / max(length(bg), 1e-12)); n = normalize(abs(dt) * n - sign(dt) * bg);
     }
 ` : ''}    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
@@ -640,8 +659,15 @@ ${!alphaTest && !skin ? `    // Only streets built with buildStreets have a stan
 ${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
       float nl = nls, nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
       if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
+      if (skn > 0.0) spec += skn * (uSunCol * sh * (0.2 * rpOil * pow(nh, 38.0) + 0.42 * rpLip * pow(nh, 46.0)) + uSky * rpLip * 0.09) * uPeople.y * (0.8 + rpPore);
       if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
-      else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
+      else if ((vHM == 3 || rpHr > 0.1) && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn);
+        if (uPeople.x > 0.0) {   // two bands of light over the locks: a white one from the outside of the hair, a coloured one deeper in, broken up by the strands
+          vec3 g = normalize(vec3(0.0, 0.5, 0.0) - n * n.y * 0.5 + 0.001); float w = (rpHair - 0.5) * 0.5, a1 = dot(normalize(g + n * (0.1 + w)), H), a2 = dot(normalize(g + n * (w - 0.24)), H);
+          float lit = sh * smoothstep(-0.2, 0.5, nl), s1 = pow(max(1.0 - a1 * a1, 0.0), 90.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 22.0);
+          spec += uPeople.x * rpHr * (0.35 + 0.65 * rpHair) * (uSunCol * lit * (0.09 * s1 + s2 * (0.03 + base * 0.95)) + uSky * (0.024 + 0.5 * base) * s2);
+        }
+      }
       else spec += clo * (uSky + uSunCol * sh * 0.25) * rim * 0.12;${zom ? '\n      spec += gor * (uSunCol * sh * pow(nh, 60.0) * 0.4 + uSky * (rim * 0.3 + 0.04));   // open wounds are wet' : ''}
     }
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
@@ -682,6 +708,8 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
         spec+=neon*district*uBen.y*(0.14+0.49*rim*rim);
       }
     }
+    L += lampLight(vPos, n);
+    if (gs > 0.0 || gls > 0.0) spec += lampGlint(vPos, R, clamp(rough, 0.05, 0.9));
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -721,6 +749,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
           env+=uFogCol*(0.18*rim*uStreetAir);
         }
         float clear=mix(0.155+0.61*glint,0.66+0.32*glint,pane);
+        if (uLocal>0.5) clear=mix(clear+0.13*(1.0-clear),clear,pane);   // with houses to mirror (3a8-phanchieu.js) the lacquer may show more of them
         vec3 reflected=sqrt(mix(col*col,env*env,clear))+min(spec,vec3(1.9))*0.66;
         finish=mix(finish,reflected,max(paintMask,pane));
       }
@@ -922,6 +951,8 @@ void main() {
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
+uniform vec4 uPost; // edge smoothing, vibrance, warm light and cool shade, calmer neon colours
+float lumT(vec3 c) { float l = dot(c,vec3(0.3,0.59,0.11)); return l/(1.0+l); }
 uniform highp sampler2D uZ;
 uniform vec4 uStreet; // projection Z terms and tan half angles
 uniform vec3 uRight, uUp, uForward, uEye;
@@ -968,22 +999,26 @@ vec3 streetReflection(vec3 src) {
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
-  if (uSharp > 0.0) {
-    // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
+  if (uSharp > 0.0 || uPost.x > 0.0) {
     vec2 dx = vec2(uPx.x,0.0), dy = vec2(0.0,uPx.y);
     vec3 e = texture(uScene,vUV+dx).rgb, w = texture(uScene,vUV-dx).rgb;
-    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb;
-    vec3 hp = c - (n+s+e+w)*0.25;
-    // Reuse the sharpen taps for a small edge-directed filter when MSAA
-    // has been released under load. Never sharpen a hard silhouette.
-    vec2 grad=vec2(dot(e-w,vec3(0.24,0.65,0.11)),dot(n-s,vec3(0.24,0.65,0.11)));
-    float edge = smoothstep(0.10,0.46,length(grad));
-    if (uGrade.w>0.5 && edge>0.0) {
-      vec2 along = normalize(vec2(-grad.y,grad.x))*uPx*0.64;
-      vec3 aa = (textureLod(uScene,vUV-along,0.0).rgb + textureLod(uScene,vUV+along,0.0).rgb)*0.5;
-      c = mix(c,aa,edge*0.68);
+    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb, src = c;
+    float lc = lumT(c), le = lumT(e), lw = lumT(w), ln = lumT(n), ls = lumT(s);
+    float lo = min(lc,min(min(le,lw),min(ln,ls))), hi = max(lc,max(max(le,lw),max(ln,ls))), edge = smoothstep(0.05,0.22,hi-lo);
+    // Smooth the steps MSAA does not see: leaves, wires, bright edges, highlights. Look at the four corners for the way
+    // the edge runs, then average along it; the longer average is dropped when it reaches past the edge.
+    if (uPost.x > 0.0 && hi-lo > max(0.022,hi*0.09)) {
+      float a = lumT(textureLod(uScene,vUV+(-dx-dy)*0.75,0.0).rgb), b = lumT(textureLod(uScene,vUV+(dx-dy)*0.75,0.0).rgb);
+      float d = lumT(textureLod(uScene,vUV+(-dx+dy)*0.75,0.0).rgb), g = lumT(textureLod(uScene,vUV+(dx+dy)*0.75,0.0).rgb);
+      vec2 run = vec2((a+b)-(d+g), (b+g)-(a+d));
+      run = clamp(run/(min(abs(run.x),abs(run.y))+max((a+b+d+g)*0.03,0.008)),-5.0,5.0)*uPx;
+      vec3 near = (textureLod(uScene,vUV-run*0.17,0.0).rgb+textureLod(uScene,vUV+run*0.17,0.0).rgb)*0.5;
+      vec3 far = near*0.5+(textureLod(uScene,vUV-run*0.5,0.0).rgb+textureLod(uScene,vUV+run*0.5,0.0).rgb)*0.25;
+      float lf = lumT(far); c = mix(c, lf<lo || lf>hi ? near : far, uPost.x);
     }
-    c = max(c + clamp(hp,-0.065,0.065)*uSharp*(1.0-edge),0.0);
+    // sharpen: more where the picture is calm, less where it already has contrast, none on a hard outline
+    float room = sqrt(clamp(min(lo,1.0-hi)/max(hi,0.001),0.0,1.0));
+    c = max(c + clamp(src-(n+s+e+w)*0.25,-0.065,0.065)*uSharp*(0.6+1.1*room)*(1.0-edge),0.0);
   }
   if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
@@ -992,6 +1027,9 @@ void main() {
   c = roll(c * uExpo);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uGrade.y);                                     // saturation
+  { float hi = max(max(c.r,c.g),c.b), pure = hi > 0.001 ? 1.0-min(min(c.r,c.g),c.b)/hi : 0.0;   // dull colours gain, pure ones step back
+    c = max(mix(vec3(l), c, 1.0 + uPost.y*(1.0-pure)*smoothstep(0.02,0.2,pure) - uPost.w*smoothstep(0.68,1.0,pure)*smoothstep(0.25,0.8,hi)), 0.0);
+    c = max(c + mix(vec3(-0.35,-0.02,0.6),vec3(0.55,0.2,-0.5),smoothstep(0.08,0.72,l))*l*(1.0-l)*uPost.z, 0.0); }
   c = mix(c, c * c * (3.0 - 2.0 * c), uGrade.x);                     // contrast (gentle S curve)
   c *= mix(vec3(1.0), uTint, uGrade.z);                              // time-of-day tint
   vec2 q = vUV - 0.5; c *= 1.0 - uVig * dot(q, q) * 1.6;            // vignette
@@ -1052,6 +1090,7 @@ function postSize(w, h, ms) {
   return false;
 }
 function glInit() {
+  glWarm();
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
   P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH); P_DEPTHA = glProgram(VS_LIT, FS_DEPTHA);
   P_DOWN = glProgram(VS_POST, FS_DOWN); P_UP = glProgram(VS_POST, FS_UP); P_FINAL = glProgram(VS_POST, FS_FINAL);
@@ -1260,11 +1299,11 @@ function useProg(P) {
     }
     gl.uniform1f(u.uStreetAir,R3.streetAir || 0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
-    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0);
+    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0); lampUniforms(u);
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     const photo=BEN_IR.reflection>0.001;
-    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || PANO.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex || PANO.tex ? 1 : 0);
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
     gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);

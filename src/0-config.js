@@ -1,10 +1,37 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  // Last pass over the picture. aa: edge smoothing, vib: life for dull colours, split: warm light and cool shade, calm: tames neon.
+  grade: Object.freeze({aa:0.7, vib:0.16, split:0.05, calm:0.16}),
   laptop: Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
-    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43
+    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.5,
+    city:Object.freeze({mib:256, frame:4, near:360, ahead:2600, jump:240, lod:Object.freeze([1000,1850])}),
+    grade:Object.freeze({aa:0.8, vib:0.24, split:0.07, calm:0.2}),
+    // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
+    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
+    // soft: shadow samples (0 = the plain edge). lamps: street light map (3a7-den.js), pool: how much of the painted pools it replaces.
+    // light: sun and sky strength on a clear day, gold: colour of the low sun.
+    soft:9, lamps:Object.freeze({size:128, span:1280, reach:2.7, power:0.72, pool:0.66}),
+    light:Object.freeze({sun:1.24, fill:0.87, gold:1}),
+    // env: panorama for reflections (3a8-phanchieu.js), painted at most every `every` seconds after `step` units.
+    env:Object.freeze({mute:0.6, width:512, height:128, every:0.4, step:36, range:900})
+  }),
+  // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
+  phone: Object.freeze({
+    mid:Object.freeze({city:Object.freeze({mib:64, frame:2, near:240, ahead:1900, jump:220, lod:Object.freeze([620,1150])}),
+      people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
+      soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
+      env:Object.freeze({mute:0.6, width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
+    high:Object.freeze({city:Object.freeze({mib:80, frame:3, near:280, ahead:2100, jump:220, lod:Object.freeze([700,1300])}),
+      people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
+      soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
+      env:Object.freeze({mute:0.6, width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
+    ultra:Object.freeze({city:Object.freeze({mib:96, frame:3, near:300, ahead:2300, jump:220, lod:Object.freeze([760,1400])}),
+      people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
+      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
+      grade:Object.freeze({aa:0.75, vib:0.24, split:0.07, calm:0.2})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
@@ -14,9 +41,12 @@ const GAME_CONFIG = Object.freeze({
     reach:Object.freeze({round:1.14, low:1.02, push:1.09, body:0.83, elbow:0.68}),
     maxStep:0.46
   }),
-  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44,
+  moves: Object.freeze({body:17, elbow:17, low:16, round:22,
     // Step-in speed towards the opponent, least and most. brake: how fast legs slow down (moveStep).
     lunge:Object.freeze({min:26, max:90, brake:150})}),
+  // Đòn của vũ khí cận chiến (6zzs3-donvukhi.js). link: nghỉ quá số giây này thì về đòn đầu. hit: trúng ở phần nào của đòn,
+  // không sớm hơn hitMin, không muộn hơn hitMax. step: địch xa hơn tầm chừng này vẫn bước tới. meet: dừng cách địch mấy phần tầm.
+  blade: Object.freeze({link:0.44, hit:0.42, hitMin:0.09, hitMax:0.3, step:14, meet:0.8, quake:1100}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,
     // Stock offset, recoil travel, low-ready pitch and carry height in rig space.
@@ -31,9 +61,19 @@ const GAME_CONFIG = Object.freeze({
     assist:0.075, auto:0.23, hold:1.28, attackBias:0.69, heldBias:0.54,
     distanceBias:0.15, chest:11, maxRays:5, near:11, maxRange:400
   }),
-  expression: Object.freeze({phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
+  expression: Object.freeze({rest:0.2, phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
   autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
   mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
+  // City districts on the graphics card (3a5-pho.js). mib: how much may stay there, frame: MiB sent in one frame, near: closer ones
+  // never wait, ahead: how far round the player they are fetched early, jump: a camera cut, lod: from here on without tiny / small
+  // triangles. area: what counts as tiny and small (square units).
+  // Small cuts on a busy frame (adaptTrim in 4-ui.js). at: average frame time in seconds that starts cut 1 and cut 2.
+  // The other rows say how much is kept without a cut, at cut 1 and at cut 2.
+  ease: Object.freeze({at:Object.freeze([0.0205,0.0245]), soft:Object.freeze([1,0.6,0]), far:Object.freeze([1,0.8,0.6]),
+    people:Object.freeze([1,0.8,0.55]), env:Object.freeze([1,0.6,0.35])}),
+  city: Object.freeze({area:Object.freeze([0.5,1.8]),
+    pc:Object.freeze({mib:384, frame:6, near:420, ahead:3000, jump:260, lod:Object.freeze([1150,2100])}),
+    phone:Object.freeze({mib:48, frame:2, near:260, ahead:0, jump:220, lod:Object.freeze([520,1000])})}),
   service: Object.freeze({
     walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
     pay:1.8, meal:7.2, rest:4, repeat:22
@@ -41,6 +81,23 @@ const GAME_CONFIG = Object.freeze({
   streetLife: Object.freeze({
     impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
     quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
+  }),
+  // Băng đảng ngoài phố. onlyBack: chỉ đánh khi người chơi (hoặc đồng đội) đánh người của họ trước;
+  // va vào, chĩa súng, lấy xe, vào nhà, xịt tường thì họ chỉ nói. Cảnh đánh nhau trong nhiệm vụ giữ nguyên.
+  // hq: ô phố của bốn trụ sở [cột, hàng, mép trên T / mép dưới B]. gap: hai nhóm khác băng đi tuần cách nhau ít nhất.
+  gangs: Object.freeze({
+    onlyBack:true, grumble:8, gap:700,
+    hq:Object.freeze([[2, 1, 'B'], [11, 11, 'B'], [11, 2, 'T'], [2, 12, 'B']])
+  }),
+  // Người đi đường bị đánh: chịu được vài đòn rồi mới ngã, và biết đánh lại (6zzs2-danhlai.js).
+  pedFight: Object.freeze({
+    hp:90, rest:12, getUp:0.5,        // sức chịu đòn (đấm thẳng trừ 18, đá trừ 35), nghỉ rest giây thì hồi lại
+    tough:Object.freeze({timid:0.7, calm:0.9, cheerful:0.9, grumpy:1.1, brave:1.3}),
+    dare:Object.freeze({timid:0, calm:0.6, cheerful:0.6, grumpy:1, brave:1}),   // khả năng đánh lại
+    armed:0.4,                        // người chơi cầm đao thì khả năng đánh lại nhân số này
+    max:4, time:14, lose:170,         // số người đánh cùng lúc, đánh tối đa bao lâu, bỏ cuộc ở khoảng cách nào
+    speed:52, reach:11, rateMin:0.8, rateMax:1.5, dmg:8,
+    push:22, stagger:0.24, fall:120
   }),
   quay: Object.freeze({
     x:2926, y:3504, hour:15*60+40, color:'#353b43',
@@ -52,8 +109,9 @@ const GAME_CONFIG = Object.freeze({
 
 // Nhân vật và cách di chuyển
 const PLAYER_HP = 300;
-const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
+const MOVE = { walk: 17, jog: 36, run: 90, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
 const FOOT_K = 0.52;
+const MATE_RUSH = 1.32;   // đồng đội ở xa anh hơn 16 m thì chạy nhanh thêm chừng này để theo kịp MOVE.run
 
 // Vận tốc, gia tốc, phanh và độ bền xe cơ bản
 const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
@@ -79,12 +137,12 @@ const WEAP = {
   shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
   rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
   // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
-  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
-  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
-  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 19, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 28, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 17, arc: 1.4, melee: true, blade: true },
   // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
   // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
-  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 32, arc: 0.5, melee: true, blade: true },
   bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
 };
 const GUN_K = 0.7;

@@ -280,23 +280,14 @@ function vkLeftHand(M, F, w, far) {
 // a thing to hit with or to throw, seen through the player's own eyes: u ahead of the eye.. the hand (ahead, up, right in game units) and the way
 // the blade points (up, to the left), at rest and through the stroke (sw 1 .. 0)
 const VK_FPK = [[0, 4.7, -2.25, 1.75, 0.82, 0.22], [0.22, 3.6, -0.5, 2.7, 1.35, -0.5], [0.52, 5.5, -1.2, 0.1, 0.2, 0.5], [0.8, 4.5, -2.5, -2.3, -0.35, 1.2], [1, 4.7, -2.25, 1.75, 0.82, 0.22]];
-function vkFpHold(sw, style) {
+function vkFpHold(sw, mv) {
+  if (mv && sw > 0) return dvFp(mv, sw, VK_FPK[0]);   // 6zzs3-donvukhi.js
   const u = sw > 0 ? 1 - Math.min(1, sw) : 0;
   let i = 0;
   while (i < 3 && u > VK_FPK[i + 1][0]) i++;
   const a = VK_FPK[i], b = VK_FPK[i + 1];
   const t = clamp((u - a[0]) / (b[0] - a[0]), 0, 1), k = t * t * (3 - 2 * t);
   const pose = a.map((v, j) => v + (b[j] - v) * k);
-  if (style === 'backhand' || style === 'diagonal') {
-    const weight = smooth01(u, 0, 0.22) * (1 - smooth01(u, 0.8, 1));
-    if (style === 'backhand') {
-      pose[3] *= 1 - 2 * weight;
-      pose[5] *= 1 - 2 * weight;
-    } else {
-      pose[2] += (0.42 - 1.48 * smooth01(u, 0.27, 0.82)) * weight;
-      pose[4] -= 0.31 * weight;
-    }
-  }
   return pose;
 }
 function vkOrtho(H) {   // blended turns: back to a clean rotation (with the size it had)
@@ -308,11 +299,12 @@ function vkPole(st, L, o) {
   const dt = L.dt || 0.016, on = o.fp || o.swing > 0 || o.rdy ? 1 : 0; st.pk = clamp((st.pk || 0) + (on ? dt * 5 : -dt * 1.6), 0, 1); const k = st.pk * st.pk * (3 - 2 * st.pk), hy = RG[RB.hips][7] + (o.fp ? 0.12 : 0), m = o.fp ? 0 : st.m || 0, th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0;
   // the right wrist and the way the pole points: at ease / walking, and in a fight (from the hip, pushed forward through the left hand)
   const trail=REDUCED_MOTION ? 0 : Math.sin(st.gp||0)*m*(1-k);
-  const thrust=o.bladeStyle==='lowThrust' ? -1 : o.bladeStyle==='highThrust' ? 1 : 0;
-  const mix = (a, b) => a + (b - a) * k, A = [-0.33, hy + 0.34 - m * 0.3 + 0.028*trail, 0.13 + m * 0.02 + 0.035*trail], B = [-0.21 + th * 0.03, hy + 0.1 + th * (0.08 + 0.1 * thrust), -0.06 + th * 0.2], W = [0, 1, 2].map(i => mix(A[i], B[i])), d0 = [0.04 * (1 - m), 1 - m * 0.72, 0.05 + m * 0.95], d1 = [0.1, 0.15 + th * (0.2 * thrust - 0.07), 1], D = [0, 1, 2].map(i => mix(d0[i], d1[i])), l = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= l;
+  const Q=o.mv && o.swing>0 ? dvPose(o.mv,1-clamp(o.swing,0,1),true) : null, ny=RG[RB.neck][7];   // the weapon's own blow (6zzs3-donvukhi.js)
+  if (Q && o.fp) { Q.H[1]=Math.max(Q.H[1],-0.33); Q.D[1]=Math.max(Q.D[1],-0.04); }   // a low blow stays in sight of the player's own eyes
+  const mix = (a, b) => a + (b - a) * k, A = [-0.33, hy + 0.34 - m * 0.3 + 0.028*trail, 0.13 + m * 0.02 + 0.035*trail], B = [-0.21 + th * 0.03, hy + 0.1 + th * 0.08, -0.06 + th * 0.2], W = [0, 1, 2].map(i => mix(A[i], Q ? B[i] + ((i === 1 ? ny : 0) + Q.H[i] - B[i]) * Q.w : B[i])), d0 = [0.04 * (1 - m), 1 - m * 0.72, 0.05 + m * 0.95], d1 = [0.1, 0.15 - th * 0.07, 1], D = [0, 1, 2].map(i => mix(d0[i], Q ? d1[i] + (Q.D[i] - d1[i]) * Q.w : d1[i])), l = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= l;
   st.pd = [D[0], D[1], D[2], mix((1 - m) * -Math.max(0, W[1] * RIG.scale - 7.6), 0)]; if (!L.near) return;
   rpReach('R', W[0], W[1], W[2], -1, -0.35 - k * 0.3, -0.5, 1); st.gR = Math.max(st.gR || 0, 0.95); if (k < 0.02) return;
-  rigOut(_vkA, RB['hand.R'], 0); const p = m34pt(_vkA, RIGC.palmR), s = 1 / RIG.scale, S = RG[RB['upper_arm.L']], f = 0.4 - th * 0.12, v = [-p[2] * s + D[0] * f - S[3], p[1] * s + D[1] * f - S[7], p[0] * s + D[2] * f - S[11]], n = 1 - 0.075 / (Math.hypot(...v) || 1);
+  rigOut(_vkA, RB['hand.R'], 0); const p = m34pt(_vkA, RIGC.palmR), s = 1 / RIG.scale, S = RG[RB['upper_arm.L']], f = Q ? 0.4 + (clamp((0.43 - W[2]) / Math.max(0.35, D[2]), 0.14, 0.34) - 0.4) * Q.w : 0.4 - th * 0.12, v = [-p[2] * s + D[0] * f - S[3], p[1] * s + D[1] * f - S[7], p[0] * s + D[2] * f - S[11]], n = 1 - 0.075 / (Math.hypot(...v) || 1);
   rpReach('L', S[3] + v[0] * n, S[7] + v[1] * n - 0.02, S[11] + v[2] * n, 0.9, -0.8, -0.2, k, 0.7); st.gL = Math.max(st.gL || 0, 0.9 * k);
 }
 function vkPoleDraw(st, o, yo) {

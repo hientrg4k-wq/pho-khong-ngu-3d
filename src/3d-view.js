@@ -369,7 +369,7 @@ function updateLighting() {
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
-  tvLight(); weatherLighting(); tvHor();
+  tvLight(); weatherLighting(); tvHor(); lightBalance();
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
@@ -407,6 +407,12 @@ function weatherLighting() {
    An orthographic view from the sun over a square around the camera's view point; buildings,
    trees, lamps, cars and people near it are drawn into a depth texture that the lit shader reads.
    Off on THẤP and at night (the moon is too weak to cast shadows). */
+// does the box of a district fall into the square of the shadow map?
+function shadowBox(c) {
+  const v = SHADOW.vp, X = (c.min[0] + c.max[0]) / 2, Y = (c.min[1] + c.max[1]) / 2, Z = (c.min[2] + c.max[2]) / 2, a = c.max[0] - X, b = c.max[1] - Y, d = c.max[2] - Z;
+  for (let i = 0; i < 2; i++) if (Math.abs(v[i] * X + v[4 + i] * Y + v[8 + i] * Z + v[12 + i]) > 1 + Math.abs(v[i]) * a + Math.abs(v[4 + i]) * b + Math.abs(v[8 + i]) * d) return false;
+  return true;
+}
 function shadowPass() {
   const S = gfx().shadow;
   SHADOW.k = 0;
@@ -429,8 +435,8 @@ function shadowPass() {
   const reach = E * 1.45 + 400, lf = [];
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
-    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    cityUse(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach || !shadowBox(c) || !cityReady(c)) continue;
+    cityDetail(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -556,7 +562,7 @@ function gatherLights() {
   chvTick(); chvLights(L);   // 3z5-chieu.js
   pcLights(L);   // the bar streets (6zze-phochoi.js)
   // the street lamps nearest to the player light people, cars and walls as well as the road (they fade in and out with the distance, so nothing pops)
-  if (night > 0.12) {
+  if (night > 0.12 && LAMPMAP.k <= 0) {   // (LAMPMAP, 3a7-den.js, does it for all lamps)
     let a = null, b = null, da = 170 * 170, db = da; for (const h of LAMPHALO) { const d = dist2(h.x, h.z, fx, fy); if (d < da) { b = a; db = da; a = h; da = d; } else if (d < db) { b = h; db = d; } }
     const g = groundZ(fx, fy); for (const [h, d] of [[a, da], [b, db]]) if (h && Math.abs(h.y - g) < 190) { const big = h.s > 40; L.push({ x: h.x, y: h.y - 2, z: h.z, r: big ? 330 : 150, c: mul3([1, 0.76, 0.46], (big ? 1.5 : 1.35) * night * smoothstep(170, 95, Math.sqrt(d))), p: h === a ? 0.6 : 0.5 }); }
   }
@@ -616,8 +622,9 @@ function postEnd() {
   gl.uniform4f(F.u.uStreet,R3.proj[10],R3.proj[14],R3.tanX,R3.tanY);
   gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
   gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
-  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, !LOWEND && !POST.ms ? 1 : 0);
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + (TV.dusk || 0) * (1 - night) * 0.2 + ciExpo(night));
+  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, 0);
+  { const p = gfx().grade || GAME_CONFIG.grade; gl.uniform4f(F.u.uPost, Math.min(1, p.aa + (POST.ms ? 0 : 0.2)), p.vib * (1 - night * 0.75), p.split * (1 - night * 0.7), p.calm); }
   const day = [1.014, 1.0, 0.988], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
   gl.uniform1f(F.u.uVig, 0.205 + night * 0.155);
@@ -649,7 +656,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityFlow(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
@@ -661,7 +668,7 @@ function render() {
   postBegin();
   gl.viewport(0, 0, CW, CH);
   drawScene(0);
-  postEnd();
+  postEnd(); cityAhead();
   drawOverlay();
 }
 // the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors, 0.5 = a looking glass in a room (what costs much and shows little is left out)
@@ -671,7 +678,7 @@ function drawScene(mir) {
   const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
-  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { cityUse(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
+  for (const c of CH3.list) if (boxVisible(c.min, c.max) && cityReady(c)) { cityDetail(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
   VIS.sort((a, b) => a.d - b.d);
   const night = R3.night, glowK = 0.85 + night * 0.9, signK = 0.78 + night * 0.55;
   // tall things first (front to back), then the ground: ground hidden behind buildings is
@@ -703,7 +710,7 @@ function drawScene(mir) {
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
-  if (TV.ok) tvDraw(mir);   // 3a3-troi.js
+  if (TV.ok) { tvDraw(mir); lampBind(); }   // 3a3-troi.js
   else {
     gl.depthMask(false); gl.disable(gl.CULL_FACE); const u = useProg(P_SKY).u;
     gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform3fv(u.uRight, R3.right); gl.uniform3fv(u.uUpV, R3.up); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow);
@@ -723,7 +730,7 @@ function drawScene(mir) {
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
-  if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
+  if (night > 0.02) { cullStatic(QB.pools, true); const pool = night * (LAMPMAP.k > 0 ? 1 - gfx().lamps.pool : 1); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [pool, pool, pool, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
   if (!mir) wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }

@@ -78,7 +78,7 @@ function tagAction() {
 function tagFinish(g) {
   g.own = SIDE_ME; g.k = 1; g.was = null; TAGS.job = null; const z = g.z, [n, t] = tagCount(z), d = GANG_DEFS[z.own];
   sfxCash(); G.money += 3000; xpGain(8, 'xịt tường'); floatText(P.x, P.y - 18, '+3.000₫', '#8fe08a');
-  for (const c of GANG.crews) if (z.own >= 0 && c.def === d && c.members.some(e => e.state !== 'down' && dist2(e.x, e.y, P.x, P.y) < 300 * 300)) gangProvoke(c, 'xịt tường');   // seen by the owners
+  for (const c of GANG.crews) if (z.own >= 0 && c.def === d && c.members.some(e => e.state !== 'down' && dist2(e.x, e.y, P.x, P.y) < 300 * 300)) gangIrk(c, 'gangLook');   // seen by the owners
   if (cops.some(q => q.state !== 'down' && dist2(q.x, q.y, P.x, P.y) < 260 * 260)) { addHeat('vandal', 1, 1); toast('Công an thấy anh vẽ bậy!'); }
   if (n >= t && z.own !== SIDE_ME) { z._tag = SIDE_ME; zoneTaken(z); phAdd('Đàn em', 'Tường ở ' + z.name + ' toàn tên mình rồi. Khu đó giờ của anh!', null); }
   else toast(z.name + ': ' + n + '/' + t + ' bức tường' + (z.own === SIDE_ME ? ' đã sửa lại' : ' · đủ ' + t + ' là khu về tay anh'), 3.2);

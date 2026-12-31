@@ -1278,6 +1278,19 @@ setSound(AU.on);
 let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
 let desktopSkipAA = false;
 let desktopSmooth = 0;
+// Before the picture loses resolution, take away what is hard to see: softness of shadows, small things far off, close-up skin
+// and cloth further away. One step a time; a step comes back after some calm seconds, and later each time it proves too much.
+const TRIM = { calm: 0, wait: 0, need: 4 };
+function adaptTrim(avg, max, slow) {
+  const at = GAME_CONFIG.ease.at, up = max ? slow : at[GFX.trim];
+  if (GFX.trim < 2 && avg > up) {
+    if (TRIM.wait > 0) TRIM.need = Math.min(40, TRIM.need * 2);
+    GFX.trim++; TRIM.calm = 0; TRIM.wait = 0;
+  } else if (GFX.trim > 0 && avg < (max ? slow * 0.88 : 0.0175)) {
+    if (++TRIM.calm >= TRIM.need) { GFX.trim--; TRIM.calm = 0; TRIM.wait = 3; }
+  } else TRIM.calm = 0;
+  if (TRIM.wait > 0) TRIM.wait--;
+}
 // On desktop release the multisample buffers before reducing the pixel count.
 // Keep manual detail presets legible, even on a GPU that misses the FPS target.
 function adaptDesktop(avg, slow, fast, max) {
@@ -1341,6 +1354,7 @@ function loop(now) {
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (avg >= fast) desktopSmooth = 0;
+      adaptTrim(avg, max, slow);
       if (perfCD > 0) perfCD--;
       else if (!LOWEND && GFX.level !== 'low') adaptDesktop(avg, slow, fast, max);
       else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {

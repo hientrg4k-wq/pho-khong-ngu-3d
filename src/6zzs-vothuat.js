@@ -44,7 +44,7 @@ function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && 
 // who stands in front, to turn the body to them; foe: only those who are after the player (all round, nobody in front)
 function voNear(r, arc, foe) {
   let b = null, bd = r; const t = e => { if (!voAlive(e) || foe && !ZK[e.kind] && e.tgt !== P) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
-  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); for (const p of peds) if (p.foe) t(p); return b;
 }
 // Resolve the pose once at wind-up, so a moving opponent cannot change
 // the gesture in mid-air. VO_MV still owns damage, impact frame and recovery.
@@ -74,17 +74,6 @@ function voPlant(m) {
   const cut=Math.min(left,P.vx*ca+P.vy*sa);
   if (cut>0) { P.vx-=ca*cut; P.vy-=sa*cut; }
 }
-function voBladeStart(w,opponent) {
-  const cfg=GAME_CONFIG.moves;
-  const t=opponent || voNear(w.reach,w.arc);
-  const d=t ? dist(P.x,P.y,t.x,t.y) : Infinity;
-  const reverse=VO.bladeWeapon===P.weapon && G.t>=VO.bladeAt && G.t-VO.bladeAt<w.rate+cfg.link && !VO.reverse;
-  VO.bladeAt=G.t; VO.reverse=reverse; VO.bladeWeapon=P.weapon;
-  if (P.weapon==='spear' || P.weapon==='pigknife') return d<cfg.spear || reverse ? 'lowThrust' : 'highThrust';
-  if (P.weapon==='sword' || P.weapon==='machete' || P.weapon==='axe') return reverse ? 'backhand' : d<cfg.slash ? 'diagonal' : null;
-  return null;
-}
-
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
   const special = !ctr && voSpecial(); VO.tap = false;
@@ -124,7 +113,7 @@ function voLand(m) {
         !solidAt(P.x + x * 0.5, P.y + y * 0.5, true);
     };
     for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
-    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
+    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); pedStruck(p, 22 * K, ca, sa, m.k === 'throw'); hit = 1; }
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
     for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
       if (e.voG > G.t && !m.ctr) {   // their guard is up
@@ -166,7 +155,7 @@ function voSlow() {
 }
 function voFace() {   // on guard the body turns to whoever is about to strike
   if (!VO.on) return; let b = null, bd = 34;
-  for (const L of [gangers, zombies, raiders]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
+  for (const L of [gangers, zombies, raiders, peds]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
   if (b) P.aim = Math.atan2(b.y - P.y, b.x - P.x);
 }
 // a blow of d points from direction `from` by src: what is left of it. -1: turned aside
@@ -196,7 +185,7 @@ function voWind(e, dt) {
   if (e.fpT > 0) { e.voW = 0; return true; }
   if (e.voG > G.t) return true;
   if (!(e.voW > 0)) {
-    e.voW = VO_WIND;
+    e.voW = VO_WIND; dvPick(e);
     const pick = Math.random();
     e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
       ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
@@ -310,19 +299,11 @@ function voBlade(o, pole) {
   const load = Math.sin(Math.PI * smooth01(p, 0, 0.43));
   const cut = Math.sin(Math.PI * smooth01(p, 0.18, 1));
   const B = RG[RB['spine.001']], N = RG[RB.neck];
-  const reverse=o.bladeStyle==='backhand', diagonal=o.bladeStyle==='diagonal';
-  const yaw=(reverse?-1:1)*((pole?0.16:diagonal?0.42:0.28)*cut-0.16*load);
+  const yaw=(pole?0.16:0.28)*cut-0.16*load;
   rpTurnBones(GAIT_UP,B[3],B[7],B[11],0,1,0,yaw);
-  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:diagonal?0.26:0.10)*cut);
+  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:0.10)*cut);
   rpTurnBones(GAIT_HD,N[3],N[7],N[11],0,1,0,-yaw*0.75);
   if (!pole) rpReach('L',0.29,N[7]-0.27,0.33-0.42*cut,1,-1,0,cut*0.63);
-  if (reverse || diagonal) {
-    const arc=smooth01(p,0.16,0.83);
-    const w=smooth01(p,0,0.18)*(1-smooth01(p,0.73,1));
-    const x=reverse ? 0.20-0.69*arc : -0.38+0.53*arc;
-    const y=reverse ? -0.22+0.13*cut : 0.17-0.53*arc;
-    rpReach('R',x,N[7]+y,0.24+0.31*cut,-1,reverse?-0.34:0.3,-0.5,w);
-  }
 }
 const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
 function voMine() {

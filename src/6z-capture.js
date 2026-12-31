@@ -276,7 +276,7 @@ function capConvoy(C, dt) {
     // a held point: the guards fight back (and the player's gang: the attackers go for the player too)
     const G0 = p.guard && GANG.crews.includes(p.guard) ? p.guard : null;
     if (G0 && G0.def !== crew.def) { crew.war = G0; G0.war = crew; }
-    if (capIsMine(p) && P.active && dist(P.x, P.y, p.x, p.y) < 700 && crew.hate <= 0) crew.hate = 60;
+    if (capIsMine(p) && P.active && dist(P.x, P.y, p.x, p.y) < 700 && crew.hate <= 0) crew.hate = raidHate();
     const def0 = capDef(p.own), held = def0 && def0 !== crew.def ? capCount(p, def0) + (capIsMine(p) && capPlayerOn(p) ? 1 : 0) : 0;
     if (camD > 2400 && !capIsMine(p)) { capResolve(C); return true; }
     if (capIsMine(p) && camD > 1800) { /* the player's point far away: the siege clock below decides */ }
@@ -348,7 +348,7 @@ function capPlayer(dt) {
     if (p.own === me.idx) { p.hold = 0; return; }
     // rivals on it: no taking yet, and the guards turn on the player
     let rivals = 0;
-    for (const e of gangers) if (!e.inCar && e.state !== 'down' && !e.gone && e.crew && e.crew.def !== me && dist(e.x, e.y, p.x, p.y) < CAP_R + 60) { rivals++; if (e.crew.hate <= 0 && !friendlyCrew(e.crew)) gangProvoke(e.crew); }
+    for (const e of gangers) if (!e.inCar && e.state !== 'down' && !e.gone && e.crew && e.crew.def !== me && dist(e.x, e.y, p.x, p.y) < CAP_R + 60) { rivals++; if (e.crew.hate <= 0 && !friendlyCrew(e.crew)) gangIrk(e.crew, 'gangLook', e); }
     if (rivals) { p.hold = 0; p.holdBy = null; return; }
     p.hold += dt; p.holdBy = me;
     if (p.hold >= CAP_TAKE) capTake(p, me, true);

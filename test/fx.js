@@ -119,7 +119,7 @@ const { openGame, checker } = require('./lib');
       audioInit(); for (const k of Object.keys(POP_LOOK)) { sfxBackfire(P.x, P.y, k); sfxPop(P.x, P.y, k); popFx(me, P.x, P.y, 1, 0, k !== 'snap', true, k); } }
     exitCar(true);
     // taking a gang's car makes that gang come after you
-    if (gc.length) { const crew = spawnCrew(P.x + 120, P.y, H.def, 3); enterCar(gc[0]); res.hate = crew.hate > 0; exitCar(true); } else res.hate = false;
+    if (gc.length) { const crew = spawnCrew(P.x + 120, P.y, H.def, 3); enterCar(gc[0]); res.calm = crew.irkT > 0 && crew.hate <= 0; exitCar(true); } else res.calm = false;
     audioInit();
     res.audio = !!AU.ctx; res.pipes = AU.ctx ? !!AU.pipeP && AU.pipes.length === 3 : true;
     for (let i = 0; i < 20; i++) audioUpdate();
@@ -133,7 +133,7 @@ const { openGame, checker } = require('./lib');
   c.check('đạp ga lên số: không nổ (chỉ nổ khi nhả ga)', x.revPops === 0, x.revPops);
   c.check('nhả ga: pô nổ ngắt quãng suốt lúc xe trôi, tới khi dừng hẳn thì thôi', x.coast.bursts >= 3 && x.coast.pops >= 10 && x.coast.late >= 3 && x.coast.afterStop <= 6, x.coast);
   c.check('nút PÔ NỔ và phím O: tắt thì không nổ chút nào, bật lại được (có lưu)', x.popsOff && x.coastOff.pops === 0 && x.popsOn && x.keyOff && x.keyOn, { off: x.popsOff, on: x.popsOn, key: [x.keyOff, x.keyOn], coast: x.coastOff });
-  c.check('cướp xe của băng thì băng đó truy đuổi', x.hate, x);
+  c.check('cướp xe của băng thì họ chỉ nói, không đuổi đánh', x.calm, x);
   c.check('có tiếng gầm pô cho xe anh và 3 xe gần nhất', !x.audio || x.pipes, x);
   c.check('bắn trúng người: có giọt máu bắn ra và vệt máu dưới đất', r.blood >= 3 && r.splash >= 1, { blood: r.blood, splash: r.splash });
   c.check('người bị hạ ngã xuống từ từ (khoảng nửa giây)', r.fall[0] === 0 && r.fall[1] > 0.2 && r.fall[1] < 0.9 && r.fall[2] === 1, r.fall);

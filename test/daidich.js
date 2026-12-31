@@ -7,7 +7,8 @@ G.state = "play"; setStars(0); clearGangs(); GANG.spawnT = GANG.clashT = 9999; B
   const r = await g.page.evaluate(PRE => { eval(PRE + `
     G.clockLock = 600; dpRestore(null); res.ok = dpStart(); res.st = [DP.ph, DP.day, DP.slots.length, DP.folk.length, DP.box.length, DP.Q.length]; res.obj = dpObjective(); put(DP.S.x, DP.S.y); step(20); render();
     // two people on foot, two by car, all brought back
-    for (const q of DP.folk.slice(0, 2)) { put(q.x + 14, q.y); step(30); } res.fol = DP.fol.length; put(DP.S.x + DP.S.nx * 50, DP.S.y + DP.S.ny * 50); step(20); res.res = DP.res; const pc = makeVehicle('sedan', DP.folk[2].x + 30, DP.folk[2].y, 0, {}); enterCar(pc); step(90); res.inCar = DP.fol.filter(q => q.in).length; pc.x = DP.S.x; pc.y = DP.S.y; step(20); res.res2 = DP.res; exitCar(true); removeVehicle(vehicles.indexOf(pc));
+    for (const q of DP.folk.slice(2)) q.st = 9;   // the other two may stand close by: they wait their turn
+    for (const q of DP.folk.slice(0, 2)) { put(q.x + 14, q.y); step(30); } res.fol = DP.fol.length; put(DP.S.x + DP.S.nx * 50, DP.S.y + DP.S.ny * 50); step(20); res.res = DP.res; for (const q of DP.folk.slice(2)) q.st = 0; const pc = makeVehicle('sedan', DP.folk[2].x + 30, DP.folk[2].y, 0, {}); enterCar(pc); step(90); res.inCar = DP.fol.filter(q => q.in).length; pc.x = DP.S.x; pc.y = DP.S.y; step(20); res.res2 = DP.res; exitCar(true); removeVehicle(vehicles.indexOf(pc));
     const s0 = DP.sup; for (const b of DP.box.slice(0, 3)) { put(b.x, b.y); step(3); } res.sup = DP.sup - s0; put(DP.zone.cx, DP.zone.cy + 60); step(60 * 9); render(); res.dayZ = dpZAlive('q');
     for (const s of DP.slots.slice(0, 5)) { put(s.x + 10, s.y); step(2); if (dpHint() && /RÀO/.test(dpHint())) dpAction(); step(2); } res.bars = BARS.filter(b => b.dp).length; res.saved = saveData().dp;
     // night

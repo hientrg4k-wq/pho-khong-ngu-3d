@@ -27,11 +27,11 @@ const { openGame, checker } = require('./lib');
     clearGangs(); HQ.guard = true; step(3);
     res.guards = GANG.crews.filter(c => c.hq === H1 && !c.inn).map(c => c.members.length);
     HQ.guard = false; clearGangs();
-    // bumping into a member: the crew fights back
+    // bumping into a member: they swear, nobody fights
     // (up to 3 tries: a member can stand where the player cannot walk straight up to them)
-    for (let tryN = 0; tryN < 3 && !res.bump; tryN++) { let sb = null; for (let k = 0; k < 10 && !sb; k++) sb = freeSpotNear(P.x, P.y, 50, 120, false); const cb = spawnCrew(sb.x, sb.y, GANG_DEFS[1], 3); cb.moveT = 1e9; step(40);
+    for (let tryN = 0; tryN < 3 && !res.bumpSay; tryN++) { let sb = null; for (let k = 0; k < 10 && !sb; k++) sb = freeSpotNear(P.x, P.y, 50, 120, false); const cb = spawnCrew(sb.x, sb.y, GANG_DEFS[1], 3); cb.moveT = 1e9; step(40);
       const e = gangAlive(cb.members)[0]; P.x = e.x - 30; P.y = e.y; P.car = null; let k = 0;
-      for (; k < 90 && cb.hate <= 0; k++) { const a = Math.atan2(e.y - P.y, e.x - P.x); P.vx = Math.cos(a) * 90; P.vy = Math.sin(a) * 90; P.x += P.vx / 60; P.y += P.vy / 60; step(1); }
+      for (; k < 90 && !(cb.irkT > 0); k++) { const a = Math.atan2(e.y - P.y, e.x - P.x); P.vx = Math.cos(a) * 90; P.vy = Math.sin(a) * 90; P.x += P.vx / 60; P.y += P.vy / 60; step(1); }
       res.bump = cb.hate > 0; res.bumpSay = cb.members.some(m => m.sayT > 0 && SAY.gangBump.includes(m.say)); P.vx = P.vy = 0; clearGangs(); }
     // where two turfs meet, two gangs fight each other
     { const w = GANG_WARS[0]; w.t = 0; P.x = w.x + 420; P.y = w.y; cam.x = P.x; cam.y = P.y; step(20);
@@ -68,7 +68,7 @@ const { openGame, checker } = require('./lib');
     res.hate = c2.hate > 0;
     const hpP = P.hp; let minHp = P.hp, wasted = false; for (let i = 0; i < 60 * 6; i++) { step(1); minHp = Math.min(minHp, P.hp); if (G.over) wasted = true; }
     res.attack = { hp0: hpP, minHp: Math.round(minHp), wasted, states: c2.members.map(e => e.state).join(',') };
-    // a gun pointed at a crew: a warning first, then a fight
+    // a gun pointed at a crew: a warning, no fight until somebody is hit
     clearGangs(); clear(500); P.hp = PLAYER_HP; G.over = null; P.downT = 0;
     const s3 = freeSpotNear(P.x, P.y, 120, 160, false);
     const c3 = spawnCrew(s3.x, s3.y, GANG_DEFS[2]); step(20);
@@ -95,7 +95,7 @@ const { openGame, checker } = require('./lib');
   c.check('cùng băng mặc cùng một bộ đồ, băng khác mặc khác', r.outfit && r.differ);
   c.check('nhóm đi tuần quanh địa bàn, không đi ra ngoài', r.patrol);
   c.check('trụ sở đông người: tổ gác cổng 4 và 2 nhóm 8 người trong sân', r.guards.join() === '4,8,8', r.guards);
-  c.check('va vào thành viên băng: họ đánh lại', r.bump && r.bumpSay, { bump: r.bump, say: r.bumpSay });
+  c.check('va vào thành viên băng: họ chửi, không đánh', !r.bump && r.bumpSay, { bump: r.bump, say: r.bumpSay });
   c.check('vùng giáp ranh: 4 băng có các điểm giao tranh', r.wars === 4 && r.war && r.warFight, { wars: r.wars, war: r.war, fight: r.warFight });
   c.check('người chơi có 300 máu', r.hpMax === 300);
   c.check('NPC gục rơi vũ khí đang cầm, đi qua là nhặt được', r.drop && r.drop.dropped && r.drop.picked, r.drop);
@@ -107,7 +107,7 @@ const { openGame, checker } = require('./lib');
   c.check('bắn vào băng đảng: cả băng quay sang đánh người chơi', r.hate && r.attack.minHp < r.attack.hp0 && /fight|hunt/.test(r.attack.states), r.attack);
   c.check('bị cả băng bắn vẫn chống trả được vài giây (không gục ngay)', !r.attack.wasted, r.attack);
   c.check('chĩa súng vào băng: bị cảnh cáo trước', !!r.warn && !r.warnHate, { warn: r.warn });
-  c.check('cứ chĩa súng mãi: băng lao vào đánh', r.aimHate);
+  c.check('cứ chĩa súng mãi mà không bắn: băng vẫn không đánh', !r.aimHate);
   c.check('không có vị trí NaN, WebGL không lỗi', r.bad === 0 && r.gl === 0, { bad: r.bad, gl: r.gl });
   c.done(g.errors); const e1 = g.errors.length;
   await g.browser.close();

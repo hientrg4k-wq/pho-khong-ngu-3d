@@ -145,12 +145,12 @@ function ownRaidSpawn(R) {
   for (let k = 0; k < 2; k++) {
     const a = Math.random() * Math.PI * 2, s = gangSpot(O.x + Math.cos(a) * 170, O.y + Math.sin(a) * 170, 0, 70, false) || { x: O.x + (k ? 60 : -60), y: O.y + 40 };
     const c = spawnCrew(s.x, s.y, R.def, 5);
-    Object.assign(c, { moveT: 1e9, home: null, called: true, hate: 60, ownRaid: true, x: O.x, y: O.y });
+    Object.assign(c, { moveT: 1e9, home: null, called: true, hate: raidHate(), ownRaid: true, x: O.x, y: O.y });
     if (guard) { c.war = guard; guard.war = c; }
     R.crews.push(c); gsay(c.members[0], 'gangWar', true);
   }
   // and a car of backup on the way
-  const bc = callBackup(R.def, O.x, O.y, { hostile: true, force: true });
+  const bc = callBackup(R.def, O.x, O.y, { hostile: raidHate() > 0, force: true });
   if (bc) { bc.ownRaid = true; R.crews.push(bc); }
 }
 function ownRaidWin(R) {

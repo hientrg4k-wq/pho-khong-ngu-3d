@@ -30,7 +30,8 @@ const sources = [
   section('6zzq-dasung', 'function sungMag', 'function sungSpr'),
   section('6zzo2-dangvukhi', 'Object.assign(VK_GRIP', 'function vkPoleDraw'),
   section('3c-dyn', 'const VO_RISING', "// pose: 'walk'"),
-  read('6zzs-vothuat')
+  read('6zzs-vothuat'),
+  read('6zzs3-donvukhi')
 ];
 const noop = () => {};
 const world = { wall: false };
@@ -42,6 +43,7 @@ const fixture = {
   zombies: [], gangers: [], raiders: [], peds: [], cops: [],
   computeAim: () => 0, skK: () => 1, gymK: () => 1, leoHigh: () => false,
   solidAt: () => world.wall, hurtZombie: (z, dmg) => { z.hp -= dmg; },
+  FP_STRIKE: { machete: [5, 300] }, meleeHit: () => true, fpPush: noop, vkThud: noop, inView: () => false, addPart: noop,
   sfxSwing: noop, sfxHitMark: noop, camShake: noop, floatText: noop, nz: noop, tone: noop, vol: () => 0
 };
 
@@ -280,19 +282,26 @@ function checks() {
   P.x = P.vx = P.vy = 0; enemy.x = 18;
   assert.equal(voStyle('jab', 18), null);
   assert.equal(voStyle('hook', 18), null);
+  VO.ctr = null;
   for (const weapon of ['sword', 'machete', 'spear', 'pigknife']) {
     P.weapon = weapon;
-    const w = WEAP[weapon], thrust = weapon === 'spear' || weapon === 'pigknife';
-    enemy.x = 14;
-    assert.equal(voBladeStart(w, enemy), thrust ? 'lowThrust' : 'diagonal');
-    G.t += w.rate + 1;
-    enemy.x = 26;
-    assert.equal(voBladeStart(w, enemy), thrust ? 'highThrust' : null);
-    G.t += w.rate;
-    assert.equal(voBladeStart(w, enemy), thrust ? 'lowThrust' : 'backhand');
+    const w = WEAP[weapon], set = DV_SET[weapon];
+    enemy.x = w.reach + 12; enemy.hp = 9999;
+    for (const m of set) {
+      G.t += 0.01; P.vx = 0;
+      const T = dvStart(w), v = P.vx, hits = DV.n;
+      assert.equal(DV.b.m, m, weapon + ' goes through its own chain');
+      assert.ok(v > 0, weapon + ' steps in on someone just out of reach');
+      dvTick(DV.b.h - 0.01); assert.equal(DV.n, hits, 'Nothing lands during the wind-up');
+      dvTick(0.02); assert.equal(DV.n, hits + 1, 'One contact');
+      assert.ok(P.vx < v, 'The step stops on contact');
+      G.t += T; dvTick(T); assert.equal(DV.b, null);
+    }
+    G.t += 2; dvStart(w); assert.equal(DV.b.m, set[0], 'A pause starts the chain again'); DV.b = null; P.vx = 0;
   }
   P.weapon = 'fist';
   RIGC.palmR = [-0.33, 0.95, 0.06];
+  RIGC.blade = Float32Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
   const atContact = {}, follow = {};
   for (let i = 0; i <= 40; i++) {
     const p = i / 40;
@@ -304,26 +313,30 @@ function checks() {
       finite(style, p);
       if (p === VO_HIT) atContact[style] = point(bone);
     }
-    for (const bladeStyle of ['backhand', 'diagonal', 'lowThrust', 'highThrust']) {
-      const pole = bladeStyle.endsWith('Thrust'), o = {bladeStyle, swing:1-p};
+    for (const weapon in DV_SET) DV_SET[weapon].forEach((mv, n) => {
+      const pole = weapon === 'spear' || weapon === 'pigknife', o = { mv, blade: weapon, swing: 1 - p }, name = weapon + (n + 1);
       rigPose(pole ? 'Idle_Loop' : 'Sword_Attack', p);
-      voBlade(o, pole);
-      if (pole) vkPole({pk:1}, {near:true,dt:1/60}, o);
-      finite(bladeStyle, p);
-      if (p === VO_HIT) atContact[bladeStyle] = point('hand.R');
-      if (p === 0.75) follow[bladeStyle] = point('hand.R');
-    }
+      dvBody(o, pole);
+      if (pole) vkPole({ pk: 1 }, { near: true, dt: 1 / 60 }, o);
+      finite(name, p);
+      const q = dvPose(mv, p, pole);
+      assert.ok(Math.abs(Math.hypot(...q.D) - 1) < 1e-6 && Math.abs(q.D[0] * q.E[0] + q.D[1] * q.E[1] + q.D[2] * q.E[2]) < 0.2, name + ' edge across the weapon');
+      if (Math.abs(p - DV_HIT) < 1e-9) { assert.ok(q.D[2] > 0.95, name + ' points at the opponent on contact'); assert.ok(q.w > 0.99); }
+      if (p === 0.25) atContact[name] = point('hand.R');
+      if (p === 0.625) follow[name] = point('hand.R');
+    });
   }
   const a = atContact;
   assert.ok(a.body[1] < a.straight[1] - 0.15, 'Body punch reaches lower');
   assert.ok(gap(a.elbow, a.hook) > 0.08, 'Elbow has a separate trajectory');
   assert.ok(a.low[1] < a.push[1] - 0.12 && gap(a.round, a.push) > 0.12, 'Distinct kicks');
-  // Paths cross near mid-swing, so verify the approach AND follow-through.
-  assert.ok(a.diagonal[0] < a.backhand[0] - 0.15 && follow.diagonal[0] > follow.backhand[0] + 0.3);
-  assert.ok(a.highThrust[1] > a.lowThrust[1] + 0.1, 'Height of the pole');
-  assert.ok(vkFpHold(0.75, 'backhand')[3] < 0 && vkFpHold(0.25, 'backhand')[3] > 0);
-  assert.ok(vkFpHold(0.25, 'diagonal')[2] < vkFpHold(0.25)[2] - 0.6);
-  assert.deepEqual(vkFpHold(0, 'backhand'), vkFpHold(0));
+  // Every blow of a weapon has its own way: compare the wind-up and the follow-through.
+  for (const weapon in DV_SET) for (let i = 0; i < DV_SET[weapon].length; i++) for (let j = 0; j < i; j++) {
+    const x = weapon + (i + 1), y = weapon + (j + 1);
+    assert.ok(gap(a[x], a[y]) + gap(follow[x], follow[y]) > 0.12, x + ' and ' + y + ' look different');
+  }
+  for (const weapon in DV_SET) for (const mv of DV_SET[weapon]) for (const sw of [0.8, 0.55, 0.3]) assert.ok(vkFpHold(sw, mv).every(Number.isFinite));
+  assert.deepEqual(vkFpHold(0, DV_SET.sword[0]), vkFpHold(0));
   console.log('PASS · '+(frames-comboStart)+' khung đòn theo cự ly, hướng chém và đâm, thời điểm và sát thương');
 
   // Compare against the same idle pose every frame so the clip itself cannot

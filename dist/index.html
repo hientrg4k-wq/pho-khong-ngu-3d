@@ -1128,10 +1128,37 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  // Last pass over the picture. aa: edge smoothing, vib: life for dull colours, split: warm light and cool shade, calm: tames neon.
+  grade: Object.freeze({aa:0.7, vib:0.16, split:0.05, calm:0.16}),
   laptop: Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
-    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43
+    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.5,
+    city:Object.freeze({mib:256, frame:4, near:360, ahead:2600, jump:240, lod:Object.freeze([1000,1850])}),
+    grade:Object.freeze({aa:0.8, vib:0.24, split:0.07, calm:0.2}),
+    // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
+    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
+    // soft: shadow samples (0 = the plain edge). lamps: street light map (3a7-den.js), pool: how much of the painted pools it replaces.
+    // light: sun and sky strength on a clear day, gold: colour of the low sun.
+    soft:9, lamps:Object.freeze({size:128, span:1280, reach:2.7, power:0.72, pool:0.66}),
+    light:Object.freeze({sun:1.24, fill:0.87, gold:1}),
+    // env: panorama for reflections (3a8-phanchieu.js), painted at most every `every` seconds after `step` units.
+    env:Object.freeze({mute:0.6, width:512, height:128, every:0.4, step:36, range:900})
+  }),
+  // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
+  phone: Object.freeze({
+    mid:Object.freeze({city:Object.freeze({mib:64, frame:2, near:240, ahead:1900, jump:220, lod:Object.freeze([620,1150])}),
+      people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
+      soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
+      env:Object.freeze({mute:0.6, width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
+    high:Object.freeze({city:Object.freeze({mib:80, frame:3, near:280, ahead:2100, jump:220, lod:Object.freeze([700,1300])}),
+      people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
+      soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
+      env:Object.freeze({mute:0.6, width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
+    ultra:Object.freeze({city:Object.freeze({mib:96, frame:3, near:300, ahead:2300, jump:220, lod:Object.freeze([760,1400])}),
+      people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
+      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
+      grade:Object.freeze({aa:0.75, vib:0.24, split:0.07, calm:0.2})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
@@ -1141,9 +1168,12 @@ const GAME_CONFIG = Object.freeze({
     reach:Object.freeze({round:1.14, low:1.02, push:1.09, body:0.83, elbow:0.68}),
     maxStep:0.46
   }),
-  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44,
+  moves: Object.freeze({body:17, elbow:17, low:16, round:22,
     // Step-in speed towards the opponent, least and most. brake: how fast legs slow down (moveStep).
     lunge:Object.freeze({min:26, max:90, brake:150})}),
+  // Đòn của vũ khí cận chiến (6zzs3-donvukhi.js). link: nghỉ quá số giây này thì về đòn đầu. hit: trúng ở phần nào của đòn,
+  // không sớm hơn hitMin, không muộn hơn hitMax. step: địch xa hơn tầm chừng này vẫn bước tới. meet: dừng cách địch mấy phần tầm.
+  blade: Object.freeze({link:0.44, hit:0.42, hitMin:0.09, hitMax:0.3, step:14, meet:0.8, quake:1100}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,
     // Stock offset, recoil travel, low-ready pitch and carry height in rig space.
@@ -1158,9 +1188,19 @@ const GAME_CONFIG = Object.freeze({
     assist:0.075, auto:0.23, hold:1.28, attackBias:0.69, heldBias:0.54,
     distanceBias:0.15, chest:11, maxRays:5, near:11, maxRange:400
   }),
-  expression: Object.freeze({phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
+  expression: Object.freeze({rest:0.2, phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
   autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
   mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
+  // City districts on the graphics card (3a5-pho.js). mib: how much may stay there, frame: MiB sent in one frame, near: closer ones
+  // never wait, ahead: how far round the player they are fetched early, jump: a camera cut, lod: from here on without tiny / small
+  // triangles. area: what counts as tiny and small (square units).
+  // Small cuts on a busy frame (adaptTrim in 4-ui.js). at: average frame time in seconds that starts cut 1 and cut 2.
+  // The other rows say how much is kept without a cut, at cut 1 and at cut 2.
+  ease: Object.freeze({at:Object.freeze([0.0205,0.0245]), soft:Object.freeze([1,0.6,0]), far:Object.freeze([1,0.8,0.6]),
+    people:Object.freeze([1,0.8,0.55]), env:Object.freeze([1,0.6,0.35])}),
+  city: Object.freeze({area:Object.freeze([0.5,1.8]),
+    pc:Object.freeze({mib:384, frame:6, near:420, ahead:3000, jump:260, lod:Object.freeze([1150,2100])}),
+    phone:Object.freeze({mib:48, frame:2, near:260, ahead:0, jump:220, lod:Object.freeze([520,1000])})}),
   service: Object.freeze({
     walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
     pay:1.8, meal:7.2, rest:4, repeat:22
@@ -1168,6 +1208,23 @@ const GAME_CONFIG = Object.freeze({
   streetLife: Object.freeze({
     impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
     quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
+  }),
+  // Băng đảng ngoài phố. onlyBack: chỉ đánh khi người chơi (hoặc đồng đội) đánh người của họ trước;
+  // va vào, chĩa súng, lấy xe, vào nhà, xịt tường thì họ chỉ nói. Cảnh đánh nhau trong nhiệm vụ giữ nguyên.
+  // hq: ô phố của bốn trụ sở [cột, hàng, mép trên T / mép dưới B]. gap: hai nhóm khác băng đi tuần cách nhau ít nhất.
+  gangs: Object.freeze({
+    onlyBack:true, grumble:8, gap:700,
+    hq:Object.freeze([[2, 1, 'B'], [11, 11, 'B'], [11, 2, 'T'], [2, 12, 'B']])
+  }),
+  // Người đi đường bị đánh: chịu được vài đòn rồi mới ngã, và biết đánh lại (6zzs2-danhlai.js).
+  pedFight: Object.freeze({
+    hp:90, rest:12, getUp:0.5,        // sức chịu đòn (đấm thẳng trừ 18, đá trừ 35), nghỉ rest giây thì hồi lại
+    tough:Object.freeze({timid:0.7, calm:0.9, cheerful:0.9, grumpy:1.1, brave:1.3}),
+    dare:Object.freeze({timid:0, calm:0.6, cheerful:0.6, grumpy:1, brave:1}),   // khả năng đánh lại
+    armed:0.4,                        // người chơi cầm đao thì khả năng đánh lại nhân số này
+    max:4, time:14, lose:170,         // số người đánh cùng lúc, đánh tối đa bao lâu, bỏ cuộc ở khoảng cách nào
+    speed:52, reach:11, rateMin:0.8, rateMax:1.5, dmg:8,
+    push:22, stagger:0.24, fall:120
   }),
   quay: Object.freeze({
     x:2926, y:3504, hour:15*60+40, color:'#353b43',
@@ -1179,8 +1236,9 @@ const GAME_CONFIG = Object.freeze({
 
 // Nhân vật và cách di chuyển
 const PLAYER_HP = 300;
-const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
+const MOVE = { walk: 17, jog: 36, run: 90, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
 const FOOT_K = 0.52;
+const MATE_RUSH = 1.32;   // đồng đội ở xa anh hơn 16 m thì chạy nhanh thêm chừng này để theo kịp MOVE.run
 
 // Vận tốc, gia tốc, phanh và độ bền xe cơ bản
 const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)
@@ -1206,12 +1264,12 @@ const WEAP = {
   shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
   rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
   // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
-  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
-  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
-  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 19, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 28, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 17, arc: 1.4, melee: true, blade: true },
   // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
   // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
-  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 32, arc: 0.5, melee: true, blade: true },
   bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
 };
 const GUN_K = 0.7;
@@ -2537,6 +2595,7 @@ function pedCollideStatic(p, r) {
   for (let k = 0; k < qc.length; k++) { const o = qc[k]; const dx = p.x - o.x, dy = p.y - o.y, rs = r + o.r, d2 = dx * dx + dy * dy; if (d2 < rs * rs) { const d = Math.sqrt(d2) || 0.01; p.x += dx / d * (rs - d); p.y += dy / d * (rs - d); } }
 }
 function pedUpdate(p, dt) {
+  if (p.foe && pedFightStep(p, dt)) return;   // hitting back (6zzs2-danhlai.js)
   switch (p.state) {
     case 'job': clJob(p, dt); break;   // working at a quán nhậu, karaoke, the market (6zj-citylife.js)
     case 'walk': {
@@ -2676,6 +2735,7 @@ const PSAY = {
   chatA: ['Lâu quá không gặp!', 'Dạo này sao rồi?', 'Đi đâu đấy?', 'Giá xăng lại lên rồi!'],
   chatB: ['Vẫn khỏe, còn anh?', 'Đi chợ thôi!', 'Ừ, bận quá!', 'Thật à? Khổ ghê!'],
   rain: ['Mưa to quá!', 'Ướt hết rồi!', 'Quên mang áo mưa!'],
+  pedHit: ['Ơ hay!', 'Bực cả mình!', 'Coi chừng chứ!'],
   horn: ['Bấm còi gì mà ghê!', 'Từ từ thôi!', 'Ồn quá!'],
 };
 // brave: few frights, phones for help; timid: frightened easily, cowers; grumpy: quick to anger; cheerful: smiles, greets
@@ -4705,7 +4765,7 @@ if (ISLAND) {
   ISL_READY = true;
 }
 /* ============ how fast people are ============
-   10 game units = 1 metre, so 10 units a second = 1 m/s. People walk at 1.2–1.7 m/s, jog at 3.6, run at 6–7;
+   10 game units = 1 metre, so 10 units a second = 1 m/s. People walk at 1.2–1.7 m/s, jog at 3.6, run at 6–7 (the player 9);
    they need a moment to get going and to stop, hardly steer in the air, and jump half a metre high under the
    real pull of the earth. The player values are in 0-config.js; the others: FOOT_K (everybody who goes
    through steer(): gangs, police, soldiers, mates, zombies) and manPace() (people at work, in events). */
@@ -4724,7 +4784,7 @@ function moveStep(tx, ty, dt) {   // P.vx, P.vy towards (tx, ty) as legs can: qu
   const v = Math.hypot(P.vx, P.vy), t = Math.hypot(tx, ty);
   let a = 150; if (t > v * 0.98) { const co = v > 3 ? (P.vx * tx + P.vy * ty) / (v * t) : 1; a = lerp(170, 88 - 34 * Math.min(1, v / MOVE.run), clamp(co, 0, 1)); }
   if (P.z > 0) a = 9;   // no ground to push against
-  let s = Math.min(d, a * dt); if (v > 110 && P.z <= 0) s = Math.max(s, d * Math.min(1, 6 * dt));   // thrown about: that fades by itself
+  let s = Math.min(d, a * dt); if (v > MOVE.run * 1.5 && P.z <= 0) s = Math.max(s, d * Math.min(1, 6 * dt));   // thrown about: that fades by itself
   P.vx += dx / d * s; P.vy += dy / d * s;
 }
 /* ---------- the jump: knees bent, up, down, knees bent again ---------- */
@@ -5380,7 +5440,7 @@ const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
 // It also sets how busy the streets are: a strong machine gets denser traffic and more people.
 // strong phones (big iPhone Pro Max class: 3x screen, 430+ px wide; or 8+ cores with 8+ GB) start at VỪA
 const PHONE_HI = LOWEND && (((window.devicePixelRatio || 1) >= 3 && /iPhone|iPad|Mac/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 428) || ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8));
-const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '' };
+const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '', trim: 0 };
 const GFX_LV = {
   // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
   low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0, post: 0, msaa: 0, detail: 0, sharp: 0 },
@@ -5393,9 +5453,9 @@ GFX_LV.ultra = { ...GFX_LV.high, name: 'ULTRA', view: 1.48, shadow: 3072, shadow
 GFX_LV.laptop = { ...GFX_LV.high, ...GAME_CONFIG.laptop, name:'LAPTOP FHD', laptop:true };
 const MOBILE_GFX = {
   low: { ...GFX_LV.low, pixels: 650000, q0: 0.61, qmax: 0.64, view: 0.83 },
-  mid: { ...GFX_LV.mid, pixels: 965000, q0: 0.72, qmax: 0.78, traffic: 30, peds: 36, rain: 780, view: 0.96, sharp: 0.54 },
-  high: { ...GFX_LV.high, pixels: 1180000, q0: 0.8, qmax: 0.86, traffic: 38, peds: 46, view: 1.08, shadow: 1536, shadowR: 520, hd: 0, rain: 1150, fx: 1 },
-  ultra: { ...GFX_LV.ultra, pixels: 1350000, q0: 0.88, qmax: 0.92, traffic: 42, peds: 52, view: 1.15, shadow: 2048, shadowR: 610, hd: 0, rain: 1350 }
+  mid: { ...GFX_LV.mid, ...GAME_CONFIG.phone.mid, pixels: 965000, q0: 0.72, qmax: 0.78, traffic: 30, peds: 36, rain: 780, view: 0.96, sharp: 0.54 },
+  high: { ...GFX_LV.high, ...GAME_CONFIG.phone.high, pixels: 1180000, q0: 0.8, qmax: 0.86, traffic: 38, peds: 46, view: 1.08, shadow: 1536, shadowR: 520, hd: 0, rain: 1150, fx: 1 },
+  ultra: { ...GFX_LV.ultra, ...GAME_CONFIG.phone.ultra, pixels: 1350000, q0: 0.88, qmax: 0.92, traffic: 42, peds: 52, view: 1.15, shadow: 2048, shadowR: 610, hd: 0, rain: 1350 }
 };
 try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || Object.hasOwn(LOWEND ? MOBILE_GFX : GFX_LV, g)) GFX.pick = g; } catch (e) { /* storage unavailable */ }
 function gfx() { if (GFX.laptop) return GFX_LV.laptop; return (LOWEND ? MOBILE_GFX : GFX_LV)[GFX.ultra ? 'ultra' : GFX.level]; }
@@ -5407,6 +5467,8 @@ function gfxApply() {
   GFX.level = GFX.ultra || GFX.laptop ? 'high' : target === 'laptop' ? 'mid' : target;
 }
 gfxApply();
+// The small cuts in force now (adaptTrim in 4-ui.js): how much of a setting is kept, 1 = all of it.
+const eased = key => GAME_CONFIG.ease[key][GFX.trim];
 
 /* ---------------- route-following drivers ---------------- */
 function signalState(n, axis) { const T = 11, t = (((G.t + n.off) % T) + T) % T; if (axis === 'h') return t < 4.5 ? 'g' : t < 5.5 ? 'y' : 'r'; return t < 5.5 ? 'r' : t < 10 ? 'g' : 'y'; }
@@ -7549,9 +7611,22 @@ function cityEnvTick() {
 // The collision grid and path finding are independent of the cache.
 const CITY_CACHE = { live:new Set(), uploads:0, evicted:0, bytes:0 };
 function cityPack(g) {
-  const n=g.vc, small=n<65536;
+  const n=g.vc, small=n<65536, bands=cityBands(g);
   return {P:g.P.slice(0,n*3),N:g.N.slice(0,n*4),C:g.C.slice(0,n*4),U:g.U && g.U.slice(0,n*2),
-    I:small?new Uint16Array(g.I.subarray(0,g.ic)):g.I.slice(0,g.ic),vc:n,ic:g.ic,uv:g.uv,min:g.min,max:g.max};
+    I:small?new Uint16Array(bands.I):bands.I,far:bands.far,vc:n,ic:g.ic,uv:g.uv,min:g.min,max:g.max};
+}
+// Big triangles first, then small, then tiny. A distant district draws only the front of the list:
+// what is left out would cover less than a pixel there, so nothing seems to vanish and no second mesh is needed.
+function cityBands(g) {
+  const [a1,a2]=GAME_CONFIG.city.area, p=g.P, n=g.ic, B=[[],[],[]];
+  for (let t=0;t<n;t+=3) {
+    const a=g.I[t]*3,b=g.I[t+1]*3,c=g.I[t+2]*3;
+    const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,s=Math.sqrt(x*x+y*y+z*z)/2;
+    B[s>=a2?0:s>=a1?1:2].push(g.I[t],g.I[t+1],g.I[t+2]);
+  }
+  const I=new Uint32Array(n); let k=0; for (const l of B) { I.set(l,k); k+=l.length; }
+  return {I,far:[B[0].length+B[1].length,B[0].length]};
 }
 function cityUse(c) {
   if (!c.packed) return;
@@ -7560,17 +7635,56 @@ function cityUse(c) {
   c.gpuBytes=0;
   for (const k in c.packed) {
     const g=c.packed[k];
-    c.m[k]=glMesh(g);
+    c.m[k]=glMesh(g); c.m[k].far=g.far; c.m[k].all=g.ic;
     c.gpuBytes+=g.P.byteLength+g.N.byteLength+g.C.byteLength+g.I.byteLength+(g.uv?g.U.byteLength:0);
   }
   CITY_CACHE.bytes+=c.gpuBytes;
   CITY_CACHE.live.add(c); CITY_CACHE.uploads++;
 }
+// Distance from the camera to the nearest side of a district.
+function cityFrom(c) {
+  const x=R3.eye[0],z=R3.eye[2];
+  return Math.hypot(Math.max(c.min[0]-x,0,x-c.max[0]),Math.max(c.min[2]-z,0,z-c.max[2]));
+}
+function cityCfg() { return gfx().city || (LOWEND ? GAME_CONFIG.city.phone : GAME_CONFIG.city.pc); }
+// Sending a district to the card takes time, and a quick turn used to send a dozen in one frame. Close ones still go at
+// once; further ones share `frame` MiB a frame and appear a moment later. After a jump of the camera everything goes at once.
+const CITY_FLOW = { frame:-1, left:0, x:Infinity, z:Infinity, jump:0, late:0, ahead:0, i:0 };
+function cityReady(c) {
+  if (!c.packed || CITY_CACHE.live.has(c)) { cityUse(c); return true; }
+  const F=CITY_FLOW;
+  if (R3.frame>F.jump && cityFrom(c)>cityCfg().near) {
+    if (F.left<=0) { F.late++; return false; }
+  }
+  cityUse(c); F.left-=c.gpuBytes; return true;
+}
+function cityFlow() {
+  const F=CITY_FLOW, cfg=cityCfg(), x=R3.eye[0], z=R3.eye[2];
+  if (dist2(x,z,F.x,F.z)>cfg.jump*cfg.jump) F.jump=R3.frame+2;
+  F.x=x; F.z=z; F.left=cfg.frame*1048576; F.late=0;
+}
+// After the picture is drawn: use what is left of the allowance for districts all round, so that they are there when the camera turns.
+function cityAhead() {
+  const F=CITY_FLOW, cfg=cityCfg(), L=CH3.list, room=cfg.mib*1048576*0.9;
+  if (F.late || F.left<cfg.frame*524288 || R3.frame%2) return;
+  for (let k=0;k<48;k++) {
+    const c=L[F.i=(F.i+1)%L.length];
+    if (!c.packed || CITY_CACHE.live.has(c) || cityFrom(c)>Math.min(cfg.ahead,R3.fog[1])) continue;
+    if (CITY_CACHE.bytes+cityBytes(c)>room) continue;
+    cityUse(c); F.ahead++; return;
+  }
+}
+const cityBytes=c=>{ if (!c.size) { c.size=0; for (const k in c.packed) { const g=c.packed[k]; c.size+=g.P.byteLength+g.N.byteLength+g.C.byteLength+g.I.byteLength+(g.uv?g.U.byteLength:0); } } return c.size; };
+// How much of each mesh this distance needs (0 all, 1 without tiny, 2 without small triangles).
+function cityDetail(c) {
+  const [d1,d2]=cityCfg().lod, d=cityFrom(c)/eased('far'), l=d>d2?2:d>d1?1:0;
+  for (const k in c.m) { const m=c.m[k]; if (!m || !m.far) continue; m.n=l?m.far[l-1]:m.all; m.tris=m.n/3; }
+}
 function cityTrim() {
   const cfg=GAME_CONFIG.mobile;
   if (R3.frame % (LOWEND ? cfg.trimFrames : 30)) return;
   // Prefer cold chunks. The limit is soft so fast camera turns cannot evict visible geometry.
-  const budget=LOWEND ? cfg.cityMiB*1024*1024 : Infinity;
+  const budget=cityCfg().mib*1048576;
   const candidates=CITY_CACHE.bytes>budget
     ? [...CITY_CACHE.live].sort((a,b)=>a.seen-b.seen) : CITY_CACHE.live;
   const x=R3.eye[0], z=R3.eye[2], r=R3.fog[1]+650;
@@ -7585,6 +7699,187 @@ function cityTrim() {
     CITY_CACHE.live.delete(c); CITY_CACHE.evicted++;
   }
 }
+/* ---------- Ánh đèn đường và cân sáng (G15 phần 4) ----------
+   The shader has room for four point lights, far fewer than the lamps in a street. LAMPMAP is a small picture of the ground
+   round the camera: how much lamp light falls on each spot and from which side. FS_LIT (lampLight) reads it, so people, cars
+   and walls are lit by every lamp near them. It is made again when the camera has moved a few metres.
+   Sizes and strengths: `lamps` and `light` of each level in 0-config.js. */
+const LAMPMAP = { tex: null, n: 0, span: 0, x: Infinity, z: Infinity, px: null, sum: null, grid: null, count: 0, made: 0, k: 0 };
+const LAMP_CELL = 256;
+function lampGrid() {
+  const g = new Map();
+  for (const h of LAMPHALO) { const k = Math.floor(h.x / LAMP_CELL) * 4096 + Math.floor(h.z / LAMP_CELL); let a = g.get(k); if (!a) g.set(k, a = []); a.push(h); }
+  LAMPMAP.grid = g; LAMPMAP.count = LAMPHALO.length;
+}
+// the light of one lamp on the ground: strongest under it, h³ / (h² + d²)^1.5 further out, ending softly at `reach`
+function lampSplat(M, h, cfg) {
+  const n = M.n, t = M.span / n, low = h.s < 24 ? 0.55 : 1, H = Math.max(30, Math.min(h.y, 156)), reach = H * cfg.reach, S = M.sum;
+  const cx = (h.x - M.x) / t + n / 2 - 0.5, cz = (h.z - M.z) / t + n / 2 - 0.5, r = reach / t;
+  for (let j = Math.max(0, Math.ceil(cz - r)); j <= Math.min(n - 1, Math.floor(cz + r)); j++)
+    for (let i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(n - 1, Math.floor(cx + r)); i++) {
+      const dx = (cx - i) * t, dz = (cz - j) * t, d2 = dx * dx + dz * dz; if (d2 >= reach * reach) continue;
+      const e = low * Math.pow(H * H / (H * H + d2), 1.5) * (1 - d2 / (reach * reach)), o = (j * n + i) * 4;
+      S[o] += e; S[o + 1] += e * dx / H; S[o + 2] += e * dz / H; S[o + 3] += e * h.y;
+    }
+}
+function lampMapMake(cfg) {
+  const M = LAMPMAP, n = cfg.size;
+  if (M.count !== LAMPHALO.length) lampGrid();
+  if (M.n !== n) { M.n = n; M.px = new Uint8Array(n * n * 4); M.sum = new Float32Array(n * n * 4); }
+  M.span = cfg.span; const t = M.span / n; M.x = Math.round(R3.eye[0] / t) * t; M.z = Math.round(R3.eye[2] / t) * t; M.sum.fill(0);
+  const far = M.span / 2 + 156 * cfg.reach, a = v => Math.floor(v / LAMP_CELL);
+  for (let i = a(M.x - far); i <= a(M.x + far); i++) for (let j = a(M.z - far); j <= a(M.z + far); j++) for (const h of M.grid.get(i * 4096 + j) || []) lampSplat(M, h, cfg);
+  const S = M.sum, D = M.px;
+  for (let o = 0; o < S.length; o += 4) {   // r: light from above (square root: finer steps in the dark), g b: from the side, a: height of the lamps
+    const e = S[o]; D[o] = Math.min(255, Math.sqrt(e / 2) * 255); D[o + 1] = clamp(127.5 + S[o + 1] * 127.5, 0, 255); D[o + 2] = clamp(127.5 + S[o + 2] * 127.5, 0, 255); D[o + 3] = e > 0 ? Math.min(255, S[o + 3] / e / 2) : 0;
+  }
+  if (!M.tex) M.tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, D);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0); M.made++;
+}
+// once a frame, before anything lit is drawn
+function lampMapTick() {
+  const M = LAMPMAP, cfg = gfx().lamps;
+  M.k = cfg && LAMPHALO.length && !CV.in ? cfg.power * smoothstep(0.12, 0.75, R3.night) * (1 - (R3.inn || 0)) : 0;
+  if (M.k <= 0) return;
+  const far = Math.max(Math.abs(R3.eye[0] - M.x), Math.abs(R3.eye[2] - M.z));
+  if (!M.tex || M.n !== cfg.size || M.span !== cfg.span || far > cfg.span * 0.07 || M.count !== LAMPHALO.length) lampMapMake(cfg);
+}
+// the sky borrows this texture unit (tvBind), so it is bound again after it
+function lampBind() { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, LAMPMAP.k > 0 ? LAMPMAP.tex : R3.white); gl.activeTexture(gl.TEXTURE0); }
+function lampUniforms(u) {
+  const M = LAMPMAP; lampBind(); gl.uniform1i(u.uLampT, 13);
+  if (M.k > 0) gl.uniform4f(u.uLampP, M.x, M.z, M.span, M.k); else gl.uniform4f(u.uLampP, 0, 0, 1, 0);
+  gl.uniform1f(u.uSoft, Math.round((gfx().soft || 0) * eased('soft')));
+}
+/* Balance of sun and sky: on a clear day the sun is much stronger than the light of the sky, towards the evening it turns gold.
+   Clouds, night and rooms take the change back. */
+function lightBalance() {
+  const c = gfx().light; if (!c || TV.zm) return;
+  const k = (1 - clamp((R3.cloud || 0) * 1.2, 0, 1)) * (1 - R3.night) * (1 - (R3.inn || 0)) * (1 - TV.dusk), low = TV.dusk * (1 - clamp((R3.cloud || 0) * 1.2, 0, 1)) * (1 - R3.night * 0.6);
+  R3.sunCol = mul3(R3.sunCol, lerp(1, c.sun, k)); R3.sky = mul3(R3.sky, lerp(1, c.fill, k)); R3.gnd = mul3(R3.gnd, lerp(1, c.fill, k));
+  // the shade keeps the light of a bright evening sky
+  if (low > 0) { const g = low * c.gold; R3.sunCol = [R3.sunCol[0] * (1 + 0.42 * g), R3.sunCol[1] * (1 + 0.1 * g), R3.sunCol[2] * (1 - 0.2 * g)]; R3.sky = [R3.sky[0] * (1 + 0.1 * g), R3.sky[1] * (1 + 0.09 * g), R3.sky[2] * (1 + 0.16 * g)]; }
+}
+const LAMP_GLSL = `
+uniform sampler2D uLampT; uniform vec4 uLampP; uniform float uSoft;
+// light of the street lamps at this point (3a7-den.js)
+vec3 lampLight(vec3 p, vec3 n) {
+  if (uLampP.w <= 0.0) return vec3(0.0);
+  vec2 q = (p.xz - uLampP.xy) / uLampP.z + 0.5, e = min(q, 1.0 - q); float edge = smoothstep(0.0, 0.08, min(e.x, e.y));
+  if (edge <= 0.0) return vec3(0.0);
+  vec4 t = textureLod(uLampT, q, 0.0); float down = t.r * t.r * 2.0, H = t.a * 510.0; vec2 side = t.gb * 2.0 - 1.0;
+  float near = clamp(p.y / max(H, 1.0), 0.0, 1.0), under = 1.0 - smoothstep(H * 0.8, H * 1.04, p.y);
+  float k = down * (0.2 + 0.8 * max(n.y, 0.0)) + 0.92 * max(dot(n.xz, side), 0.0) + 0.11 * length(side);
+  return vec3(1.0, 0.77, 0.47) * k * (1.0 + 0.7 * near) * under * edge * uLampP.w;
+}
+// their glint on paint, glass and wet ground: the map also knows from which side the light comes
+vec3 lampGlint(vec3 p, vec3 r, float rough) {
+  if (uLampP.w <= 0.0) return vec3(0.0);
+  vec2 q = (p.xz - uLampP.xy) / uLampP.z + 0.5, e = min(q, 1.0 - q); if (min(e.x, e.y) <= 0.0) return vec3(0.0);
+  vec4 t = textureLod(uLampT, q, 0.0); float down = t.r * t.r * 2.0; vec2 side = t.gb * 2.0 - 1.0; if (down < 0.004) return vec3(0.0);
+  float d = max(dot(r, normalize(vec3(side.x, down, side.y))), 0.0), g = mix(420.0, 26.0, rough);
+  return vec3(1.0, 0.8, 0.52) * (pow(d, g) * (1.7 - rough) + pow(d, g * 0.12) * 0.12) * min(1.0, sqrt(down) * 1.5) * smoothstep(0.0, 0.06, min(e.x, e.y)) * uLampP.w;
+}`;
+// soft shadows: the further the thing that throws the shadow, the wider its edge. Two looks at the map with a deeper
+// comparison tell whether it is near (feet, cars), 4 m or 20 m away. The samples are not turned from pixel to pixel: that
+// left a fine net on cars and clothes
+const SOFT_GLSL = `
+  if (uSoft > 0.0) {
+    float away = 0.0, high = 0.0;
+    for (int i = 0; i < 4; i++) {
+      vec2 o = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * uShadowTx * 3.2;
+      away += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o, z - 0.012), 0.0); high += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o * 1.7, z - 0.06), 0.0);
+    }
+    float k = uShadowK * smoothstep(0.0, 0.06, edge);
+    if (high > 0.99) return 1.0 - k;   // deep in the shade of a building: nothing more to find out
+    float wide = 0.85 + 1.5 * away + 2.4 * high, sum = 0.0; int taps = away + high > 0.0 ? int(uSoft) : 4; z -= (wide - 0.85) * 0.00042;
+    for (int i = 0; i < 12; i++) {
+      if (i >= taps) break;
+      float a = float(i) * 2.3999632, r = sqrt((float(i) + 0.5) / float(taps));
+      sum += textureLod(uShadow, vec3(s.xy + vec2(cos(a), sin(a)) * r * wide * uShadowTx, z), 0.0);
+    }
+    return mix(1.0, sum / float(taps), k);
+  }
+`;
+/* ---------- Ảnh toàn cảnh cho phản chiếu (G15 phần 5) ----------
+   What car paint, glass and wet streets mirror. CAO and ULTRA render it with a second renderer (3a5-pho.js), which takes a
+   second to start and memory of its own. PANO paints a small panorama instead, column by column from the boxes of the houses
+   round the camera: walls lit by the sun, windows, shop fronts, trees, and at night the lit windows and street lamps.
+   Same layout as the probe: four views of 90° in +X, +Z, -X, -Z order, alpha 0 where the sky shows. `env` in 0-config.js. */
+const PANO = { tex: null, w: 0, h: 0, px: null, x: Infinity, z: Infinity, n: -1, t: -10, made: 0, ms: 0 };
+const PANO_DIR = [(s) => [1, s], (s) => [-s, 1], (s) => [-1, -s], (s) => [s, -1]];
+function panoPaint(cfg, ex, ey, ez) {
+  const W = cfg.width, H = cfg.height, N = R3.night, T = PANO;
+  if (T.w !== W || T.h !== H) { T.w = W; T.h = H; T.px = new Uint8Array(W * H * 4); T.top = new Float32Array(W); T.rgb = new Map(); }
+  const D = T.px, top = T.top, V = W / 4, sky = R3.sky, sun = R3.sunCol, sd = R3.sunDir, fog = R3.fogCol, f0 = R3.fog[0] * 0.35, f1 = R3.fog[1] * 0.8, day = 1 - N;
+  const road = [0.2, 0.2, 0.205].map((c, i) => c * (sky[i] * 0.8 + sun[i] * 0.5 * day) + N * [0.13, 0.1, 0.06][i]);
+  D.fill(0); top.fill(0);
+  const put = (o, r, g, b, a) => { D[o] = r > 1 ? 255 : r * 255; D[o + 1] = g > 1 ? 255 : g * 255; D[o + 2] = b > 1 ? 255 : b * 255; D[o + 3] = a; };
+  const row = (Y, t) => ((Y - ey) / t * 0.5 + 0.5) * H;
+  // the street below the horizon
+  for (let c = 0; c < W; c++) { const h = top[c] = Math.floor(H / 2); for (let j = 0; j < h; j++) put((j * W + c) * 4, road[0], road[1], road[2], 255); }
+  // a mirrored colour is paler than the thing itself: `mute` of the way to grey, or paint shows coloured stripes
+  const wall = c => { let v = T.rgb.get(c); if (!v) { const q = rgb01(c), y = q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11; T.rgb.set(c, v = q.map(k => lerp(k, y, cfg.mute))); } return v; };
+  // near to far: a column only takes what stands above the things already in it
+  for (const b of cityBlocks(T, ex, ez)) {
+    const bx = b.x - ex, bz = b.z - ez, r = b.tree ? b.r : Math.hypot(b.w, b.d) / 2, dist = Math.hypot(bx, bz) || 1; if (dist > cfg.range + r) continue;
+    const fg = clamp((dist - f0) / (f1 - f0), 0, 1), base = b.tree ? [0.17, 0.3, 0.12] : wall(b.color);
+    for (let v = 0; v < 4; v++) {
+      const [fx, fz] = PANO_DIR[v](0), [rx, rz] = PANO_DIR[v](1).map((q, i) => q - [fx, fz][i]), along = bx * fx + bz * fz, across = bx * rx + bz * rz;
+      if (along < -r) continue; const m = Math.max(along - r, 3), lo = clamp((across - r) / (across - r < 0 ? m : along + r), -1, 1), hi = clamp((across + r) / (across + r > 0 ? m : along + r), -1, 1);
+      const c0 = Math.floor((lo * 0.5 + 0.5) * V), c1 = Math.min(V - 1, Math.ceil((hi * 0.5 + 0.5) * V));
+      for (let c = c0; c <= c1; c++) {
+        const s = (c + 0.5) / V * 2 - 1, dx = fx + rx * s, dz = fz + rz * s, col = v * V + c; let t, nx = 0, nz = 0, u;
+        if (b.tree) { const q = (across - s * along) / Math.sqrt(1 + s * s), k = 1 - q * q / (r * r); if (k <= 0 || along < 4) continue; t = along; u = Math.sqrt(k); }
+        else {   // where the ray of this column enters the box
+          const x0 = (bx - b.w / 2) / dx, x1 = (bx + b.w / 2) / dx, z0 = (bz - b.d / 2) / dz, z1 = (bz + b.d / 2) / dz, tx = Math.min(x0, x1), tz = Math.min(z0, z1); t = Math.max(tx, tz);
+          if (!(t > 0.5) || t > Math.min(Math.max(x0, x1), Math.max(z0, z1))) continue;
+          if (tx > tz) { nx = -Math.sign(dx); u = dz * t + ez; } else { nz = -Math.sign(dz); u = dx * t + ex; }
+        }
+        const j0 = Math.max(top[col], b.tree ? Math.floor(row(b.h * 0.62 - b.h * 0.3 * u, t)) : 0), j1 = Math.min(H, Math.ceil(row(b.tree ? b.h * 0.62 + b.h * 0.38 * u : b.h, t))); if (j1 <= j0) continue;
+        const lit = b.tree ? 0.55 : Math.max(0, nx * sd[0] + nz * sd[2]) * 0.9, L = [0, 1, 2].map(i => sky[i] * 0.72 + sun[i] * lit * (day + 0.3 * N));
+        for (let j = Math.floor(j0); j < j1; j++) {
+          const Y = ((j + 0.5) / H * 2 - 1) * t + ey, o = (j * W + col) * 4; let R = base[0] * L[0], g = base[1] * L[1], B = base[2] * L[2];
+          if (b.tree) { const k = 0.7 + 0.5 * (Y / b.h); R *= k; g *= k; B *= k; }
+          else if (dist < 520) {
+            const fy = Y / 33, i = Math.floor(fy), k = Math.floor(u / 26), w = fy - i, q = u / 26 - k, id = ((k * 73 + i * 151 + (b.x | 0) * 7) % 97 + 97) % 97 / 97;
+            if (i === 0) { const sg = w > 0.72 && b.sign ? wall(b.sign) : null, e = N * 0.95; if (sg) { R = sg[0] * (L[0] * 0.8 + e); g = sg[1] * (L[1] * 0.8 + e); B = sg[2] * (L[2] * 0.8 + e); } else if (w < 0.72 && q > 0.08 && q < 0.92) { R = 0.16 + N * 0.62 * id; g = 0.18 + N * 0.5 * id; B = 0.2 + N * 0.33 * id; } }
+            else if (w > 0.28 && w < 0.78 && q > 0.2 && q < 0.8) { const on = N * (id > 0.52 ? 1 : 0.05); R = sky[0] * 0.24 * day + 0.03 + on * 0.95; g = sky[1] * 0.28 * day + 0.035 + on * 0.72; B = sky[2] * 0.33 * day + 0.05 + on * 0.4; }
+          }
+          put(o, R + (fog[0] - R) * fg, g + (fog[1] - g) * fg, B + (fog[2] - B) * fg, 255);
+        }
+        if (!b.tree) top[col] = Math.max(top[col], j1);
+      }
+    }
+  }
+  // lamps at night: small and bright, with a glow round them
+  if (N > 0.2 && LAMPMAP.grid) {
+    const a = v => Math.floor(v / LAMP_CELL), R = 420;
+    for (let i = a(ex - R); i <= a(ex + R); i++) for (let j = a(ez - R); j <= a(ez + R); j++) for (const h of LAMPMAP.grid.get(i * 4096 + j) || []) {
+      const x = h.x - ex, z = h.z - ez, d = Math.max(Math.abs(x), Math.abs(z)); if (d < 14 || d > R) continue;
+      const v = Math.abs(x) > Math.abs(z) ? x > 0 ? 0 : 2 : z > 0 ? 1 : 3, [fx, fz] = PANO_DIR[v](0), [gx, gz] = PANO_DIR[v](1), s = (x * (gx - fx) + z * (gz - fz)) / d, c = Math.round(v * V + (s * 0.5 + 0.5) * V), J = Math.round(row(h.y, d)), g = d < 190 ? 2 : 1, k = N * (1 - d / R * 0.6);
+      for (let q = -g; q <= g; q++) for (let p = -g; p <= g; p++) { const X = c + p, Y = J + q; if (X < v * V || X >= (v + 1) * V || Y < 0 || Y >= H) continue; const o = (Y * W + X) * 4, w = k * (p || q ? 0.55 / (p * p + q * q) : 1); D[o] = Math.min(255, D[o] + 255 * w); D[o + 1] = Math.min(255, D[o + 1] + 205 * w); D[o + 2] = Math.min(255, D[o + 2] + 135 * w); D[o + 3] = Math.max(D[o + 3], Math.min(255, 300 * w)); }
+    }
+  }
+}
+// once a frame: a new picture when the camera has gone some metres or the light has changed, never more often than `every`
+function panoTick() {
+  const cfg = gfx().env, T = PANO;
+  if (!cfg || !FX.on || CV.in || cityEnvWanted()) { if (T.tex) { gl.deleteTexture(T.tex); T.tex = null; T.x = Infinity; } return; }
+  const x = R3.eye[0], z = R3.eye[2], n = R3.night + R3.sunCol[0] * 0.2;
+  if (R3.time - T.t < cfg.every / eased('env') || (T.tex && dist2(x, z, T.x, T.z) < cfg.step * cfg.step && Math.abs(n - T.n) < 0.04)) return;
+  const q = performance.now(); if (N0LAMP()) lampGrid();
+  panoPaint(cfg, x, clamp(R3.eye[1], 12, 32), z);
+  gl.activeTexture(gl.TEXTURE15);
+  if (!T.tex) { T.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+  gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, T.w, T.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, T.px); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0);
+  T.x = x; T.z = z; T.n = n; T.t = R3.time; T.made++; T.ms = performance.now() - q;
+}
+const N0LAMP = () => LAMPMAP.count !== LAMPHALO.length;
 /* =========================================================
    3D renderer, part 1: a tiny WebGL2 engine (no libraries)
    World (x, y) maps to 3D (x, z); height is +Y.
@@ -7778,9 +8073,26 @@ function glSafe(src) {
   let n = 0; const s = src.replace(/\bsmoothstep\(\s*(-?\d*\.\d+)\s*,\s*(-?\d*\.\d+)\s*,/g, (m, a, b) => +a > +b ? (n++, 'fallstep(' + b + ', ' + a + ',') : m); if (!n) return src;
   const at = /precision\s+highp\s+float\s*;/.test(s) ? /precision\s+highp\s+float\s*;/ : /#version 300 es/; return s.replace(at, m => m + GL_FALL);
 }
+// The five programs with the full light code take seconds each. glWarm hands them to the driver together at the start, without
+// asking for the result, so they are made side by side while the city is built. glProgram picks them up by their text.
+// Computers only: on phones several at once would need more memory (PHO-03 in LOI.md).
+const GL_WARM = new Map();
+function glWarm() {
+  GL_WARM.clear(); if (LOWEND) return;
+  for (const [v, f] of [[VS_LIT, FS_LIT(false)], [VS_LIT, FS_LIT(true)], [VS_HOUSE, FS_LIT(false)], [VS_SKIN, FS_LIT(false, true)], [VS_SKIN, FS_LIT(false, true, true)]]) {
+    const vs = glSafe(v), fs = glSafe(f), p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(type); gl.shaderSource(h, src); gl.compileShader(h); gl.attachShader(p, h); }
+    gl.linkProgram(p); GL_WARM.set(vs + fs, p);
+  }
+}
 function glProgram(vs, fs) {
-  vs = glSafe(vs); fs = glSafe(fs); const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  vs = glSafe(vs); fs = glSafe(fs); const w = GL_WARM.get(vs + fs); GL_WARM.delete(vs + fs);
+  if (w && gl.getProgramParameter(w, gl.LINK_STATUS)) return glUniforms(w);   // failed: made again below, which says what is wrong
+  const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+  return glUniforms(p);
+}
+function glUniforms(p) {
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
   return { p, u, frame: -1 };
@@ -7816,7 +8128,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine; uniform vec4 uPeople; flat in vec4 vMark; float rpHair = 0.5, rpHr = 0.0, rpPore = 0.0, rpFold = 0.0, rpOil = 0.0, rpLip = 0.0;   // RP_DETAIL_GLSL\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
 uniform float uLocal, uFinish, uDayAir, uStreetAir, uLaptop;
 uniform vec4 uGrid; // spacing, half road, pavement edge, main grid span
@@ -7898,6 +8210,7 @@ float roadCrack(vec2 p, float px) {
   return max(seal,branch*0.70)*extent*(1.0-smoothstep(0.13,1.3,px));
 }
 ` : ''}
+${LAMP_GLSL}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -7907,7 +8220,7 @@ float sunShadow(vec3 p, vec3 n) {
   vec3 s = sc.xyz * 0.5 + 0.5;
   float edge = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y));
   if (edge <= 0.0 || s.z >= 1.0) return 1.0;
-  float z = s.z - 0.00035, t = 0.0;
+  float z = s.z - 0.00035, t = 0.0;${SOFT_GLSL}
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
@@ -7973,6 +8286,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     }
     ${RP_SURFACE_GLSL}
     ${RP_CLOTH_FS}
+    ${RP_DETAIL_GLSL}
   }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
@@ -8006,7 +8320,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     vec3 n = normalize(vNor);
 ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
     if (uFine > 0.0) {   // small folds, threads, pores, lips and lids stand out: a bump from the picture itself
-      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
+      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)) + rpFold * 0.05 * uPeople.z + rpPore * 0.003 * uPeople.y; vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
       vec3 bg = (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1; bg *= min(1.0, 0.3 * abs(dt) / max(length(bg), 1e-12)); n = normalize(abs(dt) * n - sign(dt) * bg);
     }
 ` : ''}    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
@@ -8227,8 +8541,15 @@ ${!alphaTest && !skin ? `    // Only streets built with buildStreets have a stan
 ${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
       float nl = nls, nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
       if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
+      if (skn > 0.0) spec += skn * (uSunCol * sh * (0.2 * rpOil * pow(nh, 38.0) + 0.42 * rpLip * pow(nh, 46.0)) + uSky * rpLip * 0.09) * uPeople.y * (0.8 + rpPore);
       if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
-      else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
+      else if ((vHM == 3 || rpHr > 0.1) && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn);
+        if (uPeople.x > 0.0) {   // two bands of light over the locks: a white one from the outside of the hair, a coloured one deeper in, broken up by the strands
+          vec3 g = normalize(vec3(0.0, 0.5, 0.0) - n * n.y * 0.5 + 0.001); float w = (rpHair - 0.5) * 0.5, a1 = dot(normalize(g + n * (0.1 + w)), H), a2 = dot(normalize(g + n * (w - 0.24)), H);
+          float lit = sh * smoothstep(-0.2, 0.5, nl), s1 = pow(max(1.0 - a1 * a1, 0.0), 90.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 22.0);
+          spec += uPeople.x * rpHr * (0.35 + 0.65 * rpHair) * (uSunCol * lit * (0.09 * s1 + s2 * (0.03 + base * 0.95)) + uSky * (0.024 + 0.5 * base) * s2);
+        }
+      }
       else spec += clo * (uSky + uSunCol * sh * 0.25) * rim * 0.12;${zom ? '\n      spec += gor * (uSunCol * sh * pow(nh, 60.0) * 0.4 + uSky * (rim * 0.3 + 0.04));   // open wounds are wet' : ''}
     }
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
@@ -8269,6 +8590,8 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
         spec+=neon*district*uBen.y*(0.14+0.49*rim*rim);
       }
     }
+    L += lampLight(vPos, n);
+    if (gs > 0.0 || gls > 0.0) spec += lampGlint(vPos, R, clamp(rough, 0.05, 0.9));
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -8308,6 +8631,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
           env+=uFogCol*(0.18*rim*uStreetAir);
         }
         float clear=mix(0.155+0.61*glint,0.66+0.32*glint,pane);
+        if (uLocal>0.5) clear=mix(clear+0.13*(1.0-clear),clear,pane);   // with houses to mirror (3a8-phanchieu.js) the lacquer may show more of them
         vec3 reflected=sqrt(mix(col*col,env*env,clear))+min(spec,vec3(1.9))*0.66;
         finish=mix(finish,reflected,max(paintMask,pane));
       }
@@ -8509,6 +8833,8 @@ void main() {
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
+uniform vec4 uPost; // edge smoothing, vibrance, warm light and cool shade, calmer neon colours
+float lumT(vec3 c) { float l = dot(c,vec3(0.3,0.59,0.11)); return l/(1.0+l); }
 uniform highp sampler2D uZ;
 uniform vec4 uStreet; // projection Z terms and tan half angles
 uniform vec3 uRight, uUp, uForward, uEye;
@@ -8555,22 +8881,26 @@ vec3 streetReflection(vec3 src) {
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
-  if (uSharp > 0.0) {
-    // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
+  if (uSharp > 0.0 || uPost.x > 0.0) {
     vec2 dx = vec2(uPx.x,0.0), dy = vec2(0.0,uPx.y);
     vec3 e = texture(uScene,vUV+dx).rgb, w = texture(uScene,vUV-dx).rgb;
-    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb;
-    vec3 hp = c - (n+s+e+w)*0.25;
-    // Reuse the sharpen taps for a small edge-directed filter when MSAA
-    // has been released under load. Never sharpen a hard silhouette.
-    vec2 grad=vec2(dot(e-w,vec3(0.24,0.65,0.11)),dot(n-s,vec3(0.24,0.65,0.11)));
-    float edge = smoothstep(0.10,0.46,length(grad));
-    if (uGrade.w>0.5 && edge>0.0) {
-      vec2 along = normalize(vec2(-grad.y,grad.x))*uPx*0.64;
-      vec3 aa = (textureLod(uScene,vUV-along,0.0).rgb + textureLod(uScene,vUV+along,0.0).rgb)*0.5;
-      c = mix(c,aa,edge*0.68);
+    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb, src = c;
+    float lc = lumT(c), le = lumT(e), lw = lumT(w), ln = lumT(n), ls = lumT(s);
+    float lo = min(lc,min(min(le,lw),min(ln,ls))), hi = max(lc,max(max(le,lw),max(ln,ls))), edge = smoothstep(0.05,0.22,hi-lo);
+    // Smooth the steps MSAA does not see: leaves, wires, bright edges, highlights. Look at the four corners for the way
+    // the edge runs, then average along it; the longer average is dropped when it reaches past the edge.
+    if (uPost.x > 0.0 && hi-lo > max(0.022,hi*0.09)) {
+      float a = lumT(textureLod(uScene,vUV+(-dx-dy)*0.75,0.0).rgb), b = lumT(textureLod(uScene,vUV+(dx-dy)*0.75,0.0).rgb);
+      float d = lumT(textureLod(uScene,vUV+(-dx+dy)*0.75,0.0).rgb), g = lumT(textureLod(uScene,vUV+(dx+dy)*0.75,0.0).rgb);
+      vec2 run = vec2((a+b)-(d+g), (b+g)-(a+d));
+      run = clamp(run/(min(abs(run.x),abs(run.y))+max((a+b+d+g)*0.03,0.008)),-5.0,5.0)*uPx;
+      vec3 near = (textureLod(uScene,vUV-run*0.17,0.0).rgb+textureLod(uScene,vUV+run*0.17,0.0).rgb)*0.5;
+      vec3 far = near*0.5+(textureLod(uScene,vUV-run*0.5,0.0).rgb+textureLod(uScene,vUV+run*0.5,0.0).rgb)*0.25;
+      float lf = lumT(far); c = mix(c, lf<lo || lf>hi ? near : far, uPost.x);
     }
-    c = max(c + clamp(hp,-0.065,0.065)*uSharp*(1.0-edge),0.0);
+    // sharpen: more where the picture is calm, less where it already has contrast, none on a hard outline
+    float room = sqrt(clamp(min(lo,1.0-hi)/max(hi,0.001),0.0,1.0));
+    c = max(c + clamp(src-(n+s+e+w)*0.25,-0.065,0.065)*uSharp*(0.6+1.1*room)*(1.0-edge),0.0);
   }
   if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
@@ -8579,6 +8909,9 @@ void main() {
   c = roll(c * uExpo);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uGrade.y);                                     // saturation
+  { float hi = max(max(c.r,c.g),c.b), pure = hi > 0.001 ? 1.0-min(min(c.r,c.g),c.b)/hi : 0.0;   // dull colours gain, pure ones step back
+    c = max(mix(vec3(l), c, 1.0 + uPost.y*(1.0-pure)*smoothstep(0.02,0.2,pure) - uPost.w*smoothstep(0.68,1.0,pure)*smoothstep(0.25,0.8,hi)), 0.0);
+    c = max(c + mix(vec3(-0.35,-0.02,0.6),vec3(0.55,0.2,-0.5),smoothstep(0.08,0.72,l))*l*(1.0-l)*uPost.z, 0.0); }
   c = mix(c, c * c * (3.0 - 2.0 * c), uGrade.x);                     // contrast (gentle S curve)
   c *= mix(vec3(1.0), uTint, uGrade.z);                              // time-of-day tint
   vec2 q = vUV - 0.5; c *= 1.0 - uVig * dot(q, q) * 1.6;            // vignette
@@ -8639,6 +8972,7 @@ function postSize(w, h, ms) {
   return false;
 }
 function glInit() {
+  glWarm();
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
   P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH); P_DEPTHA = glProgram(VS_LIT, FS_DEPTHA);
   P_DOWN = glProgram(VS_POST, FS_DOWN); P_UP = glProgram(VS_POST, FS_UP); P_FINAL = glProgram(VS_POST, FS_FINAL);
@@ -8847,11 +9181,11 @@ function useProg(P) {
     }
     gl.uniform1f(u.uStreetAir,R3.streetAir || 0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
-    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0);
+    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0); lampUniforms(u);
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     const photo=BEN_IR.reflection>0.001;
-    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || PANO.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex || PANO.tex ? 1 : 0);
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
     gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
@@ -15521,12 +15855,12 @@ function drawWorldDynamic() {
   // people
   for (const p of peds) {
     if (!inView(p.x, p.y, 30)) continue;
-    const moving = p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
+    const moving = p.foe ? p.foe.mv : p.state === 'walk' || p.state === 'cross' || p.state === 'run' || p.state === 'return';
     const stand = p.holdT > 0, rainy = G.rain > 0.3 && !p.act && moving && !stand && p.pers !== 'brave' && !ZG.on;
     const J = p.state === 'job' ? p.job : null;
     if (p.jk && p.state === 'jacked') { const K = p.jk; person(p.look, p.x, p.y, p.a, K.pose, p.phase, K.mv, { ez: p.ez || 0, y: K.y, scale: K.s, lean: K.lean, helmet: K.helm, act: K.act, emo: 'scared', tm: G.t }); continue; }   // dragged out (6zzg-lenxe.js)
     if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, streetPose(p,{ ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job', bare: hatOff(p) })); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true }));
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true, vo: p.foe ? voOf(p) : undefined }));
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
   xomDraw(dq, shadowA);   // the neighbours (6zzz3-xomlang.js)
@@ -15539,7 +15873,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpDraw(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { bladeStyle: VO.bladeWeapon === P.weapon ? VO.bladeStyle : null, me: G.t - (P.hitAt || -99) > 10, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), pump: sungPump(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : (P.aiming && !down ? P.aim : P.a) - (DV.b ? dvTurn(DV.b.m, dvMine().swing) : 0), down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), WEAP[P.weapon].blade ? dvMine() : null, { me: G.t - (P.hitAt || -99) > 10, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), pump: sungPump(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly && !LEO.cl) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -15980,7 +16314,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (impact && (!lie || o.fall < 0.65 || impact.zone === 'wall')) voRecoil(look, o, impact, lie);
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   if (lie && RL && RL.near && !o.fp) voBraceFall(o.fall, VO_RISING.has(look));
-  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) voBlade(o, pole);
+  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) { if (o.mv) dvBody(o, pole); else voBlade(o, pole); }
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
@@ -16388,10 +16722,69 @@ const RP_SURFACE_GLSL = `
       }
     }
 `;
+// Hair, skin and cloth seen from close by. uPeople: strength of the three, reach in map units (0-config.js, people).
+// rpHair, rpPore, rpFold are heights: they shade the colour here and bend the normal in FS_LIT.
+const RP_DETAIL_GLSL = `
+    float dRange = uPeople.w > 0.0 ? 1.0 - smoothstep(uPeople.w * 0.55, uPeople.w, distance(vPos, uCam)) : 0.0;
+    if (dRange > 0.0) {
+      float cm = max(0.02, 5.0 * (length(dpx) + length(dpy)));   // centimetres in a pixel
+      if (vHM == 3) rpHr = (1.0 - skn) * (1.0 - min(dt, 1.0));
+      else if (vHM == 1 && vMark.z > 0.0) {
+        // manuel and claudia: the scan has hair and skin in one surface. Dark and above the brow, or behind the temples, is hair.
+        rpHr = (1.0 - smoothstep(0.2, 0.36, dot(ph, vec3(0.3, 0.59, 0.11)))) * max(smoothstep(3.0, 4.2, vBP.y - vMark.y), smoothstep(-6.5, -8.0, vBP.z - vMark.z) * smoothstep(-2.0, 0.0, vBP.y - vMark.y));
+        skn *= 1.0 - rpHr;
+      }
+      if (rpHr > 0.1) {
+        // Locks run back and down from the brow. Two sizes of strand, each gone before it is thinner than a pixel.
+        vec3 q = vBP + 0.7 * vec3(sin(vBP.y * 0.9 + vBP.z * 0.5), 0.0, sin(vBP.x * 0.8 + vBP.y * 0.4));
+        float across = q.y * 0.5 + q.z * 0.86, along = q.z * 0.5 - q.y * 0.86;
+        float lock = n3(vec3(q.x * 1.5, across * 0.55, along * 0.16));
+        float strand = n3(vec3(q.x * 7.0 + lock * 3.0, across * 2.1, along * 0.3));
+        float thin = n3(vec3(q.x * 17.0 + lock * 5.0, across * 5.0, along * 0.42));
+        float a = 1.0 - smoothstep(0.1, 0.34, cm), b = 1.0 - smoothstep(0.04, 0.13, cm);
+        rpHair = clamp(0.5 + 0.85 * (lock - 0.5) + 1.05 * (strand - 0.5) * a + 0.7 * (thin - 0.5) * b, 0.0, 1.0);
+        float k = uPeople.x * dRange * rpHr;
+        base *= mix(1.0, 0.52 + 1.02 * rpHair, k);
+        base += k * vec3(0.013, 0.0095, 0.007) * smoothstep(0.52, 0.9, rpHair);
+      } else if (skn > 0.0 && vHM != 2) {
+        // Uneven blood under the skin, pores, and a flush on nose, cheeks and ears.
+        float k = uPeople.y * dRange * skn, patchy = n3(vBP * 0.42) - 0.5, spot = n3(vBP * 2.3) - 0.5;
+        rpPore = (n3(vBP * 11.0) - 0.5) * (1.0 - smoothstep(0.05, 0.15, cm));
+        base *= 1.0 + k * (vec3(0.05, -0.035, -0.045) * patchy + 0.05 * spot + 0.10 * rpPore);
+        if (vHM == 1 && vMark.z > 0.0) {
+          vec3 e = vec3(vBP.xy - vMark.xy, vBP.z - vMark.z); float front = smoothstep(-5.0, -0.5, e.z), lip = vBP.y - vMark.w;
+          float cheeks = exp(-0.16 * ((abs(e.x) - 4.7) * (abs(e.x) - 4.7) + (e.y + 3.6) * (e.y + 3.6)));
+          float nose = exp(-0.5 * (e.x * e.x * 0.7 + (e.y + 3.5) * (e.y + 3.5)));
+          base *= 1.0 + k * front * (cheeks * 0.6 + 0.8 * nose) * vec3(0.055, -0.045, -0.04);
+          rpOil = front * (nose + 0.7 * exp(-0.05 * (e.x * e.x + (e.y - 4.6) * (e.y - 4.6))));
+          rpLip = front * (1.0 - smoothstep(1.7, 2.7, abs(e.x))) * (1.0 - smoothstep(0.35, 0.95, abs(lip)));
+        }
+      } else if (clo > 0.0 && !hd) {
+        // Folds gather where the cloth bends: waist, elbows, knees, ankles. Hung cloth in between falls straight.
+        float ax2 = abs(vBP.x), turn = atan(vBP.z, ax2 - 9.0);
+        float low = 1.0 - smoothstep(74.0, 90.0, vBP.y);   // trouser legs
+        float bend = max(1.0 - smoothstep(3.0, 15.0, abs(vBP.y - 52.0)), 1.0 - smoothstep(2.0, 13.0, abs(vBP.y - 13.0))) * low
+                   + (1.0 - smoothstep(4.0, 19.0, abs(vBP.y - 104.0))) * (1.0 - low);
+        vec3 q = vBP + 2.2 * (vec3(n3(vBP * 0.11), n3(vBP * 0.11 + 7.0), n3(vBP * 0.11 + 13.0)) - 0.5);
+        float gather = 1.0 - abs(2.0 * n3(vec3(q.x * 0.13, q.y * 0.42 + turn * 0.7, q.z * 0.13)) - 1.0);
+        float hang = 1.0 - abs(2.0 * n3(vec3(q.x * 0.27, q.y * 0.045, q.z * 0.27) + 31.0) - 1.0);
+        rpFold = (gather * gather * (0.25 + 0.75 * clamp(bend + vSl * 0.8, 0.0, 1.0)) + 0.4 * hang * (1.0 - vSl)) * clo;
+        float k = uPeople.z * dRange * clo;
+        base *= 1.0 + k * (0.19 * (rpFold - 0.42));
+        if (m.g > 0.4 && vSl < 0.1) {
+          // Trouser seams with their thread: front pockets, fly, outer leg.
+          float th = 1.0 - smoothstep(0.35, 0.8, cm), pocket = abs((ax2 - 9.0) * 0.9 + (vBP.y - 101.0) * 0.52) * step(8.0, ax2) * step(88.0, vBP.y) + 9.0 * step(vBP.y, 88.0) + 9.0 * step(ax2, 8.0);
+          float fly = abs(vBP.x - vMark.x * step(0.1, vMark.z) - 0.9) + 9.0 * (1.0 - step(86.0, vBP.y) * step(vBP.y, 100.0));
+          float line = min(pocket, fly) + 9.0 * step(vBP.z, 1.0);
+          base *= 1.0 - k * m.g * th * (0.34 * (1.0 - smoothstep(0.1, 0.32 + cm, line)) - 0.13 * (1.0 - smoothstep(0.05, 0.16 + cm, abs(line - 0.62))));
+        }
+      }
+    }
+`;
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr; layout(location=9) in vec2 aCloth; out vec4 vTail;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM; flat out vec4 vMark;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0); float sz = 0.0;
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; vec4 a1 = texelFetch(uBones, ivec2(k, r), 0), b1 = texelFetch(uBones, ivec2(k + 1, r), 0), c1 = texelFetch(uBones, ivec2(k + 2, r), 0); a += w * a1; b += w * b1; c += w * c1; sz += w * sqrt((dot(a1.xyz, a1.xyz) + dot(b1.xyz, b1.xyz) + dot(c1.xyz, c1.xyz)) / 3.0); }
@@ -16441,7 +16834,7 @@ void main() {
   }
   vPos = vec3(dot(a, j), dot(b, j), dot(c, j)) + (p.xyz - j.xyz) * m; vNor = aNor * m;
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
-  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
+  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1; vMark = texelFetch(uBones, ivec2(${RP_KD + 8}, r), 0);   // vBP, vR: blood (6zzr-maunguoi.js); vMark: the face (RP_LANDMARKS)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 /* The proportions of the scanned people (người dùng: "nhìn hơi lùn"): thighs and shins longer along the bone, the head a
@@ -16548,6 +16941,7 @@ const rpRot = (o, ax, p, t) => {   // turn about axis ax through point p
   const [x, y, z] = ax, c = Math.cos(t), s = Math.sin(t), k = 1 - c; o[0] = k * x * x + c; o[1] = k * x * y - s * z; o[2] = k * x * z + s * y; o[4] = k * x * y + s * z; o[5] = k * y * y + c; o[6] = k * y * z - s * x; o[8] = k * x * z - s * y; o[9] = k * y * z + s * x; o[10] = k * z * z + c;
   o[3] = p[0] - o[0] * p[0] - o[1] * p[1] - o[2] * p[2]; o[7] = p[1] - o[4] * p[0] - o[5] * p[1] - o[6] * p[2]; o[11] = p[2] - o[8] * p[0] - o[9] * p[1] - o[10] * p[2]; return o;
 };
+const RP_NEAR = { pc: [78, 158, 310], phone: [0, 52, 143] };   // how far each body mesh reaches (levels without their own `people` in 0-config.js)
 // mi: model; gL, gR: how far the fingers are closed (0 open .. 1 fist); dyeS, dyeP: [r,g,b] or null
 function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const M = RP3.B[mi], r = RP3.rows; if (!M || r >= RP3.H) return; RP3.rows++;
@@ -16567,8 +16961,8 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   // Dye strength is clamped to 1 in the fragment shader, 2 is reserved for uniforms.
   if (me && dyeS && !sl && mi === RP_IDX.manuel && !P.look.fit && !P.look.tien && P.look.shirt === '#d7263d') D[q + 3] = 1.25;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
-  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
-  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 78 ? 0 : d < 158 ? 1 : d < 310 ? 2 : 3;
+  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0; D[q + 34] = 0;   // (34: no face landmarks until rpExpression gives them)
+  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), R = gfx().people ? gfx().people.lod : LOWEND ? RP_NEAR.phone : RP_NEAR.pc, l = me ? LOWEND ? 1 : 0 : d < R[0] ? 0 : d < R[1] ? 1 : d < R[2] ? 2 : 3;
   M.rows[l].push(r); M.sh[!LOWEND && !l && d<78 ? 1 : Math.min(3, l + (l ? 1 : 2))].push(r);
 }
 function rpReset() { RP3.rows = 0; RP3.fpH = null; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
@@ -16606,11 +17000,12 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
   }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
+function rpDetail(u) { const p = gfx().people; if (p) gl.uniform4f(u.uPeople, p.hair, p.skin, p.cloth, p.reach * eased('people')); else gl.uniform4f(u.uPeople, 0, 0, 0, 0); }
 function rpDraw() {
   if (!RP3.rows) return; rpUpload(); useProg(RP3.P); const u = RP3.P.u;
   gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RP3.mask);
-  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
+  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1); rpDetail(u);
   if (gfx().hd && !RP3.hd.on) { if (typeof RPHD === 'undefined') BOOT.more('aohd'); else rpHd(); }
   gl.activeTexture(gl.TEXTURE0); rpBatches('rows', u);
   zmDraw();   // 3w3-zombie.js
@@ -16958,7 +17353,7 @@ function rpExpression(row,name,ex,o,st,d,dt) {
   const mark=RP_LANDMARKS[name];
   if (!mark || d>=far || REDUCED_MOTION || o.fp) return;
   const weight=1-smooth01(d,far*0.62,far), act=o.act, t=G.t+ex.bo;
-  const phase=t%ex.blink;
+  const phase=t%(ex.blink || 3.7);
   const blink=smooth01(phase,0,cfg.close)*(1-smooth01(phase,cfg.close,cfg.close+cfg.open));
   const talking=act==='talk' || act==='phone';
   const beat=G.t-(st.at===undefined?G.t:st.at);
@@ -16973,7 +17368,7 @@ function rpExpression(row,name,ex,o,st,d,dt) {
   st.brow=lerp(st.brow||0,brow,k);
   // Third root texel after rpDress. Last texel after five wound positions.
   const D=RP3.data, i=row*RP3.W*4;
-  D[i+8]=weight*Math.max(blink,0.68*(o.flinch||0));
+  D[i+8]=weight*Math.max(alarm ? 0 : cfg.rest, blink,0.68*(o.flinch||0));
   D[i+9]=weight*st.jaw; D[i+10]=weight*st.smile; D[i+11]=weight*st.brow;
   D.set(mark,i+(RP_KD+8)*4);
 }
@@ -16985,7 +17380,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
   if (RP3.rows > r0) {
     rpDress(r0,look,ex,st,lod,L.dt);
-    if (!lie && look!==P.look) rpExpression(r0,RPD.m[mi].name,ex,o,st,lod,L.dt);
+    if (!lie) rpExpression(r0,RPD.m[mi].name,ex,o,st,lod,L.dt);
   }
   if (lod > 420) return;
   // nu_ao_dai is cut for the female scans. A forced character model can
@@ -17494,7 +17889,7 @@ function zmInit() {
 // after the people (rpDraw)
 function zmDraw() {
   if (!ZM3.on || !RP3.B.some(M => M.zom && M.rows.some(L => L.length))) return;
-  useProg(ZM3.P); const u = ZM3.P.u; gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
+  useProg(ZM3.P); const u = ZM3.P.u; gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1); gl.uniform4f(u.uPeople, 0, 0, 0, 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ZM3.tex); rpBatches('rows', u, true);
 }
 // which body: the same zombie keeps the same one
@@ -19136,9 +19531,9 @@ function mtArms(o, sit) {
     for (let n = 0; n < 3; n++) { hr[8 + n] = Q[n]; hr[4 + n] = Q[3 + n]; hr[n] = -Q[6 + n]; } hr[11] = hx * k; hr[7] = hy * k; hr[3] = -hz * k;
     m34mul(_mtR, hr, m34inv(_mtI, R)); m34mul(hl, _mtR, L);   // the other hand keeps its place on the gun
   } else if (o.blade && !POLE(o.blade)) {   // a blade (or a thing to throw) stands up before the eyes, and strikes across them (6zzo2-dangvukhi.js)
-    const G0 = RIGC.blade, gs = Math.hypot(G0[0], G0[4], G0[8]), K = vkFpHold(o.swing, o.bladeStyle), sw = Math.sin(st), rest = o.swing > 0 ? 0 : 1, f = K[1], u = K[2] - w * 0.5 + Math.abs(sw) * 0.14 * mv * rest, r = K[3] - MT.ly * 5 + sw * 0.14 * mv * rest, q = p - K[4], qc = Math.cos(q), qs = Math.sin(q), y = K[5], yc = Math.cos(y), ys = Math.sin(y), Q = new Float32Array(9), iv = 1 / gs;
+    const G0 = RIGC.blade, gs = Math.hypot(G0[0], G0[4], G0[8]), K = vkFpHold(o.swing, o.mv), sw = Math.sin(st), rest = o.swing > 0 ? 0 : 1, f = K[1], u = K[2] - w * 0.5 + Math.abs(sw) * 0.14 * mv * rest, r = K[3] - MT.ly * 5 + sw * 0.14 * mv * rest, q = p - K[4], qc = Math.cos(q), qs = Math.sin(q), y = K[5], yc = Math.cos(y), ys = Math.sin(y), Q = new Float32Array(9), iv = 1 / gs;
     // the blade ahead and up by K[4], turned to the left by K[5]; its edge faces forward and down
-    const X = [qc * yc, -qs * yc, -ys], Y = [qs, qc, 0], Z = [qc * ys, -qs * ys, yc];
+    const cr = Math.cos(K[6] || 0), sr = Math.sin(K[6] || 0), X = [qc * yc, -qs * yc, -ys], y0 = [qs, qc, 0], z0 = [qc * ys, -qs * ys, yc], Y = y0.map((v, i) => v * cr + z0[i] * sr), Z = z0.map((v, i) => v * cr - y0[i] * sr);
     for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) Q[i * 3 + n] = (X[i] * G0[n * 4] + Y[i] * G0[n * 4 + 1] + Z[i] * G0[n * 4 + 2]) * iv;
     const hx = ez * RIG.scale + f * c + u * s, hy = ey * RIG.scale - f * s + u * c, hz = -ex * RIG.scale + r, pm = RIGC.palmR;   // the palm goes there
     const wx = hx - (Q[0] * pm[0] + Q[1] * pm[1] + Q[2] * pm[2]), wy = hy - (Q[3] * pm[0] + Q[4] * pm[1] + Q[5] * pm[2]), wz = hz - (Q[6] * pm[0] + Q[7] * pm[1] + Q[8] * pm[2]);
@@ -20756,7 +21151,7 @@ function updateLighting() {
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
-  tvLight(); weatherLighting(); tvHor();
+  tvLight(); weatherLighting(); tvHor(); lightBalance();
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
@@ -20794,6 +21189,12 @@ function weatherLighting() {
    An orthographic view from the sun over a square around the camera's view point; buildings,
    trees, lamps, cars and people near it are drawn into a depth texture that the lit shader reads.
    Off on THẤP and at night (the moon is too weak to cast shadows). */
+// does the box of a district fall into the square of the shadow map?
+function shadowBox(c) {
+  const v = SHADOW.vp, X = (c.min[0] + c.max[0]) / 2, Y = (c.min[1] + c.max[1]) / 2, Z = (c.min[2] + c.max[2]) / 2, a = c.max[0] - X, b = c.max[1] - Y, d = c.max[2] - Z;
+  for (let i = 0; i < 2; i++) if (Math.abs(v[i] * X + v[4 + i] * Y + v[8 + i] * Z + v[12 + i]) > 1 + Math.abs(v[i]) * a + Math.abs(v[4 + i]) * b + Math.abs(v[8 + i]) * d) return false;
+  return true;
+}
 function shadowPass() {
   const S = gfx().shadow;
   SHADOW.k = 0;
@@ -20816,8 +21217,8 @@ function shadowPass() {
   const reach = E * 1.45 + 400, lf = [];
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
-    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    cityUse(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach || !shadowBox(c) || !cityReady(c)) continue;
+    cityDetail(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -20943,7 +21344,7 @@ function gatherLights() {
   chvTick(); chvLights(L);   // 3z5-chieu.js
   pcLights(L);   // the bar streets (6zze-phochoi.js)
   // the street lamps nearest to the player light people, cars and walls as well as the road (they fade in and out with the distance, so nothing pops)
-  if (night > 0.12) {
+  if (night > 0.12 && LAMPMAP.k <= 0) {   // (LAMPMAP, 3a7-den.js, does it for all lamps)
     let a = null, b = null, da = 170 * 170, db = da; for (const h of LAMPHALO) { const d = dist2(h.x, h.z, fx, fy); if (d < da) { b = a; db = da; a = h; da = d; } else if (d < db) { b = h; db = d; } }
     const g = groundZ(fx, fy); for (const [h, d] of [[a, da], [b, db]]) if (h && Math.abs(h.y - g) < 190) { const big = h.s > 40; L.push({ x: h.x, y: h.y - 2, z: h.z, r: big ? 330 : 150, c: mul3([1, 0.76, 0.46], (big ? 1.5 : 1.35) * night * smoothstep(170, 95, Math.sqrt(d))), p: h === a ? 0.6 : 0.5 }); }
   }
@@ -21003,8 +21404,9 @@ function postEnd() {
   gl.uniform4f(F.u.uStreet,R3.proj[10],R3.proj[14],R3.tanX,R3.tanY);
   gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
   gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
-  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, !LOWEND && !POST.ms ? 1 : 0);
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + (TV.dusk || 0) * (1 - night) * 0.2 + ciExpo(night));
+  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, 0);
+  { const p = gfx().grade || GAME_CONFIG.grade; gl.uniform4f(F.u.uPost, Math.min(1, p.aa + (POST.ms ? 0 : 0.2)), p.vib * (1 - night * 0.75), p.split * (1 - night * 0.7), p.calm); }
   const day = [1.014, 1.0, 0.988], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
   gl.uniform1f(F.u.uVig, 0.205 + night * 0.155);
@@ -21036,7 +21438,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityFlow(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
@@ -21048,7 +21450,7 @@ function render() {
   postBegin();
   gl.viewport(0, 0, CW, CH);
   drawScene(0);
-  postEnd();
+  postEnd(); cityAhead();
   drawOverlay();
 }
 // the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors, 0.5 = a looking glass in a room (what costs much and shows little is left out)
@@ -21058,7 +21460,7 @@ function drawScene(mir) {
   const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
-  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { cityUse(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
+  for (const c of CH3.list) if (boxVisible(c.min, c.max) && cityReady(c)) { cityDetail(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
   VIS.sort((a, b) => a.d - b.d);
   const night = R3.night, glowK = 0.85 + night * 0.9, signK = 0.78 + night * 0.55;
   // tall things first (front to back), then the ground: ground hidden behind buildings is
@@ -21090,7 +21492,7 @@ function drawScene(mir) {
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
-  if (TV.ok) tvDraw(mir);   // 3a3-troi.js
+  if (TV.ok) { tvDraw(mir); lampBind(); }   // 3a3-troi.js
   else {
     gl.depthMask(false); gl.disable(gl.CULL_FACE); const u = useProg(P_SKY).u;
     gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform3fv(u.uRight, R3.right); gl.uniform3fv(u.uUpV, R3.up); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow);
@@ -21110,7 +21512,7 @@ function drawScene(mir) {
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
-  if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
+  if (night > 0.02) { cullStatic(QB.pools, true); const pool = night * (LAMPMAP.k > 0 ? 1 - gfx().lamps.pool : 1); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [pool, pool, pool, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
   if (!mir) wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
@@ -22532,7 +22934,7 @@ function meleeHit0(x, y, ang, w, owner) {
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
   if (me) {
-    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); knockPed(p, null, ca, sa, 140); p.downT = rr(4, 6); crime('punch'); hit = true; }
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, !!w.floor); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
@@ -22585,7 +22987,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  sungTick(dt); voTick(dt);
+  sungTick(dt); voTick(dt); dvTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car || P.downT>0 || G.over || !P.active || !isGun(P.weapon)) GUN_AIM.target=null;
   if (P.car && P.active) { carCombat(dt, c); return; }
@@ -22609,11 +23011,7 @@ function combatUpdate(dt, c) {
     P.fireQ = 0;
     if (w.phep) tnFire();   // a spell (6zzz9-tutien.js)
     else if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
-    else if (w.melee) {
-      const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr);
-      VO.bladeStyle = voBladeStart(w, ct ? VO.ctr : null);
-      if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; }
-      P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
+    else if (w.melee) P.fireCD = dvStart(w);   // 6zzs3-donvukhi.js
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
@@ -23422,7 +23820,7 @@ function allyFight(e, dt) {
     if (d > reach) { e.voW = 0; const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
-      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) { e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voDistance = d; e.voStyle = voStyle(e.voK, d); } e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
+      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) { dvPick(e); e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voDistance = d; e.voStyle = voStyle(e.voK, d); } e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
     }
     return;
   }
@@ -23600,7 +23998,7 @@ function allyNextWeapon(e) {
 function allyGoTo(e, x, y, dt, near) {
   const d = dist(e.x, e.y, x, y);
   if (d < (near || 16)) { e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; return true; }
-  navigate(e, x, y, d > 160 ? e.spd : d > 60 ? e.spd * 0.75 : 70, dt);
+  navigate(e, x, y, d > 160 ? e.spd * (e.kind === 'mate' ? MATE_RUSH : 1) : d > 60 ? e.spd * 0.75 : 70, dt);
   return false;
 }
 function allyFollow(e, dt) {
@@ -23954,7 +24352,7 @@ function drawAllies3() {
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
-    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) }); if (o.blade && e.voW > 0) o.swing = 0.99;
+    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) });
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
@@ -24055,7 +24453,7 @@ GANG_DEFS.forEach((d, k) => { d.idx = k; for (const key in d.say) SAY[key + '_' 
 // a line in the gang's own voice when it has one, otherwise the common lines
 function gsay(e, key, force) { const k = e.crew && e.crew.def ? key + '_' + e.crew.def.idx : ''; say(e, SAY[k] && Math.random() < 0.7 ? k : key, force); }
 const GANG = { crews: [], spawnT: 6, clashT: 45, n: 0, shooter: null, wars: true, carT: 4, cars: 3 };   // cars: patrol cars at most (tests may set 0)   // wars: tests switch the turf wars off
-const TURF_R = 1300;   // HQs are 3.1–4.1 km apart: turfs never overlap and the war zones stay between them
+const TURF_R = 1300;   // the HQs (gangs.hq in 0-config.js) are 396 m or more apart: turfs never overlap and the war zones stay between them
 const GANG_SAY = {
   gangLook: ['Nhìn gì?', 'Đi chỗ khác chơi!', 'Khu này của bọn tao', 'Lượn đi!'],
   gangWarn: ['Chĩa súng vào ai đấy?', 'Bỏ súng xuống!', 'Mày muốn gì?'],
@@ -24116,7 +24514,7 @@ const gangOnRoad = (x, y) => onRoadway(x, y) || surfaceAt(x, y) === SURF.road;
 // the nearest spot off the road (pavement, verge, yard) within r, or null; m: room off the road all
 // round it (a crew stands in a ring round its spot)
 function offRoadNear(x, y, r, m) {
-  const ok = (px, py) => !gangOnRoad(px, py) && (!m || (!gangOnRoad(px + m, py) && !gangOnRoad(px - m, py) && !gangOnRoad(px, py + m) && !gangOnRoad(px, py - m)));
+  const ok = (px, py) => !gangOnRoad(px, py) && !homeAt(px, py) && (!m || (!gangOnRoad(px + m, py) && !gangOnRoad(px - m, py) && !gangOnRoad(px, py + m) && !gangOnRoad(px, py - m)));
   if (ok(x, y)) return { x, y };
   for (let d = 16; d <= (r || 140); d += 14) for (let k = 0; k < 12; k++) {
     const a = k / 12 * TAU + d * 0.07, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
@@ -24128,7 +24526,7 @@ function offRoadNear(x, y, r, m) {
 function offKerb(x, y) { return !gangOnRoad(x, y) && !gangOnRoad(x + 7, y) && !gangOnRoad(x - 7, y) && !gangOnRoad(x, y + 7) && !gangOnRoad(x, y - 7); }
 function gangSpot(cx, cy, r0, r1, notInView) {
   let any = null;
-  for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }
+  for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s || homeAt(s.x, s.y)) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }   // (not inside a shop or a house)
   // every try on the road: the pavement next to one of them
   return any ? offRoadNear(any.x, any.y) || any : null;
 }
@@ -24204,8 +24602,19 @@ function gangProvoke(crew, why) {
   crew.hate = 45;
   for (const e of crew.members) e.thinkT = 0;
   // the boss and the HQ guards stand together
-  for (const c2 of GANG.crews) if (c2 !== crew && c2.hate <= 0 && ((c2.bossOf && c2.bossOf === crew.hq) || (crew.bossOf && c2.hq === crew.bossOf))) gangProvoke(c2);
+  for (const c2 of GANG.crews) if (c2 !== crew && c2.hate <= 0 && ((c2.bossOf && c2.bossOf === crew.hq) || (crew.bossOf && c2.hq === crew.bossOf) || sameRaid(crew, c2))) gangProvoke(c2);
 }
+// something they do not like, but nobody was hit: a word, no fight (GAME_CONFIG.gangs.onlyBack). True if they attack
+function gangIrk(crew, key, e) {
+  const cfg = GAME_CONFIG.gangs;
+  if (!cfg.onlyBack) { if (e) say(e, key, true); gangProvoke(crew); return true; }
+  if (crew.hate > 0 || crew.irkT > G.t) return false;
+  crew.irkT = G.t + cfg.grumble; e = e || gangAlive(crew.members)[0]; if (e) say(e, key, true);
+  return false;
+}
+// crews that came to raid something of the player's: after the player at once, or only once hit
+const raidHate = () => GAME_CONFIG.gangs.onlyBack ? 0 : 60;
+const sameRaid = (a, b) => a.def === b.def && !!(a.atk && a.atk === b.atk || a.bizRaid && b.bizRaid || a.ownRaid && b.ownRaid);
 const gangHostile = e => !!(e.crew && e.crew.hate > 0);
 // is the player a target right now?
 function playerTargetable() { return P.active && !G.over && P.downT <= 0 && !P.car; }
@@ -24449,7 +24858,7 @@ function gangCarJacked(v) {
   const def = GANG_DEFS[v.gangPatrol]; v.gangPatrol = undefined;
   if (!def || GANG_DEFS[G.gang] === def) return;
   toast('Anh vừa cướp xe của băng ' + def.name + '!', 2.5);
-  for (const c of GANG.crews) if (c.def === def && !c.brawl && dist(c.x, c.y, P.x, P.y) < 700) gangProvoke(c);
+  for (const c of GANG.crews) if (c.def === def && !c.brawl && dist(c.x, c.y, P.x, P.y) < 700) gangIrk(c, 'gangLook');
 }
 function gangsUpdate(dt) {
   if (G.state === 'title' || !P.active) return;
@@ -24478,7 +24887,8 @@ function gangsUpdate(dt) {
       const town = s && s.x > 0 && (regionAtPoint(s.x, s.y) || (H && s.x < SPAN));
       // inside a turf: the crews of whoever holds that zone (the player's own zone: the player's gang, or nobody)
       const D = s && turfDefAt(s.x, s.y);
-      if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && D !== null && (D || Math.random() < 0.3)) spawnCrew(s.x, s.y, D || pick(GANG_DEFS));
+      const def = D || (Math.random() < 0.3 ? pick(GANG_DEFS) : null), near = s && def && GANG.crews.some(c => c.def !== def && dist(c.x, c.y, s.x, s.y) < GAME_CONFIG.gangs.gap);   // gangs keep apart
+      if (town && dist(s.x, s.y, BASE.cx, BASE.cy) > 1000 && D !== null && def && !near) spawnCrew(s.x, s.y, def);
     }
   }
   // gang cars cruise the turf the camera is in (or near): tuned sports cars, saloons and bikes in
@@ -24522,9 +24932,9 @@ function gangsUpdate(dt) {
       if (c.home && s && dist(s.x, s.y, c.home.x, c.home.y) > TURF_R) s = gangSpot(c.home.x, c.home.y, 120, TURF_R * 0.7, false);
       if (s) { c.x = s.x; c.y = s.y; }
     }
-    // bumped into: the one walked into shoves back and the crew fights
+    // bumped into: the one walked into turns and swears (and the crew fights, without gangs.onlyBack)
     if (live.length && c.hate <= 0 && !friendlyCrew(c) && !P.car && P.active && !G.over && Math.hypot(P.vx, P.vy) > 24)
-      for (const e of live) if (dist(e.x, e.y, P.x, P.y) < 15.5) { say(e, 'gangBump', true); e.a = Math.atan2(P.y - e.y, P.x - e.x); gangProvoke(c, 'bump'); break; }
+      for (const e of live) if (dist(e.x, e.y, P.x, P.y) < 15.5) { e.a = Math.atan2(P.y - e.y, P.x - e.x); gangIrk(c, 'gangBump', e); break; }
     // the player close by: a look and a word; a gun on one of them: a warning, then a fight
     if (live.length && c.hate <= 0 && playerTargetable()) {
       let near = null, nd = 1e9;
@@ -24533,7 +24943,7 @@ function gangsUpdate(dt) {
       if (friendlyCrew(c)) continue;
       let aimed = false;
       if (aimAt) for (const e of live) { const d = dist(e.x, e.y, P.x, P.y); if (d < 220 && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < 0.12 + 10 / d) aimed = true; }
-      if (aimed) { if (c.warn <= 0) say(near, 'gangWarn', true); c.warn += dt; if (c.warn > 1.3) gangProvoke(c); } else c.warn = Math.max(0, c.warn - dt);
+      if (aimed) { if (c.warn <= 0) say(near, 'gangWarn', true); c.warn += dt; if (c.warn > 1.3 && !GAME_CONFIG.gangs.onlyBack) gangProvoke(c); } else c.warn = Math.max(0, c.warn - dt);
     }
     // gone: everyone down, or the whole crew far away and out of sight
     const far = !c.brawl && !c.cap && !c.gtR && c.members.every(e => dist(e.x, e.y, cam.x, cam.y) > 2000 && !inView(e.x, e.y, 40));
@@ -24567,7 +24977,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30) || !ciSeen(e)) continue;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
-    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     if (gave) o.act = 'hands';
     if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
@@ -24990,7 +25400,7 @@ function drawZombieExtras3() {
    lie low from the police (up to 3 stars), leave the gang.
    ===================================================================== */
 const HQ_JOIN = 50000, HQ_HEAL = 10000, HQ_AMMO = 15000, HQ_HIRE = 20000, HQ_HIDE = 30000;
-const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B'], [4, 12, 'B']].map(([i, j, side], k) => {
+const GANG_HQ = GAME_CONFIG.gangs.hq.map(([i, j, side], k) => {
   const L = regAt(i, j).loop, mx = (L.x0 + L.x1) / 2;
   return { def: GANG_DEFS[k], idx: k, x: mx, y: side === 'T' ? L.y0 : L.y1, r: 40 };
 });
@@ -25036,8 +25446,8 @@ function hqRender() {
   el('hqInfo').textContent = member
     ? (H.own ? 'Anh là đại ca băng ' + H.def.name + ', anh em ở đây nghe lệnh anh. Uy tín ' + (G.rep || 0) + '. ' : 'Anh là người của băng ' + H.def.name + '. ' + rankLine()) + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
     : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
-      + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
-        : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
+      + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Băng khác không đụng tới anh nếu anh không đánh họ trước.'
+        : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Băng khác không đụng tới anh nếu anh không đánh họ trước.');
   el('hqNews').innerHTML = (H.own ? ownBoard() + '<br><br>' : '') + gwarBoard();
   ownLabel(H);   // break away and found a gang (6zg-owngang.js)
   el('hqQuit').textContent = H.own ? 'GIẢI TÁN BĂNG' : 'RỜI BĂNG';
@@ -25181,7 +25591,7 @@ function hqUpdate(dt) {
     const c = spawnCrew(s.x, s.y, OWN.def, 4); c.hq = O; c.moveT = 1e9;
   }
   if (HQ.foeSaid > 0) HQ.foeSaid -= dt;
-  if (!myGang() || !playerTargetable()) return;
+  if (GAME_CONFIG.gangs.onlyBack || !myGang() || !playerTargetable()) return;
   // rival crews attack on sight
   for (const c of GANG.crews) {
     if (!rivalCrew(c) || c.hate > 0 || c.biker) continue;
@@ -26695,10 +27105,10 @@ function turfAttackUpdate(dt) {
     A.spawned = true; A.t = Math.max(A.t, 75);
     for (let k = 0; k < 2; k++) {
       const s = gangSpot(z.cx + (k ? 40 : -40), z.cy, 0, 60, false) || { x: z.cx, y: z.cy };
-      const c = spawnCrew(s.x, s.y, def); Object.assign(c, { atk: A, moveT: 1e9, home: null, called: true, hate: 60 }); A.crews.push(c);
+      const c = spawnCrew(s.x, s.y, def); Object.assign(c, { atk: A, moveT: 1e9, home: null, called: true, hate: raidHate() }); A.crews.push(c);
       gsay(c.members[0], 'gangWar', true);
     }
-    const b = callBackup(def, z.cx, z.cy, { hostile: true, atk: A }); if (b) A.crews.push(b);
+    const b = callBackup(def, z.cx, z.cy, { hostile: raidHate() > 0, atk: A }); if (b) A.crews.push(b);
     if (myGang()) { const s = gangSpot(z.cx, z.cy + 50, 0, 60, false); if (s) { const c = spawnCrew(s.x, s.y, myGang(), 3); Object.assign(c, { moveT: 1e9, home: null, called: true }); } }
     // the đàn em on guard there fight the first crew
     const gd = GANG.crews.find(c => c.zgd === z); if (gd && A.crews[0]) { gd.war = A.crews[0]; A.crews[0].war = gd; }
@@ -28632,7 +29042,7 @@ function lotUpdate(dt) {
       // one of the gang takes a tuned bike: engine, grip and nitro all done up
       if (G.tt) { v.tune = { eng: 3, grip: 3, nitro: 2 }; applyTune(v); G.ttBikes = (G.ttBikes || 0) + 1; toast('Xe độ của Trẻ Trâu: máy, lốp, nitro đều độ hết cỡ', 2.5); }
       const c = BLOT.crew;
-      if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { const e = gangAlive(c.members)[0]; if (e) say(e, 'bkStole', true); gangProvoke(c); }
+      if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { gangIrk(c, 'bkStole'); }
     }
   }
   const dc = dist(cam.x, cam.y, BIKE_LOT.cx, BIKE_LOT.cy);
@@ -30605,7 +31015,7 @@ function bizRaidUpdate(dt) {
     R.spawned = true; R.t = Math.max(R.t, 60);
     for (let k = 0; k < 2; k++) {
       const s = gangSpot(B.x + (k ? 45 : -45), B.y, 0, 60, false) || { x: B.x + (k ? 30 : -30), y: B.y };
-      const c = spawnCrew(s.x, s.y, R.def, 4); Object.assign(c, { moveT: 1e9, home: null, called: true, hate: 60, bizRaid: true });
+      const c = spawnCrew(s.x, s.y, R.def, 4); Object.assign(c, { moveT: 1e9, home: null, called: true, hate: raidHate(), bizRaid: true });
       R.crews.push(c); gsay(c.members[0], 'gangWar', true);
     }
   }
@@ -31612,7 +32022,7 @@ function capConvoy(C, dt) {
     // a held point: the guards fight back (and the player's gang: the attackers go for the player too)
     const G0 = p.guard && GANG.crews.includes(p.guard) ? p.guard : null;
     if (G0 && G0.def !== crew.def) { crew.war = G0; G0.war = crew; }
-    if (capIsMine(p) && P.active && dist(P.x, P.y, p.x, p.y) < 700 && crew.hate <= 0) crew.hate = 60;
+    if (capIsMine(p) && P.active && dist(P.x, P.y, p.x, p.y) < 700 && crew.hate <= 0) crew.hate = raidHate();
     const def0 = capDef(p.own), held = def0 && def0 !== crew.def ? capCount(p, def0) + (capIsMine(p) && capPlayerOn(p) ? 1 : 0) : 0;
     if (camD > 2400 && !capIsMine(p)) { capResolve(C); return true; }
     if (capIsMine(p) && camD > 1800) { /* the player's point far away: the siege clock below decides */ }
@@ -31684,7 +32094,7 @@ function capPlayer(dt) {
     if (p.own === me.idx) { p.hold = 0; return; }
     // rivals on it: no taking yet, and the guards turn on the player
     let rivals = 0;
-    for (const e of gangers) if (!e.inCar && e.state !== 'down' && !e.gone && e.crew && e.crew.def !== me && dist(e.x, e.y, p.x, p.y) < CAP_R + 60) { rivals++; if (e.crew.hate <= 0 && !friendlyCrew(e.crew)) gangProvoke(e.crew); }
+    for (const e of gangers) if (!e.inCar && e.state !== 'down' && !e.gone && e.crew && e.crew.def !== me && dist(e.x, e.y, p.x, p.y) < CAP_R + 60) { rivals++; if (e.crew.hate <= 0 && !friendlyCrew(e.crew)) gangIrk(e.crew, 'gangLook', e); }
     if (rivals) { p.hold = 0; p.holdBy = null; return; }
     p.hold += dt; p.holdBy = me;
     if (p.hold >= CAP_TAKE) capTake(p, me, true);
@@ -33332,12 +33742,12 @@ function ownRaidSpawn(R) {
   for (let k = 0; k < 2; k++) {
     const a = Math.random() * Math.PI * 2, s = gangSpot(O.x + Math.cos(a) * 170, O.y + Math.sin(a) * 170, 0, 70, false) || { x: O.x + (k ? 60 : -60), y: O.y + 40 };
     const c = spawnCrew(s.x, s.y, R.def, 5);
-    Object.assign(c, { moveT: 1e9, home: null, called: true, hate: 60, ownRaid: true, x: O.x, y: O.y });
+    Object.assign(c, { moveT: 1e9, home: null, called: true, hate: raidHate(), ownRaid: true, x: O.x, y: O.y });
     if (guard) { c.war = guard; guard.war = c; }
     R.crews.push(c); gsay(c.members[0], 'gangWar', true);
   }
   // and a car of backup on the way
-  const bc = callBackup(R.def, O.x, O.y, { hostile: true, force: true });
+  const bc = callBackup(R.def, O.x, O.y, { hostile: raidHate() > 0, force: true });
   if (bc) { bc.ownRaid = true; R.crews.push(bc); }
 }
 function ownRaidWin(R) {
@@ -40227,7 +40637,7 @@ function tagAction() {
 function tagFinish(g) {
   g.own = SIDE_ME; g.k = 1; g.was = null; TAGS.job = null; const z = g.z, [n, t] = tagCount(z), d = GANG_DEFS[z.own];
   sfxCash(); G.money += 3000; xpGain(8, 'xịt tường'); floatText(P.x, P.y - 18, '+3.000₫', '#8fe08a');
-  for (const c of GANG.crews) if (z.own >= 0 && c.def === d && c.members.some(e => e.state !== 'down' && dist2(e.x, e.y, P.x, P.y) < 300 * 300)) gangProvoke(c, 'xịt tường');   // seen by the owners
+  for (const c of GANG.crews) if (z.own >= 0 && c.def === d && c.members.some(e => e.state !== 'down' && dist2(e.x, e.y, P.x, P.y) < 300 * 300)) gangIrk(c, 'gangLook');   // seen by the owners
   if (cops.some(q => q.state !== 'down' && dist2(q.x, q.y, P.x, P.y) < 260 * 260)) { addHeat('vandal', 1, 1); toast('Công an thấy anh vẽ bậy!'); }
   if (n >= t && z.own !== SIDE_ME) { z._tag = SIDE_ME; zoneTaken(z); phAdd('Đàn em', 'Tường ở ' + z.name + ' toàn tên mình rồi. Khu đó giờ của anh!', null); }
   else toast(z.name + ': ' + n + '/' + t + ' bức tường' + (z.own === SIDE_ME ? ' đã sửa lại' : ' · đủ ' + t + ' là khu về tay anh'), 3.2);
@@ -41949,7 +42359,7 @@ function cbUpdate(dt) {
   if (!CB.on || ZG.on) return;
   for (const C of CB.list) {
     const d = dist(cam.x, cam.y, C.cx, C.y0); C.v = C.v || [];
-    C.v = C.v.filter(v => { if (vehicles.includes(v) && !v.dead && v.driver !== 'player') return true; if (v.driver === 'player' && dist(P.x, P.y, C.cx, C.y0) < 500) { v.keep = false; const c = GANG.crews.find(c => c.hq === C.H && !friendlyCrew(c) && c.hate <= 0); if (c) gangProvoke(c); } return false; });
+    C.v = C.v.filter(v => { if (vehicles.includes(v) && !v.dead && v.driver !== 'player') return true; if (v.driver === 'player' && dist(P.x, P.y, C.cx, C.y0) < 500) { v.keep = false; const c = GANG.crews.find(c => c.hq === C.H && !friendlyCrew(c) && c.hate <= 0); if (c) gangIrk(c, 'gangLook'); } return false; });
     if (d > 1500) { for (const v of C.v) { const i = vehicles.indexOf(v); if (i >= 0 && !inView(v.x, v.y, 60)) removeVehicle(i); } if (d > 1700) C.v = []; C.filled = false; continue; }
     if (C.filled || d > 1200 || !HQ.guard || tcFallen(C.i)) continue; C.filled = true;
     C.carAt.slice(0, LOWEND ? 1 : CB.cars).forEach((q, k) => { const t = [['sedan', 'sedan_l'], ['sport', 'sport_az'], ['moto', 'moto_pk']][(k + C.i) % 3], v = makeVehicle(t[0], q.x, q.y, q.a, { role: 'parked', sleep: true, model: t[1], color: C.H.def.shirt }); v.keep = true; v.tuned = true; C.v.push(v); });
@@ -42077,7 +42487,7 @@ function cbFire(dt) { if ((CB.ft = (CB.ft || 0) - dt) > 0) return; CB.ft = LOWEN
    Tọa độ trong nhà: u dọc mặt nhà, e từ cửa đi vào (ciPt). Tường trên CI_CUT và các tầng trên là một mesh riêng
    (C.hm.im), ẩn khi người chơi ở trong và nhìn từ trên xuống; góc nhìn thứ nhất thì vẽ đủ, có trần.
    Người trong nhà: một nhóm riêng (crew.inn) ngồi ở C.inP. Đường đi qua các cửa: ciRoute (cbRoute gọi).
-   Người ngoài băng ở trong quá CI_WARN giây thì bị đánh; phá két, lấy đạn, ngồi ghế đại ca thì bị đánh ngay.
+   Người ngoài băng ở trong quá CI_WARN giây thì bị đánh; phá két, lấy đạn, ngồi ghế đại ca thì bị đánh ngay (chỉ khi tắt GAME_CONFIG.gangs.onlyBack; đang bật thì họ chỉ nói).
    ===================================================================== */
 const CI = { once: {}, eatT: 0, robs: 0, plays: 0 }, CI_CUT = 20, CI_WARN = 9;
 const CI_BET = [20000, 50000, 100000];
@@ -42205,7 +42615,7 @@ function ciExpo(night) { const w = HOMES.inside && nhaCam() ? 0.65 * (1 - night)
 
 /* ---------- the group indoors, strangers ---------- */
 const ciCrew = C => GANG.crews.find(c => c.inn && c.hq === C.H && gangAlive(c.members).length) || null;
-function ciAnger(C, why) { let n = 0; for (const c of GANG.crews) if (c.hq === C.H && c.hate <= 0 && !friendlyCrew(c)) { gangProvoke(c); n++; } if (n && why) toast(why, 2.6); return n; }
+function ciAnger(C, why) { let n = 0; for (const c of GANG.crews) if (c.hq === C.H && c.hate <= 0 && !friendlyCrew(c) && gangIrk(c, 'gangLook')) n++; if (n && why) toast(why, 2.6); return n; }
 function ciTick(dt) {
   if (!CB.on) return;
   // shoulder to shoulder through the doors
@@ -42219,7 +42629,7 @@ function ciTick(dt) {
     if (HOMES.inside !== H) { C.outT = 0; continue; }
     if (!c || hqMember(C.H) || friendlyCrew(c) || c.hate > 0) { C.outT = 0; continue; }
     const t0 = C.outT || 0; C.outT = t0 + dt;
-    if (t0 === 0) toast('⚠ Người lạ vào nhà băng ' + C.H.def.name + '! Nhìn nhanh rồi ra, không là ăn đòn', 3); else if (t0 < CI_WARN && C.outT >= CI_WARN) ciAnger(C);
+    if (t0 === 0) toast('⚠ Người lạ vào nhà băng ' + C.H.def.name + '! ' + (GAME_CONFIG.gangs.onlyBack ? 'Đừng đụng vào người của họ' : 'Nhìn nhanh rồi ra, không là ăn đòn'), 3); else if (t0 < CI_WARN && C.outT >= CI_WARN) ciAnger(C);
   }
 }
 
@@ -42247,7 +42657,7 @@ function ciAction() {
   else if (k === 'ket') {
     if (m) { if (!ciDay('luong')) { toast('Hôm nay nhận rồi, mai quay lại'); return true; } const n = 30000 + 25000 * Math.max(0, rank()); G.money += n; sfxCash(); toast('Phần chia hôm nay: +' + fmtMoney(n)); save(); return true; }
     if (!ciDay('ket' + C.i)) { toast('Két rỗng, mai mới có tiền lại'); return true; }
-    const n = Math.round(rr(18, 34)) * 10000; G.money += n; CI.robs++; sfxCash(); floatText(P.x, P.y, '+' + fmtMoney(n), '#9be36b'); toast(crew ? 'Phá két được ' + fmtMoney(n) + '! Chạy ngay đi!' : 'Phá két được ' + fmtMoney(n), 3); ciAnger(C); save();
+    const n = Math.round(rr(18, 34)) * 10000; G.money += n; CI.robs++; sfxCash(); floatText(P.x, P.y, '+' + fmtMoney(n), '#9be36b'); toast(crew && !GAME_CONFIG.gangs.onlyBack ? 'Phá két được ' + fmtMoney(n) + '! Chạy ngay đi!' : 'Phá két được ' + fmtMoney(n), 3); ciAnger(C); save();
   } else ciCards();
   return true;
 }
@@ -43601,13 +44011,13 @@ Object.assign(WEAP, {
   rocket: { name: 'Ống phóng rốc két', short: 'RỐC KÉT', rate: 2, dmg: 260, range: 1100, pick: 3, len: 20, tip: 15, sp: 'rocket', unit: 'quả', kick: 5 },
   phaohoa: { name: 'Súng pháo hoa', short: 'PHÁO HOA', rate: 0.42, dmg: 45, range: 360, pick: 20, len: 13, tip: 13, sp: 'fw', unit: 'quả', kick: 1 },
   // things to hit with
-  bat: { name: 'Gậy bóng chày', short: 'GẬY', verb: 'ĐẬP', rate: 0.48, dmg: 62, range: 70, reach: 31, arc: 1.3, melee: true, blade: true, snd: 'go', st: [8, 330] },
-  pipe: { name: 'Tuýp sắt', short: 'TUÝP SẮT', verb: 'ĐẬP', rate: 0.45, dmg: 58, range: 72, reach: 33, arc: 1.2, melee: true, blade: true, snd: 'sat', st: [7, 320] },
-  axe: { name: 'Rìu', short: 'RÌU', verb: 'BỔ', rate: 0.68, dmg: 98, range: 64, reach: 26, arc: 1.05, melee: true, blade: true, st: [9, 300] },
-  hammer: { name: 'Búa tạ', short: 'BÚA TẠ', verb: 'NỆN', rate: 0.95, dmg: 135, range: 66, reach: 28, arc: 1.2, melee: true, blade: true, snd: 'bua', st: [16, 260], kick: 3 },
-  nunchaku: { name: 'Côn nhị khúc', short: 'CÔN', verb: 'QUẤT', rate: 0.24, dmg: 36, range: 60, reach: 26, arc: 1.7, melee: true, blade: true, snd: 'go', st: [3, 420] },
-  pan: { name: 'Chảo gang', short: 'CHẢO', verb: 'PHANG', rate: 0.5, dmg: 66, range: 58, reach: 24, arc: 1.3, melee: true, blade: true, snd: 'chao', st: [9, 280] },
-  dieucay: { name: 'Điếu cày', short: 'ĐIẾU CÀY', verb: 'VỤT', rate: 0.42, dmg: 52, range: 74, reach: 34, arc: 1.25, melee: true, blade: true, snd: 'tre', st: [5, 330] },
+  bat: { name: 'Gậy bóng chày', short: 'GẬY', verb: 'ĐẬP', rate: 0.48, dmg: 62, range: 70, reach: 19, arc: 1.3, melee: true, blade: true, snd: 'go', st: [8, 330] },
+  pipe: { name: 'Tuýp sắt', short: 'TUÝP SẮT', verb: 'ĐẬP', rate: 0.45, dmg: 58, range: 72, reach: 19, arc: 1.2, melee: true, blade: true, snd: 'sat', st: [7, 320] },
+  axe: { name: 'Rìu', short: 'RÌU', verb: 'BỔ', rate: 0.68, dmg: 98, range: 64, reach: 17, arc: 1.05, melee: true, blade: true, st: [9, 300] },
+  hammer: { name: 'Búa tạ', short: 'BÚA TẠ', verb: 'NỆN', rate: 0.95, dmg: 135, range: 66, reach: 18, arc: 1.2, melee: true, blade: true, snd: 'bua', st: [16, 260], kick: 3 },
+  nunchaku: { name: 'Côn nhị khúc', short: 'CÔN', verb: 'QUẤT', rate: 0.24, dmg: 36, range: 60, reach: 16, arc: 1.7, melee: true, blade: true, snd: 'go', st: [3, 420] },
+  pan: { name: 'Chảo gang', short: 'CHẢO', verb: 'PHANG', rate: 0.5, dmg: 66, range: 58, reach: 15, arc: 1.3, melee: true, blade: true, snd: 'chao', st: [9, 280] },
+  dieucay: { name: 'Điếu cày', short: 'ĐIẾU CÀY', verb: 'VỤT', rate: 0.42, dmg: 52, range: 74, reach: 18, arc: 1.25, melee: true, blade: true, snd: 'tre', st: [5, 330] },
   // things to throw (vkThrow)
   grenade: { name: 'Lựu đạn', short: 'LỰU ĐẠN', verb: 'NÉM', rate: 0.9, dmg: 150, range: 330, pick: 4, throw: true, len: 4, tip: 6, sp: 'gren', unit: 'quả' },
   molotov: { name: 'Bom xăng', short: 'BOM XĂNG', verb: 'NÉM', rate: 0.9, dmg: 20, range: 300, pick: 4, throw: true, len: 4, tip: 6, sp: 'molo', unit: 'chai' },
@@ -44056,23 +44466,14 @@ function vkLeftHand(M, F, w, far) {
 // a thing to hit with or to throw, seen through the player's own eyes: u ahead of the eye.. the hand (ahead, up, right in game units) and the way
 // the blade points (up, to the left), at rest and through the stroke (sw 1 .. 0)
 const VK_FPK = [[0, 4.7, -2.25, 1.75, 0.82, 0.22], [0.22, 3.6, -0.5, 2.7, 1.35, -0.5], [0.52, 5.5, -1.2, 0.1, 0.2, 0.5], [0.8, 4.5, -2.5, -2.3, -0.35, 1.2], [1, 4.7, -2.25, 1.75, 0.82, 0.22]];
-function vkFpHold(sw, style) {
+function vkFpHold(sw, mv) {
+  if (mv && sw > 0) return dvFp(mv, sw, VK_FPK[0]);   // 6zzs3-donvukhi.js
   const u = sw > 0 ? 1 - Math.min(1, sw) : 0;
   let i = 0;
   while (i < 3 && u > VK_FPK[i + 1][0]) i++;
   const a = VK_FPK[i], b = VK_FPK[i + 1];
   const t = clamp((u - a[0]) / (b[0] - a[0]), 0, 1), k = t * t * (3 - 2 * t);
   const pose = a.map((v, j) => v + (b[j] - v) * k);
-  if (style === 'backhand' || style === 'diagonal') {
-    const weight = smooth01(u, 0, 0.22) * (1 - smooth01(u, 0.8, 1));
-    if (style === 'backhand') {
-      pose[3] *= 1 - 2 * weight;
-      pose[5] *= 1 - 2 * weight;
-    } else {
-      pose[2] += (0.42 - 1.48 * smooth01(u, 0.27, 0.82)) * weight;
-      pose[4] -= 0.31 * weight;
-    }
-  }
   return pose;
 }
 function vkOrtho(H) {   // blended turns: back to a clean rotation (with the size it had)
@@ -44084,11 +44485,12 @@ function vkPole(st, L, o) {
   const dt = L.dt || 0.016, on = o.fp || o.swing > 0 || o.rdy ? 1 : 0; st.pk = clamp((st.pk || 0) + (on ? dt * 5 : -dt * 1.6), 0, 1); const k = st.pk * st.pk * (3 - 2 * st.pk), hy = RG[RB.hips][7] + (o.fp ? 0.12 : 0), m = o.fp ? 0 : st.m || 0, th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0;
   // the right wrist and the way the pole points: at ease / walking, and in a fight (from the hip, pushed forward through the left hand)
   const trail=REDUCED_MOTION ? 0 : Math.sin(st.gp||0)*m*(1-k);
-  const thrust=o.bladeStyle==='lowThrust' ? -1 : o.bladeStyle==='highThrust' ? 1 : 0;
-  const mix = (a, b) => a + (b - a) * k, A = [-0.33, hy + 0.34 - m * 0.3 + 0.028*trail, 0.13 + m * 0.02 + 0.035*trail], B = [-0.21 + th * 0.03, hy + 0.1 + th * (0.08 + 0.1 * thrust), -0.06 + th * 0.2], W = [0, 1, 2].map(i => mix(A[i], B[i])), d0 = [0.04 * (1 - m), 1 - m * 0.72, 0.05 + m * 0.95], d1 = [0.1, 0.15 + th * (0.2 * thrust - 0.07), 1], D = [0, 1, 2].map(i => mix(d0[i], d1[i])), l = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= l;
+  const Q=o.mv && o.swing>0 ? dvPose(o.mv,1-clamp(o.swing,0,1),true) : null, ny=RG[RB.neck][7];   // the weapon's own blow (6zzs3-donvukhi.js)
+  if (Q && o.fp) { Q.H[1]=Math.max(Q.H[1],-0.33); Q.D[1]=Math.max(Q.D[1],-0.04); }   // a low blow stays in sight of the player's own eyes
+  const mix = (a, b) => a + (b - a) * k, A = [-0.33, hy + 0.34 - m * 0.3 + 0.028*trail, 0.13 + m * 0.02 + 0.035*trail], B = [-0.21 + th * 0.03, hy + 0.1 + th * 0.08, -0.06 + th * 0.2], W = [0, 1, 2].map(i => mix(A[i], Q ? B[i] + ((i === 1 ? ny : 0) + Q.H[i] - B[i]) * Q.w : B[i])), d0 = [0.04 * (1 - m), 1 - m * 0.72, 0.05 + m * 0.95], d1 = [0.1, 0.15 - th * 0.07, 1], D = [0, 1, 2].map(i => mix(d0[i], Q ? d1[i] + (Q.D[i] - d1[i]) * Q.w : d1[i])), l = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= l;
   st.pd = [D[0], D[1], D[2], mix((1 - m) * -Math.max(0, W[1] * RIG.scale - 7.6), 0)]; if (!L.near) return;
   rpReach('R', W[0], W[1], W[2], -1, -0.35 - k * 0.3, -0.5, 1); st.gR = Math.max(st.gR || 0, 0.95); if (k < 0.02) return;
-  rigOut(_vkA, RB['hand.R'], 0); const p = m34pt(_vkA, RIGC.palmR), s = 1 / RIG.scale, S = RG[RB['upper_arm.L']], f = 0.4 - th * 0.12, v = [-p[2] * s + D[0] * f - S[3], p[1] * s + D[1] * f - S[7], p[0] * s + D[2] * f - S[11]], n = 1 - 0.075 / (Math.hypot(...v) || 1);
+  rigOut(_vkA, RB['hand.R'], 0); const p = m34pt(_vkA, RIGC.palmR), s = 1 / RIG.scale, S = RG[RB['upper_arm.L']], f = Q ? 0.4 + (clamp((0.43 - W[2]) / Math.max(0.35, D[2]), 0.14, 0.34) - 0.4) * Q.w : 0.4 - th * 0.12, v = [-p[2] * s + D[0] * f - S[3], p[1] * s + D[1] * f - S[7], p[0] * s + D[2] * f - S[11]], n = 1 - 0.075 / (Math.hypot(...v) || 1);
   rpReach('L', S[3] + v[0] * n, S[7] + v[1] * n - 0.02, S[11] + v[2] * n, 0.9, -0.8, -0.2, k, 0.7); st.gL = Math.max(st.gL || 0, 0.9 * k);
 }
 function vkPoleDraw(st, o, yo) {
@@ -44575,7 +44977,7 @@ function voAlive(e) { return !!e && e.state !== 'dead' && e.state !== 'down' && 
 // who stands in front, to turn the body to them; foe: only those who are after the player (all round, nobody in front)
 function voNear(r, arc, foe) {
   let b = null, bd = r; const t = e => { if (!voAlive(e) || foe && !ZK[e.kind] && e.tgt !== P) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
-  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); for (const p of peds) if (p.foe) t(p); return b;
 }
 // Resolve the pose once at wind-up, so a moving opponent cannot change
 // the gesture in mid-air. VO_MV still owns damage, impact frame and recovery.
@@ -44605,17 +45007,6 @@ function voPlant(m) {
   const cut=Math.min(left,P.vx*ca+P.vy*sa);
   if (cut>0) { P.vx-=ca*cut; P.vy-=sa*cut; }
 }
-function voBladeStart(w,opponent) {
-  const cfg=GAME_CONFIG.moves;
-  const t=opponent || voNear(w.reach,w.arc);
-  const d=t ? dist(P.x,P.y,t.x,t.y) : Infinity;
-  const reverse=VO.bladeWeapon===P.weapon && G.t>=VO.bladeAt && G.t-VO.bladeAt<w.rate+cfg.link && !VO.reverse;
-  VO.bladeAt=G.t; VO.reverse=reverse; VO.bladeWeapon=P.weapon;
-  if (P.weapon==='spear' || P.weapon==='pigknife') return d<cfg.spear || reverse ? 'lowThrust' : 'highThrust';
-  if (P.weapon==='sword' || P.weapon==='machete' || P.weapon==='axe') return reverse ? 'backhand' : d<cfg.slash ? 'diagonal' : null;
-  return null;
-}
-
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
   const special = !ctr && voSpecial(); VO.tap = false;
@@ -44655,7 +45046,7 @@ function voLand(m) {
         !solidAt(P.x + x * 0.5, P.y + y * 0.5, true);
     };
     for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
-    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
+    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); pedStruck(p, 22 * K, ca, sa, m.k === 'throw'); hit = 1; }
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
     for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
       if (e.voG > G.t && !m.ctr) {   // their guard is up
@@ -44697,7 +45088,7 @@ function voSlow() {
 }
 function voFace() {   // on guard the body turns to whoever is about to strike
   if (!VO.on) return; let b = null, bd = 34;
-  for (const L of [gangers, zombies, raiders]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
+  for (const L of [gangers, zombies, raiders, peds]) for (const e of L) if (voAlive(e) && (e.voW > 0 || e.tgt === P)) { const d = dist(P.x, P.y, e.x, e.y) - (e.lp ? 90 : e.voW > 0 ? 14 : 0); if (d < bd) { bd = d; b = e; } }
   if (b) P.aim = Math.atan2(b.y - P.y, b.x - P.x);
 }
 // a blow of d points from direction `from` by src: what is left of it. -1: turned aside
@@ -44727,7 +45118,7 @@ function voWind(e, dt) {
   if (e.fpT > 0) { e.voW = 0; return true; }
   if (e.voG > G.t) return true;
   if (!(e.voW > 0)) {
-    e.voW = VO_WIND;
+    e.voW = VO_WIND; dvPick(e);
     const pick = Math.random();
     e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
       ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
@@ -44841,19 +45232,11 @@ function voBlade(o, pole) {
   const load = Math.sin(Math.PI * smooth01(p, 0, 0.43));
   const cut = Math.sin(Math.PI * smooth01(p, 0.18, 1));
   const B = RG[RB['spine.001']], N = RG[RB.neck];
-  const reverse=o.bladeStyle==='backhand', diagonal=o.bladeStyle==='diagonal';
-  const yaw=(reverse?-1:1)*((pole?0.16:diagonal?0.42:0.28)*cut-0.16*load);
+  const yaw=(pole?0.16:0.28)*cut-0.16*load;
   rpTurnBones(GAIT_UP,B[3],B[7],B[11],0,1,0,yaw);
-  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:diagonal?0.26:0.10)*cut);
+  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:0.10)*cut);
   rpTurnBones(GAIT_HD,N[3],N[7],N[11],0,1,0,-yaw*0.75);
   if (!pole) rpReach('L',0.29,N[7]-0.27,0.33-0.42*cut,1,-1,0,cut*0.63);
-  if (reverse || diagonal) {
-    const arc=smooth01(p,0.16,0.83);
-    const w=smooth01(p,0,0.18)*(1-smooth01(p,0.73,1));
-    const x=reverse ? 0.20-0.69*arc : -0.38+0.53*arc;
-    const y=reverse ? -0.22+0.13*cut : 0.17-0.53*arc;
-    rpReach('R',x,N[7]+y,0.24+0.31*cut,-1,reverse?-0.34:0.3,-0.5,w);
-  }
 }
 const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
 function voMine() {
@@ -45022,6 +45405,202 @@ function voHud(c) {
   if (VO.st < 99 || VO.g > 0.05) {
     const x = VW / 2, y = VH * 0.5 + 34, W = 74, k = clamp(VO.st / 100, 0, 1); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x - W / 2 - 1.5, y - 1.5, W + 3, 7); c.fillStyle = VO.brk > 0 ? '#ff5a4a' : k < 0.35 ? '#ffb23e' : '#8fd3ff'; c.fillRect(x - W / 2, y, W * k, 4);
   }
+}
+/* =====================================================================
+   NGƯỜI ĐI ĐƯỜNG BIẾT ĐÁNH LẠI (người dùng yêu cầu: bị đấm không ngã luôn, biết phản kháng)
+   - Mỗi đòn chỉ làm họ loạng choạng và trừ sức (p.fhp). Hết sức mới ngã.
+   - Người gan và người cáu thì đánh lại, người nhát thì chạy, còn lại tùy lúc (pedFight.dare).
+   - Họ vung tay trước khi đấm (voWind) nên người chơi đỡ và phản đòn được như với băng đảng.
+   - Người chơi ngã, lên xe, chạy xa hoặc chĩa súng thì họ thôi.
+   Thông số: GAME_CONFIG.pedFight trong 0-config.js.
+   ===================================================================== */
+// one blow of the player on a passer-by; floor: a throw, down whatever is left
+function pedStruck(p, dmg, dx, dy, floor) {
+  moodInit(p);
+  const cfg = GAME_CONFIG.pedFight, first = p.hitT === undefined || G.t - p.hitT > cfg.rest;
+  if (first && !(p.fhp > 0 && p.foe)) p.fhp = cfg.hp * cfg.tough[p.pers];
+  p.hitT = G.t; p.fhp -= dmg;
+  if (p.fhp <= 0 || floor || p.state === 'jacked') {
+    pedCalm(p); p.fhp = cfg.hp * cfg.tough[p.pers] * cfg.getUp;
+    knockPed(p, null, dx, dy, cfg.fall); crime('punch'); return;
+  }
+  p.fpx = (p.fpx || 0) + dx * cfg.push; p.fpy = (p.fpy || 0) + dy * cfg.push; p.fpT = Math.max(p.fpT || 0, cfg.stagger); p.voW = 0;
+  if (first) {
+    crime('punch'); noticeImpact(p.x, p.y, GAME_CONFIG.streetLife.witness);
+    for (const o of peds) if (o !== p && !o.foe && (o.state === 'walk' || o.state === 'cross') && dist2(o.x, o.y, p.x, p.y) < 160 * 160) pedWitness(o, p.x, p.y);
+  }
+  if (p.role !== 'ped') { pedFeel(p, 'angry', 3, 'pedHit'); return; }   // a passenger waiting for the taxi stays where they are
+  if (p.foe) { p.foe.until = G.t + cfg.time; return; }
+  let n = 0; for (const o of peds) if (o.foe) n++;
+  if (first) p.dares = fpMass(p) > 50 && Math.random() < cfg.dare[p.pers] * (P.weapon === 'fist' ? 1 : cfg.armed);
+  const dare = p.dares && n < cfg.max;
+  p.next = null; p.act = null; p.actT = 0; p.holdT = 0; p.cross = null; p.emoT = 0;
+  if (dare) {
+    p.foe = { until: G.t + cfg.time, cd: rr(0.25, 0.6), mv: false };
+    p.state = 'return'; p.tgt = P; p.weapon = 'fist'; pedFeel(p, 'angry', cfg.time, 'pedHit');
+  } else {
+    p.state = 'run'; p.runT = rr(4, 7); p.fx = P.x; p.fy = P.y; pedFeel(p, 'scared', 5, 'scared', 'run', 1.4);
+  }
+}
+function pedCalm(p) { p.foe = null; p.tgt = null; p.voW = 0; p.voH = undefined; p.voG = 0; }
+// a passer-by after the player: true while the fight is on (instead of the walk, from pedUpdate)
+function pedFightStep(p, dt) {
+  const f = p.foe, cfg = GAME_CONFIG.pedFight;
+  if (p.state !== 'return' || p.act === 'hands' || p.act === 'cower' || ZG.on) { pedCalm(p); return false; }   // frightened by something worse
+  const dx = P.x - p.x, dy = P.y - p.y, d = Math.hypot(dx, dy) || 1;
+  if (G.t > f.until || !playerTargetable() || d > cfg.lose || Math.abs((P.ez || 0) - (p.ez || 0)) > 12) { pedCalm(p); p.emoT = 0; pedFeel(p, 'angry', 3, 'pedHit'); return false; }
+  p.act = null; p.actT = 0; p.holdT = 0; p.panicT = 0; p.next = null; p.emo = 'angry'; p.emoT = 1; f.mv = false;
+  p.a = Math.atan2(dy, dx); f.cd -= dt;
+  if (p.fpT > 0) { if (!p.fpx && !p.fpy) p.fpT -= dt; p.voW = 0; return true; }   // still staggering
+  if (d > cfg.reach && !(p.voW > 0)) {
+    const sp = tirePed(p, cfg.speed, dt), st = Math.min(d - cfg.reach + 1, sp * dt);
+    p.x += dx / d * st; p.y += dy / d * st; p.phase += sp * dt * 0.17; f.mv = true; pedCollideStatic(p, 6); return true;
+  }
+  separate(p, P, 10);
+  if (f.cd > 0 || voWind(p, dt)) return true;
+  f.cd = rr(cfg.rateMin, cfg.rateMax); p.voH = G.t; sfxSwing(p.x, p.y);
+  if (d < cfg.reach + 6 && P.z < 9 && !leoHigh()) {
+    MELEE_NOW = true; FP_SRC = FIGHTPHYS.on ? { w: WEAP.fist, a: p } : null;
+    try { if (voHurt(cfg.dmg, Math.atan2(-dy, -dx), p)) voThud(P.x, P.y, false); } finally { MELEE_NOW = false; FP_SRC = null; }
+  }
+  return true;
+}
+/* =====================================================================
+   ĐÒN RIÊNG CỦA VŨ KHÍ CẬN CHIẾN (người dùng yêu cầu: tầm đánh ngắn lại, mỗi loại có đòn riêng)
+   - Mỗi vũ khí có một chuỗi đòn trong DV_SET. Giữ nút đánh thì đi hết chuỗi, đòn cuối nặng nhất.
+   - Vũ khí vung tới nơi mới trúng (DV_HIT), không trúng ngay lúc bấm. Địch hơi xa thì bước tới một bước.
+   - Băng đảng và đồng đội dùng cùng dáng đòn (e.mv), sức đòn của họ giữ như cũ.
+   Một đòn:
+     to   hướng vung nhìn từ sau lưng, tính bằng độ: 0 sang trái, 180 sang phải, -90 bổ xuống, 90 hất lên
+     stab đâm thẳng, số là độ cao so với ngực (m)
+     a    góc lúc lấy đà và lúc hết đà (radian, 0 là chĩa thẳng trước mặt)
+     t    dài bằng mấy lần w.rate;  dmg, push: nhân sát thương và lực đẩy;  far: với xa thêm;  arc: nửa góc quét
+     two  cầm hai tay;  floor: người đi đường ngã luôn;  stun: choáng mấy giây;  quake: rung đất quanh chỗ nện
+     turn xoay cả người;  whirl: múa mấy vòng;  hits: trúng ở những lúc nào (phần của đòn)
+   ===================================================================== */
+const DV_HIT = 0.45;   // where in the pose the blow lands (the attack clip peaks there too)
+const DV_SET = {
+  sword: [{ to: -35, a: [-2, 1.6] }, { to: 172, a: [-1.8, 1.5], dmg: 0.95 }, { stab: 0.04, t: 1.2, dmg: 1.4, far: 4, arc: 0.45, push: 1.3 }],
+  machete: [{ to: -55, a: [-2.2, 1.5] }, { to: 180, a: [-1.9, 1.7], dmg: 0.9, arc: 1.6 }, { to: -90, a: [-2.3, 1.1], t: 1.2, dmg: 1.45, arc: 0.7, push: 1.7, floor: true }],
+  axe: [{ to: -90, a: [-2.3, 1.1], two: true, arc: 0.7 }, { to: -18, a: [-2, 1.6], two: true, dmg: 0.9 }, { to: -112, a: [-2.5, 1.2], two: true, t: 1.2, dmg: 1.4, arc: 0.8, floor: true }],
+  bat: [{ to: -8, a: [-2, 1.6], two: true, push: 0.7 }, { to: 188, a: [-1.8, 1.5], two: true, push: 0.7 }, { to: 24, a: [-2.5, 2], two: true, t: 1.3, dmg: 1.5, push: 1.5, floor: true }],
+  pipe: [{ to: -48, a: [-2.1, 1.4], push: 0.8 }, { to: -132, a: [-2, 1.4], push: 0.8 }, { to: -90, a: [-2.3, 1], t: 1.2, dmg: 1.35, arc: 0.7, stun: 1.1 }],
+  hammer: [{ to: -14, a: [-1.9, 1.5], two: true, dmg: 0.85, push: 0.6 }, { to: -90, a: [-2.4, 1.25], two: true, t: 1.1, dmg: 1.2, arc: 0.8, floor: true, quake: 32 }, { to: 0, a: [-0.7, 0.5], two: true, turn: 1, t: 1.15, dmg: 0.95, push: 0.8, arc: Math.PI, floor: true }],
+  nunchaku: [{ to: -40, a: [-2, 1.7] }, { to: -140, a: [-2, 1.7] }, { to: 28, a: [-2, 1.7] }, { to: -60, a: [-2, 2], whirl: 2, t: 2, dmg: 0.9, push: 1.6, arc: Math.PI, hits: [0.3, 0.6] }],
+  pan: [{ to: 0, a: [-1.9, 1.5] }, { to: 180, a: [-1.8, 1.4] }, { to: -80, a: [-2.4, 0.9], t: 1.25, dmg: 1.4, arc: 0.8, stun: 1.4, push: 1.2 }],
+  dieucay: [{ to: -30, a: [-2, 1.6] }, { to: -150, a: [-1.9, 1.5] }, { stab: -0.08, two: true, t: 1.1, dmg: 1.2, far: 3, arc: 0.5, push: 1.9 }],
+  spear: [{ stab: 0.1 }, { stab: -0.2, dmg: 0.95 }, { to: -6, low: 0.3, a: [-1.4, 1.2], t: 1.2, dmg: 1.05, arc: 1.4, push: 1.2, floor: true }],
+  pigknife: [{ stab: 0.06 }, { stab: -0.14, far: 3, dmg: 1.05 }, { to: -62, a: [-1.7, 0.9], t: 1.15, dmg: 1.2, arc: 1, push: 1.2 }]
+};
+const DV = { step: 0, k: null, last: -9, b: null, n: 0 };   // b: the blow under way
+
+/* ---------- the player's blow ---------- */
+function dvStart(w) {
+  const cfg = GAME_CONFIG.blade, set = DV_SET[P.weapon], ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) ? VO.ctr : null;
+  if (DV.k !== P.weapon || G.t - DV.last > cfg.link) DV.step = 0;
+  const m = ctr ? set[set.length - 1] : set[DV.step % set.length];
+  DV.step = ctr ? 0 : (DV.step + 1) % set.length; DV.k = P.weapon;
+  if (ctr) { P.aim = Math.atan2(ctr.y - P.y, ctr.x - P.x); VO.ctr = null; VO.n.counter++; }
+  const T = w.rate * (m.t || 1), h = clamp(T * cfg.hit, cfg.hitMin, cfg.hitMax), b = DV.b = { m, w, k: P.weapon, t: 0, T, h, i: 0, ctr: !!ctr, M: { h }, lunge: 0 };
+  DV.last = G.t + T; P.swingT = T; P.a = P.aim;
+  // a step in, so the weapon meets someone who stands just out of reach
+  const reach = w.reach + (m.far || 0), e = voNear(reach + 6 + cfg.step, 0.7), gap = e ? dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0) - reach * cfg.meet : 0;
+  if (gap > 0) { const L = GAME_CONFIG.moves.lunge; b.lunge = clamp(gap / h + L.brake * h / 2, L.min, L.max); P.vx += Math.cos(P.aim) * b.lunge; P.vy += Math.sin(P.aim) * b.lunge; }
+  sfxSwing(P.x, P.y); return T;
+}
+function dvTick(dt) {
+  const b = DV.b; if (!b) return;
+  if (P.downT > 0 || P.car || !P.active || G.over || P.weapon !== b.k) { DV.b = null; P.swingT = 0; return; }
+  b.t += dt; const at = b.m.hits ? b.T * b.m.hits[b.i] : b.i ? Infinity : b.h;
+  if (b.t >= at) { b.i++; if (b.i === 1 && b.lunge) voPlant(b); dvLand(b); }
+  if (b.t >= b.T) DV.b = null;
+}
+function dvLand(b) {
+  const m = b.m, w = b.w, s = w.st || FP_STRIKE[b.k] || FP_STRIKE.machete, reach = w.reach + (m.far || 0), arc = m.arc || w.arc; DV.n++;
+  const near = m.stun ? dvFoes(P.x, P.y, reach).filter(e => Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) : null;
+  const hit = meleeHit(P.x, P.y, P.aim, Object.assign({}, w, { dmg: w.dmg * (m.dmg || 1) * (b.ctr ? 2.2 : 1), reach, arc, st: [s[0] * (m.push || 1), s[1]], floor: m.floor }), 'player');
+  if (hit && near) for (const e of near) if (voAlive(e)) dvStun(e, m.stun);
+  if (hit && b.i === 1 && (m.floor || m.stun)) camShake(3);
+  if (m.quake) dvQuake(m.quake);
+}
+// everyone the player can fight within r of a place
+function dvFoes(x, y, r) {
+  const o = [], t = e => { if (voAlive(e) && dist(x, y, e.x, e.y) < r + (ZK[e.kind] ? ZK[e.kind].r : 6)) o.push(e); };
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); for (const p of peds) if (p.foe) t(p); return o;
+}
+function dvStun(e, s) {
+  if (e.kind === 'king') return;
+  if (ZK[e.kind]) { e.state = 'stun'; e.stunT = Math.max(e.stunT || 0, s); }
+  else { e.fpT = Math.max(e.fpT || 0, s); e.voW = 0; if (e.fireCD !== undefined) e.fireCD = Math.max(e.fireCD, s + 0.2); if (e.foe) e.foe.cd = Math.max(e.foe.cd, s); }
+}
+// the sledgehammer on the ground: whoever stands near the place loses their footing
+function dvQuake(r) {
+  const x = P.x + Math.cos(P.aim) * 14, y = P.y + Math.sin(P.aim) * 14, J = GAME_CONFIG.blade.quake;
+  for (const e of dvFoes(x, y, r - 6)) { const d = dist(x, y, e.x, e.y) || 1; if (e.foe) dvStun(e, 0.5); else fpPush(e, (e.x - x) / d * J, (e.y - y) / d * J); }
+  if (inView(x, y, 40)) for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; addPart('puff', x + Math.cos(a) * 5, y + Math.sin(a) * 5, Math.cos(a) * 46, Math.sin(a) * 46, 0.45, 2.4, { c: '#b9ae9c' }); }
+  vkThud('bua', x, y); camShake(5);
+}
+
+/* ---------- how it looks ---------- */
+// progress of the pose -> what the drawing code takes as `swing` (1 .. 0)
+function dvMine() {
+  const b = DV.b; if (!b || b.k !== P.weapon) return { swing: P.swingT / 0.24, mv: null };
+  const p = b.m.hits ? b.t / b.T : b.t < b.h ? b.t / b.h * DV_HIT : DV_HIT + (b.t - b.h) / (b.T - b.h) * (1 - DV_HIT);
+  return { swing: clamp(1 - p, 0.001, 1), mv: b.m };
+}
+function dvPick(e) { const s = DV_SET[e.weapon]; e.mv = s ? s[Math.random() * s.length | 0] : null; }
+function dvOf(e) {   // a fighter who is not the player
+  if (!DV_SET[e.weapon]) return { swing: e.swingT / 0.24, mv: null };
+  if (e.voW > 0) return { swing: 1 - DV_HIT * clamp(1 - e.voW / VO_WIND, 0.02, 1), mv: e.mv };
+  const t = e.voH === undefined ? 9 : G.t - e.voH; if (t >= 0 && t < 0.32) return { swing: (1 - t / 0.32) * (1 - DV_HIT), mv: e.mv };
+  return { swing: e.fpT > 0 ? 0 : e.swingT / 0.24, mv: null };
+}
+const dvTurn = (mv, sw) => mv && mv.turn && sw > 0 && !REDUCED_MOTION ? smooth01(1 - sw, 0.16, 0.8) * TAU * mv.turn : 0;
+// the pose at p (0..1): H the right wrist (left, up, ahead; metres; y from the neck), D the way the weapon points,
+// E the way its edge faces, w how much of it counts, yaw and bend of the trunk
+const _dv = { H: [0, 0, 0], D: [0, 0, 1], E: [0, -1, 0], w: 0, yaw: 0, bend: 0 };
+function dvPose(m, p, pole) {
+  const o = _dv, s = clamp((p - 0.22) / (2 * (DV_HIT - 0.22)), 0, 1), set = (v, a, b, c) => { v[0] = a; v[1] = b; v[2] = c; };
+  o.w = smooth01(p, 0, 0.17) * (1 - smooth01(p, 0.74, 1));
+  if (m.stab !== undefined) {   // back, out, a moment at full length, back again
+    const out = smooth01(p, 0.2, DV_HIT) * (1 - smooth01(p, 0.58, 0.9)), l = Math.hypot(0.06, m.stab * 0.5, 1);
+    set(o.H, -0.2 + 0.08 * out, -0.36 + m.stab * (0.4 + 0.6 * out), pole ? -0.16 + 0.44 * out : 0.02 + 0.56 * out);
+    set(o.D, 0.06 / l, m.stab * 0.5 / l, 1 / l); set(o.E, 0, -1, 0);
+    o.yaw = 0.34 * out - 0.2 * smooth01(p, 0, 0.2) * (1 - out); o.bend = 0.2 * out; return o;
+  }
+  const u = m.to * Math.PI / 180, ux = Math.cos(u), uy = Math.sin(u), [a0, a1] = m.a, th = s < 0.5 ? a0 * (1 - 4 * s * s) : a1 * (1 - 4 * (1 - s) * (1 - s));
+  const an = th + (m.whirl ? s * TAU * m.whirl : 0), c = Math.cos(an), n = Math.sin(an), hc = Math.cos(th * 0.72), hn = Math.sin(th * 0.72), r = (pole ? 0.2 : 0.3) + 0.2 * hc * hc;
+  set(o.H, -0.1 + ux * hn * r, -0.26 - (m.low || 0) + uy * hn * r, 0.08 + hc * r);
+  set(o.D, ux * n, uy * n, c); set(o.E, ux * c, uy * c, -n);
+  o.yaw = ux * th / 2 * 0.42; o.bend = 0.06 + clamp(-uy * th / 2, -0.4, 1) * 0.34; return o;
+}
+// the trunk, the right hand with its weapon, the other hand; after the attack clip (3l-body.js)
+function dvBody(o, pole) {
+  const q = dvPose(o.mv, 1 - clamp(o.swing, 0, 1), pole), w = q.w, B = RG[RB['spine.001']], N = RG[RB.neck], ny = N[7]; if (w < 0.01) return;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, q.yaw * w); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, q.bend * w);
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -q.yaw * w * 0.75);
+  if (pole) return;   // the hands on a pole: vkPole
+  const t = vkTw('R'); rpReach('R', q.H[0], ny + q.H[1], q.H[2], -1, -0.4, -0.5, w); dvHand(q, w, t);
+  if (o.mv.two) dvGrip(q, w); else rpReach('L', 0.27, ny - 0.3, 0.3 - 0.36 * smooth01(1 - o.swing, 0.2, 0.6), 1, -1, 0, w * 0.6);
+}
+// the right hand turned so that what it holds points along D with its edge towards E
+function dvHand(q, w, t) {
+  const G0 = RIGC.blade, iv = 1 / Math.hypot(G0[0], G0[4], G0[8]), H = RG[RB['hand.R']], X = [q.D[2], q.D[1], -q.D[0]], Y = [-q.E[2], -q.E[1], q.E[0]];   // game axes: ahead, up, right
+  const Z = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
+  for (let n = 0; n < 3; n++) for (let i = 0; i < 3; i++) { const v = (X[i] * G0[n * 4] + Y[i] * G0[n * 4 + 1] + Z[i] * G0[n * 4 + 2]) * iv, k = (i === 0 ? 8 : i === 1 ? 4 : 0) + n; H[k] += ((i === 2 ? -v : v) - H[k]) * w; }
+  vkOrtho(H); vkTwist('R', t);
+}
+const _dvA = new Float32Array(12);
+function dvGrip(q, w) {   // the left hand on the handle, below the right one
+  rigOut(_dvA, RB['hand.R'], 0); const p = m34pt(_dvA, RIGC.palmR), k = 1 / RIG.scale, S = RG[RB['upper_arm.L']], v = [-p[2] * k - q.D[0] * 0.1 - S[3], p[1] * k - q.D[1] * 0.1 - S[7], p[0] * k - q.D[2] * 0.1 - S[11]], f = 1 - 0.075 / (Math.hypot(...v) || 1);
+  rpReach('L', S[3] + v[0] * f, S[7] + v[1] * f, S[11] + v[2] * f, 0.9, -0.8, -0.2, w);
+}
+// the same blow through the player's own eyes: [ , ahead, up, right, pitch, turn to the left, roll] for mtHands (3u3-mat.js)
+function dvFp(m, sw, rest) {
+  const q = dvPose(m, 1 - clamp(sw, 0, 1), false), w = q.w, S = RIG.scale, mix = (a, b) => a + (b - a) * w, P0 = rest[4], Y0 = rest[5];
+  const D = [mix(Math.sin(Y0), q.D[0]), mix(Math.sin(P0) * Math.cos(Y0), q.D[1]), mix(Math.cos(P0) * Math.cos(Y0), q.D[2])], l = Math.hypot(...D) || 1, E = [mix(0, q.E[0]), mix(-Math.cos(P0), q.E[1]), mix(Math.sin(P0), q.E[2])];
+  const pi = Math.atan2(D[1], D[2]), ya = Math.asin(clamp(D[0] / l, -1, 1)), y = [-Math.sin(pi), Math.cos(pi), 0], z = [Math.cos(pi) * Math.sin(ya), Math.sin(pi) * Math.sin(ya), Math.cos(ya)], e = [-E[2], -E[1], E[0]];
+  return [rest[0], mix(rest[1], clamp(q.H[2] * S * 0.8 + 1.4, 3, 6.4)), mix(rest[2], (q.H[1] + 0.13) * S * 0.75), mix(rest[3], -q.H[0] * S * 0.85), pi, ya, Math.atan2(e[0] * z[0] + e[1] * z[1] + e[2] * z[2], e[0] * y[0] + e[1] * y[1])];
 }
 /* =====================================================================
    ZOMBIE ĐÊM MẠNH HƠN (người dùng yêu cầu)
@@ -49993,6 +50572,19 @@ setSound(AU.on);
 let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
 let desktopSkipAA = false;
 let desktopSmooth = 0;
+// Before the picture loses resolution, take away what is hard to see: softness of shadows, small things far off, close-up skin
+// and cloth further away. One step a time; a step comes back after some calm seconds, and later each time it proves too much.
+const TRIM = { calm: 0, wait: 0, need: 4 };
+function adaptTrim(avg, max, slow) {
+  const at = GAME_CONFIG.ease.at, up = max ? slow : at[GFX.trim];
+  if (GFX.trim < 2 && avg > up) {
+    if (TRIM.wait > 0) TRIM.need = Math.min(40, TRIM.need * 2);
+    GFX.trim++; TRIM.calm = 0; TRIM.wait = 0;
+  } else if (GFX.trim > 0 && avg < (max ? slow * 0.88 : 0.0175)) {
+    if (++TRIM.calm >= TRIM.need) { GFX.trim--; TRIM.calm = 0; TRIM.wait = 3; }
+  } else TRIM.calm = 0;
+  if (TRIM.wait > 0) TRIM.wait--;
+}
 // On desktop release the multisample buffers before reducing the pixel count.
 // Keep manual detail presets legible, even on a GPU that misses the FPS target.
 function adaptDesktop(avg, slow, fast, max) {
@@ -50056,6 +50648,7 @@ function loop(now) {
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (avg >= fast) desktopSmooth = 0;
+      adaptTrim(avg, max, slow);
       if (perfCD > 0) perfCD--;
       else if (!LOWEND && GFX.level !== 'low') adaptDesktop(avg, slow, fast, max);
       else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {

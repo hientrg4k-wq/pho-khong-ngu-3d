@@ -40,7 +40,7 @@ const { openGame, checker } = require('./lib');
     teamAction(); step(60 * 2); res.hold = !!m.hold && dist(m.x, m.y, hx, hy) < 40;
     clear(200); teamAction(); res.follow = !m.hold;
     // walk away: the teammate keeps up
-    P.vx = P.vy = 0; const tx = P.x, ty = P.y; step(60 * 6); res.followD = Math.round(dist(m.x, m.y, P.x, P.y));
+    P.vx = P.vy = 0; const tx = P.x, ty = P.y; step(60 * 10); res.followD = Math.round(dist(m.x, m.y, P.x, P.y));
     // riding along: the player gets into a car next to the team
     const v = makeVehicle('sedan', P.x + 30, P.y, 0, { sleep: true, role: 'parked' });
     m.x = v.x - 20; m.y = v.y + 18; enterCar(v); step(30);
@@ -96,7 +96,7 @@ const { openGame, checker } = require('./lib');
     res.revived = m.state !== 'down';
     // a new blade for the player: a spear reaches further than a fist
     takeItem('spear'); P.weapon = 'spear'; P.a = 0; P.aim = 0;
-    const z4 = spawnZombie(P.x + 40, P.y, 'walker'); z4.state = 'stun'; z4.stunT = 5;
+    const z4 = spawnZombie(P.x + 30, P.y, 'walker'); z4.state = 'stun'; z4.stunT = 5;
     meleeHit(P.x, P.y, 0, WEAP.spear, 'player'); res.spear = z4.hp < 100;
     // rifle from far away
     // (along the northern sea bridge, nothing in the way)

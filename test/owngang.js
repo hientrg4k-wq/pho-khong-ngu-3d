@@ -75,7 +75,7 @@ const { openGame, checker } = require('./lib');
     res.raidOn = !!OWNR.on && /trụ sở/.test(GWAR.news[0]) && !!G.waypoint;
     ownRaidUpdate(0.1);
     const R = OWNR.on;
-    res.raidSpawn = !!R && R.spawned && R.crews.length >= 2 && R.crews.every(cr => cr.hate > 0 && cr.def === GANG_DEFS[0]) && /còn/.test(ownRaidObjective()[0]);
+    res.raidSpawn = !!R && R.spawned && R.crews.length >= 2 && R.crews.every(cr => cr.hate === raidHate() && cr.def === GANG_DEFS[0]) && /còn/.test(ownRaidObjective()[0]);
     for (const cr of R.crews) for (const e of cr.members) e.state = 'down';
     ownRaidUpdate(0.1);
     res.raidWon = !OWNR.on && OWNR.won === 1 && G.money === rm0 + OWN_RAID_PAY;

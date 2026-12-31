@@ -162,7 +162,7 @@ function bizRaidUpdate(dt) {
     R.spawned = true; R.t = Math.max(R.t, 60);
     for (let k = 0; k < 2; k++) {
       const s = gangSpot(B.x + (k ? 45 : -45), B.y, 0, 60, false) || { x: B.x + (k ? 30 : -30), y: B.y };
-      const c = spawnCrew(s.x, s.y, R.def, 4); Object.assign(c, { moveT: 1e9, home: null, called: true, hate: 60, bizRaid: true });
+      const c = spawnCrew(s.x, s.y, R.def, 4); Object.assign(c, { moveT: 1e9, home: null, called: true, hate: raidHate(), bizRaid: true });
       R.crews.push(c); gsay(c.members[0], 'gangWar', true);
     }
   }

@@ -404,6 +404,27 @@ MỚI (24 loại):
 | Súng phóng lựu | Hạng nặng | Quả lựu bay vòng cung, chạm là nổ |
 | Ống phóng rốc két | Hạng nặng | Bay thẳng, nổ to nhất, mỗi lần nhặt 3 quả. Đừng bắn gần chân mình |
 
+### Đòn riêng của vũ khí cận chiến
+
+Giữ nút đánh thì nhân vật đi hết chuỗi đòn của món đang cầm. Đòn cuối mạnh nhất. Nghỉ tay gần nửa giây thì chuỗi bắt đầu lại.
+
+Vũ khí phải vung tới nơi mới trúng. Địch đứng hơi xa thì nhân vật tự bước tới một bước. Tầm đánh từ 1,5 m (chảo gang) tới 3,2 m (dao phóng lợn).
+
+| Vũ khí | Chuỗi đòn | Đòn cuối có gì |
+|---|---|---|
+| Kiếm | chém chéo, chém ngược, đâm thẳng | với xa thêm, đau nhất chuỗi |
+| Đao | bổ chéo, quét ngang, bổ thẳng | đẩy mạnh |
+| Rìu | bổ thẳng, chém ngang, bổ chếch | rất đau |
+| Gậy bóng chày | vụt phải, vụt trái, vụt hất lên | đánh văng người |
+| Tuýp sắt | gõ chéo hai bên, bổ đầu | choáng khoảng 1 giây |
+| Búa tạ | quét ngang, nện xuống đất, xoay một vòng | cú nện làm người đứng gần mất thăng bằng, cú xoay trúng cả phía sau |
+| Côn nhị khúc | quất ba hướng, múa hai vòng | trúng hai lần, trúng cả phía sau |
+| Chảo gang | phang ngang, tát ngược, úp đầu | choáng hơn 1 giây |
+| Điếu cày | vụt hai bên, thúc đầu ống | đẩy lùi |
+| Thương | đâm cao, đâm thấp, quét chân | quét rộng, dễ ngã |
+| Dao phóng lợn | đâm ngang, đâm thấp, bổ từ trên | bổ xuống trúng rộng hơn đâm |
+
+
 - **Tìm ở đâu**: tiệm súng bán đủ cả, xếp theo ngăn. Mỗi loại còn có một món nằm sẵn đâu đó trên bản đồ (chảo ở phố ẩm thực, nỏ gần đền trong rừng, gậy ở sân vận động...).
 - **Giữ Tab** (điện thoại giữ **ĐỔI**) để mở túi vũ khí và chọn theo tên.
 - Đang ngắm đồ ném thì có vòng tròn chỉ chỗ rơi.
@@ -551,7 +572,7 @@ Cảnh sát **ưu tiên bắn hạ** tội phạm: chỉ khi anh mới 1 sao và
 - **(Đang tắt) Người đi đường và zombie mô hình Sketchfab**: phần lớn người đi đường (người lớn, cụ già, bác sĩ, trẻ con) và mọi zombie dùng mô hình 3D miễn phí trên Sketchfab, có quần áo, mặt, tóc riêng, vẫn đi đứng bằng khung xương ở trên; zombie đi giơ hai tay ra trước. Ghi công tác giả trong màn hình THÔNG TIN. Công an và người của băng cũng dùng mô hình này: công an mặc đồng phục xanh (có cả nữ công an), người của băng mặc áo quần màu băng.
 - **Nhà kiểu mô hình 3D mới**: nhà phố, nhà cao tầng, nhà thị trấn Gia Lâm, nhà làng dùng bộ mô hình 3D miễn phí Low Poly City Kit (CC0), kiểu hoạt hình nhiều màu; ban đêm cửa sổ sáng đèn. Chỉ có trên máy tính: điện thoại dùng nhà kiểu cũ cho nhẹ (nhà mô hình nặng quá làm iPhone báo "xảy ra sự cố"). Xe ngoài phố dùng lại dáng thân cong như xe thật (xe mẫu CC0 vuông quá nên đã bỏ).
 - **Siêu xe cam đồng**: siêu xe mới thấp và rộng, cánh gió sau lớn, dải đèn hậu LED ngang đuôi, 2 ống xả giữa (giống xe trong video anh gửi). Thỉnh thoảng chạy ngoài đường, mua ở SALON XE.
-- **Tốc độ và dáng người đúng như ngoài đời**: người đi đường đi 4–6 km/giờ, chạy trốn 17–22 km/giờ; đàn em, công an, băng đảng chạy khoảng 25 km/giờ; zombie thường lết chậm, zombie chạy thì nhanh gần bằng người. Ai cũng cần lấy đà rồi mới chạy nhanh, sải chân dài dần theo tốc độ.
+- **Tốc độ và dáng người đúng như ngoài đời**: anh chạy nhanh được khoảng 32 km/giờ; người đi đường đi 4–6 km/giờ, chạy trốn 17–22 km/giờ; đàn em, công an, băng đảng chạy khoảng 25 km/giờ; zombie thường lết chậm, zombie chạy thì nhanh gần bằng người. Ai cũng cần lấy đà rồi mới chạy nhanh, sải chân dài dần theo tốc độ.
   - Súng chỉ giơ lên khi bắn; lúc chạy thì hạ thấp. Cầm dao đi bình thường thì tay buông tự nhiên, gần kẻ địch mới thủ thế.
   - Ngồi khom: chân trước chân sau, lưng hơi cúi, đi chậm từng bước.
 - **Dáng người thon hơn**: tay, vai, ngực gọn lại, đầu to hơn một chút, không còn trông như người khổng lồ.
@@ -697,11 +718,11 @@ Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để
 - **Tay lái lụa**: xe của đàn em và băng đảng chạy gần hết tốc độ của xe, vào cua mượt, lượn lách vượt xe chậm, né người đi bộ và vật cản, gần như không va chạm. Xe đàn em khi TẤN CÔNG thì lao thẳng vào húc xe địch.
 - **Đàn em lái láo**: xe đàn em (lái hộ anh, đoàn xe hộ tống) không ngại va quệt: xe nào chặn đường cũng lượn ra vượt, kể cả khi xe kia đang xi nhan; không có khoảng trống thì lách vào giữa 2 xe, huých nhẹ để phi lên trước; qua ngã tư không giảm tốc. Vẫn phanh tránh người đi bộ và không đâm thẳng mạnh (dễ hỏng xe). Đường bị xe đỗ chặn kín thì quay đầu đi đường khác ngay.
 - **Đàn em biết xử lý khi kẹt**: sát đuôi xe đỗ hay xe hỏng thì lùi lại, bẻ lái rồi lách qua (không lùi vào tường, cột đèn, cây). Đường phía trước bị chặn kín hoặc kẹt xe lâu thì quay đầu, tìm đường khác tới nơi.
-- **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy nhanh, vượt ẩu (cả đèn đỏ khi không có xe cắt ngang) (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì các nhóm của băng đó ở gần sẽ truy đuổi anh (trừ khi đó là băng của anh). Xe của băng trong Đại chiến cũng độ pô.
+- **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy nhanh, vượt ẩu (cả đèn đỏ khi không có xe cắt ngang) (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì họ chửi theo, không đuổi đánh. Xe của băng trong Đại chiến cũng độ pô.
 - Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
-- Đứng sát họ thì bị hỏi "Nhìn gì?". **Va vào** một người (chạy đâm vào), **bắn, đánh, tông xe** thì cả băng đánh lại ngay. **Chĩa súng** vào họ thì bị cảnh cáo trước, chĩa lâu quá cũng bị đánh. Khi đánh nhau với băng, máu của anh giảm dần theo thanh máu (không gục ngay), nên vẫn chống trả hoặc bỏ chạy được (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
+- Đứng sát họ thì bị hỏi "Nhìn gì?". Băng chỉ đánh lại khi anh **bắn, đánh hoặc tông xe** vào người của họ. **Va vào** họ, **chĩa súng**, lấy xe, vào nhà băng hay xịt tường thì họ chỉ nói, không đánh. Khi đánh nhau với băng, máu của anh giảm dần theo thanh máu (không gục ngay), nên vẫn chống trả hoặc bỏ chạy được (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
 
 **Đánh nhau với băng (thông minh hơn):**
 
@@ -751,7 +772,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 - **Gia nhập** tốn 50.000₫. Anh mặc đồng phục của băng (cả mũ), và có **2 đàn em** đi theo đánh cùng (tính vào đội, tối đa 5 người).
 - Anh em cùng băng ngoài phố chào anh ("Chào đại ca!"), không nổi giận khi bị chĩa súng, và **bắn giúp** khi băng khác đánh anh.
-- **Băng khác** nhìn thấy anh là đánh ngay. Đó là cái giá của việc vào băng.
+- **Băng khác** gặp anh thì vẫn để yên. Anh đánh người của họ trước thì họ mới đánh lại.
 - Tiện ích ở trụ sở của băng mình:
 
 | Nút | Giá | Tác dụng |
@@ -895,6 +916,7 @@ Lần đầu mở game phải tải khoảng 65 MB. Vào chơi một lúc, game 
 - **Mỏi tay**: thanh xanh giữa màn hình là sức đỡ. Cạn thì **vỡ thế**, loạng choạng và hơn một giây sau mới đỡ lại được. Zombie to đánh mạnh nên mau mỏi, chỉ chặn được một nửa.
 - **Phản đòn**: kẻ địch vung tay lấy đà trước khi đánh, trên đầu hiện dấu **!** vàng rồi **đỏ**. Giơ tay đúng lúc **đỏ** là hất đòn: anh không mất máu, địch choáng. Bấm đánh trong khoảng 1 giây sau đó là **quật ngã** (cầm đao thì chém đau gấp đôi).
 - **Địch cũng biết đỡ**: bị đấm liên tục, người của băng có lúc giơ tay che mặt, đấm gần như không ăn. **Cú đá** phá được thế đỡ.
+- **Người đi đường biết đánh lại**: đấm một cú họ chỉ loạng choạng, ba tới năm đòn mới ngã. Người gan và người cáu thì đánh trả, người nhát thì bỏ chạy. Đỡ và phản đòn họ được như với băng đảng. Anh chạy xa, lên xe hoặc chĩa súng thì họ thôi.
 - Bị đánh từ sau lưng thì không đỡ được. Đạn cũng không đỡ được.
 - Kỹ năng **đánh nhau** và tập tạ vẫn làm đòn mạnh thêm.
 

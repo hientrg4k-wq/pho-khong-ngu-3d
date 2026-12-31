@@ -56,10 +56,69 @@ const RP_SURFACE_GLSL = `
       }
     }
 `;
+// Hair, skin and cloth seen from close by. uPeople: strength of the three, reach in map units (0-config.js, people).
+// rpHair, rpPore, rpFold are heights: they shade the colour here and bend the normal in FS_LIT.
+const RP_DETAIL_GLSL = `
+    float dRange = uPeople.w > 0.0 ? 1.0 - smoothstep(uPeople.w * 0.55, uPeople.w, distance(vPos, uCam)) : 0.0;
+    if (dRange > 0.0) {
+      float cm = max(0.02, 5.0 * (length(dpx) + length(dpy)));   // centimetres in a pixel
+      if (vHM == 3) rpHr = (1.0 - skn) * (1.0 - min(dt, 1.0));
+      else if (vHM == 1 && vMark.z > 0.0) {
+        // manuel and claudia: the scan has hair and skin in one surface. Dark and above the brow, or behind the temples, is hair.
+        rpHr = (1.0 - smoothstep(0.2, 0.36, dot(ph, vec3(0.3, 0.59, 0.11)))) * max(smoothstep(3.0, 4.2, vBP.y - vMark.y), smoothstep(-6.5, -8.0, vBP.z - vMark.z) * smoothstep(-2.0, 0.0, vBP.y - vMark.y));
+        skn *= 1.0 - rpHr;
+      }
+      if (rpHr > 0.1) {
+        // Locks run back and down from the brow. Two sizes of strand, each gone before it is thinner than a pixel.
+        vec3 q = vBP + 0.7 * vec3(sin(vBP.y * 0.9 + vBP.z * 0.5), 0.0, sin(vBP.x * 0.8 + vBP.y * 0.4));
+        float across = q.y * 0.5 + q.z * 0.86, along = q.z * 0.5 - q.y * 0.86;
+        float lock = n3(vec3(q.x * 1.5, across * 0.55, along * 0.16));
+        float strand = n3(vec3(q.x * 7.0 + lock * 3.0, across * 2.1, along * 0.3));
+        float thin = n3(vec3(q.x * 17.0 + lock * 5.0, across * 5.0, along * 0.42));
+        float a = 1.0 - smoothstep(0.1, 0.34, cm), b = 1.0 - smoothstep(0.04, 0.13, cm);
+        rpHair = clamp(0.5 + 0.85 * (lock - 0.5) + 1.05 * (strand - 0.5) * a + 0.7 * (thin - 0.5) * b, 0.0, 1.0);
+        float k = uPeople.x * dRange * rpHr;
+        base *= mix(1.0, 0.52 + 1.02 * rpHair, k);
+        base += k * vec3(0.013, 0.0095, 0.007) * smoothstep(0.52, 0.9, rpHair);
+      } else if (skn > 0.0 && vHM != 2) {
+        // Uneven blood under the skin, pores, and a flush on nose, cheeks and ears.
+        float k = uPeople.y * dRange * skn, patchy = n3(vBP * 0.42) - 0.5, spot = n3(vBP * 2.3) - 0.5;
+        rpPore = (n3(vBP * 11.0) - 0.5) * (1.0 - smoothstep(0.05, 0.15, cm));
+        base *= 1.0 + k * (vec3(0.05, -0.035, -0.045) * patchy + 0.05 * spot + 0.10 * rpPore);
+        if (vHM == 1 && vMark.z > 0.0) {
+          vec3 e = vec3(vBP.xy - vMark.xy, vBP.z - vMark.z); float front = smoothstep(-5.0, -0.5, e.z), lip = vBP.y - vMark.w;
+          float cheeks = exp(-0.16 * ((abs(e.x) - 4.7) * (abs(e.x) - 4.7) + (e.y + 3.6) * (e.y + 3.6)));
+          float nose = exp(-0.5 * (e.x * e.x * 0.7 + (e.y + 3.5) * (e.y + 3.5)));
+          base *= 1.0 + k * front * (cheeks * 0.6 + 0.8 * nose) * vec3(0.055, -0.045, -0.04);
+          rpOil = front * (nose + 0.7 * exp(-0.05 * (e.x * e.x + (e.y - 4.6) * (e.y - 4.6))));
+          rpLip = front * (1.0 - smoothstep(1.7, 2.7, abs(e.x))) * (1.0 - smoothstep(0.35, 0.95, abs(lip)));
+        }
+      } else if (clo > 0.0 && !hd) {
+        // Folds gather where the cloth bends: waist, elbows, knees, ankles. Hung cloth in between falls straight.
+        float ax2 = abs(vBP.x), turn = atan(vBP.z, ax2 - 9.0);
+        float low = 1.0 - smoothstep(74.0, 90.0, vBP.y);   // trouser legs
+        float bend = max(1.0 - smoothstep(3.0, 15.0, abs(vBP.y - 52.0)), 1.0 - smoothstep(2.0, 13.0, abs(vBP.y - 13.0))) * low
+                   + (1.0 - smoothstep(4.0, 19.0, abs(vBP.y - 104.0))) * (1.0 - low);
+        vec3 q = vBP + 2.2 * (vec3(n3(vBP * 0.11), n3(vBP * 0.11 + 7.0), n3(vBP * 0.11 + 13.0)) - 0.5);
+        float gather = 1.0 - abs(2.0 * n3(vec3(q.x * 0.13, q.y * 0.42 + turn * 0.7, q.z * 0.13)) - 1.0);
+        float hang = 1.0 - abs(2.0 * n3(vec3(q.x * 0.27, q.y * 0.045, q.z * 0.27) + 31.0) - 1.0);
+        rpFold = (gather * gather * (0.25 + 0.75 * clamp(bend + vSl * 0.8, 0.0, 1.0)) + 0.4 * hang * (1.0 - vSl)) * clo;
+        float k = uPeople.z * dRange * clo;
+        base *= 1.0 + k * (0.19 * (rpFold - 0.42));
+        if (m.g > 0.4 && vSl < 0.1) {
+          // Trouser seams with their thread: front pockets, fly, outer leg.
+          float th = 1.0 - smoothstep(0.35, 0.8, cm), pocket = abs((ax2 - 9.0) * 0.9 + (vBP.y - 101.0) * 0.52) * step(8.0, ax2) * step(88.0, vBP.y) + 9.0 * step(vBP.y, 88.0) + 9.0 * step(ax2, 8.0);
+          float fly = abs(vBP.x - vMark.x * step(0.1, vMark.z) - 0.9) + 9.0 * (1.0 - step(86.0, vBP.y) * step(vBP.y, 100.0));
+          float line = min(pocket, fly) + 9.0 * step(vBP.z, 1.0);
+          base *= 1.0 - k * m.g * th * (0.34 * (1.0 - smoothstep(0.1, 0.32 + cm, line)) - 0.13 * (1.0 - smoothstep(0.05, 0.16 + cm, abs(line - 0.62))));
+        }
+      }
+    }
+`;
 const VS_SKIN = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in uvec4 aBone; layout(location=3) in vec2 aUV; layout(location=4) in vec4 aWt; layout(location=5) in uint iRow; layout(location=6) in vec2 aUV2; layout(location=7) in uint aMat; layout(location=8) in vec4 aCtr; layout(location=9) in vec2 aCloth; out vec4 vTail;
 uniform mat4 uVP; uniform highp sampler2D uBones;
-out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM;
+out vec3 vPos; out vec3 vNor; out vec3 vCol; out vec2 vUV; out float vEm; out float vMat; out vec4 vDyeS; out vec4 vDyeP; out float vSl; out vec3 vBP; flat out int vR; out vec2 vHUV; flat out int vHM; flat out vec4 vMark;
 void main() {
   int r = int(iRow); vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0); float sz = 0.0;
   for (int i = 0; i < 4; i++) { float w = aWt[i]; if (w <= 0.0) continue; int k = int(aBone[i]) * 3; vec4 a1 = texelFetch(uBones, ivec2(k, r), 0), b1 = texelFetch(uBones, ivec2(k + 1, r), 0), c1 = texelFetch(uBones, ivec2(k + 2, r), 0); a += w * a1; b += w * b1; c += w * c1; sz += w * sqrt((dot(a1.xyz, a1.xyz) + dot(b1.xyz, b1.xyz) + dot(c1.xyz, c1.xyz)) / 3.0); }
@@ -109,7 +168,7 @@ void main() {
   }
   vPos = vec3(dot(a, j), dot(b, j), dot(c, j)) + (p.xyz - j.xyz) * m; vNor = aNor * m;
   vec4 t = texelFetch(uBones, ivec2(${RP_KD + 2}, r), 0);
-  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1;   // vBP, vR: blood (6zzr-maunguoi.js)
+  vDyeS = texelFetch(uBones, ivec2(${RP_KD}, r), 0); vDyeP = texelFetch(uBones, ivec2(${RP_KD + 1}, r), 0); vCol = t.rgb; vEm = t.a; vMat = 0.0; vUV = aUV; vHUV = aUV2; vHM = int(aMat); vBP = aPos / 150.0; vR = texelFetch(uBones, ivec2(${RP_KD + 3}, r), 0).w > 0.0 ? r : -1; vMark = texelFetch(uBones, ivec2(${RP_KD + 8}, r), 0);   // vBP, vR: blood (6zzr-maunguoi.js); vMark: the face (RP_LANDMARKS)
   gl_Position = uVP * vec4(vPos, 1.0);
 }`;
 /* The proportions of the scanned people (người dùng: "nhìn hơi lùn"): thighs and shins longer along the bone, the head a
@@ -216,6 +275,7 @@ const rpRot = (o, ax, p, t) => {   // turn about axis ax through point p
   const [x, y, z] = ax, c = Math.cos(t), s = Math.sin(t), k = 1 - c; o[0] = k * x * x + c; o[1] = k * x * y - s * z; o[2] = k * x * z + s * y; o[4] = k * x * y + s * z; o[5] = k * y * y + c; o[6] = k * y * z - s * x; o[8] = k * x * z - s * y; o[9] = k * y * z + s * x; o[10] = k * z * z + c;
   o[3] = p[0] - o[0] * p[0] - o[1] * p[1] - o[2] * p[2]; o[7] = p[1] - o[4] * p[0] - o[5] * p[1] - o[6] * p[2]; o[11] = p[2] - o[8] * p[0] - o[9] * p[1] - o[10] * p[2]; return o;
 };
+const RP_NEAR = { pc: [78, 158, 310], phone: [0, 52, 143] };   // how far each body mesh reaches (levels without their own `people` in 0-config.js)
 // mi: model; gL, gR: how far the fingers are closed (0 open .. 1 fist); dyeS, dyeP: [r,g,b] or null
 function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   const M = RP3.B[mi], r = RP3.rows; if (!M || r >= RP3.H) return; RP3.rows++;
@@ -235,8 +295,8 @@ function personReal(mi, x, z, yo, gL, gR, dyeS, dyeP, em, me, fp, sl) {
   // Dye strength is clamped to 1 in the fragment shader, 2 is reserved for uniforms.
   if (me && dyeS && !sl && mi === RP_IDX.manuel && !P.look.fit && !P.look.tien && P.look.shirt === '#d7263d') D[q + 3] = 1.25;
   D[q + 4] = dyeP ? dyeP[0] : 0; D[q + 5] = dyeP ? dyeP[1] : 0; D[q + 6] = dyeP ? dyeP[2] : 0; D[q + 7] = dyeP ? 1 : 0;
-  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0;
-  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), l = LOWEND ? (me || d < 52 ? 1 : d < 143 ? 2 : 3) : me || d < 78 ? 0 : d < 158 ? 1 : d < 310 ? 2 : 3;
+  D[q + 8] = D[q + 9] = D[q + 10] = 1; D[q + 11] = em || 0; for (let i = 15; i < 33; i += 4) D[q + i] = 0; D[q + 34] = 0;   // (34: no face landmarks until rpExpression gives them)
+  const d = Math.hypot(x - R3.eye[0], z - R3.eye[2]), R = gfx().people ? gfx().people.lod : LOWEND ? RP_NEAR.phone : RP_NEAR.pc, l = me ? LOWEND ? 1 : 0 : d < R[0] ? 0 : d < R[1] ? 1 : d < R[2] ? 2 : 3;
   M.rows[l].push(r); M.sh[!LOWEND && !l && d<78 ? 1 : Math.min(3, l + (l ? 1 : 2))].push(r);
 }
 function rpReset() { RP3.rows = 0; RP3.fpH = null; for (const M of RP3.B) for (let l = 0; l < 4; l++) M.rows[l].length = M.sh[l].length = 0; }
@@ -274,11 +334,12 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
   }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
+function rpDetail(u) { const p = gfx().people; if (p) gl.uniform4f(u.uPeople, p.hair, p.skin, p.cloth, p.reach * eased('people')); else gl.uniform4f(u.uPeople, 0, 0, 0, 0); }
 function rpDraw() {
   if (!RP3.rows) return; rpUpload(); useProg(RP3.P); const u = RP3.P.u;
   gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RP3.mask);
-  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
+  gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, RP3.head); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, RP3.fab); gl.uniform1i(u.uHead, 9); gl.uniform1i(u.uFab, 10); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1); rpDetail(u);
   if (gfx().hd && !RP3.hd.on) { if (typeof RPHD === 'undefined') BOOT.more('aohd'); else rpHd(); }
   gl.activeTexture(gl.TEXTURE0); rpBatches('rows', u);
   zmDraw();   // 3w3-zombie.js
@@ -626,7 +687,7 @@ function rpExpression(row,name,ex,o,st,d,dt) {
   const mark=RP_LANDMARKS[name];
   if (!mark || d>=far || REDUCED_MOTION || o.fp) return;
   const weight=1-smooth01(d,far*0.62,far), act=o.act, t=G.t+ex.bo;
-  const phase=t%ex.blink;
+  const phase=t%(ex.blink || 3.7);
   const blink=smooth01(phase,0,cfg.close)*(1-smooth01(phase,cfg.close,cfg.close+cfg.open));
   const talking=act==='talk' || act==='phone';
   const beat=G.t-(st.at===undefined?G.t:st.at);
@@ -641,7 +702,7 @@ function rpExpression(row,name,ex,o,st,d,dt) {
   st.brow=lerp(st.brow||0,brow,k);
   // Third root texel after rpDress. Last texel after five wound positions.
   const D=RP3.data, i=row*RP3.W*4;
-  D[i+8]=weight*Math.max(blink,0.68*(o.flinch||0));
+  D[i+8]=weight*Math.max(alarm ? 0 : cfg.rest, blink,0.68*(o.flinch||0));
   D[i+9]=weight*st.jaw; D[i+10]=weight*st.smile; D[i+11]=weight*st.brow;
   D.set(mark,i+(RP_KD+8)*4);
 }
@@ -653,7 +714,7 @@ function rpPerson(look, mi, F, ex, o, yo, lie, x, z, st, L) {
   personReal(mi, x, z, yo, st.gL === undefined ? 0.3 : st.gL, st.gR === undefined ? 0.3 : st.gR, dS, dP, o.headE, look === P.look, o.fp, look.uni); if (MAU.m.size && RP3.rows > r0) mauFill(look, r0);
   if (RP3.rows > r0) {
     rpDress(r0,look,ex,st,lod,L.dt);
-    if (!lie && look!==P.look) rpExpression(r0,RPD.m[mi].name,ex,o,st,lod,L.dt);
+    if (!lie) rpExpression(r0,RPD.m[mi].name,ex,o,st,lod,L.dt);
   }
   if (lod > 420) return;
   // nu_ao_dai is cut for the female scans. A forced character model can

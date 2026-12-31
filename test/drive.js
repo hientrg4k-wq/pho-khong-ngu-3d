@@ -59,6 +59,7 @@ const { openGame, checker } = require('./lib');
   // handling: drift state machine, driving aids, centre of gravity, suspension, wheels, fixed physics steps
   const h = await g.page.evaluate(() => {
     const out = {};
+    for (let i = 0; i < 600; i++) update(1 / 60, 1 / 60);   // a car wrecked in the busy drive above: let the respawn pass first
     // an empty road: traffic and passers-by would get in the way of these checks at random
     const step = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k] !== P.car) removeVehicle(k); peds.length = 0; update(dt, dt); updateCamera(dt); } };
     // a long road inside the city, away from its edge (off-road there is grass, with less grip)
