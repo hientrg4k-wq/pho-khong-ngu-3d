@@ -208,6 +208,48 @@ const { openGame, checker, near } = require('./lib');
   c.check('xe cản đường đạn, không khóa người phía sau, dân thường hay đồng đội',r.blocked && r.reacquired && r.behind && r.friendly,r);
   c.check('thả ngắm hoặc tắt chế độ đều nhả khóa',r.released && r.off,r);
 
+  // 10. State 'run' means opposite things: an officer closes in to cuff, a ganger flees.
+  // Officers stop to shoot between 24 and 300 units; farther out, and up close, they are in 'run'.
+  // An open crossing, looking east: in front of START there is a house 210 units away.
+  r = await page.evaluate(()=>{
+    const at=nodes[nearestNode(START.x,START.y)];
+    const put=(e,ahead,side)=>{ e.x=P.x+ahead; e.y=P.y+side; };
+    for(let i=vehicles.length;i--;) removeVehicle(i);
+    clearCops(); clearAllies(); clearGangs(); peds.length=zombies.length=0;
+    Object.assign(P,{x:at.x,y:at.y,a:0,ez:0,weapon:'pistol',gunUp:1,fireQ:0,
+      fireCD:0,fireHeld:false,aiming:true,downT:0,cover:null});
+    P.ammo.pistol=30; sungReset(); IN.mouse.seen=false; IN.touch=true;
+    CAM.yaw=0; CAM.eye=[P.x-35,12,P.y]; CAM.tgt=[P.x+145,11,P.y]; CAM.fovY=1;
+    setupMatrices(); setStars(1);
+    const car=makeVehicle('police',P.x-300,P.y,0,{driver:'ai',role:'police'}), n=nearestNode(car.x,car.y);
+    makePoliceAI(car,n,nodes[n].nb[0],true); spawnOfficer(car);
+    const o=cops[cops.length-1], aim=()=>computeAim({fire:true}), out={};
+    put(o,385,24); o.losT=0;
+    const d0=dist(o.x,o.y,P.x,P.y);
+    for(let i=0;i<40;i++) officerUpdate(o,1/60);
+    out.state=o.state; out.closing=dist(o.x,o.y,P.x,P.y)<d0;
+    for(const mode of ['assist','auto']) {
+      setGunAim(mode); put(o,330,mode==='auto'?36:16);
+      aim(); out[mode]=GUN_AIM.target===o;
+    }
+    put(o,18,2); o.losT=0; officerUpdate(o,1/60);
+    aim(); out.close=o.state==='run' && GUN_AIM.target===o;
+    put(o,150,16); o.state='run';
+    setStars(0); aim(); out.calm=!GUN_AIM.target;
+    clearCops();
+    const e=spawnCrew(P.x+150,P.y+16,GANG_DEFS[0],1).members[0];
+    gangers.forEach(g=>{ if(g!==e) g.x=P.x+3000; });
+    put(e,150,16); e.inCar=null; e.tgt=P;
+    aim(); out.ganger=GUN_AIM.target===e;
+    e.state='run'; aim(); out.fleeing=!GUN_AIM.target;
+    e.state='surrender'; aim(); out.surrender=!GUN_AIM.target;
+    clearGangs(); setGunAim('off'); IN.touch=false; P.aiming=false;
+    return out;
+  });
+  c.check('công an đang đuổi: hỗ trợ và tự động đều bắt được',r.state==='run' && r.closing && r.assist && r.auto && r.close,r);
+  c.check('hết truy nã thì không khóa công an',r.calm,r);
+  c.check('băng đảng: khóa khi đang đánh, bỏ qua khi chạy trốn hoặc đầu hàng',r.ganger && r.fleeing && r.surrender,r);
+
   await browser.close();
   c.done(errors);
 })().catch(e => { console.error(e); process.exitCode = 1; });

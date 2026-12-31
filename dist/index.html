@@ -22177,7 +22177,7 @@ function gunAimTarget(A,range) {
   const eye=CAM.eye, ray=A.ray, len=Math.hypot(...ray), list=GUN_AIM.candidates;
   list.length=0;
   const offer=(e,attacking,scale=1)=>{
-    if (e.state==='down' || e.state==='dead' || e.state==='surrender' || e.state==='run' ||
+    if (e.state==='down' || e.state==='dead' || e.state==='surrender' ||
         e.knockT>0 || e.gone || e.hp<=0 || (e.inCar && !e.inCar.biker)) return;
     const d=dist(P.x,P.y,e.x,e.y);
     if (d>range || d<cfg.near) return;
@@ -22194,7 +22194,8 @@ function gunAimTarget(A,range) {
     if (list.length>cfg.maxRays) list.pop();
   };
   for (const z of zombies) offer(z,z.tgt===P || z.target===P,zScale(z));
-  for (const g of gangers) if (!friendlyCrew(g.crew) && (g.tgt===P || gangHostile(g) || rivalCrew(g.crew))) offer(g,g.tgt===P);
+  // 'run' is a ganger fleeing, but an officer closing in: only the first is left alone.
+  for (const g of gangers) if (g.state!=='run' && !friendlyCrew(g.crew) && (g.tgt===P || gangHostile(g) || rivalCrew(g.crew))) offer(g,g.tgt===P);
   if (G.stars>0) for (const c of cops) offer(c,true);
   for (const e of raiders) if (e.tgt===P || G.stars>0) offer(e,e.tgt===P);
   if (ARMY.hostile) for (const e of soldiers) if (e.post && !e.riot && !e.nestSq) offer(e,true);
