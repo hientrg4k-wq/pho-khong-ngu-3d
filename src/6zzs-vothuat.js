@@ -74,17 +74,6 @@ function voPlant(m) {
   const cut=Math.min(left,P.vx*ca+P.vy*sa);
   if (cut>0) { P.vx-=ca*cut; P.vy-=sa*cut; }
 }
-function voBladeStart(w,opponent) {
-  const cfg=GAME_CONFIG.moves;
-  const t=opponent || voNear(w.reach,w.arc);
-  const d=t ? dist(P.x,P.y,t.x,t.y) : Infinity;
-  const reverse=VO.bladeWeapon===P.weapon && G.t>=VO.bladeAt && G.t-VO.bladeAt<w.rate+cfg.link && !VO.reverse;
-  VO.bladeAt=G.t; VO.reverse=reverse; VO.bladeWeapon=P.weapon;
-  if (P.weapon==='spear' || P.weapon==='pigknife') return d<cfg.spear || reverse ? 'lowThrust' : 'highThrust';
-  if (P.weapon==='sword' || P.weapon==='machete' || P.weapon==='axe') return reverse ? 'backhand' : d<cfg.slash ? 'diagonal' : null;
-  return null;
-}
-
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
   const special = !ctr && voSpecial(); VO.tap = false;
@@ -196,7 +185,7 @@ function voWind(e, dt) {
   if (e.fpT > 0) { e.voW = 0; return true; }
   if (e.voG > G.t) return true;
   if (!(e.voW > 0)) {
-    e.voW = VO_WIND;
+    e.voW = VO_WIND; dvPick(e);
     const pick = Math.random();
     e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
       ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
@@ -310,19 +299,11 @@ function voBlade(o, pole) {
   const load = Math.sin(Math.PI * smooth01(p, 0, 0.43));
   const cut = Math.sin(Math.PI * smooth01(p, 0.18, 1));
   const B = RG[RB['spine.001']], N = RG[RB.neck];
-  const reverse=o.bladeStyle==='backhand', diagonal=o.bladeStyle==='diagonal';
-  const yaw=(reverse?-1:1)*((pole?0.16:diagonal?0.42:0.28)*cut-0.16*load);
+  const yaw=(pole?0.16:0.28)*cut-0.16*load;
   rpTurnBones(GAIT_UP,B[3],B[7],B[11],0,1,0,yaw);
-  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:diagonal?0.26:0.10)*cut);
+  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:0.10)*cut);
   rpTurnBones(GAIT_HD,N[3],N[7],N[11],0,1,0,-yaw*0.75);
   if (!pole) rpReach('L',0.29,N[7]-0.27,0.33-0.42*cut,1,-1,0,cut*0.63);
-  if (reverse || diagonal) {
-    const arc=smooth01(p,0.16,0.83);
-    const w=smooth01(p,0,0.18)*(1-smooth01(p,0.73,1));
-    const x=reverse ? 0.20-0.69*arc : -0.38+0.53*arc;
-    const y=reverse ? -0.22+0.13*cut : 0.17-0.53*arc;
-    rpReach('R',x,N[7]+y,0.24+0.31*cut,-1,reverse?-0.34:0.3,-0.5,w);
-  }
 }
 const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
 function voMine() {

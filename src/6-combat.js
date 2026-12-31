@@ -368,7 +368,7 @@ function meleeHit0(x, y, ang, w, owner) {
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
   if (me) {
-    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, false); hit = true; }
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, !!w.floor); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
@@ -421,7 +421,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  sungTick(dt); voTick(dt);
+  sungTick(dt); voTick(dt); dvTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car || P.downT>0 || G.over || !P.active || !isGun(P.weapon)) GUN_AIM.target=null;
   if (P.car && P.active) { carCombat(dt, c); return; }
@@ -445,11 +445,7 @@ function combatUpdate(dt, c) {
     P.fireQ = 0;
     if (w.phep) tnFire();   // a spell (6zzz9-tutien.js)
     else if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
-    else if (w.melee) {
-      const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr);
-      VO.bladeStyle = voBladeStart(w, ct ? VO.ctr : null);
-      if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; }
-      P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
+    else if (w.melee) P.fireCD = dvStart(w);   // 6zzs3-donvukhi.js
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;

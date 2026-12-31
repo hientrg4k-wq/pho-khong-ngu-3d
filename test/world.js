@@ -50,7 +50,7 @@ const { openGame, checker } = require('./lib.js');
   });
   // 106 houses fewer than before the gang bases of 6zzf-cancu.js: all of them stood on the four base blocks
   // (the hash changed once more, on purpose: the two car-park booths became their own kind 'choi', 3y5-baixe.js; nothing else moved)
-  t.check('thành phố cũ giữ nguyên từng ngôi nhà', r.city.n === 3192 && r.city.h === 1732055252 && r.city.start.join() === '2831,3672', r.city);
+  t.check('thành phố giữ nguyên từng ngôi nhà (số liệu sau khi dời trụ sở băng 31/12/2026)', r.city.n === 3202 && r.city.h === 1545200910 && r.city.start.join() === '2831,3672', r.city);
   t.check('khu đô thị mới có tòa tháp, cảng container, siêu thị', r.east.towers >= 20 && r.east.port && r.east.mall && r.east.boxes >= 30, r.east);
   t.check('GPS dẫn được sang khu đô thị mới', r.east.gps);
   t.check('khu mới có xe chạy, không kẹt', r.east.cars >= 6 && r.east.stuck === 0, r.east);

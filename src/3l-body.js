@@ -271,7 +271,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (impact && (!lie || o.fall < 0.65 || impact.zone === 'wall')) voRecoil(look, o, impact, lie);
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   if (lie && RL && RL.near && !o.fp) voBraceFall(o.fall, VO_RISING.has(look));
-  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) voBlade(o, pole);
+  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) { if (o.mv) dvBody(o, pole); else voBlade(o, pole); }
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;

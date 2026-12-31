@@ -41,9 +41,12 @@ const GAME_CONFIG = Object.freeze({
     reach:Object.freeze({round:1.14, low:1.02, push:1.09, body:0.83, elbow:0.68}),
     maxStep:0.46
   }),
-  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44,
+  moves: Object.freeze({body:17, elbow:17, low:16, round:22,
     // Step-in speed towards the opponent, least and most. brake: how fast legs slow down (moveStep).
     lunge:Object.freeze({min:26, max:90, brake:150})}),
+  // Đòn của vũ khí cận chiến (6zzs3-donvukhi.js). link: nghỉ quá số giây này thì về đòn đầu. hit: trúng ở phần nào của đòn,
+  // không sớm hơn hitMin, không muộn hơn hitMax. step: địch xa hơn tầm chừng này vẫn bước tới. meet: dừng cách địch mấy phần tầm.
+  blade: Object.freeze({link:0.44, hit:0.42, hitMin:0.09, hitMax:0.3, step:14, meet:0.8, quake:1100}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,
     // Stock offset, recoil travel, low-ready pitch and carry height in rig space.
@@ -134,12 +137,12 @@ const WEAP = {
   shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
   rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
   // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
-  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
-  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
-  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 19, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 28, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 17, arc: 1.4, melee: true, blade: true },
   // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
   // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
-  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 32, arc: 0.5, melee: true, blade: true },
   bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
 };
 const GUN_K = 0.7;

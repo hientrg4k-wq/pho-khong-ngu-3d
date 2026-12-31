@@ -404,6 +404,27 @@ MỚI (24 loại):
 | Súng phóng lựu | Hạng nặng | Quả lựu bay vòng cung, chạm là nổ |
 | Ống phóng rốc két | Hạng nặng | Bay thẳng, nổ to nhất, mỗi lần nhặt 3 quả. Đừng bắn gần chân mình |
 
+### Đòn riêng của vũ khí cận chiến
+
+Giữ nút đánh thì nhân vật đi hết chuỗi đòn của món đang cầm. Đòn cuối mạnh nhất. Nghỉ tay gần nửa giây thì chuỗi bắt đầu lại.
+
+Vũ khí phải vung tới nơi mới trúng. Địch đứng hơi xa thì nhân vật tự bước tới một bước. Tầm đánh từ 1,5 m (chảo gang) tới 3,2 m (dao phóng lợn).
+
+| Vũ khí | Chuỗi đòn | Đòn cuối có gì |
+|---|---|---|
+| Kiếm | chém chéo, chém ngược, đâm thẳng | với xa thêm, đau nhất chuỗi |
+| Đao | bổ chéo, quét ngang, bổ thẳng | đẩy mạnh |
+| Rìu | bổ thẳng, chém ngang, bổ chếch | rất đau |
+| Gậy bóng chày | vụt phải, vụt trái, vụt hất lên | đánh văng người |
+| Tuýp sắt | gõ chéo hai bên, bổ đầu | choáng khoảng 1 giây |
+| Búa tạ | quét ngang, nện xuống đất, xoay một vòng | cú nện làm người đứng gần mất thăng bằng, cú xoay trúng cả phía sau |
+| Côn nhị khúc | quất ba hướng, múa hai vòng | trúng hai lần, trúng cả phía sau |
+| Chảo gang | phang ngang, tát ngược, úp đầu | choáng hơn 1 giây |
+| Điếu cày | vụt hai bên, thúc đầu ống | đẩy lùi |
+| Thương | đâm cao, đâm thấp, quét chân | quét rộng, dễ ngã |
+| Dao phóng lợn | đâm ngang, đâm thấp, bổ từ trên | bổ xuống trúng rộng hơn đâm |
+
+
 - **Tìm ở đâu**: tiệm súng bán đủ cả, xếp theo ngăn. Mỗi loại còn có một món nằm sẵn đâu đó trên bản đồ (chảo ở phố ẩm thực, nỏ gần đền trong rừng, gậy ở sân vận động...).
 - **Giữ Tab** (điện thoại giữ **ĐỔI**) để mở túi vũ khí và chọn theo tên.
 - Đang ngắm đồ ném thì có vòng tròn chỉ chỗ rơi.

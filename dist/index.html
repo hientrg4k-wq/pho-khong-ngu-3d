@@ -1168,9 +1168,12 @@ const GAME_CONFIG = Object.freeze({
     reach:Object.freeze({round:1.14, low:1.02, push:1.09, body:0.83, elbow:0.68}),
     maxStep:0.46
   }),
-  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44,
+  moves: Object.freeze({body:17, elbow:17, low:16, round:22,
     // Step-in speed towards the opponent, least and most. brake: how fast legs slow down (moveStep).
     lunge:Object.freeze({min:26, max:90, brake:150})}),
+  // Đòn của vũ khí cận chiến (6zzs3-donvukhi.js). link: nghỉ quá số giây này thì về đòn đầu. hit: trúng ở phần nào của đòn,
+  // không sớm hơn hitMin, không muộn hơn hitMax. step: địch xa hơn tầm chừng này vẫn bước tới. meet: dừng cách địch mấy phần tầm.
+  blade: Object.freeze({link:0.44, hit:0.42, hitMin:0.09, hitMax:0.3, step:14, meet:0.8, quake:1100}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,
     // Stock offset, recoil travel, low-ready pitch and carry height in rig space.
@@ -1261,12 +1264,12 @@ const WEAP = {
   shotgun: { name: 'Súng hoa cải', short: 'HOA CẢI', rate: 0.8, dmg: 20, range: 250, spread: 0.3, pellets: 7, pick: 10, len: 13, tip: 13.6 },
   rifle: { name: 'Súng trường', short: 'SÚNG TRƯỜNG', rate: 0.24, dmg: 52, range: 640, spread: 0.012, pellets: 1, pick: 30, len: 16, tip: 15 },
   // blades: melee, reach in front of the body and the half-angle of the cut; owned for good once picked up
-  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 31, arc: 1.15, melee: true, blade: true },
-  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 46, arc: 0.45, melee: true, blade: true },
-  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 27, arc: 1.4, melee: true, blade: true },
+  sword: { name: 'Kiếm', short: 'KIẾM', verb: 'CHÉM', rate: 0.42, dmg: 60, range: 70, reach: 19, arc: 1.15, melee: true, blade: true },
+  spear: { name: 'Thương', short: 'THƯƠNG', verb: 'ĐÂM', rate: 0.6, dmg: 58, range: 80, reach: 28, arc: 0.45, melee: true, blade: true },
+  machete: { name: 'Đao', short: 'ĐAO', verb: 'CHÉM', rate: 0.55, dmg: 80, range: 66, reach: 17, arc: 1.4, melee: true, blade: true },
   // the bikers' weapons (6n-bikers.js): a long knife lashed to a pole (thrust, the longest reach), and
   // beer bottles thrown in an arc that smash where they land (throw: counted like ammo, BOTTLES below)
-  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 56, arc: 0.5, melee: true, blade: true },
+  pigknife: { name: 'Dao phóng lợn', short: 'PHÓNG LỢN', verb: 'ĐÂM', rate: 0.62, dmg: 70, range: 92, reach: 32, arc: 0.5, melee: true, blade: true },
   bottle: { name: 'Vỏ chai bia', short: 'CHAI BIA', verb: 'NÉM', rate: 0.6, dmg: 46, range: 300, pick: 6, throw: true, len: 4, tip: 6 },
 };
 const GUN_K = 0.7;
@@ -15870,7 +15873,7 @@ function drawWorldDynamic() {
     const air = P.z > 0.5, sit = !!CLP.sit && !CLP.sit.inside && !CLP.sit.bi && !down, dance = KARA.on && !down;
     const sc = P.sc && (P.board || P.alight || P.jack) && !down ? P.sc : null;   // getting in or out (6zzg-lenxe.js)
     if (sc) person(P.look, P.x, P.y, P.a, sc.pose, P.phase, sc.mv, Object.assign({ ez: P.ez || 0, y: sc.y, scale: sc.s, fp: fpDraw(), tm: G.t, cap: !sc.o.helmet && (NN.uni || G.gang >= 0 || !!G.own), capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null }, sc.o));
-    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : P.aiming && !down ? P.aim : P.a, down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), { bladeStyle: VO.bladeWeapon === P.weapon ? VO.bladeStyle : null, me: G.t - (P.hitAt || -99) > 10, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), pump: sungPump(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
+    else if (!vkZoomed() && !CAM.hide) person(P.look, P.x, P.y, fpDraw() && !sit ? mtYaw() : (P.aiming && !down ? P.aim : P.a) - (DV.b ? dvTurn(DV.b.m, dvMine().swing) : 0), down ? 'down' : dance ? 'dance' : sit ? 'pass' : 'walk', P.phase, Math.hypot(P.vx, P.vy) > 3.5 && !air, Object.assign(heldWeapon(down ? null : KQ.sh ? 'rifle' : P.weapon, P.swingT / 0.24), WEAP[P.weapon].blade ? dvMine() : null, { me: G.t - (P.hitAt || -99) > 10, ez: P.ez || 0, fall: fallOf(P, down), helmet: P.helmOn ? '#1d1d1f' : undefined, leo: leoPoseK(), vo: down || sit || air || dance || LEO.cl ? undefined : voMine(), y: sit ? (CLP.sit.hi ? CL_SIT_HI : CLP.sit.sy !== undefined ? CLP.sit.sy : CL_SIT) : P.z, fl: sit ? CLP.sit.hi ? 3.7 : 0 : undefined, air: air && !down, jp: down || sit ? null : jumpPose(), rdy: G.fightT > G.t, fp: fpDraw(), up: fpDraw() ? 1 : P.gunUp, kb: SUNG.gk, re: sungRe(), pump: sungPump(), dr: CLP.drunk > 0.12 ? CLP.drunk : 0, cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null, crouch: P.crouch && !down, act: CLP.actT > 0 && !down && !(CLP.actAt > G.t) ? CLP.act : P.phoneT > 0 && !down && (!P.weapon || P.weapon === 'fist') ? 'phone' : undefined, lean: Math.abs(P.leanP) + Math.abs(P.leanR) > 0.01 ? [P.leanP, P.leanR] : null }));
     const ss = 16 * (1 - Math.min(0.5, P.z / 40));
     QT.x = P._gx || 0; QT.y = P._gy || 0; if (!AER.fly && !LEO.cl) qPush(dq, P.x, (P.ez || 0) + 0.5, P.y, 0, ss, ss, ...atCell(AT.shadow), 0, 0, 0, shadowA); QT.x = QT.y = 0;
   }
@@ -16311,7 +16314,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (impact && (!lie || o.fall < 0.65 || impact.zone === 'wall')) voRecoil(look, o, impact, lie);
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
   if (lie && RL && RL.near && !o.fp) voBraceFall(o.fall, VO_RISING.has(look));
-  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) voBlade(o, pole);
+  if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) { if (o.mv) dvBody(o, pole); else voBlade(o, pole); }
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)
   const yo = sit ? 8.6 / tl - RG[RB.hips][7] * RIG.scale : 0;
@@ -19528,9 +19531,9 @@ function mtArms(o, sit) {
     for (let n = 0; n < 3; n++) { hr[8 + n] = Q[n]; hr[4 + n] = Q[3 + n]; hr[n] = -Q[6 + n]; } hr[11] = hx * k; hr[7] = hy * k; hr[3] = -hz * k;
     m34mul(_mtR, hr, m34inv(_mtI, R)); m34mul(hl, _mtR, L);   // the other hand keeps its place on the gun
   } else if (o.blade && !POLE(o.blade)) {   // a blade (or a thing to throw) stands up before the eyes, and strikes across them (6zzo2-dangvukhi.js)
-    const G0 = RIGC.blade, gs = Math.hypot(G0[0], G0[4], G0[8]), K = vkFpHold(o.swing, o.bladeStyle), sw = Math.sin(st), rest = o.swing > 0 ? 0 : 1, f = K[1], u = K[2] - w * 0.5 + Math.abs(sw) * 0.14 * mv * rest, r = K[3] - MT.ly * 5 + sw * 0.14 * mv * rest, q = p - K[4], qc = Math.cos(q), qs = Math.sin(q), y = K[5], yc = Math.cos(y), ys = Math.sin(y), Q = new Float32Array(9), iv = 1 / gs;
+    const G0 = RIGC.blade, gs = Math.hypot(G0[0], G0[4], G0[8]), K = vkFpHold(o.swing, o.mv), sw = Math.sin(st), rest = o.swing > 0 ? 0 : 1, f = K[1], u = K[2] - w * 0.5 + Math.abs(sw) * 0.14 * mv * rest, r = K[3] - MT.ly * 5 + sw * 0.14 * mv * rest, q = p - K[4], qc = Math.cos(q), qs = Math.sin(q), y = K[5], yc = Math.cos(y), ys = Math.sin(y), Q = new Float32Array(9), iv = 1 / gs;
     // the blade ahead and up by K[4], turned to the left by K[5]; its edge faces forward and down
-    const X = [qc * yc, -qs * yc, -ys], Y = [qs, qc, 0], Z = [qc * ys, -qs * ys, yc];
+    const cr = Math.cos(K[6] || 0), sr = Math.sin(K[6] || 0), X = [qc * yc, -qs * yc, -ys], y0 = [qs, qc, 0], z0 = [qc * ys, -qs * ys, yc], Y = y0.map((v, i) => v * cr + z0[i] * sr), Z = z0.map((v, i) => v * cr - y0[i] * sr);
     for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) Q[i * 3 + n] = (X[i] * G0[n * 4] + Y[i] * G0[n * 4 + 1] + Z[i] * G0[n * 4 + 2]) * iv;
     const hx = ez * RIG.scale + f * c + u * s, hy = ey * RIG.scale - f * s + u * c, hz = -ex * RIG.scale + r, pm = RIGC.palmR;   // the palm goes there
     const wx = hx - (Q[0] * pm[0] + Q[1] * pm[1] + Q[2] * pm[2]), wy = hy - (Q[3] * pm[0] + Q[4] * pm[1] + Q[5] * pm[2]), wz = hz - (Q[6] * pm[0] + Q[7] * pm[1] + Q[8] * pm[2]);
@@ -22931,7 +22934,7 @@ function meleeHit0(x, y, ang, w, owner) {
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
   if (me) {
-    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, false); hit = true; }
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); pedStruck(p, w.dmg, ca, sa, !!w.floor); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }
@@ -22984,7 +22987,7 @@ function combatUpdate(dt, c) {
   if (P.fireCD > 0) P.fireCD -= dt;
   if (P.punchT > 0) P.punchT -= dt;
   if (P.fireQ > 0) P.fireQ -= dt;
-  sungTick(dt); voTick(dt);
+  sungTick(dt); voTick(dt); dvTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
   if (P.car || P.downT>0 || G.over || !P.active || !isGun(P.weapon)) GUN_AIM.target=null;
   if (P.car && P.active) { carCombat(dt, c); return; }
@@ -23008,11 +23011,7 @@ function combatUpdate(dt, c) {
     P.fireQ = 0;
     if (w.phep) tnFire();   // a spell (6zzz9-tutien.js)
     else if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
-    else if (w.melee) {
-      const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr);
-      VO.bladeStyle = voBladeStart(w, ct ? VO.ctr : null);
-      if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; }
-      P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
+    else if (w.melee) P.fireCD = dvStart(w);   // 6zzs3-donvukhi.js
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;
@@ -23821,7 +23820,7 @@ function allyFight(e, dt) {
     if (d > reach) { e.voW = 0; const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
-      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) { e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voDistance = d; e.voStyle = voStyle(e.voK, d); } e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
+      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) { dvPick(e); e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voDistance = d; e.voStyle = voStyle(e.voK, d); } e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
     }
     return;
   }
@@ -24353,7 +24352,7 @@ function drawAllies3() {
   const one = (e, mate) => {
     if (e.inCar || !inView(e.x, e.y, 30)) return;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
-    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) }); if (o.blade && e.voW > 0) o.swing = 0.99;
+    const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) });
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
     if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
@@ -24978,7 +24977,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30) || !ciSeen(e)) continue;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
-    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     if (gave) o.act = 'hands';
     if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
@@ -44012,13 +44011,13 @@ Object.assign(WEAP, {
   rocket: { name: 'Ống phóng rốc két', short: 'RỐC KÉT', rate: 2, dmg: 260, range: 1100, pick: 3, len: 20, tip: 15, sp: 'rocket', unit: 'quả', kick: 5 },
   phaohoa: { name: 'Súng pháo hoa', short: 'PHÁO HOA', rate: 0.42, dmg: 45, range: 360, pick: 20, len: 13, tip: 13, sp: 'fw', unit: 'quả', kick: 1 },
   // things to hit with
-  bat: { name: 'Gậy bóng chày', short: 'GẬY', verb: 'ĐẬP', rate: 0.48, dmg: 62, range: 70, reach: 31, arc: 1.3, melee: true, blade: true, snd: 'go', st: [8, 330] },
-  pipe: { name: 'Tuýp sắt', short: 'TUÝP SẮT', verb: 'ĐẬP', rate: 0.45, dmg: 58, range: 72, reach: 33, arc: 1.2, melee: true, blade: true, snd: 'sat', st: [7, 320] },
-  axe: { name: 'Rìu', short: 'RÌU', verb: 'BỔ', rate: 0.68, dmg: 98, range: 64, reach: 26, arc: 1.05, melee: true, blade: true, st: [9, 300] },
-  hammer: { name: 'Búa tạ', short: 'BÚA TẠ', verb: 'NỆN', rate: 0.95, dmg: 135, range: 66, reach: 28, arc: 1.2, melee: true, blade: true, snd: 'bua', st: [16, 260], kick: 3 },
-  nunchaku: { name: 'Côn nhị khúc', short: 'CÔN', verb: 'QUẤT', rate: 0.24, dmg: 36, range: 60, reach: 26, arc: 1.7, melee: true, blade: true, snd: 'go', st: [3, 420] },
-  pan: { name: 'Chảo gang', short: 'CHẢO', verb: 'PHANG', rate: 0.5, dmg: 66, range: 58, reach: 24, arc: 1.3, melee: true, blade: true, snd: 'chao', st: [9, 280] },
-  dieucay: { name: 'Điếu cày', short: 'ĐIẾU CÀY', verb: 'VỤT', rate: 0.42, dmg: 52, range: 74, reach: 34, arc: 1.25, melee: true, blade: true, snd: 'tre', st: [5, 330] },
+  bat: { name: 'Gậy bóng chày', short: 'GẬY', verb: 'ĐẬP', rate: 0.48, dmg: 62, range: 70, reach: 19, arc: 1.3, melee: true, blade: true, snd: 'go', st: [8, 330] },
+  pipe: { name: 'Tuýp sắt', short: 'TUÝP SẮT', verb: 'ĐẬP', rate: 0.45, dmg: 58, range: 72, reach: 19, arc: 1.2, melee: true, blade: true, snd: 'sat', st: [7, 320] },
+  axe: { name: 'Rìu', short: 'RÌU', verb: 'BỔ', rate: 0.68, dmg: 98, range: 64, reach: 17, arc: 1.05, melee: true, blade: true, st: [9, 300] },
+  hammer: { name: 'Búa tạ', short: 'BÚA TẠ', verb: 'NỆN', rate: 0.95, dmg: 135, range: 66, reach: 18, arc: 1.2, melee: true, blade: true, snd: 'bua', st: [16, 260], kick: 3 },
+  nunchaku: { name: 'Côn nhị khúc', short: 'CÔN', verb: 'QUẤT', rate: 0.24, dmg: 36, range: 60, reach: 16, arc: 1.7, melee: true, blade: true, snd: 'go', st: [3, 420] },
+  pan: { name: 'Chảo gang', short: 'CHẢO', verb: 'PHANG', rate: 0.5, dmg: 66, range: 58, reach: 15, arc: 1.3, melee: true, blade: true, snd: 'chao', st: [9, 280] },
+  dieucay: { name: 'Điếu cày', short: 'ĐIẾU CÀY', verb: 'VỤT', rate: 0.42, dmg: 52, range: 74, reach: 18, arc: 1.25, melee: true, blade: true, snd: 'tre', st: [5, 330] },
   // things to throw (vkThrow)
   grenade: { name: 'Lựu đạn', short: 'LỰU ĐẠN', verb: 'NÉM', rate: 0.9, dmg: 150, range: 330, pick: 4, throw: true, len: 4, tip: 6, sp: 'gren', unit: 'quả' },
   molotov: { name: 'Bom xăng', short: 'BOM XĂNG', verb: 'NÉM', rate: 0.9, dmg: 20, range: 300, pick: 4, throw: true, len: 4, tip: 6, sp: 'molo', unit: 'chai' },
@@ -44467,23 +44466,14 @@ function vkLeftHand(M, F, w, far) {
 // a thing to hit with or to throw, seen through the player's own eyes: u ahead of the eye.. the hand (ahead, up, right in game units) and the way
 // the blade points (up, to the left), at rest and through the stroke (sw 1 .. 0)
 const VK_FPK = [[0, 4.7, -2.25, 1.75, 0.82, 0.22], [0.22, 3.6, -0.5, 2.7, 1.35, -0.5], [0.52, 5.5, -1.2, 0.1, 0.2, 0.5], [0.8, 4.5, -2.5, -2.3, -0.35, 1.2], [1, 4.7, -2.25, 1.75, 0.82, 0.22]];
-function vkFpHold(sw, style) {
+function vkFpHold(sw, mv) {
+  if (mv && sw > 0) return dvFp(mv, sw, VK_FPK[0]);   // 6zzs3-donvukhi.js
   const u = sw > 0 ? 1 - Math.min(1, sw) : 0;
   let i = 0;
   while (i < 3 && u > VK_FPK[i + 1][0]) i++;
   const a = VK_FPK[i], b = VK_FPK[i + 1];
   const t = clamp((u - a[0]) / (b[0] - a[0]), 0, 1), k = t * t * (3 - 2 * t);
   const pose = a.map((v, j) => v + (b[j] - v) * k);
-  if (style === 'backhand' || style === 'diagonal') {
-    const weight = smooth01(u, 0, 0.22) * (1 - smooth01(u, 0.8, 1));
-    if (style === 'backhand') {
-      pose[3] *= 1 - 2 * weight;
-      pose[5] *= 1 - 2 * weight;
-    } else {
-      pose[2] += (0.42 - 1.48 * smooth01(u, 0.27, 0.82)) * weight;
-      pose[4] -= 0.31 * weight;
-    }
-  }
   return pose;
 }
 function vkOrtho(H) {   // blended turns: back to a clean rotation (with the size it had)
@@ -44495,11 +44485,12 @@ function vkPole(st, L, o) {
   const dt = L.dt || 0.016, on = o.fp || o.swing > 0 || o.rdy ? 1 : 0; st.pk = clamp((st.pk || 0) + (on ? dt * 5 : -dt * 1.6), 0, 1); const k = st.pk * st.pk * (3 - 2 * st.pk), hy = RG[RB.hips][7] + (o.fp ? 0.12 : 0), m = o.fp ? 0 : st.m || 0, th = o.swing > 0 ? Math.sin(Math.min(1, o.swing) * Math.PI) : 0;
   // the right wrist and the way the pole points: at ease / walking, and in a fight (from the hip, pushed forward through the left hand)
   const trail=REDUCED_MOTION ? 0 : Math.sin(st.gp||0)*m*(1-k);
-  const thrust=o.bladeStyle==='lowThrust' ? -1 : o.bladeStyle==='highThrust' ? 1 : 0;
-  const mix = (a, b) => a + (b - a) * k, A = [-0.33, hy + 0.34 - m * 0.3 + 0.028*trail, 0.13 + m * 0.02 + 0.035*trail], B = [-0.21 + th * 0.03, hy + 0.1 + th * (0.08 + 0.1 * thrust), -0.06 + th * 0.2], W = [0, 1, 2].map(i => mix(A[i], B[i])), d0 = [0.04 * (1 - m), 1 - m * 0.72, 0.05 + m * 0.95], d1 = [0.1, 0.15 + th * (0.2 * thrust - 0.07), 1], D = [0, 1, 2].map(i => mix(d0[i], d1[i])), l = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= l;
+  const Q=o.mv && o.swing>0 ? dvPose(o.mv,1-clamp(o.swing,0,1),true) : null, ny=RG[RB.neck][7];   // the weapon's own blow (6zzs3-donvukhi.js)
+  if (Q && o.fp) { Q.H[1]=Math.max(Q.H[1],-0.33); Q.D[1]=Math.max(Q.D[1],-0.04); }   // a low blow stays in sight of the player's own eyes
+  const mix = (a, b) => a + (b - a) * k, A = [-0.33, hy + 0.34 - m * 0.3 + 0.028*trail, 0.13 + m * 0.02 + 0.035*trail], B = [-0.21 + th * 0.03, hy + 0.1 + th * 0.08, -0.06 + th * 0.2], W = [0, 1, 2].map(i => mix(A[i], Q ? B[i] + ((i === 1 ? ny : 0) + Q.H[i] - B[i]) * Q.w : B[i])), d0 = [0.04 * (1 - m), 1 - m * 0.72, 0.05 + m * 0.95], d1 = [0.1, 0.15 - th * 0.07, 1], D = [0, 1, 2].map(i => mix(d0[i], Q ? d1[i] + (Q.D[i] - d1[i]) * Q.w : d1[i])), l = Math.hypot(...D); for (let i = 0; i < 3; i++) D[i] /= l;
   st.pd = [D[0], D[1], D[2], mix((1 - m) * -Math.max(0, W[1] * RIG.scale - 7.6), 0)]; if (!L.near) return;
   rpReach('R', W[0], W[1], W[2], -1, -0.35 - k * 0.3, -0.5, 1); st.gR = Math.max(st.gR || 0, 0.95); if (k < 0.02) return;
-  rigOut(_vkA, RB['hand.R'], 0); const p = m34pt(_vkA, RIGC.palmR), s = 1 / RIG.scale, S = RG[RB['upper_arm.L']], f = 0.4 - th * 0.12, v = [-p[2] * s + D[0] * f - S[3], p[1] * s + D[1] * f - S[7], p[0] * s + D[2] * f - S[11]], n = 1 - 0.075 / (Math.hypot(...v) || 1);
+  rigOut(_vkA, RB['hand.R'], 0); const p = m34pt(_vkA, RIGC.palmR), s = 1 / RIG.scale, S = RG[RB['upper_arm.L']], f = Q ? 0.4 + (clamp((0.43 - W[2]) / Math.max(0.35, D[2]), 0.14, 0.34) - 0.4) * Q.w : 0.4 - th * 0.12, v = [-p[2] * s + D[0] * f - S[3], p[1] * s + D[1] * f - S[7], p[0] * s + D[2] * f - S[11]], n = 1 - 0.075 / (Math.hypot(...v) || 1);
   rpReach('L', S[3] + v[0] * n, S[7] + v[1] * n - 0.02, S[11] + v[2] * n, 0.9, -0.8, -0.2, k, 0.7); st.gL = Math.max(st.gL || 0, 0.9 * k);
 }
 function vkPoleDraw(st, o, yo) {
@@ -45016,17 +45007,6 @@ function voPlant(m) {
   const cut=Math.min(left,P.vx*ca+P.vy*sa);
   if (cut>0) { P.vx-=ca*cut; P.vy-=sa*cut; }
 }
-function voBladeStart(w,opponent) {
-  const cfg=GAME_CONFIG.moves;
-  const t=opponent || voNear(w.reach,w.arc);
-  const d=t ? dist(P.x,P.y,t.x,t.y) : Infinity;
-  const reverse=VO.bladeWeapon===P.weapon && G.t>=VO.bladeAt && G.t-VO.bladeAt<w.rate+cfg.link && !VO.reverse;
-  VO.bladeAt=G.t; VO.reverse=reverse; VO.bladeWeapon=P.weapon;
-  if (P.weapon==='spear' || P.weapon==='pigknife') return d<cfg.spear || reverse ? 'lowThrust' : 'highThrust';
-  if (P.weapon==='sword' || P.weapon==='machete' || P.weapon==='axe') return reverse ? 'backhand' : d<cfg.slash ? 'diagonal' : null;
-  return null;
-}
-
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
   const special = !ctr && voSpecial(); VO.tap = false;
@@ -45138,7 +45118,7 @@ function voWind(e, dt) {
   if (e.fpT > 0) { e.voW = 0; return true; }
   if (e.voG > G.t) return true;
   if (!(e.voW > 0)) {
-    e.voW = VO_WIND;
+    e.voW = VO_WIND; dvPick(e);
     const pick = Math.random();
     e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
       ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
@@ -45252,19 +45232,11 @@ function voBlade(o, pole) {
   const load = Math.sin(Math.PI * smooth01(p, 0, 0.43));
   const cut = Math.sin(Math.PI * smooth01(p, 0.18, 1));
   const B = RG[RB['spine.001']], N = RG[RB.neck];
-  const reverse=o.bladeStyle==='backhand', diagonal=o.bladeStyle==='diagonal';
-  const yaw=(reverse?-1:1)*((pole?0.16:diagonal?0.42:0.28)*cut-0.16*load);
+  const yaw=(pole?0.16:0.28)*cut-0.16*load;
   rpTurnBones(GAIT_UP,B[3],B[7],B[11],0,1,0,yaw);
-  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:diagonal?0.26:0.10)*cut);
+  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:0.10)*cut);
   rpTurnBones(GAIT_HD,N[3],N[7],N[11],0,1,0,-yaw*0.75);
   if (!pole) rpReach('L',0.29,N[7]-0.27,0.33-0.42*cut,1,-1,0,cut*0.63);
-  if (reverse || diagonal) {
-    const arc=smooth01(p,0.16,0.83);
-    const w=smooth01(p,0,0.18)*(1-smooth01(p,0.73,1));
-    const x=reverse ? 0.20-0.69*arc : -0.38+0.53*arc;
-    const y=reverse ? -0.22+0.13*cut : 0.17-0.53*arc;
-    rpReach('R',x,N[7]+y,0.24+0.31*cut,-1,reverse?-0.34:0.3,-0.5,w);
-  }
 }
 const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
 function voMine() {
@@ -45492,6 +45464,143 @@ function pedFightStep(p, dt) {
     try { if (voHurt(cfg.dmg, Math.atan2(-dy, -dx), p)) voThud(P.x, P.y, false); } finally { MELEE_NOW = false; FP_SRC = null; }
   }
   return true;
+}
+/* =====================================================================
+   ĐÒN RIÊNG CỦA VŨ KHÍ CẬN CHIẾN (người dùng yêu cầu: tầm đánh ngắn lại, mỗi loại có đòn riêng)
+   - Mỗi vũ khí có một chuỗi đòn trong DV_SET. Giữ nút đánh thì đi hết chuỗi, đòn cuối nặng nhất.
+   - Vũ khí vung tới nơi mới trúng (DV_HIT), không trúng ngay lúc bấm. Địch hơi xa thì bước tới một bước.
+   - Băng đảng và đồng đội dùng cùng dáng đòn (e.mv), sức đòn của họ giữ như cũ.
+   Một đòn:
+     to   hướng vung nhìn từ sau lưng, tính bằng độ: 0 sang trái, 180 sang phải, -90 bổ xuống, 90 hất lên
+     stab đâm thẳng, số là độ cao so với ngực (m)
+     a    góc lúc lấy đà và lúc hết đà (radian, 0 là chĩa thẳng trước mặt)
+     t    dài bằng mấy lần w.rate;  dmg, push: nhân sát thương và lực đẩy;  far: với xa thêm;  arc: nửa góc quét
+     two  cầm hai tay;  floor: người đi đường ngã luôn;  stun: choáng mấy giây;  quake: rung đất quanh chỗ nện
+     turn xoay cả người;  whirl: múa mấy vòng;  hits: trúng ở những lúc nào (phần của đòn)
+   ===================================================================== */
+const DV_HIT = 0.45;   // where in the pose the blow lands (the attack clip peaks there too)
+const DV_SET = {
+  sword: [{ to: -35, a: [-2, 1.6] }, { to: 172, a: [-1.8, 1.5], dmg: 0.95 }, { stab: 0.04, t: 1.2, dmg: 1.4, far: 4, arc: 0.45, push: 1.3 }],
+  machete: [{ to: -55, a: [-2.2, 1.5] }, { to: 180, a: [-1.9, 1.7], dmg: 0.9, arc: 1.6 }, { to: -90, a: [-2.3, 1.1], t: 1.2, dmg: 1.45, arc: 0.7, push: 1.7, floor: true }],
+  axe: [{ to: -90, a: [-2.3, 1.1], two: true, arc: 0.7 }, { to: -18, a: [-2, 1.6], two: true, dmg: 0.9 }, { to: -112, a: [-2.5, 1.2], two: true, t: 1.2, dmg: 1.4, arc: 0.8, floor: true }],
+  bat: [{ to: -8, a: [-2, 1.6], two: true, push: 0.7 }, { to: 188, a: [-1.8, 1.5], two: true, push: 0.7 }, { to: 24, a: [-2.5, 2], two: true, t: 1.3, dmg: 1.5, push: 1.5, floor: true }],
+  pipe: [{ to: -48, a: [-2.1, 1.4], push: 0.8 }, { to: -132, a: [-2, 1.4], push: 0.8 }, { to: -90, a: [-2.3, 1], t: 1.2, dmg: 1.35, arc: 0.7, stun: 1.1 }],
+  hammer: [{ to: -14, a: [-1.9, 1.5], two: true, dmg: 0.85, push: 0.6 }, { to: -90, a: [-2.4, 1.25], two: true, t: 1.1, dmg: 1.2, arc: 0.8, floor: true, quake: 32 }, { to: 0, a: [-0.7, 0.5], two: true, turn: 1, t: 1.15, dmg: 0.95, push: 0.8, arc: Math.PI, floor: true }],
+  nunchaku: [{ to: -40, a: [-2, 1.7] }, { to: -140, a: [-2, 1.7] }, { to: 28, a: [-2, 1.7] }, { to: -60, a: [-2, 2], whirl: 2, t: 2, dmg: 0.9, push: 1.6, arc: Math.PI, hits: [0.3, 0.6] }],
+  pan: [{ to: 0, a: [-1.9, 1.5] }, { to: 180, a: [-1.8, 1.4] }, { to: -80, a: [-2.4, 0.9], t: 1.25, dmg: 1.4, arc: 0.8, stun: 1.4, push: 1.2 }],
+  dieucay: [{ to: -30, a: [-2, 1.6] }, { to: -150, a: [-1.9, 1.5] }, { stab: -0.08, two: true, t: 1.1, dmg: 1.2, far: 3, arc: 0.5, push: 1.9 }],
+  spear: [{ stab: 0.1 }, { stab: -0.2, dmg: 0.95 }, { to: -6, low: 0.3, a: [-1.4, 1.2], t: 1.2, dmg: 1.05, arc: 1.4, push: 1.2, floor: true }],
+  pigknife: [{ stab: 0.06 }, { stab: -0.14, far: 3, dmg: 1.05 }, { to: -62, a: [-1.7, 0.9], t: 1.15, dmg: 1.2, arc: 1, push: 1.2 }]
+};
+const DV = { step: 0, k: null, last: -9, b: null, n: 0 };   // b: the blow under way
+
+/* ---------- the player's blow ---------- */
+function dvStart(w) {
+  const cfg = GAME_CONFIG.blade, set = DV_SET[P.weapon], ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) ? VO.ctr : null;
+  if (DV.k !== P.weapon || G.t - DV.last > cfg.link) DV.step = 0;
+  const m = ctr ? set[set.length - 1] : set[DV.step % set.length];
+  DV.step = ctr ? 0 : (DV.step + 1) % set.length; DV.k = P.weapon;
+  if (ctr) { P.aim = Math.atan2(ctr.y - P.y, ctr.x - P.x); VO.ctr = null; VO.n.counter++; }
+  const T = w.rate * (m.t || 1), h = clamp(T * cfg.hit, cfg.hitMin, cfg.hitMax), b = DV.b = { m, w, k: P.weapon, t: 0, T, h, i: 0, ctr: !!ctr, M: { h }, lunge: 0 };
+  DV.last = G.t + T; P.swingT = T; P.a = P.aim;
+  // a step in, so the weapon meets someone who stands just out of reach
+  const reach = w.reach + (m.far || 0), e = voNear(reach + 6 + cfg.step, 0.7), gap = e ? dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0) - reach * cfg.meet : 0;
+  if (gap > 0) { const L = GAME_CONFIG.moves.lunge; b.lunge = clamp(gap / h + L.brake * h / 2, L.min, L.max); P.vx += Math.cos(P.aim) * b.lunge; P.vy += Math.sin(P.aim) * b.lunge; }
+  sfxSwing(P.x, P.y); return T;
+}
+function dvTick(dt) {
+  const b = DV.b; if (!b) return;
+  if (P.downT > 0 || P.car || !P.active || G.over || P.weapon !== b.k) { DV.b = null; P.swingT = 0; return; }
+  b.t += dt; const at = b.m.hits ? b.T * b.m.hits[b.i] : b.i ? Infinity : b.h;
+  if (b.t >= at) { b.i++; if (b.i === 1 && b.lunge) voPlant(b); dvLand(b); }
+  if (b.t >= b.T) DV.b = null;
+}
+function dvLand(b) {
+  const m = b.m, w = b.w, s = w.st || FP_STRIKE[b.k] || FP_STRIKE.machete, reach = w.reach + (m.far || 0), arc = m.arc || w.arc; DV.n++;
+  const near = m.stun ? dvFoes(P.x, P.y, reach).filter(e => Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) : null;
+  const hit = meleeHit(P.x, P.y, P.aim, Object.assign({}, w, { dmg: w.dmg * (m.dmg || 1) * (b.ctr ? 2.2 : 1), reach, arc, st: [s[0] * (m.push || 1), s[1]], floor: m.floor }), 'player');
+  if (hit && near) for (const e of near) if (voAlive(e)) dvStun(e, m.stun);
+  if (hit && b.i === 1 && (m.floor || m.stun)) camShake(3);
+  if (m.quake) dvQuake(m.quake);
+}
+// everyone the player can fight within r of a place
+function dvFoes(x, y, r) {
+  const o = [], t = e => { if (voAlive(e) && dist(x, y, e.x, e.y) < r + (ZK[e.kind] ? ZK[e.kind].r : 6)) o.push(e); };
+  zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); for (const p of peds) if (p.foe) t(p); return o;
+}
+function dvStun(e, s) {
+  if (e.kind === 'king') return;
+  if (ZK[e.kind]) { e.state = 'stun'; e.stunT = Math.max(e.stunT || 0, s); }
+  else { e.fpT = Math.max(e.fpT || 0, s); e.voW = 0; if (e.fireCD !== undefined) e.fireCD = Math.max(e.fireCD, s + 0.2); if (e.foe) e.foe.cd = Math.max(e.foe.cd, s); }
+}
+// the sledgehammer on the ground: whoever stands near the place loses their footing
+function dvQuake(r) {
+  const x = P.x + Math.cos(P.aim) * 14, y = P.y + Math.sin(P.aim) * 14, J = GAME_CONFIG.blade.quake;
+  for (const e of dvFoes(x, y, r - 6)) { const d = dist(x, y, e.x, e.y) || 1; if (e.foe) dvStun(e, 0.5); else fpPush(e, (e.x - x) / d * J, (e.y - y) / d * J); }
+  if (inView(x, y, 40)) for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; addPart('puff', x + Math.cos(a) * 5, y + Math.sin(a) * 5, Math.cos(a) * 46, Math.sin(a) * 46, 0.45, 2.4, { c: '#b9ae9c' }); }
+  vkThud('bua', x, y); camShake(5);
+}
+
+/* ---------- how it looks ---------- */
+// progress of the pose -> what the drawing code takes as `swing` (1 .. 0)
+function dvMine() {
+  const b = DV.b; if (!b || b.k !== P.weapon) return { swing: P.swingT / 0.24, mv: null };
+  const p = b.m.hits ? b.t / b.T : b.t < b.h ? b.t / b.h * DV_HIT : DV_HIT + (b.t - b.h) / (b.T - b.h) * (1 - DV_HIT);
+  return { swing: clamp(1 - p, 0.001, 1), mv: b.m };
+}
+function dvPick(e) { const s = DV_SET[e.weapon]; e.mv = s ? s[Math.random() * s.length | 0] : null; }
+function dvOf(e) {   // a fighter who is not the player
+  if (!DV_SET[e.weapon]) return { swing: e.swingT / 0.24, mv: null };
+  if (e.voW > 0) return { swing: 1 - DV_HIT * clamp(1 - e.voW / VO_WIND, 0.02, 1), mv: e.mv };
+  const t = e.voH === undefined ? 9 : G.t - e.voH; if (t >= 0 && t < 0.32) return { swing: (1 - t / 0.32) * (1 - DV_HIT), mv: e.mv };
+  return { swing: e.fpT > 0 ? 0 : e.swingT / 0.24, mv: null };
+}
+const dvTurn = (mv, sw) => mv && mv.turn && sw > 0 && !REDUCED_MOTION ? smooth01(1 - sw, 0.16, 0.8) * TAU * mv.turn : 0;
+// the pose at p (0..1): H the right wrist (left, up, ahead; metres; y from the neck), D the way the weapon points,
+// E the way its edge faces, w how much of it counts, yaw and bend of the trunk
+const _dv = { H: [0, 0, 0], D: [0, 0, 1], E: [0, -1, 0], w: 0, yaw: 0, bend: 0 };
+function dvPose(m, p, pole) {
+  const o = _dv, s = clamp((p - 0.22) / (2 * (DV_HIT - 0.22)), 0, 1), set = (v, a, b, c) => { v[0] = a; v[1] = b; v[2] = c; };
+  o.w = smooth01(p, 0, 0.17) * (1 - smooth01(p, 0.74, 1));
+  if (m.stab !== undefined) {   // back, out, a moment at full length, back again
+    const out = smooth01(p, 0.2, DV_HIT) * (1 - smooth01(p, 0.58, 0.9)), l = Math.hypot(0.06, m.stab * 0.5, 1);
+    set(o.H, -0.2 + 0.08 * out, -0.36 + m.stab * (0.4 + 0.6 * out), pole ? -0.16 + 0.44 * out : 0.02 + 0.56 * out);
+    set(o.D, 0.06 / l, m.stab * 0.5 / l, 1 / l); set(o.E, 0, -1, 0);
+    o.yaw = 0.34 * out - 0.2 * smooth01(p, 0, 0.2) * (1 - out); o.bend = 0.2 * out; return o;
+  }
+  const u = m.to * Math.PI / 180, ux = Math.cos(u), uy = Math.sin(u), [a0, a1] = m.a, th = s < 0.5 ? a0 * (1 - 4 * s * s) : a1 * (1 - 4 * (1 - s) * (1 - s));
+  const an = th + (m.whirl ? s * TAU * m.whirl : 0), c = Math.cos(an), n = Math.sin(an), hc = Math.cos(th * 0.72), hn = Math.sin(th * 0.72), r = (pole ? 0.2 : 0.3) + 0.2 * hc * hc;
+  set(o.H, -0.1 + ux * hn * r, -0.26 - (m.low || 0) + uy * hn * r, 0.08 + hc * r);
+  set(o.D, ux * n, uy * n, c); set(o.E, ux * c, uy * c, -n);
+  o.yaw = ux * th / 2 * 0.42; o.bend = 0.06 + clamp(-uy * th / 2, -0.4, 1) * 0.34; return o;
+}
+// the trunk, the right hand with its weapon, the other hand; after the attack clip (3l-body.js)
+function dvBody(o, pole) {
+  const q = dvPose(o.mv, 1 - clamp(o.swing, 0, 1), pole), w = q.w, B = RG[RB['spine.001']], N = RG[RB.neck], ny = N[7]; if (w < 0.01) return;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, q.yaw * w); rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, q.bend * w);
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -q.yaw * w * 0.75);
+  if (pole) return;   // the hands on a pole: vkPole
+  const t = vkTw('R'); rpReach('R', q.H[0], ny + q.H[1], q.H[2], -1, -0.4, -0.5, w); dvHand(q, w, t);
+  if (o.mv.two) dvGrip(q, w); else rpReach('L', 0.27, ny - 0.3, 0.3 - 0.36 * smooth01(1 - o.swing, 0.2, 0.6), 1, -1, 0, w * 0.6);
+}
+// the right hand turned so that what it holds points along D with its edge towards E
+function dvHand(q, w, t) {
+  const G0 = RIGC.blade, iv = 1 / Math.hypot(G0[0], G0[4], G0[8]), H = RG[RB['hand.R']], X = [q.D[2], q.D[1], -q.D[0]], Y = [-q.E[2], -q.E[1], q.E[0]];   // game axes: ahead, up, right
+  const Z = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
+  for (let n = 0; n < 3; n++) for (let i = 0; i < 3; i++) { const v = (X[i] * G0[n * 4] + Y[i] * G0[n * 4 + 1] + Z[i] * G0[n * 4 + 2]) * iv, k = (i === 0 ? 8 : i === 1 ? 4 : 0) + n; H[k] += ((i === 2 ? -v : v) - H[k]) * w; }
+  vkOrtho(H); vkTwist('R', t);
+}
+const _dvA = new Float32Array(12);
+function dvGrip(q, w) {   // the left hand on the handle, below the right one
+  rigOut(_dvA, RB['hand.R'], 0); const p = m34pt(_dvA, RIGC.palmR), k = 1 / RIG.scale, S = RG[RB['upper_arm.L']], v = [-p[2] * k - q.D[0] * 0.1 - S[3], p[1] * k - q.D[1] * 0.1 - S[7], p[0] * k - q.D[2] * 0.1 - S[11]], f = 1 - 0.075 / (Math.hypot(...v) || 1);
+  rpReach('L', S[3] + v[0] * f, S[7] + v[1] * f, S[11] + v[2] * f, 0.9, -0.8, -0.2, w);
+}
+// the same blow through the player's own eyes: [ , ahead, up, right, pitch, turn to the left, roll] for mtHands (3u3-mat.js)
+function dvFp(m, sw, rest) {
+  const q = dvPose(m, 1 - clamp(sw, 0, 1), false), w = q.w, S = RIG.scale, mix = (a, b) => a + (b - a) * w, P0 = rest[4], Y0 = rest[5];
+  const D = [mix(Math.sin(Y0), q.D[0]), mix(Math.sin(P0) * Math.cos(Y0), q.D[1]), mix(Math.cos(P0) * Math.cos(Y0), q.D[2])], l = Math.hypot(...D) || 1, E = [mix(0, q.E[0]), mix(-Math.cos(P0), q.E[1]), mix(Math.sin(P0), q.E[2])];
+  const pi = Math.atan2(D[1], D[2]), ya = Math.asin(clamp(D[0] / l, -1, 1)), y = [-Math.sin(pi), Math.cos(pi), 0], z = [Math.cos(pi) * Math.sin(ya), Math.sin(pi) * Math.sin(ya), Math.cos(ya)], e = [-E[2], -E[1], E[0]];
+  return [rest[0], mix(rest[1], clamp(q.H[2] * S * 0.8 + 1.4, 3, 6.4)), mix(rest[2], (q.H[1] + 0.13) * S * 0.75), mix(rest[3], -q.H[0] * S * 0.85), pi, ya, Math.atan2(e[0] * z[0] + e[1] * z[1] + e[2] * z[2], e[0] * y[0] + e[1] * y[1])];
 }
 /* =====================================================================
    ZOMBIE ĐÊM MẠNH HƠN (người dùng yêu cầu)

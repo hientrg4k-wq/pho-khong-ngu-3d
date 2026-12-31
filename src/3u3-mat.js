@@ -99,9 +99,9 @@ function mtArms(o, sit) {
     for (let n = 0; n < 3; n++) { hr[8 + n] = Q[n]; hr[4 + n] = Q[3 + n]; hr[n] = -Q[6 + n]; } hr[11] = hx * k; hr[7] = hy * k; hr[3] = -hz * k;
     m34mul(_mtR, hr, m34inv(_mtI, R)); m34mul(hl, _mtR, L);   // the other hand keeps its place on the gun
   } else if (o.blade && !POLE(o.blade)) {   // a blade (or a thing to throw) stands up before the eyes, and strikes across them (6zzo2-dangvukhi.js)
-    const G0 = RIGC.blade, gs = Math.hypot(G0[0], G0[4], G0[8]), K = vkFpHold(o.swing, o.bladeStyle), sw = Math.sin(st), rest = o.swing > 0 ? 0 : 1, f = K[1], u = K[2] - w * 0.5 + Math.abs(sw) * 0.14 * mv * rest, r = K[3] - MT.ly * 5 + sw * 0.14 * mv * rest, q = p - K[4], qc = Math.cos(q), qs = Math.sin(q), y = K[5], yc = Math.cos(y), ys = Math.sin(y), Q = new Float32Array(9), iv = 1 / gs;
+    const G0 = RIGC.blade, gs = Math.hypot(G0[0], G0[4], G0[8]), K = vkFpHold(o.swing, o.mv), sw = Math.sin(st), rest = o.swing > 0 ? 0 : 1, f = K[1], u = K[2] - w * 0.5 + Math.abs(sw) * 0.14 * mv * rest, r = K[3] - MT.ly * 5 + sw * 0.14 * mv * rest, q = p - K[4], qc = Math.cos(q), qs = Math.sin(q), y = K[5], yc = Math.cos(y), ys = Math.sin(y), Q = new Float32Array(9), iv = 1 / gs;
     // the blade ahead and up by K[4], turned to the left by K[5]; its edge faces forward and down
-    const X = [qc * yc, -qs * yc, -ys], Y = [qs, qc, 0], Z = [qc * ys, -qs * ys, yc];
+    const cr = Math.cos(K[6] || 0), sr = Math.sin(K[6] || 0), X = [qc * yc, -qs * yc, -ys], y0 = [qs, qc, 0], z0 = [qc * ys, -qs * ys, yc], Y = y0.map((v, i) => v * cr + z0[i] * sr), Z = z0.map((v, i) => v * cr - y0[i] * sr);
     for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) Q[i * 3 + n] = (X[i] * G0[n * 4] + Y[i] * G0[n * 4 + 1] + Z[i] * G0[n * 4 + 2]) * iv;
     const hx = ez * RIG.scale + f * c + u * s, hy = ey * RIG.scale - f * s + u * c, hz = -ex * RIG.scale + r, pm = RIGC.palmR;   // the palm goes there
     const wx = hx - (Q[0] * pm[0] + Q[1] * pm[1] + Q[2] * pm[2]), wy = hy - (Q[3] * pm[0] + Q[4] * pm[1] + Q[5] * pm[2]), wz = hz - (Q[6] * pm[0] + Q[7] * pm[1] + Q[8] * pm[2]);

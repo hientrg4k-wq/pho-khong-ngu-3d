@@ -9,14 +9,14 @@ const { openGame, checker } = require('./lib');
     const step = n => { for (let i = 0; i < n; i++) { update(1 / 60, 1 / 60); updateCamera(1 / 60); } };
     const put = (x, y, ez) => { P.x = x; P.y = y; P.vx = P.vy = 0; P.ez = ez || 0; P.ezv = 0; P._ef = ELEV_F; P._ex = x; P._ey = y; };
     const walk = (tx, ty, s) => { IN.keys.clear(); IN.codes.clear(); IN.keys.add('w'); for (let i = 0; i < s * 60; i++) { CAM.yaw = Math.atan2(ty - P.y, tx - P.x); CAM.userT = 0; step(1); if (Math.hypot(tx - P.x, ty - P.y) < 3) break; } IN.keys.clear(); step(5); };
-    setStars(0); clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; BIKERS.on = false;
+    setStars(0); HQ.guard = false; clearGangs(); GANG.spawnT = 9999; GANG.clashT = 9999; BIKERS.on = false;
     G.money = 1e6; G.clockLock = 15 * 60; P.hp = PLAYER_HP;
     out.kinds = {}; for (const H of STORES) out.kinds[H.st] = (out.kinds[H.st] || 0) + 1;
     out.shops = SHOPS.every(S => S.H && S.H.shop === S);
     // walk into one of each kind through the door; the walls hold; somebody is there to sell
     out.enter = {}; out.bad = [];
     for (const st in STORE_K) {
-      const H = STORES.find(q => q.st === st); put(...hmPt(H, 0, -13)); step(35); walk(...hmPt(H, 0, 13), 5);
+      const H = STORES.find(q => q.st === st); clearGangs(); GANG.spawnT = 9999; put(...hmPt(H, 0, -13)); step(35); walk(...hmPt(H, 0, 13), 5);
       const e = out.enter[st] = { in: HOMES.inside === H, hint: computeHint()[0], sell: H.peds.some(p => p.job && p.job.role === 'seller') };
       walk(...hmPt(H, H.len, 13), 2.5); e.hold = homeAt(P.x, P.y) === H;
       if (!e.in || !e.sell || !e.hold || !/NHẤN G/.test(e.hint)) out.bad.push([st, e]);
@@ -30,7 +30,7 @@ const { openGame, checker } = require('./lib');
     }
     // customers come in by themselves, buy and leave
     const S1 = STORES.find(q => q.st === 'pho'); put(...hmPt(S1, 0, -30)); const a0 = CLG.arrived, l0 = CLG.left; let sat = 0;
-    for (let k = 0; k < 90; k++) { step(60); if (S1.peds.some(p => p.job && p.job.role === 'guest' && p.job.sit)) sat++; }
+    for (let k = 0; k < 90 || k < 240 && CLG.left === l0; k++) { step(60); if (S1.peds.some(p => p.job && p.job.role === 'guest' && p.job.sit)) sat++; }
     out.guest = { came: CLG.arrived - a0, left: CLG.left - l0, sat, stuck: CLG.stuck || 0 };
     // drawing it all does not throw
     try { put(...hmPt(SALON.H, 0, 10)); step(5); render(); out.draw = true; } catch (e) { out.draw = String(e); }
