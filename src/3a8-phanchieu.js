@@ -15,7 +15,8 @@ function panoPaint(cfg, ex, ey, ez) {
   const row = (Y, t) => ((Y - ey) / t * 0.5 + 0.5) * H;
   // the street below the horizon
   for (let c = 0; c < W; c++) { const h = top[c] = Math.floor(H / 2); for (let j = 0; j < h; j++) put((j * W + c) * 4, road[0], road[1], road[2], 255); }
-  const wall = c => { let v = T.rgb.get(c); if (!v) T.rgb.set(c, v = rgb01(c)); return v; };
+  // a mirrored colour is paler than the thing itself: `mute` of the way to grey, or paint shows coloured stripes
+  const wall = c => { let v = T.rgb.get(c); if (!v) { const q = rgb01(c), y = q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11; T.rgb.set(c, v = q.map(k => lerp(k, y, cfg.mute))); } return v; };
   // near to far: a column only takes what stands above the things already in it
   for (const b of cityBlocks(T, ex, ez)) {
     const bx = b.x - ex, bz = b.z - ez, r = b.tree ? b.r : Math.hypot(b.w, b.d) / 2, dist = Math.hypot(bx, bz) || 1; if (dist > cfg.range + r) continue;
@@ -39,7 +40,7 @@ function panoPaint(cfg, ex, ey, ez) {
           if (b.tree) { const k = 0.7 + 0.5 * (Y / b.h); R *= k; g *= k; B *= k; }
           else if (dist < 520) {
             const fy = Y / 33, i = Math.floor(fy), k = Math.floor(u / 26), w = fy - i, q = u / 26 - k, id = ((k * 73 + i * 151 + (b.x | 0) * 7) % 97 + 97) % 97 / 97;
-            if (i === 0) { const sg = w > 0.72 && b.sign ? wall(b.sign) : null, e = 0.18 + N * 0.75; if (sg) { R = sg[0] * (0.7 + e); g = sg[1] * (0.7 + e); B = sg[2] * (0.7 + e); } else if (w < 0.72 && q > 0.08 && q < 0.92) { R = 0.16 + N * 0.62 * id; g = 0.18 + N * 0.5 * id; B = 0.2 + N * 0.33 * id; } }
+            if (i === 0) { const sg = w > 0.72 && b.sign ? wall(b.sign) : null, e = N * 0.95; if (sg) { R = sg[0] * (L[0] * 0.8 + e); g = sg[1] * (L[1] * 0.8 + e); B = sg[2] * (L[2] * 0.8 + e); } else if (w < 0.72 && q > 0.08 && q < 0.92) { R = 0.16 + N * 0.62 * id; g = 0.18 + N * 0.5 * id; B = 0.2 + N * 0.33 * id; } }
             else if (w > 0.28 && w < 0.78 && q > 0.2 && q < 0.8) { const on = N * (id > 0.52 ? 1 : 0.05); R = sky[0] * 0.24 * day + 0.03 + on * 0.95; g = sky[1] * 0.28 * day + 0.035 + on * 0.72; B = sky[2] * 0.33 * day + 0.05 + on * 0.4; }
           }
           put(o, R + (fog[0] - R) * fg, g + (fog[1] - g) * fg, B + (fog[2] - B) * fg, 255);

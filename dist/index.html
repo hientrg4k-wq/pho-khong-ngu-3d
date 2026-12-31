@@ -1143,18 +1143,18 @@ const GAME_CONFIG = Object.freeze({
     soft:9, lamps:Object.freeze({size:128, span:1280, reach:2.7, power:0.72, pool:0.66}),
     light:Object.freeze({sun:1.24, fill:0.87, gold:1}),
     // env: panorama for reflections (3a8-phanchieu.js), painted at most every `every` seconds after `step` units.
-    env:Object.freeze({width:512, height:128, every:0.4, step:36, range:900})
+    env:Object.freeze({mute:0.6, width:512, height:128, every:0.4, step:36, range:900})
   }),
   // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
   phone: Object.freeze({
     mid:Object.freeze({city:Object.freeze({mib:64, frame:2, near:240, ahead:1900, jump:220, lod:Object.freeze([620,1150])}),
       people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
       soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
-      env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
+      env:Object.freeze({mute:0.6, width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
     high:Object.freeze({city:Object.freeze({mib:80, frame:3, near:280, ahead:2100, jump:220, lod:Object.freeze([700,1300])}),
       people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
       soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
-      env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
+      env:Object.freeze({mute:0.6, width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
     ultra:Object.freeze({city:Object.freeze({mib:96, frame:3, near:300, ahead:2300, jump:220, lod:Object.freeze([760,1400])}),
       people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
       soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
@@ -7761,22 +7761,22 @@ vec3 lampGlint(vec3 p, vec3 r, float rough) {
   return vec3(1.0, 0.8, 0.52) * (pow(d, g) * (1.7 - rough) + pow(d, g * 0.12) * 0.12) * min(1.0, sqrt(down) * 1.5) * smoothstep(0.0, 0.06, min(e.x, e.y)) * uLampP.w;
 }`;
 // soft shadows: the further the thing that throws the shadow, the wider its edge. Two looks at the map with a deeper
-// comparison tell whether it is near (feet, cars), 4 m or 20 m away
+// comparison tell whether it is near (feet, cars), 4 m or 20 m away. The samples are not turned from pixel to pixel: that
+// left a fine net on cars and clothes
 const SOFT_GLSL = `
   if (uSoft > 0.0) {
-    float turn = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), away = 0.0, high = 0.0;
-    vec2 c = vec2(cos(turn), sin(turn)); mat2 spin = mat2(c, -c.y, c.x);
+    float away = 0.0, high = 0.0;
     for (int i = 0; i < 4; i++) {
-      vec2 o = spin * vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * uShadowTx * 3.2;
+      vec2 o = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * uShadowTx * 3.2;
       away += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o, z - 0.012), 0.0); high += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o * 1.7, z - 0.06), 0.0);
     }
     float k = uShadowK * smoothstep(0.0, 0.06, edge);
     if (high > 0.99) return 1.0 - k;   // deep in the shade of a building: nothing more to find out
-    float wide = 0.85 + 1.9 * away + 4.4 * high, sum = 0.0; int taps = away + high > 0.0 ? int(uSoft) : 4; z -= (wide - 0.85) * 0.00042;
+    float wide = 0.85 + 1.5 * away + 2.4 * high, sum = 0.0; int taps = away + high > 0.0 ? int(uSoft) : 4; z -= (wide - 0.85) * 0.00042;
     for (int i = 0; i < 12; i++) {
       if (i >= taps) break;
       float a = float(i) * 2.3999632, r = sqrt((float(i) + 0.5) / float(taps));
-      sum += textureLod(uShadow, vec3(s.xy + spin * vec2(cos(a), sin(a)) * r * wide * uShadowTx, z), 0.0);
+      sum += textureLod(uShadow, vec3(s.xy + vec2(cos(a), sin(a)) * r * wide * uShadowTx, z), 0.0);
     }
     return mix(1.0, sum / float(taps), k);
   }
@@ -7798,7 +7798,8 @@ function panoPaint(cfg, ex, ey, ez) {
   const row = (Y, t) => ((Y - ey) / t * 0.5 + 0.5) * H;
   // the street below the horizon
   for (let c = 0; c < W; c++) { const h = top[c] = Math.floor(H / 2); for (let j = 0; j < h; j++) put((j * W + c) * 4, road[0], road[1], road[2], 255); }
-  const wall = c => { let v = T.rgb.get(c); if (!v) T.rgb.set(c, v = rgb01(c)); return v; };
+  // a mirrored colour is paler than the thing itself: `mute` of the way to grey, or paint shows coloured stripes
+  const wall = c => { let v = T.rgb.get(c); if (!v) { const q = rgb01(c), y = q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11; T.rgb.set(c, v = q.map(k => lerp(k, y, cfg.mute))); } return v; };
   // near to far: a column only takes what stands above the things already in it
   for (const b of cityBlocks(T, ex, ez)) {
     const bx = b.x - ex, bz = b.z - ez, r = b.tree ? b.r : Math.hypot(b.w, b.d) / 2, dist = Math.hypot(bx, bz) || 1; if (dist > cfg.range + r) continue;
@@ -7822,7 +7823,7 @@ function panoPaint(cfg, ex, ey, ez) {
           if (b.tree) { const k = 0.7 + 0.5 * (Y / b.h); R *= k; g *= k; B *= k; }
           else if (dist < 520) {
             const fy = Y / 33, i = Math.floor(fy), k = Math.floor(u / 26), w = fy - i, q = u / 26 - k, id = ((k * 73 + i * 151 + (b.x | 0) * 7) % 97 + 97) % 97 / 97;
-            if (i === 0) { const sg = w > 0.72 && b.sign ? wall(b.sign) : null, e = 0.18 + N * 0.75; if (sg) { R = sg[0] * (0.7 + e); g = sg[1] * (0.7 + e); B = sg[2] * (0.7 + e); } else if (w < 0.72 && q > 0.08 && q < 0.92) { R = 0.16 + N * 0.62 * id; g = 0.18 + N * 0.5 * id; B = 0.2 + N * 0.33 * id; } }
+            if (i === 0) { const sg = w > 0.72 && b.sign ? wall(b.sign) : null, e = N * 0.95; if (sg) { R = sg[0] * (L[0] * 0.8 + e); g = sg[1] * (L[1] * 0.8 + e); B = sg[2] * (L[2] * 0.8 + e); } else if (w < 0.72 && q > 0.08 && q < 0.92) { R = 0.16 + N * 0.62 * id; g = 0.18 + N * 0.5 * id; B = 0.2 + N * 0.33 * id; } }
             else if (w > 0.28 && w < 0.78 && q > 0.2 && q < 0.8) { const on = N * (id > 0.52 ? 1 : 0.05); R = sky[0] * 0.24 * day + 0.03 + on * 0.95; g = sky[1] * 0.28 * day + 0.035 + on * 0.72; B = sky[2] * 0.33 * day + 0.05 + on * 0.4; }
           }
           put(o, R + (fog[0] - R) * fg, g + (fog[1] - g) * fg, B + (fog[2] - B) * fg, 255);

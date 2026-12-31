@@ -83,22 +83,22 @@ vec3 lampGlint(vec3 p, vec3 r, float rough) {
   return vec3(1.0, 0.8, 0.52) * (pow(d, g) * (1.7 - rough) + pow(d, g * 0.12) * 0.12) * min(1.0, sqrt(down) * 1.5) * smoothstep(0.0, 0.06, min(e.x, e.y)) * uLampP.w;
 }`;
 // soft shadows: the further the thing that throws the shadow, the wider its edge. Two looks at the map with a deeper
-// comparison tell whether it is near (feet, cars), 4 m or 20 m away
+// comparison tell whether it is near (feet, cars), 4 m or 20 m away. The samples are not turned from pixel to pixel: that
+// left a fine net on cars and clothes
 const SOFT_GLSL = `
   if (uSoft > 0.0) {
-    float turn = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), away = 0.0, high = 0.0;
-    vec2 c = vec2(cos(turn), sin(turn)); mat2 spin = mat2(c, -c.y, c.x);
+    float away = 0.0, high = 0.0;
     for (int i = 0; i < 4; i++) {
-      vec2 o = spin * vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * uShadowTx * 3.2;
+      vec2 o = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * uShadowTx * 3.2;
       away += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o, z - 0.012), 0.0); high += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o * 1.7, z - 0.06), 0.0);
     }
     float k = uShadowK * smoothstep(0.0, 0.06, edge);
     if (high > 0.99) return 1.0 - k;   // deep in the shade of a building: nothing more to find out
-    float wide = 0.85 + 1.9 * away + 4.4 * high, sum = 0.0; int taps = away + high > 0.0 ? int(uSoft) : 4; z -= (wide - 0.85) * 0.00042;
+    float wide = 0.85 + 1.5 * away + 2.4 * high, sum = 0.0; int taps = away + high > 0.0 ? int(uSoft) : 4; z -= (wide - 0.85) * 0.00042;
     for (int i = 0; i < 12; i++) {
       if (i >= taps) break;
       float a = float(i) * 2.3999632, r = sqrt((float(i) + 0.5) / float(taps));
-      sum += textureLod(uShadow, vec3(s.xy + spin * vec2(cos(a), sin(a)) * r * wide * uShadowTx, z), 0.0);
+      sum += textureLod(uShadow, vec3(s.xy + vec2(cos(a), sin(a)) * r * wide * uShadowTx, z), 0.0);
     }
     return mix(1.0, sum / float(taps), k);
   }
