@@ -12,7 +12,7 @@ const { openGame, checker } = require('./lib.js');
     let k = -1, st = null; for (let i = 0; i < cr.length && k < 0; i++) { st = street(i); if (st) k = i; } const q = cr[k];
     const face = () => { P.a = Math.atan2(q.y - P.y, q.x - P.x); };
     P.x = st[0]; P.y = st[1]; P.ez = 0; P.z = 0; P.vx = P.vy = 0; face(); window.ctl = {}; const m0 = G.money, v0 = CHE.m.reduce((a, b) => a + b, 0); let most = 0, up = 0;
-    for (let s = 0; s < 40 && LEO.got[q.id] === undefined; s++) {
+    for (let s = 0; s < 70 && LEO.got[q.id] === undefined; s++) {
       face(); const d = [Math.cos(P.a), Math.sin(P.a)]; window.ctl = { mx: d[0], my: d[1], jump: false }; run(14); const w = LEO.on ? leoWall(d[0], d[1]) : leoWall(d[0], d[1]);
       if (w && w[1] <= LEO_MAX) { P.jumpHeld = false; window.ctl.jump = true; run(1); window.ctl.jump = false; if (LEO.cl) up++; for (let i = 0; i < 600 && LEO.cl; i++) run(1); } most = Math.max(most, P.ez);
     }

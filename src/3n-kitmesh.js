@@ -175,10 +175,10 @@ function kitRowVN(o, ch) {
     // the house whose height is near the wanted one (3 nearest, then by seed)
     const sc = VN_HOUSES.map(nm => [nm, Math.abs(kitData(nm).size[1] * 10 - o.h)]).sort((a, b) => a[1] - b[1]);
     // the eight kinds built in code (3p2-nhamoi.js) stand among them, one lot in twenty-odd is still being built
-    const nw = ((sd * 40503) >>> 7) % 100, own = NM_LIST.filter(q => Math.abs(kitData(q).size[1] * 10 - o.h) < o.h * 0.38), nm = nw < 3 && o.h > 60 && o.h < 130 ? 'vn_dangxay' : nw < 42 && own.length ? own[(sd >>> 9) % own.length] : sc[(sd >>> 3) % 4][0], D = kitData(nm);
+    const nw = ((sd * 40503) >>> 7) % 100, own = NM_LIST.filter(q => Math.abs(kitData(q).size[1] * 10 - o.h) < o.h * 0.38), nm0 = nw < 3 && o.h > 60 && o.h < 130 ? 'vn_dangxay' : nw < 42 && own.length ? own[(sd >>> 9) % own.length] : sc[(sd >>> 3) % 4][0], nm = tvModel(o, sd, k) || nm0, D = kitData(nm);
     const sR = sw / D.size[0], sF = o.along / D.size[2], sY = 10 * clamp(o.h / (D.size[1] * 10), 0.85, 1.2) * (0.94 + rr * 0.12);
     const off = -o.across / 2 + sw * (k + 0.5), cx = o.cx + r[0] * off, cz = o.cz + r[1] * off, mz = (D.mn[2] + D.mx[2]) / 2, Y = o.y;
-    const paint = rr < 0.8 ? mix3(o.wall, white, rr < 0.5 ? 0.35 : 0.6) : white;
+    const paint = tvPaintWall(o, sd, rr < 0.8 ? mix3(o.wall, white, rr < 0.5 ? 0.35 : 0.6) : white);
     khPut(nm, cx + f[0] * mz * sF, Y - D.mn[1] * sY, cz + f[1] * mz * sF, r, f, sR, sY, sF, paint, o.roof, Object.assign({ vn: true, k, n, sd }, o));
     top = Math.max(top, D.size[1] * sY);
   }

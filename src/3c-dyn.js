@@ -1275,11 +1275,11 @@ function vanRiders(v) {
   const pd = v.driver === 'mate' && P.car === v && PASS.m && PASS.m.inCar === v ? PASS.m : null;
   if (pd) out.push(mo(pd));
   if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpDraw(), cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
-  if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
+  if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss && !e.look.bare, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
   if (v.taxi && P.car === v) { return [{ look: v.story[0], o: {} }, { seat: 2, look: P.look, o: { fp: fpDraw() } }]; }   // the player's taxi (6zz2-dienthoai.js)
   if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
-  if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
+  if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss && !e.look.bare, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
   if (troop > 0) {
     if (v.driver === 'ai' && !out.length) out.push({ look: v.army ? SOLDIER_SEAT[0] : drvLook(v), o: v.army ? { helmet: '#4f5d35' } : {} });

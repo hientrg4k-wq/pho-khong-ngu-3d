@@ -90,7 +90,7 @@ const hqJoinCost = H => H.tt ? (G.ttFriend ? 0 : TT_JOIN) : HQ_JOIN;
 function hireGangMate(idx) {
   if (mates.length >= MATE_MAX) return null;
   const D = idx === 'own' ? OWN.def : GANG_DEFS[idx]; if (!D) return null;
-  const used = mates.map(m => m.name), names = MATE_NAMES.filter(n => !used.includes(n));
+  const used = mates.map(m => m.name), pool = bvOf(D) ? bvOf(D).nick : MATE_NAMES, names = pool.filter(n => !used.includes(n));
   const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
   const m = makeAlly('mate', s.x, s.y, D.look ? D.look() : gangLook(D), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: D.cap });
   allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
@@ -181,7 +181,7 @@ document.getElementById('hqLeave').addEventListener('click', closeHQ);
 /* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
 function hqUpdate(dt) {
   if (ZG.on || G.state === 'title' || !P.active) return;
-  cbUpdate(dt); ciTick(dt); cbFire(dt);   // the bases and the bike yard (6zzf-cancu.js)
+  cbUpdate(dt); ciTick(dt); cbFire(dt); bvTick(dt);   // the bases and the bike yard (6zzf-cancu.js)
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750 || tcFallen(H.idx) || TC.st === 3 && TC.H === H && TC.s3) continue;

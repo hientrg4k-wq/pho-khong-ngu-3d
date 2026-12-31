@@ -830,7 +830,7 @@ function drawAllies3() {
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) });
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
-    if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
+    if (e.capCol && !e.look.bare) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true; if (e.act && !down && !(e.actAt > G.t)) o.act = e.act;
     o.vary = true; o.see = !o.gun && !e.tgt;
     o.ez = e.ez || 0; o.hp = e.hp; if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }

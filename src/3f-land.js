@@ -96,7 +96,7 @@ function buildPaddies() {
     G.flat(f.x0, f.y0, f.x1, f.y0 + 1.8, 0.24, earth); G.flat(f.x0, f.y1 - 1.8, f.x1, f.y1, 0.24, earth);
     G.flat(f.x0, f.y0 + 1.8, f.x0 + 1.8, f.y1 - 1.8, 0.24, earth); G.flat(f.x1 - 1.8, f.y0 + 1.8, f.x1, f.y1 - 1.8, 0.24, earth);
     if (f.k === 'flood') {
-      for (let row = 0; row < 3; row++) { const y = f.y0 + 24 + row * 32; G.flat(f.x0 + 8, y, f.x1 - 8, y + 1.3, 0.17, water); }
+      for (let row = 0; row < 3; row++) { const y = f.y0 + (f.y1 - f.y0) * (0.2 + row * 0.27); G.flat(f.x0 + 8, y, f.x1 - 8, y + 1.3, 0.17, water); }
       continue;
     }
     const rows = f.k === 'vegetables' ? 7 : f.k === 'orchard' ? 4 : 6;
