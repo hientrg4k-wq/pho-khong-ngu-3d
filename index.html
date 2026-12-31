@@ -739,6 +739,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
     <button class="btn ghost" id="pWeather">THỜI TIẾT: TỰ ĐỘNG</button>
     <button class="btn ghost" id="pSeason">MÙA: THEO THÁNG</button>
     <button class="btn ghost" id="pAssist">HỖ TRỢ LÁI: CÂN BẰNG</button>
+    <button class="btn ghost" id="pGunAim" aria-live="polite">NGẮM SÚNG</button>
     <button class="btn ghost" id="pFit">TRANG PHỤC: MẶC ĐỊNH</button>
     <button class="btn ghost" id="pFps">KHUNG HÌNH: CÂN BẰNG</button>
     <button class="btn ghost" id="pPace">NHỊP GAME: VỪA</button>
@@ -1128,6 +1129,10 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  gunAim: Object.freeze({
+    assist:0.075, auto:0.23, hold:1.28, attackBias:0.69, heldBias:0.54,
+    distanceBias:0.15, chest:11, maxRays:5, near:11, maxRange:400
+  }),
   expression: Object.freeze({phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
   autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
   mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
@@ -21077,7 +21082,23 @@ function overlayParts() {
     const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)';
     c.globalAlpha = P.aiming || L ? 1 : 0.7;
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; sungCross(c, sx, sy, L); c.strokeStyle = col; c.lineWidth = 1.8; sungCross(c, sx, sy, L); sungRing(c, sx, sy);
-    const p = !L && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
+    // Keep the original crosshair at the player's input. Small side marks
+    // identify the selected enemy without covering the centre or the hit marker.
+    const target = GUN_AIM.target;
+    if (target && target.state !== 'dead' && target.state !== 'down') {
+      const q = project(target.x, 11, target.y, _pp);
+      if (q && q.x > 0 && q.x < VW && q.y > 0 && q.y < VH) {
+        const r = clamp(VH*0.019,8,13);
+        c.save(); c.globalAlpha = 1; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+        for (let i=-1; i<=1; i+=2) {
+          const x = q.x+i*r;
+          c.moveTo(x+i*r*0.32,q.y-r*0.48); c.lineTo(x,q.y); c.lineTo(x+i*r*0.32,q.y+r*0.48);
+        }
+        c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 3.8; c.stroke();
+        c.strokeStyle = '#69ffe0'; c.lineWidth = 1.8; c.stroke(); c.restore();
+      }
+    }
+    const p = !L && !target && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
     if (p && Math.hypot(p.x - sx, p.y - sy) > 14) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(p.x, p.y, 3.6, 0, TAU); c.fill(); c.fillStyle = '#ffb23e'; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, TAU); c.fill(); }
     c.globalAlpha = 1;
     drawHitMark(c, sx, sy);
@@ -22096,7 +22117,7 @@ function weaponRestore(d) {
   P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
   if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
-function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; sungReset(); }
+function resetWeapons() { GUN_AIM.target=null; P.lock=null; P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; sungReset(); }
 function cycleWeapon(dir) {
   if (!P.active || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
@@ -22109,11 +22130,17 @@ function equipBest() { for (const k of WBEST.concat(WORDER)) if (P.ammo[k] > 0) 
 function autoSwitch() { if (P.weapon === 'fist' || P.ammo[P.weapon] <= 0) equipBest(); }
 
 /* ---------- aiming and shooting ---------- */
-function hostiles() {
-  const out = [];
-  for (const z of zombies) if (z.state !== 'dead') out.push(z);
-  if (G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
-  return out;
+// A saved preference is shared across sessions, independent of the save slots.
+const GUN_AIM = {mode:LOWEND ? 'auto' : 'assist', target:null, candidates:[], sight:{}};
+const GUN_AIM_MODES = ['off','assist','auto'];
+try {
+  const mode=localStorage.getItem('pkn-gun-aim');
+  if (GUN_AIM_MODES.includes(mode)) GUN_AIM.mode=mode;
+} catch (e) { /* storage may be unavailable */ }
+function setGunAim(mode) {
+  if (!GUN_AIM_MODES.includes(mode)) return;
+  GUN_AIM.mode=mode; GUN_AIM.target=null; P.lock=null;
+  try { localStorage.setItem('pkn-gun-aim',mode); } catch (e) { /* use the setting this session */ }
 }
 function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
@@ -22123,23 +22150,45 @@ function clearShot(x, y, t, owner) {
   const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
   return !!h && h.ent === t;
 }
-function findTarget(x, y, ang, cone, range) {
-  const c = [];
-  for (const t of hostiles()) {
-    const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
-    if (d > range || d < 1) continue;
-    const da = Math.abs(wrapAng(Math.atan2(dy, dx) - ang)); if (da > cone) continue;
-    c.push({ t, s: d * (1 + da * 2) });
+// Use the camera ray, not the facing of the avatar. Never move the camera
+// or change the point the player actually clicked (used by hit zones).
+function gunAimTarget(A,range) {
+  const cfg=GAME_CONFIG.gunAim, auto=GUN_AIM.mode==='auto', cone=auto?cfg.auto:cfg.assist;
+  const eye=CAM.eye, ray=A.ray, len=Math.hypot(...ray), list=GUN_AIM.candidates;
+  list.length=0;
+  const offer=(e,attacking,scale=1)=>{
+    if (e.state==='down' || e.state==='dead' || e.state==='surrender' || e.state==='run' ||
+        e.knockT>0 || e.gone || e.hp<=0 || (e.inCar && !e.inCar.biker)) return;
+    const d=dist(P.x,P.y,e.x,e.y);
+    if (d>range || d<cfg.near) return;
+    const x=e.x-eye[0], y=(e.ez||0)+cfg.chest*scale-eye[1], z=e.y-eye[2];
+    const dot=(ray[0]*x+ray[1]*y+ray[2]*z)/(len*Math.hypot(x,y,z));
+    const held=auto && GUN_AIM.target===e, direct=A.ent===e;
+    if (dot<=0 || (!direct && dot<Math.cos(cone*(held?cfg.hold:1)))) return;
+    const offset=Math.sqrt(Math.max(0,2-2*dot))/cone;
+    const score=direct?-1:(offset+cfg.distanceBias*d/range)*(attacking?cfg.attackBias:1)*(held?cfg.heldBias:1);
+    if (list.length===cfg.maxRays && score>=list[list.length-1].score) return;
+    let i=list.length;
+    while (i && score<list[i-1].score) { list[i]=list[i-1]; i--; }
+    list[i]={e,score,x,y,z};
+    if (list.length>cfg.maxRays) list.pop();
+  };
+  for (const z of zombies) offer(z,z.tgt===P || z.target===P,zScale(z));
+  for (const g of gangers) if (!friendlyCrew(g.crew) && (g.tgt===P || gangHostile(g) || rivalCrew(g.crew))) offer(g,g.tgt===P);
+  if (G.stars>0) for (const c of cops) offer(c,true);
+  for (const e of raiders) if (e.tgt===P || G.stars>0) offer(e,e.tgt===P);
+  if (ARMY.hostile) for (const e of soldiers) if (e.post && !e.riot && !e.nestSq) offer(e,true);
+  // Validate both lines every tick, including a retained lock. A bystander,
+  // a parked car or a wall can enter either line between two shots.
+  for (const {e,x,y,z} of list) {
+    if (!clearShot(P.x,P.y,e)) continue;
+    if (A.ent===e || aimTrace(Math.hypot(x,z)+cfg.chest,GUN_AIM.sight,[x,y,z]).ent===e) return e;
   }
-  if (!c.length) return null;
-  c.sort((a, b) => a.s - b.s);
-  // prefer a target nothing stands in front of (parked cars soak up bullets)
-  for (let k = 0; k < Math.min(4, c.length); k++) if (clearShot(x, y, c[k].t)) return c[k].t;
   return null;
 }
 // holding a gun up (right mouse, shooting, or the shot still cooling down)
 function gunAiming() { return !P.car && P.aiming && !WEAP[P.weapon].melee && P.downT <= 0; }
-// where the mouse points (the user asked: no auto-aim, the shot goes where the mouse is): the
+// Manual reference point used in all three settings: the
 // cursor without a locked pointer, else the crosshair at the centre of the screen (touch too)
 const AIMPT = { x: 0, y: 0, h: 0, ent: null, kind: null, sx: 0, sy: 0, hx: 1, hy: 0 };
 function aimScreen() {
@@ -22158,9 +22207,13 @@ function screenRay(sx, sy) {
 function vehTop(v) { const t = v.type; return t === 'bus' ? 32 : t === 'van' ? 27 : t === 'moto' ? 13 : 16; }
 // cast the screen point into the world: the first person, car, wall or bit of ground it meets.
 // Walls and people between the camera and the player do not count (the camera may sit by a wall).
-function aimTrace(range) {
-  const s = aimScreen(), d = screenRay(s[0], s[1]), e = CAM.eye, A = AIMPT;
-  A.sx = s[0]; A.sy = s[1]; A.ent = A.kind = null;
+function aimTrace(range, A=AIMPT, direction=null) {
+  const e=CAM.eye;
+  if (!direction) {
+    const s=aimScreen(); A.sx=s[0]; A.sy=s[1]; direction=screenRay(A.sx,A.sy);
+  }
+  const d=A.ray=direction;
+  A.ent=A.kind=null;
   const hm = Math.hypot(d[0], d[2]);
   if (hm < 1e-4) { A.x = e[0]; A.y = e[2]; A.h = 0; A.hx = Math.cos(CAM.yaw); A.hy = Math.sin(CAM.yaw); return A; }
   const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
@@ -22185,15 +22238,22 @@ function aimTrace(range) {
 }
 function computeAim(c) {
   // the gun (and a blade or a bottle) points at the world point under the mouse, or under the
-  // crosshair in the middle of the screen; nothing snaps onto targets any more. On a touch
+  // crosshair in the middle of the screen before applying optional gun assistance. On a touch
   // screen a blade simply strikes the way the character faces.
-  const w = WEAP[P.weapon], range = Math.min(w.range, w.scope || w.sp === 'rocket' ? 1500 : 400);
+  const w = WEAP[P.weapon], range = Math.min(w.range, w.scope || w.sp === 'rocket' ? 1500 : GAME_CONFIG.gunAim.maxRange);
   let ang;
+  const assist=P.aiming && GUN_AIM.mode!=='off' && isGun(P.weapon) && !w.scope && !w.sp && !LEO.on;
+  if (!assist) GUN_AIM.target=null;
   if (IN.touch && w.melee) { ang = P.a; P.lock = null; }
   else {
     const A = aimTrace(range + CAM.dist + 120);
     ang = dist(A.x, A.y, P.x, P.y) < 18 ? Math.atan2(A.hy, A.hx) : Math.atan2(A.y - P.y, A.x - P.x);
-    P.lock = A.ent && (A.kind === 'zombie' || A.kind === 'cop' || (A.kind === 'ally' && (raiders.includes(A.ent) || (A.ent.crew && !friendlyCrew(A.ent.crew))))) ? A.ent : null;
+    if (assist) {
+      P.lock=GUN_AIM.target=gunAimTarget(A,range);
+      if (P.lock && P.lock!==A.ent) ang=Math.atan2(P.lock.y-P.y,P.lock.x-P.x);
+    } else {
+      P.lock = A.ent && (A.kind === 'zombie' || A.kind === 'cop' || (A.kind === 'ally' && (raiders.includes(A.ent) || (A.ent.crew && !friendlyCrew(A.ent.crew))))) ? A.ent : null;
+    }
   }
   P.aimYaw = ang;
   // where a shot would land now: the laser sight points there (a wall in the way stops it short)
@@ -22381,6 +22441,7 @@ function combatUpdate(dt, c) {
   if (P.fireQ > 0) P.fireQ -= dt;
   sungTick(dt); voTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
+  if (P.car || P.downT>0 || G.over || !P.active || !isGun(P.weapon)) GUN_AIM.target=null;
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
   const w = WEAP[P.weapon];
@@ -49196,8 +49257,8 @@ function menuState() {
 function fillKeys() {
   const touch = IN.touch || LOWEND;
   const rows = touch
-    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['HÀNH TRÌNH', 'Chạm ô dưới bản đồ nhỏ để xem việc nên làm tiếp, phần thưởng, trả nợ'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Bắn vào tâm ngắm giữa màn hình (không tự ngắm), nhân vật quay theo; vừa giữ vừa vuốt để xoay tâm ngắm'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp); cầm pháp thuật thì đổi chiêu · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên · quay mặt vào tường nhà thì LEO LÊN MÁI (NÚP ở mép mái để leo xuống)'], ['ĐỒ · BĂNG', 'Chế đồ từ những thứ nhặt được · dùng băng gạc để hồi máu'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['ĐÈN · NHÁY', 'ĐÈN: đổi kiểu đèn xe (ngồi ghế phụ thì thành nút ĐỔI GHẾ) · NHÁY: giữ để nháy pha xin đường'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
-    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn vào chỗ chuột chỉ (khóa chuột: tâm ngắm giữa màn hình), nhân vật tự quay về đó; không tự ngắm · trong xe: bắn từ xe (xe máy có đao thì chém)'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X khi đi bộ: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['H', 'Mở HÀNH TRÌNH: việc nên làm tiếp, phần thưởng, trả nợ'], ['N', 'Mở 3 việc hằng ngày'], ['U', 'Mở ĐIỆN THOẠI: danh bạ, tin nhắn, gọi taxi, sổ tay'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Khi đi bộ: giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp); cầm pháp thuật thì đổi chiêu · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['E · Q (KHI LÁI)', 'E: đổi kiểu đèn (tự động, cốt, pha, sương mù, tắt) · Q: giữ để nháy pha xin đường'], ['Z · C · X (KHI LÁI)', 'Xi nhan trái · xi nhan phải · đèn khẩn cấp'], ['C (NGỒI GHẾ PHỤ)', 'Đổi sang ghế khác trong xe'], ['R', 'Đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B (KHI LÁI)', 'Giữ để bóp còi: người đi đường giật mình tránh ra'], ['B (KHI ĐI BỘ)', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến · phím + và − hoặc cuộn chuột để phóng to, thu nhỏ'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
+    ? [['CẦN ĐI BỘ', 'Kéo bên trái màn hình để đi'], ['GA · PHANH', 'Trong xe: giữ GA để chạy, giữ PHANH để phanh rồi lùi'], ['TRÁI · PHẢI', 'Trong xe: giữ bên trái/phải của tấm lái góc trái; trượt ngón để đổi hướng'], ['CẤP', 'Chạm ô CẤP ở góc phải để học kỹ năng lái xe, đánh nhau, buôn bán'], ['HÔM NAY', 'Chạm để xem 3 việc hằng ngày'], ['HÀNH TRÌNH', 'Chạm ô dưới bản đồ nhỏ để xem việc nên làm tiếp, phần thưởng, trả nợ'], ['TOÀN MÀN HÌNH', 'Tự bật khi bấm CHƠI; nút ⛶ góc trên hoặc trong menu tạm dừng'], ['VUỐT PHẢI', 'Vuốt nửa phải màn hình để nhìn xung quanh; tâm ngắm giữa màn hình xoay theo'], ['XE', 'Lên xe, xuống xe, cướp xe'], ['ĐỠ', 'Giữ để đỡ đòn khi tay không hoặc cầm đao · giơ đúng lúc dấu ! đỏ thì hất đòn, chạm ĐẤM để quật ngã'], ['GHẾ PHỤ · NHỜ LÁI · TỰ LÁI', 'Khi có đàn em: sang ghế phụ, chọn điểm đến trên bản đồ, xe đi trước dẫn đường, đàn em lái tới đó · TỰ LÁI để cầm lái lại'], ['BẮN · ĐẤM', 'Giữ BẮN và vuốt để chỉnh hướng · chọn mức ngắm súng khi đi bộ trong CÀI ĐẶT'], ['NẠP', 'Nạp đạn (hết băng thì súng tự nạp); cầm pháp thuật thì đổi chiêu · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['ĐỔI', 'Đổi vũ khí (cả khi trong xe) · giữ lâu để mở túi, chọn theo tên'], ['BẮN (TRONG XE)', 'Có súng thì bắn từ xe, xe máy có đao thì chém; tự nhắm kẻ địch gần nhất'], ['NHẢY', 'Nhảy lên · quay mặt vào tường nhà thì LEO LÊN MÁI (NÚP ở mép mái để leo xuống)'], ['ĐỒ · BĂNG', 'Chế đồ từ những thứ nhặt được · dùng băng gạc để hồi máu'], ['NÚP', 'Đứng sát tường hoặc xe đỗ rồi chạm để núp (nút sáng xanh) · kéo cần sang hai bên để trượt dọc chỗ núp · giữ BẮN để ló ra bắn, thả ra thì núp lại · chạm lần nữa hoặc đi ra xa để thôi'], ['ĐỘI', 'Vào tiệm súng / salon xe / cơ sở làm ăn / gara căn cứ · rủ người đứng cạnh làm đồng đội · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · trong xe: đổi lệnh 2 xe đàn em (hộ tống, bám sau, tấn công)'], ['DRIFT', 'Đang chạy nhanh thì vừa rẽ vừa giữ để trượt ngang ôm cua; giữ ga để duy trì, rẽ ngược để thoát'], ['NITRO', 'Giữ để tăng tốc; drift để nạp lại nhanh'], ['CÒI · ĐÀI', 'Bóp còi, đổi đài radio'], ['ĐÈN · NHÁY', 'ĐÈN: đổi kiểu đèn xe (ngồi ghế phụ thì thành nút ĐỔI GHẾ) · NHÁY: giữ để nháy pha xin đường'], ['BẢN ĐỒ', 'Chạm bản đồ nhỏ để mở'], ['GỌI BĂNG', 'Đã vào băng: menu tạm dừng → GỌI BĂNG, một xe đàn em lái tới đi cùng anh']]
+    : [['W A S D', 'Lái xe hoặc đi bộ theo hướng camera'], ['CHUỘT', 'Rê chuột để nhìn xung quanh (chưa khóa chuột thì giữ chuột trái và kéo) · tâm ngắm đi theo chuột'], ['CHUỘT TRÁI · NUM 0', 'Bắn theo tâm ngắm · chọn mức ngắm súng khi đi bộ trong CÀI ĐẶT · trên xe máy có đao thì chém'], ['CHUỘT PHẢI · NUM DEL', 'Giữ để giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ · tay không hoặc cầm đao: ĐỠ ĐÒN, giơ đúng lúc dấu ! đỏ thì hất đòn, đánh ngay để quật ngã'], ['SPACE', 'Nhảy khi đi bộ · quay mặt vào tường nhà thì LEO LÊN MÁI (CTRL ở mép mái để leo xuống)'], ['I · X', 'I: chế đồ từ vải, sắt vụn, cồn, linh kiện nhặt được · X khi đi bộ: dùng băng gạc, hồi nửa cây máu'], ['SHIFT TRÁI', 'Chạy nhanh khi đi bộ · NITRO khi lái xe'], ['P', 'Mở cấp độ và kỹ năng'], ['H', 'Mở HÀNH TRÌNH: việc nên làm tiếp, phần thưởng, trả nợ'], ['N', 'Mở 3 việc hằng ngày'], ['U', 'Mở ĐIỆN THOẠI: danh bạ, tin nhắn, gọi taxi, sổ tay'], ['CTRL', 'Ngồi xuống / đứng dậy (ngồi thì đi chậm, bắn chính xác hơn) · đứng sát tường hoặc xe đỗ thì NÚP: A/D trượt dọc chỗ núp, giữ chuột phải hoặc bắn để ló ra, thả ra thì núp lại; đi ra xa, chạy, nhảy hoặc Ctrl lần nữa để thôi núp'], ['Q · NUM 1 / E · NUM 3', 'Khi đi bộ: giữ để nhìn sang trái / phải'], ['NUM 8 / NUM 5', 'Chúi người về trước / ngả người ra sau'], ['NUM 4 / NUM 6', 'Nghiêng trái / phải · khi đang ngắm thì xoay góc nhìn (và tâm ngắm)'], ['Y', 'Nạp đạn (hết băng thì súng tự nạp); cầm pháp thuật thì đổi chiêu · ngắm vào đầu gây sát thương hơn gấp đôi, bắn vào chân làm địch khựng lại'], ['TAB · CUỘN CHUỘT', 'Đổi vũ khí (cả khi trong xe) · giữ Tab để mở túi, chọn theo tên'], ['SPACE · NUM + (KHI LÁI)', 'Phanh tay. Lái nhanh mà vừa rẽ vừa giữ thì drift; giữ ga để duy trì, bẻ ngược hoặc nhả ga để thoát'], ['G', 'Vào tiệm súng / salon xe / cơ sở làm ăn của băng / gara căn cứ của cốt truyện (đứng trong vòng trước cửa) · rủ người đứng cạnh làm đồng đội (tối đa 5) · gọi lính ở căn cứ đi cùng · không cạnh ai thì ra lệnh đội đứng giữ / đi theo · khi phá hang Núi Xác Sống: ra lệnh tổ lính (đi theo, giữ chỗ, chiếm cửa hang) · khi lái xe: đổi lệnh 2 xe đàn em (hộ tống: 1 xe đi trước, 1 xe chặn hậu · bám sau · tấn công) · ở lán bãi xe Trẻ Trâu: gia nhập băng'], ['V', 'Đổi góc nhìn: gần, xa, trên cao, thứ nhất (nhìn bằng mắt nhân vật, trong xe thì từ ghế lái)'], ['F', 'Lên xe, xuống xe (cửa xe mở, nhân vật bước lên/xuống), cướp xe · có đàn em đứng gần: anh ngồi ghế phụ, 1 đàn em lái hộ · nhận việc khi được giao'], ['2 · T', 'Trong xe: đổi ghế với đàn em (anh tự lái / đàn em lái hộ; đứng cạnh ô tô trống bấm T để vào cửa phụ) · chọn điểm đến trên bản đồ (M): xe đi trước dẫn đường, đàn em lái theo sau tới đó · ngồi ghế phụ vẫn bắn được · bấm 2 lần nữa để tự lái, F để xuống xe'], ['E · Q (KHI LÁI)', 'E: đổi kiểu đèn (tự động, cốt, pha, sương mù, tắt) · Q: giữ để nháy pha xin đường'], ['Z · C · X (KHI LÁI)', 'Xi nhan trái · xi nhan phải · đèn khẩn cấp'], ['C (NGỒI GHẾ PHỤ)', 'Đổi sang ghế khác trong xe'], ['R', 'Đổi đài radio'], ['O', 'Bật / tắt pô nổ (nhả ga thì pô nổ lụp bụp tới khi xe dừng)'], ['B (KHI LÁI)', 'Giữ để bóp còi: người đi đường giật mình tránh ra'], ['B (KHI ĐI BỘ)', 'Dựng rào chắn (Đêm Zombie, nhiệm vụ cốt truyện)'], ['K · L', 'Đại chiến băng đảng: K gọi quân đội dẹp loạn · L gọi tiếp viện cho băng của anh (khi đã vào băng)'], ['L', 'Đã vào băng: gọi điện cho băng (' + fmtMoney(PHONE_COST) + '), một xe đàn em lái tới, đi cùng anh và đánh băng khác đang đuổi anh trong ' + PHONE_STAY / 60 + ' phút (mỗi lần gọi cách nhau ' + PHONE_CD + ' giây)'], ['M', 'Bản đồ, đặt điểm đến · phím + và − hoặc cuộn chuột để phóng to, thu nhỏ'], ['ESC', 'Tạm dừng, đóng bản đồ/menu/gara · đang toàn màn hình: 1 lần đóng bản đồ/menu, 2 lần nhanh thoát toàn màn hình']].concat(NET.room ? [['1 – 5', 'Nói nhanh với người chơi khác (trong xe, phím 2 là đổi ghế)'], ['J', 'Vào cuộc đua bạn bè vừa mở']] : []);
   if (touch && NET.room) rows.push(['NÓI', 'Gửi câu nói nhanh cho người chơi khác']);
   const html = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
   document.querySelectorAll('[data-keys]').forEach(el => { el.innerHTML = html; });
@@ -49223,7 +49284,7 @@ function openPause() {
   evRefresh(); showScreen('evScreen', false); showScreen('storyScreen', false); storyLabel();
   $('pOwn').hidden = !G.own;
   $('pTeam').hidden = !mates.length; if (mates.length) $('pTeam').textContent = 'GIẢI TÁN ĐỒNG ĐỘI (' + mates.length + ')';
-  $('pHelpBox').hidden = true; $('pSetBox').hidden = true; $('pSet').setAttribute('aria-expanded', 'false'); $('pSet').textContent = 'CÀI ĐẶT ▾'; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
+  $('pHelpBox').hidden = true; $('pSetBox').hidden = true; $('pSet').setAttribute('aria-expanded', 'false'); $('pSet').textContent = 'CÀI ĐẶT ▾'; updateRadioLabel(); updateGfxLabel(); updateWeatherLabel(); updateSeasonLabel(); updateAssistLabel(); updateGunAimLabel(); updateFitLabel(); updateFpsLabel(); fillPlayerList(); showEmoteMenu(false);
   showScreen('pause', true);
   if (!IN.touch) $('resumeBtn').focus();
 }
@@ -49388,6 +49449,16 @@ $('pAssist').addEventListener('click', () => {
   try { localStorage.setItem('pkn-assist', DRIVE.pick); } catch (e) { /* ignore */ }
   updateAssistLabel(); sfxClick();
 });
+const GUN_AIM_NAMES = {off:'TẮT', assist:'HỖ TRỢ', auto:'TỰ ĐỘNG'};
+function updateGunAimLabel() {
+  $('pGunAim').textContent = 'NGẮM SÚNG · ' + GUN_AIM_NAMES[GUN_AIM.mode];
+}
+$('pGunAim').addEventListener('click', () => {
+  const modes = Object.keys(GUN_AIM_NAMES);
+  setGunAim(modes[(modes.indexOf(GUN_AIM.mode)+1) % modes.length]);
+  updateGunAimLabel(); sfxClick();
+});
+updateGunAimLabel();
 // outfit: MẶC ĐỊNH -> each outfit from the user's pictures (FITS in 3c-dyn.js); saved as pkn-fit.
 // While in a gang the gang's clothes stay on and the outfit waits in G.ownLook.
 const FIT = { pick: (() => { try { const k = localStorage.getItem('pkn-fit'); return k && FITS[k] ? k : 'none'; } catch (e) { return 'none'; } })() };
