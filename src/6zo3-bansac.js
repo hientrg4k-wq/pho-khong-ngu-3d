@@ -68,7 +68,7 @@ function bsGhe(g, x, z, a, L, W, col, load, r) {
 function bsPalm(ch, x, z, h, a, seed) {
   const g = ch.g.solid, bark = rgb01('#8a7560'), top = [x + Math.cos(a) * h * 0.28, h, z + Math.sin(a) * h * 0.28], mid = [x + Math.cos(a) * h * 0.09, h * 0.55, z + Math.sin(a) * h * 0.09];
   tube(g, [x, -8, z], mid, 1.5, 1.1, 7, bark); tube(g, mid, top, 1.1, 0.8, 7, bark); for (let k = 0; k < 4; k++) g.ico(top[0] + Math.cos(k * 1.6) * 1.5, h - 1.6, top[2] + Math.sin(k * 1.6) * 1.5, 1.25, rgb01('#7a8f3a'), 1.1);
-  if (LEAF.on) { const c = leafCol(rgb01('#5f8f3a'), 1.15); for (let k = 0; k < (LOWEND ? 8 : 12); k++) palmFrond(ch.g.leaf, top, seed + k * 2.39996, 27 + (k % 3) * 3, k, c); }
+  if (LEAF.on) { const c = leafCol(rgb01('#4c7436'), 0.72); for (let k = 0; k < (LOWEND ? 8 : 12); k++) palmFrond(ch.g.leaf, top, seed + k * 2.39996, 27 + (k % 3) * 3, k, c); }
 }
 function bsLotus(g, x, z, y, n, rnd) { const pad = rgb01('#4a8a48'), pad2 = rgb01('#5f9f50'), pink = rgb01('#e88ab0'); for (let k = 0; k < n; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 16, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; g.cyl(px, pz, y, y + 0.16, 1.5 + rnd() * 1.1, 7, k % 2 ? pad : pad2, k % 2 ? pad : pad2); if (k % 5 === 0) { g.cyl(px, pz, y, y + 2.4, 0.14, 4, pad); g.ico(px, y + 3, pz, 0.95, pink, 1.2); } } }
 // the water buffalo: one smooth model, drawn where BS.trau says (nvModels, nvDraw in 6zo-nguoiviet.js)

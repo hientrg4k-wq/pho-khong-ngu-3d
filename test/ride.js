@@ -42,6 +42,7 @@ const { openGame, checker } = require('./lib');
     const m1 = makeAlly('mate', bike.x + 12, bike.y, { shirt: '#3a7bd5', pants: '#222', skin: '#e2b48c', hair: '#111', hat: false }, { name: 'Tuấn', spd: 132 });
     allyGive(m1, 'pistol'); m1.inf = true; mates.push(m1); step(3);
     res.onBike = m1.inCar === bike && !!bike.passenger && bike.passenger.mate === m1;
+    clear(500);   // (no parked bikes in the line of fire)
     const fs3 = freeSpotNear(bike.x, bike.y, 120, 160, false), cr3 = foeAt(fs3.x, fs3.y);
     const ms0 = G.mateCarShots || 0; step(60 * 3);
     res.mateShots = (G.mateCarShots || 0) - ms0;
