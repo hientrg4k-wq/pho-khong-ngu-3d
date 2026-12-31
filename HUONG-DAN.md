@@ -1083,11 +1083,12 @@ Chỉ có khi mở game qua link Claude artifact.
 
 ## Đồ họa
 
-Bấm **Esc** hoặc chạm **Ⅱ** để tạm dừng. Mỗi lần bấm **ĐỒ HỌA**, game chuyển sang mức kế tiếp theo thứ tự **TỰ ĐỘNG → CAO → ULTRA → VỪA → THẤP** rồi quay về **TỰ ĐỘNG**.
+Bấm **Esc** hoặc chạm **Ⅱ** để tạm dừng. Bấm **ĐỒ HỌA** để chuyển qua **TỰ ĐỘNG → LAPTOP FHD → CAO → ULTRA → VỪA → THẤP** rồi quay về **TỰ ĐỘNG**. Trên điện thoại, danh sách bỏ qua **LAPTOP FHD**.
 
 | Mức | Hiệu ứng và độ chi tiết |
 | --- | --- |
 | **TỰ ĐỘNG** | Game chọn mức phù hợp với thiết bị và hiện mức đang dùng trong ngoặc. |
+| **LAPTOP FHD** | Giới hạn cảnh 3D ở khoảng 2,07 triệu điểm ảnh, giữ độ nét giao diện. Tự động chọn khi trình duyệt báo RTX 3050. Nếu trình duyệt ẩn tên GPU, có thể chọn thủ công. |
 | **THẤP** | Giảm mật độ xe và người, tắt bóng đổ và hiệu ứng phản chiếu trên đường ướt. |
 | **VỪA** | Có bóng đổ dưới nắng, ánh đèn tỏa sáng, sóng nước và phản chiếu trên đường ướt. |
 | **CAO** | Tầm nhìn xa hơn, phố đông hơn, bóng đổ rõ hơn. Trên máy tính, game tải thêm ảnh bề mặt độ nét cao và có thể mô phỏng nhà cửa, cây ven đường phản chiếu trên xe. |

@@ -1109,7 +1109,7 @@ function updateGfxLabel() {
   $('pGpu').textContent = [LOWEND ? 'Di động' : n, CW + ' × ' + CH, CITY_ENV.api ? 'Phản chiếu Three.js · ' + CITY_ENV.api : 'WebGL2'].filter(Boolean).join(' · ');
 }
 $('pGfx').addEventListener('click', () => {
-  const order = ['auto', 'high', 'ultra', 'mid', 'low'];
+  const order = LOWEND ? ['auto', 'high', 'ultra', 'mid', 'low'] : ['auto', 'laptop', 'high', 'ultra', 'mid', 'low'];
   GFX.pick = order[(order.indexOf(GFX.pick) + 1) % order.length]; gfxApply();
   try { localStorage.setItem('pkn-gfx', GFX.pick); } catch (e) { /* ignore */ }
   desktopSkipAA = false; desktopSmooth = 0; FPSM.cap = 9; FPSM.capT = 0;

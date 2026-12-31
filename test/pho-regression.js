@@ -19,20 +19,38 @@ url.searchParams.delete('ben');
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
     page.setDefaultTimeout(360000);
-    await page.addInitScript(()=>{
+    const laptop=!!process.env.PHO_LAPTOP;
+    await page.addInitScript(laptop=>{
       window.NO_MODAU=true;
       let seed=17;
       Math.random=()=>(seed=seed*16807%2147483647)/2147483647;
-      localStorage.setItem('pkn-gfx','mid');
+      localStorage.setItem('pkn-gfx',laptop?'laptop':'mid');
       const raf=window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame=f=>{
         if(f.name==='loop'){window.regReady=true;return 1;}
         return raf(f);
       };
-    });
+    },laptop);
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.regReady && DET.ready && RP3.ready && RP3.head.ok);
     assert.equal(await page.evaluate(()=>GUN_AIM.mode),phone?'auto':'assist');
+    if (laptop) {
+      const profile=await page.evaluate(()=>{
+        const before=GFX.pick;
+        const names=[];
+        for(let i=0;i<(LOWEND?5:6);i++) { $('pGfx').click(); names.push(GFX.pick); }
+        return {before,after:GFX.pick,names,saved:localStorage.getItem('pkn-gfx'),
+          high:GFX.level==='high',laptop:!!gfx().laptop,cap:gfx().pixels,actual:CW*CH};
+      });
+      console.log('profile',profile);
+      assert.equal(profile.names.includes('laptop'),!phone);
+      assert.equal(profile.laptop,!phone);
+      assert.equal(profile.high,!phone);
+      assert.equal(profile.before,phone?'auto':'laptop');
+      assert.equal(profile.saved,profile.before);
+      assert.equal(profile.after,profile.before);
+      assert.ok(profile.actual<=profile.cap+2000);
+    }
     const activate=selector=>phone?page.locator(selector).tap():page.click(selector);
     await activate('#playBtn');
     const begin=await page.evaluate(()=>{

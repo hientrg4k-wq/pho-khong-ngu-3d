@@ -1,6 +1,10 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  laptop: Object.freeze({
+    pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
+    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43
+  }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
     reduced:0.32, kneeDip:0.119, fall:0.45, stand:0.72, settleClip:1.55,

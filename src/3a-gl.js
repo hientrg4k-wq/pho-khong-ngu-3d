@@ -13,6 +13,7 @@ if (gl) {
   try { const e = gl.getExtension('WEBGL_debug_renderer_info'); GFX.gpu = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); } catch (e) { /* hidden by the browser */ }
   if (!LOWEND) {
     if (/swiftshader|llvmpipe|software|basic render/i.test(GFX.gpu)) GFX.auto = 'low';
+    else if (/\bRTX\s*3050\b/i.test(GFX.gpu)) GFX.auto = 'laptop';
     else if (/nvidia|geforce|rtx|gtx|quadro|radeon.{0,8}(rx|pro)|apple m\d|arc\(tm\) a|intel.{0,12}arc/i.test(GFX.gpu)) GFX.auto = 'high';
   }
   gfxApply();

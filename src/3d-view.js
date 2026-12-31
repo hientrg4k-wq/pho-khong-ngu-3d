@@ -13,6 +13,7 @@ function resize() {
   VW = Math.max(1, window.innerWidth); VH = Math.max(1, window.innerHeight);
   DPR = Math.min(2, Math.min(2, window.devicePixelRatio || 1) * QUAL);
   // Keep DOM and HUD at native CSS resolution, cap only the expensive 3-D layer.
+  if (GFX.laptop) DPR = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(gfx().pixels / (VW * VH))) * QUAL;
   if (LOWEND) DPR = Math.min(DPR, Math.sqrt(gfx().pixels / (VW * VH)));
   CW = Math.max(1, Math.round(VW * DPR)); CH = Math.max(1, Math.round(VH * DPR));
   if (cv.width !== CW) cv.width = CW; if (cv.height !== CH) cv.height = CH;
