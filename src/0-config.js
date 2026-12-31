@@ -79,6 +79,13 @@ const GAME_CONFIG = Object.freeze({
     impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
     quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
   }),
+  // Băng đảng ngoài phố. onlyBack: chỉ đánh khi người chơi (hoặc đồng đội) đánh người của họ trước;
+  // va vào, chĩa súng, lấy xe, vào nhà, xịt tường thì họ chỉ nói. Cảnh đánh nhau trong nhiệm vụ giữ nguyên.
+  // hq: ô phố của bốn trụ sở [cột, hàng, mép trên T / mép dưới B]. gap: hai nhóm khác băng đi tuần cách nhau ít nhất.
+  gangs: Object.freeze({
+    onlyBack:true, grumble:8, gap:700,
+    hq:Object.freeze([[2, 1, 'B'], [11, 11, 'B'], [11, 2, 'T'], [2, 12, 'B']])
+  }),
   // Người đi đường bị đánh: chịu được vài đòn rồi mới ngã, và biết đánh lại (6zzs2-danhlai.js).
   pedFight: Object.freeze({
     hp:90, rest:12, getUp:0.5,        // sức chịu đòn (đấm thẳng trừ 18, đá trừ 35), nghỉ rest giây thì hồi lại

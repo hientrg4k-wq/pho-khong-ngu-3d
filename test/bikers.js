@@ -210,7 +210,7 @@ const { openGame, checker } = require('./lib');
     }
     // the player takes a parked bike under their noses: the gang comes for them
     const pb = BLOT.bikes.find(v => !v.riders.length);
-    if (pb && BLOT.crew) { P.x = pb.x + 20; P.y = pb.y; cam.x = P.x; cam.y = P.y; BLOT.goT = 9999; enterCar(pb); step(30); res.lot.stole = BLOT.crew.hate > 0; exitCar(true); step(5); }
+    if (pb && BLOT.crew) { P.x = pb.x + 20; P.y = pb.y; cam.x = P.x; cam.y = P.y; BLOT.goT = 9999; enterCar(pb); step(30); res.lot.stole = BLOT.crew.irkT > 0 && BLOT.crew.hate <= 0; exitCar(true); step(5); }
     clearGangs(); clearCars();
     // ---- drawing: bikes, riders with weapons, a bottle in the air ----
     if (q) { const v = q.bikes[1] || q.bikes[0]; cam.x = v.x; cam.y = v.y; P.x = v.x + 60; P.y = v.y + 60; if (v.riders[0]) v.riders[0].swingT = 0.2; throwBottle(P.x, P.y, 1, WEAP.bottle, 'player', 100); }
@@ -234,7 +234,7 @@ const { openGame, checker } = require('./lib');
   c.check('bãi xe: xe máy đỗ trong ô, băng đứng dưới mái che', r.lot.bikes >= 8 && r.lot.inLot === r.lot.bikes && r.lot.crew >= 4 && r.lot.shed >= 3, r.lot);
   c.check('băng đi bộ ra lấy xe, lên xe, cả tốp chạy ra đại lộ', r.lot.out === 1 && r.lot.n >= 2 && r.lot.riders >= 3 && r.lot.left === r.lot.n && r.lot.ave, r.lot);
   c.check('tốp về bãi: dựng xe vào ô, xuống xe đứng ở bãi', r.lot.park && r.lot.done && r.lot.ins === 1 && r.lot.parked >= r.lot.bikes - 1 && r.lot.home >= 3, r.lot);
-  c.check('lấy xe trong bãi trước mặt băng thì bị đánh', r.lot.stole, r.lot);
+  c.check('lấy xe trong bãi trước mặt băng thì bị chửi, không bị đánh', r.lot.stole, r.lot);
   c.check('Trẻ Trâu gặp băng khác: la ó ném chai, xuống xe đánh nhau', r.rum.ok && r.rum.started === 1 && r.rum.jeer && r.rum.off >= 2 && r.rum.end && r.rum.noWar, r.rum);
   c.check('trận trên đường có bên thắng, bên thua bỏ chạy', r.rum.tt + r.rum.rv === 1 && (r.rum.rv ? r.rum.after === 'flee' : r.rum.after > 150), r.rum);
   c.check('băng khác lái xe từ đại lộ tới đánh bãi xe (ngoài tầm nhìn)', r.raid.called && r.raid.men >= 4 && r.raid.cars >= 1 && r.raid.carsFar, r.raid);

@@ -39,7 +39,7 @@ const { openGame, checker } = require('./lib.js');
     step(2); res.obj = /Giữ/.test((bizObjective() || [''])[0]);
     P.x = K.x; P.y = K.y + 20; step(3);
     const R = BIZR.on;
-    res.spawned = R.spawned && R.crews.length === 2 && R.crews.every(cr => cr.hate > 0 && cr.members.length >= 3);
+    res.spawned = R.spawned && R.crews.length === 2 && R.crews.every(cr => cr.hate === raidHate() && cr.members.length >= 3);
     for (const cr of R.crews) for (const e of cr.members) e.state = 'down';
     m0 = G.money; const rep1 = G.rep; step(2);
     res.won = !BIZR.on && G.money - m0 === BIZ_DEFEND * K.lv && G.rep === rep1 + 8;

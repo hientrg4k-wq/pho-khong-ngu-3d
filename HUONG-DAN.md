@@ -697,11 +697,11 @@ Ngoài phố có 4 băng đảng, mỗi băng mặc chung một bộ đồ để
 - **Tay lái lụa**: xe của đàn em và băng đảng chạy gần hết tốc độ của xe, vào cua mượt, lượn lách vượt xe chậm, né người đi bộ và vật cản, gần như không va chạm. Xe đàn em khi TẤN CÔNG thì lao thẳng vào húc xe địch.
 - **Đàn em lái láo**: xe đàn em (lái hộ anh, đoàn xe hộ tống) không ngại va quệt: xe nào chặn đường cũng lượn ra vượt, kể cả khi xe kia đang xi nhan; không có khoảng trống thì lách vào giữa 2 xe, huých nhẹ để phi lên trước; qua ngã tư không giảm tốc. Vẫn phanh tránh người đi bộ và không đâm thẳng mạnh (dễ hỏng xe). Đường bị xe đỗ chặn kín thì quay đầu đi đường khác ngay.
 - **Đàn em biết xử lý khi kẹt**: sát đuôi xe đỗ hay xe hỏng thì lùi lại, bẻ lái rồi lách qua (không lùi vào tường, cột đèn, cây). Đường phía trước bị chặn kín hoặc kẹt xe lâu thì quay đầu, tìm đường khác tới nơi.
-- **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy nhanh, vượt ẩu (cả đèn đỏ khi không có xe cắt ngang) (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì các nhóm của băng đó ở gần sẽ truy đuổi anh (trừ khi đó là băng của anh). Xe của băng trong Đại chiến cũng độ pô.
+- **Xe tuần của băng**: trong địa bàn có tới 3 xe của băng chạy nhanh, vượt ẩu (cả đèn đỏ khi không có xe cắt ngang) (xe thể thao, sedan, xe máy, sơn màu của băng; người lái xe máy đội mũ màu mũ của băng). Xe đều **độ pô**: nghe tiếng gầm từ xa, nhả ga là pô nổ lụp bụp và phun lửa. **Cướp xe** của băng thì họ chửi theo, không đuổi đánh. Xe của băng trong Đại chiến cũng độ pô.
 - Ở chỗ giáp ranh giữa hai địa bàn có **vùng giao tranh** (chấm đỏ trên bản đồ lớn): đi ngang qua là thấy hai băng đánh nhau (trên đầu nhóm hiện ⚔). Đứng xa xem, hoặc chờ xong trận rồi nhặt vũ khí, đạn rơi ra.
 - Thỉnh thoảng **cảnh sát đột kích** một nhóm: xe cảnh sát nháy đèn, hai bên đấu súng. Anh có thể đứng xem, hoặc nhặt vũ khí, đạn rơi ra sau trận.
 - Gặp zombie (Đêm Zombie) thì băng đảng bắn zombie, không đụng tới anh.
-- Đứng sát họ thì bị hỏi "Nhìn gì?". **Va vào** một người (chạy đâm vào), **bắn, đánh, tông xe** thì cả băng đánh lại ngay. **Chĩa súng** vào họ thì bị cảnh cáo trước, chĩa lâu quá cũng bị đánh. Khi đánh nhau với băng, máu của anh giảm dần theo thanh máu (không gục ngay), nên vẫn chống trả hoặc bỏ chạy được (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
+- Đứng sát họ thì bị hỏi "Nhìn gì?". Băng chỉ đánh lại khi anh **bắn, đánh hoặc tông xe** vào người của họ. **Va vào** họ, **chĩa súng**, lấy xe, vào nhà băng hay xịt tường thì họ chỉ nói, không đánh. Khi đánh nhau với băng, máu của anh giảm dần theo thanh máu (không gục ngay), nên vẫn chống trả hoặc bỏ chạy được (trên đầu hiện ⚠ và thanh máu đỏ). Đồng đội của anh sẽ bắn trả. Chạy thật xa thì một lúc sau băng nguôi giận.
 
 **Đánh nhau với băng (thông minh hơn):**
 
@@ -751,7 +751,7 @@ Mỗi băng có một **trụ sở** (biểu tượng tấm khiên màu của b�
 
 - **Gia nhập** tốn 50.000₫. Anh mặc đồng phục của băng (cả mũ), và có **2 đàn em** đi theo đánh cùng (tính vào đội, tối đa 5 người).
 - Anh em cùng băng ngoài phố chào anh ("Chào đại ca!"), không nổi giận khi bị chĩa súng, và **bắn giúp** khi băng khác đánh anh.
-- **Băng khác** nhìn thấy anh là đánh ngay. Đó là cái giá của việc vào băng.
+- **Băng khác** gặp anh thì vẫn để yên. Anh đánh người của họ trước thì họ mới đánh lại.
 - Tiện ích ở trụ sở của băng mình:
 
 | Nút | Giá | Tác dụng |

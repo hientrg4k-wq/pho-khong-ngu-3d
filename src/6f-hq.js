@@ -7,7 +7,7 @@
    lie low from the police (up to 3 stars), leave the gang.
    ===================================================================== */
 const HQ_JOIN = 50000, HQ_HEAL = 10000, HQ_AMMO = 15000, HQ_HIRE = 20000, HQ_HIDE = 30000;
-const GANG_HQ = [[2, 6, 'B'], [11, 9, 'T'], [7, 1, 'B'], [4, 12, 'B']].map(([i, j, side], k) => {
+const GANG_HQ = GAME_CONFIG.gangs.hq.map(([i, j, side], k) => {
   const L = regAt(i, j).loop, mx = (L.x0 + L.x1) / 2;
   return { def: GANG_DEFS[k], idx: k, x: mx, y: side === 'T' ? L.y0 : L.y1, r: 40 };
 });
@@ -53,8 +53,8 @@ function hqRender() {
   el('hqInfo').textContent = member
     ? (H.own ? 'Anh là đại ca băng ' + H.def.name + ', anh em ở đây nghe lệnh anh. Uy tín ' + (G.rep || 0) + '. ' : 'Anh là người của băng ' + H.def.name + '. ' + rankLine()) + (H.tt ? 'Tốp đàn em xe máy: ' + ESCORT.n + ' xe · lấy xe độ ở bãi thoải mái' : 'Đàn em: ' + mates.filter(m => m.gang === H.idx).length) + ' · Tiền: ' + fmtMoney(G.money)
     : (myGang() ? 'Anh đang ở băng ' + myGang().name + '. Gia nhập băng này thì phải rời băng cũ, đàn em cũ cũng đi theo băng cũ. ' : '')
-      + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Nhưng băng khác gặp là đánh.'
-        : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Nhưng băng khác gặp là đánh.');
+      + (H.tt ? 'Rời băng cũ là mất hết uy tín. ' + 'Vào Trẻ Trâu: mặc đồ lòe loẹt, có một tốp đàn em đi xe máy bám theo anh (anh xuống xe thì chúng xuống đánh cùng), lấy xe độ ở bãi miễn phí. Băng khác không đụng tới anh nếu anh không đánh họ trước.'
+        : (myGang() ? 'Rời băng cũ là mất hết uy tín. ' : '') + 'Vào băng: mặc đồng phục của băng, có 2 đàn em đi theo, anh em trong băng giúp anh đánh nhau. Băng khác không đụng tới anh nếu anh không đánh họ trước.');
   el('hqNews').innerHTML = (H.own ? ownBoard() + '<br><br>' : '') + gwarBoard();
   ownLabel(H);   // break away and found a gang (6zg-owngang.js)
   el('hqQuit').textContent = H.own ? 'GIẢI TÁN BĂNG' : 'RỜI BĂNG';
@@ -198,7 +198,7 @@ function hqUpdate(dt) {
     const c = spawnCrew(s.x, s.y, OWN.def, 4); c.hq = O; c.moveT = 1e9;
   }
   if (HQ.foeSaid > 0) HQ.foeSaid -= dt;
-  if (!myGang() || !playerTargetable()) return;
+  if (GAME_CONFIG.gangs.onlyBack || !myGang() || !playerTargetable()) return;
   // rival crews attack on sight
   for (const c of GANG.crews) {
     if (!rivalCrew(c) || c.hate > 0 || c.biker) continue;

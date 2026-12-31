@@ -11,8 +11,8 @@ const { openGame, checker } = require('./lib.js');
     for (const C of CB.list) { let ok = 0; const m = { x: C.gateOut.x, y: C.gateOut.y }; for (const a of rooms) { ok += go(C, m, ...ciPt(C, ...a)); ok += go(C, m, C.gateOut.x, C.gateOut.y); } for (const a of rooms) for (const b of rooms) { [m.x, m.y] = ciPt(C, ...a); ok += go(C, m, ...ciPt(C, ...b)); } o.walk.push(ok); }
     // people indoors, none of them in a wall; everything within reach
     for (const C of CB.list) { put(C, 0, -150); step(60); const k = ciCrew(C); o.in.push(k ? k.members.filter(e => ciZone(C, e.x, e.y)).length : 0); o.stuck.push(k ? k.members.filter(e => { const s = cbPose(e); return !(s && s.sit) && solidAt(e.x, e.y); }).length : 9, Object.values(C.at).filter(a => solidAt(a.x, a.y)).length); }
-    // a stranger: a warning, after a while the whole house is after them
-    const C = CB.list[1], C2 = CB.list[2]; put(C, 0, -150); step(60); put(C, 0, 30); step(30); o.inside = HOMES.inside === C.hm; const k = ciCrew(C); o.warn = [k.hate > 0]; step(60 * 10); o.warn.push(k.hate > 0);
+    // a stranger: a warning and no more; hit one of them and the whole house is after them
+    const C = CB.list[1], C2 = CB.list[2]; put(C, 0, -150); step(60); put(C, 0, 30); step(30); o.inside = HOMES.inside === C.hm; const k = ciCrew(C); o.warn = [k.hate > 0]; step(60 * 10); o.warn.push(k.hate > 0); gangHurt(k.members[0], 1, 1, 0, 'player'); step(2); o.warn.push(k.hate > 0);
     put(C, 0, -120); step(60 * 9); o.out.push(k.members.filter(e => !ciZone(C, e.x, e.y)).length);
     // the safe: money once a day, and trouble
     put(C2, 0, -150); step(60); at(C2, 'ket'); step(5); const m0 = G.money; o.hint = ciHint(); const k2 = ciCrew(C2); clAction(); o.rob = [G.money - m0, k2.hate > 0]; const m1 = G.money; clAction(); o.rob.push(G.money - m1);
@@ -29,9 +29,9 @@ const { openGame, checker } = require('./lib.js');
   });
   c.check('from the gate into every room, from room to room and out', r.walk.every(v => v === 35), r.walk);
   c.check('people sit and stand in all four houses, nobody in a wall', r.in.every(v => v >= 5) && r.stuck.every(v => v === 0), [r.in, r.stuck]);
-  c.check('a stranger is warned first, then attacked', r.inside && !r.warn[0] && r.warn[1], [r.inside, r.warn]);
+  c.check('a stranger is left alone, attacked once one of them is hit', r.inside && !r.warn[0] && !r.warn[1] && r.warn[2], [r.inside, r.warn]);
   c.check('those inside run out after the player', r.out[0] >= 2, r.out);
-  c.check('the safe: money once a day, the gang gets angry', /KÉT/.test(r.hint || '') && r.rob[0] >= 100000 && r.rob[1] && r.rob[2] === 0, [r.hint, r.rob]);
+  c.check('the safe: money once a day, the gang only swears', /KÉT/.test(r.hint || '') && r.rob[0] >= 100000 && !r.rob[1] && r.rob[2] === 0, [r.hint, r.rob]);
   c.check('no bed for strangers', !r.no, r.no);
   c.check('a member may use everything, and is left in peace', Object.values(r.mem).every(Boolean) && r.friend !== true, [r.mem, r.friend]);
   c.check('the daily share once', r.pay[0] > 0 && r.pay[1] === r.pay[0], r.pay);

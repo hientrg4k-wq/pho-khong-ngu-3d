@@ -238,10 +238,10 @@ function turfAttackUpdate(dt) {
     A.spawned = true; A.t = Math.max(A.t, 75);
     for (let k = 0; k < 2; k++) {
       const s = gangSpot(z.cx + (k ? 40 : -40), z.cy, 0, 60, false) || { x: z.cx, y: z.cy };
-      const c = spawnCrew(s.x, s.y, def); Object.assign(c, { atk: A, moveT: 1e9, home: null, called: true, hate: 60 }); A.crews.push(c);
+      const c = spawnCrew(s.x, s.y, def); Object.assign(c, { atk: A, moveT: 1e9, home: null, called: true, hate: raidHate() }); A.crews.push(c);
       gsay(c.members[0], 'gangWar', true);
     }
-    const b = callBackup(def, z.cx, z.cy, { hostile: true, atk: A }); if (b) A.crews.push(b);
+    const b = callBackup(def, z.cx, z.cy, { hostile: raidHate() > 0, atk: A }); if (b) A.crews.push(b);
     if (myGang()) { const s = gangSpot(z.cx, z.cy + 50, 0, 60, false); if (s) { const c = spawnCrew(s.x, s.y, myGang(), 3); Object.assign(c, { moveT: 1e9, home: null, called: true }); } }
     // the đàn em on guard there fight the first crew
     const gd = GANG.crews.find(c => c.zgd === z); if (gd && A.crews[0]) { gd.war = A.crews[0]; A.crews[0].war = gd; }

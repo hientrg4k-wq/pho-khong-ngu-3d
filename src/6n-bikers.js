@@ -573,7 +573,7 @@ function lotUpdate(dt) {
       // one of the gang takes a tuned bike: engine, grip and nitro all done up
       if (G.tt) { v.tune = { eng: 3, grip: 3, nitro: 2 }; applyTune(v); G.ttBikes = (G.ttBikes || 0) + 1; toast('Xe độ của Trẻ Trâu: máy, lốp, nitro đều độ hết cỡ', 2.5); }
       const c = BLOT.crew;
-      if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { const e = gangAlive(c.members)[0]; if (e) say(e, 'bkStole', true); gangProvoke(c); }
+      if (lotCrewOk(c) && !friendlyCrew(c) && dist(v.x, v.y, c.x, c.y) < 450) { gangIrk(c, 'bkStole'); }
     }
   }
   const dc = dist(cam.x, cam.y, BIKE_LOT.cx, BIKE_LOT.cy);

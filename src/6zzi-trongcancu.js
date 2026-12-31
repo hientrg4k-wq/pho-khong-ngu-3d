@@ -5,7 +5,7 @@
    Tọa độ trong nhà: u dọc mặt nhà, e từ cửa đi vào (ciPt). Tường trên CI_CUT và các tầng trên là một mesh riêng
    (C.hm.im), ẩn khi người chơi ở trong và nhìn từ trên xuống; góc nhìn thứ nhất thì vẽ đủ, có trần.
    Người trong nhà: một nhóm riêng (crew.inn) ngồi ở C.inP. Đường đi qua các cửa: ciRoute (cbRoute gọi).
-   Người ngoài băng ở trong quá CI_WARN giây thì bị đánh; phá két, lấy đạn, ngồi ghế đại ca thì bị đánh ngay.
+   Người ngoài băng ở trong quá CI_WARN giây thì bị đánh; phá két, lấy đạn, ngồi ghế đại ca thì bị đánh ngay (chỉ khi tắt GAME_CONFIG.gangs.onlyBack; đang bật thì họ chỉ nói).
    ===================================================================== */
 const CI = { once: {}, eatT: 0, robs: 0, plays: 0 }, CI_CUT = 20, CI_WARN = 9;
 const CI_BET = [20000, 50000, 100000];
@@ -133,7 +133,7 @@ function ciExpo(night) { const w = HOMES.inside && nhaCam() ? 0.65 * (1 - night)
 
 /* ---------- the group indoors, strangers ---------- */
 const ciCrew = C => GANG.crews.find(c => c.inn && c.hq === C.H && gangAlive(c.members).length) || null;
-function ciAnger(C, why) { let n = 0; for (const c of GANG.crews) if (c.hq === C.H && c.hate <= 0 && !friendlyCrew(c)) { gangProvoke(c); n++; } if (n && why) toast(why, 2.6); return n; }
+function ciAnger(C, why) { let n = 0; for (const c of GANG.crews) if (c.hq === C.H && c.hate <= 0 && !friendlyCrew(c) && gangIrk(c, 'gangLook')) n++; if (n && why) toast(why, 2.6); return n; }
 function ciTick(dt) {
   if (!CB.on) return;
   // shoulder to shoulder through the doors
@@ -147,7 +147,7 @@ function ciTick(dt) {
     if (HOMES.inside !== H) { C.outT = 0; continue; }
     if (!c || hqMember(C.H) || friendlyCrew(c) || c.hate > 0) { C.outT = 0; continue; }
     const t0 = C.outT || 0; C.outT = t0 + dt;
-    if (t0 === 0) toast('⚠ Người lạ vào nhà băng ' + C.H.def.name + '! Nhìn nhanh rồi ra, không là ăn đòn', 3); else if (t0 < CI_WARN && C.outT >= CI_WARN) ciAnger(C);
+    if (t0 === 0) toast('⚠ Người lạ vào nhà băng ' + C.H.def.name + '! ' + (GAME_CONFIG.gangs.onlyBack ? 'Đừng đụng vào người của họ' : 'Nhìn nhanh rồi ra, không là ăn đòn'), 3); else if (t0 < CI_WARN && C.outT >= CI_WARN) ciAnger(C);
   }
 }
 
@@ -175,7 +175,7 @@ function ciAction() {
   else if (k === 'ket') {
     if (m) { if (!ciDay('luong')) { toast('Hôm nay nhận rồi, mai quay lại'); return true; } const n = 30000 + 25000 * Math.max(0, rank()); G.money += n; sfxCash(); toast('Phần chia hôm nay: +' + fmtMoney(n)); save(); return true; }
     if (!ciDay('ket' + C.i)) { toast('Két rỗng, mai mới có tiền lại'); return true; }
-    const n = Math.round(rr(18, 34)) * 10000; G.money += n; CI.robs++; sfxCash(); floatText(P.x, P.y, '+' + fmtMoney(n), '#9be36b'); toast(crew ? 'Phá két được ' + fmtMoney(n) + '! Chạy ngay đi!' : 'Phá két được ' + fmtMoney(n), 3); ciAnger(C); save();
+    const n = Math.round(rr(18, 34)) * 10000; G.money += n; CI.robs++; sfxCash(); floatText(P.x, P.y, '+' + fmtMoney(n), '#9be36b'); toast(crew && !GAME_CONFIG.gangs.onlyBack ? 'Phá két được ' + fmtMoney(n) + '! Chạy ngay đi!' : 'Phá két được ' + fmtMoney(n), 3); ciAnger(C); save();
   } else ciCards();
   return true;
 }
