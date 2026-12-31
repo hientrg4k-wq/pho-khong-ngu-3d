@@ -649,7 +649,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;

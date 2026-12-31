@@ -71,8 +71,16 @@ vec3 lampLight(vec3 p, vec3 n) {
   if (edge <= 0.0) return vec3(0.0);
   vec4 t = textureLod(uLampT, q, 0.0); float down = t.r * t.r * 2.0, H = t.a * 510.0; vec2 side = t.gb * 2.0 - 1.0;
   float near = clamp(p.y / max(H, 1.0), 0.0, 1.0), under = 1.0 - smoothstep(H * 0.8, H * 1.04, p.y);
-  float k = down * (0.2 + 0.8 * max(n.y, 0.0)) + 1.15 * max(dot(n.xz, side), 0.0) + 0.16 * length(side);
+  float k = down * (0.2 + 0.8 * max(n.y, 0.0)) + 0.92 * max(dot(n.xz, side), 0.0) + 0.11 * length(side);
   return vec3(1.0, 0.77, 0.47) * k * (1.0 + 0.7 * near) * under * edge * uLampP.w;
+}
+// their glint on paint, glass and wet ground: the map also knows from which side the light comes
+vec3 lampGlint(vec3 p, vec3 r, float rough) {
+  if (uLampP.w <= 0.0) return vec3(0.0);
+  vec2 q = (p.xz - uLampP.xy) / uLampP.z + 0.5, e = min(q, 1.0 - q); if (min(e.x, e.y) <= 0.0) return vec3(0.0);
+  vec4 t = textureLod(uLampT, q, 0.0); float down = t.r * t.r * 2.0; vec2 side = t.gb * 2.0 - 1.0; if (down < 0.004) return vec3(0.0);
+  float d = max(dot(r, normalize(vec3(side.x, down, side.y))), 0.0), g = mix(420.0, 26.0, rough);
+  return vec3(1.0, 0.8, 0.52) * (pow(d, g) * (1.7 - rough) + pow(d, g * 0.12) * 0.12) * min(1.0, sqrt(down) * 1.5) * smoothstep(0.0, 0.06, min(e.x, e.y)) * uLampP.w;
 }`;
 // soft shadows: the further the thing that throws the shadow, the wider its edge. Two looks at the map with a deeper
 // comparison tell whether it is near (feet, cars), 4 m or 20 m away

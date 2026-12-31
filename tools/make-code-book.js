@@ -21,7 +21,7 @@ const DATA = new Set(['3w1-mocap.js', '3w0-patterns.js', '3a6-probedata.js', '1a
 /* ---------- phần đồ họa ----------
    GFX_FILES: file chỉ để vẽ (engine WebGL, cảnh, model, camera, bản đồ, đèn xe).
    Trong các file khác, mục có tên chứa "draw" và các hàm vẽ (GFX_FN) cũng thuộc đồ họa. */
-const GFX_FILES = new Set(['3w1-mocap.js', '3y6-ben.js', '3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
+const GFX_FILES = new Set(['3w1-mocap.js', '3y6-ben.js', '3w0-patterns.js', '3w1-tailor.js', '3a5-pho.js', '3a7-den.js', '3a8-phanchieu.js', '3a6-probedata.js', '3o4-zomdata.js', '3w3-zombie.js', '3y5-baixe.js', '3a2-hieuung.js', '3z3-thanthudata.js', '3a3-troi.js', '3a4-trangdata.js', '3u2-guong.js', '3u3-mat.js', '3u4-camnha.js', '3u5-guongnha.js', '3y3-noithat.js', '3y3-noithatdata.js', '3y4-tranhnha.js', '3g-texhd.js', '3p2-nhamoi.js', '3h2-xemoi.js', '3w2-phukien.js', '3m-kit.js', '3p-vnhouse.js', '3n-kitmesh.js', '3a-gl.js', '3g-texdata.js', '3b-scene.js', '3f-land.js', '3c-dyn.js', '3h-vehicles2.js', '3d-view.js', '3e-maps.js', '6t-lamps.js', '3i-south.js', '3j-north.js', '3q-merge.js', '3r-island.js', '3k-rig.js', '3l-body.js', '3s-elev.js', '3o-people.js', '3w-people.js', '3y-toc9x.js', '3x-leafdata.js', '3x-plants.js', '3y-propdata.js', '3y-props.js']);
 const GFX_SEC = /\bdraw/i;
 const GFX_FN = /^(draw[A-Z]\w*|\w+Icon)$/;
 const FN_VN = {
@@ -170,6 +170,8 @@ const FILE_VN = {
   '1b-land.js': ['Đất liền phía tây (Gia Lâm)', 'Đường đất liền, đại lộ Đông Tây, thị trấn thật, ổ zombie, căn cứ quân đội, trụ sở công an, bãi tranh chấp, bãi xe Trẻ Trâu, địa hình, làng, ruộng, cây, va chạm núi/sông, nối đường đất liền vào đồ thị để xe AI chạy được.'],
   '1c-east.js': ['Khu đô thị mới phía đông', 'Lưới đường riêng, tòa tháp kính, siêu thị, cảng container, 2 cầu. Sinh sau thành phố cũ bằng bộ số ngẫu nhiên riêng để thành phố cũ không đổi.'],
   '2-game.js': ['Luật chơi chính', 'Đồng hồ ngày đêm, AI lái xe (bám xe trước, nhường đường, ngã tư, vượt, tay lái lụa, tìm đường khi kẹt), người chơi đi bộ và lái xe, truy nã, sinh xe/người, nhiệm vụ, tương tác, lưu game, thời tiết, và hàm update() chạy mỗi khung hình.'],
+  '3a8-phanchieu.js': ['Ảnh toàn cảnh để phản chiếu', 'Vẽ nhà, cây, cửa sổ và đèn quanh camera thành ảnh nhỏ cho thân xe và kính.'],
+  '3a7-den.js': ['Ánh đèn đường', 'Bản đồ ánh đèn quanh người chơi, bóng đổ mềm, cân nắng.'],
   '3a5-pho.js': ['Phản chiếu và tải phố', 'Bộ nhớ mô hình và ảnh phản chiếu lân cận.'],
   '3a6-probedata.js': ['Three.js', 'Bản nén, xem tools/probe/scene.js.'],
   '3a-gl.js': ['Engine WebGL2', 'Bộ máy vẽ 3D tự viết: toán ma trận, dựng hình học, shader (ánh sáng, bóng đổ, đường ướt, đèn rọi), vẽ hàng loạt (instancing), hậu kỳ (bloom, chỉnh màu), ảnh bề mặt thật.'],
@@ -331,6 +333,8 @@ const FILE_VN = {
 /* ---------- chú thích tiếng Việt cho từng mục: [file, một đoạn chữ trong dòng tiêu đề mục, chú thích] ---------- */
 const SEC_VN = [
   ['3w1-tailor.js','Separate skinned tops and bottoms','Áo và quần có lưới riêng cùng bám theo bộ xương.'],
+  ['3a8-phanchieu.js', 'Ảnh toàn cảnh cho phản chiếu', 'Vẽ từng cột ảnh từ khối nhà, cây và đèn quanh camera. Thân xe, kính và đường ướt đọc ảnh này nên không cần bộ vẽ thứ hai.'],
+  ['3a7-den.js', 'Ánh đèn đường và cân sáng', 'Tính trước đèn đường chiếu xuống từng chỗ quanh camera để người, xe và tường đều sáng. Kèm công thức bóng đổ mềm và cân nắng với trời.'],
   ['3a5-pho.js', 'Chi tiết gần và phản chiếu môi trường', 'Giữ trên GPU những khu phố đang hiện trong cảnh, bóng và gương. Vẽ ảnh phản chiếu từ bốn hướng khi bật tùy chọn tương ứng.'],
   ['6g2-chuyenluu.js', 'packing', 'Đóng gói: gom bản lưu thành một đoạn mã ngắn, và đọc mã trở lại (lọc bỏ dữ liệu lạ).'],
   ['6g2-chuyenluu.js', 'merging', 'Gộp hai bản: mỗi phần giữ cái hơn: tiền lớn hơn, đủ xe, đủ truyện đã chơi.'],

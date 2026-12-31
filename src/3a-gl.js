@@ -692,6 +692,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
       }
     }
     L += lampLight(vPos, n);
+    if (gs > 0.0 || gls > 0.0) spec += lampGlint(vPos, R, clamp(rough, 0.05, 0.9));
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -731,6 +732,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
           env+=uFogCol*(0.18*rim*uStreetAir);
         }
         float clear=mix(0.155+0.61*glint,0.66+0.32*glint,pane);
+        if (uLocal>0.5) clear=mix(clear+0.13*(1.0-clear),clear,pane);   // with houses to mirror (3a8-phanchieu.js) the lacquer may show more of them
         vec3 reflected=sqrt(mix(col*col,env*env,clear))+min(spec,vec3(1.9))*0.66;
         finish=mix(finish,reflected,max(paintMask,pane));
       }
@@ -1273,8 +1275,8 @@ function useProg(P) {
     gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0); lampUniforms(u);
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     const photo=BEN_IR.reflection>0.001;
-    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || PANO.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(u.uCityAtlas, 15); gl.uniform1f(u.uLocal, photo ? -BEN_IR.reflection : CITY_ENV.tex || PANO.tex ? 1 : 0);
     gl.uniform3fv(u.uSunDir, R3.sunDir); gl.uniform3fv(u.uSunCol, R3.sunCol); gl.uniform3fv(u.uSky, R3.sky); gl.uniform3fv(u.uGnd, R3.gnd);
     gl.uniform1f(u.uTime, R3.time); if (u.uInn) gl.uniform1f(u.uInn, R3.inn || 0);
     const n = Math.min(4, R3.lights.length); gl.uniform1i(u.uNL, n);
