@@ -1014,19 +1014,18 @@ function openMap() {
   requestAnimationFrame(drawBigMap);
 }
 function closeMap() { if (G.state !== 'map') return; $('mapHover').hidden = true; showScreen('mapScreen', false); G.state = 'play'; relock(); }
-function startGame(fresh, mode) {
+function startGame(fresh) {
   if (!R3.ready) return;
   audioInit();
   // phones and tablets: go full screen on the tap that starts the game (it needs a tap to be allowed)
   if ((IN.touch || LOWEND) && !fsEl()) fsEnter(true);
-  const zm = mode === 'zombie';
   if (ZG.on) stopZombieNight();
   if (HORDE.on) hordeEnd(); KING.e = null; blastEnd(); NEST.sealT = 0; BLAST.smokeT = 0;
   G.mode = null; document.body.classList.remove('zmode');
   const s = fresh ? null : loadSave();
   G.money = s ? s.money : ECO.start; G.dispMoney = G.money; G.lixi = new Set(s ? s.lixi : []); G.done = s ? s.done || 0 : 0;
   for (const p of pickups) p.taken = G.lixi.has(p.id);
-  G.tut = s && s.tut >= 3 ? 3 : zm ? 3 : 1;
+  G.tut = s && s.tut >= 3 ? 3 : 1;
   G.mission = null; setStars(0); G.heli = null; G.over = null; G.waypoint = null; G.gps = null; G.gpsTarget = null; G.bustT = 0;
   document.getElementById('game').classList.remove('gray');
   P.active = true; P.hp = PLAYER_HP; P.car = null; P.pass = false; P.jack = null; P.board = P.alight = null; P.x = START.x; P.y = START.y; P.a = START.a;
@@ -1063,7 +1062,6 @@ function startGame(fresh, mode) {
   CAM.yaw = P.a; CAM.pitch = P.car ? 0.2 : PITCH_FOOT; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) tipToast('look', LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4);
   if (fresh || !s) save();
-  if (zm) { zevStart(); return; }
 }
 function quitToTitle() {
   if (G.mission) endMission(false, '', 0, true);
@@ -1087,7 +1085,6 @@ function showZBest() {
 $('pSet').addEventListener('click', () => { sfxClick(); const b = $('pSetBox'); b.hidden = !b.hidden; $('pSet').setAttribute('aria-expanded', String(!b.hidden)); $('pSet').textContent = b.hidden ? 'CÀI ĐẶT ▾' : 'CÀI ĐẶT ▴'; });
 $('playBtn').addEventListener('click', () => BEN_DEMO ? benVisit('walk') : mdBoot(false));
 $('newBtn').addEventListener('click', () => mdBoot(true));
-$('zomBtn').addEventListener('click', () => startGame(false, 'zombie'));
 $('pZomEv').addEventListener('click', () => { sfxClick(); if (ZG.on) zevEnd('quit'); else zevStart(); closePause(); });
 $('pEvents').addEventListener('click', () => { sfxClick(); openEvents(); });
 $('evBack').addEventListener('click', () => { sfxClick(); closeEvents(); });

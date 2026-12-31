@@ -166,7 +166,7 @@ function benMenu() {
   const play = $('playBtn');
   play.textContent = 'DẠO PHỐ LÚC CHIỀU';
   xeBenWarmup();
-  for (const id of ['loadBtn','newBtn','xfBtn','zomBtn','pSave','pLoad','zBest']) $(id).hidden = true;
+  for (const id of ['loadBtn','newBtn','xfBtn','pSave','pLoad','zBest']) $(id).hidden = true;
   if ($('benRain')) return;
   document.querySelector('#title .kicker').textContent = 'BẾN 07 · KHU PHỐ MẪU';
   document.querySelector('#title .tag').textContent = 'Lái xe ven kênh, ghé quán cà phê hoặc đối đầu ba người đòi nợ. Chơi thử ở đây không ghi vào bản lưu chính.';

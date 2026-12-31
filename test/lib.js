@@ -36,7 +36,8 @@ async function openGame({ width = 800, height = 480, mode = 'play', modau = fals
   // the game picks HIGH by itself, with more than twice the traffic, and the driving tests meet jams they do not expect
   await page.evaluate(() => { GFX.auto = 'low'; gfxApply(); });
   await page.evaluate(s => reseed(s), SEED);
-  await page.click(mode === 'zombie' ? '#zomBtn' : '#playBtn');
+  await page.click('#playBtn');
+  if (mode === 'zombie') await page.evaluate(() => { G.tut = 3; zevStart(); });   // as the button in SỰ KIỆN does
   // the real cars' data comes in the background; it is waited for, or doors, seats and hands depend on how busy the machine is
   await page.evaluate(() => { if (typeof XED === 'undefined' && !XE.asked) { XE.asked = true; BOOT.more('xedata'); } });
   await page.waitForFunction(() => typeof XED !== 'undefined', null, { timeout });

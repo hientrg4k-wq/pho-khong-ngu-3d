@@ -10,7 +10,6 @@ Mở [Phố Không Ngủ 3D trên GitHub Pages](https://hientrg4k-wq.github.io/p
 | --- | --- |
 | **CHƠI NGAY** | Chơi tiếp từ lần lưu trước (tiền, vũ khí, đồng đội được giữ lại) |
 | **CHƠI LẠI TỪ ĐẦU** | Xóa lần lưu cũ, chơi lại từ cảnh mở đầu (đã xem rồi thì được chọn bỏ qua) |
-| **ĐÊM ZOMBIE** | Vào game rồi bắt đầu ngay một Đêm Zombie (tiền, xe, băng vẫn giữ) |
 | **THÔNG TIN GAME** | Bối cảnh, nhân vật chính, cách chơi và chế độ ẩn |
 | **ÂM THANH** | Bật hoặc tắt tiếng |
 

@@ -86,7 +86,8 @@ url.searchParams.delete('ben');
     });
     console.log('game',game);
     assert.deepEqual(game,{score:10,kills:1,gained:4,lost:true,respawn:true,best:10});
-    await activate('#zomBtn');
+    await activate('#playBtn');
+    await page.evaluate(()=>zevStart());
     const restart=await page.evaluate(()=>G.state==='play' && P.active && ZG.on && ZG.kills===0 &&
       ZG.score===0 && P.hp===PLAYER_HP && ZG.best.score===10);
     assert.ok(restart,'new round has full health and retains best score');
