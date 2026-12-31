@@ -6,13 +6,20 @@ const GAME_CONFIG = Object.freeze({
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
     shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43,
     // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
-    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])})
+    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
+    // soft: shadow samples (0 = the plain edge). lamps: street light map (3a7-den.js), pool: how much of the painted pools it replaces.
+    // light: sun and sky strength on a clear day, gold: colour of the low sun.
+    soft:9, lamps:Object.freeze({size:128, span:1280, reach:2.7, power:0.72, pool:0.66}),
+    light:Object.freeze({sun:1.24, fill:0.87, gold:1})
   }),
   // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
   phone: Object.freeze({
-    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])})}),
-    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])})}),
-    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])})})
+    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
+      soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8})}),
+    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
+      soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9})}),
+    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
+      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,

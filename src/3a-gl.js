@@ -311,6 +311,7 @@ float roadCrack(vec2 p, float px) {
   return max(seal,branch*0.70)*extent*(1.0-smoothstep(0.13,1.3,px));
 }
 ` : ''}
+${LAMP_GLSL}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -320,7 +321,7 @@ float sunShadow(vec3 p, vec3 n) {
   vec3 s = sc.xyz * 0.5 + 0.5;
   float edge = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y));
   if (edge <= 0.0 || s.z >= 1.0) return 1.0;
-  float z = s.z - 0.00035, t = 0.0;
+  float z = s.z - 0.00035, t = 0.0;${SOFT_GLSL}
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
@@ -690,6 +691,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
         spec+=neon*district*uBen.y*(0.14+0.49*rim*rim);
       }
     }
+    L += lampLight(vPos, n);
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -1268,7 +1270,7 @@ function useProg(P) {
     }
     gl.uniform1f(u.uStreetAir,R3.streetAir || 0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
-    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0);
+    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0); lampUniforms(u);
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     const photo=BEN_IR.reflection>0.001;
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);

@@ -1123,7 +1123,7 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <script src="data/zomdata-7df7004166.js" onerror="BOOT.err()"></script><script>BOOT.p(0.563)</script>
 <script src="data/people-577fe46b92.js" onerror="BOOT.err()"></script><script>BOOT.p(0.867)</script>
 <script src="data/matdata-72edc85bbd.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/probedata-bd8f24bc46.js","data/voicedata-3e161600ba.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-fde572056d.js","data/thanthudata-b455a76be5.js","data/chieudata-f2fa005c23.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
+<script>BOOT.late = ["data/probedata-bd8f24bc46.js","data/voicedata-3e161600ba.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-fde572056d.js","data/thanthudata-b455a76be5.js","data/chieudata-cdd8ec50e2.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
 <script>
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
@@ -1133,13 +1133,20 @@ const GAME_CONFIG = Object.freeze({
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
     shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43,
     // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
-    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])})
+    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
+    // soft: shadow samples (0 = the plain edge). lamps: street light map (3a7-den.js), pool: how much of the painted pools it replaces.
+    // light: sun and sky strength on a clear day, gold: colour of the low sun.
+    soft:9, lamps:Object.freeze({size:128, span:1280, reach:2.7, power:0.72, pool:0.66}),
+    light:Object.freeze({sun:1.24, fill:0.87, gold:1})
   }),
   // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
   phone: Object.freeze({
-    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])})}),
-    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])})}),
-    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])})})
+    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
+      soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8})}),
+    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
+      soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9})}),
+    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
+      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
@@ -7593,6 +7600,103 @@ function cityTrim() {
     CITY_CACHE.live.delete(c); CITY_CACHE.evicted++;
   }
 }
+/* ---------- Ánh đèn đường và cân sáng (G15 phần 4) ----------
+   The shader has room for four point lights, far fewer than the lamps in a street. LAMPMAP is a small picture of the ground
+   round the camera: how much lamp light falls on each spot and from which side. FS_LIT (lampLight) reads it, so people, cars
+   and walls are lit by every lamp near them. It is made again when the camera has moved a few metres.
+   Sizes and strengths: `lamps` and `light` of each level in 0-config.js. */
+const LAMPMAP = { tex: null, n: 0, span: 0, x: Infinity, z: Infinity, px: null, sum: null, grid: null, count: 0, made: 0, k: 0 };
+const LAMP_CELL = 256;
+function lampGrid() {
+  const g = new Map();
+  for (const h of LAMPHALO) { const k = Math.floor(h.x / LAMP_CELL) * 4096 + Math.floor(h.z / LAMP_CELL); let a = g.get(k); if (!a) g.set(k, a = []); a.push(h); }
+  LAMPMAP.grid = g; LAMPMAP.count = LAMPHALO.length;
+}
+// the light of one lamp on the ground: strongest under it, h³ / (h² + d²)^1.5 further out, ending softly at `reach`
+function lampSplat(M, h, cfg) {
+  const n = M.n, t = M.span / n, low = h.s < 24 ? 0.55 : 1, H = Math.max(30, Math.min(h.y, 156)), reach = H * cfg.reach, S = M.sum;
+  const cx = (h.x - M.x) / t + n / 2 - 0.5, cz = (h.z - M.z) / t + n / 2 - 0.5, r = reach / t;
+  for (let j = Math.max(0, Math.ceil(cz - r)); j <= Math.min(n - 1, Math.floor(cz + r)); j++)
+    for (let i = Math.max(0, Math.ceil(cx - r)); i <= Math.min(n - 1, Math.floor(cx + r)); i++) {
+      const dx = (cx - i) * t, dz = (cz - j) * t, d2 = dx * dx + dz * dz; if (d2 >= reach * reach) continue;
+      const e = low * Math.pow(H * H / (H * H + d2), 1.5) * (1 - d2 / (reach * reach)), o = (j * n + i) * 4;
+      S[o] += e; S[o + 1] += e * dx / H; S[o + 2] += e * dz / H; S[o + 3] += e * h.y;
+    }
+}
+function lampMapMake(cfg) {
+  const M = LAMPMAP, n = cfg.size;
+  if (M.count !== LAMPHALO.length) lampGrid();
+  if (M.n !== n) { M.n = n; M.px = new Uint8Array(n * n * 4); M.sum = new Float32Array(n * n * 4); }
+  M.span = cfg.span; const t = M.span / n; M.x = Math.round(R3.eye[0] / t) * t; M.z = Math.round(R3.eye[2] / t) * t; M.sum.fill(0);
+  const far = M.span / 2 + 156 * cfg.reach, a = v => Math.floor(v / LAMP_CELL);
+  for (let i = a(M.x - far); i <= a(M.x + far); i++) for (let j = a(M.z - far); j <= a(M.z + far); j++) for (const h of M.grid.get(i * 4096 + j) || []) lampSplat(M, h, cfg);
+  const S = M.sum, D = M.px;
+  for (let o = 0; o < S.length; o += 4) {   // r: light from above (square root: finer steps in the dark), g b: from the side, a: height of the lamps
+    const e = S[o]; D[o] = Math.min(255, Math.sqrt(e / 2) * 255); D[o + 1] = clamp(127.5 + S[o + 1] * 127.5, 0, 255); D[o + 2] = clamp(127.5 + S[o + 2] * 127.5, 0, 255); D[o + 3] = e > 0 ? Math.min(255, S[o + 3] / e / 2) : 0;
+  }
+  if (!M.tex) M.tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, M.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, D);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0); M.made++;
+}
+// once a frame, before anything lit is drawn
+function lampMapTick() {
+  const M = LAMPMAP, cfg = gfx().lamps;
+  M.k = cfg && LAMPHALO.length && !CV.in ? cfg.power * smoothstep(0.12, 0.75, R3.night) * (1 - (R3.inn || 0)) : 0;
+  if (M.k <= 0) return;
+  const far = Math.max(Math.abs(R3.eye[0] - M.x), Math.abs(R3.eye[2] - M.z));
+  if (!M.tex || M.n !== cfg.size || M.span !== cfg.span || far > cfg.span * 0.07 || M.count !== LAMPHALO.length) lampMapMake(cfg);
+}
+// the sky borrows this texture unit (tvBind), so it is bound again after it
+function lampBind() { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, LAMPMAP.k > 0 ? LAMPMAP.tex : R3.white); gl.activeTexture(gl.TEXTURE0); }
+function lampUniforms(u) {
+  const M = LAMPMAP; lampBind(); gl.uniform1i(u.uLampT, 13);
+  if (M.k > 0) gl.uniform4f(u.uLampP, M.x, M.z, M.span, M.k); else gl.uniform4f(u.uLampP, 0, 0, 1, 0);
+  gl.uniform1f(u.uSoft, gfx().soft || 0);
+}
+/* Balance of sun and sky: on a clear day the sun is much stronger than the light of the sky, towards the evening it turns gold.
+   Clouds, night and rooms take the change back. */
+function lightBalance() {
+  const c = gfx().light; if (!c || TV.zm) return;
+  const k = (1 - clamp((R3.cloud || 0) * 1.2, 0, 1)) * (1 - R3.night) * (1 - (R3.inn || 0)) * (1 - TV.dusk), low = TV.dusk * (1 - clamp((R3.cloud || 0) * 1.2, 0, 1)) * (1 - R3.night * 0.6);
+  R3.sunCol = mul3(R3.sunCol, lerp(1, c.sun, k)); R3.sky = mul3(R3.sky, lerp(1, c.fill, k)); R3.gnd = mul3(R3.gnd, lerp(1, c.fill, k));
+  // the shade keeps the light of a bright evening sky
+  if (low > 0) { const g = low * c.gold; R3.sunCol = [R3.sunCol[0] * (1 + 0.42 * g), R3.sunCol[1] * (1 + 0.1 * g), R3.sunCol[2] * (1 - 0.2 * g)]; R3.sky = [R3.sky[0] * (1 + 0.1 * g), R3.sky[1] * (1 + 0.09 * g), R3.sky[2] * (1 + 0.16 * g)]; }
+}
+const LAMP_GLSL = `
+uniform sampler2D uLampT; uniform vec4 uLampP; uniform float uSoft;
+// light of the street lamps at this point (3a7-den.js)
+vec3 lampLight(vec3 p, vec3 n) {
+  if (uLampP.w <= 0.0) return vec3(0.0);
+  vec2 q = (p.xz - uLampP.xy) / uLampP.z + 0.5, e = min(q, 1.0 - q); float edge = smoothstep(0.0, 0.08, min(e.x, e.y));
+  if (edge <= 0.0) return vec3(0.0);
+  vec4 t = textureLod(uLampT, q, 0.0); float down = t.r * t.r * 2.0, H = t.a * 510.0; vec2 side = t.gb * 2.0 - 1.0;
+  float near = clamp(p.y / max(H, 1.0), 0.0, 1.0), under = 1.0 - smoothstep(H * 0.8, H * 1.04, p.y);
+  float k = down * (0.2 + 0.8 * max(n.y, 0.0)) + 1.15 * max(dot(n.xz, side), 0.0) + 0.16 * length(side);
+  return vec3(1.0, 0.77, 0.47) * k * (1.0 + 0.7 * near) * under * edge * uLampP.w;
+}`;
+// soft shadows: the further the thing that throws the shadow, the wider its edge. Two looks at the map with a deeper
+// comparison tell whether it is near (feet, cars), 4 m or 20 m away
+const SOFT_GLSL = `
+  if (uSoft > 0.0) {
+    float turn = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), away = 0.0, high = 0.0;
+    vec2 c = vec2(cos(turn), sin(turn)); mat2 spin = mat2(c, -c.y, c.x);
+    for (int i = 0; i < 4; i++) {
+      vec2 o = spin * vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * uShadowTx * 3.2;
+      away += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o, z - 0.012), 0.0); high += 0.25 - 0.25 * textureLod(uShadow, vec3(s.xy + o * 1.7, z - 0.06), 0.0);
+    }
+    float k = uShadowK * smoothstep(0.0, 0.06, edge);
+    if (high > 0.99) return 1.0 - k;   // deep in the shade of a building: nothing more to find out
+    float wide = 0.85 + 1.9 * away + 4.4 * high, sum = 0.0; int taps = away + high > 0.0 ? int(uSoft) : 4; z -= (wide - 0.85) * 0.00042;
+    for (int i = 0; i < 12; i++) {
+      if (i >= taps) break;
+      float a = float(i) * 2.3999632, r = sqrt((float(i) + 0.5) / float(taps));
+      sum += textureLod(uShadow, vec3(s.xy + spin * vec2(cos(a), sin(a)) * r * wide * uShadowTx, z), 0.0);
+    }
+    return mix(1.0, sum / float(taps), k);
+  }
+`;
 /* =========================================================
    3D renderer, part 1: a tiny WebGL2 engine (no libraries)
    World (x, y) maps to 3D (x, z); height is +Y.
@@ -7906,6 +8010,7 @@ float roadCrack(vec2 p, float px) {
   return max(seal,branch*0.70)*extent*(1.0-smoothstep(0.13,1.3,px));
 }
 ` : ''}
+${LAMP_GLSL}
 // how much sun reaches this point: 4 hardware-filtered taps of the shadow map, faded out at its edges
 // the clouds pass their shadows over the land: where the way to the sun goes through the picture of the sky (3a3-troi.js)
 float cloudSh(vec3 p) { vec2 q = (p.xz - uCam.xz) * uCs.z + uCs.xy; vec3 d = normalize(vec3(q.x, 1.25 - dot(q, q) / 120.0, q.y)); return d.y < 0.05 ? 1.0 : 1.0 - smoothstep(0.1, 0.95, texture(uCsT, d.xz / ((1.0 + d.y) * 1.03) * 0.5 + 0.5).a) * uCs.w; }
@@ -7915,7 +8020,7 @@ float sunShadow(vec3 p, vec3 n) {
   vec3 s = sc.xyz * 0.5 + 0.5;
   float edge = min(min(s.x, 1.0 - s.x), min(s.y, 1.0 - s.y));
   if (edge <= 0.0 || s.z >= 1.0) return 1.0;
-  float z = s.z - 0.00035, t = 0.0;
+  float z = s.z - 0.00035, t = 0.0;${SOFT_GLSL}
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(0.6, -0.6) * uShadowTx, z));
   t += texture(uShadow, vec3(s.xy + vec2(-0.6, 0.6) * uShadowTx, z));
@@ -8285,6 +8390,7 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
         spec+=neon*district*uBen.y*(0.14+0.49*rim*rim);
       }
     }
+    L += lampLight(vPos, n);
     // spot lights (6t-lamps.js): headlights, the torch in Đêm Zombie. A soft edge, a bright middle
     // and a low-beam cut (little light goes above the lamp, so walls are lit low, as by real headlights)
     for (int i = 0; i < 4; i++) {
@@ -8863,7 +8969,7 @@ function useProg(P) {
     }
     gl.uniform1f(u.uStreetAir,R3.streetAir || 0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
-    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0);
+    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0); lampUniforms(u);
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     const photo=BEN_IR.reflection>0.001;
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
@@ -20833,7 +20939,7 @@ function updateLighting() {
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
-  tvLight(); weatherLighting(); tvHor();
+  tvLight(); weatherLighting(); tvHor(); lightBalance();
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
@@ -21020,7 +21126,7 @@ function gatherLights() {
   chvTick(); chvLights(L);   // 3z5-chieu.js
   pcLights(L);   // the bar streets (6zze-phochoi.js)
   // the street lamps nearest to the player light people, cars and walls as well as the road (they fade in and out with the distance, so nothing pops)
-  if (night > 0.12) {
+  if (night > 0.12 && LAMPMAP.k <= 0) {   // (LAMPMAP, 3a7-den.js, does it for all lamps)
     let a = null, b = null, da = 170 * 170, db = da; for (const h of LAMPHALO) { const d = dist2(h.x, h.z, fx, fy); if (d < da) { b = a; db = da; a = h; da = d; } else if (d < db) { b = h; db = d; } }
     const g = groundZ(fx, fy); for (const [h, d] of [[a, da], [b, db]]) if (h && Math.abs(h.y - g) < 190) { const big = h.s > 40; L.push({ x: h.x, y: h.y - 2, z: h.z, r: big ? 330 : 150, c: mul3([1, 0.76, 0.46], (big ? 1.5 : 1.35) * night * smoothstep(170, 95, Math.sqrt(d))), p: h === a ? 0.6 : 0.5 }); }
   }
@@ -21113,7 +21219,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
@@ -21167,7 +21273,7 @@ function drawScene(mir) {
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
-  if (TV.ok) tvDraw(mir);   // 3a3-troi.js
+  if (TV.ok) { tvDraw(mir); lampBind(); }   // 3a3-troi.js
   else {
     gl.depthMask(false); gl.disable(gl.CULL_FACE); const u = useProg(P_SKY).u;
     gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform3fv(u.uRight, R3.right); gl.uniform3fv(u.uUpV, R3.up); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow);
@@ -21187,7 +21293,7 @@ function drawScene(mir) {
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
-  if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
+  if (night > 0.02) { cullStatic(QB.pools, true); const pool = night * (LAMPMAP.k > 0 ? 1 - gfx().lamps.pool : 1); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [pool, pool, pool, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
   if (!mir) wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }

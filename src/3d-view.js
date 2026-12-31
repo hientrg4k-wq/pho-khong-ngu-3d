@@ -369,7 +369,7 @@ function updateLighting() {
   R3.stars = clamp((k - 0.6) / 0.4, 0, 1);
   R3.glow = mix3([0, 0, 0], [0.09, 0.07, 0.1], k);
   R3.emiK = smoothstep(0.15, 0.6, k) * 1.1;
-  tvLight(); weatherLighting(); tvHor();
+  tvLight(); weatherLighting(); tvHor(); lightBalance();
 }
 // rain: lower, greyer sky, closer fog, dimmer sun; lightning lights everything up for a moment
 function weatherLighting() {
@@ -556,7 +556,7 @@ function gatherLights() {
   chvTick(); chvLights(L);   // 3z5-chieu.js
   pcLights(L);   // the bar streets (6zze-phochoi.js)
   // the street lamps nearest to the player light people, cars and walls as well as the road (they fade in and out with the distance, so nothing pops)
-  if (night > 0.12) {
+  if (night > 0.12 && LAMPMAP.k <= 0) {   // (LAMPMAP, 3a7-den.js, does it for all lamps)
     let a = null, b = null, da = 170 * 170, db = da; for (const h of LAMPHALO) { const d = dist2(h.x, h.z, fx, fy); if (d < da) { b = a; db = da; a = h; da = d; } else if (d < db) { b = h; db = d; } }
     const g = groundZ(fx, fy); for (const [h, d] of [[a, da], [b, db]]) if (h && Math.abs(h.y - g) < 190) { const big = h.s > 40; L.push({ x: h.x, y: h.y - 2, z: h.z, r: big ? 330 : 150, c: mul3([1, 0.76, 0.46], (big ? 1.5 : 1.35) * night * smoothstep(170, 95, Math.sqrt(d))), p: h === a ? 0.6 : 0.5 }); }
   }
@@ -649,7 +649,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
@@ -703,7 +703,7 @@ function drawScene(mir) {
   if (R3.heliDraw) { drawLit(IM.heli, { model: R3.heliM }); drawLit(IM.rotor, { model: R3.rotM }); } prHelis();
   // sky last among the solid things: it sits at the far depth, so only the pixels nothing
   // else covered get shaded (drawing it first shaded the whole screen every frame)
-  if (TV.ok) tvDraw(mir);   // 3a3-troi.js
+  if (TV.ok) { tvDraw(mir); lampBind(); }   // 3a3-troi.js
   else {
     gl.depthMask(false); gl.disable(gl.CULL_FACE); const u = useProg(P_SKY).u;
     gl.uniform3fv(u.uFwd, R3.fwd); gl.uniform3fv(u.uRight, R3.right); gl.uniform3fv(u.uUpV, R3.up); gl.uniform2f(u.uTan, R3.tanX, R3.tanY); gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow);
@@ -723,7 +723,7 @@ function drawScene(mir) {
   // see-through layers
   drawQuads(P_DECAL, QB.decN, TEX.atlas, false);
   honWalls();   // painted tags and bullet holes on walls (6zz5-phohon.js)
-  if (night > 0.02) { cullStatic(QB.pools, true); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [night, night, night, 1]); }
+  if (night > 0.02) { cullStatic(QB.pools, true); const pool = night * (LAMPMAP.k > 0 ? 1 - gfx().lamps.pool : 1); drawQuads(P_DECAL, QB.pools, TEX.atlas, true, [pool, pool, pool, 1]); }
   drawQuads(P_DECAL, QB.decA, TEX.atlas, true);
   if (!mir) wetReflections(); drawQuads(P_DECAL, QB.wet, TEX.atlas, true);
   if (IM.cyl.count) { useProg(P_LIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE); drawInst(IM.cyl, { unlit: 1 }); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); }
