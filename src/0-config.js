@@ -14,7 +14,9 @@ const GAME_CONFIG = Object.freeze({
     reach:Object.freeze({round:1.14, low:1.02, push:1.09, body:0.83, elbow:0.68}),
     maxStep:0.46
   }),
-  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44}),
+  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44,
+    // Step-in speed towards the opponent, least and most. brake: how fast legs slow down (moveStep).
+    lunge:Object.freeze({min:26, max:90, brake:150})}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,
     // Stock offset, recoil travel, low-ready pitch and carry height in rig space.

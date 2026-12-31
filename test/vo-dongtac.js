@@ -255,6 +255,29 @@ function checks() {
     assert.ok(Math.abs(enemy.hp - (1000 - WEAP.fist.dmg * m.M.dmg)) < 1e-6, style + ' impact');
     voTick(m.M.T);
   }
+  // Walk each step-in with the braking of moveStep: at impact the opponent is
+  // within the pose's reach, and the planted foot leaves no speed to slide on.
+  const lunge = GAME_CONFIG.moves.lunge, hold = GAME_CONFIG.impact;
+  for (const [k, d] of [['jab', 16.9], ['hook', 16.9], ['kick', 21.9], ['kick', 26], ['kick', 29.9]]) {
+    for (const running of [0, 40]) {
+      G.t += 1; enemy.hp = 1000; enemy.x = d; P.x = 0; P.vx = running; P.vy = 0;
+      VO.tap = false; VO.step = VO_CHAIN.indexOf(k); VO.last = G.t;
+      voPunch();
+      const m = VO.mv, dt = 1 / 240;
+      while (!m.hit) {
+        P.vx = Math.max(running, P.vx - lunge.brake * dt); P.x += P.vx * dt;
+        voTick(dt);
+      }
+      const reach = 10 * (hold.reach[m.style] + hold.maxStep);
+      assert.ok(enemy.x - P.x < reach + 0.6, k + ' ' + d + ' meets the opponent');
+      if (m.lunge > lunge.min) {
+        assert.ok(enemy.x - P.x > 10, k + ' ' + d + ' does not walk into the opponent');
+        assert.ok(P.vx <= running + 1.5, k + ' ' + d + ' stops on contact');
+      }
+      voTick(m.M.T);
+    }
+  }
+  P.x = P.vx = P.vy = 0; enemy.x = 18;
   assert.equal(voStyle('jab', 18), null);
   assert.equal(voStyle('hook', 18), null);
   for (const weapon of ['sword', 'machete', 'spear', 'pigknife']) {

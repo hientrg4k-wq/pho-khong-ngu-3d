@@ -502,7 +502,30 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
       float fd = min(min(e.x, e.y), bars > 1.5 ? bx + 0.015 : 9.0); if (sz.y > 1.5) fd = min(fd, abs(q.y - sz.y + 0.5) + 0.015);
       float fk = (1.0 - smoothstep(0.045 - aw, 0.045 + aw, fd)) * clamp(1.3 - aw * 6.0, 0.25, 1.0), h = fract(vCol.r * 7.31), t = fract(vCol.r * 3.7);
       vec3 rm = vEm > 0.0 ? (h < 0.7 ? vec3(1.0, 0.8, 0.5) : vec3(0.86, 0.93, 1.0)) * (0.65 + 0.35 * h) * (0.75 + 0.25 * vUV.y) : h < 0.4 ? mix(vec3(0.5, 0.48, 0.43), t < 0.5 ? vec3(0.36, 0.42, 0.44) : vec3(0.5, 0.36, 0.3), step(0.5, h * 2.5)) * (0.75 + 0.25 * sin(q.x * 40.0)) : vec3(0.09, 0.105, 0.12);
-      base = mix(rm, t < 0.45 ? vec3(0.8, 0.8, 0.78) : t < 0.75 ? vec3(0.17, 0.18, 0.2) : vec3(0.38, 0.24, 0.14), fk); gls = 1.0 - fk; gem = vEm * (1.0 - fk);
+      float seam = 0.0;
+      if (uLaptop > 0.5) {
+        // Behind each pane of the kit houses: a blind part of the way down or curtains drawn aside, and the
+        // shadow of the reveal. On it: a rubber seal and a latch. Fine lines fade out before they get thinner than a pixel.
+        float up = sz.y - q.y, sd = min(q.x, sz.x - q.x), s = fract(vCol.r * 11.3), w = fract(vCol.r * 5.9), big = step(0.6, min(sz.x, sz.y));
+        float near = clamp(1.3 - aw * 25.0, 0.0, 1.0), mid = clamp(1.3 - aw * 9.0, 0.0, 1.0);
+        vec3 cloth = w < 0.3 ? vec3(0.62, 0.57, 0.47) : w < 0.55 ? vec3(0.45, 0.5, 0.51) : w < 0.8 ? vec3(0.55, 0.36, 0.27) : vec3(0.33, 0.41, 0.34);
+        cloth = vEm > 0.0 ? rm * (0.45 + 0.6 * cloth) : cloth * 1.4;
+        if (s < 0.4) {
+          float drop = sz.y * (0.2 + 0.45 * w), on = big * (1.0 - smoothstep(drop - aw, drop + aw, up));
+          float slat = 1.0 - 0.3 * mid * smoothstep(0.55, 0.95, fract(up / 0.075)), hem = 1.0 - smoothstep(0.022, 0.022 + aw, abs(up - drop));
+          rm = mix(rm, cloth * slat * (1.0 - 0.45 * hem), on);
+          float cord = (1.0 - smoothstep(0.006, 0.006 + aw, abs(q.x - sz.x + 0.13))) * step(up, drop + 0.3) * near * big;
+          rm = mix(rm, vec3(0.7, 0.68, 0.6), 0.7 * cord);
+        } else if (s < 0.78) {
+          float edge = sz.x * (0.13 + 0.17 * w) + 0.05 * sin(q.y * 1.7 + s * 20.0), on = big * (1.0 - smoothstep(edge - aw, edge + aw, sd));
+          rm = mix(rm, cloth * (1.0 - 0.34 * mid * (0.5 + 0.5 * sin(sd * 62.0 + 0.7 * sin(q.y * 2.3)))), on);
+        }
+        rm *= mix(0.5, 1.0, smoothstep(0.0, 0.24, up)) * mix(0.72, 1.0, smoothstep(0.0, 0.12, sd));
+        seam = near * (1.0 - smoothstep(0.013, 0.013 + aw, abs(fd - 0.056)));
+        float xm = sz.x * floor(bars * 0.5 + 0.5) / bars - 0.085, lat = max(abs(q.x - xm) - 0.013, abs(q.y - min(1.05, sz.y * 0.5)) - 0.06);
+        rm = mix(rm, vec3(0.6, 0.6, 0.57), big * near * (1.0 - smoothstep(0.0, aw, lat)));
+      }
+      base = mix(rm, t < 0.45 ? vec3(0.8, 0.8, 0.78) : t < 0.75 ? vec3(0.17, 0.18, 0.2) : vec3(0.38, 0.24, 0.14), fk); base *= 1.0 - 0.8 * seam; gls = 1.0 - max(fk, seam); gem = vEm * (1.0 - fk);
     }
     float sh = sunShadow(vPos, ${skin ? 'ng' : 'n'}); if (uCs.w > 0.0) sh *= cloudSh(vPos);
     // wet: flat ground near street level gets darker and glossy (stronger in puddles)

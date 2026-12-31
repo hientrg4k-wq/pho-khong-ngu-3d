@@ -55,6 +55,25 @@ function voStyle(k,d) {
   if (k==='kick') return d<cfg.low ? 'low' : d<cfg.round ? 'round' : 'push';
   return null;
 }
+// How hard to step in so the fist or foot meets the opponent on the impact
+// frame. The pose covers reach + maxStep, the walk itself the rest. Speed the
+// player already has towards them counts. Range and damage stay as they were.
+function voLunge(m,e,d) {
+  const cfg=GAME_CONFIG.moves.lunge, body=GAME_CONFIG.impact, reach=body.reach[m.style];
+  if (!reach) return cfg.min;
+  const wide=ZK[e.kind] ? ZK[e.kind].r-6 : 0;
+  const h=m.M.h, going=Math.max(0,P.vx*Math.cos(P.aim)+P.vy*Math.sin(P.aim))*h;
+  const gap=d-wide-going-10*(reach+body.maxStep);
+  return gap>0 ? clamp(gap/h+cfg.brake*h/2,cfg.min,cfg.max) : cfg.min;
+}
+// The planted foot stops what is left of the step, so nobody slides on
+// through the opponent. Speed from the player's own running is kept.
+function voPlant(m) {
+  const cfg=GAME_CONFIG.moves.lunge, ca=Math.cos(P.aim), sa=Math.sin(P.aim);
+  const left=m.lunge>cfg.min ? m.lunge-cfg.brake*m.M.h : 0;
+  const cut=Math.min(left,P.vx*ca+P.vy*sa);
+  if (cut>0) { P.vx-=ca*cut; P.vy-=sa*cut; }
+}
 function voBladeStart(w,opponent) {
   const cfg=GAME_CONFIG.moves;
   const t=opponent || voNear(w.reach,w.arc);
@@ -82,7 +101,8 @@ function voPunch() {   // instead of the single jab: the next blow of the chain.
   const e = ctr || voNear(30, 0.6);
   VO.mv.distance = !ctr && e ? dist(P.x, P.y, e.x, e.y) : 0;
   VO.mv.style = VO.mv.distance ? voStyle(k, VO.mv.distance) : null;
-  if (e && k !== 'knee' && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
+  const gap = e ? dist(P.x, P.y, e.x, e.y) : 0;
+  if (gap > 13 && k !== 'knee') { const v = VO.mv.lunge = voLunge(VO.mv, e, gap); P.vx += Math.cos(P.aim) * v; P.vy += Math.sin(P.aim) * v; }   // a step in
   sfxSwing(P.x, P.y); return M.T * 0.96;
 }
 function voLand(m) {
@@ -132,7 +152,7 @@ function voTick(dt) {
   VO.ready = false;
   const m = VO.mv; if (!m) return; m.t += dt;
   if (P.downT > 0 || P.car || !P.active || G.over || P.weapon !== 'fist') { VO.mv = null; return; }
-  if (!m.hit && m.t >= m.M.h) { m.hit = true; voLand(m); }
+  if (!m.hit && m.t >= m.M.h) { m.hit = true; voPlant(m); voLand(m); }
   if (m.t >= m.M.T) {
     VO.ready = !!m.queued; VO.mv = null;
     VO.recover = G.t + 0.24;
