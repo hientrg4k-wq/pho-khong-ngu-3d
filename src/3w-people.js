@@ -418,8 +418,8 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
   const A = st.act, w0 = st.gw, w = w0 * w0 * (3 - 2 * w0), H = RG[RB.head], N = RG[RB.neck], hp = RG[RB.hips], t = tm || tb, R = (...q) => rpReach('R', ...q), Lh = (...q) => rpReach('L', ...q);
   if (st.drawGun !== o.gun) { st.drawGun = o.gun; st.drawAt = G.t; }
   if (o.gun) {
-    const lo = 1 - (o.up === undefined ? 1 : o.up);
-    gr = 0.95; gl = lo < 0.5 ? 0.8 : 0.6;
+    const lo = 1 - smooth01(o.up === undefined ? 1 : o.up,0,1);
+    gr = 0.95; gl = VK_FORE[o.gun] ? 0.82 : 0.43+0.37*(1-lo);
     if (!sit && !lie && VK_FORE[o.gun]) vkGunHands(st, o, pose === 'walk' ? lo : 0);
     else if (!sit && !lie && pose === 'walk' && o.kb !== undefined && !o.fp && RIGC.gun[o.gun]) vkSidearm(st, o, lo);
     else if (lo > 0.02 && !sit && !lie && pose === 'walk') R(-0.17, hp[7] + 0.13, 0.2, -1, 0, -0.9, lo * (1 - 0.85 * gaitRun(st.v) * st.m));
@@ -428,8 +428,18 @@ function rpHands(st, L, act0, pose, tm, tb, o, lie, sit, ex) {
     vkShell(o); gl = 0.78;
   } else if (o.gun && o.re > 0 && !lie) {   // reloading (6zzq-dasung.js): the gun comes in, the left hand to the belt, back to the gun, then the bolt
     const p = o.re, k = smooth01(p, 0, 0.14) * (1 - smooth01(p, 0.88, 1)), a = smooth01(p, 0.12, 0.34), b = smooth01(p, 0.42, 0.62), c = smooth01(p, 0.7, 0.82), y = hp[7];
-    R(-0.12, y + 0.3, 0.3, -1, 0, -0.7, k); const u = a * (1 - b); Lh(0.02 + 0.17 * u, y + 0.25 - 0.23 * u + 0.12 * c, 0.4 - 0.3 * u - 0.1 * c, 1, -0.2, -0.4, k); gl = 0.7;
+    R(-0.12, y+0.3, 0.3, -1, 0, -0.7, k);
+    const u=a*(1-b);
+    if (RIGC.gun[o.gun]) {
+      vkTurnTo(o.gun,0.38,0.26,0.86,k);
+      const mag=vkGunPt(o.gun,VK_FORE[o.gun]?[0.28,-1.16]:VK_GRIP[o.gun]);
+      Lh(lerp(mag[0]+0.066,0.19,u),lerp(mag[1]-0.068,y+0.025,u)+0.108*c,
+         lerp(mag[2],0.11,u)-0.084*c, 1,-0.35,-0.35,k);
+      rpHandTo('L',-0.42,0.56,0.8,0.1,1,0,k*0.74);
+    }
+    gl=0.69+0.13*u;
   }
+  if (o.blade && !POLE(o.blade) && !lie && !sit && pose==='walk') vkCarryBlade(st,o,L.dt||0);
   if (o.gun) { /* set above */ } else if (o.blade) gr = 1; else if (o.vo) gl = gr = 1.15;
   else if (pose === 'ride') gl = gr = 0.95; else if (st.v > 24 && st.m > 0.5) gl = gr = 0.7;
   if (A && w > 0) {

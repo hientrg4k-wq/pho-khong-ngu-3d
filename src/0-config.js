@@ -1,6 +1,16 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  hold: Object.freeze({
+    draw:0.32, grip:0.16, shoulder:0.15,
+    // Stock offset, recoil travel, low-ready pitch and carry height in rig space.
+    rifle:Object.freeze([0.27,0.037,-0.61,0.016]),
+    smg:Object.freeze([0.245,0.027,-0.42,0.043]),
+    shotgun:Object.freeze([0.273,0.058,-0.73,0.003]),
+    lmg:Object.freeze([0.265,0.044,-0.56,-0.012]),
+    sniper:Object.freeze([0.29,0.046,-0.55,0.015]),
+    rocket:Object.freeze([0.20,0.028,-0.38,0.076])
+  }),
   gunAim: Object.freeze({
     assist:0.075, auto:0.23, hold:1.28, attackBias:0.69, heldBias:0.54,
     distanceBias:0.15, chest:11, maxRays:5, near:11, maxRange:400

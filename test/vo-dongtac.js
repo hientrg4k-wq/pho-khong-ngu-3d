@@ -22,6 +22,7 @@ const sources = [
   section('3w2-gait', 'const gaitRun =', 'function gaitWay'),
   section('3w2-gait', 'const GB =', 'const GAIT_S ='),
   section('3w-people', 'const _ik =', 'const RP_SIT_ACTS'),
+  section('0-config', 'const GAME_CONFIG =', 'const PLAYER_HP ='),
   section('0-config', 'const WEAP =', 'const GUN_K'),
   section('6-combat', 'const GUNS =', 'function gunAmmo'),
   section('6-combat', 'function combatUpdate', 'function zoneOf'),
@@ -33,7 +34,7 @@ const sources = [
 const noop = () => {};
 const world = { wall: false };
 const fixture = {
-  assert, world, GUN_AIM:{target:null}, CHIBI_HK: 1, VK_GRIP: {}, FP_SRC: null, MELEE_NOW: false,
+  assert, world, REDUCED_MOTION:false, GUN_AIM:{target:null}, CHIBI_HK: 1, VK_GRIP: {}, FP_SRC: null, MELEE_NOW: false,
   P: { fireCD: 0, weapon: 'fist', x: 0, y: 0, vx: 0, vy: 0, a: 0, aim: 0, active: true, look: {}, ammo: {} },
   G: { t: 1 }, IN: { codes: new Set(), mouse: {}, guard: false }, CLP: {}, NET: {},
   FIGHTPHYS: { on: false }, ZK: { walker: { r: 6 } },
@@ -129,7 +130,7 @@ function checks() {
   rigPose('Pistol_Aim_Neutral', 0);
   const palm = m34pt(rigOut(new Float32Array(12), hand), [-0.33, 0.95, 0.06]);
   RIGC.gun = {};
-  for (const gun of ['pistol', 'shotgun']) {
+  for (const gun of ['pistol', 'shotgun', 'rifle', 'smg']) {
     const [x, y] = VK_GRIP[gun];
     RIGC.gun[gun] = rigAttach(hand, [palm[0] - x * GUN_S, palm[1] - y * GUN_S, palm[2]], GUN_S);
   }
@@ -175,6 +176,63 @@ function checks() {
   SUNG.re = null; SUNG.mag.shotgun = 0; assert.equal(sungPump(), 0, 'Empty gun suppresses pump');
   SUNG.mag.shotgun = 4; P.weapon = 'pistol'; assert.equal(sungPump(), 0, 'Switch cancels pump');
   console.log('PASS · ' + (frames - gunStart) + ' khung rút súng, tì hai tay, nạp đạn và kéo ốp trượt');
+
+  const heldStart = frames;
+  // Reconstruct palm centres in body metres, independently of the gun IK.
+  const palmCentre = side => {
+    const M = rigOut(new Float32Array(12), RB['hand.' + side], 0);
+    const q = m34pt(M, [side === 'R' ? -0.33 : 0.33, 0.95, 0.06]);
+    return [-q[2]/RIG.scale, q[1]/RIG.scale, q[0]/RIG.scale];
+  };
+  const poses = [];
+  for (const gun of ['shotgun', 'rifle', 'smg']) {
+    const state = { drawAt:G.t, m:0, v:0 };
+    const hold = (lo,kb) => {
+      rigPose('Pistol_Aim_Neutral', 0);
+      const o = {gun,kb};
+      vkGunHands(state,o,lo);
+      finite(gun,lo);
+      const right = palmCentre('R'), left = palmCentre('L');
+      assert.ok(gap(right,vkGunPt(gun,VK_GRIP[gun]))<0.001, gun+' stays in the trigger hand');
+      const error = gap(left,vkGunPt(gun,vkSupport(o)));
+      assert.ok(error<0.02, gun+' support palm gap '+error+' at '+lo);
+      return right;
+    };
+    const draw = hold(1,0);
+    for (let i=1;i<=40;i++) {
+      const p=i/40;
+      G.t=state.drawAt+p*GAME_CONFIG.hold.draw;
+      hold(1-p,0);
+    }
+    const aim=hold(0,0), kick=hold(0,1);
+    assert.ok(kick[2]<aim[2]-0.005,gun+' recoils toward the shoulder');
+    for(let i=1;i<=20;i++) hold(0,1-i/20);
+    assert.ok(gap(hold(0,0),aim)<0.001,gun+' returns to its sight line');
+    poses.push({gun,draw,aim,kick});
+    state.m=1; state.v=55;
+    for(let i=0;i<24;i++) {state.gp=TAU*i/24; hold(1,0);}
+  }
+  for (const [i,a] of poses.entries()) for (const b of poses.slice(i+1)) {
+    for(const key of ['draw','aim','kick']) {
+      assert.ok(gap(a[key],b[key])>0.001,a.gun+' and '+b.gun+' differ at '+key);
+    }
+  }
+  for(const blade of ['sword','machete','axe']) {
+    const state={m:0,v:0};
+    const carry=ready=>{
+      rigPose('Sword_Idle',0);
+      vkCarryBlade(state,{blade,rdy:ready},1/60);
+      finite(blade,ready);
+      return point('hand.R');
+    };
+    const idle=carry(false);
+    for(let i=0;i<40;i++) carry(true);
+    const guard=carry(true);
+    assert.ok(guard[1]>idle[1]+0.06,blade+' rises into guard');
+    for(let i=0;i<60;i++) carry(false);
+    assert.ok(gap(idle,carry(false))<0.01,blade+' settles to idle');
+  }
+  console.log('PASS · '+(frames-heldStart)+' khung cầm súng dài, vai chịu giật và thủ thế cận chiến');
 }
 
 Function(...Object.keys(fixture), ['"use strict";', ...sources, '(' + checks.toString() + ')();'].join('\n'))(...Object.values(fixture));
