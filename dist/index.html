@@ -1123,15 +1123,18 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 <script src="data/zomdata-7df7004166.js" onerror="BOOT.err()"></script><script>BOOT.p(0.563)</script>
 <script src="data/people-577fe46b92.js" onerror="BOOT.err()"></script><script>BOOT.p(0.867)</script>
 <script src="data/matdata-72edc85bbd.js" onerror="BOOT.err()"></script><script>BOOT.p(1.000)</script>
-<script>BOOT.late = ["data/probedata-bd8f24bc46.js","data/voicedata-3e161600ba.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-fde572056d.js","data/thanthudata-b455a76be5.js","data/chieudata-cdd8ec50e2.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
+<script>BOOT.late = ["data/probedata-bd8f24bc46.js","data/voicedata-3e161600ba.js","data/texhd-e1e9e11765.js","data/aohd-8aa88ab60d.js","data/xedata-fde572056d.js","data/thanthudata-b455a76be5.js","data/chieudata-f2fa005c23.js"]; BOOT.lazy = BOOT.late.slice(); BOOT.now = ["data/trangdata-ae3e53e812.js","data/leafdata-0a4d3308c3.js","data/texdata-048f65e92b.js","data/kit-59116a580d.js","data/vnhouse-aa086de3cc.js","data/propdata-0f527061ca.js","data/noithatdata-bef5f9e06e.js","data/rig-4d8a01b039.js","data/zomdata-7df7004166.js","data/people-577fe46b92.js","data/matdata-72edc85bbd.js"];</script>
 <script>
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  // Last pass over the picture. aa: edge smoothing, vib: life for dull colours, split: warm light and cool shade, calm: tames neon.
+  grade: Object.freeze({aa:0.7, vib:0.16, split:0.05, calm:0.16}),
   laptop: Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
-    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43,
+    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.5,
+    grade:Object.freeze({aa:0.8, vib:0.24, split:0.07, calm:0.2}),
     // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
     people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
     // soft: shadow samples (0 = the plain edge). lamps: street light map (3a7-den.js), pool: how much of the painted pools it replaces.
@@ -1145,12 +1148,13 @@ const GAME_CONFIG = Object.freeze({
   phone: Object.freeze({
     mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
       soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
-      env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600})}),
+      env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
     high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
       soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
-      env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700})}),
+      env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
     ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
-      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1})})
+      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
+      grade:Object.freeze({aa:0.75, vib:0.24, split:0.07, calm:0.2})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
@@ -8720,6 +8724,8 @@ void main() {
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
+uniform vec4 uPost; // edge smoothing, vibrance, warm light and cool shade, calmer neon colours
+float lumT(vec3 c) { float l = dot(c,vec3(0.3,0.59,0.11)); return l/(1.0+l); }
 uniform highp sampler2D uZ;
 uniform vec4 uStreet; // projection Z terms and tan half angles
 uniform vec3 uRight, uUp, uForward, uEye;
@@ -8766,22 +8772,26 @@ vec3 streetReflection(vec3 src) {
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
-  if (uSharp > 0.0) {
-    // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
+  if (uSharp > 0.0 || uPost.x > 0.0) {
     vec2 dx = vec2(uPx.x,0.0), dy = vec2(0.0,uPx.y);
     vec3 e = texture(uScene,vUV+dx).rgb, w = texture(uScene,vUV-dx).rgb;
-    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb;
-    vec3 hp = c - (n+s+e+w)*0.25;
-    // Reuse the sharpen taps for a small edge-directed filter when MSAA
-    // has been released under load. Never sharpen a hard silhouette.
-    vec2 grad=vec2(dot(e-w,vec3(0.24,0.65,0.11)),dot(n-s,vec3(0.24,0.65,0.11)));
-    float edge = smoothstep(0.10,0.46,length(grad));
-    if (uGrade.w>0.5 && edge>0.0) {
-      vec2 along = normalize(vec2(-grad.y,grad.x))*uPx*0.64;
-      vec3 aa = (textureLod(uScene,vUV-along,0.0).rgb + textureLod(uScene,vUV+along,0.0).rgb)*0.5;
-      c = mix(c,aa,edge*0.68);
+    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb, src = c;
+    float lc = lumT(c), le = lumT(e), lw = lumT(w), ln = lumT(n), ls = lumT(s);
+    float lo = min(lc,min(min(le,lw),min(ln,ls))), hi = max(lc,max(max(le,lw),max(ln,ls))), edge = smoothstep(0.05,0.22,hi-lo);
+    // Smooth the steps MSAA does not see: leaves, wires, bright edges, highlights. Look at the four corners for the way
+    // the edge runs, then average along it; the longer average is dropped when it reaches past the edge.
+    if (uPost.x > 0.0 && hi-lo > max(0.022,hi*0.09)) {
+      float a = lumT(textureLod(uScene,vUV+(-dx-dy)*0.75,0.0).rgb), b = lumT(textureLod(uScene,vUV+(dx-dy)*0.75,0.0).rgb);
+      float d = lumT(textureLod(uScene,vUV+(-dx+dy)*0.75,0.0).rgb), g = lumT(textureLod(uScene,vUV+(dx+dy)*0.75,0.0).rgb);
+      vec2 run = vec2((a+b)-(d+g), (b+g)-(a+d));
+      run = clamp(run/(min(abs(run.x),abs(run.y))+max((a+b+d+g)*0.03,0.008)),-5.0,5.0)*uPx;
+      vec3 near = (textureLod(uScene,vUV-run*0.17,0.0).rgb+textureLod(uScene,vUV+run*0.17,0.0).rgb)*0.5;
+      vec3 far = near*0.5+(textureLod(uScene,vUV-run*0.5,0.0).rgb+textureLod(uScene,vUV+run*0.5,0.0).rgb)*0.25;
+      float lf = lumT(far); c = mix(c, lf<lo || lf>hi ? near : far, uPost.x);
     }
-    c = max(c + clamp(hp,-0.065,0.065)*uSharp*(1.0-edge),0.0);
+    // sharpen: more where the picture is calm, less where it already has contrast, none on a hard outline
+    float room = sqrt(clamp(min(lo,1.0-hi)/max(hi,0.001),0.0,1.0));
+    c = max(c + clamp(src-(n+s+e+w)*0.25,-0.065,0.065)*uSharp*(0.6+1.1*room)*(1.0-edge),0.0);
   }
   if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
@@ -8790,6 +8800,9 @@ void main() {
   c = roll(c * uExpo);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uGrade.y);                                     // saturation
+  { float hi = max(max(c.r,c.g),c.b), pure = hi > 0.001 ? 1.0-min(min(c.r,c.g),c.b)/hi : 0.0;   // dull colours gain, pure ones step back
+    c = max(mix(vec3(l), c, 1.0 + uPost.y*(1.0-pure)*smoothstep(0.02,0.2,pure) - uPost.w*smoothstep(0.68,1.0,pure)*smoothstep(0.25,0.8,hi)), 0.0);
+    c = max(c + mix(vec3(-0.35,-0.02,0.6),vec3(0.55,0.2,-0.5),smoothstep(0.08,0.72,l))*l*(1.0-l)*uPost.z, 0.0); }
   c = mix(c, c * c * (3.0 - 2.0 * c), uGrade.x);                     // contrast (gentle S curve)
   c *= mix(vec3(1.0), uTint, uGrade.z);                              // time-of-day tint
   vec2 q = vUV - 0.5; c *= 1.0 - uVig * dot(q, q) * 1.6;            // vignette
@@ -21275,8 +21288,9 @@ function postEnd() {
   gl.uniform4f(F.u.uStreet,R3.proj[10],R3.proj[14],R3.tanX,R3.tanY);
   gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
   gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
-  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, !LOWEND && !POST.ms ? 1 : 0);
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + (TV.dusk || 0) * (1 - night) * 0.2 + ciExpo(night));
+  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, 0);
+  { const p = gfx().grade || GAME_CONFIG.grade; gl.uniform4f(F.u.uPost, Math.min(1, p.aa + (POST.ms ? 0 : 0.2)), p.vib * (1 - night * 0.75), p.split * (1 - night * 0.7), p.calm); }
   const day = [1.014, 1.0, 0.988], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
   gl.uniform1f(F.u.uVig, 0.205 + night * 0.155);

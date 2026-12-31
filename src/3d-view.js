@@ -616,8 +616,9 @@ function postEnd() {
   gl.uniform4f(F.u.uStreet,R3.proj[10],R3.proj[14],R3.tanX,R3.tanY);
   gl.uniform3fv(F.u.uEye,R3.eye); gl.uniform3fv(F.u.uForward,R3.fwd);
   gl.uniform3fv(F.u.uRight,R3.right); gl.uniform3fv(F.u.uUp,R3.up);
-  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + ciExpo(night));
-  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, !LOWEND && !POST.ms ? 1 : 0);
+  gl.uniform1f(F.u.uExpo, 1.0 + night * 0.2 + (TV.dusk || 0) * (1 - night) * 0.2 + ciExpo(night));
+  gl.uniform4f(F.u.uGrade, 0.105 - rain * 0.045, 0.977 - rain * 0.086 + night * 0.103, 1, 0);
+  { const p = gfx().grade || GAME_CONFIG.grade; gl.uniform4f(F.u.uPost, Math.min(1, p.aa + (POST.ms ? 0 : 0.2)), p.vib * (1 - night * 0.75), p.split * (1 - night * 0.7), p.calm); }
   const day = [1.014, 1.0, 0.988], nt = [0.93, 0.98, 1.08], k = Math.min(1, night * 1.2);
   gl.uniform3f(F.u.uTint, day[0] + (nt[0] - day[0]) * k, day[1] + (nt[1] - day[1]) * k, day[2] + (nt[2] - day[2]) * k);
   gl.uniform1f(F.u.uVig, 0.205 + night * 0.155);

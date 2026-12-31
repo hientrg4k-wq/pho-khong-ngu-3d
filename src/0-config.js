@@ -1,10 +1,13 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  // Last pass over the picture. aa: edge smoothing, vib: life for dull colours, split: warm light and cool shade, calm: tames neon.
+  grade: Object.freeze({aa:0.7, vib:0.16, split:0.05, calm:0.16}),
   laptop: Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
-    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43,
+    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.5,
+    grade:Object.freeze({aa:0.8, vib:0.24, split:0.07, calm:0.2}),
     // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
     people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
     // soft: shadow samples (0 = the plain edge). lamps: street light map (3a7-den.js), pool: how much of the painted pools it replaces.
@@ -18,12 +21,13 @@ const GAME_CONFIG = Object.freeze({
   phone: Object.freeze({
     mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
       soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
-      env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600})}),
+      env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
     high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
       soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
-      env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700})}),
+      env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
     ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
-      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1})})
+      soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
+      grade:Object.freeze({aa:0.75, vib:0.24, split:0.07, calm:0.2})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,

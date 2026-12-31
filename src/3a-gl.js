@@ -934,6 +934,8 @@ void main() {
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUV; uniform sampler2D uScene; uniform sampler2D uBloom; uniform float uBloomK; uniform float uExpo; uniform vec4 uGrade; uniform vec3 uTint; uniform float uVig; uniform float uSeed; uniform vec2 uPx; uniform float uSharp; uniform sampler2D uAo; uniform vec4 uAoK; out vec4 oCol;
+uniform vec4 uPost; // edge smoothing, vibrance, warm light and cool shade, calmer neon colours
+float lumT(vec3 c) { float l = dot(c,vec3(0.3,0.59,0.11)); return l/(1.0+l); }
 uniform highp sampler2D uZ;
 uniform vec4 uStreet; // projection Z terms and tan half angles
 uniform vec3 uRight, uUp, uForward, uEye;
@@ -980,22 +982,26 @@ vec3 streetReflection(vec3 src) {
 vec3 roll(vec3 c) { float m = max(max(c.r, c.g), c.b); if (m <= 0.72) return c; float n = 0.72 + 0.28 * (1.0 - exp(-(m - 0.72) / 0.28)); return c * (n / m); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
-  if (uSharp > 0.0) {
-    // sharpen: push each pixel away from the average of its 4 neighbours (limited, so edges get no halos)
+  if (uSharp > 0.0 || uPost.x > 0.0) {
     vec2 dx = vec2(uPx.x,0.0), dy = vec2(0.0,uPx.y);
     vec3 e = texture(uScene,vUV+dx).rgb, w = texture(uScene,vUV-dx).rgb;
-    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb;
-    vec3 hp = c - (n+s+e+w)*0.25;
-    // Reuse the sharpen taps for a small edge-directed filter when MSAA
-    // has been released under load. Never sharpen a hard silhouette.
-    vec2 grad=vec2(dot(e-w,vec3(0.24,0.65,0.11)),dot(n-s,vec3(0.24,0.65,0.11)));
-    float edge = smoothstep(0.10,0.46,length(grad));
-    if (uGrade.w>0.5 && edge>0.0) {
-      vec2 along = normalize(vec2(-grad.y,grad.x))*uPx*0.64;
-      vec3 aa = (textureLod(uScene,vUV-along,0.0).rgb + textureLod(uScene,vUV+along,0.0).rgb)*0.5;
-      c = mix(c,aa,edge*0.68);
+    vec3 n = texture(uScene,vUV+dy).rgb, s = texture(uScene,vUV-dy).rgb, src = c;
+    float lc = lumT(c), le = lumT(e), lw = lumT(w), ln = lumT(n), ls = lumT(s);
+    float lo = min(lc,min(min(le,lw),min(ln,ls))), hi = max(lc,max(max(le,lw),max(ln,ls))), edge = smoothstep(0.05,0.22,hi-lo);
+    // Smooth the steps MSAA does not see: leaves, wires, bright edges, highlights. Look at the four corners for the way
+    // the edge runs, then average along it; the longer average is dropped when it reaches past the edge.
+    if (uPost.x > 0.0 && hi-lo > max(0.022,hi*0.09)) {
+      float a = lumT(textureLod(uScene,vUV+(-dx-dy)*0.75,0.0).rgb), b = lumT(textureLod(uScene,vUV+(dx-dy)*0.75,0.0).rgb);
+      float d = lumT(textureLod(uScene,vUV+(-dx+dy)*0.75,0.0).rgb), g = lumT(textureLod(uScene,vUV+(dx+dy)*0.75,0.0).rgb);
+      vec2 run = vec2((a+b)-(d+g), (b+g)-(a+d));
+      run = clamp(run/(min(abs(run.x),abs(run.y))+max((a+b+d+g)*0.03,0.008)),-5.0,5.0)*uPx;
+      vec3 near = (textureLod(uScene,vUV-run*0.17,0.0).rgb+textureLod(uScene,vUV+run*0.17,0.0).rgb)*0.5;
+      vec3 far = near*0.5+(textureLod(uScene,vUV-run*0.5,0.0).rgb+textureLod(uScene,vUV+run*0.5,0.0).rgb)*0.25;
+      float lf = lumT(far); c = mix(c, lf<lo || lf>hi ? near : far, uPost.x);
     }
-    c = max(c + clamp(hp,-0.065,0.065)*uSharp*(1.0-edge),0.0);
+    // sharpen: more where the picture is calm, less where it already has contrast, none on a hard outline
+    float room = sqrt(clamp(min(lo,1.0-hi)/max(hi,0.001),0.0,1.0));
+    c = max(c + clamp(src-(n+s+e+w)*0.25,-0.065,0.065)*uSharp*(0.6+1.1*room)*(1.0-edge),0.0);
   }
   if (uRays>0) c=streetReflection(c);
   // corners in the shade (not on things that glow), then the shafts of sun (3a2-hieuung.js)
@@ -1004,6 +1010,9 @@ void main() {
   c = roll(c * uExpo);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uGrade.y);                                     // saturation
+  { float hi = max(max(c.r,c.g),c.b), pure = hi > 0.001 ? 1.0-min(min(c.r,c.g),c.b)/hi : 0.0;   // dull colours gain, pure ones step back
+    c = max(mix(vec3(l), c, 1.0 + uPost.y*(1.0-pure)*smoothstep(0.02,0.2,pure) - uPost.w*smoothstep(0.68,1.0,pure)*smoothstep(0.25,0.8,hi)), 0.0);
+    c = max(c + mix(vec3(-0.35,-0.02,0.6),vec3(0.55,0.2,-0.5),smoothstep(0.08,0.72,l))*l*(1.0-l)*uPost.z, 0.0); }
   c = mix(c, c * c * (3.0 - 2.0 * c), uGrade.x);                     // contrast (gentle S curve)
   c *= mix(vec3(1.0), uTint, uGrade.z);                              // time-of-day tint
   vec2 q = vUV - 0.5; c *= 1.0 - uVig * dot(q, q) * 1.6;            // vignette
