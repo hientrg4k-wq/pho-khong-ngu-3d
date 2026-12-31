@@ -35,9 +35,9 @@ GFX_LV.ultra = { ...GFX_LV.high, name: 'ULTRA', view: 1.48, shadow: 3072, shadow
 GFX_LV.laptop = { ...GFX_LV.high, ...GAME_CONFIG.laptop, name:'LAPTOP FHD', laptop:true };
 const MOBILE_GFX = {
   low: { ...GFX_LV.low, pixels: 650000, q0: 0.61, qmax: 0.64, view: 0.83 },
-  mid: { ...GFX_LV.mid, pixels: 965000, q0: 0.72, qmax: 0.78, traffic: 30, peds: 36, rain: 780, view: 0.96, sharp: 0.54 },
-  high: { ...GFX_LV.high, pixels: 1180000, q0: 0.8, qmax: 0.86, traffic: 38, peds: 46, view: 1.08, shadow: 1536, shadowR: 520, hd: 0, rain: 1150, fx: 1 },
-  ultra: { ...GFX_LV.ultra, pixels: 1350000, q0: 0.88, qmax: 0.92, traffic: 42, peds: 52, view: 1.15, shadow: 2048, shadowR: 610, hd: 0, rain: 1350 }
+  mid: { ...GFX_LV.mid, ...GAME_CONFIG.phone.mid, pixels: 965000, q0: 0.72, qmax: 0.78, traffic: 30, peds: 36, rain: 780, view: 0.96, sharp: 0.54 },
+  high: { ...GFX_LV.high, ...GAME_CONFIG.phone.high, pixels: 1180000, q0: 0.8, qmax: 0.86, traffic: 38, peds: 46, view: 1.08, shadow: 1536, shadowR: 520, hd: 0, rain: 1150, fx: 1 },
+  ultra: { ...GFX_LV.ultra, ...GAME_CONFIG.phone.ultra, pixels: 1350000, q0: 0.88, qmax: 0.92, traffic: 42, peds: 52, view: 1.15, shadow: 2048, shadowR: 610, hd: 0, rain: 1350 }
 };
 try { const g = localStorage.getItem('pkn-gfx'); if (g === 'auto' || Object.hasOwn(LOWEND ? MOBILE_GFX : GFX_LV, g)) GFX.pick = g; } catch (e) { /* storage unavailable */ }
 function gfx() { if (GFX.laptop) return GFX_LV.laptop; return (LOWEND ? MOBILE_GFX : GFX_LV)[GFX.ultra ? 'ultra' : GFX.level]; }

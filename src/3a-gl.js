@@ -229,7 +229,7 @@ ${alphaTest ? 'uniform vec4 uCab[4]; uniform vec4 uPeek; ' : ''}uniform int uTex
 uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNS; uniform vec4 uSpotP[4]; uniform vec4 uSpotD[4]; uniform vec3 uSpotC[4];
 uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uShadowK; uniform float uShadowTx; uniform float uWet; uniform float uGloss; uniform float uAO; uniform sampler2D uCsT; uniform vec4 uCs;
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
-${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
+${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine; uniform vec4 uPeople; flat in vec4 vMark; float rpHair = 0.5, rpHr = 0.0, rpPore = 0.0, rpFold = 0.0, rpOil = 0.0, rpLip = 0.0;   // RP_DETAIL_GLSL\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
 uniform float uLocal, uFinish, uDayAir, uStreetAir, uLaptop;
 uniform vec4 uGrid; // spacing, half road, pavement edge, main grid span
@@ -386,6 +386,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     }
     ${RP_SURFACE_GLSL}
     ${RP_CLOTH_FS}
+    ${RP_DETAIL_GLSL}
   }
 ` : ''}${skin ? `  // blood (6zzr-maunguoi.js): round every wound the cloth is soaked, runs go down from it; places in cm on the body at rest
   if (vR >= 0) {
@@ -419,7 +420,7 @@ ${zom ? FS_ZOM : skin ? `  // people (3w-people.js): photo clothes; the mask say
     vec3 n = normalize(vNor);
 ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng = n;
     if (uFine > 0.0) {   // small folds, threads, pores, lips and lids stand out: a bump from the picture itself
-      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)); vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
+      float px = length(dpx) + length(dpy), hh = dot(base, vec3(0.3, 0.6, 0.1)) / (1.0 + wv * 0.3); hh = hh / (hh + 0.25) * (vHM == 3 ? 0.012 : skn > 0.5 ? vHM == 1 ? 0.014 : 0.007 : 0.022) + wv * 0.0024 * (1.0 - smoothstep(0.005, 0.014, px)) + rpFold * 0.05 * uPeople.z + rpPore * 0.003 * uPeople.y; vec3 r1 = cross(dpy, n), r2 = cross(n, dpx); float dt = dot(dpx, r1);
       vec3 bg = (dFdx(hh) * r1 + dFdy(hh) * r2) * (1.0 - smoothstep(0.03, 0.16, px)) * 1.1; bg *= min(1.0, 0.3 * abs(dt) / max(length(bg), 1e-12)); n = normalize(abs(dt) * n - sign(dt) * bg);
     }
 ` : ''}    if (uWater > 0.0) n = normalize(vec3(sin(vPos.x * 0.045 + uTime * 0.9) * 0.07 + sin(vPos.z * 0.11 - uTime * 1.3) * 0.04, 1.0, cos(vPos.z * 0.05 + uTime * 0.7) * 0.07));
@@ -640,8 +641,15 @@ ${!alphaTest && !skin ? `    // Only streets built with buildStreets have a stan
 ${skin ? `    { // skin lets a little light through (a warm edge where the light ends), eyes are wet, hair and cloth have a sheen of their own
       float nl = nls, nv = max(dot(n, V), 0.0); vec3 H = normalize(uSunDir + V); float nh = max(dot(n, H), 0.0), rim = pow(1.0 - nv, 4.0);
       if (skn > 0.0) { L += skn * (uSunCol * sh * vec3(0.2, 0.075, 0.04) * smoothstep(-0.35, 0.15, nl) * (1.0 - smoothstep(0.15, 0.7, nl)) + (uSky + uGnd) * 0.07); spec += skn * (uSunCol * sh * (pow(nh, 22.0) * 0.07 + pow(nh, 90.0) * 0.06) + uSky * rim * 0.16); }
+      if (skn > 0.0) spec += skn * (uSunCol * sh * (0.2 * rpOil * pow(nh, 38.0) + 0.42 * rpLip * pow(nh, 46.0)) + uSky * rpLip * 0.09) * uPeople.y * (0.8 + rpPore);
       if (vHM == 2) { vec3 c = normalize(V + vec3(0.0, 0.55, 0.0) + uSunDir * 0.35); L += uSky * 0.12; spec += uSunCol * sh * pow(nh, 260.0) * 1.1 + (uSky * 0.55 + uSunCol * 0.15) * smoothstep(0.985, 0.994, dot(n, c)); }
-      else if (vHM == 3 && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn); }
+      else if ((vHM == 3 || rpHr > 0.1) && skn < 0.99) { vec3 t = normalize(vec3(0.0, 1.0, 0.0) - n * n.y + 0.001); float a = dot(t, H), lum = dot(base, vec3(0.3, 0.6, 0.1)); spec += (uSunCol * sh * pow(max(1.0 - a * a, 0.0), 24.0) * 0.22 * max(nl + 0.3, 0.0) + uSky * rim * 0.1) * (0.15 + lum * 2.2) * (base / (lum + 0.05) * 0.5 + 0.5) * (1.0 - skn);
+        if (uPeople.x > 0.0) {   // two bands of light over the locks: a white one from the outside of the hair, a coloured one deeper in, broken up by the strands
+          vec3 g = normalize(vec3(0.0, 0.5, 0.0) - n * n.y * 0.5 + 0.001); float w = (rpHair - 0.5) * 0.5, a1 = dot(normalize(g + n * (0.1 + w)), H), a2 = dot(normalize(g + n * (w - 0.24)), H);
+          float lit = sh * smoothstep(-0.2, 0.5, nl), s1 = pow(max(1.0 - a1 * a1, 0.0), 90.0), s2 = pow(max(1.0 - a2 * a2, 0.0), 22.0);
+          spec += uPeople.x * rpHr * (0.35 + 0.65 * rpHair) * (uSunCol * lit * (0.09 * s1 + s2 * (0.03 + base * 0.95)) + uSky * (0.024 + 0.5 * base) * s2);
+        }
+      }
       else spec += clo * (uSky + uSunCol * sh * 0.25) * rim * 0.12;${zom ? '\n      spec += gor * (uSunCol * sh * pow(nh, 60.0) * 0.4 + uSky * (rim * 0.3 + 0.04));   // open wounds are wet' : ''}
     }
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)

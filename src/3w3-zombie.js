@@ -27,7 +27,7 @@ function zmInit() {
 // after the people (rpDraw)
 function zmDraw() {
   if (!ZM3.on || !RP3.B.some(M => M.zom && M.rows.some(L => L.length))) return;
-  useProg(ZM3.P); const u = ZM3.P.u; gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1);
+  useProg(ZM3.P); const u = ZM3.P.u; gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0); gl.uniform1f(u.uFine, GFX.level === 'low' ? 0 : 1); gl.uniform4f(u.uPeople, 0, 0, 0, 0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ZM3.tex); rpBatches('rows', u, true);
 }
 // which body: the same zombie keeps the same one

@@ -4,7 +4,15 @@ const GAME_CONFIG = Object.freeze({
   laptop: Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
-    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43
+    shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43,
+    // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
+    people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])})
+  }),
+  // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
+  phone: Object.freeze({
+    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])})}),
+    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])})}),
+    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])})})
   }),
   impact: Object.freeze({
     duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
@@ -31,7 +39,7 @@ const GAME_CONFIG = Object.freeze({
     assist:0.075, auto:0.23, hold:1.28, attackBias:0.69, heldBias:0.54,
     distanceBias:0.15, chest:11, maxRays:5, near:11, maxRange:400
   }),
-  expression: Object.freeze({phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
+  expression: Object.freeze({rest:0.2, phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
   autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
   mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
   service: Object.freeze({

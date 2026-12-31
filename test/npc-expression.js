@@ -34,7 +34,7 @@ function verify(){
       return Array.from(D.slice(offset+8,offset+12));
     };
     assert.ok(pose('listen',cfg.close)[0]>0.98);
-    assert.equal(pose('listen',1)[0],0);
+    assert.ok(Math.abs(pose('listen',1)[0]-cfg.rest)<1e-6 && cfg.rest<0.4);   // between blinks the lids rest a little lower
     assert.deepEqual(Array.from(D.slice(2*offset-4,2*offset)).map(x=>Number(x.toFixed(2))),mark);
     const talk=[];
     for(let i=0;i<60;i++) talk.push(pose('talk',1+i/30)[1]);
