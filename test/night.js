@@ -57,7 +57,7 @@ const { openGame, checker } = require('./lib');
     // held: it never gets round to the player standing just behind the planks
     // (no traffic: a car driving through smashes a barricade)
     const noCars = () => { for (let k = vehicles.length - 1; k >= 0; k--) if (dist(vehicles[k].x, vehicles[k].y, b.x, b.y) < 300) removeVehicle(k); };
-    let minD = 1e9; for (let i = 0; i < 60 * 4; i++) { noCars(); step(1); P.x = b.x - 30; P.y = b.y; P.hp = 100; minD = Math.min(minD, dist(zz.x, zz.y, P.x, P.y)); }
+    let minD = 1e9; for (let i = 0; i < 60 * 9; i++) { noCars(); step(1); P.x = b.x - 30; P.y = b.y; P.hp = 100; minD = Math.min(minD, dist(zz.x, zz.y, P.x, P.y)); }
     res.held = minD > 30; res.minD = Math.round(minD); res.hurt = b.hp < b.max;
     render(); res.gl2 = gl.getError();
     stopZombieNight();

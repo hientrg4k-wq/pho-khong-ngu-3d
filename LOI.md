@@ -26,3 +26,7 @@ Ghi cách tái hiện, kết quả quan sát, phạm vi và tình trạng kiểm
 ## Máy tính · Đang theo dõi
 
 - **PHO-05 · Bài thử gương báo hỏng hai mục** — `node test/guong.js` báo xe đỏ phía sau chiếm ít điểm ảnh trong gương hơn mức bài thử đòi: 2310 so với 4000 ở gương giữa, 646 so với 1500 ở gương trái. Bản `61be134` cũng ra gần như cùng số này (chạy ngày 31/12/2026, RTX 3050). Xe vẫn hiện đúng bên trong gương. Chưa rõ mức của bài thử đã cũ hay ảnh trong gương bị nhỏ đi.
+
+- **PHO-06 · Đoàn xe đàn em hay kẹt** — Lái xe có hai xe đàn em đi trước và chặn hậu, ghim điểm trên bản đồ. Chạy `test/convoy.js` với tám bộ xúc xắc (`SEED=1` đến `8`), khoảng một nửa số lượt có xe dẫn đường kẹt lại hoặc quẹt nhau, đoàn không tới nơi trong 120 giây. Bản trước đợt sửa băng đảng cũng hỏng ở mức đó. Chưa sửa.
+- **PHO-07 · Đồng đội cầm súng trường có lúc không bắn** — Đặt đồng đội cách zombie khoảng 10 m. Hai trong mười lượt của `test/mates.js` (`SEED=2`, `SEED=9`), đồng đội vào thế đánh nhưng không hạ được zombie trong thời gian thử. Bản trước cũng vậy. Nghi do vật cản nằm giữa hai bên, chưa xác nhận.
+- **PHO-08 · Băng đứng trong cửa hàng** — Nhóm băng đang ở giữa đường được dời về vỉa hè gần nhất, có lúc chỗ đó nằm trong tiệm nên họ chen người chơi ở cửa. Thấy ở GYM ĐẦU PHỐ. Đã sửa ngày 31/12/2026: `offRoadNear` và `gangSpot` bỏ qua điểm nằm trong nhà. Chạy lại `test/places.js` sáu lượt, không còn kẹt cửa.

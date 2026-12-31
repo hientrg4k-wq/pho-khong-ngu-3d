@@ -93,7 +93,7 @@ const gangOnRoad = (x, y) => onRoadway(x, y) || surfaceAt(x, y) === SURF.road;
 // the nearest spot off the road (pavement, verge, yard) within r, or null; m: room off the road all
 // round it (a crew stands in a ring round its spot)
 function offRoadNear(x, y, r, m) {
-  const ok = (px, py) => !gangOnRoad(px, py) && (!m || (!gangOnRoad(px + m, py) && !gangOnRoad(px - m, py) && !gangOnRoad(px, py + m) && !gangOnRoad(px, py - m)));
+  const ok = (px, py) => !gangOnRoad(px, py) && !homeAt(px, py) && (!m || (!gangOnRoad(px + m, py) && !gangOnRoad(px - m, py) && !gangOnRoad(px, py + m) && !gangOnRoad(px, py - m)));
   if (ok(x, y)) return { x, y };
   for (let d = 16; d <= (r || 140); d += 14) for (let k = 0; k < 12; k++) {
     const a = k / 12 * TAU + d * 0.07, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
@@ -105,7 +105,7 @@ function offRoadNear(x, y, r, m) {
 function offKerb(x, y) { return !gangOnRoad(x, y) && !gangOnRoad(x + 7, y) && !gangOnRoad(x - 7, y) && !gangOnRoad(x, y + 7) && !gangOnRoad(x, y - 7); }
 function gangSpot(cx, cy, r0, r1, notInView) {
   let any = null;
-  for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }
+  for (let k = 0; k < 14; k++) { const s = freeSpotNear(cx, cy, r0, r1, notInView); if (!s || homeAt(s.x, s.y)) continue; if (!gangOnRoad(s.x, s.y)) return s; any = any || s; }   // (not inside a shop or a house)
   // every try on the road: the pavement next to one of them
   return any ? offRoadNear(any.x, any.y) || any : null;
 }
