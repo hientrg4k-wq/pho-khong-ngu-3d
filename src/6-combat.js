@@ -87,7 +87,7 @@ function weaponRestore(d) {
   P.weapon = WEAP[d.w] && P.ammo[d.w] > 0 ? d.w : 'fist';
   if (typeof d.armor === 'number') P.armor = clamp(d.armor, 0, 100);
 }
-function resetWeapons() { P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; sungReset(); }
+function resetWeapons() { GUN_AIM.target=null; P.lock=null; P.ammo = noWeapons(); P.weapon = 'fist'; P.armor = 0; P.fireCD = 0; P.swingT = 0; P.gunUp = 0; P.fireQ = 0; sungReset(); }
 function cycleWeapon(dir) {
   if (!P.active || G.state !== 'play') return;
   let i = WORDER.indexOf(P.weapon);
@@ -100,11 +100,17 @@ function equipBest() { for (const k of WBEST.concat(WORDER)) if (P.ammo[k] > 0) 
 function autoSwitch() { if (P.weapon === 'fist' || P.ammo[P.weapon] <= 0) equipBest(); }
 
 /* ---------- aiming and shooting ---------- */
-function hostiles() {
-  const out = [];
-  for (const z of zombies) if (z.state !== 'dead') out.push(z);
-  if (G.stars > 0) for (const o of cops) if (o.state !== 'down') out.push(o);
-  return out;
+// A saved preference is shared across sessions, independent of the save slots.
+const GUN_AIM = {mode:LOWEND ? 'auto' : 'assist', target:null, candidates:[], sight:{}};
+const GUN_AIM_MODES = ['off','assist','auto'];
+try {
+  const mode=localStorage.getItem('pkn-gun-aim');
+  if (GUN_AIM_MODES.includes(mode)) GUN_AIM.mode=mode;
+} catch (e) { /* storage may be unavailable */ }
+function setGunAim(mode) {
+  if (!GUN_AIM_MODES.includes(mode)) return;
+  GUN_AIM.mode=mode; GUN_AIM.target=null; P.lock=null;
+  try { localStorage.setItem('pkn-gun-aim',mode); } catch (e) { /* use the setting this session */ }
 }
 function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
@@ -114,23 +120,45 @@ function clearShot(x, y, t, owner) {
   const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
   return !!h && h.ent === t;
 }
-function findTarget(x, y, ang, cone, range) {
-  const c = [];
-  for (const t of hostiles()) {
-    const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy);
-    if (d > range || d < 1) continue;
-    const da = Math.abs(wrapAng(Math.atan2(dy, dx) - ang)); if (da > cone) continue;
-    c.push({ t, s: d * (1 + da * 2) });
+// Use the camera ray, not the facing of the avatar. Never move the camera
+// or change the point the player actually clicked (used by hit zones).
+function gunAimTarget(A,range) {
+  const cfg=GAME_CONFIG.gunAim, auto=GUN_AIM.mode==='auto', cone=auto?cfg.auto:cfg.assist;
+  const eye=CAM.eye, ray=A.ray, len=Math.hypot(...ray), list=GUN_AIM.candidates;
+  list.length=0;
+  const offer=(e,attacking,scale=1)=>{
+    if (e.state==='down' || e.state==='dead' || e.state==='surrender' || e.state==='run' ||
+        e.knockT>0 || e.gone || e.hp<=0 || (e.inCar && !e.inCar.biker)) return;
+    const d=dist(P.x,P.y,e.x,e.y);
+    if (d>range || d<cfg.near) return;
+    const x=e.x-eye[0], y=(e.ez||0)+cfg.chest*scale-eye[1], z=e.y-eye[2];
+    const dot=(ray[0]*x+ray[1]*y+ray[2]*z)/(len*Math.hypot(x,y,z));
+    const held=auto && GUN_AIM.target===e, direct=A.ent===e;
+    if (dot<=0 || (!direct && dot<Math.cos(cone*(held?cfg.hold:1)))) return;
+    const offset=Math.sqrt(Math.max(0,2-2*dot))/cone;
+    const score=direct?-1:(offset+cfg.distanceBias*d/range)*(attacking?cfg.attackBias:1)*(held?cfg.heldBias:1);
+    if (list.length===cfg.maxRays && score>=list[list.length-1].score) return;
+    let i=list.length;
+    while (i && score<list[i-1].score) { list[i]=list[i-1]; i--; }
+    list[i]={e,score,x,y,z};
+    if (list.length>cfg.maxRays) list.pop();
+  };
+  for (const z of zombies) offer(z,z.tgt===P || z.target===P,zScale(z));
+  for (const g of gangers) if (!friendlyCrew(g.crew) && (g.tgt===P || gangHostile(g) || rivalCrew(g.crew))) offer(g,g.tgt===P);
+  if (G.stars>0) for (const c of cops) offer(c,true);
+  for (const e of raiders) if (e.tgt===P || G.stars>0) offer(e,e.tgt===P);
+  if (ARMY.hostile) for (const e of soldiers) if (e.post && !e.riot && !e.nestSq) offer(e,true);
+  // Validate both lines every tick, including a retained lock. A bystander,
+  // a parked car or a wall can enter either line between two shots.
+  for (const {e,x,y,z} of list) {
+    if (!clearShot(P.x,P.y,e)) continue;
+    if (A.ent===e || aimTrace(Math.hypot(x,z)+cfg.chest,GUN_AIM.sight,[x,y,z]).ent===e) return e;
   }
-  if (!c.length) return null;
-  c.sort((a, b) => a.s - b.s);
-  // prefer a target nothing stands in front of (parked cars soak up bullets)
-  for (let k = 0; k < Math.min(4, c.length); k++) if (clearShot(x, y, c[k].t)) return c[k].t;
   return null;
 }
 // holding a gun up (right mouse, shooting, or the shot still cooling down)
 function gunAiming() { return !P.car && P.aiming && !WEAP[P.weapon].melee && P.downT <= 0; }
-// where the mouse points (the user asked: no auto-aim, the shot goes where the mouse is): the
+// Manual reference point used in all three settings: the
 // cursor without a locked pointer, else the crosshair at the centre of the screen (touch too)
 const AIMPT = { x: 0, y: 0, h: 0, ent: null, kind: null, sx: 0, sy: 0, hx: 1, hy: 0 };
 function aimScreen() {
@@ -149,9 +177,13 @@ function screenRay(sx, sy) {
 function vehTop(v) { const t = v.type; return t === 'bus' ? 32 : t === 'van' ? 27 : t === 'moto' ? 13 : 16; }
 // cast the screen point into the world: the first person, car, wall or bit of ground it meets.
 // Walls and people between the camera and the player do not count (the camera may sit by a wall).
-function aimTrace(range) {
-  const s = aimScreen(), d = screenRay(s[0], s[1]), e = CAM.eye, A = AIMPT;
-  A.sx = s[0]; A.sy = s[1]; A.ent = A.kind = null;
+function aimTrace(range, A=AIMPT, direction=null) {
+  const e=CAM.eye;
+  if (!direction) {
+    const s=aimScreen(); A.sx=s[0]; A.sy=s[1]; direction=screenRay(A.sx,A.sy);
+  }
+  const d=A.ray=direction;
+  A.ent=A.kind=null;
   const hm = Math.hypot(d[0], d[2]);
   if (hm < 1e-4) { A.x = e[0]; A.y = e[2]; A.h = 0; A.hx = Math.cos(CAM.yaw); A.hy = Math.sin(CAM.yaw); return A; }
   const hx = d[0] / hm, hy = d[2] / hm, k = d[1] / hm;   // height change per unit of ground distance
@@ -176,15 +208,22 @@ function aimTrace(range) {
 }
 function computeAim(c) {
   // the gun (and a blade or a bottle) points at the world point under the mouse, or under the
-  // crosshair in the middle of the screen; nothing snaps onto targets any more. On a touch
+  // crosshair in the middle of the screen before applying optional gun assistance. On a touch
   // screen a blade simply strikes the way the character faces.
-  const w = WEAP[P.weapon], range = Math.min(w.range, w.scope || w.sp === 'rocket' ? 1500 : 400);
+  const w = WEAP[P.weapon], range = Math.min(w.range, w.scope || w.sp === 'rocket' ? 1500 : GAME_CONFIG.gunAim.maxRange);
   let ang;
+  const assist=P.aiming && GUN_AIM.mode!=='off' && isGun(P.weapon) && !w.scope && !w.sp && !LEO.on;
+  if (!assist) GUN_AIM.target=null;
   if (IN.touch && w.melee) { ang = P.a; P.lock = null; }
   else {
     const A = aimTrace(range + CAM.dist + 120);
     ang = dist(A.x, A.y, P.x, P.y) < 18 ? Math.atan2(A.hy, A.hx) : Math.atan2(A.y - P.y, A.x - P.x);
-    P.lock = A.ent && (A.kind === 'zombie' || A.kind === 'cop' || (A.kind === 'ally' && (raiders.includes(A.ent) || (A.ent.crew && !friendlyCrew(A.ent.crew))))) ? A.ent : null;
+    if (assist) {
+      P.lock=GUN_AIM.target=gunAimTarget(A,range);
+      if (P.lock && P.lock!==A.ent) ang=Math.atan2(P.lock.y-P.y,P.lock.x-P.x);
+    } else {
+      P.lock = A.ent && (A.kind === 'zombie' || A.kind === 'cop' || (A.kind === 'ally' && (raiders.includes(A.ent) || (A.ent.crew && !friendlyCrew(A.ent.crew))))) ? A.ent : null;
+    }
   }
   P.aimYaw = ang;
   // where a shot would land now: the laser sight points there (a wall in the way stops it short)
@@ -372,6 +411,7 @@ function combatUpdate(dt, c) {
   if (P.fireQ > 0) P.fireQ -= dt;
   sungTick(dt); voTick(dt);
   // in a vehicle: shooting out of the window, or a blade from a bike (6k-ride.js)
+  if (P.car || P.downT>0 || G.over || !P.active || !isGun(P.weapon)) GUN_AIM.target=null;
   if (P.car && P.active) { carCombat(dt, c); return; }
   if (P.downT > 0 || G.over || !P.active) { P.aiming = false; P.gunUp = 0; P.fireQ = 0; P.crouch = false; P.cover = null; return; }
   const w = WEAP[P.weapon];

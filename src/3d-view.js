@@ -816,7 +816,23 @@ function overlayParts() {
     const col = L ? '#ff4b5c' : 'rgba(255,240,210,0.95)';
     c.globalAlpha = P.aiming || L ? 1 : 0.7;
     c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 3.5; sungCross(c, sx, sy, L); c.strokeStyle = col; c.lineWidth = 1.8; sungCross(c, sx, sy, L); sungRing(c, sx, sy);
-    const p = !L && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
+    // Keep the original crosshair at the player's input. Small side marks
+    // identify the selected enemy without covering the centre or the hit marker.
+    const target = GUN_AIM.target;
+    if (target && target.state !== 'dead' && target.state !== 'down') {
+      const q = project(target.x, 11, target.y, _pp);
+      if (q && q.x > 0 && q.x < VW && q.y > 0 && q.y < VH) {
+        const r = clamp(VH*0.019,8,13);
+        c.save(); c.globalAlpha = 1; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath();
+        for (let i=-1; i<=1; i+=2) {
+          const x = q.x+i*r;
+          c.moveTo(x+i*r*0.32,q.y-r*0.48); c.lineTo(x,q.y); c.lineTo(x+i*r*0.32,q.y+r*0.48);
+        }
+        c.strokeStyle = 'rgba(0,0,0,0.75)'; c.lineWidth = 3.8; c.stroke();
+        c.strokeStyle = '#69ffe0'; c.lineWidth = 1.8; c.stroke(); c.restore();
+      }
+    }
+    const p = !L && !target && dist(P.aimX, P.aimY, AIMPT.x, AIMPT.y) > 25 ? project(P.aimX, P.aimH, P.aimY, _pp) : null;
     if (p && Math.hypot(p.x - sx, p.y - sy) > 14) { c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(p.x, p.y, 3.6, 0, TAU); c.fill(); c.fillStyle = '#ffb23e'; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, TAU); c.fill(); }
     c.globalAlpha = 1;
     drawHitMark(c, sx, sy);

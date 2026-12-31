@@ -9,7 +9,12 @@ url.searchParams.delete('ben');
 (async()=>{
   const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--mute-audio']});
   try {
-    const page=await browser.newPage({viewport:{width:1120,height:630}});
+    const phone=process.env.PHO_PHONE==='1';
+    const page=await browser.newPage(phone ? {
+      viewport:{width:956,height:440},screen:{width:440,height:956},deviceScaleFactor:3,
+      isMobile:true,hasTouch:true,
+      userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1'
+    } : {viewport:{width:1120,height:630}});
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
@@ -27,7 +32,9 @@ url.searchParams.delete('ben');
     });
     await page.goto(url.href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.regReady && DET.ready && RP3.ready && RP3.head.ok);
-    await page.click('#playBtn');
+    assert.equal(await page.evaluate(()=>GUN_AIM.mode),phone?'auto':'assist');
+    const activate=selector=>phone?page.locator(selector).tap():page.click(selector);
+    await activate('#playBtn');
     const begin=await page.evaluate(()=>{
       if(BEN_DEMO || $('benDrive') || !P.active) throw Error('Main title or play failed');
       window.tickGame=n=>{for(let i=0;i<n;i++){update(1/30,1/30);updateCamera(1/30);hudUpdate(1/30);}};
@@ -53,7 +60,7 @@ url.searchParams.delete('ben');
     });
     console.log('game',game);
     assert.deepEqual(game,{score:10,kills:1,gained:4,lost:true,respawn:true,best:10});
-    await page.click('#zomBtn');
+    await activate('#zomBtn');
     const restart=await page.evaluate(()=>G.state==='play' && P.active && ZG.on && ZG.kills===0 &&
       ZG.score===0 && P.hp===PLAYER_HP && ZG.best.score===10);
     assert.ok(restart,'new round has full health and retains best score');

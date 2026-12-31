@@ -9,8 +9,9 @@ const PAGE = pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).hre
 // Opens the built game, waits for the 3D renderer, starts a game and then stops the real
 // game loop: headless WebGL is software-rendered (a few frames a second), so tests step the
 // game themselves with update(dt, rdt) and updateCamera(dt) and get exact, repeatable timing.
-async function openGame({ width = 800, height = 480, mode = 'play', modau = false } = {}) {
-  const browser = await chromium.launch();
+async function openGame({ width = 800, height = 480, mode = 'play', modau = false, simulationOnly = false } = {}) {
+  const browser = await chromium.launch(simulationOnly ? {args:['--enable-unsafe-swiftshader','--mute-audio']} : {});
+  const timeout=simulationOnly?360000:60000;
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message + '\n' + String(e.stack || '').split('\n').slice(1, 4).join('\n')));
@@ -25,11 +26,12 @@ async function openGame({ width = 800, height = 480, mode = 'play', modau = fals
     window.requestAnimationFrame = f => { if (f && f.name === 'loop') { held = f; return 1; } return raf(f); };
     window.stepFrames = k => { for (let i = 0; i < k && held; i++) { const f = held; held = null; f(n++ * 1000 / 60); } };
   });
-  await page.goto(PAGE);
-  await page.waitForFunction(() => typeof R3 !== 'undefined' && (R3.ready || R3.error || !GL_OK), null, { timeout: 60000 });
+  page.setDefaultTimeout(timeout);
+  await page.goto(process.env.GAME_URL || PAGE,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => typeof R3 !== 'undefined' && (R3.ready || R3.error || !GL_OK), null, { timeout });
   const ok = await page.evaluate(() => ({ gl: GL_OK, ready: R3.ready, err: R3.error ? String(R3.error) : null }));
   if (!ok.ready) throw new Error('Renderer không khởi động được (cần WebGL2): ' + JSON.stringify(ok));
-  await page.waitForFunction(() => typeof VOX_DATA !== 'undefined', null, { timeout: 60000 });   // the voices come last, in the background
+  await page.waitForFunction(() => typeof VOX_DATA !== 'undefined', null, { timeout });   // the voices come last, in the background
   // the tests were written for a machine without a graphics card (level LOW: 24 cars around the player); on a fast card
   // the game picks HIGH by itself, with more than twice the traffic, and the driving tests meet jams they do not expect
   await page.evaluate(() => { GFX.auto = 'low'; gfxApply(); });
@@ -37,9 +39,16 @@ async function openGame({ width = 800, height = 480, mode = 'play', modau = fals
   await page.click(mode === 'zombie' ? '#zomBtn' : '#playBtn');
   // the real cars' data comes in the background; it is waited for, or doors, seats and hands depend on how busy the machine is
   await page.evaluate(() => { if (typeof XED === 'undefined' && !XE.asked) { XE.asked = true; BOOT.more('xedata'); } });
-  await page.waitForFunction(() => typeof XED !== 'undefined', null, { timeout: 60000 });
+  await page.waitForFunction(() => typeof XED !== 'undefined', null, { timeout });
   // the natural weather follows the real date; tests start from a clear sky so every run is the same
-  await page.evaluate(SEED_ => { WEATHER.lock = 'clear'; SCHED.lock = true; SEASON.lock = 'thu'; if (typeof DLY !== 'undefined') { DLY.ok = [1, 1, 1]; DLY.all = 1; } CAP.on = false; CSGT.on = false; GWAR.on = false; G.clockLock = 12 * 60; G.rain = G.wet = G.cloud = G.fog = G.wind = G.gust = 0; reseed(SEED_); stepFrames(45); window.requestAnimationFrame = () => 0; }, SEED);
+  await page.evaluate(([SEED_,sim]) => { WEATHER.lock = 'clear'; SCHED.lock = true; SEASON.lock = 'thu'; if (typeof DLY !== 'undefined') { DLY.ok = [1, 1, 1]; DLY.all = 1; } CAP.on = false; CSGT.on = false; GWAR.on = false; G.clockLock = 12 * 60; G.rain = G.wet = G.cloud = G.fog = G.wind = G.gust = 0; reseed(SEED_);
+    // Input and aim tests need camera matrices, not 45 full GPU draws.
+    if (sim) {
+      for (let i=0;i<45;i++) {update(1/60,1/60);updateCamera(1/60);hudUpdate(1/60);}
+      setupMatrices();
+    } else stepFrames(45);
+    window.requestAnimationFrame = () => 0;
+  }, [SEED,simulationOnly]);
   await page.waitForTimeout(200);
   // how many frames ran before the loop stopped depends on the machine: from here on every run starts with the same clock and dice
   await page.evaluate(s => { G.t = Math.max(G.t, 5); VID = 5000; GANG.n = 50; reseed(s); }, SEED);

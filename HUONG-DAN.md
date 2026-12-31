@@ -108,7 +108,7 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 
 | Phím | Tác dụng |
 | --- | --- |
-| **Chuột trái** hoặc **Num 0** | Bắn, chém, đâm hoặc đấm **vào chỗ chuột đang chỉ**: nhân vật tự quay về đó (không còn tự ngắm) |
+| **Chuột trái** hoặc **Num 0** | Bắn theo tâm ngắm và mức hỗ trợ đã chọn. Khi đánh cận chiến, nhân vật quay về phía chuột chỉ |
 | **Bấm nhanh chuột trái** | Bắn 1 viên |
 | **Giữ yên chuột trái** | Bắn liên tục |
 | **Giữ chuột phải** hoặc **Num Del** | Giơ súng ngắm sát vai, nhân vật quay về chỗ chuột chỉ |
@@ -119,7 +119,15 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 | **Tab** hoặc **cuộn chuột** | Đổi vũ khí. **Giữ Tab** để mở túi, chọn theo tên |
 | **Y** | Nạp đạn (hết băng thì súng tự nạp) |
 
-**Tâm ngắm đi theo chuột**: khi đã khóa chuột (bấm vào màn hình) thì tâm ngắm nằm giữa màn hình, rê chuột xoay góc nhìn là xoay tâm ngắm; chưa khóa chuột thì tâm ngắm chính là con trỏ chuột. Đạn bay tới đúng chỗ tâm ngắm chỉ: người, xe, tường hay mặt đất. Tâm ngắm **đỏ** khi đang chỉ vào kẻ có thể bắn (zombie, công an, băng đảng). Có tường chắn giữa súng và chỗ đó thì hiện thêm **chấm cam** ở chỗ đạn sẽ dừng.
+**Ngắm súng khi đi bộ** — Mở **Tạm dừng → Cài đặt → Ngắm súng**. Mỗi lần bấm sẽ chuyển sang mức tiếp theo. Game ghi nhớ lựa chọn trên thiết bị.
+
+- **Tắt** — Tự đưa tâm ngắm tới nơi muốn bắn.
+- **Hỗ trợ** — Giúp chỉnh hướng bắn khi tâm ngắm đã gần địch. Đây là mặc định trên máy tính.
+- **Tự động** — Bám địch gần tâm và có thể chuyển sang địch khác nếu mục tiêu gục. Đây là mặc định trên điện thoại. Anh vẫn cần bấm **BẮN**.
+
+Khi khóa chuột hoặc chơi bằng cảm ứng, tâm ngắm ở giữa màn hình. Khi thả khóa chuột, tâm ngắm đi theo con trỏ. Hai vạch **xanh ngọc** đánh dấu địch được hỗ trợ ngắm. Rê tâm ra xa để nhả mục tiêu. Game không tự chọn dân thường, đồng đội hoặc địch bị che khuất. Ngắm qua ống kính vẫn do anh điều khiển. Bắn từ xe có cơ chế ngắm riêng.
+
+Tâm ngắm **đỏ** khi chỉ vào địch. Khi tường chắn đường đạn, **chấm cam** cho biết chỗ đạn sẽ dừng.
 
 Lúc đi bình thường nhân vật **cầm súng chúc xuống đất**. Chỉ khi ngắm (giữ chuột phải) hoặc bấm bắn thì mới **giơ súng lên** (mất khoảng 0,15 giây), giơ lên xong mới nổ phát đầu tiên. Tia laser ngắm chỉ lóe lên **lúc bắn** rồi tắt sau khoảng 0,3 giây.
 
@@ -179,7 +187,7 @@ Súng luôn bắn theo hướng **nhân vật đang quay mặt**, không phải 
 | **Vuốt nửa phải màn hình** | Nhìn xung quanh |
 | **XE** | Lên xe, xuống xe, cướp xe |
 | **GHẾ PHỤ · NHỜ LÁI · TỰ LÁI** | Hiện khi có đàn em: đứng cạnh ô tô hoặc xe máy trống là **GHẾ PHỤ** (ngồi ghế phụ / yên sau, đàn em lái), đang lái là **NHỜ LÁI** (đổi chỗ), đang ngồi ghế phụ là **TỰ LÁI** (cầm lái lại). Ngồi ghế phụ thì nút GA, PHANH, tấm lái ẩn đi |
-| **BẮN / ĐẤM / CHÉM** | Khi đi bộ, vuốt vùng trống bên phải để đưa **tâm ngắm giữa màn hình** lên mục tiêu rồi chạm **BẮN**. Đao và kiếm chém theo hướng nhân vật |
+| **BẮN / ĐẤM / CHÉM** | Khi đi bộ, vuốt vùng trống bên phải để đưa địch gần tâm, rồi chạm **BẮN**. Đổi mức hỗ trợ ở **Cài đặt → Ngắm súng**. Đao và kiếm chém theo hướng nhân vật |
 | **Giữ ĐỠ + chạm ĐẤM** | Dùng hai ngón để đấm móc lên khi tay không |
 | **Đẩy hết cần + chạm ĐẤM** | Chạy hướng vào đối thủ ở gần để lên gối |
 | **ĐỔI** | Đổi vũ khí. **Giữ lâu** để mở túi, chọn theo tên |

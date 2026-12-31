@@ -1,12 +1,19 @@
 // Aiming test: the gun fires at the point under the mouse (the centre crosshair with a locked
-// pointer or on touch); no auto-aim; looking around without shooting leaves the character alone.
+// pointer or on touch) in manual mode. Also exercise the two assisted modes without moving the view.
 // Run: npm run build && node test/aim.js
 const { openGame, checker, near } = require('./lib');
 
 (async () => {
   const c = checker('aim');
-  const { browser, page, errors } = await openGame({ width: 640, height: 400 });
+  const { browser, page, errors } = await openGame({ width: 640, height: 400, simulationOnly:true });
   const N = -Math.PI / 2; // facing north
+
+  const initial=await page.evaluate(()=>{
+    const mode=GUN_AIM.mode;
+    setGunAim('off');
+    return mode;
+  });
+  c.check('máy tính mặc định hỗ trợ', initial==='assist', initial);
 
   // 1. looking around (not aiming) leaves the aim and the facing alone
   let r = await page.evaluate((N) => {
@@ -129,7 +136,7 @@ const { openGame, checker, near } = require('./lib');
   }, N);
   c.check('chuột: bấm vào zombie lệch sang bên thì đạn bay tới đó', r.hit && Math.abs(r.aimOff) < 0.08 && Math.abs(r.camOff) < 0.01, r);
 
-  // 8. touch: no auto-aim; the shot goes to the crosshair in the middle, not to a zombie behind
+  // 8. touch in manual mode: the shot goes to the crosshair in the middle, not to a zombie behind
   r = await page.evaluate((N) => {
     IN.touch = true; P.weapon = 'pistol'; P.ammo.pistol = 30; P.fireCD = 0; P.aiming = false;
     P.x = START.x; P.y = START.y; P.vx = P.vy = 0; P.a = N; CAM.yaw = N;
@@ -144,7 +151,62 @@ const { openGame, checker, near } = require('./lib');
     zombies.length = 0; IN.touch = false;
     return res;
   }, N);
-  c.check('điện thoại: không tự ngắm, bắn về tâm màn hình', !r.locked && Math.abs(r.aimOff) < 0.15 && Math.abs(r.camOff) < 0.05, r);
+  c.check('điện thoại khi tắt tự ngắm, bắn về tâm màn hình', !r.locked && Math.abs(r.aimOff) < 0.15 && Math.abs(r.camOff) < 0.05, r);
+
+  // 9. Same empty firing lane in all three modes. The first walker sits
+  // just outside the manual ray. Keep the camera fixed to isolate aim correction.
+  r = await page.evaluate(N=>{
+    for(let i=vehicles.length;i--;) removeVehicle(i);
+    clearCops(); clearAllies(); peds.length=zombies.length=0;
+    Object.assign(P,{x:START.x,y:START.y,a:N,ez:0,weapon:'pistol',gunUp:1,fireQ:0,
+      fireCD:0,fireHeld:false,aiming:true,downT:0,cover:null});
+    P.ammo.pistol=30; sungReset(); IN.mouse.seen=false;
+    CAM.yaw=N; CAM.eye=[P.x,12,P.y+35]; CAM.tgt=[P.x,11,P.y-145]; CAM.fovY=1;
+    setupMatrices();
+    const z=spawnZombie(P.x+10,P.y-145,'walker');
+    const aim=()=>computeAim({fire:true});
+    const manual=aim(), out={manual:!GUN_AIM.target && Math.abs(wrapAng(manual-N))<0.001};
+    const button=document.getElementById('pGunAim');
+    button.click();
+    out.assistButton=GUN_AIM.mode==='assist' && button.textContent.includes('HỖ TRỢ');
+    const assisted=aim(), want=Math.atan2(z.y-P.y,z.x-P.x);
+    out.assist=GUN_AIM.target===z && Math.abs(wrapAng(assisted-want))<Math.abs(wrapAng(manual-want));
+    button.click(); IN.touch=true;
+    out.autoButton=GUN_AIM.mode==='auto' && button.textContent.includes('TỰ ĐỘNG');
+    z.x=P.x+22;
+    const a=aim();
+    z.x=P.x+29;
+    const b=aim();
+    out.tracks=GUN_AIM.target===z && b>a && CAM.yaw===N && localStorage.getItem('pkn-gun-aim')==='auto';
+    makeVehicle('van',P.x+14,P.y-72,0);
+    aim(); out.blocked=!GUN_AIM.target;
+    removeVehicle(vehicles.length-1);
+    aim(); out.reacquired=GUN_AIM.target===z;
+    z.y=P.y+145;
+    aim(); out.behind=!GUN_AIM.target;
+    spawnPedFree(P.x+10,P.y-100);
+    mates.push(makeAlly('mate',P.x-12,P.y-85,makeLook()));
+    aim(); out.friendly=!GUN_AIM.target;
+    peds.length=mates.length=0;
+    z.y=P.y-145; z.x=P.x+16;
+    aim();
+    const next=spawnZombie(P.x-18,P.y-120,'walker');
+    z.state='dead'; z.hp=0;
+    aim(); out.switches=GUN_AIM.target===next;
+    P.aiming=false; computeAim({fire:false});
+    out.released=!GUN_AIM.target;
+    const hp=next.hp;
+    combatUpdate(1/60,{fire:true});
+    out.shot=next.hp<hp && P.ammo.pistol===29;
+    button.click();
+    out.off=GUN_AIM.mode==='off' && button.textContent.includes('TẮT') && !GUN_AIM.target && localStorage.getItem('pkn-gun-aim')==='off';
+    return out;
+  },N);
+  c.check('nút ngắm súng chuyển qua đủ ba mức',r.assistButton && r.autoButton && r.off,r);
+  c.check('tắt và hỗ trợ có hướng ngắm khác nhau',r.manual && r.assist,r);
+  c.check('cảm ứng bám mục tiêu đang di chuyển, đổi địch khi hạ gục và bắn trúng',r.tracks && r.switches && r.shot,r);
+  c.check('xe cản đường đạn, không khóa người phía sau, dân thường hay đồng đội',r.blocked && r.reacquired && r.behind && r.friendly,r);
+  c.check('thả ngắm hoặc tắt chế độ đều nhả khóa',r.released && r.off,r);
 
   await browser.close();
   c.done(errors);

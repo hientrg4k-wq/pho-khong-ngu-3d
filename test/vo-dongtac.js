@@ -23,6 +23,7 @@ const sources = [
   section('3w2-gait', 'const GB =', 'const GAIT_S ='),
   section('3w-people', 'const _ik =', 'const RP_SIT_ACTS'),
   section('0-config', 'const WEAP =', 'const GUN_K'),
+  section('6-combat', 'const GUNS =', 'function gunAmmo'),
   section('6-combat', 'function combatUpdate', 'function zoneOf'),
   section('6zzq-dasung', 'const SUNG =', 'const SUNG_N ='),
   section('6zzq-dasung', 'function sungMag', 'function sungSpr'),
@@ -32,7 +33,7 @@ const sources = [
 const noop = () => {};
 const world = { wall: false };
 const fixture = {
-  assert, world, CHIBI_HK: 1, VK_GRIP: {}, FP_SRC: null, MELEE_NOW: false,
+  assert, world, GUN_AIM:{target:null}, CHIBI_HK: 1, VK_GRIP: {}, FP_SRC: null, MELEE_NOW: false,
   P: { fireCD: 0, weapon: 'fist', x: 0, y: 0, vx: 0, vy: 0, a: 0, aim: 0, active: true, look: {}, ammo: {} },
   G: { t: 1 }, IN: { codes: new Set(), mouse: {}, guard: false }, CLP: {}, NET: {},
   FIGHTPHYS: { on: false }, ZK: { walker: { r: 6 } },
