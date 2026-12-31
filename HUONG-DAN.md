@@ -121,6 +121,8 @@ Ngồi bằng cách **bấm Ctrl một lần** (không phải giữ), vì giữ 
 
 **Đổi đòn theo cự ly.** Giữ nút đánh như cũ. Khi áp sát, đòn đầu chuyển thành đấm vào thân và đòn móc chuyển thành thúc chỏ. Ở nhịp thứ tư, Minh đá thấp khi ở sát, đá vòng ở tầm vừa và đạp thẳng khi đối thủ đứng xa hơn. Cự ly được tính lúc lấy đà. Với kiếm và đao, áp sát để chém chéo, đánh nối để chém ngược. Thương và dao phóng lợn đổi hướng đâm cao hoặc thấp. Các biến thể giữ nguyên sát thương, tầm trúng và thời gian hồi của từng đòn.
 
+**Khi trúng đòn.** Quan sát vai và đầu để nhận ra hướng va chạm. Đòn thấp làm nhân vật khuỵu gối. Khi bị hất vào tường, thân người bật ngược theo hướng va chạm. Nhân vật bị ngã tạm thời sẽ chống tay, thu chân rồi tự đứng dậy khi hết thời gian choáng. Không cần bấm thêm nút.
+
 **Ngắm súng khi đi bộ** — Mở **Tạm dừng → Cài đặt → Ngắm súng**. Mỗi lần bấm sẽ chuyển sang mức tiếp theo. Game ghi nhớ lựa chọn trên thiết bị.
 
 - **Tắt** — Tự đưa tâm ngắm tới nơi muốn bắn.

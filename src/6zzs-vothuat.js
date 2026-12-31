@@ -80,7 +80,8 @@ function voPunch() {   // instead of the single jab: the next blow of the chain.
   const M = VO_MV[k]; VO.mv = { k, t: 0, M, hit: false, ctr }; VO.last = G.t + M.T; P.punchT = M.T; P.a = P.aim; VO.ctr = null;
   if (ctr) VO.n.counter++; else if (k === 'kick') VO.n.chain++;
   const e = ctr || voNear(30, 0.6);
-  VO.mv.style = !ctr && e ? voStyle(k, dist(P.x, P.y, e.x, e.y)) : null;
+  VO.mv.distance = !ctr && e ? dist(P.x, P.y, e.x, e.y) : 0;
+  VO.mv.style = VO.mv.distance ? voStyle(k, VO.mv.distance) : null;
   if (e && k !== 'knee' && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
   sfxSwing(P.x, P.y); return M.T * 0.96;
 }
@@ -103,7 +104,7 @@ function voLand(m) {
         !solidAt(P.x + x * 0.5, P.y + y * 0.5, true);
     };
     for (const z of zombies) if (z.state !== 'dead' && near(z, 14 + ZK[z.kind].r)) { hurtZombie(z, WEAP.fist.dmg * K, ca, sa, true); hit = 1; }
-    for (const p of peds) if (p.state !== 'down' && near(p, R)) { knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
+    for (const p of peds) if (p.state !== 'down' && near(p, R)) { voImpact(p, ca, sa, Math.min(M.dmg, GAME_CONFIG.impact.max), false, voStrikeZone(P)); knockPed(p, null, ca, sa, 120); p.downT = rr(3, 5); crime('punch'); hit = 1; }
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
     for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
       if (e.voG > G.t && !m.ctr) {   // their guard is up
@@ -179,7 +180,8 @@ function voWind(e, dt) {
     const pick = Math.random();
     e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
       ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
-    e.voStyle = voStyle(e.voK, dist(e.x, e.y, P.x, P.y));
+    e.voDistance = dist(e.x, e.y, P.x, P.y);
+    e.voStyle = voStyle(e.voK, e.voDistance);
     return true;
   }
   e.voW -= dt; if (e.voW > 0) return true; e.voW = 0; return false;
@@ -189,24 +191,97 @@ function voWind(e, dt) {
 // Transient reactions stay off the saved outfit. Direction is transformed
 // into the receiver's frame so a glancing hit rolls the correct shoulder.
 const VO_IMPACT = new WeakMap();
-function voImpact(e, dx, dy, strength, slip) {
-  if (!e || !e.look || typeof e.look !== 'object' || e.inCar || e.car) return;
+// A reaction never modifies velocity, collision, hit points or the weapon timer.
+function voImpact(e, dx, dy, strength, slip, zone = 'body') {
+  if (!e || !e.look || typeof e.look !== 'object' || e.inCar || (e === P && e.car)) return;
+  if (!(strength > 0) || !(dx * dx + dy * dy > 0)) return;
   const a = e === P && P.aiming ? P.aim : e.a || 0;
-  VO_IMPACT.set(e.look, { t:G.t, strength, slip,
-    forward: dx * Math.cos(a) + dy * Math.sin(a),
-    side: dx * Math.sin(a) - dy * Math.cos(a) });
+  const old = VO_IMPACT.get(e.look);
+  // A scatter of pellets in one tick makes one reaction. Keep the strongest.
+  if (old && old.t === G.t && old.strength > strength && zone !== 'wall') return;
+  VO_IMPACT.set(e.look, { t:G.t, strength, slip, zone,
+    forward:dx * Math.cos(a) + dy * Math.sin(a),
+    side:dx * Math.sin(a) - dy * Math.cos(a) });
 }
-function voRecoil(look, o) {
+function voStrikeZone(actor) {
+  const m = actor === P ? VO.mv : null;
+  const k = m ? m.k : actor && actor.voK, style = m ? m.style : actor && actor.voStyle;
+  if (!actor || actor.weapon !== 'fist') return 'body';
+  if (style === 'low') return 'leg';
+  if (k === 'upper' || k === 'hook' || (k === 'jab' && style !== 'body')) return 'head';
+  return 'body';
+}
+function voReaction(look) {
   const q = VO_IMPACT.get(look);
+  if (q && (q.t > G.t || G.t - q.t >= GAME_CONFIG.impact.duration)) {
+    VO_IMPACT.delete(look);
+    return null;
+  }
+  return q;
+}
+function voRecoil(look, o, q = voReaction(look), falling = false) {
   if (!q || o.fp || o.air) return;
-  const t = G.t - q.t;
-  if (t < 0 || t > 0.34) { VO_IMPACT.delete(look); return; }
-  const r = q.strength * smooth01(t, 0, 0.052) * (1 - smooth01(t, 0.052, 0.34));
-  const s = q.slip ? (q.side < 0 ? -1 : 1) : q.side;
+  const cfg = GAME_CONFIG.impact, t = G.t - q.t;
+  const head = q.zone === 'head', leg = q.zone === 'leg', wall = q.zone === 'wall';
+  const power = q.strength * (REDUCED_MOTION ? cfg.reduced : 1);
+  const peak = head ? cfg.headPeak : cfg.peak;
+  const rise = smooth01(t, 0, peak);
+  const release = smooth01(t, peak, cfg.release);
+  const settle = REDUCED_MOTION ? 0 : smooth01(t, peak, cfg.release) * (1 - smooth01(t, cfg.release, cfg.duration));
+  const r = power * (rise * (1 - release) - (wall ? 0.24 : 0.13) * settle);
+  // The skull lags a blow to the torso, but leads when hit directly.
+  const lag = head ? 0 : cfg.lag;
+  const neck = power * smooth01(t, lag, peak + lag) * (1 - smooth01(t, peak + lag, cfg.duration));
+  const side = q.slip ? (q.side < 0 ? -1 : 1) : q.side;
   const B = RG[RB['spine.001']], N = RG[RB.neck];
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, r * (q.slip ? 0.12 : q.forward * 0.24));
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -s * r * 0.28);
-  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, s * r * 0.20);
+  if (leg && !o.crouch && !falling && !REDUCED_MOTION) {
+    // Briefly take weight off the struck leg. Re-solve both feet at their
+    // original locations instead of translating the character on the map.
+    const L = RG[RB['foot.L']], R = RG[RB['foot.R']];
+    const dip = Math.max(0, r) * cfg.kneeDip;
+    if (dip > 0.001) {
+      for (const k of GAIT_ALL) RG[k][7] -= dip;
+      voLeg('l', L[3], L[7] + dip, L[11], 0.18, 0, 1, 1);
+      voLeg('r', R[3], R[7] + dip, R[11], -0.18, 0, 1, 1);
+    }
+  }
+  const tilt = wall ? 0.34 : head ? 0.14 : leg ? 0.1 : 0.25;
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, r * (q.slip ? 0.12 : leg ? 0.18 : q.forward * tilt));
+  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 0, 1, -side * r * tilt);
+  rpTurnBones(GAIT_S2, B[3], B[7], B[11], 0, 1, 0, side * r * (wall ? 0.32 : 0.21));
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 1, 0, 0, q.forward * neck * (head ? 0.35 : 0.10));
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, side * neck * (head ? 0.38 : 0.13));
+  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 0, 1, -side * neck * (head ? 0.23 : 0.06));
+}
+// Sample the landing and settling portion of the clip too. Otherwise the
+// original cutoff at the first hip contact jumps straight to the last frame.
+function voFallTime(p) {
+  const contact = RIGC.fallT;
+  if (p == null || p >= 1) return RIG.clips.Death01.dur;
+  if (p < 0.65) return contact * p / 0.65;
+  return lerp(contact, GAME_CONFIG.impact.settleClip, (p - 0.65) / 0.35);
+}
+function voBraceFall(p, rising) {
+  if (REDUCED_MOTION || !(p > 0 && p < 1)) return;
+  const hip = RG[RB.hips];
+  const brace = smooth01(p, 0.47, 0.66) * (1 - smooth01(p, 0.78, 0.99));
+  if (rising) {
+    // Lead with the chest and tuck the soles under the hips. This avoids
+    // playing the kick of the legs at landing backwards on the way up.
+    const curl = smooth01(p, 0.08, 0.61) * (1 - smooth01(p, 0.72, 0.99));
+    rpTurnBones(GAIT_UP, hip[3], hip[7], hip[11], 1, 0, 0, curl * 0.39);
+    const tuck = smooth01(p, 0.36, 0.67) * (1 - smooth01(p, 0.93, 1));
+    voLeg('l', 0.14, 0.105, 0.12, 0.28, 1, 0.6, tuck);
+    voLeg('r', -0.14, 0.105, -0.07, -0.32, 1, 0.6, tuck);
+  }
+  if (brace < 0.01) return;
+  // Brace just behind the hips. One arm takes the load slightly earlier.
+  for (const side of ['L','R']) {
+    const sign = side === 'L' ? 1 : -1;
+    const w = side === 'L' ? brace : brace * (0.72 + 0.28 * smooth01(p, 0.56, 0.7));
+    rpReach(side, sign * 0.34, 0.061, -0.8 + sign * 0.045, sign, 0.12, -0.68, w);
+    rpHandTo(side, sign * 0.28, 0, 1, 0, -1, 0, w * 0.92);
+  }
 }
 // Rotation of the shoulder girdle and a braking motion of the free arm
 // complement the existing attack clip. Pole grips are fitted afterwards.
@@ -237,6 +312,7 @@ function voMine() {
   const settle = P.weapon === 'fist' && rem > 0 && rem <= 0.24 ? 0.7 * smooth01(rem, 0, 0.24) : 0;
   if (!m && VO.g < 0.02 && settle < 0.02) return undefined;
   _vo.style = m && m.style || null;
+  _vo.distance = m && m.distance || 0;
   _vo.contact = m && m.contact || 0;
   _vo.k = m ? m.k : null; _vo.p = m ? m.t < m.M.h ? m.t / m.M.h * VO_HIT : VO_HIT + (m.t - m.M.h) / (m.M.T - m.M.h) * (1 - VO_HIT) : 0; _vo.g = m ? 0.6 : Math.max(VO.g, settle); _vo.b = P.weapon !== 'fist'; return _vo;
 }
@@ -246,6 +322,7 @@ function voOf(e) {   // a fighter who is not the player (6b-allies.js)
   if (!G1 && e.voW > 0) { _voE.k = e.voK; _voE.p = VO_HIT * (1 - e.voW / VO_WIND); }
   else if (e.voH !== undefined && G.t >= e.voH && G.t - e.voH < 0.32) { _voE.k = e.voK || 'jab'; _voE.p = VO_HIT + (G.t - e.voH) / 0.32 * (1 - VO_HIT); }
   _voE.style = _voE.k ? e.voStyle || null : null;
+  _voE.distance = e.voDistance || 0;
   return _voE.k || _voE.g ? _voE : undefined;
 }
 // a leg reached to a place takes its toes along
@@ -262,6 +339,32 @@ function voLeg(q, x, y, z, px, py, pz, w) {
 function benStrike(table, phase, track) {
   const t = clamp(phase,0,1)*20, i = Math.min(19,Math.floor(t)), j = i*3+track;
   return lerp(table[j], table[j+3], t-i)*0.001;
+}
+// Point the instep through a roundhouse instead of presenting the heel.
+// Rotate the foot and toe together, preserving their length.
+function voInstep(p) {
+  const w = smooth01(p, 0.18, VO_HIT) * (1 - smooth01(p, 0.55, 0.82));
+  if (w < 0.01) return;
+  const foot = RB['foot.R'], toe = RB['toe.R'], F = RG[foot], T = RG[toe];
+  rpAim([foot, toe], foot, T[3], T[7], T[11], lerp(T[3], F[3]+0.04, w),
+    lerp(T[7], F[7]+0.015, w), lerp(T[11], F[11]+0.17, w));
+}
+// The root moves only inside the rendered pose. The support foot lands
+// first and stays planted during contact. No change to world position or hitbox.
+function voStepIn(v, still) {
+  const p = v.p, cfg = GAME_CONFIG.impact, reach = cfg.reach[v.style];
+  if (!reach) return;
+  const length = clamp(v.distance / 10 - reach, 0, cfg.maxStep);
+  const drive = smooth01(p, 0.04, VO_HIT) * (1 - smooth01(p, 0.53, 0.97));
+  const offset = length * drive;
+  if (offset < 0.001) return;
+  for (const b of GAIT_ALL) RG[b][11] += offset;
+  if (!still) return;
+  const L = RG[RB['foot.L']], R = RG[RB['foot.R']];
+  const plant = smooth01(p, 0.04, 0.25) * (1 - smooth01(p, 0.72, 0.97));
+  const lift = 0.065 * Math.sin(Math.PI * plant);
+  voLeg('l', L[3], L[7]+lift, L[11]-offset+length*plant*0.56, 0.15, 0, 1, drive);
+  if (v.k !== 'kick') voLeg('r', R[3], R[7]+0.045*drive, R[11]-0.67*offset, -0.22, 0, 1, drive);
 }
 // arms, chest and leg in the body's own metres (+x its left, +z forward)
 function voPose(st, v, o) {
@@ -319,6 +422,7 @@ function voPose(st, v, o) {
     } else if (v.style==='round') {
       const sweep=smooth01(p,0.13,0.62);
       voLeg('r',-0.59+0.86*sweep,hp[7]-0.21+0.42*up,0.24+0.57*out,-0.87,0.18,0.48,q);
+      voInstep(p);
     } else if (v.style==='push') {
       voLeg('r',-0.12+0.035*e,hp[7]-0.28+0.26*up,0.11+0.82*out,-0.09,1,0.28,q);
     } else voLeg('r',-0.1+0.06*e,hp[7]-0.34+0.46*up,0.24+0.62*out,-0.3,0.6,1,q);
@@ -355,6 +459,7 @@ function voPose(st, v, o) {
   if (right) tR[2] -= bounce * 0.07; else tL[2] -= bounce * 0.07;
   rpReach('L', tL[0], tL[1], tL[2], k === 'hook' ? 1 : 0.5, style === 'elbow' ? lerp(-1, 0.42, hit) : k === 'hook' ? 0.1 : -1, style === 'elbow' ? -0.2 + hit : -0.2, w);
   rpReach('R', tR[0], tR[1], tR[2], -0.5, -1, -0.2, w);
+  if (v.distance && style && !o.fp && !o.crouch && !REDUCED_MOTION) voStepIn(v, still);
 }
 // marks on the screen: who is about to strike, and how tired the arms are
 function voHud(c) {

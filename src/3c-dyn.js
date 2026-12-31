@@ -937,11 +937,28 @@ function lookExtra(look) {
   return e;
 }
 function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-// how far a body is into its fall (0 just hit .. 1 lying): remembers when it went down
-function fallOf(e, down) {
-  if (!down) { e._dn = -1; return 1; }
-  if (!(e._dn >= 0)) e._dn = G.t;
-  return clamp((G.t - e._dn) / 0.45, 0, 1);
+// Only actors already due to recover may start standing. The physics timer
+// remains authoritative, including for a teammate being helped back up.
+const VO_RISING = new WeakSet();
+function fallOf(e, down, pedestrian = false) {
+  if (!down) {
+    if (e._dn >= 0) VO_RISING.delete(e.look);
+    e._dn = -1;
+    return 1;
+  }
+  if (!(e._dn >= 0) || e._dn > G.t) e._dn = G.t;
+  const cfg = GAME_CONFIG.impact, fall = clamp((G.t - e._dn) / cfg.fall, 0, 1);
+  let remaining;
+  if (e === P) {
+    if (!G.over && P.hp > 0) remaining = P.downT;
+  } else if (pedestrian || e.kind === 'mate' && e.state === 'down') remaining = e.downT;
+  else if (e.state !== 'down' && e.state !== 'dead' && e.knockT > 0) remaining = e.knockT;
+  if (e.look && remaining > 0 && remaining < cfg.stand) {
+    VO_RISING.add(e.look);
+    return Math.min(fall, smooth01(remaining, 0, cfg.stand));
+  }
+  VO_RISING.delete(e.look);
+  return fall;
 }
 // pose: 'walk' | 'down' | 'wait' | 'ride' | 'pass' | 'zombie' | 'zdead'
 function person(look, x, z, a, pose, phase, moving, o) {
@@ -1443,7 +1460,7 @@ function drawWorldDynamic() {
     const J = p.state === 'job' ? p.job : null;
     if (p.jk && p.state === 'jacked') { const K = p.jk; person(p.look, p.x, p.y, p.a, K.pose, p.phase, K.mv, { ez: p.ez || 0, y: K.y, scale: K.s, lean: K.lean, helmet: K.helm, act: K.act, emo: 'scared', tm: G.t }); continue; }   // dragged out (6zzg-lenxe.js)
     if (J) { person(p.look, p.x, p.y, p.a, J.sit ? 'pass' : J.dance && !J.mv ? 'dance' : 'walk', p.phase, J.mv, streetPose(p,{ ...J.o, ez: p.ez || 0, y: J.sit ? (J.hi ? CL_SIT_HI : J.sy !== undefined ? J.sy : CL_SIT) : J.y || 0, fl: J.sit ? J.fl || (J.hi ? 3.7 : 0) : undefined, act: J.dance ? null : p.act, emo: p.emo, tm: G.t + p.phase, vary: !J.sit, see: !J.sit, job: J.role || 'job', bare: hatOff(p) })); qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); continue; }
-    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down'), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true }));
+    person(p.look, p.x, p.y, p.a, p.state === 'down' ? 'down' : 'walk', p.phase, moving && !stand, streetPose(p,{ ez: p.ez || 0, fall: fallOf(p, p.state === 'down', true), wave: p.role === 'customer' && p.state === 'wait', act: rainy ? 'cover' : p.act, emo: p.emo, tm: G.t + p.phase, vary: true, see: true }));
     QT.x = p._gx || 0; QT.y = p._gy || 0; qPush(dq, p.x, (p.ez || 0) + 0.5, p.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA * 0.9); QT.x = QT.y = 0;
   }
   xomDraw(dq, shadowA);   // the neighbours (6zzz3-xomlang.js)

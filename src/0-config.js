@@ -1,6 +1,14 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  impact: Object.freeze({
+    duration:0.39, peak:0.069, headPeak:0.045, lag:0.033, release:0.25,
+    reduced:0.32, kneeDip:0.119, fall:0.45, stand:0.72, settleClip:1.55,
+    shotScale:76, wallScale:88, impulse:1800, min:0.26, max:1.13,
+    // Rig metres from root to the contact surface, including opponent depth.
+    reach:Object.freeze({round:1.14, low:1.02, push:1.09, body:0.83, elbow:0.68}),
+    maxStep:0.46
+  }),
   moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,

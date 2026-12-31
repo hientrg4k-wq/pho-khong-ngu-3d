@@ -98,7 +98,8 @@ function fpHit(e, dmg, dx, dy) {
   if (!FIGHTPHYS.on || FP_NOPUSH) return;
   if (MELEE_NOW) {
     const J = fpBlowJ(dx, dy);
-    voImpact(e, dx, dy, clamp(J / 1800, 0.26, 1.13), false);
+    const cfg = GAME_CONFIG.impact;
+    voImpact(e, dx, dy, clamp(J / cfg.impulse, cfg.min, cfg.max), false, voStrikeZone(FP_SRC && FP_SRC.a));
     fpPush(e, dx * J, dy * J);
     // Newton 3: the attacker feels it, more so against someone heavier
     const a = FP_SRC && FP_SRC.a;
@@ -113,7 +114,10 @@ function fpHit(e, dmg, dx, dy) {
 function fpHitPlayer(dx, dy, J) {
   if (!FIGHTPHYS.on || FP_NOPUSH) return;
   if (J === undefined) J = fpBlowJ(dx, dy);
-  if (J > 450) voImpact(P, dx, dy, clamp(J / 1800, 0.26, 1.13), false);
+  if (J > 450) {
+    const cfg = GAME_CONFIG.impact;
+    voImpact(P, dx, dy, clamp(J / cfg.impulse, cfg.min, cfg.max), false, voStrikeZone(FP_SRC && FP_SRC.a));
+  }
   fpPush(P, dx * J, dy * J);
 }
 // an explosion at (x, y): everyone near is pushed away
@@ -248,6 +252,8 @@ function fpStep(e, dt, list) {
   const r = 7, ux = vx / s, uy = vy / s;
   if (s > FP_WALL && !e.fpWall && solidAt(e.x + ux * (r + s * dt), e.y + uy * (r + s * dt))) {
     e.fpWall = 0.4; fpSlam(e, s);
+    const cfg = GAME_CONFIG.impact;
+    voImpact(e, -ux, -uy, clamp(s / cfg.wallScale, cfg.min, cfg.max), false, 'wall');
     if (lying) { e.vx = -vx * FP_REST; e.vy = -vy * FP_REST; if (e.fpSlide) e.fpSv = [e.vx, e.vy]; } else { e.fpx = -vx * FP_REST; e.fpy = -vy * FP_REST; }
     return;
   }

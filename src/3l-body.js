@@ -225,7 +225,7 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (RL && !lie && !sit && (st.ln || st.lf)) m34(_B, x, y, z, a, pitch - st.lf, roll + st.ln, s);   // leans into turns and starts
   for (let k = 0; k < RK; k++) TWN[k] = 0;
   // the legs' clip (whole body)
-  if (lie) rigMix([C.Death01, o.fall === undefined || o.fall >= 1 ? C.Death01.dur : o.fall * RIGC.fallT, 1]);
+  if (lie) rigMix([C.Death01, voFallTime(o.fall), 1]);
   else if (pose === 'ride') rigMix([C.Driving_Loop, tb, 1]);
   else if (pose === 'pass') rigMix([C.Sitting_Idle_Loop, tb, 1]);
   else if (pose === 'dance') rigMix([C.Dance_Loop, tb, 1]);
@@ -242,12 +242,16 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
     else if (o.punch) { if (!st.pOn) st.pS = G.t; rigMix([C.Punch_Jab, clamp(RIGC.jab - 0.2 + (G.t - st.pS) * 1.6, 0, RIGC.jab + 0.15), 1], UPPER); }
     st.pOn = !!o.punch;
   }
+  // Use one hit animation. Keep the old generic chest response available
+  // for damage without a direction and for the distant character models.
+  const impact = !sit && !o.fp && !o.air && (RL && RL.near || zi >= 0 || o.zb) && voReaction(look);
+  if (impact) st.hit = 0;
   if (RL) rpBlend(st, lie ? 'lie' : pose + (free ? '' : o.gun ? gup > 0.5 ? 'aim' : 'gun' : o.blade || '') + (o.air && !o.jp ? 'air' : '') + (o.crouch && !loco ? 'c' : '') + (o.punch ? 'p' : ''), RL.near);
   // gestures: turns of the arms on top of the clip
   let nod = 0;
   const X = (b, an) => tw(b, 1, 0, 0, an), Zr = (b, an) => tw(b, 0, 0, 1, an);
   if (o.gun && o.kb > 0.01 && !lie) { X('upper_arm.R', -0.07 * o.kb); X('upper_arm.L', -0.07 * o.kb); X('forearm.R', -0.2 * o.kb); X('forearm.L', -0.16 * o.kb); }   // the gun kicks (6zzq-dasung.js)
-  { const q = look._ht ? 1 - (G.t - look._ht) / 0.3 : 0; o.ht = q > 0 && q <= 1 ? q * (look._hs || 1) : 0; }
+  { const q = !impact && look._ht ? 1 - (G.t - look._ht) / 0.3 : 0; o.ht = q > 0 && q <= 1 ? q * (look._hs || 1) : 0; }
   if (RL) nod = rpTwist(st, RL, act, emo, lie, sit, tm, tb, o);
   else if (act === 'cower' || act === 'cover') { X('upper_arm.L', -2.3); X('upper_arm.R', -2.3); X('forearm.L', -1.4); X('forearm.R', -1.4); nod = act === 'cower' ? 0.45 : 0.15; }
   else if (act === 'hands') { Zr('upper_arm.L', 2.55 + Math.sin(tm * 3) * 0.05); Zr('upper_arm.R', -2.55 - Math.sin(tm * 3) * 0.05); nod = -0.05; }
@@ -264,8 +268,9 @@ function personRig(look, x, z, a, pose, phase, moving, o) {
   if (rp >= 0 || zi >= 0) { const M = rp >= 0 ? RPD.m[rp] : ZMD.m[zi]; RST = M.rt; RHK = M.hk; }
   if (RL) gaitModel(rp);
   rigSolve(); if (RL) rpGait(st, rp, ex, tb, RL.near); if (zi >= 0 && !lie) zmPose(st, o, tb); RST = RIG.restT; RHK = 1;
-  if (RL && RL.near && !lie && !sit) voRecoil(look, o);
+  if (impact && (!lie || o.fall < 0.65 || impact.zone === 'wall')) voRecoil(look, o, impact, lie);
   if (RL) rpHands(st, RL, act, pose, tm, tb, o, lie, sit, ex);   // hands to where they belong (3w-people.js)
+  if (lie && RL && RL.near && !o.fp) voBraceFall(o.fall, VO_RISING.has(look));
   if (RL && RL.near && o.blade && o.swing > 0 && !o.fp && !sit && !lie) voBlade(o, pole);
   if (RL && pole && !lie && !sit) vkPole(st, RL, o);
   // seated: the hips where the seats expect them (8.6 up)

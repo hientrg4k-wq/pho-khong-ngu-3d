@@ -64,6 +64,52 @@ url.searchParams.delete('ben');
     const restart=await page.evaluate(()=>G.state==='play' && P.active && ZG.on && ZG.kills===0 &&
       ZG.score===0 && P.hp===PLAYER_HP && ZG.best.score===10);
     assert.ok(restart,'new round has full health and retains best score');
+    if (process.env.PHO_COMBAT) {
+      // End the throwaway round before placing test subjects in the main city.
+      const battle = await page.evaluate(() => {
+        zevEnd('quit'); clearGangs(); G.mission = null; STORY.noLead = true;
+        WEATHER.pick = WEATHER.kind = 'clear'; G.clock = G.clockLock = 15*60;
+        G.cloud = G.rain = G.wet = G.fog = 0;
+        storyPlace(1745,2199,0); tickGame(45);
+        const x = P.x, y = P.y;
+        P.weapon = 'pistol'; P.ammo.pistol = 24; P.aiming = true; P.aim = 0;
+        const z = spawnZombie(x+35,y,'walker'); z.hp = 2000;
+        const zones = [];
+        for (const height of [16,10,3]) {
+          G.t += 0.5; AIMPT.ent = z; AIMPT.yr = height;
+          applyHit({kind:'zombie',ent:z,x:z.x,y:z.y},10,1,0,'player');
+          zones.push(voReaction(z.look)?.zone);
+        }
+        const immune = CHEAT.god; CHEAT.god = true;
+        VO_IMPACT.delete(P.look);
+        applyHit({kind:'player',ent:P,x,y},10,-1,0,'cop');
+        const protectedPlayer = !voReaction(P.look);
+        CHEAT.god = immune;
+        zombies.length = 0; clearGangs();
+        tickGame(36);
+        const crew = spawnCrew(x+16,y,GANG_DEFS[0],1);
+        const e = crew.members[0];
+        Object.assign(e,{x:x+16.2,y,a:Math.PI,weapon:'fist',state:'fight',hp:500,max:500,tgt:P});
+        crew.hate=50;
+        Object.assign(P,{weapon:'fist',a:0,aim:0,vx:0,vy:0});
+        Object.assign(VO,{mv:null,step:3,last:G.t,tap:false,ctr:null,on:false});
+        voPunch();
+        const move = voMine().style;
+        voTick(VO.mv.M.h);
+        const connected = e.hp < 500 && !!voReaction(e.look);
+        VO.mv.t += 0.036; G.t += 0.036;
+        hudUpdate(1/60);
+        CAM.eye = [x+4,12,y+30]; CAM.tgt = [x+8,9,y]; CAM.fovY = 0.91;
+        EL.hud.hidden = true;
+        render();
+        return {zones, protectedPlayer, move, connected};
+      });
+      console.log('combat', battle);
+      assert.deepEqual(battle, {zones:['head','body','leg'],protectedPlayer:true,move:'round',connected:true});
+      await page.waitForFunction(()=>!EL.fade.classList.contains('on') && +getComputedStyle(EL.fade).opacity===0);
+      await page.screenshot({path:path.join(process.env.PHO_COMBAT,'pho-combat.png')});
+      await page.evaluate(()=>{EL.hud.hidden=false;});
+    }
     if(process.env.NPC_SHOTS) {
       // Observe the real coffee order sequence from a fixed street-side camera.
       const shot=await page.evaluate(()=>{

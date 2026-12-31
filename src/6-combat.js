@@ -314,6 +314,8 @@ function hitMark(h) {
 function puff(x, y, col) { for (let k = 0; k < 4; k++) addPart('puff', x, y, rr(-50, 50), rr(-50, 50), rr(0.25, 0.45), rr(2, 3.5), { c: col }); }
 function applyHit(h, dmg, dx, dy, owner) {
   const me = owner === 'player', team = me || owner === 'mate';
+  const receiver = h.kind === 'player' ? P : h.ent;
+  const before = receiver && receiver.hp;
   if (me) dmg *= sungZone(h, dx, dy);   // head, leg (6zzq-dasung.js)
   switch (h.kind) {
     case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
@@ -333,6 +335,15 @@ function applyHit(h, dmg, dx, dy, owner) {
     }
     case 'player': if (!MELEE_NOW && vkSmoked(P.x, P.y) && Math.random() < 0.7) break; hurtPlayer(dmg, Math.atan2(-dy, -dx)); if (FIGHTPHYS.on) fpHitPlayer(dx, dy, Math.min(400, dmg * 1.2)); else { P.vx += dx * 30; P.vy += dy * 30; } bleed(h.x, h.y, dx, dy, 3); break;
     case 'remote': netHit(h.ent.peer, dmg * 0.6); bleed(h.x, h.y, dx, dy, 3); break;
+  }
+  // Use actual damage after armour, immunity and cover. Read the shot zone
+  // before sungAfter clears it. This has no influence on bullet momentum.
+  if (!MELEE_NOW && receiver && receiver.look && h.kind !== 'veh') {
+    const amount = h.kind === 'ped' ? dmg : before - receiver.hp;
+    if (amount > 0) {
+      const cfg = GAME_CONFIG.impact;
+      voImpact(receiver, dx, dy, clamp(Math.sqrt(amount / cfg.shotScale), cfg.min, cfg.max), false, me && SUNG.zone || 'body');
+    }
   }
   if (!MELEE_NOW && h.ent && h.ent.look && h.kind !== 'veh' && h.kind !== 'zombie') mauHit(h.ent, h.x, h.y, dx, dy, me && !P.car && AIMPT.ent === h.ent ? AIMPT.yr + rr(-0.5, 0.5) : 0, dmg, me && SUNG.zone === 'head');   // blood on the body (6zzr-maunguoi.js)
   if (me) { if (!MELEE_NOW) sungAfter(h, dx, dy); hitMark(h); SUNG.zone = null; }
@@ -357,7 +368,7 @@ function meleeHit0(x, y, ang, w, owner) {
   let hit = false;
   for (const z of zombies) if (z.state !== 'dead' && inArc(z.x, z.y, ZK[z.kind].r)) { hurtZombie(z, w.dmg, ca, sa, team); hit = true; }
   if (me) {
-    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { knockPed(p, null, ca, sa, 140); p.downT = rr(4, 6); crime('punch'); hit = true; }
+    for (const p of peds) if (p.state !== 'down' && inArc(p.x, p.y, 6)) { voImpact(p, ca, sa, 1, false); knockPed(p, null, ca, sa, 140); p.downT = rr(4, 6); crime('punch'); hit = true; }
     for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, true); hit = true; }
     if (NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down && inArc(r.x, r.y, 6)) { netHit(r.peer, 18); hit = true; }
   } else if (owner === 'mate' && G.stars > 0) for (const o of cops) if (o.state !== 'down' && inArc(o.x, o.y, 6)) { hurtCop(o, w.dmg * 0.6, ca, sa, false); hit = true; }

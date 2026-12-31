@@ -276,7 +276,7 @@ function allyFight(e, dt) {
     if (d > reach) { e.voW = 0; const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
     else {
       e.vx *= 0.6; e.vy *= 0.6; e.a = ang;
-      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) { e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voStyle = voStyle(e.voK, d); } e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
+      if (e.fireCD <= 0 && !(t === P && voWind(e, dt))) { e.fireCD = w.rate * rr(1.05, 1.35) - (t === P ? 0.25 : 0); e.swingT = 0.24; if (t !== P) { e.voK = VO_CHAIN[Math.random() * 4 | 0]; e.voDistance = d; e.voStyle = voStyle(e.voK, d); } e.voH = G.t; HITBY = e; meleeHit(e.x, e.y, ang, w, owner); HITBY = null; }
     }
     return;
   }

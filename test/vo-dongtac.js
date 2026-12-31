@@ -29,6 +29,7 @@ const sources = [
   section('6zzq-dasung', 'const SUNG =', 'const SUNG_N ='),
   section('6zzq-dasung', 'function sungMag', 'function sungSpr'),
   section('6zzo2-dangvukhi', 'Object.assign(VK_GRIP', 'function vkPoleDraw'),
+  section('3c-dyn', 'const VO_RISING', "// pose: 'walk'"),
   read('6zzs-vothuat')
 ];
 const noop = () => {};
@@ -301,6 +302,126 @@ function checks() {
   assert.ok(vkFpHold(0.25, 'diagonal')[2] < vkFpHold(0.25)[2] - 0.6);
   assert.deepEqual(vkFpHold(0, 'backhand'), vkFpHold(0));
   console.log('PASS · '+(frames-comboStart)+' khung đòn theo cự ly, hướng chém và đâm, thời điểm và sát thương');
+
+  // Compare against the same idle pose every frame so the clip itself cannot
+  // masquerade as a flinch or obscure an impact that never decays.
+  const recoilStart = frames;
+  rigPose('Idle_Loop', 0);
+  const neutral = _rgBuf.slice(), headX = point('head')[0];
+  function sampleImpact(e, zone, dy, strength, options = {}) {
+    const start = G.t;
+    voImpact(e, 0, dy, strength, false, zone);
+    let peak;
+    for (let f = 0; f <= 36; f++) {
+      G.t = start + f / 60;
+      rigPose('Idle_Loop', 0);
+      voRecoil(e.look, options);
+      finite(zone, f / 60);
+      if (f === 5) peak = {pose:_rgBuf.slice(), x:point('head')[0] - headX};
+      if (f === 36) assert.deepEqual(_rgBuf, neutral, zone + ' settles after 0.6 seconds');
+    }
+    assert.ok(!VO_IMPACT.has(e.look), zone + ' leaves no stale recoil');
+    return peak;
+  }
+  const officer = {a:0, look:{}, car:{}};
+  const hit = {};
+  for (const zone of ['body', 'head', 'leg', 'wall']) {
+    hit[zone] = sampleImpact(officer, zone, 1, 1);
+    assert.ok(gap(hit[zone].pose, neutral) > 0.01, 'Officer on foot responds to ' + zone);
+    if (zone !== 'body') assert.ok(gap(hit[zone].pose, hit.body.pose) > 0.01, zone + ' differs from torso');
+  }
+  assert.ok(hit.body.x * sampleImpact(officer, 'body', -1, 1).x < 0, 'Opposing hits lean opposite ways');
+  const light = sampleImpact(officer, 'body', 1, 0.3);
+  assert.ok(Math.abs(light.x) > 0 && Math.abs(light.x) < Math.abs(hit.body.x), 'More impulse gives more sway');
+  assert.deepEqual(officer.look, {}, 'Transient effects stay out of saved appearance');
+  for (const options of [{fp:true}, {air:true}]) {
+    const e = {look:{}, a:0};
+    voImpact(e, 0, 1, 1, false, 'body');
+    G.t += 0.08;
+    rigPose('Idle_Loop', 0); voRecoil(e.look, options);
+    assert.deepEqual(_rgBuf, neutral, 'First-person and airborne poses stay unchanged');
+  }
+  officer.inCar = officer.car;
+  P.car = {};
+  for (const seated of [P, officer]) {
+    voImpact(seated, 0, 1, 1, false, 'body');
+    assert.ok(!VO_IMPACT.has(seated.look), 'Seated occupants skip recoil');
+  }
+  P.car = null;
+  console.log('PASS · '+(frames-recoilStart)+' khung phản ứng theo hướng, lực và vị trí trúng đòn');
+  const contactStart = frames;
+  const kick = (p, distance, o = {}) => {
+    rigPose('Idle_Loop', 0);
+    voPose({m:0}, {k:'kick',style:'round',distance,p,g:0.6,contact:1}, o);
+    finite('stepping kick', p);
+    return {foot:point('foot.R'), toe:point('toe.R'), support:point('foot.L'), hip:point('hips')};
+  };
+  const place = [P.x,P.y];
+  const base = kick(VO_HIT, 0), step = kick(VO_HIT, 16.2);
+  assert.ok(step.toe[2] > 1.36 && step.toe[2] < 1.62, 'Instep reaches the surface of a nearby opponent');
+  assert.ok(step.toe[2] - step.foot[2] > 0.14 && Math.abs(step.toe[1] - step.foot[1]) < 0.04);
+  assert.ok(gap(step.support, kick(0.5, 16.2).support) < 0.025, 'Support stays planted through contact');
+  assert.ok(gap(step.hip, base.hip) <= GAME_CONFIG.impact.maxStep + 0.001);
+  assert.deepEqual(kick(1,16.2), kick(1,0), 'No residual shift after recovery');
+  assert.deepEqual(kick(VO_HIT,16.2,{fp:true}), kick(VO_HIT,0,{fp:true}));
+  REDUCED_MOTION = true;
+  assert.deepEqual(kick(VO_HIT,16.2), base, 'Reduced motion omits the lunge');
+  REDUCED_MOTION = false;
+  assert.deepEqual([P.x,P.y], place);
+  console.log('PASS · '+(frames-contactStart)+' khung kiểm tra mu bàn chân, chân trụ và giới hạn bước');
+
+  const recoveryStart = frames;
+  const clip = RIG.clips.Death01;
+  RIGC.fallT = clip.dur;
+  for (let i = 0; i < clip.n; i++) {
+    rigPose('Death01', i / RIG.fps);
+    if (point('hips')[1] < 0.3) { RIGC.fallT = i / RIG.fps; break; }
+  }
+  for (const rising of [false, true]) {
+    for (let i = 0; i <= 60; i++) {
+      const p = rising ? 1 - i / 60 : i / 60;
+      rigPose('Death01', voFallTime(p));
+      voBraceFall(p, rising);
+      finite(rising ? 'recovery' : 'fall', p);
+      if (p >= 0.7 && p <= 0.78) {
+        for (const hand of ['hand.L', 'hand.R']) {
+          const height = point(hand)[1];
+          assert.ok(height > 0 && height < 0.1, 'Hand reaches ground without crossing it');
+        }
+        if (rising) assert.ok(point('foot.R')[1] < 0.16, 'Foot stays planted on recovery');
+      }
+    }
+  }
+  P.hp = 100;
+  for (const e of [P, {state:'down',look:{}}, {kind:'mate', state:'down',look:{}}, {state:'run',look:{}}]) {
+    const ped = e !== P && !e.kind && e.state === 'down';
+    const timer = e.state === 'run' ? 'knockT' : 'downT';
+    e[timer] = 2;
+    fallOf(e, false, ped);
+    assert.equal(fallOf(e, true, ped), 0);
+    G.t += 1;
+    assert.equal(fallOf(e, true, ped), 1);
+    e[timer] = GAME_CONFIG.impact.stand / 2;
+    assert.equal(fallOf(e, true, ped), 0.5);
+    assert.ok(VO_RISING.has(e.look));
+    e[timer] = 0.01;
+    assert.ok(fallOf(e, true, ped) < 0.01);
+    assert.equal(e[timer], 0.01, 'Rendering preserves the physics timer');
+    fallOf(e, false, ped);
+    assert.ok(!VO_RISING.has(e.look));
+  }
+  for (const e of [{kind:'gang',state:'down'}, {kind:'police',state:'down'}, {kind:'walker',state:'dead'}]) {
+    e.look = {}; e.downT = e.knockT = 0.01;
+    fallOf(e, true);
+    G.t += 1;
+    assert.equal(fallOf(e, true), 1);
+    assert.ok(!VO_RISING.has(e.look), 'No get-up for a defeated character');
+  }
+  P.hp = 0; P.downT = 0.1; G.over = 'wasted';
+  fallOf(P, true); G.t += 1;
+  assert.equal(fallOf(P, true), 1);
+  assert.ok(!VO_RISING.has(P.look));
+  console.log('PASS · '+(frames-recoveryStart)+' khung ngã, chống tay, đứng dậy và kiểm tra nhân vật đã bị hạ');
 }
 
 Function(...Object.keys(fixture), ['"use strict";', ...sources, '(' + checks.toString() + ')();'].join('\n'))(...Object.values(fixture));
