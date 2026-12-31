@@ -48,7 +48,7 @@ function pedFightStep(p, dt) {
     const sp = tirePed(p, cfg.speed, dt), st = Math.min(d - cfg.reach + 1, sp * dt);
     p.x += dx / d * st; p.y += dy / d * st; p.phase += sp * dt * 0.17; f.mv = true; pedCollideStatic(p, 6); return true;
   }
-  separate(p, P, 12);
+  separate(p, P, 10);
   if (f.cd > 0 || voWind(p, dt)) return true;
   f.cd = rr(cfg.rateMin, cfg.rateMax); p.voH = G.t; sfxSwing(p.x, p.y);
   if (d < cfg.reach + 6 && P.z < 9 && !leoHigh()) {

@@ -1220,7 +1220,7 @@ const GAME_CONFIG = Object.freeze({
     dare:Object.freeze({timid:0, calm:0.6, cheerful:0.6, grumpy:1, brave:1}),   // khả năng đánh lại
     armed:0.4,                        // người chơi cầm đao thì khả năng đánh lại nhân số này
     max:4, time:14, lose:170,         // số người đánh cùng lúc, đánh tối đa bao lâu, bỏ cuộc ở khoảng cách nào
-    speed:52, reach:15, rateMin:0.8, rateMax:1.5, dmg:8,
+    speed:52, reach:11, rateMin:0.8, rateMax:1.5, dmg:8,
     push:22, stagger:0.24, fall:120
   }),
   quay: Object.freeze({
@@ -45484,7 +45484,7 @@ function pedFightStep(p, dt) {
     const sp = tirePed(p, cfg.speed, dt), st = Math.min(d - cfg.reach + 1, sp * dt);
     p.x += dx / d * st; p.y += dy / d * st; p.phase += sp * dt * 0.17; f.mv = true; pedCollideStatic(p, 6); return true;
   }
-  separate(p, P, 12);
+  separate(p, P, 10);
   if (f.cd > 0 || voWind(p, dt)) return true;
   f.cd = rr(cfg.rateMin, cfg.rateMax); p.voH = G.t; sfxSwing(p.x, p.y);
   if (d < cfg.reach + 6 && P.z < 9 && !leoHigh()) {

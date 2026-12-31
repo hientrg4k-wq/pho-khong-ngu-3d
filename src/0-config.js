@@ -93,7 +93,7 @@ const GAME_CONFIG = Object.freeze({
     dare:Object.freeze({timid:0, calm:0.6, cheerful:0.6, grumpy:1, brave:1}),   // khả năng đánh lại
     armed:0.4,                        // người chơi cầm đao thì khả năng đánh lại nhân số này
     max:4, time:14, lose:170,         // số người đánh cùng lúc, đánh tối đa bao lâu, bỏ cuộc ở khoảng cách nào
-    speed:52, reach:15, rateMin:0.8, rateMax:1.5, dmg:8,
+    speed:52, reach:11, rateMin:0.8, rateMax:1.5, dmg:8,
     push:22, stagger:0.24, fall:120
   }),
   quay: Object.freeze({
