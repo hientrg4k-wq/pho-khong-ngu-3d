@@ -1,5 +1,5 @@
 /* ============ how fast people are ============
-   10 game units = 1 metre, so 10 units a second = 1 m/s. People walk at 1.2–1.7 m/s, jog at 3.6, run at 6–7;
+   10 game units = 1 metre, so 10 units a second = 1 m/s. People walk at 1.2–1.7 m/s, jog at 3.6, run at 6–7 (the player 9);
    they need a moment to get going and to stop, hardly steer in the air, and jump half a metre high under the
    real pull of the earth. The player values are in 0-config.js; the others: FOOT_K (everybody who goes
    through steer(): gangs, police, soldiers, mates, zombies) and manPace() (people at work, in events). */
@@ -18,7 +18,7 @@ function moveStep(tx, ty, dt) {   // P.vx, P.vy towards (tx, ty) as legs can: qu
   const v = Math.hypot(P.vx, P.vy), t = Math.hypot(tx, ty);
   let a = 150; if (t > v * 0.98) { const co = v > 3 ? (P.vx * tx + P.vy * ty) / (v * t) : 1; a = lerp(170, 88 - 34 * Math.min(1, v / MOVE.run), clamp(co, 0, 1)); }
   if (P.z > 0) a = 9;   // no ground to push against
-  let s = Math.min(d, a * dt); if (v > 110 && P.z <= 0) s = Math.max(s, d * Math.min(1, 6 * dt));   // thrown about: that fades by itself
+  let s = Math.min(d, a * dt); if (v > MOVE.run * 1.5 && P.z <= 0) s = Math.max(s, d * Math.min(1, 6 * dt));   // thrown about: that fades by itself
   P.vx += dx / d * s; P.vy += dy / d * s;
 }
 /* ---------- the jump: knees bent, up, down, knees bent again ---------- */

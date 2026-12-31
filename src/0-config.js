@@ -106,8 +106,9 @@ const GAME_CONFIG = Object.freeze({
 
 // Nhân vật và cách di chuyển
 const PLAYER_HP = 300;
-const MOVE = { walk: 17, jog: 36, run: 72, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
+const MOVE = { walk: 17, jog: 36, run: 90, crouch: 12, cover: 13, grav: 98, moon: 16.2, jump: 30, jumpRun: 27, jumpMoon: 36 };
 const FOOT_K = 0.52;
+const MATE_RUSH = 1.32;   // đồng đội ở xa anh hơn 16 m thì chạy nhanh thêm chừng này để theo kịp MOVE.run
 
 // Vận tốc, gia tốc, phanh và độ bền xe cơ bản
 const MODEL_DEF = {   // body styles with their own size and speed (more in 6zo-nguoiviet.js)

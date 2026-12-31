@@ -454,7 +454,7 @@ function allyNextWeapon(e) {
 function allyGoTo(e, x, y, dt, near) {
   const d = dist(e.x, e.y, x, y);
   if (d < (near || 16)) { e.vx *= 0.7; e.vy *= 0.7; e.x += e.vx * dt; e.y += e.vy * dt; return true; }
-  navigate(e, x, y, d > 160 ? e.spd : d > 60 ? e.spd * 0.75 : 70, dt);
+  navigate(e, x, y, d > 160 ? e.spd * (e.kind === 'mate' ? MATE_RUSH : 1) : d > 60 ? e.spd * 0.75 : 70, dt);
   return false;
 }
 function allyFollow(e, dt) {
