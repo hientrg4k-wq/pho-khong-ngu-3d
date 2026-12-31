@@ -35,6 +35,7 @@ const source=[
   between('3w3-zombie','const FS_ZOM =','function zmInit()'),
   read('3w1-tailor'),
   between('3w-people','const RP_SURFACE_GLSL =','function rpDang('),
+  read('3a7-den').slice(read('3a7-den').indexOf('const LAMP_GLSL =')),
   between('3a-gl','const FOG_GLSL =','// ground decals:'),
   between('3a-gl','const VS_SKY =','const FS_SKY ='),
   between('3a-gl','const VS_POST =','// downsample:'),

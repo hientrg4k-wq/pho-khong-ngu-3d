@@ -8060,9 +8060,26 @@ function glSafe(src) {
   let n = 0; const s = src.replace(/\bsmoothstep\(\s*(-?\d*\.\d+)\s*,\s*(-?\d*\.\d+)\s*,/g, (m, a, b) => +a > +b ? (n++, 'fallstep(' + b + ', ' + a + ',') : m); if (!n) return src;
   const at = /precision\s+highp\s+float\s*;/.test(s) ? /precision\s+highp\s+float\s*;/ : /#version 300 es/; return s.replace(at, m => m + GL_FALL);
 }
+// The five programs with the full light code take seconds each. glWarm hands them to the driver together at the start, without
+// asking for the result, so they are made side by side while the city is built. glProgram picks them up by their text.
+// Computers only: on phones several at once would need more memory (PHO-03 in LOI.md).
+const GL_WARM = new Map();
+function glWarm() {
+  GL_WARM.clear(); if (LOWEND) return;
+  for (const [v, f] of [[VS_LIT, FS_LIT(false)], [VS_LIT, FS_LIT(true)], [VS_HOUSE, FS_LIT(false)], [VS_SKIN, FS_LIT(false, true)], [VS_SKIN, FS_LIT(false, true, true)]]) {
+    const vs = glSafe(v), fs = glSafe(f), p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(type); gl.shaderSource(h, src); gl.compileShader(h); gl.attachShader(p, h); }
+    gl.linkProgram(p); GL_WARM.set(vs + fs, p);
+  }
+}
 function glProgram(vs, fs) {
-  vs = glSafe(vs); fs = glSafe(fs); const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  vs = glSafe(vs); fs = glSafe(fs); const w = GL_WARM.get(vs + fs); GL_WARM.delete(vs + fs);
+  if (w && gl.getProgramParameter(w, gl.LINK_STATUS)) return glUniforms(w);   // failed: made again below, which says what is wrong
+  const p = gl.createProgram(); gl.attachShader(p, glShader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, glShader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
+  return glUniforms(p);
+}
+function glUniforms(p) {
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const name = info.name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, info.name); }
   return { p, u, frame: -1 };
@@ -8942,6 +8959,7 @@ function postSize(w, h, ms) {
   return false;
 }
 function glInit() {
+  glWarm();
   P_LIT = glProgram(VS_LIT, FS_LIT(false)); P_LITA = glProgram(VS_LIT, FS_LIT(true)); P_LIT.lit = P_LITA.lit = true; P_DECAL = glProgram(VS_DECAL, FS_FX); P_BILL = glProgram(VS_BILL, FS_FX); P_BEAM = glProgram(VS_BEAM, FS_FX); P_SKY = glProgram(VS_SKY, FS_SKY);
   P_RAIN = glProgram(VS_RAIN, FS_RAIN); P_DEPTH = glProgram(VS_LIT, FS_DEPTH); P_DEPTHA = glProgram(VS_LIT, FS_DEPTHA);
   P_DOWN = glProgram(VS_POST, FS_DOWN); P_UP = glProgram(VS_POST, FS_UP); P_FINAL = glProgram(VS_POST, FS_FINAL);

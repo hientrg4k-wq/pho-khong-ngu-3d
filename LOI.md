@@ -25,4 +25,4 @@ Ghi cách tái hiện, kết quả quan sát, phạm vi và tình trạng kiểm
 
 ## Máy tính · Đang theo dõi
 
-- **PHO-05 · Trang bị trình duyệt đóng đột ngột** — Gặp ngày 31/12/2026 trên laptop RTX 3050 khi chạy bài đo tự động, ở cả bản `61be134` và bản sau. Mã lỗi `c0000005`. Tệp ghi sập cho thấy bốn tiến trình con của Chromium dừng cùng một giây, trong đó có tiến trình phụ không chạy game. Lệnh cuối là ghi cố ý vào địa chỉ 0. Đã thử tắt âm thanh, tắt bộ tăng tốc JavaScript, dọn rác một luồng và bỏ cờ của Playwright: vẫn gặp. Trang trống tính toán liên tục 24 giây thì không gặp. Mở game bằng Chrome cài sẵn, không qua Playwright: năm lượt, mỗi lượt khoảng 25 giây, không gặp. Edge do Playwright điều khiển thì gặp. Chưa tìm ra nguyên nhân kích hoạt.
+- **PHO-05 · Bài thử gương báo hỏng hai mục** — `node test/guong.js` báo xe đỏ phía sau chiếm ít điểm ảnh trong gương hơn mức bài thử đòi: 2310 so với 4000 ở gương giữa, 646 so với 1500 ở gương trái. Bản `61be134` cũng ra gần như cùng số này (chạy ngày 31/12/2026, RTX 3050). Xe vẫn hiện đúng bên trong gương. Chưa rõ mức của bài thử đã cũ hay ảnh trong gương bị nhỏ đi.
