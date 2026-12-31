@@ -243,8 +243,19 @@ function xePlates(v,X,L) {
   if (front) m34(_XL,24.16,4.25,0,Math.PI,0,0,1);
   else m34(_XL,anchor[0],anchor[1],0,0,0,0,1);
   m34mul(_XO,_XB,_XL);
-  instPushM(plates[slot],_XO,1,1,1,!front && v.driver?R3.night*.37:0);
+  const vang = X.k === 'taxi_gd' || X.k === 'mpv_gd';   // a yellow plate: a car for hire
+  instPushM(plates[slot],_XO,1,vang?.78:1,vang?.12:1,!front && v.driver?R3.night*.37:0);
 }
+// Motorbikes carry the square plate of two lines under the tail lamp.
+const XE_BIKE_NO = [['29-H1', '268.15'], ['30-F7', '091.42'], ['59-P2', '357.80'], ['29-E2', '514.63'], ['15-C1', '702.96'], ['65-L1', '183.07']];
+function xeBikePlates(v, X) {
+  if (v.wreck || X.k === 'moto_ct' || LOWEND && v !== P.car) return; const x = CAM.eye[0] - v.x, z = CAM.eye[2] - v.y, q = X.lamp[1];
+  if (!q || x * x + z * z > 130 * 130 || x * _XB[0] + z * _XB[8] > 2) return;
+  const slot = ((v.id || 0) >>> 0) % XE_BIKE_NO.length, plates = XE.bikeNo || (XE.bikeNo = []);
+  if (!plates[slot]) { const g = new Geo(); xeBikePlate(g, ...XE_BIKE_NO[slot]); plates[slot] = glInst(g, 24); }
+  const o = XE_BIKE_AT[X.k] || [0, 0]; m34(_XL, q[0] - 0.5 + o[0], q[1] - 1.9 + o[1], 0, 0, 0.16, 0, 1); m34mul(_XO, _XB, _XL); instPushM(plates[slot], _XO, 1, 1, 1, v.driver ? R3.night * 0.37 : 0);
+}
+const XE_BIKE_AT = { moto_co: [-1.5, 0.3], moto_ga: [-1.3, 0.6] };   // clear of the mudguard (moto_ct has a plate in its own model)
 // Profiles sampled along the sedan_lux lamp housings in model space.
 // The two sides share the same cross sections, including the curved tail.
 function xeBenLens(front) {
@@ -287,7 +298,7 @@ function xeDraw(v, X, lift, roll, col, L) {
   const near = inside || open || ((v===P.car || dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < range) && p.trim !== null && p.paint.count < p.paint.max);
   X.near = near; XE.drawn++; instPushM(X.sh, _XB, 1, 1, 1, 0);
   if (!near) { XE.far++; instPushM(p.far, _XB, r0, r1, r2, em); xeLamps(v, X, L); if (X.k === 'bus_ph') xeBusWheels(v, X, lift, roll, w); return; }
-  if (!inside && !X.moto && GFX.level !== 'low') xePlates(v,X,L);
+  if (!inside && GFX.level !== 'low') X.moto ? xeBikePlates(v, X) : xePlates(v,X,L);
   const put = inside && X.fit ? xeOwn : instPushM;   // looked out of: cut away where the cabin is
   put(p.paint, _XB, r0, r1, r2, em); if (p.trim) put(p.trim, _XB, r0, r1, r2, em);
   if (p.pan) instPushM(p.pan, _XB, 0, 0, 0, -0.95);
@@ -452,7 +463,7 @@ function xeReset() {
   if (XE.spokes) XE.spokes.count=0;
   if (XE.daylight) XE.daylight.count=0;
   if (XE.stoplight) XE.stoplight.count=0;
-  if(XE.plates) for(const plate of XE.plates) if(plate) plate.count=0;
+  for (const L of [XE.plates, XE.bikeNo]) if (L) for (const plate of L) if (plate) plate.count = 0;
   if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
 const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
@@ -505,7 +516,7 @@ function xeRender() {
   if (XE.spokes && XE.spokes.count) drawInst(XE.spokes, _XAlloy);
   if (XE.daylight && XE.daylight.count) drawInst(XE.daylight, _XG2);
   if (XE.stoplight && XE.stoplight.count) drawInst(XE.stoplight, _XG2);
-  if (XE.plates) for (const plate of XE.plates) if (plate && plate.count) drawInst(plate);
+  for (const L of [XE.plates, XE.bikeNo]) if (L) for (const plate of L) if (plate && plate.count) drawInst(plate);
   if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
 }
 function xeDepth() { for (const k in XE.M) if (XE.M[k].ok && XE.M[k].sh) depthInst(XE.M[k].sh); }

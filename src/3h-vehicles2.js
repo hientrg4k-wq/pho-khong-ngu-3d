@@ -578,6 +578,16 @@ function xePlateGeometry(g,x,y,text) {
   for(const s of [-1,1]) mark(s*2.12-.045,-.04,.09,.09,.04,[.31,.33,.37]);
 }
 
+// A Vietnamese motorbike plate: nearly square, two lines ("29-H1" over "123.45"), centred on the origin, facing back.
+function xeBikePlate(g, a, b) {
+  const face = [-1, 0, 0], ink = [0.055, 0.059, 0.068], bits = { A: 119, C: 57, E: 121, F: 113, H: 118, L: 56, P: 115 }, dig = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+  const mark = (z, h, w, d, dep, c) => g.quad([-dep, h, z], [-dep, h + d, z], [-dep, h + d, z + w], [-dep, h, z + w], face, c);
+  g.box(0.01, -0.76, -1.02, 0.14, 0.76, 1.02, ink); mark(-0.97, -0.71, 1.94, 1.42, 0.01, PLATE);
+  const strokes = [[0, 0.5, 0.2, 0.06], [0.16, 0.26, 0.055, 0.28], [0.16, 0, 0.055, 0.27], [0, 0, 0.2, 0.06], [0, 0, 0.055, 0.27], [0, 0.26, 0.055, 0.28], [0, 0.25, 0.2, 0.06]];
+  const line = (t, h) => { const n = t.length, w = 0.325; for (let i = 0; i < n; i++) { const z = -n * w / 2 + 0.06 + i * w, ch = t[i]; if (ch === '-') { mark(z, h + 0.25, 0.18, 0.06, 0.03, ink); continue; } if (ch === '.') { mark(z + 0.07, h, 0.07, 0.07, 0.03, ink); continue; } const q = bits[ch] || dig[+ch]; for (let j = 0; j < 7; j++) if (q & (1 << j)) mark(z + strokes[j][0], h + strokes[j][1], strokes[j][2], strokes[j][3], 0.03, ink); } };
+  line(a, 0.09); line(b, -0.63);
+}
+
 // Rounded road and track variants, while the detailed car is loading.
 function buildHyperCar(C, track = true) {
   const hl = 23, hw = 10.2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();

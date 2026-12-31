@@ -71,12 +71,21 @@ function bsPalm(ch, x, z, h, a, seed) {
   if (LEAF.on) { const c = leafCol(rgb01('#5f8f3a'), 1.15); for (let k = 0; k < (LOWEND ? 8 : 12); k++) palmFrond(ch.g.leaf, top, seed + k * 2.39996, 27 + (k % 3) * 3, k, c); }
 }
 function bsLotus(g, x, z, y, n, rnd) { const pad = rgb01('#4a8a48'), pad2 = rgb01('#5f9f50'), pink = rgb01('#e88ab0'); for (let k = 0; k < n; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 16, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; g.cyl(px, pz, y, y + 0.16, 1.5 + rnd() * 1.1, 7, k % 2 ? pad : pad2, k % 2 ? pad : pad2); if (k % 5 === 0) { g.cyl(px, pz, y, y + 2.4, 0.14, 4, pad); g.ico(px, y + 3, pz, 0.95, pink, 1.2); } } }
-function bsTrau(g, x, z, a) {
-  const c = rgb01('#4b4643'), d = rgb01('#35312f'), ca = Math.cos(a), sa = Math.sin(a), y = groundZ(x, z), P = (u, w, h) => [x + ca * u - sa * w, y + h, z + sa * u + ca * w], I = (u, w, h, r, sy, k) => { const p = P(u, w, h); g.ico(p[0], p[1], p[2], r, k || c, sy); };
-  I(-4.6, 0, 8.6, 4, 0.98); I(0, 0, 8.4, 4.4, 1); I(4.4, 0, 9, 3.9, 1.02); tube(g, P(6.4, 0, 9.8), P(10.6, 0, 10.8), 2.4, 1.7, 8, c); I(12, 0, 10.4, 2, 0.95); I(14, 0, 9.4, 1.4, 0.9, d);
-  for (const s of [-1, 1]) { for (const u of [-5.6, 5]) { tube(g, P(u, s * 2.3, 6.6), P(u - 0.3, s * 2.4, 0.4), 1.15, 0.75, 6, c); tube(g, P(u - 0.3, s * 2.4, 0.9), P(u - 0.2, s * 2.4, 0), 0.8, 0.9, 6, d); } tube(g, P(11.6, s * 1.4, 11.8), P(10.6, s * 4.8, 13.2), 0.65, 0.5, 6, d); tube(g, P(10.6, s * 4.8, 13.2), P(8, s * 6, 14.8), 0.5, 0.12, 6, d); tube(g, P(11, s * 1.8, 10.9), P(10.4, s * 3.8, 10.5), 0.6, 0.25, 5, c); }
-  tube(g, P(-8.2, 0, 9.6), P(-9.2, 0.6, 4.4), 0.35, 0.2, 5, d);
+// the water buffalo: one smooth model, drawn where BS.trau says (nvModels, nvDraw in 6zo-nguoiviet.js)
+function bsModels(add) {
+  const c = rgb01('#5b5450'), d = rgb01('#3a3532'), horn = rgb01('#2b2725'), skin = (t, a) => shade(c, 0.74 + 0.3 * Math.max(0, Math.sin(a)) + Math.sin(a * 5 + t * 23) * 0.03);
+  add('trau', g => {
+    ruTube(g, [[-9.4, 8.8, 0, 0.4], [-8.6, 9, 0, 2.6, 2.5], [-6, 9, 0, 4.2, 3.7], [-2, 8.3, 0, 4.7, 4.3], [2, 8.4, 0, 4.6, 4.1], [5.4, 9.3, 0, 4.1, 3.4], [7.6, 10, 0, 3, 2.4], [9.6, 10.6, 0, 2.3, 1.9]], 16, skin, 3);
+    ruTube(g, [[8.8, 10.8, 0, 1.7, 1.7], [10.6, 11.2, 0, 2.1, 1.9], [12.6, 10.2, 0, 1.7, 1.6], [14.4, 8.8, 0, 1.3, 1.45], [15.4, 8.1, 0, 1.15, 1.4], [15.9, 7.8, 0, 0.3]], 12, (t, a) => t > 0.74 ? d : skin(t, a), 3);
+    for (const z of [-1, 1]) {
+      for (const [x, y] of [[-6.2, 8.4], [5.2, 8.2]]) ruTube(g, [[x, y, 2.2 * z, 1.9], [x + (x < 0 ? -0.6 : 0.2), 5, 2.5 * z, 1.25], [x + 0.1, 2.6, 2.5 * z, 0.85], [x, 1, 2.5 * z, 0.85], [x + 0.2, 0, 2.5 * z, 1.1]], 9, t => t > 0.8 ? horn : shade(c, 0.9 - t * 0.2), 2);
+      ruTube(g, [[11, 12.6, 1 * z, 0.75], [10.6, 13.3, 3.4 * z, 0.72], [9.4, 14.2, 5.6 * z, 0.55], [7.4, 15.4, 6.3 * z, 0.35], [5.8, 16.4, 5.4 * z, 0.05]], 8, (t, a) => shade(horn, 1 + Math.sin(t * 60) * 0.16), 4);
+      ruTube(g, [[10.6, 11.8, 1.7 * z, 0.3, 0.5], [10.3, 11.5, 3.4 * z, 0.3, 0.95], [10, 11, 5 * z, 0.05]], 7, c, 2); g.ico(12.4, 11.3, 1.45 * z, 0.32, [0.03, 0.03, 0.03], 1);
+    }
+    ruTube(g, [[-9.1, 10, 0, 0.45], [-10.4, 7.6, 0.3, 0.32], [-10.6, 4.8, 0.5, 0.25], [-10.6, 3.6, 0.5, 0.6], [-10.6, 2.6, 0.5, 0.05]], 6, t => t > 0.7 ? horn : c, 3);
+  }, 24);
 }
+function bsDraw(push) { if (BS.on) for (const [x, y, h] of BS.trau) if (inView(x, y, 30) && dist2(x, y, CAM.eye[0], CAM.eye[2]) < 1.7e6) push('trau', x, groundZ(x, y) || 0, y, h * 0.7); }
 function buildBanSac() {
   if (!BS.on) return; const c = rgb01, rnd = mulberry32(61999), ochre = c('#d6a64a'), brick = c('#8f4a34'), tile = mat(c('#a8492f'), 128), wood = c('#7a5230'), dk = c('#4a3422'), steel = [0.46, 0.48, 0.5, 18], red = c('#c62f2a'), wire = c('#1c1d20'), warm = [[1, 0.42, 0.16], [1, 0.7, 0.26], [1, 0.3, 0.22]], lite = [[1, 0.35, 0.3], [1, 0.82, 0.3], [0.35, 1, 0.55], [0.35, 0.7, 1], [1, 0.45, 0.85]];
   /* gates */
@@ -119,7 +128,6 @@ function buildBanSac() {
     const h = f.k === 'young' ? 2.5 : f.k === 'green' ? 4 : 4.6, col = leafCol(f.k === 'young' ? c('#a9cf5c') : f.k === 'green' ? c('#6fa844') : c('#e2c052'), 1.2), st = LOWEND ? 16 : 7.4, wd = LOWEND ? 15 : 9; if (!LEAF.on) continue;
     for (let y = f.y0 + 5, i = 0; y < f.y1 - 4; y += st, i++) for (let x = f.x0 + 8, k = 0; x < f.x1 - 6; x += wd * 1.5, k++) { const q = hash3(x | 0, y | 0, 5), a = (q % 60 - 30) / 90, hh = h * (0.85 + (q >>> 6) % 30 / 100), t = 0.86 + (q >>> 11) % 28 / 100, u = Math.cos(a) * wd, v = Math.sin(a) * wd; leafCard(ch.g.leaf, x, hh * 0.92, y, u, 0, v, 0, hh, 0, 'grass', 0, () => [0, 1, 0], (_, Y) => { const m = t * (Y > hh ? 1 : 0.55); return [Math.min(1, col[0] * m), Math.min(1, col[1] * m), Math.min(1, col[2] * m)]; }, w => w > 1 ? 0.35 : 0); }
   }
-  for (const [x, y, h] of BS.trau) bsTrau(chunkAt(x, y).g.solid, x, y, h * 0.7);
   for (const [x, y, k] of BS.straw) { const g = chunkAt(x, y).g.solid, G = groundZ(x, y), s1 = c('#cfae5a'), s2 = c('#b8954a'); g.cyl(x, y, G, G + 11 * k, 5.6 * k, 12, s2, s1); g.ico(x, G + 11 * k, y, 6 * k, s1, 0.8); g.cone(x, y, G + 13 * k, G + 21 * k, 4.4 * k, 10, s1); g.cyl(x, y, G, G + 25 * k, 0.4, 5, dk); }
   /* advertisements on the towers of the centre */
   BS.led.forEach((b, i) => { const L = TV_QC[i % TV_QC.length], h = kitTop3(b), S = i % 2 ? 1 : -1, x = (b.x0 + b.x1) / 2, w = Math.min(84, (b.x1 - b.x0) * 0.86), y = 66 + (i * 17) % 40; if (h < y + w / 2 + 6) return; const z = S > 0 ? b.y1 : b.y0, ch = chunkAt(x, z); ch.g.solid.box(x - w / 2 - 1, y - 1, Math.min(z - S * 6, z + S * 2.4), x + w / 2 + 1, y + w / 2 + 1, Math.max(z - S * 6, z + S * 2.4), TV_C.dark); tvBoard(ch, L, '#ffffff', 'bang', x, y, z + S * 2.6, 0, S, w, w / 2); SIGNGLOW.push({ x, y: y + w / 4, z: z + S * 4, s: 70, c: [1, 0.85, 0.6] }); });
