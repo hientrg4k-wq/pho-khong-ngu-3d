@@ -1212,6 +1212,8 @@ const GAME_CONFIG = Object.freeze({
   // Băng đảng ngoài phố. onlyBack: chỉ đánh khi người chơi (hoặc đồng đội) đánh người của họ trước;
   // va vào, chĩa súng, lấy xe, vào nhà, xịt tường thì họ chỉ nói. Cảnh đánh nhau trong nhiệm vụ giữ nguyên.
   // hq: ô phố của bốn trụ sở [cột, hàng, mép trên T / mép dưới B]. gap: hai nhóm khác băng đi tuần cách nhau ít nhất.
+  // xe đàn em bị kẹt: đứng im bao lâu thì tính đường thoát, chạy chậm tới tốc độ nào khi thoát
+  convoy: Object.freeze({wedgeT:2, wedgeSpeed:70}),
   gangs: Object.freeze({
     onlyBack:true, grumble:8, gap:700,
     hq:Object.freeze([[2, 1, 'B'], [11, 11, 'B'], [11, 2, 'T'], [2, 12, 'B']])
@@ -1532,10 +1534,36 @@ function circAt(x, y, pad) {
   for (let k = 0; k < c.length; k++) { const o = c[k]; if (dist2(x, y, o.x, o.y) < (o.r + pad) * (o.r + pad)) return o; }
   return null;
 }
+// how far a straight line from (x, y) along (dx, dy) gets before it meets a wall (max: none on the way). The exact
+// place, however thin the wall is; low things (o.sight false) do not count, unless they stop bullets (o.shot, with shot).
+// Starting inside a wall: only counts when it is still inside it `grace` further on; end > 0: the same for the far end
+function solidRay(x, y, dx, dy, max, shot, grace, end) {
+  let gx = gIdx(x), gy = gIdx(y), best = max;
+  const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, ax = Math.abs(dx) < 1e-9 ? 1e18 : SG / Math.abs(dx), ay = Math.abs(dy) < 1e-9 ? 1e18 : SG / Math.abs(dy);
+  let tx = Math.abs(dx) < 1e-9 ? 1e18 : ((SG0 + (gx + (sx > 0 ? 1 : 0)) * SG) - x) / dx, ty = Math.abs(dy) < 1e-9 ? 1e18 : ((SG0 + (gy + (sy > 0 ? 1 : 0)) * SG) - y) / dy;
+  for (let n = 0; n < 400; n++) {
+    const c = sgrid[gx + gy * SGN];
+    for (let k = 0; k < c.length; k++) {
+      const o = c[k]; if (!(o.sight || (shot && o.shot)) || (o.hill && HILL.open)) continue;
+      let px = x, py = y, vx = dx, vy = dy, x0 = o.x0, x1 = o.x1, y0 = o.y0, y1 = o.y1;
+      if (o.ob) { const b = o.ob, qx = x - b.cx, qy = y - b.cy; px = qx * b.c + qy * b.s; py = -qx * b.s + qy * b.c; vx = dx * b.c + dy * b.s; vy = -dx * b.s + dy * b.c; x0 = -b.hx; x1 = b.hx; y0 = -b.hy; y1 = b.hy; }
+      let a = -1e18, b = 1e18;
+      if (Math.abs(vx) < 1e-9) { if (px < x0 || px > x1) continue; } else { const p = (x0 - px) / vx, q = (x1 - px) / vx; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+      if (Math.abs(vy) < 1e-9) { if (py < y0 || py > y1) continue; } else { const p = (y0 - py) / vy, q = (y1 - py) / vy; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+      if (a > b || b <= 0 || a >= best) continue;
+      if (a <= 0) { if (b < grace) continue; a = grace; }          // starts inside it
+      else if (end > 0 && b >= max && max - a < end) continue;     // the far end stands in it
+      if (a < best) best = a;
+    }
+    const t = Math.min(tx, ty); if (t >= best) break;
+    if (tx < ty) { gx += sx; tx += ax; } else { gy += sy; ty += ay; }
+    if (gx < 0 || gy < 0 || gx >= SGN || gy >= SGN) break;
+  }
+  return best;
+}
 function hasLOS(ax, ay, bx, by) {
   { const d = dist(ax, ay, bx, by); if (d > 1 && ciWallT(ax, ay, (bx - ax) / d, (by - ay) / d, d) < d) return false; }
-  const n = Math.ceil(dist(ax, ay, bx, by) / 24);
-  for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, true)) return false; }
+  { const d = dist(ax, ay, bx, by); if (d > 1 && solidRay(ax, ay, (bx - ax) / d, (by - ay) / d, d, false, 24, 24) < d) return false; }
   return !HILL.open || hillClear(ax, ay, bx, by);
 }
 function clearPath(ax, ay, bx, by) {
@@ -6121,6 +6149,8 @@ function aiChase(v, dt, T) {
     const nar = pro ? proNarrow(v.x, v.y) : 0;
     const tg = pursue(v, ai.cpts, pro ? Math.min(nar ? 90 : 170, (nar ? 30 : 40) + Math.abs(vf) * (nar ? 0.2 : 0.3)) : 50 + Math.abs(vf) * 0.25); tx = tg.x; ty = tg.y;
   }
+  // the player's own men wedged against a wall: a way out worked out first (6k-ride.js)
+  if (T && rudeDriver(v) && rideUnwedge(v, dt, tx, ty)) return;
   if (ai.revT > 0) {
     ai.revT -= dt;
     // expert: never backs into a wall, a post or a tree either; stops once the nose points far enough to get by
@@ -7284,6 +7314,7 @@ function contactsUpdate() {
     if (d < 40) {
       if (c.inside) continue;
       if (P.car && P.car.speed > 140) continue;
+      if (P.pass && G.waypoint && dist(G.waypoint.x, G.waypoint.y, c.x, c.y) > 120) continue;   // riding along to a marker further on: no job offer on the way past
       c.inside = true;
       if (TC.on || DP.on || DD.on || (SE.on && dist(P.x, P.y, SE.on.x, SE.on.y) < 260)) continue;   // no job offers popping up in the middle of a big event
       if (G.stars > 0) toast('Cắt đuôi cảnh sát trước rồi hãy nhận việc');
@@ -10389,10 +10420,10 @@ function kitRowVN(o, ch) {
     // the house whose height is near the wanted one (3 nearest, then by seed)
     const sc = VN_HOUSES.map(nm => [nm, Math.abs(kitData(nm).size[1] * 10 - o.h)]).sort((a, b) => a[1] - b[1]);
     // the eight kinds built in code (3p2-nhamoi.js) stand among them, one lot in twenty-odd is still being built
-    const nw = ((sd * 40503) >>> 7) % 100, own = NM_LIST.filter(q => Math.abs(kitData(q).size[1] * 10 - o.h) < o.h * 0.38), nm = nw < 3 && o.h > 60 && o.h < 130 ? 'vn_dangxay' : nw < 42 && own.length ? own[(sd >>> 9) % own.length] : sc[(sd >>> 3) % 4][0], D = kitData(nm);
+    const nw = ((sd * 40503) >>> 7) % 100, own = NM_LIST.filter(q => Math.abs(kitData(q).size[1] * 10 - o.h) < o.h * 0.38), nm0 = nw < 3 && o.h > 60 && o.h < 130 ? 'vn_dangxay' : nw < 42 && own.length ? own[(sd >>> 9) % own.length] : sc[(sd >>> 3) % 4][0], nm = tvModel(o, sd, k) || nm0, D = kitData(nm);
     const sR = sw / D.size[0], sF = o.along / D.size[2], sY = 10 * clamp(o.h / (D.size[1] * 10), 0.85, 1.2) * (0.94 + rr * 0.12);
     const off = -o.across / 2 + sw * (k + 0.5), cx = o.cx + r[0] * off, cz = o.cz + r[1] * off, mz = (D.mn[2] + D.mx[2]) / 2, Y = o.y;
-    const paint = rr < 0.8 ? mix3(o.wall, white, rr < 0.5 ? 0.35 : 0.6) : white;
+    const paint = tvPaintWall(o, sd, rr < 0.8 ? mix3(o.wall, white, rr < 0.5 ? 0.35 : 0.6) : white);
     khPut(nm, cx + f[0] * mz * sF, Y - D.mn[1] * sY, cz + f[1] * mz * sF, r, f, sR, sY, sF, paint, o.roof, Object.assign({ vn: true, k, n, sd }, o));
     top = Math.max(top, D.size[1] * sY);
   }
@@ -10860,11 +10891,12 @@ function drawGlyphShape(c, kind) {
 function glyph(c, kind, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); drawGlyphShape(c, kind); c.restore(); }
 
 /* ---------- sign atlas (shop boards and civic letters) ---------- */
-const SIGN_H = 4096, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
+const SIGN_H = 4096 + (LOWEND ? 852 : 1704), SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
 function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
   if (s) return s;
+  if (TV_SLOT[kind]) { s = tvSlot(text, color, kind); SIGN3.map.set(key, s); SIGN3.list.push(s); return s; }   // (3y7-nhaviet.js)
   const w = kind === 'label' ? 512 : 256, h = kind === 'label' || kind === 'tem' ? 96 : 64;
   if (SIGN3.x + w > 2048) { SIGN3.x = 0; SIGN3.y += SIGN3.row; SIGN3.row = 0; }
   s = { text, color, kind, x: SIGN3.x, y: SIGN3.y, w, h, u0: SIGN3.x / 2048, v0: SIGN3.y / SIGN_H, u1: (SIGN3.x + w) / 2048, v1: (SIGN3.y + h) / SIGN_H };
@@ -10922,7 +10954,7 @@ function paintShopFascia(g,s) {
   if(!enamel) {g.fillStyle='#0b0b0ad9';g.fillText(t,center+1.3,28.6);}
   g.fillStyle=ink;g.fillText(t,center,27);
   g.font='bold 8px Arial,sans-serif';g.fillStyle=trim;
-  const caption=garage?'DỊCH VỤ  •  PHỤ TÙNG':tea?'MỞ CỬA MỖI NGÀY':'KÍNH CHÀO QUÝ KHÁCH';
+  const caption='ĐC: SỐ '+(1+id%198)+'  •  '+(garage?'DỊCH VỤ - PHỤ TÙNG':tea?'MỞ CỬA MỖI NGÀY':'KÍNH CHÀO QUÝ KHÁCH')+'  •  ĐT: 0900 000 '+(100+id%900);
   g.fillText(caption,center,50,max);
   for(const x of [7,W-7]) for(const y of [7,H-7]){
     g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y,2.6,2.6);
@@ -10935,11 +10967,13 @@ function paintShopFascia(g,s) {
 }
 
 function paintSigns() {
-  if (!SIGN3.c) { SIGN3.c = cnv(2048, SIGN_H); SIGN3.g = SIGN3.c.getContext('2d'); }
-  const g = SIGN3.g; g.clearRect(0, 0, 2048, SIGN_H);
+  // a phone whose largest texture is shorter than the sheet gets it squeezed; the uv are fractions, so nothing else changes
+  const H = Math.min(SIGN_H, gl.getParameter(gl.MAX_TEXTURE_SIZE)); if (!SIGN3.c) { SIGN3.c = cnv(2048, H); SIGN3.g = SIGN3.c.getContext('2d'); }
+  const g = SIGN3.g; g.setTransform(1, 0, 0, H / SIGN_H, 0, 0); g.clearRect(0, 0, 2048, SIGN_H);
   for (const s of SIGN3.list) {
     g.save(); g.translate(s.x, s.y);
-    if (s.kind === 'ben') benEnamel(g,s);
+    if (s.tv) tvPaint(g, s);
+    else if (s.kind === 'ben') benEnamel(g,s);
     else if (s.kind === 'tem') {   // stencil on paper: two lines split at | (6zn-phoviet.js)
       g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle';
       s.text.split('|').forEach((t, k) => { let fs = k ? 34 : 40; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const tw = g.measureText(t).width; if (tw > s.w - 10) fs = fs * (s.w - 10) / tw; g.font = 'bold ' + fs.toFixed(1) + 'px Arial, sans-serif'; g.fillText(t, s.w / 2, k ? 70 : 28); });
@@ -11074,7 +11108,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildXom(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong(); buildChoNoi(); buildBauTroi(); buildChuyenMa();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildXom(); buildNguoiViet(); buildViaHe(); buildBanSac(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); buildThatViet(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong(); buildChoNoi(); buildBauTroi(); buildChuyenMa();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildDoXe(); buildTranhTuong();   // car parks, painted walls (3y5-baixe.js)
   benStreet();
   khLeaves(); buildTrees(); buildLamps(); buildSignals();
@@ -11231,6 +11265,7 @@ function buildBuilding(b) {
   const wallC = rgb01(b.wall), roofC = rgb01(b.roof);
   const ou = (b.seed >>> 3) % 8;
   if (b.open) { buildHome(b); return; }   // a house you can walk into (6zl-homes.js)
+  if (b.kind === 'xuong') { bsFactory(b, ch); return; }   // a workshop (6zo3-bansac.js)
   if (b.kind === 'stadium') { buildStadium(b, ch); return; }
   if (b.kind === 'pagoda') { buildPagoda(b, ch); return; }
   if (b.kind === 'choi') { bxBooth(b, S, ch); return; }   // the booth of a car park (3y5-baixe.js)
@@ -11677,7 +11712,11 @@ function prFront(name) {
   // the edge the awning hangs from: the nearest surface between 2.5 and 3 m up, over the middle of the front
   const row = []; for (let i = Math.floor(W * 0.2); i < W * 0.8; i++) { let d = 1e6; for (let j = 25; j < 31; j++) d = Math.min(d, z[j * W + i]); row.push(d); }
   row.sort((a, b) => a - b);
-  return (PR_F[name] = { spots, aw: row[row.length >> 1] - row[0] < 0.25 ? row[0] : null, ground: (() => { let d = 1e6; for (let j = 1; j < 12; j++) for (let i = 1; i < W - 1; i++) d = Math.min(d, z[j * W + i]); return d; })() });
+  // balconies: a front edge (the rail) with the wall well behind it a metre higher up
+  const mid = j => { const L = []; for (let i = Math.floor(W * 0.2); i < W * 0.8; i++) L.push(z[j * W + i]); L.sort((a, b) => a - b); return L[L.length >> 1]; }, bal = [];
+  for (let j = H - 14; j > 34; j--) { const a = mid(j), b = mid(j + 11); if (a < 1e5 && b < 1e5 && b - a > 0.4 && b - a < 2.2) { bal.push({ y: (j + 1) / 10, d: a, back: b }); j -= 22; } }
+  let up = 1e6; for (let j = 37; j < Math.min(62, H); j++) for (let i = 0; i < W; i++) up = Math.min(up, z[j * W + i]);
+  return (PR_F[name] = { bal, up, spots, aw: row[row.length >> 1] - row[0] < 0.25 ? row[0] : null, ground: (() => { let d = 1e6; for (let j = 1; j < 12; j++) for (let i = 1; i < W - 1; i++) d = Math.min(d, z[j * W + i]); return d; })() });
 }
 const PR_AWN = ['#b8352c', '#1f6b3a', '#24518f', '#c9782a', '#7d8a90', '#a3a9ac', '#8a3a2a'];
 const PR_TRADE = [['TẠP HÓA', '#d23b2f'], ['CẮT TÓC NAM', '#1f5fb0'], ['SỬA XE MÁY', '#c98a14'], ['CƠM BÌNH DÂN', '#d2552a'], ['PHỞ BÒ', '#c23030'], ['BÚN CHẢ', '#1d7a44'], ['ĐIỆN NƯỚC', '#1f5fb0'], ['MAY ĐO', '#7a3f9a'], ['PHOTOCOPY', '#1f5fb0'], ['NHÀ NGHỈ', '#1d7a44'], ['BIA HƠI', '#c98a14'], ['TRÀ ĐÁ', '#1d7a44'], ['CẦM ĐỒ', '#c23030'], ['KHÓA - CHÌA', '#1f5fb0'], ['RỬA XE', '#1f5fb0'], ['GIẶT LÀ', '#2d7fa8'], ['HOA TƯƠI', '#b83c7a'], ['BÁNH MÌ', '#c98a14'], ['THUỐC TÂY', '#1d7a44'], ['KIM KHÍ', '#4a5058']];
@@ -11754,7 +11793,7 @@ function prHouses() {
       // the shop's board over it
       let board;
       if (!o.sign && rnd() < 0.85) {
-        board = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)];
+        board = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)]; board = tvTrade(h.x, h.z, mulberry32(o.sd >>> 0)) || board;
         if (!cafe) prBoard(SG, board[0], board[1], Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40));
       }
       if (Math.abs(F.ground - aw) * h.sF <= 3.75 && ((o.sd & 12) === 4 || dist2(h.x, h.z, START.x, START.y) < 640 * 640))
@@ -11762,6 +11801,7 @@ function prHouses() {
       if (benWeight(h.x,h.z) > .72 && !o.quiet && Math.abs(F.ground-aw)*h.sF <= 2.4)
         benWindow(SG,Q,wd,o.sd>>>0);
     }
+    tvHouse(h, { F, W, SG, aw, hw, shop });   // Vietnamese detail and signs (3y7-nhaviet.js)
     // in front of the door: pots, a chair, boxes
     const g = W(0, 0, Math.min(F.ground, aw === null ? 1e6 : F.ground)), at = (u, w) => [g[0] + r[0] * u * h.sR * hw + f[0] * w, g[2] + r[1] * u * h.sR * hw + f[1] * w];
     const put = (nm, u, w, k, a) => { const q = at(u, w); if (!PV.asphalt(q[0], q[1])) prPut(nm, q[0], groundZ(q[0], q[1]), q[1], a === undefined ? rnd() * TAU : a, k); };
@@ -11783,7 +11823,7 @@ function roofAt(h, x, z) {
 }
 // a painted sheet-metal shop board: p the middle of its foot, r along it, f outward
 function prBoard(g, text, col, p, r, f, w) {
-  const s = signSlot(text, col, 'shop'), h = w / 4, t = 1, B = (u, y, o) => [p[0] + r[0] * u + f[0] * o, p[1] + y, p[2] + r[1] * u + f[1] * o], a = -w / 2, b = w / 2, fr = [0.55, 0.56, 0.58, 18];
+  const s = signSlot(text, col, TV_TRADES.has(text) ? 'hieu' : 'shop'), h = w / 4, t = 1, B = (u, y, o) => [p[0] + r[0] * u + f[0] * o, p[1] + y, p[2] + r[1] * u + f[1] * o], a = -w / 2, b = w / 2, fr = [0.55, 0.56, 0.58, 18];
   // r points right as seen from inside: from the street it runs right to left
   g.sign.quad(B(b, 0, t + 0.05), B(a, 0, t + 0.05), B(a, h, t + 0.05), B(b, h, t + 0.05), [f[0], 0, f[1]], [1, 1, 1], r[0] * -f[1] + r[1] * f[0] > 0 ? [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0] : [s.u1, s.v1, s.u0, s.v1, s.u0, s.v0, s.u1, s.v0]);
   for (const [u0, u1, y0, y1] of [[a - 0.4, b + 0.4, -0.4, 0], [a - 0.4, b + 0.4, h, h + 0.4]]) { g.solid.quad(B(u0, y1, 0), B(u1, y1, 0), B(u1, y1, t), B(u0, y1, t), [0, 1, 0], fr); g.solid.quad(B(u0, y0, 0), B(u1, y0, 0), B(u1, y0, t), B(u0, y0, t), [0, -1, 0], fr); g.solid.quad(B(u0, y0, t), B(u1, y0, t), B(u1, y1, t), B(u0, y1, t), [f[0], 0, f[1]], fr); }
@@ -11805,6 +11845,190 @@ function prStreets() {
     else if (t < 0.8) put('planter', 12, 0, road, 1, 4);
   });
   for (const b of PR.benches || []) prPut('bench', b[0], b[1], b[2], b[3], 1);
+}
+/* =====================================================================
+   3y7-nhaviet.js: "THẬT VIỆT NAM", phần nhà phố và biển hiệu (người dùng yêu cầu).
+   - tvZone(x, y): bảy khu, mỗi khu một nét riêng (phoco, trungtam, vensong, chodem, dancu, kcn, lang)
+   - biển: hiệu mỗi khu một bộ tên, biển vẫy dọc, bảng giá, số nhà, tên ngõ, tên phố, biển báo giao thông,
+     quảng cáo trên nóc. Chữ nằm ở phần dưới của bảng biển chung (TV_SLOT, vẽ bằng tvPaint).
+   - trên nhà: quần áo phơi ở ban công, chuồng cọp, cửa sắt kéo, bình nước nóng, mái tôn chống nóng, chảo thu sóng
+   prHouses (3y-props.js) gọi tvHouse cho từng nhà, buildThatViet dựng phần trên đường. Số điện thoại đều là số bịa.
+   ===================================================================== */
+const VNX = { on: true, n: { ao: 0, cop: 0, bien: 0, gia: 0, so: 0, keo: 0, nong: 0, ton: 0, qc: 0, pho: 0, bao: 0, ngo: 0 }, posts: [] };
+const TV_NAME = { phoco: 'PHỐ CỔ', trungtam: 'TRUNG TÂM', vensong: 'VEN SÔNG', chodem: 'CHỢ ĐÊM', dancu: 'KHU DÂN CƯ', kcn: 'KHU CÔNG NGHIỆP', lang: 'NGOẠI THÀNH' };
+const TV_BOX = { phoco: [493, 1813, 1760, 2587], trungtam: [3090, 890, 4830, 2630], chodem: [900, 3530, 2190, 4350], vensong: [-60, 2650, 5780, 3950] };   // x0, y0, x1, y1; the first that fits
+function tvZone(x, y) {
+  if (x > SPAN + 150 && x < EAST.x1 + 80 && y > EAST.y0 - 80 && y < EAST.y1 + 80) return y > 3530 ? 'kcn' : 'trungtam';
+  if (x < -150 || x > SPAN + 150 || y < -150 || y > SPAN + 150) return 'lang';
+  for (const k in TV_BOX) { const b = TV_BOX[k]; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return k; }
+  return 'dancu';
+}
+/* ---------- names ---------- */
+const TV_SHOP = {
+  phoco: [['HÀNG LỤA TƠ TẰM', '#7a2230'], ['BẠC MỸ NGHỆ', '#27506b'], ['ĐÈN LỒNG PHỐ CỔ', '#a8322a'], ['THUỐC BẮC', '#2d5a3a'], ['CHẢ CÁ GIA TRUYỀN', '#8a4a1e'], ['CÀ PHÊ TRỨNG', '#5a3a22'], ['Ô MAI GIA TRUYỀN', '#8a2f4a'], ['HÀNG MÃ', '#b0281e'], ['TRANH DÂN GIAN', '#6a4a1e']],
+  trungtam: [['HỦ TIẾU NAM VANG', '#b8402a'], ['CƠM TẤM SƯỜN BÌ', '#c4691c'], ['CÀ PHÊ SỮA ĐÁ', '#5a3420'], ['ĐIỆN THOẠI TRẢ GÓP', '#1f5fb0'], ['VÀNG BẠC ĐÁ QUÝ', '#a3201c'], ['THỜI TRANG NỮ', '#a83a72'], ['NHÀ THUỐC 24H', '#1a7a48']],
+  vensong: [['CÁ LÓC NƯỚNG TRUI', '#8a4a1e'], ['VẬT TƯ GHE XUỒNG', '#27506b'], ['VỰA TRÁI CÂY', '#2f7a34'], ['BÁNH XÈO MIỀN TÂY', '#b8741c'], ['LẨU MẮM', '#8a2f2a'], ['MẮM CÁ LINH', '#6a4a1e']],
+  dancu: [['TẠP HÓA CÔ BA', '#c23030'], ['RỬA XE 30K', '#1f5fb0'], ['BÚN BÒ HUẾ', '#a8322a'], ['NƯỚC MÍA SẦU RIÊNG', '#2f7a34'], ['PHÒNG TRỌ GIÁ RẺ', '#1f5fb0'], ['GAS - NƯỚC BÌNH', '#24518f'], ['SỬA ĐIỀU HÒA', '#24518f']],
+  kcn: [['CƠM CÔNG NHÂN 25K', '#c4691c'], ['BẢO HỘ LAO ĐỘNG', '#24518f'], ['CƠ KHÍ - HÀN XÌ', '#4a5058'], ['LỐP XE TẢI', '#33383d'], ['TUYỂN 200 CÔNG NHÂN', '#a8322a']],
+};
+TV_SHOP.chodem = TV_SHOP.dancu; TV_SHOP.lang = [['VẬT LIỆU XÂY DỰNG', '#8a4a1e'], ['GIỐNG CÂY TRỒNG', '#2f7a34'], ['THỨC ĂN CHĂN NUÔI', '#24518f'], ['TẠP HÓA CÔ BA', '#c23030'], ['XAY XÁT GẠO', '#8a6a1e']];
+const TV_TRADES = new Set(Object.values(TV_SHOP).flat().map(q => q[0]));
+const TV_GATE = new Set(['PHỐ CỔ', 'CHỢ ĐÊM', 'LÀNG VĂN HÓA', 'BẾN ĐÒ']);
+const TV_DOC = {
+  phoco: [['PHỞ GÀ', '#a8322a'], ['BÚN ĐẬU', '#6a4a1e'], ['CHÈ', '#2f7a34'], ['MAY ÁO DÀI', '#7a2230'], ['KHÁCH SẠN', '#24518f'], ['THUỐC NAM', '#2d5a3a']],
+  trungtam: [['KARAOKE', '#c2187a'], ['HOTEL', '#1f5fb0'], ['NHA KHOA', '#1a8aa0'], ['SPA', '#a83a72'], ['LẨU DÊ', '#c4321c'], ['BIDA', '#1a7a48'], ['TRÀ SỮA', '#c4691c'], ['CẦM ĐỒ', '#b02020']],
+  dancu: [['NHÀ NGHỈ', '#24518f'], ['CƠM PHỞ', '#b8402a'], ['GỘI ĐẦU', '#a83a72'], ['SỬA XE', '#33383d'], ['GIẶT LÀ', '#1a8aa0'], ['INTERNET', '#1f5fb0'], ['CẮT TÓC', '#24518f']],
+  vensong: [['HẢI SẢN', '#1a6a90'], ['LẨU CÁ', '#c4321c'], ['NHÀ TRỌ', '#24518f'], ['CƠM PHỞ', '#b8402a']],
+  kcn: [['NHÀ TRỌ', '#24518f'], ['CƠM', '#c4691c'], ['XĂM LỐP', '#33383d'], ['CẦM ĐỒ', '#b02020']],
+};
+TV_DOC.chodem = TV_DOC.trungtam; TV_DOC.lang = TV_DOC.vensong;
+// price boards on the pavement: title | dish, price...
+const TV_GIA = ['PHỞ BÒ|Tái 40k|Chín 40k|Gầu 45k|Quẩy 5k', 'CƠM|Sườn 35k|Gà 35k|Cá 30k|Canh 0đ', 'CÀ PHÊ|Đen 15k|Nâu 18k|Bạc xỉu 20k|Trà đá 3k', 'NƯỚC MÍA|Ly 10k|Tắc 12k|Sầu riêng 20k|Dừa 15k', 'SỬA XE|Vá 30k|Bơm 5k|Thay dầu 100k|Rửa 30k', 'BÚN BÒ|Thường 40k|Đặc biệt 55k|Giò heo 50k|Thêm chả 10k',
+  'PHÒNG TRỌ|1tr5 / tháng|Điện 3k5|Nước 80k|0900 000 247', 'BÁNH MÌ|Trứng 15k|Pa tê 20k|Thập cẩm 25k|Bơ 10k', 'CẮT TÓC|Nam 50k|Gội 30k|Nhuộm 200k|Cạo râu 20k', 'BIA HƠI|Cốc 12k|Lạc 15k|Nem chua 30k|Đậu 25k', 'SIM THẺ|Nạp thẻ|Dán màn 30k|Ốp lưng 50k|Sạc 80k', 'GIẶT LÀ|1kg 12k|Chăn 60k|Vest 80k|Lấy ngay'];
+const TV_QC = ['NƯỚC MẮM CÁ CƠM|Ngon từng giọt · 0900 000 588|#8a2f1a', 'BIA PHỐ|Một, hai, ba, dzô!|#1a6a3a', 'CÀ PHÊ PHIN|Đậm vị quê nhà|#4a2a1a', 'MÌ TÔM BA GÀ|Nửa đêm vẫn ngon|#c4321c', 'XE MÁY TRẢ GÓP|0 đồng lấy xe ngay · 0900 000 929|#1f4fa0', 'BÁN ĐẤT NỀN|Sổ đỏ trao tay · 0900 000 686|#a3201c', 'TÔN - THÉP|Bền hơn mái nhà bà ngoại|#24518f', 'TRÀ CHANH VỈA HÈ|Mát từ đầu ngõ|#2f7a34'];
+const TV_STREET_H = ['PHỐ HÀNG THAN', 'PHỐ NHÀ THỜ', 'ĐƯỜNG BA GIAI', 'ĐƯỜNG LÊ LỢI', 'PHỐ HÀNG LỤA', 'PHỐ HÀNG BẠC', 'ĐƯỜNG BỜ KÊNH', 'ĐƯỜNG BẾN GHE', 'PHỐ CHỢ ĐÊM', 'ĐƯỜNG HAI BÀ TRƯNG', 'PHỐ CÂY GẠO', 'ĐƯỜNG VÀNH ĐAI', 'PHỐ GA CŨ', 'ĐƯỜNG CẦU VƯỢT'];
+const TV_STREET_V = ['ĐƯỜNG ĐÊ', 'PHỐ HÀNG CÁ', 'PHỐ HÀNG THIẾC', 'PHỐ HÀNG CHIẾU', 'NGÕ CHỢ', 'PHỐ GIẾNG NƯỚC', 'ĐƯỜNG KHÔNG NGỦ', 'ĐƯỜNG NGUYỄN HUỆ', 'ĐƯỜNG TRẦN HƯNG ĐẠO', 'ĐƯỜNG ĐỒNG KHỞI', 'PHỐ LÒ RÈN', 'PHỐ CÂY ĐA', 'ĐƯỜNG BỜ ĐÔNG', 'ĐƯỜNG CẦU MỚI'];
+const TV_ALLEY = ['NGÕ 12', 'NGÕ 45', 'NGÕ 78', 'HẺM 23', 'HẺM 101', 'NGÁCH 45/6', 'NGÕ 3', 'HẺM 9', 'NGÕ CỤT 17', 'NGÕ 156'];
+
+/* ---------- the signs' own part of the shared sheet ---------- */
+// kind: [w, h, how many, top row]; on phones the whole part is half the size
+const TV_K = LOWEND ? 0.5 : 1, TV_Y0 = SIGN_H - Math.round(1704 * TV_K);
+const TV_SLOT = { doc: [48, 192, 84, 0], bang: [256, 128, 16, 384], gia: [96, 128, 21, 640], hieu: [256, 64, 64, 768], ngo: [160, 40, 60, 1280], so: [64, 40, 128, 1480], bao: [64, 64, 32, 1640] };
+const TV_USED = {};
+function tvSlot(text, color, kind) {
+  const [w, h, max, top] = TV_SLOT[kind], n = TV_USED[kind] || 0, per = Math.floor(2048 / w); TV_USED[kind] = n + 1;
+  const k = n % max, x = (k % per) * w * TV_K, y = TV_Y0 + (top + Math.floor(k / per) * h) * TV_K, W = w * TV_K, H = h * TV_K;
+  return { text, color, kind, x, y, w, h, tv: true, u0: (x + 0.5) / 2048, v0: (y + 0.5) / SIGN_H, u1: (x + W - 0.5) / 2048, v1: (y + H - 0.5) / SIGN_H };
+}
+function tvFit(g, t, font, size, max) { g.font = font.replace('$', size); const w = g.measureText(t).width; if (w > max) g.font = font.replace('$', (size * max / w).toFixed(1)); }
+function tvPaint(g, s) {
+  const W = s.w, H = s.h, P = s.text.split('|'), r = mulberry32(hash3(s.text.length, s.text.charCodeAt(0), s.text.charCodeAt(s.text.length - 1))), F = '900 $px "Arial Black", Arial, sans-serif', B = 'bold $px Arial, sans-serif';
+  g.scale(TV_K, TV_K); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const grime = n => { for (let k = 0; k < n; k++) { g.fillStyle = `rgba(60,42,25,${0.05 + r() * 0.13})`; g.fillRect(r() * W, 0, 1 + r() * 2, H * (0.1 + r() * 0.5)); } };
+  if (s.kind === 'hieu' && TV_GATE.has(s.text)) {   // a gate or a landing: gold letters, no trade line
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, s.color); gr.addColorStop(1, '#3a1210'); g.fillStyle = s.color === '#8a2a1e' ? gr : s.color; g.fillRect(0, 0, W, H); g.strokeStyle = '#f2c96a'; g.lineWidth = 3; g.strokeRect(4, 4, W - 8, H - 8); tvFit(g, s.text, 'bold $px "Times New Roman", serif', 44, W - 30); g.fillStyle = '#ffe08a'; g.fillText(s.text, W / 2, H / 2 + 2); grime(6); return;
+  }
+  if (s.kind === 'hieu') { paintShopFascia(g, s); return; }
+  if (s.kind === 'doc') {   // a light box hung out over the pavement, letters one under another
+    g.fillStyle = s.color; g.fillRect(0, 0, W, H); g.strokeStyle = '#ffe9a8'; g.lineWidth = 3; g.strokeRect(3, 3, W - 6, H - 6);
+    const T = s.text.replace(/ /g, '·').split(''), step = (H - 34) / T.length, fs = Math.min(30, step * 1.05); g.font = F.replace('$', fs.toFixed(1)); g.fillStyle = '#fff6d8';
+    T.forEach((c, k) => { if (c !== '·') g.fillText(c, W / 2, 12 + step * (k + 0.5), W - 10); }); g.font = 'bold 7px Arial'; g.fillText('0900 000', W / 2, H - 18); g.fillText(100 + Math.floor(r() * 899) + '', W / 2, H - 10); grime(9); return;
+  }
+  if (s.kind === 'gia') {
+    g.fillStyle = s.text.length % 3 ? '#1f2a24' : '#f2ead2'; g.fillRect(0, 0, W, H); const ink = s.text.length % 3 ? '#fdf6dc' : '#23323a'; g.strokeStyle = '#7a5230'; g.lineWidth = 5; g.strokeRect(2, 2, W - 4, H - 4);
+    g.fillStyle = s.text.length % 3 ? '#ffd23f' : '#b3261e'; tvFit(g, P[0], F, 19, W - 16); g.fillText(P[0], W / 2, 20); g.fillStyle = ink; P.slice(1).forEach((t, k) => { tvFit(g, t, B, 15, W - 16); g.fillText(t, W / 2, 44 + k * 21); }); return;
+  }
+  if (s.kind === 'bang') {
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, P[2]); gr.addColorStop(1, '#f2c14e'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.globalAlpha = 0.22; g.fillStyle = '#fff'; for (let k = 0; k < 7; k++) { g.beginPath(); g.arc(r() * W, r() * H, 12 + r() * 36, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    tvFit(g, P[0], F, 40, W - 24); g.lineWidth = 7; g.lineJoin = 'round'; g.strokeStyle = P[2]; g.strokeText(P[0], W / 2, 52); g.fillStyle = '#fff8e0'; g.fillText(P[0], W / 2, 52); g.fillStyle = '#1b1b1f'; g.fillRect(0, 92, W, 24); g.fillStyle = '#ffe36b'; tvFit(g, P[1], B, 17, W - 20); g.fillText(P[1], W / 2, 104); grime(14); return;
+  }
+  if (s.kind === 'ngo' || s.kind === 'so') {
+    g.fillStyle = s.color; g.fillRect(0, 0, W, H); g.strokeStyle = '#f4f6f8'; g.lineWidth = 2; g.strokeRect(3, 3, W - 6, H - 6); g.fillStyle = '#ffffff'; tvFit(g, s.text, B, s.kind === 'so' ? 24 : 21, W - 16); g.fillText(s.text, W / 2, H / 2 + 1); grime(4); return;
+  }
+  // road signs, on a clear ground
+  g.clearRect(0, 0, W, H); const c = (R, col) => { g.fillStyle = col; g.beginPath(); g.arc(32, 32, R, 0, TAU); g.fill(); }, tri = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(32, 4 + k); g.lineTo(62 - k * 0.9, 58 - k * 0.55); g.lineTo(2 + k * 0.9, 58 - k * 0.55); g.closePath(); g.fill(); }, bar = a => { g.save(); g.translate(32, 32); g.rotate(a); g.fillStyle = '#d3202a'; g.fillRect(-28, -3.5, 56, 7); g.restore(); };
+  if (P[0] === 'camdo') { c(31, '#d3202a'); c(25, '#1f56b0'); bar(Math.PI / 4); }
+  else if (P[0] === 'camdung') { c(31, '#d3202a'); c(25, '#1f56b0'); bar(Math.PI / 4); bar(-Math.PI / 4); }
+  else if (P[0] === 'cam') { c(31, '#d3202a'); g.fillStyle = '#fff'; g.fillRect(9, 26, 46, 12); }
+  else if (P[0] === 'toc') { c(31, '#d3202a'); c(25, '#fbfbf6'); g.fillStyle = '#16181a'; g.font = 'bold 30px Arial'; g.fillText(P[1], 32, 34); }
+  else if (P[0] === 'vong') { c(31, '#1f56b0'); g.strokeStyle = '#fff'; g.lineWidth = 6; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(32, 32, 15, k * 2.09 + 0.2, k * 2.09 + 1.6); g.stroke(); } }
+  else if (P[0] === 'ngdi') { g.fillStyle = '#1f56b0'; g.fillRect(1, 1, 62, 62); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 8); g.lineTo(56, 54); g.lineTo(8, 54); g.fill(); g.fillStyle = '#16181a'; g.beginPath(); g.arc(33, 26, 4, 0, TAU); g.fill(); g.fillRect(30, 30, 6, 12); g.fillRect(25, 42, 5, 9); g.fillRect(36, 42, 5, 9); }
+  else { tri(0, '#d3202a'); tri(9, '#ffd21e'); g.fillStyle = '#16181a'; if (P[0] === 'treem') { for (const x of [25, 39]) { g.beginPath(); g.arc(x, 31, 3.4, 0, TAU); g.fill(); g.fillRect(x - 2.4, 35, 5, 9); g.fillRect(x - 3.4, 43, 2.6, 7); g.fillRect(x + 1.2, 43, 2.6, 7); } } else { g.font = 'bold 34px Arial'; g.fillText('!', 32, 42); } }
+}
+/* ---------- boards in space ---------- */
+// centre of the foot (x, y, z), facing (nx, nz)
+function tvBoard(ch, text, color, kind, x, y, z, nx, nz, w, h) {
+  const s = signSlot(text, color, kind), ex = nz * w / 2, ez = -nx * w / 2;
+  ch.g.sign.quad([x - ex, y, z - ez], [x + ex, y, z + ez], [x + ex, y + h, z + ez], [x - ex, y + h, z - ez], [nx, 0, nz], [1, 1, 1], [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0]);
+}
+const TV_C = { bar: [0.46, 0.48, 0.5, 18], rust: [0.42, 0.29, 0.2, 18], dark: [0.16, 0.17, 0.18, 18], inox: [0.78, 0.8, 0.82, 18], tin: [0.42, 0.52, 0.6, 12], tin2: [0.6, 0.32, 0.24, 12], pane: [0.09, 0.13, 0.24, 18], white: [0.86, 0.86, 0.83, 18] };
+const TV_CLOTH = ['#d64541', '#f2efe6', '#3a7bbf', '#e8b53a', '#5a8f5a', '#e07aa0', '#2b2f3a', '#9fc3d6', '#f2efe6', '#8a5a9a'].map(rgb01);
+// which facades each district likes (kitRowVN); null: as before
+const TV_OLD = ['vn_phap', 'vn_phap', 'vn_phap', 'vn_gachmoc', 'vn_cap4', 'vn_tapthe'], TV_LOW = ['vn_cap4', 'vn_cap4', 'vn_gachmoc'];
+const TV_PAINT = { phoco: ['#e0b04a', '#d6a24a', '#cfae72', '#b9a06a', '#9db08c', '#e2c88a'], vensong: ['#8fb7c2', '#a7c4a0', '#d8c9a2', '#7fa6b8', '#d9b48a'], trungtam: ['#eceae4', '#e6d3c2', '#c9d6df', '#efe0b0', '#dcc4cf'] };
+function tvModel(o, sd, k) {
+  const z = tvZone(o.cx, o.cz), q = (hash3(sd, k, 611) % 1000) / 1000;
+  if (z === 'phoco' && q < 0.7) return TV_OLD[Math.floor(q / 0.7 * TV_OLD.length)];
+  if (z === 'vensong' && q < 0.3 && o.h < 80) return TV_LOW[Math.floor(q / 0.3 * TV_LOW.length)];
+  return null;
+}
+function tvPaintWall(o, sd, wall) { const L = TV_PAINT[tvZone(o.cx, o.cz)]; return L && sd % 10 < 7 ? mix3(rgb01(L[(sd >>> 4) % L.length]), wall, 0.18) : wall; }
+// the trade over a shop: mostly the district's own
+function tvTrade(x, z, rnd) { const L = TV_SHOP[tvZone(x, z)]; return rnd() < 0.55 ? L[Math.floor(rnd() * L.length)] : null; }
+
+/* ---------- on one house ---------- */
+// W: model metres → world; q: { F, W, SG, aw, hw, out, shop, board, y }
+function tvHouse(h, q) {
+  if (!VNX.on) return;
+  const { F, W, SG, hw } = q, z = tvZone(h.x, h.z), rnd = mulberry32((hash3(h.x | 0, h.z | 0, 1203) >>> 0) + 5), S = SG.solid, T = SG.thin, f = h.f, r = h.ux, C = TV_C, ch = { g: SG }, few = LOWEND ? 0.5 : 1, busy = z !== 'lang' ? 1 : 0.55;
+  const B = (x0, x1, y0, y1, d0, d1, c, g) => { const a = W((x0 + x1) / 2, y0, (d0 + d1) / 2), b = W(0, y1, 0)[1]; (g || S).rbox(a[0], a[2], Math.atan2(r[1], r[0]), Math.abs(x1 - x0) * h.sR, Math.abs(d1 - d0) * h.sF, a[1], b, c); };
+  // balconies
+  for (const b of F.bal) {
+    const t = rnd(), old = z === 'phoco' || z === 'dancu' || z === 'vensong', x0 = -hw * 0.86, x1 = hw * 0.86;
+    if (t < (old ? 0.24 : 0.12) * few && b.back - b.d > 0.4 && h.name !== 'vn_tapthe') {   // chuồng cọp: a cage of steel bars round the balcony
+      const c = rnd() < 0.5 ? C.inox : C.rust, top = b.y + 1.62, d = b.d + 0.03; VNX.n.cop++;
+      for (let k = 0, n = LOWEND ? 9 : 15; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, p = W(x - 0.014, b.y, d), p2 = W(x + 0.014, top, d); S.quad(p, [p2[0], p[1], p2[2]], p2, [p[0], p2[1], p[2]], [f[0], 0, f[1]], c); }
+      for (const y of [b.y + 0.55, b.y + 1.1, top]) B(x0, x1, y, y + 0.035, d - 0.02, d + 0.02, c); B(x0 - 0.05, x1 + 0.05, top + 0.03, top + 0.07, d - 0.18, b.back, rnd() < 0.5 ? C.tin : C.tin2);
+    } else if (t < (old ? 0.72 : 0.42) * few) {   // the washing
+      const y = b.y + 0.62 + rnd() * 0.15, d = b.d - 0.04, n = 3 + Math.floor(rnd() * 4), w0 = (x1 - x0) * 0.8 / n; VNX.n.ao++; B(x0 * 0.9, x1 * 0.9, y, y + 0.03, d - 0.015, d + 0.015, C.inox);
+      for (let k = 0; k < n; k++) { if (rnd() < 0.15) continue; const a = x0 * 0.85 + k * w0, w = w0 * (0.62 + rnd() * 0.25), l = 0.5 + rnd() * 0.5, c0 = TV_CLOTH[Math.floor(rnd() * TV_CLOTH.length)], c = [c0[0], c0[1], c0[2], 20], p = [W(a, y - l, d - 0.03), W(a + w, y - l, d - 0.05), W(a + w, y, d), W(a, y, d)]; T.quad(p[0], p[1], p[2], p[3], [f[0], 0, f[1]], c); T.quad(p[0], p[1], p[2], p[3], [-f[0], 0, -f[1]], c); }
+    } else if (t > 0.9 && !LOWEND) { const p = W(rnd() * hw - hw / 2, b.y - 0.1, b.d + 0.05); for (let k = 0; k < 3; k++) S.ico(p[0] + r[0] * (k * 3 - 3), p[1] + 1.2, p[2] + r[1] * (k * 3 - 3), 1.6, rgb01(k % 2 ? '#4b8a3c' : '#c94f7a'), 0.8); }
+  }
+  // cửa sắt kéo: the folding gate across a house that is not a shop
+  if (!q.shop && F.ground < 1e5 && rnd() < 0.4 * few) {
+    const c = [[0.2, 0.42, 0.36, 18], [0.24, 0.36, 0.52, 18], [0.5, 0.52, 0.53, 18]][Math.floor(rnd() * 3)], x0 = -hw * 0.6, x1 = hw * 0.6, d = F.ground - 0.05, n = LOWEND ? 8 : 14; VNX.n.keo++;
+    for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, p = W(x - 0.025, 0.06, d), p2 = W(x + 0.025, 2.55, d); S.quad(p, [p2[0], p[1], p2[2]], p2, [p[0], p2[1], p[2]], [f[0], 0, f[1]], c); if (k < n && !LOWEND) for (const y of [0.5, 1.15, 1.8]) { const e = (x1 - x0) / n, u = W(x, y, d - 0.01), v = W(x + e, y + 0.6, d - 0.01), w = [0, 0.35, 0]; S.quad(u, v, [v[0], v[1] + w[1], v[2]], [u[0], u[1] + w[1], u[2]], [f[0], 0, f[1]], c); } }
+    B(x0, x1, 2.52, 2.62, d - 0.06, d + 0.03, c); B(x0, x1, 0, 0.06, d - 0.06, d + 0.03, c);
+  }
+  // the number of the house
+  if (F.ground < 1e5 && rnd() < 0.7 * few) { const p = W(hw * 0.82, 2.05, F.ground - 0.03), n = 1 + Math.floor(rnd() * 60); VNX.n.so++; tvBoard(ch, (rnd() < 0.3 ? n + 'B' : n * 2 + '').slice(0, 4), '#1d4fa3', 'so', p[0], p[1], p[2], f[0], f[1], 3.4, 2.1); }
+  // the light box hung out over the pavement
+  if ((q.shop || z === 'trungtam') && h.top > 58 && rnd() < ({ trungtam: 0.8, chodem: 0.75, phoco: 0.5, dancu: 0.45, vensong: 0.45, kcn: 0.35, lang: 0.2 })[z] * few) {
+    const L = TV_DOC[z], b = L[Math.floor(rnd() * L.length)], s = rnd() < 0.5 ? -1 : 1, p = W(s * (hw - 0.16), 0, 0), y = 37 + rnd() * 5, H = 24, d = W(0, 0, F.up)[0] * f[0] + W(0, 0, F.up)[2] * f[1], off = d - (p[0] * f[0] + p[2] * f[1]), cx = p[0] + f[0] * (off + 5.2), cz = p[2] + f[1] * (off + 5.2);
+    if (F.up < 1e5) { VNX.n.bien++; for (const k of [-1, 1]) tvBoard(ch, b[0], b[1], 'doc', cx + r[0] * k * 0.62, y, cz + r[1] * k * 0.62, r[0] * k, r[1] * k, 6, H); S.rbox(cx, cz, Math.atan2(f[1], f[0]), 6.4, 1.1, y - 0.3, y + H + 0.3, C.dark); for (const k of [2, H - 3]) S.rbox(cx - f[0] * 4, cz - f[1] * 4, Math.atan2(f[1], f[0]), 3, 0.5, y + k, y + k + 0.5, C.bar); if (b[0].length < 9 || z === 'trungtam') SIGNGLOW.push({ x: cx + f[0] * 3, y: y + H / 2, z: cz + f[1] * 3, s: 26, c: rgb01(b[1]) }); }
+  }
+  // a price board by the door
+  if (q.shop && rnd() < 0.34 * few) { const p = W(hw * (rnd() < 0.5 ? -0.55 : 0.55), 0, F.ground), x = p[0] + f[0] * 9, y = p[2] + f[1] * 9; if (!PV.asphalt(x, y) && !circAt(x, y, 3) && !solidAt(x, y)) { const g = groundZ(x, y), t = TV_GIA[Math.floor(rnd() * TV_GIA.length)], a = Math.atan2(f[1], f[0]) + (rnd() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a); VNX.n.gia++; for (const k of [-1, 1]) tvBoard(ch, t, '#222222', 'gia', x + c * k * 0.5, g + 0.8, y + s * k * 0.5, c * k, s * k, 5.4, 7.2); S.rbox(x, y, a + Math.PI / 2, 5.6, 0.7, g + 0.1, g + 8.1, [0.45, 0.3, 0.18, 10]); } }
+  // on the roof
+  const p = W((rnd() - 0.5) * hw * 0.7, 0, h.D.mx[2] * (0.1 + rnd() * 0.5)), y = roofAt(h, p[0], p[2]), flat = y > 30 && [[5, 0], [-5, 0], [0, 6], [0, -6]].every(([a, b]) => Math.abs(roofAt(h, p[0] + a, p[2] + b) - y) < 1);
+  if (flat) {
+    const t = rnd(), ax = Math.atan2(r[1], r[0]), P = (u, w, yy) => [p[0] + r[0] * u + f[0] * w, yy, p[2] + r[1] * u + f[1] * w];
+    if (z === 'trungtam' && t < 0.1 && y > 90) {   // an advertisement on the roof
+      const b = TV_QC[Math.floor(rnd() * TV_QC.length)], o = P(0, hw * 4, 0), w = 34, H = 17; VNX.n.qc++; for (const k of [-1, 1]) { tvBoard(ch, b, '#ffffff', 'bang', o[0] + f[0] * k * 0.5, y + 5, o[2] + f[1] * k * 0.5, f[0] * k, f[1] * k, w, H); S.rbox(o[0] + r[0] * k * 13, o[2] + r[1] * k * 13, ax, 0.8, 0.8, y, y + 5, C.bar); } S.rbox(o[0], o[2], ax, w + 0.8, 0.8, y + 4.6, y + H + 5.4, C.dark); SIGNGLOW.push({ x: o[0], y: y + 14, z: o[2], s: 40, c: [1, 0.85, 0.6] });
+    } else if (t < 0.3 * busy) {   // the solar water heater
+      VNX.n.nong++; const a = P(-7, 5, y + 1.5), b = P(7, 5, y + 1.5), c = P(7, -5, y + 7.5), d = P(-7, -5, y + 7.5), n = [f[0] * 0.5, 0.85, f[1] * 0.5]; S.quad(a, b, c, d, n, C.pane); S.quad(a, b, c, d, [-n[0], -0.85, -n[2]], C.bar); for (let k = 1; k < 8; k++) { const u = -7 + k * 1.75, e = P(u - 0.18, 5, y + 1.65), g = P(u + 0.18, 5, y + 1.65), m = P(u + 0.18, -5, y + 7.65), l = P(u - 0.18, -5, y + 7.65); S.quad(e, g, m, l, n, [0.35, 0.42, 0.55, 18]); }
+      tube(S, P(-7.6, -5.6, y + 8.6), P(7.6, -5.6, y + 8.6), 1.7, 1.7, 9, C.inox); for (const u of [-6, 6]) { const q2 = P(u, -5.4, 0); S.rbox(q2[0], q2[2], ax, 0.5, 0.5, y, y + 7.4, C.bar); }
+    } else if (t < 0.55 * busy) {   // a tin roof over the terrace against the heat
+      VNX.n.ton++; const w = hw * h.sR * 0.82, c = rnd() < 0.5 ? C.tin : rnd() < 0.5 ? C.tin2 : [0.34, 0.5, 0.42, 12], H = 21; const a = P(-w, 10, y + H - 3), b = P(w, 10, y + H - 3), d = P(w, -10, y + H), e = P(-w, -10, y + H); S.quad(a, b, d, e, [f[0] * 0.14, 1, f[1] * 0.14], c); S.quad(a, b, d, e, [-f[0] * 0.14, -1, -f[1] * 0.14], shade(c, 0.7)); for (const u of [-w + 1, w - 1]) for (const v of [-9, 9]) { const q2 = P(u, v, 0); if (roofAt(h, q2[0], q2[2]) > y - 1) S.rbox(q2[0], q2[2], ax, 0.6, 0.6, y, y + H - 1.5 - v * 0.15, C.bar); }
+    } else if (t < 0.7) { const c = P(0, 0, 0); S.cyl(c[0], c[2], y, y + 7, 0.3, 5, C.bar); S.cone(c[0] + f[0], c[2] + f[1], y + 6, y + 8.4, 3.4, 10, C.white); }
+  }
+}
+
+/* ---------- along the streets: name plates, lane signs, road signs ---------- */
+function tvFree(x, y, r) { return !PV.asphalt(x, y) && !solidAt(x, y) && !circAt(x, y, r) && Math.abs(groundZ(x, y)) < 1.5; }
+function tvPost(x, y, h, c) { const S = chunkAt(x, y).g.solid; S.cyl(x, y, 0, h, 0.42, 6, c || TV_C.bar, c || TV_C.bar); addCirc(x, y, 0.8, 'post').thin = true; }
+function buildThatViet() {
+  if (!VNX.on) return; const rnd = mulberry32(90121);
+  // blue plates with the street's name on a corner of each crossroads
+  for (const n of nodes) {
+    if (n.land || n.south || n.north || n.deck || (n.nb || []).length < 3) continue; const i = Math.round(n.x / CELL), j = Math.round(n.y / CELL); if (Math.abs(n.x - i * CELL) > 1 || Math.abs(n.y - j * CELL) > 1 || i < 0 || j < 0 || (n.x > SPAN + 1 && !n.east)) continue;
+    const s = (i + j) % 2 ? 1 : -1, x = n.x + s * (CRW + 9), y = n.y + (CRW + 16); if (!tvFree(x, y, 2)) continue;
+    const ch = chunkAt(x, y), H = TV_STREET_H[j % 14], V = TV_STREET_V[i % 14]; tvPost(x, y, 27.5); VNX.n.pho++;
+    for (const k of [-1, 1]) { tvBoard(ch, H, '#17479e', 'ngo', x, 23.6, y + k * 0.5, 0, k, 14, 3.5); tvBoard(ch, V, '#17479e', 'ngo', x + k * 0.5, 19.6, y, k, 0, 14, 3.5); }
+    ch.g.solid.box(x - 7.1, 23.5, y - 0.35, x + 7.1, 27.2, y + 0.35, TV_C.dark); ch.g.solid.box(x - 0.35, 19.5, y - 7.1, x + 0.35, 23.2, y + 7.1, TV_C.dark);
+  }
+  // the lane's number at its mouth
+  alleyMouths.forEach((m, k) => {
+    const r = regionAtPoint(m[0], m[1]); if (!r) return; const A = r.alley, hor = A ? A.h : Math.abs(m[0] - r.cx) > Math.abs(m[1] - r.cy);
+    for (const s of k % 2 ? [1, -1] : [-1, 1]) { const x = m[0] + (hor ? 0 : s * 13), y = m[1] + (hor ? s * 13 : 0); if (!tvFree(x, y, 1.5)) continue; const nx = hor ? Math.sign(m[0] - r.cx) : 0, ny = hor ? 0 : Math.sign(m[1] - r.cy), ch = chunkAt(x, y); tvPost(x, y, 27); for (const q of [-1, 1]) tvBoard(ch, TV_ALLEY[hash3(k, 3, 9) % TV_ALLEY.length], '#17479e', 'ngo', x + nx * q * 0.5, 23.2, y + ny * q * 0.5, nx * q, ny * q, 12, 3); ch.g.solid.box(x - (nx ? 0.35 : 6.1), 23.1, y - (nx ? 6.1 : 0.35), x + (nx ? 0.35 : 6.1), 26.3, y + (nx ? 6.1 : 0.35), TV_C.dark); VNX.n.ngo++; break; }
+  });
+  // road signs: round, square and three-cornered, facing the traffic that comes up to them
+  const KIND = ['camdo', 'toc|40', 'ngdi', 'camdung', 'treem', 'nguy', 'camdo', 'toc|50', 'camdo', 'vong'];
+  for (const e of edges) {
+    if (e.south || e.fly || e.bridge || e.deck) continue; const hw = pvHalf(e); if (!hw || rnd() > (e.land ? 0.4 : 0.55)) continue; const A = nodes[e.a], B = nodes[e.b], L = dist(A.x, A.y, B.x, B.y); if (L < 200) continue;
+    const ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, dir = rnd() < 0.5 ? 1 : -1, t = L * (0.3 + rnd() * 0.4);
+    for (const o of [hw + 4, hw + 7]) { const x = A.x + ux * t - uy * dir * o, y = A.y + uy * t + ux * dir * o; if (!tvFree(x, y, 3)) continue; const k = KIND[Math.floor(rnd() * KIND.length)], ch = chunkAt(x, y), nx = -ux * dir, ny = -uy * dir; tvPost(x, y, 28.5, TV_C.white); tvBoard(ch, k, '#ffffff', 'bao', x + nx * 0.55, 21.5, y + ny * 0.55, nx, ny, 7, 7); ch.g.solid.cyl(x, y, 21.7, 22.1, 0.6, 6, TV_C.bar, TV_C.bar); VNX.n.bao++; break; }
+  }
 }
 /* =====================================================================
    3y3-noithat.js: THE ROOMS FROM NEAR BY (người dùng yêu cầu: vào nhà nhìn gần đồ vật phải như thật).
@@ -12728,7 +12952,7 @@ function buildPaddies() {
     G.flat(f.x0, f.y0, f.x1, f.y0 + 1.8, 0.24, earth); G.flat(f.x0, f.y1 - 1.8, f.x1, f.y1, 0.24, earth);
     G.flat(f.x0, f.y0 + 1.8, f.x0 + 1.8, f.y1 - 1.8, 0.24, earth); G.flat(f.x1 - 1.8, f.y0 + 1.8, f.x1, f.y1 - 1.8, 0.24, earth);
     if (f.k === 'flood') {
-      for (let row = 0; row < 3; row++) { const y = f.y0 + 24 + row * 32; G.flat(f.x0 + 8, y, f.x1 - 8, y + 1.3, 0.17, water); }
+      for (let row = 0; row < 3; row++) { const y = f.y0 + (f.y1 - f.y0) * (0.2 + row * 0.27); G.flat(f.x0 + 8, y, f.x1 - 8, y + 1.3, 0.17, water); }
       continue;
     }
     const rows = f.k === 'vegetables' ? 7 : f.k === 'orchard' ? 4 : 6;
@@ -15675,11 +15899,11 @@ function vanRiders(v) {
   const pd = v.driver === 'mate' && P.car === v && PASS.m && PASS.m.inCar === v ? PASS.m : null;
   if (pd) out.push(mo(pd));
   if (v.driver === 'player' || pd) out.push({ seat: pd ? 2 : 0, look: P.look, o: { fp: fpDraw(), cap: NN.uni || G.gang >= 0 || !!G.own, capCol: NN.uni ? '#4b5a32' : G.own && OWN.def ? OWN.def.cap : G.gang >= 0 ? GANG_DEFS[G.gang].cap : null } });
-  if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
+  if (v.riders && v.riders.length) for (const e of v.riders) out.push({ look: e.look, o: e.crew ? { cap: !e.boss && !e.look.bare, capCol: e.crew.def.cap } : e.capCol ? { cap: true, capCol: e.capCol } : {} });
   for (const m of mates) if (m.inCar === v && m !== pd) out.push(mo(m));
   if (v.taxi && P.car === v) { return [{ look: v.story[0], o: {} }, { seat: 2, look: P.look, o: { fp: fpDraw() } }]; }   // the player's taxi (6zz2-dienthoai.js)
   if (v.story) for (const L of v.story) out.push({ look: L, o: {} });   // the story's people in the car (6y-story.js)
-  if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss, capCol: e.crew.def.cap } : {} }); }
+  if (v.unq) for (const it of v.unq) { const e = it.e; if (e.inCar === v && !out.some(r => r.look === e.look)) out.push({ look: e.look, o: e.crew ? { cap: !e.boss && !e.look.bare, capCol: e.crew.def.cap } : {} }); }
   const troop = v.troop || 0;
   if (troop > 0) {
     if (v.driver === 'ai' && !out.length) out.push({ look: v.army ? SOLDIER_SEAT[0] : drvLook(v), o: v.army ? { helmet: '#4f5d35' } : {} });
@@ -18826,6 +19050,16 @@ function xePlateGeometry(g,x,y,text) {
   for(const s of [-1,1]) mark(s*2.12-.045,-.04,.09,.09,.04,[.31,.33,.37]);
 }
 
+// A Vietnamese motorbike plate: nearly square, two lines ("29-H1" over "123.45"), centred on the origin, facing back.
+function xeBikePlate(g, a, b) {
+  const face = [-1, 0, 0], ink = [0.055, 0.059, 0.068], bits = { A: 119, C: 57, E: 121, F: 113, H: 118, L: 56, P: 115 }, dig = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111];
+  const mark = (z, h, w, d, dep, c) => g.quad([-dep, h, z], [-dep, h + d, z], [-dep, h + d, z + w], [-dep, h, z + w], face, c);
+  g.box(0.01, -0.76, -1.02, 0.14, 0.76, 1.02, ink); mark(-0.97, -0.71, 1.94, 1.42, 0.01, PLATE);
+  const strokes = [[0, 0.5, 0.2, 0.06], [0.16, 0.26, 0.055, 0.28], [0.16, 0, 0.055, 0.27], [0, 0, 0.2, 0.06], [0, 0, 0.055, 0.27], [0, 0.26, 0.055, 0.28], [0, 0.25, 0.2, 0.06]];
+  const line = (t, h) => { const n = t.length, w = 0.325; for (let i = 0; i < n; i++) { const z = -n * w / 2 + 0.06 + i * w, ch = t[i]; if (ch === '-') { mark(z, h + 0.25, 0.18, 0.06, 0.03, ink); continue; } if (ch === '.') { mark(z + 0.07, h, 0.07, 0.07, 0.03, ink); continue; } const q = bits[ch] || dig[+ch]; for (let j = 0; j < 7; j++) if (q & (1 << j)) mark(z + strokes[j][0], h + strokes[j][1], strokes[j][2], strokes[j][3], 0.03, ink); } };
+  line(a, 0.09); line(b, -0.63);
+}
+
 // Rounded road and track variants, while the detailed car is loading.
 function buildHyperCar(C, track = true) {
   const hl = 23, hw = 10.2, P = new Geo(), T = new Geo(), LF = new Geo(), LR = new Geo();
@@ -19966,8 +20200,19 @@ function xePlates(v,X,L) {
   if (front) m34(_XL,24.16,4.25,0,Math.PI,0,0,1);
   else m34(_XL,anchor[0],anchor[1],0,0,0,0,1);
   m34mul(_XO,_XB,_XL);
-  instPushM(plates[slot],_XO,1,1,1,!front && v.driver?R3.night*.37:0);
+  const vang = X.k === 'taxi_gd' || X.k === 'mpv_gd';   // a yellow plate: a car for hire
+  instPushM(plates[slot],_XO,1,vang?.78:1,vang?.12:1,!front && v.driver?R3.night*.37:0);
 }
+// Motorbikes carry the square plate of two lines under the tail lamp.
+const XE_BIKE_NO = [['29-H1', '268.15'], ['30-F7', '091.42'], ['59-P2', '357.80'], ['29-E2', '514.63'], ['15-C1', '702.96'], ['65-L1', '183.07']];
+function xeBikePlates(v, X) {
+  if (v.wreck || X.k === 'moto_ct' || LOWEND && v !== P.car) return; const x = CAM.eye[0] - v.x, z = CAM.eye[2] - v.y, q = X.lamp[1];
+  if (!q || x * x + z * z > 130 * 130 || x * _XB[0] + z * _XB[8] > 2) return;
+  const slot = ((v.id || 0) >>> 0) % XE_BIKE_NO.length, plates = XE.bikeNo || (XE.bikeNo = []);
+  if (!plates[slot]) { const g = new Geo(); xeBikePlate(g, ...XE_BIKE_NO[slot]); plates[slot] = glInst(g, 24); }
+  const o = XE_BIKE_AT[X.k] || [0, 0]; m34(_XL, q[0] - 0.5 + o[0], q[1] - 1.9 + o[1], 0, 0, 0.16, 0, 1); m34mul(_XO, _XB, _XL); instPushM(plates[slot], _XO, 1, 1, 1, v.driver ? R3.night * 0.37 : 0);
+}
+const XE_BIKE_AT = { moto_co: [-1.5, 0.3], moto_ga: [-1.3, 0.6] };   // clear of the mudguard (moto_ct has a plate in its own model)
 // Profiles sampled along the sedan_lux lamp housings in model space.
 // The two sides share the same cross sections, including the curved tail.
 function xeBenLens(front) {
@@ -20010,7 +20255,7 @@ function xeDraw(v, X, lift, roll, col, L) {
   const near = inside || open || ((v===P.car || dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < range) && p.trim !== null && p.paint.count < p.paint.max);
   X.near = near; XE.drawn++; instPushM(X.sh, _XB, 1, 1, 1, 0);
   if (!near) { XE.far++; instPushM(p.far, _XB, r0, r1, r2, em); xeLamps(v, X, L); if (X.k === 'bus_ph') xeBusWheels(v, X, lift, roll, w); return; }
-  if (!inside && !X.moto && GFX.level !== 'low') xePlates(v,X,L);
+  if (!inside && GFX.level !== 'low') X.moto ? xeBikePlates(v, X) : xePlates(v,X,L);
   const put = inside && X.fit ? xeOwn : instPushM;   // looked out of: cut away where the cabin is
   put(p.paint, _XB, r0, r1, r2, em); if (p.trim) put(p.trim, _XB, r0, r1, r2, em);
   if (p.pan) instPushM(p.pan, _XB, 0, 0, 0, -0.95);
@@ -20175,7 +20420,7 @@ function xeReset() {
   if (XE.spokes) XE.spokes.count=0;
   if (XE.daylight) XE.daylight.count=0;
   if (XE.stoplight) XE.stoplight.count=0;
-  if(XE.plates) for(const plate of XE.plates) if(plate) plate.count=0;
+  for (const L of [XE.plates, XE.bikeNo]) if (L) for (const plate of L) if (plate) plate.count = 0;
   if (XE.rimHub) XE.rimHub.count = XE.rimLip.count = 0; XE.drawn = XE.far = 0; for (const k in XE.M) { const X = XE.M[k]; for (const n in X.p) X.p[n].count = 0; if (X.sh) X.sh.count = 0; if (X.dz) for (const q of X.dz) if (q) q.count = 0; } }
 const _XG = { gloss: 0.5 }, _XG2 = { gloss: 0.12 }, _XCoat = { gloss: 0.66 }, _XAlloy = { gloss: 0.35 }, _XGlass = { gloss: 0.8 }, _XGlassBase = { gloss: 0.6 };
 // the body of the car the player looks out of: drawn on its own, without what would stick into the cabin
@@ -20228,7 +20473,7 @@ function xeRender() {
   if (XE.spokes && XE.spokes.count) drawInst(XE.spokes, _XAlloy);
   if (XE.daylight && XE.daylight.count) drawInst(XE.daylight, _XG2);
   if (XE.stoplight && XE.stoplight.count) drawInst(XE.stoplight, _XG2);
-  if (XE.plates) for (const plate of XE.plates) if (plate && plate.count) drawInst(plate);
+  for (const L of [XE.plates, XE.bikeNo]) if (L) for (const plate of L) if (plate && plate.count) drawInst(plate);
   if (XE.rimHub) { drawInst(XE.rimHub, _XAlloy); drawInst(XE.rimLip, _XAlloy); }
 }
 function xeDepth() { for (const k in XE.M) if (XE.M[k].ok && XE.M[k].sh) depthInst(XE.M[k].sh); }
@@ -22680,7 +22925,7 @@ function setGunAim(mode) {
 }
 function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
-  if (ciWallT(x, y, ux, uy, 11) < 11) return false;   // the muzzle would be behind the wall
+  if (muzzleOut(x, y, ux, uy) < 10.9) return false;   // the muzzle would be behind the wall
   const maxT = wallDist(mx, my, ux, uy, d + 4);
   if (maxT < d - 20) return false;
   const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
@@ -22794,7 +23039,7 @@ function computeAim(c) {
   }
   P.aimYaw = ang;
   // where a shot would land now: the laser sight points there (a wall in the way stops it short)
-  const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
+  const ca = Math.cos(ang), sa = Math.sin(ang), ml = LEO.on ? 11 : muzzleOut(P.x, P.y, ca, sa), mx = P.x + ca * ml, my = P.y + sa * ml;
   const LS = LEO.on ? leoShot(mx, my, ca, sa, range, 'player') : null, maxT = LS ? LS[1] : wallDist(mx, my, ca, sa, range), h = LS ? LS[0] : rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
   P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
   return ang;
@@ -22825,14 +23070,18 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   if (owner === 'player' && NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down) test('remote', r, r.x, r.y, 7);
   return best;
 }
+// how far in front of the shooter the bullet starts: at the muzzle, or short of a wall closer than that
+function muzzleOut(x, y, dx, dy) { return Math.max(0, solidRay(x, y, dx, dy, ciWallT(x, y, dx, dy, 12), true, 12, 0) - 1); }
+// a shot from a watchtower (h up) goes over low walls, not through a house
+function towerDist(x, y, dx, dy, range, h) { for (let t = 24; t < range; t += 12) if (heightAt(x + dx * t, y + dy * t) > h + GUN_Y) return t; return range; }
 function wallDist(x, y, dx, dy, range) {
   range = ciWallT(x, y, dx, dy, range);   // thin walls (6zzi-trongcancu.js)
-  for (let t = 10; t < range; t += 10) if (solidAt(x + dx * t, y + dy * t, true)) return t;
+  range = solidRay(x, y, dx, dy, range, true, 10, 0);   // the exact spot on the wall: a shop's wall is only 1 to 3 thick
   return HILL.open ? hillRay(x, y, dx, dy, range) : range;
 }
 // h: how high the shooter stands (a soldier on a watchtower fires over the walls)
 function shoot(x, y, ang, w, owner, h) {
-  const ca = Math.cos(ang), sa = Math.sin(ang), ml = Math.max(0, ciWallT(x, y, ca, sa, 12) - 1), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
+  const ca = Math.cos(ang), sa = Math.sin(ang), ml = muzzleOut(x, y, ca, sa), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
   const gk = SUNG_N[w.name]; flashes.push({ x: mz.x, y: mz.y, life: 0.06, h, a: ang, s: gk ? gk.fl : 1, q: Math.random() });   // 6zzq-dasung.js
   // the spent case flies out to the right of the gun and bounces on the ground
@@ -22840,7 +23089,7 @@ function shoot(x, y, ang, w, owner, h) {
   let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
-    const LS = LEO.on && owner === 'player' ? leoShot(mx, my, dx, dy, w.range, owner) : null, maxT = LS ? LS[1] : h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = LS ? LS[0] : rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
+    const LS = LEO.on && owner === 'player' ? leoShot(mx, my, dx, dy, w.range, owner) : null, maxT = LS ? LS[1] : h > 0 ? towerDist(mx, my, dx, dy, w.range, h) : wallDist(mx, my, dx, dy, w.range), hit = LS ? LS[0] : rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h, me: owner === 'player' });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
     else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (owner === 'player' && !(h > 0)) sungWall(ex, ey, dx, dy, w, AIMPT.h); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }
@@ -23807,6 +24056,20 @@ function allyTake(e, g) {
 // the NPC whose shot, blow or bottle is landing right now (null otherwise): hurtAlly tells the
 // Trẻ Trâu taunting the big war who hit them (bkHitHook in 6n-bikers.js)
 let HITBY = null;
+// a teammate with something in the line of fire (a parked bike, a post, a car): the nearest spot it can walk
+// straight to, not through a car, with a clear shot from there; null: none close by
+function mateFireSpot(e, t, maxR, owner) {
+  const cars = vehicles.filter(v => !v.ghost && dist2(v.x, v.y, e.x, e.y) < 230 * 230);
+  const inCar = (x, y) => cars.some(v => { const c = Math.cos(v.a), s = Math.sin(v.a), dx = x - v.x, dy = y - v.y; return Math.abs(dx * c + dy * s) < v.d.L / 2 + 8 && Math.abs(-dx * s + dy * c) < v.d.W / 2 + 8; });
+  const a0 = Math.atan2(t.y - e.y, t.x - e.x);
+  for (const r of [30, 55, 85, 120]) for (const k of [2, -2, 3, -3, 1, -1, 4, -4, 5, -5, 6]) {
+    const a = a0 + k * Math.PI / 6, x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r, d = dist(x, y, t.x, t.y);
+    if (d < 45 || d > maxR || solidAt(x, y) || circAt(x, y, 7) || inCar(x, y) || !clearPath(e.x, e.y, x, y)) continue;
+    let thru = false; for (let q = 10; q < r && !thru; q += 8) thru = inCar(e.x + Math.cos(a) * q, e.y + Math.sin(a) * q);
+    if (!thru && clearShot(x, y, t, owner)) return { x, y };
+  }
+  return null;
+}
 function allyFight(e, dt) {
   const t = e.tgt;
   GANG.shooter = e.kind === 'gang' ? e.crew : null;   // whose crew is firing (for gang wars)
@@ -23832,6 +24095,11 @@ function allyFight(e, dt) {
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
   // the big war in the disputed ground: take cover, lean out to shoot, back down
   if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
+  // a teammate: walks to a spot with a clear shot instead of pushing at what is in the way
+  if (e.kind === 'mate' && e.z <= 0 && !e.clear && d < maxR) {
+    if (e.fsT === undefined || G.t > e.fsT || (e.fs && dist(e.x, e.y, e.fs.x, e.fs.y) < 8)) { e.fs = mateFireSpot(e, t, maxR, owner); e.fsT = G.t + (e.fs ? 1.5 : 0.7); }
+    if (e.fs) { steer(e, e.fs.x, e.fs.y, e.spd, dt); return; }
+  } else e.fs = null;
   if (e.clear) {
     e.flankT = 0; e.blockT = 0;
     if (e.z <= 0 && d > 30 && ciChase(e, t)) navigate(e, t.x, t.y, e.spd, dt);   // out of the house (or in) after them, firing on the run
@@ -24355,7 +24623,7 @@ function drawAllies3() {
     const o = Object.assign(heldWeapon(down ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { y: e.z || e.hopY || 0, vo: down ? undefined : voOf(e) });
     if (o.gun) o.up = raiseGun(e, gunReady(e)); else if (o.blade) o.rdy = foeNear(e);
     if (e.mil) o.helmet = '#4f5d35';
-    if (e.capCol) { o.cap = true; o.capCol = e.capCol; }
+    if (e.capCol && !e.look.bare) { o.cap = true; o.capCol = e.capCol; }
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true; if (e.act && !down && !(e.actAt > G.t)) o.act = e.act;
     o.vary = true; o.see = !o.gun && !e.tgt;
     o.ez = e.ez || 0; o.hp = e.hp; if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
@@ -24491,7 +24759,7 @@ for (const k in SAY) {
   if (T) SAY[k] = SAY[k].concat(m[1] === 'War' ? T.slice(0, 8) : T);
 }
 
-function gangLook(def) { return { shirt: def.shirt, pants: def.pants, skin: pick(SKINS), hair: pick(HAIRS), hat: false }; }
+function gangLook(def) { return bvDress(def, { shirt: def.shirt, pants: def.pants, skin: pick(SKINS), hair: pick(HAIRS), hat: false }); }   // (6zzf2-bangviet.js: each gang's own way of dressing)
 function copLook() { return sfDress({ shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false }, true); }   // 3l-body.js: Sketchfab body in uniform
 const gangAlive = list => list.filter(e => e.state !== 'down' && !e.gone);
 
@@ -24977,7 +25245,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30) || !ciSeen(e)) continue;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
-    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { cap: !e.boss && !e.noCap && !e.look.bare, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     if (gave) o.act = 'hands';
     if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
@@ -24987,6 +25255,7 @@ function drawGangs3() {
     o.ez = e.ez || 0; o.hp = e.hp;
     if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     const yd = down ? null : cbPose(e); if (yd) { o.act = yd.act; o.job = 'job'; o.tm = G.t + e.phase; if (yd.sit) { o.y = yd.sofa ? CL_SIT_SOFA : CL_SIT; o.fl = 0; o.vary = o.see = false; } }
+    else if (!down && !moving && !o.act && !o.gun) { const id = bvIdle(e); if (id) { o.act = id; o.job = 'job'; o.tm = G.t + e.phase; } }   // a crew standing about: smoking, chatting, a drink
     person(e.look, e.x, e.y, e.a, down ? 'down' : yd && yd.sit ? 'pass' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }
@@ -25483,7 +25752,7 @@ const hqJoinCost = H => H.tt ? (G.ttFriend ? 0 : TT_JOIN) : HQ_JOIN;
 function hireGangMate(idx) {
   if (mates.length >= MATE_MAX) return null;
   const D = idx === 'own' ? OWN.def : GANG_DEFS[idx]; if (!D) return null;
-  const used = mates.map(m => m.name), names = MATE_NAMES.filter(n => !used.includes(n));
+  const used = mates.map(m => m.name), pool = bvOf(D) ? bvOf(D).nick : MATE_NAMES, names = pool.filter(n => !used.includes(n));
   const s = freeSpotNear(P.x, P.y, 20, 60, false) || { x: P.x + 18, y: P.y };
   const m = makeAlly('mate', s.x, s.y, D.look ? D.look() : gangLook(D), { name: pick(names.length ? names : MATE_NAMES), trait: pick(['xathu', 'lieu', 'canchien']), spd: 132, gang: idx, capCol: D.cap });
   allyGive(m, pick(['pistol', 'smg', 'pistol', 'machete']));
@@ -25574,7 +25843,7 @@ document.getElementById('hqLeave').addEventListener('click', closeHQ);
 /* ---------- each frame: guards at the HQs, friends and enemies on the street ---------- */
 function hqUpdate(dt) {
   if (ZG.on || G.state === 'title' || !P.active) return;
-  cbUpdate(dt); ciTick(dt); cbFire(dt);   // the bases and the bike yard (6zzf-cancu.js)
+  cbUpdate(dt); ciTick(dt); cbFire(dt); bvTick(dt);   // the bases and the bike yard (6zzf-cancu.js)
   // a few members stand guard at an HQ the camera is near
   for (const H of GANG_HQ) {
     if (!HQ.guard || dist(cam.x, cam.y, H.x, H.y) > 750 || tcFallen(H.idx) || TC.st === 3 && TC.H === H && TC.s3) continue;
@@ -26923,7 +27192,7 @@ function bossUpdate(dt) {
     if (B.e && (B.e.gone || gangers.indexOf(B.e) < 0)) B.e = null;
     if (B.e || !HQ.guard || ZG.on || BRAWL.on || dist(cam.x, cam.y, H.x, H.y) > 750) continue;
     const b = H.def.boss, crew = { id: ++GANG.n, def: H.def, x: H.x, y: H.y, members: [], hate: 0, warn: 0, look: 0, clash: null, war: null, moveT: 1e9, home: null, bossOf: H, called: true };
-    const look = Object.assign(fitLook(b.fit), { shirt: b.shirt, pants: b.pants, skin: pick(SKINS) }), q = H.bossAt || { x: H.x, y: H.y - 6 };
+    const look = Object.assign(fitLook(b.fit), { shirt: b.shirt, pants: b.pants, skin: pick(SKINS), ao: { mu: null, kinh: null, mat: null, lung: ['aXich2', BV_GOLD] } }), q = H.bossAt || { x: H.x, y: H.y - 6 };
     const e = makeAlly('gang', q.x, q.y, look, { hp: b.hp, max: b.hp, inf: true, spd: 118, state: 'boss', crew, a: Math.PI / 2, slot: 0, boss: true, name: b.name });
     allyGive(e, b.weap);
     crew.members.push(e); gangers.push(e); GANG.crews.push(crew); B.e = e;
@@ -27363,6 +27632,8 @@ const rideGap = (f, L) => (f.d.L + L.d.L) / 2 + 40 + Math.max(0, L.vf) * 0.55;
 // the tracks a car of the column leaves (a point every 6 along the way it drove)
 function rideTrailRec(L) {
   let tr = RIDE.trails.get(L); if (!tr) { tr = []; RIDE.trails.set(L, tr); }
+  // backing up: the tracks it takes back are rubbed out (or the car behind would count them as distance and close in)
+  if (L.vf < -8) { while (tr.length > 1 && (tr[tr.length - 1].x - L.x) * Math.cos(L.a) + (tr[tr.length - 1].y - L.y) * Math.sin(L.a) > -3 && dist2(tr[tr.length - 1].x, tr[tr.length - 1].y, L.x, L.y) < 90 * 90) tr.pop(); return tr; }
   const last = tr[tr.length - 1];
   if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a, sp: L.ai && L.speed < 90 && (L.ai._lim === 'vmax' || L.ai._lim === 'pack') ? undefined : L.speed });   /* (no speed where it was only waiting for the others) */ if (tr.length > 260) tr.shift(); }
   return tr;
@@ -27403,6 +27674,37 @@ function rideInTracks(v, L, back) {
   ai.vmax = Math.max(25, cap);
   return slot;
 }
+// v's own place on L's tracks (the latest bit it is on, facing the same way): drive on along them, a safe gap behind.
+// False: not on them (or held up on them), so it has to find its own way to L
+function rideOnTracks(v, L, want, dt) {
+  const tr = RIDE.trails.get(L), ai = v.ai; if (!tr || tr.length < 3) return false;
+  v.cvHeldT = v.speed < 25 && L.speed > 25 ? (v.cvHeldT || 0) + dt : Math.max(0, (v.cvHeldT || 0) - dt * 0.5);
+  if (v.cvHeldT > 3) { v.cvOffT = G.t + 6; v.cvHeldT = 0; }
+  if (G.t < (v.cvOffT || 0)) return false;
+  let i0 = -1, bd = 50 * 50;
+  for (let i = tr.length - 1; i >= 0; i--) {
+    const q = tr[i], d2 = dist2(q.x, q.y, v.x, v.y);
+    if (d2 < bd && Math.cos(q.a - v.a) > 0.2) { bd = d2; i0 = i; } else if (i0 >= 0 && d2 > 90 * 90) break;
+  }
+  // off them (ran wide in a corner, facing the other way): back on at the nearest bit it can drive straight to
+  const off = i0 < 0;
+  if (off) { bd = 320 * 320; for (let i = tr.length - 1; i >= 0; i -= 2) { const q = tr[i], d2 = dist2(q.x, q.y, v.x, v.y); if (d2 < bd && bikerClear(v.x, v.y, q.x, q.y)) { bd = d2; i0 = i; } } }
+  if (i0 < 0) return false;
+  const la = off ? 45 : clamp(30 + Math.abs(v.vf) * 0.25, 30, 110), br = v.d.brake * 0.7;
+  let s = 0, px = tr[i0].x, py = tr[i0].y, look = null, near = null, cap = 1e9;
+  for (let i = i0 + 1; i < tr.length; i++) {
+    const q = tr[i]; s += dist(px, py, q.x, q.y); px = q.x; py = q.y;
+    if (s <= 24) near = q; if (s <= la && bikerClear(v.x, v.y, q.x, q.y)) look = q;
+    if (q.sp !== undefined && s < 420) cap = Math.min(cap, Math.sqrt(q.sp * q.sp * 1.2 + 2 * br * Math.max(0, s - 10)));
+  }
+  s += dist(px, py, L.x, L.y); if (s <= la) look = L;
+  if (!look) look = off ? tr[i0] : near; if (!look || !bikerClear(v.x, v.y, look.x, look.y)) return false;
+  if (!v.cvT) v.cvT = { x: 0, y: 0, near: 4 };
+  if (ai.T !== v.cvT) { ai.T = v.cvT; ai.cpts = null; ai.pathT = 0; }
+  v.cvT.x = look.x; v.cvT.y = look.y; ai.arrived = false; ai.pack = L; ai.conv = L; ai.slotD = s - want; v.cvS = s; v.cvSt = G.t; v.cvSL = L;
+  ai.vmax = clamp(Math.min(cap, Math.max(0, L.vf) + (s - want) * 1.2), 20, off ? 130 : v.d.max);
+  return true;
+}
 // how far v still has to drive to W along the roads (planned again every half second): which car of the
 // column is in front, and by how much
 function rideLeft(v, W) {
@@ -27439,7 +27741,8 @@ function rideGuide(R, pv, W) {
   if (ai.T !== R.cvG || R.cvG.x !== g.x || R.cvG.y !== g.y) { R.cvG.x = g.x; R.cvG.y = g.y; ai.T = R.cvG; ai.cpts = null; ai.pathT = 0; ai.arrived = false; }
   ai.pack = null; ai.conv = null; ai.slotD = undefined; ai.passBy = [pv, rideCar('rear')];
   // behind the player's car (just formed up): flat out to get in front; in front: waits for it
-  const d = rideFront(R, pv, W);
+  // (in its tracks: the true distance along them; else by the road map)
+  const d = pv.cvSL === R && G.t - pv.cvSt < 0.3 ? Math.max(1, pv.cvS) : rideFront(R, pv, W);
   if (d > rideGap(pv, R) * 2.2 + 60) { ai.waitT = 0.1; ai.vmax = 0; return; }   // far ahead: stops and waits
   ai.vmax = d < 0 ? 0 : clamp(Math.max(0, pv.vf) + (rideGap(pv, R) * 1.5 - d) * 1.3, 12, R.d.max);
 }
@@ -27456,7 +27759,7 @@ function rideChauffeur(v, dt) {
   const key = W ? Math.round(W.x) + ',' + Math.round(W.y) : '';
   if (v.cvKey !== key) { v.cvKey = key; v.cvFormT = 0; v.cvLed = false; }
   const setT = t => { if (ai.T !== t) { ai.T = t; ai.cpts = null; ai.pathT = 0; ai.arrived = false; } };
-  ai.conv = null; ai.vmax = 0; v.cvFollow = false;
+  ai.conv = null; ai.pack = null; ai.slotD = undefined; ai.vmax = 0; v.cvFollow = false;
   if (!(W && L && L.ai && L.mode === 'guide' && !L.dead)) { setT(ai.cvW); return false; }
   const want = rideGap(v, L);
   // forming up: the leading car has to get past first (it goes flat out while behind: rideGuide)
@@ -27467,8 +27770,10 @@ function rideChauffeur(v, dt) {
   }
   const dl = dist(L.x, L.y, v.x, v.y);
   // nearly there: straight on to the marker (the leading car has pulled up just past it)
-  if (dist(v.x, v.y, W.x, W.y) < 300) { setT(ai.cvW); return false; }
-  if (dl < 900) {
+  // (still not into the back of it, unless it stands on the marker itself)
+  if (dist(v.x, v.y, W.x, W.y) < 300) { setT(ai.cvW); if (dist(L.x, L.y, W.x, W.y) > 90) ai.conv = L; return false; }
+  if (rideOnTracks(v, L, want, dt)) v.cvFollow = true;   // in the tracks of the leading car: no guessing which way it went
+  else if (dl < 900) {
     // after it, wherever it goes: a safe gap behind it (the gap in a straight line is never more than
     // the one along the road, so this keeps it at least that far back)
     if (!v.cvFT) v.cvFT = { x: 0, y: 0, near: 8 };
@@ -27481,6 +27786,79 @@ function rideChauffeur(v, dt) {
     if (!G.stars) ai.vmax = v.d.max * 0.5;
   }
   return false;
+}
+
+/* ---------- wedged against a wall or a post: way out planned first ---------- */
+// would the car's box at (x, y, a) touch a wall, a post or another car? (how many of its outline points), or someone on foot
+function rideBoxHits(v, x, y, a, near, folk) {
+  const c = Math.cos(a), s = Math.sin(a), hl = v.d.L / 2, hw = v.d.W / 2; let n = 0;
+  for (const f of [-hl, -hl / 2, 0, hl / 2, hl]) for (const l of f === -hl || f === hl ? [-hw, 0, hw] : [-hw, hw]) {
+    const px = x + c * f - s * l, py = y + s * f + c * l;
+    if (solidAt(px, py) || circAt(px, py, 1)) { n++; continue; }
+    for (const o of near) { const oc = Math.cos(o.a), os = Math.sin(o.a), dx = px - o.x, dy = py - o.y; if (Math.abs(dx * oc + dy * os) < o.d.L / 2 + 2 && Math.abs(-dx * os + dy * oc) < o.d.W / 2 + 2) { n++; break; } }
+  }
+  for (const p of folk) { const dx = p.x - x, dy = p.y - y; if (Math.abs(dx * c + dy * s) < hl + 9 && Math.abs(-dx * s + dy * c) < hw + 9) n++; }
+  return n;
+}
+// one leg driven slowly (dir 1 ahead, -1 back) with the wheel held: where it ends, how far it got
+function rideLeg(v, q, dir, st, len, near, folk) {
+  let { x, y, a } = q, s = 0, h0 = rideBoxHits(v, x, y, a, near, folk); const k = st * v.d.turn / 125;
+  while (s < len) {
+    const a2 = a + k * 5 * dir, x2 = x + Math.cos(a2) * 5 * dir, y2 = y + Math.sin(a2) * 5 * dir, h = rideBoxHits(v, x2, y2, a2, near, folk);
+    if (h > h0) break;   // (touching something already: it may only get better)
+    h0 = h; x = x2; y = y2; a = a2; s += 5;
+  }
+  return { x, y, a, s };
+}
+// back (or ahead), then the other way: of all the ways tried, the one that ends furthest along, facing (tx, ty)
+function rideWayOut(v, tx, ty) {
+  const near = vehicles.filter(o => o !== v && !o.ghost && dist2(o.x, o.y, v.x, v.y) < 170 * 170), q0 = { x: v.x, y: v.y, a: v.a };
+  const folk = peds.concat(gangers, cops, zombies).filter(p => p.state !== 'dead' && !p.inCar && dist2(p.x, p.y, v.x, v.y) < 150 * 150);
+  let best = null, bs = -1e9;
+  for (const dir of [-1, 1]) for (const s1 of [0, -0.5, 0.5, -1, 1]) for (const len of [30, 55, 85]) {
+    const A = rideLeg(v, q0, dir, s1, len, near, folk); if (A.s < 10) continue;
+    for (const s2 of [0, -0.5, 0.5, -1, 1]) {
+      const B = rideLeg(v, A, -dir, s2, 80, near, folk), e = Math.abs(wrapAng(Math.atan2(ty - B.y, tx - B.x) - B.a)), fr = rideLeg(v, B, 1, 0, 40, near, folk).s;
+      const sc = B.s + fr - e * 45 - A.s * 0.4 + (dist(v.x, v.y, tx, ty) - dist(B.x, B.y, tx, ty)) * 0.3;
+      if (sc > bs) { bs = sc; best = [{ dir, st: s1, len: A.s }, { dir: -dir, st: s2, len: B.s }]; }
+    }
+  }
+  return best;
+}
+// every frame for a car of the column (aiChase): true while it is working its way out
+// a passer-by standing right in front of a team car that wants through steps aside
+function rideAskPed(v) {
+  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  for (const p of peds) {
+    if (p.job || (p.state !== 'walk' && p.state !== 'return' && p.state !== 'cross')) continue;
+    const dx = p.x - v.x, dy = p.y - v.y, f = dx * ca + dy * sa, l = -dx * sa + dy * ca; if (f < 0 || f > v.d.L / 2 + 40 || Math.abs(l) > v.d.W / 2 + 14) continue;
+    let s = l < 0 ? -1 : 1; if (solidAt(p.x - sa * s * 22, p.y + ca * s * 22)) s = -s;
+    p.fx = p.x + sa * s * 40; p.fy = p.y - ca * s * 40; p.state = 'run'; p.runT = 0.9; p.flee = 40; p.cross = null;
+  }
+}
+function rideUnwedge(v, dt, tx, ty) {
+  const ai = v.ai, C = GAME_CONFIG.convoy, W = ai.wg || (ai.wg = { x: v.x, y: v.y, t: 0, X: v.x, Y: v.y, T: 0, legs: null });
+  if (W.legs) {
+    const g = W.legs[0]; g.t = (g.t || 0) + dt; g.go = (g.go || 0) + Math.max(0, v.vf * g.dir) * dt;
+    g.st0 = v.speed < 6 && g.t > 0.4 ? (g.st0 || 0) + dt : 0;
+    if (g.go >= g.len || g.t > 3.5 || g.st0 > 0.5) { W.legs.shift(); if (!W.legs.length) { W.legs = null; W.t = 0; W.x = v.x; W.y = v.y; ai.cpts = null; ai.pathT = 0; ai.stuckT = 0; ai.revT = 0; } }
+    else { v.steer = g.st; v.hb = false; v.throttle = v.vf * g.dir < C.wedgeSpeed ? 0.7 * g.dir : 0; }
+    return true;
+  }
+  // (two watches: hardly moved at all, or to and fro on the same spot for longer)
+  if (dist2(v.x, v.y, W.X, W.Y) > 100 * 100) { W.X = v.x; W.Y = v.y; W.T = 0; }
+  if (dist2(v.x, v.y, W.x, W.y) > 28 * 28) { W.x = v.x; W.y = v.y; W.t = 0; }
+  // (only while it is trying to move, or held up by someone standing there or by a car nobody is moving; not in the traffic)
+  const o = ai.obV, soft = v.speed < 25 && (ai._lim === 'av:ped' || (ai._lim === 'av:car' && o && o.speed < 15 && (!o.driver || rudeDriver(o)) && o !== ai.conv));
+  if (v.throttle > 0.3 || ai.revT > 0 || soft) { W.t += dt; W.T += dt; }
+  if (ai._lim === 'av:ped' && v.speed < 25 && W.t > C.wedgeT * 0.5) rideAskPed(v);
+  const fro = W.T > C.wedgeT * 2.5;
+  if (W.t < C.wedgeT && !fro) return false;
+  W.t = W.T = 0;
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), hl = v.d.L / 2 + 6, hw = v.d.W / 2 + 5;
+  if (!soft && !fro && ![[hl, -hw], [hl, 0], [hl, hw], [0, -hw], [0, hw], [-hl, -hw], [-hl, 0], [-hl, hw]].some(([f, l]) => proHard(v.x + ca * f - sa * l, v.y + sa * f + ca * l, 2))) return false;
+  W.legs = rideWayOut(v, tx, ty); if (W.legs) { ai.revT = 0; W.n = (W.n || 0) + 1; }
+  return !!W.legs;
 }
 
 /* ---------- the team's cars ---------- */
@@ -36570,6 +36948,7 @@ function storeOpen(rnd, list) {
         { u: -34, d: 25, a: 0.5, type: 'sport', model: 'sport_v12' }, { u: 34, d: 25, a: -0.5, type: 'sport', model: 'sport_sv' }, { u: -34, d: 62, a: -0.35, type: 'sedan', model: 'sport_az' }, { u: 34, d: 62, a: 0.35, type: 'sedan', model: 'suv_lx' },
         { u: -8, d: 47, a: 1.2, type: 'moto', model: 'moto_pk' }, { u: 8, d: 47, a: -1.2, type: 'moto', model: 'moto_ve' }] };
       storeSolid(H, -hw, -hw + 1.2, 0, D, false); storeSolid(H, hw - 1.2, hw, 0, D, false); storeSolid(H, -hw, hw, D - 1.2, D); storeSolid(H, -hw, -12, 0, 1.2, false); storeSolid(H, 12, hw, 0, 1.2, false);
+      for (const o of solids.slice(-5)) o.shot = true;   // glass walls: seen through, but they stop a bullet
       storeSolid(H, L.counter.u0, L.counter.u1, L.counter.d0, L.counter.d1, false);
       for (const q of L.cars) { const V = VDEF[q.type], [x, y] = hmPt(H, q.u, q.d); addSolidOB(x, y, V.L / 2, V.W / 2, q.a + Math.PI / 2, false); }
       for (const u of [-34, 34]) { const [x, y] = hmPt(H, u, 42); lights.push({ x, y, r: 80, warm: false }); }
@@ -37399,7 +37778,7 @@ function vnDress(k) {
   const skin = pick(SKINS), hair = pick(HAIRS);
   if (k === 'aodai') { const c = TET.on && Math.random() < 0.6 ? pick(['#d62839', '#f4c542', '#e85d75']) : pick(NV_DAI); return Object.assign(fitLook('nu_ao_dai'), { shirt: c, pants: c === '#f6f4ee' ? '#f6f4ee' : pick(['#f6f4ee', '#1b1b1f']), hat: Math.random() < 0.35 }); }
   if (k === 'xeom') return Object.assign(fitLook('nam_xe_om'), { skin });
-  if (k === 'old') return { shirt: pick(['#e9e4d8', '#b8c4c9', '#d8cdb0', '#8fa08a']), pants: pick(['#4a4a4a', '#6d6250', '#2c3e50']), skin, hair: pick(['#e6e6e6', '#cfcfcf', '#9a9a9a']), hat: false };
+  if (k === 'old') { const ba = Math.random() < 0.45, g = pick(['#e6e6e6', '#cfcfcf', '#9a9a9a']); return { rpn: ba ? 'claudia' : 'tuan', fem: ba, ao: { toc: ba ? 13 : 11, col: g }, shirt: pick(['#e9e4d8', '#b8c4c9', '#d8cdb0', '#8fa08a']), pants: pick(['#4a4a4a', '#6d6250', '#2c3e50']), skin, hair: g, hat: false }; }
   return { shirt: pick(NV_BABA), pants: '#17171a', skin, hair, hat: true, fem: true };
 }
 
@@ -37462,6 +37841,7 @@ function buildNguoiViet() {
 
 /* ---------- who is there and what they do ---------- */
 function nvStaff(V) {
+  if (VH_KIND[V.nv]) { vhStaff(V); return; }   // (6zo2-viahe.js)
   const outA = Math.atan2(V.ny, V.nx), D = (role, u, w, a, o, k) => { const p = clAdd(V, role, u, w, a, o); if (k) p.look = vnDress(k); return p; };
   if (V.nv === 'co') {
     D('co', -6.8, -6, clFaceTo(V, -6.8, -6, 0, -6), { sit: true, sy: CL_SIT_LOW }, 'old'); D('co', 6.8, -6, clFaceTo(V, 6.8, -6, 0, -6), { sit: true, sy: CL_SIT_LOW }, 'old');
@@ -37475,6 +37855,7 @@ function nvStaff(V) {
 }
 function nvJob(p, J, dt) {
   const V = J.V; if (V.k !== 'nv') return false;
+  if (VH_KIND[V.nv]) return vhJob(p, J, dt);
   if (J.hop > 0) { J.hop -= dt; J.y = Math.max(0, Math.sin(Math.max(0, J.hop) / 0.35 * Math.PI) * 1.3); }
   if (J.t > 0) return true;
   const near = clNearPlayer(p, 110);
@@ -37509,11 +37890,13 @@ function nguoiVietUpdate(dt) { if (!NV.on) return; for (const V of NV.stands) if
 const NV_RONG_MENU = [['Gói xôi lạc', 15000, 0.2], ['Bánh rán nóng', 10000, 0.12], ['Bát tào phớ', 12000, 0.15]];
 function nvRongNear() { if (!P.active || P.car || P.downT > 0 || G.over || ZG.on || CLP.sit) return null; let b = null, bd = 20 * 20; for (const p of NV.rong) { const d = dist2(p.x, p.y, P.x, P.y); if (d < bd && p.state !== 'down') { bd = d; b = p; } } return b; }
 function nvHint(V) {
+  if (VH_KIND[V.nv]) return vhHint(V);
   if (V.nv === 'co') return clKey() + 'NGỒI XEM CỜ, MÁCH NƯỚC'; if (V.nv === 'cau') return clKey() + 'VÀO ĐÁ CẦU CÙNG';
   if (V.nv === 'xeom') return clKey() + 'NHẬN CHẠY XE ÔM'; if (V.nv === 'banhmi') return clKey() + 'MUA BÁNH MÌ, HOẶC ĐỨNG BÁN HỘ';
   return tetVHint(V);
 }
 function nvAction(V) {
+  if (VH_KIND[V.nv]) { vhAction(V); return; }
   if (V.nv === 'co') {
     storyChoice('BÀN CỜ TƯỚNG', 'Hai cụ đang căng thẳng. Mách nước không?', ['Mách cho cụ bên trái', 'Mách cho cụ bên phải', 'Đánh cược ván này (20.000₫)', 'Chỉ đứng xem'], i => {
       const ps = V.peds.filter(p => p.job && p.job.role === 'co');
@@ -37599,7 +37982,7 @@ function nvModels() {
   add('bong', g => { const c = ['#ff4d6d', '#ffd23e', '#3ec1ff', '#7ee06b', '#c77dff', '#ff8a3d'].map(r); for (let k = 0; k < 22; k++) { const t = k * 2.4, q = 2 + (k % 5) * 1.6, x = -8 + Math.cos(t) * q, z = Math.sin(t) * q, y = 22 + (k * 7 % 11); g.ico(x, y, z, 2.2, c[k % 6], 1.1); if (k % 3 === 0) sBeam(g, [-8, 9, 0], [x, y - 2, z], 0.08, white); } });
   add('mi', g => { g.box(-13, 7.6, -5, -3.4, 9.6, 5, r('#c9302c'), undefined, true); for (const x of [-12.8, -3.8]) for (const z of [-4.8, 4.6]) g.box(x, 9.6, z, x + 0.25, 15, z + 0.25, r('#c8ced2')); g.box(-13, 15, -5, -3.4, 15.6, 5, r('#f2b632'), undefined, true); for (let k = 0; k < 8; k++) g.box(-12.2 + (k % 4) * 2.1, 9.6 + (k >> 2) * 1.2, -4, -10.6 + (k % 4) * 2.1, 10.7 + (k >> 2) * 1.2, 4, r(k % 2 ? '#d99a45' : '#c98634')); });
   add('chieu', g => { for (let k = 0; k < 7; k++) { const z = -4.5 + (k % 4) * 3, y = 9.6 + (k >> 2) * 3; tube(g, [-19, y, z], [5 - (k % 2), y, z], 1.4, 1.4, 8, r(['#d63a2f', '#d9b36a', '#3fae5a', '#e8dcb8'][k % 4])); } for (const x of [-14, -5]) g.box(x, 8, -6.4, x + 0.4, 14.4, 6.4, r('#2b2b2f')); });
-  tetModels(add);
+  tetModels(add); vhModels(add); bvModels(add); bsModels(add);
 }
 const _nvw = [1, 1, 1];
 function nvDraw() {
@@ -37611,7 +37994,7 @@ function nvDraw() {
     const S = V.cau, ps = V.peds.filter(p => p.job && p.job.role === 'cau'), A = ps[S.i], B = ps[S.j]; if (!A || !B) continue;
     const t = clamp(S.t, 0, 1), fx = p => p.x + Math.cos(p.a) * 2.5, fy = p => p.y + Math.sin(p.a) * 2.5; push('cau', lerp(fx(A), fx(B), t), S.t < 0 ? 0.4 : 3 + Math.sin(t * Math.PI) * 17, lerp(fy(A), fy(B), t), G.t * 5, 0, 0, 1.3);
   }
-  tetDraw(push);
+  tetDraw(push); vhDraw(push); bvDraw(push); bsDraw(push);
 }
 'use strict';
 /* =====================================================================
@@ -39406,6 +39789,7 @@ function boatHit(x, y, r) {
   const put = (pen, nx, ny) => { if (pen > o.pen) { o.pen = pen; o.nx = nx; o.ny = ny; } };
   const D = seaD(x, y);
   if (D < BOAT_CLR + r) { const gx = seaD(x + 30, y) - seaD(x - 30, y), gy = seaD(x, y + 30) - seaD(x, y - 30), l = Math.hypot(gx, gy) || 1; put(BOAT_CLR + r - D, gx / l, gy / l); }
+  bsHit(x, y, r, put);   // stilt houses along the river (6zo3-bansac.js)
   if (inContent(x, y)) put(20, seaD(x + 60, y) > D ? 1 : -1, 0);
   for (const k of KARST) { const dx = x - k.x, dy = y - k.y, R = k.r * 1.04 + r; if (Math.abs(dx) < R && Math.abs(dy) < R) { const d = Math.hypot(dx, dy) || 1; if (d < R) put(R - d, dx / d, dy / d); } }
   for (const b of BOATS) { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1; if (d < 34 + r) put(34 + r - d, dx / d, dy / d); }
@@ -40570,7 +40954,7 @@ function tagInit() {
   const keep = homeKeep().concat(CL.V); TAGS.list.length = 0;
   for (const z of ZONES) {
     const got = [];
-    for (let ring = 0; ring < 7 && got.length < TAG_N; ring++) for (let k = 0; k < 16 && got.length < TAG_N; k++) {
+    for (let ring = 0; ring < 12 && got.length < TAG_N; ring++) for (let k = 0; k < 16 && got.length < TAG_N; k++) {
       const a = (k + ring * 0.37) / 16 * TAU, x0 = z.cx + Math.cos(a) * (40 + ring * 62), y0 = z.cy + Math.sin(a) * (40 + ring * 62);
       if (zoneAt(x0, y0) !== z || solidAt(x0, y0)) continue; const r = regionAtPoint(x0, y0); if (!r || !r.loop || r.type !== 'block' && r.type !== 'downtown') continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -41839,7 +42223,7 @@ function ruUnder(ex, ez) {
   const N = RU_U.N, S = RU_U.S, H = N >> 1, ci = Math.floor(ex / S), cj = Math.floor(ez / S), R = H * S; if (RU.fern) RU.fern.count = RU.bush.count = 0; if (!RU.k || !gfx().detail && LOWEND) return; if (!RU_U.key) { RU_U.key = new Int32Array(N * N).fill(-2147483648); RU_U.d = new Float32Array(N * N * 5); }
   const D = RU_U.d; let bud = 260; for (let j = cj - H; j < cj + H; j++) for (let i = ci - H; i < ci + H; i++) {
     const w = ((i % N) + N) % N + (((j % N) + N) % N) * N, key = (i * 65536 + j) | 0, o = w * 5;
-    if (RU_U.key[w] !== key) { if (bud-- < 0) continue; RU_U.key[w] = key; const h = hash3(i, j, 613), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S; let k = 0; const L = inLandBox(x, y); if (ruWild(x, y) && !(L && roadDist(x, y) < 14) && ringDist(x, y) > HWY + 14 && nestDist(x, y) > 4 && !ruTrail(x, y, 9) && !circAt(x, y, 5) && !RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < s.c * s.c * (s.k === 'ho' ? 1.1 : 0.5))) { const r = (h >>> 14) % 100; k = r < 34 ? 1 : r < 52 ? 6 : r < 56 ? 2 : r < 57 ? 3 : r < 62 ? 4 : r < 70 ? 5 : 0; } D[o] = x; D[o + 1] = k ? groundZ(x, y) : 0; D[o + 2] = y; D[o + 3] = k; D[o + 4] = h % 1000; }
+    if (RU_U.key[w] !== key) { if (bud-- < 0) continue; RU_U.key[w] = key; const h = hash3(i, j, 613), x = (i + (h % 97) / 97) * S, y = (j + ((h >>> 7) % 97) / 97) * S; let k = 0; const L = inLandBox(x, y); if (ruWild(x, y) && !(L && PADDIES.some(p => x > p.x0 - 4 && x < p.x1 + 4 && y > p.y0 - 4 && y < p.y1 + 4)) && !(L && roadDist(x, y) < 14) && ringDist(x, y) > HWY + 14 && nestDist(x, y) > 4 && !ruTrail(x, y, 9) && !circAt(x, y, 5) && !RUNG_SPOTS.some(s => dist2(x, y, s.x, s.y) < s.c * s.c * (s.k === 'ho' ? 1.1 : 0.5))) { const r = (h >>> 14) % 100; k = r < 34 ? 1 : r < 52 ? 6 : r < 56 ? 2 : r < 57 ? 3 : r < 62 ? 4 : r < 70 ? 5 : 0; } D[o] = x; D[o + 1] = k ? groundZ(x, y) : 0; D[o + 2] = y; D[o + 3] = k; D[o + 4] = h % 1000; }
     const k = D[o + 3]; if (!k) continue; const x = D[o], z = D[o + 2], q = D[o + 4], d = Math.hypot(x - ex, z - ez); if (d > R) continue; const s = (0.75 + (q % 37) / 60) * (1 - smoothstep(R * 0.7, R, d)); if (s < 0.05) continue;
     if (k === 6) { if (RU.bush) instPush(RU.bush, x, D[o + 1], z, q, 0, 0, s * 1.15, 0.72, 0.78, 0.7, 0); } else if (k === 1) { if (RU.fern) instPush(RU.fern, x, D[o + 1], z, q, 0, 0, s * 1.35, 0.85, 0.85, 0.85, 0); } else if (k === 2) instPush(IM.ruRock, x, D[o + 1], z, q, 0, 0, s * 0.95, 1, 1, 1, 0); else if (k === 3) instPush(IM.ruLog, x, D[o + 1], z, q, 0, 0, s, 1, 1, 1, 0); else if (k === 4) instPush(IM.ruMush, x, D[o + 1], z, q, 0, 0, s, 1, 1, 1, 0.12 + 0.75 * R3.night); else { const c = [[1, 0.5, 0.62], [1, 0.86, 0.35], [0.75, 0.6, 1], [1, 1, 1]][q % 4]; instPush(IM.ruFlow, x, D[o + 1], z, q, 0, 0, s, c[0], c[1], c[2], 0); }
   }
@@ -42346,7 +42730,7 @@ function cbStand(e, dt) {
 }
 // how they are drawn there (drawGangs3)
 const cbPose = e => e.yd && e.ydOn && e.state === 'hang' && !e.tgt && !(e.knockT > 0) && !e.crew.war && !e.crew.clash && e.crew.hate <= 0 ? e.yd : null;
-function cbSeat(c, posts) { const free = posts.filter(q => !gangers.some(e => e.yd === q && !e.gone && e.state !== 'down')); for (const e of c.members) { const q = free.splice(Math.floor(Math.random() * free.length), 1)[0]; if (!q) break; e.yd = q; e.x = q.x; e.y = q.y; e.a = q.a; e.ydOn = true; } }
+function cbSeat(c, posts) { const free = posts.filter(q => !gangers.some(e => e.yd === q && !e.gone && e.state !== 'down')); for (const e of c.members) { const own = free.filter(q => q.bv), q = free.splice(own.length ? free.indexOf(own[0]) : Math.floor(Math.random() * free.length), 1)[0];   /* the gang's own corner (6zzf2) fills first */ if (!q) break; e.yd = q; e.x = q.x; e.y = q.y; e.a = q.a; e.ydOn = true; } }
 // the guards and the men in the yard of an HQ the camera is near (hqUpdate, 6f-hq.js): four at the gate, two groups inside
 function cbCrews(H) {
   const C = H.cb, have = GANG.crews.filter(c => c.hq === H && !c.inn), want = LOWEND ? 2 : 3;
@@ -42362,7 +42746,7 @@ function cbUpdate(dt) {
     C.v = C.v.filter(v => { if (vehicles.includes(v) && !v.dead && v.driver !== 'player') return true; if (v.driver === 'player' && dist(P.x, P.y, C.cx, C.y0) < 500) { v.keep = false; const c = GANG.crews.find(c => c.hq === C.H && !friendlyCrew(c) && c.hate <= 0); if (c) gangIrk(c, 'gangLook'); } return false; });
     if (d > 1500) { for (const v of C.v) { const i = vehicles.indexOf(v); if (i >= 0 && !inView(v.x, v.y, 60)) removeVehicle(i); } if (d > 1700) C.v = []; C.filled = false; continue; }
     if (C.filled || d > 1200 || !HQ.guard || tcFallen(C.i)) continue; C.filled = true;
-    C.carAt.slice(0, LOWEND ? 1 : CB.cars).forEach((q, k) => { const t = [['sedan', 'sedan_l'], ['sport', 'sport_az'], ['moto', 'moto_pk']][(k + C.i) % 3], v = makeVehicle(t[0], q.x, q.y, q.a, { role: 'parked', sleep: true, model: t[1], color: C.H.def.shirt }); v.keep = true; v.tuned = true; C.v.push(v); });
+    C.carAt.slice(0, LOWEND ? 1 : CB.cars).forEach((q, k) => { const t = BV_K[C.i].xe[k % 3], v = makeVehicle(t[0], q.x, q.y, q.a, { role: 'parked', sleep: true, model: t[1], color: C.H.def.shirt }); v.keep = true; v.tuned = true; C.v.push(v); });
   }
   // the extra men of the bike yard: two groups at the tables and round the fire, on top of the one that rides out (lotUpdate)
   const B = BIKE_LOT, far = dist(cam.x, cam.y, B.cx, B.cy);
@@ -42448,7 +42832,7 @@ function buildCanCu() {
     for (const s of [-1, 1]) { cy('solid', s * 56, 16, 0, 60, 0.7, steel, 8); B('solid', s * 56 + (s > 0 ? 0.7 : -20.7), s * 56 + (s > 0 ? 20.7 : -0.7), 15.8, 16.2, 46, 59, rgb01(C.H.def.shirt)); B('solid', s * 56 + (s > 0 ? 0.7 : -20.7), s * 56 + (s > 0 ? 20.7 : -0.7), 15.7, 16.3, 51, 54, tag); }
     for (const [u, w] of [[-W + 14, D * 0.5], [W - 60, 24], [-W + 13, D - 30], [W - 14, D * 0.62]]) { B('solid', u - 6, u + 6, w - 6, w + 6, 0, 4, w2); cy('solid', u, w, 4, 14, 0.9, rgb01('#6a4a30'), 6); ico('solid', u, 20, w, 8, rgb01('#4c7a38'), 1.1); ico('solid', u + 3, 27, w - 2, 5.6, rgb01('#5c8d40'), 1); }
   }
-  buildBaiXe();
+  buildBaiXe(); buildBangViet();
 }
 // what the wider Trẻ Trâu yard adds to its mesh (buildLand draws the ground, the walls, the slots, the shed and the sign)
 function buildBaiXe() {
@@ -42480,6 +42864,116 @@ function buildBaiXe() {
 }
 // the drums burn: flames and smoke near the camera (hqUpdate)
 function cbFire(dt) { if ((CB.ft = (CB.ft || 0) - dt) > 0) return; CB.ft = LOWEND ? 0.16 : 0.07; for (const [x, h, z] of FIRES3) if (inView(x, z, 40) && dist(cam.x, cam.y, x, z) < 500 && G.rain < 0.4) addPart('fire', x + rr(-1.6, 1.6), z + rr(-1.6, 1.6), rr(-2, 2), rr(-2, 2), rr(0.35, 0.7), rr(2, 3.4), { h, vh: rr(12, 22) }); }
+'use strict';
+/* =====================================================================
+   6zzf2-bangviet.js: BĂNG ĐẢNG ĐẬM CHẤT VIỆT (người dùng yêu cầu).
+   Mỗi băng một gốc gác, một kiểu ăn mặc, một nghề treo biển ngoài tường và một góc chơi trong sân:
+   - Hắc Long: dân đất cảng, bàn bi-a dưới mái tôn
+   - Rắn Lục: dân miền Tây, khăn rằn, chòi lá mắc võng, chum rượu rắn
+   - Hổ Vàng: dân bến xe, sới gà, xe ba gác
+   - Bạch Ưng: dân cầm đồ, đòi nợ thuê, dàn loa kéo hát karaoke
+   Băng nào cũng có bàn thờ Quan Công cạnh cổng. Sân và chỗ đứng là của 6zzf-cancu.js (cbPt, C.posts).
+   Câu nói ở đây chỉ hiện chữ (chưa có tiếng thu sẵn) nên để riêng trong BV_SAY, không nằm trong SAY.
+   ===================================================================== */
+const BV = { on: true, t: 3, said: 0 };
+// hair: aoHair cuts (11 cropped, 12 slicked back); each outfit: [weight, hair, hat, glasses, mask, worn, bare head]
+const BV_GOLD = [1, 1, 1], BV_K = [
+  { que: 'đất cảng', nghe: ['BI-A HẮC LONG', 'VỰA HẢI SẢN'], nick: ['Hải Lửa', 'Cường Cảng', 'Tý Sẹo', 'Bình Cụt', 'Tuấn Chó', 'Thắng Xích', 'Sơn Đen', 'Lâm Kều'],
+    fit: [[4, 11, null, ['shades', [1, 1, 1]], null, ['aXich', BV_GOLD], 1], [3, 11, null, null, null, ['aXich', BV_GOLD], 1], [3, 0, null, null, ['kMask', [0.1, 0.1, 0.11]], null, 0]],
+    xe: [['sedan', 'sedan_l'], ['moto', 'moto_pk'], ['moto', 'moto_vi']] },
+  { que: 'miền Tây', nghe: ['RƯỢU RẮN TƯ RẮN', 'LẨU MẮM MIỀN TÂY'], nick: ['Út Mười', 'Năm Lươn', 'Bảy Cá Sấu', 'Sáu Đờn', 'Hai Lúa', 'Ba Đọt', 'Chín Ghe', 'Tám Khạp'],
+    fit: [[4, 0, ['aTai', [0.3, 0.42, 0.22]], null, null, ['eScarf', [0.55, 0.56, 0.58]], 1], [3, 0, ['hat'], null, null, ['eScarf', [0.5, 0.16, 0.16]], 1], [3, 0, null, null, null, ['eScarf', [0.55, 0.56, 0.58]], 0]],
+    xe: [['sedan', 'pickup'], ['moto', 'moto_vi'], ['moto', 'moto_vi']] },
+  { que: 'bến xe', nghe: ['BA GÁC HỔ VÀNG', 'BẾN XE ÔM'], nick: ['Tèo Ba Gác', 'Lộc Lùn', 'Phúc Xe Ôm', 'Vinh Vé Số', 'Toàn Gà', 'Hậu Hói', 'Dũng Bến', 'Quý Còi'],
+    fit: [[4, 0, null, null, ['kMask', [0.5, 0.72, 0.84]], ['kSling', [0.12, 0.13, 0.15]], 0], [3, 0, null, null, null, ['kSling', [0.36, 0.25, 0.16]], 0], [3, 11, null, null, null, null, 1]],
+    xe: [['moto', 'moto_bg'], ['moto', 'moto_vi'], ['moto', 'moto_bg']] },
+  { que: 'cầm đồ', nghe: ['CẦM ĐỒ BẠCH ƯNG', 'CHO VAY NHANH'], nick: ['Kiên Cận', 'Đạt Lãi', 'Huy Sổ Đỏ', 'Long Tín Dụng', 'Khánh Cà Vạt', 'Nam Góp', 'Tùng Trắng', 'Phát Lộc'],
+    fit: [[4, 12, null, ['kGlass', [1, 1, 1]], null, ['kSling', [0.1, 0.1, 0.12]], 1], [3, 12, null, ['shades', [1, 1, 1]], null, ['aXich', BV_GOLD], 1], [3, 12, null, null, null, null, 1]],
+    xe: [['sedan', 'sedan_lux'], ['sedan', 'suv_lx'], ['moto', 'moto_tg']] },
+];
+const BV_SAY = [
+  ['Ván này ai thua trả tiền bàn nhé!', 'Bi số tám vào lỗ góc, xem tao đây!', 'Hàng về cảng đêm nay, đứa nào trực?', 'Cho cốc nâu đá, ít đường thôi!', 'Thắp nén hương cho Quan Ông rồi hẵng đi!', 'Đại ca dặn hôm nay không gây sự.'],
+  ['Dô cái coi, một trăm phần trăm!', 'Rượu rắn này ngâm ba năm rồi đó nghen!', 'Hổng có gì gấp, nằm võng chút đã!', 'Ca một câu vọng cổ nghe chơi, Sáu Đờn!', 'Mắm kho xong chưa, đói bụng quá trời!', 'Tía dặn bữa nay đừng kiếm chuyện nghen!'],
+  ['Con ô chân vàng kìa, đá hay lắm!', 'Lên đi, lên đi con!', 'Chạy xong cuốc này về xem gà!', 'Xe ba gác chở gì cũng được, có giá hết!', 'Đứa nào lấy mũ bảo hiểm của tao?', 'Con xám này nuôi hai năm đấy!'],
+  ['Bài sau của tao, đừng ai bấm bỏ!', 'Hợp đồng này đến hạn hôm qua rồi.', 'Hát lạc nhịp rồi, đưa mic đây!', 'Xe chính chủ mới nhận cầm nhé!', 'Gọi lại cho khách, nói chuyện nhẹ nhàng thôi.', 'Sếp bảo hôm nay thu sổ xong nghỉ sớm.'],
+];
+const bvOf = def => { const i = GANG_DEFS.indexOf(def); return BV.on && i >= 0 ? BV_K[i] : null; };
+// one member's clothes on top of the gang's colours (gangLook, 6c-gangs.js)
+function bvDress(def, L) {
+  const K = bvOf(def); if (!K) return L; let r = Math.random() * 10, f = K.fit[0]; for (const q of K.fit) { if ((r -= q[0]) < 0) { f = q; break; } }
+  L.ao = { toc: f[1], col: L.hair, mu: f[2], kinh: f[3], mat: f[4], lung: f[5] }; L.bare = !!f[6]; return L;
+}
+// what a member of a crew does while the crew just stands about on the street (drawGangs3)
+const BV_IDLE = ['talk', 'smoke', 'text', 'cross', 'drink'];
+const bvIdle = e => BV.on && e.state === 'hang' && !e.boss && !e.tgt && !e.inCar && !(e.knockT > 0) && e.crew && !e.crew.war && !e.crew.clash && !(e.crew.hate > 0) && !(e.crew.warn > 0) && e.crew.def && !e.crew.def.biker ? BV_IDLE[(e.slot + e.crew.id) % 5] : null;
+
+/* ---------- placement: runs after the bases are laid out (6zzf-cancu.js) ---------- */
+(() => {
+  for (const C of CB.list) {
+    if (!BV_K[C.i]) continue; const U = 66, W = 64, circ = (u, w, r) => { const [x, y] = cbPt(C, u, w); addCirc(x, y, r, 'post'); };
+    const add = (u, w, tu, tw, o) => { const [x, y] = cbPt(C, u, w); C.posts.push({ x, y, a: cbA(C, u, w, tu, tw), bv: true, ...o }); };
+    C.bv = { u: U, w: W }; circ(84, 8, 4);   // the altar by the gate
+    if (C.i === 0) { circ(U - 6, W, 6.5); circ(U + 6, W, 6.5); add(U - 19, W, U, W, { act: 'hips' }); add(U + 2, W - 13, U, W, { act: 'cross' }); add(U + 9, W + 13, U, W, { act: 'smoke' }); add(U - 8, W + 13, U, W, { act: 'talk' }); }
+    if (C.i === 1) { for (const s of [-1, 1]) { circ(U - 15, W + s * 12, 1); circ(U + 15, W + s * 12, 1); add(U - 3, W + s * 12, U - 3, W, { sit: true, act: s > 0 ? 'drink' : 'phone' }); } circ(U + 1, W, 3.4); add(U + 9, W + 1, U, W, { sit: true, act: 'cheers' }); }
+    if (C.i === 2) { circ(U, W, 11.5); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3; add(U + Math.cos(a) * 17, W + Math.sin(a) * 17, U, W, { act: ['fist', 'cheers', 'talk', 'wave', 'smoke', 'fist'][k] }); } }
+    if (C.i === 3) { circ(U + 13, W, 4.5); circ(U - 6, W + 2, 4); add(U + 3, W - 12, U - 12, W - 6, { act: 'phone' }); for (const [u, w, act] of [[-15, 2, 'cheers'], [-6, 11.5, 'drink'], [-6, -7.5, 'wave']]) add(U + u, W + w, U - 6, W + 2, { sit: true, act }); }
+  }
+})();
+
+/* ---------- meshes (buildCanCu) ---------- */
+function buildBangViet() {
+  const c = rgb01, wood = mat(c('#7a5233'), 10), steel = c('#8d949b'), white = c('#f1ede2'), red = c('#b3202a'), gold = c('#d9a93e'), dark = c('#1d1c20'), leaf = mat(c('#a08a58'), 9), tin = mat(c('#5f7f93'), 12);
+  for (const C of CB.list) {
+    const K = BV_K[C.i]; if (!K || !C.bv) continue; const { u: U, w: W } = C.bv, G = (u, w) => chunkAt(...cbPt(C, u, w)), face = C.s > 0 ? 'N' : 'S';
+    const B = (u0, u1, w0, w1, y0, y1, col, k) => { const a = cbPt(C, u0, w0), b = cbPt(C, u1, w1); G((u0 + u1) / 2, (w0 + w1) / 2).g[k || 'solid'].box(Math.min(a[0], b[0]), y0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), y1, Math.max(a[1], b[1]), col); };
+    const cy = (u, w, y0, y1, r, col, n, k) => { const [x, z] = cbPt(C, u, w); G(u, w).g[k || 'solid'].cyl(x, z, y0, y1, r, n || 10, col); }, ico = (u, y, w, r, col, sy) => { const [x, z] = cbPt(C, u, w); G(u, w).g.solid.ico(x, y, z, r, col, sy || 1); };
+    const beam = (a, b, r, col) => { const p = cbPt(C, a[0], a[2]), q = cbPt(C, b[0], b[2]); sBeam(G(a[0], a[2]).g.solid, [p[0], a[1], p[1]], [q[0], b[1], q[1]], r, col); };
+    // the trade the gang lives on: two boards on the outside of the wall
+    K.nghe.forEach((t, k) => { const [x, z] = cbPt(C, k ? 92 : -92, -1.6); signBoard(G(k ? 92 : -92, -1.6), t, C.H.def.tag === '#ff4b5c' ? '#b3122e' : C.i === 1 ? '#2f7d32' : C.i === 2 ? '#c98a10' : '#3f5a78', 'shop', x - 22, x + 22, z, 5.4, 0, face); });
+    // the altar of Quan Công by the gate: a red cabinet, a red-faced figure in green, incense, two candles, a plate of fruit
+    B(78, 90, 4, 11, 0, 9, red); B(77.4, 90.6, 4, 11.6, 9, 9.8, gold); B(78, 90, 4, 4.8, 9.8, 22, red); for (const u of [78, 89]) B(u, u + 1, 4, 11, 9.8, 22, red); B(76.6, 91.4, 3.6, 12.4, 22, 23.4, gold); B(79, 89, 4.8, 5, 11, 21, c('#e0b24c'));
+    cy(84, 6.6, 9.8, 14.6, 1.7, c('#2f7d4a'), 10); ico(84, 16, 6.6, 1.25, c('#b5382e')); B(83.6, 84.4, 7.4, 8, 12.4, 15.4, dark); cy(84, 6.6, 16.8, 17.8, 1, c('#2f7d4a'), 8); beam([86, 9.8, 7], [86, 19.4, 7], 0.3, steel); B(85.4, 86.6, 6.8, 7.2, 17.4, 20, steel);
+    cy(84, 9.6, 9.8, 11, 0.9, gold, 10); for (let q = -1; q < 2; q++) beam([84 + q * 0.3, 11, 9.6], [84 + q * 0.7, 13.6, 9.6], 0.09, c('#c9302c')); for (const s of [-1, 1]) { cy(84 + s * 3.6, 9.6, 9.8, 12, 0.45, red, 8); cy(84 + s * 3.6, 9.6, 12, 12.7, 0.3, c('#ffb84a'), 6, 'nglow'); } for (let q = 0; q < 3; q++) ico(80.4 + q * 0.9, 10.5, 9.8, 0.62, c(['#e8942a', '#d8b52c', '#c9402c'][q]));
+    if (C.i === 0) {   // a billiard table under a tin roof, cues in their rack, a lamp over the cloth
+      B(U - 13, U + 13, W - 7, W + 7, 6, 8.4, wood); B(U - 11.6, U + 11.6, W - 5.6, W + 5.6, 8.4, 8.5, c('#1f7a4a')); for (const a of [-1, 1]) for (const b of [-1, 1]) cy(U + a * 11, W + b * 5.4, 0, 6, 1.1, wood, 8); for (const b of [-1, 1]) B(U - 12.6, U + 12.6, W + b * 6.2 - 0.6, W + b * 6.2 + 0.6, 8.4, 9.2, wood); for (const a of [-1, 1]) B(U + a * 12.2 - 0.6, U + a * 12.2 + 0.6, W - 6.6, W + 6.6, 8.4, 9.2, wood);
+      ['#d8302a', '#e8c52c', '#2a58b0', '#f4f2ea', '#1c1c1e', '#c8642a', '#3a8f4a', '#7a2a7a'].forEach((q, k) => ico(U + [4, 5, 5, -7, 6, 6, 6, 1][k], 9, W + [0, 0.6, -0.6, 1, 0, 1.2, -1.2, 3][k], 0.42, c(q))); beam([U - 9, 9.2, W + 2], [U + 2, 9, W - 4], 0.16, c('#d8b67a'));
+      for (const a of [-1, 1]) for (const b of [-1, 1]) cy(U + a * 21, W + b * 16, 0, 27, 0.6, steel, 8); B(U - 23, U + 23, W - 18, W + 18, 27, 27.8, tin); B(U - 8, U + 8, W - 1.2, W + 1.2, 21, 22, c('#2f6a4a')); B(U - 7.6, U + 7.6, W - 0.9, W + 0.9, 20.7, 21, [1, 0.95, 0.8], 'nglow'); for (const a of [-6, 6]) beam([U + a, 22, W], [U + a, 27, W], 0.08, dark);
+      B(U + 14, U + 20, W + 16, W + 16.8, 6, 17, wood); for (let q = 0; q < 4; q++) beam([U + 15 + q * 1.4, 4, W + 15.8], [U + 15 + q * 1.4, 18, W + 15.8], 0.16, c('#d8b67a'));
+    } else if (C.i === 1) {   // a leaf-roofed hut, two hammocks, jars of snake wine on the low table
+      for (const a of [-1, 1]) for (const b of [-1, 1]) cy(U + a * 15, W + b * 12, 0, 22, 0.8, wood, 8);
+      { const a = cbPt(C, U - 19, W - 17), b = cbPt(C, U + 19, W + 17); G(U, W).g.solid.hip(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), 21, 11, 14, leaf); }
+      for (const b of [-1, 1]) { const n = 12, at = k => { const t = k / n * 2 - 1; return [U + t * 14.4, 3.4 + t * t * t * t * 7.6, W + b * 12]; }, col = c(b > 0 ? '#3f7ab0' : '#5a9a4a'); for (let k = 0; k < n; k++) { const p = at(k), q = at(k + 1), wd = 2.7 * (1 - Math.abs((k + 0.5) / n * 2 - 1) ** 3); for (const s of [-1, 0, 1]) beam([p[0], p[1] + Math.abs(s) * 0.7, p[2] + s * wd], [q[0], q[1] + Math.abs(s) * 0.7, q[2] + s * wd], 0.55 + wd * 0.18, col); } }
+      cy(U + 1, W, 0.1, 5, 3.6, wood, 14); for (const [a, b, h] of [[-0.6, 1, 5.4], [2, -0.6, 4.4], [0.2, -1.8, 3.6]]) { cy(U + 1 + a, W + b, 5, 5 + h, 1.05, c('#c98f3a'), 12, 'glow'); cy(U + 1 + a, W + b, 5 + h, 5.7 + h, 0.8, red, 10); for (let q = 0; q < 7; q++) { const t = q * 1.1; ico(U + 1 + a + Math.cos(t) * 1.02, 5.5 + q * h * 0.11, W + b + Math.sin(t) * 1.02, 0.24, c('#3c4a24')); } }
+      for (const [a, b] of [[17.5, 6], [17.5, 0], [17.5, -6]]) { cy(U + a, W + b, 0, 5.6, 2.3, c('#8a4a2c'), 14); cy(U + a, W + b, 5.6, 6.4, 1.7, c('#5a3020'), 12); }
+      cy(U + 9, W + 1, 0.1, 2.7, 2, red, 10);
+    } else if (C.i === 2) {   // the cock ring: a low fence of woven bamboo round a bed of sand, two coops, a board
+      { const [x, z] = cbPt(C, U, W), g = G(U, W).g.solid, mt = mat(c('#c9a768'), 10); g.cyl(x, z, 0.1, 0.5, 11.4, 28, mat(c('#cdb58a'), 6)); for (let k = 0; k < 28; k++) { const a = k / 28 * TAU, b = (k + 1) / 28 * TAU, p = [x + Math.cos(a) * 11.6, z + Math.sin(a) * 11.6], q = [x + Math.cos(b) * 11.6, z + Math.sin(b) * 11.6]; for (const y of [1.2, 2.6, 4]) sBeam(g, [p[0], y, p[1]], [q[0], y, q[1]], 1.05, shade(mt, 0.86 + (k + y | 0) % 2 * 0.2)); sBeam(g, [p[0], 0, p[1]], [p[0], 5.2, p[1]], 0.4, mt); } }
+      for (const [a, b] of [[18, 17], [11, 22]]) { const [x, z] = cbPt(C, U + a, W + b), g = G(U, W).g.solid; for (let k = 0; k < 10; k++) { const t = k / 10 * TAU; let p = [x + Math.cos(t) * 3.4, 0.1, z + Math.sin(t) * 3.4]; for (let q = 1; q < 5; q++) { const f = q / 4 * 1.45, r = Math.cos(f) * 3.4, n = [x + Math.cos(t) * r, Math.sin(f) * 5, z + Math.sin(t) * r]; sBeam(g, p, n, 0.2, wood); p = n; } } for (const y of [1.3, 3]) for (let k = 0; k < 12; k++) { const r = Math.sqrt(1 - (y / 5) ** 2) * 3.4, t = k / 12 * TAU, s = (k + 1) / 12 * TAU; sBeam(g, [x + Math.cos(t) * r, y, z + Math.sin(t) * r], [x + Math.cos(s) * r, y, z + Math.sin(s) * r], 0.2, wood); } }
+    } else {   // a pull-along loudspeaker with its lights, a screen on a stand, a low tea table
+      B(U + 9, U + 17, W - 4, W + 4, 0.8, 15, dark); for (const y of [4.6, 10.8]) { const [x, z] = cbPt(C, U + 9, W), g = G(U, W).g; g.solid.box(x - 0.5, y - 2.6, z - 2.6, x, y + 2.6, z + 2.6, c('#3a3a42')); g.glow.box(x - 0.6, y - 1.5, z - 1.5, x - 0.5, y + 1.5, z + 1.5, c(y > 6 ? '#3fd0ff' : '#ff4fd8')); } for (const b of [-1, 1]) cy(U + 16, W + b * 3.4, 0, 1.6, 0.9, steel, 8);
+      B(U + 12.6, U + 13.4, W - 0.4, W + 0.4, 15, 19, steel); B(U + 12.4, U + 13.6, W - 7, W + 7, 19, 27, dark); B(U + 12.1, U + 12.4, W - 6.4, W + 6.4, 19.6, 26.4, c('#2a7fd0'), 'glow'); B(U + 11.9, U + 12.1, W - 5, W + 5, 20.6, 21.6, white, 'glow'); B(U + 11.9, U + 12.1, W - 3.4, W + 3.4, 22.6, 23.4, c('#ffe08a'), 'glow');
+      cy(U - 6, W + 2, 0.1, 4.6, 0.7, steel, 8); cy(U - 6, W + 2, 4.6, 5.3, 4, c('#c9302c'), 16); cy(U - 6, W + 2, 5.3, 7.2, 1, c('#3f6fa8'), 10); for (const [a, b] of [[-2, 1], [1.8, 1.4], [0.6, -2.2]]) cy(U - 6 + a, W + 2 + b, 5.3, 6.4, 0.5, c('#c98f3a'), 8, 'glow'); for (const [a, b] of [[-15, 2], [-6, 11.5], [-6, -7.5]]) cy(U + a, W + b, 0.1, 2.7, 2, c('#2a6fb0'), 10);
+    }
+  }
+}
+// the two cocks: body and wings turning with the bird (nvModels, 6zo-nguoiviet.js)
+function bvModels(add) {
+  const c = rgb01, hen = (g, b, n, t) => { g.ico(0, 3.4, 0, 1.7, c(b), 0.9); g.ico(1, 4.4, 0, 1.05, c(n), 1.2); sBeam(g, [1.2, 4.6, 0], [2, 6.6, 0], 0.9, c(n)); g.ico(2.2, 6.9, 0, 0.62, c('#c23a2a')); g.box(2.1, 7.2, -0.12, 2.8, 8, 0.12, c('#d8302a')); sBeam(g, [2.6, 6.8, 0], [3.3, 6.6, 0], 0.24, c('#e8b03a')); for (const z of [-0.6, 0.6]) { sBeam(g, [0.1, 2.4, z], [0.3, 0.2, z], 0.3, c('#d8a03a')); sBeam(g, [0.3, 0.2, z], [1.1, 0.1, z], 0.22, c('#d8a03a')); } for (let k = 0; k < 5; k++) sBeam(g, [-1.2, 3.8, (k - 2) * 0.24], [-3.2 - k % 2 * 0.5, 6.4 - Math.abs(k - 2) * 0.7, (k - 2) * 0.5], 0.4, c(t)); for (const z of [-1, 1]) g.ico(-0.2, 3.7, z * 1.2, 1.05, c(n), 0.7); };
+  add('ga1', g => hen(g, '#2a1c1a', '#a8321e', '#1c3a34'), 4); add('ga2', g => hen(g, '#6b6a66', '#c8893a', '#2a2a30'), 4);
+}
+function bvDraw(push) {
+  for (const C of CB.list) {
+    if (C.i !== 2 || !C.bv) continue; const [x, y] = cbPt(C, C.bv.u, C.bv.w); if (!inView(x, y, 40)) continue;
+    const t = G.t, r = 3.6 + Math.sin(t * 0.9) * 1.6, a = t * 0.35 + Math.sin(t * 0.7) * 0.6; for (const s of [0, 1]) { const q = a + s * Math.PI, hop = Math.max(0, Math.sin(t * 3.1 + s * 2)) ** 6 * 3.4; push(s ? 'ga2' : 'ga1', x + Math.cos(q) * r, 0.5 + hop, y + Math.sin(q) * r, q + Math.PI + Math.sin(t * 5 + s) * 0.16); }
+  }
+}
+
+/* ---------- they talk among themselves while nothing is wrong (hqUpdate) ---------- */
+function bvTick(dt) {
+  if (!BV.on || (BV.t -= dt) > 0) return; BV.t = rr(3.5, 7);
+  const L = gangers.filter(e => bvOf(e.crew && e.crew.def) && !e.gone && !e.inCar && e.state === 'hang' && !e.boss && !(e.sayT > 0) && (cbPose(e) || bvIdle(e) && Math.hypot(e.vx, e.vy) < 8) && !(e.crew.inn) && dist2(e.x, e.y, P.x, P.y) < 190 * 190);
+  if (!L.length) return; const e = pick(L), T = BV_SAY[GANG_DEFS.indexOf(e.crew.def)]; let s = pick(T); if (s === BV.last) s = pick(T); BV.last = s; e.say = s; e.sayT = 3.2; e.sayCD = 5; BV.said++;
+}
 'use strict';
 /* =====================================================================
    VÀO TRONG NHÀ CĂN CỨ BĂNG (người dùng yêu cầu). Tầng trệt của bốn tòa nhà CB.list (6zzf-cancu.js) rỗng, vào được:
@@ -44082,7 +44576,7 @@ function vkFlame(x, y, z, vx, vy, life, r, vh) { const f = vkFloor(x, y, z); add
 function vkProj(k, x, y, z, vx, vy, vz, w, owner, o) { const p = Object.assign({ k, x, y, z, vx, vy, vz, w, owner, t: 0, g: 0, r: Math.random() * TAU, by: HITBY }, o); VK.fly.push(p); if (VK.fly.length > 60) VK.fly.shift(); return p; }
 // one pull of the trigger of a w.sp gun. x, y the shooter; from: the car it is shot from
 function vkFire(x, y, ang, w, owner, from) {
-  const ca = Math.cos(ang), sa = Math.sin(ang), z = (from ? from.ez || 0 : P.ez || 0) + groundZ(x, y) * (P.ez ? 0 : 1) + GUN_Y, m = muzzleAt(x, y, ang, w.tip), ml = ciWallT(x, y, ca, sa, 12), mx = ml < 12 ? x : m.x, my = ml < 12 ? y : m.y, me = owner === 'player', D = me && !from ? Math.max(25, dist(mx, my, AIMPT.x, AIMPT.y)) : w.range * 0.7, tz = me && !from ? (P.ez || groundZ(x, y)) + AIMPT.h : z, sl = clamp((tz - z) / D, -1.2, 1.2), v = Math.max(vol(x, y), 0.06), dd = spat(x, y, true); if (w.kick && me) camShake(w.kick);
+  const ca = Math.cos(ang), sa = Math.sin(ang), z = (from ? from.ez || 0 : P.ez || 0) + groundZ(x, y) * (P.ez ? 0 : 1) + GUN_Y, m = muzzleAt(x, y, ang, w.tip), ml = from || P.ez ? ciWallT(x, y, ca, sa, 12) : muzzleOut(x, y, ca, sa) + 1, mx = ml < 11.9 ? x : m.x, my = ml < 11.9 ? y : m.y, me = owner === 'player', D = me && !from ? Math.max(25, dist(mx, my, AIMPT.x, AIMPT.y)) : w.range * 0.7, tz = me && !from ? (P.ez || groundZ(x, y)) + AIMPT.h : z, sl = clamp((tz - z) / D, -1.2, 1.2), v = Math.max(vol(x, y), 0.06), dd = spat(x, y, true); if (w.kick && me) camShake(w.kick);
   if (w.sp === 'bolt') { vkProj('bolt', mx, my, z, ca * 640, sa * 640, sl * 640 + 4, w, owner, { g: 30, from }); nz(0.07, 900, 0.3 * v, 'bandpass', 1.6, dd); tone(190, 0.12, 0.2 * v, 'triangle', 0, 90, dd); return; }
   G.fightT = G.t + 6;
   if (w.sp === 'rocket') { vkProj('rocket', mx, my, z, ca * 90, sa * 90, sl * 90, w, owner, { from, sp: 90, dx: ca, dy: sa, dz: sl }); nz(0.9, 700, 0.55 * v, 'lowpass', 0, dd); nz(0.5, 3000, 0.2 * v, 'highpass', 0, dd); for (let k = 0; k < 10; k++) vkPuff(x - ca * 14, y - sa * 14, z, -ca * rr(30, 110) + rr(-20, 20), -sa * rr(30, 110) + rr(-20, 20), rr(0.5, 1), rr(3, 6)); }
@@ -44133,7 +44627,7 @@ function vkLand(p, hit, dx, dy) {
 }
 function vkFlyStep(p, dt) {
   p.t += dt; if (p.k === 'rocket') { p.sp = Math.min(780, p.sp + 900 * dt); p.vx = p.dx * p.sp; p.vy = p.dy * p.sp; p.vz = p.dz * p.sp; }
-  const px = p.x, py = p.y; p.vz -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const st = Math.hypot(p.x - px, p.y - py), dx = st ? (p.x - px) / st : 0, dy = st ? (p.y - py) / st : 0, fl = vkFloor(p.x, p.y, p.z), fuse = p.k === 'gren' || p.k === 'khoi', wall = p.z < heightAt(p.x, p.y) - 1 || (p.z - fl < 30 && solidAt(p.x, p.y, true)) || (st && ciWallT(px, py, dx, dy, st) < st);
+  const px = p.x, py = p.y; p.vz -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const st = Math.hypot(p.x - px, p.y - py), dx = st ? (p.x - px) / st : 0, dy = st ? (p.y - py) / st : 0, fl = vkFloor(p.x, p.y, p.z), fuse = p.k === 'gren' || p.k === 'khoi', wall = p.z < heightAt(p.x, p.y) - 1 || (p.z - fl < 30 && solidAt(p.x, p.y, true)) || (st && ciWallT(px, py, dx, dy, st) < st) || (st && p.z - fl < 30 && solidRay(px, py, dx, dy, st, true, st + 1, 0) < st);
   if (!fuse) {
     let hit = null; if (st && p.z - fl < 24) { if (p.by && p.by.crew) GANG.shooter = p.by.crew; hit = rayHit(px, py, dx, dy, st, p.owner); if (hit && (hit.ent === p.from || hit.ent === p.by || (hit.kind === 'veh' && p.z - fl > vehTop(hit.ent) + 2))) hit = null; } if (hit) { vkLand(p, hit, dx, dy); return true; }
     if (wall || p.z <= fl + 0.4) { if (wall) { p.x = px; p.y = py; } p.z = Math.max(p.z, fl + 0.4); vkLand(p, null, dx, dy); return true; }
@@ -48559,7 +49053,7 @@ function heiSplit(m) {
   });
 }
 // left without their share: they come after the player
-function heiTurn(m, L) { const s = freeSpotNear(P.x, P.y, 200, 420, true); if (!s) return; const c = spawnCrew(s.x, s.y, GANG_DEFS[(G.gang + 1 + GANG_DEFS.length) % GANG_DEFS.length], L.length); if (c && c.members) { c.members.forEach((e, i) => { if (L[i]) { e.name = L[i].name; e.look = L[i].look; } }); m.foe = c; Object.assign(c, { moveT: 1e9, home: null, called: true }); gangProvoke(c); toast(L[0].name + ': "Tính chơi bẩn hả? Đứng lại!"', 4); } }
+function heiTurn(m, L) { const s = freeSpotNear(P.x, P.y, 200, 420, true) || freeSpotNear(P.x, P.y, 260, 420, false); if (!s) return; const c = spawnCrew(s.x, s.y, GANG_DEFS[(G.gang + 1 + GANG_DEFS.length) % GANG_DEFS.length], L.length); if (c && c.members) { c.members.forEach((e, i) => { if (L[i]) { e.name = L[i].name; e.look = L[i].look; } }); m.foe = c; Object.assign(c, { moveT: 1e9, home: null, called: true }); gangProvoke(c); toast(L[0].name + ': "Tính chơi bẩn hả? Đứng lại!"', 4); } }
 function heiEnd(m) {
   const L = (m.gang || []).filter(e => mates.includes(e)); if (L.length) { fadeFlash(); for (const e of L) { if (e.inCar && e.inCar.passenger && e.inCar.passenger.mate === e) e.inCar.passenger = null; mates.splice(mates.indexOf(e), 1); } mates.forEach((e, i) => { e.slot = i; }); }
   if (m.car) { m.car.crew = 0; if (P.car !== m.car) m.car.keep = false; else { const v = m.car; setTimeout(() => { v.keep = false; }, 60000); } }
@@ -49291,6 +49785,323 @@ function enStart(v) {
   const n = E.die ? 7 : v.type === 'moto' ? 3 : 4, f = E.die ? 95 : v.type === 'moto' ? 210 : 150;
   if (E.str === 2) { nz(0.16, 700, 0.12, 'bandpass', 1); return; }
   for (let k = 0; k < n; k++) { tone(f, 0.05, 0.05, 'sawtooth', t + k * 0.07, f * 0.8); nz(0.04, 900, 0.05, 'bandpass', 1, null, t + k * 0.07); }
+}
+'use strict';
+/* =====================================================================
+   6zo2-viahe.js: "THẬT VIỆT NAM", phần vỉa hè và con người (người dùng yêu cầu).
+   - quán vỉa hè (VH_KIND): quán ăn nóng, bia hơi, cà phê cóc, xe nước mía, xe trái cây; bấm G mua, hồi máu
+   - tiệm vá xe, rửa xe; shipper dừng xem điện thoại; các cụ tập dưỡng sinh; nhà mở cửa buổi sáng (quét sân, tưới cây)
+   - chủ quán nấu, bưng ra bàn, thu tiền rồi quay lại bếp (vhJob)
+   - xe máy dựng trước cửa hàng (tvBikes)
+   Chỗ đặt nằm chung NV.stands (6zo-nguoiviet.js), chia theo khu bằng tvZone (3y7-nhaviet.js).
+   Câu nói ở đây chỉ hiện chữ, chưa có tiếng thu sẵn nên để riêng trong VH_SAY, không nằm trong PSAY.
+   ===================================================================== */
+const VHE = { n: {}, served: 0, bought: 0 };
+Object.assign(CL_KINDS, {
+  anuong: { name: 'QUÁN ĂN VỈA HÈ', open: [[5.5, 22.5]], col: '#ff9a4a', icon: '🍜', len: 52 },
+  biahoi: { name: 'BIA HƠI VỈA HÈ', open: [[10, 23.5]], col: '#f2c12e', icon: '🍺', len: 60 },
+  cacoc: { name: 'CÀ PHÊ CÓC', open: [[5.5, 22]], col: '#b98a58', icon: '☕', len: 44 },
+  nuocmia: { name: 'XE NƯỚC MÍA', open: [[8, 22.5]], col: '#8fd05a', icon: '🥤', len: 34 },
+  traicay: { name: 'XE TRÁI CÂY', open: [[6, 22]], col: '#ff7a5a', icon: '🥭', len: 34 },
+  vaxe: { name: 'VÁ XE, BƠM XE', open: [[6, 22]], col: '#9aa6b0', icon: '🔧', len: 36 },
+  ruaxe: { name: 'RỬA XE', open: [[7, 19.5]], col: '#5ab4e8', icon: '🧽', len: 40 },
+  ship: { name: 'SHIPPER', open: [[8, 21.5]], col: '#3fae5a', icon: '📦', len: 26 },
+  duongsinh: { name: 'TẬP DƯỠNG SINH', open: [[5, 8.5], [16, 18.5]], col: '#c7e08a', icon: '🧘', len: 56 },
+  morning: { name: 'NHÀ MỞ CỬA', open: [[5, 9], [16.5, 18]], col: '#e0c890', icon: '🧹', len: 40 },
+  congnhan: { name: 'CÔNG NHÂN NGHỈ CA', open: [[6, 8], [10.5, 13.5], [16.5, 19]], col: '#5a8fd0', icon: '👷', len: 44 },
+  ruong: { name: 'NGƯỜI LÀM RUỘNG', open: [[5.5, 11], [14, 18]], col: '#c9b04a', icon: '🌾', len: 60 },
+});
+const VH_KIND = { anuong: 1, biahoi: 1, cacoc: 1, nuocmia: 1, traicay: 1, vaxe: 1, ruaxe: 1, ship: 1, duongsinh: 1, morning: 1, congnhan: 1, ruong: 1 };
+const VH_SAY = {
+  anuong: ['Có ngay, có ngay!', 'Của anh đây, ăn nóng nhé!', 'Bàn trong còn chỗ đấy!', 'Hai tô, một tô không hành!'],
+  biahoi: ['Thêm hai cốc nữa em ơi!', 'Một hai ba, dzô!', 'Lạc rang của bàn mình đây!'],
+  cacoc: ['Đen đá hay nâu đá anh?', 'Ngồi đi, ghế đây!', 'Hôm qua đá mấy không ấy nhỉ?'],
+  nuocmia: ['Mía sạch, ép tại chỗ đây!', 'Ít đá hay nhiều đá?'], traicay: ['Xoài cát chín cây đây!', 'Ăn thử một miếng đi, không ngọt không lấy tiền!'],
+  vaxe: ['Dính đinh rồi, vá một miếng là xong!', 'Bơm căng tí cho dễ đi nhé!'], ruaxe: ['Năm phút là sạch bong!', 'Đợi tí, sắp xong rồi!'],
+  ship: ['Alô, em shipper đây, chị xuống lấy hàng nhé!', 'Số nhà bao nhiêu ấy anh ơi?', 'Đơn này trả tiền rồi ạ!'],
+  duongsinh: ['Hít vào, thở ra!', 'Tay cao lên bà ơi!', 'Tập đều cho dẻo xương!'], morning: ['Sáng ra quét cái sân cho sạch!', 'Cây này sắp ra hoa rồi!', 'Mở hàng sớm lấy may!'],
+  congnhan: ['Ăn nhanh còn vào ca!', 'Tháng này tăng ca nhiều ghê!', 'Lương về chưa mày?'], ruong: ['Vụ này được mùa rồi!', 'Trời nắng thế này gặt cho nhanh!', 'Uống miếng nước đã bà con!'],
+};
+// the dish each district is known for, and what a passer-by can buy
+const VH_DISH = {
+  phoco: ['PHỞ BÒ', 'Bát phở bò tái', 40000], trungtam: ['HỦ TIẾU', 'Tô hủ tiếu Nam Vang', 45000], chodem: ['ỐC - NƯỚNG', 'Đĩa ốc xào dừa', 60000], dancu: ['BÚN BÒ', 'Tô bún bò giò heo', 40000],
+  vensong: ['BÁNH XÈO', 'Cái bánh xèo tôm thịt', 35000], kcn: ['CƠM 25K', 'Đĩa cơm công nhân', 25000], lang: ['BÚN RIÊU', 'Bát bún riêu cua', 30000],
+};
+const VH_MENU = {
+  biahoi: [['Cốc bia hơi', 12000, 0.08], ['Đĩa lạc rang', 15000, 0.12]], cacoc: [['Cà phê nâu đá', 18000, 0.1], ['Cà phê đen', 15000, 0.08]],
+  nuocmia: [['Ly nước mía tắc', 12000, 0.12], ['Nước mía sầu riêng', 20000, 0.18]], traicay: [['Đĩa xoài chấm muối ớt', 20000, 0.18], ['Bịch cóc, ổi', 15000, 0.12]],
+};
+
+/* ---------- placement ---------- */
+(function vhPlaceAll() {
+  const ok = landRegions.filter(r => r.loop && ['block', 'downtown', 'tower', 'park', 'pagoda', 'hospital', 'market'].includes(r.type)), by = {}, k = LOWEND ? 0.55 : 1;
+  for (const r of ok) (by[tvZone(r.cx, r.cy)] ||= []).push(r);
+  by.lang = VILLAGE_REGIONS.concat(SOUTH_REGIONS, NORTH_REGIONS);
+  //            quán ăn, bia, cà phê, mía, trái cây, vá, rửa, ship, dưỡng sinh, mở cửa, công nhân
+  const want = { phoco: [9, 4, 7, 2, 4, 1, 0, 2, 3, 6], trungtam: [8, 3, 5, 4, 3, 2, 2, 6, 2, 3], chodem: [6, 4, 2, 4, 3, 0, 0, 2, 0, 1], vensong: [4, 2, 3, 2, 4, 2, 1, 1, 2, 3], dancu: [12, 5, 9, 6, 5, 6, 4, 6, 4, 9], kcn: [7, 3, 4, 3, 1, 4, 2, 2, 0, 2, 8], lang: [7, 3, 6, 4, 4, 5, 2, 2, 3, 6] };
+  const kinds = Object.keys(VH_KIND), w0 = { ruaxe: -8, duongsinh: -9 }; let seed = 52001;
+  for (const z in want) { if (!by[z]) continue; want[z].forEach((n, i) => { seed++; if (n) nvPlace(kinds[i], Math.ceil(n * k), seed, w0[kinds[i]] || -10, by[z], 0, 150); }); }
+  nvPlace('anuong', 0, 52901, -10, by.lang, LOWEND ? 4 : 8, 200); nvPlace('cacoc', 0, 52902, -10, by.lang, LOWEND ? 3 : 6, 200); nvPlace('vaxe', 0, 52903, -10, by.lang, LOWEND ? 2 : 5, 250); nvPlace('nuocmia', 0, 52904, -10, by.lang, LOWEND ? 2 : 5, 250);
+  for (const V of NV.stands) if (VH_KIND[V.nv]) {
+    VHE.n[V.nv] = (VHE.n[V.nv] || 0) + 1; V.zone = tvZone(V.x, V.y); V.title = V.nv === 'anuong' ? 'QUÁN ' + VH_DISH[V.zone][0] : V.name; const a = Math.atan2(V.dy, V.dx);
+    const park = (u, w, da, o) => { const [x, y] = clPt(V, u, w); spots.push(Object.assign({ x, y, a: a + da, type: 'moto', tv: true }, o)); };
+    if (V.nv === 'ship') park(-5, -5, 0.5, { model: 'moto_vi', color: '#2f9e4f' }); if (V.nv === 'ruaxe') park(4, -6, 0.2, {}); if (V.nv === 'vaxe') park(8, -5, 0.35, { model: 'moto_vi' });
+    // something solid where the cart or the counter stands
+    const S = { anuong: [[-15, -8, 4]], biahoi: [[-20, -9, 3.4]], nuocmia: [[-3, -6, 3], [3, -6, 3]], traicay: [[-3, -6, 3], [3, -6, 3]], cacoc: [[-14, -9, 3]] }[V.nv]; if (S) for (const [u, w, r] of S) { const [x, y] = clPt(V, u, w); addCirc(x, y, r, 'post').thin = true; }
+  }
+})();
+// low tables of each kind of stall: [u, w]
+const VH_ACT = { congnhan: ['eat', 'eat', 'talk', 'smoke', 'drink', 'text'], anuong: ['eat', 'eat', 'eat', 'talk', 'drink', 'text'], biahoi: ['cheers', 'drink', 'talk', 'eat', 'smoke', 'talk'], cacoc: ['drink', 'talk', 'smoke', 'text', 'talk', 'drink'] };
+const VH_TABLE = { anuong: [[2, -7], [18, -7]], biahoi: [[-6, -7], [8, -7], [22, -7]], cacoc: [[-1, -8], [13, -8]] };
+
+/* ---------- static pieces ---------- */
+function buildViaHe() {
+  const c = rgb01, wood = c('#8a5a34'), steel = [0.74, 0.76, 0.78, 18], dark = c('#2a2623'), red = c('#d23a2c'), blue = c('#2f6fd6'), green = c('#2f8a4a'), white = c('#efece2'), glass = c('#cfe6ea'), straw = c('#d9b36a'), cane = c('#a8b04a'), broth = c('#c98a3a'), greens = c('#5a9a3a');
+  for (const V of NV.stands) {
+    if (!VH_KIND[V.nv]) continue; const ch = chunkAt(V.x, V.y), g = ch.g.solid, a = Math.atan2(V.dy, V.dx), rnd = mulberry32(hash3(V.x | 0, V.y | 0, 77) >>> 0), G = groundZ(V.x, V.y);
+    const B = (u0, u1, w0, w1, y0, y1, col, top) => { const [x, z] = clPt(V, (u0 + u1) / 2, (w0 + w1) / 2); g.rbox(x, z, a, u1 - u0, w1 - w0, G + y0, G + y1, col, top || col); }, C = (u, w, y0, y1, r, n, col, t) => { const [x, z] = clPt(V, u, w); g.cyl(x, z, G + y0, G + y1, r, n, col, t || col); };
+    const ball = (u, w, y, r, col) => { const [x, z] = clPt(V, u, w); g.ico(x, G + y, z, r, col, 0.92); }, cone = (u, w, y0, y1, r, col) => { const [x, z] = clPt(V, u, w); g.cone(x, z, G + y0, G + y1, r, 10, col); };
+    const text = (t, col, kind, u, w, y, wd, h) => { const [x, z] = clPt(V, u, w); pvText(ch, t, col, kind, x, G + y, z, V.ny, -V.nx, wd, h); };
+    const plastic = [blue, red, green][Math.floor(rnd() * 3)], stool = (u, w, col) => { B(u - 1.35, u + 1.35, w - 1.35, w + 1.35, 1.8, 2.15, col); for (const s of [-1, 1]) for (const q of [-1, 1]) B(u + s * 1.1 - 0.22, u + s * 1.1 + 0.22, w + q * 1.1 - 0.22, w + q * 1.1 + 0.22, 0, 1.8, col); };
+    const table = (u, w, col, inox) => { B(u - 2.9, u + 2.9, w - 2.5, w + 2.5, 4, 4.4, col); for (const s of [-1, 1]) for (const q of [-1, 1]) B(u + s * 2.5 - 0.2, u + s * 2.5 + 0.2, w + q * 2.1 - 0.2, w + q * 2.1 + 0.2, 0, 4, inox ? steel : col); };
+    const umbrella = (u, w, col, r) => { C(u, w, 0, 25, 0.28, 6, steel); cone(u, w, 21.5, 25.6, r, col); };
+    for (const [u, w] of VH_TABLE[V.nv] || []) {
+      table(u, w, V.nv === 'cacoc' ? wood : V.nv === 'biahoi' ? steel : plastic, V.nv === 'biahoi'); for (const s of [-1, 1]) { stool(u + s * 5, w, plastic); if (V.nv !== 'cacoc') stool(u + s * 1.2, w + 4.6, plastic); }
+      if (V.nv === 'anuong') { for (const s of [-1, 1]) { C(u + s * 1.5, w, 4.4, 5.2, 1, 9, white, broth); B(u + s * 1.5 - 0.7, u + s * 1.5 + 0.7, w - 0.05, w + 0.05, 5.2, 5.3, wood); } C(u, w - 1.6, 4.4, 6, 0.4, 6, red); C(u + 0.9, w - 1.7, 4.4, 5.6, 0.45, 6, greens); }
+      else if (V.nv === 'biahoi') { for (let k = 0; k < 4; k++) C(u - 1.8 + k * 1.2, w + (k % 2 ? 0.9 : -0.9), 4.4, 5.7, 0.42, 7, c('#e0a62c'), white); C(u, w, 4.4, 4.7, 1, 9, white, straw); }
+      else for (const s of [-1, 1]) C(u + s * 1.4, w, 4.4, 5.5, 0.42, 7, c('#4a2a18'), c('#8a5a3a'));
+    }
+    if (V.nv === 'anuong') {   // glass cabinet, the pot on the coal stove, bowls; an awning over it
+      const d = VH_DISH[V.zone]; B(-19, -11, -9.6, -5.6, 0, 7.4, steel); for (const u of [-18.8, -11.2]) for (const w of [-9.4, -5.8]) B(u - 0.15, u + 0.15, w - 0.15, w + 0.15, 7.4, 13, steel); B(-19, -11, -9.6, -5.6, 13, 13.3, steel); B(-18.6, -11.4, -9.2, -6, 10, 10.2, glass);
+      for (let k = 0; k < 5; k++) { B(-18.2 + k * 1.4, -17.2 + k * 1.4, -9, -6.4, 7.4, 8.1 + (k % 2) * 0.4, [c('#a84a3a'), greens, white, c('#d98a4a'), c('#c9473a')][k]); C(-18 + k * 1.4, -7.6, 10.2, 11.2, 0.55, 7, white, white); }
+      C(-23, -8, 0, 3.4, 2, 10, dark); C(-23, -8, 3.4, 9, 2.7, 12, steel, broth); C(-23, -8, 9, 9.3, 1.2, 8, dark); text(d[0], ['#b3261e', '#1f5fb0', '#2f7a34'][d[0].length % 3], 'hieu', -15, -5.5, 5.2, 7.8, 2.6);
+      const [ax, az] = clPt(V, 2, -6.5), wide = 46, col = [red, blue, green][Math.floor(rnd() * 3)]; for (let k = 0; k < 8; k++) { const u0 = 2 - wide / 2 + k * wide / 8, p0 = clPt(V, u0, -12.8), p1 = clPt(V, u0 + wide / 8, -12.8), p2 = clPt(V, u0 + wide / 8, -2.5), p3 = clPt(V, u0, -2.5), q = k % 2 ? white : col; for (const n of [1, -1]) g.quad([p0[0], G + 27, p0[1]], [p1[0], G + 27, p1[1]], [p2[0], G + 23.5, p2[1]], [p3[0], G + 23.5, p3[1]], [V.nx * 0.3 * n, 0.95 * n, V.ny * 0.3 * n], q); } for (const u of [-20.5, 24.5]) C(u, -2.8, 0, 23.6, 0.25, 6, steel);
+    } else if (V.nv === 'biahoi') {
+      C(-20, -9.2, 0, 9, 2.4, 12, steel, steel); C(-20, -9.2, 9, 9.7, 1, 8, dark); B(-17.4, -15.2, -9.8, -7.2, 0, 6, blue); B(-17.2, -15.4, -9.6, -7.4, 6, 6.4, white); for (let k = 0; k < 6; k++) C(-26 + (k % 3) * 1.4, -9.8 + (k >> 1) * 1.1, 0, 2.6, 0.55, 6, c('#5a3a1e')); text('BIA HƠI', '#c98a12', 'hieu', -20, -6.6, 13.4, 10, 3.2); C(-24.8, -6.9, 0, 15, 0.2, 5, steel); C(-15.2, -6.9, 0, 15, 0.2, 5, steel); umbrella(1, -10.6, red, 10); umbrella(16, -10.6, c('#f2c12e'), 10);
+    } else if (V.nv === 'cacoc') {
+      B(-17.5, -10.5, -10.6, -7.4, 0, 6, wood); for (let k = 0; k < 5; k++) C(-16.6 + k * 1.2, -9.4, 6, 7.4 + (k % 2) * 0.7, 0.45, 7, [glass, dark, white, straw, c('#4a2a18')][k]); C(-11.6, -8.6, 6, 8.4, 0.9, 9, steel, dark); text('CÀ PHÊ', '#5a3420', 'hieu', -14, -7.3, 3.2, 6.6, 2); umbrella(6, -11, c('#8a5a34'), 11);
+    } else if (V.nv === 'nuocmia' || V.nv === 'traicay') {
+      const mia = V.nv === 'nuocmia', body = mia ? green : blue; B(-6, 6, -8, -3.4, 3.2, 7.4, mia ? steel : body, steel); for (const u of [-4.2, 4.2]) for (const w of [-8.3, -3.1]) { for (let k = 0; k < 6; k++) { const t = k * Math.PI / 6; const [x, z] = clPt(V, u, w); sBeam(g, [x - V.dx * Math.cos(t) * 2, G + 2.1 - Math.sin(t) * 2, z - V.dy * Math.cos(t) * 2], [x + V.dx * Math.cos(t) * 2, G + 2.1 + Math.sin(t) * 2, z + V.dy * Math.cos(t) * 2], 0.14, dark); } const [x, z] = clPt(V, u, w); for (let k = 0; k < 12; k++) { const p = k * TAU / 12, q = (k + 1) * TAU / 12; sBeam(g, [x + V.dx * Math.cos(p) * 2, G + 2.1 + Math.sin(p) * 2, z + V.dy * Math.cos(p) * 2], [x + V.dx * Math.cos(q) * 2, G + 2.1 + Math.sin(q) * 2, z + V.dy * Math.cos(q) * 2], 0.34, dark); } }
+      umbrella(0, -8.6, mia ? c('#f2c12e') : red, 12); text(mia ? 'NƯỚC MÍA' : 'TRÁI CÂY', mia ? '#2f7a34' : '#c4441c', 'hieu', 0, -3.3, 5.3, 10.6, 2.7);
+      if (mia) { B(-5, -1, -7.4, -4.6, 7.4, 11.4, steel); for (const y of [8.6, 10.4]) { const [x0, z0] = clPt(V, -4.8, -4.5), [x1, z1] = clPt(V, -1.2, -4.5); tube(g, [x0, G + y, z0], [x1, G + y, z1], 0.6, 0.6, 8, dark); } for (let k = 0; k < 9; k++) { const [x, z] = clPt(V, 7.2 + (k % 3) * 0.8, -9.6 + Math.floor(k / 3) * 0.9), [x2, z2] = clPt(V, 7 + (k % 3), -11.6); tube(g, [x, G, z], [x2, G + 19 + k % 4, z2], 0.32, 0.26, 5, k % 2 ? cane : c('#8a5a6a')); } for (let k = 0; k < 6; k++) C(0.4 + (k % 3) * 1.5, -6.8 + (k >> 1) * 1, 7.4, 8.9, 0.45, 7, glass, c('#c9d06a')); }
+      else { const F = ['#f2a52e', '#d8402e', '#7ab03a', '#f2d23e', '#8a3a6a', '#e8762e'].map(c); for (let k = 0; k < 4; k++) { const u = -4.4 + k * 2.95; B(u - 1.3, u + 1.3, -7.6, -4, 7.4, 8, wood); for (let q = 0; q < 6; q++) ball(u - 0.75 + (q % 2) * 1.5, -7 + (q >> 1) * 1.2, 8.5, 0.72, F[k]); ball(u, -6.4, 9.4, 0.72, F[k]); ball(u, -5.2, 9.4, 0.72, F[k]); } for (let k = 0; k < 3; k++) { C(9 + k * 1.2, -9.6 + k * 2.4, 0, 2.6, 1.5, 9, straw); ball(9 + k * 1.2, -9.6 + k * 2.4, 3.2, 1.3, F[(k + 4) % 6]); } }
+    } else if (V.nv === 'vaxe') {
+      B(-9, -4, -10.8, -8.4, 0, 4.6, c('#c9302c')); C(-2, -9.6, 1, 5, 1.7, 10, c('#d9822b')); B(-2.8, -1.2, -10.4, -8.8, 5, 6.4, dark); C(0.8, -9.8, 0, 2.4, 1.6, 10, blue, c('#4a6a78')); C(-13, -10.4, 0, 17, 0.3, 6, steel);
+      for (let k = 0; k < 3; k++) { const [x, z] = clPt(V, -13, -10); for (let t = 0; t < 12; t++) { const p = t * TAU / 12, q = (t + 1) * TAU / 12, R = 2.5, y = 12.5 - k * 3.2; sBeam(g, [x + V.dx * Math.cos(p) * R, G + y + Math.sin(p) * R, z + V.dy * Math.cos(p) * R], [x + V.dx * Math.cos(q) * R, G + y + Math.sin(q) * R, z + V.dy * Math.cos(q) * R], 0.6, dark); } } text('VÁ XE', '#c9302c', 'hieu', -13, -9.2, 17.4, 8.4, 2.6); stool(2.8, -6, blue);
+    } else if (V.nv === 'ruaxe') {
+      C(-10, -9, 0, 7.6, 3, 12, blue, c('#6db7e8')); B(-15.5, -13, -10.8, -8.8, 0, 3.6, c('#d9822b')); C(-6, -6, 0, 2.2, 1.3, 9, red, white); { const pts = [[-13, -8.8], [-9, -5], [-3, -6.5], [0, -4]]; for (let k = 0; k < 3; k++) { const p = clPt(V, ...pts[k]), q = clPt(V, ...pts[k + 1]); tube(g, [p[0], G + 0.35, p[1]], [q[0], G + 0.35, q[1]], 0.26, 0.26, 5, c('#e0c83a')); } } { const [x, z] = clPt(V, 3, -6); ch.g.ground.rbox(x, z, a, 17, 9, G + 0.02, G + 0.16, c('#6f7a80'), c('#7d8b92')); } text('RỬA XE', '#1f5fb0', 'hieu', -14, -8.6, 15, 9, 2.8); C(-18, -8.8, 0, 16.5, 0.22, 5, steel); C(-10, -8.7, 7, 16.5, 0.22, 5, steel);
+    } else if (V.nv === 'duongsinh') { B(-27, -23, -11, -8.6, 0, 3.6, dark); C(-25, -8.5, 1, 2.9, 0.9, 9, steel); }
+    else if (V.nv === 'morning') for (let k = 0; k < 4; k++) { const u = 6 + k * 3.6; C(u, -10.6, 0, 2.6, 1.3, 8, c('#a8593a'), c('#3a2c20')); ball(u, -10.6, 4.2, 1.7, k % 2 ? greens : c('#3f7f3a')); if (k % 2) ball(u + 0.5, -9.8, 5, 0.6, c('#e0507a')); }
+    else if (V.nv === 'congnhan') { B(-14, -2, -10.8, -8.4, 3.2, 4, wood); for (const u of [-13, -3]) B(u - 0.6, u + 0.6, -10.6, -8.6, 0, 3.2, dark); for (let k = 0; k < 5; k++) B(8 + (k % 3) * 4, 11.6 + (k % 3) * 4, -10.8, -7.4, k > 2 ? 3 : 0, k > 2 ? 5.8 : 2.8, c(k % 2 ? '#b98a58' : '#a97b4a')); }
+    else if (V.nv === 'ruong') { if (V.ripe) for (let k = 0; k < 10; k++) { const u = -24 + (k % 5) * 11, w = 6 + Math.floor(k / 5) * 9; C(u, w, 0, 3.4, 1, 7, straw); cone(u, w, 2.6, 5, 2, straw); } B(24, 28, -14, -11, 0, 2.4, blue); C(21, -12, 0, 3, 0.8, 8, white); }
+    else if (V.nv === 'ship') for (let k = 0; k < 4; k++) B(4 + (k % 2) * 3, 6.6 + (k % 2) * 3, -9.6, -7.2, (k >> 1) * 2.2, 2.1 + (k >> 1) * 2.2, c(k % 2 ? '#b98a58' : '#a97b4a'));
+  }
+}
+
+/* ---------- who is there ---------- */
+function vhStaff(V) {
+  const outA = Math.atan2(V.ny, V.nx), D = (role, u, w, a, o, k) => { const p = clAdd(V, role, u, w, a, o); if (k) p.look = vnDress(k); return p; }, few = LOWEND ? 0.45 : 0.72, k = V.nv;
+  for (const [u, w] of VH_TABLE[k] || []) for (const [du, dw] of k === 'cacoc' ? [[-5, 0], [5, 0]] : [[-5, 0], [5, 0], [1.2, 4.6]]) if (Math.random() < few) D('vhngoi', u + du, w + dw, clFaceTo(V, u + du, w + dw, u, w), { sit: true, sy: CL_SIT_LOW }, k === 'cacoc' && Math.random() < 0.4 ? 'old' : null);
+  if (k === 'anuong') { D('vhban', -18, -11.3, outA, { home: [-18, -11.3] }, 'baba'); if (!LOWEND) D('vhbung', -8, -4, outA, { home: [-8, -4.5] }); }
+  else if (k === 'biahoi') D('vhbung', -14, -6, outA, { home: [-14, -5] }); else if (k === 'cacoc') D('vhbung', -13, -5.6, outA + Math.PI, { home: [-13, -5.6] }, 'baba');
+  else if (k === 'nuocmia' || k === 'traicay') { D('vhban', 0, -10.8, outA, {}, 'baba'); if (Math.random() < 0.6) D('vhkhach', 2, 0.6, outA + Math.PI, {}); }
+  else if (k === 'vaxe') { D('vhtho', 4, -6, clFaceTo(V, 4, -6, 8, -5), { sit: true, sy: CL_SIT_LOW }); if (Math.random() < 0.6) D('vhkhach', 12, -2, clFaceTo(V, 12, -2, 7, -5), {}); }
+  else if (k === 'ruaxe') { D('vhrua', -1.5, -4, clFaceTo(V, -1.5, -4, 4, -6), {}); if (Math.random() < 0.5) D('vhkhach', 13, -4, outA, {}); }
+  else if (k === 'ship') { const p = D('vhship', 0, -3.5, outA, {}); p.look = Object.assign(fitLook('nam_xe_om'), { shirt: pick(['#2f9e4f', '#e0702a', '#d23a2c']) }); }
+  else if (k === 'duongsinh') { const n = LOWEND ? 3 : 6; for (let i = 0; i < n; i++) D('vhtap', -17 + (i % 3) * 13, i < 3 ? -9 : -3.5, i === 0 ? outA : outA, { k: i, t: 0.1 }, 'old'); }
+  else if (k === 'congnhan') { const L = p => { p.look = Object.assign(p.look, { shirt: pick(['#2f5f9e', '#2f5f9e', '#5f6f7a']), pants: '#26303c', hat: false }); p.job.o = { cap: true, capCol: pick(['#f2c12e', '#f2c12e', '#e8e6de', '#2f5f9e']) }; }; for (const u of [-12, -8, -4]) if (Math.random() < 0.85) L(D('vhngoi', u, -8.6, outA, { sit: true })); L(D('vhkhach', 3, -4, clFaceTo(V, 3, -4, -2, -2), {})); L(D('vhkhach', -1, -1.6, clFaceTo(V, -1, -1.6, 3, -4), {})); }
+  else if (k === 'ruong') for (let i = 0; i < (LOWEND ? 2 : 4); i++) D('vhgat', -20 + i * 12, i % 2 ? 0 : -6, 0, {}, 'baba');
+  else if (k === 'morning') { D('vhquet', -10, -7, outA, {}, 'baba'); D('vhtuoi', 6, -7.4, outA + Math.PI, {}, Math.random() < 0.6 ? 'old' : null); if (Math.random() < 0.7) D('vhmo', -2, -10.4, outA + Math.PI, {}); }
+}
+function vhJob(p, J, dt) {
+  const V = J.V, say = () => { if (clNearPlayer(p, 100) && Math.random() < 0.55) pedSay(p, pick(VH_SAY[V.nv])); }, act = (a, t) => { p.act = a; p.actT = t; }, r = J.role;
+  if (r === 'vhbung') {   // from the kitchen to a table, puts it down, takes the money, back
+    if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 26, dt)) { J.go = null; if (J.out) { J.t = rr(1.6, 3); act(Math.random() < 0.6 ? 'take' : 'talk', J.t); VHE.served++; say(); const T = J.T; p.a = clFaceTo(V, T[0], -2, T[0], -7); } else { J.t = rr(3, 7); act('chop', J.t); p.a = Math.atan2(V.ny, V.nx) + Math.PI; } } return true; }
+    if (J.t > 0) return true;
+    if (J.out) { J.out = false; J.go = clPt(V, ...J.home); act(null, 0); } else { J.T = pick(VH_TABLE[V.nv]); J.out = true; J.go = clPt(V, J.T[0] - 2.6, -1.4); act('serve', 9); } return true;
+  }
+  if (r === 'vhquet') { if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 7, dt)) { J.go = null; J.t = rr(2, 5); say(); } else act('sweep', 0.5); return true; } if (J.t > 0) { act('sweep', 0.5); return true; } J.go = clPt(V, rr(-17, -3), rr(-9, -5)); return true; }
+  if (r === 'vhgat') { if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 9, dt)) { J.go = null; J.t = rr(4, 9); act('chop', J.t); if (Math.random() < 0.3) say(); } return true; } if (J.t > 0) return true; J.go = clPt(V, clamp(clLocal(V, p.x, p.y).u + rr(-7, 7), -30, 30), clamp(clLocal(V, p.x, p.y).w + rr(-5, 5), -16, 4)); p.act = null; return true; }
+  if (r === 'vhtuoi') { if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 12, dt)) { J.go = null; J.t = rr(3, 6); p.a = Math.atan2(V.ny, V.nx) + Math.PI; act('spray', J.t); say(); } return true; } if (J.t > 0) return true; J.go = clPt(V, 6 + Math.floor(Math.random() * 4) * 3.6, -7.4); p.act = null; return true; }
+  if (J.t > 0) return true;
+  if (r === 'vhngoi') { J.t = rr(4, 10); const q = Math.random(); const L = VH_ACT[V.nv]; act(L[Math.floor(q * L.length)], J.t * 0.9); if (V.nv === 'biahoi') { p.emo = 'happy'; p.emoT = J.t; } if (q < 0.12 && V.nv !== 'anuong') say(); }
+  else if (r === 'vhban') { J.t = rr(3, 7); act(Math.random() < 0.7 ? 'cook' : 'wave', J.t * 0.8); say(); }
+  else if (r === 'vhtho' || r === 'vhrua') { J.t = rr(4, 8); act(r === 'vhtho' ? 'chop' : 'sweep', J.t * 0.9); if (Math.random() < 0.4) say(); }
+  else if (r === 'vhship') { J.t = rr(5, 10); act(Math.random() < 0.6 ? 'text' : 'phone', J.t * 0.9); say(); }
+  else if (r === 'vhtap') { J.t = 6; act('gym', 6.5); if (J.k === 0) say(); }
+  else if (r === 'vhmo') { J.t = rr(5, 9); act(Math.random() < 0.6 ? 'wave' : null, 2); say(); }
+  else { J.t = rr(5, 10); act(Math.random() < 0.5 ? 'text' : 'talk', 3); }
+  return true;
+}
+/* ---------- key G ---------- */
+function vhMenu(V) { if (V.nv === 'anuong') { const d = VH_DISH[V.zone]; return [[d[1], d[2], 0.35], ['Suất mang về', Math.round(d[2] * 0.75 / 5000) * 5000, 0.25]]; } return VH_MENU[V.nv]; }
+function vhHint(V) { return vhMenu(V) ? clKey() + 'GỌI MÓN · ' + V.title : null; }
+function vhAction(V) {
+  const M = vhMenu(V); if (!M) return;
+  storyChoice(V.title, 'Máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', [...M.map(m => m[0] + ' (' + fmtMoney(m[1]) + ', hồi ' + Math.round(m[2] * 100) + '% máu)'), 'Thôi'], i => { const m = M[i]; if (!m || !clPay(m[1])) return; if (m[0] === 'Cốc bia hơi') clDrink(0.18); clHeal(m[2]); CLP.meals++; VHE.bought++; const p = V.peds.find(q => q.job && /ban|bung/.test(q.job.role)); if (p) pedSay(p, 'nvThanks', true); });
+}
+/* ---------- things in the hand ---------- */
+function vhModels(add) {
+  const r = rgb01; add('binh', g => { g.cyl(4.4, 0, 6.2, 9, 1.2, 9, r('#3f8f5a')); sBeam(g, [5.2, 7, 0], [8, 9.4, 0], 0.36, r('#3f8f5a')); g.cone(8.2, 0, 9, 9.8, 0.7, 7, r('#3f8f5a')); }, 30);
+}
+function vhDraw(push) { for (const V of NV.stands) if (V.live && (V.nv === 'morning') && inView(V.x, V.y, 60)) for (const p of V.peds) if (p.state === 'job' && p.job) { if (p.job.role === 'vhtuoi') push('binh', p.x, (p.ez || 0) + 4.4, p.y, p.a); } }
+
+// motorbikes stood on the pavement in front of the shops (live ones: spots, 2-game.js), added when the file loads
+(function tvBikes() {
+  const rnd = mulberry32(77031), keep = [...GANG_HQ, ...SHOPS, ...CONTACTS, ...paintZones], step = LOWEND ? 5 : 3; let n = 0;
+  for (const b of buildings) {
+    if (b.kind !== 'house' || !b.front || b.open || rnd() > 1 / step) continue; const f = b.front, nx = f === 'E' ? 1 : f === 'W' ? -1 : 0, ny = f === 'S' ? 1 : f === 'N' ? -1 : 0, cx = nx ? (nx > 0 ? b.x1 : b.x0) : (b.x0 + b.x1) / 2, cy = ny ? (ny > 0 ? b.y1 : b.y0) : (b.y0 + b.y1) / 2, z = tvZone(cx, cy);
+    if (z === 'lang' || n >= (LOWEND ? 130 : 330)) continue; const m = 1 + Math.floor(rnd() * (z === 'trungtam' || z === 'chodem' ? 4 : 3)), u0 = (rnd() - 0.5) * 24, a = Math.atan2(ny, nx) + 0.42;
+    for (let k = 0; k < m; k++) {
+      const u = u0 + (k - m / 2) * 8.5, x = cx + nx * 9.5 + ny * u, y = cy + ny * 9.5 + nx * u;
+      if ([[0, 0], [nx * 9, ny * 9], [-nx * 7, -ny * 7]].some(([p, q]) => solidAt(x + p, y + q) || circAt(x + p, y + q, 4) || pvPaved(x + p, y + q)) || nearAlleyMouth(x, y) || keep.some(o => dist2(o.x, o.y, x, y) < 90 * 90) || CL.V.some(V => { if (dist2(V.x, V.y, x, y) > 200 * 200) return false; const L = clLocal(V, x, y); return Math.abs(L.u) < (V.len || 60) / 2 + 12 && L.w > -60 && L.w < 60; })) continue;
+      spots.push({ x, y, a, type: 'moto', tv: true, model: rnd() < 0.6 ? 'moto_vi' : undefined }); n++;
+    }
+  }
+  VNX.bikes = n;
+})();
+'use strict';
+/* =====================================================================
+   6zo3-bansac.js: "THẬT VIỆT NAM", nét riêng của từng khu (người dùng yêu cầu). Khu nào ở đâu: tvZone (3y7-nhaviet.js).
+   - Phố cổ: cổng phố mái ngói, dây đèn lồng giăng ngang đường
+   - Trung tâm: màn quảng cáo lớn trên cao ốc
+   - Ven sông: nhà sàn, bến đò, ghe neo, vó cất cá, lục bình, dừa
+   - Chợ đêm: cổng đèn, dây đèn nhiều màu
+   - Khu công nghiệp: nhà xưởng mái răng cưa, ống khói, xe tải; công nhân giờ nghỉ (6zo2-viahe.js, loại 'congnhan')
+   - Ngoại thành: luống lúa, ao sen, trâu, cây rơm, cổng làng
+   Chỗ đặt tính lúc nạp tệp (vật cản phải có từ đầu), hình dựng ở buildBanSac.
+   ===================================================================== */
+const BS = { on: true, gates: [], strings: [], river: [], hits: [], straw: [], ponds: [], trau: [], led: [], fac: [], trucks: 0 };
+const BS_RY = [RIVER * CELL + MARG, (RIVER + 1) * CELL - MARG];   // the river's two banks
+const BS_FAC = [['MÌ TÔM BA GÀ', '#c4321c'], ['XƯỞNG MAY BỜ ĐÔNG', '#24518f'], ['THÉP SÔNG CÁI', '#33383d'], ['BIA PHỐ', '#1a6a3a'], ['GẠCH MEN HOA SEN', '#8a4a1e']];
+// small fields wherever the land lies flat and open: the first list (1b-land.js) had only fifteen
+function bsFields(rnd) {
+  const W = 104, D = 78, n0 = PADDIES.length, KD = ['green', 'green', 'ripe', 'ripe', 'young', 'flood', 'flood', 'vegetables'];
+  for (let y = LAND.y0 + 160; y < LAND.y1 - 160 && PADDIES.length < n0 + (LOWEND ? 90 : 190); y += 29) for (let x = LAND.x0 + 160; x < LAND.x1 - 40; x += 37) {
+    const cx = x + W / 2, cy = y + D / 2; if (roadDist(cx, cy) < 60 || nestDist(cx, cy) < 260 || offFlat(cx, cy, 66) || peakH(cx, cy) > 0 || inBase(cx, cy, 90) || inPHQ(cx, cy, 90) || arenaGround(x, y, x + W, y + D, 16) || townIn(cx, cy, 40) || ruIn(cx, cy)) continue;
+    if (PADDIES.some(p => p.x0 < x + W + 4 && p.x1 > x - 4 && p.y0 < y + D + 4 && p.y1 > y - 4) || NV.stands.some(V => dist2(V.x, V.y, cx, cy) < 90 * 90) || [...CONTACTS, ...SHOPS, ...GANG_HQ, ...spots].some(c => c.x > x - 14 && c.x < x + W + 14 && c.y > y - 14 && c.y < y + D + 14)) continue;
+    let bad = false; for (let a = -6; a <= W + 6 && !bad; a += 11) for (let b = -6; b <= D + 6; b += 10) if (solidAt(x + a, y + b) || circAt(x + a, y + b, 3) || a % 33 < 11 && b % 30 < 10 && !grassKind(x + a, y + b)) { bad = true; break; }
+    if (!bad) PADDIES.push({ x0: x, y0: y, x1: x + W, y1: y + D, k: KD[Math.floor(rnd() * KD.length)] });
+  }
+  BS.fields = PADDIES.length - n0;
+}
+(function bsPlace() {
+  const rnd = mulberry32(61007), few = LOWEND ? 0.5 : 1;
+  const E = edges.filter(e => !e.deck && !e.bridge && !e.fly && !e.south && !e.north).map(e => { const A = nodes[e.a], B = nodes[e.b], L = dist(A.x, A.y, B.x, B.y); return { e, A, B, L, ux: (B.x - A.x) / L, uy: (B.y - A.y) / L, hw: pvHalf(e), z: tvZone((A.x + B.x) / 2, (A.y + B.y) / 2) }; }).filter(q => q.L > 150 && q.hw);
+  // gates over a street: two pillars on the pavement, a beam high enough for a lorry
+  const gate = (q, t, text, style) => {
+    const o = q.hw + 5.5, x = q.A.x + q.ux * q.L * t, y = q.A.y + q.uy * q.L * t, P2 = [-1, 1].map(s => [x - q.uy * o * s, y + q.ux * o * s]); if (P2.some(([a, b]) => !tvFree(a, b, 5) || [...CONTACTS, ...SHOPS, ...GANG_HQ, ...BIZ].some(c => dist2(c.x, c.y, a, b) < 60 * 60) || NV.stands.some(V => dist2(V.x, V.y, a, b) < 34 * 34)) || BS.gates.some(g => dist(g.x, g.y, x, y) < 380)) return false;
+    for (const [a, b] of P2) addSolid(a - 2.6, b - 2.6, a + 2.6, b + 2.6); BS.gates.push({ x, y, ux: q.ux, uy: q.uy, o, text, style }); return true;
+  };
+  const put = (z, text, style, n, f) => { const L = E.filter(q => q.z === z && (!f || f(q))); for (let k = 0, made = 0; k < 160 && made < n && L.length; k++) if (gate(L[Math.floor(rnd() * L.length)], 0.12 + rnd() * 0.76, text, style)) made++; };
+  put('phoco', 'PHỐ CỔ', 'co', 4); put('chodem', 'CHỢ ĐÊM', 'dem', 3); put('lang', 'LÀNG VĂN HÓA', 'lang', 5, q => q.e.land && LHOUSES.some(h => dist((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, (q.A.x + q.B.x) / 2, (q.A.y + q.B.y) / 2) < q.L / 2 + 160));
+  // lanterns and bulbs across the streets, from house to house
+  for (const q of E) if (q.z === 'phoco' || q.z === 'chodem') for (let d = 70; d < q.L - 60; d += LOWEND ? 170 : 92) { const x = q.A.x + q.ux * d, y = q.A.y + q.uy * d, o = q.hw + 21; if ([-1, 1].every(s => solidAt(x - q.uy * (o + 9) * s, y + q.ux * (o + 9) * s))) BS.strings.push({ x, y, ux: q.ux, uy: q.uy, o, k: q.z }); }
+  // along the river
+  for (const s of [1, -1]) { const by = s > 0 ? BS_RY[0] : BS_RY[1]; for (let x = -110; x < SPAN + 110; x += (LOWEND ? 104 : 56) + rnd() * 22) { if (BRIDGES.some(b => Math.abs(x - b * CELL) < MARG + 52)) continue; const r = rnd(), k = r < 0.4 ? 'nhasan' : r < 0.66 ? 'ghe' : r < 0.78 ? 'ben' : r < 0.87 ? 'vo' : 'lucbinh'; BS.river.push({ x, y: by, s, k, r: rnd() }); if (k !== 'lucbinh') BS.hits.push({ x, y: by + s * 24, r: 28 }); } }
+  // hay by the village houses
+  for (const h of LHOUSES) { if (rnd() > 0.7) continue; for (let t = 0; t < 8; t++) { const a = rnd() * TAU, d = Math.max(h.x1 - h.x0, h.y1 - h.y0) / 2 + 16 + rnd() * 10, x = (h.x0 + h.x1) / 2 + Math.cos(a) * d, y = (h.y0 + h.y1) / 2 + Math.sin(a) * d; if (solidAt(x, y) || circAt(x, y, 9) || roadDist(x, y) < 24 || solidAt(x + 7, y) || solidAt(x - 7, y) || solidAt(x, y + 7) || solidAt(x, y - 7)) continue; addCirc(x, y, 6, 'post'); BS.straw.push([x, y, 0.85 + rnd() * 0.4]); break; } }
+  bsFields(rnd);
+  // ponds, buffaloes and people at the harvest
+  let near = 0; PADDIES.forEach((f, i) => { const h = hash3(f.x0 | 0, f.y0 | 0, 613) % 100, cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2; if (f.k === 'flood' && h < 45) { f.pond = true; BS.ponds.push(f); } else if ((f.k === 'flood' || f.k === 'young') && h < 62 && BS.trau.length < 26 * few) BS.trau.push([cx + (h - 40) * 1.4, cy + (h % 7 - 3) * 8, h]);
+    else if ((f.k === 'ripe' || f.k === 'young') && h < 40 && near < 16 * few && !NV.stands.some(V => V.nv === 'ruong' && dist(V.x, V.y, cx, cy) < 520)) { near++; const K = CL_KINDS.ruong, V = { k: 'nv', nv: 'ruong', K, name: K.name, title: K.name, x: cx, y: cy, dx: 1, dy: 0, nx: 0, ny: -1, len: K.len, reg: VILLAGE_REGIONS.reduce((a, b) => dist2(a.cx, a.cy, cx, cy) < dist2(b.cx, b.cy, cx, cy) ? a : b), peds: [], live: false, tables: [], grill: 0, gw: 0, face: 'N', zone: 'lang', ripe: f.k === 'ripe' }; CL.V.push(V); NV.stands.push(V); } });
+  // glass towers of the industrial quarter become workshops, with lorries beside them
+  for (const b of buildings) if (b.kind === 'tower' && tvZone((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2) === 'kcn') {
+    b.kind = 'xuong'; b.z = 44; b.s = CAMH / (CAMH - b.z); b.sign = null; b.det = []; b.fac = BS.fac.length; BS.fac.push(b);
+    for (const [x, y, a] of [[(b.x0 + b.x1) / 2, b.y1 + 20, 0], [(b.x0 + b.x1) / 2, b.y0 - 20, 0], [b.x1 + 20, (b.y0 + b.y1) / 2, Math.PI / 2], [b.x0 - 20, (b.y0 + b.y1) / 2, Math.PI / 2]]) { const c = Math.cos(a), s = Math.sin(a); let ok = true; for (const u of [-38, -19, 0, 19, 38]) for (const w of [-12, 0, 12]) { const px = x + c * u - s * w, py = y + s * u + c * w; if (solidAt(px, py) || circAt(px, py, 3) || pvPaved(px, py)) ok = false; } const r = regionAtPoint(x, y); if (!ok || !r || x < r.in.x0 + 14 || x > r.in.x1 - 14 || y < r.in.y0 + 14 || y > r.in.y1 - 14) continue; spots.push({ x, y, a, type: 'truck', model: ['truck', 'truck_mui', 'truck_ben'][BS.trucks % 3] }); BS.trucks++; break; }
+  } else if (b.kind === 'tower' && tvZone((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2) === 'trungtam' && b.z > 90 && b.x1 - b.x0 > 60) BS.led.push(b);
+})();
+// boats keep off the stilt houses and the landings (called from boatHit)
+function bsHit(x, y, r, put) { if (y < BS_RY[0] - 40 || y > BS_RY[1] + 40 || x < -200 || x > SPAN + 200) return; for (const h of BS.hits) { const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy) || 1; if (d < h.r + r) put(h.r + r - d, dx / d, dy / d); } }
+
+/* ---------- shapes ---------- */
+// a sampan: x, y (water), heading, half length, half width
+function bsGhe(g, x, z, a, L, W, col, load, r) {
+  const ca = Math.cos(a), sa = Math.sin(a), Y = BOAT_SEA, wood = rgb01('#7a5230'), P = (u, w, y) => [x + ca * u - sa * w, Y + y, z + sa * u + ca * w], N = 8;
+  for (let k = 0; k < N; k++) {
+    const t0 = -1 + 2 * k / N, t1 = -1 + 2 * (k + 1) / N, w0 = W * (1 - Math.pow(Math.abs(t0), 2.6)), w1 = W * (1 - Math.pow(Math.abs(t1), 2.6)), h0 = 3 + 3.6 * t0 * t0 * t0 * t0, h1 = 3 + 3.6 * t1 * t1 * t1 * t1;
+    for (const s of [-1, 1]) { const A = P(t0 * L, s * w0 * 0.7, -1), B = P(t1 * L, s * w1 * 0.7, -1), C = P(t1 * L, s * w1, h1), D = P(t0 * L, s * w0, h0), n = [-sa * s, 0.2, ca * s]; g.quad(A, B, C, D, n, k % 7 ? col : wood); g.quad(A, B, C, D, [-n[0], 0.2, -n[2]], wood); const E = P(t0 * L, s * (w0 + 0.3), h0), F = P(t1 * L, s * (w1 + 0.3), h1), e = P(t0 * L, s * w0 * 0.8, h0 + 0.05), f = P(t1 * L, s * w1 * 0.8, h1 + 0.05); g.quad(E, F, f, e, [0, 1, 0], rgb01('#d8402e')); }
+    g.quad(P(t0 * L, -w0 * 0.85, 1.2), P(t1 * L, -w1 * 0.85, 1.2), P(t1 * L, w1 * 0.85, 1.2), P(t0 * L, w0 * 0.85, 1.2), [0, 1, 0], k % 2 ? wood : shade(wood, 1.15));
+  }
+  for (const s of [-1, 1]) { const e = P(L * 0.8, s * W * 0.5, 3.2); g.ico(e[0], e[1], e[2], 0.9, [0.95, 0.94, 0.9], 1); g.ico(e[0] - sa * s * 0.5, e[1], e[2] + ca * s * 0.5, 0.55, [0.05, 0.05, 0.06], 1); }
+  if (load === 0) { const c = rgb01('#8f7a4a'); for (let k = 0; k < 6; k++) { const p = k / 6 * Math.PI, q = (k + 1) / 6 * Math.PI, A = P(-L * 0.55, Math.cos(p) * W * 0.95, 3 + Math.sin(p) * 8), B = P(L * 0.2, Math.cos(p) * W * 0.95, 3 + Math.sin(p) * 8), C = P(L * 0.2, Math.cos(q) * W * 0.95, 3 + Math.sin(q) * 8), D = P(-L * 0.55, Math.cos(q) * W * 0.95, 3 + Math.sin(q) * 8), m = (p + q) / 2, n = [-sa * Math.cos(m), Math.sin(m), ca * Math.cos(m)]; g.quad(A, B, C, D, n, k % 2 ? c : shade(c, 0.86)); g.quad(A, B, C, D, [-n[0], -n[1], -n[2]], shade(c, 0.55)); } }
+  else { const F = [['#d8402e', '#f2a52e'], ['#5a9a3a', '#8fbf4a'], ['#e8b53a', '#d8762e']][load % 3].map(rgb01); for (let k = 0; k < (LOWEND ? 8 : 18); k++) { const e = P(-L * 0.5 + (k % 6) * L * 0.18, (Math.floor(k / 6) - 1) * W * 0.5, 2.4 + (k % 2)); g.ico(e[0], e[1], e[2], 1.5, F[k % 2], 0.9); } const a0 = P(L * 0.45, 0, 1), b0 = P(L * 0.45, 0, 24); tube(g, a0, b0, 0.25, 0.18, 5, wood); const f0 = P(L * 0.45, 0, 23); g.ico(f0[0], f0[1], f0[2], 1.5, F[0], 1); }   // the pole with what is for sale hung on it (cây bẹo)
+}
+function bsPalm(ch, x, z, h, a, seed) {
+  const g = ch.g.solid, bark = rgb01('#8a7560'), top = [x + Math.cos(a) * h * 0.28, h, z + Math.sin(a) * h * 0.28], mid = [x + Math.cos(a) * h * 0.09, h * 0.55, z + Math.sin(a) * h * 0.09];
+  tube(g, [x, -8, z], mid, 1.5, 1.1, 7, bark); tube(g, mid, top, 1.1, 0.8, 7, bark); for (let k = 0; k < 4; k++) g.ico(top[0] + Math.cos(k * 1.6) * 1.5, h - 1.6, top[2] + Math.sin(k * 1.6) * 1.5, 1.25, rgb01('#7a8f3a'), 1.1);
+  if (LEAF.on) { const c = leafCol(rgb01('#4c7436'), 0.72); for (let k = 0; k < (LOWEND ? 8 : 12); k++) palmFrond(ch.g.leaf, top, seed + k * 2.39996, 27 + (k % 3) * 3, k, c); }
+}
+function bsLotus(g, x, z, y, n, rnd) { const pad = rgb01('#4a8a48'), pad2 = rgb01('#5f9f50'), pink = rgb01('#e88ab0'); for (let k = 0; k < n; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 16, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; g.cyl(px, pz, y, y + 0.16, 1.5 + rnd() * 1.1, 7, k % 2 ? pad : pad2, k % 2 ? pad : pad2); if (k % 5 === 0) { g.cyl(px, pz, y, y + 2.4, 0.14, 4, pad); g.ico(px, y + 3, pz, 0.95, pink, 1.2); } } }
+// the water buffalo: one smooth model, drawn where BS.trau says (nvModels, nvDraw in 6zo-nguoiviet.js)
+function bsModels(add) {
+  const c = rgb01('#5b5450'), d = rgb01('#3a3532'), horn = rgb01('#2b2725'), skin = (t, a) => shade(c, 0.74 + 0.3 * Math.max(0, Math.sin(a)) + Math.sin(a * 5 + t * 23) * 0.03);
+  add('trau', g => {
+    ruTube(g, [[-9.4, 8.8, 0, 0.4], [-8.6, 9, 0, 2.6, 2.5], [-6, 9, 0, 4.2, 3.7], [-2, 8.3, 0, 4.7, 4.3], [2, 8.4, 0, 4.6, 4.1], [5.4, 9.3, 0, 4.1, 3.4], [7.6, 10, 0, 3, 2.4], [9.6, 10.6, 0, 2.3, 1.9]], 16, skin, 3);
+    ruTube(g, [[8.8, 10.8, 0, 1.7, 1.7], [10.6, 11.2, 0, 2.1, 1.9], [12.6, 10.2, 0, 1.7, 1.6], [14.4, 8.8, 0, 1.3, 1.45], [15.4, 8.1, 0, 1.15, 1.4], [15.9, 7.8, 0, 0.3]], 12, (t, a) => t > 0.74 ? d : skin(t, a), 3);
+    for (const z of [-1, 1]) {
+      for (const [x, y] of [[-6.2, 8.4], [5.2, 8.2]]) ruTube(g, [[x, y, 2.2 * z, 1.9], [x + (x < 0 ? -0.6 : 0.2), 5, 2.5 * z, 1.25], [x + 0.1, 2.6, 2.5 * z, 0.85], [x, 1, 2.5 * z, 0.85], [x + 0.2, 0, 2.5 * z, 1.1]], 9, t => t > 0.8 ? horn : shade(c, 0.9 - t * 0.2), 2);
+      ruTube(g, [[11, 12.6, 1 * z, 0.75], [10.6, 13.3, 3.4 * z, 0.72], [9.4, 14.2, 5.6 * z, 0.55], [7.4, 15.4, 6.3 * z, 0.35], [5.8, 16.4, 5.4 * z, 0.05]], 8, (t, a) => shade(horn, 1 + Math.sin(t * 60) * 0.16), 4);
+      ruTube(g, [[10.6, 11.8, 1.7 * z, 0.3, 0.5], [10.3, 11.5, 3.4 * z, 0.3, 0.95], [10, 11, 5 * z, 0.05]], 7, c, 2); g.ico(12.4, 11.3, 1.45 * z, 0.32, [0.03, 0.03, 0.03], 1);
+    }
+    ruTube(g, [[-9.1, 10, 0, 0.45], [-10.4, 7.6, 0.3, 0.32], [-10.6, 4.8, 0.5, 0.25], [-10.6, 3.6, 0.5, 0.6], [-10.6, 2.6, 0.5, 0.05]], 6, t => t > 0.7 ? horn : c, 3);
+  }, 24);
+}
+function bsDraw(push) { if (BS.on) for (const [x, y, h] of BS.trau) if (inView(x, y, 30) && dist2(x, y, CAM.eye[0], CAM.eye[2]) < 1.7e6) push('trau', x, groundZ(x, y) || 0, y, h * 0.7); }
+function buildBanSac() {
+  if (!BS.on) return; const c = rgb01, rnd = mulberry32(61999), ochre = c('#d6a64a'), brick = c('#8f4a34'), tile = mat(c('#a8492f'), 128), wood = c('#7a5230'), dk = c('#4a3422'), steel = [0.46, 0.48, 0.5, 18], red = c('#c62f2a'), wire = c('#1c1d20'), warm = [[1, 0.42, 0.16], [1, 0.7, 0.26], [1, 0.3, 0.22]], lite = [[1, 0.35, 0.3], [1, 0.82, 0.3], [0.35, 1, 0.55], [0.35, 0.7, 1], [1, 0.45, 0.85]];
+  /* gates */
+  for (const G of BS.gates) {
+    const ch = chunkAt(G.x, G.y), g = ch.g.solid, a = Math.atan2(G.ux, -G.uy), H = 50, X = G.x, Y = G.y, dem = G.style === 'dem', nx = -G.uy, ny = G.ux, B = (u0, u1, hw, y0, y1, k, top) => { const u = (u0 + u1) / 2; g.rbox(X + nx * u, Y + ny * u, Math.atan2(ny, nx), u1 - u0, hw * 2, y0, y1, k, top || k); };
+    for (const s of [-1, 1]) { const u = s * G.o; if (dem) { B(u - 1.6, u + 1.6, 1.6, 0, H + 10, red); B(u - 2.6, u + 2.6, 2.6, 0, 4, c('#5a5e62')); for (let k = 0; k < 5; k++) { const x = X + nx * u, z = Y + ny * u; g.ico(x + G.ux * 2.2, 9 + k * 9, z + G.uy * 2.2, 0.9, lite[k % 5], 1); ch.g.nglow.ico(x + G.ux * 2.2, 9 + k * 9, z + G.uy * 2.2, 1, lite[k % 5], 1); } } else { B(u - 2.6, u + 2.6, 2.6, 0, 5, brick); B(u - 2.1, u + 2.1, 2.1, 5, H + 4, ochre); B(u - 3, u + 3, 3, H + 4, H + 5.6, brick); g.cone(X + nx * u, Y + ny * u, H + 5.6, H + 12, 3.6, 4, c('#a8492f')); for (const f of [-1, 1]) { const x = X + nx * u + G.ux * 2.2 * f, z = Y + ny * u + G.uy * 2.2 * f; g.rbox(x, z, Math.atan2(ny, nx), 2.6, 0.24, 14, 40, red); } } }
+    B(-G.o, G.o, dem ? 1 : 1.5, H - 3, H + (dem ? 1 : 2), dem ? red : ochre); if (dem) { B(-G.o, G.o, 0.9, H + 8, H + 9.4, red); for (let k = -5; k <= 5; k++) { const u = k * G.o / 5.6; B(u - 0.4, u + 0.4, 0.4, H, H + 8, red); const x = X + nx * u, z = Y + ny * u; g.ico(x, H + 10.6, z, 1.1, lite[(k + 10) % 5], 1); ch.g.nglow.ico(x, H + 10.6, z, 1.2, lite[(k + 10) % 5], 1); } }
+    else { const E = (u, w, y) => [X + nx * u + G.ux * w, y, Y + ny * u + G.uy * w], L = 27, y0 = H + 13, y1 = H + 19; for (const s of [-1, 1]) { g.quad(E(-L - 3, s * 5, y0), E(L + 3, s * 5, y0), E(L, 0, y1), E(-L, 0, y1), [G.ux * s * 0.7, 0.75, G.uy * s * 0.7], tile); g.quad(E(-L - 3, s * 5, y0 - 0.1), E(L + 3, s * 5, y0 - 0.1), E(L, 0, y1 - 0.4), E(-L, 0, y1 - 0.4), [-G.ux * s * 0.3, -0.9, -G.uy * s * 0.3], dk); } B(-L, L, 0.7, y1 - 0.4, y1 + 1, brick); for (const s of [-1, 1]) { const p = E(s * (L + 1), 0, y1), q = E(s * (L + 5), 0, y1 + 4); tube(g, p, q, 0.9, 0.2, 6, c('#a8492f')); B(s * 22 - 1, s * 22 + 1, 1, H + 2, y0, ochre); } B(-22, 22, 0.5, H + 2, y0 - 0.6, brick); }
+    for (const s of [-1, 1]) tvBoard(ch, G.text, dem ? '#c2187a' : '#8a2a1e', 'hieu', X + G.ux * s * (dem ? 1.3 : 1.7), dem ? H + 0.4 : H + 3, Y + G.uy * s * (dem ? 1.3 : 1.7), G.ux * s, G.uy * s, dem ? 32 : 38, dem ? 8 : 9.4);
+    SIGNGLOW.push({ x: X, y: H + 7, z: Y, s: 34, c: dem ? [1, 0.4, 0.7] : [1, 0.75, 0.4] });
+  }
+  /* lanterns across the street */
+  for (const q of BS.strings) { const ch = chunkAt(q.x, q.y), old = q.k === 'phoco', n = old ? 7 : 11, P = t => [q.x - q.uy * q.o * t, 45 - 6 * (1 - t * t), q.y + q.ux * q.o * t]; for (let k = 0; k < 8; k++) tube(ch.g.thin, P(-1 + k / 4), P(-0.75 + k / 4), 0.11, 0.11, 3, wire);
+    for (let k = 0; k < n; k++) { const p = P(-0.86 + 1.72 * k / (n - 1)), col = old ? warm[(k + (q.x | 0)) % 3] : lite[k % 5], r = old ? 1.55 : 0.95, y = p[1] - r - 0.7; ch.g.solid.ico(p[0], y, p[2], r, old ? [col[0] * 0.85, col[1] * 0.6, col[2] * 0.5] : col, old ? 1.2 : 1); ch.g.nglow.ico(p[0], y, p[2], r * 1.04, col, old ? 1.2 : 1); if (old) { ch.g.solid.cyl(p[0], p[2], y + r * 1.1, y + r * 1.35, 0.6, 6, dk); ch.g.solid.cyl(p[0], p[2], y - r * 2, y - r * 1.05, 0.2, 4, red); } } }
+  /* the river */
+  for (const q of BS.river) {
+    const ch = chunkAt(q.x, q.y), g = ch.g.solid, s = q.s, B = (u0, u1, v0, v1, y0, y1, k, top) => g.box(q.x + u0, y0, Math.min(q.y + s * v0, q.y + s * v1), q.x + u1, y1, Math.max(q.y + s * v0, q.y + s * v1), k, top || k), seed = q.r * 100;
+    if (q.k === 'nhasan') {
+      const wall = mat([c('#8fb7c2'), c('#a9764a'), c('#a7c4a0'), c('#c9a46a'), c('#7a5a3a')][Math.floor(seed) % 5], 10), leaf = seed % 2 < 1, rf = leaf ? c('#9a8250') : [c('#7d8a90'), c('#9a5a3a')][Math.floor(seed / 2) % 2], RF = leaf ? rf : mat(rf, 11), w = 15 + q.r * 3;
+      for (const u of [-w - 2, 0, w + 2]) for (const v of [5, 22, 40]) g.cyl(q.x + u, q.y + s * v, -16, 0.2, 0.9, 6, dk); B(-w - 4, w + 4, -4, 43, 0.1, 1.3, wood, shade(wood, 1.2)); for (let v = 0; v < 43; v += 6) B(-w - 4, w + 4, v, v + 0.4, 1.3, 1.36, dk);
+      B(-w, w, 8, 31, 1.3, 21, wall); B(-w + 4, -w + 11, 31, 31.3, 1.3, 16, dk); B(-w + 15, w - 4, 31, 31.3, 8, 16, c('#26343c')); B(-w + 15, w - 4, 31.3, 31.6, 11.8, 12.2, wood); B(-w + 4, -w + 11, 7.7, 8, 1.3, 16, dk); B(-w + 15, w - 4, 7.7, 8, 8, 16, c('#26343c'));
+      { const z = v => q.y + s * v, x0 = q.x - w - 4, x1 = q.x + w + 4; for (const [v, e] of [[3, -1], [39, 1]]) { g.quad([x0, 20, z(v)], [x1, 20, z(v)], [x1, 31, z(19.5)], [x0, 31, z(19.5)], [0, 0.85, e * s * 0.5], RF); g.quad([x0, 19.8, z(v)], [x1, 19.8, z(v)], [x1, 30.6, z(19.5)], [x0, 30.6, z(19.5)], [0, -0.85, -e * s * 0.5], dk); } for (const [x, e] of [[q.x - w, -1], [q.x + w, 1]]) g.tri([x, 21, z(8)], [x, 21, z(31)], [x, 30, z(19.5)], wall, [e, 0, 0]); }
+      for (const u of [-w - 3, w + 3]) { B(u - 0.4, u + 0.4, 38, 38.8, 1.3, 20.4, dk); B(u - 0.3, u + 0.3, 31, 42.6, 7.6, 8.2, wood); } B(-w - 3, w + 3, 42.2, 42.8, 7.6, 8.2, wood); for (let u = -w; u <= w; u += 5) B(u - 0.2, u + 0.2, 42.3, 42.7, 1.3, 7.6, wood);
+      for (let k = 0; k < 3; k++) g.cyl(q.x + w - 2 - k * 4, q.y + s * 35, 1.3, 6, 1.7, 9, c('#7a4a30'), dk); for (let k = 0; k < 5; k++) { const k2 = TV_CLOTH[(Math.floor(seed) + k) % TV_CLOTH.length]; B(-w + 1 + k * 4, -w + 3.8 + k * 4, 38.2, 38.4, 11.5 - k % 2, 17.4, k2); } B(-w, w, 38.2, 38.4, 17.4, 17.6, steel);
+      if (q.r > 0.45) bsGhe(g, q.x + (q.r - 0.7) * 30, q.y + s * 54, (q.r - 0.7) * 0.5, 17, 4, c(['#2f7a8a', '#3a7a4a', '#8a4a2a'][Math.floor(seed) % 3]), Math.floor(seed) % 4, 0); if (q.r < 0.4) bsPalm(ch, q.x + w + 9, q.y - s * 5, 40 + q.r * 24, s * 1.2, seed);
+    } else if (q.k === 'ghe') { for (let k = 0; k < 2; k++) bsGhe(g, q.x + (k ? 13 : -9), q.y + s * (17 + k * 19), (k ? 0.12 : -0.08) + (q.r > 0.5 ? Math.PI : 0), 18 + k * 4, 4.4, c(['#2f7a8a', '#3a7a4a', '#8a4a2a', '#27506b'][(Math.floor(seed) + k) % 4]), (Math.floor(seed) + k) % 4, 0); B(-24, -23, 6, 7, -14, 3, dk); if (q.r > 0.6) bsPalm(ch, q.x, q.y - s * 6, 46, s * 1.3, seed); }
+    else if (q.k === 'ben') { for (let v = 6; v < 58; v += 12) for (const u of [-6, 6]) g.cyl(q.x + u, q.y + s * v, -16, 1, 0.8, 6, dk); for (let v = -3; v < 56; v += 3) B(-7, 7, v, v + 2.6, -0.2, 0.7, v % 2 ? wood : shade(wood, 1.18)); for (const u of [-7.4, 7.4]) g.cyl(q.x + u, q.y + s * 2, 0, 27, 0.6, 6, dk); for (const f of [-1, 1]) tvBoard(ch, 'BẾN ĐÒ', '#24518f', 'hieu', q.x, 21, q.y + s * 2 + f * 0.5, 0, f, 15, 4); bsGhe(g, q.x + 14, q.y + s * 36, Math.PI / 2, 18, 4.6, c('#2f7a8a'), 0, 0); }
+    else if (q.k === 'vo') {   // the big square net on four bamboo arms, hung over the water
+      const z = q.y + s * 34, top = [q.x, 26, z], bam = c('#b8a05a'); tube(g, [q.x, 0, q.y - s * 2], [q.x, 36, z - s * 4], 0.8, 0.5, 6, bam); tube(g, [q.x, 36, z - s * 4], top, 0.15, 0.15, 4, dk); const K = [[-17, -17], [17, -17], [17, 17], [-17, 17]].map(([a, b]) => [q.x + a, 6, z + b]); for (const p of K) { const m = [(top[0] + p[0]) / 2 + (p[0] - top[0]) * 0.18, 22, (top[2] + p[2]) / 2 + (p[2] - top[2]) * 0.18]; tube(g, top, m, 0.4, 0.34, 5, bam); tube(g, m, p, 0.34, 0.2, 5, bam); }
+      const N = LOWEND ? 5 : 9, Q = (i, j) => { const a = -1 + 2 * i / N, b = -1 + 2 * j / N; return [q.x + a * 17, 6 - 7 * (1 - a * a) * (1 - b * b), z + b * 17]; }, T = ch.g.thin, net = c('#c9d2cf'); for (let i = 0; i <= N; i++) for (let j = 0; j < N; j++) { tube(T, Q(i, j), Q(i, j + 1), 0.07, 0.07, 3, net); tube(T, Q(j, i), Q(j + 1, i), 0.07, 0.07, 3, net); }
+    } else { for (let k = 0; k < (LOWEND ? 14 : 34); k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()), x = q.x + Math.cos(a) * d * 25, z = q.y + s * (26 + Math.sin(a) * d * 17); g.ico(x, BOAT_SEA + 0.5, z, 1.5 + rnd(), c(k % 2 ? '#4f8a3a' : '#6aa04a'), 0.45); if (k % 4 === 0) g.ico(x, BOAT_SEA + 1.8, z, 0.6, c('#b79ae0'), 1.2); } if (q.r > 0.5) bsPalm(ch, q.x, q.y - s * 6, 42, s * 1.4, seed); }
+  }
+  /* the countryside */
+  const earth = c('#7a6748');
+  for (const f of PADDIES) {
+    const ch = chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2), g = ch.g.ground, cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2;
+    if (f.pond) { const S = ch.g.solid; g.flat(f.x0 + 3, f.y0 + 3, f.x1 - 3, f.y1 - 3, 0.4, [0.13, 0.24, 0.22, 21]); for (const b of [[f.x0, f.y0, f.x1, f.y0 + 5], [f.x0, f.y1 - 5, f.x1, f.y1], [f.x0, f.y0 + 5, f.x0 + 5, f.y1 - 5], [f.x1 - 5, f.y0 + 5, f.x1, f.y1 - 5]]) S.box(b[0], 0, b[1], b[2], 1.5, b[3], earth, c('#6f8a42')); bsLotus(S, cx - (f.x1 - f.x0) * 0.27, cy + 14, 0.42, LOWEND ? 10 : 30, rnd); bsLotus(S, cx + (f.x1 - f.x0) * 0.25, cy - 12, 0.42, LOWEND ? 8 : 22, rnd); for (let k = 0; k < 6; k++) { const x = cx - 10 + k * 5 + rnd() * 3, z = cy + 24 + (k % 3) * 4; S.ico(x, 1.1, z, 1.1, c('#f2efe6'), 0.8); S.ico(x + 1.1, 2.1, z, 0.5, c('#f2efe6'), 1); S.ico(x + 1.7, 2, z, 0.25, c('#e8902e'), 0.7); } continue; }
+    if (f.k !== 'young' && f.k !== 'green' && f.k !== 'ripe') continue;
+    // rows of rice: blades on the leaf sheet; the ground between them stays the colour buildPaddies gave it
+    const h = f.k === 'young' ? 2.5 : f.k === 'green' ? 4 : 4.6, col = leafCol(f.k === 'young' ? c('#a9cf5c') : f.k === 'green' ? c('#6fa844') : c('#e2c052'), 1.2), st = LOWEND ? 16 : 7.4, wd = LOWEND ? 15 : 9; if (!LEAF.on) continue;
+    for (let y = f.y0 + 5, i = 0; y < f.y1 - 4; y += st, i++) for (let x = f.x0 + 8, k = 0; x < f.x1 - 6; x += wd * 1.5, k++) { const q = hash3(x | 0, y | 0, 5), a = (q % 60 - 30) / 90, hh = h * (0.85 + (q >>> 6) % 30 / 100), t = 0.86 + (q >>> 11) % 28 / 100, u = Math.cos(a) * wd, v = Math.sin(a) * wd; leafCard(ch.g.leaf, x, hh * 0.92, y, u, 0, v, 0, hh, 0, 'grass', 0, () => [0, 1, 0], (_, Y) => { const m = t * (Y > hh ? 1 : 0.55); return [Math.min(1, col[0] * m), Math.min(1, col[1] * m), Math.min(1, col[2] * m)]; }, w => w > 1 ? 0.35 : 0); }
+  }
+  for (const [x, y, k] of BS.straw) { const g = chunkAt(x, y).g.solid, G = groundZ(x, y), s1 = c('#cfae5a'), s2 = c('#b8954a'); g.cyl(x, y, G, G + 11 * k, 5.6 * k, 12, s2, s1); g.ico(x, G + 11 * k, y, 6 * k, s1, 0.8); g.cone(x, y, G + 13 * k, G + 21 * k, 4.4 * k, 10, s1); g.cyl(x, y, G, G + 25 * k, 0.4, 5, dk); }
+  /* advertisements on the towers of the centre */
+  BS.led.forEach((b, i) => { const L = TV_QC[i % TV_QC.length], h = kitTop3(b), S = i % 2 ? 1 : -1, x = (b.x0 + b.x1) / 2, w = Math.min(84, (b.x1 - b.x0) * 0.86), y = 66 + (i * 17) % 40; if (h < y + w / 2 + 6) return; const z = S > 0 ? b.y1 : b.y0, ch = chunkAt(x, z); ch.g.solid.box(x - w / 2 - 1, y - 1, Math.min(z - S * 6, z + S * 2.4), x + w / 2 + 1, y + w / 2 + 1, Math.max(z - S * 6, z + S * 2.4), TV_C.dark); tvBoard(ch, L, '#ffffff', 'bang', x, y, z + S * 2.6, 0, S, w, w / 2); SIGNGLOW.push({ x, y: y + w / 4, z: z + S * 4, s: 70, c: [1, 0.85, 0.6] }); });
+}
+const kitTop3 = b => b.z * (typeof TSCALE === 'number' ? TSCALE : 1);
+// a workshop: corrugated walls, saw-tooth roof with skylights, roller doors, a chimney in red and white
+function bsFactory(b, ch) {
+  const g = ch.g.solid, c = rgb01, N = BS_FAC[b.fac % BS_FAC.length], wall = mat([c('#b9c4c9'), c('#8fa9b5'), c('#c9c1a8')][b.fac % 3], 11), low = c('#8f8a80'), roof = mat([c('#7d8a90'), c('#6f8a7a'), c('#9a6a4a')][b.fac % 3], 11), H = b.z, x0 = b.x0, x1 = b.x1, z0 = b.y0, z1 = b.y1, cx = (x0 + x1) / 2, n = Math.max(2, Math.round((x1 - x0) / 34)), s = (x1 - x0) / n, glass = [0.62, 0.74, 0.78, 18];
+  g.box(x0, 0, z0, x1, H, z1, wall, roof); g.box(x0 - 0.6, 0, z0 - 0.6, x1 + 0.6, 9, z1 + 0.6, low, low);
+  for (let k = 0; k < n; k++) { const a = x0 + k * s, e = a + s; g.quad([a, H, z0], [a, H, z1], [a, H + 13, z1], [a, H + 13, z0], [-1, 0, 0], glass); g.quad([a, H + 13, z0], [a, H + 13, z1], [e, H, z1], [e, H, z0], [0.35, 0.93, 0], roof); for (const [z, f] of [[z0, -1], [z1, 1]]) g.tri([a, H, z], [e, H, z], [a, H + 13, z], wall, [0, 0, f]); for (let q = 1; q < 6; q++) { const z = z0 + (z1 - z0) * q / 6; g.box(a - 0.4, H, z - 0.5, a + 0.2, H + 13, z + 0.5, low); } }
+  for (const [z, f] of [[z0, -1], [z1, 1]]) { for (const u of [-0.28, 0.28]) { const x = cx + u * (x1 - x0), w = Math.min(15, (x1 - x0) * 0.14); g.box(x - w, 0, z + f * 0.6 - 0.4, x + w, 27, z + f * 0.6 + 0.4, mat(c('#5f7f96'), 11)); for (const e of [-1, 1]) for (let k = 0; k < 6; k++) g.box(x + e * (w + 0.9) - 0.8, k * 4.5, z + f * 0.8 - 0.5, x + e * (w + 0.9) + 0.8, k * 4.5 + 4.5, z + f * 0.8 + 0.5, k % 2 ? c('#1b1b1b') : c('#f2c12e')); } for (let k = 0; k < 6; k++) { const x = x0 + (x1 - x0) * (k + 0.5) / 6; g.box(x - 4, 32, z + f * 0.2 - 0.3, x + 4, 38, z + f * 0.2 + 0.3, glass); } tvBoard(ch, N[0], N[1], 'hieu', cx, 28.5, z + f * 1.4, 0, f, Math.min(52, (x1 - x0) * 0.62), Math.min(13, (x1 - x0) * 0.155)); }
+  const px = x1 - 12, pz = z0 + 14, top = H + 62 + (b.fac % 3) * 16; for (let k = 0, y = H - 1; y < top; k++, y += 12) g.cyl(px, pz, y, Math.min(top, y + 12), 5 - k * 0.22, 14, k % 2 ? c('#e8e4da') : c('#b8352a'), c('#2a2623')); for (const w of [0.3, 0.6]) { const z = z0 + (z1 - z0) * w; g.cyl(x0 + 14, z, H + 4, H + 22, 3.4, 10, [0.72, 0.74, 0.76, 18]); g.cone(x0 + 14, z, H + 22, H + 25, 3.8, 10, [0.6, 0.62, 0.64, 18]); }
 }
 /* =========================================================
    Audio, input, HUD, screens, main loop
