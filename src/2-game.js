@@ -703,6 +703,8 @@ function aiChase(v, dt, T) {
     const nar = pro ? proNarrow(v.x, v.y) : 0;
     const tg = pursue(v, ai.cpts, pro ? Math.min(nar ? 90 : 170, (nar ? 30 : 40) + Math.abs(vf) * (nar ? 0.2 : 0.3)) : 50 + Math.abs(vf) * 0.25); tx = tg.x; ty = tg.y;
   }
+  // the player's own men wedged against a wall: a way out worked out first (6k-ride.js)
+  if (T && rudeDriver(v) && rideUnwedge(v, dt, tx, ty)) return;
   if (ai.revT > 0) {
     ai.revT -= dt;
     // expert: never backs into a wall, a post or a tree either; stops once the nose points far enough to get by
@@ -1866,6 +1868,7 @@ function contactsUpdate() {
     if (d < 40) {
       if (c.inside) continue;
       if (P.car && P.car.speed > 140) continue;
+      if (P.pass && G.waypoint && dist(G.waypoint.x, G.waypoint.y, c.x, c.y) > 120) continue;   // riding along to a marker further on: no job offer on the way past
       c.inside = true;
       if (TC.on || DP.on || DD.on || (SE.on && dist(P.x, P.y, SE.on.x, SE.on.y) < 260)) continue;   // no job offers popping up in the middle of a big event
       if (G.stars > 0) toast('Cắt đuôi cảnh sát trước rồi hãy nhận việc');

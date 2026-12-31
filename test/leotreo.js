@@ -6,13 +6,14 @@ const { openGame, checker } = require('./lib.js');
     const o = {}, run = (n, inp) => { for (let i = 0; i < n; i++) { Object.assign(IN, inp || {}); G.t += 1 / 60; if (P.active && !P.car) playerFoot(1 / 60, Object.assign({ mx: 0, my: 0 }, window.ctl || {})); elevUpdate(1 / 60); leoTick(1 / 60); } };
     G.state = 'play'; CUT.on = null; P.active = true; peds.length = 0; zombies.length = 0; cops.length = 0; for (const v of vehicles) if (v !== P.car) { v.x += 1e5; } P.hp = PLAYER_HP;
     const cr = leoCrates(); o.n = cr.length;
-    const street = k => { const q = cr[k]; for (let a = 0; a < 6.2; a += Math.PI / 4) { let p = q.z, bad = false; const ca = Math.cos(a), sa = Math.sin(a); for (let d = 4; d < 260; d += 2) { const f = leoTop(q.x + ca * d, q.y + sa * d); if (Math.abs(p - f) > LEO_MAX) { bad = true; break; } p = f; const x = q.x + ca * (d + 9), y = q.y + sa * (d + 9); if (f < 1 && !solidAt(x, y) && !solidAt(x + ca * 6, y + sa * 6) && leoTop(x, y) < 1) return [x, y, a + Math.PI]; } } return null; };
+    // whole: roofs all the way, no gap between two houses to fall into
+    const street = (k, whole) => { const q = cr[k]; for (let a = 0; a < 6.2; a += Math.PI / 4) { let p = q.z, bad = false; const ca = Math.cos(a), sa = Math.sin(a); for (let d = 4; d < 260; d += 2) { const f = leoTop(q.x + ca * d, q.y + sa * d); if (Math.abs(p - f) > LEO_MAX) { bad = true; break; } p = f; const x = q.x + ca * (d + 9), y = q.y + sa * (d + 9); if (whole && f < 1 && leoTop(x, y) >= 1) { bad = true; break; } if (f < 1 && !solidAt(x, y) && !solidAt(x + ca * 6, y + sa * 6) && leoTop(x, y) < 1) return [x, y, a + Math.PI]; } } return null; };
     o.reach = cr.filter((q, k) => street(k)).length;
     // ---- up to a crate
-    let k = -1, st = null; for (let i = 0; i < cr.length && k < 0; i++) { st = street(i); if (st) k = i; } const q = cr[k];
+    let k = -1, st = null; for (let i = 0; i < cr.length && k < 0; i++) { st = street(i, true); if (st) k = i; } const q = cr[k];
     const face = () => { P.a = Math.atan2(q.y - P.y, q.x - P.x); };
     P.x = st[0]; P.y = st[1]; P.ez = 0; P.z = 0; P.vx = P.vy = 0; face(); window.ctl = {}; const m0 = G.money, v0 = CHE.m.reduce((a, b) => a + b, 0); let most = 0, up = 0;
-    for (let s = 0; s < 40 && LEO.got[q.id] === undefined; s++) {
+    for (let s = 0; s < 70 && LEO.got[q.id] === undefined; s++) {
       face(); const d = [Math.cos(P.a), Math.sin(P.a)]; window.ctl = { mx: d[0], my: d[1], jump: false }; run(14); const w = LEO.on ? leoWall(d[0], d[1]) : leoWall(d[0], d[1]);
       if (w && w[1] <= LEO_MAX) { P.jumpHeld = false; window.ctl.jump = true; run(1); window.ctl.jump = false; if (LEO.cl) up++; for (let i = 0; i < 600 && LEO.cl; i++) run(1); } most = Math.max(most, P.ez);
     }

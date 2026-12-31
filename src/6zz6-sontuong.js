@@ -11,7 +11,7 @@ function tagInit() {
   const keep = homeKeep().concat(CL.V); TAGS.list.length = 0;
   for (const z of ZONES) {
     const got = [];
-    for (let ring = 0; ring < 7 && got.length < TAG_N; ring++) for (let k = 0; k < 16 && got.length < TAG_N; k++) {
+    for (let ring = 0; ring < 12 && got.length < TAG_N; ring++) for (let k = 0; k < 16 && got.length < TAG_N; k++) {
       const a = (k + ring * 0.37) / 16 * TAU, x0 = z.cx + Math.cos(a) * (40 + ring * 62), y0 = z.cy + Math.sin(a) * (40 + ring * 62);
       if (zoneAt(x0, y0) !== z || solidAt(x0, y0)) continue; const r = regionAtPoint(x0, y0); if (!r || !r.loop || r.type !== 'block' && r.type !== 'downtown') continue;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {

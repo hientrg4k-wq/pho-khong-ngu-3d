@@ -70,7 +70,7 @@ for (const k in SAY) {
   if (T) SAY[k] = SAY[k].concat(m[1] === 'War' ? T.slice(0, 8) : T);
 }
 
-function gangLook(def) { return { shirt: def.shirt, pants: def.pants, skin: pick(SKINS), hair: pick(HAIRS), hat: false }; }
+function gangLook(def) { return bvDress(def, { shirt: def.shirt, pants: def.pants, skin: pick(SKINS), hair: pick(HAIRS), hat: false }); }   // (6zzf2-bangviet.js: each gang's own way of dressing)
 function copLook() { return sfDress({ shirt: '#24406e', pants: '#1a2236', skin: pick(SKINS), hair: '#111', hat: false }, true); }   // 3l-body.js: Sketchfab body in uniform
 const gangAlive = list => list.filter(e => e.state !== 'down' && !e.gone);
 
@@ -556,7 +556,7 @@ function drawGangs3() {
     if (e.inCar || !inView(e.x, e.y, 30) || !ciSeen(e)) continue;
     const down = e.state === 'down' || e.knockT > 0, moving = Math.hypot(e.vx, e.vy) > 8;
     const gave = e.state === 'surrender', ran = e.state === 'run';
-    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { cap: !e.boss && !e.noCap, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
+    const o = Object.assign(heldWeapon(down || gave || ((e.state === 'hang' || e.state === 'boss') && !e.crew.clash) ? null : e.weapon, e.swingT / 0.24), WEAP[e.weapon].blade ? dvOf(e) : null, { cap: !e.boss && !e.noCap && !e.look.bare, capCol: e.capCol || (e.crew ? e.crew.def.cap : '#1b2742'), emo: down ? 'sad' : gave || ran ? 'scared' : e.state === 'fight' || e.state === 'hunt' ? 'angry' : 'calm' });
     if (gave) o.act = 'hands';
     if (e.boss) o.scale = 1.1;
     o.fall = fallOf(e, down); if (e.crouch && !down) o.crouch = true;
@@ -566,6 +566,7 @@ function drawGangs3() {
     o.ez = e.ez || 0; o.hp = e.hp;
     if (!down && puffing(e)) { o.act = 'puff'; o.up = 0; }
     const yd = down ? null : cbPose(e); if (yd) { o.act = yd.act; o.job = 'job'; o.tm = G.t + e.phase; if (yd.sit) { o.y = yd.sofa ? CL_SIT_SOFA : CL_SIT; o.fl = 0; o.vary = o.see = false; } }
+    else if (!down && !moving && !o.act && !o.gun) { const id = bvIdle(e); if (id) { o.act = id; o.job = 'job'; o.tm = G.t + e.phase; } }   // a crew standing about: smoking, chatting, a drink
     person(e.look, e.x, e.y, e.a, down ? 'down' : yd && yd.sit ? 'pass' : 'walk', e.phase, moving && !down, o);
     qPush(dq, e.x, o.ez + 0.5, e.y, 0, 15, 15, ...atCell(AT.shadow), 0, 0, 0, shadowA);
   }

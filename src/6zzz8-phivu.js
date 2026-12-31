@@ -183,7 +183,7 @@ function heiSplit(m) {
   });
 }
 // left without their share: they come after the player
-function heiTurn(m, L) { const s = freeSpotNear(P.x, P.y, 200, 420, true); if (!s) return; const c = spawnCrew(s.x, s.y, GANG_DEFS[(G.gang + 1 + GANG_DEFS.length) % GANG_DEFS.length], L.length); if (c && c.members) { c.members.forEach((e, i) => { if (L[i]) { e.name = L[i].name; e.look = L[i].look; } }); m.foe = c; Object.assign(c, { moveT: 1e9, home: null, called: true }); gangProvoke(c); toast(L[0].name + ': "Tính chơi bẩn hả? Đứng lại!"', 4); } }
+function heiTurn(m, L) { const s = freeSpotNear(P.x, P.y, 200, 420, true) || freeSpotNear(P.x, P.y, 260, 420, false); if (!s) return; const c = spawnCrew(s.x, s.y, GANG_DEFS[(G.gang + 1 + GANG_DEFS.length) % GANG_DEFS.length], L.length); if (c && c.members) { c.members.forEach((e, i) => { if (L[i]) { e.name = L[i].name; e.look = L[i].look; } }); m.foe = c; Object.assign(c, { moveT: 1e9, home: null, called: true }); gangProvoke(c); toast(L[0].name + ': "Tính chơi bẩn hả? Đứng lại!"', 4); } }
 function heiEnd(m) {
   const L = (m.gang || []).filter(e => mates.includes(e)); if (L.length) { fadeFlash(); for (const e of L) { if (e.inCar && e.inCar.passenger && e.inCar.passenger.mate === e) e.inCar.passenger = null; mates.splice(mates.indexOf(e), 1); } mates.forEach((e, i) => { e.slot = i; }); }
   if (m.car) { m.car.crew = 0; if (P.car !== m.car) m.car.keep = false; else { const v = m.car; setTimeout(() => { v.keep = false; }, 60000); } }

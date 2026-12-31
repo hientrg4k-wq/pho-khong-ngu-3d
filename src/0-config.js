@@ -85,6 +85,8 @@ const GAME_CONFIG = Object.freeze({
   // Băng đảng ngoài phố. onlyBack: chỉ đánh khi người chơi (hoặc đồng đội) đánh người của họ trước;
   // va vào, chĩa súng, lấy xe, vào nhà, xịt tường thì họ chỉ nói. Cảnh đánh nhau trong nhiệm vụ giữ nguyên.
   // hq: ô phố của bốn trụ sở [cột, hàng, mép trên T / mép dưới B]. gap: hai nhóm khác băng đi tuần cách nhau ít nhất.
+  // xe đàn em bị kẹt: đứng im bao lâu thì tính đường thoát, chạy chậm tới tốc độ nào khi thoát
+  convoy: Object.freeze({wedgeT:2, wedgeSpeed:70}),
   gangs: Object.freeze({
     onlyBack:true, grumble:8, gap:700,
     hq:Object.freeze([[2, 1, 'B'], [11, 11, 'B'], [11, 2, 'T'], [2, 12, 'B']])

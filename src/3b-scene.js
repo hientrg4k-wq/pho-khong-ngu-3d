@@ -153,11 +153,12 @@ function drawGlyphShape(c, kind) {
 function glyph(c, kind, x, y, s) { c.save(); c.translate(x, y); c.scale(s, s); drawGlyphShape(c, kind); c.restore(); }
 
 /* ---------- sign atlas (shop boards and civic letters) ---------- */
-const SIGN_H = 4096, SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
+const SIGN_H = 4096 + (LOWEND ? 852 : 1704), SIGN3 = { c: null, g: null, x: 0, y: 0, row: 0, list: [], map: new Map() };
 function signSlot(text, color, kind) {
   const key = kind + '|' + text + '|' + color;
   let s = SIGN3.map.get(key);
   if (s) return s;
+  if (TV_SLOT[kind]) { s = tvSlot(text, color, kind); SIGN3.map.set(key, s); SIGN3.list.push(s); return s; }   // (3y7-nhaviet.js)
   const w = kind === 'label' ? 512 : 256, h = kind === 'label' || kind === 'tem' ? 96 : 64;
   if (SIGN3.x + w > 2048) { SIGN3.x = 0; SIGN3.y += SIGN3.row; SIGN3.row = 0; }
   s = { text, color, kind, x: SIGN3.x, y: SIGN3.y, w, h, u0: SIGN3.x / 2048, v0: SIGN3.y / SIGN_H, u1: (SIGN3.x + w) / 2048, v1: (SIGN3.y + h) / SIGN_H };
@@ -215,7 +216,7 @@ function paintShopFascia(g,s) {
   if(!enamel) {g.fillStyle='#0b0b0ad9';g.fillText(t,center+1.3,28.6);}
   g.fillStyle=ink;g.fillText(t,center,27);
   g.font='bold 8px Arial,sans-serif';g.fillStyle=trim;
-  const caption=garage?'DỊCH VỤ  •  PHỤ TÙNG':tea?'MỞ CỬA MỖI NGÀY':'KÍNH CHÀO QUÝ KHÁCH';
+  const caption='ĐC: SỐ '+(1+id%198)+'  •  '+(garage?'DỊCH VỤ - PHỤ TÙNG':tea?'MỞ CỬA MỖI NGÀY':'KÍNH CHÀO QUÝ KHÁCH')+'  •  ĐT: 0900 000 '+(100+id%900);
   g.fillText(caption,center,50,max);
   for(const x of [7,W-7]) for(const y of [7,H-7]){
     g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-1,y,2.6,2.6);
@@ -228,11 +229,13 @@ function paintShopFascia(g,s) {
 }
 
 function paintSigns() {
-  if (!SIGN3.c) { SIGN3.c = cnv(2048, SIGN_H); SIGN3.g = SIGN3.c.getContext('2d'); }
-  const g = SIGN3.g; g.clearRect(0, 0, 2048, SIGN_H);
+  // a phone whose largest texture is shorter than the sheet gets it squeezed; the uv are fractions, so nothing else changes
+  const H = Math.min(SIGN_H, gl.getParameter(gl.MAX_TEXTURE_SIZE)); if (!SIGN3.c) { SIGN3.c = cnv(2048, H); SIGN3.g = SIGN3.c.getContext('2d'); }
+  const g = SIGN3.g; g.setTransform(1, 0, 0, H / SIGN_H, 0, 0); g.clearRect(0, 0, 2048, SIGN_H);
   for (const s of SIGN3.list) {
     g.save(); g.translate(s.x, s.y);
-    if (s.kind === 'ben') benEnamel(g,s);
+    if (s.tv) tvPaint(g, s);
+    else if (s.kind === 'ben') benEnamel(g,s);
     else if (s.kind === 'tem') {   // stencil on paper: two lines split at | (6zn-phoviet.js)
       g.fillStyle = s.color; g.textAlign = 'center'; g.textBaseline = 'middle';
       s.text.split('|').forEach((t, k) => { let fs = k ? 34 : 40; g.font = 'bold ' + fs + 'px Arial, sans-serif'; const tw = g.measureText(t).width; if (tw > s.w - 10) fs = fs * (s.w - 10) / tw; g.font = 'bold ' + fs.toFixed(1) + 'px Arial, sans-serif'; g.fillText(t, s.w / 2, k ? 70 : 28); });
@@ -367,7 +370,7 @@ function buildCity() {
   buildFlyovers(); buildDeo();   // cầu vượt (3s-elev.js)
   buildCapLots();
   buildLandmarks();
-  buildCityLife(); buildPlaces(); buildPhoViet(); buildXom(); buildNguoiViet(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong(); buildChoNoi(); buildBauTroi(); buildChuyenMa();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
+  buildCityLife(); buildPlaces(); buildPhoViet(); buildXom(); buildNguoiViet(); buildViaHe(); buildBanSac(); buildKhuMoi(); buildQuanDoi(); buildNhapNgu(); buildThatViet(); prHouses(); prStreets(); buildRung(); buildPhoChoi(); buildCanCu(); buildTau(); buildLeHoi(); buildHangDong(); buildChoNoi(); buildBauTroi(); buildChuyenMa();     // quán nhậu, karaoke, phố đèn đỏ, chợ (6zj-citylife.js)   // tháp chuông, đình làng, vòng quay (6zc-regjobs.js)
   buildDoXe(); buildTranhTuong();   // car parks, painted walls (3y5-baixe.js)
   benStreet();
   khLeaves(); buildTrees(); buildLamps(); buildSignals();
@@ -524,6 +527,7 @@ function buildBuilding(b) {
   const wallC = rgb01(b.wall), roofC = rgb01(b.roof);
   const ou = (b.seed >>> 3) % 8;
   if (b.open) { buildHome(b); return; }   // a house you can walk into (6zl-homes.js)
+  if (b.kind === 'xuong') { bsFactory(b, ch); return; }   // a workshop (6zo3-bansac.js)
   if (b.kind === 'stadium') { buildStadium(b, ch); return; }
   if (b.kind === 'pagoda') { buildPagoda(b, ch); return; }
   if (b.kind === 'choi') { bxBooth(b, S, ch); return; }   // the booth of a car park (3y5-baixe.js)

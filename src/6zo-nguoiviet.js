@@ -38,7 +38,7 @@ function vnDress(k) {
   const skin = pick(SKINS), hair = pick(HAIRS);
   if (k === 'aodai') { const c = TET.on && Math.random() < 0.6 ? pick(['#d62839', '#f4c542', '#e85d75']) : pick(NV_DAI); return Object.assign(fitLook('nu_ao_dai'), { shirt: c, pants: c === '#f6f4ee' ? '#f6f4ee' : pick(['#f6f4ee', '#1b1b1f']), hat: Math.random() < 0.35 }); }
   if (k === 'xeom') return Object.assign(fitLook('nam_xe_om'), { skin });
-  if (k === 'old') return { shirt: pick(['#e9e4d8', '#b8c4c9', '#d8cdb0', '#8fa08a']), pants: pick(['#4a4a4a', '#6d6250', '#2c3e50']), skin, hair: pick(['#e6e6e6', '#cfcfcf', '#9a9a9a']), hat: false };
+  if (k === 'old') { const ba = Math.random() < 0.45, g = pick(['#e6e6e6', '#cfcfcf', '#9a9a9a']); return { rpn: ba ? 'claudia' : 'tuan', fem: ba, ao: { toc: ba ? 13 : 11, col: g }, shirt: pick(['#e9e4d8', '#b8c4c9', '#d8cdb0', '#8fa08a']), pants: pick(['#4a4a4a', '#6d6250', '#2c3e50']), skin, hair: g, hat: false }; }
   return { shirt: pick(NV_BABA), pants: '#17171a', skin, hair, hat: true, fem: true };
 }
 
@@ -101,6 +101,7 @@ function buildNguoiViet() {
 
 /* ---------- who is there and what they do ---------- */
 function nvStaff(V) {
+  if (VH_KIND[V.nv]) { vhStaff(V); return; }   // (6zo2-viahe.js)
   const outA = Math.atan2(V.ny, V.nx), D = (role, u, w, a, o, k) => { const p = clAdd(V, role, u, w, a, o); if (k) p.look = vnDress(k); return p; };
   if (V.nv === 'co') {
     D('co', -6.8, -6, clFaceTo(V, -6.8, -6, 0, -6), { sit: true, sy: CL_SIT_LOW }, 'old'); D('co', 6.8, -6, clFaceTo(V, 6.8, -6, 0, -6), { sit: true, sy: CL_SIT_LOW }, 'old');
@@ -114,6 +115,7 @@ function nvStaff(V) {
 }
 function nvJob(p, J, dt) {
   const V = J.V; if (V.k !== 'nv') return false;
+  if (VH_KIND[V.nv]) return vhJob(p, J, dt);
   if (J.hop > 0) { J.hop -= dt; J.y = Math.max(0, Math.sin(Math.max(0, J.hop) / 0.35 * Math.PI) * 1.3); }
   if (J.t > 0) return true;
   const near = clNearPlayer(p, 110);
@@ -148,11 +150,13 @@ function nguoiVietUpdate(dt) { if (!NV.on) return; for (const V of NV.stands) if
 const NV_RONG_MENU = [['Gói xôi lạc', 15000, 0.2], ['Bánh rán nóng', 10000, 0.12], ['Bát tào phớ', 12000, 0.15]];
 function nvRongNear() { if (!P.active || P.car || P.downT > 0 || G.over || ZG.on || CLP.sit) return null; let b = null, bd = 20 * 20; for (const p of NV.rong) { const d = dist2(p.x, p.y, P.x, P.y); if (d < bd && p.state !== 'down') { bd = d; b = p; } } return b; }
 function nvHint(V) {
+  if (VH_KIND[V.nv]) return vhHint(V);
   if (V.nv === 'co') return clKey() + 'NGỒI XEM CỜ, MÁCH NƯỚC'; if (V.nv === 'cau') return clKey() + 'VÀO ĐÁ CẦU CÙNG';
   if (V.nv === 'xeom') return clKey() + 'NHẬN CHẠY XE ÔM'; if (V.nv === 'banhmi') return clKey() + 'MUA BÁNH MÌ, HOẶC ĐỨNG BÁN HỘ';
   return tetVHint(V);
 }
 function nvAction(V) {
+  if (VH_KIND[V.nv]) { vhAction(V); return; }
   if (V.nv === 'co') {
     storyChoice('BÀN CỜ TƯỚNG', 'Hai cụ đang căng thẳng. Mách nước không?', ['Mách cho cụ bên trái', 'Mách cho cụ bên phải', 'Đánh cược ván này (20.000₫)', 'Chỉ đứng xem'], i => {
       const ps = V.peds.filter(p => p.job && p.job.role === 'co');
@@ -238,7 +242,7 @@ function nvModels() {
   add('bong', g => { const c = ['#ff4d6d', '#ffd23e', '#3ec1ff', '#7ee06b', '#c77dff', '#ff8a3d'].map(r); for (let k = 0; k < 22; k++) { const t = k * 2.4, q = 2 + (k % 5) * 1.6, x = -8 + Math.cos(t) * q, z = Math.sin(t) * q, y = 22 + (k * 7 % 11); g.ico(x, y, z, 2.2, c[k % 6], 1.1); if (k % 3 === 0) sBeam(g, [-8, 9, 0], [x, y - 2, z], 0.08, white); } });
   add('mi', g => { g.box(-13, 7.6, -5, -3.4, 9.6, 5, r('#c9302c'), undefined, true); for (const x of [-12.8, -3.8]) for (const z of [-4.8, 4.6]) g.box(x, 9.6, z, x + 0.25, 15, z + 0.25, r('#c8ced2')); g.box(-13, 15, -5, -3.4, 15.6, 5, r('#f2b632'), undefined, true); for (let k = 0; k < 8; k++) g.box(-12.2 + (k % 4) * 2.1, 9.6 + (k >> 2) * 1.2, -4, -10.6 + (k % 4) * 2.1, 10.7 + (k >> 2) * 1.2, 4, r(k % 2 ? '#d99a45' : '#c98634')); });
   add('chieu', g => { for (let k = 0; k < 7; k++) { const z = -4.5 + (k % 4) * 3, y = 9.6 + (k >> 2) * 3; tube(g, [-19, y, z], [5 - (k % 2), y, z], 1.4, 1.4, 8, r(['#d63a2f', '#d9b36a', '#3fae5a', '#e8dcb8'][k % 4])); } for (const x of [-14, -5]) g.box(x, 8, -6.4, x + 0.4, 14.4, 6.4, r('#2b2b2f')); });
-  tetModels(add);
+  tetModels(add); vhModels(add); bvModels(add); bsModels(add);
 }
 const _nvw = [1, 1, 1];
 function nvDraw() {
@@ -250,5 +254,5 @@ function nvDraw() {
     const S = V.cau, ps = V.peds.filter(p => p.job && p.job.role === 'cau'), A = ps[S.i], B = ps[S.j]; if (!A || !B) continue;
     const t = clamp(S.t, 0, 1), fx = p => p.x + Math.cos(p.a) * 2.5, fy = p => p.y + Math.sin(p.a) * 2.5; push('cau', lerp(fx(A), fx(B), t), S.t < 0 ? 0.4 : 3 + Math.sin(t * Math.PI) * 17, lerp(fy(A), fy(B), t), G.t * 5, 0, 0, 1.3);
   }
-  tetDraw(push);
+  tetDraw(push); vhDraw(push); bvDraw(push); bsDraw(push);
 }

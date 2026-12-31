@@ -111,7 +111,7 @@ function cbStand(e, dt) {
 }
 // how they are drawn there (drawGangs3)
 const cbPose = e => e.yd && e.ydOn && e.state === 'hang' && !e.tgt && !(e.knockT > 0) && !e.crew.war && !e.crew.clash && e.crew.hate <= 0 ? e.yd : null;
-function cbSeat(c, posts) { const free = posts.filter(q => !gangers.some(e => e.yd === q && !e.gone && e.state !== 'down')); for (const e of c.members) { const q = free.splice(Math.floor(Math.random() * free.length), 1)[0]; if (!q) break; e.yd = q; e.x = q.x; e.y = q.y; e.a = q.a; e.ydOn = true; } }
+function cbSeat(c, posts) { const free = posts.filter(q => !gangers.some(e => e.yd === q && !e.gone && e.state !== 'down')); for (const e of c.members) { const own = free.filter(q => q.bv), q = free.splice(own.length ? free.indexOf(own[0]) : Math.floor(Math.random() * free.length), 1)[0];   /* the gang's own corner (6zzf2) fills first */ if (!q) break; e.yd = q; e.x = q.x; e.y = q.y; e.a = q.a; e.ydOn = true; } }
 // the guards and the men in the yard of an HQ the camera is near (hqUpdate, 6f-hq.js): four at the gate, two groups inside
 function cbCrews(H) {
   const C = H.cb, have = GANG.crews.filter(c => c.hq === H && !c.inn), want = LOWEND ? 2 : 3;
@@ -127,7 +127,7 @@ function cbUpdate(dt) {
     C.v = C.v.filter(v => { if (vehicles.includes(v) && !v.dead && v.driver !== 'player') return true; if (v.driver === 'player' && dist(P.x, P.y, C.cx, C.y0) < 500) { v.keep = false; const c = GANG.crews.find(c => c.hq === C.H && !friendlyCrew(c) && c.hate <= 0); if (c) gangIrk(c, 'gangLook'); } return false; });
     if (d > 1500) { for (const v of C.v) { const i = vehicles.indexOf(v); if (i >= 0 && !inView(v.x, v.y, 60)) removeVehicle(i); } if (d > 1700) C.v = []; C.filled = false; continue; }
     if (C.filled || d > 1200 || !HQ.guard || tcFallen(C.i)) continue; C.filled = true;
-    C.carAt.slice(0, LOWEND ? 1 : CB.cars).forEach((q, k) => { const t = [['sedan', 'sedan_l'], ['sport', 'sport_az'], ['moto', 'moto_pk']][(k + C.i) % 3], v = makeVehicle(t[0], q.x, q.y, q.a, { role: 'parked', sleep: true, model: t[1], color: C.H.def.shirt }); v.keep = true; v.tuned = true; C.v.push(v); });
+    C.carAt.slice(0, LOWEND ? 1 : CB.cars).forEach((q, k) => { const t = BV_K[C.i].xe[k % 3], v = makeVehicle(t[0], q.x, q.y, q.a, { role: 'parked', sleep: true, model: t[1], color: C.H.def.shirt }); v.keep = true; v.tuned = true; C.v.push(v); });
   }
   // the extra men of the bike yard: two groups at the tables and round the fire, on top of the one that rides out (lotUpdate)
   const B = BIKE_LOT, far = dist(cam.x, cam.y, B.cx, B.cy);
@@ -213,7 +213,7 @@ function buildCanCu() {
     for (const s of [-1, 1]) { cy('solid', s * 56, 16, 0, 60, 0.7, steel, 8); B('solid', s * 56 + (s > 0 ? 0.7 : -20.7), s * 56 + (s > 0 ? 20.7 : -0.7), 15.8, 16.2, 46, 59, rgb01(C.H.def.shirt)); B('solid', s * 56 + (s > 0 ? 0.7 : -20.7), s * 56 + (s > 0 ? 20.7 : -0.7), 15.7, 16.3, 51, 54, tag); }
     for (const [u, w] of [[-W + 14, D * 0.5], [W - 60, 24], [-W + 13, D - 30], [W - 14, D * 0.62]]) { B('solid', u - 6, u + 6, w - 6, w + 6, 0, 4, w2); cy('solid', u, w, 4, 14, 0.9, rgb01('#6a4a30'), 6); ico('solid', u, 20, w, 8, rgb01('#4c7a38'), 1.1); ico('solid', u + 3, 27, w - 2, 5.6, rgb01('#5c8d40'), 1); }
   }
-  buildBaiXe();
+  buildBaiXe(); buildBangViet();
 }
 // what the wider Trẻ Trâu yard adds to its mesh (buildLand draws the ground, the walls, the slots, the shed and the sign)
 function buildBaiXe() {

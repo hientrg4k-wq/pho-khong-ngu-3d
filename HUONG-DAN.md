@@ -682,6 +682,8 @@ Esc (điện thoại: ✕ góc dưới trái) để thôi hát/nhảy. Đang b�
 
 ### Người và xe
 - **Bà bán hàng rong** gánh hàng đi dọc phố, vừa đi vừa rao. Lại gần bấm **G** để mua xôi, bánh rán, tào phớ (hồi máu).
+- **Quán ăn, bia hơi, cà phê cóc, xe nước mía, xe trái cây trên vỉa hè:** lại gần bấm **G** để mua, ăn uống xong hồi máu. Mỗi khu bán một món riêng: phố cổ có phở bò, trung tâm có hủ tiếu, ven sông có bánh xèo.
+- **Trụ sở băng đảng** mỗi nơi một kiểu: Hắc Long chơi bi-a, Rắn Lục nằm võng uống rượu rắn, Hổ Vàng nuôi gà chọi, Bạch Ưng hát karaoke.
 - **Bàn cờ tướng:** bấm **G** để mách nước hoặc đánh cược một ván.
 - **Nhóm đá cầu** (sáng sớm và chiều): bấm **G** vào đá cùng. Chọn đúng kiểu đỡ, đủ 6 quả được thưởng 30.000₫.
 - **Xích lô, xe ba gác, xe máy chở hàng** chạy trên phố. Có xích lô đỗ sẵn ở một số bãi xe ôm, lên lái được.

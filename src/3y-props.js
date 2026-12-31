@@ -99,7 +99,11 @@ function prFront(name) {
   // the edge the awning hangs from: the nearest surface between 2.5 and 3 m up, over the middle of the front
   const row = []; for (let i = Math.floor(W * 0.2); i < W * 0.8; i++) { let d = 1e6; for (let j = 25; j < 31; j++) d = Math.min(d, z[j * W + i]); row.push(d); }
   row.sort((a, b) => a - b);
-  return (PR_F[name] = { spots, aw: row[row.length >> 1] - row[0] < 0.25 ? row[0] : null, ground: (() => { let d = 1e6; for (let j = 1; j < 12; j++) for (let i = 1; i < W - 1; i++) d = Math.min(d, z[j * W + i]); return d; })() });
+  // balconies: a front edge (the rail) with the wall well behind it a metre higher up
+  const mid = j => { const L = []; for (let i = Math.floor(W * 0.2); i < W * 0.8; i++) L.push(z[j * W + i]); L.sort((a, b) => a - b); return L[L.length >> 1]; }, bal = [];
+  for (let j = H - 14; j > 34; j--) { const a = mid(j), b = mid(j + 11); if (a < 1e5 && b < 1e5 && b - a > 0.4 && b - a < 2.2) { bal.push({ y: (j + 1) / 10, d: a, back: b }); j -= 22; } }
+  let up = 1e6; for (let j = 37; j < Math.min(62, H); j++) for (let i = 0; i < W; i++) up = Math.min(up, z[j * W + i]);
+  return (PR_F[name] = { bal, up, spots, aw: row[row.length >> 1] - row[0] < 0.25 ? row[0] : null, ground: (() => { let d = 1e6; for (let j = 1; j < 12; j++) for (let i = 1; i < W - 1; i++) d = Math.min(d, z[j * W + i]); return d; })() });
 }
 const PR_AWN = ['#b8352c', '#1f6b3a', '#24518f', '#c9782a', '#7d8a90', '#a3a9ac', '#8a3a2a'];
 const PR_TRADE = [['TẠP HÓA', '#d23b2f'], ['CẮT TÓC NAM', '#1f5fb0'], ['SỬA XE MÁY', '#c98a14'], ['CƠM BÌNH DÂN', '#d2552a'], ['PHỞ BÒ', '#c23030'], ['BÚN CHẢ', '#1d7a44'], ['ĐIỆN NƯỚC', '#1f5fb0'], ['MAY ĐO', '#7a3f9a'], ['PHOTOCOPY', '#1f5fb0'], ['NHÀ NGHỈ', '#1d7a44'], ['BIA HƠI', '#c98a14'], ['TRÀ ĐÁ', '#1d7a44'], ['CẦM ĐỒ', '#c23030'], ['KHÓA - CHÌA', '#1f5fb0'], ['RỬA XE', '#1f5fb0'], ['GIẶT LÀ', '#2d7fa8'], ['HOA TƯƠI', '#b83c7a'], ['BÁNH MÌ', '#c98a14'], ['THUỐC TÂY', '#1d7a44'], ['KIM KHÍ', '#4a5058']];
@@ -176,7 +180,7 @@ function prHouses() {
       // the shop's board over it
       let board;
       if (!o.sign && rnd() < 0.85) {
-        board = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)];
+        board = PR_TRADE[Math.floor(rnd() * PR_TRADE.length)]; board = tvTrade(h.x, h.z, mulberry32(o.sd >>> 0)) || board;
         if (!cafe) prBoard(SG, board[0], board[1], Q(0, 0.5, y + 1.2), r, f, Math.min(wd * 1.9, 40));
       }
       if (Math.abs(F.ground - aw) * h.sF <= 3.75 && ((o.sd & 12) === 4 || dist2(h.x, h.z, START.x, START.y) < 640 * 640))
@@ -184,6 +188,7 @@ function prHouses() {
       if (benWeight(h.x,h.z) > .72 && !o.quiet && Math.abs(F.ground-aw)*h.sF <= 2.4)
         benWindow(SG,Q,wd,o.sd>>>0);
     }
+    tvHouse(h, { F, W, SG, aw, hw, shop });   // Vietnamese detail and signs (3y7-nhaviet.js)
     // in front of the door: pots, a chair, boxes
     const g = W(0, 0, Math.min(F.ground, aw === null ? 1e6 : F.ground)), at = (u, w) => [g[0] + r[0] * u * h.sR * hw + f[0] * w, g[2] + r[1] * u * h.sR * hw + f[1] * w];
     const put = (nm, u, w, k, a) => { const q = at(u, w); if (!PV.asphalt(q[0], q[1])) prPut(nm, q[0], groundZ(q[0], q[1]), q[1], a === undefined ? rnd() * TAU : a, k); };
@@ -205,7 +210,7 @@ function roofAt(h, x, z) {
 }
 // a painted sheet-metal shop board: p the middle of its foot, r along it, f outward
 function prBoard(g, text, col, p, r, f, w) {
-  const s = signSlot(text, col, 'shop'), h = w / 4, t = 1, B = (u, y, o) => [p[0] + r[0] * u + f[0] * o, p[1] + y, p[2] + r[1] * u + f[1] * o], a = -w / 2, b = w / 2, fr = [0.55, 0.56, 0.58, 18];
+  const s = signSlot(text, col, TV_TRADES.has(text) ? 'hieu' : 'shop'), h = w / 4, t = 1, B = (u, y, o) => [p[0] + r[0] * u + f[0] * o, p[1] + y, p[2] + r[1] * u + f[1] * o], a = -w / 2, b = w / 2, fr = [0.55, 0.56, 0.58, 18];
   // r points right as seen from inside: from the street it runs right to left
   g.sign.quad(B(b, 0, t + 0.05), B(a, 0, t + 0.05), B(a, h, t + 0.05), B(b, h, t + 0.05), [f[0], 0, f[1]], [1, 1, 1], r[0] * -f[1] + r[1] * f[0] > 0 ? [s.u0, s.v1, s.u1, s.v1, s.u1, s.v0, s.u0, s.v0] : [s.u1, s.v1, s.u0, s.v1, s.u0, s.v0, s.u1, s.v0]);
   for (const [u0, u1, y0, y1] of [[a - 0.4, b + 0.4, -0.4, 0], [a - 0.4, b + 0.4, h, h + 0.4]]) { g.solid.quad(B(u0, y1, 0), B(u1, y1, 0), B(u1, y1, t), B(u0, y1, t), [0, 1, 0], fr); g.solid.quad(B(u0, y0, 0), B(u1, y0, 0), B(u1, y0, t), B(u0, y0, t), [0, -1, 0], fr); g.solid.quad(B(u0, y0, t), B(u1, y0, t), B(u1, y1, t), B(u0, y1, t), [f[0], 0, f[1]], fr); }

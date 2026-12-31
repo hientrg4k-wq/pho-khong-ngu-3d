@@ -114,7 +114,7 @@ function setGunAim(mode) {
 }
 function clearShot(x, y, t, owner) {
   const dx = t.x - x, dy = t.y - y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, mx = x + ux * 11, my = y + uy * 11;
-  if (ciWallT(x, y, ux, uy, 11) < 11) return false;   // the muzzle would be behind the wall
+  if (muzzleOut(x, y, ux, uy) < 10.9) return false;   // the muzzle would be behind the wall
   const maxT = wallDist(mx, my, ux, uy, d + 4);
   if (maxT < d - 20) return false;
   const h = rayHit(mx, my, ux, uy, maxT, owner || 'player');
@@ -228,7 +228,7 @@ function computeAim(c) {
   }
   P.aimYaw = ang;
   // where a shot would land now: the laser sight points there (a wall in the way stops it short)
-  const ca = Math.cos(ang), sa = Math.sin(ang), mx = P.x + ca * 11, my = P.y + sa * 11;
+  const ca = Math.cos(ang), sa = Math.sin(ang), ml = LEO.on ? 11 : muzzleOut(P.x, P.y, ca, sa), mx = P.x + ca * ml, my = P.y + sa * ml;
   const LS = LEO.on ? leoShot(mx, my, ca, sa, range, 'player') : null, maxT = LS ? LS[1] : wallDist(mx, my, ca, sa, range), h = LS ? LS[0] : rayHit(mx, my, ca, sa, maxT, 'player'), d = h ? h.t : maxT;
   P.aimX = mx + ca * d; P.aimY = my + sa * d; P.aimH = h ? 11 : 13;
   return ang;
@@ -259,14 +259,18 @@ function rayHit(ox, oy, dx, dy, maxT, owner) {
   if (owner === 'player' && NET.room) for (const r of NET.remotes.values()) if (r.mode === 'f' && !r.down) test('remote', r, r.x, r.y, 7);
   return best;
 }
+// how far in front of the shooter the bullet starts: at the muzzle, or short of a wall closer than that
+function muzzleOut(x, y, dx, dy) { return Math.max(0, solidRay(x, y, dx, dy, ciWallT(x, y, dx, dy, 12), true, 12, 0) - 1); }
+// a shot from a watchtower (h up) goes over low walls, not through a house
+function towerDist(x, y, dx, dy, range, h) { for (let t = 24; t < range; t += 12) if (heightAt(x + dx * t, y + dy * t) > h + GUN_Y) return t; return range; }
 function wallDist(x, y, dx, dy, range) {
   range = ciWallT(x, y, dx, dy, range);   // thin walls (6zzi-trongcancu.js)
-  for (let t = 10; t < range; t += 10) if (solidAt(x + dx * t, y + dy * t, true)) return t;
+  range = solidRay(x, y, dx, dy, range, true, 10, 0);   // the exact spot on the wall: a shop's wall is only 1 to 3 thick
   return HILL.open ? hillRay(x, y, dx, dy, range) : range;
 }
 // h: how high the shooter stands (a soldier on a watchtower fires over the walls)
 function shoot(x, y, ang, w, owner, h) {
-  const ca = Math.cos(ang), sa = Math.sin(ang), ml = Math.max(0, ciWallT(x, y, ca, sa, 12) - 1), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
+  const ca = Math.cos(ang), sa = Math.sin(ang), ml = muzzleOut(x, y, ca, sa), mx = x + ca * ml, my = y + sa * ml, mz = muzzleAt(x, y, ang, w.tip);
   h = h || 0;
   const gk = SUNG_N[w.name]; flashes.push({ x: mz.x, y: mz.y, life: 0.06, h, a: ang, s: gk ? gk.fl : 1, q: Math.random() });   // 6zzq-dasung.js
   // the spent case flies out to the right of the gun and bounces on the ground
@@ -274,7 +278,7 @@ function shoot(x, y, ang, w, owner, h) {
   let whiz = false;
   for (let p = 0; p < (w.pellets || 1); p++) {
     const a = ang + (Math.random() - 0.5) * 2 * (w.spread || 0), dx = Math.cos(a), dy = Math.sin(a);
-    const LS = LEO.on && owner === 'player' ? leoShot(mx, my, dx, dy, w.range, owner) : null, maxT = LS ? LS[1] : h > 0 ? w.range : wallDist(mx, my, dx, dy, w.range), hit = LS ? LS[0] : rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
+    const LS = LEO.on && owner === 'player' ? leoShot(mx, my, dx, dy, w.range, owner) : null, maxT = LS ? LS[1] : h > 0 ? towerDist(mx, my, dx, dy, w.range, h) : wallDist(mx, my, dx, dy, w.range), hit = LS ? LS[0] : rayHit(mx, my, dx, dy, maxT, owner), end = hit ? hit.t : maxT;
     tracers.push({ x0: mz.x, y0: mz.y, x1: mx + dx * end, y1: my + dy * end, life: 0.07, h, me: owner === 'player' });
     if (hit) applyHit(hit, w.dmg, dx, dy, owner);
     else if (end < w.range - 1) { const ex = mx + dx * end, ey = my + dy * end; sparks(ex, ey, 3); puff(ex - dx * 2, ey - dy * 2, '#b9b2a4'); sfxRicochet(ex, ey); if (owner === 'player' && !(h > 0)) sungWall(ex, ey, dx, dy, w, AIMPT.h); if (!(h > 0)) honBullet(mx, my, dx, dy, end, owner === 'player' && AIMPT.h ? AIMPT.h : GUN_Y + (elevLow(mx, my) || 0)); }

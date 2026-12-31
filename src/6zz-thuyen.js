@@ -28,6 +28,7 @@ function boatHit(x, y, r) {
   const put = (pen, nx, ny) => { if (pen > o.pen) { o.pen = pen; o.nx = nx; o.ny = ny; } };
   const D = seaD(x, y);
   if (D < BOAT_CLR + r) { const gx = seaD(x + 30, y) - seaD(x - 30, y), gy = seaD(x, y + 30) - seaD(x, y - 30), l = Math.hypot(gx, gy) || 1; put(BOAT_CLR + r - D, gx / l, gy / l); }
+  bsHit(x, y, r, put);   // stilt houses along the river (6zo3-bansac.js)
   if (inContent(x, y)) put(20, seaD(x + 60, y) > D ? 1 : -1, 0);
   for (const k of KARST) { const dx = x - k.x, dy = y - k.y, R = k.r * 1.04 + r; if (Math.abs(dx) < R && Math.abs(dy) < R) { const d = Math.hypot(dx, dy) || 1; if (d < R) put(R - d, dx / d, dy / d); } }
   for (const b of BOATS) { const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || 1; if (d < 34 + r) put(34 + r - d, dx / d, dy / d); }
