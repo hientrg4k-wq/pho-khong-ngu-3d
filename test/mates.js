@@ -128,9 +128,18 @@ const { openGame, checker } = require('./lib');
     const inn = walk(400, CAUSE[1] - 300, bx, by, 125); res.cityToBase = { x: Math.round(inn.x), y: Math.round(inn.y), inBase: inBase(inn.x, inn.y) };
     // draw the base
     G.clockLock = 12 * 60; P.x = BASE.gx; P.y = BASE.y1 + 120; P.a = -Math.PI / 2; CAM.yaw = -Math.PI / 2; step(30); render(); res.glErr = gl.getError();
+    // a car parked right across the line of fire: the teammate walks to where the shot is clear (no pushing at the car)
+    stopZombieNight(); zombies.length = 0; soldiers.length = 0; HQ.guard = false; TURF.on = false; clearGangs(); GANG.spawnT = 9999;
+    const n0 = nodes[nearestNode(START.x, START.y)]; P.x = n0.x; P.y = n0.y + 60; cam.x = P.x; cam.y = P.y; clear(500);
+    mates.length = 0; const q = makeAlly('mate', n0.x - 50, n0.y, { shirt: '#3a7bd5', pants: '#222', skin: '#e2b48c', hair: '#111', hat: false }, { name: 'Đệ', spd: 132, slot: 0 }); allyGive(q, 'rifle'); q.trait = 'xathu'; q.inf = true; mates.push(q);
+    makeVehicle('van', n0.x, n0.y, Math.PI / 2, { role: 'parked', sleep: true });
+    const zc = spawnZombie(n0.x + 60, n0.y, 'walker'); zc.spd = 0.1; zc.tgtT = 99; res.shut = !clearShot(q.x, q.y, zc, 'mate');
+    let tc = 0; for (; tc < 60 * 8 && zc.state !== 'dead' && zombies.includes(zc); tc++) { step(1); for (let k = vehicles.length - 1; k >= 0; k--) if (vehicles[k].type !== 'van' || vehicles[k].role !== 'parked') removeVehicle(k); }
+    res.carShot = { giây: +(tc / 60).toFixed(1), chết: zc.state === 'dead' || !zombies.includes(zc), hp: Math.round(zc.hp) };
     return res;
   });
   c.check('đồng đội cầm súng trường bắn hạ zombie, tính điểm cho đội', r.mateKill && r.kills >= 1, r.killInfo);
+  c.check('có xe chắn giữa: đồng đội đi vòng tới chỗ bắn được', r.shut && r.carShot.chết, { shut: r.shut, ...r.carShot });
   c.check('đồng đội cầm đao chém zombie', r.melee);
   c.check('zombie nhắm vào cả đồng đội và cắn được', r.zTarget && r.bitten, { t: r.zTarget, b: r.bitten, who: r.ztInfo });
   c.check('đồng đội gục, đứng cạnh thì đỡ dậy được', r.down && r.revived);

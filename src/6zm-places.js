@@ -162,6 +162,7 @@ function storeOpen(rnd, list) {
         { u: -34, d: 25, a: 0.5, type: 'sport', model: 'sport_v12' }, { u: 34, d: 25, a: -0.5, type: 'sport', model: 'sport_sv' }, { u: -34, d: 62, a: -0.35, type: 'sedan', model: 'sport_az' }, { u: 34, d: 62, a: 0.35, type: 'sedan', model: 'suv_lx' },
         { u: -8, d: 47, a: 1.2, type: 'moto', model: 'moto_pk' }, { u: 8, d: 47, a: -1.2, type: 'moto', model: 'moto_ve' }] };
       storeSolid(H, -hw, -hw + 1.2, 0, D, false); storeSolid(H, hw - 1.2, hw, 0, D, false); storeSolid(H, -hw, hw, D - 1.2, D); storeSolid(H, -hw, -12, 0, 1.2, false); storeSolid(H, 12, hw, 0, 1.2, false);
+      for (const o of solids.slice(-5)) o.shot = true;   // glass walls: seen through, but they stop a bullet
       storeSolid(H, L.counter.u0, L.counter.u1, L.counter.d0, L.counter.d1, false);
       for (const q of L.cars) { const V = VDEF[q.type], [x, y] = hmPt(H, q.u, q.d); addSolidOB(x, y, V.L / 2, V.W / 2, q.a + Math.PI / 2, false); }
       for (const u of [-34, 34]) { const [x, y] = hmPt(H, u, 42); lights.push({ x, y, r: 80, warm: false }); }

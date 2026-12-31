@@ -222,10 +222,36 @@ function circAt(x, y, pad) {
   for (let k = 0; k < c.length; k++) { const o = c[k]; if (dist2(x, y, o.x, o.y) < (o.r + pad) * (o.r + pad)) return o; }
   return null;
 }
+// how far a straight line from (x, y) along (dx, dy) gets before it meets a wall (max: none on the way). The exact
+// place, however thin the wall is; low things (o.sight false) do not count, unless they stop bullets (o.shot, with shot).
+// Starting inside a wall: only counts when it is still inside it `grace` further on; end > 0: the same for the far end
+function solidRay(x, y, dx, dy, max, shot, grace, end) {
+  let gx = gIdx(x), gy = gIdx(y), best = max;
+  const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, ax = Math.abs(dx) < 1e-9 ? 1e18 : SG / Math.abs(dx), ay = Math.abs(dy) < 1e-9 ? 1e18 : SG / Math.abs(dy);
+  let tx = Math.abs(dx) < 1e-9 ? 1e18 : ((SG0 + (gx + (sx > 0 ? 1 : 0)) * SG) - x) / dx, ty = Math.abs(dy) < 1e-9 ? 1e18 : ((SG0 + (gy + (sy > 0 ? 1 : 0)) * SG) - y) / dy;
+  for (let n = 0; n < 400; n++) {
+    const c = sgrid[gx + gy * SGN];
+    for (let k = 0; k < c.length; k++) {
+      const o = c[k]; if (!(o.sight || (shot && o.shot)) || (o.hill && HILL.open)) continue;
+      let px = x, py = y, vx = dx, vy = dy, x0 = o.x0, x1 = o.x1, y0 = o.y0, y1 = o.y1;
+      if (o.ob) { const b = o.ob, qx = x - b.cx, qy = y - b.cy; px = qx * b.c + qy * b.s; py = -qx * b.s + qy * b.c; vx = dx * b.c + dy * b.s; vy = -dx * b.s + dy * b.c; x0 = -b.hx; x1 = b.hx; y0 = -b.hy; y1 = b.hy; }
+      let a = -1e18, b = 1e18;
+      if (Math.abs(vx) < 1e-9) { if (px < x0 || px > x1) continue; } else { const p = (x0 - px) / vx, q = (x1 - px) / vx; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+      if (Math.abs(vy) < 1e-9) { if (py < y0 || py > y1) continue; } else { const p = (y0 - py) / vy, q = (y1 - py) / vy; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); }
+      if (a > b || b <= 0 || a >= best) continue;
+      if (a <= 0) { if (b < grace) continue; a = grace; }          // starts inside it
+      else if (end > 0 && b >= max && max - a < end) continue;     // the far end stands in it
+      if (a < best) best = a;
+    }
+    const t = Math.min(tx, ty); if (t >= best) break;
+    if (tx < ty) { gx += sx; tx += ax; } else { gy += sy; ty += ay; }
+    if (gx < 0 || gy < 0 || gx >= SGN || gy >= SGN) break;
+  }
+  return best;
+}
 function hasLOS(ax, ay, bx, by) {
   { const d = dist(ax, ay, bx, by); if (d > 1 && ciWallT(ax, ay, (bx - ax) / d, (by - ay) / d, d) < d) return false; }
-  const n = Math.ceil(dist(ax, ay, bx, by) / 24);
-  for (let k = 1; k < n; k++) { const t = k / n; if (solidAt(ax + (bx - ax) * t, ay + (by - ay) * t, true)) return false; }
+  { const d = dist(ax, ay, bx, by); if (d > 1 && solidRay(ax, ay, (bx - ax) / d, (by - ay) / d, d, false, 24, 24) < d) return false; }
   return !HILL.open || hillClear(ax, ay, bx, by);
 }
 function clearPath(ax, ay, bx, by) {

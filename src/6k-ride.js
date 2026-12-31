@@ -150,6 +150,8 @@ const rideGap = (f, L) => (f.d.L + L.d.L) / 2 + 40 + Math.max(0, L.vf) * 0.55;
 // the tracks a car of the column leaves (a point every 6 along the way it drove)
 function rideTrailRec(L) {
   let tr = RIDE.trails.get(L); if (!tr) { tr = []; RIDE.trails.set(L, tr); }
+  // backing up: the tracks it takes back are rubbed out (or the car behind would count them as distance and close in)
+  if (L.vf < -8) { while (tr.length > 1 && (tr[tr.length - 1].x - L.x) * Math.cos(L.a) + (tr[tr.length - 1].y - L.y) * Math.sin(L.a) > -3 && dist2(tr[tr.length - 1].x, tr[tr.length - 1].y, L.x, L.y) < 90 * 90) tr.pop(); return tr; }
   const last = tr[tr.length - 1];
   if (!last || dist(last.x, last.y, L.x, L.y) > 6) { tr.push({ x: L.x, y: L.y, a: L.a, sp: L.ai && L.speed < 90 && (L.ai._lim === 'vmax' || L.ai._lim === 'pack') ? undefined : L.speed });   /* (no speed where it was only waiting for the others) */ if (tr.length > 260) tr.shift(); }
   return tr;
@@ -190,6 +192,37 @@ function rideInTracks(v, L, back) {
   ai.vmax = Math.max(25, cap);
   return slot;
 }
+// v's own place on L's tracks (the latest bit it is on, facing the same way): drive on along them, a safe gap behind.
+// False: not on them (or held up on them), so it has to find its own way to L
+function rideOnTracks(v, L, want, dt) {
+  const tr = RIDE.trails.get(L), ai = v.ai; if (!tr || tr.length < 3) return false;
+  v.cvHeldT = v.speed < 25 && L.speed > 25 ? (v.cvHeldT || 0) + dt : Math.max(0, (v.cvHeldT || 0) - dt * 0.5);
+  if (v.cvHeldT > 3) { v.cvOffT = G.t + 6; v.cvHeldT = 0; }
+  if (G.t < (v.cvOffT || 0)) return false;
+  let i0 = -1, bd = 50 * 50;
+  for (let i = tr.length - 1; i >= 0; i--) {
+    const q = tr[i], d2 = dist2(q.x, q.y, v.x, v.y);
+    if (d2 < bd && Math.cos(q.a - v.a) > 0.2) { bd = d2; i0 = i; } else if (i0 >= 0 && d2 > 90 * 90) break;
+  }
+  // off them (ran wide in a corner, facing the other way): back on at the nearest bit it can drive straight to
+  const off = i0 < 0;
+  if (off) { bd = 320 * 320; for (let i = tr.length - 1; i >= 0; i -= 2) { const q = tr[i], d2 = dist2(q.x, q.y, v.x, v.y); if (d2 < bd && bikerClear(v.x, v.y, q.x, q.y)) { bd = d2; i0 = i; } } }
+  if (i0 < 0) return false;
+  const la = off ? 45 : clamp(30 + Math.abs(v.vf) * 0.25, 30, 110), br = v.d.brake * 0.7;
+  let s = 0, px = tr[i0].x, py = tr[i0].y, look = null, near = null, cap = 1e9;
+  for (let i = i0 + 1; i < tr.length; i++) {
+    const q = tr[i]; s += dist(px, py, q.x, q.y); px = q.x; py = q.y;
+    if (s <= 24) near = q; if (s <= la && bikerClear(v.x, v.y, q.x, q.y)) look = q;
+    if (q.sp !== undefined && s < 420) cap = Math.min(cap, Math.sqrt(q.sp * q.sp * 1.2 + 2 * br * Math.max(0, s - 10)));
+  }
+  s += dist(px, py, L.x, L.y); if (s <= la) look = L;
+  if (!look) look = off ? tr[i0] : near; if (!look || !bikerClear(v.x, v.y, look.x, look.y)) return false;
+  if (!v.cvT) v.cvT = { x: 0, y: 0, near: 4 };
+  if (ai.T !== v.cvT) { ai.T = v.cvT; ai.cpts = null; ai.pathT = 0; }
+  v.cvT.x = look.x; v.cvT.y = look.y; ai.arrived = false; ai.pack = L; ai.conv = L; ai.slotD = s - want; v.cvS = s; v.cvSt = G.t; v.cvSL = L;
+  ai.vmax = clamp(Math.min(cap, Math.max(0, L.vf) + (s - want) * 1.2), 20, off ? 130 : v.d.max);
+  return true;
+}
 // how far v still has to drive to W along the roads (planned again every half second): which car of the
 // column is in front, and by how much
 function rideLeft(v, W) {
@@ -226,7 +259,8 @@ function rideGuide(R, pv, W) {
   if (ai.T !== R.cvG || R.cvG.x !== g.x || R.cvG.y !== g.y) { R.cvG.x = g.x; R.cvG.y = g.y; ai.T = R.cvG; ai.cpts = null; ai.pathT = 0; ai.arrived = false; }
   ai.pack = null; ai.conv = null; ai.slotD = undefined; ai.passBy = [pv, rideCar('rear')];
   // behind the player's car (just formed up): flat out to get in front; in front: waits for it
-  const d = rideFront(R, pv, W);
+  // (in its tracks: the true distance along them; else by the road map)
+  const d = pv.cvSL === R && G.t - pv.cvSt < 0.3 ? Math.max(1, pv.cvS) : rideFront(R, pv, W);
   if (d > rideGap(pv, R) * 2.2 + 60) { ai.waitT = 0.1; ai.vmax = 0; return; }   // far ahead: stops and waits
   ai.vmax = d < 0 ? 0 : clamp(Math.max(0, pv.vf) + (rideGap(pv, R) * 1.5 - d) * 1.3, 12, R.d.max);
 }
@@ -243,7 +277,7 @@ function rideChauffeur(v, dt) {
   const key = W ? Math.round(W.x) + ',' + Math.round(W.y) : '';
   if (v.cvKey !== key) { v.cvKey = key; v.cvFormT = 0; v.cvLed = false; }
   const setT = t => { if (ai.T !== t) { ai.T = t; ai.cpts = null; ai.pathT = 0; ai.arrived = false; } };
-  ai.conv = null; ai.vmax = 0; v.cvFollow = false;
+  ai.conv = null; ai.pack = null; ai.slotD = undefined; ai.vmax = 0; v.cvFollow = false;
   if (!(W && L && L.ai && L.mode === 'guide' && !L.dead)) { setT(ai.cvW); return false; }
   const want = rideGap(v, L);
   // forming up: the leading car has to get past first (it goes flat out while behind: rideGuide)
@@ -254,8 +288,10 @@ function rideChauffeur(v, dt) {
   }
   const dl = dist(L.x, L.y, v.x, v.y);
   // nearly there: straight on to the marker (the leading car has pulled up just past it)
-  if (dist(v.x, v.y, W.x, W.y) < 300) { setT(ai.cvW); return false; }
-  if (dl < 900) {
+  // (still not into the back of it, unless it stands on the marker itself)
+  if (dist(v.x, v.y, W.x, W.y) < 300) { setT(ai.cvW); if (dist(L.x, L.y, W.x, W.y) > 90) ai.conv = L; return false; }
+  if (rideOnTracks(v, L, want, dt)) v.cvFollow = true;   // in the tracks of the leading car: no guessing which way it went
+  else if (dl < 900) {
     // after it, wherever it goes: a safe gap behind it (the gap in a straight line is never more than
     // the one along the road, so this keeps it at least that far back)
     if (!v.cvFT) v.cvFT = { x: 0, y: 0, near: 8 };
@@ -268,6 +304,79 @@ function rideChauffeur(v, dt) {
     if (!G.stars) ai.vmax = v.d.max * 0.5;
   }
   return false;
+}
+
+/* ---------- wedged against a wall or a post: way out planned first ---------- */
+// would the car's box at (x, y, a) touch a wall, a post or another car? (how many of its outline points), or someone on foot
+function rideBoxHits(v, x, y, a, near, folk) {
+  const c = Math.cos(a), s = Math.sin(a), hl = v.d.L / 2, hw = v.d.W / 2; let n = 0;
+  for (const f of [-hl, -hl / 2, 0, hl / 2, hl]) for (const l of f === -hl || f === hl ? [-hw, 0, hw] : [-hw, hw]) {
+    const px = x + c * f - s * l, py = y + s * f + c * l;
+    if (solidAt(px, py) || circAt(px, py, 1)) { n++; continue; }
+    for (const o of near) { const oc = Math.cos(o.a), os = Math.sin(o.a), dx = px - o.x, dy = py - o.y; if (Math.abs(dx * oc + dy * os) < o.d.L / 2 + 2 && Math.abs(-dx * os + dy * oc) < o.d.W / 2 + 2) { n++; break; } }
+  }
+  for (const p of folk) { const dx = p.x - x, dy = p.y - y; if (Math.abs(dx * c + dy * s) < hl + 9 && Math.abs(-dx * s + dy * c) < hw + 9) n++; }
+  return n;
+}
+// one leg driven slowly (dir 1 ahead, -1 back) with the wheel held: where it ends, how far it got
+function rideLeg(v, q, dir, st, len, near, folk) {
+  let { x, y, a } = q, s = 0, h0 = rideBoxHits(v, x, y, a, near, folk); const k = st * v.d.turn / 125;
+  while (s < len) {
+    const a2 = a + k * 5 * dir, x2 = x + Math.cos(a2) * 5 * dir, y2 = y + Math.sin(a2) * 5 * dir, h = rideBoxHits(v, x2, y2, a2, near, folk);
+    if (h > h0) break;   // (touching something already: it may only get better)
+    h0 = h; x = x2; y = y2; a = a2; s += 5;
+  }
+  return { x, y, a, s };
+}
+// back (or ahead), then the other way: of all the ways tried, the one that ends furthest along, facing (tx, ty)
+function rideWayOut(v, tx, ty) {
+  const near = vehicles.filter(o => o !== v && !o.ghost && dist2(o.x, o.y, v.x, v.y) < 170 * 170), q0 = { x: v.x, y: v.y, a: v.a };
+  const folk = peds.concat(gangers, cops, zombies).filter(p => p.state !== 'dead' && !p.inCar && dist2(p.x, p.y, v.x, v.y) < 150 * 150);
+  let best = null, bs = -1e9;
+  for (const dir of [-1, 1]) for (const s1 of [0, -0.5, 0.5, -1, 1]) for (const len of [30, 55, 85]) {
+    const A = rideLeg(v, q0, dir, s1, len, near, folk); if (A.s < 10) continue;
+    for (const s2 of [0, -0.5, 0.5, -1, 1]) {
+      const B = rideLeg(v, A, -dir, s2, 80, near, folk), e = Math.abs(wrapAng(Math.atan2(ty - B.y, tx - B.x) - B.a)), fr = rideLeg(v, B, 1, 0, 40, near, folk).s;
+      const sc = B.s + fr - e * 45 - A.s * 0.4 + (dist(v.x, v.y, tx, ty) - dist(B.x, B.y, tx, ty)) * 0.3;
+      if (sc > bs) { bs = sc; best = [{ dir, st: s1, len: A.s }, { dir: -dir, st: s2, len: B.s }]; }
+    }
+  }
+  return best;
+}
+// every frame for a car of the column (aiChase): true while it is working its way out
+// a passer-by standing right in front of a team car that wants through steps aside
+function rideAskPed(v) {
+  const ca = Math.cos(v.a), sa = Math.sin(v.a);
+  for (const p of peds) {
+    if (p.job || (p.state !== 'walk' && p.state !== 'return' && p.state !== 'cross')) continue;
+    const dx = p.x - v.x, dy = p.y - v.y, f = dx * ca + dy * sa, l = -dx * sa + dy * ca; if (f < 0 || f > v.d.L / 2 + 40 || Math.abs(l) > v.d.W / 2 + 14) continue;
+    let s = l < 0 ? -1 : 1; if (solidAt(p.x - sa * s * 22, p.y + ca * s * 22)) s = -s;
+    p.fx = p.x + sa * s * 40; p.fy = p.y - ca * s * 40; p.state = 'run'; p.runT = 0.9; p.flee = 40; p.cross = null;
+  }
+}
+function rideUnwedge(v, dt, tx, ty) {
+  const ai = v.ai, C = GAME_CONFIG.convoy, W = ai.wg || (ai.wg = { x: v.x, y: v.y, t: 0, X: v.x, Y: v.y, T: 0, legs: null });
+  if (W.legs) {
+    const g = W.legs[0]; g.t = (g.t || 0) + dt; g.go = (g.go || 0) + Math.max(0, v.vf * g.dir) * dt;
+    g.st0 = v.speed < 6 && g.t > 0.4 ? (g.st0 || 0) + dt : 0;
+    if (g.go >= g.len || g.t > 3.5 || g.st0 > 0.5) { W.legs.shift(); if (!W.legs.length) { W.legs = null; W.t = 0; W.x = v.x; W.y = v.y; ai.cpts = null; ai.pathT = 0; ai.stuckT = 0; ai.revT = 0; } }
+    else { v.steer = g.st; v.hb = false; v.throttle = v.vf * g.dir < C.wedgeSpeed ? 0.7 * g.dir : 0; }
+    return true;
+  }
+  // (two watches: hardly moved at all, or to and fro on the same spot for longer)
+  if (dist2(v.x, v.y, W.X, W.Y) > 100 * 100) { W.X = v.x; W.Y = v.y; W.T = 0; }
+  if (dist2(v.x, v.y, W.x, W.y) > 28 * 28) { W.x = v.x; W.y = v.y; W.t = 0; }
+  // (only while it is trying to move, or held up by someone standing there or by a car nobody is moving; not in the traffic)
+  const o = ai.obV, soft = v.speed < 25 && (ai._lim === 'av:ped' || (ai._lim === 'av:car' && o && o.speed < 15 && (!o.driver || rudeDriver(o)) && o !== ai.conv));
+  if (v.throttle > 0.3 || ai.revT > 0 || soft) { W.t += dt; W.T += dt; }
+  if (ai._lim === 'av:ped' && v.speed < 25 && W.t > C.wedgeT * 0.5) rideAskPed(v);
+  const fro = W.T > C.wedgeT * 2.5;
+  if (W.t < C.wedgeT && !fro) return false;
+  W.t = W.T = 0;
+  const ca = Math.cos(v.a), sa = Math.sin(v.a), hl = v.d.L / 2 + 6, hw = v.d.W / 2 + 5;
+  if (!soft && !fro && ![[hl, -hw], [hl, 0], [hl, hw], [0, -hw], [0, hw], [-hl, -hw], [-hl, 0], [-hl, hw]].some(([f, l]) => proHard(v.x + ca * f - sa * l, v.y + sa * f + ca * l, 2))) return false;
+  W.legs = rideWayOut(v, tx, ty); if (W.legs) { ai.revT = 0; W.n = (W.n || 0) + 1; }
+  return !!W.legs;
 }
 
 /* ---------- the team's cars ---------- */

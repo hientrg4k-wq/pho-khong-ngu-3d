@@ -263,6 +263,20 @@ function allyTake(e, g) {
 // the NPC whose shot, blow or bottle is landing right now (null otherwise): hurtAlly tells the
 // Trẻ Trâu taunting the big war who hit them (bkHitHook in 6n-bikers.js)
 let HITBY = null;
+// a teammate with something in the line of fire (a parked bike, a post, a car): the nearest spot it can walk
+// straight to, not through a car, with a clear shot from there; null: none close by
+function mateFireSpot(e, t, maxR, owner) {
+  const cars = vehicles.filter(v => !v.ghost && dist2(v.x, v.y, e.x, e.y) < 230 * 230);
+  const inCar = (x, y) => cars.some(v => { const c = Math.cos(v.a), s = Math.sin(v.a), dx = x - v.x, dy = y - v.y; return Math.abs(dx * c + dy * s) < v.d.L / 2 + 8 && Math.abs(-dx * s + dy * c) < v.d.W / 2 + 8; });
+  const a0 = Math.atan2(t.y - e.y, t.x - e.x);
+  for (const r of [30, 55, 85, 120]) for (const k of [2, -2, 3, -3, 1, -1, 4, -4, 5, -5, 6]) {
+    const a = a0 + k * Math.PI / 6, x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r, d = dist(x, y, t.x, t.y);
+    if (d < 45 || d > maxR || solidAt(x, y) || circAt(x, y, 7) || inCar(x, y) || !clearPath(e.x, e.y, x, y)) continue;
+    let thru = false; for (let q = 10; q < r && !thru; q += 8) thru = inCar(e.x + Math.cos(a) * q, e.y + Math.sin(a) * q);
+    if (!thru && clearShot(x, y, t, owner)) return { x, y };
+  }
+  return null;
+}
 function allyFight(e, dt) {
   const t = e.tgt;
   GANG.shooter = e.kind === 'gang' ? e.crew : null;   // whose crew is firing (for gang wars)
@@ -288,6 +302,11 @@ function allyFight(e, dt) {
   if (e.losT <= 0) { e.losT = 0.25; e.clear = d < maxR && (e.z > 0 || clearShot(e.x, e.y, t, owner)); }
   // the big war in the disputed ground: take cover, lean out to shoot, back down
   if (useCover(e, t) && coverFight(e, dt, t, w, owner)) return;
+  // a teammate: walks to a spot with a clear shot instead of pushing at what is in the way
+  if (e.kind === 'mate' && e.z <= 0 && !e.clear && d < maxR) {
+    if (e.fsT === undefined || G.t > e.fsT || (e.fs && dist(e.x, e.y, e.fs.x, e.fs.y) < 8)) { e.fs = mateFireSpot(e, t, maxR, owner); e.fsT = G.t + (e.fs ? 1.5 : 0.7); }
+    if (e.fs) { steer(e, e.fs.x, e.fs.y, e.spd, dt); return; }
+  } else e.fs = null;
   if (e.clear) {
     e.flankT = 0; e.blockT = 0;
     if (e.z <= 0 && d > 30 && ciChase(e, t)) navigate(e, t.x, t.y, e.spd, dt);   // out of the house (or in) after them, firing on the run
