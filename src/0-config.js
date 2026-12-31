@@ -2,6 +2,7 @@
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
   laptop: Object.freeze({
+    facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
     shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.43
   }),

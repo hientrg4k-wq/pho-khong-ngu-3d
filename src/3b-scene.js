@@ -5,12 +5,16 @@ const TEX = {};
 function cnv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
 /* ---------- facade textures (ground floor = bottom row, uploaded flipped) ---------- */
+function facadeSize() {
+  return LOWEND ? 512 : GFX.laptop ? GAME_CONFIG.laptop.facade : 1024;
+}
 function makeWindowTex(tower) {
   // Each cell maps to one storey. Paint at the same logical scale on every
   // device, with half-sized targets for phones. Day and night share silhouettes.
-  const S = LOWEND ? 512 : 1024, base = cnv(S, S), emi = cnv(S, S);
+  const E = LOWEND ? 512 : 1024, S = tower ? E : facadeSize();
+  const base = cnv(S, S), emi = cnv(E, E);
   const b = base.getContext('2d'), e = emi.getContext('2d'), rnd = mulberry32(tower ? 991 : 773);
-  for (const g of [b, e]) g.scale(S / 1024, S / 1024);
+  b.scale(S / 1024, S / 1024); e.scale(E / 1024, E / 1024);
   const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const grad = (g, top, mid, bottom, y, h) => {
     const v = g.createLinearGradient(0, y, 0, y + h);
@@ -62,6 +66,24 @@ function makeWindowTex(tower) {
         const ht = (0.12 + rnd() * 0.3) * h;
         r(b, 'rgba(15,26,34,.33)', u, y + h - ht, 9, ht);
         r(e, 'rgba(0,0,0,.46)', u, y + h - ht * 0.55, 9, ht * 0.55);
+      }
+    }
+    if (S > 1024) {
+      // Half-unit bevels, a recessed rubber seal, latch and blind pull.
+      // Do not consume the shared RNG, so lit windows still line up at night.
+      r(b,'#111b25',x,y,w,1.5); r(b,'#15232c',x,y,1.5,h);
+      r(b,'#b4c1c7',x+w-1,y,0.5,h); r(b,'#b4c1c7',x,y+h-1,w,0.5);
+      r(b,'#42515a',x-3,y+h+5,w+6,0.5);
+      r(b,'#919ca2',61,y,0.5,h); r(b,'#f1f6f6',66,y,0.5,h);
+      r(b,'#1e252c',67,y+h*0.57,2.5,shop?13:6);
+      r(b,'#c8c2b4',67.5,y+h*0.57,1,shop?12:5);
+      if (!shop) {
+        const end = y+h*(0.48+0.05*((i+j)%6));
+        r(b,'#dacdb999',x+w-5,y+1,0.5,end-y);
+        r(b,'#e1d1b0',x+w-5.5,end,1.5,2);
+        if ((i+3*j)%4 === 0) {
+          for(let f=0;f<16;f++) r(b,f%2?'#987963aa':'#e1c5aa99',x+2+f,y+2,1,h-4);
+        }
       }
     }
     for (const g of [b, e]) {

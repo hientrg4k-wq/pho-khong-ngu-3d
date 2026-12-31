@@ -50,6 +50,14 @@ url.searchParams.delete('ben');
       assert.equal(profile.saved,profile.before);
       assert.equal(profile.after,profile.before);
       assert.ok(profile.actual<=profile.cap+2000);
+      const sizes=await page.evaluate(()=>{
+        const old=GFX.pick, initial=TEX.houseSize;
+        GFX.pick='mid'; gfxApply(); facadeRefresh();
+        const mid=TEX.houseSize;
+        GFX.pick=old; gfxApply(); facadeRefresh();
+        return [initial,mid,TEX.houseSize,HOUSEO.map===TEX.house];
+      });
+      assert.deepEqual(sizes,phone?[512,512,512,true]:[2048,1024,2048,true]);
     }
     const activate=selector=>phone?page.locator(selector).tap():page.click(selector);
     await activate('#playBtn');

@@ -635,11 +635,22 @@ const VIS = [];
 const GLOSS = { k: 0, paint: { gloss: 0 }, trim: { gloss: 0 } };
 // static city meshes that get the photo materials (DET in 3a-gl.js)
 const DETO = { det: true }, THINO = { det: true, cut: true }, HOUSEO = { tex: 1, map: null, emi: null, emiK: 0, det: true };
+// Resize just the colour map when the profile changes. Emission stays at
+// 1K on desktop. Reuse the same GL object so batches cannot hold a stale map.
+function facadeRefresh() {
+  if (TEX.houseSize === facadeSize()) return;
+  const hw = makeWindowTex(false);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  try { glUpdateTex(TEX.house, hw.base, true); }
+  finally { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }
+  TEX.houseSize = hw.base.width;
+}
 function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
   tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); cityEnvTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
   MIR.dyn = MIR.cur !== null; drawWorldDynamic(); MIR.dyn = false; updateSignalLamps();
@@ -941,6 +952,7 @@ function initRenderer() {
   try {
     glInit();
     const hw = makeWindowTex(false), tw = makeWindowTex(true);
+    TEX.houseSize = hw.base.width;
     TEX.house = glTex(hw.base, true, true, true); TEX.houseE = glTex(hw.emi, true, true, true); HOUSEO.map = TEX.house; HOUSEO.emi = TEX.houseE;
     TEX.tower = glTex(tw.base, true, true, true); TEX.towerE = glTex(tw.emi, true, true, true);
     TEX.atlas = glTex(makeAtlas(), false, true);

@@ -231,7 +231,7 @@ uniform highp sampler2DShadow uShadow; uniform mat4 uShadowVP; uniform float uSh
 uniform highp sampler2DArray uDetA; uniform highp sampler2DArray uDetN; uniform float uDetK; uniform vec3 uDetP[16]; uniform float uAlpha; uniform float uLeaf;
 ${skin ? 'in vec4 vDyeS; in vec4 vDyeP; in vec4 vTail; in float vSl; in vec3 vBP; flat in int vR; in vec2 vHUV; flat in int vHM; uniform highp sampler2D uBones; uniform sampler2D uHead; uniform sampler2D uFab; uniform vec3 uFabS; uniform vec3 uFabP; uniform vec4 uBT; uniform vec4 uFold; uniform float uFine;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 4375.85); }\nfloat n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 a = i.xy + i.z * 17.0, b = a + 17.0; const vec2 e = vec2(1.0, 0.0); return mix(mix(mix(h2(a), h2(a + e), f.x), mix(h2(a + e.yx), h2(a + 1.0), f.x), f.y), mix(mix(h2(b), h2(b + e), f.x), mix(h2(b + e.yx), h2(b + 1.0), f.x), f.y), f.z); }\n' : ''}out vec4 oCol;
 uniform sampler2D uCityAtlas;
-uniform float uLocal, uFinish, uDayAir, uStreetAir;
+uniform float uLocal, uFinish, uDayAir, uStreetAir, uLaptop;
 uniform vec4 uGrid; // spacing, half road, pavement edge, main grid span
 uniform vec4 uEast; // limits of the eastern street grid
 uniform sampler2D uBenMap;
@@ -435,6 +435,7 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
         float bar = h < 0.3 ? step(abs(f.x), 0.03) : step(0.5, fract(f.y * 9.0)); pn *= 1.0 - bar; base = mix(base, vec3(0.1, 0.12, 0.14), pn); sLit = pn * step(h, 0.3) * step(fract(h * 91.7), 0.3); wm = 1.0 - max(fr, pn);
       }
     }
+    float surfaceR=0.0, surfaceK=0.0;
     if (uDetK > 0.0) {
       float m = detMat(n); bool inn = m > 21.5 && m < 22.5; if (inn) m = 6.0;   // 22: plaster indoors, no rain has run down it
      
@@ -482,6 +483,13 @@ ${skin ? `    if (!gl_FrontFacing && dot(n, uCam - vPos) < 0.0) n = -n; vec3 ng 
         }
         vec3 t3 = textureGrad(uDetN, vec3(uv, lf), gx, gy).xyz; vec2 tn = t3.xy * 2.0 - 1.0; base *= mix(1.0, t3.z, 0.7 * k);
         n = normalize(n + (T * tn.x + B * tn.y) * dp.y * k);
+        // Tiled stone, shutters, wood and porous masonry share the packed
+        // detail maps. Estimate micro-roughness from albedo contrast and AO.
+        if (uLaptop>0.5 && !inn && viewDepth<340.0 && (L<=2 || L==5 || L==6 || L>=9)) {
+          surfaceK=k*(1.0-smoothstep(145.0,340.0,viewDepth));
+          float r=L>=14 ? 0.32 : (L==10 || L==11) ? 0.46 : L==9 ? 0.62 : L==0 ? 0.81 : 0.86;
+          surfaceR=clamp(r+0.12*(mac-a.g)+0.17*(1.0-t3.z),0.28,0.96);
+        }
       }
     }
     // window glass: a dim room or a curtain behind it (vUV.x: a number per pane, 3n-kitmesh.js), the street and the sky on it
@@ -616,6 +624,11 @@ ${skin ? `    { // skin lets a little light through (a warm edge where the light
 ` : ''}    // walls darken towards the street (a cheap stand-in for ambient occlusion)
     if (uAO > 0.0 && abs(n.y) < 0.5) L *= 1.0 - uAO * 0.3 * (1.0 - smoothstep(0.0, 8.0, vPos.y));
     float gs = ${zom ? 'step(0.45, gor)' : 'max(wet, uGloss)'};   // how shiny: wet ground or glossy paint / glass
+    if (surfaceK>0.0) {
+      float r=street ? clamp(rough+(surfaceR-0.81)*(1.0-wet),0.2,0.97) : mix(surfaceR,0.26,wet);
+      rough=mix(rough,r,surfaceK);
+      if (gs<=0.0) spec+=surfaceK*0.52*sh*uSunCol*cityBRDF(n,V,uSunDir,vec3(0.04),rough);
+    }
     if (gs>0.0 && uFinish>0.0) {
       vec3 f0=mix(vec3(0.04),base*base,0.28*uGloss);
       spec += sh*uSunCol*cityBRDF(n,V,uSunDir,f0,rough);
@@ -1224,6 +1237,7 @@ function useProg(P) {
     }
     gl.uniform1f(u.uStreetAir,R3.streetAir || 0);
     gl.uniform1f(u.uDayAir, LOWEND ? 0 : Math.min(1, R3.sky[1] * 1.45) * (1 - (R3.inn || 0)));
+    gl.uniform1f(u.uLaptop, GFX.laptop ? 1 : 0);
     gl.uniform1f(u.uFinish, GFX.ultra ? 3 : GFX.level === 'high' ? 2 : GFX.level === 'mid' ? 1 : 0);
     const photo=BEN_IR.reflection>0.001;
     gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, photo ? BEN_IR.photo : CITY_ENV.tex || R3.white); gl.activeTexture(gl.TEXTURE0);
