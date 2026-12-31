@@ -22,7 +22,7 @@ const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
 // It also sets how busy the streets are: a strong machine gets denser traffic and more people.
 // strong phones (big iPhone Pro Max class: 3x screen, 430+ px wide; or 8+ cores with 8+ GB) start at VỪA
 const PHONE_HI = LOWEND && (((window.devicePixelRatio || 1) >= 3 && /iPhone|iPad|Mac/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 428) || ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8));
-const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '' };
+const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '', trim: 0 };
 const GFX_LV = {
   // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
   low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0, post: 0, msaa: 0, detail: 0, sharp: 0 },
@@ -49,6 +49,8 @@ function gfxApply() {
   GFX.level = GFX.ultra || GFX.laptop ? 'high' : target === 'laptop' ? 'mid' : target;
 }
 gfxApply();
+// The small cuts in force now (adaptTrim in 4-ui.js): how much of a setting is kept, 1 = all of it.
+const eased = key => GAME_CONFIG.ease[key][GFX.trim];
 
 /* ---------------- route-following drivers ---------------- */
 function signalState(n, axis) { const T = 11, t = (((G.t + n.off) % T) + T) % T; if (axis === 'h') return t < 4.5 ? 'g' : t < 5.5 ? 'y' : 'r'; return t < 5.5 ? 'r' : t < 10 ? 'g' : 'y'; }

@@ -334,7 +334,7 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
   }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
-function rpDetail(u) { const p = gfx().people; if (p) gl.uniform4f(u.uPeople, p.hair, p.skin, p.cloth, p.reach); else gl.uniform4f(u.uPeople, 0, 0, 0, 0); }
+function rpDetail(u) { const p = gfx().people; if (p) gl.uniform4f(u.uPeople, p.hair, p.skin, p.cloth, p.reach * eased('people')); else gl.uniform4f(u.uPeople, 0, 0, 0, 0); }
 function rpDraw() {
   if (!RP3.rows) return; rpUpload(); useProg(RP3.P); const u = RP3.P.u;
   gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0);

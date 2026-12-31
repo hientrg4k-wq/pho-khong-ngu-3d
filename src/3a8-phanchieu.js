@@ -63,7 +63,7 @@ function panoTick() {
   const cfg = gfx().env, T = PANO;
   if (!cfg || !FX.on || CV.in || cityEnvWanted()) { if (T.tex) { gl.deleteTexture(T.tex); T.tex = null; T.x = Infinity; } return; }
   const x = R3.eye[0], z = R3.eye[2], n = R3.night + R3.sunCol[0] * 0.2;
-  if (R3.time - T.t < cfg.every || (T.tex && dist2(x, z, T.x, T.z) < cfg.step * cfg.step && Math.abs(n - T.n) < 0.04)) return;
+  if (R3.time - T.t < cfg.every / eased('env') || (T.tex && dist2(x, z, T.x, T.z) < cfg.step * cfg.step && Math.abs(n - T.n) < 0.04)) return;
   const q = performance.now(); if (N0LAMP()) lampGrid();
   panoPaint(cfg, x, clamp(R3.eye[1], 12, 32), z);
   gl.activeTexture(gl.TEXTURE15);

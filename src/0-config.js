@@ -7,6 +7,7 @@ const GAME_CONFIG = Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
     shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.5,
+    city:Object.freeze({mib:256, frame:4, near:360, ahead:2600, jump:240, lod:Object.freeze([1000,1850])}),
     grade:Object.freeze({aa:0.8, vib:0.24, split:0.07, calm:0.2}),
     // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
     people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
@@ -19,13 +20,16 @@ const GAME_CONFIG = Object.freeze({
   }),
   // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
   phone: Object.freeze({
-    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
+    mid:Object.freeze({city:Object.freeze({mib:64, frame:2, near:240, ahead:1900, jump:220, lod:Object.freeze([620,1150])}),
+      people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
       soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
       env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
-    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
+    high:Object.freeze({city:Object.freeze({mib:80, frame:3, near:280, ahead:2100, jump:220, lod:Object.freeze([700,1300])}),
+      people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
       soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
       env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
-    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
+    ultra:Object.freeze({city:Object.freeze({mib:96, frame:3, near:300, ahead:2300, jump:220, lod:Object.freeze([760,1400])}),
+      people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
       soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
       grade:Object.freeze({aa:0.75, vib:0.24, split:0.07, calm:0.2})})
   }),
@@ -57,6 +61,16 @@ const GAME_CONFIG = Object.freeze({
   expression: Object.freeze({rest:0.2, phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
   autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
   mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
+  // City districts on the graphics card (3a5-pho.js). mib: how much may stay there, frame: MiB sent in one frame, near: closer ones
+  // never wait, ahead: how far round the player they are fetched early, jump: a camera cut, lod: from here on without tiny / small
+  // triangles. area: what counts as tiny and small (square units).
+  // Small cuts on a busy frame (adaptTrim in 4-ui.js). at: average frame time in seconds that starts cut 1 and cut 2.
+  // The other rows say how much is kept without a cut, at cut 1 and at cut 2.
+  ease: Object.freeze({at:Object.freeze([0.0205,0.0245]), soft:Object.freeze([1,0.6,0]), far:Object.freeze([1,0.8,0.6]),
+    people:Object.freeze([1,0.8,0.55]), env:Object.freeze([1,0.6,0.35])}),
+  city: Object.freeze({area:Object.freeze([0.5,1.8]),
+    pc:Object.freeze({mib:384, frame:6, near:420, ahead:3000, jump:260, lod:Object.freeze([1150,2100])}),
+    phone:Object.freeze({mib:48, frame:2, near:260, ahead:0, jump:220, lod:Object.freeze([520,1000])})}),
   service: Object.freeze({
     walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
     pay:1.8, meal:7.2, rest:4, repeat:22

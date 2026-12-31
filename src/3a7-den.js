@@ -51,7 +51,7 @@ function lampBind() { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_
 function lampUniforms(u) {
   const M = LAMPMAP; lampBind(); gl.uniform1i(u.uLampT, 13);
   if (M.k > 0) gl.uniform4f(u.uLampP, M.x, M.z, M.span, M.k); else gl.uniform4f(u.uLampP, 0, 0, 1, 0);
-  gl.uniform1f(u.uSoft, gfx().soft || 0);
+  gl.uniform1f(u.uSoft, Math.round((gfx().soft || 0) * eased('soft')));
 }
 /* Balance of sun and sky: on a clear day the sun is much stronger than the light of the sky, towards the evening it turns gold.
    Clouds, night and rooms take the change back. */

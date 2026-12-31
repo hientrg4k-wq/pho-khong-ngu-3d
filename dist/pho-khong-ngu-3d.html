@@ -1121,6 +1121,7 @@ const GAME_CONFIG = Object.freeze({
     facade:2048,
     pixels:1920*1080, q0:1, qmax:1, view:1.2, traffic:46, peds:56,
     shadow:2048, shadowR:590, msaa:2, rain:1480, ripples:220, sharp:0.5,
+    city:Object.freeze({mib:256, frame:4, near:360, ahead:2600, jump:240, lod:Object.freeze([1000,1850])}),
     grade:Object.freeze({aa:0.8, vib:0.24, split:0.07, calm:0.2}),
     // Close-up people: hair strands, skin, cloth folds (0 = off), how far they reach, body mesh ranges.
     people:Object.freeze({hair:1, skin:1, cloth:1, reach:150, lod:Object.freeze([104,205,390])}),
@@ -1133,13 +1134,16 @@ const GAME_CONFIG = Object.freeze({
   }),
   // iPhone 17 Pro Max and other phones, by level (2-game.js, MOBILE_GFX).
   phone: Object.freeze({
-    mid:Object.freeze({people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
+    mid:Object.freeze({city:Object.freeze({mib:64, frame:2, near:240, ahead:1900, jump:220, lod:Object.freeze([620,1150])}),
+      people:Object.freeze({hair:0.8, skin:0.65, cloth:0.6, reach:50, lod:Object.freeze([0,56,150])}),
       soft:0, lamps:Object.freeze({size:64, span:900, reach:2.5, power:0.66, pool:0.6}), light:Object.freeze({sun:1.14, fill:0.92, gold:0.8}),
       env:Object.freeze({width:256, height:64, every:0.8, step:60, range:600}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
-    high:Object.freeze({people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
+    high:Object.freeze({city:Object.freeze({mib:80, frame:3, near:280, ahead:2100, jump:220, lod:Object.freeze([700,1300])}),
+      people:Object.freeze({hair:0.85, skin:0.75, cloth:0.7, reach:62, lod:Object.freeze([0,66,165])}),
       soft:6, lamps:Object.freeze({size:96, span:1080, reach:2.6, power:0.7, pool:0.6}), light:Object.freeze({sun:1.18, fill:0.9, gold:0.9}),
       env:Object.freeze({width:384, height:96, every:0.6, step:48, range:700}), grade:Object.freeze({aa:0.7, vib:0.22, split:0.06, calm:0.18})}),
-    ultra:Object.freeze({people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
+    ultra:Object.freeze({city:Object.freeze({mib:96, frame:3, near:300, ahead:2300, jump:220, lod:Object.freeze([760,1400])}),
+      people:Object.freeze({hair:1, skin:0.9, cloth:0.85, reach:78, lod:Object.freeze([0,78,185])}),
       soft:8, lamps:Object.freeze({size:128, span:1200, reach:2.7, power:0.72, pool:0.66}), light:Object.freeze({sun:1.2, fill:0.88, gold:1}),
       grade:Object.freeze({aa:0.75, vib:0.24, split:0.07, calm:0.2})})
   }),
@@ -1171,6 +1175,16 @@ const GAME_CONFIG = Object.freeze({
   expression: Object.freeze({rest:0.2, phone:64, range:116, close:0.066, open:0.122, syllable:24, response:22}),
   autoSave: Object.freeze({interval:8, resumeWindow:120, reloadDelay:1.5}),
   mobile: Object.freeze({mapScale:0.08, cityMiB:48, trimFrames:12, holdFrames:8}),
+  // City districts on the graphics card (3a5-pho.js). mib: how much may stay there, frame: MiB sent in one frame, near: closer ones
+  // never wait, ahead: how far round the player they are fetched early, jump: a camera cut, lod: from here on without tiny / small
+  // triangles. area: what counts as tiny and small (square units).
+  // Small cuts on a busy frame (adaptTrim in 4-ui.js). at: average frame time in seconds that starts cut 1 and cut 2.
+  // The other rows say how much is kept without a cut, at cut 1 and at cut 2.
+  ease: Object.freeze({at:Object.freeze([0.0205,0.0245]), soft:Object.freeze([1,0.6,0]), far:Object.freeze([1,0.8,0.6]),
+    people:Object.freeze([1,0.8,0.55]), env:Object.freeze([1,0.6,0.35])}),
+  city: Object.freeze({area:Object.freeze([0.5,1.8]),
+    pc:Object.freeze({mib:384, frame:6, near:420, ahead:3000, jump:260, lod:Object.freeze([1150,2100])}),
+    phone:Object.freeze({mib:48, frame:2, near:260, ahead:0, jump:220, lod:Object.freeze([520,1000])})}),
   service: Object.freeze({
     walk:34, carry:24, order:2.4, confirm:1.6, prep:4.8, handoff:1.9,
     pay:1.8, meal:7.2, rest:4, repeat:22
@@ -5390,7 +5404,7 @@ const LOWEND = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
 // It also sets how busy the streets are: a strong machine gets denser traffic and more people.
 // strong phones (big iPhone Pro Max class: 3x screen, 430+ px wide; or 8+ cores with 8+ GB) start at VỪA
 const PHONE_HI = LOWEND && (((window.devicePixelRatio || 1) >= 3 && /iPhone|iPad|Mac/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 428) || ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8));
-const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '' };
+const GFX = { pick: 'auto', auto: LOWEND && !PHONE_HI ? 'low' : 'mid', level: 'mid', gpu: '', trim: 0 };
 const GFX_LV = {
   // shadow: shadow-map size (0 = off), shadowR: half width of the shadowed area; rain: drops drawn
   low: { name: 'THẤP', traffic: 24, peds: 30, view: 1, q0: 0.75, qmax: 1, shadow: 0, shadowR: 0, rain: 500, ripples: 0, wetRefl: 0, post: 0, msaa: 0, detail: 0, sharp: 0 },
@@ -5417,6 +5431,8 @@ function gfxApply() {
   GFX.level = GFX.ultra || GFX.laptop ? 'high' : target === 'laptop' ? 'mid' : target;
 }
 gfxApply();
+// The small cuts in force now (adaptTrim in 4-ui.js): how much of a setting is kept, 1 = all of it.
+const eased = key => GAME_CONFIG.ease[key][GFX.trim];
 
 /* ---------------- route-following drivers ---------------- */
 function signalState(n, axis) { const T = 11, t = (((G.t + n.off) % T) + T) % T; if (axis === 'h') return t < 4.5 ? 'g' : t < 5.5 ? 'y' : 'r'; return t < 5.5 ? 'r' : t < 10 ? 'g' : 'y'; }
@@ -7559,9 +7575,22 @@ function cityEnvTick() {
 // The collision grid and path finding are independent of the cache.
 const CITY_CACHE = { live:new Set(), uploads:0, evicted:0, bytes:0 };
 function cityPack(g) {
-  const n=g.vc, small=n<65536;
+  const n=g.vc, small=n<65536, bands=cityBands(g);
   return {P:g.P.slice(0,n*3),N:g.N.slice(0,n*4),C:g.C.slice(0,n*4),U:g.U && g.U.slice(0,n*2),
-    I:small?new Uint16Array(g.I.subarray(0,g.ic)):g.I.slice(0,g.ic),vc:n,ic:g.ic,uv:g.uv,min:g.min,max:g.max};
+    I:small?new Uint16Array(bands.I):bands.I,far:bands.far,vc:n,ic:g.ic,uv:g.uv,min:g.min,max:g.max};
+}
+// Big triangles first, then small, then tiny. A distant district draws only the front of the list:
+// what is left out would cover less than a pixel there, so nothing seems to vanish and no second mesh is needed.
+function cityBands(g) {
+  const [a1,a2]=GAME_CONFIG.city.area, p=g.P, n=g.ic, B=[[],[],[]];
+  for (let t=0;t<n;t+=3) {
+    const a=g.I[t]*3,b=g.I[t+1]*3,c=g.I[t+2]*3;
+    const ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2];
+    const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,s=Math.sqrt(x*x+y*y+z*z)/2;
+    B[s>=a2?0:s>=a1?1:2].push(g.I[t],g.I[t+1],g.I[t+2]);
+  }
+  const I=new Uint32Array(n); let k=0; for (const l of B) { I.set(l,k); k+=l.length; }
+  return {I,far:[B[0].length+B[1].length,B[0].length]};
 }
 function cityUse(c) {
   if (!c.packed) return;
@@ -7570,17 +7599,56 @@ function cityUse(c) {
   c.gpuBytes=0;
   for (const k in c.packed) {
     const g=c.packed[k];
-    c.m[k]=glMesh(g);
+    c.m[k]=glMesh(g); c.m[k].far=g.far; c.m[k].all=g.ic;
     c.gpuBytes+=g.P.byteLength+g.N.byteLength+g.C.byteLength+g.I.byteLength+(g.uv?g.U.byteLength:0);
   }
   CITY_CACHE.bytes+=c.gpuBytes;
   CITY_CACHE.live.add(c); CITY_CACHE.uploads++;
 }
+// Distance from the camera to the nearest side of a district.
+function cityFrom(c) {
+  const x=R3.eye[0],z=R3.eye[2];
+  return Math.hypot(Math.max(c.min[0]-x,0,x-c.max[0]),Math.max(c.min[2]-z,0,z-c.max[2]));
+}
+function cityCfg() { return gfx().city || (LOWEND ? GAME_CONFIG.city.phone : GAME_CONFIG.city.pc); }
+// Sending a district to the card takes time, and a quick turn used to send a dozen in one frame. Close ones still go at
+// once; further ones share `frame` MiB a frame and appear a moment later. After a jump of the camera everything goes at once.
+const CITY_FLOW = { frame:-1, left:0, x:Infinity, z:Infinity, jump:0, late:0, ahead:0, i:0 };
+function cityReady(c) {
+  if (!c.packed || CITY_CACHE.live.has(c)) { cityUse(c); return true; }
+  const F=CITY_FLOW;
+  if (R3.frame>F.jump && cityFrom(c)>cityCfg().near) {
+    if (F.left<=0) { F.late++; return false; }
+  }
+  cityUse(c); F.left-=c.gpuBytes; return true;
+}
+function cityFlow() {
+  const F=CITY_FLOW, cfg=cityCfg(), x=R3.eye[0], z=R3.eye[2];
+  if (dist2(x,z,F.x,F.z)>cfg.jump*cfg.jump) F.jump=R3.frame+2;
+  F.x=x; F.z=z; F.left=cfg.frame*1048576; F.late=0;
+}
+// After the picture is drawn: use what is left of the allowance for districts all round, so that they are there when the camera turns.
+function cityAhead() {
+  const F=CITY_FLOW, cfg=cityCfg(), L=CH3.list, room=cfg.mib*1048576*0.9;
+  if (F.late || F.left<cfg.frame*524288 || R3.frame%2) return;
+  for (let k=0;k<48;k++) {
+    const c=L[F.i=(F.i+1)%L.length];
+    if (!c.packed || CITY_CACHE.live.has(c) || cityFrom(c)>Math.min(cfg.ahead,R3.fog[1])) continue;
+    if (CITY_CACHE.bytes+cityBytes(c)>room) continue;
+    cityUse(c); F.ahead++; return;
+  }
+}
+const cityBytes=c=>{ if (!c.size) { c.size=0; for (const k in c.packed) { const g=c.packed[k]; c.size+=g.P.byteLength+g.N.byteLength+g.C.byteLength+g.I.byteLength+(g.uv?g.U.byteLength:0); } } return c.size; };
+// How much of each mesh this distance needs (0 all, 1 without tiny, 2 without small triangles).
+function cityDetail(c) {
+  const [d1,d2]=cityCfg().lod, d=cityFrom(c)/eased('far'), l=d>d2?2:d>d1?1:0;
+  for (const k in c.m) { const m=c.m[k]; if (!m || !m.far) continue; m.n=l?m.far[l-1]:m.all; m.tris=m.n/3; }
+}
 function cityTrim() {
   const cfg=GAME_CONFIG.mobile;
   if (R3.frame % (LOWEND ? cfg.trimFrames : 30)) return;
   // Prefer cold chunks. The limit is soft so fast camera turns cannot evict visible geometry.
-  const budget=LOWEND ? cfg.cityMiB*1024*1024 : Infinity;
+  const budget=cityCfg().mib*1048576;
   const candidates=CITY_CACHE.bytes>budget
     ? [...CITY_CACHE.live].sort((a,b)=>a.seen-b.seen) : CITY_CACHE.live;
   const x=R3.eye[0], z=R3.eye[2], r=R3.fog[1]+650;
@@ -7648,7 +7716,7 @@ function lampBind() { gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_
 function lampUniforms(u) {
   const M = LAMPMAP; lampBind(); gl.uniform1i(u.uLampT, 13);
   if (M.k > 0) gl.uniform4f(u.uLampP, M.x, M.z, M.span, M.k); else gl.uniform4f(u.uLampP, 0, 0, 1, 0);
-  gl.uniform1f(u.uSoft, gfx().soft || 0);
+  gl.uniform1f(u.uSoft, Math.round((gfx().soft || 0) * eased('soft')));
 }
 /* Balance of sun and sky: on a clear day the sun is much stronger than the light of the sky, towards the evening it turns gold.
    Clouds, night and rooms take the change back. */
@@ -7765,7 +7833,7 @@ function panoTick() {
   const cfg = gfx().env, T = PANO;
   if (!cfg || !FX.on || CV.in || cityEnvWanted()) { if (T.tex) { gl.deleteTexture(T.tex); T.tex = null; T.x = Infinity; } return; }
   const x = R3.eye[0], z = R3.eye[2], n = R3.night + R3.sunCol[0] * 0.2;
-  if (R3.time - T.t < cfg.every || (T.tex && dist2(x, z, T.x, T.z) < cfg.step * cfg.step && Math.abs(n - T.n) < 0.04)) return;
+  if (R3.time - T.t < cfg.every / eased('env') || (T.tex && dist2(x, z, T.x, T.z) < cfg.step * cfg.step && Math.abs(n - T.n) < 0.04)) return;
   const q = performance.now(); if (N0LAMP()) lampGrid();
   panoPaint(cfg, x, clamp(R3.eye[1], 12, 32), z);
   gl.activeTexture(gl.TEXTURE15);
@@ -16995,7 +17063,7 @@ function rpBatches(key, u, zm) {   // zm: only the zombies (they have a picture 
   }); }
   gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
 }
-function rpDetail(u) { const p = gfx().people; if (p) gl.uniform4f(u.uPeople, p.hair, p.skin, p.cloth, p.reach); else gl.uniform4f(u.uPeople, 0, 0, 0, 0); }
+function rpDetail(u) { const p = gfx().people; if (p) gl.uniform4f(u.uPeople, p.hair, p.skin, p.cloth, p.reach * eased('people')); else gl.uniform4f(u.uPeople, 0, 0, 0, 0); }
 function rpDraw() {
   if (!RP3.rows) return; rpUpload(); useProg(RP3.P); const u = RP3.P.u;
   gl.uniform1i(u.uBones, 7); gl.uniform1i(u.uTex, 3); gl.uniform1f(u.uUnlit, 0); gl.uniform1f(u.uWater, 0); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uDetK, 0);
@@ -132343,6 +132411,12 @@ function weatherLighting() {
    An orthographic view from the sun over a square around the camera's view point; buildings,
    trees, lamps, cars and people near it are drawn into a depth texture that the lit shader reads.
    Off on THẤP and at night (the moon is too weak to cast shadows). */
+// does the box of a district fall into the square of the shadow map?
+function shadowBox(c) {
+  const v = SHADOW.vp, X = (c.min[0] + c.max[0]) / 2, Y = (c.min[1] + c.max[1]) / 2, Z = (c.min[2] + c.max[2]) / 2, a = c.max[0] - X, b = c.max[1] - Y, d = c.max[2] - Z;
+  for (let i = 0; i < 2; i++) if (Math.abs(v[i] * X + v[4 + i] * Y + v[8 + i] * Z + v[12 + i]) > 1 + Math.abs(v[i]) * a + Math.abs(v[4 + i]) * b + Math.abs(v[8 + i]) * d) return false;
+  return true;
+}
 function shadowPass() {
   const S = gfx().shadow;
   SHADOW.k = 0;
@@ -132365,8 +132439,8 @@ function shadowPass() {
   const reach = E * 1.45 + 400, lf = [];
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
-    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    cityUse(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach || !shadowBox(c) || !cityReady(c)) continue;
+    cityDetail(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -132586,7 +132660,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityFlow(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
@@ -132598,7 +132672,7 @@ function render() {
   postBegin();
   gl.viewport(0, 0, CW, CH);
   drawScene(0);
-  postEnd();
+  postEnd(); cityAhead();
   drawOverlay();
 }
 // the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors, 0.5 = a looking glass in a room (what costs much and shows little is left out)
@@ -132608,7 +132682,7 @@ function drawScene(mir) {
   const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
-  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { cityUse(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
+  for (const c of CH3.list) if (boxVisible(c.min, c.max) && cityReady(c)) { cityDetail(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
   VIS.sort((a, b) => a.d - b.d);
   const night = R3.night, glowK = 0.85 + night * 0.9, signK = 0.78 + night * 0.55;
   // tall things first (front to back), then the ground: ground hidden behind buildings is
@@ -164459,6 +164533,19 @@ setSound(AU.on);
 let lastT = 0, nextFrameAt = 0, perfAcc = 0, perfN = 0, perfCD = 0, frozenFrames = 0, booted = false;
 let desktopSkipAA = false;
 let desktopSmooth = 0;
+// Before the picture loses resolution, take away what is hard to see: softness of shadows, small things far off, close-up skin
+// and cloth further away. One step a time; a step comes back after some calm seconds, and later each time it proves too much.
+const TRIM = { calm: 0, wait: 0, need: 4 };
+function adaptTrim(avg, max, slow) {
+  const at = GAME_CONFIG.ease.at, up = max ? slow : at[GFX.trim];
+  if (GFX.trim < 2 && avg > up) {
+    if (TRIM.wait > 0) TRIM.need = Math.min(40, TRIM.need * 2);
+    GFX.trim++; TRIM.calm = 0; TRIM.wait = 0;
+  } else if (GFX.trim > 0 && avg < (max ? slow * 0.88 : 0.0175)) {
+    if (++TRIM.calm >= TRIM.need) { GFX.trim--; TRIM.calm = 0; TRIM.wait = 3; }
+  } else TRIM.calm = 0;
+  if (TRIM.wait > 0) TRIM.wait--;
+}
 // On desktop release the multisample buffers before reducing the pixel count.
 // Keep manual detail presets legible, even on a GPU that misses the FPS target.
 function adaptDesktop(avg, slow, fast, max) {
@@ -164522,6 +164609,7 @@ function loop(now) {
       if (FPSM.capT > 0) FPSM.capT -= avg * 90; else FPSM.cap = 9;
       const max = FPSM.pick === 'max', slow = max ? FPSM.best * 1.2 : 0.028, fast = max ? FPSM.best * 1.06 : 0.0175;
       if (avg >= fast) desktopSmooth = 0;
+      adaptTrim(avg, max, slow);
       if (perfCD > 0) perfCD--;
       else if (!LOWEND && GFX.level !== 'low') adaptDesktop(avg, slow, fast, max);
       else if (LOWEND && GFX.pick === 'auto' && avg > 0.037 && QUAL <= 0.56 && GFX.level !== 'low') {

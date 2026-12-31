@@ -33,7 +33,7 @@ const session = Function('pick', 'mode', 'mobile', `
   return {change, run(ms, windows=1) {
     for(let i=0; i<windows*90; i++) loop(time += ms);
     return [GFX.level, +QUAL.toFixed(3), FX.on, desktopSkipAA];
-  }};
+  }, trim: () => GFX.trim, eased};
 `);
 const smooth = 1000 / 60;
 for (const [pick, min, max] of [['auto', .68, 1], ['mid', .75, 1], ['high', .84, 1.25], ['laptop', .84, 1], ['ultra', .92, 1.35]]) {
@@ -63,4 +63,12 @@ assert.deepEqual(uncapped.run(8, 60), ['mid', 1, true, false]);
 const iphone = session('auto', 'bal', true);
 assert.deepEqual(iphone.run(50, 22), ['low', .5, false, false]);
 assert.deepEqual(iphone.run(smooth, 38), ['mid', .78, true, false]);
+// Small cuts come first and leave the picture size alone; they go back when it is calm and do not see-saw.
+for (const phone of [false, true]) {
+  const s = session('auto', 'bal', phone); s.run(smooth, 2); assert.equal(s.trim(), 0); assert.equal(s.eased('soft'), 1);
+  const q = s.run(22, 3); assert.equal(s.trim(), 1); assert.deepEqual(s.run(22), q);
+  s.run(26, 1); assert.equal(s.trim(), 2); assert.equal(s.eased('soft'), 0);
+  s.run(smooth, 3); assert.equal(s.trim(), 2); s.run(smooth, 1); assert.equal(s.trim(), 1);
+  s.run(26, 1); assert.equal(s.trim(), 2); s.run(smooth, 7); assert.equal(s.trim(), 2); s.run(smooth, 1); assert.equal(s.trim(), 1);
+}
 console.log('PASS adaptive desktop presets, recovery, FPS modes and iPhone');

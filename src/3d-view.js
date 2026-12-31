@@ -407,6 +407,12 @@ function weatherLighting() {
    An orthographic view from the sun over a square around the camera's view point; buildings,
    trees, lamps, cars and people near it are drawn into a depth texture that the lit shader reads.
    Off on THẤP and at night (the moon is too weak to cast shadows). */
+// does the box of a district fall into the square of the shadow map?
+function shadowBox(c) {
+  const v = SHADOW.vp, X = (c.min[0] + c.max[0]) / 2, Y = (c.min[1] + c.max[1]) / 2, Z = (c.min[2] + c.max[2]) / 2, a = c.max[0] - X, b = c.max[1] - Y, d = c.max[2] - Z;
+  for (let i = 0; i < 2; i++) if (Math.abs(v[i] * X + v[4 + i] * Y + v[8 + i] * Z + v[12 + i]) > 1 + Math.abs(v[i]) * a + Math.abs(v[4 + i]) * b + Math.abs(v[8 + i]) * d) return false;
+  return true;
+}
 function shadowPass() {
   const S = gfx().shadow;
   SHADOW.k = 0;
@@ -429,8 +435,8 @@ function shadowPass() {
   const reach = E * 1.45 + 400, lf = [];
   for (const c of CH3.list) {
     const mx = (c.min[0] + c.max[0]) / 2, mz = (c.min[2] + c.max[2]) / 2;
-    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach) continue;
-    cityUse(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
+    if (Math.abs(mx - cx) > reach || Math.abs(mz - cz) > reach || !shadowBox(c) || !cityReady(c)) continue;
+    cityDetail(c); depthMesh(c.m.solid); depthMesh(c.m.thin); depthMesh(c.m.house); depthMesh(c.m.tower); if (c.m.leaf) lf.push(c);
   }
   khDepth(cx, cz, E * 1.45 + 60); prDepth(cx, cz, E * 1.1); ntDepth();   // houses, street things, rooms
   for (const key in VM) { const m = VM[key]; if (m.paint) { depthInst(m.paint); depthInst(m.trim); if (m.wheel) depthInst(m.wheel); } else depthInst(m); } xeDepth();
@@ -650,7 +656,7 @@ function render() {
   if (!GL_OK || !R3.ready) return;
   R3.dt = clamp(G.t - (R3.lastT === undefined ? G.t : R3.lastT), 0, 0.1); R3.lastT = G.t;
   R3.frame++; R3.calls = 0; R3.tris = 0; R3.time = performance.now() / 1000;
-  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
+  tvTick(R3.dt); updateLighting(); benLightingState(); setupMatrices(); lampMapTick(); cityEnvTick(); panoTick(); cityFlow(); cityTrim(); tvDome(); mirBegin(); gnBegin(); gatherLights();
   facadeRefresh();
   if (gfx().hd && DET.hd !== 2 && R3.frame % 30 === 0) detSharp();
   QB.decN.count = QB.decA.count = QB.billN.count = QB.billA.count = QB.beam.count = 0; R3.heliDraw = false;
@@ -662,7 +668,7 @@ function render() {
   postBegin();
   gl.viewport(0, 0, CW, CH);
   drawScene(0);
-  postEnd();
+  postEnd(); cityAhead();
   drawOverlay();
 }
 // the whole scene into the buffer in use. mir: 0 = the main picture, 1 = the inside mirror, 2 and 3 = the wing mirrors, 0.5 = a looking glass in a room (what costs much and shows little is left out)
@@ -672,7 +678,7 @@ function drawScene(mir) {
   const pk = mir ? PEEK.off : PEEK.v; useProg(P_LITA); gl.uniform4fv(P_LITA.u.uPeek, pk);   // the view of the player opens up in the main picture only (3u4-camnha.js)
   useProg(P_LIT);
   VIS.length = 0;
-  for (const c of CH3.list) if (boxVisible(c.min, c.max)) { cityUse(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
+  for (const c of CH3.list) if (boxVisible(c.min, c.max) && cityReady(c)) { cityDetail(c); c.d = dist2((c.min[0] + c.max[0]) / 2, (c.min[2] + c.max[2]) / 2, R3.eye[0], R3.eye[2]); VIS.push(c); }
   VIS.sort((a, b) => a.d - b.d);
   const night = R3.night, glowK = 0.85 + night * 0.9, signK = 0.78 + night * 0.55;
   // tall things first (front to back), then the ground: ground hidden behind buildings is
