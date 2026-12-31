@@ -28,7 +28,7 @@ const sources = [
   section('6-combat', 'function combatUpdate', 'function zoneOf'),
   section('6zzq-dasung', 'const SUNG =', 'const SUNG_N ='),
   section('6zzq-dasung', 'function sungMag', 'function sungSpr'),
-  section('6zzo2-dangvukhi', 'Object.assign(VK_GRIP', 'const vkPoleUp'),
+  section('6zzo2-dangvukhi', 'Object.assign(VK_GRIP', 'function vkPoleDraw'),
   read('6zzs-vothuat')
 ];
 const noop = () => {};
@@ -233,6 +233,74 @@ function checks() {
     assert.ok(gap(idle,carry(false))<0.01,blade+' settles to idle');
   }
   console.log('PASS · '+(frames-heldStart)+' khung cầm súng dài, vai chịu giật và thủ thế cận chiến');
+  // Each close-range variant uses its parent strike's timing and damage. The
+  // locked pose must survive movement across the range threshold during wind-up.
+  const comboStart = frames;
+  P.weapon = 'fist';
+  for (const [k, d, style] of [['jab', 14, 'body'], ['hook', 15, 'elbow'],
+    ['kick', 15, 'low'], ['kick', 18, 'round'], ['kick', 24, 'push']]) {
+    G.t += 1;
+    enemy.x = d; enemy.hp = 1000;
+    P.vx = P.vy = 0; VO.tap = false; VO.step = VO_CHAIN.indexOf(k); VO.last = G.t;
+    voPunch();
+    assert.equal(voMine().style, style);
+    const m = VO.mv;
+    assert.equal(m.M, VO_MV[k]);
+    enemy.x = 18;
+    voTick(m.M.h - 0.001);
+    assert.equal(enemy.hp, 1000);
+    assert.equal(voMine().style, style);
+    voTick(0.002);
+    assert.ok(Math.abs(enemy.hp - (1000 - WEAP.fist.dmg * m.M.dmg)) < 1e-6, style + ' impact');
+    voTick(m.M.T);
+  }
+  assert.equal(voStyle('jab', 18), null);
+  assert.equal(voStyle('hook', 18), null);
+  for (const weapon of ['sword', 'machete', 'spear', 'pigknife']) {
+    P.weapon = weapon;
+    const w = WEAP[weapon], thrust = weapon === 'spear' || weapon === 'pigknife';
+    enemy.x = 14;
+    assert.equal(voBladeStart(w, enemy), thrust ? 'lowThrust' : 'diagonal');
+    G.t += w.rate + 1;
+    enemy.x = 26;
+    assert.equal(voBladeStart(w, enemy), thrust ? 'highThrust' : null);
+    G.t += w.rate;
+    assert.equal(voBladeStart(w, enemy), thrust ? 'lowThrust' : 'backhand');
+  }
+  P.weapon = 'fist';
+  RIGC.palmR = [-0.33, 0.95, 0.06];
+  const atContact = {}, follow = {};
+  for (let i = 0; i <= 40; i++) {
+    const p = i / 40;
+    for (const [k, style, bone] of [['jab', 'straight', 'hand.L'], ['jab', 'body', 'hand.L'],
+      ['hook', 'hook', 'forearm.L'], ['hook', 'elbow', 'forearm.L'], ['kick', 'low', 'foot.R'],
+      ['kick', 'round', 'foot.R'], ['kick', 'push', 'foot.R']]) {
+      rigPose('Idle_Loop', p);
+      voPose({m:0}, {k, p, style, g:0.6, contact:1}, {});
+      finite(style, p);
+      if (p === VO_HIT) atContact[style] = point(bone);
+    }
+    for (const bladeStyle of ['backhand', 'diagonal', 'lowThrust', 'highThrust']) {
+      const pole = bladeStyle.endsWith('Thrust'), o = {bladeStyle, swing:1-p};
+      rigPose(pole ? 'Idle_Loop' : 'Sword_Attack', p);
+      voBlade(o, pole);
+      if (pole) vkPole({pk:1}, {near:true,dt:1/60}, o);
+      finite(bladeStyle, p);
+      if (p === VO_HIT) atContact[bladeStyle] = point('hand.R');
+      if (p === 0.75) follow[bladeStyle] = point('hand.R');
+    }
+  }
+  const a = atContact;
+  assert.ok(a.body[1] < a.straight[1] - 0.15, 'Body punch reaches lower');
+  assert.ok(gap(a.elbow, a.hook) > 0.08, 'Elbow has a separate trajectory');
+  assert.ok(a.low[1] < a.push[1] - 0.12 && gap(a.round, a.push) > 0.12, 'Distinct kicks');
+  // Paths cross near mid-swing, so verify the approach AND follow-through.
+  assert.ok(a.diagonal[0] < a.backhand[0] - 0.15 && follow.diagonal[0] > follow.backhand[0] + 0.3);
+  assert.ok(a.highThrust[1] > a.lowThrust[1] + 0.1, 'Height of the pole');
+  assert.ok(vkFpHold(0.75, 'backhand')[3] < 0 && vkFpHold(0.25, 'backhand')[3] > 0);
+  assert.ok(vkFpHold(0.25, 'diagonal')[2] < vkFpHold(0.25)[2] - 0.6);
+  assert.deepEqual(vkFpHold(0, 'backhand'), vkFpHold(0));
+  console.log('PASS · '+(frames-comboStart)+' khung đòn theo cự ly, hướng chém và đâm, thời điểm và sát thương');
 }
 
 Function(...Object.keys(fixture), ['"use strict";', ...sources, '(' + checks.toString() + ')();'].join('\n'))(...Object.values(fixture));

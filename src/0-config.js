@@ -1,6 +1,7 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  moves: Object.freeze({body:17, elbow:17, low:16, round:22, spear:24, slash:19, link:0.44}),
   hold: Object.freeze({
     draw:0.32, grip:0.16, shoulder:0.15,
     // Stock offset, recoil travel, low-ready pitch and carry height in rig space.

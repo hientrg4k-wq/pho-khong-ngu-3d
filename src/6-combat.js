@@ -434,7 +434,11 @@ function combatUpdate(dt, c) {
     P.fireQ = 0;
     if (w.phep) tnFire();   // a spell (6zzz9-tutien.js)
     else if (w.melee && !w.blade) P.fireCD = voPunch();   // 6zzs-vothuat.js
-    else if (w.melee) { const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr); if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; } P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
+    else if (w.melee) {
+      const ct = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr);
+      VO.bladeStyle = voBladeStart(w, ct ? VO.ctr : null);
+      if (ct) { P.aim = Math.atan2(VO.ctr.y - P.y, VO.ctr.x - P.x); VO.ctr = null; VO.n.counter++; }
+      P.swingT = 0.24; P.fireCD = w.rate; meleeHit(P.x, P.y, P.aim, ct ? Object.assign({}, w, { dmg: w.dmg * 2.2 }) : w, 'player'); }
     else if (w.throw && P.ammo[P.weapon] > 0) {
       // a bottle lobbed at the aim point (or as far as it goes)
       P.ammo[P.weapon]--; P.swingT = 0.3; P.fireCD = w.rate;

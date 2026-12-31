@@ -46,6 +46,26 @@ function voNear(r, arc, foe) {
   let b = null, bd = r; const t = e => { if (!voAlive(e) || foe && !ZK[e.kind] && e.tgt !== P) return; const d = dist(P.x, P.y, e.x, e.y) - (ZK[e.kind] ? ZK[e.kind].r - 6 : 0); if (d < bd && Math.abs(wrapAng(Math.atan2(e.y - P.y, e.x - P.x) - P.aim)) < arc) { bd = d; b = e; } };
   zombies.forEach(t); for (const e of gangers) if (!friendlyCrew(e.crew)) t(e); raiders.forEach(t); return b;
 }
+// Resolve the pose once at wind-up, so a moving opponent cannot change
+// the gesture in mid-air. VO_MV still owns damage, impact frame and recovery.
+function voStyle(k,d) {
+  const cfg=GAME_CONFIG.moves;
+  if (k==='jab' && d<cfg.body) return 'body';
+  if (k==='hook' && d<cfg.elbow) return 'elbow';
+  if (k==='kick') return d<cfg.low ? 'low' : d<cfg.round ? 'round' : 'push';
+  return null;
+}
+function voBladeStart(w,opponent) {
+  const cfg=GAME_CONFIG.moves;
+  const t=opponent || voNear(w.reach,w.arc);
+  const d=t ? dist(P.x,P.y,t.x,t.y) : Infinity;
+  const reverse=VO.bladeWeapon===P.weapon && G.t>=VO.bladeAt && G.t-VO.bladeAt<w.rate+cfg.link && !VO.reverse;
+  VO.bladeAt=G.t; VO.reverse=reverse; VO.bladeWeapon=P.weapon;
+  if (P.weapon==='spear' || P.weapon==='pigknife') return d<cfg.spear || reverse ? 'lowThrust' : 'highThrust';
+  if (P.weapon==='sword' || P.weapon==='machete' || P.weapon==='axe') return reverse ? 'backhand' : d<cfg.slash ? 'diagonal' : null;
+  return null;
+}
+
 function voPunch() {   // instead of the single jab: the next blow of the chain. Returns the time until the next one
   const ctr = VO.ctr && VO.ctrT > G.t && voAlive(VO.ctr) && dist(P.x, P.y, VO.ctr.x, VO.ctr.y) < 34 ? VO.ctr : null; let k;
   const special = !ctr && voSpecial(); VO.tap = false;
@@ -59,7 +79,9 @@ function voPunch() {   // instead of the single jab: the next blow of the chain.
   else { if (G.t - VO.last > 0.75) VO.step = 0; k = VO_CHAIN[VO.step]; VO.step = (VO.step + 1) % 4; const e = voNear(30, 0.9) || voNear(24, 7, true); if (e) P.aim = Math.atan2(e.y - P.y, e.x - P.x); }
   const M = VO_MV[k]; VO.mv = { k, t: 0, M, hit: false, ctr }; VO.last = G.t + M.T; P.punchT = M.T; P.a = P.aim; VO.ctr = null;
   if (ctr) VO.n.counter++; else if (k === 'kick') VO.n.chain++;
-  const e = ctr || voNear(30, 0.6); if (e && k !== 'knee' && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
+  const e = ctr || voNear(30, 0.6);
+  VO.mv.style = !ctr && e ? voStyle(k, dist(P.x, P.y, e.x, e.y)) : null;
+  if (e && k !== 'knee' && dist(P.x, P.y, e.x, e.y) > 13) { P.vx += Math.cos(P.aim) * 26; P.vy += Math.sin(P.aim) * 26; }   // a step in
   sfxSwing(P.x, P.y); return M.T * 0.96;
 }
 function voLand(m) {
@@ -157,6 +179,7 @@ function voWind(e, dt) {
     const pick = Math.random();
     e.voK = e.weapon === 'fist' && pick < 0.2 && dist2(e.x, e.y, P.x, P.y) < 18 * 18
       ? pick < 0.1 ? 'upper' : 'knee' : VO_CHAIN[pick * 4 | 0];
+    e.voStyle = voStyle(e.voK, dist(e.x, e.y, P.x, P.y));
     return true;
   }
   e.voW -= dt; if (e.voW > 0) return true; e.voW = 0; return false;
@@ -192,11 +215,19 @@ function voBlade(o, pole) {
   const load = Math.sin(Math.PI * smooth01(p, 0, 0.43));
   const cut = Math.sin(Math.PI * smooth01(p, 0.18, 1));
   const B = RG[RB['spine.001']], N = RG[RB.neck];
-  const yaw = (pole ? 0.16 : 0.28) * cut - 0.16 * load;
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 0, 1, 0, yaw);
-  rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, (pole ? 0.19 : 0.10) * cut);
-  rpTurnBones(GAIT_HD, N[3], N[7], N[11], 0, 1, 0, -yaw * 0.75);
-  if (!pole) rpReach('L', 0.29, N[7] - 0.27, 0.33 - 0.42 * cut, 1, -1, 0, cut * 0.63);
+  const reverse=o.bladeStyle==='backhand', diagonal=o.bladeStyle==='diagonal';
+  const yaw=(reverse?-1:1)*((pole?0.16:diagonal?0.42:0.28)*cut-0.16*load);
+  rpTurnBones(GAIT_UP,B[3],B[7],B[11],0,1,0,yaw);
+  rpTurnBones(GAIT_UP,B[3],B[7],B[11],1,0,0,(pole?0.19:diagonal?0.26:0.10)*cut);
+  rpTurnBones(GAIT_HD,N[3],N[7],N[11],0,1,0,-yaw*0.75);
+  if (!pole) rpReach('L',0.29,N[7]-0.27,0.33-0.42*cut,1,-1,0,cut*0.63);
+  if (reverse || diagonal) {
+    const arc=smooth01(p,0.16,0.83);
+    const w=smooth01(p,0,0.18)*(1-smooth01(p,0.73,1));
+    const x=reverse ? 0.20-0.69*arc : -0.38+0.53*arc;
+    const y=reverse ? -0.22+0.13*cut : 0.17-0.53*arc;
+    rpReach('R',x,N[7]+y,0.24+0.31*cut,-1,reverse?-0.34:0.3,-0.5,w);
+  }
 }
 const _vo = { k: null, p: 0, g: 0, b: false }, _voE = { k: null, p: 0, g: 0, b: false };
 function voMine() {
@@ -205,6 +236,7 @@ function voMine() {
   const m = VO.mv, rem = (VO.recover || 0) - G.t;
   const settle = P.weapon === 'fist' && rem > 0 && rem <= 0.24 ? 0.7 * smooth01(rem, 0, 0.24) : 0;
   if (!m && VO.g < 0.02 && settle < 0.02) return undefined;
+  _vo.style = m && m.style || null;
   _vo.contact = m && m.contact || 0;
   _vo.k = m ? m.k : null; _vo.p = m ? m.t < m.M.h ? m.t / m.M.h * VO_HIT : VO_HIT + (m.t - m.M.h) / (m.M.T - m.M.h) * (1 - VO_HIT) : 0; _vo.g = m ? 0.6 : Math.max(VO.g, settle); _vo.b = P.weapon !== 'fist'; return _vo;
 }
@@ -213,6 +245,7 @@ function voOf(e) {   // a fighter who is not the player (6b-allies.js)
   _voE.b = !fist; _voE.g = G1 ? 1 : e.tgt && foeNear(e) && fist ? 0.75 : 0; _voE.k = null; _voE.p = 0;
   if (!G1 && e.voW > 0) { _voE.k = e.voK; _voE.p = VO_HIT * (1 - e.voW / VO_WIND); }
   else if (e.voH !== undefined && G.t >= e.voH && G.t - e.voH < 0.32) { _voE.k = e.voK || 'jab'; _voE.p = VO_HIT + (G.t - e.voH) / 0.32 * (1 - VO_HIT); }
+  _voE.style = _voE.k ? e.voStyle || null : null;
   return _voE.k || _voE.g ? _voE : undefined;
 }
 // a leg reached to a place takes its toes along
@@ -233,6 +266,7 @@ function benStrike(table, phase, track) {
 // arms, chest and leg in the body's own metres (+x its left, +z forward)
 function voPose(st, v, o) {
   const N = RG[RB.neck], hp = RG[RB.hips], hd = RG[RB.head], B = RG[RB['spine.001']], k = v.k, p = v.p, g = v.g, hit = k ? p < VO_HIT ? smooth01(p, 0, VO_HIT) : 1 - smooth01(p, VO_HIT + 0.12, 1) : 0, back = k ? smooth01(p, 0, 0.2) * (1 - smooth01(p, 0.2, VO_HIT)) : 0;
+  const style = v.style;
   const still = st.m < 0.35, w = clamp(Math.max(g, k ? 1 - 0.3 * smooth01(p, 0.80, 1) : 0), 0, 1), turn = (l, an) => rpTurnBones(GAIT_UP, l[3], l[7], l[11], 0, 1, 0, an), bend = an => rpTurnBones(GAIT_UP, B[3], B[7], B[11], 1, 0, 0, an);
   const low = o.fp ? -0.16 : 0;
   const weight = st.ben || 0;
@@ -259,8 +293,14 @@ function voPose(st, v, o) {
     turn(B, 0.29 * hit - 0.09 * back); bend(-0.18 * hit + 0.13 * back);
     voLeg('r', -0.10, hp[7] - 0.39, hp[11] + 0.18, 0.05, 0.8, 1, lift);
   }
+  else if (style === 'body') { turn(B, -0.41 * twist + 0.14 * back); bend(0.29 * hit); }
+  else if (style === 'elbow') { turn(B, -0.95 * twist + 0.37 * back); bend(0.09 * hit); }
   else if (k === 'jab') turn(B, -0.35 * twist + 0.1 * back); else if (k === 'cross') turn(B, 0.6 * twist - 0.15 * back); else if (k === 'hook') turn(B, -0.75 * twist + 0.45 * back);
-  else if (k === 'kick') { turn(B, 0.35 * hit); bend(-0.38 * hit); } else if (k === 'throw') { turn(B, -0.5 + 1.5 * smooth01(p, 0.25, 0.75)); bend(0.55 * hit); }
+  else if (k === 'kick') {
+    const yaw = style === 'round' ? 0.87 : style === 'low' ? 0.58 : style === 'push' ? 0.19 : 0.35;
+    turn(B, yaw * hit);
+    bend((style === 'low' ? -0.12 : style === 'push' ? -0.46 : -0.38) * hit);
+  } else if (k === 'throw') { turn(B, -0.5 + 1.5 * smooth01(p, 0.25, 0.75)); bend(0.55 * hit); }
   else if (g > 0) bend(0.1 * g);
   if (arm) bend(0.097 * weight * benStrike(arm,p,2));
   if (!o.fp && k && k !== 'throw') {
@@ -273,7 +313,15 @@ function voPose(st, v, o) {
     const e = smooth01(p, 0.2, VO_HIT) * (1 - smooth01(p, VO_HIT + 0.1, 0.8));
     const up = leg ? lerp(e,benStrike(leg,p,1),0.62*weight) : e;
     const out = leg ? lerp(e,benStrike(leg,p,0),0.62*weight) : e;
-    voLeg('r', -0.1 + 0.06 * e, hp[7] - 0.34 + 0.46 * up, 0.24 + 0.62 * out, -0.3, 0.6, 1, q);
+    // Chamber, extend and retract. The planted foot still uses the existing IK.
+    if (v.style==='low') {
+      voLeg('r',-0.22+0.28*out,hp[7]-0.56+0.10*up,0.19+0.50*out,-0.53,0.25,1,q);
+    } else if (v.style==='round') {
+      const sweep=smooth01(p,0.13,0.62);
+      voLeg('r',-0.59+0.86*sweep,hp[7]-0.21+0.42*up,0.24+0.57*out,-0.87,0.18,0.48,q);
+    } else if (v.style==='push') {
+      voLeg('r',-0.12+0.035*e,hp[7]-0.28+0.26*up,0.11+0.82*out,-0.09,1,0.28,q);
+    } else voLeg('r',-0.1+0.06*e,hp[7]-0.34+0.46*up,0.24+0.62*out,-0.3,0.6,1,q);
   }
   if (v.b) { if (g > 0 && !k) rpReach('R', -0.02, N[7] + 0.02 + low, 0.36, -1, -0.4, 0.1, g * 0.9); return; }   // a blade held across
   const gy = hd[7] + 0.0 + low, tL = [0.1, gy, 0.3], tR = [-0.09, gy - 0.05, 0.2], y = N[7] + 0.03;   // both fists before the face
@@ -289,12 +337,24 @@ function voPose(st, v, o) {
     tL[2] += 0.14 * back - 0.085 * hit; tR[0] -= 0.15 * hit;
     tR[1] -= 0.32 * hit; tR[2] -= 0.29 * hit;
   }
+  else if (style === 'body') {
+    tL[0] = lerp(0.12, -0.015, hit); tL[1] = lerp(gy, y - 0.37, hit); tL[2] = 0.23 - 0.08 * back + 0.34 * reach;
+  }
+  else if (style === 'elbow') {
+    tL[0] = 0.11 + 0.18 * back - 0.26 * hit; tL[1] = gy - 0.12 * hit;
+    tL[2] = 0.23 + 0.05 * reach; tR[2] -= 0.08 * hit;
+  }
+  else if (k === 'kick' && style) {
+    const swing = style === 'round' ? 0.46 : 0.18;
+    tR[0] -= swing * hit; tR[1] -= 0.29 * hit; tR[2] -= 0.27 * hit; tL[2] += 0.08 * hit;
+  }
   else if (k === 'jab') { tL[0] = lerp(0.12, -0.02, hit); tL[1] = lerp(gy, y + 0.04, hit); tL[2] = 0.24 - 0.08 * back + 0.46 * reach; }
   else if (k === 'cross') { tR[0] = lerp(-0.12, 0.02, hit); tR[1] = lerp(gy, y + 0.03, hit); tR[2] = 0.18 - 0.1 * back + 0.54 * reach; }
   else if (k === 'hook') { tL[0] = 0.12 + 0.42 * back - 0.16 * hit; tL[1] = y + 0.02; tL[2] = 0.24 - 0.02 * back + 0.28 * reach; }
   else if (k === 'throw') { const a = smooth01(p, 0, 0.25), b = smooth01(p, 0.3, 0.6), c = 1 - smooth01(p, 0.75, 1); tL[0] = lerp(0.1, 0.02 - 0.3 * b, a * c); tR[0] = lerp(-0.09, -0.08 - 0.3 * b, a * c); tL[1] = lerp(gy, y - 0.05 - 0.6 * b, a * c); tR[1] = lerp(gy, y + 0.05 - 0.62 * b, a * c); tL[2] = lerp(0.3, 0.5 - 0.12 * b, a * c); tR[2] = lerp(0.2, 0.5 - 0.1 * b, a * c); }
   if (right) tR[2] -= bounce * 0.07; else tL[2] -= bounce * 0.07;
-  rpReach('L', tL[0], tL[1], tL[2], k === 'hook' ? 1 : 0.5, k === 'hook' ? 0.1 : -1, -0.2, w); rpReach('R', tR[0], tR[1], tR[2], -0.5, -1, -0.2, w);
+  rpReach('L', tL[0], tL[1], tL[2], k === 'hook' ? 1 : 0.5, style === 'elbow' ? lerp(-1, 0.42, hit) : k === 'hook' ? 0.1 : -1, style === 'elbow' ? -0.2 + hit : -0.2, w);
+  rpReach('R', tR[0], tR[1], tR[2], -0.5, -1, -0.2, w);
 }
 // marks on the screen: who is about to strike, and how tired the arms are
 function voHud(c) {
