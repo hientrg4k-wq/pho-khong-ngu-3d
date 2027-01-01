@@ -38,7 +38,7 @@ function buildMerge(gl0) {
     }
   }
   for (const n of MNODES) chunkAt(n.x, n.y).g.ground.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.21, asph);
-  lmBuild();
+  lmBuild(); vpBuild(); mienTrees();
   // two small bridges where the west and east frame roads cross the river: deck, railings, piers
   for (const x of [MFRAME.w, MFRAME.e]) {
     const z0 = MRIV.y0 - 14, z1 = MRIV.y1 + 14, ch = chunkAt(x, (z0 + z1) / 2).g, w = RW + 6;
@@ -69,11 +69,13 @@ function buildBelt(gl0) {
   }
   // the shore all round the outside, sloping into the sea; a beach along the coast road
   const out = 60, L = gl0.land, X1 = BELT.x1;
-  L.quad([X1, 0, BELT.y0], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [X1 + out, -9, BELT.y0 - out], [0.15, 0.98, 0], wet);
-  L.quad([NORTH.x1, 0, BELT.y0], [X1, 0, BELT.y0], [X1 + out, -9, BELT.y0 - out], [NORTH.x1, -9, BELT.y0 - out], [0, 0.98, -0.15], wet);
-  L.quad([SOUTH.x1, 0, BELT.y1], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [SOUTH.x1, -9, BELT.y1 + out], [0, 0.98, 0.15], wet);
-  { const z = BZONES[BZONES.length - 1], y0 = BZONES[BZONES.length - 2].y1;
-    for (let y = y0; y < z.y1; y += 100) { const e = Math.min(z.y1, y + 100), x = Math.max(beltRoadX(y), beltRoadX(e)) + RW + 40; chunkAt((x + X1) / 2, (y + e) / 2).g.ground.flat(x, y, X1, e, 0.06, sand); } }
+  if (!ISLAND) {
+    L.quad([X1, 0, BELT.y0], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [X1 + out, -9, BELT.y0 - out], [0.15, 0.98, 0], wet);
+    L.quad([NORTH.x1, 0, BELT.y0], [X1, 0, BELT.y0], [X1 + out, -9, BELT.y0 - out], [NORTH.x1, -9, BELT.y0 - out], [0, 0.98, -0.15], wet);
+    L.quad([SOUTH.x1, 0, BELT.y1], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [SOUTH.x1, -9, BELT.y1 + out], [0, 0.98, 0.15], wet);
+    { const z = BZONES[BZONES.length - 1], y0 = BZONES[BZONES.length - 2].y1;
+      for (let y = y0; y < z.y1; y += 100) { const e = Math.min(z.y1, y + 100), x = Math.max(beltRoadX(y), beltRoadX(e)) + RW + 40; chunkAt((x + X1) / 2, (y + e) / 2).g.ground.flat(x, y, X1, e, 0.06, sand); } }
+  }
   // the main road: one mitered strip through every node, so the bends join up
   const P = BROAD, off = [];
   for (let i = 0; i < P.length; i++) {

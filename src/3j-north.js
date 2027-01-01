@@ -14,11 +14,12 @@ function buildNorth(gl0) {
   const xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
   if (!ISLAND) for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const G = NB_GROUND[NB_KEYS[r][c]]; L.flat(xs[c], ys[r + 1], xs[c + 1], ys[r], 0, mat(rgb01(G[0]), G[1])); }
   const wet = mat(rgb01('#6e6450'), 5), out = 60;
-  L.quad([N0.x0, 0, N0.y0], [N0.x1, 0, N0.y0], [N0.x1 + out, -9, N0.y0 - out], [N0.x0 - out, -9, N0.y0 - out], [0, 0.98, -0.15], wet);
-  L.quad([N0.x0, 0, N0.y1], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y1 + out], [0, 0.98, 0.15], wet);
-  L.quad([N0.x0, 0, N0.y0], [N0.x0, 0, N0.y1], [N0.x0 - out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y0 - out], [-0.15, 0.98, 0], wet);
-  L.quad([N0.x1, 0, N0.y0], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x1 + out, -9, N0.y0 - out], [0.15, 0.98, 0], wet);
-
+  if (!ISLAND) {
+    L.quad([N0.x0, 0, N0.y0], [N0.x1, 0, N0.y0], [N0.x1 + out, -9, N0.y0 - out], [N0.x0 - out, -9, N0.y0 - out], [0, 0.98, -0.15], wet);
+    L.quad([N0.x0, 0, N0.y1], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y1 + out], [0, 0.98, 0.15], wet);
+    L.quad([N0.x0, 0, N0.y0], [N0.x0, 0, N0.y1], [N0.x0 - out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y0 - out], [-0.15, 0.98, 0], wet);
+    L.quad([N0.x1, 0, N0.y0], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x1 + out, -9, N0.y0 - out], [0.15, 0.98, 0], wet);
+  }
   // roads (asphalt, centre dashes, edge lines; the snow roads have snowbanks along them)
   const SEG = 600, bank = mat(rgb01('#f4f7fa'), 7);
   for (const r of NROADS) {
@@ -192,7 +193,7 @@ function northPines(snow) {
   for (const T of PINES) {
     if (T.snow !== snow) continue;
     const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r;
-    if (LEAF.on) { firTree(T.x, T.y, 0, h, r, green, hash3(T.x | 0, T.y | 0, 53) >>> 3, snow ? 0.75 : 0); continue; }
+    if (LEAF.on) { firTree(T.x, T.y, 0, h, r, green, hash3(T.x | 0, T.y | 0, 53) >>> 3, mienAt(T.x,T.y).snow * 0.86); continue; }
     g.cyl(T.x, T.y, 0, h * 0.3, 1.8, 5, bark);
     for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) {
       g.cone(T.x, T.y, h * a, h * b, r * k, 7, green);

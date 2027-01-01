@@ -256,3 +256,9 @@ Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Ch
 - `GAME_CONFIG.links.lines` trong `src/0-config.js` giữ tọa độ đường. Mỗi dãy điểm là một tuyến giữa hai nút, có thể nối tiếp ở cùng tọa độ. `src/1a2-lienmien.js` tạo đường cong, lập lưới khoảng cách để hạ nền đèo ở Gia Lâm và vành đai. Hàm `lmConnect` chạy cuối `1i-elev.js`, thêm nút sau các nút cũ và tách cạnh tại ngã ba. `LM.routes` được dùng cho GPS, xe NPC, vạch đường và hai bản đồ. `surfaceAt` đọc cả phần nhựa qua ranh giới.
 - Bán đảo Thông Thiên có hai ranh giới. `tienCoastD` dùng cho bờ biển, nền, thuyền và bản đồ ở phía đông. `tienD` và `inTien` vẫn xác định địa phận Cõi Tu Tiên theo ranh giới gốc. Trên đoạn đất nối, Minh vẫn mặc đồ thường và chịu luật truy nã của thành phố.
 - Chạy `node test/lien-mien.js` và `node test/ban-dao.js` sau khi build. Kiểm tra cả khi đã đặt đường sắt, nhà và chốt gác vì các mô-đun này nạp sau phần tạo đường.
+
+## Địa hình chuyển tiếp
+
+- `src/3q2-venpho.js` đặt cụm nhà và ruộng xen giữa các trục đường quanh đô thị. Nhà ở đây dùng giao diện nhà phố cũ và có va chạm. Không thay đổi danh sách nhà, ruộng hoặc địa chỉ của nhiệm vụ cũ.
+- `src/3q3-mien.js` tính tỉ lệ ảnh hưởng của từng vùng theo tọa độ qua `mienAt`. Cùng một điểm luôn có cùng cảnh quan. `mienRelief` làm gò ở đất trống trên lưới WG đã có, chừa đường, hồ, công trình và đường ray. Mặt đất, người và xe dùng cùng độ cao và cách chia tam giác. `GAME_CONFIG.landscapes` đặt phạm vi các vùng, biên độ gò, độ dốc và số cây.
+- Sau khi build, chạy `node test/chuyen-mien.js` cùng các bài đường liên miền để kiểm tra khoảng trống, va chạm, độ dốc và bản đồ.

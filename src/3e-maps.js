@@ -1,6 +1,7 @@
 const mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = Math.ceil(MW * MAPS);
 const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434', tower: '#4c5363', port: '#3a4048', mall: '#4a3f5e' };
 function buildMap() {
+  vpPrepare(); mienPrepare();
   const m = mapCv.getContext('2d');
   m.setTransform(MAPS, 0, 0, MAPS, -MX0 * MAPS, -MX0 * MAPS);
   paintMap(m);
@@ -38,6 +39,7 @@ function paintMap(m) {
     for (const path of LM.paths) path.forEach(([x, y], i) => i ? m.lineTo(x, y) : m.moveTo(x, y));
     m.stroke(); m.restore();
   }
+  vpPaint(m);
   trPaint(m); lhPaint(m); cvPaint(m); cnPaint(m); aerPaint(m); ghoPaint(m); tnPaint(m);   // the railway (6zzj-tauhoa.js)
   kqMap(m);   // the training ground (6zv-quandoi.js)
   kmMap(m);   // the villas and the temple (6zu-khumoi.js)
@@ -103,8 +105,10 @@ function drawBeltMap(m) {
 function drawSouthMap(m) {
   const S = SOUTH, bw = RW + 10;
   if (!ISLAND) { m.fillStyle = '#4f6a37'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0); }
-  m.fillStyle = '#c8b27a'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, SY[0] - bw - S.y0); m.fillRect(S.x0, SY[2] + bw, S.x1 - S.x0, S.y1 - SY[2] - bw);
-  m.fillRect(S.x0, S.y0, SX[0] - bw - S.x0, S.y1 - S.y0); m.fillRect(SX[3] + bw, S.y0, S.x1 - SX[3] - bw, S.y1 - S.y0);
+  if (!ISLAND) {
+    m.fillStyle = '#c8b27a'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, SY[0] - bw - S.y0); m.fillRect(S.x0, SY[2] + bw, S.x1 - S.x0, S.y1 - SY[2] - bw);
+    m.fillRect(S.x0, S.y0, SX[0] - bw - S.x0, S.y1 - S.y0); m.fillRect(SX[3] + bw, S.y0, S.x1 - SX[3] - bw, S.y1 - S.y0);
+  }
   if (!ISLAND) { m.fillStyle = '#cdb075'; m.fillRect(SX[0] + bw, SY[1] + bw, SX[1] - SX[0] - 2 * bw, SY[2] - SY[1] - 2 * bw); }
   m.fillStyle = '#7d7a6c'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r, 0, TAU); m.fill(); }
   m.fillStyle = '#4d6a36'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r * 0.45, 0, TAU); m.fill(); }

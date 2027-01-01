@@ -87,9 +87,9 @@ function buildPeaks() {
   }
 }
 
-function buildPaddies() {
+function buildPaddies(fields = PADDIES) {
   const earth = rgb01('#827151'), water = rgb01('#92aaa0'), riceA = rgb01('#789e4e'), riceB = rgb01('#4c7a38'), ripe = rgb01('#d9c269');
-  for (const f of PADDIES) {
+  for (const f of fields) {
     const c = rgb01(PADDY_COL[f.k]), v = 0.94 + (hash3(f.x0 | 0, f.y0 | 0, 9) % 13) * 0.01;
     const G = chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2).g.ground;
     G.flat(f.x0, f.y0, f.x1, f.y1, 0.12, [c[0] * v, c[1] * v, c[2] * v]);

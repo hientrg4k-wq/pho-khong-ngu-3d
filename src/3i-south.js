@@ -52,14 +52,15 @@ function buildSouth(gl0) {
   const grass = mat(rgb01('#5f7d3f'), 4), sand = mat(rgb01('#dcc792'), 5), wet = mat(rgb01('#b9a674'), 5), asph = cc('asphalt'), line = cc('line');
   // the land: grass, a sandy shore sloping into the sea all round, beaches between the coast roads and the sea
   if (!ISLAND) L.flat(S.x0, S.y0, S.x1, S.y1, 0, grass);
-  const out = 60;
-  L.quad([S.x0, 0, S.y0], [S.x1, 0, S.y0], [S.x1 + out, -9, S.y0 - out], [S.x0 - out, -9, S.y0 - out], [0, 0.98, -0.15], wet);
-  L.quad([S.x0, 0, S.y1], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x0 - out, -9, S.y1 + out], [0, 0.98, 0.15], wet);
-  L.quad([S.x0, 0, S.y0], [S.x0, 0, S.y1], [S.x0 - out, -9, S.y1 + out], [S.x0 - out, -9, S.y0 - out], [-0.15, 0.98, 0], wet);
-  L.quad([S.x1, 0, S.y0], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x1 + out, -9, S.y0 - out], [0.15, 0.98, 0], wet);
-  const bw = RW + 10;
-  L.flat(S.x0, S.y0, S.x1, SY[0] - bw, 0.08, sand); L.flat(S.x0, SY[2] + bw, S.x1, S.y1, 0.08, sand);
-  L.flat(S.x0, SY[0] - bw, SX[0] - bw, SY[2] + bw, 0.08, sand); L.flat(SX[3] + bw, SY[0] - bw, S.x1, SY[2] + bw, 0.08, sand);
+  const out = 60, bw = RW + 10;
+  if (!ISLAND) {
+    L.quad([S.x0, 0, S.y0], [S.x1, 0, S.y0], [S.x1 + out, -9, S.y0 - out], [S.x0 - out, -9, S.y0 - out], [0, 0.98, -0.15], wet);
+    L.quad([S.x0, 0, S.y1], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x0 - out, -9, S.y1 + out], [0, 0.98, 0.15], wet);
+    L.quad([S.x0, 0, S.y0], [S.x0, 0, S.y1], [S.x0 - out, -9, S.y1 + out], [S.x0 - out, -9, S.y0 - out], [-0.15, 0.98, 0], wet);
+    L.quad([S.x1, 0, S.y0], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x1 + out, -9, S.y0 - out], [0.15, 0.98, 0], wet);
+    L.flat(S.x0, S.y0, S.x1, SY[0] - bw, 0.08, sand); L.flat(S.x0, SY[2] + bw, S.x1, S.y1, 0.08, sand);
+    L.flat(S.x0, SY[0] - bw, SX[0] - bw, SY[2] + bw, 0.08, sand); L.flat(SX[3] + bw, SY[0] - bw, S.x1, SY[2] + bw, 0.08, sand);
+  }
   // the desert round the pyramids, with a few low dunes
   { const x0 = SX[0] + bw, x1 = SX[1] - bw, y0 = SY[1] + bw, y1 = SY[2] - bw, g = chunkAt((x0 + x1) / 2, (y0 + y1) / 2).g;
     if (!ISLAND) L.flat(x0, y0, x1, y1, 0.1, mat(rgb01('#d8b979'), 5));

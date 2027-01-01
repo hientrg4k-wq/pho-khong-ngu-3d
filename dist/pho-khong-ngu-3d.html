@@ -1115,6 +1115,21 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  outskirts: Object.freeze({ homes: 68, fields: 38, verge: 24, gap: 18, seed: 73191 }),
+  landscapes: Object.freeze({
+    // Tâm và bán trục của các vùng chồng lấn. Đông bắc và phía bắc cùng có đèo tuyết.
+    lobes: {
+      swamp:[[1610,-2190,2370,1730]], bamboo:[[4070,-2430,2080,1710]],
+      snow:[[4550,-4790,1740,2040],[9550,-5060,2020,2410]],
+      pine:[[1900,-4650,2590,2360],[9380,-1920,1960,2740],[-2230,-4040,3430,2430]],
+      volcano:[[6540,-4680,1710,1840]], canyon:[[6680,-2320,2000,1950],[9610,1040,1660,2440]],
+      hills:[[9680,4050,2020,2780],[1260,8140,2030,1570]],
+      desert:[[1340,9920,1940,1540],[9670,7160,1810,2250]],
+      coast:[[9720,10090,2450,1860],[5250,10210,3750,1450]]
+    },
+    warp: 1050, detail: 290, core: 0.34, falloff: 1.19, slope: 0.21,
+    relief: 88, bank: 405, shore: 150, groves: 170, seed: 92807
+  }),
   peninsula: Object.freeze({ shore: 425, coves: 140, join: 320, trees: 108, verge: 94 }),
   links: Object.freeze({
     bend: 390, step: 220, shoulder: 22, valley: 168, slope: 490, lamp: 310,
@@ -5516,7 +5531,7 @@ function groundZ(x, y) {
     if (x > 0 && x < SPAN && y > 0 && y < SPAN) return 0;   // the city: flat
     H = WG.h; nx = WG.nx; ny = WG.ny; s = WG.s; const fx = (x - WG.ox) / s, fy = (y - WG.oy) / s; i = Math.floor(fx); j = Math.floor(fy);
     if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return 0;
-    const f = WG.f, k = i + j * nx; if (f[k] && f[k + 1] && f[k + nx] && f[k + nx + 1]) return 0;
+    const f = WG.f;
     // the mesh has 80-unit cells in the open, 40-unit ones by Gia Lâm and by a road on a slope (3r-island.js)
     const bi = i & ~1, bj = j & ~1;
     if (bi + 2 < nx && bj + 2 < ny) {
@@ -10388,6 +10403,8 @@ function grassInit() {
 // what grows here: 0 nothing, 2 meadow, 3 wild (tall, with bushes); its colour in _GC
 let _GC = [1, 1, 1];
 function grassKind(x, y) {
+  if (inMerge(x, y) && vpGarden(x, y)) return 0;
+  if (inLandBox(x, y) && mergeRoadDist(x, y) < 7) return 0;
   if (trClear(x, y) || lhClear(x, y) || cvClear(x, y) || aerClear(x, y) || ghoClear(x, y)) return 0;   // the railway (6zzj-tauhoa.js)
   let kind = 0;
   if (kmIn(x, y) || kqIn(x, y, 8) || (Math.abs(x + 3230) < 52 && y > 4890 && y < 4960)) return 0;   // mown gardens (6zu-khumoi.js)
@@ -13229,9 +13246,9 @@ function buildPeaks() {
   }
 }
 
-function buildPaddies() {
+function buildPaddies(fields = PADDIES) {
   const earth = rgb01('#827151'), water = rgb01('#92aaa0'), riceA = rgb01('#789e4e'), riceB = rgb01('#4c7a38'), ripe = rgb01('#d9c269');
-  for (const f of PADDIES) {
+  for (const f of fields) {
     const c = rgb01(PADDY_COL[f.k]), v = 0.94 + (hash3(f.x0 | 0, f.y0 | 0, 9) % 13) * 0.01;
     const G = chunkAt((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2).g.ground;
     G.flat(f.x0, f.y0, f.x1, f.y1, 0.12, [c[0] * v, c[1] * v, c[2] * v]);
@@ -13799,14 +13816,15 @@ function buildSouth(gl0) {
   const grass = mat(rgb01('#5f7d3f'), 4), sand = mat(rgb01('#dcc792'), 5), wet = mat(rgb01('#b9a674'), 5), asph = cc('asphalt'), line = cc('line');
   // the land: grass, a sandy shore sloping into the sea all round, beaches between the coast roads and the sea
   if (!ISLAND) L.flat(S.x0, S.y0, S.x1, S.y1, 0, grass);
-  const out = 60;
-  L.quad([S.x0, 0, S.y0], [S.x1, 0, S.y0], [S.x1 + out, -9, S.y0 - out], [S.x0 - out, -9, S.y0 - out], [0, 0.98, -0.15], wet);
-  L.quad([S.x0, 0, S.y1], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x0 - out, -9, S.y1 + out], [0, 0.98, 0.15], wet);
-  L.quad([S.x0, 0, S.y0], [S.x0, 0, S.y1], [S.x0 - out, -9, S.y1 + out], [S.x0 - out, -9, S.y0 - out], [-0.15, 0.98, 0], wet);
-  L.quad([S.x1, 0, S.y0], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x1 + out, -9, S.y0 - out], [0.15, 0.98, 0], wet);
-  const bw = RW + 10;
-  L.flat(S.x0, S.y0, S.x1, SY[0] - bw, 0.08, sand); L.flat(S.x0, SY[2] + bw, S.x1, S.y1, 0.08, sand);
-  L.flat(S.x0, SY[0] - bw, SX[0] - bw, SY[2] + bw, 0.08, sand); L.flat(SX[3] + bw, SY[0] - bw, S.x1, SY[2] + bw, 0.08, sand);
+  const out = 60, bw = RW + 10;
+  if (!ISLAND) {
+    L.quad([S.x0, 0, S.y0], [S.x1, 0, S.y0], [S.x1 + out, -9, S.y0 - out], [S.x0 - out, -9, S.y0 - out], [0, 0.98, -0.15], wet);
+    L.quad([S.x0, 0, S.y1], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x0 - out, -9, S.y1 + out], [0, 0.98, 0.15], wet);
+    L.quad([S.x0, 0, S.y0], [S.x0, 0, S.y1], [S.x0 - out, -9, S.y1 + out], [S.x0 - out, -9, S.y0 - out], [-0.15, 0.98, 0], wet);
+    L.quad([S.x1, 0, S.y0], [S.x1, 0, S.y1], [S.x1 + out, -9, S.y1 + out], [S.x1 + out, -9, S.y0 - out], [0.15, 0.98, 0], wet);
+    L.flat(S.x0, S.y0, S.x1, SY[0] - bw, 0.08, sand); L.flat(S.x0, SY[2] + bw, S.x1, S.y1, 0.08, sand);
+    L.flat(S.x0, SY[0] - bw, SX[0] - bw, SY[2] + bw, 0.08, sand); L.flat(SX[3] + bw, SY[0] - bw, S.x1, SY[2] + bw, 0.08, sand);
+  }
   // the desert round the pyramids, with a few low dunes
   { const x0 = SX[0] + bw, x1 = SX[1] - bw, y0 = SY[1] + bw, y1 = SY[2] - bw, g = chunkAt((x0 + x1) / 2, (y0 + y1) / 2).g;
     if (!ISLAND) L.flat(x0, y0, x1, y1, 0.1, mat(rgb01('#d8b979'), 5));
@@ -14157,11 +14175,12 @@ function buildNorth(gl0) {
   const xs = [N0.x0, NX[1], NX[2], N0.x1], ys = [N0.y1, NY[1], N0.y0];
   if (!ISLAND) for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const G = NB_GROUND[NB_KEYS[r][c]]; L.flat(xs[c], ys[r + 1], xs[c + 1], ys[r], 0, mat(rgb01(G[0]), G[1])); }
   const wet = mat(rgb01('#6e6450'), 5), out = 60;
-  L.quad([N0.x0, 0, N0.y0], [N0.x1, 0, N0.y0], [N0.x1 + out, -9, N0.y0 - out], [N0.x0 - out, -9, N0.y0 - out], [0, 0.98, -0.15], wet);
-  L.quad([N0.x0, 0, N0.y1], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y1 + out], [0, 0.98, 0.15], wet);
-  L.quad([N0.x0, 0, N0.y0], [N0.x0, 0, N0.y1], [N0.x0 - out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y0 - out], [-0.15, 0.98, 0], wet);
-  L.quad([N0.x1, 0, N0.y0], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x1 + out, -9, N0.y0 - out], [0.15, 0.98, 0], wet);
-
+  if (!ISLAND) {
+    L.quad([N0.x0, 0, N0.y0], [N0.x1, 0, N0.y0], [N0.x1 + out, -9, N0.y0 - out], [N0.x0 - out, -9, N0.y0 - out], [0, 0.98, -0.15], wet);
+    L.quad([N0.x0, 0, N0.y1], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y1 + out], [0, 0.98, 0.15], wet);
+    L.quad([N0.x0, 0, N0.y0], [N0.x0, 0, N0.y1], [N0.x0 - out, -9, N0.y1 + out], [N0.x0 - out, -9, N0.y0 - out], [-0.15, 0.98, 0], wet);
+    L.quad([N0.x1, 0, N0.y0], [N0.x1, 0, N0.y1], [N0.x1 + out, -9, N0.y1 + out], [N0.x1 + out, -9, N0.y0 - out], [0.15, 0.98, 0], wet);
+  }
   // roads (asphalt, centre dashes, edge lines; the snow roads have snowbanks along them)
   const SEG = 600, bank = mat(rgb01('#f4f7fa'), 7);
   for (const r of NROADS) {
@@ -14335,7 +14354,7 @@ function northPines(snow) {
   for (const T of PINES) {
     if (T.snow !== snow) continue;
     const g = chunkAt(T.x, T.y).g.solid, h = T.h, r = T.r;
-    if (LEAF.on) { firTree(T.x, T.y, 0, h, r, green, hash3(T.x | 0, T.y | 0, 53) >>> 3, snow ? 0.75 : 0); continue; }
+    if (LEAF.on) { firTree(T.x, T.y, 0, h, r, green, hash3(T.x | 0, T.y | 0, 53) >>> 3, mienAt(T.x,T.y).snow * 0.86); continue; }
     g.cyl(T.x, T.y, 0, h * 0.3, 1.8, 5, bark);
     for (const [a, b, k] of [[0.18, 0.58, 1], [0.4, 0.8, 0.74], [0.6, 1, 0.48]]) {
       g.cone(T.x, T.y, h * a, h * b, r * k, 7, green);
@@ -14449,7 +14468,7 @@ function buildMerge(gl0) {
     }
   }
   for (const n of MNODES) chunkAt(n.x, n.y).g.ground.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.21, asph);
-  lmBuild();
+  lmBuild(); vpBuild(); mienTrees();
   // two small bridges where the west and east frame roads cross the river: deck, railings, piers
   for (const x of [MFRAME.w, MFRAME.e]) {
     const z0 = MRIV.y0 - 14, z1 = MRIV.y1 + 14, ch = chunkAt(x, (z0 + z1) / 2).g, w = RW + 6;
@@ -14480,11 +14499,13 @@ function buildBelt(gl0) {
   }
   // the shore all round the outside, sloping into the sea; a beach along the coast road
   const out = 60, L = gl0.land, X1 = BELT.x1;
-  L.quad([X1, 0, BELT.y0], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [X1 + out, -9, BELT.y0 - out], [0.15, 0.98, 0], wet);
-  L.quad([NORTH.x1, 0, BELT.y0], [X1, 0, BELT.y0], [X1 + out, -9, BELT.y0 - out], [NORTH.x1, -9, BELT.y0 - out], [0, 0.98, -0.15], wet);
-  L.quad([SOUTH.x1, 0, BELT.y1], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [SOUTH.x1, -9, BELT.y1 + out], [0, 0.98, 0.15], wet);
-  { const z = BZONES[BZONES.length - 1], y0 = BZONES[BZONES.length - 2].y1;
-    for (let y = y0; y < z.y1; y += 100) { const e = Math.min(z.y1, y + 100), x = Math.max(beltRoadX(y), beltRoadX(e)) + RW + 40; chunkAt((x + X1) / 2, (y + e) / 2).g.ground.flat(x, y, X1, e, 0.06, sand); } }
+  if (!ISLAND) {
+    L.quad([X1, 0, BELT.y0], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [X1 + out, -9, BELT.y0 - out], [0.15, 0.98, 0], wet);
+    L.quad([NORTH.x1, 0, BELT.y0], [X1, 0, BELT.y0], [X1 + out, -9, BELT.y0 - out], [NORTH.x1, -9, BELT.y0 - out], [0, 0.98, -0.15], wet);
+    L.quad([SOUTH.x1, 0, BELT.y1], [X1, 0, BELT.y1], [X1 + out, -9, BELT.y1 + out], [SOUTH.x1, -9, BELT.y1 + out], [0, 0.98, 0.15], wet);
+    { const z = BZONES[BZONES.length - 1], y0 = BZONES[BZONES.length - 2].y1;
+      for (let y = y0; y < z.y1; y += 100) { const e = Math.min(z.y1, y + 100), x = Math.max(beltRoadX(y), beltRoadX(e)) + RW + 40; chunkAt((x + X1) / 2, (y + e) / 2).g.ground.flat(x, y, X1, e, 0.06, sand); } }
+  }
   // the main road: one mitered strip through every node, so the bends join up
   const P = BROAD, off = [];
   for (let i = 0; i < P.length; i++) {
@@ -14562,28 +14583,239 @@ function lmBuild() {
     }
   }
 }
+// Phố thưa dần ra ruộng. Khung đường nối định hướng mặt tiền, không thay tọa độ
+// nhà, dân hay cửa hàng ở phố cũ. Mỗi cụm có lối đi giữa các nhà.
+const VENPHO = { ready: false, homes: [], fields: [], garden: new Map() };
+
+function vpGarden(x, y) {
+  const a = VENPHO.garden.get(msgKey(Math.floor(x / CELL), Math.floor(y / CELL)));
+  return !!a && a.some(b => inRect(b, x, y, 4));
+}
+
+function vpPrepare() {
+  if (!ISLAND || VENPHO.ready) return;
+  VENPHO.ready = true;
+  const V = VENPHO, C = GAME_CONFIG.outskirts, rand = mulberry32(C.seed);
+  const reserve = [...CAP_LOTS, ...LANDMARKS, ...PADDIES, KM.L];
+  const points = [...CONTACTS, ...NV.stands, ...GANG_HQ, ...SHOPS, ...spots, ...BIZ, ...pickups];
+  const poles = lamps.filter(p => inMerge(p.x, p.y));
+  const overlap = (a, b, gap) => a.x1 + gap > b.x0 && a.x0 - gap < b.x1 && a.y1 + gap > b.y0 && a.y0 - gap < b.y1;
+  const clear = b => {
+    const x = (b.x0+b.x1)/2, y = (b.y0+b.y1)/2, r = Math.hypot(b.x1-b.x0, b.y1-b.y0)/2;
+    if (b.y0 < MRIV.y1 + C.verge && b.y1 > MRIV.y0 - C.verge) return false;
+    for (const u of [b.x0 - C.gap, b.x1 + C.gap]) for (const v of [b.y0 - C.gap, b.y1 + C.gap])
+      if (!inMerge(u,v) || kmIn(u,v) || lhClear(u,v) || trClear(u,v)) return false;
+    if (Math.abs(trD(x,y)) < r + C.verge || TR.ST.some(st => dist(x,y,st.x,st.y) < st.len / 2 + r)) return false;
+    if (reserve.some(q => overlap(b,q,C.gap)) || points.some(p => inRect(b,p.x,p.y,C.verge*2))) return false;
+    if (poles.some(p => inRect(b,p.x,p.y,6)) || querySolids(x,y,r+C.gap).some(o => overlap(b,o,C.gap))) return false;
+    if (queryCircs(x,y,r+C.gap).some(o => inRect(b,o.x,o.y,o.r+7))) return false;
+    // Lưới MSG chỉ phủ phần mặt đường. Thử toàn bộ thửa đất,
+    // kể cả ở mép ô lưới và sát nhánh rẽ chéo.
+    for (const s of MSEGS) {
+      const m = s.w + r + 4;
+      if (x < Math.min(s.x0,s.x1)-m || x > Math.max(s.x0,s.x1)+m || y < Math.min(s.y0,s.y1)-m || y > Math.max(s.y0,s.y1)+m) continue;
+      if (distToSeg(x,y,s.x0,s.y0,s.x1,s.y1) < m) return false;
+    }
+    return true;
+  };
+  const saveLot = b => {
+    reserve.push(b);
+    for (let i=Math.floor((b.x0-4)/CELL); i<=Math.floor((b.x1+4)/CELL); i++)
+      for (let j=Math.floor((b.y0-4)/CELL); j<=Math.floor((b.y1+4)/CELL); j++) {
+        const key=msgKey(i,j);
+        if (!V.garden.has(key)) V.garden.set(key, []);
+        V.garden.get(key).push(b);
+      }
+  };
+  // Các cụm nhà bám theo bốn trục, thửa ruộng nằm xa hơn về phía ngoài.
+  const F = MFRAME;
+  const bands = [
+    ['north',true,F.n,0,F.x1,-1], ['south',true,F.s,0,F.x1,1],
+    ['east',false,F.e,0,SPAN,1], ['west',false,F.w,0,SPAN,-1]
+  ];
+  for (const field of [false,true]) {
+    const list = field ? V.fields : V.homes, limit = field ? C.fields : C.homes;
+    for (let t=0; t<limit*5 && list.length<limit; t++) {
+      const [zone,h,row,lo,hi,out] = bands[t%bands.length], side = field && h ? out : rand()<0.5 ? 1 : -1;
+      const exterior = side === out, spread = field ? 130 : 82;
+      const centre = lo + (hi-lo) * rand(), offset = RW + C.verge + (field ? 76 + rand()*130 : 52 + rand()*29);
+      const count = field ? 2 : exterior ? 3 : 4;
+      for (let j=0; j<count && list.length<limit; j++) {
+        const u=centre+(j-(count-1)*0.5)*spread, v=row+side*(offset+rand()*8);
+        const x=h?u:v, y=h?v:u;
+        const width=field?40+rand()*15:21+rand()*8, depth=field?30+rand()*8:32+rand()*9;
+        const hx=h?width:depth, hy=h?depth:width, front = h ? (side > 0 ? 3 : 2) : (side > 0 ? 1 : 0);
+        const b={zone,x,y,hx,hy,x0:x-hx,x1:x+hx,y0:y-hy,y1:y+hy};
+        const lot={...b};
+        if (!field) {
+          if (h) { if (side>0) lot.y0-=C.verge; else lot.y1+=C.verge; }
+          else { if (side>0) lot.x0-=C.verge; else lot.x1+=C.verge; }
+        }
+        if (!clear(lot)) continue;
+        saveLot(lot);
+        if (field) {
+          b.k = ['young','green','ripe','vegetables','flood'][Math.floor(rand()*5)];
+        } else {
+          Object.assign(b,{lot,front,c:1,s:0,a:0,col:Math.floor(rand()*12),street:true,
+            h:exterior?32+rand()*16:50+rand()*35,roof:exterior||rand()<0.5?1:2});
+          addSolid(b.x0,b.y0,b.x1,b.y1);
+        }
+        list.push(b);
+      }
+    }
+  }
+}
+
+function vpBuild() {
+  buildPaddies(VENPHO.fields);
+  for (const b of VENPHO.homes) {
+    townHouse(b);
+    const g=chunkAt(b.x,b.y).g.ground, q=b.lot;
+    const col=rgb01(b.roof===1?'#af8262':'#a89e89');
+    g.flat(q.x0,q.y0,q.x1,q.y1,0.15,mat(col,2));
+  }
+}
+
+function vpPaint(m) {
+  m.save();
+  for (const f of VENPHO.fields) {
+    m.fillStyle=PADDY_COL[f.k];
+    m.fillRect(f.x0,f.y0,2*f.hx,2*f.hy);
+  }
+  for (const b of VENPHO.homes) {
+    const q=b.lot;
+    m.fillStyle='#968467'; m.fillRect(q.x0,q.y0,q.x1-q.x0,q.y1-q.y0);
+    m.fillStyle=b.roof===1?'#a85f48':'#757f86';
+    m.fillRect(b.x0,b.y0,2*b.hx,2*b.hy);
+  }
+  m.restore();
+}
+// Vùng giao nhau của đồng bằng, đèo và biển. Nhiễu theo tọa độ thế giới nên
+// bản đồ, nền 3D và khí hậu không thay đổi theo khung hình hoặc máy người chơi.
+const MIEN = { keys:Object.keys(GAME_CONFIG.landscapes.lobes), groves:[], ready:false, relief:0, highest:0 };
+function mienAt(x, y, q = {}) {
+  const C = GAME_CONFIG.landscapes;
+  const X = x + C.warp * (vnoise(x/2300,y/1800,81)-0.5) + C.detail * (vnoise(x/540,y/670,82)-0.5);
+  const Y = y + C.warp * (vnoise(x/1700,y/2320,83)-0.5) + C.detail * (vnoise(x/710,y/470,84)-0.5);
+  let peak=0, sum=0;
+  for (const k of MIEN.keys) {
+    let d=Infinity;
+    for (const a of C.lobes[k]) {
+      const dx=(X-a[0])/a[2], dy=(Y-a[1])/a[3];
+      d=Math.min(d,dx*dx+dy*dy);
+    }
+    const w = d >= C.falloff*C.falloff ? 0 : sstep(C.falloff,C.core,Math.sqrt(d));
+    peak=Math.max(peak,w); sum+=w; q[k]=w;
+  }
+  const den = sum+1-peak;
+  q.plain=(1-peak)/den;
+  for (const k of MIEN.keys) q[k]/=den;
+  return q;
+}
+const MIEN_COL = { plain:['#647e45',4], ...BZ_GROUND, ...NB_GROUND };
+const MIEN_TMP = {};
+function groundCol(x,y,D) {
+  const C=GAME_CONFIG.landscapes, q=mienAt(x,y,MIEN_TMP);
+  const a=MIEN_COL.plain, base=a.c||(a.c=rgb01(a[0]));
+  let r=base[0]*q.plain, g=base[1]*q.plain, b=base[2]*q.plain;
+  for (const k of MIEN.keys) if (q[k]>0) {
+    const ref=MIEN_COL[k], col=ref.c||(ref.c=rgb01(ref[0]));
+    r+=col[0]*q[k]; g+=col[1]*q[k]; b+=col[2]*q[k];
+  }
+  const v=0.78+0.28*vnoise(x/530,y/710,85)+0.12*vnoise(x/173,y/132,86);
+  const south=sstep(SY[1],SY[2],y)*sstep(-1500,0,x);
+  const w=lerp(C.shore,C.bank,south)*(0.87+0.33*vnoise(x/600,y/430,89));
+  const sand=sstep(-w,-50,D), dry=q.canyon+q.desert;
+  const material=sand>0.48 || dry>0.55 ? 5 : q.snow>0.52 ? 7 : q.volcano>0.59 ? 8 : 4;
+  return [Math.min(1,lerp(r,0.88,sand)*v),Math.min(1,lerp(g,0.79,sand)*v),Math.min(1,lerp(b,0.56,sand)*v),material];
+}
+// Tạo gò thấp trên lưới địa hình trước khi dựng bản đồ và cảnh 3D.
+// Chừa phẳng dưới đường, hồ, nhà, tàu hỏa và các vật đặt sẵn trên mặt đất.
+function mienRelief() {
+  const C=GAME_CONFIG.landscapes, {s,nx,ny,ox,oy}=WG;
+  const allow=new Uint8Array(nx*ny);
+  const stamp=(x0,y0,x1,y1,m)=>{
+    const i0=Math.max(0,Math.ceil((x0-m-ox)/s)),i1=Math.min(nx-1,Math.floor((x1+m-ox)/s));
+    if(i1<i0)return;
+    const j0=Math.max(0,Math.ceil((y0-m-oy)/s)),j1=Math.min(ny-1,Math.floor((y1+m-oy)/s));
+    for(let j=j0;j<=j1;j++)allow.fill(0,j*nx+i0,j*nx+i1+1);
+  };
+  for(let j=2;j<ny-2;j++)for(let i=2;i<nx-2;i++){
+    const k=j*nx+i;
+    if(WG.f[k]!==1||WG.d[k]>-C.bank)continue;
+    const x=ox+i*s,y=oy+j*s;
+    if(!(inNorth(x,y,-160)||inBelt(x,y)||inSouth(x,y,-160)))continue;
+    if(x>BELT.x0 && (x>BELT.x1-160||x<beltX0(y)+160||y<NORTH.y0+160||y>SOUTH.y1-160))continue;
+    if(!flatPart(x,y)||Math.abs(trD(x,y))<220||cvClear(x,y)||lhClear(x,y)||aerClear(x,y)||ghoClear(x,y))continue;
+    allow[k]=1;
+  }
+  for(const e of edges) if(e.land) stamp(e.x0,e.y0,e.x1,e.y1,(e.w||RW)+s*3);
+  for(const o of solids) if(!o.hill) stamp(o.x0,o.y0,o.x1,o.y1,s*3);
+  for(const o of circs) stamp(o.x,o.y,o.x,o.y,o.r+s*3);
+  for(const o of [...lamps,...BDUNES,...REEDS])stamp(o.x,o.y,o.x,o.y,(o.r||0)+s*3);
+  for(const o of [...SIGHTS,...NSPOTS]) {
+    stamp(o.x,o.y,o.x,o.y,380);
+    for(const p of [o.plaza,o.lot])if(p)stamp(p.x0,p.y0,p.x1,p.y1,s*3);
+  }
+  // Giới hạn độ dốc hai chiều, đi bộ và lái xe được trên gò.
+  const H=new Float32Array(nx*ny), step=s*C.slope;
+  for(let k=0;k<H.length;k++) if(allow[k]){
+    const x=ox+(k%nx)*s,y=oy+Math.floor(k/nx)*s;
+    const v=vnoise(x/680,y/450,913),w=vnoise(x/310,y/520,914);
+    H[k]=Math.min(C.relief*(v*0.8+w*0.2),H[k-1]+step,H[k-nx]+step);
+  }
+  for(let k=H.length-1;k>=0;k--) if(allow[k]) H[k]=Math.min(H[k],H[k+1]+step,H[k+nx]+step);
+  for(let k=0;k<H.length;k++) if(allow[k]){
+    const h=H[k]*0.5+(H[k-1]+H[k+1]+H[k-nx]+H[k+nx])*0.125;
+    WG.h[k]=h; MIEN.highest=Math.max(MIEN.highest,h); MIEN.relief++;
+  }
+}
+function mienPrepare(){
+  if(!ISLAND||MIEN.ready)return;
+  MIEN.ready=true;
+  mienRelief();
+  const C=GAME_CONFIG.landscapes, rnd=mulberry32(C.seed);
+  // Gốc cây bám mặt đất kể cả khi mọc ngoài ranh giới cũ.
+  const belts=[[0,-5700,7500,-780],[7490,-5790,10600,6100],[280,6940,10540,10600]];
+  for(const [x0,y0,x1,y1] of belts) {
+    const end=MIEN.groves.length+Math.ceil(C.groves/belts.length);
+    for(let i=0;i<C.groves*15&&MIEN.groves.length<end;i++){
+      const x=lerp(x0,x1,rnd()),y=lerp(y0,y1,rnd());
+      if(!flatPart(x,y)||inMerge(x,y)||solidAt(x,y)||circAt(x,y,40)||surfaceAt(x,y)===SURF.road)continue;
+      if(mergeRoadDist(x,y)<46||northRoadDist(x,y)<52||southRoadDist(x,y)<52||Math.abs(trD(x,y))<140)continue;
+      if(cvClear(x,y)||lhClear(x,y)||aerClear(x,y)||ghoClear(x,y)||tienRoadD(x,y)<TIEN.hw+90)continue;
+      if([...SIGHTS,...NSPOTS].some(o=>dist2(x,y,o.x,o.y)<380*380))continue;
+      const q=mienAt(x,y);
+      if(q.desert+q.volcano+q.canyon>0.48||vnoise(x/430,y/480,916)<0.4)continue;
+      const fir=q.pine+q.snow+q.hills*0.5>rnd()*0.9;
+      MIEN.groves.push({x,y,z:groundZ(x,y),h:32+42*rnd(),r:11+10*rnd(),fir,snow:q.snow,seed:hash3(x|0,y|0,927)});
+      addCirc(x,y,4,'tree');
+    }
+  }
+}
+function mienTrees(){
+  const bark=rgb01('#594b38'), green=rgb01('#355e3a');
+  for(const t of MIEN.groves) {
+    const {x,y,z,h,r,seed}=t, g=chunkAt(x,y).g.thin;
+    if(t.fir&&LEAF.on){firTree(x,y,z-1,h,r,green,seed,t.snow);continue;}
+    g.cyl(x,y,z-2,z+h*0.74,1.8,6,bark);
+    if(t.fir) {
+      for(let i=0;i<3;i++)g.cone(x,y,z+h*(0.17+i*0.21),z+h*(0.62+i*0.19),r*(1-i*0.19),7,green);
+    }else{
+      const rnd=mulberry32(seed);
+      for(let i=0;i<5;i++){
+        const a=TAU*i/5, l=i?0.65*r:0;
+        const col=mixRgb([0.16,0.31,0.09],[0.43,0.57,0.19],rnd()*0.8);
+        const u=x+Math.sin(a)*l, v=y+Math.cos(a)*l, top=z+h*(i?0.65+rnd()*0.13:0.86);
+        if (i) tube(g,[x,z+h*0.46,y],[u,top,v],1.1,0.45,5,bark);
+        crown(g,u,top,v,r*0.94,0.76,col,seed+i,undefined,seed&1?'broad':'heart');
+      }
+    }
+  }
+}
 // ĐẢO (1h-island.js): the wild land round the parts of the map, from the 40-unit grid WG: beaches sloping
 // into the sea, grass, and Gia Lâm's ranges carried on (forest, rock, snow on the highest tops); pines
-// The ground's colour everywhere off Gia Lâm (the user asked for the landscapes to flow into each other,
-// not sit in boxes): each place takes the colour of its landscape (rawGround), sampled round a ring at a
-// point pushed about by noise, so the borders wander and blend over a few hundred units.
-const GD = { grass: ['#5f7d3f', 4], wild: ['#5f8240', 4], land: ['#647f43', 4], desert: ['#d8b979', 5] };
-const gdc = G => G.c || (G.c = [...rgb01(G[0]), G[1]]);
-function rawGround(x, y) {
-  if (inBox(NORTH, x, y)) return gdc(NB_GROUND[nBiome(x, y)]);
-  if (inBelt(x, y)) return gdc(BZ_GROUND[bZoneAt(y).k]);
-  if (inBox(SOUTH, x, y)) { const bw = RW + 10; return gdc(x > SX[0] + bw && x < SX[1] - bw && y > SY[1] + bw && y < SY[2] - bw ? GD.desert : GD.grass); }
-  if (inLandBox(x, y)) return gdc(GD.land);
-  return gdc(inContent(x, y) ? GD.grass : GD.wild);
-}
-function groundCol(x, y) {
-  const wx = x + 900 * (vnoise(x / 2000, y / 2000, 81) - 0.5) + 260 * (vnoise(x / 520, y / 520, 82) - 0.5);
-  const wy = y + 900 * (vnoise(x / 2000, y / 2000, 83) - 0.5) + 260 * (vnoise(x / 520, y / 520, 84) - 0.5);
-  const c0 = rawGround(wx, wy); let r = c0[0] * 2, g = c0[1] * 2, b = c0[2] * 2, n = 2;
-  for (let i = 0; i < 12; i++) { const a = i * TAU / 6 + (i < 6 ? 0 : 0.5), R = i < 6 ? 200 : 440, q = rawGround(wx + R * Math.cos(a), wy + R * Math.sin(a)); r += q[0]; g += q[1]; b += q[2]; n++; }
-  const v = 0.9 + 0.17 * vnoise(x / 900, y / 900, 85);
-  return [r / n * v, g / n * v, b / n * v, c0[3]];
-}
+// Bản đồ và địa hình cùng lấy màu theo vùng chuyển tiếp (3q3-mien.js).
 // those colours once per WG vertex (the sea left out)
 let WGC = null;
 function wgCols() {
@@ -14591,7 +14823,7 @@ function wgCols() {
   WGC = { c: new Float32Array(WG.nx * WG.ny * 3), m: new Uint8Array(WG.nx * WG.ny) };
   for (let j = 0; j < WG.ny; j++) for (let i = 0; i < WG.nx; i++) {
     const k = i + j * WG.nx; if (WG.d[k] > 80) continue;
-    const q = groundCol(WG.ox + i * WG.s, WG.oy + j * WG.s); WGC.c[k * 3] = q[0]; WGC.c[k * 3 + 1] = q[1]; WGC.c[k * 3 + 2] = q[2]; WGC.m[k] = q[3];
+    const q = groundCol(WG.ox + i * WG.s, WG.oy + j * WG.s, WG.d[k]); WGC.c[k * 3] = q[0]; WGC.c[k * 3 + 1] = q[1]; WGC.c[k * 3 + 2] = q[2]; WGC.m[k] = q[3];
   }
   return WGC;
 }
@@ -14669,6 +14901,17 @@ function buildIsland(gl0) {
     if (![k00, k10, k01, k11].some(k => WG.f[k] === 1)) return;
     const xs = [x0, ...ISL_CUTX.filter(v => v > x0 && v < x1), x1].sort((a, b) => a - b), ys = [y0, ...ISL_CUTY.filter(v => v > y0 && v < y1), y1].sort((a, b) => a - b);
     const C = [wgCol(k00), wgCol(k10), wgCol(k01), wgCol(k11)], M = [WGC.m[k00], WGC.m[k10], WGC.m[k01], WGC.m[k11]];
+    // Gò đất giữa các khu dùng đúng độ cao và đường chéo của groundZ. Giữ nguyên số tam giác.
+    if (xs.length === 2 && ys.length === 2 && flatPart(x0+L/2,y0+L/2) &&
+        WG.f[k00]===1 && WG.f[k10]===1 && WG.f[k01]===1 && WG.f[k11]===1 &&
+        (WG.h[k00] || WG.h[k10] || WG.h[k01] || WG.h[k11])) {
+      const g = chunkAt(x0+L/2,y0+L/2).g.ground;
+      const vertex = (k,x,y,q) => g.v(x,WG.h[k]-OFF,y,nrmAt(k),mat(C[q],M[0]));
+      g.grow(4,6);
+      const a=vertex(k00,x0,y0,0),b=vertex(k10,x1,y0,1),c=vertex(k11,x1,y1,3),d=vertex(k01,x0,y1,2);
+      g.I.set(hash3(i,j,17)&1 ? [a,c,b,a,d,c] : [a,d,b,b,d,c],g.ic); g.ic+=6;
+      return;
+    }
     const at = (x, y, t) => { const u = (x - x0) / L, v = (y - y0) / L, c = [0, 1, 2].map(q => lerp(lerp(C[0][q], C[1][q], u), lerp(C[2][q], C[3][q], u), v)); c.push(t); return c; };
     for (let a = 0; a + 1 < xs.length; a++) for (let b = 0; b + 1 < ys.length; b++) {
       const ax = xs[a], bx = xs[a + 1], ay = ys[b], by = ys[b + 1], cx = (ax + bx) / 2, cy = (ay + by) / 2;
@@ -133540,6 +133783,7 @@ const MAPS = LOWEND ? GAME_CONFIG.mobile.mapScale : 0.12, MX0 = Math.min(WORLD.x
 const mapCv = document.createElement('canvas'); mapCv.width = mapCv.height = Math.ceil(MW * MAPS);
 const REGION_MAP = { block: '#3d4352', park: '#2f6b3b', water: '#1a4f72', downtown: '#4c5363', stadium: '#475063', parking: '#353a46', market: '#5d4a38', police: '#34476e', hospital: '#5e3e4a', paint: '#5e4b2c', gas: '#4b4538', pagoda: '#5e3434', tower: '#4c5363', port: '#3a4048', mall: '#4a3f5e' };
 function buildMap() {
+  vpPrepare(); mienPrepare();
   const m = mapCv.getContext('2d');
   m.setTransform(MAPS, 0, 0, MAPS, -MX0 * MAPS, -MX0 * MAPS);
   paintMap(m);
@@ -133577,6 +133821,7 @@ function paintMap(m) {
     for (const path of LM.paths) path.forEach(([x, y], i) => i ? m.lineTo(x, y) : m.moveTo(x, y));
     m.stroke(); m.restore();
   }
+  vpPaint(m);
   trPaint(m); lhPaint(m); cvPaint(m); cnPaint(m); aerPaint(m); ghoPaint(m); tnPaint(m);   // the railway (6zzj-tauhoa.js)
   kqMap(m);   // the training ground (6zv-quandoi.js)
   kmMap(m);   // the villas and the temple (6zu-khumoi.js)
@@ -133642,8 +133887,10 @@ function drawBeltMap(m) {
 function drawSouthMap(m) {
   const S = SOUTH, bw = RW + 10;
   if (!ISLAND) { m.fillStyle = '#4f6a37'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0); }
-  m.fillStyle = '#c8b27a'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, SY[0] - bw - S.y0); m.fillRect(S.x0, SY[2] + bw, S.x1 - S.x0, S.y1 - SY[2] - bw);
-  m.fillRect(S.x0, S.y0, SX[0] - bw - S.x0, S.y1 - S.y0); m.fillRect(SX[3] + bw, S.y0, S.x1 - SX[3] - bw, S.y1 - S.y0);
+  if (!ISLAND) {
+    m.fillStyle = '#c8b27a'; m.fillRect(S.x0, S.y0, S.x1 - S.x0, SY[0] - bw - S.y0); m.fillRect(S.x0, SY[2] + bw, S.x1 - S.x0, S.y1 - SY[2] - bw);
+    m.fillRect(S.x0, S.y0, SX[0] - bw - S.x0, S.y1 - S.y0); m.fillRect(SX[3] + bw, S.y0, S.x1 - SX[3] - bw, S.y1 - S.y0);
+  }
   if (!ISLAND) { m.fillStyle = '#cdb075'; m.fillRect(SX[0] + bw, SY[1] + bw, SX[1] - SX[0] - 2 * bw, SY[2] - SY[1] - 2 * bw); }
   m.fillStyle = '#7d7a6c'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r, 0, TAU); m.fill(); }
   m.fillStyle = '#4d6a36'; for (const k of KARST) { m.beginPath(); m.arc(k.x, k.y, k.r * 0.45, 0, TAU); m.fill(); }

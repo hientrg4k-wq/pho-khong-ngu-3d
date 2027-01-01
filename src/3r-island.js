@@ -1,25 +1,6 @@
 // ĐẢO (1h-island.js): the wild land round the parts of the map, from the 40-unit grid WG: beaches sloping
 // into the sea, grass, and Gia Lâm's ranges carried on (forest, rock, snow on the highest tops); pines
-// The ground's colour everywhere off Gia Lâm (the user asked for the landscapes to flow into each other,
-// not sit in boxes): each place takes the colour of its landscape (rawGround), sampled round a ring at a
-// point pushed about by noise, so the borders wander and blend over a few hundred units.
-const GD = { grass: ['#5f7d3f', 4], wild: ['#5f8240', 4], land: ['#647f43', 4], desert: ['#d8b979', 5] };
-const gdc = G => G.c || (G.c = [...rgb01(G[0]), G[1]]);
-function rawGround(x, y) {
-  if (inBox(NORTH, x, y)) return gdc(NB_GROUND[nBiome(x, y)]);
-  if (inBelt(x, y)) return gdc(BZ_GROUND[bZoneAt(y).k]);
-  if (inBox(SOUTH, x, y)) { const bw = RW + 10; return gdc(x > SX[0] + bw && x < SX[1] - bw && y > SY[1] + bw && y < SY[2] - bw ? GD.desert : GD.grass); }
-  if (inLandBox(x, y)) return gdc(GD.land);
-  return gdc(inContent(x, y) ? GD.grass : GD.wild);
-}
-function groundCol(x, y) {
-  const wx = x + 900 * (vnoise(x / 2000, y / 2000, 81) - 0.5) + 260 * (vnoise(x / 520, y / 520, 82) - 0.5);
-  const wy = y + 900 * (vnoise(x / 2000, y / 2000, 83) - 0.5) + 260 * (vnoise(x / 520, y / 520, 84) - 0.5);
-  const c0 = rawGround(wx, wy); let r = c0[0] * 2, g = c0[1] * 2, b = c0[2] * 2, n = 2;
-  for (let i = 0; i < 12; i++) { const a = i * TAU / 6 + (i < 6 ? 0 : 0.5), R = i < 6 ? 200 : 440, q = rawGround(wx + R * Math.cos(a), wy + R * Math.sin(a)); r += q[0]; g += q[1]; b += q[2]; n++; }
-  const v = 0.9 + 0.17 * vnoise(x / 900, y / 900, 85);
-  return [r / n * v, g / n * v, b / n * v, c0[3]];
-}
+// Bản đồ và địa hình cùng lấy màu theo vùng chuyển tiếp (3q3-mien.js).
 // those colours once per WG vertex (the sea left out)
 let WGC = null;
 function wgCols() {
@@ -27,7 +8,7 @@ function wgCols() {
   WGC = { c: new Float32Array(WG.nx * WG.ny * 3), m: new Uint8Array(WG.nx * WG.ny) };
   for (let j = 0; j < WG.ny; j++) for (let i = 0; i < WG.nx; i++) {
     const k = i + j * WG.nx; if (WG.d[k] > 80) continue;
-    const q = groundCol(WG.ox + i * WG.s, WG.oy + j * WG.s); WGC.c[k * 3] = q[0]; WGC.c[k * 3 + 1] = q[1]; WGC.c[k * 3 + 2] = q[2]; WGC.m[k] = q[3];
+    const q = groundCol(WG.ox + i * WG.s, WG.oy + j * WG.s, WG.d[k]); WGC.c[k * 3] = q[0]; WGC.c[k * 3 + 1] = q[1]; WGC.c[k * 3 + 2] = q[2]; WGC.m[k] = q[3];
   }
   return WGC;
 }
@@ -105,6 +86,17 @@ function buildIsland(gl0) {
     if (![k00, k10, k01, k11].some(k => WG.f[k] === 1)) return;
     const xs = [x0, ...ISL_CUTX.filter(v => v > x0 && v < x1), x1].sort((a, b) => a - b), ys = [y0, ...ISL_CUTY.filter(v => v > y0 && v < y1), y1].sort((a, b) => a - b);
     const C = [wgCol(k00), wgCol(k10), wgCol(k01), wgCol(k11)], M = [WGC.m[k00], WGC.m[k10], WGC.m[k01], WGC.m[k11]];
+    // Gò đất giữa các khu dùng đúng độ cao và đường chéo của groundZ. Giữ nguyên số tam giác.
+    if (xs.length === 2 && ys.length === 2 && flatPart(x0+L/2,y0+L/2) &&
+        WG.f[k00]===1 && WG.f[k10]===1 && WG.f[k01]===1 && WG.f[k11]===1 &&
+        (WG.h[k00] || WG.h[k10] || WG.h[k01] || WG.h[k11])) {
+      const g = chunkAt(x0+L/2,y0+L/2).g.ground;
+      const vertex = (k,x,y,q) => g.v(x,WG.h[k]-OFF,y,nrmAt(k),mat(C[q],M[0]));
+      g.grow(4,6);
+      const a=vertex(k00,x0,y0,0),b=vertex(k10,x1,y0,1),c=vertex(k11,x1,y1,3),d=vertex(k01,x0,y1,2);
+      g.I.set(hash3(i,j,17)&1 ? [a,c,b,a,d,c] : [a,d,b,b,d,c],g.ic); g.ic+=6;
+      return;
+    }
     const at = (x, y, t) => { const u = (x - x0) / L, v = (y - y0) / L, c = [0, 1, 2].map(q => lerp(lerp(C[0][q], C[1][q], u), lerp(C[2][q], C[3][q], u), v)); c.push(t); return c; };
     for (let a = 0; a + 1 < xs.length; a++) for (let b = 0; b + 1 < ys.length; b++) {
       const ax = xs[a], bx = xs[a + 1], ay = ys[b], by = ys[b + 1], cx = (ax + bx) / 2, cy = (ay + by) / 2;

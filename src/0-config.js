@@ -1,6 +1,21 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  outskirts: Object.freeze({ homes: 68, fields: 38, verge: 24, gap: 18, seed: 73191 }),
+  landscapes: Object.freeze({
+    // Tâm và bán trục của các vùng chồng lấn. Đông bắc và phía bắc cùng có đèo tuyết.
+    lobes: {
+      swamp:[[1610,-2190,2370,1730]], bamboo:[[4070,-2430,2080,1710]],
+      snow:[[4550,-4790,1740,2040],[9550,-5060,2020,2410]],
+      pine:[[1900,-4650,2590,2360],[9380,-1920,1960,2740],[-2230,-4040,3430,2430]],
+      volcano:[[6540,-4680,1710,1840]], canyon:[[6680,-2320,2000,1950],[9610,1040,1660,2440]],
+      hills:[[9680,4050,2020,2780],[1260,8140,2030,1570]],
+      desert:[[1340,9920,1940,1540],[9670,7160,1810,2250]],
+      coast:[[9720,10090,2450,1860],[5250,10210,3750,1450]]
+    },
+    warp: 1050, detail: 290, core: 0.34, falloff: 1.19, slope: 0.21,
+    relief: 88, bank: 405, shore: 150, groves: 170, seed: 92807
+  }),
   peninsula: Object.freeze({ shore: 425, coves: 140, join: 320, trees: 108, verge: 94 }),
   links: Object.freeze({
     bend: 390, step: 220, shoulder: 22, valley: 168, slope: 490, lamp: 310,

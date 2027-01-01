@@ -16,7 +16,7 @@ function groundZ(x, y) {
     if (x > 0 && x < SPAN && y > 0 && y < SPAN) return 0;   // the city: flat
     H = WG.h; nx = WG.nx; ny = WG.ny; s = WG.s; const fx = (x - WG.ox) / s, fy = (y - WG.oy) / s; i = Math.floor(fx); j = Math.floor(fy);
     if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return 0;
-    const f = WG.f, k = i + j * nx; if (f[k] && f[k + 1] && f[k + nx] && f[k + nx + 1]) return 0;
+    const f = WG.f;
     // the mesh has 80-unit cells in the open, 40-unit ones by Gia Lâm and by a road on a slope (3r-island.js)
     const bi = i & ~1, bj = j & ~1;
     if (bi + 2 < nx && bj + 2 < ny) {
