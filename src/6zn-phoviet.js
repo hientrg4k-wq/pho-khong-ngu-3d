@@ -245,7 +245,7 @@ function pvStaff(V) {
 }
 function pvJob(p, J, dt) {
   if (J.role !== 'tra') return false;
-  if (J.t <= 0) { J.t = rr(5, 11); p.act = Math.random() < 0.5 ? 'talk' : null; p.actT = 2; if (clNearPlayer(p, 60) || Math.random() < 0.15) pedSay(p, 'pvTra'); }
+  if (J.t <= 0) { J.t = rr(5, 11); p.act = Math.random() < 0.5 ? 'talk' : null; p.actT = 2; if (clNearPlayer(p, 60) || Math.random() < 0.15) pedSay(p,pedWithLine(p,'pvTra','Ngồi đây cho mát, có cả trà đá đấy!')); }
   return true;
 }
 function pvTraMenu(V) {

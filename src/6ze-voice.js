@@ -11,6 +11,9 @@
    ===================================================================== */
 // the voices are a data file that comes after the game has started (build.js, BOOT.more): until then nobody speaks
 const VOX_NONE = {}, voxData = () => typeof VOX_DATA === 'undefined' ? VOX_NONE : VOX_DATA;
+// Hai gói tải độc lập. Chỉ dùng giọng phố đã thu cho đúng vai, kể cả khi gói cũ chưa về.
+const voxPho = () => typeof VOX_PHO === 'undefined' ? VOX_NONE : VOX_PHO;
+const voxClip = key => voxPho()[key] || voxData()[key];
 const VOX = { on: true, buf: new Map(), KEEP: 40, live: [], last: new Map(), said: new Map(), next: {}, busy: 0, busyT: 0, duckT: 0, ogg: false, vol: 1.15, lv: 'to', hurts: 0, nSaid: 0, asked: 0, spoke: 0, rnd: mulberry32(20261) };
 // mức giọng nói (nút GIỌNG NÓI trong menu tạm dừng, lưu pkn-vox): to → vừa → nhỏ → tắt
 const VOX_LV = { to: [1.15, 'TO'], vua: [0.75, 'VỪA'], nho: [0.4, 'NHỎ'], tat: [0, 'TẮT'] }, VOX_LV_ORDER = ['to', 'vua', 'nho', 'tat'];
@@ -74,7 +77,7 @@ function voxKind(e, grp) {
 function voxRate(e) { return e ? e.vRate || (e.vRate = 0.95 + VOX.rnd() * 0.1) : 1; }
 // tiếng của câu này theo giọng k; không có thì giọng gần giống, rồi giọng nào cũng được
 function voxKey(k, text) {
-  const D = voxData(), t = '|' + text; if (D[k + t]) return k + t;
+  const D = voxData(), t = '|' + text; if (voxClip(k + t)) return k + t;
   for (const q of (VOX_T[k] || VOX_T.M)[1] + 'MNFDOBGACYXKUT') if (D[q + t]) return q + t; return null;
 }
 // chọn một câu lâu chưa nghe trong danh sách (một phần ba lâu nhất, đỡ nói đi nói lại một câu)
@@ -113,7 +116,7 @@ function voxOgg(P_) {
 // tiếng của một câu đã giải mã; giữ lại KEEP câu vừa dùng
 function voxBuf(key) {
   let b = VOX.buf.get(key); if (b) { VOX.buf.delete(key); VOX.buf.set(key, b); return b; }
-  const D = voxData()[key]; if (!D || !AU.ctx) return null;
+  const D = voxClip(key); if (!D || !AU.ctx) return null;
   const dec = f => new Promise((ok, no) => { const p = AU.ctx.decodeAudioData(f(voxPackets(D[1])).buffer, ok, no); if (p && p.catch) p.catch(no); });
   b = (VOX.ogg ? dec(voxOgg) : dec(voxWebm).catch(() => dec(voxOgg).then(r => { VOX.ogg = true; return r; }))).catch(() => null);
   VOX.buf.set(key, b); if (VOX.buf.size > VOX.KEEP) VOX.buf.delete(VOX.buf.keys().next().value); return b;
@@ -149,7 +152,7 @@ function voxTurn(lop, key, d, e, o) {
 /* phát một câu; x, y: chỗ người nói (bỏ trống: không theo vị trí). Trả về độ dài (giây), 0 là không phát.
    o: lop lượt nói, e người nói, tra đang trả lời (khỏi chờ), gap chờ bao lâu sau người trước, force khỏi xét lượt, rate, gain, range, horn loa */
 function voxPlay(key, x, y, o) {
-  o = o || {}; const D = voxData()[key], c = AU.ctx, lop = o.lop || 'pho'; if (!D || !c || !AU.on || !VOX.on) return 0;
+  o = o || {}; const D = voxClip(key), c = AU.ctx, lop = o.lop || 'pho'; if (!D || !c || !AU.on || !VOX.on) return 0;
   const pos = x !== undefined, d = pos ? dist(x, y, cam.x, cam.y) : 0, f = voxTurn(lop, key, d, o.e, o); VOX.asked++; if (!f) return 0;
   const now = c.currentTime, rate = o.rate || 1, len = D[0] / rate, L = VOX_LOP[lop], B = voxBuf(key); if (!B) return 0;
   VOX.last.set(key.slice(key.indexOf('|')), now); VOX.next[lop] = now + (L[0] > 1 ? 0 : len) + L[1] * (VOX.rnd() - 0.4) * 0.6; VOX.spoke++;

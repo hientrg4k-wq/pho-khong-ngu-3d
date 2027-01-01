@@ -35,3 +35,11 @@ Ghi cách tái hiện, kết quả quan sát, phạm vi và tình trạng kiểm
 - **PHO-11 · Bài thử ben-drive báo góc máy không xoay** — `node test/ben-drive.js` dừng ở mục "orbit follows a stationary car": xe đứng yên nhưng góc nhìn chưa xoay đủ. Bản `96c53c7` cũng hỏng như vậy. Chưa sửa.
 - **PHO-12 · Bài thử arena lúc đạt lúc không** — Chạy tám hạt giống ngày 01/01/2027: bản mới hỏng 3 lượt, bản `96c53c7` hỏng 5 lượt. Hay gặp hai chuyện: công an, quân đội xuống xe chưa đúng góc thứ tư; một Trẻ Trâu đánh xong không tìm được xe để đi tiếp vì cả tốp đã chạy xa. Chưa sửa.
 - **PHO-13 · Đoàn xe ôm cua quá đà ở ngã tư** — `test/convoy.js` chạy 12 hạt giống ngày 01/01/2027: bản "Thật Việt Nam" hỏng 3 lượt (1, 2, 12), mốc `4af1dc0` hỏng 1 lượt (3). Xe anh lao lên vỉa hè ở góc phố, quay lại mất 10 đến 20 giây nên tốc độ trung bình tụt. Chỗ xe chậm không có xe đỗ hay tường mới, chỉ có thêm một cọc biển tên đường. Chưa rõ cọc có làm hỏng thêm không. Chưa sửa.
+
+## Phố Việt · Quan sát trên bản 5ffc9c3
+
+Chụp từ Chromium, mức LAPTOP FHD, khung 1200 × 675. Các tọa độ dưới đây là vị trí quán hoặc nhóm người trên bản đồ. Chưa sửa đồ họa.
+
+- **PHO-14 · Số nhà không khớp** — Quán phở gần (1153, 2147), 10 giờ. Biển Cà phê phin ghi số 88, tấm biển xanh dưới mái ghi 2. Dòng địa chỉ trong `3b-scene.js` và số trong `tvHouse` được chọn độc lập.
+- **PHO-15 · Đồ vỉa hè chồng lên khách** — Quán bia gần (1373, 4126) trong khu chợ đêm, 20 giờ. Bảng giá xuất hiện giữa ghế và người ngồi. Ở cà phê cóc (4666, 2253), 15 giờ, lá từ chậu cây che kín đầu khách. Cần đối chiếu chỗ đặt đạo cụ với chỗ ngồi.
+- **PHO-16 · Trang phục người gặt** — Ruộng gần (-616, 4084), 8 giờ. Người gặt đeo ba lô, có nón cách đỉnh đầu một khoảng rõ rệt. Cần kiểm tra mẫu người được chọn và điểm gắn nón khi đang làm việc.

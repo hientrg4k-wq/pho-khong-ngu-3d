@@ -6,7 +6,7 @@
    - chủ quán nấu, bưng ra bàn, thu tiền rồi quay lại bếp (vhJob)
    - xe máy dựng trước cửa hàng (tvBikes)
    Chỗ đặt nằm chung NV.stands (6zo-nguoiviet.js), chia theo khu bằng tvZone (3y7-nhaviet.js).
-   Câu nói ở đây chỉ hiện chữ, chưa có tiếng thu sẵn nên để riêng trong VH_SAY, không nằm trong PSAY.
+   VH_SAY dùng tiếng thu sẵn đúng vai nếu có, còn lại vẫn hiện chữ.
    ===================================================================== */
 const VHE = { n: {}, served: 0, bought: 0 };
 Object.assign(CL_KINDS, {
@@ -125,8 +125,21 @@ function vhStaff(V) {
   else if (k === 'ruong') for (let i = 0; i < (LOWEND ? 2 : 4); i++) D('vhgat', -20 + i * 12, i % 2 ? 0 : -6, 0, {}, 'baba');
   else if (k === 'morning') { D('vhquet', -10, -7, outA, {}, 'baba'); D('vhtuoi', 6, -7.4, outA + Math.PI, {}, Math.random() < 0.6 ? 'old' : null); if (Math.random() < 0.7) D('vhmo', -2, -10.4, outA + Math.PI, {}); }
 }
+// Người ngồi gọi món, người bưng giao món. Lời mời khách dành cho người đứng quầy.
+function vhLines(k,role) {
+  const L=VH_SAY[k];
+  if (k==='anuong') return role==='vhbung' ? [L[1],L[0]] : [L[2],L[3]];
+  if (k==='biahoi') return role==='vhbung' ? [L[2]] : L.slice(0,2);
+  if (k==='cacoc') return role==='vhbung' ? L.slice(0,2) : [L[2]];
+  if (k==='morning') return [L[role==='vhquet'?0:role==='vhtuoi'?1:2]];
+  return L;
+}
 function vhJob(p, J, dt) {
-  const V = J.V, say = () => { if (clNearPlayer(p, 100) && Math.random() < 0.55) pedSay(p, pick(VH_SAY[V.nv])); }, act = (a, t) => { p.act = a; p.actT = t; }, r = J.role;
+  const V = J.V, r = J.role, act = (a, t) => { p.act = a; p.actT = t; };
+  const say = () => {
+    if (!clNearPlayer(p,100) || Math.random() >= 0.55 || p.sayCD>0) return;
+    pedSay(p,vhLines(V.nv,r));
+  };
   if (r === 'vhbung') {   // from the kitchen to a table, puts it down, takes the money, back
     if (J.go) { if (clMoveTo(p, J, J.go[0], J.go[1], 26, dt)) { J.go = null; if (J.out) { J.t = rr(1.6, 3); act(Math.random() < 0.6 ? 'take' : 'talk', J.t); VHE.served++; say(); const T = J.T; p.a = clFaceTo(V, T[0], -2, T[0], -7); } else { J.t = rr(3, 7); act('chop', J.t); p.a = Math.atan2(V.ny, V.nx) + Math.PI; } } return true; }
     if (J.t > 0) return true;

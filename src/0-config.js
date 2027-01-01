@@ -80,7 +80,8 @@ const GAME_CONFIG = Object.freeze({
   }),
   streetLife: Object.freeze({
     impact:105, impactRadius:150, witness:160, recoil:0.62, glance:1.65,
-    quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5
+    quiet:0.85, answerDelay:1.6, phoneCycle:3.1, gestureCycle:2.75, sipCycle:4.5,
+    replyMin:0.23, replyMax:0.46, subtitleTail:0.4
   }),
   // Băng đảng ngoài phố. onlyBack: chỉ đánh khi người chơi (hoặc đồng đội) đánh người của họ trước;
   // va vào, chĩa súng, lấy xe, vào nhà, xịt tường thì họ chỉ nói. Cảnh đánh nhau trong nhiệm vụ giữ nguyên.

@@ -1454,6 +1454,31 @@ const PSAY = {
   pedHit: ['Ơ hay!', 'Bực cả mình!', 'Coi chừng chứ!'],
   horn: ['Bấm còi gì mà ghê!', 'Từ từ thôi!', 'Ồn quá!'],
 };
+// Giữ cả cặp để câu sau đáp đúng câu trước. Dùng các cặp cũ khi thiếu vai hoặc đang tải tiếng.
+const PED_CHAT = [
+  ['Ơ, đi đâu mà vội thế?', 'Ra chợ tí, về ngay ấy mà.'],
+  ['Dạo này thế nào rồi?', 'Vẫn thế, cứ đi làm rồi về thôi.'],
+  ['Lâu lắm mới gặp đấy nhỉ!', 'Ừ, dạo này bận túi bụi.'],
+  ['Ăn gì chưa đấy?', 'Chưa, đang tính đi làm bát phở đây.'],
+];
+const PED_CHAT_OLD = [
+  ['Đi đâu đấy?', 'Đi chợ thôi!'], ['Giá xăng lại lên rồi!', 'Thật à? Khổ ghê!'],
+  ['Lâu quá không gặp!', 'Ừ, bận quá!'],
+];
+function pedHasVoice(p,line) {
+  return typeof VOX_PHO!=='undefined' && !!VOX_PHO[voxKind(p)+'|'+line];
+}
+function pedWithLine(p,key,line) {
+  return pedHasVoice(p,line) ? [line,...PSAY[key]] : key;
+}
+function pedPair(a,b,lines,other) {
+  if (typeof VOX_PHO !== 'undefined') {
+    const x=voxKind(a)+'|', y=voxKind(b)+'|';
+    const pairs=lines.filter(([ask,reply])=>VOX_PHO[x+ask] && VOX_PHO[y+reply]);
+    if (pairs.length) return voxPick(pairs);
+  }
+  return voxPick(other);
+}
 // brave: few frights, phones for help; timid: frightened easily, cowers; grumpy: quick to anger; cheerful: smiles, greets
 function moodInit(p) {
   if (p.pers) return;
@@ -1462,10 +1487,11 @@ function moodInit(p) {
   p.emo = 'calm'; p.emoT = 0; p.act = null; p.actT = 0; p.holdT = 0; p.lx = null; p.ly = 0;
   p.say = ''; p.sayT = 0; p.sayCD = rr(0, 3); p.next = null; p.later = null; p.idleT = rr(2, 10);
 }
-function pedSay(p, key, force) {   // force: 1 says it whatever was said before, 2 an answer (its turn to speak); returns the length of the voice
+function pedSay(p, key, force, silent = false) {   // force: 1 says it whatever was said before, 2 an answer (its turn to speak); returns the length of the voice
   if (!force && p.sayCD > 0) return 0;
-  p.say = voxPick(PSAY[key] || [key]); p.sayCD = rr(3, 6);
-  const d = voxEnt(p, p.say, 'M', { gan: !!force, tra: force === 2 }); p.sayT = Math.max(2.3, d + 0.4); return d;
+  p.say = voxPick(Array.isArray(key) ? key : PSAY[key] || [key]); p.sayCD = rr(3, 6);
+  const d = silent ? 0 : voxEnt(p, p.say, 'M', { gan: !!force, tra: force === 2 });
+  p.sayT = Math.max(2.3, d + GAME_CONFIG.streetLife.subtitleTail); return d;
 }
 // set an emotion for t seconds unless a stronger one is still going; act/actT for the body
 function pedFeel(p, emo, t, key, act, actT) {
@@ -1530,7 +1556,10 @@ function pedMind(p, dt) {
   if (p.exchange && (p.state!=='walk' || p.act!=='talk' || p.panicT>0 || p.exchange.stopped || G.t>=p.exchange.until)) {
     p.exchange.stopped=true; p.later=null; p.exchange=null;
   }
-  if (p.later && (p.later.t -= dt) <= 0) { pedSay(p, p.later.key, 2); p.later = null; }
+  if (p.later && (p.later.t -= dt) <= 0) {
+    pedSay(p,p.later.key,2,p.later.silent);
+    p.later=null;
+  }
   if (p.actT > 0) {
     p.actT -= dt;
     if (p.actT <= 0) {
@@ -1546,17 +1575,29 @@ function pedMind(p, dt) {
   if (p.state !== 'walk' || p.role !== 'ped' || ZG.on) return;
   if ((p.idleT -= dt) > 0 || p.act || p.emoT > 0 || p.panicT > 0) return;
   p.idleT = rr(6, 16);
-  if (G.rain > 0.4) { if (Math.random() < 0.3) pedSay(p, 'rain'); return; }
+  if (G.rain > 0.4) {
+    if (Math.random() < 0.3) {
+      pedSay(p,pedWithLine(p,'rain','Mưa thế này, tạnh mới về được.'));
+    }
+    return;
+  }
   const r = Math.random();
   if (r < 0.3) { p.act = 'text'; p.actT = rr(4, 9); return; }
   if (r < 0.6) {
     for (const o of peds) {
       if (o === p || o.state !== 'walk' || o.act || o.panicT > 0 || o.holdT > 0 || dist2(o.x, o.y, p.x, p.y) > 45 * 45) continue;
       moodInit(o);
-      const t = rr(3.5, 6);
+      const meeting = rr(3.5, 6);
+      const [ask,reply]=pedPair(p,o,PED_CHAT,PED_CHAT_OLD), cfg=GAME_CONFIG.streetLife;
+      const d=pedSay(p,ask,true);
+      // Nếu câu hỏi chỉ hiện chữ thì câu đáp cũng chỉ hiện chữ.
+      o.later={key:reply,silent:!d,t:d ? d+rr(cfg.replyMin,cfg.replyMax) : cfg.answerDelay};
+      o.sayCD=0;
+      if (d) p.sayT=o.later.t;
+      // Cả hai còn đứng lại đến cuối lời đáp, kể cả khi người thứ hai nói chậm.
+      const clip=d && typeof VOX_PHO!=='undefined' && VOX_PHO[o.vk+'|'+reply];
+      const t=clip ? Math.max(meeting,o.later.t+clip[0]/voxRate(o)) : meeting;
       for (const [a, b] of [[p, o], [o, p]]) { a.act = 'talk'; a.actT = t; a.holdT = t; a.lx = b.x; a.ly = b.y; a.idleT = rr(10, 20); if (a.pers !== 'grumpy') { a.emo = 'happy'; a.emoT = t; } }
-      const d = pedSay(p, 'chatA', true); o.later = { key: 'chatB', t: d ? d + rr(0.2, 0.5) : GAME_CONFIG.streetLife.answerDelay }; o.sayCD = 0;
-      // Keep the same meeting time, make the hand gestures follow the voice.
       p.exchange=o.exchange={switchAt:G.t+o.later.t,until:G.t+t,stopped:false};
       p.answers=false; o.answers=true;
       return;

@@ -378,6 +378,11 @@ function clServicePose(p,act,target=null) {
   p.actT=0;
   if (target && !J.sit) p.a=Math.atan2(target.y-p.y,target.x-p.x);
 }
+const CL_BARGAIN = [
+  ['Bao nhiêu một cân đấy ạ?', 'Ba chục, lấy hai cân thì năm chục.'],
+  ['Bớt cho tí đi, lấy cả túi mà.', 'Thôi được rồi, bán mở hàng đấy nhé.'],
+];
+const CL_BARGAIN_OLD = [['Bao nhiêu một cân?', 'Ba chục em ơi.']];
 function clServiceStart(p,J) {
   const V=J.V, cfg=GAME_CONFIG.service;
   let guest, cook, path;
@@ -413,8 +418,11 @@ function clServiceStart(p,J) {
     S.index=1;
     clServicePose(p,'listen'); clServicePose(guest,'wave',p); clServicePose(cook,'cook');
   } else {
-    S.t=cfg.order;
-    clServicePose(p,'talk',guest); clServicePose(guest,'listen',p); pedSay(p,'clShop');
+    const [ask,reply]=pedPair(p,guest,CL_BARGAIN,CL_BARGAIN_OLD);
+    S.reply=reply;
+    clServicePose(p,'talk',guest); clServicePose(guest,'listen',p);
+    S.spoken=pedSay(p,ask,true);
+    S.t=Math.max(cfg.order,S.spoken+GAME_CONFIG.streetLife.replyMin);
   }
   return true;
 }
@@ -433,7 +441,8 @@ function clServiceTick(p,J,dt) {
   };
   if (!c) {
     if (S.stage==='ask') {
-      phase('reply',cfg.confirm,'listen','talk'); pedSay(g,'clVendor');
+      const d=pedSay(g,S.reply,2,!S.spoken);
+      phase('reply',Math.max(cfg.confirm,d),'listen','talk');
     } else if (S.stage==='reply') phase('pay',cfg.pay,'give','take');
     else if (S.stage==='pay') phase('collect',cfg.handoff,'take','serve');
     else clServiceEnd(S);
@@ -449,11 +458,14 @@ function clServiceTick(p,J,dt) {
     case 'approach':
       if (walk(false,false)) {
         phase('order',cfg.order,'listen','talk');
-        benLine(g,cafe?'Cho em một ly cà phê sữa đá.':'Gọi thêm đĩa nữa đi!');
+        S.spoken=benLine(g,cafe?'Cho em một ly cà phê sữa đá.':'Gọi thêm đĩa nữa đi!');
+        S.t=Math.max(S.t,S.spoken+GAME_CONFIG.streetLife.replyMin);
       }
       break;
     case 'order':
-      phase('confirm',cfg.confirm,'talk','listen'); benLine(p,'Có ngay ạ!'); break;
+      phase('confirm',cfg.confirm,'talk','listen');
+      benLine(p,cafe && pedHasVoice(p,'Vâng, có ngay ạ.') ? 'Vâng, có ngay ạ.' : 'Có ngay ạ!',true,!S.spoken);
+      break;
     case 'confirm':
       S.stage='pickup'; S.index=S.path.length-2;
       clServicePose(g,'text'); clServicePose(p,'listen'); clServicePose(c,cafe?'pour':'chop');
@@ -534,7 +546,7 @@ function clJob(p, dt) {
     case 'vendor': {
       if (J.t > 0) break;
       J.t = rr(4, 10); p.act = Math.random() < 0.5 ? 'talk' : 'wave'; p.actT = 1.8;
-      if (Math.random() < 0.5 || clNearPlayer(p, 70)) pedSay(p, 'clVendor');
+      if (Math.random() < 0.5 || clNearPlayer(p, 70)) pedSay(p, pedWithLine(p,'clVendor','Ơ, vào xem đi, lấy rẻ cho!'));
       break;
     }
     case 'shop': {
@@ -694,6 +706,7 @@ function benHire(V,i) {
   if (cafe) {
     // Regulars share a counter at arm's length. Keep their scans and outfits distinct.
     p.look.rpn=['lan','manuel','claudia'][i];
+    p.vk=['F','M','D'][i];
     p.look.rp=undefined;
     if (i) p.look.shirt=i===1?'#2d5767':'#a35a38';
     else p.look.uni=true;
@@ -709,8 +722,9 @@ function benPhase(p,stage,seconds,act) {
   J.stage=stage; J.t=seconds; J.mv=false;
   p.act=act; p.actT=seconds+0.12;
 }
-function benLine(p,key) {
-  if (dist2(p.x,p.y,P.x,P.y)<115*115 && !CUT.on) pedSay(p,key);
+function benLine(p,key,reply=false,silent=false) {
+  if (dist2(p.x,p.y,P.x,P.y)<115*115 && !CUT.on) return pedSay(p,key,reply?2:false,silent);
+  return 0;
 }
 function benAlarm(V,x,y,hard) {
   // A fresh disturbance extends the wait. Do not rewind people to the counter.
@@ -822,7 +836,9 @@ function benJob(p,J,dt) {
     } else if (s==='approach') {
       if (benGo(p,2976,3667,dt)) {
         benPhase(p,'order',2.2,'talk'); benPhase(worker,'listen',2.2,'talk');
-        look(worker.x,worker.y); benLine(p,'Cho em một ly cà phê sữa đá.');
+        look(worker.x,worker.y);
+        const d=benLine(p,'Cho em một ly cà phê sữa đá.');
+        J.t=worker.job.t=Math.max(J.t,d);
       } else if (J.t<=0) { V.order=null; benPhase(p,'return',4,null); }
     } else if (s==='order' && J.t<=0) {
       benPhase(p,'pay',1.65,'give'); benPhase(worker,'receive',1.65,'take');
