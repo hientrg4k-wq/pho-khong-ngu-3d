@@ -35,15 +35,18 @@ function northRoadDist(x, y) {
 }
 // how cold or hot it is here, for tempNow (6r-seasons.js): snow −18 °C, by the volcano +9
 function northTempAdj(x, y) {
-  if (!NORTH_READY || !inNorth(x, y, 200)) return 0;
-  const b = nBiome(x, y);
-  return b === 'snow' ? -18 : b === 'pine' ? -6 : b === 'volcano' ? Math.round(9 * clamp(1 - (dist(x, y, VOLCANO.x, VOLCANO.y) - VOLCANO.r) / 1200, 0, 1)) : b === 'canyon' ? 5 : 0;
+  if (!NORTH_READY) return 0;
+  const q = mienAt(x, y), delta = GAME_CONFIG.climate.temperature;
+  let t = 0;
+  for (const k of MIEN.keys) t += q[k] * delta[k];
+  return t;
 }
-// how much of the snow mountains the camera is in (0–1, fades over 250 at the edges): snowfall, cold
+// Tuyết thưa dần trên lối xuống cả hai đèo. Mặt đường và độ bám giữ luật riêng.
 function snowK(x, y) {
   if (!NORTH_READY) return 0;
-  const ex = Math.min(x - NX[1], NX[2] - x, NY[1] - y, y - (NORTH.y0 - 100));
-  return clamp((ex + 250) / 400, 0, 1);
+  const q = mienAt(x, y);
+  // Sát miệng núi lửa, khí nóng lấn sang sườn tuyết.
+  return q.snow * sstep(0, 0.24, q.snow - q.volcano);
 }
 
 /* ---------- the lookout squares ---------- */

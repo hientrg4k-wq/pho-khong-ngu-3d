@@ -262,3 +262,9 @@ Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Ch
 - `src/3q2-venpho.js` đặt cụm nhà và ruộng xen giữa các trục đường quanh đô thị. Nhà ở đây dùng giao diện nhà phố cũ và có va chạm. Không thay đổi danh sách nhà, ruộng hoặc địa chỉ của nhiệm vụ cũ.
 - `src/3q3-mien.js` tính tỉ lệ ảnh hưởng của từng vùng theo tọa độ qua `mienAt`. Cùng một điểm luôn có cùng cảnh quan. `mienRelief` làm gò ở đất trống trên lưới WG đã có, chừa đường, hồ, công trình và đường ray. Mặt đất, người và xe dùng cùng độ cao và cách chia tam giác. `GAME_CONFIG.landscapes` đặt phạm vi các vùng, biên độ gò, độ dốc và số cây.
 - Sau khi build, chạy `node test/chuyen-mien.js` cùng các bài đường liên miền để kiểm tra khoảng trống, va chạm, độ dốc và bản đồ.
+
+## Thời tiết liên miền
+
+- `mienFront` trong `src/2-game.js` dùng giờ thực cộng thời gian nghỉ ở nhà, cùng hướng trôi với mây. `mienWeather` lấy tỉ lệ cảnh quan ở vị trí hiện tại và phía đầu gió. Chỉnh tầm lan, tốc độ, mức đổi theo giây và nhiệt độ trong `GAME_CONFIG.climate`.
+- `weatherKind` vẫn chọn kiểu thời tiết theo mùa. Mưa, mây, sương và gió ở chỗ người chơi thay đổi dần theo vùng. Đường ướt, âm thanh và phản ứng của dân cư dùng chung cường độ mưa thực tế. `mienAuto` bỏ qua lớp này khi chọn tay, khóa thời tiết, vào bản tham quan Bến 07 hoặc khi kịch bản ấn định thời tiết. Khóa mưa bằng 0 cũng có hiệu lực.
+- `src/1e-north.js` tính lạnh và tuyết theo cảnh quan. `src/3a3-troi.js` lấy chênh lệch mây ở bốn hướng để tô chân mây. `src/3d-view.js` chặn hạt tuyết trong hang. Chạy `node test/khi-hau.js` sau khi build.

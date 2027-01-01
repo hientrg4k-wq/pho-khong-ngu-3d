@@ -2,6 +2,12 @@
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
   outskirts: Object.freeze({ homes: 68, fields: 38, verge: 24, gap: 18, seed: 73191 }),
+  climate: Object.freeze({
+    // Dải mưa trôi về đông nam cùng hướng mây và hạt mưa. Đơn vị thế giới / giây.
+    speed: 52, drift: 0.42, radius: 2110, detail: 830, carry: 1060, horizon: 1240,
+    rainRate: 0.095, cloudRate: 0.082, mistRate: 0.092, windRate: 0.085,
+    temperature: { snow:-18, pine:-6, volcano:9, canyon:5, desert:5, swamp:-2, bamboo:-2, hills:-1, coast:-1 }
+  }),
   landscapes: Object.freeze({
     // Tâm và bán trục của các vùng chồng lấn. Đông bắc và phía bắc cùng có đèo tuyết.
     lobes: {

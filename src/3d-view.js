@@ -454,7 +454,7 @@ function rainOutside() {
   return CV.in || (HOMES.inside && nhaCam()) ? 0 : (R3.rain || 0)*(1-(NFX.snow || 0));
 }
 function drawRain() {
-  if (HOMES.inside && nhaCam()) return;
+  if (CV.in || (HOMES.inside && nhaCam())) return;
   drawSnow();
   const r = rainOutside(), lv = gfx();
   if (r < 0.02 || !P_RAIN) return;

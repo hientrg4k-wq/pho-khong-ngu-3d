@@ -117,6 +117,7 @@ uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUpV; uniform vec2 uTan; un
 uniform vec3 uSunD; uniform vec3 uSunC; uniform float uNight; uniform float uBow; uniform sampler2D uD0; uniform sampler2D uD1; uniform sampler2D uNoi; uniform float uMix; uniform vec4 uDo; uniform vec2 uOff; uniform float uPix;
 uniform vec4 uDisc; uniform float uDusk; uniform vec4 uEcM; uniform float uCor; uniform vec4 uHalo; uniform vec3 uHaC; uniform vec3 uHoB; uniform float uIri; uniform mat3 uGal; uniform vec4 uFl; uniform float uZm; uniform float uEdge; uniform float uSoft;
 uniform vec3 uCityAir;
+uniform vec2 uRainBank;
 uniform vec2 uBenAir;
 ${DOME_GLSL}
 // (a small picture of the sky is read four times, that smooths its grain)
@@ -184,6 +185,9 @@ void main() {
     c = c * (1.0 - A) + m.rgb;
     c += uDisc.rgb * D * up * 0.1 * A * (1.0 - A) * clr;   // the disc seen through a thin veil
   }
+  // Dưới chân mây, phía sắp có mưa sẫm màu trước khi mưa tới chỗ người chơi.
+  float bankK = max(0.0, dot(d.xz, uRainBank)) * (1.0-smoothstep(0.08,0.65,y)) * smoothstep(-0.02,0.08,y);
+  c = mix(c, uHor * vec3(0.43,0.52,0.67), bankK * (0.34+0.34*A));
   if (uBenAir.x>0.0) {
     // Leave the zenith blue and catch the setting sun along the cloud base.
     float band=exp(-abs(y-0.11)*6.4), bank=smoothstep(0.02,0.74,A);
@@ -459,6 +463,12 @@ function tvDraw(mir) {
   const glow = smoothstep(0.48, 0.95, R3.night) * (1 - TV.zm) * (1 - TV.ecK) * (1 - smoothstep(2500, 10200, urban));
   gl.uniform2f(u.uBenAir,BEN_IR.weight*BEN_IR.sunset,BEN_IR.weight*BEN_IR.light*(0.45+R3.rain));
   gl.uniform3f(u.uCityAir, cx / (urban + 1400), cz / (urban + 1400), glow);
+  if (mienAuto() && R3.cloud > 0) {
+    const x = cam.x, y = cam.y, t = mienTime(), d = GAME_CONFIG.climate.horizon;
+    const dx = mienFront(x+d,y,t) - mienFront(x-d,y,t);
+    const dy = mienFront(x,y+d,t) - mienFront(x,y-d,t);
+    gl.uniform2f(u.uRainBank, dx*R3.cloud, dy*R3.cloud);
+  } else gl.uniform2f(u.uRainBank, 0, 0);
   gl.uniform3fv(u.uZen, R3.zen); gl.uniform3fv(u.uHor, R3.hor); gl.uniform3fv(u.uGlow, R3.glow); gl.uniform1f(u.uStars, R3.stars * (mir ? 0 : 1)); gl.uniform1f(u.uCloud, R3.cloud || 0); gl.uniform1f(u.uNight, R3.night); gl.uniform1f(u.uBow, HON.bow); gl.uniform1f(u.uZm, TV.zm); gl.uniform3fv(u.uHoB, TV.horB); { const q3 = TV.b === 3 ? 1 : TV.a === 3 ? 1 - TV.m : 0; gl.uniform1f(u.uEdge, 0.9 * (1 - q3)); gl.uniform1f(u.uSoft, q3 > 0.02 ? 1.35 / (TV.N < 600 ? 256 : 384) * q3 + (TV.N < 1200 ? 0.85 / TV.N : 0) * (1 - q3) : TV.N < 1200 ? 0.85 / TV.N : 0); }   // (the quick first picture is coarse: smoothed, no cut edges)
   const lw = smoothstep(0.3, 0.0, sy), sc = mix3([1, 0.975, 0.92], [1.25, 0.42, 0.12], lw), dc = mix3([1, 0.975, 0.92], [1.3, 0.8, 0.36], lw), dk = lerp(14, 3.1, lw) * (1 - (R3.cloud || 0) * 0.7); gl.uniform3fv(u.uSunD, TV.sun); gl.uniform3fv(u.uSunC, mul3(sc, (1 - smoothstep(0.4, 1, TV.ec) * 0.95) * (1 - TV.zm)));
   gl.uniform4f(u.uDisc, dc[0] * dk, dc[1] * dk, dc[2] * dk, TV.sunR * TV.near * (1 + lw * 0.45)); gl.uniform1f(u.uDusk, TV.dusk * (1 - TV.zm)); gl.uniform4f(u.uEcM, TV.ecM[0], TV.ecM[1], TV.ecM[2], TV.ec > 0 || TV.ecOn ? 1 : 0); gl.uniform1f(u.uCor, TV.ecK);

@@ -1990,12 +1990,7 @@ function autoSaveTick(rdt) {
 function loadSave() { try { const s = JSON.parse(gameProgress.getItem(SAVE_KEY) || 'null'); return s && typeof s.money === 'number' ? s : null; } catch (e) { return null; } }
 
 /* ---------------- main simulation step ---------------- */
-/* ---------------- weather: rain at night ----------------
-   About half the nights it rains (decided from the night's number, the same for everyone online).
-   G.rain: how hard it rains now (0..1); G.wet: how wet the roads are (dries slowly after the rain);
-   G.flash: a lightning flash; G.thunderT: seconds until its thunder. The player can force it in
-   the pause menu (WEATHER.pick: auto / rain / dry, saved as pkn-weather). */
-// ---- weather ----
+/* ---------- Thời tiết theo mùa và theo miền ---------- */
 // Each kind sets targets that the live values ease toward: rain (0-1), cloud (grey sky, weak sun),
 // fog (short view) and wind (slanted rain, gusts, storm lightning).
 const WX = {
@@ -2033,20 +2028,55 @@ function weatherKind() {
   if (WEATHER.pick !== 'auto' && WX[WEATHER.pick]) return WEATHER.pick;
   return naturalWeather(G.clock);
 }
-function rainTarget() { return G.rainLock != null ? G.rainLock : WX[weatherKind()].rain; }
+// Hai lớp mây trôi trên tọa độ thế giới. Không gieo lại khi qua ranh giới,
+// qua nửa đêm hay đổi FPS. Hai máy cùng giờ, cùng vị trí thấy cùng dải mưa.
+function mienFront(x, y, seconds) {
+  const C = GAME_CONFIG.climate, s = C.speed * seconds;
+  const u = x - s, v = y - C.drift * s;
+  const n = vnoise(u / C.radius, v / C.radius, 97) * 0.72 +
+            vnoise(u / C.detail, v / C.detail, 98) * 0.28;
+  return sstep(0.24, 0.78, n);
+}
+function mienWeather(x, y, seconds, base) {
+  const C = GAME_CONFIG.climate, front = mienFront(x, y, seconds);
+  const here = mienAt(x, y), reach = C.carry * front;
+  const upwind = mienAt(x - reach, y - C.drift * reach);
+  // Gió mang ẩm từ đầm, rừng tre và bờ biển sang vùng bên cạnh.
+  const mix = k => lerp(here[k], upwind[k], 0.48 * front);
+  const damp = mix('swamp') + mix('bamboo') * 0.8 + mix('coast') * 0.62 + mix('pine') * 0.45;
+  const dry = mix('desert') + mix('canyon') * 0.73 + mix('volcano') * 0.46;
+  const cold = mix('snow'), exposed = mix('coast') + cold * 0.68 + mix('hills') * 0.36;
+  const sat = k => clamp(k, 0, 1);
+  const rain = base === WX.cloudy ? damp * front * 0.33 :
+    base.rain * (0.51 + 0.62 * front + 0.24 * damp) * (1 - 0.67 * dry);
+  const cloud = base.cloud * (0.72 + 0.36 * front) * (1 - 0.33 * dry) +
+    (0.08 + 0.18 * damp + 0.21 * cold) * front;
+  const fog = base.fog * (0.78 + 0.32 * front) * (1 - 0.65 * dry) +
+    (0.42 * damp + 0.36 * cold) * (0.27 + 0.73 * front);
+  const wind = base.wind + exposed * (0.18 + 0.21 * front) + front * 0.09;
+  return { rain:sat(rain), cloud:sat(Math.max(cloud, rain * 0.85)), fog:sat(fog), wind:sat(wind) };
+}
+function mienAuto() {
+  return WEATHER.pick === 'auto' && !WEATHER.lock && G.rainLock == null && !G.skyWx && !BEN_DEMO;
+}
+function mienTime() { return (Date.now() + (typeof HOMES !== 'undefined' ? HOMES.skip : 0)) / 1000; }
+function weatherTarget(kind, seconds) {
+  return mienAuto() ? mienWeather(cam.x, cam.y, seconds, WX[kind]) : WX[kind];
+}
+function rainTarget(W = weatherTarget(weatherKind(), mienTime())) {
+  return G.rainLock != null ? G.rainLock : W.rain;
+}
 function weatherUpdate(dt) {
-  const kind = weatherKind(), W = WX[kind];
-  if (kind !== WEATHER.kind) {
-    // the sky changes without a word: it can be seen (người dùng yêu cầu bớt thông báo)
-    WEATHER.kind = kind;
-  }
+  const kind = weatherKind(), W = weatherTarget(kind, mienTime());
+  WEATHER.kind = kind;  // Giữ loại thời tiết chung cho sự kiện, hàng không và thuyền.
+  const local = mienAuto() && GAME_CONFIG.climate;
   const ease = (v, to, r) => v + clamp(to - v, -dt * r, dt * r);
-  G.rain = ease(G.rain, rainTarget(), 1 / 25);
-  G.cloud = ease(G.cloud, Math.max(W.cloud, G.rainLock ? G.rainLock * 0.85 : 0), 1 / 30);
-  G.fog = ease(G.fog, W.fog, 1 / 30);
+  G.rain = ease(G.rain, rainTarget(W), local ? local.rainRate : 1 / 25);
+  G.cloud = ease(G.cloud, Math.max(W.cloud, G.rainLock ? G.rainLock * 0.85 : 0), local ? local.cloudRate : 1 / 30);
+  G.fog = ease(G.fog, W.fog, local ? local.mistRate : 1 / 30);
   const natural = WEATHER.pick === 'auto' && !WEATHER.lock, S = SEASON_ON ? season() : null;
   if (S) seasonTick();
-  G.wind = ease(G.wind, Math.min(1, W.wind + (natural && S ? S.wind : 0)), 1 / 20);
+  G.wind = ease(G.wind, Math.min(1, W.wind + (natural && S ? S.wind : 0)), local ? local.windRate : 1 / 20);
   // gusts: the wind comes and goes
   G.gust = G.wind * (0.65 + 0.35 * Math.sin(G.t * 0.7) * Math.sin(G.t * 0.23 + 1.3));
   G.wet = G.rain > G.wet ? Math.min(G.rain * 1.1, G.wet + dt / 12) : Math.max(0, G.wet - dt / 120);
