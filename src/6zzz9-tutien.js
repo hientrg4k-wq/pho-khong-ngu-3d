@@ -269,9 +269,28 @@ function tnMap(c, pos, S0, u, mini, mapHit) {
   if (!mini || P.x > 13000) { for (const V of TNV) put(V.x, V.y, TNW.V === V ? '⚔️' : '💠', TTM[V.own].col, 'Linh mạch ' + V.n + ' · ' + TTM[V.own].n); for (const b of TIEN_B) if (b.t === 'shop' && (mini || MAPV.z > 2)) put(b.x, b.y, { phap: '📜', ao: '👘', dan: '⚗️', kiem: '🗡️', tuu: '🍵', bao: '💎' }[b.k], 'rgba(40,70,66,0.95)', b.name); }
   if (!mini) { put(TIEN.gate.x, TIEN.y, '⛩️', 'rgba(140,40,34,0.95)', 'Cõi Tu Tiên · đi theo đại lộ Thông Thiên'); }
 }
+// Extend the island's cached satellite image east, without widening the main grid on phones.
+let tnMapLand = null;
 function tnPaint(m) {
-  const T = TIEN; if (!T.sx) return; const ring = (d, col) => { m.fillStyle = col; m.beginPath(); for (let k = 0; k <= 120; k++) { const a = k / 120 * TAU; let r = T.r * 1.2; for (let i = 0; i < 22 && tienD(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r) > d; i++) r -= 22; m.lineTo(T.x + Math.cos(a) * r, T.y + Math.sin(a) * r); } m.fill(); }, disc = (x, y, r, c) => { m.fillStyle = c; m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill(); };
-  ring(30, '#d9c48f'); ring(-60, '#6a9a58'); m.fillStyle = '#8d93a3'; m.fillRect(T.sx, T.y - T.hw, T.loop.x - T.loop.r - T.sx, T.hw * 2); m.fillStyle = '#e8c547'; m.fillRect(T.sx, T.y - 8, T.loop.x - T.loop.r - T.sx, 16);
+  const T = TIEN, S = WG.s;
+  if (!T.sx) return;
+  const start = WG.ox + (WG.nx - 1) * S;
+  if (!tnMapLand) {
+    tnMapLand = document.createElement('canvas');
+    tnMapLand.width = Math.ceil((T.x1 - start) / S) + 1;
+    tnMapLand.height = Math.ceil((T.y1 - T.y0) / S) + 1;
+    const ctx = tnMapLand.getContext('2d');
+    for (let j = 0; j < tnMapLand.height; j++) for (let i = 0; i < tnMapLand.width; i++) {
+      const x = start + i * S, y = T.y0 + j * S, d = tienCoastD(x, y);
+      if (d > 0) continue;
+      ctx.fillStyle = d > -35 ? '#b9a674' : d > -130 ? '#c8b27a' : rgbStr(mixRgb([86, 118, 59], [106, 154, 88], sstep(start, T.x0, x)));
+      ctx.fillRect(i, j, 1, 1);
+    }
+  }
+  m.drawImage(tnMapLand, start - S / 2, T.y0 - S / 2, tnMapLand.width * S, tnMapLand.height * S);
+  const disc = (x, y, r, c) => { m.fillStyle = c; m.beginPath(); m.arc(x, y, r, 0, TAU); m.fill(); };
+  for (const o of T.groves) disc(o.x, o.y, o.s * 22, o.k === 'dao' ? '#c79c86' : '#44663b');
+  m.fillStyle = '#8d93a3'; m.fillRect(T.sx, T.y - T.hw, T.loop.x - T.loop.r - T.sx, T.hw * 2); m.fillStyle = '#e8c547'; m.fillRect(T.sx, T.y - 8, T.loop.x - T.loop.r - T.sx, 16);
   m.strokeStyle = '#8d93a3'; m.lineWidth = 92; m.strokeRect(T.loop.x - T.loop.r, T.y - T.loop.r, T.loop.r * 2, T.loop.r * 2); disc(T.loop.x, T.y, 90, '#cfd8dc'); m.strokeStyle = '#d3d0c4'; m.lineCap = 'round'; for (const p of T.PATHS) { m.lineWidth = p[4] * 2; m.beginPath(); m.moveTo(p[0], p[1]); m.lineTo(p[2], p[3]); m.stroke(); }
   m.fillStyle = '#4f93a8'; m.beginPath(); m.ellipse(T.ho.x, T.ho.y, T.ho.rx, T.ho.ry, 0, 0, TAU); m.fill(); disc(T.ho.x, T.ho.y, T.ho.isle, '#d3d0c4'); disc(T.dai.x, T.dai.y, T.dai.r, '#c9b9a0'); disc(T.dao.x, T.dao.y + 60, 210, 'rgba(243,166,189,0.6)'); disc(T.tran.x, T.tran.y, T.tran.r, '#8fd6c0'); for (const o of T.NUI) disc(o.x, o.y, o.r * 0.8, '#7f8a86');
   m.fillStyle = '#d3d0c4'; m.fillRect(T.the.x0, T.y - T.the.w, T.the.x2 + 250 - T.the.x0, T.the.w * 2); m.fillRect(T.the.x1, T.y - 230, T.the.x2 + 250 - T.the.x1, 460); m.fillStyle = '#2c7f78'; for (const b of TIEN_B) m.fillRect(b.x - b.hx, b.y - b.hy, b.hx * 2, b.hy * 2); m.fillRect(T.the.x2 + 30, T.y - 196, 190, 392);

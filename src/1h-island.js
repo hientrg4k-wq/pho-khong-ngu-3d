@@ -50,7 +50,12 @@ function coastMargin(x, y) {
   if (w > 0) m = lerp(m, 50 + 80 * vnoise(x / 700, y / 700, 73), w);
   return Math.max(35, m);
 }
-function islandD(x, y) { return islandCore(x, y) - coastMargin(x, y); }
+function islandD(x, y) {
+  if (x >= ISLE.x1) return tienCoastD(x, y);
+  const d = islandCore(x, y) - coastMargin(x, y), K = GAME_CONFIG.peninsula;
+  if (x < BELT.x1 - K.join || y < TIEN.y0 || y > TIEN.y1) return d;
+  return smin(d, tienNeckD(x, y), Math.min(K.join, ISLE.x1 - x));
+}
 /* ---------- the ring road ---------- */
 // ĐƯỜNG VÀNH ĐAI (the user asked for natural roads round the island that pass the scenery): from the north end of
 // the cross-map road west through the foothills of the northern range, round the north-west massif, down the
@@ -114,7 +119,10 @@ function islandBase(D) { return D < -110 ? 0 : D < 0 ? -6.6 * sstep(-110, 0, D) 
 function islandHills(x, y, D) {
   if (D > -40) return 0;
   let dF = 1e9; for (const B of ISL_FLAT) dF = Math.min(dF, boxDist(B, x, y));
-  const k = sstep(120, 900, dF) * sstep(40, 700, -D);
+  // The two shoulders of the avenue are walkable and taper down to the flat eastern peninsula.
+  const verge = TIEN.hw + GAME_CONFIG.peninsula.verge;
+  const low = x < BELT.x1 || y < TIEN.y0 || y > TIEN.y1 ? 1 : sstep(ISLE.x1 - 100, ISLE.x1 - 600, x) * sstep(verge, verge + 240, tienRoadD(x, y));
+  const k = sstep(120, 900, dF) * sstep(40, 700, -D) * low;
   if (k <= 0) return 0;
   const w = sstep(200, -650, x), own = w < 1 ? (200 + 700 * ridged(x, y)) * sstep(150, 1000, dF) : 0;
   // (gentle banks along the ring road through the forest; the east's range is lower: no walls over the road)
@@ -129,7 +137,7 @@ if (ISLAND) {
     WG.d[k] = D;
     if (inLandBox(x, y)) { WG.f[k] = 2; WG.h[k] = terrainAt(x, y); continue; }
     if (ISL_FLAT.some(B => inBox(B, x, y))) { WG.f[k] = 1; continue; }
-    const m = islandHills(x, y, D); WG.m[k] = m; WG.h[k] = islandBase(D) + m;
+    const m = islandHills(x, y, D) * lmSlope(x, y); WG.m[k] = m; WG.h[k] = islandBase(D) + m;
   }
   // VỊNH HẠ LONG: the islands and junks that the new land covers are gone
   for (let k = KARST.length - 1; k >= 0; k--) if (islandD(KARST[k].x, KARST[k].y) < KARST[k].r + 50 || Math.abs(KARST[k].y - RING_BR.y) < KARST[k].r + 110) KARST.splice(k, 1);
@@ -138,6 +146,7 @@ if (ISLAND) {
 const wgAt = (i, j) => WG.h[clamp(i, 0, WG.nx - 1) + clamp(j, 0, WG.ny - 1) * WG.nx];
 function wildAt(x, y) {
   if (tienFlat(x, y)) return 0;
+  if (x >= ISLE.x1) return islandBase(tienCoastD(x, y));
   const fx = (x - WG.ox) / WG.s, fy = (y - WG.oy) / WG.s, i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
   return lerp(lerp(wgAt(i, j), wgAt(i + 1, j), u), lerp(wgAt(i, j + 1), wgAt(i + 1, j + 1), u), v);
 }

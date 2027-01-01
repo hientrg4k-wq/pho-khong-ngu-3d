@@ -27,6 +27,7 @@ function buildMerge(gl0) {
     g.quad([ax - vx, y, ay - vy], [bx - vx, y, by - vy], [bx + vx, y, by + vy], [ax + vx, y, ay + vy], [0, 1, 0], col);
   };
   for (const e of MEDGES) {
+    if (e.lm) continue;
     const A = nodes[e.a], B = nodes[e.b], L = Math.hypot(B.x - A.x, B.y - A.y), ux = (B.x - A.x) / L, uy = (B.y - A.y) / L, n = Math.ceil(L / T);
     for (let k = 0; k < n; k++) {
       const s = L * k / n, t = L * (k + 1) / n, P = d => [A.x + ux * d, A.y + uy * d], [ax, ay] = P(s), [bx, by] = P(t), g = chunkAt((ax + bx) / 2, (ay + by) / 2).g.ground;
@@ -37,6 +38,7 @@ function buildMerge(gl0) {
     }
   }
   for (const n of MNODES) chunkAt(n.x, n.y).g.ground.flat(n.x - RW, n.y - RW, n.x + RW, n.y + RW, 0.21, asph);
+  lmBuild();
   // two small bridges where the west and east frame roads cross the river: deck, railings, piers
   for (const x of [MFRAME.w, MFRAME.e]) {
     const z0 = MRIV.y0 - 14, z1 = MRIV.y1 + 14, ch = chunkAt(x, (z0 + z1) / 2).g, w = RW + 6;
@@ -114,6 +116,38 @@ function buildBelt(gl0) {
       const a0 = k / K * TAU, a1 = (k + 1) / K * TAU, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
       g.quad([l.x + c0 * l.r, 0.12, l.y + s0 * l.r], [l.x + c1 * l.r, 0.12, l.y + s1 * l.r], [l.x + c1 * (l.r + 16), 0.12, l.y + s1 * (l.r + 16)], [l.x + c0 * (l.r + 16), 0.12, l.y + s0 * (l.r + 16)], [0, 1, 0], rim);
       g.tri([l.x, 0.14, l.y], [l.x + c1 * l.r, 0.14, l.y + s1 * l.r], [l.x + c0 * l.r, 0.14, l.y + s0 * l.r], water, [0, 1, 0]);
+    }
+  }
+}
+
+// Liên miền. Mối nối theo đường phân giác tránh khe hở ở cua. Ngắt vạch trước ngã rẽ.
+function lmBuild() {
+  const asphalt = cc('asphalt'), line = cc('line'), yellow = rgb01('#e8c475');
+  for (const road of LM.routes) {
+    const normals = road.slice(1).map((b,i) => {
+      const a = road[i], L = dist(a.x,a.y,b.x,b.y);
+      return [(a.y-b.y)/L,(b.x-a.x)/L];
+    });
+    const join = road.map((a,i) => {
+      const u = normals[i-1] || normals[i], v = normals[i] || u;
+      const d = 1 + u[0]*v[0] + u[1]*v[1];
+      return [(u[0]+v[0])/d,(u[1]+v[1])/d];
+    });
+    let phase = 0;
+    for (let k=1; k<road.length; k++) {
+      const a=road[k-1], b=road[k], L=dist(a.x,a.y,b.x,b.y), g=chunkAt((a.x+b.x)/2,(a.y+b.y)/2).g.ground;
+      const vtx = (s,w,h) => {
+        const t = s/L;
+        return [lerp(a.x,b.x,t)+lerp(join[k-1][0],join[k][0],t)*w,h,lerp(a.y,b.y,t)+lerp(join[k-1][1],join[k][1],t)*w];
+      };
+      const strip = (s,t,u,v,h,c) => g.quad(vtx(s,u,h),vtx(t,u,h),vtx(t,v,h),vtx(s,v,h),[0,1,0],c);
+      strip(0,L,-RW,RW,0.275,asphalt);
+      const lo = k===1 ? RW+10 : 0, hi = k===road.length-1 ? L-RW-10 : L;
+      if (lo < hi) {
+        for (const side of [-1,1]) strip(lo,hi,side*(RW-4)-0.85,side*(RW-4)+0.85,0.32,line);
+        for (let z=-phase; z<hi; z+=40) if (Math.min(z+20,hi)>Math.max(z,lo)) strip(Math.max(z,lo),Math.min(z+20,hi),-1,1,0.32,yellow);
+      }
+      phase=(phase+L)%40;
     }
   }
 }

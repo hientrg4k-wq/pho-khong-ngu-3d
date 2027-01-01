@@ -1,16 +1,28 @@
 /* =====================================================================
-   1g2-tutien.js: CÕI TU TIÊN, the immortals' land (người dùng yêu cầu: "1 vùng đất tu tiên tách ra khỏi map của mình, được nối đến bằng
-   1 đại lộ siêu to: 5 làn xe mỗi bên"). An island of its own in the sea east of the map (TIEN), joined to the cross-map road by ĐẠI LỘ
-   THÔNG THIÊN: ten lanes (hw = half width), a planted middle, over the sea. Here: the graph of the avenue, where everything stands, the
-   walls. The pictures: 3z6-tutien.js; people, spells, shops: 6zzz9-tutien.js. The ground is flat (0); the Thiên Thê stair and the
+   CÕI TU TIÊN lies at the end of a peninsula. Its original shoreline (tienD) is still the boundary for the
+   sects, spells and outfits. The new land along the ten lanes of ĐẠI LỘ THÔNG THIÊN belongs to the city.
+   The pictures: 3z6-tutien.js; people, spells, shops: 6zzz9-tutien.js. The ground is flat (0); the Thiên Thê stair and the
    terrace on top are a raised road (elevAdd). All positions come from TIEN.y (TIEN_Y in 1-core.js).
    ===================================================================== */
-const TIEN = { x: 16600, y: TIEN_Y, r: 1720, hw: 150, sx: 0, NODES: [], EDGES: [], W: new Map(), x0: 14600, x1: 18560, y0: TIEN_Y - 1960, y1: TIEN_Y + 1960, loop: { x: 15245, y: TIEN_Y, r: 240 } };
+const TIEN = { groves: [], x: 16600, y: TIEN_Y, r: 1720, hw: 150, sx: 0, NODES: [], EDGES: [], W: new Map(), x0: 14600, x1: 18560, y0: TIEN_Y - 1960, y1: TIEN_Y + 1960, loop: { x: 15245, y: TIEN_Y, r: 240 } };
 // the lanes: `lane` 0..4 from the middle outwards; mid = half the planted strip, lw = width of a lane
 Object.assign(TIEN, { mid: 12, lw: 25 });
 const tienLane = k => TIEN.mid + (k + 0.5) * TIEN.lw;
-// signed distance to the coast of the island (< 0 on land): a round island with capes and coves, open to the west where the avenue lands
+// Signed distance to the original realm. Do not use the new coastline for the rules.
 function tienD(x, y) { const dx = x - TIEN.x, dy = y - TIEN.y, a = Math.atan2(dy, dx), r = TIEN.r * (0.9 + 0.13 * vnoise(Math.cos(a) * 2.1 + 9, Math.sin(a) * 2.1 + 9, 881) + 0.05 * vnoise(Math.cos(a) * 7 + 9, Math.sin(a) * 7 + 9, 882)); return Math.hypot(dx, dy * 1.02) - r; }
+// Wind the two shores independently. The dry verge leaves room to walk beside both rows of lights.
+function tienNeckD(x, y) {
+  const K = GAME_CONFIG.peninsula, side = y < TIEN.y ? 0 : 1;
+  const ripple = 1.6 * vnoise(x / 660, side, 885) + 0.4 * vnoise(x / 190, side, 886) - 1;
+  const width = Math.max(TIEN.hw + K.verge + 110, K.shore + K.coves * ripple);
+  return Math.max(BELT.x1 - K.join - x, x - TIEN.loop.x, Math.abs(y - TIEN.y) - width);
+}
+// East of the mainland grid the sea, foot collisions, minimap and mesh share this function.
+function tienCoastD(x, y) {
+  const K = GAME_CONFIG.peninsula;
+  if (x > TIEN.loop.x + K.join) return tienD(x, y);
+  return smin(tienNeckD(x, y), tienD(x, y), K.join);
+}
 // distance from the middle line of the avenue (big when not beside it)
 const tienRoadD = (x, y) => x < TIEN.sx - 10 || x > TIEN.loop.x ? 1e9 : Math.abs(y - TIEN.y);
 const tienRoad = (x, y) => tienRoadD(x, y) < TIEN.hw + 26 && x > 10300;
@@ -76,11 +88,32 @@ withRng(9907, () => {
 const tienPave = (x, y) => Math.hypot(x - TIEN.dai.x, y - TIEN.dai.y) < TIEN.dai.r || Math.hypot(x - TIEN.tran.x, y - TIEN.tran.y) < TIEN.tran.r + 34 || TIEN.PATHS.some(p => distToSeg(x, y, p[0], p[1], p[2], p[3]) < p[4]);
 // the walls; called from 1h-island.js in place of its wall across the east (X1 = the old edge of the world)
 function tienWalls(X1, Y0, Y1, B) {
-  const T = TIEN, Y = T.y, S = 40; addSolid(X1, Y0, T.x1 + 400 + B, T.y0, false); addSolid(X1, T.y1, T.x1 + 400 + B, Y1, false); addSolid(T.x1 + 200, T.y0, T.x1 + 400 + B, T.y1, false);
-  // the sea between the old edge and the island, in runs; the bridge stays open
-  for (let y = T.y0; y < T.y1; y += S) { let run = null; for (let x = X1; x <= T.x1 + 200; x += S) { const cx = x + S / 2, cy = y + S / 2, sea = x < T.x1 + 200 && !(Math.abs(cy - Y) < T.hw + 26 && cx < T.x) && tienD(cx, cy) > -24; if (sea && run === null) run = x; else if (!sea && run !== null) { addSolid(run, y, x, y + S, false); run = null; } } if (run !== null) addSolid(run, y, T.x1 + 200, y + S, false); }
-  // railings of the avenue over the sea
-  for (const s of [-1, 1]) for (let x = 10760; x < T.loop.x - T.loop.r - 70; x += 200) addSolid(x, Y + s * (T.hw + 17) - 3, Math.min(x + 200, T.loop.x - T.loop.r - 70), Y + s * (T.hw + 17) + 3, false);
+  const T = TIEN, S = WG.s, K = GAME_CONFIG.peninsula;
+  addSolid(X1, Y0, T.x1 + 400 + B, T.y0, false);
+  addSolid(X1, T.y1, T.x1 + 400 + B, Y1, false);
+  addSolid(T.x1 + 200, T.y0, T.x1 + 400 + B, T.y1, false);
+  // The barriers along the old bridge are gone. Only the sea blocks movement.
+  for (let y = T.y0; y < T.y1; y += S) {
+    let run = null;
+    for (let x = X1; x < T.x1 + 200; x += S) {
+      const sea = tienCoastD(x + S / 2, y + S / 2) > -S / 2;
+      if (sea && run === null) run = x;
+      else if (!sea && run !== null) { addSolid(run, y, x, y + S, false); run = null; }
+    }
+    if (run !== null) addSolid(run, y, T.x1 + 200, y + S, false);
+  }
+  // Small groves turn from pines to flowering peach as the gate approaches. Preserve the old seeds.
+  withRng(9909, () => {
+    for (let t = 0; t < K.trees * 12 && T.groves.length < K.trees; t++) {
+      const x = sr(BELT.x1 + S, T.loop.x - T.loop.r - K.verge);
+      const y = T.y + (t % 2 ? 1 : -1) * sr(T.hw + K.verge, K.shore + K.coves);
+      if (islandD(x, y) > -110 || solidAt(x, y) || circAt(x, y, 42)) continue;
+      const k = srand() < sstep(BELT.x1, T.loop.x, x) * 0.85 ? 'dao' : 'tung';
+      const s = sr(0.82, 1.25);
+      T.groves.push({ x, y, k, s, a: sr(0, TAU) });
+      addCirc(x, y, 4.5 * s, 'tree');
+    }
+  });
 }
 // everything on the island one can bump into
 {

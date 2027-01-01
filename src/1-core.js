@@ -884,13 +884,15 @@ let ELEV_SURF = false;   // set by 1i-elev.js: a raised road (bridge, overpass, 
 function surfaceAt(x, y) {
   if (kmRoad(x, y)) return SURF.road;   // the avenue of the villas (6zu-khumoi.js)
   if (ELEV_SURF && elevTop(x, y) > 0.5) return SURF.road;
-  if (x > 10300 && tienFlat(x, y)) return mergeRoadDist(x, y) < 0 || x < TIEN.x0 ? SURF.road : tienPave(x, y) ? SURF.walk : SURF.dirt;   // the immortals' land (1g2-tutien.js)
+  // Đường liên miền dùng chung một lưới, kể cả khi hai đầu ở hai vùng khác nhau.
+  if (MERGE_READY && (x < 0 || y < 0 || x > SPAN || y > SPAN) && mergeRoadDist(x, y) < 0) return SURF.road;
+  if (x > 10300 && tienFlat(x, y)) return x >= TIEN.x0 && tienPave(x, y) ? SURF.walk : SURF.dirt;   // the immortals' land (1g2-tutien.js)
   if (x < LAND.x1) {
     if (roadDist(x, y) >= 0) return SURF.dirt;
     return landRoadKind(x, y) === 'dirt' ? SURF.dirt : SURF.road;
   }
-  if (BELT_READY && inBelt(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : bZoneAt(y).k === 'snow' ? SURF.snow : SURF.dirt;   // the cross-map road's land (1g-belt.js)
-  if (MERGE_READY && inMerge(x, y)) return mergeRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the land in the old straits (1f-merge.js)
+  if (BELT_READY && inBelt(x, y)) return bZoneAt(y).k === 'snow' ? SURF.snow : SURF.dirt;   // the cross-map road's land (1g-belt.js)
+  if (MERGE_READY && inMerge(x, y)) return SURF.dirt;   // the land in the old straits (1f-merge.js)
   if (y > SPAN + SHORE && x > -SHORE && SOUTH_READY) return southRoadDist(x, y) < 0 ? SURF.road : SURF.dirt;   // the south (1d-south.js)
   if (y < -SHORE && x > -SHORE && NORTH_READY) return northRoadDist(x, y) < 0 ? SURF.road : nBiome(x, y) === 'snow' ? SURF.snow : SURF.dirt;   // the north (1e-north.js): slippery snow
   if (ISL_READY && !inContent(x, y)) return SURF.dirt;   // the wild land of the island (1h-island.js)

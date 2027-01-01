@@ -153,7 +153,7 @@ function buildRing() {
   }
   const at = (i, w) => [P[i].x + off[i][0] * w, P[i].y + off[i][1] * w];
   // on (or right beside) a road that joins or crosses: no bush there
-  const side = REDGES.filter(e => !e.main && !e.deo).map(e => [nodes[e.a], nodes[e.b]]); if (SX.length) side.push([{ x: SX[0], y: SY[0] }, { x: SX[0], y: SY[SY.length - 1] }]);
+  const side = REDGES.filter(e => !e.main && !e.deo).concat(LM.edges.filter(e => nodes[e.a].ring || nodes[e.b].ring)).map(e => [nodes[e.a], nodes[e.b]]); if (SX.length) side.push([{ x: SX[0], y: SY[0] }, { x: SX[0], y: SY[SY.length - 1] }]);
   const onSideRoad = (x, y) => (DEO.near && DEO.near(x, y) < DEO.w + 18) || side.some(([A, B]) => { const dx = B.x - A.x, dy = B.y - A.y, t = clamp(((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - A.x - dx * t, y - A.y - dy * t) < RW + 18; });
   const H = i => P[i].ez || 0;   // the bay bridge's height at each node (1i-elev.js)
   const band = (g, i, w0, w1, y, col) => { const a0 = at(i, w0), a1 = at(i, w1), b1 = at(i + 1, w1), b0 = at(i + 1, w0), ya = y + H(i), yb = y + H(i + 1); g.quad([a0[0], ya, a0[1]], [b0[0], yb, b0[1]], [b1[0], yb, b1[1]], [a1[0], ya, a1[1]], [0, 1, 0], col); };

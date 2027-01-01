@@ -127,7 +127,7 @@ function rebuildPts(v) {
   // a town street bending (no junction box): the two lanes meet where their lines cross, so the car
   // is not sent back to the start of the next lane on the inside of a sharp bend
   for (let k = 1; k < r.length - 1; k++) {
-    const n = nodes[r[k]]; if (!n.town || nodeBox(n) > 0) continue;
+    const n = nodes[r[k]]; if (!(n.town || n.lm) || nodeBox(n) > 0) continue;
     const i = 4 * (k - 1), ax = P[i], ay = P[i + 1], ux = P[i + 2] - ax, uy = P[i + 3] - ay, bx = P[i + 4], by = P[i + 5], wx = P[i + 6] - bx, wy = P[i + 7] - by;
     const den = ux * wy - uy * wx; if (Math.abs(den) < 1e-6) continue;
     const t = ((bx - ax) * wy - (by - ay) * wx) / den, s = ((bx - ax) * uy - (by - ay) * ux) / den;

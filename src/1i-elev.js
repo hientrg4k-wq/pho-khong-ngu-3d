@@ -412,3 +412,5 @@ if (ISLAND && RPTS.length) {
       for (let gj = Math.floor((Math.min(sg[1], sg[3]) - 400) / RSG_S); gj <= Math.floor((Math.max(sg[1], sg[3]) + 400) / RSG_S); gj++) { const k = gi * 100003 + gj; let L = RSG.get(k); if (!L) RSG.set(k, L = []); L.push(sg); }
   }
 }
+
+if (ISLAND) lmConnect();

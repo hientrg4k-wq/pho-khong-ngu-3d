@@ -250,3 +250,9 @@ Trong `src/6zj-citylife.js`, `BEN_CREWS` quản lý năm nhóm dân cư theo ca.
 Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Chromium. Có thể truyền URL bản dựng cục bộ làm đối số đầu, đặt `BEN_PHONE=1` để mô phỏng màn hình cảm ứng và `BEN_SHOTS` là thư mục có sẵn để lưu ảnh.
 
 `node test/ben-save.js` kiểm tra riêng tiến trình chính, ô lưu thủ công, chế độ tham quan và trường hợp trình duyệt chặn bộ nhớ. Trong bãi xe Bến 07, `nearestEnterable` dùng khoảng cách đến thân xe theo hướng thực để phân biệt hai xe đỗ gần nhau. `node test/ben-pho.js` kiểm tra vị trí giữa một hatchback và một SUV.
+
+## Các tuyến liên miền và bán đảo Thông Thiên
+
+- `GAME_CONFIG.links.lines` trong `src/0-config.js` giữ tọa độ đường. Mỗi dãy điểm là một tuyến giữa hai nút, có thể nối tiếp ở cùng tọa độ. `src/1a2-lienmien.js` tạo đường cong, lập lưới khoảng cách để hạ nền đèo ở Gia Lâm và vành đai. Hàm `lmConnect` chạy cuối `1i-elev.js`, thêm nút sau các nút cũ và tách cạnh tại ngã ba. `LM.routes` được dùng cho GPS, xe NPC, vạch đường và hai bản đồ. `surfaceAt` đọc cả phần nhựa qua ranh giới.
+- Bán đảo Thông Thiên có hai ranh giới. `tienCoastD` dùng cho bờ biển, nền, thuyền và bản đồ ở phía đông. `tienD` và `inTien` vẫn xác định địa phận Cõi Tu Tiên theo ranh giới gốc. Trên đoạn đất nối, Minh vẫn mặc đồ thường và chịu luật truy nã của thành phố.
+- Chạy `node test/lien-mien.js` và `node test/ban-dao.js` sau khi build. Kiểm tra cả khi đã đặt đường sắt, nhà và chốt gác vì các mô-đun này nạp sau phần tạo đường.

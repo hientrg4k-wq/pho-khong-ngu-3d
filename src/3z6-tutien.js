@@ -1,5 +1,5 @@
 /* =====================================================================
-   3z6-tutien.js: the pictures of CÕI TU TIÊN (1g2-tutien.js): the ten-lane avenue over the sea, the island's ground, gate, houses with
+   3z6-tutien.js: the pictures of CÕI TU TIÊN (1g2-tutien.js): the ten-lane avenue along the peninsula, the shore, gate, houses with
    curved roofs, the nine-storey tower, stone pillars, floating islands with waterfalls, peach trees, the lotus lake, the great stair.
    buildTuTien(gl0) is called once by buildCity(). tnG(g, x, z, a) = a drawing hand turned by `a` at (x, z): box, quad, roof in its own
    directions (u = front, v = to the right). Signs: one picture (TNS), one line of text each.
@@ -97,9 +97,10 @@ function tnRoad(gl0) {
     // the planted strip in the middle
     if (x > xa + 100) { g.ground.box(x0, 0, Y - T.mid + 3, e, 2, Y + T.mid - 3, TNC.da, TNC.co); for (let q = x0 + 20; q < e; q += 50) { g.solid.ico(q, 6, Y, 6.5, (q / 50 | 0) % 3 ? TNC.co2 : TNC.dao, 0.8); } }
     for (const s of [-1, 1]) { g.ground.flat(x0, Y + s * (T.mid + 1.2) - 0.8, e, Y + s * (T.mid + 1.2) + 0.8, 0.26, TNC.vang); g.ground.flat(x0, Y + s * (w - 9) - 0.8, e, Y + s * (w - 9) + 0.8, 0.26, TNC.vach); for (let k = 1; k < 5; k++) { const y = Y + s * (T.mid + k * T.lw); for (let q = x0 + 15; q < e - 30; q += 75) g.ground.flat(q, y - 0.7, q + 32, y + 0.7, 0.26, TNC.vach); } }
-    if (x > 10650) {   // over the sea: skirts, piers, white stone railings with cloud heads
-      for (const s of [-1, 1]) { const z = Y + s * (w + 14); g.solid.quad([x0, -15, z], [e, -15, z], [e, 1.4, z], [x0, 1.4, z], [0, 0, s], TNC.da2); g.solid.box(x0, 1.4, z - (s > 0 ? 3 : 0), e, 3, z + (s > 0 ? 0 : 3), TNC.da); g.solid.box(x0, 8.4, z - (s > 0 ? 2.6 : 0), e, 9.8, z + (s > 0 ? 0 : 2.6), TNC.tuong); for (let q = x0 + 15; q < e; q += 30) { g.solid.box(q - 1.6, 1.4, z - 2.6 * (s > 0), q + 1.6, 12.4, z + 2.6 * (s < 0), TNC.tuong); g.solid.ico(q, 13.6, z - s * 1.3, 2.2, TNC.tuong); } }
-      for (const s of [-0.72, 0, 0.72]) g.solid.box(x0 + 130, -26, Y + s * w - 9, x0 + 160, -1, Y + s * w + 9, TNC.da2);
+    // Low outer kerbs instead of the old bridge railings. Both shoulders are open.
+    if (x > xa + 100) for (const s of [-1, 1]) {
+      const z = Y + s * (w + 14);
+      g.ground.quad([x0, -1, z], [e, -1, z], [e, 1.4, z], [x0, 1.4, z], [0, 0, s], TNC.da2);
     }
   }
   // three gates of honour over the ten lanes
@@ -110,13 +111,36 @@ function tnRoad(gl0) {
     for (const a of [0, Math.PI]) tnSign(t, x + Math.cos(a) * 3.6, 56, Y, W * 0.8, 11, a, true);
   }
 }
-/* ---------- the island ---------- */
+/* ---------- the peninsula ---------- */
 function tnGround(gl0) {
-  const T = TIEN, S = 40, D0 = (x, y) => tienD(x, y), hgt = d => d < -40 ? 0 : d < 60 ? -9 * (d + 40) / 100 : -9 - (d - 60) * 0.1;
-  const col = (x, y, d) => { if (d > -70) return TNC.cat; const n = vnoise(x / 260, y / 260, 883), k = vnoise(x / 90, y / 90, 884); return mat(mix3(mix3(rgb01('#5f9455'), rgb01('#9fc06a'), n), rgb01('#d9e5b2'), k * 0.35), 4); };
-  for (let y = T.y0 - 320; y < T.y1 + 320; y += S) for (let x = T.x0 - 260; x < T.x1 + 320; x += S) {
-    const c = [[x, y], [x + S, y], [x + S, y + S], [x, y + S]], d = c.map(p => D0(p[0], p[1])); if (Math.min(...d) > 250) continue;
-    const q = c.map((p, i) => [p[0], hgt(d[i]) - 0.05, p[1]]), g = chunkAt(x + S / 2, y + S / 2).g; g.ground.quadC(q[0], q[1], q[2], q[3], [0, 1, 0], ...c.map((p, i) => col(p[0], p[1], d[i])));
+  // buildIsland draws pairs of WG cells. Share its last edge exactly, including midpoint heights.
+  const T = TIEN, S = WG.s, last = (WG.nx - 1) & ~1, start = WG.ox + last * S;
+  const first = Math.floor((T.y0 - 320 - WG.oy) / S);
+  const point = (x, j) => {
+    const y = WG.oy + j * S, d = islandD(x, y);
+    let h = islandBase(d);
+    if (x === start) h = (j & 1) ? (wgAt(last, j - 1) + wgAt(last, j + 1)) / 2 : wgAt(last, j);
+    const mix = sstep(start, T.x0, x), grass = mix3(rgb01('#5f8240'), rgb01('#8eae63'), mix);
+    const variation = 0.83 + 0.29 * vnoise(x / 260, y / 260, 883) + 0.1 * vnoise(x / 90, y / 90, 884);
+    const sand = sstep(-165, -65, d), beach = mix3(rgb01('#e0cf9f'), rgb01('#b9a674'), sstep(-70, -15, d));
+    const c = mix3(mul3(grass, variation), beach, sand);
+    return { p: [x, h - 0.25, y], d, col: mat(c, sand > 0.5 ? 5 : 4) };
+  };
+  const row = j => {
+    const pts = [];
+    for (let x = start; x <= T.x1 + 320; x += S) pts.push(point(x, j));
+    return pts;
+  };
+  let top = row(first);
+  for (let j = first; WG.oy + j * S < T.y1 + 320; j++) {
+    const bot = row(j + 1);
+    for (let i = 0; i + 1 < top.length; i++) {
+      const a = top[i], b = top[i + 1], c = bot[i + 1], d = bot[i];
+      if (Math.min(a.d, b.d, c.d, d.d) > 140) continue;
+      const g = chunkAt(a.p[0] + S / 2, a.p[2] + S / 2).g.ground;
+      g.quadC(a.p, b.p, c.p, d.p, [0, 1, 0], a.col, b.col, c.col, d.col);
+    }
+    top = bot;
   }
 }
 function buildTuTien(gl0) {
@@ -146,6 +170,7 @@ function buildTuTien(gl0) {
     const rnd = mulberry32(771); for (let k = 0; k < 120; k++) { const a = rnd() * TAU, q = Math.sqrt(rnd()) * 0.92, x = H.x + Math.cos(a) * H.rx * q, y = H.y + Math.sin(a) * H.ry * q; if (Math.hypot(x - H.x, y - H.y) < H.isle + 14 || Math.abs(x - H.x) < 32 && y < H.y) continue; const r = 5 + rnd() * 5; const f = G(x, y); f.ground.cyl(x, y, 0.2, 0.7, r, 9, TNC.laSen, TNC.laSen); if (rnd() < 0.42) for (let j = 0; j < 7; j++) { const t = j / 7 * TAU, c = Math.cos(t), s = Math.sin(t); f.solid.tri([x - s * 1.6, 1.4, y + c * 1.6], [x + s * 1.6, 1.4, y - c * 1.6], [x + c * 5.2, 6.4, y + s * 5.2], j % 2 ? TNC.sen : TNC.dao2, [-c * 0.5, 0.8, -s * 0.5]); } } }
   // pillars, trees, crystals, lanterns
   T.NUI.forEach((o, i) => { const c = G(o.x, o.y), q = tnRock(c.solid, o.x, o.y, -4, o.h, o.r, o.s, { m: 8 }); hgMark(o.x - o.r * 0.8, o.y - o.r * 0.8, o.x + o.r * 0.8, o.y + o.r * 0.8, o.h); for (let k = 0; k < 3; k++) tnTree({ g: c }, q.cx + Math.cos(k * 2.1 + i) * q.r * 0.5, q.cz + Math.sin(k * 2.1 + i) * q.r * 0.5, o.h + 1, 0.9, 'tung', k, o.s + k); });
+  T.groves.forEach((o, i) => tnTree({ g: G(o.x, o.y) }, o.x, o.y, groundZ(o.x, o.y), o.s, o.k, o.a, i + 900));
   T.CAY.forEach((o, i) => tnTree({ g: G(o.x, o.y) }, o.x, o.y, 0, o.s, o.k, o.a, i + 40));
   for (const o of T.DA) { const c = G(o.x, o.y), K = [[0.32, 0.95, 1], [0.66, 0.42, 1], [0.4, 1, 0.55], [1, 0.72, 0.3], [1, 0.42, 0.66]][o.c]; for (let k = 0; k < 5; k++) { const a = o.a + k * 1.26, d = k ? 5 * o.s : 0, h = (k ? 11 : 21) * o.s, x = o.x + Math.cos(a) * d, y = o.y + Math.sin(a) * d; c.glow.cone(x, y, 2, h, 2.8 * o.s, 5, K); c.solid.cyl(x, y, -1, 3, 3.6 * o.s, 6, TNC.nui2); } }
   for (const o of T.DEN) { const c = G(o.x, o.y); c.solid.box(o.x - 3, 0, o.y - 3, o.x + 3, 2.6, o.y + 3, TNC.da); c.solid.cyl(o.x, o.y, 2.6, 13, 1.5, 6, TNC.da2); c.solid.box(o.x - 3.2, 13, o.y - 3.2, o.x + 3.2, 14.2, o.y + 3.2, TNC.da); c.glow.box(o.x - 2.2, 14.2, o.y - 2.2, o.x + 2.2, 19, o.y + 2.2, [1, 0.7, 0.34]); tnG(c.solid, o.x, o.y, 0).roof(5.4, 5.4, 0.6, 0.6, 19, 4.6, TNC.da2, { n: 2, trim: TNC.da }); }

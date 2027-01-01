@@ -18,6 +18,7 @@ const BOAT_NAME = { cano: 'Ca nô', thuyencau: 'Thuyền câu' };
 /* ---------- where the water is ---------- */
 // the distance to the shore line: + at sea, − on land (the 40-unit grid of 1h-island.js, blended)
 function seaD(x, y) {
+  if (x >= ISLE.x1) return tienCoastD(x, y);
   const fx = (x - WG.ox) / WG.s, fy = (y - WG.oy) / WG.s, i = clamp(Math.floor(fx), 0, WG.nx - 2), j = clamp(Math.floor(fy), 0, WG.ny - 2), u = clamp(fx - i, 0, 1), v = clamp(fy - j, 0, 1), k = i + j * WG.nx, d = WG.d;
   return lerp(lerp(d[k], d[k + 1], u), lerp(d[k + WG.nx], d[k + WG.nx + 1], u), v);
 }
@@ -40,7 +41,7 @@ function boatHit(x, y, r) {
     const t = clamp(((x - K.x0) * K.dx + (y - K.y0) * K.dy) / K.l, 0, K.l), dx = x - K.x0 - K.dx * t, dy = y - K.y0 - K.dy * t, d = Math.hypot(dx, dy) || 1;
     if (d < 9.5 + r) put(9.5 + r - d, dx / d, dy / d);
   }
-  const m = 90; if (x < ISLE.x0 + m) put(ISLE.x0 + m - x, 1, 0); else if (x > ISLE.x1 - m) put(x - ISLE.x1 + m, -1, 0);
+  const m = 90; if (x < ISLE.x0 + m) put(ISLE.x0 + m - x, 1, 0); else if (x > WORLD.x1 - m) put(x - WORLD.x1 + m, -1, 0);
   if (y < ISLE.y0 + m) put(ISLE.y0 + m - y, 0, 1); else if (y > ISLE.y1 - m) put(y - ISLE.y1 + m, 0, -1);
   return o;
 }
@@ -110,7 +111,8 @@ function boatMake(kind, x, y, a, o) {
   { const p = BEACH.pier; BOAT.docks.push({ name: 'BẾN BÃI BIỂN', beach: true, x: p.x1 + 6, y: p.y, land: { x: 60, y: p.y }, berth: [{ x: p.x1 - 16, y: p.y + 16, a: Math.PI / 2, k: 'cano' }, { x: p.x1 - 18, y: p.y - 62, a: Math.PI / 2, k: 'thuyencau' }] }); }
   // the others: where a road comes near the open sea, the way from it to the shore clear, far from each other
   const cand = [], sea2 = (x, y) => seaD(x, y) > 0 && !inContent(x, y);
-  const near = nodes.filter(n => { const d = seaD(n.x, n.y); return d < -60 && d > -2400; });
+  // Keep existing harbour sites: the new shore must not displace a story dock.
+  const near = nodes.filter(n => { if (n.tien) return false; const d = seaD(n.x, n.y); return d < -60 && d > -2400; });
   for (const n of near) for (let k = 0; k < 16; k++) {
     const a = k / 16 * TAU, dx = Math.cos(a), dy = Math.sin(a); let s = 0, ok = true;
     for (s = 30; s < 2400; s += 20) { const x = n.x + dx * s, y = n.y + dy * s; if (sea2(x, y)) break; if (solidAt(x, y) || groundZ(x, y) > (seaD(x, y) > -260 ? 6 : 120) || elevTop(x, y) > 2) { ok = false; break; } }

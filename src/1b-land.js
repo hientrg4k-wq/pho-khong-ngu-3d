@@ -641,6 +641,12 @@ for (const [x, y, a] of [[ARENA.x0 + 12, ARENA.y0 + 12, Math.PI / 4], [ARENA.x1 
 for (const [x, y, a] of [[PHQ.x0 + 14, PHQ.y1 - 40, 0], [PHQ.x1 - 14, PHQ.y1 - 40, Math.PI]]) { lamps.push({ x, y, a }); lights.push({ x: x + Math.cos(a) * 50, y, r: 180 }); }
 for (const [x, y] of [[LOOKOUT.x1 - 10, LOOKOUT.y0 + 8], [LOOKOUT.x1 - 10, LOOKOUT.y1 - 8]]) { lamps.push({ x, y, a: Math.PI }); lights.push({ x: x - 40, y, r: 150, warm: true }); }
 
+// Hạ đèo sau khi tạo làng để giữ nguyên tọa độ nhà và các ô lưu.
+if (ISLAND) for (let j = 0; j < LG.ny; j++) for (let i = 0; i < LG.nx; i++) {
+  const k = i + j * LG.nx;
+  if (LG.h[k] > 0) LG.h[k] *= lmSlope(LAND.x0 + i * LG.s, LAND.y0 + j * LG.s);
+}
+
 /* ---------- collision: hills, mountains and peaks are walls ---------- */
 {
   const S = 40;
