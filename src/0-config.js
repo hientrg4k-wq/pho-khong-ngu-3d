@@ -1,6 +1,12 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  market: Object.freeze({
+    cost:16000, delivery:14, arrival:4, wetDelay:7, disruption:8, around:430,
+    tariff:1000, prices:[22000,21000,20000,21000], peak:[[11,14],[17,21]],
+    busy:2, ally:1, damp:0.8, interval:24, carton:6, packs:3, warn:0.52,
+    gate:28, minSpawn:12, clearance:5, maxTotal:1000000000
+  }),
   streetTeam: Object.freeze({
     legTime:5.4, armTime:4.3, limp:0.62, stride:0.17, armSpread:0.103,
     armLow:8.6, armHigh:13.5, armSide:1.65, armEdge:3.9, recover:1.3,

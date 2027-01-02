@@ -137,7 +137,7 @@ function bizUpdate(dt) {
 const bizBusy = () => !!(TURF.atk || TURF.fight || G.mission || BRAWL.on || ZG.on || HORDE.on);
 function bizRaidStart() {
   const open = bizMine().filter(B => !B.shutT); if (!open.length || !myGang()) return false;
-  const B = pick(open), def = pick(GANG_DEFS.filter(d => d !== myGang()));
+  const B = marketRaidTarget(open), def = pick(GANG_DEFS.filter(d => d !== myGang()));
   BIZR.on = { B, def, t: 120, spawned: false, crews: [] };
   bigMsg(B.name + ' BỊ PHÁ', 'Băng ' + def.name + ' kéo tới phá cơ sở của anh · tới giữ trong 2:00', 'bad', 4);
   G.waypoint = { x: B.x, y: B.y }; G.gps = null; sfxFail();

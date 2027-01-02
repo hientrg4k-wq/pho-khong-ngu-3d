@@ -278,3 +278,5 @@ Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Ch
 - `6zzzd-cuuho.js` theo dõi tối đa hai vụ dân sự. Nhân viên tiếp cận nạn nhân, trở lại xe và giải tỏa. Điều phối không giữ xe hay nạn nhân qua bản lưu. Giới hạn tại `GAME_CONFIG.rescue`.
 - `6zzze-lopxe.js` tính hư hại theo điểm tiếp xúc trong hệ trục xe. `tyreWear` gồm bốn phần tử, có thể vắng ở xe nguyên vẹn và trong bản lưu cũ. Khi sửa xe, gọi `repairParts` để khôi phục cả lốp.
 - `6zzzf-dongdoi.js` áp dụng chấn thương ngắn hạn, bước né, nhường đường ngắm và trợ giúp đồng đội. Dùng bộ đếm hồi phục cũ, không cấp máu trực tiếp. `GAME_CONFIG.streetTeam` giữ thời gian và khoảng cách.
+- `6zzzg-lam-an.js` ghi đơn nước, tồn kho và thu chi vào `city.market`. Đơn đang giao đếm theo thời gian chơi. `marketRaidTarget` chỉ đổi trọng số trong nhóm cơ sở đã đủ điều kiện. Giá và thời gian nằm trong `GAME_CONFIG.market`.
+- Khi chuyển bản lưu, `xfMix` giữ nguyên sổ hàng có tổng thu chi cao hơn và ghép hồ sơ cư dân theo mã người. Nếu trùng mã thì giữ ký ức của bản chính.

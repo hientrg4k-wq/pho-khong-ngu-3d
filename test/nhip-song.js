@@ -182,6 +182,54 @@ const cases={
       mates.splice(base); team.reset();[P.x,P.y]=pos;P.weapon=weapon;P.aim=prev;VO.mv=old;Object.assign(AIMPT,aim);
     }
   })(),
+  market:()=>(()=>{
+    const S=SO_HANG, sys=NHIP.systems.get('market'), H=TRO.H, B=BIZ[0];
+    if (!H || !B || !marketFree()) throw Error('Không có nguồn hàng hoặc nơi bán');
+    const prev={x:P.x,y:P.y,money:G.money,h:G.clock,rain:NHIP.rain,stars:G.stars};
+    const before=B.cash, old=B.own, oldFight=TURF.fight;
+    G.money=0;G.clock=9*60;NHIP.rain=false;
+    const cost=marketCost(), off=marketOffer(B).quote;
+    if (marketOrder(cost)) throw Error('Đặt khi thiếu tiền');
+    G.money=cost;G.clock=12*60;
+    if (marketOffer(B).quote<=off || marketOrder(cost)) throw Error('Giá cũ còn hiệu lực');
+    G.clock=9*60;
+    const L=document.createElement('div');
+    marketScreen(L);L.children[1].click();
+    if (G.money!==cost || !L.textContent.includes('Xác nhận trả')) throw Error('Trừ tiền trước xác nhận');
+    L.children[1].click();
+    if (G.money!==0 || !S.order || marketOrder(cost)) throw Error('Đơn thiếu hoặc trùng');
+    const e={power:GAME_CONFIG.world.severe};
+    worldEmit('impact',H.x,H.y,e);worldEmit('impact',H.x,H.y,e);
+    if (S.order.left!==MARKET.delivery+MARKET.disruption) throw Error('Sai thời gian chờ');
+    const save=JSON.parse(JSON.stringify(saveData().city.market));
+    sys.reset();sys.restore(save);
+    P.x=H.x+100;P.y=H.y;
+    marketTick(S.order.left-MARKET.arrival);
+    const courier=!!S.courier;
+    marketTick(MARKET.arrival);
+    if (S.order.left || S.order.carried || S.courier) throw Error('Sai giao hàng tại nhà');
+    [P.x,P.y]=H.gate;marketTick(0.25);
+    if (!S.order.carried || marketSell(B,off)) throw Error('Nhận hàng hoặc bán từ xa');
+    P.x=B.x;P.y=B.y;
+    const snapshot=()=>({st:0,s:JSON.parse(JSON.stringify(saveData()))});
+    const carrying=snapshot();
+    const z=marketZone(B);
+    TURF.fight={z};const blocked=!marketSell(B,off);TURF.fight=oldFight;
+    if (!blocked || !marketSell(B,off) || marketSell(B,off)) throw Error('Bán lúc đánh nhau hoặc bán hai lần');
+    if (G.money!==off || S.earned!==off || S.spent!==cost || S.stock[0]!==MARKET.carton) throw Error('Sai sổ hàng');
+    const sold=snapshot();
+    carrying.s.city.people=[['a',1,0,0,0]];sold.s.city.people=[['b',4,-1,1,0]];
+    for(const merged of [xfMerge(carrying,sold),xfMerge(sold,carrying)]) {
+      const data=merged.s.city;
+      if(data.market.order || data.market.earned!==off || data.market.stock[0]!==MARKET.carton) throw Error('Bán trùng khi gộp hai máy');
+      if(data.people.length!==2 || data.people.find(r=>r[0]==='a')[1]!==1) throw Error('Nhầm người khi gộp');
+    }
+    marketTick(MARKET.interval);
+    if (S.stock[0]>=MARKET.carton || B.own!==old || B.cash!==before || G.stars!==prev.stars) throw Error('Sai tồn kho hoặc tác động ngoài ý muốn');
+    sys.reset();sys.restore(null);
+    G.money=prev.money;G.clock=prev.h;P.x=prev.x;P.y=prev.y;NHIP.rain=prev.rain;
+    return {cost,sale:off,courier};
+  })(),
 };
 async function cityTests(page) {
   for(const [name,test] of Object.entries(cases)) {

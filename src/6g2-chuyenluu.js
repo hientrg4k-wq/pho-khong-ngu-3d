@@ -52,6 +52,18 @@ function xfMix(a, b, p) {
   if (p === 'sk') return (+b.xp || 0) > (+a.xp || 0) ? b : a;              // level and the skills bought with it go together
   if (p === 'nn') return a.on || !b.on ? a : b; if (p === 'team') return a.length ? a : b;
   if (p === 'gang') { const q = (a.g >= 0 || a.g === 'own' || a.own) || !(b.g >= 0 || b.g === 'own' || b.own) ? a : b, r = Object.assign({}, q); for (const k of ['rep', 'bj', 'ttn']) r[k] = Math.max(+a[k] || 0, +b[k] || 0); r.tt = !!(a.tt || b.tt); r.ttf = !!(a.ttf || b.ttf); return r; }
+  // Giữ nguyên sổ của chuyến đã tiến xa hơn. Ghép từng trường có thể làm sống lại đơn đã bán.
+  if (p === 'city.market') {
+    const total = q => (+q.earned || 0) + (+q.spent || 0);
+    if (total(a) !== total(b)) return total(b) > total(a) ? b : a;
+    if (!!a.order?.carried !== !!b.order?.carried) return b.order?.carried ? b : a;
+    return a.order && b.order && b.order.left < a.order.left ? b : a;
+  }
+  // Mỗi hàng là ký ức của một người, vị trí của hàng thay đổi theo người đã gặp.
+  if (p === 'city.people' && Array.isArray(a) && Array.isArray(b)) {
+    const known = new Set(a.map(q => q?.[0]));
+    return a.concat(b.filter(q => Array.isArray(q) && !known.has(q[0])));
+  }
   if (p === 'gar') { const id = q => q ? q.type + '|' + q.model : '', have = new Set(a.map(id)); return a.concat(b.filter(q => !have.has(id(q)))); }
   if (p === 'weap') { const A = Object.assign({}, a.a), B = b.a || {}; for (const k in B) A[k] = A[k] === -1 || B[k] === -1 ? -1 : Math.max(A[k] || 0, B[k]); return { w: a.w, a: A, armor: Math.max(+a.armor || 0, +b.armor || 0) }; }
   if (XF_SET.includes(p)) return [...new Set([...a, ...b])];
