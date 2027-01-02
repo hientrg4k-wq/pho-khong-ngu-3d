@@ -283,6 +283,7 @@ function clAdd(V, role, u, w, a, o) {
   clDress(p.look, role);
   if (role === 'party' || role === 'drink') { p.emo = 'happy'; p.emoT = rr(5, 30); }
   V.peds.push(p); CL.spawned++;
+  if (V.residents && V.k!=='nv') residentBind(p);
   return p;
 }
 const clFaceTo = (V, u0, w0, u1, w1) => { const [ax, ay] = clPt(V, u0, w0), [bx, by] = clPt(V, u1, w1); return Math.atan2(by - ay, bx - ax); };
@@ -511,6 +512,7 @@ function clJob(p, dt) {
   if (!J.mv) p.phase += dt;
   if (J.ben) return benJob(p,J,dt);
   if (J.service && clServiceTick(p,J,dt)) return;
+  if (p.resident && !J.service && residentJob(p,J,dt)) return;
   if (hmJob(p, J, dt) || plJob(p, J, dt) || pvJob(p, J, dt) || nvJob(p, J, dt) || kmJob(p, J, dt) || kqJob(p, J, dt) || nnJob(p, J, dt)) return;
   switch (J.role) {
     case 'drink': {

@@ -1427,3 +1427,5 @@ Tiệm bị cướp đóng cửa 45 phút. Bị bắt hoặc gục giữa chừn
 ## Nhịp sống trong thành phố
 
 Trong **Điện thoại → Danh bạ → Nhịp sống**, anh xem tin đường phố gần đây. Chạm vào tin để ghim nơi xảy ra sự việc. Nếu đang làm nhiệm vụ thì GPS vẫn ưu tiên đường của nhiệm vụ. Tin chỉ tồn tại trong lượt chơi hiện tại.
+
+Ở bãi xe ôm, xe bánh mì và một số quán cà phê, quán nhậu, người làm có tên, tuổi và nghề. Họ nhớ lần gặp trước, người từng gây chuyện và cả chuyện xảy ra với bạn cùng làm mà họ tận mắt thấy. Ghé bãi xe ôm lúc mưa hoặc giờ cơm để thấy thay đổi trong sinh hoạt. Vào **Nhịp sống** và chạm tên để ghim chỗ làm của họ.

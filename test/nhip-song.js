@@ -26,6 +26,39 @@ const cases={
     if(NHIP.news.length)throw Error('Còn tin của lượt cũ');
     return {seen,tier};
   },
+  people:()=>(()=>{
+    const people=NHIP.systems.get('people'), C=GAME_CONFIG.residents;
+    const V=NV.stands.find(v=>v.nv==='xeom' && v.residents && !v.live);
+    if (!V || CUDAN.byID.size!==CUDAN.list.length) throw Error('Thiếu hồ sơ cư dân hoặc trùng mã');
+    Object.assign(P,{x:V.x,y:V.y,car:null});
+    G.clock=G.clockLock=9*60; V.live=true; nvStaff(V);
+    const p=V.peds.find(q=>q.resident?.role==='driver'), mate=V.peds.find(q=>q!==p);
+    if (!p || !mate?.resident || !p.name) throw Error('Thiếu đôi bạn xe ôm');
+    const r=p.resident, friend=mate.resident, start=[p.x,p.y];
+    NHIP.rain=true;
+    for (let n=0;n<60;n++) clJob(p,1/30);
+    if (!p.job.shelter || dist(p.x,p.y,...start)<3) throw Error('Tài xế không trú mưa');
+    NHIP.rain=false;
+    for (let n=0;n<60;n++) clJob(p,1/30);
+    if (p.job.shelter || dist(p.x,p.y,...start)>1.5) throw Error('Không quay về đón khách');
+    G.clock=C.lunch*60; p.job.t=0; clJob(p,1/30);
+    if (p.act!=='drink') throw Error('Không nghỉ trưa');
+    residentFriendly(V);
+    if (r.trust<=0) throw Error('Không nhớ đã trò chuyện');
+    const stars=G.stars;
+    worldEmit('assault',p.x,p.y,{source:P,target:p,power:10});
+    if (r.hurt!==1 || friend.saw!==1 || mate.act!=='cower' || stars!==G.stars) throw Error('Sai phản ứng đồng nghiệp');
+    const save=JSON.parse(JSON.stringify(saveData()));
+    const name=p.name;
+    clDismiss(V); people.reset(); people.restore(save.city.people);
+    V.live=true;nvStaff(V);
+    const q=V.peds.find(a=>a.resident===r);
+    if (q?.name!==name || r.trust>=0 || !friend.saw) throw Error('Mất trí nhớ sau khi nạp lại');
+    const L=document.createElement('div'); people.book(L);
+    if (!L.textContent.includes(name)) throw Error('Thiếu liên hệ');
+    clDismiss(V);people.reset();NHIP.rain=null;
+    return {residents:CUDAN.list.length,name,friend:friend.name};
+  })(),
 };
 async function cityTests(page) {
   for(const [name,test] of Object.entries(cases)) {

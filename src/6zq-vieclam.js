@@ -52,7 +52,7 @@ function xeomMenu(V) {
   if (G.mission) { toast('Đang có việc rồi, làm xong đã'); return; }
   storyChoice('BÃI XE ÔM', 'Chạy 3 cuốc, chạy êm được boa · khách chỉ đi xe máy', ['Nhận khách, chạy luôn', 'Ngồi tán gẫu'], i => {
     if (i === 0) { VIEC.om++; const c = CONTACTS.find(q => q.id === 'xeom'), [x, y] = clPt(V, 0, 0), [bx, by] = clPt(V, 2, 9); startMission(Object.assign({}, c, { x, y, bx, by, ba: Math.atan2(V.dy, V.dx) })); }
-    else { const p = V.peds[0]; if (p) pedSay(p, 'nvXeom', true); toast('Bác xe ôm: "' + CL_GOSSIP[Math.floor(Math.random() * CL_GOSSIP.length)] + '"', 6); }
+    else { const p = V.peds[0]; residentFriendly(V); if (p) pedSay(p, 'nvXeom', true); toast('Bác xe ôm: "' + CL_GOSSIP[Math.floor(Math.random() * CL_GOSSIP.length)] + '"', 6); }
   });
 }
 
@@ -69,7 +69,7 @@ const VL_MI = [
 ];
 function miMenu(V) {
   storyChoice('XE BÁNH MÌ', 'Máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Mua bánh mì trứng (20.000₫, hồi 25% máu)', 'Đứng bán hộ một lúc (kiếm tiền)', 'Thôi'], i => {
-    if (i === 0 && clPay(20000)) { clHeal(0.25); CLP.meals++; const p = V.peds[0]; if (p) pedSay(p, 'nvThanks', true); }
+    if (i === 0 && clPay(20000)) { clHeal(0.25); CLP.meals++; const p = V.peds[0]; residentFriendly(V); if (p) pedSay(p, 'nvThanks', true); }
     else if (i === 1) { if (G.stars > 0) { toast('Đang bị truy nã, đứng bán kiểu gì!'); return; } miRound({ q: VL_MI.slice().sort(() => Math.random() - 0.5).slice(0, 6), k: 0, ok: 0, sum: 0 }); }
   });
 }

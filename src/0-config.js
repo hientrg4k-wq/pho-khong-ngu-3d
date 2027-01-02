@@ -1,6 +1,12 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  residents: Object.freeze({
+    meet: 63, leave: 106, witness: 145, scare: 48, greetGap: 12, pause: 2.8,
+    shelterW: -9, shelterSpeed: 14, duty: 8, minTrust: -4, maxTrust: 4,
+    night: 5, lunch: 12, dinner: 18, breakMinutes: 25, list: 6, countLimit: 999,
+    ageMin: 23, ageRange: 32, mature: 40, seed: 4982
+  }),
   world: Object.freeze({
     step:0.25, distances:[500,1500,4000], rain:0.36, dry:0.16, severe:150,
     cluster:360, repeat:18, limit:6, expiry:120, soundBarrier:0.28, soundReach:900

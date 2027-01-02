@@ -102,7 +102,7 @@ function buildNguoiViet() {
 /* ---------- who is there and what they do ---------- */
 function nvStaff(V) {
   if (VH_KIND[V.nv]) { vhStaff(V); return; }   // (6zo2-viahe.js)
-  const outA = Math.atan2(V.ny, V.nx), D = (role, u, w, a, o, k) => { const p = clAdd(V, role, u, w, a, o); if (k) p.look = vnDress(k); return p; };
+  const outA = Math.atan2(V.ny, V.nx), D = (role, u, w, a, o, k) => { const p = clAdd(V, role, u, w, a, o); if (k) p.look = vnDress(k); if (V.residents) residentBind(p); return p; };
   if (V.nv === 'co') {
     D('co', -6.8, -6, clFaceTo(V, -6.8, -6, 0, -6), { sit: true, sy: CL_SIT_LOW }, 'old'); D('co', 6.8, -6, clFaceTo(V, 6.8, -6, 0, -6), { sit: true, sy: CL_SIT_LOW }, 'old');
     D('coxem', 1.5, 0.5, clFaceTo(V, 1.5, 0.5, 0, -6), {}, 'old'); if (Math.random() < 0.7) D('coxem', -4, 0, clFaceTo(V, -4, 0, 0, -6), {});

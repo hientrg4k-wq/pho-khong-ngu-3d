@@ -274,3 +274,4 @@ Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Ch
 - `src/6zzzb-nhipsong.js` nhận sự kiện từ mô phỏng. `impact` chỉ phát một lần cho mỗi lần giải xung lực giữa hai xe. `assault` áp dụng cho dân thường. `weather` dùng hai ngưỡng mưa để tránh đổi qua lại. Không giữ tham chiếu xe, người trong bản lưu hay tin trên điện thoại.
 - Mỗi mô-đun đăng ký bằng `worldSystem`, có thể khai báo `tick`, `save`, `reset`, `restore` và `book`. Dữ liệu bền vững ở khóa `city`, bản cũ thiếu khóa này vẫn nạp được. Dùng `worldTier(x,y)` để tính khoảng cách, mười đơn vị là một mét.
 - Sau khi build, chạy `node test/nhip-song.js` hoặc `PHO_CITY=1 node test/pho-regression.js` để thử cả chơi lại và các hệ thống dân sự.
+- `6zzzc-cudan.js` nhận diện người theo vai trò và tọa độ nơi làm việc. Chỉ lưu quan hệ đã thay đổi ở `city.people`. Gắn hồ sơ khi tạo nhân viên quán và bãi xe, không tạo thêm người cho việc này.
