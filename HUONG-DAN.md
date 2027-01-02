@@ -1433,3 +1433,5 @@ Trong **Điện thoại → Danh bạ → Nhịp sống**, anh xem tin đường
 Khi đi tự do, một vụ tông người hoặc va chạm nặng có thể khiến người đi đường gọi cấp cứu. Xe dân chạy chậm lại khi mưa, sương mù hoặc đến gần hiện trường. Xe cấp cứu hoặc xe hỗ trợ sẽ tìm đường tới nếu có chỗ. Đường bị kẹt có thể khiến họ đến muộn. Khi anh đi xa, việc dọn xe dân bị bỏ lại vẫn tiếp tục. Xe của anh và xe nhiệm vụ được giữ nguyên.
 
 **Lốp và phanh.** Khi lái tự do, va chạm gần bánh nào thì lốp đó có thể bị xẹp. Xe kéo lệch, tốn thêm quãng đường để dừng. Đường ướt và xe nặng cũng làm tăng quãng phanh. Cất xe vẫn giữ tình trạng lốp. Đến gara để xem và sửa. Ở chế độ lái **THỰC TẾ**, xe máy có thể trượt ngã khi đang chạy nhanh, bẻ gắt và bóp phanh lâu trên đường trơn.
+
+**Đánh nhau ngoài phố.** Đối thủ nhìn thấy chuỗi đấm từ phía trước có thể đỡ, né ngang rồi phản công. Bắn vào chân khiến thành viên băng đi khập khiễng một lúc. Nếu trúng tay, họ khó giữ đường ngắm. Người cùng nhóm sẽ tránh bắn khi bạn chắn phía trước. Khi đã an toàn, một đồng đội còn khỏe có thể tới đỡ người ngã nếu anh đang ở xa.

@@ -285,6 +285,7 @@ function allyFight(e, dt) {
   const atPlayer = t === P || t === P.car || mates.includes(t);
   const owner = e.kind === 'mate' ? 'mate' : e.kind === 'gang' ? (friendlyCrew(e.crew) ? 'mate' : 'gang') : e.kind === 'police' ? 'cop' : atPlayer ? 'army' : 'ally';
   if (w.melee) {
+    if (t===P && streetGuard(e,d,ang,dt)) return;
     const reach = w.reach + (t.kind && ZK[t.kind] ? ZK[t.kind].r : 6) - 3;
     // closing in on someone with a gun: weave, harder to hit
     if (d > reach) { e.voW = 0; const wv = d > 45 && t.weapon && WEAP[t.weapon] && !WEAP[t.weapon].melee ? Math.sin(G.t * 6 + e.phase * 3) * Math.min(26, d * 0.25) : 0; navigate(e, t.x - Math.sin(ang) * wv, t.y + Math.cos(ang) * wv, e.spd * 1.08, dt); }
@@ -337,7 +338,8 @@ function allyFight(e, dt) {
 function allyShoot(e, t, w, owner, ang, extra) {
   if (!allyHasAmmo(e)) { e.thinkT = 0; return; }
   const ux = Math.cos(ang), uy = Math.sin(ang), lat = Math.abs(-uy * (t.vx || 0) + ux * (t.vy || 0));
-  const spread = (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && ['range', 'ambush'].includes(e.crew.def.style) ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
+  if (!w.throw && streetYieldShot(e,t,ux,uy)) return;
+  const spread = streetSpread(e) + (e.kind === 'mate' ? 0.05 : e.kind === 'gang' ? (e.crew && ['range', 'ambush'].includes(e.crew.def.style) ? 0.045 : 0.07) : 0.035) + Math.min(0.12, lat / 1100) + (extra || 0);
   // gangsters and raiding officers firing at people (not zombies): weaker, slower shots, like
   // the police on foot, so a gunfight lasts a while and the player can fight back
   const street = ((e.kind === 'gang' || e.kind === 'police') && !(t.kind && ZK[t.kind])) || owner === 'army';
@@ -563,6 +565,7 @@ function hurtAlly(e, dmg, dx, dy) {
   if (dmg > 2) voxHurt(e, e.hp <= 0 ? 'down' : 'hit');
   if (e.hp <= 0) {
     releaseCover(e); deathFx(e.x, e.y, dx, dy); dropWeapon(e);
+    if (e.kind==='mate') e.aidSpoken=false;
     e.hp = 0; e.state = 'down'; e.downT = e.kind === 'mate' ? 14 : 6; e.vx = dx * 90; e.vy = dy * 90; e.tgt = null;
     say(e, 'down', true);
     if (e.kind === 'mate') toast(e.name + ' bị hạ gục · đứng cạnh để đỡ dậy');
@@ -602,6 +605,7 @@ function allyStep(e, dt) {
   e.thinkT -= dt;
   if (e.thinkT <= 0) { e.thinkT = rr(0.25, 0.4); allyThink(e); }
   if (e.state === 'fight') e.calmT = 0; else if (e.cv || e.crouch) releaseCover(e);
+  if (e.kind==='mate' && STREET_AID.size && streetHelp(e,dt)) return;
   switch (e.state) {
     case 'fight': allyFight(e, dt); break;
     case 'hang': case 'hunt': case 'raid': case 'flee': case 'boss': case 'run': case 'surrender': case 'tac': gangMove(e, dt); break;

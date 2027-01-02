@@ -145,6 +145,43 @@ const cases={
   }
   return {dry,rain,heavy,flat};
 })(),
+  team:()=>(()=>{
+    const C=GAME_CONFIG.streetTeam, team=NHIP.systems.get('team'), stars=G.stars;
+    const pos=[P.x,P.y], aim={...AIMPT}, weapon=P.weapon, old=VO.mv, prev=P.aim;
+    const base=mates.length, x=1745,y=2199;
+    try {
+      Object.assign(P,{x,y,weapon:'pistol',aim:0,car:null});
+      const e=makeAlly('gang',x+16,y,gangLook(GANG_DEFS[0]),{a:Math.PI,tgt:P,state:'fight'});
+      const h={kind:'ally',ent:e,x:e.x,y};
+      AIMPT.ent=e; AIMPT.yr=3;
+      applyHit(h,4,1,0,'player');
+      if (!(streetStride(e)<1) || streetSpread(e)!==0) throw Error('Sai chấn thương chân');
+      AIMPT.yr=11;
+      applyHit(h,4,1,0,'player');
+      if (streetSpread(e)!==0) throw Error('Đạn giữa ngực bị nhận là trúng tay');
+      h.y+=2.4;
+      applyHit(h,4,1,0,'player');
+      if (!(streetSpread(e)>0)) throw Error('Không giảm kiểm soát súng');
+      e.limpUntil=e.armUntil=G.t; e.fpT=e.swingT=0;
+      if (streetStride(e)!==1 || streetSpread(e)!==0) throw Error('Không hồi sức');
+      P.weapon='fist';VO.mv={k:'cross',M:VO_MV.cross,t:0,hit:false};
+      if (!streetGuard(e,16,Math.PI,1/60) || !(e.voG>G.t)) throw Error('Không đỡ liên hoàn');
+      e.fireCD=1; streetReply(e);
+      if (e.fireCD>C.reply || e.voN<=e.voG) throw Error('Thiếu khoảng nghỉ phản đòn');
+      const a=makeAlly('mate',x+70,y,e.look,{state:'follow'}),b=makeAlly('mate',x+85,y,e.look,{state:'follow'});
+      mates.push(a,b);
+      if (!streetYieldShot(b,e,-1,0) || !(b.dodgeT>0)) throw Error('Bắn khi đồng đội chắn giữa');
+      a.state='down';a.downT=10;a.hp=0;
+      team.tick();
+      if (!streetHelp(b,0.1) || !(a.downT<10) || a.hp!==0) throw Error('Không đỡ dậy đúng quy trình');
+      b.state='fight';b.tgt=e;
+      if (streetHelp(b,0.1)) throw Error('Cố sơ cứu khi đang giao tranh');
+      if (G.stars!==stars) throw Error('Thay đổi truy nã');
+      return {leg:true,arm:true,reply:true,aid:a.downT};
+    } finally {
+      mates.splice(base); team.reset();[P.x,P.y]=pos;P.weapon=weapon;P.aim=prev;VO.mv=old;Object.assign(AIMPT,aim);
+    }
+  })(),
 };
 async function cityTests(page) {
   for(const [name,test] of Object.entries(cases)) {

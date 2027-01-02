@@ -117,7 +117,7 @@ function voLand(m) {
     for (const o of cops) if (o.state !== 'down' && near(o, R)) { hurtCop(o, 22 * K, ca, sa, true); hit = 1; }
     for (const e of gangers.concat(raiders)) if (e.state !== 'down' && near(e, R)) {
       if (e.voG > G.t && !m.ctr) {   // their guard is up
-        if (m.k !== 'kick') { hurtAlly(e, 2 * K, ca * 0.2, sa * 0.2); voThud(e.x, e.y, false); hit = Math.max(hit, 0.5); continue; }
+        if (m.k !== 'kick') { hurtAlly(e, 2 * K, ca * 0.2, sa * 0.2); if (e.guardStep>G.t) streetReply(e); voThud(e.x, e.y, false); hit = Math.max(hit, 0.5); continue; }
         e.voG = 0; floatText(e.x, e.y, 'VỠ THẾ ĐỠ', '#ffb23e');
       }
       gangHurt(e, 22 * K, ca, sa, 'player'); hit = 1;

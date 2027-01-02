@@ -1,6 +1,13 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  streetTeam: Object.freeze({
+    legTime:5.4, armTime:4.3, limp:0.62, stride:0.17, armSpread:0.103,
+    armLow:8.6, armHigh:13.5, armSide:1.65, armEdge:3.9, recover:1.3,
+    parryDistance:27, facing:0.56, stepOut:17, guard:0.25, reply:0.12, rest:2.4,
+    margin:9, sidestep:0.26, retry:0.14,
+    reach:22, rescue:165, threat:350, health:0.5, helpRate:2, playerReach:40
+  }),
   wheels: Object.freeze({
     // Vận tốc va chạm theo đơn vị bản đồ/giây, tải so với sedan, thời gian theo giây.
     onset: 145, crush: 215, massMin: 0.5, massMax: 1.65, warn: 0.5,

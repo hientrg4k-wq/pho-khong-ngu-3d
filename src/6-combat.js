@@ -345,6 +345,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   if (!MELEE_NOW && receiver && receiver.look && h.kind !== 'veh') {
     const amount = h.kind === 'ped' ? dmg : before - receiver.hp;
     if (amount > 0) {
+      if (me && h.kind==='ally') streetWound(h,dx,dy);
       const cfg = GAME_CONFIG.impact;
       voImpact(receiver, dx, dy, clamp(Math.sqrt(amount / cfg.shotScale), cfg.min, cfg.max), false, me && SUNG.zone || 'body');
     }
@@ -574,6 +575,7 @@ function navigate(e, tx, ty, spd, dt) {
   steer(e, gx, gy, spd, dt);
 }
 function steer(e, gx, gy, spd, dt) {
+  if (e.limpUntil>G.t) spd*=streetStride(e);
   spd = tire(e, spd * FOOT_K, dt);   // real speeds, out of breath: 1m-tocdo.js
   if (e.puffT > 0) { const f = Math.exp(-5 * dt); e.vx *= f; e.vy *= f; e.x += e.vx * dt; e.y += e.vy * dt; e.chkT = 1.5; e.lx = undefined; pedCollideStatic(e, 6); return; }
   // no progress for a while: sidestep and plan again

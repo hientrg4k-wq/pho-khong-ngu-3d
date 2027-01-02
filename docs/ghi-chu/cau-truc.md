@@ -277,3 +277,4 @@ Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Ch
 - `6zzzc-cudan.js` nhận diện người theo vai trò và tọa độ nơi làm việc. Chỉ lưu quan hệ đã thay đổi ở `city.people`. Gắn hồ sơ khi tạo nhân viên quán và bãi xe, không tạo thêm người cho việc này.
 - `6zzzd-cuuho.js` theo dõi tối đa hai vụ dân sự. Nhân viên tiếp cận nạn nhân, trở lại xe và giải tỏa. Điều phối không giữ xe hay nạn nhân qua bản lưu. Giới hạn tại `GAME_CONFIG.rescue`.
 - `6zzze-lopxe.js` tính hư hại theo điểm tiếp xúc trong hệ trục xe. `tyreWear` gồm bốn phần tử, có thể vắng ở xe nguyên vẹn và trong bản lưu cũ. Khi sửa xe, gọi `repairParts` để khôi phục cả lốp.
+- `6zzzf-dongdoi.js` áp dụng chấn thương ngắn hạn, bước né, nhường đường ngắm và trợ giúp đồng đội. Dùng bộ đếm hồi phục cũ, không cấp máu trực tiếp. `GAME_CONFIG.streetTeam` giữ thời gian và khoảng cách.
