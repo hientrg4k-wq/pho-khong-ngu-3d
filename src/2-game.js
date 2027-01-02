@@ -468,6 +468,7 @@ function aiRoute(v, dt) {
       }
     } else { ai.blockT = Math.max(0, ai.blockT - dt); if (ai.blockT === 0) ai.blkV = null; }
   }
+  want=rescueTraffic(v,want,along);
   v.steer = clamp(diff * 2.6, -1, 1); v.hb = false;
   if (vf < want - 8) v.throttle = clamp((want - vf) / 70, 0.25, 1);
   else if (vf > want + 12) v.throttle = -clamp((vf - want) / 90, 0.2, 1);

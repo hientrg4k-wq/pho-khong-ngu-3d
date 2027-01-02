@@ -59,6 +59,49 @@ const cases={
     clDismiss(V);people.reset();NHIP.rain=null;
     return {residents:CUDAN.list.length,name,friend:friend.name};
   })(),
+  response:()=>(()=>{
+    const expect=(ok,msg)=>{if(!ok)throw Error(msg);};
+    const C=RESCUE_CFG,stars=G.stars,oldLast=P.lastCar;
+    const {x,y}=nodes.find(n=>n.x>=CELL*2 && n.x<=CELL*10 && n.y>=CELL*2 && n.y<=CELL*6 &&
+      n.nb.length===4 && !anyVehicleNear(n.x,n.y,160) && !solidAt(n.x,n.y));
+    Object.assign(P,{x,y,car:null});
+    const a=makeVehicle('sedan',x,y,0,{role:'traffic',driver:'ai'});
+    const b=makeVehicle('sedan',x+25,y,0,{role:'traffic',driver:'ai'});
+    const crash=()=>worldEmit('impact',x,y,{source:a,target:b,power:GAME_CONFIG.world.severe});
+    b.role='police'; crash(); b.role='traffic'; b.mission=true; crash(); b.mission=false;
+    expect(!RESCUE.length,'Nhận nhầm xe công vụ');
+    const patient=spawnPedFree(x,y);
+    Object.assign(patient,{state:'down',downT:C.wait});
+    worldEmit('impact',x,y,{source:a,target:patient,power:120,ped:true});
+    crash();
+    expect(RESCUE.length===1,'Gọi trùng cứu hộ');
+    const follower={x:x-90,y,a:0,role:'traffic',ai:{mode:'traffic',cruise:145,k:1}};
+    expect(rescueTraffic(follower,145,0)<=C.slow,'Xe không chậm lại');
+    follower.role='police';
+    expect(rescueTraffic(follower,145,0)===145,'Can thiệp xe công vụ');
+    rescueTick(C.call);
+    const s=RESCUE[0],v=s?.v;
+    expect(v?.amb && v.siren && v.ai.kind==='goto' && vehicles.includes(v),'Không điều được xe cứu thương');
+    // Đặt xe tại một điểm dừng trống ngay gần hiện trường và cho nhân viên đi bộ.
+    Object.assign(v,{x:x-64,y,a:0,speed:0});
+    rescueTick(0.25);
+    expect(s.crew?.rescue===s && !v.siren,'Không xuống xe');
+    for(let k=0;k<480 && RESCUE.length;k++){
+      pedUpdate(s.crew,1/30);
+      if(k%6===5)rescueTick(0.2);
+    }
+    expect(patient.downT<=0.25 && s.board && !RESCUE.length && !v.keep,'Chưa sơ cứu và lên xe');
+    crash();
+    expect(RESCUE.length===1,'Không có vụ mới');
+    Object.assign(a,{wreck:true,driver:null});Object.assign(b,{wreck:true,driver:null});
+    P.lastCar=b; P.x=x+GAME_CONFIG.world.distances[2]+100;
+    rescueTick(C.remote);
+    expect(!RESCUE.length && !vehicles.includes(a) && vehicles.includes(b) && G.stars===stars,'Dọn nhầm xe hoặc thay đổi truy nã');
+    P.lastCar=oldLast;
+    for(const car of [v,b])if(vehicles.includes(car))removeVehicle(vehicles.indexOf(car));
+    if(peds.includes(patient))peds.splice(peds.indexOf(patient),1);
+    return {ambulance:v.model,board:s.board,cleared:!RESCUE.length};
+  })(),
 };
 async function cityTests(page) {
   for(const [name,test] of Object.entries(cases)) {

@@ -1,6 +1,12 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  rescue: Object.freeze({
+    limit:2, wall:240, merge:130, witness:260, call:2, wait:18, service:3.5,
+    remote:22, timeout:38, dispatch:540, arrive:95, unload:18, clear:180,
+    walk:36, reach:17, fast:95, slow:43, speed:13, alert:320, width:64,
+    detour:175, space:365, pass:3.2, rain:0.18, fog:0.28
+  }),
   residents: Object.freeze({
     meet: 63, leave: 106, witness: 145, scare: 48, greetGap: 12, pause: 2.8,
     shelterW: -9, shelterSpeed: 14, duty: 8, minTrust: -4, maxTrust: 4,
