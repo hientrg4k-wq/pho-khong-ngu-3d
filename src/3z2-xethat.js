@@ -405,7 +405,9 @@ function xeWheels(v, X, lift, roll, w) {
     dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND && !ben ? 78 : 102);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
-    m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
+    m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1);
+    if (v.tyreWear) tyrePose(v,_XL);
+    m34mul(_XO, _Wb, _XL);
     if (X.D.mask) instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); else instPushM(m, _XO, rim[0], rim[1], rim[2], w ? -0.6 : 0);
     if (near) {
       const x = _XO[3], y = _XO[11], r = q[3];
@@ -419,7 +421,7 @@ function xeBusWheels(v, X, lift, roll, w) {
   const T = xeGet('truck_lc'); if (!T) return; const m = T.p.wheel0, free = v.flip || v.upside || w, r0 = T.wl[0][3];
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0;
-  for (const q of X.wl) if (m.count < m.max) { m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[2] < 0 ? Math.PI : 0), (q[2] < 0 ? odo : -odo) / q[3], 0, q[3] / r0); m34mul(_XO, _Wb, _XL); instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); }
+  for (const q of X.wl) if (m.count < m.max) { m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[2] < 0 ? Math.PI : 0), (q[2] < 0 ? odo : -odo) / q[3], 0, q[3] / r0); if (v.tyreWear) tyrePose(v,_XL); m34mul(_XO, _Wb, _XL); instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); }
 }
 // the lamps shine: a glow at each lamp (head lamps seen from the front, tail lamps from behind)
 function xeLamps(v, X, L) {

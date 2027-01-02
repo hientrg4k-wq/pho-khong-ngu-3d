@@ -902,16 +902,19 @@ function surfaceAt(x, y) {
 }
 function playerVehStep(v, dt) {
   const d = v.d, h = hd(v), A = assist(), moto = v.type === 'moto';
+  const active = tyreRoad(v), wear = active && v.tyreWear;
+  const worn = wear ? Math.max(wear[0],wear[1],wear[2],wear[3]) : 0;
   const st = v.dst || (v.dst = { s: 'grip', t: 0, dir: 1, lift: 0, brT: 0, pw: 0, pts: 0, hit: false, tip: 0 });
   st.t += dt;
   let ca = Math.cos(v.a), sa = Math.sin(v.a);
   let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
-  const thr = v._air ? 0 : v.throttle * (v._trac === undefined ? 1 : v._trac), steer = v._air ? 0 : v.steer, hb = v.hb && !v._air;   // in the air the wheels do nothing; on too steep a hill they spin (1j-hill.js)
+  const thr = v._air ? 0 : v.throttle * (v._trac === undefined ? 1 : v._trac), steer = v._air ? 0 : clamp(v.steer + tyrePull(v,wear),-1,1), hb = v.hb && !v._air;   // in the air the wheels do nothing; on too steep a hill they spin (1j-hill.js)
   const boost = v.boost && !v.dead, acc = boost ? d.acc * 1.9 : d.acc, vmax = boost ? d.max * 1.3 : d.max;
   const surf = surfaceAt(v.x, v.y);
   if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
   v.surf = surf;
-  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
+  const brake = active ? tyreBrake(v,surf,worn) : d.brake;
+  const tyre = (1 - GAME_CONFIG.wheels.gripLoss*worn) * surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
   // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
   const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
   const tipA = moto ? 1e9 : (d.tw || d.W) * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
@@ -942,7 +945,7 @@ function playerVehStep(v, dt) {
     // the slide scrubs speed (more at a bigger angle); throttle keeps it going
     let s2 = sp - sp * Math.abs(Math.sin(beta)) * 0.5 * dt;
     if (thr > 0) s2 += acc * 0.62 * thr * dt * Math.max(0, 1 - s2 / vmax);
-    else if (thr < 0) s2 -= d.brake * 0.7 * -thr * dt;
+    else if (thr < 0) s2 -= brake * 0.7 * -thr * dt;
     if (hb) s2 -= 110 * dt;
     s2 = Math.max(0, s2 - s2 * surf.drag * dt);
     const th2 = th + wPath * dt, a2 = th2 + beta;
@@ -959,17 +962,17 @@ function playerVehStep(v, dt) {
     }
     vf = Math.cos(beta) * s2; vl = -Math.sin(beta) * s2;
   } else {
-    // engine and brakes: the same numbers as before, so top speeds and times are unchanged
+    // Quãng phanh phụ thuộc tải, độ ướt, mặt đường và tình trạng lốp.
     if (thr > 0) {
-      if (vf < -8) vf += d.brake * thr * dt;
+      if (vf < -8) vf += brake * thr * dt;
       else if (vf < vmax) vf = Math.min(vmax, vf + acc * thr * dt * (1 - 0.6 * Math.max(0, vf) / vmax));
     } else if (thr < 0) {
-      if (vf > 8) vf -= d.brake * -thr * dt;
+      if (vf > 8) vf -= brake * -thr * dt;
       else if (vf > -d.max * 0.32) vf -= d.acc * 0.55 * -thr * dt;
     } else { const c = 70 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
     if (hb) { const c = 230 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
     if (vf > vmax) vf -= (vf - vmax) * Math.min(1, 2 * dt);
-    vf -= vf * surf.drag * dt;
+    vf -= vf * (surf.drag + GAME_CONFIG.wheels.drag*worn) * dt;
     const spd = Math.abs(vf), wb = d.L * 0.6;
     // steering: front wheel angle shrinks a little with speed; the yaw rate the wheels ask for,
     // capped by what the front tyres hold (more with the nose loaded, less with locked brakes)
@@ -1003,6 +1006,7 @@ function playerVehStep(v, dt) {
   else st.tip = Math.max(0, st.tip - dt * 2);
   v.x += v.vx * dt; v.y += v.vy * dt;
   v.vf = vf; v.slip = Math.abs(vl); v.ay = ay; v.speed = Math.hypot(v.vx, v.vy);
+  if (moto) tyreSkid(v,dt,active,worn);
 }
 function driftEnd(v, st, clean) {
   if (st.s !== 'drift') return;
@@ -1168,7 +1172,7 @@ function applyTune(v) {
   v.d.max = base.max * eng * loss; v.d.acc = base.acc * acc * loss; v.d.grip = base.grip * (1 + 0.06 * (t.grip || 0));
   v.gripK = 1 + 0.07 * (t.grip || 0);
 }
-function repairParts(v) { v.dmgZ = null; applyTune(v); }
+function repairParts(v) { v.tyreWear = null; v.skidHold = 0; v.dmgZ = null; applyTune(v); }
 function onVehicleImpact(v, impact, px, py, other) {
   if (v.ghost) return;
   const ratio = other ? clamp(other.d.mass / v.d.mass, 0.5, 1.8) : 1;

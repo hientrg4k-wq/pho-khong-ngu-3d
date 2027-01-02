@@ -1431,3 +1431,5 @@ Trong **Điện thoại → Danh bạ → Nhịp sống**, anh xem tin đường
 Ở bãi xe ôm, xe bánh mì và một số quán cà phê, quán nhậu, người làm có tên, tuổi và nghề. Họ nhớ lần gặp trước, người từng gây chuyện và cả chuyện xảy ra với bạn cùng làm mà họ tận mắt thấy. Ghé bãi xe ôm lúc mưa hoặc giờ cơm để thấy thay đổi trong sinh hoạt. Vào **Nhịp sống** và chạm tên để ghim chỗ làm của họ.
 
 Khi đi tự do, một vụ tông người hoặc va chạm nặng có thể khiến người đi đường gọi cấp cứu. Xe dân chạy chậm lại khi mưa, sương mù hoặc đến gần hiện trường. Xe cấp cứu hoặc xe hỗ trợ sẽ tìm đường tới nếu có chỗ. Đường bị kẹt có thể khiến họ đến muộn. Khi anh đi xa, việc dọn xe dân bị bỏ lại vẫn tiếp tục. Xe của anh và xe nhiệm vụ được giữ nguyên.
+
+**Lốp và phanh.** Khi lái tự do, va chạm gần bánh nào thì lốp đó có thể bị xẹp. Xe kéo lệch, tốn thêm quãng đường để dừng. Đường ướt và xe nặng cũng làm tăng quãng phanh. Cất xe vẫn giữ tình trạng lốp. Đến gara để xem và sửa. Ở chế độ lái **THỰC TẾ**, xe máy có thể trượt ngã khi đang chạy nhanh, bẻ gắt và bóp phanh lâu trên đường trơn.

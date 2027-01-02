@@ -31,9 +31,10 @@ function garageRender() {
   const v = garageCar(), car = $('gCarBox');
   car.hidden = !v;
   $('gName').textContent = v ? vehLabel(v) : 'Gara';
-  const dmg = v && (v.hp < v.maxHp - 1 || v.dmgZ || v.dead);
-  const pct = v ? Math.round(Math.max(100 - v.hp / v.maxHp * 100, v.dmgZ ? Math.max(...v.dmgZ) * 100 : 0)) : 0;
+  const dmg = v && (v.hp < v.maxHp - 1 || v.dmgZ || v.tyreWear || v.dead);
+  const pct = v ? Math.round(Math.max(100 - v.hp / v.maxHp * 100, v.dmgZ ? Math.max(...v.dmgZ) * 100 : 0, v.tyreWear ? Math.max(...v.tyreWear) * 100 : 0)) : 0;
   $('gInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + (v ? (dmg ? ' · xe bị hỏng ' + Math.max(1, pct) + '%' : ' · xe còn tốt') : ' · lái xe vào đây để độ xe');
+  if (v && v.tyreWear) $('gInfo').textContent += ' · '+tyreLabel(v);
   if (v) {
     const sw = (box, list, cur, cost, set) => {
       box.textContent = '';
@@ -98,17 +99,17 @@ function garageTakeOut(i) {
   const s = { x: z.x, y: z.y };
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, s.x, s.y) < 50) removeVehicle(k); }
   const v = makeVehicle(c.type, s.x, s.y, z.a === undefined ? P.a : z.a, { model: c.model, color: c.color, role: 'player' });
-  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v);
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; v.tyreWear = tyreCopy(c.tyreWear); applyTune(v);
   P.x = v.x; P.y = v.y; enterCar(v);
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
 }
-const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
+const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null, tyreWear: tyreCopy(v.tyreWear) });
 // a kept car read from a save (null: not a car)
 function garageClean(c) {
   if (!c || !VDEF[c.type] || typeof c.color !== 'string') return null;
   const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && MODEL_DEF[c.model] ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
+  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && MODEL_DEF[c.model] ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune, tyreWear: tyreCopy(c.tyreWear) };
 }
 function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {

@@ -102,6 +102,49 @@ const cases={
     if(peds.includes(patient))peds.splice(peds.indexOf(patient),1);
     return {ambulance:v.model,board:s.board,cleared:!RESCUE.length};
   })(),
+  car:()=>(()=>{
+  const expect=(p,t)=>{if(!p)throw Error(t);};
+  const C=GAME_CONFIG.wheels, wet=G.wet, assistMode=DRIVE.pick, stars=G.stars;
+  const car=(type='sedan')=>({type,model:type,d:carDef(type,type),x:CELL,y:CELL,
+    a:0,vx:240,vy:0,w:0,speed:240,vf:240,steer:0,hb:false,throttle:-1,spinT:0,driver:'player'});
+  const stop=(v,rain)=>{
+    G.wet=rain;
+    for(let i=0;i<240 && v.vf>8;i++) playerVehStep(v,1/120);
+    return v.x-CELL;
+  };
+  const dry=stop(car(),0), rain=stop(car(),1), heavy=stop(car('bus'),1);
+  expect(heavy>rain && rain>dry,'Quãng phanh không thay đổi theo tải và đường ướt');
+  const v=makeVehicle('sedan',P.x+600,P.y,0,{model:'sedan'});
+  v.vx=C.onset+C.crush;
+  impulseStatic(v,v.x+v.d.L/3,v.y-v.d.W/2,-1,0);
+  expect(v.tyreWear && v.tyreWear.join()==='1,0,0,0','Sai bánh bị tông');
+  const saved=garageClean(JSON.parse(JSON.stringify(garageSpec(v))));
+  const w=car();w.tyreWear=saved.tyreWear;
+  const flat=stop(w,1);
+  expect(flat>rain && w.y<CELL,'Lốp trước trái hỏng phải kéo xe sang trái');
+  const m=m34(new Float32Array(12),10,3,-5,0,0,0,1);
+  tyrePose(w,m);
+  expect(m[7]<3 && Math.abs(m[7]-m[5]*3)<1e-5,'Bánh xẹp lệch mặt đường');
+  repairParts(v);
+  expect(!v.tyreWear && saved.tyreWear[0]===1 && !tyreCopy([1,2,3]),'Lỗi sửa xe hoặc khôi phục lốp');
+  const other=car();other.mission=true;
+  tyreImpact(other,null,{x:other.x+20,y:other.y+7,power:400});
+  expect(!other.tyreWear && G.stars===stars,'Tác động tới nhiệm vụ hay truy nã');
+  const moto=car('moto');moto.surf=SURF.road;moto.steer=1;moto.hb=true;
+  const prev=P.car;P.car=moto;
+  try{
+    DRIVE.pick='mid';tyreSkid(moto,0.13,true,0);
+    expect(!moto.skidHold,'Trượt ngoài chế độ thực tế');
+    DRIVE.pick='real';tyreSkid(moto,C.skidTime/2,true,0);
+    expect(moto.skidHold>0 && !moto.fallen,'Ngã khi vừa bóp phanh');
+    moto.steer=0;tyreSkid(moto,0.01,true,0);
+    expect(moto.skidHold===0,'Nhả lái chưa hủy trượt');
+  } finally {
+    P.car=prev;DRIVE.pick=assistMode;G.wet=wet;
+    removeVehicle(vehicles.indexOf(v));
+  }
+  return {dry,rain,heavy,flat};
+})(),
 };
 async function cityTests(page) {
   for(const [name,test] of Object.entries(cases)) {

@@ -1,6 +1,15 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  wheels: Object.freeze({
+    // Vận tốc va chạm theo đơn vị bản đồ/giây, tải so với sedan, thời gian theo giây.
+    onset: 145, crush: 215, massMin: 0.5, massMax: 1.65, warn: 0.5,
+    center: 0.18, axle: 0.62, side: 0.48, pull: 0.036, rearPull: 0.4,
+    gripLoss: 0.24, drag: 0.18, brakeWear: 0.19, wetBrake: 0.18,
+    heavy: 0.045, maxLoad: 3, roughBrake: 0.46, flatten: 0.23, toe: 0.13,
+    skidWet: 0.56, skidGrip: 0.72, skidSpeed: 170, skidSteer: 0.71,
+    skidBrake: 0.82, skidTime: 0.24
+  }),
   rescue: Object.freeze({
     limit:2, wall:240, merge:130, witness:260, call:2, wait:18, service:3.5,
     remote:22, timeout:38, dispatch:540, arrive:95, unload:18, clear:180,

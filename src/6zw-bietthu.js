@@ -176,7 +176,7 @@ function btYard(V) {
 const BT_NOCAR = ['police', 'bus', 'van'];
 function btSlotCar(V, j) {
   const c = V.yard[j], q = V.slot[j], v = q.v = makeVehicle(c.type, q.x, q.y, q.a, { model: c.model, color: c.color, role: 'parked', sleep: true });
-  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v); v.keep = true;
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; v.tyreWear = tyreCopy(c.tyreWear); applyTune(v); v.keep = true;
 }
 function btSitMenu() { storyChoice(CLP.sit.V.title, 'Ngồi xem TV · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Chuyển kênh', 'Đứng dậy'], i => { if (!CLP.sit) return; if (i === 0) toast('📺 Đang chiếu: ' + pick(HOME_TV)); else if (i === 1) btStand(); }); }
 // up from the sofa on its open side (the sofa itself is solid)

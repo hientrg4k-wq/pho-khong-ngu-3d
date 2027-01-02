@@ -48,7 +48,7 @@ function phCall(k) {
     if (!v && !G.garage.length) { toast('Chưa có xe nào: lái một xe về gara cất trước đã', 3); sfxFail(); return; }
     { const q = taxiSpot(P.x, P.y); if (!q || dist(q.x, q.y, P.x, P.y) > 700) { toast('Chỗ này xe cứu hộ không vào được, ra gần đường lớn rồi gọi', 3); sfxFail(); return; } }
     if (!pay(PH_COST.xe)) return;
-    if (!v) { const c = G.garage[G.garage.length - 1]; v = makeVehicle(c.type, P.x, P.y, 0, { role: 'loose', color: c.color, model: c.model }); if (c.tune) v.tune = JSON.parse(JSON.stringify(c.tune)); G.garage.pop(); }
+    if (!v) { const c = G.garage[G.garage.length - 1]; v = makeVehicle(c.type, P.x, P.y, 0, { role: 'loose', color: c.color, model: c.model }); if (c.tune) v.tune = JSON.parse(JSON.stringify(c.tune)); v.tyreWear = tyreCopy(c.tyreWear); G.garage.pop(); }
     phRoadCar(v); P.lastCar = v; v.keep = true; setTimeout(() => { v.keep = false; }, 90000); G.waypoint = { x: v.x, y: v.y }; toast('Cứu hộ đã kéo xe của anh ra đường gần đây · theo điểm đánh dấu', 4); sfxPhone(); return;
   }
   if (k === 'com') { close(); if (PH.food > 0) { toast('Cơm đang trên đường tới', 2); return; } if (!pay(PH_COST.com)) return; PH.food = 7; toast('Đã đặt cơm sườn · shipper tới ngay', 2.6); sfxPhone(); return; }

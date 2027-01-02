@@ -1250,6 +1250,7 @@ function carWheels(v, M, lift, roll) {
   const rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
   for (const w of M.wl) {
     m34(_Wl, w.x, w.y, w.z, w.x > 0 ? st : 0, -odo / w.r, 0, 1);
+    if (v.tyreWear) tyrePose(v,_Wl);
     m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm * rim[0], tm * rim[1], tm * rim[2], 0);
   }
 }

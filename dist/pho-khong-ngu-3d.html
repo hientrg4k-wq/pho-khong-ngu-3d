@@ -1115,6 +1115,15 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  wheels: Object.freeze({
+    // Vận tốc va chạm theo đơn vị bản đồ/giây, tải so với sedan, thời gian theo giây.
+    onset: 145, crush: 215, massMin: 0.5, massMax: 1.65, warn: 0.5,
+    center: 0.18, axle: 0.62, side: 0.48, pull: 0.036, rearPull: 0.4,
+    gripLoss: 0.24, drag: 0.18, brakeWear: 0.19, wetBrake: 0.18,
+    heavy: 0.045, maxLoad: 3, roughBrake: 0.46, flatten: 0.23, toe: 0.13,
+    skidWet: 0.56, skidGrip: 0.72, skidSpeed: 170, skidSteer: 0.71,
+    skidBrake: 0.82, skidTime: 0.24
+  }),
   rescue: Object.freeze({
     limit:2, wall:240, merge:130, witness:260, call:2, wait:18, service:3.5,
     remote:22, timeout:38, dispatch:540, arrive:95, unload:18, clear:180,
@@ -2264,16 +2273,19 @@ function surfaceAt(x, y) {
 }
 function playerVehStep(v, dt) {
   const d = v.d, h = hd(v), A = assist(), moto = v.type === 'moto';
+  const active = tyreRoad(v), wear = active && v.tyreWear;
+  const worn = wear ? Math.max(wear[0],wear[1],wear[2],wear[3]) : 0;
   const st = v.dst || (v.dst = { s: 'grip', t: 0, dir: 1, lift: 0, brT: 0, pw: 0, pts: 0, hit: false, tip: 0 });
   st.t += dt;
   let ca = Math.cos(v.a), sa = Math.sin(v.a);
   let vf = v.vx * ca + v.vy * sa, vl = -v.vx * sa + v.vy * ca;
-  const thr = v._air ? 0 : v.throttle * (v._trac === undefined ? 1 : v._trac), steer = v._air ? 0 : v.steer, hb = v.hb && !v._air;   // in the air the wheels do nothing; on too steep a hill they spin (1j-hill.js)
+  const thr = v._air ? 0 : v.throttle * (v._trac === undefined ? 1 : v._trac), steer = v._air ? 0 : clamp(v.steer + tyrePull(v,wear),-1,1), hb = v.hb && !v._air;   // in the air the wheels do nothing; on too steep a hill they spin (1j-hill.js)
   const boost = v.boost && !v.dead, acc = boost ? d.acc * 1.9 : d.acc, vmax = boost ? d.max * 1.3 : d.max;
   const surf = surfaceAt(v.x, v.y);
   if (v.surf && v.surf !== surf && v.sus && v.speed > 40) v.sus.yv += (surf === SURF.road ? -1 : 1) * Math.min(14, v.speed * 0.04);   // kerb
   v.surf = surf;
-  const tyre = surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
+  const brake = active ? tyreBrake(v,surf,worn) : d.brake;
+  const tyre = (1 - GAME_CONFIG.wheels.gripLoss*worn) * surf.g * (1 - 0.2 * G.wet) * (v.gripK || 1) * (v.driver === 'player' ? skK('lop') : 1), aMax = h.g * A.grip * G0 * tyre;
   // weight transfer from the suspension pitch (+ nose up): braking loads the front, throttle the rear
   const pitch = v.sus ? v.sus.p : 0, fLoad = clamp(1 - pitch * 6, 0.65, 1.35), rLoad = clamp(1 + pitch * 6, 0.65, 1.35);
   const tipA = moto ? 1e9 : (d.tw || d.W) * 0.5 / h.cg * G0 * 1.5;    // sideways pull that lifts the inner wheels
@@ -2304,7 +2316,7 @@ function playerVehStep(v, dt) {
     // the slide scrubs speed (more at a bigger angle); throttle keeps it going
     let s2 = sp - sp * Math.abs(Math.sin(beta)) * 0.5 * dt;
     if (thr > 0) s2 += acc * 0.62 * thr * dt * Math.max(0, 1 - s2 / vmax);
-    else if (thr < 0) s2 -= d.brake * 0.7 * -thr * dt;
+    else if (thr < 0) s2 -= brake * 0.7 * -thr * dt;
     if (hb) s2 -= 110 * dt;
     s2 = Math.max(0, s2 - s2 * surf.drag * dt);
     const th2 = th + wPath * dt, a2 = th2 + beta;
@@ -2321,17 +2333,17 @@ function playerVehStep(v, dt) {
     }
     vf = Math.cos(beta) * s2; vl = -Math.sin(beta) * s2;
   } else {
-    // engine and brakes: the same numbers as before, so top speeds and times are unchanged
+    // Quãng phanh phụ thuộc tải, độ ướt, mặt đường và tình trạng lốp.
     if (thr > 0) {
-      if (vf < -8) vf += d.brake * thr * dt;
+      if (vf < -8) vf += brake * thr * dt;
       else if (vf < vmax) vf = Math.min(vmax, vf + acc * thr * dt * (1 - 0.6 * Math.max(0, vf) / vmax));
     } else if (thr < 0) {
-      if (vf > 8) vf -= d.brake * -thr * dt;
+      if (vf > 8) vf -= brake * -thr * dt;
       else if (vf > -d.max * 0.32) vf -= d.acc * 0.55 * -thr * dt;
     } else { const c = 70 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
     if (hb) { const c = 230 * dt; vf = Math.abs(vf) < c ? 0 : vf - Math.sign(vf) * c; }
     if (vf > vmax) vf -= (vf - vmax) * Math.min(1, 2 * dt);
-    vf -= vf * surf.drag * dt;
+    vf -= vf * (surf.drag + GAME_CONFIG.wheels.drag*worn) * dt;
     const spd = Math.abs(vf), wb = d.L * 0.6;
     // steering: front wheel angle shrinks a little with speed; the yaw rate the wheels ask for,
     // capped by what the front tyres hold (more with the nose loaded, less with locked brakes)
@@ -2365,6 +2377,7 @@ function playerVehStep(v, dt) {
   else st.tip = Math.max(0, st.tip - dt * 2);
   v.x += v.vx * dt; v.y += v.vy * dt;
   v.vf = vf; v.slip = Math.abs(vl); v.ay = ay; v.speed = Math.hypot(v.vx, v.vy);
+  if (moto) tyreSkid(v,dt,active,worn);
 }
 function driftEnd(v, st, clean) {
   if (st.s !== 'drift') return;
@@ -2530,7 +2543,7 @@ function applyTune(v) {
   v.d.max = base.max * eng * loss; v.d.acc = base.acc * acc * loss; v.d.grip = base.grip * (1 + 0.06 * (t.grip || 0));
   v.gripK = 1 + 0.07 * (t.grip || 0);
 }
-function repairParts(v) { v.dmgZ = null; applyTune(v); }
+function repairParts(v) { v.tyreWear = null; v.skidHold = 0; v.dmgZ = null; applyTune(v); }
 function onVehicleImpact(v, impact, px, py, other) {
   if (v.ghost) return;
   const ratio = other ? clamp(other.d.mass / v.d.mass, 0.5, 1.8) : 1;
@@ -16524,6 +16537,7 @@ function carWheels(v, M, lift, roll) {
   const rim = v.rim ? (v._rk === v.rim ? v._r3 : (v._rk = v.rim, v._r3 = rgb01(v.rim).map(c => clamp(c / 0.55, 0.25, 1.8)))) : W1;
   for (const w of M.wl) {
     m34(_Wl, w.x, w.y, w.z, w.x > 0 ? st : 0, -odo / w.r, 0, 1);
+    if (v.tyreWear) tyrePose(v,_Wl);
     m34mul(_Wo, _Wb, _Wl); instPushM(M.wheel, _Wo, tm * rim[0], tm * rim[1], tm * rim[2], 0);
   }
 }
@@ -21032,7 +21046,9 @@ function xeWheels(v, X, lift, roll, w) {
     dist(v.x, v.y, CAM.eye[0], CAM.eye[2]) < (GFX.ultra ? 165 : GFX.level === 'high' ? 115 : LOWEND && !ben ? 78 : 102);
   for (const q of X.wl) {
     const m = X.p['wheel' + (q[5] || 0)]; if (!m) continue;
-    m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1); m34mul(_XO, _Wb, _XL);
+    m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[4] ? Math.PI : 0), (q[4] ? odo : -odo) / q[3], 0, 1);
+    if (v.tyreWear) tyrePose(v,_XL);
+    m34mul(_XO, _Wb, _XL);
     if (X.D.mask) instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); else instPushM(m, _XO, rim[0], rim[1], rim[2], w ? -0.6 : 0);
     if (near) {
       const x = _XO[3], y = _XO[11], r = q[3];
@@ -21046,7 +21062,7 @@ function xeBusWheels(v, X, lift, roll, w) {
   const T = xeGet('truck_lc'); if (!T) return; const m = T.p.wheel0, free = v.flip || v.upside || w, r0 = T.wl[0][3];
   m34(_Wb, v.x, free ? lift : (v.ez || 0) + (v._el || 0), v.y, v.a, free ? v._pitch : v._ep || 0, free ? roll : v._er || 0, 1);
   const st = w ? 0 : clamp(v.steer || 0, -1, 1) * 0.5, odo = v.odo || 0;
-  for (const q of X.wl) if (m.count < m.max) { m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[2] < 0 ? Math.PI : 0), (q[2] < 0 ? odo : -odo) / q[3], 0, q[3] / r0); m34mul(_XO, _Wb, _XL); instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); }
+  for (const q of X.wl) if (m.count < m.max) { m34(_XL, q[0], q[1], q[2], (q[0] > 0 ? st : 0) + (q[2] < 0 ? Math.PI : 0), (q[2] < 0 ? odo : -odo) / q[3], 0, q[3] / r0); if (v.tyreWear) tyrePose(v,_XL); m34mul(_XO, _Wb, _XL); instPushM(m, _XO, 1, 1, 1, w ? -0.6 : 0); }
 }
 // the lamps shine: a glow at each lamp (head lamps seen from the front, tail lamps from behind)
 function xeLamps(v, X, L) {
@@ -137182,9 +137198,10 @@ function garageRender() {
   const v = garageCar(), car = $('gCarBox');
   car.hidden = !v;
   $('gName').textContent = v ? vehLabel(v) : 'Gara';
-  const dmg = v && (v.hp < v.maxHp - 1 || v.dmgZ || v.dead);
-  const pct = v ? Math.round(Math.max(100 - v.hp / v.maxHp * 100, v.dmgZ ? Math.max(...v.dmgZ) * 100 : 0)) : 0;
+  const dmg = v && (v.hp < v.maxHp - 1 || v.dmgZ || v.tyreWear || v.dead);
+  const pct = v ? Math.round(Math.max(100 - v.hp / v.maxHp * 100, v.dmgZ ? Math.max(...v.dmgZ) * 100 : 0, v.tyreWear ? Math.max(...v.tyreWear) * 100 : 0)) : 0;
   $('gInfo').textContent = 'Tiền: ' + fmtMoney(G.money) + (v ? (dmg ? ' · xe bị hỏng ' + Math.max(1, pct) + '%' : ' · xe còn tốt') : ' · lái xe vào đây để độ xe');
+  if (v && v.tyreWear) $('gInfo').textContent += ' · '+tyreLabel(v);
   if (v) {
     const sw = (box, list, cur, cost, set) => {
       box.textContent = '';
@@ -137249,17 +137266,17 @@ function garageTakeOut(i) {
   const s = { x: z.x, y: z.y };
   for (let k = vehicles.length - 1; k >= 0; k--) { const o = vehicles[k]; if (o !== P.car && !o.mission && dist(o.x, o.y, s.x, s.y) < 50) removeVehicle(k); }
   const v = makeVehicle(c.type, s.x, s.y, z.a === undefined ? P.a : z.a, { model: c.model, color: c.color, role: 'player' });
-  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v);
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; v.tyreWear = tyreCopy(c.tyreWear); applyTune(v);
   P.x = v.x; P.y = v.y; enterCar(v);
   z.inside = true;
   toast('Đã lấy ' + vehLabel(v).toLowerCase() + ' ra khỏi gara'); save(); garageRender();
 }
-const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null });
+const garageSpec = v => ({ type: v.type, model: v.model, color: v.color, rim: v.rim || null, lampC: v.lampC || null, tune: v.tune || null, tyreWear: tyreCopy(v.tyreWear) });
 // a kept car read from a save (null: not a car)
 function garageClean(c) {
   if (!c || !VDEF[c.type] || typeof c.color !== 'string') return null;
   const t = c.tune || {}, tune = { eng: clamp(t.eng | 0, 0, 3), grip: clamp(t.grip | 0, 0, 3), nitro: clamp(t.nitro | 0, 0, 2) };
-  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && MODEL_DEF[c.model] ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune };
+  return { type: c.type, model: VMODELS[c.type] && VMODELS[c.type].includes(c.model) ? c.model : c.type === 'van' && MODEL_DEF[c.model] ? c.model : c.type, color: c.color, rim: typeof c.rim === 'string' ? c.rim : null, lampC: LAMP_COLORS.some(q => q[1] === c.lampC) ? c.lampC : null, tune, tyreWear: tyreCopy(c.tyreWear) };
 }
 function garageSaveData() { return G.garage.slice(0, garageMax()); }
 function garageRestore(list) {
@@ -154237,7 +154254,7 @@ function btYard(V) {
 const BT_NOCAR = ['police', 'bus', 'van'];
 function btSlotCar(V, j) {
   const c = V.yard[j], q = V.slot[j], v = q.v = makeVehicle(c.type, q.x, q.y, q.a, { model: c.model, color: c.color, role: 'parked', sleep: true });
-  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; applyTune(v); v.keep = true;
+  v.rim = c.rim; v.lampC = c.lampC || null; v.tune = c.tune; v.tyreWear = tyreCopy(c.tyreWear); applyTune(v); v.keep = true;
 }
 function btSitMenu() { storyChoice(CLP.sit.V.title, 'Ngồi xem TV · máu ' + Math.round(P.hp / PLAYER_HP * 100) + '%', ['Chuyển kênh', 'Đứng dậy'], i => { if (!CLP.sit) return; if (i === 0) toast('📺 Đang chiếu: ' + pick(HOME_TV)); else if (i === 1) btStand(); }); }
 // up from the sofa on its open side (the sofa itself is solid)
@@ -155018,7 +155035,7 @@ function phCall(k) {
     if (!v && !G.garage.length) { toast('Chưa có xe nào: lái một xe về gara cất trước đã', 3); sfxFail(); return; }
     { const q = taxiSpot(P.x, P.y); if (!q || dist(q.x, q.y, P.x, P.y) > 700) { toast('Chỗ này xe cứu hộ không vào được, ra gần đường lớn rồi gọi', 3); sfxFail(); return; } }
     if (!pay(PH_COST.xe)) return;
-    if (!v) { const c = G.garage[G.garage.length - 1]; v = makeVehicle(c.type, P.x, P.y, 0, { role: 'loose', color: c.color, model: c.model }); if (c.tune) v.tune = JSON.parse(JSON.stringify(c.tune)); G.garage.pop(); }
+    if (!v) { const c = G.garage[G.garage.length - 1]; v = makeVehicle(c.type, P.x, P.y, 0, { role: 'loose', color: c.color, model: c.model }); if (c.tune) v.tune = JSON.parse(JSON.stringify(c.tune)); v.tyreWear = tyreCopy(c.tyreWear); G.garage.pop(); }
     phRoadCar(v); P.lastCar = v; v.keep = true; setTimeout(() => { v.keep = false; }, 90000); G.waypoint = { x: v.x, y: v.y }; toast('Cứu hộ đã kéo xe của anh ra đường gần đây · theo điểm đánh dấu', 4); sfxPhone(); return;
   }
   if (k === 'com') { close(); if (PH.food > 0) { toast('Cơm đang trên đường tới', 2); return; } if (!pay(PH_COST.com)) return; PH.food = 7; toast('Đã đặt cơm sườn · shipper tới ngay', 2.6); sfxPhone(); return; }
@@ -165455,6 +165472,85 @@ function rescueTraffic(v,want,along) {
 }
 worldOn('impact',rescueImpact);
 worldSystem('rescue',{tick:rescueTick,reset(){for(const s of RESCUE) rescueRelease(s); RESCUE.length=0;}});
+// Độ hỏng từng bánh xe, từ 0 tới 1. Trước trái, trước phải, sau trái, sau phải.
+// Xe máy dùng ô đầu mỗi trục. Không đổi d, VDEF hoặc kích thước va chạm.
+function tyreRoad(v) {
+  return worldActive() && !G.mission && !DD.on && !CUT.on && !v.mission &&
+    !v.ghost && !v.boat && !v.dead && !v.amb && !v.biker && !v.csgt &&
+    v.type !== 'police' && v.role !== 'police' && v.role !== 'csgt' &&
+    v.model !== 'apc' && v.model !== 'moto_bg' && v.model !== 'moto_xl';
+}
+function tyreCopy(q) {
+  if (!Array.isArray(q) || q.length !== 4 || !q.every(Number.isFinite)) return null;
+  return q.map(n=>clamp(n,0,1));
+}
+function tyreImpact(v, other, e) {
+  const C = GAME_CONFIG.wheels;
+  if (!tyreRoad(v) || e.power <= C.onset) return;
+  const ratio = other ? clamp(other.d.mass / v.d.mass, C.massMin, C.massMax) : 1;
+  const force = (e.power-C.onset) / C.crush * Math.sqrt(ratio);
+  const dx = e.x-v.x, dy = e.y-v.y, ca = Math.cos(v.a), sa = Math.sin(v.a);
+  const x = 2*(dx*ca+dy*sa)/v.d.L, z = 2*(dy*ca-dx*sa)/v.d.W;
+  // Đâm thẳng chính giữa thì chia đều hai bánh, không tự kéo lệch tay lái.
+  const axle = x < 0 ? 2 : 0, moto = v.type === 'moto';
+  const bias = moto ? -1 : clamp(z/C.side,-1,1);
+  const k = force * sstep(C.center,C.axle,Math.abs(x));
+  if (!k) return;
+  const a = v.tyreWear || (v.tyreWear=[0,0,0,0]);
+  const worst = Math.max(...a);
+  a[axle] = Math.min(1,a[axle]+k*(1-bias)/2);
+  a[axle+1] = Math.min(1,a[axle+1]+k*(1+bias)/2);
+  if (v === P.car && worst < C.warn && Math.max(...a) >= C.warn)
+    toast(tyreLabel(v)+' · Giảm tốc và ghé gara');
+}
+worldOn('impact', e=>{
+  if (e.ped || !e.source) return;
+  tyreImpact(e.source,e.target,e);
+  if (e.target) tyreImpact(e.target,e.source,e);
+});
+function tyreLabel(v) {
+  const a = v.tyreWear, names = v.type==='moto' ? ['trước','','sau',''] :
+    ['trước trái','trước phải','sau trái','sau phải'];
+  return 'Hỏng lốp '+names[a.indexOf(Math.max(...a))];
+}
+// Không tích lũy góc lái vào v.steer. Người chơi luôn bù được bằng tay lái.
+function tyrePull(v, wear) {
+  if (!wear || v.type === 'moto') return 0;
+  const C=GAME_CONFIG.wheels;
+  return clamp(wear[1]-wear[0]+C.rearPull*(wear[3]-wear[2]),-1,1)*C.pull;
+}
+function tyreBrake(v, surf, worn) {
+  const C=GAME_CONFIG.wheels, load=clamp(v.d.mass-1,0,C.maxLoad);
+  return v.d.brake*(1-C.wetBrake*G.wet)*(1-C.roughBrake*(1-surf.g))*
+    (1-C.brakeWear*worn)/(1+C.heavy*load);
+}
+// Trượt ngang kéo dài lúc khóa bánh, chỉ khi chọn THỰC TẾ. Giữ quán tính
+// người lái qua hệ va chạm sẵn có, bánh vừa chạm phanh chưa làm ngã xe.
+function tyreSkid(v,dt,active,worn) {
+  const C=GAME_CONFIG.wheels;
+  const risk = active && v===P.car && DRIVE.pick==='real' && FIGHTPHYS.on && !v._air &&
+    v.vf>C.skidSpeed && Math.abs(v.steer)>C.skidSteer && (v.hb || v.throttle < -C.skidBrake) &&
+    (G.wet>C.skidWet || v.surf.g<C.skidGrip || worn>C.warn);
+  v.skidHold = risk ? (v.skidHold||0)+dt : 0;
+  if (v.skidHold>=C.skidTime) {
+    v.skidHold=0;
+    fpMotoSpill(v,v.vx,v.vy);
+  }
+}
+// Nén trục đứng sau khi bánh đã xoay. Mép dưới vẫn chạm mặt đường.
+function tyrePose(v,m) {
+  const C=GAME_CONFIG.wheels, side=v.type==='moto' ? 0 : +(m[11]>0);
+  const wear=v.tyreWear[(m[3]<0 ? 2 : 0)+side];
+  if (!wear) return;
+  const k=1-C.flatten*wear;
+  m[4]*=k; m[5]*=k; m[6]*=k; m[7]*=k;
+  if (v.type==='moto') return;
+  const a=(side ? 1 : -1)*C.toe*wear, ca=Math.cos(a), sa=Math.sin(a);
+  for(let i=0;i<3;i++) {
+    const f=m[i], z=m[i+8];
+    m[i]=f*ca-z*sa; m[i+8]=f*sa+z*ca;
+  }
+}
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
