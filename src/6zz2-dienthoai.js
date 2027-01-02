@@ -183,7 +183,10 @@ function phRender() {
   document.querySelector('#phTabs [data-t="tn"]').textContent = 'TIN NHẮN' + (PH.un ? ' (' + PH.un + ')' : '');
   document.querySelector('#phTabs [data-t="tt"]').textContent = 'BẢNG TIN' + (TIN.un ? ' (' + TIN.un + ')' : '');
   if (PH.tab === 'tt') tinRender(L);   // 6zz2b-bangtin.js
-  else if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
+  else if (PH.tab === 'db') {
+    for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
+    phRow(L,'🏘','Nhịp sống','Tin đường phố và người quen',()=>{PH.tab='city';phRender();});
+  } else if (PH.tab === 'city') worldBook(L);
   else if (PH.tab === 'taxi') { if (TAXI.v) phRow(L, '🚕', 'Taxi đang chạy tới ' + TAXI.D.n, TAXI.st === 'come' ? 'Bấm để huỷ cuốc' : 'Anh đang ngồi trên xe', TAXI.st === 'come' ? () => { taxiEnd(); phRender(); } : null); else for (const D of taxiPlaces().sort((a, b) => a.d - b.d).slice(0, 12)) phRow(L, '📍', D.n, (D.d * 0.0001).toFixed(1).replace('.', ',') + ' km · ' + fmtMoney(taxiFare(D.d)), () => taxiCall(D)); }
   else if (PH.tab === 'bi') { ghoBook(L, phRow); tvnBook(L, phRow); }   // 6zzp-chuyenma.js
   else {

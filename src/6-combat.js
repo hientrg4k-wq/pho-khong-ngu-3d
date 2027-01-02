@@ -322,7 +322,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   const before = receiver && receiver.hp;
   if (me) dmg *= sungZone(h, dx, dy);   // head, leg (6zzq-dasung.js)
   switch (h.kind) {
-    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) { worldEmit('assault',p.x,p.y,{source:P,target:p,power:dmg}); crime('shootped'); } break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
     case 'tien': tnHurt(h.ent, dmg, dx, dy, owner); deathFx(h.x, h.y, dx, dy); break;

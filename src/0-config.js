@@ -1,6 +1,10 @@
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  world: Object.freeze({
+    step:0.25, distances:[500,1500,4000], rain:0.36, dry:0.16, severe:150,
+    cluster:360, repeat:18, limit:6, expiry:120, soundBarrier:0.28, soundReach:900
+  }),
   outskirts: Object.freeze({ homes: 68, fields: 38, verge: 24, gap: 18, seed: 73191 }),
   climate: Object.freeze({
     // Dải mưa trôi về đông nam cùng hướng mây và hạt mưa. Đơn vị thế giới / giây.

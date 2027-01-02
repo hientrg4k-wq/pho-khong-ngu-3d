@@ -1050,7 +1050,10 @@ function impulseStatic(v, px, py, nx, ny) {
   const jt = clamp(-vt * 0.12 * m, -Math.abs(j) * 0.4, Math.abs(j) * 0.4);
   v.vx += jt * tx / m; v.vy += jt * ty / m;
   const impact = -vn;
-  if (impact > 70) onVehicleImpact(v, impact, px, py, null);
+  if (impact > 70) {
+    worldEmit('impact',px,py,{source:v,target:null,power:impact});
+    onVehicleImpact(v, impact, px, py, null);
+  }
   return impact;
 }
 function collideStatic(v) {
@@ -1126,6 +1129,7 @@ function collideVehicles() {
         const sp = Math.min(0.55, impact / 600);
         if (!A.ghost) A.spinT = Math.max(A.spinT, sp); if (!B.ghost) B.spinT = Math.max(B.spinT, sp);
         if (A.driver === 'player') B.hitByPlayer = G.t; if (B.driver === 'player') A.hitByPlayer = G.t;
+        if (!A.ghost && !B.ghost) worldEmit('impact',px,py,{source:A,target:B,power:impact});
         onVehicleImpact(A, impact, px, py, B); onVehicleImpact(B, impact, px, py, A);
         if (A.driver === 'player' || B.driver === 'player' || impact > 160) sfxCrash(impact, px, py);
       } else if ((wasSleepA || wasSleepB) && impact > 25) sfxCrash(impact * 0.6, px, py);
@@ -1417,6 +1421,7 @@ function pedVehicleCollisions() {
             const h = fpCarHit(p, v, nx, ny); knockPed(p, null, h.nx, h.ny, h.u); p.downT = clamp(2 + h.u / 60, 3.5, 9);
             p.fpSlide = true; p.fpAir = clamp(h.u / 500, 0.05, 0.45); p.fpSv = null; if (h.u > 160) deathFx(p.x, p.y, h.nx, h.ny);
           } else { knockPed(p, v, nx, ny); v.vx *= 0.94; v.vy *= 0.94; }
+          worldEmit('impact',p.x,p.y,{source:v,target:p,power:vn,ped:true});
           voxHurt(p, 'car', 'M');
           sfxThud(p.x, p.y);
           if (v.driver === 'player') { crime('hitped'); missionImpact(70); }

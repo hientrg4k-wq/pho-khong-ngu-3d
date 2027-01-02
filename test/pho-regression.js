@@ -224,6 +224,7 @@ url.searchParams.delete('ben');
         await page.screenshot({path:path.join(process.env.PHO_SHOTS,name+'.png')});
       }
     }
+    if (process.env.PHO_CITY) await require('./nhip-song')(page);
     assert.deepEqual(await page.evaluate(()=>[gl.getError(),ERRS.n]),[0,0]);
     assert.deepEqual(errors,[]);
     console.log('PASS main game movement, score, XP, loss, respawn, replay and console');

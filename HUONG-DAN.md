@@ -1423,3 +1423,7 @@ Tiệm bị cướp đóng cửa 45 phút. Bị bắt hoặc gục giữa chừn
 - Mẹo cơ bản (cách nhìn quanh, phím lên xe...) chỉ hiện vài lần đầu rồi thôi. Quên phím thì xem Esc → bảng phím.
 - Chuyện vặt (nhặt đạn, đổi thời tiết, tin các băng ở xa, kinh nghiệm cộng thêm...) không hiện chữ nữa. Tin nhắn mới xem số đỏ ở nút điện thoại.
 - Tên trụ sở, địa bàn, bãi, cơ sở, tiệm và tên băng chỉ hiện khi đứng gần (khoảng 30 m) và không có nhà chắn.
+
+## Nhịp sống trong thành phố
+
+Trong **Điện thoại → Danh bạ → Nhịp sống**, anh xem tin đường phố gần đây. Chạm vào tin để ghim nơi xảy ra sự việc. Nếu đang làm nhiệm vụ thì GPS vẫn ưu tiên đường của nhiệm vụ. Tin chỉ tồn tại trong lượt chơi hiện tại.

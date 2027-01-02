@@ -268,3 +268,9 @@ Chạy `node build.js`, sau đó `node test/ben-demo.js` với Playwright và Ch
 - `mienFront` trong `src/2-game.js` dùng giờ thực cộng thời gian nghỉ ở nhà, cùng hướng trôi với mây. `mienWeather` lấy tỉ lệ cảnh quan ở vị trí hiện tại và phía đầu gió. Chỉnh tầm lan, tốc độ, mức đổi theo giây và nhiệt độ trong `GAME_CONFIG.climate`.
 - `weatherKind` vẫn chọn kiểu thời tiết theo mùa. Mưa, mây, sương và gió ở chỗ người chơi thay đổi dần theo vùng. Đường ướt, âm thanh và phản ứng của dân cư dùng chung cường độ mưa thực tế. `mienAuto` bỏ qua lớp này khi chọn tay, khóa thời tiết, vào bản tham quan Bến 07 hoặc khi kịch bản ấn định thời tiết. Khóa mưa bằng 0 cũng có hiệu lực.
 - `src/1e-north.js` tính lạnh và tuyết theo cảnh quan. `src/3a3-troi.js` lấy chênh lệch mây ở bốn hướng để tô chân mây. `src/3d-view.js` chặn hạt tuyết trong hang. Chạy `node test/khi-hau.js` sau khi build.
+
+## Nhịp sống
+
+- `src/6zzzb-nhipsong.js` nhận sự kiện từ mô phỏng. `impact` chỉ phát một lần cho mỗi lần giải xung lực giữa hai xe. `assault` áp dụng cho dân thường. `weather` dùng hai ngưỡng mưa để tránh đổi qua lại. Không giữ tham chiếu xe, người trong bản lưu hay tin trên điện thoại.
+- Mỗi mô-đun đăng ký bằng `worldSystem`, có thể khai báo `tick`, `save`, `reset`, `restore` và `book`. Dữ liệu bền vững ở khóa `city`, bản cũ thiếu khóa này vẫn nạp được. Dùng `worldTier(x,y)` để tính khoảng cách, mười đơn vị là một mét.
+- Sau khi build, chạy `node test/nhip-song.js` hoặc `PHO_CITY=1 node test/pho-regression.js` để thử cả chơi lại và các hệ thống dân sự.

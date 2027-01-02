@@ -87,7 +87,8 @@ function spat(x, y, echo) {
     SPAT.pool.push({ lp, sp, eg });
   }
   const ch = SPAT.pool[SPAT.i = (SPAT.i + 1) % SPAT.N];
-  ch.lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / 900, 0, 1));
+  const C=GAME_CONFIG.world, muffled=d>RW && d<C.soundReach && !hasLOS(cam.x,cam.y,x,y);
+  ch.lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / C.soundReach,0,1)) * (muffled?C.soundBarrier:1);
   if (ch.sp) ch.sp.pan.value = (d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0);
   ch.eg.gain.value = echo ? 0.35 + clamp(d / 900, 0, 1) * 0.5 : 0;
   return ch.lp;
@@ -1061,6 +1062,7 @@ function startGame(fresh) {
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = P.car ? 0.2 : PITCH_FOOT; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) tipToast('look', LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4);
+  worldRestore(s && s.city);
   if (fresh || !s) save();
 }
 function quitToTitle() {

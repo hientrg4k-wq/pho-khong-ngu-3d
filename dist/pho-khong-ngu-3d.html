@@ -1115,6 +1115,10 @@ body.cut #hud,body.cut #touch{visibility:hidden}body.cut #subs{visibility:visibl
 'use strict';
 // Thông số chung. Khoảng cách theo đơn vị bản đồ, thời gian tính bằng giây.
 const GAME_CONFIG = Object.freeze({
+  world: Object.freeze({
+    step:0.25, distances:[500,1500,4000], rain:0.36, dry:0.16, severe:150,
+    cluster:360, repeat:18, limit:6, expiry:120, soundBarrier:0.28, soundReach:900
+  }),
   outskirts: Object.freeze({ homes: 68, fields: 38, verge: 24, gap: 18, seed: 73191 }),
   climate: Object.freeze({
     // Dải mưa trôi về đông nam cùng hướng mây và hạt mưa. Đơn vị thế giới / giây.
@@ -2396,7 +2400,10 @@ function impulseStatic(v, px, py, nx, ny) {
   const jt = clamp(-vt * 0.12 * m, -Math.abs(j) * 0.4, Math.abs(j) * 0.4);
   v.vx += jt * tx / m; v.vy += jt * ty / m;
   const impact = -vn;
-  if (impact > 70) onVehicleImpact(v, impact, px, py, null);
+  if (impact > 70) {
+    worldEmit('impact',px,py,{source:v,target:null,power:impact});
+    onVehicleImpact(v, impact, px, py, null);
+  }
   return impact;
 }
 function collideStatic(v) {
@@ -2472,6 +2479,7 @@ function collideVehicles() {
         const sp = Math.min(0.55, impact / 600);
         if (!A.ghost) A.spinT = Math.max(A.spinT, sp); if (!B.ghost) B.spinT = Math.max(B.spinT, sp);
         if (A.driver === 'player') B.hitByPlayer = G.t; if (B.driver === 'player') A.hitByPlayer = G.t;
+        if (!A.ghost && !B.ghost) worldEmit('impact',px,py,{source:A,target:B,power:impact});
         onVehicleImpact(A, impact, px, py, B); onVehicleImpact(B, impact, px, py, A);
         if (A.driver === 'player' || B.driver === 'player' || impact > 160) sfxCrash(impact, px, py);
       } else if ((wasSleepA || wasSleepB) && impact > 25) sfxCrash(impact * 0.6, px, py);
@@ -2763,6 +2771,7 @@ function pedVehicleCollisions() {
             const h = fpCarHit(p, v, nx, ny); knockPed(p, null, h.nx, h.ny, h.u); p.downT = clamp(2 + h.u / 60, 3.5, 9);
             p.fpSlide = true; p.fpAir = clamp(h.u / 500, 0.05, 0.45); p.fpSv = null; if (h.u > 160) deathFx(p.x, p.y, h.nx, h.ny);
           } else { knockPed(p, v, nx, ny); v.vx *= 0.94; v.vy *= 0.94; }
+          worldEmit('impact',p.x,p.y,{source:v,target:p,power:vn,ped:true});
           voxHurt(p, 'car', 'M');
           sfxThud(p.x, p.y);
           if (v.driver === 'player') { crime('hitped'); missionImpact(70); }
@@ -7621,7 +7630,7 @@ const gameProgress = {
   removeItem(k) { if (!BEN_DEMO) localStorage.removeItem(k); }
 };
 const SAVE_KEY = 'pho-khong-ngu-v1';
-function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData() }; }
+function saveData() { return { money: G.money, lixi: [...G.lixi], done: G.done, tut: G.tut >= 2 ? 3 : 0, weap: weaponSaveData(), team: mateSaveData(), gar: garageSaveData(), gang: hqSaveData(), sk: skSaveData(), dl: dlySaveData(), ao: aoSaveData(), leo: leoSaveData(), che: cheSaveData(), km: kmSaveData(), bt: btSaveData(), ci: ciSaveData(), tr: trSaveData(), lh: lhSaveData(), cv: cvSaveData(), cn: cnSaveData(), aer: aerSaveData(), gho: ghoSaveData(), tn: tnSaveData(), gt: gtSaveData(), bo: boatSaveData(), ph: phSaveData(), tg: tagSaveData(), nn: nnSaveData(), kq: kqSaveData(), tc: tcSaveData(), dp: dpSaveData(), ru: ruSaveData(), ht: htSaveData(), kt: ktSaveData(), bc: bcSaveData(), tro: troSaveData(), xom: xomSaveData(), tv: tvnSaveData(), bg: tinSaveData(), pv: heiSaveData(), city: worldSave() }; }
 function save() {
   if (BEN_DEMO || ZG.on) return false;
   try {
@@ -7791,6 +7800,7 @@ function update(dt, rdt) {
     if (!G.over && !ZG.on) { contactsUpdate(); paintUpdate(); pickupsUpdate(); }
     gpsUpdate(dt);
     if (G.tut === 2) { G.tutT -= dt; if (G.tutT <= 0) { G.tut = 3; save(); } }
+    worldTick(dt);
     autoSaveTick(rdt);
   }
   if (G.over && G.state === 'play') { G.overT -= rdt; if (G.overT <= 0) respawn(); }
@@ -134971,7 +134981,7 @@ function applyHit(h, dmg, dx, dy, owner) {
   const before = receiver && receiver.hp;
   if (me) dmg *= sungZone(h, dx, dy);   // head, leg (6zzq-dasung.js)
   switch (h.kind) {
-    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) crime('shootped'); break; }
+    case 'ped': { const p = h.ent; knockPed(p, null, dx, dy, 150); voxHurt(p, 'down', 'M'); p.downT = rr(6, 9); deathFx(h.x, h.y, dx, dy); if (me) { worldEmit('assault',p.x,p.y,{source:P,target:p,power:dmg}); crime('shootped'); } break; }
     case 'zombie': hurtZombie(h.ent, dmg, dx, dy, team); break;
     case 'cop': hurtCop(h.ent, dmg, dx, dy, me); break;
     case 'tien': tnHurt(h.ent, dmg, dx, dy, owner); deathFx(h.x, h.y, dx, dy); break;
@@ -155127,7 +155137,10 @@ function phRender() {
   document.querySelector('#phTabs [data-t="tn"]').textContent = 'TIN NHẮN' + (PH.un ? ' (' + PH.un + ')' : '');
   document.querySelector('#phTabs [data-t="tt"]').textContent = 'BẢNG TIN' + (TIN.un ? ' (' + TIN.un + ')' : '');
   if (PH.tab === 'tt') tinRender(L);   // 6zz2b-bangtin.js
-  else if (PH.tab === 'db') for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
+  else if (PH.tab === 'db') {
+    for (const [k, ic, n, s] of PH_BOOK) phRow(L, ic, n, s(), () => phCall(k));
+    phRow(L,'🏘','Nhịp sống','Tin đường phố và người quen',()=>{PH.tab='city';phRender();});
+  } else if (PH.tab === 'city') worldBook(L);
   else if (PH.tab === 'taxi') { if (TAXI.v) phRow(L, '🚕', 'Taxi đang chạy tới ' + TAXI.D.n, TAXI.st === 'come' ? 'Bấm để huỷ cuốc' : 'Anh đang ngồi trên xe', TAXI.st === 'come' ? () => { taxiEnd(); phRender(); } : null); else for (const D of taxiPlaces().sort((a, b) => a.d - b.d).slice(0, 12)) phRow(L, '📍', D.n, (D.d * 0.0001).toFixed(1).replace('.', ',') + ' km · ' + fmtMoney(taxiFare(D.d)), () => taxiCall(D)); }
   else if (PH.tab === 'bi') { ghoBook(L, phRow); tvnBook(L, phRow); }   // 6zzp-chuyenma.js
   else {
@@ -160794,6 +160807,7 @@ function voHud(c) {
    ===================================================================== */
 // one blow of the player on a passer-by; floor: a throw, down whatever is left
 function pedStruck(p, dmg, dx, dy, floor) {
+  worldEmit('assault',p.x,p.y,{source:P,target:p,power:dmg});
   moodInit(p);
   const cfg = GAME_CONFIG.pedFight, first = p.hitT === undefined || G.t - p.hitT > cfg.rest;
   if (first && !(p.fhp > 0 && p.foe)) p.fhp = cfg.hp * cfg.tough[p.pers];
@@ -165019,6 +165033,86 @@ function bsFactory(b, ch) {
   for (const [z, f] of [[z0, -1], [z1, 1]]) { for (const u of [-0.28, 0.28]) { const x = cx + u * (x1 - x0), w = Math.min(15, (x1 - x0) * 0.14); g.box(x - w, 0, z + f * 0.6 - 0.4, x + w, 27, z + f * 0.6 + 0.4, mat(c('#5f7f96'), 11)); for (const e of [-1, 1]) for (let k = 0; k < 6; k++) g.box(x + e * (w + 0.9) - 0.8, k * 4.5, z + f * 0.8 - 0.5, x + e * (w + 0.9) + 0.8, k * 4.5 + 4.5, z + f * 0.8 + 0.5, k % 2 ? c('#1b1b1b') : c('#f2c12e')); } for (let k = 0; k < 6; k++) { const x = x0 + (x1 - x0) * (k + 0.5) / 6; g.box(x - 4, 32, z + f * 0.2 - 0.3, x + 4, 38, z + f * 0.2 + 0.3, glass); } tvBoard(ch, N[0], N[1], 'hieu', cx, 28.5, z + f * 1.4, 0, f, Math.min(52, (x1 - x0) * 0.62), Math.min(13, (x1 - x0) * 0.155)); }
   const px = x1 - 12, pz = z0 + 14, top = H + 62 + (b.fac % 3) * 16; for (let k = 0, y = H - 1; y < top; k++, y += 12) g.cyl(px, pz, y, Math.min(top, y + 12), 5 - k * 0.22, 14, k % 2 ? c('#e8e4da') : c('#b8352a'), c('#2a2623')); for (const w of [0.3, 0.6]) { const z = z0 + (z1 - z0) * w; g.cyl(x0 + 14, z, H + 4, H + 22, 3.4, 10, [0.72, 0.74, 0.76, 18]); g.cone(x0 + 14, z, H + 22, H + 25, 3.8, 10, [0.6, 0.62, 0.64, 18]); }
 }
+// Mỗi va chạm vật lý chỉ gửi một sự kiện. Đối tượng xe, người chỉ đi qua
+// hàm nhận, không đưa vào bản lưu hay lịch sử của điện thoại.
+const NHIP = { systems:new Map(), listeners:new Map(), news:[], elapsed:0, rain:null };
+function worldSystem(name, system) {
+  if (NHIP.systems.has(name)) throw Error('Trùng hệ thống ' + name);
+  NHIP.systems.set(name,system);
+}
+function worldOn(kind, fn) {
+  if (!NHIP.listeners.has(kind)) NHIP.listeners.set(kind,[]);
+  NHIP.listeners.get(kind).push(fn);
+}
+function worldActive() {
+  return G.state==='play' && P.active && !G.over && !BEN_DEMO && !ZG.on && !HORDE.on;
+}
+function worldEmit(kind,x,y,detail) {
+  if (!worldActive()) return;
+  const list=NHIP.listeners.get(kind);
+  if (!list) return;
+  const event={...detail,kind,x,y,t:G.t};
+  for (const fn of list) fn(event);
+}
+function worldTier(x,y) {
+  const d=dist2(x,y,P.x,P.y), r=GAME_CONFIG.world.distances;
+  return d<=r[0]**2 ? 0 : d<=r[1]**2 ? 1 : d<=r[2]**2 ? 2 : 3;
+}
+function worldTick(dt) {
+  if (!worldActive()) return;
+  NHIP.elapsed+=dt;
+  const C=GAME_CONFIG.world;
+  if (NHIP.elapsed<C.step) return;
+  const elapsed=NHIP.elapsed;
+  NHIP.elapsed=0;
+  const raining=G.rain >= (NHIP.rain ? C.dry : C.rain);
+  if (NHIP.rain!==raining) {
+    NHIP.rain=raining;
+    worldEmit('weather',P.x,P.y,{raining,power:G.rain});
+  }
+  for (const s of NHIP.systems.values()) if (s.tick) s.tick(elapsed);
+}
+function worldSave() {
+  const out={};
+  for (const [name,s] of NHIP.systems) if (s.save) out[name]=s.save();
+  return out;
+}
+function worldRestore(data) {
+  NHIP.elapsed=0; NHIP.rain=null; NHIP.news.length=0;
+  for (const [name,s] of NHIP.systems) {
+    if (s.reset) s.reset();
+    if (s.restore) s.restore(data && data[name]);
+  }
+}
+function worldNews(text,x,y) {
+  const C=GAME_CONFIG.world;
+  if (!worldActive() || !Number.isFinite(x+y)) return;
+  const last=NHIP.news.find(a=>a.text===text && dist2(a.x,a.y,x,y)<C.cluster**2 && G.t-a.at<C.repeat);
+  if (last) return;
+  NHIP.news.unshift({x,y,text,at:G.t,h:Math.floor(G.clock)%1440});
+  if (NHIP.news.length>C.limit) NHIP.news.pop();
+}
+function worldPin(x,y) {
+  G.waypoint={x,y}; G.gps=null; G.gpsT=0;
+  closePhone(true);
+}
+function worldBook(L) {
+  phRow(L,'←','Quay lại danh bạ','',()=>{PH.tab='db';phRender();});
+  const fresh=NHIP.news.filter(q=>G.t-q.at<GAME_CONFIG.world.expiry);
+  if (!fresh.length) phRow(L,'☀','Đường phố yên tĩnh','Tin quanh vùng sẽ hiện ở đây.');
+  for (const q of fresh) {
+    const time=[Math.floor(q.h/60),q.h%60].map(n=>('0'+n).slice(-2)).join(':');
+    phRow(L,'📍',q.text,time+' · '+placeName(q.x,q.y)+' · Chạm để dẫn đường',()=>worldPin(q.x,q.y));
+  }
+  for (const s of NHIP.systems.values()) if (s.book) s.book(L);
+}
+worldOn('impact',e=>{
+  if (e.ped || e.power>=GAME_CONFIG.world.severe)
+    worldNews(e.ped?'Có người bị thương ở ven đường':'Va chạm mạnh, đi chậm qua đây',e.x,e.y);
+});
+worldOn('weather',e=>{
+  if (e.raining) worldNews('Mưa xuống, mặt đường bắt đầu trơn',e.x,e.y);
+});
 /* =========================================================
    Audio, input, HUD, screens, main loop
    ========================================================= */
@@ -165108,7 +165202,8 @@ function spat(x, y, echo) {
     SPAT.pool.push({ lp, sp, eg });
   }
   const ch = SPAT.pool[SPAT.i = (SPAT.i + 1) % SPAT.N];
-  ch.lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / 900, 0, 1));
+  const C=GAME_CONFIG.world, muffled=d>RW && d<C.soundReach && !hasLOS(cam.x,cam.y,x,y);
+  ch.lp.frequency.value = 16000 * Math.pow(0.09, clamp(d / C.soundReach,0,1)) * (muffled?C.soundBarrier:1);
   if (ch.sp) ch.sp.pan.value = (d > 1 ? clamp((dx * r[0] + dy * r[2]) / d, -1, 1) * clamp(d / 140, 0, 1) * 0.85 : 0);
   ch.eg.gain.value = echo ? 0.35 + clamp(d / 900, 0, 1) * 0.5 : 0;
   return ch.lp;
@@ -166082,6 +166177,7 @@ function startGame(fresh) {
   fillKeys();
   CAM.yaw = P.a; CAM.pitch = P.car ? 0.2 : PITCH_FOOT; CAM.userT = 0; CAM.look = 0; CAM.coll = 1;
   if (!IN.touch) tipToast('look', LOCK_OK ? 'Bấm vào màn hình rồi rê chuột để nhìn xung quanh · V đổi góc nhìn' : 'Giữ chuột trái và kéo để nhìn xung quanh · V đổi góc nhìn', 4);
+  worldRestore(s && s.city);
   if (fresh || !s) save();
 }
 function quitToTitle() {

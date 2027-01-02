@@ -8,6 +8,7 @@
    ===================================================================== */
 // one blow of the player on a passer-by; floor: a throw, down whatever is left
 function pedStruck(p, dmg, dx, dy, floor) {
+  worldEmit('assault',p.x,p.y,{source:P,target:p,power:dmg});
   moodInit(p);
   const cfg = GAME_CONFIG.pedFight, first = p.hitT === undefined || G.t - p.hitT > cfg.rest;
   if (first && !(p.fhp > 0 && p.foe)) p.fhp = cfg.hp * cfg.tough[p.pers];
